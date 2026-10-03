@@ -1662,7 +1662,12 @@ const handleDownload = (file: any) => {
   if (!file) return;
 
   // ✅ 20260910-陈伟华：改进下载体验，添加确认提示
-  const downloadUrl = `/fe/file/download/${file.filePath}`;
+  // ✅ 20261002-陈伟华：P1-7 修复——原 /fe/file/download/${file.filePath} 拼的是数据库
+  // 绝对物理路径（含盘符反斜杠），后端无对应路由必然 404；统一改走真实下载端点
+  // /fe/file-manager/download/byId/{id}（FeFileManagerController 提供，安全校验后输出文件流）。
+  // a[href] 为浏览器直连不走 axios，须预拼 /dev-api 前缀经 vite proxy 去前缀转发，
+  // 否则 dev 下该 URL 无代理匹配返回 404。
+  const downloadUrl = `/dev-api/fe/file-manager/download/byId/${file.id}`;
 
   // 使用隐藏的a标签下载，避免浏览器拦截
   const link = document.createElement('a');
@@ -2012,7 +2017,10 @@ const handleBatchDownload = () => {
     }
 
     const file = checkedList.value[index];
-    const downloadUrl = `/fe/file/download/${file.filePath}`;
+    // ✅ 20261002-陈伟华：P1-7 修复，与 handleDownload 统一走真实下载端点，
+    // 不再拼接物理绝对路径 filePath（后端无 /fe/file/download/{filePath} 路由）。
+    // a[href] 浏览器直连须预拼 /dev-api 前缀经 vite proxy 去前缀转发，否则 404。
+    const downloadUrl = `/dev-api/fe/file-manager/download/byId/${file.id}`;
 
     const link = document.createElement('a');
     link.href = downloadUrl;

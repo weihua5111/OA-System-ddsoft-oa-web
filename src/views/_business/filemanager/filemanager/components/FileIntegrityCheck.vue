@@ -1,24 +1,45 @@
 <script setup lang="ts">
 /**
  * 文件完整性检查页面
- * 
+ *
  * 功能: 选择文件夹 -> 检查完整性 -> 显示缺失文件 -> 批量处理
  */
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NButton, NInput, NIcon, NSpace, NAlert, NStatistic, NRow, NCol, NTable, NModal, NProgress, NTag, NDivider, NDataTable, useMessage, useDialog } from 'naive-ui';
-
-import FileSelector from '@/views/_business/file-library/file-library/selector/FileSelector.vue';
+import { computed, onMounted, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCol,
+  NDataTable,
+  NDivider,
+  NIcon,
+  NInput,
+  NModal,
+  NProgress,
+  NRow,
+  NSpace,
+  NStatistic,
+  NTable,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import {
   fetchCheckFileIntegrity,
   fetchBatchDeleteMissingFiles,
   fetchRegenerateFile,
   fetchRebuildHistoricalData,
   fetchForceRebuildHistoricalData,
+  // ✅ 20261003-陈伟华：补全缺失导入——第 371/624 行已调用 fetchRebuildHistoricalDataByOrigUrl，
+  // 原 import 遗漏导致运行时 ReferenceError，属既有断链 bug。
+  fetchRebuildHistoricalDataByOrigUrl,
   fetchRebuildHistoricalDataByFileId,
   fetchResetFlowRebuiltSet,
   type FileIntegrityResult,
   type FileIntegrityFile
 } from '@/service/api/file-library';
+import { fetchAddLogByFileId } from '@/service/api/file';
+import FileSelector from '@/views/_business/file-library/file-library/selector/FileSelector.vue';
 
 defineOptions({
   name: 'FileIntegrityCheck'
@@ -44,11 +65,13 @@ const progressSuccess = ref(0);
 const progressFail = ref(0);
 const isProcessing = ref(false);
 const currentFileName = ref('');
-const fileStatusItems = ref<Array<{
-  fileName: string;
-  status: 'pending' | 'processing' | 'success' | 'error';
-  message?: string;
-}>>([]);
+const fileStatusItems = ref<
+  Array<{
+    fileName: string;
+    status: 'pending' | 'processing' | 'success' | 'error';
+    message?: string;
+  }>
+>([]);
 
 // 缺失文件选中
 const selectedMissingKeys = ref<(string | number)[]>([]);
@@ -163,7 +186,7 @@ function formatFileSize(size?: number): string {
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.floor(Math.log(size) / Math.log(k));
-  return `${(size / Math.pow(k, i)).toFixed(2)} ${sizes[i]}`;
+  return `${(size / k ** i).toFixed(2)} ${sizes[i]}`;
 }
 
 // 删除单个文件
@@ -243,11 +266,7 @@ async function batchRegenerateSelected() {
     positiveText: '确定',
     negativeText: '取消',
     onPositiveClick: async () => {
-      await processBatch(
-        selectedMissingKeys.value,
-        fetchRebuildHistoricalData,
-        '重新生成'
-      );
+      await processBatch(selectedMissingKeys.value, fetchRebuildHistoricalData, '重新生成');
     }
   });
 }
@@ -265,11 +284,7 @@ async function batchRebuildHistoricalSelected() {
     positiveText: '确定',
     negativeText: '取消',
     onPositiveClick: async () => {
-      await processBatch(
-        selectedMissingKeys.value,
-        fetchRebuildHistoricalData,
-        '重建'
-      );
+      await processBatch(selectedMissingKeys.value, fetchRebuildHistoricalData, '重建');
     }
   });
 }
@@ -282,9 +297,7 @@ async function batchForceRebuildHistoricalSelected() {
     return;
   }
 
-  const selectedFiles = checkResults.value?.missingFiles?.filter(
-    f => selectedMissingKeys.value.includes(f.id)
-  ) || [];
+  const selectedFiles = checkResults.value?.missingFiles?.filter(f => selectedMissingKeys.value.includes(f.id)) || [];
 
   dialog.error({
     title: '强制批量重建',
@@ -329,7 +342,7 @@ async function doForceRebuildHistoricalFiles(selectedFiles: FileIntegrityFile[])
     const fileName = file.fileName || '';
 
     progressCurrent.value = i + 1;
-    progressPercent.value = Math.round((i + 1) / selectedFiles.length * 100);
+    progressPercent.value = Math.round(((i + 1) / selectedFiles.length) * 100);
     currentFileName.value = fileName;
     fileStatusItems.value[i].status = 'processing';
 
@@ -429,9 +442,9 @@ async function processBatch(
   for (let i = 0; i < fileIds.length; i++) {
     const fileId = fileIds[i];
     const fileName = fileStatusItems.value[i].fileName;
-    
+
     progressCurrent.value = i + 1;
-    progressPercent.value = Math.round((i + 1) / fileIds.length * 100);
+    progressPercent.value = Math.round(((i + 1) / fileIds.length) * 100);
     currentFileName.value = fileName;
     fileStatusItems.value[i].status = 'processing';
 
@@ -510,7 +523,7 @@ function extractProcessNameFromFileName(fileName: string): string | null {
   if (name.startsWith('第') && name.includes('版')) {
     const versionEnd = name.indexOf('版');
     if (versionEnd > 0 && versionEnd < name.length - 1) {
-      let afterVersion = name.substring(versionEnd + 1);
+      const afterVersion = name.substring(versionEnd + 1);
 
       // 去掉末尾的"总表"
       if (afterVersion.endsWith('总表')) {
@@ -538,9 +551,7 @@ async function batchForceRebuildExistingSelected() {
     return;
   }
 
-  const selectedFiles = checkResults.value?.existingFiles?.filter(
-    f => selectedExistingKeys.value.includes(f.id)
-  ) || [];
+  const selectedFiles = checkResults.value?.existingFiles?.filter(f => selectedExistingKeys.value.includes(f.id)) || [];
 
   dialog.warning({
     title: '强制批量重建历史数据（存在文件）',
@@ -585,7 +596,7 @@ async function doForceRebuildExistingFiles(selectedFiles: FileIntegrityFile[]) {
     const fileName = file.fileName || '';
 
     progressCurrent.value = i + 1;
-    progressPercent.value = Math.round((i + 1) / selectedFiles.length * 100);
+    progressPercent.value = Math.round(((i + 1) / selectedFiles.length) * 100);
     currentFileName.value = fileName;
     fileStatusItems.value[i].status = 'processing';
 
@@ -666,34 +677,42 @@ function viewExcelFile() {
 }
 
 // ✅ 20260604-已对齐：下载文件
-function downloadFile() {
+// ✅ 20261002-陈伟华：P2-10/P1-7 修复——
+// 1) 原 /admin/file_manager/addLogByFileId 前缀错误（后端为 /admin/file_manager_log），
+//    且该端点只记日志不返回文件流，抽离为独立日志记录调用（fetchAddLogByFileId）；
+// 2) 真实下载统一走 /fe/file-manager/download/byId/{id}（FeFileManagerController 真实端点），
+//    不再依赖 fileHref 拼 URL（fileHref 存在 /filemanager/...、/im/... 等格式差异，无法直接下载）。
+async function downloadFile() {
   if (!selectedFile.value) {
     message.warning('请先选择一个文件');
     return;
   }
   const file = selectedFile.value;
   const fileName = file.fileName;
-  const fileHref = file.fileHref || '';
-  
-  if (!fileHref) {
-    message.error('文件路径不存在');
+
+  if (!file.id) {
+    message.error('文件ID不存在,无法下载');
     return;
   }
-  
-  // 使用fileId调用下载接口
-  if (file.id) {
-    const downloadUrl = `/admin/file_manager/addLogByFileId?fileId=${file.id}`;
-    const link = document.createElement('a');
-    link.style.display = 'none';
-    link.href = downloadUrl;
-    link.setAttribute('download', fileName);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    message.success('开始下载: ' + fileName);
-  } else {
-    message.error('文件ID不存在,无法下载');
+
+  // 先记录下载日志（原语义保留），日志失败不阻断真实下载
+  try {
+    await fetchAddLogByFileId({ fileId: file.id });
+  } catch (e) {
+    console.warn('记录下载日志失败', e);
   }
+
+  // 真实下载走 byId 端点；a[href] 浏览器直连不走 axios，
+  // 须预拼 /dev-api 前缀经 vite proxy 去前缀转发，否则 dev 下 404。
+  const downloadUrl = `/dev-api/fe/file-manager/download/byId/${file.id}`;
+  const link = document.createElement('a');
+  link.style.display = 'none';
+  link.href = downloadUrl;
+  link.setAttribute('download', fileName);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  message.success(`开始下载: ${fileName}`);
 }
 </script>
 
@@ -742,11 +761,7 @@ function downloadFile() {
         :style="{ width: '600px' }"
         :mask-closable="false"
       >
-        <FileSelector
-          :multiple="false"
-          @select="handleFolderSelect"
-          @close="closeFolderSelector"
-        />
+        <FileSelector :multiple="false" @select="handleFolderSelect" @close="closeFolderSelector" />
       </NModal>
 
       <!-- 当前检查路径提示 -->
@@ -758,7 +773,7 @@ function downloadFile() {
       />
 
       <!-- 统计卡片 -->
-      <NRow :gutter="16" v-if="checkResults">
+      <NRow v-if="checkResults" :gutter="16">
         <NCol :span="8">
           <NStatistic label="总文件数" :value="checkResults.totalCount">
             <template #prefix>
@@ -789,16 +804,31 @@ function downloadFile() {
           <NSpace>
             <NButton size="small" @click="selectAllMissing">全选</NButton>
             <NButton size="small" @click="unselectAllMissing">取消全选</NButton>
-            <NButton size="small" type="error" :disabled="selectedMissingKeys.length === 0" @click="batchDeleteSelected">
+            <NButton
+              size="small"
+              type="error"
+              :disabled="selectedMissingKeys.length === 0"
+              @click="batchDeleteSelected"
+            >
               批量删除记录
             </NButton>
-            <NButton size="small" type="warning" :disabled="selectedMissingKeys.length === 0" @click="batchRegenerateSelected">
+            <NButton
+              size="small"
+              type="warning"
+              :disabled="selectedMissingKeys.length === 0"
+              @click="batchRegenerateSelected"
+            >
               批量重新生成
             </NButton>
             <NButton size="small" :disabled="selectedMissingKeys.length === 0" @click="batchRebuildHistoricalSelected">
               批量重建历史数据
             </NButton>
-            <NButton size="small" type="error" :disabled="selectedMissingKeys.length === 0" @click="batchForceRebuildHistoricalSelected">
+            <NButton
+              size="small"
+              type="error"
+              :disabled="selectedMissingKeys.length === 0"
+              @click="batchForceRebuildHistoricalSelected"
+            >
               强制批量重建
             </NButton>
           </NSpace>
@@ -842,15 +872,22 @@ function downloadFile() {
             <NButton size="small" @click="selectAllExisting">全选</NButton>
             <NButton size="small" @click="unselectAllExisting">取消全选</NButton>
             <!-- ✅ 20260604-100%对齐：存在文件批量操作 -->
-            <NButton size="small" type="error" :disabled="!hasSelectedExisting" @click="batchForceRebuildExistingSelected">
+            <NButton
+              size="small"
+              type="error"
+              :disabled="!hasSelectedExisting"
+              @click="batchForceRebuildExistingSelected"
+            >
               批量强制重建历史数据
             </NButton>
-            <NButton size="small" :disabled="!selectedFile || !isExcelFile(selectedFile?.fileName)" @click="viewExcelFile">
+            <NButton
+              size="small"
+              :disabled="!selectedFile || !isExcelFile(selectedFile?.fileName)"
+              @click="viewExcelFile"
+            >
               查看Excel
             </NButton>
-            <NButton size="small" :disabled="!selectedFile" @click="downloadFile">
-              下载
-            </NButton>
+            <NButton size="small" :disabled="!selectedFile" @click="downloadFile">下载</NButton>
           </NSpace>
           <span v-if="selectedExistingKeys.length > 0" style="margin-left: 16px; color: #18a058">
             已选择 {{ selectedExistingKeys.length }} 个文件
@@ -872,10 +909,28 @@ function downloadFile() {
           <!-- ✅ 20260604-100%对齐：操作列 -->
           <template #existingAction="{ row }">
             <NSpace>
-              <NButton size="small" type="primary" v-if="isExcelFile(row.fileName)" @click="() => { selectedExistingKeys = [row.id]; viewExcelFile(); }">
+              <NButton
+                v-if="isExcelFile(row.fileName)"
+                size="small"
+                type="primary"
+                @click="
+                  () => {
+                    selectedExistingKeys = [row.id];
+                    viewExcelFile();
+                  }
+                "
+              >
                 查看
               </NButton>
-              <NButton size="small" @click="() => { selectedExistingKeys = [row.id]; downloadFile(); }">
+              <NButton
+                size="small"
+                @click="
+                  () => {
+                    selectedExistingKeys = [row.id];
+                    downloadFile();
+                  }
+                "
+              >
                 下载
               </NButton>
             </NSpace>
@@ -894,12 +949,7 @@ function downloadFile() {
       :mask-closable="false"
     >
       <div class="progress-container">
-        <NProgress
-          type="line"
-          :percentage="progressPercent"
-          :status="progressStatus"
-          :processing="isProcessing"
-        />
+        <NProgress type="line" :percentage="progressPercent" :status="progressStatus" :processing="isProcessing" />
         <div class="progress-info">
           <NRow :gutter="16">
             <NCol :span="8">
@@ -923,7 +973,8 @@ function downloadFile() {
           </NRow>
           <div v-if="currentFileName" class="current-file">
             <NSpin v-if="isProcessing" size="small" style="margin-right: 8px" />
-            <strong>当前处理：</strong>{{ currentFileName }}
+            <strong>当前处理：</strong>
+            {{ currentFileName }}
           </div>
         </div>
         <div class="file-status-list">
@@ -932,49 +983,19 @@ function downloadFile() {
             <span class="count">共 {{ progressTotal }} 个文件</span>
           </div>
           <div class="list-content">
-            <div
-              v-for="(item, index) in fileStatusItems"
-              :key="index"
-              :class="['status-item', item.status]"
-            >
+            <div v-for="(item, index) in fileStatusItems" :key="index" class="status-item" :class="[item.status]">
               <span class="index">{{ index + 1 }}.</span>
               <span class="filename">{{ item.fileName }}</span>
-              <NTag
-                v-if="item.status === 'pending'"
-                size="small"
-                type="default"
-              >
-                等待中
-              </NTag>
-              <NTag
-                v-else-if="item.status === 'processing'"
-                size="small"
-                type="info"
-              >
-                处理中
-              </NTag>
-              <NTag
-                v-else-if="item.status === 'success'"
-                size="small"
-                type="success"
-              >
-                成功
-              </NTag>
-              <NTag
-                v-else-if="item.status === 'error'"
-                size="small"
-                type="error"
-              >
-                失败
-              </NTag>
+              <NTag v-if="item.status === 'pending'" size="small" type="default">等待中</NTag>
+              <NTag v-else-if="item.status === 'processing'" size="small" type="info">处理中</NTag>
+              <NTag v-else-if="item.status === 'success'" size="small" type="success">成功</NTag>
+              <NTag v-else-if="item.status === 'error'" size="small" type="error">失败</NTag>
               <span v-if="item.message" class="message">{{ item.message }}</span>
             </div>
           </div>
         </div>
         <div class="progress-actions">
-          <NButton v-if="!isProcessing" type="primary" @click="closeProgressModal">
-            完成并刷新
-          </NButton>
+          <NButton v-if="!isProcessing" type="primary" @click="closeProgressModal">完成并刷新</NButton>
           <NButton v-else disabled>处理中...</NButton>
         </div>
       </div>

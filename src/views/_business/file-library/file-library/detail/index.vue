@@ -26,7 +26,6 @@ import {
   useMessage
 } from 'naive-ui';
 import {
-  fetchBatchGenerateCovers,
   fetchGetFileChildLevelFileInfo,
   fetchGetFileLibraryFullInfo,
   fetchSearchFileLibrary

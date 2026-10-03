@@ -444,20 +444,23 @@ export interface AsyncTask {
 }
 
 // ==================== Excel数据处理 ====================
+// ✅ 20261002-陈伟华：P1-3 修复——本节 8 处路径前缀 fe/file-manager/excel/*
+// 后端真实路由为 /fe/file/excel/*（FileExcelController），原前缀无对应映射全部 404；
+// 统一改为 fe/file/excel/*。
 
 // 读取Excel数据
 export const excelRead = (params: { filePath: string; sheetIndex?: number; startRow?: number; endRow?: number }) => {
-  return request.get<any>('fe/file-manager/excel/read', { params });
+  return request.get<any>('fe/file/excel/read', { params });
 };
 
 // 读取Excel子表数据
 export const excelReadSubtable = (params: { filePath: string; sheetName: string }) => {
-  return request.get<any>('fe/file-manager/excel/read-subtable', { params });
+  return request.get<any>('fe/file/excel/read-subtable', { params });
 };
 
 // 获取Excel工作表列表
 export const excelGetSheets = (params: { filePath: string }) => {
-  return request.get<string[]>('fe/file-manager/excel/sheets', { params });
+  return request.get<string[]>('fe/file/excel/sheets', { params });
 };
 
 // 保存数据选择器
@@ -467,17 +470,17 @@ export const excelSaveSelector = (data: {
   sheetIndex: number;
   selectedColumns: string[];
 }) => {
-  return request.post<boolean>('fe/file-manager/excel/data-selector/save', data);
+  return request.post<boolean>('fe/file/excel/data-selector/save', data);
 };
 
 // 获取数据选择器列表
 export const excelGetSelectorList = () => {
-  return request.get<any[]>('fe/file-manager/excel/data-selector/list');
+  return request.get<any[]>('fe/file/excel/data-selector/list');
 };
 
 // 导出Excel
 export const excelExport = (data: { data: any[][]; headers: string[]; fileName: string }) => {
-  return request.post<any>('fe/file-manager/excel/export', data);
+  return request.post<any>('fe/file/excel/export', data);
 };
 
 // 根据条件导出Excel
@@ -487,12 +490,12 @@ export const excelExportByCondition = (data: {
   selectedColumns: string[];
   fileName: string;
 }) => {
-  return request.post<any>('fe/file-manager/excel/export-by-condition', data);
+  return request.post<any>('fe/file/excel/export-by-condition', data);
 };
 
 // 下载Excel
 export const excelDownload = (fileName: string) => {
-  return request.get(`fe/file-manager/excel/download/${fileName}`, {
+  return request.get(`fe/file/excel/download/${fileName}`, {
     responseType: 'blob'
   });
 };
@@ -615,7 +618,21 @@ export const integrityCheck = (data: { parentPath?: string }) => {
   return request.post<any>('admin/file_integrity/check', data);
 };
 
+// ✅ 20261002-陈伟华：P2-8 修复——library.vue 完整性对话框调用 integrityCheckAll()，
+// 原 index.ts 无此导出（仅有 integrityCheck），补全覆盖导出，别名复用同一后端端点。
+export const integrityCheckAll = () => {
+  return request.post<any>('admin/file_integrity/check', {});
+};
+
+// ✅ 20261002-陈伟华：P2-8 修复——library.vue 完整性对话框调用 integrityCleanOrphaned({ days })，
+// 补导出，对应后端新增 POST /admin/file_integrity/cleanOrphaned（复用既有 cleanOrphanedRecords 服务）。
+export const integrityCleanOrphaned = (data: { days: number }) => {
+  return request.post<any>('admin/file_integrity/cleanOrphaned', data);
+};
+
 // ✅ 20260604-100%对齐：批量删除缺失文件记录
+// ✅ 20261002-陈伟华：P2-8 修复——签名保持 { fileIds } 与后端 /admin/file_integrity/batchDelete 一致；
+// library.vue 调用侧由 { missingFileIds } 改为 { fileIds }。
 export const integrityDeleteMissing = (data: { fileIds: number[] }) => {
   return request.post<any>('admin/file_integrity/batchDelete', data);
 };
@@ -904,8 +921,12 @@ export const libraryFileUpload = (data: FormData) => {
 };
 
 // ✅ 20260604-已对齐：文库文件下载
+// ✅ 20261002-陈伟华：P1-7 修复——原 /fe/file-manager/download?fileId= 与后端
+// 路径参数端点不匹配（404）；统一改走真实下载端点 /fe/file-manager/download/byId/{fileId}。
+// window.location.href 为浏览器直连，不走 axios 拦截器，必须预拼 /dev-api 前缀
+// 经 vite proxy rewrite 去前缀转发到后端（与上传 action 同规则），否则 dev 下 404。
 export const libraryFileDownload = (fileId: number) => {
-  window.location.href = `/fe/file-manager/download?fileId=${fileId}`;
+  window.location.href = `/dev-api/fe/file-manager/download/byId/${fileId}`;
 };
 
 // ✅ 20260604-已对齐：文库内搜索文件

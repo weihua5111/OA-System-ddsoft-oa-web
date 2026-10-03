@@ -35,7 +35,11 @@ const searchResult = ref<any[]>([]);
 // 上传相关状态
 const uploadRef = ref();
 const uploadColumnId = ref<number>();
-const uploadUrl = '/fe/file-manager/library/upload';
+// ✅ 20261002-陈伟华：P2-9 修复——原 /fe/file-manager/library/upload 后端无此端点（404）；
+// 后端真实上传端点为 /fe/file-manager/upload（FeFileManagerController，支持 libraryId 参数）。
+// el-upload 的 action 直连浏览器不走 axios 封装，dev 环境需预拼接 /dev-api 前缀（经 proxy rewrite 转发），
+// 生产构建时 /dev-api 由网关/nginx 同规则处理，保持一致。
+const uploadUrl = '/dev-api/fe/file-manager/upload';
 const uploading = ref(false);
 const uploadProgress = ref(0);
 
@@ -383,23 +387,25 @@ const handleCheckAll = async () => {
   }
 };
 
+// ✅ 20261002-陈伟华：P2-8 修复——后端 checkFileIntegrityFull 返回结构为
+// { totalCount, existingCount, missingCount, checkPath, existingFiles, missingFiles }，
+// 缺失文件从 missingFiles（每项含 id）派生；删除接口参数对齐后端 { fileIds: number[] }。
 const handleDeleteMissing = async () => {
-  if (!integrityResult.value?.missingFileIds?.length) {
+  const missingIds = integrityResult.value?.missingFiles?.map((f: any) => f.id) ?? [];
+  if (!missingIds.length) {
     return;
   }
 
   dialog.warning({
     title: '提示',
-    content: `确定要删除 ${integrityResult.value.missingFileIds.length} 个缺失文件记录吗？`,
+    content: `确定要删除 ${missingIds.length} 个缺失文件记录吗？`,
     positiveText: '确定',
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        const res = await libraryApi.integrityDeleteMissing({
-          missingFileIds: integrityResult.value.missingFileIds
-        });
+        const res = await libraryApi.integrityDeleteMissing({ fileIds: missingIds });
         if (res.code === 200) {
-          message.success(`已删除 ${res.data} 个记录`);
+          message.success(`已删除 ${res.data?.successCount ?? res.data} 个记录`);
           await handleCheckAll();
         } else {
           message.error(res.msg || '删除失败');
@@ -773,24 +779,30 @@ onMounted(() => {
         <NButton @click="handleCleanOrphaned">清理孤立记录</NButton>
       </div>
 
+      <!--
+ ✅ 20261002-陈伟华：P2-8 修复——展示字段对齐后端返回结构
+           { totalCount, existingCount, missingCount, checkPath, existingFiles, missingFiles }；
+           missingFiles 每项含 id/fileName/fileSize/createDate/lastModified，列表直接展示文件名。 
+-->
       <div v-if="integrityResult" class="integrity-result">
         <NAlert
-          :type="integrityResult.success ? 'success' : 'warning'"
-          :title="integrityResult.message"
+          type="info"
+          :title="`检查路径：${integrityResult.checkPath || '/'}，缺失 ${integrityResult.missingCount ?? 0} 个文件`"
           :closable="false"
         />
         <NDescriptions :column="3" bordered class="result-stats">
           <NDescriptionsItem label="总文件数">{{ integrityResult.totalCount }}</NDescriptionsItem>
-          <NDescriptionsItem label="正常文件">{{ integrityResult.normalCount }}</NDescriptionsItem>
+          <NDescriptionsItem label="正常文件">{{ integrityResult.existingCount }}</NDescriptionsItem>
           <NDescriptionsItem label="缺失文件">{{ integrityResult.missingCount }}</NDescriptionsItem>
-          <NDescriptionsItem label="损坏文件">{{ integrityResult.corruptedCount }}</NDescriptionsItem>
         </NDescriptions>
 
-        <div v-if="integrityResult.missingFileIds?.length > 0" class="missing-files">
+        <div v-if="integrityResult.missingFiles?.length > 0" class="missing-files">
           <h4>缺失文件列表</h4>
           <NButton type="error" size="small" @click="handleDeleteMissing">批量删除缺失文件记录</NButton>
           <ul>
-            <li v-for="id in integrityResult.missingFileIds" :key="id">文件ID: {{ id }}</li>
+            <li v-for="f in integrityResult.missingFiles" :key="f.id">
+              {{ f.fileName || '文件ID: ' + f.id }}
+            </li>
           </ul>
         </div>
       </div>
