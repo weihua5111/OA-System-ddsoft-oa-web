@@ -1007,6 +1007,7 @@ const generateShadingBackgroundRandom = () => {
 </template>
 
 <style lang="scss" scoped>
+// 2026-10-03 chenweihua：外观tab精致化 - 填充面板统一紧凑布局
 .icon-btn {
   cursor: pointer;
 }
@@ -1017,7 +1018,7 @@ const generateShadingBackgroundRandom = () => {
   width: 100%;
   display: flex;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .fill-toolbar-row {
@@ -1069,14 +1070,18 @@ const generateShadingBackgroundRandom = () => {
 .slider-name {
   display: flex;
   align-items: center;
+  font-size: 12px;
+  color: #333;
 }
 .slider-num {
   display: flex;
   align-items: center;
   justify-content: center;
+  font-size: 12px;
+  color: #909399;
 }
 .mb-10 {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 .full-row {
   flex: 1;
@@ -1197,7 +1202,7 @@ const generateShadingBackgroundRandom = () => {
   flex: 3;
 }
 .mt-10 {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 .color-group {
   display: flex;
@@ -1303,5 +1308,12 @@ const generateShadingBackgroundRandom = () => {
 }
 :deep(.full-ratio .el-radio-button__inner) {
   width: 100%;
+}
+// 2026-10-03 chenweihua：外观tab精致化 - 颜色模式按钮组圆角衔接
+:deep(.full-ratio .el-radio-button:first-child .el-radio-button__inner) {
+  border-radius: 6px 0 0 6px;
+}
+:deep(.full-ratio .el-radio-button:last-child .el-radio-button__inner) {
+  border-radius: 0 6px 6px 0;
 }
 </style>

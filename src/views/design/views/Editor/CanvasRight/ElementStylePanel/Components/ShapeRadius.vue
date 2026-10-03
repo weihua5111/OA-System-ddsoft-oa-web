@@ -220,9 +220,10 @@ const updateRadius = () => {
 </template>
 
 <style lang="scss" scoped>
+// 2026-10-03 chenweihua：外观tab精致化 - 形状圆角面板统一紧凑布局
 .shape-radius-panel {
   .config-row {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
 
   .radius-grid {

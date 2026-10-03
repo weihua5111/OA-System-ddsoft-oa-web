@@ -1,27 +1,27 @@
-﻿<template>
+<script lang="ts" setup>
+import ElementPosition from '../Components/ElementPosition.vue';
+import ElementOpacity from '../Components/ElementOpacity.vue';
+import ElementOutline from '../Components/ElementOutline.vue';
+import ElementShadow from '../Components/ElementShadow.vue';
+import ElementFill from '../Backgrounds/ElementFill.vue';
+</script>
+
+<template>
   <div class="shape-style-panel">
-    <ElementPosition/>
-    <el-divider style="margin: 12px 0" />
+    <ElementPosition />
+    <ElDivider style="margin: 12px 0" />
     <ElementFill />
-    <el-divider style="margin: 12px 0" />
+    <ElDivider style="margin: 12px 0" />
     <ElementOutline />
-    <el-divider style="margin: 12px 0" />
-    <ElementShadow :hasShadow="false" />
-    <el-divider style="margin: 12px 0" />
+    <ElDivider style="margin: 12px 0" />
+    <ElementShadow :has-shadow="false" />
+    <ElDivider style="margin: 12px 0" />
     <ElementOpacity />
   </div>
 </template>
 
-<script lang="ts" setup>
-import ElementPosition from '../Components/ElementPosition.vue'
-import ElementOpacity from '../Components/ElementOpacity.vue'
-import ElementOutline from '../Components/ElementOutline.vue'
-import ElementShadow from '../Components/ElementShadow.vue'
-import ElementFill from '../Backgrounds/ElementFill.vue'
-
-</script>
-
 <style lang="scss" scoped>
+// 2026-10-03 chenweihua：外观tab精致化 - 圆形面板统一紧凑布局
 .shape-style-panel {
   user-select: none;
 }
@@ -29,7 +29,7 @@ import ElementFill from '../Backgrounds/ElementFill.vue'
   width: 100%;
   display: flex;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 .font-size-btn {
   padding: 0;
@@ -38,7 +38,7 @@ import ElementFill from '../Backgrounds/ElementFill.vue'
   flex: 3;
 }
 .mb-10 {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 .full-row {
   flex: 1;
@@ -54,7 +54,7 @@ import ElementFill from '../Backgrounds/ElementFill.vue'
 }
 
 .mt-10 {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 .full-group {
   display: flex;

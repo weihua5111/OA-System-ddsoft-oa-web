@@ -186,19 +186,23 @@ const changeFixedRatio = (status: boolean) => {
 </template>
 
 <style lang="scss" scoped>
+// 2026-10-03 chenweihua：外观tab精致化重构 - ElementPosition 组件样式优化
 .align-item {
-  height: 30px;
+  height: 28px;
   display: flex;
   justify-content: center;
   align-items: center;
   cursor: pointer;
-  border-radius: $borderRadius;
+  // 2026-10-03 chenweihua：统一圆角，更精致
+  border-radius: 6px;
+  // 2026-10-03 chenweihua：平滑过渡
+  transition: background-color 0.15s ease;
   &:hover {
-    background-color: #f1f1f1;
+    background-color: #f0f0f0;
   }
 }
 .mb-10 {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 .fixed-ratio {
   display: flex;
@@ -232,9 +236,13 @@ const changeFixedRatio = (status: boolean) => {
   justify-content: center;
   align-items: center;
   cursor: pointer;
-  border-radius: $borderRadius;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #666;
+  // 2026-10-03 chenweihua：增加过渡动画
+  transition: background-color 0.15s ease;
   &:hover {
-    background-color: #f1f1f1;
+    background-color: #f0f0f0;
   }
 }
 </style>

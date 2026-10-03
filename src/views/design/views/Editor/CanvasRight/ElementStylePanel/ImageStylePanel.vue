@@ -122,6 +122,7 @@ const setBackgroundImage = () => {
 
 <template>
   <div class="image-style-panel">
+    <!-- 2026-10-03 chenweihua：外观tab精致化 - 图片面板统一布局 -->
     <ElementPosition />
     <ElDivider style="margin: 12px 0" />
 
@@ -233,15 +234,17 @@ const setBackgroundImage = () => {
 </template>
 
 <style lang="scss" scoped>
+// 2026-10-03 chenweihua：外观tab精致化 - 图片面板统一紧凑布局与精致细节
 .row {
   width: 100%;
   display: flex;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 .switch-wrapper {
   text-align: right;
 }
+// 2026-10-03 chenweihua：原图预览加圆角边框，视觉更精致
 .origin-image {
   height: 100px;
   background-size: contain;
@@ -249,10 +252,28 @@ const setBackgroundImage = () => {
   background-position: center;
   background-color: $lightGray;
   margin-bottom: 10px;
+  border: 1px solid $borderColor;
+  border-radius: 6px;
+  // hover 时边框高亮，提示可操作
+  transition: border-color $transitionDelayFast;
+  &:hover {
+    border-color: $themeColor;
+  }
 }
 .full-width-btn {
   width: 100%;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
+
+  // 全宽按钮统一圆角与 hover 反馈
+  :deep(.el-button) {
+    width: 100%;
+    border-radius: 6px;
+    transition: all $transitionDelayFast;
+    &:hover {
+      border-color: $themeColor;
+      color: $themeColor;
+    }
+  }
 }
 .full-btn {
   width: 100%;
@@ -292,20 +313,27 @@ const setBackgroundImage = () => {
     background-color: #e1e1e1;
   }
 }
+// 2026-10-03 chenweihua：裁剪按钮组统一高度与圆角衔接
 .clip-image {
   display: flex;
   flex: 1;
   .clip-button {
     width: 70%;
+    border-top-left-radius: 6px;
+    border-bottom-left-radius: 6px;
   }
   .clip-popover {
     width: 30%;
+    border-top-right-radius: 6px;
+    border-bottom-right-radius: 6px;
   }
 }
+// 2026-10-03 chenweihua：抠图按钮统一圆角
 .matting-button {
   width: 100%;
+  border-radius: 6px;
 }
 .mt-10 {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 </style>

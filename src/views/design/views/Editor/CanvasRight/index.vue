@@ -818,7 +818,8 @@ const currentPanelComponent = computed(() => {
   }
 }
 .right-content {
-  padding: 10px 5px 10px 10px;
+  // 2026-10-03 chenweihua：外观tab精致化 - 调整内边距营造呼吸感
+  padding: 12px 14px;
   font-size: 13px;
   flex: 1;
   min-height: 0;

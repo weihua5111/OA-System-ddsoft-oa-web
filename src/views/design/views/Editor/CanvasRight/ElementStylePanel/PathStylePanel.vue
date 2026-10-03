@@ -1,60 +1,62 @@
-﻿<template>
+<script lang="ts" setup>
+import { computed } from 'vue';
+import { storeToRefs } from 'pinia';
+import type { Path } from 'fabric';
+import { useMainStore } from '@/views/design/store';
+import ElementPosition from '../Components/ElementPosition.vue';
+import ElementOpacity from '../Components/ElementOpacity.vue';
+import ElementOutline from '../Components/ElementOutline.vue';
+import ElementShadow from '../Components/ElementShadow.vue';
+import ElementFlip from '../Components/ElementFlip.vue';
+import ElementClip from '../Components/ElementClip.vue';
+import ElementText from '../Components/ElementText.vue';
+import ElementStroke from '../Components/ElementStroke.vue';
+import ElementFill from '../Backgrounds/ElementFill.vue';
+import ShapeRadius from './Components/ShapeRadius.vue';
+import ShapeTextStyle from './Components/ShapeTextStyle.vue';
+
+const mainStore = useMainStore();
+const { canvasObject } = storeToRefs(mainStore);
+const handleElement = computed(() => canvasObject.value as Path);
+const hasShadow = computed(() => Boolean(handleElement.value.shadow));
+const hasStroke = computed(() => Boolean(handleElement.value.stroke));
+
+// 是否有内嵌文字
+const hasShapeText = computed(() => {
+  const obj = canvasObject.value as any;
+  return obj?._shapeTextObj && obj._shapeTextObj.text;
+});
+</script>
+
+<template>
   <div class="shape-style-panel">
-    <ElementPosition/>
-    <el-divider style="margin: 12px 0" />
+    <ElementPosition />
+    <ElDivider style="margin: 12px 0" />
     <ShapeRadius />
     <!-- 内嵌文字属性 -->
     <template v-if="hasShapeText">
-      <el-divider style="margin: 12px 0" />
+      <ElDivider style="margin: 12px 0" />
       <ShapeTextStyle />
     </template>
-    <el-divider style="margin: 12px 0" />
+    <ElDivider style="margin: 12px 0" />
     <ElementFill />
-    <el-divider style="margin: 12px 0" />
+    <ElDivider style="margin: 12px 0" />
     <ElementFlip />
-    <!-- <el-divider style="margin: 12px 0" />
-    <ElementClip /> -->
-    <el-divider style="margin: 12px 0" />
-    <ElementStroke :hasStroke="hasStroke" />
-    <el-divider style="margin: 12px 0" />
-    <ElementShadow :hasShadow="hasShadow" />
-    <el-divider style="margin: 12px 0" />
+    <!--
+ <el-divider style="margin: 12px 0" />
+    <ElementClip /> 
+-->
+    <ElDivider style="margin: 12px 0" />
+    <ElementStroke :has-stroke="hasStroke" />
+    <ElDivider style="margin: 12px 0" />
+    <ElementShadow :has-shadow="hasShadow" />
+    <ElDivider style="margin: 12px 0" />
     <ElementOpacity />
   </div>
 </template>
 
-<script lang="ts" setup>
-import { computed } from 'vue'
-import ElementPosition from '../Components/ElementPosition.vue'
-import ElementOpacity from '../Components/ElementOpacity.vue'
-import ElementOutline from '../Components/ElementOutline.vue'
-import ElementShadow from '../Components/ElementShadow.vue'
-import ElementFlip from '../Components/ElementFlip.vue'
-import ElementClip from '../Components/ElementClip.vue'
-import ElementText from '../Components/ElementText.vue'
-import ElementStroke from '../Components/ElementStroke.vue'
-import ElementFill from '../Backgrounds/ElementFill.vue'
-import ShapeRadius from './Components/ShapeRadius.vue'
-import ShapeTextStyle from './Components/ShapeTextStyle.vue'
-import { storeToRefs } from 'pinia'
-import { useMainStore } from '@/views/design/store'
-import { Path } from 'fabric'
-
-
-const mainStore = useMainStore()
-const { canvasObject } = storeToRefs(mainStore)
-const handleElement = computed(() => canvasObject.value as Path) 
-const hasShadow = computed(() => handleElement.value.shadow ? true : false)
-const hasStroke = computed(() => handleElement.value.stroke ? true : false)
-
-// 是否有内嵌文字
-const hasShapeText = computed(() => {
-  const obj = canvasObject.value as any
-  return obj?._shapeTextObj && obj._shapeTextObj.text
-})
-</script>
-
 <style lang="scss" scoped>
+// 2026-10-03 chenweihua：外观tab精致化 - 路径面板统一紧凑布局
 .shape-style-panel {
   user-select: none;
 }
@@ -62,7 +64,7 @@ const hasShapeText = computed(() => {
   width: 100%;
   display: flex;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 .font-size-btn {
   padding: 0;
@@ -71,7 +73,7 @@ const hasShapeText = computed(() => {
   flex: 3;
 }
 .mb-10 {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 .full-row {
   flex: 1;
@@ -87,7 +89,7 @@ const hasShapeText = computed(() => {
 }
 
 .mt-10 {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 .full-group {
   display: flex;

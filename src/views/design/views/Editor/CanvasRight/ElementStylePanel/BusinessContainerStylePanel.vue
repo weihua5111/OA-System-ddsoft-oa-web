@@ -221,6 +221,7 @@ onMounted(loadFromContainer);
 </template>
 
 <style lang="scss" scoped>
+// 2026-10-03 chenweihua：外观tab精致化 - 业务容器面板统一紧凑布局与圆角控件
 .shape-style-panel {
   user-select: none;
 }
@@ -236,14 +237,23 @@ onMounted(loadFromContainer);
   width: 100%;
   display: flex;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .radius-section {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
+}
+
+:deep(.el-checkbox) {
+  margin-right: 0;
+}
+
+// 圆角输入框与 checkbox、按钮统一精致圆角
+:deep(.el-input-number) {
+  border-radius: 6px;
 }
 
 .radius-inputs {
