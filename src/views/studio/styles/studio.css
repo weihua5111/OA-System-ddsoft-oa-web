@@ -3185,8 +3185,9 @@
 .studio-panel--left {
   flex-direction: row;
   border-right: 1px solid var(--st-border);
-  /* 左面板总宽 = 内容区（与右面板等宽）+ rail，保证两边内容区宽度一致 */
-  width: calc(var(--studio-panel-w-left) + var(--studio-rail-w));
+  /* 左面板总宽 = 内容区（与右面板等宽）+ rail，保证两边内容区宽度一致    20261003不加rail宽度，否则宽度会变*/
+  /* width: calc(var(--studio-panel-w-left) + var(--studio-rail-w)); */
+  width: var(--studio-panel-w-left);
 }
 
 .studio-panel--right {
