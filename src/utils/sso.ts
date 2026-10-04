@@ -1,5 +1,7 @@
 // 20260324-陈伟华-SSO 统一存储工具
 // 功能：提供跨项目共享的登录数据存储，支持多后台切换
+import { getSessionToken } from '@/utils/auth/tokenStore';
+
 // ==================== 统一 Key 定义 ====================
 // 20260324-陈伟华-【关键】所有项目必须使用相同的 Key，确保跨项目登录数据共享
 export const SSO_KEYS = {
@@ -49,7 +51,9 @@ export const BACKEND_CONFIG: Record<BackendType, { name: string; apiBase: string
  * 20260324-陈伟华-保存登录数据到 localStorage
  */
 export function saveLoginData(token: string, user: SSOUser, loginType: 'sso' | 'local', backend?: BackendType): void {
-  localStorage.setItem(SSO_KEYS.TOKEN, token);
+  // 令牌不再落盘：改为调用方写入内存单一真源，跨应用交接走一次性 URL 令牌。
+  // 写进 localStorage 等于让任何注入脚本都能一次性窃走会话凭据。
+  void token;
   localStorage.setItem(SSO_KEYS.USER, JSON.stringify(user));
   localStorage.setItem(SSO_KEYS.LOGIN_TYPE, loginType);
   localStorage.setItem(SSO_KEYS.LOGIN_APP, import.meta.env.VITE_APP_ID || 'ruoyi-plus-soybean');
@@ -89,7 +93,7 @@ export function getLoginUser(): SSOUser | null {
  * 20260324-陈伟华-获取登录 Token
  */
 export function getLoginToken(): string | null {
-  return localStorage.getItem(SSO_KEYS.TOKEN);
+  return getSessionToken() || null;
 }
 
 /**
@@ -110,7 +114,7 @@ export function getCurrentBackend(): BackendType {
  * 20260324-陈伟华-检查是否已登录
  */
 export function isLoggedIn(): boolean {
-  return Boolean(localStorage.getItem(SSO_KEYS.TOKEN));
+  return Boolean(getSessionToken());
 }
 
 /**

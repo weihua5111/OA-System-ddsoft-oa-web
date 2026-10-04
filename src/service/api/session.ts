@@ -163,12 +163,15 @@ export function fetchLoginSession() {
 
 /**
  * 刷新令牌
+ *
+ * 不接收也不回传 refresh_token 参数：续期凭据只存在于 HttpOnly cookie，
+ * 由浏览器自动携带，前端读不到它，也就不会被脚本窃走。
  */
-export function fetchRefreshToken(refreshToken: string) {
-  return request<LoginResult>({
-    url: '/refresh',
+export function fetchRefreshToken() {
+  return request<Api.Auth.LoginToken>({
+    url: '/auth/refresh',
     method: 'post',
-    params: { refreshToken }
+    withCredentials: true
   });
 }
 

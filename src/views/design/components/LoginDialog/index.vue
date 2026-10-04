@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { ElMessage, type FormRules } from 'element-plus';
 import { Lock, Message } from '@element-plus/icons-vue';
+import { setSessionToken } from '@/utils/auth/tokenStore';
 import { oauthLogin, oauthTokenGithub, oauthWechat } from '@/views/design/api/oauth';
 import type { OauthVerifyData, UserResult } from '@/views/design/api/oauth/types';
 import { useUserStore } from '@/views/design/store';
@@ -197,8 +198,7 @@ const tryDefaultAutoLogin = async () => {
       const token = userResult.tokenValue || userResult.access_token;
       const userName = userResult.loginName || userResult.name || (userResult.user && userResult.user.username);
       // 同时写入两个 key
-      window.localStorage.setItem('access_token', token as string);
-      window.localStorage.setItem('token', JSON.stringify(token as string));
+      setSessionToken(token as string);
       username.value = userName as string;
 
       // 20260321-Claude-SSO超时不影响已成功的自动登录，同步状态
@@ -273,8 +273,7 @@ const handleLogin = async () => {
       const userName = userResult.loginName || userResult.name || (userResult.user && userResult.user.username);
 
       // 同时写入两个 key
-      window.localStorage.setItem('access_token', token);
-      window.localStorage.setItem('token', JSON.stringify(token));
+      setSessionToken(token);
       username.value = userName;
 
       console.log('[LoginDialog] 登录成功，保存token:', token, '用户名:', userName);
@@ -368,8 +367,7 @@ const loginGithub = async () => {
       loginStatus.value = true;
       const userResult = event.data as UserResult;
       // 同时写入两个 key
-      window.localStorage.setItem('access_token', userResult.access_token);
-      window.localStorage.setItem('token', JSON.stringify(userResult.access_token));
+      setSessionToken(userResult.access_token);
       username.value = userResult.user.username;
       oauthWindow?.close();
       emit('close', false);

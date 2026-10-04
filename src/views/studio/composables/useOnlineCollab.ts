@@ -4,6 +4,7 @@
  */
 
 import { type Ref, onScopeDispose, ref, shallowRef, watch } from 'vue';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 import { nextId } from '../core/id';
 import {
   bindCollabSink,
@@ -154,8 +155,7 @@ export function grantCollabRole(userId: string, role: string) {
 
 function readToken(): string {
   try {
-    const raw =
-      localStorage.getItem('access_token') || localStorage.getItem('sso_token') || localStorage.getItem('token') || '';
+    const raw = getSessionToken() || getSessionToken() || '';
     return raw.replace(/^"|"$/g, '');
   } catch {
     return '';

@@ -54,6 +54,7 @@ import {
 import { request } from '@/service/request';
 import { fetchGetDeptList } from '@/service/api/system/dept';
 import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { getServiceBaseURL } from '@/utils/service';
 import Icon from '@/components/common/Icon.vue';
@@ -767,7 +768,7 @@ async function loadModelImageViaXhr(id: string | number) {
       const xhr = new XMLHttpRequest();
       xhr.open('GET', url, true);
       xhr.responseType = 'arraybuffer';
-      const token = window.localStorage.getItem('access_token') || '';
+      const token = getSessionToken() || '';
       const clientId = import.meta.env.VITE_APP_CLIENT_ID || '';
       if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
       if (clientId) xhr.setRequestHeader('clientid', clientId);

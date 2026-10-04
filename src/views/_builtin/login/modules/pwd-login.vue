@@ -4,9 +4,10 @@
  * 功能：用户名密码登录，支持记住账号、租户选择、验证码
  *
  * 【统一登录机制】：
- * 登录成功后，同时写入两个存储：
- * - app 本地存储（localStg.set('token')）：本应用路由守卫和 API 请求使用
- * - SSO 统一存储（sso_token）：供 SSO Center 和其他改造项目共享登录状态
+ * 登录成功后令牌只写入内存单一真源，不再落 localStorage：
+ * - access token：内存保存，路由守卫与 API 请求都从这里取
+ * - 刷新令牌：后端写入 HttpOnly cookie，刷新页面时静默换发
+ * - sso_user / sso_backend / login_type：非凭据信息，供 SSO Center 和其他项目识别登录方式
  */
 
 import { computed, onUnmounted, reactive, ref } from 'vue';
@@ -16,6 +17,7 @@ import { useLoading } from '@sa/hooks';
 import { fetchCaptchaCode, fetchTenantList } from '@/service/api';
 import { fetchSocialAuthBinding } from '@/service/api/system';
 import { useAuthStore } from '@/store/modules/auth';
+import { getToken } from '@/store/modules/auth/shared';
 import { useRouterPush } from '@/hooks/common/router';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { localStg } from '@/utils/storage';
@@ -143,7 +145,7 @@ async function handleSubmit() {
     await authStore.login(model);
     // 20260325-陈伟华：【统一登录】登录成功后，同步到 SSO 统一存储
     // authStore.login() 完成后，token 和 userInfo 已在 store 中，直接读取并同步
-    const token = localStg.get('token') || '';
+    const token = getToken();
     const userInfo = authStore.userInfo.user;
     if (token && userInfo) {
       // 20260325-陈伟华：【统一登录】登录成功后，同步到 SSO 统一存储

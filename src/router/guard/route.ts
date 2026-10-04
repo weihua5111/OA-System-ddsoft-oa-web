@@ -8,9 +8,8 @@ import type {
 import type { RouteKey, RoutePath } from '@elegant-router/types';
 import { useAuthStore } from '@/store/modules/auth';
 import { useRouteStore } from '@/store/modules/route';
-import { getToken } from '@/store/modules/auth/shared';
-import { localStg } from '@/utils/storage';
-import { getCurrentBackend, getLoginUser } from '@/utils/sso';
+import { getToken, setToken } from '@/store/modules/auth/shared';
+import { ensureSessionToken } from '@/utils/auth/tokenStore';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { getRouteName } from '@/router/elegant/transform';
 
@@ -96,13 +95,17 @@ function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
 
     const authStore = useAuthStore();
 
-    localStg.set('token', token);
-    window.localStorage.setItem('access_token', token);
-    localStorage.setItem('sso_token', token);
+    // 令牌只进内存，不落 localStorage
+    setToken(token);
+    // sso_* 只保存登录方式等非凭据信息，供跨应用识别
     localStorage.setItem('sso_user', userStr);
     localStorage.setItem('sso_backend', backend || 'srjeeping');
     localStorage.setItem('login_type', 'sso');
     localStorage.setItem('login_app_id', params.get('loginAppId') || 'sso-center');
+
+    // 令牌已入内存，地址栏上的副本必须立刻抹掉：
+    // URL 会写进浏览历史、Referer 和网关访问日志，留着等于把凭据公开
+    stripTokenFromUrl();
 
     authStore.token = token;
     authStore.userInfo.user = {
@@ -122,32 +125,49 @@ function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
   }
 }
 
-function restoreSSOLogin() {
-  const appToken = localStg.get('token');
-  if (appToken) return;
+/**
+ * 抹掉地址栏上的令牌参数
+ * replaceState 不会新增历史记录，因此后退按钮也不会把带令牌的 URL 翻出来
+ */
+function stripTokenFromUrl() {
+  try {
+    const url = new URL(window.location.href);
+    ['token', 'user', 'backend', 'loginAppId'].forEach(key => url.searchParams.delete(key));
+    window.history.replaceState({}, '', url.toString());
+  } catch {
+    /* 地址栏改写失败不影响登录流程，令牌已在内存中 */
+  }
+}
 
-  const ssoUser = getLoginUser();
-  const ssoToken = localStorage.getItem('sso_token');
-  const backend = getCurrentBackend();
+/**
+ * 用缓存的 SSO 用户资料补齐 store
+ * 只补资料不补令牌：令牌要么在内存里，要么靠 refresh cookie 换发
+ */
+function restoreSSOUserInfo() {
+  const userStr = localStorage.getItem('sso_user');
+  if (!userStr) return;
 
-  if (!ssoToken || !ssoUser) return;
+  try {
+    const ssoUser = JSON.parse(userStr);
+    const authStore = useAuthStore();
 
-  const authStore = useAuthStore();
-
-  localStg.set('token', ssoToken);
-  window.localStorage.setItem('access_token', ssoToken);
-
-  authStore.userInfo.user = {
-    userId: ssoUser.userId,
-    username: ssoUser.username,
-    name: ssoUser.name,
-    avatar: ssoUser.avatar
-  } as any;
-  authStore.userInfo.roles = Array.isArray(ssoUser.roles) ? ssoUser.roles : [];
-  authStore.userInfo.permissions = Array.isArray(ssoUser.perms) ? ssoUser.perms : [];
-  authStore.token = ssoToken;
-
-  console.log(`[SSO] 已从 localStorage 恢复登录状态，backend: ${backend}, user: ${ssoUser.username}`);
+    if (!authStore.userInfo.user?.userId) {
+      authStore.userInfo.user = {
+        userId: ssoUser.userId,
+        username: ssoUser.username,
+        name: ssoUser.name,
+        avatar: ssoUser.avatar
+      } as any;
+    }
+    if (!authStore.userInfo.roles?.length) {
+      authStore.userInfo.roles = Array.isArray(ssoUser.roles) ? ssoUser.roles : [];
+    }
+    if (!authStore.userInfo.permissions?.length) {
+      authStore.userInfo.permissions = Array.isArray(ssoUser.perms) ? ssoUser.perms : [];
+    }
+  } catch {
+    /* 缓存资料损坏时忽略，后续由 getUserInfo 接口兜底 */
+  }
 }
 
 function hasRoutePermission(to: RouteLocationNormalized, authStore: ReturnType<typeof useAuthStore>) {
@@ -246,9 +266,11 @@ export function createRouteGuard(router: Router) {
       restoreSSOLoginFromUrl(to);
     }
 
-    if (!localStg.get('token')) {
-      restoreSSOLogin();
+    // 刷新页面后内存里的 token 已丢失，先用 refresh cookie 静默换一个
+    if (!getToken()) {
+      await ensureSessionToken();
     }
+    restoreSSOUserInfo();
 
     let location: RouteLocationRaw | null = null;
     try {
@@ -271,6 +293,12 @@ export function createRouteGuard(router: Router) {
     }
 
     const authStore = useAuthStore();
+
+    // 续期拿到的是内存令牌，store 里的 ref 仍是旧值，这里补同步避免组件读到空 token
+    const bootToken = getToken();
+    if (bootToken && authStore.token !== bootToken) {
+      authStore.token = bootToken;
+    }
 
     const rootRoute: RouteKey = 'root';
     const loginRoute: RouteKey = 'login';

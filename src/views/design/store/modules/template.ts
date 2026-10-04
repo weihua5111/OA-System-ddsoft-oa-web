@@ -4,6 +4,7 @@ import { nanoid } from 'nanoid';
 import { Group } from 'fabric';
 import type { FabricImage, FabricObject, SerializedImageProps, StaticCanvas } from 'fabric';
 import { useAuthStore } from '@/store/modules/auth';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 import { performanceMonitor } from '@/utils/performance';
 import { ElementNames } from '@/views/design/types/elements';
 import { RectElement } from '@/views/design/types/canvas';
@@ -2160,7 +2161,7 @@ export const useTemplatesStore = defineStore('Templates', {
       //          新建会先改本地再 save，认证失败时页面留在内存里、落库失败，切页/刷新易丢工作区。
       const token = (() => {
         try {
-          const raw = window.localStorage.getItem('access_token');
+          const raw = getSessionToken();
           if (
             typeof raw === 'string' &&
             raw.length > 0 &&

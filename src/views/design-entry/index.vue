@@ -7,6 +7,7 @@
  */
 import '@/assets/styles/design-isolated.scss';
 import { onBeforeUnmount, onMounted } from 'vue';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 defineOptions({ name: 'DesignEntry' });
 
@@ -21,7 +22,7 @@ defineOptions({ name: 'DesignEntry' });
 // 3) onMounted 时主动读取一次 access_token，立即同步，避免等事件
 
 function syncDesignLoginStatus(): void {
-  const token = window.localStorage.getItem('access_token');
+  const token = getSessionToken();
   if (!token) return;
   try {
     // 动态 import 避免循环依赖 + 设计器独立运行时不会触发

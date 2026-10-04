@@ -5,54 +5,17 @@ import { getToken } from '@/store/modules/auth/shared';
 import { localStorage } from '@/views/design/utils/storage';
 
 /**
- * 20260328-修复：兼容多源 token（token 可能只存在于 localStg / sso_token / vue-ls）
+ * 取设计器请求的 token
+ *
+ * 旧实现会依次翻 localStorage 的 access_token / token / sso_token / pro__Access-Token，
+ * 这些 key 里长期躺着真实凭据，正是本次要消除的泄露面。现在统一走内存单一真源：
+ * 新窗口、刷新页面这类拿不到内存值的场景，由 HttpOnly 的 refresh cookie 换发。
  */
 function resolveDesignAuthToken(): string {
-  // 优先假设器专属 key（主应用所有登录路径已统一写入此 key）
-  const raw = window.localStorage.getItem('access_token');
-  // 20260810-陈伟华-修复：兜底 "undefined"/"null"/空字符串/JSON 等非法值，避免被当成真实 token 发出去
-  if (
-    typeof raw === 'string' &&
-    raw.length > 0 &&
-    raw !== 'undefined' &&
-    raw !== 'null' &&
-    !raw.startsWith('{') &&
-    !raw.startsWith('[')
-  ) {
+  // 保留非法值兜底：空串或字面量 undefined/null 不应被当成真实 token 发出去
+  const raw = getToken();
+  if (typeof raw === 'string' && raw.length > 0 && raw !== 'undefined' && raw !== 'null') {
     return raw;
-  }
-  // 兼容：主应用 soybean 用 localStg('token') 写的是 JSON 序列化后的字符串
-  const t = window.localStorage.getItem('token');
-  if (t) {
-    try {
-      const p = JSON.parse(t);
-      const raw2 = typeof p === 'string' ? p : p?.tokenValue || p?.access_token;
-      if (
-        typeof raw2 === 'string' &&
-        raw2.length > 0 &&
-        raw2 !== 'undefined' &&
-        raw2 !== 'null' &&
-        !raw2.startsWith('{') &&
-        !raw2.startsWith('[')
-      ) {
-        return raw2;
-      }
-    } catch {
-      /* ignore */
-    }
-  }
-  // 兼容：旧会话 token 可能只写在 sso_token
-  const t2 = getToken();
-  if (typeof t2 === 'string' && t2.length > 0) return t2;
-  // 兼容：vue-ls 编码的 pro__Access-Token
-  const vueLsStr = window.localStorage.getItem('pro__Access-Token');
-  if (vueLsStr) {
-    try {
-      const p = JSON.parse(vueLsStr) as { value?: string };
-      if (typeof p?.value === 'string' && p.value.length > 0) return p.value;
-    } catch {
-      /* ignore */
-    }
   }
   return '';
 }
@@ -140,10 +103,6 @@ service.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
       config.headers['Access-Token'] = token;
       config.headers.userAccessToken = token;
-      // 写回 design 专用 key，后续读取 access_token 时也能命中
-      if (!window.localStorage.getItem('access_token')) {
-        window.localStorage.setItem('access_token', token);
-      }
     }
 
     // 20260310-修复：添加 trunk 项目的标识请求头

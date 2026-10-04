@@ -3,11 +3,12 @@
  * 功能：统一管理用户登录状态，同时支持本地登录和 SSO 统一登录
  *
  * 【统一登录机制】
- * 1. 登录时同时写入两个存储：
- *    - app 本地存储（localStg.set('token')）：本应用路由守卫和 API 请求使用
- *    - SSO 统一存储（localStorage.setItem('sso_token')）：跨应用共享，其他应用可识别
- * 2. 登出时同时清除两个存储，并向 SSO Center 发送登出通知
- * 3. 跨应用/跨 Tab 检测：通过 storage 事件监听 sso_token 变化
+ * 1. 登录时令牌只写入内存单一真源（见 utils/auth/tokenStore）：
+ *    - access token 不落 localStorage，XSS 无法窃取长期凭据
+ *    - 刷新令牌由后端写入 HttpOnly cookie，刷新页面时静默换发
+ *    - localStorage 仅保存 sso_user / sso_backend / login_type 等非凭据信息
+ * 2. 登出时清除内存令牌与本地资料，并向 SSO Center 发送登出通知
+ * 3. 跨应用/跨 Tab 检测：通过 storage 事件监听统一登出时间戳
  *    - 其他应用登出时清除本应用状态
  *    - 其他 Tab 登出时清除本 Tab 状态
  *
@@ -68,19 +69,19 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
   /** 20260325-陈伟华-是否已登录（同时检查 app 本地 token 和 SSO 统一 token） */
   const isLogin = computed(() => Boolean(token.value));
 
-  // 20260325-陈伟华-【跨 Tab 监听】监听其他 Tab 的存储变化，检测跨应用/跨 Tab 登出
+  // 【跨 Tab 监听】监听其他 Tab 的存储变化，检测跨应用/跨 Tab 登出
   // 说明：同一浏览器的不同 Tab 共享 localStorage，storage 事件只会在其他 Tab 触发
   if (typeof window !== 'undefined') {
     window.addEventListener('storage', (e: StorageEvent) => {
-      // 只监听 sso_token 的变化（SSO 统一登录的唯一标识）
-      // 其他 key 的变化（如 app 本地 token）不处理，避免误触发
-      if (e.key !== SSO_KEYS.TOKEN) return;
+      // 改成监听统一登出时间戳：令牌已不再落 localStorage，无法再用它做跨 Tab 感知，
+      // 而登出时间戳在所有登出路径都会写入，语义也更明确
+      if (e.key !== SSO_LOGOUT_KEY) return;
 
       // _isLoggingIn=true 时为自身登录操作触发的 storage 变化，跳过
       if (_isLoggingIn) return;
 
-      // 检测到 sso_token 被清除（其他应用/其他 Tab 登出）
-      if (e.newValue === null || e.newValue === '') {
+      // 收到新的登出时间戳即视为其他 Tab/应用已登出
+      if (e.newValue) {
         console.log('[SSO] 检测到其他应用/其他 Tab 登出，清除本应用状态');
         // 异步执行，不阻塞当前操作
         handleForceLogout();
@@ -154,15 +155,13 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
    * 说明：用户点击退出按钮时调用，同时清除本应用和 SSO 统一存储，并向 SSO Center 发送登出通知
    */
   async function logout() {
-    const currentToken = token.value || localStg.get('token') || localStorage.getItem(SSO_KEYS.TOKEN) || '';
+    const currentToken = token.value || getToken() || '';
 
     // 20260325-陈伟华-【统一登出】写入登出时间戳（通知其他 Tab）
     localStorage.setItem(SSO_LOGOUT_KEY, String(Date.now()));
 
     // 20260325-陈伟华-【统一登出】立即清除存储（同步执行，确保其他 Tab 能立即感知）
     clearAuthStorage();
-    localStg.remove('token');
-    localStg.remove('refreshToken');
 
     // 20260325-陈伟华-异步通知 SSO Center（不阻塞本地登出流程）
     // 即使请求失败，本地登出也已完成，用户体验不受影响
@@ -318,8 +317,8 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
    * @param loginToken 后端返回的登录 Token
    */
   async function loginByToken(loginToken: Api.Auth.LoginToken) {
+    // 刷新令牌由后端写入 HttpOnly cookie，前端只保留 access token
     setToken(loginToken.access_token!);
-    localStg.set('refreshToken', loginToken.refresh_token!);
 
     const pass = await getUserInfo();
 
@@ -346,14 +345,11 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     userInfoFromSSO?: Api.System.User & { roles: string[] },
     backend?: 'srjeeping' | 'ruoyi'
   ) {
-    // 1. 20260328-陈伟华-统一写 token（三套 key 全部写入，兼容设计器）
+    // 1. token 只进内存单一真源，设计器与主应用共用
     setToken(loginToken.access_token!);
-    localStg.set('refreshToken', loginToken.refresh_token! || '');
 
-    // 2. SSO 统一存储：写入所有 key（token / user / backend / login_type / login_app_id）
+    // 2. SSO 统一存储：只写非凭据信息（user / backend / login_type / login_app_id）
     if (loginToken.access_token) {
-      localStorage.setItem(SSO_KEYS.TOKEN, loginToken.access_token);
-
       // 【20260325-陈伟华-修复】同时写入 sso_user/sso_backend/login_type/login_app_id
       // 确保其他应用能完整识别登录状态（之前只写了 sso_token）
       const userToSave = userInfoFromSSO || userInfo.user;

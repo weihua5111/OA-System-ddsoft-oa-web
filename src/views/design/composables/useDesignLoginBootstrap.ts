@@ -14,6 +14,7 @@
  */
 import { nextTick, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { setSessionToken } from '@/utils/auth/tokenStore';
 import useI18n from '@/views/design/hooks/useI18n';
 import { useAuthStore } from '@/views/design/store/modules/auth';
 import { findConfigData } from '@/views/design/api/config';
@@ -50,38 +51,16 @@ function isSoybeanIntegrated(): boolean {
   return false;
 }
 
-/** 读取 raw token：优先读 access_token，再读 soybean localStorage（raw 或 vue-ls 编码） */
+/**
+ * 读取 raw token
+ *
+ * 令牌只认内存单一真源；原先还会翻 soybean 的 localStg('token') 与 vue-ls 编码值，
+ * 那些都是长期躺在 localStorage 里的凭据副本，已随存储改造一并移除。
+ */
 function readRawToken(): string | null {
-  // 设计器自己存的 access_token（raw string）
-  const a = window.localStorage.getItem('access_token');
+  const a = getSessionToken();
   if (a && a.length > 0 && !a.startsWith('{') && !a.startsWith('[')) {
     return a;
-  }
-  // 20260329-陈伟华-主应用用 soybean 的 localStg('token') 写的是 JSON 序列化后的字符串
-  // localStg 偷层 = localStorage.setItem('token', JSON.stringify(token))，需 JSON.parse 还原
-  const t = window.localStorage.getItem('token');
-  if (t) {
-    try {
-      const p = JSON.parse(t);
-      // p 可以是直接字符串（直接登录机）或 {tokenValue:'...'} 或 {access_token:'...'}
-      const raw = typeof p === 'string' ? p : p?.tokenValue || p?.access_token;
-      if (typeof raw === 'string' && raw.length > 0 && !raw.startsWith('{') && !raw.startsWith('[')) {
-        return raw;
-      }
-    } catch {
-      /* ignore */
-    }
-  }
-  // soybean 用 vue-ls 存的 token（vue-ls 格式: {"value": "sa:xxx", "expire": ...}）
-  const vueLsStr = window.localStorage.getItem(SOYBEAN_TOKEN_VUE_LS);
-  if (vueLsStr) {
-    try {
-      const vueLs = JSON.parse(vueLsStr);
-      const v = vueLs?.value;
-      if (typeof v === 'string' && v.length > 0) return v;
-    } catch {
-      /* ignore */
-    }
   }
   // soybean 用 vue-ls 存 userId（需同时有才能说明真的登录了）
   const userId = window.localStorage.getItem('pro__USER_ID');
@@ -98,8 +77,7 @@ function readRawToken(): string | null {
 
 function persistToken(token: string) {
   // 写两个 key，确保设置器 request 和 soybean guard 都能读到
-  window.localStorage.setItem('access_token', token);
-  window.localStorage.setItem('token', token); // raw，request.ts 不读这个，但 guard 备用
+  setSessionToken(token); // raw，request.ts 不读这个，但 guard 备用
 }
 
 export function useDesignLoginBootstrap() {
@@ -142,8 +120,7 @@ export function useDesignLoginBootstrap() {
   }
 
   async function syncLoginState(token: string, userName: string) {
-    window.localStorage.setItem('access_token', token);
-    window.localStorage.setItem('token', token);
+    setSessionToken(token);
     window.dispatchEvent(new CustomEvent('design:auth-ready'));
     // 更新 design userStore
     const { useUserStore } = await import('@/views/design/store');
@@ -230,8 +207,7 @@ export function useDesignLoginBootstrap() {
       // 同步主应用的 token
       const mainToken = readRawToken();
       if (mainToken) {
-        window.localStorage.setItem('access_token', mainToken);
-        window.localStorage.setItem('token', mainToken);
+        setSessionToken(mainToken);
         window.dispatchEvent(new CustomEvent('design:auth-ready'));
         try {
           const { useUserStore } = await import('@/views/design/store');
@@ -253,8 +229,7 @@ export function useDesignLoginBootstrap() {
 
     const mainToken = readRawToken();
     if (mainToken) {
-      window.localStorage.setItem('access_token', mainToken);
-      window.localStorage.setItem('token', mainToken);
+      setSessionToken(mainToken);
       window.dispatchEvent(new CustomEvent('design:auth-ready'));
       try {
         const { useUserStore } = await import('@/views/design/store');
@@ -274,7 +249,7 @@ export function useDesignLoginBootstrap() {
       }
     }
 
-    if (previewFromBar && window.localStorage.getItem('access_token')) {
+    if (previewFromBar && getSessionToken()) {
       loginDialogVisible.value = false;
       void authStore.verifySso().catch(() => false);
       void doAutoLogin();

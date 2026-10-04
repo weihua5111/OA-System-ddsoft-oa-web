@@ -4,7 +4,7 @@
  * 用于设计器模板与主应用的 SSO 登录状态统一处理
  */
 
-import { localStg } from '@/utils/storage';
+import { clearSessionToken, getSessionToken, setSessionToken } from '@/utils/auth/tokenStore';
 
 /** 从登录响应中提取用户信息 */
 export function getDesignLoginUserPayload(response: any): any {
@@ -22,26 +22,18 @@ export function isDesignLoginApiSuccess(response: any): boolean {
   return data?.code === 200 || data?.code === 0 || data?.success === true;
 }
 
-/** 获取 token（从 SSO 或本地存储） */
+/** 获取 token（主应用与设计器共用同一份内存值） */
 export function getDesignToken(): string | null {
-  // 优先从SSO统一存储获取
-  const ssoToken = window.localStorage.getItem('sso_token');
-  if (ssoToken) return ssoToken;
-  // 降级到本地存储
-  return localStg.get('token');
+  return getSessionToken() || null;
 }
 
 /** 存储 token */
 export function setDesignToken(token: string): void {
-  localStg.set('token', token);
-  window.localStorage.setItem('access_token', token);
-  window.localStorage.setItem('sso_token', token);
+  setSessionToken(token);
 }
 
 /** 清除登录状态 */
 export function clearDesignLogin(): void {
-  localStg.remove('token');
-  window.localStorage.removeItem('access_token');
-  window.localStorage.removeItem('sso_token');
+  clearSessionToken();
   window.localStorage.removeItem('sso_user');
 }

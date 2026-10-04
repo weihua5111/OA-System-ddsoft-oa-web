@@ -16,6 +16,7 @@
  */
 import { computed, ref, watch } from 'vue';
 import { NButton, NCard, NImage, NModal, NSpace, NSpin, useMessage } from 'naive-ui';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 import { $t } from '@/locales';
 
 const props = withDefaults(
@@ -123,7 +124,7 @@ async function loadImage() {
       xhr.responseType = 'arraybuffer';
 
       // 设置请求头
-      const token = window.localStorage.getItem('access_token') || '';
+      const token = getSessionToken() || '';
       const clientId = import.meta.env.VITE_APP_CLIENT_ID || '';
       if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
       if (clientId) xhr.setRequestHeader('clientid', clientId);

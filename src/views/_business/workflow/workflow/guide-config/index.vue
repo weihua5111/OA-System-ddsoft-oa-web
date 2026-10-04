@@ -20,7 +20,7 @@ import {
 import type { UploadFileInfo } from 'naive-ui';
 import { AddCircleOutline, RemoveCircleOutline } from '@vicons/ionicons5';
 import { type BootSettingsParams, fetchGuideConfigList, fetchSaveGuideConfig } from '@/service/api/workflow';
-import { localStg } from '@/utils/storage';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 const props = defineProps<Props>();
 
 const emit = defineEmits<{
@@ -133,8 +133,8 @@ const saving = ref(false);
 /** 上传请求头 */
 function getUploadHeaders() {
   // 与 axios request/index.ts 的请求拦截器保持一致
-  const rawToken = localStg.get('token');
-  const token = rawToken || localStorage.getItem('sso_token') || '';
+  const rawToken = getSessionToken();
+  const token = rawToken || getSessionToken() || '';
   return {
     Authorization: token ? `Bearer ${token}` : '',
     clientid: import.meta.env.VITE_APP_CLIENT_ID

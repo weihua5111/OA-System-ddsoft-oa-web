@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 /**
  * 流程图（PNG）查看 composable
@@ -50,7 +51,7 @@ export function useProcessImage() {
         const xhr = new XMLHttpRequest();
         xhr.open('GET', url, true);
         xhr.responseType = 'arraybuffer';
-        const token = window.localStorage.getItem('access_token') || '';
+        const token = getSessionToken() || '';
         const clientId = window.localStorage.getItem('clientid') || '';
         if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
         if (clientId) xhr.setRequestHeader('clientid', clientId);

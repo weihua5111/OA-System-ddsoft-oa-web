@@ -1,44 +1,36 @@
 /**
- * 20260328-陈伟华-认证存储共享工具
+ * 认证存储共享工具
  * 功能：统一设计器与主应用的 token 存储
  *
  * 【存储结构】
- * - access_token：design 和 main 共用，设计器 axios 直接读此 key
- * - sso_token：跨应用感知，其他后端 SSO 回调写此 key
- * - localStg('token')：历史兼容，VITE_STORAGE_PREFIX 为空时等同于 token
+ * - 模块内存：access token 的唯一真源，刷新页面即丢失，靠 refresh cookie 静默换发
+ * - localStorage：只保留 sso_user / sso_backend / login_type 等非凭据信息，
+ *   供跨应用识别登录方式，不再落任何 token
  *
- * 【统一登录机制】
- * - setToken()：登录时写入 access_token + sso_token，同时兼容设计器和跨应用场景
- * - getToken()：读 access_token，设计器和主应用路由守卫通用
- * - clearAuthStorage()：清除所有存储，保证登出一致性
+ * 【为什么不再写 localStorage】
+ * localStorage 里的 token 对所有脚本可读，一次 XSS 就能被整体窃走并长期复用；
+ * 内存里的模块级变量不挂在 window 上，注入脚本无法读取。
  */
 
-/**
- * 20260328-陈伟华-统一取 access_token（design 和 main 共用同一 key）
- */
-import { localStg } from '@/utils/storage';
+import { clearSessionToken, getSessionToken, setSessionToken } from '@/utils/auth/tokenStore';
 
+/** 统一取 access token（design 和 main 共用同一份内存值） */
 export function getToken(): string {
-  return window.localStorage.getItem('access_token') || '';
+  return getSessionToken();
 }
 
-/** 20260328-陈伟华-统一写 access_token + sso_token（兼容设计器 + 跨应用感知） */
+/** 统一写 access token（只进内存） */
 export function setToken(token: string) {
-  // 1. 主应用 axios（getAuthorization）和 soybean 路由守卫用 localStg
-  //    localStg 底层 = localStorage.setItem('token', JSON.stringify(token))，读取时自动 JSON.parse
-  localStg.set('token', token);
-  // 2. 设计器 axios（resolveDesignAuthToken）和 SSO 统一存储用 raw string
-  window.localStorage.setItem('access_token', token);
-  window.localStorage.setItem('sso_token', token);
+  setSessionToken(token);
 }
 
 /**
- * 20260325-陈伟华-清理认证存储
- * 说明：同时清除 SSO 统一存储，保证任何登录方式的登出都能完全清理状态
+ * 清理认证存储
+ * 说明：凭据只清内存，localStorage 侧的 sso_* 只是非敏感的登录方式标记，一并清掉
+ * 保证任何登录方式的登出都能完全清理状态
  */
 export function clearAuthStorage() {
-  localStg.remove('token');
-  localStg.remove('refreshToken');
+  clearSessionToken();
   localStorage.removeItem('sso_token');
   localStorage.removeItem('sso_user');
   localStorage.removeItem('sso_backend');

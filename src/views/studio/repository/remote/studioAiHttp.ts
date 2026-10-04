@@ -6,7 +6,7 @@
  */
 
 import { request } from '@/service/request';
-import { localStg } from '@/utils/storage';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 import { getServiceBaseURL } from '@/utils/service';
 import type {
   AiGenerateRequest,
@@ -39,7 +39,7 @@ function resolveUrl(path: string): string {
 }
 
 function authHeaders(extra: Record<string, string> = {}): HeadersInit {
-  const token = localStg.get('token');
+  const token = getSessionToken();
   const headers: Record<string, string> = { ...extra };
   if (token) headers.Authorization = `Bearer ${token}`;
   return headers;

@@ -1,8 +1,8 @@
 import { useWebSocket } from '@vueuse/core';
 import { router } from '@/router';
 import useNoticeStore from '@/store/modules/notice';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 import { getLocale } from '@/utils/format';
-import { localStg } from './storage';
 
 const IM_SOCKET_DEBUG = import.meta.env.DEV && localStorage.getItem('imSocketDebug') === '1';
 
@@ -72,7 +72,7 @@ function getReconnectDelay() {
 
 /** 拼接 WebSocket 地址，token 每次重连重新读取，兼容登录态刷新。 */
 function buildSocketUrl(url: string) {
-  const token = localStg.get('token');
+  const token = getSessionToken();
   if (!token) return '';
   const separator = url.includes('?') ? '&' : '?';
   const instanceId = getOrCreateImTabInstanceId();

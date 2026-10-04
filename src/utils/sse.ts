@@ -1,9 +1,9 @@
 import { watch } from 'vue';
 import { useEventSource } from '@vueuse/core';
 import useNoticeStore from '@/store/modules/notice';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 import { getLocale } from '@/utils/format';
 import { $t } from '@/locales';
-import { localStg } from './storage';
 
 /**
  * 初始化 SSE（Server-Sent Events）
@@ -15,7 +15,7 @@ import { localStg } from './storage';
  * @param url - SSE 地址
  */
 export const initSSE = (url: string) => {
-  const token = localStg.get('token');
+  const token = getSessionToken();
   if (import.meta.env.VITE_APP_SSE === 'N' || !token) {
     return;
   }

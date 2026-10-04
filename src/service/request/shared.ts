@@ -13,32 +13,31 @@
  */
 
 import { useAuthStore } from '@/store/modules/auth';
-import { localStg } from '@/utils/storage';
+import { getSessionToken, refreshSessionToken } from '@/utils/auth/tokenStore';
 import type { RequestInstanceState } from './type';
 
 /**
- * 20260325-陈伟华-获取 Authorization 请求头
- * 说明：优先使用 app 本地 token，fallback 到 SSO 统一 token
- *       保证 SSO 登录产生的 Token 也能正确携带在 API 请求头中
+ * 获取 Authorization 请求头
+ * 说明：token 只保存在内存里，不再读 localStorage——避免 XSS 直接窃取会话凭据
  */
 export function getAuthorization() {
-  const token = localStg.get('token') || localStorage.getItem('sso_token') || '';
-  const Authorization = token ? `Bearer ${token}` : null;
+  const token = getSessionToken();
 
-  return Authorization;
+  return token ? `Bearer ${token}` : null;
 }
 
-/** refresh token */
+/**
+ * refresh token
+ * 用 HttpOnly 的 refresh cookie 换发新的 access token；换不到才认定会话失效并登出
+ */
 async function handleRefreshToken() {
   const { resetStore } = useAuthStore();
 
-  // const rToken = localStg.get('refreshToken') || '';
-  // const { error, data } = await fetchRefreshToken(rToken);
-  // if (!error) {
-  //   localStg.set('token', data.token);
-  //   localStg.set('refreshToken', data.refreshToken);
-  //   return true;
-  // }
+  const renewed = await refreshSessionToken();
+
+  if (renewed) {
+    return true;
+  }
 
   resetStore();
 

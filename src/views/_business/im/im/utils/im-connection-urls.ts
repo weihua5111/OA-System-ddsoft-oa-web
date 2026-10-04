@@ -3,7 +3,6 @@
  */
 import { detectImDeviceType } from '@/service/api/im-status';
 import { getToken } from '@/store/modules/auth/shared';
-import { localStg } from '@/utils/storage';
 import { getOrCreateImTabInstanceId } from '@/utils/websocket';
 
 /** 原生 WS 代理路径（勿经 /dev-api） */
@@ -23,13 +22,8 @@ export function getImAuthToken(): string {
   }
   let token = '';
   try {
-    token =
-      getToken() ||
-      localStg.get('token') ||
-      localStorage.getItem('sso_token') ||
-      localStorage.getItem('ACCESS_TOKEN') ||
-      localStorage.getItem('Admin-Token') ||
-      '';
+    // 只认内存里的会话令牌：localStorage 上的那些历史 key 不再作为凭据来源
+    token = getToken() || '';
   } catch {
     /* ignore */
   }

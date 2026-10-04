@@ -7,6 +7,7 @@
 
 import { watch } from 'vue';
 import { defineStore } from 'pinia';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 import { ssoLogout, verifySsoLogin } from '@/views/design/api/sso';
 import { localStorage } from '@/views/design/utils/storage';
 
@@ -178,7 +179,7 @@ export const useAuthStore = defineStore('auth', {
      */
     async verifyTrunkLocal(): Promise<{ success: boolean; userId?: string | null; token?: string | null }> {
       // 检查 app 自身的 access_token
-      const appToken = window.localStorage.getItem('access_token');
+      const appToken = getSessionToken();
       if (appToken && !appToken.startsWith('{') && !appToken.startsWith('[')) {
         this.setLoginMethod('trunk');
         return { success: true, token: appToken };
@@ -401,7 +402,7 @@ export const useAuthStore = defineStore('auth', {
       }
 
       // 20260310-钟文捷检查两端的登录状态
-      const appToken = window.localStorage.getItem('access_token');
+      const appToken = getSessionToken();
       const trunkStatus = checkTrunkLoginStatus();
 
       // 20260310-钟文捷只要有一个登录就保持登录状态

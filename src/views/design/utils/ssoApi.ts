@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 import type { SSOResult, SSOUser } from './sso';
 
 // 20260324-陈伟华-SSO 认证 API
@@ -19,7 +20,7 @@ request.interceptors.request.use(
   config => {
     // 20260324-陈伟华-添加应用 ID 和 Token
     config.headers['X-App-Id'] = import.meta.env.VITE_APP_ID;
-    const token = localStorage.getItem('sso_token');
+    const token = getSessionToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
