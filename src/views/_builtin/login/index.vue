@@ -14,9 +14,11 @@
  *   - backend: 当前后台类型
  *
  * 【统一登录机制】：
- *   SSO 回调成功后，同时写入两个存储：
- *   - SSO 统一存储（sso_token）：跨应用共享
- *   - app 本地存储（token）：本应用路由守卫使用
+ *   SSO 回调成功后：
+ *   - 令牌只写内存单一真源（utils/auth/tokenStore.ts），刷新页面靠 HttpOnly 的
+ *     refresh cookie 换发；不再写 SSO 统一存储的 sso_token —— 令牌落盘等于把长期
+ *     凭据交给任意注入脚本。兄弟应用请改走 POST /auth/refresh 或一次性 URL 交接。
+ *   - localStorage 仍写 sso_user / login_type / sso_backend 等非凭据标记，供跨应用识别。
  */
 
 import { computed, onMounted, ref, watch } from 'vue';

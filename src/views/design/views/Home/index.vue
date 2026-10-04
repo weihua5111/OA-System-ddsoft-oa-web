@@ -5,6 +5,7 @@ import { storeToRefs } from 'pinia';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { CopyDocument, Delete, Document, Edit, More, Search, Star, StarFilled, View } from '@element-plus/icons-vue';
 import { useAuthStore as useMainAuthStore } from '@/store/modules/auth';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 import GlobalLogo from '@/layouts/modules/global-logo/index.vue';
 import { useUserStore } from '@/views/design/store';
 // 2026-09-14 chenweihua：img 的 src="@/..." 不会被 Vite 解析，需 import
@@ -27,7 +28,7 @@ const { loginStatus, username } = storeToRefs(userStore);
 
 // 2026-09-14 chenweihua：与 editor 一致——集成登录看 token/loginStatus，不依赖 design username
 function hasDesignAccessToken(): boolean {
-  const t = window.localStorage.getItem('access_token');
+  const t = getSessionToken();
   return Boolean(t && t.length > 0 && !t.startsWith('{') && !t.startsWith('['));
 }
 
@@ -488,7 +489,7 @@ const handleUserCardCommand = (cmd: string, item: UserTemplate) => {
 /** 20260328-新增：建立DesignLoginBridge 的凭证存储与token 的白名单
  * 20260329-Claude-仅使用CustomEvent 监听token 变化到账触发，不再需要轮询 */
 async function waitForDesignAuth(maxMs = 8000) {
-  if (window.localStorage.getItem('access_token')) return;
+  if (getSessionToken()) return;
   return new Promise<void>(resolve => {
     const handler = () => {
       window.removeEventListener('design:auth-ready', handler);

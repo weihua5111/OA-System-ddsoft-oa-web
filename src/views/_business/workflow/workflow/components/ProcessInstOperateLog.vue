@@ -16,6 +16,8 @@ import {
 import type { DataTableColumns } from 'naive-ui';
 import { CheckmarkCircleOutline, TimeOutline } from '@vicons/ionicons5';
 import { fetchInstOperateLogList } from '@/service/api/workflow/index';
+// 20261004-chenweihua：操作日志两处 v-html 汇点补消毒/转义（日志正文是富文本走 sanitize；extraData 字段值是纯文本走 escape）
+import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 const props = defineProps<Props>();
 
@@ -308,7 +310,12 @@ function truncateForLog(v: string): string {
   return `${v.slice(0, LOG_VALUE_MAX_LEN)}…[共 ${v.length} 字符]`;
 }
 
-/** 渲染 extraData 为 HTML 片段 */
+/**
+ * 渲染 extraData 为 HTML 片段。
+ * 20261004-chenweihua：这些字段全部来自用户输入（表单值/附件名/审批意见），
+ * 这里拼的是 HTML 字符串且结果走 v-html，逐个转义后再插值，防存储型 XSS。
+ * 真假判断仍用未转义原值：escapeHtml 只会变长不会清空，不影响分支。
+ */
 function renderExtraDataHtml(extraDataStr?: string): string {
   const data = parseExtraData(extraDataStr);
   if (!data) return '';
@@ -323,8 +330,8 @@ function renderExtraDataHtml(extraDataStr?: string): string {
       // 20260801-新增：后端返回的"大字段"渲染时只显示字段名 + 简述（如 "Array(8)"），
       // 避免日志面板被巨型 JSON 撑爆。
       if (f.large) {
-        const beforeSummary = f.before == null || f.before === '' ? '空' : f.before;
-        const afterSummary = f.after == null || f.after === '' ? '空' : f.after;
+        const beforeSummary = f.before == null || f.before === '' ? '空' : escapeHtml(f.before);
+        const afterSummary = f.after == null || f.after === '' ? '空' : escapeHtml(f.after);
         const change =
           f.before && f.after
             ? `<span class="log-large-val">${beforeSummary}</span> → <span class="log-large-val">${afterSummary}</span>（已省略详情）`
@@ -332,19 +339,19 @@ function renderExtraDataHtml(extraDataStr?: string): string {
               ? `<span class="log-large-val">${beforeSummary}</span> <span class="log-del-tag">(已清空)</span>`
               : `<span class="log-large-val">${afterSummary}</span> <span class="log-add-tag">(新增)</span>`;
         parts.push(
-          `<div class="log-detail-row"><span class="log-field-label">${f.label || f.field}:</span> ${change}</div>`
+          `<div class="log-detail-row"><span class="log-field-label">${escapeHtml(f.label || f.field)}:</span> ${change}</div>`
         );
         continue;
       }
-      const safeBefore = f.before == null ? '' : truncateForLog(String(f.before));
-      const safeAfter = f.after == null ? '' : truncateForLog(String(f.after));
+      const safeBefore = f.before == null ? '' : escapeHtml(truncateForLog(String(f.before)));
+      const safeAfter = f.after == null ? '' : escapeHtml(truncateForLog(String(f.after)));
       const change = safeBefore
         ? safeAfter
           ? `<span class="log-old-val">${safeBefore}</span> → <span class="log-new-val">${safeAfter}</span>`
           : `<span class="log-del-val">${safeBefore}</span> <span class="log-del-tag">(已清空)</span>`
         : `<span class="log-add-val">${safeAfter}</span> <span class="log-add-tag">(新增)</span>`;
       parts.push(
-        `<div class="log-detail-row"><span class="log-field-label">${f.label || f.field}:</span> ${change}</div>`
+        `<div class="log-detail-row"><span class="log-field-label">${escapeHtml(f.label || f.field)}:</span> ${change}</div>`
       );
     }
     parts.push('</div>');
@@ -357,12 +364,12 @@ function renderExtraDataHtml(extraDataStr?: string): string {
     parts.push('<div class="log-detail-section"><div class="log-detail-title">附件变更</div>');
     if (added.length) {
       parts.push(
-        `<div class="log-detail-row"><span class="log-add-tag">+ 上传:</span> ${added.map(a => a.name).join('、')}</div>`
+        `<div class="log-detail-row"><span class="log-add-tag">+ 上传:</span> ${added.map(a => escapeHtml(a.name)).join('、')}</div>`
       );
     }
     if (removed.length) {
       parts.push(
-        `<div class="log-detail-row"><span class="log-del-tag">- 删除:</span> ${removed.map(a => a.name).join('、')}</div>`
+        `<div class="log-detail-row"><span class="log-del-tag">- 删除:</span> ${removed.map(a => escapeHtml(a.name)).join('、')}</div>`
       );
     }
     parts.push('</div>');
@@ -371,8 +378,8 @@ function renderExtraDataHtml(extraDataStr?: string): string {
   if (data.opinion) {
     const o = data.opinion;
     if (o.before || o.after) {
-      const safeBefore = o.before == null ? '' : String(o.before);
-      const safeAfter = o.after == null ? '' : String(o.after);
+      const safeBefore = o.before == null ? '' : escapeHtml(String(o.before));
+      const safeAfter = o.after == null ? '' : escapeHtml(String(o.after));
       const val = safeBefore
         ? safeAfter
           ? `<span class="log-old-val">${safeBefore}</span> → <span class="log-new-val">${safeAfter}</span>`
@@ -387,8 +394,8 @@ function renderExtraDataHtml(extraDataStr?: string): string {
   if (data.approvalResult) {
     const a = data.approvalResult;
     if (a.beforeLabel || a.afterLabel) {
-      const safeBefore = a.beforeLabel == null ? '' : String(a.beforeLabel);
-      const safeAfter = a.afterLabel == null ? '' : String(a.afterLabel);
+      const safeBefore = a.beforeLabel == null ? '' : escapeHtml(String(a.beforeLabel));
+      const safeAfter = a.afterLabel == null ? '' : escapeHtml(String(a.afterLabel));
       const val = safeBefore
         ? safeAfter
           ? `${safeBefore} → ${safeAfter}`
@@ -459,7 +466,7 @@ defineExpose({
                   >
                     {{ item.operateType === 'AUTO_SAVE' ? '自动保存' : '暂存' }}
                   </NTag>
-                  <div class="log-text" v-html="formatLogContent(item.content || '')"></div>
+                  <div class="log-text" v-html="sanitizeRichTextHtml(formatLogContent(item.content || ''))"></div>
                 </div>
 
                 <!-- 20260723-新增：变更详情（extraData 格式化显示） -->

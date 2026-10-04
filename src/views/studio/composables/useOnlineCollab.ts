@@ -4,7 +4,7 @@
  */
 
 import { type Ref, onScopeDispose, ref, shallowRef, watch } from 'vue';
-import { getSessionToken } from '@/utils/auth/tokenStore';
+import { getSessionToken, issueConnectionTicket } from '@/utils/auth/tokenStore';
 import { nextId } from '../core/id';
 import {
   bindCollabSink,
@@ -162,6 +162,27 @@ function readToken(): string {
   }
 }
 
+/**
+ * 协作握手票据缓存
+ * URL 是同步拼的、票据是异步换的，所以连接前先预热，拼 URL 时直接读缓存。
+ */
+let collabTicket = '';
+let collabTicketExpireAt = 0;
+
+/** 换一张（或复用未过期的）协作握手票据，留 15 秒提前量续期 */
+async function ensureCollabTicket() {
+  if (collabTicket && Date.now() < collabTicketExpireAt - 15000) {
+    return collabTicket;
+  }
+  const ticket = await issueConnectionTicket();
+  if (!ticket) {
+    return '';
+  }
+  collabTicket = ticket;
+  collabTicketExpireAt = Date.now() + 60000;
+  return ticket;
+}
+
 function wsUrl(projectId: string, sinceSeq: number): string {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const params = new URLSearchParams({
@@ -169,8 +190,8 @@ function wsUrl(projectId: string, sinceSeq: number): string {
     clientId: collabSelf.value.id || 'local',
     name: collabSelf.value.name || '我'
   });
-  const token = readToken();
-  if (token) params.set('token', token);
+  // 只放票据不放 access token：连接地址会进浏览历史与访问日志
+  if (collabTicket) params.set('ticket', collabTicket);
   const share = readShareParam();
   if (share) params.set('share', share);
   if (sinceSeq > 0) params.set('sinceSeq', String(sinceSeq));
@@ -568,11 +589,13 @@ export function useOnlineCollab(projectId: Ref<string>) {
     collabConnected.value = false;
   }
 
-  function connect(pid: string) {
+  async function connect(pid: string) {
     disconnect();
     collabShare.value = null;
     activePid = pid;
     if (!pid || typeof WebSocket === 'undefined') return;
+    // 换票是异步的，URL 是同步拼的，先在这里预热
+    await ensureCollabTicket();
     const since = readStoredSeq(pid);
     resetCollabSeq(since);
     const ws = new WebSocket(wsUrl(pid, since));

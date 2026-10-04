@@ -211,7 +211,8 @@ function initRealtimeServices() {
   realtimeInited = true;
   const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
   initWebSocket(`${protocol + window.location.host + import.meta.env.VITE_APP_BASE_API}/resource/websocket`);
-  initSSE(`${import.meta.env.VITE_APP_BASE_API}/api/sse`);
+  // initSSE 内部要先换连接票据，是异步的；这里不需要等它，失败会自行降级重试
+  void initSSE(`${import.meta.env.VITE_APP_BASE_API}/api/sse`);
 
   // 20260911：ImDialog 下线后，由布局轻量引导会话列表+IM 实时通道，保证悬浮球未读可用
   void bootstrapImRuntime();

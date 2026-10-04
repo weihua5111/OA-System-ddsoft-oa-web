@@ -175,6 +175,25 @@ export function fetchRefreshToken() {
   });
 }
 
+/** 长连接票据：WebSocket / SSE 握手时放在 URL 上的短时效凭据 */
+export interface ConnectionTicket {
+  ticket: string;
+  expiresIn: number;
+}
+
+/**
+ * 换取长连接票据
+ *
+ * 令牌走 Authorization 头，票据走响应体：握手请求发不出自定义请求头，
+ * 只能把凭据拼在 URL 上，所以用一个 60 秒失效、随时可作废的替身顶替长期令牌。
+ */
+export function fetchConnectionTicket() {
+  return request<ConnectionTicket>({
+    url: '/auth/connection-ticket',
+    method: 'post'
+  });
+}
+
 /**
  * 修改密码
  */

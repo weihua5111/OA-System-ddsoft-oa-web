@@ -2,6 +2,7 @@
 import { defineAsyncComponent, nextTick, onBeforeMount, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 import { preloadDesignerData } from '@/utils/preload';
 import { ensureDesignLoaded } from '@/router/guard/design';
 import useI18n from '@/views/design/hooks/useI18n';
@@ -92,7 +93,7 @@ async function tryLoadDesignDataAfterLogin() {
   //   - design 独立运行时：doLoginCheck 会写入 access_token + 设置 loginStatus=true
   //   - soybean 集成时：主项目登录后已写 access_token + design-entry 同步设置 loginStatus=true
   // 两者都会让这里继续往下走 loadFromServer。
-  const hasToken = Boolean(window.localStorage.getItem('access_token'));
+  const hasToken = Boolean(getSessionToken());
   const loggedIn = userStore.loginStatus || hasToken;
   if (!loggedIn) return;
   if (route.query.templateId || route.query.userTemplate) {

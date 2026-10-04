@@ -27,6 +27,7 @@ import {
   buildImPollingUrl,
   buildImSseUrl,
   buildImWebSocketUrl,
+  ensureImConnectionTicket,
   getImAuthToken,
   getImSessionUserId
 } from '@/views/_business/im/im/utils/im-connection-urls';
@@ -575,10 +576,13 @@ async function sendViaWebTransport(payload: string): Promise<boolean> {
 }
 
 async function connectWebSocket(): Promise<boolean> {
+  // 握手 URL 只能同步拼，票据要异步换，所以在这里先预热再交给连接器
+  await ensureImConnectionTicket();
   return transportConnectors.connectWebSocket();
 }
 
 async function connectSSE(): Promise<boolean> {
+  await ensureImConnectionTicket();
   return transportConnectors.connectSSE();
 }
 

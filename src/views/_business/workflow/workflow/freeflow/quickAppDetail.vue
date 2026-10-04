@@ -8,6 +8,8 @@ import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NAvatar, NBadge, NCard, NCarousel, NEmpty, NGi, NGrid, NSpin, useMessage } from 'naive-ui';
 import { type Application, type QuickApp, fetchQuickAppDetail } from '@/service/api/freeflow';
+// 20261004-chenweihua：linkUrl 由后台配置，直开会执行 javascript:/data: 载荷，改走协议白名单
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { $t } from '@/locales';
 
 defineOptions({ name: 'FreeFlowQuickAppDetail' });
@@ -89,7 +91,9 @@ function openApp(app: Application) {
   switch (app.linkType) {
     case 'url':
       if (app.linkUrl) {
-        window.open(app.linkUrl, '_blank');
+        if (!safeOpenUrl(app.linkUrl, '_blank')) {
+          message.error('应用地址不合法，已拦截');
+        }
       }
       break;
     case 'bussProcess':

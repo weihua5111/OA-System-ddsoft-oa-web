@@ -494,8 +494,9 @@ export const excelExportByCondition = (data: {
 };
 
 // 下载Excel
+// 20261004-chenweihua：文件名含 / ? # 时会改写请求路径，编码后再拼 URL（对齐 ExcelProcessor.vue 里同名下载接口的现有写法）
 export const excelDownload = (fileName: string) => {
-  return request.get(`fe/file/excel/download/${fileName}`, {
+  return request.get(`fe/file/excel/download/${encodeURIComponent(fileName)}`, {
     responseType: 'blob'
   });
 };

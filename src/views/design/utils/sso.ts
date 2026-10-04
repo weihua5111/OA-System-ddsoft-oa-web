@@ -8,9 +8,17 @@ import { getSessionToken } from '@/utils/auth/tokenStore';
 
 // ==================== 统一 Key 定义 ====================
 // 20260324-修复：所有项目必须使用相同的 Key，确保跨项目登录数据共享
+//
+// ⚠️ TOKEN(sso_token) 已不再写入：access token 收进了内存单一真源
+// （见 utils/auth/tokenStore.ts），localStorage 里读不到它。
+// 兄弟应用若仍 getItem('sso_token')，拿到的恒为 null，请按下面三种方式接入：
+//   1) 同源：调 POST /auth/refresh，浏览器自动带 HttpOnly refresh cookie 换新令牌；
+//   2) 跨应用：由 SSO Center 用一次性 ?token= 跳转，落地页读完立刻抹掉地址栏；
+//   3) 过渡：设 VITE_AUTH_LEGACY_SSO_TOKEN=Y 可临时恢复写盘，改造完请关掉。
 export const SSO_KEYS = {
-  TOKEN: 'sso_token', // JWT Token
-  USER: 'sso_user', // 用户信息 JSON
+  /** 已废弃：不再作为令牌来源保留，仅用于清理历史残留数据 */
+  TOKEN: 'sso_token',
+  USER: 'sso_user', // 用户信息 JSON（非凭据，仍可跨应用读）
   LOGIN_TYPE: 'login_type', // 登录方式: 'sso' | 'local'
   LOGIN_APP: 'login_app_id', // 登录来源应用 ID
   BACKEND: 'sso_backend' // 20260324-修复：当前使用哪个后台: 'srjeeping' | 'ruoyi'
@@ -99,6 +107,9 @@ export function getLoginUser(): SSOUser | null {
 
 /**
  * 20260324-修复：获取登录 Token
+ *
+ * 只从内存真源取，不读 localStorage：兄弟应用直接 getItem('sso_token') 会拿到 null。
+ * 令牌来源只有两处——内存（刚登录/刚从 URL 交接）与 POST /auth/refresh 换发。
  */
 export function getLoginToken(): string | null {
   return getSessionToken() || null;

@@ -109,8 +109,10 @@ import type {
   HeadField,
   MoreForm
 } from '@/service/api/workflow/types';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { $t } from '@/locales';
 import { openFilePreview } from '@/components/file-viewer';
+// 20261004-chenweihua：下载链接由后端接口返回，统一走协议白名单
 // 主体表单渲染：FormBody + FormCreateRenderer（form-create 全功能渲染，与设计器预览 100% 一致）
 import FormBody from './components/FormBody.vue';
 
@@ -3081,15 +3083,13 @@ async function downloadAttachment(att: FlowAttachmentItem) {
     console.warn('[Detail] downloadAttachment fetch err:', e);
   }
   if (url) {
-    // 防止 javascript: / data: 等危险 scheme 打开
-    const lower = url.trim().toLowerCase();
-    if (lower.startsWith('javascript:') || lower.startsWith('data:text/html')) {
-      message.error('下载链接包含不安全协议，已拦截');
-      return;
-    }
+    // 20261004-chenweihua：原手写检查只挡 javascript:/data:text/html，漏了 vbscript:/file:/其余 data: 载荷；
+    // 改走 safeOpenUrl 协议白名单，拼址规则不变
     const finalUrl =
       url.startsWith('http') || url.startsWith('//') ? url : `${formhost}${url.startsWith('/') ? '' : '/'}${url}`;
-    window.open(finalUrl, '_blank');
+    if (!safeOpenUrl(finalUrl, '_blank')) {
+      message.error('下载链接包含不安全协议，已拦截');
+    }
     return;
   }
   // 降级用 fileurl 直连（兜底）

@@ -36,6 +36,8 @@ import {
 } from 'naive-ui';
 import type { AppGroup, Application, IndexSetting } from '@/service/api/freeflow';
 import { fetchAppGroupTree, fetchApplicationList, fetchIndexSetting, fetchRecentApps } from '@/service/api/freeflow';
+// 20261004-chenweihua：linkUrl 由后台配置，直开会执行 javascript:/data: 载荷，改走协议白名单
+import { safeOpenUrl } from '@/utils/safeUrl';
 
 /** 组件名称 */
 defineOptions({ name: 'FreeFlowAppPage' });
@@ -222,7 +224,9 @@ function openApp(app: Application) {
   switch (app.linkType) {
     case 'url':
       if (app.linkUrl) {
-        window.open(app.linkUrl, '_blank');
+        if (!safeOpenUrl(app.linkUrl, '_blank')) {
+          message.error('应用地址不合法，已拦截');
+        }
       }
       break;
     case 'bussProcess':

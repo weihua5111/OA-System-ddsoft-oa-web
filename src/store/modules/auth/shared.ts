@@ -26,8 +26,13 @@ export function setToken(token: string) {
 
 /**
  * 清理认证存储
- * 说明：凭据只清内存，localStorage 侧的 sso_* 只是非敏感的登录方式标记，一并清掉
- * 保证任何登录方式的登出都能完全清理状态
+ *
+ * 说明：凭据只清内存 —— access token 从未写进 localStorage，清空模块变量即彻底失效。
+ * localStorage 侧的 sso_* 只是非敏感的登录方式标记（sso_user / login_type / ...），
+ * 一并清掉保证任何登录方式的登出都能完全清理状态。
+ *
+ * 注意：sso_token 这行只为清理本应用改造前遗留的历史数据保留，当前不会再被写入；
+ * 依赖它做跨应用取令牌的兄弟应用请改走 POST /auth/refresh（详见 tokenStore.ts）。
  */
 export function clearAuthStorage() {
   clearSessionToken();

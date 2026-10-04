@@ -75,6 +75,16 @@ function prefetchStudioViewChunk(path: unknown): void {
   }
 }
 
+/**
+ * 从 URL 上取回 SSO 交接的登录态
+ *
+ * SSO Center 只能用 ?token= 把令牌递过来（跨应用跳转没有别的通道），因此这里是
+ * 全站唯一允许令牌出现在 URL 的地方，且读完立刻用 replaceState 抹掉。
+ *
+ * 兄弟应用注意：不要再指望从 localStorage 取 sso_token，本应用不写它。
+ * 要做跨应用登录，要么照这里的方式走一次性 URL 交接，要么同源时直接调
+ * POST /auth/refresh 由 HttpOnly cookie 换新令牌（详见 utils/auth/tokenStore.ts）。
+ */
 function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
   const params = new URLSearchParams(window.location.search);
   const token = params.get('token');

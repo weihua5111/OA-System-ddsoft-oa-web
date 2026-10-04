@@ -309,54 +309,62 @@ async function loadMigrationHistory() {
   if (data) migrationHistory.value = data;
 }
 
+/**
+ * 20261004-chenweihua：迁移动作统一骨架——busy 管理→失败提示→成功回调→刷历史。
+ * 失败时不执行 onOk；行为与拆分前的三个 runner 逐行等价。
+ */
+async function withMigrationAction<T>(
+  failMsg: string,
+  call: () => Promise<{ data: T | null; error: { message?: string } | null }>,
+  onOk: (data: T) => Promise<void>
+) {
+  migrationBusy.value = true;
+  try {
+    const { data, error } = await call();
+    if (error) {
+      message.error(error.message || failMsg);
+      return;
+    }
+    await onOk(data);
+    await loadMigrationHistory();
+  } finally {
+    migrationBusy.value = false;
+  }
+}
+
 async function runMigrationPlan() {
   if (!migrationTargetKey.value) {
     message.warning('请先在「数据绑定」选择常规表单');
     return;
   }
-  migrationBusy.value = true;
-  try {
-    const { data, error } = await fetchMigrationPlan(migrationTargetKey.value);
-    if (error) {
-      message.error(error.message || '漂移检测失败');
-      return;
+  await withMigrationAction(
+    '漂移检测失败',
+    () => fetchMigrationPlan(migrationTargetKey.value),
+    async data => {
+      migrationPlans.value = data || [];
+      message.success(`检测完成：${migrationPlans.value.length} 项漂移（已生成待执行计划）`);
     }
-    migrationPlans.value = data || [];
-    message.success(`检测完成：${migrationPlans.value.length} 项漂移（已生成待执行计划）`);
-    await loadMigrationHistory();
-  } finally {
-    migrationBusy.value = false;
-  }
+  );
 }
 
 async function runMigrationExecute(row: AvueMigrationVO) {
-  migrationBusy.value = true;
-  try {
-    const { error } = await fetchMigrationExecute(row.id);
-    if (error) {
-      message.error(error.message || '迁移执行失败（已整体回退）');
-      return;
+  await withMigrationAction(
+    '迁移执行失败（已整体回退）',
+    () => fetchMigrationExecute(row.id),
+    async () => {
+      message.success('迁移执行成功');
     }
-    message.success('迁移执行成功');
-    await loadMigrationHistory();
-  } finally {
-    migrationBusy.value = false;
-  }
+  );
 }
 
 async function runMigrationRollback(row: AvueMigrationVO) {
-  migrationBusy.value = true;
-  try {
-    const { error } = await fetchMigrationRollback(row.id);
-    if (error) {
-      message.error(error.message || '回滚失败');
-      return;
+  await withMigrationAction(
+    '回滚失败',
+    () => fetchMigrationRollback(row.id),
+    async () => {
+      message.success('已回滚到迁移前结构');
     }
-    message.success('已回滚到迁移前结构');
-    await loadMigrationHistory();
-  } finally {
-    migrationBusy.value = false;
-  }
+  );
 }
 
 // 切到数据绑定页签时自动加载下拉与已有绑定

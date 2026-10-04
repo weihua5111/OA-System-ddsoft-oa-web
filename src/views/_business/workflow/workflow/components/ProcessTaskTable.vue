@@ -43,6 +43,8 @@ import {
   fetchGetLinkButton,
   fetchTodoTasks
 } from '@/service/api/workflow';
+// 20261004-chenweihua：外链按钮/应用 appUrl 由后台配置，直开会执行 javascript:/data: 载荷，改走协议白名单
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { $t } from '@/locales';
 import UserSelector from './UserSelector.vue';
 import EntrustSelector from './EntrustSelector.vue';
@@ -878,8 +880,8 @@ async function handleCustomButton(item: AppConfigurationButton, row: TaskRecord)
     const urlParts = item.url.split('=');
     if (urlParts[0] === 'showIm') {
       message.info(`显示消息: ${urlParts[1]}`);
-    } else {
-      window.open(item.url, '_blank');
+    } else if (!safeOpenUrl(item.url, '_blank')) {
+      message.error('外链地址不合法，已拦截');
     }
   }
 }
@@ -889,12 +891,16 @@ async function handleCustomButton(item: AppConfigurationButton, row: TaskRecord)
  */
 function openApp(appData: any, row: TaskRecord) {
   if (appData.appType === 'iframe') {
-    window.location.href = appData.appUrl;
+    if (!safeOpenUrl(appData.appUrl, '_self')) {
+      message.error('应用地址不合法，已拦截');
+    }
   } else if (appData.appType === 'modal') {
     message.info(`打开应用: ${appData.appName}`);
   } else {
     const url = `${appData.appUrl}?instId=${row.instid}&procId=${row.procid}`;
-    window.open(url, '_blank');
+    if (!safeOpenUrl(url, '_blank')) {
+      message.error('应用地址不合法，已拦截');
+    }
   }
 }
 

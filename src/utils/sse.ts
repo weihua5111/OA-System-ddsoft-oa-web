@@ -1,9 +1,13 @@
-import { watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useEventSource } from '@vueuse/core';
 import useNoticeStore from '@/store/modules/notice';
-import { getSessionToken } from '@/utils/auth/tokenStore';
+import { issueConnectionTicket } from '@/utils/auth/tokenStore';
 import { getLocale } from '@/utils/format';
 import { $t } from '@/locales';
+
+/** 重连次数上限与间隔，与改造前 autoReconnect 的配置保持一致 */
+const SSE_MAX_RETRY = 5;
+const SSE_RETRY_DELAY = 5000;
 
 /**
  * 初始化 SSE（Server-Sent Events）
@@ -14,32 +18,58 @@ import { $t } from '@/locales';
  *
  * @param url - SSE 地址
  */
-export const initSSE = (url: string) => {
-  const token = getSessionToken();
-  if (import.meta.env.VITE_APP_SSE === 'N' || !token) {
+export const initSSE = async (url: string) => {
+  if (import.meta.env.VITE_APP_SSE === 'N') {
     return;
   }
-  const sseUrl = `${url}?Authorization=Bearer ${token}&clientid=${import.meta.env.VITE_APP_CLIENT_ID}`;
-  const { data, error } = useEventSource(sseUrl, [], {
-    autoReconnect: {
-      retries: 5,
-      delay: 5000,
-      onFailed() {
-        console.warn('SSE 连接失败，已重试 5 次。');
-      }
-    }
-  });
+  // 握手 URL 上放短时效票据而不是 access token：连接地址会进浏览历史与访问日志，
+  // 放长期凭据等于公开会话。服务端凭票解析登录用户。
+  // 代价是票据会过期，重连必须重新换一张 —— 所以地址做成 ref，换票后赋值即可触发重连，
+  // 不能用 vueuse 自带的 autoReconnect（它只会拿旧地址重试，票据过期后必然一直失败）。
+  const sseUrl = ref<string>();
+  const { data, error, close } = useEventSource(sseUrl, [], { autoReconnect: false });
 
-  watch(error, () => {
+  let retries = 0;
+
+  const buildUrl = async () => {
+    const ticket = await issueConnectionTicket();
+    if (!ticket) {
+      return null;
+    }
+    return `${url}?ticket=${encodeURIComponent(ticket)}&clientid=${import.meta.env.VITE_APP_CLIENT_ID}`;
+  };
+
+  const firstUrl = await buildUrl();
+  if (!firstUrl) {
+    return;
+  }
+  sseUrl.value = firstUrl;
+
+  watch(error, async () => {
     if (!error.value || error.value?.isTrusted) {
       return;
     }
     console.error('SSE connection error:\n', error.value);
     error.value = null;
+    // 原生 EventSource 会自己一直重连同一个地址，票据过期后那是白费力气，先彻底关掉
+    close();
+    if (retries >= SSE_MAX_RETRY) {
+      console.warn('SSE 连接失败，已重试 5 次。');
+      return;
+    }
+    retries += 1;
+    await new Promise(resolve => setTimeout(resolve, SSE_RETRY_DELAY));
+    const nextUrl = await buildUrl();
+    if (!nextUrl) {
+      return;
+    }
+    sseUrl.value = nextUrl;
   });
 
   watch(data, () => {
     if (!data.value) return;
+    // 收到消息说明连接是通的，重连计数归零，别把偶发抖动累计成永久放弃
+    retries = 0;
 
     // 尝试解析 JSON（后端推送的站内信通知格式）
     let parsed: any = null;

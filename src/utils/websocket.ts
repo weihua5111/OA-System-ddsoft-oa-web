@@ -1,7 +1,7 @@
 import { useWebSocket } from '@vueuse/core';
 import { router } from '@/router';
 import useNoticeStore from '@/store/modules/notice';
-import { getSessionToken } from '@/utils/auth/tokenStore';
+import { issueConnectionTicket } from '@/utils/auth/tokenStore';
 import { getLocale } from '@/utils/format';
 
 const IM_SOCKET_DEBUG = import.meta.env.DEV && localStorage.getItem('imSocketDebug') === '1';
@@ -70,13 +70,19 @@ function getReconnectDelay() {
   return Math.floor(baseDelay + jitter);
 }
 
-/** 拼接 WebSocket 地址，token 每次重连重新读取，兼容登录态刷新。 */
-function buildSocketUrl(url: string) {
-  const token = getSessionToken();
-  if (!token) return '';
+/**
+ * 拼接 WebSocket 地址
+ *
+ * URL 上带的是短时效票据而不是 access token：连接地址会写进浏览器日志、
+ * 代理访问日志和 Referer，放长期凭据等于公开会话。票据由 issueConnectionTicket
+ * 换发，服务端凭票解析登录用户；每次重连都重新换一张，避免旧票据残留。
+ */
+async function buildSocketUrl(url: string) {
+  const ticket = await issueConnectionTicket();
+  if (!ticket) return '';
   const separator = url.includes('?') ? '&' : '?';
   const instanceId = getOrCreateImTabInstanceId();
-  return `${url}${separator}Authorization=${encodeURIComponent(`Bearer ${token}`)}&clientid=${import.meta.env.VITE_APP_CLIENT_ID}&instanceId=${encodeURIComponent(instanceId)}`;
+  return `${url}${separator}ticket=${encodeURIComponent(ticket)}&clientid=${import.meta.env.VITE_APP_CLIENT_ID}&instanceId=${encodeURIComponent(instanceId)}`;
 }
 
 export const initWebSocket = (url: string) => {
@@ -87,10 +93,10 @@ export const initWebSocket = (url: string) => {
   clearReconnectTimer();
   manualClose = false;
 
-  const connect = () => {
-    const socketUrl = buildSocketUrl(url);
+  const connect = async () => {
+    const socketUrl = await buildSocketUrl(url);
     if (!socketUrl) {
-      console.warn('WebSocket 未获取到 token，等待登录态恢复后重连');
+      console.warn('WebSocket 未获取到连接票据，等待登录态恢复后重连');
       scheduleReconnect(connect);
       return;
     }

@@ -349,6 +349,9 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     setToken(loginToken.access_token!);
 
     // 2. SSO 统一存储：只写非凭据信息（user / backend / login_type / login_app_id）
+    //    刻意不写 SSO_KEYS.TOKEN —— 令牌落盘等于把长期凭据交给任意注入脚本。
+    //    兄弟应用请改用 POST /auth/refresh（HttpOnly cookie 换新令牌）或一次性 ?token= 交接，
+    //    详见 utils/auth/tokenStore.ts 顶部的接入说明。
     if (loginToken.access_token) {
       // 【20260325-陈伟华-修复】同时写入 sso_user/sso_backend/login_type/login_app_id
       // 确保其他应用能完整识别登录状态（之前只写了 sso_token）
