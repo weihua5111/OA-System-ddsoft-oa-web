@@ -675,7 +675,9 @@ async function handleWithdraw(row: FlowTask) {
 /** 催办 */
 async function handleUrge(row: FlowTask) {
   try {
-    await fetchUrgeProcess({ instanceId: row.instanceId });
+    // 字段名必须是 instId：后端 ProcessUrgeDTO 的 @NotBlank 校验的是 instId，
+    // 之前误传 instanceId，序列化后后端收不到 instId，催办点下去必然 400
+    await fetchUrgeProcess({ instId: row.instanceId });
     message.success($t('workflow.form.urgeSuccess'));
   } catch {
     message.error($t('workflow.fail'));

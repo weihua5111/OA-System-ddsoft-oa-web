@@ -94,7 +94,8 @@ export function useWorkflow() {
   async function urgeProcess(instanceId: string) {
     error.value = null;
     try {
-      await fetchUrgeProcess({ instanceId });
+      // 字段名必须是 instId，后端 ProcessUrgeDTO 校验的是 instId，误传 instanceId 会 400
+      await fetchUrgeProcess({ instId: instanceId });
       return true;
     } catch (e) {
       error.value = '催办流程失败';

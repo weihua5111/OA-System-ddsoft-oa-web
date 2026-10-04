@@ -194,6 +194,9 @@ async function handleSubmit() {
   submitting.value = true;
   try {
     await fetchSaveApproval({
+      // taskId 必传：后端 TaskActionDTO 对它做 @NotBlank 校验，缺失会 400。
+      // 审批列表页的旧接口不一定回传 taskId，退回 dataId，与下方转交逻辑同一兜底口径。
+      taskId: approvalData.value.taskId || approvalData.value.dataId,
       dataId: approvalData.value.dataId,
       formId: approvalData.value.formId,
       instanceId: approvalData.value.instanceId,
