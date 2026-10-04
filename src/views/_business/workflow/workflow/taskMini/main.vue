@@ -507,7 +507,8 @@ function handleRefresh() {
 
       <!-- 数据显示区 -->
       <div
-        v-show="!rapidFlag && (
+        v-show="
+          !rapidFlag &&
           (form.startDate ||
             form.deadline ||
             form.label.length > 0 ||

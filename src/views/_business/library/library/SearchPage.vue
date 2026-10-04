@@ -35,7 +35,7 @@ const getFileExt = (fileName: string) => {
 
 const numFix = (num: number) => {
   if (num >= 10000) {
-    return `${(num / 10000).toFixed(1)  }万`;
+    return `${(num / 10000).toFixed(1)}万`;
   }
   return num;
 };
@@ -95,12 +95,9 @@ const qetFileByconditionDetail = (name: string, time?: boolean) => {
   <div class="search-page">
     <div class="search">
       <div class="search-input">
-        <NInput
-          v-model:value="searchValue"
-          placeholder="搜索文档"
-          size="large"
-          <span
-        class="search-btn"
+        <NInput v-model:value="searchValue" placeholder="搜索文档" size="large" />
+        <span
+          class="search-btn"
           role="button"
           tabindex="0"
           @keyup.enter="getSearch"
@@ -134,7 +131,11 @@ const qetFileByconditionDetail = (name: string, time?: boolean) => {
         :key="is"
         class="content"
         role="button"
-       tabindex="0" @click="goDetail(item.id)" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        tabindex="0"
+        @click="goDetail(item.id)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <div class="title">
           <span v-if="item.fileShowNames === 'w'" class="img-icon-w"></span>
           <span v-if="item.fileShowNames === 'p'" class="img-icon-p"></span>
@@ -168,11 +169,7 @@ const qetFileByconditionDetail = (name: string, time?: boolean) => {
       </div>
       <div v-if="!fileDatasList.length" class="none">暂无内容</div>
       <div v-if="fileDatasList.length" class="page">
-        <NPagination
-          v-model:page="pageNo"
-          :page-count="totalPages"
-          @update:page="handlePageChange"
-        />
+        <NPagination v-model:page="pageNo" :page-count="totalPages" @update:page="handlePageChange" />
       </div>
     </div>
   </div>

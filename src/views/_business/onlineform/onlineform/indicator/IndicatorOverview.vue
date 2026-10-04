@@ -449,19 +449,23 @@ function renderIndicatorCard(card: IndicatorCard) {
                           class="warning-dot"
                           :style="{ backgroundColor: getWarningColor(card.warningStatus) }"
                         ></span>
-                        <NText strong style="font-size: 14px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                        <NText
+                          strong
+                          style="
+                            font-size: 14px;
+                            max-width: 160px;
+                            overflow: hidden;
+                            text-overflow: ellipsis;
+                            white-space: nowrap;
+                          "
+                        >
                           {{ card.formName }}
                         </NText>
-                          {{ card.formName }}
-                        </n-text>
                       </NSpace>
                       <NButton text size="small" :loading="followLoading === card.id" @click="handleToggleFollow(card)">
                         <template #icon>
                           <NIcon aria-hidden="true">
-                            <HeartFilledIcon
-                              v-if="card.isFollowed"
-                              style="color: #f5222d"
-                            />
+                            <HeartFilledIcon v-if="card.isFollowed" style="color: #f5222d" />
                             <HeartIcon v-else />
                           </NIcon>
                         </template>

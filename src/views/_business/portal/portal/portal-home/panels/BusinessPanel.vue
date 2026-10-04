@@ -17,11 +17,9 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
+import { EllipsisHorizontalOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
-defineOptions({});
-</script>
 
-<script lang="ts">
 interface Props {
   config?: Record<string, any>;
   panelData?: Record<string, any>;
