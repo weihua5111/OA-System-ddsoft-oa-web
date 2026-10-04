@@ -113,21 +113,6 @@ function loadData() {
   // 加载全部会议数据
 }
 
-function getStatusClass(status: string) {
-  switch (status) {
-    case '未开始':
-      return 'status-a';
-    case '即将开始':
-      return 'status-b';
-    case '进行中':
-      return 'status-c';
-    case '已完成':
-      return 'status-d';
-    default:
-      return '';
-  }
-}
-
 function getStatusType(status: string): 'default' | 'warning' | 'info' | 'success' {
   switch (status) {
     case '未开始':
