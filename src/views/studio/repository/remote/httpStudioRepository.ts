@@ -91,6 +91,7 @@ async function invoke(result: FlatResult<unknown>): Promise<void> {
   }
 }
 
+<<<<<<< Updated upstream
 /**
  * 单条记录读取的「不存在」判定。
  *
@@ -107,6 +108,71 @@ function requireRecord<T>(raw: unknown, label: string): T {
     throw new Error(`${label}不存在或已被删除`);
   }
   return raw as T;
+=======
+/** 归一化项目记录的所有数字字段 */
+function normalizeProject(raw: unknown): StudioProjectRecord {
+  const source = raw as StudioProjectRecord;
+  return {
+    ...source,
+    canvasWidth: toNumber(source.canvasWidth),
+    canvasHeight: toNumber(source.canvasHeight),
+    revision: toNumber(source.revision),
+    starred: (source.starred ?? '0') as Flag,
+    status: (source.status ?? '0') as Flag,
+    libraryJson: source.libraryJson ?? null
+  };
+}
+
+/** 归一化页面记录的所有数字字段 */
+function normalizePage(raw: unknown): StudioPageRecord {
+  const source = raw as StudioPageRecord & { canvasId?: string | number | null; deletedAt?: string | null };
+  const canvasRaw = source.canvasId;
+  return {
+    ...source,
+    id: String(source.id),
+    projectId: String(source.projectId),
+    canvasId: canvasRaw === undefined || canvasRaw === null || canvasRaw === '' ? null : String(canvasRaw),
+    sortOrder: toNumber(source.sortOrder),
+    width: toNumber(source.width),
+    height: toNumber(source.height),
+    revision: toNumber(source.revision),
+    deletedAt: source.deletedAt ?? null
+  };
+}
+
+/** 归一化画布记录 */
+function normalizeCanvas(raw: unknown): StudioCanvasRecord {
+  const source = raw as StudioCanvasRecord & { folderId?: string | number | null; deletedAt?: string | null };
+  const folderRaw = source.folderId;
+  return {
+    ...source,
+    id: String(source.id),
+    projectId: String(source.projectId),
+    folderId: folderRaw === undefined || folderRaw === null || folderRaw === '' ? null : String(folderRaw),
+    sortOrder: toNumber(source.sortOrder),
+    width: toNumber(source.width),
+    height: toNumber(source.height),
+    revision: toNumber(source.revision),
+    deletedAt: source.deletedAt ?? null
+  };
+}
+
+/** 归一化文件夹记录（文档 17 C9） */
+function normalizeFolder(raw: unknown): StudioFolderRecord {
+  const source = raw as StudioFolderRecord;
+  return {
+    ...source,
+    id: String(source.id),
+    projectId: String(source.projectId),
+    folderName: source.folderName ?? '文件夹',
+    sortOrder: toNumber(source.sortOrder)
+  };
+}
+
+/** 批量归一化（后端异常返回非数组时退化为空数组，避免调用方拿到 undefined 后到处判空） */
+function normalizeList<T>(raw: unknown, normalizeOne: (item: unknown) => T): T[] {
+  return Array.isArray(raw) ? raw.map(item => normalizeOne(item)) : [];
+>>>>>>> Stashed changes
 }
 
 // ===================== 项目 =====================

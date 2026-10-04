@@ -364,12 +364,38 @@ const strokeOn = computed(() => (stroke.value?.width ?? 0) > 0);
 
 function toggleStroke(on: boolean) {
   // 关闭时保留颜色只把宽度归零：再次打开能回到原来的颜色，不必重新调
-  patchStyle({ stroke: { color: stroke.value?.color ?? '#d9d9d9', width: on ? stroke.value?.width || 1 : 0 } });
+  // 渐变一并透传保留（重建对象会丢 paint 键）。20261004-chenweihua
+  patchStyle({
+    stroke: {
+      color: stroke.value?.color ?? '#d9d9d9',
+      width: on ? stroke.value?.width || 1 : 0,
+      ...(stroke.value?.paint ? { paint: stroke.value.paint } : {})
+    }
+  });
 }
 
 function patchStroke(patch: Partial<StrokeStyle>) {
   const current = stroke.value ?? { color: '#d9d9d9', width: 1 };
   patchStyle({ stroke: { ...current, ...patch } });
+}
+
+/**
+ * 渐变描边（方案 B，20261004-chenweihua）。双写降级：paint 存渐变对象，
+ * color 同步首色标色 —— canvas2d、SVG 描边、缩略图等旧链路继续读 color 不崩。
+ * null 表示切回纯色：清掉 paint（setNodeStyle 浅合并，需显式传 undefined 后接
+ * withoutUndefined 过滤 —— 因此切纯色时用重建整份 stroke 的方式移除 paint）。
+ */
+function onStrokePaint(paint: Extract<Paint, { type: 'linear' | 'radial' }> | null) {
+  const current = stroke.value ?? { color: '#d9d9d9', width: 1 };
+  if (paint) {
+    patchStyle({ stroke: { ...current, paint, color: paint.stops[0]?.color ?? current.color } });
+    return;
+  }
+  // 重建不带 paint 键的对象，避免浅合并后残留旧渐变
+  const next: StrokeStyle = { color: current.paint?.stops[0]?.color ?? current.color, width: current.width };
+  if (current.dash?.length) next.dash = current.dash;
+  if (current.align) next.align = current.align;
+  patchStyle({ stroke: next });
 }
 
 function onStrokeWidth(event: Event) {
@@ -567,6 +593,7 @@ function toggleAspectLock() {
         type="button"
         class="studio-icon-btn studio-field__action"
         :class="{ 'is-active': view.aspectLock }"
+        :aria-pressed="view.aspectLock"
         :title="view.aspectLock ? '解除宽高比锁定' : '锁定宽高比'"
         @click="toggleAspectLock"
       >
@@ -585,6 +612,7 @@ function toggleAspectLock() {
           type="button"
           class="studio-icon-btn"
           :class="[{ 'is-active': radiusLinked }]"
+          :aria-pressed="radiusLinked"
           title="统一/独立圆角"
           @click="radiusLinked = !radiusLinked"
         >
@@ -664,6 +692,7 @@ function toggleAspectLock() {
           type="button"
           class="studio-chip"
           :class="[{ 'is-active': item.value === fillType }]"
+          :aria-pressed="item.value === fillType"
           @click="switchFillType(item.value)"
         >
           {{ item.label }}
@@ -679,6 +708,15 @@ function toggleAspectLock() {
           :contrast-against="view.color || undefined"
           @update:model-value="onSolidColor"
           @update:opacity="onSolidOpacity"
+        />
+      </template>
+      <template v-else-if="linearFill">
+        <GradientEditor
+          mode="linear"
+          :model-value="linearFill.stops"
+          :angle="linearFill.angle"
+          @update:model-value="onStops"
+          @update:angle="onAngle"
         />
       </template>
       <template v-else-if="radialFill">
@@ -727,6 +765,7 @@ function toggleAspectLock() {
     <h4 class="studio-group__title">描边</h4>
     <div class="studio-btn-row">
       <button type="button" class="studio-chip" :class="[{ 'is-active': strokeOn }]" @click="toggleStroke(!strokeOn)">
+        :aria-pressed="strokeOn"
         <span :class="strokeOn ? 'i-lucide-check' : 'i-lucide-ban'" />
         <span>{{ strokeOn ? '开启' : '无' }}</span>
       </button>
@@ -773,8 +812,11 @@ function toggleAspectLock() {
       <ColorPicker
         v-if="!boundToken('strokeTokenId')"
         label=""
+        allow-gradient
         :model-value="stroke?.color ?? '#d9d9d9'"
+        :paint="stroke?.paint"
         @update:model-value="patchStroke({ color: $event })"
+        @update:paint="onStrokePaint"
       />
     </template>
 
@@ -783,6 +825,7 @@ function toggleAspectLock() {
       <h4 class="studio-group__title">效果</h4>
       <div class="studio-btn-row">
         <button type="button" class="studio-chip" :class="[{ 'is-active': shadowOn }]" @click="toggleShadow(!shadowOn)">
+          :aria-pressed="shadowOn"
           <span :class="shadowOn ? 'i-lucide-check' : 'i-lucide-ban'" />
           <span>投影</span>
         </button>

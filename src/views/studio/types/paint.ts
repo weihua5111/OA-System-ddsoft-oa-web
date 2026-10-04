@@ -40,9 +40,22 @@ export interface ShadowLayer {
   color: string;
 }
 
-/** 描边。align 决定描边压在多边形内、外还是居中，直接影响视觉尺寸。 */
+/**
+ * 描边。align 决定描边压在多边形内、外还是居中，直接影响视觉尺寸。
+ *
+ * 渐变描边（方案 B，20261004-chenweihua）：`paint` 承载 linear/radial；
+ * `color` 是**降级底色**，渐变时写入首个色标的颜色，双写策略：
+ * 旧渲染路径（canvas2d、SVG stroke、缩略图、Minimap）继续读 color 不改变行为，
+ * DOM 渲染层在支持的场景（直角实线）用 paint 输出 border-image 渐变。
+ */
 export interface StrokeStyle {
   color: string;
+  /**
+   * 渐变描边。仅接受 linear / radial；缺省或纯色态以 color 为准。
+   * null 是「切回纯色」的显式清除信号：setNodeStyle 只过滤 undefined，
+   * 传 null 才能覆盖掉旧数据里的渐变（渲染层对 null 同样当 falsy 处理）。
+   */
+  paint?: Extract<Paint, { type: 'linear' | 'radial' }> | null;
   width: number;
   /** 虚线间隔，如 [6, 4]；缺省或空数组为实线 */
   dash?: number[];
@@ -63,7 +76,14 @@ export interface ComponentStyle {
   innerShadow?: ShadowLayer[];
 
   // —— 文本相关 ——
+  /** 文字色。渐变文字时作为降级底色（写入首个色标色），canvas2d/导出等不支持文字渐变的链路读它 */
   color?: string;
+  /**
+   * 渐变文字（方案 B，20261004-chenweihua）。linear/radial 均可；
+   * DOM 渲染用 background-clip:text，不支持时回退 color。
+   * null 为显式清除（同 StrokeStyle.paint）。
+   */
+  textPaint?: Extract<Paint, { type: 'linear' | 'radial' }> | null;
   fontFamily?: string;
   fontSize?: number;
   fontWeight?: number;

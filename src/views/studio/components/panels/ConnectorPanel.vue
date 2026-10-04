@@ -121,6 +121,7 @@ function onSmoothing(event) {
             type="button"
             class="studio-chip"
             :class="{ 'is-active': !kindMixed && kind === item.id }"
+            :aria-pressed="!kindMixed && kind === item.id"
             @click="setRoute(item.id)"
           >
             {{ item.label }}
@@ -153,6 +154,7 @@ function onSmoothing(event) {
             type="button"
             class="studio-chip"
             :class="{ 'is-active': !strokeMixed && strokeWidth === w }"
+            :aria-pressed="!strokeMixed && strokeWidth === w"
             @click="setStrokeWidth(w)"
           >
             {{ w }}

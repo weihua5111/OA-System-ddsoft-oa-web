@@ -138,6 +138,7 @@ function toggleAbsolute() {
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': view.active }]"
+        :aria-pressed="view.active"
         @click="toggleLayout(!view.active)"
       >
         <span :class="view.active ? 'i-lucide-check' : 'i-lucide-ban'" />
@@ -147,6 +148,7 @@ function toggleAbsolute() {
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': view.mode === 'horizontal' }]"
+        :aria-pressed="view.mode === 'horizontal'"
         :disabled="!view.active"
         title="水平"
         @click="setMode('horizontal')"
@@ -158,6 +160,7 @@ function toggleAbsolute() {
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': view.mode === 'vertical' }]"
+        :aria-pressed="view.mode === 'vertical'"
         :disabled="!view.active"
         title="垂直"
         @click="setMode('vertical')"
@@ -169,6 +172,7 @@ function toggleAbsolute() {
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': view.mode === 'wrap' }]"
+        :aria-pressed="view.mode === 'wrap'"
         :disabled="!view.active"
         title="换行"
         @click="setMode('wrap')"
@@ -301,6 +305,7 @@ function toggleAbsolute() {
           type="button"
           class="studio-chip"
           :class="[{ 'is-active': view.ignoreAbsolute }]"
+          :aria-pressed="view.ignoreAbsolute"
           title="忽略绝对定位子项（不参与排版）"
           @click="toggleIgnoreAbsolute"
         >
@@ -357,6 +362,7 @@ function toggleAbsolute() {
           type="button"
           class="studio-chip"
           :class="[{ 'is-active': view.absolute }]"
+          :aria-pressed="view.absolute"
           title="绝对定位：脱离父自动布局流（等同 Figma Absolute position）"
           @click="toggleAbsolute"
         >

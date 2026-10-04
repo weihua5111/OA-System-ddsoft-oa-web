@@ -327,6 +327,7 @@ watch(
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': pageOverride !== null }]"
+        :aria-pressed="pageOverride !== null"
         @click="applyPageScope"
       >
         本页
@@ -335,6 +336,7 @@ watch(
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': pageOverride === null }]"
+        :aria-pressed="pageOverride === null"
         @click="applyDocumentScope"
       >
         全部页
@@ -358,6 +360,7 @@ watch(
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': item.value === currentType }]"
+        :aria-pressed="item.value === currentType"
         @click="switchType(item.value)"
       >
         <span :class="item.icon" />
@@ -494,6 +497,7 @@ watch(
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': workspaceScope === item.value }]"
+        :aria-pressed="workspaceScope === item.value"
         :title="`生效范围：${item.label}（点击即把当前底色提升到该范围）`"
         @click="setWorkspaceScope(item.value)"
       >
@@ -505,6 +509,7 @@ watch(
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': prefs.prefs.workspaceGridVisible }]"
+        :aria-pressed="prefs.prefs.workspaceGridVisible"
         title="在非画布区域显示辅助网格（仅编辑器显示，不属于文档内容）"
         @click="prefs.updatePrefs({ workspaceGridVisible: !prefs.prefs.workspaceGridVisible })"
       >
@@ -536,6 +541,7 @@ watch(
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': prefs.prefs.showGrid }]"
+        :aria-pressed="prefs.prefs.showGrid"
         title="显示辅助网格（不属于文档内容）"
         @click="prefs.updatePrefs({ showGrid: !prefs.prefs.showGrid })"
       >
@@ -575,6 +581,7 @@ watch(
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': prefs.prefs.snapToGuide }]"
+        :aria-pressed="prefs.prefs.snapToGuide"
         title="对齐时吸附参考线（从标尺拖出线会自动打开）"
         @click="toggleSnapToGuide"
       >
@@ -585,6 +592,7 @@ watch(
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': prefs.prefs.snapToGrid }]"
+        :aria-pressed="prefs.prefs.snapToGrid"
         title="对齐时吸附网格（与参考线互斥，网格优先）"
         @click="toggleSnapToGrid"
       >
@@ -597,6 +605,7 @@ watch(
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': prefs.prefs.layoutGridsVisible }]"
+        :aria-pressed="prefs.prefs.layoutGridsVisible"
         title="显示容器布局网格 / 基线网格（Ctrl+Shift+4）"
         @click="prefs.updatePrefs({ layoutGridsVisible: !prefs.prefs.layoutGridsVisible })"
       >
@@ -607,6 +616,7 @@ watch(
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': prefs.prefs.safeAreaGuidesVisible }]"
+        :aria-pressed="prefs.prefs.safeAreaGuidesVisible"
         title="显示设备安全区参考线（命中手机/平板预设的画板）"
         @click="prefs.updatePrefs({ safeAreaGuidesVisible: !prefs.prefs.safeAreaGuidesVisible })"
       >
@@ -617,6 +627,7 @@ watch(
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': prefs.prefs.snapToLayoutGrid }]"
+        :aria-pressed="prefs.prefs.snapToLayoutGrid"
         title="对齐时吸附布局/基线网格（独立于参考线；辅助网格吸附开启时无效）"
         @click="toggleSnapToLayoutGrid"
       >

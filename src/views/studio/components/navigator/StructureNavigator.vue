@@ -14,8 +14,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useCanvasActions } from '../../composables/useCanvasActions';
 import { useFolderActions } from '../../composables/useFolderActions';
 import { alertStudioBlock, confirmStudioDanger } from '../../core/confirmDanger';
-import { layerRenameIntent, structureSubTabIntent } from '../../core/structureNavIntent';
-import { useDocumentStore, useUiStore } from '../../stores';
+import { structureSubTabIntent } from '../../core/structureNavIntent';
+import { useDocumentStore } from '../../stores';
 import type { StudioCanvas, StudioFolder } from '../../types';
 import CanvasRecycleBin from './CanvasRecycleBin.vue';
 import LayerTree from './LayerTree.vue';
@@ -26,7 +26,6 @@ defineOptions({ name: 'StudioStructureNavigator' });
 type SubTab = 'pages' | 'layers';
 
 const documentStore = useDocumentStore();
-const ui = useUiStore();
 
 const {
   canvases,
@@ -58,11 +57,7 @@ const editName = ref('');
 const editInput = ref<HTMLInputElement | null>(null);
 const subTab = ref<SubTab>('pages');
 const pageNavRef = ref<{ onCreate: () => void; toggleSearch: () => void; creating: boolean } | null>(null);
-const layerTreeRef = ref<{
-  onCreate: () => void;
-  toggleSearch: () => void;
-  startRenameSelected: () => boolean;
-} | null>(null);
+const layerTreeRef = ref<{ onCreate: () => void; toggleSearch: () => void } | null>(null);
 
 const canvasSearchOpen = ref(false);
 const canvasSearch = ref('');
@@ -71,6 +66,7 @@ const selectedCanvasIds = ref<string[]>([]);
 const showTrash = ref(false);
 /** 折叠的文件夹 id 集合 */
 const collapsedFolders = ref<Set<string>>(new Set());
+
 /**
  * 「移入文件夹」菜单：Teleport 到 body，避免被 .studio-nav__list overflow 裁切。
  * 20260922-chenweihua
@@ -109,11 +105,12 @@ function canvasesInFolder(folderId: string): StudioCanvas[] {
 /** 画布名称旁页数；仅计活跃页，0 不显示。20260922-chenweihua */
 function pageCountOf(canvas: StudioCanvas): number {
   void documentStore.version;
-  return (canvas.pages ?? []).filter(p => p.deletedAt === null || p.deletedAt === undefined).length;
+  return (canvas.pages ?? []).filter(p => p.deletedAt == null).length;
 }
 
 /** 文件夹内画布数；0 不显示。20260922-chenweihua */
 function canvasCountInFolder(folderId: string): number {
+  void documentStore.version;
   return canvases.value.filter(c => c.folderId === folderId).length;
 }
 
@@ -379,24 +376,6 @@ watch(
     if (!intent) return;
     subTab.value = intent;
     structureSubTabIntent.value = null;
-  },
-  { immediate: true }
-);
-
-/**
- * F2 全局意图：切图层 Tab 并内联重命名选中末项。
- * 可能先于左栏切到 structure 发出，故同时盯 leftTab；挂载后双 nextTick 等 ref。
- * 20260922-chenweihua
- */
-watch(
-  [layerRenameIntent, () => ui.leftTab],
-  async ([active, tab]) => {
-    if (!active || tab !== 'structure') return;
-    subTab.value = 'layers';
-    layerRenameIntent.value = false;
-    await nextTick();
-    await nextTick();
-    layerTreeRef.value?.startRenameSelected?.();
   },
   { immediate: true }
 );

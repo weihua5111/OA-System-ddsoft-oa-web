@@ -419,6 +419,7 @@ export interface StudioPage {
   guides?: Guide[];
   /** 非 null = 已进回收站。20260922-chenweihua */
   deletedAt?: number | null;
+<<<<<<< Updated upstream
   /**
    * 页面级原型事件（文档 34）。20260922-chenweihua（P1-T27-04）
    */
@@ -453,6 +454,8 @@ export interface StudioPage {
    * 缺省 / `true` = 可编辑完整内容。20260924-chenweihua（D19.14）
    */
   contentReady?: boolean;
+=======
+>>>>>>> Stashed changes
 }
 
 /**

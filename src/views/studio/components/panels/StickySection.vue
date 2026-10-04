@@ -94,6 +94,7 @@ function setShadow(key) {
           type="button"
           class="studio-sticky-swatch"
           :class="{ 'is-active': !fillMixed && fillColor.toLowerCase() === color.toLowerCase() }"
+          :aria-pressed="!fillMixed && fillColor.toLowerCase() === color.toLowerCase()"
           :style="{ background: color }"
           :title="color"
           @click="setColor(color)"
@@ -120,6 +121,7 @@ function setShadow(key) {
           type="button"
           class="studio-chip"
           :class="{ 'is-active': !shadowMixed && shadowKey === 'none' }"
+          :aria-pressed="!shadowMixed && shadowKey === 'none'"
           @click="setShadow('none')"
         >
           无
@@ -128,6 +130,7 @@ function setShadow(key) {
           type="button"
           class="studio-chip"
           :class="{ 'is-active': !shadowMixed && shadowKey === 'xs' }"
+          :aria-pressed="!shadowMixed && shadowKey === 'xs'"
           @click="setShadow('xs')"
         >
           XS
@@ -136,6 +139,7 @@ function setShadow(key) {
           type="button"
           class="studio-chip"
           :class="{ 'is-active': !shadowMixed && shadowKey === 's' }"
+          :aria-pressed="!shadowMixed && shadowKey === 's'"
           @click="setShadow('s')"
         >
           S
@@ -144,6 +148,7 @@ function setShadow(key) {
           type="button"
           class="studio-chip"
           :class="{ 'is-active': !shadowMixed && shadowKey === 'm' }"
+          :aria-pressed="!shadowMixed && shadowKey === 'm'"
           @click="setShadow('m')"
         >
           M

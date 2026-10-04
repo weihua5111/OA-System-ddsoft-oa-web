@@ -160,6 +160,7 @@ function applyDraft() {
       type="button"
       class="studio-status-bp__chip"
       :class="{ 'is-active': bp.id === activeId }"
+      :aria-pressed="bp.id === activeId"
       :title="`${bp.name} · ≥${bp.minWidth} → ${bp.width}px`"
       @click="pick(bp.id)"
     >

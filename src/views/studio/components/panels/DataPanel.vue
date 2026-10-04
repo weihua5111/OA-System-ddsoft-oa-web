@@ -418,8 +418,8 @@ const lowcodeOff = computed(() => !ui.lowcodeEnabled);
 }
 
 .studio-chip.is-active {
-  color: var(--st-accent-contrast, #fff);
-  background: var(--st-accent, #2563eb);
+  color: var(--st-accent-on, #fff);
+  background: var(--st-accent-solid, #0a74c2);
 }
 
 .studio-prop--block {

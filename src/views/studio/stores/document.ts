@@ -1248,6 +1248,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (!value || ids.length === 0) return false;
     ensureDocumentCanvasTree(value);
     const removing = new Set(ids);
+<<<<<<< Updated upstream
     const byCanvas = collectPageRemovalByCanvas(value.pages, removing);
     if (byCanvas.size === 0) return false;
     if (!ensureEachCanvasKeepsActivePage(value, byCanvas)) return false;
@@ -1255,12 +1256,34 @@ export const useDocumentStore = defineStore('studio-document', () => {
     for (const canvas of value.canvases) {
       for (const page of canvas.pages) {
         if (removing.has(page.id) && isPageAlive(page)) page.deletedAt = now;
+=======
+    const byCanvas = new Map<string, number>();
+    for (const page of value.pages) {
+      if (!removing.has(page.id)) continue;
+      byCanvas.set(page.canvasId, (byCanvas.get(page.canvasId) ?? 0) + 1);
+    }
+    if (byCanvas.size === 0) return false;
+    for (const [canvasId, n] of byCanvas) {
+      const canvas = findCanvas(value, canvasId);
+      if (!canvas) return false;
+      const active = canvas.pages.filter(p => p.deletedAt == null).length;
+      if (active - n < 1) return false;
+    }
+    const now = Date.now();
+    for (const canvas of value.canvases) {
+      for (const page of canvas.pages) {
+        if (removing.has(page.id) && page.deletedAt == null) page.deletedAt = now;
+>>>>>>> Stashed changes
       }
     }
     syncFlatPages(value);
     if (removing.has(value.currentPageId)) {
       const canvas = findCanvas(value, value.currentCanvasId);
+<<<<<<< Updated upstream
       const live = canvas?.pages.filter(isPageAlive) ?? [];
+=======
+      const live = canvas?.pages.filter(p => p.deletedAt == null) ?? [];
+>>>>>>> Stashed changes
       value.currentPageId = live[0]?.id ?? '';
     }
     markStruct();
@@ -1268,6 +1291,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     return true;
   }
 
+<<<<<<< Updated upstream
   /** 统计待软删页面按画布的分布。20261001-chenweihua */
   function collectPageRemovalByCanvas(pages: StudioPage[], removing: ReadonlySet<string>): Map<string, number> {
     const byCanvas = new Map<string, number>();
@@ -1290,6 +1314,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
     return true;
   }
 
+=======
+>>>>>>> Stashed changes
   /**
    * 从回收站恢复页面。不进撤销栈。20260922-chenweihua
    */
@@ -1302,7 +1328,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
     let hit = false;
     for (const canvas of value.canvases) {
       for (const page of canvas.pages) {
+<<<<<<< Updated upstream
         if (restoring.has(page.id) && !isPageAlive(page)) {
+=======
+        if (restoring.has(page.id) && page.deletedAt != null) {
+>>>>>>> Stashed changes
           page.deletedAt = null;
           hit = true;
         }
@@ -1323,6 +1353,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     const value = doc.value;
     if (!value) return false;
     ensureDocumentCanvasTree(value);
+<<<<<<< Updated upstream
     const page =
       value.pages.find(item => item.id === pageId) ??
       value.canvases.flatMap(c => c.pages).find(item => item.id === pageId);
@@ -1333,6 +1364,19 @@ export const useDocumentStore = defineStore('studio-document', () => {
     const liveBefore = canvas.pages.filter(p => isPageAlive(p) || p.id === pageId);
     // purge 已删页时：活页可不含它；硬删活跃页仍要求至少留一
     if (isPageAlive(page) && liveBefore.length <= 1) return false;
+=======
+    const page = value.pages.find(item => item.id === pageId)
+      ?? value.canvases.flatMap(c => c.pages).find(item => item.id === pageId);
+    if (!page) return false;
+    const canvas =
+      findCanvas(value, page.canvasId) ??
+      value.canvases.find(c => c.pages.some(p => p.id === pageId)) ??
+      null;
+    if (!canvas) return false;
+    const liveBefore = canvas.pages.filter(p => p.deletedAt == null || p.id === pageId);
+    // purge 已删页时：活页可不含它；硬删活跃页仍要求至少留一
+    if (page.deletedAt == null && liveBefore.length <= 1) return false;
+>>>>>>> Stashed changes
     const index = canvas.pages.findIndex(item => item.id === pageId);
     if (index < 0) return false;
     canvas.pages.splice(index, 1);
@@ -1343,7 +1387,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
     }
     pageRevisions.value = nextRevisions;
     if (value.currentPageId === pageId) {
+<<<<<<< Updated upstream
       const live = canvas.pages.filter(isPageAlive);
+=======
+      const live = canvas.pages.filter(p => p.deletedAt == null);
+>>>>>>> Stashed changes
       const fallback = live[Math.min(index, live.length - 1)];
       value.currentPageId = fallback?.id ?? '';
     }
@@ -1372,7 +1420,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (!canvas) canvas = activeCanvases(value.canvases)[0] ?? null;
     if (!canvas) return false;
     page.canvasId = canvas.id;
+<<<<<<< Updated upstream
     page.deletedAt ??= Date.now();
+=======
+    page.deletedAt = page.deletedAt ?? Date.now();
+>>>>>>> Stashed changes
     canvas.pages.push(page);
     pageRevisions.value = { ...pageRevisions.value, [page.id]: revision };
     syncFlatPages(value);
@@ -1389,7 +1441,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (!value || orderedIds.length === 0) return false;
     const canvas = findCanvas(value, canvasId);
     if (!canvas) return false;
+<<<<<<< Updated upstream
     const live = canvas.pages.filter(isPageAlive);
+=======
+    const live = canvas.pages.filter(p => p.deletedAt == null);
+>>>>>>> Stashed changes
     const map = new Map(live.map(p => [p.id, p]));
     if (orderedIds.length !== map.size) return false;
     let changed = false;

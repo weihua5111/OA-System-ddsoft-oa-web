@@ -258,7 +258,7 @@ export function stopsToCss(stops: GradientStop[]): string {
     .join(', ');
 }
 
-function gradientCss(paint: Extract<Paint, { type: 'linear' | 'radial' }>): string {
+export function gradientCss(paint: Extract<Paint, { type: 'linear' | 'radial' }>): string {
   const stops = stopsToCss(paint.stops);
   if (paint.type === 'linear') return `linear-gradient(${round(paint.angle)}deg, ${stops})`;
   const center = paint.center;
@@ -303,6 +303,130 @@ export function strokeToBorder(stroke: StrokeStyle): Record<string, string> {
   };
 }
 
+/**
+ * 渐变描边能否绘制。虚线是唯一硬降级项：border-image 会吃掉 border-style，
+ * 双层 background 又无法跟随 dash，所以虚线保持 stroke.color 纯色。
+ * 圆角走双层 background（见 gradientStrokeStyle），不需要再降级。
+ * 20261004-chenweihua（方案 B）
+ */
+export function strokeGradientDrawable(stroke: StrokeStyle): boolean {
+  if (!stroke.paint) return false;
+  if (stroke.dash && stroke.dash.length > 0) return false;
+  return stroke.width > 0;
+}
+
+/**
+ * 填充 → background 分层中的一层（不带 box 关键字，永不返空串）。
+ *
+ * 纯色必须写成 `linear-gradient(c, c)`：background 简写里的 <color> 只能作为全局
+ * 最后层且不能携带 padding-box，写成 `rgba(...) padding-box` 整条声明会被丢弃，
+ * 表现为「加了渐变描边后填充背景整体消失」。
+ * 无填充时用 `transparent` 渐变占位：它作为 padding-box 遮罩层，
+ * 把外层渐变限制在边框圈内，不会整块形状漏出渐变。
+ */
+function fillLayerCss(paint: Paint | undefined): string {
+  if (!paint || paint.type === 'none') return 'linear-gradient(transparent, transparent)';
+  if (paint.type === 'solid') {
+    const color = toRgba(paint.color, paint.opacity ?? 1);
+    return `linear-gradient(${color}, ${color})`;
+  }
+  return paintToCss(paint);
+}
+
+/**
+ * 渐变描边的 background 写法：内层按 padding-box 裁切，外层渐变按 border-box 铺满，
+ * 边框本身透明 —— 于是渐变只从边框那圈露出来。
+ *
+ * 不用 border-image：它在圆角元素上会被直接忽略（浏览器限制），而渐变描边的
+ * 刚需场景就是圆角卡片/按钮。双层 background 同时兼容圆角与渐变。
+ * 20261004-chenweihua（方案 B）
+ */
+export function gradientStrokeStyle(stroke: StrokeStyle, fill: Paint | undefined): Record<string, string> | null {
+  if (!strokeGradientDrawable(stroke)) return null;
+  const grad = gradientCss(stroke.paint as Extract<Paint, { type: 'linear' | 'radial' }>);
+  const result: Record<string, string> = {
+    borderWidth: `${stroke.width}px`,
+    borderStyle: 'solid',
+    borderColor: 'transparent',
+    background: `${fillLayerCss(fill)} padding-box, ${grad} border-box`
+  };
+  // 图片填充：url 单独叠在遮罩层与边框渐变之间（padding-box 裁切，不污染边框圈）
+  if (fill && fill.type === 'image' && fill.url) {
+    result.background = `url(${fill.url}) center / ${
+      fill.fit === 'none' ? 'auto' : fill.fit
+    } no-repeat padding-box, ${fillLayerCss(fill)} padding-box, ${grad} border-box`;
+  }
+  return result;
+}
+
+/**
+ * Paint → CanvasGradient / 纯色串。供 canvas2d 渲染层使用。
+ *
+ * 线性角度换算：CSS 的 0deg 朝上、90deg 朝右；canvas createLinearGradient 用坐标。
+ * 这里按包围盒 (w,h) 把角度换算成起止点，与 DOM 的 linear-gradient 视觉对齐。
+ * 径向用最小边为半径、默认居中。20261004-chenweihua（方案 B）
+ */
+export function paintToCanvas(
+  ctx: CanvasRenderingContext2D,
+  paint: Paint | undefined | null,
+  w: number,
+  h: number
+): string | CanvasGradient | null {
+  if (!paint || paint.type === 'none') return null;
+  if (paint.type === 'solid') return toRgba(paint.color, paint.opacity ?? 1);
+  if (paint.type === 'image') return null; // canvas 图片填充由调用方处理，这里不接管
+  const stops = [...paint.stops].sort((a, b) => a.pos - b.pos);
+  if (stops.length === 0) return null;
+  if (paint.type === 'radial') {
+    const cx = (paint.center?.x ?? 0.5) * w;
+    const cy = (paint.center?.y ?? 0.5) * h;
+    const r = Math.max(w, h) / 2;
+    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    for (const stop of stops) {
+      grad.addColorStop(
+        Math.min(1, Math.max(0, stop.pos)),
+        stop.opacity === undefined ? stop.color : toRgba(stop.color, stop.opacity)
+      );
+    }
+    return grad;
+  }
+  // linear：CSS 角度转 canvas 向量。中心为原点，方向向量 (sin a, -cos a)
+  const angle = (paint.angle * Math.PI) / 180;
+  const dx = Math.sin(angle);
+  const dy = -Math.cos(angle);
+  const half = (Math.abs(w * dx) + Math.abs(h * dy)) / 2;
+  const cx = w / 2;
+  const cy = h / 2;
+  const grad = ctx.createLinearGradient(cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half);
+  for (const stop of stops) {
+    grad.addColorStop(
+      Math.min(1, Math.max(0, stop.pos)),
+      stop.opacity === undefined ? stop.color : toRgba(stop.color, stop.opacity)
+    );
+  }
+  return grad;
+}
+
+/**
+ * 渐变文字样式（方案 B，20261004-chenweihua）。
+ *
+ * 作用在文字所在的内联 span 上而不是节点根：根元素同时挂填充 background，
+ * `background-clip: text` 会把整块填充裁成字形轮廓，填充直接消失。
+ * 降级底色由调用方双写的 style.color 提供，浏览器不支持 clip 时自然回退纯色。
+ */
+export function textGradientStyle(
+  paint: Extract<Paint, { type: 'linear' | 'radial' }> | undefined | null
+): Record<string, string> {
+  if (!paint) return {};
+  const css = gradientCss(paint);
+  return {
+    backgroundImage: css,
+    WebkitBackgroundClip: 'text',
+    backgroundClip: 'text',
+    color: 'transparent'
+  };
+}
+
 /** 圆角：number 为四角统一；数组顺序 [左上, 右上, 右下, 左下]，与 CSS 一致 */
 export function radiusToCss(radius: number | [number, number, number, number]): string {
   if (Array.isArray(radius)) return radius.map(value => `${value}px`).join(' ');
@@ -334,7 +458,12 @@ export function nodeVisualStyle(node: NodeVisualInput): Record<string, string> {
     opacity: String(node.opacity ?? 1)
   };
 
-  if (style.stroke && style.stroke.width > 0) Object.assign(result, strokeToBorder(style.stroke));
+  if (style.stroke && style.stroke.width > 0) {
+    Object.assign(result, strokeToBorder(style.stroke));
+    // 渐变描边：覆盖上行的纯色 border 与 background。20261004-chenweihua
+    const gradStroke = gradientStrokeStyle(style.stroke, style.fill);
+    if (gradStroke) Object.assign(result, gradStroke);
+  }
   if (style.color) result.color = style.color;
   // 主字体叠回退链，缺字不静默串台（P1-T26-10）。20260922-chenweihua
   if (style.fontFamily) result.fontFamily = cssFontFamily(style.fontFamily);

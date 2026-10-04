@@ -33,7 +33,7 @@ import {
   textSizingForStore
 } from '../../core/text/sizing';
 import { useDocumentStore, useSelectionStore } from '../../stores';
-import type { ComponentStyle } from '../../types/paint';
+import type { ComponentStyle, Paint } from '../../types/paint';
 import type { ComponentType } from '../../types/schema';
 import type { TokenBinding } from '../../types/token';
 import { STICKY_FONT_SIZES, snapStickyFontSize } from '../../core/whiteboard/attrs';
@@ -117,7 +117,11 @@ const spanStyle = computed(() => {
 const shownFamily = computed(() => spanStyle.value?.fontFamily ?? style.value.fontFamily ?? DEFAULT_TEXT_FONT);
 const shownSize = computed(() => spanStyle.value?.fontSize ?? style.value.fontSize ?? 14);
 const shownWeight = computed(() => spanStyle.value?.fontWeight ?? style.value.fontWeight ?? 400);
-const shownColor = computed(() => spanStyle.value?.color ?? style.value.color ?? '#1e1e1e');
+const shownColor = computed(
+  () => spanStyle.value?.color ?? style.value.textPaint?.stops[0]?.color ?? style.value.color ?? '#1e1e1e'
+);
+/** 渐变文字仅整段生效：runs 层只存 string 色，有选区时不提供渐变 tab。20261004-chenweihua */
+const gradientAllowed = computed(() => spanRange.value === null && !whiteboardSimple.value);
 const shownItalic = computed(() => (spanStyle.value?.fontStyle ?? style.value.fontStyle ?? 'normal') === 'italic');
 const shownDecoration = computed(() => spanStyle.value?.textDecoration ?? style.value.textDecoration ?? 'none');
 const shownHref = computed(() => spanStyle.value?.href ?? '');
@@ -277,6 +281,25 @@ function onColor(color: string) {
   }
   const patch: Partial<ComponentStyle> = { color };
   if (fill?.type === 'solid') patch.fill = { ...fill, color };
+  // 手改纯色色号 = 放弃渐变。setNodeStyle 的 withoutUndefined 会过滤 undefined，
+  // 清除用 null；渲染层 `if (style.textPaint)` 对 null 同样 falsy。20261004-chenweihua
+  if (style.value.textPaint) patch.textPaint = null;
+  patchStyle(patch);
+}
+
+/**
+ * 渐变文字（方案 B，20261004-chenweihua）。双写降级：textPaint 存渐变，
+ * color 同步首色标色供 canvas2d / 导出等不支持文字渐变的链路读取。
+ */
+function onTextPaint(paint: Extract<Paint, { type: 'linear' | 'radial' }> | null) {
+  if (spanRange.value) return;
+  if (!paint) {
+    patchStyle({ textPaint: null, color: style.value.textPaint?.stops[0]?.color ?? style.value.color ?? '#1e1e1e' });
+    return;
+  }
+  const patch: Partial<ComponentStyle> = { textPaint: paint, color: paint.stops[0]?.color ?? '#1e1e1e' };
+  const fill = style.value.fill;
+  if (fill?.type === 'solid') patch.fill = { ...fill, color: patch.color as string };
   patchStyle(patch);
 }
 
@@ -432,6 +455,7 @@ const showContent = computed(() => {
             type="button"
             class="studio-chip"
             :class="{ 'is-active': !stickySizeMixed && stickySize === size }"
+            :aria-pressed="!stickySizeMixed && stickySize === size"
             @click="patchStyle({ fontSize: size })"
           >
             {{ size === 12 ? '小' : size === 14 ? '中' : '大' }}
@@ -441,6 +465,7 @@ const showContent = computed(() => {
             type="button"
             class="studio-icon-btn"
             :class="{ 'is-active': !boardAlignMixed && boardAlign === 'left' }"
+            :aria-pressed="!boardAlignMixed && boardAlign === 'left'"
             title="左对齐"
             @click="patchStyle({ textAlign: 'left' })"
           >
@@ -450,6 +475,7 @@ const showContent = computed(() => {
             type="button"
             class="studio-icon-btn"
             :class="{ 'is-active': !boardAlignMixed && boardAlign === 'center' }"
+            :aria-pressed="!boardAlignMixed && boardAlign === 'center'"
             title="居中"
             @click="patchStyle({ textAlign: 'center' })"
           >
@@ -460,6 +486,7 @@ const showContent = computed(() => {
             type="button"
             class="studio-icon-btn"
             :class="{ 'is-active': !boardBoldMixed && boardBold }"
+            :aria-pressed="!boardBoldMixed && boardBold"
             title="加粗"
             @click="toggleBold"
           >
@@ -485,9 +512,12 @@ const showContent = computed(() => {
     <ColorPicker
       v-if="!boundToken('textTokenId')"
       label="颜色"
+      :allow-gradient="gradientAllowed"
       :model-value="shownColor"
+      :paint="style.textPaint"
       :contrast-against="contrastAgainst"
       @update:model-value="onColor"
+      @update:paint="onTextPaint"
     />
     <div v-if="!whiteboardSimple" class="studio-prop">
       <span class="studio-prop__label">字重</span>
@@ -512,6 +542,7 @@ const showContent = computed(() => {
         type="button"
         class="studio-icon-btn"
         :class="{ 'is-active': shownItalic }"
+        :aria-pressed="shownItalic"
         title="斜体"
         @click="toggleItalic"
       >
@@ -521,6 +552,7 @@ const showContent = computed(() => {
         type="button"
         class="studio-icon-btn"
         :class="{ 'is-active': shownDecoration === 'underline' }"
+        :aria-pressed="shownDecoration === 'underline'"
         title="下划线"
         @click="toggleDecoration('underline')"
       >
@@ -530,6 +562,7 @@ const showContent = computed(() => {
         type="button"
         class="studio-icon-btn"
         :class="{ 'is-active': shownDecoration === 'line-through' }"
+        :aria-pressed="shownDecoration === 'line-through'"
         title="删除线"
         @click="toggleDecoration('line-through')"
       >
@@ -539,6 +572,7 @@ const showContent = computed(() => {
         type="button"
         class="studio-icon-btn"
         :class="{ 'is-active': baseline !== 'none' }"
+        :aria-pressed="baseline !== 'none'"
         :title="baseline === 'sub' ? '下标' : '上标'"
         @click="cycleBaseline"
       >
@@ -583,6 +617,7 @@ const showContent = computed(() => {
           type="button"
           class="studio-icon-btn"
           :class="{ 'is-active': (style.textAlign ?? 'center') === item }"
+          :aria-pressed="(style.textAlign ?? 'center') === item"
           @click="patchStyle({ textAlign: item })"
         >
           <span
@@ -606,6 +641,7 @@ const showContent = computed(() => {
           type="button"
           class="studio-icon-btn"
           :class="{ 'is-active': (style.vAlign ?? 'middle') === 'top' }"
+          :aria-pressed="(style.vAlign ?? 'middle') === 'top'"
           @click="patchStyle({ vAlign: 'top' })"
         >
           上
@@ -614,6 +650,7 @@ const showContent = computed(() => {
           type="button"
           class="studio-icon-btn"
           :class="{ 'is-active': (style.vAlign ?? 'middle') === 'middle' }"
+          :aria-pressed="(style.vAlign ?? 'middle') === 'middle'"
           @click="patchStyle({ vAlign: 'middle' })"
         >
           中
@@ -622,6 +659,7 @@ const showContent = computed(() => {
           type="button"
           class="studio-icon-btn"
           :class="{ 'is-active': style.vAlign === 'bottom' }"
+          :aria-pressed="style.vAlign === 'bottom'"
           @click="patchStyle({ vAlign: 'bottom' })"
         >
           下
@@ -681,6 +719,7 @@ const showContent = computed(() => {
         type="button"
         class="studio-chip"
         :class="{ 'is-active': sizingMode === opt.value }"
+        :aria-pressed="sizingMode === opt.value"
         @click="setSizing(opt.value)"
       >
         {{ opt.label }}

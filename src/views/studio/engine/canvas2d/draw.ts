@@ -24,7 +24,8 @@ import { readTextRuns, resolveSpanVisual, textToSegments } from '../../core/text
 import { resolveNodeTextStyle } from '../../core/text/styles';
 import { nodeWithResolvedTokens } from '../../core/token/applyBindings';
 import type { TokenCollection } from '../../types/token';
-import type { Paint } from '../../types/paint';
+import type { Paint, StrokeStyle } from '../../types/paint';
+import { paintToCanvas } from '../../core/paint';
 import type { ComponentSchema } from '../../types/schema';
 import type { TextStyleDef } from '../../types/textStyle';
 import { type NodeOffset2, paintConnectorWorld } from './connectorGeom';
@@ -89,10 +90,16 @@ function fillAndStroke(
   path: Path2D | null,
   fallbackFill: string
 ): void {
-  const fill = resolveSolidFill(node.style?.fill, fallbackFill);
+  const fillPaint = node.style?.fill;
+  const fill = resolveSolidFill(fillPaint, fallbackFill);
   const stroke = node.style?.stroke;
   if (fill !== 'transparent') {
-    ctx.fillStyle = fill;
+    // 渐变填充：canvas 直接吃 CanvasGradient；solid/none/image 维持原有纯色口径。20261004-chenweihua
+    const gradFill =
+      fillPaint && (fillPaint.type === 'linear' || fillPaint.type === 'radial')
+        ? paintToCanvas(ctx, fillPaint, node.width, node.height)
+        : null;
+    ctx.fillStyle = gradFill ?? fill;
     if (path) ctx.fill(path);
     else {
       const r = typeof node.radius === 'number' ? node.radius : 0;
@@ -106,7 +113,10 @@ function fillAndStroke(
     }
   }
   if (stroke && stroke.width > 0) {
-    ctx.strokeStyle = stroke.color;
+    // 渐变描边：canvas 可直接吃 CanvasGradient，无需 DOM 那套双层 background。20261004-chenweihua
+    const grad = strokeGradientPaint(stroke);
+    ctx.strokeStyle =
+      grad === null ? stroke.color : (paintToCanvas(ctx, grad, node.width, node.height) ?? stroke.color);
     ctx.lineWidth = stroke.width;
     if (stroke.dash?.length) ctx.setLineDash(stroke.dash);
     else ctx.setLineDash([]);
@@ -122,6 +132,11 @@ function fillAndStroke(
       }
     }
   }
+}
+
+/** 描边的渐变值；无渐变返回 null 走纯色 */
+function strokeGradientPaint(stroke: StrokeStyle): Paint | null {
+  return stroke.paint ?? null;
 }
 
 /**

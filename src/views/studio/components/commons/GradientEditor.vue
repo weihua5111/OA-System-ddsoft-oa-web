@@ -177,6 +177,7 @@ function applyPreset(preset: GradientPreset) {
         type="button"
         class="studio-gradient__stop"
         :class="[{ 'is-active': index === active }]"
+        :aria-pressed="index === active"
         :style="{ left: `${stop.pos * 100}%`, background: stop.color }"
         :title="`${Math.round(stop.pos * 100)}%`"
         @click.stop="selectStop(index)"
@@ -245,6 +246,7 @@ function applyPreset(preset: GradientPreset) {
           type="button"
           class="studio-icon-btn"
           :class="[{ 'is-active': preset.angle === angleValue() }]"
+          :aria-pressed="preset.angle === angleValue()"
           :title="preset.title"
           @click="emit('update:angle', preset.angle)"
         >

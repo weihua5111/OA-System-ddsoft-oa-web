@@ -23,6 +23,7 @@ const modes = computed(() => collectEditorModes(document.tokenCollections()));
       type="button"
       class="studio-chip studio-token-mode__chip"
       :class="{ 'is-active': mode.id === document.tokenMode }"
+      :aria-pressed="mode.id === document.tokenMode"
       @click="document.setTokenMode(mode.id)"
     >
       {{ mode.name }}

@@ -79,6 +79,7 @@ defineExpose({ focusSearch: focusSearchInput });
       type="button"
       class="studio-chip"
       :class="{ 'is-active': section === 'components' }"
+      :aria-pressed="section === 'components'"
       @click="section = 'components'"
     >
       组件
@@ -87,6 +88,7 @@ defineExpose({ focusSearch: focusSearchInput });
       type="button"
       class="studio-chip"
       :class="{ 'is-active': section === 'variables' }"
+      :aria-pressed="section === 'variables'"
       @click="section = 'variables'"
     >
       变量
@@ -95,6 +97,7 @@ defineExpose({ focusSearch: focusSearchInput });
       type="button"
       class="studio-chip"
       :class="{ 'is-active': section === 'styles' }"
+      :aria-pressed="section === 'styles'"
       @click="section = 'styles'"
     >
       样式

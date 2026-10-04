@@ -267,6 +267,7 @@ function cancelRename() {
               type="button"
               class="studio-tool"
               :class="{ 'is-active': toolStore.tool === id, 'has-menu': id === 'shape' }"
+              :aria-pressed="toolStore.tool === id"
               @click="onToolClick(id)"
             >
               <span :class="TOOL_ICONS[id]" />

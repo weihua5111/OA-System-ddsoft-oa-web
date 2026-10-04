@@ -19,7 +19,15 @@ export function cloneComponentStyle(style: ComponentStyle | undefined): Componen
   return {
     ...style,
     fill: style.fill ? clonePaint(style.fill) : style.fill,
-    stroke: style.stroke ? { ...style.stroke } : style.stroke,
+    stroke: style.stroke
+      ? {
+          ...style.stroke,
+          // paint 里的 stops 不共享引用，面板快照改色标不能污染节点。20261004-chenweihua
+          paint: style.stroke.paint
+            ? { ...style.stroke.paint, stops: style.stroke.paint.stops.map(s => ({ ...s })) }
+            : style.stroke.paint
+        }
+      : style.stroke,
     shadow: style.shadow ? style.shadow.map(layer => ({ ...layer })) : style.shadow,
     innerShadow: style.innerShadow ? style.innerShadow.map(layer => ({ ...layer })) : style.innerShadow
   };

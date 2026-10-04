@@ -11,6 +11,8 @@
  * 20260923-chenweihua：透明度单独成行，避免 280 栏宽裁切滑块
  * 20261002-chenweihua：原生 input[type=color] 的弹窗由浏览器绘制、不带透明度，
  *   换成自研面板（SV 方块 + 色相条 + 透明条），透明度可在面板内直接拖
+ * 20261004-chenweihua：方案 B —— 可选「纯色 | 渐变」切换（allowGradient + paint / update:paint），
+ *   渐变 tab 内嵌 GradientEditor（异步导入：GradientEditor 自身弓 ColorPicker，静态导入会构成循环）
  * 约束：
  *   1. **全模块唯一的颜色入口**。填充、描边、文字、画布背景、渐变色标都必须用它 ——
  *      各处自己写一个 `input[type=color]`，「最近使用颜色」就会被割裂成互不可见的几份。
@@ -22,7 +24,8 @@
  *      浮层会被裁掉一半；就地展开没有层级与定位问题，键盘可达性也更好。
  */
 
-import { computed, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import type { GradientStop, Paint } from '../../types/paint';
 import { COLOR_SWATCHES, type Rgba, colorToHex, formatCssColor, parseColor, toHex } from '../../core/paint';
 import {
   type ColorFormatId,
@@ -40,6 +43,12 @@ const props = defineProps<{
   /** 颜色值（CSS 可解析字符串）。非 hex 输入原样保存，回显时自动降级 */
   modelValue: string;
   /**
+   * 开启「纯色 | 渐变」切换。不传保持纯取色器，现有调用点零影响。20261004-chenweihua
+   */
+  allowGradient?: boolean;
+  /** 当前渐变值（linear/radial）。solid/none/缺省视为纯色态 */
+  paint?: Paint | null;
+  /**
    * 透明度 0~1。传入则与颜色分字段；不传则 alpha 写入 modelValue（#rrggbbaa / rgba）。
    * 系统拾色器本身无 alpha，透明度一律用下方滑块。20260923-chenweihua
    */
@@ -56,12 +65,98 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void;
   (e: 'update:opacity', value: number): void;
+  /** 渐变变更；null 表示切回纯色，调用方据此清除 paint 字段 */
+  (e: 'update:paint', value: Extract<Paint, { type: 'linear' | 'radial' }> | null): void;
 }>();
 
 defineOptions({ name: 'StudioColorPicker' });
 
 const prefs = usePrefsStore();
 const open = ref(false);
+
+/** GradientEditor 自身弓 ColorPicker，异步导入断开循环依赖。20261004-chenweihua */
+const StudioGradientEditor = defineAsyncComponent(() => import('./GradientEditor.vue'));
+
+/** 渐变 tab 的内部状态（提交时再收敛成 Paint 判别联合） */
+const colorMode = ref<'solid' | 'gradient'>('solid');
+const grad = ref<{ kind: 'linear' | 'radial'; angle: number; stops: GradientStop[] }>({
+  kind: 'linear',
+  angle: 90,
+  stops: []
+});
+
+/** 把当前渐变状态提交成 Paint；降级底色的双写口径由调用方负责。20261004-chenweihua */
+function emitGrad() {
+  const stops = grad.value.stops.map(stop => ({ ...stop }));
+  emit(
+    'update:paint',
+    grad.value.kind === 'linear' ? { type: 'linear', angle: grad.value.angle, stops } : { type: 'radial', stops }
+  );
+}
+
+/**
+ * 外部 paint → 内部状态。用 JSON 快照比较做自回环抑制：
+ * emit 出去的值回灌时不能重建 stops 数组，否则 GradientEditor 的活动色标会跳回首个。
+ */
+let lastGradSnapshot = '';
+watch(
+  () => props.paint,
+  paint => {
+    if (paint && (paint.type === 'linear' || paint.type === 'radial')) {
+      const next =
+        paint.type === 'linear'
+          ? { kind: 'linear' as const, angle: paint.angle, stops: paint.stops.map(s => ({ ...s })) }
+          : { kind: 'radial' as const, angle: 90, stops: paint.stops.map(s => ({ ...s })) };
+      const snapshot = JSON.stringify(next);
+      if (snapshot !== lastGradSnapshot) {
+        grad.value = next;
+        lastGradSnapshot = snapshot;
+      }
+      colorMode.value = 'gradient';
+      return;
+    }
+    colorMode.value = 'solid';
+    lastGradSnapshot = '';
+  },
+  { immediate: true }
+);
+
+function switchColorMode(next: 'solid' | 'gradient') {
+  if (next === colorMode.value) return;
+  if (next === 'solid') {
+    emit('update:paint', null);
+    return;
+  }
+  // 首次切渐变：用当前纯色铺两个同色色标，视觉连续，用户拖第二个色标即得渐变
+  if (grad.value.stops.length < 2) {
+    const base = props.modelValue || '#0d99ff';
+    grad.value = {
+      kind: grad.value.kind,
+      angle: grad.value.angle,
+      stops: [
+        { pos: 0, color: base },
+        { pos: 1, color: base }
+      ]
+    };
+  }
+  emitGrad();
+}
+
+function onGradStops(stops: GradientStop[]) {
+  grad.value = { ...grad.value, stops };
+  emitGrad();
+}
+
+function onGradAngle(angle: number) {
+  grad.value = { ...grad.value, angle };
+  emitGrad();
+}
+
+function onGradKind(kind: 'linear' | 'radial') {
+  if (kind === grad.value.kind) return;
+  grad.value = { ...grad.value, kind };
+  emitGrad();
+}
 /** 输入框的草稿值。只有解析成功才提交，避免半成品色号污染节点数据 */
 const draft = ref('');
 /** 展示格式；会话内本地，不落盘。20260923-chenweihua */
@@ -346,7 +441,39 @@ async function onEyedrop() {
 
 <template>
   <div class="studio-color">
-    <div class="studio-prop studio-prop--color">
+    <!-- 纯色 | 渐变切换：仅 allowGradient 的调用点可见。20261004-chenweihua -->
+    <div v-if="allowGradient" class="studio-btn-row studio-color__modes" role="group" aria-label="颜色模式">
+      <button
+        type="button"
+        class="studio-chip"
+        :class="[{ 'is-active': colorMode === 'solid' }]"
+        :aria-pressed="colorMode === 'solid'"
+        @click="switchColorMode('solid')"
+      >
+        纯色
+      </button>
+      <button
+        type="button"
+        class="studio-chip"
+        :class="[{ 'is-active': colorMode === 'gradient' }]"
+        :aria-pressed="colorMode === 'gradient'"
+        @click="switchColorMode('gradient')"
+      >
+        渐变
+      </button>
+      <button
+        v-if="colorMode === 'gradient'"
+        type="button"
+        class="studio-chip studio-color__kind"
+        :title="grad.kind === 'linear' ? '切换为径向渐变' : '切换为线性渐变'"
+        @click="onGradKind(grad.kind === 'linear' ? 'radial' : 'linear')"
+      >
+        <span :class="grad.kind === 'linear' ? 'i-lucide-arrow-right' : 'i-lucide-circle'" />
+        <span>{{ grad.kind === 'linear' ? '线性' : '径向' }}</span>
+      </button>
+    </div>
+
+    <div v-show="colorMode === 'solid' || !allowGradient" class="studio-prop studio-prop--color">
       <span v-if="label" class="studio-prop__label">{{ label }}</span>
       <!-- 触发块：点击就地展开自研取色面板（原生取色弹窗无 alpha，已弃用）。20261002-chenweihua -->
       <button
@@ -378,6 +505,7 @@ async function onEyedrop() {
           type="button"
           class="studio-icon-btn"
           :class="{ 'is-active': eyedropBusy }"
+          :aria-pressed="eyedropBusy"
           :title="eyedropTitle"
           :disabled="!isEyeDropperSupported() || eyedropBusy"
           @click="onEyedrop"
@@ -388,6 +516,7 @@ async function onEyedrop() {
           type="button"
           class="studio-icon-btn"
           :class="[{ 'is-active': open }]"
+          :aria-pressed="open"
           title="色板与最近使用"
           @click="togglePalette"
         >
@@ -400,8 +529,19 @@ async function onEyedrop() {
       </div>
     </div>
 
+    <!-- 渐变 tab：复用 GradientEditor（色标/角度/预设）。20261004-chenweihua -->
+    <div v-if="allowGradient && colorMode === 'gradient'" class="studio-color__gradient">
+      <StudioGradientEditor
+        :mode="grad.kind"
+        :model-value="grad.stops"
+        :angle="grad.kind === 'linear' ? grad.angle : undefined"
+        @update:model-value="onGradStops"
+        @update:angle="onGradAngle"
+      />
+    </div>
+
     <!-- 自研取色面板：SV 方块 + 色相条 + 透明条，就地展开（浮层会被属性面板裁掉）。20261002-chenweihua -->
-    <div v-if="pickerOpen" class="studio-picker">
+    <div v-if="pickerOpen && (colorMode === 'solid' || !allowGradient)" class="studio-picker">
       <div
         class="studio-picker__area"
         :style="{ background: hueColor }"
@@ -493,7 +633,7 @@ async function onEyedrop() {
     </div>
 
     <!-- 透明度单独一行：与色号/吸管同排会在 280 栏宽下裁切滑块。20260923-chenweihua -->
-    <div class="studio-prop studio-prop--alpha">
+    <div v-show="colorMode === 'solid' || !allowGradient" class="studio-prop studio-prop--alpha">
       <span class="studio-prop__label">透明</span>
       <div class="studio-prop__body">
         <input
@@ -517,7 +657,7 @@ async function onEyedrop() {
       </div>
     </div>
 
-    <template v-if="open">
+    <template v-if="open && (colorMode === 'solid' || !allowGradient)">
       <div class="studio-swatches">
         <button
           v-for="color in COLOR_SWATCHES"
@@ -525,6 +665,7 @@ async function onEyedrop() {
           type="button"
           class="studio-swatch"
           :class="[{ 'is-active': color.toLowerCase() === colorToHex(modelValue).toLowerCase() }]"
+          :aria-pressed="color.toLowerCase() === colorToHex(modelValue).toLowerCase()"
           :style="{ background: color }"
           :title="color"
           @click="pick(color)"

@@ -40,7 +40,7 @@ import { canConvertToVector } from '../../core/geom';
 import { subPathsToD } from '../../core/geom/pathSvg';
 import { findMaskFor, isActiveMask, maskClipPathCss } from '../../core/mask';
 import { isVirtualInstanceChildId } from '../../core/component/model';
-import { nodeVisualStyle, paintToCss } from '../../core/paint';
+import { nodeVisualStyle, paintToCss, textGradientStyle } from '../../core/paint';
 import { applyTokenPaintToCss, resolveTokenPaint } from '../../core/token/applyBindings';
 import { resolveToken } from '../../core/token/resolve';
 import { isShapePathType, shapePathD } from '../../core/shapePath';
@@ -3173,7 +3173,12 @@ function onListSubEnter(index: number) {
         "
         class="studio-node__text"
         :class="[textSpanClass(), { 'is-row': node.type === 'button' }]"
-        :style="{ textAlign: node.style?.textAlign ?? 'center', ...(node.type === 'badge' ? badgeOffsetStyle() : {}) }"
+        :style="{
+          textAlign: node.style?.textAlign ?? 'center',
+          // 渐变文字：只裁文字 span，不碰节点根的填充背景。20261004-chenweihua
+          ...textGradientStyle(node.style?.textPaint),
+          ...(node.type === 'badge' ? badgeOffsetStyle() : {})
+        }"
       >
         <i v-if="buttonIsLoading()" class="studio-node__btn-spin" aria-hidden="true" />
         <span v-else-if="buttonIconClass()" :class="buttonIconClass()" class="studio-node__btn-icon" />

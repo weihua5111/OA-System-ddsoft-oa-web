@@ -16,16 +16,20 @@ import {
   SWATCH_FALLBACK,
   backgroundLayers,
   colorToHex,
+  gradientStrokeStyle,
   imageFitStyle,
   nodeVisualStyle,
   normalizeHex,
+  paintToCanvas,
   paintToCss,
   parseColor,
   radiusToCss,
   sampleGradient,
   shadowToCss,
   stopsToCss,
+  strokeGradientDrawable,
   strokeToBorder,
+  textGradientStyle,
   toHex,
   toRgba
 } from './paint';
@@ -385,5 +389,139 @@ describe('imageFitStyle', () => {
   it('tileScale 非法时兜底为 1，不会输出 0% 导致图片消失', () => {
     expect(imageFitStyle('tile', 0).backgroundSize).toBe('100%');
     expect(imageFitStyle('tile', Number.NaN).backgroundSize).toBe('100%');
+  });
+});
+
+// ============================================================
+// 方案 B：渐变描边 / 渐变文字 / canvas 渐变（20261004-chenweihua）
+// ============================================================
+
+describe('strokeGradientDrawable / gradientStrokeStyle', () => {
+  const grad = {
+    type: 'linear' as const,
+    angle: 90,
+    stops: [
+      { pos: 0, color: '#ff0000' },
+      { pos: 1, color: '#0000ff' }
+    ]
+  };
+
+  it('无 paint / 零宽 / 虚线都不画渐变描边', () => {
+    expect(strokeGradientDrawable({ color: '#000', width: 1 })).toBe(false);
+    expect(strokeGradientDrawable({ color: '#000', width: 0, paint: grad })).toBe(false);
+    expect(strokeGradientDrawable({ color: '#000', width: 2, dash: [6, 4], paint: grad })).toBe(false);
+    expect(strokeGradientDrawable({ color: '#000', width: 2, paint: grad })).toBe(true);
+  });
+
+  it('渐变描边输出双层 background 且边框透明', () => {
+    const style = gradientStrokeStyle({ color: '#f00', width: 2, paint: grad }, { type: 'solid', color: '#ffffff' });
+    expect(style).not.toBeNull();
+    expect(style!.borderColor).toBe('transparent');
+    expect(style!.background).toContain('padding-box');
+    expect(style!.background).toContain('border-box');
+    expect(style!.background).toContain('linear-gradient(90deg');
+  });
+
+  it('无填充时遮罩层是透明渐变，不会整块漏出边框渐变', () => {
+    const style = gradientStrokeStyle({ color: '#f00', width: 2, paint: grad }, undefined);
+    expect(style!.background).toMatch(/linear-gradient\(transparent, transparent\) padding-box/);
+  });
+
+  it('nodeVisualStyle 在渐变描边时覆盖 border 与 background', () => {
+    const result = nodeVisualStyle({
+      radius: 8,
+      opacity: 1,
+      style: { fill: { type: 'solid', color: '#eeeeee' }, stroke: { color: '#f00', width: 2, paint: grad } }
+    });
+    expect(result.borderColor).toBe('transparent');
+    expect(result.background).toContain('border-box');
+  });
+
+  it('nodeVisualStyle 纯色描边不受影响', () => {
+    const result = nodeVisualStyle({ radius: 0, opacity: 1, style: { stroke: { color: '#000000', width: 1 } } });
+    expect(result.borderColor).toBe('#000000');
+    expect(result.background).toBe('transparent');
+  });
+});
+
+describe('textGradientStyle', () => {
+  it('无渐变返回空对象', () => {
+    expect(textGradientStyle(null)).toEqual({});
+    expect(textGradientStyle(undefined)).toEqual({});
+  });
+
+  it('渐变文字输出 background-clip 与透明字色', () => {
+    const style = textGradientStyle({
+      type: 'linear',
+      angle: 0,
+      stops: [
+        { pos: 0, color: '#ff0000' },
+        { pos: 1, color: '#0000ff' }
+      ]
+    });
+    expect(style.backgroundClip).toBe('text');
+    expect(style.WebkitBackgroundClip).toBe('text');
+    expect(style.color).toBe('transparent');
+    expect(style.backgroundImage).toContain('linear-gradient');
+  });
+});
+
+describe('paintToCanvas', () => {
+  /** 最小 ctx 桩：记录 createLinearGradient / createRadialGradient 调用 */
+  function stubCtx() {
+    const gradients = { linear: [] as number[][], radial: [] as number[][], stops: [] as [number, string][] };
+    const make = (...args: number[]) => {
+      const api = { addColorStop: (pos: number, color: string) => gradients.stops.push([pos, color]) };
+      // linear 四个参数，radial 六个参数
+      (args.length === 4 ? gradients.linear : gradients.radial).push(args);
+      return api;
+    };
+    return {
+      ctx: { createLinearGradient: make, createRadialGradient: make } as unknown as CanvasRenderingContext2D,
+      gradients
+    };
+  }
+
+  it('solid 返回 rgba 串、none/image 返回 null', () => {
+    const { ctx } = stubCtx();
+    expect(paintToCanvas(ctx, { type: 'none' }, 10, 10)).toBeNull();
+    expect(paintToCanvas(ctx, { type: 'image', url: 'a.png', fit: 'cover' }, 10, 10)).toBeNull();
+    expect(paintToCanvas(ctx, { type: 'solid', color: '#ff0000', opacity: 0.5 }, 10, 10)).toBe('rgba(255, 0, 0, 0.5)');
+  });
+
+  it('linear 按 CSS 角度换算向量并写入色标', () => {
+    const { ctx, gradients } = stubCtx();
+    const result = paintToCanvas(
+      ctx,
+      {
+        type: 'linear',
+        angle: 90,
+        stops: [
+          { pos: 0, color: '#000000' },
+          { pos: 1, color: '#ffffff', opacity: 0 }
+        ]
+      },
+      100,
+      50
+    );
+    expect(result).toBeTruthy();
+    expect(gradients.linear.length).toBe(1);
+    // angle=90 → 方向 (1,0)：起 x=50-50=0、止 x=100，y 都是中点 25
+    expect(gradients.linear[0][0]).toBeCloseTo(0);
+    expect(gradients.linear[0][2]).toBeCloseTo(100);
+    expect(gradients.linear[0][1]).toBeCloseTo(25);
+    expect(gradients.stops.map(s => s[1])).toEqual(['#000000', 'rgba(255, 255, 255, 0)']);
+  });
+
+  it('radial 用 center 换算圆心', () => {
+    const { ctx, gradients } = stubCtx();
+    paintToCanvas(
+      ctx,
+      { type: 'radial', center: { x: 0.25, y: 0.5 }, stops: [{ pos: 0, color: '#000000' }] },
+      200,
+      100
+    );
+    expect(gradients.radial[0][0]).toBeCloseTo(50);
+    expect(gradients.radial[0][1]).toBeCloseTo(50);
   });
 });
