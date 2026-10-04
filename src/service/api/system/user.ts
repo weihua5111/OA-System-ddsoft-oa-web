@@ -65,7 +65,7 @@ export function fetchGetUserSelect() {
 }
 
 /** 修改用户状态 */
-export function fetchUpdateUserStatus(data: Api.System.UserOperateParams) {
+export function fetchUpdateUserStatus(data: { userId: number; status: string }) {
   return request<boolean>({
     url: '/system/user/changeStatus',
     method: 'put',
