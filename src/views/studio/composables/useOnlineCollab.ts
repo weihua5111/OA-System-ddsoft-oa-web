@@ -586,7 +586,13 @@ export function useOnlineCollab(projectId: Ref<string>) {
     activePid = pid;
     if (!pid || typeof WebSocket === 'undefined') return;
     // 换票是异步的，URL 是同步拼的，先在这里预热
-    await ensureCollabTicket();
+    const ticket = await ensureCollabTicket();
+    // 服务端已不再接受 URL 上的 access token，没票据握手必被拒；
+    // 与其等一次注定失败的连接，不如直接不连，让调用方走重试或提示。
+    if (!ticket) {
+      activePid = '';
+      return;
+    }
     const since = readStoredSeq(pid);
     resetCollabSeq(since);
     const ws = new WebSocket(wsUrl(pid, since));
