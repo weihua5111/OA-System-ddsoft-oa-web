@@ -116,38 +116,41 @@ export function fetchLocationDetail(id: number) {
   });
 }
 
+/**
+ * 考勤地点表单 → 后端 DTO 字段映射
+ *
+ * 页面表单用 name/radius/status，后端 AttendanceLocationRequestDTO
+ * 要 locName/checkRadius/allowOutside。字段名对不上时后端 @Validated 会 400。
+ */
+function toLocationDto(data: Record<string, any>) {
+  return {
+    id: data.id,
+    locName: data.name ?? data.locName,
+    address: data.address,
+    longitude: data.longitude,
+    latitude: data.latitude,
+    checkRadius: data.radius ?? data.checkRadius,
+    allowOutside: data.type ?? data.allowOutside,
+    remark: data.remark,
+    userIds: data.userIds
+  };
+}
+
 /** 创建考勤地点 */
-export function fetchCreateLocation(data: {
-  locName: string;
-  address: string;
-  longitude: number;
-  latitude: number;
-  checkRadius: number;
-  allowOutside: string;
-  remark?: string;
-}) {
+export function fetchCreateLocation(data: Record<string, any>) {
   return request<void>({
     url: '/attendance/admin/location',
     method: 'post',
-    data
+    data: toLocationDto(data)
   });
 }
 
 /** 更新考勤地点 */
-export function fetchUpdateLocation(data: {
-  id?: number;
-  locName: string;
-  address: string;
-  longitude: number;
-  latitude: number;
-  checkRadius: number;
-  allowOutside: string;
-  remark?: string;
-}) {
+export function fetchUpdateLocation(data: Record<string, any>) {
   return request<void>({
     url: '/attendance/admin/location',
     method: 'put',
-    data
+    data: toLocationDto(data)
   });
 }
 
@@ -175,34 +178,39 @@ export function fetchGroupDetail(id: number) {
   });
 }
 
+/**
+ * 考勤组表单 → 后端 DTO 字段映射
+ *
+ * 页面表单用 name/workStartTime/workEndTime/status，后端
+ * AttendanceGroupRequestDTO 要 groupName/startTime/endTime/enable。
+ * 字段名对不上时后端 @Validated 的必填校验收不到值，直接 400。
+ */
+function toGroupDto(data: Record<string, any>) {
+  return {
+    id: data.id,
+    groupName: data.name ?? data.groupName,
+    startTime: data.workStartTime ?? data.startTime,
+    endTime: data.workEndTime ?? data.endTime,
+    enable: data.status ?? data.enable,
+    userIds: data.userIds
+  };
+}
+
 /** 创建考勤组 */
-export function fetchCreateGroup(data: {
-  groupName: string;
-  uuid: string;
-  startTime: string;
-  endTime: string;
-  enable: string;
-}) {
+export function fetchCreateGroup(data: Record<string, any>) {
   return request<void>({
     url: '/attendance/admin/group',
     method: 'post',
-    data
+    data: toGroupDto(data)
   });
 }
 
 /** 更新考勤组 */
-export function fetchUpdateGroup(data: {
-  id?: number;
-  groupName: string;
-  uuid: string;
-  startTime: string;
-  endTime: string;
-  enable: string;
-}) {
+export function fetchUpdateGroup(data: Record<string, any>) {
   return request<void>({
     url: '/attendance/admin/group',
     method: 'put',
-    data
+    data: toGroupDto(data)
   });
 }
 
@@ -238,40 +246,51 @@ export function fetchRuleDetail(id: number) {
   });
 }
 
+/** 「当天的第几秒」转 HH:mm */
+function toTimeText(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+/**
+ * 考勤规则表单 → 后端 DTO 字段映射
+ *
+ * 页面的表单字段名是按界面语义定的（name/workStartTime/lateMinutes），
+ * 后端 AttendanceRuleRequestDTO 用的是 ruleName/workStartTime/lateAllowMinutes，
+ * 两边对不上。后端加上 @Validated 后必填字段收不到就直接 400，
+ * 这里在 api 层统一改名，页面表单与展示逻辑不必跟着改。
+ */
+function toRuleDto(data: Record<string, any>) {
+  return {
+    id: data.id,
+    ruleName: data.name ?? data.ruleName,
+    // NTimePicker 的值是「当天的第几秒」，后端要 HH:mm 字符串
+    workStartTime: typeof data.workStartTime === 'number' ? toTimeText(data.workStartTime) : data.workStartTime,
+    workEndTime: typeof data.workEndTime === 'number' ? toTimeText(data.workEndTime) : data.workEndTime,
+    lateAllowMinutes: data.lateMinutes ?? data.lateAllowMinutes,
+    earlyLeaveAllowMinutes: data.earlyLeaveMinutes ?? data.earlyLeaveAllowMinutes,
+    groupId: data.groupId,
+    enable: data.status ?? data.enable,
+    remark: data.remark
+  };
+}
+
 /** 创建考勤规则 */
-export function fetchCreateRule(data: {
-  ruleName: string;
-  workStartTime: string;
-  workEndTime: string;
-  lateAllowMinutes: number;
-  earlyLeaveAllowMinutes: number;
-  groupId: number;
-  enable: string;
-  remark?: string;
-}) {
+export function fetchCreateRule(data: Record<string, any>) {
   return request<void>({
     url: '/attendance/admin/rule',
     method: 'post',
-    data
+    data: toRuleDto(data)
   });
 }
 
 /** 更新考勤规则 */
-export function fetchUpdateRule(data: {
-  id?: number;
-  ruleName: string;
-  workStartTime: string;
-  workEndTime: string;
-  lateAllowMinutes: number;
-  earlyLeaveAllowMinutes: number;
-  groupId: number;
-  enable: string;
-  remark?: string;
-}) {
+export function fetchUpdateRule(data: Record<string, any>) {
   return request<void>({
     url: '/attendance/admin/rule',
     method: 'put',
-    data
+    data: toRuleDto(data)
   });
 }
 

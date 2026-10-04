@@ -20,11 +20,18 @@ import {
   NSelect,
   NSpace,
   NTag,
+  NTimePicker,
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { AddOutline } from '@vicons/ionicons5';
-import { fetchCreateRule, fetchDeleteRule, fetchRuleList, fetchUpdateRule } from '@/service/api/modules/attendance';
+import {
+  fetchCreateRule,
+  fetchDeleteRule,
+  fetchGroupList,
+  fetchRuleList,
+  fetchUpdateRule
+} from '@/service/api/modules/attendance';
 
 defineOptions({ name: 'AttendanceRule' });
 
@@ -48,6 +55,11 @@ const editId = ref<string | number | null>(null);
 const formData = reactive({
   name: '',
   type: '1',
+  // 上下班时间与所属考勤组是后端 AttendanceRuleRequestDTO 的必填项，
+  // 补上前之前提交会被 @Validated 判为非法（400）
+  workStartTime: 9 * 3600,
+  workEndTime: 18 * 3600,
+  groupId: null as number | null,
   lateMinutes: 0,
   earlyLeaveMinutes: 0,
   absentMinutes: 30,
@@ -58,6 +70,17 @@ const formData = reactive({
   status: '1',
   remark: ''
 });
+
+// 考勤组下拉选项：规则必须挂在一个考勤组下，与后端 groupId 必填对应
+const groupOptions = ref<{ label: string; value: number }[]>([]);
+async function loadGroupOptions() {
+  const { data } = await fetchGroupList();
+  const list = data?.data ?? data ?? [];
+  groupOptions.value = (Array.isArray(list) ? list : []).map(g => ({
+    label: g.groupName,
+    value: g.id
+  }));
+}
 
 const typeOptions = [
   { label: '正常工作', value: '1' },
@@ -177,6 +200,9 @@ function handleEdit(row: any) {
   Object.assign(formData, {
     name: row.name,
     type: row.type || '1',
+    workStartTime: typeof row.workStartTime === 'number' ? row.workStartTime : 9 * 3600,
+    workEndTime: typeof row.workEndTime === 'number' ? row.workEndTime : 18 * 3600,
+    groupId: row.groupId ?? null,
     lateMinutes: row.lateMinutes || 0,
     earlyLeaveMinutes: row.earlyLeaveMinutes || 0,
     absentMinutes: row.absentMinutes || 30,
@@ -194,6 +220,11 @@ function handleEdit(row: any) {
 async function handleSave() {
   if (!formData.name?.trim()) {
     message.warning('请输入规则名称');
+    return;
+  }
+  // 后端 AttendanceRuleRequestDTO 这两项是 @NotNull，缺了直接 400
+  if (!formData.groupId) {
+    message.warning('请选择所属考勤组');
     return;
   }
   modalLoading.value = true;
@@ -233,6 +264,7 @@ function handlePageChange(page: number) {
 
 onMounted(() => {
   loadRuleList();
+  loadGroupOptions();
 });
 </script>
 
@@ -290,6 +322,21 @@ onMounted(() => {
         <NFormItem label="考勤类型">
           <NSelect v-model:value="formData.type" :options="typeOptions" />
         </NFormItem>
+        <NFormItem label="所属考勤组" required>
+          <NSelect v-model:value="formData.groupId" :options="groupOptions" placeholder="请选择考勤组" clearable />
+        </NFormItem>
+        <NGrid :cols="2" :x-gap="12">
+          <NGi>
+            <NFormItem label="上班时间" required>
+              <NTimePicker v-model:value="formData.workStartTime" format="HH:mm" style="width: 100%" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="下班时间" required>
+              <NTimePicker v-model:value="formData.workEndTime" format="HH:mm" style="width: 100%" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
         <NGrid :cols="2" :x-gap="12">
           <NGi>
             <NFormItem label="允许迟到(分钟)">

@@ -28,7 +28,6 @@ import {
   fetchWithdrawProcess
 } from '@/service/api/workflow';
 import type {
-  DelegateDTO,
   FlowCategory,
   FlowDefinition,
   FlowInstance,
@@ -138,7 +137,8 @@ export const useWorkflowStore = defineStore('workflow', () => {
   async function cancelProcess(instanceId: string, reason?: string) {
     error.value = null;
     try {
-      await fetchCancelProcess({ instanceId, reason });
+      // instId 是路径参数、reason 放请求体，签名是两个位置参数，不是一个对象
+      await fetchCancelProcess(instanceId, reason);
       return true;
     } catch (e: any) {
       error.value = e.message || '撤销流程失败';
@@ -161,7 +161,8 @@ export const useWorkflowStore = defineStore('workflow', () => {
   async function withdrawProcess(instanceId: string, opinion?: string) {
     error.value = null;
     try {
-      await fetchWithdrawProcess({ instanceId, opinion });
+      // 后端校验的是 instId，误传 instanceId 会让请求体里没有该字段
+      await fetchWithdrawProcess({ instId: instanceId, opinion });
       return true;
     } catch (e: any) {
       error.value = e.message || '撤回流程失败';
@@ -261,7 +262,7 @@ export const useWorkflowStore = defineStore('workflow', () => {
     }
   }
 
-  async function delegateTask(dto: DelegateDTO) {
+  async function delegateTask(dto: { taskId: string; targetUserId: string }) {
     loading.value = true;
     error.value = null;
     try {

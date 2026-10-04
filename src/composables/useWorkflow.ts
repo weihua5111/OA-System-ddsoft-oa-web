@@ -82,7 +82,8 @@ export function useWorkflow() {
   async function cancelProcess(instanceId: string, reason?: string) {
     error.value = null;
     try {
-      await fetchCancelProcess({ instanceId, reason });
+      // instId 是路径参数、reason 放请求体，签名是两个位置参数，不是一个对象
+      await fetchCancelProcess(instanceId, reason);
       return true;
     } catch (e) {
       error.value = '撤销流程失败';
