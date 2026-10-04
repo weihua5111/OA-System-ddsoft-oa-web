@@ -9,6 +9,14 @@ set -euo pipefail
 mapfile -t FILES < <(git diff --cached --name-only --diff-filter=d -- \
   '*.ts' '*.tsx' '*.js' '*.jsx' '*.vue' || true)
 
+# SFC 语法门禁。必须放在 eslint --fix 之后、git add 之前：
+# --fix 的 vue/attributes-order + prettier/prettier 对多行模板属性表达式的重排
+# 结果本身就可能是非法模板（属性值里析出裸露的 ']'），即它是损坏的来源之一。
+# 校验 --fix 的产出才能真正兜住；放在它之前查，坏内容会在提交瞬间才生成。
+# 该门禁零误报、失败即阻断，与「存量 lint 债不阻断提交」的约定不冲突：
+# 语法错误不是技术债，是会让 vue-tsc 提前退出、后续文件全部漏检的硬故障。
+mapfile -t VUE_FILES < <(printf '%s\n' "${FILES[@]}" | grep -E '\.vue$' || true)
+
 if [ "${#FILES[@]}" -eq 0 ]; then
   echo "[lint-staged] 暂存区无源码文件，跳过 lint。"
 else
@@ -30,6 +38,15 @@ else
   for ((i = 0; i < ${#FILES[@]}; i += BATCH)); do
     git add "${FILES[@]:i:BATCH}"
   done
+
+  # --fix 之后再查 SFC 语法：--fix 自己就可能把模板改坏，必须校验它的产出。
+  # 同样分批，避免整体收口提交时参数超 Windows ARG_MAX。
+  if [ "${#VUE_FILES[@]}" -gt 0 ]; then
+    VBATCH=200
+    for ((i = 0; i < ${#VUE_FILES[@]}; i += VBATCH)); do
+      node scripts/check-sfc-syntax.mjs "${VUE_FILES[@]:i:VBATCH}"
+    done
+  fi
 fi
 
 # D20.13：改 Studio 文档或 studio 源码时校验权威台账落点。失败则阻断提交。

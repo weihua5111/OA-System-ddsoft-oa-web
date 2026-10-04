@@ -13,7 +13,14 @@
   "bugs": {
     "url": "https://github.com/llm52283/oa-pc/issues"
   },
-  "keywords": ["vue-admin-template", "Vite7", "TypeScript", "naive-ui", "ant-design-vue v4", "UnoCSS"],
+  "keywords": [
+    "vue-admin-template",
+    "Vite7",
+    "TypeScript",
+    "naive-ui",
+    "ant-design-vue v4",
+    "UnoCSS"
+  ],
   "contributors": [
     {
       "name": "Elio",
@@ -36,6 +43,7 @@
     "build:dev": "vite build --mode dev",
     "build:test": "vite build --mode test",
     "check:studio-docs": "vitest run src/views/studio/core/docCodeSync.spec.ts",
+    "check:sfc-syntax": "node scripts/check-sfc-syntax.mjs",
     "cleanup": "sa cleanup",
     "commit": "sa git-commit",
     "commit:zh": "sa git-commit -l=zh-cn",
