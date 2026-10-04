@@ -58,7 +58,9 @@ export const initSSE = async (url: string) => {
       return;
     }
     retries += 1;
-    await new Promise(resolve => setTimeout(resolve, SSE_RETRY_DELAY));
+    await new Promise(resolve => {
+      setTimeout(resolve, SSE_RETRY_DELAY);
+    });
     const nextUrl = await buildUrl();
     if (!nextUrl) {
       return;
