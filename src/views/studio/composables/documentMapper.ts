@@ -293,7 +293,6 @@ export function createHealStats(): DocumentHealStats {
   return { corruptPages: 0, droppedNodes: 0 };
 }
 
-<<<<<<< Updated upstream
 /**
  * 列表壳页：无 content，打开时不解析大 JSON。
  * contentReady=false，切页 / 空闲时再 hydrate。20260924-chenweihua（D19.14）
@@ -312,36 +311,6 @@ export function pageStubFromMeta(record: StudioPageRecord, index = 0): StudioPag
     contentReady: false
   };
 }
-=======
-export function toDocument(
-  project: StudioProjectRecord,
-  pageRecords: StudioPageRecord[],
-  canvasRecords: StudioCanvasRecord[] = [],
-  folderRecords: StudioFolderRecord[] = [],
-  heal?: DocumentHealStats
-): StudioDocument {
-  const pages: StudioPage[] = pageRecords.map((record, index) => {
-    const parsed = parsePageContent(record.content);
-    if (heal) {
-      if (parsed.corrupt) heal.corruptPages += 1;
-      heal.droppedNodes += parsed.droppedNodes;
-    }
-    const content = parsed.content;
-    return {
-      id: record.id,
-      // 缺 canvasId 时先空串；有画布列表则 orphans 回填，否则 ensureDocumentCanvasTree 包进默认画布
-      canvasId: record.canvasId ?? '',
-      name: record.pageName,
-      sortOrder: record.sortOrder ?? index,
-      components: content.nodes,
-      comments: content.comments,
-      view: content.view,
-      background: content.background,
-      guides: content.guides ?? [],
-      deletedAt: toDeletedAt(record.deletedAt)
-    };
-  });
->>>>>>> Stashed changes
 
 /**
  * 详情记录 → 完整页（含 content 解析与自愈计数）。

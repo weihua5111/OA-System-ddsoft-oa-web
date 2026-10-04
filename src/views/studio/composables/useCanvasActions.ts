@@ -191,11 +191,7 @@ export function useCanvasActions(options: UseCanvasActionsOptions = {}): UseCanv
     const blocked = ids
       .map(id => document.canvasList.find(c => c.id === id))
       .filter((c): c is NonNullable<typeof c> =>
-<<<<<<< Updated upstream
         Boolean(c && (c.pages ?? []).some(p => p.deletedAt === null || p.deletedAt === undefined))
-=======
-        Boolean(c && (c.pages ?? []).some(p => p.deletedAt == null))
->>>>>>> Stashed changes
       );
     if (blocked.length > 0) {
       errorText.value = `「${blocked[0]!.name}」下还有页面，无法删除`;

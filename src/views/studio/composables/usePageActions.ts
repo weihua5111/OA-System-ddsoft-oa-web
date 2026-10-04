@@ -50,11 +50,7 @@ export function usePageActions(options: UsePageActionsOptions = {}): UsePageActi
     if (!doc) return [];
     const canvas = findCanvas(doc, doc.currentCanvasId);
     const list = (canvas?.pages ?? doc.pages.filter(p => p.canvasId === doc.currentCanvasId)).filter(
-<<<<<<< Updated upstream
       p => p.deletedAt === null || p.deletedAt === undefined
-=======
-      p => p.deletedAt == null
->>>>>>> Stashed changes
     );
     return [...list]
       .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
