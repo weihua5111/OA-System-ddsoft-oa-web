@@ -2,9 +2,15 @@
 /**
  * 表格面板组件
  * 展示表格数据列表
+ *
+ * config 已用于读取 formId；panelData 由父组件 portal-home/index.vue 按统一契约
+ * 下发，但本目录所有面板目前都展示内置示例数据、尚未消费它。
+ * 声明必须保留：删掉会让父组件传参落到 fallthrough attrs 上并触发控制台告警。
+ * 因此整个目录统一豁免 vue/no-unused-properties，等接入真实数据时再去掉。
  */
+/* eslint-disable vue/no-unused-properties */
 import { h, onMounted, ref } from 'vue';
-import { NBadge, NButton, NDataTable, NEmpty, NIcon, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
+import { NBadge, NButton, NDataTable, NEmpty, NIcon, NTabPane, NTabs, NTag } from 'naive-ui';
 import { EllipsisHorizontalOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
 
@@ -21,8 +27,6 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
-
-const message = useMessage();
 
 // 状态
 const loading = ref(false);

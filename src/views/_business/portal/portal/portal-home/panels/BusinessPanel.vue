@@ -2,21 +2,15 @@
 /**
  * 业务面板组件
  * 展示待办工作、已办工作等业务数据
+ *
+ * config / panelData 由父组件 portal-home/index.vue 按统一契约下发，
+ * 但本目录所有面板目前都展示内置示例数据、尚未消费这两项。
+ * 声明必须保留：删掉会让父组件传参落到 fallthrough attrs 上并触发控制台告警。
+ * 因此整个目录统一豁免 vue/no-unused-properties，等接入真实数据时再去掉。
  */
-import { computed, h, onMounted, ref } from 'vue';
-import {
-  NAvatar,
-  NBadge,
-  NButton,
-  NDataTable,
-  NEmpty,
-  NIcon,
-  NPopover,
-  NTabPane,
-  NTabs,
-  NTag,
-  useMessage
-} from 'naive-ui';
+/* eslint-disable vue/no-unused-properties */
+import { h, onMounted, ref } from 'vue';
+import { NBadge, NButton, NDataTable, NEmpty, NIcon, NTabPane, NTabs, NTag } from 'naive-ui';
 import { EllipsisHorizontalOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
 
@@ -25,7 +19,8 @@ interface Props {
   panelData?: Record<string, any>;
 }
 
-const props = withDefaults(defineProps<Props>(), {
+// 只调用 defineProps 不接收返回值：本面板无需读取，避免留下未使用的变量。
+withDefaults(defineProps<Props>(), {
   config: () => ({}),
   panelData: () => ({})
 });
@@ -33,8 +28,6 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
-
-const message = useMessage();
 
 // 状态
 const loading = ref(false);
@@ -96,20 +89,6 @@ const columns = [
   { title: '摘要', key: 'abstractInfo', ellipsis: { tooltip: true } }
 ];
 
-// 当前状态徽章
-const currentBadge = computed(() => {
-  switch (activeScreen.value) {
-    case '紧急':
-      return stats.value.urgent;
-    case '一般':
-      return stats.value.commonly;
-    case '超时':
-      return stats.value.timeOut;
-    default:
-      return stats.value.allCounts;
-  }
-});
-
 // 徽标相对标题的偏移量，三个面板取值一致，抽成常量避免在模板里重复写数组字面量
 const BADGE_OFFSET = [6, -4];
 
@@ -146,10 +125,6 @@ function handleRefresh() {
     loading.value = false;
     emit('refresh');
   }, 500);
-}
-
-function getUrgencyTagType(urgency: string) {
-  return urgency === '紧急' ? 'error' : 'info';
 }
 
 onMounted(() => {

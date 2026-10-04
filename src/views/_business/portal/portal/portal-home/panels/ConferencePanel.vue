@@ -2,9 +2,15 @@
 /**
  * 会议面板组件
  * 展示会议信息
+ *
+ * config / panelData 由父组件 portal-home/index.vue 按统一契约下发，
+ * 但本目录所有面板目前都展示内置示例数据、尚未消费这两项。
+ * 声明必须保留：删掉会让父组件传参落到 fallthrough attrs 上并触发控制台告警。
+ * 因此整个目录统一豁免 vue/no-unused-properties，等接入真实数据时再去掉。
  */
-import { computed, h, onMounted, ref } from 'vue';
-import { NBadge, NButton, NDataTable, NEmpty, NIcon, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
+/* eslint-disable vue/no-unused-properties */
+import { h, onMounted, ref } from 'vue';
+import { NBadge, NButton, NEmpty, NIcon, NTabPane, NTabs, NTag } from 'naive-ui';
 import { EllipsisHorizontalOutline, LocationOutline, TimeOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
 
@@ -13,7 +19,8 @@ interface Props {
   panelData?: Record<string, any>;
 }
 
-const props = withDefaults(defineProps<Props>(), {
+// 只调用 defineProps 不接收返回值：本面板无需读取，避免留下未使用的变量。
+withDefaults(defineProps<Props>(), {
   config: () => ({}),
   panelData: () => ({})
 });
@@ -21,8 +28,6 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
-
-const message = useMessage();
 
 // 状态
 const loading = ref(false);
@@ -80,14 +85,6 @@ const dataList = ref([
     deadline: '2026-04-04 18:00'
   }
 ]);
-
-// 表格列
-const columns = [
-  { title: '会议主题', key: 'title', ellipsis: { tooltip: true } },
-  { title: '会议室', key: 'room.name', width: 100 },
-  { title: '状态', key: 'status', width: 100 },
-  { title: '开始时间', key: 'beginDate', width: 160 }
-];
 
 // 徽标相对标题的偏移量，三个面板取值一致，抽成常量避免在模板里重复写数组字面量
 const BADGE_OFFSET = [6, -4];
@@ -196,34 +193,36 @@ onMounted(() => {
       <div class="meeting-list">
         <NEmpty v-if="dataList.length === 0" description="暂无会议数据" size="small" />
 
-        <div
-          v-for="item in dataList"
-          v-else
-          :key="item.id"
-          class="meeting-item"
-          role="button"
-          tabindex="0"
-          @click="viewMeeting(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
-        >
-          <div class="meeting-info">
-            <div class="meeting-title">{{ item.title }}</div>
-            <div class="meeting-meta">
-              <span class="meeting-room">
-                <NIcon :component="LocationOutline" :size="14" aria-hidden="true" />
-                {{ item.room.name }}
-              </span>
-              <span class="meeting-time">
-                <NIcon :component="TimeOutline" :size="14" aria-hidden="true" />
-                {{ item.beginDate }}
-              </span>
+        <!-- v-else 必须挂在 template 上：与 v-for 同元素时 Vue 3 里 v-if 优先级更高，语义会走偏 -->
+        <template v-else>
+          <div
+            v-for="item in dataList"
+            :key="item.id"
+            class="meeting-item"
+            role="button"
+            tabindex="0"
+            @click="viewMeeting(item)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div class="meeting-info">
+              <div class="meeting-title">{{ item.title }}</div>
+              <div class="meeting-meta">
+                <span class="meeting-room">
+                  <NIcon :component="LocationOutline" :size="14" aria-hidden="true" />
+                  {{ item.room.name }}
+                </span>
+                <span class="meeting-time">
+                  <NIcon :component="TimeOutline" :size="14" aria-hidden="true" />
+                  {{ item.beginDate }}
+                </span>
+              </div>
             </div>
+            <NTag :type="getStatusType(item.status)" size="small">
+              {{ item.status }}
+            </NTag>
           </div>
-          <NTag :type="getStatusType(item.status)" size="small">
-            {{ item.status }}
-          </NTag>
-        </div>
+        </template>
       </div>
     </div>
   </PanelContainer>
