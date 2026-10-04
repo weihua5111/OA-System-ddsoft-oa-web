@@ -110,6 +110,19 @@ const currentBadge = computed(() => {
   }
 });
 
+// 徽标相对标题的偏移量，三个面板取值一致，抽成常量避免在模板里重复写数组字面量
+const BADGE_OFFSET = [6, -4];
+
+/**
+ * 生成 Tab 标题的渲染函数。
+ * 之前是把 h('span', {}, [...]) 直接内联写进模板的 :tab 属性里，
+ * 多行数组一旦被格式化工具重排，属性值里会析出裸露的 ']'，模板直接解析失败，
+ * 因此这里收进 script —— 模板里只留 makeTab(...) 单行调用，重排规则无从下手。
+ */
+function makeTab(label: string, badgeProps: Record<string, any>) {
+  return () => h('span', {}, [label, h(NBadge, badgeProps)]);
+}
+
 // 方法
 function handleTabChange(key: string) {
   activeTab.value = key;
@@ -149,27 +162,33 @@ onMounted(() => {
     <div class="business-panel">
       <!-- 顶部Tab和筛选 -->
       <div class="panel-header">
-        <NTabs type="line" :value="activeTab" @update:value="handleTabChange" size="small">
-          <NTabPane name="1" :tab="() => h('span', {}, [
-            '待办工作',
-            h(NBadge, { dot: stats.doNum > 0, type: 'error' })
-          ])" />
-          <NTabPane name="2" :tab="() => h('span', {}, [
-            '已办工作',
-            h(NBadge, { dot: stats.dealNum > 0, type: 'success' })
-          ])" />
+        <NTabs type="line" :value="activeTab" size="small" @update:value="handleTabChange">
+          <NTabPane name="1" :tab="makeTab('待办工作', { dot: stats.doNum > 0, type: 'error' })" />
+          <NTabPane name="2" :tab="makeTab('已办工作', { dot: stats.dealNum > 0, type: 'success' })" />
         </NTabs>
-        
+
         <div class="screen-tabs">
-          <NTabs type="line" :value="activeScreen" @update:value="handleScreenChange" size="small">
-            <NTabPane name="全部" :tab="() => h('span', {}, ['全部', h(NBadge, { count: stats.allCounts, overflowCount: 999, offset: [6, -4] })] )" />
-            <NTabPane name="紧急" :tab="() => h('span', {}, ['紧急', h(NBadge, { count: stats.urgent, overflowCount: 999, offset: [6, -4] })] )" />
-            <NTabPane name="一般" :tab="() => h('span', {}, ['一般', h(NBadge, { count: stats.commonly, overflowCount: 999, offset: [6, -4] })] )" />
-            <NTabPane name="超时" :tab="() => h('span', {}, ['超时', h(NBadge, { count: stats.timeOut, overflowCount: 999, offset: [6, -4] })] )" />
+          <NTabs type="line" :value="activeScreen" size="small" @update:value="handleScreenChange">
+            <NTabPane
+              name="全部"
+              :tab="makeTab('全部', { count: stats.allCounts, overflowCount: 999, offset: BADGE_OFFSET })"
+            />
+            <NTabPane
+              name="紧急"
+              :tab="makeTab('紧急', { count: stats.urgent, overflowCount: 999, offset: BADGE_OFFSET })"
+            />
+            <NTabPane
+              name="一般"
+              :tab="makeTab('一般', { count: stats.commonly, overflowCount: 999, offset: BADGE_OFFSET })"
+            />
+            <NTabPane
+              name="超时"
+              :tab="makeTab('超时', { count: stats.timeOut, overflowCount: 999, offset: BADGE_OFFSET })"
+            />
           </NTabs>
         </div>
 
-        <NButton text @click="goToBusiness" class="more-btn">
+        <NButton text class="more-btn" @click="goToBusiness">
           <template #icon>
             <NIcon :component="EllipsisHorizontalOutline" :size="20" aria-hidden="true" />
           </template>

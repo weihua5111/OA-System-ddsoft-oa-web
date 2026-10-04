@@ -58,6 +58,19 @@ const columns = [
   { title: '创建时间', key: 'createTime', width: 120 }
 ];
 
+// 徽标相对标题的偏移量，三个面板取值一致，抽成常量避免在模板里重复写数组字面量
+const BADGE_OFFSET = [6, -4];
+
+/**
+ * 生成 Tab 标题的渲染函数。
+ * 之前是把 h('span', {}, [...]) 直接内联写进模板的 :tab 属性里，
+ * 多行数组一旦被格式化工具重排，属性值里会析出裸露的 ']'，模板直接解析失败，
+ * 因此这里收进 script —— 模板里只留 makeTab(...) 单行调用，重排规则无从下手。
+ */
+function makeTab(label: string, badgeProps: Record<string, any>) {
+  return () => h('span', {}, [label, h(NBadge, badgeProps)]);
+}
+
 // 方法
 function handleTabChange(key: string) {
   activeTab.value = key;
@@ -120,26 +133,26 @@ onMounted(() => {
     <div class="table-panel">
       <!-- 顶部Tab -->
       <div class="panel-header">
-        <NTabs type="line" :value="activeTab" @update:value="handleTabChange" size="small">
-          <NTabPane name="3" :tab="() => h('span', {}, [
-            '待我审批',
-            h(NBadge, { count: stats.myApprovalNum, overflowCount: 999, offset: [6, -4] })
-          ])" />
-          <NTabPane name="2" :tab="() => h('span', {}, [
-            '我的申请',
-            h(NBadge, { count: stats.myApplyNum, overflowCount: 999, offset: [6, -4] })
-          ])" />
-          <NTabPane name="4" :tab="() => h('span', {}, [
-            '抄送我的',
-            h(NBadge, { count: stats.copyToNum, overflowCount: 999, offset: [6, -4] })
-          ])" />
-          <NTabPane name="5" :tab="() => h('span', {}, [
-            '我已办理的',
-            h(NBadge, { count: stats.dealNum, overflowCount: 999, offset: [6, -4] })
-          ])" />
+        <NTabs type="line" :value="activeTab" size="small" @update:value="handleTabChange">
+          <NTabPane
+            name="3"
+            :tab="makeTab('待我审批', { count: stats.myApprovalNum, overflowCount: 999, offset: BADGE_OFFSET })"
+          />
+          <NTabPane
+            name="2"
+            :tab="makeTab('我的申请', { count: stats.myApplyNum, overflowCount: 999, offset: BADGE_OFFSET })"
+          />
+          <NTabPane
+            name="4"
+            :tab="makeTab('抄送我的', { count: stats.copyToNum, overflowCount: 999, offset: BADGE_OFFSET })"
+          />
+          <NTabPane
+            name="5"
+            :tab="makeTab('我已办理的', { count: stats.dealNum, overflowCount: 999, offset: BADGE_OFFSET })"
+          />
         </NTabs>
 
-        <NButton text @click="goToTable" class="more-btn">
+        <NButton text class="more-btn" @click="goToTable">
           <template #icon>
             <NIcon :component="EllipsisHorizontalOutline" :size="20" aria-hidden="true" />
           </template>
