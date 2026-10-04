@@ -159,29 +159,23 @@ onMounted(() => {
     <div class="conference-panel">
       <!-- 顶部Tab -->
       <div class="panel-header">
-        <NTabs type="line" :value="activeTab" size="small" @update:value="handleTabChange">
-          <NTabPane
-            name="all"
-            :tab="() => h('span', {}, [
+        <NTabs type="line" :value="activeTab" @update:value="handleTabChange" size="small">
+          <NTabPane name="all" :tab="() => h('span', {}, [
             '全部会议',
             h(NBadge, { count: countList.all, overflowCount: 999, offset: [6, -4] })
-            "
-          />
+          ])" />
           <NTabPane
             v-for="ms in mStatuList"
             :key="ms.value"
             :name="ms.value"
-            :tab="
-              () =>
-                h('span', {}, [
-                  ms.label,
-                  h(NBadge, { count: countList[ms.label] || 0, overflowCount: 999, offset: [6, -4] })
-                ])
-            "
+            :tab="() => h('span', {}, [
+              ms.label,
+              h(NBadge, { count: countList[ms.label] || 0, overflowCount: 999, offset: [6, -4] })
+            ])"
           />
         </NTabs>
 
-        <NButton text class="more-btn" @click="goToMeeting">
+        <NButton text @click="goToMeeting" class="more-btn">
           <template #icon>
             <NIcon :component="EllipsisHorizontalOutline" :size="20" aria-hidden="true" />
           </template>

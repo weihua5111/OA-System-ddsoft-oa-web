@@ -149,50 +149,27 @@ onMounted(() => {
     <div class="business-panel">
       <!-- 顶部Tab和筛选 -->
       <div class="panel-header">
-        <NTabs type="line" :value="activeTab" size="small" @update:value="handleTabChange">
-          <NTabPane
-name="1" :tab="() => h('span', {}, [
+        <NTabs type="line" :value="activeTab" @update:value="handleTabChange" size="small">
+          <NTabPane name="1" :tab="() => h('span', {}, [
             '待办工作',
             h(NBadge, { dot: stats.doNum > 0, type: 'error' })
-          />
-          <NTabPane
-name="2" :tab="() => h('span', {}, [
+          ])" />
+          <NTabPane name="2" :tab="() => h('span', {}, [
             '已办工作',
             h(NBadge, { dot: stats.dealNum > 0, type: 'success' })
-          />
+          ])" />
         </NTabs>
-
+        
         <div class="screen-tabs">
-          <NTabs type="line" :value="activeScreen" size="small" @update:value="handleScreenChange">
-            <NTabPane
-              name="全部"
-              :tab="
-                () =>
-                  h('span', {}, ['全部', h(NBadge, { count: stats.allCounts, overflowCount: 999, offset: [6, -4] })])
-              "
-            />
-            <NTabPane
-              name="紧急"
-              :tab="
-                () => h('span', {}, ['紧急', h(NBadge, { count: stats.urgent, overflowCount: 999, offset: [6, -4] })])
-              "
-            />
-            <NTabPane
-              name="一般"
-              :tab="
-                () => h('span', {}, ['一般', h(NBadge, { count: stats.commonly, overflowCount: 999, offset: [6, -4] })])
-              "
-            />
-            <NTabPane
-              name="超时"
-              :tab="
-                () => h('span', {}, ['超时', h(NBadge, { count: stats.timeOut, overflowCount: 999, offset: [6, -4] })])
-              "
-            />
+          <NTabs type="line" :value="activeScreen" @update:value="handleScreenChange" size="small">
+            <NTabPane name="全部" :tab="() => h('span', {}, ['全部', h(NBadge, { count: stats.allCounts, overflowCount: 999, offset: [6, -4] })] )" />
+            <NTabPane name="紧急" :tab="() => h('span', {}, ['紧急', h(NBadge, { count: stats.urgent, overflowCount: 999, offset: [6, -4] })] )" />
+            <NTabPane name="一般" :tab="() => h('span', {}, ['一般', h(NBadge, { count: stats.commonly, overflowCount: 999, offset: [6, -4] })] )" />
+            <NTabPane name="超时" :tab="() => h('span', {}, ['超时', h(NBadge, { count: stats.timeOut, overflowCount: 999, offset: [6, -4] })] )" />
           </NTabs>
         </div>
 
-        <NButton text class="more-btn" @click="goToBusiness">
+        <NButton text @click="goToBusiness" class="more-btn">
           <template #icon>
             <NIcon :component="EllipsisHorizontalOutline" :size="20" aria-hidden="true" />
           </template>

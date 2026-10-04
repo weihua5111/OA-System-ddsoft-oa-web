@@ -120,41 +120,26 @@ onMounted(() => {
     <div class="table-panel">
       <!-- 顶部Tab -->
       <div class="panel-header">
-        <NTabs type="line" :value="activeTab" size="small" @update:value="handleTabChange">
-          <NTabPane
-            name="3"
-            :tab="
-              () =>
-                h('span', {}, [
-                  '待我审批',
-                  h(NBadge, { count: stats.myApprovalNum, overflowCount: 999, offset: [6, -4] })
-                ])
-            "
-          />
-          <NTabPane
-            name="2"
-            :tab="() => h('span', {}, [
+        <NTabs type="line" :value="activeTab" @update:value="handleTabChange" size="small">
+          <NTabPane name="3" :tab="() => h('span', {}, [
+            '待我审批',
+            h(NBadge, { count: stats.myApprovalNum, overflowCount: 999, offset: [6, -4] })
+          ])" />
+          <NTabPane name="2" :tab="() => h('span', {}, [
             '我的申请',
             h(NBadge, { count: stats.myApplyNum, overflowCount: 999, offset: [6, -4] })
-            "
-          />
-          <NTabPane
-            name="4"
-            :tab="() => h('span', {}, [
+          ])" />
+          <NTabPane name="4" :tab="() => h('span', {}, [
             '抄送我的',
             h(NBadge, { count: stats.copyToNum, overflowCount: 999, offset: [6, -4] })
-            "
-          />
-          <NTabPane
-            name="5"
-            :tab="() => h('span', {}, [
+          ])" />
+          <NTabPane name="5" :tab="() => h('span', {}, [
             '我已办理的',
             h(NBadge, { count: stats.dealNum, overflowCount: 999, offset: [6, -4] })
-            "
-          />
+          ])" />
         </NTabs>
 
-        <NButton text class="more-btn" @click="goToTable">
+        <NButton text @click="goToTable" class="more-btn">
           <template #icon>
             <NIcon :component="EllipsisHorizontalOutline" :size="20" aria-hidden="true" />
           </template>
