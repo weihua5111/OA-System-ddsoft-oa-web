@@ -17,6 +17,14 @@ import {
   fetchMetaSteps,
   fetchSaveBinding
 } from '@/service/api/avue/binding';
+// 20261004-chenweihua：G1 字段三步迁移接口
+import {
+  type AvueMigrationVO,
+  fetchMigrationExecute,
+  fetchMigrationHistory,
+  fetchMigrationPlan,
+  fetchMigrationRollback
+} from '@/service/api/avue/migration';
 import { getFormDesignList } from '@/service/api/formDesign/formDesign';
 import { fetchGetModelList } from '@/service/api/flow';
 import {
@@ -258,10 +266,110 @@ async function saveBinding() {
   }
 }
 
+// ===================== 字段迁移（G1：改名/删字段/改类型的三步修复） =====================
+// 20261004-chenweihua：已发布表单在设计器里改名/删字段/改类型后，发布链路只增量加列，
+// 物理表会留下结构漂移。这里提供"检测→确认→执行/回滚"的闭环入口，
+// 数据一律先落 fe_avue_field_migration 记录表再执行，前端只消费后端算好的计划。
+
+const migrationFormKey = ref('');
+const migrationPlans = ref<AvueMigrationVO[]>([]);
+const migrationHistory = ref<AvueMigrationVO[]>([]);
+const migrationBusy = ref(false);
+const migrationLoaded = ref(false);
+const MIGRATION_KIND_LABELS: Record<string, string> = {
+  rename: '改名',
+  drop: '删字段（归档）',
+  type: '改类型'
+};
+const MIGRATION_STATUS_LABELS: Record<string, string> = {
+  pending: '待执行',
+  done: '已执行',
+  rolled_back: '已回滚'
+};
+
+/** 迁移目标表单 = 当前绑定来源的表单（flow_step 场景其步骤表单同样按 fd_x 发布，此处按绑定 formKey 走） */
+const migrationTargetKey = computed(() => {
+  const b = binding.value;
+  if (b.bindType === 'form' && b.formKey) {
+    // 后端约定 formKey 形如 fd_x；下拉里存的是裸 formId，补前缀对齐
+    return String(b.formKey).startsWith('fd_') ? String(b.formKey) : `fd_${b.formKey}`;
+  }
+  return migrationFormKey.value;
+});
+
+async function loadMigrationHistory() {
+  // 未绑定目标表单时不置 loaded，避免绑定后切回页签历史不再自动加载
+  if (!migrationTargetKey.value) return;
+  migrationLoaded.value = true;
+  const { data, error } = await fetchMigrationHistory(migrationTargetKey.value);
+  if (error) {
+    message.error(error.message || '迁移历史加载失败');
+    return;
+  }
+  if (data) migrationHistory.value = data;
+}
+
+async function runMigrationPlan() {
+  if (!migrationTargetKey.value) {
+    message.warning('请先在「数据绑定」选择常规表单');
+    return;
+  }
+  migrationBusy.value = true;
+  try {
+    const { data, error } = await fetchMigrationPlan(migrationTargetKey.value);
+    if (error) {
+      message.error(error.message || '漂移检测失败');
+      return;
+    }
+    migrationPlans.value = data || [];
+    message.success(`检测完成：${migrationPlans.value.length} 项漂移（已生成待执行计划）`);
+    await loadMigrationHistory();
+  } finally {
+    migrationBusy.value = false;
+  }
+}
+
+async function runMigrationExecute(row: AvueMigrationVO) {
+  migrationBusy.value = true;
+  try {
+    const { error } = await fetchMigrationExecute(row.id);
+    if (error) {
+      message.error(error.message || '迁移执行失败（已整体回退）');
+      return;
+    }
+    message.success('迁移执行成功');
+    await loadMigrationHistory();
+  } finally {
+    migrationBusy.value = false;
+  }
+}
+
+async function runMigrationRollback(row: AvueMigrationVO) {
+  migrationBusy.value = true;
+  try {
+    const { error } = await fetchMigrationRollback(row.id);
+    if (error) {
+      message.error(error.message || '回滚失败');
+      return;
+    }
+    message.success('已回滚到迁移前结构');
+    await loadMigrationHistory();
+  } finally {
+    migrationBusy.value = false;
+  }
+}
+
 // 切到数据绑定页签时自动加载下拉与已有绑定
 watch(globalTab, tab => {
   if (tab === '数据绑定') {
     ensureBindingLoaded();
+  }
+  // 20261004-chenweihua：切到字段迁移页签时拉一次历史（不自动检测，检测是显式动作）；
+  // 顺带确保绑定已加载——迁移目标表单直接取绑定的 formKey，免去先切页签
+  if (tab === '字段迁移') {
+    ensureBindingLoaded().then(() => {
+      if (!migrationLoaded.value) loadMigrationHistory();
+    });
   }
 });
 
@@ -1120,7 +1228,8 @@ const GLOBAL_TABS = [
   '导出打印',
   '按钮文案',
   '全局字典',
-  '数据绑定'
+  '数据绑定',
+  '字段迁移'
 ];
 const columnTab = ref('基础');
 // 列配置标签页 — 覆盖 Column 全部官方配置项
@@ -1841,6 +1950,67 @@ const COLUMN_TABS = [
               </div>
               <p class="cfg-tip">
                 绑定决定数据来源与新建行为；来源字段通过「导入字段」加入列配置后，需点右上角「保存配置」落盘。
+              </p>
+            </template>
+
+            <!-- 字段迁移（G1）：已发布表单改名/删字段/改类型的三步修复 -->
+            <template v-else-if="globalTab === '字段迁移'">
+              <div class="cfg-row">
+                <label>迁移目标表单</label>
+                <input :value="migrationTargetKey || '未绑定常规表单'" type="text" readonly />
+              </div>
+              <div class="cfg-row">
+                <button class="cfg-btn cfg-btn-primary" :disabled="migrationBusy" @click="runMigrationPlan">
+                  {{ migrationBusy ? '处理中...' : '检测漂移并生成计划' }}
+                </button>
+              </div>
+
+              <template v-if="migrationPlans.length > 0">
+                <hr class="cfg-divider" />
+                <div class="cfg-row">
+                  <label>待执行计划（{{ migrationPlans.length }} 项）</label>
+                </div>
+                <div v-for="p in migrationPlans" :key="p.id" class="column-item">
+                  <span class="col-label">
+                    {{ MIGRATION_KIND_LABELS[p.changeKind] || p.changeKind }}： {{ p.oldField }}
+                    <template v-if="p.newField">→ {{ p.newField }}</template>
+                    <template v-if="p.changeKind === 'type'">（{{ p.oldType }} → {{ p.newType }}）</template>
+                  </span>
+                  <span class="col-actions">
+                    <button
+                      class="cfg-btn cfg-btn-sm cfg-btn-primary"
+                      :disabled="migrationBusy"
+                      @click.stop="runMigrationExecute(p)"
+                    >
+                      执行
+                    </button>
+                  </span>
+                </div>
+              </template>
+
+              <hr class="cfg-divider" />
+              <div class="cfg-row"><label>迁移历史</label></div>
+              <div v-if="migrationHistory.length === 0" class="cfg-row"><span class="cfg-tip">暂无迁移记录</span></div>
+              <div v-for="h in migrationHistory" :key="h.id" class="column-item">
+                <span class="col-label">
+                  {{ MIGRATION_KIND_LABELS[h.changeKind] || h.changeKind }}： {{ h.oldField }}
+                  <template v-if="h.newField">→ {{ h.newField }}</template>
+                  ｜{{ MIGRATION_STATUS_LABELS[h.status] || h.status }}
+                </span>
+                <span class="col-actions">
+                  <button
+                    v-if="h.status === 'done'"
+                    class="cfg-btn cfg-btn-sm cfg-btn-danger"
+                    :disabled="migrationBusy"
+                    @click.stop="runMigrationRollback(h)"
+                  >
+                    回滚
+                  </button>
+                </span>
+              </div>
+              <p class="cfg-tip">
+                改名/删字段的旧列只归档不删除（列名 _arc_
+                前缀），数据保留可回滚；执行与回滚均为单事务原子，失败自动整体回退。
               </p>
             </template>
           </div>
