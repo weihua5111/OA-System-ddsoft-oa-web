@@ -4,7 +4,7 @@
  */
 
 import { type Ref, onScopeDispose, ref, shallowRef, watch } from 'vue';
-import { getSessionToken, issueConnectionTicket } from '@/utils/auth/tokenStore';
+import { issueConnectionTicket } from '@/utils/auth/tokenStore';
 import { nextId } from '../core/id';
 import {
   bindCollabSink,
@@ -151,15 +151,6 @@ export function requestCollabShare() {
 export function grantCollabRole(userId: string, role: string) {
   if (!userId || !role) return;
   sender?.({ t: 'grant', userId, role });
-}
-
-function readToken(): string {
-  try {
-    const raw = getSessionToken() || getSessionToken() || '';
-    return raw.replace(/^"|"$/g, '');
-  } catch {
-    return '';
-  }
 }
 
 /**
@@ -613,7 +604,7 @@ export function useOnlineCollab(projectId: Ref<string>) {
       const wait = Math.min(5000, 800 * (retry + 1));
       retry += 1;
       window.setTimeout(() => {
-        if (!closed && projectId.value === pid) connect(pid);
+        if (!closed && projectId.value === pid) void connect(pid);
       }, wait);
     };
   }
@@ -637,7 +628,7 @@ export function useOnlineCollab(projectId: Ref<string>) {
     viewTimer = window.setTimeout(flushView, VIEW_INTERVAL_MS);
   });
 
-  watch(projectId, pid => connect(pid), { immediate: true });
+  watch(projectId, pid => void connect(pid), { immediate: true });
 
   onScopeDispose(() => {
     closed = true;
