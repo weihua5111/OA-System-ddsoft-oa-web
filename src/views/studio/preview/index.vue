@@ -21,6 +21,7 @@ import { usePresentMode } from '../composables/usePresentMode';
 import { usePrototypeRuntime } from '../composables/usePrototypeRuntime';
 import { PROTOTYPE_OVERRIDE_KEY } from '../core/event/prototypeContext';
 import { previewFrameStyle, resolvePagePreview } from '../core/previewSettings';
+import { readElementLink, resolveLinkTarget } from '../core/elementLink';
 import { useDocumentStore, usePrefsStore, useViewportStore } from '../stores';
 import '../styles/studio.css';
 
@@ -74,7 +75,46 @@ watch(pageFxActive, async (on, was) => {
   if (!on) fromLayerHtml.value = null;
 });
 
+/**
+ * 元素超链接的模态弹窗状态；空表示未打开。
+ * 尺寸在打开时一次性算成 CSS 字面量，避免每帧重算档位。20261005-chenweihua
+ */
+const linkModal = ref<{ url: string; width: string; height: string } | null>(null);
+
+/**
+ * 处理当前节点的元素超链接，返回 true 表示本次点击已被链接接管。
+ * 顺序优先于 click 事件：链接是「点一下就跳」的直接声明，与事件同时存在时以它为准。
+ * 20261005-chenweihua
+ */
+function openElementLink(nodeId: string | null): boolean {
+  if (!prototypeOn.value || !nodeId) return false;
+  const link = readElementLink(docStore.componentById.get(nodeId)?.link);
+  if (!link) return false;
+  const target = resolveLinkTarget(link);
+  if (target.mode === 'blank') {
+    window.open(target.url, '_blank', 'noopener,noreferrer');
+    return true;
+  }
+  linkModal.value = { url: target.url, width: target.width, height: target.height };
+  return true;
+}
+
+function closeLinkModal() {
+  linkModal.value = null;
+}
+
+function onLinkModalKey(event: KeyboardEvent) {
+  if (event.key === 'Escape') closeLinkModal();
+}
+
+// 只在弹窗打开期间挂 ESC 监听：常驻监听会平白吃掉预览页的按键事件
+watch(linkModal, open => {
+  if (open) window.addEventListener('keydown', onLinkModalKey);
+  else window.removeEventListener('keydown', onLinkModalKey);
+});
+
 function onPrototypeClick(nodeId: string | null) {
+  if (openElementLink(nodeId)) return;
   onNodeClick(nodeId).catch(() => undefined);
 }
 
@@ -205,6 +245,7 @@ watch(frameEl, (el, prev) => {
 onBeforeUnmount(() => {
   frameRo?.disconnect();
   frameRo = null;
+  window.removeEventListener('keydown', onLinkModalKey);
 });
 </script>
 
@@ -256,6 +297,22 @@ onBeforeUnmount(() => {
         />
       </div>
     </main>
+
+    <!--
+      元素超链接的模态弹窗：遮罩层用 button（与上面浮层遮罩一致，天然可聚焦、可点击），
+      ESC 监听只在打开期间挂（见 watch(linkModal)）；iframe 内拿到焦点时 ESC 不生效，
+      此时用标题栏的「关闭」或点遮罩。20261005-chenweihua
+    -->
+    <div v-if="linkModal" class="studio-link-modal">
+      <button type="button" class="studio-link-modal__mask" aria-label="关闭弹窗" @click="closeLinkModal" />
+      <div class="studio-link-modal__panel" :style="{ width: linkModal.width, height: linkModal.height }">
+        <div class="studio-link-modal__bar">
+          <span class="studio-link-modal__url" :title="linkModal.url">{{ linkModal.url }}</span>
+          <button type="button" class="studio-link-modal__close" @click="closeLinkModal">关闭</button>
+        </div>
+        <iframe :src="linkModal.url" class="studio-link-modal__frame" title="链接内容" />
+      </div>
+    </div>
   </div>
 </template>
 
@@ -286,5 +343,68 @@ onBeforeUnmount(() => {
   border: 0;
   background: rgba(15, 23, 42, 0.35);
   cursor: pointer;
+}
+.studio-link-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.studio-link-modal__mask {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+.studio-link-modal__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* 自填 90vw/90vh 这类尺寸时不至于把关闭按钮顶出视口 */
+  max-width: 95vw;
+  max-height: 95vh;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+.studio-link-modal__bar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px 0 12px;
+  background: #f5f5f5;
+  border-bottom: 1px solid #e0e0e0;
+}
+.studio-link-modal__url {
+  overflow: hidden;
+  font-size: 12px;
+  color: #666;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio-link-modal__close {
+  flex: 0 0 auto;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: #666;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.studio-link-modal__frame {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  border: 0;
 }
 </style>

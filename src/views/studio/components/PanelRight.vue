@@ -169,6 +169,7 @@ const DISTRIBUTE_ACTIONS: { axis: DistributeAxis; icon: string; title: string }[
 const StylePanel = defineAsyncComponent(() => import('./panels/StylePanel.vue'));
 const AutoLayoutPanel = defineAsyncComponent(() => import('./panels/AutoLayoutPanel.vue'));
 const ConstraintPanel = defineAsyncComponent(() => import('./panels/ConstraintPanel.vue'));
+const LinkPanel = defineAsyncComponent(() => import('./panels/LinkPanel.vue'));
 const LayoutGridPanel = defineAsyncComponent(() => import('./panels/LayoutGridPanel.vue'));
 const ComponentInspector = defineAsyncComponent(() => import('./panels/ComponentInspector.vue'));
 const ConnectorPanel = defineAsyncComponent(() => import('./panels/ConnectorPanel.vue'));
@@ -196,6 +197,7 @@ const REGISTRY: Record<AttrSectionId, Component> = {
   autoLayout: AutoLayoutPanel,
   layoutGrid: LayoutGridPanel,
   constraint: ConstraintPanel,
+  link: LinkPanel,
   style: StylePanel
 };
 

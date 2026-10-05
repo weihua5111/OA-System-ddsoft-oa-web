@@ -40,6 +40,7 @@ import { canConvertToVector } from '../../core/geom';
 import { subPathsToD } from '../../core/geom/pathSvg';
 import { findMaskFor, isActiveMask, maskClipPathCss } from '../../core/mask';
 import { isVirtualInstanceChildId } from '../../core/component/model';
+import { hasElementLink } from '../../core/elementLink';
 import { nodeVisualStyle, paintToCss, textGradientStyle } from '../../core/paint';
 import { applyTokenPaintToCss, resolveTokenPaint } from '../../core/token/applyBindings';
 import { resolveToken } from '../../core/token/resolve';
@@ -2175,6 +2176,9 @@ function nodeRootStyle(): Record<string, string> {
   if (props.node.type === 'modal' && readBool(props.node.props?.mask, false) && props.node.parentId) {
     style.overflow = 'visible';
   }
+  // 预览态：挂了元素超链接的节点给手型光标，提示可点。
+  // 只认 link，不扩展到 events —— 事件节点现行的光标表现不属于本次改动范围。20261005-chenweihua
+  if (props.readonly && hasElementLink(props.node.link)) style.cursor = 'pointer';
   // 预览动作覆写：隐藏 / 透明度 / 位移尺寸 / 浮层抬升（文档 34 E5）。20260923-chenweihua
   const ov = runtimeOverride();
   if (ov) {

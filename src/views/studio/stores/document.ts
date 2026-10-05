@@ -117,6 +117,7 @@ import {
   tokenIdsInCollection
 } from '../core/token/mutate';
 import { resetSpacingIndexCache } from '../core/spacingCache';
+import { sameElementLink } from '../core/elementLink';
 import type { AttributeClipboardPayload } from '../core/styleClipboard';
 import { type PageEditSnapshot, cloneValue, snapshotPageEdit } from '../core/historySnapshot';
 import { nextId } from '../core/id';
@@ -149,6 +150,7 @@ import {
 } from '../core/designBreakpoints';
 import type { DesignBreakpoint } from '../types/breakpoints';
 import type { ComponentLibrary, ComponentProp } from '../types/component';
+import type { ElementLink } from '../types/link';
 import type { TokenBinding, TokenCollection, TokenType } from '../types/token';
 import type { StudioPageRecord } from '../repository/types';
 import { studioPreferenceHttp } from '../repository/remote/studioPreferenceHttp';
@@ -4549,6 +4551,37 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
+   * 替换选中节点的元素超链接（types/link.ts）；传 null 表示取消链接。
+   *
+   * 取消时删字段而不是写空对象：留着空对象会让「有没有链接」的判定退化成看 url，
+   * 也会给本来干净的节点平白多出一个 link 字段、被回写进落库 JSON。
+   * 与 setNodeEvents 同因：空值删字段、按节点广播协同补丁。20261005-chenweihua
+   */
+  function setNodeLink(ids: string[], link: ElementLink | null, label = '超链接') {
+    runUndoable(label, () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      let changed = false;
+      for (const id of ids) {
+        const node = page.components.find(item => item.id === id);
+        if (!node) continue;
+        if (link) {
+          if (sameElementLink(node.link, link)) continue;
+          node.link = cloneValue(link);
+        } else {
+          if (!node.link) continue;
+          delete node.link;
+        }
+        changed = true;
+        emitCollab('node.patch', page.id, { id, fields: { link: node.link ?? null } });
+      }
+      if (!changed) return false;
+      markStruct();
+      return true;
+    });
+  }
+
+  /**
    * 替换当前页页面事件。空数组删字段。20260923-chenweihua
    */
   function setPageEvents(events: StudioEvent[], label = '页面事件') {
@@ -5087,6 +5120,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     setCanvasSize,
     setGuides,
     setNodeEvents,
+    setNodeLink,
     setPageEvents,
     setPageVariables,
     setPagePreview,

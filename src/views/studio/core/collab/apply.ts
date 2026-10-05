@@ -57,7 +57,16 @@ const MERGE_FIELDS = new Set(['style', 'props', 'autoLayout', 'constraints', 'ba
  * 与 Java 侧 REPLACE_FIELDS 对齐 —— 少认一个键，对端的删除就落不到本机。
  * 20260929-chenweihua
  */
-const REPLACE_FIELDS = new Set(['overrides', 'events', 'bindings', 'condition', 'repeat', 'layoutGrids']);
+const REPLACE_FIELDS = new Set([
+  'overrides',
+  'events',
+  'bindings',
+  'condition',
+  'repeat',
+  'layoutGrids',
+  // 元素超链接：整值替换、null 即删字段，与 events 同口径。20261005-chenweihua
+  'link'
+]);
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;

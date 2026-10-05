@@ -144,6 +144,24 @@ describe('collab/apply', () => {
     expect(applyCollabOp(pages, op('node.patch', { id: 'n1', fields: { events: null } })).type).toBe('noop');
   });
 
+  // 元素超链接同样是整值替换字段：对端写一次要能落地，取消链接要能删掉。20261005-chenweihua
+  it('元素超链接：整值写入与清空', () => {
+    const pages = [page()];
+    const link = {
+      url: 'https://a.com',
+      openType: 'modal',
+      windowSizeType: 'custom',
+      windowWidth: 800,
+      windowHeight: 600,
+      widthUnit: 'px',
+      heightUnit: 'px'
+    };
+    expect(applyCollabOp(pages, op('node.patch', { id: 'n1', fields: { link } })).type).toBe('mutated');
+    expect(pages[0].components[0].link?.url).toBe('https://a.com');
+    expect(applyCollabOp(pages, op('node.patch', { id: 'n1', fields: { link: null } })).type).toBe('mutated');
+    expect(pages[0].components[0].link).toBeUndefined();
+  });
+
   it('page.patch 页级事件 / 变量 / 预览', () => {
     const pages = [page()];
     applyCollabOp(

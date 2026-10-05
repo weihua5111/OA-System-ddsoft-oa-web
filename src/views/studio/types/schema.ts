@@ -16,6 +16,7 @@ import type { TokenBinding, TokenCollection } from './token';
 import type { AutoLayout, BaselineGrid, Constraints, LayoutGrid, SizeMode } from './layout';
 import type { CanvasBackground, ComponentStyle } from './paint';
 import type { Axis, Point, Rect } from './geometry';
+import type { ElementLink } from './link';
 import type { StudioEvent, VariableDef } from './event';
 import type { DataBinding, DataSource, RenderCondition, RepeatConfig } from './datasource';
 import type { ContainerQuery, DesignBreakpoint, FrameResponsiveMeta } from './breakpoints';
@@ -180,6 +181,12 @@ export interface ComponentSchema {
    * 20260922-chenweihua（P1-T27-04）；类型全集 20260923 升文档 34 §8
    */
   events?: StudioEvent[];
+
+  /**
+   * 元素超链接（types/link.ts）；预览端点击即跳转，优先于同节点的 click 事件。
+   * 缺省无链接。20261005-chenweihua
+   */
+  link?: ElementLink;
 
   // —— 结构 ——
   /** 图层名，默认取素材 label */

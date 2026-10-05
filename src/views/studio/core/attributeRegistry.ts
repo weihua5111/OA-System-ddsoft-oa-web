@@ -52,6 +52,7 @@ export interface AttrSectionMeta {
 export type AttrSectionId =
   | 'inspector' // ComponentInspector.vue：组件/实例
   | 'specific' // SpecificPanel.vue：类型特有属性（线型/形状参数/进度/表单/卡片/页签等）
+  | 'link' // LinkPanel.vue：元素超链接（任意节点）
   | 'data' // DataPanel.vue：数据源/绑定/条件/校验（低代码）
   | 'text' // TextPanel.vue：文本排版
   | 'connector' // ConnectorPanel.vue：连线 / 画笔（linear）
@@ -87,6 +88,8 @@ export const ATTR_SECTIONS: readonly AttrSectionMeta[] = [
     collapsedByDefault: true
   },
   { id: 'constraint', title: '约束', capabilities: [], order: 70, tier: 'common' },
+  // 超链接不限类型，但低频，放在外观之前。 20261005-chenweihua
+  { id: 'link', title: '超链接', capabilities: [], order: 75, tier: 'common' },
   { id: 'style', title: '外观', capabilities: [], order: 80, tier: 'common' }
 ];
 
