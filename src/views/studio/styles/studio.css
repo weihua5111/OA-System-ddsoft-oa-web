@@ -70,9 +70,14 @@
   /* 三级文本 #b3b3b3 对白底对比度仅 2.1，压到 #8a8a8a（3.45）过 WCAG UI 组件 3.0 线。
      层级仍靠 text/text-2/text-3 三档拉开，观感不变。20261004 */
   --st-text-3: #8a8a8a;
+  /* 选中蓝：浅色下作为「默认/无注入时」的回退值。
+     编辑器打开后会在 .studio-app 行内注入 --st-accent = 主页主题色（见 editor/index.vue
+     的 accentStyle），覆盖此处默认。所以这里的 #0d99ff 仅在主题色未注入/解析失败时生效。
+     20261005-chenweihua */
   --st-accent: #0d99ff;
   /* 实心蓝底白字专用：#0d99ff 配白字仅 2.99 不达 AA，选中态按钮/文字走这个
-     压暗档（#0a74c2，4.9:1）。描边/圆点等非文字场景仍用 --st-accent。20261004 */
+     压暗档（#0a74c2，4.9:1）。描边/圆点等非文字场景仍用 --st-accent。20261004
+     注：跟随主题色时直接等于 --st-accent —— 主色已统一，对比度由用户主题色决定。 */
   --st-accent-solid: #0a74c2;
   /* 实心蓝底上的文字色（配合 --st-accent-solid）。DataPanel 曾引用未定义的
      --st-accent-contrast，一并收口。20261004 */
@@ -80,6 +85,8 @@
   /* 浮层卡片底色（协作气泡等）。此前 CollabPresence 引用了从未定义的
      var(--studio-panel, #fff)，深色下永远白底穿帮。20261004 */
   --studio-panel: #ffffff;
+  /* 主题色弱化（选中态背景/通用 hover）：跟随主页主题色走 12% 透明度。
+     编辑器打开后会从主题色派生并注入。 */
   --st-accent-weak: rgba(13, 153, 255, 0.12);
   --st-danger: #f24822;
   --st-warn: #ffcd29;
@@ -87,10 +94,12 @@
   --st-gap-mark: #f24822;
   /* 辅助网格线：必须比参考线弱得多，网格只是背景参照 */
   --st-grid: #e8e8e8;
+  /* 页面参考线 / 标尺选中：跟随主页主题色。编辑器打开后会被主题色覆盖。 */
   --st-page-guide: #0d99ff;
   --st-ruler-bg: #f5f5f5;
   --st-ruler-tick: #c9cdd4;
   --st-ruler-text: #757575;
+  /* 标尺选区：跟随主题色 16% 透明度。 */
   --st-ruler-sel: rgba(13, 153, 255, 0.16);
   --st-ruler-guide: #0d99ff;
   --st-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.16);
@@ -191,7 +200,9 @@
   --st-text-2: #b3b3b3;
   --st-text-3: #757575;
   --studio-panel: #2a2a2a;
-  /* 选中蓝在深色下保持不变：Figma 自身的品牌色不随主题漂移 */
+  /* 选中蓝在深色下保持不变：Figma 自身的品牌色不随主题漂移。
+     editor/index.vue 的 accentStyle 也只在 light 主题下注入，深色不覆盖此处。
+     20261005-chenweihua */
   --st-accent: #0d99ff;
   --st-accent-weak: rgba(13, 153, 255, 0.18);
   /* 深色底上纯红对比度过低，提亮到 #ff6b57 才能看清 */

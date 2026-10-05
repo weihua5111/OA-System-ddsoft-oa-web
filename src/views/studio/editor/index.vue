@@ -28,6 +28,8 @@
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
+import { useThemeStore } from '@/store/modules/theme';
+import { parseColor, toRgba } from '../core/paint';
 import PanelLeft from '../components/PanelLeft.vue';
 import PanelRight from '../components/PanelRight.vue';
 import RulerArea from '../components/RulerArea.vue';
@@ -147,6 +149,8 @@ const NUDGE_SPACING_SKIP = new Set(['connector', 'pen', 'line']);
 const route = useRoute();
 const router = useRouter();
 const prefs = usePrefsStore();
+const themeStore = useThemeStore();
+const { themeColor } = storeToRefs(themeStore);
 const ui = useUiStore();
 const selection = useSelectionStore();
 const viewport = useViewportStore();
@@ -235,7 +239,44 @@ const workspaceStyle = computed(() => {
   return color ? ({ '--studio-workspace-bg': color } as Record<string, string>) : {};
 });
 
-const shellStyle = computed(() => ({ ...appStyle.value, ...workspaceStyle.value }));
+/**
+ * 20261005-chenweihua
+ * 主题色注入：把主页设置的 themeColor 写入 .studio-app 的 --st-accent 变量，
+ * 让工具栏激活态、画布选中边框、右侧外观面板选中按钮、删除预览按钮等位置的颜色
+ * 跟随主页主题色变化。
+ *
+ * 关键点：
+ *   1. 只覆盖 light 主题 —— 深色下 Figma 品牌蓝有意保持不变（见 studio.css 中
+ *      「选中蓝在深色下保持不变」注释），强行覆盖会破坏视觉一致性；
+ *   2. 派生透明度走 parseColor + toRgba：--st-accent-weak、--st-ruler-sel 这类
+ *      半透变量必须基于主题色合成，否则会保留 #0d99ff 的蓝；
+ *   3. 解析失败时（如用户填了一个非 hex 的自定义色）静默跳过，
+ *      让 CSS 文件里的默认 --st-accent (#0d99ff) 生效——不让「读不到主题色」
+ *      升级成「编辑器一片灰」。
+ *   4. --st-accent-solid 原本的语义是「实心蓝底白字专用」，原值 #0a74c2 配 #ffffff
+ *      文字达 AA。这里直接取主题色作为 solid（统一即可，避免引入 HSL 变换等复杂依赖）：
+ *      如果主题色本身达不到对比度，那是用户的主题色配置问题，不在 Studio 兜底范围。
+ *   5. 不动 CSS 文件本身：studio.css 里大量使用 var(--st-accent, #0d99ff)，
+ *      只要在 inline style 里设置 --st-accent，颜色就会全部跟着变。
+ */
+const accentStyle = computed(() => {
+  // 局部变量名回避 `theme` —— 与 storeToRefs(prefs) 解构出来的 theme 同名会触发 no-shadow
+  const mode = resolvedTheme.value;
+  if (mode !== 'light') return {};
+  const raw = themeColor.value || '#0d99ff';
+  const parsed = parseColor(raw);
+  if (!parsed) return {};
+  return {
+    '--st-accent': raw,
+    '--st-accent-solid': raw,
+    '--st-accent-weak': toRgba(raw, 0.12),
+    '--st-page-guide': raw,
+    '--st-ruler-guide': raw,
+    '--st-ruler-sel': toRgba(raw, 0.16)
+  } as Record<string, string>;
+});
+
+const shellStyle = computed(() => ({ ...appStyle.value, ...workspaceStyle.value, ...accentStyle.value }));
 
 const { blocked: viewportBlocked, message: viewportBlockMessage } = useResponsiveLayout();
 
