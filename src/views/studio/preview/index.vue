@@ -263,8 +263,13 @@ onBeforeUnmount(() => {
     :style="workspaceStyle"
   >
     <main class="studio-canvas studio-preview-app__stage">
-      <p v-if="loading" class="studio-canvas__state">加载预览中…</p>
-      <div v-else-if="errorText" class="studio-canvas__state is-error">
+      <!--
+        20261006-chenweihua：这里不再放「加载预览中…」。
+        应用外壳本身有全局加载遮罩，两层加载提示叠在一起观感很差；
+        加载期间让画布保持空白即可，外层遮罩足够表达「还在准备」。
+        失败态必须保留——全局遮罩只覆盖加载，加载失败后它就没了，没有重试入口用户会卡死。
+      -->
+      <div v-if="errorText" class="studio-canvas__state is-error">
         <p>{{ errorText }}</p>
         <button class="studio-text-btn" type="button" @click="reload">重试</button>
       </div>
