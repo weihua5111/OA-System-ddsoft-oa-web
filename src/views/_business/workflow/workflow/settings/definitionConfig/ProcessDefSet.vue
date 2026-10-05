@@ -45,6 +45,8 @@ import {
 } from '@/service/api/workflow';
 import { fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
 import { fetchGetFormDesignPage, getFormDesignList } from '@/service/api/formDesign';
+import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
+import { getAuthorization } from '@/service/request/shared';
 import { useAppStore } from '@/store/modules/app';
 import Icon from '@/components/common/Icon.vue';
 // 子面板组件 - 【对齐tr ProcessDefSet.vue: 各Tab对应的配置组件】
@@ -83,10 +85,8 @@ import type {
 // 模型API - 用于获取BPMN XML 和步骤缓存
 // 表单API - 用于加载表单选项列表
 // 应用分类API - 用于按 formGroup 名称分组展示表单
-import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
 
 // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：统一鉴权 + 统一上传接口
-import { getAuthorization } from '@/service/request/shared';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -253,6 +253,16 @@ const configReady = ref(false);
 /** 上次加载到的服务器最新更新时间（毫秒时间戳）—— 用于跨设备缓存失效检测 */
 const lastLoadedUpdateTime = ref(0);
 
+/**
+ * 保存乐观锁 etag（后端 model 维度，算法 = MAX(update_time)-行数-stepId 摘要）。
+ * 2026-10-05-chenweihua：
+ *  - 初始 '*' 表示无条件写 —— 首次保存、或刚重载完尚无服务端 etag 时使用；
+ *  - 每次保存成功后更新为后端返回的 newEtag，供下次保存回传，使 If-Match 真正生效；
+ *  - 每次 loadConfig 重置为 '*' —— 重载后前端配置已与当前 (modelId, procVersion) 服务端状态对齐，
+ *    旧 etag 必然过期（版本切换场景尤甚），沿用只会把正常保存误判为 412 冲突。
+ */
+const currentEtag = ref('*');
+
 /** 跨设备轮询定时器句柄 */
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -335,6 +345,11 @@ async function loadVersionList() {
 watch(selectedVersion, () => {
   if (props.modelId) {
     loadConfig();
+    // 2026-10-05-chenweihua：SSE 订阅也按版本隔离，切换版本后必须重建订阅，
+    // 否则仍会收到旧版本的变更通知。
+    if (sseDesired) {
+      startSseSubscription();
+    }
   }
 });
 
@@ -347,7 +362,9 @@ watch(selectedVersion, () => {
 async function checkRemoteUpdate() {
   if (!props.modelId || isLoadingConfig.value) return;
   try {
-    const res = await fetchStepSettingLastUpdated(props.modelId);
+    // 2026-10-05-chenweihua：传当前版本号，变更检测按版本隔离（与 batch-get / 懒加载同口径）。
+    // selectedVersion 为 0（版本列表未就绪）时回退 props.procVersion，保证 procVersion>=1。
+    const res = await fetchStepSettingLastUpdated(props.modelId, selectedVersion.value || props.procVersion);
     const ts = (res as any)?.data?.lastUpdated ?? 0;
     if (ts > lastLoadedUpdateTime.value) {
       console.log(
@@ -396,6 +413,12 @@ function stopCrossTabSyncPoll() {
 //   4. 与现有 30s 轮询共存做兜底（防止 SSE 断线 + 心跳失联）
 let sseSource: EventSource | null = null;
 let sseReconnectTimer: number | null = null;
+/**
+ * 2026-10-05-chenweihua：是否"期望保持订阅"。
+ * <p>startSseSubscription/stopSseSubscription 会被重连定时器、组件卸载、版本切换多处调用，
+ * 用一个显式意图标志区分"临时断开待重连"与"主动停止"，避免版本切换后订阅被意外终止。
+ */
+let sseDesired = false;
 
 /**
  * 启动 SSE 订阅。
@@ -403,15 +426,34 @@ let sseReconnectTimer: number | null = null;
  * [change] 触发与轮询相同的"远程时间戳检查"逻辑（共用 checkRemoteUpdate，避免重复实现）。
  */
 function startSseSubscription() {
-  stopSseSubscription();
+  sseDesired = true;
+  stopSseSubscription(true);
   if (!props.modelId) return;
   try {
-    const url = `/workflow/step/setting/stream?modelId=${encodeURIComponent(props.modelId)}`;
+    // 2026-10-05-chenweihua：带上 procVersion，让服务端按 (modelId, procVersion) 精确推送。
+    // 不带版本会被订阅到"该模型全部版本"，用户在版本 A 编辑时会被版本 B 的保存打扰。
+    const procVersion = selectedVersion.value || props.procVersion;
+    const url = `/workflow/step/setting/stream?modelId=${encodeURIComponent(props.modelId)}${
+      procVersion ? `&procVersion=${procVersion}` : ''
+    }`;
     sseSource = new EventSource(url, { withCredentials: true });
 
-    // 初始 snapshot（包含当前 etag）：仅用作日志，不触发刷新
+    // 初始 snapshot（包含当前版本的 etag）
+    // 2026-10-05-chenweihua：snapshot 的服务端 etag 是「当前订阅版本」的 MAX(update_time)，
+    // 与 lastLoadedUpdateTime 同口径。若其大于本地基准，说明本地配置已落后（例如订阅建立
+    // 完成前刚好有人保存），直接触发一次静默刷新，不再等 30s 轮询。
     sseSource.addEventListener('snapshot', ev => {
       console.log('[SSE] snapshot received:', (ev as MessageEvent).data);
+      try {
+        const snap = JSON.parse((ev as MessageEvent).data || '{}');
+        const remoteTs = snap?.maxUpdateTime ? Date.parse(snap.maxUpdateTime) : 0;
+        if (remoteTs && remoteTs > lastLoadedUpdateTime.value && lastLoadedUpdateTime.value > 0) {
+          console.log('[SSE] snapshot 显示本地已落后，触发静默刷新');
+          checkRemoteUpdate();
+        }
+      } catch (e) {
+        console.debug('[SSE] snapshot 解析失败（忽略）:', e);
+      }
     });
 
     // 真正的变更事件
@@ -429,8 +471,11 @@ function startSseSubscription() {
     // 错误：自动断线重连（EventSource 原生不支持自定义重连时间，用定时器手动调度）
     sseSource.onerror = () => {
       console.warn('[SSE] connection error, 5s 后重连');
-      stopSseSubscription();
-      scheduleSseReconnect();
+      // 内部原因断开，保持"期望订阅"意图不变
+      stopSseSubscription(true);
+      if (sseDesired) {
+        scheduleSseReconnect();
+      }
     };
   } catch (e) {
     console.warn('[SSE] 启动失败，5s 后重连:', e);
@@ -440,15 +485,25 @@ function startSseSubscription() {
 
 /** 5 秒后重连，避免网络抖动时频繁重连 */
 function scheduleSseReconnect() {
-  if (sseReconnectTimer) return;
+  if (sseReconnectTimer || !sseDesired) return;
   sseReconnectTimer = window.setTimeout(() => {
     sseReconnectTimer = null;
-    startSseSubscription();
+    if (sseDesired) {
+      startSseSubscription();
+    }
   }, 5000);
 }
 
-/** 停止 SSE 订阅（关闭连接 + 清理重连定时器） */
-function stopSseSubscription() {
+/**
+ * 停止 SSE 订阅。
+ *
+ * @param keepIntent true = 内部原因（重连/换版本），保留"期望订阅"意图；
+ *                   false/缺省 = 主动停止（组件卸载/弹窗关闭），同时清空意图
+ */
+function stopSseSubscription(keepIntent = false) {
+  if (!keepIntent) {
+    sseDesired = false;
+  }
   if (sseReconnectTimer) {
     clearTimeout(sseReconnectTimer);
     sseReconnectTimer = null;
@@ -3739,7 +3794,10 @@ async function handleTabChange(key: string) {
 
   try {
     // 后端支持按 tab 参数过滤返回对应字段
-    const result = await fetchGetStepSetting(props.modelId, props.procVersion, stepKey, key);
+    // 2026-10-05-chenweihua：版本号统一取 selectedVersion（与 loadConfig 的 batch-get、保存同口径）。
+    // 原用 props.procVersion（路由初始版本），用户在 VersionSwitcher 切换版本后，懒加载会读到旧版本配置。
+    // selectedVersion 为 0（版本列表未就绪）时回退 props.procVersion，保证 fetchGetStepSetting 的 procVersion>=1 约束不被破坏。
+    const result = await fetchGetStepSetting(props.modelId, selectedVersion.value || props.procVersion, stepKey, key);
     if (result && result.data) {
       const tabData = result.data;
       console.log(`[handleTabChange] tab=${key}, stepKey=${stepKey}, 后端返回 keys=`, Object.keys(tabData || {}));
@@ -5949,8 +6007,9 @@ async function handleSave() {
       // 20260805-fix：使用当前选择的版本号保存
       procVersion: selectedVersion.value || props.procVersion,
       steps: saveSteps,
-      // 20260805-fix：后端要求 If-Match 头（乐观锁），首次保存传 * 绕过检查
-      etag: '*'
+      // 2026-10-05-chenweihua：回传真实 etag（乐观锁）——上次保存成功后的写后值；
+      // 首次保存 / 刚重载完为 '*'，表示无条件写，由后端在写入后回吐真实 etag 建立基线。
+      etag: currentEtag.value
     };
 
     let saveRes;
@@ -5962,7 +6021,15 @@ async function handleSave() {
     }
     if (saveRes?.error) {
       console.error('[handleSave] 后端返回 error:', saveRes);
-      message.error(`保存失败：${saveRes.msg || saveRes.errorMsg || '未知错误'}`);
+      // 2026-10-05-chenweihua：
+      //  - 412 = 乐观锁冲突（后端 ETAG_MISMATCH），全局拦截器已按状态码给出「配置已被他人修改」提示，
+      //    这里不再重复弹窗，避免双 toast；
+      //  - 其余 HTTP 错误优先取后端 R 包装里的 msg，避免只显示"未知错误"把真实原因（如 404/409）盖掉。
+      const httpStatus = (saveRes.error as any)?.response?.status;
+      if (httpStatus !== 412) {
+        const backendMsg = (saveRes.error as any)?.response?.data?.msg;
+        message.error(`保存失败：${backendMsg || (saveRes.error as any)?.message || '未知错误'}`);
+      }
       return;
     }
 
@@ -5975,6 +6042,12 @@ async function handleSave() {
       console.error('[handleSave] 后端未返回 savedStepIds:', payload);
       message.error('保存失败：返回数据格式异常');
       return;
+    }
+
+    // 2026-10-05-chenweihua：记录后端返回的"写后真实 etag"，作为下次保存的 If-Match，
+    // 让乐观锁真正生效；缺值时保持原值（不降级为 '*'，避免把已建立的基线丢掉）。
+    if (payload?.newEtag) {
+      currentEtag.value = payload.newEtag;
     }
 
     message.success(`成功保存 ${savedCount} 个步骤`);
@@ -6160,6 +6233,10 @@ async function loadConfig() {
   loading.value = true;
   isLoadingConfig.value = true;
   dataLoadComplete.value = false;
+
+  // 2026-10-05-chenweihua：重载后前端配置已对齐当前 (modelId, procVersion) 的服务端状态，
+  // 旧 etag 一律失效（版本切换、远端变更静默刷新都会走到这里），重置为 '*' 让下次保存重新建立基线。
+  currentEtag.value = '*';
 
   // ============================================================
   // 【20260806-P1-fix #10】版本切换时清空所有缓存字典
@@ -7022,8 +7099,9 @@ async function loadConfig() {
     }
 
     // 【跨设备同步】记录本次加载到的服务器最新 update_time，作为后续轮询对比基准
+    // 2026-10-05-chenweihua：与 checkRemoteUpdate 同口径传版本号，避免跨版本时间戳抬高基准。
     try {
-      const tsRes = await fetchStepSettingLastUpdated(props.modelId);
+      const tsRes = await fetchStepSettingLastUpdated(props.modelId, selectedVersion.value || props.procVersion);
       const ts = (tsRes as any)?.data?.lastUpdated ?? 0;
       lastLoadedUpdateTime.value = ts;
       console.log(`[crossTabSync] loadConfig 完成, lastLoadedUpdateTime=${ts}`);

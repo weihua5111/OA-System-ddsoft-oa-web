@@ -668,6 +668,7 @@ export function fetchGetStepSetting(modelId: string, procVersion: number, stepId
  * {
  *   items: StepSettingVO[];     // 每个步骤的完整配置（含所有 Tab 字段）
  *   emptyStepIds: string[];    // 无配置数据的步骤 ID 列表
+ *   latestUpdatedAt: number;   // 整版本最大 updateTime（毫秒），与 /last-updated 同口径
  * }
  *
  * @see POST /workflow/step/setting/batch-get
@@ -676,6 +677,12 @@ export function fetchBatchGetStepSettings(modelId: string, stepIds: string[], pr
   return request<{
     items: any[];
     emptyStepIds: string[];
+    /**
+     * 该 model+版本 下所有配置的最大 updateTime（毫秒）。
+     * 2026-10-05-chenweihua：语义已与 /last-updated?procVersion 完全对齐（整版本聚合），
+     * 可直接用作变更检测基准；跨版本/子集口径的歧义已消除。
+     */
+    latestUpdatedAt?: number;
   }>({
     url: '/workflow/step/setting/batch-get',
     method: 'post',
@@ -687,17 +694,23 @@ export function fetchBatchGetStepSettings(modelId: string, stepIds: string[], pr
  * 获取指定 modelId 下所有步骤配置的最新更新时间（毫秒级时间戳）
  * <p>用于跨设备/多端缓存失效检测：前端轮询此值，发现变化则重新加载。
  *
+ * <p>2026-10-05-chenweihua：新增可选 procVersion。原实现只按 modelId 取"跨版本最大 update_time"，
+ * 导致编辑 v9 会让正在查看 v8 的页面误判为"有远程更新"并触发一次无意义的静默刷新。
+ * 传入 procVersion 后时间戳按版本隔离，变更检测才与"按流程按版本存取"的语义一致。
+ * 不传时后端保持原跨版本行为（向后兼容）。
+ *
  * @param modelId 模型ID
+ * @param procVersion 流程版本号（可选；建议传，做到按版本精确检测）
  * @returns {Promise<{modelId: string, lastUpdated: number}>} lastUpdated 是毫秒时间戳（13位），无数据时为 0
  */
-export function fetchStepSettingLastUpdated(modelId: string) {
+export function fetchStepSettingLastUpdated(modelId: string, procVersion?: number) {
   return request<{
     modelId: string;
     lastUpdated: number;
   }>({
     url: '/workflow/step/setting/last-updated',
     method: 'get',
-    params: { modelId }
+    params: { modelId, procVersion }
   });
 }
 
