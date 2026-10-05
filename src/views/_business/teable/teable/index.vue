@@ -2,7 +2,9 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NIcon, NResult, NSpace, useMessage } from 'naive-ui';
-import { Add, TableGrid, Upload } from '@vicons/ionicons5';
+// 2026-10-05 chenweihua：@vicons/ionicons5 无 TableGrid / Upload 图标（构建报 "not exported"），
+//   改用语义同等的 Grid（网格）、CloudUpload（云端上传），仅替换图标不改变功能。
+import { Add, CloudUpload, Grid } from '@vicons/ionicons5';
 
 const router = useRouter();
 const message = useMessage();
@@ -90,7 +92,7 @@ onUnmounted(() => {
           <div class="header-left">
             <NSpace align="center">
               <NIcon size="24" color="#18a058">
-                <TableGrid />
+                <Grid />
               </NIcon>
               <span class="title">多维表格工作空间</span>
             </NSpace>
@@ -105,7 +107,7 @@ onUnmounted(() => {
               </NButton>
               <NButton @click="handleImport">
                 <template #icon>
-                  <NIcon><Upload /></NIcon>
+                  <NIcon><CloudUpload /></NIcon>
                 </template>
                 导入数据
               </NButton>

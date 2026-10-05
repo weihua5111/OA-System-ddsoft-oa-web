@@ -1,27 +1,4 @@
-<script lang="ts"></script>
-
-<script setup lang="ts">
-/**
- * 图标库选择器组件 - Icon Library Selector
- *
- * 功能：
- * 1. 按分类展示用户/系统图标库（来自后端 /fe/business/icon 接口）
- * 2. 搜索、分类筛选
- * 3. 支持「选择」图标：emit select 事件，返回 SysIcon + 访问 URL
- * 4. 支持「编辑」图标：emit edit 事件，返回 SysIcon + 解析后的生成器配置（从 remark）
- * 5. 支持「删除」图标
- *
- * Props:
- *  - v-model:show  显隐
- *  - title         弹窗标题
- *  - enableEdit    是否启用编辑/删除操作
- *
- * Emits:
- *  - update:show
- *  - select(icon, imageUrl)   用户选择了某个图标
- *  - edit(icon, config)       用户点击了「编辑」，config 可能为 null（remark 无配置）
- *  - create()                 用户点击了「新建图标」
- */
+<script lang="ts">
 import { computed, ref, watch } from 'vue';
 import {
   NButton,
@@ -47,7 +24,9 @@ import {
   SearchOutline,
   TrashOutline
 } from '@vicons/ionicons5';
-import type { SysIcon, type SysIcon, deleteIcon, fetchIconCategories, fetchIconList } from '@/service/api/system/icon';
+// 2026-10-05 chenweihua：修复构建阻塞——原写法在 import type 里混入重复 type 修饰符与运行时函数，
+// 属于 20261003 提交引入的语法错误；改为 inline type 语法，类型与运行时值各归其位，语义不变。
+import { type SysIcon, deleteIcon, fetchIconCategories, fetchIconList } from '@/service/api/system/icon';
 
 // ==================== 对外导出的类型和工具函数 ====================
 
@@ -100,7 +79,30 @@ export function parseGeneratorConfig(icon: SysIcon): IconGeneratorFormConfig | n
     return null;
   }
 }
+</script>
 
+<script setup lang="ts">
+/**
+ * 图标库选择器组件 - Icon Library Selector
+ *
+ * 功能：
+ * 1. 按分类展示用户/系统图标库（来自后端 /fe/business/icon 接口）
+ * 2. 搜索、分类筛选
+ * 3. 支持「选择」图标：emit select 事件，返回 SysIcon + 访问 URL
+ * 4. 支持「编辑」图标：emit edit 事件，返回 SysIcon + 解析后的生成器配置（从 remark）
+ * 5. 支持「删除」图标
+ *
+ * Props:
+ *  - v-model:show  显隐
+ *  - title         弹窗标题
+ *  - enableEdit    是否启用编辑/删除操作
+ *
+ * Emits:
+ *  - update:show
+ *  - select(icon, imageUrl)   用户选择了某个图标
+ *  - edit(icon, config)       用户点击了「编辑」，config 可能为 null（remark 无配置）
+ *  - create()                 用户点击了「新建图标」
+ */
 const props = withDefaults(
   defineProps<{
     show: boolean;

@@ -632,6 +632,8 @@ const currentPanelComponent = computed(() => {
 </template>
 
 <style lang="scss" scoped>
+/* 2026-10-05 chenweihua：删除 20261003 提交遗留的全部空值声明 (color:; 等)，
+   Sass 不允许空属性值，这些行从未编译生效，删除不改变既有渲染结果 */
 .canvas-right-wrapper {
   position: relative;
   transition: width 0.3s ease;
@@ -668,7 +670,6 @@ const currentPanelComponent = computed(() => {
   border-bottom-left-radius: 20px;
   cursor: pointer;
   z-index: 10;
-  color:;
   /* 20260914-chenweihua-Apple 扁平化：折叠钮加微投影浮起，hover 统一浅灰填充 */
   box-shadow: var(--apple-shadow-card);
   transition:
@@ -679,7 +680,6 @@ const currentPanelComponent = computed(() => {
 
   &:hover {
     background: var(--apple-fill-hover);
-    color:;
   }
 }
 
@@ -743,14 +743,12 @@ const currentPanelComponent = computed(() => {
   :deep(.el-button--warning) {
     background-color: #fafafa;
     border-color: var(--apple-hairline);
-    color:;
 
     &:hover,
     &:focus {
       /* 20260914-chenweihua-Apple 扁平化：灰边按钮 hover 提亮，保持扁平实心 */
       background-color: #f0f0f0;
       border-color: #c2c2c2;
-      color:;
     }
     justify-content: center;
   }
@@ -782,7 +780,6 @@ const currentPanelComponent = computed(() => {
   justify-content: center;
   align-items: center;
   background-color: #fff;
-  color:;
   cursor: pointer;
   transition:
     background-color 0.15s ease,
@@ -794,8 +791,6 @@ const currentPanelComponent = computed(() => {
   font-weight: 400;
 
   &:hover:not(.active) {
-    background-color:;
-    color:;
   }
 
   &.active {
@@ -810,7 +805,6 @@ const currentPanelComponent = computed(() => {
 
   &.no-active {
     background-color: #fff;
-    color:;
   }
 
   & + .tab {
@@ -882,7 +876,6 @@ const currentPanelComponent = computed(() => {
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      color:;
       transition: border-color 0.3s;
 
       &:hover {
@@ -899,7 +892,6 @@ const currentPanelComponent = computed(() => {
 
   .cover-tip {
     font-size: 12px;
-    color:;
     margin-top: 8px;
   }
 }
@@ -941,7 +933,6 @@ const currentPanelComponent = computed(() => {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    color:;
     font-size: 11px;
     text-align: center;
     padding: 4px;

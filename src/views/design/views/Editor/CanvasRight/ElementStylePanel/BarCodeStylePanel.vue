@@ -225,7 +225,7 @@ const generateBarCode = async () => {
   flex: 1;
   width: 25%;
 }
-// 2026-10-03 chenweihua：外观tab精致化 - 按钮组首尾圆角衔接
+/* 2026-10-03 chenweihua：外观tab精致化 - 按钮组首尾圆角衔接 */
 :deep(.full-ratio .el-radio-button:first-child .el-radio-button__inner) {
   border-radius: 6px 0 0 6px;
 }

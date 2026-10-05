@@ -244,25 +244,16 @@ const generateQRCode = async (style?: QRCodeType) => {
 </style>
 
 <style scoped>
-// 2026-10-03 chenweihua：外观tab精致化 - 二维码面板 radio 组与卡片细节优化
-:deep(.full-ratio .el-radio-button__inner) {
-  width: 100%;
-}
-:deep(.full-ratio .el-radio-button) {
-  position: relative;
-  display: inline-flex;
-  outline: 0;
-  flex: 1;
-  width: 25%;
-}
-// 边距/容错率按钮组：首尾圆角衔接，整体圆角组
+/* 2026-10-05 chenweihua：原生 CSS 块内 // 注释无效（PostCSS 报 Unexpected '/'），改为块注释 */
+/* 边距/容错率按钮组：首尾圆角衔接，整体圆角组 */
 :deep(.full-ratio .el-radio-button:first-child .el-radio-button__inner) {
   border-radius: 6px 0 0 6px;
 }
 :deep(.full-ratio .el-radio-button:last-child .el-radio-button__inner) {
   border-radius: 0 6px 6px 0;
 }
-// 二维码卡片：圆角卡片化，未选中项柔和灰底，选中项独立呈现
+/* 2026-10-05 chenweihua：同上，原生 CSS 块内 // 注释改为块注释 */
+/* 二维码卡片：圆角卡片化，未选中项柔和灰底，选中项独立呈现 */
 .el-carousel__item {
   border-radius: 8px;
   transition: box-shadow 0.15s;

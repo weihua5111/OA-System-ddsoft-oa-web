@@ -435,7 +435,7 @@ const changeOutlineStyle = () => {
 </style>
 
 <style scoped>
-// 2026-10-03 chenweihua：外观tab精致化 - 对齐按钮组圆角衔接
+/* 2026-10-03 chenweihua：外观tab精致化 - 对齐按钮组圆角衔接 */
 :deep(.full-ratio .el-radio-button__inner) {
   width: 100%;
 }
