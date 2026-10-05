@@ -3,6 +3,7 @@ import { computed, h, onMounted, ref } from 'vue';
 import { useDialog, useMessage } from 'naive-ui';
 import { Document, Folder, Loading, MoreFilled, Plus, Search, UploadFilled } from '@element-plus/icons-vue';
 import * as libraryApi from '@/service/api/filemanager';
+import { formatSize } from '@/utils/format-size';
 import { openFilePreview } from '@/components/file-viewer';
 
 const message = useMessage();
@@ -616,17 +617,6 @@ const removeLibraryAuth = async (auth: any) => {
       }
     }
   });
-};
-
-const formatSize = (size: number) => {
-  if (!size) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let i = 0;
-  while (size >= 1024 && i < units.length - 1) {
-    size /= 1024;
-    i++;
-  }
-  return `${size.toFixed(2)} ${units[i]}`;
 };
 
 onMounted(() => {

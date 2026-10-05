@@ -82,8 +82,8 @@ function onImgError(e: Event) {
     >
       <div class="gallery-thumb">
         <img
-          v-if="hasThumbnail(file) && file.fileHref"
-          :src="file.fileHref"
+          v-if="hasThumbnail(file) && (file.thumbHref || file.fileHref)"
+          :src="file.thumbHref || file.fileHref"
           class="gallery-img"
           alt=""
           @error="onImgError"

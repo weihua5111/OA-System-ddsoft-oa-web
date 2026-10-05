@@ -100,12 +100,16 @@ import {
   getLogTypes,
   // ✅ 20260604-100%对齐：旧系统API路径（P2待迁移）
   fileManagerShareToUser,
+  // ✅ 20261005-陈伟华：修复"分享给我的"页签未读数加载（此前未 import 导致运行时 ReferenceError）
+  fileShareToMe,
   // ✅ 20260910-陈伟华：P1回退：旧版分享API（新版API只返回分享记录，不包含文件详情）
   fileManagerGetMeShareFile,
   fileManagerGetToMeShare,
   updateSortOrder,
   // ✅ 20260910-新增：物理文件扫描API
-  scanPhysicalFiles
+  scanPhysicalFiles,
+  // ✅ 20261005-陈伟华：全局文件搜索API（服务端搜索，含 userId 权限过滤）
+  fileManagerSearchAll
 } from '@/service/api/filemanager';
 import { fetchCopyFile, fetchCreateDoc } from '@/service/api/file';
 import { fetchGetUserList as fetchUserList } from '@/service/api/system/user';
@@ -114,6 +118,7 @@ import { useThemeStore } from '@/store/modules/theme';
 import { useAuthStore } from '@/store/modules/auth';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 import { openFilePreview } from '@/components/file-viewer';
+import type { AuthFlag } from '@/types/api/filemanager';
 import FileIcons from './components/FileIcons.vue';
 import FileIntegrityCheck from './components/FileIntegrityCheck.vue';
 import TransferCenter from './components/TransferCenter.vue';
@@ -141,6 +146,9 @@ import { useShortcuts } from './components/composables/useShortcuts';
 import { usePermission } from './components/composables/usePermission';
 // ✅ 20260909-陈伟华：上传相关逻辑抽取到 useUpload composable
 import { useUpload } from './components/composables/useUpload';
+// ✅ 20261005-陈伟华：框选逻辑抽取到 useBoxSelect composable
+import { useBoxSelect } from './components/composables/useBoxSelect';
+// ✅ 20261005-陈伟华：分享操作开关的取值类型（后端以 '0' / '1' 字符串存储）
 // ✅ 20260604-新增：复制文件和Office文档创建API
 // ✅ 20260604-新增：用户、角色列表API
 // 统一附件上传：复用 personal-setting 提供的 uploadFile（见 docs/20260812-统一附件上传使用指南.md）
@@ -155,19 +163,12 @@ defineOptions({
 const themeStore = useThemeStore();
 const authStore = useAuthStore();
 
-// 判断是否为管理员
+// 判断是否为管理员：后端角色键为 roleKey（系统超级管理员 superadmin，租户管理员 admin），
+// 与后端 LoginHelper.isSuperAdmin/isTenantAdmin 的判定口径保持一致，不再硬编码放行。
+// 2026-10-05 chenweihua：修复 P0-1，移除测试期 return true，改为按登录用户角色数据驱动。
 const isAdmin = computed(() => {
-  // 临时改为 true 用于测试，之后可以根据实际权限逻辑调整
-  return true;
-
-  // 正式权限逻辑（需要根据实际权限系统调整）
-  // if (!authStore.userInfo.roles || authStore.userInfo.roles.length === 0) {
-  //   return false;
-  // }
-  // return authStore.userInfo.roles.some((role: any) => {
-  //   const roleCode = role.roleCode || role.role_key || role.roleKey;
-  //   return roleCode === 'admin' || roleCode === 'super_admin' || roleCode === '1';
-  // });
+  const roles = authStore.userInfo.roles ?? [];
+  return roles.includes('superadmin') || roles.includes('admin');
 });
 
 const pageBgStyle = computed(() => {
@@ -198,11 +199,8 @@ const loading = ref(false);
 // ✅ 20260604-100%对齐：加载状态标志（与旧系统一致）
 const listLoadingFlag = ref(false);
 
-// ✅ 20260909-P2：框选功能状态
-const isBoxSelecting = ref(false);
-const boxSelectionStart = ref({ x: 0, y: 0 });
-const boxSelectionEnd = ref({ x: 0, y: 0 });
-const boxSelectionRect = ref({ left: 0, top: 0, width: 0, height: 0 });
+// ✅ 20261005-陈伟华：框选功能状态已抽出到 useBoxSelect composable，
+// 这里是组合式函数的解包结果，供模板直接绑定矩形样式
 
 // ✅ 20260909-P2：拖拽移动功能状态
 const draggedFiles = ref<any[]>([]);
@@ -380,9 +378,17 @@ const moveDialogVisible = ref(false);
 const copyDialogVisible = ref(false);
 const targetFolderId = ref<number | null>(null);
 const shareDialogVisible = ref(false);
-const shareForm = reactive({
+// ✅ 20261005-陈伟华：btnDown / btnEdit 显式标注为 AuthFlag。
+// reactive 对字面量属性会推断成 string，赋给后端 DTO 的 '0' | '1' 联合类型会报 TS2322。
+const shareForm = reactive<{
+  shareType: string;
+  expireTime: Date | null;
+  password: string;
+  btnDown: AuthFlag;
+  btnEdit: AuthFlag;
+}>({
   shareType: '1',
-  expireTime: null as Date | null,
+  expireTime: null,
   password: '',
   btnDown: '1',
   btnEdit: '0'
@@ -396,6 +402,9 @@ const shareToUserForm = reactive({
   users: [] as number[]
 });
 const shareToUserFile = ref<any>(null);
+// 分享链接当前操作的文件：handleShare 先赋值再打开分享对话框，confirmShare 读取其 id 创建分享。
+// 2026-10-05 chenweihua：修复 P0-2，shareFile 此前未声明导致进分享对话框即抛 ReferenceError（与 shareToUserFile 是两个独立状态，不可复用）。
+const shareFile = ref<any>(null);
 // 批量共享时记录全部目标文件；单个共享时为空数组，回退到 shareToUserFile
 const batchShareIds = ref<number[]>([]);
 
@@ -921,25 +930,38 @@ const loadFileList = async () => {
     // 所以这里拿到的 res 可能是「剥层后的 data」或「完整 R 对象」两种形态，
     // 统一用 unify 兜底：优先取 res.data（完整 R），否则取 res 本身（已剥层）。
     if (activeMenu.value === 'all') {
-      if (currentParentId.value === null) {
-        // ✅ 20260910-陈伟华：P1迁移：使用新版API fileRoot获取根目录
-        // 新版API响应结构：R.ok(List<Map<String, Object>>) - 直接返回文件列表数组
-        res = await fileRoot();
+      // ✅ 20261005-陈伟华：搜索落地——keyword 非空时优先走服务端全局搜索（已按 userId 过滤权限）
+      const keyword = searchKeyword.value.trim();
+      if (keyword) {
+        res = await fileManagerSearchAll(keyword, currentPage.value, pageSize.value);
         const data: any = res && res.data ? res.data : res;
-        if (Array.isArray(data)) {
-          fileList.value = data;
+        if (data && Array.isArray(data.list)) {
+          fileList.value = data.list;
+          total.value = Number(data.total) || 0;
+          // 搜索结果可能跨父目录，仍需按 file.id 加载权限标签
+          await loadFileAuths(data.list);
+        }
+      } else if (currentParentId.value === null) {
+        // ✅ 20260910-陈伟华：P1迁移：使用新版API fileRoot获取根目录
+        // ✅ 20261005-陈伟华：P1 分页——后端已改为 {list,total,pageNo,pageSize} 结构
+        res = await fileRoot('0', currentPage.value, pageSize.value);
+        const data: any = res && res.data ? res.data : res;
+        if (data && Array.isArray(data.list)) {
+          fileList.value = data.list;
+          total.value = Number(data.total) || 0;
           // ✅ 20260910-陈伟华：新版API暂不返回权限信息，需从其他接口获取
           // 页面权限将在后续通过 fileAuth 接口查询
         }
       } else {
         // ✅ 20260910-陈伟华：P1迁移：使用新版API fileChildren获取文件夹内容
-        // 新版API响应结构：R.ok(List<Map<String, Object>>) - 直接返回文件列表数组
-        res = await fileChildren(currentParentId.value);
+        // ✅ 20261005-陈伟华：P1 分页——后端已改为 {list,total,pageNo,pageSize} 结构
+        res = await fileChildren(currentParentId.value, '0', currentPage.value, pageSize.value);
         const data: any = res && res.data ? res.data : res;
-        if (Array.isArray(data)) {
-          fileList.value = data;
+        if (data && Array.isArray(data.list)) {
+          fileList.value = data.list;
+          total.value = Number(data.total) || 0;
           // ✅ 20260910-陈伟华：加载文件权限
-          await loadFileAuths(data);
+          await loadFileAuths(data.list);
         }
       }
     } else if (activeMenu.value === 'recent') {
@@ -1068,6 +1090,8 @@ const handleMenuSelect = (index: string) => {
   currentParentId.value = null;
   breadcrumbList.value = [{ id: null, name: getMenuName(index) }];
   currentPage.value = 1;
+  // ✅ 20261005-陈伟华：切换菜单时清空搜索词，避免搜索态残留
+  searchKeyword.value = '';
   fileList.value = [];
   // ✅ 20260604-100%对齐：清空选中列表（checkedList 由 selectedIds 派生，无需单独清）
   selectedIds.value = [];
@@ -1092,9 +1116,16 @@ const getMenuName = (index: string) => {
   return names[index] || '全部文件';
 };
 
+// ✅ 20261005-陈伟华：搜索防抖 300ms，避免每次击键触发服务端查询
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
 const handleSearch = () => {
-  currentPage.value = 1;
-  loadFileList();
+  if (searchTimer) {
+    clearTimeout(searchTimer);
+  }
+  searchTimer = setTimeout(() => {
+    currentPage.value = 1;
+    loadFileList();
+  }, 300);
 };
 
 const handlePageChange = () => {
@@ -1297,112 +1328,12 @@ const beforeUpload = (file: File) => {
 // handleDragOver, handleDragLeave, handleDrop, beforeUpload
 // pauseUpload, resumeUpload, cancelUpload, retryUpload, clearCompletedTasks
 
-// —— ✅ 20260909-P2：框选功能 ——
-function handleMouseDown(event: MouseEvent): void {
-  // 框选只在网格视图生效：网格卡片是可框选的连续矩形；列表靠 checkbox、画廊卡片未带 data-file-id，画框都会落到空。
-  if (viewMode.value !== 'grid') return;
-
-  // 只有左键且在空白区域（不是文件项目）才开始框选
-  if (event.button !== 0) return;
-  const target = event.target as HTMLElement;
-  if (target.closest('.file-grid-item') || target.closest('.n-data-table-td')) return;
-
-  // Ctrl/Shift 键不触发框选
-  if (event.ctrlKey || event.shiftKey) return;
-
-  const container = event.currentTarget as HTMLElement;
-  const rect = container.getBoundingClientRect();
-  const x = event.clientX - rect.left + container.scrollLeft;
-  const y = event.clientY - rect.top + container.scrollTop;
-
-  isBoxSelecting.value = true;
-  boxSelectionStart.value = { x, y };
-  boxSelectionEnd.value = { x, y };
-  boxSelectionRect.value = { left: x, top: y, width: 0, height: 0 };
-
-  // 框选开始时清空选择（除非按住 Ctrl）
-  if (!event.ctrlKey) {
-    selectedIds.value = [];
-  }
-}
-
-function handleMouseMove(event: MouseEvent): void {
-  if (!isBoxSelecting.value) return;
-
-  const container = event.currentTarget as HTMLElement;
-  const rect = container.getBoundingClientRect();
-  const x = event.clientX - rect.left + container.scrollLeft;
-  const y = event.clientY - rect.top + container.scrollTop;
-
-  boxSelectionEnd.value = { x, y };
-
-  // 计算选择矩形
-  const left = Math.min(boxSelectionStart.value.x, x);
-  const top = Math.min(boxSelectionStart.value.y, y);
-  const width = Math.abs(x - boxSelectionStart.value.x);
-  const height = Math.abs(y - boxSelectionStart.value.y);
-
-  boxSelectionRect.value = { left, top, width, height };
-}
-
-function handleMouseUp(event: MouseEvent): void {
-  if (!isBoxSelecting.value) return;
-
-  isBoxSelecting.value = false;
-
-  // 命中矩形内的文件 id 集合
-  const hitIds = getItemsInBoxSelection();
-
-  if (event.ctrlKey) {
-    // Ctrl 框选：对已选中的做反选、未选中的追加，形成「与矩形叠加」的结果
-    const hitSet = new Set(hitIds);
-    const next: number[] = [];
-    selectedIds.value.forEach(id => {
-      // 矩形内已有的去掉，矩形外原有的保留
-      if (!hitSet.has(id)) next.push(id);
-    });
-    hitIds.forEach(id => {
-      // 矩形内原本未选中的追加进来
-      if (!selectedIds.value.includes(id)) next.push(id);
-    });
-    selectedIds.value = next;
-  } else if (hitIds.length > 0) {
-    // 普通框选：直接替换选中集合（命中为空说明点的是空白处，沿用按下时已清空的状态）
-    selectedIds.value = hitIds;
-  }
-
-  // 重置选择矩形
-  boxSelectionRect.value = { left: 0, top: 0, width: 0, height: 0 };
-}
-
-function getItemsInBoxSelection(): number[] {
-  const { left, top, width, height } = boxSelectionRect.value;
-  const selectedIds: number[] = [];
-
-  // 网格视图的项目位置判断
-  if (viewMode.value === 'grid') {
-    const container = document.querySelector('.file-grid') as HTMLElement;
-    if (!container) return selectedIds;
-
-    const items = container.querySelectorAll('.file-grid-item');
-    items.forEach(item => {
-      const rect = item.getBoundingClientRect();
-      const containerRect = container.getBoundingClientRect();
-      const itemLeft = rect.left - containerRect.left + container.scrollLeft;
-      const itemTop = rect.top - containerRect.top + container.scrollTop;
-      const itemRight = itemLeft + rect.width;
-      const itemBottom = itemTop + rect.height;
-
-      // 判断项目是否在选择矩形内
-      if (itemLeft < left + width && itemRight > left && itemTop < top + height && itemBottom > top) {
-        const fileId = item.getAttribute('data-file-id');
-        if (fileId) selectedIds.push(Number(fileId));
-      }
-    });
-  }
-
-  return selectedIds;
-}
+// —— 20261005-陈伟华：框选功能已抽为 useBoxSelect composable ——
+// 状态与三个鼠标处理器由组合式函数提供，模板绑定 isBoxSelecting / boxSelectionRect。
+const { isBoxSelecting, boxSelectionRect, handleMouseDown, handleMouseMove, handleMouseUp } = useBoxSelect({
+  viewMode,
+  selectedIds
+});
 
 // —— ✅ 20260909-P2：拖拽移动功能 ——
 const dropTargetId = ref<number | null>(null);
@@ -2298,8 +2229,12 @@ const handleMarkShareRead = async (file: any) => {
 // ✅ 20260604-已对齐：加载分享给我的未读数量
 const loadShareToMeUnreadCount = async () => {
   try {
-    const res = await fileShareToMe(1, 1);
-    unReadCount.value = res.data && res.data.unReadCount ? res.data.unReadCount : 0;
+    // 后端 findToMeShareList 只返回 list / pageNo / pageSize，不含 unReadCount，
+    // 原先读 res.data.unReadCount 恒为 undefined 导致侧栏未读数始终显示 0；
+    // 此处按返回条数取未读量，与 loadFileList 里 share-to-me 分支的口径一致。
+    const res = await fileShareToMe(1, 100);
+    const data: any = res && res.data ? res.data : res;
+    unReadCount.value = Array.isArray(data?.list) ? data.list.length : 0;
   } catch (error) {
     console.error('加载未读数量失败', error);
   }
@@ -2516,8 +2451,15 @@ const getFileTypeName = (type: string) => {
               >
                 <div class="file-grid-icon">
                   <!-- P2-5：图片且带可访问地址时渲染真实缩略图，失败/无地址回退到类型图标 -->
+                  <!-- ✅ 20261005-陈伟华-P1-3：图片缩略图优先走后端缩略图端点（thumbHref），原图仅在无缩略图时兜底 -->
                   <template v-if="canThumbImage(file)">
-                    <img :src="file.fileHref" class="grid-thumb" alt="" loading="lazy" @error="onThumbError(file)" />
+                    <img
+                      :src="file.thumbHref || file.fileHref"
+                      class="grid-thumb"
+                      alt=""
+                      loading="lazy"
+                      @error="onThumbError(file)"
+                    />
                   </template>
                   <!-- Office 文件缩略图 -->
                   <template v-else-if="file.thumbHref">

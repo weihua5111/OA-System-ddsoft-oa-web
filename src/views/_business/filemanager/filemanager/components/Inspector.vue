@@ -18,6 +18,7 @@ import {
   KeyOutline,
   ShareSocialOutline
 } from '@vicons/ionicons5';
+import { formatSize as formatBytes } from '@/utils/format-size';
 import FileIcons from './FileIcons.vue';
 import { normalizeFileIcon } from './fileIconType';
 
@@ -80,11 +81,8 @@ const typeName = computed(() => {
 });
 
 function formatSize(bytes?: number): string {
-  if (!bytes) return '—';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
-  return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`;
+  // 空值用破折号占位：属性面板缺失体积时展示 '—' 比 '0 B' 更贴合「无数据」语义
+  return formatBytes(bytes, { empty: '—' });
 }
 
 function isImage(file: FileItem): boolean {

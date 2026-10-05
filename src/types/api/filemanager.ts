@@ -1,0 +1,177 @@
+/**
+ * 20261005-陈伟华-filemanager 接口契约类型
+ *
+ * 背景：src/service/api/filemanager/index.ts 此前 89 处`request.<any>`，
+ *   返回结构全靠调用方记忆，改后端字段不会有编译错误，类型安全形同虚设。
+ *
+ * 范围：只治API 层（按约定不动前端组件内的 any）。
+ *
+ * 两点口径说明：
+ * 1. 后端列表接口返回 Map<String,Object>，字段由 SQL 的 AS 别名决定，
+ *    这里逐字段对齐 FeFileManagerMapper.xml 的 select 列表；
+ * 2. 后端统一响应体是 {code,msg,data}，但 request 层已解包 data，
+ *    因此这里的类型就是「解包后」的业务载荷，不再套一层 R。
+ */
+
+/** 分页结果：与后端 findFileList / findRootFiles 返回的 Map 键一一对应 */
+export interface PageResult<T> {
+  list: T[];
+  total: number;
+  pageNo: number;
+  pageSize: number;
+}
+
+/**
+ * 文件列表项
+ * 字段对齐 FeFileManagerMapper.xml 的 selectFileList / selectRootFiles 列清单。
+ * 除 id / fileName 等必有字段外，其余字段按后端可空处理统一标可选——
+ * 后端大量字段允许 NULL，标必填会在调用处产生大量假报错。
+ */
+export interface FileListItem {
+  id: number;
+  fileName: string;
+  fileSize?: number | null;
+  /** folder=文件夹，dir=文库栏目，其余为具体文件类型 */
+  fileType?: string;
+  fileSuffix?: string;
+  fileHref?: string;
+  filePath?: string;
+  fileParentId?: number | null;
+  fileFloor?: number | null;
+  fileParentPath?: string | null;
+  versionNum?: number | null;
+  fileNum?: string;
+  libraryFlag?: string;
+  libraryId?: number | null;
+  description?: string;
+  tags?: string;
+  browseCount?: number | null;
+  download?: number | null;
+  file_exists?: number | null;
+  file_exists_check_time?: string;
+  createBy?: string;
+  createTime?: string;
+  updateTime?: string;
+}
+
+/** 文件夹列表项：文件列表项的子集，语义上只取目录相关字段 */
+export type FolderItem = Pick<FileListItem, 'id' | 'fileName' | 'fileParentId' | 'fileFloor'> &
+  Partial<Pick<FileListItem, 'fileType' | 'createTime'>>;
+
+/** 权限位：后端以 '0' / '1' 字符串存储，不是布尔 */
+export type AuthFlag = '0' | '1';
+
+/** 文件授权记录：对齐 fe_file_manager_auth 的权限位列 */
+export interface FileAuthItem {
+  fileId?: number;
+  authType?: string;
+  authObjId?: string;
+  authObjName?: string;
+  authObjType?: string;
+  readAuth?: AuthFlag;
+  downAuth?: AuthFlag;
+  editAuth?: AuthFlag;
+  delAuth?: AuthFlag;
+  createAuth?: AuthFlag;
+  ownerAuth?: AuthFlag;
+}
+
+/** 授权入参：授权接口的请求体 */
+export interface AuthGrant {
+  authObjId: string;
+  authObjName?: string;
+  authObjType?: string;
+  readAuth?: AuthFlag;
+  downAuth?: AuthFlag;
+  editAuth?: AuthFlag;
+  delAuth?: AuthFlag;
+  createAuth?: AuthFlag;
+}
+
+/** 分享记录：对齐 fe_file_manager_share 列表接口返回字段 */
+export interface ShareItem {
+  id: number;
+  shareCode: string;
+  fileId?: number;
+  fileName?: string;
+  shareType?: string;
+  /** 后端已改 BCrypt 存储，列表接口不再回传明文口令 */
+  effectiveTime?: string;
+  expireTime?: string;
+  viewCount?: number | null;
+  btnDown?: AuthFlag;
+  btnEdit?: AuthFlag;
+  btnSaveas?: AuthFlag;
+}
+
+/**
+ * 分享列表分页结果
+ *
+ * 注意：后端 findMyShareList / findToMeShareList 只返回 list / pageNo / pageSize，
+ * **没有 total**（分享总量未做 count 查询）。因此这里不用 PageResult，
+ * 避免调用方误以为total 可用于分页控件而拿到 undefined。
+ */
+export interface SharePage {
+  list: ShareItem[];
+  pageNo: number;
+  pageSize: number;
+}
+
+/** 分享指定的接收人 */
+export interface ShareUser {
+  userId: number | string;
+  userName?: string;
+}
+
+/**
+ * 创建分享的入参
+ * 字段对齐后端 FeFileShareDTO：fileId / fileIds 二者其一，
+ * btnDown / btnEdit / btnSaveas 是分享页可执行的操作开关（'0' / '1'）。
+ */
+export interface ShareCreateParams {
+  fileId?: number;
+  fileIds?: number[];
+  shareType?: string;
+  shareRange?: string;
+  password?: string;
+  effectiveTime?: string;
+  expireTime?: string;
+  btnDown?: AuthFlag;
+  btnEdit?: AuthFlag;
+  btnSaveas?: AuthFlag;
+  shareUsers?: ShareUser[];
+  shareValue?: string;
+}
+
+/** 分享详情：口令校验通过后返回，附带被分享的文件信息 */
+export interface ShareDetail {
+  shareCode?: string;
+  fileName?: string;
+  fileSize?: number | null;
+  fileHref?: string;
+  /** 是否需要口令：false 表示该分享无口令 */
+  needPassword?: boolean;
+}
+
+/** 文件预览信息 */
+export interface FilePreviewInfo {
+  previewUrl?: string;
+  fileType?: string;
+  fileSuffix?: string;
+  /** kkFileView 未启用时为 false，前端据此走下载降级 */
+  kkEnabled?: boolean;
+  message?: string;
+}
+
+/**
+ * 扫描物理文件的结果统计
+ * 字段名对齐 FeFileManagerEnhancedService.scanPhysicalFiles 的返回 Map
+ */
+export interface FileScanResult {
+  totalFiles: number;
+  existingFiles: number;
+  missingFiles: number;
+  errorFiles: number;
+  operator?: string;
+  scanTime?: string;
+}

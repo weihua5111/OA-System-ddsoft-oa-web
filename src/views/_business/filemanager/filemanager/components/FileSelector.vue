@@ -4,6 +4,7 @@ import { useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { Search } from '@element-plus/icons-vue';
 import * as fileApi from '@/service/api/filemanager';
+import { formatSize } from '@/utils/format-size';
 import FileIcons from './FileIcons.vue';
 
 const props = defineProps<{
@@ -290,17 +291,6 @@ const getFileIconColor = (type: string) => {
     default:
       return '#6B7280';
   }
-};
-
-const formatSize = (size: number) => {
-  if (!size) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let i = 0;
-  while (size >= 1024 && i < units.length - 1) {
-    size /= 1024;
-    i++;
-  }
-  return `${size.toFixed(2)} ${units[i]}`;
 };
 
 watch(dialogVisible, val => {

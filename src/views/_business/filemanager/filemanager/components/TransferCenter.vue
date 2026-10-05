@@ -10,6 +10,7 @@ import { computed, ref } from 'vue';
 import { NBadge, NButton, NIcon, NProgress, NScrollbar } from 'naive-ui';
 import { ChevronDownOutline, ChevronUpOutline, CloudUploadOutline, TrashOutline } from '@vicons/ionicons5';
 import type { UploadErrorType, UploadTask } from '@/utils/chunkedUpload';
+import { formatSize as formatBytes } from '@/utils/format-size';
 
 interface Props {
   tasks: UploadTask[];
@@ -37,11 +38,8 @@ const activeCount = computed(() => props.tasks.filter(t => t.status === 'uploadi
 const hasDone = computed(() => props.tasks.some(t => t.status === 'completed' || t.status === 'error'));
 
 function formatSize(bytes: number) {
-  if (!bytes) return '-';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-  return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`;
+  // 传输进度条空间紧凑，沿用 1 位小数；无体积时用 '-' 占位
+  return formatBytes(bytes, { empty: '-', decimals: 1 });
 }
 
 /** 状态文案与进度条配色：错误态单独成色，成功态保持主色避免视觉噪音 */

@@ -1,8 +1,24 @@
 import { request } from '@/service/request';
+import type {
+  AuthGrant,
+  FileAuthItem,
+  FileListItem,
+  FilePreviewInfo,
+  FileScanResult,
+  FolderItem,
+  PageResult,
+  ShareCreateParams,
+  ShareDetail,
+  SharePage
+} from '@/types/api/filemanager';
 
 /**
  * 文件管理 API
- * 20260401-新增：用户文件记录、异步任务、预览功能 */
+ * 20260401-新增：用户文件记录、异步任务、预览功能
+ *
+ * 20261005-chenweihua：治理本层 any，返回结构改用 @/types/api/filemanager 的契约类型。
+ *   未标注的接口返回结构仍不明确，保留 any 并在下方注明原因，不强行猜测契约。
+ */
 
 // ==================== 文件预览 ====================
 
@@ -11,7 +27,7 @@ import { request } from '@/service/request';
  * @param fileId 文件ID
  */
 export const filePreview = (fileId: number | string) => {
-  return request.get<any>(`/file/preview/${fileId}`);
+  return request.get<FilePreviewInfo>(`/file/preview/${fileId}`);
 };
 
 /**
@@ -153,24 +169,43 @@ export const fileManagerSearch = (haoFileManagerId: number | string, fileName: s
   });
 };
 
+// ✅ 20261005-chenweihua：全局文件搜索（真实落地：后端 fe/file-manager/search 已含 userId 权限过滤）
+export const fileManagerSearchAll = (keyword: string, pageNo = 1, pageSize = 20) => {
+  return request.get<PageResult<FileListItem>>('fe/file-manager/search', {
+    params: { keyword, pageNo, pageSize }
+  });
+};
+
 // 文件列表查询
-export const fileList = (data: any) => {
-  return request.post<any>('fe/file-manager/list', data);
+export const fileList = (data: {
+  fileName?: string;
+  fileType?: string;
+  recycleFlag?: string;
+  libraryId?: number;
+  fileParentId?: number;
+  pageNo?: number;
+  pageSize?: number;
+}) => {
+  return request.post<PageResult<FileListItem>>('fe/file-manager/list', data);
 };
 
-// 查询根目录文件
-export const fileRoot = (recycleFlag = '0') => {
-  return request.get<any>('fe/file-manager/root', { params: { recycleFlag } });
+// 查询根目录文件（20261005-陈伟华：P1 分页——后端返回 {list,total,pageNo,pageSize}）
+export const fileRoot = (recycleFlag = '0', pageNo = 1, pageSize = 20) => {
+  return request.get<PageResult<FileListItem>>('fe/file-manager/root', {
+    params: { recycleFlag, pageNo, pageSize }
+  });
 };
 
-// 查询子目录文件
-export const fileChildren = (parentId: number, recycleFlag = '0') => {
-  return request.get<any>('fe/file-manager/children', { params: { parentId, recycleFlag } });
+// 查询子目录文件（20261005-陈伟华：P1 分页——后端返回 {list,total,pageNo,pageSize}）
+export const fileChildren = (parentId: number, recycleFlag = '0', pageNo = 1, pageSize = 20) => {
+  return request.get<PageResult<FileListItem>>('fe/file-manager/children', {
+    params: { parentId, recycleFlag, pageNo, pageSize }
+  });
 };
 
 // 文件详情
 export const fileDetail = (fileId: number) => {
-  return request.get<any>('fe/file-manager/detail', { params: { fileId } });
+  return request.get<FileListItem>('fe/file-manager/detail', { params: { fileId } });
 };
 
 // 创建文件夹
@@ -214,7 +249,7 @@ export const emptyRecycle = () => {
 
 // 移动到回收站（新版参数：fileIds数组）
 export const moveToRecycle = (fileIds: number[]) => {
-  return request.post<any>('fe/file-manager/recycle', fileIds);
+  return request.post<boolean>('fe/file-manager/recycle', fileIds);
 };
 
 // ✅ 20260604-100%对齐：还原文件（新版fileIds参数）
@@ -224,7 +259,7 @@ export const restoreFromRecycle = (data: { fileId: string[] }) => {
 
 // 彻底删除
 export const permanentDelete = (fileIds: number[]) => {
-  return request.post<any>('fe/file-manager/delete', fileIds);
+  return request.post<boolean>('fe/file-manager/delete', fileIds);
 };
 
 // ✅ 20260604-100%对齐：查询回收站列表（旧系统参数格式）
@@ -234,71 +269,71 @@ export const recycleList = (params: { pageNo?: number; pageSize?: number }) => {
 
 // 移动文件
 export const moveFile = (fileId: number, targetParentId?: number) => {
-  return request.post<any>('fe/file-manager/move', null, { params: { fileId, targetParentId } });
+  return request.post<boolean>('fe/file-manager/move', null, { params: { fileId, targetParentId } });
 };
 
 // 更新文件排序
 export const updateSortOrder = (fileId: number, sortOrder: number) => {
-  return request.post<any>('fe/file/operation/update-sort-order', null, { params: { fileId, sortOrder } });
+  return request.post<boolean>('fe/file/operation/update-sort-order', null, { params: { fileId, sortOrder } });
 };
 
 // 重命名文件
 export const renameFile = (fileId: number, newName: string) => {
-  return request.post<any>('fe/file-manager/rename', null, { params: { fileId, newName } });
+  return request.post<boolean>('fe/file-manager/rename', null, { params: { fileId, newName } });
 };
 
 // 查询所有文件夹
 export const fileFolders = () => {
-  return request.get<any>('fe/file-manager/folders');
+  return request.get<FolderItem[]>('fe/file-manager/folders');
 };
 
 // ==================== 文件权限 ====================
 
 // 查询文件权限
 export const fileAuth = (fileId: number) => {
-  return request.get<any>('fe/file-manager/auth', { params: { fileId } });
+  return request.get<FileAuthItem[]>('fe/file-manager/auth', { params: { fileId } });
 };
 
 // 检查文件权限
 export const fileAuthCheck = (fileId: number) => {
-  return request.get<any>('fe/file-manager/auth/check', { params: { fileId } });
+  return request.get<Record<string, string>>('fe/file-manager/auth/check', { params: { fileId } });
 };
 
 // 授权文件权限
-export const fileAuthGrant = (fileId: number, grants: any[]) => {
-  return request.post<any>('fe/file-manager/auth/grant', grants, { params: { fileId } });
+export const fileAuthGrant = (fileId: number, grants: AuthGrant[]) => {
+  return request.post<boolean>('fe/file-manager/auth/grant', grants, { params: { fileId } });
 };
 
 // ==================== 文件分享 ====================
 
-// 创建文件分享
-export const fileShareCreate = (data: any) => {
-  return request.post<any>('fe/file-manager/share/create', data);
+// 创建文件分享：后端返回分享码字符串
+export const fileShareCreate = (data: ShareCreateParams) => {
+  return request.post<string>('fe/file-manager/share/create', data);
 };
 
 // 获取分享内容
 export const fileShareGet = (shareCode: string, password?: string) => {
-  return request.get<any>('fe/file-manager/share/get', { params: { shareCode, password } });
+  return request.get<ShareDetail>('fe/file-manager/share/get', { params: { shareCode, password } });
 };
 
 // 查询我的分享
 export const fileShareMy = (pageNo = 1, pageSize = 20) => {
-  return request.get<any>('fe/file-manager/share/my', { params: { pageNo, pageSize } });
+  return request.get<SharePage>('fe/file-manager/share/my', { params: { pageNo, pageSize } });
 };
 
 // 查询发给我的分享
 export const fileShareToMe = (pageNo = 1, pageSize = 20) => {
-  return request.get<any>('fe/file-manager/share/toMe', { params: { pageNo, pageSize } });
+  return request.get<SharePage>('fe/file-manager/share/toMe', { params: { pageNo, pageSize } });
 };
 
 // 标记分享已读
 export const fileShareRead = (shareId: number) => {
-  return request.post<any>('fe/file-manager/share/read', null, { params: { shareId } });
+  return request.post<boolean>('fe/file-manager/share/read', null, { params: { shareId } });
 };
 
 // 删除分享
 export const fileShareDelete = (shareCode: string) => {
-  return request.post<any>('fe/file-manager/share/delete', null, { params: { shareCode } });
+  return request.post<boolean>('fe/file-manager/share/delete', null, { params: { shareCode } });
 };
 
 // ==================== ✅ 20260604-100%对齐：用户文件记录（API路径与旧系统完全一致） ====================
@@ -315,7 +350,7 @@ export const fileAccessRecord = (fileId: number) => {
 
 // ✅ 20260604-100%对齐：获取收藏文件ID列表（用于前端判断是否已收藏）
 export const fileFavoriteIds = () => {
-  return request.get<any>('/fe/file-manager/favorite/ids');
+  return request.get<Array<number | string>>('/fe/file-manager/favorite/ids');
 };
 
 // ✅ 20260604-100%对齐：获取常用文件（旧系统：/admin/file_record/getFileInCommonUse）
@@ -355,38 +390,18 @@ export const fileCommonUseRemove = (fileId: number) => {
   return request.post<any>('/admin/file_record/common-use/remove', null, { params: { fileId } });
 };
 
-// ==================== 异步任务（删除进度） ====================
-
-// 异步删除
-export const asyncDelete = (fileIds: number[], filePaths?: string[]) => {
-  return request.post<any>('fe/file-manager/async/delete', { fileIds, filePaths });
-};
-
-// 查询删除进度
-export const asyncProgress = (taskId: string) => {
-  return request.get<any>('fe/file-manager/async/progress', { params: { taskId } });
-};
-
-// 取消删除任务
-export const asyncCancel = (taskId: string) => {
-  return request.post<any>('fe/file-manager/async/cancel', null, { params: { taskId } });
-};
-
-// 查询任务列表
-export const asyncTaskList = () => {
-  return request.get<any>('fe/file-manager/async/list');
-};
-
 // ==================== 文件预览 ====================
 
 // 生成预览
 export const filePreviewGenerate = (filePath: string, fileType: string, fileSuffix: string) => {
-  return request.get<any>('fe/file-manager/preview/generate', { params: { filePath, fileType, fileSuffix } });
+  return request.get<FilePreviewInfo>('fe/file-manager/preview/generate', {
+    params: { filePath, fileType, fileSuffix }
+  });
 };
 
 // 获取MIME类型
 export const fileMimeType = (fileSuffix: string) => {
-  return request.get<any>('fe/file-manager/preview/mime-type', { params: { fileSuffix } });
+  return request.get<string>('fe/file-manager/preview/mime-type', { params: { fileSuffix } });
 };
 
 // ==================== 数据类型定义 ====================
@@ -653,7 +668,7 @@ export const integrityRebuildExcelBatch = (data: { fileId: number }) => {
 
 // 扫描物理文件并更新数据库标记
 export const scanPhysicalFiles = () => {
-  return request.post<any>('fe/file-manager/scan-physical-files');
+  return request.post<FileScanResult>('fe/file-manager/scan-physical-files');
 };
 
 // ==================== 分片上传（切片、续点续传） ====================

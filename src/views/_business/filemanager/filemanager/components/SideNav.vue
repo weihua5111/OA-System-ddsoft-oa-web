@@ -21,6 +21,7 @@ import {
   TimeOutline,
   TrashOutline
 } from '@vicons/ionicons5';
+import { formatSize as formatBytes } from '@/utils/format-size';
 
 interface NavItem {
   key: string;
@@ -84,11 +85,8 @@ const groups: NavGroup[] = [
 ];
 
 function formatSize(bytes: number) {
-  if (!bytes) return '0 B';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-  return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`;
+  // 侧边栏汇总行沿用 1 位小数：空间有限，'1.5 GB' 比 '1.50 GB' 更紧凑
+  return formatBytes(bytes, { decimals: 1 });
 }
 
 // 后端暂无容量接口，底部先展示当前视图的统计，避免给出无法核实的配额数字
