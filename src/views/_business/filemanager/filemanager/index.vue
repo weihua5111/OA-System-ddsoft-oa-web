@@ -672,7 +672,7 @@ const tableColumns = computed(() => {
         if (activeMenu.value === 'share-my') {
           moreOptions.push({ label: '取消分享', key: 'cancelShare' });
         }
-        if (activeMenu.value === 'share-to-me' && row.shareFileType === 'folder') {
+        if (activeMenu.value === 'share-to-me' && row.shareFileType === 'dir') {
           moreOptions.push({ label: '标记已读', key: 'markRead' });
         }
 
@@ -2699,7 +2699,7 @@ const getFileTypeName = (type: string) => {
               </div>
               <!-- ✅ 20260604-已对齐：右键菜单-分享给我的-标记已读 -->
               <div
-                v-if="activeMenu === 'share-to-me' && contextMenuFile && contextMenuFile.shareFileType === 'folder'"
+                v-if="activeMenu === 'share-to-me' && contextMenuFile && contextMenuFile.shareFileType === 'dir'"
                 class="context-menu-item"
                 @click="handleMarkShareRead(contextMenuFile)"
               >
