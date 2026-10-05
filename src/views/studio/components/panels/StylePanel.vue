@@ -33,8 +33,8 @@ import GradientEditor from '../commons/GradientEditor.vue';
 import NumberField from '../commons/NumberField.vue';
 import type { TokenBinding } from '../../types/token';
 import { hidesFill, hidesRadius } from '../../core/specific/read';
-import FramePresetPicker from './FramePresetPicker.vue';
 import { PATTERN_PRESETS } from '../../assets/patterns';
+import FramePresetPicker from './FramePresetPicker.vue';
 import TokenBindField from './TokenBindField.vue';
 
 defineOptions({ name: 'StudioStylePanel' });
@@ -609,49 +609,48 @@ function toggleAspectLock() {
       <span class="studio-attr-section__label">位置</span>
     </button>
     <template v-if="!collapsed.position">
-    <div class="studio-prop--duo">
-      <NumberField
-        label="X 轴"
-        :model-value="view.left"
-        :mixed="view.leftMixed"
-        @commit="onPositionCommit('left', $event)"
-        @adjust="onGeomAdjust('left', $event)"
-      />
-      <NumberField
-        label="Y 轴"
-        :model-value="view.top"
-        :mixed="view.topMixed"
-        @commit="onPositionCommit('top', $event)"
-        @adjust="onGeomAdjust('top', $event)"
-      />
-    </div>
-    <div class="studio-prop studio-prop--rotate-row">
-      <NumberField
-        label="旋转"
-        :model-value="view.rotate"
-        :mixed="view.rotateMixed"
-        @commit="onRotateCommit"
-        @adjust="onGeomAdjust('rotate', $event)"
-      />
-      <button type="button" class="studio-icon-btn" title="逆时针旋转 90°" @click="rotateBy(-90)">
-        <span class="i-lucide-rotate-ccw" />
-      </button>
-      <button type="button" class="studio-icon-btn" title="顺时针旋转 90°" @click="rotateBy(90)">
-        <span class="i-lucide-rotate-cw" />
-      </button>
-    </div>
-    <div class="studio-prop">
-      <span class="studio-prop__label">翻转</span>
-      <div class="studio-prop__body">
-        <button type="button" class="studio-icon-btn" title="水平翻转" @click="flip('horizontal')">
-          <span class="i-lucide-flip-horizontal-2" />
+      <div class="studio-prop--duo">
+        <NumberField
+          label="X 轴"
+          :model-value="view.left"
+          :mixed="view.leftMixed"
+          @commit="onPositionCommit('left', $event)"
+          @adjust="onGeomAdjust('left', $event)"
+        />
+        <NumberField
+          label="Y 轴"
+          :model-value="view.top"
+          :mixed="view.topMixed"
+          @commit="onPositionCommit('top', $event)"
+          @adjust="onGeomAdjust('top', $event)"
+        />
+      </div>
+      <div class="studio-prop studio-prop--rotate-row">
+        <NumberField
+          label="旋转"
+          :model-value="view.rotate"
+          :mixed="view.rotateMixed"
+          @commit="onRotateCommit"
+          @adjust="onGeomAdjust('rotate', $event)"
+        />
+        <button type="button" class="studio-icon-btn" title="逆时针旋转 90°" @click="rotateBy(-90)">
+          <span class="i-lucide-rotate-ccw" />
         </button>
-        <button type="button" class="studio-icon-btn" title="垂直翻转" @click="flip('vertical')">
-          <span class="i-lucide-flip-vertical-2" />
+        <button type="button" class="studio-icon-btn" title="顺时针旋转 90°" @click="rotateBy(90)">
+          <span class="i-lucide-rotate-cw" />
         </button>
       </div>
-    </div>
-
+      <div class="studio-prop">
+        <span class="studio-prop__label">翻转</span>
+        <div class="studio-prop__body">
+          <button type="button" class="studio-icon-btn" title="水平翻转" @click="flip('horizontal')">
+            <span class="i-lucide-flip-horizontal-2" />
+          </button>
+          <button type="button" class="studio-icon-btn" title="垂直翻转" @click="flip('vertical')">
+            <span class="i-lucide-flip-vertical-2" />
+          </button>
+        </div>
+      </div>
     </template>
 
     <!-- ===== 尺寸 ===== -->
@@ -662,36 +661,36 @@ function toggleAspectLock() {
       <span class="studio-attr-section__label">尺寸</span>
     </button>
     <template v-if="!collapsed.dimension">
-    <div class="studio-prop--duo">
-      <NumberField
-        label="宽"
-        :model-value="view.width"
-        :mixed="view.widthMixed"
-        :min="1"
-        @commit="onDimensionCommit('width', $event)"
-        @adjust="onGeomAdjust('width', $event)"
-      />
-      <NumberField
-        label="高"
-        :model-value="view.height"
-        :mixed="view.heightMixed"
-        :min="1"
-        @commit="onDimensionCommit('height', $event)"
-        @adjust="onGeomAdjust('height', $event)"
-      />
-      <button
-        type="button"
-        class="studio-icon-btn studio-field__action"
-        :class="{ 'is-active': view.aspectLock }"
-        :aria-pressed="view.aspectLock"
-        :title="view.aspectLock ? '解除宽高比锁定' : '锁定宽高比'"
-        @click="toggleAspectLock"
-      >
-        <span :class="view.aspectLock ? 'i-lucide-link' : 'i-lucide-unlink'" />
-      </button>
-    </div>
-    <!-- P1-T26-12：仅 Frame / frameBoard 显示设备预设库 -->
-    <FramePresetPicker />
+      <div class="studio-prop--duo">
+        <NumberField
+          label="宽"
+          :model-value="view.width"
+          :mixed="view.widthMixed"
+          :min="1"
+          @commit="onDimensionCommit('width', $event)"
+          @adjust="onGeomAdjust('width', $event)"
+        />
+        <NumberField
+          label="高"
+          :model-value="view.height"
+          :mixed="view.heightMixed"
+          :min="1"
+          @commit="onDimensionCommit('height', $event)"
+          @adjust="onGeomAdjust('height', $event)"
+        />
+        <button
+          type="button"
+          class="studio-icon-btn studio-field__action"
+          :class="{ 'is-active': view.aspectLock }"
+          :aria-pressed="view.aspectLock"
+          :title="view.aspectLock ? '解除宽高比锁定' : '锁定宽高比'"
+          @click="toggleAspectLock"
+        >
+          <span :class="view.aspectLock ? 'i-lucide-link' : 'i-lucide-unlink'" />
+        </button>
+      </div>
+      <!-- P1-T26-12：仅 Frame / frameBoard 显示设备预设库 -->
+      <FramePresetPicker />
     </template>
 
     <!-- ===== 外观 ===== -->
@@ -702,83 +701,89 @@ function toggleAspectLock() {
       <span class="studio-attr-section__label">外观</span>
     </button>
     <template v-if="!collapsed.appearance">
-    <div v-if="showRadius" class="studio-prop">
-      <span class="studio-prop__label">圆角</span>
-      <div class="studio-prop__body">
-        <button
-          type="button"
-          class="studio-icon-btn"
-          :class="[{ 'is-active': radiusLinked }]"
-          :aria-pressed="radiusLinked"
-          title="统一/独立圆角"
-          @click="radiusLinked = !radiusLinked"
-        >
-          <span :class="radiusLinked ? 'i-lucide-link' : 'i-lucide-unlink'" />
-        </button>
-        <template v-if="radiusLinked">
-          <input class="studio-range" type="range" min="0" max="200" :value="radiusAll" @input="onRadiusAll" />
-          <input class="studio-input studio-input--num" type="number" min="0" :value="radiusAll" @input="onRadiusAll" />
-        </template>
-        <template v-else>
-          <div class="studio-radius-grid">
+      <div v-if="showRadius" class="studio-prop">
+        <span class="studio-prop__label">圆角</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-icon-btn"
+            :class="[{ 'is-active': radiusLinked }]"
+            :aria-pressed="radiusLinked"
+            title="统一/独立圆角"
+            @click="radiusLinked = !radiusLinked"
+          >
+            <span :class="radiusLinked ? 'i-lucide-link' : 'i-lucide-unlink'" />
+          </button>
+          <template v-if="radiusLinked">
+            <input class="studio-range" type="range" min="0" max="200" :value="radiusAll" @input="onRadiusAll" />
             <input
               class="studio-input studio-input--num"
               type="number"
               min="0"
-              :value="radiusArray[0]"
-              title="左上"
-              @input="onRadiusCorner(0, $event)"
+              :value="radiusAll"
+              @input="onRadiusAll"
             />
-            <input
-              class="studio-input studio-input--num"
-              type="number"
-              min="0"
-              :value="radiusArray[1]"
-              title="右上"
-              @input="onRadiusCorner(1, $event)"
-            />
-            <input
-              class="studio-input studio-input--num"
-              type="number"
-              min="0"
-              :value="radiusArray[2]"
-              title="右下"
-              @input="onRadiusCorner(2, $event)"
-            />
-            <input
-              class="studio-input studio-input--num"
-              type="number"
-              min="0"
-              :value="radiusArray[3]"
-              title="左下"
-              @input="onRadiusCorner(3, $event)"
-            />
-          </div>
-        </template>
+          </template>
+          <template v-else>
+            <div class="studio-radius-grid">
+              <input
+                class="studio-input studio-input--num"
+                type="number"
+                min="0"
+                :value="radiusArray[0]"
+                title="左上"
+                @input="onRadiusCorner(0, $event)"
+              />
+              <input
+                class="studio-input studio-input--num"
+                type="number"
+                min="0"
+                :value="radiusArray[1]"
+                title="右上"
+                @input="onRadiusCorner(1, $event)"
+              />
+              <input
+                class="studio-input studio-input--num"
+                type="number"
+                min="0"
+                :value="radiusArray[2]"
+                title="右下"
+                @input="onRadiusCorner(2, $event)"
+              />
+              <input
+                class="studio-input studio-input--num"
+                type="number"
+                min="0"
+                :value="radiusArray[3]"
+                title="左下"
+                @input="onRadiusCorner(3, $event)"
+              />
+            </div>
+          </template>
+        </div>
       </div>
-    </div>
-    <TokenBindField
-      v-if="showRadius"
-      field="radiusTokenId"
-      label="圆角变量"
-      :token-types="['radius', 'number', 'spacing']"
-    />
-    <TokenBindField field="spacingTokenId" label="间距变量" :token-types="['spacing', 'number']" />
-    <div class="studio-prop">
-      <span class="studio-prop__label">不透明度</span>
-      <div class="studio-prop__body">
-        <input class="studio-range" type="range" min="0" max="100" :value="opacityPercent" @input="onOpacity" />
-        <input
-          class="studio-input studio-input--num"
-          type="number"
-          min="0"
-          max="100"
-          :value="opacityPercent"
-          @input="onOpacity"
-        />
+      <TokenBindField
+        v-if="showRadius"
+        field="radiusTokenId"
+        label="圆角变量"
+        :token-types="['radius', 'number', 'spacing']"
+      />
+      <TokenBindField field="spacingTokenId" label="间距变量" :token-types="['spacing', 'number']" />
+      <div class="studio-prop">
+        <span class="studio-prop__label">不透明度</span>
+        <div class="studio-prop__body">
+          <input class="studio-range" type="range" min="0" max="100" :value="opacityPercent" @input="onOpacity" />
+          <input
+            class="studio-input studio-input--num"
+            type="number"
+            min="0"
+            max="100"
+            :value="opacityPercent"
+            @input="onOpacity"
+          />
+        </div>
       </div>
     </template>
-    </div>
 
     <!-- ===== 填充 ===== -->
     <template v-if="showFill">
@@ -803,93 +808,93 @@ function toggleAspectLock() {
           </button>
         </div>
 
-      <TokenBindField field="fillTokenId" />
-      <template v-if="fillType === 'solid' && !boundToken('fillTokenId')">
-        <ColorPicker
-          label=""
-          :model-value="solidColor"
-          :opacity="solidOpacity"
-          :contrast-against="view.color || undefined"
-          @update:model-value="onSolidColor"
-          @update:opacity="onSolidOpacity"
-        />
-      </template>
-      <template v-else-if="linearFill">
-        <GradientEditor
-          mode="linear"
-          :model-value="linearFill.stops"
-          :angle="linearFill.angle"
-          @update:model-value="onStops"
-          @update:angle="onAngle"
-        />
-      </template>
-      <template v-else-if="radialFill">
-        <GradientEditor mode="radial" :model-value="radialFill.stops" @update:model-value="onStops" />
-      </template>
-      <template v-else-if="imageFill">
-        <div class="studio-prop studio-prop--block">
-          <span class="studio-prop__label">预设图案</span>
-          <div class="studio-prop__body">
-            <div class="studio-pattern-grid">
-              <button
-                v-for="preset in PATTERN_PRESETS"
-                :key="preset.name"
-                class="studio-pattern-grid__item"
-                :class="{ 'is-active': imageFill.url === preset.url }"
-                type="button"
-                :title="preset.name"
-                @click="applyPattern(preset.url)"
-              >
-                <img :src="preset.url" :alt="preset.name" />
-              </button>
+        <TokenBindField field="fillTokenId" />
+        <template v-if="fillType === 'solid' && !boundToken('fillTokenId')">
+          <ColorPicker
+            label=""
+            :model-value="solidColor"
+            :opacity="solidOpacity"
+            :contrast-against="view.color || undefined"
+            @update:model-value="onSolidColor"
+            @update:opacity="onSolidOpacity"
+          />
+        </template>
+        <template v-else-if="linearFill">
+          <GradientEditor
+            mode="linear"
+            :model-value="linearFill.stops"
+            :angle="linearFill.angle"
+            @update:model-value="onStops"
+            @update:angle="onAngle"
+          />
+        </template>
+        <template v-else-if="radialFill">
+          <GradientEditor mode="radial" :model-value="radialFill.stops" @update:model-value="onStops" />
+        </template>
+        <template v-else-if="imageFill">
+          <div class="studio-prop studio-prop--block">
+            <span class="studio-prop__label">预设图案</span>
+            <div class="studio-prop__body">
+              <div class="studio-pattern-grid">
+                <button
+                  v-for="preset in PATTERN_PRESETS"
+                  :key="preset.name"
+                  class="studio-pattern-grid__item"
+                  :class="{ 'is-active': imageFill.url === preset.url }"
+                  type="button"
+                  :title="preset.name"
+                  @click="applyPattern(preset.url)"
+                >
+                  <img :src="preset.url" :alt="preset.name" />
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-        <div class="studio-prop">
-          <span class="studio-prop__label">图片链接</span>
-          <div class="studio-prop__body">
-            <input
-              class="studio-input"
-              :value="imageFill.url"
-              placeholder="粘贴图片链接"
-              spellcheck="false"
-              @change="onFillUrl"
-            />
+          <div class="studio-prop">
+            <span class="studio-prop__label">图片链接</span>
+            <div class="studio-prop__body">
+              <input
+                class="studio-input"
+                :value="imageFill.url"
+                placeholder="粘贴图片链接"
+                spellcheck="false"
+                @change="onFillUrl"
+              />
+            </div>
           </div>
-        </div>
-        <div class="studio-prop">
-          <span class="studio-prop__label">适配</span>
-          <div class="studio-prop__body">
-            <select class="studio-select" :value="imageFill.fit" @change="onFillFit">
-              <option v-for="option in FIT_OPTIONS" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </option>
-            </select>
+          <div class="studio-prop">
+            <span class="studio-prop__label">适配</span>
+            <div class="studio-prop__body">
+              <select class="studio-select" :value="imageFill.fit" @change="onFillFit">
+                <option v-for="option in FIT_OPTIONS" :key="option.value" :value="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
+            </div>
           </div>
-        </div>
-        <div v-if="imageFill.fit === 'tile'" class="studio-prop">
-          <span class="studio-prop__label">拼贴方向</span>
-          <div class="studio-prop__body">
-            <select class="studio-select" :value="imageFill.repeat ?? 'repeat'" @change="onFillRepeat">
-              <option v-for="option in REPEAT_OPTIONS" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </option>
-            </select>
+          <div v-if="imageFill.fit === 'tile'" class="studio-prop">
+            <span class="studio-prop__label">拼贴方向</span>
+            <div class="studio-prop__body">
+              <select class="studio-select" :value="imageFill.repeat ?? 'repeat'" @change="onFillRepeat">
+                <option v-for="option in REPEAT_OPTIONS" :key="option.value" :value="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
+            </div>
           </div>
-        </div>
-        <div class="studio-prop">
-          <span class="studio-prop__label">不透明度</span>
-          <div class="studio-prop__body">
-            <input
-              class="studio-range"
-              type="range"
-              min="0"
-              max="100"
-              :value="Math.round((imageFill.opacity ?? 1) * 100)"
-              @input="onFillOpacity"
-            />
+          <div class="studio-prop">
+            <span class="studio-prop__label">不透明度</span>
+            <div class="studio-prop__body">
+              <input
+                class="studio-range"
+                type="range"
+                min="0"
+                max="100"
+                :value="Math.round((imageFill.opacity ?? 1) * 100)"
+                @input="onFillOpacity"
+              />
+            </div>
           </div>
-        </div>
         </template>
       </template>
     </template>
@@ -902,71 +907,77 @@ function toggleAspectLock() {
       <span class="studio-attr-section__label">描边</span>
     </button>
     <template v-if="!collapsed.stroke">
-    <div class="studio-btn-row">
-      <button type="button" class="studio-chip" :class="[{ 'is-active': strokeOn }]" @click="toggleStroke(!strokeOn)">
-        :aria-pressed="strokeOn"
-        <span :class="strokeOn ? 'i-lucide-check' : 'i-lucide-ban'" />
-        <span>{{ strokeOn ? '开启' : '无' }}</span>
-      </button>
-      <button
-        type="button"
-        class="studio-chip"
-        :class="[{ 'is-active': (stroke?.dash?.length ?? 0) > 0 }]"
-        :disabled="!strokeOn"
-        @click="patchStroke({ dash: (stroke?.dash?.length ?? 0) > 0 ? [] : [6, 4] })"
-      >
-        <span class="i-lucide-minus" />
-        <span>虚线</span>
-      </button>
-    </div>
-    <template v-if="strokeOn">
-      <div class="studio-prop">
-        <span class="studio-prop__label">粗细</span>
-        <div class="studio-prop__body">
-          <input
-            class="studio-input studio-input--num"
-            type="number"
-            min="0"
-            step="0.5"
-            :value="stroke?.width ?? 1"
-            @input="onStrokeWidth"
-          />
-        </div>
+      <div class="studio-btn-row">
+        <button
+          type="button"
+          class="studio-chip"
+          :class="[{ 'is-active': strokeOn }]"
+          :aria-pressed="strokeOn"
+          @click="toggleStroke(!strokeOn)"
+        >
+          <span :class="strokeOn ? 'i-lucide-check' : 'i-lucide-ban'" />
+          <span>{{ strokeOn ? '开启' : '无' }}</span>
+        </button>
+        <button
+          type="button"
+          class="studio-chip"
+          :class="[{ 'is-active': (stroke?.dash?.length ?? 0) > 0 }]"
+          :disabled="!strokeOn"
+          @click="patchStroke({ dash: (stroke?.dash?.length ?? 0) > 0 ? [] : [6, 4] })"
+        >
+          <span class="i-lucide-minus" />
+          <span>虚线</span>
+        </button>
       </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">位置</span>
-        <div class="studio-prop__body">
-          <select
-            class="studio-select"
-            :value="stroke?.align ?? 'center'"
-            @change="patchStroke({ align: ($event.target as HTMLSelectElement).value as any })"
-          >
-            <option value="inside">内侧</option>
-            <option value="center">居中</option>
-            <option value="outside">外侧</option>
-          </select>
+      <template v-if="strokeOn">
+        <div class="studio-prop">
+          <span class="studio-prop__label">粗细</span>
+          <div class="studio-prop__body">
+            <input
+              class="studio-input studio-input--num"
+              type="number"
+              min="0"
+              step="0.5"
+              :value="stroke?.width ?? 1"
+              @input="onStrokeWidth"
+            />
+          </div>
         </div>
-      </div>
-      <div v-if="showLineJoin" class="studio-prop">
-        <span class="studio-prop__label">拐角</span>
-        <div class="studio-prop__body">
-          <select class="studio-select" :value="stroke?.lineJoin ?? 'round'" @change="onLineJoin">
-            <option v-for="option in LINE_JOIN_OPTIONS" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
+        <div class="studio-prop">
+          <span class="studio-prop__label">位置</span>
+          <div class="studio-prop__body">
+            <select
+              class="studio-select"
+              :value="stroke?.align ?? 'center'"
+              @change="patchStroke({ align: ($event.target as HTMLSelectElement).value as any })"
+            >
+              <option value="inside">内侧</option>
+              <option value="center">居中</option>
+              <option value="outside">外侧</option>
+            </select>
+          </div>
         </div>
-      </div>
-      <TokenBindField field="strokeTokenId" />
-      <ColorPicker
-        v-if="!boundToken('strokeTokenId')"
-        label=""
-        allow-gradient
-        :model-value="stroke?.color ?? '#d9d9d9'"
-        :paint="stroke?.paint"
-        @update:model-value="patchStroke({ color: $event })"
-        @update:paint="onStrokePaint"
-      />
+        <div v-if="showLineJoin" class="studio-prop">
+          <span class="studio-prop__label">拐角</span>
+          <div class="studio-prop__body">
+            <select class="studio-select" :value="stroke?.lineJoin ?? 'round'" @change="onLineJoin">
+              <option v-for="option in LINE_JOIN_OPTIONS" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+          </div>
+        </div>
+        <TokenBindField field="strokeTokenId" />
+        <ColorPicker
+          v-if="!boundToken('strokeTokenId')"
+          label=""
+          allow-gradient
+          :model-value="stroke?.color ?? '#d9d9d9'"
+          :paint="stroke?.paint"
+          @update:model-value="patchStroke({ color: $event })"
+          @update:paint="onStrokePaint"
+        />
+      </template>
     </template>
 
     <!-- ===== 效果（阴影）；便签走 StickySection 三档，此处隐藏细调。20260923-chenweihua ===== -->
@@ -979,8 +990,13 @@ function toggleAspectLock() {
       </button>
       <template v-if="!collapsed.effect">
         <div class="studio-btn-row">
-          <button type="button" class="studio-chip" :class="[{ 'is-active': shadowOn }]" @click="toggleShadow(!shadowOn)">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="[{ 'is-active': shadowOn }]"
             :aria-pressed="shadowOn"
+            @click="toggleShadow(!shadowOn)"
+          >
             <span :class="shadowOn ? 'i-lucide-check' : 'i-lucide-ban'" />
             <span>投影</span>
           </button>
