@@ -115,6 +115,14 @@ export interface SharePage {
   list: ShareItem[];
   pageNo: number;
   pageSize: number;
+  /**
+   * 发给我的分享中的未读条数（全量统计，不受当前页影响）。
+   * 由后端 countUnReadToMeShare 按 read_flag='0' 统计。
+   * 仅「分享给我的」接口返回，「我分享的」接口无此字段。
+   */
+  unReadCount?: number;
+  /** 是否存在未读分享，等价于 unReadCount > 0 */
+  hasUnRead?: boolean;
 }
 
 /** 分享指定的接收人 */

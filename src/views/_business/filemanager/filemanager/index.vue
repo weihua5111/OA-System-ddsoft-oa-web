@@ -1022,11 +1022,16 @@ const loadFileList = async () => {
         // 分离未读文件夹并更新未读数量
         unReadDirList.value = [];
         list.forEach((item: any) => {
-          if (item.shareFileType === 'folder' && !item.readFlag) {
+          // read_flag 是 char('0'/'1')，而 JS 里非空字符串都为真，
+          // 用 !item.readFlag 判断会把未读('0')也判成已读；null 视为未读。
+          const isUnRead = item.readFlag !== '1';
+          if (item.shareFileType === 'dir' && isUnRead) {
             unReadDirList.value.push(item);
           }
         });
-        unReadCount.value = data.hasUnRead === 'true' ? unReadDirList.value.length : 0;
+        // hasUnRead 后端返回的是布尔值（Map#put("hasUnRead", boolean)），
+        // 原先按字符串 'true' 比较，条件恒为 false，未读角标永远是 0。
+        unReadCount.value = data.hasUnRead ? unReadDirList.value.length : 0;
       }
     }
   } catch (error: any) {
@@ -2229,12 +2234,12 @@ const handleMarkShareRead = async (file: any) => {
 // ✅ 20260604-已对齐：加载分享给我的未读数量
 const loadShareToMeUnreadCount = async () => {
   try {
-    // 后端 findToMeShareList 只返回 list / pageNo / pageSize，不含 unReadCount，
-    // 原先读 res.data.unReadCount 恒为 undefined 导致侧栏未读数始终显示 0；
-    // 此处按返回条数取未读量，与 loadFileList 里 share-to-me 分支的口径一致。
-    const res = await fileShareToMe(1, 100);
+    // 未读数由后端 countUnReadToMeShare 统计（read_flag='0'），全量而非当前页。
+    // 早前这里读的是后端从不返回的 unReadCount，退化成用 list.length 顶替，
+    // 侧栏角标实际显示的是「分享记录总数」，翻页与标记已读后都不准确。
+    const res = await fileShareToMe(1, 1);
     const data: any = res && res.data ? res.data : res;
-    unReadCount.value = Array.isArray(data?.list) ? data.list.length : 0;
+    unReadCount.value = Number(data?.unReadCount) || 0;
   } catch (error) {
     console.error('加载未读数量失败', error);
   }
