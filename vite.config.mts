@@ -46,6 +46,14 @@ const fcUtilsAlias = {};
 //   由下方 resolve.alias 以正则精确匹配挂载，完整理由见 build/shims/stream.js。
 const streamShim = path.resolve(__dirname, 'build/shims/stream.js');
 
+// 20261005-陈伟华-@napi-rs/canvas 的浏览器端空 shim：@open-file-viewer/core →
+//   emf-converter 在 Node 侧动态 import 它渲染 EMF/WMF，浏览器环境（存在 document /
+//   OffscreenCanvas）根本不会执行该 import；Rollup 构建期静态追踪到这个动态 import
+//   时却会解析该包并因内部 require('https') 报
+//   "Failed to resolve entry for package https" 中断整站构建。
+//   指向空 shim 后构建期不再解析原生模块，运行期不受影响，完整理由见 build/shims/napi-canvas.js。
+const napiCanvasShim = path.resolve(__dirname, 'build/shims/napi-canvas.js');
+
 export default defineConfig(configEnv => {
   const viteEnv = loadEnv(configEnv.mode, process.cwd()) as unknown as Env.ImportMeta;
 
@@ -179,6 +187,13 @@ export default defineConfig(configEnv => {
         { find: /^stream$/, replacement: streamShim },
         { find: /^stream\/web$/, replacement: streamShim },
         { find: /^stream\/consumers$/, replacement: streamShim },
+        // 20261005-陈伟华-@napi-rs/canvas 浏览器端空 shim：@open-file-viewer/core →
+        //   emf-converter 仅 Node 侧动态 import 它（浏览器有 OffscreenCanvas/document 时
+        //   直接返回 null 不执行该 import），Rollup 静态追踪动态 import 仍会解析并转换
+        //   其 CJS 代码，命中内部 require('https') 报
+        //   "Failed to resolve entry for package https" 中断整站构建。alias 到空 shim
+        //   后：构建期不再解析原生模块；运行期浏览器分支本就不触达，无任何行为变化。
+        { find: /^@napi-rs\/canvas$/, replacement: napiCanvasShim },
         ...Object.entries(fcUtilsAlias).map(([find, replacement]) => ({ find, replacement }))
       ]
     },
@@ -393,6 +408,12 @@ export default defineConfig(configEnv => {
       sourcemap: configEnv.command === 'build' && viteEnv.VITE_SOURCE_MAP === 'Y',
       commonjsOptions: {
         ignoreTryCatch: false
+        // 20261005-陈伟华-@napi-rs/canvas 曾在下方 exclude 用字符串 '@napi-rs/canvas' 排除，
+        //   实测不生效：@rollup/plugin-commonjs 的 exclude 按绝对路径/glob 匹配，
+        //   命中不了 pnpm 物理路径 node_modules/.pnpm/@napi-rs+canvas@*，Rollup 仍解析该包报
+        //   "Failed to resolve entry for package https"。
+        //   真正解法是上方 resolve.alias 把 /^@napi-rs\/canvas$/ 指向空 shim
+        //   （build/shims/napi-canvas.js），构建期不再解析原生模块，浏览器运行期也不受影响。
       },
       // 20260409-架构优化-代码分割：大型依赖单独分包，减少首屏加载体积
       // 20260822-性能优化：对象式 manualChunks 升级为函数式。
