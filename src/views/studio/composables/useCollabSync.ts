@@ -4,7 +4,6 @@
  */
 
 import { type Ref, onScopeDispose, ref, shallowRef, watch } from 'vue';
-import { useAuthStore } from '@/store/modules/auth';
 import { nextId } from '../core/id';
 import { MAX_ZOOM, MIN_ZOOM } from '../core/constants';
 import { clamp } from '../core/geometry';
@@ -92,8 +91,22 @@ let viewRaf = 0;
 /** 指针最新采样点与合帧句柄：快速移动时只发最新位置，中间帧直接丢。20261001-chenweihua */
 let cursorPending: { x: number; y: number; pageId: string } | null = null;
 let cursorRaf = 0;
-/** 显示名是否已从登录态取过，避免每次移动都读一遍 store */
-let selfNameReady = false;
+/**
+ * 本机显示名的取值方式，由编辑器注入（见 setCollabSelfNameResolver）。
+ * 未注入时返回占位名，只读预览走的就是这条路径。20261006-chenweihua
+ */
+let selfNameResolver: (() => string) | null = null;
+
+/**
+ * 注入显示名取值方式。
+ *
+ * 这里刻意不直接 import 用户 store：store 会连带全站 API、路由表与 IM WebSocket，
+ * 而只读预览只需要 CanvasDom 的光标渲染，却被迫下载 227 个无关模块（实测 4.07MB，
+ * 占预览依赖图 45%）。注入后这条边只在编辑器侧存在。20261006-chenweihua
+ */
+export function setCollabSelfNameResolver(fn: (() => string) | null) {
+  selfNameResolver = fn;
+}
 
 function selfId(): string {
   if (cachedSelfId) return cachedSelfId;
@@ -107,19 +120,22 @@ function selfId(): string {
  * 20261001-chenweihua：原来固定写「我」，握手时又把它当用户名传给服务端，
  * 服务端再广播回来，于是所有人的光标标签都显示成「我」（截图里那个橙色「我」
  * 就是别的协作者）。登录态拿不到时（分享链接的游客）才退回占位名。
+ *
+ * 20261006-chenweihua：每次都问一次取值器，不再「取过就固化」。协作启动时
+ * 登录态未必已就绪，固化会让占位名一直留到会话结束；取值器只是读一次已有对象，
+ * 开销可忽略，去掉缓存也就不必再约束「注入必须早于首次调用」这个顺序。
  */
 export function ensureSelfName(): string {
-  if (selfNameReady) return collabSelf.value.name;
-  selfNameReady = true;
   let name = '';
   try {
-    const user = useAuthStore().userInfo?.user;
-    name = String(user?.nickName || user?.userName || '').trim();
+    name = String(selfNameResolver?.() ?? '').trim();
   } catch {
     // 登录态不可用（未安装 pinia / 接口异常）时保持占位名，不影响协作本身
     name = '';
   }
-  if (name) collabSelf.value = { ...collabSelf.value, name };
+  if (name && name !== collabSelf.value.name) {
+    collabSelf.value = { ...collabSelf.value, name };
+  }
   return collabSelf.value.name;
 }
 

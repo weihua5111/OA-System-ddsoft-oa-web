@@ -1,6 +1,10 @@
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { BACKEND_ERROR_CODE, createAxiosConfig, createFlatRequest } from '@sa/axios';
-import { useAuthStore } from '@/store/modules/auth';
+// 20261006-chenweihua：这里刻意不静态 import 用户 store。
+// 请求封装是全站所有请求的必经之路，一旦静态依赖它，用户 store 就会把整站 API、
+// 路由表、IM WebSocket 一起拖进每个页面的依赖图——实测只读预览为此多加载
+// 225 个模块 / 4.03MB（占 45%）。需要清会话时改为按路径动态引入（见下方三处），
+// 那时应用早已加载完毕，模块已在内存，取用没有额外等待。
 import { getToken } from '@/store/modules/auth/shared';
 import { localStg, sessionStg } from '@/utils/storage';
 import { getServiceBaseURL } from '@/utils/service';
@@ -163,21 +167,21 @@ export const request = createFlatRequest(
       // 20260723-增强：fallback 到 sso_user（utils/sso 的 getLoginUser），登录态健壮性兜底。
       // 场景：刚刷新页面 / SSO 异步回填 userInfo 时拦截器可能拿不到 userId，
       // 但 SSO localStorage 里的 sso_user 永远有。
+      //
+      // 20261006-chenweihua：去掉「先读用户 store」这一路，只保留 sso_user。
+      // 本拦截器是同步的，读 store 就必须静态 import 它（连带整站依赖图，见文件头说明）；
+      // 而 sso_user 在账密登录与 SSO 登录两条路径都会写入，刷新后仍在，
+      // 存的就是同一个 userId，取值结果与原来一致。
       try {
-        const authStore = useAuthStore();
-        let loginUserId: any = authStore.userInfo?.user?.userId;
+        const loginUserId: unknown = getLoginUser()?.userId;
         // 20260929-chenweihua：原写法 `== null` 一步覆盖 null 与 undefined，语义直观，
         // 但被 eqeqeq/no-eq-null 规则判定为宽松比较，会让本文件卡住提交门禁。
         // 展开成两条严格比较，判定范围与原来完全一致（仅 null、undefined 两种空值）。
-        if (loginUserId === null || loginUserId === undefined) {
-          // 兜底 1：从 utils/sso 的 getLoginUser 拿
-          loginUserId = getLoginUser()?.userId;
-        }
         if (loginUserId !== null && loginUserId !== undefined && loginUserId !== '') {
           config.headers['X-User-Id'] = String(loginUserId);
         }
       } catch {
-        // store 未初始化（如登录前请求）时忽略
+        // 登录态不可用（未登录请求 / localStorage 被禁用）时不送该头，后端按 SYSTEM 处理
       }
 
       handleRepeatSubmit(config);
@@ -214,6 +218,8 @@ export const request = createFlatRequest(
       return code === '0' || code === '200';
     },
     async onBackendFail(response, instance) {
+      // 只有走到「会话已失效」才需要清用户 store，按需引入，理由见文件头说明
+      const { useAuthStore } = await import('@/store/modules/auth');
       const authStore = useAuthStore();
       const responseCode = String(response.data.code);
 
@@ -288,7 +294,7 @@ export const request = createFlatRequest(
       return null;
     },
 
-    onError(error) {
+    async onError(error) {
       // when the request is fail, you can show error message
 
       let message = error.message;
@@ -302,6 +308,8 @@ export const request = createFlatRequest(
 
       // HTTP 401 Unauthorized - token invalid or expired
       if (error.response?.status === 401) {
+        // 401 是少数路径，同上按需引入；onError 的返回值封装层会 await，改异步不影响清理
+        const { useAuthStore } = await import('@/store/modules/auth');
         const authStore = useAuthStore();
         authStore.resetStore();
         // 20261005-修复登录页无限自刷：整页赋值 location.href 是无条件硬刷，

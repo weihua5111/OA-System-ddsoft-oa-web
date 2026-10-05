@@ -12,7 +12,10 @@
  * - showErrorMsg 使用防重机制（errMsgStack），避免同一错误重复弹出
  */
 
-import { useAuthStore } from '@/store/modules/auth';
+// 20261006-chenweihua：这里刻意不静态 import 用户 store。
+// 本文件是请求封装的一部分，静态依赖它会让每个页面（含只读预览）在首屏就把
+// 整站 API、路由表、IM WebSocket 一起拉进来。清会话只在刷新令牌失败时发生，
+// 放到那个分支里按需引入即可，届时应用早已加载完毕。
 import { getSessionToken, refreshSessionToken } from '@/utils/auth/tokenStore';
 import type { RequestInstanceState } from './type';
 
@@ -31,15 +34,16 @@ export function getAuthorization() {
  * 用 HttpOnly 的 refresh cookie 换发新的 access token；换不到才认定会话失效并登出
  */
 async function handleRefreshToken() {
-  const { resetStore } = useAuthStore();
-
   const renewed = await refreshSessionToken();
 
   if (renewed) {
     return true;
   }
 
-  resetStore();
+  // 换不到新令牌才认定会话失效，此时才需要用户 store 来清理
+  const { useAuthStore } = await import('@/store/modules/auth');
+
+  useAuthStore().resetStore();
 
   return false;
 }

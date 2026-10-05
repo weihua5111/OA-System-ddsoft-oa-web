@@ -25,6 +25,7 @@
 
 import { computed, onScopeDispose, ref, watch } from 'vue';
 import type { Ref } from 'vue';
+import { useAuthStore } from '@/store/modules/auth';
 import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH } from '../core/constants';
 import { contentHash } from '../core/contentHash';
 import { isStudioRevisionConflict, toMessage } from '../core/message';
@@ -41,7 +42,7 @@ import type { TabDocSavedMessage } from '../core/tabSync/protocol';
 import { createHealStats, serializePageAsync, toDocument } from './documentMapper';
 import { useAutoSave } from './useAutoSave';
 import type { UseAutoSaveReturn } from './useAutoSave';
-import { useCollabSync } from './useCollabSync';
+import { setCollabSelfNameResolver, useCollabSync } from './useCollabSync';
 import { collabConnected, flushCollab, useOnlineCollab } from './useOnlineCollab';
 import { useTabSync } from './useTabSync';
 
@@ -579,6 +580,15 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       throw error;
     }
   }
+
+  // 协作显示名取自登录态。放在这里注入而不是让 useCollabSync 自己读 store，
+  // 是因为用户 store 会连带整站 API、路由表与 IM WebSocket：只读预览只用到
+  // CanvasDom 的光标渲染，却要为此多下 227 个模块（4.07MB，占依赖图 45%）。
+  // 本文件只有编辑器会用，预览的依赖图里没有它。20261006-chenweihua
+  setCollabSelfNameResolver(() => {
+    const user = useAuthStore().userInfo?.user;
+    return String(user?.nickName || user?.userName || '').trim();
+  });
 
   // 同机感知；内容不经 BroadcastChannel。20260920-chenweihua
   useCollabSync(projectId);
