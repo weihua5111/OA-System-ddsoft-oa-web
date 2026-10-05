@@ -268,12 +268,18 @@ onBeforeUnmount(() => {
         应用外壳本身有全局加载遮罩，两层加载提示叠在一起观感很差；
         加载期间让画布保持空白即可，外层遮罩足够表达「还在准备」。
         失败态必须保留——全局遮罩只覆盖加载，加载失败后它就没了，没有重试入口用户会卡死。
+
+        画框必须等 loading 结束再挂载，不能提前渲染占位：文档就绪前 canvasAspect
+        取的是默认 16:9，文档到位后换成真实比例，画框会被拉高一次；而居中偏移是按
+        画框尺寸算的（applyPreviewViewport），且 loading 期间它直接 return 不重算，
+        结果就是内容都显示出来了，画布才整体下移一段。加载完成再挂载，画框一开始
+        就是真实比例，尺寸一次到位，居中也就只算一次。20261006-chenweihua
       -->
       <div v-if="errorText" class="studio-canvas__state is-error">
         <p>{{ errorText }}</p>
         <button class="studio-text-btn" type="button" @click="reload">重试</button>
       </div>
-      <div v-else ref="frameEl" class="studio-preview-app__frame" :style="frameStyle">
+      <div v-else-if="!loading" ref="frameEl" class="studio-preview-app__frame" :style="frameStyle">
         <div
           v-if="fromLayerHtml"
           class="studio-preview-fx studio-preview-fx--from"
