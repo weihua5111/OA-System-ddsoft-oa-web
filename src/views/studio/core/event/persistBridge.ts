@@ -161,8 +161,14 @@ export function remapVariableIds(
 /**
  * 会话级修订号与已持久化 ID，供增量 deleteIds。
  * 不进 Pinia：仅 HTTP 会话生命周期使用。
+ *
+ * @param options.readonly 只读会话（预览）。只读下 hydrate 只做「读得到就用」，
+ *  绝不把 content 内嵌的事件/变量迁出写库 —— 预览页可能被分享给外部人员，
+ *  让浏览者的一次打开触发写库既越权又不可审计。20261006-chenweihua
  */
-export function createEventPersistSession() {
+export function createEventPersistSession(options?: { readonly?: boolean }) {
+  /** 只读会话禁止任何写库；编辑器会话行为完全不变 */
+  const canMigrate = options?.readonly !== true;
   const eventRevision = new Map<string, number>();
   const variableRevision = new Map<string, number>();
   /** pageId → 已落库事件 id */
@@ -399,7 +405,7 @@ export function createEventPersistSession() {
       applyEventRecordsToPage(page, eventRows);
       rememberEvents(page.id, eventRows);
       externalizedPages.add(page.id);
-    } else {
+    } else if (canMigrate) {
       const { pageEvents, nodeEvents } = collectPageEvents(page);
       const hasEmbedded = pageEvents.length > 0 || nodeEvents.length > 0;
       if (hasEmbedded) {
@@ -419,6 +425,9 @@ export function createEventPersistSession() {
       } else {
         rememberEvents(page.id, []);
       }
+    } else {
+      // 只读会话：独立表查不到就算了，content 里内嵌的事件照常渲染
+      rememberEvents(page.id, []);
     }
 
     const varRows = await studioVariableHttp.listByPage(page.id);
@@ -426,7 +435,7 @@ export function createEventPersistSession() {
       page.variables = varRows.map(recordToVariable);
       rememberVariables(page.id, varRows, false);
       externalizedPages.add(page.id);
-    } else if (page.variables?.length) {
+    } else if (page.variables?.length && canMigrate) {
       const { upserts } = buildVariableUpserts(page.variables, 'page', new Set());
       if (upserts.length > 0) {
         const saved = await studioVariableHttp.batchSave({
@@ -469,7 +478,7 @@ export function createEventPersistSession() {
     if (globalRows.length > 0) {
       doc.variables = globalRows.map(recordToVariable);
       rememberVariables(projectId, globalRows, true);
-    } else if (doc.variables?.length) {
+    } else if (doc.variables?.length && canMigrate) {
       const { upserts } = buildVariableUpserts(doc.variables, 'global', new Set());
       if (upserts.length > 0) {
         const saved = await studioVariableHttp.batchSave({ projectId, upserts, deleteIds: [] });

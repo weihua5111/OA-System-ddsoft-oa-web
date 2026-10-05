@@ -87,7 +87,8 @@ export function usePreviewSession(projectId: Ref<string>, pageId?: Ref<string>):
   async function hydrateRuntimeEvents(): Promise<void> {
     if (!documentStore.doc) return;
     try {
-      const eventPersist = createEventPersistSession();
+      // 只读会话：预览绝不写库，content 内嵌的事件/变量直接拿来渲染即可。20261006-chenweihua
+      const eventPersist = createEventPersistSession({ readonly: true });
       const migrated = await eventPersist.hydrateDocument(documentStore.doc);
       if (migrated) documentStore.markStruct();
     } catch (hydrateError) {

@@ -23,9 +23,26 @@ function isDesignPreviewPath(path: string): boolean {
   return path === '/design/preview' || path.startsWith('/design/preview/');
 }
 
-/** 编辑器 / 预览：builtin 深链，需防 resetVueRoutes 窗口 404 */
+/** Studio 编辑器深链 /studio/editor/:projectId */
+function isStudioEditorPath(path: string): boolean {
+  return path === '/studio/editor' || path.startsWith('/studio/editor/');
+}
+
+/** Studio 只读预览深链 /studio/preview/:projectId[/:pageId]，含分享链接的新标签打开 */
+function isStudioPreviewPath(path: string): boolean {
+  return path === '/studio/preview' || path.startsWith('/studio/preview/');
+}
+
+/**
+ * 编辑器 / 预览：builtin 深链，需防 resetVueRoutes 窗口 404。
+ *
+ * 20261006-chenweihua：补回 /studio/*。模块由 design 改名 studio 后这里没跟着改，
+ * studio 深链因此拿不到「后台初始化、立即放行」的快通道，必须阻塞等 initAuthRoute
+ * （getUserInfo + getRoutes + 默认菜单三个请求）才能开始拉预览数据。
+ * design 前缀保留是为了兼容旧分享链接。
+ */
 function isDesignDeepLinkPath(path: string): boolean {
-  return isDesignEditorPath(path) || isDesignPreviewPath(path);
+  return isDesignEditorPath(path) || isDesignPreviewPath(path) || isStudioEditorPath(path) || isStudioPreviewPath(path);
 }
 
 /**
@@ -36,16 +53,6 @@ function isDesignDeepLinkPath(path: string): boolean {
 function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
   const publicFreeAccessNames: RouteKey[] = ['login', '403', '404', '500', 'social-callback'];
   return publicFreeAccessNames.includes(to.name as RouteKey);
-}
-
-/** Studio 编辑器深链 /studio/editor/:projectId */
-function isStudioEditorPath(path: string): boolean {
-  return path === '/studio/editor' || path.startsWith('/studio/editor/');
-}
-
-/** Studio 只读预览深链 /studio/preview/:projectId[/:pageId]，含分享链接的新标签打开 */
-function isStudioPreviewPath(path: string): boolean {
-  return path === '/studio/preview' || path.startsWith('/studio/preview/');
 }
 
 /**
