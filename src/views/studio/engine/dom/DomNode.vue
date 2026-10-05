@@ -172,6 +172,14 @@ import { cropToObjectViewBox, readImageCrop } from '../../core/specific/crop';
 import { imageClipShapePathD, readImageClipShape } from '../../core/specific/clipShape';
 import { buildPenWidthSegments, readPenPressures } from '../../core/specific/penPressure';
 import { resolveStudioMediaUrl } from '../../core/specific/imageUpload';
+import {
+  hasActiveImageFilters,
+  imageFilterFallbackCss,
+  imageFilterKey,
+  peekFilteredImage,
+  prepareFilteredImage,
+  readImageFilters
+} from '../../core/imageFilters';
 import { findIcon } from '../../core/specific/icons';
 import {
   arrowPathD,
@@ -1738,6 +1746,52 @@ function mediaSrc(): string {
   return readHttpUrl(props.node.props?.src);
 }
 
+/**
+ * 图片滤镜（A3，20261005-chenweihua）。
+ *
+ * 参数一变就异步去取滤镜位图：命中缓存立即换；未就绪先显示原图，
+ * 光栅化失败（跨域图）改用 CSS 近似，不至于让用户以为功能坏了。
+ * token 用于丢弃过期结果：连续拖滑杆时只有最后一次能写回，避免闪回旧参数的效果。
+ */
+const filteredSrc = ref('');
+const filterFallback = ref('');
+let filterToken = 0;
+
+/** 仅当图片节点、有图源且参数非中性时返回非空签名，其余一律走原图路径 */
+function imageFilterWatchKey(): string {
+  if (props.node.type !== 'image') return '';
+  const src = mediaSrc();
+  if (!src) return '';
+  const state = readImageFilters(props.node.props);
+  return hasActiveImageFilters(state) ? imageFilterKey(src, state) : '';
+}
+
+watch(
+  imageFilterWatchKey,
+  async key => {
+    if (!key) {
+      filteredSrc.value = '';
+      filterFallback.value = '';
+      return;
+    }
+    const src = mediaSrc();
+    const state = readImageFilters(props.node.props);
+    const cached = peekFilteredImage(src, state);
+    if (cached) {
+      filteredSrc.value = cached.url;
+      filterFallback.value = '';
+      return;
+    }
+    const token = ++filterToken;
+    const ok = await prepareFilteredImage(src, state);
+    if (token !== filterToken) return;
+    const ready = ok ? peekFilteredImage(src, state) : null;
+    filteredSrc.value = ready?.url ?? '';
+    filterFallback.value = ready ? '' : imageFilterFallbackCss(state);
+  },
+  { immediate: true }
+);
+
 function mediaRadius(): string {
   if (props.node.type === 'avatar') return avatarRadius();
   const radius = props.node.radius;
@@ -1845,7 +1899,8 @@ function shapeStrokeStyle(): Record<string, string> {
   const result: Record<string, string> = {
     stroke: color,
     strokeWidth: String(stroke.width),
-    strokeLinejoin: 'round'
+    // 拐角缺省仍为 round（与加入本字段前的渲染完全一致），仅当用户显式选择才覆盖。B13，20261005-chenweihua
+    strokeLinejoin: stroke.lineJoin ?? 'round'
   };
   if (stroke.dash && stroke.dash.length > 0) result.strokeDasharray = stroke.dash.join(' ');
   return result;
@@ -2708,13 +2763,14 @@ function onListSubEnter(index: number) {
         <img
           v-if="mediaSrc() && !mediaBroken"
           class="studio-node__media-img"
-          :src="mediaSrc()"
+          :src="filteredSrc || mediaSrc()"
           :style="{
             objectFit: mediaFit(),
             objectPosition: mediaObjectPosition(),
             objectViewBox: mediaViewBox(),
-            clipPath: mediaClipPath()
-          }"
+            clipPath: mediaClipPath(),
+            filter: filterFallback || undefined
+          }}"
           alt=""
           draggable="false"
           @error="onMediaError"

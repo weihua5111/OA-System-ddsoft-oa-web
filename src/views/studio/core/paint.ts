@@ -267,6 +267,19 @@ export function gradientCss(paint: Extract<Paint, { type: 'linear' | 'radial' }>
 }
 
 /**
+ * 图片填充 → CSS background 图层（位置 / 尺寸 / 重复）。
+ *
+ * 平铺态不能写成 `center / tile no-repeat`：background-size 没有 tile 关键字，
+ * 整条 background 声明会被浏览器丢弃（表现为选了平铺后图片填充整块不显示）。
+ * 平铺改用 auto 保持图案原始尺寸，重复方向交给 repeat（缺省四向）。
+ * A4，20261005-chenweihua
+ */
+export function imagePaintLayer(paint: Extract<Paint, { type: 'image' }>): string {
+  if (paint.fit === 'tile') return `url(${paint.url}) center / auto ${paint.repeat ?? 'repeat'}`;
+  return `url(${paint.url}) center / ${paint.fit === 'none' ? 'auto' : paint.fit} no-repeat`;
+}
+
+/**
  * 填充 → CSS `background`。
  *
  * 图片填充用 cover/contain 等关键字；`none` 由调用方决定是否保留底图，
@@ -276,10 +289,7 @@ export function paintToCss(paint: Paint | undefined | null): string {
   if (!paint) return 'transparent';
   if (paint.type === 'solid') return toRgba(paint.color, paint.opacity ?? 1);
   if (paint.type === 'linear' || paint.type === 'radial') return gradientCss(paint);
-  if (paint.type === 'image') {
-    const fit = paint.fit === 'none' ? 'auto' : paint.fit;
-    return `url(${paint.url}) center / ${fit} no-repeat`;
-  }
+  if (paint.type === 'image') return imagePaintLayer(paint);
   return 'transparent';
 }
 
@@ -352,9 +362,7 @@ export function gradientStrokeStyle(stroke: StrokeStyle, fill: Paint | undefined
   };
   // 图片填充：url 单独叠在遮罩层与边框渐变之间（padding-box 裁切，不污染边框圈）
   if (fill && fill.type === 'image' && fill.url) {
-    result.background = `url(${fill.url}) center / ${
-      fill.fit === 'none' ? 'auto' : fill.fit
-    } no-repeat padding-box, ${fillLayerCss(fill)} padding-box, ${grad} border-box`;
+    result.background = `${imagePaintLayer(fill)} padding-box, ${fillLayerCss(fill)} padding-box, ${grad} border-box`;
   }
   return result;
 }

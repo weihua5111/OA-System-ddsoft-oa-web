@@ -94,8 +94,7 @@ describe('stores/tool', () => {
   it('TOOL_SHORTCUTS：裸键覆盖除激光外工具；K→scale', () => {
     const mapped = Object.values(TOOL_SHORTCUTS);
     expect(new Set(mapped).size).toBe(mapped.length);
-    for (const id of TOOL_IDS) {
-      if (id === 'laser') continue;
+    for (const id of TOOL_IDS.filter(x => x !== 'laser')) {
       expect(mapped).toContain(id);
     }
     expect(mapped).not.toContain('laser');

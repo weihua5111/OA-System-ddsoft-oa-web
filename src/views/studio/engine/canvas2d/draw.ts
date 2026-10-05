@@ -8,6 +8,7 @@ import { isShapePathType, shapePathD } from '../../core/shapePath';
 import { isActiveMask, maskByTargetId, maskPath2DForChild } from '../../core/mask';
 import { ellipseArcPath, polygonPath, starPath } from '../../core/specific/geom';
 import { imageClipShapePathD, readImageClipShape } from '../../core/specific/clipShape';
+import { peekFilteredImage, readImageFilters } from '../../core/imageFilters';
 import { buildPenWidthSegments, readPenPressures } from '../../core/specific/penPressure';
 import {
   readEllipseArc,
@@ -118,6 +119,10 @@ function fillAndStroke(
     ctx.strokeStyle =
       grad === null ? stroke.color : (paintToCanvas(ctx, grad, node.width, node.height) ?? stroke.color);
     ctx.lineWidth = stroke.width;
+    // 拐角：仅在用户显式选择时覆盖，未设置保持 ctx 默认 miter ——
+    // 与加入本字段前的画布渲染逐像素一致（B13，20261005-chenweihua）。
+    // ctx 状态由 drawNodeWorld 的 save/restore 隔离，不会外溢到其它节点。
+    if (stroke.lineJoin) ctx.lineJoin = stroke.lineJoin;
     if (stroke.dash?.length) ctx.setLineDash(stroke.dash);
     else ctx.setLineDash([]);
     if (path) ctx.stroke(path);
@@ -527,7 +532,11 @@ export function drawNodeLocal(
       const src = String(node.props?.src ?? '');
       if (src) {
         const img = loadImage(src);
-        if (img && img.complete && img.naturalWidth > 0) {
+        // 图片滤镜（A3，20261005-chenweihua）：位图已备好就用它，否则先用原图画一帧，
+        // 预取完成后由 Canvas2D 组件请求重绘补上。无滤镜时 peek 返回 null，行为与改前一致。
+        const filtered = peekFilteredImage(src, readImageFilters(node.props));
+        const usable = filtered ?? (img && img.complete && img.naturalWidth > 0 ? img : null);
+        if (usable) {
           // 图片形状裁剪（D3-3.19）：canvas2d 为简化渲染（无 object-fit / 矩形裁剪），
           // 形状 clip 与 DOM 模式一致；无裁剪时保持原 drawImage 行为不变。20260930-chenweihua
           const shape = readImageClipShape(node.props?.clipShape);
@@ -535,10 +544,10 @@ export function drawNodeLocal(
           if (d) {
             ctx.save();
             ctx.clip(new Path2D(d));
-            ctx.drawImage(img, 0, 0, node.width, node.height);
+            ctx.drawImage(usable, 0, 0, node.width, node.height);
             ctx.restore();
           } else {
-            ctx.drawImage(img, 0, 0, node.width, node.height);
+            ctx.drawImage(usable, 0, 0, node.width, node.height);
           }
           return;
         }

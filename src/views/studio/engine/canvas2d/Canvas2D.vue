@@ -51,6 +51,14 @@ import { useCanvasDropTarget } from '../../composables/useDragFromPanel';
 import { nodesBounds } from '../../templates/apply';
 import { placeTemplateAtWorld, templateInsertLabel } from '../../templates/resolve';
 import { getMaterial } from '../../materials';
+import {
+  hasActiveImageFilters,
+  imageFilterKey,
+  peekFilteredImage,
+  prepareFilteredImage,
+  readImageFilters
+} from '../../core/imageFilters';
+import type { ImageFilters } from '../../types/imageFilters';
 import { useDocumentStore } from '../../stores/document';
 import { usePrefsStore } from '../../stores/prefs';
 import { useSelectionStore } from '../../stores/selection';
@@ -458,6 +466,39 @@ function bindRenderer() {
   rebuildHit();
   renderer.requestRender();
 }
+
+/**
+ * 图片滤镜预取（A3，20261005-chenweihua）。
+ *
+ * Canvas2D 一帧内同步绘制，位图没法在绘制时现算：这里在文档/参数变化时
+ * 先把带滤镜的图片算好，算完请求一次重绘；绘制侧只从缓存取（draw.ts 的 image 分支）。
+ * 不进位图、不发请求的情况：图片无滤镜（此处直接跳过）或已算过（peek 命中）。
+ */
+function imageFilterSources(): { src: string; state: ImageFilters }[] {
+  const out: { src: string; state: ImageFilters }[] = [];
+  for (const node of document.orderedComponents) {
+    if (node.type !== 'image') continue;
+    const src = String(node.props?.src ?? '');
+    if (!src) continue;
+    const state = readImageFilters(node.props);
+    if (!hasActiveImageFilters(state)) continue;
+    out.push({ src, state });
+  }
+  return out;
+}
+
+watch(
+  () => imageFilterSources().map(item => imageFilterKey(item.src, item.state)).join('|'),
+  async () => {
+    let built = false;
+    for (const item of imageFilterSources()) {
+      if (peekFilteredImage(item.src, item.state)) continue;
+      if (await prepareFilteredImage(item.src, item.state)) built = true;
+    }
+    if (built) renderer?.requestRender();
+  },
+  { immediate: true }
+);
 
 function stageLocal(event: PointerEvent): { x: number; y: number; world: Point; rect: DOMRect } | null {
   const stage = stageEl.value;
