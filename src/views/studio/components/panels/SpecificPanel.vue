@@ -194,6 +194,8 @@ import type {
   TagSize
 } from '../../core/specific/read';
 import { IMAGE_CLIP_SHAPE_OPTIONS, type ImageClipShape, readImageClipShape } from '../../core/specific/clipShape';
+import { hasActiveImageFilters, readImageFilters } from '../../core/imageFilters';
+import type { ImageFilters, ImageGrayscaleMode } from '../../types/imageFilters';
 import { findIcon } from '../../core/specific/icons';
 import type { IconItem } from '../../core/specific/icons';
 import { type ConnectorRouteKind, readRouteKind } from '../../core/connector/route';
@@ -1518,6 +1520,129 @@ function setImageFit(value: ImageFit) {
 /** 设置图片形状裁剪：无依赖的纯写入，非法值由 read 侧回退 'none'。20260930-chenweihua */
 function setImageClipShape(shape: ImageClipShape) {
   write({ clipShape: shape });
+}
+
+// —— 图片滤镜（A3，20261005-chenweihua）——
+
+type FilterNumberKey = 'blur' | 'brightness' | 'contrast' | 'saturation' | 'vibrance' | 'hue' | 'noise' | 'pixelate';
+type FilterFlagKey =
+  | 'invert'
+  | 'sharpen'
+  | 'emboss'
+  | 'sepia'
+  | 'blackWhite'
+  | 'brownie'
+  | 'vintage'
+  | 'technicolor'
+  | 'kodachrome'
+  | 'polaroid';
+
+/** 灰度模式，与 design 的三个选项一一对应 */
+const IMAGE_GRAYSCALE_MODES: { mode: ImageGrayscaleMode; label: string }[] = [
+  { mode: 'average', label: '平均' },
+  { mode: 'luminosity', label: '亮度' },
+  { mode: 'lightness', label: '明度' }
+];
+
+/** 基础模式：反色 / 锐化 / 浮雕 */
+const IMAGE_FILTER_FLAGS: { key: FilterFlagKey; label: string }[] = [
+  { key: 'invert', label: '反色' },
+  { key: 'sharpen', label: '锐化' },
+  { key: 'emboss', label: '浮雕' }
+];
+
+/** 胶片色调：颜色矩阵类滤镜 */
+const IMAGE_TONE_FLAGS: { key: FilterFlagKey; label: string }[] = [
+  { key: 'sepia', label: '褐色' },
+  { key: 'blackWhite', label: '黑白' },
+  { key: 'brownie', label: '布朗尼' },
+  { key: 'vintage', label: '复古' },
+  { key: 'technicolor', label: '彩色' },
+  { key: 'kodachrome', label: '柯达' },
+  { key: 'polaroid', label: '宝丽来' }
+];
+
+/**
+ * 数值类滤镜。范围与步进沿用 design 的滑杆，两处例外并写明理由：
+ *   · 模糊取 0~1：fabric 的 Blur 是「按图宽取比例」的量，契约范围就是 0~1；
+ *     design 滑杆的 -1~0 段会算出负的采样距离、得到镜像伪影，属于缺陷不复刻。
+ *   · 像素化取 0~20：design 的 2~20 里没有关闭位，它靠总开关清空；studio 不做总开关，
+ *     这里让 0~1（块大小 1 = 原像素，本来就无效果）等同关闭，2~20 与 design 一致。
+ * inert 是「仍然等于没效果」的最大绝对值，拖回这一段就从数据里去掉。
+ */
+const IMAGE_FILTER_SLIDERS: {
+  key: FilterNumberKey;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  inert: number;
+  digits: number;
+}[] = [
+  { key: 'brightness', label: '亮度', min: -1, max: 1, step: 0.01, inert: 0, digits: 2 },
+  { key: 'contrast', label: '对比度', min: -1, max: 1, step: 0.01, inert: 0, digits: 2 },
+  { key: 'saturation', label: '饱和度', min: -1, max: 1, step: 0.01, inert: 0, digits: 2 },
+  { key: 'vibrance', label: '鲜艳', min: -1, max: 1, step: 0.01, inert: 0, digits: 2 },
+  { key: 'hue', label: '色相', min: -2, max: 2, step: 0.002, inert: 0, digits: 3 },
+  { key: 'blur', label: '模糊', min: 0, max: 1, step: 0.01, inert: 0, digits: 2 },
+  { key: 'noise', label: '噪点', min: 0, max: 1000, step: 100, inert: 0, digits: 0 },
+  { key: 'pixelate', label: '像素化', min: 0, max: 20, step: 1, inert: 1, digits: 0 }
+];
+
+const imageFilters = computed<ImageFilters>(() => readImageFilters(first.value?.props));
+
+/**
+ * 拖拽中的回显值。滤镜是逐像素运算（模糊还要每像素采样 30 次），跟手写库等于
+ * 每帧重算一张大图，所以和 design 一样「松手才结算」——design 的滑杆也只在
+ * change 时应用滤镜。拖动期间只用这里更新数字，松手提交后由 props 接管。
+ */
+const filterDraft = ref<Partial<Record<FilterNumberKey, number>>>({});
+watch(first, () => (filterDraft.value = {}));
+
+/** 当前节点该数值项的显示值：拖动中优先读回显，否则读数据 */
+function imageFilterNumber(key: FilterNumberKey): number {
+  const draft = filterDraft.value[key];
+  if (typeof draft === 'number') return draft;
+  const value = imageFilters.value[key];
+  return typeof value === 'number' ? value : 0;
+}
+
+function onImageFilterInput(key: FilterNumberKey, event: Event) {
+  const raw = Number((event.target as HTMLInputElement).value);
+  if (Number.isFinite(raw)) filterDraft.value[key] = raw;
+}
+
+/**
+ * 写入滤镜参数。
+ * 中性值与 false 一律不落库（「缺省即无」，与填充/描边的约定一致）；
+ * 全中性时整键清掉，让数据结构回到未启用滤镜的状态。
+ */
+function patchImageFilters(patch: ImageFilters) {
+  const next: Record<string, unknown> = { ...imageFilters.value };
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined || value === false) delete next[key];
+    else next[key] = value;
+  }
+  // 写 null 而不是 undefined：store 会剥掉值为 undefined 的键，清空会退化成空补丁被丢弃；
+  // 判定前再过一遍 readImageFilters，既能夹紧数值，也不用手写类型断言。
+  const active = hasActiveImageFilters(readImageFilters({ filters: next }));
+  write({ filters: active ? next : null });
+}
+
+function toggleImageFilterFlag(key: FilterFlagKey) {
+  patchImageFilters({ [key]: imageFilters.value[key] === true ? undefined : true } as ImageFilters);
+}
+
+/** 灰度模式单选；再点当前模式即取消 */
+function toggleImageGrayscale(mode: ImageGrayscaleMode) {
+  patchImageFilters({ grayscaleMode: imageFilters.value.grayscaleMode === mode ? undefined : mode });
+}
+
+function onImageFilterSlider(key: FilterNumberKey, inert: number, event: Event) {
+  delete filterDraft.value[key];
+  const raw = Number((event.target as HTMLInputElement).value);
+  if (!Number.isFinite(raw)) return;
+  patchImageFilters({ [key]: Math.abs(raw) > inert ? raw : undefined } as ImageFilters);
 }
 
 function onImageAlt(event: Event) {
@@ -4168,6 +4293,67 @@ function onCardActionText(index: number, event: Event) {
             :placeholder="imageAltMixed ? '混合' : ''"
             @change="onImageAlt"
           />
+        </div>
+      </div>
+      <div class="studio-prop studio-prop--block">
+        <span class="studio-prop__label">灰度</span>
+        <div class="studio-prop__body studio-prop__body--wrap">
+          <button
+            v-for="cell in IMAGE_GRAYSCALE_MODES"
+            :key="cell.mode"
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': imageFilters.grayscaleMode === cell.mode }"
+            @click="toggleImageGrayscale(cell.mode)"
+          >
+            {{ cell.label }}
+          </button>
+        </div>
+      </div>
+      <div class="studio-prop studio-prop--block">
+        <span class="studio-prop__label">模式</span>
+        <div class="studio-prop__body studio-prop__body--wrap">
+          <button
+            v-for="cell in IMAGE_FILTER_FLAGS"
+            :key="cell.key"
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': imageFilters[cell.key] === true }"
+            @click="toggleImageFilterFlag(cell.key)"
+          >
+            {{ cell.label }}
+          </button>
+        </div>
+      </div>
+      <div class="studio-prop studio-prop--block">
+        <span class="studio-prop__label">色调</span>
+        <div class="studio-prop__body studio-prop__body--wrap">
+          <button
+            v-for="cell in IMAGE_TONE_FLAGS"
+            :key="cell.key"
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': imageFilters[cell.key] === true }"
+            @click="toggleImageFilterFlag(cell.key)"
+          >
+            {{ cell.label }}
+          </button>
+        </div>
+      </div>
+      <div v-for="cell in IMAGE_FILTER_SLIDERS" :key="cell.key" class="studio-prop">
+        <span class="studio-prop__label">{{ cell.label }}</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-range"
+            type="range"
+            :min="cell.min"
+            :max="cell.max"
+            :step="cell.step"
+            :value="imageFilterNumber(cell.key)"
+            @input="onImageFilterInput(cell.key, $event)"
+            @change="onImageFilterSlider(cell.key, cell.inert, $event)"
+          />
+          <span class="studio-panel__hint">{{ imageFilterNumber(cell.key).toFixed(cell.digits) }}</span>
         </div>
       </div>
       <template v-if="imageIsCarousel">

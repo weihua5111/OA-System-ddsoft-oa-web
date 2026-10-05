@@ -20,6 +20,12 @@ export interface GradientStop {
 export type ImageFit = 'fill' | 'contain' | 'cover' | 'tile' | 'none';
 
 /**
+ * 平铺重复方向，语义与 CSS background-repeat 一致（A4 图案填充，20261005-chenweihua）。
+ * 仅 fit='tile' 生效：repeat 四向 / repeat-x 横向 / repeat-y 纵向；缺省按 repeat 处理。
+ */
+export type ImageRepeat = 'repeat' | 'repeat-x' | 'repeat-y';
+
+/**
  * 填充类型。
  * 渐变的 angle 采用 CSS linear-gradient 的约定（0 = 从左到右，90 = 从上到下），
  * 这样从设计态到预览态无需做角度换算，减少一处出错点。
@@ -28,7 +34,7 @@ export type Paint =
   | { type: 'solid'; color: string; opacity?: number }
   | { type: 'linear'; angle: number; stops: GradientStop[] }
   | { type: 'radial'; stops: GradientStop[]; center?: { x: number; y: number } }
-  | { type: 'image'; url: string; fit: ImageFit; opacity?: number }
+  | { type: 'image'; url: string; fit: ImageFit; repeat?: ImageRepeat; opacity?: number }
   | { type: 'none' };
 
 /** 单层阴影。多层叠加时按数组顺序由下往上绘制。 */
@@ -60,6 +66,14 @@ export interface StrokeStyle {
   /** 虚线间隔，如 [6, 4]；缺省或空数组为实线 */
   dash?: number[];
   align?: 'center' | 'inside' | 'outside';
+  /**
+   * 拐角连接：miter 尖角 / round 圆角 / bevel 斜切（B13，20261005-chenweihua）。
+   * 仅对以路径绘制的描边生效（多边形、星形、参数化形状、转曲矢量）；
+   * 矩形类描边走 CSS border，无拐角概念，渲染层不读取本字段。
+   * 缺省不写入：DOM 路径沿用既有的 round，canvas2d 沿用 ctx 默认 miter，
+   * 保证历史数据渲染结果与新增字段前完全一致。
+   */
+  lineJoin?: 'miter' | 'round' | 'bevel';
 }
 
 /**

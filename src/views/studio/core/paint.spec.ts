@@ -217,6 +217,16 @@ describe('paintToCss', () => {
     expect(paintToCss({ type: 'image', url: 'a.png', fit: 'none' })).toBe('url(a.png) center / auto no-repeat');
     expect(paintToCss({ type: 'image', url: 'a.png', fit: 'cover' })).toBe('url(a.png) center / cover no-repeat');
   });
+
+  it('图片填充平铺时用 auto + repeat，不写 background-size 不认识的 tile（A4，20261005-chenweihua）', () => {
+    expect(paintToCss({ type: 'image', url: 'a.png', fit: 'tile' })).toBe('url(a.png) center / auto repeat');
+    expect(paintToCss({ type: 'image', url: 'a.png', fit: 'tile', repeat: 'repeat-x' })).toBe(
+      'url(a.png) center / auto repeat-x'
+    );
+    expect(paintToCss({ type: 'image', url: 'a.png', fit: 'tile', repeat: 'repeat-y' })).toBe(
+      'url(a.png) center / auto repeat-y'
+    );
+  });
 });
 
 describe('shadowToCss / strokeToBorder / radiusToCss', () => {

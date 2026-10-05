@@ -22,6 +22,8 @@
 
 import { computed, ref } from 'vue';
 import type { ComponentStyle, Paint, StrokeStyle } from '../../types/paint';
+import type { ComponentType } from '../../types/schema';
+import { isShapePathType } from '../../core/shapePath';
 import { useDocumentStore, useSelectionStore } from '../../stores';
 import { cloneComponentStyle } from '../../core/styleClone';
 import { isUniformRounded } from '../../core/panelMixed';
@@ -32,6 +34,7 @@ import NumberField from '../commons/NumberField.vue';
 import type { TokenBinding } from '../../types/token';
 import { hidesFill, hidesRadius } from '../../core/specific/read';
 import FramePresetPicker from './FramePresetPicker.vue';
+import { PATTERN_PRESETS } from '../../assets/patterns';
 import TokenBindField from './TokenBindField.vue';
 
 defineOptions({ name: 'StudioStylePanel' });
@@ -60,6 +63,13 @@ const FIT_OPTIONS: { value: ImageFill['fit']; label: string }[] = [
   { value: 'none', label: '原始尺寸' }
 ];
 
+/** 平铺重复方向。仅「平铺」下有意义，与 CSS background-repeat 对齐。A4，20261005-chenweihua */
+const REPEAT_OPTIONS: { value: NonNullable<ImageFill['repeat']>; label: string }[] = [
+  { value: 'repeat', label: '四向' },
+  { value: 'repeat-x', label: '横向' },
+  { value: 'repeat-y', label: '纵向' }
+];
+
 /**
  * 混合模式 16 种（对齐文档 10 §6.7 / Figma）：在既有 14 种上补 soft-light / hard-light。
  * 渲染端经 CSS.supports + nodeVisualStyle→mixBlendMode 透传已验证支持，面板只扩选项表。
@@ -83,6 +93,23 @@ const BLEND_MODES: { value: string; label: string }[] = [
   { value: 'color', label: '颜色' },
   { value: 'luminosity', label: '明度' }
 ];
+
+/**
+ * 拐角（lineJoin）选项。语义与 CanvasLineJoin / SVG stroke-linejoin 一致。B13，20261005-chenweihua
+ */
+const LINE_JOIN_OPTIONS: { value: NonNullable<StrokeStyle['lineJoin']>; label: string }[] = [
+  { value: 'miter', label: '尖角' },
+  { value: 'round', label: '圆角' },
+  { value: 'bevel', label: '斜切' }
+];
+
+/**
+ * 拐角仅对以路径绘制描边的类型有意义：参数化形状（shapePath 集合）、多边形、星形、
+ * 转曲矢量。矩形 / 画框类的描边是 CSS border，整条边没有拐角的概念，
+ * 对这些类型展示该控件只会得到一个点了没反应的开关，故整体隐藏。
+ * 20261005-chenweihua（B13）
+ */
+const LINE_JOIN_TYPES: ReadonlySet<ComponentType> = new Set<ComponentType>(['polygon', 'star', 'vector']);
 
 /** 新建渐变填充的默认色标 */
 const DEFAULT_STOPS = [
@@ -156,6 +183,21 @@ const view = computed(() => {
 });
 
 const ids = computed(() => view.value.ids);
+
+/** 属性分组折叠态：key 与模板里的分组一一对应。false=展开（默认），true=收起。20261005-chenweihua */
+const collapsed = ref({
+  position: false,
+  dimension: false,
+  appearance: false,
+  fill: false,
+  stroke: false,
+  effect: false,
+  blendMode: false
+});
+
+function toggleSection(key: keyof typeof collapsed.value) {
+  collapsed.value[key] = !collapsed.value[key];
+}
 
 /** 全体选中都该隐藏时才藏。混选里有矩形就仍显示圆角。20260920-chenweihua */
 /** 选中节点（优先 display，实例才能读到覆盖后的 type/props）。20260923-chenweihua */
@@ -339,6 +381,19 @@ function onFillUrl(event: Event) {
   patchStyle({ fill: { ...current, url: (event.target as HTMLInputElement).value.trim() } });
 }
 
+/** 选中预设图案：直接切成平铺图片填充，重复方向归到四向，与 design 图案的默认值一致 */
+function applyPattern(url: string) {
+  patchStyle({ fill: { type: 'image', url, fit: 'tile', repeat: 'repeat', opacity: imageFill.value?.opacity ?? 1 } });
+}
+
+function onFillRepeat(event: Event) {
+  const current = imageFill.value;
+  if (!current) return;
+  const value = (event.target as HTMLSelectElement).value;
+  const repeat = REPEAT_OPTIONS.find(option => option.value === value);
+  if (repeat) patchStyle({ fill: { ...current, repeat: repeat.value } });
+}
+
 function onFillFit(event: Event) {
   const current = imageFill.value;
   if (!current) return;
@@ -402,6 +457,27 @@ function onStrokeWidth(event: Event) {
   const value = Number((event.target as HTMLInputElement).value);
   if (!Number.isFinite(value) || value < 0) return;
   patchStroke({ width: value });
+}
+
+/** 选中集里是否有以路径绘制描边的对象（决定是否展示拐角控件）。B13，20261005-chenweihua */
+const showLineJoin = computed(() =>
+  // selectedTypes 里的类型名被推断为 string，断言回核心 ComponentType 再查表
+  selectedTypes.value.some(type => {
+    const componentType = type as ComponentType;
+    return isShapePathType(componentType) || LINE_JOIN_TYPES.has(componentType);
+  })
+);
+
+/**
+ * 拐角写回。显式写入具体值而不做「缺省即无」：
+ * store 会剔除值为 undefined 的键（undefined 不落库），用 undefined 表示「回到圆角」
+ * 会被静默丢弃、用户看到切回无效；而 round 本就是 DOM 路径的缺省，显式存下不会改变视觉。
+ * 20261005-chenweihua（B13）
+ */
+function onLineJoin(event: Event) {
+  const value = (event.target as HTMLSelectElement).value as NonNullable<StrokeStyle['lineJoin']>;
+  if (!LINE_JOIN_OPTIONS.some(option => option.value === value)) return;
+  patchStroke({ lineJoin: value });
 }
 
 // ============================================================
@@ -526,7 +602,13 @@ function toggleAspectLock() {
     <p v-if="view.count > 1" class="studio-panel__hint">已选中 {{ view.count }} 个对象，修改将同时应用。</p>
 
     <!-- ===== 位置 ===== -->
-    <h4 class="studio-group__title">位置</h4>
+    <button type="button" class="studio-attr-section__head" @click="toggleSection('position')">
+      <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.position }">
+        <span class="i-lucide-chevron-down" />
+      </span>
+      <span class="studio-attr-section__label">位置</span>
+    </button>
+    <template v-if="!collapsed.position">
     <div class="studio-prop--duo">
       <NumberField
         label="X 轴"
@@ -570,8 +652,16 @@ function toggleAspectLock() {
       </div>
     </div>
 
+    </template>
+
     <!-- ===== 尺寸 ===== -->
-    <h4 class="studio-group__title">尺寸</h4>
+    <button type="button" class="studio-attr-section__head" @click="toggleSection('dimension')">
+      <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.dimension }">
+        <span class="i-lucide-chevron-down" />
+      </span>
+      <span class="studio-attr-section__label">尺寸</span>
+    </button>
+    <template v-if="!collapsed.dimension">
     <div class="studio-prop--duo">
       <NumberField
         label="宽"
@@ -602,9 +692,16 @@ function toggleAspectLock() {
     </div>
     <!-- P1-T26-12：仅 Frame / frameBoard 显示设备预设库 -->
     <FramePresetPicker />
+    </template>
 
-    <!-- ===== 外观（圆角 + 不透明度） ===== -->
-    <h4 class="studio-group__title">外观</h4>
+    <!-- ===== 外观 ===== -->
+    <button type="button" class="studio-attr-section__head" @click="toggleSection('appearance')">
+      <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.appearance }">
+        <span class="i-lucide-chevron-down" />
+      </span>
+      <span class="studio-attr-section__label">外观</span>
+    </button>
+    <template v-if="!collapsed.appearance">
     <div v-if="showRadius" class="studio-prop">
       <span class="studio-prop__label">圆角</span>
       <div class="studio-prop__body">
@@ -680,24 +777,31 @@ function toggleAspectLock() {
           @input="onOpacity"
         />
       </div>
+    </template>
     </div>
 
     <!-- ===== 填充 ===== -->
     <template v-if="showFill">
-      <h4 class="studio-group__title">填充</h4>
-      <div class="studio-btn-row">
-        <button
-          v-for="item in fillTypeOptions"
-          :key="item.value"
-          type="button"
-          class="studio-chip"
-          :class="[{ 'is-active': item.value === fillType }]"
-          :aria-pressed="item.value === fillType"
-          @click="switchFillType(item.value)"
-        >
-          {{ item.label }}
-        </button>
-      </div>
+      <button type="button" class="studio-attr-section__head" @click="toggleSection('fill')">
+        <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.fill }">
+          <span class="i-lucide-chevron-down" />
+        </span>
+        <span class="studio-attr-section__label">填充</span>
+      </button>
+      <template v-if="!collapsed.fill">
+        <div class="studio-btn-row">
+          <button
+            v-for="item in fillTypeOptions"
+            :key="item.value"
+            type="button"
+            class="studio-chip"
+            :class="[{ 'is-active': item.value === fillType }]"
+            :aria-pressed="item.value === fillType"
+            @click="switchFillType(item.value)"
+          >
+            {{ item.label }}
+          </button>
+        </div>
 
       <TokenBindField field="fillTokenId" />
       <template v-if="fillType === 'solid' && !boundToken('fillTokenId')">
@@ -723,6 +827,24 @@ function toggleAspectLock() {
         <GradientEditor mode="radial" :model-value="radialFill.stops" @update:model-value="onStops" />
       </template>
       <template v-else-if="imageFill">
+        <div class="studio-prop studio-prop--block">
+          <span class="studio-prop__label">预设图案</span>
+          <div class="studio-prop__body">
+            <div class="studio-pattern-grid">
+              <button
+                v-for="preset in PATTERN_PRESETS"
+                :key="preset.name"
+                class="studio-pattern-grid__item"
+                :class="{ 'is-active': imageFill.url === preset.url }"
+                type="button"
+                :title="preset.name"
+                @click="applyPattern(preset.url)"
+              >
+                <img :src="preset.url" :alt="preset.name" />
+              </button>
+            </div>
+          </div>
+        </div>
         <div class="studio-prop">
           <span class="studio-prop__label">图片链接</span>
           <div class="studio-prop__body">
@@ -745,6 +867,16 @@ function toggleAspectLock() {
             </select>
           </div>
         </div>
+        <div v-if="imageFill.fit === 'tile'" class="studio-prop">
+          <span class="studio-prop__label">拼贴方向</span>
+          <div class="studio-prop__body">
+            <select class="studio-select" :value="imageFill.repeat ?? 'repeat'" @change="onFillRepeat">
+              <option v-for="option in REPEAT_OPTIONS" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+          </div>
+        </div>
         <div class="studio-prop">
           <span class="studio-prop__label">不透明度</span>
           <div class="studio-prop__body">
@@ -758,11 +890,18 @@ function toggleAspectLock() {
             />
           </div>
         </div>
+        </template>
       </template>
     </template>
 
     <!-- ===== 描边 ===== -->
-    <h4 class="studio-group__title">描边</h4>
+    <button type="button" class="studio-attr-section__head" @click="toggleSection('stroke')">
+      <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.stroke }">
+        <span class="i-lucide-chevron-down" />
+      </span>
+      <span class="studio-attr-section__label">描边</span>
+    </button>
+    <template v-if="!collapsed.stroke">
     <div class="studio-btn-row">
       <button type="button" class="studio-chip" :class="[{ 'is-active': strokeOn }]" @click="toggleStroke(!strokeOn)">
         :aria-pressed="strokeOn"
@@ -808,6 +947,16 @@ function toggleAspectLock() {
           </select>
         </div>
       </div>
+      <div v-if="showLineJoin" class="studio-prop">
+        <span class="studio-prop__label">拐角</span>
+        <div class="studio-prop__body">
+          <select class="studio-select" :value="stroke?.lineJoin ?? 'round'" @change="onLineJoin">
+            <option v-for="option in LINE_JOIN_OPTIONS" :key="option.value" :value="option.value">
+              {{ option.label }}
+            </option>
+          </select>
+        </div>
+      </div>
       <TokenBindField field="strokeTokenId" />
       <ColorPicker
         v-if="!boundToken('strokeTokenId')"
@@ -822,70 +971,84 @@ function toggleAspectLock() {
 
     <!-- ===== 效果（阴影）；便签走 StickySection 三档，此处隐藏细调。20260923-chenweihua ===== -->
     <template v-if="!hideDetailShadow">
-      <h4 class="studio-group__title">效果</h4>
-      <div class="studio-btn-row">
-        <button type="button" class="studio-chip" :class="[{ 'is-active': shadowOn }]" @click="toggleShadow(!shadowOn)">
-          :aria-pressed="shadowOn"
-          <span :class="shadowOn ? 'i-lucide-check' : 'i-lucide-ban'" />
-          <span>投影</span>
-        </button>
-      </div>
-      <template v-if="shadowOn && shadow">
-        <div class="studio-prop">
-          <span class="studio-prop__label">偏移</span>
-          <div class="studio-prop__body">
-            <input
-              class="studio-input studio-input--num"
-              type="number"
-              :value="shadow.x"
-              title="水平偏移"
-              @input="patchShadowField('x', $event)"
-            />
-            <input
-              class="studio-input studio-input--num"
-              type="number"
-              :value="shadow.y"
-              title="垂直偏移"
-              @input="patchShadowField('y', $event)"
-            />
-          </div>
+      <button type="button" class="studio-attr-section__head" @click="toggleSection('effect')">
+        <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.effect }">
+          <span class="i-lucide-chevron-down" />
+        </span>
+        <span class="studio-attr-section__label">效果</span>
+      </button>
+      <template v-if="!collapsed.effect">
+        <div class="studio-btn-row">
+          <button type="button" class="studio-chip" :class="[{ 'is-active': shadowOn }]" @click="toggleShadow(!shadowOn)">
+            :aria-pressed="shadowOn"
+            <span :class="shadowOn ? 'i-lucide-check' : 'i-lucide-ban'" />
+            <span>投影</span>
+          </button>
         </div>
-        <div class="studio-prop">
-          <span class="studio-prop__label">模糊</span>
-          <div class="studio-prop__body">
-            <input
-              class="studio-input studio-input--num"
-              type="number"
-              min="0"
-              :value="shadow.blur"
-              @input="patchShadowField('blur', $event)"
-            />
+        <template v-if="shadowOn && shadow">
+          <div class="studio-prop">
+            <span class="studio-prop__label">偏移</span>
+            <div class="studio-prop__body">
+              <input
+                class="studio-input studio-input--num"
+                type="number"
+                :value="shadow.x"
+                title="水平偏移"
+                @input="patchShadowField('x', $event)"
+              />
+              <input
+                class="studio-input studio-input--num"
+                type="number"
+                :value="shadow.y"
+                title="垂直偏移"
+                @input="patchShadowField('y', $event)"
+              />
+            </div>
           </div>
-        </div>
-        <div class="studio-prop">
-          <span class="studio-prop__label">扩散</span>
-          <div class="studio-prop__body">
-            <input
-              class="studio-input studio-input--num"
-              type="number"
-              :value="shadow.spread"
-              @input="patchShadowField('spread', $event)"
-            />
+          <div class="studio-prop">
+            <span class="studio-prop__label">模糊</span>
+            <div class="studio-prop__body">
+              <input
+                class="studio-input studio-input--num"
+                type="number"
+                min="0"
+                :value="shadow.blur"
+                @input="patchShadowField('blur', $event)"
+              />
+            </div>
           </div>
-        </div>
-        <ColorPicker label="" :model-value="shadow.color" @update:model-value="onShadowColor" />
+          <div class="studio-prop">
+            <span class="studio-prop__label">扩散</span>
+            <div class="studio-prop__body">
+              <input
+                class="studio-input studio-input--num"
+                type="number"
+                :value="shadow.spread"
+                @input="patchShadowField('spread', $event)"
+              />
+            </div>
+          </div>
+          <ColorPicker label="" :model-value="shadow.color" @update:model-value="onShadowColor" />
+        </template>
       </template>
     </template>
 
     <!-- ===== 混合模式 ===== -->
-    <h4 class="studio-group__title">混合模式</h4>
-    <div class="studio-prop">
-      <span class="studio-prop__label">模式</span>
-      <div class="studio-prop__body">
-        <select class="studio-select" :value="view.blendMode" @change="onBlendMode">
-          <option v-for="mode in BLEND_MODES" :key="mode.value" :value="mode.value">{{ mode.label }}</option>
-        </select>
+    <button type="button" class="studio-attr-section__head" @click="toggleSection('blendMode')">
+      <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.blendMode }">
+        <span class="i-lucide-chevron-down" />
+      </span>
+      <span class="studio-attr-section__label">混合模式</span>
+    </button>
+    <template v-if="!collapsed.blendMode">
+      <div class="studio-prop">
+        <span class="studio-prop__label">模式</span>
+        <div class="studio-prop__body">
+          <select class="studio-select" :value="view.blendMode" @change="onBlendMode">
+            <option v-for="mode in BLEND_MODES" :key="mode.value" :value="mode.value">{{ mode.label }}</option>
+          </select>
+        </div>
       </div>
-    </div>
+    </template>
   </div>
 </template>
