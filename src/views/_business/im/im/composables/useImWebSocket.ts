@@ -178,9 +178,6 @@ const messageQueue: any[] = [];
 /** 连接请求节流（防止短时间内多次调用 connect） */
 let lastConnectTime = 0;
 
-/** 最近一次 HTTP 错误状态码 */
-let lastErrorStatus: number | null = null;
-
 /** 短时间失败熔断窗口 */
 let failWindow = { start: 0, count: 0 };
 
@@ -221,12 +218,6 @@ const transportHandles: ImTransportHandlesRef = {
   },
   set isPollingActive(v) {
     isPollingActive = v;
-  },
-  get lastErrorStatus() {
-    return lastErrorStatus;
-  },
-  set lastErrorStatus(v) {
-    lastErrorStatus = v;
   },
   get lastPollingTimestamp() {
     return lastPollingTimestamp;
@@ -270,7 +261,7 @@ function setStrategyCooldown(strategy: string, durationMs: number) {
 }
 
 function shouldSkipStrategy(strategy: string, token: string): boolean {
-  return strategyRt.shouldSkip(strategy, token, lastErrorStatus, { log: imWsLog });
+  return strategyRt.shouldSkip(strategy, token, undefined, { log: imWsLog });
 }
 
 function checkSseFailureThreshold() {
@@ -455,10 +446,16 @@ function handleConnectionOpen() {
   isConnecting = false;
   consecutiveFailures = 0;
   lastSuccessTime = Date.now();
-  lastErrorStatus = null;
-  strategyRt.stickiness = 3;
+  strategyRt.setStrategyErrorStatus(currentStrategy.value, null);
+
+  // 只有「首选通道」才给粘性。降级通道（long-polling / polling）一旦也给粘性，
+  // 会形成永久锁定：orderStrategies 会把当前策略 unshift 到队首，每次成功又在这里
+  // 重置回 3 → WebSocket 永远排在其后、拿不到调度机会。
+  // 降级通道置 0，让每轮重连都从首选通道重新探测。
+  const isDegradedChannel = currentStrategy.value === 'long-polling' || currentStrategy.value === 'polling';
+  strategyRt.stickiness = isDegradedChannel ? 0 : 3;
+
   updateNetworkQuality('success');
-  currentStrategy.value = currentStrategy.value;
   notifyConnectionChange(true);
   flushMessageQueue();
   // 任意通道建连后登记设备（覆盖 WS/SSE/WT/轮询）
@@ -523,8 +520,11 @@ function handleConnectionFailure() {
   notifyConnectionChange(false);
   stopHeartbeat();
 
-  // 失败后进入短暂冷却，避免通道抖动切换
-  setStrategyCooldown(currentStrategy.value, 15000);
+  // 失败后进入短暂冷却，避免通道抖动切换。
+  // 冷却时长刻意保持很短（5s）：WS 建连失败往往是一次性抖动，
+  // 之前与 shouldSkipStrategy 的 401/403 60s 冷却叠加，会把重试周期
+  // 拉到分钟级，实时通道长时间无法恢复。
+  setStrategyCooldown(currentStrategy.value, 5000);
 }
 
 // ========== 传输建连（WS / SSE / WT / Poll） ==========
@@ -607,7 +607,10 @@ async function tryStrategy(strategy: ConnectionStrategy): Promise<boolean> {
       consecutiveFailures = 0;
       lastSuccessTime = Date.now();
       updateNetworkQuality('success');
-      strategyRt.stickiness = 3;
+      // 同 handleConnectionOpen：只有首选通道才给粘性。
+      // 降级通道若也拿粘性，会被 orderStrategies 永久钉在队首，WS 再无探头机会。
+      const degraded = strategy === 'long-polling' || strategy === 'polling';
+      strategyRt.stickiness = degraded ? 0 : 3;
     },
     onAttemptError: () => {
       consecutiveFailures += 1;

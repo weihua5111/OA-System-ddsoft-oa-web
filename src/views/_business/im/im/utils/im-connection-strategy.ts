@@ -55,6 +55,13 @@ export function shouldSkipStrategy(input: {
   strategy: string;
   cooldowns: Record<string, number>;
   now?: number;
+  /**
+   * 该**策略自身**的最近 HTTP 错误码（已由 ImStrategyRuntime 按策略隔离）
+   *
+   * 注意：不要绕过 ImStrategyRuntime 直接把全局/其它通道的错误码传进来。
+   * 轮询拿到 401/403 并不代表 WebSocket 连不上，跨通道污染会让实时通道
+   * 被无谓地冷却 60s。
+   */
   lastErrorStatus?: number | null;
   token?: string;
 }): { skip: boolean; setCooldownMs?: number } {
@@ -63,7 +70,8 @@ export function shouldSkipStrategy(input: {
   if (cooldownUntil && now < cooldownUntil) {
     return { skip: true };
   }
-  if (input.lastErrorStatus === 401 || input.lastErrorStatus === 403) {
+  // websocket 不受错误码影响：它的可用性只能由握手结果本身判定
+  if (input.strategy !== 'websocket' && (input.lastErrorStatus === 401 || input.lastErrorStatus === 403)) {
     return { skip: true, setCooldownMs: 60000 };
   }
   if (!input.token) {

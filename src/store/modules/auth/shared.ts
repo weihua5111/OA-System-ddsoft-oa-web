@@ -42,4 +42,10 @@ export function clearAuthStorage() {
   localStorage.removeItem('login_type');
   localStorage.removeItem('login_app_id');
   window.localStorage.removeItem('access_token');
+  // 旧系统遗留的用户 ID key：当前代码不再写入，但历史残留会污染
+  // getImSessionUserId 等按 key 读取用户身份的逻辑（残留值 ≠ 当前用户时静默出错），
+  // 登出时一并清掉以彻底消除污染。
+  window.localStorage.removeItem('USER_ID');
+  window.localStorage.removeItem('user_id');
+  window.localStorage.removeItem('pro__USER_ID');
 }

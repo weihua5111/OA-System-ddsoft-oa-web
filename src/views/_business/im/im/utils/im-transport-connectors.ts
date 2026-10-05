@@ -15,7 +15,6 @@ export type ImTransportHandlesRef = {
   eventSource: EventSource | null;
   isConnected: boolean;
   isPollingActive: boolean;
-  lastErrorStatus: number | null;
   lastPollingTimestamp: number;
   strategyFailureCounts: Record<string, number>;
 };
@@ -59,7 +58,13 @@ export function createImTransportConnectors(ctx: ImTransportConnectorsCtx) {
     onOpen: ctx.onOpen,
     onMessages: (msgs: unknown[]) => msgs.forEach(msg => ctx.onMessage(msg)),
     setHttpStatus: (status: number | null) => {
-      h.lastErrorStatus = status;
+      // 只记录**当前轮询策略自身**的错误码，不要写成全局共享状态：
+      // 轮询的 401/403 与 WebSocket 可用性无因果关系，写成全局会让
+      // WS 被无谓冷却（见 im-strategy-runtime 的 strategyErrorStatus 注释）。
+      const strategy = ctx.getStrategy();
+      if (strategy === 'long-polling' || strategy === 'polling') {
+        ctx.strategyRt.setStrategyErrorStatus(strategy, status);
+      }
     },
     markDisconnected: () => {
       h.isPollingActive = false;
