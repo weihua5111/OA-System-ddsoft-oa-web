@@ -90,7 +90,9 @@ export function readImageFilters(props: Record<string, unknown> | undefined): Im
   if (typeof source.grayscaleMode === 'string' && GRAYSCALE_MODES.has(source.grayscaleMode)) {
     out.grayscaleMode = source.grayscaleMode as ImageGrayscaleMode;
   }
-  const flags: (keyof ImageFilters)[] = [
+  // as const 让 key 落到具体字面量上：写成 keyof ImageFilters 时 out[key] 的写入类型
+  // 会退化成 never，tsc 会报「true 不能赋给 undefined」
+  const flags = [
     'invert',
     'sharpen',
     'emboss',
@@ -101,10 +103,9 @@ export function readImageFilters(props: Record<string, unknown> | undefined): Im
     'technicolor',
     'kodachrome',
     'polaroid'
-  ];
+  ] as const;
   for (const key of flags) {
-    const value = readFlag(source[key]);
-    if (value) out[key] = value;
+    if (readFlag(source[key])) out[key] = true;
   }
   return out;
 }
