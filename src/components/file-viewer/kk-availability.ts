@@ -4,6 +4,7 @@
  * kk 未启动 → 整会话跳过 kk 后备通道（open-file-viewer/Flyfish 失败后直接落下载）。
  */
 import { fetchKkPreviewStatus } from '@/service/api/filemanager';
+import { getToken } from '@/store/modules/auth/shared';
 import { applyBackendPreviewMaxFileSize } from './preview-limits';
 
 /** bad 时长缓存，避免「老是监测」；ok 也缓存一段时间 */
@@ -55,8 +56,12 @@ export async function syncKkStatusFromBackend(force = false): Promise<boolean> {
   }
   if (syncing) return syncing;
 
-  // 检查用户是否登录（通过 localStorage 判断）
-  const token = localStorage.getItem('token');
+  // 检查用户是否登录：必须读内存令牌
+  // 20261005-修复登录页无限自刷：令牌内存化后 localStorage 不再被写入，旧的
+  // localStorage.getItem('token') 只会读到改造前的残留值 —— 有残留就误判为已登录，
+  // 在未登录/登录页上照旧发请求，拿 401 后被 onError 硬刷新到 /login，形成刷新死循环；
+  // 没有残留则永远不同步。两种情况都错，统一改用内存真源 getToken()。
+  const token = getToken();
   if (!token) {
     // 未登录时，标记为不可用，但不尝试调用接口
     syncedOnce = true;
@@ -73,7 +78,7 @@ export async function syncKkStatusFromBackend(force = false): Promise<boolean> {
       if (data?.serverUrl) {
         serverUrl = String(data.serverUrl).replace(/\/$/, '');
       }
-      if (data?.maxFileSize != null) {
+      if (data?.maxFileSize !== null && data?.maxFileSize !== undefined) {
         applyBackendPreviewMaxFileSize(data.maxFileSize);
       }
 

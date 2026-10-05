@@ -22,6 +22,7 @@ const HTTP_STATUS_HINT: Record<number, string> = {
   405: '请求方法不被允许',
   406: '响应格式不被接受',
   408: '请求超时',
+  412: '配置已被他人修改，请刷新后重试',
   415: '请求体格式不支持',
   429: '请求过于频繁',
   500: '后端服务异常',
@@ -303,7 +304,12 @@ export const request = createFlatRequest(
       if (error.response?.status === 401) {
         const authStore = useAuthStore();
         authStore.resetStore();
-        window.location.href = '/login';
+        // 20261005-修复登录页无限自刷：整页赋值 location.href 是无条件硬刷，
+        // 已经在 /login 上时每来一个 401 就重载一次，登录页因此被反复刷新永远停不下来。
+        // 已在登录页就只清状态不跳转；其余页面仍按原逻辑整页跳登录。
+        if (!window.location.pathname?.startsWith('/login')) {
+          window.location.href = '/login';
+        }
         return;
       }
 
@@ -332,6 +338,17 @@ export const request = createFlatRequest(
   }
 );
 
+/**
+ * 不参与前端防重复提交拦截的接口
+ *
+ * 20261005-修复登录页无限自刷：令牌内存化后每次刷新页面都要靠 POST /auth/refresh 换令牌，
+ * 而它是无请求体的凭据接口，天然「url 相同 + data 相同」，必然命中下面的 5 秒去重窗口。
+ * 结果就是冷启动续期被自己的拦截器吞掉（redeem 收不到令牌 → 后续请求 401 → 硬刷登录页 →
+ * 5 秒内再次续期又被吞），刷新循环因此停不下来。凭据续期类接口不属于「提交数据」，
+ * 由后端按 cookie 轮换做幂等，前端不拦。
+ */
+const REPEAT_SUBMIT_EXEMPT_URLS = ['/auth/refresh', '/auth/connection-ticket'];
+
 function handleRepeatSubmit(config: InternalAxiosRequestConfig) {
   // 是否需要防止数据重复提交（兼容 boolean/string/number 传值）
   const repeatSubmitHeader = config.headers?.repeatSubmit as boolean | string | number | undefined;
@@ -342,6 +359,11 @@ function handleRepeatSubmit(config: InternalAxiosRequestConfig) {
     repeatSubmitHeader === '0';
 
   if (!isRepeatSubmitDisabled && (config.method === 'post' || config.method === 'put')) {
+    const url = config.url || '';
+    if (REPEAT_SUBMIT_EXEMPT_URLS.some(exempt => url.includes(exempt))) {
+      return;
+    }
+
     const requestObj = {
       url: config.url!,
       data: typeof config.data === 'object' ? JSON.stringify(config.data) : config.data,
