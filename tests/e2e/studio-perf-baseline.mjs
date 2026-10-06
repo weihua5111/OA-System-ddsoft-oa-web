@@ -349,18 +349,20 @@ async function waitWritesSettle(writes, quietMs = 900, maxMs = 20000) {
 }
 
 /**
- * CDP CPU 采样包住一段动作，把「慢在哪里」落到函数名上。
- * 采样间隔 200us，hitCount × 0.2ms 即该函数的估算耗时。
+ * CDP 采样归因：把 CPU 时间落到函数名下。
+ * 采样间隔按 ≈1ms 生效（Chrome 不理会更小的间隔值；旧稿按 0.2ms 换算导致量级低估 5 倍），
+ * 所以 hitCount × 1ms 才是估算耗时；相对排序与占比不受影响。20261006-chenweihua
  */
-async function profile(page, action) {
+async function startProfile(page) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Profiler.enable');
-  await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
+  await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
   await cdp.send('Profiler.start');
-  await action();
-  const { profile: data } = await cdp.send('Profiler.stop');
-  await cdp.detach();
+  return cdp;
+}
 
+/** 按函数 + 文件汇总，取前 10；空 profile（跨导航等异常）返回空表，不让测量中断 */
+function topFunctions(data) {
   const hits = new Map();
   for (const node of data.nodes) {
     const name = node.callFrame.functionName || '(anonymous)';
@@ -372,7 +374,64 @@ async function profile(page, action) {
   return [...hits.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 10)
-    .map(([key, hit]) => ({ key, ms: round(hit * 0.2), pct: total ? round((hit / total) * 100, 1) : 0 }));
+    .map(([key, hit]) => ({ key, ms: round(hit), pct: total ? round((hit / total) * 100, 1) : 0 }));
+}
+
+async function stopProfile(cdp) {
+  try {
+    const { profile: data } = await cdp.send('Profiler.stop');
+    return topFunctions(data);
+  } catch {
+    return [];
+  } finally {
+    await cdp.detach();
+  }
+}
+
+async function profile(page, action) {
+  const cdp = await startProfile(page);
+  await action();
+  return stopProfile(cdp);
+}
+
+/**
+ * CDP 累加计数器：把墙上时间拆成脚本 / 样式 / 布局 / 任务，补上「采样只看得到 JS」的盲区。
+ * 值是进程启动以来的秒累加量，取前后差；TaskDuration 兜住脚本、样式、布局之外的部分。
+ * 20261006-chenweihua
+ */
+async function counters(page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Performance.enable');
+  return {
+    snap: async () => {
+      const { metrics } = await cdp.send('Performance.getMetrics');
+      const at = name => metrics.find(item => item.name === name)?.value ?? 0;
+      return {
+        task: at('TaskDuration'),
+        script: at('ScriptDuration'),
+        style: at('RecalcStyleDuration'),
+        layout: at('LayoutDuration'),
+        recalc: at('RecalcStyleCount'),
+        layouts: at('LayoutCount'),
+        nodes: at('Nodes')
+      };
+    },
+    close: () => cdp.detach()
+  };
+}
+
+/** 计数器差分，秒 → 毫秒 */
+function counterDelta(before, after) {
+  const gap = (a, b) => round((b - a) * 1000);
+  return {
+    taskMs: gap(before.task, after.task),
+    scriptMs: gap(before.script, after.script),
+    styleMs: gap(before.style, after.style),
+    layoutMs: gap(before.layout, after.layout),
+    recalc: Math.round(after.recalc - before.recalc),
+    layouts: Math.round(after.layouts - before.layouts),
+    nodes: Math.round(after.nodes - before.nodes)
+  };
 }
 
 /** 单档规模测量 */
@@ -388,6 +447,10 @@ async function measure(context, count) {
   });
 
   await mockStudioApis(page, buildNodes(count));
+  // 计数器与采样器都在导航前建好：脚本模块的求值发生在 DOMContentLoaded 之前，晚了就只能看到后半段
+  const perf = await counters(page);
+  const loadProfiler = await startProfile(page);
+  const loadBefore = await perf.snap();
   const loadWallStart = Date.now();
   await page.goto(`${BASE}/studio/editor/${PROJECT_ID}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.locator('.studio-app').waitFor({ state: 'visible', timeout: 90000 });
@@ -397,7 +460,12 @@ async function measure(context, count) {
   await nodes.first().waitFor({ state: 'attached', timeout: 60000 });
   const loadWallEnd = Date.now();
   const loadReady = await mark(page, 'loadReady');
+  const loadAfter = await perf.snap();
+  const loadProfile = await stopProfile(loadProfiler);
   await attachMutationCounter(page);
+  // 静置 1.2s 再开始交互：真实用户不会在 ready 后 0.5s 内就点中节点；这段静置也让画布的空闲预热
+  // （400ms 静默 + idle）有机会跑完，否则量到的是「预热还没轮到就被点了」。20261006-chenweihua
+  await page.waitForTimeout(1200);
 
   const renderedNodes = await nodes.count();
   const viewportBox = await viewport.boundingBox();
@@ -407,11 +475,14 @@ async function measure(context, count) {
 
   // ---- 交互相 1：单节点拖动（改一个节点的几何）----
   const picked = await pickNodeInViewport(page);
+  const dragCountersBefore = await perf.snap();
   await mark(page, 'nodeDragStart');
   const dragWallStart = Date.now();
   const dragId = picked?.id ?? null;
   const dragBefore = picked ? await nodeBoxById(page, picked.id) : null;
   let dragAfter = null;
+  // 首次交互动不动就要几百毫秒的冷启动（首次悬停量测 / 首次选中 / 首次提交），单独拿一份采样归因
+  const coldProfiler = await startProfile(page);
   if (picked) {
     await page.mouse.move(picked.x, picked.y);
     await page.mouse.down();
@@ -419,7 +490,9 @@ async function measure(context, count) {
     await page.mouse.up();
     dragAfter = await nodeBoxById(page, picked.id);
   }
+  const dragColdProfile = await stopProfile(coldProfiler);
   const dragWallEnd = Date.now();
+  const dragCountersAfter = await perf.snap();
   await mark(page, 'nodeDragEnd');
   const dragProfile = await profile(page, async () => {
     if (!picked) return;
@@ -494,13 +567,17 @@ async function measure(context, count) {
     load: {
       ...windowStats(probe, probe.t0, markAt('loadReady')),
       wallMs: loadWallEnd - loadWallStart,
+      counters: counterDelta(loadBefore, loadAfter),
+      profile: loadProfile,
       writes: writeStats(writes, loadWallStart, loadWallEnd)
     },
     nodeDrag: {
       ...windowStats(probe, markAt('nodeDragStart'), markAt('nodeDragEnd')),
+      counters: counterDelta(dragCountersBefore, dragCountersAfter),
       writes: writeStats(writes, dragWallStart, dragWallEnd)
     },
     dragProfile,
+    dragColdProfile,
     pan: {
       ...windowStats(probe, markAt('panStart'), markAt('panEnd')),
       writes: writeStats(writes, panWallStart, panWallEnd)
@@ -515,6 +592,7 @@ async function measure(context, count) {
   };
 
   console.log(`PERF_BASELINE ${JSON.stringify(result)}`);
+  await perf.close();
   await page.close();
 }
 
