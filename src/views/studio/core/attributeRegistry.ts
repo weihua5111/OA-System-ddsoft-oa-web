@@ -52,6 +52,7 @@ export interface AttrSectionMeta {
 export type AttrSectionId =
   | 'inspector' // ComponentInspector.vue：组件/实例
   | 'specific' // SpecificPanel.vue：类型特有属性（线型/形状参数/进度/表单/卡片/页签等）
+  | 'biz' // BizSpecificPanel.vue：业务组件配置（73 个 biz-* 类型共用）
   | 'link' // LinkPanel.vue：元素超链接（任意节点）
   | 'data' // DataPanel.vue：数据源/绑定/条件/校验（低代码）
   | 'text' // TextPanel.vue：文本排版
@@ -73,6 +74,7 @@ export type AttrSectionId =
 export const ATTR_SECTIONS: readonly AttrSectionMeta[] = [
   { id: 'inspector', title: '组件实例', capabilities: [], order: 10, tier: 'common' },
   { id: 'specific', title: '组件属性', capabilities: [], order: 20, tier: 'common' },
+  { id: 'biz', title: '业务组件', capabilities: [], order: 22, tier: 'common', collapsedByDefault: true },
   { id: 'data', title: '数据', capabilities: ['bindable'], order: 25, tier: 'common', collapsedByDefault: true },
   { id: 'text', title: '文本', capabilities: ['textual'], order: 30, tier: 'specific' },
   { id: 'connector', title: '连线', capabilities: ['linear'], order: 40, tier: 'specific' },

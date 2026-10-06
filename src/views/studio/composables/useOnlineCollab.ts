@@ -10,6 +10,10 @@ import {
   bindCollabSink,
   bindPresenceSink,
   bindViewSink,
+  clearCollabPageReadonly,
+  isCollabPageReadonly,
+  markCollabPageReadonly,
+  resetCollabReadonlyPages,
   resetCollabSeq,
   setCollabRole,
   setCollabSeq
@@ -30,6 +34,9 @@ export const collabShare = ref<{ token: string; permission: string } | null>(nul
 export const collabMemberRoles = shallowRef<Record<string, string>>({});
 /** 拒收 / 对齐提示，Presence 条展示。20260920-chenweihua */
 export const collabNotice = ref('');
+
+// 「本页被他人占用」的状态与判定放在 core/collab/bus.ts，不放在这里：
+// stores/document.ts 要读它来拦写入，而这个文件依赖 stores，放这里会成环。20261006-chenweihua
 
 const SEQ_KEY = 'studio.collab.seq.';
 /**
@@ -378,6 +385,8 @@ export function useOnlineCollab(projectId: Ref<string>) {
       /** flushAck 的回执：显式落库请求号与是否已持久化。20260930-chenweihua */
       requestId?: string;
       persisted?: boolean;
+      /** readonly 帧：本页已被他人占用，holder 是占用者显示名（可能为空串）。20261006-chenweihua */
+      holder?: string;
       members?: { userId?: string; role?: string }[];
       /** 服务端下发的房间在线名单（join 时全量）。20261001-chenweihua */
       peers?: {
@@ -462,9 +471,47 @@ export function useOnlineCollab(projectId: Ref<string>) {
     if (message.t === 'ack' && typeof message.seq === 'number') {
       noteSeq(pid, message.seq);
       if (message.clientOpId) {
+        // 先取落点再删：删除后就没处查 pageId 了，而解除只读要用它
+        const landed = sentIds.get(message.clientOpId);
         sentIds.delete(message.clientOpId);
         replayOpIds.delete(message.clientOpId);
+        // 自己的 op 被受理 = 服务端判定本页可写 = 本页已是自己的持有者。
+        // 这是自己这一侧的解除时机；对方断开走 unlocked 帧。20261006-chenweihua
+        if (landed?.pageId) clearCollabPageReadonly(landed.pageId);
       }
+      return;
+    }
+    if (message.t === 'unlocked') {
+      // 占用者断开或易主，本页恢复可写。必须处理这一帧，否则只读页没有任何别的解除时机 ——
+      // 它们自己写不了这一页，收不到 ack，会一直卡在只读直到整页刷新。20261006-chenweihua
+      const pageId = typeof message.pageId === 'string' ? message.pageId : '';
+      if (!pageId) return;
+      // 未标记过这一页就不用动：可能是别人（而非本会话）在等这个解除
+      if (!isCollabPageReadonly(pageId)) return;
+      clearCollabPageReadonly(pageId);
+      // readonly 时丢掉的本地改动还挂在文档上、从未进过房间。这里补一次整页重放，
+      // 否则用户接着改的是「服务端没有的基线」，后续 ops 会与服务端内容整体错位。
+      scheduleReplay(pageId);
+      showAlignNotice('对方已结束本页编辑，协同编辑已恢复');
+      return;
+    }
+    if (message.t === 'readonly') {
+      // 本页有人占着，转只读。这里**不能走 handleReject 的整页重放**：只读用户的重放
+      // 一样会被服务端拦下，那会变成无限拉锯。正确处理是丢弃在途 op 并提示用户刷新。
+      const pageId = typeof message.pageId === 'string' ? message.pageId : '';
+      const holder = typeof message.holder === 'string' ? message.holder : '';
+      markCollabPageReadonly(pageId, holder);
+      // 只清该页的在途记录：其它页的 op 仍可能正常受理，不该一起丢掉
+      for (const [opId, entry] of [...sentIds.entries()]) {
+        if (entry.pageId === pageId) {
+          sentIds.delete(opId);
+          replayOpIds.delete(opId);
+        }
+      }
+      // 解除该页挂起的整页重放，避免占用者放开后仍把旧内容推回去
+      replayPages.delete(pageId);
+      // 文案要说清是「协同停用」而不是「对齐」—— 用户下一步该做的是刷新，不是等待
+      showAlignNotice(holder ? `${holder} 正在编辑本页，协同编辑已停用` : '他人正在编辑本页，协同编辑已停用');
       return;
     }
     if (message.t === 'reject') {
@@ -584,6 +631,12 @@ export function useOnlineCollab(projectId: Ref<string>) {
     disconnect();
     collabShare.value = null;
     activePid = pid;
+    // 序号与占用标记都必须在**任何新连接建立之前**清干净，不能放到 await 之后：
+    // 旧项目的 readonly 标记属于别的项目，留着会让新项目打开同名页时误判成被占；
+    // 序号同理。放在 await 后虽然当前也安全（await 期间没有 WS，不可能有帧到达），
+    // 但离意图隔了一次网络往返，后人在此插入逻辑就会踩坑。20261006-chenweihua
+    resetCollabSeq(0);
+    resetCollabReadonlyPages();
     if (!pid || typeof WebSocket === 'undefined') return;
     // 换票是异步的，URL 是同步拼的，先在这里预热
     const ticket = await ensureCollabTicket();

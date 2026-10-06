@@ -38,7 +38,16 @@ export function useHistoryActions() {
     );
   }
 
-  /** 撤销；页已不存在的条目丢弃并继续弹 */
+  /**
+   * 撤销。
+   *
+   * 两类失败必须区别处置：
+   *   - 页已不存在（条目作废）→ 丢弃并继续弹栈，这是正常清理；
+   *   - 被只读守卫拒绝（该页正被他人编辑）→ **立即中止并把条目放回**。
+   *     放回是关键：popPast 是 slice+pop，有副作用。旧写法失败即继续弹，
+   *     条目既没进 future 也没回 past —— 整条撤销栈被静默丢弃，
+   *     用户表现为「Ctrl+Z 没反应、再按几下undo 计数清零」。20261006-chenweihua
+   */
   function undo(): boolean {
     let entry = history.popPast();
     while (entry) {
@@ -47,11 +56,17 @@ export function useHistoryActions() {
         retainSelection();
         return true;
       }
+      if (document.pageEditBlockedReason === 'readonly') {
+        // 放回原位，保持 undo 计数不变，用户可等锁释放后再试
+        history.pushPast(entry);
+        return false;
+      }
       entry = history.popPast();
     }
     return false;
   }
 
+  /** 重做；失败语义同撤销（被守卫拒绝时中止并放回）。 */
   function redo(): boolean {
     let entry = history.popFuture();
     while (entry) {
@@ -59,6 +74,10 @@ export function useHistoryActions() {
         history.pushPast(entry);
         retainSelection();
         return true;
+      }
+      if (document.pageEditBlockedReason === 'readonly') {
+        history.pushFuture(entry);
+        return false;
       }
       entry = history.popFuture();
     }

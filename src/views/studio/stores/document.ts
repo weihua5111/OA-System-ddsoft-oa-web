@@ -34,7 +34,7 @@ import {
 import { createCommentPin } from '../core/comment/pins';
 import type { PageVersionSlice } from '../core/versionHistory/persist';
 import { syncLocalVersions } from '../core/versionHistory/persist';
-import { collabRole, emitCollab, isCollabApplying, runCollabRemote } from '../core/collab/bus';
+import { collabRole, emitCollab, isCollabApplying, isCollabPageReadonly, runCollabRemote } from '../core/collab/bus';
 import { reverseCollabOps } from '../core/collab/reverse';
 import { type CollabOp, applyCollabOp } from '../core/collab/apply';
 import { collabAllows } from '../core/collab/role';
@@ -675,16 +675,45 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
+   * 写入守卫：这次改动要不要被拒。远程回放不拦。
+   *
+   * 两个维度：
+   *   1. 协作角色 —— 查看者不能改，评论者只能改评论（collabAllows，见 core/collab/role.ts）
+   *   2. 页面占用 —— 本页正被他人编辑时不写。见 core/collab/bus 的 isCollabPageReadonly
+   *
+   * @param kind 写的是内容还是评论。评论不参与页占用判定。
+   * @param pageId 目标页id；**必须由调用方显式传入它真正要写的那一页**。
+   *   缺省才回退到 currentPage —— 而 currentPage 是「用户当前看的页」，
+   *   两者在撤销、跨页批改等场景下并不相同（applyPageEdit 会把 currentPageId
+   *   改成目标页，正说明它设计上就该处理两者不一致）。用 currentPage 判守卫
+   *   会看着守住了、实际放行，或者反过来无理由拒绝。20261006-chenweihua
+   */
+  function blockedLocal(kind: 'content' | 'comment' = 'content', pageId?: string) {
+    if (isCollabApplying()) return false;
+    if (!collabAllows(collabRole.value, kind)) return true;
+    if (kind !== 'content') return false;
+    const target = pageId ?? currentPage.value?.id;
+    return isCollabPageReadonly(target);
+  }
+
+  /**
+   * applyPageEdit 最近一次失败的**原因**，供调用方区分处置。
+   *
+   * 为什么需要它：applyPageEdit 只有 boolean 返回，而两类失败必须区别对待 ——
+   *「页不存在」应当跳过该条目继续弹栈，「被只读守卫拒绝」必须**中止并把条目放回**，
+   * 否则用户的整条撤销栈会被静默丢弃（条目既没进 future 也没回 past）。
+   * 用一个字符串标志表达，而不改成返回联合类型，是为了不改动既有 boolean 契约。
+   *
+   * 每次调用都会覆写，读取方须在同一次调用后立刻读。
+   * 20261006-chenweihua
+   */
+  const pageEditBlockedReason = ref<'readonly' | ''>('');
+
+  /**
    * 可撤销写入的统一出口（文档 14）。
    * 先拍 before 快照 → 执行变更 → 拍 after → 推入 history。
    * mutate 返回 false 表示无实际改动，不入栈。
    */
-  /** 远程回放不拦。查看者不能改，评论者只能改评论。20260920-chenweihua */
-  function blockedLocal(kind: 'content' | 'comment' = 'content') {
-    if (isCollabApplying()) return false;
-    return !collabAllows(collabRole.value, kind);
-  }
-
   function runUndoable(
     label: string,
     mutate: () => boolean,
@@ -741,6 +770,16 @@ export const useDocumentStore = defineStore('studio-document', () => {
     documentBackground?: CanvasBackground,
     library?: ComponentLibrary
   ): boolean {
+    // 只读守卫不能漏在这里：本函数绕过 runUndoable（不入栈、不查角色），
+    // 只补它的话，页面被占用时按 Ctrl+Z 仍会把文档回滚 —— 而那次回滚直接覆盖
+    // components 且不进历史栈，用户无法再撤销回来。
+    // 必须传 pageId 而不是让它回退到 currentPage：撤销条目的 pageId 与用户当前
+    // 看的页可以不同（history 是跨页的），用当前页判会守错对象。20261006-chenweihua
+    if (blockedLocal('content', pageId)) {
+      pageEditBlockedReason.value = 'readonly';
+      return false;
+    }
+    pageEditBlockedReason.value = '';
     const value = doc.value;
     if (!value) return false;
     const page = value.pages.find(item => item.id === pageId);
@@ -4973,6 +5012,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
   return {
     doc,
     version,
+    // 20261006-chenweihua：原先导出 blockedLocal 是打算给 UI 做禁用态用的，
+    // 但全仓零调用 —— 权限判定归store 是本项目既定范式（见 role 机制），
+    // UI 不做权限判断。零引用的导出只会扩大 API 面，等真有需求再加。
+    pageEditBlockedReason,
     componentNotice,
     pageRevisions,
     canvasRevisions,

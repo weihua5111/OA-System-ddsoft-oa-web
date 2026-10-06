@@ -25,8 +25,8 @@
  *   7. 20260924-chenweihua：自定义旋转原点手柄 + 旋转校正 left/top（D2.29）。
  */
 
-import { inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import type { ComponentPublicInstance } from 'vue';
+import { defineAsyncComponent, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import type { Component, ComponentPublicInstance } from 'vue';
 import { ESDrager } from 'es-drager';
 import 'es-drager/lib/style.css';
 import { SNAP_THRESHOLD_SCREEN } from '../../core/constants';
@@ -207,8 +207,12 @@ import { wrapCached } from '../../core/text/wrapCached';
 import { readTextRuns, resolveSpanVisual, textToSegments } from '../../core/text/runs';
 import { resolveNodeTextStyle } from '../../core/text/styles';
 import { useDocumentStore } from '../../stores/document';
+import { useUiStore } from '../../stores/ui';
+import { confirmStudioDanger } from '../../core/confirmDanger';
 import type { DragPayload } from '../../composables/useBatchDrag';
 import type { ComponentSchema, VectorNode } from '../../types/schema';
+import BusinessContainerViewer from '../../components/biz/businessContainer/BusinessContainerViewer.vue';
+import type { BusinessComponentConfig } from '../../types/business';
 import { nodeRegistry } from './nodeRegistry';
 
 const props = defineProps<{
@@ -294,6 +298,48 @@ const rootRef = ref<ComponentPublicInstance | null>(null);
 
 /** 拖拽中：半透明 + 跟随阴影（Figma 式拖拽反馈）。20260930-chenweihua（面板UI精致化 T7） */
 const isDragging = ref(false);
+
+// ---------- 业务容器悬停工具条（20261006-chenweihua） ----------
+const showBizToolbar = ref(false);
+const bizToolbarHover = ref(false);
+
+function onBizToolbarEnter() {
+  bizToolbarHover.value = true;
+}
+function onBizToolbarLeave() {
+  bizToolbarHover.value = false;
+}
+
+/** 鼠标进入/离开节点根时控制工具条显隐 */
+function updateBizToolbar(entering: boolean) {
+  if (entering) showBizToolbar.value = true;
+  else {
+    // 延迟检查：若鼠标移到了工具条上则保持显示
+    setTimeout(() => {
+      if (!bizToolbarHover.value) showBizToolbar.value = false;
+    }, 100);
+  }
+}
+
+function onBizSettings() {
+  // 选中当前节点并展开右侧面板
+  emit('select', props.node.id, false);
+  const ui = useUiStore();
+  if (ui.rightCollapsed) ui.toggleRightCollapse();
+  // 右面板自动切到 appearance Tab（BizSpecificPanel 在 appearance 下）
+}
+
+function onBizTitle() {
+  emit('select', props.node.id, false);
+  const ui = useUiStore();
+  if (ui.rightCollapsed) ui.toggleRightCollapse();
+}
+
+function onBizDelete() {
+  confirmStudioDanger({ title: '删除业务容器', content: '确定要删除该业务容器吗？' }).then(ok => {
+    if (ok) useDocumentStore().removeComponents([props.node.id]);
+  });
+}
 
 onMounted(() => {
   const el = rootRef.value?.$el;
@@ -1137,6 +1183,26 @@ function vectorStrokeWidth(): number {
  */
 function isShape(): boolean {
   return isShapePathType(props.node.type);
+}
+
+/**
+ * 2026-10-06 chenweihua
+ * 判定当前节点是否为业务组件类型。
+ * 统一前缀 `biz-`，与 schema.ts 的 ComponentType 注册对齐。
+ */
+function isBizNode(): boolean {
+  return typeof props.node.type === 'string' && props.node.type.startsWith('biz-');
+}
+
+/**
+ * 2026-10-06 chenweihua
+ * 为 BusinessContainerViewer 构造 config 对象。
+ * 节点 type 为 `biz-<name>`，config.type 取 `<name>` 供 viewerMap 分发。
+ */
+function bizConfig(): BusinessComponentConfig {
+  const raw = props.node.type;
+  const name = typeof raw === 'string' && raw.startsWith('biz-') ? raw.slice(4) : '';
+  return (props.node.props?.config as BusinessComponentConfig) ?? { type: name as any };
 }
 
 /** 形状的 SVG path d 字符串；节点尺寸异常时返回 null（模板按 v-if 跳过） */
@@ -2570,6 +2636,8 @@ function onListSubEnter(index: number) {
       class="studio-node__body"
       :class="{ 'is-shape': isPathNode() || node.type === 'vector' }"
       :style="visualStyle()"
+      @pointerenter="isBizNode() ? updateBizToolbar(true) : undefined"
+      @pointerleave="isBizNode() ? updateBizToolbar(false) : undefined"
     >
       <!-- 画笔/连线是矢量对象，不能按色块渲染：pen 画折线（压感分段），connector 画带箭头的线段 -->
       <!--
@@ -3292,6 +3360,24 @@ function onListSubEnter(index: number) {
           @pointerdown.stop="onColResizeDown(border, $event)"
         />
       </div>
+      <BusinessContainerViewer
+        v-else-if="isBizNode()"
+        :config="bizConfig()"
+        :width="node.width"
+        :height="node.height"
+      />
+      <!-- 20261006-chenweihua：业务容器悬停工具条（对齐 design/editor） -->
+      <div
+        v-if="isBizNode()"
+        class="studio-node__biz-toolbar"
+        :class="{ 'is-visible': showBizToolbar }"
+        @mouseenter="onBizToolbarEnter"
+        @mouseleave="onBizToolbarLeave"
+      >
+        <button type="button" class="studio-node__biz-btn" @click.stop="onBizSettings">设置</button>
+        <button type="button" class="studio-node__biz-btn" @click.stop="onBizTitle">标题</button>
+        <button type="button" class="studio-node__biz-btn is-danger" @click.stop="onBizDelete">删除</button>
+      </div>
       <span
         v-if="
           (textContent() || buttonIsLoading() || buttonIconClass()) &&
@@ -3375,3 +3461,45 @@ function onListSubEnter(index: number) {
     />
   </ESDrager>
 </template>
+
+<style scoped>
+/* 20261006-chenweihua：业务容器悬停工具条 */
+.studio-node__biz-toolbar {
+  position: absolute;
+  top: -32px;
+  right: 0;
+  display: none;
+  align-items: center;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  z-index: 9999;
+  user-select: none;
+  pointer-events: auto;
+}
+.studio-node__biz-toolbar.is-visible {
+  display: flex;
+}
+.studio-node__biz-btn {
+  padding: 6px 12px;
+  font-size: 12px;
+  color: #333;
+  background: none;
+  border: none;
+  border-right: 1px solid #e0e0e0;
+  cursor: pointer;
+  white-space: nowrap;
+  outline: none;
+}
+.studio-node__biz-btn:last-child {
+  border-right: none;
+}
+.studio-node__biz-btn:hover {
+  background: #f5f5f5;
+}
+.studio-node__biz-btn.is-danger:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+</style>

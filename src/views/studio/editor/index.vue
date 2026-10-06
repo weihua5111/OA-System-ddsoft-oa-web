@@ -48,6 +48,7 @@ import PreferenceConflictBanner from '../components/PreferenceConflictBanner.vue
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
 import Minimap from '../components/Minimap.vue';
 import CollabPresence from '../components/CollabPresence.vue';
+import CollabLockHint from '../components/CollabLockHint.vue';
 // 帮助菜单保持静态导入：它会在状态栏无条件渲染一个可见按钮，
 // 异步化会让按钮首帧缺失、出现后才撑开状态栏，属于可见行为变化。
 import HelpMenu from '../components/HelpMenu.vue';
@@ -137,9 +138,6 @@ const QualityPanel = defineAsyncComponent(() => import('../components/QualityPan
 const EventDebugPanel = defineAsyncComponent(() => import('../components/EventDebugPanel.vue'));
 const ShortcutCheatSheet = defineAsyncComponent(() => import('../components/ShortcutCheatSheet.vue'));
 const ShareDialog = defineAsyncComponent(() => import('../components/ShareDialog.vue'));
-// 白板引擎仅在 mode==='whiteboard' 时挂载（模板 v-if="useCanvas2d"），
-// 设计/原型首访不应拉取它。改为异步组件后，非白板项目完全不下载该模块图。
-const StudioCanvas2D = defineAsyncComponent(() => import('../engine/canvas2d/Canvas2D.vue'));
 
 defineOptions({ name: 'StudioEditor' });
 
@@ -163,11 +161,12 @@ const cropsEdit = useCropsEditStore();
 const clipboard = useClipboardStore();
 const contextMenu = useContextMenu();
 const canvasDomRef = ref<InstanceType<typeof StudioCanvasDom> | null>(null);
-/** 白板引擎实例类型（类型级 import，无运行时代价）。20260930-性能优化 */
-type Canvas2DInstance = InstanceType<(typeof import('../engine/canvas2d/Canvas2D.vue'))['default']>;
-const canvas2dRef = ref<Canvas2DInstance | null>(null);
-/** 白板项目走 Canvas2D；设计/原型仍走 DOM。20260923-chenweihua（P1-T28-01） */
-const useCanvas2d = computed(() => document.doc?.mode === 'whiteboard');
+// 20261006-chenweihua：白板项目原走独立的 Canvas2D 引擎，现已删除——
+// 数据库无任何 whiteboard 项目、也没有代码写 mode='whiteboard'，它从未被启用；
+// 而笔迹（pen）、连线（connector）、便签（sticky）的绘制在 DOM 引擎里本就完整
+// （见 CanvasDom 的 drawing / commitDrawing 链路），功能没有缺失。
+// 笔刷工具态（core/connector/penBrush）也一并删除：落笔改由 DOM 引擎承担后，
+// 它的写入端无人读取。真正的持久化在节点自身的 style/props 上。
 const { theme, resolvedTheme } = storeToRefs(prefs);
 const {
   leftTab,
@@ -184,9 +183,7 @@ const {
 const { enabled: studioDebug } = useStudioDebug();
 
 /** 画布世界根：性能面板 DOM 计数只扫这一棵树。20260922-chenweihua */
-const canvasWorldEl = computed(
-  () => (useCanvas2d.value ? canvas2dRef.value : canvasDomRef.value)?.getWorldEl?.() ?? null
-);
+const canvasWorldEl = computed(() => canvasDomRef.value?.getWorldEl?.() ?? null);
 
 const { snapshot: perfSnapshot, markRender } = usePerfPanel({
   enabled: perfPanelOpen,
@@ -859,7 +856,6 @@ function handleNudgeKey(event: KeyboardEvent): boolean {
         })
       : [];
   canvasDomRef.value?.paintNudgeMarks(result.lines, gaps);
-  canvas2dRef.value?.paintNudgeMarks(result.lines, gaps);
   return true;
 }
 
@@ -1701,6 +1697,8 @@ function toggleBrowserFullscreen() {
             </p>
             <!-- 偏好同步冲突：本机未同步值与后台不同，交用户选择（20260930-chenweihua 文档 35 §8.1） -->
             <PreferenceConflictBanner />
+            <!-- 本页被他人占用，协同编辑停用：一次只让一个人改，提示刷新查看最新。20261006-chenweihua -->
+            <CollabLockHint :page-id="document.doc?.currentPageId ?? ''" />
             <p v-if="noticeText" class="studio-canvas__notice" role="status">
               <span class="i-lucide-info" />
               {{ noticeText }}
@@ -1724,8 +1722,7 @@ function toggleBrowserFullscreen() {
             </p>
             <StudioErrorBoundary title="画布遇到问题">
               <RulerArea>
-                <StudioCanvas2D v-if="useCanvas2d" ref="canvas2dRef" />
-                <StudioCanvasDom v-else ref="canvasDomRef" :debug="studioDebug" />
+                <StudioCanvasDom ref="canvasDomRef" :debug="studioDebug" />
               </RulerArea>
               <Minimap />
               <CollabPresence />

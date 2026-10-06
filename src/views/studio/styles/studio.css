@@ -3799,6 +3799,19 @@ textarea.studio-input,
   color: var(--st-accent);
 }
 
+/* 本页被他人占用，协同编辑已停用。用警示色而非强调色：
+   它要传达的是「不能继续写了」，与「有新版本可更新」不是一回事。20261006-chenweihua */
+.studio-canvas__notice.is-collab-lock {
+  color: var(--st-text);
+  background: color-mix(in srgb, #d97706 10%, var(--st-bg));
+  border-bottom-color: color-mix(in srgb, #d97706 32%, var(--st-border));
+}
+
+.studio-canvas__notice.is-collab-lock .i-lucide-lock {
+  flex: none;
+  color: #d97706;
+}
+
 .studio-statusbar__save-fail {
   color: var(--st-danger);
   cursor: pointer;

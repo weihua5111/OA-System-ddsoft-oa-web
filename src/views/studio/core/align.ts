@@ -64,8 +64,15 @@ export interface AlignSolveOptions {
   box: Rect;
   /** buildAlignIndex 的结果 */
   index: GuideCandidate[];
-  /** 吸附阈值（世界坐标） */
-  threshold: number;
+  /**
+   * 吸附阈值（世界坐标）。
+   *
+   * 传数字即两轴同值；传 `{x, y}` 可分轴指定 —— 吸附滞回需要它：
+   * 已吸住的轴要放宽到释放阈值，没吸住的仍用进入阈值。共用一个值会出问题：
+   * 横着吸附时纵向也被顺带放宽，于是纵向错误地吸上（表现为横向移动时纵向跟着跳）。
+   * 20261006-chenweihua
+   */
+  threshold: number | { x?: number; y?: number };
 }
 
 /** 一段区间。参考线的可见范围在收集过程中反复扩展，抽出来避免到处传两个裸数字 */
@@ -390,18 +397,21 @@ export function solveAxis(options: AxisSolveOptions): AxisSnap {
  * 两轴独立：x 轴的修正只影响 left，y 轴只影响 top，互不串扰。
  */
 export function findBestAlign(options: AlignSolveOptions): { dx: number; dy: number; lines: GuideLine[] } {
+  const threshold = options.threshold;
+  const thresholdX = typeof threshold === 'number' ? threshold : (threshold.x ?? threshold.y ?? 0);
+  const thresholdY = typeof threshold === 'number' ? threshold : (threshold.y ?? threshold.x ?? 0);
   const horizontal = solveAxis({
     axis: 'x',
     dragValues: boxAxisValues(options.box, 'x'),
     candidates: options.index,
-    threshold: options.threshold,
+    threshold: thresholdX,
     dragBox: options.box
   });
   const vertical = solveAxis({
     axis: 'y',
     dragValues: boxAxisValues(options.box, 'y'),
     candidates: options.index,
-    threshold: options.threshold,
+    threshold: thresholdY,
     dragBox: options.box
   });
   return { dx: horizontal.offset, dy: vertical.offset, lines: [...horizontal.lines, ...vertical.lines] };

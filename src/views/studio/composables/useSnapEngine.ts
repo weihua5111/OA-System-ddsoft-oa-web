@@ -20,6 +20,7 @@ import { boxEdgeMarks } from '../core/measure';
 import { detectSpacing } from '../core/spacing';
 import { resolveResizeSnap, resolveSnap } from '../core/snap';
 import type { AlignIndex, ResizeDecision, ResizeSide } from '../core/snap';
+import { axisThreshold, createSnapSticky, updateSticky } from '../core/snapSticky';
 import type { SpacingIndex } from '../core/spacing';
 import { SIZE_MATCH_THRESHOLD_SCREEN } from '../core/constants';
 import { guidesToAlignCandidates } from '../core/guides';
@@ -102,6 +103,12 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
   let sizePool: NodeBox[] = [];
   /** 被拖的组件 id：索引是全量建的，查询时按它排除 */
   let excludeIds: ReadonlySet<string> | null = null;
+  /**
+   * 吸附滞回状态。跨帧持有，故不能是函数内的临时值。
+   * 每次 begin 重置 —— 新一轮拖动不该继承上一轮的「已吸住」。
+   * 20261006-chenweihua
+   */
+  const sticky = createSnapSticky();
 
   function begin(next: SnapSession) {
     const members = next.boxes.map(box => ({ left: box.left, top: box.top, width: box.width, height: box.height }));
@@ -110,6 +117,9 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
     spacingGroupId = sharedGroup(next.boxes);
     sizePool = next.spacingPool ?? next.pool;
     excludeIds = new Set(next.ids);
+    // 新一轮拖动从「未吸住」起步，否则上一次拖到一半的状态会延续过来。20261006-chenweihua
+    sticky.x = false;
+    sticky.y = false;
     const elementIndex = buildAlignIndex({
       nodes: next.pool,
       draggingIds: next.ids,
@@ -156,6 +166,7 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
       width: startBox.width,
       height: startBox.height
     };
+    const zoom = options.getView().zoom || 1;
     const decision = resolveSnap({
       box: rawBox,
       alignIndex,
@@ -165,8 +176,13 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
       view: options.getView(),
       guideEnabled: prefs.guideEnabled,
       gridEnabled: prefs.gridEnabled,
-      gridSize: prefs.gridSize
+      gridSize: prefs.gridSize,
+      // 滞回：已吸住的轴放宽到释放阈值，抖动时不会被反复吸上/滑开。
+      // 状态在本次决议之后才更新，所以这一帧用的是上一帧的结果 —— 正是滞回要的语义。
+      // 20261006-chenweihua
+      thresholdOverride: { x: axisThreshold(sticky.x, zoom), y: axisThreshold(sticky.y, zoom) }
     });
+    updateSticky(decision, sticky);
     const finalBox: Rect = {
       left: rawBox.left + decision.dx,
       top: rawBox.top + decision.dy,
@@ -213,6 +229,8 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
     startBox = null;
     sizePool = [];
     excludeIds = null;
+    sticky.x = false;
+    sticky.y = false;
     clear();
     options.onInvalidate();
   }

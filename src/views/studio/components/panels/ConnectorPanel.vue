@@ -11,7 +11,6 @@ import { useDocumentStore, useSelectionStore } from '../../stores';
 import { type ConnectorRouteKind, readRouteKind } from '../../core/connector/route';
 import { readConnectorLabel } from '../../core/specific/read';
 import { PEN_STROKE_PRESETS, readSmoothing } from '../../core/whiteboard/attrs';
-import { setPenBrush } from '../../engine/canvas2d/penBrush';
 import { setConnToolRoute } from '../../core/connector/toolRoute';
 
 defineOptions({ name: 'StudioConnectorPanel' });
@@ -94,7 +93,10 @@ function setStrokeWidth(width) {
     const color = n.style?.stroke?.color ?? '#1e1e1e';
     document.setNodeStyle([n.id], { stroke: { color, width: w } });
   }
-  setPenBrush({ width: w, color: list[0]?.style?.stroke?.color });
+  // 20261006-chenweihua：这里原先还调setPenBrush 同步「下一笔」的工具态。
+  // 那是 Canvas2D 时代的链路留下的——笔迹绘制改由 DOM 引擎承担后，
+  // 落笔读的是节点自身的 style/props，这个模块级状态写了没人读（空转）。
+  // 真正的持久化一直是上面这行 setNodeStyle/setNodeProps，故一并移除。
 }
 
 function onSmoothing(event) {
@@ -103,7 +105,6 @@ function onSmoothing(event) {
   const next = readSmoothing(Number(event.target.value) / 100);
   if (!smoothingMixed.value && next === smoothing.value) return;
   document.setNodeProps(ids, { smoothing: next });
-  setPenBrush({ smoothing: next });
 }
 </script>
 

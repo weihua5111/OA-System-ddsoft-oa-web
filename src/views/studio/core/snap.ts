@@ -44,6 +44,14 @@ export interface SnapOptions {
   spacingExcludeIds?: ReadonlySet<string> | null;
   /** 网格间距（世界坐标） */
   gridSize: number;
+  /**
+   * 参考线判定阈值（世界坐标）的覆盖值，缺省用 SNAP_THRESHOLD_SCREEN / zoom。
+   *
+   * 供吸附滞回传入「已吸附时更宽的释放阈值」——见 core/snapSticky.ts。
+   * 按轴分开是因为两轴的粘滞状态独立：X 吸住时只该放宽 X 的阈值，
+   * 若两轴共用一个值，Y 会被顺带放宽并错误地吸上。20261006-chenweihua
+   */
+  thresholdOverride?: { x?: number; y?: number };
 }
 
 export interface SnapDecision {
@@ -54,6 +62,16 @@ export interface SnapDecision {
   lines: GuideLine[];
   /** 需要绘制的等间距标记 */
   gaps: GapMark[];
+  /**
+   * 本帧 X / Y 轴是否**因参考线**而吸住。
+   *
+   * 存在的理由：dx 是 align.dx + spacing.dx 的和，混了等间距的修正量。
+   * 吸附滞回要判「这一轴是不是被参考线吸住的」才能决定要不要放宽下一帧阈值，
+   * 若拿 dx 是否非零来判断，只发生等间距吸附的那一帧也会被误判为吸住 ——
+   * 用户没打算对齐参考线，对象却在下一帧被更宽的阈值吸上。20261006-chenweihua
+   */
+  heldX?: boolean;
+  heldY?: boolean;
 }
 
 /** 判断「这条边有没有动」的容差。resize 每帧由库重算，会有浮点噪声 */
@@ -266,30 +284,43 @@ export function resolveSnap(options: SnapOptions): SnapDecision {
       dx: snapToGridValue(options.box.left, options.gridSize) - options.box.left,
       dy: snapToGridValue(options.box.top, options.gridSize) - options.box.top,
       lines: [],
-      gaps: []
+      gaps: [],
+      // 网格吸附不是参考线吸附：网格与参考线互斥（文件头约束 1），故两轴都不标吸住。
+      heldX: false,
+      heldY: false
     };
   }
 
   if (!options.guideEnabled) {
-    return { dx: 0, dy: 0, lines: [], gaps: [] };
+    return { dx: 0, dy: 0, lines: [], gaps: [], heldX: false, heldY: false };
   }
 
-  const threshold = SNAP_THRESHOLD_SCREEN / options.view.zoom;
-  const align = findBestAlign({ box: options.box, index: options.alignIndex, threshold });
+  const base = SNAP_THRESHOLD_SCREEN / options.view.zoom;
+  // 滞回：已吸附的轴用更宽的释放阈值。按轴分别求解 —— 共用一个值会让
+  // 「X 吸住」顺带把 Y 也放宽，Y 于是错误地吸上（表现为横着吸附时纵向也跳）。
+  // 不做「阈值相同就走简化路径」的分支：分轴与同值的结果逐位相同，
+  // 多一个分支只多一处会漂移的条件判断。20261006-chenweihua
+  const align = findBestAlign({
+    box: options.box,
+    index: options.alignIndex,
+    threshold: { x: options.thresholdOverride?.x ?? base, y: options.thresholdOverride?.y ?? base }
+  });
   const heldX = align.lines.some(line => line.axis === 'x');
   const heldY = align.lines.some(line => line.axis === 'y');
   const left = options.box.left + align.dx;
   const top = options.box.top + align.dy;
   if (!options.spacingIndex) {
-    return { dx: align.dx, dy: align.dy, lines: align.lines, gaps: [] };
+    return { dx: align.dx, dy: align.dy, lines: align.lines, gaps: [], heldX, heldY };
   }
   // 对齐后的盒子上一次算完吸附和标记。没吸上就不再扫第二遍邻居。20260922-chenweihua
+  // 阈值用基准值：间距是独立的判定源，不参与参考线的滞回 —— 它靠 holdX/holdY
+  // 承接「这一轴已经吸住了」的信号（见 spacing.ts），不需要再放宽阈值。
   const spacing = resolveMoveSpacing({
     index: options.spacingIndex,
     box: { ...options.box, left, top },
     groupId: options.spacingGroupId,
     excludeIds: options.spacingExcludeIds,
-    threshold,
+    threshold: base,
     holdX: heldX,
     holdY: heldY
   });
@@ -297,6 +328,9 @@ export function resolveSnap(options: SnapOptions): SnapDecision {
     dx: align.dx + spacing.dx,
     dy: align.dy + spacing.dy,
     lines: align.lines,
-    gaps: spacing.gaps
+    gaps: spacing.gaps,
+    // 只报参考线的吸住状态，不把间距的修正量算进去（见 SnapDecision.heldX 的说明）
+    heldX,
+    heldY
   };
 }

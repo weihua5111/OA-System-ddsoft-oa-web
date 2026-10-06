@@ -3,7 +3,7 @@
  * 导图生子、面板快照共用，避免改一处污染另一处。20260923-chenweihua
  */
 
-import type { ComponentStyle, Paint } from '../../types/paint';
+import type { ComponentStyle, Paint } from '../types/paint';
 
 function clonePaint(fill: Paint): Paint {
   if (fill.type === 'solid') return { ...fill };

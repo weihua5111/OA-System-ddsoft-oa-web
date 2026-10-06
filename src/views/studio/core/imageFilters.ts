@@ -16,8 +16,8 @@
  *      自持有，缓存淘汰不会把正在显示的那张图变成裂图，也就不必引入引用计数。
  *   3. 跨域图片读像素会抛 SecurityError（画布被污染），此时返回失败，
  *      由调用方回落到 imageFilterFallbackCss —— 不生成假图，也不把异常抛给用户。
- * 被依赖：engine/dom/DomNode.vue、engine/canvas2d/draw.ts、engine/canvas2d/Canvas2D.vue、
- *         components/panels/SpecificPanel.vue
+ * 被依赖：engine/dom/DomNode.vue、components/panels/SpecificPanel.vue
+ * 20261006-chenweihua：原列engine/canvas2d/draw.ts 与 Canvas2D.vue，引擎删除后移除。
  */
 
 import type { ImageFilters, ImageGrayscaleMode } from '../types/imageFilters';

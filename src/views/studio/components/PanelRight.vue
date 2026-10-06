@@ -177,6 +177,7 @@ const StickySection = defineAsyncComponent(() => import('./panels/StickySection.
 const TablePanel = defineAsyncComponent(() => import('./panels/TablePanel.vue'));
 const TextPanel = defineAsyncComponent(() => import('./panels/TextPanel.vue'));
 const SpecificPanel = defineAsyncComponent(() => import('./panels/SpecificPanel.vue'));
+const BizSpecificPanel = defineAsyncComponent(() => import('./panels/BizSpecificPanel.vue'));
 const EventPanel = defineAsyncComponent(() => import('./panels/EventPanel.vue'));
 const RuntimeVariablePanel = defineAsyncComponent(() => import('./panels/RuntimeVariablePanel.vue'));
 const DataPanel = defineAsyncComponent(() => import('./panels/DataPanel.vue'));
@@ -189,6 +190,7 @@ const DataPanel = defineAsyncComponent(() => import('./panels/DataPanel.vue'));
 const REGISTRY: Record<AttrSectionId, Component> = {
   inspector: ComponentInspector,
   specific: SpecificPanel,
+  biz: BizSpecificPanel,
   data: DataPanel,
   text: TextPanel,
   connector: ConnectorPanel,

@@ -41,6 +41,15 @@ export const ZOOM_PERCENT_WHEEL_STEP_FAST = 10;
  * 因此阈值必须随 zoom 换算，换算后统一为 6 / zoom（世界坐标）。
  */
 export const SNAP_THRESHOLD_SCREEN = 6;
+/**
+ * 吸附释放阈值（屏幕像素）：已吸附的对象要拖到超出此值才松开。
+ *
+ * 必须大于 SNAP_THRESHOLD_SCREEN：两者构成滞回带 —— 跨进 6 吸上、跨出 10 才松开。
+ * 阈值相同时，停在阈值附近的微小抖动会让对象反复吸上又滑开（视觉抖动）。
+ * 取 10（与进入阈值 6 约 1.67 倍）参照 design 的 snapPolicy（app/snapPolicy.ts:11-15）。
+ * 20261006-chenweihua
+ */
+export const SNAP_RELEASE_SCREEN = 10;
 /** 近乎等高/等宽：屏幕像素阈值，再除以 zoom 换世界单位。20260922-chenweihua */
 export const SIZE_MATCH_THRESHOLD_SCREEN = 3;
 /** 网格吸附阈值（屏幕像素）。网格与参考线互斥，见 core/snap.ts */
