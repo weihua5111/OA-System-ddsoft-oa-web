@@ -7,6 +7,11 @@
  * 依赖：useLayerActions、vuedraggable、layerIcons/layerThumb
  * 被依赖：StructureNavigator
  * 约束：三拖拽引擎 DOM 隔离——本树只用 vuedraggable，不碰 es-drager / pragmatic。
+ *
+ * DOM 预算（20261006-chenweihua）：2000 节点页实测本树占 18001 个元素、占编辑器 DOM 的 85%，
+ * 载入窗口的样式重算与布局几乎全花在它上面。所以行内元素要按「一个不白给」抠：
+ * 眼/锁两个按钮的图标不再各包一层 span，图标类直接上按钮（见 styles 里 .studio-layer-tree__ops
+ * 对宽高与 background-size 的钉死，避免图标工具类的 1em 把 28×28 点击区改小）。
  */
 
 import { computed, nextTick, ref, watch } from 'vue';
@@ -257,20 +262,22 @@ defineExpose({ onCreate, toggleSearch, startRenameSelected });
               type="button"
               class="studio-icon-btn"
               :title="element.inheritHidden ? '被父级隐藏' : element.hidden ? '显示' : '隐藏'"
-              :class="{ 'is-on': element.hidden || element.inheritHidden }"
+              :class="[
+                { 'is-on': element.hidden || element.inheritHidden },
+                element.hidden || element.inheritHidden ? 'i-lucide-eye-off' : 'i-lucide-eye'
+              ]"
               @click="toggleHidden(element.id)"
-            >
-              <span :class="element.hidden || element.inheritHidden ? 'i-lucide-eye-off' : 'i-lucide-eye'" />
-            </button>
+            />
             <button
               type="button"
               class="studio-icon-btn"
               :title="element.inheritLocked ? '被父级锁定' : element.locked ? '解锁' : '锁定'"
-              :class="{ 'is-on': element.locked || element.inheritLocked }"
+              :class="[
+                { 'is-on': element.locked || element.inheritLocked },
+                element.locked || element.inheritLocked ? 'i-lucide-lock' : 'i-lucide-lock-open'
+              ]"
               @click="toggleLocked(element.id)"
-            >
-              <span :class="element.locked || element.inheritLocked ? 'i-lucide-lock' : 'i-lucide-lock-open'" />
-            </button>
+            />
           </div>
         </div>
       </template>

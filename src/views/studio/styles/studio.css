@@ -7486,6 +7486,25 @@ button.studio-dropdown__item {
   display: flex;
 }
 
+/* 图标类直接上按钮（省掉每行两个包图标的 span，见 LayerTree.vue 头注 DOM 预算）：
+   图标工具类会写 width/height:1em，并把图案按 100% 100% 铺满——上按钮后就变成 28×28 的图标、
+   点击区也被压成 1em。这里用更高的选择器权重钉回原样：点击区 28×28，图案 1em(=16px) 居中。
+   图案可能走 background-image（presetIcons 非 mask 模式）也可能走 mask-image（auto 模式在
+   支持 mask 的浏览器选 mask），两条都钉，哪种生效都不走样。20261006-chenweihua */
+.studio-layer-tree__ops .studio-icon-btn {
+  width: 28px;
+  height: 28px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 1em 1em;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: 1em 1em;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: 1em 1em;
+}
+
 .studio-layer-tree__ops .studio-icon-btn.is-on {
   color: var(--st-text);
 }
