@@ -20,6 +20,10 @@
  * 推论：宽松键命中的那份索引里，被排除那几位的坐标可能已经过期，故它只能挂宽松键，
  * 不能冒充精确键——精确键承诺的是「整池几何与建索引时逐位一致」。
  *
+ * 池进本模块前先归一到规范序（按 id 升序，见 canonicalPool）：orderedComponents 按 zIndex 排，
+ * 选中会把节点抬到最上层，同一批盒子的另一个排列会被当成另一份池，忙建好的快照就白建。
+ * 归一后键与索引都只由「集合 + 几何」决定，与 z 序无关。
+ *
  * 依赖：core/spacing.ts、types/schema.ts
  * 被依赖：CanvasDom、useSnapEngine、editor nudge、stores/document（换页/载入清缓存）
  * 约束：带进程级全局状态但至多驻留若干份快照；池内容一变指纹必变，不做失效广播；
@@ -115,10 +119,37 @@ function trim(): void {
   }
 }
 
+/** 规范序的唯一依据：只比 id，不比几何。20261006-chenweihua */
+function byId(a: NodeBox, b: NodeBox): number {
+  if (a.id === b.id) return 0;
+  return a.id < b.id ? -1 : 1;
+}
+
+/**
+ * 池的规范序：按 id 升序。
+ *
+ * 为什么必须统一：`document.orderedComponents` 按 zIndex 升序，而选中/起拖会把节点抬到最上层
+ * （document.bringToFront），池于是变成同一批盒子的另一个排列。指纹是按池顺序逐位混入的，
+ * 排列一变就成了另一个键——载入后空闲预热建的索引，到第一次拖动必然落空，
+ * 冷建 0.6 秒刚好卡在起手那一帧（实测 2000 节点：near/corridorClear 一族 ~590ms）。
+ * 索引本身只认「集合 + 几何」，与 z 序无关，把池归一到规范序，预热才真能吃下首拖。
+ *
+ * 只按 id 排，不掺几何：几何一进排序键，被排除节点的挪动就会改池序，
+ * 宽松键（只随未排除几何变化的那把）就再也命不中，微移一串按键会退回逐次重建。
+ * 20261006-chenweihua
+ */
+function canonicalPool(pool: NodeBox[]): NodeBox[] {
+  for (let i = 1; i < pool.length; i += 1) {
+    if (pool[i - 1].id > pool[i].id) return [...pool].sort(byId);
+  }
+  return pool;
+}
+
 /** 取整页候选池对应的索引；exclude 只影响查询结果，不影响索引内容 */
 export function spacingIndexOf(pool: NodeBox[], exclude?: ReadonlySet<string> | null): SpacingIndex {
-  const exact = fingerprint(pool, null);
-  const alias = looseKey(pool, exclude);
+  const nodes = canonicalPool(pool);
+  const exact = fingerprint(nodes, null);
+  const alias = looseKey(nodes, exclude);
   const hit = cache.get(exact);
   if (hit) return keep(exact, alias, hit);
   // 微移里被排除的节点动了，精确键必然不中；它们的几何不进宽松键（只留 id），这里还能复用。
@@ -134,7 +165,7 @@ export function spacingIndexOf(pool: NodeBox[], exclude?: ReadonlySet<string> | 
     }
   }
   const start = performance.now();
-  const index = buildSpacingIndex(pool);
+  const index = buildSpacingIndex(nodes);
   lastBuildMs = performance.now() - start;
   cache.set(exact, index);
   if (alias !== null) cache.set(alias, index);

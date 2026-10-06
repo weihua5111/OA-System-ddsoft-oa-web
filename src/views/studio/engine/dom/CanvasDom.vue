@@ -1827,7 +1827,9 @@ watch(() => document.doc?.currentPageId, pumpPeerCursor);
  * 重排一次空闲预热：提前算不改任何判定，只是把这段耗时挪出交互路径。
  * 先等文档安静：载入/换页会连着抬好几次 version，抢在中间那次预热只会拿到半份池——
  * 指纹按整池算，池一变就作废，等于白算一遍。
- * 已经有选区时不抢 —— 标记路径自己会建；拖动中/只读画布不抢。
+ * 网格吸附下没人读这份索引（标记与拖动都跳过），直接不建；已经有选区时标记路径自己会建；
+ * 拖动中 / 只读画布不抢。池进缓存前会归一到规范序（见 spacingCache.canonicalPool），
+ * 因此“预热时看到的池”与“起拖时的池”只差 z 序也能命中。
  * 空闲回调不取消：它最多多算一份快照，而 idle 句柄与 setTimeout 句柄不同源，误清别的定时器更亏。
  * 20261006-chenweihua
  */
@@ -1838,7 +1840,12 @@ let spacingWarmPending = false;
 
 function warmSpacingIndex(): void {
   spacingWarmPending = false;
-  if (props.readonly || transient.isDragging || selection.selectedIds.length > 0) return;
+  if (props.readonly || transient.isDragging) return;
+  // 网格吸附下没人读这份索引：标记路径直接返回，拖动的 spacingIndex 也置空。
+  // 不拦就是每次文档安静下来都白烧一次全量建索引（2000 节点 ~600ms）。20261006-chenweihua
+  if (prefs.prefs.snapToGrid) return;
+  // 已有选区时标记路径自己会建，不重复抢。20261006-chenweihua
+  if (selection.selectedIds.length > 0) return;
   spacingIndexOf(spacingPool(), null);
 }
 

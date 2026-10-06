@@ -47,6 +47,21 @@ describe('spacingIndexOf', () => {
     expect(spacingIndexOf([box('a', 0, 'g1'), box('b', 200, 'g1')])).not.toBe(base);
   });
 
+  it('池的排列变了（选中把节点抬到最上层）仍复用同一份索引', () => {
+    const pool = [box('a', 0), box('b', 200), box('c', 400)];
+    const index = spacingIndexOf(pool);
+    // 起拖会把节点抬到最上层（bringToFront），orderedComponents 随之重排；
+    // 同一批盒子的另一个排列不该被当成另一份池，否则载入时的空闲预热就白建了
+    expect(spacingIndexOf([box('b', 200), box('a', 0), box('c', 400)])).toBe(index);
+    expect(spacingIndexOf([box('b', 200), box('c', 400), box('a', 0)], new Set(['c']))).toBe(index);
+  });
+
+  it('左坐标并列时的次序由规范序决定，不受入参排列影响', () => {
+    const forward = spacingIndexOf([box('a', 0), box('b', 0)]);
+    expect(forward.xs.map(item => item.id)).toEqual(['a', 'b']);
+    expect(spacingIndexOf([box('b', 0), box('a', 0)])).toBe(forward);
+  });
+
   it('两份池交替取用不会互相挤掉', () => {
     const poolA = [box('a', 0), box('b', 200)];
     const poolB = [box('c', 0), box('d', 200)];
