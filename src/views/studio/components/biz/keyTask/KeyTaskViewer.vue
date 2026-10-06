@@ -184,7 +184,8 @@ function isOverdue(dateStr: string) {
   return new Date(dateStr) < new Date();
 }
 function handleComplete(task: Task) {
-  task.status = task.completed ? 'done' : task.status === 'done' ? 'todo' : task.status;
+  if (task.completed) task.status = 'done';
+  else if (task.status === 'done') task.status = 'todo';
 }
 function openCreate() {
   editingId.value = null;

@@ -225,8 +225,8 @@ function priorityText(p: string) {
 function isOverdue(dateStr: string) {
   return new Date(dateStr) < new Date();
 }
-function moveTask(task: Task) {
-  void task;
+function moveTask(_task: Task) {
+  /* 预留：移动任务状态 */
 }
 function openCreate() {
   editingId.value = null;
