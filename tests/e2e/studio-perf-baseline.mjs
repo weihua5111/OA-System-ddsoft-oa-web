@@ -584,6 +584,28 @@ async function measure(context, count) {
   const zoomAfter = await zoomReading(page);
   await mark(page, 'zoomEnd');
 
+  // ---- 交互相 5：首次切到「图层」Tab ----
+  // 图层树默认待在未激活 Tab 的 display:none 子树里（导航器默认页签是「页面」），DOM 在载入时就建好了，
+  // 这一下才把它真正放进样式计算与布局 —— 它剩多少成本，看这一相。
+  const layerCountersBefore = await perf.snap();
+  const layerProfiler = await startProfile(page);
+  await mark(page, 'layerTabStart');
+  const layerWallStart = Date.now();
+  await page.locator('.studio-nav__tab', { hasText: '图层' }).first().click();
+  await page.waitForTimeout(400);
+  const layerWallEnd = Date.now();
+  await mark(page, 'layerTabEnd');
+  const layerCountersAfter = await perf.snap();
+  const layerProfile = await stopProfile(layerProfiler);
+  const layerAfter = await page.evaluate(() => {
+    const tree = document.querySelector('.studio-layer-tree');
+    const rect = tree ? tree.getBoundingClientRect() : null;
+    return {
+      treeHeight: rect ? Math.round(rect.height) : 0,
+      laidOut: [...document.querySelectorAll('*')].filter(el => el.offsetParent !== null).length
+    };
+  });
+
   const settleMs = await waitWritesSettle(writes);
   const probe = await page.evaluate(() => {
     const data = window.__sPerf;
@@ -628,6 +650,13 @@ async function measure(context, count) {
     zoom: {
       ...windowStats(probe, markAt('zoomStart'), markAt('zoomEnd')),
       writes: writeStats(writes, zoomWallStart, zoomWallEnd)
+    },
+    layerTab: {
+      ...windowStats(probe, markAt('layerTabStart'), markAt('layerTabEnd')),
+      wallMs: layerWallEnd - layerWallStart,
+      counters: counterDelta(layerCountersBefore, layerCountersAfter),
+      profile: layerProfile,
+      after: layerAfter
     },
     writesTotal: writes.length,
     writeAvgBytes: writes.length ? Math.round(writes.reduce((sum, item) => sum + item.bytes, 0) / writes.length) : 0,
