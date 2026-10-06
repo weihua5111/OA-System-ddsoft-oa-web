@@ -545,7 +545,11 @@ export interface StudioPage {
 export interface StudioDocument {
   /** 项目 id（= 路由 projectId / studio_project.id） */
   id: string;
-  /** 业务编号，唯一，形如 ST202609160001 */
+  /**
+   * 业务编号，形如 ST202609160001。
+   * @deprecated 未实现：`studio_project` 没有 doc_no 列，documentMapper 恒填空串，
+   * 生产代码无任何读取点（只有测试夹具在填充）。20261006-chenweihua
+   */
   docNo: string;
   name: string;
   mode: StudioMode;
@@ -601,6 +605,11 @@ export interface StudioDocument {
   updatedAt: number;
 }
 
+/**
+ * @deprecated 已被 `templates/catalog`（BoardTemplate）与 `templates/pageTemplates`（PageTemplate）取代，
+ * 本接口当前无任何读写方（TemplatePanel 用的是上面两套类型）。
+ * 20261006-chenweihua：保留仅为避免误删他处引用，新增模板能力请勿再往这里加字段。
+ */
 export interface StudioTemplate {
   id: string;
   name: string;
@@ -610,6 +619,10 @@ export interface StudioTemplate {
   /** 模板内容：一个完整页面的可复用部分 */
   content: Pick<StudioPage, 'components' | 'background'>;
   builtin: boolean;
+  /**
+   * @deprecated 从未实现：全仓无任何读写点，模板使用次数没有落库也没有本地记录。
+   * 20261006-chenweihua
+   */
   useCount: number;
 }
 

@@ -17,6 +17,11 @@ import { studioRepository } from './remote/httpStudioRepository';
 export * from './types';
 /** 数据层唯一实现：HTTP */
 export { studioRepository };
+/**
+ * 组件库 / Token 的独立表客户端：**当前零调用点**，实际数据只走 libraryJson。
+ * 20261006-chenweihua：保留导出但勿贸然接入 —— 详见 remote/studioLibraryHttp.ts 顶部说明
+ * （同时写 libraryJson 与独立表会产生两个真相源）。
+ */
 export { studioComponentHttp, studioTokenHttp } from './remote/studioLibraryHttp';
 export { studioAssetHttp, studioCommentHttp } from './remote/studioCollabHttp';
 export type {

@@ -35,6 +35,8 @@ import { useDocumentStore } from '../stores';
 import type { CanvasRevisionMap, PageRevisionMap } from '../stores';
 import type { StudioPage } from '../types';
 import { pushVersion, shouldAutoVersion } from '../core/versionHistory/persist';
+import { type LastLocation, loadLastLocation, saveLastLocation } from '../core/lastLocation';
+import { captureCoverFile } from '../core/coverCapture';
 import { studioViewSessionHttp } from '../repository/remote/studioViewSessionHttp';
 import { useViewportStore } from '../stores/viewport';
 import { createEventPersistSession } from '../core/event/persistBridge';
@@ -83,6 +85,11 @@ export interface UseDocumentSessionReturn {
   dismissPeerSaveNotice: () => void;
   /** 本机是否有未落库页/库改动（对端刷新 / PWA 更新前校验） */
   hasLocalDirty: () => boolean;
+  /**
+   * 注入封面截图源（返回画布世界层元素）。外壳在拿到 CanvasDom 实例后调用一次；
+   * 不注入则保存时不生成封面（本项目封面能力整体可选）。20261006-chenweihua
+   */
+  setCoverSource: (provider: (() => HTMLElement | null) | null) => void;
 }
 
 /**
@@ -204,6 +211,29 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   const foregroundHydrateWaiters = new Set<string>();
   /** 水合触发的 markStruct 不进 dirty。20260924-chenweihua */
   let suppressDirtyFromHydrate = false;
+  /**
+   * 会话位置是否已恢复完成。
+   * load() 期间 documentStore.load 会先把 currentPageId 置成「默认第一页」，
+   * 若此时位置回写监听就生效，会用默认位置覆盖后台已存的位置。故 load 开始时置 false、
+   * 恢复（或确认无记录）后置 true，监听在此之前一律不写。20261006-chenweihua
+   */
+  let locationReady = false;
+  /**
+   * 封面截图源：返回「画布世界层」DOM 元素，由外壳（editor/index.vue）注入 ——
+   * 本 composable 不碰 DOM，拿不到 CanvasDom 的根节点。未注入则跳过封面生成。
+   * 用 getter 而不是直接存元素：CanvasDom 可能因画布切换/重挂载换掉节点，
+   * 存快照会截到已经脱离文档的旧元素。20261006-chenweihua
+   */
+  let coverSourceProvider: (() => HTMLElement | null) | null = null;
+  /**
+   * 封面任务是否在飞。
+   *
+   * 连点保存（或「保存」与 Ctrl+S 同时触发）会让 saveNow 重入，两次都看到
+   * `doc.thumbnail` 仍为空 → 截两次图、传两份附件（多一份孤儿文件），且第二次
+   * updateProject 带着同一个 revision 必然冲突。加个在飞标记，重复触发直接跳过。
+   * 20261006-chenweihua
+   */
+  let coverJobInFlight = false;
 
   /** HTTP 事件/变量独立表会话（空表惰性迁出 content 内嵌）。20260923-chenweihua */
   const eventPersist = createEventPersistSession();
@@ -233,6 +263,30 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     if (!doc) return;
     restoreCurrentViewFromBackend(doc.id);
     useViewportStore().hydrateFromDocument();
+  }
+
+  /**
+   * 恢复上次打开的页/画布（项目偏好 lastLocation）。
+   *
+   * 目标画布或页可能已被删除 / 移入回收站（多端并发），任一不存在就**维持默认位置** ——
+   * 绝不能因为一条位置记录让编辑器落到空画布或打不开。
+   * 期间抑制脏标记：位置恢复不是用户编辑，不该把刚载入的页标脏、触发一轮无谓保存。
+   * 20261006-chenweihua
+   */
+  function applyLastLocation(location: LastLocation | null): void {
+    if (!location) return;
+    const doc = documentStore.doc;
+    if (!doc) return;
+    const canvas = doc.canvases.find(item => item.id === location.canvasId && item.deletedAt === null);
+    if (!canvas) return;
+    if (!canvas.pages.some(item => item.id === location.pageId)) return;
+    suppressDirtyFromHydrate = true;
+    try {
+      if (doc.currentCanvasId !== canvas.id) documentStore.setCurrentCanvas(canvas.id);
+      if (documentStore.doc?.currentPageId !== location.pageId) documentStore.setCurrentPage(location.pageId);
+    } finally {
+      suppressDirtyFromHydrate = false;
+    }
   }
 
   /**
@@ -282,14 +336,17 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     noticeText.value = '';
     peerSaveNotice.value = '';
     saveErrorText.value = '';
+    // 位置恢复完成前不允许把 currentPageId 回写后台（否则默认第一页会覆盖已存位置）
+    locationReady = false;
 
     try {
-      // 项目 / 页列表 / 画布 / 文件夹互不依赖，并行拉以缩短首屏
-      const [project, pageRecords, canvasRecords, folderRecords] = await Promise.all([
+      // 项目 / 页列表 / 画布 / 文件夹 / 上次会话位置互不依赖，并行拉以缩短首屏
+      const [project, pageRecords, canvasRecords, folderRecords, lastLocation] = await Promise.all([
         studioRepository.getProject(id),
         studioRepository.listPages(id),
         studioRepository.listCanvases(id),
-        studioRepository.listFolders(id)
+        studioRepository.listFolders(id),
+        loadLastLocation(id)
       ]);
 
       const sorted = pageRecords.slice().sort((a, b) => a.sortOrder - b.sortOrder);
@@ -335,6 +392,11 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         canvasRevisions,
         projectRevision: project.revision
       });
+
+      // 恢复上次打开的页/画布（项目偏好 lastLocation）。必须早于视口整合 ——
+      // applyViewSessionCache 按 currentPageId 还原视口，位置没定就会对到默认页上。
+      applyLastLocation(lastLocation);
+      locationReady = true;
 
       // 事件/变量走独立表；空表则惰性迁出 content 内嵌。20260923-chenweihua
       let migratedEvents = false;
@@ -510,7 +572,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
     // 无脏页时仅可能落库；皆空则勿触发 onSaved 广播。20260923-chenweihua（审计 P2）
     if (dirtyPageIds.size === 0) {
-      if (!documentStore.isLibraryDirty()) return undefined;
+      if (!documentStore.isLibraryDirty() && !documentStore.isCanvasBackgroundDirty()) return undefined;
       await persistLibrary();
       return documentStore.projectRevision;
     }
@@ -530,7 +592,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     });
 
     if (pending.length === 0) {
-      if (!documentStore.isLibraryDirty()) return undefined;
+      if (!documentStore.isLibraryDirty() && !documentStore.isCanvasBackgroundDirty()) return undefined;
       await persistLibrary();
       return documentStore.projectRevision;
     }
@@ -593,8 +655,54 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     return saved ?? documentStore.projectRevision;
   }
 
+  /**
+   * 落库画布级画板背景（studio_canvas.background 独立列）。
+   *
+   * 画布背景既不在页 content 里、也不该塞进 libraryJson（那是项目级），
+   * 只能逐画布走 updateCanvas。取走脏集合后并发提交，失败的放回去等下一轮重试。
+   * 用 allSettled 而非 for-await：项目 ESLint 禁 no-await-in-loop，且各画布互不依赖。
+   *
+   * **不抛错**：脏集合本身就是「还没落库」的唯一真相，放回去就够了。
+   * 之前这里抛 `画布背景保存失败`，而它在 persistLibrary() 的最前面 —— 于是某一画布
+   * 永久失败（如对端已删除该画布，updateCanvas 一直 404）会**连带阻断组件库的落库**，
+   * 整个会话里库再也存不上。两者互不相关，失败必须彼此隔离。
+   * 20261006-chenweihua
+   */
+  async function persistCanvasBackgrounds(): Promise<void> {
+    const ids = documentStore.takeCanvasBackgroundDirty();
+    if (ids.length === 0) return;
+    const doc = documentStore.doc;
+    if (!doc) {
+      documentStore.restoreCanvasBackgroundDirty(ids);
+      return;
+    }
+    const results = await Promise.allSettled(
+      ids.map(async canvasId => {
+        const canvas = doc.canvases.find(item => item.id === canvasId);
+        if (!canvas) return;
+        const revision = documentStore.canvasRevisions[canvasId];
+        if (revision === undefined) {
+          throw new Error('缺少画布版本号，画布背景未落库');
+        }
+        const nextRevision = await studioRepository.updateCanvas({
+          id: canvasId,
+          revision,
+          // 空串 = 清除该画布背景（回落项目/主题）；有值则写 CanvasBackground 的 JSON
+          background: canvas.background ? JSON.stringify(canvas.background) : ''
+        });
+        documentStore.setCanvasRevision(canvasId, nextRevision);
+      })
+    );
+    const failed = ids.filter((_, index) => results[index].status === 'rejected');
+    if (failed.length > 0) {
+      documentStore.restoreCanvasBackgroundDirty(failed);
+    }
+  }
+
   /** 组件库与页内容分开落库；失败时把脏标记放回去，交给自动保存重试。 */
   async function persistLibrary(): Promise<void> {
+    // 画布级画板背景独立于库（走 updateCanvas），先落它；它有自己的脏标记，不受下面早退影响。
+    await persistCanvasBackgrounds();
     if (!documentStore.takeLibraryDirty()) return;
     const current = documentStore.doc;
     if (!current) return;
@@ -633,7 +741,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   /** 本机脏时暂存对端较新消息，落库后再提示。20260923-chenweihua（审计 P1） */
 
   function hasLocalDirty(): boolean {
-    return dirtyPageIds.size > 0 || documentStore.isLibraryDirty();
+    return dirtyPageIds.size > 0 || documentStore.isLibraryDirty() || documentStore.isCanvasBackgroundDirty();
   }
 
   function applyPeerSavedNotice(message: TabDocSavedMessage): void {
@@ -715,6 +823,99 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   }
 
   /**
+   * 保存成功后从后台回读，确保本地与服务器一致（用户要求「保存成功要从后台取」）。
+   *
+   * 只回读「当前页详情 + 项目库字段」就地覆盖，不整树重载 —— 重载会清掉撤销栈与选中态。
+   * 回读期间抑制脏标记，否则 markStruct 会把刚保存的页又标脏、触发下一轮无谓保存。
+   * 若保存期间又产生了新改动（hasLocalDirty），跳过回读，避免覆盖未落库的编辑。
+   * 回读失败不影响保存判定：数据已经推上去了。20261006-chenweihua
+   */
+  async function refreshAfterSave(): Promise<void> {
+    if (hasLocalDirty()) return;
+    const doc = documentStore.doc;
+    if (!doc) return;
+    // 别用 projectId 命名：外层参数就叫 projectId，会触发 no-shadow
+    const pid = doc.id;
+    const pageId = doc.currentPageId;
+    suppressDirtyFromHydrate = true;
+    try {
+      const project = await studioRepository.getProject(pid);
+      // 后台从未写过库（libraryJson 为 null）时不要用空库覆盖内存：
+      // parseLibrary(null) 返回空库，会把内存里的组件/变量/文档级背景一起清空，
+      // 表现为「保存一次后组件库全没了」。后台没有更权威的版本，保持本地即可，
+      // 下一轮保存会把本地库推上去。（后端 updateWithRevision 对 null 是跳过，
+      // 所以「后台为 null」只可能是「从未写过」，不会是「被清空」。）
+      if (project.libraryJson) documentStore.applyServerLibrary(project.libraryJson);
+      documentStore.setProjectRevision(project.revision);
+      const target = documentStore.doc?.pages.find(item => item.id === pageId);
+      if (target) {
+        const record = await studioRepository.getPage(pageId);
+        const heal = createHealStats();
+        documentStore.hydratePageFromRecord(pageId, record, heal);
+        documentStore.setPageRevision(pageId, record.revision);
+      }
+    } catch (error) {
+      // 回读失败只记日志：保存本身已成功，不能因为回读失败就报「保存失败」
+      // eslint-disable-next-line no-console
+      console.warn('[studio] 保存后回读失败（不影响已保存结果）', error);
+    } finally {
+      suppressDirtyFromHydrate = false;
+    }
+  }
+
+  /**
+   * 注入封面截图源（画布世界层元素）。外壳在拿到 CanvasDom 实例后调用一次即可。
+   * 20261006-chenweihua
+   */
+  function setCoverSource(provider: (() => HTMLElement | null) | null): void {
+    coverSourceProvider = provider;
+  }
+
+  /**
+   * 生成并落库项目封面（studio_project.cover_url）。
+   *
+   * 全链路 best-effort，任何一步失败都静默返回 —— 封面是派生数据，
+   * 不该让「截图失败」变成「保存失败」或任何用户可见的报错。
+   *
+   * **只在项目还没有封面时生成**（doc.thumbnail 为空）：封面是「设一次」的语义，
+   * 每次保存都重传会在附件目录里堆一串再没人引用的孤儿图，而收益只是封面新一点。
+   * 需要换封面时清掉 cover_url 再保存即可，无需专门的 UI。
+   *
+   * revision 用当前 projectRevision 并回写新值：updateProject 是乐观锁，
+   * 与 renameProject 同一口径；调用点在保存成功后、此时无本地脏改动，不会与自动保存抢版本号。
+   * 20261006-chenweihua
+   */
+  async function persistProjectCover(): Promise<void> {
+    if (!coverSourceProvider || coverJobInFlight) return;
+    const doc = documentStore.doc;
+    if (!doc) return;
+    // 已有封面：不重复生成（见上方「只在项目还没有封面时生成」）
+    if (doc.thumbnail) return;
+    const revision = documentStore.projectRevision;
+    if (revision === undefined) return;
+    coverJobInFlight = true;
+    try {
+      const file = await captureCoverFile({ el: coverSourceProvider(), width: doc.width, height: doc.height });
+      if (!file) return;
+      // 附件上传：与 AppConfigBlock.vue 同一通道，返回可直接访问的 URL（cover_url 是 varchar(500)，
+      // 装不下 dataURL，必须换成 URL 才能落库）
+      const { uploadDesignAsset } = await import('@/views/design/api/file');
+      const coverUrl = await uploadDesignAsset(file);
+      if (!coverUrl) return;
+      const nextRevision = await studioRepository.updateProject({ id: doc.id, revision, coverUrl });
+      documentStore.setProjectRevision(nextRevision);
+      // 同步内存里的封面字段，避免同一次会话内再触发一次生成
+      documentStore.setProjectCover(coverUrl);
+    } catch (error) {
+      // 封面生成/上传失败只记日志：保存本身已成功，不能因此报错
+      // eslint-disable-next-line no-console
+      console.warn('[studio] 项目封面生成失败（不影响已保存结果）', error);
+    } finally {
+      coverJobInFlight = false;
+    }
+  }
+
+  /**
    * 显式保存：把当前内容真正推到服务器，并等到服务器确认才算成功。
    *
    * 为什么不能直接用 autosave.flush()：
@@ -737,6 +938,9 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         await autosave.flush();
         if (hasLocalDirty()) return false;
         saveErrorText.value = '';
+        await refreshAfterSave();
+        // 首次保存且项目还没有封面时补一张（幂等：已有封面即跳过）。失败静默，不影响保存结果。
+        await persistProjectCover();
         return true;
       } catch (error) {
         saveErrorText.value = toMessage(error, '保存失败，改动仍保留在内存中');
@@ -744,9 +948,21 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       }
     }
 
+    // 强制真保存：清掉内容指纹短路缓存，保证这次一定把改动推到服务器，
+    // 而不是因为「序列化后与上次一致」被静默跳过 —— 那会出现「点了保存什么都没发却提示成功」。
+    // 20261006-chenweihua
+    savedContentHash.clear();
     await autosave.flush();
     // flush 本身不抛错（定时器调用点要求「发起即忘」），失败信息落在脏标记与 saveErrorText 上
-    return !hasLocalDirty();
+    const ok = !hasLocalDirty();
+    if (ok) {
+      saveErrorText.value = '';
+      // 成功即从后台取回权威数据覆盖本地，保证「界面看到的 = 服务器存的」。20261006-chenweihua
+      await refreshAfterSave();
+      // 首次保存且项目还没有封面时补一张（幂等：已有封面即跳过）。失败静默，不影响保存结果。
+      await persistProjectCover();
+    }
+    return ok;
   }
 
   watch(
@@ -775,6 +991,20 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     () => documentStore.doc?.currentPageId,
     id => {
       if (id) ensurePageHydrated(id).catch(() => undefined);
+    }
+  );
+
+  /**
+   * 会话位置落库（项目偏好 lastLocation）：切页 / 切画布后防抖写后台，下次进入直接恢复。
+   * locationReady 之前（load 进行中）一律不写 —— 那时 currentPageId 还停在默认第一页，
+   * 写回去等于把用户上次的位置覆盖掉。20261006-chenweihua
+   */
+  watch(
+    () => [documentStore.doc?.currentCanvasId, documentStore.doc?.currentPageId] as const,
+    ([canvasId, pageId]) => {
+      if (!locationReady) return;
+      if (!canvasId || !pageId) return;
+      saveLastLocation(projectId.value, { canvasId, pageId });
     }
   );
 
@@ -856,6 +1086,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     peerSaveNotice,
     dismissPeerSaveNotice,
     hasLocalDirty,
+    setCoverSource,
     autosave,
     docName,
     pageLabel,

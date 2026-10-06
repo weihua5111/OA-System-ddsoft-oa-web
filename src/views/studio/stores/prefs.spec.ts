@@ -111,6 +111,22 @@ describe('stores/prefs', () => {
       localStorage.setItem(LS_PREFS, JSON.stringify({ gridColor: 42 }));
       expect(readPrefs().gridColor).toBe(DEFAULT_PREFS.gridColor);
     });
+
+    it('左栏页签 / 取色格式：合法值保留，未知或非字符串回落默认', () => {
+      localStorage.setItem(LS_PREFS, JSON.stringify({ leftTab: 'assets', colorFormat: 'hsl' }));
+      const prefs = readPrefs();
+      expect(prefs.leftTab).toBe('assets');
+      expect(prefs.colorFormat).toBe('hsl');
+
+      // 脏值必须回落：未知页签会让左栏渲染空白，未知格式会让取色器按不认识的格式渲染文本
+      localStorage.setItem(LS_PREFS, JSON.stringify({ leftTab: '不存在的页签', colorFormat: 'cmyk' }));
+      expect(readPrefs().leftTab).toBe(DEFAULT_PREFS.leftTab);
+      expect(readPrefs().colorFormat).toBe(DEFAULT_PREFS.colorFormat);
+
+      localStorage.setItem(LS_PREFS, JSON.stringify({ leftTab: 3, colorFormat: null }));
+      expect(readPrefs().leftTab).toBe(DEFAULT_PREFS.leftTab);
+      expect(readPrefs().colorFormat).toBe(DEFAULT_PREFS.colorFormat);
+    });
   });
 
   describe('readThemeMode', () => {

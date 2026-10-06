@@ -123,6 +123,18 @@ async function setupApp() {
   // 20260913-性能优化：注册 Service Worker 实现资源离线缓存
   if (import.meta.env.PROD) {
     registerServiceWorker();
+  } else if ('serviceWorker' in navigator) {
+    // 20261006-chenweihua：开发环境主动注销历史遗留的 Service Worker。
+    // 本机若曾在同源跑过生产构建，旧 SW 会残留在浏览器里继续拦截 dev 请求：它的
+    // cacheFirst 会把源码模块当静态资源缓存、networkFirstPage 会缓存 /studio/* 数据，
+    // 于是出现「改了代码刷新仍见旧内容」「同一项目在自己浏览器是旧数据、换个浏览器却是新的」。
+    // dev 不需要 SW，注销掉可彻底避免这类缓存串味。
+    navigator.serviceWorker
+      .getRegistrations()
+      .then(registrations => registrations.forEach(registration => registration.unregister()))
+      .catch(() => {
+        // 注销失败静默（隐私模式 / 非 HTTPS）
+      });
   }
 
   // 【2026-08-22 性能优化】mount 完成后才开始后台下载并安装

@@ -338,9 +338,17 @@ const {
   renameProject,
   retrySave,
   saveNow: flushToServer,
+  setCoverSource,
   reload
 } = useDocumentSession(projectId);
 const { saving, lastSavedAt } = autosave;
+
+/**
+ * 把封面截图源交给会话层：保存成功且项目还没有封面时，它会截「画布世界层」生成封面并落库。
+ * 传 getter 而不是当前元素 —— 画布切换会换掉 CanvasDom 的根节点。
+ * 20261006-chenweihua
+ */
+setCoverSource(() => canvasWorldEl.value);
 
 const { pwaUpdateNotice, applyPwaUpdate, dismissPwaUpdate } = useStudioPwaUpdate();
 

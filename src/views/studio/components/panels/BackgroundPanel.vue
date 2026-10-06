@@ -62,15 +62,22 @@ const FIT_OPTIONS: { value: ImageBackground['fit']; label: string }[] = [
 ];
 
 /**
- * 当前页是否设了覆盖。用于提示与「恢复继承」按钮。
- * 必须显式读 version：doc 是 shallowRef，markStruct 只把文档对象换新，
- * currentPage 重算后取出的仍是同一个页面对象，Vue 按 Object.is 判定「值没变」，
- * 不会通知下游 —— 于是写完 page.background 本计算值不刷新，
- * 分段一直停在「全部页」，「恢复继承」也永远不出现，看着就是点不动。20260930-chenweihua
+ * 当前页 / 当前画布是否设了覆盖。用于分段选中态、「恢复继承」按钮与写入范围判定。
+ *
+ * 这里必须**直接读 doc** 建立依赖：doc 是 shallowRef，markStruct 只把文档对象
+ * 浅拷贝换新；而 currentPage / currentCanvas 是 computed，重算后取出的仍是
+ * **同一个页面/画布对象**，Vue 按 Object.is 判定「值没变」，就不会通知下游 ——
+ * 于是写完 background 本计算值不刷新，分段一直停在原层、「恢复继承」也永远不出现，
+ * 看着就是点不动。读 doc（markStruct 会换新对象）即可稳定收到每次结构性变更。
+ * 20260930-chenweihua / 20261006-chenweihua
  */
 const pageOverride = computed(() => {
-  void docStore.version;
+  if (!docStore.doc) return null;
   return docStore.currentPage?.background ?? null;
+});
+const canvasOverride = computed(() => {
+  if (!docStore.doc) return null;
+  return docStore.currentCanvas?.background ?? null;
 });
 const current = computed<CanvasBackground>(() => docStore.effectiveBackground);
 const currentType = computed<BackgroundType>(() => current.value.type);
@@ -117,13 +124,20 @@ const DEFAULT_STOPS = [
   { pos: 1, color: '#a5d8ff' }
 ];
 
+/** 当前写入范围：本页覆盖优先，其次画布覆盖，都没有则落到文档。20261006-chenweihua */
+function currentWriteScope(): 'page' | 'canvas' | 'document' {
+  if (pageOverride.value !== null) return 'page';
+  if (canvasOverride.value !== null) return 'canvas';
+  return 'document';
+}
+
 /**
- * 按当前分段写入：有本页覆盖 → page，否则 → document。
+ * 按当前分段写入：有本页覆盖 → page，其次有画布覆盖 → canvas，否则 → document。
  * 以前一律写 page，在「全部页」下改色会偷偷变成本页覆盖。20260923-chenweihua
+ * 20261006-chenweihua：补 canvas 层，与「同画布」分段对齐。
  */
 function set(background: CanvasBackground) {
-  const scope = pageOverride.value !== null ? 'page' : 'document';
-  docStore.setBackground(background, scope);
+  docStore.setBackground(background, currentWriteScope());
 }
 
 /** 分段「本页」：把当前生效背景落到页面覆盖。20260923-chenweihua */
@@ -131,7 +145,16 @@ function applyPageScope() {
   docStore.setBackground(current.value, 'page');
 }
 
-/** 分段「全部页」：升到文档并清本页覆盖，选中态才会切过去。20260923-chenweihua */
+/**
+ * 分段「同画布」：先清本页覆盖，再把当前生效背景落到画布级。
+ * 不清本页覆盖的话页覆盖仍优先，分段会一直停在「本页」，看着像点不动。20261006-chenweihua
+ */
+function applyCanvasScope() {
+  if (pageOverride.value !== null) docStore.setBackground(null, 'page');
+  docStore.setBackground(current.value, 'canvas');
+}
+
+/** 分段「全部页」：升到文档并清本页/画布覆盖，选中态才会切过去。20260923-chenweihua */
 function applyDocumentScope() {
   docStore.applyBackgroundToAllPages(current.value);
 }
@@ -319,7 +342,7 @@ watch(
     <h4 class="studio-group__title">
       画板背景作用域
       <PanelTitleHint
-        text="「全部页」写入文档画板背景，作为所有未单独设置的页面兜底；「本页」只影响当前页画板内底色。"
+        text="「全部页」写入文档画板背景，作为所有未单独设置的页面兜底；「同画布」写入当前画布，对该画布下未单独设置的页生效；「本页」只影响当前页画板内底色。"
       />
     </h4>
     <div class="studio-seg">
@@ -335,8 +358,18 @@ watch(
       <button
         type="button"
         class="studio-chip"
-        :class="[{ 'is-active': pageOverride === null }]"
-        :aria-pressed="pageOverride === null"
+        :class="[{ 'is-active': pageOverride === null && canvasOverride !== null }]"
+        :aria-pressed="pageOverride === null && canvasOverride !== null"
+        title="写入当前画布，对该画布下未单独设置的页生效"
+        @click="applyCanvasScope"
+      >
+        同画布
+      </button>
+      <button
+        type="button"
+        class="studio-chip"
+        :class="[{ 'is-active': pageOverride === null && canvasOverride === null }]"
+        :aria-pressed="pageOverride === null && canvasOverride === null"
         @click="applyDocumentScope"
       >
         全部页
@@ -345,7 +378,7 @@ watch(
         v-if="pageOverride !== null"
         type="button"
         class="studio-chip"
-        title="恢复成跟随文档背景（不清空文档背景）"
+        title="恢复成跟随画布/文档背景（不清空上层背景）"
         @click="clearPageOverride"
       >
         恢复继承

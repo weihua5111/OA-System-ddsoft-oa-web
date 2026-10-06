@@ -159,8 +159,17 @@ function onGradKind(kind: 'linear' | 'radial') {
 }
 /** 输入框的草稿值。只有解析成功才提交，避免半成品色号污染节点数据 */
 const draft = ref('');
-/** 展示格式；会话内本地，不落盘。20260923-chenweihua */
-const format = ref<ColorFormatId>('hex');
+/**
+ * 展示格式。20261006-chenweihua：真源在偏好（prefs.colorFormat，已随偏好后台化），
+ * 用可写 computed 代理 —— 跨会话/跨设备恢复，后台同步回来的值也能直接反映到界面。
+ * 此前是会话内本地 ref（注释「不落盘」），刷新即回 hex。
+ */
+const format = computed<ColorFormatId>({
+  get: () => prefs.prefs.colorFormat,
+  set: value => {
+    if (prefs.prefs.colorFormat !== value) prefs.updatePrefs({ colorFormat: value });
+  }
+});
 const eyedropBusy = ref(false);
 /** 自研取色面板是否展开。20261002-chenweihua */
 const pickerOpen = ref(false);

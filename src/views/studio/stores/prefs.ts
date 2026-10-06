@@ -22,8 +22,9 @@
 import { computed, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { defineStore } from 'pinia';
-import type { ResolvedTheme, ThemeMode } from '../route';
-import { LS_PREFS, LS_RECENT_COLORS, LS_RECENT_COMMANDS, LS_THEME } from '../route';
+import type { LeftPanelTab, ResolvedTheme, ThemeMode } from '../route';
+import { LEFT_PANEL_TABS, LS_PREFS, LS_RECENT_COLORS, LS_RECENT_COMMANDS, LS_THEME } from '../route';
+import { COLOR_FORMATS, type ColorFormatId } from '../core/colorFormat';
 import { GRID_DEFAULT_SIZE, PANEL_WIDTH_DEFAULT } from '../core/constants';
 import { defaultLeftFloat, readFloatPoint, readPanelWidth } from '../core/panelLayout';
 import { RECENT_COLOR_LIMIT, parseColor } from '../core/paint';
@@ -96,6 +97,17 @@ export interface StudioPrefs {
   rightFloatY: number;
   /** 质量扫描规则开关与评分权重；本机偏好，不进入文档数据。20260923-chenweihua */
   qualityRules: QualitySettings;
+  /**
+   * 左栏当前页签（结构 / 素材 / 资产 / …）。
+   * 20261006-chenweihua：此前是纯会话态（ui store 的 leftTab，连 localStorage 都没有），
+   * 刷新即回到默认「结构」；现随偏好后台化，跨会话与跨设备都能恢复。
+   */
+  leftTab: LeftPanelTab;
+  /**
+   * 取色器颜色显示格式（hex / rgb / hsl / hsb）。
+   * 20261006-chenweihua：此前会话内本地不落盘（ColorPicker 的 format ref），现随偏好后台化。
+   */
+  colorFormat: ColorFormatId;
 }
 
 /**
@@ -138,7 +150,10 @@ export const DEFAULT_PREFS: StudioPrefs = {
   // 右浮动默认 x 用大数，挂载时按视口钳到贴右；未开浮动前不必精确
   rightFloatX: 100_000,
   rightFloatY: DEFAULT_LEFT_FLOAT.y,
-  qualityRules: DEFAULT_QUALITY_SETTINGS
+  qualityRules: DEFAULT_QUALITY_SETTINGS,
+  // 默认停在结构导航：画布列表是文档骨架入口（文档 17）；素材仍一键可达
+  leftTab: 'structure',
+  colorFormat: 'hex'
 };
 
 const THEME_MODES: ThemeMode[] = ['auto', 'light', 'dark'];
@@ -239,6 +254,7 @@ function sanitizePrefs(source: Partial<Record<keyof StudioPrefs, unknown>>): Stu
     ...sanitizeGridPrefs(source),
     ...sanitizeRulerPrefs(source),
     ...sanitizePanelPrefs(source),
+    ...sanitizeUiPrefs(source),
     qualityRules: normalizeQualitySettings(source.qualityRules)
   };
 }
@@ -341,6 +357,28 @@ function sanitizePanelPrefs(
     leftFloatY: leftFloat.y,
     rightFloatX: rightFloat.x,
     rightFloatY: rightFloat.y
+  };
+}
+
+/**
+ * 界面态字段：左栏页签与取色器显示格式。
+ *
+ * 二者都按枚举校验（未知值回落默认），不做宽松透传 —— 脏值会让左栏渲染空白页签、
+ * 或让取色器按不认识的格式渲染文本。20261006-chenweihua
+ */
+function sanitizeUiPrefs(
+  source: Partial<Record<keyof StudioPrefs, unknown>>
+): Pick<StudioPrefs, 'leftTab' | 'colorFormat'> {
+  const tabRaw = source.leftTab;
+  const formatRaw = source.colorFormat;
+  return {
+    leftTab:
+      typeof tabRaw === 'string' && (LEFT_PANEL_TABS as readonly string[]).includes(tabRaw)
+        ? (tabRaw as LeftPanelTab)
+        : DEFAULT_PREFS.leftTab,
+    colorFormat: COLOR_FORMATS.some(item => item.id === formatRaw)
+      ? (formatRaw as ColorFormatId)
+      : DEFAULT_PREFS.colorFormat
   };
 }
 

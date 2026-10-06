@@ -19,7 +19,7 @@
  *      是会话内快捷引用，写入时同步 prefs。20260922-chenweihua
  */
 
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import type { LeftPanelTab } from '../route';
 import { usePrefsStore } from './prefs';
@@ -28,7 +28,18 @@ export const useUiStore = defineStore('studio-ui', () => {
   const prefsStore = usePrefsStore();
 
   // 默认停在结构导航：画布列表是文档骨架入口（文档 17）；素材仍一键可达
-  const leftTab = ref<LeftPanelTab>('structure');
+  /**
+   * 左栏当前页签。**真源在偏好**（stores/prefs.ts 的 leftTab，已随偏好后台化）——
+   * 这里用可写 computed 代理，而不是像 collapsed/floating 那样另存一份 ref：
+   * 页签写入是低频操作，单真源能让「后台同步回来的值」直接反映到界面，
+   * 也省掉「ref 与 prefs 两边谁新」的同步逻辑。20261006-chenweihua
+   */
+  const leftTab = computed<LeftPanelTab>({
+    get: () => prefsStore.prefs.leftTab,
+    set: value => {
+      if (prefsStore.prefs.leftTab !== value) prefsStore.updatePrefs({ leftTab: value });
+    }
+  });
   const leftCollapsed = ref(prefsStore.prefs.leftCollapsed);
   const rightCollapsed = ref(prefsStore.prefs.rightCollapsed);
   const leftFloating = ref(prefsStore.prefs.leftFloating);

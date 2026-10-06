@@ -36,6 +36,18 @@ describe('stores/ui', () => {
     expect(store.leftTab).toBe('assets');
   });
 
+  it('左栏页签真源在偏好：写入落到 prefs，prefs 变更也直接反映到界面', () => {
+    const store = useUiStore();
+    const prefs = usePrefsStore();
+
+    store.setLeftTab('versions');
+    expect(prefs.prefs.leftTab).toBe('versions');
+
+    // 反向：后台同步回来的值直接生效（可写 computed 代理，没有第二份 ref 需要对齐）
+    prefs.updatePrefs({ leftTab: 'comments' });
+    expect(store.leftTab).toBe('comments');
+  });
+
   it('openAssetsPanel 展开左栏并切到资产、递增搜索聚焦序', () => {
     const store = useUiStore();
     store.leftCollapsed = true;

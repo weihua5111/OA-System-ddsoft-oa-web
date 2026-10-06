@@ -320,8 +320,9 @@ onBeforeUnmount(() => {
         <li v-for="record in records" :key="record.id" class="studio-card">
           <button class="studio-card__cover" type="button" @click="openProject(record)">
             <!--
-              coverUrl 有值就用真封面（真实缩略图要等「保存时把首页渲染成图」那条链路，本轮还没有）；
-              没有就按项目 id 取一张固定占位图，避免一排卡片全是空的
+              coverUrl 有值就用真封面 —— 编辑器显式保存成功后会把画布渲成图上传并落库
+              （core/coverCapture.ts + useDocumentSession.persistProjectCover）；
+              尚未生成过封面的项目按 id 取一张固定占位图，避免一排卡片全是空的
             -->
             <img :src="record.coverUrl || coverArtFor(record.id)" :alt="record.projectName" />
           </button>

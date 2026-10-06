@@ -2,6 +2,15 @@
  * 组件 / 组件集 / Token 的 HTTP 客户端（文档 08 §7.2 / M10 三期）。
  * 编辑器主路径仍走项目 libraryJson；本模块供独立库面板与日后团队库。
  * 20260919-chenweihua
+ *
+ * ⚠️ 现状（20261006-chenweihua 审计）：本模块**零调用点** ——
+ * 组件库 / 组件集 / Token 实际只经 `studio_project.library_json` 读写
+ * （见 stores/document.ts 的 librarySnapshot / exportLibraryJson）。
+ * 后端 `studio_component`、`studio_token_collection` 两张表与对应 Controller 也因此在空转。
+ *
+ * 因此：**不要在没有统一写入方之前接入本模块**。一旦 libraryJson 与这两张表同时被写，
+ * 同一份组件库会有两个真相源，且彼此不会自动收敛 —— 这正是「改了组件库刷新后不见了」
+ * 这类问题的温床。要接入请先把 libraryJson 的这几个字段下线，或改成从表派生。
  */
 
 import { request } from '@/service/request';

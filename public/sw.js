@@ -7,7 +7,11 @@
 
 /* eslint-disable no-restricted-globals */
 
-const CACHE_VERSION = 'studio-pwa-v2';
+// 20261006-chenweihua：v2 → v3。activate 会删掉所有不在 keep 名单里的缓存，
+// 提升版本即一次性清掉旧策略留下的脏缓存（旧版把 /studio/* 动态数据缓存进 PAGE，
+// 且把源码模块当静态资源 cacheFirst —— 表现为「同一项目在自己浏览器是旧数据、
+// 换个浏览器却是新的」）。
+const CACHE_VERSION = 'studio-pwa-v3';
 const PRECACHE = `precache-${CACHE_VERSION}`;
 const STATIC = `static-${CACHE_VERSION}`;
 const PAGE = `page-${CACHE_VERSION}`;
@@ -26,8 +30,13 @@ function isStaticPath(pathname) {
   return /\.(?:js|css|mjs|map|woff2?|ttf|eot|svg|png|jpe?g|gif|webp|ico)$/i.test(pathname);
 }
 
-function isStudioNavigate(pathname) {
-  return pathname === '/' || pathname === '/index.html' || pathname.startsWith('/studio');
+/**
+ * 应用外壳（HTML）导航路径。
+ * 20261006-chenweihua：/studio/* 已改为一律放行（见 fetch 监听器），不再由 SW 处理，
+ * 故这里只保留根路径 —— 外壳走 NetworkFirst，离线时回落 index.html。
+ */
+function isShellNavigate(pathname) {
+  return pathname === '/' || pathname === '/index.html';
 }
 
 self.addEventListener('install', event => {
@@ -93,7 +102,13 @@ self.addEventListener('fetch', event => {
   // API / WebSocket 升级路径：绝不缓存，交给网络
   if (isApiPath(url.pathname) || url.pathname.startsWith('/ws-')) return;
 
-  if (request.mode === 'navigate' || isStudioNavigate(url.pathname)) {
+  // Studio 动态文档数据（项目 / 页面 / 画布 / 偏好）：一律放行，绝不缓存。
+  // 20261006-chenweihua：此前 /studio/* 走 networkFirstPage 落进 PAGE 缓存，网络一旦
+  // 抖动就回吐旧快照；而画布背景、组件库这些正是「同一项目在两台浏览器不一致」的来源。
+  // 必须放在 navigate 判断之前 —— 编辑器外壳（/studio/editor/...）也一并走网络。
+  if (url.pathname.startsWith('/studio/')) return;
+
+  if (request.mode === 'navigate' || isShellNavigate(url.pathname)) {
     event.respondWith(networkFirstPage(request));
     return;
   }

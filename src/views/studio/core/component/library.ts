@@ -8,8 +8,20 @@ import type { VariableDef } from '../../types/event';
 import type { TokenCollection } from '../../types/token';
 import type { DataSource } from '../../types/datasource';
 import type { TextStyleDef } from '../../types/textStyle';
+import type { CanvasBackground } from '../../types/paint';
 import { emptyComponentLibrary } from '../../types/component';
 import { isTextStyleDef } from '../text/styles';
+
+/**
+ * 画板背景合法性：必须是带 type 的对象。脏数据当 undefined（回落主题默认）。
+ * 这里只做形状校验，具体 type 的字段由渲染侧按需兜底。20261006-chenweihua
+ */
+function normalizeBackground(raw: unknown): CanvasBackground | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const type = (raw as { type?: unknown }).type;
+  if (typeof type !== 'string' || !type) return undefined;
+  return raw as CanvasBackground;
+}
 
 function isDef(value: unknown): value is ComponentDef {
   if (!value || typeof value !== 'object') return false;
@@ -67,6 +79,7 @@ export function parseLibrary(raw: string | null | undefined): ComponentLibrary {
       textStyles?: unknown;
       workspaceBackground?: unknown;
       canvasWorkspaceBackground?: unknown;
+      background?: unknown;
     };
     const defs = Array.isArray(parsed.defs) ? parsed.defs.filter(isDef) : [];
     const sets = Array.isArray(parsed.sets) ? (parsed.sets as ComponentSetDef[]) : [];
@@ -76,6 +89,7 @@ export function parseLibrary(raw: string | null | undefined): ComponentLibrary {
     const textStyles = Array.isArray(parsed.textStyles) ? (parsed.textStyles as unknown[]).filter(isTextStyleDef) : [];
     const workspaceBackground = normalizeWorkspaceColor(parsed.workspaceBackground);
     const canvasWorkspaceBackground = parseCanvasWorkspaceBackground(parsed.canvasWorkspaceBackground);
+    const background = normalizeBackground(parsed.background);
     return {
       defs,
       sets,
@@ -84,7 +98,8 @@ export function parseLibrary(raw: string | null | undefined): ComponentLibrary {
       ...(dataSources.length ? { dataSources } : {}),
       ...(textStyles.length ? { textStyles: textStyles as TextStyleDef[] } : {}),
       ...(workspaceBackground ? { workspaceBackground } : {}),
-      ...(canvasWorkspaceBackground ? { canvasWorkspaceBackground } : {})
+      ...(canvasWorkspaceBackground ? { canvasWorkspaceBackground } : {}),
+      ...(background && background.type !== 'none' ? { background } : {})
     };
   } catch {
     return emptyComponentLibrary();
@@ -105,5 +120,7 @@ export function serializeLibrary(library: ComponentLibrary): string {
   if (library.canvasWorkspaceBackground && Object.keys(library.canvasWorkspaceBackground).length) {
     payload.canvasWorkspaceBackground = library.canvasWorkspaceBackground;
   }
+  // 项目级画板背景：none 不写（避免旧项目首次保存被补一个空背景）。20261006-chenweihua
+  if (library.background && library.background.type !== 'none') payload.background = library.background;
   return JSON.stringify(payload);
 }

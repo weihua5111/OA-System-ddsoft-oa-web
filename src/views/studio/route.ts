@@ -101,8 +101,24 @@ export type ResolvedTheme = 'light' | 'dark';
  * ComponentLibraryPanel / TokenLibraryPanel，与「资产」页签里的「组件 / 变量 / 样式」
  * 是同一批面板，且资产页还多一个统一搜索框，属于重复入口。
  */
-export type LeftPanelTab =
-  'structure' | 'materials' | 'assets' | 'plugins' | 'ai' | 'templates' | 'comments' | 'versions';
+/**
+ * 左栏页签取值。
+ *
+ * 数组是唯一真源，类型由它派生 —— 避免「类型加了值、运行时校验数组忘了加」的漂移。
+ * 20261006-chenweihua：偏好校验（stores/prefs.ts 的 leftTab）需要运行时取值列表，故导出常量。
+ */
+export const LEFT_PANEL_TABS = [
+  'structure',
+  'materials',
+  'assets',
+  'plugins',
+  'ai',
+  'templates',
+  'comments',
+  'versions'
+] as const;
+
+export type LeftPanelTab = (typeof LEFT_PANEL_TABS)[number];
 
 /*
  * 这里没有右面板页签类型：右面板是单一纵向属性面板，不分「设计 / 原型」形态。

@@ -379,7 +379,8 @@ export function toDocument(project: StudioProjectRecord, options: ToDocumentOpti
 
   const doc: StudioDocument = {
     id: project.id,
-    // 后端项目模型没有业务编号字段（文档 08 §7.4 契约缺口），先留空，别在组件层猜
+    // 后端项目模型没有业务编号字段（文档 08 §7.4 契约缺口），恒留空。
+    // StudioDocument.docNo 已标 @deprecated（生产无读取点）；真要补编号得先加列 + 接口。20261006-chenweihua
     docNo: '',
     name: project.projectName,
     // 后端 projectType 只是文档的「起始倾向」，不是能力门禁：
@@ -388,8 +389,9 @@ export function toDocument(project: StudioProjectRecord, options: ToDocumentOpti
     mode: project.projectType === 'whiteboard' ? 'whiteboard' : 'design',
     width: firstActive?.width ?? project.canvasWidth,
     height: firstActive?.height ?? project.canvasHeight,
-    // 项目级背景暂无落库字段，none 表示不画背景
-    background: { type: 'none' },
+    // 项目/文档级画板背景随 libraryJson 落库（「全部页」写入的那一层）；无则 none。
+    // 20261006-chenweihua：此前写死 none，导致「全部页」改的背景刷新即丢。
+    background: library.background ?? { type: 'none' },
     canvases,
     folders,
     // 全局运行期变量 / 数据源 / 文本样式 / 非画布底色随 libraryJson；无则不写字段

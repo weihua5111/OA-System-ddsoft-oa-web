@@ -11,6 +11,7 @@ import type { ComponentEventConfig, VariableDef } from './event';
 import type { TokenCollection } from './token';
 import type { DataSource } from './datasource';
 import type { TextStyleDef } from './textStyle';
+import type { CanvasBackground } from './paint';
 
 /** 主组件定义（文档级，不是画布节点） */
 export interface ComponentDef {
@@ -88,6 +89,12 @@ export interface ComponentLibrary {
    * 画布级非画布区域底色：canvasId → CSS 颜色。有才写。20260923-chenweihua
    */
   canvasWorkspaceBackground?: Record<string, string>;
+  /**
+   * 项目/文档级**画板背景**（画板内部底色，非「非画布区域」）。
+   * 对应 StudioDocument.background —— 「全部页」作用域写入的那一层。
+   * studio_project 表没有独立列，随 libraryJson 落库。有才写。20261006-chenweihua
+   */
+  background?: CanvasBackground;
 }
 
 export function emptyComponentLibrary(): ComponentLibrary {

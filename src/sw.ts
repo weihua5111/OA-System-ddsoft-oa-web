@@ -29,7 +29,13 @@ interface StrategyOptions {
 
 // ==================== 常量配置 ====================
 
-const CACHE_VERSION = 'v1.0.0';
+/**
+ * 缓存版本。**任何缓存策略变更都必须提升此值** —— activate 会删掉所有不在
+ * 当前 CACHE_CONFIGS 名单里的缓存，提升版本即等于一次性清掉旧策略留下的脏缓存。
+ * 20261006-chenweihua：v1.0.0 → v1.1.0，清掉早期把 /studio/* 动态文档数据
+ * 缓存进 precache 的那批脏响应（表现为「同一项目在自己浏览器是旧数据、换个浏览器却是新的」）。
+ */
+const CACHE_VERSION = 'v1.1.0';
 
 const PRECACHE_URLS: string[] = ['/', '/index.html', '/favicon.ico'];
 
@@ -94,9 +100,14 @@ async function cleanExpiredEntries(cache: Cache, maxEntries: number): Promise<vo
 
 /**
  * 判断请求是否为 API
+ *
+ * 20261006-chenweihua：除 /api/ 外，/studio/ 也是动态数据（项目/页面/画布内容）。
+ * 之前只认 /api/，导致 /studio/* 的 GET 落进「其他资源 NetworkFirst」分支被缓存进
+ * precache —— 网络一旦超过 3 秒超时就回吐旧响应，于是同一个项目在 A 浏览器读到旧
+ * 数据、在 B 浏览器读到新数据。Studio 数据必须永远走网络（见 fetch 监听器的直接放行）。
  */
 function isApiRequest(url: URL): boolean {
-  return url.pathname.startsWith('/api/');
+  return url.pathname.startsWith('/api/') || url.pathname.startsWith('/studio/');
 }
 
 /**
@@ -299,6 +310,13 @@ self.addEventListener('fetch', (event: FetchEvent) => {
 
   // 跳过非同源请求
   if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  // 20261006-chenweihua：Studio 是动态文档数据（项目/页面/画布/偏好），一律不拦截、
+  // 不缓存，交给浏览器原生网络。放进任何缓存策略都会让「刷新后看到的是旧快照」，
+  // 且与别的浏览器不一致。必须放在 method 判断之前 —— GET 也要放行。
+  if (url.pathname.startsWith('/studio/')) {
     return;
   }
 

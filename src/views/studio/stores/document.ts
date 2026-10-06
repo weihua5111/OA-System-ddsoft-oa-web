@@ -84,7 +84,7 @@ import {
   materializeDetach
 } from '../core/component/expand';
 import { nestCycleMessage } from '../core/component/cycle';
-import { normalizeWorkspaceColor, serializeLibrary } from '../core/component/library';
+import { normalizeWorkspaceColor, parseLibrary, serializeLibrary } from '../core/component/library';
 import { collectSubtree, findDefByMain, pathFromRoot } from '../core/component/model';
 import {
   buildInstanceShell,
@@ -480,6 +480,36 @@ export const useDocumentStore = defineStore('studio-document', () => {
     return libraryDirty;
   }
 
+  /**
+   * 画板背景（canvas 级）脏画布集合。
+   *
+   * 画布背景落在 studio_canvas.background 独立列，不随页 content 走，
+   * 也不能进 libraryJson（那是项目级）。因此单独记一份「哪些画布的背景需要落库」，
+   * 由 useDocumentSession 保存时逐画布走 updateCanvas。20261006-chenweihua
+   */
+  const dirtyCanvasBackgroundIds = new Set<string>();
+
+  function markCanvasBackgroundDirty(canvasId: string) {
+    dirtyCanvasBackgroundIds.add(canvasId);
+  }
+
+  /** 取走脏画布 id 并清空（保存成功后不必放回；失败由调用方 restore） */
+  function takeCanvasBackgroundDirty(): string[] {
+    const ids = [...dirtyCanvasBackgroundIds];
+    dirtyCanvasBackgroundIds.clear();
+    return ids;
+  }
+
+  /** 保存失败时把脏标记放回去，等下一轮重试 */
+  function restoreCanvasBackgroundDirty(ids: string[]) {
+    for (const id of ids) dirtyCanvasBackgroundIds.add(id);
+  }
+
+  /** 是否有画布背景未落库（供 hasLocalDirty 判定） */
+  function isCanvasBackgroundDirty(): boolean {
+    return dirtyCanvasBackgroundIds.size > 0;
+  }
+
   function librarySnapshot(value: StudioDocument): ComponentLibrary {
     const canvasMap = collectCanvasWorkspaceBackground(value.canvases);
     return {
@@ -490,7 +520,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
       ...(value.dataSources?.length ? { dataSources: cloneValue(value.dataSources) } : {}),
       ...(value.textStyles?.length ? { textStyles: cloneValue(value.textStyles) } : {}),
       ...(value.workspaceBackground ? { workspaceBackground: value.workspaceBackground } : {}),
-      ...(canvasMap ? { canvasWorkspaceBackground: cloneValue(canvasMap) } : {})
+      ...(canvasMap ? { canvasWorkspaceBackground: cloneValue(canvasMap) } : {}),
+      // 项目/文档级画板背景（「全部页」那一层）；none 不写。20261006-chenweihua
+      ...(value.background && value.background.type !== 'none' ? { background: cloneValue(value.background) } : {})
     };
   }
 
@@ -506,8 +538,37 @@ export const useDocumentStore = defineStore('studio-document', () => {
       ...(value.dataSources?.length ? { dataSources: value.dataSources } : {}),
       ...(value.textStyles?.length ? { textStyles: value.textStyles } : {}),
       ...(value.workspaceBackground ? { workspaceBackground: value.workspaceBackground } : {}),
-      ...(canvasMap ? { canvasWorkspaceBackground: canvasMap } : {})
+      ...(canvasMap ? { canvasWorkspaceBackground: canvasMap } : {}),
+      // 项目/文档级画板背景（「全部页」那一层）；none 不写。20261006-chenweihua
+      ...(value.background && value.background.type !== 'none' ? { background: value.background } : {})
     });
+  }
+
+  /**
+   * 用后台项目记录刷新「文档级库字段」（保存后回读用）。
+   *
+   * 只覆盖库相关字段（组件库 / Token / 变量 / 数据源 / 文本样式 / 非画布底色 / 画板背景），
+   * 不动页与画布树、不动撤销栈与选中态 —— 这是它与 load() 全量重置的关键区别。
+   * 回读方须自行抑制脏标记，避免这里的 markStruct 触发下一轮保存。20261006-chenweihua
+   */
+  function applyServerLibrary(libraryJson: string | null | undefined) {
+    const value = doc.value;
+    if (!value) return;
+    const library = parseLibrary(libraryJson);
+    value.componentDefs = library.defs;
+    value.componentSets = library.sets;
+    value.tokenCollections = library.tokens;
+    if (library.variables?.length) value.variables = library.variables;
+    else delete value.variables;
+    if (library.dataSources?.length) value.dataSources = library.dataSources;
+    else delete value.dataSources;
+    if (library.textStyles?.length) value.textStyles = library.textStyles;
+    else delete value.textStyles;
+    if (library.workspaceBackground) value.workspaceBackground = library.workspaceBackground;
+    else delete value.workspaceBackground;
+    // 文档级画板背景：后台为准；无则回落到 none（不画背景）
+    value.background = library.background ?? { type: 'none' };
+    markStruct();
   }
 
   function componentsHosting(value: StudioDocument, mainNodeId: string): ComponentSchema[] {
@@ -1056,6 +1117,19 @@ export const useDocumentStore = defineStore('studio-document', () => {
     value.name = next;
     markStruct();
     return true;
+  }
+
+  /**
+   * 写入项目封面 URL（studio_project.cover_url 的本地镜像）。
+   *
+   * **不进撤销栈、不 markStruct**：封面是派生展示数据，由 updateProject 单独落库
+   * （见 composables/useDocumentSession.ts 的 persistProjectCover），
+   * 若在这里标脏会触发一轮与封面无关的内容保存。20261006-chenweihua
+   */
+  function setProjectCover(url: string): void {
+    const value = doc.value;
+    if (!value || value.thumbnail === url) return;
+    value.thumbnail = url;
   }
 
   /**
@@ -2227,7 +2301,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 这与「设成 none」是两件事：none 是「本页刻意不要背景」，
    * null 是「本页没有自己的背景，跟着文档走」，后者在改文档背景时会一起变。
    */
-  function setBackground(background: CanvasBackground | null, scope: 'page' | 'document' = 'page') {
+  function setBackground(background: CanvasBackground | null, scope: 'page' | 'canvas' | 'document' = 'page') {
     if (scope === 'document') {
       const value = doc.value;
       if (!value || !background) return;
@@ -2239,6 +2313,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
           const current = doc.value;
           if (!current) return false;
           current.background = cloneValue(next);
+          // 文档级背景没有独立列，随 libraryJson 落库；不标脏则这次改动永远发不出去。
+          // 20261006-chenweihua
+          markLibraryDirty();
           markStruct();
           // 文档级背景：用 document.patch，避免与页覆盖 page.patch 混淆。20260923-chenweihua
           emitCollab('document.patch', current.currentPageId, {
@@ -2248,6 +2325,21 @@ export const useDocumentStore = defineStore('studio-document', () => {
         },
         { documentBackgroundBefore: docBgBefore }
       );
+      return;
+    }
+    // 画布级背景：落 studio_canvas.background 独立列，走 updateCanvas 保存。
+    // 不进撤销栈（与 setCanvasSize 同口径：画布实体改动不进页历史）。20261006-chenweihua
+    if (scope === 'canvas') {
+      if (blockedLocal('content')) return;
+      const value = doc.value;
+      if (!value || !background) return;
+      const canvas = findCanvas(value, value.currentCanvasId);
+      if (!canvas) return;
+      const next = cloneValue(background);
+      if (JSON.stringify(canvas.background) === JSON.stringify(next)) return;
+      canvas.background = next;
+      markCanvasBackgroundDirty(canvas.id);
+      markStruct();
       return;
     }
     runUndoable('背景', () => {
@@ -2280,6 +2372,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
         const current = doc.value;
         if (!current) return false;
         current.background = cloneValue(next);
+        // 文档级背景随 libraryJson 落库；不标脏这次改动发不出去。20261006-chenweihua
+        markLibraryDirty();
         markStruct();
         emitCollab('document.patch', current.currentPageId, {
           fields: { background: cloneValue(next) }
@@ -2288,6 +2382,14 @@ export const useDocumentStore = defineStore('studio-document', () => {
         if (currentPage && currentPage.background != null) {
           currentPage.background = null;
           emitCollab('page.patch', currentPage.id, { fields: { background: null } });
+        }
+        // 文档级是全局兜底：清掉所有画布的背景覆盖，否则「同画布」会挡住它。
+        // 20261006-chenweihua
+        for (const canvas of current.canvases ?? []) {
+          if (canvas.background !== null) {
+            canvas.background = null;
+            markCanvasBackgroundDirty(canvas.id);
+          }
         }
         return true;
       },
@@ -5040,6 +5142,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     addCanvas,
     addCanvasWithPage,
     renameProject,
+    setProjectCover,
     renameCanvas,
     addFolder,
     renameFolder,
@@ -5156,6 +5259,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
     markLibraryDirty,
     takeLibraryDirty,
     isLibraryDirty,
+    markCanvasBackgroundDirty,
+    takeCanvasBackgroundDirty,
+    restoreCanvasBackgroundDirty,
+    isCanvasBackgroundDirty,
+    applyServerLibrary,
     exportLibraryJson,
     setPageRevision,
     setCanvasRevision,
