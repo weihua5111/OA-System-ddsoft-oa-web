@@ -54,6 +54,12 @@ export interface StudioBenchBaseline {
   metrics: Partial<Record<StudioBenchMetricKey, number>>;
 }
 
+/**
+ * 采样分档：按被测操作的单次耗时选择重复次数。
+ * 20261006-chenweihua
+ */
+export type StudioBenchScale = 'tiny' | 'normal' | 'bulk';
+
 /** 基准采样参数。20261006-chenweihua */
 export const STUDIO_BENCH_SAMPLE = {
   /**
@@ -62,6 +68,12 @@ export const STUDIO_BENCH_SAMPLE = {
    * 故给它单独提到 400reps，单轮拉到 36ms。
    */
   reps: 120,
+  /**
+   * cull10k 专用重复次数：单次仅 ~0.045ms，是四项里最小的一项，
+   * 即最容易被噪声击穿。reps 120 时单轮仅 5.4ms，误差占比仍偏高；
+   * 提到 600reps（单轮 27ms）后可稳定落进 15% 判据。
+   */
+  repsTiny: 600,
   /** 大批量项（序列化类）的重复次数，单次耗时越小越需要放大 */
   repsBulk: 400,
   /** 轮数：取最小值需要足够样本，15 轮时 ser1k 的 p25 仍偏离中位数 48% */
@@ -86,10 +98,18 @@ export const STUDIO_BENCH_SAMPLE = {
  */
 export function measureBenchMs(
   fn: () => void,
-  opts: { reps?: number; rounds?: number; warmupRounds?: number; bulk?: boolean } = {}
+  opts: { reps?: number; rounds?: number; warmupRounds?: number; scale?: StudioBenchScale } = {}
 ): number {
-  const bulk = opts.bulk ?? false;
-  const reps = opts.reps ?? (bulk ? STUDIO_BENCH_SAMPLE.repsBulk : STUDIO_BENCH_SAMPLE.reps);
+  const scale = opts.scale ?? 'normal';
+  // 重复次数按「被测操作单次耗时」分档：耗时越小的指标，噪声占比越高，
+  // 越需要靠重复次数把单轮拉长到毫秒级。不用嵌套三元是为了过 lint 的
+  // no-nested-ternary，同时也是因为查表比嵌套条件更容易读。
+  const repsByScale: Record<StudioBenchScale, number> = {
+    tiny: STUDIO_BENCH_SAMPLE.repsTiny,
+    normal: STUDIO_BENCH_SAMPLE.reps,
+    bulk: STUDIO_BENCH_SAMPLE.repsBulk
+  };
+  const reps = opts.reps ?? repsByScale[scale];
   const rounds = opts.rounds ?? STUDIO_BENCH_SAMPLE.rounds;
   const warmupRounds = opts.warmupRounds ?? STUDIO_BENCH_SAMPLE.warmupRounds;
 

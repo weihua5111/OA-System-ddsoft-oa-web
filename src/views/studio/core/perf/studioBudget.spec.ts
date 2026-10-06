@@ -115,9 +115,13 @@ function measureAll(): Partial<Record<StudioBenchMetricKey, number>> {
   const canvas = { width: 20000, height: 20000 };
   const index = buildSpatialIndex(many);
 
-  measured.cull10kMs = measureBenchMs(() => {
-    cullVisibleNodes(many, rect, new Set(), canvas, undefined, { minCount: 0 });
-  });
+  // 单次仅 ~0.045ms，四项里最小 ⇒ 用 tiny 档（600reps，单轮 27ms）压噪声
+  measured.cull10kMs = measureBenchMs(
+    () => {
+      cullVisibleNodes(many, rect, new Set(), canvas, undefined, { minCount: 0 });
+    },
+    { scale: 'tiny' }
+  );
   measured.cullSpatial10kMs = measureBenchMs(() => {
     cullVisibleNodes(many, rect, new Set(), canvas, undefined, { minCount: 0, index });
   });
@@ -127,14 +131,14 @@ function measureAll(): Partial<Record<StudioBenchMetricKey, number>> {
     () => {
       JSON.stringify(buildPageContent(page300));
     },
-    { bulk: true }
+    { scale: 'bulk' }
   );
   const page1k = synthPage(synthNodes(STUDIO_BENCH_SCALE.serialize1k));
   measured.serialize1kMs = measureBenchMs(
     () => {
       JSON.stringify(buildPageContent(page1k));
     },
-    { bulk: true }
+    { scale: 'bulk' }
   );
 
   return measured;

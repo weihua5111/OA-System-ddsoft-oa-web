@@ -1,9 +1,9 @@
 {
   "updatedAt": "2026-10-06",
   "metrics": {
-    "cull10kMs": 0.046,
-    "cullSpatial10kMs": 0.168,
-    "serialize300Ms": 0.112,
-    "serialize1kMs": 0.547
+    "cull10kMs": 0.038,
+    "cullSpatial10kMs": 0.148,
+    "serialize300Ms": 0.087,
+    "serialize1kMs": 0.369
   }
 }
