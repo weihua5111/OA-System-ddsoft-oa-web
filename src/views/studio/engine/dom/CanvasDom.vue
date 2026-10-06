@@ -1041,7 +1041,9 @@ defineExpose({ paintNudgeMarks, getWorldEl: () => worldEl.value });
  * 这个开销卡在 Vue 的 pre-flush 里，浏览器得等它算完才画得出新选区，手感是「点了才亮」。
  * 因此上一次真的建过且明显贵时，把刷新推到下一个宏任务：先让这一帧把选区画出来，
  * 间距标记晚一帧补上。小文档（上次建索引 < 8ms）完全走同步，行为不变。
- * 20260922-chenweihua
+ * 20260922-chenweihua / 20261006 把「一次都没建过」也归入延后：
+ * 首次选中的冷建在 2000 节点上要 400ms 量级，同步做完这一下点击就卡住；
+ * 空池建索引耗时为 0，延后一帧无代价。空闲预热（见下）跑赢了就直接命中缓存，压根不进这条路。
  */
 const DEFER_BUILD_MS = 8;
 let pendingRefresh: ReturnType<typeof setTimeout> | null = null;
@@ -1054,7 +1056,8 @@ function cancelPendingRefresh(): void {
 
 function scheduleSelectionRefresh(): void {
   cancelPendingRefresh();
-  if (lastSpacingBuildMs() <= DEFER_BUILD_MS) {
+  const lastBuild = lastSpacingBuildMs();
+  if (lastBuild > 0 && lastBuild <= DEFER_BUILD_MS) {
     refreshSelectionGaps();
     requestSnapDraw();
     return;
@@ -1822,11 +1825,15 @@ watch(() => document.doc?.currentPageId, pumpPeerCursor);
  * 首点要冷建一份间距索引（2000 节点实测约 340ms，见 core/spacingCache.ts 头注），而它恰好落在
  * 「点一下选中」那一刻。文档结构一变它就作废（池内容进了指纹），所以在这里跟 version 一起
  * 重排一次空闲预热：提前算不改任何判定，只是把这段耗时挪出交互路径。
+ * 先等文档安静：载入/换页会连着抬好几次 version，抢在中间那次预热只会拿到半份池——
+ * 指纹按整池算，池一变就作废，等于白算一遍。
  * 已经有选区时不抢 —— 标记路径自己会建；拖动中/只读画布不抢。
- * 不取消：一次空闲回调最多多算一份快照，而 idle 句柄与 setTimeout 句柄不同源，误清别的定时器更亏。
+ * 空闲回调不取消：它最多多算一份快照，而 idle 句柄与 setTimeout 句柄不同源，误清别的定时器更亏。
  * 20261006-chenweihua
  */
+const SPACING_WARM_QUIET_MS = 400;
 const SPACING_WARM_TIMEOUT_MS = 1500;
+let spacingWarmTimer = 0;
 let spacingWarmPending = false;
 
 function warmSpacingIndex(): void {
@@ -1836,12 +1843,16 @@ function warmSpacingIndex(): void {
 }
 
 function scheduleSpacingWarm(): void {
-  if (spacingWarmPending) return;
-  spacingWarmPending = true;
-  const ric = (globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
-    .requestIdleCallback;
-  if (typeof ric === 'function') ric(warmSpacingIndex, { timeout: SPACING_WARM_TIMEOUT_MS });
-  else window.setTimeout(warmSpacingIndex, 32);
+  if (spacingWarmTimer) window.clearTimeout(spacingWarmTimer);
+  spacingWarmTimer = window.setTimeout(() => {
+    spacingWarmTimer = 0;
+    if (spacingWarmPending) return;
+    spacingWarmPending = true;
+    const ric = (globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
+      .requestIdleCallback;
+    if (typeof ric === 'function') ric(warmSpacingIndex, { timeout: SPACING_WARM_TIMEOUT_MS });
+    else window.setTimeout(warmSpacingIndex, 32);
+  }, SPACING_WARM_QUIET_MS);
 }
 
 // 节点集合变化才重建量测 / 点命中空间索引（不进每帧）
@@ -2831,6 +2842,8 @@ onBeforeUnmount(() => {
   cancelPendingRefresh();
   if (zoomMarkTimer) window.clearTimeout(zoomMarkTimer);
   zoomMarkTimer = 0;
+  if (spacingWarmTimer) window.clearTimeout(spacingWarmTimer);
+  spacingWarmTimer = 0;
   clearPanPaint();
   stopRenderBatch();
   if (peerCursorRaf) {
