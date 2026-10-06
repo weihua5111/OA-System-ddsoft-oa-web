@@ -21,6 +21,14 @@
  *   3. 方向键微移探针已删：canvas 上的合成点击选不中节点（节点不经 DOM 命中测试），
  *      按键也就无从生效，留着只会出来一串 0。
  *   4. 规模档位靠 mock 注入，帧率会受同机并行负载影响；字节数与请求条数是确定量。
+ *   5. **采样器自身开销必须先减掉**：`Profiler.start` / `Profiler.stop` 会把渲染进程主线程堵住
+ *      170–200 ms（结果里的 `profilerOverhead` 就是空转一次的实测值，每次都量）。它会计入被包住
+ *      那一相的计数器差分与长任务里。所以：短动作（一次悬停）不要包采样器；长动作（拖动、载入）
+ *      报数时要按包了几次减掉。做法：拖动相的长任务 641 ms 里约有 400 ms 是两趟启停。
+ *   6. `loaf`（长动画帧）是帧级拆分的唯一来源：`script` / `styleLayout` / `render` 三段。
+ *      被采样器堵住的那一帧表现为 dur 很长但三段全 0、blocking 0——看到这种就是量尺自己。
+ *   7. dev 模式下 `domContentLoaded` 相基本在等 Vite 模块图（2–5 s 墙钟、任务时间只有几百毫秒），
+ *      不能当产品开销看；并行 Agent 的 HMR 会随机再插一段。
  */
 
 import { chromium } from '@playwright/test';
@@ -200,7 +208,7 @@ async function mockStudioApis(page, nodes) {
 
 /** 页面内采集器：帧间隔 + 长任务；随每张新页重置 */
 const PROBE_SCRIPT = () => {
-  const probe = { t0: performance.now(), frames: [], longs: [], muts: [], marks: {} };
+  const probe = { t0: performance.now(), frames: [], longs: [], muts: [], loaf: [], marks: {} };
   window.__sPerf = probe;
   let last = 0;
   const tick = t => {
@@ -215,6 +223,30 @@ const PROBE_SCRIPT = () => {
     }).observe({ entryTypes: ['longtask'] });
   } catch {
     // 无 longtask 支持：长任务维度留空，其余维度不受影响
+  }
+  // 长动画帧：把一帧拆成「脚本 / 样式与布局 / 渲染」三段。
+  // 计数器差分只能告诉你「烧了多少主线程任务」，剩下那几百毫秒没 JS 也没样式时靠它定位。20261006-chenweihua
+  try {
+    new PerformanceObserver(list => {
+      for (const entry of list.getEntries()) {
+        const styleLayout =
+          entry.renderStart && entry.styleAndLayoutStart
+            ? Math.round(entry.renderStart - entry.styleAndLayoutStart)
+            : 0;
+        probe.loaf.push({
+          t: Math.round(entry.startTime),
+          dur: Math.round(entry.duration),
+          blocking: Math.round(entry.blockingDuration ?? 0),
+          script: Math.round(entry.scripts.reduce((sum, item) => sum + item.duration, 0)),
+          styleLayout,
+          render: entry.renderStart ? Math.round(entry.startTime + entry.duration - entry.renderStart) : 0,
+          scripts: entry.scripts.length,
+          inputDelay: entry.firstUIEventTimestamp ? Math.round(entry.startTime - entry.firstUIEventTimestamp) : -1
+        });
+      }
+    }).observe({ type: 'long-animation-frame', buffered: true });
+  } catch {
+    // 旧内核无 LoAF：该维度留空，其余维度不受影响
   }
 };
 
@@ -452,13 +484,46 @@ async function measure(context, count) {
   const loadProfiler = await startProfile(page);
   const loadBefore = await perf.snap();
   const loadWallStart = Date.now();
+  // 载入窗口拆相：模块求值 / 应用壳挂载 / 状态栏 / 首帧节点各占多少任务时间。
+  // 只看总数分不出「网络等」与「主线程忙」，分相后每相都带一份计数器差分。
+  // 口径：每相结尾取一次快照（一次 CDP 往返，~10ms 量级），这段开销算进该相。20261006-chenweihua
+  const loadPhases = [];
+  let phaseCounters = loadBefore;
+  let phaseWall = loadWallStart;
+  const closePhase = async name => {
+    const now = Date.now();
+    const snap = await perf.snap();
+    loadPhases.push({ name, wallMs: now - phaseWall, ...counterDelta(phaseCounters, snap) });
+    phaseCounters = snap;
+    phaseWall = now;
+  };
   await page.goto(`${BASE}/studio/editor/${PROJECT_ID}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await closePhase('domContentLoaded');
   await page.locator('.studio-app').waitFor({ state: 'visible', timeout: 90000 });
+  await closePhase('appVisible');
   await page.locator('.studio-statusbar').waitFor({ state: 'visible', timeout: 30000 });
+  await closePhase('statusbar');
   const viewport = page.locator('.studio-viewport');
   const nodes = viewport.locator('.studio-node');
   await nodes.first().waitFor({ state: 'attached', timeout: 60000 });
+  await closePhase('firstNode');
   const loadWallEnd = Date.now();
+  // 导航与绘制的关键时间点：把「网络/解析」与「主线程忙」分开看
+  const paint = await page.evaluate(() => {
+    const nav = performance.getEntriesByType('navigation')[0] ?? {};
+    const paints = Object.fromEntries(
+      performance.getEntriesByType('paint').map(item => [item.name, Math.round(item.startTime)])
+    );
+    return {
+      requestStart: Math.round(nav.requestStart ?? 0),
+      responseEnd: Math.round(nav.responseEnd ?? 0),
+      domInteractive: Math.round(nav.domInteractive ?? 0),
+      domContentLoaded: Math.round(nav.domContentLoadedEventEnd ?? 0),
+      loadEvent: Math.round(nav.loadEventEnd ?? 0),
+      firstPaint: paints['first-paint'] ?? null,
+      firstContentfulPaint: paints['first-contentful-paint'] ?? null
+    };
+  });
   const loadReady = await mark(page, 'loadReady');
   const loadAfter = await perf.snap();
   const loadProfile = await stopProfile(loadProfiler);
@@ -488,6 +553,19 @@ async function measure(context, count) {
         const rect = el.getBoundingClientRect();
         return { w: Math.round(rect.width), h: Math.round(rect.height) };
       })(),
+      // canvas 的「位图尺寸」与「CSS 尺寸」是两回事：位图是真实内存与重绘成本，
+      // 悬停一帧里没有 JS / 无样式重算却烧掉几百毫秒主线程任务时，头一个要查的就是它。20261006-chenweihua
+      canvases: [...document.querySelectorAll('canvas')].map(canvas => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          cls: canvas.className || '(none)',
+          w: canvas.width,
+          h: canvas.height,
+          cssW: Math.round(rect.width),
+          cssH: Math.round(rect.height),
+          kpx: Math.round((canvas.width * canvas.height) / 1000)
+        };
+      }),
       // 图标类上按钮后必须仍是 28×28 的点击区 + 16px 图标（见 studio.css 的钉死规则）
       // 隐藏面板里的元素没有布局盒，rect 恒为 0；校验尺寸要看计算样式（它不受布局影响）
       opsBtn: (() => {
@@ -523,10 +601,45 @@ async function measure(context, count) {
   const dragId = picked?.id ?? null;
   const dragBefore = picked ? await nodeBoxById(page, picked.id) : null;
   let dragAfter = null;
-  // 首次交互动不动就要几百毫秒的冷启动（首次悬停量测 / 首次选中 / 首次提交），单独拿一份采样归因
+  // 首次交互分两段量：悬停（首次命中量测与悬停高亮）与拖动（首帧选中 + 建吸附会话）。
+  // 合在一起只能得到一个总数，拆开后才知道该盯哪一段。20261006-chenweihua
+  // 先在画布空白处碰一下：把「首个输入事件唤醒渲染管线」与「悬停在节点上」两件事分开。
+  // 若空白处就贵，那是首输入/唤醒的一次性成本；若只有节点贵，才是悬停高亮自己的绘制。20261006-chenweihua
+  const hover0CountersBefore = await perf.snap();
+  const hover0WallStart = Date.now();
+  const hover0Start = await mark(page, 'hover0Start');
+  await page.mouse.move(viewportBox.x + 6, viewportBox.y + 6);
+  const hover0At = await mark(page, 'hover0End');
+  const hover0WallEnd = Date.now();
+  const hover0CountersAfter = await perf.snap();
+  // 悬停不包采样器：Profiler 启停本身会把渲染进程堵住 ~200ms（见结果里的 profilerOverhead），
+  // 比悬停本身贵十几倍；短动作只统计数器差分，归因靠下面的 LoAF 帧拆分。20261006-chenweihua
+  const hoverCountersBefore = await perf.snap();
+  const hoverWallStart = Date.now();
+  const hoverStart = await mark(page, 'hoverStart');
+  if (picked) await page.mouse.move(picked.x, picked.y);
+  const hoverAt = await mark(page, 'hoverEnd');
+  const hoverWallEnd = Date.now();
+  const hoverCountersAfter = await perf.snap();
+  // 第二次悬停（同一节点内小挪一点）：第一次若是一次性冷成本（首次命中量测/首次建覆盖层），
+  // 这一下就该便宜下来；若仍然烧几百毫秒，说明是每次悬停都在重做。20261006-chenweihua
+  const hover2CountersBefore = await perf.snap();
+  const hover2WallStart = Date.now();
+  if (picked) await page.mouse.move(picked.x + 2, picked.y + 2);
+  const hover2WallEnd = Date.now();
+  const hover2CountersAfter = await perf.snap();
+  // 量尺自检：只 start/stop 一次 Profiler，什么都不做。
+  // 采样器自己也要吃主线程（启停与采样汇总都在渲染进程），这段开销会落在被包住那一相的
+  // 计数器差分里。短动作（一次悬停、一次提交）扣不掉它就别拿差分当结论——实测它能到几百毫秒量级。
+  // 20261006-chenweihua
+  const overheadCountersBefore = await perf.snap();
+  const overheadWallStart = Date.now();
+  const overheadProfiler = await startProfile(page);
+  const profilerOverheadTop = await stopProfile(overheadProfiler);
+  const overheadWallEnd = Date.now();
+  const overheadCountersAfter = await perf.snap();
   const coldProfiler = await startProfile(page);
   if (picked) {
-    await page.mouse.move(picked.x, picked.y);
     await page.mouse.down();
     await page.mouse.move(picked.x + 200, picked.y + 120, { steps: 60 });
     await page.mouse.up();
@@ -609,7 +722,7 @@ async function measure(context, count) {
   const settleMs = await waitWritesSettle(writes);
   const probe = await page.evaluate(() => {
     const data = window.__sPerf;
-    return { t0: data.t0, frames: data.frames, longs: data.longs, muts: data.muts, marks: data.marks };
+    return { t0: data.t0, frames: data.frames, longs: data.longs, muts: data.muts, loaf: data.loaf, marks: data.marks };
   });
   const markAt = name => probe.marks[name] ?? 0;
 
@@ -633,6 +746,8 @@ async function measure(context, count) {
       ...windowStats(probe, probe.t0, markAt('loadReady')),
       wallMs: loadWallEnd - loadWallStart,
       counters: counterDelta(loadBefore, loadAfter),
+      phases: loadPhases,
+      paint,
       profile: loadProfile,
       writes: writeStats(writes, loadWallStart, loadWallEnd)
     },
@@ -642,6 +757,26 @@ async function measure(context, count) {
       writes: writeStats(writes, dragWallStart, dragWallEnd)
     },
     dragProfile,
+    hover0: {
+      wallMs: hover0WallEnd - hover0WallStart,
+      longTasks: probe.longs.filter(item => item.t >= hover0Start && item.t <= hover0At).length,
+      counters: counterDelta(hover0CountersBefore, hover0CountersAfter)
+    },
+    hover: {
+      wallMs: hoverWallEnd - hoverWallStart,
+      longTasks: probe.longs.filter(item => item.t >= hoverStart && item.t <= hoverAt).length,
+      counters: counterDelta(hoverCountersBefore, hoverCountersAfter)
+    },
+    hover2: {
+      wallMs: hover2WallEnd - hover2WallStart,
+      counters: counterDelta(hover2CountersBefore, hover2CountersAfter)
+    },
+    // 空转一次采样器的开销：读每相计数器差分时先减掉它
+    profilerOverhead: {
+      wallMs: overheadWallEnd - overheadWallStart,
+      counters: counterDelta(overheadCountersBefore, overheadCountersAfter),
+      profile: profilerOverheadTop
+    },
     dragColdProfile,
     pan: {
       ...windowStats(probe, markAt('panStart'), markAt('panEnd')),
@@ -659,6 +794,10 @@ async function measure(context, count) {
       after: layerAfter
     },
     writesTotal: writes.length,
+    // 帧级拆分：按耗时取前十二条，看「脚本 / 样式与布局 / 渲染」各自占多少，以及是被哪个输入触发的
+    loaf: [...probe.loaf].sort((a, b) => b.dur - a.dur).slice(0, 12),
+    // 各相起点（页面时钟）：帧/长任务要跟相时刻对得上才有归因价值
+    marks: Object.fromEntries(Object.entries(probe.marks).map(([key, value]) => [key, Math.round(value)])),
     writeAvgBytes: writes.length ? Math.round(writes.reduce((sum, item) => sum + item.bytes, 0) / writes.length) : 0,
     settleMs
   };
