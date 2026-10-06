@@ -2,6 +2,7 @@
   20261006-chenweihua
   NewsPanelViewer — 新闻资讯
   顶部轮播图 + 新闻列表（浏览量/来源/时间）
+  20261006-chenweihua: 接入统一标题栏契约（showBuiltinTitle/builtinMore + more 跳转）
 -->
 <script setup lang="ts">
 /**
@@ -9,6 +10,8 @@
  * 新闻资讯：轮播 + 列表
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
 interface Banner {
   id: number;
@@ -29,6 +32,8 @@ interface News {
 }
 interface NewsPanelConfig {
   title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   banners?: Banner[];
   newsList?: News[];
   autoPlayMs?: number;
@@ -43,6 +48,10 @@ const props = withDefaults(
   }>(),
   { width: 520, height: 400 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
 
 const defaultBanners: Banner[] = [
   {
@@ -129,16 +138,20 @@ onBeforeUnmount(() => {
   if (timer) clearInterval(timer);
 });
 
-function handleClick(news: News) {
-  void news;
+function handleClick(_news: News) {
+  /* 预留：点击打开新闻详情 */
+}
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 </script>
 
 <template>
   <div class="nsp" :style="rootStyle">
-    <div class="nsp__header">
-      <h4 class="nsp__title">{{ title }}</h4>
-    </div>
+    <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
     <div class="nsp__body">
       <div class="nsp__carousel">
         <div class="nsp__slide" :style="slideStyle">
@@ -183,19 +196,6 @@ function handleClick(news: News) {
   border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
-}
-.nsp__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e5e7eb;
-}
-.nsp__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
 }
 .nsp__body {
   flex: 1;

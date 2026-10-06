@@ -2,6 +2,7 @@
   20261006-chenweihua
   MessagePanel1Viewer — 消息中心
   待办/通知/提醒 三 Tab + 未读数徽标 + 消息列表
+  20261006-chenweihua: 接入统一标题栏契约（showBuiltinTitle/builtinMore）；新增"全部已读"入口
 -->
 <script setup lang="ts">
 /**
@@ -9,6 +10,8 @@
  * 消息中心：三 Tab 消息列表
  */
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
 interface Message {
   id: number;
@@ -21,6 +24,8 @@ interface Message {
 }
 interface MessagePanel1Config {
   title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   todoMessages?: Message[];
   noticeMessages?: Message[];
   remindMessages?: Message[];
@@ -35,6 +40,10 @@ const props = withDefaults(
   }>(),
   { width: 520, height: 380 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
 
 const defaultTodo: Message[] = [
   {
@@ -107,9 +116,19 @@ const defaultRemind: Message[] = [
 ];
 
 const activeTab = ref('todo');
-const todoMessages = ref(props.config?.todoMessages || defaultTodo);
-const noticeMessages = ref(props.config?.noticeMessages || defaultNotice);
-const remindMessages = ref(props.config?.remindMessages || defaultRemind);
+// 20261006-chenweihua：组件数据仅取 config 做初始快照，交互改动在本地 ref 进行
+function initTodoMessages(): Message[] {
+  return props.config?.todoMessages || defaultTodo;
+}
+function initNoticeMessages(): Message[] {
+  return props.config?.noticeMessages || defaultNotice;
+}
+function initRemindMessages(): Message[] {
+  return props.config?.remindMessages || defaultRemind;
+}
+const todoMessages = ref(initTodoMessages());
+const noticeMessages = ref(initNoticeMessages());
+const remindMessages = ref(initRemindMessages());
 
 const title = computed(() => props.config?.title || '消息中心');
 const rootStyle = computed(() => ({
@@ -135,13 +154,27 @@ const currentMessages = computed(() => {
 function handleClick(msg: Message) {
   msg.isRead = true;
 }
+function handleAllRead() {
+  todoMessages.value.forEach(m => (m.isRead = true));
+  noticeMessages.value.forEach(m => (m.isRead = true));
+  remindMessages.value.forEach(m => (m.isRead = true));
+}
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
+}
 </script>
 
 <template>
   <div class="mp1" :style="rootStyle">
     <div class="mp1__header">
-      <h4 class="mp1__title">{{ title }}</h4>
-      <span v-if="unreadTotal" class="mp1__unread">{{ unreadTotal }} 条未读</span>
+      <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
+      <div class="mp1__header-side">
+        <span v-if="unreadTotal" class="mp1__unread">{{ unreadTotal }} 条未读</span>
+        <button v-if="unreadTotal" class="mp1__read-all" type="button" @click="handleAllRead">全部已读</button>
+      </div>
     </div>
     <div class="mp1__tabs">
       <button
@@ -190,15 +223,18 @@ function handleClick(msg: Message) {
 .mp1__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
 }
-.mp1__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
+.mp1__header :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
+}
+.mp1__header-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 16px;
+  flex-shrink: 0;
 }
 .mp1__unread {
   padding: 2px 10px;
@@ -206,6 +242,17 @@ function handleClick(msg: Message) {
   background: #fde8e8;
   color: #f5222d;
   font-size: 12px;
+}
+.mp1__read-all {
+  padding: 0;
+  font-size: 13px;
+  color: #2563eb;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.mp1__read-all:hover {
+  text-decoration: underline;
 }
 .mp1__tabs {
   display: flex;

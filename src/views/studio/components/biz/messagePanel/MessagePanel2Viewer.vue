@@ -2,6 +2,7 @@
   20261006-chenweihua
   MessagePanel2Viewer — 消息管理
   未读/已读/系统 三 Tab + 发件人头像 + 标签 + 分页
+  20261006-chenweihua: 接入统一标题栏契约（showBuiltinTitle/builtinMore）；未读 Tab 补齐批量勾选复选框与选中态
 -->
 <script setup lang="ts">
 /**
@@ -9,6 +10,8 @@
  * 消息管理：三 Tab + 分页
  */
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 import Avatar from '../shared/Avatar.vue';
 
 interface Message {
@@ -23,6 +26,8 @@ interface Message {
 }
 interface MessagePanel2Config {
   title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   unreadMessages?: Message[];
   readMessages?: Message[];
   systemMessages?: Message[];
@@ -38,6 +43,10 @@ const props = withDefaults(
   }>(),
   { width: 520, height: 400 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
 
 const defaultUnread: Message[] = [
   {
@@ -114,11 +123,24 @@ const defaultSystem: Message[] = [
 
 const activeTab = ref('unread');
 const currentPage = ref(1);
-const pageSize = ref(props.config?.pageSize || 10);
+// 20261006-chenweihua：组件数据仅取 config 做初始快照，交互改动在本地 ref 进行
+function initPageSize(): number {
+  return props.config?.pageSize || 10;
+}
+function initUnreadMessages(): Message[] {
+  return props.config?.unreadMessages || defaultUnread;
+}
+function initReadMessages(): Message[] {
+  return props.config?.readMessages || defaultRead;
+}
+function initSystemMessages(): Message[] {
+  return props.config?.systemMessages || defaultSystem;
+}
+const pageSize = ref(initPageSize());
 const total = ref(25);
-const unreadMessages = ref(props.config?.unreadMessages || defaultUnread);
-const readMessages = ref(props.config?.readMessages || defaultRead);
-const systemMessages = ref(props.config?.systemMessages || defaultSystem);
+const unreadMessages = ref(initUnreadMessages());
+const readMessages = ref(initReadMessages());
+const systemMessages = ref(initSystemMessages());
 
 const title = computed(() => props.config?.title || '消息管理');
 const rootStyle = computed(() => ({
@@ -133,33 +155,67 @@ const tabDefs = computed(() => [
   { key: 'read', label: '已读消息', badge: 0 },
   { key: 'system', label: '系统消息', badge: 0 }
 ]);
+
+/* 未读 Tab 批量勾选 */
+const selectedIds = ref<number[]>([]);
+const showCheckbox = computed(() => activeTab.value === 'unread');
+const hasSelection = computed(() => selectedIds.value.length > 0);
+
 const currentMessages = computed(() => {
   if (activeTab.value === 'read') return readMessages.value;
   if (activeTab.value === 'system') return systemMessages.value;
   return unreadMessages.value;
 });
 
+function switchTab(key: string) {
+  activeTab.value = key;
+  selectedIds.value = [];
+}
+function toggleSelect(id: number) {
+  selectedIds.value = selectedIds.value.includes(id)
+    ? selectedIds.value.filter(i => i !== id)
+    : [...selectedIds.value, id];
+}
+function handleBatchRead() {
+  unreadMessages.value.forEach(m => {
+    if (selectedIds.value.includes(m.id)) m.isRead = true;
+  });
+  selectedIds.value = [];
+}
 function handleAllRead() {
   unreadMessages.value.forEach(m => (m.isRead = true));
 }
-function handleView(msg: Message) {
-  void msg;
+function handleView(_msg: Message) {
+  /* 预留：查看消息详情 */
 }
 function handleDelete(msg: Message) {
-  const source =
-    activeTab.value === 'read' ? readMessages : activeTab.value === 'system' ? systemMessages : unreadMessages;
+  let source;
+  if (activeTab.value === 'read') source = readMessages;
+  else if (activeTab.value === 'system') source = systemMessages;
+  else source = unreadMessages;
   source.value = source.value.filter(m => m.id !== msg.id);
 }
 function changePage(page: number) {
   currentPage.value = Math.min(Math.max(1, page), totalPages.value);
+}
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 </script>
 
 <template>
   <div class="mp2" :style="rootStyle">
     <div class="mp2__header">
-      <h4 class="mp2__title">{{ title }}</h4>
-      <button class="mp2__link" type="button" @click="handleAllRead">全部标记已读</button>
+      <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
+      <div class="mp2__header-side">
+        <button v-if="hasSelection" class="mp2__link" type="button" @click="handleBatchRead">
+          已读选中({{ selectedIds.length }})
+        </button>
+        <button v-else class="mp2__link" type="button" @click="handleAllRead">全部标记已读</button>
+      </div>
     </div>
     <div class="mp2__tabs">
       <button
@@ -168,14 +224,26 @@ function changePage(page: number) {
         class="mp2__tab"
         :class="{ 'mp2__tab--active': activeTab === tab.key }"
         type="button"
-        @click="activeTab = tab.key"
+        @click="switchTab(tab.key)"
       >
         {{ tab.label }}
         <span v-if="tab.badge" class="mp2__tab-badge">{{ tab.badge }}</span>
       </button>
     </div>
     <div class="mp2__list">
-      <div v-for="msg in currentMessages" :key="msg.id" class="mp2__item" :class="{ 'mp2__item--unread': !msg.isRead }">
+      <div
+        v-for="msg in currentMessages"
+        :key="msg.id"
+        class="mp2__item"
+        :class="{ 'mp2__item--unread': !msg.isRead, 'mp2__item--selected': selectedIds.includes(msg.id) }"
+      >
+        <input
+          v-if="showCheckbox"
+          class="mp2__checkbox"
+          type="checkbox"
+          :checked="selectedIds.includes(msg.id)"
+          @change="toggleSelect(msg.id)"
+        />
         <Avatar :name="msg.sender" size="md" />
         <div class="mp2__item-body">
           <div class="mp2__item-header">
@@ -212,15 +280,15 @@ function changePage(page: number) {
 .mp2__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
 }
-.mp2__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
+.mp2__header :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
+}
+.mp2__header-side {
+  margin-right: 16px;
+  flex-shrink: 0;
 }
 .mp2__link {
   padding: 0;
@@ -229,6 +297,9 @@ function changePage(page: number) {
   background: none;
   border: none;
   cursor: pointer;
+}
+.mp2__link:hover {
+  text-decoration: underline;
 }
 .mp2__tabs {
   display: flex;
@@ -274,9 +345,26 @@ function changePage(page: number) {
   gap: 12px;
   padding: 12px 4px;
   border-bottom: 1px solid #f3f4f6;
+  border-left: 3px solid transparent;
+  transition: background 0.15s;
+}
+.mp2__item--selected {
+  background: #f0f7ff;
+  border-left-color: #2563eb;
 }
 .mp2__item--unread {
   background: linear-gradient(90deg, #f0f7ff, transparent);
+}
+.mp2__item--unread.mp2__item--selected {
+  background: #e3efff;
+}
+.mp2__checkbox {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  accent-color: #2563eb;
+  flex-shrink: 0;
+  cursor: pointer;
 }
 .mp2__item-body {
   flex: 1;

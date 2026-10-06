@@ -2,9 +2,16 @@
   20261006-chenweihua
   BacklogPanelViewer — 工作台
   六宫格业务入口 + 最近待办（勾选完成/编辑）+ 本周统计
+  20261006-chenweihua: 接入统一标题栏契约（showBuiltinTitle/builtinMore）；补齐最近待办编辑对话框与空状态
 -->
 <script setup lang="ts">
+/**
+ * 20261006-chenweihua
+ * 工作台：六宫格 + 最近待办 + 本周统计
+ */
 import { computed, reactive, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
 interface TodoItem {
   id: number;
@@ -17,8 +24,8 @@ interface TodoItem {
 }
 interface BacklogPanelConfig {
   title?: string;
-  moreText?: string;
-  showMore?: boolean;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   bgColor?: string;
 }
 
@@ -30,6 +37,10 @@ const props = withDefaults(
   }>(),
   { width: 560, height: 520 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
 
 const entries = [
   { key: 'todo', name: '待办事项', icon: '待', color: '#e6a23c', desc: '需要处理的任务', path: '/todo' },
@@ -151,13 +162,44 @@ const weekStats = reactive([
 const recentTodo = computed(() => [...todoItems.value, ...doingItems.value].slice(0, 5));
 
 const title = computed(() => props.config?.title || '工作台');
-const moreText = computed(() => props.config?.moreText || '更多');
-const showMore = computed(() => props.config?.showMore ?? true);
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
   height: `${props.height}px`,
   background: props.config?.bgColor || '#fff'
 }));
+
+/* 最近待办编辑对话框（原生弹层，不引第三方 UI 库） */
+const editorOpen = ref(false);
+const editingId = ref<number | null>(null);
+const editForm = reactive({ title: '', project: '', priority: 'medium' as TodoItem['priority'], dueDate: '' });
+
+function openEditor(item: TodoItem) {
+  editingId.value = item.id;
+  editForm.title = item.title;
+  editForm.project = item.project;
+  editForm.priority = item.priority;
+  editForm.dueDate = item.dueDate;
+  editorOpen.value = true;
+}
+function closeEditor() {
+  editorOpen.value = false;
+  editingId.value = null;
+}
+function saveEditor() {
+  if (editingId.value === null) return;
+  const target =
+    todoItems.value.find(i => i.id === editingId.value) ||
+    doingItems.value.find(i => i.id === editingId.value) ||
+    pendingItems.value.find(i => i.id === editingId.value) ||
+    approveItems.value.find(i => i.id === editingId.value);
+  if (target) {
+    target.title = editForm.title || target.title;
+    target.project = editForm.project || target.project;
+    target.priority = editForm.priority;
+    target.dueDate = editForm.dueDate || target.dueDate;
+  }
+  closeEditor();
+}
 
 function countOf(key: string) {
   if (key === 'todo') return todoItems.value.length;
@@ -174,31 +216,28 @@ function priorityLabel(p: string) {
 function isOverdue(dateStr: string) {
   return new Date(dateStr) < new Date();
 }
-function navigateTo(path: string) {
-  void path;
-}
-function handleMore() {
-  /* 预留：跳转工作台列表页 */
+function navigateTo(_path: string) {
+  /* 预留：跳转最近待办路径 */
 }
 function handleComplete(item: TodoItem) {
   if (!item.completed) return;
   doneItems.value.push({ ...item, status: 'done' });
   todoItems.value = todoItems.value.filter(i => i.id !== item.id);
   doingItems.value = doingItems.value.filter(i => i.id !== item.id);
-  weekStats[0].value++;
-  weekStats[3].value--;
+  weekStats[0].value += 1;
+  weekStats[3].value -= 1;
 }
-function editItem(item: TodoItem) {
-  void item;
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 </script>
 
 <template>
   <div class="blp" :style="rootStyle">
-    <div class="blp__header">
-      <h4 class="blp__title">{{ title }}</h4>
-      <button v-if="showMore" class="blp__more" type="button" @click="handleMore">{{ moreText }} ›</button>
-    </div>
+    <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
     <div class="blp__body">
       <div class="blp__grid">
         <div
@@ -210,7 +249,7 @@ function editItem(item: TodoItem) {
           @click="navigateTo(entry.path)"
           @keydown.enter.prevent="navigateTo(entry.path)"
         >
-          <span class="blp__icon" :style="{ background: entry.color, color: '#fff' }">{{ entry.icon }}</span>
+          <span class="blp__icon" :style="{ background: entry.color }">{{ entry.icon }}</span>
           <div class="blp__card-info">
             <div class="blp__card-name">
               {{ entry.name }}
@@ -229,27 +268,30 @@ function editItem(item: TodoItem) {
           <span class="blp__section-title">最近待办</span>
           <button class="blp__link" type="button" @click="navigateTo('/todo')">查看更多</button>
         </div>
-        <div class="blp__recent">
-          <div v-for="item in recentTodo" :key="item.id" class="blp__recent-item">
-            <input v-model="item.completed" class="blp__checkbox" type="checkbox" @change="handleComplete(item)" />
-            <div class="blp__recent-info">
-              <div class="blp__recent-title" :class="{ 'blp__recent-title--done': item.completed }">
-                {{ item.title }}
+        <template v-if="recentTodo.length">
+          <div class="blp__recent">
+            <div v-for="item in recentTodo" :key="item.id" class="blp__recent-item">
+              <input v-model="item.completed" class="blp__checkbox" type="checkbox" @change="handleComplete(item)" />
+              <div class="blp__recent-info">
+                <div class="blp__recent-title" :class="{ 'blp__recent-title--done': item.completed }">
+                  {{ item.title }}
+                </div>
+                <div class="blp__recent-meta">
+                  <span class="blp__tag" :class="`blp__tag--${item.priority}`">{{ priorityLabel(item.priority) }}</span>
+                  <span class="blp__recent-project">{{ item.project }}</span>
+                  <span
+                    class="blp__recent-date"
+                    :class="{ 'blp__recent-date--overdue': isOverdue(item.dueDate) && !item.completed }"
+                  >
+                    {{ item.dueDate }}
+                  </span>
+                </div>
               </div>
-              <div class="blp__recent-meta">
-                <span class="blp__tag" :class="`blp__tag--${item.priority}`">{{ priorityLabel(item.priority) }}</span>
-                <span class="blp__recent-project">{{ item.project }}</span>
-                <span
-                  class="blp__recent-date"
-                  :class="{ 'blp__recent-date--overdue': isOverdue(item.dueDate) && !item.completed }"
-                >
-                  {{ item.dueDate }}
-                </span>
-              </div>
+              <button class="blp__edit" type="button" @click="openEditor(item)">编辑</button>
             </div>
-            <button class="blp__edit" type="button" @click="editItem(item)">编辑</button>
           </div>
-        </div>
+        </template>
+        <div v-else class="blp__empty">暂无待办事项</div>
       </div>
 
       <div class="blp__section">
@@ -266,6 +308,37 @@ function editItem(item: TodoItem) {
         </div>
       </div>
     </div>
+
+    <!-- 编辑待办弹层（原生 fixed 遮罩） -->
+    <div v-if="editorOpen" class="blp__mask" @click.self="closeEditor">
+      <div class="blp__dialog" role="dialog" aria-modal="true" aria-label="编辑待办">
+        <div class="blp__dialog-title">编辑待办</div>
+        <label class="blp__field">
+          <span>标题</span>
+          <input v-model="editForm.title" type="text" maxlength="50" />
+        </label>
+        <label class="blp__field">
+          <span>项目</span>
+          <input v-model="editForm.project" type="text" maxlength="50" />
+        </label>
+        <label class="blp__field">
+          <span>优先级</span>
+          <select v-model="editForm.priority">
+            <option value="high">高</option>
+            <option value="medium">中</option>
+            <option value="low">低</option>
+          </select>
+        </label>
+        <label class="blp__field">
+          <span>截止日期</span>
+          <input v-model="editForm.dueDate" type="date" />
+        </label>
+        <div class="blp__dialog-actions">
+          <button type="button" class="blp__btn-cancel" @click="closeEditor">取消</button>
+          <button type="button" class="blp__btn-save" @click="saveEditor">保存</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -276,26 +349,6 @@ function editItem(item: TodoItem) {
   border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
-}
-.blp__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #eee;
-}
-.blp__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
-}
-.blp__more {
-  border: none;
-  background: none;
-  color: #409eff;
-  font-size: 13px;
-  cursor: pointer;
 }
 .blp__body {
   flex: 1;
@@ -332,6 +385,7 @@ function editItem(item: TodoItem) {
   justify-content: center;
   border-radius: 8px;
   font-size: 14px;
+  color: #fff;
   font-weight: 600;
   flex-shrink: 0;
 }
@@ -467,6 +521,13 @@ function editItem(item: TodoItem) {
   cursor: pointer;
   flex-shrink: 0;
 }
+.blp__empty {
+  padding: 24px;
+  text-align: center;
+  color: #c0c4cc;
+  background: #fafafa;
+  border-radius: 8px;
+}
 .blp__stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -490,5 +551,75 @@ function editItem(item: TodoItem) {
 .blp__stat-label {
   font-size: 12px;
   color: #909399;
+}
+/* 编辑待办弹层 */
+.blp__mask {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.4);
+}
+.blp__dialog {
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  padding: 20px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+}
+.blp__dialog-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 16px;
+}
+.blp__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: #374151;
+}
+.blp__field input,
+.blp__field select {
+  padding: 7px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+  box-sizing: border-box;
+}
+.blp__field input:focus,
+.blp__field select:focus {
+  border-color: #409eff;
+}
+.blp__dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+.blp__btn-cancel,
+.blp__btn-save {
+  padding: 7px 18px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.blp__btn-cancel {
+  background: #f3f4f6;
+  color: #374151;
+}
+.blp__btn-save {
+  background: #409eff;
+  color: #fff;
+}
+.blp__btn-save:hover {
+  opacity: 0.9;
 }
 </style>

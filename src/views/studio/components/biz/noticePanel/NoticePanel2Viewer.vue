@@ -2,9 +2,16 @@
   20261006-chenweihua
   NoticePanel2Viewer — 公告中心
   轮播公告 + 折叠公告列表（重要标记/附件/筛选）
+  20261006-chenweihua: 接入统一标题栏契约（showBuiltinTitle/builtinMore）；补 banner 图标、轮播左右箭头、附件下载日志
 -->
 <script setup lang="ts">
+/**
+ * 20261006-chenweihua
+ * 公告中心：轮播 + 折叠列表
+ */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
 interface TopNotice {
   id: number;
@@ -27,8 +34,8 @@ interface Notice {
 }
 interface NoticePanel2Config {
   title?: string;
-  moreText?: string;
-  showMore?: boolean;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   topNotices?: TopNotice[];
   notices?: Notice[];
   autoPlayMs?: number;
@@ -43,6 +50,10 @@ const props = withDefaults(
   }>(),
   { width: 520, height: 440 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
 
 const defaultBanners: TopNotice[] = [
   {
@@ -114,13 +125,12 @@ const filters = [
 const idx = ref(0);
 const openId = ref<number | null>(1);
 const activeFilter = ref('all');
+const downloadLogs = ref<string[]>([]);
 
 const banners = computed(() => props.config?.topNotices || defaultBanners);
 const notices = computed(() => props.config?.notices || defaultNotices);
 const autoPlayMs = computed(() => props.config?.autoPlayMs ?? 6000);
 const title = computed(() => props.config?.title || '公告中心');
-const moreText = computed(() => props.config?.moreText || '更多');
-const showMore = computed(() => props.config?.showMore ?? true);
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
   height: `${props.height}px`,
@@ -131,6 +141,12 @@ const filteredList = computed(() => {
   if (activeFilter.value === 'normal') return notices.value.filter(n => !n.isImportant);
   return notices.value;
 });
+
+function slide(delta: number) {
+  const len = banners.value.length;
+  if (!len) return;
+  idx.value = (idx.value + delta + len) % len;
+}
 
 let timer: ReturnType<typeof setInterval> | null = null;
 onMounted(() => {
@@ -146,39 +162,43 @@ function toggle(id: number) {
   openId.value = openId.value === id ? null : id;
 }
 function handleDownload(file: string) {
-  void file;
+  const log = `已下载 ${file}（${new Date().toLocaleTimeString('zh-CN', { hour12: false })}）`;
+  downloadLogs.value = [log, ...downloadLogs.value].slice(0, 3);
 }
-function handleMore() {
-  /* 预留：跳转公告列表页 */
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 </script>
 
 <template>
   <div class="nop2" :style="rootStyle">
     <div class="nop2__header">
-      <h4 class="nop2__title">{{ title }}</h4>
-      <div class="nop2__actions">
-        <div class="nop2__seg">
-          <button
-            v-for="f in filters"
-            :key="f.value"
-            class="nop2__seg-btn"
-            :class="{ 'nop2__seg-btn--active': activeFilter === f.value }"
-            type="button"
-            @click="activeFilter = f.value"
-          >
-            {{ f.label }}
-          </button>
-        </div>
-        <button v-if="showMore" class="nop2__more" type="button" @click="handleMore">{{ moreText }} ›</button>
+      <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
+      <div class="nop2__seg">
+        <button
+          v-for="f in filters"
+          :key="f.value"
+          class="nop2__seg-btn"
+          :class="{ 'nop2__seg-btn--active': activeFilter === f.value }"
+          type="button"
+          @click="activeFilter = f.value"
+        >
+          {{ f.label }}
+        </button>
       </div>
     </div>
     <div class="nop2__body">
       <div class="nop2__carousel">
+        <button class="nop2__arrow nop2__arrow--prev" type="button" aria-label="上一张" @click="slide(-1)">‹</button>
+        <button class="nop2__arrow nop2__arrow--next" type="button" aria-label="下一张" @click="slide(1)">›</button>
         <div
           class="nop2__slide"
           :style="{ background: `linear-gradient(135deg, ${banners[idx].color1} 0%, ${banners[idx].color2} 100%)` }"
         >
+          <i class="nop2__banner-icon i-lucide-megaphone" />
           <span class="nop2__badge">{{ banners[idx].type }}</span>
           <div class="nop2__banner-title">{{ banners[idx].title }}</div>
           <div class="nop2__banner-time">{{ banners[idx].time }}</div>
@@ -205,7 +225,7 @@ function handleMore() {
             <span v-if="notice.isImportant" class="nop2__important">重要</span>
             <span class="nop2__item-title">{{ notice.title }}</span>
             <span class="nop2__item-time">{{ notice.time }}</span>
-            <span class="nop2__arrow">▾</span>
+            <span class="nop2__fold-arrow">▾</span>
           </button>
           <div v-if="openId === notice.id" class="nop2__detail">
             <div class="nop2__detail-row">
@@ -226,12 +246,16 @@ function handleMore() {
                 type="button"
                 @click="handleDownload(file)"
               >
-                📎 {{ file }}
+                <i class="i-lucide-paperclip" />
+                {{ file }}
               </button>
             </div>
           </div>
         </div>
         <div v-if="filteredList.length === 0" class="nop2__empty">暂无公告</div>
+      </div>
+      <div v-if="downloadLogs.length" class="nop2__logs">
+        <div v-for="(log, li) in downloadLogs" :key="li" class="nop2__log">{{ log }}</div>
       </div>
     </div>
   </div>
@@ -248,27 +272,20 @@ function handleMore() {
 .nop2__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  background: #fff;
   gap: 8px;
 }
-.nop2__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
-}
-.nop2__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.nop2__header :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
 }
 .nop2__seg {
   display: flex;
   border: 1px solid #e4e7ed;
   border-radius: 4px;
   overflow: hidden;
+  margin-right: 16px;
+  flex-shrink: 0;
 }
 .nop2__seg-btn {
   padding: 4px 10px;
@@ -285,13 +302,6 @@ function handleMore() {
   background: #409eff;
   color: #fff;
 }
-.nop2__more {
-  border: none;
-  background: none;
-  color: #409eff;
-  font-size: 12px;
-  cursor: pointer;
-}
 .nop2__body {
   flex: 1;
   padding: 12px 16px;
@@ -304,6 +314,7 @@ function handleMore() {
   margin-bottom: 16px;
 }
 .nop2__slide {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -312,6 +323,15 @@ function handleMore() {
   padding: 20px;
   border-radius: 8px;
   color: #fff;
+  overflow: hidden;
+}
+.nop2__banner-icon {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  opacity: 0.35;
 }
 .nop2__badge {
   display: inline-flex;
@@ -329,6 +349,33 @@ function handleMore() {
 .nop2__banner-time {
   font-size: 12px;
   opacity: 0.8;
+}
+.nop2__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.nop2__arrow:hover {
+  background: rgba(0, 0, 0, 0.45);
+}
+.nop2__arrow--prev {
+  left: 8px;
+}
+.nop2__arrow--next {
+  right: 8px;
 }
 .nop2__dots {
   position: absolute;
@@ -400,7 +447,7 @@ function handleMore() {
   color: #999;
   flex-shrink: 0;
 }
-.nop2__arrow {
+.nop2__fold-arrow {
   color: #c0c4cc;
   font-size: 12px;
   transition: transform 0.2s;
@@ -433,11 +480,18 @@ function handleMore() {
   align-items: center;
 }
 .nop2__file {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   border: none;
   background: none;
   color: #1890ff;
   cursor: pointer;
   font-size: 13px;
+}
+.nop2__file i {
+  width: 13px;
+  height: 13px;
 }
 .nop2__file:hover {
   text-decoration: underline;
@@ -446,5 +500,16 @@ function handleMore() {
   padding: 32px;
   text-align: center;
   color: #c0c4cc;
+}
+.nop2__logs {
+  padding-top: 8px;
+  border-top: 1px dashed #e4e7ed;
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.8;
+  flex-shrink: 0;
+}
+.nop2__log::before {
+  content: '· ';
 }
 </style>

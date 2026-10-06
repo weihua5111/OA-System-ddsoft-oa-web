@@ -2,6 +2,7 @@
   20261006-chenweihua
   NewFlowViewer — 新建流程
   常用流程卡片 + 分类筛选 + 流程列表 + 快速入口
+  20261006-chenweihua: 接入统一标题栏契约（showBuiltinTitle/builtinMore）；流程卡片支持 icon 字段，无 icon 时降级为首字符
 -->
 <script setup lang="ts">
 /**
@@ -9,12 +10,15 @@
  * 新建流程：搜索 + 常用 + 分类 + 快速入口
  */
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
 interface CommonFlow {
   id: number;
   name: string;
   color: string;
   count: number;
+  icon?: string;
 }
 interface CategoryFlow {
   id: number;
@@ -23,6 +27,7 @@ interface CategoryFlow {
   color: string;
   desc: string;
   urgent: boolean;
+  icon?: string;
 }
 interface Category {
   id: number;
@@ -30,6 +35,8 @@ interface Category {
 }
 interface NewFlowConfig {
   title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   commonFlows?: CommonFlow[];
   categoryFlows?: CategoryFlow[];
   categories?: Category[];
@@ -45,11 +52,15 @@ const props = withDefaults(
   { width: 520, height: 420 }
 );
 
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
+
 const defaultCommon: CommonFlow[] = [
-  { id: 1, name: '请假申请', color: '#67c23a', count: 1256 },
-  { id: 2, name: '费用报销', color: '#e6a23c', count: 892 },
-  { id: 3, name: '用车申请', color: '#409eff', count: 567 },
-  { id: 4, name: '物品领用', color: '#f56c6c', count: 423 }
+  { id: 1, name: '请假申请', color: '#67c23a', count: 1256, icon: 'i-lucide-calendar' },
+  { id: 2, name: '费用报销', color: '#e6a23c', count: 892, icon: 'i-lucide-receipt' },
+  { id: 3, name: '用车申请', color: '#409eff', count: 567, icon: 'i-lucide-car' },
+  { id: 4, name: '物品领用', color: '#f56c6c', count: 423, icon: 'i-lucide-package' }
 ];
 const defaultCategories: Category[] = [
   { id: 1, name: '人事行政' },
@@ -58,19 +69,77 @@ const defaultCategories: Category[] = [
   { id: 4, name: '业务审批' }
 ];
 const defaultCategoryFlows: CategoryFlow[] = [
-  { id: 101, name: '加班申请', categoryId: 1, color: '#909399', desc: '员工加班申请与调休', urgent: false },
-  { id: 102, name: '出差申请', categoryId: 1, color: '#c71585', desc: '员工出差申请与报销', urgent: true },
-  { id: 103, name: '办公用品采购', categoryId: 1, color: '#008b8b', desc: '办公用品采购申请', urgent: false },
-  { id: 104, name: '借款申请', categoryId: 2, color: '#6b8e23', desc: '公司借款申请流程', urgent: false },
-  { id: 105, name: 'IT设备故障', categoryId: 3, color: '#daa520', desc: 'IT设备故障报修', urgent: true },
-  { id: 106, name: '系统权限申请', categoryId: 3, color: '#4682b4', desc: '业务系统权限申请', urgent: false }
+  {
+    id: 101,
+    name: '加班申请',
+    categoryId: 1,
+    color: '#909399',
+    desc: '员工加班申请与调休',
+    urgent: false,
+    icon: 'i-lucide-clock'
+  },
+  {
+    id: 102,
+    name: '出差申请',
+    categoryId: 1,
+    color: '#c71585',
+    desc: '员工出差申请与报销',
+    urgent: true,
+    icon: 'i-lucide-plane'
+  },
+  {
+    id: 103,
+    name: '办公用品采购',
+    categoryId: 1,
+    color: '#008b8b',
+    desc: '办公用品采购申请',
+    urgent: false,
+    icon: 'i-lucide-shopping-cart'
+  },
+  {
+    id: 104,
+    name: '借款申请',
+    categoryId: 2,
+    color: '#6b8e23',
+    desc: '公司借款申请流程',
+    urgent: false,
+    icon: 'i-lucide-wallet'
+  },
+  {
+    id: 105,
+    name: 'IT设备故障',
+    categoryId: 3,
+    color: '#daa520',
+    desc: 'IT设备故障报修',
+    urgent: true,
+    icon: 'i-lucide-wrench'
+  },
+  {
+    id: 106,
+    name: '系统权限申请',
+    categoryId: 3,
+    color: '#4682b4',
+    desc: '业务系统权限申请',
+    urgent: false,
+    icon: 'i-lucide-shield'
+  }
 ];
 
 const keyword = ref('');
 const activeCategory = ref(1);
-const commonFlows = ref(props.config?.commonFlows || defaultCommon);
-const categoryFlows = ref(props.config?.categoryFlows || defaultCategoryFlows);
-const categories = ref(props.config?.categories || defaultCategories);
+// 20261006-chenweihua：组件数据仅取 config 做初始快照，交互改动在本地 ref 进行
+function initCommonFlows(): CommonFlow[] {
+  return props.config?.commonFlows || defaultCommon;
+}
+function initCategoryFlows(): CategoryFlow[] {
+  return props.config?.categoryFlows || defaultCategoryFlows;
+}
+function initCategories(): Category[] {
+  return props.config?.categories || defaultCategories;
+}
+const commonFlows = ref(initCommonFlows());
+const categoryFlows = ref(initCategoryFlows());
+const categories = ref(initCategories());
 
 const title = computed(() => props.config?.title || '新建流程');
 const rootStyle = computed(() => ({
@@ -91,27 +160,30 @@ const filteredCategory = computed(() => {
   return list;
 });
 
-function handleFlow<T>(flow: T) {
-  void flow;
+function handleFlow<T>(_flow: T) {
+  /* 预留：流程卡片点击入口 */
 }
-function handleApply(f: CategoryFlow) {
-  void f;
+function handleApply(_f: CategoryFlow) {
+  /* 预留：选择分类流程 */
 }
 function handleDraft() {
   /* 草稿箱入口 */
 }
-function handleQuick(name: string) {
-  void name;
+function handleQuick(_name: string) {
+  /* 预留：快捷入口 */
+}
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 </script>
 
 <template>
   <div class="nf" :style="rootStyle">
     <div class="nf__header">
-      <div class="nf__header-left">
-        <span class="nf__header-icon">✦</span>
-        <h4 class="nf__title">{{ title }}</h4>
-      </div>
+      <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
       <button class="nf__draft" type="button" @click="handleDraft">草稿箱</button>
     </div>
     <div class="nf__body">
@@ -123,7 +195,8 @@ function handleQuick(name: string) {
         <div class="nf__grid">
           <div v-for="flow in filteredCommon" :key="flow.id" class="nf__card" @click="handleFlow(flow)">
             <div class="nf__card-icon" :style="{ background: flow.color }">
-              <span>{{ flow.name.charAt(0) }}</span>
+              <i v-if="flow.icon" :class="flow.icon" class="nf__icon" />
+              <span v-else>{{ flow.name.charAt(0) }}</span>
             </div>
             <div class="nf__card-info">
               <div class="nf__card-name">{{ flow.name }}</div>
@@ -149,7 +222,8 @@ function handleQuick(name: string) {
         <div class="nf__flow-list">
           <div v-for="flow in filteredCategory" :key="flow.id" class="nf__flow" @click="handleFlow(flow)">
             <div class="nf__flow-icon" :style="{ background: flow.color }">
-              <span>{{ flow.name.charAt(0) }}</span>
+              <i v-if="flow.icon" :class="flow.icon" class="nf__icon" />
+              <span v-else>{{ flow.name.charAt(0) }}</span>
             </div>
             <div class="nf__flow-info">
               <div class="nf__flow-name">
@@ -192,33 +266,23 @@ function handleQuick(name: string) {
 .nf__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
   background: #fff;
-  border-bottom: 1px solid #e5e7eb;
 }
-.nf__header-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.nf__header :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
 }
-.nf__header-icon {
-  color: #667eea;
-  font-size: 18px;
-}
-.nf__title {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-  color: #111827;
+.nf__icon {
+  font-size: 16px;
 }
 .nf__draft {
-  padding: 0;
+  margin-right: 16px;
   font-size: 13px;
   color: #6b7280;
   background: none;
   border: none;
   cursor: pointer;
+  flex-shrink: 0;
 }
 .nf__draft:hover {
   color: #2563eb;

@@ -2,6 +2,7 @@
   20261006-chenweihua
   NewsPanel2Viewer — 热点新闻排行
   排名列表（金银铜/浏览/评论）+ 热门标签
+  20261006-chenweihua: 接入统一标题栏契约（showBuiltinTitle/builtinMore）；浏览/评论补 lucide 图标；默认数据 6→8 条
 -->
 <script setup lang="ts">
 /**
@@ -9,6 +10,8 @@
  * 热点新闻排行：排名 + 标签
  */
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
 interface HotNews {
   id: number;
@@ -23,6 +26,8 @@ interface HotTag {
 }
 interface NewsPanel2Config {
   title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   hotNews?: HotNews[];
   hotTags?: HotTag[];
   bgColor?: string;
@@ -37,13 +42,19 @@ const props = withDefaults(
   { width: 520, height: 400 }
 );
 
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
+
 const defaultNews: HotNews[] = [
   { id: 1, title: '公司发布2024年度战略规划，明确未来发展方向', source: '董事会', views: 125680, comments: 856 },
   { id: 2, title: '新产品研发取得重大突破，技术领先行业水平', source: '技术研发部', views: 98652, comments: 623 },
   { id: 3, title: '2024年Q1财报发布，营收同比增长35%', source: '财务部', views: 87234, comments: 412 },
   { id: 4, title: '人力资源部推出员工关怀计划，提升福利待遇', source: '人力资源部', views: 76521, comments: 358 },
   { id: 5, title: '市场营销部成功举办年度客户答谢会', source: '市场营销部', views: 65432, comments: 289 },
-  { id: 6, title: '公司获得年度最具创新力企业奖', source: '综合管理部', views: 54321, comments: 234 }
+  { id: 6, title: '公司获得年度最具创新力企业奖', source: '综合管理部', views: 54321, comments: 234 },
+  { id: 7, title: '新一代协同办公平台正式上线，覆盖全部业务', source: 'IT信息部', views: 43876, comments: 187 },
+  { id: 8, title: '年度优秀员工表彰大会顺利举行', source: '人力资源部', views: 32109, comments: 143 }
 ];
 const defaultTags: HotTag[] = [
   { name: '战略规划', count: 1256 },
@@ -63,23 +74,33 @@ const rootStyle = computed(() => ({
   background: props.config?.bgColor || '#ffffff'
 }));
 
-const rankClass = (i: number) =>
-  i === 0 ? 'nsp2__rank--gold' : i === 1 ? 'nsp2__rank--silver' : i === 2 ? 'nsp2__rank--bronze' : '';
+const rankClass = (i: number) => {
+  if (i === 0) return 'nsp2__rank--gold';
+  if (i === 1) return 'nsp2__rank--silver';
+  if (i === 2) return 'nsp2__rank--bronze';
+  return '';
+};
 const tagText = (i: number) => ['置顶', '热门', '推荐'][i] || '';
 const formatViews = (v: number) => (v >= 10000 ? `${(v / 10000).toFixed(1)}万` : `${v}`);
 
-function handleClick(n: HotNews) {
-  void n;
+function handleClick(_n: HotNews) {
+  /* 预留：点击打开热点详情 */
 }
-function handleTag(t: HotTag) {
-  void t;
+function handleTag(_t: HotTag) {
+  /* 预留：点击标签筛选 */
+}
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 </script>
 
 <template>
   <div class="nsp2" :style="rootStyle">
     <div class="nsp2__header">
-      <h4 class="nsp2__title">{{ title }}</h4>
+      <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
       <select v-model="timeRange" class="nsp2__select">
         <option value="today">今日</option>
         <option value="week">本周</option>
@@ -94,8 +115,14 @@ function handleTag(t: HotTag) {
             <div class="nsp2__title">{{ news.title }}</div>
             <div class="nsp2__meta">
               <span>{{ news.source }}</span>
-              <span>{{ news.views }} 浏览</span>
-              <span>{{ news.comments }} 评论</span>
+              <span class="nsp2__meta-icon">
+                <i class="i-lucide-eye" />
+                {{ formatViews(news.views) }}
+              </span>
+              <span class="nsp2__meta-icon">
+                <i class="i-lucide-message-circle" />
+                {{ news.comments }}
+              </span>
             </div>
           </div>
           <span v-if="i < 3" class="nsp2__tag" :class="`nsp2__tag--${i}`">{{ tagText(i) }}</span>
@@ -124,16 +151,10 @@ function handleTag(t: HotTag) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e5e7eb;
-}
-.nsp2__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
+  gap: 8px;
 }
 .nsp2__select {
+  margin-right: 16px;
   padding: 4px 8px;
   border: 1px solid #d1d5db;
   border-radius: 6px;
@@ -141,6 +162,7 @@ function handleTag(t: HotTag) {
   background: #fff;
   color: #374151;
   outline: none;
+  flex-shrink: 0;
 }
 .nsp2__body {
   flex: 1;
@@ -208,6 +230,15 @@ function handleTag(t: HotTag) {
   gap: 10px;
   font-size: 11px;
   color: #9ca3af;
+}
+.nsp2__meta-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.nsp2__meta-icon i {
+  width: 12px;
+  height: 12px;
 }
 .nsp2__tag {
   padding: 1px 6px;

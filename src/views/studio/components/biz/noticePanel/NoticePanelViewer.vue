@@ -2,9 +2,16 @@
   20261006-chenweihua
   NoticePanelViewer — 公司公告列表
   图标 + 标题 + 摘要 + 部门/时间 + NEW 标记
+  20261006-chenweihua: 接入统一标题栏契约（showBuiltinTitle/builtinMore + more 跳转）
 -->
 <script setup lang="ts">
+/**
+ * 20261006-chenweihua
+ * 公司公告列表：图标 + 标题 + 摘要 + NEW 标记
+ */
 import { computed } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
 interface Notice {
   id: number;
@@ -18,8 +25,8 @@ interface Notice {
 }
 interface NoticePanelConfig {
   title?: string;
-  moreText?: string;
-  showMore?: boolean;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   notices?: Notice[];
   bgColor?: string;
 }
@@ -32,6 +39,10 @@ const props = withDefaults(
   }>(),
   { width: 520, height: 400 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
 
 const defaultNotices: Notice[] = [
   {
@@ -86,30 +97,28 @@ const defaultNotices: Notice[] = [
   }
 ];
 
-function handleClick(notice: Notice) {
-  void notice;
+function handleClick(_notice: Notice) {
+  /* 预留：点击查看公告详情 */
 }
 
 const notices = computed(() => props.config?.notices || defaultNotices);
 const title = computed(() => props.config?.title || '公司公告');
-const moreText = computed(() => props.config?.moreText || '更多');
-const showMore = computed(() => props.config?.showMore ?? true);
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
   height: `${props.height}px`,
   background: props.config?.bgColor || '#fff'
 }));
-function handleMore() {
-  /* 预留：跳转公告列表页 */
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 </script>
 
 <template>
   <div class="nop" :style="rootStyle">
-    <div class="nop__header">
-      <h4 class="nop__title">{{ title }}</h4>
-      <button v-if="showMore" class="nop__more" type="button" @click="handleMore">{{ moreText }} ›</button>
-    </div>
+    <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
     <div class="nop__body">
       <div class="nop__list">
         <div v-for="notice in notices" :key="notice.id" class="nop__item" @click="handleClick(notice)">
@@ -137,26 +146,6 @@ function handleMore() {
   border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
-}
-.nop__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #eee;
-}
-.nop__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
-}
-.nop__more {
-  border: none;
-  background: none;
-  color: #1890ff;
-  font-size: 13px;
-  cursor: pointer;
 }
 .nop__body {
   flex: 1;
