@@ -118,6 +118,12 @@
   background: #dbeafe;
 }
 
+/* 行内刷新按钮：消除默认上边距、禁止换行，配合 .bcfg-row 使用 */
+.bcfg-refresh {
+  margin-top: 0;
+  white-space: nowrap;
+}
+
 /* ========== 颜色控件 ========== */
 .bcfg-color {
   display: inline-flex;

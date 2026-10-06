@@ -22,6 +22,15 @@ import FolderConfigBlock from './biz-configs/FolderConfigBlock.vue';
 import MenuConfigBlock from './biz-configs/MenuConfigBlock.vue';
 import LayoutContainerConfigBlock from './biz-configs/LayoutContainerConfigBlock.vue';
 import TitleConfigBlock from './biz-configs/TitleConfigBlock.vue';
+// 2026-10-06 chenweihua-批次1：8 个 workbench 卡片配置块
+import CarouselBannerConfigBlock from './biz-configs/CarouselBannerConfigBlock.vue';
+import SolidBannerConfigBlock from './biz-configs/SolidBannerConfigBlock.vue';
+import TodoDataConfigBlock from './biz-configs/TodoDataConfigBlock.vue';
+import DynamicDataConfigBlock from './biz-configs/DynamicDataConfigBlock.vue';
+import NoticeColumnConfigBlock from './biz-configs/NoticeColumnConfigBlock.vue';
+import SystemAppsConfigBlock from './biz-configs/SystemAppsConfigBlock.vue';
+import QuickEntryConfigBlock from './biz-configs/QuickEntryConfigBlock.vue';
+import CommonMaterialsConfigBlock from './biz-configs/CommonMaterialsConfigBlock.vue';
 import './biz-configs/config-block.css';
 
 const document = useDocumentStore();
@@ -416,6 +425,31 @@ function patchConfig(patch: Record<string, unknown>) {
     </template>
     <template v-else-if="bizType === 'layoutContainer'">
       <LayoutContainerConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <!-- ========== 批次1：workbench 卡片配置块（2026-10-06 chenweihua） ========== -->
+    <template v-else-if="bizType === 'carouselBanner'">
+      <CarouselBannerConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <template v-else-if="bizType === 'solidBanner'">
+      <SolidBannerConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <template v-else-if="bizType === 'todoData'">
+      <TodoDataConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <template v-else-if="bizType === 'dynamicData'">
+      <DynamicDataConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <template v-else-if="bizType === 'noticeColumn'">
+      <NoticeColumnConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <template v-else-if="bizType === 'systemApps'">
+      <SystemAppsConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <template v-else-if="bizType === 'quickEntry'">
+      <QuickEntryConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <template v-else-if="bizType === 'commonMaterials'">
+      <CommonMaterialsConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
     <!-- 其余业务组件暂无专属设置块，仅展示通用块 -->
 
