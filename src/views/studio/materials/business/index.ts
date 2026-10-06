@@ -13,32 +13,35 @@ import { nextId } from '../../core/id';
 /** ID 前缀 */
 const BIZ_PREFIX = 'biz';
 
+/** 创建业务组件节点的参数 */
+interface CreateBizNodeOptions {
+  type: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  name: string;
+  extra?: Record<string, unknown>;
+}
+
 /** 创建业务组件节点 */
-function createBizNode(
-  type: string,
-  left: number,
-  top: number,
-  width: number,
-  height: number,
-  name: string,
-  extra?: Record<string, unknown>
-): ComponentSchema {
+function createBizNode(options: CreateBizNodeOptions): ComponentSchema {
   return {
     id: nextId(BIZ_PREFIX),
-    type: `biz-${type}` as ComponentType,
-    left,
-    top,
-    width,
-    height,
+    type: `biz-${options.type}` as ComponentType,
+    left: options.left,
+    top: options.top,
+    width: options.width,
+    height: options.height,
     rotate: 0,
-    name,
+    name: options.name,
     zIndex: 0,
     locked: false,
     hidden: false,
     groupId: null,
     parentId: null,
     style: { fill: { type: 'solid', color: '#ffffff', opacity: 1 } },
-    ...extra
+    ...(options.extra ?? {})
   };
 }
 
@@ -675,10 +678,18 @@ function toMaterialItem(meta: BizMaterialMeta): MaterialItem {
     icon: meta.icon,
     defaultSize: meta.defaultSize,
     create: (left, top) =>
-      createBizNode(meta.type, left, top, meta.defaultSize.width, meta.defaultSize.height, meta.label, {
-        props: {
-          type: meta.type,
-          config: { type: meta.type }
+      createBizNode({
+        type: meta.type,
+        left,
+        top,
+        width: meta.defaultSize.width,
+        height: meta.defaultSize.height,
+        name: meta.label,
+        extra: {
+          props: {
+            type: meta.type,
+            config: { type: meta.type }
+          }
         }
       })
   };

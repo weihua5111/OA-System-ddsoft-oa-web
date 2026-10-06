@@ -211,15 +211,19 @@ function canCreateInstanceOf(
   );
 }
 
-function buildNodeItems(): ContextMenuItem[] {
+/**
+ * 节点能力计算器：提取全部条件判断，降低 buildNodeItems 圈复杂度
+ * 20261007-chenweihua
+ */
+function computeNodeCapabilities() {
   const selection = useSelectionStore();
   const document = useDocumentStore();
   const clip = useClipboardStore();
   const ids = selection.selectedIds;
   const hasSel = ids.length > 0;
-  // O(k) 走页面 id 索引，不扫全页
   const nodes = hasSel ? document.getComponentsByIds(ids) : [];
   const pageNodes = document.orderedComponents;
+
   const allLocked = nodes.length > 0 && nodes.every(n => n.locked);
   const allHidden = nodes.length > 0 && nodes.every(n => n.hidden);
   const canGroup = nodes.length >= 2;
@@ -237,10 +241,8 @@ function buildNodeItems(): ContextMenuItem[] {
     const subs = (n as import('../types/schema').VectorNode).subPaths;
     return subs.some(sp => !sp.closed && sp.anchors.length >= 3);
   });
-  // 路径编辑下有选中锚点才可轮换端点类型。20260924-chenweihua（D3.20）
   const vectorEdit = useVectorEditStore();
   const canCycleAnchor = Boolean(vectorEdit.nodeId) && vectorEdit.anchorIds.length > 0;
-  // 蒙版：可转曲且尚未 isMask 才能「用作」；已 isMask 才能「释放」。20260923-chenweihua
   const canUseMask = nodes.some(n => canUseAsMask(n) && !n.isMask);
   const canReleaseMask = nodes.some(n => Boolean(n.isMask));
   const clipEmpty = !clip.hasContent;
@@ -264,6 +266,44 @@ function buildNodeItems(): ContextMenuItem[] {
   const canReset = nodes.some(n => Boolean(n.componentId && n.overrides && Object.keys(n.overrides).length > 0));
   const canRelease = nodes.some(n => document.isMainComponent(n.id));
 
+  return {
+    hasSel,
+    allLocked,
+    allHidden,
+    canGroup,
+    canWrap,
+    canUngroup,
+    canAlign,
+    canDistribute,
+    canBool,
+    canConvert,
+    canRefit,
+    canSimplify,
+    canReverse,
+    canClose,
+    canCycleAnchor,
+    canUseMask,
+    canReleaseMask,
+    clipEmpty,
+    styleEmpty,
+    canCreate,
+    canEditTable,
+    canInstance,
+    canDetach,
+    canReset,
+    canRelease,
+    single
+  };
+}
+
+function buildNodeItems(): ContextMenuItem[] {
+  const cap = computeNodeCapabilities();
+  const selection = useSelectionStore();
+  const document = useDocumentStore();
+  const ids = selection.selectedIds;
+  const pageNodes = document.orderedComponents;
+  const single = cap.single;
+
   const selectChildren: ContextMenuItem[] = [
     {
       id: 'select-parent',
@@ -277,14 +317,14 @@ function buildNodeItems(): ContextMenuItem[] {
       label: '选择同父',
       icon: 'i-lucide-layout-list',
       chord: chordOf('select-siblings'),
-      disabled: !hasSel
+      disabled: !cap.hasSel
     },
     {
       id: 'select-same-type',
       label: '选择同类型',
       icon: 'i-lucide-boxes',
       chord: chordOf('select-same-type'),
-      disabled: !hasSel || planSelectSameType(pageNodes, ids, selection.depthTop).length <= ids.length
+      disabled: !cap.hasSel || planSelectSameType(pageNodes, ids, selection.depthTop).length <= ids.length
     },
     { id: 'invert-selection', label: '反选', icon: 'i-lucide-flip-horizontal-2', chord: chordOf('invert-selection') }
   ];
@@ -295,16 +335,16 @@ function buildNodeItems(): ContextMenuItem[] {
       label: '置于顶层',
       icon: 'i-lucide-chevrons-up',
       chord: chordOf('bring-front'),
-      disabled: !hasSel
+      disabled: !cap.hasSel
     },
-    { id: 'bring-forward', label: '上移一层', icon: 'i-lucide-chevron-up', disabled: !hasSel },
-    { id: 'send-backward', label: '下移一层', icon: 'i-lucide-chevron-down', disabled: !hasSel },
+    { id: 'bring-forward', label: '上移一层', icon: 'i-lucide-chevron-up', disabled: !cap.hasSel },
+    { id: 'send-backward', label: '下移一层', icon: 'i-lucide-chevron-down', disabled: !cap.hasSel },
     {
       id: 'send-back',
       label: '置于底层',
       icon: 'i-lucide-chevrons-down',
       chord: chordOf('send-back'),
-      disabled: !hasSel
+      disabled: !cap.hasSel
     }
   ];
 
@@ -314,73 +354,79 @@ function buildNodeItems(): ContextMenuItem[] {
       label: '创建组件',
       icon: 'i-lucide-component',
       chord: chordOf('create-component'),
-      disabled: !canCreate
+      disabled: !cap.canCreate
     },
     {
       id: 'create-instance',
       label: '创建实例',
       icon: 'i-lucide-copy-plus',
       chord: chordOf('create-instance'),
-      disabled: !canInstance
+      disabled: !cap.canInstance
     },
     {
       id: 'detach-instance',
       label: '解除实例',
       icon: 'i-lucide-unlink',
       chord: chordOf('detach-instance'),
-      disabled: !canDetach
+      disabled: !cap.canDetach
     },
-    { id: 'reset-instance', label: '复位覆盖', icon: 'i-lucide-rotate-ccw', disabled: !canReset },
-    { id: 'release-component', label: '脱离组件', icon: 'i-lucide-box', disabled: !canRelease }
+    { id: 'reset-instance', label: '复位覆盖', icon: 'i-lucide-rotate-ccw', disabled: !cap.canReset },
+    { id: 'release-component', label: '脱离组件', icon: 'i-lucide-box', disabled: !cap.canRelease }
   ];
 
   const pathChildren: ContextMenuItem[] = [
-    { id: 'use-as-mask', label: '用作蒙版', icon: 'i-lucide-square-dashed-bottom', disabled: !canUseMask },
-    { id: 'release-mask', label: '释放蒙版', icon: 'i-lucide-square-dashed', disabled: !canReleaseMask },
+    { id: 'use-as-mask', label: '用作蒙版', icon: 'i-lucide-square-dashed-bottom', disabled: !cap.canUseMask },
+    { id: 'release-mask', label: '释放蒙版', icon: 'i-lucide-square-dashed', disabled: !cap.canReleaseMask },
     {
       id: 'convert-vector',
       label: '转为矢量',
       icon: 'i-lucide-vector-square',
-      disabled: !canConvert,
+      disabled: !cap.canConvert,
       dividerBefore: true
     },
-    { id: 'refit-vector', label: '平滑路径', icon: 'i-lucide-spline', disabled: !canRefit },
-    { id: 'simplify-vector', label: '简化路径', icon: 'i-lucide-git-commit-horizontal', disabled: !canSimplify },
-    { id: 'reverse-vector', label: '反转路径', icon: 'i-lucide-repeat', disabled: !canReverse },
-    { id: 'close-vector', label: '闭合路径', icon: 'i-lucide-circle', disabled: !canClose },
+    { id: 'refit-vector', label: '平滑路径', icon: 'i-lucide-spline', disabled: !cap.canRefit },
+    { id: 'simplify-vector', label: '简化路径', icon: 'i-lucide-git-commit-horizontal', disabled: !cap.canSimplify },
+    { id: 'reverse-vector', label: '反转路径', icon: 'i-lucide-repeat', disabled: !cap.canReverse },
+    { id: 'close-vector', label: '闭合路径', icon: 'i-lucide-circle', disabled: !cap.canClose },
     {
       id: 'cycle-anchor-kind',
       label: '切换端点类型',
       icon: 'i-lucide-circle-dot',
       chord: chordOf('cycle-anchor-kind'),
-      disabled: !canCycleAnchor
+      disabled: !cap.canCycleAnchor
     },
     { id: 'vector-pen', label: '钢笔', icon: 'i-lucide-pen-tool' }
   ];
 
   const layerStateChildren: ContextMenuItem[] = [
-    { id: 'rename-layer', label: '重命名', icon: 'i-lucide-pencil', chord: chordOf('rename-layer'), disabled: !hasSel },
+    {
+      id: 'rename-layer',
+      label: '重命名',
+      icon: 'i-lucide-pencil',
+      chord: chordOf('rename-layer'),
+      disabled: !cap.hasSel
+    },
     {
       id: 'lock',
-      label: allLocked ? '解锁' : '锁定',
-      icon: allLocked ? 'i-lucide-lock-open' : 'i-lucide-lock',
+      label: cap.allLocked ? '解锁' : '锁定',
+      icon: cap.allLocked ? 'i-lucide-lock-open' : 'i-lucide-lock',
       chord: chordOf('lock'),
-      disabled: !hasSel
+      disabled: !cap.hasSel
     },
     {
       id: 'hide',
-      label: allHidden ? '显示' : '隐藏',
-      icon: allHidden ? 'i-lucide-eye' : 'i-lucide-eye-off',
+      label: cap.allHidden ? '显示' : '隐藏',
+      icon: cap.allHidden ? 'i-lucide-eye' : 'i-lucide-eye-off',
       chord: chordOf('hide'),
-      disabled: !hasSel
+      disabled: !cap.hasSel
     }
   ];
 
   const boolChildren: ContextMenuItem[] = [
-    { id: 'bool-union', label: '并集', icon: 'i-lucide-squares-unite', disabled: !canBool },
-    { id: 'bool-subtract', label: '差集', icon: 'i-lucide-squares-subtract', disabled: !canBool },
-    { id: 'bool-intersect', label: '交集', icon: 'i-lucide-squares-intersect', disabled: !canBool },
-    { id: 'bool-exclude', label: '排除', icon: 'i-lucide-squares-exclude', disabled: !canBool }
+    { id: 'bool-union', label: '并集', icon: 'i-lucide-squares-unite', disabled: !cap.canBool },
+    { id: 'bool-subtract', label: '差集', icon: 'i-lucide-squares-subtract', disabled: !cap.canBool },
+    { id: 'bool-intersect', label: '交集', icon: 'i-lucide-squares-intersect', disabled: !cap.canBool },
+    { id: 'bool-exclude', label: '排除', icon: 'i-lucide-squares-exclude', disabled: !cap.canBool }
   ];
 
   const alignChildren: ContextMenuItem[] = [
@@ -389,75 +435,75 @@ function buildNodeItems(): ContextMenuItem[] {
       label: '左对齐',
       icon: 'i-lucide-align-left',
       chord: chordOf('align-left'),
-      disabled: !canAlign
+      disabled: !cap.canAlign
     },
     {
       id: 'align-right',
       label: '右对齐',
       icon: 'i-lucide-align-right',
       chord: chordOf('align-right'),
-      disabled: !canAlign
+      disabled: !cap.canAlign
     },
     {
       id: 'align-top',
       label: '顶对齐',
       icon: 'i-lucide-align-vertical-justify-start',
       chord: chordOf('align-top'),
-      disabled: !canAlign
+      disabled: !cap.canAlign
     },
     {
       id: 'align-bottom',
       label: '底对齐',
       icon: 'i-lucide-align-vertical-justify-end',
       chord: chordOf('align-bottom'),
-      disabled: !canAlign
+      disabled: !cap.canAlign
     },
     {
       id: 'align-hcenter',
       label: '水平居中',
       icon: 'i-lucide-align-vertical-justify-center',
       chord: chordOf('align-hcenter'),
-      disabled: !canAlign
+      disabled: !cap.canAlign
     },
     {
       id: 'align-vcenter',
       label: '垂直居中',
       icon: 'i-lucide-align-horizontal-justify-center',
       chord: chordOf('align-vcenter'),
-      disabled: !canAlign
+      disabled: !cap.canAlign
     },
     {
       id: 'distribute-h',
       label: '水平分布',
       icon: 'i-lucide-align-horizontal-distribute-center',
       chord: chordOf('distribute-h'),
-      disabled: !canDistribute
+      disabled: !cap.canDistribute
     },
     {
       id: 'distribute-v',
       label: '垂直分布',
       icon: 'i-lucide-align-vertical-distribute-center',
       chord: chordOf('distribute-v'),
-      disabled: !canDistribute
+      disabled: !cap.canDistribute
     }
   ];
 
   /** 变换子菜单：每节点独立映射角度，见 document.mapNodeRotate */
   const transformChildren: ContextMenuItem[] = [
-    { id: 'flip-h', label: '水平翻转', icon: 'i-lucide-flip-horizontal-2', disabled: !hasSel },
-    { id: 'flip-v', label: '垂直翻转', icon: 'i-lucide-flip-vertical-2', disabled: !hasSel },
+    { id: 'flip-h', label: '水平翻转', icon: 'i-lucide-flip-horizontal-2', disabled: !cap.hasSel },
+    { id: 'flip-v', label: '垂直翻转', icon: 'i-lucide-flip-vertical-2', disabled: !cap.hasSel },
     {
       id: 'rotate-90-cw',
       label: '顺时针旋转 90°',
       icon: 'i-lucide-rotate-cw',
-      disabled: !hasSel,
+      disabled: !cap.hasSel,
       dividerBefore: true
     },
     {
       id: 'rotate-90-ccw',
       label: '逆时针旋转 90°',
       icon: 'i-lucide-rotate-ccw',
-      disabled: !hasSel
+      disabled: !cap.hasSel
     }
   ];
 
@@ -473,7 +519,7 @@ function buildNodeItems(): ContextMenuItem[] {
       id: 'select-menu',
       label: '选择',
       icon: 'i-lucide-mouse-pointer-click',
-      disabled: !hasSel,
+      disabled: !cap.hasSel,
       dividerBefore: true,
       children: selectChildren
     },
@@ -481,7 +527,7 @@ function buildNodeItems(): ContextMenuItem[] {
       id: 'order-menu',
       label: '排列',
       icon: 'i-lucide-layers',
-      disabled: !hasSel,
+      disabled: !cap.hasSel,
       children: orderChildren
     },
     {
@@ -489,7 +535,7 @@ function buildNodeItems(): ContextMenuItem[] {
       label: '组合',
       icon: 'i-lucide-group',
       chord: chordOf('group'),
-      disabled: !canGroup,
+      disabled: !cap.canGroup,
       dividerBefore: true
     },
     {
@@ -497,14 +543,14 @@ function buildNodeItems(): ContextMenuItem[] {
       label: '容器化',
       icon: 'i-lucide-frame',
       chord: chordOf('wrap-in-frame'),
-      disabled: !canWrap
+      disabled: !cap.canWrap
     },
     {
       id: 'ungroup',
       label: '打散',
       icon: 'i-lucide-ungroup',
       chord: chordOf('ungroup'),
-      disabled: !canUngroup
+      disabled: !cap.canUngroup
     },
     {
       id: 'component-menu',
@@ -518,7 +564,7 @@ function buildNodeItems(): ContextMenuItem[] {
       id: 'align-menu',
       label: '对齐与分布',
       icon: 'i-lucide-align-horizontal-space-around',
-      disabled: !canAlign && !canDistribute,
+      disabled: !cap.canAlign && !cap.canDistribute,
       dividerBefore: true,
       children: alignChildren
     },
@@ -526,7 +572,7 @@ function buildNodeItems(): ContextMenuItem[] {
       id: 'transform-menu',
       label: '变换',
       icon: 'i-lucide-rotate-cw',
-      disabled: !hasSel,
+      disabled: !cap.hasSel,
       dividerBefore: true,
       children: transformChildren
     },
@@ -534,7 +580,7 @@ function buildNodeItems(): ContextMenuItem[] {
       id: 'bool-menu',
       label: '布尔运算',
       icon: 'i-lucide-venetian-mask',
-      disabled: !canBool,
+      disabled: !cap.canBool,
       dividerBefore: true,
       children: boolChildren
     },
@@ -551,7 +597,7 @@ function buildNodeItems(): ContextMenuItem[] {
       label: '复制',
       icon: 'i-lucide-copy',
       chord: chordOf('copy'),
-      disabled: !hasSel,
+      disabled: !cap.hasSel,
       dividerBefore: true
     },
     {
@@ -559,67 +605,67 @@ function buildNodeItems(): ContextMenuItem[] {
       label: '剪切',
       icon: 'i-lucide-scissors',
       chord: chordOf('cut'),
-      disabled: !hasSel
+      disabled: !cap.hasSel
     },
     {
       id: 'paste',
       label: '粘贴',
       icon: 'i-lucide-clipboard-paste',
       chord: chordOf('paste'),
-      disabled: clipEmpty
+      disabled: cap.clipEmpty
     },
     {
       id: 'paste-here',
       label: '粘贴到此处',
       icon: 'i-lucide-crosshair',
-      disabled: clipEmpty
+      disabled: cap.clipEmpty
     },
     {
       id: 'copy-attributes',
       label: '复制属性',
       icon: 'i-lucide-paintbrush',
       chord: chordOf('copy-attributes'),
-      disabled: !hasSel
+      disabled: !cap.hasSel
     },
     {
       id: 'paste-attributes',
       label: '粘贴属性',
       icon: 'i-lucide-paint-bucket',
       chord: chordOf('paste-attributes'),
-      disabled: !hasSel || styleEmpty
+      disabled: !cap.hasSel || cap.styleEmpty
     },
     {
       id: 'duplicate',
       label: '创建副本',
       icon: 'i-lucide-copy-plus',
       chord: chordOf('duplicate'),
-      disabled: !hasSel
+      disabled: !cap.hasSel
     },
     {
       id: 'transform-again',
       label: '重复上次变换',
       icon: 'i-lucide-redo-2',
       chord: chordOf('transform-again'),
-      disabled: !hasSel || !getLastTransform()
+      disabled: !cap.hasSel || !getLastTransform()
     },
     {
       id: 'delete',
       label: '删除',
       icon: 'i-lucide-trash-2',
       chord: chordOf('delete'),
-      disabled: !hasSel,
+      disabled: !cap.hasSel,
       dividerBefore: true
     },
     {
       id: 'layer-state-menu',
       label: '图层',
       icon: 'i-lucide-pencil-ruler',
-      disabled: !hasSel,
+      disabled: !cap.hasSel,
       dividerBefore: true,
       children: layerStateChildren
     }
   ];
-  if (canEditTable) {
+  if (cap.canEditTable) {
     items.unshift({
       id: 'edit-table',
       label: '编辑表格',
