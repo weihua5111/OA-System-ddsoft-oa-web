@@ -890,10 +890,15 @@ async function measure(context, count) {
   await waitWritesSettle(writes);
   const commitLsBefore = await versionBucket(page);
   // PUT 的回执是「这次提交落库了」的凭证；先挂监听再动手，别在防抖窗口里错过
+  // (b) patch 化后，节点级编辑的落库请求是 PUT /studio/page/patch，整页 PUT 仍在（兜底），
+  // 回执监听两者都认，否则命中 patch 时这里会白等 8s 超时、提交窗口失真。20261006-chenweihua
+  // pathname 含 vite 代理前缀（/dev-api/studio/page），不能用严格相等匹配端点。20261006-chenweihua
+  const isCommitPut = res =>
+    res.request().method() === 'PUT' &&
+    (new URL(res.url()).pathname.endsWith('/studio/page') ||
+      new URL(res.url()).pathname.endsWith('/studio/page/patch'));
   const commitPutDone = page
-    .waitForResponse(res => res.request().method() === 'PUT' && new URL(res.url()).pathname.endsWith('/studio/page'), {
-      timeout: 8000
-    })
+    .waitForResponse(isCommitPut, { timeout: 8000 })
     .catch(() => null);
   const commitEdit = page.locator('.studio-layer-tree__ops .studio-icon-btn').first();
   const commitEditCount = await commitEdit.count();
