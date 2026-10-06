@@ -215,10 +215,13 @@ export const useViewportStore = defineStore('studio-viewport', () => {
 
   /**
    * 写入当前页，并让画布在下一帧跟上。
-   * 视口不再分「标脏 / 不标脏」两条路（见 persistView）：进 live 的同一帧写一次后台视口。
-   * 20260923-chenweihua / 20261006 去掉 persist 选项
+   * 进 live 的同一帧写一次后台视口（见 persistView）。
+   * writeBack:false 表示这次视图只属于当前画框（预览页固定 100% 居中就是这种）：
+   * 不写 page.view、不写后台——预览是只读展示，把它的摆位当编辑器的视图存下来是错的。
+   * 20260923-chenweihua / 20261006 去掉 persist 选项 / 20261006 加 writeBack
    */
-  function apply(next: ViewState) {
+  function apply(next: ViewState, opts?: { writeBack?: boolean }) {
+    const writeBack = opts?.writeBack !== false;
     gesture = null;
     pending = { x: next.x, y: next.y, zoom: next.zoom };
     if (frame) return;
@@ -228,11 +231,11 @@ export const useViewportStore = defineStore('studio-viewport', () => {
       pending = null;
       if (!value) return;
       const page = document.currentPage;
-      if (page) page.view = { x: value.x, y: value.y, zoom: value.zoom };
+      if (page && writeBack) page.view = { x: value.x, y: value.y, zoom: value.zoom };
       const cur = live.value;
       if (cur.x === value.x && cur.y === value.y && cur.zoom === value.zoom) return;
       live.value = { x: value.x, y: value.y, zoom: value.zoom };
-      if (!page) return;
+      if (!page || !writeBack) return;
       persistView(page.id, live.value);
     });
   }

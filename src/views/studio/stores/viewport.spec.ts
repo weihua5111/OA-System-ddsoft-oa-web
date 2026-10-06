@@ -140,6 +140,23 @@ describe('viewport pan', () => {
     });
   });
 
+  it('writeBack:false 只摆画框：不改 page.view、不写后台（预览页的 100% 居中）', async () => {
+    const document = useDocumentStore();
+    const viewport = useViewportStore();
+    const version = document.version;
+    const before = document.currentPage?.view ?? null;
+
+    viewport.apply({ x: 300, y: 200, zoom: 1 }, { writeBack: false });
+    await nextFrame();
+
+    expect(viewport.view).toEqual({ x: 300, y: 200, zoom: 1 });
+    expect(document.currentPage?.view ?? null).toEqual(before);
+    expect(document.version).toBe(version);
+
+    await waitSyncFlush();
+    expect(studioViewSessionHttp.saveViewSession).not.toHaveBeenCalled();
+  });
+
   it('hydrateFromDocument 把 page.view 抄进 live', () => {
     const document = useDocumentStore();
     const viewport = useViewportStore();
@@ -158,7 +175,7 @@ describe('viewport pan', () => {
     await nextFrame();
     await waitSyncFlush();
 
-    // 后台不可达：视口留在内存与 page.view（随文档 autosave 落库），
+    // 后台不可达：视口留在内存与 page.view（之后任何一次内容保存会带上它），
     // 本地不留副本 —— 本地副本会在恢复在线时反过来覆盖后台更权威的值
     expect(viewport.view).toEqual({ x: 30, y: 40, zoom: 1 });
     expect(document.currentPage?.view).toEqual({ x: 30, y: 40, zoom: 1 });

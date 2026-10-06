@@ -186,8 +186,9 @@ let frameRo: ResizeObserver | null = null;
  * 也和编辑器里的数值对不上。所以这里不看 contentMode、不做 fit，一律 zoom=1，只把画布摆到画框中间
  * （画布比画框大时上下左右均匀溢出，由画框裁切）。
  *
- * apply 不再有 persist 选项：视口提交本身就不抬文档版本、不排内容自动保存
- * （见 stores/viewport.ts 的 persistView）。20261002-chenweihua / 20261006 去掉该选项
+ * writeBack:false：预览只是只读展示，它这份 100% 居中的摆位不该被当成编辑器的视图——
+ * 既不入 page.view，也不写后台 view_session，否则下次打开编辑器会被预览页的摆位顶掉。
+ * 20261002-chenweihua / 20261006 去掉 persist 选项、补 writeBack
  */
 function applyPreviewViewport() {
   if (loading.value || errorText.value || !docStore.doc) return;
@@ -197,11 +198,14 @@ function applyPreviewViewport() {
   if (w <= 0 || h <= 0) return;
   viewport.setSize({ width: w, height: h });
   // 坐标系：screen = world * zoom + (x, y)；zoom=1 时居中即偏移半屏差
-  viewport.apply({
-    x: (w - docStore.doc.width) / 2,
-    y: (h - docStore.doc.height) / 2,
-    zoom: 1
-  });
+  viewport.apply(
+    {
+      x: (w - docStore.doc.width) / 2,
+      y: (h - docStore.doc.height) / 2,
+      zoom: 1
+    },
+    { writeBack: false }
+  );
 }
 
 watch(
