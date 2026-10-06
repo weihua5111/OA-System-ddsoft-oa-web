@@ -472,7 +472,36 @@ async function measure(context, count) {
       layerTree: layout ? layout.querySelectorAll('*').length : 0,
       layerRows: document.querySelectorAll('.studio-layer-tree__row').length,
       perRow: firstRow ? firstRow.querySelectorAll('*').length + 1 : 0,
-      canvasNodes: document.querySelectorAll('.studio-node').length
+      canvasNodes: document.querySelectorAll('.studio-node').length,
+      // 建了 DOM 不等于参与样式/布局：隐藏面板（display:none 子树）不进样式计算。
+      // offsetParent 不为空即「有布局盒」，用它把「DOM 规模」与「真正花钱的规模」分开。
+      laidOut: [...document.querySelectorAll('*')].filter(el => el.offsetParent !== null).length,
+      layerTreeRect: (() => {
+        const el = document.querySelector('.studio-layer-tree');
+        if (!el) return null;
+        const rect = el.getBoundingClientRect();
+        return { w: Math.round(rect.width), h: Math.round(rect.height) };
+      })(),
+      navRect: (() => {
+        const el = document.querySelector('.studio-nav');
+        if (!el) return null;
+        const rect = el.getBoundingClientRect();
+        return { w: Math.round(rect.width), h: Math.round(rect.height) };
+      })(),
+      // 图标类上按钮后必须仍是 28×28 的点击区 + 16px 图标（见 studio.css 的钉死规则）
+      // 隐藏面板里的元素没有布局盒，rect 恒为 0；校验尺寸要看计算样式（它不受布局影响）
+      opsBtn: (() => {
+        const btn = document.querySelector('.studio-layer-tree__ops .studio-icon-btn');
+        if (!btn) return null;
+        const style = getComputedStyle(btn);
+        return {
+          w: style.width,
+          h: style.height,
+          bg: style.backgroundSize,
+          maskSize: style.maskSize,
+          drawn: style.backgroundImage !== 'none' ? 'background' : style.maskImage !== 'none' ? 'mask' : 'none'
+        };
+      })()
     };
   });
 
