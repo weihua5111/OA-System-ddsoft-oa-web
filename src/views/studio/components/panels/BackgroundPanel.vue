@@ -287,10 +287,16 @@ function toggleSnapToGuide() {
   prefs.updatePrefs({ snapToGuide: true, snapToGrid: false });
 }
 
-/** 与参考线互斥：开网格时关掉参考线吸附。20260918-chenweihua */
+/**
+ * 与参考线互斥：开网格时关掉参考线吸附，关网格时把参考线吸附还回来。
+ * 关网格必须显式回写 snapToGuide=true：开网格时把它置了 false，
+ * 这里不还原的话用户「开一次网格再关掉」后参考线吸附就永久停在关闭态，
+ * 拖动时的实时间距数值与等间距着色会一起消失，且会随后台同步带到其它设备。
+ * 20260918-chenweihua 20261007-修正非对称回写
+ */
 function toggleSnapToGrid() {
   if (prefs.prefs.snapToGrid) {
-    prefs.updatePrefs({ snapToGrid: false });
+    prefs.updatePrefs({ snapToGrid: false, snapToGuide: true });
     return;
   }
   prefs.updatePrefs({ snapToGrid: true, snapToGuide: false });

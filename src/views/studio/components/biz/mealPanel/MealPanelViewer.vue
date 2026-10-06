@@ -5,24 +5,13 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
-interface WeekDay {
-  weekday: string;
-  date: string;
-  dateNum: number;
-  isToday: boolean;
-  hasMeal: boolean;
-}
-interface Package {
-  id: number;
-  name: string;
-  price: number;
-  desc: string;
-}
 interface MealPanelConfig {
   title?: string;
-  moreText?: string;
-  showMore?: boolean;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   bgColor?: string;
 }
 
@@ -34,6 +23,10 @@ const props = withDefaults(
   }>(),
   { width: 640, height: 600 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
 
 const currentWeek = ref('this');
 const selectedDate = ref('');
@@ -64,8 +57,6 @@ const dinnerPackages = ref<Package[]>([
 ]);
 
 const title = computed(() => props.config?.title || '订餐服务');
-const moreText = computed(() => props.config?.moreText || '更多');
-const showMore = computed(() => props.config?.showMore ?? true);
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
   height: `${props.height}px`,
@@ -90,8 +81,8 @@ const canSubmit = computed(() => {
   );
 });
 
-function toggleMeal(meal: string) {
-  void meal;
+function toggleMeal(_meal: string) {
+  /* 预留：切换餐次 */
 }
 function showHistory() {
   /* 预留：跳转历史订餐记录 */
@@ -103,8 +94,11 @@ function submitOrder() {
   selectedDinnerPkg.value = null;
   remark.value = '';
 }
-function handleMore() {
-  /* 预留：跳转订餐中心 */
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 </script>
 
@@ -113,7 +107,12 @@ function handleMore() {
     <div class="ml__header">
       <div class="ml__header-left">
         <span class="ml__header-badge">餐</span>
-        <h4 class="ml__title">{{ title }}</h4>
+        <PanelHeader
+          :title="title"
+          :show-title="config.showBuiltinTitle"
+          :more="config.builtinMore"
+          @more="handleMore"
+        />
       </div>
       <div class="ml__header-right">
         <select v-model="currentWeek" class="ml__week-select">
@@ -121,7 +120,6 @@ function handleMore() {
           <option value="next">下周</option>
         </select>
         <button class="ml__history" type="button" @click="showHistory">历史记录</button>
-        <button v-if="showMore" class="ml__more" type="button" @click="handleMore">{{ moreText }} ›</button>
       </div>
     </div>
     <div class="ml__body">
@@ -244,16 +242,15 @@ function handleMore() {
 .ml__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
   background: #fff;
-  border-bottom: 1px solid #eee;
   gap: 8px;
 }
 .ml__header-left {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 1;
+  min-width: 0;
 }
 .ml__header-badge {
   display: inline-flex;
@@ -266,17 +263,20 @@ function handleMore() {
   color: #fff;
   font-size: 13px;
   font-weight: 600;
+  margin-left: 16px;
+  flex-shrink: 0;
 }
-.ml__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
+.ml__header-left :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0;
 }
 .ml__header-right {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-right: 16px;
+  flex-shrink: 0;
 }
 .ml__week-select {
   padding: 5px 8px;
@@ -296,13 +296,7 @@ function handleMore() {
   color: #606266;
   cursor: pointer;
 }
-.ml__more {
-  border: none;
-  background: none;
-  color: #409eff;
-  font-size: 12px;
-  cursor: pointer;
-}
+
 .ml__body {
   flex: 1;
   overflow-y: auto;

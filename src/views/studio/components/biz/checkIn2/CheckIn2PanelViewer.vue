@@ -5,11 +5,23 @@
 -->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
+
+interface CheckIn2Config {
+  title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
+}
 
 const { config, width, height } = defineProps<{
-  config?: Record<string, unknown>;
+  config?: CheckIn2Config;
   width?: number;
   height?: number;
+}>();
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
 }>();
 
 const currentTime = ref('');
@@ -25,7 +37,7 @@ const weekDates = computed(() => {
   const mon = new Date(now);
   mon.setDate(now.getDate() - d + 1);
   const out = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 7; i += 1) {
     const date = new Date(mon);
     date.setDate(mon.getDate() + i);
     const isToday = date.toDateString() === now.toDateString();
@@ -60,12 +72,24 @@ onMounted(() => {
   timer = setInterval(tick, 1000);
 });
 onUnmounted(() => clearInterval(timer));
+
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
+}
 </script>
 
 <template>
   <div class="c" :style="{ width: width ? `${width}px` : '100%', height: height ? `${height}px` : '100%' }">
     <div class="h">
-      <span class="t">{{ (config?.title as string) || '周打卡' }}</span>
+      <PanelHeader
+        :title="config?.title || '周打卡'"
+        :show-title="config?.showBuiltinTitle"
+        :more="config?.builtinMore"
+        @more="handleMore"
+      />
       <span class="tm">{{ currentTime }}</span>
     </div>
     <div class="b">
@@ -107,19 +131,19 @@ onUnmounted(() => clearInterval(timer));
 .h {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
+  gap: 8px;
 }
-.t {
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
+.h :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
 }
 .tm {
   font-size: 13px;
   color: #6b7280;
   font-family: monospace;
+  margin-right: 16px;
+  flex-shrink: 0;
 }
 .b {
   flex: 1;

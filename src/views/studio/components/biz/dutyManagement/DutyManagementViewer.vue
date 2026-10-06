@@ -5,6 +5,8 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
 interface DutyDay {
   day: number;
@@ -19,8 +21,8 @@ interface ApplyForm {
 }
 interface DutyManagementConfig {
   title?: string;
-  moreText?: string;
-  showMore?: boolean;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   bgColor?: string;
 }
 
@@ -32,6 +34,10 @@ const props = withDefaults(
   }>(),
   { width: 720, height: 620 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
 
 const currentMonth = ref('2026-04');
 const showApply = ref(false);
@@ -104,8 +110,6 @@ const todayDuty = ref({ type: 'night' as 'day' | 'night' | 'holiday', time: '20:
 const nextDuty = ref({ type: 'holiday' as 'day' | 'night' | 'holiday', time: '休息日', person: '李华' });
 
 const title = computed(() => props.config?.title || '值班管理');
-const moreText = computed(() => props.config?.moreText || '更多');
-const showMore = computed(() => props.config?.showMore ?? true);
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
   height: `${props.height}px`,
@@ -120,16 +124,19 @@ function typeText(t: string) {
   const map: Record<string, string> = { day: '白班', night: '夜班', holiday: '休息' };
   return map[t] || t;
 }
-function handleDayClick(day: DutyDay) {
-  void day;
+function handleDayClick(_day: DutyDay) {
+  /* 预留：点击日期查看排班详情 */
 }
 function submitApply() {
   if (!applyForm.value.date) return;
   showApply.value = false;
   applyForm.value = { date: '', target: 'day', reason: '' };
 }
-function handleMore() {
-  /* 预留：跳转值班管理页 */
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 </script>
 
@@ -138,12 +145,16 @@ function handleMore() {
     <div class="dm__header">
       <div class="dm__header-left">
         <span class="dm__header-badge">值</span>
-        <h4 class="dm__title">{{ title }}</h4>
+        <PanelHeader
+          :title="title"
+          :show-title="config.showBuiltinTitle"
+          :more="config.builtinMore"
+          @more="handleMore"
+        />
       </div>
       <div class="dm__header-right">
         <input v-model="currentMonth" class="dm__month" type="month" />
         <button class="dm__primary" type="button" @click="showApply = true">申请调班</button>
-        <button v-if="showMore" class="dm__more" type="button" @click="handleMore">{{ moreText }} ›</button>
       </div>
     </div>
     <div class="dm__body">
@@ -252,16 +263,15 @@ function handleMore() {
 .dm__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
   background: #fff;
-  border-bottom: 1px solid #eee;
   gap: 8px;
 }
 .dm__header-left {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 1;
+  min-width: 0;
 }
 .dm__header-badge {
   display: inline-flex;
@@ -274,17 +284,20 @@ function handleMore() {
   color: #fff;
   font-size: 13px;
   font-weight: 600;
+  margin-left: 16px;
+  flex-shrink: 0;
 }
-.dm__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
+.dm__header-left :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0;
 }
 .dm__header-right {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-right: 16px;
+  flex-shrink: 0;
 }
 .dm__month {
   padding: 5px 8px;
@@ -301,13 +314,6 @@ function handleMore() {
   border-radius: 4px;
   background: linear-gradient(135deg, #667eea, #764ba2);
   color: #fff;
-  font-size: 12px;
-  cursor: pointer;
-}
-.dm__more {
-  border: none;
-  background: none;
-  color: #409eff;
   font-size: 12px;
   cursor: pointer;
 }

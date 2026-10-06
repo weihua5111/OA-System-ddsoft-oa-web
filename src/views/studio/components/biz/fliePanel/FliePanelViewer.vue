@@ -5,6 +5,8 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
 interface FileItem {
   id: number;
@@ -16,8 +18,8 @@ interface FileItem {
 }
 interface FliePanelConfig {
   title?: string;
-  moreText?: string;
-  showMore?: boolean;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   bgColor?: string;
 }
 
@@ -29,6 +31,10 @@ const props = withDefaults(
   }>(),
   { width: 680, height: 540 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
 
 const uploaderColors: Record<string, string> = {
   张三: '#409EFF',
@@ -72,8 +78,6 @@ const allFiles = ref<FileItem[]>([
 ]);
 
 const title = computed(() => props.config?.title || '文件分享');
-const moreText = computed(() => props.config?.moreText || '更多');
-const showMore = computed(() => props.config?.showMore ?? true);
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
   height: `${props.height}px`,
@@ -110,30 +114,31 @@ const pageCount = computed(() => {
   return Math.max(1, Math.ceil(total / pageSize));
 });
 
-function downloadFile(file: FileItem) {
-  void file;
-}
-function shareFile(file: FileItem) {
-  void file;
-}
 function preview(file: FileItem) {
   previewFile.value = file;
   showPreview.value = true;
 }
+function downloadFile(_file: FileItem) {
+  /* 预留：下载文件入口 */
+}
+function shareFile(_file: FileItem) {
+  /* 预留：分享文件入口 */
+}
 function deleteFile(id: number) {
   allFiles.value = allFiles.value.filter(f => f.id !== id);
 }
+function fileKindOf(f: File): FileItem['type'] {
+  if (f.type.startsWith('image/')) return 'image';
+  if (f.type.startsWith('video/')) return 'video';
+  if (/zip|rar|7z/.test(f.name)) return 'archive';
+  return 'doc';
+}
+
 function onFileChange(e: Event) {
   const input = e.target as HTMLInputElement;
   if (input.files && input.files.length > 0) {
     for (const f of Array.from(input.files)) {
-      const type = f.type.startsWith('image/')
-        ? ('image' as const)
-        : f.type.startsWith('video/')
-          ? ('video' as const)
-          : /zip|rar|7z/.test(f.name)
-            ? ('archive' as const)
-            : ('doc' as const);
+      const type = fileKindOf(f);
       allFiles.value.push({
         id: Date.now() + Math.random(),
         name: f.name,
@@ -152,19 +157,21 @@ function formatSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
 }
-function handleMore() {
-  /* 预留：跳转文件中心 */
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 </script>
 
 <template>
   <div class="fl" :style="rootStyle">
     <div class="fl__header">
-      <h4 class="fl__title">{{ title }}</h4>
+      <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
       <div class="fl__header-actions">
         <input v-model="searchKeyword" class="fl__search" type="text" placeholder="搜索文件" />
         <button class="fl__primary" type="button" @click="showUpload = true">上传文件</button>
-        <button v-if="showMore" class="fl__more" type="button" @click="handleMore">{{ moreText }} ›</button>
       </div>
     </div>
     <div class="fl__body">
@@ -198,6 +205,7 @@ function handleMore() {
             <span>{{ file.uploader }}</span>
           </div>
           <div class="fl__actions">
+            <button class="fl__action" type="button" @click="preview(file)">预览</button>
             <button class="fl__action" type="button" @click="downloadFile(file)">下载</button>
             <button class="fl__action" type="button" @click="shareFile(file)">分享</button>
             <button class="fl__action fl__action--danger" type="button" @click="deleteFile(file.id)">删除</button>
@@ -276,21 +284,19 @@ function handleMore() {
 .fl__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  background: #fff;
   gap: 8px;
 }
-.fl__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
+.fl__header :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
 }
 .fl__header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-right: 16px;
+  flex-shrink: 0;
 }
 .fl__search {
   width: 160px;
@@ -311,13 +317,6 @@ function handleMore() {
   border-radius: 4px;
   background: #409eff;
   color: #fff;
-  font-size: 12px;
-  cursor: pointer;
-}
-.fl__more {
-  border: none;
-  background: none;
-  color: #409eff;
   font-size: 12px;
   cursor: pointer;
 }

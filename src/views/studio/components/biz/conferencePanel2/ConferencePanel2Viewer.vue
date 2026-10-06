@@ -5,6 +5,8 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
 interface Participant {
   name: string;
@@ -36,8 +38,8 @@ interface MeetingForm {
 }
 interface ConferencePanel2Config {
   title?: string;
-  moreText?: string;
-  showMore?: boolean;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   bgColor?: string;
 }
 
@@ -49,6 +51,10 @@ const props = withDefaults(
   }>(),
   { width: 760, height: 540 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
 
 const statuses = [
   { key: 'all', label: '全部' },
@@ -204,8 +210,6 @@ const allMeetings = ref<Meeting[]>([
 ]);
 
 const title = computed(() => props.config?.title || '会议列表');
-const moreText = computed(() => props.config?.moreText || '更多');
-const showMore = computed(() => props.config?.showMore ?? true);
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
   height: `${props.height}px`,
@@ -235,8 +239,8 @@ function typeText(t: string) {
   const map: Record<string, string> = { regular: '例会', review: '评审会', training: '培训', discussion: '讨论会' };
   return map[t] || t;
 }
-function joinMeeting(m: Meeting) {
-  void m;
+function joinMeeting(_m: Meeting) {
+  /* 预留：加入会议入口 */
 }
 function openCreate() {
   meetingForm.value = {
@@ -266,19 +270,21 @@ function createMeeting() {
   });
   showCreate.value = false;
 }
-function handleMore() {
-  /* 预留：跳转会议中心 */
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 </script>
 
 <template>
   <div class="cf2" :style="rootStyle">
     <div class="cf2__header">
-      <h4 class="cf2__title">{{ title }}</h4>
+      <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
       <div class="cf2__header-actions">
         <input v-model="searchKeyword" class="cf2__search" type="text" placeholder="搜索会议" />
         <button class="cf2__primary" type="button" @click="openCreate">新建会议</button>
-        <button v-if="showMore" class="cf2__more" type="button" @click="handleMore">{{ moreText }} ›</button>
       </div>
     </div>
     <div class="cf2__body">
@@ -497,21 +503,19 @@ function handleMore() {
 .cf2__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  background: #fff;
   gap: 8px;
 }
-.cf2__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
+.cf2__header :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
 }
 .cf2__header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-right: 16px;
+  flex-shrink: 0;
 }
 .cf2__search {
   width: 160px;
@@ -532,13 +536,6 @@ function handleMore() {
   border-radius: 4px;
   background: #409eff;
   color: #fff;
-  font-size: 12px;
-  cursor: pointer;
-}
-.cf2__more {
-  border: none;
-  background: none;
-  color: #409eff;
   font-size: 12px;
   cursor: pointer;
 }

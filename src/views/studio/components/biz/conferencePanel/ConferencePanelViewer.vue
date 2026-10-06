@@ -5,6 +5,8 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
 interface Meeting {
   id: number;
@@ -22,8 +24,8 @@ interface MeetingForm {
 }
 interface ConferencePanelConfig {
   title?: string;
-  moreText?: string;
-  showMore?: boolean;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   bgColor?: string;
 }
 
@@ -35,6 +37,10 @@ const props = withDefaults(
   }>(),
   { width: 640, height: 480 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
 
 const tabs = [
   { key: 'all', label: '全部' },
@@ -54,8 +60,6 @@ const allMeetings = ref<Meeting[]>([
 ]);
 
 const title = computed(() => props.config?.title || '会议管理');
-const moreText = computed(() => props.config?.moreText || '更多');
-const showMore = computed(() => props.config?.showMore ?? true);
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
   height: `${props.height}px`,
@@ -84,18 +88,20 @@ function createMeeting() {
   allMeetings.value.push({ id: Date.now(), ...meetingForm.value, status: 'pending' });
   showDialog.value = false;
 }
-function handleMore() {
-  /* 预留：跳转会议中心 */
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 </script>
 
 <template>
   <div class="cf" :style="rootStyle">
     <div class="cf__header">
-      <h4 class="cf__title">{{ title }}</h4>
+      <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
       <div class="cf__header-actions">
         <button class="cf__primary" type="button" @click="openCreate">新建会议</button>
-        <button v-if="showMore" class="cf__more" type="button" @click="handleMore">{{ moreText }} ›</button>
       </div>
     </div>
     <div class="cf__body">
@@ -172,21 +178,19 @@ function handleMore() {
 .cf__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  background: #fff;
   gap: 8px;
 }
-.cf__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
+.cf__header :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
 }
 .cf__header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-right: 16px;
+  flex-shrink: 0;
 }
 .cf__primary {
   padding: 5px 12px;
@@ -194,13 +198,6 @@ function handleMore() {
   border-radius: 4px;
   background: #409eff;
   color: #fff;
-  font-size: 12px;
-  cursor: pointer;
-}
-.cf__more {
-  border: none;
-  background: none;
-  color: #409eff;
   font-size: 12px;
   cursor: pointer;
 }
