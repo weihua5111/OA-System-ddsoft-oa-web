@@ -3,6 +3,11 @@
  * Studio 业务组件类型定义
  * 从 design/types/businessContainer 迁移并优化
  */
+import type {
+  BanShiTongFooterConfig,
+  BanShiTongHeroBackground,
+  BanShiTongConfig as BanShiTongRenderConfig
+} from '../../components/biz/banShiTong/useBanShiTong';
 
 /** 业务内容类型枚举 - 精确对应 design/editor 的 73 个组件 */
 export type BusinessContentType =
@@ -365,81 +370,41 @@ export interface MenuItem {
   children?: MenuItem[];
 }
 
-/** 办事通配置 */
+/** 办事通节点配置：直接复用渲染层契约（useBanShiTong.ts），单一事实源，杜绝双契约漂移 */
 export interface BanShiTongConfig extends BusinessComponentConfig {
   type: 'banShiTong';
-  /** 系统名称 */
-  systemName?: string;
-  /** 平台名称 */
-  platformName?: string;
-  /** Logo URL */
-  logoUrl?: string;
-  /** 标语 */
-  slogan?: string;
-  /** 简介 */
-  intro?: string;
-  /** 标语颜色 */
-  sloganColor?: string;
-  /** 简介颜色 */
-  introColor?: string;
-  /** 搜索占位符 */
-  searchPlaceholder?: string;
-  /** 搜索输入颜色 */
-  searchInputColor?: string;
-  /** 搜索占位符颜色 */
-  searchPlaceholderColor?: string;
-  /** 热门标签标签 */
-  hotTagsLabel?: string;
-  /** 热门标签标签颜色 */
-  hotTagsLabelColor?: string;
-  /** 热门标签颜色 */
-  hotTagColor?: string;
-  /** Hero背景 */
-  heroBackground?: {
-    type: 'solid' | 'gradient' | 'image';
-    color?: string;
-    gradient?: { from: string; to: string };
-    imageUrl?: string;
-    customColors?: Record<string, string>;
-  };
-  /** 主题分类 */
-  themeCategory?: {
-    tag?: string;
-    appIds?: string[];
-  };
-  /** 热门事项 */
-  hotMatters?: {
-    tag?: string;
-    appIds?: string[];
-    moreText?: string;
-    moreColor?: string;
-    moreUrl?: string;
-  };
-  /** 集成办 */
-  integrated?: {
-    tag?: string;
-    appIds?: string[];
-  };
-  /** 热门应用模式 */
-  hotAppsMode?: 'specified' | 'auto';
-  /** 热门应用ID列表 */
-  hotAppIds?: string[];
-  /** 内容背景色 */
-  contentBackground?: string;
-  /** 是否显示页脚 */
-  showFooter?: boolean;
-  /** 页脚配置 */
-  footer?: {
-    quickLinks?: Array<{ label: string; url?: string; anchor?: string }>;
-    supportLinks?: Array<{ label: string; url?: string; anchor?: string }>;
-  };
-  /** 动态统计 */
-  dynamicStats?: Array<{
-    label: string;
-    apiUrl?: string;
-    fallbackValue?: string;
-    unit?: string;
-  }>;
+  /** 渲染层全部配置键（浅层可选展开，嵌套类型原样引用） */
+  logoUrl?: BanShiTongRenderConfig['logoUrl'];
+  systemName?: BanShiTongRenderConfig['systemName'];
+  platformName?: BanShiTongRenderConfig['platformName'];
+  slogan?: BanShiTongRenderConfig['slogan'];
+  intro?: BanShiTongRenderConfig['intro'];
+  sloganColor?: BanShiTongRenderConfig['sloganColor'];
+  introColor?: BanShiTongRenderConfig['introColor'];
+  searchPlaceholder?: BanShiTongRenderConfig['searchPlaceholder'];
+  searchInputColor?: BanShiTongRenderConfig['searchInputColor'];
+  searchPlaceholderColor?: BanShiTongRenderConfig['searchPlaceholderColor'];
+  hotTagsLabel?: BanShiTongRenderConfig['hotTagsLabel'];
+  hotTagsLabelColor?: BanShiTongRenderConfig['hotTagsLabelColor'];
+  hotTagColor?: BanShiTongRenderConfig['hotTagColor'];
+  heroBackground?: BanShiTongHeroBackground;
+  themeCategory?: BanShiTongRenderConfig['themeCategory'];
+  hotMatters?: BanShiTongRenderConfig['hotMatters'];
+  integrated?: BanShiTongRenderConfig['integrated'];
+  hotMattersMoreText?: BanShiTongRenderConfig['hotMattersMoreText'];
+  hotMattersMoreColor?: BanShiTongRenderConfig['hotMattersMoreColor'];
+  hotMattersMoreUrl?: BanShiTongRenderConfig['hotMattersMoreUrl'];
+  hotAppsMode?: BanShiTongRenderConfig['hotAppsMode'];
+  hotAppIds?: BanShiTongRenderConfig['hotAppIds'];
+  contentBackground?: BanShiTongRenderConfig['contentBackground'];
+  showFooter?: BanShiTongRenderConfig['showFooter'];
+  footer?: BanShiTongFooterConfig;
+  progressQueryLabel?: BanShiTongRenderConfig['progressQueryLabel'];
+  progressQueryLabelColor?: BanShiTongRenderConfig['progressQueryLabelColor'];
+  progressQueryPlaceholder?: BanShiTongRenderConfig['progressQueryPlaceholder'];
+  progressQueryPlaceholderColor?: BanShiTongRenderConfig['progressQueryPlaceholderColor'];
+  progressQueryButtonText?: BanShiTongRenderConfig['progressQueryButtonText'];
+  dynamicStats?: BanShiTongRenderConfig['dynamicStats'];
 }
 
 /** 通讯录配置 */

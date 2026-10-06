@@ -31,6 +31,8 @@ import NoticeColumnConfigBlock from './biz-configs/NoticeColumnConfigBlock.vue';
 import SystemAppsConfigBlock from './biz-configs/SystemAppsConfigBlock.vue';
 import QuickEntryConfigBlock from './biz-configs/QuickEntryConfigBlock.vue';
 import CommonMaterialsConfigBlock from './biz-configs/CommonMaterialsConfigBlock.vue';
+// 2026-10-06 chenweihua-批次3：办事通专属配置块（对齐 design/BanShiTongConfig.vue）
+import BanShiTongConfigBlock from './biz-configs/BanShiTongConfigBlock.vue';
 import './biz-configs/config-block.css';
 
 const document = useDocumentStore();
@@ -450,6 +452,10 @@ function patchConfig(patch: Record<string, unknown>) {
     </template>
     <template v-else-if="bizType === 'commonMaterials'">
       <CommonMaterialsConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <!-- ========== 批次3：办事通配置块（2026-10-06 chenweihua） ========== -->
+    <template v-else-if="bizType === 'banShiTong'">
+      <BanShiTongConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
     <!-- 其余业务组件暂无专属设置块，仅展示通用块 -->
 

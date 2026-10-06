@@ -81,7 +81,8 @@ const searchKeyword = ref('');
     </div>
   </section>
 
-  <!-- 动态数据（统计条） -->
+  <!-- 动态数据（统计条）：与 hero 并列的根级区块。Vue3 原生支持多根 Fragment，此处有意保留 -->
+  <!-- eslint-disable-next-line vue/no-multiple-template-root -->
   <section class="bst-stats">
     <div class="bst-container">
       <div class="bst-stats-grid" :style="statsGridStyle">

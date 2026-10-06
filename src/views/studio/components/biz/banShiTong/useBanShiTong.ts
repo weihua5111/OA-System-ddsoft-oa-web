@@ -4,7 +4,7 @@
  * 单一职责 —— 只管「配置合并 / 展示派生 / 动态统计 / 交互动作」，
  * 不含任何模板与样式，供 BanShiTongViewer 及区块子组件复用。
  */
-import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
+import { computed, onBeforeUnmount, shallowRef } from 'vue';
 import { request } from '@/service/request';
 import { useGuard } from '../../../composables/biz/useFetchGuard';
 
@@ -79,6 +79,8 @@ export interface BanShiTongConfig {
   hotMattersMoreText: string;
   hotMattersMoreColor: string;
   hotMattersMoreUrl: string;
+  hotAppsMode: 'recent' | 'specified';
+  hotAppIds: string[];
   contentBackground: string;
   showFooter: boolean;
   footer: BanShiTongFooterConfig;
@@ -92,6 +94,21 @@ export interface BanShiTongConfig {
 
 /* ---------------- 静态模拟数据 ---------------- */
 const CARD_BGS = ['#E7F0FF', '#FDEBE7', '#EAF6F0', '#FDF1DC', '#F1EAFE', '#E7F5F7', '#FCEAF3', '#EAF6EA'];
+
+/**
+ * 20261006-chenweihua
+ * 应用库（与 design/mocks/businessContainer.mockAppList 同源，id 语义一致）。
+ * 供配置面板多选与 viewer 按 id 解析，保证配置数据跨端可复用。
+ */
+export const BST_MOCK_APPS: Array<{ id: string; name: string }> = [
+  { id: '1', name: 'OA办公系统' },
+  { id: '2', name: '企业邮箱' },
+  { id: '3', name: '在线文档' },
+  { id: '4', name: '视频会议' },
+  { id: '5', name: '数据报表' },
+  { id: '6', name: '项目看板' },
+  { id: '7', name: '考勤系统' }
+];
 
 const mockThemes = [
   {
@@ -215,32 +232,47 @@ const mockIntegrated = [
 ];
 
 /* ---------------- 默认配置 ---------------- */
-const PRESET_BG = [
+/** 20261006-chenweihua-首屏预设背景（label/swatch 供配置面板，css 供渲染，单一数据源） */
+export const BST_HERO_PRESETS: Array<{ id: string; label: string; swatch: string; css: string }> = [
   {
     id: 'blue',
+    label: '政务蓝',
+    swatch: 'linear-gradient(135deg, #007eff 0%, #004aff 100%)',
     css: 'radial-gradient(900px 520px at 82% -10%, rgba(124, 96, 255, 0.34), transparent 62%), radial-gradient(760px 460px at 8% 118%, rgba(224, 168, 76, 0.14), transparent 60%), linear-gradient(168deg, #007eff 0%, #004aff 55%, #0066ff 100%)'
   },
   {
     id: 'indigo',
+    label: '靛蓝',
+    swatch: 'linear-gradient(135deg, #5b6cff 0%, #3b1fa8 100%)',
     css: 'radial-gradient(900px 520px at 82% -10%, rgba(167, 139, 255, 0.32), transparent 62%), linear-gradient(168deg, #6c7bff 0%, #3b1fa8 55%, #2a1580 100%)'
   },
   {
     id: 'cyan',
+    label: '青蓝',
+    swatch: 'linear-gradient(135deg, #22d3ee 0%, #0369a1 100%)',
     css: 'radial-gradient(900px 520px at 82% -10%, rgba(34, 211, 238, 0.28), transparent 62%), linear-gradient(168deg, #38bdf8 0%, #0284c7 55%, #0c4a6e 100%)'
   },
   {
     id: 'teal',
+    label: '青绿',
+    swatch: 'linear-gradient(135deg, #2dd4bf 0%, #0f766e 100%)',
     css: 'radial-gradient(900px 520px at 82% -10%, rgba(45, 212, 191, 0.28), transparent 62%), linear-gradient(168deg, #14b8a6 0%, #0f766e 55%, #115e59 100%)'
   },
   {
     id: 'violet',
+    label: '紫韵',
+    swatch: 'linear-gradient(135deg, #a78bfa 0%, #5b21b6 100%)',
     css: 'radial-gradient(900px 520px at 82% -10%, rgba(196, 181, 253, 0.3), transparent 62%), linear-gradient(168deg, #8b5cf6 0%, #5b21b6 55%, #4c1d95 100%)'
   },
   {
     id: 'navy',
+    label: '深蓝',
+    swatch: 'linear-gradient(135deg, #3b82f6 0%, #0f172a 100%)',
     css: 'radial-gradient(900px 520px at 82% -10%, rgba(59, 130, 246, 0.28), transparent 62%), linear-gradient(168deg, #1e40af 0%, #0f172a 60%, #020617 100%)'
   }
 ];
+
+const PRESET_BG = BST_HERO_PRESETS;
 
 const defaultConfig = (): BanShiTongConfig => ({
   logoUrl: '',
@@ -288,6 +320,8 @@ const defaultConfig = (): BanShiTongConfig => ({
   hotMattersMoreText: '查看全部事项',
   hotMattersMoreColor: '#4A33B8',
   hotMattersMoreUrl: '',
+  hotAppsMode: 'recent',
+  hotAppIds: [],
   contentBackground: '#FAF9F6',
   showFooter: true,
   footer: {
@@ -325,6 +359,9 @@ const defaultConfig = (): BanShiTongConfig => ({
     { id: '4', name: '平均办结时长', apiUrl: '', fallbackValue: '3.2天' }
   ]
 });
+
+/** 20261006-chenweihua-默认配置工厂：供配置面板回显默认值（与 viewer 同一来源） */
+export const banShiTongDefaults = defaultConfig();
 
 /** 统计卡片视图（display 为展示文案） */
 interface StatView {
@@ -414,22 +451,53 @@ export function useBanShiTong(props: { config?: Partial<BanShiTongConfig>; inter
   }
 
   /* ---------- 展示数据 ---------- */
-  const displayHotTags = computed(() => ['社保卡申领', '异地就医', '公积金', '营业执照']);
+  /** 20261006-chenweihua-热门标签：指定应用时按应用库 id 解析，否则默认模拟标签（与 design 语义一致） */
+  const displayHotTags = computed(() => {
+    if (cfg.value.hotAppsMode === 'specified' && cfg.value.hotAppIds?.length) {
+      return resolveAppsByIds(cfg.value.hotAppIds).map(a => a.name);
+    }
+    return ['社保卡申领', '异地就医', '公积金', '营业执照'];
+  });
 
-  /** 主题分类：appIds 为空 → 全量 mock */
+  /** 20261006-chenweihua-按 id 解析应用库；与 design resolveAppsByIds 语义一致 */
+  function resolveAppsByIds(ids: string[]) {
+    return BST_MOCK_APPS.filter(a => ids.includes(a.id));
+  }
+
+  /** 主题分类：appIds 为空 → 全量 mock；否则按应用库 id 过滤并映射标题 */
   const displayThemes = computed(() => {
     const ids = cfg.value.themeCategory.appIds || [];
-    return ids.length ? mockThemes.filter((_, i) => ids.includes(String(i + 1))) : mockThemes;
+    if (!ids.length) return mockThemes;
+    return resolveAppsByIds(ids).map((a, i) => ({
+      title: a.name,
+      desc: '在线办理入口',
+      count: '',
+      icon: mockThemes[i % mockThemes.length].icon
+    }));
   });
 
   const displayHotCards = computed(() => {
     const ids = cfg.value.hotMatters.appIds || [];
-    return ids.length ? mockHotCards.filter((_, i) => ids.includes(String(i + 1))) : mockHotCards;
+    if (!ids.length) return mockHotCards;
+    return resolveAppsByIds(ids).map((a, i) => ({
+      title: a.name,
+      tag: '办事应用',
+      provider: '在线服务',
+      rate: '可办理',
+      price: '在线',
+      priceHint: '办理',
+      bg: CARD_BGS[i % CARD_BGS.length]
+    }));
   });
 
   const displayIntegrated = computed(() => {
     const ids = cfg.value.integrated.appIds || [];
-    return ids.length ? mockIntegrated.filter((_, i) => ids.includes(String(i + 1))) : mockIntegrated;
+    if (!ids.length) return mockIntegrated;
+    return resolveAppsByIds(ids).map((a, i) => ({
+      title: a.name,
+      desc: '跨部门联办入口，材料一次提交。',
+      foot: mockIntegrated[i % mockIntegrated.length].foot
+    }));
   });
 
   /* ---------- 动态统计（AbortController 并发取消） ---------- */
@@ -460,25 +528,29 @@ export function useBanShiTong(props: { config?: Partial<BanShiTongConfig>; inter
    * 外部非 R 格式接口会 reject 进入 catch，fallback 兜底，不抛错。
    * 竞态防护：新调用自动丢弃旧调用结果。
    */
+  /** 20261006-chenweihua-单条统计拉取：空 URL / 已中止直接跳过；失败保留 fallback，不影响其他条 */
+  async function fetchStat(s: BanShiTongDynamicStat, next: StatView[], signal: AbortSignal) {
+    const url = (s.apiUrl || '').trim();
+    if (!url || signal.aborted) return;
+    try {
+      const res = await request<string>({ url, method: 'get', signal, skipGlobalError: true });
+      if (signal.aborted) return;
+      const idx = next.findIndex(v => v.id === s.id);
+      if (idx < 0) return;
+      next[idx] = { ...next[idx], display: parseStatValue(res, s.fallbackValue) };
+    } catch {
+      if (signal.aborted) return;
+      // 单条失败保留 fallback，不影响其他条
+    }
+    displayStats.value = next.slice();
+  }
+
   function loadStats() {
     guard.run(async signal => {
       const list = cfg.value.dynamicStats || [];
       const next: StatView[] = list.map(s => ({ id: s.id, name: s.name, display: s.fallbackValue }));
-      for (const s of list) {
-        const url = (s.apiUrl || '').trim();
-        if (!url || signal.aborted) continue;
-        try {
-          const res = await request<string>({ url, method: 'get', signal, skipGlobalError: true });
-          if (signal.aborted) continue;
-          const idx = next.findIndex(v => v.id === s.id);
-          if (idx < 0) continue;
-          next[idx] = { ...next[idx], display: parseStatValue(res, s.fallbackValue) };
-        } catch (err) {
-          if (signal.aborted) break;
-          // 单条失败保留 fallback，不影响其他条
-        }
-        displayStats.value = next.slice();
-      }
+      // 逐条顺序拉取：then 链串联避免并发请求风暴，同时保住竞态取消语义
+      await list.reduce<Promise<void>>((chain, s) => chain.then(() => fetchStat(s, next, signal)), Promise.resolve());
       displayStats.value = next.slice();
       return next;
     });
@@ -490,9 +562,10 @@ export function useBanShiTong(props: { config?: Partial<BanShiTongConfig>; inter
     if (root) root.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   function onDemo(msg: string) {
-    if (!props.interactive) return;
     // 演示态：预览可点，画布编辑只看效果；此处不弹窗，保持安静
-    void msg;
+    if (props.interactive) {
+      String(msg);
+    }
   }
   function onHotMattersMore() {
     const url = (cfg.value.hotMattersMoreUrl || '').trim();
