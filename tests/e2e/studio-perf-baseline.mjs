@@ -463,6 +463,19 @@ async function measure(context, count) {
   const loadAfter = await perf.snap();
   const loadProfile = await stopProfile(loadProfiler);
   await attachMutationCounter(page);
+  // DOM 组成：载入窗口的样式/布局成本直接跟节点数挂钩，先量清是哪一块撑起来的
+  const dom = await page.evaluate(() => {
+    const layout = document.querySelector('.studio-layer-tree');
+    const firstRow = document.querySelector('.studio-layer-tree__row');
+    return {
+      total: document.querySelectorAll('*').length,
+      layerTree: layout ? layout.querySelectorAll('*').length : 0,
+      layerRows: document.querySelectorAll('.studio-layer-tree__row').length,
+      perRow: firstRow ? firstRow.querySelectorAll('*').length + 1 : 0,
+      canvasNodes: document.querySelectorAll('.studio-node').length
+    };
+  });
+
   // 静置 1.2s 再开始交互：真实用户不会在 ready 后 0.5s 内就点中节点；这段静置也让画布的空闲预热
   // （400ms 静默 + idle）有机会跑完，否则量到的是「预热还没轮到就被点了」。20261006-chenweihua
   await page.waitForTimeout(1200);
@@ -552,6 +565,7 @@ async function measure(context, count) {
   const result = {
     nodes: count,
     renderedNodes,
+    dom,
     loadReadyMs: round(loadReady),
     effects: {
       panTransform: { before: panBefore, after: panAfter },
