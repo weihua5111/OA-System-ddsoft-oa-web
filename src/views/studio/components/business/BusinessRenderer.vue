@@ -11,20 +11,19 @@
  */
 import { computed, defineAsyncComponent } from 'vue';
 import type { BusinessComponentConfig, BusinessContentType } from '../../types/business';
-
 // 同步加载小组件（< 300行）
-import UserInfoOneViewer from './viewers/UserInfoOneViewer.vue';
-import UserInfoTwoViewer from './viewers/UserInfoTwoViewer.vue';
-import UserInfoThreeViewer from './viewers/UserInfoThreeViewer.vue';
-import QuickAppViewer from './viewers/QuickAppViewer.vue';
-import QuickApp2Viewer from './viewers/QuickApp2Viewer.vue';
-import QuickApp3Viewer from './viewers/QuickApp3Viewer.vue';
-import RecentAppViewer from './viewers/RecentAppViewer.vue';
-import AffairsTopicViewer from './viewers/AffairsTopicViewer.vue';
-import CarouselViewer from './viewers/CarouselViewer.vue';
-import AppViewer from './viewers/AppViewer.vue';
-import ArticleViewer from './viewers/ArticleViewer.vue';
-import SearchViewer from './viewers/SearchViewer.vue';
+import UserInfoOneViewer from '../biz/userInfo/UserInfoOneViewer.vue';
+import UserInfoTwoViewer from '../biz/userInfo/UserInfoTwoViewer.vue';
+import UserInfoThreeViewer from '../biz/userInfo/UserInfoThreeViewer.vue';
+import QuickAppViewer from '../biz/quickApp/QuickAppViewer.vue';
+import QuickApp2Viewer from '../biz/quickApp2/QuickApp2Viewer.vue';
+import QuickApp3Viewer from '../biz/quickApp3/QuickApp3Viewer.vue';
+import RecentAppViewer from '../biz/recentApp/RecentAppViewer.vue';
+import AffairsTopicViewer from '../biz/affairsTopic/AffairsTopicViewer.vue';
+import CarouselViewer from '../biz/carousel/CarouselViewer.vue';
+import AppViewer from '../biz/app/AppViewer.vue';
+import ArticleViewer from '../biz/articleList/ArticleListViewer.vue';
+import SearchViewer from '../biz/search/SearchViewer.vue';
 
 const props = withDefaults(defineProps<Props>(), {
   config: () => ({ type: 'businessContainer' }),
@@ -32,16 +31,20 @@ const props = withDefaults(defineProps<Props>(), {
   height: 200,
   interactive: false
 });
+
 // 异步加载大组件（>= 300行），减少首屏负担
-const LayoutContainerViewer = defineAsyncComponent(() => import('./viewers/LayoutContainerViewer.vue'));
-const FolderViewer = defineAsyncComponent(() => import('./viewers/FolderViewer.vue'));
-const BanShiTongViewer = defineAsyncComponent(() => import('./viewers/BanShiTongViewer.vue'));
-const BusinessPanelViewer = defineAsyncComponent(() => import('./viewers/BusinessPanelViewer.vue'));
-const ProcessStartViewer = defineAsyncComponent(() => import('./viewers/ProcessStartViewer.vue'));
-const AddressBookViewer = defineAsyncComponent(() => import('./viewers/AddressBookViewer.vue'));
-const AddressBook2Viewer = defineAsyncComponent(() => import('./viewers/AddressBook2Viewer.vue'));
-const AddressBook3Viewer = defineAsyncComponent(() => import('./viewers/AddressBook3Viewer.vue'));
-const AffairsPlatformNavViewer = defineAsyncComponent(() => import('./viewers/AffairsPlatformNavViewer.vue'));
+const LayoutContainerViewer = defineAsyncComponent(() => import('../biz/layoutContainer/LayoutContainerViewer.vue'));
+const FolderViewer = defineAsyncComponent(() => import('../biz/folder/FolderViewer.vue'));
+const BanShiTongViewer = defineAsyncComponent(() => import('../biz/banShiTong/BanShiTongViewer.vue'));
+const BusinessPanelViewer = defineAsyncComponent(() => import('../biz/businessPanel/BusinessPanelViewer.vue'));
+const ProcessStartViewer = defineAsyncComponent(() => import('../biz/processStart/ProcessStartViewer.vue'));
+const AddressBookViewer = defineAsyncComponent(() => import('../biz/addressBook/AddressBookViewer.vue'));
+const AddressBook2Viewer = defineAsyncComponent(() => import('../biz/addressBook2/AddressBook2Viewer.vue'));
+const AddressBook3Viewer = defineAsyncComponent(() => import('../biz/addressBook3/AddressBook3Viewer.vue'));
+const AffairsPlatformNavViewer = defineAsyncComponent(
+  () => import('../biz/affairsPlatformNav/AffairsPlatformNavViewer.vue')
+);
+const FlowReportViewer = defineAsyncComponent(() => import('../biz/flowReport/FlowReportViewer.vue'));
 
 interface Props {
   /** 业务组件类型 */
@@ -92,6 +95,7 @@ const VIEWER_MAP: Record<string, unknown> = {
   // 业务组件 - 流程/面板
   businessPanel: BusinessPanelViewer,
   processStart: ProcessStartViewer,
+  flowReport: FlowReportViewer,
   // 办事通
   banShiTong: BanShiTongViewer
 };
@@ -100,6 +104,7 @@ const VIEWER_MAP: Record<string, unknown> = {
 const currentViewer = computed(() => {
   const viewer = VIEWER_MAP[props.type];
   if (!viewer) {
+    // eslint-disable-next-line no-console
     console.warn(`[BusinessRenderer] 未实现的组件类型: ${props.type}`);
     return null;
   }
@@ -108,6 +113,7 @@ const currentViewer = computed(() => {
 </script>
 
 <template>
+  <!-- eslint-disable-next-line vue/no-static-inline-styles -->
   <div class="business-renderer" :style="{ width: width + 'px', height: height + 'px' }">
     <!-- 业务容器：递归渲染子内容 -->
     <template v-if="type === 'businessContainer'">
@@ -119,13 +125,7 @@ const currentViewer = computed(() => {
 
     <!-- 页面：iframe 嵌入 -->
     <template v-else-if="type === 'page'">
-      <iframe
-        v-if="config?.url"
-        :src="config.url"
-        class="page-iframe"
-        :style="{ width: '100%', height: '100%', border: 'none' }"
-        sandbox="allow-scripts allow-same-origin"
-      />
+      <iframe v-if="config?.url" :src="config.url" class="page-iframe" sandbox="allow-scripts allow-same-origin" />
       <div v-else class="placeholder">请配置页面 URL</div>
     </template>
 
@@ -161,5 +161,8 @@ const currentViewer = computed(() => {
 
 .page-iframe {
   display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
 }
 </style>
