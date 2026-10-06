@@ -5,6 +5,8 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
 interface Task {
   id: number;
@@ -27,6 +29,8 @@ interface TaskForm {
 }
 interface TaskPanel1Config {
   title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   bgColor?: string;
 }
 
@@ -38,6 +42,10 @@ const props = withDefaults(
   }>(),
   { width: 640, height: 520 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
 
 const searchKeyword = ref('');
 const projectFilter = ref('');
@@ -209,12 +217,18 @@ function saveTask() {
   }
   showDialog.value = false;
 }
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
+}
 </script>
 
 <template>
   <div class="tp1" :style="rootStyle">
     <div class="tp1__header">
-      <h4 class="tp1__title">{{ title }}</h4>
+      <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
       <div class="tp1__header-actions">
         <input v-model="searchKeyword" class="tp1__search" type="text" placeholder="搜索任务" />
         <button class="tp1__primary" type="button" @click="openCreate">新建任务</button>
@@ -334,21 +348,19 @@ function saveTask() {
 .tp1__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   padding: 12px 16px;
   border-bottom: 1px solid #eee;
   gap: 8px;
 }
-.tp1__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
+.tp1__header :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
 }
 .tp1__header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 .tp1__search {
   width: 160px;

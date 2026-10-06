@@ -5,6 +5,8 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
 interface Member {
   name: string;
@@ -32,8 +34,8 @@ interface ProjectForm {
 }
 interface ProjectPanelConfig {
   title?: string;
-  moreText?: string;
-  showMore?: boolean;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   bgColor?: string;
 }
 
@@ -45,6 +47,10 @@ const props = withDefaults(
   }>(),
   { width: 720, height: 560 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
 
 const types = [
   { key: 'development', label: '研发' },
@@ -135,8 +141,6 @@ const allProjects = ref<Project[]>([
 ]);
 
 const title = computed(() => props.config?.title || '项目管理');
-const moreText = computed(() => props.config?.moreText || '更多');
-const showMore = computed(() => props.config?.showMore ?? true);
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
   height: `${props.height}px`,
@@ -205,18 +209,20 @@ function saveProject() {
   }
   showDialog.value = false;
 }
-function handleMore() {
-  /* 预留：跳转项目管理页 */
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 </script>
 
 <template>
   <div class="pp" :style="rootStyle">
     <div class="pp__header">
-      <h4 class="pp__title">{{ title }}</h4>
+      <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
       <div class="pp__header-actions">
         <button class="pp__primary" type="button" @click="openCreate">新建项目</button>
-        <button v-if="showMore" class="pp__more" type="button" @click="handleMore">{{ moreText }} ›</button>
       </div>
     </div>
     <div class="pp__body">
@@ -405,11 +411,28 @@ function handleMore() {
 .pp__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   padding: 12px 16px;
-  background: #fff;
   border-bottom: 1px solid #eee;
   gap: 8px;
+}
+.pp__header :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
+}
+.pp__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.pp__primary {
+  padding: 5px 12px;
+  border: none;
+  border-radius: 4px;
+  background: #409eff;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
 }
 .pp__title {
   margin: 0;

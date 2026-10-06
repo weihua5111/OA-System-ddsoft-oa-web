@@ -5,6 +5,8 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
 interface Task {
   id: number;
@@ -25,8 +27,8 @@ interface TaskForm {
 }
 interface TaskPanel2Config {
   title?: string;
-  moreText?: string;
-  showMore?: boolean;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   bgColor?: string;
 }
 
@@ -38,6 +40,10 @@ const props = withDefaults(
   }>(),
   { width: 720, height: 520 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
 
 const assigneeColors: Record<string, string> = {
   张三: '#409EFF',
@@ -150,8 +156,6 @@ const taskForm = ref<TaskForm>({
 });
 
 const title = computed(() => props.config?.title || '任务看板');
-const moreText = computed(() => props.config?.moreText || '更多');
-const showMore = computed(() => props.config?.showMore ?? true);
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
   height: `${props.height}px`,
@@ -196,18 +200,20 @@ function confirmMove() {
   }
   showMove.value = false;
 }
-function handleMore() {
-  /* 预留：跳转任务看板页 */
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 </script>
 
 <template>
   <div class="tp2" :style="rootStyle">
     <div class="tp2__header">
-      <h4 class="tp2__title">{{ title }}</h4>
+      <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
       <div class="tp2__header-actions">
         <button class="tp2__primary" type="button" @click="openCreate">新建任务</button>
-        <button v-if="showMore" class="tp2__more" type="button" @click="handleMore">{{ moreText }} ›</button>
       </div>
     </div>
     <div class="tp2__board">
@@ -320,21 +326,19 @@ function handleMore() {
 .tp2__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   padding: 12px 16px;
   border-bottom: 1px solid #eee;
   gap: 8px;
 }
-.tp2__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
+.tp2__header :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
 }
 .tp2__header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 .tp2__primary {
   padding: 5px 12px;
@@ -342,13 +346,6 @@ function handleMore() {
   border-radius: 4px;
   background: #409eff;
   color: #fff;
-  font-size: 12px;
-  cursor: pointer;
-}
-.tp2__more {
-  border: none;
-  background: none;
-  color: #409eff;
   font-size: 12px;
   cursor: pointer;
 }
