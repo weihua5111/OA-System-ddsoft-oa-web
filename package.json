@@ -44,6 +44,8 @@
     "build:test": "vite build --mode test",
     "check:studio-docs": "vitest run src/views/studio/core/docCodeSync.spec.ts",
     "check:sfc-syntax": "node scripts/check-sfc-syntax.mjs",
+    "check:type-baseline": "node scripts/check-type-baseline.mjs",
+    "check:type-baseline:write": "node scripts/check-type-baseline.mjs --write",
     "cleanup": "sa cleanup",
     "commit": "sa git-commit",
     "commit:zh": "sa git-commit -l=zh-cn",
@@ -70,6 +72,7 @@
     "test:ui": "vitest --ui",
     "test:watch": "vitest",
     "typecheck": "node --max-old-space-size=24576 ./node_modules/vue-tsc/bin/vue-tsc.js --noEmit --skipLibCheck",
+    "typecheck:full": "node scripts/check-type-baseline.mjs",
     "update-pkg": "sa update-pkg"
   },
   "dependencies": {
