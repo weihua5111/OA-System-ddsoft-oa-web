@@ -10,9 +10,11 @@
  *      画布跟手读的是本 store 的 live；切页、加载时从新页抄回来，避免缩放跳回 100%。
  *   2. 换算全部走 core/coords.ts 的纯函数，这里不重复实现公式，
  *      也不直接读 DOM：容器矩形由调用方传入（否则单测无法驱动）。
- *   3. 画布读的是本 store 的 live 视图。平移/缩放先改它；松手立刻 markStruct 标脏，
- *      让自动保存（及 pagehide flush）能把视口落库。拖动过程中不能每帧 markStruct：
- *      那会抬高 document.version，所有节点按 revision 重画，空格平移就会一顿一顿。
+ *   3. 画布读的是本 store 的 live 视图。平移/缩放先改它，松手交给 apply 落帧。
+ *      视口是瞬态，不进 document.version：一标脏就带出整页节点重画、三个空间索引重建、
+ *      间距标记重算、图层面板重建和一轮整页 PUT —— 2000 节点滚轮缩放实测每刻度约 98ms，
+ *      大头全在这些与视口无关的重算上。持久化只走 view_session（500ms 防抖 +
+ *      pagehide keepalive 补发），载入时由 useDocumentSession 拉回。20261006-chenweihua
  *   4. 同一帧里的多次 apply 合成一次写入（rAF）。
  *   5. 后台通时视口读写全部走后台（视图为止，文档 35 §7 后台优先）：
  *      localStorage 仅在本地草稿模式（后端不可达）作为离线草稿使用；
@@ -51,8 +53,8 @@ let remoteTimer: ReturnType<typeof setTimeout> | null = null;
  *
  * 防抖 500ms：同一窗口内同页的连续变更合并，只发各页最新值；
  * 跨页变更各走各的槽位，一次窗口到期把各页最新值一并发出。
- * 写失败不落本地副本：视口已同步写进 page.view 并标脏，由文档 autosave
- * 随文档一起落库，这是唯一的持久化通路。20261002-chenweihua
+ * 写失败不落本地副本：视口已同步写进内存里的 page.view，之后任何一次内容保存都会带上它；
+ * 视口自己只由本表的防抖写与 pagehide 补发两条通路承载。20261002-chenweihua
  */
 function scheduleViewSessionBackendSave(projectId: string, pageId: string, view: ViewState): void {
   if (!projectId || !pageId) return;
@@ -76,9 +78,8 @@ let pageHideBound = false;
  * 页面卸载兜底：把防抖窗口内尚未发出的待发视口 keepalive 补发后台。
  *
  * 视口不落 localStorage，500ms 防抖窗口内关页面会让最后一批丢在内存里；
- * keepalive fetch 保证页面销毁后仍发出。网络不可达时静默：视口已同步写入
- * page.view 并 markStruct，文档侧 autosave 的 pagehide flush 会把 view
- * 随文档落库，是另一路保险。
+ * keepalive fetch 保证页面销毁后仍发出。网络不可达时静默 —— 视口不改文档版本，
+ * 文档侧不会再兜一次，这条补发就是防抖窗口内关页面唯一的保险。
  * 2026-10-01 chenweihua
  */
 function bindViewportPageHideFlush(): void {
@@ -116,8 +117,6 @@ export const useViewportStore = defineStore('studio-viewport', () => {
 
   /** 本帧尚未落下去的视图。同一帧多次平移要叠在它上面，不能叠在旧 live 上。 */
   let pending: ViewState | null = null;
-  /** 本帧落库是否 markStruct；导图跟进可传 false 避免二次全量重绘。20260923-chenweihua */
-  let pendingPersist = true;
   /**
    * 拖动中的视图。不进响应式：一写 live，画布组件就会整页重绘。
    * 20260921-chenweihua
@@ -167,28 +166,16 @@ export const useViewportStore = defineStore('studio-viewport', () => {
   );
 
   /**
-   * 松手后立刻 flush 文档的钩子（由 useDocumentSession 注册）。
+   * 视口提交：只写后台 view_session（500ms 防抖合并），不抬 document.version。
    *
-   * 放在 store 内部而不是模块级：单测每个用例都新建 pinia，
-   * 模块级变量会跨用例残留，注册方与清理方对不上。
-   */
-  let persistHook: (() => void) | null = null;
-
-  function setPersistHook(hook: (() => void) | null): void {
-    persistHook = hook;
-  }
-
-  /**
-   * 视口写入 page.view 后立刻 markStruct：标脏给自动保存。
-   * 持久化固定走后台（文档 35 §7：后台通时禁 localStorage），500ms 防抖合并，
-   * 写失败不改本机值也不留本地副本。20260922-chenweihua /
-   * 20260930 增加后台同步 / 20261002 去掉本地草稿分支
+   * page.view 仍在内存里更新：之后任何一次内容保存都会带上最新视口。视口本身由
+   * view_session 落库、载入时由 useDocumentSession 拉回，跨刷新与跨设备都不丢，
+   * 原来那条「标脏 + 整页 PUT」的路因此整条去掉（见文件头约束 3）。
+   * 20260922-chenweihua / 20260930 增加后台同步 / 20261002 去掉本地草稿分支 /
+   * 20261006 去掉标脏与整页保存
    */
   function persistView(pageId: string, value: ViewState) {
-    const projectId = document.doc?.id ?? '';
-    scheduleViewSessionBackendSave(projectId, pageId, value);
-    document.markStruct();
-    persistHook?.();
+    scheduleViewSessionBackendSave(document.doc?.id ?? '', pageId, value);
   }
 
   /** 本帧已经叠过、还没画上去的视图。拖动中的 gesture 优先，避免缩放把平移盖掉。 */
@@ -213,7 +200,7 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     gesture = { x: next.x, y: next.y, zoom: next.zoom };
   }
 
-  /** 松手或滚轮停住：把临时视图交回 live，并立刻标脏落库。 */
+  /** 松手或滚轮停住：把临时视图交回 live，并立刻写一次后台视口（不标脏）。 */
   function commitPreview() {
     const value = gesture;
     if (!value) return;
@@ -228,24 +215,17 @@ export const useViewportStore = defineStore('studio-viewport', () => {
 
   /**
    * 写入当前页，并让画布在下一帧跟上。
-   * persist:false 时只改 live/page.view + session，不 markStruct（导图 Tab 跟进用）。
-   * 20260923-chenweihua
+   * 视口不再分「标脏 / 不标脏」两条路（见 persistView）：进 live 的同一帧写一次后台视口。
+   * 20260923-chenweihua / 20261006 去掉 persist 选项
    */
-  function apply(next: ViewState, opts?: { persist?: boolean }) {
+  function apply(next: ViewState) {
     gesture = null;
     pending = { x: next.x, y: next.y, zoom: next.zoom };
-    if (opts?.persist === false) {
-      if (!frame) pendingPersist = false;
-    } else {
-      pendingPersist = true;
-    }
     if (frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
       const value = pending;
-      const doPersist = pendingPersist;
       pending = null;
-      pendingPersist = true;
       if (!value) return;
       const page = document.currentPage;
       if (page) page.view = { x: value.x, y: value.y, zoom: value.zoom };
@@ -253,13 +233,7 @@ export const useViewportStore = defineStore('studio-viewport', () => {
       if (cur.x === value.x && cur.y === value.y && cur.zoom === value.zoom) return;
       live.value = { x: value.x, y: value.y, zoom: value.zoom };
       if (!page) return;
-      if (doPersist) {
-        persistView(page.id, live.value);
-      } else {
-        // persist:false（导图跟进）不改文档版本、不标脏，但视口仍要写后台：
-        // 500ms 防抖合并，写失败落草稿待下次载入补推。20261001-chenweihua
-        scheduleViewSessionBackendSave(document.doc?.id ?? '', page.id, live.value);
-      }
+      persistView(page.id, live.value);
     });
   }
 
@@ -270,7 +244,6 @@ export const useViewportStore = defineStore('studio-viewport', () => {
   function hydrateFromDocument() {
     gesture = null;
     pending = null;
-    pendingPersist = true;
     const next = pageView();
     if (!next) {
       live.value = { ...DEFAULT_VIEW };
@@ -324,10 +297,10 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     zoomTo(percentToZoom(percent), size.value.width / 2, size.value.height / 2);
   }
 
-  /** 平移。dx/dy 是屏幕像素。persist:false 不抬 document.version。20260923-chenweihua */
-  function panBy(dx: number, dy: number, opts?: { persist?: boolean }) {
+  /** 平移。dx/dy 是屏幕像素。20260923-chenweihua */
+  function panBy(dx: number, dy: number) {
     const current = draft();
-    apply({ x: current.x + dx, y: current.y + dy, zoom: current.zoom }, opts);
+    apply({ x: current.x + dx, y: current.y + dy, zoom: current.zoom });
   }
 
   /** 把整块画布适配进视口（首次进入画布时使用）。尺寸未就绪时跳过，避免算出 NaN */
@@ -371,12 +344,12 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     else if (right > size.value.width - padScreen) dx = size.value.width - padScreen - right;
     if (top < padScreen) dy = padScreen - top;
     else if (bottom > size.value.height - padScreen) dy = size.value.height - padScreen - bottom;
-    if (dx !== 0 || dy !== 0) panBy(dx, dy, { persist: false });
+    if (dx !== 0 || dy !== 0) panBy(dx, dy);
     return true;
   }
 
   /**
-   * 世界矩形若不在视口内，仅平移（不改 zoom、不 markStruct）。
+   * 世界矩形若不在视口内，仅平移（不改 zoom、不抬文档版本）。
    * size 未就绪时 rAF 再试一次。20260923-chenweihua
    */
   function ensureWorldRectVisible(rect: Rect, padScreen = 48) {
@@ -411,7 +384,6 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     commitPreview,
     isPreviewing,
     hydrateFromDocument,
-    setPersistHook,
     centerOn,
     ensureWorldRectVisible,
     fitToCanvas,

@@ -1,9 +1,9 @@
 /**
- * 平移要跟手，不能每帧抬高文档版本；松手必须立刻标脏并按模式持久化。
+ * 平移要跟手，不能每帧抬高文档版本；视口全程不进 document.version（标脏会带出整页重算）。
  *
  * 视口只走后台防抖写；失败不改本机值、不落任何本地副本 ——
- * 持久化另有 page.view 随文档 autosave 落库这一路。
- * 20260921-chenweihua / 20260922 立刻 markStruct
+ * page.view 只在内存里更新，视口落库全靠 view_session 这一路。
+ * 20260921-chenweihua / 20260922 markStruct（20261006 去掉）
  * 20260930-chenweihua：mock 三个后台客户端 —— document store 启动
  * 会拉后台偏好，viewport 平移停止会防抖写视口，单测不碰真实网络。
  * 20261002-chenweihua：本地草稿整体下线，视口不再留 localStorage 副本。
@@ -84,7 +84,7 @@ describe('viewport pan', () => {
     vi.useRealTimers();
   });
 
-  it('同一帧多次平移要累加；落帧后写 page.view 并标脏（只走后台，不落本地副本）', async () => {
+  it('同一帧多次平移要累加；落帧后写 page.view 但不标脏（只走后台，不落本地副本）', async () => {
     const document = useDocumentStore();
     const viewport = useViewportStore();
     const pageId = document.currentPage!.id;
@@ -98,7 +98,8 @@ describe('viewport pan', () => {
     expect(viewport.view.x).toBe(40);
     expect(viewport.view.y).toBe(45);
     expect(document.currentPage?.view).toEqual({ x: 40, y: 45, zoom: 1 });
-    expect(document.version).toBeGreaterThan(version);
+    // 视口不改文档版本：以前这里会递增，连带整页重画/索引重建/整页 PUT，性能白花的
+    expect(document.version).toBe(version);
     // 防抖窗口内还没发出，发出后也不落盘：视口数据只存在于内存与后台
     expect(localStorage.length).toBe(0);
     expect(studioViewSessionHttp.saveViewSession).not.toHaveBeenCalled();
@@ -112,7 +113,7 @@ describe('viewport pan', () => {
     });
   });
 
-  it('拖动中的预览不改 view；松手一次写入并立刻 markStruct（不落本地副本）', async () => {
+  it('拖动中的预览不改 view；松手一次写入但不标脏（不落本地副本）', async () => {
     const document = useDocumentStore();
     const viewport = useViewportStore();
     const pageId = document.currentPage!.id;
@@ -127,7 +128,7 @@ describe('viewport pan', () => {
     viewport.commitPreview();
     expect(viewport.view).toEqual({ x: 20, y: 9, zoom: 1 });
     expect(document.currentPage?.view).toEqual({ x: 20, y: 9, zoom: 1 });
-    expect(document.version).toBeGreaterThan(version);
+    expect(document.version).toBe(version);
     expect(viewport.isPreviewing()).toBe(false);
     expect(localStorage.length).toBe(0);
 

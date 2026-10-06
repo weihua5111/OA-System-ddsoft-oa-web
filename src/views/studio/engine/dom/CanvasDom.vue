@@ -1089,6 +1089,28 @@ watch(
   }
 );
 
+/**
+ * 缩放停稳后重算一次选中辅助标记。
+ *
+ * 「近乎等高宽」的判定阈值按屏幕像素给（SIZE_MATCH_THRESHOLD_SCREEN / zoom，见 constants.ts），
+ * 缩放改了阈值，标记集合就得重算 —— 以前靠视口提交抬 document.version 顺带刷新，
+ * 现在视口不再标脏，这条得自己补。滚轮缩放一帧一个 zoom，所以等停稳再算，不停在每帧上；
+ * 平移不改阈值，走上面的 requestSnapDraw 跟着重画即可。20261006-chenweihua
+ */
+const ZOOM_MARK_SETTLE_MS = 80;
+let zoomMarkTimer = 0;
+
+watch(
+  () => viewport.view.zoom,
+  () => {
+    if (zoomMarkTimer) window.clearTimeout(zoomMarkTimer);
+    zoomMarkTimer = window.setTimeout(() => {
+      zoomMarkTimer = 0;
+      scheduleSelectionRefresh();
+    }, ZOOM_MARK_SETTLE_MS);
+  }
+);
+
 /** 多选拖拽：用 transient 里的成员起始快照建会话 */
 function beginDragSession() {
   snapSession = true;
@@ -2778,6 +2800,8 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   cancelPendingRefresh();
+  if (zoomMarkTimer) window.clearTimeout(zoomMarkTimer);
+  zoomMarkTimer = 0;
   clearPanPaint();
   stopRenderBatch();
   if (peerCursorRaf) {

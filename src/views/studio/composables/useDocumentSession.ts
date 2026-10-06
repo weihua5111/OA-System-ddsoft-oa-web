@@ -23,7 +23,7 @@
  *   7. 20260924-chenweihua（D19.14）：打开只拉当前页详情，其余页壳懒水合；骨架屏替代纯文案。
  */
 
-import { computed, onScopeDispose, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { useAuthStore } from '@/store/modules/auth';
 import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH } from '../core/constants';
@@ -216,8 +216,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   /**
    * 载入后整合视口（文档 35 §7：后台通时视口数据源是后台，禁 localStorage）。
    *
-   * 文档 page.view 即最近一次随文档保存的后台视口；再对当前页拉一次 view_session
-   * （协作跳过整页 PUT 时它比文档里旧 view 新）。
+   * 文档 page.view 是随文档保存下来的那份视口；view_session 才是平移/缩放实时写的那份，
+   * 所以每次载入都拿它覆盖一次当前页（无记录时维持文档 view）。
    * 当前页只拉一次：视口是瞬态，非当前页切到时由文档 view 兜底，避免每页一次请求。
    * 20260922-chenweihua / 20261001 后台优先 / 20261002 去掉本地草稿补推
    */
@@ -230,9 +230,9 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
   /**
    * 在线加载后把当前页视口从后台 view_session 表还原。
-   * 正常路径下视口随文档自动保存（page.view 已是最新）；这条只兜协作会话
-   * （整页 PUT 被跳过，view_session 防抖写仍在进行）的刷新回退。
-   * 拉到即覆盖，拉不到（无记录/失败）维持文档 view，静默。
+   *
+   * 视口提交只写这里（不标脏、不随整页 PUT 落库），所以这条不是兜底而是主通路：
+   * 拉到即覆盖 page.view，拉不到（无记录/失败）维持文档 view，静默。
    */
   function restoreCurrentViewFromBackend(projectId: string): void {
     const doc = documentStore.doc;
@@ -664,16 +664,9 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     }
   });
 
-  // 平移/缩放松手后立刻 flush：不等防抖，刷新前尽量落库。协作中跳过 PUT。20260922-chenweihua
-  const viewportStore = useViewportStore();
-  viewportStore.setPersistHook(() => {
-    const page = documentStore.currentPage;
-    if (!page) return;
-    dirtyPageIds.add(page.id);
-    if (collabConnected.value) return;
-    autosave.flush().catch(() => undefined);
-  });
-  onScopeDispose(() => viewportStore.setPersistHook(null));
+  // 20261006-chenweihua：原先此处注册视口「松手即 flush 整页」的钩子。视口不再抬
+  // document.version（见 stores/viewport.ts 的 persistView），这份整页 flush 随之取消：
+  // 平移/缩放只写 view_session，内容保存不再被视口带动。
 
   function dismissPeerSaveNotice(): void {
     peerSaveNotice.value = '';
