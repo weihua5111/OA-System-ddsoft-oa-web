@@ -21,6 +21,7 @@ import AppConfigBlock from './biz-configs/AppConfigBlock.vue';
 import FolderConfigBlock from './biz-configs/FolderConfigBlock.vue';
 import MenuConfigBlock from './biz-configs/MenuConfigBlock.vue';
 import LayoutContainerConfigBlock from './biz-configs/LayoutContainerConfigBlock.vue';
+import TitleConfigBlock from './biz-configs/TitleConfigBlock.vue';
 import './biz-configs/config-block.css';
 
 const document = useDocumentStore();
@@ -417,6 +418,9 @@ function patchConfig(patch: Record<string, unknown>) {
       <LayoutContainerConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
     <!-- 其余业务组件暂无专属设置块，仅展示通用块 -->
+
+    <!-- 通用标题栏高级配置（所有组件共享） -->
+    <TitleConfigBlock :config="firstConfig" @commit="patchConfig" />
   </section>
 </template>
 
