@@ -87,6 +87,30 @@ describe('core/savePatch buildNodePatch', () => {
     expect(buildNodePatch(prev, curr).mode).toBe('full');
   });
 
+  it('仅视口变化不回退：patch 带 view，upserts/deletes 均空', () => {
+    const prev = content([node('a')], { view: { x: 0, y: 0, zoom: 1 } });
+    const curr = content([node('a')], { view: { x: 10, y: 20, zoom: 3 } });
+    const patch = assertPatch(buildNodePatch(prev, curr));
+    expect(patch.upserts).toEqual([]);
+    expect(patch.deletes).toEqual([]);
+    expect(patch.view).toEqual({ x: 10, y: 20, zoom: 3 });
+  });
+
+  it('视口与节点同变：patch 同时携带变更节点与新视口', () => {
+    // 两节点只改一个：避开 FULL_COVERAGE_THRESHOLD（单节点页改唯一节点即全量，回退 full 是既有设计）
+    const prev = content([node('a'), node('b')], { view: { x: 0, y: 0, zoom: 1 } });
+    const curr = content([node('a', 10), node('b')], { view: { x: 10, y: 20, zoom: 3 } });
+    const patch = assertPatch(buildNodePatch(prev, curr));
+    expect(patch.upserts).toHaveLength(1);
+    expect(patch.view).toEqual({ x: 10, y: 20, zoom: 3 });
+  });
+
+  it('视口有变但当前值不是对象 ⇒ 保守回退 full', () => {
+    const prev = content([node('a')], { view: { x: 0, y: 0, zoom: 1 } });
+    const curr = content([node('a')], { view: null });
+    expect(buildNodePatch(prev, curr).mode).toBe('full');
+  });
+
   it('数组顺序不参与比较（渲染按 zIndex 排序，重排不构成内容差异）', () => {
     const prev = content([node('a'), node('b'), node('c')]);
     // 仅重排，字段全等

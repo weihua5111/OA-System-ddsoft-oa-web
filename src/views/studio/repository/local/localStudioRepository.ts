@@ -414,6 +414,8 @@ async function savePagePatch(data: StudioPagePatch): Promise<number> {
     byId.set(String(upsert.id), upsert);
   }
   content.nodes = [...byId.values()];
+  // 视口随补丁可选合入，与远端 NodePatchApplier 同口径：不传则顶层 view 原样保留。20261006-chenweihua
+  if (data.view) content.view = data.view;
   page.content = JSON.stringify(content);
   page.revision += 1;
   page.updateTime = nowIso();

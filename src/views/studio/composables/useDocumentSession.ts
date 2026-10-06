@@ -562,7 +562,9 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
             id: page.id,
             revision,
             upserts: patch.patch.upserts as unknown[],
-            deletes: patch.patch.deletes
+            deletes: patch.patch.deletes,
+            // 视口有变时随补丁携带（见 savePatch.ts）：不传则服务端保留旧视口。20261006-chenweihua
+            view: patch.patch.view
           });
         } catch {
           // patch 失败（含乐观锁冲突）⇒ 回退整页 PUT，沿用原 savePage 错误口径上报。

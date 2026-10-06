@@ -231,6 +231,8 @@ export interface StudioPagePatch {
   upserts: unknown[];
   /** 被删除的节点 id */
   deletes: string[];
+  /** 可选视口 {x,y,zoom}：视口有变时携带，不传则顶层 view 原样保留。20261006-chenweihua */
+  view?: { x: number; y: number; zoom: number };
 }
 
 /** 页面排序项 */

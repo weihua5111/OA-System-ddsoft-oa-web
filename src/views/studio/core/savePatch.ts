@@ -12,18 +12,31 @@
  * 渲染按 `zIndex` 排序（`orderedComponents`），数组顺序不语义化 ⇒ 差分只认 id，
  * 既不误伤重排，也由「新旧各建一次 Map」从构造上保证不漏。
  *
- * 回退（mode:'full'）场景：任一非 nodes 顶层字段有变、JSON 解析失败、差分结果
- * 覆盖到接近全量。三种都说明「patch 白传或不可靠」，回退整页 PUT（现状兜底，正确性不回归）。
+ * 例外：`view`（画布视口）不参与回退 —— 视口提交去重后 pan/zoom 只改内存不触发保存，
+ * 若因它回退 full，「缩放后首次编辑」永远整页 838KB。view 有变时随 patch 携带新值
+ * （服务端可选合入），其余非 nodes 顶层字段有变仍回退。20261006-chenweihua
+ *
+ * 回退（mode:'full'）场景：任一非 nodes 非 view 顶层字段有变、JSON 解析失败、
+ * 差分结果覆盖到接近全量。这些说明「patch 白传或不可靠」，回退整页 PUT（现状兜底，正确性不回归）。
  *
  * 20261006-chenweihua
  */
 
 import type { ComponentSchema } from '../types/schema';
 
-/** 一次 patch 的载荷：完整节点 + 被删节点 id */
+/** 画布视口（与 page.view 同形） */
+export interface PageView {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+/** 一次 patch 的载荷：完整节点 + 被删节点 id + 可选视口 */
 export interface NodePatch {
   upserts: ComponentSchema[];
   deletes: string[];
+  /** 视口有变时携带新值；不变则不带（服务端不动顶层 view）。20261006-chenweihua */
+  view?: PageView;
 }
 
 /** 差分结论：要么回退整页 PUT，要么给出可提交的 patch */
@@ -35,7 +48,6 @@ export type SavePatch = { mode: 'full' } | { mode: 'patch'; patch: NodePatch };
  */
 const NON_NODE_TOP_FIELDS = [
   'comments',
-  'view',
   'background',
   'guides',
   'events',
@@ -89,10 +101,20 @@ export function buildNodePatch(lastSavedContent: string | null | undefined, curr
     return { mode: 'full' };
   }
 
-  // 非 nodes 顶层字段有变 ⇒ 整页 PUT（见 nonNodeFieldsDiffer 注释）。
+  // 非 nodes 非 view 顶层字段有变 ⇒ 整页 PUT（见 nonNodeFieldsDiffer 注释）。
   if (nonNodeFieldsDiffer(prev, curr)) return { mode: 'full' };
 
-  return diffNodes(prev.nodes, curr.nodes);
+  // 视口差异不回退，随 patch 携带；当前视口不是合法对象时无法安全表达，保守回退。
+  const currView = curr.view;
+  const viewChanged = fieldSignature(prev, 'view') !== fieldSignature(curr, 'view');
+  if (viewChanged && (currView === null || typeof currView !== 'object')) {
+    return { mode: 'full' };
+  }
+  const result = diffNodes(prev.nodes, curr.nodes);
+  if (result.mode === 'patch' && viewChanged) {
+    result.patch.view = currView as PageView;
+  }
+  return result;
 }
 
 /**
