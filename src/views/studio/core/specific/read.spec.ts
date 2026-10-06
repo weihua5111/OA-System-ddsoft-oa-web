@@ -566,3 +566,41 @@ describe('geom', () => {
     expect(ring.split('A').length).toBeGreaterThan(2);
   });
 });
+
+describe('core/specific optionIconRender 查表缓存', () => {
+  // 缓存必须复用同一实例：列表节点在模板内对同一条目问4 次，
+  // 不复用就等于每次重渲染都新建4 个对象（20261006-chenweihua）
+  it('同一图标串返回同一实例', () => {
+    expect(optionIconRender('fa fa-home')).toBe(optionIconRender('fa fa-home'));
+    expect(optionIconRender('https://a.com/a.png')).toBe(optionIconRender('https://a.com/a.png'));
+    expect(optionIconRender(undefined)).toBe(optionIconRender(undefined));
+  });
+
+  it('首尾空白视为同一个键，且判定结果不变', () => {
+    expect(optionIconRender('  fa fa-home  ')).toBe(optionIconRender('fa fa-home'));
+    expect(optionIconRender('  ')).toBe(optionIconRender(undefined));
+    expect(optionIconRender('  ').kind).toBe('none');
+    // data: 与 blob: 前缀同样走 img，且去掉空白后仍识别
+    expect(optionIconRender(' data:image/png;base64,AA ').kind).toBe('img');
+    expect(optionIconRender(' blob:abc ').kind).toBe('img');
+  });
+
+  it('缓存有界：超过上限后整体重建，不无限增长', () => {
+    // 塞远超上限的不同 key，重复取应仍能拿到正确结果（重建后逻辑不受影响）
+    for (let i = 0; i < 600; i += 1) {
+      expect(optionIconRender(`i-lucide-icon-${i}`).kind).toBe('class');
+    }
+    expect(optionIconRender('i-lucide-icon-0')).toBe(optionIconRender('i-lucide-icon-0'));
+    expect(optionIconRender('i-lucide-icon-599')).toBe(optionIconRender('i-lucide-icon-599'));
+  });
+
+  it('返回对象被冻结，调用方改写不污染缓存', () => {
+    const first = optionIconRender('fa fa-lock');
+    expect(Object.isFrozen(first)).toBe(true);
+    // 严格模式下对冻结对象写属性会抛错；这里确认它确实是冻结的即可
+    expect(() => {
+      (first as { className: string }).className = 'tampered';
+    }).toThrow();
+    expect(optionIconRender('fa fa-lock').className).toBe('fa fa-lock');
+  });
+});

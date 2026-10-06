@@ -1280,25 +1280,70 @@ function mediaClipPath(): string | undefined {
   return d ? `path('${d}')` : undefined;
 }
 
-function trackFill(): string {
-  return shapeFill() === 'transparent' ? '#e5e7eb' : shapeFill();
+/** 进度条派生视图。字段与读函数一一对应，供缓存对象复用。20261006-chenweihua */
+interface ProgressView {
+  value: number;
+  color: string;
+  showInfo: boolean;
+  /** 取读函数的返回类型而非手写联合类型：手写会与 readProgressType 漂移 */
+  type: ReturnType<typeof readProgressType>;
+  strokeWidth: number;
+  track: string;
 }
 
-function progressView() {
-  const propsMap = props.node.props;
-  const value = readProgressValue(propsMap?.value);
-  const status = readProgressStatus(propsMap?.status);
-  const color = progressBarColor(status, readProgressColor(propsMap?.color));
-  const type = readProgressType(propsMap?.type);
-  const strokeWidth = readProgressStrokeWidth(propsMap?.strokeWidth);
-  return {
+function trackFill(): string {
+  // shapeFill() 走 style 解析，同一次求值取一次即可：原实现调了两次，
+  // 两次结果必等，重复调用只是白跑一遍读函数。20261006-chenweihua
+  const fill = shapeFill();
+  return fill === 'transparent' ? '#e5e7eb' : fill;
+}
+
+/**
+ * 进度条派生视图的单槽缓存。
+ *
+ * 模板里一次渲染要问 19 次 progressView()（含 progressRingPath(progressView().type)
+ * 这类嵌套），每次都重跑 6 个 read* 并新建一个对象。线型 1 个节点尚可，
+ * 但进度节点一多就是几十倍的对象分配。
+ *
+ * 缓存键覆盖全部输入：props 引用与 style 引用（字段变化靠 revision 推进，
+ * 引用变化则本槽直接失效），这样拖动进度值 / 改颜色都能正确失效。
+ * 20261006-chenweihua
+ */
+let progressViewCache: {
+  revision: number;
+  node: ComponentSchema;
+  propsRef: unknown;
+  styleRef: unknown;
+  view: ProgressView;
+} | null = null;
+
+function progressView(): ProgressView {
+  const node = props.node;
+  const nodeProps = node.props;
+  const style = node.style;
+  const hit = progressViewCache;
+  if (
+    hit &&
+    hit.revision === props.revision &&
+    hit.node === node &&
+    hit.propsRef === nodeProps &&
+    hit.styleRef === style
+  ) {
+    return hit.view;
+  }
+  const value = readProgressValue(nodeProps?.value);
+  const status = readProgressStatus(nodeProps?.status);
+  const color = progressBarColor(status, readProgressColor(nodeProps?.color));
+  const view: ProgressView = {
     value,
     color,
-    showInfo: readShowInfo(propsMap?.showInfo),
-    type,
-    strokeWidth,
+    showInfo: readShowInfo(nodeProps?.showInfo),
+    type: readProgressType(nodeProps?.type),
+    strokeWidth: readProgressStrokeWidth(nodeProps?.strokeWidth),
     track: trackFill()
   };
+  progressViewCache = { revision: props.revision, node, propsRef: nodeProps, styleRef: style, view };
+  return view;
 }
 
 /** 环形/仪表盘 SVG 路径。dashboard 缺右下约 1/4。20260922-chenweihua */
@@ -2202,17 +2247,42 @@ function scrollShowsBar(): boolean {
   return props.node.type === 'scroll' && readScrollOverflow(props.node.props?.overflow) === 'scroll';
 }
 
+/**
+ * 弹层遮罩样式的单槽缓存。
+ *
+ * 遮罩几何只取决于本节点与父节点的位置尺寸，而模板里同一个元素要问两次
+ * （v-if 判存在、:style 取值），不缓存就是两次对象分配 + 两次计算。
+ * 用单槽而非 Map：只有一个节点会遮罩，且模板连续两次取，命中率高。
+ * 校验键取 node / parent 引用 + revision：父节点被拖动时 parentId 不变但引用变了，
+ * 只比 parentId 会漏判，20261006-chenweihua
+ */
+let modalMaskCache: {
+  revision: number;
+  node: ComponentSchema;
+  parent: ComponentSchema | undefined;
+  style: Record<string, string> | null;
+} | null = null;
+
 function modalMaskStyle(): Record<string, string> | null {
-  if (props.node.type !== 'modal') return null;
-  if (!readBool(props.node.props?.mask, false) || !props.node.parentId) return null;
-  const parent = documentStore.componentById.get(props.node.parentId);
-  if (!parent) return null;
-  return {
-    left: `${parent.left - props.node.left}px`,
-    top: `${parent.top - props.node.top}px`,
-    width: `${parent.width}px`,
-    height: `${parent.height}px`
-  };
+  const node = props.node;
+  const parent = node.parentId ? documentStore.componentById.get(node.parentId) : undefined;
+  const hit = modalMaskCache;
+  if (hit && hit.revision === props.revision && hit.node === node && hit.parent === parent) {
+    return hit.style;
+  }
+  let style: Record<string, string> | null = null;
+  if (node.type === 'modal') {
+    if (readBool(node.props?.mask, false) && parent) {
+      style = {
+        left: `${parent.left - node.left}px`,
+        top: `${parent.top - node.top}px`,
+        width: `${parent.width}px`,
+        height: `${parent.height}px`
+      };
+    }
+  }
+  modalMaskCache = { revision: props.revision, node, parent, style };
+  return style;
 }
 
 function modalChrome(): {

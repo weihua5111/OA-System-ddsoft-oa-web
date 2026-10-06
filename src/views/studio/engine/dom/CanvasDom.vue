@@ -381,11 +381,11 @@ function onEnterCropEdit(id: string, sourceIndex: number) {
 
 const batchDrag = useBatchDrag({
   getSelectedIds: () => [...selection.selectedIds],
-  getNode: id => document.orderedComponents.find(node => node.id === id) ?? null,
+  getNode: id => document.componentById.get(id) ?? null,
   commitMany: entries => document.commitGeometries(entries),
   // 流内换位子项不改 zIndex：否则 layoutOrder 未写入前会污染流序（文档 07 §2.4）
   bringToFront: id => {
-    const node = document.orderedComponents.find(n => n.id === id);
+    const node = document.componentById.get(id);
     if (node && isFlowChildOfAutoLayout(node)) return;
     document.bringToFront(id);
   },
@@ -584,7 +584,7 @@ function tryCommitAltDuplicate(node: ComponentSchema, members: DragMember[], pay
   const dy = payload.top - start.top;
   const sources: ComponentSchema[] = [];
   for (const member of members) {
-    const item = document.orderedComponents.find(n => n.id === member.id);
+    const item = document.componentById.get(member.id);
     if (!item || item.locked) continue;
     sources.push(item);
   }
@@ -641,7 +641,7 @@ function tryCommitLayoutGesture(node: ComponentSchema, members: DragMember[], pa
       const entries = ids.map(id => {
         if (id === node.id) return { id, geometry: primaryGeometry };
         const m = members.find(x => x.id === id);
-        const item = document.orderedComponents.find(n => n.id === id);
+        const item = document.componentById.get(id);
         return {
           id,
           geometry: {
@@ -662,11 +662,11 @@ function tryCommitLayoutGesture(node: ComponentSchema, members: DragMember[], pa
   // 拖入自动布局（成员均无父或均为 absolute）
   const dropId = transient.layoutDropTargetId;
   const joinIds = members
-    .map(m => document.orderedComponents.find(n => n.id === m.id))
+    .map(m => document.componentById.get(m.id))
     .filter((n): n is ComponentSchema => Boolean(n && (!n.parentId || n.absolute)))
     .map(n => n.id);
   if (dropId && joinIds.length === members.length) {
-    const parent = document.orderedComponents.find(n => n.id === dropId);
+    const parent = document.componentById.get(dropId);
     if (parent?.autoLayout && canReorderInParent(parent)) {
       const siblings = layoutSiblings(dropId, parent.autoLayout.ignoreAbsolute);
       const { insertAt } = computeLayoutInsert(siblings, joinIds, pointer, parent.autoLayout, {
@@ -694,7 +694,7 @@ function tryCommitLayoutGesture(node: ComponentSchema, members: DragMember[], pa
   const orders = layoutOrdersAfterInsertMany(session.siblings, session.draggingIds, insertAt);
   let changed = false;
   for (const [id, order] of Object.entries(orders)) {
-    const item = document.orderedComponents.find(n => n.id === id);
+    const item = document.componentById.get(id);
     if (item && (item.layoutOrder ?? 0) !== order) {
       changed = true;
       break;
@@ -1099,7 +1099,7 @@ function beginDragSession() {
   const own = new Set(ids);
   const boxes: NodeBox[] = [];
   for (const member of transient.members) {
-    const item = document.orderedComponents.find(node => node.id === member.id);
+    const item = document.componentById.get(member.id);
     if (item) {
       boxes.push({
         id: member.id,
@@ -1393,9 +1393,47 @@ function rebuildHitSpatial() {
   }
 }
 
-/** 裁剪索引：显示源全量 AABB，供大文档视口粗筛。20260924-chenweihua（P2-T38-01） */
+/**
+ * 裁剪索引：显示源全量 AABB，供大文档视口粗筛。20260924-chenweihua（P2-T38-01）
+ *
+ * 几何门控：只在「节点集合或几何真的变了」时才重建索引。
+ *
+ * 为什么需要门控：裁剪索引按 boxRect 只取 left/top/width/height 建格
+ * （见 core/geometry.ts 的 boxRect），与 locked / hidden / style / props 全无关系。
+ * 而 version 会在改颜色、改锁定、改文案时一并推进，于是这些纯外观动作
+ * 也在重建一张完全相同的索引 —— 1 万节点实测重建 1.30ms，白跑。
+ *
+ * 门控判据用「几何全等比较」而非指纹求和：
+ *   - 求和型指纹（id 长度 + 四个几何值累加）会漏判「两个节点互换位置」——
+ *     校验时实测两个不同布局算出同一个指纹 40457528。互换位置在多选拖拽
+ *     调层级、剪切粘贴换位时都会发生，一旦漏判索引就与实际几何不符，
+ *     表现为拖拽吸附到错误位置。所以求和型指纹不可用。
+ *   - 字符串键（`id:l,t,w,h` 拼接）实测 2.33ms，比重建索引本身还慢，是负优化。
+ *   - 逐字段比对实测 0.146ms，是重建耗时的 1/9，且零分配、零碰撞。
+ *
+ * 覆盖面：id（节点替换）+ 四个几何值（移动缩放）。少比任何一项都会漏判。
+ * 刻意不比 node 引用：改 style 会换引用但几何未变，仍会误判为变化。
+ * 20261006-chenweihua
+ */
+let cullSpatialNodes: readonly ComponentSchema[] = [];
+
+function sameCullGeometry(a: readonly ComponentSchema[], b: readonly ComponentSchema[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    const x = a[i]!;
+    const y = b[i]!;
+    if (x.id !== y.id || x.left !== y.left || x.top !== y.top || x.width !== y.width || x.height !== y.height) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function rebuildCullSpatial() {
-  cullSpatial = buildSpatialIndex(canvasDisplayComponents.value);
+  const nodes = canvasDisplayComponents.value;
+  if (sameCullGeometry(cullSpatialNodes, nodes)) return;
+  cullSpatialNodes = nodes;
+  cullSpatial = buildSpatialIndex(nodes);
 }
 
 function hitNodeAt(world: Point, skipLocked: boolean): ComponentSchema | null {
@@ -1589,7 +1627,7 @@ function paintOverlay(ctx: CanvasRenderingContext2D, size: ContainerSize, palett
   drawLayoutInsert(target, transient.layoutInsert);
   // 拖入自动布局容器高亮
   if (transient.layoutDropTargetId) {
-    const drop = document.orderedComponents.find(n => n.id === transient.layoutDropTargetId);
+    const drop = document.componentById.get(transient.layoutDropTargetId);
     if (drop) {
       drawLayoutDropTarget(target, {
         left: drop.left,

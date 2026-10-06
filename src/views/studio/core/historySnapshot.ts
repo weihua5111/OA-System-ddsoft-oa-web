@@ -95,7 +95,18 @@ export function snapshotPageEdit(
   return snap;
 }
 
-/** UTF-16 码元估算：与 JS 字符串 length 口径一致，够用做双预算裁剪 */
+/**
+ * UTF-16 码元估算：与 JS 字符串 length 口径一致，够用做双预算裁剪。
+ *
+ * 口径说明：JSON.stringify 的结果长度受键名与结构影响，不是各段长度简单相加，
+ * 所以这里不做「复用已知 before 长度」的增量记账 —— 那种做法要么口径与存量
+ * 不一致（裁剪行为会变），要么额外引入一个必须与 stringify 同步维护的系数常量。
+ * 两者都比省下的这一次 stringify 更容易埋错。
+ *
+ * 真正的大头不在这里，而在 snapPage 的两次整页 structuredClone（每次编辑 2 份），
+ * 那属于快照结构共享的范畴。此处保持全量计算，行为与既有完全一致。
+ * 20261006-chenweihua
+ */
 export function estimateEntryBytes(
   entry: Pick<HistoryEntryInput, 'before' | 'after' | 'documentBackground' | 'componentLibrary'>
 ): number {

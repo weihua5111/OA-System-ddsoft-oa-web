@@ -548,14 +548,42 @@ export function normalizeOptionPayload(payload: unknown, maxNodes = OPTION_TREE_
   return tree;
 }
 
+/**
+ * 图标渲染形态的返回类型。冻结为只读，缓存里复用同一实例也不会被调用方改写。
+ * 20261006-chenweihua
+ */
+export type OptionIconRender = { kind: 'none' } | { kind: 'img'; src: string } | { kind: 'class'; className: string };
+
+const ICON_NONE: OptionIconRender = Object.freeze({ kind: 'none' });
+
+/**
+ * 图标形态查表缓存。
+ *
+ * 为什么需要：列表类节点在画布里按条目逐个求形态，同一条目模板内还会问4 次
+ * （v-if / :src / v-else-if / :class）。不缓存时每次都新建一个对象字面量，
+ * 50 项列表一次重渲染就是 200 次调用 + 200 个短命对象，300 个列表节点可见时
+ * 放大到 3 万次分配。返回同一实例后 Vue 的静态比较也能直接命中。
+ *
+ * 为什么要有界：入参是图标字符串，理论上可被动态构造（远程图标地址带随机参数等），
+ * 无界缓存会变成内存泄漏。故设上限，超限后整体丢弃重建 —— 图标形态集合在一次
+ * 会话里是稳定的，丢弃后马上会被同一批热门图标填回来，抖动可以忽略。
+ * 20261006-chenweihua
+ */
+const ICON_RENDER_CACHE = new Map<string, OptionIconRender>();
+const ICON_RENDER_CACHE_MAX = 512;
+
 /** 图标渲染形态：画布用 img 或 class，避免重组件。 */
-export function optionIconRender(
-  icon: string | undefined
-): { kind: 'none' } | { kind: 'img'; src: string } | { kind: 'class'; className: string } {
+export function optionIconRender(icon: string | undefined): OptionIconRender {
   const s = icon?.trim();
-  if (!s) return { kind: 'none' };
-  if (/^(https?:|data:|blob:)/i.test(s)) return { kind: 'img', src: s };
-  return { kind: 'class', className: s };
+  if (!s) return ICON_NONE;
+  const cached = ICON_RENDER_CACHE.get(s);
+  if (cached) return cached;
+  const result: OptionIconRender = /^(https?:|data:|blob:)/i.test(s)
+    ? Object.freeze({ kind: 'img', src: s })
+    : Object.freeze({ kind: 'class', className: s });
+  if (ICON_RENDER_CACHE.size >= ICON_RENDER_CACHE_MAX) ICON_RENDER_CACHE.clear();
+  ICON_RENDER_CACHE.set(s, result);
+  return result;
 }
 
 /** 按路径取节点。 */
