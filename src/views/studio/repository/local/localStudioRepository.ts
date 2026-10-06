@@ -28,6 +28,7 @@ import type {
   StudioFolderUpdate,
   StudioPageCreate,
   StudioPageOrderItem,
+  StudioPagePatch,
   StudioPageRecord,
   StudioPageSave,
   StudioProjectCreate,
@@ -390,6 +391,38 @@ async function savePage(data: StudioPageSave): Promise<number> {
   return page.revision;
 }
 
+/**
+ * 页面按 id 差分保存（方案 (b)）的本地实现：校验 revision，按 id 合入 content 的 nodes。
+ * 与 savePage 同口径（乐观锁 revision+1）；仅做与后端 applyNodePatch 语义一致的合并，供单测/离线用。
+ * 20261006-chenweihua
+ */
+async function savePagePatch(data: StudioPagePatch): Promise<number> {
+  const db = loadDb();
+  const page = db.pages.find(p => p.id === data.id);
+  if (!page) fail('页面不存在');
+  if (page.revision !== data.revision) fail('该页面已被其他会话修改，请刷新后重试');
+  // content 由 emptyPageContent()/savePage 保证为字符串；缺省时按空页处理（与整页保存同口径）
+  const content = JSON.parse(page.content ?? '{"nodes":[]}') as {
+    nodes: Array<Record<string, unknown>>;
+    [k: string]: unknown;
+  };
+  const nodes = Array.isArray(content.nodes) ? [...content.nodes] : [];
+  const deleted = new Set(data.deletes);
+  const kept = nodes.filter(n => !deleted.has(String(n.id)));
+  const byId = new Map(kept.map(n => [String(n.id), n]));
+  for (const upsert of data.upserts as Array<Record<string, unknown>>) {
+    byId.set(String(upsert.id), upsert);
+  }
+  content.nodes = [...byId.values()];
+  page.content = JSON.stringify(content);
+  page.revision += 1;
+  page.updateTime = nowIso();
+  const project = db.projects.find(p => p.id === page.projectId);
+  if (project) project.updateTime = page.updateTime;
+  saveDb(db);
+  return page.revision;
+}
+
 async function updatePageOrder(orders: StudioPageOrderItem[]): Promise<void> {
   const db = loadDb();
   const map = new Map(orders.map(o => [o.id, o.sortOrder]));
@@ -642,6 +675,7 @@ export const localStudioRepository: StudioRepository = {
   getPage,
   createPage,
   savePage,
+  savePagePatch,
   updatePageOrder,
   deletePages,
   listTrashPages,

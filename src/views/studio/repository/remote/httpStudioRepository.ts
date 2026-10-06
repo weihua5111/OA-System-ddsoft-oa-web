@@ -31,6 +31,7 @@ import type {
   StudioFolderUpdate,
   StudioPageCreate,
   StudioPageOrderItem,
+  StudioPagePatch,
   StudioPageRecord,
   StudioPageSave,
   StudioPreviewBundle,
@@ -287,6 +288,28 @@ async function savePage(data: StudioPageSave): Promise<number> {
   return revision;
 }
 
+/**
+ * 页面按 id 差分保存（方案 (b)）。只传 upserts/deletes，服务端按 id 合入。
+ * revision 回传口径与 savePage 完全一致（乐观锁 +1）；失败由调用方回退整页 PUT。
+ * 20261006-chenweihua
+ */
+async function savePagePatch(data: StudioPagePatch): Promise<number> {
+  const revision = toNumber(
+    await unwrap<unknown>(
+      request({
+        url: `${BASE}/page/patch`,
+        method: 'put',
+        headers: WRITE_HEADERS,
+        data
+      })
+    )
+  );
+  if (!Number.isFinite(revision) || revision <= 0) {
+    throw new Error('保存补丁接口未返回版本号，本次保存未确认');
+  }
+  return revision;
+}
+
 async function updatePageOrder(orders: StudioPageOrderItem[]): Promise<void> {
   await invoke(
     request({
@@ -517,6 +540,7 @@ export const studioRepository: StudioRepository = {
   getPage,
   createPage,
   savePage,
+  savePagePatch,
   updatePageOrder,
   deletePages,
   listTrashPages,

@@ -39,6 +39,7 @@ import { studioViewSessionHttp } from '../repository/remote/studioViewSessionHtt
 import { useViewportStore } from '../stores/viewport';
 import { createEventPersistSession } from '../core/event/persistBridge';
 import type { TabDocSavedMessage } from '../core/tabSync/protocol';
+import { buildNodePatch } from '../core/savePatch';
 import { createHealStats, serializePageAsync, toDocument } from './documentMapper';
 import { useAutoSave } from './useAutoSave';
 import type { UseAutoSaveReturn } from './useAutoSave';
@@ -177,6 +178,12 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    */
   const savedContentHash = new Map<string, string>();
   /**
+   * 已成功落库的页 content 字符串（pageId → content，与 savedContentHash 同生命周期）。
+   * 供 buildNodePatch 差分：有它才有「上次落库基线」，首次保存/载入后为空则走整页 PUT。
+   * 只在真实落库成功后才写入。20261006-chenweihua（方案 b）
+   */
+  const lastSavedContent = new Map<string, string>();
+  /**
    * 协作连接期间待刷「事件/变量独立表」的页。
    * 这几张表不在 op 通道的职责里（房间只存页 JSON），连上后整页 PUT 被跳过，
    * 不单独记一份的话页级事件/变量就只留在内存。20260929-chenweihua
@@ -260,8 +267,10 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     // 先清场再取数：加载失败时绝不能残留上一份文档的数据
     documentStore.reset();
     dirtyPageIds.clear();
-    // 换了文档：旧文档的指纹对新文档的页 id 毫无意义。20260929-chenweihua
+    // 换了文档：旧文档的指纹/差分基线对新文档的页 id 毫无意义。20260929-chenweihua
     savedContentHash.clear();
+    // 差分基线随指纹同清：换文档后必须整页 PUT 起手，不能拿旧基线差分。20261006-chenweihua
+    lastSavedContent.clear();
     pendingSideFlush.clear();
     pendingPeerSaved = null;
     hydrateFlight.clear();
@@ -542,12 +551,37 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         lastSavedPageRevs[page.id] = revision;
         return revision;
       }
-      const nextRevision = await studioRepository.savePage({
-        id: page.id,
-        revision,
-        content
-      });
+      // 方案 b：能差分发可靠且非全量时，先试按 id 差分保存，只传变更节点；
+      // 任何存疑/失败（diff 判 full、无上次基线、patch 报错、乐观锁冲突）一律回退整页 PUT，
+      // 与今天行为一致，正确性不回归。20261006-chenweihua
+      const patch = buildNodePatch(lastSavedContent.get(page.id), content);
+      let nextRevision: number;
+      if (patch.mode === 'patch') {
+        try {
+          nextRevision = await studioRepository.savePagePatch({
+            id: page.id,
+            revision,
+            upserts: patch.patch.upserts as unknown[],
+            deletes: patch.patch.deletes
+          });
+        } catch {
+          // patch 失败（含乐观锁冲突）⇒ 回退整页 PUT，沿用原 savePage 错误口径上报。
+          nextRevision = await studioRepository.savePage({
+            id: page.id,
+            revision,
+            content
+          });
+        }
+      } else {
+        nextRevision = await studioRepository.savePage({
+          id: page.id,
+          revision,
+          content
+        });
+      }
       savedContentHash.set(page.id, fingerprint);
+      // 差分基线在真实落库成功后更新为本次 content：下次差分才有最新基线。
+      lastSavedContent.set(page.id, content);
       documentStore.setPageRevision(page.id, nextRevision);
       dirtyPageIds.delete(page.id);
       lastSavedPageRevs[page.id] = nextRevision;

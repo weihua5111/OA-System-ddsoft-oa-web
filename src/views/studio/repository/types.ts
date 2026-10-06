@@ -218,6 +218,21 @@ export interface StudioPageSave {
   canvasId?: string;
 }
 
+/**
+ * 页面按 id 差分保存入参（方案 (b)）。
+ * 只传新增/变更的完整节点（已 omitRuntimeEvents 去掉 node.events）与被删节点 id，
+ * 服务端按 id 合入、走乐观锁；缺省/失败由调用方回退整页 PUT（savePage）。
+ * 20261006-chenweihua
+ */
+export interface StudioPagePatch {
+  id: string;
+  revision: number;
+  /** 新增 + 字段有变的完整节点（ComponentSchema[]，JSON 中 key 为 nodes） */
+  upserts: unknown[];
+  /** 被删除的节点 id */
+  deletes: string[];
+}
+
 /** 页面排序项 */
 export interface StudioPageOrderItem {
   id: string;
@@ -271,6 +286,12 @@ export interface StudioRepository {
   createPage(data: StudioPageCreate): Promise<string>;
   /** @returns 保存后的新 revision */
   savePage(data: StudioPageSave): Promise<number>;
+  /**
+   * 页面按 id 差分保存（方案 (b)）。返回新 revision（乐观锁 +1）。
+   * 仅当差分发到可靠且非全量时走此路径；失败/存疑由调用方回退整页 PUT（savePage）。
+   * 20261006-chenweihua
+   */
+  savePagePatch(data: StudioPagePatch): Promise<number>;
   updatePageOrder(orders: StudioPageOrderItem[]): Promise<void>;
   /** 软删进回收站 */
   deletePages(ids: string[]): Promise<void>;
