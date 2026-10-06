@@ -15,7 +15,7 @@ import type { ComponentSchema, ComponentType } from './schema';
  * 设计 / 原型 / 白板是融合的（见 route.ts 说明），
  * 因此素材没有「仅白板可用」这类字段：白板便签可以拖进设计稿，反过来也成立。
  */
-export type MaterialCategory = 'basic' | 'form' | 'layout' | 'whiteboard';
+export type MaterialCategory = 'basic' | 'form' | 'layout' | 'whiteboard' | 'biz' | 'shape';
 
 export interface MaterialItem {
   /** 唯一键，形如 'basic.rect'；同时用作 pragmatic-drag-and-drop 的 source data 标识 */

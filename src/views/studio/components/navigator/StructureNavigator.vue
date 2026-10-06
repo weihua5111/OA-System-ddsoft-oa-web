@@ -380,6 +380,21 @@ watch(
   { immediate: true }
 );
 
+/**
+ * 图层树在「图层」页签首次被打开前不挂载：它是载入窗口里最大的一块 DOM
+ * （2000 行实测约 19k 个元素、约 236 ms 主线程任务），而左栏默认落在「页面」页签时
+ * 它只是躺在 display:none 里、既不进样式计算也不进布局的子树。
+ * 一旦打开过就保持挂载，之后页签来回切仍走 v-show —— 滚动位置、搜索词、拖拽列表
+ * 与改前完全一致；改成条件挂载会把这些状态一起丢掉。20261006-chenweihua
+ *
+ * 位置放在上面的意图 watch 之后：那里可能已经把 subTab 置为 layers（F2 / 质量面板定位），
+ * 这里直接取值即可，不必再等一次刷新。
+ */
+const layerTreeAttached = ref(subTab.value === 'layers');
+watch(subTab, value => {
+  if (value === 'layers') layerTreeAttached.value = true;
+});
+
 onMounted(() => {
   document.addEventListener('pointerdown', onMoveMenuOutside, true);
 });
@@ -739,7 +754,7 @@ onBeforeUnmount(() => {
       </div>
 
       <PageNavigator v-show="subTab === 'pages'" ref="pageNavRef" />
-      <LayerTree v-show="subTab === 'layers'" ref="layerTreeRef" />
+      <LayerTree v-if="layerTreeAttached" v-show="subTab === 'layers'" ref="layerTreeRef" />
     </template>
 
     <!-- 移入文件夹：挂 body，避开列表 overflow 裁切。20260922-chenweihua -->

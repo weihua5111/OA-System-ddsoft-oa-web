@@ -5130,6 +5130,16 @@ textarea.studio-input,
   overflow: visible;
 }
 
+/* 业务容器悬停工具条伸出盒外：关掉 paint containment。20261006-chenweihua */
+.studio-node.is-biz-toolbar-open {
+  contain: layout style;
+  z-index: 9999;
+}
+
+.studio-node.is-biz-toolbar-open .studio-node__body {
+  overflow: visible;
+}
+
 /* 画框名条伸出盒外。20260922-chenweihua */
 .studio-node.is-frame-label {
   contain: layout style;

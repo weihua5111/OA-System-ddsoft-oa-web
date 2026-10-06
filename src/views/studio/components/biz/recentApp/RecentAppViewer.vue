@@ -1,0 +1,131 @@
+<!--
+  20261006-chenweihua
+  RecentAppViewer — 最近应用
+  横向时间线展示最近使用过的应用
+-->
+<script setup lang="ts">
+/**
+ * 20261006-chenweihua
+ * 最近应用：横向列表 + 时间戳
+ */
+import { computed } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import Avatar from '../shared/Avatar.vue';
+
+interface RecentApp {
+  id: string;
+  name: string;
+  icon?: string;
+  time?: string;
+  url?: string;
+}
+
+interface RecentAppConfig {
+  title?: string;
+  showMore?: boolean;
+  moreUrl?: string;
+  appList?: RecentApp[];
+  bgColor?: string;
+}
+
+const props = withDefaults(
+  defineProps<{
+    config: RecentAppConfig;
+    width?: number;
+    height?: number;
+  }>(),
+  { width: 360, height: 200 }
+);
+
+const defaultApps: RecentApp[] = [
+  { id: '1', name: '请假', time: '2分钟前' },
+  { id: '2', name: '报销', time: '1小时前' },
+  { id: '3', name: '出差', time: '昨天' },
+  { id: '4', name: '会议', time: '3天前' },
+  { id: '5', name: '任务', time: '上周' }
+];
+
+const title = computed(() => props.config?.title || '最近应用');
+const moreConfig = computed(() => ({
+  enabled: props.config?.showMore !== false,
+  text: '更多',
+  url: props.config?.moreUrl || '',
+  openMode: 'newWindow' as const
+}));
+
+const visibleApps = computed(() => {
+  const list = props.config?.appList;
+  return Array.isArray(list) && list.length ? list : defaultApps;
+});
+
+const rootStyle = computed(() => ({
+  width: `${props.width}px`,
+  height: `${props.height}px`,
+  background: props.config?.bgColor || '#ffffff'
+}));
+
+function handleAppClick(app: RecentApp) {
+  if (app.url) {
+    window.open(app.url, '_blank', 'noopener');
+  }
+}
+</script>
+
+<template>
+  <div class="ra" :style="rootStyle">
+    <PanelHeader :title="title" :more="moreConfig" />
+    <div class="ra__list">
+      <button v-for="app in visibleApps" :key="app.id" type="button" class="ra__item" @click="handleAppClick(app)">
+        <Avatar :name="app.name" :src="app.icon" size="md" />
+        <span class="ra__name">{{ app.name }}</span>
+        <span class="ra__time">{{ app.time }}</span>
+      </button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.ra {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 14px;
+}
+.ra__list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  overflow-y: auto;
+}
+.ra__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s;
+  text-align: left;
+}
+.ra__item:hover {
+  background: #f9fafb;
+}
+.ra__name {
+  flex: 1;
+  font-size: 14px;
+  color: #374151;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ra__time {
+  font-size: 12px;
+  color: #9ca3af;
+  white-space: nowrap;
+}
+</style>

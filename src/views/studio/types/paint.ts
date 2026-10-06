@@ -3,7 +3,8 @@
  * 填充、描边、阴影与画布背景类型。
  *
  * 依赖：无
- * 被依赖：types/schema.ts、utils/paint.ts、engine/dom、engine/canvas2d
+ * 被依赖：types/schema.ts、utils/paint.ts、engine/dom
+ * 20261006-chenweihua：原列 engine/canvas2d，引擎删除后移除。
  * 约束：组件填充与画布背景共用 Paint 语义，保证「同一个颜色选择器能改两处」；
  *       所有颜色一律存 CSS 可解析字符串（hex / rgba），透明度单独成字段，
  *       避免 rgba 与 hex8 混用导致取色器回显不一致。

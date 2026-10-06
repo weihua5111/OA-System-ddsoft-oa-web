@@ -19,6 +19,7 @@ import { penSamplePoints } from '../core/specific/geom';
 import type { MaterialCategory, MaterialItem } from '../types/material';
 import type { ComponentSchema, ComponentType } from '../types/schema';
 import type { ComponentStyle } from '../types/paint';
+import { BUSINESS_MATERIALS } from './business';
 
 /** ID 前缀：让调试时能一眼看出节点类型，缺省统一用 n */
 const ID_PREFIX: Partial<Record<ComponentType, string>> = {
@@ -893,7 +894,9 @@ export const MATERIALS: MaterialItem[] = [
     },
     { width: 130, height: 120 },
     { style: { fill: { type: 'solid', color: '#ffe4e6', opacity: 1 }, stroke: { color: '#e11d48', width: 2 } } }
-  )
+  ),
+  // ——— 形状（design/editor 迁移）———
+  ...BUSINESS_MATERIALS
 ];
 
 /** 分类显示顺序与标题。融合口径下四类同列，没有"当前模式"这一层过滤 */
@@ -901,7 +904,9 @@ export const MATERIAL_GROUPS: { category: MaterialCategory; label: string }[] = 
   { category: 'basic', label: '基础' },
   { category: 'form', label: '表单' },
   { category: 'layout', label: '布局' },
-  { category: 'whiteboard', label: '白板' }
+  { category: 'whiteboard', label: '白板' },
+  { category: 'shape', label: '形状' },
+  { category: 'biz', label: '业务组件' }
 ];
 
 const MATERIAL_BY_KEY = new Map(MATERIALS.map(material => [material.key, material]));

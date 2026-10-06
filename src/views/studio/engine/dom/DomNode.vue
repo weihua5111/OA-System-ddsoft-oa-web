@@ -303,22 +303,24 @@ const isDragging = ref(false);
 const showBizToolbar = ref(false);
 const bizToolbarHover = ref(false);
 
+/** 鼠标进入节点根：显示工具条 */
+function handlePointerEnter() {
+  if (isBizNode()) showBizToolbar.value = true;
+}
+/** 鼠标离开节点根：延迟隐藏，给移向工具条留窗口 */
+function handlePointerLeave() {
+  if (!isBizNode()) return;
+  setTimeout(() => {
+    if (!bizToolbarHover.value) showBizToolbar.value = false;
+  }, 120);
+}
+/** 鼠标移入/移出工具条自身 */
 function onBizToolbarEnter() {
   bizToolbarHover.value = true;
 }
 function onBizToolbarLeave() {
   bizToolbarHover.value = false;
-}
-
-/** 鼠标进入/离开节点根时控制工具条显隐 */
-function updateBizToolbar(entering: boolean) {
-  if (entering) showBizToolbar.value = true;
-  else {
-    // 延迟检查：若鼠标移到了工具条上则保持显示
-    setTimeout(() => {
-      if (!bizToolbarHover.value) showBizToolbar.value = false;
-    }, 100);
-  }
+  showBizToolbar.value = false;
 }
 
 function onBizSettings() {
@@ -2606,6 +2608,8 @@ function onListSubEnter(index: number) {
         'is-text-overflow-visible': textOverflowMode() === 'visible',
         'is-marquee-hit': marqueeHit,
         'is-list-menu-open': listMenuOpen >= 0 || selectMenuOpen,
+        // 业务容器悬停工具条伸出盒外：解除 paint containment。20261006-chenweihua
+        'is-biz-toolbar-open': isBizNode() && showBizToolbar,
         'is-frame-label': Boolean(frameLabelChrome()),
         'is-mask': isActiveMask(node),
         'is-frame': node.type === 'frame',
@@ -2630,14 +2634,14 @@ function onListSubEnter(index: number) {
     @rotate-end="onRotateEnd"
     @pointerdown="onPointerDown"
     @dblclick="onDblClick"
+    @pointerenter="handlePointerEnter"
+    @pointerleave="handlePointerLeave"
   >
     <div v-if="modalMaskStyle()" class="studio-node__modal-mask" :style="modalMaskStyle()!" />
     <div
       class="studio-node__body"
       :class="{ 'is-shape': isPathNode() || node.type === 'vector' }"
       :style="visualStyle()"
-      @pointerenter="isBizNode() ? updateBizToolbar(true) : undefined"
-      @pointerleave="isBizNode() ? updateBizToolbar(false) : undefined"
     >
       <!-- 画笔/连线是矢量对象，不能按色块渲染：pen 画折线（压感分段），connector 画带箭头的线段 -->
       <!--
@@ -3366,18 +3370,6 @@ function onListSubEnter(index: number) {
         :width="node.width"
         :height="node.height"
       />
-      <!-- 20261006-chenweihua：业务容器悬停工具条（对齐 design/editor） -->
-      <div
-        v-if="isBizNode()"
-        class="studio-node__biz-toolbar"
-        :class="{ 'is-visible': showBizToolbar }"
-        @mouseenter="onBizToolbarEnter"
-        @mouseleave="onBizToolbarLeave"
-      >
-        <button type="button" class="studio-node__biz-btn" @click.stop="onBizSettings">设置</button>
-        <button type="button" class="studio-node__biz-btn" @click.stop="onBizTitle">标题</button>
-        <button type="button" class="studio-node__biz-btn is-danger" @click.stop="onBizDelete">删除</button>
-      </div>
       <span
         v-if="
           (textContent() || buttonIsLoading() || buttonIconClass()) &&
@@ -3459,6 +3451,21 @@ function onListSubEnter(index: number) {
       @pointerup="onOriginPointerUp"
       @pointercancel="onOriginPointerUp"
     />
+    <!--
+      20261006-chenweihua：业务容器悬停工具条（对齐 design/editor）。
+      放在 ESDrager 根内、body 外：避免 body overflow:hidden 裁切。
+    -->
+    <div
+      v-if="isBizNode()"
+      class="studio-node__biz-toolbar"
+      :class="{ 'is-visible': showBizToolbar }"
+      @mouseenter="onBizToolbarEnter"
+      @mouseleave="onBizToolbarLeave"
+    >
+      <button type="button" class="studio-node__biz-btn" @click.stop="onBizSettings">设置</button>
+      <button type="button" class="studio-node__biz-btn" @click.stop="onBizTitle">标题</button>
+      <button type="button" class="studio-node__biz-btn is-danger" @click.stop="onBizDelete">删除</button>
+    </div>
   </ESDrager>
 </template>
 

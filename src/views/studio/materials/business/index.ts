@@ -1,0 +1,707 @@
+/**
+ * 2026-10-06 chenweihua
+ * Studio 业务组件素材注册
+ *
+ * 将 design/editor 的 73 个组件注册为 studio 素材
+ * 支持拖入画布直接创建业务组件节点
+ */
+
+import type { MaterialItem } from '../../types/material';
+import type { ComponentSchema, ComponentType } from '../../types/schema';
+import { nextId } from '../../core/id';
+
+/** ID 前缀 */
+const BIZ_PREFIX = 'biz';
+
+/** 创建业务组件节点 */
+function createBizNode(
+  type: string,
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  name: string,
+  extra?: Record<string, unknown>
+): ComponentSchema {
+  return {
+    id: nextId(BIZ_PREFIX),
+    type: `biz-${type}` as ComponentType,
+    left,
+    top,
+    width,
+    height,
+    rotate: 0,
+    name,
+    zIndex: 0,
+    locked: false,
+    hidden: false,
+    groupId: null,
+    parentId: null,
+    style: { fill: { type: 'solid', color: '#ffffff', opacity: 1 } },
+    ...extra
+  };
+}
+
+/** 素材元信息 */
+interface BizMaterialMeta {
+  key: string;
+  label: string;
+  icon: string;
+  type: string;
+  category: 'shape' | 'biz';
+  defaultSize: { width: number; height: number };
+}
+
+/** 形状类素材 */
+const SHAPE_MATERIALS: BizMaterialMeta[] = [
+  {
+    key: 'shape.businessContainer',
+    label: '业务容器',
+    icon: 'i-lucide-box',
+    type: 'businessContainer',
+    category: 'shape',
+    defaultSize: { width: 400, height: 300 }
+  },
+  {
+    key: 'shape.layoutContainer',
+    label: '布局容器',
+    icon: 'i-lucide-layout-template',
+    type: 'layoutContainer',
+    category: 'shape',
+    defaultSize: { width: 800, height: 600 }
+  },
+  {
+    key: 'shape.page',
+    label: '页面',
+    icon: 'i-lucide-file-text',
+    type: 'page',
+    category: 'shape',
+    defaultSize: { width: 400, height: 300 }
+  },
+  {
+    key: 'shape.menu',
+    label: '菜单',
+    icon: 'i-lucide-menu',
+    type: 'menu',
+    category: 'shape',
+    defaultSize: { width: 200, height: 400 }
+  },
+  {
+    key: 'shape.carousel',
+    label: '轮播图',
+    icon: 'i-lucide-images',
+    type: 'carousel',
+    category: 'shape',
+    defaultSize: { width: 400, height: 200 }
+  },
+  {
+    key: 'shape.app',
+    label: '应用',
+    icon: 'i-lucide-app-window',
+    type: 'app',
+    category: 'shape',
+    defaultSize: { width: 300, height: 200 }
+  },
+  {
+    key: 'shape.folder',
+    label: '文件',
+    icon: 'i-lucide-folder',
+    type: 'folder',
+    category: 'shape',
+    defaultSize: { width: 300, height: 300 }
+  },
+  {
+    key: 'shape.articleList',
+    label: '文章列表',
+    icon: 'i-lucide-list',
+    type: 'articleList',
+    category: 'shape',
+    defaultSize: { width: 300, height: 400 }
+  },
+  {
+    key: 'shape.search',
+    label: '搜索',
+    icon: 'i-lucide-search',
+    type: 'search',
+    category: 'shape',
+    defaultSize: { width: 300, height: 48 }
+  }
+];
+
+/** 业务组件素材 */
+const BIZ_MATERIALS: BizMaterialMeta[] = [
+  // 门户类
+  {
+    key: 'biz.banShiTong',
+    label: '办事通',
+    icon: 'i-lucide-building-2',
+    type: 'banShiTong',
+    category: 'biz',
+    defaultSize: { width: 800, height: 600 }
+  },
+  // 用户信息
+  {
+    key: 'biz.userInfoOne',
+    label: '用户信息(一)',
+    icon: 'i-lucide-user',
+    type: 'userInfoOne',
+    category: 'biz',
+    defaultSize: { width: 300, height: 240 }
+  },
+  {
+    key: 'biz.userInfoTwo',
+    label: '用户信息(二)',
+    icon: 'i-lucide-user-check',
+    type: 'userInfoTwo',
+    category: 'biz',
+    defaultSize: { width: 300, height: 200 }
+  },
+  {
+    key: 'biz.userInfoThree',
+    label: '用户信息(三)',
+    icon: 'i-lucide-user-cog',
+    type: 'userInfoThree',
+    category: 'biz',
+    defaultSize: { width: 300, height: 120 }
+  },
+  // 快捷应用
+  {
+    key: 'biz.quickApp',
+    label: '快捷应用(一)',
+    icon: 'i-lucide-grid-3x3',
+    type: 'quickApp',
+    category: 'biz',
+    defaultSize: { width: 300, height: 250 }
+  },
+  {
+    key: 'biz.quickApp2',
+    label: '快捷应用(二)',
+    icon: 'i-lucide-grid-2x2',
+    type: 'quickApp2',
+    category: 'biz',
+    defaultSize: { width: 300, height: 250 }
+  },
+  {
+    key: 'biz.quickApp3',
+    label: '快捷应用(三)',
+    icon: 'i-lucide-layout-grid',
+    type: 'quickApp3',
+    category: 'biz',
+    defaultSize: { width: 300, height: 250 }
+  },
+  {
+    key: 'biz.recentApp',
+    label: '最近使用',
+    icon: 'i-lucide-history',
+    type: 'recentApp',
+    category: 'biz',
+    defaultSize: { width: 300, height: 200 }
+  },
+  // 业务面板
+  {
+    key: 'biz.businessPanel',
+    label: '业务面板',
+    icon: 'i-lucide-panel-top',
+    type: 'businessPanel',
+    category: 'biz',
+    defaultSize: { width: 300, height: 200 }
+  },
+  {
+    key: 'biz.processStart',
+    label: '发起流程',
+    icon: 'i-lucide-play-circle',
+    type: 'processStart',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  {
+    key: 'biz.flowReport',
+    label: '流程统计',
+    icon: 'i-lucide-bar-chart-3',
+    type: 'flowReport',
+    category: 'biz',
+    defaultSize: { width: 400, height: 300 }
+  },
+  // 消息通讯
+  {
+    key: 'biz.comment',
+    label: '评论',
+    icon: 'i-lucide-message-circle',
+    type: 'comment',
+    category: 'biz',
+    defaultSize: { width: 300, height: 200 }
+  },
+  {
+    key: 'biz.messagePanel1',
+    label: '消息面板(一)',
+    icon: 'i-lucide-mail',
+    type: 'messagePanel1',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  {
+    key: 'biz.messagePanel2',
+    label: '消息面板(二)',
+    icon: 'i-lucide-inbox',
+    type: 'messagePanel2',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  // 新闻公告
+  {
+    key: 'biz.newsPanel',
+    label: '新闻资讯(一)',
+    icon: 'i-lucide-newspaper',
+    type: 'newsPanel',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  {
+    key: 'biz.newsPanel2',
+    label: '新闻资讯(二)',
+    icon: 'i-lucide-rss',
+    type: 'newsPanel2',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  {
+    key: 'biz.noticePanel',
+    label: '公司公告(一)',
+    icon: 'i-lucide-megaphone',
+    type: 'noticePanel',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  {
+    key: 'biz.noticePanel2',
+    label: '公司公告(二)',
+    icon: 'i-lucide-bell-ring',
+    type: 'noticePanel2',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  // 日程日历
+  {
+    key: 'biz.calendar',
+    label: '日程(简)',
+    icon: 'i-lucide-calendar',
+    type: 'calendar',
+    category: 'biz',
+    defaultSize: { width: 300, height: 200 }
+  },
+  {
+    key: 'biz.calendar1',
+    label: '日历(一)',
+    icon: 'i-lucide-calendar-days',
+    type: 'calendar1',
+    category: 'biz',
+    defaultSize: { width: 350, height: 350 }
+  },
+  {
+    key: 'biz.calendar2',
+    label: '日历(二)',
+    icon: 'i-lucide-calendar-range',
+    type: 'calendar2',
+    category: 'biz',
+    defaultSize: { width: 350, height: 400 }
+  },
+  // 会议
+  {
+    key: 'biz.conferencePanel',
+    label: '会议(简)',
+    icon: 'i-lucide-video',
+    type: 'conferencePanel',
+    category: 'biz',
+    defaultSize: { width: 300, height: 150 }
+  },
+  {
+    key: 'biz.conferencePanel2',
+    label: '会议列表',
+    icon: 'i-lucide-video-off',
+    type: 'conferencePanel2',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  // 项目
+  {
+    key: 'biz.projectPanel',
+    label: '项目(一)',
+    icon: 'i-lucide-folder-git',
+    type: 'projectPanel',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  {
+    key: 'biz.projectPanel2',
+    label: '项目(二)',
+    icon: 'i-lucide-folder-kanban',
+    type: 'projectPanel2',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  // 任务
+  {
+    key: 'biz.taskPanel',
+    label: '任务(一)',
+    icon: 'i-lucide-check-square',
+    type: 'taskPanel',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  {
+    key: 'biz.taskPanel1',
+    label: '任务(二)',
+    icon: 'i-lucide-check-circle-2',
+    type: 'taskPanel1',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  {
+    key: 'biz.taskPanel2',
+    label: '任务看板',
+    icon: 'i-lucide-kanban',
+    type: 'taskPanel2',
+    category: 'biz',
+    defaultSize: { width: 400, height: 300 }
+  },
+  {
+    key: 'biz.taskPanel3',
+    label: '任务(三)',
+    icon: 'i-lucide-list-todo',
+    type: 'taskPanel3',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  // 待办
+  {
+    key: 'biz.backlogPanel',
+    label: '待办事项(一)',
+    icon: 'i-lucide-clipboard-list',
+    type: 'backlogPanel',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  {
+    key: 'biz.backlogPanel2',
+    label: '待办事项(二)',
+    icon: 'i-lucide-clipboard-check',
+    type: 'backlogPanel2',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  // 工作协同
+  {
+    key: 'biz.workGroup',
+    label: '工作小组',
+    icon: 'i-lucide-users',
+    type: 'workGroup',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  {
+    key: 'biz.keyTask',
+    label: '关键任务',
+    icon: 'i-lucide-key-round',
+    type: 'keyTask',
+    category: 'biz',
+    defaultSize: { width: 300, height: 250 }
+  },
+  // 文件
+  {
+    key: 'biz.fliePanel',
+    label: '文件面板',
+    icon: 'i-lucide-files',
+    type: 'fliePanel',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  // 考勤
+  {
+    key: 'biz.checkIn',
+    label: '打卡(简)',
+    icon: 'i-lucide-map-pin',
+    type: 'checkIn',
+    category: 'biz',
+    defaultSize: { width: 200, height: 120 }
+  },
+  {
+    key: 'biz.checkIn2',
+    label: '打卡(二)',
+    icon: 'i-lucide-map-pinned',
+    type: 'checkIn2',
+    category: 'biz',
+    defaultSize: { width: 250, height: 150 }
+  },
+  {
+    key: 'biz.checkIn3',
+    label: '考勤统计',
+    icon: 'i-lucide-bar-chart-2',
+    type: 'checkIn3',
+    category: 'biz',
+    defaultSize: { width: 300, height: 200 }
+  },
+  {
+    key: 'biz.checkIn4',
+    label: '考勤汇总',
+    icon: 'i-lucide-pie-chart',
+    type: 'checkIn4',
+    category: 'biz',
+    defaultSize: { width: 300, height: 200 }
+  },
+  {
+    key: 'biz.checkInPanel1',
+    label: '考勤面板',
+    icon: 'i-lucide-clock',
+    type: 'checkInPanel1',
+    category: 'biz',
+    defaultSize: { width: 300, height: 250 }
+  },
+  // 数据
+  {
+    key: 'biz.weather',
+    label: '天气',
+    icon: 'i-lucide-cloud-sun',
+    type: 'weather',
+    category: 'biz',
+    defaultSize: { width: 250, height: 200 }
+  },
+  {
+    key: 'biz.dataSelector',
+    label: '数据选择器',
+    icon: 'i-lucide-database',
+    type: 'dataSelector',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  {
+    key: 'biz.tableComponent',
+    label: '数据表格',
+    icon: 'i-lucide-table',
+    type: 'tableComponent',
+    category: 'biz',
+    defaultSize: { width: 400, height: 300 }
+  },
+  {
+    key: 'biz.rankingList',
+    label: '排行榜',
+    icon: 'i-lucide-trophy',
+    type: 'rankingList',
+    category: 'biz',
+    defaultSize: { width: 300, height: 400 }
+  },
+  {
+    key: 'biz.dataCenter',
+    label: '数据中心',
+    icon: 'i-lucide-bar-chart-4',
+    type: 'dataCenter',
+    category: 'biz',
+    defaultSize: { width: 400, height: 300 }
+  },
+  {
+    key: 'biz.statistical',
+    label: '统计分析',
+    icon: 'i-lucide-line-chart',
+    type: 'statistical',
+    category: 'biz',
+    defaultSize: { width: 400, height: 300 }
+  },
+  // 媒体
+  {
+    key: 'biz.slideshow',
+    label: '幻灯片',
+    icon: 'i-lucide-presentation',
+    type: 'slideshow',
+    category: 'biz',
+    defaultSize: { width: 400, height: 250 }
+  },
+  {
+    key: 'biz.carouselPanel',
+    label: '轮播面板',
+    icon: 'i-lucide-monitor-play',
+    type: 'carouselPanel',
+    category: 'biz',
+    defaultSize: { width: 400, height: 200 }
+  },
+  {
+    key: 'biz.mindmap',
+    label: '思维导图',
+    icon: 'i-lucide-git-branch',
+    type: 'mindmap',
+    category: 'biz',
+    defaultSize: { width: 500, height: 400 }
+  },
+  // 通讯录
+  {
+    key: 'biz.addressBook',
+    label: '通讯录(一)',
+    icon: 'i-lucide-contact',
+    type: 'addressBook',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  {
+    key: 'biz.addressBook2',
+    label: '通讯录(二)',
+    icon: 'i-lucide-contact-2',
+    type: 'addressBook2',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  {
+    key: 'biz.addressBook3',
+    label: '通讯录(三)',
+    icon: 'i-lucide-address-book',
+    type: 'addressBook3',
+    category: 'biz',
+    defaultSize: { width: 300, height: 350 }
+  },
+  // 办公
+  {
+    key: 'biz.mealPanel',
+    label: '订餐',
+    icon: 'i-lucide-utensils',
+    type: 'mealPanel',
+    category: 'biz',
+    defaultSize: { width: 250, height: 200 }
+  },
+  {
+    key: 'biz.dutyManagement',
+    label: '排班管理',
+    icon: 'i-lucide-calendar-clock',
+    type: 'dutyManagement',
+    category: 'biz',
+    defaultSize: { width: 300, height: 300 }
+  },
+  // 政务
+  {
+    key: 'biz.affairsTopic',
+    label: '政务专题',
+    icon: 'i-lucide-landmark',
+    type: 'affairsTopic',
+    category: 'biz',
+    defaultSize: { width: 300, height: 200 }
+  },
+  {
+    key: 'biz.newFlow',
+    label: '新流程',
+    icon: 'i-lucide-file-plus',
+    type: 'newFlow',
+    category: 'biz',
+    defaultSize: { width: 300, height: 250 }
+  },
+  {
+    key: 'biz.affairsPlatformNav',
+    label: '政务服务导航',
+    icon: 'i-lucide-compass',
+    type: 'affairsPlatformNav',
+    category: 'biz',
+    defaultSize: { width: 350, height: 300 }
+  },
+  // 工作台
+  {
+    key: 'biz.carouselBanner',
+    label: '轮播横幅',
+    icon: 'i-lucide-image-plus',
+    type: 'carouselBanner',
+    category: 'biz',
+    defaultSize: { width: 400, height: 150 }
+  },
+  {
+    key: 'biz.solidBanner',
+    label: '纯色横幅',
+    icon: 'i-lucide-rectangle-horizontal',
+    type: 'solidBanner',
+    category: 'biz',
+    defaultSize: { width: 400, height: 120 }
+  },
+  {
+    key: 'biz.dynamicData',
+    label: '动态数据',
+    icon: 'i-lucide-activity',
+    type: 'dynamicData',
+    category: 'biz',
+    defaultSize: { width: 350, height: 100 }
+  },
+  {
+    key: 'biz.todoData',
+    label: '待办数据',
+    icon: 'i-lucide-check-circle',
+    type: 'todoData',
+    category: 'biz',
+    defaultSize: { width: 300, height: 150 }
+  },
+  {
+    key: 'biz.noticeColumn',
+    label: '公告栏',
+    icon: 'i-lucide-scroll-text',
+    type: 'noticeColumn',
+    category: 'biz',
+    defaultSize: { width: 300, height: 200 }
+  },
+  {
+    key: 'biz.quickEntry',
+    label: '常用入口',
+    icon: 'i-lucide-zap',
+    type: 'quickEntry',
+    category: 'biz',
+    defaultSize: { width: 300, height: 200 }
+  },
+  {
+    key: 'biz.systemApps',
+    label: '系统应用',
+    icon: 'i-lucide-app-window-mac',
+    type: 'systemApps',
+    category: 'biz',
+    defaultSize: { width: 300, height: 250 }
+  },
+  {
+    key: 'biz.commonMaterials',
+    label: '常用资料',
+    icon: 'i-lucide-book-open',
+    type: 'commonMaterials',
+    category: 'biz',
+    defaultSize: { width: 300, height: 250 }
+  }
+];
+
+/** 生成 MaterialItem */
+function toMaterialItem(meta: BizMaterialMeta): MaterialItem {
+  const fullType = `biz-${meta.type}` as ComponentType;
+  return {
+    key: meta.key,
+    label: meta.label,
+    type: fullType,
+    category: meta.category as any,
+    icon: meta.icon,
+    defaultSize: meta.defaultSize,
+    create: (left, top) =>
+      createBizNode(meta.type, left, top, meta.defaultSize.width, meta.defaultSize.height, meta.label, {
+        props: {
+          type: meta.type,
+          config: { type: meta.type }
+        }
+      })
+  };
+}
+
+/** 所有业务组件素材 */
+export const BUSINESS_MATERIALS: MaterialItem[] = [
+  ...SHAPE_MATERIALS.map(toMaterialItem),
+  ...BIZ_MATERIALS.map(toMaterialItem)
+];
+
+/** 按分类分组 */
+export const BUSINESS_MATERIAL_GROUPS = [
+  {
+    name: 'shape',
+    label: '形状',
+    items: SHAPE_MATERIALS.map(toMaterialItem)
+  },
+  {
+    name: 'biz',
+    label: '业务组件',
+    items: BIZ_MATERIALS.map(toMaterialItem)
+  }
+];
+
+export default BUSINESS_MATERIALS;

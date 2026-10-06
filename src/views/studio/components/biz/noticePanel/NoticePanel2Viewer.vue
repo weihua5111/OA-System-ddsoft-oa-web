@@ -1,0 +1,450 @@
+<!--
+  20261006-chenweihua
+  NoticePanel2Viewer — 公告中心
+  轮播公告 + 折叠公告列表（重要标记/附件/筛选）
+-->
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+
+interface TopNotice {
+  id: number;
+  title: string;
+  time: string;
+  type: string;
+  color1: string;
+  color2: string;
+}
+interface Notice {
+  id: number;
+  title: string;
+  content: string;
+  dept: string;
+  time: string;
+  publishTime: string;
+  type: string;
+  isImportant: boolean;
+  attachments?: string[];
+}
+interface NoticePanel2Config {
+  title?: string;
+  moreText?: string;
+  showMore?: boolean;
+  topNotices?: TopNotice[];
+  notices?: Notice[];
+  autoPlayMs?: number;
+  bgColor?: string;
+}
+
+const props = withDefaults(
+  defineProps<{
+    config: NoticePanel2Config;
+    width?: number;
+    height?: number;
+  }>(),
+  { width: 520, height: 440 }
+);
+
+const defaultBanners: TopNotice[] = [
+  {
+    id: 1,
+    title: '关于2024年度战略目标的通知',
+    time: '2024-04-15',
+    type: '公司要闻',
+    color1: '#667eea',
+    color2: '#764ba2'
+  },
+  { id: 2, title: '系统维护升级公告', time: '2024-04-14', type: '系统通知', color1: '#f093fb', color2: '#f5576c' },
+  { id: 3, title: '五一假期安排通知', time: '2024-04-13', type: '行政公告', color1: '#4facfe', color2: '#00f2fe' }
+];
+const defaultNotices: Notice[] = [
+  {
+    id: 1,
+    title: '关于2024年度战略目标的通知',
+    content:
+      '根据公司董事会决议，现将2024年度战略目标发布如下：一、营收目标：同比增长30%；二、市场份额：提升5个百分点；三、客户满意度：达到95%以上。',
+    dept: '董事会办公室',
+    time: '2024-04-15',
+    publishTime: '2024-04-15 09:00',
+    type: '公司要闻',
+    isImportant: true,
+    attachments: ['2024年度战略目标.pdf', '战略规划书.docx']
+  },
+  {
+    id: 2,
+    title: 'OA系统升级维护通知',
+    content:
+      '为提升系统性能，我司将于本周日凌晨2:00-6:00进行系统升级维护，届时系统将暂停服务，请各部门提前做好工作安排。',
+    dept: 'IT信息部',
+    time: '2024-04-14',
+    publishTime: '2024-04-14 15:00',
+    type: '系统通知',
+    isImportant: false
+  },
+  {
+    id: 3,
+    title: '五一劳动节放假安排',
+    content:
+      '根据国家法定节假日规定，2024年五一劳动节放假安排如下：5月1日至5月5日放假调休，共5天。4月28日（星期日）、5月11日（星期六）上班。',
+    dept: '行政部',
+    time: '2024-04-13',
+    publishTime: '2024-04-13 10:00',
+    type: '行政公告',
+    isImportant: true,
+    attachments: ['假期值班表.xlsx']
+  },
+  {
+    id: 4,
+    title: '财务报销制度调整通知',
+    content:
+      '为规范财务报销流程，提高工作效率，现对部分报销制度进行调整，主要涉及差旅费标准、招待费标准等，请各部门知悉。',
+    dept: '财务部',
+    time: '2024-04-12',
+    publishTime: '2024-04-12 14:00',
+    type: '制度通知',
+    isImportant: false
+  }
+];
+
+const filters = [
+  { label: '全部', value: 'all' },
+  { label: '重要', value: 'important' },
+  { label: '普通', value: 'normal' }
+];
+
+const idx = ref(0);
+const openId = ref<number | null>(1);
+const activeFilter = ref('all');
+
+const banners = computed(() => props.config?.topNotices || defaultBanners);
+const notices = computed(() => props.config?.notices || defaultNotices);
+const autoPlayMs = computed(() => props.config?.autoPlayMs ?? 6000);
+const title = computed(() => props.config?.title || '公告中心');
+const moreText = computed(() => props.config?.moreText || '更多');
+const showMore = computed(() => props.config?.showMore ?? true);
+const rootStyle = computed(() => ({
+  width: `${props.width}px`,
+  height: `${props.height}px`,
+  background: props.config?.bgColor || '#fff'
+}));
+const filteredList = computed(() => {
+  if (activeFilter.value === 'important') return notices.value.filter(n => n.isImportant);
+  if (activeFilter.value === 'normal') return notices.value.filter(n => !n.isImportant);
+  return notices.value;
+});
+
+let timer: ReturnType<typeof setInterval> | null = null;
+onMounted(() => {
+  timer = setInterval(() => {
+    idx.value = (idx.value + 1) % banners.value.length;
+  }, autoPlayMs.value);
+});
+onBeforeUnmount(() => {
+  if (timer) clearInterval(timer);
+});
+
+function toggle(id: number) {
+  openId.value = openId.value === id ? null : id;
+}
+function handleDownload(file: string) {
+  void file;
+}
+function handleMore() {
+  /* 预留：跳转公告列表页 */
+}
+</script>
+
+<template>
+  <div class="nop2" :style="rootStyle">
+    <div class="nop2__header">
+      <h4 class="nop2__title">{{ title }}</h4>
+      <div class="nop2__actions">
+        <div class="nop2__seg">
+          <button
+            v-for="f in filters"
+            :key="f.value"
+            class="nop2__seg-btn"
+            :class="{ 'nop2__seg-btn--active': activeFilter === f.value }"
+            type="button"
+            @click="activeFilter = f.value"
+          >
+            {{ f.label }}
+          </button>
+        </div>
+        <button v-if="showMore" class="nop2__more" type="button" @click="handleMore">{{ moreText }} ›</button>
+      </div>
+    </div>
+    <div class="nop2__body">
+      <div class="nop2__carousel">
+        <div
+          class="nop2__slide"
+          :style="{ background: `linear-gradient(135deg, ${banners[idx].color1} 0%, ${banners[idx].color2} 100%)` }"
+        >
+          <span class="nop2__badge">{{ banners[idx].type }}</span>
+          <div class="nop2__banner-title">{{ banners[idx].title }}</div>
+          <div class="nop2__banner-time">{{ banners[idx].time }}</div>
+        </div>
+        <div class="nop2__dots">
+          <button
+            v-for="(b, i) in banners"
+            :key="`dot-${b.id}`"
+            class="nop2__dot"
+            :class="{ 'nop2__dot--active': i === idx }"
+            type="button"
+            @click="idx = i"
+          />
+        </div>
+      </div>
+      <div class="nop2__list">
+        <div
+          v-for="notice in filteredList"
+          :key="notice.id"
+          class="nop2__item"
+          :class="{ 'nop2__item--open': openId === notice.id }"
+        >
+          <button class="nop2__item-header" type="button" @click="toggle(notice.id)">
+            <span v-if="notice.isImportant" class="nop2__important">重要</span>
+            <span class="nop2__item-title">{{ notice.title }}</span>
+            <span class="nop2__item-time">{{ notice.time }}</span>
+            <span class="nop2__arrow">▾</span>
+          </button>
+          <div v-if="openId === notice.id" class="nop2__detail">
+            <div class="nop2__detail-row">
+              <span class="nop2__label">发布部门:</span>
+              {{ notice.dept }}
+            </div>
+            <div class="nop2__detail-row">
+              <span class="nop2__label">发布时间:</span>
+              {{ notice.publishTime }}
+            </div>
+            <div class="nop2__text">{{ notice.content }}</div>
+            <div v-if="notice.attachments && notice.attachments.length > 0" class="nop2__files">
+              <span class="nop2__label">附件:</span>
+              <button
+                v-for="(file, fi) in notice.attachments"
+                :key="fi"
+                class="nop2__file"
+                type="button"
+                @click="handleDownload(file)"
+              >
+                📎 {{ file }}
+              </button>
+            </div>
+          </div>
+        </div>
+        <div v-if="filteredList.length === 0" class="nop2__empty">暂无公告</div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.nop2 {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 14px;
+}
+.nop2__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid #eee;
+  gap: 8px;
+}
+.nop2__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+}
+.nop2__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nop2__seg {
+  display: flex;
+  border: 1px solid #e4e7ed;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.nop2__seg-btn {
+  padding: 4px 10px;
+  border: none;
+  background: #fff;
+  font-size: 12px;
+  color: #606266;
+  cursor: pointer;
+}
+.nop2__seg-btn + .nop2__seg-btn {
+  border-left: 1px solid #e4e7ed;
+}
+.nop2__seg-btn--active {
+  background: #409eff;
+  color: #fff;
+}
+.nop2__more {
+  border: none;
+  background: none;
+  color: #409eff;
+  font-size: 12px;
+  cursor: pointer;
+}
+.nop2__body {
+  flex: 1;
+  padding: 12px 16px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.nop2__carousel {
+  position: relative;
+  margin-bottom: 16px;
+}
+.nop2__slide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  height: 140px;
+  padding: 20px;
+  border-radius: 8px;
+  color: #fff;
+}
+.nop2__badge {
+  display: inline-flex;
+  padding: 4px 12px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 12px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+.nop2__banner-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.nop2__banner-time {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.nop2__dots {
+  position: absolute;
+  bottom: 8px;
+  right: 12px;
+  display: flex;
+  gap: 6px;
+}
+.nop2__dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+}
+.nop2__dot--active {
+  width: 14px;
+  border-radius: 3px;
+  background: #fff;
+}
+.nop2__list {
+  flex: 1;
+  overflow-y: auto;
+}
+.nop2__item {
+  border: 1px solid #e4e7ed;
+  border-radius: 4px;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+.nop2__item--open {
+  border-color: #409eff;
+}
+.nop2__item-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  background: #fff;
+  cursor: pointer;
+  text-align: left;
+}
+.nop2__item-header:hover {
+  background: #f5f7fa;
+}
+.nop2__important {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #f5222d;
+  color: #fff;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.nop2__item-title {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nop2__item-time {
+  font-size: 12px;
+  color: #999;
+  flex-shrink: 0;
+}
+.nop2__arrow {
+  color: #c0c4cc;
+  font-size: 12px;
+  transition: transform 0.2s;
+}
+.nop2__detail {
+  padding: 12px;
+  background: #f9fafb;
+  border-top: 1px solid #eef0f3;
+}
+.nop2__detail-row {
+  font-size: 13px;
+  color: #333;
+  margin-bottom: 8px;
+}
+.nop2__label {
+  color: #666;
+  margin-right: 8px;
+}
+.nop2__text {
+  font-size: 13px;
+  color: #666;
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+.nop2__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  align-items: center;
+}
+.nop2__file {
+  border: none;
+  background: none;
+  color: #1890ff;
+  cursor: pointer;
+  font-size: 13px;
+}
+.nop2__file:hover {
+  text-decoration: underline;
+}
+.nop2__empty {
+  padding: 32px;
+  text-align: center;
+  color: #c0c4cc;
+}
+</style>

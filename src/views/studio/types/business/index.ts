@@ -1,0 +1,521 @@
+/**
+ * 2026-10-06 chenweihua
+ * Studio 业务组件类型定义
+ * 从 design/types/businessContainer 迁移并优化
+ */
+
+/** 业务内容类型枚举 - 精确对应 design/editor 的 73 个组件 */
+export type BusinessContentType =
+  // 形状 (9个)
+  | 'businessContainer'
+  | 'layoutContainer'
+  | 'page'
+  | 'menu'
+  | 'carousel'
+  | 'app'
+  | 'folder'
+  | 'articleList'
+  | 'search'
+  // 业务组件 (64个)
+  | 'banShiTong'
+  | 'userInfoOne'
+  | 'userInfoTwo'
+  | 'userInfoThree'
+  | 'quickApp'
+  | 'quickApp2'
+  | 'quickApp3'
+  | 'recentApp'
+  | 'businessPanel'
+  | 'processStart'
+  | 'flowReport'
+  | 'comment'
+  | 'messagePanel1'
+  | 'messagePanel2'
+  | 'newsPanel'
+  | 'newsPanel2'
+  | 'noticePanel'
+  | 'noticePanel2'
+  | 'calendar'
+  | 'calendar1'
+  | 'calendar2'
+  | 'conferencePanel'
+  | 'conferencePanel2'
+  | 'projectPanel'
+  | 'projectPanel2'
+  | 'taskPanel'
+  | 'taskPanel1'
+  | 'taskPanel2'
+  | 'taskPanel3'
+  | 'backlogPanel'
+  | 'backlogPanel2'
+  | 'workGroup'
+  | 'keyTask'
+  | 'fliePanel'
+  | 'checkIn'
+  | 'checkIn2'
+  | 'checkIn3'
+  | 'checkIn4'
+  | 'checkInPanel1'
+  | 'weather'
+  | 'dataSelector'
+  | 'tableComponent'
+  | 'rankingList'
+  | 'dataCenter'
+  | 'statistical'
+  | 'slideshow'
+  | 'carouselPanel'
+  | 'mindmap'
+  | 'addressBook'
+  | 'addressBook2'
+  | 'addressBook3'
+  | 'mealPanel'
+  | 'dutyManagement'
+  | 'affairsTopic'
+  | 'newFlow'
+  | 'affairsPlatformNav'
+  | 'carouselBanner'
+  | 'solidBanner'
+  | 'dynamicData'
+  | 'todoData'
+  | 'noticeColumn'
+  | 'quickEntry'
+  | 'systemApps'
+  | 'commonMaterials';
+
+/** 显示模式 */
+export type DisplayMode = 'default' | 'hidden' | 'custom';
+
+/** 打开方式 */
+export type OpenMode = 'current' | 'new';
+
+/** 业务组件基础配置接口 */
+export interface BusinessComponentConfig {
+  /** 组件类型 */
+  type: BusinessContentType;
+  /** 显示模式 */
+  displayMode?: DisplayMode;
+  /** 标题 */
+  title?: string;
+  /** 是否显示内置标题 */
+  showBuiltinTitle?: boolean;
+  /** 更多按钮配置 */
+  builtinMore?: {
+    enabled?: boolean;
+    text?: string;
+    url?: string;
+    openMode?: 'modal' | 'newWindow';
+    modalSize?: {
+      sizeMode?: 'default' | 'custom';
+      width?: number;
+      height?: number;
+    };
+  };
+  /** 数据源配置 */
+  dataSource?: {
+    type: 'static' | 'api' | 'sql';
+    apiUrl?: string;
+    apiMethod?: 'GET' | 'POST';
+    sqlDatasetId?: string;
+    staticData?: unknown;
+  };
+  /** 样式配置 */
+  style?: Record<string, string | number>;
+  /** 扩展属性 */
+  [key: string]: unknown;
+}
+
+/** 用户信息配置 */
+export interface UserInfoConfig extends BusinessComponentConfig {
+  type: 'userInfoOne' | 'userInfoTwo' | 'userInfoThree';
+  /** 用户名 */
+  userName?: string;
+  /** 部门 */
+  department?: string;
+  /** 头像URL */
+  avatar?: string;
+  /** 在线状态 */
+  online?: boolean;
+  /** 统计项 */
+  stats?: Array<{ label: string; value: number }>;
+  /** 标题栏文字（默认：个人信息） */
+  title?: string;
+  /** 是否显示标题栏（默认：true） */
+  showTitle?: boolean;
+  /** 未读消息数（默认：0） */
+  unreadCount?: number;
+  /** 快捷操作按钮 */
+  quickActions?: Array<{ id: string; label: string; icon: string }>;
+}
+
+/** 快捷应用配置 */
+export interface QuickAppConfig extends BusinessComponentConfig {
+  type: 'quickApp' | 'quickApp2' | 'quickApp3';
+  /** 应用列表 */
+  apps?: Array<{
+    id: string;
+    name: string;
+    icon?: string;
+    color?: string;
+    url?: string;
+  }>;
+  /** 每行显示数量 */
+  cols?: number;
+  /** 标签页配置（quickApp2/3） */
+  tabs?: Array<{ label: string; apps: string[] }>;
+}
+
+/** 轮播图配置 */
+export interface CarouselConfig extends BusinessComponentConfig {
+  type: 'carousel' | 'carouselPanel' | 'carouselBanner';
+  /** 渲染样式：carousel=横向轮播 / grid=多图并排 / list=图文列表 / cards=图文卡片 */
+  style?: 'carousel' | 'grid' | 'list' | 'cards';
+  /** 图片列表 */
+  images?: Array<{
+    src: string;
+    title?: string;
+    description?: string;
+    link?: string;
+    openMode?: 'newWindow' | 'current';
+  }>;
+  /** 自动播放间隔(s)，默认 3 */
+  interval?: number;
+  /** 是否显示指示器 */
+  showIndicators?: boolean;
+  /** 是否显示箭头 */
+  showArrows?: boolean;
+  /** 是否循环 */
+  loop?: boolean;
+  /** Grid 每行列数 */
+  gridColumns?: number;
+}
+
+/** 应用宫格配置 */
+export interface AppConfig extends BusinessComponentConfig {
+  type: 'app';
+  /** 应用列表 */
+  apps?: Array<{
+    id: string;
+    name: string;
+    icon?: string;
+    url?: string;
+    /** 分类 */
+    category?: string;
+    /** 应用描述 */
+    description?: string;
+    /** 图标背景色 */
+    color?: string;
+    /** 打开方式 */
+    openMode?: 'newWindow' | 'current';
+  }>;
+  /** 渲染样式：icon-top=图标在上 / icon-left=图标在左 */
+  style?: 'icon-top' | 'icon-left';
+  /** 每行列数 */
+  cols?: number;
+  /** 每行列数（兼容 design 字段） */
+  itemsPerRow?: number;
+}
+
+/** 文件目录项 */
+export interface FolderItem {
+  id?: string;
+  name: string;
+  type?: 'file' | 'folder';
+  /** 文件大小展示文本（如 12KB） */
+  size?: number | string;
+  /** 附件访问地址（design 兼容：本地上传后落库的统一地址） */
+  url?: string;
+  children?: FolderItem[];
+}
+
+/** 文件目录配置 */
+export interface FolderConfig extends BusinessComponentConfig {
+  type: 'folder';
+  /**
+   * design 兼容：一级文件夹列表。
+   * secondaryFolderName 存在时表示该项为二级文件夹下的文件项，
+   * 同名一级文件夹与同名二级文件夹在渲染时自动合并。
+   */
+  localFolders?: Array<{
+    id?: string;
+    name: string;
+    secondaryFolderName?: string;
+    items?: FolderItem[];
+  }>;
+  /** 网格布局（design 兼容：columns×rows 决定分页每页数量） */
+  layout?: { columns?: number; rows?: number; gap?: number };
+  /** 根文件夹（树形导航模式） */
+  rootFolder?: FolderItem;
+  /** 是否显示返回按钮 */
+  showBack?: boolean;
+}
+
+/** 文章列表配置 */
+export interface ArticleListConfig extends BusinessComponentConfig {
+  type: 'articleList';
+  /** 文章列表 */
+  articles?: Array<{
+    id: string;
+    title: string;
+    source?: string;
+    date?: string;
+    views?: number;
+  }>;
+  /** 每页显示数量 */
+  pageSize?: number;
+}
+
+/** 搜索配置 */
+export interface SearchConfig extends BusinessComponentConfig {
+  type: 'search';
+  /** 搜索分类 */
+  categories?: Array<{ label: string; value: string }>;
+  /** 占位符 */
+  placeholder?: string;
+}
+
+/** 布局容器配置 */
+export interface LayoutContainerConfig extends BusinessComponentConfig {
+  type: 'layoutContainer';
+  /** 菜单布局：left=左侧，top=顶部 */
+  menuLayout?: 'left' | 'top';
+  /** 菜单ID */
+  menuId?: string;
+  /** 导航菜单配置 */
+  navMenu?: {
+    showBrand?: boolean;
+    brandLogoUrl?: string;
+    brandTitle?: string;
+    brandTitleFontSize?: number;
+    mode?: 'vertical' | 'horizontal';
+    collapse?: boolean;
+    showIndicator?: boolean;
+    indicatorStyle?: 'none' | 'line' | 'dot' | 'bar';
+    indicatorColor?: string;
+    activeBackgroundColor?: string;
+    activeTextColor?: string;
+    hoverBackgroundColor?: string;
+    hoverTextColor?: string;
+    fontSize?: number;
+    fontWeight?: number;
+    iconSize?: number;
+    itemHeight?: number;
+    itemGap?: number;
+    borderRadius?: number;
+    visibleCount?: number;
+    topMenuAlign?: 'left' | 'center';
+    defaultActive?: string;
+    popupBackgroundColor?: string;
+    showUserAvatar?: boolean;
+    menuTrigger?: 'hover' | 'click';
+    uniqueOpened?: boolean;
+  };
+  /** 区域背景 */
+  headerBackground?: BackgroundConfig;
+  asideBackground?: BackgroundConfig;
+  mainBackground?: BackgroundConfig;
+  footerBackground?: BackgroundConfig;
+  /** 主区内边距 */
+  mainPadding?: { top: number; right: number; bottom: number; left: number };
+  /** 主区圆角 */
+  mainBorderRadius?: number;
+  /** 主区打开方式 */
+  mainOpenMode?: OpenMode;
+}
+
+/** 背景配置 */
+export interface BackgroundConfig {
+  type?: 'solid' | 'gradient' | 'image';
+  color?: string;
+  gradient?: { from: string; to: string; angle?: number };
+  imageUrl?: string;
+}
+
+/** 页面配置 */
+export interface PageConfig extends BusinessComponentConfig {
+  type: 'page';
+  /** 页面URL */
+  url?: string;
+  /** 是否使用iframe */
+  useIframe?: boolean;
+}
+
+/** 菜单配置 */
+export interface MenuConfig extends BusinessComponentConfig {
+  type: 'menu';
+  /** 菜单模式 */
+  mode?: 'left' | 'top';
+  /** 菜单数据（静态，未绑定 menuId 时使用） */
+  items?: MenuItem[];
+  /** 后端菜单类型 ID（绑定后从 /menu/getMenuByMenuType 加载） */
+  menuId?: string;
+  /** 显示用户信息区（头像/姓名/退出） */
+  showAvatar?: boolean;
+  /** 显示搜索过滤框 */
+  showSearch?: boolean;
+}
+
+/** 菜单项 */
+export interface MenuItem {
+  id: string;
+  name: string;
+  icon?: string;
+  url?: string;
+  /** 角标（如未读数） */
+  badge?: string | number;
+  children?: MenuItem[];
+}
+
+/** 办事通配置 */
+export interface BanShiTongConfig extends BusinessComponentConfig {
+  type: 'banShiTong';
+  /** 系统名称 */
+  systemName?: string;
+  /** 平台名称 */
+  platformName?: string;
+  /** Logo URL */
+  logoUrl?: string;
+  /** 标语 */
+  slogan?: string;
+  /** 简介 */
+  intro?: string;
+  /** 标语颜色 */
+  sloganColor?: string;
+  /** 简介颜色 */
+  introColor?: string;
+  /** 搜索占位符 */
+  searchPlaceholder?: string;
+  /** 搜索输入颜色 */
+  searchInputColor?: string;
+  /** 搜索占位符颜色 */
+  searchPlaceholderColor?: string;
+  /** 热门标签标签 */
+  hotTagsLabel?: string;
+  /** 热门标签标签颜色 */
+  hotTagsLabelColor?: string;
+  /** 热门标签颜色 */
+  hotTagColor?: string;
+  /** Hero背景 */
+  heroBackground?: {
+    type: 'solid' | 'gradient' | 'image';
+    color?: string;
+    gradient?: { from: string; to: string };
+    imageUrl?: string;
+    customColors?: Record<string, string>;
+  };
+  /** 主题分类 */
+  themeCategory?: {
+    tag?: string;
+    appIds?: string[];
+  };
+  /** 热门事项 */
+  hotMatters?: {
+    tag?: string;
+    appIds?: string[];
+    moreText?: string;
+    moreColor?: string;
+    moreUrl?: string;
+  };
+  /** 集成办 */
+  integrated?: {
+    tag?: string;
+    appIds?: string[];
+  };
+  /** 热门应用模式 */
+  hotAppsMode?: 'specified' | 'auto';
+  /** 热门应用ID列表 */
+  hotAppIds?: string[];
+  /** 内容背景色 */
+  contentBackground?: string;
+  /** 是否显示页脚 */
+  showFooter?: boolean;
+  /** 页脚配置 */
+  footer?: {
+    quickLinks?: Array<{ label: string; url?: string; anchor?: string }>;
+    supportLinks?: Array<{ label: string; url?: string; anchor?: string }>;
+  };
+  /** 动态统计 */
+  dynamicStats?: Array<{
+    label: string;
+    apiUrl?: string;
+    fallbackValue?: string;
+    unit?: string;
+  }>;
+}
+
+/** 通讯录配置 */
+export interface AddressBookConfig extends BusinessComponentConfig {
+  type: 'addressBook' | 'addressBook2' | 'addressBook3';
+  /** 联系人列表 */
+  contacts?: Array<{
+    id: string;
+    name: string;
+    avatar?: string;
+    position?: string;
+    department?: string;
+    phone?: string;
+    email?: string;
+    online?: boolean;
+  }>;
+  /** 部门列表 */
+  departments?: Array<{
+    id: string;
+    name: string;
+    count?: number;
+    parentId?: string;
+  }>;
+}
+
+/** 政务服务导航配置 */
+export interface AffairsPlatformNavConfig extends BusinessComponentConfig {
+  type: 'affairsPlatformNav';
+  /** 热门服务 */
+  hotServices?: Array<{
+    id: string;
+    name: string;
+    icon?: string;
+    url?: string;
+  }>;
+  /** 推荐专题 */
+  topics?: Array<{
+    id: string;
+    name: string;
+    icon?: string;
+    url?: string;
+  }>;
+  /** 最新公告 */
+  notices?: Array<{
+    id: string;
+    title: string;
+    date?: string;
+  }>;
+}
+
+/** 政务专题配置 */
+export interface AffairsTopicConfig extends BusinessComponentConfig {
+  type: 'affairsTopic';
+  /** 专题列表 */
+  topics?: Array<{
+    id: string;
+    name: string;
+    tag?: string;
+    url?: string;
+  }>;
+}
+
+/** 联合类型：所有业务组件配置 */
+export type BusinessConfig =
+  | UserInfoConfig
+  | QuickAppConfig
+  | CarouselConfig
+  | AppConfig
+  | FolderConfig
+  | ArticleListConfig
+  | SearchConfig
+  | LayoutContainerConfig
+  | PageConfig
+  | MenuConfig
+  | BanShiTongConfig
+  | AddressBookConfig
+  | AffairsPlatformNavConfig
+  | AffairsTopicConfig
+  | BusinessComponentConfig;
