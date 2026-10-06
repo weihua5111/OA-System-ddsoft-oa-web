@@ -10,6 +10,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
 import type { BusinessComponentConfig } from '../../../types/business';
+import LayoutRegionBgEditorBlock, { type LayoutRegionBg } from './LayoutRegionBgEditorBlock.vue';
 
 type NavLike = {
   menuLayout?: 'left' | 'top';
@@ -28,6 +29,10 @@ type NavLike = {
     uniqueOpened?: boolean;
     menuTrigger?: 'hover' | 'click';
   };
+  headerBackground?: LayoutRegionBg;
+  asideBackground?: LayoutRegionBg;
+  mainBackground?: LayoutRegionBg;
+  footerBackground?: LayoutRegionBg;
 };
 
 const props = defineProps<{
@@ -55,6 +60,12 @@ const visibleCount = ref(nav().visibleCount ?? 0);
 const defaultActive = ref(nav().defaultActive ?? '');
 const uniqueOpened = ref(nav().uniqueOpened ?? true);
 const menuTrigger = ref<'hover' | 'click'>(nav().menuTrigger ?? 'hover');
+
+const defaultBg = (): LayoutRegionBg => ({ type: 'none' });
+const headerBackground = ref<LayoutRegionBg>(cfg().headerBackground ?? defaultBg());
+const asideBackground = ref<LayoutRegionBg>(cfg().asideBackground ?? defaultBg());
+const mainBackground = ref<LayoutRegionBg>(cfg().mainBackground ?? defaultBg());
+const footerBackground = ref<LayoutRegionBg>(cfg().footerBackground ?? defaultBg());
 
 const menuTypeList = ref<{ id: string; name: string }[]>([]);
 
@@ -89,6 +100,10 @@ watch(cfg, val => {
   defaultActive.value = n.defaultActive ?? '';
   uniqueOpened.value = n.uniqueOpened ?? true;
   menuTrigger.value = n.menuTrigger ?? 'hover';
+  headerBackground.value = val.headerBackground ?? defaultBg();
+  asideBackground.value = val.asideBackground ?? defaultBg();
+  mainBackground.value = val.mainBackground ?? defaultBg();
+  footerBackground.value = val.footerBackground ?? defaultBg();
 });
 
 /** 提交导航菜单 patch（合并 navMenu 子对象，避免全量覆盖丢失字段） */
@@ -374,6 +389,61 @@ const indicatorOptions = computed(() => {
         </label>
       </div>
     </div>
+
+    <!-- 区域背景（对齐 design/LayoutRegionBgConfig） -->
+    <div class="bcfg-field">
+      <div class="bcfg-section-title">区域背景</div>
+      <div class="lc-bg-pair">
+        <div v-if="menuLayout === 'top'" class="lc-bg-block">
+          <div class="lc-bg-label">顶栏</div>
+          <LayoutRegionBgEditorBlock
+            :model-value="headerBackground"
+            @update:model-value="
+              v => {
+                headerBackground = v;
+                emit('commit', { headerBackground: v });
+              }
+            "
+          />
+        </div>
+        <div v-if="menuLayout === 'left'" class="lc-bg-block">
+          <div class="lc-bg-label">侧栏</div>
+          <LayoutRegionBgEditorBlock
+            :model-value="asideBackground"
+            @update:model-value="
+              v => {
+                asideBackground = v;
+                emit('commit', { asideBackground: v });
+              }
+            "
+          />
+        </div>
+        <div class="lc-bg-block">
+          <div class="lc-bg-label">主区</div>
+          <LayoutRegionBgEditorBlock
+            :model-value="mainBackground"
+            @update:model-value="
+              v => {
+                mainBackground = v;
+                emit('commit', { mainBackground: v });
+              }
+            "
+          />
+        </div>
+        <div class="lc-bg-block">
+          <div class="lc-bg-label">底栏</div>
+          <LayoutRegionBgEditorBlock
+            :model-value="footerBackground"
+            @update:model-value="
+              v => {
+                footerBackground = v;
+                emit('commit', { footerBackground: v });
+              }
+            "
+          />
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -389,5 +459,29 @@ const indicatorOptions = computed(() => {
   border: 1px dashed #93c5fd;
   border-radius: 4px;
   cursor: pointer;
+}
+
+.bcfg-section-title {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2937;
+}
+.lc-bg-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.lc-bg-block {
+  padding: 10px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+}
+.lc-bg-label {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #4b5563;
 }
 </style>

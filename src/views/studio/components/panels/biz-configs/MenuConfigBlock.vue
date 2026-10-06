@@ -9,6 +9,7 @@
 import { onMounted, ref, watch } from 'vue';
 import { fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
 import type { BusinessComponentConfig } from '../../../types/business';
+import MenuLevelStyleEditorBlock, { type MenuLevelStyle } from './MenuLevelStyleEditorBlock.vue';
 
 type MenuLike = {
   menuId?: string;
@@ -18,6 +19,9 @@ type MenuLike = {
   showLogo?: boolean;
   logoText?: string;
   logoTextColor?: string;
+  level1Style?: MenuLevelStyle;
+  level2Style?: MenuLevelStyle;
+  level3Style?: MenuLevelStyle;
 };
 
 const props = defineProps<{
@@ -37,6 +41,18 @@ const mode = ref(cfg().mode ?? 'left');
 const showLogo = ref(cfg().showLogo ?? false);
 const logoText = ref(cfg().logoText ?? '');
 const logoTextColor = ref(cfg().logoTextColor ?? '#ffffff');
+
+const defaultLevelStyle = (): MenuLevelStyle => ({
+  defaultBackground: { mode: 'default' },
+  defaultTextStyle: { mode: 'default' },
+  selectedBackground: { mode: 'default' },
+  selectedTextStyle: { mode: 'default' },
+  indicatorColor: ''
+});
+
+const level1Style = ref<MenuLevelStyle>(cfg().level1Style ?? defaultLevelStyle());
+const level2Style = ref<MenuLevelStyle>(cfg().level2Style ?? defaultLevelStyle());
+const level3Style = ref<MenuLevelStyle>(cfg().level3Style ?? defaultLevelStyle());
 
 const menuTypeList = ref<{ id: string; name: string }[]>([]);
 
@@ -63,6 +79,9 @@ watch(cfg, val => {
   showLogo.value = val.showLogo ?? false;
   logoText.value = val.logoText ?? '';
   logoTextColor.value = val.logoTextColor ?? '#ffffff';
+  level1Style.value = val.level1Style ?? defaultLevelStyle();
+  level2Style.value = val.level2Style ?? defaultLevelStyle();
+  level3Style.value = val.level3Style ?? defaultLevelStyle();
 });
 
 function commit(patch: Record<string, unknown>) {
@@ -187,6 +206,47 @@ async function onLogoUpload(e: Event) {
         </div>
       </template>
     </div>
+
+    <!-- 分级菜单样式（对齐 design/MenuLevelStyleConfig） -->
+    <div class="bcfg-field">
+      <div class="bcfg-section-title">分级菜单样式</div>
+      <details class="mc-level-details">
+        <summary class="mc-level-summary">一级菜单样式</summary>
+        <MenuLevelStyleEditorBlock
+          :model-value="level1Style"
+          @update:model-value="
+            v => {
+              level1Style = v;
+              commit({ level1Style: v });
+            }
+          "
+        />
+      </details>
+      <details class="mc-level-details">
+        <summary class="mc-level-summary">二级菜单样式</summary>
+        <MenuLevelStyleEditorBlock
+          :model-value="level2Style"
+          @update:model-value="
+            v => {
+              level2Style = v;
+              commit({ level2Style: v });
+            }
+          "
+        />
+      </details>
+      <details class="mc-level-details">
+        <summary class="mc-level-summary">三级菜单样式</summary>
+        <MenuLevelStyleEditorBlock
+          :model-value="level3Style"
+          @update:model-value="
+            v => {
+              level3Style = v;
+              commit({ level3Style: v });
+            }
+          "
+        />
+      </details>
+    </div>
   </div>
 </template>
 
@@ -202,5 +262,30 @@ async function onLogoUpload(e: Event) {
   border: 1px dashed #93c5fd;
   border-radius: 4px;
   cursor: pointer;
+}
+
+.bcfg-section-title {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.mc-level-details {
+  margin-bottom: 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+}
+.mc-level-summary {
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #4b5563;
+  background: #f9fafb;
+  cursor: pointer;
+  user-select: none;
+}
+.mc-level-details > :not(summary) {
+  padding: 10px;
 }
 </style>
