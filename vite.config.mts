@@ -233,6 +233,12 @@ export default defineConfig(configEnv => {
     server: {
       host: '0.0.0.0',
       port: 9527,
+      // 20261006-chenweihua：端口被占用时直接失败，不静默递增到 9528。
+      // 静默递增有两个害处：一是浏览器 Origin 变成新端口，而后端 CORS 白名单按 9527 配，
+      // 于是该实例所有请求被判非法跨域（登录报 403 Invalid CORS request），
+      // 而同机器上跑在 9527 的另一个实例完全正常 —— 极难定位，容易误判成代码坏了；
+      // 二是 URL 变了，浏览器标签、历史记录、书签、别人的访问链接全都对不上。
+      strictPort: true,
       open: true,
       proxy: enableProxy ? mergedProxy : undefined,
       // 【2026-08-25 性能优化 P0-A】移除全局 'Cache-Control: no-store'（2026-08-08 引入）：
