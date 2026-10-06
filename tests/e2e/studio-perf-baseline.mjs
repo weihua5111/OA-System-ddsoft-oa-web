@@ -29,6 +29,23 @@
  *      被采样器堵住的那一帧表现为 dur 很长但三段全 0、blocking 0——看到这种就是量尺自己。
  *   7. dev 模式下 `domContentLoaded` 相基本在等 Vite 模块图（2–5 s 墙钟、任务时间只有几百毫秒），
  *      不能当产品开销看；并行 Agent 的 HMR 会随机再插一段。
+ *   8. **写请求的字节是真的，网络与服务端成本量不到**：`mockStudioApis` 把所有 `/dev-api/studio/**`
+ *      就地 fulfill，body 由前端真实构造出来（`request.postData()` 长度即上行字节），
+ *      但没有真远端往返、也没有真实写库。所以拿这里的字节下「换 patch 协议省多少」的结论时，
+ *      只能算「省了多少上行字节」，省下的 RTT 与数据库写不能从本表推。
+ *      同一个 mock 还有一个副作用要分清：版本历史补推拿不到 `backendId`（mock 给不出雪花 ID），
+ *      于是每次载入都会把本地积压的版本重推一遍 —— `load.writes` 里那几条 POST /studio/version
+ *      是量尺环境造成的，不是产品问题。要判版本上行成本，只看 `commit` 相。
+ *   9. `commit` 相是「一次提交」的独立窗口：前面的 `nodeDrag` 相为了量冷启动把悬停与采样器
+ *      自检都包了进去，窗口里混着三件事，分不出哪一笔是提交。该相从编辑动作起、到 PUT 回执
+ *      与版本点写完为止，只统计本窗口的写请求（含 method/path/字节/回执耗时）与计数器差分。
+ *      另附 `versionWrite` 自检：按当前真实的版本桶大小复现 `pushVersion` 底部三件事（解析整桶 /
+ *      序列化整桶 / 写回 localStorage）的耗时 —— 它是量尺自己造的一次测量，只在结果里作参照。
+ *  10. 每一相都带 `devtoolsMs`（`DevToolsCommandDuration`）：渲染进程应答 DevTools 命令的时间。
+ *      它是「采样器启停」的真实成分 —— `profilerOverhead` 实测 task 260–390 ms，其中
+ *      258–320 ms 就是这个数。所以 §7.6 「采样器自己吃掉 170–380 ms」应读作
+ *      「DevTools 命令处理吃掉 170–380 ms」；反过来，某一相 `devtoolsMs` 很小时，
+ *      它的 task 就不是量尺造成的，别拿“量尺开销”去扣。20261006-chenweihua
  */
 
 import { chromium } from '@playwright/test';
@@ -363,6 +380,119 @@ function writeStats(writes, fromWall, toWall) {
   };
 }
 
+/**
+ * 写请求逐笔明细。
+ * 汇总数字只告诉你「一共传了多少」，分不出「一笔 838 KB 的整页」与「多条小请求」——
+ * 这两类的优化手段完全不同（前者要 patch 协议，后者要合并请求）。20261006-chenweihua
+ */
+function writeDetails(writes, fromWall, toWall) {
+  return writes
+    .filter(item => item.t >= fromWall && item.t <= toWall)
+    .map(item => ({
+      req: `${item.method} ${item.path}`,
+      reqBytes: item.bytes,
+      status: item.status ?? 0,
+      durMs: item.durMs ?? -1
+    }));
+}
+
+/**
+ * 版本历史本地桶（`route.ts` 的 LS_VERSIONS = studio.versions.v1）。
+ * 字节口径与页面 content 一致（都是 UTF-16 码元），条数跨项目求和 ——
+ * pushVersion 的读写都是整桶级，条数直接决定那一下有多贵。20261006-chenweihua
+ */
+async function versionBucket(page) {
+  return page.evaluate(() => {
+    const raw = localStorage.getItem('studio.versions.v1');
+    let count = null;
+    try {
+      const parsed = JSON.parse(raw ?? '{}');
+      count = Object.values(parsed).reduce((sum, list) => sum + (Array.isArray(list) ? list.length : 0), 0);
+    } catch {
+      count = -1;
+    }
+    let totalBytes = 0;
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i) ?? '';
+      totalBytes += key.length + (localStorage.getItem(key) ?? '').length;
+    }
+    return { bytes: (raw ?? '').length, count, totalBytes };
+  });
+}
+
+/**
+ * 版本点本地写的价格自检：按当前真实的桶大小，复现 pushVersion 底部那三件事 ——
+ * 整桶 `JSON.parse`、整桶 `JSON.stringify`、`localStorage` 写回。
+ * 用真实载荷而不是造数据，数字才能直接当「一次自动版本点值多少毫秒」用。
+ * 写回落到一个自用 key，测完即删 —— 不碰真实桶（测完把桶改坏比不测更坏）。
+ * 与 profilerOverhead 同一性质：量尺自己造的一次测量，只在结果里作参照。20261006-chenweihua
+ */
+async function versionWriteSelfCheck(page) {
+  return page.evaluate(async () => {
+    const raw = localStorage.getItem('studio.versions.v1');
+    if (!raw) return null;
+    const scratch = 'studio.perf-probe.v1';
+    const now = () => performance.now();
+    // 不用外层的 round：这个函数体是在页面里跑的，拿不到模块作用域
+    const ms = value => Math.round(value * 100) / 100;
+    const t0 = now();
+    const parsed = JSON.parse(raw);
+    const parseMs = ms(now() - t0);
+    // 整页对象图的深拷贝：`serializePageAsync` 走 Worker 时，在 postMessage 里同步付这一笔。
+    // 它才是 off-thread 序列化的真正预付成本 —— 而 stringify 本身便宜得多，两个数要放在一起看。
+    const t1 = now();
+    structuredClone(parsed);
+    const cloneMs = ms(now() - t1);
+    const t2 = now();
+    const text = JSON.stringify(parsed);
+    const stringifyMs = ms(now() - t2);
+    const t3 = now();
+    let writeMs = -1;
+    try {
+      localStorage.setItem(scratch, text);
+      writeMs = ms(now() - t3);
+    } catch {
+      // 配额满：如实标 -1，不当 0 混入结论
+    }
+    localStorage.removeItem(scratch);
+    // Worker 往返：产品那条 off-thread stringify 的路（postMessage 整页对象图 → worker 内 stringify → 回传字符串）。
+    // 与 cloneMs 一起看，就知道「为了不阻塞主线程 5ms 的 stringify，到底预付了多少」。
+    let roundTripMs = -1;
+    let workerStringifyMs = -1;
+    try {
+      const url = URL.createObjectURL(
+        new Blob(
+          [
+            'self.onmessage = e => {' +
+              '  const t = performance.now();' +
+              '  const s = JSON.stringify(e.data.value);' +
+              '  self.postMessage({ ms: performance.now() - t, len: s.length });' +
+              '};'
+          ],
+          { type: 'text/javascript' }
+        )
+      );
+      const worker = new Worker(url);
+      const t4 = now();
+      const replied = await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('worker timeout')), 15000);
+        worker.onmessage = event => {
+          clearTimeout(timer);
+          resolve(event.data);
+        };
+        worker.postMessage({ value: parsed });
+      });
+      roundTripMs = ms(now() - t4);
+      workerStringifyMs = ms(replied.ms);
+      worker.terminate();
+      URL.revokeObjectURL(url);
+    } catch {
+      // Worker 不可用：留 -1，不当 0 混入结论
+    }
+    return { bytes: raw.length, parseMs, cloneMs, stringifyMs, writeMs, roundTripMs, workerStringifyMs };
+  });
+}
+
 /** 等到写请求安静下来：近 quietMs 无新写视为落库结束 */
 async function waitWritesSettle(writes, quietMs = 900, maxMs = 20000) {
   const started = Date.now();
@@ -445,7 +575,13 @@ async function counters(page) {
         layout: at('LayoutDuration'),
         recalc: at('RecalcStyleCount'),
         layouts: at('LayoutCount'),
-        nodes: at('Nodes')
+        nodes: at('Nodes'),
+        // 渲染进程里花在「应答 DevTools 命令」上的时间。Playwright 的请求拦截要把整个 body
+        // 读回驱动侧，那段成本记在这里 —— 提交相那几百毫秒非 JS 时间里有多少是量尺自己，靠它分。
+        // 指标名不存在时 at() 返回 0，不影响其余维度。20261006-chenweihua
+        devtools: at('DevToolsCommandDuration'),
+        devtoolsCount: at('DevToolsCommandCount'),
+        heap: at('JSHeapUsedSize')
       };
     },
     close: () => cdp.detach()
@@ -462,7 +598,10 @@ function counterDelta(before, after) {
     layoutMs: gap(before.layout, after.layout),
     recalc: Math.round(after.recalc - before.recalc),
     layouts: Math.round(after.layouts - before.layouts),
-    nodes: Math.round(after.nodes - before.nodes)
+    nodes: Math.round(after.nodes - before.nodes),
+    devtoolsMs: gap(before.devtools, after.devtools),
+    devtoolsCount: Math.round(after.devtoolsCount - before.devtoolsCount),
+    heapMb: round((after.heap - before.heap) / 1048576, 2)
   };
 }
 
@@ -475,7 +614,20 @@ async function measure(context, count) {
     if (!path.includes('/studio/')) return;
     const method = request.method();
     if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return;
-    writes.push({ path, method, bytes: (request.postData() ?? '').length, t: Date.now() });
+    const record = { path, method, bytes: (request.postData() ?? '').length, t: Date.now() };
+    writes.push(record);
+    // 回执耗时补进同一条记录：不给 await（会拖住事件回调），拿到就填。
+    // 提交相靠它把「上行」与「服务端回执」分开看。20261006-chenweihua
+    request
+      .response()
+      .then(response => {
+        if (!response) return;
+        record.status = response.status();
+        record.durMs = Date.now() - record.t;
+      })
+      .catch(() => {
+        // 无回执（中止 / 断网）：留空，writeDetails 会如实标出来
+      });
   });
 
   await mockStudioApis(page, buildNodes(count));
@@ -727,6 +879,41 @@ async function measure(context, count) {
     };
   });
 
+  // ---- 交互相 6：一次真实提交 ----
+  // 前面的拖动相里包着悬停与采样器自检，窗口里至少三件事，分不出哪一笔是保存。
+  // 这一相只关一次提交：先等之前的写安静下来，再做一次真实编辑，
+  // 从编辑落地一直等到 PUT 回执与版本点写完，只统计本窗口的写请求与主线程成本。
+  // 编辑用图层行的隐藏开关而不是画布拖拽：此刻画布已被前面的平移缩放推到 300%，
+  // 几何选点不可靠（`pickNodeInViewport` 要求节点完整落在视口内），而图层行必在。
+  // 窗口从「编辑落地」起算，编辑自身的成本已由拖动相量过；防抖那 900ms 是空转，不进 task 计数。
+  // 20261006-chenweihua
+  await waitWritesSettle(writes);
+  const commitLsBefore = await versionBucket(page);
+  // PUT 的回执是「这次提交落库了」的凭证；先挂监听再动手，别在防抖窗口里错过
+  const commitPutDone = page
+    .waitForResponse(res => res.request().method() === 'PUT' && new URL(res.url()).pathname.endsWith('/studio/page'), {
+      timeout: 8000
+    })
+    .catch(() => null);
+  const commitEdit = page.locator('.studio-layer-tree__ops .studio-icon-btn').first();
+  const commitEditCount = await commitEdit.count();
+  if (commitEditCount > 0) await commitEdit.click();
+  // 编辑自己的重渲染（画布节点增删 + 图层行 class 变化）不能算进提交窗口。
+  // 不隔这一拍，它有时会落到窗口里：同一档两次实测的 task 能差出 300ms 以上（样式重算与脚本一起偏大）。
+  // 隔 300ms 后防抖还剩 ~600ms，PUT 仍完整落在窗口内。20261006-chenweihua
+  await page.waitForTimeout(300);
+  const commitCountersBefore = await perf.snap();
+  await mark(page, 'commitStart');
+  const commitWallStart = Date.now();
+  const commitResponse = await commitPutDone;
+  // 版本点紧跟在 onSaved 里同步写 localStorage（pushVersion 整桶读改写），回执后再等一拍落定
+  await page.waitForTimeout(400);
+  const commitWallEnd = Date.now();
+  await mark(page, 'commitEnd');
+  const commitCountersAfter = await perf.snap();
+  const commitLsAfter = await versionBucket(page);
+  const commitVersionWrite = await versionWriteSelfCheck(page);
+
   const settleMs = await waitWritesSettle(writes);
   const probe = await page.evaluate(() => {
     const data = window.__sPerf;
@@ -800,6 +987,19 @@ async function measure(context, count) {
       counters: counterDelta(layerCountersBefore, layerCountersAfter),
       profile: layerProfile,
       after: layerAfter
+    },
+    // 一次提交的独立窗口：写请求逐笔明细（字节与回执耗时）+ 主线程计数器差分 +
+    // 版本桶变化 + 版本点本地写的价格自检。
+    // `versionWrite` 是量尺自己造的复现测量（与 profilerOverhead 同一性质），只在结果里作参照。
+    commit: {
+      ...windowStats(probe, markAt('commitStart'), markAt('commitEnd')),
+      wallMs: commitWallEnd - commitWallStart,
+      counters: counterDelta(commitCountersBefore, commitCountersAfter),
+      writes: writeDetails(writes, commitWallStart, commitWallEnd),
+      edited: commitEditCount > 0,
+      putStatus: commitResponse ? commitResponse.status() : 0,
+      versionBucket: { before: commitLsBefore, after: commitLsAfter },
+      versionWrite: commitVersionWrite
     },
     writesTotal: writes.length,
     // 帧级拆分：按耗时取前十二条，看「脚本 / 样式与布局 / 渲染」各自占多少，以及是被哪个输入触发的
