@@ -9,10 +9,19 @@
   4. 性能优先：字段级 diff，只提交变更项
 -->
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
+import { computed, ref } from 'vue';
 import { useDocumentStore, useSelectionStore } from '../../stores';
 import type { BusinessComponentConfig, BusinessContentType } from '../../types/business';
+// 2026-10-06 chenweihua-组件专属设置块（单一职责：每个组件一个独立设置块）
+import PageConfigBlock from './biz-configs/PageConfigBlock.vue';
+import SearchConfigBlock from './biz-configs/SearchConfigBlock.vue';
+import ArticleListConfigBlock from './biz-configs/ArticleListConfigBlock.vue';
+import CarouselConfigBlock from './biz-configs/CarouselConfigBlock.vue';
+import AppConfigBlock from './biz-configs/AppConfigBlock.vue';
+import FolderConfigBlock from './biz-configs/FolderConfigBlock.vue';
+import MenuConfigBlock from './biz-configs/MenuConfigBlock.vue';
+import LayoutContainerConfigBlock from './biz-configs/LayoutContainerConfigBlock.vue';
+import './biz-configs/config-block.css';
 
 const document = useDocumentStore();
 const selection = useSelectionStore();
@@ -253,118 +262,12 @@ function onMoreUrlChange(val: string) {
   });
 }
 
-// ========== 组件专属字段（20261006-chenweihua） ==========
+// ========== 组件专属设置块分发（2026-10-06 chenweihua） ==========
 
 const bizType = computed(() => firstConfig.value.type);
 
-/** 菜单类型列表 */
-const menuTypeList = ref<{ id: string; name: string }[]>([]);
-const menuTypeLoading = ref(false);
-
-async function loadMenuTypeList() {
-  menuTypeLoading.value = true;
-  try {
-    const res = await fetchGetMenuTypeList();
-    const list = Array.isArray(res) ? res : ((res as any)?.data ?? []);
-    menuTypeList.value = list
-      .map((item: any) => ({
-        id: String(item.id ?? item.idStr ?? ''),
-        name: String(item.name ?? item.menuName ?? '')
-      }))
-      .filter((m: any) => m.id && m.name);
-  } catch {
-    menuTypeList.value = [];
-  } finally {
-    menuTypeLoading.value = false;
-  }
-}
-
-/** 菜单组件 */
-const menuId = ref('');
-const showAvatar = ref(false);
-const showSearch = ref(false);
-
-/** 布局容器 */
-const lcMenuId = ref('');
-
-/** 轮播图 */
-const carouselStyleId = ref('');
-
-/** 应用 */
-const appSource = ref<'api' | 'custom'>('custom');
-
-/** 文件 */
-const folderLayout = ref<'list' | 'grid'>('list');
-
-/** 同步 config → 本地 ref */
-watch(
-  firstConfig,
-  cfg => {
-    if (bizType.value === 'menu') {
-      menuId.value = (cfg as any).menuId ?? '';
-      showAvatar.value = (cfg as any).showAvatar ?? false;
-      showSearch.value = (cfg as any).showSearch ?? false;
-    } else if (bizType.value === 'layoutContainer') {
-      lcMenuId.value = (cfg as any).menuId ?? '';
-    } else if (bizType.value === 'carousel') {
-      carouselStyleId.value = (cfg as any).styleId ?? '';
-    } else if (bizType.value === 'app') {
-      appSource.value = (cfg as any).source ?? 'custom';
-    } else if (bizType.value === 'folder') {
-      folderLayout.value = (cfg as any).layout ?? 'list';
-    }
-  },
-  { immediate: true }
-);
-
-/** 包含菜单/布局容器时预加载类型列表 */
-watch(
-  bizNodes,
-  nodes => {
-    const types = new Set(nodes.map(n => stripBizPrefix(n.type)));
-    if (types.has('menu') || types.has('layoutContainer')) {
-      loadMenuTypeList();
-    }
-  },
-  { immediate: true }
-);
-
 function patchConfig(patch: Record<string, unknown>) {
   commit(patch as Partial<BusinessComponentConfig>);
-}
-
-function onMenuIdChange(val: string) {
-  menuId.value = val;
-  patchConfig({ menuId: val });
-}
-function onShowAvatarChange(val: boolean) {
-  showAvatar.value = val;
-  patchConfig({ showAvatar: val });
-}
-function onShowSearchChange(val: boolean) {
-  showSearch.value = val;
-  patchConfig({ showSearch: val });
-}
-function onLcMenuIdChange(val: string) {
-  lcMenuId.value = val;
-  patchConfig({ menuId: val });
-}
-function onMenuSourceChange(e: Event) {
-  const val = (e.target as HTMLSelectElement).value;
-  if (bizType.value === 'menu') onMenuIdChange(val);
-  else onLcMenuIdChange(val);
-}
-function onCarouselStyleChange(val: string) {
-  carouselStyleId.value = val;
-  patchConfig({ styleId: val });
-}
-function onAppSourceChange(val: 'api' | 'custom') {
-  appSource.value = val;
-  patchConfig({ source: val });
-}
-function onFolderLayoutChange(val: 'list' | 'grid') {
-  folderLayout.value = val;
-  patchConfig({ layout: val });
 }
 </script>
 
@@ -488,113 +391,32 @@ function onFolderLayoutChange(val: 'list' | 'grid') {
       </template>
     </div>
 
-    <!-- ========== 组件专属字段 ========== -->
-
-    <!-- 菜单/布局容器：菜单来源 -->
-    <template v-if="bizType === 'menu' || bizType === 'layoutContainer'">
-      <div class="studio-biz-panel__field">
-        <label class="studio-biz-panel__label">菜单来源</label>
-        <select
-          class="studio-biz-panel__select"
-          :value="bizType === 'menu' ? menuId : lcMenuId"
-          @change="onMenuSourceChange($event)"
-        >
-          <option value="">-- 请选择 --</option>
-          <option v-for="mt in menuTypeList" :key="mt.id" :value="mt.id">{{ mt.name }}</option>
-        </select>
-      </div>
+    <!-- ========== 组件专属设置块（2026-10-06 chenweihua） ========== -->
+    <template v-if="bizType === 'page'">
+      <PageConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
-
-    <!-- 菜单：显示搜索 / 用户头像 -->
-    <template v-if="bizType === 'menu'">
-      <div class="studio-biz-panel__field">
-        <label class="studio-biz-panel__check">
-          <input
-            type="checkbox"
-            :checked="showSearch"
-            @change="onShowSearchChange(($event.target as HTMLInputElement).checked)"
-          />
-          <span>显示搜索框</span>
-        </label>
-      </div>
-      <div class="studio-biz-panel__field">
-        <label class="studio-biz-panel__check">
-          <input
-            type="checkbox"
-            :checked="showAvatar"
-            @change="onShowAvatarChange(($event.target as HTMLInputElement).checked)"
-          />
-          <span>显示用户头像</span>
-        </label>
-      </div>
+    <template v-else-if="bizType === 'search'">
+      <SearchConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
-
-    <!-- 轮播图：样式 -->
-    <template v-if="bizType === 'carousel'">
-      <div class="studio-biz-panel__field">
-        <label class="studio-biz-panel__label">轮播样式</label>
-        <div class="studio-biz-panel__radio-group">
-          <label
-            v-for="sid in ['style1', 'style2', 'style3', 'style4']"
-            :key="sid"
-            class="studio-biz-panel__radio"
-            :class="{ 'is-active': carouselStyleId === sid }"
-          >
-            <input type="radio" :value="sid" :checked="carouselStyleId === sid" @change="onCarouselStyleChange(sid)" />
-            <span>{{ sid }}</span>
-          </label>
-        </div>
-      </div>
+    <template v-else-if="bizType === 'articleList'">
+      <ArticleListConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
-
-    <!-- 应用：数据来源 -->
-    <template v-if="bizType === 'app'">
-      <div class="studio-biz-panel__field">
-        <label class="studio-biz-panel__label">数据来源</label>
-        <div class="studio-biz-panel__radio-group">
-          <label class="studio-biz-panel__radio" :class="{ 'is-active': appSource === 'custom' }">
-            <input
-              type="radio"
-              value="custom"
-              :checked="appSource === 'custom'"
-              @change="onAppSourceChange('custom')"
-            />
-            <span>自定义</span>
-          </label>
-          <label class="studio-biz-panel__radio" :class="{ 'is-active': appSource === 'api' }">
-            <input type="radio" value="api" :checked="appSource === 'api'" @change="onAppSourceChange('api')" />
-            <span>API</span>
-          </label>
-        </div>
-      </div>
+    <template v-else-if="bizType === 'carousel'">
+      <CarouselConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
-
-    <!-- 文件：布局 -->
-    <template v-if="bizType === 'folder'">
-      <div class="studio-biz-panel__field">
-        <label class="studio-biz-panel__label">布局</label>
-        <div class="studio-biz-panel__radio-group">
-          <label class="studio-biz-panel__radio" :class="{ 'is-active': folderLayout === 'list' }">
-            <input
-              type="radio"
-              value="list"
-              :checked="folderLayout === 'list'"
-              @change="onFolderLayoutChange('list')"
-            />
-            <span>列表</span>
-          </label>
-          <label class="studio-biz-panel__radio" :class="{ 'is-active': folderLayout === 'grid' }">
-            <input
-              type="radio"
-              value="grid"
-              :checked="folderLayout === 'grid'"
-              @change="onFolderLayoutChange('grid')"
-            />
-            <span>网格</span>
-          </label>
-        </div>
-      </div>
+    <template v-else-if="bizType === 'app'">
+      <AppConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
+    <template v-else-if="bizType === 'folder'">
+      <FolderConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <template v-else-if="bizType === 'menu'">
+      <MenuConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <template v-else-if="bizType === 'layoutContainer'">
+      <LayoutContainerConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <!-- 其余业务组件暂无专属设置块，仅展示通用块 -->
   </section>
 </template>
 

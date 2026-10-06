@@ -1,0 +1,139 @@
+/**
+ * 2026-10-06 chenweihua
+ * 业务组件设置块共享样式（bcfg- 前缀，与 BizSpecificPanel 原生控件风格统一）
+ * 单一职责：只承载设置块通用控件样式，各组件设置块直接复用，零冗余
+ */
+
+.bcfg-field {
+  margin-bottom: 16px;
+}
+
+.bcfg-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.bcfg-input,
+.bcfg-select {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: #1f2937;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  outline: none;
+  box-sizing: border-box;
+}
+.bcfg-input:focus,
+.bcfg-select:focus {
+  border-color: #3b82f6;
+}
+
+.bcfg-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+}
+
+.bcfg-radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.bcfg-radio {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: #6b7280;
+  background: #f3f4f6;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.bcfg-radio.is-active {
+  color: #2563eb;
+  background: #dbeafe;
+}
+.bcfg-radio input {
+  display: none;
+}
+
+.bcfg-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bcfg-hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+/* ========== 列表编辑器（图片/应用/关键词等可增删列表） ========== */
+.bcfg-list {
+  margin-top: 6px;
+}
+
+.bcfg-list-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.bcfg-list-item .bcfg-input {
+  margin-top: 0;
+}
+.bcfg-list-action {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: #ef4444;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.bcfg-list-add {
+  margin-top: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: #2563eb;
+  background: #eff6ff;
+  border: 1px dashed #93c5fd;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.bcfg-list-add:hover {
+  background: #dbeafe;
+}
+
+/* ========== 颜色控件 ========== */
+.bcfg-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bcfg-color input[type='color'] {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+.bcfg-color-value {
+  font-size: 12px;
+  color: #6b7280;
+}
