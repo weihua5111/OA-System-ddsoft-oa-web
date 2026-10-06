@@ -1816,6 +1816,34 @@ function peerCursorsForDraw(): { x: number; y: number; color: string; name: stri
 watch(() => collabPeers.value, pumpPeerCursor);
 watch(() => document.doc?.currentPageId, pumpPeerCursor);
 
+/**
+ * 间距索引的空闲预热。
+ *
+ * 首点要冷建一份间距索引（2000 节点实测约 340ms，见 core/spacingCache.ts 头注），而它恰好落在
+ * 「点一下选中」那一刻。文档结构一变它就作废（池内容进了指纹），所以在这里跟 version 一起
+ * 重排一次空闲预热：提前算不改任何判定，只是把这段耗时挪出交互路径。
+ * 已经有选区时不抢 —— 标记路径自己会建；拖动中/只读画布不抢。
+ * 不取消：一次空闲回调最多多算一份快照，而 idle 句柄与 setTimeout 句柄不同源，误清别的定时器更亏。
+ * 20261006-chenweihua
+ */
+const SPACING_WARM_TIMEOUT_MS = 1500;
+let spacingWarmPending = false;
+
+function warmSpacingIndex(): void {
+  spacingWarmPending = false;
+  if (props.readonly || transient.isDragging || selection.selectedIds.length > 0) return;
+  spacingIndexOf(spacingPool(), null);
+}
+
+function scheduleSpacingWarm(): void {
+  if (spacingWarmPending) return;
+  spacingWarmPending = true;
+  const ric = (globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
+    .requestIdleCallback;
+  if (typeof ric === 'function') ric(warmSpacingIndex, { timeout: SPACING_WARM_TIMEOUT_MS });
+  else window.setTimeout(warmSpacingIndex, 32);
+}
+
 // 节点集合变化才重建量测 / 点命中空间索引（不进每帧）
 watch(
   () => document.version,
@@ -1823,6 +1851,7 @@ watch(
     measure.rebuildIndex();
     rebuildHitSpatial();
     rebuildCullSpatial();
+    scheduleSpacingWarm();
   },
   { immediate: true }
 );
