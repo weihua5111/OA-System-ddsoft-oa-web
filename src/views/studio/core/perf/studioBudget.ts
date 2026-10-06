@@ -107,6 +107,41 @@ export function measureBenchMs(
   return best;
 }
 
+/**
+ * 基线锚定值：在若干个独立进程里各测一次，取**中位数**。
+ *
+ * 为什么不能直接用单次 min 作为基线（20261006 实测踩过）：
+ * min 会被「最幸运的那一轮」锚定。实测 cull10kMs 用 min 测得 0.046ms，
+ * 而后续各次实测在 0.069~0.112ms 之间 ⇒ 基线偏低，正常波动全被判成退化，
+ * 连跑 4 次全部误报。
+ * 换句话说：**单次测量用 min（抗噪），基线锚定用跨进程中位（防偏低）**，
+ * 两者目的不同、取值方式也不同。
+ *
+ * 这个函数供 `STUDIO_UPDATE_BASELINE=1` 写回时使用；
+ * 日常跑门禁不调用它（跑一次要数分钟）。
+ */
+export function anchorBenchBaseline(
+  measure: () => Partial<Record<StudioBenchMetricKey, number>>,
+  samples = 3
+): Partial<Record<StudioBenchMetricKey, number>> {
+  const acc = new Map<StudioBenchMetricKey, number[]>();
+  for (let s = 0; s < samples; s += 1) {
+    for (const [k, v] of Object.entries(measure()) as [StudioBenchMetricKey, number][]) {
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        if (!acc.has(k)) acc.set(k, []);
+        acc.get(k)!.push(v);
+      }
+    }
+  }
+  const out: Partial<Record<StudioBenchMetricKey, number>> = {};
+  for (const [k, list] of acc) {
+    const s = [...list].sort((a, b) => a - b);
+    const mid = Math.floor(s.length / 2);
+    out[k] = s.length % 2 === 1 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  }
+  return out;
+}
+
 export function studioBudgetDigest(): string {
   return [
     `cull10k≤${STUDIO_BUDGET.cull10kMs}ms`,
@@ -131,8 +166,9 @@ export function findStudioRegressionBreaches(
   for (const key of Object.keys(measured) as StudioBenchMetricKey[]) {
     const m = measured[key];
     const b = baseline.metrics[key];
-    if (m == null || b == null || !(b > 0)) continue;
-    if (m > b * ratio) bad.push(key);
+    if (m !== null && m !== undefined && b !== null && b !== undefined && b > 0 && m > b * ratio) {
+      bad.push(key);
+    }
   }
   return bad;
 }

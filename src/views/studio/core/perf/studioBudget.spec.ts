@@ -9,6 +9,7 @@
  */
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import process from 'node:process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -21,6 +22,7 @@ import {
   STUDIO_BUDGET,
   type StudioBenchBaseline,
   type StudioBenchMetricKey,
+  anchorBenchBaseline,
   findStudioRegressionBreaches,
   measureBenchMs,
   studioBudgetDigest
@@ -44,7 +46,7 @@ function maybeWriteBaseline(measured: Partial<Record<StudioBenchMetricKey, numbe
   const metrics: Partial<Record<StudioBenchMetricKey, number>> = {};
   for (const key of Object.keys(measured) as StudioBenchMetricKey[]) {
     const v = measured[key];
-    if (v != null) metrics[key] = Math.round(v * 1000) / 1000;
+    if (v !== null && v !== undefined) metrics[key] = Math.round(v * 1000) / 1000;
   }
   const payload: StudioBenchBaseline = {
     updatedAt: new Date().toISOString().slice(0, 10),
@@ -54,7 +56,7 @@ function maybeWriteBaseline(measured: Partial<Record<StudioBenchMetricKey, numbe
 }
 
 function synthNodes(total: number): ComponentSchema[] {
-  const out: ComponentSchema[] = new Array(total);
+  const out: ComponentSchema[] = Array.from({ length: total });
   for (let i = 0; i < total; i += 1) {
     out[i] = {
       id: `n${i}`,
@@ -102,71 +104,80 @@ describe('studioBudget 声明', () => {
   });
 });
 
+/**
+ * 采一组四项指标。抽成函数是为了让写回基线时能重复采多组再取中位。
+ * 20261006-chenweihua
+ */
+function measureAll(): Partial<Record<StudioBenchMetricKey, number>> {
+  const measured: Partial<Record<StudioBenchMetricKey, number>> = {};
+  const many = synthNodes(STUDIO_BENCH_SCALE.cullNodes);
+  const rect = { left: 0, top: 0, width: 1920, height: 1080 };
+  const canvas = { width: 20000, height: 20000 };
+  const index = buildSpatialIndex(many);
+
+  measured.cull10kMs = measureBenchMs(() => {
+    cullVisibleNodes(many, rect, new Set(), canvas, undefined, { minCount: 0 });
+  });
+  measured.cullSpatial10kMs = measureBenchMs(() => {
+    cullVisibleNodes(many, rect, new Set(), canvas, undefined, { minCount: 0, index });
+  });
+  // 两项序列化单次仅 ~0.09 / ~0.5ms，是四项里最难压稳的，单独放大重复量
+  const page300 = synthPage(synthNodes(STUDIO_BENCH_SCALE.serialize300));
+  measured.serialize300Ms = measureBenchMs(
+    () => {
+      JSON.stringify(buildPageContent(page300));
+    },
+    { bulk: true }
+  );
+  const page1k = synthPage(synthNodes(STUDIO_BENCH_SCALE.serialize1k));
+  measured.serialize1kMs = measureBenchMs(
+    () => {
+      JSON.stringify(buildPageContent(page1k));
+    },
+    { bulk: true }
+  );
+
+  return measured;
+}
+
 describe('Studio 性能基准门禁（P2-T38-02 / D19.2）', () => {
   it('cull10k / cullSpatial10k / serialize300 / serialize1k 绝对预算 + 相对基线', () => {
-    const measured: Partial<Record<StudioBenchMetricKey, number>> = {};
     const many = synthNodes(STUDIO_BENCH_SCALE.cullNodes);
     const rect = { left: 0, top: 0, width: 1920, height: 1080 };
     const canvas = { width: 20000, height: 20000 };
     const index = buildSpatialIndex(many);
 
-    // 20261006-chenweihua：以下四项均改用 measureBenchMs（预热 + 重复 + 中位数）。
+    // 20261006-chenweihua：四项均改用 measureBenchMs（预热 + 重复 + 取最小值）。
     // 原实现每项只测一次，而单次耗时仅 0.1~0.4ms，计时精度与调度抖动占比过大，
     // 实测同一份代码 5 次采样里 cull10kMs 在 1.539~9.700ms 间跳（波动 6.3 倍），
     // serialize300Ms 20 次采样里更达70 倍 —— 相对回归判据只有 15%，
     // 那时的断言等于随机失败。门禁测不准，等于没有门禁。
 
-    // —— cull 10k（线性）——
+    // 写回基线时采多组再取中位，避免基线被单次幸运值锚定偏低（见 anchorBenchBaseline 注释）
+    const updating = process.env.STUDIO_UPDATE_BASELINE === '1';
+    const measured = updating ? anchorBenchBaseline(measureAll, 3) : measureAll();
+
+    // 绝对门禁：逐项断言（写回轮同样校验，防止把超标值写进基线）
+    for (const key of Object.keys(measured) as StudioBenchMetricKey[]) {
+      expect(measured[key], `绝对门禁 ${key}=${measured[key]} 超过 ${STUDIO_BUDGET[key]}`).toBeLessThan(
+        STUDIO_BUDGET[key]
+      );
+    }
+
+    // 裁剪结果的正确性不能因为改了计时方式而丢失
     {
       const out = cullVisibleNodes(many, rect, new Set(), canvas, undefined, { minCount: 0 });
-      measured.cull10kMs = measureBenchMs(() => {
-        cullVisibleNodes(many, rect, new Set(), canvas, undefined, { minCount: 0 });
-      });
       expect(out.length).toBeGreaterThan(0);
       expect(out.length).toBeLessThan(many.length);
-      expect(measured.cull10kMs).toBeLessThan(STUDIO_BUDGET.cull10kMs);
+      const outIdx = cullVisibleNodes(many, rect, new Set(), canvas, undefined, { minCount: 0, index });
+      expect(outIdx.length).toBeGreaterThan(0);
+      expect(outIdx.length).toBeLessThan(many.length);
     }
-
-    // —— cull 10k + 空间索引（平移热路径，不含建索引）——
     {
-      const out = cullVisibleNodes(many, rect, new Set(), canvas, undefined, { minCount: 0, index });
-      measured.cullSpatial10kMs = measureBenchMs(() => {
-        cullVisibleNodes(many, rect, new Set(), canvas, undefined, { minCount: 0, index });
-      });
-      expect(out.length).toBeGreaterThan(0);
-      expect(out.length).toBeLessThan(many.length);
-      expect(measured.cullSpatial10kMs).toBeLessThan(STUDIO_BUDGET.cullSpatial10kMs);
-    }
-
-    // —— serialize 300 ——
-    {
-      const page = synthPage(synthNodes(STUDIO_BENCH_SCALE.serialize300));
-      const content = buildPageContent(page);
-      const json = JSON.stringify(content);
-      measured.serialize300Ms = measureBenchMs(
-        () => {
-          JSON.stringify(buildPageContent(page));
-        },
-        // 单次仅 ~0.09ms，是四项里最难压稳的一项，单独放大重复量
-        { bulk: true }
-      );
+      const json = JSON.stringify(buildPageContent(synthPage(synthNodes(STUDIO_BENCH_SCALE.serialize300))));
       expect(json.length).toBeGreaterThan(100);
-      expect(measured.serialize300Ms).toBeLessThan(STUDIO_BUDGET.serialize300Ms);
-    }
-
-    // —— serialize 1k ——
-    {
-      const page = synthPage(synthNodes(STUDIO_BENCH_SCALE.serialize1k));
-      const content = buildPageContent(page);
-      const json = JSON.stringify(content);
-      measured.serialize1kMs = measureBenchMs(
-        () => {
-          JSON.stringify(buildPageContent(page));
-        },
-        { bulk: true }
-      );
-      expect(json.length).toBeGreaterThan(1000);
-      expect(measured.serialize1kMs).toBeLessThan(STUDIO_BUDGET.serialize1kMs);
+      const json1k = JSON.stringify(buildPageContent(synthPage(synthNodes(STUDIO_BENCH_SCALE.serialize1k))));
+      expect(json1k.length).toBeGreaterThan(1000);
     }
 
     maybeWriteBaseline(measured);
@@ -175,7 +186,7 @@ describe('Studio 性能基准门禁（P2-T38-02 / D19.2）', () => {
     const breaches = findStudioRegressionBreaches(measured, baseline);
     expect(breaches, `相对基线退化: ${breaches.join(',')} measured=${JSON.stringify(measured)}`).toEqual([]);
     // 20261006-chenweihua：采样要重复上万次（最重一项 400reps × 31 轮），
-    // 实测总耗时约 13s，超过 vitest 默认的 10s 会被判超时失败 ——
-    // 那是个假失败：门禁本身没红，是测试框架先超时了。显式放宽到 60s。
-  }, 60_000);
+    // 实测单组约 12s、写回轮采 3 组约 36s，超过 vitest 默认的 10s 会被判超时失败 ——
+    // 那是个假失败：门禁本身没红，是测试框架先超时了。显式放宽到 180s。
+  }, 180_000);
 });
