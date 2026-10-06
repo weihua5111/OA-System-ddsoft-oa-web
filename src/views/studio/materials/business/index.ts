@@ -550,7 +550,7 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
   {
     key: 'biz.addressBook3',
     label: '通讯录(三)',
-    icon: 'i-lucide-address-book',
+    icon: 'i-lucide-book-user',
     type: 'addressBook3',
     category: 'biz',
     defaultSize: { width: 300, height: 350 }

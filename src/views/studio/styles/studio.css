@@ -4395,12 +4395,19 @@ textarea.studio-input,
   position: fixed;
   z-index: 14000;
   min-width: 200px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
   padding: 6px;
   border: 1px solid var(--st-border);
   border-radius: 8px;
   background: var(--st-bg);
   box-shadow: var(--st-shadow-pop);
   outline: none;
+}
+
+/* 子菜单溢出面板渲染，打开时关闭滚动裁剪，否则会被裁掉 */
+.studio-context-menu.has-submenu {
+  overflow: visible;
 }
 
 .studio-context-menu__item {

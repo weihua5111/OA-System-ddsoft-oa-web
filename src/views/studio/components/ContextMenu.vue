@@ -29,6 +29,8 @@ const submenuOpenId = ref<string | null>(null);
 const activeIndex = ref(0);
 const submenuActiveIndex = ref(0);
 const submenuFlipLeft = ref(false);
+/** 子菜单超出视口底部时的垂直位移（≤0，向上收敛） */
+const submenuShiftY = ref(0);
 const panelStyle = ref<Record<string, string>>({
   left: '0px',
   top: '0px',
@@ -87,6 +89,40 @@ function updateSubmenuFlip() {
   submenuFlipLeft.value = rect.right + 168 > window.innerWidth - 8;
 }
 
+/** 子菜单底部超出视口时整体上移，避免被裁掉（靠近顶部时不强推回底部） */
+function updateSubmenuShift() {
+  const panel = panelRef.value;
+  const sub = panel?.querySelector('.studio-context-menu__sub');
+  if (!(sub instanceof HTMLElement)) {
+    submenuShiftY.value = 0;
+    return;
+  }
+  const pad = 8;
+  const rect = sub.getBoundingClientRect();
+  // rect 含上一次的 translateY，先扣除得到未变换的基准位置，避免修正量叠加
+  const baseTop = rect.top - submenuShiftY.value;
+  const baseBottom = rect.bottom - submenuShiftY.value;
+  const overflow = baseBottom + pad - window.innerHeight;
+  if (overflow <= 0) {
+    submenuShiftY.value = 0;
+    return;
+  }
+  // 上移量以刚好收进视口为准；空间不足时优先保证顶部可见
+  submenuShiftY.value = Math.max(-overflow, pad - baseTop);
+}
+
+function updateSubmenuPlacement() {
+  updateSubmenuFlip();
+  updateSubmenuShift();
+}
+
+/** 等面板 placePanel 与子菜单渲染都落定后再测量，避免读到摆位前的旧坐标 */
+function scheduleSubmenuPlacement() {
+  nextTick(() => {
+    requestAnimationFrame(updateSubmenuPlacement);
+  }).catch(() => undefined);
+}
+
 function onDocPointerDown(event: PointerEvent) {
   if (!open.value) return;
   const t = event.target;
@@ -97,6 +133,7 @@ function onDocPointerDown(event: PointerEvent) {
   event.stopPropagation();
   close();
   submenuOpenId.value = null;
+  submenuShiftY.value = 0;
 }
 
 function firstEnabledChild(children: ContextMenuItem[]): number {
@@ -124,6 +161,7 @@ function onPanelKey(event: KeyboardEvent) {
     event.stopPropagation();
     if (submenuOpenId.value) {
       submenuOpenId.value = null;
+      submenuShiftY.value = 0;
       return;
     }
     close();
@@ -162,7 +200,7 @@ function onPanelKey(event: KeyboardEvent) {
     event.preventDefault();
     submenuOpenId.value = top.id;
     submenuActiveIndex.value = firstEnabledChild(top.children);
-    nextTick(updateSubmenuFlip).catch(() => undefined);
+    scheduleSubmenuPlacement();
     return;
   }
 
@@ -176,7 +214,7 @@ function onPick(item: ContextMenuItem) {
     if (submenuOpenId.value) {
       submenuActiveIndex.value = firstEnabledChild(item.children);
     }
-    nextTick(updateSubmenuFlip).catch(() => undefined);
+    scheduleSubmenuPlacement();
     return;
   }
   const keep = item.id === 'paste' || item.id === 'paste-here';
@@ -190,7 +228,7 @@ function onRowEnter(item: ContextMenuItem, index: number) {
   if (item.children?.length && !item.disabled) {
     submenuOpenId.value = item.id;
     submenuActiveIndex.value = firstEnabledChild(item.children);
-    nextTick(updateSubmenuFlip).catch(() => undefined);
+    scheduleSubmenuPlacement();
   } else if (!item.children?.length) {
     submenuOpenId.value = null;
   }
@@ -199,6 +237,7 @@ function onRowEnter(item: ContextMenuItem, index: number) {
 watch(open, value => {
   if (!value) {
     submenuOpenId.value = null;
+    submenuShiftY.value = 0;
     panelStyle.value = { ...panelStyle.value, visibility: 'hidden' };
     return;
   }
@@ -230,6 +269,7 @@ onBeforeUnmount(() => {
       :id="MENU_ID"
       ref="panelRef"
       class="studio-context-menu"
+      :class="{ 'has-submenu': submenuOpenId }"
       :data-theme="resolvedTheme"
       :style="panelStyle"
       role="menu"
@@ -263,6 +303,7 @@ onBeforeUnmount(() => {
             v-if="item.children?.length && submenuOpenId === item.id"
             class="studio-context-menu__sub"
             :class="{ 'is-flip-left': submenuFlipLeft }"
+            :style="{ transform: submenuShiftY ? `translateY(${submenuShiftY}px)` : undefined }"
             role="menu"
           >
             <button

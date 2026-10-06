@@ -64,6 +64,19 @@ function makeDocument(pages: StudioPage[]): StudioDocument {
   };
 }
 
+/** 递归查找菜单项（含子菜单 children） */
+function findDeep(
+  items: ReturnType<typeof buildContextMenuItems>,
+  id: string
+): ReturnType<typeof buildContextMenuItems>[number] | undefined {
+  for (const item of items) {
+    if (item.id === id) return item;
+    const hit = item.children ? findDeep(item.children, id) : undefined;
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
 /** 叶子命令数（含子菜单 children），父级带子菜单只计叶子 */
 function countLeaves(items: ReturnType<typeof buildContextMenuItems>): number {
   let n = 0;
@@ -119,7 +132,7 @@ describe('useContextMenu buildContextMenuItems', () => {
     expect(items.find(i => i.id === 'copy-attributes')?.disabled).toBe(false);
     expect(items.find(i => i.id === 'paste-attributes')?.disabled).toBe(true);
     expect(items.find(i => i.id === 'paste-here')?.disabled).toBe(true);
-    expect(items.find(i => i.id === 'rename-layer')?.disabled).toBe(false);
+    expect(findDeep(items, 'rename-layer')?.disabled).toBe(false);
     const transform = items.find(i => i.id === 'transform-menu');
     expect(transform?.disabled).toBe(false);
     expect(transform?.children?.some(c => c.id === 'flip-h')).toBe(true);
@@ -145,9 +158,9 @@ describe('useContextMenu buildContextMenuItems', () => {
     expect(items.find(i => i.id === 'group')?.disabled).toBe(false);
     expect(items.find(i => i.id === 'align-menu')?.disabled).toBe(false);
     expect(items.find(i => i.id === 'bool-menu')?.disabled).toBe(false);
-    expect(items.find(i => i.id === 'convert-vector')?.disabled).toBe(false);
-    expect(items.find(i => i.id === 'use-as-mask')?.disabled).toBe(false);
-    expect(items.find(i => i.id === 'release-mask')?.disabled).toBe(true);
+    expect(findDeep(items, 'convert-vector')?.disabled).toBe(false);
+    expect(findDeep(items, 'use-as-mask')?.disabled).toBe(false);
+    expect(findDeep(items, 'release-mask')?.disabled).toBe(true);
     expect(items.find(i => i.id === 'paste')?.disabled).toBe(false);
     expect(items.find(i => i.id === 'paste-here')?.disabled).toBe(false);
   });
@@ -167,8 +180,8 @@ describe('useContextMenu buildContextMenuItems', () => {
     useDocumentStore().load({ document: makeDocument([page]) });
     useSelectionStore().set(['a']);
     const items = buildContextMenuItems('node', null);
-    expect(items.find(i => i.id === 'use-as-mask')?.disabled).toBe(true);
-    expect(items.find(i => i.id === 'release-mask')?.disabled).toBe(false);
+    expect(findDeep(items, 'use-as-mask')?.disabled).toBe(true);
+    expect(findDeep(items, 'release-mask')?.disabled).toBe(false);
   });
 
   it('单选便签：露出添加子级', () => {

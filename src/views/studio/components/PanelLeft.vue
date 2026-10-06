@@ -95,6 +95,11 @@ const aiPanelRef = ref<AIAssistantPanelInstance | null>(null);
  * 交互对齐结构导航器的「搜索画布」——默认收起，点按钮才展开搜索框，再点收起。
  * 开合态按页签各存一份，切页签互不影响。
  */
+/** 素材卡片标题最多展示 4 个字，完整名称靠 title 悬浮提示 */
+function shortLabel(label: string): string {
+  return label.length > 4 ? label.slice(0, 4) : label;
+}
+
 const SEARCH_TABS = ['materials', 'assets'] as const;
 type SearchTab = (typeof SEARCH_TABS)[number];
 
@@ -313,10 +318,10 @@ function onAiConfigSaved() {
                 v-material-drag="material"
                 type="button"
                 class="studio-material-card"
-                :title="`拖到画布创建${material.label}`"
+                :title="material.label"
               >
                 <span :class="material.icon" class="studio-material-card__icon" />
-                <span class="studio-material-card__label">{{ material.label }}</span>
+                <span class="studio-material-card__label">{{ shortLabel(material.label) }}</span>
               </button>
             </div>
           </section>
