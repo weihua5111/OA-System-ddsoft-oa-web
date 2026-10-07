@@ -8,16 +8,27 @@
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { submitRecurringOrder } from '@/service/api/reservation';
-import { usePortalText } from '@/hooks/reservation';
+import { addDays, localDateStr, usePortalText } from '@/hooks/reservation';
 
 const router = useRouter();
 const { t } = usePortalText();
 
 const serviceId = ref('');
 const mode = ref<'daily' | 'weekly' | 'spec_week'>('weekly');
-const startDate = ref(new Date().toISOString().slice(0, 10));
+const startDate = ref(localDateStr());
 const repeatCount = ref(4);
 const weekDays = ref<number[]>([1]);
+
+/**
+ * 20261007-chenweihua（P4 审计修复）：`new Date('2026-10-07')` 按 **UTC** 解析，
+ * 在 UTC+8 下得到的是本地 08:00 那一刻，getDay()/setDate() 与比较混用 UTC/本地会错位；
+ * 且默认值 `new Date().toISOString().slice(0,10)` 在早上 8 点前给出「昨天」。
+ * 这里统一改为「按本地零点构造 + 本地格式化」，与后端展开结果保持一致。
+ */
+function parseLocalDate(s: string): Date {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, (m ?? 1) - 1, d ?? 1);
+}
 
 const dayOptions = [
   { value: 1, label: 'Mon' },
@@ -38,18 +49,17 @@ const modeOptions = [
 /** 前端预览展开日期（仅展示用，最终以后端展开结果为准） */
 const previewDates = computed(() => {
   const out: string[] = [];
-  const start = new Date(startDate.value);
+  const start = parseLocalDate(startDate.value);
   if (mode.value === 'daily') {
     for (let i = 0; i < repeatCount.value; i += 1) {
-      out.push(new Date(start.getTime() + i * 86400000).toISOString().slice(0, 10));
+      out.push(localDateStr(addDays(start, i)));
     }
   } else {
     // weekly / spec_week：按选中的星期逐周推进
     for (let w = 0; out.length < repeatCount.value && w < repeatCount.value * 2; w += 1) {
       for (const d of [...weekDays.value].sort()) {
-        const cur = new Date(start);
-        cur.setDate(cur.getDate() + w * 7 + ((d - cur.getDay() + 7) % 7));
-        if (cur >= start && out.length < repeatCount.value) out.push(cur.toISOString().slice(0, 10));
+        const cur = addDays(start, w * 7 + ((d - start.getDay() + 7) % 7));
+        if (cur >= start && out.length < repeatCount.value) out.push(localDateStr(cur));
       }
     }
   }
@@ -127,7 +137,7 @@ async function submit() {
       </div>
     </NCard>
 
-    <NCard size="small" class="rsv-rec__preview" title="preview">
+    <NCard size="small" class="rsv-rec__preview" :title="t('nav', 'f_preview')">
       <NSpace size="small">
         <NTag v-for="d in previewDates" :key="d" size="small" :bordered="false">{{ d }}</NTag>
       </NSpace>

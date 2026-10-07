@@ -35,10 +35,15 @@ const nStatus = (s: StepNode['status']) => STATUS_MAP[s];
 
 <template>
   <NSteps :current="activeIndex" size="small">
-    <NStep v-for="step in steps" :key="step.key" :title="step.label" :status="nStatus(step.status) as any">
-      <template v-if="step.time" #description>
-        <span class="rsv-stepbar__time">{{ step.time }}</span>
-      </template>
+    <!--
+      20261007-chenweihua（P4 审计修复）：原写法是 `<template #description>`，但当前
+      naive-ui 版本的 NStep 只声明 default/icon/title 三个插槽，描述区取的是
+      `this.$slots.default`（见 steps/src/Step.mjs 的 resolveWrappedSlot($slots.default, ...)）。
+      也就是说 #description 会被**静默丢弃**——步骤时间从来没渲染出来过，
+      同时 vue-tsc 报 TS2339。改用默认插槽，时间才真正显示。
+    -->
+    <NStep v-for="step in steps" :key="step.key" :title="step.label" :status="nStatus(step.status)">
+      <span v-if="step.time" class="rsv-stepbar__time">{{ step.time }}</span>
     </NStep>
   </NSteps>
 </template>

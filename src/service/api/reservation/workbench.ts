@@ -1,11 +1,19 @@
 /**
  * 20261007-chenweihua
  * 工作台/受约人/派单/抢单/门禁 接口。
+ *
+ * 20261007-chenweihua（P4 审计修复）：本文件原先有四处「调用方与后端对不上」的缺陷，
+ * 已逐条修正，详见各函数注释。
  */
 import { request } from '@/service/request';
 
-/** 工作台/受约人待办分页（tab 由后端约定：pending_confirm/pending_service/serving/finished/pending_accept/pending_dispatch/sla_warn） */
-export function fetchWorkbenchPending(params: { pageNum?: number; pageSize?: number; tab: string; keyword?: string }) {
+/** 工作台/受约人待办分页（tab 取值见 Api.Reservation.WorkbenchTab，后端逐个映射到状态） */
+export function fetchWorkbenchPending(params: {
+  pageNum?: number;
+  pageSize?: number;
+  tab: Api.Reservation.WorkbenchTab | string;
+  keyword?: string;
+}) {
   return request<Api.Reservation.PageListResult<Api.Reservation.Order>>({
     url: '/reservation/workbench/pending',
     method: 'get',
@@ -22,12 +30,30 @@ export function manualDispatch(data: { orderId: string; providerUserId: string }
   });
 }
 
-/** 自动派单，返回派单结果（含候选与命中原因） */
+/**
+ * 自动派单（**会真实改单**：命中候选即建立派单记录并流转订单）。
+ * 审计修复：原实现把本接口当作「拉候选」用——打开派单面板就会静默把单派出去，
+ * 且返回类型写的是 DispatchCandidate[]，与后端的 DispatchResultVO 也不符。
+ * 只读地看候选请用 {@link fetchDispatchCandidates}。
+ */
 export function autoDispatch(orderId: string) {
-  return request<Api.Reservation.DispatchCandidate[]>({
+  return request<Api.Reservation.DispatchResult>({
     url: '/reservation/dispatch/auto',
     method: 'post',
     data: { orderId }
+  });
+}
+
+/**
+ * 派单候选（只读）。
+ * 审计修复：`GET /reservation/dispatch/candidates` 才是派单面板该调的接口——
+ * 它与 auto 共用同一套 DispatchEngine 规则链，但只算不写。
+ */
+export function fetchDispatchCandidates(orderId: string) {
+  return request<Api.Reservation.DispatchCandidate[]>({
+    url: '/reservation/dispatch/candidates',
+    method: 'get',
+    params: { orderId }
   });
 }
 
@@ -46,6 +72,67 @@ export function claimGrab(orderId: string) {
     url: '/reservation/grab/claim',
     method: 'post',
     data: { orderId }
+  });
+}
+
+/**
+ * 抢单池列表。
+ * 审计修复：抢单池页原先用 `workbench/pending?tab=grab_pool` 拉数据，而后端 workbenchTab
+ * 不认识 grab_pool → 走「未知 Tab 不加条件」分支，把全量订单当成可抢单渲染，
+ * 用户能在任意单上点「抢单」。本接口（GET /reservation/grab/pool）只回池内条目，
+ * 且带 grabDeadline / remainSec，口径正确。
+ */
+export function fetchGrabPool(limit?: number) {
+  return request<Api.Reservation.GrabPoolItem[]>({
+    url: '/reservation/grab/pool',
+    method: 'get',
+    params: limit ? { limit } : undefined
+  });
+}
+
+/**
+ * 排队队列（大屏/现场指引）。
+ * 审计修复：大屏原先用 `workbench/pending?tab=queue_waiting|queue_calling|queue_passed`
+ * 分三次拉队列，同样是不被识别的 Tab → 三个队列拿到同一份全量单。
+ * 改为一次拿全量再按 status（waiting/calling/passed/done）分组，请求数从 3 降到 1。
+ */
+export function fetchQueueList(queueType?: string) {
+  return request<Api.Reservation.QueueTicket[]>({
+    url: '/reservation/queue/list',
+    method: 'get',
+    params: queueType ? { queueType } : undefined
+  });
+}
+
+/** 叫号 */
+export function callQueue(data: { ticketNo: string; windowId?: string }) {
+  return request<null>({
+    url: '/reservation/queue/call',
+    method: 'post',
+    data
+  });
+}
+
+/** 过号（policy：requeue / void / reschedule） */
+export function passQueue(data: { ticketNo: string; policy: string }) {
+  return request<null>({
+    url: '/reservation/queue/passed',
+    method: 'post',
+    data
+  });
+}
+
+/**
+ * 催办待办。
+ * 注意入参是**待办 id**（fe_rsv_order_task.id），不是订单 id；
+ * 待办列表当前只回 OrderVO、未暴露 taskId，故工作台页暂未接出按钮——
+ * 需后端在待办行补 taskId 字段（见审计清单 P4-20）。
+ */
+export function urgeWorkbenchTask(taskId: string, reason?: string) {
+  return request<null>({
+    url: `/reservation/workbench/${taskId}/urge`,
+    method: 'post',
+    params: reason ? { reason } : undefined
   });
 }
 

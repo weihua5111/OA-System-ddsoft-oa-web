@@ -11,7 +11,7 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import { fetchPortalConfig } from '@/service/api/reservation';
-import { PORTAL_DEFAULT_COPY } from './portal-copy';
+import { COMMON_COPY, PORTAL_DEFAULT_COPY } from './portal-copy';
 
 /** 各形态的门户兜底站点名，配置缺失时使用 */
 const SITE_NAME_FALLBACK: Record<string, string> = {
@@ -65,14 +65,17 @@ export const usePortalStore = defineStore('reservation-portal', () => {
     }
   }
 
-  /** 文案取值：PortalConfig 分组 → bizForm 默认档 → 原样返回 key（最后防线） */
+  /**
+   * 文案取值兜底链：门户配置 → bizForm 默认档 → 通用档 → 原样返回 key（最后防线）。
+   * 通用档放字段标签/步骤名/空态这类与形态无关的键，避免 5 份重复。
+   */
   function text(group: 'nav' | 'action' | 'status', key: string): string {
     const fromConfig = config.value?.[`${group}Labels` as 'navLabels' | 'actionLabels' | 'statusLabels']?.[key];
     if (typeof fromConfig === 'string' && fromConfig) return fromConfig;
     // statusLabels 的结构是 { label, color }，单独处理
     const statusFromConfig = group === 'status' ? config.value?.statusLabels?.[key]?.label : undefined;
     if (statusFromConfig) return statusFromConfig;
-    return PORTAL_DEFAULT_COPY[bizForm.value][group][key] ?? key;
+    return PORTAL_DEFAULT_COPY[bizForm.value][group][key] ?? COMMON_COPY[group][key] ?? key;
   }
 
   /** 状态色：配置 → 内置色表 → 中性灰 */

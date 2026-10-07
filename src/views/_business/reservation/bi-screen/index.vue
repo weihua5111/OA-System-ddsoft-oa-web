@@ -11,6 +11,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { fetchBiPanel } from '@/service/api/reservation';
+import { localDateTimeStr } from '@/hooks/reservation';
 
 const route = useRoute();
 const panel = ref<Api.Reservation.BiPanel | null>(null);
@@ -21,7 +22,9 @@ let clockTimer: number | undefined;
 const clock = ref('');
 
 function tickClock() {
-  clock.value = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  // 20261007-chenweihua（P4 审计修复）：原用 toISOString() 取 UTC 时间当墙上时钟，
+  // 大屏显示的时间比本地慢 8 小时；改用本地时区格式化。
+  clock.value = localDateTimeStr();
 }
 
 async function load() {

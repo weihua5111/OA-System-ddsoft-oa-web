@@ -11,7 +11,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { fetchResources, fetchSlots, submitOrder } from '@/service/api/reservation';
-import { usePortalText, useServiceRuntime } from '@/hooks/reservation';
+import { localDateStr, usePortalText, useServiceRuntime } from '@/hooks/reservation';
 import SlotCalendar from '../components/SlotCalendar.vue';
 import DynamicForm from '../components/DynamicForm.vue';
 
@@ -44,8 +44,8 @@ onMounted(async () => {
     fetchResources({ pageNum: 1, pageSize: 50, serviceId }),
     fetchSlots({
       serviceId,
-      dateFrom: new Date().toISOString().slice(0, 10),
-      dateTo: new Date().toISOString().slice(0, 10)
+      dateFrom: localDateStr(),
+      dateTo: localDateStr()
     })
   ]);
   resources.value = r.data?.rows ?? [];
@@ -87,7 +87,11 @@ const selectedSlot = computed(() => slots.value.find(s => s.id === slotId.value)
 <template>
   <div class="rsv-book">
     <NSteps :current="current + 1" size="small" class="rsv-book__steps">
-      <NStep v-for="k in visibleSteps" :key="k" :title="k" status="process" />
+      <!--
+ 20261007-chenweihua（P4 审计修复）：原 `:title="k"` 直接把内部步骤键
+           （resource/slot/form/confirm/pay）当步骤名渲染，改为经文案表取。 
+-->
+      <NStep v-for="k in visibleSteps" :key="k" :title="t('nav', `step_${k}`)" status="process" />
     </NSteps>
 
     <!-- 选资源 -->
@@ -129,9 +133,9 @@ const selectedSlot = computed(() => slots.value.find(s => s.id === slotId.value)
     <!-- 确认 -->
     <NCard v-else-if="visibleSteps[current] === 'confirm'" size="small" class="rsv-book__body">
       <NDescriptions bordered :column="1" size="small">
-        <NDescriptionsItem label="serviceId">{{ serviceId }}</NDescriptionsItem>
-        <NDescriptionsItem label="resource">{{ selectedResource?.name ?? '--' }}</NDescriptionsItem>
-        <NDescriptionsItem v-if="selectedSlot" label="slot">
+        <NDescriptionsItem :label="t('nav', 'f_service_id')">{{ serviceId }}</NDescriptionsItem>
+        <NDescriptionsItem :label="t('nav', 'f_resource')">{{ selectedResource?.name ?? '--' }}</NDescriptionsItem>
+        <NDescriptionsItem v-if="selectedSlot" :label="t('nav', 'f_slot')">
           {{ selectedSlot.slotTime }} ~ {{ selectedSlot.endTime }}
         </NDescriptionsItem>
       </NDescriptions>

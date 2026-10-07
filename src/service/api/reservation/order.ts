@@ -90,18 +90,34 @@ export function submitRecurringOrder(data: Record<string, unknown>) {
   });
 }
 
-/** 提交评价 */
+/**
+ * 提交评价。
+ * 20261007-chenweihua（P4 审计修复）：原实现 POST /reservation/order/review，
+ * 后端实际是 `POST /reservation/review/{orderId}`（ExecuteController），路径与字段名都不符：
+ *   score        → overallScore
+ *   tags(string[]) → tags(JSON 字符串)
+ * 且需带 targetType（service/provider）。原实现必然 404，评价功能整体不可用。
+ */
 export function submitReview(data: {
   orderId: string;
   score: number;
   tags: string[];
   content: string;
   anonymous?: boolean;
+  targetType?: 'service' | 'provider';
+  targetId?: string;
 }) {
   return request<null>({
-    url: '/reservation/order/review',
+    url: `/reservation/review/${data.orderId}`,
     method: 'post',
-    data
+    data: {
+      targetType: data.targetType ?? 'service',
+      targetId: data.targetId,
+      overallScore: data.score,
+      tags: JSON.stringify(data.tags ?? []),
+      content: data.content,
+      anonymous: data.anonymous ?? false
+    }
   });
 }
 

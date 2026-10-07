@@ -142,7 +142,7 @@ onMounted(load);
               { label: 'flat', value: 'flat' },
               { label: 'rounded', value: 'rounded' }
             ]"
-            @update:value="(v: string) => (editing.radiusStyle = v)"
+            @update:value="(v: string) => (editing.radiusStyle = v as 'flat' | 'rounded')"
           />
         </label>
         <label>

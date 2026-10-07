@@ -4,30 +4,36 @@
  * 抢单池页 /reservation/grab-pool：可抢列表 + 领取倒计时 + 抢单按钮。
  * 抢单走 /reservation/grab/claim，失败时后端返回明确错误（已被抢走），前端原样提示。
  *
- * 依赖：workbench.pending(tab=grab_pool) 拉池子、grab/claim 抢单
+ * 20261007-chenweihua（P4 审计修复）：原实现用 `workbench/pending?tab=grab_pool` 拉池子，
+ * 而后端 workbenchTab 不认识 grab_pool，走「未知 Tab 不加条件」分支 → 返回全量订单；
+ * 且返回的是 OrderVO，被强转成 GrabPoolItem 后 remainSec 恒为 undefined，
+ * 于是「倒计时为 0 禁用抢单」的守卫失效——用户能在任意订单上点「抢单」。
+ * 现改用专用只读接口 GET /reservation/grab/pool，字段与类型严格对应。
+ *
+ * 依赖：fetchGrabPool、grab/claim 抢单
  * 约束：倒计时只做展示；抢单结果以后端返回为准，前端不做二次判断。
  * UI：NaiveUI（NCard/NButton/NTag/NText/NEmpty）
  */
 import { onMounted, onUnmounted, ref } from 'vue';
-import { claimGrab, fetchWorkbenchPending } from '@/service/api/reservation';
+import { claimGrab, fetchGrabPool } from '@/service/api/reservation';
 import { usePortalText } from '@/hooks/reservation';
 
 const { t } = usePortalText();
 
 const rows = ref<Api.Reservation.GrabPoolItem[]>([]);
-const total = ref(0);
-const pageNum = ref(1);
-const pageSize = 10;
 /** 正在抢单的订单 id，防重复点击 */
 const claimingId = ref('');
 /** 倒计时心跳句柄 */
 let timer: number | undefined;
+/** 池子刷新句柄：池子会被人抢走/超时移出，只减本地倒计时会越来越失真 */
+let reloadTimer: number | undefined;
+
+/** 池子条数上限：接口无分页，用 limit 兜住极端情况 */
+const POOL_LIMIT = 50;
 
 async function load() {
-  const res = await fetchWorkbenchPending({ pageNum: pageNum.value, pageSize, tab: 'grab_pool' });
-  // 后端按 tab 返回池子条目；字段缺省时给空值，倒计时以 remainSec 为准
-  rows.value = (res.data?.rows ?? []) as unknown as Api.Reservation.GrabPoolItem[];
-  total.value = res.data?.total ?? 0;
+  const res = await fetchGrabPool(POOL_LIMIT);
+  rows.value = res.data ?? [];
 }
 
 /** 每秒递减 remainSec；字段缺失（undefined）表示后端未回倒计时，不做本地臆造 */
@@ -49,21 +55,20 @@ async function claim(orderId: string) {
   claimingId.value = orderId;
   const res = await claimGrab(orderId);
   claimingId.value = '';
-  if (!res.error) {
-    load();
-  }
-}
-
-function switchPage(delta: number) {
-  pageNum.value += delta;
-  load();
+  // 成功即刷新；失败（已被抢走）也刷新，让列表立刻回到真实状态
+  if (!res.error) window.$message?.success(t('action', 'grab'));
+  await load();
 }
 
 onMounted(() => {
   load();
   timer = window.setInterval(tick, 1000);
+  reloadTimer = window.setInterval(load, 30_000);
 });
-onUnmounted(() => window.clearInterval(timer));
+onUnmounted(() => {
+  window.clearInterval(timer);
+  window.clearInterval(reloadTimer);
+});
 </script>
 
 <template>
@@ -90,14 +95,6 @@ onUnmounted(() => window.clearInterval(timer));
         </div>
       </NCard>
       <NEmpty v-if="!rows.length" description="--" class="rsv-grab__empty" />
-    </div>
-
-    <div class="rsv-grab__pager">
-      <NButton size="small" secondary :disabled="pageNum <= 1" @click="switchPage(-1)">←</NButton>
-      <NText depth="3">{{ pageNum }} / {{ Math.max(1, Math.ceil(total / pageSize)) }}</NText>
-      <NButton size="small" secondary :disabled="pageNum >= Math.ceil(total / pageSize)" @click="switchPage(1)">
-        →
-      </NButton>
     </div>
   </div>
 </template>
@@ -128,12 +125,5 @@ onUnmounted(() => window.clearInterval(timer));
 }
 .rsv-grab__empty {
   padding: 48px 0;
-}
-.rsv-grab__pager {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  margin-top: 16px;
 }
 </style>

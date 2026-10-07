@@ -6,6 +6,9 @@
  */
 import { onMounted, ref } from 'vue';
 import { fetchFaultCodeTree, fetchKb } from '@/service/api/reservation';
+import { usePortalText } from '@/hooks/reservation';
+
+const { t } = usePortalText();
 
 const tree = ref<Api.Reservation.FaultCode[]>([]);
 const activeCode = ref('');
@@ -60,7 +63,7 @@ onMounted(async () => {
     <div class="rsv-kb__main">
       <NInput
         :value="keyword"
-        placeholder="search"
+        :placeholder="t('nav', 'f_search')"
         class="rsv-kb__search"
         @update:value="(v: any) => (keyword = v)"
         @keyup.enter="loadKb"

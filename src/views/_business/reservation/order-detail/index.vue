@@ -71,7 +71,7 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
 
     <StepBar :steps="steps" />
 
-    <NCard size="small" class="rsv-od__section" title="Trace">
+    <NCard size="small" class="rsv-od__section" :title="t('nav', 'f_trace')">
       <NTimeline>
         <NTimelineItem
           v-for="(tr, i) in detail.traces"
@@ -84,7 +84,7 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
     </NCard>
 
     <!-- 表单快照：只读渲染，后台改模板不影响存量单 -->
-    <NCard v-if="detail.applyFormSnapshot" size="small" class="rsv-od__section" title="Form">
+    <NCard v-if="detail.applyFormSnapshot" size="small" class="rsv-od__section" :title="t('nav', 'f_form')">
       <DynamicForm
         :rules="detail.applyFormSnapshot.rules"
         :initial-values="detail.applyFormSnapshot.values"
@@ -94,7 +94,7 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
     </NCard>
 
     <!-- 凭证区 -->
-    <NCard v-if="detail.credential" size="small" class="rsv-od__section" title="Credential">
+    <NCard v-if="detail.credential" size="small" class="rsv-od__section" :title="t('nav', 'f_credential')">
       <QrDisplay :order-id="orderId" :qr-mode="qrMode" :refresh-sec="60" />
     </NCard>
 
@@ -115,7 +115,7 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
     <NModal
       :show="reasonVisible"
       preset="dialog"
-      title="reason"
+      :title="t('action', 'reason')"
       style="width: 420px"
       @update:show="(v: any) => (reasonVisible = v)"
     >

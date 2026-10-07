@@ -8,7 +8,7 @@
 import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { fetchResources, fetchServiceDetail, fetchSlots } from '@/service/api/reservation';
-import { usePortalText, useServiceRuntime } from '@/hooks/reservation';
+import { localDateStr, usePortalText, useServiceRuntime } from '@/hooks/reservation';
 import SlotCalendar from '../components/SlotCalendar.vue';
 
 const route = useRoute();
@@ -28,16 +28,12 @@ onMounted(async () => {
   const [d, r, s] = await Promise.all([
     fetchServiceDetail(serviceId),
     fetchResources({ pageNum: 1, pageSize: 50, serviceId }),
-    fetchSlots({ serviceId, dateFrom: today(), dateTo: today() })
+    fetchSlots({ serviceId, dateFrom: localDateStr(), dateTo: localDateStr() })
   ]);
   detail.value = d.data;
   resources.value = r.data?.rows ?? [];
   slots.value = s.data ?? [];
 });
-
-function today() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function goBook() {
   const q = new URLSearchParams({ serviceId });
@@ -78,7 +74,7 @@ function goBook() {
       v-if="runtime.config.value && runtime.config.value.slotMode !== 'quota'"
       size="small"
       class="rsv-detail__section"
-      title="Slot"
+      :title="t('nav', 'slot')"
     >
       <SlotCalendar v-model="selectedSlot" :slots="slots" :slot-mode="runtime.config.value.slotMode" />
     </NCard>
@@ -119,7 +115,9 @@ function goBook() {
   cursor: pointer;
 }
 .rsv-detail__resource--active {
-  border-color: var(--n-primary-color, #0ea5e9);
+  /* 20261007-chenweihua（P4 审计修复）：原为 var(--n-primary-color)，跟的是应用级主题色，
+     不是门户主色——换肤后选中态不变色。改用门户契约变量。 */
+  border-color: var(--rsv-primary, #0ea5e9);
 }
 .rsv-detail__resource-summary {
   display: block;

@@ -7,7 +7,10 @@
  */
 import { ref } from 'vue';
 import { externalLogin, fetchExternalOrders, sendExternalCode } from '@/service/api/reservation';
+import { usePortalText } from '@/hooks/reservation';
 import StatusTag from '../components/StatusTag.vue';
+
+const { t } = usePortalText();
 
 const mobile = ref('');
 const code = ref('');
@@ -35,9 +38,9 @@ async function login() {
 <template>
   <div class="rsv-ext">
     <NCard size="small" class="rsv-ext__card">
-      <NInput :value="mobile" placeholder="mobile" @update:value="(v: any) => (mobile = v)" />
+      <NInput :value="mobile" :placeholder="t('nav', 'f_mobile')" @update:value="(v: any) => (mobile = v)" />
       <div class="rsv-ext__code-row">
-        <NInput :value="code" placeholder="code" @update:value="(v: any) => (code = v)" />
+        <NInput :value="code" :placeholder="t('nav', 'f_code')" @update:value="(v: any) => (code = v)" />
         <NButton secondary type="primary" :disabled="sent" @click="sendCode">code</NButton>
       </div>
       <NButton type="primary" block @click="login">login</NButton>

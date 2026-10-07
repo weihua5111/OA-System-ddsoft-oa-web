@@ -9,7 +9,12 @@
  * UI：NaiveUI（NTabs/NCard/NButton/NInput/NTag/NEmpty/NSpin/NPagination）
  */
 import { onMounted, ref } from 'vue';
-import { autoDispatch, fetchWorkbenchPending, manualDispatch, transferOrder } from '@/service/api/reservation';
+import {
+  fetchDispatchCandidates,
+  fetchWorkbenchPending,
+  manualDispatch,
+  transferOrder
+} from '@/service/api/reservation';
 import { usePortalText } from '@/hooks/reservation';
 
 const { t } = usePortalText();
@@ -46,12 +51,18 @@ function switchTab(tab: string) {
   load();
 }
 
-/** 打开派单面板：候选通过 autoDispatch 接口拿（后端聚合命中原因与评分） */
+/**
+ * 打开派单面板：候选走只读的 /dispatch/candidates（与 auto 同一套规则链，但不改单）。
+ * 20261007-chenweihua（P4 审计修复）：原实现调的是 POST /dispatch/auto——
+ * 那会**真实执行自动派单**，即「打开面板」这个动作本身就把单派了出去，
+ * 派单员只是想看看候选，订单却已被改；且返回类型（DispatchResultVO）与前端声明的
+ * DispatchCandidate[] 不符，候选列表必然渲染为空。
+ */
 async function openPanel(order: Api.Reservation.Order) {
   panelOrder.value = order;
   candidates.value = [];
   panelLoading.value = true;
-  const res = await autoDispatch(order.id);
+  const res = await fetchDispatchCandidates(order.id);
   candidates.value = res.data ?? [];
   panelLoading.value = false;
 }
@@ -147,7 +158,7 @@ onMounted(load);
           <div v-if="showTransfer" class="rsv-wb__transfer">
             <NInput
               :value="transferTarget"
-              placeholder="userId"
+              :placeholder="t('nav', 'f_user_id')"
               size="small"
               @update:value="(v: any) => (transferTarget = v)"
             />

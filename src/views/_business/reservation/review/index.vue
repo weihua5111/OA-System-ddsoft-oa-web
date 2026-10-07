@@ -4,10 +4,15 @@
  * 评价页 /reservation/review?orderId=：星级 + 标签 + 文本（reviewForm 存在时用 form-create 渲染）。
  * 入口显示由上游控制（needReview=0 不进入本页）。
  * UI：NaiveUI（NRate/NTag/NInput/NSwitch/NButton）
+ *
+ * 20261007-chenweihua（P4 审计修复）：补 usePortalText 的 import。
+ * 原文件在 setup 里调用了 usePortalText() 却漏了 import，
+ * 组件初始化即抛 ReferenceError，整页白屏（本页此前完全不可用）。
  */
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { submitReview } from '@/service/api/reservation';
+import { usePortalText } from '@/hooks/reservation';
 
 const route = useRoute();
 const router = useRouter();

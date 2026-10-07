@@ -5,30 +5,45 @@
  * 大屏风格：深底大字，不做花哨动画（BI 大屏之外的另一处深色例外）。
  * 每 5 秒轮询刷新，断网时保留上次数据不清屏。
  *
- * 依赖：workbench.pending（tab=queue_*）拉三个队列
+ * 20261007-chenweihua（P4 审计修复）：原实现用
+ * `workbench/pending?tab=queue_waiting|queue_calling|queue_passed` 分三次拉队列，
+ * 而后端 workbenchTab 只认 pending_accept/pending_dispatch/sla_warn，
+ * 未知 Tab 走「不加条件」分支 → 三列拿到的是同一份全量订单，
+ * 大屏显示的不是队列而是订单流水。现改用专用接口 GET /reservation/queue/list
+ * 一次拿全量，再按 status（waiting/calling/passed）分组，请求数从 3 降到 1。
+ *
+ * 依赖：fetchQueueList
  * 约束：不引第三方大屏库；号码用 tabular-nums 大字号。
  * UI：NaiveUI（NTag/NEmpty；大屏深底大字为 BI 类页面的既定特例，布局保留纯 CSS）
  */
 import { onMounted, onUnmounted, ref } from 'vue';
-import { fetchWorkbenchPending } from '@/service/api/reservation';
+import { fetchQueueList } from '@/service/api/reservation';
 
-const waiting = ref<Api.Reservation.Order[]>([]);
-const calling = ref<Api.Reservation.Order[]>([]);
-const passed = ref<Api.Reservation.Order[]>([]);
+/** 三列各自的展示条数上限：大屏可视高度有限，超出部分不做滚动（滚动会让远处看不清） */
+const CALLING_LIMIT = 5;
+const WAITING_LIMIT = 20;
+const PASSED_LIMIT = 10;
+
+const waiting = ref<Api.Reservation.QueueTicket[]>([]);
+const calling = ref<Api.Reservation.QueueTicket[]>([]);
+const passed = ref<Api.Reservation.QueueTicket[]>([]);
 const offline = ref(false);
 let timer: number | undefined;
 
 async function load() {
-  // 三个队列并行拉取；任一失败标记离线但不清空旧数据
-  const rs = await Promise.allSettled([
-    fetchWorkbenchPending({ pageNum: 1, pageSize: 20, tab: 'queue_waiting' }),
-    fetchWorkbenchPending({ pageNum: 1, pageSize: 5, tab: 'queue_calling' }),
-    fetchWorkbenchPending({ pageNum: 1, pageSize: 10, tab: 'queue_passed' })
-  ]);
-  offline.value = rs.some(r => r.status === 'rejected');
-  if (rs[0].status === 'fulfilled') waiting.value = rs[0].value.data?.rows ?? [];
-  if (rs[1].status === 'fulfilled') calling.value = rs[1].value.data?.rows ?? [];
-  if (rs[2].status === 'fulfilled') passed.value = rs[2].value.data?.rows ?? [];
+  const res = await fetchQueueList();
+  if (res.error) {
+    // 断网保留旧数据不清屏，只挂离线标记
+    offline.value = true;
+    return;
+  }
+  offline.value = false;
+  // 显式标注：request 封装在泛型推断失败时会退化成 any[]，
+  // 不标注会让下面的 filter 回调参数变成隐式 any（TS7006）。
+  const all: Api.Reservation.QueueTicket[] = res.data ?? [];
+  calling.value = all.filter(t => t.status === 'calling').slice(0, CALLING_LIMIT);
+  waiting.value = all.filter(t => t.status === 'waiting').slice(0, WAITING_LIMIT);
+  passed.value = all.filter(t => t.status === 'passed').slice(0, PASSED_LIMIT);
 }
 
 onMounted(() => {
@@ -49,9 +64,9 @@ onUnmounted(() => window.clearInterval(timer));
       <!-- 当前呼叫：最醒目 -->
       <section class="rsv-qs__col rsv-qs__col--calling">
         <h2>NOW</h2>
-        <div v-for="o in calling" :key="o.id" class="rsv-qs__calling">
-          <span class="rsv-qs__no">{{ o.orderNo }}</span>
-          <span class="rsv-qs__name">{{ o.applicantName }}</span>
+        <div v-for="t in calling" :key="t.id" class="rsv-qs__calling">
+          <span class="rsv-qs__no">{{ t.ticketNo }}</span>
+          <span class="rsv-qs__name">{{ t.windowId || t.queueType || '--' }}</span>
         </div>
         <NEmpty v-if="!calling.length" description="--" class="rsv-qs__blank" />
       </section>
@@ -59,10 +74,10 @@ onUnmounted(() => window.clearInterval(timer));
       <!-- 等待队列 -->
       <section class="rsv-qs__col">
         <h2>WAIT</h2>
-        <div v-for="(o, i) in waiting" :key="o.id" class="rsv-qs__row">
+        <div v-for="(t, i) in waiting" :key="t.id" class="rsv-qs__row">
           <span class="rsv-qs__idx">{{ i + 1 }}</span>
-          <span class="rsv-qs__no">{{ o.orderNo }}</span>
-          <span class="rsv-qs__name">{{ o.applicantName }}</span>
+          <span class="rsv-qs__no">{{ t.ticketNo }}</span>
+          <span class="rsv-qs__name">{{ t.windowId || t.queueType || '--' }}</span>
         </div>
         <NEmpty v-if="!waiting.length" description="--" class="rsv-qs__blank" />
       </section>
@@ -70,8 +85,8 @@ onUnmounted(() => window.clearInterval(timer));
       <!-- 已过号 -->
       <section class="rsv-qs__col rsv-qs__col--passed">
         <h2>PASSED</h2>
-        <div v-for="o in passed" :key="o.id" class="rsv-qs__row">
-          <span class="rsv-qs__no">{{ o.orderNo }}</span>
+        <div v-for="t in passed" :key="t.id" class="rsv-qs__row">
+          <span class="rsv-qs__no">{{ t.ticketNo }}</span>
         </div>
         <NEmpty v-if="!passed.length" description="--" class="rsv-qs__blank" />
       </section>

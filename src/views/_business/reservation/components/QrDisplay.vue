@@ -33,7 +33,7 @@ let timer: ReturnType<typeof setInterval> | null = null;
 /** 后端 qrUrl 是扫码落地页 URL（不是图片），前端用项目已有 beautify-qrcode 渲染成 SVG（审计修复：原实现直接 <img :src> 展示的是 JSON 页，不是二维码） */
 function renderQr(text: string) {
   try {
-    const svg = rendererRect(encodeData({ text, width: 220, height: 220, correctLevel: 0 }));
+    const svg = rendererRect(encodeData({ text, width: 220, height: 220, correctLevel: 0, isSpace: false }));
     qrUrl.value = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`;
   } catch {
     qrUrl.value = '';

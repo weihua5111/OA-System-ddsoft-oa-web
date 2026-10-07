@@ -220,8 +220,21 @@ declare namespace Api {
       status: string;
     }
 
-    /** 工作台待办 Tab */
-    type WorkbenchTab = 'pending_accept' | 'pending_dispatch' | 'sla_warn';
+    /**
+     * 工作台待办 Tab。
+     * 20261007-chenweihua（P4 审计修复）：补上受约人四栏（P4-17）的取值——
+     * 原类型只声明了派单员三个 Tab，受约人页却传 pending_confirm/pending_service/serving/finished，
+     * 后端未识别的 Tab 会走「不加条件」分支，四栏拿到的是同一份全量数据。
+     * 后端已同步支持这四个取值（FeRsvOrderRepositoryImpl.applyQuery）。
+     */
+    type WorkbenchTab =
+      | 'pending_accept'
+      | 'pending_dispatch'
+      | 'sla_warn'
+      | 'pending_confirm'
+      | 'pending_service'
+      | 'serving'
+      | 'finished';
 
     /** 派单候选（含命中原因，前端只展示） */
     interface DispatchCandidate {
@@ -243,6 +256,33 @@ declare namespace Api {
       slotTime?: string;
       grabDeadline: string;
       remainSec: number;
+    }
+
+    /**
+     * 排队叫号票（GET /reservation/queue/list）。
+     * 20261007-chenweihua（P4 审计修复）：大屏原先借 workbench/pending 的 tab 拉队列，
+     * 而后端 workbenchTab 不认识 queue_* 取值 → 三个队列拿到的是同一份全量单。
+     * 改用本类型对应的专用接口，一次请求拿全量再按 status 分组。
+     */
+    interface QueueTicket {
+      id: string;
+      ticketNo: string;
+      orderId?: string;
+      queueType?: string;
+      windowId?: string;
+      callCount?: number;
+      status: 'waiting' | 'calling' | 'passed' | 'done';
+      statusLabel?: string;
+      createTime?: string;
+    }
+
+    /** 派单结果（POST /reservation/dispatch/auto）：outcome 表达落点，前端不必猜字段是否为空 */
+    interface DispatchResult {
+      outcome: 'assigned' | 'in_pool' | 'to_manual';
+      providerUserId?: string;
+      providerName?: string;
+      taskId?: string;
+      reason?: string;
     }
 
     /** 部门统计行 */

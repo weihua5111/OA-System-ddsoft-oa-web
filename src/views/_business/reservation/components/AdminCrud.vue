@@ -215,7 +215,8 @@ onMounted(load);
 .crud-link {
   border: none;
   background: transparent;
-  color: #0ea5e9;
+  /* 20261007-chenweihua（P4 审计修复）：原为裸 #0ea5e9，换肤后不跟随门户主色 */
+  color: var(--rsv-primary, #0ea5e9);
   cursor: pointer;
   font-size: 13px;
   padding: 0 6px;

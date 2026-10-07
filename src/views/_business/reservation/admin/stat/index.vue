@@ -17,6 +17,7 @@ import { NButton, NCard, NDataTable, NDatePicker, NSelect, NSpace } from 'naive-
 import type { DataTableColumns } from 'naive-ui';
 import { fetchDeptStat } from '@/service/api/reservation';
 import { request } from '@/service/request';
+import { addDays, localDateStr } from '@/hooks/reservation';
 
 const dateFrom = ref('');
 const dateTo = ref('');
@@ -103,10 +104,11 @@ async function exportExcel() {
 
 onMounted(() => {
   // 默认查最近 30 天，减少一次空态点击
+  // 20261007-chenweihua（P4 审计修复）：toISOString() 是 UTC 日期，UTC+8 下早上 8 点前
+  // 会把区间整体前移一天（默认查「昨天往前 30 天」），改用本地日期。
   const to = new Date();
-  const from = new Date(to.getTime() - 29 * 86400_000);
-  dateTo.value = to.toISOString().slice(0, 10);
-  dateFrom.value = from.toISOString().slice(0, 10);
+  dateTo.value = localDateStr(to);
+  dateFrom.value = localDateStr(addDays(to, -29));
   load();
 });
 </script>
