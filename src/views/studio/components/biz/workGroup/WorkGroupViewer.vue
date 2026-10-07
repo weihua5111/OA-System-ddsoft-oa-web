@@ -9,7 +9,7 @@
  * 工作小组：Tab分组 + 卡片 + 创建
  * 成员进度条聚合为单一渲染函数，避免重复模板
  */
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import PanelHeader, { type MoreAction } from '../shared/PanelHeader.vue';
 import Avatar from '../shared/Avatar.vue';
 
@@ -106,8 +106,16 @@ const tabs = [
 const activeTab = ref('my');
 const showCreate = ref(false);
 const showMenu = ref(0);
-const allGroups = ref<Group[]>(props.config?.groups || defaultGroups);
+const allGroups = ref<Group[]>(defaultGroups);
 const groupForm = reactive({ name: '', description: '' });
+
+watch(
+  () => props.config?.groups,
+  v => {
+    if (v) allGroups.value = v;
+  },
+  { immediate: true }
+);
 
 const title = computed(() => props.config?.title || '工作小组');
 const more = computed<MoreAction>(() => props.config?.builtinMore || { enabled: true, text: '更多' });

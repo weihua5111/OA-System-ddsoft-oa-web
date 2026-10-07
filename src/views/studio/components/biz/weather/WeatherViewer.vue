@@ -54,14 +54,6 @@ function handleMore(action: MoreAction) {
   else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 
-/** 图标 SVG 模板（stroke 在 CSS 中统一着色） */
-const SKY_ICONS: Record<'sun' | 'cloud' | 'rain', string> = {
-  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>',
-  cloud:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>',
-  rain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="16" y1="13" x2="16" y2="21"/><line x1="8" y1="13" x2="8" y2="21"/><line x1="12" y1="15" x2="12" y2="23"/><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/></svg>'
-};
-
 const defaultCurrent = {
   temp: 24,
   desc: '多云转晴',
@@ -86,8 +78,6 @@ const current = computed(() => ({ ...defaultCurrent, ...props.config?.current })
 const forecast = computed(() => props.config?.forecast || defaultForecast);
 const tips = computed(() => props.config?.tips || '今日天气晴朗，适合户外活动');
 
-const weatherIcon = computed(() => SKY_ICONS[current.value.sky || 'sun']);
-
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
   height: `${props.height}px`
@@ -109,7 +99,40 @@ const rootStyle = computed(() => ({
       <!-- 当前天气 -->
       <div class="wt__current">
         <div class="wt__main">
-          <div class="wt__icon" v-html="weatherIcon" />
+          <div class="wt__icon">
+            <svg
+              v-if="current.sky === 'sun' || !current.sky"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="12" cy="12" r="5" />
+              <line x1="12" y1="1" x2="12" y2="3" />
+              <line x1="12" y1="21" x2="12" y2="23" />
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+              <line x1="1" y1="12" x2="3" y2="12" />
+              <line x1="21" y1="12" x2="23" y2="12" />
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+            </svg>
+            <svg
+              v-else-if="current.sky === 'cloud'"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
+            </svg>
+            <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="16" y1="13" x2="16" y2="21" />
+              <line x1="8" y1="13" x2="8" y2="21" />
+              <line x1="12" y1="15" x2="12" y2="23" />
+              <path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25" />
+            </svg>
+          </div>
           <div class="wt__temp">
             <span class="wt__temp-value">{{ current.temp }}</span>
             <span class="wt__temp-unit">°C</span>
@@ -141,7 +164,34 @@ const rootStyle = computed(() => ({
         <div class="wt__forecast-list">
           <div v-for="day in forecast" :key="day.date" class="wt__forecast-item">
             <div class="wt__forecast-day">{{ day.date }}</div>
-            <div class="wt__forecast-icon" v-html="day.icon" />
+            <div class="wt__forecast-icon">
+              <svg v-if="day.sky === 'sun'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="5" />
+                <line x1="12" y1="1" x2="12" y2="3" />
+                <line x1="12" y1="21" x2="12" y2="23" />
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                <line x1="1" y1="12" x2="3" y2="12" />
+                <line x1="21" y1="12" x2="23" y2="12" />
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+              </svg>
+              <svg
+                v-else-if="day.sky === 'cloud'"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
+              </svg>
+              <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="16" y1="13" x2="16" y2="21" />
+                <line x1="8" y1="13" x2="8" y2="21" />
+                <line x1="12" y1="15" x2="12" y2="23" />
+                <path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25" />
+              </svg>
+            </div>
             <div class="wt__forecast-temp">
               <span class="wt__high">{{ day.high }}°</span>
               <span class="wt__low">{{ day.low }}°</span>
