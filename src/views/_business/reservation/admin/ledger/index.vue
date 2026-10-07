@@ -20,15 +20,12 @@ const pageNum = ref(1);
 const pageSize = 20;
 
 /** 各形态差异列：公共列（单号/服务/状态/申请人/时间）之外的部分 */
-const EXTRA_COLS: Record<Api.Reservation.BizForm, Array<{ key: string; title: string }>> = {
-  booking: [
-    { key: 'slotTime', title: 'slot' },
-    { key: 'noshow', title: 'noshow' }
-  ],
-  signup: [
-    { key: 'slotTime', title: 'session' },
-    { key: 'prio', title: 'prio' }
-  ],
+const EXTRA_COLS: Record<
+  Api.Reservation.BizForm,
+  Array<{ key: keyof Api.Reservation.Order & string; title: string }>
+> = {
+  booking: [{ key: 'slotTime', title: 'slot' }],
+  signup: [{ key: 'slotTime', title: 'session' }],
   workorder: [
     { key: 'prio', title: 'prio' },
     { key: 'slaFirstResponseAt', title: 'sla resp' },
@@ -36,12 +33,11 @@ const EXTRA_COLS: Record<Api.Reservation.BizForm, Array<{ key: string; title: st
   ],
   repair: [
     { key: 'prio', title: 'prio' },
-    { key: 'asset', title: 'asset' },
-    { key: 'part', title: 'part' }
+    { key: 'providerUserName', title: 'provider' }
   ],
   onsite: [
     { key: 'providerUserName', title: 'provider' },
-    { key: 'area', title: 'area' }
+    { key: 'slotTime', title: 'slot' }
   ]
 };
 

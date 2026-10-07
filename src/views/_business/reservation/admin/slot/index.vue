@@ -33,9 +33,7 @@ const excDraft = ref({ name: '', remark: '' });
 const savingRule = ref(false);
 const savingExc = ref(false);
 
-const RULE_OPTIONS = computed(() =>
-  [{ label: 'rule', value: '' }].concat(rules.value.map(r => ({ label: r.name, value: r.id })))
-);
+const RULE_OPTIONS = computed(() => rules.value.map(r => ({ label: r.name, value: r.id })));
 
 async function saveRule() {
   if (savingRule.value || !ruleDraft.value.name) return;

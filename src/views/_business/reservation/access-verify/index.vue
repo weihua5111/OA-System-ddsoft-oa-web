@@ -8,8 +8,8 @@
  * 约束：核验设备端无登录态，接口本身匿名；结果色只用规范内的成功/异常色。
  * UI：NaiveUI（NInput/NText；状态区为远距可视大字大屏，保留整屏色彩反馈不套卡片）
  */
-import { onUnmounted, ref } from 'vue';
-import { NInput } from 'naive-ui';
+import { onMounted, onUnmounted, ref } from 'vue';
+import { type InputInst, NInput } from 'naive-ui';
 import { accessCheckout, accessVerify } from '@/service/api/reservation';
 
 type Result = { allow: boolean; reason: string; orderId?: string } | null;
@@ -66,6 +66,8 @@ function onKeyup(e: KeyboardEvent) {
   }
 }
 
+const tokenInput = ref<InputInst | null>(null);
+onMounted(() => tokenInput.value?.focus());
 onUnmounted(() => window.clearTimeout(resetTimer));
 </script>
 
