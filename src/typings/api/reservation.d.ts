@@ -1,0 +1,328 @@
+/**
+ * 20261007-chenweihua
+ * 综合预约服务系统前后端共享契约类型。
+ *
+ * 依赖：无（纯类型）
+ * 被依赖：src/service/api/reservation/*、src/store/modules/reservation/*、src/views/_business/reservation/**
+ * 约束：
+ *   1. 本文件字段名与后端 P0 冻结的 VO 一一对应，任何一方不得单方面改名。
+ *   2. 出参里的 ID 字段一律 string（雪花 ID 防精度丢失）。
+ */
+declare namespace Api {
+  namespace Reservation {
+    /** 业务形态：决定用户看到的是哪套系统、哪套文案、哪套默认流程 */
+    type BizForm = 'booking' | 'signup' | 'workorder' | 'repair' | 'onsite';
+
+    /** 时段三模式：间隔 / 场次 / 名额池 */
+    type SlotMode = 'interval' | 'session' | 'quota';
+
+    /** 资源库存语义：人员 / 空间物品 / 虚拟容量 */
+    type ResourceType = 'person' | 'asset' | 'virtual';
+
+    /** 凭证渲染模式：动态二维码 / 内联静态票 */
+    type QrMode = 'dynamic' | 'static_inline';
+
+    /** 18 态订单主状态（S0-S13 主链 + 5 异常终态），字面量与后端枚举一致 */
+    type OrderStatus =
+      | 'draft'
+      | 'submitted'
+      | 'accepted'
+      | 'dispatched'
+      | 'provider_confirmed'
+      | 'applicant_confirmed'
+      | 'pending_payment'
+      | 'pending_service_form'
+      | 'ready'
+      | 'serving'
+      | 'finished'
+      | 'awaiting_result_confirm'
+      | 'completed'
+      | 'reviewed'
+      | 'cancelled'
+      | 'rejected'
+      | 'noshow'
+      | 'passed'
+      | 'expired';
+
+    /** 门户配置：品牌 + 文案 + 首页布局 + 快捷入口，匿名可取 */
+    interface PortalConfig {
+      portalKey: string;
+      bizForm: BizForm;
+      siteName: string;
+      siteSubtitle?: string;
+      logoUrl?: string;
+      logoDarkUrl?: string;
+      faviconUrl?: string;
+      brandColor: string;
+      accentColor: string;
+      /** 主色/强调/侧栏背景/文字/边框等颜色令牌 */
+      colorTokens: Record<string, string>;
+      themeMode: 'light' | 'dark' | 'follow';
+      fontFamily?: string;
+      radiusStyle: 'flat' | 'rounded';
+      density: 'compact' | 'loose';
+      heroTitle?: string;
+      heroSubtitle?: string;
+      bannerUrls: string[];
+      noticeText?: string;
+      quickEntries: Array<{ bizForm: string; icon: string; title: string; route: string }>;
+      /** 首页区块：type 决定渲染哪种区块，order 决定排序，enabled 决定是否渲染 */
+      layoutBlocks: Array<{ type: string; enabled: boolean; order: number; props?: Record<string, unknown> }>;
+      navLabels: Record<string, string>;
+      actionLabels: Record<string, string>;
+      statusLabels: Record<string, { label: string; color: string }>;
+    }
+
+    /** 服务运行时配置：前台所有页面渲染的统一依据（页面不允许自己判断业务分支） */
+    interface ServiceRuntimeConfig {
+      serviceId: string;
+      bizForm: BizForm;
+      portalKey: string;
+      needAccept: boolean;
+      needDispatch: boolean;
+      needDoubleConfirm: boolean;
+      needServiceForm: boolean;
+      needStart: boolean;
+      needFinish: boolean;
+      needResultConfirm: boolean;
+      needReview: boolean;
+      needPay: boolean;
+      needApproval: boolean;
+      autoIssueCredential: boolean;
+      checkinMode: 'qrcode' | 'code' | 'location' | 'manual';
+      /** 受约人确认时可否改时间/改人 */
+      hostCanModify: boolean;
+      allowReschedule: boolean;
+      rescheduleFields: string[];
+      rescheduleDeadlineMin: number;
+      rescheduleLimit: number;
+      slotMode: SlotMode;
+      resourceType: ResourceType;
+      /** form-create rule 数组，用 FormCreateRenderer 渲染 */
+      applyForm?: unknown[];
+      serviceForm?: unknown[];
+      reviewForm?: unknown[];
+      credentialType?: 'visitor_pass' | 'event_ticket' | 'service_code';
+      qrMode: QrMode;
+      dynamicRefreshSec: number;
+      sla?: { clockType: 'dual' | 'single'; firstResponseMin?: number; resolveMin?: number; prio: string };
+      featureFlags: Record<string, boolean | string | number>;
+    }
+
+    /** 后台 CRUD 通用字段声明（AdminCrud 抽屉表单用） */
+    interface CrudField {
+      key: string;
+      label: string;
+      type?: 'text' | 'number' | 'switch' | 'textarea' | 'select';
+      options?: Array<{ label: string; value: string | number }>;
+    }
+
+    /** 分页结果统一外壳 */
+    interface PageListResult<T> {
+      total: number;
+      rows: T[];
+      pageNum: number;
+      pageSize: number;
+    }
+
+    /** 时段（含余量） */
+    interface Slot {
+      id: string;
+      serviceId: string;
+      resourceId: string;
+      resourceName?: string;
+      slotTime: string;
+      endTime: string;
+      capacity: number;
+      bookedCount: number;
+      remain: number;
+    }
+
+    /** 服务目录项（广场卡片） */
+    interface ServiceCatalogItem {
+      id: string;
+      name: string;
+      bizForm: BizForm;
+      sceneId?: string;
+      sceneName?: string;
+      coverUrl?: string;
+      description?: string;
+      slotMode: SlotMode;
+      resourceType: ResourceType;
+      /** 可约状态摘要，由后端聚合，前端只展示 */
+      summary?: string;
+    }
+
+    /** 资源 */
+    interface Resource {
+      id: string;
+      serviceId?: string;
+      name: string;
+      resourceType: ResourceType;
+      resourceKind: string;
+      tagNames?: string[];
+      summary?: string;
+      status?: string;
+    }
+
+    /** 订单列表项 */
+    interface Order {
+      id: string;
+      orderNo: string;
+      bizForm: BizForm;
+      status: OrderStatus;
+      serviceName: string;
+      applicantName?: string;
+      deptName?: string;
+      providerUserName?: string;
+      slotTime?: string;
+      endTime?: string;
+      prio?: string;
+      slaFirstResponseAt?: string;
+      slaResolveAt?: string;
+      createTime: string;
+    }
+
+    /** 订单详情（进度 + 时间轴 + 表单快照 + 可执行动作） */
+    interface OrderDetail extends Order {
+      /** 进度节点（后端按 need* 裁剪后返回） */
+      steps: Array<{ key: string; label: string; status: 'done' | 'current' | 'pending'; time?: string }>;
+      /** 全链路轨迹 */
+      traces: Array<{ action: string; statusLabel: string; operator: string; time: string; remark?: string }>;
+      /** 可执行动作列表由后端返回，前端不判断能不能执行 */
+      actions: Array<{ action: string; label: string; primary?: boolean }>;
+      /** 申请表单快照（form-create rule + 值） */
+      applyFormSnapshot?: { rules: unknown[]; values: Record<string, unknown> };
+      serviceFormSnapshot?: { rules: unknown[]; values: Record<string, unknown> };
+      /** 凭证信息，qrMode 决定渲染方式 */
+      credential?: Credential;
+      cancelReason?: string;
+    }
+
+    /** 数字凭证（访客码 / 电子票 / 服务核销码） */
+    interface Credential {
+      orderId: string;
+      credentialType: 'visitor_pass' | 'event_ticket' | 'service_code';
+      qrMode: QrMode;
+      qrUrl?: string;
+      qrToken?: string;
+      qrExpireAt?: string;
+      validFrom?: string;
+      validTo?: string;
+      status: string;
+    }
+
+    /** 工作台待办 Tab */
+    type WorkbenchTab = 'pending_accept' | 'pending_dispatch' | 'sla_warn';
+
+    /** 派单候选（含命中原因，前端只展示） */
+    interface DispatchCandidate {
+      userId: string;
+      userName: string;
+      loadToday: number;
+      score?: number;
+      distanceKm?: number;
+      /** 命中原因：能力匹配/负载最低/距离最近 */
+      matchReason: string;
+      tags?: string[];
+    }
+
+    /** 抢单池条目 */
+    interface GrabPoolItem {
+      orderId: string;
+      orderNo: string;
+      serviceName: string;
+      slotTime?: string;
+      grabDeadline: string;
+      remainSec: number;
+    }
+
+    /** 部门统计行 */
+    interface DeptStat {
+      deptId: string;
+      deptName: string;
+      total: number;
+      completed: number;
+      cancelled: number;
+      noshow: number;
+      avgScore?: number;
+      utilization?: number;
+    }
+
+    /** 门户（后台管理） */
+    interface PortalAdmin extends PortalConfig {
+      id: string;
+      parentId?: string;
+      loginBgUrl?: string;
+      welcomeText?: string;
+      termsText?: string;
+    }
+
+    /** 后台通用配置行 */
+    interface ConfigRow {
+      id: string;
+      name: string;
+      status?: string;
+      remark?: string;
+      createTime: string;
+    }
+
+    /** SLA 策略 */
+    interface SlaPolicy extends ConfigRow {
+      serviceId?: string;
+      clockType: 'dual' | 'single';
+      firstResponseMin?: number;
+      resolveMin?: number;
+      businessHourOnly?: boolean;
+      warnRatio?: number;
+      escalateTo?: string;
+    }
+
+    /** 资产 */
+    interface Asset extends ConfigRow {
+      assetNo: string;
+      categoryPath?: string;
+      model?: string;
+      location?: string;
+      deptName?: string;
+      ownerName?: string;
+      maintExpireAt?: string;
+    }
+
+    /** 故障分类节点（树） */
+    interface FaultCode {
+      id: string;
+      parentId?: string;
+      name: string;
+      children?: FaultCode[];
+    }
+
+    /** 知识库条目 */
+    interface Kb extends ConfigRow {
+      faultCodeId?: string;
+      faultCodeName?: string;
+      content: string;
+    }
+
+    /** BI 面板数据（大屏唯一数据源） */
+    interface BiPanel {
+      panelId: string;
+      title: string;
+      kpis: Array<{ key: string; label: string; value: number | string; unit?: string; trend?: number }>;
+      trend: Array<{ date: string; value: number }>;
+      rank: Array<{ name: string; value: number }>;
+      alerts: Array<{ level: 'warn' | 'error'; text: string; time: string }>;
+    }
+
+    /** 外部人员订单查询结果（免登） */
+    interface ExternalOrder {
+      id: string;
+      orderNo: string;
+      bizForm: BizForm;
+      status: OrderStatus;
+      serviceName: string;
+      slotTime?: string;
+      credential?: Credential;
+    }
+  }
+}
