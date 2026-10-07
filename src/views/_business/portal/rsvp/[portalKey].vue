@@ -62,9 +62,9 @@ const banners = computed(() => config.value?.bannerUrls ?? []);
     </header>
 
     <main class="rsv-portal__main">
-      <template v-for="b in blocks" :key="b.type">
+      <template v-for="b in blocks">
         <!-- 首屏 hero：标题/副标题 + 快捷入口，底纹仅此一处且极淡 -->
-        <section v-if="b.type === 'hero'" class="rsv-portal__hero">
+        <section v-if="b.type === 'hero'" :key="b.type" class="rsv-portal__hero">
           <h1>{{ config?.heroTitle || siteName }}</h1>
           <p v-if="config?.heroSubtitle">{{ config.heroSubtitle }}</p>
           <div class="rsv-portal__entries">
@@ -82,17 +82,17 @@ const banners = computed(() => config.value?.bannerUrls ?? []);
         </section>
 
         <!-- 轮播 banner -->
-        <section v-else-if="b.type === 'banner' && banners.length" class="rsv-portal__banner">
+        <section v-else-if="b.type === 'banner' && banners.length" :key="b.type" class="rsv-portal__banner">
           <img v-for="u in banners" :key="u" :src="u" alt="banner" />
         </section>
 
         <!-- 公告条 -->
-        <section v-else-if="b.type === 'notice' && config?.noticeText" class="rsv-portal__notice">
+        <section v-else-if="b.type === 'notice' && config?.noticeText" :key="b.type" class="rsv-portal__notice">
           {{ config.noticeText }}
         </section>
 
         <!-- 服务列表 -->
-        <section v-else-if="b.type === 'serviceList'" class="rsv-portal__services">
+        <section v-else-if="b.type === 'serviceList'" :key="b.type" class="rsv-portal__services">
           <h2>{{ t('nav', 'services') }}</h2>
           <div class="rsv-portal__cards">
             <button
