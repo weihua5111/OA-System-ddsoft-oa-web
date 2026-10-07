@@ -4,13 +4,36 @@
   修复 design 侧 Math.random() 占位图 → 确定性数据
 -->
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
-const { config, width, height } = defineProps<{
-  config?: Record<string, unknown>;
-  width?: number;
-  height?: number;
+interface DataCenterConfig {
+  title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
+}
+
+const props = withDefaults(
+  defineProps<{
+    config: DataCenterConfig;
+    width?: number;
+    height?: number;
+  }>(),
+  { width: 640, height: 520 }
+);
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
 }>();
+
+const title = computed(() => props.config?.title || '数据中心');
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
+}
 
 const stats = ref([
   { id: 1, label: '总用户数', value: '12,845', trend: 12.5, color: '#1890ff', bg: '#e6f7ff' },
@@ -32,10 +55,8 @@ const list = ref([
 </script>
 
 <template>
-  <div class="c" :style="{ width: width ? `${width}px` : '100%', height: height ? `${height}px` : '100%' }">
-    <div class="h">
-      <span class="t">{{ (config?.title as string) || '数据中心' }}</span>
-    </div>
+  <div class="c" :style="{ width: `${props.width}px`, height: `${props.height}px` }">
+    <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
     <div class="b">
       <div class="grid">
         <div v-for="s in stats" :key="s.id" class="card" :style="{ background: s.bg }">
@@ -83,17 +104,6 @@ const list = ref([
   background: #fff;
   border-radius: 8px;
   overflow: hidden;
-}
-.h {
-  display: flex;
-  align-items: center;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e5e7eb;
-}
-.t {
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
 }
 .b {
   flex: 1;

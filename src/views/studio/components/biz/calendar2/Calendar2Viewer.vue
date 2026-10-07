@@ -5,12 +5,35 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
-const { config, width, height } = defineProps<{
-  config?: Record<string, unknown>;
-  width?: number;
-  height?: number;
+interface Calendar2Config {
+  title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
+}
+
+const props = withDefaults(
+  defineProps<{
+    config: Calendar2Config;
+    width?: number;
+    height?: number;
+  }>(),
+  { width: 640, height: 520 }
+);
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
 }>();
+
+const title = computed(() => props.config?.title || '完整日历');
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
+}
 
 const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const dYear = ref(2026);
@@ -159,33 +182,35 @@ const cells = computed(() => {
   const start = first.getDay();
   const today = new Date();
   const tds = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  for (let i = start - 1; i >= 0; i--) {
+  for (let i = start - 1; i >= 0; i -= 1) {
     const d = new Date(dYear.value, dMonth.value - 1, -i);
     out.push({ day: d.getDate(), date: fmt(d), cur: false, today: false, ev: [] });
   }
-  for (let i = 1; i <= last.getDate(); i++) {
+  for (let i = 1; i <= last.getDate(); i += 1) {
     const ds = `${dYear.value}-${String(dMonth.value).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
     out.push({ day: i, date: ds, cur: true, today: ds === tds, ev: filtered(ds) });
   }
   const rem = 42 - out.length;
-  for (let i = 1; i <= rem; i++) {
+  for (let i = 1; i <= rem; i += 1) {
     const d = new Date(dYear.value, dMonth.value, i);
     out.push({ day: i, date: fmt(d), cur: false, today: false, ev: [] });
   }
   return out;
 });
 
-const fmt = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function fmt(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
-const filtered = (ds: string) =>
-  events.value.filter(e => {
+function filtered(ds: string) {
+  return events.value.filter(e => {
     if (e.date !== ds) return false;
     if (!showDone.value && e.done) return false;
     if (fCat.value && e.category !== fCat.value) return false;
     if (fPri.value && e.priority !== fPri.value) return false;
     return true;
   });
+}
 
 const selEvents = computed(() => {
   const ds = selDate.value || fmt(new Date());
@@ -202,11 +227,11 @@ const ym = (d: number) => {
   dMonth.value += d;
   if (dMonth.value > 12) {
     dMonth.value = 1;
-    dYear.value++;
+    dYear.value += 1;
   }
   if (dMonth.value < 1) {
     dMonth.value = 12;
-    dYear.value--;
+    dYear.value -= 1;
   }
 };
 const today = () => {
@@ -262,16 +287,16 @@ const save = () => {
 </script>
 
 <template>
-  <div class="c" :style="{ width: width ? `${width}px` : '100%', height: height ? `${height}px` : '100%' }">
+  <div class="c" :style="{ width: `${props.width}px`, height: `${props.height}px` }">
     <div class="h">
-      <span class="t">{{ (config?.title as string) || '完整日历' }}</span>
+      <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
       <div class="acts">
         <button class="tb" @click="today">今天</button>
-        <button class="tb" @click="dYear--">«</button>
+        <button class="tb" @click="dYear -= 1">«</button>
         <button class="tb" @click="ym(-1)">‹</button>
         <span class="ym">{{ dYear }}年{{ dMonth }}月</span>
         <button class="tb" @click="ym(1)">›</button>
-        <button class="tb" @click="dYear++">»</button>
+        <button class="tb" @click="dYear += 1">»</button>
         <button class="btn" @click="openAdd()">+ 新建</button>
       </div>
     </div>
@@ -435,21 +460,20 @@ const save = () => {
 .h {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
   flex-wrap: wrap;
   gap: 8px;
 }
-.t {
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
+.h :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
 }
 .acts {
   display: flex;
   align-items: center;
   gap: 6px;
+  margin-right: 16px;
+  flex-shrink: 0;
 }
 .tb {
   padding: 4px 8px;

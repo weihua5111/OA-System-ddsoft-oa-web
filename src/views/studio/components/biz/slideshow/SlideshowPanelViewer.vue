@@ -5,12 +5,35 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
-const { config, width, height } = defineProps<{
-  config?: Record<string, unknown>;
-  width?: number;
-  height?: number;
+interface SlideshowConfig {
+  title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
+}
+
+const props = withDefaults(
+  defineProps<{
+    config: SlideshowConfig;
+    width?: number;
+    height?: number;
+  }>(),
+  { width: 640, height: 520 }
+);
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
 }>();
+
+const title = computed(() => props.config?.title || '团队展示');
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
+}
 
 const idx = ref(0);
 const slides = ref([
@@ -62,16 +85,16 @@ const next = () => {
 </script>
 
 <template>
-  <div class="c" :style="{ width: width ? `${width}px` : '100%', height: height ? `${height}px` : '100%' }">
+  <div class="c" :style="{ width: `${props.width}px`, height: `${props.height}px` }">
     <div class="h">
-      <span class="t">{{ (config?.title as string) || '团队展示' }}</span>
+      <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
       <span class="ct">{{ idx + 1 }} / {{ total }}</span>
     </div>
     <div class="b">
       <div class="carousel">
         <div class="track" :style="{ transform: `translateX(-${idx * 100}%)` }">
           <div v-for="s in slides" :key="s.id" class="slide">
-            <div class="sg" :style="{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }">
+            <div class="sg">
               <div class="sh">
                 <span class="sn">{{ s.name }}</span>
                 <span class="sc">{{ s.count }}人</span>
@@ -110,16 +133,15 @@ const next = () => {
 .h {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
 }
-.t {
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
+.h :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
 }
 .ct {
+  margin-right: 16px;
+  flex-shrink: 0;
   font-size: 13px;
   color: #9ca3af;
 }
@@ -152,6 +174,7 @@ const next = () => {
   display: flex;
   flex-direction: column;
   color: #fff;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 .sh {
   display: flex;

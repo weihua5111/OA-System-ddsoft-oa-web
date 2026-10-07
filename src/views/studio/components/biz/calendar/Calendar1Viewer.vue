@@ -5,12 +5,35 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
-const { config, width, height } = defineProps<{
-  config?: Record<string, unknown>;
-  width?: number;
-  height?: number;
+interface CalendarConfig {
+  title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
+}
+
+const props = withDefaults(
+  defineProps<{
+    config: CalendarConfig;
+    width?: number;
+    height?: number;
+  }>(),
+  { width: 640, height: 520 }
+);
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
 }>();
+
+const title = computed(() => props.config?.title || '日程安排');
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
+}
 
 const viewMode = ref('month');
 const year = ref(2026);
@@ -38,18 +61,18 @@ const days = computed(() => {
   const last = new Date(year.value, month.value, 0);
   const start = first.getDay();
   const today = new Date();
-  for (let i = start - 1; i >= 0; i--) {
+  for (let i = start - 1; i >= 0; i -= 1) {
     const d = new Date(year.value, month.value - 1, -i);
     out.push({ day: d.getDate(), date: fmt(d), current: false, today: false, ev: [] });
   }
-  for (let i = 1; i <= last.getDate(); i++) {
+  for (let i = 1; i <= last.getDate(); i += 1) {
     const d = new Date(year.value, month.value - 1, i);
     const isToday =
       d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate();
     out.push({ day: i, date: fmt(d), current: true, today: isToday, ev: events.value.filter(e => e.date === fmt(d)) });
   }
   const rem = 42 - out.length;
-  for (let i = 1; i <= rem; i++) {
+  for (let i = 1; i <= rem; i += 1) {
     const d = new Date(year.value, month.value, i);
     out.push({ day: i, date: fmt(d), current: false, today: false, ev: [] });
   }
@@ -64,17 +87,18 @@ const upcoming = computed(() =>
     .slice(0, 3)
 );
 
-const fmt = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function fmt(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 const pm = (d: number) => {
   month.value += d;
   if (month.value > 12) {
     month.value = 1;
-    year.value++;
+    year.value += 1;
   }
   if (month.value < 1) {
     month.value = 12;
-    year.value--;
+    year.value -= 1;
   }
 };
 const del = (id: number) => {
@@ -83,7 +107,7 @@ const del = (id: number) => {
 const save = () => {
   if (!form.value.title) return;
   const [sd, st] = form.value.start.split('T');
-  const [ed, et] = form.value.end.split('T');
+  const [, et] = form.value.end.split('T');
   const colors: Record<string, string> = { 会议: '#409eff', 项目: '#67c23a', 拜访: '#e6a23c', 其他: '#909399' };
   events.value.push({
     id: Date.now(),
@@ -100,9 +124,9 @@ const save = () => {
 </script>
 
 <template>
-  <div class="c" :style="{ width: width ? `${width}px` : '100%', height: height ? `${height}px` : '100%' }">
+  <div class="c" :style="{ width: `${props.width}px`, height: `${props.height}px` }">
     <div class="h">
-      <span class="t">{{ (config?.title as string) || '日程安排' }}</span>
+      <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
       <div class="acts">
         <div class="tabs">
           <button :class="{ active: viewMode === 'week' }" @click="viewMode = 'week'">周</button>
@@ -213,19 +237,18 @@ const save = () => {
 .h {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
 }
-.t {
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
+.h :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
 }
 .acts {
   display: flex;
   gap: 10px;
   align-items: center;
+  margin-right: 16px;
+  flex-shrink: 0;
 }
 .tabs {
   display: flex;

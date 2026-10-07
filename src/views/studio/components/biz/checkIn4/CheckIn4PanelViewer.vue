@@ -4,12 +4,35 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
-const { config, width, height } = defineProps<{
-  config?: Record<string, unknown>;
-  width?: number;
-  height?: number;
+interface CheckIn4Config {
+  title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
+}
+
+const props = withDefaults(
+  defineProps<{
+    config: CheckIn4Config;
+    width?: number;
+    height?: number;
+  }>(),
+  { width: 640, height: 520 }
+);
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
 }>();
+
+const title = computed(() => props.config?.title || '周工时统计');
+const handleMore = (action: MoreAction) => {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
+};
 
 const weekDays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 const notes = ref([
@@ -23,7 +46,7 @@ const notes = ref([
 const days = computed(() => {
   const today = new Date();
   const out = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 7; i += 1) {
     const d = new Date();
     d.setDate(today.getDate() - today.getDay() + 1 + i);
     const isToday = d.toDateString() === today.toDateString();
@@ -36,7 +59,9 @@ const days = computed(() => {
       const [eh, em] = checkout.split(':').map(Number);
       hours = Number((eh + em / 60 - (sh + sm / 60)).toFixed(1));
     }
-    const status = checkin ? (Number.parseInt(checkin) >= 9 ? 'late' : 'normal') : '';
+    let status = '';
+    if (checkin && Number.parseInt(checkin, 10) >= 9) status = 'late';
+    else if (checkin) status = 'normal';
     out.push({
       date: `${d.getMonth() + 1}/${d.getDate()}`,
       name: weekDays[i],
@@ -54,10 +79,8 @@ const days = computed(() => {
 </script>
 
 <template>
-  <div class="c" :style="{ width: width ? `${width}px` : '100%', height: height ? `${height}px` : '100%' }">
-    <div class="h">
-      <span class="t">{{ (config?.title as string) || '周工时统计' }}</span>
-    </div>
+  <div class="c" :style="{ width: `${props.width}px`, height: `${props.height}px` }">
+    <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
     <div class="b">
       <div class="sum">
         <div class="si">
@@ -99,18 +122,6 @@ const days = computed(() => {
   background: #fff;
   border-radius: 8px;
   overflow: hidden;
-}
-.h {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e5e7eb;
-}
-.t {
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
 }
 .b {
   flex: 1;

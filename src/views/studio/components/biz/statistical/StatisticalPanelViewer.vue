@@ -5,12 +5,35 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import PanelHeader from '../shared/PanelHeader.vue';
+import type { MoreAction } from '../shared/PanelHeader.vue';
 
-const { config, width, height } = defineProps<{
-  config?: Record<string, unknown>;
-  width?: number;
-  height?: number;
+interface StatisticalConfig {
+  title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
+}
+
+const props = withDefaults(
+  defineProps<{
+    config: StatisticalConfig;
+    width?: number;
+    height?: number;
+  }>(),
+  { width: 640, height: 520 }
+);
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
 }>();
+
+const title = computed(() => props.config?.title || '统计图表');
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
+}
 
 const chartType = ref('bar');
 
@@ -48,14 +71,16 @@ const table = ref([
 </script>
 
 <template>
-  <div class="c" :style="{ width: width ? `${width}px` : '100%', height: height ? `${height}px` : '100%' }">
+  <div class="c" :style="{ width: `${props.width}px`, height: `${props.height}px` }">
     <div class="h">
-      <span class="t">{{ (config?.title as string) || '统计图表' }}</span>
-      <select v-model="chartType" class="sel">
-        <option value="bar">柱状图</option>
-        <option value="line">折线图</option>
-        <option value="pie">饼图</option>
-      </select>
+      <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
+      <div class="acts">
+        <select v-model="chartType" class="sel">
+          <option value="bar">柱状图</option>
+          <option value="line">折线图</option>
+          <option value="pie">饼图</option>
+        </select>
+      </div>
     </div>
     <div class="b">
       <div class="stats">
@@ -69,13 +94,7 @@ const table = ref([
       </div>
       <div class="chart">
         <div v-if="chartType === 'pie'" class="pie">
-          <div
-            class="pg"
-            :style="{
-              background:
-                'conic-gradient(#1890ff 0deg 162deg, #52c41a 162deg 270deg, #fa8c16 270deg 324deg, #d9d9d9 324deg 360deg)'
-            }"
-          >
+          <div class="pg">
             <div class="ph" />
           </div>
           <div class="leg">
@@ -124,14 +143,17 @@ const table = ref([
 .h {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
 }
-.t {
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
+.h :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
+}
+.acts {
+  display: flex;
+  align-items: center;
+  margin-right: 16px;
+  flex-shrink: 0;
 }
 .sel {
   padding: 5px 8px;
@@ -235,6 +257,7 @@ const table = ref([
   height: 130px;
   border-radius: 50%;
   position: relative;
+  background: conic-gradient(#1890ff 0deg 162deg, #52c41a 162deg 270deg, #fa8c16 270deg 324deg, #d9d9d9 324deg 360deg);
 }
 .ph {
   position: absolute;
