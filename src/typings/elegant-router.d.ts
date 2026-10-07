@@ -292,6 +292,7 @@ declare module "@elegant-router/types" {
     "portal_portal_project-list": "/portal/portal/project-list";
     "portal_portal_project-workspace": "/portal/portal/project-workspace";
     "portal_portal_search": "/portal/portal/search";
+    "portal_rsvp": "/portal/rsvp/:portalKey";
     "price": "/price";
     "price_price": "/price/price";
     "product": "/product";
@@ -314,6 +315,44 @@ declare module "@elegant-router/types" {
     "questionnaire_questionnaire": "/questionnaire/questionnaire";
     "recruit": "/recruit";
     "recruit_recruit": "/recruit/recruit";
+    "reservation": "/reservation";
+    "reservation_access-verify": "/reservation/access-verify";
+    "reservation_admin": "/reservation/admin";
+    "reservation_admin_asset": "/reservation/admin/asset";
+    "reservation_admin_bi-panel": "/reservation/admin/bi-panel";
+    "reservation_admin_catalog": "/reservation/admin/catalog";
+    "reservation_admin_dispatch-rule": "/reservation/admin/dispatch-rule";
+    "reservation_admin_fault-code": "/reservation/admin/fault-code";
+    "reservation_admin_form": "/reservation/admin/form";
+    "reservation_admin_ledger": "/reservation/admin/ledger";
+    "reservation_admin_maint-plan": "/reservation/admin/maint-plan";
+    "reservation_admin_part": "/reservation/admin/part";
+    "reservation_admin_portal": "/reservation/admin/portal";
+    "reservation_admin_portal-copy": "/reservation/admin/portal-copy";
+    "reservation_admin_prio-rule": "/reservation/admin/prio-rule";
+    "reservation_admin_resource": "/reservation/admin/resource";
+    "reservation_admin_scene": "/reservation/admin/scene";
+    "reservation_admin_service": "/reservation/admin/service";
+    "reservation_admin_service-area": "/reservation/admin/service-area";
+    "reservation_admin_sla": "/reservation/admin/sla";
+    "reservation_admin_slot": "/reservation/admin/slot";
+    "reservation_admin_stat": "/reservation/admin/stat";
+    "reservation_bi-screen": "/reservation/bi-screen";
+    "reservation_book": "/reservation/book";
+    "reservation_detail": "/reservation/detail";
+    "reservation_execute": "/reservation/execute";
+    "reservation_external-login": "/reservation/external-login";
+    "reservation_grab-pool": "/reservation/grab-pool";
+    "reservation_knowledge": "/reservation/knowledge";
+    "reservation_my": "/reservation/my";
+    "reservation_order-detail": "/reservation/order-detail";
+    "reservation_provider": "/reservation/provider";
+    "reservation_queue-screen": "/reservation/queue-screen";
+    "reservation_recurring": "/reservation/recurring";
+    "reservation_registration": "/reservation/registration";
+    "reservation_review": "/reservation/review";
+    "reservation_visitor-pass": "/reservation/visitor-pass";
+    "reservation_workbench": "/reservation/workbench";
     "role": "/role";
     "role_role": "/role/role";
     "service": "/service";
@@ -515,6 +554,7 @@ declare module "@elegant-router/types" {
     | "question"
     | "questionnaire"
     | "recruit"
+    | "reservation"
     | "role"
     | "service"
     | "service-center"
@@ -689,6 +729,7 @@ declare module "@elegant-router/types" {
     | "portal_portal_project-list"
     | "portal_portal_project-workspace"
     | "portal_portal_search"
+    | "portal_rsvp"
     | "price_price"
     | "product_product"
     | "project_project_bi"
@@ -705,6 +746,43 @@ declare module "@elegant-router/types" {
     | "question_question"
     | "questionnaire_questionnaire"
     | "recruit_recruit"
+    | "reservation_access-verify"
+    | "reservation_admin_asset"
+    | "reservation_admin_bi-panel"
+    | "reservation_admin_catalog"
+    | "reservation_admin_dispatch-rule"
+    | "reservation_admin_fault-code"
+    | "reservation_admin_form"
+    | "reservation_admin_ledger"
+    | "reservation_admin_maint-plan"
+    | "reservation_admin_part"
+    | "reservation_admin_portal-copy"
+    | "reservation_admin_portal"
+    | "reservation_admin_prio-rule"
+    | "reservation_admin_resource"
+    | "reservation_admin_scene"
+    | "reservation_admin_service-area"
+    | "reservation_admin_service"
+    | "reservation_admin_sla"
+    | "reservation_admin_slot"
+    | "reservation_admin_stat"
+    | "reservation_bi-screen"
+    | "reservation_book"
+    | "reservation_detail"
+    | "reservation_execute"
+    | "reservation_external-login"
+    | "reservation_grab-pool"
+    | "reservation"
+    | "reservation_knowledge"
+    | "reservation_my"
+    | "reservation_order-detail"
+    | "reservation_provider"
+    | "reservation_queue-screen"
+    | "reservation_recurring"
+    | "reservation_registration"
+    | "reservation_review"
+    | "reservation_visitor-pass"
+    | "reservation_workbench"
     | "role_role"
     | "service-center"
     | "service-hall"

@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "src/typings/api/reservation.d.ts",
+    "src/service/api/reservation/**/*",
+    "src/store/modules/reservation/**/*",
+    "src/hooks/reservation/**/*",
+    "src/views/_business/reservation/**/*",
+    "src/views/_business/portal/rsvp/**/*"
+  ]
+}

@@ -22,27 +22,31 @@ declare namespace Api {
     /** 凭证渲染模式：动态二维码 / 内联静态票 */
     type QrMode = 'dynamic' | 'static_inline';
 
-    /** 18 态订单主状态（S0-S13 主链 + 5 异常终态），字面量与后端枚举一致 */
+    /**
+     * 18 态订单主状态（S0-S11 主链 + SP 待支付 + 5 异常终态）。
+     * 20261007-chenweihua 审计修复：字面量此前与后端 OrderStatusEnum 漂移
+     * （dispatched/serving/awaiting_result_confirm/reviewed 等为臆造值），现与
+     * flowengine-reservation-domain 的 OrderStatusEnum.code 严格一一对应。
+     */
     type OrderStatus =
       | 'draft'
       | 'submitted'
       | 'accepted'
-      | 'dispatched'
+      | 'assigned'
       | 'provider_confirmed'
-      | 'applicant_confirmed'
+      | 'confirmed'
       | 'pending_payment'
       | 'pending_service_form'
       | 'ready'
-      | 'serving'
+      | 'servicing'
       | 'finished'
-      | 'awaiting_result_confirm'
+      | 'result_confirmed'
       | 'completed'
-      | 'reviewed'
       | 'cancelled'
       | 'rejected'
       | 'noshow'
-      | 'passed'
-      | 'expired';
+      | 'expired'
+      | 'passed';
 
     /** 门户配置：品牌 + 文案 + 首页布局 + 快捷入口，匿名可取 */
     interface PortalConfig {
@@ -170,6 +174,8 @@ declare namespace Api {
       id: string;
       orderNo: string;
       bizForm: BizForm;
+      /** 所属服务，列表页按它拉运行时配置（如 hostCanModify） */
+      serviceId?: string;
       status: OrderStatus;
       serviceName: string;
       applicantName?: string;
@@ -199,14 +205,16 @@ declare namespace Api {
       cancelReason?: string;
     }
 
-    /** 数字凭证（访客码 / 电子票 / 服务核销码） */
+    /** 数字凭证（访客码 / 电子票 / 服务核销码）。审计修复：credentialType 枚举与后端冻结值对齐，补 dynamicRefreshSec */
     interface Credential {
       orderId: string;
-      credentialType: 'visitor_pass' | 'event_ticket' | 'service_code';
+      credentialType: 'visitor_pass' | 'registration_ticket' | 'service_voucher';
       qrMode: QrMode;
       qrUrl?: string;
       qrToken?: string;
       qrExpireAt?: string;
+      /** 动态码建议刷新周期（秒），后端下发 */
+      dynamicRefreshSec?: number;
       validFrom?: string;
       validTo?: string;
       status: string;

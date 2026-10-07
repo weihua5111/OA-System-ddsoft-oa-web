@@ -2582,6 +2582,15 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           }
         ]
+      },
+      {
+        name: 'portal_rsvp',
+        path: '/portal/rsvp/:portalKey',
+        component: 'view.portal_rsvp',
+        meta: {
+          title: 'portal_rsvp',
+          i18nKey: 'route.portal_rsvp'
+        }
       }
     ]
   },
@@ -2792,6 +2801,351 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'recruit_recruit',
           i18nKey: 'route.recruit_recruit'
+        }
+      }
+    ]
+  },
+  {
+    name: 'reservation',
+    path: '/reservation',
+    component: 'layout.base',
+    meta: {
+      title: 'reservation',
+      i18nKey: 'route.reservation'
+    },
+    children: [
+      {
+        name: 'reservation_access-verify',
+        path: '/reservation/access-verify',
+        component: 'view.reservation_access-verify',
+        meta: {
+          title: 'reservation_access-verify',
+          i18nKey: 'route.reservation_access-verify'
+        }
+      },
+      {
+        name: 'reservation_admin',
+        path: '/reservation/admin',
+        meta: {
+          title: 'reservation_admin',
+          i18nKey: 'route.reservation_admin'
+        },
+        children: [
+          {
+            name: 'reservation_admin_asset',
+            path: '/reservation/admin/asset',
+            component: 'view.reservation_admin_asset',
+            meta: {
+              title: 'reservation_admin_asset',
+              i18nKey: 'route.reservation_admin_asset'
+            }
+          },
+          {
+            name: 'reservation_admin_bi-panel',
+            path: '/reservation/admin/bi-panel',
+            component: 'view.reservation_admin_bi-panel',
+            meta: {
+              title: 'reservation_admin_bi-panel',
+              i18nKey: 'route.reservation_admin_bi-panel'
+            }
+          },
+          {
+            name: 'reservation_admin_catalog',
+            path: '/reservation/admin/catalog',
+            component: 'view.reservation_admin_catalog',
+            meta: {
+              title: 'reservation_admin_catalog',
+              i18nKey: 'route.reservation_admin_catalog'
+            }
+          },
+          {
+            name: 'reservation_admin_dispatch-rule',
+            path: '/reservation/admin/dispatch-rule',
+            component: 'view.reservation_admin_dispatch-rule',
+            meta: {
+              title: 'reservation_admin_dispatch-rule',
+              i18nKey: 'route.reservation_admin_dispatch-rule'
+            }
+          },
+          {
+            name: 'reservation_admin_fault-code',
+            path: '/reservation/admin/fault-code',
+            component: 'view.reservation_admin_fault-code',
+            meta: {
+              title: 'reservation_admin_fault-code',
+              i18nKey: 'route.reservation_admin_fault-code'
+            }
+          },
+          {
+            name: 'reservation_admin_form',
+            path: '/reservation/admin/form',
+            component: 'view.reservation_admin_form',
+            meta: {
+              title: 'reservation_admin_form',
+              i18nKey: 'route.reservation_admin_form'
+            }
+          },
+          {
+            name: 'reservation_admin_ledger',
+            path: '/reservation/admin/ledger',
+            component: 'view.reservation_admin_ledger',
+            meta: {
+              title: 'reservation_admin_ledger',
+              i18nKey: 'route.reservation_admin_ledger'
+            }
+          },
+          {
+            name: 'reservation_admin_maint-plan',
+            path: '/reservation/admin/maint-plan',
+            component: 'view.reservation_admin_maint-plan',
+            meta: {
+              title: 'reservation_admin_maint-plan',
+              i18nKey: 'route.reservation_admin_maint-plan'
+            }
+          },
+          {
+            name: 'reservation_admin_part',
+            path: '/reservation/admin/part',
+            component: 'view.reservation_admin_part',
+            meta: {
+              title: 'reservation_admin_part',
+              i18nKey: 'route.reservation_admin_part'
+            }
+          },
+          {
+            name: 'reservation_admin_portal',
+            path: '/reservation/admin/portal',
+            component: 'view.reservation_admin_portal',
+            meta: {
+              title: 'reservation_admin_portal',
+              i18nKey: 'route.reservation_admin_portal'
+            }
+          },
+          {
+            name: 'reservation_admin_portal-copy',
+            path: '/reservation/admin/portal-copy',
+            component: 'view.reservation_admin_portal-copy',
+            meta: {
+              title: 'reservation_admin_portal-copy',
+              i18nKey: 'route.reservation_admin_portal-copy'
+            }
+          },
+          {
+            name: 'reservation_admin_prio-rule',
+            path: '/reservation/admin/prio-rule',
+            component: 'view.reservation_admin_prio-rule',
+            meta: {
+              title: 'reservation_admin_prio-rule',
+              i18nKey: 'route.reservation_admin_prio-rule'
+            }
+          },
+          {
+            name: 'reservation_admin_resource',
+            path: '/reservation/admin/resource',
+            component: 'view.reservation_admin_resource',
+            meta: {
+              title: 'reservation_admin_resource',
+              i18nKey: 'route.reservation_admin_resource'
+            }
+          },
+          {
+            name: 'reservation_admin_scene',
+            path: '/reservation/admin/scene',
+            component: 'view.reservation_admin_scene',
+            meta: {
+              title: 'reservation_admin_scene',
+              i18nKey: 'route.reservation_admin_scene'
+            }
+          },
+          {
+            name: 'reservation_admin_service',
+            path: '/reservation/admin/service',
+            component: 'view.reservation_admin_service',
+            meta: {
+              title: 'reservation_admin_service',
+              i18nKey: 'route.reservation_admin_service'
+            }
+          },
+          {
+            name: 'reservation_admin_service-area',
+            path: '/reservation/admin/service-area',
+            component: 'view.reservation_admin_service-area',
+            meta: {
+              title: 'reservation_admin_service-area',
+              i18nKey: 'route.reservation_admin_service-area'
+            }
+          },
+          {
+            name: 'reservation_admin_sla',
+            path: '/reservation/admin/sla',
+            component: 'view.reservation_admin_sla',
+            meta: {
+              title: 'reservation_admin_sla',
+              i18nKey: 'route.reservation_admin_sla'
+            }
+          },
+          {
+            name: 'reservation_admin_slot',
+            path: '/reservation/admin/slot',
+            component: 'view.reservation_admin_slot',
+            meta: {
+              title: 'reservation_admin_slot',
+              i18nKey: 'route.reservation_admin_slot'
+            }
+          },
+          {
+            name: 'reservation_admin_stat',
+            path: '/reservation/admin/stat',
+            component: 'view.reservation_admin_stat',
+            meta: {
+              title: 'reservation_admin_stat',
+              i18nKey: 'route.reservation_admin_stat'
+            }
+          }
+        ]
+      },
+      {
+        name: 'reservation_bi-screen',
+        path: '/reservation/bi-screen',
+        component: 'view.reservation_bi-screen',
+        meta: {
+          title: 'reservation_bi-screen',
+          i18nKey: 'route.reservation_bi-screen'
+        }
+      },
+      {
+        name: 'reservation_book',
+        path: '/reservation/book',
+        component: 'view.reservation_book',
+        meta: {
+          title: 'reservation_book',
+          i18nKey: 'route.reservation_book'
+        }
+      },
+      {
+        name: 'reservation_detail',
+        path: '/reservation/detail',
+        component: 'view.reservation_detail',
+        meta: {
+          title: 'reservation_detail',
+          i18nKey: 'route.reservation_detail'
+        }
+      },
+      {
+        name: 'reservation_execute',
+        path: '/reservation/execute',
+        component: 'view.reservation_execute',
+        meta: {
+          title: 'reservation_execute',
+          i18nKey: 'route.reservation_execute'
+        }
+      },
+      {
+        name: 'reservation_external-login',
+        path: '/reservation/external-login',
+        component: 'view.reservation_external-login',
+        meta: {
+          title: 'reservation_external-login',
+          i18nKey: 'route.reservation_external-login'
+        }
+      },
+      {
+        name: 'reservation_grab-pool',
+        path: '/reservation/grab-pool',
+        component: 'view.reservation_grab-pool',
+        meta: {
+          title: 'reservation_grab-pool',
+          i18nKey: 'route.reservation_grab-pool'
+        }
+      },
+      {
+        name: 'reservation_knowledge',
+        path: '/reservation/knowledge',
+        component: 'view.reservation_knowledge',
+        meta: {
+          title: 'reservation_knowledge',
+          i18nKey: 'route.reservation_knowledge'
+        }
+      },
+      {
+        name: 'reservation_my',
+        path: '/reservation/my',
+        component: 'view.reservation_my',
+        meta: {
+          title: 'reservation_my',
+          i18nKey: 'route.reservation_my'
+        }
+      },
+      {
+        name: 'reservation_order-detail',
+        path: '/reservation/order-detail',
+        component: 'view.reservation_order-detail',
+        meta: {
+          title: 'reservation_order-detail',
+          i18nKey: 'route.reservation_order-detail'
+        }
+      },
+      {
+        name: 'reservation_provider',
+        path: '/reservation/provider',
+        component: 'view.reservation_provider',
+        meta: {
+          title: 'reservation_provider',
+          i18nKey: 'route.reservation_provider'
+        }
+      },
+      {
+        name: 'reservation_queue-screen',
+        path: '/reservation/queue-screen',
+        component: 'view.reservation_queue-screen',
+        meta: {
+          title: 'reservation_queue-screen',
+          i18nKey: 'route.reservation_queue-screen'
+        }
+      },
+      {
+        name: 'reservation_recurring',
+        path: '/reservation/recurring',
+        component: 'view.reservation_recurring',
+        meta: {
+          title: 'reservation_recurring',
+          i18nKey: 'route.reservation_recurring'
+        }
+      },
+      {
+        name: 'reservation_registration',
+        path: '/reservation/registration',
+        component: 'view.reservation_registration',
+        meta: {
+          title: 'reservation_registration',
+          i18nKey: 'route.reservation_registration'
+        }
+      },
+      {
+        name: 'reservation_review',
+        path: '/reservation/review',
+        component: 'view.reservation_review',
+        meta: {
+          title: 'reservation_review',
+          i18nKey: 'route.reservation_review'
+        }
+      },
+      {
+        name: 'reservation_visitor-pass',
+        path: '/reservation/visitor-pass',
+        component: 'view.reservation_visitor-pass',
+        meta: {
+          title: 'reservation_visitor-pass',
+          i18nKey: 'route.reservation_visitor-pass'
+        }
+      },
+      {
+        name: 'reservation_workbench',
+        path: '/reservation/workbench',
+        component: 'view.reservation_workbench',
+        meta: {
+          title: 'reservation_workbench',
+          i18nKey: 'route.reservation_workbench'
         }
       }
     ]

@@ -1,0 +1,226 @@
+<script setup lang="ts">
+/**
+ * 20261007-chenweihua
+ * 后台配置页通用 CRUD：列表 + 新增/编辑抽屉 + 删除确认。
+ * 大部分配置页（场景/资源/SLA/资产/配件等）结构一致，抽出后单页配置化，避免 19 个页面复制粘贴。
+ *
+ * 依赖：NaiveUI（自动按需导入）
+ * 约束：列与表单字段全部由父页面声明；分页走 PageListResult 外壳。
+ */
+import { h, onMounted, reactive, ref } from 'vue';
+import { NButton, NPopconfirm, useDialog } from 'naive-ui';
+import type { DataTableColumns, FormInst } from 'naive-ui';
+
+const props = defineProps<{
+  /** 列表请求：返回 PageListResult */
+  // 20261007-chenweihua: 回调用宽类型，避免每个调用页重复范型声明
+  fetchPage: (params: Record<string, unknown>) => Promise<any>;
+  onSave: (data: Record<string, unknown>) => Promise<any>;
+  onRemove: (id: string) => Promise<any>;
+  /** 表格列（NaiveUI 列声明，渲染保持轻） */
+  columns: DataTableColumns<Record<string, unknown>>;
+  /** 抽屉表单字段 */
+  fields: Api.Reservation.CrudField[];
+  /** 行操作列之外的固定宽度提示（可选） */
+  rowKey?: string;
+}>();
+
+const dialog = useDialog();
+const rows = ref<Record<string, unknown>[]>([]);
+const total = ref(0);
+const pageNum = ref(1);
+const pageSize = 10;
+const loading = ref(false);
+
+const showDrawer = ref(false);
+const formRef = ref<FormInst | null>(null);
+const model = reactive<Record<string, any>>({});
+const editingId = ref('');
+
+/** 列尾追加操作列（编辑/删除） */
+const tableColumns = ref<DataTableColumns<Record<string, unknown>>>([
+  ...props.columns,
+  {
+    title: '',
+    key: '__ops',
+    width: 120,
+    render(row) {
+      return [
+        h(
+          NButton,
+          { size: 'tiny', quaternary: true, type: 'primary', onClick: () => openEdit(row) },
+          { default: () => 'edit' }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => remove(row) },
+          {
+            trigger: () => h(NButton, { size: 'tiny', quaternary: true, type: 'error' }, { default: () => 'del' }),
+            default: () => 'remove this record?'
+          }
+        )
+      ];
+    }
+  }
+]);
+
+async function load() {
+  loading.value = true;
+  const res = await props.fetchPage({ pageNum: pageNum.value, pageSize });
+  rows.value = res.data?.rows ?? [];
+  total.value = res.data?.total ?? 0;
+  loading.value = false;
+}
+
+function defaultFor(f: Api.Reservation.CrudField) {
+  if (f.type === 'switch') return false;
+  if (f.type === 'number') return 0;
+  return '';
+}
+
+function openCreate() {
+  editingId.value = '';
+  props.fields.forEach(f => {
+    model[f.key] = defaultFor(f);
+  });
+  showDrawer.value = true;
+}
+
+function openEdit(row: Record<string, unknown>) {
+  editingId.value = String(row.id ?? '');
+  props.fields.forEach(f => {
+    model[f.key] = row[f.key] ?? (f.type === 'switch' ? false : '');
+  });
+  showDrawer.value = true;
+}
+
+async function submit() {
+  await formRef.value?.validate();
+  const payload = { ...model };
+  if (editingId.value) payload.id = editingId.value;
+  const res = await props.onSave(payload);
+  if (!res.error) {
+    showDrawer.value = false;
+    load();
+  }
+}
+
+async function remove(row: Record<string, unknown>) {
+  const res = await props.onRemove(String(row.id));
+  if (!res.error) {
+    dialog.success({ title: 'removed', content: 'record removed', positiveText: 'ok' });
+    load();
+  }
+}
+
+defineExpose({ reload: load });
+
+onMounted(load);
+</script>
+
+<template>
+  <div class="crud">
+    <div class="crud__toolbar">
+      <NButton type="primary" size="small" @click="openCreate">+ add</NButton>
+    </div>
+    <NDataTable
+      :columns="tableColumns"
+      :data="rows"
+      :loading="loading"
+      :row-key="(r: Record<string, unknown>) => String(r[rowKey ?? 'id'])"
+      size="small"
+      :bordered="false"
+    />
+    <div class="crud__pager">
+      <NPagination
+        :page="pageNum"
+        :page-size="pageSize"
+        :item-count="total"
+        @update:page="
+          (p: number) => {
+            pageNum = p;
+            load();
+          }
+        "
+      />
+    </div>
+
+    <NDrawer :show="showDrawer" :width="420" @update:show="(v: boolean) => (showDrawer = v)">
+      <NDrawerContent closable>
+        <NForm ref="formRef" :model="model" label-placement="top" size="small">
+          <template v-for="f in fields">
+            <NFormItem :key="f.key" :label="f.label" :path="f.key">
+              <NSwitch
+                v-if="f.type === 'switch'"
+                :value="model[f.key]"
+                @update:value="(v: boolean) => (model[f.key] = v)"
+              />
+              <NInputNumber
+                v-else-if="f.type === 'number'"
+                :value="model[f.key]"
+                style="width: 100%"
+                @update:value="(v: number | null) => (model[f.key] = v)"
+              />
+              <NSelect
+                v-else-if="f.type === 'select'"
+                :value="model[f.key]"
+                :options="f.options ?? []"
+                @update:value="(v: string | null) => (model[f.key] = v)"
+              />
+              <NInput
+                v-else-if="f.type === 'textarea'"
+                :value="model[f.key]"
+                type="textarea"
+                :rows="4"
+                @update:value="(v: string) => (model[f.key] = v)"
+              />
+              <NInput v-else :value="model[f.key]" @update:value="(v: string) => (model[f.key] = v)" />
+            </NFormItem>
+          </template>
+        </NForm>
+        <template #footer>
+          <NButton type="primary" @click="submit">save</NButton>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+  </div>
+</template>
+
+<style scoped>
+.crud__toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+.crud__pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.crud-link {
+  border: none;
+  background: transparent;
+  color: var(--rsv-primary, #0ea5e9);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 0 6px;
+}
+.crud-link--danger {
+  color: #dc2626;
+}
+</style>
+
+<style>
+/* 操作列按钮在 data-table 渲染函数内，非 scoped 可达 */
+.crud-link {
+  border: none;
+  background: transparent;
+  color: #0ea5e9;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 0 6px;
+}
+.crud-link--danger {
+  color: #dc2626;
+}
+</style>

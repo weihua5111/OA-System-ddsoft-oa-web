@@ -1,0 +1,86 @@
+/**
+ * 20261007-chenweihua
+ * 门户运行时 store：持有当前门户配置并负责把品牌配置落到 DOM（CSS 变量 / 字体 / 暗色 / favicon）。
+ *
+ * 依赖：@/service/api/reservation、portal-copy 兜底表
+ * 被依赖：usePortalConfig / usePortalText / 门户入口页 / 全部前台页面
+ * 约束：
+ *   1. 换肤只改 CSS 变量，不改组件代码——所有页面样式一律引用 --rsv-* 变量。
+ *   2. 配置未加载时用 booking 默认档，保证任何页面不出现 undefined 文案。
+ */
+import { computed, ref } from 'vue';
+import { defineStore } from 'pinia';
+import { fetchPortalConfig } from '@/service/api/reservation';
+import { PORTAL_DEFAULT_COPY } from './portal-copy';
+
+/** 各形态的门户兜底站点名，配置缺失时使用 */
+const SITE_NAME_FALLBACK: Record<string, string> = {
+  booking: '预约中心',
+  signup: '活动报名',
+  workorder: '工单中心',
+  repair: '报修维修',
+  onsite: '上门服务'
+};
+
+export const usePortalStore = defineStore('reservation-portal', () => {
+  const config = ref<Api.Reservation.PortalConfig | null>(null);
+  const loaded = ref(false);
+
+  /** 当前形态（未加载时按预约形态兜底，保证兜底文案可取） */
+  const bizForm = computed<Api.Reservation.BizForm>(() => config.value?.bizForm ?? 'booking');
+
+  async function loadPortalConfig(portalKey: string) {
+    const res = await fetchPortalConfig(portalKey);
+    if (res.data) {
+      config.value = res.data;
+    }
+    loaded.value = true;
+  }
+
+  /** 把品牌配置写入 DOM：CSS 变量 + 字体 + 主题模式 + favicon。重复调用幂等。 */
+  function applyPortalTheme() {
+    const c = config.value;
+    const root = document.documentElement;
+    if (!c) return;
+
+    const tokens = c.colorTokens ?? {};
+    const setVar = (name: string, value?: string) => {
+      if (value) root.style.setProperty(name, value);
+    };
+    setVar('--rsv-primary', tokens.primary ?? c.brandColor);
+    setVar('--rsv-accent', tokens.accent ?? c.accentColor);
+    setVar('--rsv-sidebar-bg', tokens.sidebarBg);
+    setVar('--rsv-text', tokens.text ?? '#0F172A');
+    setVar('--rsv-border', tokens.border ?? '#E8ECF2');
+    // 圆角与行密度只允许两个档位，不开放自由值，避免排版失控
+    setVar('--rsv-radius', c.radiusStyle === 'rounded' ? '8px' : '4px');
+    setVar('--rsv-row-h', c.density === 'compact' ? '36px' : '44px');
+    if (c.fontFamily) document.body.style.fontFamily = c.fontFamily;
+    // follow 模式跟随系统，不在门户层强切暗色
+    if (c.themeMode === 'dark') root.classList.add('dark');
+    else if (c.themeMode === 'light') root.classList.remove('dark');
+    if (c.faviconUrl) {
+      const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+      if (link) link.href = c.faviconUrl;
+    }
+  }
+
+  /** 文案取值：PortalConfig 分组 → bizForm 默认档 → 原样返回 key（最后防线） */
+  function text(group: 'nav' | 'action' | 'status', key: string): string {
+    const fromConfig = config.value?.[`${group}Labels` as 'navLabels' | 'actionLabels' | 'statusLabels']?.[key];
+    if (typeof fromConfig === 'string' && fromConfig) return fromConfig;
+    // statusLabels 的结构是 { label, color }，单独处理
+    const statusFromConfig = group === 'status' ? config.value?.statusLabels?.[key]?.label : undefined;
+    if (statusFromConfig) return statusFromConfig;
+    return PORTAL_DEFAULT_COPY[bizForm.value][group][key] ?? key;
+  }
+
+  /** 状态色：配置 → 内置色表 → 中性灰 */
+  function statusColor(status: string): string {
+    return config.value?.statusLabels?.[status]?.color ?? '#94A3B8';
+  }
+
+  const siteName = computed(() => config.value?.siteName || SITE_NAME_FALLBACK[bizForm.value] || '预约服务');
+
+  return { config, loaded, bizForm, siteName, loadPortalConfig, applyPortalTheme, text, statusColor };
+});

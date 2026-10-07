@@ -1,0 +1,146 @@
+<script setup lang="ts">
+/**
+ * 20261007-chenweihua
+ * 二维码凭证展示组件：
+ *   - dynamic 模式：每 dynamicRefreshSec 秒调 /qr/refresh 换新码，倒计时显示；刷新失败降级提示；
+ *   - static_inline 模式：直接渲染内联静态票（可离线显示）。
+ *
+ * 依赖：credential 接口
+ * 被依赖：访客通行码页 / 订单详情凭证区 / 报名电子票页
+ */
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { encodeData, rendererRect } from 'beautify-qrcode';
+import { fetchCredential, refreshQr } from '@/service/api/reservation';
+import i18n from '@/locales';
+
+interface Props {
+  orderId: string;
+  qrMode: Api.Reservation.QrMode;
+  /** dynamic 模式刷新间隔秒数，取运行时配置 dynamicRefreshSec */
+  refreshSec?: number;
+}
+
+const props = withDefaults(defineProps<Props>(), { refreshSec: 60 });
+
+const credential = ref<Api.Reservation.Credential | null>(null);
+const qrUrl = ref('');
+const remainSec = ref(props.refreshSec);
+const degraded = ref(false);
+// 降级提示文案：从内置语言包取 common.refresh，组件内不用全局 $t
+const refreshText = computed(() => i18n.global.t('common.refresh'));
+let timer: ReturnType<typeof setInterval> | null = null;
+
+/** 后端 qrUrl 是扫码落地页 URL（不是图片），前端用项目已有 beautify-qrcode 渲染成 SVG（审计修复：原实现直接 <img :src> 展示的是 JSON 页，不是二维码） */
+function renderQr(text: string) {
+  try {
+    const svg = rendererRect(encodeData({ text, width: 220, height: 220, correctLevel: 0 }));
+    qrUrl.value = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`;
+  } catch {
+    qrUrl.value = '';
+  }
+}
+
+async function refresh() {
+  try {
+    const res = await refreshQr(props.orderId);
+    if (res.data?.qrUrl) {
+      renderQr(res.data.qrUrl);
+      remainSec.value = props.refreshSec;
+      degraded.value = false;
+    }
+  } catch {
+    // 刷新失败不中断展示，降级为提示用户手动刷新页面
+    degraded.value = true;
+  }
+}
+
+function tick() {
+  remainSec.value -= 1;
+  if (remainSec.value <= 0) {
+    refresh();
+  }
+}
+
+onMounted(async () => {
+  const res = await fetchCredential(props.orderId);
+  if (res.data) {
+    credential.value = res.data;
+    // 审计修复：刷新周期优先取后端下发的 dynamicRefreshSec（签发时可配置），
+    // 前端 props.refreshSec 仅作兑底
+    if (res.data.dynamicRefreshSec) {
+      remainSec.value = res.data.dynamicRefreshSec;
+    }
+    if (res.data.qrMode === 'dynamic' && res.data.qrUrl) {
+      renderQr(res.data.qrUrl);
+    } else if (res.data.qrUrl) {
+      // 静态内联模式：后端给的可直接展示的图片/内容
+      qrUrl.value = res.data.qrUrl;
+    }
+  }
+  if (props.qrMode === 'dynamic') {
+    timer = setInterval(tick, 1000);
+  }
+});
+
+onBeforeUnmount(() => {
+  if (timer) clearInterval(timer);
+});
+
+const expireText = computed(() => credential.value?.validTo ?? '');
+</script>
+
+<template>
+  <div class="rsv-qr">
+    <div class="rsv-qr__canvas">
+      <!-- 后端返回可直接 <img> 展示的 qrUrl（data URI 或 oss 链接） -->
+      <img v-if="qrUrl" :src="qrUrl" alt="qr" class="rsv-qr__img" />
+      <div v-else class="rsv-qr__placeholder" />
+    </div>
+    <NTag v-if="qrMode === 'dynamic' && !degraded" size="small" round :bordered="false" class="rsv-qr__countdown">
+      {{ remainSec }}s
+    </NTag>
+    <NAlert v-if="degraded" type="warning" :bordered="false" class="rsv-qr__degraded">{{ refreshText }}</NAlert>
+    <NText v-if="expireText" depth="3" class="rsv-qr__valid">{{ expireText }}</NText>
+  </div>
+</template>
+
+<style scoped>
+.rsv-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.rsv-qr__canvas {
+  width: 200px;
+  height: 200px;
+  border: 1px solid var(--rsv-border, #e8ecf2);
+  border-radius: var(--rsv-radius, 8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  padding: 12px;
+}
+.rsv-qr__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.rsv-qr__placeholder {
+  width: 100%;
+  height: 100%;
+  background: repeating-linear-gradient(45deg, #f1f5f9 0 8px, #fff 8px 16px);
+  border-radius: 4px;
+}
+.rsv-qr__countdown {
+  font-variant-numeric: tabular-nums;
+}
+.rsv-qr__degraded {
+  font-size: 12px;
+}
+.rsv-qr__valid {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+</style>

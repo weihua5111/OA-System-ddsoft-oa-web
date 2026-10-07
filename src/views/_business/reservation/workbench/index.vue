@@ -1,0 +1,260 @@
+<script setup lang="ts">
+/**
+ * 20261007-chenweihua
+ * 派单工作台 /reservation/workbench：待受理/待派单双 Tab + 派单面板。
+ * 派单面板展示候选受约人及命中原因（能力匹配/负载最低/距离最近），支持手动/自动派单与转派。
+ *
+ * 依赖：workbench 接口（pending/manual/auto/transfer）
+ * 约束：Tab 与按钮文案走配置；候选的 matchReason 由后端聚合，前端只展示。
+ * UI：NaiveUI（NTabs/NCard/NButton/NInput/NTag/NEmpty/NSpin/NPagination）
+ */
+import { onMounted, ref } from 'vue';
+import { autoDispatch, fetchWorkbenchPending, manualDispatch, transferOrder } from '@/service/api/reservation';
+import { usePortalText } from '@/hooks/reservation';
+
+const { t } = usePortalText();
+
+const tabs = ['pending_accept', 'pending_dispatch', 'sla_warn'] as const;
+const activeTab = ref<string>('pending_dispatch');
+const rows = ref<Api.Reservation.Order[]>([]);
+const total = ref(0);
+const pageNum = ref(1);
+const pageSize = 10;
+
+/** 派单面板状态：当前操作的订单 + 候选列表 */
+const panelOrder = ref<Api.Reservation.Order | null>(null);
+const candidates = ref<Api.Reservation.DispatchCandidate[]>([]);
+const panelLoading = ref(false);
+const transferTarget = ref('');
+const transferReason = ref('');
+const showTransfer = ref(false);
+
+function tabName(tab: string) {
+  return t('nav', `wb_${tab}`) !== `wb_${tab}` ? t('nav', `wb_${tab}`) : t('nav', tab);
+}
+
+async function load() {
+  const res = await fetchWorkbenchPending({ pageNum: pageNum.value, pageSize, tab: activeTab.value });
+  rows.value = res.data?.rows ?? [];
+  total.value = res.data?.total ?? 0;
+}
+
+function switchTab(tab: string) {
+  activeTab.value = tab;
+  pageNum.value = 1;
+  closePanel();
+  load();
+}
+
+/** 打开派单面板：候选通过 autoDispatch 接口拿（后端聚合命中原因与评分） */
+async function openPanel(order: Api.Reservation.Order) {
+  panelOrder.value = order;
+  candidates.value = [];
+  panelLoading.value = true;
+  const res = await autoDispatch(order.id);
+  candidates.value = res.data ?? [];
+  panelLoading.value = false;
+}
+
+function closePanel() {
+  panelOrder.value = null;
+  candidates.value = [];
+  showTransfer.value = false;
+}
+
+async function dispatchTo(userId: string) {
+  if (!panelOrder.value) return;
+  const res = await manualDispatch({ orderId: panelOrder.value.id, providerUserId: userId });
+  if (!res.error) {
+    closePanel();
+    load();
+  }
+}
+
+async function doTransfer() {
+  if (!panelOrder.value || !transferTarget.value) return;
+  const res = await transferOrder({
+    orderId: panelOrder.value.id,
+    toUserId: transferTarget.value,
+    reason: transferReason.value
+  });
+  if (!res.error) {
+    showTransfer.value = false;
+    transferTarget.value = '';
+    transferReason.value = '';
+    closePanel();
+    load();
+  }
+}
+
+function prevPage() {
+  pageNum.value -= 1;
+  load();
+}
+
+function nextPage() {
+  pageNum.value += 1;
+  load();
+}
+
+onMounted(load);
+</script>
+
+<template>
+  <div class="rsv-wb">
+    <NTabs :value="activeTab" type="line" @update:value="switchTab">
+      <NTabPane v-for="tab in tabs" :key="tab" :name="tab" :tab="tabName(tab)" />
+    </NTabs>
+
+    <div class="rsv-wb__body">
+      <div class="rsv-wb__list">
+        <NCard v-for="o in rows" :key="o.id" size="small" :bordered="true" class="rsv-wb__row">
+          <div class="rsv-wb__row-inner">
+            <div class="rsv-wb__main">
+              <strong>{{ o.serviceName }}</strong>
+              <NText depth="3" class="rsv-wb__no">{{ o.orderNo }} · {{ o.applicantName }} · {{ o.deptName }}</NText>
+            </div>
+            <NTag v-if="o.slaResolveAt" type="warning" size="small" :bordered="false">{{ o.slaResolveAt }}</NTag>
+            <NButton type="primary" size="small" @click="openPanel(o)">{{ t('action', 'dispatch') }}</NButton>
+          </div>
+        </NCard>
+        <NEmpty v-if="!rows.length" description="--" class="rsv-wb__empty" />
+      </div>
+
+      <!-- 派单面板：候选 + 命中原因 + 转派 -->
+      <NCard v-if="panelOrder" size="small" class="rsv-wb__panel">
+        <template #header>
+          <span class="rsv-wb__panel-title">{{ panelOrder.orderNo }}</span>
+        </template>
+        <template #header-extra>
+          <NButton quaternary circle size="tiny" @click="closePanel">×</NButton>
+        </template>
+        <NSpin v-if="panelLoading" class="rsv-wb__loading" />
+        <template v-else>
+          <div v-for="c in candidates" :key="c.userId" class="rsv-wb__cand">
+            <div class="rsv-wb__cand-main">
+              <strong>{{ c.userName }}</strong>
+              <NText type="info" depth="2" class="rsv-wb__reason">{{ c.matchReason }}</NText>
+            </div>
+            <NText depth="3" class="rsv-wb__load">{{ c.loadToday }}</NText>
+            <NButton size="tiny" secondary type="primary" @click="dispatchTo(c.userId)">
+              {{ t('action', 'dispatch') }}
+            </NButton>
+          </div>
+          <NButton dashed block size="tiny" class="rsv-wb__transfer-btn" @click="showTransfer = !showTransfer">
+            {{ t('action', 'transfer') }}
+          </NButton>
+          <div v-if="showTransfer" class="rsv-wb__transfer">
+            <NInput
+              :value="transferTarget"
+              placeholder="userId"
+              size="small"
+              @update:value="(v: any) => (transferTarget = v)"
+            />
+            <NInput
+              :value="transferReason"
+              :placeholder="t('action', 'reason')"
+              size="small"
+              @update:value="(v: any) => (transferReason = v)"
+            />
+            <NButton type="primary" size="small" @click="doTransfer">{{ t('action', 'confirm') }}</NButton>
+          </div>
+        </template>
+      </NCard>
+    </div>
+
+    <div class="rsv-wb__pager">
+      <NButton size="small" secondary :disabled="pageNum <= 1" @click="prevPage">←</NButton>
+      <NText depth="3">{{ pageNum }} / {{ Math.max(1, Math.ceil(total / pageSize)) }}</NText>
+      <NButton size="small" secondary :disabled="pageNum >= Math.ceil(total / pageSize)" @click="nextPage">→</NButton>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.rsv-wb__body {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.rsv-wb__list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rsv-wb__row-inner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.rsv-wb__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rsv-wb__main strong {
+  font-size: 14px;
+}
+.rsv-wb__no {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.rsv-wb__panel {
+  width: 320px;
+  position: sticky;
+  top: 12px;
+}
+.rsv-wb__panel-title {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.rsv-wb__loading {
+  display: block;
+  padding: 24px 0;
+}
+.rsv-wb__cand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgb(0 0 0 / 6%);
+}
+.rsv-wb__cand-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rsv-wb__cand-main strong {
+  font-size: 13px;
+}
+.rsv-wb__reason {
+  font-size: 12px;
+}
+.rsv-wb__load {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.rsv-wb__transfer-btn {
+  margin-top: 10px;
+  font-size: 12px;
+}
+.rsv-wb__transfer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.rsv-wb__empty {
+  padding: 48px 0;
+}
+.rsv-wb__pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+</style>
