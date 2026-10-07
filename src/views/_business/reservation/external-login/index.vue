@@ -12,6 +12,9 @@ import StatusTag from '../components/StatusTag.vue';
 const mobile = ref('');
 const code = ref('');
 const sent = ref(false);
+// 20261007-chenweihua：token 必须留存——/external/orders 已改为强制校验 token，
+// 只带 mobile 会被判为越权（手机号可枚举，能拉到他人单据）
+const token = ref('');
 const orders = ref<Api.Reservation.ExternalOrder[]>([]);
 
 async function sendCode() {
@@ -22,8 +25,9 @@ async function sendCode() {
 
 async function login() {
   if (!mobile.value || !code.value) return;
-  await externalLogin({ mobile: mobile.value, code: code.value });
-  const res = await fetchExternalOrders(mobile.value);
+  const loginRes = await externalLogin({ mobile: mobile.value, code: code.value });
+  token.value = loginRes.data ?? '';
+  const res = await fetchExternalOrders(mobile.value, token.value);
   orders.value = res.data ?? [];
 }
 </script>

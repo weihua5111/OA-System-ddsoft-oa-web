@@ -123,29 +123,37 @@ export function takeQueueTicket(orderId: string) {
   });
 }
 
-/** 外部人员：发验证码（匿名） */
+/**
+ * 外部人员：发验证码（匿名）
+ * 20261007-chenweihua：后端签名为 @RequestParam，必须走 params（查询串）而不是 data（JSON 体），
+ * 否则 Spring 读不到参数直接 400「Required request parameter 'mobile' is not present」。
+ */
 export function sendExternalCode(mobile: string) {
   return request<null>({
     url: '/reservation/external/send-code',
     method: 'post',
-    data: { mobile }
+    params: { mobile }
   });
 }
 
-/** 外部人员：验证码登录（匿名），返回 token */
+/** 外部人员：验证码登录（匿名），返回 token。同样走 params，理由同上 */
 export function externalLogin(data: { mobile: string; code: string }) {
   return request<string>({
     url: '/reservation/external/login',
     method: 'post',
-    data
+    params: data
   });
 }
 
-/** 外部人员：凭手机号查我的单（匿名，后端校验归属） */
-export function fetchExternalOrders(mobile: string) {
+/**
+ * 外部人员：查我的单（匿名）
+ * 20261007-chenweihua：token 为必填。后端已把「只带 mobile」判为越权——
+ * 手机号可被枚举，仅凭手机号就能拉到他人全部预约。token 由 externalLogin 返回，调用方需留存。
+ */
+export function fetchExternalOrders(mobile: string, token: string) {
   return request<Api.Reservation.ExternalOrder[]>({
     url: '/reservation/external/orders',
     method: 'get',
-    params: { mobile }
+    params: { mobile, token }
   });
 }
