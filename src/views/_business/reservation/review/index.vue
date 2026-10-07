@@ -81,7 +81,7 @@ async function submit() {
       <NInput :value="content" type="textarea" :rows="5" @update:value="(v: any) => (content = v)" />
       <div class="rsv-review__anon">
         <NSwitch :value="anonymous" size="small" @update:value="(v: any) => (anonymous = v)" />
-        <NText depth="3" size="small">anon</NText>
+        <NText depth="3" size="small">匿名</NText>
       </div>
     </NCard>
 

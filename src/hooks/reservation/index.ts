@@ -4,4 +4,5 @@
  */
 export * from './date';
 export * from './portal';
+export * from './portal-scope';
 export * from './runtime';

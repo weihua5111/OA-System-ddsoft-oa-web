@@ -115,7 +115,11 @@ export const dispatchRuleApi = {
 
 // ===== 表单定义 =====
 export const formDefApi = {
-  page: (params: Record<string, unknown>) => page<Api.Reservation.ConfigRow>('/reservation/form/page', params),
+  page: (params: Record<string, unknown>) => page<Api.Reservation.FormDef>('/reservation/form/page', params),
+  /** 取某服务某类型的当前表单（三段表单按 serviceId+formType 各存一行） */
+  getByType: (serviceId: number | string, formType: string) =>
+    request<Api.Reservation.FormDef>({ url: `/reservation/form/${serviceId}/type/${formType}`, method: 'get' }),
+  /** 保存：formContent 变化时后端自动升版本（见 FormNotifyConfigApplicationService.saveForm） */
   save: (data: Record<string, unknown>) => save('/reservation/form/save', data),
   remove: (id: string) => remove('/reservation/form/remove', id)
 };

@@ -73,7 +73,7 @@ onMounted(load);
           <strong>{{ r.siteName }}</strong>
           <span>{{ r.portalKey }} · {{ r.bizForm }}</span>
         </div>
-        <NButton quaternary type="primary" size="tiny" @click="edit(r)">edit</NButton>
+        <NButton quaternary type="primary" size="tiny" @click="edit(r)">编辑</NButton>
       </div>
       <NEmpty v-if="!rows.length" description="no portals" class="pa__empty" />
     </div>
@@ -154,7 +154,7 @@ onMounted(load);
           />
         </label>
         <div class="pa__save">
-          <NButton type="primary" :loading="saving" @click="save">save</NButton>
+          <NButton type="primary" :loading="saving" @click="save">保存</NButton>
         </div>
       </div>
 

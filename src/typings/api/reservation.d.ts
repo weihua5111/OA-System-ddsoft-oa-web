@@ -19,6 +19,13 @@ declare namespace Api {
     /** 资源库存语义：人员 / 空间物品 / 虚拟容量 */
     type ResourceType = 'person' | 'asset' | 'virtual';
 
+    /**
+     * 资源展示语义分类（20261007 补，之前是裸 string）。
+     * 与 ResourceType 正交：前者管「库存能不能被占用」，本类型管「在界面上怎么称呼它」。
+     * 取值抄自后端 DDL `fe_rsv_resource.resource_kind` 列注释，不另造。
+     */
+    type ResourceKind = 'person' | 'room' | 'vehicle' | 'equipment' | 'site' | 'quota';
+
     /** 凭证渲染模式：动态二维码 / 内联静态票 */
     type QrMode = 'dynamic' | 'static_inline';
 
@@ -164,10 +171,33 @@ declare namespace Api {
       serviceId?: string;
       name: string;
       resourceType: ResourceType;
-      resourceKind: string;
+      /** 展示语义分类，与 resourceType 正交；取值见 fe_rsv_resource.resource_kind 列注释 */
+      resourceKind: ResourceKind;
       tagNames?: string[];
       summary?: string;
       status?: string;
+    }
+
+    /** 表单定义（三段表单的 form-create rule，按服务+类型版本化；字段对齐后端 FeRsvFormDef） */
+    interface FormDef {
+      id?: string;
+      /** 所属服务主键（保存必填） */
+      serviceId?: number | null;
+      /** 表单类型：apply 申请 / service 服务 / review 评价 */
+      formType?: 'apply' | 'service' | 'review';
+      formName?: string;
+      /** form-create 的 rule JSON（字段定义/校验/联动），对应后端 form_content */
+      formContent?: string;
+      /** 表单选项 JSON（下拉数据源等运行时配置），与 rule 分离，对应后端 form_option */
+      formOption?: string;
+      /** 版本号：formContent 变化时后端自动递增，前端不传 */
+      version?: number;
+      status?: string;
+      delFlag?: string;
+      createBy?: number;
+      createTime?: string;
+      updateBy?: number;
+      updateTime?: string;
     }
 
     /** 订单列表项 */

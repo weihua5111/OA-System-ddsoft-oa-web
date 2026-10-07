@@ -36,7 +36,7 @@ onMounted(load);
         @keyup.enter="load"
         @update:value="(v: string) => (panelId = v)"
       />
-      <NButton type="primary" size="small" :loading="loading" @click="load">load</NButton>
+      <NButton type="primary" size="small" :loading="loading" @click="load">刷新</NButton>
     </div>
 
     <template v-if="panel">
@@ -55,7 +55,7 @@ onMounted(load);
 
       <div class="bp__cols">
         <section class="bp__card">
-          <h3>trend</h3>
+          <h3>趋势</h3>
           <div class="bp__trend">
             <div
               v-for="p in panel.trend"
@@ -68,7 +68,7 @@ onMounted(load);
         </section>
 
         <section class="bp__card">
-          <h3>rank</h3>
+          <h3>排名</h3>
           <div v-for="(r, i) in panel.rank" :key="r.name" class="bp__rank">
             <span class="bp__rank-idx">{{ i + 1 }}</span>
             <span class="bp__rank-name">{{ r.name }}</span>
@@ -77,7 +77,7 @@ onMounted(load);
         </section>
 
         <section class="bp__card">
-          <h3>alerts</h3>
+          <h3>预警</h3>
           <div v-for="(a, i) in panel.alerts" :key="i" class="bp__alert" :class="`is-${a.level}`">
             <span>{{ a.text }}</span>
             <time>{{ a.time }}</time>

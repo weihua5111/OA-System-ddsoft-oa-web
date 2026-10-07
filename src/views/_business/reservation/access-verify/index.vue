@@ -74,7 +74,7 @@ onUnmounted(() => window.clearTimeout(resetTimer));
 <template>
   <div class="rsv-av" :class="{ 'is-allow': result?.allow, 'is-deny': result && !result.allow }">
     <div class="rsv-av__gate">
-      <NText depth="3" size="small">gate</NText>
+      <NText depth="3" size="small">闸机</NText>
       <NInput
         :value="gateId"
         size="tiny"

@@ -32,14 +32,93 @@ const pageNum = ref(1);
 const pageSize = 10;
 const loading = ref(false);
 
+/**
+ * 20261007-chenweihua：字段标签中文化映射表。
+ *
+ * 19 个配置页的 `fields` / `columns` 都直接写英文列名（label: 'name'、title: 'kind'），
+ * 逐页翻译要改 19 个文件、且新增字段时极易漏译；在这一层统一映射，
+ * 加字段只需在这张表补一行。映射键统一小写（字段名本身也都是小写）。
+ *
+ * 找不到的键原样返回 —— 后续新增字段忘了补表，不会显示成空白，
+ * 只是保持英文，比渲染成 undefined 好排查。
+ */
+const LABEL_ZH: Record<string, string> = {
+  // 通用字段
+  name: '名称',
+  remark: '备注',
+  summary: '说明',
+  status: '状态',
+  type: '类型',
+  kind: '分类',
+  value: '取值',
+  key: '键',
+  label: '显示名',
+  color: '颜色',
+  order: '排序',
+  // 资源/ 服务
+  resourceType: '资源类型',
+  resourceKind: '资源分类',
+  serviceId: '服务',
+  bizForm: '业务形态',
+  sceneId: '场景',
+  catalogId: '目录',
+  // 规则 / 策略
+  prio: '优先级',
+  priority: '优先级',
+  condition: '触发条件',
+  slaId: 'SLA 策略',
+  dispatchRuleId: '派单规则',
+  strategy: '策略',
+  // 资产
+  assetNo: '资产编号',
+  categoryPath: '分类路径',
+  model: '型号',
+  location: '位置',
+  deptName: '部门',
+  ownerName: '负责人',
+  maintExpireAt: '维保到期',
+  // 表单
+  formId: '表单',
+  // 时段
+  slotRuleId: '时段规则',
+  week: '周次',
+  start: '开始',
+  end: '结束',
+  dateFrom: '起始日期',
+  dateTo: '结束日期',
+  // 巡检 / 故障 / 配件
+  planName: '巡检计划',
+  faultCode: '故障分类',
+  partName: '配件',
+  quantity: '数量',
+  unit: '单位',
+  price: '单价',
+  serviceArea: '服务范围',
+  lat: '纬度',
+  lng: '经度',
+  radius: '半径'
+};
+
+/** 标签中文化：查不到映射时退回原文，不让它渲染成空白 */
+function zh(label: string) {
+  return LABEL_ZH[label.toLowerCase()] ?? label;
+}
+
 const showDrawer = ref(false);
 const formRef = ref<FormInst | null>(null);
 const model = reactive<Record<string, any>>({});
 const editingId = ref('');
 
-/** 列尾追加操作列（编辑/删除） */
+/**
+ * 列尾追加操作列（编辑/删除）。
+ * 列 title 也过一遍 zh()：各页声明的是 title: 'kind' 这类英文列名，
+ * 不映射的话表格头就是英文而抽屉表单是中文，同一个字段两种语言。
+ */
 const tableColumns = ref<DataTableColumns<Record<string, unknown>>>([
-  ...props.columns,
+  // 列 title 也过一遍 zh()：各页声明的是 title: 'kind' 这类英文列名，
+  // 不映射的话表格头就是英文而抽屉表单是中文，同一个字段两种语言。
+  // c 是 DataTableColumns 的 union 元素，直接读 .title 会触发联合类型收窄失败，故局部 cast。
+  ...props.columns.map((c: any) => (c.title ? { ...c, title: zh(String(c.title)) } : c)),
   {
     title: '',
     key: '__ops',
@@ -49,14 +128,14 @@ const tableColumns = ref<DataTableColumns<Record<string, unknown>>>([
         h(
           NButton,
           { size: 'tiny', quaternary: true, type: 'primary', onClick: () => openEdit(row) },
-          { default: () => 'edit' }
+          { default: () => '编辑' }
         ),
         h(
           NPopconfirm,
           { onPositiveClick: () => remove(row) },
           {
-            trigger: () => h(NButton, { size: 'tiny', quaternary: true, type: 'error' }, { default: () => 'del' }),
-            default: () => 'remove this record?'
+            trigger: () => h(NButton, { size: 'tiny', quaternary: true, type: 'error' }, { default: () => '删除' }),
+            default: () => '确认删除这条记录？'
           }
         )
       ];
@@ -108,7 +187,7 @@ async function submit() {
 async function remove(row: Record<string, unknown>) {
   const res = await props.onRemove(String(row.id));
   if (!res.error) {
-    dialog.success({ title: 'removed', content: 'record removed', positiveText: 'ok' });
+    dialog.success({ title: '删除成功', content: '记录已删除', positiveText: '知道了' });
     load();
   }
 }
@@ -121,7 +200,7 @@ onMounted(load);
 <template>
   <div class="crud">
     <div class="crud__toolbar">
-      <NButton type="primary" size="small" @click="openCreate">+ add</NButton>
+      <NButton type="primary" size="small" @click="openCreate">+ 新增</NButton>
     </div>
     <NDataTable
       :columns="tableColumns"
@@ -149,7 +228,7 @@ onMounted(load);
       <NDrawerContent closable>
         <NForm ref="formRef" :model="model" label-placement="top" size="small">
           <template v-for="f in fields">
-            <NFormItem :key="f.key" :label="f.label" :path="f.key">
+            <NFormItem :key="f.key" :label="zh(f.label)" :path="f.key">
               <NSwitch
                 v-if="f.type === 'switch'"
                 :value="model[f.key]"
@@ -179,7 +258,7 @@ onMounted(load);
           </template>
         </NForm>
         <template #footer>
-          <NButton type="primary" @click="submit">save</NButton>
+          <NButton type="primary" @click="submit">保存</NButton>
         </template>
       </NDrawerContent>
     </NDrawer>

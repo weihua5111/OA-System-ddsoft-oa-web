@@ -99,19 +99,19 @@ async function submit() {
   <div class="rsv-rec">
     <NCard size="small" class="rsv-rec__panel">
       <div class="rsv-rec__field">
-        <NText depth="3" size="small" class="rsv-rec__label">serviceId</NText>
+        <NText depth="3" size="small" class="rsv-rec__label">服务</NText>
         <NInput :value="serviceId" @update:value="(v: any) => (serviceId = v)" />
       </div>
       <div class="rsv-rec__field">
-        <NText depth="3" size="small" class="rsv-rec__label">mode</NText>
+        <NText depth="3" size="small" class="rsv-rec__label">模式</NText>
         <NSelect :value="mode" :options="modeOptions" @update:value="(v: any) => (mode = v)" />
       </div>
       <div class="rsv-rec__field">
-        <NText depth="3" size="small" class="rsv-rec__label">start</NText>
+        <NText depth="3" size="small" class="rsv-rec__label">开始</NText>
         <NInput :value="startDate" type="text" @update:value="(v: any) => (startDate = v)" />
       </div>
       <div class="rsv-rec__field">
-        <NText depth="3" size="small" class="rsv-rec__label">count</NText>
+        <NText depth="3" size="small" class="rsv-rec__label">次数</NText>
         <NInputNumber
           :value="repeatCount"
           :min="1"
@@ -121,7 +121,7 @@ async function submit() {
         />
       </div>
       <div v-if="mode !== 'daily'" class="rsv-rec__field">
-        <NText depth="3" size="small" class="rsv-rec__label">week</NText>
+        <NText depth="3" size="small" class="rsv-rec__label">周次</NText>
         <NSpace size="small">
           <NButton
             v-for="d in dayOptions"

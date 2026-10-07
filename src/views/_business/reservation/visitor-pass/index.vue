@@ -43,7 +43,7 @@ function print() {
         :qr-mode="runtime.config.value?.qrMode ?? 'dynamic'"
         :refresh-sec="runtime.config.value?.dynamicRefreshSec ?? 60"
       />
-      <NButton class="rsv-vp__print" @click="print">print</NButton>
+      <NButton class="rsv-vp__print" @click="print">打印</NButton>
     </NCard>
   </div>
 </template>

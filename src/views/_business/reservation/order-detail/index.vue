@@ -6,28 +6,123 @@
  * + 表单快照展示 + 凭证区（qrMode 决定渲染方式）。
  */
 import { computed, onMounted, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { cancelOrder, confirmOrder, fetchOrderDetail } from '@/service/api/reservation';
+import { useRoute } from 'vue-router';
+import {
+  cancelOrder,
+  confirmOrder,
+  fetchOrderDetail,
+  fetchServiceRuntimeConfig,
+  fetchSlots,
+  rescheduleOrder,
+  transferOrder
+} from '@/service/api/reservation';
 import { usePortalText } from '@/hooks/reservation';
 import StatusTag from '../components/StatusTag.vue';
 import StepBar from '../components/StepBar.vue';
 import QrDisplay from '../components/QrDisplay.vue';
 import DynamicForm from '../components/DynamicForm.vue';
+import SlotCalendar from '../components/SlotCalendar.vue';
 
 const route = useRoute();
-const router = useRouter();
 const { t } = usePortalText();
 
 const orderId = (route.query.id as string) ?? '';
+/** 从工作台带过来的动作类型：reschedule 直接弹改期面板，transfer 直接弹改人面板 */
+const entryAction = route.query.action as string | undefined;
 const detail = ref<Api.Reservation.OrderDetail | null>(null);
 const reasonVisible = ref(false);
 const reason = ref('');
 const pendingAction = ref('');
 
+/** 改期面板：需要先按服务与日期范围拉时段，再选一个 */
+const rescheduleVisible = ref(false);
+const rescheduleSlots = ref<Api.Reservation.Slot[]>([]);
+const rescheduleSlotId = ref<string | null>(null);
+const rescheduleLoading = ref(false);
+const rescheduleSaving = ref(false);
+
+/** 改人面板：目标受约人 + 转派原因 */
+const transferVisible = ref(false);
+const transferTarget = ref('');
+const transferReason = ref('');
+const transferSaving = ref(false);
+
 onMounted(async () => {
   const res = await fetchOrderDetail(orderId);
   detail.value = res.data;
+  // 工作台直达时直接展开对应面板，省掉「在动作栏里找改期按钮」这一步
+  // 工作台直达时直接展开对应面板，省掉「在动作栏里找改期按钮」这一步
+  if (entryAction === 'reschedule') openReschedule().catch(() => {});
+  if (entryAction === 'transfer') transferVisible.value = true;
 });
+
+/** 时间轴里去掉秒，跨天只留日期：日期间隔查询要的是 yyyy-MM-dd，秒会直接查空 */
+function dayRange() {
+  const base = detail.value?.slotTime ? new Date(detail.value.slotTime) : new Date();
+  const from = new Date(base);
+  const to = new Date(base);
+  to.setDate(to.getDate() + 13);
+  const fmt = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return { dateFrom: fmt(from), dateTo: fmt(to) };
+}
+
+/** slotMode 由服务运行时配置决定，缺省 interval（滚动时段） */
+const slotMode = ref<Api.Reservation.SlotMode>('interval');
+
+/**
+ * 改期：选新时段后调 rescheduleOrder 改**这一张单**。
+ * 20261007-chenweihua（P4 审计修复）：原实现把 reschedule 跳到 /reservation/book 新建向导，
+ * 用户在新向导提交会 submitOrder 生成**第二张单**，原单时间纹丝不动 —— 静默脏数据。
+ * 接口 rescheduleOrder 早已存在却零调用，说明是漏接不是未做。
+ */
+async function openReschedule() {
+  const serviceId = detail.value?.serviceId;
+  if (!serviceId) return;
+  rescheduleVisible.value = true;
+  rescheduleLoading.value = true;
+  rescheduleSlotId.value = null;
+  const [cfg, slots] = await Promise.all([
+    fetchServiceRuntimeConfig(serviceId),
+    fetchSlots({ serviceId, ...dayRange() })
+  ]);
+  slotMode.value = cfg.data?.slotMode ?? 'interval';
+  rescheduleSlots.value = slots.data ?? [];
+  rescheduleLoading.value = false;
+}
+
+async function confirmReschedule() {
+  if (!rescheduleSlotId.value) return;
+  rescheduleSaving.value = true;
+  const res = await rescheduleOrder({
+    id: orderId,
+    newSlotId: rescheduleSlotId.value,
+    changeFields: ['slotId']
+  });
+  rescheduleSaving.value = false;
+  if (res.error) return;
+  rescheduleVisible.value = false;
+  const detailRes = await fetchOrderDetail(orderId);
+  detail.value = detailRes.data;
+}
+
+/** 改人：转派给另一个受约人，与改期是两个独立动作（原来两个按钮走同一个 handler） */
+async function confirmTransfer() {
+  if (!transferTarget.value) return;
+  transferSaving.value = true;
+  const res = await transferOrder({
+    orderId,
+    toUserId: transferTarget.value,
+    reason: transferReason.value
+  });
+  transferSaving.value = false;
+  if (res.error) return;
+  transferVisible.value = false;
+  transferTarget.value = '';
+  transferReason.value = '';
+  const detailRes = await fetchOrderDetail(orderId);
+  detail.value = detailRes.data;
+}
 
 function onAction(action: string) {
   // 取消/改约需要原因或二次操作，其余动作（审批/确认/支付等）直接提交
@@ -37,7 +132,11 @@ function onAction(action: string) {
     return;
   }
   if (action === 'reschedule') {
-    router.push(`/reservation/book?serviceId=${detail.value?.id ?? ''}`);
+    openReschedule().catch(() => {});
+    return;
+  }
+  if (action === 'transfer') {
+    transferVisible.value = true;
     return;
   }
   if (action === 'applicant_confirm' || action === 'confirm') {
@@ -93,9 +192,9 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
       />
     </NCard>
 
-    <!-- 凭证区 -->
+    <!-- 凭证区：刷新周期由后端下发，QrDisplay 内部会记住它，不该在这里写死 60 -->
     <NCard v-if="detail.credential" size="small" class="rsv-od__section" :title="t('nav', 'f_credential')">
-      <QrDisplay :order-id="orderId" :qr-mode="qrMode" :refresh-sec="60" />
+      <QrDisplay :order-id="orderId" :qr-mode="qrMode" />
     </NCard>
 
     <!-- 动作栏：动作列表由后端返回，前端不做能力判断 -->
@@ -123,6 +222,73 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
       <template #action>
         <NButton size="small" @click="reasonVisible = false">×</NButton>
         <NButton type="primary" size="small" @click="confirmCancel">{{ t('action', 'cancel') }}</NButton>
+      </template>
+    </NModal>
+
+    <!-- 改期面板：选新时段改这一张单（不再跳新建向导生成第二张单） -->
+    <NModal
+      :show="rescheduleVisible"
+      preset="dialog"
+      :title="t('action', 'reschedule')"
+      style="width: 520px"
+      @update:show="(v: any) => (rescheduleVisible = v)"
+    >
+      <NSpin :show="rescheduleLoading">
+        <SlotCalendar
+          v-if="!rescheduleLoading"
+          v-model="rescheduleSlotId"
+          :slots="rescheduleSlots"
+          :slot-mode="slotMode"
+        />
+        <NEmpty v-else-if="!rescheduleSlots.length" />
+      </NSpin>
+      <template #action>
+        <NButton size="small" @click="rescheduleVisible = false">×</NButton>
+        <NButton
+          type="primary"
+          size="small"
+          :disabled="!rescheduleSlotId"
+          :loading="rescheduleSaving"
+          @click="confirmReschedule"
+        >
+          {{ t('action', 'confirm') }}
+        </NButton>
+      </template>
+    </NModal>
+
+    <!-- 改人面板：转派给另一个受约人 -->
+    <NModal
+      :show="transferVisible"
+      preset="dialog"
+      :title="t('action', 'transfer')"
+      style="width: 420px"
+      @update:show="(v: any) => (transferVisible = v)"
+    >
+      <div class="rsv-od__transfer">
+        <NInput
+          :value="transferTarget"
+          :placeholder="t('nav', 'f_user_id')"
+          @update:value="(v: any) => (transferTarget = v)"
+        />
+        <NInput
+          :value="transferReason"
+          type="textarea"
+          :rows="3"
+          :placeholder="t('action', 'reason')"
+          @update:value="(v: any) => (transferReason = v)"
+        />
+      </div>
+      <template #action>
+        <NButton size="small" @click="transferVisible = false">×</NButton>
+        <NButton
+          type="primary"
+          size="small"
+          :disabled="!transferTarget"
+          :loading="transferSaving"
+          @click="confirmTransfer"
+        >
+          {{ t('action', 'confirm') }}
+        </NButton>
       </template>
     </NModal>
   </div>
@@ -156,5 +322,10 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
   justify-content: flex-end;
   gap: 10px;
   margin-top: 24px;
+}
+.rsv-od__transfer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 </style>

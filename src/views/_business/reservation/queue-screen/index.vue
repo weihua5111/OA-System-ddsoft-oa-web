@@ -56,14 +56,14 @@ onUnmounted(() => window.clearInterval(timer));
 <template>
   <div class="rsv-qs">
     <header class="rsv-qs__head">
-      <span class="rsv-qs__title">QUEUE</span>
-      <NTag v-if="offline" type="error" size="small" :bordered="false" class="rsv-qs__offline">offline</NTag>
+      <span class="rsv-qs__title">排队叫号</span>
+      <NTag v-if="offline" type="error" size="small" :bordered="false" class="rsv-qs__offline">离线</NTag>
     </header>
 
     <div class="rsv-qs__columns">
       <!-- 当前呼叫：最醒目 -->
       <section class="rsv-qs__col rsv-qs__col--calling">
-        <h2>NOW</h2>
+        <h2>当前叫号</h2>
         <div v-for="t in calling" :key="t.id" class="rsv-qs__calling">
           <span class="rsv-qs__no">{{ t.ticketNo }}</span>
           <span class="rsv-qs__name">{{ t.windowId || t.queueType || '--' }}</span>
@@ -73,7 +73,7 @@ onUnmounted(() => window.clearInterval(timer));
 
       <!-- 等待队列 -->
       <section class="rsv-qs__col">
-        <h2>WAIT</h2>
+        <h2>等待中</h2>
         <div v-for="(t, i) in waiting" :key="t.id" class="rsv-qs__row">
           <span class="rsv-qs__idx">{{ i + 1 }}</span>
           <span class="rsv-qs__no">{{ t.ticketNo }}</span>
@@ -84,7 +84,7 @@ onUnmounted(() => window.clearInterval(timer));
 
       <!-- 已过号 -->
       <section class="rsv-qs__col rsv-qs__col--passed">
-        <h2>PASSED</h2>
+        <h2>已过号</h2>
         <div v-for="t in passed" :key="t.id" class="rsv-qs__row">
           <span class="rsv-qs__no">{{ t.ticketNo }}</span>
         </div>

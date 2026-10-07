@@ -41,9 +41,9 @@ async function login() {
       <NInput :value="mobile" :placeholder="t('nav', 'f_mobile')" @update:value="(v: any) => (mobile = v)" />
       <div class="rsv-ext__code-row">
         <NInput :value="code" :placeholder="t('nav', 'f_code')" @update:value="(v: any) => (code = v)" />
-        <NButton secondary type="primary" :disabled="sent" @click="sendCode">code</NButton>
+        <NButton secondary type="primary" :disabled="sent" @click="sendCode">获取验证码</NButton>
       </div>
-      <NButton type="primary" block @click="login">login</NButton>
+      <NButton type="primary" block @click="login">登 录</NButton>
     </NCard>
 
     <div v-if="orders.length" class="rsv-ext__orders">

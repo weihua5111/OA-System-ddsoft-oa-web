@@ -13,6 +13,7 @@ import { useRouter } from 'vue-router';
 import { fetchServiceRuntimeConfig, fetchWorkbenchPending } from '@/service/api/reservation';
 import { usePortalText } from '@/hooks/reservation';
 import StatusTag from '../components/StatusTag.vue';
+import ScheduleCalendar from '../components/ScheduleCalendar.vue';
 
 const router = useRouter();
 const { t } = usePortalText();
@@ -72,9 +73,14 @@ function openDetail(id: string) {
   router.push(`/reservation/order-detail?id=${id}`);
 }
 
-/** 改期/改人：进入订单详情后由详情页动作栏处理，这里只做入口跳转 */
-function openModify(id: string) {
-  router.push(`/reservation/order-detail?id=${id}&modify=1`);
+/**
+ * 改期/改人：进详情页后由动作栏处理，这里只带动作类型做入口跳转。
+ * 20261007-chenweihua（P4 审计修复）：原实现两个按钮共用 openModify，
+ * 只带 ?modify=1 —— 但详情页从头到尾没人读这个 query，用户点完回到原页，
+ * 表现是「点了没反应」。必须带上具体动作，详情页才知道该弹改期还是改人面板。
+ */
+function openModify(id: string, action: 'reschedule' | 'transfer') {
+  router.push({ path: '/reservation/order-detail', query: { id, action } });
 }
 
 function prevPage() {
@@ -92,6 +98,9 @@ onMounted(load);
 
 <template>
   <div class="rsv-provider">
+    <!-- P4-17「我的日程」：日历在上、四栏在下。受约人先看整体安排，再钻某天的具体任务 -->
+    <ScheduleCalendar class="rsv-provider__sched" />
+
     <NTabs :value="activeTab" type="line" @update:value="switchTab">
       <NTabPane v-for="tab in tabs" :key="tab" :name="tab" :tab="tabName(tab)" />
     </NTabs>
@@ -108,10 +117,10 @@ onMounted(load);
         </div>
         <!-- hostCanModify=1 时才出现改期/改人入口，文案走 actionLabels -->
         <NSpace v-if="canModify(o)" size="small" class="rsv-provider__acts" @click.stop>
-          <NButton size="tiny" secondary type="primary" @click="openModify(o.id)">
+          <NButton size="tiny" secondary type="primary" @click="openModify(o.id, 'reschedule')">
             {{ t('action', 'reschedule') }}
           </NButton>
-          <NButton size="tiny" secondary type="primary" @click="openModify(o.id)">
+          <NButton size="tiny" secondary type="primary" @click="openModify(o.id, 'transfer')">
             {{ t('action', 'transfer') }}
           </NButton>
         </NSpace>
@@ -128,6 +137,9 @@ onMounted(load);
 </template>
 
 <style scoped>
+.rsv-provider__sched {
+  margin-bottom: 16px;
+}
 .rsv-provider__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

@@ -57,25 +57,25 @@ onMounted(load);
         <div :key="root.id" class="fc__node fc__node--root">
           <span>{{ root.name }}</span>
           <span class="fc__ops">
-            <NButton quaternary type="primary" size="tiny" @click="edit(root)">edit</NButton>
-            <NButton quaternary type="primary" size="tiny" @click="create(root.id)">+ child</NButton>
+            <NButton quaternary type="primary" size="tiny" @click="edit(root)">编辑</NButton>
+            <NButton quaternary type="primary" size="tiny" @click="create(root.id)">+ 子类</NButton>
             <NPopconfirm @positive-click="() => remove(root)">
               <template #trigger>
-                <NButton quaternary type="error" size="tiny">del</NButton>
+                <NButton quaternary type="error" size="tiny">删除</NButton>
               </template>
-              confirm?
+              确认删除该分类？
             </NPopconfirm>
           </span>
         </div>
         <div v-for="c in root.children ?? []" :key="c.id" class="fc__node fc__node--child">
           <span>{{ c.name }}</span>
           <span class="fc__ops">
-            <NButton quaternary type="primary" size="tiny" @click="edit(c)">edit</NButton>
+            <NButton quaternary type="primary" size="tiny" @click="edit(c)">编辑</NButton>
             <NPopconfirm @positive-click="() => remove(c)">
               <template #trigger>
-                <NButton quaternary type="error" size="tiny">del</NButton>
+                <NButton quaternary type="error" size="tiny">删除</NButton>
               </template>
-              confirm?
+              确认删除该分类？
             </NPopconfirm>
           </span>
         </div>
@@ -91,7 +91,7 @@ onMounted(load);
         class="fc__editor-input"
         @update:value="(v: string) => (editing.name = v)"
       />
-      <NButton type="primary" size="small" :loading="saving" @click="save">save</NButton>
+      <NButton type="primary" size="small" :loading="saving" @click="save">保存</NButton>
     </div>
   </div>
 </template>

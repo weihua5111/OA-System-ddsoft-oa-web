@@ -55,7 +55,7 @@ onUnmounted(() => {
   <div class="bi">
     <header class="bi__head">
       <span class="bi__title">{{ panel?.title ?? 'RESERVATION' }}</span>
-      <NTag v-if="offline" type="error" size="small" :bordered="false" class="bi__offline">OFFLINE</NTag>
+      <NTag v-if="offline" type="error" size="small" :bordered="false" class="bi__offline">离线</NTag>
       <time class="bi__clock">{{ clock }}</time>
     </header>
 
@@ -77,7 +77,7 @@ onUnmounted(() => {
       <div class="bi__grid">
         <!-- 趋势：纯 CSS 柱状，无图表库依赖 -->
         <section class="bi__cell">
-          <h2>TREND</h2>
+          <h2>趋势</h2>
           <div class="bi__trend">
             <div v-for="p in panel.trend" :key="p.date" class="bi__trend-col">
               <div
@@ -92,7 +92,7 @@ onUnmounted(() => {
 
         <!-- 排行 -->
         <section class="bi__cell">
-          <h2>RANK</h2>
+          <h2>排名</h2>
           <div v-for="(r, i) in panel.rank" :key="r.name" class="bi__rank">
             <span class="bi__rank-idx">{{ i + 1 }}</span>
             <span class="bi__rank-name">{{ r.name }}</span>
@@ -105,7 +105,7 @@ onUnmounted(() => {
 
         <!-- 预警 -->
         <section class="bi__cell">
-          <h2>ALERTS</h2>
+          <h2>预警</h2>
           <div v-for="(a, i) in panel.alerts" :key="i" class="bi__alert" :class="`is-${a.level}`">
             <span class="bi__alert-dot" />
             <span class="bi__alert-text">{{ a.text }}</span>

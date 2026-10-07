@@ -86,7 +86,7 @@ onMounted(load);
           placeholder="week template (json)"
           @update:value="(v: string) => (ruleDraft.remark = v)"
         />
-        <NButton type="primary" size="small" :loading="savingRule" @click="saveRule">save</NButton>
+        <NButton type="primary" size="small" :loading="savingRule" @click="saveRule">保存</NButton>
       </div>
       <div v-for="r in rules" :key="r.id" class="sl__row">
         <strong>{{ r.name }}</strong>
@@ -110,7 +110,7 @@ onMounted(load);
           placeholder="override (json)"
           @update:value="(v: string) => (excDraft.remark = v)"
         />
-        <NButton type="primary" size="small" :loading="savingExc" @click="saveException">save</NButton>
+        <NButton type="primary" size="small" :loading="savingExc" @click="saveException">保存</NButton>
       </div>
       <div v-for="e in exceptions" :key="e.id" class="sl__row">
         <strong>{{ e.name }}</strong>
@@ -141,7 +141,7 @@ onMounted(load);
           value-format="yyyy-MM-dd"
           @update:formatted-value="(v: string | null) => (genTo = v ?? '')"
         />
-        <NButton type="primary" size="small" :loading="generating" @click="generate">run</NButton>
+        <NButton type="primary" size="small" :loading="generating" @click="generate">批量生成</NButton>
       </div>
       <NTag v-if="genResult !== null" type="success" size="small" class="sl__result">generated: {{ genResult }}</NTag>
     </NCard>

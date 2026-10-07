@@ -24,6 +24,15 @@ const props = withDefaults(defineProps<Props>(), { refreshSec: 60 });
 
 const credential = ref<Api.Reservation.Credential | null>(null);
 const qrUrl = ref('');
+
+/**
+ * 实际生效的刷新周期。
+ * 20261007-chenweihua（P4 审计修复）：原代码在 refresh() 里用 `props.refreshSec` 重置倒计时，
+ * 而 props.refreshSec 是调用方的兜底默认（60s）。首次挂载时后端下发的 dynamicRefreshSec
+ * 确实被取了值，但**第一次换码后就被打回 60** —— 后端配 30s 只有第一轮按 30s 走，
+ * 配置改了也不生效。这里把解析出来的周期固化下来，之后每轮都用它重置。
+ */
+const effectiveSec = ref(props.refreshSec);
 const remainSec = ref(props.refreshSec);
 const degraded = ref(false);
 // 降级提示文案：从内置语言包取 common.refresh，组件内不用全局 $t
@@ -45,7 +54,7 @@ async function refresh() {
     const res = await refreshQr(props.orderId);
     if (res.data?.qrUrl) {
       renderQr(res.data.qrUrl);
-      remainSec.value = props.refreshSec;
+      remainSec.value = effectiveSec.value;
       degraded.value = false;
     }
   } catch {
@@ -68,6 +77,7 @@ onMounted(async () => {
     // 审计修复：刷新周期优先取后端下发的 dynamicRefreshSec（签发时可配置），
     // 前端 props.refreshSec 仅作兑底
     if (res.data.dynamicRefreshSec) {
+      effectiveSec.value = res.data.dynamicRefreshSec;
       remainSec.value = res.data.dynamicRefreshSec;
     }
     if (res.data.qrMode === 'dynamic' && res.data.qrUrl) {

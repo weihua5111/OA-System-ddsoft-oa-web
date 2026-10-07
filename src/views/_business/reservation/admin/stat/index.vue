@@ -1,23 +1,30 @@
 <script setup lang="ts">
 /**
  * 20261007-chenweihua
- * 统计页 /reservation/admin/stat：部门维度统计 + 导出（useDownload 走文件流）。
+ * 统计页 /reservation/admin/stat：部门维度统计 + 导出。
  *
- * 依赖：fetchDeptStat、request（blob 透传）。
+ * 依赖：fetchDeptStat、useDownload（统一文件流下载）。
  * 约束：完成率/爽约率在前端做展示层换算，不做业务口径加工。
  *
  * 审计修复（20261007）：
- *   1. 导出实际是 CSV（后端不引 POI，见 StatController 注释），下载名此前写成 .xlsx，
- *      Excel 打开会弹「文件格式与扩展名不匹配」——改成 .csv；
- *   2. 删除 utilization 列：后端 DeptStatVO 无此字段，该列恒为「--」，
+ *   1. 导出走useDownload：原实现自己 fetch blob + 手搓<a download>，
+ *      绕开了全局 loading、统一错误提示与 StreamSaver 流式下载，
+ *      且catch 里静默失败——后端报错时用户点导出毫无反应。
+ *      全项目 7 个业务导出都走useDownload，这里是唯一例外。
+ *   2. 后端已从 CSV 改成真 xlsx（StatController 引入 EasyExcel），
+ *      手册 §5P4-33 要求的就是 Excel；旧实现「不引 POI」的前提不成立——
+ *      根 pom 早已管理 easyexcel.version，仓库内 7 个模块在用。
+ *   3. 删除 utilization 列：后端 DeptStatVO 无此字段，该列恒为「--」，
  *      留着会让运营以为「利用率统计坏了」。
  */
 import { computed, onMounted, ref } from 'vue';
 import { NButton, NCard, NDataTable, NDatePicker, NSelect, NSpace } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { fetchDeptStat } from '@/service/api/reservation';
-import { request } from '@/service/request';
+import { useDownload } from '@/hooks/business/download';
 import { addDays, localDateStr } from '@/hooks/reservation';
+
+const { download } = useDownload();
 
 const dateFrom = ref('');
 const dateTo = ref('');
@@ -78,28 +85,20 @@ async function load() {
   loading.value = false;
 }
 
-/** 导出：项目 request 封装对 blob 直接透传，拿流后用 a 标签触发保存 */
-async function exportExcel() {
-  try {
-    const qs = `dateFrom=${dateFrom.value}&dateTo=${dateTo.value}${bizForm.value ? `&bizForm=${bizForm.value}` : ''}`;
-    // 20261007-chenweihua: 平台 request 选项类型未列 blob，这里收窄断言；transform 层对 blob 透传
-    const res = await request<Blob>({
-      url: `/reservation/stat/export?${qs}`,
-      method: 'get',
-      responseType: 'blob'
-    } as never);
-    const blob = res.data as unknown as Blob;
-    if (!(blob instanceof Blob)) return;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    // 后端返回 text/csv + UTF-8 BOM，扩展名必须与内容一致
-    a.download = `stat-${dateFrom.value}-${dateTo.value}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  } catch {
-    // 后端未就绪时静默失败，不阻断页面
-  }
+/**
+ * 导出：交给 useDownload 发 POST + form 参数。
+ * 后端已改成真 xlsx，故扩展名与内容一致，Excel 打开不会再弹「格式与扩展名不匹配」。
+ */
+function exportExcel() {
+  download(
+    '/reservation/stat/export',
+    {
+      dateFrom: dateFrom.value,
+      dateTo: dateTo.value,
+      ...(bizForm.value ? { bizForm: bizForm.value } : {})
+    },
+    `统计_${dateFrom.value}_${dateTo.value}.xlsx`
+  );
 }
 
 onMounted(() => {
@@ -137,8 +136,8 @@ onMounted(() => {
         size="small"
         @update:value="(v: string) => (bizForm = v)"
       />
-      <NButton type="primary" size="small" :loading="loading" @click="load">query</NButton>
-      <NButton size="small" secondary type="primary" @click="exportExcel">export</NButton>
+      <NButton type="primary" size="small" :loading="loading" @click="load">查询</NButton>
+      <NButton size="small" secondary type="primary" @click="exportExcel">导出 Excel</NButton>
     </NSpace>
 
     <NSpace class="st__kpis" :size="12">

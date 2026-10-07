@@ -6,6 +6,7 @@
  */
 import { ref } from 'vue';
 import { fetchServiceRuntimeConfig } from '@/service/api/reservation';
+import { setActivePortalKey } from './portal-scope';
 
 const cache = new Map<string, Api.Reservation.ServiceRuntimeConfig>();
 const pending = new Map<string, Promise<Api.Reservation.ServiceRuntimeConfig | null>>();
@@ -33,7 +34,11 @@ export function useServiceRuntime(serviceId: string) {
         const created = fetchServiceRuntimeConfig(serviceId)
           .then((res: { data: Api.Reservation.ServiceRuntimeConfig | null }) => {
             const data = res.data ?? null;
-            if (data) cache.set(serviceId, data);
+            if (data) {
+              cache.set(serviceId, data);
+              // 运行时通道：服务声明的门户 key 接管品牌（让服务页展示自己形态的配色）
+              if (data.portalKey) setActivePortalKey(data.portalKey);
+            }
             return data;
           })
           .catch((): null => null)
