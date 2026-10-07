@@ -8,13 +8,42 @@
  * 20261007-chenweihua
  * 接入 PanelHeader 标题契约（title/showBuiltinTitle/builtinMore + more 事件分发）
  */
-import { computed, ref } from 'vue';
+
+/**
+ * 20261007-chenweihua
+ * 对齐 design CarouselPanelViewer：支持 config.images 数据注入 + autoPlay/interval 自动播放。
+ * config.images 缺省时回退内置默认图（新拖入组件仍然有内容渲染）。
+ */
+import { computed, onUnmounted, ref, watch } from 'vue';
 import PanelHeader, { type MoreAction } from '../shared/PanelHeader.vue';
+
+interface CarouselItem {
+  id: number | string;
+  title: string;
+  desc: string;
+  category?: string;
+  date?: string;
+  views?: number;
+  /** 轮播内容底色（无 images 时用色块占位；有图片配置时渲染真实图片） */
+  color?: string;
+  /** 图片地址（config.images 提供，design 契约字段 image） */
+  image?: string;
+  /** 跳转地址（config.images 提供） */
+  link?: string;
+}
 
 interface CarouselConfig {
   title?: string;
   showBuiltinTitle?: boolean;
   builtinMore?: MoreAction;
+  /** design 兼容：图片数组（title/description/image/category/date/views/link） */
+  images?: CarouselItem[];
+  /** 自动播放（默认 true，与 design 一致） */
+  autoPlay?: boolean;
+  /** 自动播放间隔（毫秒，默认 4000，与 design 的 4000ms 一致） */
+  interval?: number;
+  /** 是否显示缩略图（默认 true，与 design 一致） */
+  showThumbnails?: boolean;
 }
 
 const props = withDefaults(
@@ -31,7 +60,9 @@ const emit = defineEmits<{
 }>();
 
 const idx = ref(0);
-const items = ref([
+
+/** 内置默认图（无 config.images 时的兜底数据） */
+const DEFAULT_ITEMS: CarouselItem[] = [
   {
     id: 1,
     title: '企业年度会议盛况',
@@ -68,7 +99,33 @@ const items = ref([
     views: 678,
     color: '#67c23a'
   }
-]);
+];
+
+/** 当前轮播数据：config.images 优先，缺省回退内置默认图（归一化字段，模板零改动） */
+const items = ref<CarouselItem[]>([]);
+watch(
+  () => props.config?.images,
+  val => {
+    items.value = normalizeImages(val);
+    if (idx.value >= items.value.length) idx.value = 0;
+  },
+  { immediate: true }
+);
+
+function normalizeImages(raw?: CarouselItem[]): CarouselItem[] {
+  if (!Array.isArray(raw) || raw.length === 0) return DEFAULT_ITEMS;
+  return raw.map((img, i) => ({
+    id: img.id ?? `img_${i}`,
+    title: img.title || `轮播图 ${i + 1}`,
+    desc: img.desc ?? '',
+    category: img.category ?? '',
+    date: img.date ?? '',
+    views: img.views ?? 0,
+    color: img.color ?? '#667eea',
+    image: img.image ?? '',
+    link: img.link ?? ''
+  }));
+}
 
 const total = computed(() => items.value.length);
 const prev = () => {
@@ -78,6 +135,27 @@ const next = () => {
   idx.value = (idx.value + 1) % total.value;
 };
 
+/** 自动播放：autoPlay 默认开，interval ms 切换；组件卸载时清理定时器 */
+const autoPlay = computed(() => props.config?.autoPlay ?? true);
+const intervalMs = computed(() => Math.max(1000, props.config?.interval ?? 4000));
+let timer: ReturnType<typeof setInterval> | null = null;
+
+function restartTimer() {
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+  if (!autoPlay.value || total.value < 2) return;
+  timer = setInterval(() => {
+    idx.value = (idx.value + 1) % total.value;
+  }, intervalMs.value);
+}
+
+watch([autoPlay, intervalMs, total], restartTimer, { immediate: true });
+onUnmounted(() => {
+  if (timer) clearInterval(timer);
+});
+
 const title = computed(() => props.config?.title || '图片轮播');
 
 function handleMore(action: MoreAction) {
@@ -85,6 +163,11 @@ function handleMore(action: MoreAction) {
   if (!action.enabled || !action.url) return;
   if (action.openMode === 'router') window.location.href = action.url;
   else window.open(action.url, '_blank', 'noopener,noreferrer');
+}
+
+/** 图片链接跳转（design 对齐：配置了 link 才可点击） */
+function openLink(link?: string) {
+  if (link) window.open(link, '_blank', 'noopener,noreferrer');
 }
 </script>
 
@@ -106,7 +189,18 @@ function handleMore(action: MoreAction) {
       <div class="carousel">
         <div class="track" :style="{ transform: `translateX(-${idx * 100}%)` }">
           <div v-for="item in items" :key="item.id" class="slide">
-            <div class="img" :style="{ background: `linear-gradient(135deg, ${item.color} 0%, ${item.color}dd 100%)` }">
+            <div
+              class="img"
+              :style="
+                item.image
+                  ? { backgroundImage: `url(${item.image})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+                  : { background: `linear-gradient(135deg, ${item.color} 0%, ${item.color}dd 100%)` }
+              "
+              role="button"
+              :tabindex="item.link ? 0 : -1"
+              @click="openLink(item.link)"
+              @keydown.enter.prevent="openLink(item.link)"
+            >
               <div class="overlay" />
               <div class="info">
                 <span class="cat">{{ item.category }}</span>
@@ -123,12 +217,16 @@ function handleMore(action: MoreAction) {
         <button class="arrow left" @click="prev">‹</button>
         <button class="arrow right" @click="next">›</button>
       </div>
-      <div class="thumbs">
+      <div v-if="props.config?.showThumbnails !== false" class="thumbs">
         <div
           v-for="(item, i) in items"
           :key="item.id"
           :class="{ active: i === idx }"
-          :style="{ background: item.color }"
+          :style="
+            item.image
+              ? { backgroundImage: `url(${item.image})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+              : { background: item.color }
+          "
           @click="idx = i"
         >
           <div class="toverlay" />

@@ -33,6 +33,9 @@ import QuickEntryConfigBlock from './biz-configs/QuickEntryConfigBlock.vue';
 import CommonMaterialsConfigBlock from './biz-configs/CommonMaterialsConfigBlock.vue';
 // 2026-10-06 chenweihua-批次3：办事通专属配置块（对齐 design/BanShiTongConfig.vue）
 import BanShiTongConfigBlock from './biz-configs/BanShiTongConfigBlock.vue';
+// 2026-10-07 chenweihua-B3P10：轮播面板/思维导图专属配置块（对齐 design CarouselPanelViewer / MindMapViewer props）
+import CarouselPanelConfigBlock from './biz-configs/CarouselPanelConfigBlock.vue';
+import MindMapConfigBlock from './biz-configs/MindMapConfigBlock.vue';
 import './biz-configs/config-block.css';
 
 const document = useDocumentStore();
@@ -456,6 +459,13 @@ function patchConfig(patch: Record<string, unknown>) {
     <!-- ========== 批次3：办事通配置块（2026-10-06 chenweihua） ========== -->
     <template v-else-if="bizType === 'banShiTong'">
       <BanShiTongConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <!-- ========== B3P10：轮播面板 / 思维导图（2026-10-07 chenweihua） ========== -->
+    <template v-else-if="bizType === 'carouselPanel'">
+      <CarouselPanelConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <template v-else-if="bizType === 'mindmap'">
+      <MindMapConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
     <!-- 其余业务组件暂无专属设置块，仅展示通用块 -->
 
