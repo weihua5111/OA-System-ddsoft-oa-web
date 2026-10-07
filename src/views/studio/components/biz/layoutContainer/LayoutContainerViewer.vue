@@ -168,7 +168,7 @@ async function loadMenu() {
     })
   );
   loading.value = false;
-  if (!ok || res == null) return;
+  if (!ok || res === null || res === undefined) return;
 
   const tree = buildMenuTree(extractMenuList((res as any)?.data ?? res));
   menuTree.value = tree;

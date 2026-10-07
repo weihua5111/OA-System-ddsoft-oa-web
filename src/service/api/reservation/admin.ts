@@ -130,3 +130,37 @@ export const catalogApi = {
   save: (data: Record<string, unknown>) => save('/reservation/catalog/save', data),
   remove: (id: string) => remove('/reservation/catalog/remove', id)
 };
+
+// ===== 流程模板（P2：步骤级超时/执行人配置；模板+步骤同体提交） =====
+export const flowTemplateApi = {
+  page: (params: Record<string, unknown>) =>
+    page<Api.Reservation.FlowTemplate>('/reservation/flow-template/page', params),
+  detail: (id: string) =>
+    request<Api.Reservation.FlowTemplate>({ url: `/reservation/flow-template/${id}`, method: 'get' }),
+  steps: (id: string) =>
+    request<Api.Reservation.FlowStep[]>({ url: `/reservation/flow-template/${id}/steps`, method: 'get' }),
+  save: (data: { template: Record<string, unknown>; steps: Array<Record<string, unknown>> }) =>
+    save('/reservation/flow-template/save', data),
+  remove: (id: string) => remove('/reservation/flow-template/remove', id)
+};
+
+// ===== 资源标签（P2：技能/区域/等级，派单能力匹配主数据；保存为全量替换） =====
+export const resourceTagApi = {
+  list: (resourceId: string | number) =>
+    request<Api.Reservation.ResourceTag[]>({
+      url: '/reservation/resource-tag/list',
+      method: 'get',
+      params: { resourceId }
+    }),
+  /** 按标签类型+值反查资源（派单匹配入口） */
+  pair: (tagType: string, tagValue: string) =>
+    request<Api.Reservation.ResourceTag[]>({
+      url: '/reservation/resource-tag/pair',
+      method: 'get',
+      params: { tagType, tagValue }
+    }),
+  /** 全量替换某资源的标签 */
+  save: (data: { resourceId: string | number; tags: Array<Record<string, unknown>> }) =>
+    save('/reservation/resource-tag/save', data),
+  remove: (id: string) => remove('/reservation/resource-tag/remove', id)
+};

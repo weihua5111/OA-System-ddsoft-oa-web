@@ -85,9 +85,8 @@ const rootStyle = computed(() => ({
   background: props.config?.bgColor || '#ffffff'
 }));
 
-function handleClick(app: AppItem) {
+function handleClick(_app: AppItem) {
   // 预览态占位，交互由配置面板决定
-  void app;
 }
 function handleMore() {
   // 占位

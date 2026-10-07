@@ -181,6 +181,8 @@ export interface CarouselConfig extends BusinessComponentConfig {
     description?: string;
     link?: string;
     openMode?: 'newWindow' | 'current';
+    /** 渐变背景（CarouselBanner 样式） */
+    gradient?: string;
   }>;
   /** 自动播放间隔(s)，默认 3 */
   interval?: number;
@@ -264,6 +266,10 @@ export interface ArticleListConfig extends BusinessComponentConfig {
     source?: string;
     date?: string;
     views?: number;
+    /** 跳转链接 */
+    url?: string;
+    /** 封面图 */
+    cover?: string;
   }>;
   /** 每页显示数量 */
   pageSize?: number;
@@ -276,6 +282,12 @@ export interface SearchConfig extends BusinessComponentConfig {
   categories?: Array<{ label: string; value: string }>;
   /** 占位符 */
   placeholder?: string;
+  /** 搜索跳转地址（支持 {q} 占位符，未含则拼接 ?q=） */
+  searchUrl?: string;
+  /** 热门关键词 */
+  hotKeywords?: string[];
+  /** 按钮文案；false 隐藏按钮 */
+  buttonText?: string | boolean;
 }
 
 /** 布局容器配置 */

@@ -132,6 +132,14 @@ watch(
   }
 );
 
+/** 2026-10-07 chenweihua：选中对象时自动切回「外观」Tab，保证属性面板可见 */
+watch(
+  () => props.selectedCount,
+  (newCount, oldCount) => {
+    if (newCount > 0 && oldCount === 0) activeTab.value = 'appearance';
+  }
+);
+
 onMounted(() => {
   window.document.addEventListener('pointerdown', onDocPointerDown, true);
 });
@@ -177,7 +185,6 @@ const StickySection = defineAsyncComponent(() => import('./panels/StickySection.
 const TablePanel = defineAsyncComponent(() => import('./panels/TablePanel.vue'));
 const TextPanel = defineAsyncComponent(() => import('./panels/TextPanel.vue'));
 const SpecificPanel = defineAsyncComponent(() => import('./panels/SpecificPanel.vue'));
-const BizSpecificPanel = defineAsyncComponent(() => import('./panels/BizSpecificPanel.vue'));
 const EventPanel = defineAsyncComponent(() => import('./panels/EventPanel.vue'));
 const RuntimeVariablePanel = defineAsyncComponent(() => import('./panels/RuntimeVariablePanel.vue'));
 const DataPanel = defineAsyncComponent(() => import('./panels/DataPanel.vue'));
@@ -190,7 +197,6 @@ const DataPanel = defineAsyncComponent(() => import('./panels/DataPanel.vue'));
 const REGISTRY: Record<AttrSectionId, Component> = {
   inspector: ComponentInspector,
   specific: SpecificPanel,
-  biz: BizSpecificPanel,
   data: DataPanel,
   text: TextPanel,
   connector: ConnectorPanel,

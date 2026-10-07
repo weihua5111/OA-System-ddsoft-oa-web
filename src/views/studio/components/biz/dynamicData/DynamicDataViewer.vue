@@ -35,7 +35,7 @@ const dataItems = computed(() => props.config.items || []);
 </script>
 
 <template>
-  <div class="dynamic-data-viewer">
+  <div class="dynamic-data-viewer" :style="{ width: width + 'px', height: height + 'px' }">
     <div v-for="item in dataItems" :key="item.label" class="dynamic-data-viewer__card">
       <span class="dynamic-data-viewer__label">{{ item.label }}</span>
       <span class="dynamic-data-viewer__value" :style="{ color: item.color }">

@@ -15,6 +15,23 @@ interface MealPanelConfig {
   bgColor?: string;
 }
 
+/** 周历日期项 */
+interface WeekDay {
+  weekday: string;
+  date: string;
+  dateNum: number;
+  isToday: boolean;
+  hasMeal: boolean;
+}
+
+/** 套餐项 */
+interface Package {
+  id: number;
+  name: string;
+  price: number;
+  desc: string;
+}
+
 const props = withDefaults(
   defineProps<{
     config: MealPanelConfig;

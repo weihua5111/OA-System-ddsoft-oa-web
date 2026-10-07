@@ -21,7 +21,7 @@ const props = withDefaults(
     height: number;
     interactive?: boolean;
   }>(),
-  { interactive: false }
+  { config: () => ({}), interactive: false }
 );
 
 const {
@@ -43,7 +43,8 @@ const {
   onSearch,
   onHotTag,
   onTrack
-} = useBanShiTong(props);
+  // eslint-disable-next-line vue/no-setup-props-reactivity-loss -- config 为对象引用、interactive 为布尔，composable 内闭包读取不产生响应性丢失
+} = useBanShiTong({ config: props.config, interactive: props.interactive });
 
 onMounted(() => {
   loadStats();
@@ -99,6 +100,8 @@ onMounted(() => {
               class="bst-cat"
               @click="onDemo(cat.title)"
             >
+              <!-- icon 来自内部静态 mock，无用户输入，无需消毒 -->
+              <!-- eslint-disable-next-line vue/no-v-html -->
               <div class="bst-cat-icon" v-html="cat.icon" />
               <h3>{{ cat.title }}</h3>
               <p>{{ cat.desc }}</p>

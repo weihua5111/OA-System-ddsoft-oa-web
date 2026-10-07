@@ -36,9 +36,9 @@ const props = withDefaults(defineProps<Props>(), {
   height: 400
 });
 
-const emit = defineEmits<{
-  (e: 'more', action: unknown): void;
-}>();
+// const emit = defineEmits<{
+//   (e: 'more', action: unknown): void;
+// }>();
 
 const activeTab = ref('todo');
 
@@ -66,7 +66,7 @@ function handleClick(item: TodoItem) {
 </script>
 
 <template>
-  <div class="todo-data-viewer">
+  <div class="todo-data-viewer" :style="{ width: width + 'px', height: height + 'px' }">
     <PanelHeader
       :title="config.title || '待办事项'"
       :show-title="config.showBuiltinTitle"

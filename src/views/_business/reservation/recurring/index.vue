@@ -81,13 +81,26 @@ async function submit() {
   if (submitting.value) return;
   submitting.value = true;
   try {
-    await submitRecurringOrder({
+    const result = await submitRecurringOrder({
       serviceId: serviceId.value,
       mode: mode.value,
       startDate: startDate.value,
       repeatCount: repeatCount.value,
       weekDays: weekDays.value
     });
+    // request<T> 返回扁平结构 {data, error}，业务数据在 data
+    const childOrderIds: string[] = result.data?.childOrderIds ?? [];
+    const skipped: Api.Reservation.RecurringSubmitResult['skipped'] = result.data?.skipped ?? [];
+    if (skipped.length > 0) {
+      // P3-4：被跳过的期次必须让用户看到，否则约了一半还以为是全成功
+      window.$message?.warning(
+        `成功 ${childOrderIds.length} 期，跳过 ${skipped.length} 期：${skipped
+          .map(s => `${s.date}（${s.reason}）`)
+          .join('；')}`
+      );
+    } else {
+      window.$message?.success(`周期预约已提交，共 ${childOrderIds.length} 期`);
+    }
     router.push('/reservation/my');
   } finally {
     submitting.value = false;

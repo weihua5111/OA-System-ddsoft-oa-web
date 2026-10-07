@@ -51,7 +51,7 @@ function handleSearch() {
 </script>
 
 <template>
-  <div class="search-viewer">
+  <div class="search-viewer" :style="{ width: width + 'px', height: height + 'px' }">
     <div class="search-viewer__box" :class="`search-viewer__box--${config.style || 'default'}`">
       <i class="search-viewer__icon i-lucide-search" />
       <input

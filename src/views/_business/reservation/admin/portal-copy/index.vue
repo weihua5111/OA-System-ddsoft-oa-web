@@ -7,15 +7,23 @@
  * 依赖：portalAdminApi.saveCopy。
  * 约束：键名列表来自冻结契约（18 态 + nav/action 常用键），不在此处造新键。
  */
-import { computed, onMounted, reactive, ref } from 'vue';
-import { NButton, NColorPicker, NInput, NTabPane, NTabs } from 'naive-ui';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { NButton, NColorPicker, NInput, NSelect, NTabPane, NTabs } from 'naive-ui';
 import { portalAdminApi } from '@/service/api/reservation';
 import { usePortalStore } from '@/store/modules/reservation';
+import { PORTAL_KEYS, usePortalScope } from '@/hooks/reservation';
 
 const store = usePortalStore();
+const { portalKey, setActivePortalKey } = usePortalScope();
 const group = ref<'nav' | 'action' | 'status'>('status');
 const dirty = ref(false);
 const saving = ref(false);
+// D-2（20261007）：编辑哪个门户由作用域当前 key 决定，不再写死 'booking'；运营可下拉切换五种形态。
+const selectedPortal = ref<string>(portalKey.value);
+const portalOptions = PORTAL_KEYS.map(k => ({ label: k, value: k }));
+watch(portalKey, k => {
+  if (k) selectedPortal.value = k;
+});
 
 /** 本地可编辑副本：load 时深拷贝，编辑不直接穿透到 store */
 const draft = reactive<Record<string, Record<string, unknown>>>({ nav: {}, action: {}, status: {} });
@@ -115,15 +123,37 @@ async function save() {
   if (!res.error) dirty.value = false;
 }
 
-onMounted(async () => {
-  if (!store.loaded) await store.loadPortalConfig('booking');
+function loadPage() {
+  // 仅当作用域当前门户与所选不一致时才重载，避免重复请求
+  if (store.config?.portalKey !== selectedPortal.value) {
+    return store.loadPortalConfig(selectedPortal.value).then(() => {
+      setActivePortalKey(selectedPortal.value);
+      loadDraft();
+    });
+  }
   loadDraft();
-});
+  return Promise.resolve();
+}
+
+async function changePortal(v: string) {
+  selectedPortal.value = v;
+  dirty.value = false;
+  await loadPage();
+}
+
+onMounted(loadPage);
 </script>
 
 <template>
   <div class="pc">
     <div class="pc__tabs">
+      <NSelect
+        v-model:value="selectedPortal"
+        :options="portalOptions"
+        size="small"
+        class="pc__portal-select"
+        @update:value="(v: string) => changePortal(v)"
+      />
       <NTabs
         type="line"
         size="small"
@@ -223,6 +253,9 @@ onMounted(async () => {
   gap: 6px;
   border-bottom: 1px solid var(--rsv-border, #e8ecf2);
   margin-bottom: 14px;
+}
+.pc__portal-select {
+  width: 160px;
 }
 .pc__tab {
   border: none;

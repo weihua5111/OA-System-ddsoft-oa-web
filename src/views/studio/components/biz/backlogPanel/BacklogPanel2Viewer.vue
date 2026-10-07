@@ -51,7 +51,13 @@ const tabs = [
 const activeTab = ref('todo');
 const showEdit = ref(false);
 const editingId = ref<number | null>(null);
-const editForm = ref<Omit<TodoItem, 'id'>>({ title: '', project: '', priority: 'medium', dueDate: '' });
+const editForm = ref<Omit<TodoItem, 'id'>>({
+  title: '',
+  project: '',
+  priority: 'medium',
+  dueDate: '',
+  completed: false
+});
 
 const todoItems = ref<TodoItem[]>([
   {
@@ -130,7 +136,13 @@ function handleComplete(item: TodoItem) {
 }
 function openEdit(item: TodoItem) {
   editingId.value = item.id;
-  editForm.value = { title: item.title, project: item.project, priority: item.priority, dueDate: item.dueDate };
+  editForm.value = {
+    title: item.title,
+    project: item.project,
+    priority: item.priority,
+    dueDate: item.dueDate,
+    completed: item.completed
+  };
   showEdit.value = true;
 }
 function saveEdit() {

@@ -52,7 +52,7 @@
     "cleanup": "sa cleanup",
     "commit": "sa git-commit",
     "commit:zh": "sa git-commit -l=zh-cn",
-    "dev": "vite --mode dev",
+    "dev": "node scripts/ensure-port-free.mjs && vite --mode dev",
     "dev:prod": "vite --mode prod",
     "dev:test": "vite --mode test",
     "gen-route": "sa gen-route && node scripts/fix-elegant-router.mjs",

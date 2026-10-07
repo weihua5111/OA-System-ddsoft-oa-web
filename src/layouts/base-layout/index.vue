@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { NConfigProvider } from 'naive-ui';
 import { AdminLayout, LAYOUT_SCROLL_EL_ID } from '@sa/materials';
 import type { LayoutMode } from '@sa/materials';
 import { DUAL_MODE_ROUTE_NAMES } from '@/constants/dual-mode-routes';
@@ -8,6 +9,7 @@ import { FULLSCREEN_NO_PADDING_PREFIXES } from '@/constants/fullscreen-padding';
 import { useAppStore } from '@/store/modules/app';
 import { useThemeStore } from '@/store/modules/theme';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { usePortalScope } from '@/hooks/reservation';
 import { initWebSocket } from '@/utils/websocket';
 import { initSSE } from '@/utils/sse';
 import { scheduleIdleDesignerWarmup } from '@/utils/preload';
@@ -41,6 +43,10 @@ const router = useRouter();
 const appStore = useAppStore();
 const themeStore = useThemeStore();
 const { secondLevelMenus, childLevelMenus, isActiveFirstLevelMenuHasChildren } = provideMixMenuContext();
+
+// D-2（20261007）：预约门户作用域。base-layout 是全部 /reservation/** 页面的外壳，
+// 在此挂载后，门户配置与品牌主题会自动落到这些页面（含 NaiveUI 组件主色）。
+const { naiveThemeOverrides } = usePortalScope();
 
 /** /wecom 已是完整 IM，隐藏悬浮球避免重复入口 */
 const showImFloatButton = computed(() => {
@@ -236,72 +242,79 @@ watch(isFullscreenContent, fullscreen => {
 </script>
 
 <template>
-  <div v-bind="$attrs">
-    <!-- 流程详情页（workflow-form-detail）：隐藏所有导航框架，仅渲染页面内容 -->
-    <div v-if="isPopupWindow" class="h-full min-h-0 flex-1 overflow-y-auto">
-      <GlobalContent :show-padding="true" />
-    </div>
+  <!--
+    D-2（20261007）：abstract 的 NConfigProvider 不渲染包装 DOM（见 naive-ui 源码，
+    abstract=true 时 render() 直接返回默认插槽），故可整体套在内容外而不破坏布局；
+    嵌套时 theme 缺省即继承 App.vue 的系统主题，这里只叠加门户主色（naiveThemeOverrides）。
+  -->
+  <NConfigProvider :theme-overrides="naiveThemeOverrides" abstract>
+    <div v-bind="$attrs">
+      <!-- 流程详情页（workflow-form-detail）：隐藏所有导航框架，仅渲染页面内容 -->
+      <div v-if="isPopupWindow" class="h-full min-h-0 flex-1 overflow-y-auto">
+        <GlobalContent :show-padding="true" />
+      </div>
 
-    <!--
+      <!--
  全屏模式（_full=1 新浏览器窗口 / 独立访问页无 _nav / 任意路由直接访问）：隐藏系统布局，仅渲染页面内容；
          全屏设计页不加边距，其余业务页面统一注入 16px 边距（见 fullscreenShowPadding） 
 -->
-    <div
-      v-else-if="isFullscreenContent"
-      class="h-full min-h-0 flex-1 overflow-y-auto"
-      :class="{ 'bg-layout': !themeStore.hasCustomBackground }"
-    >
-      <GlobalContent :show-padding="fullscreenShowPadding" />
+      <div
+        v-else-if="isFullscreenContent"
+        class="h-full min-h-0 flex-1 overflow-y-auto"
+        :class="{ 'bg-layout': !themeStore.hasCustomBackground }"
+      >
+        <GlobalContent :show-padding="fullscreenShowPadding" />
+      </div>
+
+      <!-- 正常 Tab 内导航：完整导航框架 -->
+      <AdminLayout
+        v-else
+        v-model:sider-collapse="appStore.siderCollapse"
+        :mode="layoutMode"
+        :scroll-el-id="LAYOUT_SCROLL_EL_ID"
+        :scroll-mode="themeStore.layout.scrollMode"
+        :is-mobile="appStore.isMobile"
+        :full-content="appStore.fullContent"
+        :fixed-top="themeStore.fixedHeaderAndTab"
+        :header-height="themeStore.header.height"
+        :tab-visible="themeStore.tab.visible"
+        :tab-height="themeStore.tab.height"
+        :content-class="appStore.contentXScrollable ? 'overflow-x-hidden' : ''"
+        :sider-visible="siderVisible"
+        :sider-width="siderWidth"
+        :sider-collapsed-width="siderCollapsedWidth"
+        :footer-visible="themeStore.footer.visible"
+        :footer-height="themeStore.footer.height"
+        :fixed-footer="themeStore.footer.fixed"
+        :right-footer="themeStore.footer.right"
+      >
+        <template #header>
+          <GlobalHeader v-bind="headerProps" />
+        </template>
+        <template #tab>
+          <GlobalTab />
+        </template>
+        <template #sider>
+          <GlobalSider />
+        </template>
+        <GlobalMenu />
+        <GlobalContent />
+        <ThemeDrawer />
+
+        <!-- IM 悬浮球：进入统一 IM（/wecom） -->
+        <ImFloatButton v-if="showImFloatButton" @click="openUnifiedIm" />
+
+        <template #footer>
+          <GlobalFooter />
+        </template>
+      </AdminLayout>
+
+      <!-- 悬浮组件全局渲染器：按已保存配置在所有生效页面上实时渲染悬浮球（含全屏/弹窗模式） -->
+      <FloatWidgetRenderer />
+      <!-- 20260818-右键菜单全局渲染器：按已保存配置在所有生效页面上实时渲染右键菜单按钮 -->
+      <ContextMenuRenderer />
     </div>
-
-    <!-- 正常 Tab 内导航：完整导航框架 -->
-    <AdminLayout
-      v-else
-      v-model:sider-collapse="appStore.siderCollapse"
-      :mode="layoutMode"
-      :scroll-el-id="LAYOUT_SCROLL_EL_ID"
-      :scroll-mode="themeStore.layout.scrollMode"
-      :is-mobile="appStore.isMobile"
-      :full-content="appStore.fullContent"
-      :fixed-top="themeStore.fixedHeaderAndTab"
-      :header-height="themeStore.header.height"
-      :tab-visible="themeStore.tab.visible"
-      :tab-height="themeStore.tab.height"
-      :content-class="appStore.contentXScrollable ? 'overflow-x-hidden' : ''"
-      :sider-visible="siderVisible"
-      :sider-width="siderWidth"
-      :sider-collapsed-width="siderCollapsedWidth"
-      :footer-visible="themeStore.footer.visible"
-      :footer-height="themeStore.footer.height"
-      :fixed-footer="themeStore.footer.fixed"
-      :right-footer="themeStore.footer.right"
-    >
-      <template #header>
-        <GlobalHeader v-bind="headerProps" />
-      </template>
-      <template #tab>
-        <GlobalTab />
-      </template>
-      <template #sider>
-        <GlobalSider />
-      </template>
-      <GlobalMenu />
-      <GlobalContent />
-      <ThemeDrawer />
-
-      <!-- IM 悬浮球：进入统一 IM（/wecom） -->
-      <ImFloatButton v-if="showImFloatButton" @click="openUnifiedIm" />
-
-      <template #footer>
-        <GlobalFooter />
-      </template>
-    </AdminLayout>
-
-    <!-- 悬浮组件全局渲染器：按已保存配置在所有生效页面上实时渲染悬浮球（含全屏/弹窗模式） -->
-    <FloatWidgetRenderer />
-    <!-- 20260818-右键菜单全局渲染器：按已保存配置在所有生效页面上实时渲染右键菜单按钮 -->
-    <ContextMenuRenderer />
-  </div>
+  </NConfigProvider>
 </template>
 
 <style lang="scss">

@@ -36,7 +36,7 @@ const props = withDefaults(defineProps<Props>(), {
   height: 300
 });
 
-const emit = defineEmits<{
+defineEmits<{
   (e: 'more', action: unknown): void;
 }>();
 
@@ -57,7 +57,7 @@ function handleClick(notice: Notice) {
 </script>
 
 <template>
-  <div class="notice-column-viewer">
+  <div class="notice-column-viewer" :style="{ width: width + 'px', height: height + 'px' }">
     <PanelHeader
       :title="config.title || '通知公告'"
       :show-title="config.showBuiltinTitle"

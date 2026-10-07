@@ -52,7 +52,6 @@ export interface AttrSectionMeta {
 export type AttrSectionId =
   | 'inspector' // ComponentInspector.vue：组件/实例
   | 'specific' // SpecificPanel.vue：类型特有属性（线型/形状参数/进度/表单/卡片/页签等）
-  | 'biz' // BizSpecificPanel.vue：业务组件配置（73 个 biz-* 类型共用）
   | 'link' // LinkPanel.vue：元素超链接（任意节点）
   | 'data' // DataPanel.vue：数据源/绑定/条件/校验（低代码）
   | 'text' // TextPanel.vue：文本排版
@@ -70,11 +69,12 @@ export type AttrSectionId =
  * 具体字段的读写仍由各自面板文件负责，二者不重复。
  * order：inspector → specific → data → text → … → style。
  * 20260923-chenweihua：补 sticky（文档 10 §9.1 / T28-07）；layoutGrid（P2-T31-01）；data（P2-T33-01）
+ * 20261007-chenweihua：移除 biz 分组。业务组件设置/标题表单项多，交互回归 design 弹窗
+ * （BizConfigDialog），不再挤在右栏外观 Tab。
  */
 export const ATTR_SECTIONS: readonly AttrSectionMeta[] = [
   { id: 'inspector', title: '组件实例', capabilities: [], order: 10, tier: 'common' },
   { id: 'specific', title: '组件属性', capabilities: [], order: 20, tier: 'common' },
-  { id: 'biz', title: '业务组件', capabilities: [], order: 22, tier: 'common', collapsedByDefault: true },
   { id: 'data', title: '数据', capabilities: ['bindable'], order: 25, tier: 'common', collapsedByDefault: true },
   { id: 'text', title: '文本', capabilities: ['textual'], order: 30, tier: 'specific' },
   { id: 'connector', title: '连线', capabilities: ['linear'], order: 40, tier: 'specific' },

@@ -49,9 +49,7 @@ const rootStyle = computed(() => ({
   background: props.config?.bgColor || '#ffffff'
 }));
 
-function handleClick(app: AppItem) {
-  void app;
-}
+function handleClick(_app: AppItem) {}
 function removeApp(index: number) {
   // 管理弹窗内移除仅本地演示，真实逻辑需接配置持久化
   if (index >= 0 && index < appList.value.length) {

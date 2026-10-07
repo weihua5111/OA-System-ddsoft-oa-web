@@ -136,7 +136,7 @@ async function onLogoUpload(e: Event) {
 
     <!-- 显示搜索 / 用户头像 -->
     <div class="bcfg-field">
-      <div class="bcfg-row" style="gap: 16px">
+      <div class="bcfg-row u-gap16">
         <label class="bcfg-check">
           <input
             type="checkbox"
@@ -177,7 +177,7 @@ async function onLogoUpload(e: Event) {
       </label>
       <template v-if="showLogo">
         <label class="menu-config-block__logo-upload">
-          <input type="file" accept="image/*" style="display: none" @change="onLogoUpload($event)" />
+          <input type="file" accept="image/*" class="is-hidden" @change="onLogoUpload($event)" />
           <span>上传 Logo</span>
         </label>
         <input
@@ -190,8 +190,8 @@ async function onLogoUpload(e: Event) {
             commit({ logoText });
           "
         />
-        <div class="bcfg-row" style="margin-top: 8px">
-          <span class="bcfg-label" style="margin: 0; flex-shrink: 0">文字颜色</span>
+        <div class="bcfg-row u-mt8">
+          <span class="bcfg-label u-m0 u-noshrink">文字颜色</span>
           <div class="bcfg-color">
             <input
               type="color"
@@ -287,5 +287,20 @@ async function onLogoUpload(e: Event) {
 }
 .mc-level-details > :not(summary) {
   padding: 10px;
+}
+.u-gap16 {
+  gap: 16px;
+}
+.u-mt8 {
+  margin-top: 8px;
+}
+.u-m0 {
+  margin: 0;
+}
+.u-noshrink {
+  flex-shrink: 0;
+}
+.is-hidden {
+  display: none;
 }
 </style>

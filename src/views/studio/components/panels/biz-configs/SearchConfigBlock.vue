@@ -126,6 +126,7 @@ function onKeyword(i: number, val: string) {
           :class="{ 'is-active': styleId === s.id }"
           @click="onStyle(s.id)"
         >
+          <!-- eslint-disable-next-line vue/no-v-html -- s.svg 为本地静态 SVG 预览图标，非用户输入 -->
           <span class="search-config-block__style-svg" v-html="s.svg" />
           <span class="search-config-block__style-name">{{ s.name }}</span>
         </button>

@@ -208,7 +208,7 @@ const indicatorOptions = computed(() => {
       </label>
       <template v-if="showBrand">
         <label class="layout-config-block__logo-upload">
-          <input type="file" accept="image/*" style="display: none" @change="onLogoUpload($event)" />
+          <input type="file" accept="image/*" class="is-hidden" @change="onLogoUpload($event)" />
           <span>{{ brandLogoUrl ? '更换 Logo' : '上传 Logo' }}</span>
         </label>
         <input
@@ -221,8 +221,8 @@ const indicatorOptions = computed(() => {
             commitNav({ brandTitle });
           "
         />
-        <div class="bcfg-row" style="margin-top: 8px">
-          <span class="bcfg-label" style="margin: 0; flex-shrink: 0">标题字号</span>
+        <div class="bcfg-row u-mt8">
+          <span class="bcfg-label u-m0 u-noshrink">标题字号</span>
           <input
             type="number"
             class="bcfg-input"
@@ -252,8 +252,8 @@ const indicatorOptions = computed(() => {
         <option v-for="o in indicatorOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
       </select>
       <template v-if="indicatorStyle !== 'none'">
-        <div class="bcfg-row" style="margin-top: 8px">
-          <span class="bcfg-label" style="margin: 0; flex-shrink: 0">指示条颜色</span>
+        <div class="bcfg-row u-mt8">
+          <span class="bcfg-label u-m0 u-noshrink">指示条颜色</span>
           <div class="bcfg-color">
             <input
               type="color"
@@ -333,7 +333,7 @@ const indicatorOptions = computed(() => {
 
     <!-- 手风琴 / 触发方式 -->
     <div class="bcfg-field">
-      <div class="bcfg-row" style="gap: 16px">
+      <div class="bcfg-row u-gap16">
         <label class="bcfg-check">
           <input
             type="checkbox"
@@ -483,5 +483,20 @@ const indicatorOptions = computed(() => {
   font-size: 12px;
   font-weight: 500;
   color: #4b5563;
+}
+.u-mt8 {
+  margin-top: 8px;
+}
+.u-m0 {
+  margin: 0;
+}
+.u-noshrink {
+  flex-shrink: 0;
+}
+.u-gap16 {
+  gap: 16px;
+}
+.is-hidden {
+  display: none;
 }
 </style>

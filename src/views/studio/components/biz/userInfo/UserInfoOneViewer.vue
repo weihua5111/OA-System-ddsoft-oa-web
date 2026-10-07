@@ -11,6 +11,7 @@
  * 所有默认值通过 config 注入，fallback 为设计稿静态值
  */
 import { computed } from 'vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import Avatar from '../shared/Avatar.vue';
 
 interface UserInfoOneConfig {
@@ -84,14 +85,15 @@ const ACTIONS_FALLBACK = [
 const actions = computed(() => {
   const cfg = props.config?.quickActions;
   if (!cfg || cfg.length === 0) return ACTIONS_FALLBACK;
-  // 若外部只传 label/icon 字符串，则 fallback 用通用 icon
+  // 若外部只传 label/icon 字符串，则 fallback 用通用 icon；渲染前统一消毒
   return cfg.map(c => ({
     id: c.id,
     label: c.label,
-    iconSvg:
+    iconSvg: sanitizeRichTextHtml(
       c.icon ||
-      ACTIONS_FALLBACK.find(a => a.id === c.id)?.iconSvg ||
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>'
+        ACTIONS_FALLBACK.find(a => a.id === c.id)?.iconSvg ||
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>'
+    )
   }));
 });
 
@@ -139,6 +141,7 @@ function onAction(id: string) {
       <!-- 快捷操作 -->
       <div class="u1__actions">
         <button v-for="a in actions" :key="a.id" type="button" class="u1__btn" @click="onAction(a.id)">
+          <!-- eslint-disable-next-line vue/no-v-html -- iconSvg 已在 actions 数据层消毒，无 XSS 风险 -->
           <span class="u1__btn-icon" v-html="a.iconSvg" />
           <span>{{ a.label }}</span>
         </button>

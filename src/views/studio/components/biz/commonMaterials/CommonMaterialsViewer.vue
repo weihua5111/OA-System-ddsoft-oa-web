@@ -137,7 +137,12 @@ const defaultList: MaterialItemData[] = [
 ];
 
 const current = ref(1);
-const viewMode = ref<'list' | 'grid'>(props.config.view === 'grid' ? 'grid' : 'list');
+const viewMode = ref<'list' | 'grid'>(initialViewMode());
+
+/** 视图初始值取自 config（grid 才用宫格，其余走列表）；切换由用户交互写入本地状态 */
+function initialViewMode(): 'list' | 'grid' {
+  return props.config.view === 'grid' ? 'grid' : 'list';
+}
 const pageSize = computed(() => props.config.pageSize || 8);
 const list = computed(() => {
   const custom = props.config.list;

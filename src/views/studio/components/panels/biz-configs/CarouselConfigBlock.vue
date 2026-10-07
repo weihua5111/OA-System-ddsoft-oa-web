@@ -193,6 +193,7 @@ function onFlag(key: 'showIndicators' | 'showArrows' | 'loop', checked: boolean)
           :class="{ 'is-active': styleId === s.id }"
           @click="onStyle(s.id)"
         >
+          <!-- eslint-disable-next-line vue/no-v-html -- s.svg 为本地静态 SVG 预览图标，非用户输入 -->
           <span class="carousel-config-block__style-svg" v-html="s.svg" />
           <span class="carousel-config-block__style-name">{{ s.name }}</span>
         </button>
@@ -231,7 +232,7 @@ function onFlag(key: 'showIndicators' | 'showArrows' | 'loop', checked: boolean)
           </div>
         </div>
         <label class="carousel-config-block__upload">
-          <input type="file" accept="image/*" multiple style="display: none" @change="onUpload($event)" />
+          <input type="file" accept="image/*" multiple class="is-hidden" @change="onUpload($event)" />
           <span>+ 上传图片</span>
         </label>
       </div>
@@ -244,8 +245,8 @@ function onFlag(key: 'showIndicators' | 'showArrows' | 'loop', checked: boolean)
         <span>自动播放</span>
       </label>
       <template v-if="autoPlay">
-        <div class="bcfg-row" style="margin-top: 8px">
-          <span class="bcfg-label" style="margin: 0; flex-shrink: 0">显示时间</span>
+        <div class="bcfg-row u-mt8">
+          <span class="bcfg-label u-m0 u-noshrink">显示时间</span>
           <input
             type="number"
             class="bcfg-input"
@@ -255,10 +256,10 @@ function onFlag(key: 'showIndicators' | 'showArrows' | 'loop', checked: boolean)
             step="0.5"
             @input="onDisplayTime(Number(($event.target as HTMLInputElement).value) || 3)"
           />
-          <span class="bcfg-hint" style="margin: 0">秒</span>
+          <span class="bcfg-hint u-m0">秒</span>
         </div>
-        <div class="bcfg-row" style="margin-top: 8px">
-          <span class="bcfg-label" style="margin: 0; flex-shrink: 0">切换速度</span>
+        <div class="bcfg-row u-mt8">
+          <span class="bcfg-label u-m0 u-noshrink">切换速度</span>
           <input
             type="number"
             class="bcfg-input"
@@ -268,7 +269,7 @@ function onFlag(key: 'showIndicators' | 'showArrows' | 'loop', checked: boolean)
             step="0.1"
             @input="onTransitionSpeed(Number(($event.target as HTMLInputElement).value) || 0.8)"
           />
-          <span class="bcfg-hint" style="margin: 0">秒</span>
+          <span class="bcfg-hint u-m0">秒</span>
         </div>
       </template>
     </div>
@@ -285,13 +286,13 @@ function onFlag(key: 'showIndicators' | 'showArrows' | 'loop', checked: boolean)
           max="10"
           @input="onGridColumns(Number(($event.target as HTMLInputElement).value) || 4)"
         />
-        <span class="bcfg-hint" style="margin: 0">列</span>
+        <span class="bcfg-hint u-m0">列</span>
       </div>
     </div>
 
     <!-- 指示器 / 箭头 / 循环 -->
     <div v-if="styleId === 'carousel'" class="bcfg-field">
-      <div class="bcfg-row" style="gap: 16px">
+      <div class="bcfg-row u-gap16">
         <label class="bcfg-check">
           <input
             type="checkbox"
@@ -410,5 +411,20 @@ function onFlag(key: 'showIndicators' | 'showArrows' | 'loop', checked: boolean)
   border: 1px dashed #93c5fd;
   border-radius: 6px;
   cursor: pointer;
+}
+.u-mt8 {
+  margin-top: 8px;
+}
+.u-m0 {
+  margin: 0;
+}
+.u-noshrink {
+  flex-shrink: 0;
+}
+.u-gap16 {
+  gap: 16px;
+}
+.is-hidden {
+  display: none;
 }
 </style>

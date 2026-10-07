@@ -10,6 +10,7 @@
  * 对标 design/editor：问候语按时段 + 实时时钟每秒刷新 + 日期 + 天气 + 6 宫格
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import Avatar from '../shared/Avatar.vue';
 
 interface QuickItem {
@@ -18,6 +19,8 @@ interface QuickItem {
   icon: string; // svg path d
   bgColor: string;
   count: number;
+  /** 渲染用 SVG（数据层消毒后由 quickItems 注入） */
+  iconSvg?: string;
 }
 
 interface UserInfoTwoConfig {
@@ -80,8 +83,6 @@ const greetingText = computed(() => {
   return '晚上好';
 });
 
-const dateText = computed(() => props.config?.date || currentDate.value);
-
 /* ---------- 天气 ---------- */
 const weatherIcon = computed(() => props.config?.weather?.icon || '☀️');
 const weatherTemp = computed(() => props.config?.weather?.temperature || '26°C');
@@ -111,9 +112,12 @@ const DEFAULT_ITEMS: QuickItem[] = [
 const quickItems = computed(() => {
   const cfg = props.config?.quickItems;
   if (!cfg || cfg.length === 0) return DEFAULT_ITEMS;
+  // 图标可能来自外部配置，渲染前统一消毒
   return cfg.map(c => ({
     ...c,
-    iconSvg: ICONS[c.icon] || c.icon || '<svg viewBox="0 0 24 24"/><circle cx="12" cy="12" r="10"/></svg>'
+    iconSvg: sanitizeRichTextHtml(
+      ICONS[c.icon] || c.icon || '<svg viewBox="0 0 24 24"/><circle cx="12" cy="12" r="10"/></svg>'
+    )
   }));
 });
 
@@ -150,6 +154,7 @@ function onClick(id: string) {
       <div class="u2__grid">
         <button v-for="item in quickItems" :key="item.id" type="button" class="u2__cell" @click="onClick(item.id)">
           <div class="u2__icon" :style="{ background: item.bgColor }">
+            <!-- eslint-disable-next-line vue/no-v-html -- iconSvg 已在 quickItems 数据层消毒，无 XSS 风险 -->
             <span v-html="item.iconSvg" />
           </div>
           <span class="u2__label">{{ item.label }}</span>

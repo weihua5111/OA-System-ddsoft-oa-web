@@ -142,7 +142,7 @@ function emitLayout() {
           placeholder="列数"
           @input="onColumns(Number(($event.target as HTMLInputElement).value) || 3)"
         />
-        <span class="bcfg-hint" style="margin: 0">列</span>
+        <span class="bcfg-hint u-m0">列</span>
         <input
           type="number"
           class="bcfg-input"
@@ -152,7 +152,7 @@ function emitLayout() {
           placeholder="行数"
           @input="onRows(Number(($event.target as HTMLInputElement).value) || 4)"
         />
-        <span class="bcfg-hint" style="margin: 0">行/页</span>
+        <span class="bcfg-hint u-m0">行/页</span>
       </div>
     </div>
 
@@ -178,7 +178,7 @@ function emitLayout() {
           </span>
         </div>
         <label class="folder-config-block__upload">
-          <input type="file" multiple style="display: none" @change="onFileUpload($event, i)" />
+          <input type="file" multiple class="is-hidden" @change="onFileUpload($event, i)" />
           <span>上传文件到「{{ f.name || '未命名' }}」</span>
         </label>
       </div>

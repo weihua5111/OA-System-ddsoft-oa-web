@@ -41,7 +41,7 @@ const props = withDefaults(defineProps<Props>(), {
   height: 400
 });
 
-const emit = defineEmits<{
+defineEmits<{
   (e: 'more', action: unknown): void;
 }>();
 

@@ -162,6 +162,7 @@ async function onLogoFile(ev: Event) {
   try {
     commit('logoUrl', await uploadAsset(file));
   } catch (e) {
+    // eslint-disable-next-line no-console -- 配置面板文件上传失败需输出调试信息
     console.error('[BanShiTong] Logo 上传失败', e);
   } finally {
     busy.value = false;
@@ -177,6 +178,7 @@ async function onBgFile(ev: Event) {
   try {
     commitHero({ type: 'image', imageUrl: await uploadAsset(file) });
   } catch (e) {
+    // eslint-disable-next-line no-console -- 配置面板文件上传失败需输出调试信息
     console.error('[BanShiTong] 背景图上传失败', e);
   } finally {
     busy.value = false;

@@ -37,10 +37,8 @@ const showUser = computed(() => props.config.showUser ?? true);
 
 const bannerStyle = computed(() => {
   const g = props.config.gradient;
-  if (g) {
-    return { background: `linear-gradient(135deg, ${g.from}, ${g.to})` };
-  }
-  return { background: '#3b82f6' };
+  const background = g ? `linear-gradient(135deg, ${g.from}, ${g.to})` : '#3b82f6';
+  return { width: `${props.width}px`, height: `${props.height}px`, background };
 });
 </script>
 

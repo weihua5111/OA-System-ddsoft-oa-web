@@ -42,7 +42,7 @@ function handleImgError(e: Event) {
 </script>
 
 <template>
-  <div class="carousel-banner-viewer">
+  <div class="carousel-banner-viewer" :style="{ width: width + 'px', height: height + 'px' }">
     <CarouselBase :slides="bannerSlides" :interval="interval" :show-arrows="true" :show-indicators="true" :loop="true">
       <template #default="{ slide }">
         <div class="carousel-banner-viewer__slide" :style="slide.gradient ? { background: slide.gradient } : {}">

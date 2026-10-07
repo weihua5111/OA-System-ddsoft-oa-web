@@ -43,15 +43,22 @@ export const usePortalStore = defineStore('reservation-portal', () => {
     const root = document.documentElement;
     if (!c) return;
 
-    const tokens = c.colorTokens ?? {};
+    // colorTokens 是自由 JSON 包：对 primary/accent/text/border 等做「别名容错」，
+    // 否则种子脚本写 textColor/borderColor、前端读 text/border 会错位（D-2 审计发现的真 bug）。
+    const t = (c.colorTokens ?? {}) as Record<string, string>;
+    const primary = t.primary ?? t.brandColor ?? c.brandColor;
+    const accent = t.accent ?? t.accentColor ?? c.accentColor;
+    const sidebarBg = t.sidebarBg ?? t.sideBg;
+    const textColor = t.text ?? t.textColor;
+    const border = t.border ?? t.borderColor;
     const setVar = (name: string, value?: string) => {
       if (value) root.style.setProperty(name, value);
     };
-    setVar('--rsv-primary', tokens.primary ?? c.brandColor);
-    setVar('--rsv-accent', tokens.accent ?? c.accentColor);
-    setVar('--rsv-sidebar-bg', tokens.sidebarBg);
-    setVar('--rsv-text', tokens.text ?? '#0F172A');
-    setVar('--rsv-border', tokens.border ?? '#E8ECF2');
+    setVar('--rsv-primary', primary);
+    setVar('--rsv-accent', accent);
+    setVar('--rsv-sidebar-bg', sidebarBg);
+    setVar('--rsv-text', textColor ?? '#0F172A');
+    setVar('--rsv-border', border ?? '#E8ECF2');
     // 圆角与行密度只允许两个档位，不开放自由值，避免排版失控
     setVar('--rsv-radius', c.radiusStyle === 'rounded' ? '8px' : '4px');
     setVar('--rsv-row-h', c.density === 'compact' ? '36px' : '44px');

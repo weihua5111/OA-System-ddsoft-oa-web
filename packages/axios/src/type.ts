@@ -83,6 +83,8 @@ export type MappedType<R extends ResponseType, JsonType = any> = R extends keyof
 
 export type CustomAxiosRequestConfig<R extends ResponseType = 'json'> = Omit<AxiosRequestConfig, 'responseType'> & {
   responseType?: R;
+  /** 是否跳过全局错误提示，由调用方自行处理 */
+  skipGlobalError?: boolean;
 };
 
 export interface RequestInstanceCommon<State extends Record<string, unknown>> {

@@ -403,5 +403,54 @@ declare namespace Api {
       slotTime?: string;
       credential?: Credential;
     }
+
+    /** 周期预约提交结果（P3-4，对齐后端 RecurringSubmitResultVO） */
+    interface RecurringSubmitResult {
+      /** 成功创建的子单主键列表 */
+      childOrderIds: string[];
+      /** 被跳过的期次及原因（skipConflict=false 整批失败时为空列表） */
+      skipped: Array<{ date: string; reason: string }>;
+    }
+
+    /** 流程模板（P2：步骤级超时/执行人配置） */
+    interface FlowTemplate {
+      id: string;
+      name: string;
+      code: string;
+      version?: number;
+      status?: string;
+      createTime?: string;
+      updateTime?: string;
+    }
+
+    /** 流程步骤（step_key 决定对应 need_* 开关） */
+    interface FlowStep {
+      id?: string;
+      templateId?: string;
+      stepNo: number;
+      stepKey:
+        | 'accept'
+        | 'dispatch'
+        | 'provider_confirm'
+        | 'applicant_confirm'
+        | 'service_form'
+        | 'start'
+        | 'finish'
+        | 'result_confirm'
+        | 'review';
+      enabled?: '0' | '1';
+      autoSkip?: '0' | '1';
+      executorType: 'applicant' | 'provider' | 'admin' | 'auto';
+      timeoutMinutes?: number;
+      sort?: number;
+    }
+
+    /** 资源标签（技能/区域/等级，派单能力匹配主数据） */
+    interface ResourceTag {
+      id?: string;
+      resourceId?: string;
+      tagType: 'skill' | 'region' | 'level' | string;
+      tagValue: string;
+    }
   }
 }

@@ -207,11 +207,11 @@ import { wrapCached } from '../../core/text/wrapCached';
 import { readTextRuns, resolveSpanVisual, textToSegments } from '../../core/text/runs';
 import { resolveNodeTextStyle } from '../../core/text/styles';
 import { useDocumentStore } from '../../stores/document';
-import { useUiStore } from '../../stores/ui';
 import { confirmStudioDanger } from '../../core/confirmDanger';
 import type { DragPayload } from '../../composables/useBatchDrag';
 import type { ComponentSchema, VectorNode } from '../../types/schema';
 import BusinessContainerViewer from '../../components/biz/businessContainer/BusinessContainerViewer.vue';
+import BizConfigDialog from '../../components/BizConfigDialog.vue';
 import type { BusinessComponentConfig } from '../../types/business';
 import { nodeRegistry } from './nodeRegistry';
 
@@ -303,6 +303,10 @@ const isDragging = ref(false);
 const showBizToolbar = ref(false);
 const bizToolbarHover = ref(false);
 
+// 2026-10-07 chenweihua：业务容器「设置/标题」弹窗状态（恢复 design 交互）
+const showBizConfigDialog = ref(false);
+const bizDialogTab = ref<'settings' | 'title'>('settings');
+
 /** 鼠标进入节点根：显示工具条 */
 function handlePointerEnter() {
   if (isBizNode()) showBizToolbar.value = true;
@@ -324,17 +328,21 @@ function onBizToolbarLeave() {
 }
 
 function onBizSettings() {
-  // 选中当前节点并展开右侧面板
+  // 2026-10-07 chenweihua：恢复 design 弹窗交互，「设置」打开 BizConfigDialog 设置 Tab，不再驱动右栏
   emit('select', props.node.id, false);
-  const ui = useUiStore();
-  if (ui.rightCollapsed) ui.toggleRightCollapse();
-  // 右面板自动切到 appearance Tab（BizSpecificPanel 在 appearance 下）
+  bizDialogTab.value = 'settings';
+  nextTick(() => {
+    showBizConfigDialog.value = true;
+  });
 }
 
 function onBizTitle() {
+  // 2026-10-07 chenweihua：恢复 design 弹窗交互，「标题」打开 BizConfigDialog 标题 Tab，不再驱动右栏
   emit('select', props.node.id, false);
-  const ui = useUiStore();
-  if (ui.rightCollapsed) ui.toggleRightCollapse();
+  bizDialogTab.value = 'title';
+  nextTick(() => {
+    showBizConfigDialog.value = true;
+  });
 }
 
 function onBizDelete() {
@@ -3466,6 +3474,13 @@ function onListSubEnter(index: number) {
       <button type="button" class="studio-node__biz-btn" @click.stop="onBizTitle">标题</button>
       <button type="button" class="studio-node__biz-btn is-danger" @click.stop="onBizDelete">删除</button>
     </div>
+    <!-- 2026-10-07 chenweihua：设置/标题弹窗（Teleport 到 body，层级最高） -->
+    <BizConfigDialog
+      v-if="showBizConfigDialog"
+      :node-id="props.node.id"
+      :initial-tab="bizDialogTab"
+      @close="showBizConfigDialog = false"
+    />
   </ESDrager>
 </template>
 

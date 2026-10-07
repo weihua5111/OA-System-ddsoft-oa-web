@@ -56,12 +56,8 @@ const rootStyle = computed(() => ({
   background: props.config?.bgColor || '#ffffff'
 }));
 
-function handleClick(topic: Topic) {
-  void topic;
-}
-function handleMoreClick(action: MoreAction) {
-  void action;
-}
+function handleClick(_topic: Topic) {}
+function handleMoreClick(_action: MoreAction) {}
 </script>
 
 <template>

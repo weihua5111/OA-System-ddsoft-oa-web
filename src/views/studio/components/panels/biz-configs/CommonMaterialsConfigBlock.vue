@@ -12,6 +12,7 @@ import { DEFAULT_MATERIALS, materialIdsToList, materialOptions } from './workben
 const props = defineProps<{ config: BusinessComponentConfig }>();
 const emit = defineEmits<{ (e: 'commit', patch: Record<string, unknown>): void }>();
 
+// eslint-disable-next-line vue/no-setup-props-reactivity-loss -- 配置面板初始快照，后续通过 watch 同步 props 变更
 const ids = ref<number[]>(normalizeIds((props.config as Record<string, unknown>).materials));
 const view = computed(() => ((props.config as Record<string, unknown>).materialView as string) || 'list');
 

@@ -9,7 +9,7 @@
   4. 性能优先：字段级 diff，只提交变更项
 -->
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useDocumentStore, useSelectionStore } from '../../stores';
 import type { BusinessComponentConfig, BusinessContentType } from '../../types/business';
 // 2026-10-06 chenweihua-组件专属设置块（单一职责：每个组件一个独立设置块）
@@ -21,7 +21,8 @@ import AppConfigBlock from './biz-configs/AppConfigBlock.vue';
 import FolderConfigBlock from './biz-configs/FolderConfigBlock.vue';
 import MenuConfigBlock from './biz-configs/MenuConfigBlock.vue';
 import LayoutContainerConfigBlock from './biz-configs/LayoutContainerConfigBlock.vue';
-import TitleConfigBlock from './biz-configs/TitleConfigBlock.vue';
+// 2026-10-07 chenweihua: TitleConfigBlock 已从 BizSpecificPanel 移除，
+// 标题配置由 BizConfigDialog「标题」Tab 独立承载，不再依赖 showTitleBlock 控制显隐。
 // 2026-10-06 chenweihua-批次1：8 个 workbench 卡片配置块
 import CarouselBannerConfigBlock from './biz-configs/CarouselBannerConfigBlock.vue';
 import SolidBannerConfigBlock from './biz-configs/SolidBannerConfigBlock.vue';
@@ -159,8 +160,6 @@ const DISPLAY_MODES = [
 ] as const;
 
 // ========== 本地编辑状态（防抖提交） ==========
-const title = ref(firstConfig.value.title ?? '');
-const showBuiltinTitle = ref(firstConfig.value.showBuiltinTitle ?? true);
 const displayMode = ref(firstConfig.value.displayMode ?? 'default');
 const dataSourceType = ref(firstConfig.value.dataSource?.type ?? 'static');
 const apiUrl = ref(firstConfig.value.dataSource?.apiUrl ?? '');
@@ -173,18 +172,6 @@ function commit(patch: Partial<BusinessComponentConfig>) {
   document.setNodeProps(nodeIds.value, {
     config: { ...firstConfig.value, ...patch }
   });
-}
-
-/** 标题变更 */
-function onTitleChange(val: string) {
-  title.value = val;
-  commit({ title: val });
-}
-
-/** 显示内置标题变更 */
-function onShowTitleChange(val: boolean) {
-  showBuiltinTitle.value = val;
-  commit({ showBuiltinTitle: val });
 }
 
 /** 显示模式变更 */
@@ -242,40 +229,18 @@ function onSqlDatasetChange(val: string) {
   });
 }
 
-/** 更多按钮配置 */
-const moreEnabled = ref(firstConfig.value.builtinMore?.enabled ?? false);
-const moreText = ref(firstConfig.value.builtinMore?.text ?? '更多');
-const moreUrl = ref(firstConfig.value.builtinMore?.url ?? '');
-
-function onMoreEnabledChange(val: boolean) {
-  moreEnabled.value = val;
-  commit({
-    builtinMore: {
-      ...firstConfig.value.builtinMore,
-      enabled: val
-    }
-  });
-}
-
-function onMoreTextChange(val: string) {
-  moreText.value = val;
-  commit({
-    builtinMore: {
-      ...firstConfig.value.builtinMore,
-      text: val
-    }
-  });
-}
-
-function onMoreUrlChange(val: string) {
-  moreUrl.value = val;
-  commit({
-    builtinMore: {
-      ...firstConfig.value.builtinMore,
-      url: val
-    }
-  });
-}
+/** 2026-10-07 chenweihua：当选中节点变化时同步本地编辑状态 */
+watch(
+  firstConfig,
+  cfg => {
+    displayMode.value = cfg.displayMode ?? 'default';
+    dataSourceType.value = cfg.dataSource?.type ?? 'static';
+    apiUrl.value = cfg.dataSource?.apiUrl ?? '';
+    apiMethod.value = cfg.dataSource?.apiMethod ?? 'GET';
+    sqlDatasetId.value = cfg.dataSource?.sqlDatasetId ?? '';
+  },
+  { immediate: false }
+);
 
 // ========== 组件专属设置块分发（2026-10-06 chenweihua） ==========
 
@@ -309,54 +274,6 @@ function patchConfig(patch: Record<string, unknown>) {
           <span>{{ opt.label }}</span>
         </label>
       </div>
-    </div>
-
-    <!-- 标题配置 -->
-    <div class="studio-biz-panel__field">
-      <label class="studio-biz-panel__check">
-        <input
-          type="checkbox"
-          :checked="showBuiltinTitle"
-          @change="onShowTitleChange(($event.target as HTMLInputElement).checked)"
-        />
-        <span>显示标题</span>
-      </label>
-      <input
-        v-if="showBuiltinTitle"
-        type="text"
-        class="studio-biz-panel__input"
-        :value="title"
-        placeholder="标题文本"
-        @input="onTitleChange(($event.target as HTMLInputElement).value)"
-      />
-    </div>
-
-    <!-- 更多按钮 -->
-    <div class="studio-biz-panel__field">
-      <label class="studio-biz-panel__check">
-        <input
-          type="checkbox"
-          :checked="moreEnabled"
-          @change="onMoreEnabledChange(($event.target as HTMLInputElement).checked)"
-        />
-        <span>更多按钮</span>
-      </label>
-      <template v-if="moreEnabled">
-        <input
-          type="text"
-          class="studio-biz-panel__input"
-          :value="moreText"
-          placeholder="按钮文本"
-          @input="onMoreTextChange(($event.target as HTMLInputElement).value)"
-        />
-        <input
-          type="text"
-          class="studio-biz-panel__input"
-          :value="moreUrl"
-          placeholder="跳转链接"
-          @input="onMoreUrlChange(($event.target as HTMLInputElement).value)"
-        />
-      </template>
     </div>
 
     <!-- 数据源 -->
@@ -468,9 +385,6 @@ function patchConfig(patch: Record<string, unknown>) {
       <MindMapConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
     <!-- 其余业务组件暂无专属设置块，仅展示通用块 -->
-
-    <!-- 通用标题栏高级配置（所有组件共享） -->
-    <TitleConfigBlock :config="firstConfig" @commit="patchConfig" />
   </section>
 </template>
 

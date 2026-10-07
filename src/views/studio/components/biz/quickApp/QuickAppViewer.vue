@@ -10,6 +10,7 @@
  * 应用数据走 config.appList，无则展示默认 mock
  */
 import { computed } from 'vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import PanelHeader from '../shared/PanelHeader.vue';
 
 interface QuickApp {
@@ -61,7 +62,9 @@ const moreConfig = computed(() => ({
 
 const visibleApps = computed(() => {
   const list = props.config?.appList;
-  return Array.isArray(list) && list.length ? list : defaultApps;
+  const apps = Array.isArray(list) && list.length ? list : defaultApps;
+  // 图标为可配置 HTML，渲染前统一消毒，避免 XSS
+  return apps.map(a => ({ ...a, icon: sanitizeRichTextHtml(a.icon) }));
 });
 
 const rootStyle = computed(() => ({
@@ -84,6 +87,7 @@ function handleAppClick(app: QuickApp) {
     <div class="qa__grid">
       <button v-for="app in visibleApps" :key="app.id" type="button" class="qa__item" @click="handleAppClick(app)">
         <span class="qa__icon" :style="{ background: app.color || '#f3f1fa', color: app.iconColor || '#4a33b8' }">
+          <!-- eslint-disable-next-line vue/no-v-html -- icon 已在 visibleApps 数据层消毒，无 XSS 风险 -->
           <span v-if="app.icon" class="qa__icon-inner" v-html="app.icon" />
           <span v-else>{{ app.name.charAt(0) }}</span>
         </span>

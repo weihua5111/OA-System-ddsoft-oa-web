@@ -84,7 +84,7 @@ async function loadMenu() {
     })
   );
   loading.value = false;
-  if (!ok || res == null) return;
+  if (!ok || res === null || res === undefined) return;
 
   const tree = buildMenuTree(extractMenuList((res as any)?.data ?? res));
   menuTree.value = tree;
@@ -145,7 +145,7 @@ onBeforeUnmount(() => guard.abort());
 </script>
 
 <template>
-  <div class="menu-viewer" :class="`menu-viewer--${mode}`">
+  <div class="menu-viewer" :class="`menu-viewer--${mode}`" :style="{ width: width + 'px', height: height + 'px' }">
     <!-- 左侧布局 -->
     <div v-if="mode === 'left'" class="menu-viewer__aside">
       <div v-if="showSearch" class="menu-viewer__search">

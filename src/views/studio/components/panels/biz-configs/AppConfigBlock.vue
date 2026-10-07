@@ -156,7 +156,7 @@ function emitApps() {
           max="10"
           @input="onItemsPerRow(Number(($event.target as HTMLInputElement).value) || 5)"
         />
-        <span class="bcfg-hint" style="margin: 0">个</span>
+        <span class="bcfg-hint u-m0">个</span>
       </div>
     </div>
 
@@ -169,7 +169,7 @@ function emitApps() {
             <label class="app-config-block__app-icon">
               <img v-if="app.icon" :src="app.icon" alt="" />
               <span v-else>图标</span>
-              <input type="file" accept="image/*" style="display: none" @change="onAppIcon($event, i)" />
+              <input type="file" accept="image/*" class="is-hidden" @change="onAppIcon($event, i)" />
             </label>
             <input
               type="text"
@@ -235,5 +235,11 @@ function emitApps() {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.u-m0 {
+  margin: 0;
+}
+.is-hidden {
+  display: none;
 }
 </style>

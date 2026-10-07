@@ -11,7 +11,8 @@ const props = withDefaults(defineProps<Props>(), {
   mode: 'vertical',
   trigger: 'hover',
   indent: 0,
-  indicatorStyle: 'none'
+  indicatorStyle: 'none',
+  indicatorColor: ''
 });
 
 const emit = defineEmits<{
@@ -65,10 +66,11 @@ const indicatorClass = () =>
 
 <template>
   <div class="lmt-root" :class="`lmt-root--${mode}`">
-    <template v-for="node in items" :key="node.id">
+    <template v-for="node in items">
       <!-- 有子级：分组节点 -->
       <div
         v-if="node.children && node.children.length"
+        :key="node.id"
         class="lmt lmt--group"
         :class="[`lmt--${mode}`, indicatorClass(), { 'lmt--open': isOpen(node.id), 'is-active': activeId === node.id }]"
         :style="{ '--lmt-ind': indicatorColor || 'var(--lc-active-color, #2563eb)', '--lmt-pad': padLeft() }"
@@ -123,6 +125,7 @@ const indicatorClass = () =>
       <!-- 叶子节点 -->
       <div
         v-else
+        :key="node.id"
         class="lmt lmt--leaf"
         :class="[`lmt--${mode}`, indicatorClass(), { 'is-active': activeId === node.id }]"
         :style="{ '--lmt-ind': indicatorColor || 'var(--lc-active-color, #2563eb)', '--lmt-pad': padLeft() }"

@@ -18,36 +18,46 @@ withDefaults(
 const authStore = useAuthStore();
 const avatarBroken = ref(false);
 const dropdownOpen = ref(false);
+const confirmLogout = ref(false);
 
-/** 预览态兜底：读本地 SSO / 用户缓存 */
-function readFallbackUser(): { name: string; avatar: string } {
-  const out = { name: '', avatar: '' };
+/** 解析本地 SSO 缓存（返回其中的昵称与头像） */
+function readSsoUser(): { name: string; avatar: string } {
   try {
-    const ssoRaw = localStorage.getItem('sso_user') || localStorage.getItem('sso_user_info');
-    if (ssoRaw) {
-      const u = JSON.parse(ssoRaw);
-      out.name = String(u?.nickName || u?.name || u?.username || '').trim();
-      out.avatar = String(u?.avatar || u?.photo || '').trim();
-    }
+    const raw = localStorage.getItem('sso_user') || localStorage.getItem('sso_user_info');
+    if (!raw) return { name: '', avatar: '' };
+    const u = JSON.parse(raw);
+    return {
+      name: String(u?.nickName || u?.name || u?.username || '').trim(),
+      avatar: String(u?.avatar || u?.photo || '').trim()
+    };
   } catch {
-    /* 忽略损坏缓存 */
+    return { name: '', avatar: '' };
   }
-  if (out.name && out.avatar) return out;
+}
+
+/** 解析本地 OA 用户缓存（补全 SSO 缺失的昵称与头像） */
+function readOaUser(): { name: string; avatar: string } {
   try {
     const raw = localStorage.getItem('pro__USER_INFO');
-    if (!raw) return out;
+    if (!raw) return { name: '', avatar: '' };
     const parsed = JSON.parse(raw);
     const data = parsed?.value || parsed;
-    if (!out.name) out.name = String(data?.name || data?.nickName || '').trim();
-    if (!out.avatar) {
-      let avatar = String(data?.photo || data?.avatar || '').trim();
-      if (avatar.startsWith('/')) avatar = `${window.location.protocol}//${window.location.host}/api${avatar}`;
-      out.avatar = avatar;
-    }
+    let avatar = String(data?.photo || data?.avatar || '').trim();
+    if (avatar.startsWith('/')) avatar = `${window.location.protocol}//${window.location.host}/api${avatar}`;
+    return {
+      name: String(data?.name || data?.nickName || '').trim(),
+      avatar
+    };
   } catch {
-    /* 忽略损坏缓存 */
+    return { name: '', avatar: '' };
   }
-  return out;
+}
+
+/** 预览态兜底：合并 SSO / OA 两级本地缓存 */
+function readFallbackUser(): { name: string; avatar: string } {
+  const sso = readSsoUser();
+  const oa = readOaUser();
+  return { name: sso.name || oa.name || '', avatar: sso.avatar || oa.avatar || '' };
 }
 
 const user = computed(() => (authStore.userInfo?.user || {}) as Record<string, unknown>);
@@ -75,15 +85,21 @@ function onAvatarError() {
 
 function toggleDropdown() {
   dropdownOpen.value = !dropdownOpen.value;
+  confirmLogout.value = false;
 }
 
+/** 两段式退出确认：首次点击进入待确认态，再次点击执行退出 */
 async function onLogout() {
+  if (!confirmLogout.value) {
+    confirmLogout.value = true;
+    return;
+  }
   dropdownOpen.value = false;
-  // 零依赖确认交互，避免引入 element-plus 懒加载链
-  if (!window.confirm('确定退出系统吗？')) return;
+  confirmLogout.value = false;
   try {
     await authStore.logout();
   } catch (e) {
+    // eslint-disable-next-line no-console
     console.error('[LayoutNavUser] logout failed', e);
     window.location.href = `${window.location.protocol}//${window.location.host}/user/login`;
   }
@@ -91,6 +107,7 @@ async function onLogout() {
 
 function onDocClick() {
   dropdownOpen.value = false;
+  confirmLogout.value = false;
 }
 
 onMounted(() => document.addEventListener('click', onDocClick));
@@ -109,7 +126,9 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
     </button>
 
     <div v-if="dropdownOpen" class="lnu__menu" :class="{ 'lnu__menu--side': side }">
-      <button type="button" class="lnu__item" @click="onLogout">退出系统</button>
+      <button type="button" class="lnu__item" :class="{ 'is-logout': confirmLogout }" @click="onLogout">
+        {{ confirmLogout ? '确认退出？' : '退出系统' }}
+      </button>
     </div>
   </div>
 </template>

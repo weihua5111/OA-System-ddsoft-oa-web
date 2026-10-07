@@ -81,9 +81,14 @@ export function confirmOrder(id: string) {
   });
 }
 
-/** 周期预约提交，返回子单 id 列表 + 失败原因由后端聚合 */
+/**
+ * 周期预约提交。
+ * 20261007-chenweihua（P3-4 契约对齐）：后端返回 RecurringSubmitResultVO
+ * （childOrderIds + skipped 跳过原因），与旧 string[] 不兼容——被跳过的期次
+ * 必须让用户看到「哪几期没约上、为什么」，否则约了一半还以为是全成功。
+ */
 export function submitRecurringOrder(data: Record<string, unknown>) {
-  return request<string[]>({
+  return request<Api.Reservation.RecurringSubmitResult>({
     url: '/reservation/recurring/submit',
     method: 'post',
     data

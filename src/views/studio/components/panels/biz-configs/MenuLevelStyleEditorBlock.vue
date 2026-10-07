@@ -64,6 +64,7 @@ function normalize(val: Partial<MenuLevelStyle>): MenuLevelStyle {
   return s;
 }
 
+// eslint-disable-next-line vue/no-setup-props-reactivity-loss -- 编辑器初始快照，后续通过 watch 同步 v-model 变更
 const local = ref<MenuLevelStyle>(normalize(props.modelValue));
 
 watch(
@@ -121,8 +122,8 @@ const dirOptions = [
         </label>
       </div>
       <template v-if="local.defaultBackground.mode === 'custom'">
-        <div class="bcfg-row" style="margin-top: 6px">
-          <span class="bcfg-label" style="margin: 0; flex-shrink: 0">类型</span>
+        <div class="bcfg-row u-mt6">
+          <span class="bcfg-label u-m0 u-noshrink">类型</span>
           <select
             class="bcfg-select"
             :value="local.defaultBackground.type || 'solid'"
@@ -133,8 +134,8 @@ const dirOptions = [
           </select>
         </div>
         <template v-if="local.defaultBackground.type === 'solid'">
-          <div class="bcfg-row" style="margin-top: 6px">
-            <span class="bcfg-label" style="margin: 0; flex-shrink: 0">颜色</span>
+          <div class="bcfg-row u-mt6">
+            <span class="bcfg-label u-m0 u-noshrink">颜色</span>
             <div class="bcfg-color">
               <input
                 type="color"
@@ -146,8 +147,8 @@ const dirOptions = [
           </div>
         </template>
         <template v-else>
-          <div class="bcfg-row" style="margin-top: 6px">
-            <span class="bcfg-label" style="margin: 0; flex-shrink: 0">起始色</span>
+          <div class="bcfg-row u-mt6">
+            <span class="bcfg-label u-m0 u-noshrink">起始色</span>
             <div class="bcfg-color">
               <input
                 type="color"
@@ -157,8 +158,8 @@ const dirOptions = [
               <span class="bcfg-color-value">{{ local.defaultBackground.gradientStart || '#ffffff' }}</span>
             </div>
           </div>
-          <div class="bcfg-row" style="margin-top: 6px">
-            <span class="bcfg-label" style="margin: 0; flex-shrink: 0">结束色</span>
+          <div class="bcfg-row u-mt6">
+            <span class="bcfg-label u-m0 u-noshrink">结束色</span>
             <div class="bcfg-color">
               <input
                 type="color"
@@ -168,8 +169,8 @@ const dirOptions = [
               <span class="bcfg-color-value">{{ local.defaultBackground.gradientEnd || '#007AFF' }}</span>
             </div>
           </div>
-          <div class="bcfg-row" style="margin-top: 6px">
-            <span class="bcfg-label" style="margin: 0; flex-shrink: 0">方向</span>
+          <div class="bcfg-row u-mt6">
+            <span class="bcfg-label u-m0 u-noshrink">方向</span>
             <select
               class="bcfg-select"
               :value="local.defaultBackground.gradientDirection || 'leftToRight'"
@@ -204,8 +205,8 @@ const dirOptions = [
         </label>
       </div>
       <template v-if="local.defaultTextStyle.mode === 'custom'">
-        <div class="bcfg-row" style="margin-top: 6px">
-          <span class="bcfg-label" style="margin: 0; flex-shrink: 0">字号</span>
+        <div class="bcfg-row u-mt6">
+          <span class="bcfg-label u-m0 u-noshrink">字号</span>
           <select
             class="bcfg-select"
             :value="local.defaultTextStyle.fontSize || 14"
@@ -214,8 +215,8 @@ const dirOptions = [
             <option v-for="s in fontSizes" :key="s" :value="s">{{ s }}px</option>
           </select>
         </div>
-        <div class="bcfg-row" style="margin-top: 6px">
-          <span class="bcfg-label" style="margin: 0; flex-shrink: 0">颜色</span>
+        <div class="bcfg-row u-mt6">
+          <span class="bcfg-label u-m0 u-noshrink">颜色</span>
           <div class="bcfg-color">
             <input
               type="color"
@@ -248,8 +249,8 @@ const dirOptions = [
         </label>
       </div>
       <template v-if="local.selectedBackground.mode === 'custom'">
-        <div class="bcfg-row" style="margin-top: 6px">
-          <span class="bcfg-label" style="margin: 0; flex-shrink: 0">类型</span>
+        <div class="bcfg-row u-mt6">
+          <span class="bcfg-label u-m0 u-noshrink">类型</span>
           <select
             class="bcfg-select"
             :value="local.selectedBackground.type || 'solid'"
@@ -260,8 +261,8 @@ const dirOptions = [
           </select>
         </div>
         <template v-if="local.selectedBackground.type === 'solid'">
-          <div class="bcfg-row" style="margin-top: 6px">
-            <span class="bcfg-label" style="margin: 0; flex-shrink: 0">颜色</span>
+          <div class="bcfg-row u-mt6">
+            <span class="bcfg-label u-m0 u-noshrink">颜色</span>
             <div class="bcfg-color">
               <input
                 type="color"
@@ -273,8 +274,8 @@ const dirOptions = [
           </div>
         </template>
         <template v-else>
-          <div class="bcfg-row" style="margin-top: 6px">
-            <span class="bcfg-label" style="margin: 0; flex-shrink: 0">起始色</span>
+          <div class="bcfg-row u-mt6">
+            <span class="bcfg-label u-m0 u-noshrink">起始色</span>
             <div class="bcfg-color">
               <input
                 type="color"
@@ -284,8 +285,8 @@ const dirOptions = [
               <span class="bcfg-color-value">{{ local.selectedBackground.gradientStart || '#ffffff' }}</span>
             </div>
           </div>
-          <div class="bcfg-row" style="margin-top: 6px">
-            <span class="bcfg-label" style="margin: 0; flex-shrink: 0">结束色</span>
+          <div class="bcfg-row u-mt6">
+            <span class="bcfg-label u-m0 u-noshrink">结束色</span>
             <div class="bcfg-color">
               <input
                 type="color"
@@ -295,8 +296,8 @@ const dirOptions = [
               <span class="bcfg-color-value">{{ local.selectedBackground.gradientEnd || '#007AFF' }}</span>
             </div>
           </div>
-          <div class="bcfg-row" style="margin-top: 6px">
-            <span class="bcfg-label" style="margin: 0; flex-shrink: 0">方向</span>
+          <div class="bcfg-row u-mt6">
+            <span class="bcfg-label u-m0 u-noshrink">方向</span>
             <select
               class="bcfg-select"
               :value="local.selectedBackground.gradientDirection || 'leftToRight'"
@@ -331,8 +332,8 @@ const dirOptions = [
         </label>
       </div>
       <template v-if="local.selectedTextStyle.mode === 'custom'">
-        <div class="bcfg-row" style="margin-top: 6px">
-          <span class="bcfg-label" style="margin: 0; flex-shrink: 0">字号</span>
+        <div class="bcfg-row u-mt6">
+          <span class="bcfg-label u-m0 u-noshrink">字号</span>
           <select
             class="bcfg-select"
             :value="local.selectedTextStyle.fontSize || 14"
@@ -341,8 +342,8 @@ const dirOptions = [
             <option v-for="s in fontSizes" :key="s" :value="s">{{ s }}px</option>
           </select>
         </div>
-        <div class="bcfg-row" style="margin-top: 6px">
-          <span class="bcfg-label" style="margin: 0; flex-shrink: 0">颜色</span>
+        <div class="bcfg-row u-mt6">
+          <span class="bcfg-label u-m0 u-noshrink">颜色</span>
           <div class="bcfg-color">
             <input
               type="color"

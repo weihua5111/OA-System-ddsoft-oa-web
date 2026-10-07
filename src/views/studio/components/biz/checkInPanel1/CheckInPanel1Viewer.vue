@@ -9,6 +9,10 @@ import type { MoreAction } from '../shared/PanelHeader.vue';
 
 interface CheckInPanel1Config {
   title?: string;
+  /** 公司名称（配置可覆盖，缺省显示默认值） */
+  company?: string;
+  /** 员工姓名（配置可覆盖，缺省显示默认值） */
+  user?: string;
   showBuiltinTitle?: boolean;
   builtinMore?: MoreAction;
 }
@@ -88,8 +92,8 @@ onUnmounted(() => clearInterval(timer));
     </div>
     <div class="b">
       <div class="info">
-        <div class="comp">{{ (config?.company as string) || '若依科技' }}</div>
-        <div class="u">{{ (config?.user as string) || '张明' }} · {{ currentDate }} {{ currentWeekday }}</div>
+        <div class="comp">{{ config?.company || '若依科技' }}</div>
+        <div class="u">{{ config?.user || '张明' }} · {{ currentDate }} {{ currentWeekday }}</div>
         <div class="loc">📍 公司总部 · 距离 86m</div>
       </div>
       <div class="acts">

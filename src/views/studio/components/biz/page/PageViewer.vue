@@ -18,7 +18,7 @@ interface Props {
   height?: number;
 }
 
-const props = withDefaults(defineProps<Props>(), {
+withDefaults(defineProps<Props>(), {
   width: 400,
   height: 300
 });
@@ -27,7 +27,7 @@ const loaded = ref(false);
 </script>
 
 <template>
-  <div class="page-viewer">
+  <div class="page-viewer" :style="{ width: width + 'px', height: height + 'px' }">
     <div v-if="!loaded" class="page-viewer__skeleton">
       <div class="page-viewer__skeleton-bar" />
       <div class="page-viewer__skeleton-bar page-viewer__skeleton-bar--short" />

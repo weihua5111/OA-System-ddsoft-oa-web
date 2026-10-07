@@ -16,6 +16,7 @@ const emit = defineEmits<{
   (e: 'commit', patch: Record<string, unknown>): void;
 }>();
 
+// eslint-disable-next-line vue/no-setup-props-reactivity-loss -- 配置面板初始快照，后续通过 watch 同步 props 变更
 const url = ref((props.config as { url?: string }).url ?? '');
 
 watch(

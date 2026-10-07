@@ -160,7 +160,7 @@ function onPageSize(val: number) {
         <span>显示间隔线</span>
       </label>
       <template v-if="showDivider">
-        <div class="bcfg-row" style="margin-top: 8px">
+        <div class="bcfg-row u-mt8">
           <select
             class="bcfg-select"
             :value="dividerStyle"
@@ -177,8 +177,8 @@ function onPageSize(val: number) {
             <span class="bcfg-color-value">{{ dividerColor }}</span>
           </div>
         </div>
-        <div class="bcfg-row" style="margin-top: 8px">
-          <span class="bcfg-label" style="margin: 0; flex-shrink: 0">宽度</span>
+        <div class="bcfg-row u-mt8">
+          <span class="bcfg-label u-m0 u-noshrink">宽度</span>
           <input
             type="number"
             class="bcfg-input"
@@ -187,7 +187,7 @@ function onPageSize(val: number) {
             max="10"
             @input="onDividerWidth(Number(($event.target as HTMLInputElement).value) || 1)"
           />
-          <span class="bcfg-hint" style="margin: 0">px</span>
+          <span class="bcfg-hint u-m0">px</span>
         </div>
       </template>
     </div>
@@ -204,10 +204,20 @@ function onPageSize(val: number) {
           max="50"
           @input="onPageSize(Number(($event.target as HTMLInputElement).value) || 1)"
         />
-        <span class="bcfg-hint" style="margin: 0">条</span>
+        <span class="bcfg-hint u-m0">条</span>
       </div>
     </div>
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.u-mt8 {
+  margin-top: 8px;
+}
+.u-m0 {
+  margin: 0;
+}
+.u-noshrink {
+  flex-shrink: 0;
+}
+</style>

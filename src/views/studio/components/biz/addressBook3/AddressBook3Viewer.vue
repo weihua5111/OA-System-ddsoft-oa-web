@@ -97,12 +97,8 @@ const rootStyle = computed(() => ({
 function toggleDept(id: string) {
   deptExpanded[id] = !deptExpanded[id];
 }
-function handleContact(c: Contact) {
-  void c;
-}
-function handleGroup(g: Group) {
-  void g;
-}
+function handleContact(_c: Contact) {}
+function handleGroup(_g: Group) {}
 </script>
 
 <template>

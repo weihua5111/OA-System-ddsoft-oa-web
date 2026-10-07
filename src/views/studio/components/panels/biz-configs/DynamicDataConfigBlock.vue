@@ -22,6 +22,7 @@ function normalize(raw: unknown): StatSourceLike[] {
   }));
 }
 
+// eslint-disable-next-line vue/no-setup-props-reactivity-loss -- 配置面板初始快照，后续通过 watch 同步 props 变更
 const sources = ref<StatSourceLike[]>(normalize((props.config as Record<string, unknown>).statSources));
 
 watch(

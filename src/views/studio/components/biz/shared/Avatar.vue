@@ -14,15 +14,18 @@ import { resolveImStaticUrl } from '../../../composables/biz/useFetchGuard';
 const props = withDefaults(defineProps<Props>(), {
   size: 'md',
   status: undefined,
-  group: false
+  group: false,
+  src: ''
 });
+
+defineOptions({ name: 'BizAvatar' });
 
 /** 主题色系（按 name hash 分配，保证同一名字始终同色） */
 const THEME_COLORS = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316'];
 
 function hashColor(name: string): string {
   let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  for (let i = 0; i < name.length; i += 1) hash = name.charCodeAt(i) + (hash * 32 - hash);
   return THEME_COLORS[Math.abs(hash) % THEME_COLORS.length];
 }
 

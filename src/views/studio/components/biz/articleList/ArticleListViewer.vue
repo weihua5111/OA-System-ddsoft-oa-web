@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<Props>(), {
   height: 400
 });
 
-const emit = defineEmits<{
+defineEmits<{
   (e: 'more', action: unknown): void;
 }>();
 
@@ -49,7 +49,7 @@ function handleImgError(e: Event) {
 </script>
 
 <template>
-  <div class="article-list-viewer">
+  <div class="article-list-viewer" :style="{ width: width + 'px', height: height + 'px' }">
     <PanelHeader
       :title="config.title"
       :show-title="config.showBuiltinTitle"

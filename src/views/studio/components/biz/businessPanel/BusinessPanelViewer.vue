@@ -86,9 +86,9 @@ const defaultStats = [
 ];
 
 const activeTab = ref('todo');
-const todoList = ref(props.config?.todoList || defaultTodo);
-const doneList = ref(props.config?.doneList || defaultDone);
-const myList = ref(props.config?.myList || defaultMy);
+const todoList = computed(() => props.config?.todoList || defaultTodo);
+const doneList = computed(() => props.config?.doneList || defaultDone);
+const myList = computed(() => props.config?.myList || defaultMy);
 const stats = computed(() => props.config?.stats || defaultStats);
 
 const title = computed(() => props.config?.title || '流程中心');
@@ -110,9 +110,7 @@ const currentList = computed<TaskItem[]>(() => {
 });
 
 const priorityText = (p: number) => ({ 1: '紧急', 2: '重要', 3: '普通' })[p] || '普通';
-function handleTask(task: TaskItem) {
-  void task;
-}
+function handleTask(_task: TaskItem) {}
 </script>
 
 <template>

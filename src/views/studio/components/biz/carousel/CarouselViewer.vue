@@ -63,7 +63,7 @@ function handleImgError(e: Event) {
 </script>
 
 <template>
-  <div class="carousel-viewer">
+  <div class="carousel-viewer" :style="{ width: width + 'px', height: height + 'px' }">
     <!-- 样式 carousel：横向轮播 -->
     <CarouselBase
       v-if="effectiveStyle === 'carousel'"

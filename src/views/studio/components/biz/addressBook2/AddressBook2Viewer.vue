@@ -96,9 +96,7 @@ function scrollToLetter(letter: string) {
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function handleClick(contact: Contact) {
-  void contact;
-}
+function handleClick(_contact: Contact) {}
 
 const rootStyle = computed(() => ({
   width: `${props.width}px`,

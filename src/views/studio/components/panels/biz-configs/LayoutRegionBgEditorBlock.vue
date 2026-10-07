@@ -86,7 +86,7 @@ async function onFileChange(e: Event) {
 
     <template v-if="modelValue.type === 'color'">
       <div class="bcfg-row">
-        <span class="bcfg-label" style="margin: 0; flex-shrink: 0">颜色</span>
+        <span class="bcfg-label u-m0 u-noshrink">颜色</span>
         <div class="bcfg-color">
           <input
             type="color"
@@ -127,14 +127,14 @@ async function onFileChange(e: Event) {
 
     <template v-if="modelValue.type === 'image'">
       <div class="bcfg-field">
-        <input ref="fileRef" type="file" accept="image/*" style="display: none" @change="onFileChange" />
+        <input ref="fileRef" type="file" accept="image/*" class="is-hidden" @change="onFileChange" />
         <button type="button" class="bcfg-list-add bcfg-refresh" :disabled="uploading" @click="pickImage">
           {{ uploading ? '上传中' : modelValue.image ? '更换图片' : '上传图片' }}
         </button>
         <p v-if="modelValue.image" class="bcfg-hint">{{ modelValue.image }}</p>
       </div>
       <div class="bcfg-row">
-        <span class="bcfg-label" style="margin: 0; flex-shrink: 0">重复</span>
+        <span class="bcfg-label u-m0 u-noshrink">重复</span>
         <select
           class="bcfg-select"
           :value="modelValue.repeat || 'no-repeat'"
@@ -147,7 +147,7 @@ async function onFileChange(e: Event) {
         </select>
       </div>
       <div class="bcfg-row">
-        <span class="bcfg-label" style="margin: 0; flex-shrink: 0">尺寸</span>
+        <span class="bcfg-label u-m0 u-noshrink">尺寸</span>
         <select
           class="bcfg-select"
           :value="modelValue.size || 'cover'"
@@ -159,7 +159,7 @@ async function onFileChange(e: Event) {
         </select>
       </div>
       <div class="bcfg-row">
-        <span class="bcfg-label" style="margin: 0; flex-shrink: 0">位置</span>
+        <span class="bcfg-label u-m0 u-noshrink">位置</span>
         <select
           class="bcfg-select"
           :value="modelValue.position || 'center'"
@@ -192,5 +192,14 @@ async function onFileChange(e: Event) {
 .lrbg-preset.active {
   outline: 2px solid #3b82f6;
   outline-offset: 1px;
+}
+.u-m0 {
+  margin: 0;
+}
+.u-noshrink {
+  flex-shrink: 0;
+}
+.is-hidden {
+  display: none;
 }
 </style>

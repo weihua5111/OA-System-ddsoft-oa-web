@@ -8,6 +8,7 @@
  * 数据与 /wecom/workbench 工作台一致，不重复维护。
  */
 import { ref } from 'vue';
+import type { CarouselDetail } from '@/service/api/carousel';
 import { fetchActiveCarousels } from '@/service/api/carousel';
 import { materialList, quickAppList, workbenchCategories } from '@/views/wecom/data';
 import type { MaterialItem, QuickApp, WorkbenchCategory } from '@/views/wecom/data';
@@ -87,12 +88,13 @@ export function useCarouselOptions() {
   async function load() {
     loading.value = true;
     try {
-      const list = await fetchActiveCarousels();
+      const list: CarouselDetail[] = await fetchActiveCarousels();
       options.value = list.map(c => ({
         label: c.title || c.name || `轮播图${c.id}`,
         value: c.id as string | number
       }));
     } catch (e) {
+      // eslint-disable-next-line no-console -- 配置面板加载轮播图失败需输出调试信息
       console.error('[workbenchOptions] 加载轮播图列表失败', e);
     } finally {
       loading.value = false;
@@ -159,7 +161,7 @@ export function categoryIdsToCategories(ids: number[]): Array<{
       name: a.name,
       icon: toLucideClass(a.iconName),
       color: a.color,
-      desc: a.desc,
+      desc: a.desc ?? '',
       url: '',
       badge: a.badge,
       isNew: a.isNew

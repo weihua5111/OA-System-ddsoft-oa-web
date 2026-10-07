@@ -121,6 +121,33 @@ function commit(patch: Record<string, unknown>) {
   emit('commit', patch);
 }
 
+/* ---------- 基础标题配置（2026-10-07 chenweihua） ---------- */
+// 初始化快照，由 watch 接管同步
+// eslint-disable-next-line vue/no-setup-props-reactivity-loss
+const showBuiltinTitle = ref(props.config.showBuiltinTitle ?? true);
+// eslint-disable-next-line vue/no-setup-props-reactivity-loss
+const builtinTitleText = ref(props.config.title ?? '');
+// eslint-disable-next-line vue/no-setup-props-reactivity-loss
+const builtinMoreEnabled = ref(props.config.builtinMore?.enabled ?? false);
+// eslint-disable-next-line vue/no-setup-props-reactivity-loss
+const builtinMoreText = ref(props.config.builtinMore?.text ?? '更多');
+// eslint-disable-next-line vue/no-setup-props-reactivity-loss
+const builtinMoreUrl = ref(props.config.builtinMore?.url ?? '');
+
+function commitBuiltinTitle() {
+  commit({ showBuiltinTitle: showBuiltinTitle.value, title: builtinTitleText.value });
+}
+function commitBuiltinMore() {
+  commit({
+    builtinMore: {
+      ...props.config.builtinMore,
+      enabled: builtinMoreEnabled.value,
+      text: builtinMoreText.value,
+      url: builtinMoreUrl.value
+    }
+  });
+}
+
 /* ---------- 状态 ---------- */
 
 // 标题文字
@@ -284,6 +311,12 @@ function syncMore(c: TitleLike) {
   syncMoreSize(c);
 }
 function syncFromProps() {
+  // 2026-10-07 chenweihua：同步基础标题配置
+  showBuiltinTitle.value = props.config.showBuiltinTitle ?? true;
+  builtinTitleText.value = props.config.title ?? '';
+  builtinMoreEnabled.value = props.config.builtinMore?.enabled ?? false;
+  builtinMoreText.value = props.config.builtinMore?.text ?? '更多';
+  builtinMoreUrl.value = props.config.builtinMore?.url ?? '';
   const c = cfg();
   syncText(c);
   syncHeight(c);
@@ -454,6 +487,53 @@ async function onMoreIconUpload(e: Event) {
   <div class="bcfg-block">
     <h4 class="bcfg-block__title">标题栏高级设置</h4>
 
+    <!-- 2026-10-07 chenweihua：基础标题配置（从 BizSpecificPanel 迁移至此） -->
+    <div class="bcfg-field bcfg-field--full">
+      <label class="bcfg-check">
+        <input v-model="showBuiltinTitle" type="checkbox" @change="commitBuiltinTitle" />
+        <span>显示标题</span>
+      </label>
+    </div>
+    <div v-if="showBuiltinTitle" class="bcfg-field">
+      <span class="bcfg-label">标题文本</span>
+      <input
+        v-model="builtinTitleText"
+        type="text"
+        class="bcfg-input"
+        placeholder="标题文本"
+        @change="commitBuiltinTitle"
+      />
+    </div>
+
+    <div class="bcfg-field bcfg-field--full">
+      <label class="bcfg-check">
+        <input v-model="builtinMoreEnabled" type="checkbox" @change="commitBuiltinMore" />
+        <span>更多按钮</span>
+      </label>
+    </div>
+    <template v-if="builtinMoreEnabled">
+      <div class="bcfg-field">
+        <span class="bcfg-label">按钮文本</span>
+        <input
+          v-model="builtinMoreText"
+          type="text"
+          class="bcfg-input"
+          placeholder="按钮文本"
+          @change="commitBuiltinMore"
+        />
+      </div>
+      <div class="bcfg-field">
+        <span class="bcfg-label">跳转链接</span>
+        <input
+          v-model="builtinMoreUrl"
+          type="text"
+          class="bcfg-input"
+          placeholder="跳转链接"
+          @change="commitBuiltinMore"
+        />
+      </div>
+    </template>
+
     <!-- 标题文字 -->
     <div class="bcfg-field">
       <span class="bcfg-label">标题文字</span>
@@ -578,7 +658,7 @@ async function onMoreIconUpload(e: Event) {
       <div v-if="bgType === 'image'" class="bcfg-field">
         <span class="bcfg-label">图片</span>
         <label class="bcfg-upload-btn">
-          <input type="file" accept="image/*" style="display: none" @change="onBgUpload" />
+          <input type="file" accept="image/*" class="is-hidden" @change="onBgUpload" />
           上传图片
         </label>
         <img v-if="bgImage" :src="bgImage" alt="" class="bcfg-thumb" />
@@ -603,7 +683,7 @@ async function onMoreIconUpload(e: Event) {
     <div v-if="iconMode === 'custom'" class="bcfg-field">
       <span class="bcfg-label">图片</span>
       <label class="bcfg-upload-btn">
-        <input type="file" accept="image/*" style="display: none" @change="onIconUpload" />
+        <input type="file" accept="image/*" class="is-hidden" @change="onIconUpload" />
         上传图片
       </label>
       <img v-if="iconImage" :src="iconImage" alt="" class="bcfg-thumb" />
@@ -752,7 +832,7 @@ async function onMoreIconUpload(e: Event) {
           class="bcfg-input bcfg-input--xs"
           @input="onRadiusTL(Number(($event.target as HTMLInputElement).value))"
         />
-        <span class="bcfg-label" style="margin-left: 12px">右上</span>
+        <span class="bcfg-label u-ml12">右上</span>
         <input
           :value="radiusTR"
           type="number"
@@ -788,9 +868,9 @@ async function onMoreIconUpload(e: Event) {
       <div class="bcfg-field">
         <span class="bcfg-label">X偏移</span>
         <input v-model.number="shadowX" type="number" class="bcfg-input bcfg-input--xs" @change="commitShadow" />
-        <span class="bcfg-label" style="margin-left: 12px">Y偏移</span>
+        <span class="bcfg-label u-ml12">Y偏移</span>
         <input v-model.number="shadowY" type="number" class="bcfg-input bcfg-input--xs" @change="commitShadow" />
-        <span class="bcfg-label" style="margin-left: 12px">模糊</span>
+        <span class="bcfg-label u-ml12">模糊</span>
         <input
           v-model.number="shadowBlur"
           type="number"
@@ -857,7 +937,7 @@ async function onMoreIconUpload(e: Event) {
       <div v-if="moreIconMode === 'custom'" class="bcfg-field">
         <span class="bcfg-label">图片</span>
         <label class="bcfg-upload-btn">
-          <input type="file" accept="image/*" style="display: none" @change="onMoreIconUpload" />
+          <input type="file" accept="image/*" class="is-hidden" @change="onMoreIconUpload" />
           上传图片
         </label>
         <img v-if="moreIconImage" :src="moreIconImage" alt="" class="bcfg-thumb" />

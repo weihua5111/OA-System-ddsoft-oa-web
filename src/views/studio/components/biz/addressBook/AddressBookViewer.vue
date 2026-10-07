@@ -115,12 +115,8 @@ const rootStyle = computed(() => ({
   background: props.config?.bgColor || '#ffffff'
 }));
 
-function handleMsg(contact: Contact) {
-  void contact;
-}
-function handleCall(contact: Contact) {
-  void contact;
-}
+function handleMsg(_contact: Contact) {}
+function handleCall(_contact: Contact) {}
 function submitAdd() {
   showAdd.value = false;
   Object.assign(newContact, { name: '', dept: '', phone: '', email: '' });

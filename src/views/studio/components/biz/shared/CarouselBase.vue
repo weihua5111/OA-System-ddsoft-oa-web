@@ -25,6 +25,12 @@ export interface CarouselSlide {
   link?: string;
   /** 打开方式 */
   openMode?: 'newWindow' | 'current';
+  /** 渐变背景（CarouselBanner 样式） */
+  gradient?: string;
+  /** 标签类型（NoticeColumn） */
+  type?: string;
+  /** 标签文案（NoticeColumn） */
+  tagText?: string;
 }
 
 interface Props {

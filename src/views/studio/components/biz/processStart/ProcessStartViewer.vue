@@ -86,7 +86,7 @@ const treeData: TreeCategory[] = [
 ];
 
 const searchText = ref('');
-const processes = ref(props.config?.processes || defaultProcesses);
+const processes = computed(() => props.config?.processes || defaultProcesses);
 const title = computed(() => props.config?.title || '发起流程');
 const more = computed(() => props.config?.more || { enabled: false });
 const rootStyle = computed(() => ({
@@ -104,18 +104,12 @@ const filteredList = computed(() => {
 function filterByCategory(name: string) {
   searchText.value = name;
 }
-function handleClick(p: ProcessItem) {
-  void p;
-}
-function handleStart(p: ProcessItem) {
-  void p;
-}
+function handleClick(_p: ProcessItem) {}
+function handleStart(_p: ProcessItem) {}
 function toggleFavorite(p: ProcessItem) {
   p.isFavorite = !p.isFavorite;
 }
-function handleMore() {
-  void more.value;
-}
+function handleMore() {}
 </script>
 
 <template>
