@@ -12,7 +12,7 @@
  *      改契约先改这里，别让组件层出现「猜默认值」的散落逻辑。
  */
 
-import { MAX_CONTENT_CHARS, SERIALIZE_WORKER_THRESHOLD } from '../core/constants';
+import { MAX_CONTENT_CHARS } from '../core/constants';
 import { createCanvas, ensureDocumentCanvasTree } from '../core/canvas';
 import { parseLibrary } from '../core/component/library';
 import { normalizeGuides } from '../core/guides';
@@ -454,17 +454,19 @@ export function serializePage(page: StudioPage, options?: { omitRuntimeEvents?: 
 }
 
 /**
- * 大页异步序列化：组件数 ≥ SERIALIZE_WORKER_THRESHOLD 时 stringify 走 Worker。
- * 小页仍同步路径，避免 Worker 创建/克隆开销。20260923-chenweihua（P2-T38-01）
+ * 页面 → 落库 JSON（异步签名，内部同步执行）。
+ *
+ * 20261007-chenweihua：原实现在组件数 ≥ SERIALIZE_WORKER_THRESHOLD 时把 stringify 交给
+ * 常驻 Worker，**已由量尺实测证伪并停用**（`20261006-Studio性能与架构优化方案.md` §7.8 三）：
+ * postMessage 要在主线程先付一次整页对象图的深拷贝，按真实桶载荷（2 519 806 字符）实测
+ * `structuredClone` 6.7 ms + Worker 往返 64.5 ms，而主线程直接 stringify 只有 9.3 ms ——
+ * 主线程阻塞没变小（约 10 ms vs 9.3 ms），墙上反而多 55 ms。故一律走主线程。
+ *
+ * 保留 async 签名：调用方（保存链路）本就 await，改签名收益为零、改动面却会扩散。
+ * 小页仍与 `serializePage` 结果逐字一致（有单测锁住）。
  */
 export async function serializePageAsync(page: StudioPage, options?: { omitRuntimeEvents?: boolean }): Promise<string> {
-  const content = buildPageContent(page, options);
-  if (page.components.length < SERIALIZE_WORKER_THRESHOLD) {
-    return assertContentLength(JSON.stringify(content), page.name);
-  }
-  const { stringifyOffthread } = await import('../core/worker/serializeClient');
-  const json = await stringifyOffthread(content);
-  return assertContentLength(json, page.name);
+  return serializePage(page, options);
 }
 
 function hasNodeEvents(node: ComponentSchema): boolean {

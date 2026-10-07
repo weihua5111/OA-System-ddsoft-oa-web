@@ -142,7 +142,16 @@ export const OVERLAY_MAX_REPAINT_PER_FRAME = 1;
 export const VIEWPORT_CULL_MARGIN = 200;
 /** 超过该节点数时启用视口裁剪；小文档全量挂载反而更快（省去每帧求交） */
 export const VIEWPORT_CULL_THRESHOLD = 300;
-/** 页面组件数 ≥ 此值时序列化 JSON.stringify 走 Worker（D19.15）。20260923-chenweihua（P2-T38-01） */
+/**
+ * 页面组件数 ≥ 此值时序列化 JSON.stringify 走 Worker（D19.15）。20260923-chenweihua（P2-T38-01）
+ *
+ * ⚠️ 20261007 停用（chenweihua）：量尺按真实桶载荷实测，Worker 路径要在主线程先付一次
+ * 整页深拷贝（6.7 ms）再等 64.5 ms 往返，而主线程直接 stringify 只有 9.3 ms ——
+ * 阻塞没变小、墙上多 55 ms（`20261006-Studio性能与架构优化方案.md` §7.8 三）。
+ * `serializePageAsync` 已改为一律主线程，本常量**不再有运行时消费者**。
+ * 保留的原因只有一个：它是 `core/perf/budget.ts` 成本模型 `serializeWorkerThreshold`
+ * 的既有值锚点（单测断言两者逐字相等，用于守住「成本模型不改变运行时行为」）。
+ */
 export const SERIALIZE_WORKER_THRESHOLD = 500;
 
 /**

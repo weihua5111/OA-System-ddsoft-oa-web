@@ -11,6 +11,7 @@
 import { describe, expect, it } from 'vitest';
 import type { StudioPageRecord, StudioProjectRecord } from '../repository/types';
 import type { StudioPage } from '../types';
+import { SERIALIZE_WORKER_THRESHOLD } from '../core/constants';
 import {
   applyPageRecordContent,
   createHealStats,
@@ -515,6 +516,24 @@ describe('serializePage', () => {
       view: { x: 1, y: 2, zoom: 1 },
       background: null
     };
+    await expect(serializePageAsync(page)).resolves.toBe(serializePage(page));
+  });
+
+  /**
+   * 锁住 20261007 的取舍：组件数超过 SERIALIZE_WORKER_THRESHOLD 也**不**走 Worker。
+   * 谁再把 off-thread stringify 加回来，这条会立刻红 —— 依据见方案文档 §7.8 三。
+   */
+  it('serializePageAsync 大页同样走主线程，与同步结果逐字一致', async () => {
+    const page: StudioPage = {
+      id: 'pg1',
+      canvasId: 'cv1',
+      name: '页面 1',
+      components: Array.from({ length: 600 }, (_, index) => ({ id: `rc_${index}`, type: 'rect' }) as never),
+      comments: [],
+      view: { x: 1, y: 2, zoom: 1 },
+      background: null
+    };
+    expect(page.components.length).toBeGreaterThan(SERIALIZE_WORKER_THRESHOLD);
     await expect(serializePageAsync(page)).resolves.toBe(serializePage(page));
   });
 });
