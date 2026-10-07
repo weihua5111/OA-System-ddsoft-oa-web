@@ -148,7 +148,7 @@ onMounted(loadPage);
   <div class="pc">
     <div class="pc__tabs">
       <NSelect
-        v-model:value="selectedPortal"
+        :value="selectedPortal"
         :options="portalOptions"
         size="small"
         class="pc__portal-select"

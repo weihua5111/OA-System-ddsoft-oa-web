@@ -110,6 +110,8 @@ const MULTI_CAP: SelectionCapabilityId = 'multiSelection';
 // 20260922-chenweihua
 // ============================================================
 
+/* eslint-disable no-bitwise, no-continue, no-plusplus -- 位掩码求值器（性能关键路径，见上方文件头注释）：位运算 / continue / 自增为刻意实现。20261007 */
+
 /** 能力名 → 位（惰性分配，仅覆盖实际出现的能力） */
 const CAP_BIT = new Map<string, number>();
 let capBitCursor = 0;

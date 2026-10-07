@@ -25,8 +25,8 @@
  *   7. 20260924-chenweihua：自定义旋转原点手柄 + 旋转校正 left/top（D2.29）。
  */
 
-import { defineAsyncComponent, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import type { Component, ComponentPublicInstance } from 'vue';
+import { inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import type { ComponentPublicInstance } from 'vue';
 import { ESDrager } from 'es-drager';
 import 'es-drager/lib/style.css';
 import { SNAP_THRESHOLD_SCREEN } from '../../core/constants';
@@ -105,7 +105,6 @@ import {
   readEllipseArc,
   readFormAffix,
   readFormStatus,
-  readFrameClip,
   readFrameShowLabel,
   readHttpUrl,
   readIconId,
@@ -149,7 +148,6 @@ import {
   readSliderMax,
   readSliderMin,
   readSliderValue,
-  readSqlDatasetId,
   readStepsCurrent,
   readStepsItems,
   readStringList,
@@ -284,7 +282,7 @@ const protoOverrides = inject(PROTOTYPE_OVERRIDE_KEY, null);
 function runtimeOverride() {
   if (!props.readonly || !protoOverrides?.value) return undefined;
   // 读 tick 建立依赖，动作 patch 后重渲染
-  void protoOverrides.value.tick;
+  void protoOverrides.value.tick; // eslint-disable-line no-void
   return protoOverrides.value.get(props.node.id);
 }
 
@@ -433,6 +431,7 @@ function applyTokenBindings(style: Record<string, string>): Record<string, strin
   return applyTokenPaintToCss(style, resolveTokenPaint(bindings, collections, documentStore.tokenMode));
 }
 
+// eslint-disable-next-line complexity -- 多节点类型视觉样式聚合（文档 D-11），拆分即改渲染结构。20261007
 function visualStyle(): Record<string, string> {
   // 命名文本样式作底，节点 style 覆盖。20260923-chenweihua（P3-T39-02）
   const textStyleId = typeof props.node.props?.textStyleId === 'string' ? props.node.props.textStyleId : undefined;
@@ -836,6 +835,7 @@ function startCellEdit(row: number, col: number) {
   cellDraft.value = grid[row]?.[col] ?? '';
   editingCell.value = { row, col };
   cancelledByEsc = false;
+  // eslint-disable-next-line no-void -- nextTick 聚焦不等待
   void nextTick(() => {
     cellInputRef.value?.focus();
     cellInputRef.value?.select();
@@ -865,6 +865,12 @@ function commitCellEdit() {
   editingCell.value = null;
 }
 
+/** Esc：回滚单元格草稿、退出编辑；置 cancelledByEsc 防 blur 处理器重复提交 */
+function cancelCellEdit() {
+  cancelledByEsc = true;
+  editingCell.value = null;
+}
+
 function startTextEdit() {
   if (props.readonly) return;
   const stored = rawText();
@@ -873,6 +879,7 @@ function startTextEdit() {
   cancelledByEsc = false;
   imeReset(imeGate);
   syncEditHugBox();
+  // eslint-disable-next-line no-void -- nextTick 聚焦不等待
   void nextTick(() => {
     const el = textAreaRef.value;
     if (el) {
@@ -888,7 +895,7 @@ function onDblClick() {
   // 图片：双击进入非破坏式裁剪（D3-3.18）；carouselIndex 定位当前图
   if (props.node.type === 'image') {
     if (props.node.locked) return;
-    emit('enterCropEdit', props.node.id, carouselIndex.value);
+    emit('enterCropEdit', props.node.id, carouselIndex.value); // eslint-disable-line @typescript-eslint/no-use-before-define -- 事件回调运行时才访问，setup 已完成初始化
     return;
   }
   if (props.node.type === 'vector' && !props.dragBlocked && !props.node.locked) {
@@ -1340,7 +1347,7 @@ function mediaObjectPosition(): string | undefined {
  */
 function mediaViewBox(): string | undefined {
   if (props.node.type !== 'image') return undefined;
-  const rect = readImageCrop(props.node.props, carouselIndex.value);
+  const rect = readImageCrop(props.node.props, carouselIndex.value); // eslint-disable-line @typescript-eslint/no-use-before-define -- 渲染时才访问，setup 已完成初始化
   return rect ? cropToObjectViewBox(rect) : undefined;
 }
 
@@ -1629,7 +1636,14 @@ function formControlStyle(): Record<string, string> {
   const radius = props.node.radius;
   const borderColor = formError() ? '#dc2626' : (stroke?.color ?? '#9ca3af');
   const borderWidth = Math.max(1, stroke?.width ?? 1);
-  const bg = formReadonly() ? '#f3f4f6' : paintToCss(fill) === 'transparent' ? '#ffffff' : paintToCss(fill);
+  let bg: string;
+  if (formReadonly()) {
+    bg = '#f3f4f6';
+  } else if (paintToCss(fill) === 'transparent') {
+    bg = '#ffffff';
+  } else {
+    bg = paintToCss(fill);
+  }
   return {
     background: bg,
     border: `${borderWidth}px solid ${borderColor}`,
@@ -1734,7 +1748,7 @@ function onSelectControlPointer(event: Event) {
   if (props.readonly || !selectExpandEnabled()) return;
   stopListPointer(event);
   selectMenuOpen.value = !selectMenuOpen.value;
-  if (selectMenuOpen.value) listMenuOpen.value = -1;
+  if (selectMenuOpen.value) listMenuOpen.value = -1; // eslint-disable-line @typescript-eslint/no-use-before-define -- 事件回调运行时才访问，setup 已完成初始化
 }
 
 function onSelectMenuDocPointer(event: PointerEvent) {
@@ -1806,7 +1820,7 @@ function imageSourcesList(): string[] {
 }
 
 function clearCarouselTimer() {
-  if (carouselTimer != null) {
+  if (carouselTimer !== null) {
     window.clearInterval(carouselTimer);
     carouselTimer = null;
   }
@@ -1904,7 +1918,8 @@ watch(
       filterFallback.value = '';
       return;
     }
-    const token = ++filterToken;
+    filterToken += 1;
+    const token = filterToken;
     const ok = await prepareFilteredImage(src, state);
     if (token !== filterToken) return;
     const ready = ok ? peekFilteredImage(src, state) : null;
@@ -2279,6 +2294,7 @@ function siblingMaskClipPath(boxW: number, boxH: number): string | null {
   });
 }
 
+// eslint-disable-next-line complexity -- 根节点样式聚合（预览覆写/蒙版/遮罩分支），拆分即改渲染结构。20261007
 function nodeRootStyle(): Record<string, string> {
   const style: Record<string, string> = {};
   const boxW = editHugBox.value?.width ?? props.node.width;
@@ -2304,14 +2320,14 @@ function nodeRootStyle(): Record<string, string> {
   const ov = runtimeOverride();
   if (ov) {
     if (ov.hidden) style.display = 'none';
-    if (ov.opacity != null) style.opacity = String(ov.opacity);
-    if (ov.x != null) style.left = `${ov.x}px`;
-    if (ov.y != null) style.top = `${ov.y}px`;
-    if (ov.width != null) style.width = `${ov.width}px`;
-    if (ov.height != null) style.height = `${ov.height}px`;
-    if (ov.rotate != null) style.transform = `rotate(${ov.rotate}deg)`;
+    if (ov.opacity !== null && ov.opacity !== undefined) style.opacity = String(ov.opacity);
+    if (ov.x !== null && ov.x !== undefined) style.left = `${ov.x}px`;
+    if (ov.y !== null && ov.y !== undefined) style.top = `${ov.y}px`;
+    if (ov.width !== null && ov.width !== undefined) style.width = `${ov.width}px`;
+    if (ov.height !== null && ov.height !== undefined) style.height = `${ov.height}px`;
+    if (ov.rotate !== null && ov.rotate !== undefined) style.transform = `rotate(${ov.rotate}deg)`;
     // openOverlay：抬升 z-index，保证压在同页节点之上
-    if (ov.overlayLayer != null) {
+    if (ov.overlayLayer !== null && ov.overlayLayer !== undefined) {
       style.zIndex = String(9000 + ov.overlayLayer);
       if (ov.hidden !== true) style.display = '';
     }
@@ -2743,7 +2759,6 @@ function onListSubEnter(index: number) {
             :style="{
               background: progressView().track,
               height: `${progressView().strokeWidth}px`,
-              maxHeight: 'none',
               borderRadius: typeof node.radius === 'number' ? `${node.radius}px` : '5px'
             }"
           >
@@ -2874,26 +2889,27 @@ function onListSubEnter(index: number) {
       </div>
       <!-- 单次求值，避免同帧多次分配。20260923-chenweihua -->
       <div v-else-if="node.type === 'transfer'" class="studio-node__transfer">
-        <template v-for="tv in [transferView()]" key="tv">
-          <div class="studio-node__transfer-pane">
+        <template v-for="(tv, tvIdx) in [transferView()]">
+          <div :key="`L-${tvIdx}`" class="studio-node__transfer-pane">
             <header>{{ tv.leftTitle }}</header>
             <div v-for="(t, i) in tv.source" :key="`s${i}`" class="studio-node__transfer-row">{{ t }}</div>
           </div>
-          <div class="studio-node__transfer-mid">↔</div>
-          <div class="studio-node__transfer-pane">
+          <div :key="`M-${tvIdx}`" class="studio-node__transfer-mid">↔</div>
+          <div :key="`R-${tvIdx}`" class="studio-node__transfer-pane">
             <header>{{ tv.rightTitle }}</header>
             <div v-for="(t, i) in tv.target" :key="`t${i}`" class="studio-node__transfer-row">{{ t }}</div>
           </div>
         </template>
       </div>
       <div v-else-if="node.type === 'popover'">
-        <template v-for="pv in [popoverView()]" key="pv">
-          <div class="studio-node__popover" :data-place="pv.placement">
+        <template v-for="(pv, pvIdx) in [popoverView()]">
+          <div :key="`P-${pvIdx}`" class="studio-node__popover" :data-place="pv.placement">
             <strong>{{ pv.title }}</strong>
             <p v-if="pv.content">{{ pv.content }}</p>
           </div>
         </template>
       </div>
+      <!-- eslint-disable-next-line vue/no-v-html -- richTextHtml() 先经 sanitizeRichTextHtml 消毒（见 1572 行注释） -->
       <div v-else-if="node.type === 'richText'" class="studio-node__richtext" v-html="richTextHtml()" />
       <div
         v-else-if="node.type === 'switch'"
@@ -3337,9 +3353,10 @@ function onListSubEnter(index: number) {
           </colgroup>
           <tbody>
             <tr v-for="(row, ri) in tableGrid()" :key="ri" :class="{ 'is-header': tableHeaderOn() && ri === 0 }">
-              <template v-for="(cell, ci) in row" :key="ci">
+              <template v-for="(cell, ci) in row">
                 <td
                   v-if="tableTdBind(ri, ci)"
+                  :key="`td-${ci}`"
                   class="studio-node__td"
                   v-bind="tableTdBind(ri, ci)!"
                   @dblclick.stop="startCellEdit(ri, ci)"
@@ -3356,7 +3373,7 @@ function onListSubEnter(index: number) {
                     @blur="commitCellEdit"
                     @pointerdown.stop
                   />
-                  <span v-else class="studio-node__cell-text">{{ cell }}</span>
+                  <span v-else :key="`txt-${ci}`" class="studio-node__cell-text">{{ cell }}</span>
                 </td>
               </template>
             </tr>

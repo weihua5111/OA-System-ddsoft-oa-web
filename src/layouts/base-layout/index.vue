@@ -77,8 +77,8 @@ const isPopupWindow = computed(() => {
  * 应用内导航标记由 router/guard/index.ts 的 createLayoutModeGuard 维护（Navigation Timing + SPA 导航次数）。
  */
 const isFullscreenContent = computed(() => {
-  if (route.query._full === '1') return true;
-  if (route.query._nav) return false;
+  if (route.query._full === '1') return true; // eslint-disable-line no-underscore-dangle -- URL 查询参数名，不可改名
+  if (route.query._nav) return false; // eslint-disable-line no-underscore-dangle -- URL 查询参数名，不可改名
   if (DUAL_MODE_ROUTE_NAMES.has(String(route.name))) return true;
   return !appNavActivated.value;
 });
@@ -218,10 +218,10 @@ function initRealtimeServices() {
   const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
   initWebSocket(`${protocol + window.location.host + import.meta.env.VITE_APP_BASE_API}/resource/websocket`);
   // initSSE 内部要先换连接票据，是异步的；这里不需要等它，失败会自行换票重连
-  void initSSE(`${import.meta.env.VITE_APP_BASE_API}/api/sse`);
+  void initSSE(`${import.meta.env.VITE_APP_BASE_API}/api/sse`); // eslint-disable-line no-void
 
   // 20260911：ImDialog 下线后，由布局轻量引导会话列表+IM 实时通道，保证悬浮球未读可用
-  void bootstrapImRuntime();
+  void bootstrapImRuntime(); // eslint-disable-line no-void
 }
 
 onMounted(() => {
@@ -269,7 +269,7 @@ watch(isFullscreenContent, fullscreen => {
       <!-- 正常 Tab 内导航：完整导航框架 -->
       <AdminLayout
         v-else
-        v-model:sider-collapse="appStore.siderCollapse"
+        :sider-collapse="appStore.siderCollapse"
         :mode="layoutMode"
         :scroll-el-id="LAYOUT_SCROLL_EL_ID"
         :scroll-mode="themeStore.layout.scrollMode"
@@ -287,6 +287,7 @@ watch(isFullscreenContent, fullscreen => {
         :footer-height="themeStore.footer.height"
         :fixed-footer="themeStore.footer.fixed"
         :right-footer="themeStore.footer.right"
+        @update:siderCollapse="(v: boolean) => (appStore.siderCollapse = v)"
       >
         <template #header>
           <GlobalHeader v-bind="headerProps" />

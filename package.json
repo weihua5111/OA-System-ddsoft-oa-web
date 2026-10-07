@@ -13,14 +13,7 @@
   "bugs": {
     "url": "https://github.com/llm52283/oa-pc/issues"
   },
-  "keywords": [
-    "vue-admin-template",
-    "Vite7",
-    "TypeScript",
-    "naive-ui",
-    "ant-design-vue v4",
-    "UnoCSS"
-  ],
+  "keywords": ["vue-admin-template", "Vite7", "TypeScript", "naive-ui", "ant-design-vue v4", "UnoCSS"],
   "contributors": [
     {
       "name": "Elio",
@@ -38,15 +31,15 @@
   },
   "scripts": {
     "bench:studio": "vitest run src/views/studio/core/perf/studioBudget.spec.ts",
-    "bench:studio-event": "vitest run src/views/studio/core/event/eventBudget.spec.ts",
     "bench:studio-browser": "node tests/e2e/studio-perf-baseline.mjs",
+    "bench:studio-event": "vitest run src/views/studio/core/event/eventBudget.spec.ts",
     "build": "vite build --mode prod",
     "build:dev": "vite build --mode dev",
     "build:test": "vite build --mode test",
+    "check:sfc-syntax": "node scripts/check-sfc-syntax.mjs",
     "check:studio-browser-baseline": "node scripts/check-studio-perf-baseline.mjs",
     "check:studio-browser-baseline:write": "node scripts/check-studio-perf-baseline.mjs --write",
     "check:studio-docs": "vitest run src/views/studio/core/docCodeSync.spec.ts",
-    "check:sfc-syntax": "node scripts/check-sfc-syntax.mjs",
     "check:type-baseline": "node scripts/check-type-baseline.mjs",
     "check:type-baseline:write": "node scripts/check-type-baseline.mjs --write",
     "cleanup": "sa cleanup",

@@ -45,6 +45,7 @@ const props = defineProps<{
   /** 当前选中对象数。为 0 时展示空态 */
   selectedCount: number;
   /** 第一个选中对象的类型，用于标题展示中文类型名 */
+  // eslint-disable-next-line vue/no-unused-properties -- 父组件传入的 prop（删除会使透传 attr 落到根元素 DOM）。20261007
   selectedType: string;
   /** 全部选中对象的类型（能力注册表据此推导可见分组） */
   selectedTypes: ComponentType[];
