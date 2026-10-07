@@ -3,12 +3,30 @@
   TablePanelViewer — 数据表格（搜索 + 分页 + 状态标签）
 -->
 <script setup lang="ts">
+/**
+ * 20261007-chenweihua
+ * 接入 PanelHeader 标题契约（title/showBuiltinTitle/builtinMore + more 事件分发）
+ */
 import { computed, ref } from 'vue';
+import PanelHeader, { type MoreAction } from '../shared/PanelHeader.vue';
 
-const { config, width, height } = defineProps<{
-  config?: Record<string, unknown>;
-  width?: number;
-  height?: number;
+interface TableConfig {
+  title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
+}
+
+const props = withDefaults(
+  defineProps<{
+    config: TableConfig;
+    width?: number;
+    height?: number;
+  }>(),
+  { width: 640, height: 480 }
+);
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
 }>();
 
 interface Row {
@@ -35,6 +53,8 @@ const rows = ref<Row[]>([
   { id: 1011, name: '钱伟', dept: '财务部', pos: '会计', status: '离职', type: 'dg', score: 0 }
 ]);
 
+const title = computed(() => props.config?.title || '数据表格');
+
 const q = ref('');
 const page = ref(1);
 const size = ref(5);
@@ -55,12 +75,24 @@ const sc = (t: string) =>
       dg: { bg: '#fef2f2', c: '#dc2626' }
     }) as Record<string, { bg: string; c: string }>
   )[t];
+
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
+}
 </script>
 
 <template>
-  <div class="c" :style="{ width: width ? `${width}px` : '100%', height: height ? `${height}px` : '100%' }">
+  <div class="c" :style="{ width: `${props.width}px`, height: `${props.height}px` }">
     <div class="h">
-      <span class="t">{{ (config?.title as string) || '数据表格' }}</span>
+      <PanelHeader
+        :title="title"
+        :show-title="props.config?.showBuiltinTitle"
+        :more="props.config?.builtinMore"
+        @more="handleMore"
+      />
       <input v-model="q" class="in" placeholder="搜索姓名/部门/职位" />
     </div>
     <div class="b">
@@ -101,14 +133,13 @@ const sc = (t: string) =>
 .h {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   padding: 12px 16px;
   border-bottom: 1px solid #e5e7eb;
+  gap: 12px;
 }
-.t {
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
+.h :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
 }
 .in {
   padding: 6px 10px;

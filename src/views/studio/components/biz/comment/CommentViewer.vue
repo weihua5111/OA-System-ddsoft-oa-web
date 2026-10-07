@@ -34,6 +34,8 @@ interface Comment {
 
 interface CommentConfig {
   title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   comments?: Comment[];
   bgColor?: string;
 }
@@ -46,6 +48,10 @@ const props = withDefaults(
   }>(),
   { width: 400, height: 500 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
 
 const defaultComments: Comment[] = [
   {
@@ -79,7 +85,7 @@ const defaultComments: Comment[] = [
 
 const title = computed(() => props.config?.title || '评论互动');
 const comments = computed(() => props.config?.comments || defaultComments);
-const more: MoreAction = { enabled: true, text: '评论' };
+const more = computed<MoreAction>(() => props.config?.builtinMore || { enabled: true, text: '评论' });
 
 const showInput = ref(false);
 const commentText = ref('');
@@ -94,8 +100,8 @@ function toggleLike(comment: Comment) {
   comment.isLiked = !comment.isLiked;
   comment.likes += comment.isLiked ? 1 : -1;
 }
-function handleReply(comment: Comment) {
-  void comment;
+function handleReply(_comment: Comment) {
+  // placeholder
 }
 function submitComment() {
   if (!commentText.value.trim()) return;
@@ -103,7 +109,10 @@ function submitComment() {
   showInput.value = false;
 }
 function handleMoreClick(action: MoreAction) {
-  void action;
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 </script>
 

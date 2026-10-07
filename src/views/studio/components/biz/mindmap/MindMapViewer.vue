@@ -4,18 +4,39 @@
   原 387 行；精简为紧凑 SVG + 计算属性
 -->
 <script setup lang="ts">
+/**
+ * 20261007-chenweihua
+ * 接入 PanelHeader 标题契约（title/showBuiltinTitle/builtinMore + more 事件分发）
+ */
 import { computed } from 'vue';
+import PanelHeader, { type MoreAction } from '../shared/PanelHeader.vue';
 
-const { config, width, height } = defineProps<{
-  config?: Record<string, unknown>;
-  width?: number;
-  height?: number;
+interface MindMapConfig {
+  title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
+  problem?: string;
+  leftCauses?: Array<{ name: string; subs?: string[] }>;
+  rightCauses?: Array<{ name: string; subs?: string[] }>;
+}
+
+const props = withDefaults(
+  defineProps<{
+    config: MindMapConfig;
+    width?: number;
+    height?: number;
+  }>(),
+  { width: 640, height: 480 }
+);
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
 }>();
 
-const problem = computed(() => (config?.problem as string) || '问题');
+const problem = computed(() => props.config?.problem || '问题');
 const left = computed(
   () =>
-    (config?.leftCauses as Array<{ name: string; subs?: string[] }>) || [
+    props.config?.leftCauses || [
       { name: '人员', subs: ['培训不足', '技能欠缺'] },
       { name: '设备', subs: ['老化', '维护不当'] },
       { name: '方法', subs: ['流程不完善'] }
@@ -23,12 +44,21 @@ const left = computed(
 );
 const right = computed(
   () =>
-    (config?.rightCauses as Array<{ name: string; subs?: string[] }>) || [
+    props.config?.rightCauses || [
       { name: '材料', subs: ['质量问题', '供应不及时'] },
       { name: '环境', subs: ['温度', '湿度'] },
       { name: '测量', subs: ['检测方法'] }
     ]
 );
+
+const title = computed(() => props.config?.title || '思维导图');
+
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
+}
 
 const H = 340;
 const W = 640;
@@ -70,9 +100,14 @@ const rsty = (i: number, si: number) => rsy2(i, si) + 4;
 </script>
 
 <template>
-  <div class="c" :style="{ width: width ? `${width}px` : '100%', height: height ? `${height}px` : '100%' }">
+  <div class="c" :style="{ width: `${props.width}px`, height: `${props.height}px` }">
     <div class="h">
-      <span class="t">{{ (config?.title as string) || '思维导图' }}</span>
+      <PanelHeader
+        :title="title"
+        :show-title="props.config?.showBuiltinTitle"
+        :more="props.config?.builtinMore"
+        @more="handleMore"
+      />
     </div>
     <div class="b">
       <div class="svgw">
@@ -190,11 +225,11 @@ const rsty = (i: number, si: number) => rsy2(i, si) + 4;
   align-items: center;
   padding: 12px 16px;
   border-bottom: 1px solid #e5e7eb;
+  gap: 12px;
 }
-.t {
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
+.h :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
 }
 .b {
   flex: 1;

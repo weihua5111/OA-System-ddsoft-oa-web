@@ -3,12 +3,30 @@
   RankingPanelViewer — 绩效排行榜（前三名 + 列表 + 进度条）
 -->
 <script setup lang="ts">
+/**
+ * 20261007-chenweihua
+ * 接入 PanelHeader 标题契约（title/showBuiltinTitle/builtinMore + more 事件分发）
+ */
 import { computed, ref } from 'vue';
+import PanelHeader, { type MoreAction } from '../shared/PanelHeader.vue';
 
-const { config, width, height } = defineProps<{
-  config?: Record<string, unknown>;
-  width?: number;
-  height?: number;
+interface RankingConfig {
+  title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
+}
+
+const props = withDefaults(
+  defineProps<{
+    config: RankingConfig;
+    width?: number;
+    height?: number;
+  }>(),
+  { width: 520, height: 640 }
+);
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
 }>();
 
 const range = ref('week');
@@ -28,12 +46,26 @@ const list = ref([
 ]);
 
 const maxScore = computed(() => Math.max(...top.value.map(t => t.score), ...list.value.map(l => l.score)));
+
+const title = computed(() => props.config?.title || '绩效排行榜');
+
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
+}
 </script>
 
 <template>
-  <div class="c" :style="{ width: width ? `${width}px` : '100%', height: height ? `${height}px` : '100%' }">
+  <div class="c" :style="{ width: `${props.width}px`, height: `${props.height}px` }">
     <div class="h">
-      <span class="t">{{ (config?.title as string) || '绩效排行榜' }}</span>
+      <PanelHeader
+        :title="title"
+        :show-title="props.config?.showBuiltinTitle"
+        :more="props.config?.builtinMore"
+        @more="handleMore"
+      />
       <div class="tabs">
         <button class="tb" :class="{ active: range === 'day' }" @click="range = 'day'">日</button>
         <button class="tb" :class="{ active: range === 'week' }" @click="range = 'week'">周</button>
@@ -82,14 +114,13 @@ const maxScore = computed(() => Math.max(...top.value.map(t => t.score), ...list
 .h {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   padding: 12px 16px;
   border-bottom: 1px solid #e5e7eb;
+  gap: 12px;
 }
-.t {
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
+.h :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
 }
 .tabs {
   display: flex;

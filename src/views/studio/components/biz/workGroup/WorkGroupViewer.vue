@@ -31,6 +31,8 @@ interface Group {
 }
 interface WorkGroupConfig {
   title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   groups?: Group[];
   bgColor?: string;
 }
@@ -43,6 +45,10 @@ const props = withDefaults(
   }>(),
   { width: 520, height: 620 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
 
 const defaultGroups: Group[] = [
   {
@@ -104,7 +110,7 @@ const allGroups = ref<Group[]>(props.config?.groups || defaultGroups);
 const groupForm = reactive({ name: '', description: '' });
 
 const title = computed(() => props.config?.title || '工作小组');
-const more: MoreAction = { enabled: true, text: '更多' };
+const more = computed<MoreAction>(() => props.config?.builtinMore || { enabled: true, text: '更多' });
 const displayGroups = computed(() => (activeTab.value === 'my' ? allGroups.value.slice(0, 3) : allGroups.value));
 
 const rootStyle = computed(() => ({
@@ -122,11 +128,11 @@ function memberPercent(m: Member) {
   if (m.total === 0) return 0;
   return Math.round((m.completed / m.total) * 100);
 }
-function viewGroup(g: Group) {
-  void g;
+function viewGroup(_g: Group) {
+  // placeholder
 }
-function inviteMember(g: Group) {
-  void g;
+function inviteMember(_g: Group) {
+  // placeholder
 }
 function leaveGroup(g: Group) {
   allGroups.value = allGroups.value.filter(x => x.id !== g.id);
@@ -149,7 +155,10 @@ function createGroup() {
   groupForm.description = '';
 }
 function handleMoreClick(action: MoreAction) {
-  void action;
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 </script>
 

@@ -4,12 +4,30 @@
   原 422 行；精简为纯 CSS 实现
 -->
 <script setup lang="ts">
+/**
+ * 20261007-chenweihua
+ * 接入 PanelHeader 标题契约（title/showBuiltinTitle/builtinMore + more 事件分发）
+ */
 import { computed, ref } from 'vue';
+import PanelHeader, { type MoreAction } from '../shared/PanelHeader.vue';
 
-const { config, width, height } = defineProps<{
-  config?: Record<string, unknown>;
-  width?: number;
-  height?: number;
+interface CarouselConfig {
+  title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
+}
+
+const props = withDefaults(
+  defineProps<{
+    config: CarouselConfig;
+    width?: number;
+    height?: number;
+  }>(),
+  { width: 640, height: 480 }
+);
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
 }>();
 
 const idx = ref(0);
@@ -59,12 +77,26 @@ const prev = () => {
 const next = () => {
   idx.value = (idx.value + 1) % total.value;
 };
+
+const title = computed(() => props.config?.title || '图片轮播');
+
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
+}
 </script>
 
 <template>
-  <div class="c" :style="{ width: width ? `${width}px` : '100%', height: height ? `${height}px` : '100%' }">
+  <div class="c" :style="{ width: `${props.width}px`, height: `${props.height}px` }">
     <div class="h">
-      <span class="t">{{ (config?.title as string) || '图片轮播' }}</span>
+      <PanelHeader
+        :title="title"
+        :show-title="props.config?.showBuiltinTitle"
+        :more="props.config?.builtinMore"
+        @more="handleMore"
+      />
       <span class="ct">
         <b>{{ idx + 1 }}</b>
         / {{ total }}
@@ -117,14 +149,13 @@ const next = () => {
 .h {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   padding: 12px 16px;
   border-bottom: 1px solid #e5e7eb;
+  gap: 12px;
 }
-.t {
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
+.h :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
 }
 .ct {
   font-size: 13px;

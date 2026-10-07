@@ -5,14 +5,16 @@
 -->
 <script setup lang="ts">
 /**
- * 20261006-chenweihua
- * 天气预报：渐变背景 + 纯SVG图标（无三方依赖）
- * 图标为静态 SVG innerHTML，经本地常量生成，无注入风险
+ * 20261007-chenweihua
+ * 接入 PanelHeader 标题契约（title/showBuiltinTitle/builtinMore + more 事件分发）
  */
 import { computed } from 'vue';
+import PanelHeader, { type MoreAction } from '../shared/PanelHeader.vue';
 
 interface WeatherConfig {
   title?: string;
+  showBuiltinTitle?: boolean;
+  builtinMore?: MoreAction;
   location?: string;
   current?: {
     temp: number;
@@ -40,6 +42,17 @@ const props = withDefaults(
   }>(),
   { width: 400, height: 520 }
 );
+
+const emit = defineEmits<{
+  (e: 'more', action: MoreAction): void;
+}>();
+
+function handleMore(action: MoreAction) {
+  emit('more', action);
+  if (!action.enabled || !action.url) return;
+  if (action.openMode === 'router') window.location.href = action.url;
+  else window.open(action.url, '_blank', 'noopener,noreferrer');
+}
 
 /** 图标 SVG 模板（stroke 在 CSS 中统一着色） */
 const SKY_ICONS: Record<'sun' | 'cloud' | 'rain', string> = {
@@ -74,7 +87,6 @@ const forecast = computed(() => props.config?.forecast || defaultForecast);
 const tips = computed(() => props.config?.tips || '今日天气晴朗，适合户外活动');
 
 const weatherIcon = computed(() => SKY_ICONS[current.value.sky || 'sun']);
-const forecastIcons = computed(() => forecast.value.map(d => ({ ...d, icon: SKY_ICONS[d.sky] })));
 
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
@@ -85,7 +97,12 @@ const rootStyle = computed(() => ({
 <template>
   <div class="wt" :style="rootStyle">
     <div class="wt__header">
-      <span class="wt__title">{{ title }}</span>
+      <PanelHeader
+        :title="title"
+        :show-title="props.config?.showBuiltinTitle"
+        :more="props.config?.builtinMore"
+        @more="handleMore"
+      />
       <span class="wt__location">{{ location }}</span>
     </div>
     <div class="wt__body">
@@ -151,14 +168,14 @@ const rootStyle = computed(() => ({
 }
 .wt__header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
   background: rgba(255, 255, 255, 0.1);
+  gap: 12px;
 }
-.wt__title {
-  font-size: 16px;
-  font-weight: 600;
+.wt__header :deep(.panel-header) {
+  flex: 1;
+  min-width: 0;
 }
 .wt__location {
   font-size: 12px;
