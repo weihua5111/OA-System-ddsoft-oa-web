@@ -45,6 +45,8 @@ const { resolvedTheme } = storeToRefs(prefs);
 const PAGE_SIZE = 24;
 /** 搜索防抖。300ms 是「输入停顿」与「响应及时」的常见折中 */
 const SEARCH_DEBOUNCE_MS = 300;
+/** 骨架屏张数。铺满常见桌面首屏即可 —— 铺满整页反而让等待显得更长 */
+const SKELETON_COUNT = 8;
 
 // ============================================================
 // 列表状态
@@ -75,6 +77,17 @@ const pageCount = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE))
 const isEmpty = computed(() => !loading.value && !errorText.value && records.value.length === 0);
 /** 是否处于筛选态，用于区分「一个项目都没有」与「筛选后为空」两种空列表文案 */
 const filtered = computed(() => Boolean(keyword.value.trim() || starredOnly.value));
+/**
+ * 给屏幕阅读器的状态播报。
+ * 不给列表区挂 aria-live：一页 24 张卡片会被逐条念出来，噪音盖过信息本身。
+ * 这里只播报状态这一件事。
+ */
+const statusText = computed(() => {
+  if (loading.value) return '正在加载项目列表';
+  if (errorText.value) return `加载失败：${errorText.value}`;
+  if (filtered.value && records.value.length === 0) return '没有符合条件的项目';
+  return `已加载 ${total.value} 个项目`;
+});
 
 // ============================================================
 // 数据
@@ -131,6 +144,13 @@ function toggleStarredOnly() {
   reloadFromFirstPage();
 }
 
+/** 清空全部筛选条件。空态里直接给这个出口，省得用户自己逐个条件退出去 */
+function resetFilters() {
+  keyword.value = '';
+  starredOnly.value = false;
+  reloadFromFirstPage();
+}
+
 function openProject(record: StudioProjectRecord) {
   router.push(studioEditorPath(record.id));
 }
@@ -157,7 +177,10 @@ async function submitCreate() {
   try {
     // 融合口径：设计 / 原型 / 白板是同一个工具，新建不再让用户选类型。
     // 后端 projectType 列仍必填，统一以 design 落库（仅作「起始倾向」，不做能力限制）。
-    const newId = await studioRepository.createProject({ projectName: name, projectType: 'design' });
+    const newId = await studioRepository.createProject({
+      projectName: name,
+      projectType: 'design'
+    });
     creating.value = false;
     // 直接进入编辑器：新建之后必然要继续编辑，让用户再点一次卡片是多余的一步
     router.push(studioEditorPath(newId));
@@ -309,30 +332,73 @@ onBeforeUnmount(() => {
       {{ errorText }}
     </p>
 
-    <div class="studio-home__list">
-      <p v-if="loading" class="studio-home__hint">加载中…</p>
+    <!-- 状态播报只播报状态本身；列表区不挂 aria-live，否则 24 张卡片名会被逐条念出来 -->
+    <p class="studio-sr-only" role="status" aria-live="polite">
+      {{ statusText }}
+    </p>
 
-      <p v-else-if="isEmpty" class="studio-home__hint">
-        {{ filtered ? '没有符合条件的项目' : '还没有项目，点右上角新建一个' }}
-      </p>
+    <div class="studio-home__list">
+      <!--
+      三态互斥：骨架 / 空 / 有数据。骨架屏原先没有，加载中只留一行「加载中…」，
+      首屏除那行字以外全是空的；编辑器那边早有 .studio-canvas__skeleton，
+      这里沿用同一套呼吸动效。骨架是纯装饰，状态播报交给上面的 sr-only。
+    -->
+      <ul v-if="loading" class="studio-home__grid" aria-hidden="true">
+        <li v-for="n in SKELETON_COUNT" :key="`skeleton-${n}`" class="studio-card studio-card--skeleton">
+          <span class="studio-card__cover" />
+          <div class="studio-card__meta">
+            <span class="studio-skeleton-line is-long" />
+          </div>
+          <div class="studio-card__foot">
+            <span class="studio-skeleton-line is-mid" />
+          </div>
+        </li>
+      </ul>
+
+      <!--
+      空态直接给出口按钮。原先只有一句「点右上角新建一个」让人自己找按钮，
+      筛选后为空更是只剩一句冷冰冰的话。
+    -->
+      <div v-else-if="isEmpty" class="studio-home__empty">
+        <p class="studio-home__empty-title">
+          {{ filtered ? '没有符合条件的项目' : '还没有项目' }}
+        </p>
+        <p class="studio-home__empty-sub">
+          {{ filtered ? '换个关键词，或先清掉筛选条件' : '新建一个项目开始设计' }}
+        </p>
+        <button v-if="filtered" class="studio-text-btn" type="button" @click="resetFilters">清空筛选</button>
+        <button v-else class="studio-text-btn is-primary" type="button" @click="openCreateForm">
+          <span class="i-lucide-plus" />
+          新建项目
+        </button>
+      </div>
 
       <ul v-else class="studio-home__grid">
         <li v-for="record in records" :key="record.id" class="studio-card">
-          <button class="studio-card__cover" type="button" @click="openProject(record)">
-            <!--
+          <!--
+          封面与标题合成一个按钮：原先整张卡只有这两块可点，时间、页数、卡片留白
+          全是死区，点了没反应很容易被当成卡了。收藏/删除留在 footer，是独立操作。
+          button 内只有 img/span，没有嵌套交互元素。
+        -->
+          <button
+            class="studio-card__body"
+            type="button"
+            :aria-label="`打开项目「${record.projectName}」`"
+            @click="openProject(record)"
+          >
+            <span class="studio-card__cover">
+              <!--
               coverUrl 有值就用真封面 —— 编辑器显式保存成功后会把画布渲成图上传并落库
               （core/coverCapture.ts + useDocumentSession.persistProjectCover）；
               尚未生成过封面的项目按 id 取一张固定占位图，避免一排卡片全是空的
             -->
-            <img :src="record.coverUrl || coverArtFor(record.id)" :alt="record.projectName" />
+              <img :src="record.coverUrl || coverArtFor(record.id)" alt="" />
+            </span>
+            <span class="studio-card__meta">
+              <span class="studio-card__name">{{ record.projectName }}</span>
+              <span class="studio-card__pages">{{ record.pageCount }} 页</span>
+            </span>
           </button>
-
-          <div class="studio-card__meta">
-            <button class="studio-card__name" type="button" :title="record.projectName" @click="openProject(record)">
-              {{ record.projectName }}
-            </button>
-            <span class="studio-card__pages">{{ record.pageCount }} 页</span>
-          </div>
 
           <div class="studio-card__foot">
             <span class="studio-card__time">{{ record.updateTime }}</span>
@@ -347,8 +413,9 @@ onBeforeUnmount(() => {
               <span class="i-lucide-star" />
             </button>
 
+            <!-- 删除是危险动作：hover 时转红，和收藏区分开，不靠读 title 才知道会删东西 -->
             <button
-              class="studio-icon-btn"
+              class="studio-icon-btn studio-icon-btn--danger"
               type="button"
               :title="`删除「${record.projectName}」`"
               @click="openDeleteConfirm(record)"

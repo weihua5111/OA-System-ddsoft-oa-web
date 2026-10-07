@@ -138,7 +138,10 @@ function onOverlayKeydown(event: KeyboardEvent) {
   margin: 8px 0 0;
   font-size: var(--st-font-size-sm, 12px);
   line-height: 1.6;
-  color: var(--st-text-secondary, #64748b);
+  /* 原先写的是 --st-text-secondary，这个变量全表从未定义，于是回落到硬编码
+     #64748b：深色主题下也不跟着切换，12px 正文对比度约 3.6:1，不达 AA 的 4.5:1。
+     改用令牌块里真实存在的 --st-text-2（浅色 4.6:1 / 深色 7.4:1）。 */
+  color: var(--st-text-2);
 }
 
 .studio-confirm__actions {

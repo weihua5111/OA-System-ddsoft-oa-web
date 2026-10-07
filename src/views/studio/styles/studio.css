@@ -177,6 +177,35 @@
   box-shadow: none;
 }
 
+/* ============================================================
+   键盘焦点可见性（WCAG 2.4.7）
+   ============================================================
+   背景：本模块有多处输入框为了「无原生描边」写了 outline:none，而 :focus-visible
+   原先只有 2 处且仅覆盖右键菜单项。结果是 Tab 走一遍看不出焦点停在哪
+   （首页搜索框、新建项目输入框、图层树单元格内编辑、命令面板搜索都没有反馈）。
+   这里补一条兜底规则统一覆盖，顺带兜住以后新加的控件。
+
+   两点说明：
+   1. 选择器用上面那组容器的 :is() —— 浮层是 Teleport 到 .studio-app 的，
+      首页搜索框则挂在 .studio-home 上，只写 .studio-app 会漏掉首页。
+   2. 不额外设 border-radius，让描边跟随元素自身圆角，避免把输入框的圆角改方。
+   自带焦点反馈的控件（.studio-search、.studio-status-pop__field input、
+   .studio-zoom-control__input、.studio-select、.studio-context-menu__item）
+   会同时出现描边与自身高亮，不冲突，只是稍冗余，不为它们做例外排除。 */
+:is(
+    .studio-app,
+    .studio-home,
+    .studio-cheat-sheet,
+    .studio-cmd-palette,
+    .studio-help-menu__panel,
+    .studio-context-menu,
+    .studio-status-pop
+  )
+  :focus-visible {
+  outline: 2px solid var(--st-accent);
+  outline-offset: 1px;
+}
+
 /* ===== 颜色令牌 — 深色（文档 06 §4.3）===== */
 .studio-app[data-theme='dark'],
 .studio-home[data-theme='dark'],
@@ -4637,6 +4666,14 @@ textarea.studio-input,
   border: 1px solid var(--st-border);
   border-radius: var(--studio-radius-md);
   background: var(--st-bg);
+  transition: border-color var(--st-motion-fast) ease;
+}
+
+/* 聚焦高亮：与编辑器素材面板的 .studio-search:focus-within 同款。
+   首页这个搜索框原先只有内部 input 的 outline:none，键盘聚焦时整块没有任何反馈。 */
+.studio-home__search:focus-within {
+  border-color: var(--st-accent);
+  box-shadow: 0 0 0 2px var(--st-accent-weak);
 }
 
 .studio-home__search input {
@@ -4688,10 +4725,41 @@ textarea.studio-input,
   overflow-y: auto;
 }
 
-.studio-home__hint {
-  margin: 48px 0;
-  color: var(--st-text-2);
+/* 仅供屏幕阅读器的播报文本。列表区不挂 aria-live（24 张卡片名会被逐条念出来），
+   状态本身由这行 role=status 播报，因此视觉上必须彻底藏起来。 */
+.studio-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+  border: 0;
+}
+
+/* 空态：标题 + 说明 + 出口按钮。原先只有一行「点右上角新建一个」让人自己找按钮 */
+.studio-home__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 64px 16px;
   text-align: center;
+}
+
+.studio-home__empty-title {
+  margin: 0;
+  color: var(--st-text);
+  font-size: var(--st-font-size-md);
+  font-weight: 500;
+}
+
+.studio-home__empty-sub {
+  margin: 0 0 8px;
+  color: var(--st-text-2);
+  font-size: var(--st-font-size-sm);
 }
 
 .studio-home__grid {
@@ -4717,6 +4785,25 @@ textarea.studio-input,
   border-color: var(--st-accent);
 }
 
+/*
+  卡片主体 = 封面 + 标题，包成一个按钮。
+  原先整张卡上只有封面和标题两块可点，时间、页数、卡片留白全是死区，
+  点了没反应很容易被当成卡了。收藏/删除放在 footer，与主体是兄弟节点，
+  因此不需要 stopPropagation。
+*/
+.studio-card__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
 .studio-card__cover {
   display: flex;
   align-items: center;
@@ -4726,7 +4813,6 @@ textarea.studio-input,
   border: 1px solid var(--st-border);
   border-radius: var(--studio-radius-sm);
   background: var(--st-bg-canvas);
-  cursor: pointer;
 }
 
 .studio-card__cover img {
@@ -4741,21 +4827,18 @@ textarea.studio-input,
   gap: 8px;
 }
 
+/* 标题现在在按钮内部，由 .studio-card__body 承担 hover 与光标，这里只管排版 */
 .studio-card__name {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   color: var(--st-text);
   font-size: var(--st-font-size-md);
-  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
-  border: none;
-  background: transparent;
-  cursor: pointer;
 }
 
-.studio-card__name:hover {
+.studio-card__body:hover .studio-card__name {
   color: var(--st-accent);
 }
 
@@ -4770,6 +4853,32 @@ textarea.studio-input,
   display: flex;
   align-items: center;
   gap: 4px;
+}
+
+/* 骨架卡：占住与真实卡片一致的高度，避免加载完成时列表整体下沉一截。
+   呼吸动效复用编辑器画布的 studio-skeleton-pulse，不另起一套。 */
+.studio-card--skeleton {
+  pointer-events: none;
+}
+
+.studio-card--skeleton .studio-card__cover,
+.studio-skeleton-line {
+  background: var(--st-bg-hover);
+  animation: studio-skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+.studio-skeleton-line {
+  display: block;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.studio-skeleton-line.is-long {
+  width: 70%;
+}
+
+.studio-skeleton-line.is-mid {
+  width: 45%;
 }
 
 .studio-card__time {
@@ -4837,6 +4946,16 @@ textarea.studio-input,
 
 .studio-icon-btn.is-danger {
   color: var(--st-danger);
+}
+
+/*
+  删除按钮：常态与收藏同级（中性），悬停才转红。
+  与 .is-danger 的区别是「何时露出危险信号」—— 首页卡片上收藏和删除并排，
+  两者都常驻红色就分不出主次，等于没有提示。
+*/
+.studio-icon-btn--danger:hover:not(:disabled) {
+  color: var(--st-danger);
+  border-color: var(--st-danger);
 }
 
 /* ============================================================
@@ -7637,4 +7756,23 @@ button.studio-dropdown__item {
   border-color: var(--st-accent);
   /* 内描边标记选中：图案缩略图吃掉整个格子，只换边框色在花哨图案上不够醒目 */
   box-shadow: inset 0 0 0 1px var(--st-accent);
+}
+
+/* ============================================================
+   动效降级（prefers-reduced-motion）
+   ============================================================
+   放在文件末尾：要压过全表所有 animation / transition，靠的是「同特异性下后出现」。
+   插在中间会被后面任意一条同选择器规则盖回去，那样等于没写。
+
+   降级范围只限 Studio 自己的容器，不写裸 * —— 与本文件「选择器一律 .studio- 前缀、
+   不污染 OA 后台」的约束保持一致。骨架屏呼吸、各类 hover 过渡对前庭敏感用户是负担，
+   降级后信息本身（加载中、选中态）由文案与配色表达，不依赖动效。
+   画布拖拽走的是 mousemove 直接改坐标、不依赖 CSS transition，因此不受影响。 */
+@media (prefers-reduced-motion: reduce) {
+  .studio-app *,
+  .studio-home * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

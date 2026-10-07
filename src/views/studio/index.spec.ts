@@ -164,4 +164,45 @@ describe('StudioHome', () => {
     expect(withCover.get('.studio-card__cover img').attributes('src')).toBe('https://example.com/a.png');
     withCover.unmount();
   });
+
+  // 20261007：原先整张卡上只有封面和标题两块可点，时间、页数、卡片留白全是死区。
+  // 这里锁住「封面+标题合成一个主体」，footer 的收藏/删除必须留在主体之外，
+  // 否则会变成 button 里嵌 button，键盘与读屏都拿不到正确的角色。
+  it('封面与标题合成一个可点主体，收藏删除留在主体之外', async () => {
+    const wrapper = await mountHome();
+    const body = wrapper.get('.studio-card__body');
+    expect(body.find('.studio-card__cover').exists()).toBe(true);
+    expect(body.find('.studio-card__name').exists()).toBe(true);
+    expect(body.find('.studio-card__pages').exists()).toBe(true);
+    expect(body.find('.studio-card__foot').exists()).toBe(false);
+    expect(wrapper.find('.studio-card__foot .studio-icon-btn').exists()).toBe(true);
+  });
+
+  // 同上：空态原先只有一句「点右上角新建一个」，让人自己找按钮
+  it('没有项目时空态直接给出可点的「新建项目」', async () => {
+    const wrapper = await mountHome([]);
+    const empty = wrapper.get('.studio-home__empty');
+    expect(empty.text()).toContain('还没有项目');
+    await empty.get('button').trigger('click');
+    expect(wrapper.find('.studio-home__create').exists()).toBe(true);
+  });
+
+  // 加载态原先只有一行「加载中…」，首屏其余部分全空
+  it('加载中铺骨架卡片而不是一行文字', async () => {
+    // 请求挂起，把组件停在 loading 态；给 router 是为了不刷 injection 警告
+    repository.listProjects.mockReturnValue(new Promise<void>(() => {}));
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: { template: '<div />' } }]
+    });
+    await router.push('/');
+    await router.isReady();
+    const wrapper = mount(StudioHome, { attachTo: document.body, global: { plugins: [router] } });
+    await flushPromises();
+    expect(wrapper.findAll('.studio-card--skeleton').length).toBeGreaterThan(0);
+    // 骨架屏是纯装饰，真正的状态播报在那行 sr-only 上
+    expect(wrapper.get('.studio-home__grid').attributes('aria-hidden')).toBe('true');
+    expect(wrapper.get('[role="status"]').attributes('aria-live')).toBe('polite');
+    wrapper.unmount();
+  });
 });
