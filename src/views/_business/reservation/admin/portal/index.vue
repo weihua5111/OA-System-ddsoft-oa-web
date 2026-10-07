@@ -172,10 +172,15 @@ onMounted(load);
             <span v-for="i in 3" :key="i" class="pa__mock-card" :style="{ borderTopColor: editing.accentColor }" />
           </div>
         </div>
+        <!--
+          20261007-chenweihua：预览地址必须带 rsvp/ 一段。
+          路由注册在 elegant-router 里是 /portal/rsvp/:portalKey（portal 的子路由），
+          早前这里写成 /portal/${portalKey}，与注册路径差一段 → 预览恒 404。
+        -->
         <iframe
           v-if="editing.portalKey"
           :key="editing.portalKey"
-          :src="`/portal/${editing.portalKey}`"
+          :src="`/portal/rsvp/${editing.portalKey}`"
           class="pa__iframe"
         />
       </div>

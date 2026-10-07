@@ -24,9 +24,13 @@ const total = ref(0);
 const pageNum = ref(1);
 const pageSize = 10;
 
-/** Tab 名：navLabels.{my_booking}/... 缺失时按形态默认档 */
+/**
+ * Tab 名：navLabels.{my_booking}/... → 通用档 my_{bizForm} → nav.my。
+ * 20261007-chenweihua：通用档在 portal-copy.ts 的 COMMON_COPY.nav 里，
+ * 五个形态的键都在，门户未配文案时也能显示正确名称。
+ */
 function tabName(f: Api.Reservation.BizForm) {
-  return t('nav', `my_${f}`) !== `my_${f}` ? t('nav', `my_${f}`) : t('nav', 'my');
+  return t('nav', `my_${f}`);
 }
 
 async function load() {

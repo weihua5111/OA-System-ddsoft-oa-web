@@ -106,7 +106,8 @@ declare namespace Api {
       applyForm?: unknown[];
       serviceForm?: unknown[];
       reviewForm?: unknown[];
-      credentialType?: 'visitor_pass' | 'event_ticket' | 'service_code';
+      /** 凭证类型，取值须与后端 CredentialTypeEnum 的 code 一致 */
+      credentialType?: 'visitor_pass' | 'registration_ticket' | 'service_voucher';
       qrMode: QrMode;
       dynamicRefreshSec: number;
       sla?: { clockType: 'dual' | 'single'; firstResponseMin?: number; resolveMin?: number; prio: string };

@@ -333,6 +333,15 @@ export const PORTAL_DEFAULT_COPY: Record<BizForm, CopyBundle> = {
  */
 export const COMMON_COPY: CopyBundle = {
   nav: {
+    // 「我的单据」页签（my/index.vue）。
+    // 放通用档而不是五份形态默认档：这五个键是形态固有语义（我的预约/我的报名/…），
+    // 每个门户都会用到；且此前 navLabels.my_booking 等键在前后端都不存在，
+    // 五个页签全部回落到 nav.my，页面上五个 Tab 显示成同一个名字。
+    my_booking: '我的预约',
+    my_signup: '我的报名',
+    my_workorder: '我的工单',
+    my_repair: '我的维修',
+    my_onsite: '我的服务',
     // 步骤名（预约向导 NSteps）
     step_resource: '选资源',
     step_slot: '选时段',
