@@ -466,16 +466,35 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
           return;
         }
       }
-      initStaticAuthRoute();
+      // 20261007-防御：initStaticAuthRoute 是纯前端过滤（filterAuthRoutesByRoles），
+      // 不依赖网络，但一旦异常穿透到路由守卫会被当成「登录态失效」处理、把已登录用户
+      // 丢到登录页且丢目标（见 route.ts 的 login 兜底分支）。这里兜一层，失败不阻断首屏放行。
+      try {
+        initStaticAuthRoute();
+      } catch (e) {
+        console.error('[initAuthRoute] initStaticAuthRoute 抛错:', e);
+      }
       // 【20260816-性能优化-修正】默认菜单加载已通过 "前端 Promise 单例缓存 + 后端菜单列表缓存"大幅提速
       // （菜单列表 DB→CACHED 约 8ms，默认类型已缓存），因此恢复为 await 等待 syncDefaultMenuRedirect：
       // 确保根路由 / 在首次导航放行前已重定向到"默认菜单的第一个节点"，避免解耦成后台异步后，
       // 首次导航落在 handleConstantAndAuthRoutes 的兜底（全局侧栏菜单树首叶）而被"先错误后覆盖"的跳转问题。
-      await syncDefaultMenuRedirect();
+      // 20261007-防御：syncDefaultMenuRedirect 内部已静默兜底，这里再兜一层以防回归；
+      // 失败只影响根路由 / 的默认重定向指向，不阻断登录用户进入目标页面。
+      try {
+        await syncDefaultMenuRedirect();
+      } catch (e) {
+        console.error('[initAuthRoute] syncDefaultMenuRedirect 抛错:', e);
+      }
     }
 
     // 重新初始化首页 tab，使 homeTab 使用最终 routeHome（上面已按 defaultMenu > menus 优先级确定）
-    tabStore.initHomeTab();
+    // 20261007-防御：initHomeTab 在所有路由模式下都会执行，一旦异常穿透到守卫会触发登录兜底、
+    // 已登录用户被丢到主页且丢目标。兜一层，失败不影响导航放行。
+    try {
+      tabStore.initHomeTab();
+    } catch (e) {
+      console.error('[initAuthRoute] initHomeTab 抛错:', e);
+    }
   }
 
   /**

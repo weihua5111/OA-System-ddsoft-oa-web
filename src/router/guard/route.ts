@@ -400,7 +400,7 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
         return {
           name: 'login' as RouteKey,
           replace: true,
-          query: {}
+          query: { redirect: to.fullPath }
         };
       }
     }
@@ -459,7 +459,7 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
       return {
         name: 'login' as RouteKey,
         replace: true,
-        query: {}
+        query: { redirect: to.fullPath }
       };
     }
 
@@ -467,7 +467,7 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
       return {
         name: 'login' as RouteKey,
         replace: true,
-        query: {}
+        query: { redirect: to.fullPath }
       };
     }
 
