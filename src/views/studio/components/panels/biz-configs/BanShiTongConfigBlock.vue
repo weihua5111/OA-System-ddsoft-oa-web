@@ -1,14 +1,17 @@
 <!--
-  2026-10-06 chenweihua
+  2026-10-08 chenweihua
   BanShiTongConfigBlock — 办事通设置块
   对齐 design/BanShiTongConfig.vue（1154 行）全部配置面，按极简原则重构：
     1) 区块数据驱动（主题分类/高频事项/集成办共用一套字段渲染，零重复）；
     2) 所有颜色统一 color picker + 文本双绑定；
     3) 配置即提交，渲染层即时生效；无本地中间态，杜绝回显漂移。
   契约键与 studio 渲染层 useBanShiTong.ts 完全一致（顶层扁平结构）。
+  布局：config-row 行式（label 左 70px 右对齐），控件全部替换为 naive-ui
+    （NRadioGroup/NRadio/NCheckbox/NColorPicker/NInput/NSelect/NButton）。
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { NButton, NCheckbox, NColorPicker, NInput, NRadio, NRadioGroup, NSelect } from 'naive-ui';
 import type { BusinessComponentConfig } from '../../../types/business';
 import type { BanShiTongConfig, BanShiTongHeroBackground, SectionColors } from '../../biz/banShiTong/useBanShiTong';
 import { BST_HERO_PRESETS, BST_MOCK_APPS, banShiTongDefaults } from '../../biz/banShiTong/useBanShiTong';
@@ -184,113 +187,75 @@ async function onBgFile(ev: Event) {
     busy.value = false;
   }
 }
-
-/** 是否显示双臂表单类控件（标签 + 颜色） */
 </script>
 
 <template>
-  <div class="bst-config">
+  <div class="title-config">
     <!-- ============ 品牌 / 首屏 ============ -->
     <div class="bst-section">品牌 / 首屏</div>
-    <div class="bcfg-field">
-      <label class="bcfg-label">Logo</label>
-      <div class="bcfg-row">
-        <img v-if="val('logoUrl')" class="bst-logo" :src="val('logoUrl')" alt="" />
-        <button type="button" class="bcfg-list-add bcfg-refresh" :disabled="busy" @click="logoInputRef?.click()">
-          {{ busy ? '上传中' : '上传' }}
-        </button>
-        <button v-if="val('logoUrl')" type="button" class="bcfg-list-action" @click="commit('logoUrl', '')">
-          清除
-        </button>
-        <input ref="logoInputRef" type="file" accept="image/*" hidden @change="onLogoFile" />
-      </div>
+    <div class="config-row">
+      <span class="config-label">Logo：</span>
+      <img v-if="val('logoUrl')" class="bst-logo" :src="val('logoUrl')" alt="" />
+      <input ref="logoInputRef" type="file" accept="image/*" hidden @change="onLogoFile" />
+      <NButton size="small" :loading="busy" @click="logoInputRef?.click()">{{ busy ? '上传中' : '上传' }}</NButton>
+      <NButton v-if="val('logoUrl')" size="small" text type="error" @click="commit('logoUrl', '')">清除</NButton>
     </div>
-
-    <div class="bcfg-field">
-      <label class="bcfg-label">系统名称</label>
-      <input
-        type="text"
-        class="bcfg-input"
-        maxlength="20"
+    <div class="config-row">
+      <span class="config-label">系统名称：</span>
+      <NInput
         :value="val('systemName')"
-        @change="commit('systemName', ($event.target as HTMLInputElement).value)"
+        size="small"
+        maxlength="20"
+        class="flex-1"
+        @update:value="v => commit('systemName', v)"
       />
     </div>
-    <div class="bcfg-field">
-      <label class="bcfg-label">平台名称</label>
-      <input
-        type="text"
-        class="bcfg-input"
-        maxlength="40"
+    <div class="config-row">
+      <span class="config-label">平台名称：</span>
+      <NInput
         :value="val('platformName')"
-        @change="commit('platformName', ($event.target as HTMLInputElement).value)"
+        size="small"
+        maxlength="40"
+        class="flex-1"
+        @update:value="v => commit('platformName', v)"
       />
     </div>
-    <div class="bcfg-field">
-      <label class="bcfg-label">平台标语</label>
-      <div class="bcfg-row">
-        <input
-          type="text"
-          class="bcfg-input"
-          maxlength="40"
-          :value="val('slogan')"
-          @change="commit('slogan', ($event.target as HTMLInputElement).value)"
-        />
-        <span class="bcfg-color">
-          <input
-            type="color"
-            :value="val('sloganColor')"
-            @input="commit('sloganColor', ($event.target as HTMLInputElement).value)"
-          />
-        </span>
-      </div>
+    <div class="config-row">
+      <span class="config-label">平台标语：</span>
+      <NInput
+        :value="val('slogan')"
+        size="small"
+        maxlength="40"
+        class="flex-1"
+        @update:value="v => commit('slogan', v)"
+      />
+      <NColorPicker :value="val('sloganColor')" size="small" @update:value="v => v && commit('sloganColor', v)" />
     </div>
-    <div class="bcfg-field">
-      <label class="bcfg-label">平台介绍</label>
-      <textarea
-        class="bst-textarea"
-        rows="2"
-        maxlength="200"
+    <div class="config-row">
+      <span class="config-label">平台介绍：</span>
+      <NInput
         :value="val('intro')"
-        @change="commit('intro', ($event.target as HTMLTextAreaElement).value)"
+        type="textarea"
+        :autosize="{ minRows: 2, maxRows: 4 }"
+        maxlength="200"
+        class="flex-1"
+        @update:value="v => commit('intro', v)"
       />
-      <span class="bcfg-color">
-        <input
-          type="color"
-          :value="val('introColor')"
-          @input="commit('introColor', ($event.target as HTMLInputElement).value)"
-        />
-      </span>
+      <NColorPicker :value="val('introColor')" size="small" @update:value="v => v && commit('introColor', v)" />
     </div>
 
     <!-- ---------- 首屏背景 ---------- -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">背景类型</label>
-      <div class="bcfg-radio-group">
-        <label
-          v-for="opt in [
-            { value: 'preset', label: '预设色' },
-            { value: 'color', label: '自定义渐变' },
-            { value: 'image', label: '背景图' }
-          ]"
-          :key="opt.value"
-          class="bcfg-radio"
-          :class="{ 'is-active': hero.type === opt.value }"
-        >
-          <input
-            type="radio"
-            :value="opt.value"
-            :checked="hero.type === opt.value"
-            @change="commitHero({ type: opt.value as any })"
-          />
-          <span>{{ opt.label }}</span>
-        </label>
-      </div>
+    <div class="config-row">
+      <span class="config-label">背景类型：</span>
+      <NRadioGroup :value="hero.type" @update:value="v => commitHero({ type: v as any })">
+        <NRadio value="preset">预设色</NRadio>
+        <NRadio value="color">自定义渐变</NRadio>
+        <NRadio value="image">背景图</NRadio>
+      </NRadioGroup>
     </div>
-
     <template v-if="hero.type === 'preset'">
-      <div class="bcfg-field">
-        <label class="bcfg-label">预设色</label>
+      <div class="config-row indent">
+        <span class="config-label">预设色：</span>
         <div class="bst-presets">
           <button
             v-for="p in BST_HERO_PRESETS"
@@ -307,573 +272,510 @@ async function onBgFile(ev: Event) {
         </div>
       </div>
     </template>
-
     <template v-else-if="hero.type === 'color'">
-      <div v-for="c in HeroKeys" :key="c.key" class="bcfg-field">
-        <label class="bcfg-label">{{ c.label }}</label>
-        <div class="bcfg-row">
-          <input
-            type="text"
-            class="bcfg-input"
-            :value="hero.customColors[c.key]"
-            @change="
-              commitHero({ customColors: { ...hero.customColors, [c.key]: ($event.target as HTMLInputElement).value } })
-            "
-          />
-          <span class="bcfg-color">
-            <input
-              type="color"
-              :value="hero.customColors[c.key]"
-              @input="
-                commitHero({
-                  customColors: { ...hero.customColors, [c.key]: ($event.target as HTMLInputElement).value }
-                })
-              "
-            />
-          </span>
-        </div>
+      <div v-for="c in HeroKeys" :key="c.key" class="config-row indent">
+        <span class="config-label">{{ c.label }}：</span>
+        <NColorPicker
+          :value="hero.customColors[c.key]"
+          size="small"
+          @update:value="v => v && commitHero({ customColors: { ...hero.customColors, [c.key]: v } })"
+        />
+        <NInput
+          :value="hero.customColors[c.key]"
+          size="small"
+          class="flex-1"
+          @update:value="v => commitHero({ customColors: { ...hero.customColors, [c.key]: v } })"
+        />
       </div>
     </template>
-
     <template v-else>
-      <div class="bcfg-field">
-        <label class="bcfg-label">背景图</label>
-        <div class="bcfg-row">
-          <button type="button" class="bcfg-list-add bcfg-refresh" :disabled="busy" @click="bgInputRef?.click()">
-            {{ busy ? '上传中' : '上传' }}
-          </button>
-          <button
-            v-if="hero.imageUrl"
-            type="button"
-            class="bcfg-list-action"
-            @click="commitHero({ type: 'preset', presetId: 'blue', imageUrl: '' })"
-          >
-            清除
-          </button>
-          <input ref="bgInputRef" type="file" accept="image/*" hidden @change="onBgFile" />
-        </div>
-        <img v-if="hero.imageUrl" class="bst-bg-preview" :src="hero.imageUrl" alt="" />
+      <div class="config-row indent">
+        <span class="config-label">背景图：</span>
+        <input ref="bgInputRef" type="file" accept="image/*" hidden @change="onBgFile" />
+        <NButton size="small" :loading="busy" @click="bgInputRef?.click()">{{ busy ? '上传中' : '上传' }}</NButton>
+        <NButton
+          v-if="hero.imageUrl"
+          size="small"
+          text
+          type="error"
+          @click="commitHero({ type: 'preset', presetId: 'blue', imageUrl: '' })"
+        >
+          清除
+        </NButton>
       </div>
+      <img v-if="hero.imageUrl" class="bst-bg-preview" :src="hero.imageUrl" alt="" />
     </template>
 
     <!-- ---------- 首屏搜索 / 热门标签 ---------- -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">搜索提示</label>
-      <div class="bcfg-row">
-        <input
-          type="text"
-          class="bcfg-input"
-          maxlength="60"
-          :value="val('searchPlaceholder')"
-          @change="commit('searchPlaceholder', ($event.target as HTMLInputElement).value)"
-        />
-        <span class="bcfg-color">
-          <input
-            type="color"
-            :value="val('searchPlaceholderColor')"
-            @input="commit('searchPlaceholderColor', ($event.target as HTMLInputElement).value)"
-          />
-        </span>
-      </div>
+    <div class="config-row">
+      <span class="config-label">搜索提示：</span>
+      <NInput
+        :value="val('searchPlaceholder')"
+        size="small"
+        maxlength="60"
+        class="flex-1"
+        @update:value="v => commit('searchPlaceholder', v)"
+      />
+      <NColorPicker
+        :value="val('searchPlaceholderColor')"
+        size="small"
+        @update:value="v => v && commit('searchPlaceholderColor', v)"
+      />
     </div>
-    <div class="bcfg-field">
-      <label class="bcfg-label">搜索字色</label>
-      <span class="bcfg-color">
-        <input
-          type="color"
-          :value="val('searchInputColor')"
-          @input="commit('searchInputColor', ($event.target as HTMLInputElement).value)"
-        />
-      </span>
+    <div class="config-row">
+      <span class="config-label">搜索字色：</span>
+      <NColorPicker
+        :value="val('searchInputColor')"
+        size="small"
+        @update:value="v => v && commit('searchInputColor', v)"
+      />
     </div>
-    <div class="bcfg-field">
-      <label class="bcfg-label">热门前缀</label>
-      <div class="bcfg-row">
-        <input
-          type="text"
-          class="bcfg-input"
-          maxlength="10"
-          :value="val('hotTagsLabel')"
-          @change="commit('hotTagsLabel', ($event.target as HTMLInputElement).value)"
-        />
-        <span class="bcfg-color">
-          <input
-            type="color"
-            :value="val('hotTagsLabelColor')"
-            @input="commit('hotTagsLabelColor', ($event.target as HTMLInputElement).value)"
-          />
-        </span>
-      </div>
+    <div class="config-row">
+      <span class="config-label">热门前缀：</span>
+      <NInput
+        :value="val('hotTagsLabel')"
+        size="small"
+        maxlength="10"
+        class="flex-1"
+        @update:value="v => commit('hotTagsLabel', v)"
+      />
+      <NColorPicker
+        :value="val('hotTagsLabelColor')"
+        size="small"
+        @update:value="v => v && commit('hotTagsLabelColor', v)"
+      />
     </div>
-    <div class="bcfg-field">
-      <label class="bcfg-label">标签字色</label>
-      <span class="bcfg-color">
-        <input
-          type="color"
-          :value="val('hotTagColor')"
-          @input="commit('hotTagColor', ($event.target as HTMLInputElement).value)"
-        />
-      </span>
+    <div class="config-row">
+      <span class="config-label">标签字色：</span>
+      <NColorPicker :value="val('hotTagColor')" size="small" @update:value="v => v && commit('hotTagColor', v)" />
     </div>
 
     <!-- ============ 热门应用 ============ -->
     <div class="bst-section">热门应用</div>
-    <div class="bcfg-field">
-      <label class="bcfg-label">展示方式</label>
-      <div class="bcfg-radio-group">
-        <label
-          v-for="opt in [
-            { value: 'recent', label: '最近使用' },
-            { value: 'specified', label: '指定应用' }
-          ]"
-          :key="opt.value"
-          class="bcfg-radio"
-          :class="{ 'is-active': val('hotAppsMode') === opt.value }"
-        >
-          <input
-            type="radio"
-            :value="opt.value"
-            :checked="val('hotAppsMode') === opt.value"
-            @change="commit('hotAppsMode', opt.value)"
-          />
-          <span>{{ opt.label }}</span>
-        </label>
-      </div>
+    <div class="config-row">
+      <span class="config-label">展示方式：</span>
+      <NRadioGroup :value="val('hotAppsMode')" @update:value="v => commit('hotAppsMode', v)">
+        <NRadio value="recent">最近使用</NRadio>
+        <NRadio value="specified">指定应用</NRadio>
+      </NRadioGroup>
     </div>
-    <div v-if="val('hotAppsMode') === 'specified'" class="bcfg-field">
-      <label class="bcfg-label">应用选择</label>
-      <div class="bcfg-check-group">
-        <label v-for="app in BST_MOCK_APPS" :key="app.id" class="bcfg-check">
-          <input
-            type="checkbox"
+    <template v-if="val('hotAppsMode') === 'specified'">
+      <div class="config-row indent">
+        <span class="config-label">应用选择：</span>
+        <div class="bst-check-group">
+          <NCheckbox
+            v-for="app in BST_MOCK_APPS"
+            :key="app.id"
             :checked="val('hotAppIds').includes(app.id)"
-            @change="
-              (ev: Event) => {
-                const checked = (ev.target as HTMLInputElement).checked;
+            size="small"
+            @update:checked="
+              checked => {
                 const next = checked ? [...val('hotAppIds'), app.id] : val('hotAppIds').filter(id => id !== app.id);
                 commit('hotAppIds', next);
               }
             "
-          />
-          <span>{{ app.name }}</span>
-        </label>
+          >
+            {{ app.name }}
+          </NCheckbox>
+        </div>
       </div>
+    </template>
+    <div class="config-row">
+      <span class="config-label"></span>
+      <span class="bst-hint">最近使用模式：画布显示模拟热门标签；指定应用时多选生效。</span>
     </div>
-    <p class="bcfg-hint">最近使用模式：画布显示模拟热门标签；指定应用时多选生效。</p>
 
     <!-- ============ 内容区背景 ============ -->
     <div class="bst-section">内容区背景</div>
-    <div class="bcfg-field">
-      <label class="bcfg-label">统一底色</label>
-      <div class="bcfg-row">
-        <input
-          type="text"
-          class="bcfg-input"
-          :value="val('contentBackground')"
-          @change="commit('contentBackground', ($event.target as HTMLInputElement).value)"
-        />
-        <span class="bcfg-color">
-          <input
-            type="color"
-            :value="val('contentBackground')"
-            @input="commit('contentBackground', ($event.target as HTMLInputElement).value)"
-          />
-        </span>
-      </div>
-      <p class="bcfg-hint">统计条、主题/高频/集成办等区块共用此底色</p>
+    <div class="config-row">
+      <span class="config-label">统一底色：</span>
+      <NColorPicker
+        :value="val('contentBackground')"
+        size="small"
+        @update:value="v => v && commit('contentBackground', v)"
+      />
+      <NInput
+        :value="val('contentBackground')"
+        size="small"
+        class="flex-1"
+        @update:value="v => commit('contentBackground', v)"
+      />
+    </div>
+    <div class="config-row">
+      <span class="config-label"></span>
+      <span class="bst-hint">统计条、主题/高频/集成办等区块共用此底色</span>
     </div>
 
     <!-- ============ 三大区块（主题分类 / 高频事项 / 集成办，同构渲染） ============ -->
-    <div v-for="sec in SECTIONS" :key="sec.key" class="bst-section-group">
+    <template v-for="sec in SECTIONS" :key="sec.key">
       <div class="bst-section">
         {{ sec.label }}
         <template v-if="sec.key === 'hotMatters'">
           <span class="bst-section-ext">
-            <input
-              type="text"
-              class="bcfg-input bst-inline-input"
-              maxlength="20"
+            <NInput
               :value="val('hotMattersMoreText')"
+              size="small"
+              maxlength="20"
               placeholder="查看全部文案"
-              @change="commit('hotMattersMoreText', ($event.target as HTMLInputElement).value)"
+              class="bst-inline-input"
+              @update:value="v => commit('hotMattersMoreText', v)"
             />
-            <span class="bcfg-color">
-              <input
-                type="color"
-                :value="val('hotMattersMoreColor')"
-                @input="commit('hotMattersMoreColor', ($event.target as HTMLInputElement).value)"
-              />
-            </span>
-            <input
-              type="text"
-              class="bcfg-input bst-inline-input"
+            <NColorPicker
+              :value="val('hotMattersMoreColor')"
+              size="small"
+              @update:value="v => v && commit('hotMattersMoreColor', v)"
+            />
+            <NInput
               :value="val('hotMattersMoreUrl')"
+              size="small"
               placeholder="查看全部 URL（空则演示提示）"
-              @change="commit('hotMattersMoreUrl', ($event.target as HTMLInputElement).value)"
+              class="bst-inline-input"
+              @update:value="v => commit('hotMattersMoreUrl', v)"
             />
           </span>
         </template>
       </div>
-      <div class="bcfg-field">
-        <label class="bcfg-label">标签</label>
-        <div class="bcfg-row">
-          <input
-            type="text"
-            class="bcfg-input"
-            maxlength="20"
-            :value="section(sec.key).tag"
-            @change="commitSection(sec.key, { tag: ($event.target as HTMLInputElement).value })"
-          />
-          <span class="bcfg-color">
-            <input
-              type="color"
-              :value="section(sec.key).tagColor"
-              @input="commitSection(sec.key, { tagColor: ($event.target as HTMLInputElement).value })"
-            />
-          </span>
+      <div class="config-row">
+        <span class="config-label">标签：</span>
+        <NInput
+          :value="section(sec.key).tag"
+          size="small"
+          maxlength="20"
+          class="flex-1"
+          @update:value="v => commitSection(sec.key, { tag: v })"
+        />
+        <NColorPicker
+          :value="section(sec.key).tagColor"
+          size="small"
+          @update:value="v => v && commitSection(sec.key, { tagColor: v })"
+        />
+      </div>
+      <div class="config-row">
+        <span class="config-label">标题：</span>
+        <NInput
+          :value="section(sec.key).title"
+          size="small"
+          maxlength="40"
+          class="flex-1"
+          @update:value="v => commitSection(sec.key, { title: v })"
+        />
+        <NColorPicker
+          :value="section(sec.key).titleColor"
+          size="small"
+          @update:value="v => v && commitSection(sec.key, { titleColor: v })"
+        />
+      </div>
+      <div class="config-row">
+        <span class="config-label">介绍：</span>
+        <NInput
+          :value="section(sec.key).intro"
+          size="small"
+          maxlength="120"
+          class="flex-1"
+          @update:value="v => commitSection(sec.key, { intro: v })"
+        />
+        <NColorPicker
+          :value="section(sec.key).introColor"
+          size="small"
+          @update:value="v => v && commitSection(sec.key, { introColor: v })"
+        />
+      </div>
+      <div class="config-row">
+        <span class="config-label">应用多选：</span>
+        <div class="bst-check-group">
+          <NCheckbox
+            v-for="app in BST_MOCK_APPS"
+            :key="app.id"
+            :checked="section(sec.key).appIds.includes(app.id)"
+            size="small"
+            @update:checked="
+              checked => {
+                const next = checked
+                  ? [...section(sec.key).appIds, app.id]
+                  : section(sec.key).appIds.filter(id => id !== app.id);
+                commitSection(sec.key, { appIds: next });
+              }
+            "
+          >
+            {{ app.name }}
+          </NCheckbox>
         </div>
       </div>
-      <div class="bcfg-field">
-        <label class="bcfg-label">标题</label>
-        <div class="bcfg-row">
-          <input
-            type="text"
-            class="bcfg-input"
-            maxlength="40"
-            :value="section(sec.key).title"
-            @change="commitSection(sec.key, { title: ($event.target as HTMLInputElement).value })"
-          />
-          <span class="bcfg-color">
-            <input
-              type="color"
-              :value="section(sec.key).titleColor"
-              @input="commitSection(sec.key, { titleColor: ($event.target as HTMLInputElement).value })"
-            />
-          </span>
-        </div>
-      </div>
-      <div class="bcfg-field">
-        <label class="bcfg-label">介绍</label>
-        <div class="bcfg-row">
-          <input
-            type="text"
-            class="bcfg-input"
-            maxlength="120"
-            :value="section(sec.key).intro"
-            @change="commitSection(sec.key, { intro: ($event.target as HTMLInputElement).value })"
-          />
-          <span class="bcfg-color">
-            <input
-              type="color"
-              :value="section(sec.key).introColor"
-              @input="commitSection(sec.key, { introColor: ($event.target as HTMLInputElement).value })"
-            />
-          </span>
-        </div>
-      </div>
-      <div class="bcfg-field">
-        <label class="bcfg-label">应用多选（可留空，空 = 全量）</label>
-        <div class="bcfg-check-group">
-          <label v-for="app in BST_MOCK_APPS" :key="app.id" class="bcfg-check">
-            <input
-              type="checkbox"
-              :checked="section(sec.key).appIds.includes(app.id)"
-              @change="
-                (ev: Event) => {
-                  const checked = (ev.target as HTMLInputElement).checked;
-                  const next = checked
-                    ? [...section(sec.key).appIds, app.id]
-                    : section(sec.key).appIds.filter(id => id !== app.id);
-                  commitSection(sec.key, { appIds: next });
-                }
-              "
-            />
-            <span>{{ app.name }}</span>
-          </label>
-        </div>
-      </div>
-    </div>
+    </template>
 
     <!-- ============ 办件进度查询 ============ -->
     <div class="bst-section">办件进度查询</div>
-    <div class="bcfg-field">
-      <label class="bcfg-label">查询文案</label>
-      <div class="bcfg-row">
-        <input
-          type="text"
-          class="bcfg-input"
-          maxlength="30"
-          :value="val('progressQueryLabel')"
-          @change="commit('progressQueryLabel', ($event.target as HTMLInputElement).value)"
-        />
-        <span class="bcfg-color">
-          <input
-            type="color"
-            :value="val('progressQueryLabelColor')"
-            @input="commit('progressQueryLabelColor', ($event.target as HTMLInputElement).value)"
-          />
-        </span>
-      </div>
+    <div class="config-row">
+      <span class="config-label">查询文案：</span>
+      <NInput
+        :value="val('progressQueryLabel')"
+        size="small"
+        maxlength="30"
+        class="flex-1"
+        @update:value="v => commit('progressQueryLabel', v)"
+      />
+      <NColorPicker
+        :value="val('progressQueryLabelColor')"
+        size="small"
+        @update:value="v => v && commit('progressQueryLabelColor', v)"
+      />
     </div>
-    <div class="bcfg-field">
-      <label class="bcfg-label">提示文字</label>
-      <div class="bcfg-row">
-        <input
-          type="text"
-          class="bcfg-input"
-          maxlength="60"
-          :value="val('progressQueryPlaceholder')"
-          @change="commit('progressQueryPlaceholder', ($event.target as HTMLInputElement).value)"
-        />
-        <span class="bcfg-color">
-          <input
-            type="color"
-            :value="val('progressQueryPlaceholderColor')"
-            @input="commit('progressQueryPlaceholderColor', ($event.target as HTMLInputElement).value)"
-          />
-        </span>
-      </div>
+    <div class="config-row">
+      <span class="config-label">提示文字：</span>
+      <NInput
+        :value="val('progressQueryPlaceholder')"
+        size="small"
+        maxlength="60"
+        class="flex-1"
+        @update:value="v => commit('progressQueryPlaceholder', v)"
+      />
+      <NColorPicker
+        :value="val('progressQueryPlaceholderColor')"
+        size="small"
+        @update:value="v => v && commit('progressQueryPlaceholderColor', v)"
+      />
     </div>
-    <div class="bcfg-field">
-      <label class="bcfg-label">按钮文案</label>
-      <input
-        type="text"
-        class="bcfg-input"
-        maxlength="20"
+    <div class="config-row">
+      <span class="config-label">按钮文案：</span>
+      <NInput
         :value="val('progressQueryButtonText')"
-        @change="commit('progressQueryButtonText', ($event.target as HTMLInputElement).value)"
+        size="small"
+        maxlength="20"
+        class="flex-1"
+        @update:value="v => commit('progressQueryButtonText', v)"
       />
     </div>
 
     <!-- ============ 动态数据 ============ -->
     <div class="bst-section">
       动态数据
-      <button type="button" class="bcfg-list-add bcfg-refresh" @click="addStat">增加</button>
+      <NButton size="small" @click="addStat">增加</NButton>
     </div>
-    <p class="bcfg-hint">每项：名称 + 数据来源接口；接口空则显示备用值</p>
+    <div class="config-row">
+      <span class="config-label"></span>
+      <span class="bst-hint">每项：名称 + 数据来源接口；接口空则显示备用值</span>
+    </div>
     <div v-for="(stat, idx) in val('dynamicStats')" :key="stat.id" class="bst-stat">
-      <div class="bcfg-row">
+      <div class="bst-stat-head">
         <span class="bst-stat-idx">数据 {{ idx + 1 }}</span>
-        <button
-          type="button"
-          class="bcfg-list-action"
-          :disabled="val('dynamicStats').length <= 1"
-          @click="removeStat(idx)"
-        >
+        <NButton size="small" text type="error" :disabled="val('dynamicStats').length <= 1" @click="removeStat(idx)">
           删
-        </button>
+        </NButton>
       </div>
-      <div class="bcfg-field bcfg-field--tight">
-        <label class="bcfg-label">名称</label>
-        <input
-          type="text"
-          class="bcfg-input"
-          maxlength="20"
+      <div class="config-row">
+        <span class="config-label">名称：</span>
+        <NInput
           :value="stat.name"
-          @change="patchStat(idx, 'name', ($event.target as HTMLInputElement).value)"
-        />
-      </div>
-      <div class="bcfg-field bcfg-field--tight">
-        <label class="bcfg-label">数据接口</label>
-        <input
-          type="text"
-          class="bcfg-input"
-          placeholder="https://..."
-          :value="stat.apiUrl"
-          @change="patchStat(idx, 'apiUrl', ($event.target as HTMLInputElement).value)"
-        />
-      </div>
-      <div class="bcfg-field bcfg-field--tight">
-        <label class="bcfg-label">备用值</label>
-        <input
-          type="text"
-          class="bcfg-input"
+          size="small"
           maxlength="20"
+          class="flex-1"
+          @update:value="v => patchStat(idx, 'name', v)"
+        />
+      </div>
+      <div class="config-row">
+        <span class="config-label">数据接口：</span>
+        <NInput
+          :value="stat.apiUrl"
+          size="small"
+          placeholder="https://..."
+          class="flex-1"
+          @update:value="v => patchStat(idx, 'apiUrl', v)"
+        />
+      </div>
+      <div class="config-row">
+        <span class="config-label">备用值：</span>
+        <NInput
           :value="stat.fallbackValue"
-          @change="patchStat(idx, 'fallbackValue', ($event.target as HTMLInputElement).value)"
+          size="small"
+          maxlength="20"
+          class="flex-1"
+          @update:value="v => patchStat(idx, 'fallbackValue', v)"
         />
       </div>
     </div>
 
     <!-- ============ 页脚 / 热线 ============ -->
     <div class="bst-section">页脚 / 热线</div>
-    <div class="bcfg-field">
-      <label class="bcfg-check">
-        <input
-          type="checkbox"
-          :checked="val('showFooter')"
-          @change="commit('showFooter', ($event.target as HTMLInputElement).checked)"
-        />
-        <span>显示底部</span>
-      </label>
+    <div class="config-row">
+      <span class="config-label">显示底部：</span>
+      <NCheckbox :checked="val('showFooter')" @update:checked="v => commit('showFooter', v)" />
     </div>
-    <div v-if="val('showFooter')" class="bst-footer">
-      <div class="bcfg-field bcfg-field--tight">
-        <label class="bcfg-label">背景色</label>
-        <div class="bcfg-row">
-          <input
-            type="text"
-            class="bcfg-input"
-            :value="footer.background"
-            @change="patchFooterKey('background', ($event.target as HTMLInputElement).value)"
-          />
-          <span class="bcfg-color">
-            <input
-              type="color"
-              :value="footer.background"
-              @input="patchFooterKey('background', ($event.target as HTMLInputElement).value)"
-            />
-          </span>
-        </div>
+    <template v-if="val('showFooter')">
+      <div class="config-row">
+        <span class="config-label">背景色：</span>
+        <NColorPicker
+          :value="footer.background"
+          size="small"
+          @update:value="v => v && patchFooterKey('background', v)"
+        />
+        <NInput
+          :value="footer.background"
+          size="small"
+          class="flex-1"
+          @update:value="v => patchFooterKey('background', v)"
+        />
       </div>
-      <div class="bcfg-row">
-        <span class="bcfg-color">
-          <label class="bcfg-hint">品牌</label>
-          <input
-            type="color"
-            :value="footer.brandColor"
-            @input="patchFooterKey('brandColor', ($event.target as HTMLInputElement).value)"
-          />
-        </span>
-        <span class="bcfg-color">
-          <label class="bcfg-hint">栏目标题</label>
-          <input
-            type="color"
-            :value="footer.colTitleColor"
-            @input="patchFooterKey('colTitleColor', ($event.target as HTMLInputElement).value)"
-          />
-        </span>
-        <span class="bcfg-color">
-          <label class="bcfg-hint">链接</label>
-          <input
-            type="color"
-            :value="footer.linkColor"
-            @input="patchFooterKey('linkColor', ($event.target as HTMLInputElement).value)"
-          />
-        </span>
+      <div class="config-row">
+        <span class="config-label">品牌字色：</span>
+        <NColorPicker
+          :value="footer.brandColor"
+          size="small"
+          @update:value="v => v && patchFooterKey('brandColor', v)"
+        />
+        <span class="config-label bst-sub-label">栏目标题：</span>
+        <NColorPicker
+          :value="footer.colTitleColor"
+          size="small"
+          @update:value="v => v && patchFooterKey('colTitleColor', v)"
+        />
+        <span class="config-label bst-sub-label">链接：</span>
+        <NColorPicker :value="footer.linkColor" size="small" @update:value="v => v && patchFooterKey('linkColor', v)" />
       </div>
-      <div class="bcfg-field bcfg-field--tight">
-        <label class="bcfg-label">介绍文案</label>
-        <input
-          type="text"
-          class="bcfg-input"
-          maxlength="120"
+      <div class="config-row">
+        <span class="config-label">介绍文案：</span>
+        <NInput
           :value="footer.desc"
-          @change="patchFooterKey('desc', ($event.target as HTMLInputElement).value)"
+          size="small"
+          maxlength="120"
+          class="flex-1"
+          @update:value="v => patchFooterKey('desc', v)"
         />
+        <NColorPicker :value="footer.descColor" size="small" @update:value="v => v && patchFooterKey('descColor', v)" />
       </div>
-      <div class="bcfg-row">
-        <input
-          type="text"
-          class="bcfg-input"
-          maxlength="20"
-          placeholder="快捷入口标题"
+      <div class="config-row">
+        <span class="config-label">快捷入口标题：</span>
+        <NInput
           :value="footer.quickTitle"
-          @change="patchFooterKey('quickTitle', ($event.target as HTMLInputElement).value)"
-        />
-        <input
-          type="text"
-          class="bcfg-input"
+          size="small"
           maxlength="20"
-          placeholder="支持标题"
+          class="flex-1"
+          @update:value="v => patchFooterKey('quickTitle', v)"
+        />
+      </div>
+      <div class="config-row">
+        <span class="config-label">支持标题：</span>
+        <NInput
           :value="footer.supportTitle"
-          @change="patchFooterKey('supportTitle', ($event.target as HTMLInputElement).value)"
+          size="small"
+          maxlength="20"
+          class="flex-1"
+          @update:value="v => patchFooterKey('supportTitle', v)"
         />
       </div>
-      <div class="bcfg-field bcfg-field--tight">
-        <label class="bcfg-label">热线说明</label>
-        <input
-          type="text"
-          class="bcfg-input"
-          maxlength="40"
+      <div class="config-row">
+        <span class="config-label">热线说明：</span>
+        <NInput
           :value="footer.hotlineLabel"
-          @change="patchFooterKey('hotlineLabel', ($event.target as HTMLInputElement).value)"
+          size="small"
+          maxlength="40"
+          class="flex-1"
+          @update:value="v => patchFooterKey('hotlineLabel', v)"
+        />
+        <NColorPicker
+          :value="footer.hotlineLabelColor"
+          size="small"
+          @update:value="v => v && patchFooterKey('hotlineLabelColor', v)"
         />
       </div>
-      <div class="bcfg-field bcfg-field--tight">
-        <label class="bcfg-label">热线号码</label>
-        <input
-          type="text"
-          class="bcfg-input"
-          maxlength="30"
+      <div class="config-row">
+        <span class="config-label">热线号码：</span>
+        <NInput
           :value="footer.hotlineNumber"
-          @change="patchFooterKey('hotlineNumber', ($event.target as HTMLInputElement).value)"
+          size="small"
+          maxlength="30"
+          class="flex-1"
+          @update:value="v => patchFooterKey('hotlineNumber', v)"
+        />
+        <NColorPicker
+          :value="footer.hotlineNumberColor"
+          size="small"
+          @update:value="v => v && patchFooterKey('hotlineNumberColor', v)"
         />
       </div>
 
       <!-- 快捷入口链接 -->
-      <p class="bcfg-hint">快捷入口链接（文案 / 锚点或 URL）</p>
-      <div v-for="(link, idx) in footer.quickLinks" :key="link.id" class="bcfg-list">
-        <div class="bcfg-list-item">
-          <input
-            type="text"
-            class="bcfg-input"
-            maxlength="20"
-            placeholder="文案"
-            :value="link.label"
-            @change="patchFooterQuickLink(idx, 'label', ($event.target as HTMLInputElement).value)"
-          />
-          <select
-            class="bcfg-select"
-            :value="link.anchor"
-            @change="patchFooterQuickLink(idx, 'anchor', ($event.target as HTMLSelectElement).value)"
-          >
-            <option value="">页内跳转</option>
-            <option value="hot">高频事项</option>
-            <option value="things">集成办</option>
-            <option value="track">进度查询</option>
-          </select>
-          <button
-            type="button"
-            class="bcfg-list-action"
-            :disabled="footer.quickLinks.length <= 1"
-            @click="removeFooterLink('quick', idx)"
-          >
-            删
-          </button>
-        </div>
+      <div class="config-row">
+        <span class="config-label"></span>
+        <span class="bst-hint">快捷入口链接（文案 / 锚点或 URL）</span>
       </div>
-      <button type="button" class="bcfg-list-add" @click="addFooterLink('quick')">增加快捷入口</button>
+      <div v-for="(link, idx) in footer.quickLinks" :key="link.id" class="config-row indent">
+        <span class="config-label"></span>
+        <NInput
+          :value="link.label"
+          size="small"
+          maxlength="20"
+          placeholder="文案"
+          class="flex-1"
+          @update:value="v => patchFooterQuickLink(idx, 'label', v)"
+        />
+        <NSelect
+          :value="link.anchor"
+          size="small"
+          :options="[
+            { label: '页内跳转', value: '' },
+            { label: '高频事项', value: 'hot' },
+            { label: '集成办', value: 'things' },
+            { label: '进度查询', value: 'track' }
+          ]"
+          class="bst-anchor-select"
+          @update:value="v => patchFooterQuickLink(idx, 'anchor', v)"
+        />
+        <NButton
+          size="small"
+          text
+          type="error"
+          :disabled="footer.quickLinks.length <= 1"
+          @click="removeFooterLink('quick', idx)"
+        >
+          删
+        </NButton>
+      </div>
+      <div class="config-row indent">
+        <span class="config-label"></span>
+        <NButton size="small" @click="addFooterLink('quick')">增加快捷入口</NButton>
+      </div>
 
       <!-- 支持区链接 -->
-      <p class="bcfg-hint">支持区链接（文案 + 外链）</p>
-      <div v-for="(link, idx) in footer.supportLinks" :key="link.id" class="bcfg-list">
-        <div class="bcfg-list-item">
-          <input
-            type="text"
-            class="bcfg-input"
-            maxlength="20"
-            placeholder="文案"
-            :value="link.label"
-            @change="patchFooterSupportLink(idx, 'label', ($event.target as HTMLInputElement).value)"
-          />
-          <input
-            type="text"
-            class="bcfg-input"
-            placeholder="URL（空则演示提示）"
-            :value="link.url"
-            @change="patchFooterSupportLink(idx, 'url', ($event.target as HTMLInputElement).value)"
-          />
-          <button
-            type="button"
-            class="bcfg-list-action"
-            :disabled="footer.supportLinks.length <= 1"
-            @click="removeFooterLink('support', idx)"
-          >
-            删
-          </button>
-        </div>
+      <div class="config-row">
+        <span class="config-label"></span>
+        <span class="bst-hint">支持区链接（文案 + 外链）</span>
       </div>
-      <button type="button" class="bcfg-list-add" @click="addFooterLink('support')">增加支持链接</button>
-    </div>
+      <div v-for="(link, idx) in footer.supportLinks" :key="link.id" class="config-row indent">
+        <span class="config-label"></span>
+        <NInput
+          :value="link.label"
+          size="small"
+          maxlength="20"
+          placeholder="文案"
+          class="flex-1"
+          @update:value="v => patchFooterSupportLink(idx, 'label', v)"
+        />
+        <NInput
+          :value="link.url"
+          size="small"
+          placeholder="URL（空则演示提示）"
+          class="flex-1"
+          @update:value="v => patchFooterSupportLink(idx, 'url', v)"
+        />
+        <NButton
+          size="small"
+          text
+          type="error"
+          :disabled="footer.supportLinks.length <= 1"
+          @click="removeFooterLink('support', idx)"
+        >
+          删
+        </NButton>
+      </div>
+      <div class="config-row indent">
+        <span class="config-label"></span>
+        <NButton size="small" @click="addFooterLink('support')">增加支持链接</NButton>
+      </div>
+    </template>
   </div>
 </template>
 
 <style scoped>
-.bst-config {
-  padding: 4px 0 12px;
-}
-
 .bst-section {
   display: flex;
   align-items: center;
@@ -893,11 +795,7 @@ async function onBgFile(ev: Event) {
   font-weight: 400;
 }
 .bst-inline-input {
-  width: 120px;
-  height: 26px;
-  margin-top: 0;
-  padding: 0 6px;
-  font-size: 12px;
+  width: 140px;
 }
 
 .bst-logo {
@@ -911,7 +809,7 @@ async function onBgFile(ev: Event) {
   display: block;
   width: 100%;
   max-height: 120px;
-  margin-top: 8px;
+  margin: 0 0 8px 78px;
   border-radius: 6px;
   object-fit: cover;
   border: 1px solid #e5e7eb;
@@ -921,7 +819,6 @@ async function onBgFile(ev: Event) {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 6px;
 }
 .bst-preset {
   width: 64px;
@@ -946,43 +843,42 @@ async function onBgFile(ev: Event) {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
-.bst-textarea {
-  width: 100%;
-  padding: 6px 8px;
-  font-size: 13px;
-  color: #1f2937;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  outline: none;
-  box-sizing: border-box;
-  resize: vertical;
-  margin-bottom: 6px;
+.bst-check-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
 }
-.bst-textarea:focus {
-  border-color: #3b82f6;
+
+.bst-hint {
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.5;
+}
+
+.bst-sub-label {
+  width: auto;
+  font-size: 12px;
 }
 
 .bst-stat {
   padding: 8px;
-  margin-bottom: 8px;
+  margin: 0 0 8px 78px;
   background: #f9fafb;
   border: 1px solid #f3f4f6;
   border-radius: 6px;
+}
+.bst-stat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
 }
 .bst-stat-idx {
   font-size: 12px;
   font-weight: 600;
   color: #374151;
 }
-.bcfg-field--tight {
-  margin-bottom: 8px;
-}
-.bcfg-field--tight .bcfg-input {
-  margin-top: 4px;
-}
-
-.bst-footer .bcfg-hint {
-  margin: 10px 0 2px;
+.bst-anchor-select {
+  width: 110px;
 }
 </style>

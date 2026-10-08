@@ -192,8 +192,8 @@ export const HISTORY_MERGE_WINDOW_MS = 800;
 // 面板布局（文档 10 §6.16 / 11 §7.16 18.17–18.18）
 // ============================================================
 
-/** 左右内容区默认宽度（不含左栏 rail）。右栏属性行需 ≥280 才不换行。20260923-chenweihua */
-export const PANEL_WIDTH_DEFAULT = 280;
+/** 左右内容区默认宽度（不含左栏 rail）。对齐旧版 design 素材面板 300px（Label 50px + Menu 300px）。20261008-chenweihua */
+export const PANEL_WIDTH_DEFAULT = 300;
 /** 左面板内容区可拖宽度下限 */
 export const PANEL_WIDTH_LEFT_MIN = 200;
 /** 左面板内容区可拖宽度上限 */

@@ -1,22 +1,20 @@
 <!--
-  2026-10-06 chenweihua
-  CommonMaterialsConfigBlock — 常用资料设置块
-  对齐 design/CommonMaterialsConfig.vue：资料多选（默认全选）+ 展示视图（列表/宫格）。
-  契约键 materials/materialView（后端复用）；同时映射为 viewer 消费的 list 与 view 字段。
+  2026-10-08 chenweihua
+  CommonMaterialsConfigBlock — 常用资料配置
+  对齐 design/CommonMaterialsConfig.vue：资料多选 + 默认布局视图（列表/宫格）
 -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { NRadio, NRadioGroup } from 'naive-ui';
 import type { BusinessComponentConfig } from '../../../types/business';
 import { DEFAULT_MATERIALS, materialIdsToList, materialOptions } from './workbenchOptions';
 
 const props = defineProps<{ config: BusinessComponentConfig }>();
 const emit = defineEmits<{ (e: 'commit', patch: Record<string, unknown>): void }>();
 
-// eslint-disable-next-line vue/no-setup-props-reactivity-loss -- 配置面板初始快照，后续通过 watch 同步 props 变更
 const ids = ref<number[]>(normalizeIds((props.config as Record<string, unknown>).materials));
 const view = computed(() => ((props.config as Record<string, unknown>).materialView as string) || 'list');
 
-/** 与 design 一致：空/非法回退默认全选 */
 function normalizeIds(raw: unknown): number[] {
   if (!Array.isArray(raw) || raw.length === 0) return [...DEFAULT_MATERIALS];
   const selected = raw.map(Number).filter(n => Number.isFinite(n) && materialOptions.some(o => o.value === n));
@@ -33,7 +31,6 @@ watch(
 function onToggle(id: number, checked: boolean) {
   const next = checked ? [...ids.value, id] : ids.value.filter(v => v !== id);
   ids.value = next;
-  // 与 design 语义一致：全部取消视为未配置，回退默认全选
   const selected = next.length ? next : [...DEFAULT_MATERIALS];
   emit('commit', { materials: [...selected], list: materialIdsToList([...selected]) });
 }
@@ -44,41 +41,37 @@ function onView(val: 'list' | 'grid') {
 </script>
 
 <template>
-  <div>
-    <div class="bcfg-field">
-      <label class="bcfg-label">展示资料（默认全选）</label>
-      <div class="bcfg-check-group">
-        <label v-for="opt in materialOptions" :key="opt.value" class="bcfg-check">
-          <input
-            type="checkbox"
-            :checked="ids.includes(opt.value)"
-            @change="onToggle(opt.value, ($event.target as HTMLInputElement).checked)"
-          />
-          <span>{{ opt.label }}</span>
-        </label>
+  <div class="config-panel">
+    <div class="config-row">
+      <span class="config-label">常用资料：</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px 16px; flex: 1">
+        <NCheckbox
+          v-for="opt in materialOptions"
+          :key="opt.value"
+          :checked="ids.includes(opt.value)"
+          @update:checked="onToggle(opt.value, $event)"
+        >
+          {{ opt.label }}
+        </NCheckbox>
       </div>
     </div>
-    <div class="bcfg-field">
-      <label class="bcfg-label">展示视图</label>
-      <div class="bcfg-radio-group">
-        <label class="bcfg-radio" :class="{ 'is-active': view === 'list' }">
-          <input type="radio" :checked="view === 'list'" @change="onView('list')" />
-          <span>列表</span>
-        </label>
-        <label class="bcfg-radio" :class="{ 'is-active': view === 'grid' }">
-          <input type="radio" :checked="view === 'grid'" @change="onView('grid')" />
-          <span>宫格</span>
-        </label>
-      </div>
+    <div class="config-row">
+      <span class="config-label">默认布局：</span>
+      <NRadioGroup :value="view" @update:value="onView">
+        <NRadio value="list">列表</NRadio>
+        <NRadio value="grid">宫格</NRadio>
+      </NRadioGroup>
+      <span class="config-hint">设置后生效于工作台预览页面</span>
     </div>
   </div>
 </template>
 
 <style scoped>
-.bcfg-check-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 6px;
+.config-panel {
+  padding: 8px 0;
+}
+.config-hint {
+  font-size: 12px;
+  color: #999;
 }
 </style>

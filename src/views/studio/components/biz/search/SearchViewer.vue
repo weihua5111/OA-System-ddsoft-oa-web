@@ -26,7 +26,21 @@ const props = withDefaults(defineProps<Props>(), {
 const keyword = ref('');
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-const hotKeywords = computed(() => props.config.hotKeywords || []);
+const hotKeywords = computed(() => props.config.recommendKeywords || props.config.hotKeywords || []);
+
+/** 当前样式变体（兼容旧数据无 style 的 default 兜底） */
+const styleVariant = computed(() => props.config.style || 'default');
+
+/** 文字按钮仅样式 1/2 使用（design 一致）；3/4/5/6 为放大镜图标按钮 */
+const showTextBtn = computed(
+  () => styleVariant.value === '1' || styleVariant.value === '2' || styleVariant.value === 'default'
+);
+
+/** 图标按钮（放大镜）用于样式 3/4/5/6 */
+const showIconBtn = computed(() => ['3', '4', '5', '6'].includes(styleVariant.value));
+
+/** 按钮主色：取配置搜索颜色，缺省回退主题蓝 */
+const btnStyle = computed(() => ({ background: props.config.backgroundColor || '#2563eb' }));
 
 function handleInput() {
   if (debounceTimer) clearTimeout(debounceTimer);
@@ -52,7 +66,11 @@ function handleSearch() {
 
 <template>
   <div class="search-viewer" :style="{ width: width + 'px', height: height + 'px' }">
-    <div class="search-viewer__box" :class="`search-viewer__box--${config.style || 'default'}`">
+    <div
+      class="search-viewer__box"
+      :class="`search-viewer__box--${styleVariant}`"
+      :style="{ '--sw-border': config.backgroundColor || '#d0021b' }"
+    >
       <i class="search-viewer__icon i-lucide-search" />
       <input
         v-model="keyword"
@@ -62,8 +80,16 @@ function handleSearch() {
         @keyup.enter="handleSearch"
         @input="handleInput"
       />
-      <button v-if="config.buttonText !== false" type="button" class="search-viewer__btn" @click="handleSearch">
+      <button
+        v-if="showTextBtn && config.buttonText !== false"
+        type="button"
+        class="search-viewer__btn"
+        @click="handleSearch"
+      >
         {{ config.buttonText || '搜索' }}
+      </button>
+      <button v-if="showIconBtn" type="button" class="search-viewer__icon-btn" :style="btnStyle" @click="handleSearch">
+        <i class="i-lucide-search" />
       </button>
     </div>
     <div v-if="hotKeywords.length" class="search-viewer__hot">
@@ -135,6 +161,74 @@ function handleSearch() {
 }
 .search-viewer__btn:hover {
   background: #1d4ed8;
+}
+/* 放大镜图标按钮（样式 3/4/5/6） */
+.search-viewer__icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: #fff;
+  background: #2563eb;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+.search-viewer__icon-btn:hover {
+  background: #1d4ed8;
+}
+/* ===== 六款样式变体（对齐 design SearchConfig SVG 语义） ===== */
+/* 1 直角经典：白底直角框 + 文字按钮 */
+.search-viewer__box--1 {
+  background: #fff;
+  border-color: #d1d5db;
+  border-radius: 0;
+}
+/* 2 圆角搜索：白底圆角框 + 文字按钮 */
+.search-viewer__box--2 {
+  background: #fff;
+  border-color: #d1d5db;
+  border-radius: 6px;
+}
+/* 3 通栏圆角：整条通栏圆角背景，右侧实色按钮 */
+.search-viewer__box--3 {
+  background: #fff;
+  border-color: #bfdbfe;
+  border-radius: 6px;
+}
+.search-viewer__box--3 .search-viewer__btn {
+  border-radius: 6px;
+}
+/* 4 分段胶囊：无底色，仅描边胶囊框 + 右侧放大镜 */
+.search-viewer__box--4 {
+  background: transparent;
+  border-color: var(--sw-border, #d0021b);
+  border-radius: 999px;
+}
+.search-viewer__box--4 .search-viewer__input {
+  text-align: center;
+}
+.search-viewer__box--4 .search-viewer__icon-btn {
+  border-radius: 999px;
+}
+/* 5 描边搜索：大圆角白底描边 + 右侧放大镜 */
+.search-viewer__box--5 {
+  background: #fff;
+  border-color: #d1d5db;
+  border-radius: 30px;
+}
+.search-viewer__box--5 .search-viewer__icon-btn {
+  border-radius: 999px;
+}
+/* 6 圆角放大镜：直角白框 + 右侧放大镜图标 */
+.search-viewer__box--6 {
+  background: #fff;
+  border-color: #d1d5db;
+  border-radius: 4px;
 }
 .search-viewer__hot {
   display: flex;

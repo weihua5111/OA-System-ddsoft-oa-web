@@ -1,9 +1,7 @@
 <!--
-  2026-10-06 chenweihua
-  NoticeColumnConfigBlock — 公告栏设置块
-  对齐 design/NoticeColumnConfig.vue：顶部轮播图绑定（可清空）+ 信息栏目多选（默认全选）。
-  契约键 noticeCarouselId/noticeColumns（后端复用）；选中轮播图后把图片映射为 viewer 的 notices，
-  保证公告列表渲染可见；渲染模式固定 list（与 design 公告栏展示一致）。
+  2026-10-08 chenweihua
+  NoticeColumnConfigBlock — 公告栏配置
+  对齐 design/NoticeColumnConfig.vue：顶部轮播图绑定 + 信息栏目多选
 -->
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
@@ -38,7 +36,6 @@ watch(
   }
 );
 
-/** 轮播图图片 -> 公告列表（description 作标题，linkUrl 作详情地址） */
 async function syncNotices(id: string | number) {
   try {
     const detail = await fetchCarouselById(id);
@@ -54,7 +51,7 @@ async function syncNotices(id: string | number) {
       }));
     if (notices.length) emit('commit', { notices });
   } catch {
-    // 拉取失败静默：只保留契约键，公告列表维持现状
+    // 拉取失败静默
   }
 }
 
@@ -75,46 +72,45 @@ function onColumnToggle(value: string, checked: boolean) {
 </script>
 
 <template>
-  <div>
-    <div class="bcfg-field">
-      <label class="bcfg-label">顶部轮播图</label>
-      <div class="bcfg-row">
-        <select
-          class="bcfg-select"
-          :value="carouselId ?? ''"
-          :disabled="loading"
-          @change="onCarousel(($event.target as HTMLSelectElement).value || null)"
+  <div class="config-panel">
+    <div class="config-row">
+      <span class="config-label">顶部轮播图：</span>
+      <NSelect
+        :value="carouselId"
+        :options="options"
+        :loading="loading"
+        clearable
+        filterable
+        placeholder="选择轮播图（不选则默认渐变）"
+        style="min-width: 260px"
+        @update:value="onCarousel"
+      />
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </div>
+    <div class="config-row">
+      <span class="config-label">信息栏目：</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px 16px; flex: 1">
+        <NCheckbox
+          v-for="opt in noticeColumnOptions"
+          :key="opt.value"
+          :checked="columns.includes(opt.value)"
+          @update:checked="onColumnToggle(opt.value, $event)"
         >
-          <option value="">不选择（默认渐变）</option>
-          <option v-for="opt in options" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-        </select>
-        <button type="button" class="bcfg-list-add bcfg-refresh" :disabled="loading" @click="load">
-          {{ loading ? '加载中' : '刷新' }}
-        </button>
+          {{ opt.label }}
+        </NCheckbox>
       </div>
     </div>
-    <div class="bcfg-field">
-      <label class="bcfg-label">信息栏目</label>
-      <div class="bcfg-check-group">
-        <label v-for="opt in noticeColumnOptions" :key="opt.value" class="bcfg-check">
-          <input
-            type="checkbox"
-            :checked="columns.includes(opt.value)"
-            @change="onColumnToggle(opt.value, ($event.target as HTMLInputElement).checked)"
-          />
-          <span>{{ opt.label }}</span>
-        </label>
-      </div>
-    </div>
-    <p class="bcfg-hint">「信息栏目」决定卡片顶部展示的 tab 分类（通知公告 / 重要信息）。</p>
+    <p class="config-tip">「信息栏目」决定卡片顶部展示的 tab 分类（通知公告 / 重要信息）。</p>
   </div>
 </template>
 
 <style scoped>
-.bcfg-check-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 6px;
+.config-panel {
+  padding: 8px 0;
+}
+.config-tip {
+  font-size: 12px;
+  color: #999;
+  margin: 0;
 }
 </style>

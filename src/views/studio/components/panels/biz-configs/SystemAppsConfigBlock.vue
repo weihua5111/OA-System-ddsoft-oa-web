@@ -1,8 +1,7 @@
 <!--
-  2026-10-06 chenweihua
-  SystemAppsConfigBlock — 系统应用设置块
-  对齐 design/SystemAppsConfig.vue：应用分类多选（空 = 全部）。
-  契约键 appCategoryIds（后端复用）；同时映射为 viewer 消费的 categories 分类列表。
+  2026-10-08 chenweihua
+  SystemAppsConfigBlock — 系统应用配置
+  对齐 design/SystemAppsConfig.vue：应用分类多选（空 = 全部）
 -->
 <script setup lang="ts">
 import { ref, watch } from 'vue';
@@ -35,27 +34,31 @@ function onToggle(id: number, checked: boolean) {
 </script>
 
 <template>
-  <div class="bcfg-field">
-    <label class="bcfg-label">展示分类（全不选 = 全部）</label>
-    <div class="bcfg-check-group">
-      <label v-for="opt in categoryOptions" :key="opt.value" class="bcfg-check">
-        <input
-          type="checkbox"
+  <div class="config-panel">
+    <div class="config-row">
+      <span class="config-label">系统应用分类：</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px 16px; flex: 1">
+        <NCheckbox
+          v-for="opt in categoryOptions"
+          :key="opt.value"
           :checked="ids.includes(opt.value)"
-          @change="onToggle(opt.value, ($event.target as HTMLInputElement).checked)"
-        />
-        <span>{{ opt.label }}</span>
-      </label>
+          @update:checked="onToggle(opt.value, $event)"
+        >
+          {{ opt.label }}
+        </NCheckbox>
+      </div>
     </div>
-    <p class="bcfg-hint">勾选后仅展示勾选分类下的应用；清空全部则展示所有分类。</p>
+    <p class="config-tip">勾选后仅展示所选分类下的应用；清空选择则展示全部分类。</p>
   </div>
 </template>
 
 <style scoped>
-.bcfg-check-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 6px;
+.config-panel {
+  padding: 8px 0;
+}
+.config-tip {
+  font-size: 12px;
+  color: #999;
+  margin: 0;
 }
 </style>

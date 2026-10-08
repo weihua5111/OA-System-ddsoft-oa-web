@@ -1,12 +1,13 @@
 <!--
-  2026-10-06 chenweihua
+  2026-10-08 chenweihua
   ArticleListConfigBlock — 文章列表组件设置块
-  对齐 design/editor ArticleListConfig.vue 全量配置项：
-    筛选条件（栏目/类型，可增删）/ 间隔线（开关/样式/颜色/宽度）/ 每页条数
-  用 studio 原生控件极简实现，字段平铺写入 config
+  对齐 design/editor ArticleListConfig.vue 布局（config-row 行式 + label 70px 右对齐），
+  控件全部替换为 naive-ui（NSelect/NInputNumber/NColorPicker/NSwitch/NButton）。
+  保留 script 逻辑、emit commit 契约与 filters 空态自动补行行为。
 -->
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { NButton, NColorPicker, NInputNumber, NSelect, NSwitch } from 'naive-ui';
 import type { BusinessComponentConfig } from '../../../types/business';
 
 const props = defineProps<{
@@ -60,6 +61,12 @@ const dividerColor = ref(cfg().dividerColor ?? '#e5e7eb');
 const dividerWidth = ref(cfg().dividerWidth ?? 1);
 const pageSize = ref(cfg().pageSize ?? 10);
 
+/** 初始化无筛选时自动补一行（与 design 一致） */
+if (filters.value.length === 0) {
+  filters.value.push({ id: genId() });
+  emit('commit', { filters: structuredClone(filters.value) });
+}
+
 watch(cfg, val => {
   filters.value = structuredClone(val.filters ?? []);
   showDivider.value = val.showDivider ?? false;
@@ -67,13 +74,16 @@ watch(cfg, val => {
   dividerColor.value = val.dividerColor ?? '#e5e7eb';
   dividerWidth.value = val.dividerWidth ?? 1;
   pageSize.value = val.pageSize ?? 10;
+  if (filters.value.length === 0) {
+    filters.value.push({ id: genId() });
+    commit({ filters: structuredClone(filters.value) });
+  }
 });
 
 function commit(patch: Record<string, unknown>) {
   emit('commit', patch);
 }
 
-/** 生成行 ID（时间戳 + 随机后缀，保证唯一） */
 function genId(): string {
   return `f_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -88,7 +98,7 @@ function removeFilter(index: number) {
   commit({ filters: structuredClone(filters.value) });
 }
 
-function onFilterChange(index: number, key: 'columnId' | 'typeId', val: string) {
+function onFilterChange(index: number, key: 'columnId' | 'typeId', val: string | null) {
   const row = filters.value[index];
   if (!row) return;
   row[key] = val || undefined;
@@ -110,114 +120,109 @@ function onDividerColor(val: string) {
   commit({ dividerColor: val });
 }
 
-function onDividerWidth(val: number) {
-  dividerWidth.value = val;
-  commit({ dividerWidth: val });
+function onDividerWidth(val: number | null) {
+  const v = val ?? 1;
+  dividerWidth.value = v;
+  commit({ dividerWidth: v });
 }
 
-function onPageSize(val: number) {
-  pageSize.value = val;
-  commit({ pageSize: val });
+function onPageSize(val: number | null) {
+  const v = val ?? 1;
+  pageSize.value = v;
+  commit({ pageSize: v });
 }
+
+const columnOptions = COLUMN_LIST.map(c => ({ label: c.name, value: c.id }));
+const typeOptions = TYPE_LIST.map(t => ({ label: t.name, value: t.id }));
 </script>
 
 <template>
   <div class="article-list-config-block">
     <!-- 筛选条件 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">筛选条件</label>
-      <div v-if="filters.length === 0" class="bcfg-hint">暂无筛选条件</div>
-      <div v-for="(f, i) in filters" :key="f.id" class="bcfg-list-item bcfg-row">
-        <select
-          class="bcfg-select"
-          :value="f.columnId ?? ''"
-          @change="onFilterChange(i, 'columnId', ($event.target as HTMLSelectElement).value)"
-        >
-          <option value="">选择栏目</option>
-          <option v-for="c in COLUMN_LIST" :key="c.id" :value="c.id">{{ c.name }}</option>
-        </select>
-        <select
-          class="bcfg-select"
-          :value="f.typeId ?? ''"
-          @change="onFilterChange(i, 'typeId', ($event.target as HTMLSelectElement).value)"
-        >
-          <option value="">选择类型</option>
-          <option v-for="t in TYPE_LIST" :key="t.id" :value="t.id">{{ t.name }}</option>
-        </select>
-        <button type="button" class="bcfg-list-action" @click="removeFilter(i)">删除</button>
+    <div class="config-row">
+      <span class="config-label">筛选条件：</span>
+      <div class="flex-1">
+        <!-- 空态兜底 -->
+        <div v-if="filters.length === 0" class="filter-row">
+          <NSelect placeholder="选择栏目" disabled class="filter-select" />
+          <NSelect placeholder="选择类型" disabled class="filter-select" />
+          <NButton type="primary" size="small" circle @click="addFilter">+</NButton>
+        </div>
+        <!-- 数据行 -->
+        <div v-for="(f, i) in filters" :key="f.id" class="filter-row">
+          <NSelect
+            :value="f.columnId ?? null"
+            :options="columnOptions"
+            placeholder="选择栏目"
+            size="small"
+            clearable
+            class="filter-select"
+            @update:value="val => onFilterChange(i, 'columnId', val)"
+          />
+          <NSelect
+            :value="f.typeId ?? null"
+            :options="typeOptions"
+            placeholder="选择类型"
+            size="small"
+            clearable
+            class="filter-select"
+            @update:value="val => onFilterChange(i, 'typeId', val)"
+          />
+          <NButton v-if="i === filters.length - 1" type="primary" size="small" circle @click="addFilter">+</NButton>
+          <NButton v-else type="error" size="small" circle @click="removeFilter(i)">−</NButton>
+        </div>
       </div>
-      <button type="button" class="bcfg-list-add" @click="addFilter">+ 添加筛选条件</button>
     </div>
 
     <!-- 间隔线 -->
-    <div class="bcfg-field">
-      <label class="bcfg-check">
-        <input
-          type="checkbox"
-          :checked="showDivider"
-          @change="onShowDivider(($event.target as HTMLInputElement).checked)"
-        />
-        <span>显示间隔线</span>
-      </label>
-      <template v-if="showDivider">
-        <div class="bcfg-row u-mt8">
-          <select
-            class="bcfg-select"
-            :value="dividerStyle"
-            @change="onDividerStyle(($event.target as HTMLSelectElement).value)"
-          >
-            <option v-for="d in DIVIDER_STYLES" :key="d.value" :value="d.value">{{ d.label }}</option>
-          </select>
-          <div class="bcfg-color">
-            <input
-              type="color"
-              :value="dividerColor"
-              @input="onDividerColor(($event.target as HTMLInputElement).value)"
-            />
-            <span class="bcfg-color-value">{{ dividerColor }}</span>
-          </div>
-        </div>
-        <div class="bcfg-row u-mt8">
-          <span class="bcfg-label u-m0 u-noshrink">宽度</span>
-          <input
-            type="number"
-            class="bcfg-input"
-            :value="dividerWidth"
-            min="1"
-            max="10"
-            @input="onDividerWidth(Number(($event.target as HTMLInputElement).value) || 1)"
-          />
-          <span class="bcfg-hint u-m0">px</span>
-        </div>
-      </template>
+    <div class="config-row">
+      <span class="config-label">间隔线：</span>
+      <NSwitch :value="showDivider" @update:value="onShowDivider" />
     </div>
 
-    <!-- 每页条数 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">每页显示</label>
-      <div class="bcfg-row">
-        <input
-          type="number"
-          class="bcfg-input"
-          :value="pageSize"
-          min="1"
-          max="50"
-          @input="onPageSize(Number(($event.target as HTMLInputElement).value) || 1)"
+    <template v-if="showDivider">
+      <div class="config-row indent">
+        <span class="config-label">样式：</span>
+        <NSelect
+          :value="dividerStyle"
+          :options="DIVIDER_STYLES"
+          size="small"
+          class="small-select"
+          @update:value="onDividerStyle"
         />
-        <span class="bcfg-hint u-m0">条</span>
+        <NColorPicker :value="dividerColor" size="small" @update:value="onDividerColor" />
+        <NInputNumber
+          :value="dividerWidth"
+          :min="1"
+          :max="10"
+          size="small"
+          style="width: 80px"
+          @update:value="onDividerWidth"
+        />
+        <span class="unit">px</span>
       </div>
+    </template>
+
+    <!-- 每页条数 -->
+    <div class="config-row">
+      <span class="config-label">每页显示：</span>
+      <NInputNumber :value="pageSize" :min="1" :max="50" size="small" style="width: 100px" @update:value="onPageSize" />
+      <span class="unit">条</span>
     </div>
   </div>
 </template>
 
 <style scoped>
-.u-mt8 {
-  margin-top: 8px;
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
 }
-.u-m0 {
-  margin: 0;
+.filter-row:last-child {
+  margin-bottom: 0;
 }
-.u-noshrink {
-  flex-shrink: 0;
+.filter-select {
+  width: 150px;
 }
 </style>

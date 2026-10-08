@@ -1,8 +1,7 @@
 <!--
-  2026-10-06 chenweihua
-  DynamicDataConfigBlock — 动态数据设置块
-  对齐 design/DynamicDataConfig.vue：仅管理「数据源勾选」（复用 StatSourceEditorBlock）。
-  持久化契约键 statSources（后端复用）。
+  2026-10-08 chenweihua
+  DynamicDataConfigBlock — 动态数据源配置
+  对齐 design/DynamicDataConfig.vue：数据源勾选（复用 StatSourceEditorBlock）
 -->
 <script setup lang="ts">
 import { ref, watch } from 'vue';
@@ -22,7 +21,6 @@ function normalize(raw: unknown): StatSourceLike[] {
   }));
 }
 
-// eslint-disable-next-line vue/no-setup-props-reactivity-loss -- 配置面板初始快照，后续通过 watch 同步 props 变更
 const sources = ref<StatSourceLike[]>(normalize((props.config as Record<string, unknown>).statSources));
 
 watch(
@@ -39,5 +37,16 @@ function onSources(next: StatSourceLike[]) {
 </script>
 
 <template>
-  <StatSourceEditorBlock :model-value="sources" @update:model-value="onSources" />
+  <div class="config-panel">
+    <div class="config-row">
+      <span class="config-label">数据源：</span>
+    </div>
+    <StatSourceEditorBlock :model-value="sources" @update:model-value="onSources" />
+  </div>
 </template>
+
+<style scoped>
+.config-panel {
+  padding: 8px 0;
+}
+</style>

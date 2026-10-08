@@ -202,7 +202,9 @@ const TYPE_SPECIFIC: Record<ComponentType, readonly CapabilityId[]> = {
   'biz-quickEntry': ['fillable', 'strokeable', 'effectable', 'interactive'],
   'biz-systemApps': ['fillable', 'strokeable', 'effectable', 'interactive'],
   'biz-commonMaterials': ['fillable', 'strokeable', 'effectable', 'interactive'],
-  'biz-comment': ['fillable', 'strokeable', 'effectable', 'interactive', 'textual']
+  'biz-comment': ['fillable', 'strokeable', 'effectable', 'interactive', 'textual'],
+  // 登录页面自带真实登录表单，按表单控件口径给能力（预览态可输入、可提交）
+  'biz-loginPage': ['fillable', 'strokeable', 'effectable', 'interactive', 'formControl']
 };
 
 /**

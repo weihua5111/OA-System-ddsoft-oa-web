@@ -8,6 +8,7 @@
 
 import type { MaterialItem } from '../../types/material';
 import type { ComponentSchema, ComponentType } from '../../types/schema';
+import { DEFAULT_LOGIN_PAGE_CONFIG } from '../../types/business';
 import { nextId } from '../../core/id';
 
 /** ID 前缀 */
@@ -41,6 +42,10 @@ function createBizNode(options: CreateBizNodeOptions): ComponentSchema {
     groupId: null,
     parentId: null,
     style: { fill: { type: 'solid', color: '#ffffff', opacity: 1 } },
+    // 三个必填字段，早期版本漏了会直接 TS2739；补齐后新老素材走同一条路
+    radius: 0,
+    opacity: 1,
+    props: {},
     ...(options.extra ?? {})
   };
 }
@@ -53,6 +58,12 @@ interface BizMaterialMeta {
   type: string;
   category: 'shape' | 'biz';
   defaultSize: { width: number; height: number };
+  /**
+   * 20261008-chenweihua：拖入时写进 props.config 的初始配置。
+   * 缺省只写 `{ type }`，渲染侧靠自己兜默认值；登录页面这类「整页有默认文案」的组件
+   * 必须带全量默认值 —— 否则画布上是一片空壳，设置面板也回显不出默认文案。
+   */
+  config?: Record<string, unknown>;
 }
 
 /** 形状类素材 */
@@ -664,6 +675,17 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     type: 'commonMaterials',
     category: 'biz',
     defaultSize: { width: 300, height: 250 }
+  },
+  // 20261008-chenweihua：登录页面。整页版式（系统当前版），默认按 1440×900 铺满一屏，
+  // 拖进来就是可直接编辑的登录页；设置项见 config-block LoginPageConfigBlock。
+  {
+    key: 'biz.loginPage',
+    label: '登录页面',
+    icon: 'i-lucide-log-in',
+    type: 'loginPage',
+    category: 'biz',
+    defaultSize: { width: 1440, height: 900 },
+    config: { ...DEFAULT_LOGIN_PAGE_CONFIG }
   }
 ];
 
@@ -688,7 +710,7 @@ function toMaterialItem(meta: BizMaterialMeta): MaterialItem {
         extra: {
           props: {
             type: meta.type,
-            config: { type: meta.type }
+            config: { type: meta.type, ...(meta.config ?? {}) }
           }
         }
       })

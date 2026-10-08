@@ -1,15 +1,21 @@
 <!--
   2026-10-06 chenweihua
   Studio 业务组件配置面板
-  
+
   设计原则：
   1. 单一职责：只负责业务组件的 config 编辑，不耦合渲染逻辑
   2. 统一契约：所有业务组件共享数据源/标题/显示模式三大配置块
   3. 最小侵入：通过 store.setNodeProps 提交，与现有文档系统兼容
   4. 性能优先：字段级 diff，只提交变更项
+
+  2026-10-08 chenweihua：布局对齐 design/editor —— 通用配置块改为
+  config-row 行式结构（label 左 70px 右对齐 + 控件同行），
+  API/SQL 子配置按 indent 层级缩进，与原 TitleConfig.vue 布局 100% 一致；
+  原生控件全部替换为 naive-ui（NRadioGroup/NRadio/NSelect/NInput）。
 -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { NRadio, NRadioGroup } from 'naive-ui';
 import { useDocumentStore, useSelectionStore } from '../../stores';
 import type { BusinessComponentConfig, BusinessContentType } from '../../types/business';
 // 2026-10-06 chenweihua-组件专属设置块（单一职责：每个组件一个独立设置块）
@@ -37,6 +43,8 @@ import BanShiTongConfigBlock from './biz-configs/BanShiTongConfigBlock.vue';
 // 2026-10-07 chenweihua-B3P10：轮播面板/思维导图专属配置块（对齐 design CarouselPanelViewer / MindMapViewer props）
 import CarouselPanelConfigBlock from './biz-configs/CarouselPanelConfigBlock.vue';
 import MindMapConfigBlock from './biz-configs/MindMapConfigBlock.vue';
+// 20261008-chenweihua：登录页面专属设置块（登录页面设置页全部可配置项的集合）
+import LoginPageConfigBlock from './biz-configs/LoginPageConfigBlock.vue';
 import './biz-configs/config-block.css';
 
 const document = useDocumentStore();
@@ -140,7 +148,8 @@ const typeLabel = computed(() => {
     quickEntry: '快捷入口',
     systemApps: '系统应用',
     commonMaterials: '常用资料',
-    comment: '评论'
+    comment: '评论',
+    loginPage: '登录页面'
   };
   return map[type] ?? type;
 });
@@ -166,27 +175,35 @@ const apiUrl = ref(firstConfig.value.dataSource?.apiUrl ?? '');
 const apiMethod = ref(firstConfig.value.dataSource?.apiMethod ?? 'GET');
 const sqlDatasetId = ref(firstConfig.value.dataSource?.sqlDatasetId ?? '');
 
-/** 提交变更到 store */
+/**
+ * 2026-10-08 chenweihua
+ * 提交变更到 store。必须从 store 实时读取 config（而非闭包里的 firstConfig.value），
+ * 避免异步/回调场景下读到过期快照，导致配置回滚或丢失。
+ */
 function commit(patch: Partial<BusinessComponentConfig>) {
   if (nodeIds.value.length === 0) return;
+  const liveNode = document.componentById.get(nodeIds.value[0]);
+  const liveConfig = (liveNode?.props?.config as BusinessComponentConfig | undefined) ?? firstConfig.value;
   document.setNodeProps(nodeIds.value, {
-    config: { ...firstConfig.value, ...patch }
+    config: { ...liveConfig, ...patch }
   });
 }
 
-/** 显示模式变更 */
-function onDisplayModeChange(val: string) {
-  displayMode.value = val as any;
-  commit({ displayMode: val as any });
+/** 显示模式变更（naive-ui NRadioGroup 回调值可能是 string/number，统一转 string） */
+function onDisplayModeChange(val: string | number) {
+  const v = String(val);
+  displayMode.value = v as any;
+  commit({ displayMode: v as any });
 }
 
 /** 数据源类型变更 */
-function onDataSourceTypeChange(val: string) {
-  dataSourceType.value = val as any;
+function onDataSourceTypeChange(val: string | number | null) {
+  const v = String(val ?? '');
+  dataSourceType.value = v as any;
   commit({
     dataSource: {
       ...firstConfig.value.dataSource,
-      type: val as any
+      type: v as any
     }
   });
 }
@@ -205,14 +222,15 @@ function onApiUrlChange(val: string) {
 }
 
 /** API 方法变更 */
-function onApiMethodChange(val: string) {
-  apiMethod.value = val as any;
+function onApiMethodChange(val: string | number) {
+  const v = String(val);
+  apiMethod.value = v as any;
   commit({
     dataSource: {
       ...firstConfig.value.dataSource,
       type: 'api',
       apiUrl: apiUrl.value,
-      apiMethod: val as any
+      apiMethod: v as any
     }
   });
 }
@@ -255,73 +273,50 @@ function patchConfig(patch: Record<string, unknown>) {
   <section v-if="bizNodes.length > 0" class="studio-biz-panel">
     <h3 class="studio-biz-panel__title">{{ typeLabel }}</h3>
 
-    <!-- 显示模式 -->
-    <div class="studio-biz-panel__field">
-      <label class="studio-biz-panel__label">显示模式</label>
-      <div class="studio-biz-panel__radio-group">
-        <label
-          v-for="opt in DISPLAY_MODES"
-          :key="opt.value"
-          class="studio-biz-panel__radio"
-          :class="{ 'is-active': displayMode === opt.value }"
-        >
-          <input
-            type="radio"
-            :value="opt.value"
-            :checked="displayMode === opt.value"
-            @change="onDisplayModeChange(opt.value)"
-          />
-          <span>{{ opt.label }}</span>
-        </label>
-      </div>
-    </div>
-
-    <!-- 数据源 -->
-    <div class="studio-biz-panel__field">
-      <label class="studio-biz-panel__label">数据源</label>
-      <select
-        class="studio-biz-panel__select"
-        :value="dataSourceType"
-        @change="onDataSourceTypeChange(($event.target as HTMLSelectElement).value)"
-      >
-        <option v-for="opt in DATA_SOURCE_TYPES" :key="opt.value" :value="opt.value">
+    <!-- 显示模式（2026-10-08 chenweihua：config-row 行式，对齐旧设计器布局） -->
+    <div class="config-row">
+      <span class="config-label">显示模式：</span>
+      <NRadioGroup :value="displayMode" @update:value="onDisplayModeChange">
+        <NRadio v-for="opt in DISPLAY_MODES" :key="opt.value" :value="opt.value">
           {{ opt.label }}
-        </option>
-      </select>
-
-      <!-- API 配置 -->
-      <template v-if="dataSourceType === 'api'">
-        <input
-          type="text"
-          class="studio-biz-panel__input"
-          :value="apiUrl"
-          placeholder="API 地址"
-          @input="onApiUrlChange(($event.target as HTMLInputElement).value)"
-        />
-        <div class="studio-biz-panel__radio-group">
-          <label
-            v-for="method in ['GET', 'POST']"
-            :key="method"
-            class="studio-biz-panel__radio"
-            :class="{ 'is-active': apiMethod === method }"
-          >
-            <input type="radio" :value="method" :checked="apiMethod === method" @change="onApiMethodChange(method)" />
-            <span>{{ method }}</span>
-          </label>
-        </div>
-      </template>
-
-      <!-- SQL 配置 -->
-      <template v-if="dataSourceType === 'sql'">
-        <input
-          type="text"
-          class="studio-biz-panel__input"
-          :value="sqlDatasetId"
-          placeholder="数据集 ID"
-          @input="onSqlDatasetChange(($event.target as HTMLInputElement).value)"
-        />
-      </template>
+        </NRadio>
+      </NRadioGroup>
     </div>
+
+    <!-- 数据源（config-row 行式；API/SQL 子配置按 indent 层级缩进） -->
+    <div class="config-row">
+      <span class="config-label">数据源：</span>
+      <NSelect
+        :value="dataSourceType"
+        :options="DATA_SOURCE_TYPES"
+        class="small-select"
+        @update:value="onDataSourceTypeChange"
+      />
+    </div>
+
+    <!-- API 配置 -->
+    <template v-if="dataSourceType === 'api'">
+      <div class="config-row indent">
+        <span class="config-label">API 地址：</span>
+        <NInput :value="apiUrl" placeholder="API 地址" class="flex-1" @update:value="onApiUrlChange" />
+      </div>
+      <div class="config-row indent">
+        <span class="config-label">请求方式：</span>
+        <NRadioGroup :value="apiMethod" @update:value="onApiMethodChange">
+          <NRadio v-for="method in ['GET', 'POST']" :key="method" :value="method">
+            {{ method }}
+          </NRadio>
+        </NRadioGroup>
+      </div>
+    </template>
+
+    <!-- SQL 配置 -->
+    <template v-if="dataSourceType === 'sql'">
+      <div class="config-row indent">
+        <span class="config-label">数据集 ID：</span>
+        <NInput :value="sqlDatasetId" placeholder="数据集 ID" class="flex-1" @update:value="onSqlDatasetChange" />
+      </div>
+    </template>
 
     <!-- ========== 组件专属设置块（2026-10-06 chenweihua） ========== -->
     <template v-if="bizType === 'page'">
@@ -384,76 +379,22 @@ function patchConfig(patch: Record<string, unknown>) {
     <template v-else-if="bizType === 'mindmap'">
       <MindMapConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
+    <!-- 20261008-chenweihua：登录页面（品牌区/文案/链接/第三方登录/页脚全量配置） -->
+    <template v-else-if="bizType === 'loginPage'">
+      <LoginPageConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
     <!-- 其余业务组件暂无专属设置块，仅展示通用块 -->
   </section>
 </template>
 
 <style scoped>
 .studio-biz-panel {
-  padding: 12px;
+  padding: 8px 0;
 }
 .studio-biz-panel__title {
   margin: 0 0 12px;
   font-size: 14px;
   font-weight: 600;
   color: #1f2937;
-}
-.studio-biz-panel__field {
-  margin-bottom: 16px;
-}
-.studio-biz-panel__label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 12px;
-  color: #6b7280;
-}
-.studio-biz-panel__input,
-.studio-biz-panel__select {
-  width: 100%;
-  height: 32px;
-  padding: 0 8px;
-  margin-top: 6px;
-  font-size: 13px;
-  color: #1f2937;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  outline: none;
-  box-sizing: border-box;
-}
-.studio-biz-panel__input:focus,
-.studio-biz-panel__select:focus {
-  border-color: #3b82f6;
-}
-.studio-biz-panel__check {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: #374151;
-  cursor: pointer;
-}
-.studio-biz-panel__radio-group {
-  display: flex;
-  gap: 8px;
-  margin-top: 6px;
-}
-.studio-biz-panel__radio {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  font-size: 12px;
-  color: #6b7280;
-  background: #f3f4f6;
-  border-radius: 4px;
-  cursor: pointer;
-}
-.studio-biz-panel__radio.is-active {
-  color: #2563eb;
-  background: #dbeafe;
-}
-.studio-biz-panel__radio input {
-  display: none;
 }
 </style>

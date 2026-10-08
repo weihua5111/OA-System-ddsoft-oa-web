@@ -1,12 +1,14 @@
 <!--
-  2026-10-06 chenweihua
+  2026-10-08 chenweihua
   SearchConfigBlock — 搜索组件设置块
-  对齐 design/editor SearchConfig.vue 全量配置项：
-    样式（4款 SVG 预览）/ 背景色 / 占位符 / 按钮文本 / 搜索类型 / 推荐关键词（最多10个）
-  用 studio 原生控件极简实现，字段平铺写入 config；图片上传复用统一附件 uploadDesignAsset
+  对齐 design/editor SearchConfig.vue 布局（config-row 行式 + label 70px 右对齐），
+  控件全部替换为 naive-ui（NColorPicker/NRadioGroup/NRadio/NInput）。
+  保留 script 逻辑、emit commit 契约与 SVG 颜色替换功能。
 -->
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { NColorPicker, NInput, NRadio, NRadioGroup } from 'naive-ui';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import type { BusinessComponentConfig } from '../../../types/business';
 
 const props = defineProps<{
@@ -19,31 +21,64 @@ const emit = defineEmits<{
 
 /** 搜索类型选项 */
 const SEARCH_TYPES = [
-  { value: 'precise', label: '精确' },
-  { value: 'fuzzy', label: '模糊' }
+  { value: 'precise', label: '精确搜索' },
+  { value: 'fuzzy', label: '模糊搜索' }
 ] as const;
 
-/** 样式模板（4 款，纯内联 SVG 缩略图，渲染零依赖） */
+/** 样式模板（design 原版 6 款，SVG 内 #d0021b 由搜索颜色动态替换） */
 const STYLE_LIST = [
   {
     id: '1',
     name: '直角经典',
-    svg: `<svg viewBox="0 0 120 40" width="100%" height="100%"><rect x="10" y="10" width="70" height="20" fill="#fff" stroke="#e5e7eb"/><rect x="82" y="10" width="28" height="20" fill="#2563eb"/></svg>`
+    svg: `<svg viewBox="0 0 160 80" width="100%" height="100%">
+      <rect x="20" y="25" width="80" height="30" fill="#fff" stroke="#dcdfe6" />
+      <rect x="100" y="25" width="40" height="30" fill="#d0021b" />
+    </svg>`
   },
   {
     id: '2',
     name: '圆角搜索',
-    svg: `<svg viewBox="0 0 120 40" width="100%" height="100%"><rect x="10" y="12" width="66" height="16" fill="#fff" stroke="#e5e7eb" rx="8"/><circle cx="70" cy="20" r="3" stroke="#9ca3af" stroke-width="1.5" fill="none"/><rect x="82" y="10" width="28" height="20" fill="#2563eb" rx="4"/></svg>`
+    svg: `<svg viewBox="0 0 160 80" width="100%" height="100%">
+      <rect x="20" y="25" width="80" height="30" fill="#fff" stroke="#dcdfe6" rx="2" />
+      <rect x="105" y="25" width="35" height="30" fill="#d0021b" rx="2" />
+    </svg>`
   },
   {
     id: '3',
     name: '通栏圆角',
-    svg: `<svg viewBox="0 0 120 40" width="100%" height="100%"><rect x="6" y="10" width="108" height="18" fill="#f3f4f6" stroke="#e5e7eb" rx="9"/><circle cx="18" cy="19" r="3" stroke="#9ca3af" stroke-width="1.5" fill="none"/><rect x="88" y="13" width="20" height="12" fill="#2563eb" rx="6"/></svg>`
+    svg: `<svg viewBox="0 0 160 80" width="100%" height="100%">
+      <rect x="20" y="25" width="120" height="30" fill="#fff" stroke="#a0cfff" stroke-width="1" />
+      <rect x="110" y="25" width="30" height="30" fill="#d0021b" />
+      <circle cx="125" cy="40" r="5" stroke="#fff" fill="none" stroke-width="2"/>
+      <line x1="128" y1="43" x2="132" y2="47" stroke="#fff" stroke-width="2"/>
+    </svg>`
   },
   {
     id: '4',
     name: '分段胶囊',
-    svg: `<svg viewBox="0 0 120 40" width="100%" height="100%"><rect x="8" y="13" width="104" height="14" fill="#fff" stroke="#2563eb" rx="7"/><circle cx="20" cy="20" r="4" fill="#ffd43b"/><rect x="92" y="15" width="14" height="10" fill="#2563eb" rx="5"/></svg>`
+    svg: `<svg viewBox="0 0 160 80" width="100%" height="100%">
+      <rect x="20" y="25" width="120" height="30" fill="none" stroke="#d0021b" />
+      <circle cx="130" cy="40" r="5" stroke="#d0021b" fill="none" stroke-width="1.5"/>
+      <line x1="133" y1="43" x2="137" y2="47" stroke="#d0021b" stroke-width="1.5"/>
+    </svg>`
+  },
+  {
+    id: '5',
+    name: '描边搜索',
+    svg: `<svg viewBox="0 0 160 80" width="100%" height="100%">
+      <rect x="20" y="25" width="120" height="30" rx="15" fill="#fff" stroke="#dcdfe6" />
+      <circle cx="130" cy="40" r="5" stroke="#d0021b" fill="none" stroke-width="1.5"/>
+      <line x1="133" y1="43" x2="137" y2="47" stroke="#d0021b" stroke-width="1.5"/>
+    </svg>`
+  },
+  {
+    id: '6',
+    name: '圆角放大镜',
+    svg: `<svg viewBox="0 0 160 80" width="100%" height="100%">
+      <rect x="20" y="25" width="120" height="30" fill="#fff" stroke="#dcdfe6" rx="2" />
+      <circle cx="130" cy="40" r="5" stroke="#d0021b" fill="none" stroke-width="1.5"/>
+      <line x1="133" y1="43" x2="137" y2="47" stroke="#d0021b" stroke-width="1.5"/>
+    </svg>`
   }
 ] as const;
 
@@ -77,6 +112,11 @@ watch(cfg, val => {
   keywords.value = Array.from({ length: 10 }, (_, i) => val.recommendKeywords?.[i] ?? '');
 });
 
+/** 缩略图 SVG：搜索颜色实时替换 #d0021b */
+const styledSvgs = computed(() =>
+  STYLE_LIST.map(s => sanitizeRichTextHtml(s.svg.replace(/#d0021b/g, backgroundColor.value)))
+);
+
 function commit(patch: Record<string, unknown>) {
   emit('commit', patch);
 }
@@ -86,9 +126,9 @@ function onStyle(val: string) {
   commit({ styleId: val, style: val });
 }
 
-function onBgColor(e: Event) {
-  backgroundColor.value = (e.target as HTMLInputElement).value;
-  commit({ backgroundColor: backgroundColor.value });
+function onBgColor(val: string) {
+  backgroundColor.value = val;
+  commit({ backgroundColor: val });
 }
 
 function onPlaceholder(val: string) {
@@ -114,120 +154,135 @@ function onKeyword(i: number, val: string) {
 
 <template>
   <div class="search-config-block">
-    <!-- 样式选择（SVG 预览） -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">选择样式</label>
-      <div class="bcfg-radio-group search-config-block__styles">
-        <button
-          v-for="s in STYLE_LIST"
-          :key="s.id"
-          type="button"
-          class="search-config-block__style"
-          :class="{ 'is-active': styleId === s.id }"
-          @click="onStyle(s.id)"
-        >
-          <!-- eslint-disable-next-line vue/no-v-html -- s.svg 为本地静态 SVG 预览图标，非用户输入 -->
-          <span class="search-config-block__style-svg" v-html="s.svg" />
-          <span class="search-config-block__style-name">{{ s.name }}</span>
-        </button>
+    <!-- 样式选择 + 搜索颜色 -->
+    <div class="config-row">
+      <span class="config-label">选择样式：</span>
+      <div class="flex-1">
+        <div class="style-list">
+          <div
+            v-for="(s, idx) in STYLE_LIST"
+            :key="s.id"
+            class="style-item"
+            :class="{ active: styleId === s.id }"
+            role="button"
+            tabindex="0"
+            @click="onStyle(s.id)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div class="style-preview" v-html="styledSvgs[idx]"></div>
+            <div v-if="styleId === s.id" class="selected-icon">✓</div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- 背景色 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">搜索背景色</label>
-      <div class="bcfg-color">
-        <input type="color" :value="backgroundColor" @input="onBgColor($event)" />
-        <span class="bcfg-color-value">{{ backgroundColor }}</span>
-      </div>
+    <!-- 搜索颜色 -->
+    <div class="config-row">
+      <span class="config-label">搜索颜色：</span>
+      <NColorPicker :value="backgroundColor" size="small" @update:value="onBgColor" />
     </div>
 
-    <!-- 占位符 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">输入框占位符</label>
-      <input
-        type="text"
-        class="bcfg-input"
+    <!-- 搜索提示 -->
+    <div class="config-row">
+      <span class="config-label">搜索提示：</span>
+      <NInput
         :value="placeholder"
+        size="small"
         placeholder="请输入搜索提示文字"
-        @input="onPlaceholder(($event.target as HTMLInputElement).value)"
+        class="flex-1"
+        @update:value="onPlaceholder"
       />
     </div>
 
-    <!-- 按钮文本 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">搜索按钮文字</label>
-      <input
-        type="text"
-        class="bcfg-input"
+    <!-- 按钮文字（仅样式 1/2 显示，与 design 一致） -->
+    <div v-if="styleId === '1' || styleId === '2'" class="config-row">
+      <span class="config-label">按钮文字：</span>
+      <NInput
         :value="buttonText"
-        placeholder="搜索"
-        @input="onButtonText(($event.target as HTMLInputElement).value)"
+        size="small"
+        placeholder="请输入按钮文字"
+        class="flex-1"
+        @update:value="onButtonText"
       />
     </div>
 
     <!-- 搜索类型 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">搜索类型</label>
-      <div class="bcfg-radio-group">
-        <label
-          v-for="t in SEARCH_TYPES"
-          :key="t.value"
-          class="bcfg-radio"
-          :class="{ 'is-active': searchType === t.value }"
-        >
-          <input type="radio" :value="t.value" :checked="searchType === t.value" @change="onSearchType(t.value)" />
-          <span>{{ t.label }}</span>
-        </label>
-      </div>
+    <div class="config-row">
+      <span class="config-label">搜索类型：</span>
+      <NRadioGroup :value="searchType" size="small" @update:value="onSearchType">
+        <NRadio v-for="t in SEARCH_TYPES" :key="t.value" :value="t.value">
+          {{ t.label }}
+        </NRadio>
+      </NRadioGroup>
     </div>
 
-    <!-- 推荐关键词（最多10个） -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">推荐关键词（最多 10 个）</label>
-      <div class="bcfg-list">
-        <div v-for="(kw, i) in keywords" :key="i" class="bcfg-list-item">
-          <input
-            type="text"
-            class="bcfg-input"
-            :value="kw"
-            :placeholder="`关键词 ${i + 1}`"
-            @input="onKeyword(i, ($event.target as HTMLInputElement).value)"
-          />
-        </div>
+    <!-- 推荐关键字（10 个，5 列网格，与 design 一致） -->
+    <div class="config-row">
+      <span class="config-label">推荐关键字：</span>
+    </div>
+    <div class="config-row">
+      <span class="config-label"></span>
+      <div class="keyword-grid flex-1">
+        <NInput
+          v-for="(kw, i) in keywords"
+          :key="i"
+          :value="kw"
+          size="small"
+          :placeholder="`关键词 ${i + 1}`"
+          @update:value="val => onKeyword(i, val)"
+        />
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.search-config-block__styles {
+.style-list {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
 }
-.search-config-block__style {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 8px;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
+.style-item {
+  position: relative;
   cursor: pointer;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  padding: 4px;
+  height: 80px;
+  transition: all 0.2s;
 }
-.search-config-block__style.is-active {
-  border-color: #3b82f6;
-  background: #eff6ff;
+.style-item:hover {
+  border-color: #409eff;
 }
-.search-config-block__style-svg {
-  display: block;
+.style-item.active {
+  border-color: #409eff;
+  box-shadow: 0 0 0 1px #409eff;
+}
+.style-preview {
   width: 100%;
-  height: 40px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.search-config-block__style-name {
+.selected-icon {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  background: #409eff;
+  color: #fff;
+  border-radius: 4px 0 4px 0;
+  width: 20px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 12px;
-  color: #374151;
+}
+.keyword-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
 }
 </style>

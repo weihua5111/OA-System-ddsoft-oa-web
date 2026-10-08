@@ -218,7 +218,9 @@ export type ComponentType =
   | 'biz-quickEntry'
   | 'biz-systemApps'
   | 'biz-commonMaterials'
-  | 'biz-comment';
+  | 'biz-comment'
+  // 20261008-chenweihua：登录页面（把系统当前版登录页整体搬进画布，设置项见 LoginPageConfigBlock）
+  | 'biz-loginPage';
 
 /**
  * 画布节点基类型。

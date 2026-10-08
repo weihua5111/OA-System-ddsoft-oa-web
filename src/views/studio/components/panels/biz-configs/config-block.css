@@ -143,3 +143,91 @@
   font-size: 12px;
   color: #6b7280;
 }
+
+/* ========== 旧设计器布局样式（config-row + indent，100% 复刻）========== */
+/**
+ * 2026-10-08 chenweihua
+ * 从 design/editor TitleConfig.vue 提取的公共布局样式，
+ * 用于统一所有 ConfigBlock 的布局结构与视觉层级。
+ */
+.title-config {
+  padding: 8px 0;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.config-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.config-row.indent {
+  padding-left: 20px;
+}
+
+.config-row.indent-2 {
+  padding-left: 40px;
+}
+
+.config-row.indent-3 {
+  padding-left: 60px;
+}
+
+.config-label {
+  font-size: 14px;
+  color: #666;
+  width: 70px;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.flex-1 {
+  flex: 1;
+
+}
+
+.small-select {
+  width: 120px;
+}
+
+.unit-select {
+  width: 70px;
+}
+
+.mini-select {
+  width: 80px;
+}
+
+.border-selector {
+  display: flex;
+  gap: 12px;
+}
+
+.unit {
+  font-size: 14px;
+  color: #666;
+}
+
+.title-radius-row {
+  gap: 6px;
+}
+
+.title-radius-row .corner-icon {
+  font-size: 12px;
+  color: #999;
+  flex-shrink: 0;
+}
+
+.title-radius-row .radius-input {
+  width: 70px !important;
+}
+
+.link-btn-small {
+  height: 28px;
+  width: 28px;
+  padding: 0;
+  flex-shrink: 0;
+  margin-left: 4px;
+}

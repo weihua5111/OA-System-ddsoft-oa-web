@@ -115,7 +115,7 @@ function handleImgError(e: Event) {
         <img :src="resolveImStaticUrl(item.src)" loading="lazy" @error="handleImgError" />
         <div class="carousel-viewer__list-info">
           <h5>{{ item.title }}</h5>
-          <p v-if="item.description">{{ item.description }}</p>
+          <p v-if="item.showDescription !== false && item.description">{{ item.description }}</p>
         </div>
       </a>
     </div>
@@ -132,9 +132,12 @@ function handleImgError(e: Event) {
         <div class="carousel-viewer__card-img">
           <img :src="resolveImStaticUrl(item.src)" loading="lazy" @error="handleImgError" />
         </div>
-        <div v-if="item.title || item.description" class="carousel-viewer__card-body">
+        <div
+          v-if="item.title || (item.showDescription !== false && item.description)"
+          class="carousel-viewer__card-body"
+        >
           <h5 v-if="item.title">{{ item.title }}</h5>
-          <p v-if="item.description">{{ item.description }}</p>
+          <p v-if="item.showDescription !== false && item.description">{{ item.description }}</p>
         </div>
       </a>
     </div>

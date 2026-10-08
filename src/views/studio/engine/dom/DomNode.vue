@@ -25,7 +25,7 @@
  *   7. 20260924-chenweihua：自定义旋转原点手柄 + 旋转校正 left/top（D2.29）。
  */
 
-import { inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
 import { ESDrager } from 'es-drager';
 import 'es-drager/lib/style.css';
@@ -1212,15 +1212,19 @@ function isBizNode(): boolean {
 }
 
 /**
- * 2026-10-06 chenweihua
+ * 2026-10-08 chenweihua
  * 为 BusinessContainerViewer 构造 config 对象。
  * 节点 type 为 `biz-<name>`，config.type 取 `<name>` 供 viewerMap 分发。
+ * 关键：通过 documentStore.componentById 读取节点，建立对 store 的响应式依赖。
+ * setNodeProps 修改节点后 componentById 会重算，bizConfig 随之更新，画布实时刷新。
+ * 不能直接用 props.node.props.config，因为 props.node 是普通对象，Vue 无法追踪其内部属性变更。
  */
-function bizConfig(): BusinessComponentConfig {
-  const raw = props.node.type;
+const bizConfig = computed((): BusinessComponentConfig => {
+  const live = documentStore.componentById.get(props.node.id) ?? props.node;
+  const raw = live.type;
   const name = typeof raw === 'string' && raw.startsWith('biz-') ? raw.slice(4) : '';
-  return (props.node.props?.config as BusinessComponentConfig) ?? { type: name as any };
-}
+  return (live.props?.config as BusinessComponentConfig) ?? { type: name as any };
+});
 
 /** 形状的 SVG path d 字符串；节点尺寸异常时返回 null（模板按 v-if 跳过） */
 function shapeD(): string | null {
@@ -2889,21 +2893,21 @@ function onListSubEnter(index: number) {
       </div>
       <!-- 单次求值，避免同帧多次分配。20260923-chenweihua -->
       <div v-else-if="node.type === 'transfer'" class="studio-node__transfer">
-        <template v-for="(tv, tvIdx) in [transferView()]">
-          <div :key="`L-${tvIdx}`" class="studio-node__transfer-pane">
+        <template v-for="(tv, tvIdx) in [transferView()]" :key="`T-${tvIdx}`">
+          <div class="studio-node__transfer-pane">
             <header>{{ tv.leftTitle }}</header>
             <div v-for="(t, i) in tv.source" :key="`s${i}`" class="studio-node__transfer-row">{{ t }}</div>
           </div>
-          <div :key="`M-${tvIdx}`" class="studio-node__transfer-mid">↔</div>
-          <div :key="`R-${tvIdx}`" class="studio-node__transfer-pane">
+          <div class="studio-node__transfer-mid">↔</div>
+          <div class="studio-node__transfer-pane">
             <header>{{ tv.rightTitle }}</header>
             <div v-for="(t, i) in tv.target" :key="`t${i}`" class="studio-node__transfer-row">{{ t }}</div>
           </div>
         </template>
       </div>
       <div v-else-if="node.type === 'popover'">
-        <template v-for="(pv, pvIdx) in [popoverView()]">
-          <div :key="`P-${pvIdx}`" class="studio-node__popover" :data-place="pv.placement">
+        <template v-for="(pv, pvIdx) in [popoverView()]" :key="`P-${pvIdx}`">
+          <div class="studio-node__popover" :data-place="pv.placement">
             <strong>{{ pv.title }}</strong>
             <p v-if="pv.content">{{ pv.content }}</p>
           </div>
@@ -3353,10 +3357,9 @@ function onListSubEnter(index: number) {
           </colgroup>
           <tbody>
             <tr v-for="(row, ri) in tableGrid()" :key="ri" :class="{ 'is-header': tableHeaderOn() && ri === 0 }">
-              <template v-for="(cell, ci) in row">
+              <template v-for="(cell, ci) in row" :key="`td-${ci}`">
                 <td
                   v-if="tableTdBind(ri, ci)"
-                  :key="`td-${ci}`"
                   class="studio-node__td"
                   v-bind="tableTdBind(ri, ci)!"
                   @dblclick.stop="startCellEdit(ri, ci)"
@@ -3391,9 +3394,10 @@ function onListSubEnter(index: number) {
       </div>
       <BusinessContainerViewer
         v-else-if="isBizNode()"
-        :config="bizConfig()"
+        :config="bizConfig"
         :width="node.width"
         :height="node.height"
+        :interactive="!readonly"
       />
       <span
         v-if="

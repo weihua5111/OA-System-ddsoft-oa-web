@@ -1,12 +1,13 @@
 <!--
-  2026-10-06 chenweihua
+  2026-10-08 chenweihua
   FolderConfigBlock — 文件组件设置块
-  对齐 design/editor FolderConfig.vue 全量配置项：
-    文件来源(接口/本地) / 本地文件夹列表(多级，增删) / 每页行列数
-  用 studio 原生控件极简实现；上传复用统一附件 uploadDesignAsset
+  对齐 design/editor FolderConfig.vue 布局（config-row 行式 + label 70px 右对齐），
+  控件全部替换为 naive-ui（NRadioGroup/NRadio/NSelect/NInputNumber/NButton）。
+  保留 script 逻辑、emit commit 契约与 uploadDesignAsset 上传行为。
 -->
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { NButton, NInput, NInputNumber, NRadio, NRadioGroup, NSelect } from 'naive-ui';
 import type { BusinessComponentConfig } from '../../../types/business';
 
 type FileItemLike = { id?: string; name?: string; size?: number; url?: string };
@@ -72,6 +73,11 @@ function updateFolderName(i: number, val: string) {
   emitFolders();
 }
 
+function updateSecondaryName(i: number, val: string) {
+  folders.value[i].secondaryFolderName = val;
+  emitFolders();
+}
+
 async function onFileUpload(e: Event, i: number) {
   const files = (e.target as HTMLInputElement).files;
   if (!files || files.length === 0) return;
@@ -96,12 +102,14 @@ function removeFile(folderIndex: number, fileIndex: number) {
   emitFolders();
 }
 
-function onColumns(val: number) {
-  columns.value = val;
+function onColumns(val: number | null) {
+  const v = val ?? 3;
+  columns.value = v;
   emitLayout();
 }
-function onRows(val: number) {
-  rows.value = val;
+function onRows(val: number | null) {
+  const v = val ?? 4;
+  rows.value = v;
   emitLayout();
 }
 function emitFolders() {
@@ -115,121 +123,193 @@ function emitLayout() {
 <template>
   <div class="folder-config-block">
     <!-- 文件来源 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">文件来源</label>
-      <div class="bcfg-radio-group">
-        <label class="bcfg-radio" :class="{ 'is-active': source === 'api' }">
-          <input type="radio" value="api" :checked="source === 'api'" @change="onSource('api')" />
-          <span>接口</span>
-        </label>
-        <label class="bcfg-radio" :class="{ 'is-active': source === 'local' }">
-          <input type="radio" value="local" :checked="source === 'local'" @change="onSource('local')" />
-          <span>本地</span>
-        </label>
-      </div>
+    <div class="config-row">
+      <span class="config-label">文件来源：</span>
+      <NRadioGroup :value="source" @update:value="onSource">
+        <NRadio value="api">接口数据</NRadio>
+        <NRadio value="local">本地上传</NRadio>
+      </NRadioGroup>
     </div>
 
-    <!-- 布局行列数 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">布局</label>
-      <div class="bcfg-row">
-        <input
-          type="number"
-          class="bcfg-input"
-          :value="columns"
-          min="1"
-          max="10"
-          placeholder="列数"
-          @input="onColumns(Number(($event.target as HTMLInputElement).value) || 3)"
-        />
-        <span class="bcfg-hint u-m0">列</span>
-        <input
-          type="number"
-          class="bcfg-input"
-          :value="rows"
-          min="1"
-          max="10"
-          placeholder="行数"
-          @input="onRows(Number(($event.target as HTMLInputElement).value) || 4)"
-        />
-        <span class="bcfg-hint u-m0">行/页</span>
-      </div>
+    <!-- 行列配置 -->
+    <div class="config-row">
+      <span class="config-label">每行：</span>
+      <NInputNumber :value="columns" :min="1" :max="10" size="small" style="width: 100px" @update:value="onColumns" />
+      <span class="unit">列</span>
+      <span class="config-label" style="margin-left: 16px">每列：</span>
+      <NInputNumber :value="rows" :min="1" :max="20" size="small" style="width: 100px" @update:value="onRows" />
+      <span class="unit">行</span>
     </div>
 
-    <!-- 本地文件夹列表 -->
-    <div v-if="source === 'local'" class="bcfg-field">
-      <label class="bcfg-label">文件夹列表</label>
-      <div v-if="folders.length === 0" class="bcfg-hint">暂无文件夹</div>
-      <div v-for="(f, i) in folders" :key="f.id ?? i" class="folder-config-block__folder">
-        <div class="bcfg-row">
-          <input
-            type="text"
-            class="bcfg-input"
-            :value="f.name ?? ''"
-            placeholder="文件夹名称"
-            @input="updateFolderName(i, ($event.target as HTMLInputElement).value)"
-          />
-          <button type="button" class="bcfg-list-action" @click="removeFolder(i)">删除</button>
-        </div>
-        <div v-if="f.items && f.items.length" class="folder-config-block__files">
-          <span v-for="(file, fi) in f.items" :key="file.id ?? fi" class="folder-config-block__file">
-            {{ file.name }}
-            <button type="button" class="folder-config-block__file-del" @click="removeFile(i, fi)">×</button>
-          </span>
-        </div>
-        <label class="folder-config-block__upload">
-          <input type="file" multiple class="is-hidden" @change="onFileUpload($event, i)" />
-          <span>上传文件到「{{ f.name || '未命名' }}」</span>
-        </label>
+    <!-- 接口数据模式 -->
+    <template v-if="source === 'api'">
+      <div class="config-row">
+        <span class="config-label">选择文件夹：</span>
+        <NSelect
+          placeholder="选择文件夹(可多选)"
+          size="small"
+          class="flex-1"
+          multiple
+          @update:value="val => commit({ folderIds: val })"
+        />
       </div>
-      <button type="button" class="bcfg-list-add" @click="addFolder">+ 添加文件夹</button>
-    </div>
+    </template>
+
+    <!-- 本地上传模式 -->
+    <template v-if="source === 'local'">
+      <div class="config-row">
+        <span class="config-label"></span>
+        <NButton type="primary" size="small" @click="addFolder">新建文件夹</NButton>
+      </div>
+
+      <!-- 文件夹管理列表 -->
+      <div class="folder-table">
+        <div v-for="(f, i) in folders" :key="f.id ?? i" class="folder-row">
+          <div class="folder-cell name-cell">
+            <NInput
+              :value="f.name ?? ''"
+              size="small"
+              placeholder="输入文件夹名称"
+              @update:value="val => updateFolderName(i, val)"
+            />
+          </div>
+          <div class="folder-cell name-cell">
+            <NInput
+              :value="f.secondaryFolderName ?? ''"
+              size="small"
+              placeholder="二级文件夹（可选）"
+              @update:value="val => updateSecondaryName(i, val)"
+            />
+          </div>
+          <div class="folder-cell upload-cell">
+            <label class="file-upload">
+              <input type="file" multiple class="is-hidden" @change="onFileUpload($event, i)" />
+              <NButton type="primary" size="small">点击上传</NButton>
+            </label>
+            <span v-if="f.items && f.items.length > 0" class="file-count">({{ f.items.length }}个文件)</span>
+          </div>
+          <div class="folder-cell action-cell">
+            <NButton type="error" size="small" text @click="removeFolder(i)">删除</NButton>
+          </div>
+        </div>
+      </div>
+
+      <!-- 已上传文件列表 -->
+      <div v-if="folders.some(f => f.items && f.items.length > 0)" class="uploaded-files">
+        <div class="section-title">已上传文件</div>
+        <div v-for="folder in folders" :key="folder.id" class="folder-files">
+          <template v-if="folder.items && folder.items.length > 0">
+            <div class="folder-path">
+              {{ folder.name || '未命名文件夹' }}
+              <template v-if="folder.secondaryFolderName">
+                <span class="path-separator">&gt;</span>
+                {{ folder.secondaryFolderName }}
+              </template>
+            </div>
+            <div class="file-list">
+              <div v-for="(item, fi) in folder.items" :key="item.id" class="file-item">
+                <span class="file-icon">{{ item.type === 'folder' ? '📁' : '📄' }}</span>
+                <span class="file-name">{{ item.name }}</span>
+                <NButton type="error" size="small" text @click="removeFile(fi, fi)">✕</NButton>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
   </div>
 </template>
 
 <style scoped>
-.folder-config-block__folder {
+.folder-table {
+  margin-bottom: 16px;
+}
+.folder-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 8px;
-  padding: 8px;
+  padding: 6px;
   background: #f9fafb;
   border: 1px solid #e5e7eb;
-  border-radius: 6px;
-}
-.folder-config-block__files {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
-.folder-config-block__file {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  font-size: 12px;
-  color: #374151;
-  background: #eef2ff;
   border-radius: 4px;
 }
-.folder-config-block__file-del {
-  border: none;
-  background: none;
-  color: #6b7280;
-  cursor: pointer;
-  font-size: 13px;
-  line-height: 1;
+.folder-cell {
+  min-width: 0;
 }
-.folder-config-block__upload {
+.name-cell {
+  width: 160px;
+}
+.upload-cell {
   display: flex;
   align-items: center;
-  justify-content: center;
-  margin-top: 6px;
-  padding: 8px;
-  font-size: 12px;
-  color: #2563eb;
-  background: #eff6ff;
-  border: 1px dashed #93c5fd;
-  border-radius: 6px;
+  gap: 8px;
+  flex: 1;
+}
+.action-cell {
+  flex-shrink: 0;
+}
+.file-upload {
+  display: inline-flex;
   cursor: pointer;
+}
+.file-count {
+  font-size: 12px;
+  color: #909399;
+}
+.is-hidden {
+  display: none;
+}
+.uploaded-files {
+  margin-top: 16px;
+  padding: 12px;
+  background: #f5f7fa;
+  border-radius: 4px;
+}
+.section-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #303133;
+  margin-bottom: 12px;
+}
+.folder-files {
+  margin-bottom: 12px;
+}
+.folder-files:last-child {
+  margin-bottom: 0;
+}
+.folder-path {
+  font-size: 13px;
+  font-weight: 500;
+  color: #606266;
+  margin-bottom: 8px;
+}
+.path-separator {
+  color: #909399;
+  margin: 0 4px;
+}
+.file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: #fff;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.file-icon {
+  font-size: 14px;
+}
+.file-name {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

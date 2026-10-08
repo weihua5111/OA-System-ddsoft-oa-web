@@ -1,39 +1,53 @@
 <!--
-  2026-10-06 chenweihua
-  LayoutContainerConfigBlock — 布局容器组件设置块
-  对齐 design/editor LayoutContainerConfig.vue 核心配置项：
-    菜单位置(顶/左) / 选择菜单 / 品牌区(Logo+标题+字号) / 指示条样式与颜色 /
-    顶栏对齐 / 可见菜单数 / 默认选中 / 手风琴 / 触发方式
-  用 studio 原生控件极简实现；字段平铺写入 config.navMenu / config.menuLayout
+  2026-10-08 chenweihua
+  LayoutContainerConfigBlock — 布局容器组件设置块（对齐 design/editor LayoutContainerConfig.vue 全功能）
+  面板结构：菜单与主区 / 区域背景 / 主区边距 / 区域高度 / 底栏内容 + 「菜单设置」二级弹窗
+  数据模型对齐 design：菜单设置全部平铺保存在 config.navMenu（渲染契约字段不变）
+  布局：config-row 行式（label 左 70px 右对齐），区域背景 grid 卡片保留；
+  控件替换为 naive-ui（NRadioGroup/NRadio/NCheckbox/NColorPicker/NInput/NInputNumber/NSelect/NButton/NModal）。
 -->
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import { NButton, NCheckbox, NColorPicker, NInput, NInputNumber, NModal, NRadio, NRadioGroup, NSelect } from 'naive-ui';
 import { fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
 import type { BusinessComponentConfig } from '../../../types/business';
 import LayoutRegionBgEditorBlock, { type LayoutRegionBg } from './LayoutRegionBgEditorBlock.vue';
+import './config-block.css';
 
-type NavLike = {
-  menuLayout?: 'left' | 'top';
-  menuId?: string;
-  navMenu?: {
-    showBrand?: boolean;
-    brandLogoUrl?: string;
-    brandTitle?: string;
-    brandTitleFontSize?: number;
-    showUserAvatar?: boolean;
-    indicatorStyle?: 'none' | 'line' | 'dot' | 'bar';
-    indicatorColor?: string;
-    topMenuAlign?: 'left' | 'center';
-    visibleCount?: number;
-    defaultActive?: string;
-    uniqueOpened?: boolean;
-    menuTrigger?: 'hover' | 'click';
-  };
-  headerBackground?: LayoutRegionBg;
-  asideBackground?: LayoutRegionBg;
-  mainBackground?: LayoutRegionBg;
-  footerBackground?: LayoutRegionBg;
-};
+type NavKeys =
+  | 'mode'
+  | 'collapse'
+  | 'backgroundColor'
+  | 'textColor'
+  | 'activeTextColor'
+  | 'activeBackgroundColor'
+  | 'hoverTextColor'
+  | 'hoverBackgroundColor'
+  | 'fontSize'
+  | 'fontWeight'
+  | 'iconSize'
+  | 'borderRadius'
+  | 'showIndicator'
+  | 'indicatorStyle'
+  | 'indicatorColor'
+  | 'popupBackgroundColor'
+  | 'itemHeight'
+  | 'itemGap'
+  | 'uniqueOpened'
+  | 'menuTrigger'
+  | 'collapseTransition'
+  | 'router'
+  | 'defaultActive'
+  | 'visibleCount'
+  | 'moreIconUrl'
+  | 'moreStyle'
+  | 'showBrand'
+  | 'brandLogoUrl'
+  | 'brandTitle'
+  | 'brandTitleColor'
+  | 'brandTitleFontSize'
+  | 'showUserAvatar'
+  | 'topMenuAlign';
 
 const props = defineProps<{
   config: BusinessComponentConfig;
@@ -43,31 +57,209 @@ const emit = defineEmits<{
   (e: 'commit', patch: Record<string, unknown>): void;
 }>();
 
-const cfg = () => props.config as unknown as NavLike;
-const nav = () => cfg().navMenu ?? {};
+/** 2026-10-07 chenweihua-design/editor NavMenu 默认值（businessContainer.defaults.ts L141-179） */
+const DEFAULT_NAV: Record<NavKeys, string | number | boolean> = {
+  mode: 'horizontal',
+  collapse: false,
+  backgroundColor: 'transparent',
+  textColor: '#303133',
+  activeTextColor: '#409EFF',
+  activeBackgroundColor: '#ecf5ff',
+  hoverTextColor: '#409EFF',
+  hoverBackgroundColor: '#f5f7fa',
+  fontSize: 14,
+  fontWeight: 400,
+  iconSize: 16,
+  borderRadius: 0,
+  showIndicator: true,
+  indicatorStyle: 'underline',
+  indicatorColor: '#409EFF',
+  popupBackgroundColor: '#ffffff',
+  itemHeight: 56,
+  itemGap: 0,
+  uniqueOpened: false,
+  menuTrigger: 'hover',
+  collapseTransition: true,
+  router: false,
+  defaultActive: '',
+  visibleCount: 0,
+  moreIconUrl: '',
+  moreStyle: 'normal',
+  showBrand: false,
+  brandLogoUrl: '',
+  brandTitle: '',
+  brandTitleColor: '#303133',
+  brandTitleFontSize: 16,
+  showUserAvatar: false,
+  topMenuAlign: 'left'
+};
 
-const menuLayout = ref(cfg().menuLayout ?? 'left');
-const menuId = ref(cfg().menuId ?? '');
-const showBrand = ref(nav().showBrand ?? true);
-const brandLogoUrl = ref(nav().brandLogoUrl ?? '');
-const brandTitle = ref(nav().brandTitle ?? '');
-const brandTitleFontSize = ref(nav().brandTitleFontSize ?? 16);
-const showUserAvatar = ref(nav().showUserAvatar ?? false);
-const indicatorStyle = ref(nav().indicatorStyle ?? 'line');
-const indicatorColor = ref(nav().indicatorColor ?? '#409eff');
-const topMenuAlign = ref(nav().topMenuAlign ?? 'left');
-const visibleCount = ref(nav().visibleCount ?? 0);
-const defaultActive = ref(nav().defaultActive ?? '');
-const uniqueOpened = ref(nav().uniqueOpened ?? true);
-const menuTrigger = ref<'hover' | 'click'>(nav().menuTrigger ?? 'hover');
+/* ---------------- 取数与默认值 ---------------- */
+const cfg = () => props.config as Record<string, any>;
+const nav = () => (cfg().navMenu ?? {}) as Record<string, any>;
 
-const defaultBg = (): LayoutRegionBg => ({ type: 'none' });
+const pick = (v: unknown, d: string | number | boolean): string | number | boolean =>
+  v === undefined || v === null || v === '' ? d : (v as string | number | boolean);
+
+/** 2026-10-07 chenweihua-菜单布局选择集（design businessContainer.config.ts L237-240） */
+const indicatorOptions = computed(() => {
+  const styles = menuLayout.value === 'top' ? ['underline'] : ['bar', 'line', 'dot', 'pill'];
+  const labels: Record<string, string> = {
+    bar: '粗条',
+    line: '细线',
+    dot: '圆点',
+    pill: '圆角条',
+    underline: '底边线'
+  };
+  return styles.map(value => ({ value, label: labels[value] }));
+});
+
+/** 2026-10-07 chenweihua-指示条校正：不在当前布局可选集内回落到该布局默认 */
+function resolveIndicator(layout: 'left' | 'top', cur?: string | null): string {
+  const allowed = layout === 'top' ? ['underline'] : ['bar', 'line', 'dot', 'pill'];
+  const fallback = layout === 'top' ? 'underline' : 'bar';
+  const c = cur || '';
+  if (c === 'none') return fallback;
+  return allowed.includes(c) ? c : fallback;
+}
+
+/* ---------------- 顶层字段 ---------------- */
+const menuLayout = ref<'left' | 'top'>((cfg().menuLayout === 'top' ? 'top' : 'left') as any);
+const menuId = ref(String(cfg().menuId ?? ''));
+const menuName = ref(String(cfg().menuName ?? ''));
+const mainOpenMode = ref<'auto' | 'iframe' | 'designPage'>((cfg().mainOpenMode || 'auto') as any);
+const showHeader = ref(cfg().showHeader !== false);
+const headerHeight = ref(parseH(cfg().headerHeight, 60));
+const showAside = ref(cfg().showAside !== false);
+const asideWidth = ref(parseH(cfg().asideWidth, 200));
+const showFooter = ref(cfg().showFooter !== false);
+const footerHeight = ref(parseH(cfg().footerHeight, 60));
+const direction = ref<'vertical' | 'horizontal'>((cfg().direction || 'vertical') as any);
+const footerText = ref(String(cfg().footerText ?? '版权所有'));
+const footerUrl = ref(String(cfg().footerUrl ?? ''));
+const mainBorderRadius = ref(toNum(cfg().mainBorderRadius, 0));
+const mainPadding = ref({
+  top: toNum(cfg().mainPadding?.top, 0),
+  right: toNum(cfg().mainPadding?.right, 0),
+  bottom: toNum(cfg().mainPadding?.bottom, 0),
+  left: toNum(cfg().mainPadding?.left, 0),
+  linked: cfg().mainPadding?.linked !== false
+});
+
+const defaultBg = (): LayoutRegionBg => ({ type: 'color', color: '#ffffff' });
 const headerBackground = ref<LayoutRegionBg>(cfg().headerBackground ?? defaultBg());
 const asideBackground = ref<LayoutRegionBg>(cfg().asideBackground ?? defaultBg());
 const mainBackground = ref<LayoutRegionBg>(cfg().mainBackground ?? defaultBg());
 const footerBackground = ref<LayoutRegionBg>(cfg().footerBackground ?? defaultBg());
 
+/** 2026-10-07 chenweihua-菜单设置：全部平铺 ref（对齐 design defaultLayoutNavMenuConfig） */
+const navMenu = ref<Record<NavKeys, string | number | boolean>>({
+  ...Object.fromEntries(Object.entries(DEFAULT_NAV).map(([k, d]) => [k, pick(nav()[k], d)]))
+} as Record<NavKeys, string | number | boolean>);
+
+/** 2026-10-07 chenweihua-高度字符串 '60px' ↔ 数字 60 */
+function parseH(raw: unknown, fallback: number): number {
+  const n = Number.parseInt(String(raw ?? '').replace(/px/gi, ''), 10);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+function toNum(v: unknown, d: number): number {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : d;
+}
+function pxH(n: number, fallback: number): string {
+  const v = Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+  return `${v}px`;
+}
+
 const menuTypeList = ref<{ id: string; name: string }[]>([]);
+const navDialogVisible = ref(false);
+
+/* ---------------- 提交 ---------------- */
+function commitNav(patch: Record<string, unknown>) {
+  const base = cfg().navMenu ?? {};
+  emit('commit', { navMenu: { ...base, ...patch } } as Partial<BusinessComponentConfig>);
+}
+function commitBg(
+  field: 'headerBackground' | 'asideBackground' | 'mainBackground' | 'footerBackground',
+  v: LayoutRegionBg
+) {
+  emit('commit', { [field]: v } as Partial<BusinessComponentConfig>);
+}
+/** 2026-10-07 chenweihua-主区边距：联动时改一边同步四边 */
+function setMainPad(side: 'top' | 'right' | 'bottom' | 'left' | 'all', value: number) {
+  const n = Math.max(0, Math.min(120, Math.floor(value || 0)));
+  const p = mainPadding.value;
+  if (side === 'all' || p.linked) {
+    p.top = p.right = p.bottom = p.left = n;
+    emit('commit', { mainPadding: { ...p } } as Partial<BusinessComponentConfig>);
+    return;
+  }
+  p[side] = n;
+  emit('commit', { mainPadding: { ...p } } as Partial<BusinessComponentConfig>);
+}
+
+/* ---------------- 联动逻辑（对齐 design onMenuLayoutChange / onShowIndicatorChange） ---------------- */
+function onMenuLayoutChange(layout: 'left' | 'top') {
+  menuLayout.value = layout;
+  const patch: Record<string, unknown> = { menuLayout: layout };
+  if (layout === 'top') {
+    navMenu.value.mode = 'horizontal';
+    patch.navMenu = { ...nav(), mode: 'horizontal', collapse: false };
+    showHeader.value = true;
+    patch.showHeader = true;
+    direction.value = 'vertical';
+    patch.direction = 'vertical';
+  } else {
+    navMenu.value.mode = 'vertical';
+    patch.navMenu = { ...nav(), mode: 'vertical' };
+    showAside.value = true;
+    patch.showAside = true;
+    direction.value = 'horizontal';
+    patch.direction = 'horizontal';
+  }
+  const style = resolveIndicator(layout, String(navMenu.value.indicatorStyle));
+  navMenu.value.indicatorStyle = style;
+  patch.navMenu = { ...(patch.navMenu as Record<string, unknown>), indicatorStyle: style };
+  emit('commit', patch as Partial<BusinessComponentConfig>);
+}
+
+function onShowIndicatorChange() {
+  if (navMenu.value.showIndicator) {
+    navMenu.value.indicatorStyle = resolveIndicator(menuLayout.value, String(navMenu.value.indicatorStyle));
+  }
+  commitNav({ showIndicator: navMenu.value.showIndicator, indicatorStyle: navMenu.value.indicatorStyle });
+}
+
+function onMenuChange(id: string) {
+  menuId.value = id;
+  const hit = menuTypeList.value.find(m => m.id === id);
+  menuName.value = hit?.name || '';
+  emit('commit', { menuId: id, menuName: menuName.value } as Partial<BusinessComponentConfig>);
+}
+
+function resetNavMenu() {
+  navMenu.value = { ...DEFAULT_NAV };
+  navMenu.value.mode = menuLayout.value === 'left' ? 'vertical' : 'horizontal';
+  navMenu.value.indicatorStyle = resolveIndicator(menuLayout.value, null);
+  commitNav({ ...navMenu.value });
+}
+
+async function onUpload(e: Event, field: 'moreIconUrl' | 'brandLogoUrl') {
+  const files = (e.target as HTMLInputElement).files;
+  if (!files || files.length === 0) return;
+  try {
+    const { uploadDesignAsset } = await import('@/views/design/api/file');
+    const url = await uploadDesignAsset(files[0]);
+    if (url) {
+      navMenu.value[field] = url;
+      commitNav({ [field]: url });
+    }
+  } catch {
+    // 上传失败静默，字段保持原值
+  } finally {
+    (e.target as HTMLInputElement).value = '';
+  }
+}
 
 onMounted(async () => {
   try {
@@ -84,399 +276,1034 @@ onMounted(async () => {
   }
 });
 
-watch(cfg, val => {
-  const n = val.navMenu ?? {};
-  menuLayout.value = val.menuLayout ?? 'left';
-  menuId.value = val.menuId ?? '';
-  showBrand.value = n.showBrand ?? true;
-  brandLogoUrl.value = n.brandLogoUrl ?? '';
-  brandTitle.value = n.brandTitle ?? '';
-  brandTitleFontSize.value = n.brandTitleFontSize ?? 16;
-  showUserAvatar.value = n.showUserAvatar ?? false;
-  indicatorStyle.value = n.indicatorStyle ?? 'line';
-  indicatorColor.value = n.indicatorColor ?? '#409eff';
-  topMenuAlign.value = n.topMenuAlign ?? 'left';
-  visibleCount.value = n.visibleCount ?? 0;
-  defaultActive.value = n.defaultActive ?? '';
-  uniqueOpened.value = n.uniqueOpened ?? true;
-  menuTrigger.value = n.menuTrigger ?? 'hover';
-  headerBackground.value = val.headerBackground ?? defaultBg();
-  asideBackground.value = val.asideBackground ?? defaultBg();
-  mainBackground.value = val.mainBackground ?? defaultBg();
-  footerBackground.value = val.footerBackground ?? defaultBg();
-});
-
-/** 提交导航菜单 patch（合并 navMenu 子对象，避免全量覆盖丢失字段） */
-function commitNav(patch: Record<string, unknown>) {
-  const base = cfg().navMenu ?? {};
-  emit('commit', {
-    navMenu: {
-      ...base,
-      ...patch
-    }
-  } as Partial<BusinessComponentConfig>);
+watch(cfg, syncAll, { deep: true });
+function syncAll() {
+  const c = cfg();
+  const n = c.navMenu ?? {};
+  menuLayout.value = (c.menuLayout === 'top' ? 'top' : 'left') as any;
+  menuId.value = String(c.menuId ?? '');
+  menuName.value = String(c.menuName ?? '');
+  mainOpenMode.value = (c.mainOpenMode || 'auto') as any;
+  showHeader.value = c.showHeader !== false;
+  headerHeight.value = parseH(c.headerHeight, 60);
+  showAside.value = c.showAside !== false;
+  asideWidth.value = parseH(c.asideWidth, 200);
+  showFooter.value = c.showFooter !== false;
+  footerHeight.value = parseH(c.footerHeight, 60);
+  direction.value = (c.direction || 'vertical') as any;
+  footerText.value = String(c.footerText ?? '版权所有');
+  footerUrl.value = String(c.footerUrl ?? '');
+  mainBorderRadius.value = toNum(c.mainBorderRadius, 0);
+  const p = c.mainPadding ?? {};
+  mainPadding.value = {
+    top: toNum(p.top, 0),
+    right: toNum(p.right, 0),
+    bottom: toNum(p.bottom, 0),
+    left: toNum(p.left, 0),
+    linked: p.linked !== false
+  };
+  headerBackground.value = c.headerBackground ?? defaultBg();
+  asideBackground.value = c.asideBackground ?? defaultBg();
+  mainBackground.value = c.mainBackground ?? defaultBg();
+  footerBackground.value = c.footerBackground ?? defaultBg();
+  (Object.keys(DEFAULT_NAV) as NavKeys[]).forEach(k => {
+    navMenu.value[k] = pick(n[k], DEFAULT_NAV[k]);
+  });
 }
-
-async function onLogoUpload(e: Event) {
-  const files = (e.target as HTMLInputElement).files;
-  if (!files || files.length === 0) return;
-  try {
-    const { uploadDesignAsset } = await import('@/views/design/api/file');
-    const url = await uploadDesignAsset(files[0]);
-    brandLogoUrl.value = url;
-    commitNav({ brandLogoUrl: url });
-  } catch {
-    // 上传失败静默
-  } finally {
-    (e.target as HTMLInputElement).value = '';
-  }
-}
-
-/** 指示条样式选项（按布局取值） */
-const indicatorOptions = computed(() => {
-  const list = [
-    { value: 'none', label: '无' },
-    { value: 'line', label: '线条' },
-    { value: 'dot', label: '圆点' },
-    { value: 'bar', label: '横条' }
-  ];
-  return menuLayout.value === 'left' ? list.filter(o => o.value !== 'line') : list;
-});
 </script>
 
 <template>
-  <div class="layout-container-config-block">
-    <!-- 菜单位置 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">菜单位置</label>
-      <div class="bcfg-radio-group">
-        <label class="bcfg-radio" :class="{ 'is-active': menuLayout === 'left' }">
-          <input
-            type="radio"
-            value="left"
-            :checked="menuLayout === 'left'"
-            @change="
-              menuLayout = 'left';
-              emit('commit', { menuLayout: 'left' } as Partial<BusinessComponentConfig>);
-            "
-          />
-          <span>左侧</span>
-        </label>
-        <label class="bcfg-radio" :class="{ 'is-active': menuLayout === 'top' }">
-          <input
-            type="radio"
-            value="top"
-            :checked="menuLayout === 'top'"
-            @change="
-              menuLayout = 'top';
-              emit('commit', { menuLayout: 'top' } as Partial<BusinessComponentConfig>);
-            "
-          />
-          <span>顶部</span>
-        </label>
+  <div class="title-config layout-container-config-block">
+    <!-- ============ 菜单与主区 ============ -->
+    <div class="lc-section-title">菜单与主区</div>
+    <div class="config-row">
+      <span class="config-label">绑定菜单：</span>
+      <NSelect
+        :value="menuId"
+        :options="menuTypeList.map(m => ({ label: m.name, value: m.id }))"
+        clearable
+        filterable
+        placeholder="同菜单管理"
+        class="flex-1"
+        @update:value="v => onMenuChange(v ?? '')"
+      />
+    </div>
+    <div class="config-row">
+      <span class="config-label">菜单位置：</span>
+      <NRadioGroup :value="menuLayout" @update:value="v => onMenuLayoutChange(v as 'left' | 'top')">
+        <NRadio value="top">顶部</NRadio>
+        <NRadio value="left">侧边</NRadio>
+      </NRadioGroup>
+      <span class="flex-1"></span>
+      <NButton size="small" type="primary" @click="navDialogVisible = true">菜单设置</NButton>
+    </div>
+    <div class="config-row">
+      <span class="config-label">打开方式：</span>
+      <NRadioGroup
+        :value="mainOpenMode"
+        @update:value="
+          v => {
+            mainOpenMode = v as any;
+            emit('commit', { mainOpenMode: v } as Partial<BusinessComponentConfig>);
+          }
+        "
+      >
+        <NRadio value="auto">自动(站内嵌入)</NRadio>
+        <NRadio value="iframe">一律 iframe</NRadio>
+        <NRadio value="designPage">一律设计页</NRadio>
+      </NRadioGroup>
+    </div>
+
+    <!-- ============ 区域背景 ============ -->
+    <div class="lc-section-title">区域背景</div>
+    <div class="lc-bg-pair">
+      <div v-if="menuLayout === 'top'" class="lc-bg-block">
+        <div class="lc-bg-label">顶栏</div>
+        <LayoutRegionBgEditorBlock
+          :model-value="headerBackground"
+          @update:model-value="v => commitBg('headerBackground', v)"
+        />
+      </div>
+      <div v-if="menuLayout === 'left'" class="lc-bg-block">
+        <div class="lc-bg-label">侧栏</div>
+        <LayoutRegionBgEditorBlock
+          :model-value="asideBackground"
+          @update:model-value="v => commitBg('asideBackground', v)"
+        />
+      </div>
+      <div class="lc-bg-block">
+        <div class="lc-bg-label">主区</div>
+        <LayoutRegionBgEditorBlock
+          :model-value="mainBackground"
+          @update:model-value="v => commitBg('mainBackground', v)"
+        />
+      </div>
+      <div v-if="showFooter" class="lc-bg-block">
+        <div class="lc-bg-label">底栏</div>
+        <LayoutRegionBgEditorBlock
+          :model-value="footerBackground"
+          @update:model-value="v => commitBg('footerBackground', v)"
+        />
       </div>
     </div>
 
-    <!-- 选择菜单 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">选择菜单</label>
-      <select
-        class="bcfg-select"
-        :value="menuId"
-        @change="
-          menuId = ($event.target as HTMLSelectElement).value;
-          emit('commit', { menuId } as Partial<BusinessComponentConfig>);
+    <!-- ============ 主区边距 ============ -->
+    <div class="lc-section-title">主区边距</div>
+    <div class="config-row">
+      <span class="config-label">统一边距：</span>
+      <NCheckbox
+        :checked="mainPadding.linked"
+        size="small"
+        @update:checked="
+          v => {
+            mainPadding.linked = v;
+            if (mainPadding.linked) setMainPad('all', mainPadding.top);
+            else emit('commit', { mainPadding: { ...mainPadding } } as Partial<BusinessComponentConfig>);
+          }
         "
-      >
-        <option value="">-- 请选择菜单 --</option>
-        <option v-for="m in menuTypeList" :key="m.id" :value="m.id">{{ m.name }}</option>
-      </select>
+      />
+      <template v-if="mainPadding.linked">
+        <span class="lc-inline-txt">边距(px)</span>
+        <NInputNumber
+          :value="mainPadding.top"
+          :min="0"
+          :max="120"
+          :step="1"
+          size="small"
+          class="lc-num"
+          @update:value="v => setMainPad('all', v ?? 0)"
+        />
+      </template>
+      <template v-else>
+        <span v-for="s in ['top', 'right', 'bottom', 'left'] as const" :key="s" class="lc-pad-cell">
+          <span class="lc-pad-side">{{ s === 'top' ? '上' : s === 'bottom' ? '下' : s === 'left' ? '左' : '右' }}</span>
+          <NInputNumber
+            :value="mainPadding[s]"
+            :min="0"
+            :max="120"
+            :step="1"
+            size="small"
+            class="lc-num"
+            @update:value="v => setMainPad(s, v ?? 0)"
+          />
+        </span>
+      </template>
+    </div>
+    <div class="config-row">
+      <span class="config-label">圆角(px)：</span>
+      <NInputNumber
+        :value="mainBorderRadius"
+        :min="0"
+        :max="48"
+        :step="1"
+        size="small"
+        class="lc-num"
+        @update:value="
+          v => {
+            mainBorderRadius = Math.max(0, Math.min(48, Math.floor(v || 0)));
+            emit('commit', { mainBorderRadius } as Partial<BusinessComponentConfig>);
+          }
+        "
+      />
     </div>
 
-    <!-- 品牌区 -->
-    <div class="bcfg-field">
-      <label class="bcfg-check">
-        <input
-          type="checkbox"
-          :checked="showBrand"
-          @change="
-            showBrand = ($event.target as HTMLInputElement).checked;
-            commitNav({ showBrand });
+    <!-- ============ 区域高度 ============ -->
+    <div class="lc-section-title">区域高度</div>
+    <template v-if="menuLayout === 'top'">
+      <div class="config-row">
+        <span class="config-label">显示顶栏：</span>
+        <NCheckbox
+          :checked="showHeader"
+          size="small"
+          @update:checked="
+            v => {
+              showHeader = v;
+              emit('commit', { showHeader } as Partial<BusinessComponentConfig>);
+            }
           "
         />
-        <span>显示品牌区</span>
-      </label>
-      <template v-if="showBrand">
-        <label class="layout-config-block__logo-upload">
-          <input type="file" accept="image/*" class="is-hidden" @change="onLogoUpload($event)" />
-          <span>{{ brandLogoUrl ? '更换 Logo' : '上传 Logo' }}</span>
-        </label>
-        <input
-          type="text"
-          class="bcfg-input"
-          :value="brandTitle"
-          placeholder="品牌标题"
-          @input="
-            brandTitle = ($event.target as HTMLInputElement).value;
-            commitNav({ brandTitle });
+      </div>
+      <div class="config-row">
+        <span class="config-label">顶栏高度：</span>
+        <NInputNumber
+          :value="headerHeight"
+          :min="32"
+          :max="200"
+          :step="1"
+          :disabled="!showHeader"
+          size="small"
+          class="lc-num"
+          @update:value="
+            v => {
+              headerHeight = Math.max(32, Math.min(200, Math.floor(v || 60)));
+              emit('commit', { headerHeight: pxH(headerHeight, 60) } as Partial<BusinessComponentConfig>);
+            }
           "
         />
-        <div class="bcfg-row u-mt8">
-          <span class="bcfg-label u-m0 u-noshrink">标题字号</span>
-          <input
-            type="number"
-            class="bcfg-input"
-            :value="brandTitleFontSize"
-            min="12"
-            max="32"
-            @input="
-              brandTitleFontSize = Number(($event.target as HTMLInputElement).value) || 16;
-              commitNav({ brandTitleFontSize });
+      </div>
+    </template>
+    <template v-else>
+      <div class="config-row">
+        <span class="config-label">显示侧栏：</span>
+        <NCheckbox
+          :checked="showAside"
+          size="small"
+          @update:checked="
+            v => {
+              showAside = v;
+              emit('commit', { showAside } as Partial<BusinessComponentConfig>);
+            }
+          "
+        />
+      </div>
+      <div class="config-row">
+        <span class="config-label">侧栏宽度：</span>
+        <NInputNumber
+          :value="asideWidth"
+          :min="80"
+          :max="480"
+          :step="1"
+          :disabled="!showAside"
+          size="small"
+          class="lc-num"
+          @update:value="
+            v => {
+              asideWidth = Math.max(80, Math.min(480, Math.floor(v || 200)));
+              emit('commit', { asideWidth: pxH(asideWidth, 200) } as Partial<BusinessComponentConfig>);
+            }
+          "
+        />
+      </div>
+    </template>
+    <div class="config-row">
+      <span class="config-label">显示底栏：</span>
+      <NCheckbox
+        :checked="showFooter"
+        size="small"
+        @update:checked="
+          v => {
+            showFooter = v;
+            emit('commit', { showFooter } as Partial<BusinessComponentConfig>);
+          }
+        "
+      />
+    </div>
+    <div class="config-row">
+      <span class="config-label">底栏高度：</span>
+      <NInputNumber
+        :value="footerHeight"
+        :min="24"
+        :max="160"
+        :step="1"
+        :disabled="!showFooter"
+        size="small"
+        class="lc-num"
+        @update:value="
+          v => {
+            footerHeight = Math.max(24, Math.min(160, Math.floor(v || 60)));
+            emit('commit', { footerHeight: pxH(footerHeight, 60) } as Partial<BusinessComponentConfig>);
+          }
+        "
+      />
+    </div>
+    <p class="lc-help">主区高度不单独设置：容器高度 − 顶栏 − 底栏（侧栏布局再扣侧栏宽度后的剩余区域）。</p>
+    <template v-if="menuLayout === 'top'">
+      <div class="config-row">
+        <span class="config-label">排列方向：</span>
+        <NRadioGroup
+          :value="direction"
+          @update:value="
+            v => {
+              direction = v as any;
+              emit('commit', { direction: v } as Partial<BusinessComponentConfig>);
+            }
+          "
+        >
+          <NRadio value="vertical">垂直</NRadio>
+          <NRadio value="horizontal">水平</NRadio>
+        </NRadioGroup>
+      </div>
+    </template>
+    <p v-else class="lc-help">侧栏模式下外层固定为水平排列，保证侧栏在左侧。</p>
+
+    <!-- ============ 底栏内容 ============ -->
+    <div class="lc-section-title">底栏内容</div>
+    <template v-if="showFooter">
+      <div class="config-row">
+        <span class="config-label">版本文字：</span>
+        <NInput
+          :value="footerText"
+          size="small"
+          placeholder="版权 / 版本"
+          class="flex-1"
+          @update:value="
+            v => {
+              footerText = v;
+              emit('commit', { footerText } as Partial<BusinessComponentConfig>);
+            }
+          "
+        />
+      </div>
+      <div class="config-row">
+        <span class="config-label">链接地址：</span>
+        <NInput
+          :value="footerUrl"
+          size="small"
+          placeholder="点击新窗口打开"
+          class="flex-1"
+          @update:value="
+            v => {
+              footerUrl = v;
+              emit('commit', { footerUrl } as Partial<BusinessComponentConfig>);
+            }
+          "
+        />
+      </div>
+    </template>
+    <p v-else class="lc-help">开启「显示底栏」后可配置版本文字与链接。</p>
+
+    <!-- ============ 菜单设置弹窗（NModal） ============ -->
+    <NModal v-model:show="navDialogVisible" preset="card" title="菜单设置" style="width: 760px; max-width: 92vw">
+      <div class="lc-dialog__bd">
+        <p class="lc-dialog-tip">
+          官方说明：
+          <a href="https://element.eleme.cn/#/zh-CN/component/menu" target="_blank" rel="noopener noreferrer">
+            Element 导航菜单
+          </a>
+        </p>
+
+        <div class="lc-section-title">基础配置</div>
+        <div class="config-row">
+          <span class="config-label">菜单模式：</span>
+          <NRadioGroup
+            :value="navMenu.mode"
+            @update:value="
+              v => {
+                navMenu.mode = v;
+                commitNav({ mode: v });
+              }
+            "
+          >
+            <NRadio value="horizontal">水平</NRadio>
+            <NRadio value="vertical">垂直</NRadio>
+          </NRadioGroup>
+        </div>
+        <div class="config-row">
+          <span class="config-label">折叠收起：</span>
+          <NCheckbox
+            :checked="navMenu.collapse === true"
+            :disabled="navMenu.mode !== 'vertical'"
+            size="small"
+            @update:checked="
+              v => {
+                navMenu.collapse = v;
+                commitNav({ collapse: v });
+              }
             "
           />
         </div>
-      </template>
-    </div>
-
-    <!-- 指示条 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">指示条样式</label>
-      <select
-        class="bcfg-select"
-        :value="indicatorStyle"
-        @change="
-          indicatorStyle = ($event.target as HTMLSelectElement).value as any;
-          commitNav({ indicatorStyle });
-        "
-      >
-        <option v-for="o in indicatorOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
-      </select>
-      <template v-if="indicatorStyle !== 'none'">
-        <div class="bcfg-row u-mt8">
-          <span class="bcfg-label u-m0 u-noshrink">指示条颜色</span>
-          <div class="bcfg-color">
-            <input
-              type="color"
-              :value="indicatorColor"
-              @input="
-                indicatorColor = ($event.target as HTMLInputElement).value;
-                commitNav({ indicatorColor });
+        <div class="config-row">
+          <span class="config-label">菜单背景：</span>
+          <NColorPicker
+            :value="String(navMenu.backgroundColor)"
+            size="small"
+            @update:value="
+              v => {
+                if (v) {
+                  navMenu.backgroundColor = v;
+                  commitNav({ backgroundColor: v });
+                }
+              }
+            "
+          />
+          <NInput
+            :value="String(navMenu.backgroundColor)"
+            size="small"
+            placeholder="transparent"
+            class="flex-1"
+            @update:value="
+              v => {
+                navMenu.backgroundColor = v;
+                commitNav({ backgroundColor: v });
+              }
+            "
+          />
+        </div>
+        <p class="lc-help">默认透明以露出顶栏/侧栏区域背景；设实色则只盖在菜单条上</p>
+        <div class="config-row">
+          <span class="config-label">弹出层背景：</span>
+          <NColorPicker
+            :value="String(navMenu.popupBackgroundColor)"
+            size="small"
+            @update:value="
+              v => {
+                if (v) {
+                  navMenu.popupBackgroundColor = v;
+                  commitNav({ popupBackgroundColor: v });
+                }
+              }
+            "
+          />
+          <NInput
+            :value="String(navMenu.popupBackgroundColor)"
+            size="small"
+            class="flex-1"
+            @update:value="
+              v => {
+                navMenu.popupBackgroundColor = v;
+                commitNav({ popupBackgroundColor: v });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">默认文字颜色：</span>
+          <NColorPicker
+            :value="String(navMenu.textColor)"
+            size="small"
+            @update:value="
+              v => {
+                if (v) {
+                  navMenu.textColor = v;
+                  commitNav({ textColor: v });
+                }
+              }
+            "
+          />
+          <NInput
+            :value="String(navMenu.textColor)"
+            size="small"
+            class="flex-1"
+            @update:value="
+              v => {
+                navMenu.textColor = v;
+                commitNav({ textColor: v });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">选中文字颜色：</span>
+          <NColorPicker
+            :value="String(navMenu.activeTextColor)"
+            size="small"
+            @update:value="
+              v => {
+                if (v) {
+                  navMenu.activeTextColor = v;
+                  commitNav({ activeTextColor: v });
+                }
+              }
+            "
+          />
+          <NInput
+            :value="String(navMenu.activeTextColor)"
+            size="small"
+            class="flex-1"
+            @update:value="
+              v => {
+                navMenu.activeTextColor = v;
+                commitNav({ activeTextColor: v });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">选中项背景：</span>
+          <NColorPicker
+            :value="String(navMenu.activeBackgroundColor)"
+            size="small"
+            @update:value="
+              v => {
+                if (v) {
+                  navMenu.activeBackgroundColor = v;
+                  commitNav({ activeBackgroundColor: v });
+                }
+              }
+            "
+          />
+          <NInput
+            :value="String(navMenu.activeBackgroundColor)"
+            size="small"
+            class="flex-1"
+            @update:value="
+              v => {
+                navMenu.activeBackgroundColor = v;
+                commitNav({ activeBackgroundColor: v });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">悬停文字颜色：</span>
+          <NColorPicker
+            :value="String(navMenu.hoverTextColor)"
+            size="small"
+            @update:value="
+              v => {
+                if (v) {
+                  navMenu.hoverTextColor = v;
+                  commitNav({ hoverTextColor: v });
+                }
+              }
+            "
+          />
+          <NInput
+            :value="String(navMenu.hoverTextColor)"
+            size="small"
+            class="flex-1"
+            @update:value="
+              v => {
+                navMenu.hoverTextColor = v;
+                commitNav({ hoverTextColor: v });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">悬停背景：</span>
+          <NColorPicker
+            :value="String(navMenu.hoverBackgroundColor)"
+            size="small"
+            @update:value="
+              v => {
+                if (v) {
+                  navMenu.hoverBackgroundColor = v;
+                  commitNav({ hoverBackgroundColor: v });
+                }
+              }
+            "
+          />
+          <NInput
+            :value="String(navMenu.hoverBackgroundColor)"
+            size="small"
+            class="flex-1"
+            @update:value="
+              v => {
+                navMenu.hoverBackgroundColor = v;
+                commitNav({ hoverBackgroundColor: v });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">字号：</span>
+          <NInputNumber
+            :value="navMenu.fontSize"
+            :min="12"
+            :max="24"
+            :step="1"
+            size="small"
+            class="lc-num"
+            @update:value="
+              v => {
+                navMenu.fontSize = Math.max(12, Math.min(24, Math.floor(v || 14)));
+                commitNav({ fontSize: navMenu.fontSize });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">字重：</span>
+          <NSelect
+            :value="String(navMenu.fontWeight)"
+            :options="[
+              { label: '常规(400)', value: '400' },
+              { label: '中等(500)', value: '500' },
+              { label: '半粗(600)', value: '600' },
+              { label: '加粗(700)', value: '700' }
+            ]"
+            size="small"
+            class="small-select"
+            @update:value="
+              v => {
+                navMenu.fontWeight = Number(v);
+                commitNav({ fontWeight: Number(v) });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">图标大小：</span>
+          <NInputNumber
+            :value="navMenu.iconSize"
+            :min="12"
+            :max="32"
+            :step="1"
+            size="small"
+            class="lc-num"
+            @update:value="
+              v => {
+                navMenu.iconSize = Math.max(12, Math.min(32, Math.floor(v || 16)));
+                commitNav({ iconSize: navMenu.iconSize });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">圆角：</span>
+          <NInputNumber
+            :value="navMenu.borderRadius"
+            :min="0"
+            :max="24"
+            :step="1"
+            size="small"
+            class="lc-num"
+            @update:value="
+              v => {
+                navMenu.borderRadius = Math.max(0, Math.min(24, Math.floor(v || 0)));
+                commitNav({ borderRadius: navMenu.borderRadius });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">显示指示条：</span>
+          <NCheckbox
+            :checked="navMenu.showIndicator === true"
+            size="small"
+            @update:checked="
+              v => {
+                navMenu.showIndicator = v;
+                onShowIndicatorChange();
+              }
+            "
+          />
+        </div>
+        <template v-if="navMenu.showIndicator">
+          <div class="config-row">
+            <span class="config-label">指示条样式：</span>
+            <NSelect
+              :value="String(navMenu.indicatorStyle)"
+              :options="indicatorOptions"
+              size="small"
+              class="small-select"
+              @update:value="
+                v => {
+                  navMenu.indicatorStyle = v;
+                  commitNav({ indicatorStyle: v });
+                }
               "
             />
-            <span class="bcfg-color-value">{{ indicatorColor }}</span>
           </div>
+          <div class="config-row">
+            <span class="config-label">指示条颜色：</span>
+            <NColorPicker
+              :value="String(navMenu.indicatorColor)"
+              size="small"
+              @update:value="
+                v => {
+                  if (v) {
+                    navMenu.indicatorColor = v;
+                    commitNav({ indicatorColor: v });
+                  }
+                }
+              "
+            />
+            <NInput
+              :value="String(navMenu.indicatorColor)"
+              size="small"
+              class="flex-1"
+              @update:value="
+                v => {
+                  navMenu.indicatorColor = v;
+                  commitNav({ indicatorColor: v });
+                }
+              "
+            />
+          </div>
+        </template>
+        <div class="config-row">
+          <span class="config-label">菜单项高度：</span>
+          <NInputNumber
+            :value="navMenu.itemHeight"
+            :min="28"
+            :max="80"
+            :step="2"
+            size="small"
+            class="lc-num"
+            @update:value="
+              v => {
+                navMenu.itemHeight = Math.max(28, Math.min(80, Math.floor(v || 56)));
+                commitNav({ itemHeight: navMenu.itemHeight });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">项间距：</span>
+          <NInputNumber
+            :value="navMenu.itemGap"
+            :min="0"
+            :max="24"
+            :step="1"
+            size="small"
+            class="lc-num"
+            @update:value="
+              v => {
+                navMenu.itemGap = Math.max(0, Math.min(24, Math.floor(v || 0)));
+                commitNav({ itemGap: navMenu.itemGap });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">只展开一项：</span>
+          <NCheckbox
+            :checked="navMenu.uniqueOpened === true"
+            size="small"
+            @update:checked="
+              v => {
+                navMenu.uniqueOpened = v;
+                commitNav({ uniqueOpened: v });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">子菜单触发：</span>
+          <NRadioGroup
+            :value="navMenu.menuTrigger"
+            @update:value="
+              v => {
+                navMenu.menuTrigger = v;
+                commitNav({ menuTrigger: v });
+              }
+            "
+          >
+            <NRadio value="hover">悬停</NRadio>
+            <NRadio value="click">点击</NRadio>
+          </NRadioGroup>
+        </div>
+        <div class="config-row">
+          <span class="config-label">折叠动画：</span>
+          <NCheckbox
+            :checked="navMenu.collapseTransition === true"
+            size="small"
+            @update:checked="
+              v => {
+                navMenu.collapseTransition = v;
+                commitNav({ collapseTransition: v });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">路由模式：</span>
+          <NCheckbox
+            :checked="navMenu.router === true"
+            size="small"
+            @update:checked="
+              v => {
+                navMenu.router = v;
+                commitNav({ router: v });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">默认选中：</span>
+          <NInput
+            :value="String(navMenu.defaultActive)"
+            size="small"
+            placeholder="菜单项编号，空则自动选中第一项"
+            class="flex-1"
+            @update:value="
+              v => {
+                navMenu.defaultActive = v;
+                commitNav({ defaultActive: v });
+              }
+            "
+          />
+        </div>
+
+        <div class="lc-section-title">显示数量与更多</div>
+        <div class="config-row">
+          <span class="config-label">默认显示 N 项：</span>
+          <NInputNumber
+            :value="navMenu.visibleCount"
+            :min="0"
+            :max="99"
+            :step="1"
+            size="small"
+            class="lc-num"
+            @update:value="
+              v => {
+                navMenu.visibleCount = Math.max(0, Math.min(99, Math.floor(v || 0)));
+                commitNav({ visibleCount: navMenu.visibleCount });
+              }
+            "
+          />
+        </div>
+        <p class="lc-help">0=全部显示；>0 时仅前 N 个一级项，其余进「更多」（紧跟第 N 项后）</p>
+        <div v-if="menuLayout === 'top'" class="config-row">
+          <span class="config-label">菜单位置：</span>
+          <NRadioGroup
+            :value="navMenu.topMenuAlign"
+            @update:value="
+              v => {
+                navMenu.topMenuAlign = v;
+                commitNav({ topMenuAlign: v });
+              }
+            "
+          >
+            <NRadio value="left">居左</NRadio>
+            <NRadio value="center">居中</NRadio>
+          </NRadioGroup>
+        </div>
+        <div class="config-row">
+          <span class="config-label">更多样式：</span>
+          <NRadioGroup
+            :value="navMenu.moreStyle"
+            @update:value="
+              v => {
+                navMenu.moreStyle = v;
+                commitNav({ moreStyle: v });
+              }
+            "
+          >
+            <NRadio value="normal">常规</NRadio>
+            <NRadio value="app">应用</NRadio>
+          </NRadioGroup>
+        </div>
+        <div class="config-row">
+          <span class="config-label">更多图标：</span>
+          <img v-if="navMenu.moreIconUrl" class="lc-thumb" :src="String(navMenu.moreIconUrl)" alt="" />
+          <label class="lc-upload-btn">
+            <input type="file" accept="image/*" class="is-hidden" @change="onUpload($event, 'moreIconUrl')" />
+            {{ navMenu.moreIconUrl ? '更换' : '上传' }}
+          </label>
+          <NButton
+            v-if="navMenu.moreIconUrl"
+            size="small"
+            text
+            type="error"
+            @click="
+              navMenu.moreIconUrl = '';
+              commitNav({ moreIconUrl: '' });
+            "
+          >
+            清除
+          </NButton>
+        </div>
+
+        <div class="lc-section-title">菜单前 Logo / 系统名称</div>
+        <div class="config-row">
+          <span class="config-label">显示品牌：</span>
+          <NCheckbox
+            :checked="navMenu.showBrand === true"
+            size="small"
+            @update:checked="
+              v => {
+                navMenu.showBrand = v;
+                commitNav({ showBrand: v });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">显示用户头像：</span>
+          <NCheckbox
+            :checked="navMenu.showUserAvatar === true"
+            size="small"
+            @update:checked="
+              v => {
+                navMenu.showUserAvatar = v;
+                commitNav({ showUserAvatar: v });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">系统名称：</span>
+          <NInput
+            :value="String(navMenu.brandTitle)"
+            size="small"
+            placeholder="如：钉瓜瓜"
+            class="flex-1"
+            @update:value="
+              v => {
+                navMenu.brandTitle = v;
+                commitNav({ brandTitle: v });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">名称颜色：</span>
+          <NColorPicker
+            :value="String(navMenu.brandTitleColor)"
+            size="small"
+            @update:value="
+              v => {
+                if (v) {
+                  navMenu.brandTitleColor = v;
+                  commitNav({ brandTitleColor: v });
+                }
+              }
+            "
+          />
+          <NInput
+            :value="String(navMenu.brandTitleColor)"
+            size="small"
+            class="flex-1"
+            @update:value="
+              v => {
+                navMenu.brandTitleColor = v;
+                commitNav({ brandTitleColor: v });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">名称字号：</span>
+          <NInputNumber
+            :value="navMenu.brandTitleFontSize"
+            :min="12"
+            :max="36"
+            :step="1"
+            size="small"
+            class="lc-num"
+            @update:value="
+              v => {
+                navMenu.brandTitleFontSize = Math.max(12, Math.min(36, Math.floor(v || 16)));
+                commitNav({ brandTitleFontSize: navMenu.brandTitleFontSize });
+              }
+            "
+          />
+        </div>
+        <div class="config-row">
+          <span class="config-label">Logo：</span>
+          <img v-if="navMenu.brandLogoUrl" class="lc-thumb lc-thumb--logo" :src="String(navMenu.brandLogoUrl)" alt="" />
+          <label class="lc-upload-btn">
+            <input type="file" accept="image/*" class="is-hidden" @change="onUpload($event, 'brandLogoUrl')" />
+            {{ navMenu.brandLogoUrl ? '更换' : '上传' }}
+          </label>
+          <NButton
+            v-if="navMenu.brandLogoUrl"
+            size="small"
+            text
+            type="error"
+            @click="
+              navMenu.brandLogoUrl = '';
+              commitNav({ brandLogoUrl: '' });
+            "
+          >
+            清除
+          </NButton>
+        </div>
+      </div>
+      <template #footer>
+        <div class="lc-dialog__ft">
+          <NButton size="small" @click="resetNavMenu">恢复默认</NButton>
+          <NButton size="small" type="primary" @click="navDialogVisible = false">完成</NButton>
         </div>
       </template>
-    </div>
-
-    <!-- 顶栏对齐（仅顶部布局） -->
-    <div v-if="menuLayout === 'top'" class="bcfg-field">
-      <label class="bcfg-label">顶栏菜单对齐</label>
-      <div class="bcfg-radio-group">
-        <label class="bcfg-radio" :class="{ 'is-active': topMenuAlign === 'left' }">
-          <input
-            type="radio"
-            value="left"
-            :checked="topMenuAlign === 'left'"
-            @change="
-              topMenuAlign = 'left';
-              commitNav({ topMenuAlign: 'left' });
-            "
-          />
-          <span>居左</span>
-        </label>
-        <label class="bcfg-radio" :class="{ 'is-active': topMenuAlign === 'center' }">
-          <input
-            type="radio"
-            value="center"
-            :checked="topMenuAlign === 'center'"
-            @change="
-              topMenuAlign = 'center';
-              commitNav({ topMenuAlign: 'center' });
-            "
-          />
-          <span>居中</span>
-        </label>
-      </div>
-    </div>
-
-    <!-- 可见菜单数（0=全部） -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">可见菜单数（0 表示全部）</label>
-      <input
-        type="number"
-        class="bcfg-input"
-        :value="visibleCount"
-        min="0"
-        max="20"
-        @input="
-          visibleCount = Number(($event.target as HTMLInputElement).value) || 0;
-          commitNav({ visibleCount });
-        "
-      />
-    </div>
-
-    <!-- 默认选中菜单 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">默认选中菜单路径</label>
-      <input
-        type="text"
-        class="bcfg-input"
-        :value="defaultActive"
-        placeholder="如 /home"
-        @input="
-          defaultActive = ($event.target as HTMLInputElement).value;
-          commitNav({ defaultActive });
-        "
-      />
-    </div>
-
-    <!-- 手风琴 / 触发方式 -->
-    <div class="bcfg-field">
-      <div class="bcfg-row u-gap16">
-        <label class="bcfg-check">
-          <input
-            type="checkbox"
-            :checked="uniqueOpened"
-            @change="
-              uniqueOpened = ($event.target as HTMLInputElement).checked;
-              commitNav({ uniqueOpened });
-            "
-          />
-          <span>手风琴模式</span>
-        </label>
-        <label class="bcfg-check">
-          <input
-            type="checkbox"
-            :checked="showUserAvatar"
-            @change="
-              showUserAvatar = ($event.target as HTMLInputElement).checked;
-              commitNav({ showUserAvatar });
-            "
-          />
-          <span>显示用户头像</span>
-        </label>
-      </div>
-    </div>
-
-    <!-- 触发方式 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">子菜单触发方式</label>
-      <div class="bcfg-radio-group">
-        <label class="bcfg-radio" :class="{ 'is-active': menuTrigger === 'hover' }">
-          <input
-            type="radio"
-            value="hover"
-            :checked="menuTrigger === 'hover'"
-            @change="
-              menuTrigger = 'hover';
-              commitNav({ menuTrigger: 'hover' });
-            "
-          />
-          <span>悬停</span>
-        </label>
-        <label class="bcfg-radio" :class="{ 'is-active': menuTrigger === 'click' }">
-          <input
-            type="radio"
-            value="click"
-            :checked="menuTrigger === 'click'"
-            @change="
-              menuTrigger = 'click';
-              commitNav({ menuTrigger: 'click' });
-            "
-          />
-          <span>点击</span>
-        </label>
-      </div>
-    </div>
-
-    <!-- 区域背景（对齐 design/LayoutRegionBgConfig） -->
-    <div class="bcfg-field">
-      <div class="bcfg-section-title">区域背景</div>
-      <div class="lc-bg-pair">
-        <div v-if="menuLayout === 'top'" class="lc-bg-block">
-          <div class="lc-bg-label">顶栏</div>
-          <LayoutRegionBgEditorBlock
-            :model-value="headerBackground"
-            @update:model-value="
-              v => {
-                headerBackground = v;
-                emit('commit', { headerBackground: v });
-              }
-            "
-          />
-        </div>
-        <div v-if="menuLayout === 'left'" class="lc-bg-block">
-          <div class="lc-bg-label">侧栏</div>
-          <LayoutRegionBgEditorBlock
-            :model-value="asideBackground"
-            @update:model-value="
-              v => {
-                asideBackground = v;
-                emit('commit', { asideBackground: v });
-              }
-            "
-          />
-        </div>
-        <div class="lc-bg-block">
-          <div class="lc-bg-label">主区</div>
-          <LayoutRegionBgEditorBlock
-            :model-value="mainBackground"
-            @update:model-value="
-              v => {
-                mainBackground = v;
-                emit('commit', { mainBackground: v });
-              }
-            "
-          />
-        </div>
-        <div class="lc-bg-block">
-          <div class="lc-bg-label">底栏</div>
-          <LayoutRegionBgEditorBlock
-            :model-value="footerBackground"
-            @update:model-value="
-              v => {
-                footerBackground = v;
-                emit('commit', { footerBackground: v });
-              }
-            "
-          />
-        </div>
-      </div>
-    </div>
+    </NModal>
   </div>
 </template>
 
 <style scoped>
-.layout-config-block__logo-upload {
+.setting-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2937;
+  margin: 14px 0 8px;
+}
+.layout-container-config-block .config-label {
+  width: 100px;
+}
+.lc-info {
+  font-size: 12px;
+  color: #909399;
+}
+.lc-help {
+  margin: 2px 0 8px;
+  padding-left: 108px;
+  font-size: 12px;
+  color: #9ca3af;
+  line-height: 1.5;
+}
+.lc-inline-txt {
+  font-size: 12px;
+  color: #6b7280;
+  flex-shrink: 0;
+}
+.lc-num {
+  width: 80px;
+}
+.lc-pad-cell {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
-  margin: 8px 0 0;
-  font-size: 12px;
-  color: #2563eb;
-  background: #eff6ff;
-  border: 1px dashed #93c5fd;
-  border-radius: 4px;
-  cursor: pointer;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
 }
-
-.bcfg-section-title {
-  margin: 16px 0 8px;
+.lc-pad-side {
+  font-size: 12px;
+  color: #6b7280;
+}
+.lc-section-title {
+  margin: 14px 0 8px;
   font-size: 13px;
   font-weight: 600;
   color: #1f2937;
 }
+.lc-section-title:first-child {
+  margin-top: 2px;
+}
 .lc-bg-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 10px;
+  margin-bottom: 4px;
 }
 .lc-bg-block {
   padding: 10px;
   background: #f9fafb;
   border: 1px solid #e5e7eb;
   border-radius: 6px;
+  min-width: 0;
 }
 .lc-bg-label {
   margin-bottom: 8px;
@@ -484,17 +1311,52 @@ const indicatorOptions = computed(() => {
   font-weight: 500;
   color: #4b5563;
 }
-.u-mt8 {
-  margin-top: 8px;
+.lc-thumb {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  background: #fff;
 }
-.u-m0 {
-  margin: 0;
+.lc-thumb--logo {
+  width: auto;
+  max-width: 80px;
+  height: 28px;
 }
-.u-noshrink {
-  flex-shrink: 0;
+.lc-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 12px;
+  font-size: 12px;
+  line-height: 20px;
+  color: #374151;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
 }
-.u-gap16 {
-  gap: 16px;
+.lc-upload-btn:hover {
+  border-color: #60a5fa;
+  color: #2563eb;
+}
+.lc-dialog__bd {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.lc-dialog__ft {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.lc-dialog-tip {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #909399;
 }
 .is-hidden {
   display: none;

@@ -22,7 +22,8 @@ interface UserInfoOneConfig {
   /** 职位，默认回退到 role */
   position?: string;
   title?: string;
-  showTitle?: boolean;
+  /** 是否显示标题栏（默认：true），与全局契约 showBuiltinTitle 对齐 */
+  showBuiltinTitle?: boolean;
   unreadCount?: number;
   online?: boolean;
   stats?: Array<{ label: string; value: number }>;
@@ -39,7 +40,7 @@ const props = withDefaults(defineProps<Props>(), { width: 300, height: 260 });
 const emit = defineEmits<{ action: [id: string] }>();
 
 const title = computed(() => props.config?.title || '个人信息');
-const showTitle = computed(() => props.config?.showTitle !== false);
+const showTitle = computed(() => props.config?.showBuiltinTitle !== false);
 const unreadCount = computed(() => props.config?.unreadCount ?? 3);
 const isOnline = computed(() => props.config?.online !== false);
 

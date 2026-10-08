@@ -1,12 +1,13 @@
 <!--
-  2026-10-06 chenweihua
+  2026-10-08 chenweihua
   MenuLevelStyleEditorBlock — 菜单级别样式设置子面板
-  对齐 design/MenuLevelStyleConfig：default/selected 背景 + 文字 + 指示器颜色。
-  极简实现：三态 radio（默认/隐藏/自定义）+ 对应控件；背景支持纯色/渐变；文字支持字号/颜色。
-  提交 shape：{ defaultBackground, defaultTextStyle, selectedBackground, selectedTextStyle, indicatorColor }。
+  对齐 design/MenuLevelStyleConfig.vue 布局（config-row 行式 + label 110px 右对齐），
+  控件全部替换为 naive-ui（NRadioGroup/NRadio/NSelect/NColorPicker）。
+  保留 script 逻辑与 update:modelValue 契约。
 -->
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { NColorPicker, NRadio, NRadioGroup, NSelect } from 'naive-ui';
 
 export interface MenuBackgroundStyle {
   mode: 'default' | 'hidden' | 'custom';
@@ -92,281 +93,250 @@ function patchText(key: 'defaultTextStyle' | 'selectedTextStyle', partial: Parti
 }
 
 const fontSizes = [12, 13, 14, 15, 16, 18, 20, 22, 24];
+const fontSizeOptions = fontSizes.map(s => ({ label: `${s}px`, value: s }));
+
 const dirOptions = [
   { value: 'leftToRight', label: '从左到右' },
   { value: 'rightToLeft', label: '从右到左' },
   { value: 'topToBottom', label: '从上到下' },
   { value: 'bottomToTop', label: '从下到上' }
 ];
+
+const bgTypeOptions = [
+  { value: 'solid', label: '纯色填充' },
+  { value: 'gradient', label: '渐变填充' }
+];
+
+const modeOptions = [
+  { value: 'default', label: '默认' },
+  { value: 'hidden', label: '隐藏' },
+  { value: 'custom', label: '自定义' }
+];
 </script>
 
 <template>
   <div class="mls-block">
     <!-- 默认背景 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">默认背景</label>
-      <div class="bcfg-radio-group">
-        <label
-          v-for="m in ['default', 'hidden', 'custom']"
-          :key="m"
-          class="bcfg-radio"
-          :class="{ 'is-active': local.defaultBackground.mode === m }"
-        >
-          <input
-            type="radio"
-            :value="m"
-            :checked="local.defaultBackground.mode === m"
-            @change="patchBg('defaultBackground', { mode: m as any })"
-          />
-          <span>{{ m === 'default' ? '默认' : m === 'hidden' ? '隐藏' : '自定义' }}</span>
-        </label>
-      </div>
-      <template v-if="local.defaultBackground.mode === 'custom'">
-        <div class="bcfg-row u-mt6">
-          <span class="bcfg-label u-m0 u-noshrink">类型</span>
-          <select
-            class="bcfg-select"
-            :value="local.defaultBackground.type || 'solid'"
-            @change="patchBg('defaultBackground', { type: ($event.target as HTMLSelectElement).value as any })"
-          >
-            <option value="solid">纯色</option>
-            <option value="gradient">渐变</option>
-          </select>
-        </div>
-        <template v-if="local.defaultBackground.type === 'solid'">
-          <div class="bcfg-row u-mt6">
-            <span class="bcfg-label u-m0 u-noshrink">颜色</span>
-            <div class="bcfg-color">
-              <input
-                type="color"
-                :value="local.defaultBackground.color || '#ffffff'"
-                @input="patchBg('defaultBackground', { color: ($event.target as HTMLInputElement).value })"
-              />
-              <span class="bcfg-color-value">{{ local.defaultBackground.color || '#ffffff' }}</span>
-            </div>
-          </div>
-        </template>
-        <template v-else>
-          <div class="bcfg-row u-mt6">
-            <span class="bcfg-label u-m0 u-noshrink">起始色</span>
-            <div class="bcfg-color">
-              <input
-                type="color"
-                :value="local.defaultBackground.gradientStart || '#ffffff'"
-                @input="patchBg('defaultBackground', { gradientStart: ($event.target as HTMLInputElement).value })"
-              />
-              <span class="bcfg-color-value">{{ local.defaultBackground.gradientStart || '#ffffff' }}</span>
-            </div>
-          </div>
-          <div class="bcfg-row u-mt6">
-            <span class="bcfg-label u-m0 u-noshrink">结束色</span>
-            <div class="bcfg-color">
-              <input
-                type="color"
-                :value="local.defaultBackground.gradientEnd || '#007AFF'"
-                @input="patchBg('defaultBackground', { gradientEnd: ($event.target as HTMLInputElement).value })"
-              />
-              <span class="bcfg-color-value">{{ local.defaultBackground.gradientEnd || '#007AFF' }}</span>
-            </div>
-          </div>
-          <div class="bcfg-row u-mt6">
-            <span class="bcfg-label u-m0 u-noshrink">方向</span>
-            <select
-              class="bcfg-select"
-              :value="local.defaultBackground.gradientDirection || 'leftToRight'"
-              @change="
-                patchBg('defaultBackground', { gradientDirection: ($event.target as HTMLSelectElement).value as any })
-              "
-            >
-              <option v-for="d in dirOptions" :key="d.value" :value="d.value">{{ d.label }}</option>
-            </select>
-          </div>
-        </template>
-      </template>
+    <div class="config-row">
+      <span class="config-label">默认背景：</span>
+      <NRadioGroup
+        :value="local.defaultBackground.mode"
+        @update:value="val => patchBg('defaultBackground', { mode: val as any })"
+      >
+        <NRadio v-for="opt in modeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</NRadio>
+      </NRadioGroup>
     </div>
+    <template v-if="local.defaultBackground.mode === 'custom'">
+      <div class="config-row indent">
+        <span class="config-label">类型：</span>
+        <NSelect
+          :value="local.defaultBackground.type || 'solid'"
+          :options="bgTypeOptions"
+          size="small"
+          class="small-select"
+          @update:value="val => patchBg('defaultBackground', { type: val as any })"
+        />
+      </div>
+      <template v-if="local.defaultBackground.type === 'solid'">
+        <div class="config-row indent">
+          <span class="config-label">颜色：</span>
+          <NColorPicker
+            :value="local.defaultBackground.color || '#ffffff'"
+            size="small"
+            @update:value="val => patchBg('defaultBackground', { color: val })"
+          />
+        </div>
+      </template>
+      <template v-else>
+        <div class="config-row indent">
+          <span class="config-label">起始颜色：</span>
+          <NColorPicker
+            :value="local.defaultBackground.gradientStart || '#ffffff'"
+            size="small"
+            @update:value="val => patchBg('defaultBackground', { gradientStart: val })"
+          />
+        </div>
+        <div class="config-row indent">
+          <span class="config-label">结束颜色：</span>
+          <NColorPicker
+            :value="local.defaultBackground.gradientEnd || '#007AFF'"
+            size="small"
+            @update:value="val => patchBg('defaultBackground', { gradientEnd: val })"
+          />
+        </div>
+        <div class="config-row indent">
+          <span class="config-label">方向：</span>
+          <NSelect
+            :value="local.defaultBackground.gradientDirection || 'leftToRight'"
+            :options="dirOptions"
+            size="small"
+            class="config-select"
+            @update:value="val => patchBg('defaultBackground', { gradientDirection: val as any })"
+          />
+        </div>
+      </template>
+    </template>
 
     <!-- 默认文字 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">默认文字</label>
-      <div class="bcfg-radio-group">
-        <label
-          v-for="m in ['default', 'hidden', 'custom']"
-          :key="m"
-          class="bcfg-radio"
-          :class="{ 'is-active': local.defaultTextStyle.mode === m }"
-        >
-          <input
-            type="radio"
-            :value="m"
-            :checked="local.defaultTextStyle.mode === m"
-            @change="patchText('defaultTextStyle', { mode: m as any })"
-          />
-          <span>{{ m === 'default' ? '默认' : m === 'hidden' ? '隐藏' : '自定义' }}</span>
-        </label>
-      </div>
-      <template v-if="local.defaultTextStyle.mode === 'custom'">
-        <div class="bcfg-row u-mt6">
-          <span class="bcfg-label u-m0 u-noshrink">字号</span>
-          <select
-            class="bcfg-select"
-            :value="local.defaultTextStyle.fontSize || 14"
-            @change="patchText('defaultTextStyle', { fontSize: Number(($event.target as HTMLSelectElement).value) })"
-          >
-            <option v-for="s in fontSizes" :key="s" :value="s">{{ s }}px</option>
-          </select>
-        </div>
-        <div class="bcfg-row u-mt6">
-          <span class="bcfg-label u-m0 u-noshrink">颜色</span>
-          <div class="bcfg-color">
-            <input
-              type="color"
-              :value="local.defaultTextStyle.color || '#333333'"
-              @input="patchText('defaultTextStyle', { color: ($event.target as HTMLInputElement).value })"
-            />
-            <span class="bcfg-color-value">{{ local.defaultTextStyle.color || '#333333' }}</span>
-          </div>
-        </div>
-      </template>
+    <div class="config-row">
+      <span class="config-label">默认文字：</span>
+      <NRadioGroup
+        :value="local.defaultTextStyle.mode"
+        @update:value="val => patchText('defaultTextStyle', { mode: val as any })"
+      >
+        <NRadio v-for="opt in modeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</NRadio>
+      </NRadioGroup>
     </div>
+    <template v-if="local.defaultTextStyle.mode === 'custom'">
+      <div class="config-row indent">
+        <span class="config-label">字号：</span>
+        <NSelect
+          :value="local.defaultTextStyle.fontSize || 14"
+          :options="fontSizeOptions"
+          size="small"
+          class="small-select"
+          @update:value="val => patchText('defaultTextStyle', { fontSize: val as number })"
+        />
+      </div>
+      <div class="config-row indent">
+        <span class="config-label">颜色：</span>
+        <NColorPicker
+          :value="local.defaultTextStyle.color || '#333333'"
+          size="small"
+          @update:value="val => patchText('defaultTextStyle', { color: val })"
+        />
+      </div>
+    </template>
 
     <!-- 选中背景 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">选中背景</label>
-      <div class="bcfg-radio-group">
-        <label
-          v-for="m in ['default', 'hidden', 'custom']"
-          :key="m"
-          class="bcfg-radio"
-          :class="{ 'is-active': local.selectedBackground.mode === m }"
-        >
-          <input
-            type="radio"
-            :value="m"
-            :checked="local.selectedBackground.mode === m"
-            @change="patchBg('selectedBackground', { mode: m as any })"
-          />
-          <span>{{ m === 'default' ? '默认' : m === 'hidden' ? '隐藏' : '自定义' }}</span>
-        </label>
-      </div>
-      <template v-if="local.selectedBackground.mode === 'custom'">
-        <div class="bcfg-row u-mt6">
-          <span class="bcfg-label u-m0 u-noshrink">类型</span>
-          <select
-            class="bcfg-select"
-            :value="local.selectedBackground.type || 'solid'"
-            @change="patchBg('selectedBackground', { type: ($event.target as HTMLSelectElement).value as any })"
-          >
-            <option value="solid">纯色</option>
-            <option value="gradient">渐变</option>
-          </select>
-        </div>
-        <template v-if="local.selectedBackground.type === 'solid'">
-          <div class="bcfg-row u-mt6">
-            <span class="bcfg-label u-m0 u-noshrink">颜色</span>
-            <div class="bcfg-color">
-              <input
-                type="color"
-                :value="local.selectedBackground.color || '#ffffff'"
-                @input="patchBg('selectedBackground', { color: ($event.target as HTMLInputElement).value })"
-              />
-              <span class="bcfg-color-value">{{ local.selectedBackground.color || '#ffffff' }}</span>
-            </div>
-          </div>
-        </template>
-        <template v-else>
-          <div class="bcfg-row u-mt6">
-            <span class="bcfg-label u-m0 u-noshrink">起始色</span>
-            <div class="bcfg-color">
-              <input
-                type="color"
-                :value="local.selectedBackground.gradientStart || '#ffffff'"
-                @input="patchBg('selectedBackground', { gradientStart: ($event.target as HTMLInputElement).value })"
-              />
-              <span class="bcfg-color-value">{{ local.selectedBackground.gradientStart || '#ffffff' }}</span>
-            </div>
-          </div>
-          <div class="bcfg-row u-mt6">
-            <span class="bcfg-label u-m0 u-noshrink">结束色</span>
-            <div class="bcfg-color">
-              <input
-                type="color"
-                :value="local.selectedBackground.gradientEnd || '#007AFF'"
-                @input="patchBg('selectedBackground', { gradientEnd: ($event.target as HTMLInputElement).value })"
-              />
-              <span class="bcfg-color-value">{{ local.selectedBackground.gradientEnd || '#007AFF' }}</span>
-            </div>
-          </div>
-          <div class="bcfg-row u-mt6">
-            <span class="bcfg-label u-m0 u-noshrink">方向</span>
-            <select
-              class="bcfg-select"
-              :value="local.selectedBackground.gradientDirection || 'leftToRight'"
-              @change="
-                patchBg('selectedBackground', { gradientDirection: ($event.target as HTMLSelectElement).value as any })
-              "
-            >
-              <option v-for="d in dirOptions" :key="d.value" :value="d.value">{{ d.label }}</option>
-            </select>
-          </div>
-        </template>
-      </template>
+    <div class="config-row">
+      <span class="config-label">选中背景：</span>
+      <NRadioGroup
+        :value="local.selectedBackground.mode"
+        @update:value="val => patchBg('selectedBackground', { mode: val as any })"
+      >
+        <NRadio v-for="opt in modeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</NRadio>
+      </NRadioGroup>
     </div>
+    <template v-if="local.selectedBackground.mode === 'custom'">
+      <div class="config-row indent">
+        <span class="config-label">类型：</span>
+        <NSelect
+          :value="local.selectedBackground.type || 'solid'"
+          :options="bgTypeOptions"
+          size="small"
+          class="small-select"
+          @update:value="val => patchBg('selectedBackground', { type: val as any })"
+        />
+      </div>
+      <template v-if="local.selectedBackground.type === 'solid'">
+        <div class="config-row indent">
+          <span class="config-label">颜色：</span>
+          <NColorPicker
+            :value="local.selectedBackground.color || '#ffffff'"
+            size="small"
+            @update:value="val => patchBg('selectedBackground', { color: val })"
+          />
+        </div>
+      </template>
+      <template v-else>
+        <div class="config-row indent">
+          <span class="config-label">起始颜色：</span>
+          <NColorPicker
+            :value="local.selectedBackground.gradientStart || '#ffffff'"
+            size="small"
+            @update:value="val => patchBg('selectedBackground', { gradientStart: val })"
+          />
+        </div>
+        <div class="config-row indent">
+          <span class="config-label">结束颜色：</span>
+          <NColorPicker
+            :value="local.selectedBackground.gradientEnd || '#007AFF'"
+            size="small"
+            @update:value="val => patchBg('selectedBackground', { gradientEnd: val })"
+          />
+        </div>
+        <div class="config-row indent">
+          <span class="config-label">方向：</span>
+          <NSelect
+            :value="local.selectedBackground.gradientDirection || 'leftToRight'"
+            :options="dirOptions"
+            size="small"
+            class="config-select"
+            @update:value="val => patchBg('selectedBackground', { gradientDirection: val as any })"
+          />
+        </div>
+      </template>
+    </template>
 
     <!-- 选中文字 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">选中文字</label>
-      <div class="bcfg-radio-group">
-        <label
-          v-for="m in ['default', 'hidden', 'custom']"
-          :key="m"
-          class="bcfg-radio"
-          :class="{ 'is-active': local.selectedTextStyle.mode === m }"
-        >
-          <input
-            type="radio"
-            :value="m"
-            :checked="local.selectedTextStyle.mode === m"
-            @change="patchText('selectedTextStyle', { mode: m as any })"
-          />
-          <span>{{ m === 'default' ? '默认' : m === 'hidden' ? '隐藏' : '自定义' }}</span>
-        </label>
-      </div>
-      <template v-if="local.selectedTextStyle.mode === 'custom'">
-        <div class="bcfg-row u-mt6">
-          <span class="bcfg-label u-m0 u-noshrink">字号</span>
-          <select
-            class="bcfg-select"
-            :value="local.selectedTextStyle.fontSize || 14"
-            @change="patchText('selectedTextStyle', { fontSize: Number(($event.target as HTMLSelectElement).value) })"
-          >
-            <option v-for="s in fontSizes" :key="s" :value="s">{{ s }}px</option>
-          </select>
-        </div>
-        <div class="bcfg-row u-mt6">
-          <span class="bcfg-label u-m0 u-noshrink">颜色</span>
-          <div class="bcfg-color">
-            <input
-              type="color"
-              :value="local.selectedTextStyle.color || '#333333'"
-              @input="patchText('selectedTextStyle', { color: ($event.target as HTMLInputElement).value })"
-            />
-            <span class="bcfg-color-value">{{ local.selectedTextStyle.color || '#333333' }}</span>
-          </div>
-        </div>
-      </template>
+    <div class="config-row">
+      <span class="config-label">选中文字：</span>
+      <NRadioGroup
+        :value="local.selectedTextStyle.mode"
+        @update:value="val => patchText('selectedTextStyle', { mode: val as any })"
+      >
+        <NRadio v-for="opt in modeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</NRadio>
+      </NRadioGroup>
     </div>
+    <template v-if="local.selectedTextStyle.mode === 'custom'">
+      <div class="config-row indent">
+        <span class="config-label">字号：</span>
+        <NSelect
+          :value="local.selectedTextStyle.fontSize || 14"
+          :options="fontSizeOptions"
+          size="small"
+          class="small-select"
+          @update:value="val => patchText('selectedTextStyle', { fontSize: val as number })"
+        />
+      </div>
+      <div class="config-row indent">
+        <span class="config-label">颜色：</span>
+        <NColorPicker
+          :value="local.selectedTextStyle.color || '#333333'"
+          size="small"
+          @update:value="val => patchText('selectedTextStyle', { color: val })"
+        />
+      </div>
+    </template>
 
     <!-- 指示器颜色 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">指示器颜色</label>
-      <div class="bcfg-color">
-        <input
-          type="color"
-          :value="local.indicatorColor || '#409eff'"
-          @input="patch({ indicatorColor: ($event.target as HTMLInputElement).value })"
-        />
-        <span class="bcfg-color-value">{{ local.indicatorColor || '#409eff' }}</span>
-      </div>
+    <div class="config-row">
+      <span class="config-label">指示器颜色：</span>
+      <NColorPicker
+        :value="local.indicatorColor || '#409eff'"
+        size="small"
+        @update:value="val => patch({ indicatorColor: val })"
+      />
     </div>
   </div>
 </template>
+
+<style scoped>
+.mls-block {
+  padding: 8px 0;
+}
+.config-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.config-row .config-label {
+  width: 110px;
+  font-size: 13px;
+  color: #606266;
+  text-align: right;
+  padding-right: 12px;
+  flex-shrink: 0;
+}
+.indent {
+  padding-left: 20px;
+}
+.small-select {
+  width: 100px;
+}
+.config-select {
+  width: 140px;
+}
+</style>

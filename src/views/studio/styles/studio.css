@@ -23,7 +23,8 @@
 .studio-status-pop {
   /* ===== 尺寸令牌（文档 06 §4.2）===== */
   --studio-topbar-h: 48px;
-  --studio-panel-w: 280px;
+  /* 面板内容区默认宽度：对齐旧版 design 素材面板 300px（Label 50px + Menu 300px）。20261008-chenweihua */
+  --studio-panel-w: 300px;
   /* 左右可独立拖宽；未设置时回落 --studio-panel-w。20260922-chenweihua */
   --studio-panel-w-left: var(--studio-panel-w);
   --studio-panel-w-right: var(--studio-panel-w);

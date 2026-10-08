@@ -1,8 +1,7 @@
 <!--
-  2026-10-06 chenweihua
-  TodoDataConfigBlock — 待办数据设置块
-  对齐 design/TodoDataConfig.vue：仅管理「数据源勾选」（复用 StatSourceEditorBlock）。
-  持久化契约键 statSources（后端复用），渲染由 viewer 消费。
+  2026-10-08 chenweihua
+  TodoDataConfigBlock — 待办数据源配置
+  对齐 design/TodoDataConfig.vue：数据源勾选（复用 StatSourceEditorBlock）
 -->
 <script setup lang="ts">
 import { ref, watch } from 'vue';
@@ -39,5 +38,16 @@ function onSources(next: StatSourceLike[]) {
 </script>
 
 <template>
-  <StatSourceEditorBlock :model-value="sources" @update:model-value="onSources" />
+  <div class="config-panel">
+    <div class="config-row">
+      <span class="config-label">数据源：</span>
+    </div>
+    <StatSourceEditorBlock :model-value="sources" @update:model-value="onSources" />
+  </div>
 </template>
+
+<style scoped>
+.config-panel {
+  padding: 8px 0;
+}
+</style>

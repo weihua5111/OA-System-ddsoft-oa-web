@@ -38,20 +38,33 @@ const trapActive = ref(true);
 
 useFocusTrap(panelRef, trapActive);
 
-/** 标题 Tab 数据源：按 nodeId 定位节点，与选中集解耦 */
-const node = computed(() => document.orderedComponents.find(n => n.id === props.nodeId) ?? null);
+/**
+ * 2026-10-08 chenweihua
+ * 标题 Tab 数据源：直接通过 componentById 读取实时节点。
+ * 关键：componentById 每次 markStruct 后返回新的 Map 对象，能确保 Vue 缓存失效；
+ * 若用 orderedComponents.find() 返回同一对象引用，Vue 会认为值未变，config 不刷新，
+ * 表现为「配置修改后弹窗内不实时回显」。
+ */
 const config = computed((): BusinessComponentConfig => {
-  const n = node.value;
-  if (!n) return { type: '' as BusinessContentType };
-  const raw = n.props?.config as BusinessComponentConfig | undefined;
-  const name = typeof n.type === 'string' && n.type.startsWith('biz-') ? n.type.slice(4) : '';
-  return raw ?? { type: name as BusinessContentType };
+  const live = document.componentById.get(props.nodeId);
+  if (!live) return { type: '' as BusinessContentType };
+  const raw = live.type;
+  const name = typeof raw === 'string' && raw.startsWith('biz-') ? raw.slice(4) : '';
+  return (live.props?.config as BusinessComponentConfig | undefined) ?? { type: name as BusinessContentType };
 });
 
+/**
+ * 2026-10-08 chenweihua
+ * 合并 patch 到 node 当前最新 config，避免 250ms debounce 闭包读到过期快照。
+ * 必须从 document.componentById 实时读取节点（而非缓存的 node.value 引用），
+ * 确保连击输入时 commit 拿到的 config 始终是最新值，不会出现「输入后标题消失」
+ * 或「配置不实时生效」的回滚现象。
+ */
 function commit(patch: Record<string, unknown>) {
-  const n = node.value;
-  if (!n) return;
-  document.setNodeProps([n.id], { config: { ...config.value, ...patch } });
+  const liveNode = document.componentById.get(props.nodeId);
+  if (!liveNode) return;
+  const live = (liveNode.props?.config as BusinessComponentConfig | undefined) ?? { type: '' as BusinessContentType };
+  document.setNodeProps([liveNode.id], { config: { ...live, ...patch } });
 }
 
 function close() {
@@ -154,7 +167,8 @@ function onDragEnd() {
 
 <style scoped>
 .biz-dialog {
-  width: min(860px, 94vw);
+  /* 对齐旧版 design settings-dialog 宽度：普通 960px，办事通 1200px（由 BizSpecificPanel 内部判断）。20261008-chenweihua */
+  width: min(960px, 94vw);
   height: min(680px, 90vh);
   padding: 0;
 }
@@ -239,19 +253,20 @@ function onDragEnd() {
   padding: 8px 16px 20px;
 }
 
-/* ---------- 一行三列网格布局（2026-10-07 chenweihua） ---------- */
+/* ---------- 布局说明（2026-10-08 chenweihua） ----------
+ * BizConfigDialog 已与 design/editor 对齐为 config-row 单列行式布局：
+ * 每个配置项一行（label 左 70px 右对齐 + 控件同行），不再使用三列网格。
+ * 该处保留空规则以兼容 LoginPageConfigBlock 的 .bcfg-block 过渡类，
+ * 待 T5 其余 ConfigBlock 全部重写为 config-row 后统一清理。
+ */
 .biz-dialog--grid :deep(.bcfg-block),
 .biz-dialog--grid :deep(.studio-biz-panel) {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  align-content: start;
+  display: block;
 }
 
 .biz-dialog--grid :deep(.bcfg-block__title),
 .biz-dialog--grid :deep(.studio-biz-panel__title) {
-  grid-column: 1 / -1;
-  margin: 0;
+  margin: 0 0 12px;
 }
 
 .biz-dialog--grid :deep(.bcfg-field),
@@ -263,10 +278,5 @@ function onDragEnd() {
 .biz-dialog--grid :deep(.bcfg-field) > .bcfg-label:first-child,
 .biz-dialog--grid :deep(.studio-biz-panel__label) {
   margin-bottom: 4px;
-}
-
-/* 占满三列的字段（内部含多个子控件或需要全宽展示） */
-.biz-dialog--grid :deep(.bcfg-field--full) {
-  grid-column: 1 / -1;
 }
 </style>

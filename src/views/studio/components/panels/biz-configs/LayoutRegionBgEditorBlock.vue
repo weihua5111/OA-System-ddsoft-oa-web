@@ -1,12 +1,13 @@
 <!--
-  2026-10-06 chenweihua
+  2026-10-08 chenweihua
   LayoutRegionBgEditorBlock — 区域背景设置子面板
-  对齐 design/LayoutRegionBgConfig：支持 none / color / gradient / image 四类型。
-  极简实现：单类型选择 + 对应控件；渐变预设 8 条；图片上传复用 uploadDesignAsset。
-  提交 shape：{ type, color, gradient, image, repeat, size, position }。
+  对齐 design/LayoutRegionBgConfig.vue 布局（grid 2 列 + label 64px 右对齐），
+  控件全部替换为 naive-ui（NSelect/NColorPicker/NInput/NInputNumber/NButton）。
+  保留 script 逻辑与 update:modelValue 契约。
 -->
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { NButton, NColorPicker, NInput, NSelect } from 'naive-ui';
 
 export type LayoutBgType = 'none' | 'color' | 'gradient' | 'image';
 
@@ -34,6 +35,56 @@ const fileRef = ref<HTMLInputElement | null>(null);
 function patch(partial: Partial<LayoutRegionBg>) {
   emit('update:modelValue', { ...props.modelValue, ...partial });
 }
+
+/** 内联 toLayoutBgStyle 等价逻辑（不引 design utils，保持组件自洽） */
+const previewStyle = computed(() => {
+  const bg = props.modelValue;
+  if (!bg || bg.type === 'none') return {};
+  if (bg.type === 'color') return { background: bg.color || '#ffffff' };
+  if (bg.type === 'gradient') {
+    return { background: bg.gradient || 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' };
+  }
+  if (bg.type === 'image') {
+    const url = (bg.image || '').trim();
+    if (!url) return {};
+    return {
+      backgroundImage: `url(${url})`,
+      backgroundRepeat: bg.repeat || 'no-repeat',
+      backgroundSize: bg.size || 'cover',
+      backgroundPosition: bg.position || 'center'
+    };
+  }
+  return {};
+});
+
+const typeOptions = [
+  { value: 'none', label: '无背景' },
+  { value: 'color', label: '纯色' },
+  { value: 'gradient', label: '渐变' },
+  { value: 'image', label: '背景图' }
+];
+
+const repeatOptions = [
+  { value: 'no-repeat', label: '不重复' },
+  { value: 'repeat', label: '重复' },
+  { value: 'repeat-x', label: '水平重复' },
+  { value: 'repeat-y', label: '垂直重复' }
+];
+
+const sizeOptions = [
+  { value: 'cover', label: '覆盖铺满' },
+  { value: 'contain', label: '完整显示' },
+  { value: 'auto', label: '原始尺寸' }
+];
+
+const positionOptions = [
+  { value: 'center', label: '居中' },
+  { value: 'left top', label: '左上' },
+  { value: 'right top', label: '右上' },
+  { value: 'left bottom', label: '左下' },
+  { value: 'right bottom', label: '右下' },
+  { value: 'center center', label: '正中' }
+];
 
 const presets = [
   'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
@@ -70,136 +121,185 @@ async function onFileChange(e: Event) {
 
 <template>
   <div class="lrbg-block">
-    <div class="bcfg-field">
-      <label class="bcfg-label">背景类型</label>
-      <select
-        class="bcfg-select"
+    <!-- 背景类型 -->
+    <div class="field">
+      <span class="label">背景类型</span>
+      <NSelect
         :value="modelValue.type ?? 'none'"
-        @change="patch({ type: ($event.target as HTMLSelectElement).value as LayoutBgType })"
-      >
-        <option value="none">无背景</option>
-        <option value="color">纯色</option>
-        <option value="gradient">渐变</option>
-        <option value="image">图片</option>
-      </select>
+        :options="typeOptions"
+        size="small"
+        class="ctrl"
+        @update:value="val => patch({ type: val as LayoutBgType })"
+      />
     </div>
 
+    <!-- 纯色 -->
     <template v-if="modelValue.type === 'color'">
-      <div class="bcfg-row">
-        <span class="bcfg-label u-m0 u-noshrink">颜色</span>
-        <div class="bcfg-color">
-          <input
-            type="color"
+      <div class="field">
+        <span class="label">背景色</span>
+        <div class="ctrl-inline">
+          <NColorPicker
             :value="modelValue.color || '#ffffff'"
-            @input="patch({ color: ($event.target as HTMLInputElement).value })"
+            size="small"
+            @update:value="val => patch({ color: val })"
           />
-          <span class="bcfg-color-value">{{ modelValue.color || '#ffffff' }}</span>
+          <NInput
+            :value="modelValue.color || ''"
+            size="small"
+            placeholder="#ffffff"
+            class="color-text"
+            @update:value="val => patch({ color: val })"
+          />
         </div>
       </div>
     </template>
 
+    <!-- 渐变 -->
     <template v-if="modelValue.type === 'gradient'">
-      <div class="bcfg-field">
-        <label class="bcfg-label">预设渐变</label>
-        <div class="lrbg-presets">
+      <div class="field span-2">
+        <span class="label">预设渐变</span>
+        <div class="presets">
           <button
             v-for="g in presets"
             :key="g"
             type="button"
-            class="lrbg-preset"
+            class="preset"
             :class="{ active: modelValue.gradient === g }"
             :style="{ background: g }"
             @click="patch({ gradient: g })"
           />
         </div>
       </div>
-      <div class="bcfg-field">
-        <label class="bcfg-label">自定义渐变</label>
-        <input
-          type="text"
-          class="bcfg-input"
+      <div class="field span-2">
+        <span class="label">自定义渐变</span>
+        <NInput
           :value="modelValue.gradient || ''"
+          size="small"
           placeholder="CSS linear-gradient(...)"
-          @input="patch({ gradient: ($event.target as HTMLInputElement).value })"
+          class="ctrl"
+          @update:value="val => patch({ gradient: val })"
         />
       </div>
     </template>
 
+    <!-- 背景图 -->
     <template v-if="modelValue.type === 'image'">
-      <div class="bcfg-field">
+      <div class="field">
+        <span class="label">图片地址</span>
+        <NInput
+          :value="modelValue.image || ''"
+          size="small"
+          placeholder="https://..."
+          class="ctrl"
+          @update:value="val => patch({ image: val })"
+        />
+      </div>
+      <div class="field">
+        <span class="label">上传</span>
         <input ref="fileRef" type="file" accept="image/*" class="is-hidden" @change="onFileChange" />
-        <button type="button" class="bcfg-list-add bcfg-refresh" :disabled="uploading" @click="pickImage">
-          {{ uploading ? '上传中' : modelValue.image ? '更换图片' : '上传图片' }}
-        </button>
-        <p v-if="modelValue.image" class="bcfg-hint">{{ modelValue.image }}</p>
+        <NButton type="primary" size="small" :loading="uploading" @click="pickImage">
+          {{ uploading ? '上传中...' : '上传背景图' }}
+        </NButton>
       </div>
-      <div class="bcfg-row">
-        <span class="bcfg-label u-m0 u-noshrink">重复</span>
-        <select
-          class="bcfg-select"
+      <div class="field">
+        <span class="label">重复</span>
+        <NSelect
           :value="modelValue.repeat || 'no-repeat'"
-          @change="patch({ repeat: ($event.target as HTMLSelectElement).value })"
-        >
-          <option value="no-repeat">不重复</option>
-          <option value="repeat">重复</option>
-          <option value="repeat-x">水平重复</option>
-          <option value="repeat-y">垂直重复</option>
-        </select>
+          :options="repeatOptions"
+          size="small"
+          class="ctrl"
+          @update:value="val => patch({ repeat: val })"
+        />
       </div>
-      <div class="bcfg-row">
-        <span class="bcfg-label u-m0 u-noshrink">尺寸</span>
-        <select
-          class="bcfg-select"
+      <div class="field">
+        <span class="label">尺寸</span>
+        <NSelect
           :value="modelValue.size || 'cover'"
-          @change="patch({ size: ($event.target as HTMLSelectElement).value })"
-        >
-          <option value="cover">覆盖</option>
-          <option value="contain">适应</option>
-          <option value="auto">原始</option>
-        </select>
+          :options="sizeOptions"
+          size="small"
+          class="ctrl"
+          @update:value="val => patch({ size: val })"
+        />
       </div>
-      <div class="bcfg-row">
-        <span class="bcfg-label u-m0 u-noshrink">位置</span>
-        <select
-          class="bcfg-select"
+      <div class="field">
+        <span class="label">位置</span>
+        <NSelect
           :value="modelValue.position || 'center'"
-          @change="patch({ position: ($event.target as HTMLSelectElement).value })"
-        >
-          <option value="center">居中</option>
-          <option value="top">顶部</option>
-          <option value="bottom">底部</option>
-          <option value="left">左侧</option>
-          <option value="right">右侧</option>
-        </select>
+          :options="positionOptions"
+          size="small"
+          class="ctrl"
+          @update:value="val => patch({ position: val })"
+        />
+      </div>
+      <div v-if="modelValue.image" class="field">
+        <span class="label">预览</span>
+        <div class="bg-preview" :style="previewStyle" />
       </div>
     </template>
   </div>
 </template>
 
 <style scoped>
-.lrbg-presets {
+.lrbg-block {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  width: 100%;
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.span-2 {
+  grid-column: 1 / -1;
+}
+.label {
+  flex: 0 0 64px;
+  font-size: 12px;
+  color: #606266;
+  line-height: 28px;
+}
+.ctrl {
+  flex: 1;
+  min-width: 0;
+}
+.ctrl-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.color-text {
+  flex: 1;
+  min-width: 0;
+}
+.is-hidden {
+  display: none;
+}
+.presets {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
-  margin-top: 6px;
+  flex: 1;
 }
-.lrbg-preset {
+.preset {
   height: 22px;
   border: 1px solid #e5e7eb;
   border-radius: 4px;
   cursor: pointer;
 }
-.lrbg-preset.active {
+.preset.active {
   outline: 2px solid #3b82f6;
   outline-offset: 1px;
 }
-.u-m0 {
-  margin: 0;
-}
-.u-noshrink {
-  flex-shrink: 0;
-}
-.is-hidden {
-  display: none;
+.bg-preview {
+  flex: 1;
+  height: 36px;
+  border-radius: 4px;
+  border: 1px solid #ebeef5;
+  background-color: #f5f7fa;
 }
 </style>

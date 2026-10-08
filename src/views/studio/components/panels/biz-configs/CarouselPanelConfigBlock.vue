@@ -1,13 +1,15 @@
 <!--
-  2026-10-07 chenweihua
+  2026-10-08 chenweihua
   CarouselPanelConfigBlock — 轮播面板设置块
   对齐 design CarouselPanelViewer 外部 props（autoplay/interval/showThumbnails）与
   design CarouselConfig 图片列表（上传/标题/描述/链接/排序/删除）。
   契约键 config.images / autoPlay / interval(ms) / showThumbnails；
   viewer 缺省回退内置默认图，设置项写入后即时生效。
+  布局：config-row 行式（label 左 70px 右对齐），控件全部替换为 naive-ui（NCheckbox/NInputNumber/NInput/NButton）。
 -->
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { NButton, NCheckbox, NInput, NInputNumber } from 'naive-ui';
 import type { BusinessComponentConfig } from '../../../types/business';
 
 const props = defineProps<{
@@ -132,117 +134,93 @@ function onShowThumbnails(checked: boolean) {
 </script>
 
 <template>
-  <div>
+  <div class="title-config">
     <!-- 播放设置 -->
-    <div class="bcfg-field">
-      <label class="bcfg-check">
-        <input type="checkbox" :checked="autoPlay" @change="onAutoPlay(($event.target as HTMLInputElement).checked)" />
-        <span>自动播放</span>
-      </label>
-      <template v-if="autoPlay">
-        <div class="bcfg-row carousel-panel-config__row-gap">
-          <span class="bcfg-label carousel-panel-config__inline-label">切换间隔</span>
-          <input
-            type="number"
-            class="bcfg-input"
-            :value="intervalSec"
-            min="1"
-            max="60"
-            step="1"
-            @input="onInterval(Number(($event.target as HTMLInputElement).value) || 4)"
-          />
-          <span class="bcfg-hint carousel-panel-config__inline-hint">秒</span>
-        </div>
-      </template>
+    <div class="config-row">
+      <span class="config-label">自动播放：</span>
+      <NCheckbox :checked="autoPlay" @update:checked="onAutoPlay" />
+    </div>
+    <div v-if="autoPlay" class="config-row indent">
+      <span class="config-label">切换间隔：</span>
+      <NInputNumber
+        :value="intervalSec"
+        :min="1"
+        :max="60"
+        size="small"
+        style="width: 100px"
+        @update:value="v => onInterval(v ?? 4)"
+      />
+      <span class="unit">秒</span>
     </div>
 
     <!-- 缩略图 -->
-    <div class="bcfg-field">
-      <label class="bcfg-check">
-        <input
-          type="checkbox"
-          :checked="showThumbnails"
-          @change="onShowThumbnails(($event.target as HTMLInputElement).checked)"
-        />
-        <span>显示缩略图</span>
-      </label>
+    <div class="config-row">
+      <span class="config-label">显示缩略图：</span>
+      <NCheckbox :checked="showThumbnails" @update:checked="onShowThumbnails" />
     </div>
 
     <!-- 图片列表 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">图片列表（{{ images.length }}）</label>
-      <div class="carousel-panel-config__img-list">
-        <div v-for="(img, i) in images" :key="img.id ?? i" class="carousel-panel-config__img-item">
-          <img v-if="img.image" class="carousel-panel-config__thumb" :src="img.image" alt="" />
-          <div v-else class="carousel-panel-config__thumb carousel-panel-config__thumb--empty">无图</div>
-          <div class="carousel-panel-config__img-fields">
-            <input
-              type="text"
-              class="bcfg-input"
-              :value="img.title ?? ''"
-              placeholder="标题"
-              @input="updateImage(i, 'title', ($event.target as HTMLInputElement).value)"
-            />
-            <input
-              type="text"
-              class="bcfg-input"
-              :value="img.description ?? ''"
-              placeholder="描述"
-              @input="updateImage(i, 'description', ($event.target as HTMLInputElement).value)"
-            />
-            <input
-              type="text"
-              class="bcfg-input"
-              :value="img.link ?? ''"
-              placeholder="跳转链接"
-              @input="updateImage(i, 'link', ($event.target as HTMLInputElement).value)"
-            />
-            <div class="bcfg-row">
-              <button type="button" class="carousel-panel-config__mini-btn" @click="moveImage(i, -1)">上移</button>
-              <button type="button" class="carousel-panel-config__mini-btn" @click="moveImage(i, 1)">下移</button>
-              <button type="button" class="carousel-panel-config__mini-btn is-danger" @click="removeImage(i)">
-                删除
-              </button>
-            </div>
-          </div>
+    <div class="config-row">
+      <span class="config-label">图片列表：</span>
+      <span class="unit">共 {{ images.length }} 张</span>
+    </div>
+    <div class="config-row indent">
+      <span class="config-label"></span>
+      <label class="carousel-panel-config__upload">
+        <input
+          type="file"
+          accept="image/*"
+          multiple
+          class="carousel-panel-config__file-input"
+          @change="onUpload($event)"
+        />
+        <NButton size="small">+ 上传图片</NButton>
+      </label>
+    </div>
+    <div v-for="(img, i) in images" :key="img.id ?? i" class="carousel-panel-config__img-item">
+      <img v-if="img.image" class="carousel-panel-config__thumb" :src="img.image" alt="" />
+      <div v-else class="carousel-panel-config__thumb carousel-panel-config__thumb--empty">无图</div>
+      <div class="carousel-panel-config__img-fields">
+        <NInput
+          :value="img.title ?? ''"
+          size="small"
+          placeholder="标题"
+          @update:value="val => updateImage(i, 'title', val)"
+        />
+        <NInput
+          :value="img.description ?? ''"
+          size="small"
+          placeholder="描述"
+          @update:value="val => updateImage(i, 'description', val)"
+        />
+        <NInput
+          :value="img.link ?? ''"
+          size="small"
+          placeholder="跳转链接"
+          @update:value="val => updateImage(i, 'link', val)"
+        />
+        <div class="carousel-panel-config__actions">
+          <NButton size="tiny" @click="moveImage(i, -1)">上移</NButton>
+          <NButton size="tiny" @click="moveImage(i, 1)">下移</NButton>
+          <NButton size="tiny" type="error" @click="removeImage(i)">删除</NButton>
         </div>
-        <label class="carousel-panel-config__upload">
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            class="carousel-panel-config__file-input"
-            @change="onUpload($event)"
-          />
-          <span>+ 上传图片</span>
-        </label>
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.carousel-panel-config__row-gap {
-  margin-top: 8px;
-}
-.carousel-panel-config__inline-label {
-  margin: 0;
-  flex-shrink: 0;
-}
-.carousel-panel-config__inline-hint {
-  margin: 0;
-}
 .carousel-panel-config__file-input {
   display: none;
 }
-.carousel-panel-config__img-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.carousel-panel-config__upload {
+  display: inline-flex;
+  cursor: pointer;
 }
 .carousel-panel-config__img-item {
   display: flex;
   gap: 8px;
+  margin: 0 0 8px 90px;
   padding: 8px;
   background: #f9fafb;
   border: 1px solid #e5e7eb;
@@ -270,29 +248,8 @@ function onShowThumbnails(checked: boolean) {
   flex-direction: column;
   gap: 6px;
 }
-.carousel-panel-config__mini-btn {
-  padding: 2px 8px;
-  font-size: 12px;
-  color: #4b5563;
-  background: #e5e7eb;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-.carousel-panel-config__mini-btn.is-danger {
-  color: #ef4444;
-  background: #fee2e2;
-}
-.carousel-panel-config__upload {
+.carousel-panel-config__actions {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px;
-  font-size: 13px;
-  color: #2563eb;
-  background: #eff6ff;
-  border: 1px dashed #93c5fd;
-  border-radius: 6px;
-  cursor: pointer;
+  gap: 6px;
 }
 </style>

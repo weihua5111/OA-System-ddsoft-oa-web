@@ -27,7 +27,8 @@ interface UserInfoTwoConfig {
   name?: string;
   avatar?: string;
   title?: string;
-  showTitle?: boolean;
+  /** 是否显示标题栏（默认：true），与全局契约 showBuiltinTitle 对齐 */
+  showBuiltinTitle?: boolean;
   /** 可覆盖自动问候语 */
   greeting?: string;
   /** 可覆盖自动日期 */
@@ -46,7 +47,7 @@ const props = withDefaults(defineProps<Props>(), { width: 360, height: 420 });
 const emit = defineEmits<{ click: [id: string] }>();
 
 const title = computed(() => props.config?.title || '快捷工作台');
-const showTitle = computed(() => props.config?.showTitle !== false);
+const showTitle = computed(() => props.config?.showBuiltinTitle !== false);
 const displayName = computed(() => props.config?.name || '未登录');
 const avatarUrl = computed(() => props.config?.avatar || '');
 

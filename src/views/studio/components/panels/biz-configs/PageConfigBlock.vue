@@ -1,8 +1,7 @@
 <!--
-  2026-10-06 chenweihua
-  PageConfigBlock — 页面组件设置块
-  对齐 design/editor PageConfig.vue：URL 输入
-  用 studio 原生控件极简实现，字段平铺写入 config.url
+  2026-10-08 chenweihua
+  PageConfigBlock — 页面 URL 配置
+  对齐 design/editor PageConfig.vue：URL 输入，改用 Naive UI NInput，行式布局
 -->
 <script setup lang="ts">
 import { ref, watch } from 'vue';
@@ -16,7 +15,6 @@ const emit = defineEmits<{
   (e: 'commit', patch: Record<string, unknown>): void;
 }>();
 
-// eslint-disable-next-line vue/no-setup-props-reactivity-loss -- 配置面板初始快照，后续通过 watch 同步 props 变更
 const url = ref((props.config as { url?: string }).url ?? '');
 
 watch(
@@ -33,16 +31,15 @@ function onChange(val: string) {
 </script>
 
 <template>
-  <div class="bcfg-field">
-    <label class="bcfg-label">页面 URL</label>
-    <input
-      type="text"
-      class="bcfg-input"
-      :value="url"
-      placeholder="如: https://www.example.com"
-      @input="onChange(($event.target as HTMLInputElement).value)"
+  <div class="config-row">
+    <span class="config-label">URL：</span>
+    <NInput
+      v-model:value="url"
+      placeholder="请输入URL (如:https://www.example.com)"
+      class="flex-1"
+      clearable
+      @update:value="onChange"
     />
-    <p class="bcfg-hint">配置后页面组件以 iframe 方式嵌入该地址</p>
   </div>
 </template>
 

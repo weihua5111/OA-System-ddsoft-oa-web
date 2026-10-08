@@ -1,13 +1,14 @@
 <!--
-  2026-10-06 chenweihua
+  2026-10-08 chenweihua
   AppConfigBlock — 应用组件设置块
-  对齐 design/editor AppConfig.vue 全量配置项：
-    应用来源(接口/自定义) / 选择样式(图标上下) / 每行数量 /
-    自定义应用列表(图标上传/名称/链接/描述/分类/打开方式，可增删)
-  用 studio 原生控件极简实现；字段平铺写入 config
+  对齐 design/editor AppConfig.vue 布局（config-row 行式 + label 70px 右对齐），
+  控件全部替换为 naive-ui（NRadioGroup/NRadio/NSelect/NInput/NInputNumber/NButton）。
+  保留 script 逻辑、emit commit 契约与自定义应用列表增删/上传功能。
+  自定义应用列表改用原生 div 列表（不用 ElTable）。
 -->
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { NButton, NInput, NInputNumber, NRadio, NRadioGroup, NSelect } from 'naive-ui';
 import type { BusinessComponentConfig } from '../../../types/business';
 
 type AppItemLike = {
@@ -70,9 +71,10 @@ function onStyle(val: string) {
   commit({ styleId: val, style: val === 'style2' ? 'icon-left' : 'icon-top' });
 }
 
-function onItemsPerRow(val: number) {
-  itemsPerRow.value = val;
-  commit({ itemsPerRow: val, cols: val });
+function onItemsPerRow(val: number | null) {
+  const v = val ?? 5;
+  itemsPerRow.value = v;
+  commit({ itemsPerRow: v, cols: v });
 }
 
 function addApp() {
@@ -109,135 +111,248 @@ async function onAppIcon(e: Event, i: number) {
 function emitApps() {
   commit({ apps: structuredClone(apps.value), customApps: structuredClone(apps.value) });
 }
+
+const openModeOptions = [
+  { label: '当前窗口', value: 'current' },
+  { label: '新浏览器窗口', value: 'new' }
+];
 </script>
 
 <template>
   <div class="app-config-block">
     <!-- 应用来源 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">应用来源</label>
-      <div class="bcfg-radio-group">
-        <label class="bcfg-radio" :class="{ 'is-active': source === 'api' }">
-          <input type="radio" value="api" :checked="source === 'api'" @change="onSource('api')" />
-          <span>接口应用</span>
-        </label>
-        <label class="bcfg-radio" :class="{ 'is-active': source === 'custom' }">
-          <input type="radio" value="custom" :checked="source === 'custom'" @change="onSource('custom')" />
-          <span>自定义</span>
-        </label>
-      </div>
-      <p v-if="source === 'api'" class="bcfg-hint">接口应用按下方列表数据渲染（可由数据源下发）</p>
+    <div class="config-row">
+      <span class="config-label">应用来源：</span>
+      <NRadioGroup :value="source" @update:value="onSource">
+        <NRadio value="api">接口应用</NRadio>
+        <NRadio value="custom">自定义</NRadio>
+      </NRadioGroup>
     </div>
 
     <!-- 选择样式 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">选择样式</label>
-      <div class="bcfg-radio-group">
-        <label class="bcfg-radio" :class="{ 'is-active': styleId === 'style1' }">
-          <input type="radio" value="style1" :checked="styleId === 'style1'" @change="onStyle('style1')" />
-          <span>图标在上</span>
-        </label>
-        <label class="bcfg-radio" :class="{ 'is-active': styleId === 'style2' }">
-          <input type="radio" value="style2" :checked="styleId === 'style2'" @change="onStyle('style2')" />
-          <span>图标在左</span>
-        </label>
+    <div class="config-row">
+      <span class="config-label">选择样式：</span>
+      <div class="style-selector">
+        <div
+          class="style-option"
+          :class="{ active: styleId === 'style1' }"
+          role="button"
+          tabindex="0"
+          @click="onStyle('style1')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div class="style-icon style1-icon">
+            <div class="icon-grid">
+              <div v-for="idx in 6" :key="idx" class="grid-item"></div>
+            </div>
+          </div>
+        </div>
+        <div
+          class="style-option"
+          :class="{ active: styleId === 'style2' }"
+          role="button"
+          tabindex="0"
+          @click="onStyle('style2')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div class="style-icon style2-icon">
+            <div v-for="idx in 3" :key="idx" class="list-item">
+              <div class="item-icon"></div>
+              <div class="item-lines">
+                <div class="line"></div>
+                <div class="line short"></div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
     <!-- 每行数量 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">每行数量</label>
-      <div class="bcfg-row">
-        <input
-          type="number"
-          class="bcfg-input"
-          :value="itemsPerRow"
-          min="1"
-          max="10"
-          @input="onItemsPerRow(Number(($event.target as HTMLInputElement).value) || 5)"
-        />
-        <span class="bcfg-hint u-m0">个</span>
-      </div>
+    <div class="config-row">
+      <span class="config-label">每行：</span>
+      <NInputNumber
+        :value="itemsPerRow"
+        :min="1"
+        :max="20"
+        size="small"
+        style="width: 100px"
+        @update:value="onItemsPerRow"
+      />
+      <span class="unit">个应用</span>
     </div>
 
     <!-- 自定义应用列表 -->
-    <div class="bcfg-field">
-      <label class="bcfg-label">应用列表（{{ apps.length }}）</label>
-      <div class="bcfg-list">
-        <div v-for="(app, i) in apps" :key="app.id ?? i" class="app-config-block__app-item">
-          <div class="app-config-block__app-head">
-            <label class="app-config-block__app-icon">
-              <img v-if="app.icon" :src="app.icon" alt="" />
-              <span v-else>图标</span>
+    <template v-if="source === 'custom'">
+      <div class="config-row">
+        <span class="config-label"></span>
+        <NButton type="primary" size="small" @click="addApp">新建应用</NButton>
+      </div>
+
+      <div class="app-table">
+        <div v-for="(app, i) in apps" :key="app.id ?? i" class="app-row">
+          <div class="app-cell icon-cell">
+            <label class="icon-uploader">
+              <img v-if="app.icon" :src="app.icon" class="app-icon" />
+              <span v-else class="upload-placeholder">编辑</span>
               <input type="file" accept="image/*" class="is-hidden" @change="onAppIcon($event, i)" />
             </label>
-            <input
-              type="text"
-              class="bcfg-input"
-              :value="app.name ?? ''"
-              placeholder="应用名称"
-              @input="updateApp(i, 'name', ($event.target as HTMLInputElement).value)"
-            />
-            <button type="button" class="bcfg-list-action" @click="removeApp(i)">删除</button>
           </div>
-          <input
-            type="text"
-            class="bcfg-input"
-            :value="app.link ?? ''"
-            placeholder="跳转链接"
-            @input="updateApp(i, 'link', ($event.target as HTMLInputElement).value)"
-          />
-          <input
-            type="text"
-            class="bcfg-input"
-            :value="app.category ?? ''"
-            placeholder="分类（用于 Tab 分组）"
-            @input="updateApp(i, 'category', ($event.target as HTMLInputElement).value)"
-          />
+          <div class="app-cell">
+            <NInput
+              :value="app.name ?? ''"
+              size="small"
+              placeholder="名称"
+              @update:value="val => updateApp(i, 'name', val)"
+            />
+          </div>
+          <div class="app-cell flex-1">
+            <NInput
+              :value="app.link ?? ''"
+              size="small"
+              placeholder="https://..."
+              @update:value="val => updateApp(i, 'link', val)"
+            />
+          </div>
+          <div class="app-cell">
+            <NSelect
+              :value="app.openMode ?? 'new'"
+              :options="openModeOptions"
+              size="small"
+              style="width: 110px"
+              @update:value="val => updateApp(i, 'openMode', val)"
+            />
+          </div>
+          <div class="app-cell">
+            <NInput
+              :value="app.category ?? ''"
+              size="small"
+              placeholder="分类"
+              @update:value="val => updateApp(i, 'category', val)"
+            />
+          </div>
+          <div class="app-cell flex-1">
+            <NInput
+              :value="app.description ?? ''"
+              size="small"
+              placeholder="介绍"
+              @update:value="val => updateApp(i, 'description', val)"
+            />
+          </div>
+          <div class="app-cell action-cell">
+            <NButton type="error" size="small" circle @click="removeApp(i)">×</NButton>
+          </div>
         </div>
-        <button type="button" class="bcfg-list-add" @click="addApp">+ 添加应用</button>
       </div>
-    </div>
+    </template>
   </div>
 </template>
 
 <style scoped>
-.app-config-block__app-item {
+.style-selector {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 8px;
-  padding: 8px;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
+  gap: 10px;
 }
-.app-config-block__app-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.app-config-block__app-icon {
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+.style-option {
+  width: 50px;
+  height: 50px;
+  border: 2px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
-  color: #9ca3af;
-  background: #e5e7eb;
-  border-radius: 6px;
-  overflow: hidden;
+}
+.style-option.active {
+  border-color: #409eff;
+}
+.style-option:hover {
+  border-color: #79bbff;
+}
+.style1-icon .icon-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+}
+.style1-icon .grid-item {
+  width: 10px;
+  height: 12px;
+  background: #ddd;
+  border-radius: 2px;
+}
+.style2-icon {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.style2-icon .list-item {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.style2-icon .item-icon {
+  width: 10px;
+  height: 10px;
+  background: #ddd;
+  border-radius: 50%;
+}
+.style2-icon .item-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.style2-icon .line {
+  width: 24px;
+  height: 3px;
+  background: #ddd;
+  border-radius: 1px;
+}
+.style2-icon .line.short {
+  width: 16px;
+}
+.app-table {
+  margin-bottom: 16px;
+}
+.app-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 6px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+}
+.app-cell {
+  min-width: 0;
+}
+.icon-cell {
+  flex-shrink: 0;
+}
+.action-cell {
+  flex-shrink: 0;
+}
+.icon-uploader {
+  width: 50px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  border: 1px dashed #d9d9d9;
+  border-radius: 4px;
 }
-.app-config-block__app-icon img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.app-icon {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: 4px;
 }
-.u-m0 {
-  margin: 0;
+.upload-placeholder {
+  font-size: 12px;
+  color: #999;
 }
 .is-hidden {
   display: none;

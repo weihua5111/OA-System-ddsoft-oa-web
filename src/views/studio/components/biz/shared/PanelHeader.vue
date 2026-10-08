@@ -4,14 +4,23 @@
   用途：消除 30+ 组件重复复制的「标题 + 更多」结构
   契约：
     - props 进、emit 出，零副作用
+    - 支持标题栏高级样式：字号/颜色/字体/对齐/高度/背景/图标/边框/圆角/阴影
     - 更多按钮按 openMode 统一处理 newWindow / modal / router
     - 无标题时不渲染空容器（v-if 控制，零 DOM 开销）
+  2026-10-08 chenweihua：补齐 config 全量高级配置消费
+    - titleText.mode=hidden → 隐藏标题文字；custom → 字号/颜色/字体/对齐
+    - icon.mode=custom → 标题前渲染图标
+    - more 高级配置（config.more）：文字样式/图标/URL/打开方式/弹窗尺寸，与内置更多按钮合并
+    - border.mode=custom 时未启用的边显式 none，避免残留默认下边框
+  所有新增消费均为「有配置才生效」，未传 config 的组件行为与之前完全一致。
 -->
 <script setup lang="ts">
 /**
  * 20261006-chenweihua
  * PanelHeader 统一标题栏
  */
+
+import { computed } from 'vue';
 
 export interface MoreAction {
   enabled?: boolean;
@@ -21,34 +30,246 @@ export interface MoreAction {
   modalSize?: { width?: number; height?: number };
 }
 
+/** 高级更多配置（TitleConfigBlock 的 config.more 结构） */
+interface MoreCfg {
+  enabled?: boolean;
+  text?: { content?: string; mode?: string; fontSize?: number; color?: string };
+  icon?: { mode?: string; image?: string };
+  url?: string;
+  openMode?: 'modal' | 'newWindow' | 'router';
+  modalSize?: { width?: number; height?: number };
+}
+
 interface Props {
   title?: string;
   showTitle?: boolean;
   more?: MoreAction;
+  /** 完整 config 对象，用于读取 titleText/height/background/icon/border/borderRadius/boxShadow/more */
+  config?: Record<string, unknown>;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   title: '',
   showTitle: true,
-  more: () => ({ enabled: false })
+  more: () => ({ enabled: false }),
+  config: () => ({})
 });
 
 const emit = defineEmits<{
   (e: 'more', action: MoreAction): void;
 }>();
 
+/** 计算标题栏动态样式 */
+const headerStyle = computed(() => {
+  const cfg = props.config;
+  if (!cfg) return {};
+
+  const style: Record<string, string> = {};
+
+  // 高度
+  const height = cfg.height as { mode?: string; value?: number } | undefined;
+  if (height?.mode === 'custom' && height.value) {
+    style.height = `${height.value}px`;
+    style.minHeight = `${height.value}px`;
+  }
+
+  // 背景
+  const bg = cfg.background as
+    | {
+        mode?: string;
+        type?: string;
+        color?: string;
+        gradientStart?: string;
+        gradientEnd?: string;
+        gradientDirection?: string;
+        image?: string;
+      }
+    | undefined;
+  if (bg?.mode === 'custom') {
+    if (bg.type === 'color' && bg.color) {
+      style.background = bg.color;
+    } else if (bg.type === 'gradient' && bg.gradientStart && bg.gradientEnd) {
+      const dirMap: Record<string, string> = {
+        'to-right': 'to right',
+        'to-bottom': 'to bottom',
+        'to-bottom-right': 'to bottom right',
+        'to-bottom-left': 'to bottom left'
+      };
+      const dir = dirMap[bg.gradientDirection ?? 'to-right'] ?? 'to right';
+      style.background = `linear-gradient(${dir}, ${bg.gradientStart}, ${bg.gradientEnd})`;
+    } else if (bg.type === 'image' && bg.image) {
+      style.background = `url(${bg.image})`;
+      style.backgroundSize = 'cover';
+    }
+  }
+
+  // 边框
+  const border = cfg.border as
+    | {
+        enabled?: boolean;
+        mode?: string;
+        style?: string;
+        color?: string;
+        width?: number;
+        top?: { enabled?: boolean; style?: string; color?: string; width?: number };
+        right?: { enabled?: boolean; style?: string; color?: string; width?: number };
+        bottom?: { enabled?: boolean; style?: string; color?: string; width?: number };
+        left?: { enabled?: boolean; style?: string; color?: string; width?: number };
+      }
+    | undefined;
+  if (border?.enabled) {
+    if (border.mode === 'all') {
+      style.border = `${border.width ?? 1}px ${border.style ?? 'solid'} ${border.color ?? '#BBBBBB'}`;
+    } else {
+      // 分别设置：未启用的边显式 none，防止残留 CSS 默认边框
+      const sides = ['top', 'right', 'bottom', 'left'] as const;
+      for (const side of sides) {
+        const sideCfg = border[side];
+        style[`border${capitalize(side)}`] = sideCfg?.enabled
+          ? `${sideCfg.width ?? 1}px ${sideCfg.style ?? 'solid'} ${sideCfg.color ?? '#BBBBBB'}`
+          : 'none';
+      }
+    }
+  }
+
+  // 圆角
+  const radius = cfg.borderRadius as
+    | {
+        enabled?: boolean;
+        topLeft?: number;
+        topRight?: number;
+        linked?: boolean;
+      }
+    | undefined;
+  if (radius?.enabled) {
+    if (radius.topLeft !== undefined) {
+      style.borderTopLeftRadius = `${radius.topLeft}px`;
+    }
+    if (radius.topRight !== undefined) {
+      style.borderTopRightRadius = `${radius.topRight}px`;
+    }
+  }
+
+  // 阴影
+  const shadow = cfg.boxShadow as
+    | {
+        enabled?: boolean;
+        color?: string;
+        x?: number;
+        y?: number;
+        blur?: number;
+      }
+    | undefined;
+  if (shadow?.enabled) {
+    style.boxShadow = `${shadow.x ?? 0}px ${shadow.y ?? 2}px ${shadow.blur ?? 4}px ${shadow.color ?? 'rgba(0,0,0,0.1)'}`;
+  }
+
+  return style;
+});
+
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** 计算标题文字动态样式 */
+const titleStyle = computed(() => {
+  const t = props.config?.titleText as
+    | {
+        mode?: string;
+        fontSize?: number;
+        color?: string;
+        fontFamily?: string;
+        textAlign?: string;
+      }
+    | undefined;
+  if (!t || t.mode !== 'custom') return {};
+
+  const style: Record<string, string> = {};
+  if (t.fontSize) style.fontSize = `${t.fontSize}px`;
+  if (t.color) style.color = t.color;
+  if (t.fontFamily && t.fontFamily !== 'system') style.fontFamily = t.fontFamily;
+  if (t.textAlign) style.textAlign = t.textAlign;
+
+  return style;
+});
+
+/** 标题是否显示：基础开关又叠加高级隐藏（titleText.mode=hidden） */
+const isTitleShown = computed(() => {
+  const t = props.config?.titleText as { mode?: string } | undefined;
+  return props.showTitle && t?.mode !== 'hidden';
+});
+
+/** 标题图标：icon.mode=custom 时渲染图片 */
+const titleIcon = computed(() => {
+  const icon = props.config?.icon as { mode?: string; image?: string } | undefined;
+  return icon?.mode === 'custom' ? (icon.image ?? '') : '';
+});
+
+/**
+ * 合并「内置更多按钮（more prop，BizSpecificPanel）」与「高级更多（config.more，TitleConfigBlock）」：
+ * 任一启用即显示，高级配置优先覆盖文字/链接。
+ */
+const headerMore = computed(() => {
+  const adv = props.config?.more as MoreCfg | undefined;
+  if (!props.more?.enabled && !adv?.enabled) return null;
+  return {
+    text: adv?.text?.content ?? props.more?.text ?? '更多',
+    url: adv?.url ?? props.more?.url ?? '',
+    openMode: adv?.openMode ?? props.more?.openMode,
+    modalSize: adv?.modalSize ?? props.more?.modalSize,
+    textMode: adv?.text?.mode,
+    textFontSize: adv?.text?.fontSize,
+    textColor: adv?.text?.color,
+    iconMode: adv?.icon?.mode,
+    iconImage: adv?.icon?.image
+  };
+});
+
+/** 更多按钮文字：text.mode=hidden 时不渲染文字（仅图标） */
+const moreText = computed(() => {
+  const m = headerMore.value;
+  if (!m) return '';
+  return m.textMode === 'hidden' ? '' : m.text;
+});
+
+/** 更多按钮文字样式：text.mode=custom 时应用字号/颜色 */
+const moreStyle = computed(() => {
+  const m = headerMore.value;
+  if (!m || m.textMode !== 'custom') return {};
+  const style: Record<string, string> = {};
+  if (m.textFontSize) style.fontSize = `${m.textFontSize}px`;
+  if (m.textColor) style.color = m.textColor;
+  return style;
+});
+
+/** 更多按钮图标：icon.mode=custom 时渲染图片 */
+const moreIcon = computed(() => {
+  const m = headerMore.value;
+  return m?.iconMode === 'custom' && m.iconImage ? m.iconImage : '';
+});
+
 function handleMore() {
-  const m = props.more;
-  if (!m?.enabled) return;
-  emit('more', m);
+  const m = headerMore.value;
+  if (!m) return;
+  emit('more', {
+    enabled: true,
+    text: moreText.value,
+    url: m.url,
+    ...(m.openMode ? { openMode: m.openMode } : {}),
+    ...(m.modalSize ? { modalSize: m.modalSize } : {})
+  });
 }
 </script>
 
 <template>
-  <div v-if="showTitle || more?.enabled" class="panel-header">
-    <h4 v-if="showTitle" class="panel-header__title">{{ title }}</h4>
-    <button v-if="more?.enabled" class="panel-header__more" type="button" @click="handleMore">
-      {{ more.text || '更多' }}
+  <div v-if="isTitleShown || headerMore" class="panel-header" :style="headerStyle">
+    <h4 v-if="isTitleShown" class="panel-header__title" :style="titleStyle">
+      <img v-if="titleIcon" :src="titleIcon" alt="" class="panel-header__icon" />
+      <span>{{ title }}</span>
+    </h4>
+    <button v-if="headerMore" class="panel-header__more" type="button" :style="moreStyle" @click="handleMore">
+      <img v-if="moreIcon" :src="moreIcon" alt="" class="panel-header__more-icon" />
+      <template v-if="moreText">{{ moreText }}</template>
       <i class="i-lucide-chevron-right" />
     </button>
   </div>
@@ -63,11 +284,28 @@ function handleMore() {
   border-bottom: 1px solid #e5e7eb;
 }
 .panel-header__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   margin: 0;
   font-size: 16px;
   font-weight: 600;
   color: #111827;
   line-height: 1.4;
+}
+.panel-header__title span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel-header__icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
 }
 .panel-header__more {
   display: inline-flex;
@@ -87,5 +325,11 @@ function handleMore() {
 .panel-header__more i {
   width: 14px;
   height: 14px;
+}
+.panel-header__more-icon {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
 }
 </style>

@@ -8,6 +8,7 @@ import type {
   BanShiTongHeroBackground,
   BanShiTongConfig as BanShiTongRenderConfig
 } from '../../components/biz/banShiTong/useBanShiTong';
+import type { LoginPageConfig } from './loginPage';
 
 /** 业务内容类型枚举 - 精确对应 design/editor 的 73 个组件 */
 export type BusinessContentType =
@@ -85,7 +86,9 @@ export type BusinessContentType =
   | 'noticeColumn'
   | 'quickEntry'
   | 'systemApps'
-  | 'commonMaterials';
+  | 'commonMaterials'
+  // 20261008-chenweihua：登录页面（新组件，非 design 迁移项）
+  | 'loginPage';
 
 /** 显示模式 */
 export type DisplayMode = 'default' | 'hidden' | 'custom';
@@ -123,11 +126,64 @@ export interface BusinessComponentConfig {
     sqlDatasetId?: string;
     staticData?: unknown;
   };
+  /** 标题栏高级样式（字号/颜色/字体/对齐/高度/背景/图标/边框/圆角/阴影） */
+  titleBarStyle?: {
+    titleText?: {
+      mode?: DisplayMode;
+      fontSize?: number;
+      color?: string;
+      fontFamily?: string;
+      textAlign?: string;
+    };
+    height?: { mode?: 'default' | 'custom'; value?: number };
+    background?: {
+      mode?: DisplayMode;
+      type?: 'color' | 'gradient' | 'image';
+      color?: string;
+      gradientStart?: string;
+      gradientEnd?: string;
+      gradientDirection?: string;
+      image?: string;
+    };
+    icon?: { mode?: DisplayMode; image?: string };
+    border?: {
+      enabled?: boolean;
+      mode?: 'all' | 'custom';
+      style?: string;
+      color?: string;
+      width?: number;
+      top?: { enabled?: boolean; style?: string; color?: string; width?: number };
+      right?: { enabled?: boolean; style?: string; color?: string; width?: number };
+      bottom?: { enabled?: boolean; style?: string; color?: string; width?: number };
+      left?: { enabled?: boolean; style?: string; color?: string; width?: number };
+    };
+    borderRadius?: {
+      enabled?: boolean;
+      topLeft?: number;
+      topRight?: number;
+      linked?: boolean;
+    };
+    boxShadow?: {
+      enabled?: boolean;
+      color?: string;
+      x?: number;
+      y?: number;
+      blur?: number;
+    };
+  };
   /** 样式配置 */
   style?: Record<string, string | number>;
   /** 扩展属性 */
   [key: string]: unknown;
 }
+
+/**
+ * 20261008-chenweihua：登录页面配置与默认值单独成文件。
+ * 素材工厂（materials/business）与画布渲染（LoginPageViewer）都要用同一份默认值，
+ * 单独放一处才不会出现「拖进来是一套文案、设置面板回显另一套」的不一致。
+ */
+export type { LoginPageConfig, LoginPageFooterLink } from './loginPage';
+export { DEFAULT_LOGIN_PAGE_CONFIG } from './loginPage';
 
 /** 用户信息配置 */
 export interface UserInfoConfig extends BusinessComponentConfig {
@@ -183,6 +239,8 @@ export interface CarouselConfig extends BusinessComponentConfig {
     openMode?: 'newWindow' | 'current';
     /** 渐变背景（CarouselBanner 样式） */
     gradient?: string;
+    /** 2026-10-08 chenweihua：是否显示描述（design 轮播条目开关），默认显示 */
+    showDescription?: boolean;
   }>;
   /** 自动播放间隔(s)，默认 3 */
   interval?: number;
@@ -288,6 +346,12 @@ export interface SearchConfig extends BusinessComponentConfig {
   hotKeywords?: string[];
   /** 按钮文案；false 隐藏按钮 */
   buttonText?: string | boolean;
+  /** 2026-10-08 chenweihua：推荐关键词（design 字段名） */
+  recommendKeywords?: string[];
+  /** 2026-10-08 chenweihua：样式变体 1-6（design 搜索六款样式） */
+  style?: string;
+  /** 2026-10-08 chenweihua：按钮/边框主色，缺省回退主题色 */
+  backgroundColor?: string;
 }
 
 /** 布局容器配置 */
@@ -495,4 +559,5 @@ export type BusinessConfig =
   | AddressBookConfig
   | AffairsPlatformNavConfig
   | AffairsTopicConfig
+  | LoginPageConfig
   | BusinessComponentConfig;
