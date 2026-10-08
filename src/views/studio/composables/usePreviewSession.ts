@@ -112,9 +112,8 @@ export function usePreviewSession(projectId: Ref<string>, pageId?: Ref<string>):
 
     try {
       // 20261008-chenweihua：预览一律从后台读取，不读 previewCache 本地内存快照。
-      // 编辑保存（含画布尺寸变更）后，前台内存快照的 projectRevision 不会随画布 revision
-      // 变化，命中它会拿到旧 document；改为直接拉 preview-bundle，由后端 ETag（已含画布
-      // 最大修订号）保证浏览器磁盘缓存也随画布尺寸更新而失效。
+      // 缓存统一放在后端 Caffeine（studioPreviewBundle）：编辑保存时 @CacheEvict 主动失效，
+      // 前端不传 If-None-Match 也不做 304 协商，每次进入预览都拿到最新 bundle。
       const bundle = await studioRepository.getPreviewBundle(id);
       if (seq !== loadSeq) return;
       if (!bundle) {

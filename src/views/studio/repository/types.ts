@@ -83,7 +83,7 @@ export interface StudioPageRecord {
   updateTime: string;
 }
 
-/** 画布记录（对应 `studio_canvas`，文档 17 N1） */
+/** 画布记录（对应 `studio_canvas`，文档 17 N1 / N3） */
 export interface StudioCanvasRecord {
   id: string;
   projectId: string;
@@ -244,14 +244,13 @@ export interface StudioPageOrderItem {
 /**
  * 预览一次拉齐包（P2-T29-02）。pages 含 content。
  * 20260923-chenweihua
+ * 20261008-chenweihua：移除 etag 字段——后端不再做 304 协商缓存，由 Caffeine 统一缓存。
  */
 export interface StudioPreviewBundle {
   project: StudioProjectRecord;
   pages: StudioPageRecord[];
   canvases: StudioCanvasRecord[];
   folders: StudioFolderRecord[];
-  /** 响应 ETag，供下次 If-None-Match */
-  etag?: string;
 }
 
 /**
@@ -277,9 +276,10 @@ export interface StudioRepository {
 
   /**
    * 预览冷路径一次拉齐（含全页 content）。P2-T29-02。
-   * 可选 If-None-Match；304 时返回 null（调用方用 L1 缓存）。
+   * 20261008-chenweihua：不再使用 If-None-Match/304——缓存移到后端 Caffeine
+   * （保存时 @CacheEvict 失效），前端始终从后台读最新数据。
    */
-  getPreviewBundle(projectId: string, ifNoneMatch?: string | null): Promise<StudioPreviewBundle | null>;
+  getPreviewBundle(projectId: string): Promise<StudioPreviewBundle>;
 
   // ---------- 页面 ----------
   listPages(projectId: string): Promise<StudioPageRecord[]>;
