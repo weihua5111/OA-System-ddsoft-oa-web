@@ -240,14 +240,17 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
   /**
    * 保存失败的提示文案。
+   * 后台连通时优先展示后端返回的具体错误；只有网络断开/超时等无法连通场景才兜底。
    * 不写本地草稿：连不上后台就不落任何数据，改动只保留在内存里（20261002）。
-   * 旧实现会把脏页序列化进 localStorage 并在下次载入合并回内存，
-   * 那等于让本地副本反过来决定后台内容 —— 与「以后台为准」相悖。
    */
   function describeSaveFailure(reason: unknown): string {
-    return isStudioRevisionConflict(reason)
-      ? toMessage(reason, '内容已被其他会话修改，请刷新后重试')
-      : toMessage(reason, '保存失败，改动仍保留在内存中');
+    if (isStudioRevisionConflict(reason)) {
+      return toMessage(reason, '内容已被其他会话修改，请刷新后重试');
+    }
+    // 后台连通但返回了业务错误：尽量用后端原话，不再套兜底文案
+    const extracted = toMessage(reason, '');
+    if (extracted) return extracted;
+    return '保存失败，改动仍保留在内存中';
   }
 
   /**
@@ -805,9 +808,9 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     onError: error => {
       // 两次都失败：脏标记仍在，如实报错即可；不落本地草稿、绝不写 loadError（否则卸画布）
       saveErrorText.value = describeSaveFailure(error);
-      // 诊断用：底栏只显示一行文案，看不到后端原始错误体。定位完删除。
+      // 诊断输出：用 console.error 确保任何情况下都能被捕获
       // eslint-disable-next-line no-console
-      console.log('[保存诊断] 保存失败原始错误', error, {
+      console.error('[保存诊断] 保存失败原始错误', error, {
         keys: error && typeof error === 'object' ? Object.keys(error as object) : typeof error,
         message: (error as { message?: unknown })?.message,
         msg: (error as { msg?: unknown })?.msg,

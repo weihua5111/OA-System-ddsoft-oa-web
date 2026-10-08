@@ -13,19 +13,25 @@
  *   被替换成兜底文案「保存失败，改动仍保留在内存中」—— 用户只看到"失败"，
  *   排查时无从下手。现在按 msg → message → data.msg → data.message 依次取。
  */
+/**
+ * 20261008-chenweihua：扩展后端错误字段提取。
+ * 常见后端框架（Spring Boot / NestJS / Django 等）的错误体字段名不统一，
+ * 依次扫描 msg / message / error / errorText / detail / description / reason，
+ * 确保后台连通时用户能看到具体原因，而不是兜底文案。
+ */
 export function toMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message) return error.message;
   if (typeof error === 'string' && error) return error;
   if (error && typeof error === 'object') {
     const rec = error as Record<string, unknown>;
-    for (const key of ['msg', 'message'] as const) {
+    for (const key of ['msg', 'message', 'error', 'errorText', 'detail', 'description', 'reason'] as const) {
       const value = rec[key];
       if (typeof value === 'string' && value) return value;
     }
     const data = rec.data;
     if (data && typeof data === 'object') {
       const inner = data as Record<string, unknown>;
-      for (const key of ['msg', 'message'] as const) {
+      for (const key of ['msg', 'message', 'error', 'errorText', 'detail', 'description', 'reason'] as const) {
         const value = inner[key];
         if (typeof value === 'string' && value) return value;
       }
