@@ -40,16 +40,22 @@ const visibleSteps = computed(() => {
 const current = ref(0);
 
 onMounted(async () => {
-  const [r, s] = await Promise.all([
-    fetchResources({ pageNum: 1, pageSize: 50, serviceId }),
-    fetchSlots({
-      serviceId,
-      dateFrom: localDateStr(),
-      dateTo: localDateStr()
-    })
-  ]);
-  resources.value = r.data?.rows ?? [];
-  slots.value = s.data ?? [];
+  try {
+    const [r, s] = await Promise.all([
+      fetchResources({ pageNum: 1, pageSize: 50, serviceId }),
+      fetchSlots({
+        serviceId,
+        dateFrom: localDateStr(),
+        dateTo: localDateStr()
+      })
+    ]);
+    resources.value = r.data?.rows ?? [];
+    slots.value = s.data ?? [];
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[book] load failed:', e);
+  }
   // 支持从详情页带入选中的资源/时段
   if (route.query.resourceId) resourceId.value = route.query.resourceId as string;
   if (route.query.slotId) slotId.value = route.query.slotId as string;
@@ -75,6 +81,10 @@ async function submit() {
       formData
     });
     router.push('/reservation/my');
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[book] submit failed:', e);
   } finally {
     submitting.value = false;
   }
@@ -141,9 +151,9 @@ const selectedSlot = computed(() => slots.value.find(s => s.id === slotId.value)
       </NDescriptions>
     </NCard>
 
-    <!-- 支付步（needPay=1） -->
+    <!-- 支付步（needPay=1）：本期为线下收款确认，收款动作在订单详情页（P3-8 支付闭环） -->
     <NCard v-else-if="visibleSteps[current] === 'pay'" size="small" class="rsv-book__body">
-      <NEmpty :description="t('action', 'pay')" class="rsv-book__pay" />
+      <NEmpty :description="t('action', 'pay_step_tip')" class="rsv-book__pay" />
     </NCard>
 
     <footer class="rsv-book__footer">

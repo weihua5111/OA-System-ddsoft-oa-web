@@ -49,6 +49,10 @@ async function submit() {
       anonymous: anonymous.value
     });
     router.back();
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[review] submit failed:', e);
   } finally {
     submitting.value = false;
   }
@@ -81,7 +85,7 @@ async function submit() {
       <NInput :value="content" type="textarea" :rows="5" @update:value="(v: any) => (content = v)" />
       <div class="rsv-review__anon">
         <NSwitch :value="anonymous" size="small" @update:value="(v: any) => (anonymous = v)" />
-        <NText depth="3" size="small">匿名</NText>
+        <NText depth="3" size="small">{{ t('action', 'anonymous') }}</NText>
       </div>
     </NCard>
 

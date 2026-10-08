@@ -87,17 +87,25 @@ const options = computed<CalendarOptions>(() => ({
  */
 async function load() {
   loading.value = true;
-  // 四个 tab 分四次取，彼此独立，并行请求比串行 await 更快也更省后端连接。
-  // 后端 workbench/pending 的 tab 是互斥状态区间（已在上轮修过受约人越权），
-  // 并集才等于「我接下来要上门的所有单」；只取一个 tab 会漏。
-  const results = await Promise.all(
-    PENDING_TABS.map(tab => fetchWorkbenchPending({ pageNum: 1, pageSize: FETCH_SIZE, tab }))
-  );
-  const collected = results.flatMap(r => r.data?.rows ?? []);
-  // 同一单可能命中多个 tab 的状态区间兜底分支，按 id 去重
-  const seen = new Set<string>();
-  orders.value = collected.filter(o => (seen.has(o.id) ? false : (seen.add(o.id), true)));
-  loading.value = false;
+  try {
+    // 四个 tab 分四次取，彼此独立，并行请求比串行 await 更快也更省后端连接。
+    // 后端 workbench/pending 的 tab 是互斥状态区间（已在上轮修过受约人越权），
+    // 并集才等于「我接下来要上门的所有单」；只取一个 tab 会漏。
+    const results = await Promise.all(
+      PENDING_TABS.map(tab => fetchWorkbenchPending({ pageNum: 1, pageSize: FETCH_SIZE, tab }))
+    );
+    const collected = results.flatMap(r => r.data?.rows ?? []);
+    // 同一单可能命中多个 tab 的状态区间兜底分支，按 id 去重
+    const seen = new Set<string>();
+    orders.value = collected.filter(o => (seen.has(o.id) ? false : (seen.add(o.id), true)));
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[ScheduleCalendar] load failed:', e);
+    orders.value = [];
+  } finally {
+    loading.value = false;
+  }
 }
 
 onMounted(load);

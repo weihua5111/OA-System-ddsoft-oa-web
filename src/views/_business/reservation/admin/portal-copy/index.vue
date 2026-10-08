@@ -114,22 +114,36 @@ function setDirty() {
 async function save() {
   if (saving.value) return;
   saving.value = true;
-  const res = await portalAdminApi.saveCopy({
-    navLabels: draft.nav,
-    actionLabels: draft.action,
-    statusLabels: draft.status
-  });
-  saving.value = false;
-  if (!res.error) dirty.value = false;
+  try {
+    const res = await portalAdminApi.saveCopy({
+      navLabels: draft.nav,
+      actionLabels: draft.action,
+      statusLabels: draft.status
+    });
+    if (!res.error) dirty.value = false;
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[portal-copy] save failed:', e);
+  } finally {
+    saving.value = false;
+  }
 }
 
 function loadPage() {
   // 仅当作用域当前门户与所选不一致时才重载，避免重复请求
   if (store.config?.portalKey !== selectedPortal.value) {
-    return store.loadPortalConfig(selectedPortal.value).then(() => {
-      setActivePortalKey(selectedPortal.value);
-      loadDraft();
-    });
+    return store
+      .loadPortalConfig(selectedPortal.value)
+      .then(() => {
+        setActivePortalKey(selectedPortal.value);
+        loadDraft();
+      })
+      .catch(e => {
+        // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+        // eslint-disable-next-line no-console
+        console.error('[portal-copy] loadPortalConfig failed:', e);
+      });
   }
   loadDraft();
   return Promise.resolve();

@@ -93,15 +93,21 @@ function prefetchStudioViewChunk(path: unknown): void {
  * POST /auth/refresh 由 HttpOnly cookie 换新令牌（详见 utils/auth/tokenStore.ts）。
  */
 function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
-  const params = new URLSearchParams(window.location.search);
-  const token = params.get('token');
-  const userStr = params.get('user');
-  const backend = params.get('backend') as 'srjeeping' | 'ruoyi' | null;
+  // 20261008-fix：必须从 to.query 读取，不能用 window.location.search——
+  // vue-router 是在导航确认成功后才更新地址栏，守卫执行期间 location 还是上一页的 URL，
+  // 导致 SPA push（含整页冷启动的第二轮导航）永远读不到 token，SSO 登录态恢复被静默跳过。
+  const q = to.query;
+  const token = typeof q.token === 'string' ? q.token : '';
+  const userStr = typeof q.user === 'string' ? q.user : '';
+  const backend = (typeof q.backend === 'string' ? q.backend : null) as 'srjeeping' | 'ruoyi' | null;
+  const loginAppId = typeof q.loginAppId === 'string' ? q.loginAppId : '';
 
   if (!token || !userStr) return false;
 
   try {
-    const user = JSON.parse(decodeURIComponent(userStr)) as {
+    // to.query.user 已被 vue-router 解码一次（%7B → {），直接 JSON.parse；
+    // 兼容仍带编码的历史链接：解析失败时再 decode 一次重试
+    let user: {
       userId: string;
       username: string;
       name: string;
@@ -109,6 +115,11 @@ function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
       roles?: string[];
       perms?: string[];
     };
+    try {
+      user = JSON.parse(userStr) as typeof user;
+    } catch {
+      user = JSON.parse(decodeURIComponent(userStr)) as typeof user;
+    }
 
     const authStore = useAuthStore();
 
@@ -118,7 +129,7 @@ function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
     localStorage.setItem('sso_user', userStr);
     localStorage.setItem('sso_backend', backend || 'srjeeping');
     localStorage.setItem('login_type', 'sso');
-    localStorage.setItem('login_app_id', params.get('loginAppId') || 'sso-center');
+    localStorage.setItem('login_app_id', loginAppId || 'sso-center');
 
     // 令牌已入内存，地址栏上的副本必须立刻抹掉：
     // URL 会写进浏览历史、Referer 和网关访问日志，留着等于把凭据公开
@@ -154,6 +165,22 @@ function stripTokenFromUrl() {
   } catch {
     /* 地址栏改写失败不影响登录流程，令牌已在内存中 */
   }
+}
+
+/**
+ * 20261008-fix：剥离导航目标 query 中的 SSO 交接参数（token/user/backend/loginAppId）。
+ * 用于 next({ ... }) 重定向时把凭据从 URL 上抹掉，与 stripTokenFromUrl 配合保证
+ * 携带 token 的 URL 只存在一次导航，后续地址栏 / 历史记录中不留副本。
+ */
+function stripSSOQuery(query: RouteLocationNormalized['query']): LocationQueryRaw {
+  const clean: LocationQueryRaw = {};
+  const ssoKeys = ['token', 'user', 'backend', 'loginAppId'];
+  for (const [key, value] of Object.entries(query || {})) {
+    if (!ssoKeys.includes(key)) {
+      clean[key] = value;
+    }
+  }
+  return clean;
 }
 
 /**
@@ -260,27 +287,31 @@ export function createRouteGuard(router: Router) {
       return;
     }
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const hasTokenParam = urlParams.has('token');
-    const hasUserParam = urlParams.has('user');
+    // 20261008-fix：SSO 交接参数必须从 to.query 读取（守卫执行阶段地址栏尚未更新，
+    // window.location.search 仍是上一页 URL，在 SPA push / 冷启动第二轮导航下永远读不到 token）
+    const q = to.query;
+    const hasTokenParam = typeof q.token === 'string' && q.token.length > 0;
+    const hasUserParam = typeof q.user === 'string' && q.user.length > 0;
 
     if (hasTokenParam && hasUserParam) {
       const routeStore = useRouteStore();
       if (!routeStore.isInitConstantRoute) {
         await routeStore.initConstantRoute();
-        next({
-          path: to.path,
-          query: to.query,
-          hash: to.hash,
-          replace: true
-        });
-        return;
       }
+      // 无论是否冷启动，都先恢复 SSO 登录态：令牌入内存 + 写入 sso_user 等非凭据信息
+      restoreSSOLoginFromUrl(to);
       if (to.name === 'login') {
         next();
         return;
       }
-      restoreSSOLoginFromUrl(to);
+      // 剥离交接参数后再进入下一轮守卫（干净 URL），避免凭据残留在地址栏 / 浏览历史
+      next({
+        path: to.path,
+        query: stripSSOQuery(to.query),
+        hash: to.hash,
+        replace: true
+      });
+      return;
     }
 
     // 刷新页面后内存里的 token 已丢失，先用 refresh cookie 静默换一个

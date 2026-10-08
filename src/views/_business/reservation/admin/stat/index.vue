@@ -22,7 +22,9 @@ import { NButton, NCard, NDataTable, NDatePicker, NSelect, NSpace } from 'naive-
 import type { DataTableColumns } from 'naive-ui';
 import { fetchDeptStat } from '@/service/api/reservation';
 import { useDownload } from '@/hooks/business/download';
-import { addDays, localDateStr } from '@/hooks/reservation';
+import { addDays, localDateStr, usePortalText } from '@/hooks/reservation';
+
+const { t } = usePortalText();
 
 const { download } = useDownload();
 
@@ -76,13 +78,21 @@ const columns: DataTableColumns<StatRow> = [
 async function load() {
   if (!dateFrom.value || !dateTo.value) return;
   loading.value = true;
-  const res = await fetchDeptStat({
-    dateFrom: dateFrom.value,
-    dateTo: dateTo.value,
-    bizForm: bizForm.value || undefined
-  });
-  rows.value = res.data ?? [];
-  loading.value = false;
+  try {
+    const res = await fetchDeptStat({
+      dateFrom: dateFrom.value,
+      dateTo: dateTo.value,
+      bizForm: bizForm.value || undefined
+    });
+    rows.value = res.data ?? [];
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[stat] load failed:', e);
+    rows.value = [];
+  } finally {
+    loading.value = false;
+  }
 }
 
 /**
@@ -136,8 +146,8 @@ onMounted(() => {
         size="small"
         @update:value="(v: string) => (bizForm = v)"
       />
-      <NButton type="primary" size="small" :loading="loading" @click="load">查询</NButton>
-      <NButton size="small" secondary type="primary" @click="exportExcel">导出 Excel</NButton>
+      <NButton type="primary" size="small" :loading="loading" @click="load">{{ t('action', 'query') }}</NButton>
+      <NButton size="small" secondary type="primary" @click="exportExcel">{{ t('action', 'export_excel') }}</NButton>
     </NSpace>
 
     <NSpace class="st__kpis" :size="12">

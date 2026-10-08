@@ -16,8 +16,15 @@ const rows = ref<Api.Reservation.Order[]>([]);
 const activeTicket = ref<Api.Reservation.Order | null>(null);
 
 onMounted(async () => {
-  const res = await fetchOrderPage({ pageNum: 1, pageSize: 50, bizForm: 'signup' });
-  rows.value = res.data?.rows ?? [];
+  try {
+    const res = await fetchOrderPage({ pageNum: 1, pageSize: 50, bizForm: 'signup' });
+    rows.value = res.data?.rows ?? [];
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[registration] load failed:', e);
+    rows.value = [];
+  }
 });
 
 function showTicket(o: Api.Reservation.Order) {

@@ -9,6 +9,9 @@
 import { onMounted, ref } from 'vue';
 import { NButton, NInput } from 'naive-ui';
 import { fetchBiPanel } from '@/service/api/reservation';
+import { usePortalText } from '@/hooks/reservation';
+
+const { t } = usePortalText();
 
 const panelId = ref('');
 const panel = ref<Api.Reservation.BiPanel | null>(null);
@@ -17,9 +20,17 @@ const loading = ref(false);
 async function load() {
   if (!panelId.value) return;
   loading.value = true;
-  const res = await fetchBiPanel(panelId.value);
-  panel.value = res.data ?? null;
-  loading.value = false;
+  try {
+    const res = await fetchBiPanel(panelId.value);
+    panel.value = res.data ?? null;
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[bi-panel] load failed:', e);
+    panel.value = null;
+  } finally {
+    loading.value = false;
+  }
 }
 
 onMounted(load);
@@ -36,7 +47,7 @@ onMounted(load);
         @keyup.enter="load"
         @update:value="(v: string) => (panelId = v)"
       />
-      <NButton type="primary" size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton type="primary" size="small" :loading="loading" @click="load">{{ t('action', 'refresh') }}</NButton>
     </div>
 
     <template v-if="panel">
@@ -55,7 +66,7 @@ onMounted(load);
 
       <div class="bp__cols">
         <section class="bp__card">
-          <h3>趋势</h3>
+          <h3>{{ t('nav', 'bi_trend') }}</h3>
           <div class="bp__trend">
             <div
               v-for="p in panel.trend"
@@ -68,7 +79,7 @@ onMounted(load);
         </section>
 
         <section class="bp__card">
-          <h3>排名</h3>
+          <h3>{{ t('nav', 'bi_rank') }}</h3>
           <div v-for="(r, i) in panel.rank" :key="r.name" class="bp__rank">
             <span class="bp__rank-idx">{{ i + 1 }}</span>
             <span class="bp__rank-name">{{ r.name }}</span>
@@ -77,7 +88,7 @@ onMounted(load);
         </section>
 
         <section class="bp__card">
-          <h3>预警</h3>
+          <h3>{{ t('nav', 'bi_alert') }}</h3>
           <div v-for="(a, i) in panel.alerts" :key="i" class="bp__alert" :class="`is-${a.level}`">
             <span>{{ a.text }}</span>
             <time>{{ a.time }}</time>

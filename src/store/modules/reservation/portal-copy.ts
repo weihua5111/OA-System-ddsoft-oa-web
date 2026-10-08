@@ -365,13 +365,73 @@ export const COMMON_COPY: CopyBundle = {
     f_trace: '流转轨迹',
     f_form: '表单快照',
     f_credential: '凭证',
+    f_time: '时间',
     f_preview: '预览',
     slot: '时段',
     // 空态
     empty_fault_code: '暂无故障代码',
-    empty_portal: '暂无门户配置'
+    empty_portal: '暂无门户配置',
+    // 大屏 / 核验端（与门户形态无关的独立终端页文案）
+    qs_title: '排队叫号',
+    qs_calling: '当前叫号',
+    qs_waiting: '等待中',
+    qs_passed: '已过号',
+    bi_trend: '趋势',
+    bi_rank: '排名',
+    bi_alert: '预警',
+    offline: '离线',
+    gate: '闸机',
+    // 周期预约表单标签
+    f_service: '服务',
+    f_mode: '模式',
+    f_start: '开始',
+    f_count: '次数',
+    f_weekdays: '周次',
+    // 周期预约提交结果提示（占位符 {ok}/{skip}/{count}/{detail} 由组件插值）
+    msg_recurring_partial: '成功 {ok} 期，跳过 {skip} 期：{detail}',
+    msg_recurring_success: '周期预约已提交，共 {count} 期',
+    f_confirm_delete_form: '确认删除该段表单？删除后该版本不可恢复'
   },
-  action: {},
+  action: {
+    // 独立终端页 / 通用操作（不在 PortalConfig 默认 actionLabels 内的补键，经 COMMON_COPY 兜底）
+    send_code: '获取验证码',
+    login: '登 录',
+    print: '打印',
+    anonymous: '匿名',
+    // 后台配置页通用按钮（AdminCrud / admin/* 专用页，全项目按钮名 0 中文命中）
+    add: '+ 新增',
+    add_child: '+ 子类',
+    edit: '编辑',
+    delete: '删除',
+    save: '保存',
+    refresh: '刷新',
+    query: '查询',
+    export_excel: '导出 Excel',
+    batch_generate: '批量生成',
+    confirm_delete: '确认删除这条记录？',
+    delete_success: '删除成功',
+    record_deleted: '记录已删除',
+    got_it: '知道了',
+    select_service_first: '请先在上方选择服务',
+    saved_version_note: '已保存（结构变化将自动升版本）',
+    save_failed: '保存失败',
+    deleted_tip: '已删除',
+    current_version: '当前版本',
+    confirm_delete_category: '确认删除该分类？',
+    // 线下收款确认弹窗（order-detail 支付区块，P3-8 契约补齐）
+    pay_amount: '实收金额',
+    pay_channel: '支付渠道',
+    pay_trade_no: '渠道流水号',
+    confirm_receipt: '确认收款',
+    pay_flow: '支付流水',
+    pay_flow_empty: '暂无支付流水',
+    pay_step_tip: '本服务需线下收款，提交后请在订单详情页完成收款确认',
+    ch_offline: '线下收款',
+    ch_transfer: '对公转账',
+    ch_wechat: '微信支付',
+    ch_alipay: '支付宝',
+    ch_union: '银联'
+  },
   status: {}
 };
 

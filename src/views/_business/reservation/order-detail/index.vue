@@ -11,8 +11,10 @@ import {
   cancelOrder,
   confirmOrder,
   fetchOrderDetail,
+  fetchOrderPayList,
   fetchServiceRuntimeConfig,
   fetchSlots,
+  payConfirm,
   rescheduleOrder,
   transferOrder
 } from '@/service/api/reservation';
@@ -47,13 +49,65 @@ const transferTarget = ref('');
 const transferReason = ref('');
 const transferSaving = ref(false);
 
+/**
+ * 线下收款确认（P3-8 支付闭环）：
+ * 后端 buildActions 在 PENDING_PAYMENT 下发 pay 动作，这里弹窗收集
+ * 金额/渠道/流水号后调 /reservation/pay/confirm，状态机 PAY 推进到 SUBMITTED。
+ */
+const payVisible = ref(false);
+const payAmount = ref<number | null>(null);
+const payChannel = ref('offline');
+const payTradeNo = ref('');
+const paySaving = ref(false);
+/** 支付流水（详情页支付区块展示） */
+const pays = ref<Api.Reservation.OrderPay[]>([]);
+
+async function loadPayList() {
+  const res = await fetchOrderPayList(orderId);
+  pays.value = res.data ?? [];
+}
+
+async function confirmPay() {
+  if (!payAmount.value || payAmount.value <= 0) return;
+  paySaving.value = true;
+  try {
+    const res = await payConfirm({
+      orderId,
+      amount: payAmount.value,
+      channel: payChannel.value,
+      tradeNo: payTradeNo.value || undefined
+    });
+    if (res.error) return;
+    payVisible.value = false;
+    payAmount.value = null;
+    payChannel.value = 'offline';
+    payTradeNo.value = '';
+    const detailRes = await fetchOrderDetail(orderId);
+    detail.value = detailRes.data;
+    loadPayList().catch(() => {});
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[order-detail] pay confirm failed:', e);
+  } finally {
+    paySaving.value = false;
+  }
+}
+
 onMounted(async () => {
-  const res = await fetchOrderDetail(orderId);
-  detail.value = res.data;
-  // 工作台直达时直接展开对应面板，省掉「在动作栏里找改期按钮」这一步
-  // 工作台直达时直接展开对应面板，省掉「在动作栏里找改期按钮」这一步
-  if (entryAction === 'reschedule') openReschedule().catch(() => {});
-  if (entryAction === 'transfer') transferVisible.value = true;
+  try {
+    const res = await fetchOrderDetail(orderId);
+    detail.value = res.data;
+    // 待支付（或已有流水）时顺带拉流水；失败不阻塞主流程
+    loadPayList().catch(() => {});
+    // 工作台直达时直接展开对应面板，省掉「在动作栏里找改期按钮」这一步
+    if (entryAction === 'reschedule') openReschedule().catch(() => {});
+    if (entryAction === 'transfer') transferVisible.value = true;
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[order-detail] load failed:', e);
+  }
 });
 
 /** 时间轴里去掉秒，跨天只留日期：日期间隔查询要的是 yyyy-MM-dd，秒会直接查空 */
@@ -94,34 +148,48 @@ async function openReschedule() {
 async function confirmReschedule() {
   if (!rescheduleSlotId.value) return;
   rescheduleSaving.value = true;
-  const res = await rescheduleOrder({
-    id: orderId,
-    newSlotId: rescheduleSlotId.value,
-    changeFields: ['slotId']
-  });
-  rescheduleSaving.value = false;
-  if (res.error) return;
-  rescheduleVisible.value = false;
-  const detailRes = await fetchOrderDetail(orderId);
-  detail.value = detailRes.data;
+  try {
+    const res = await rescheduleOrder({
+      id: orderId,
+      newSlotId: rescheduleSlotId.value,
+      changeFields: ['slotId']
+    });
+    if (res.error) return;
+    rescheduleVisible.value = false;
+    const detailRes = await fetchOrderDetail(orderId);
+    detail.value = detailRes.data;
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[order-detail] reschedule failed:', e);
+  } finally {
+    rescheduleSaving.value = false;
+  }
 }
 
 /** 改人：转派给另一个受约人，与改期是两个独立动作（原来两个按钮走同一个 handler） */
 async function confirmTransfer() {
   if (!transferTarget.value) return;
   transferSaving.value = true;
-  const res = await transferOrder({
-    orderId,
-    toUserId: transferTarget.value,
-    reason: transferReason.value
-  });
-  transferSaving.value = false;
-  if (res.error) return;
-  transferVisible.value = false;
-  transferTarget.value = '';
-  transferReason.value = '';
-  const detailRes = await fetchOrderDetail(orderId);
-  detail.value = detailRes.data;
+  try {
+    const res = await transferOrder({
+      orderId,
+      toUserId: transferTarget.value,
+      reason: transferReason.value
+    });
+    if (res.error) return;
+    transferVisible.value = false;
+    transferTarget.value = '';
+    transferReason.value = '';
+    const detailRes = await fetchOrderDetail(orderId);
+    detail.value = detailRes.data;
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[order-detail] transfer failed:', e);
+  } finally {
+    transferSaving.value = false;
+  }
 }
 
 function onAction(action: string) {
@@ -139,6 +207,14 @@ function onAction(action: string) {
     transferVisible.value = true;
     return;
   }
+  // P3-8 支付闭环：PENDING_PAYMENT 下发的 pay 动作走收款确认弹窗
+  if (action === 'pay') {
+    payAmount.value = null;
+    payChannel.value = 'offline';
+    payTradeNo.value = '';
+    payVisible.value = true;
+    return;
+  }
   if (action === 'applicant_confirm' || action === 'confirm') {
     confirmOrder(orderId);
   }
@@ -146,11 +222,46 @@ function onAction(action: string) {
 
 async function confirmCancel() {
   if (!reason.value) return;
-  await cancelOrder({ id: orderId, reason: reason.value });
-  reasonVisible.value = false;
-  const res = await fetchOrderDetail(orderId);
-  detail.value = res.data;
+  try {
+    await cancelOrder({ id: orderId, reason: reason.value });
+    reasonVisible.value = false;
+    const res = await fetchOrderDetail(orderId);
+    detail.value = res.data;
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[order-detail] cancel failed:', e);
+  }
 }
+
+/** 支付流水列：方向/渠道/金额/流水号/时间 */
+const payColumns = [
+  {
+    title: t('action', 'pay_flow'),
+    key: 'direction',
+    width: 80,
+    render: (row: Api.Reservation.OrderPay) => (row.direction === 'refund' ? '退费' : '收款')
+  },
+  {
+    title: t('action', 'pay_channel'),
+    key: 'payChannel',
+    width: 120,
+    render: (row: Api.Reservation.OrderPay) => t('action', row.payChannel ? `ch_${row.payChannel}` : 'ch_offline')
+  },
+  {
+    title: t('action', 'pay_amount'),
+    key: 'amount',
+    width: 110,
+    render: (row: Api.Reservation.OrderPay) => `¥${Number(row.amount ?? 0).toFixed(2)}`
+  },
+  { title: t('action', 'pay_trade_no'), key: 'tradeNo', ellipsis: { tooltip: true } },
+  {
+    title: t('nav', 'f_time'),
+    key: 'paidTime',
+    width: 170,
+    render: (row: Api.Reservation.OrderPay) => row.paidTime ?? row.createTime ?? ''
+  }
+];
 
 /** 步骤条节点：后端已按 need* 裁剪，前端原样渲染 */
 const steps = computed(() => detail.value?.steps ?? []);
@@ -195,6 +306,17 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
     <!-- 凭证区：刷新周期由后端下发，QrDisplay 内部会记住它，不该在这里写死 60 -->
     <NCard v-if="detail.credential" size="small" class="rsv-od__section" :title="t('nav', 'f_credential')">
       <QrDisplay :order-id="orderId" :qr-mode="qrMode" />
+    </NCard>
+
+    <!-- 支付流水（P3-8 支付闭环）：待支付/已支付/退费均可查，收款与退费走同一张表 -->
+    <NCard v-if="pays.length" size="small" class="rsv-od__section" :title="t('action', 'pay_flow')">
+      <NDataTable
+        size="small"
+        :columns="payColumns"
+        :data="pays"
+        :bordered="false"
+        :row-key="(row: Api.Reservation.OrderPay) => row.id"
+      />
     </NCard>
 
     <!-- 动作栏：动作列表由后端返回，前端不做能力判断 -->
@@ -291,6 +413,55 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
         </NButton>
       </template>
     </NModal>
+
+    <!-- 线下收款确认弹窗（P3-8）：渠道 offline/transfer/wechat/alipay/union，流水号可空 -->
+    <NModal
+      :show="payVisible"
+      preset="dialog"
+      :title="t('action', 'confirm_receipt')"
+      style="width: 420px"
+      @update:show="(v: any) => (payVisible = v)"
+    >
+      <div class="rsv-od__pay">
+        <NInputNumber
+          :value="payAmount"
+          :min="0.01"
+          :precision="2"
+          :placeholder="t('action', 'pay_amount')"
+          style="width: 100%"
+          @update:value="(v: any) => (payAmount = v)"
+        />
+        <NSelect
+          :value="payChannel"
+          :options="[
+            { label: t('action', 'ch_offline'), value: 'offline' },
+            { label: t('action', 'ch_transfer'), value: 'transfer' },
+            { label: t('action', 'ch_wechat'), value: 'wechat' },
+            { label: t('action', 'ch_alipay'), value: 'alipay' },
+            { label: t('action', 'ch_union'), value: 'union' }
+          ]"
+          style="width: 100%"
+          @update:value="(v: any) => (payChannel = v)"
+        />
+        <NInput
+          :value="payTradeNo"
+          :placeholder="t('action', 'pay_trade_no')"
+          @update:value="(v: any) => (payTradeNo = v)"
+        />
+      </div>
+      <template #action>
+        <NButton size="small" @click="payVisible = false">×</NButton>
+        <NButton
+          type="primary"
+          size="small"
+          :disabled="!payAmount || payAmount <= 0"
+          :loading="paySaving"
+          @click="confirmPay"
+        >
+          {{ t('action', 'confirm_receipt') }}
+        </NButton>
+      </template>
+    </NModal>
   </div>
 </template>
 
@@ -324,6 +495,11 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
   margin-top: 24px;
 }
 .rsv-od__transfer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rsv-od__pay {
   display: flex;
   flex-direction: column;
   gap: 10px;

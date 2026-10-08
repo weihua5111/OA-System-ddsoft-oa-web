@@ -92,16 +92,24 @@ async function submit() {
     const childOrderIds: string[] = result.data?.childOrderIds ?? [];
     const skipped: Api.Reservation.RecurringSubmitResult['skipped'] = result.data?.skipped ?? [];
     if (skipped.length > 0) {
-      // P3-4：被跳过的期次必须让用户看到，否则约了一半还以为是全成功
+      // P3-4：被跳过的期次必须让用户看到，否则约了一半还以为是全成功；
+      // 文案经 usePortalText 取（COMMON_COPY 兜底），占位符由本地插值
+      const detail = skipped.map(s => `${s.date}（${s.reason}）`).join('；');
       window.$message?.warning(
-        `成功 ${childOrderIds.length} 期，跳过 ${skipped.length} 期：${skipped
-          .map(s => `${s.date}（${s.reason}）`)
-          .join('；')}`
+        t('nav', 'msg_recurring_partial')
+          .replace('{ok}', String(childOrderIds.length))
+          .replace('{skip}', String(skipped.length))
+          .replace('{detail}', detail)
       );
     } else {
-      window.$message?.success(`周期预约已提交，共 ${childOrderIds.length} 期`);
+      window.$message?.success(t('nav', 'msg_recurring_success').replace('{count}', String(childOrderIds.length)));
     }
     router.push('/reservation/my');
+  } catch (e) {
+    // 20261008-审计修复：biz 500 会被 flatRequest re-throw，补 catch 防 Uncaught
+    // eslint-disable-next-line no-console
+    console.error('[recurring] submit failed:', e);
+    window.$message?.error(String((e as { message?: string })?.message ?? '提交失败'));
   } finally {
     submitting.value = false;
   }
@@ -112,19 +120,19 @@ async function submit() {
   <div class="rsv-rec">
     <NCard size="small" class="rsv-rec__panel">
       <div class="rsv-rec__field">
-        <NText depth="3" size="small" class="rsv-rec__label">服务</NText>
+        <NText depth="3" size="small" class="rsv-rec__label">{{ t('nav', 'f_service') }}</NText>
         <NInput :value="serviceId" @update:value="(v: any) => (serviceId = v)" />
       </div>
       <div class="rsv-rec__field">
-        <NText depth="3" size="small" class="rsv-rec__label">模式</NText>
+        <NText depth="3" size="small" class="rsv-rec__label">{{ t('nav', 'f_mode') }}</NText>
         <NSelect :value="mode" :options="modeOptions" @update:value="(v: any) => (mode = v)" />
       </div>
       <div class="rsv-rec__field">
-        <NText depth="3" size="small" class="rsv-rec__label">开始</NText>
+        <NText depth="3" size="small" class="rsv-rec__label">{{ t('nav', 'f_start') }}</NText>
         <NInput :value="startDate" type="text" @update:value="(v: any) => (startDate = v)" />
       </div>
       <div class="rsv-rec__field">
-        <NText depth="3" size="small" class="rsv-rec__label">次数</NText>
+        <NText depth="3" size="small" class="rsv-rec__label">{{ t('nav', 'f_count') }}</NText>
         <NInputNumber
           :value="repeatCount"
           :min="1"
@@ -134,7 +142,7 @@ async function submit() {
         />
       </div>
       <div v-if="mode !== 'daily'" class="rsv-rec__field">
-        <NText depth="3" size="small" class="rsv-rec__label">周次</NText>
+        <NText depth="3" size="small" class="rsv-rec__label">{{ t('nav', 'f_weekdays') }}</NText>
         <NSpace size="small">
           <NButton
             v-for="d in dayOptions"

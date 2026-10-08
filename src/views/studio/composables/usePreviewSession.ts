@@ -129,9 +129,16 @@ export function usePreviewSession(projectId: Ref<string>, pageId?: Ref<string>):
           projectRevision: cached.projectRevision
         });
         fromCache.value = true;
+
+        // eslint-disable-next-line no-console
+        console.log('[预览诊断] 命中缓存', {
+          projectRevision: cached.projectRevision,
+          cachedDocSize: [cached.document.width, cached.document.height],
+          cachedCanvases: (cached.document.canvases ?? []).map(c => ({ id: c.id, w: c.width, h: c.height })),
+          liveProjectCanvas: [project.canvasWidth, project.canvasHeight]
+        });
         // 缓存可能是 omit 后的壳：仍 hydrate，再写回缓存供同机多标签。20260923-chenweihua
         await hydrateRuntimeEvents();
-        if (seq !== loadSeq) return;
         if (documentStore.doc) {
           putPreviewSnapshot(id, {
             document: documentStore.doc,

@@ -4,12 +4,12 @@
  *
  * - 页面永久链：/studio/preview/:projectId/:pageId
  * - 排版读页级 preview（全屏/居中/定宽高）
- * - 画布整张完整可见：放得下时 1:1（100%），放不下时等比缩小到刚好容下（contain）。
- *   编辑器自己的缩放值与预览无关，详见 applyPreviewViewport
+ * - 画布按 100% 显示：画布多大（由画布属性决定）就显示多大，与编辑器缩放值无关。
+ *   窗口装不下时居中裁边，不缩小 —— 详见 applyPreviewViewport
  *
  * 20260922-chenweihua（P1-T27-01）/ 20260923 纯画布 + 永久页链 + 预览设置
  * / 20261002 视口固定 100%（详见 applyPreviewViewport）
- * / 20261008 改为 contain 缩放：修「画布大于窗口时预览只能看到中间一块」
+ * / 20261008 画框钳到不小于画布，「指定高宽」填小值不再把画布缩成缩略图
  * 依赖：usePreviewSession、usePresentMode、usePrototypeRuntime、previewSettings、CanvasDom readonly
  * 被依赖：customRoutes studio_preview
  */
@@ -168,7 +168,18 @@ const canvasAspect = computed(() => {
   return doc.width / doc.height;
 });
 
-const frameStyle = computed(() => previewFrameStyle(previewSettings.value, canvasAspect.value));
+/**
+ * 画布逻辑尺寸 —— 预览画布的「100%」基准。
+ * 必须显式读 version：doc 是 shallowRef，改画布尺寸后对象换新、computed 才会重算。
+ * 20261008-chenweihua
+ */
+const canvasSize = computed(() => {
+  void docStore.version;
+  const doc = docStore.doc;
+  return { width: doc?.width ?? 0, height: doc?.height ?? 0 };
+});
+
+const frameStyle = computed(() => previewFrameStyle(previewSettings.value, canvasAspect.value, canvasSize.value));
 
 /** 非画布区域（letterbox）底色：页→画布→项目。20260923-chenweihua */
 const workspaceStyle = computed(() => {
@@ -181,24 +192,22 @@ const frameEl = ref<HTMLElement | null>(null);
 let frameRo: ResizeObserver | null = null;
 
 /**
- * 预览视口：把整张画布完整摆进画框 —— 能放下就保持 1:1（100%），放不下才等比缩小到刚好容下。
+ * 预览视口：画布按自身 100% 大小显示，并保证整张画布完整可见。
  *
- * 为什么这么定（20261008-chenweihua 按需求调整）：
- *   预览要的是「编辑时看到的整张画布」，编辑器的缩放值是多少与预览无关。
- *   旧实现一律 zoom=1 且把画布居中，画布比窗口大时四周溢出、被画框裁掉 ——
- *   用户只能看到画布正中一小块，观感与编辑器差得很远（就是「预览只显示中间一点」的成因）。
- *   现在改成 contain：视觉总缩放 = min(1, 画框宽/画布宽, 画框高/画布高)。
- *   取 min(1, …) 而不是纯 fit，是为了保住「画布放得下时就是 1:1 真实尺寸」这条：
- *   字号、描边、间距仍然等于属性面板里填的数，只是画布过大时不再裁切。
+ * 需求（20261008-chenweihua）：预览看到的画布尺寸 = 编辑时画布的设计尺寸，
+ * 编辑器自己的缩放值是多少与预览无关。
  *
- *   上一版注释里"不做 fit"的取舍仍然有效 —— 它防的是「同一份设计在不同分辨率屏幕上
- *   被拉伸得不一样」。这里只在小窗口下等比缩小以保证完整可见，大窗口下不做任何放大，
- *   不会把设计放大到失真。
+ * 做法：
+ *   1. 画框由 previewFrameStyle 决定，且保证「画框 ≥ 画布」—— 这是 100% 成立的前提。
+ *   2. zoom 恒为 1：画布的 100% 尺寸由画布属性决定（1280×720 / 1440×900 / 别的都行），
+ *      预览不按窗口去 fit。窗口装不下时是「居中裁边」，不是缩小 ——
+ *      缩放会改变字号/描边/间距的观感，那是编辑器该干的活（底栏缩放下拉）。
+ *   3. 居中：屏幕坐标 = 世界坐标 * zoom + 偏移；zoom=1 时即「画框半宽 - 画布半宽」。
  *
  * writeBack:false：预览只是只读展示，它这份摆位不该被当成编辑器的视图——
  * 既不入 page.view，也不写后台 view_session，否则下次打开编辑器会被预览页的摆位顶掉。
  * 20261002-chenweihua / 20261006 去掉 persist 选项、补 writeBack
- * 20261008-chenweihua 加 contain 缩放（保证整张画布可见）
+ * 20261008-chenweihua 固定 zoom=1 按画布 100% 显示（画框钳到不小于画布）
  */
 function applyPreviewViewport() {
   if (loading.value || errorText.value || !docStore.doc) return;
@@ -210,7 +219,7 @@ function applyPreviewViewport() {
   // 画布逻辑尺寸与 CanvasDom 同源（doc.width/height），保证两边算的是同一张画布
   const cw = docStore.doc.width;
   const ch = docStore.doc.height;
-  const zoom = cw > 0 && ch > 0 ? Math.min(1, frameW / cw, frameH / ch) : 1;
+  const zoom = 1;
 
   // 尺寸没变就不重复写：setSize 是普通赋值，但重复写没有意义，省掉一次无谓的响应式触发
   const cur = viewport.size;
@@ -218,7 +227,7 @@ function applyPreviewViewport() {
     viewport.setSize({ width: frameW, height: frameH });
   }
 
-  // 坐标系：screen = world * zoom + (x, y)；居中等价于「画框半宽减画布缩放后半宽」
+  // 坐标系：screen = world * zoom + (x, y)；zoom=1 时居中即「画框半宽 - 画布半宽」
   viewport.apply(
     {
       x: (frameW - cw * zoom) / 2,
@@ -227,6 +236,21 @@ function applyPreviewViewport() {
     },
     { writeBack: false }
   );
+
+  // 诊断用：确认「画框 / 画布 / 缩放 / 数据来源」实际取值。定位完删除。
+  const world = document.querySelector('.studio-world') as HTMLElement | null;
+  // eslint-disable-next-line no-console
+  console.log('[预览诊断] 视口', {
+    docSize: [cw, ch],
+    画框: [frameW, frameH],
+    画框CSS_宽: el?.style.width,
+    画框CSS_高: el?.style.height,
+    zoom,
+    布局: previewSettings.value.layout,
+    预览设置: JSON.stringify(previewSettings.value),
+    世界层CSS: world ? [world.style.width, world.style.height] : null,
+    世界层变换: world ? getComputedStyle(world).transform : null
+  });
 }
 
 watch(

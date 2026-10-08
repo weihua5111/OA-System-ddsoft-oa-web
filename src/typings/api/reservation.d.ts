@@ -234,6 +234,41 @@ declare namespace Api {
       /** 凭证信息，qrMode 决定渲染方式 */
       credential?: Credential;
       cancelReason?: string;
+      /** 审批驳回原因（审批驳回后回填） */
+      rejectReason?: string;
+      /** 履约详情（实际完成时间等），后端 OrderDetailVO 顶层字段 */
+      fulfill?: { actualStartAt?: string; actualEndAt?: string; remark?: string };
+    }
+
+    /**
+     * 支付流水（GET /reservation/pay/list）。
+     * 20261007-chenweihua（P4 审计修复）：与后端 OrderPayVO 逐字段对齐，
+     * 排除审计字段（delFlag/createBy/updateBy/updateTime），ID 一律 String（雪花 ID 防截断）。
+     */
+    interface OrderPay {
+      id: string;
+      orderId: string;
+      orderNo: string;
+      /** 金额 */
+      amount: number;
+      /** 方向：pay 收款 / refund 退费 */
+      direction: 'pay' | 'refund';
+      /** 支付渠道 offline/transfer/wechat/alipay/union */
+      payChannel?: string;
+      /** 渠道交易号 */
+      tradeNo?: string;
+      /** 退费规则快照 */
+      refundRule?: string;
+      /** 退费手续费 */
+      refundFee?: number;
+      status: string;
+      operatorUserId?: string;
+      /** 收款时间 */
+      paidTime?: string;
+      /** 退费时间 */
+      refundTime?: string;
+      remark?: string;
+      createTime?: string;
     }
 
     /** 数字凭证（访客码 / 电子票 / 服务核销码）。审计修复：credentialType 枚举与后端冻结值对齐，补 dynamicRefreshSec */
@@ -325,7 +360,8 @@ declare namespace Api {
       cancelled: number;
       noshow: number;
       avgScore?: number;
-      utilization?: number;
+      /** 完成率（%）。20261007 P4 审计修复：对齐后端 DeptStatVO.completeRate，替代历史残留 utilization */
+      completeRate?: number;
     }
 
     /** 门户（后台管理） */

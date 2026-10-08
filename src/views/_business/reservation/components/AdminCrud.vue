@@ -10,6 +10,7 @@
 import { h, onMounted, reactive, ref } from 'vue';
 import { NButton, NPopconfirm, useDialog } from 'naive-ui';
 import type { DataTableColumns, FormInst } from 'naive-ui';
+import { usePortalText } from '@/hooks/reservation';
 
 const props = defineProps<{
   /** 列表请求：返回 PageListResult */
@@ -24,6 +25,8 @@ const props = defineProps<{
   /** 行操作列之外的固定宽度提示（可选） */
   rowKey?: string;
 }>();
+
+const { t } = usePortalText();
 
 const dialog = useDialog();
 const rows = ref<Record<string, unknown>[]>([]);
@@ -128,14 +131,15 @@ const tableColumns = ref<DataTableColumns<Record<string, unknown>>>([
         h(
           NButton,
           { size: 'tiny', quaternary: true, type: 'primary', onClick: () => openEdit(row) },
-          { default: () => '编辑' }
+          { default: () => t('action', 'edit') }
         ),
         h(
           NPopconfirm,
           { onPositiveClick: () => remove(row) },
           {
-            trigger: () => h(NButton, { size: 'tiny', quaternary: true, type: 'error' }, { default: () => '删除' }),
-            default: () => '确认删除这条记录？'
+            trigger: () =>
+              h(NButton, { size: 'tiny', quaternary: true, type: 'error' }, { default: () => t('action', 'delete') }),
+            default: () => t('action', 'confirm_delete')
           }
         )
       ];
@@ -145,10 +149,19 @@ const tableColumns = ref<DataTableColumns<Record<string, unknown>>>([
 
 async function load() {
   loading.value = true;
-  const res = await props.fetchPage({ pageNum: pageNum.value, pageSize });
-  rows.value = res.data?.rows ?? [];
-  total.value = res.data?.total ?? 0;
-  loading.value = false;
+  try {
+    const res = await props.fetchPage({ pageNum: pageNum.value, pageSize });
+    rows.value = res.data?.rows ?? [];
+    total.value = res.data?.total ?? 0;
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[AdminCrud] load failed:', e);
+    rows.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
 }
 
 function defaultFor(f: Api.Reservation.CrudField) {
@@ -174,21 +187,37 @@ function openEdit(row: Record<string, unknown>) {
 }
 
 async function submit() {
-  await formRef.value?.validate();
-  const payload = { ...model };
-  if (editingId.value) payload.id = editingId.value;
-  const res = await props.onSave(payload);
-  if (!res.error) {
-    showDrawer.value = false;
-    load();
+  try {
+    await formRef.value?.validate();
+    const payload = { ...model };
+    if (editingId.value) payload.id = editingId.value;
+    const res = await props.onSave(payload);
+    if (!res.error) {
+      showDrawer.value = false;
+      load();
+    }
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[AdminCrud] save failed:', e);
   }
 }
 
 async function remove(row: Record<string, unknown>) {
-  const res = await props.onRemove(String(row.id));
-  if (!res.error) {
-    dialog.success({ title: '删除成功', content: '记录已删除', positiveText: '知道了' });
-    load();
+  try {
+    const res = await props.onRemove(String(row.id));
+    if (!res.error) {
+      dialog.success({
+        title: t('action', 'delete_success'),
+        content: t('action', 'record_deleted'),
+        positiveText: t('action', 'got_it')
+      });
+      load();
+    }
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[AdminCrud] remove failed:', e);
   }
 }
 
@@ -200,7 +229,7 @@ onMounted(load);
 <template>
   <div class="crud">
     <div class="crud__toolbar">
-      <NButton type="primary" size="small" @click="openCreate">+ 新增</NButton>
+      <NButton type="primary" size="small" @click="openCreate">{{ t('action', 'add') }}</NButton>
     </div>
     <NDataTable
       :columns="tableColumns"
@@ -227,8 +256,8 @@ onMounted(load);
     <NDrawer :show="showDrawer" :width="420" @update:show="(v: boolean) => (showDrawer = v)">
       <NDrawerContent closable>
         <NForm ref="formRef" :model="model" label-placement="top" size="small">
-          <template v-for="f in fields">
-            <NFormItem :key="f.key" :label="zh(f.label)" :path="f.key">
+          <template v-for="f in fields" :key="f.key">
+            <NFormItem :label="zh(f.label)" :path="f.key">
               <NSwitch
                 v-if="f.type === 'switch'"
                 :value="model[f.key]"
@@ -258,7 +287,7 @@ onMounted(load);
           </template>
         </NForm>
         <template #footer>
-          <NButton type="primary" @click="submit">保存</NButton>
+          <NButton type="primary" @click="submit">{{ t('action', 'save') }}</NButton>
         </template>
       </NDrawerContent>
     </NDrawer>

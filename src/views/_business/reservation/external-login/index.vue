@@ -22,16 +22,28 @@ const orders = ref<Api.Reservation.ExternalOrder[]>([]);
 
 async function sendCode() {
   if (!mobile.value) return;
-  await sendExternalCode(mobile.value);
-  sent.value = true;
+  try {
+    await sendExternalCode(mobile.value);
+    sent.value = true;
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[external-login] sendCode failed:', e);
+  }
 }
 
 async function login() {
   if (!mobile.value || !code.value) return;
-  const loginRes = await externalLogin({ mobile: mobile.value, code: code.value });
-  token.value = loginRes.data ?? '';
-  const res = await fetchExternalOrders(mobile.value, token.value);
-  orders.value = res.data ?? [];
+  try {
+    const loginRes = await externalLogin({ mobile: mobile.value, code: code.value });
+    token.value = loginRes.data ?? '';
+    const res = await fetchExternalOrders(mobile.value, token.value);
+    orders.value = res.data ?? [];
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[external-login] login failed:', e);
+  }
 }
 </script>
 
@@ -41,9 +53,9 @@ async function login() {
       <NInput :value="mobile" :placeholder="t('nav', 'f_mobile')" @update:value="(v: any) => (mobile = v)" />
       <div class="rsv-ext__code-row">
         <NInput :value="code" :placeholder="t('nav', 'f_code')" @update:value="(v: any) => (code = v)" />
-        <NButton secondary type="primary" :disabled="sent" @click="sendCode">获取验证码</NButton>
+        <NButton secondary type="primary" :disabled="sent" @click="sendCode">{{ t('action', 'send_code') }}</NButton>
       </div>
-      <NButton type="primary" block @click="login">登 录</NButton>
+      <NButton type="primary" block @click="login">{{ t('action', 'login') }}</NButton>
     </NCard>
 
     <div v-if="orders.length" class="rsv-ext__orders">

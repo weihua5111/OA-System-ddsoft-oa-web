@@ -9,6 +9,9 @@
 import { computed, onMounted, ref } from 'vue';
 import { NButton, NCard, NDatePicker, NInput, NSelect, NTag } from 'naive-ui';
 import { slotApi } from '@/service/api/reservation';
+import { usePortalText } from '@/hooks/reservation';
+
+const { t } = usePortalText();
 
 const rules = ref<Api.Reservation.ConfigRow[]>([]);
 const exceptions = ref<Api.Reservation.ConfigRow[]>([]);
@@ -19,12 +22,20 @@ const generating = ref(false);
 const genResult = ref<number | null>(null);
 
 async function load() {
-  const [r, e] = await Promise.all([
-    slotApi.rulePage({ pageNum: 1, pageSize: 50 }),
-    slotApi.exceptionPage({ pageNum: 1, pageSize: 50 })
-  ]);
-  rules.value = r.data?.rows ?? [];
-  exceptions.value = e.data?.rows ?? [];
+  try {
+    const [r, e] = await Promise.all([
+      slotApi.rulePage({ pageNum: 1, pageSize: 50 }),
+      slotApi.exceptionPage({ pageNum: 1, pageSize: 50 })
+    ]);
+    rules.value = r.data?.rows ?? [];
+    exceptions.value = e.data?.rows ?? [];
+  } catch (err) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[slot] load failed:', err);
+    rules.value = [];
+    exceptions.value = [];
+  }
 }
 
 // 行内表单状态：新增周模板 / 例外日（避免 window.prompt，保持企业级交互）
@@ -38,31 +49,53 @@ const RULE_OPTIONS = computed(() => rules.value.map(r => ({ label: r.name, value
 async function saveRule() {
   if (savingRule.value || !ruleDraft.value.name) return;
   savingRule.value = true;
-  const res = await slotApi.saveRule({ name: ruleDraft.value.name, remark: ruleDraft.value.remark });
-  savingRule.value = false;
-  if (!res.error) {
-    ruleDraft.value = { name: '', remark: '' };
-    load();
+  try {
+    const res = await slotApi.saveRule({ name: ruleDraft.value.name, remark: ruleDraft.value.remark });
+    if (!res.error) {
+      ruleDraft.value = { name: '', remark: '' };
+      load();
+    }
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[slot] saveRule failed:', e);
+  } finally {
+    savingRule.value = false;
   }
 }
 
 async function saveException() {
   if (savingExc.value || !excDraft.value.name) return;
   savingExc.value = true;
-  const res = await slotApi.saveException({ name: excDraft.value.name, remark: excDraft.value.remark });
-  savingExc.value = false;
-  if (!res.error) {
-    excDraft.value = { name: '', remark: '' };
-    load();
+  try {
+    const res = await slotApi.saveException({ name: excDraft.value.name, remark: excDraft.value.remark });
+    if (!res.error) {
+      excDraft.value = { name: '', remark: '' };
+      load();
+    }
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[slot] saveException failed:', e);
+  } finally {
+    savingExc.value = false;
   }
 }
 
 async function generate() {
   if (generating.value || !genRuleId.value || !genFrom.value || !genTo.value) return;
   generating.value = true;
-  const res = await slotApi.generate({ slotRuleId: genRuleId.value, from: genFrom.value, to: genTo.value });
-  generating.value = false;
-  genResult.value = res.data ?? null;
+  try {
+    const res = await slotApi.generate({ slotRuleId: genRuleId.value, from: genFrom.value, to: genTo.value });
+    genResult.value = res.data ?? null;
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[slot] generate failed:', e);
+    genResult.value = null;
+  } finally {
+    generating.value = false;
+  }
 }
 
 onMounted(load);
@@ -86,7 +119,7 @@ onMounted(load);
           placeholder="week template (json)"
           @update:value="(v: string) => (ruleDraft.remark = v)"
         />
-        <NButton type="primary" size="small" :loading="savingRule" @click="saveRule">保存</NButton>
+        <NButton type="primary" size="small" :loading="savingRule" @click="saveRule">{{ t('action', 'save') }}</NButton>
       </div>
       <div v-for="r in rules" :key="r.id" class="sl__row">
         <strong>{{ r.name }}</strong>
@@ -110,7 +143,9 @@ onMounted(load);
           placeholder="override (json)"
           @update:value="(v: string) => (excDraft.remark = v)"
         />
-        <NButton type="primary" size="small" :loading="savingExc" @click="saveException">保存</NButton>
+        <NButton type="primary" size="small" :loading="savingExc" @click="saveException">
+          {{ t('action', 'save') }}
+        </NButton>
       </div>
       <div v-for="e in exceptions" :key="e.id" class="sl__row">
         <strong>{{ e.name }}</strong>
@@ -141,7 +176,9 @@ onMounted(load);
           value-format="yyyy-MM-dd"
           @update:formatted-value="(v: string | null) => (genTo = v ?? '')"
         />
-        <NButton type="primary" size="small" :loading="generating" @click="generate">批量生成</NButton>
+        <NButton type="primary" size="small" :loading="generating" @click="generate">
+          {{ t('action', 'batch_generate') }}
+        </NButton>
       </div>
       <NTag v-if="genResult !== null" type="success" size="small" class="sl__result">generated: {{ genResult }}</NTag>
     </NCard>

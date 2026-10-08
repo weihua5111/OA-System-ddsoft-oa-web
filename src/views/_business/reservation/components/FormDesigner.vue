@@ -14,12 +14,15 @@
 import { nextTick, onMounted, ref, watch } from 'vue';
 import { NButton, NCard, NEmpty, NPopconfirm, NSpace, NTag, useMessage } from 'naive-ui';
 import { formDefApi } from '@/service/api/reservation';
+import { usePortalText } from '@/hooks/reservation';
 
 const props = defineProps<{
   serviceId: number | null;
   formType: 'apply' | 'service' | 'review';
   formTypeName: string;
 }>();
+
+const { t } = usePortalText();
 
 const message = useMessage();
 // FcDesigner 是全局组件，其方法（setRule/getJson/setOption/getOptionsJson/dragRuleList）不在 TS 类型里
@@ -85,7 +88,7 @@ async function load() {
 
 async function save() {
   if (!props.serviceId) {
-    message.warning('请先在上方选择服务');
+    message.warning(t('action', 'select_service_first'));
     return;
   }
   if (saving.value) return;
@@ -106,10 +109,10 @@ async function save() {
     };
     const res = await formDefApi.save(payload);
     if (!res.error) {
-      message.success('已保存（结构变化将自动升版本）');
+      message.success(t('action', 'saved_version_note'));
       await load();
     } else {
-      message.error('保存失败');
+      message.error(t('action', 'save_failed'));
     }
   } finally {
     saving.value = false;
@@ -120,7 +123,7 @@ async function removeForm() {
   if (!current.value?.id) return;
   const res = await formDefApi.remove(current.value.id);
   if (!res.error) {
-    message.success('已删除');
+    message.success(t('action', 'deleted_tip'));
     current.value = null;
     applyToDesigner('[]', '{}');
   }
@@ -138,18 +141,20 @@ watch(
   <NCard size="small" :title="formTypeName">
     <template #header-extra>
       <NSpace size="small" align="center">
-        <NTag v-if="current?.version" :bordered="false" type="info">当前版本 V{{ current.version }}</NTag>
-        <NButton type="primary" size="small" :loading="saving" @click="save">保存</NButton>
+        <NTag v-if="current?.version" :bordered="false" type="info">
+          {{ t('action', 'current_version') }} V{{ current.version }}
+        </NTag>
+        <NButton type="primary" size="small" :loading="saving" @click="save">{{ t('action', 'save') }}</NButton>
         <NPopconfirm v-if="current?.id" @positive-click="removeForm">
           <template #trigger>
-            <NButton size="small" quaternary type="error">删除</NButton>
+            <NButton size="small" quaternary type="error">{{ t('action', 'delete') }}</NButton>
           </template>
-          确认删除该段表单？删除后该版本不可恢复
+          {{ t('nav', 'f_confirm_delete_form') }}
         </NPopconfirm>
       </NSpace>
     </template>
 
-    <NEmpty v-if="!serviceId" description="请先在上方选择服务" />
+    <NEmpty v-if="!serviceId" :description="t('action', 'select_service_first')" />
     <div v-else class="fd-designer">
       <FcDesigner
         ref="designerRef"

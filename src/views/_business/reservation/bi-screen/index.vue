@@ -11,12 +11,18 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { fetchBiPanel } from '@/service/api/reservation';
-import { localDateTimeStr } from '@/hooks/reservation';
+import { localDateTimeStr, usePortalText } from '@/hooks/reservation';
+
+const { t } = usePortalText();
 
 const route = useRoute();
 const panel = ref<Api.Reservation.BiPanel | null>(null);
 const offline = ref(false);
-const panelId = computed(() => String(route.query.panelId ?? 'default'));
+// 20261008-审计修复：DB fe_rsv_bi_panel 实际面板 code 为 booking_screen，
+// 原默认 'default' 不存在 → /reservation/bi/panel?panelId=default 必报
+// 「BI 面板不存在或已停用」500，且 flatRequest 对 biz 500 直接 re-throw
+// 导致 load() 抛 Uncaught (in promise)。缺省改走 booking_screen。
+const panelId = computed(() => String(route.query.panelId ?? 'booking_screen'));
 let timer: number | undefined;
 let clockTimer: number | undefined;
 const clock = ref('');
@@ -28,13 +34,19 @@ function tickClock() {
 }
 
 async function load() {
-  const res = await fetchBiPanel(panelId.value);
-  if (res.error) {
+  // 20261008-审计修复：biz 500 会被 flatRequest 直接 re-throw（不会走进 res.error 分支），
+  // 原实现会抛 Uncaught (in promise)；补 try/catch 并保留旧数据不清屏。
+  try {
+    const res = await fetchBiPanel(panelId.value);
+    if (res.error) {
+      offline.value = true;
+      return; // 保留旧数据不清屏
+    }
+    offline.value = false;
+    panel.value = res.data ?? panel.value;
+  } catch {
     offline.value = true;
-    return; // 保留旧数据不清屏
   }
-  offline.value = false;
-  panel.value = res.data ?? panel.value;
 }
 
 const maxTrend = computed(() => Math.max(1, ...(panel.value?.trend ?? []).map(t => t.value)));
@@ -55,7 +67,9 @@ onUnmounted(() => {
   <div class="bi">
     <header class="bi__head">
       <span class="bi__title">{{ panel?.title ?? 'RESERVATION' }}</span>
-      <NTag v-if="offline" type="error" size="small" :bordered="false" class="bi__offline">离线</NTag>
+      <NTag v-if="offline" type="error" size="small" :bordered="false" class="bi__offline">
+        {{ t('nav', 'offline') }}
+      </NTag>
       <time class="bi__clock">{{ clock }}</time>
     </header>
 
@@ -77,7 +91,7 @@ onUnmounted(() => {
       <div class="bi__grid">
         <!-- 趋势：纯 CSS 柱状，无图表库依赖 -->
         <section class="bi__cell">
-          <h2>趋势</h2>
+          <h2>{{ t('nav', 'bi_trend') }}</h2>
           <div class="bi__trend">
             <div v-for="p in panel.trend" :key="p.date" class="bi__trend-col">
               <div
@@ -92,7 +106,7 @@ onUnmounted(() => {
 
         <!-- 排行 -->
         <section class="bi__cell">
-          <h2>排名</h2>
+          <h2>{{ t('nav', 'bi_rank') }}</h2>
           <div v-for="(r, i) in panel.rank" :key="r.name" class="bi__rank">
             <span class="bi__rank-idx">{{ i + 1 }}</span>
             <span class="bi__rank-name">{{ r.name }}</span>
@@ -105,7 +119,7 @@ onUnmounted(() => {
 
         <!-- 预警 -->
         <section class="bi__cell">
-          <h2>预警</h2>
+          <h2>{{ t('nav', 'bi_alert') }}</h2>
           <div v-for="(a, i) in panel.alerts" :key="i" class="bi__alert" :class="`is-${a.level}`">
             <span class="bi__alert-dot" />
             <span class="bi__alert-text">{{ a.text }}</span>

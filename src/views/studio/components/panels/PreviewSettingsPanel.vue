@@ -2,10 +2,11 @@
 /**
  * 页级预览设置：画框布局（全屏/居中/指定高宽，宽高支持 px/%）。
  *
- * 预览视口已固定按画布 100% 显示（zoom=1，见 preview/index.vue 的 applyPreviewViewport）——
- * 这里只管「画框多大、怎么摆」，不再有任何缩放或内容范围的开关。
+ * 预览视口按 contain 摆画布（放得下 1:1、放不下等比缩小，见 preview/index.vue 的
+ * applyPreviewViewport）—— 这里只管「画框多大、怎么摆」。
  * contentMode 的 UI 已于 20261002 摘除，字段仍由 previewSettings 解析（老 page.preview 带着它）；
  * 摘 UI 留字段的完整理由见下方「这里原本有『内容』一档」那段注释。20261002-chenweihua
+ * 20261008-chenweihua：提示文案与注释同步成 contain 口径（原写「固定 100%，zoom=1」已不成立）。
  *
  * 直接读写 document store；落库进 page.preview（PageContent）。
  * 变量勿命名 document：会与浏览器全局 document 撞名，导致 setXxx is not a function。
@@ -95,7 +96,14 @@ function onLengthUnit(key: 'width' | 'height', event: Event) {
   <section class="studio-group studio-preview-settings">
     <h4 class="studio-group__title">
       预览设置
-      <PanelTitleHint text="本页永久预览链生效；预览固定按画布 100% 显示（zoom=1），这里只调画框排版。" />
+      <!--
+        20261008-chenweihua：提示要把「画框」与「画布」的关系说清。
+        实际踩过的坑：用户看到旧提示「按画布 100% 显示」，就把「指定高宽」填成 100px，
+        结果画布被塞进 100×100 的框、缩成缩略图。现在填小值会被钳到画布尺寸。
+      -->
+      <PanelTitleHint
+        text="本页永久预览链生效；预览按画布 100% 显示（画布多大就多大，与编辑器缩放值无关）。「指定高宽」只决定画框：填得比画布小会按画布尺寸显示。"
+      />
     </h4>
 
     <div class="studio-prop studio-prop--stack">

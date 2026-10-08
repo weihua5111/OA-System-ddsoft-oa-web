@@ -97,17 +97,58 @@ export interface PreviewFrameStyle {
 }
 
 /**
+ * 画布逻辑尺寸（预览画布的 100% 基准）。
+ * 与 core/zoomFit 的 canvasSizeOf 同口径：组件级画布优先，再退文档尺寸。
+ * 20261008-chenweihua
+ */
+export interface PreviewCanvasSize {
+  width: number;
+  height: number;
+}
+
+/**
  * 预览画框 CSS（不含定位；居中靠 stage flex）。
  * canvasAspect = 画布宽/高，缺一边时用 aspect-ratio 推另一边。
  * 20260923-chenweihua
+ *
+ * 20261008-chenweihua：预览按画布 100% 显示 —— 画框必须容得下画布。
+ *   画布的 100% 尺寸由**画布属性**决定（可能是 1280×720、1440×900 或别的），
+ *   预览不去猜、也不按窗口去 fit，只保证「画框 ≥ 画布」，缩放交给视口固定 zoom=1。
+ *
+ *   起因：面板提示曾写「预览固定按画布 100% 显示」，用户把「指定高宽」填成 100px，
+ *   于是整张画布被塞进 100×100 的框、等比缩成缩略图，看起来像"预览坏了"。
+ *   现在：
+ *     fullscreen —— 画框就是画布尺寸（100%），居中可能被窗口裁边，尺寸不失真；
+ *     fixedSize  —— 填的 px 值只是下限，比画布小就按画布尺寸（同样得到 100%）；
+ *     两者都**不再加 max-width/max-height:100%**，否则小窗口下画框被压缩、
+ *     画布又会被迫缩小，100% 就守不住了。
  */
-export function previewFrameStyle(settings: PagePreviewSettings, canvasAspect: number): PreviewFrameStyle {
+export function previewFrameStyle(
+  settings: PagePreviewSettings,
+  canvasAspect: number,
+  canvasSize?: PreviewCanvasSize
+): PreviewFrameStyle {
   const aspect = canvasAspect > 0 && Number.isFinite(canvasAspect) ? canvasAspect : 16 / 9;
   const ratio = String(aspect);
   const layout = canonicalizeLayout(settings.layout);
 
+  // 画布尺寸未知（文档未就绪）时退回旧行为：按窗口铺，不做尺寸钳制
+  const canvasW = canvasSize && canvasSize.width > 0 ? Math.round(canvasSize.width) : 0;
+  const canvasH = canvasSize && canvasSize.height > 0 ? Math.round(canvasSize.height) : 0;
+  const known = canvasW > 0 && canvasH > 0;
+
+  /** 用户填的 px 值作为下限，钳到不小于画布；百分比原样透出（相对画框算，本就是缩略图用法） */
+  const floor = (len: PreviewLength | undefined, fallback: string, canvasSide: number): string => {
+    if (!canvasSide) return lengthCss(len, fallback);
+    if (!len || len.unit === '%') return lengthCss(len, fallback);
+    return `${Math.max(0, Math.round(Math.max(len.value, canvasSide)))}px`;
+  };
+
   if (layout === 'fullscreen') {
-    return { width: '100%', height: '100%', maxWidth: '100%', maxHeight: '100%' };
+    // 画框 = 画布尺寸。maxWidth/maxHeight 必须放开，否则小窗口会把画框压小
+    return known
+      ? { width: `${canvasW}px`, height: `${canvasH}px`, maxWidth: 'none', maxHeight: 'none' }
+      : { width: '100%', height: '100%', maxWidth: '100%', maxHeight: '100%' };
   }
 
   if (layout === 'centered') {
@@ -121,30 +162,32 @@ export function previewFrameStyle(settings: PagePreviewSettings, canvasAspect: n
   }
 
   // fixedSize：宽高都有则双指定；缺一边用比例补
+  const maxW = known ? 'none' : '100%';
+  const maxH = known ? 'none' : '100%';
   const hasW = Boolean(settings.width);
   const hasH = Boolean(settings.height);
   if (hasW && hasH) {
     return {
-      width: lengthCss(settings.width, '100%'),
-      height: lengthCss(settings.height, '100%'),
-      maxWidth: '100%',
-      maxHeight: '100%'
+      width: floor(settings.width, '100%', canvasW),
+      height: floor(settings.height, '100%', canvasH),
+      maxWidth: maxW,
+      maxHeight: maxH
     };
   }
   if (hasW) {
     return {
-      width: lengthCss(settings.width, '100%'),
+      width: floor(settings.width, '100%', canvasW),
       height: 'auto',
-      maxWidth: '100%',
-      maxHeight: '100%',
+      maxWidth: maxW,
+      maxHeight: maxH,
       aspectRatio: ratio
     };
   }
   return {
     width: 'auto',
-    height: lengthCss(settings.height, '100%'),
-    maxWidth: '100%',
-    maxHeight: '100%',
+    height: floor(settings.height, '100%', canvasH),
+    maxWidth: maxW,
+    maxHeight: maxH,
     aspectRatio: ratio
   };
 }

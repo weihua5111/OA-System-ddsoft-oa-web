@@ -805,6 +805,18 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     onError: error => {
       // 两次都失败：脏标记仍在，如实报错即可；不落本地草稿、绝不写 loadError（否则卸画布）
       saveErrorText.value = describeSaveFailure(error);
+      // 诊断用：底栏只显示一行文案，看不到后端原始错误体。定位完删除。
+      // eslint-disable-next-line no-console
+      console.log('[保存诊断] 保存失败原始错误', error, {
+        keys: error && typeof error === 'object' ? Object.keys(error as object) : typeof error,
+        message: (error as { message?: unknown })?.message,
+        msg: (error as { msg?: unknown })?.msg,
+        code: (error as { code?: unknown })?.code,
+        status: (error as { status?: unknown })?.status,
+        responseStatus: (error as { response?: { status?: unknown } })?.response?.status,
+        responseData: (error as { response?: { data?: unknown } })?.response?.data,
+        底栏文案: saveErrorText.value
+      });
     }
   });
 

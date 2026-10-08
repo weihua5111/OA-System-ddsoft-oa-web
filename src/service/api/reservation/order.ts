@@ -178,3 +178,35 @@ export function fetchExternalOrders(mobile: string, token: string) {
     params: { mobile, token }
   });
 }
+
+/**
+ * 线下收款确认（收费员/申请人）。
+ * 20261007-chenweihua（P4 审计修复）：后端 PayController 自始就提供 /reservation/pay/confirm，
+ * 前端却从未封装——待支付订单在 UI 上没有出口，只能等超时取消。
+ * channel 取值 offline/transfer/wechat/alipay/union。
+ */
+export function payConfirm(data: { orderId: string; amount: number; channel: string; tradeNo?: string }) {
+  return request<null>({
+    url: '/reservation/pay/confirm',
+    method: 'post',
+    data
+  });
+}
+
+/** 退费（仅后端取消自动触发与管理端独立通道；前端预留封装） */
+export function refundOrder(data: { orderId: string; refundFee?: number; reason: string }) {
+  return request<null>({
+    url: '/reservation/pay/refund',
+    method: 'post',
+    data
+  });
+}
+
+/** 订单支付流水（详情页支付区块展示） */
+export function fetchOrderPayList(orderId: string) {
+  return request<Api.Reservation.OrderPay[]>({
+    url: '/reservation/pay/list',
+    method: 'get',
+    params: { orderId }
+  });
+}

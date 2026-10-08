@@ -22,12 +22,19 @@ const SEGMENTS: { type: 'apply' | 'service' | 'review'; name: string }[] = [
 ];
 
 onMounted(async () => {
-  const res = await serviceApi.page({ pageNum: 1, pageSize: 200 });
-  const rows = (res.data as { rows?: Array<Record<string, unknown>> } | undefined)?.rows ?? [];
-  services.value = rows.map(s => ({
-    label: (s.serviceName as string) || (s.name as string) || String(s.id),
-    value: Number(s.id)
-  }));
+  try {
+    const res = await serviceApi.page({ pageNum: 1, pageSize: 200 });
+    const rows = (res.data as { rows?: Array<Record<string, unknown>> } | undefined)?.rows ?? [];
+    services.value = rows.map(s => ({
+      label: (s.serviceName as string) || (s.name as string) || String(s.id),
+      value: Number(s.id)
+    }));
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[admin/form] load services failed:', e);
+    services.value = [];
+  }
 });
 </script>
 

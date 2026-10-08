@@ -11,6 +11,9 @@
 import { onMounted, ref } from 'vue';
 import { NButton, NColorPicker, NEmpty, NInput, NSelect } from 'naive-ui';
 import { portalAdminApi } from '@/service/api/reservation';
+import { usePortalText } from '@/hooks/reservation';
+
+const { t } = usePortalText();
 
 const rows = ref<Api.Reservation.PortalAdmin[]>([]);
 const showEdit = ref(false);
@@ -18,8 +21,15 @@ const editing = ref<Partial<Api.Reservation.PortalAdmin>>({});
 const saving = ref(false);
 
 async function load() {
-  const res = await portalAdminApi.page({ pageNum: 1, pageSize: 20 });
-  rows.value = res.data?.rows ?? [];
+  try {
+    const res = await portalAdminApi.page({ pageNum: 1, pageSize: 20 });
+    rows.value = res.data?.rows ?? [];
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[admin/portal] load failed:', e);
+    rows.value = [];
+  }
 }
 
 function edit(row: Api.Reservation.PortalAdmin) {
@@ -50,11 +60,18 @@ function create() {
 async function save() {
   if (saving.value) return;
   saving.value = true;
-  const res = await portalAdminApi.save(editing.value as Record<string, unknown>);
-  saving.value = false;
-  if (!res.error) {
-    showEdit.value = false;
-    load();
+  try {
+    const res = await portalAdminApi.save(editing.value as Record<string, unknown>);
+    if (!res.error) {
+      showEdit.value = false;
+      load();
+    }
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[admin/portal] save failed:', e);
+  } finally {
+    saving.value = false;
   }
 }
 
@@ -73,7 +90,7 @@ onMounted(load);
           <strong>{{ r.siteName }}</strong>
           <span>{{ r.portalKey }} · {{ r.bizForm }}</span>
         </div>
-        <NButton quaternary type="primary" size="tiny" @click="edit(r)">编辑</NButton>
+        <NButton quaternary type="primary" size="tiny" @click="edit(r)">{{ t('action', 'edit') }}</NButton>
       </div>
       <NEmpty v-if="!rows.length" description="no portals" class="pa__empty" />
     </div>
@@ -154,7 +171,7 @@ onMounted(load);
           />
         </label>
         <div class="pa__save">
-          <NButton type="primary" :loading="saving" @click="save">保存</NButton>
+          <NButton type="primary" :loading="saving" @click="save">{{ t('action', 'save') }}</NButton>
         </div>
       </div>
 

@@ -36,9 +36,17 @@ const filtered = computed(() =>
 
 async function load() {
   loading.value = true;
-  const res = await fetchServiceCatalog({ pageNum: 1, pageSize: 50 });
-  services.value = res.data?.rows ?? [];
-  loading.value = false;
+  try {
+    const res = await fetchServiceCatalog({ pageNum: 1, pageSize: 50 });
+    services.value = res.data?.rows ?? [];
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[reservation] load failed:', e);
+    services.value = [];
+  } finally {
+    loading.value = false;
+  }
 }
 
 onMounted(load);

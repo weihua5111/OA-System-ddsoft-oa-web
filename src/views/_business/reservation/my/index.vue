@@ -34,9 +34,17 @@ function tabName(f: Api.Reservation.BizForm) {
 }
 
 async function load() {
-  const res = await fetchOrderPage({ pageNum: pageNum.value, pageSize, bizForm: activeTab.value });
-  rows.value = res.data?.rows ?? [];
-  total.value = res.data?.total ?? 0;
+  try {
+    const res = await fetchOrderPage({ pageNum: pageNum.value, pageSize, bizForm: activeTab.value });
+    rows.value = res.data?.rows ?? [];
+    total.value = res.data?.total ?? 0;
+  } catch (e) {
+    // 20261008-审计修复：flatRequest 对 biz 500 直接 re-throw，补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[my] load failed:', e);
+    rows.value = [];
+    total.value = 0;
+  }
 }
 
 function switchTab(f: string) {

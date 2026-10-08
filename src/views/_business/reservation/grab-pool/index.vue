@@ -32,8 +32,14 @@ let reloadTimer: number | undefined;
 const POOL_LIMIT = 50;
 
 async function load() {
-  const res = await fetchGrabPool(POOL_LIMIT);
-  rows.value = res.data ?? [];
+  try {
+    const res = await fetchGrabPool(POOL_LIMIT);
+    rows.value = res.data ?? [];
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught，失败时保留旧列表（断网不清屏）
+    // eslint-disable-next-line no-console
+    console.error('[grab-pool] load failed:', e);
+  }
 }
 
 /** 每秒递减 remainSec；字段缺失（undefined）表示后端未回倒计时，不做本地臆造 */
@@ -53,10 +59,17 @@ function fmt(sec?: number) {
 async function claim(orderId: string) {
   if (claimingId.value) return;
   claimingId.value = orderId;
-  const res = await claimGrab(orderId);
-  claimingId.value = '';
-  // 成功即刷新；失败（已被抢走）也刷新，让列表立刻回到真实状态
-  if (!res.error) window.$message?.success(t('action', 'grab'));
+  try {
+    const res = await claimGrab(orderId);
+    // 成功即刷新；失败（已被抢走）也刷新，让列表立刻回到真实状态
+    if (!res.error) window.$message?.success(t('action', 'grab'));
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[grab-pool] claim failed:', e);
+  } finally {
+    claimingId.value = '';
+  }
   await load();
 }
 

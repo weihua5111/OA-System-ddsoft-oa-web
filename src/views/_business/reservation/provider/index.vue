@@ -38,8 +38,14 @@ watch(
   ids => {
     ids.forEach(async sid => {
       if (hostCanModifyMap.value[sid] !== undefined) return;
-      const res = await fetchServiceRuntimeConfig(sid);
-      hostCanModifyMap.value[sid] = res.data?.hostCanModify ?? false;
+      try {
+        const res = await fetchServiceRuntimeConfig(sid);
+        hostCanModifyMap.value[sid] = res.data?.hostCanModify ?? false;
+      } catch (e) {
+        // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+        // eslint-disable-next-line no-console
+        console.error('[provider] fetch runtime config failed:', e);
+      }
     });
   },
   { immediate: true }
@@ -58,9 +64,17 @@ function tabName(tab: string) {
 }
 
 async function load() {
-  const res = await fetchWorkbenchPending({ pageNum: pageNum.value, pageSize, tab: activeTab.value });
-  rows.value = res.data?.rows ?? [];
-  total.value = res.data?.total ?? 0;
+  try {
+    const res = await fetchWorkbenchPending({ pageNum: pageNum.value, pageSize, tab: activeTab.value });
+    rows.value = res.data?.rows ?? [];
+    total.value = res.data?.total ?? 0;
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[provider] load failed:', e);
+    rows.value = [];
+    total.value = 0;
+  }
 }
 
 function switchTab(tab: string) {

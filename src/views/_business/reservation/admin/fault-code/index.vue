@@ -9,14 +9,24 @@
 import { onMounted, ref } from 'vue';
 import { NButton, NEmpty, NInput, NPopconfirm } from 'naive-ui';
 import { faultCodeApi } from '@/service/api/reservation';
+import { usePortalText } from '@/hooks/reservation';
+
+const { t } = usePortalText();
 
 const tree = ref<Api.Reservation.FaultCode[]>([]);
 const editing = ref<Partial<Api.Reservation.FaultCode>>({});
 const saving = ref(false);
 
 async function load() {
-  const res = await faultCodeApi.tree();
-  tree.value = res.data ?? [];
+  try {
+    const res = await faultCodeApi.tree();
+    tree.value = res.data ?? [];
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[fault-code] load failed:', e);
+    tree.value = [];
+  }
 }
 
 function edit(node: Api.Reservation.FaultCode) {
@@ -30,17 +40,30 @@ function create(parentId?: string) {
 async function save() {
   if (saving.value || !editing.value.name) return;
   saving.value = true;
-  const res = await faultCodeApi.save(editing.value as Record<string, unknown>);
-  saving.value = false;
-  if (!res.error) {
-    editing.value = {};
-    load();
+  try {
+    const res = await faultCodeApi.save(editing.value as Record<string, unknown>);
+    if (!res.error) {
+      editing.value = {};
+      load();
+    }
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[fault-code] save failed:', e);
+  } finally {
+    saving.value = false;
   }
 }
 
 async function remove(node: Api.Reservation.FaultCode) {
-  const res = await faultCodeApi.remove(node.id);
-  if (!res.error) load();
+  try {
+    const res = await faultCodeApi.remove(node.id);
+    if (!res.error) load();
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[fault-code] remove failed:', e);
+  }
 }
 
 onMounted(load);
@@ -57,25 +80,27 @@ onMounted(load);
         <div :key="root.id" class="fc__node fc__node--root">
           <span>{{ root.name }}</span>
           <span class="fc__ops">
-            <NButton quaternary type="primary" size="tiny" @click="edit(root)">编辑</NButton>
-            <NButton quaternary type="primary" size="tiny" @click="create(root.id)">+ 子类</NButton>
+            <NButton quaternary type="primary" size="tiny" @click="edit(root)">{{ t('action', 'edit') }}</NButton>
+            <NButton quaternary type="primary" size="tiny" @click="create(root.id)">
+              {{ t('action', 'add_child') }}
+            </NButton>
             <NPopconfirm @positive-click="() => remove(root)">
               <template #trigger>
-                <NButton quaternary type="error" size="tiny">删除</NButton>
+                <NButton quaternary type="error" size="tiny">{{ t('action', 'delete') }}</NButton>
               </template>
-              确认删除该分类？
+              {{ t('action', 'confirm_delete_category') }}
             </NPopconfirm>
           </span>
         </div>
         <div v-for="c in root.children ?? []" :key="c.id" class="fc__node fc__node--child">
           <span>{{ c.name }}</span>
           <span class="fc__ops">
-            <NButton quaternary type="primary" size="tiny" @click="edit(c)">编辑</NButton>
+            <NButton quaternary type="primary" size="tiny" @click="edit(c)">{{ t('action', 'edit') }}</NButton>
             <NPopconfirm @positive-click="() => remove(c)">
               <template #trigger>
-                <NButton quaternary type="error" size="tiny">删除</NButton>
+                <NButton quaternary type="error" size="tiny">{{ t('action', 'delete') }}</NButton>
               </template>
-              确认删除该分类？
+              {{ t('action', 'confirm_delete_category') }}
             </NPopconfirm>
           </span>
         </div>
@@ -91,7 +116,7 @@ onMounted(load);
         class="fc__editor-input"
         @update:value="(v: string) => (editing.name = v)"
       />
-      <NButton type="primary" size="small" :loading="saving" @click="save">保存</NButton>
+      <NButton type="primary" size="small" :loading="saving" @click="save">{{ t('action', 'save') }}</NButton>
     </div>
   </div>
 </template>

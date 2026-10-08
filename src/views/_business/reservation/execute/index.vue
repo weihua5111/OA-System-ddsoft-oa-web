@@ -34,23 +34,41 @@ watch(
   () => (detail.value as { serviceId?: string } | null)?.serviceId,
   async sid => {
     if (!sid) return;
-    const res = await fetchServiceRuntimeConfig(sid);
-    checkinMode.value = res.data?.checkinMode ?? 'manual';
+    try {
+      const res = await fetchServiceRuntimeConfig(sid);
+      checkinMode.value = res.data?.checkinMode ?? 'manual';
+    } catch (e) {
+      // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+      // eslint-disable-next-line no-console
+      console.error('[execute] load runtime config failed:', e);
+    }
   },
   { immediate: true }
 );
 
 async function load() {
   if (!orderId) return;
-  const res = await fetchExecuteDetail(orderId);
-  detail.value = res.data ?? null;
+  try {
+    const res = await fetchExecuteDetail(orderId);
+    detail.value = res.data ?? null;
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[execute] load failed:', e);
+  }
 }
 
 /** 打卡签到：mode 由运行时配置决定，前端不写死 */
 async function doCheckin() {
   if (!orderId || checkinDone.value) return;
-  const res = await checkin({ orderId, mode: checkinMode.value });
-  if (!res.error) checkinDone.value = true;
+  try {
+    const res = await checkin({ orderId, mode: checkinMode.value });
+    if (!res.error) checkinDone.value = true;
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[execute] checkin failed:', e);
+  }
 }
 
 /** 附件上传：走统一请求封装（带鉴权头与统一错误处理），成功后收集 url */
@@ -60,24 +78,37 @@ async function onUpload(e: Event) {
   if (!file) return;
   const fd = new FormData();
   fd.append('file', file);
-  const res = await request<{ url: string }>({
-    url: '/file/upload',
-    method: 'post',
-    data: fd,
-    headers: { 'Content-Type': 'multipart/form-data' }
-  });
-  if (res.data?.url) attachments.value.push(res.data.url);
+  try {
+    const res = await request<{ url: string }>({
+      url: '/file/upload',
+      method: 'post',
+      data: fd,
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    if (res.data?.url) attachments.value.push(res.data.url);
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[execute] upload failed:', e);
+  }
 }
 
 async function submit() {
   if (submitting.value || !orderId) return;
-  const formData = (await serviceFormRef.value?.getFormData()) ?? {};
-  const resultData = (await resultFormRef.value?.getFormData()) ?? {};
   submitting.value = true;
-  const res = await submitExecute({ orderId, formData, resultData, attachments: attachments.value });
-  submitting.value = false;
-  if (!res.error) {
-    router.push(`/reservation/order-detail?id=${orderId}`);
+  try {
+    const formData = (await serviceFormRef.value?.getFormData()) ?? {};
+    const resultData = (await resultFormRef.value?.getFormData()) ?? {};
+    const res = await submitExecute({ orderId, formData, resultData, attachments: attachments.value });
+    if (!res.error) {
+      router.push(`/reservation/order-detail?id=${orderId}`);
+    }
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[execute] submit failed:', e);
+  } finally {
+    submitting.value = false;
   }
 }
 

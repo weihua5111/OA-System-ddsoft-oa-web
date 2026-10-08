@@ -39,9 +39,18 @@ function tabName(tab: string) {
 }
 
 async function load() {
-  const res = await fetchWorkbenchPending({ pageNum: pageNum.value, pageSize, tab: activeTab.value });
-  rows.value = res.data?.rows ?? [];
-  total.value = res.data?.total ?? 0;
+  // 20261008-审计修复：flatRequest 对 biz 500 直接 re-throw，原实现无 catch
+  // 会抛 Uncaught (in promise)；失败时清空列表并保留 total，避免页面白屏。
+  try {
+    const res = await fetchWorkbenchPending({ pageNum: pageNum.value, pageSize, tab: activeTab.value });
+    rows.value = res.data?.rows ?? [];
+    total.value = res.data?.total ?? 0;
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error('[workbench] load failed:', e);
+    rows.value = [];
+    total.value = 0;
+  }
 }
 
 function switchTab(tab: string) {
@@ -62,9 +71,16 @@ async function openPanel(order: Api.Reservation.Order) {
   panelOrder.value = order;
   candidates.value = [];
   panelLoading.value = true;
-  const res = await fetchDispatchCandidates(order.id);
-  candidates.value = res.data ?? [];
-  panelLoading.value = false;
+  try {
+    const res = await fetchDispatchCandidates(order.id);
+    candidates.value = res.data ?? [];
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error('[workbench] load candidates failed:', e);
+    candidates.value = [];
+  } finally {
+    panelLoading.value = false;
+  }
 }
 
 function closePanel() {
@@ -75,26 +91,38 @@ function closePanel() {
 
 async function dispatchTo(userId: string) {
   if (!panelOrder.value) return;
-  const res = await manualDispatch({ orderId: panelOrder.value.id, providerUserId: userId });
-  if (!res.error) {
-    closePanel();
-    load();
+  try {
+    const res = await manualDispatch({ orderId: panelOrder.value.id, providerUserId: userId });
+    if (!res.error) {
+      closePanel();
+      load();
+    }
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[workbench] dispatch failed:', e);
   }
 }
 
 async function doTransfer() {
   if (!panelOrder.value || !transferTarget.value) return;
-  const res = await transferOrder({
-    orderId: panelOrder.value.id,
-    toUserId: transferTarget.value,
-    reason: transferReason.value
-  });
-  if (!res.error) {
-    showTransfer.value = false;
-    transferTarget.value = '';
-    transferReason.value = '';
-    closePanel();
-    load();
+  try {
+    const res = await transferOrder({
+      orderId: panelOrder.value.id,
+      toUserId: transferTarget.value,
+      reason: transferReason.value
+    });
+    if (!res.error) {
+      showTransfer.value = false;
+      transferTarget.value = '';
+      transferReason.value = '';
+      closePanel();
+      load();
+    }
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[workbench] transfer failed:', e);
   }
 }
 

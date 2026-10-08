@@ -16,13 +16,20 @@ const keyword = ref('');
 const rows = ref<Api.Reservation.Kb[]>([]);
 
 async function loadKb() {
-  const res = await fetchKb({
-    pageNum: 1,
-    pageSize: 50,
-    faultCodeId: activeCode.value || undefined,
-    keyword: keyword.value || undefined
-  });
-  rows.value = res.data?.rows ?? [];
+  try {
+    const res = await fetchKb({
+      pageNum: 1,
+      pageSize: 50,
+      faultCodeId: activeCode.value || undefined,
+      keyword: keyword.value || undefined
+    });
+    rows.value = res.data?.rows ?? [];
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[knowledge] loadKb failed:', e);
+    rows.value = [];
+  }
 }
 
 function pickCode(id: string) {
@@ -31,8 +38,15 @@ function pickCode(id: string) {
 }
 
 onMounted(async () => {
-  const res = await fetchFaultCodeTree();
-  tree.value = res.data ?? [];
+  try {
+    const res = await fetchFaultCodeTree();
+    tree.value = res.data ?? [];
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[knowledge] load fault code tree failed:', e);
+    tree.value = [];
+  }
   await loadKb();
 });
 </script>

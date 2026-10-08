@@ -71,21 +71,27 @@ function tick() {
 }
 
 onMounted(async () => {
-  const res = await fetchCredential(props.orderId);
-  if (res.data) {
-    credential.value = res.data;
-    // 审计修复：刷新周期优先取后端下发的 dynamicRefreshSec（签发时可配置），
-    // 前端 props.refreshSec 仅作兑底
-    if (res.data.dynamicRefreshSec) {
-      effectiveSec.value = res.data.dynamicRefreshSec;
-      remainSec.value = res.data.dynamicRefreshSec;
+  try {
+    const res = await fetchCredential(props.orderId);
+    if (res.data) {
+      credential.value = res.data;
+      // 审计修复：刷新周期优先取后端下发的 dynamicRefreshSec（签发时可配置），
+      // 前端 props.refreshSec 仅作兑底
+      if (res.data.dynamicRefreshSec) {
+        effectiveSec.value = res.data.dynamicRefreshSec;
+        remainSec.value = res.data.dynamicRefreshSec;
+      }
+      if (res.data.qrMode === 'dynamic' && res.data.qrUrl) {
+        renderQr(res.data.qrUrl);
+      } else if (res.data.qrUrl) {
+        // 静态内联模式：后端给的可直接展示的图片/内容
+        qrUrl.value = res.data.qrUrl;
+      }
     }
-    if (res.data.qrMode === 'dynamic' && res.data.qrUrl) {
-      renderQr(res.data.qrUrl);
-    } else if (res.data.qrUrl) {
-      // 静态内联模式：后端给的可直接展示的图片/内容
-      qrUrl.value = res.data.qrUrl;
-    }
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[QrDisplay] load credential failed:', e);
   }
   if (props.qrMode === 'dynamic') {
     timer = setInterval(tick, 1000);

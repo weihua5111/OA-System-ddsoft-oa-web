@@ -11,6 +11,9 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 import { type InputInst, NInput } from 'naive-ui';
 import { accessCheckout, accessVerify } from '@/service/api/reservation';
+import { usePortalText } from '@/hooks/reservation';
+
+const { t } = usePortalText();
 
 type Result = { allow: boolean; reason: string; orderId?: string } | null;
 
@@ -35,13 +38,22 @@ async function verify() {
   const isIdNo = /^\d{17}[\dXx]$/.test(raw);
   // 审计修复：gateId 空时不传（传 'default' 后端 Long 反序列化直接 400）；
   // verifyMode 用冻结枚举 idcard（原 id_card 后端不识别）
-  const res = await accessVerify({
-    token: isIdNo ? undefined : raw,
-    idNo: isIdNo ? raw : undefined,
-    gateId: gateId.value || undefined,
-    verifyMode: isIdNo ? 'idcard' : 'qrcode',
-    deviceIp: ''
-  });
+  let res: { data?: { allow: boolean; reason: string; orderId?: string } | null; error?: unknown };
+  try {
+    // 20261008-审计修复：biz 500 会被 flatRequest re-throw，补 try/catch 防 Uncaught
+    res = await accessVerify({
+      token: isIdNo ? undefined : raw,
+      idNo: isIdNo ? raw : undefined,
+      gateId: gateId.value || undefined,
+      verifyMode: isIdNo ? 'idcard' : 'qrcode',
+      deviceIp: ''
+    });
+  } catch (e) {
+    res = {
+      data: null,
+      error: { message: String((e as { message?: string })?.message ?? '核验请求失败') }
+    };
+  }
   verifying.value = false;
   // 20261007-chenweihua: 拒绝原因优先取后端 reason；请求层错误取 message，绝不出空提示
   const errText =
@@ -74,7 +86,7 @@ onUnmounted(() => window.clearTimeout(resetTimer));
 <template>
   <div class="rsv-av" :class="{ 'is-allow': result?.allow, 'is-deny': result && !result.allow }">
     <div class="rsv-av__gate">
-      <NText depth="3" size="small">闸机</NText>
+      <NText depth="3" size="small">{{ t('nav', 'gate') }}</NText>
       <NInput
         :value="gateId"
         size="tiny"

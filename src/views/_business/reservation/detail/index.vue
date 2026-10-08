@@ -25,14 +25,20 @@ const selectedSlot = ref<string | null>(null);
 const runtime = useServiceRuntime(serviceId);
 
 onMounted(async () => {
-  const [d, r, s] = await Promise.all([
-    fetchServiceDetail(serviceId),
-    fetchResources({ pageNum: 1, pageSize: 50, serviceId }),
-    fetchSlots({ serviceId, dateFrom: localDateStr(), dateTo: localDateStr() })
-  ]);
-  detail.value = d.data;
-  resources.value = r.data?.rows ?? [];
-  slots.value = s.data ?? [];
+  try {
+    const [d, r, s] = await Promise.all([
+      fetchServiceDetail(serviceId),
+      fetchResources({ pageNum: 1, pageSize: 50, serviceId }),
+      fetchSlots({ serviceId, dateFrom: localDateStr(), dateTo: localDateStr() })
+    ]);
+    detail.value = d.data;
+    resources.value = r.data?.rows ?? [];
+    slots.value = s.data ?? [];
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[detail] load failed:', e);
+  }
 });
 
 function goBook() {

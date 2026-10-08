@@ -53,9 +53,17 @@ const cols = computed<DataTableColumns<Api.Reservation.Order>>(() => [
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)));
 
 async function load() {
-  const res = await fetchOrderPage({ pageNum: pageNum.value, pageSize, bizForm: active.value });
-  rows.value = res.data?.rows ?? [];
-  total.value = res.data?.total ?? 0;
+  try {
+    const res = await fetchOrderPage({ pageNum: pageNum.value, pageSize, bizForm: active.value });
+    rows.value = res.data?.rows ?? [];
+    total.value = res.data?.total ?? 0;
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[ledger] load failed:', e);
+    rows.value = [];
+    total.value = 0;
+  }
 }
 
 function switchForm(f: string) {
