@@ -8,12 +8,16 @@ import bash from 'highlight.js/lib/languages/bash';
 import xml from 'highlight.js/lib/languages/xml';
 import { appState } from '@/store/appState';
 import { scheduleIdleDesignerWarmup } from '@/utils/preload';
+import { ensureSessionToken } from '@/utils/auth/tokenStore';
 import { FilePreviewHost } from '@/components/file-viewer';
 import { useThemeStore } from './store/modules/theme';
 import { useAppStore } from './store/modules/app';
 import { useSiteSettingsStore } from './store/modules/site-settings';
 import { useAuthStore } from './store/modules/auth';
 import { naiveDateLocales, naiveLocales } from './locales/naive';
+
+/** 2026-10-08 chenweihua：定时刷新 token 间隔（毫秒） */
+const TOKEN_REFRESH_INTERVAL = 5 * 60 * 1000; // 5 分钟
 
 // 注册 highlight.js 语言
 hljs.registerLanguage('json', json);
@@ -111,9 +115,48 @@ watch(
 
 const hljsInstance = hljs;
 
+/**
+ * 2026-10-08 chenweihua：定时刷新 token 机制
+ * 原理：每 5 分钟静默刷新一次 access token，避免 token 过期导致跳登录
+ * 触发点：登录后启动，登出后停止
+ */
+let tokenRefreshTimer: ReturnType<typeof setInterval> | null = null;
+
+function startTokenRefreshTimer() {
+  if (tokenRefreshTimer) return;
+  tokenRefreshTimer = setInterval(() => {
+    // 只在内存有 token 时才刷新（避免未登录时无意义请求）
+    if (authStore.isLogin) {
+      ensureSessionToken().catch(() => {
+        // 静默失败：如果 refresh cookie 也过期，后续路由守卫会处理跳转
+      });
+    }
+  }, TOKEN_REFRESH_INTERVAL);
+}
+
+function stopTokenRefreshTimer() {
+  if (tokenRefreshTimer) {
+    clearInterval(tokenRefreshTimer);
+    tokenRefreshTimer = null;
+  }
+}
+
+watch(
+  () => authStore.isLogin,
+  isLogin => {
+    if (isLogin) {
+      startTokenRefreshTimer();
+    } else {
+      stopTokenRefreshTimer();
+    }
+  },
+  { immediate: true }
+);
+
 // 20260602-修复：标记应用已卸载，防止 WebSocket 等异步任务在卸载后更新导致报错
 onUnmounted(() => {
   appState.isUnmounted = true;
+  stopTokenRefreshTimer();
 });
 </script>
 
