@@ -114,19 +114,28 @@ export async function verifyToken(token: string): Promise<SSOResult> {
 
 /**
  * 20260325-陈伟华-SSO 登出接口
- * 说明：通知 SSO Center 当前 token 已失效（可选，服务端可主动失效 token） *
+ * 说明：通知 SSO Center 当前 token 已失效（可选，服务端可主动失效 token）
+ * 20261008-chenweihua：后端 @RequestParam 接收表单参数，前端改传 URLSearchParams
+ * 以兼容 Spring Boot 参数绑定，修复 500 Internal Server Error。
  * @param token JWT Token
  */
 export async function ssoLogout(token: string): Promise<void> {
   try {
-    await fetch(`${getSSOApiBase()}/logout`, {
+    const params = new URLSearchParams();
+    params.append('token', token);
+    const response = await fetch(`${getSSOApiBase()}/logout`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded',
         'X-App-Id': getAppId()
       },
-      body: JSON.stringify({ token })
+      body: params
     });
+    // 20261008-chenweihua：非 2xx 时输出诊断，便于排查后端问题
+    if (!response.ok) {
+      // eslint-disable-next-line no-console
+      console.error('[SSO] 登出接口返回非成功状态', response.status, await response.text().catch(() => ''));
+    }
   } catch (error) {
     // 20260325-陈伟华-登出接口失败不影响本地登出，优雅处理
     console.warn('[SSO] 通知 SSO 中心登出失败（不影响本地登出）', error);

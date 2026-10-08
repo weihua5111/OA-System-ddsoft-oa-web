@@ -877,7 +877,10 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     // 「首次同步 + 本地有草稿」同样是本地有未同步变更的证据 —— 刚升级/上次会话离线留下的
     // 草稿若被后台旧值静默覆盖，会让用户丢掉离线编辑。用草稿存在性而非时间戳 hack：
     // 启动检测与 sync 完成可能落在同一毫秒，时间比较会误判「已同步」（100% 无 bug 的细节）。20261001-chenweihua
-    if (hasPendingPreferenceSync() || (!remoteConfirmed && hasDraft)) {
+    // 20261008-chenweihua：修复偏好冲突频繁误报。
+    // 只有本会话存在明确的未同步变更（localSeq > ackedSeq）时才视为真正冲突。
+    // 首次同步且无本地未同步变更时，静默采纳后台值，不提示冲突。
+    if (hasPendingPreferenceSync()) {
       preferenceConflict.value = {
         theme: themeDiffers ? (remoteTheme as ThemeMode) : null,
         prefs: prefsDiffer ? nextPrefs : null
@@ -886,6 +889,7 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
       markRemoteAck();
       return;
     }
+    // 20261008-chenweihua：应用后台值前必须先设 lastApplied，否则 watch 会误判为本地变更。
     if (remoteThemeValid) {
       lastAppliedTheme = remoteTheme as ThemeMode;
       theme.value = remoteTheme as ThemeMode;

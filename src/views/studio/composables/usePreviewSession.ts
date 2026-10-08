@@ -1,11 +1,12 @@
 /**
- * 预览只读会话：探 revision → L1 缓存命中则零全量；未命中走 preview-bundle 一次拉齐。
+ * 预览只读会话：一律从后台 getPreviewBundle 一次拉齐。
  *
  * 相对 useDocumentSession：
  *   - 无 autosave / 无草稿恢复 / 无协作写 / 无版本点
- *   - 命中 previewCache 则跳过二次全量拉（高并发多标签）
  *   - 冷路径 `getPreviewBundle` 替代 N× getPage（P2-T29-02）
  *   - 可选 pageId：切到指定页（永久预览链）；换页不重拉项目
+ *   - 20261008-chenweihua：不再读 previewCache 本地内存快照，预览永远从后台取最新
+ *     （修复编辑保存画布尺寸后本地内存缓存命中旧 document 的问题）
  *
  * 性能归属：L9 首屏；红线 R2（预览过程不写脏）。
  * 20260922-chenweihua（P1-T27-01）/ 20260923 页级永久链 + 并发世代号 + preview-bundle
@@ -15,12 +16,7 @@ import { computed, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { toMessage } from '../core/message';
 import { clearTextEditRequest } from '../core/text/intent';
-import {
-  clearPreviewSnapshots,
-  getLatestPreviewSnapshot,
-  getPreviewSnapshot,
-  putPreviewSnapshot
-} from '../core/previewCache';
+import { clearPreviewSnapshots } from '../core/previewCache';
 import { studioRepository } from '../repository';
 import {
   useClipboardStore,
@@ -115,43 +111,10 @@ export function usePreviewSession(projectId: Ref<string>, pageId?: Ref<string>):
     fromCache.value = false;
 
     try {
-      // 先探 revision：能命中缓存则零网络（同机多标签高并发）
-      const project = await studioRepository.getProject(id);
-      if (seq !== loadSeq) return;
-
-      const cachedExact = getPreviewSnapshot(id, project.revision);
-      const cached = cachedExact ?? getLatestPreviewSnapshot(id);
-      if (cached && cached.projectRevision === project.revision) {
-        documentStore.load({
-          document: cached.document,
-          pageRevisions: cached.pageRevisions,
-          canvasRevisions: cached.canvasRevisions,
-          projectRevision: cached.projectRevision
-        });
-        fromCache.value = true;
-
-        // eslint-disable-next-line no-console
-        console.log('[预览诊断] 命中缓存', {
-          projectRevision: cached.projectRevision,
-          cachedDocSize: [cached.document.width, cached.document.height],
-          cachedCanvases: (cached.document.canvases ?? []).map(c => ({ id: c.id, w: c.width, h: c.height })),
-          liveProjectCanvas: [project.canvasWidth, project.canvasHeight]
-        });
-        // 缓存可能是 omit 后的壳：仍 hydrate，再写回缓存供同机多标签。20260923-chenweihua
-        await hydrateRuntimeEvents();
-        if (documentStore.doc) {
-          putPreviewSnapshot(id, {
-            document: documentStore.doc,
-            pageRevisions: cached.pageRevisions,
-            canvasRevisions: cached.canvasRevisions,
-            projectRevision: cached.projectRevision
-          });
-        }
-        applyTargetPage();
-        return;
-      }
-
-      // 冷路径一次拉齐，避免 N× getPage。20260923-chenweihua（P2-T29-02）
+      // 20261008-chenweihua：预览一律从后台读取，不读 previewCache 本地内存快照。
+      // 编辑保存（含画布尺寸变更）后，前台内存快照的 projectRevision 不会随画布 revision
+      // 变化，命中它会拿到旧 document；改为直接拉 preview-bundle，由后端 ETag（已含画布
+      // 最大修订号）保证浏览器磁盘缓存也随画布尺寸更新而失效。
       const bundle = await studioRepository.getPreviewBundle(id);
       if (seq !== loadSeq) return;
       if (!bundle) {
@@ -185,13 +148,6 @@ export function usePreviewSession(projectId: Ref<string>, pageId?: Ref<string>):
 
       await hydrateRuntimeEvents();
       if (seq !== loadSeq) return;
-
-      putPreviewSnapshot(id, {
-        document: documentStore.doc ?? document,
-        pageRevisions,
-        canvasRevisions,
-        projectRevision: bundle.project.revision
-      });
 
       applyTargetPage();
     } catch (error) {

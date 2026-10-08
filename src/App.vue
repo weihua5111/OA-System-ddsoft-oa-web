@@ -16,8 +16,11 @@ import { useSiteSettingsStore } from './store/modules/site-settings';
 import { useAuthStore } from './store/modules/auth';
 import { naiveDateLocales, naiveLocales } from './locales/naive';
 
-/** 2026-10-08 chenweihua：定时刷新 token 间隔（毫秒） */
-const TOKEN_REFRESH_INTERVAL = 5 * 60 * 1000; // 5 分钟
+/** 2026-10-08 chenweihua：定时刷新 token 间隔（毫秒）
+ * 策略：后端 access token 有效期约 1 小时，refresh cookie 同周期。
+ * 每 10 分钟主动刷新一次，1 小时内至少刷新 5-6 次，确保用户不退出时 token 始终有效。
+ */
+const TOKEN_REFRESH_INTERVAL = 10 * 60 * 1000; // 10 分钟
 
 // 注册 highlight.js 语言
 hljs.registerLanguage('json', json);
