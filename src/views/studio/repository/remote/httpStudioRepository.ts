@@ -1,172 +1,165 @@
 /**
- * Studio HTTP 仓储实现（读写入口 / 协作 API / 永久预览链路）
+ * StudioRepository 的 HTTP 实现（默认导出为 studioRepository）。
  *
- * 20261002-chenweihua：后端不可达时不再回退本地模拟实现，直接让请求失败并抛出错误。
- * 本地草稿模式已在
- * @author chenweihua
+ * 20260920-chenweihua: 协作上线后默认走 HTTP。
+ *
+ * 20260916-chenweihua: 本文件承担三件容易出错的事，集中在这里做，业务代码就不必重复处理：
+ *
+ * 1. **数字还原**：后端打开了 `write-numbers-as-strings`，所有数字字段回来都是字符串。
+ *    见 `../types.ts` 头部说明。
+ * 2. **关闭重复提交拦截**：项目的请求拦截器对 POST/PUT 会缓存上一次的 url + 序列化后的 body，
+ *    5 秒内重复即抛「数据正在处理，请勿重复提交」。而自动保存恰恰会连续发出多个 PUT，
+ *    且拦截器为了做这个判重，需要对每次请求体做一次 **JSON.stringify** ——
+ *    页面快照是 MB 级，白白序列化一遍没有意义。两个理由指向同一个做法：写请求显式带
+ *    `repeatSubmit: false`。
+ * 3. **revision 回传**：保存接口返回新版本号，需要用它覆盖本地值（否则第二次保存必报冲突）。
+ *    这里直接把它还原成 number 返回，调用方不必再解析一次字符串。
+ *
+ * 导出的是一个普通对象而不是 class 实例：这些方法本身没有状态，
+ * 写成 class 会被 `class-methods-use-this` 拦下，也无端多出一层实例语义。
  */
+
 import { request } from '@/service/request';
-import { useAuthStore } from '@/store/modules/auth';
-import type { R } from '@/types';
-import { toMessage } from '../../studio/core/message';
-import {
-  type Flag,
-  type StudioAssetRecord,
-  type StudioCanvasCreate,
-  type StudioCanvasOrderItem,
-  type StudioCanvasRecord,
-  type StudioCanvasUpdate,
-  type StudioCommentPayload,
-  type StudioCommentQuery,
-  type StudioCommentRecord,
-  type StudioComponentQuery,
-  type StudioComponentRecord,
-  type StudioComponentSetQuery,
-  type StudioComponentSetRecord,
-  type StudioFolderCreate,
-  type StudioFolderRecord,
-  type StudioFolderUpdate,
-  type StudioPageCreate,
-  type StudioPageOrderItem,
-  type StudioPagePatch,
-  type StudioPageRecord,
-  type StudioPageSave,
-  type StudioPreviewBundle,
-  type StudioProjectCreate,
-  type StudioProjectPageResult,
-  type StudioProjectQuery,
-  type StudioProjectRecord,
-  type StudioProjectUpdate,
-  type StudioRepository,
-  type StudioSearchResult
+import type {
+  Flag,
+  StudioCanvasCreate,
+  StudioCanvasOrderItem,
+  StudioCanvasRecord,
+  StudioCanvasUpdate,
+  StudioFolderCreate,
+  StudioFolderRecord,
+  StudioFolderUpdate,
+  StudioPageCreate,
+  StudioPageOrderItem,
+  StudioPagePatch,
+  StudioPageRecord,
+  StudioPageSave,
+  StudioPreviewBundle,
+  StudioProjectCreate,
+  StudioProjectPageResult,
+  StudioProjectQuery,
+  StudioProjectRecord,
+  StudioProjectUpdate,
+  StudioRepository
 } from '../types';
+import { asCreatedId, asPathId } from './asCreatedId';
 import {
-  type NormalizeFn,
   normalizeCanvas,
   normalizeFolder,
+  normalizeList,
   normalizePage,
   normalizeProject,
   toNumber
 } from './wireNormalize';
-import type { StudioLibraryAssetPayload } from './studioLibraryHttp';
-import { studioAssetHttp } from './studioCollabHttp';
-import type { StudioEventUpsertPayload, StudioVariableUpsertPayload } from './studioEventHttp';
 
+export { asCreatedId } from './asCreatedId';
+export {
+  normalizeCanvas,
+  normalizeFolder,
+  normalizeList,
+  normalizePage,
+  normalizeProject,
+  toNumber
+} from './wireNormalize';
+
+/** 扁平请求结果：拦截器已把 R<T> 解包，`error` 非空即失败 */
+type FlatResult<T> = Promise<{ data: T | null; error: unknown }>;
+
+/** 接口前缀，与后端 `@RequestMapping("/studio/...")` 一致，**不带** Api 前缀 */
 const BASE = '/studio';
-const WRITE_HEADERS: Record<string, string> = {
-  'Content-Type': 'application/json'
-};
 
-/** 把字符串 id 转成后端能接受的 PathVariable（可含校验逻辑）。20260922-chenweihua */
-function asPathId(id: string, label: string): string {
-  if (!id || typeof id !== 'string' || id.trim().length === 0) {
-    throw new Error(`${label}ID 不能为空`);
+/**
+ * 写请求统一关闭重复提交拦截
+ *
+ * 除了避免「数据正在处理」误报，还顺带省掉拦截器对请求体的整份 JSON.stringify。
+ */
+const WRITE_HEADERS = { repeatSubmit: false, 'Cache-Control': 'no-cache' } as const;
+
+/** 解包响应并返回业务数据 */
+async function unwrap<T>(result: FlatResult<T>): Promise<T> {
+  const { data, error } = await result;
+  if (error) {
+    throw error;
   }
-  return id.trim();
+  return data as T;
 }
 
-function toCreatedId(value: unknown): string {
-  if (typeof value === 'string' && value.trim().length > 0) return value.trim();
-  if (typeof value === 'number' && value > 0) return String(value);
-  if (Array.isArray(value) && value.length > 0) {
-    const head = value[0];
-    if (typeof head === 'string' && head.trim().length > 0) return head.trim();
+/** 只关心成败、不关心返回体的写操作（删除 / 收藏 / 排序） */
+async function invoke(result: FlatResult<unknown>): Promise<void> {
+  const { error } = await result;
+  if (error) {
+    throw error;
   }
-  return '';
 }
 
-/** 提取响应中的 data，空响应返回 undefined */
-function unwrap<T>(result: { data?: T; error?: unknown }): T | undefined {
-  if (result.error) throw result.error;
-  return result.data;
-}
-
-/** 同 unwrap，但要求响应必须有 data */
-function unwrapRequired<T>(result: { data?: T; error?: unknown }): T {
-  const d = unwrap(result);
-  if (d === undefined) throw new Error('响应数据为空');
-  return d;
-}
-
-function asCreatedId(value: unknown): string {
-  const s = toCreatedId(value);
-  if (!s) throw new Error('后端返回的创建结果为空，无法获得新 ID');
-  return s;
-}
-
-/** 把后端 R<T> 里的 data 中的单条记录转成前端类型 */
-function normalize<T>(raw: unknown, fn: NormalizeFn<T>, label: string): T {
-  const normalized = fn(raw);
-  if (!normalized) {
-    const preview = raw && typeof raw === 'object' ? JSON.stringify(raw).slice(0, 200) : String(raw);
-    throw new Error(`${label} 归一化失败；原始数据: ${preview}`);
+/**
+ * 单条记录读取的「不存在」判定。
+ *
+ * 后端用 `R.ok(null)` 表达查不到 —— `selectById` 带 `del_flag = 0` 条件，
+ * 逻辑删除的项目也走这条路。绝不能把空值交给 normalize*：`{ ...null }` 会得到
+ * 一条字段全空的记录，把「不存在」伪装成「存在但为空」。20261002 的线上事故就是
+ * 这么来的（结构菜单显示「未命名项目 / 画布 / 页面 1」，其实是本地造的空壳被推上库）。
+ * 这里统一抛错，由调用方如实呈现：编辑器写 errorText，列表页写 errorText。
+ */
+function requireRecord<T>(raw: unknown, label: string): T {
+  // 用可选链而不是 `== null`：本仓 eqeqeq / no-eq-null 禁止宽松比较
+  const id = (raw as { id?: unknown } | null | undefined)?.id;
+  if (id === null || id === undefined || id === '') {
+    throw new Error(`${label}不存在或已被删除`);
   }
-  return normalized;
-}
-
-/** 把后端 R<T[]> 里的 data 中的列表批量归一化 */
-function normalizeList<T>(raw: unknown, fn: NormalizeFn<T>, label = '列表项'): T[] {
-  if (raw == null) return [];
-  const arr = Array.isArray(raw) ? raw : [];
-  return arr
-    .map((item, index) => {
-      try {
-        return normalize(item, fn, `${label}[${index}]`);
-      } catch (e) {
-        // eslint-disable-next-line no-console
-        console.warn(`[httpStudioRepository] ${label}[${index}] 归一化跳过:`, e);
-        return null;
-      }
-    })
-    .filter((item): item is NonNullable<typeof item> => item !== null);
-}
-
-function invoke(p: Promise<unknown>): Promise<void> {
-  return p.then(() => {
-    /* noop */
-  });
+  return raw as T;
 }
 
 // ===================== 项目 =====================
 
 async function listProjects(query: StudioProjectQuery): Promise<StudioProjectPageResult> {
-  const { data, error } = await request<R<StudioProjectPageResult>>({
-    url: `${BASE}/project/list`,
-    method: 'get',
-    params: query
-  });
-  if (error) throw error;
-  const raw = data?.data;
-  if (!raw) throw new Error('项目列表响应为空');
+  const raw = await unwrap<Record<string, unknown>>(
+    request({
+      url: `${BASE}/project/list`,
+      method: 'get',
+      params: query
+    })
+  );
   return {
-    total: toNumber(raw.total),
-    rows: normalizeList(raw.rows, normalizeProject, '项目记录')
+    total: toNumber(raw?.total, 0),
+    rows: normalizeList(raw?.rows, normalizeProject)
   };
 }
 
+/**
+ * 取项目。
+ *
+ * 后端 `getInfo` 对查不到 / 已逻辑删除的项目返回 `R.ok(null)`，这里必须拦下 ——
+ * 见 requireRecord 的说明。20261002-chenweihua
+ */
 async function getProject(id: string): Promise<StudioProjectRecord> {
   const pathId = asPathId(id, '项目');
-  const { data, error } = await request<R<StudioProjectRecord>>({
-    url: `${BASE}/project/${encodeURIComponent(pathId)}`,
-    method: 'get'
-  });
-  if (error) throw error;
-  return normalize(data?.data, normalizeProject, '项目详情');
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/project/${encodeURIComponent(pathId)}`,
+      method: 'get'
+    })
+  );
+  return normalizeProject(requireRecord(raw, '项目'));
 }
 
 async function createProject(data: StudioProjectCreate): Promise<string> {
-  const { data: resp } = await request<R<string>>({
-    url: `${BASE}/project`,
-    method: 'post',
-    headers: WRITE_HEADERS,
-    data
-  });
-  return asCreatedId(resp?.data);
+  const id = await unwrap<unknown>(
+    request({
+      url: `${BASE}/project`,
+      method: 'post',
+      headers: WRITE_HEADERS,
+      data
+    })
+  );
+  return asCreatedId(id);
 }
 
 async function updateProject(data: StudioProjectUpdate): Promise<number> {
-  const revision = await unwrapRequired<unknown>(
-    request<R<unknown>>({
+  // libraryJson 随项目乐观锁一并落库（M10）；勿再剥掉，否则切回 HTTP 后组件库丢。
+  // 20260919-chenweihua
+  const revision = await unwrap<unknown>(
+    request({
       url: `${BASE}/project`,
       method: 'put',
       headers: WRITE_HEADERS,
@@ -180,22 +173,35 @@ async function deleteProjects(ids: string[]): Promise<void> {
   await invoke(
     request({
       url: `${BASE}/project/${ids.join(',')}`,
-      method: 'delete'
+      method: 'delete',
+      headers: WRITE_HEADERS
     })
   );
 }
 
+/**
+ * 切换收藏
+ *
+ * 后端单独开了 `/star/{id}` 而不是复用主更新接口：收藏是列表页的高频轻操作，
+ * 走主更新接口要先取到 revision，既多一次请求，也容易和编辑器的保存互相打断。
+ * 因此这里**不需要**传 revision —— 冲突提示不会出现在「点个收藏」上。
+ */
 async function toggleProjectStar(id: string, starred: Flag): Promise<void> {
   await invoke(
     request({
-      url: `${BASE}/project/star/${asPathId(id, '项目')}/${starred}`,
-      method: 'put'
+      url: `${BASE}/project/star/${encodeURIComponent(id)}`,
+      method: 'put',
+      headers: WRITE_HEADERS,
+      params: { starred }
     })
   );
 }
 
-// ===================== 预览（P2-T29-02）=====================
-
+/**
+ * 预览冷路径一次拉齐。
+ * 20261008-chenweihua：不再使用 If-None-Match/304——缓存移到后端 Caffeine
+ * （保存时 @CacheEvict 失效），前端始终从后台读最新数据。
+ */
 async function getPreviewBundle(projectId: string): Promise<StudioPreviewBundle> {
   const pathId = asPathId(projectId, '项目');
   const result = await request({
@@ -221,57 +227,78 @@ async function getPreviewBundle(projectId: string): Promise<StudioPreviewBundle>
 // ===================== 页面 =====================
 
 async function listPages(projectId: string): Promise<StudioPageRecord[]> {
-  const pathId = asPathId(projectId, '项目');
-  const { data, error } = await request<R<StudioPageRecord[]>>({
-    url: `${BASE}/page/list/${encodeURIComponent(pathId)}`,
-    method: 'get'
-  });
-  if (error) throw error;
-  return normalizeList(data?.data, normalizePage, '页面记录');
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/page/list/${encodeURIComponent(projectId)}`,
+      method: 'get'
+    })
+  );
+  return normalizeList(raw, normalizePage);
 }
 
 async function getPage(id: string): Promise<StudioPageRecord> {
   const pathId = asPathId(id, '页面');
-  const { data, error } = await request<R<StudioPageRecord>>({
-    url: `${BASE}/page/${encodeURIComponent(pathId)}`,
-    method: 'get'
-  });
-  if (error) throw error;
-  return normalize(data?.data, normalizePage, '页面详情');
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/page/${encodeURIComponent(pathId)}`,
+      method: 'get'
+    })
+  );
+  return normalizePage(requireRecord(raw, '页面'));
 }
 
 async function createPage(data: StudioPageCreate): Promise<string> {
-  const { data: resp } = await request<R<string>>({
-    url: `${BASE}/page`,
-    method: 'post',
-    headers: WRITE_HEADERS,
-    data
-  });
-  return asCreatedId(resp?.data);
+  const id = await unwrap<unknown>(
+    request({
+      url: `${BASE}/page`,
+      method: 'post',
+      headers: WRITE_HEADERS,
+      data
+    })
+  );
+  return asCreatedId(id);
 }
 
 async function savePage(data: StudioPageSave): Promise<number> {
-  const revision = await unwrapRequired<unknown>(
-    request<R<unknown>>({
-      url: `${BASE}/page`,
-      method: 'put',
-      headers: WRITE_HEADERS,
-      data
-    })
+  const revision = toNumber(
+    await unwrap<unknown>(
+      request({
+        url: `${BASE}/page`,
+        method: 'put',
+        headers: WRITE_HEADERS,
+        data
+      })
+    )
   );
-  return toNumber(revision);
+  // 20260930-chenweihua：保存接口的唯一回执就是新版本号。
+  // 后端没给出版本号（null / 0 / 非数字）说明这次并没有真正落库，
+  // 调用方必须按失败处理 —— 否则界面显示「已保存」，实际内容还在内存里。
+  if (!Number.isFinite(revision) || revision <= 0) {
+    throw new Error('保存接口未返回版本号，本次保存未确认');
+  }
+  return revision;
 }
 
+/**
+ * 页面按 id 差分保存（方案 (b)）。只传 upserts/deletes，服务端按 id 合入。
+ * revision 回传口径与 savePage 完全一致（乐观锁 +1）；失败由调用方回退整页 PUT。
+ * 20261006-chenweihua
+ */
 async function savePagePatch(data: StudioPagePatch): Promise<number> {
-  const revision = await unwrapRequired<unknown>(
-    request<R<unknown>>({
-      url: `${BASE}/page/patch`,
-      method: 'put',
-      headers: WRITE_HEADERS,
-      data
-    })
+  const revision = toNumber(
+    await unwrap<unknown>(
+      request({
+        url: `${BASE}/page/patch`,
+        method: 'put',
+        headers: WRITE_HEADERS,
+        data
+      })
+    )
   );
-  return toNumber(revision);
+  if (!Number.isFinite(revision) || revision <= 0) {
+    throw new Error('保存补丁接口未返回版本号，本次保存未确认');
+  }
+  return revision;
 }
 
 async function updatePageOrder(orders: StudioPageOrderItem[]): Promise<void> {
@@ -289,26 +316,28 @@ async function deletePages(ids: string[]): Promise<void> {
   await invoke(
     request({
       url: `${BASE}/page/${ids.join(',')}`,
-      method: 'delete'
+      method: 'delete',
+      headers: WRITE_HEADERS
     })
   );
 }
 
 async function listTrashPages(projectId: string): Promise<StudioPageRecord[]> {
-  const pathId = asPathId(projectId, '项目');
-  const { data, error } = await request<R<StudioPageRecord[]>>({
-    url: `${BASE}/page/trash/${encodeURIComponent(pathId)}`,
-    method: 'get'
-  });
-  if (error) throw error;
-  return normalizeList(data?.data, normalizePage, '回收站页面记录');
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/page/trash/${encodeURIComponent(projectId)}`,
+      method: 'get'
+    })
+  );
+  return normalizeList(raw, normalizePage);
 }
 
 async function restorePages(ids: string[]): Promise<void> {
   await invoke(
     request({
       url: `${BASE}/page/restore/${ids.join(',')}`,
-      method: 'put'
+      method: 'put',
+      headers: WRITE_HEADERS
     })
   );
 }
@@ -317,7 +346,8 @@ async function purgePages(ids: string[]): Promise<void> {
   await invoke(
     request({
       url: `${BASE}/page/purge/${ids.join(',')}`,
-      method: 'delete'
+      method: 'delete',
+      headers: WRITE_HEADERS
     })
   );
 }
@@ -325,48 +355,51 @@ async function purgePages(ids: string[]): Promise<void> {
 // ===================== 画布 =====================
 
 async function listCanvases(projectId: string): Promise<StudioCanvasRecord[]> {
-  const pathId = asPathId(projectId, '项目');
-  const { data, error } = await request<R<StudioCanvasRecord[]>>({
-    url: `${BASE}/canvas/list/${encodeURIComponent(pathId)}`,
-    method: 'get'
-  });
-  if (error) throw error;
-  return normalizeList(data?.data, normalizeCanvas, '画布记录');
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/canvas/list/${encodeURIComponent(projectId)}`,
+      method: 'get'
+    })
+  );
+  return normalizeList(raw, normalizeCanvas);
 }
 
 async function listTrashCanvases(projectId: string): Promise<StudioCanvasRecord[]> {
-  const pathId = asPathId(projectId, '项目');
-  const { data, error } = await request<R<StudioCanvasRecord[]>>({
-    url: `${BASE}/canvas/trash/${encodeURIComponent(pathId)}`,
-    method: 'get'
-  });
-  if (error) throw error;
-  return normalizeList(data?.data, normalizeCanvas, '回收站画布记录');
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/canvas/trash/${encodeURIComponent(projectId)}`,
+      method: 'get'
+    })
+  );
+  return normalizeList(raw, normalizeCanvas);
 }
 
 async function getCanvas(id: string): Promise<StudioCanvasRecord> {
   const pathId = asPathId(id, '画布');
-  const { data, error } = await request<R<StudioCanvasRecord>>({
-    url: `${BASE}/canvas/${encodeURIComponent(pathId)}`,
-    method: 'get'
-  });
-  if (error) throw error;
-  return normalize(data?.data, normalizeCanvas, '画布详情');
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/canvas/${encodeURIComponent(pathId)}`,
+      method: 'get'
+    })
+  );
+  return normalizeCanvas(requireRecord(raw, '画布'));
 }
 
 async function createCanvas(data: StudioCanvasCreate): Promise<string> {
-  const { data: resp } = await request<R<string>>({
-    url: `${BASE}/canvas`,
-    method: 'post',
-    headers: WRITE_HEADERS,
-    data
-  });
-  return asCreatedId(resp?.data);
+  const id = await unwrap<unknown>(
+    request({
+      url: `${BASE}/canvas`,
+      method: 'post',
+      headers: WRITE_HEADERS,
+      data
+    })
+  );
+  return asCreatedId(id);
 }
 
 async function updateCanvas(data: StudioCanvasUpdate): Promise<number> {
   const revision = await unwrap<unknown>(
-    request<R<unknown>>({
+    request({
       url: `${BASE}/canvas`,
       method: 'put',
       headers: WRITE_HEADERS,
@@ -391,7 +424,8 @@ async function deleteCanvases(ids: string[]): Promise<void> {
   await invoke(
     request({
       url: `${BASE}/canvas/${ids.join(',')}`,
-      method: 'delete'
+      method: 'delete',
+      headers: WRITE_HEADERS
     })
   );
 }
@@ -400,7 +434,8 @@ async function restoreCanvases(ids: string[]): Promise<void> {
   await invoke(
     request({
       url: `${BASE}/canvas/restore/${ids.join(',')}`,
-      method: 'put'
+      method: 'put',
+      headers: WRITE_HEADERS
     })
   );
 }
@@ -409,18 +444,20 @@ async function purgeCanvases(ids: string[]): Promise<void> {
   await invoke(
     request({
       url: `${BASE}/canvas/purge/${ids.join(',')}`,
-      method: 'delete'
+      method: 'delete',
+      headers: WRITE_HEADERS
     })
   );
 }
 
+/** 画布移入/移出文件夹；folderId=null 回根 */
 async function assignCanvasFolder(canvasId: string, folderId: string | null): Promise<void> {
   await invoke(
     request({
       url: `${BASE}/canvas/folder`,
       method: 'put',
       headers: WRITE_HEADERS,
-      data: { canvasId, folderId }
+      data: { id: canvasId, folderId }
     })
   );
 }
@@ -428,33 +465,36 @@ async function assignCanvasFolder(canvasId: string, folderId: string | null): Pr
 // ===================== 文件夹（文档 17 C9）=====================
 
 async function listFolders(projectId: string): Promise<StudioFolderRecord[]> {
-  const pathId = asPathId(projectId, '项目');
-  const { data, error } = await request<R<StudioFolderRecord[]>>({
-    url: `${BASE}/folder/list/${encodeURIComponent(pathId)}`,
-    method: 'get'
-  });
-  if (error) throw error;
-  return normalizeList(data?.data, normalizeFolder, '文件夹记录');
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/folder/list/${encodeURIComponent(projectId)}`,
+      method: 'get'
+    })
+  );
+  return normalizeList(raw, normalizeFolder);
 }
 
 async function getFolder(id: string): Promise<StudioFolderRecord> {
   const pathId = asPathId(id, '文件夹');
-  const { data, error } = await request<R<StudioFolderRecord>>({
-    url: `${BASE}/folder/${encodeURIComponent(pathId)}`,
-    method: 'get'
-  });
-  if (error) throw error;
-  return normalize(data?.data, normalizeFolder, '文件夹详情');
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/folder/${encodeURIComponent(pathId)}`,
+      method: 'get'
+    })
+  );
+  return normalizeFolder(requireRecord(raw, '文件夹'));
 }
 
 async function createFolder(data: StudioFolderCreate): Promise<string> {
-  const { data: resp } = await request<R<string>>({
-    url: `${BASE}/folder`,
-    method: 'post',
-    headers: WRITE_HEADERS,
-    data
-  });
-  return asCreatedId(resp?.data);
+  const id = await unwrap<unknown>(
+    request({
+      url: `${BASE}/folder`,
+      method: 'post',
+      headers: WRITE_HEADERS,
+      data
+    })
+  );
+  return asCreatedId(id);
 }
 
 async function updateFolder(data: StudioFolderUpdate): Promise<void> {
@@ -472,50 +512,13 @@ async function deleteFolders(ids: string[]): Promise<void> {
   await invoke(
     request({
       url: `${BASE}/folder/${ids.join(',')}`,
-      method: 'delete'
+      method: 'delete',
+      headers: WRITE_HEADERS
     })
   );
 }
 
-// ===================== 组件库 / 协作 / 变量事件 =====================
-
-async function search(query: string): Promise<StudioSearchResult> {
-  const { data, error } = await request<R<StudioSearchResult>>({
-    url: `${BASE}/search`,
-    method: 'get',
-    params: { q: query }
-  });
-  if (error) throw error;
-  const raw = data?.data;
-  if (!raw) throw new Error('搜索响应为空');
-  return {
-    projects: normalizeList(raw.projects, normalizeProject, '搜索-项目'),
-    pages: normalizeList(raw.pages, normalizePage, '搜索-页面'),
-    canvases: normalizeList(raw.canvases, normalizeCanvas, '搜索-画布')
-  };
-}
-
-/** 20261002-chenweihua：向后端注册当前前端会话；主要用于协作房间管理 */
-async function registerSession(projectId: string, sessionId: string): Promise<void> {
-  await invoke(
-    request({
-      url: `${BASE}/project/${encodeURIComponent(asPathId(projectId, '项目'))}/session/${encodeURIComponent(sessionId)}`,
-      method: 'post'
-    })
-  );
-}
-
-async function removeSession(projectId: string, sessionId: string): Promise<void> {
-  await invoke(
-    request({
-      url: `${BASE}/project/${encodeURIComponent(asPathId(projectId, '项目'))}/session/${encodeURIComponent(sessionId)}`,
-      method: 'delete'
-    })
-  );
-}
-
-// ===================== export =====================
-
+/** 全局唯一实例：仓储无状态，重复创建只会分散请求缓存的作用 */
 export const studioRepository: StudioRepository = {
   listProjects,
   getProject,
@@ -523,9 +526,7 @@ export const studioRepository: StudioRepository = {
   updateProject,
   deleteProjects,
   toggleProjectStar,
-
   getPreviewBundle,
-
   listPages,
   getPage,
   createPage,
@@ -536,7 +537,6 @@ export const studioRepository: StudioRepository = {
   listTrashPages,
   restorePages,
   purgePages,
-
   listCanvases,
   listTrashCanvases,
   getCanvas,
@@ -547,70 +547,9 @@ export const studioRepository: StudioRepository = {
   restoreCanvases,
   purgeCanvases,
   assignCanvasFolder,
-
   listFolders,
   getFolder,
   createFolder,
   updateFolder,
-  deleteFolders,
-
-  search,
-  registerSession,
-  removeSession
+  deleteFolders
 };
-
-export const studioAssetHttp = {
-  query: (params: {
-    projectId: string;
-    keyword?: string;
-    category?: string;
-    pageNum?: number;
-    pageSize?: number;
-  }): Promise<StudioAssetRecord[]> => {
-    const { projectId, ...rest } = params;
-    return studioAssetHttp.query(params.projectId, rest);
-  }
-};
-
-export const studioCommentHttp = {
-  query: (params: StudioCommentQuery): Promise<StudioCommentRecord[]> => {
-    return request<R<StudioCommentRecord[]>>({
-      url: `${BASE}/comment/list`,
-      method: 'get',
-      params
-    }).then(r => {
-      if (r.error) throw r.error;
-      return r.data?.data ?? [];
-    });
-  },
-  add: (data: StudioCommentPayload): Promise<string> => {
-    return request<R<string>>({
-      url: `${BASE}/comment`,
-      method: 'post',
-      headers: WRITE_HEADERS,
-      data
-    }).then(r => {
-      if (r.error) throw r.error;
-      return String(r.data?.data ?? '');
-    });
-  },
-  remove: (id: string): Promise<void> => {
-    return request({
-      url: `${BASE}/comment/${id}`,
-      method: 'delete'
-    }).then(() => {
-      /* noop */
-    });
-  }
-};
-
-export function useStudioCollabApi() {
-  const authStore = useAuthStore();
-  const token = authStore.token ?? '';
-  return {
-    studioRepository,
-    studioCommentHttp,
-    studioAssetHttp,
-    token
-  };
-}
