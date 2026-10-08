@@ -182,7 +182,7 @@ export interface BusinessComponentConfig {
  * 素材工厂（materials/business）与画布渲染（LoginPageViewer）都要用同一份默认值，
  * 单独放一处才不会出现「拖进来是一套文案、设置面板回显另一套」的不一致。
  */
-export type { LoginPageConfig, LoginPageFooterLink } from './loginPage';
+export type { LoginPageConfig } from './loginPage';
 export { DEFAULT_LOGIN_PAGE_CONFIG } from './loginPage';
 
 /** 用户信息配置 */

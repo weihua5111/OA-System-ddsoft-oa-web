@@ -1433,6 +1433,21 @@ export function createStaticRoutes() {
     if (name === 'affair-progress') return false;
     // 排除自动生成的 workai 路由（customRoutes 中已手动注册为双模式 base + constant: true，避免同名重复注册）
     if (name === 'workai') return false;
+    /**
+     * 20261008-chenweihua
+     * 排除自动生成的登录页设置/编辑器路由。
+     *
+     * 生成器把编辑器路径生成为 `/svc-login-editor`（**丢了 :templateId 参数段**），
+     * 且两条路由的 name 与自定义路由完全同名（都是 svc-login-editor / svc-login-settings）。
+     * 同名路由按注册顺序覆盖，生成的那条在后 → 参数化路径根本没进路由表，
+     * 于是 `/svc/login-editor/feishu` 匹配不到任何路由，编辑器里
+     * `route.params.templateId` 恒为 undefined，7 套模板的右侧预览全部兜底渲染成
+     * 「系统当前版」，表现为「不管点哪个模板的编辑，预览都一模一样」。
+     *
+     * 另外生成的那条 svc-login-settings 组件还被写成了 svc-login-editor（生成器配错），
+     * 一并排除，统一由 customRoutes 里带参数的版本承载。
+     */
+    if (name === 'svc-login-editor' || name === 'svc-login-settings') return false;
     // 排除自动生成的 collab-task 路由（customRoutes 中已手动注册完整版本，且任务详情带 :id? 动态参数，
     //   避免同名重复注册时静态版覆盖动态版导致详情页拿不到 route.params.id）
     if (name === 'collab-task') return false;

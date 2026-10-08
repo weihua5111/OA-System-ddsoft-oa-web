@@ -467,5 +467,69 @@ describe('stores/prefs', () => {
       expect(prefHttp.batchSaveUserPreferences).not.toHaveBeenCalled();
       expect(hasPendingPreferenceSync()).toBe(false);
     });
+
+    /**
+     * 20261008-chenweihua
+     * 用户点「保留本机并上传」时后台写失败：横幅必须留着、resolving 归位。
+     * 旧实现是 `void flush()` 一把梭，失败时不 await 也不提示，横幅照旧消失，
+     * 用户以为成功了 —— 刷新后草稿仍在、冲突横幅又弹出来，体感就是「点了没用」。
+     */
+    it('resolve(local) 上传失败时保留冲突横幅，不假装成功', async () => {
+      const store = usePrefsStore();
+      await flushAsync();
+      store.setTheme('dark');
+      await nextTick();
+      prefHttp.listUserPreferences.mockResolvedValue({ theme: 'light' });
+      await store.syncPreferences();
+      await flushAsync();
+      expect(store.preferenceConflict).not.toBeNull();
+
+      prefHttp.batchSaveUserPreferences.mockRejectedValueOnce(new Error('offline'));
+      await store.resolvePreferenceConflict('local');
+
+      // 失败：冲突仍在（用户可重试），进行中标记已归位
+      expect(store.preferenceConflict).not.toBeNull();
+      expect(store.preferenceConflictResolving).toBe(false);
+      // 本机值没被动过
+      expect(store.theme).toBe('dark');
+      // 草稿仍留有未同步标记，后台恢复后还能补推
+      expect(hasPendingPreferenceSync()).toBe(true);
+    });
+
+    /**
+     * 20261008-chenweihua
+     * 上传进行中：resolving 必须为 true，横幅据此显示「上传中…」并禁用按钮；
+     * 落定后归位。否则横幅会先消失、失败时又冒出来，看起来像随机闪烁。
+     */
+    it('resolve(local) 上传期间 resolving 为 true，结束后归位', async () => {
+      const store = usePrefsStore();
+      await flushAsync();
+      store.setTheme('dark');
+      await nextTick();
+      prefHttp.listUserPreferences.mockResolvedValue({ theme: 'light' });
+      await store.syncPreferences();
+      await flushAsync();
+
+      let release!: () => void;
+      prefHttp.batchSaveUserPreferences.mockImplementationOnce(
+        () =>
+          // 执行器体用花括号：赋值表达式会被当作返回值，触发 no-promise-executor-return
+          new Promise<void>(resolve => {
+            release = resolve;
+          })
+      );
+
+      const pending = store.resolvePreferenceConflict('local');
+      await nextTick();
+      expect(store.preferenceConflictResolving).toBe(true);
+      // 进行中重复点击不应再次提交
+      await store.resolvePreferenceConflict('local');
+      expect(prefHttp.batchSaveUserPreferences).toHaveBeenCalledTimes(1);
+
+      release();
+      await pending;
+      expect(store.preferenceConflictResolving).toBe(false);
+      expect(store.preferenceConflict).toBeNull();
+    });
   });
 });

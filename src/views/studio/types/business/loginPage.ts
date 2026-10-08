@@ -8,38 +8,37 @@
  *         components/panels/biz-configs/LoginPageConfigBlock.vue（设置面板回显）
  *
  * 约束：
- *   1. 字段口径对齐 _common/svc-login-settings 的 LoginTemplateConfig（系统当前版登录页），
- *      只剔除三项 —— backgroundImageUrl / illustrationUrl（整页背景与配图归画布背景层）、
- *      primaryColor（主题色跟随画布与全局主题，不做组件级覆盖）。
- *   2. 默认值必须是「系统当前版」登录页的真实默认值，不能随手写：
- *      设置面板与画布渲染共读本文件的 DEFAULT_LOGIN_PAGE_CONFIG，
- *      两处各写一份必然出现「拖进来一套文案、面板回显另一套」。
- *   3. 字段一律可选（渲染侧全部走 `?? 默认值` 兜底），
- *      这样老数据缺字段不会渲染出空白。
+ *   1. 本组件**只是一个登录框**（20261008 按需求收窄）：不含左侧品牌区（logo / 系统名 /
+ *      插画 / 波浪 / 标语），也不含卡片下方的页脚（版权与页脚链接）。
+ *      整页背景与配图归画布背景层，主题色跟随画布与全局主题。
+ *   2. 默认值必须是「系统当前版」登录框的真实默认值：设置面板与画布渲染共读本文件的
+ *      DEFAULT_LOGIN_PAGE_CONFIG，两处各写一份必然出现「拖进来一套文案、面板回显另一套」。
+ *   3. 字段一律可选（渲染侧全部走 `?? 默认值` 兜底），老数据缺字段不会渲染成空白。
  */
 
 import type { BusinessComponentConfig } from './index';
 
-/** 页脚链接项（登录页页脚可配多个链接） */
-export interface LoginPageFooterLink {
-  /** 链接显示文字 */
-  text: string;
-  /** 链接地址 */
-  link: string;
-}
+/**
+ * 登录框样式。
+ * 与「登录页面设置」（/svc/login-settings）的 7 套模板一一对应 ——
+ * 那边是整页模板（含左侧品牌区/整页背景），这里只取各自的**登录框视觉**：
+ * 卡片底色/圆角/阴影、输入框形态、按钮形态、第三方图标形态。
+ * 20261008-chenweihua
+ */
+export type LoginPageStyle = 'system' | 'default' | 'feishu' | 'modern' | 'darktech' | 'minimal' | 'gradient';
 
-/** 登录页面配置 */
+/** 登录页面配置（仅登录框范围内的可配置项） */
 export interface LoginPageConfig extends BusinessComponentConfig {
   type: 'loginPage';
-  /** logo 图片地址（空则用主色方块占位） */
-  logoUrl?: string;
-  /** logo 点击跳转链接 */
-  logoLink?: string;
-  /** 系统名称 */
-  systemName?: string;
-  /** 系统名称点击跳转链接 */
-  systemNameLink?: string;
-  /** 欢迎语（左侧标语 + 表单副标题前缀） */
+  /** 登录框样式（默认 system = 系统当前版） */
+  loginStyle?: LoginPageStyle;
+  /**
+   * 输入框之间的上下间距（px）。
+   * 默认 12，与原系统当前版手感的紧致度一致；0 表示贴合。
+   * 渲染侧与设置面板都会按 LOGIN_PAGE_FORM_GAP_MIN / MAX 夹紧，防止手填离谱值撑破卡片。
+   */
+  formGap?: number;
+  /** 欢迎语（表单副标题前缀：`{欢迎语}，请输入您的账户信息`） */
   welcomeText?: string;
   /** 用户名输入框占位文字 */
   usernamePlaceholder?: string;
@@ -61,35 +60,28 @@ export interface LoginPageConfig extends BusinessComponentConfig {
   thirdPartyTitle?: string;
   /** 微信登录启用 */
   wechatEnabled?: boolean;
-  /** 微信图标地址（空则用内置图标） */
-  wechatIcon?: string;
   /** 微信登录跳转链接 */
   wechatLink?: string;
   /** QQ 登录启用 */
   qqEnabled?: boolean;
-  /** QQ 图标地址（空则用内置图标） */
-  qqIcon?: string;
   /** QQ 登录跳转链接 */
   qqLink?: string;
   /** 微博登录启用 */
   weiboEnabled?: boolean;
-  /** 微博图标地址（空则用内置图标） */
-  weiboIcon?: string;
   /** 微博登录跳转链接 */
   weiboLink?: string;
-  /** 页脚文字 */
-  footerText?: string;
-  /** 页脚链接列表 */
-  footerLinks?: LoginPageFooterLink[];
 }
 
-/** 系统当前版登录页的默认配置（与 svc-login-settings 的 defaultConfigOfSystem 同值） */
+/** 输入框上下间距的默认值与可调范围（px）。设置面板与渲染侧共用，避免两处各写一份 */
+export const LOGIN_PAGE_FORM_GAP_DEFAULT = 12;
+export const LOGIN_PAGE_FORM_GAP_MIN = 0;
+export const LOGIN_PAGE_FORM_GAP_MAX = 40;
+
+/** 系统当前版登录框的默认配置（与 svc-login-settings 的 defaultConfigOfSystem 同值） */
 export const DEFAULT_LOGIN_PAGE_CONFIG: LoginPageConfig = {
   type: 'loginPage',
-  logoUrl: '',
-  logoLink: '/',
-  systemName: '思软OA办公系统',
-  systemNameLink: '/',
+  loginStyle: 'system',
+  formGap: LOGIN_PAGE_FORM_GAP_DEFAULT,
   welcomeText: '欢迎回来',
   usernamePlaceholder: '请输入用户名',
   passwordPlaceholder: '请输入密码',
@@ -101,18 +93,9 @@ export const DEFAULT_LOGIN_PAGE_CONFIG: LoginPageConfig = {
   registerLink: '/register',
   thirdPartyTitle: '其他登录方式',
   wechatEnabled: true,
-  wechatIcon: '',
   wechatLink: '#',
   qqEnabled: true,
-  qqIcon: '',
   qqLink: '#',
   weiboEnabled: false,
-  weiboIcon: '',
-  weiboLink: '#',
-  footerText: '© 2026 思软科技',
-  footerLinks: [
-    { text: '关于我们', link: '/about' },
-    { text: '联系我们', link: '/contact' },
-    { text: '帮助中心', link: '/help' }
-  ]
+  weiboLink: '#'
 };

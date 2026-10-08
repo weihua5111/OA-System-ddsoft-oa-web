@@ -6,11 +6,31 @@
  * 被依赖：index.vue（列表页）、composables/useDocumentSession.ts
  * 约束：请求层的失败可能是 Error、字符串或任意对象，直接渲染会得到 "[object Object]"，
  *       所以凡是「要把失败展示给用户」的地方都必须先过这里，不允许各处自己 instanceof 判断。
+ *
+ * 20261008-chenweihua：补「后端错误体是普通对象」这一档。
+ *   请求层把失败包成 `{ code, msg, data }` 这类普通对象（不是 Error 实例）是常态，
+ *   旧实现只认 Error/string，于是后端 500 的真实原因（如「字段 order_num 不存在」）
+ *   被替换成兜底文案「保存失败，改动仍保留在内存中」—— 用户只看到"失败"，
+ *   排查时无从下手。现在按 msg → message → data.msg → data.message 依次取。
  */
-
 export function toMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message) return error.message;
   if (typeof error === 'string' && error) return error;
+  if (error && typeof error === 'object') {
+    const rec = error as Record<string, unknown>;
+    for (const key of ['msg', 'message'] as const) {
+      const value = rec[key];
+      if (typeof value === 'string' && value) return value;
+    }
+    const data = rec.data;
+    if (data && typeof data === 'object') {
+      const inner = data as Record<string, unknown>;
+      for (const key of ['msg', 'message'] as const) {
+        const value = inner[key];
+        if (typeof value === 'string' && value) return value;
+      }
+    }
+  }
   return fallback;
 }
 

@@ -1,30 +1,35 @@
 <!--
-  2026-10-08 chenweihua
+  20261008-chenweihua
   LoginPageConfigBlock — 登录页面设置块（顶栏工具条「设置」弹窗内）。
 
-  意图：把「登录页面设置」（/svc/login-settings）里能改的东西原样搬过来，一屏改完。
-  刻意不做（综合设计工具本身已经能做，做进来会和画布能力打架）：
-    背景图 / 装饰插画 —— 归画布背景层；主题色 —— 跟随画布与全局主题。
+  意图：把「登录页面设置」（/svc/login-settings）里**登录框范围内**能改的东西搬过来，一屏改完。
+  按 20261008 的需求收窄，刻意不做：
+    整页背景图 / 装饰插画 —— 归画布背景层；
+    主题色 —— 跟随画布与全局主题；
+    左侧品牌区（logo / 系统名 / 它们的链接）与卡片下方页脚（版权 + 页脚链接）—— 本组件只做登录框。
 
-  依赖：types/business/loginPage（字段与默认值）、core/specific/imageUpload（logo 走统一附件口径）
+  依赖：types/business/loginPage（字段与默认值）
   被依赖：components/panels/BizSpecificPanel.vue（bizType === 'loginPage' 分支）
 
   约束：
     1. 只提交差异字段（emit('commit', patch)），整包合并交给 BizSpecificPanel。
-      字段值一律 `?? 默认值` 回显，拖进来没配过的组件也能显示真实文案。
-    2. 输入框全部用本地 ref + input 事件提交，不用 v-model 直绑 props：
-      props.config 是 store 里被整体替换的对象，直绑会在连击输入时丢字符。
-    3. 布局：config-row 行式（label 左 70px 右对齐），控件全部替换为 naive-ui
-      （NInput/NCheckbox/NButton）；根节点 .title-config（弹窗已改 display:block）。
+       字段值一律落回默认值回显，拖进来没配过的组件也能显示真实文案。
+    2. 根节点必须是 .bcfg-block：BizConfigDialog 的三列网格只认这个类。
+    3. 控件用原生 input + .bcfg-* 类（与同级 ConfigBlock 一致），不引 naive-ui ——
+       弹窗内的设置块统一走 config-block.css 这套，混入 NaiveUI 会出现两套间距与字号。
+    4. 输入框全部用本地 ref + input 事件提交，赋值写在模板里 ——
+       `<script setup>` 的 ref 在模板里会自动解包，把 ref 当参数传给辅助函数拿到的已是字符串，
+       回写本地态会静默失效（开发指南 §6.5 坑 1）。
 -->
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { NButton, NCheckbox, NInput } from 'naive-ui';
-import { StudioImageUploadFailure, uploadStudioImage } from '../../../core/specific/imageUpload';
 import {
   DEFAULT_LOGIN_PAGE_CONFIG,
+  LOGIN_PAGE_FORM_GAP_DEFAULT,
+  LOGIN_PAGE_FORM_GAP_MAX,
+  LOGIN_PAGE_FORM_GAP_MIN,
   type LoginPageConfig,
-  type LoginPageFooterLink
+  type LoginPageStyle
 } from '../../../types/business/loginPage';
 import type { BusinessComponentConfig } from '../../../types/business';
 
@@ -36,10 +41,58 @@ function cfg(): LoginPageConfig {
   return { ...DEFAULT_LOGIN_PAGE_CONFIG, ...(props.config as LoginPageConfig) };
 }
 
+/**
+ * 登录框样式选项。
+ * 与「登录页面设置」（/svc/login-settings）的 7 套模板同名同序，方便两边对照；
+ * 描述写的是**登录框内**的差异（那边模板还含左侧品牌区与整页背景，本组件没有）。
+ */
+const STYLE_OPTIONS: { value: LoginPageStyle; label: string; hint: string }[] = [
+  { value: 'system', label: '系统当前版', hint: '方角输入框 + 实心主色按钮' },
+  { value: 'default', label: '经典版', hint: '顶部彩色条 + 下划线输入框' },
+  { value: 'feishu', label: '飞书风', hint: '灰底标题栏 + 圆角输入框' },
+  { value: 'modern', label: '现代版', hint: '浅灰底 + 白底圆角输入框' },
+  { value: 'darktech', label: '京东风格版', hint: '红色页签条 + 小圆角 + 红按钮' },
+  { value: 'minimal', label: '极简白色版', hint: '纯白 + 只有下边线 + 近黑按钮' },
+  { value: 'gradient', label: '渐变玻璃版', hint: '浅紫渐变底 + 大圆角 + 紫按钮' }
+];
+
+// ---------- 样式选择 ----------
+const loginStyle = ref<LoginPageStyle>('system');
+
+function onStyleChange(value: LoginPageStyle) {
+  loginStyle.value = value;
+  commit({ loginStyle: value });
+}
+
+// ---------- 输入框间距 ----------
+const formGap = ref(LOGIN_PAGE_FORM_GAP_DEFAULT);
+
+/** 夹紧到合法区间：手填的数字框可能给负数或离谱值 */
+function clampFormGap(value: number): number {
+  if (!Number.isFinite(value)) return LOGIN_PAGE_FORM_GAP_DEFAULT;
+  return Math.min(LOGIN_PAGE_FORM_GAP_MAX, Math.max(LOGIN_PAGE_FORM_GAP_MIN, Math.round(value)));
+}
+
+function onFormGapInput(value: number) {
+  formGap.value = clampFormGap(value);
+  commit({ formGap: formGap.value });
+}
+
+/**
+ * 数字框只在 change 时提交：input 每次击键都提交会把「1」「12」这种中间态也写进文档，
+ * 撤销栈会被灌满无关记录。滑块则走 input，拖动过程就要看到实时效果。
+ */
+function onFormGapNumberInput(event: Event) {
+  const raw = Number((event.target as HTMLInputElement).value);
+  // 输入框允许暂时为空/不合法，仅回显，等 change 再落库
+  if (Number.isFinite(raw)) formGap.value = clampFormGap(raw);
+}
+
+function onFormGapNumberChange(event: Event) {
+  onFormGapInput(Number((event.target as HTMLInputElement).value));
+}
+
 // ---------- 文本类字段：本地态 + 外部变化同步 ----------
-const systemName = ref('');
-const logoLink = ref('');
-const systemNameLink = ref('');
 const welcomeText = ref('');
 const usernamePlaceholder = ref('');
 const passwordPlaceholder = ref('');
@@ -53,9 +106,6 @@ const thirdPartyTitle = ref('');
 const wechatLink = ref('');
 const qqLink = ref('');
 const weiboLink = ref('');
-const footerText = ref('');
-const logoUrl = ref('');
-const footerLinks = ref<LoginPageFooterLink[]>([]);
 // 开关也走本地态：模板里不能现算 cfg()，那样每次渲染都新建对象，响应式追踪不到
 const wechatEnabled = ref(false);
 const qqEnabled = ref(false);
@@ -66,19 +116,18 @@ const weiboEnabled = ref(false);
  *
  * 写值只能显式逐条写出：`STATE_REFS[key].value = val[key]` 这种表驱动写法 TS 不收
  * （各个 ref 是独立的 Ref<string> / Ref<boolean>，联合赋值通不过）；
- * 而纯手写 21 行 `?? 默认值` 又会把 ESLint complexity 顶到 24（上限 20）。
+ * 而纯手写十几行 `?? 默认值` 又会把 ESLint complexity 顶到上限。
  * 折中：取默认值的分支收进 `read`，赋值各归各位。
  */
 type LoginPageTextKey = Exclude<
   keyof LoginPageConfig,
-  'type' | 'wechatEnabled' | 'qqEnabled' | 'weiboEnabled' | 'footerLinks'
+  'type' | 'loginStyle' | 'formGap' | 'wechatEnabled' | 'qqEnabled' | 'weiboEnabled'
 >;
 
 function syncState(val: LoginPageConfig) {
   const read = (key: LoginPageTextKey): string => String(val[key] ?? DEFAULT_LOGIN_PAGE_CONFIG[key] ?? '');
-  systemName.value = read('systemName');
-  logoLink.value = read('logoLink');
-  systemNameLink.value = read('systemNameLink');
+  loginStyle.value = val.loginStyle ?? DEFAULT_LOGIN_PAGE_CONFIG.loginStyle ?? 'system';
+  formGap.value = clampFormGap(Number(val.formGap ?? DEFAULT_LOGIN_PAGE_CONFIG.formGap));
   welcomeText.value = read('welcomeText');
   usernamePlaceholder.value = read('usernamePlaceholder');
   passwordPlaceholder.value = read('passwordPlaceholder');
@@ -92,12 +141,9 @@ function syncState(val: LoginPageConfig) {
   wechatLink.value = read('wechatLink');
   qqLink.value = read('qqLink');
   weiboLink.value = read('weiboLink');
-  footerText.value = read('footerText');
-  logoUrl.value = read('logoUrl');
   wechatEnabled.value = val.wechatEnabled ?? false;
   qqEnabled.value = val.qqEnabled ?? false;
   weiboEnabled.value = val.weiboEnabled ?? false;
-  footerLinks.value = val.footerLinks?.map(item => ({ ...item })) ?? [];
 }
 
 // 立即同步一次初值，之后跟着配置变化走
@@ -114,17 +160,10 @@ function commit(patch: Record<string, unknown>) {
   emit('commit', patch);
 }
 
-/**
- * 文本字段就地提交：赋值与 commit 写在模板里（与 MenuConfigBlock 一致），
- * 不抽 `onText(ref, key, value)` 这种辅助函数 —— 模板里传 ref 会得到解包后的字符串，
- * 辅助函数拿不到 Ref 就改不了本地态，TS 也会报「string 不能赋给 { value: string }」。
- */
-
 // ---------- 开关 ----------
 /**
- * 开关的本地态直接挂在 key→ref 的映射上，不在模板里传 ref 本身：
- * `<script setup>` 的 ref 在模板里是自动解包的，传参时会得到布尔值而不是 Ref，
- * 靠传参回写本地态会静默失效。
+ * 开关的本地态挂在 key→ref 的映射上，不在模板里传 ref 本身：
+ * `<script setup>` 的 ref 在模板里是自动解包的，传参时会得到布尔值而不是 Ref。
  */
 const TOGGLE_REFS = {
   wechatEnabled,
@@ -136,422 +175,356 @@ function onToggle(key: keyof typeof TOGGLE_REFS, value: boolean) {
   TOGGLE_REFS[key].value = value;
   commit({ [key]: value });
 }
-
-// ---------- logo ----------
-const logoInputRef = ref<HTMLInputElement | null>(null);
-const logoHint = ref('');
-const logoUploading = ref(false);
-
-function pickLogo() {
-  logoInputRef.value?.click();
-}
-
-function mapUploadError(err: unknown): string {
-  const code = err instanceof StudioImageUploadFailure ? err.code : '';
-  if (code === 'size') return '图片过大（≤8MB）';
-  if (code === 'type') return '格式不支持，请用 PNG/JPG/GIF/WebP';
-  return '上传失败，请稍后重试';
-}
-
-async function onLogoFile(event: Event) {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  // 先清空再上传：不清空的话，同一个文件第二次选择不会再触发 change
-  input.value = '';
-  if (!file) return;
-  logoUploading.value = true;
-  logoHint.value = '上传中…';
-  try {
-    const url = await uploadStudioImage(file);
-    logoUrl.value = url;
-    commit({ logoUrl: url });
-    logoHint.value = '';
-  } catch (err) {
-    logoHint.value = mapUploadError(err);
-  } finally {
-    logoUploading.value = false;
-  }
-}
-
-function clearLogo() {
-  logoUrl.value = '';
-  logoHint.value = '';
-  commit({ logoUrl: '' });
-}
-
-// ---------- 页脚链接列表 ----------
-function onFooterLink(index: number, key: keyof LoginPageFooterLink, value: string) {
-  const next = footerLinks.value.map((item, i) => (i === index ? { ...item, [key]: value } : item));
-  footerLinks.value = next;
-  commit({ footerLinks: next });
-}
-
-function addFooterLink() {
-  const next = [...footerLinks.value, { text: '', link: '' }];
-  footerLinks.value = next;
-  commit({ footerLinks: next });
-}
-
-function removeFooterLink(index: number) {
-  const next = footerLinks.value.filter((_, i) => i !== index);
-  footerLinks.value = next;
-  commit({ footerLinks: next });
-}
 </script>
 
 <template>
-  <div class="title-config">
-    <!-- Logo -->
-    <div class="config-row">
-      <span class="config-label">Logo：</span>
-      <img v-if="logoUrl" :src="logoUrl" class="lpc-thumb" alt="" />
-      <input
-        ref="logoInputRef"
-        class="studio-sr-only"
-        type="file"
-        accept="image/png,image/jpeg,image/gif,image/webp"
-        @change="onLogoFile"
-      />
-      <NButton size="small" :loading="logoUploading" @click="pickLogo">
-        {{ logoUploading ? '上传中' : '上传图片' }}
-      </NButton>
-      <NButton v-if="logoUrl" size="small" text type="error" @click="clearLogo">清除</NButton>
-      <span v-if="logoHint" class="lpc-hint">{{ logoHint }}</span>
-    </div>
+  <div class="bcfg-block">
+    <h4 class="bcfg-block__title">登录页面</h4>
 
-    <!-- 系统名称 -->
-    <div class="config-row">
-      <span class="config-label">系统名称：</span>
-      <NInput
-        :value="systemName"
-        size="small"
-        placeholder="思软OA办公系统"
-        class="flex-1"
-        @update:value="
-          val => {
-            systemName = val;
-            commit({ systemName });
-          }
-        "
-      />
-    </div>
+    <div class="lpc-grid">
+      <!-- 样式选择放最前：它决定整块观感，先选样式再改文案 -->
+      <div class="bcfg-field bcfg-field--full">
+        <label class="bcfg-label">登录框样式</label>
+        <div class="lpc-styles">
+          <button
+            v-for="opt in STYLE_OPTIONS"
+            :key="opt.value"
+            type="button"
+            class="lpc-style"
+            :class="{ 'is-active': loginStyle === opt.value }"
+            :title="opt.hint"
+            @click="onStyleChange(opt.value)"
+          >
+            <span class="lpc-style__name">{{ opt.label }}</span>
+            <span class="lpc-style__hint">{{ opt.hint }}</span>
+          </button>
+        </div>
+      </div>
 
-    <!-- Logo 链接 -->
-    <div class="config-row">
-      <span class="config-label">Logo 链接：</span>
-      <NInput
-        :value="logoLink"
-        size="small"
-        placeholder="/"
-        class="flex-1"
-        @update:value="
-          val => {
-            logoLink = val;
-            commit({ logoLink });
-          }
-        "
-      />
-    </div>
+      <!-- 输入框间距：滑块拖动即预览，数字框精确输入 -->
+      <div class="bcfg-field">
+        <label class="bcfg-label">输入框上下间距</label>
+        <div class="lpc-gap">
+          <input
+            type="range"
+            class="lpc-gap__range"
+            :min="LOGIN_PAGE_FORM_GAP_MIN"
+            :max="LOGIN_PAGE_FORM_GAP_MAX"
+            :value="formGap"
+            @input="onFormGapInput(Number(($event.target as HTMLInputElement).value))"
+          />
+          <input
+            type="number"
+            class="bcfg-input lpc-gap__num"
+            :min="LOGIN_PAGE_FORM_GAP_MIN"
+            :max="LOGIN_PAGE_FORM_GAP_MAX"
+            :value="formGap"
+            @input="onFormGapNumberInput($event)"
+            @change="onFormGapNumberChange($event)"
+          />
+          <span class="bcfg-hint lpc-gap__unit">px</span>
+        </div>
+      </div>
 
-    <!-- 系统名链接 -->
-    <div class="config-row">
-      <span class="config-label">系统名链接：</span>
-      <NInput
-        :value="systemNameLink"
-        size="small"
-        placeholder="/"
-        class="flex-1"
-        @update:value="
-          val => {
-            systemNameLink = val;
-            commit({ systemNameLink });
-          }
-        "
-      />
-    </div>
-
-    <!-- 欢迎语 -->
-    <div class="config-row">
-      <span class="config-label">欢迎语：</span>
-      <NInput
-        :value="welcomeText"
-        size="small"
-        placeholder="欢迎回来"
-        class="flex-1"
-        @update:value="
-          val => {
-            welcomeText = val;
+      <div class="bcfg-field">
+        <label class="bcfg-label">欢迎语</label>
+        <input
+          type="text"
+          class="bcfg-input"
+          :value="welcomeText"
+          placeholder="欢迎回来"
+          @input="
+            welcomeText = ($event.target as HTMLInputElement).value;
             commit({ welcomeText });
-          }
-        "
-      />
-    </div>
+          "
+        />
+      </div>
 
-    <!-- 用户名占位文字 -->
-    <div class="config-row">
-      <span class="config-label">用户名占位：</span>
-      <NInput
-        :value="usernamePlaceholder"
-        size="small"
-        placeholder="请输入用户名"
-        class="flex-1"
-        @update:value="
-          val => {
-            usernamePlaceholder = val;
+      <div class="bcfg-field">
+        <label class="bcfg-label">用户名占位文字</label>
+        <input
+          type="text"
+          class="bcfg-input"
+          :value="usernamePlaceholder"
+          placeholder="请输入用户名"
+          @input="
+            usernamePlaceholder = ($event.target as HTMLInputElement).value;
             commit({ usernamePlaceholder });
-          }
-        "
-      />
-    </div>
+          "
+        />
+      </div>
 
-    <!-- 密码占位文字 -->
-    <div class="config-row">
-      <span class="config-label">密码占位：</span>
-      <NInput
-        :value="passwordPlaceholder"
-        size="small"
-        placeholder="请输入密码"
-        class="flex-1"
-        @update:value="
-          val => {
-            passwordPlaceholder = val;
+      <div class="bcfg-field">
+        <label class="bcfg-label">密码占位文字</label>
+        <input
+          type="text"
+          class="bcfg-input"
+          :value="passwordPlaceholder"
+          placeholder="请输入密码"
+          @input="
+            passwordPlaceholder = ($event.target as HTMLInputElement).value;
             commit({ passwordPlaceholder });
-          }
-        "
-      />
-    </div>
+          "
+        />
+      </div>
 
-    <!-- 登录按钮文字 -->
-    <div class="config-row">
-      <span class="config-label">登录按钮：</span>
-      <NInput
-        :value="loginButtonText"
-        size="small"
-        placeholder="登 录"
-        class="flex-1"
-        @update:value="
-          val => {
-            loginButtonText = val;
+      <div class="bcfg-field">
+        <label class="bcfg-label">登录按钮文字</label>
+        <input
+          type="text"
+          class="bcfg-input"
+          :value="loginButtonText"
+          placeholder="登 录"
+          @input="
+            loginButtonText = ($event.target as HTMLInputElement).value;
             commit({ loginButtonText });
-          }
-        "
-      />
-    </div>
+          "
+        />
+      </div>
 
-    <!-- 记住我文字 -->
-    <div class="config-row">
-      <span class="config-label">记住我：</span>
-      <NInput
-        :value="rememberMeText"
-        size="small"
-        placeholder="记住我"
-        class="flex-1"
-        @update:value="
-          val => {
-            rememberMeText = val;
+      <div class="bcfg-field">
+        <label class="bcfg-label">记住我文字</label>
+        <input
+          type="text"
+          class="bcfg-input"
+          :value="rememberMeText"
+          placeholder="记住我"
+          @input="
+            rememberMeText = ($event.target as HTMLInputElement).value;
             commit({ rememberMeText });
-          }
-        "
-      />
-    </div>
+          "
+        />
+      </div>
 
-    <!-- 忘记密码文字 -->
-    <div class="config-row">
-      <span class="config-label">忘记密码：</span>
-      <NInput
-        :value="forgetPasswordText"
-        size="small"
-        placeholder="忘记密码？"
-        class="flex-1"
-        @update:value="
-          val => {
-            forgetPasswordText = val;
+      <div class="bcfg-field">
+        <label class="bcfg-label">忘记密码文字</label>
+        <input
+          type="text"
+          class="bcfg-input"
+          :value="forgetPasswordText"
+          placeholder="忘记密码？"
+          @input="
+            forgetPasswordText = ($event.target as HTMLInputElement).value;
             commit({ forgetPasswordText });
-          }
-        "
-      />
-    </div>
+          "
+        />
+      </div>
 
-    <!-- 忘记密码链接 -->
-    <div class="config-row">
-      <span class="config-label">忘记密码链接：</span>
-      <NInput
-        :value="forgetPasswordLink"
-        size="small"
-        placeholder="留空则打开站内重置密码"
-        class="flex-1"
-        @update:value="
-          val => {
-            forgetPasswordLink = val;
+      <div class="bcfg-field">
+        <label class="bcfg-label">忘记密码链接</label>
+        <input
+          type="text"
+          class="bcfg-input"
+          :value="forgetPasswordLink"
+          placeholder="留空则打开站内重置密码"
+          @input="
+            forgetPasswordLink = ($event.target as HTMLInputElement).value;
             commit({ forgetPasswordLink });
-          }
-        "
-      />
-    </div>
+          "
+        />
+      </div>
 
-    <!-- 注册文字 -->
-    <div class="config-row">
-      <span class="config-label">注册文字：</span>
-      <NInput
-        :value="registerText"
-        size="small"
-        placeholder="注册账号"
-        class="flex-1"
-        @update:value="
-          val => {
-            registerText = val;
+      <div class="bcfg-field">
+        <label class="bcfg-label">注册文字</label>
+        <input
+          type="text"
+          class="bcfg-input"
+          :value="registerText"
+          placeholder="注册账号"
+          @input="
+            registerText = ($event.target as HTMLInputElement).value;
             commit({ registerText });
-          }
-        "
-      />
-    </div>
+          "
+        />
+      </div>
 
-    <!-- 注册链接 -->
-    <div class="config-row">
-      <span class="config-label">注册链接：</span>
-      <NInput
-        :value="registerLink"
-        size="small"
-        placeholder="/register"
-        class="flex-1"
-        @update:value="
-          val => {
-            registerLink = val;
+      <div class="bcfg-field">
+        <label class="bcfg-label">注册链接</label>
+        <input
+          type="text"
+          class="bcfg-input"
+          :value="registerLink"
+          placeholder="/register"
+          @input="
+            registerLink = ($event.target as HTMLInputElement).value;
             commit({ registerLink });
-          }
-        "
-      />
-    </div>
+          "
+        />
+      </div>
 
-    <!-- 其他登录方式标题 -->
-    <div class="config-row">
-      <span class="config-label">三方登录标题：</span>
-      <NInput
-        :value="thirdPartyTitle"
-        size="small"
-        placeholder="其他登录方式"
-        class="flex-1"
-        @update:value="
-          val => {
-            thirdPartyTitle = val;
+      <div class="bcfg-field">
+        <label class="bcfg-label">其他登录方式标题</label>
+        <input
+          type="text"
+          class="bcfg-input"
+          :value="thirdPartyTitle"
+          placeholder="其他登录方式"
+          @input="
+            thirdPartyTitle = ($event.target as HTMLInputElement).value;
             commit({ thirdPartyTitle });
-          }
-        "
-      />
-    </div>
+          "
+        />
+      </div>
 
-    <!-- 微信登录 -->
-    <div class="config-row">
-      <span class="config-label">微信登录：</span>
-      <NCheckbox :checked="wechatEnabled" size="small" @update:checked="val => onToggle('wechatEnabled', val)" />
-      <NInput
-        :value="wechatLink"
-        size="small"
-        placeholder="微信登录链接"
-        :disabled="!wechatEnabled"
-        class="flex-1"
-        @update:value="
-          val => {
-            wechatLink = val;
+      <div class="bcfg-field">
+        <label class="bcfg-check">
+          <input
+            type="checkbox"
+            :checked="wechatEnabled"
+            @change="onToggle('wechatEnabled', ($event.target as HTMLInputElement).checked)"
+          />
+          <span>微信登录</span>
+        </label>
+        <input
+          type="text"
+          class="bcfg-input"
+          :value="wechatLink"
+          placeholder="微信登录链接"
+          :disabled="!wechatEnabled"
+          @input="
+            wechatLink = ($event.target as HTMLInputElement).value;
             commit({ wechatLink });
-          }
-        "
-      />
-    </div>
+          "
+        />
+      </div>
 
-    <!-- QQ 登录 -->
-    <div class="config-row">
-      <span class="config-label">QQ 登录：</span>
-      <NCheckbox :checked="qqEnabled" size="small" @update:checked="val => onToggle('qqEnabled', val)" />
-      <NInput
-        :value="qqLink"
-        size="small"
-        placeholder="QQ 登录链接"
-        :disabled="!qqEnabled"
-        class="flex-1"
-        @update:value="
-          val => {
-            qqLink = val;
+      <div class="bcfg-field">
+        <label class="bcfg-check">
+          <input
+            type="checkbox"
+            :checked="qqEnabled"
+            @change="onToggle('qqEnabled', ($event.target as HTMLInputElement).checked)"
+          />
+          <span>QQ 登录</span>
+        </label>
+        <input
+          type="text"
+          class="bcfg-input"
+          :value="qqLink"
+          placeholder="QQ 登录链接"
+          :disabled="!qqEnabled"
+          @input="
+            qqLink = ($event.target as HTMLInputElement).value;
             commit({ qqLink });
-          }
-        "
-      />
-    </div>
+          "
+        />
+      </div>
 
-    <!-- 微博登录 -->
-    <div class="config-row">
-      <span class="config-label">微博登录：</span>
-      <NCheckbox :checked="weiboEnabled" size="small" @update:checked="val => onToggle('weiboEnabled', val)" />
-      <NInput
-        :value="weiboLink"
-        size="small"
-        placeholder="微博登录链接"
-        :disabled="!weiboEnabled"
-        class="flex-1"
-        @update:value="
-          val => {
-            weiboLink = val;
+      <div class="bcfg-field">
+        <label class="bcfg-check">
+          <input
+            type="checkbox"
+            :checked="weiboEnabled"
+            @change="onToggle('weiboEnabled', ($event.target as HTMLInputElement).checked)"
+          />
+          <span>微博登录</span>
+        </label>
+        <input
+          type="text"
+          class="bcfg-input"
+          :value="weiboLink"
+          placeholder="微博登录链接"
+          :disabled="!weiboEnabled"
+          @input="
+            weiboLink = ($event.target as HTMLInputElement).value;
             commit({ weiboLink });
-          }
-        "
-      />
-    </div>
-
-    <!-- 页脚文字 -->
-    <div class="config-row">
-      <span class="config-label">页脚文字：</span>
-      <NInput
-        :value="footerText"
-        size="small"
-        placeholder="© 2026 思软科技"
-        class="flex-1"
-        @update:value="
-          val => {
-            footerText = val;
-            commit({ footerText });
-          }
-        "
-      />
-    </div>
-
-    <!-- 页脚链接 -->
-    <div class="config-row">
-      <span class="config-label">页脚链接：</span>
-      <NButton size="small" @click="addFooterLink">+ 添加链接</NButton>
-    </div>
-    <div v-for="(link, index) in footerLinks" :key="index" class="config-row indent">
-      <span class="config-label"></span>
-      <NInput
-        :value="link.text"
-        size="small"
-        placeholder="链接文字"
-        class="flex-1"
-        @update:value="val => onFooterLink(index, 'text', val)"
-      />
-      <NInput
-        :value="link.link"
-        size="small"
-        placeholder="链接地址"
-        class="flex-1"
-        @update:value="val => onFooterLink(index, 'link', val)"
-      />
-      <NButton size="small" text type="error" @click="removeFooterLink(index)">删除</NButton>
+          "
+        />
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.lpc-thumb {
-  width: 40px;
-  height: 40px;
-  object-fit: contain;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
+/*
+  block 自身的栅格：外层 .biz-dialog--grid 只把整个 .bcfg-block 当成 grid 容器（不是 grid item），
+  所以块内不会自动分列 —— 必须自己再起一层栅格，否则十几个字段会一条直线排下来。
+*/
+.lpc-grid {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  align-content: start;
 }
 
-.lpc-hint {
-  font-size: 12px;
+.lpc-grid :deep(.bcfg-field) {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+/* 样式选择器：7 个卡片一屏排开，选中态用主色描边 */
+.lpc-styles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.lpc-style {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  text-align: left;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  cursor: pointer;
+  outline: none;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.lpc-style:hover {
+  border-color: #93c5fd;
+}
+
+.lpc-style.is-active {
+  background: #eff6ff;
+  border-color: #2563eb;
+}
+
+.lpc-style__name {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1f2937;
+}
+
+.lpc-style.is-active .lpc-style__name {
+  color: #2563eb;
+}
+
+.lpc-style__hint {
+  font-size: 11px;
+  line-height: 1.3;
   color: #9ca3af;
-  margin-left: 4px;
+}
+
+/* 间距控件：滑块吃满剩余宽度，数字框固定窄宽 */
+.lpc-gap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lpc-gap__range {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  cursor: pointer;
+  accent-color: #2563eb;
+}
+
+.lpc-gap__num {
+  flex: none;
+  width: 68px;
+  margin-top: 0;
+  text-align: center;
+}
+
+.lpc-gap__unit {
+  flex: none;
+  margin-top: 0;
 }
 </style>

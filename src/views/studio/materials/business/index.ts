@@ -676,15 +676,15 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     category: 'biz',
     defaultSize: { width: 300, height: 250 }
   },
-  // 20261008-chenweihua：登录页面。整页版式（系统当前版），默认按 1440×900 铺满一屏，
-  // 拖进来就是可直接编辑的登录页；设置项见 config-block LoginPageConfigBlock。
+  // 20261008-chenweihua：登录页面。只做登录框本身（无左侧品牌区、无页脚），
+  // 默认 460×620 是一个登录卡片放得开的尺寸；拖进来就能直接看效果、改文案。
   {
     key: 'biz.loginPage',
     label: '登录页面',
     icon: 'i-lucide-log-in',
     type: 'loginPage',
     category: 'biz',
-    defaultSize: { width: 1440, height: 900 },
+    defaultSize: { width: 460, height: 620 },
     config: { ...DEFAULT_LOGIN_PAGE_CONFIG }
   }
 ];

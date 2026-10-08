@@ -23,20 +23,56 @@ import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { localStg } from '@/utils/storage';
 import { saveLoginData } from '@/utils/sso';
 import { $t } from '@/locales';
-import type { LoginTemplateConfig } from '@/views/_common/svc-login-settings/types';
 import EulaAgreement from '@/components/EulaAgreement/index.vue';
 import { useEulaAgreement } from '@/components/EulaAgreement/useEulaAgreement';
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  interactive: true
+});
 
 const route = useRoute();
 
 // 「记住我」只保存账号，不再把密码写入 localStorage。
 // 原先的 AES 加密密钥随前端产物一起发布，加密对本地读取与 XSS 都不构成真实防护。
 
+/**
+ * 20261008-陈伟华
+ * 本组件真正消费的配置字段。
+ *
+ * 不用整个 LoginTemplateConfig 当入参类型：综合设计工具的「登录页面」组件刻意不带
+ * 背景图 / 装饰插画 / 主题色 / templateId（那些归画布背景层与全局主题），
+ * 传进来必然缺字段。按「实际读到的字段」声明，两种调用方都天然兼容，
+ * 也让这份契约一眼能看出表单到底受哪些配置控制。
+ */
+interface PwdLoginConfig {
+  welcomeText?: string;
+  systemName?: string;
+  usernamePlaceholder?: string;
+  passwordPlaceholder?: string;
+  rememberMeText?: string;
+  forgetPasswordText?: string;
+  forgetPasswordLink?: string;
+  loginButtonText?: string;
+  registerText?: string;
+  thirdPartyTitle?: string;
+  wechatEnabled?: boolean;
+  wechatIcon?: string;
+  qqEnabled?: boolean;
+  qqIcon?: string;
+  weiboEnabled?: boolean;
+  weiboIcon?: string;
+}
+
 interface Props {
-  loginConfig?: LoginTemplateConfig | null;
+  loginConfig?: PwdLoginConfig | null;
   hideTitle?: boolean; // 隐藏标题，由外层模板自己控制标题显示
+  /**
+   * 20261008-陈伟华：是否可交互。
+   * 综合设计工具的画布编辑态把这个表单当设计对象渲染，既不该让输入框抢走节点拖拽，
+   * 也不该为每个画布实例去后端要验证码与租户列表 —— 那些请求在编辑态纯属浪费。
+   * 不传时保持 true，真实登录页行为一字不变。
+   */
+  interactive?: boolean;
 }
 
 defineOptions({
@@ -102,6 +138,8 @@ const hasThirdPartyLogin = computed(() => {
 });
 
 async function handleFetchTenantList() {
+  // 编辑态（画布设计对象）不拉租户列表：拿不到数据也不会渲染租户下拉，白打一次接口
+  if (!props.interactive) return;
   startTenantLoading();
   const { data, error } = await fetchTenantList();
   if (error) return;
@@ -181,6 +219,8 @@ async function handleSubmit() {
 }
 
 async function handleFetchCaptchaCode() {
+  // 编辑态（画布设计对象）不取验证码：每个画布实例都拉一次会把后端验证码接口打满
+  if (!props.interactive) return;
   // 20260909-陈伟华-验证码刷新时立即释放登录按钮的 loading 状态
   endLocalLoginLoading();
   // 20260511-陈伟华-停止之前的倒计时

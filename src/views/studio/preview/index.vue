@@ -4,10 +4,12 @@
  *
  * - 页面永久链：/studio/preview/:projectId/:pageId
  * - 排版读页级 preview（全屏/居中/定宽高）
- * - 画布固定按 100% 显示（zoom=1）：不做等比 fit，所见即设计稿真实尺寸
+ * - 画布整张完整可见：放得下时 1:1（100%），放不下时等比缩小到刚好容下（contain）。
+ *   编辑器自己的缩放值与预览无关，详见 applyPreviewViewport
  *
  * 20260922-chenweihua（P1-T27-01）/ 20260923 纯画布 + 永久页链 + 预览设置
  * / 20261002 视口固定 100%（详见 applyPreviewViewport）
+ * / 20261008 改为 contain 缩放：修「画布大于窗口时预览只能看到中间一块」
  * 依赖：usePreviewSession、usePresentMode、usePrototypeRuntime、previewSettings、CanvasDom readonly
  * 被依赖：customRoutes studio_preview
  */
@@ -179,30 +181,49 @@ const frameEl = ref<HTMLElement | null>(null);
 let frameRo: ResizeObserver | null = null;
 
 /**
- * 预览视口：固定按画布 100% 显示（zoom = 1），不缩放、不读 page.view。
+ * 预览视口：把整张画布完整摆进画框 —— 能放下就保持 1:1（100%），放不下才等比缩小到刚好容下。
  *
- * 为什么固定 100%：预览要的是设计稿 1:1 的真实观感 —— 字号、描边、间距就该是属性面板里填的那个数。
- * 早先按画框等比 fit，画布一被缩放，这些值全部跟着缩：同一份设计在不同分辨率的屏幕上看起来不一样，
- * 也和编辑器里的数值对不上。所以这里不看 contentMode、不做 fit，一律 zoom=1，只把画布摆到画框中间
- * （画布比画框大时上下左右均匀溢出，由画框裁切）。
+ * 为什么这么定（20261008-chenweihua 按需求调整）：
+ *   预览要的是「编辑时看到的整张画布」，编辑器的缩放值是多少与预览无关。
+ *   旧实现一律 zoom=1 且把画布居中，画布比窗口大时四周溢出、被画框裁掉 ——
+ *   用户只能看到画布正中一小块，观感与编辑器差得很远（就是「预览只显示中间一点」的成因）。
+ *   现在改成 contain：视觉总缩放 = min(1, 画框宽/画布宽, 画框高/画布高)。
+ *   取 min(1, …) 而不是纯 fit，是为了保住「画布放得下时就是 1:1 真实尺寸」这条：
+ *   字号、描边、间距仍然等于属性面板里填的数，只是画布过大时不再裁切。
  *
- * writeBack:false：预览只是只读展示，它这份 100% 居中的摆位不该被当成编辑器的视图——
+ *   上一版注释里"不做 fit"的取舍仍然有效 —— 它防的是「同一份设计在不同分辨率屏幕上
+ *   被拉伸得不一样」。这里只在小窗口下等比缩小以保证完整可见，大窗口下不做任何放大，
+ *   不会把设计放大到失真。
+ *
+ * writeBack:false：预览只是只读展示，它这份摆位不该被当成编辑器的视图——
  * 既不入 page.view，也不写后台 view_session，否则下次打开编辑器会被预览页的摆位顶掉。
  * 20261002-chenweihua / 20261006 去掉 persist 选项、补 writeBack
+ * 20261008-chenweihua 加 contain 缩放（保证整张画布可见）
  */
 function applyPreviewViewport() {
   if (loading.value || errorText.value || !docStore.doc) return;
   const el = frameEl.value;
-  const w = el?.clientWidth ?? 0;
-  const h = el?.clientHeight ?? 0;
-  if (w <= 0 || h <= 0) return;
-  viewport.setSize({ width: w, height: h });
-  // 坐标系：screen = world * zoom + (x, y)；zoom=1 时居中即偏移半屏差
+  const frameW = el?.clientWidth ?? 0;
+  const frameH = el?.clientHeight ?? 0;
+  if (frameW <= 0 || frameH <= 0) return;
+
+  // 画布逻辑尺寸与 CanvasDom 同源（doc.width/height），保证两边算的是同一张画布
+  const cw = docStore.doc.width;
+  const ch = docStore.doc.height;
+  const zoom = cw > 0 && ch > 0 ? Math.min(1, frameW / cw, frameH / ch) : 1;
+
+  // 尺寸没变就不重复写：setSize 是普通赋值，但重复写没有意义，省掉一次无谓的响应式触发
+  const cur = viewport.size;
+  if (cur.width !== frameW || cur.height !== frameH) {
+    viewport.setSize({ width: frameW, height: frameH });
+  }
+
+  // 坐标系：screen = world * zoom + (x, y)；居中等价于「画框半宽减画布缩放后半宽」
   viewport.apply(
     {
-      x: (w - docStore.doc.width) / 2,
-      y: (h - docStore.doc.height) / 2,
-      zoom: 1
+      x: (frameW - cw * zoom) / 2,
+      y: (frameH - ch * zoom) / 2,
+      zoom
     },
     { writeBack: false }
   );

@@ -724,6 +724,9 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
   /** 偏好同步冲突（文档 35 §8.1）；null 表示无冲突 */
   const preferenceConflict = ref<PreferenceConflict | null>(null);
 
+  /** 「保留本机并上传」正在进行：横幅据此显示上传中并禁用按钮，避免重复提交 */
+  const preferenceConflictResolving = ref(false);
+
   /**
    * 立即把当前主题、编辑器偏好与最近使用列表整体写后台
    * （文档 35 §4.2 退出本地草稿的偏好补推、§8.1「保留本机」的上传动作共用）。
@@ -758,12 +761,18 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
    * 解决偏好冲突（文档 35 §8.1）：
    * 'local' 保留本机值并立即整体上推（强迫后台跟随本机）；
    * 'remote' 采纳后台值（applyingRemote 抑制回写 —— 值本来就来自后台）。
-   * 20260930-chenweihua
+   *
+   * 20261008-chenweihua 修两个体感问题：
+   *   1. 'local' 原先 `void flush(...)` 一把梭：不 await、不提示，后台写失败也无声无息，
+   *      横幅消失得像成功了，刷新后草稿仍在 → 横幅又弹出来，用户以为「点了没用」。
+   *      现在等上传落定：成功才清冲突并提示；失败保留横幅 + 报错，让用户能重试。
+   *   2. 上传期间保留冲突态，并置 resolving 供横幅显示「上传中…」，
+   *      否则横幅会先消失、过一会儿又冒出来（失败时），看起来像随机闪烁。
    */
-  function resolvePreferenceConflict(choice: 'local' | 'remote'): void {
+  async function resolvePreferenceConflict(choice: 'local' | 'remote'): Promise<void> {
     const conflict = preferenceConflict.value;
-    if (!conflict) return;
-    preferenceConflict.value = null;
+    if (!conflict || preferenceConflictResolving.value) return;
+
     if (choice === 'remote') {
       if (conflict.theme) {
         lastAppliedTheme = conflict.theme;
@@ -776,10 +785,24 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
       markRemoteAck();
       // 已明确采纳后台值：本机草稿弃用，清除后下次启动不会再当未同步变更
       clearDraft();
-    } else {
-      // 记成「刚变更过」再上推：flush 即使失败，下次同步/退出草稿也会补推
-      markLocalChange();
-      void flushPreferencesToBackend();
+      preferenceConflict.value = null;
+      return;
+    }
+
+    // 保留本机：等整体上推真正落定再收横幅（flush 成功内部会 clearDraft）
+    preferenceConflictResolving.value = true;
+    // 记成「刚变更过」再上推：flush 即使失败，下次同步/退出草稿也会补推
+    markLocalChange();
+    try {
+      const ok = await flushPreferencesToBackend();
+      if (ok) {
+        preferenceConflict.value = null;
+        window.$message?.success('已保留本机设置并同步到后台');
+      } else {
+        window.$message?.error('上传失败，本机设置仍保留；后台恢复后重试即可同步');
+      }
+    } finally {
+      preferenceConflictResolving.value = false;
     }
   }
 
@@ -953,6 +976,7 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     pushRecentCommand,
     syncPreferences,
     preferenceConflict,
+    preferenceConflictResolving,
     flushPreferencesToBackend,
     resolvePreferenceConflict
   };
