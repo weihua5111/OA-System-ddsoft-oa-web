@@ -119,11 +119,26 @@ export async function verifyToken(token: string): Promise<SSOResult> {
  * 以兼容 Spring Boot 参数绑定，修复 500 Internal Server Error。
  * @param token JWT Token
  */
+/**
+ * 20260325-陈伟华-SSO 登出接口
+ * 说明：通知 SSO Center 当前 token 已失效（可选，服务端可主动失效 token）
+ * 20261008-chenweihua：后端 @RequestParam 接收表单参数，前端改传 URLSearchParams
+ * 以兼容 Spring Boot 参数绑定，修复 500 Internal Server Error。
+ * 20261008-chenweihua：开发模式下 /sso/api 被 Vite proxy 转发到 SSO Center（9000），
+ * 但 logout 接口实际在后端服务（8083）的 SsoAuthController 中。
+ * 改用 /api/sso/logout，通过 /api/sso proxy 规则 rewrite 为 /sso/api/logout 并转发到 backendHost。
+ * @param token JWT Token
+ */
 export async function ssoLogout(token: string): Promise<void> {
   try {
     const params = new URLSearchParams();
     params.append('token', token);
-    const response = await fetch(`${getSSOApiBase()}/logout`, {
+    // 20261008-chenweihua：开发模式下 /sso/api 被 Vite proxy 转发到 SSO Center（9000），
+    // 但 logout 接口实际在后端服务（8083）的 SsoAuthController 中。
+    // 使用 /dev-api 代理路径（rewrite 后变成 /sso/api/logout）转发到 backendHost。
+    // 生产模式：继续使用 SSO Center 真实地址。
+    const logoutUrl = import.meta.env.DEV ? '/dev-api/sso/api/logout' : `${getSSOApiBase()}/logout`;
+    const response = await fetch(logoutUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
