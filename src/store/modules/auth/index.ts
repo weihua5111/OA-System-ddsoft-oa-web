@@ -157,11 +157,22 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
   async function logout() {
     const currentToken = token.value || getToken() || '';
 
+    // 20261008-chenweihua：先通知后端清除 refresh cookie，再清前端。
+    // 令牌内存化后，每次导航都会用 refresh cookie 静默续期；
+    // 若不清除 cookie，点击浏览器返回按钮时守卫会重新换发 token，导致"退出后仍登录"。
+    try {
+      await fetchLogout();
+    } catch {
+      // 后端登出失败不影响本地登出流程
+    }
+
     // 20260325-陈伟华-【统一登出】写入登出时间戳（通知其他 Tab）
     localStorage.setItem(SSO_LOGOUT_KEY, String(Date.now()));
 
     // 20260325-陈伟华-【统一登出】立即清除存储（同步执行，确保其他 Tab 能立即感知）
     clearAuthStorage();
+    // 20261008-chenweihua：同步清空 ref，触发响应式更新，避免路由守卫读到旧 token
+    token.value = '';
 
     // 20260325-陈伟华-异步通知 SSO Center（不阻塞本地登出流程）
     // 即使请求失败，本地登出也已完成，用户体验不受影响

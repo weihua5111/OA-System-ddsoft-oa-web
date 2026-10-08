@@ -121,9 +121,12 @@ export function fetchSessionLogin(params: LoginParams) {
 }
 
 /**
- * 退出登录
+ * 退出登录（会话层接口，调用 /logout）
+ * 20261008-chenweihua：为避免与 auth.ts 的 fetchLogout 命名冲突，
+ * 聚合到 @/service/api/index.ts 时统一用 auth.ts 的 fetchLogout。
+ * 若需独立使用本接口，请直接从 session.ts 导入 fetchSessionLogout。
  */
-export function fetchLogout(params?: LogoutParams) {
+export function fetchSessionLogout(params?: LogoutParams) {
   return request<void>({
     url: '/logout',
     method: 'post',

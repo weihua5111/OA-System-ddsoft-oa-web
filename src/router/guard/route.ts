@@ -315,7 +315,8 @@ export function createRouteGuard(router: Router) {
     }
 
     // 刷新页面后内存里的 token 已丢失，先用 refresh cookie 静默换一个
-    if (!getToken()) {
+    // 20261008-chenweihua：导航到登录页时不静默续期，避免登出后被路由守卫拉回工作台
+    if (to.name !== 'login' && !getToken()) {
       await ensureSessionToken();
     }
     restoreSSOUserInfo();
