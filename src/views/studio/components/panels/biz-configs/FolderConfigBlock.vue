@@ -8,9 +8,10 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { NButton, NInput, NInputNumber, NRadio, NRadioGroup, NSelect } from 'naive-ui';
+import { mockFolderList } from '@/views/design/mocks/businessContainer';
 import type { BusinessComponentConfig } from '../../../types/business';
 
-type FileItemLike = { id?: string; name?: string; size?: number; url?: string };
+type FileItemLike = { id?: string; name?: string; size?: number; url?: string; type?: 'folder' | 'file' };
 
 type FolderLike = {
   source?: 'api' | 'local';
@@ -21,6 +22,7 @@ type FolderLike = {
     items?: FileItemLike[];
   }>;
   layout?: { columns?: number; rows?: number; gap?: number };
+  folderIds?: string[];
 };
 
 const props = defineProps<{
@@ -37,12 +39,15 @@ const source = ref<'api' | 'local'>(cfg().source ?? 'local');
 const folders = ref<NonNullable<FolderLike['localFolders']>>(structuredClone(cfg().localFolders ?? []));
 const columns = ref(cfg().layout?.columns ?? 3);
 const rows = ref(cfg().layout?.rows ?? 4);
+const folderIds = ref<string[]>(cfg().folderIds ?? []);
+const folderOptions = mockFolderList.map(f => ({ label: f.name, value: f.id }));
 
 watch(cfg, val => {
   source.value = val.source ?? 'local';
   folders.value = structuredClone(val.localFolders ?? []);
   columns.value = val.layout?.columns ?? 3;
   rows.value = val.layout?.rows ?? 4;
+  folderIds.value = val.folderIds ?? [];
 });
 
 function commit(patch: Record<string, unknown>) {
@@ -59,7 +64,12 @@ function onSource(val: 'api' | 'local') {
 }
 
 function addFolder() {
-  folders.value.push({ id: genId(), name: `一级文件夹${folders.value.length + 1}`, items: [] });
+  folders.value.push({
+    id: genId(),
+    name: `一级文件夹${folders.value.length + 1}`,
+    secondaryFolderName: '',
+    items: []
+  });
   emitFolders();
 }
 
@@ -85,7 +95,13 @@ async function onFileUpload(e: Event, i: number) {
     const { uploadDesignAsset } = await import('@/views/design/api/file');
     const uploaded = await Promise.all(
       Array.from(files, file =>
-        uploadDesignAsset(file).then(url => ({ id: genId(), name: file.name, size: file.size, url }))
+        uploadDesignAsset(file).then(url => ({
+          id: genId(),
+          name: file.name,
+          size: file.size,
+          url,
+          type: 'file' as const
+        }))
       )
     );
     folders.value[i].items?.push(...uploaded);
@@ -146,6 +162,8 @@ function emitLayout() {
       <div class="config-row">
         <span class="config-label">选择文件夹：</span>
         <NSelect
+          :value="folderIds"
+          :options="folderOptions"
           placeholder="选择文件夹(可多选)"
           size="small"
           class="flex-1"
@@ -197,7 +215,7 @@ function emitLayout() {
       <!-- 已上传文件列表 -->
       <div v-if="folders.some(f => f.items && f.items.length > 0)" class="uploaded-files">
         <div class="section-title">已上传文件</div>
-        <div v-for="folder in folders" :key="folder.id" class="folder-files">
+        <div v-for="(folder, folderIndex) in folders" :key="folder.id" class="folder-files">
           <template v-if="folder.items && folder.items.length > 0">
             <div class="folder-path">
               {{ folder.name || '未命名文件夹' }}
@@ -210,7 +228,7 @@ function emitLayout() {
               <div v-for="(item, fi) in folder.items" :key="item.id" class="file-item">
                 <span class="file-icon">{{ item.type === 'folder' ? '📁' : '📄' }}</span>
                 <span class="file-name">{{ item.name }}</span>
-                <NButton type="error" size="small" text @click="removeFile(fi, fi)">✕</NButton>
+                <NButton type="error" size="small" text @click="removeFile(folderIndex, fi)">✕</NButton>
               </div>
             </div>
           </template>

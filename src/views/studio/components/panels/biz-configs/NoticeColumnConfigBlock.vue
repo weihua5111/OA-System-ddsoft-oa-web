@@ -57,7 +57,8 @@ async function syncNotices(id: string | number) {
 
 function onCarousel(val: string | number | null) {
   if (val === null || val === undefined || val === '') {
-    emit('commit', { noticeCarouselId: null });
+    // 清空轮播图时同步清空已同步的公告列表，避免残留渲染
+    emit('commit', { noticeCarouselId: null, notices: [] });
     return;
   }
   emit('commit', { noticeCarouselId: val });

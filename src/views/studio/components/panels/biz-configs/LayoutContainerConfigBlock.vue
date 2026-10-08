@@ -124,7 +124,7 @@ function resolveIndicator(layout: 'left' | 'top', cur?: string | null): string {
 }
 
 /* ---------------- 顶层字段 ---------------- */
-const menuLayout = ref<'left' | 'top'>((cfg().menuLayout === 'top' ? 'top' : 'left') as any);
+const menuLayout = ref<'left' | 'top'>((cfg().menuLayout === 'left' ? 'left' : 'top') as any);
 const menuId = ref(String(cfg().menuId ?? ''));
 const menuName = ref(String(cfg().menuName ?? ''));
 const mainOpenMode = ref<'auto' | 'iframe' | 'designPage'>((cfg().mainOpenMode || 'auto') as any);
@@ -280,7 +280,7 @@ watch(cfg, syncAll, { deep: true });
 function syncAll() {
   const c = cfg();
   const n = c.navMenu ?? {};
-  menuLayout.value = (c.menuLayout === 'top' ? 'top' : 'left') as any;
+  menuLayout.value = (c.menuLayout === 'left' ? 'left' : 'top') as any;
   menuId.value = String(c.menuId ?? '');
   menuName.value = String(c.menuName ?? '');
   mainOpenMode.value = (c.mainOpenMode || 'auto') as any;

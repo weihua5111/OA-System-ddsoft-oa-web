@@ -55,9 +55,9 @@ type ArticleListLike = {
 const cfg = () => props.config as unknown as ArticleListLike;
 
 const filters = ref<FilterRow[]>(structuredClone(cfg().filters ?? []));
-const showDivider = ref(cfg().showDivider ?? false);
-const dividerStyle = ref(cfg().dividerStyle ?? 'solid');
-const dividerColor = ref(cfg().dividerColor ?? '#e5e7eb');
+const showDivider = ref(cfg().showDivider ?? true);
+const dividerStyle = ref(cfg().dividerStyle ?? 'dashed');
+const dividerColor = ref(cfg().dividerColor ?? '#f0f0f0');
 const dividerWidth = ref(cfg().dividerWidth ?? 1);
 const pageSize = ref(cfg().pageSize ?? 10);
 
@@ -69,9 +69,9 @@ if (filters.value.length === 0) {
 
 watch(cfg, val => {
   filters.value = structuredClone(val.filters ?? []);
-  showDivider.value = val.showDivider ?? false;
-  dividerStyle.value = val.dividerStyle ?? 'solid';
-  dividerColor.value = val.dividerColor ?? '#e5e7eb';
+  showDivider.value = val.showDivider ?? true;
+  dividerStyle.value = val.dividerStyle ?? 'dashed';
+  dividerColor.value = val.dividerColor ?? '#f0f0f0';
   dividerWidth.value = val.dividerWidth ?? 1;
   pageSize.value = val.pageSize ?? 10;
   if (filters.value.length === 0) {

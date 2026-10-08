@@ -121,7 +121,7 @@ function patchFooterSupportLink(idx: number, field: string, value: string) {
 function addFooterLink(kind: 'quick' | 'support') {
   const listKey = kind === 'quick' ? 'quickLinks' : 'supportLinks';
   const next = {
-    quick: { label: '新快捷入口', anchor: '' },
+    quick: { label: '新快捷入口', anchor: 'hot', url: '' },
     support: { label: '新支持链接', url: '' }
   }[kind];
   emit('commit', {
@@ -719,6 +719,13 @@ async function onBgFile(ev: Event) {
           ]"
           class="bst-anchor-select"
           @update:value="v => patchFooterQuickLink(idx, 'anchor', v)"
+        />
+        <NInput
+          :value="link.url ?? ''"
+          size="small"
+          placeholder="URL（有 URL 优先外链）"
+          class="flex-1"
+          @update:value="v => patchFooterQuickLink(idx, 'url', v)"
         />
         <NButton
           size="small"

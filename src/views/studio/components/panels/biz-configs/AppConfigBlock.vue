@@ -7,8 +7,9 @@
   自定义应用列表改用原生 div 列表（不用 ElTable）。
 -->
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { NButton, NInput, NInputNumber, NRadio, NRadioGroup, NSelect } from 'naive-ui';
+import { getAppsByCategory, mockAppCategories } from '@/views/design/mocks/businessContainer';
 import type { BusinessComponentConfig } from '../../../types/business';
 
 type AppItemLike = {
@@ -29,6 +30,8 @@ type AppLike = {
   cols?: number;
   apps?: AppItemLike[];
   customApps?: AppItemLike[];
+  categoryIds?: string[];
+  appIds?: string[];
 };
 
 const props = defineProps<{
@@ -45,12 +48,18 @@ const source = ref<'api' | 'custom'>(cfg().source ?? 'custom');
 const styleId = ref(cfg().styleId ?? (cfg().style === 'icon-left' ? 'style2' : 'style1'));
 const itemsPerRow = ref(cfg().itemsPerRow ?? cfg().cols ?? 5);
 const apps = ref<AppItemLike[]>(structuredClone(cfg().apps ?? cfg().customApps ?? []));
+const categoryIds = ref<string[]>(cfg().categoryIds ?? []);
+const appIds = ref<string[]>(cfg().appIds ?? []);
+const categoryOptions = mockAppCategories.map(c => ({ label: c.name, value: c.id }));
+const appOptions = computed(() => getAppsByCategory(categoryIds.value).map(a => ({ label: a.name, value: a.id })));
 
 watch(cfg, val => {
   source.value = val.source ?? 'custom';
   styleId.value = val.styleId ?? (val.style === 'icon-left' ? 'style2' : 'style1');
   itemsPerRow.value = val.itemsPerRow ?? val.cols ?? 5;
   apps.value = structuredClone(val.apps ?? val.customApps ?? []);
+  categoryIds.value = val.categoryIds ?? [];
+  appIds.value = val.appIds ?? [];
 });
 
 function commit(patch: Record<string, unknown>) {
@@ -63,7 +72,17 @@ function genId(): string {
 
 function onSource(val: 'api' | 'custom') {
   source.value = val;
-  commit({ source: val });
+  commit({ source: val, categoryIds: [...categoryIds.value], appIds: [...appIds.value] });
+}
+
+function onCategoryIds(val: string[]) {
+  categoryIds.value = val;
+  commit({ categoryIds: [...val] });
+}
+
+function onAppIds(val: string[]) {
+  appIds.value = val;
+  commit({ appIds: [...val] });
 }
 
 function onStyle(val: string) {
@@ -78,7 +97,7 @@ function onItemsPerRow(val: number | null) {
 }
 
 function addApp() {
-  apps.value.push({ id: genId(), name: '', link: '', openMode: 'new', category: '', description: '' });
+  apps.value.push({ id: genId(), icon: '', name: '', link: '', openMode: 'current', category: '', description: '' });
   emitApps();
 }
 
@@ -183,6 +202,35 @@ const openModeOptions = [
       />
       <span class="unit">个应用</span>
     </div>
+
+    <!-- 接口应用时显示 -->
+    <template v-if="source === 'api'">
+      <div class="config-row">
+        <NSelect
+          :value="categoryIds"
+          :options="categoryOptions"
+          placeholder="选择应用分类(可多选)"
+          size="small"
+          class="flex-1"
+          multiple
+          @update:value="onCategoryIds"
+        />
+      </div>
+
+      <div class="config-row">
+        <span class="config-label">选择应用：</span>
+        <NSelect
+          :value="appIds"
+          :options="appOptions"
+          placeholder="请选择"
+          size="small"
+          class="flex-1"
+          multiple
+          filterable
+          @update:value="onAppIds"
+        />
+      </div>
+    </template>
 
     <!-- 自定义应用列表 -->
     <template v-if="source === 'custom'">

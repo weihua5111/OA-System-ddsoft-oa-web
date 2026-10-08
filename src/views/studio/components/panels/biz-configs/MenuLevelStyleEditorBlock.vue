@@ -130,7 +130,7 @@ const modeOptions = [
       <div class="config-row indent">
         <span class="config-label">类型：</span>
         <NSelect
-          :value="local.defaultBackground.type || 'solid'"
+          :value="local.defaultBackground.type || 'gradient'"
           :options="bgTypeOptions"
           size="small"
           class="small-select"
@@ -222,7 +222,7 @@ const modeOptions = [
       <div class="config-row indent">
         <span class="config-label">类型：</span>
         <NSelect
-          :value="local.selectedBackground.type || 'solid'"
+          :value="local.selectedBackground.type || 'gradient'"
           :options="bgTypeOptions"
           size="small"
           class="small-select"
