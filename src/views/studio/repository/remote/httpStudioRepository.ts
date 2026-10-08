@@ -5,8 +5,8 @@
  * 本地草稿模式已在
  * @author chenweihua
  */
+import { request } from '@/service/request';
 import { useAuthStore } from '@/store/modules/auth';
-import { request } from '@/utils/request';
 import type { R } from '@/types';
 import { toMessage } from '../../studio/core/message';
 import {
