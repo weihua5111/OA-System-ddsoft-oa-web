@@ -74,7 +74,9 @@ const SHAPE_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-box',
     type: 'businessContainer',
     category: 'shape',
-    defaultSize: { width: 400, height: 300 }
+    defaultSize: { width: 400, height: 300 },
+    // 20261009-chenweihua：对齐 design 缺省内容类型 page，拖入即可在【设置】里看到页面配置
+    config: { contentType: 'page' }
   },
   {
     key: 'shape.layoutContainer',

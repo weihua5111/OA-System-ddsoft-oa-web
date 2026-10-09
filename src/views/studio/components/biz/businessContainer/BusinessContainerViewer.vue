@@ -14,7 +14,8 @@
  * 新增组件只需在注册表追加一行，分发器无需改动，符合开闭原则。
  */
 import { computed, defineAsyncComponent } from 'vue';
-import type { BusinessComponentConfig } from '../../../types/business';
+import type { BusinessComponentConfig, BusinessContainerContentType } from '../../../types/business';
+import { BUSINESS_CONTAINER_CONFIG_KEYS, BUSINESS_CONTAINER_CONTENT_TYPES } from '../../../types/business';
 import PanelHeader from '../shared/PanelHeader.vue';
 import { viewerRegistry } from './viewerRegistry';
 
@@ -46,6 +47,59 @@ const resolvedViewer = computed(() => {
     timeout: 10000
   });
 });
+
+/**
+ * 20261009-chenweihua
+ * 业务容器（type=businessContainer）按 contentType 渲染内容 —— 对齐 design/editor：
+ * 容器自身只决定「装什么」（页面/菜单/轮播图/应用/文件夹/文章列表/搜索），
+ * 具体参数从对应子配置桶（pageConfig/menuConfig/...）里取，与设置面板同一份数据。
+ */
+
+/** 内容类型：缺失/非法值回退 page（与设置面板同一口径） */
+const contentType = computed<BusinessContainerContentType>(() => {
+  const raw = (props.config as { contentType?: string }).contentType;
+  return BUSINESS_CONTAINER_CONTENT_TYPES.some(item => item.value === raw)
+    ? (raw as BusinessContainerContentType)
+    : 'page';
+});
+
+/** 子配置桶摊平成子 viewer 期望的整体 config */
+const innerConfig = computed<BusinessComponentConfig>(() => {
+  const raw = (props.config as Record<string, unknown>)[BUSINESS_CONTAINER_CONFIG_KEYS[contentType.value]];
+  const bucket = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  return { type: contentType.value, ...bucket } as BusinessComponentConfig;
+});
+
+const innerViewer = computed(() => {
+  const loader = viewerRegistry[contentType.value];
+  if (!loader) return null;
+  return defineAsyncComponent({
+    loader,
+    delay: 0,
+    timeout: 10000
+  });
+});
+
+/** 标题栏是否渲染：与 PanelHeader 内部判定保持一致（基础开关 + 高级隐藏 + 更多按钮） */
+const hasHeader = computed(() => {
+  const cfg = props.config as Record<string, unknown>;
+  const titleMode = (cfg.titleText as { mode?: string } | undefined)?.mode;
+  const builtinMore = (cfg.builtinMore as { enabled?: boolean } | undefined)?.enabled;
+  const advMore = (cfg.more as { enabled?: boolean } | undefined)?.enabled;
+  return (cfg.showBuiltinTitle !== false && titleMode !== 'hidden') || Boolean(builtinMore) || Boolean(advMore);
+});
+
+/** 标题栏高度：自定义高度优先，否则取默认 46px（padding 12*2 + 行高 ~22 + 下边框 1） */
+const headerHeight = computed(() => {
+  const cfg = props.config as Record<string, unknown>;
+  const custom = (cfg.height as { mode?: string; value?: number } | undefined) ?? undefined;
+  if (custom?.mode === 'custom' && custom.value) return custom.value;
+  return 46;
+});
+
+/** 内容区尺寸：容器尺寸扣掉标题栏，避免子 viewer 按原始高度撑破容器 */
+const bodyWidth = computed(() => props.width);
+const bodyHeight = computed(() => Math.max(0, props.height - (hasHeader.value ? headerHeight.value : 0)));
 </script>
 
 <template>
@@ -54,6 +108,8 @@ const resolvedViewer = computed(() => {
       2026-10-07 chenweihua
       businessContainer 自身渲染：带统一标题栏（PanelHeader）+ 内容区。
       之前缺少该分支，落到 fallback，导致标题设置后画布不可见。
+      2026-10-09 chenweihua：内容区按 contentType 渲染对应 viewer，
+      与【设置】面板的内容类型选择联动（对齐 design/editor）。
     -->
     <div v-if="config.type === 'businessContainer'" class="bc-root">
       <PanelHeader
@@ -63,7 +119,15 @@ const resolvedViewer = computed(() => {
         :config="config"
       />
       <div class="bc-root__body">
-        <div class="bc-root__placeholder">
+        <component
+          :is="innerViewer"
+          v-if="innerViewer"
+          :config="innerConfig"
+          :width="bodyWidth"
+          :height="bodyHeight"
+          :interactive="interactive"
+        />
+        <div v-else class="bc-root__placeholder">
           <i class="i-lucide-box" />
           <span>业务容器</span>
         </div>

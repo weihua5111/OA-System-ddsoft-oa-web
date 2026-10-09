@@ -1669,6 +1669,7 @@ function toggleBrowserFullscreen() {
           :active-tab="leftTab"
           :collapsed="leftCollapsed"
           :floating="leftFloating"
+          :loading="loading"
           :style="leftFloating ? leftFloatStyle : undefined"
           @update:active-tab="ui.setLeftTab($event)"
           @toggle-collapse="ui.toggleLeftCollapse()"
@@ -1739,6 +1740,7 @@ function toggleBrowserFullscreen() {
         <PanelRight
           :collapsed="rightCollapsed"
           :floating="rightFloating"
+          :loading="loading"
           :style="rightFloating ? rightFloatStyle : undefined"
           :selected-count="selectedNodes.length"
           :selected-type="selectedType"

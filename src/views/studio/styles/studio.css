@@ -3709,6 +3709,87 @@ textarea.studio-input,
   }
 }
 
+/* 20261010-chenweihua：左右面板加载骨架（与画布骨架同一呼吸节奏）。
+   左面板：分组标题 + 卡片网格；右面板：label + 控件行。 */
+.studio-panel__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 16px 14px;
+  overflow: hidden;
+}
+
+.studio-panel__skeleton-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.studio-panel__skeleton-line {
+  display: block;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--st-border);
+  animation: studio-skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+.studio-panel__skeleton-line.is-title {
+  width: 40%;
+  height: 14px;
+}
+
+.studio-panel__skeleton-line.is-label {
+  width: 30%;
+}
+
+.studio-panel__skeleton-line.is-control {
+  width: 100%;
+  height: 32px;
+}
+
+.studio-panel__skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.studio-panel__skeleton-card {
+  height: 56px;
+  border-radius: var(--studio-radius-md);
+  background: var(--st-border);
+  animation: studio-skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+.studio-panel__skeleton-card:nth-child(3n) {
+  animation-delay: 0.15s;
+}
+
+.studio-panel__skeleton-card:nth-child(4n) {
+  animation-delay: 0.28s;
+}
+
+.studio-panel__skeleton-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.studio-panel__skeleton-row .studio-panel__skeleton-line.is-label {
+  width: 28%;
+}
+
+.studio-panel__skeleton-row .studio-panel__skeleton-line.is-control {
+  height: 30px;
+}
+
+.studio-panel__skeleton-row:nth-child(2n) .studio-panel__skeleton-line {
+  animation-delay: 0.12s;
+}
+
+.studio-panel__skeleton-row:nth-child(3n) .studio-panel__skeleton-line {
+  animation-delay: 0.24s;
+}
+
 /* T11：空画布引导提示 */
 .studio-canvas__empty-hint {
   position: absolute;

@@ -413,6 +413,56 @@ export interface BackgroundConfig {
   imageUrl?: string;
 }
 
+/**
+ * 20261009-chenweihua
+ * 业务容器（businessContainer）内容类型 —— 对齐 design/editor BusinessContainer/SettingsContent.vue
+ * 的 contentTypes 七类。容器自身不渲染内容，只决定「装什么」。
+ */
+export type BusinessContainerContentType = 'page' | 'menu' | 'carousel' | 'app' | 'folder' | 'articleList' | 'search';
+
+/** 内容类型 → 子配置键：设置面板与画布渲染共用，杜绝两处硬编码漂移 */
+export const BUSINESS_CONTAINER_CONFIG_KEYS: Record<BusinessContainerContentType, string> = {
+  page: 'pageConfig',
+  menu: 'menuConfig',
+  carousel: 'carouselConfig',
+  app: 'appConfig',
+  folder: 'folderConfig',
+  articleList: 'articleListConfig',
+  search: 'searchConfig'
+};
+
+/** 内容类型选项（顺序与文案对齐 design SettingsContent） */
+export const BUSINESS_CONTAINER_CONTENT_TYPES: Array<{ value: BusinessContainerContentType; label: string }> = [
+  { value: 'page', label: '页面' },
+  { value: 'menu', label: '菜单' },
+  { value: 'carousel', label: '轮播图' },
+  { value: 'app', label: '应用' },
+  { value: 'folder', label: '文件夹' },
+  { value: 'articleList', label: '文章列表' },
+  { value: 'search', label: '搜索' }
+];
+
+/** 业务容器默认内容类型（design 缺省同为 page） */
+export const DEFAULT_BUSINESS_CONTAINER_CONTENT_TYPE: BusinessContainerContentType = 'page';
+
+/**
+ * 业务容器配置
+ * 对齐 design BusinessContainerData.businessConfig：具体参数按内容类型分桶保存，
+ * 与旧设计器数据结构同构，迁移数据可直接回显。
+ */
+export interface BusinessContainerConfig extends BusinessComponentConfig {
+  type: 'businessContainer';
+  /** 容器内渲染什么 */
+  contentType?: BusinessContainerContentType;
+  pageConfig?: Record<string, unknown>;
+  menuConfig?: Record<string, unknown>;
+  carouselConfig?: Record<string, unknown>;
+  appConfig?: Record<string, unknown>;
+  folderConfig?: Record<string, unknown>;
+  articleListConfig?: Record<string, unknown>;
+  searchConfig?: Record<string, unknown>;
+}
+
 /** 页面配置 */
 export interface PageConfig extends BusinessComponentConfig {
   type: 'page';

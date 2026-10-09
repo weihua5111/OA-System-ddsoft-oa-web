@@ -64,6 +64,11 @@ const props = defineProps<{
   canBool?: boolean;
   /** 当前选中是否可「创建组件」。与右键同口径。20260924-chenweihua */
   canCreateComponent?: boolean;
+  /**
+   * 20261010-chenweihua：项目加载中。
+   * 与画布骨架同一口径：整页数据未就绪时内容区显示骨架，避免闪一下空面板。
+   */
+  loading?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -330,81 +335,90 @@ const visibleSections = computed(() =>
       </div>
 
       <div class="studio-panel__content">
-        <!-- 组件头：选中上下文的「名称(id)」，外观与事件两个分区都要显示，故放在分区切换之外。20260929-chenweihua -->
-        <p v-if="nodeHead" class="studio-panel__node-head" :title="nodeHead">{{ nodeHead }}</p>
-        <template v-if="activeTab === 'appearance'">
-          <template v-if="selectedCount > 0">
-            <!-- 快速操作栏：锁定 / 隐藏 / 层级 / 排列 -->
-            <div class="studio-quick-bar">
-              <button
-                type="button"
-                class="studio-icon-btn"
-                :class="[{ 'is-active': allLocked }]"
-                :title="allLocked ? '解锁 Ctrl+Shift+L' : '锁定 Ctrl+Shift+L'"
-                @click="emit('setLocked', !allLocked)"
-              >
-                <span :class="allLocked ? 'i-lucide-lock' : 'i-lucide-lock-open'" />
-              </button>
-              <button
-                type="button"
-                class="studio-icon-btn"
-                :class="[{ 'is-active': allHidden }]"
-                :title="allHidden ? '显示 Ctrl+Shift+H' : '隐藏 Ctrl+Shift+H'"
-                @click="emit('setHidden', !allHidden)"
-              >
-                <span :class="allHidden ? 'i-lucide-eye-off' : 'i-lucide-eye'" />
-              </button>
-              <div class="studio-quick-bar__sep" />
-              <button
-                v-for="action in LAYER_ACTIONS"
-                :key="action.value"
-                type="button"
-                class="studio-icon-btn"
-                :title="action.title"
-                @click="emit('moveLayer', action.value)"
-              >
-                <span :class="action.icon" />
-              </button>
-              <div class="studio-quick-bar__sep" />
-              <button
-                v-for="action in ALIGN_ACTIONS"
-                :key="action.mode"
-                type="button"
-                class="studio-icon-btn"
-                :title="action.title"
-                @click="emit('align', action.mode)"
-              >
-                <span :class="action.icon" />
-              </button>
-              <button
-                v-for="action in DISTRIBUTE_ACTIONS"
-                :key="action.axis"
-                type="button"
-                class="studio-icon-btn"
-                :title="action.title"
-                :disabled="selectedCount < 3"
-                @click="emit('distribute', action.axis)"
-              >
-                <span :class="action.icon" />
-              </button>
-            </div>
-            <p v-if="selectedCount < 3" class="studio-panel__hint">等距分布需要选中 3 个以上对象。</p>
-            <p v-if="selectedCount >= 2 && !boolEnabled" class="studio-panel__hint">
-              布尔运算需要选中的对象均可转曲（矩形、椭圆、多边形、矢量等）；入口在标题栏。
-            </p>
+        <!-- 20261010-chenweihua：加载骨架（label + 控件行），与画布骨架同一呼吸节奏 -->
+        <div v-if="loading" class="studio-panel__skeleton" role="status" aria-live="polite" aria-label="面板内容加载中">
+          <div v-for="i in 7" :key="i" class="studio-panel__skeleton-row">
+            <span class="studio-panel__skeleton-line is-label" />
+            <span class="studio-panel__skeleton-line is-control" />
+          </div>
+        </div>
+        <template v-else>
+          <!-- 组件头：选中上下文的「名称(id)」，外观与事件两个分区都要显示，故放在分区切换之外。20260929-chenweihua -->
+          <p v-if="nodeHead" class="studio-panel__node-head" :title="nodeHead">{{ nodeHead }}</p>
+          <template v-if="activeTab === 'appearance'">
+            <template v-if="selectedCount > 0">
+              <!-- 快速操作栏：锁定 / 隐藏 / 层级 / 排列 -->
+              <div class="studio-quick-bar">
+                <button
+                  type="button"
+                  class="studio-icon-btn"
+                  :class="[{ 'is-active': allLocked }]"
+                  :title="allLocked ? '解锁 Ctrl+Shift+L' : '锁定 Ctrl+Shift+L'"
+                  @click="emit('setLocked', !allLocked)"
+                >
+                  <span :class="allLocked ? 'i-lucide-lock' : 'i-lucide-lock-open'" />
+                </button>
+                <button
+                  type="button"
+                  class="studio-icon-btn"
+                  :class="[{ 'is-active': allHidden }]"
+                  :title="allHidden ? '显示 Ctrl+Shift+H' : '隐藏 Ctrl+Shift+H'"
+                  @click="emit('setHidden', !allHidden)"
+                >
+                  <span :class="allHidden ? 'i-lucide-eye-off' : 'i-lucide-eye'" />
+                </button>
+                <div class="studio-quick-bar__sep" />
+                <button
+                  v-for="action in LAYER_ACTIONS"
+                  :key="action.value"
+                  type="button"
+                  class="studio-icon-btn"
+                  :title="action.title"
+                  @click="emit('moveLayer', action.value)"
+                >
+                  <span :class="action.icon" />
+                </button>
+                <div class="studio-quick-bar__sep" />
+                <button
+                  v-for="action in ALIGN_ACTIONS"
+                  :key="action.mode"
+                  type="button"
+                  class="studio-icon-btn"
+                  :title="action.title"
+                  @click="emit('align', action.mode)"
+                >
+                  <span :class="action.icon" />
+                </button>
+                <button
+                  v-for="action in DISTRIBUTE_ACTIONS"
+                  :key="action.axis"
+                  type="button"
+                  class="studio-icon-btn"
+                  :title="action.title"
+                  :disabled="selectedCount < 3"
+                  @click="emit('distribute', action.axis)"
+                >
+                  <span :class="action.icon" />
+                </button>
+              </div>
+              <p v-if="selectedCount < 3" class="studio-panel__hint">等距分布需要选中 3 个以上对象。</p>
+              <p v-if="selectedCount >= 2 && !boolEnabled" class="studio-panel__hint">
+                布尔运算需要选中的对象均可转曲（矩形、椭圆、多边形、矢量等）；入口在标题栏。
+              </p>
 
-            <component :is="REGISTRY[section]" v-for="section in visibleSections" :key="section" />
+              <component :is="REGISTRY[section]" v-for="section in visibleSections" :key="section" />
+            </template>
+
+            <template v-else>
+              <BackgroundPanel />
+              <PreviewSettingsPanel />
+            </template>
           </template>
 
           <template v-else>
-            <BackgroundPanel />
-            <PreviewSettingsPanel />
+            <EventPanel />
+            <RuntimeVariablePanel />
           </template>
-        </template>
-
-        <template v-else>
-          <EventPanel />
-          <RuntimeVariablePanel />
         </template>
       </div>
     </template>

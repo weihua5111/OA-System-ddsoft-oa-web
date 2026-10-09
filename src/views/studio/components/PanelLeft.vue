@@ -36,6 +36,11 @@ const props = defineProps<{
   collapsed: boolean;
   /** 是否浮动在画布之上（脱离三栏） */
   floating?: boolean;
+  /**
+   * 20261010-chenweihua：项目加载中。
+   * 与画布骨架同一口径：整页数据未就绪时内容区显示骨架，避免闪一下空面板。
+   */
+  loading?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -297,48 +302,59 @@ function onAiConfigSaved() {
         :class="{ 'is-nav': activeTab === 'structure' }"
         @pointerdown="onContentPointerDown"
       >
-        <StructureNavigator v-if="activeTab === 'structure'" />
-
-        <template v-else-if="activeTab === 'materials'">
-          <!-- 20261010-chenweihua：搜索框移入标题栏常驻显示，内容区只留素材列表 -->
-          <div v-if="groups.length === 0" class="studio-panel__empty">没有匹配的素材</div>
-
-          <section
-            v-for="group in groups"
-            :key="group.category"
-            class="studio-materials"
-            :class="[{ 'is-collapsed': isCollapsed(group.category) }]"
-          >
-            <button type="button" class="studio-materials__title" @click="toggleGroup(group.category)">
-              <span class="studio-materials__chevron"><span class="i-lucide-chevron-right" /></span>
-              <span class="studio-materials__label">{{ group.label }}</span>
-              <span class="studio-materials__count">{{ group.items.length }}</span>
-            </button>
-
-            <div class="studio-materials__grid">
-              <button
-                v-for="material in group.items"
-                :key="material.key"
-                v-material-drag="material"
-                type="button"
-                class="studio-material-card"
-                :title="material.label"
-              >
-                <span :class="material.icon" class="studio-material-card__icon" />
-                <span class="studio-material-card__label">{{ shortLabel(material.label) }}</span>
-              </button>
+        <!-- 20261010-chenweihua：加载骨架（分组标题 + 卡片网格），与画布骨架同一呼吸节奏 -->
+        <div v-if="loading" class="studio-panel__skeleton" role="status" aria-live="polite" aria-label="面板内容加载中">
+          <div v-for="i in 3" :key="i" class="studio-panel__skeleton-group">
+            <span class="studio-panel__skeleton-line is-title" />
+            <div class="studio-panel__skeleton-grid">
+              <span v-for="j in 4" :key="j" class="studio-panel__skeleton-card" />
             </div>
-          </section>
+          </div>
+        </div>
+        <template v-else>
+          <StructureNavigator v-if="activeTab === 'structure'" />
+
+          <template v-else-if="activeTab === 'materials'">
+            <!-- 20261010-chenweihua：搜索框移入标题栏常驻显示，内容区只留素材列表 -->
+            <div v-if="groups.length === 0" class="studio-panel__empty">没有匹配的素材</div>
+
+            <section
+              v-for="group in groups"
+              :key="group.category"
+              class="studio-materials"
+              :class="[{ 'is-collapsed': isCollapsed(group.category) }]"
+            >
+              <button type="button" class="studio-materials__title" @click="toggleGroup(group.category)">
+                <span class="studio-materials__chevron"><span class="i-lucide-chevron-right" /></span>
+                <span class="studio-materials__label">{{ group.label }}</span>
+                <span class="studio-materials__count">{{ group.items.length }}</span>
+              </button>
+
+              <div class="studio-materials__grid">
+                <button
+                  v-for="material in group.items"
+                  :key="material.key"
+                  v-material-drag="material"
+                  type="button"
+                  class="studio-material-card"
+                  :title="material.label"
+                >
+                  <span :class="material.icon" class="studio-material-card__icon" />
+                  <span class="studio-material-card__label">{{ shortLabel(material.label) }}</span>
+                </button>
+              </div>
+            </section>
+          </template>
+
+          <AssetsPanel v-else-if="activeTab === 'assets'" :search-open="searchOpenOf('assets')" />
+          <TemplatePanel v-else-if="activeTab === 'templates'" />
+          <CommentPanel v-else-if="activeTab === 'comments'" />
+          <VersionPanel v-else-if="activeTab === 'versions'" />
+          <PluginPanel v-else-if="activeTab === 'plugins'" />
+          <AIAssistantPanel v-else-if="activeTab === 'ai'" ref="aiPanelRef" />
+
+          <p v-else class="studio-panel__empty">{{ currentTab().hint }}</p>
         </template>
-
-        <AssetsPanel v-else-if="activeTab === 'assets'" :search-open="searchOpenOf('assets')" />
-        <TemplatePanel v-else-if="activeTab === 'templates'" />
-        <CommentPanel v-else-if="activeTab === 'comments'" />
-        <VersionPanel v-else-if="activeTab === 'versions'" />
-        <PluginPanel v-else-if="activeTab === 'plugins'" />
-        <AIAssistantPanel v-else-if="activeTab === 'ai'" ref="aiPanelRef" />
-
-        <p v-else class="studio-panel__empty">{{ currentTab().hint }}</p>
       </div>
     </div>
 

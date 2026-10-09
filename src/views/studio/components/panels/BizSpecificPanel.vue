@@ -26,6 +26,8 @@ import AppConfigBlock from './biz-configs/AppConfigBlock.vue';
 import FolderConfigBlock from './biz-configs/FolderConfigBlock.vue';
 import MenuConfigBlock from './biz-configs/MenuConfigBlock.vue';
 import LayoutContainerConfigBlock from './biz-configs/LayoutContainerConfigBlock.vue';
+// 2026-10-09 chenweihua：业务容器设置块（对齐 design 内容类型列表 + 对应配置区）
+import BusinessContainerConfigBlock from './biz-configs/BusinessContainerConfigBlock.vue';
 // 2026-10-07 chenweihua: TitleConfigBlock 已从 BizSpecificPanel 移除，
 // 标题配置由 BizConfigDialog「标题」Tab 独立承载，不再依赖 showTitleBlock 控制显隐。
 // 2026-10-06 chenweihua-批次1：8 个 workbench 卡片配置块
@@ -207,6 +209,14 @@ function patchConfig(patch: Record<string, unknown>) {
     </template>
     <template v-else-if="bizType === 'layoutContainer'">
       <LayoutContainerConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <!--
+      2026-10-09 chenweihua：业务容器。
+      之前缺该分支，点【设置】只有标题、没有任何配置项，与 design/editor 不一致。
+      现对齐旧设计器：内容类型列表 + 对应配置区（子配置按类型分桶保存）。
+    -->
+    <template v-else-if="bizType === 'businessContainer'">
+      <BusinessContainerConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
     <!-- ========== 批次1：workbench 卡片配置块（2026-10-06 chenweihua） ========== -->
     <template v-else-if="bizType === 'carouselBanner'">
