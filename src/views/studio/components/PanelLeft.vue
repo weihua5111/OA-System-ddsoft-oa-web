@@ -255,14 +255,23 @@ function onAiConfigSaved() {
         :class="{ 'is-float-drag': floating, 'studio-panel__head--with-actions': headHasActions }"
         @pointerdown="floating ? emit('floatDragStart', $event) : undefined"
       >
-        <span class="studio-panel__title">{{ currentTab().label }}</span>
+        <!--
+          20261010-chenweihua：素材页的搜索框常驻标题栏（取代标题文字），不再由按钮控制开合；
+          资产页维持「点按钮展开」的旧交互
+        -->
+        <label v-if="activeTab === 'materials'" class="studio-search studio-search--head">
+          <span class="studio-search__icon i-lucide-search" />
+          <input v-model="keyword" class="studio-search__input" type="search" placeholder="搜索素材" />
+        </label>
+        <span v-else class="studio-panel__title">{{ currentTab().label }}</span>
         <div v-if="headHasActions" class="studio-panel__head-actions">
           <!--
             20260930-chenweihua：搜索按钮放标题栏，点了才在下方展开搜索框（同「搜索画布」），
-            再点收起；展开态保持高亮，免得看不出当前是开是关
+            再点收起；展开态保持高亮，免得看不出当前是开是关。
+            20261010-chenweihua：素材页搜索已常驻标题栏，按钮只保留给资产页
           -->
           <button
-            v-if="hasSearch(activeTab)"
+            v-if="hasSearch(activeTab) && activeTab !== 'materials'"
             type="button"
             class="studio-icon-btn"
             :class="{ 'is-on': searchOpenOf(activeTab) }"
@@ -291,12 +300,7 @@ function onAiConfigSaved() {
         <StructureNavigator v-if="activeTab === 'structure'" />
 
         <template v-else-if="activeTab === 'materials'">
-          <!-- 20260930-chenweihua：搜索框改由标题栏的搜索按钮控制开合 -->
-          <label v-if="searchOpenOf('materials')" class="studio-search">
-            <span class="studio-search__icon i-lucide-search" />
-            <input v-model="keyword" class="studio-search__input" type="search" placeholder="搜索素材" />
-          </label>
-
+          <!-- 20261010-chenweihua：搜索框移入标题栏常驻显示，内容区只留素材列表 -->
           <div v-if="groups.length === 0" class="studio-panel__empty">没有匹配的素材</div>
 
           <section

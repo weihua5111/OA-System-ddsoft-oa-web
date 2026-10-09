@@ -4978,6 +4978,17 @@ textarea.studio-input,
   transition: border-color var(--st-motion-fast) ease;
 }
 
+/*
+  20261010-chenweihua：素材页搜索框常驻标题栏（.studio-search--head）——
+  去掉内容区外边距、撑满标题栏剩余宽度，取代原来的标题文字
+*/
+.studio-search--head {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  margin: 0;
+}
+
 .studio-search:focus-within {
   border-color: var(--st-accent);
   box-shadow: 0 0 0 2px var(--st-accent-weak);
