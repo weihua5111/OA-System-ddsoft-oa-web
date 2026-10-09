@@ -52,3 +52,44 @@ export function alertStudioBlock(opts: { title: string; content: string }): void
     positiveText: '知道了'
   });
 }
+
+/**
+ * 离开有未保存修改的页时的二选一：保存该页 / 放弃修改。
+ *
+ * 20261009-chenweihua：保存语义改为「只保存当前编辑页」后，切走的页不再被后续保存覆盖，
+ * 必须在离开时让用户决定它的未落库改动去留。
+ * 关闭（X / ESC / 遮罩）按「保存」处理 —— 宁可多存一次，不可静默丢改动。
+ */
+export function confirmStudioUnsavedPage(opts: { title: string; content: string }): Promise<'save' | 'discard'> {
+  return new Promise(resolve => {
+    const dialog = window.$dialog;
+    if (!dialog) {
+      // 降级路径：无 $dialog 时用原生 confirm（同 confirmStudioDanger）。
+      // eslint-disable-next-line no-alert
+      const ok = window.confirm(`${opts.title}\n${opts.content}\n\n「确定」保存该页，「取消」放弃修改。`);
+      resolve(ok ? 'save' : 'discard');
+      return;
+    }
+    let settled = false;
+    const done = (choice: 'save' | 'discard') => {
+      if (settled) return;
+      settled = true;
+      resolve(choice);
+    };
+    dialog.warning({
+      title: opts.title,
+      content: opts.content,
+      positiveText: '保存该页',
+      negativeText: '放弃修改',
+      onPositiveClick: () => {
+        done('save');
+      },
+      onNegativeClick: () => {
+        done('discard');
+      },
+      onClose: () => {
+        done('save');
+      }
+    });
+  });
+}

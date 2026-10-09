@@ -9,6 +9,9 @@
  *   1. 保存只针对「被改过的页」。store 的 version 自增只能说明「有改动」，
  *      说明不了改的是哪一页 —— 若不追踪页 id，切页后防抖触发的保存会把新页
  *      原样存一遍，而旧页的改动就此丢失。所以这里维护 dirtyPageIds。
+ *      20261009-chenweihua：口径收紧为「保存只落当前编辑页」（用户拍板）——
+ *      保存按钮 / 自动保存 / 显式保存都只处理 currentPage；离开某页时若它还脏，
+ *      由切页提示承接（保存该页 / 放弃修改，见 confirmLeaveDirtyPage）。
  *   2. 载入前必须 reset()：既清掉上一个文档的残留，也让「加载失败」时界面
  *      不会渲染出上一份文档的数据。
  *   3. 20260918-chenweihua（T21-03）：保存失败不得占用 loadError（否则会卸掉画布）；
@@ -37,6 +40,7 @@ import type { StudioPage } from '../types';
 import { pushVersion, shouldAutoVersion } from '../core/versionHistory/persist';
 import { type LastLocation, loadLastLocation, saveLastLocation } from '../core/lastLocation';
 import { captureCoverFile } from '../core/coverCapture';
+import { confirmStudioUnsavedPage } from '../core/confirmDanger';
 import { studioViewSessionHttp } from '../repository/remote/studioViewSessionHttp';
 import { useViewportStore } from '../stores/viewport';
 import { createEventPersistSession } from '../core/event/persistBridge';
@@ -620,8 +624,14 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     const revisions: PageRevisionMap = { ...documentStore.pageRevisions };
     const pending: StudioPage[] = [];
 
+    // 20261009-chenweihua：保存只落「当前编辑页」（用户口径：保存 ≠ 保存所有页面）。
+    // 非当前页的脏改动不在这里落库 —— 它们由切页提示承接（保存该页 / 放弃修改），
+    // 正常情况下切完页不会残留别的脏页；若提示里的保存失败而残留，由回到该页再离开时的
+    // 下一轮提示兜底。
+    const currentPageId = doc.currentPageId;
     // 已被删除的页直接出队；无 revision 的本地幽灵页也出队，避免拖死整条保存链
     dirtyPageIds.forEach(pageId => {
+      if (pageId !== currentPageId) return;
       const page = doc.pages.find(item => item.id === pageId);
       // 未水合页壳不可落库（会写成空 content）。20260924-chenweihua
       if (!page || revisions[pageId] === undefined || page.contentReady === false) {
@@ -637,62 +647,77 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       return documentStore.projectRevision;
     }
 
-    const saved = await savePagesLimited(pending, async page => {
-      const revision = revisions[page.id]!;
-      // 先写独立表再写页 content：表成功后 content 可省略事件，避免半成功双写不一致。20260923-chenweihua
-      await eventPersist.flushPage(doc.id, page);
-      const omitRuntimeEvents = eventPersist.shouldOmitPageRuntime(page.id);
-      const content = await serializePageAsync(page, { omitRuntimeEvents });
-      // P2 短路：序列化后的 content 与上次成功落库的一致，服务端已持有同一份内容，
-      // 这次 PUT 只会白涨一次 revision。指纹比对放在序列化之后而非之前 ——
-      // 要省的是 MB 级上行与整页覆盖写，本地这次 stringify 无论如何都要做。
-      const fingerprint = contentHash(content);
-      if (savedContentHash.get(page.id) === fingerprint) {
-        // revision 未变，无需回写 store（值本就是它），只需清脏并计入本次广播
-        dirtyPageIds.delete(page.id);
-        lastSavedPageRevs[page.id] = revision;
-        return revision;
-      }
-      // 方案 b：能差分发可靠且非全量时，先试按 id 差分保存，只传变更节点；
-      // 任何存疑/失败（diff 判 full、无上次基线、patch 报错、乐观锁冲突）一律回退整页 PUT，
-      // 与今天行为一致，正确性不回归。20261006-chenweihua
-      const patch = buildNodePatch(lastSavedContent.get(page.id), content);
-      let nextRevision: number;
-      if (patch.mode === 'patch') {
-        try {
-          nextRevision = await studioRepository.savePagePatch({
-            id: page.id,
-            revision,
-            upserts: patch.patch.upserts as unknown[],
-            deletes: patch.patch.deletes,
-            // 视口有变时随补丁携带（见 savePatch.ts）：不传则服务端保留旧视口。20261006-chenweihua
-            view: patch.patch.view
-          });
-        } catch {
-          // patch 失败（含乐观锁冲突）⇒ 回退整页 PUT，沿用原 savePage 错误口径上报。
-          nextRevision = await studioRepository.savePage({
-            id: page.id,
-            revision,
-            content
-          });
-        }
-      } else {
+    const saved = await savePagesLimited(pending, page => saveSinglePage(page, revisions));
+    await persistLibrary();
+    return saved ?? documentStore.projectRevision;
+  }
+
+  /**
+   * 保存单个页：独立表先刷 → 内容指纹短路 → 差分 patch / 整页 PUT。
+   *
+   * 20261009-chenweihua：自 saveDirtyPages 的逐页回调抽出，供两处复用 ——
+   *   ① saveDirtyPages（自动保存 / 显式保存，只处理当前编辑页）；
+   *   ② saveSpecificDirtyPage（切页提示里的「保存该页」，此时该页已不是当前页）。
+   * revisions 必须是保存前快照的版本号表；失败向上抛，由调用方决定脏标记去留
+   * （成功路径内部已清脏并回写 revision）。
+   */
+  async function saveSinglePage(page: StudioPage, revisions: PageRevisionMap): Promise<number> {
+    const doc = documentStore.doc;
+    if (!doc) throw new Error('文档已卸载，页面未保存');
+    const baseRevision = revisions[page.id];
+    if (baseRevision === undefined) throw new Error('缺少页面版本号，页面未保存');
+    const revision = baseRevision;
+    // 先写独立表再写页 content：表成功后 content 可省略事件，避免半成功双写不一致。20260923-chenweihua
+    await eventPersist.flushPage(doc.id, page);
+    const omitRuntimeEvents = eventPersist.shouldOmitPageRuntime(page.id);
+    const content = await serializePageAsync(page, { omitRuntimeEvents });
+    // P2 短路：序列化后的 content 与上次成功落库的一致，服务端已持有同一份内容，
+    // 这次 PUT 只会白涨一次 revision。指纹比对放在序列化之后而非之前 ——
+    // 要省的是 MB 级上行与整页覆盖写，本地这次 stringify 无论如何都要做。
+    const fingerprint = contentHash(content);
+    if (savedContentHash.get(page.id) === fingerprint) {
+      // revision 未变，无需回写 store（值本就是它），只需清脏并计入本次广播
+      dirtyPageIds.delete(page.id);
+      lastSavedPageRevs[page.id] = revision;
+      return revision;
+    }
+    // 方案 b：能差分发可靠且非全量时，先试按 id 差分保存，只传变更节点；
+    // 任何存疑/失败（diff 判 full、无上次基线、patch 报错、乐观锁冲突）一律回退整页 PUT，
+    // 与今天行为一致，正确性不回归。20261006-chenweihua
+    const patch = buildNodePatch(lastSavedContent.get(page.id), content);
+    let nextRevision: number;
+    if (patch.mode === 'patch') {
+      try {
+        nextRevision = await studioRepository.savePagePatch({
+          id: page.id,
+          revision,
+          upserts: patch.patch.upserts as unknown[],
+          deletes: patch.patch.deletes,
+          // 视口有变时随补丁携带（见 savePatch.ts）：不传则服务端保留旧视口。20261006-chenweihua
+          view: patch.patch.view
+        });
+      } catch {
+        // patch 失败（含乐观锁冲突）⇒ 回退整页 PUT，沿用原 savePage 错误口径上报。
         nextRevision = await studioRepository.savePage({
           id: page.id,
           revision,
           content
         });
       }
-      savedContentHash.set(page.id, fingerprint);
-      // 差分基线在真实落库成功后更新为本次 content：下次差分才有最新基线。
-      lastSavedContent.set(page.id, content);
-      documentStore.setPageRevision(page.id, nextRevision);
-      dirtyPageIds.delete(page.id);
-      lastSavedPageRevs[page.id] = nextRevision;
-      return nextRevision;
-    });
-    await persistLibrary();
-    return saved ?? documentStore.projectRevision;
+    } else {
+      nextRevision = await studioRepository.savePage({
+        id: page.id,
+        revision,
+        content
+      });
+    }
+    savedContentHash.set(page.id, fingerprint);
+    // 差分基线在真实落库成功后更新为本次 content：下次差分才有最新基线。
+    lastSavedContent.set(page.id, content);
+    documentStore.setPageRevision(page.id, nextRevision);
+    dirtyPageIds.delete(page.id);
+    lastSavedPageRevs[page.id] = nextRevision;
+    return nextRevision;
   }
 
   /**
@@ -805,6 +830,21 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
   function hasLocalDirty(): boolean {
     return dirtyPageIds.size > 0 || documentStore.isLibraryDirty() || documentStore.isCanvasBackgroundDirty();
+  }
+
+  /**
+   * 「保存是否成功」的判定口径：只看当前编辑页 + 项目级脏标记（库 / 画布背景）。
+   *
+   * 20261009-chenweihua：保存语义收紧为「只落当前页」后，可能存在极少数更早遗留的
+   * 非当前脏页（切页提示里的保存失败等）。它们不能把这一次针对当前页的成功保存
+   * 拖成「保存失败」—— 那正是用户截图里「仍有 1 个页面未保存到服务器」的来历。
+   * 遗留脏页的去留由切页提示负责，不在这里阻塞。
+   */
+  function hasBlockingLocalDirty(): boolean {
+    if (documentStore.isLibraryDirty() || documentStore.isCanvasBackgroundDirty()) return true;
+    const currentId = documentStore.doc?.currentPageId;
+    if (!currentId) return dirtyPageIds.size > 0;
+    return dirtyPageIds.has(currentId);
   }
 
   function applyPeerSavedNotice(message: TabDocSavedMessage): void {
@@ -1037,7 +1077,9 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     savedContentHash.clear();
     await autosave.flush();
     // flush 本身不抛错（定时器调用点要求「发起即忘」），失败信息落在脏标记与 saveErrorText 上
-    const ok = !hasLocalDirty();
+    // 20261009-chenweihua：判定口径改为 hasBlockingLocalDirty（只看当前页 + 库/背景），
+    // 不被更早遗留的非当前脏页拖成失败。
+    const ok = !hasBlockingLocalDirty();
     if (ok) {
       saveErrorText.value = '';
       clearCanvasBackgroundFailures();
@@ -1079,11 +1121,16 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     if (documentStore.isCanvasBackgroundDirty()) {
       return '画布背景未保存到服务器，请检查网络或稍后重试';
     }
-    const dirtyCount = dirtyPageIds.size;
-    if (dirtyCount > 0) {
-      return `仍有 ${dirtyCount} 个页面未保存到服务器，请重试`;
+    // 20261009-chenweihua：保存只落当前页，这里的失败口径同步只数当前页；
+    // 非当前的遗留脏页单独说明（它们由切页提示承接，不随本次保存重试）。
+    const currentId = documentStore.doc?.currentPageId;
+    const dirtyCount = currentId && dirtyPageIds.has(currentId) ? 1 : 0;
+    const staleCount = [...dirtyPageIds].filter(id => id !== currentId).length;
+    let text = dirtyCount > 0 ? '当前页面未保存到服务器，请重试' : '保存未完成，改动仍保留在内存中，请重试';
+    if (staleCount > 0) {
+      text += `；另有 ${staleCount} 个页面的修改未处理（切回该页时会再次提示）`;
     }
-    return '保存未完成，改动仍保留在内存中，请重试';
+    return text;
   }
 
   watch(
@@ -1112,6 +1159,126 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     () => documentStore.doc?.currentPageId,
     id => {
       if (id) ensurePageHydrated(id).catch(() => undefined);
+    }
+  );
+
+  /**
+   * 切页提示：离开的页还有未落库改动时，让用户选择「保存该页 / 放弃修改」。
+   *
+   * 20261009-chenweihua（用户口径）：保存按钮与自动保存只落「当前编辑页」，
+   * 切走的页不会再被后续任何保存覆盖 —— 若不在这里承接，未保存修改会变成
+   * 「内存里看着还在、刷新就没」的哑账（且显式保存会一直报「仍有 1 个页面未保存」）。
+   *
+   * 用 watch 而不是拦截 setCurrentPage：store 的切页入口很多（页面列表 / 定位跳转 /
+   * 协作跟随 / 删页回落），在会话层统一兜住，不必逐个调用点接线。
+   * 切换先发生、提示随后到，处理的是「刚离开的那一页」，语义不变。
+   */
+  let leavePromptChain: Promise<void> = Promise.resolve();
+
+  function handlePageLeft(fromPageId: unknown): void {
+    if (typeof fromPageId !== 'string' || fromPageId === '') return;
+    if (collabConnected.value) return; // 协作态整页由服务端压实落库，无「本地未落库页」
+    if (!dirtyPageIds.has(fromPageId)) return;
+    // 串行化：连续切多页时逐个确认，避免同时弹多个框
+    leavePromptChain = leavePromptChain.then(() => confirmLeaveDirtyPage(fromPageId)).catch(() => undefined);
+  }
+
+  /** 对单个刚离开的脏页做确认与处置。排队执行：弹窗期间状态可能已变化，动作前重新核实 */
+  async function confirmLeaveDirtyPage(pageId: string): Promise<void> {
+    if (!dirtyPageIds.has(pageId)) return;
+    const doc = documentStore.doc;
+    const page = doc?.pages.find(item => item.id === pageId);
+    // 文档已重载 / 页已被删：脏账随文档作废，直接销掉
+    if (!doc || !page || (page.deletedAt ?? null) !== null) {
+      dirtyPageIds.delete(pageId);
+      return;
+    }
+    const choice = await confirmStudioUnsavedPage({
+      title: `「${page.name}」有未保存的修改`,
+      content: '保存只会保存当前编辑的页面；离开后这页的未保存修改不会再自动保存，刷新浏览器后将丢失。'
+    });
+    if (choice === 'save') {
+      // 该页已不是当前页，走定向单页保存，与「保存按钮只存当前页」不冲突
+      await saveSpecificDirtyPage(pageId);
+      return;
+    }
+    await discardPageChanges(pageId);
+  }
+
+  /**
+   * 定向保存某个脏页（切页提示里的「保存该页」）。
+   * 返回是否已落库；失败把错误写进底栏（saveErrorText），脏标记保留待下轮提示。
+   */
+  async function saveSpecificDirtyPage(pageId: string): Promise<boolean> {
+    if (!dirtyPageIds.has(pageId)) return true;
+    const doc = documentStore.doc;
+    const page = doc?.pages.find(item => item.id === pageId);
+    const revision = documentStore.pageRevisions[pageId];
+    if (!doc || !page || revision === undefined || page.contentReady === false) {
+      // 页没了 / 版本号没了 / 还是页壳：无账可落
+      dirtyPageIds.delete(pageId);
+      return true;
+    }
+    try {
+      lastSavedPageRevs = {};
+      await saveSinglePage(page, { ...documentStore.pageRevisions });
+      saveErrorText.value = '';
+      // 不经 autosave 的落库也要让其他标签页感知（与 autosave.onSaved 同口径）
+      broadcastDocSaved({
+        projectRevision: documentStore.projectRevision,
+        pageRevisions: { ...lastSavedPageRevs }
+      });
+      return true;
+    } catch (error) {
+      saveErrorText.value = describeSaveFailure(error);
+      // eslint-disable-next-line no-console
+      console.error('[studio] 切页提示保存失败（脏标记保留，切回该页会再次提示）', pageId, error);
+      return false;
+    }
+  }
+
+  /**
+   * 放弃某页的未保存修改：拉服务器基线覆盖本地内存。
+   * 拉不回基线就不假装已还原 —— 脏标记放回，交给下一轮切页提示兜底。
+   */
+  async function discardPageChanges(pageId: string): Promise<void> {
+    dirtyPageIds.delete(pageId);
+    const doc = documentStore.doc;
+    if (!doc) return;
+    // 排队期间用户可能已切回该页继续编辑：这时不能当着用户的面清他的画布
+    if (documentStore.doc?.currentPageId === pageId) return;
+    try {
+      const record = await studioRepository.getPage(pageId);
+      const target = documentStore.doc?.pages.find(item => item.id === pageId);
+      if (!target) return;
+      suppressDirtyFromHydrate = true;
+      try {
+        documentStore.revertPageFromRecord(pageId, record);
+      } finally {
+        suppressDirtyFromHydrate = false;
+      }
+      // 事件/变量独立表是权威源：整页 content 可能省略了运行时事件，回填一次
+      try {
+        const fresh = documentStore.doc?.pages.find(item => item.id === pageId);
+        if (fresh) await eventPersist.hydratePage(fresh, doc.id);
+      } catch (evErr) {
+        // eslint-disable-next-line no-console
+        console.warn('[studio] 放弃修改后事件/变量回填失败', pageId, evErr);
+      }
+    } catch (error) {
+      dirtyPageIds.add(pageId);
+      // eslint-disable-next-line no-console
+      console.warn('[studio] 放弃未保存修改失败（已保留脏标记，切回该页会再次提示）', pageId, error);
+    }
+  }
+
+  // 提示监听：from 取 watch 的旧值；load/reset 期间（loading=true）currentPageId 的
+  // 抖动（reset 清空 → 默认页 → lastLocation 恢复）不是用户切页，一律跳过。
+  watch(
+    () => documentStore.doc?.currentPageId ?? '',
+    (_to, from) => {
+      if (loading.value) return;
+      handlePageLeft(from);
     }
   );
 

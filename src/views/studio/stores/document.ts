@@ -1018,6 +1018,28 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
+   * 用服务器记录强制覆盖页内容。与 hydratePageFromRecord 的区别：不要求 contentReady === false，
+   * 已就绪的页也会被覆盖 —— 供「切页放弃未保存修改」把该页回滚到服务器基线，
+   * 避免内存里留着「看起来还在、刷新就没」的假改动。20261009
+   */
+  function revertPageFromRecord(pageId: string, record: StudioPageRecord, heal?: DocumentHealStats): boolean {
+    const value = doc.value;
+    if (!value) return false;
+    const page = value.pages.find(p => p.id === pageId);
+    if (!page) return false;
+    applyPageRecordContent(page, record, heal);
+    // 画布树内嵌 pages 与 flat pages 通常同源；若曾拆开则补写嵌套引用
+    const canvas = findCanvas(value, page.canvasId);
+    if (canvas) {
+      const nested = canvas.pages.find(p => p.id === pageId);
+      if (nested && nested !== page) applyPageRecordContent(nested, record);
+    }
+    pageRevisions.value = { ...pageRevisions.value, [pageId]: record.revision };
+    markStruct();
+    return true;
+  }
+
+  /**
    * 切换画布：进该画布首页，同步世界尺寸。无页则拒绝切换（避免 currentPage 挂在他画布）。
    * 不进撤销栈（文档 17）。20260918-chenweihua
    */
@@ -5138,6 +5160,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     applyPageEdit,
     setCurrentPage,
     hydratePageFromRecord,
+    revertPageFromRecord,
     setCurrentCanvas,
     addCanvas,
     addCanvasWithPage,
