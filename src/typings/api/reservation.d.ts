@@ -207,6 +207,8 @@ declare namespace Api {
       bizForm: BizForm;
       /** 所属服务，列表页按它拉运行时配置（如 hostCanModify） */
       serviceId?: string;
+      /** 受约人待办主键（受约人 Tab 填充，接单/拒单入口）；台账等列表为 undefined */
+      taskId?: string;
       status: OrderStatus;
       serviceName: string;
       applicantName?: string;
@@ -342,6 +344,25 @@ declare namespace Api {
       createTime?: string;
     }
 
+    /**
+     * 候补条目（POST /reservation/waiting/{slotId}、GET /reservation/waiting/list）。
+     * 20261009-audit：对应后端 WaitingVO（id/slotId/resourceId/seq/aheadCount 等）。
+     */
+    interface Waiting {
+      id: string;
+      slotId: string;
+      resourceId?: string;
+      /** 候补序号（时段内按加入顺序） */
+      seq: number;
+      /** 前面还有几位 */
+      aheadCount?: number;
+      /** waiting / offered / confirmed / expired / cancelled */
+      status?: string;
+      /** 转正确认窗口截止（被 offer 时非空） */
+      offerExpireTime?: string;
+      orderId?: string;
+    }
+
     /** 派单结果（POST /reservation/dispatch/auto）：outcome 表达落点，前端不必猜字段是否为空 */
     interface DispatchResult {
       outcome: 'assigned' | 'in_pool' | 'to_manual';
@@ -380,6 +401,33 @@ declare namespace Api {
       status?: string;
       remark?: string;
       createTime: string;
+    }
+
+    /**
+     * 支付渠道（PayChannelVO，已脱敏）。
+     * 20261009-audit：merchantNo/appId 只回掩码（merchantNoMask/appIdMask），
+     * cert/privateKey 只回是否已配置（certConfigured/privateKeyConfigured）——
+     * DDL 要求任何 VO 不得回传敏感原值。
+     */
+    interface PayChannel {
+      id: string;
+      name: string;
+      channel: string;
+      merchantNoMask?: string;
+      appIdMask?: string;
+      certConfigured?: boolean;
+      privateKeyConfigured?: boolean;
+      apiUrl?: string;
+      notifyUrl?: string;
+      minAmount?: number;
+      feeRate?: number;
+      settleAccount?: string;
+      refundSupport?: string;
+      priority?: number;
+      sandbox?: string;
+      enabled?: string;
+      remark?: string;
+      createTime?: string;
     }
 
     /** SLA 策略 */

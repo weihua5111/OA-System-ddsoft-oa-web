@@ -7,10 +7,10 @@
  * 依赖：fetchOrderPage（同一订单接口按 bizForm 过滤）。
  * 约束：列定义集中在本页，切换 bizForm 只换列与标题，不复制页面。
  */
-import { computed, onMounted, ref } from 'vue';
-import { NButton, NDataTable, NSpace, NTabPane, NTabs } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import { NButton, NDataTable, NInput, NModal, NSpace, NTabPane, NTabs, NText } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { fetchOrderPage } from '@/service/api/reservation';
+import { fetchOrderPage, reopenOrder } from '@/service/api/reservation';
 
 const bizForms: Api.Reservation.BizForm[] = ['booking', 'signup', 'workorder', 'repair', 'onsite'];
 const active = ref<Api.Reservation.BizForm>('booking');
@@ -47,7 +47,19 @@ const cols = computed<DataTableColumns<Api.Reservation.Order>>(() => [
   { title: 'applicant', key: 'applicantName' },
   { title: 'status', key: 'status' },
   ...EXTRA_COLS[active.value],
-  { title: 'createTime', key: 'createTime' }
+  { title: 'createTime', key: 'createTime' },
+  {
+    title: 'ops',
+    key: '__ops',
+    render: (row: Api.Reservation.Order) => {
+      if (!canReopen(row.status)) return undefined;
+      return h(
+        NButton,
+        { size: 'tiny', quaternary: true, type: 'primary', onClick: () => openReopen(row) },
+        { default: () => '重开' }
+      );
+    }
+  }
 ]);
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)));
@@ -86,6 +98,39 @@ function nextPage() {
   }
 }
 
+/** 终态订单可重开（取消/驳回/爽约/过期/过号）；重开需要原因 */
+const REOPENABLE = new Set(['cancelled', 'rejected', 'noshow', 'expired', 'passed']);
+function canReopen(status?: string) {
+  return Boolean(status) && REOPENABLE.has(status);
+}
+
+const reopenTarget = ref<Api.Reservation.Order | null>(null);
+const reopenReason = ref('');
+const reopening = ref(false);
+
+function openReopen(row: Api.Reservation.Order) {
+  reopenTarget.value = row;
+  reopenReason.value = '';
+}
+
+async function confirmReopen() {
+  if (!reopenTarget.value) return;
+  reopening.value = true;
+  try {
+    const res = await reopenOrder({ id: String(reopenTarget.value.id), reason: reopenReason.value });
+    if (!res.error) {
+      reopenTarget.value = null;
+      reopenReason.value = '';
+      load();
+    }
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error('[ledger] reopen failed:', e);
+  } finally {
+    reopening.value = false;
+  }
+}
+
 onMounted(load);
 </script>
 
@@ -99,6 +144,34 @@ onMounted(load);
     </div>
 
     <NDataTable :columns="cols" :data="rows" size="small" />
+
+    <!-- 重开原因弹窗：终态订单 reopen 需注明原因并重新占用时段库存 -->
+    <NModal
+      :show="!!reopenTarget"
+      title="重开订单"
+      preset="card"
+      :style="{ width: '420px' }"
+      @update:show="(v: boolean) => !v && (reopenTarget = null)"
+    >
+      <NText v-if="reopenTarget" depth="2" class="lg__reopen-tip">
+        {{ reopenTarget.orderNo }} · {{ reopenTarget.serviceName }}
+      </NText>
+      <NInput
+        :value="reopenReason"
+        type="textarea"
+        :rows="3"
+        placeholder="重开原因（必填）"
+        @update:value="(v: string) => (reopenReason = v)"
+      />
+      <template #footer>
+        <NSpace justify="end" :size="8">
+          <NButton size="small" quaternary @click="reopenTarget = null">取消</NButton>
+          <NButton size="small" type="primary" :loading="reopening" :disabled="!reopenReason" @click="confirmReopen">
+            确认重开
+          </NButton>
+        </NSpace>
+      </template>
+    </NModal>
 
     <NSpace class="lg__pager" justify="end" :size="12" align="center">
       <NButton size="small" :disabled="pageNum <= 1" @click="prevPage">&larr;</NButton>
@@ -124,6 +197,12 @@ onMounted(load);
   margin-top: 12px;
 }
 .lg__page {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.lg__reopen-tip {
+  display: block;
+  margin-bottom: 10px;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }

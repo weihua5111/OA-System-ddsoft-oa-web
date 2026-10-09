@@ -44,7 +44,6 @@ import StatusCanvasSize from '../components/StatusCanvasSize.vue';
 import TokenModeSwitch from '../components/TokenModeSwitch.vue';
 import StatusBreakpoint from '../components/StatusBreakpoint.vue';
 import StatusZoom from '../components/StatusZoom.vue';
-import PreferenceConflictBanner from '../components/PreferenceConflictBanner.vue';
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
 import Minimap from '../components/Minimap.vue';
 import CollabPresence from '../components/CollabPresence.vue';
@@ -1703,8 +1702,7 @@ function toggleBrowserFullscreen() {
               <span class="studio-spin i-lucide-loader-circle" />
               正在加载页面内容…
             </p>
-            <!-- 偏好同步冲突：本机未同步值与后台不同，交用户选择（20260930-chenweihua 文档 35 §8.1） -->
-            <PreferenceConflictBanner />
+            <!-- 20261009-chenweihua：偏好同步已改为强制后台优先，不再弹窗让用户选择 -->
             <!-- 本页被他人占用，协同编辑停用：一次只让一个人改，提示刷新查看最新。20261006-chenweihua -->
             <CollabLockHint :page-id="document.doc?.currentPageId ?? ''" />
             <p v-if="noticeText" class="studio-canvas__notice" role="status">

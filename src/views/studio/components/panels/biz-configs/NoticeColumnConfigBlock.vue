@@ -65,8 +65,8 @@ function onCarousel(val: string | number | null) {
   syncNotices(val);
 }
 
-function onColumnToggle(value: string, checked: boolean) {
-  const next = checked ? [...columns.value, value] : columns.value.filter(v => v !== value);
+function onColumnSelect(values: Array<string | number> | null) {
+  const next = (values ?? []).map(String);
   columns.value = next.length ? next : [...DEFAULT_NOTICE_COLUMNS];
   emit('commit', { noticeColumns: [...columns.value] });
 }
@@ -90,16 +90,15 @@ function onColumnToggle(value: string, checked: boolean) {
     </div>
     <div class="config-row">
       <span class="config-label">信息栏目：</span>
-      <div style="display: flex; flex-wrap: wrap; gap: 8px 16px; flex: 1">
-        <NCheckbox
-          v-for="opt in noticeColumnOptions"
-          :key="opt.value"
-          :checked="columns.includes(opt.value)"
-          @update:checked="onColumnToggle(opt.value, $event)"
-        >
-          {{ opt.label }}
-        </NCheckbox>
-      </div>
+      <NSelect
+        multiple
+        filterable
+        :value="columns"
+        :options="noticeColumnOptions"
+        placeholder="选择展示的栏目"
+        style="min-width: 260px"
+        @update:value="onColumnSelect"
+      />
     </div>
     <p class="config-tip">「信息栏目」决定卡片顶部展示的 tab 分类（通知公告 / 重要信息）。</p>
   </div>

@@ -827,6 +827,9 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     try {
       remote = await studioPreferenceHttp.listUserPreferences();
     } catch {
+      // 20261009-chenweihua：后台不可达必须让用户知道，不能静默——静默会让人误以为
+      // 「偏好已同步」，实际保存/加载全部落空。toast 提示一次即可，不阻塞页面使用。
+      window.$message?.error('连接后台服务失败，无法同步编辑器偏好设置，请检查网络后重试');
       return;
     }
     // 最近使用列表先行对账（独立于 theme/prefs 分支）：recent 是低风险使用记录，
@@ -873,6 +876,9 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
       }
       return;
     }
+    // 20261009-chenweihua：冲突时强制采用后台值，不再弹窗让用户选择。
+    // 原因：用户要求「全部采用后台」，不要出现「保留本机并上传 / 采用后台」的弹窗。
+    // 旧实现仅在 hasPendingPreferenceSync() 时弹窗，现已去掉弹窗逻辑，一律以后台为准。
     // 冲突检测必须赶在确认时刻更新（markRemoteAck）之前：ackedSeq 一追平，脏标记就清零了。
     // 「首次同步 + 本地有草稿」同样是本地有未同步变更的证据 —— 刚升级/上次会话离线留下的
     // 草稿若被后台旧值静默覆盖，会让用户丢掉离线编辑。用草稿存在性而非时间戳 hack：
@@ -880,14 +886,10 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     // 20261008-chenweihua：修复偏好冲突频繁误报。
     // 只有本会话存在明确的未同步变更（localSeq > ackedSeq）时才视为真正冲突。
     // 首次同步且无本地未同步变更时，静默采纳后台值，不提示冲突。
+    // 20261009：无论是否有本地未同步变更，一律采用后台值（不弹窗）。
     if (hasPendingPreferenceSync()) {
-      preferenceConflict.value = {
-        theme: themeDiffers ? (remoteTheme as ThemeMode) : null,
-        prefs: prefsDiffer ? nextPrefs : null
-      };
-      // 冲突仅记录一次：置起后不再以「未同步」重复提示（草稿保留，等用户选择后清除）
-      markRemoteAck();
-      return;
+      // 本地有未同步变更，但强制采用后台值：清掉本地草稿，以后台为准
+      clearDraft();
     }
     // 20261008-chenweihua：应用后台值前必须先设 lastApplied，否则 watch 会误判为本地变更。
     if (remoteThemeValid) {

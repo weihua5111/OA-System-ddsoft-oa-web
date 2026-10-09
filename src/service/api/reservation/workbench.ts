@@ -124,15 +124,54 @@ export function passQueue(data: { ticketNo: string; policy: string }) {
 
 /**
  * 催办待办。
- * 注意入参是**待办 id**（fe_rsv_order_task.id），不是订单 id；
- * 待办列表当前只回 OrderVO、未暴露 taskId，故工作台页暂未接出按钮——
- * 需后端在待办行补 taskId 字段（见审计清单 P4-20）。
+ * 入参是**待办 id**（fe_rsv_order_task.id），不是订单 id；
+ * 20261009-audit：后端 workbenchPending 已对派单员三 Tab 行补 taskId，工作台页已接出按钮。
  */
 export function urgeWorkbenchTask(taskId: string, reason?: string) {
   return request<null>({
     url: `/reservation/workbench/${taskId}/urge`,
     method: 'post',
     params: reason ? { reason } : undefined
+  });
+}
+
+/**
+ * 加入候补（时段满时）。
+ * 返回候补条目（含 seq 位次 / aheadCount 前面还有几位）。
+ */
+export function joinWaiting(data: { slotId: string; resourceId?: string }) {
+  return request<Api.Reservation.Waiting>({
+    url: `/reservation/waiting/${data.slotId}`,
+    method: 'post',
+    data: { resourceId: data.resourceId }
+  });
+}
+
+/** 候补队列（某时段），按加入顺序，含状态与确认窗口 */
+export function fetchWaitingList(slotId: string) {
+  return request<Api.Reservation.Waiting[]>({
+    url: '/reservation/waiting/list',
+    method: 'get',
+    params: { slotId }
+  });
+}
+
+/**
+ * 受约人处理任务（接单/拒单/转派）。
+ * 20261009-audit 补齐：ProviderController 的 POST /reservation/provider/{taskId}/handle
+ * 已实现 accept/reject/transfer 三分支，前端此前从未封装——provider 页没有接单/拒单按钮，
+ * 受约人在 ASSIGNED 态页面只显示改期/改人，实际承接动作走不通。
+ * reject 时 opinion 必填（后端 handleTask → confirmProvider 强校验）。
+ */
+export function handleProviderTask(data: {
+  taskId: string;
+  action: 'accept' | 'reject' | 'transfer';
+  opinion?: string;
+}) {
+  return request<null>({
+    url: `/reservation/provider/${data.taskId}/handle`,
+    method: 'post',
+    params: { action: data.action, opinion: data.opinion }
   });
 }
 

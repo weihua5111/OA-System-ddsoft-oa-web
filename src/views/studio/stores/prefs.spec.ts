@@ -410,7 +410,7 @@ describe('stores/prefs', () => {
       expect(hasPendingPreferenceSync()).toBe(false);
     });
 
-    it('有未同步变更且后台值不同 → 置冲突、不自动覆盖', async () => {
+    it('有未同步变更且后台值不同 → 强制采用后台值、不弹冲突框（20261009 后台优先）', async () => {
       const store = usePrefsStore();
       await flushAsync();
       store.setTheme('dark');
@@ -421,115 +421,69 @@ describe('stores/prefs', () => {
       await store.syncPreferences();
       await flushAsync();
 
-      expect(store.preferenceConflict).not.toBeNull();
-      expect(store.theme).toBe('dark');
-      expect(store.prefs.showGrid).toBe(true);
-      // 冲突已记录为后台权威，不再反复提示
+      // 不再置起冲突框：一律以后台为准
+      expect(store.preferenceConflict).toBeNull();
+      expect(store.theme).toBe('light');
+      expect(store.prefs.showGrid).toBe(false);
+      // 本地未同步变更已作废清除，避免下次启动再判为冲突
       expect(hasPendingPreferenceSync()).toBe(false);
     });
 
-    it('resolve(local) 保留本机并立即上推', async () => {
+    /**
+     * 20261009-chenweihua：冲突交互已废除（后台优先），以下用例改为验证「后台优先」新契约：
+     * syncPreferences 不再置起 preferenceConflict；后台不可达时则报错提示并保留本地值等待重试。
+     */
+    it('后台不可达 → 保持本地值、不丢草稿、不弹冲突框', async () => {
       const store = usePrefsStore();
       await flushAsync();
       store.setTheme('dark');
       await nextTick();
-      prefHttp.listUserPreferences.mockResolvedValue({ theme: 'light' });
-      await store.syncPreferences();
-      await flushAsync();
-      expect(store.preferenceConflict).not.toBeNull();
+      prefHttp.listUserPreferences.mockRejectedValueOnce(new Error('offline'));
 
-      store.resolvePreferenceConflict('local');
+      await store.syncPreferences();
+
+      expect(store.preferenceConflict).toBeNull();
+      // 离线时本地值不被覆盖，未同步标记保留，后台恢复后可补推
+      expect(store.theme).toBe('dark');
+      expect(hasPendingPreferenceSync()).toBe(true);
+    });
+
+    it('后台不可达 → 已确认过后台的偏好不受影响（本地值保持、无冲突框）', async () => {
+      const store = usePrefsStore();
+      await flushAsync();
+      expect(hasPendingPreferenceSync()).toBe(false);
+      prefHttp.listUserPreferences.mockRejectedValueOnce(new Error('offline'));
+
+      await store.syncPreferences();
       await flushAsync();
 
       expect(store.preferenceConflict).toBeNull();
       expect(store.theme).toBe('dark');
-      expect(prefHttp.batchSaveUserPreferences).toHaveBeenLastCalledWith(expect.objectContaining({ theme: 'dark' }));
       expect(hasPendingPreferenceSync()).toBe(false);
     });
 
-    it('resolve(remote) 采纳后台值且不回写', async () => {
+    /**
+     * 20261009-chenweihua：冲突横幅交互已废除（后台优先，无用户选择）。
+     * resolvePreferenceConflict 保留导出仅为向后兼容，将不再被 UI 调用；
+     * 上传失败/进行中标记等旧横幅行为用例已随交互删除。
+     */
+    it('后台优先模式下不会置起冲突（并发同步多次仍采用后台值）', async () => {
       const store = usePrefsStore();
       await flushAsync();
       store.setTheme('dark');
       store.updatePrefs({ showGrid: true });
       await nextTick();
       prefHttp.listUserPreferences.mockResolvedValue({ theme: 'light', showGrid: false });
-      await store.syncPreferences();
-      await flushAsync();
-      expect(store.preferenceConflict).not.toBeNull();
 
-      store.resolvePreferenceConflict('remote');
-      await nextTick();
+      // 并发调用两次 syncPreferences，均应采用后台值，冲突框始终为空
+      const [r1, r2] = await Promise.all([store.syncPreferences(), store.syncPreferences()]);
+      await Promise.all([r1, r2]);
+      await flushAsync();
 
       expect(store.preferenceConflict).toBeNull();
       expect(store.theme).toBe('light');
       expect(store.prefs.showGrid).toBe(false);
-      expect(prefHttp.batchSaveUserPreferences).not.toHaveBeenCalled();
       expect(hasPendingPreferenceSync()).toBe(false);
-    });
-
-    /**
-     * 20261008-chenweihua
-     * 用户点「保留本机并上传」时后台写失败：横幅必须留着、resolving 归位。
-     * 旧实现是 `void flush()` 一把梭，失败时不 await 也不提示，横幅照旧消失，
-     * 用户以为成功了 —— 刷新后草稿仍在、冲突横幅又弹出来，体感就是「点了没用」。
-     */
-    it('resolve(local) 上传失败时保留冲突横幅，不假装成功', async () => {
-      const store = usePrefsStore();
-      await flushAsync();
-      store.setTheme('dark');
-      await nextTick();
-      prefHttp.listUserPreferences.mockResolvedValue({ theme: 'light' });
-      await store.syncPreferences();
-      await flushAsync();
-      expect(store.preferenceConflict).not.toBeNull();
-
-      prefHttp.batchSaveUserPreferences.mockRejectedValueOnce(new Error('offline'));
-      await store.resolvePreferenceConflict('local');
-
-      // 失败：冲突仍在（用户可重试），进行中标记已归位
-      expect(store.preferenceConflict).not.toBeNull();
-      expect(store.preferenceConflictResolving).toBe(false);
-      // 本机值没被动过
-      expect(store.theme).toBe('dark');
-      // 草稿仍留有未同步标记，后台恢复后还能补推
-      expect(hasPendingPreferenceSync()).toBe(true);
-    });
-
-    /**
-     * 20261008-chenweihua
-     * 上传进行中：resolving 必须为 true，横幅据此显示「上传中…」并禁用按钮；
-     * 落定后归位。否则横幅会先消失、失败时又冒出来，看起来像随机闪烁。
-     */
-    it('resolve(local) 上传期间 resolving 为 true，结束后归位', async () => {
-      const store = usePrefsStore();
-      await flushAsync();
-      store.setTheme('dark');
-      await nextTick();
-      prefHttp.listUserPreferences.mockResolvedValue({ theme: 'light' });
-      await store.syncPreferences();
-      await flushAsync();
-
-      let release!: () => void;
-      prefHttp.batchSaveUserPreferences.mockImplementationOnce(
-        () =>
-          // 执行器体用花括号：赋值表达式会被当作返回值，触发 no-promise-executor-return
-          new Promise<void>(resolve => {
-            release = resolve;
-          })
-      );
-
-      const pending = store.resolvePreferenceConflict('local');
-      await nextTick();
-      expect(store.preferenceConflictResolving).toBe(true);
-      // 进行中重复点击不应再次提交
-      await store.resolvePreferenceConflict('local');
-      expect(prefHttp.batchSaveUserPreferences).toHaveBeenCalledTimes(1);
-
-      release();
-      await pending;
-      expect(store.preferenceConflictResolving).toBe(false);
-      expect(store.preferenceConflict).toBeNull();
     });
   });
 });

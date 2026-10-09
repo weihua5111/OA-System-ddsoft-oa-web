@@ -30,7 +30,6 @@ import { studioRepository } from './repository';
 import type { StudioProjectRecord } from './repository';
 import { STUDIO_TITLE, studioEditorPath } from './route';
 import ConfirmDialog from './components/ConfirmDialog.vue';
-import PreferenceConflictBanner from './components/PreferenceConflictBanner.vue';
 import ToastHost from './components/ToastHost.vue';
 import { usePrefsStore } from './stores';
 import './styles/studio.css';
@@ -324,9 +323,7 @@ onBeforeUnmount(() => {
       <button class="studio-text-btn" type="button" @click="cancelCreate">取消</button>
     </form>
 
-    <!-- 偏好同步冲突：本机未同步值与后台不同，交用户选择（20260930-chenweihua 文档 35 §8.1） -->
-    <PreferenceConflictBanner />
-
+    <!-- 20261009-chenweihua：偏好同步已改为强制后台优先，不再弹窗让用户选择 -->
     <p v-if="errorText" class="studio-home__error">
       <span class="i-lucide-triangle-alert" />
       {{ errorText }}

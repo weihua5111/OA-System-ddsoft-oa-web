@@ -42,9 +42,13 @@ const showIconBtn = computed(() => ['3', '4', '5', '6'].includes(styleVariant.va
 /** 按钮主色：取配置搜索颜色，缺省回退主题蓝 */
 const btnStyle = computed(() => ({ background: props.config.backgroundColor || '#2563eb' }));
 
+/** 输入防抖：300ms 延迟后自动搜索 */
 function handleInput() {
   if (debounceTimer) clearTimeout(debounceTimer);
-  debounceTimer = null;
+  debounceTimer = setTimeout(() => {
+    debounceTimer = null;
+    handleSearch();
+  }, 300);
 }
 
 onUnmounted(() => {

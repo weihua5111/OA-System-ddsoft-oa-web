@@ -473,6 +473,7 @@ const routeMap: RouteMap = {
   "reservation_admin_ledger": "/reservation/admin/ledger",
   "reservation_admin_maint-plan": "/reservation/admin/maint-plan",
   "reservation_admin_part": "/reservation/admin/part",
+  "reservation_admin_pay-channel": "/reservation/admin/pay-channel",
   "reservation_admin_portal": "/reservation/admin/portal",
   "reservation_admin_portal-copy": "/reservation/admin/portal-copy",
   "reservation_admin_prio-rule": "/reservation/admin/prio-rule",

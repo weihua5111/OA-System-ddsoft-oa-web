@@ -113,6 +113,25 @@ export const dispatchRuleApi = {
   remove: (id: string) => remove('/reservation/dispatch-rule/remove', id)
 };
 
+// ===== 支付渠道（P2-26；Controller 为 POST 新建 / PUT 更新 / DELETE，与 save() 语义不同） =====
+export const payChannelApi = {
+  page: (params: Record<string, unknown>) => page<Api.Reservation.PayChannel>('/reservation/pay-channel/page', params),
+  get: (id: string | number) =>
+    request<Api.Reservation.PayChannel>({ url: `/reservation/pay-channel/${id}`, method: 'get' }),
+  /** 启用渠道列表（供支付下单选择） */
+  listEnabled: (channel?: string) =>
+    request<Api.Reservation.PayChannel[]>({
+      url: '/reservation/pay-channel/enabled',
+      method: 'get',
+      params: channel ? { channel } : undefined
+    }),
+  /** 新建（POST 返回 id） */
+  create: (data: Record<string, unknown>) => request<number>({ url: '/reservation/pay-channel', method: 'post', data }),
+  /** 更新（PUT；敏感字段留空时后端保留原值） */
+  update: (data: Record<string, unknown>) => request<number>({ url: '/reservation/pay-channel', method: 'put', data }),
+  remove: (id: string) => request<number>({ url: `/reservation/pay-channel/${id}`, method: 'delete' })
+};
+
 // ===== 表单定义 =====
 export const formDefApi = {
   page: (params: Record<string, unknown>) => page<Api.Reservation.FormDef>('/reservation/form/page', params),

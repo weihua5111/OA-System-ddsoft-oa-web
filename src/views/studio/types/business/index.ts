@@ -7,7 +7,7 @@ import type {
   BanShiTongFooterConfig,
   BanShiTongHeroBackground,
   BanShiTongConfig as BanShiTongRenderConfig
-} from '../../components/biz/banShiTong/useBanShiTong';
+} from './banShiTong';
 import type { LoginPageConfig } from './loginPage';
 
 /** 业务内容类型枚举 - 精确对应 design/editor 的 73 个组件 */
@@ -420,11 +420,68 @@ export interface PageConfig extends BusinessComponentConfig {
   useIframe?: boolean;
 }
 
+/** 菜单文字样式 */
+export interface MenuTextStyleConfig {
+  /** 字号模式（default 跟随系统） */
+  mode?: 'default' | 'custom';
+  fontSize?: number;
+  color?: string;
+}
+
+/** 菜单背景样式 */
+export interface MenuBackgroundStyleConfig {
+  /** 背景模式：default 跟随系统 / hidden 透明 / custom 自定义 */
+  mode?: 'default' | 'hidden' | 'custom';
+  type?: 'solid' | 'gradient';
+  color?: string;
+  gradientStart?: string;
+  gradientEnd?: string;
+  gradientDirection?: 'leftToRight' | 'rightToLeft' | 'topToBottom' | 'bottomToTop';
+}
+
+/** 菜单分级样式（一级/二级/三级） */
+export interface MenuLevelStyleConfig {
+  defaultBackground?: MenuBackgroundStyleConfig;
+  defaultTextStyle?: MenuTextStyleConfig;
+  selectedBackground?: MenuBackgroundStyleConfig;
+  selectedTextStyle?: MenuTextStyleConfig;
+  /** 选中指示条颜色 */
+  indicatorColor?: string;
+}
+
+/** 左侧菜单收起/展开配置 */
+export interface LeftMenuConfigType {
+  /** 默认状态 */
+  defaultState?: 'collapsed' | 'expanded';
+  /** 显示应用宫格 */
+  showApp?: boolean;
+  /** 应用打开地址 */
+  appUrl?: string;
+  /** 应用图标颜色 */
+  appIconColor?: string;
+  /** 应用弹窗尺寸 */
+  windowSize?: {
+    mode?: 'default' | 'custom';
+    width?: number;
+    widthUnit?: 'px' | '%';
+    height?: number;
+    heightUnit?: 'px' | '%';
+  };
+}
+
+/** 菜单项高度配置 */
+export interface MenuItemHeightConfigType {
+  mode?: 'default' | 'custom';
+  value?: number;
+}
+
 /** 菜单配置 */
 export interface MenuConfig extends BusinessComponentConfig {
   type: 'menu';
-  /** 菜单模式 */
+  /** 菜单模式（新版字段） */
   mode?: 'left' | 'top';
+  /** 菜单布局（旧版字段，兼容迁移数据） */
+  layout?: 'left' | 'top';
   /** 菜单数据（静态，未绑定 menuId 时使用） */
   items?: MenuItem[];
   /** 后端菜单类型 ID（绑定后从 /menu/getMenuByMenuType 加载） */
@@ -433,7 +490,87 @@ export interface MenuConfig extends BusinessComponentConfig {
   showAvatar?: boolean;
   /** 显示搜索过滤框 */
   showSearch?: boolean;
+  /** 菜单名称（未配置 Logo 时展示） */
+  menuName?: string;
+  /** 顶部菜单对齐方式 */
+  menuAlign?: 'left' | 'center';
+  /** 左侧菜单收起/展开与应用宫格配置 */
+  leftMenuConfig?: LeftMenuConfigType;
+  /** 是否显示 Logo */
+  showLogo?: boolean;
+  /** Logo 图片地址 */
+  logoUrl?: string;
+  /** Logo 文字 */
+  logoText?: string;
+  /** Logo 文字颜色 */
+  logoTextColor?: string;
+  /** Logo 文字字号 */
+  logoTextSize?: number;
+  /** Logo 宽度 */
+  logoWidth?: number;
+  /** Logo 高度 */
+  logoHeight?: number;
+  /** 默认文字样式（全局兜底） */
+  defaultTextStyle?: MenuTextStyleConfig;
+  /** 选中文字样式（全局兜底） */
+  selectedTextStyle?: MenuTextStyleConfig;
+  /** 选中指示条颜色（全局兜底） */
+  selectedIndicatorColor?: string;
+  /** 菜单项高度 */
+  menuItemHeight?: MenuItemHeightConfigType;
+  /** 默认背景（全局兜底） */
+  defaultBackground?: MenuBackgroundStyleConfig;
+  /** 选中背景（全局兜底） */
+  selectedBackground?: MenuBackgroundStyleConfig;
+  /** 内容容器 ID（二级菜单挂载位置） */
+  contentContainerId?: string;
+  /** 一级菜单样式 */
+  level1Style?: MenuLevelStyleConfig;
+  /** 二级菜单样式 */
+  level2Style?: MenuLevelStyleConfig;
+  /** 三级菜单样式 */
+  level3Style?: MenuLevelStyleConfig;
 }
+
+/** 菜单配置默认值：渲染层与设置面板共用，杜绝硬编码双契约 */
+export const DEFAULT_MENU_CONFIG = {
+  mode: 'left' as const,
+  menuAlign: 'left' as const,
+  showLogo: true,
+  showAvatar: false,
+  showSearch: false,
+  logoTextColor: '#007AFF',
+  logoTextSize: 16,
+  logoWidth: 28,
+  logoHeight: 28,
+  defaultTextStyle: { mode: 'default' as const, fontSize: 14, color: '#666' },
+  selectedTextStyle: { mode: 'default' as const, fontSize: 14, color: '#007AFF' },
+  defaultBackground: { mode: 'default' as const, type: 'solid' as const, color: '#ffffff' },
+  selectedBackground: { mode: 'default' as const, type: 'solid' as const, color: '#ffffff' },
+  selectedIndicatorColor: '#007AFF',
+  menuItemHeight: { mode: 'default' as const, value: 40 },
+  leftMenuConfig: {
+    defaultState: 'expanded' as const,
+    showApp: false,
+    appUrl: '',
+    appIconColor: '#666666',
+    windowSize: { mode: 'default' as const, width: 80, widthUnit: '%' as const, height: 80, heightUnit: '%' as const }
+  }
+} satisfies Required<
+  Pick<
+    MenuConfig,
+    | 'mode'
+    | 'menuAlign'
+    | 'showLogo'
+    | 'showAvatar'
+    | 'showSearch'
+    | 'logoTextColor'
+    | 'logoTextSize'
+    | 'logoWidth'
+    | 'logoHeight'
+  >
+> &
+  Record<string, unknown>;
 
 /** 菜单项 */
 export interface MenuItem {

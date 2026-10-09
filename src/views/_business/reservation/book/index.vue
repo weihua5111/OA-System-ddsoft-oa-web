@@ -10,7 +10,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { fetchResources, fetchSlots, submitOrder } from '@/service/api/reservation';
+import { fetchResources, fetchSlots, joinWaiting, submitOrder } from '@/service/api/reservation';
 import { localDateStr, usePortalText, useServiceRuntime } from '@/hooks/reservation';
 import SlotCalendar from '../components/SlotCalendar.vue';
 import DynamicForm from '../components/DynamicForm.vue';
@@ -28,6 +28,8 @@ const resourceId = ref('');
 const slotId = ref<string | null>(null);
 const formRef = ref<InstanceType<typeof DynamicForm> | null>(null);
 const submitting = ref(false);
+const waiting = ref<Api.Reservation.Waiting | null>(null);
+const waitingLoading = ref(false);
 
 /** 步骤键序列：quota 模式无时段步，needPay 追加支付步 */
 const visibleSteps = computed(() => {
@@ -92,6 +94,31 @@ async function submit() {
 
 const selectedResource = computed(() => resources.value.find(r => r.id === resourceId.value));
 const selectedSlot = computed(() => slots.value.find(s => s.id === slotId.value));
+
+function fmtSlot(s: Api.Reservation.Slot) {
+  return `${s.slotTime.slice(11, 16)}-${s.endTime.slice(11, 16)}`;
+}
+
+/** 已满时段（remain<=0），可加入候补 */
+const fullSlots = computed(() => slots.value.filter(s => s.remain <= 0));
+
+/** 加入候补：F12 时段满时申请候补，返回位次 */
+async function applyWaiting(slot: Api.Reservation.Slot) {
+  if (waitingLoading.value) return;
+  waitingLoading.value = true;
+  try {
+    const res = await joinWaiting({
+      slotId: slot.id,
+      resourceId: resourceId.value || undefined
+    });
+    if (!res.error) waiting.value = res.data ?? null;
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error('[book] join waiting failed:', e);
+  } finally {
+    waitingLoading.value = false;
+  }
+}
 </script>
 
 <template>
@@ -128,6 +155,24 @@ const selectedSlot = computed(() => slots.value.find(s => s.id === slotId.value)
     <!-- 选时段 -->
     <NCard v-else-if="visibleSteps[current] === 'slot'" size="small" class="rsv-book__body">
       <SlotCalendar v-model="slotId" :slots="slots" :slot-mode="runtime.config.value?.slotMode ?? 'interval'" />
+
+      <!-- 候补：已满时段加入候补队列（F12），成功后展示排队位次 -->
+      <template v-if="fullSlots.length">
+        <NAlert type="warning" :bordered="false" class="rsv-book__waiting-alert">
+          {{ t('nav', 'waiting_full_tip') }}
+        </NAlert>
+        <div class="rsv-book__waiting-grid">
+          <div v-for="s in fullSlots" :key="s.id" class="rsv-book__waiting-cell">
+            <NText depth="2" class="rsv-book__waiting-time">{{ fmtSlot(s) }}</NText>
+            <NButton size="small" secondary :loading="waitingLoading" @click="applyWaiting(s)">
+              {{ t('action', 'waiting_join') }}
+            </NButton>
+          </div>
+        </div>
+        <NAlert v-if="waiting" type="success" :bordered="false" class="rsv-book__waiting-result">
+          {{ t('nav', 'waiting_seq_prefix') }}{{ waiting.aheadCount ?? 0 }}{{ t('nav', 'waiting_seq_suffix') }}
+        </NAlert>
+      </template>
     </NCard>
 
     <!-- 填表单 -->
@@ -195,6 +240,27 @@ const selectedSlot = computed(() => slots.value.find(s => s.id === slotId.value)
 }
 .rsv-book__pay {
   padding: 40px 0;
+}
+.rsv-book__waiting-alert {
+  margin-top: 14px;
+}
+.rsv-book__waiting-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.rsv-book__waiting-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rsv-book__waiting-time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.rsv-book__waiting-result {
+  margin-top: 10px;
 }
 .rsv-book__footer {
   display: flex;

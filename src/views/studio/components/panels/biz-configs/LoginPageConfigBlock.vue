@@ -22,7 +22,8 @@
        回写本地态会静默失效（开发指南 §6.5 坑 1）。
 -->
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import LoginPageViewer from '../../biz/loginPage/LoginPageViewer.vue';
 import {
   DEFAULT_LOGIN_PAGE_CONFIG,
   LOGIN_PAGE_FORM_GAP_DEFAULT,
@@ -93,6 +94,11 @@ function onFormGapNumberChange(event: Event) {
 }
 
 // ---------- 文本类字段：本地态 + 外部变化同步 ----------
+const loginTitle = ref('');
+const loginSubtitle = ref('');
+const loginButtonColor = ref('');
+// 自定义按钮颜色开关：默认关，打开后颜色选择器才生效
+const loginButtonColorEnabled = ref(false);
 const welcomeText = ref('');
 const usernamePlaceholder = ref('');
 const passwordPlaceholder = ref('');
@@ -128,6 +134,10 @@ function syncState(val: LoginPageConfig) {
   const read = (key: LoginPageTextKey): string => String(val[key] ?? DEFAULT_LOGIN_PAGE_CONFIG[key] ?? '');
   loginStyle.value = val.loginStyle ?? DEFAULT_LOGIN_PAGE_CONFIG.loginStyle ?? 'system';
   formGap.value = clampFormGap(Number(val.formGap ?? DEFAULT_LOGIN_PAGE_CONFIG.formGap));
+  loginTitle.value = read('loginTitle');
+  loginSubtitle.value = read('loginSubtitle');
+  loginButtonColor.value = read('loginButtonColor');
+  loginButtonColorEnabled.value = Boolean(val.loginButtonColor) && String(val.loginButtonColor).trim() !== '';
   welcomeText.value = read('welcomeText');
   usernamePlaceholder.value = read('usernamePlaceholder');
   passwordPlaceholder.value = read('passwordPlaceholder');
@@ -158,6 +168,24 @@ watch(cfg, syncState);
 
 function commit(patch: Record<string, unknown>) {
   emit('commit', patch);
+}
+
+/**
+ * 红框预览用的实时配置：把面板本地态与存量配置合并后交给 Viewer，
+ * 保证标题/副标题/按钮颜色在输入过程中立即反映到预览。
+ */
+const previewConfig = computed(() => ({
+  ...cfg(),
+  loginStyle: loginStyle.value,
+  formGap: formGap.value,
+  loginTitle: loginTitle.value,
+  loginSubtitle: loginSubtitle.value,
+  loginButtonColor: loginButtonColorEnabled.value ? loginButtonColor.value : ''
+}));
+
+function onButtonColorToggle(enabled: boolean) {
+  loginButtonColorEnabled.value = enabled;
+  commit({ loginButtonColor: enabled ? loginButtonColor.value : '' });
 }
 
 // ---------- 开关 ----------
@@ -199,6 +227,65 @@ function onToggle(key: keyof typeof TOGGLE_REFS, value: boolean) {
             <span class="lpc-style__hint">{{ opt.hint }}</span>
           </button>
         </div>
+      </div>
+
+      <!-- 登录样式红框预览：选择样式后在此实时预览登录框效果 -->
+      <div class="bcfg-field bcfg-field--full lpc-preview-field">
+        <label class="bcfg-label">样式预览</label>
+        <div class="lpc-preview">
+          <LoginPageViewer :config="previewConfig" :interactive="false" class="lpc-preview__viewer" />
+        </div>
+      </div>
+
+      <!-- 登录标题 / 副标题：即「登录到您的账户 / 请输入您的账户信息」两行文案 -->
+      <div class="bcfg-field">
+        <label class="bcfg-label">登录标题</label>
+        <input
+          type="text"
+          class="bcfg-input"
+          :value="loginTitle"
+          placeholder="登录到您的账户"
+          @input="
+            loginTitle = ($event.target as HTMLInputElement).value;
+            commit({ loginTitle });
+          "
+        />
+      </div>
+
+      <div class="bcfg-field">
+        <label class="bcfg-label">登录副标题</label>
+        <input
+          type="text"
+          class="bcfg-input"
+          :value="loginSubtitle"
+          placeholder="请输入您的账户信息"
+          @input="
+            loginSubtitle = ($event.target as HTMLInputElement).value;
+            commit({ loginSubtitle });
+          "
+        />
+      </div>
+
+      <!-- 登录按钮颜色：开关 + 颜色选择器，配置后覆盖按钮主色 -->
+      <div class="bcfg-field">
+        <label class="bcfg-check">
+          <input
+            type="checkbox"
+            :checked="loginButtonColorEnabled"
+            @change="onButtonColorToggle(($event.target as HTMLInputElement).checked)"
+          />
+          <span>自定义登录按钮颜色</span>
+        </label>
+        <input
+          v-if="loginButtonColorEnabled"
+          type="color"
+          class="bcfg-color"
+          :value="loginButtonColor || '#0e42d2'"
+          @input="
+            loginButtonColor = ($event.target as HTMLInputElement).value;
+            commit({ loginButtonColor });
+          "
+        />
       </div>
 
       <!-- 输入框间距：滑块拖动即预览，数字框精确输入 -->
@@ -526,5 +613,38 @@ function onToggle(key: keyof typeof TOGGLE_REFS, value: boolean) {
 .lpc-gap__unit {
   flex: none;
   margin-top: 0;
+}
+
+/* 红框样式预览区：登录样式选择后在这里实时预览 */
+.lpc-preview-field {
+  grid-column: 1 / -1;
+}
+
+.lpc-preview {
+  position: relative;
+  height: 300px;
+  margin-top: 4px;
+  padding: 14px;
+  overflow: hidden;
+  background: #fff;
+  border: 2px dashed #ef4444;
+  border-radius: 6px;
+}
+
+.lpc-preview__viewer {
+  width: 100%;
+  height: 100%;
+}
+
+/* 颜色选择器：与相邻复选框垂直居中对齐 */
+.bcfg-color {
+  flex: none;
+  width: 44px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
 }
 </style>

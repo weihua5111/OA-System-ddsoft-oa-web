@@ -46,6 +46,12 @@ export interface LoginPageConfig extends BusinessComponentConfig {
   passwordPlaceholder?: string;
   /** 登录按钮文字 */
   loginButtonText?: string;
+  /** 登录标题（标题栏第一行，默认「登录到您的账户」） */
+  loginTitle?: string;
+  /** 登录副标题（标题栏第二行，默认「请输入您的账户信息」；留空回退欢迎语拼接） */
+  loginSubtitle?: string;
+  /** 自定义登录按钮背景色（十六进制，如 #0e42d2；空 = 跟随样式默认色） */
+  loginButtonColor?: string;
   /** 记住我文字 */
   rememberMeText?: string;
   /** 忘记密码文字 */
@@ -86,6 +92,9 @@ export const DEFAULT_LOGIN_PAGE_CONFIG: LoginPageConfig = {
   usernamePlaceholder: '请输入用户名',
   passwordPlaceholder: '请输入密码',
   loginButtonText: '登 录',
+  loginTitle: '登录到您的账户',
+  loginSubtitle: '请输入您的账户信息',
+  loginButtonColor: '',
   rememberMeText: '记住我',
   forgetPasswordText: '忘记密码？',
   forgetPasswordLink: '/reset-pwd',

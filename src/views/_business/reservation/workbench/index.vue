@@ -13,7 +13,8 @@ import {
   fetchDispatchCandidates,
   fetchWorkbenchPending,
   manualDispatch,
-  transferOrder
+  transferOrder,
+  urgeWorkbenchTask
 } from '@/service/api/reservation';
 import { usePortalText } from '@/hooks/reservation';
 
@@ -33,6 +34,34 @@ const panelLoading = ref(false);
 const transferTarget = ref('');
 const transferReason = ref('');
 const showTransfer = ref(false);
+
+/** 催办弹窗态：目标订单 + 催办原因 */
+const urgeTarget = ref<Api.Reservation.Order | null>(null);
+const urgeReason = ref('');
+const urgeLoading = ref(false);
+
+function openUrge(o: Api.Reservation.Order) {
+  urgeTarget.value = o;
+  urgeReason.value = '';
+}
+
+async function confirmUrge() {
+  if (!urgeTarget.value || !urgeTarget.value.taskId) return;
+  urgeLoading.value = true;
+  try {
+    // 20261009-audit：接出催办入口（P4-受理催办）；taskId 由后端 workbenchPending 补齐
+    const res = await urgeWorkbenchTask(urgeTarget.value.taskId, urgeReason.value);
+    if (!res.error) {
+      urgeTarget.value = null;
+      urgeReason.value = '';
+    }
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error('[workbench] urge failed:', e);
+  } finally {
+    urgeLoading.value = false;
+  }
+}
 
 function tabName(tab: string) {
   return t('nav', `wb_${tab}`) !== `wb_${tab}` ? t('nav', `wb_${tab}`) : t('nav', tab);
@@ -154,6 +183,7 @@ onMounted(load);
               <NText depth="3" class="rsv-wb__no">{{ o.orderNo }} · {{ o.applicantName }} · {{ o.deptName }}</NText>
             </div>
             <NTag v-if="o.slaResolveAt" type="warning" size="small" :bordered="false">{{ o.slaResolveAt }}</NTag>
+            <NButton v-if="o.taskId" size="small" secondary @click="openUrge(o)">{{ t('action', 'urge') }}</NButton>
             <NButton type="primary" size="small" @click="openPanel(o)">{{ t('action', 'dispatch') }}</NButton>
           </div>
         </NCard>
@@ -201,6 +231,35 @@ onMounted(load);
         </template>
       </NCard>
     </div>
+
+    <!-- 催办弹窗：受理超时/待处理提醒，后端记录催办流水 -->
+    <NModal
+      :show="!!urgeTarget"
+      :title="t('action', 'urge')"
+      preset="card"
+      :style="{ width: '420px' }"
+      @update:show="(v: boolean) => !v && (urgeTarget = null)"
+    >
+      <NText v-if="urgeTarget" depth="2" class="rsv-wb__urge-tip">
+        {{ urgeTarget.orderNo }} · {{ urgeTarget.serviceName }}
+      </NText>
+      <NInput
+        :value="urgeReason"
+        type="textarea"
+        :rows="3"
+        :placeholder="t('action', 'reason')"
+        class="rsv-wb__urge-input"
+        @update:value="(v: string) => (urgeReason = v)"
+      />
+      <template #footer>
+        <NSpace justify="end" :size="8">
+          <NButton size="small" quaternary @click="urgeTarget = null">{{ t('action', 'cancel') }}</NButton>
+          <NButton size="small" type="primary" :loading="urgeLoading" @click="confirmUrge">
+            {{ t('action', 'confirm') }}
+          </NButton>
+        </NSpace>
+      </template>
+    </NModal>
 
     <div class="rsv-wb__pager">
       <NButton size="small" secondary :disabled="pageNum <= 1" @click="prevPage">←</NButton>

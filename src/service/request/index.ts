@@ -312,12 +312,9 @@ export const request = createFlatRequest(
         const { useAuthStore } = await import('@/store/modules/auth');
         const authStore = useAuthStore();
         authStore.resetStore();
-        // 20261005-修复登录页无限自刷：整页赋值 location.href 是无条件硬刷，
-        // 已经在 /login 上时每来一个 401 就重载一次，登录页因此被反复刷新永远停不下来。
-        // 已在登录页就只清状态不跳转；其余页面仍按原逻辑整页跳登录。
-        if (!window.location.pathname?.startsWith('/login')) {
-          window.location.href = '/login';
-        }
+        // 20261009-chenweihua：不再整页跳转到登录页。
+        // 原因：用户要求保存失败时不要跳转到登录页面；401 时只清 token 并提示错误，
+        // 由路由守卫在下次导航时拦到登录页。studio 编辑器的保存失败已在调用方 catch 中提示。
         return;
       }
 

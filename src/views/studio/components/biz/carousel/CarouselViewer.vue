@@ -92,8 +92,8 @@ function handleImgError(e: Event) {
     <!-- 样式 grid：多图并排 -->
     <div v-else-if="effectiveStyle === 'grid'" class="carousel-viewer__grid" :style="gridStyle">
       <a
-        v-for="item in images"
-        :key="item.src"
+        v-for="(item, index) in images"
+        :key="item.id || index"
         class="carousel-viewer__grid-item"
         :href="item.link || '#'"
         @click.prevent="handleClick(item)"
@@ -106,8 +106,8 @@ function handleImgError(e: Event) {
     <!-- 样式 list：图文列表 -->
     <div v-else-if="effectiveStyle === 'list'" class="carousel-viewer__list">
       <a
-        v-for="item in images"
-        :key="item.src"
+        v-for="(item, index) in images"
+        :key="item.id || index"
         class="carousel-viewer__list-item"
         :href="item.link || '#'"
         @click.prevent="handleClick(item)"
@@ -123,8 +123,8 @@ function handleImgError(e: Event) {
     <!-- 样式 cards：图文卡片（style4，图片在上/文字在下） -->
     <div v-else-if="effectiveStyle === 'cards'" class="carousel-viewer__cards" :style="cardsGridStyle">
       <a
-        v-for="item in images"
-        :key="item.src"
+        v-for="(item, index) in images"
+        :key="item.id || index"
         class="carousel-viewer__card"
         :href="item.link || '#'"
         @click.prevent="handleClick(item)"

@@ -94,10 +94,13 @@ async function load() {
     const results = await Promise.all(
       PENDING_TABS.map(tab => fetchWorkbenchPending({ pageNum: 1, pageSize: FETCH_SIZE, tab }))
     );
-    const collected = results.flatMap(r => r.data?.rows ?? []);
+    const collected = results.flatMap(
+      (r: { data?: Api.Reservation.PageListResult<Api.Reservation.Order> | null; error?: unknown }) =>
+        r.data?.rows ?? []
+    );
     // 同一单可能命中多个 tab 的状态区间兜底分支，按 id 去重
     const seen = new Set<string>();
-    orders.value = collected.filter(o => (seen.has(o.id) ? false : (seen.add(o.id), true)));
+    orders.value = collected.filter((o: Api.Reservation.Order) => (seen.has(o.id) ? false : (seen.add(o.id), true)));
   } catch (e) {
     // 20261008-审计修复：补 catch 防 Uncaught (in promise)
     // eslint-disable-next-line no-console

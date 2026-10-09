@@ -481,6 +481,7 @@ const local: App.I18n.Schema = {
     reservation_admin_catalog: 'Catalog',
     'reservation_admin_maint-plan': 'Maint Plans',
     'reservation_admin_dispatch-rule': 'Dispatch Rules',
+    'reservation_admin_pay-channel': 'Payment Channels',
     portal_rsvp: 'Service Portal',
 
     // 20260424-Added missing route translations

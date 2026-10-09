@@ -10,7 +10,7 @@
  */
 import { onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { fetchServiceRuntimeConfig, fetchWorkbenchPending } from '@/service/api/reservation';
+import { fetchServiceRuntimeConfig, fetchWorkbenchPending, handleProviderTask } from '@/service/api/reservation';
 import { usePortalText } from '@/hooks/reservation';
 import StatusTag from '../components/StatusTag.vue';
 import ScheduleCalendar from '../components/ScheduleCalendar.vue';
@@ -107,6 +107,59 @@ function nextPage() {
   load();
 }
 
+/**
+ * 20261009-audit 补齐：受约人接单/拒单。
+ * 后端 ProviderController 的 handle 接口（accept/reject）早已实现，前端此前零封装，
+ * 卡片上没有承接按钮——ASSIGNED 态订单只能看不能接。现在 pending_confirm 卡片
+ * 在行带 taskId 时渲染「接单/拒单」，拒单强制填原因（后端 confirmProvider 强校验）。
+ */
+const rejectVisible = ref(false);
+const rejectTaskId = ref('');
+const rejectReason = ref('');
+const handling = ref(false);
+
+async function acceptTask(o: Api.Reservation.Order) {
+  if (!o.taskId || handling.value) return;
+  handling.value = true;
+  try {
+    await handleProviderTask({ taskId: o.taskId, action: 'accept' });
+    load();
+  } catch (e) {
+    // 20261009-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[provider] accept failed:', e);
+  } finally {
+    handling.value = false;
+  }
+}
+
+function openReject(o: Api.Reservation.Order) {
+  if (!o.taskId) return;
+  rejectTaskId.value = o.taskId;
+  rejectReason.value = '';
+  rejectVisible.value = true;
+}
+
+async function confirmReject() {
+  if (!rejectTaskId.value || !rejectReason.value || handling.value) return;
+  handling.value = true;
+  try {
+    await handleProviderTask({
+      taskId: rejectTaskId.value,
+      action: 'reject',
+      opinion: rejectReason.value
+    });
+    rejectVisible.value = false;
+    load();
+  } catch (e) {
+    // 20261009-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[provider] reject failed:', e);
+  } finally {
+    handling.value = false;
+  }
+}
+
 onMounted(load);
 </script>
 
@@ -138,6 +191,15 @@ onMounted(load);
             {{ t('action', 'transfer') }}
           </NButton>
         </NSpace>
+        <!-- 20261009-audit 补齐：待确认 Tab 卡片出接单/拒单（taskId 由后端填充，无 taskId 不渲染） -->
+        <NSpace v-if="activeTab === 'pending_confirm' && o.taskId" size="small" class="rsv-provider__acts" @click.stop>
+          <NButton size="tiny" type="primary" :loading="handling" @click="acceptTask(o)">
+            {{ t('action', 'provider_confirm') }}
+          </NButton>
+          <NButton size="tiny" secondary type="warning" :disabled="handling" @click="openReject(o)">
+            {{ t('action', 'provider_reject') }}
+          </NButton>
+        </NSpace>
       </NCard>
       <NEmpty v-if="!rows.length" description="--" class="rsv-provider__empty" />
     </div>
@@ -147,6 +209,23 @@ onMounted(load);
       <NText depth="3">{{ pageNum }} / {{ Math.max(1, Math.ceil(total / pageSize)) }}</NText>
       <NButton size="small" secondary :disabled="pageNum >= Math.ceil(total / pageSize)" @click="nextPage">→</NButton>
     </div>
+
+    <!-- 拒单原因弹窗：后端 handle 接口 reject 分支强校验 opinion 必填 -->
+    <NModal
+      :show="rejectVisible"
+      preset="dialog"
+      :title="t('action', 'provider_reject')"
+      style="width: 420px"
+      @update:show="(v: boolean) => (rejectVisible = v)"
+    >
+      <NInput :value="rejectReason" type="textarea" :rows="4" @update:value="(v: string) => (rejectReason = v)" />
+      <template #action>
+        <NButton size="small" @click="rejectVisible = false">×</NButton>
+        <NButton type="primary" size="small" :disabled="!rejectReason" :loading="handling" @click="confirmReject">
+          {{ t('action', 'confirm') }}
+        </NButton>
+      </template>
+    </NModal>
   </div>
 </template>
 

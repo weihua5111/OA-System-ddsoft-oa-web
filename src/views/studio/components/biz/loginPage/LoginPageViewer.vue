@@ -72,14 +72,34 @@ const formGap = computed(() => {
   return Math.min(LOGIN_PAGE_FORM_GAP_MAX, Math.max(LOGIN_PAGE_FORM_GAP_MIN, Math.round(raw)));
 });
 
-const rootStyle = computed(() => ({
-  width: props.width ? `${props.width}px` : '100%',
-  height: props.height ? `${props.height}px` : '100%',
-  // 编辑态不接管指针：节点要能被 es-drager 正常拖拽、被画布正常选中
-  pointerEvents: props.interactive ? ('auto' as const) : ('none' as const),
-  // 间距走 CSS 变量，样式表不用为每个取值写一条规则
-  '--lp-form-gap': `${formGap.value}px`
-}));
+const rootStyle = computed(() => {
+  const style: Record<string, string> = {
+    width: props.width ? `${props.width}px` : '100%',
+    height: props.height ? `${props.height}px` : '100%',
+    // 编辑态不接管指针：节点要能被 es-drager 正常拖拽、被画布正常选中
+    pointerEvents: props.interactive ? 'auto' : 'none',
+    // 间距走 CSS 变量，样式表不用为每个取值写一条规则
+    '--lp-form-gap': `${formGap.value}px`
+  };
+  // 自定义登录按钮颜色：配置了才覆盖，样式表各按钮规则用 var(--lp-btn-bg, 默认色) 兜底
+  const btnColor = String(page.value.loginButtonColor ?? '').trim();
+  if (btnColor) style['--lp-btn-bg'] = btnColor;
+  return style;
+});
+
+/** 登录标题：可配置，缺省回「登录到您的账户」 */
+const loginTitle = computed(() => String(page.value.loginTitle ?? '登录到您的账户').trim() || '登录到您的账户');
+
+/**
+ * 登录副标题：可配置；留空时回退旧拼接格式「{欢迎语}，请输入您的账户信息」，
+ * 兼容 20261008 之前没有 loginSubtitle 字段的存量数据。
+ */
+const loginSubtitle = computed(() => {
+  const custom = String(page.value.loginSubtitle ?? '').trim();
+  if (custom) return custom;
+  const welcome = String(page.value.welcomeText ?? '').trim();
+  return welcome ? `${welcome}，请输入您的账户信息` : '请输入您的账户信息';
+});
 
 /** 预览态才把 config 交给真实登录表单；编辑态给 null，表单回落 i18n 默认文案避免属性缺失告警 */
 const loginConfig = computed(() => (props.interactive ? page.value : null));
@@ -89,8 +109,8 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
   <div class="lp-viewer" :class="styleClass" :style="rootStyle">
     <div class="lp-card">
       <div class="lp-card__head">
-        <h2 class="lp-card__title">登录到您的账户</h2>
-        <p class="lp-card__sub">{{ page.welcomeText }}，请输入您的账户信息</p>
+        <h2 class="lp-card__title">{{ loginTitle }}</h2>
+        <p class="lp-card__sub">{{ loginSubtitle }}</p>
       </div>
 
       <PwdLogin :login-config="loginConfig" :interactive="interactive" :hide-title="true" class="lp-card__form" />
@@ -217,7 +237,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
 }
 
 .lp-viewer.is-system .lp-card__form .n-button--primary-type {
-  background-color: #0e42d2 !important;
+  background-color: var(--lp-btn-bg, #0e42d2) !important;
 }
 
 /* ===================================================================
@@ -286,7 +306,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
 }
 
 .lp-viewer.is-default .lp-card__form .n-button--primary-type {
-  background: linear-gradient(135deg, #667eea, #764ba2) !important;
+  background: var(--lp-btn-bg, linear-gradient(135deg, #667eea, #764ba2)) !important;
   box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
 }
 
@@ -337,7 +357,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
 }
 
 .lp-viewer.is-feishu .lp-card__form .n-button--primary-type {
-  background: linear-gradient(135deg, #0066ff, #00a6ff) !important;
+  background: var(--lp-btn-bg, linear-gradient(135deg, #0066ff, #00a6ff)) !important;
   box-shadow: 0 4px 14px rgba(0, 102, 255, 0.3);
 }
 
@@ -380,7 +400,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
 }
 
 .lp-viewer.is-modern .lp-card__form .n-button--primary-type {
-  background: linear-gradient(135deg, #0e42d2, #4b7bec) !important;
+  background: var(--lp-btn-bg, linear-gradient(135deg, #0e42d2, #4b7bec)) !important;
   box-shadow: 0 4px 14px rgba(14, 66, 210, 0.3);
 }
 
@@ -435,7 +455,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
 }
 
 .lp-viewer.is-darktech .lp-card__form .n-button--primary-type {
-  background-color: #e1251b !important;
+  background-color: var(--lp-btn-bg, #e1251b) !important;
 }
 
 /* ===================================================================
@@ -499,7 +519,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
 }
 
 .lp-viewer.is-minimal .lp-card__form .n-button--primary-type {
-  background-color: #1a1a1a !important;
+  background-color: var(--lp-btn-bg, #1a1a1a) !important;
 }
 
 /* ===================================================================
@@ -540,7 +560,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
 }
 
 .lp-viewer.is-gradient .lp-card__form .n-button--primary-type {
-  background: linear-gradient(135deg, #7c3aed, #a855f7) !important;
+  background: var(--lp-btn-bg, linear-gradient(135deg, #7c3aed, #a855f7)) !important;
   box-shadow: 0 4px 16px rgba(124, 58, 237, 0.3);
 }
 </style>

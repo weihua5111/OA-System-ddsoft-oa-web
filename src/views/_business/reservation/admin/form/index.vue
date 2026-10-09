@@ -9,7 +9,7 @@
 import { onMounted, ref } from 'vue';
 import { NCard, NSelect, NSpace, NTabPane, NTabs } from 'naive-ui';
 import { serviceApi } from '@/service/api/reservation';
-import FormDesigner from '../components/FormDesigner.vue';
+import FormDesigner from '../../components/FormDesigner.vue';
 
 const services = ref<{ label: string; value: number }[]>([]);
 const serviceId = ref<number | null>(null);

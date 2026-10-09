@@ -45,7 +45,7 @@ async function load() {
     offline.value = true;
     return;
   }
-  if (res.error) {
+  if (!res || res.error) {
     // 断网保留旧数据不清屏，只挂离线标记
     offline.value = true;
     return;

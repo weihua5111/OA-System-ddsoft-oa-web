@@ -175,6 +175,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   reservation_admin_ledger: () => import("@/views/_business/reservation/admin/ledger/index.vue"),
   "reservation_admin_maint-plan": () => import("@/views/_business/reservation/admin/maint-plan/index.vue"),
   reservation_admin_part: () => import("@/views/_business/reservation/admin/part/index.vue"),
+  "reservation_admin_pay-channel": () => import("@/views/_business/reservation/admin/pay-channel/index.vue"),
   "reservation_admin_portal-copy": () => import("@/views/_business/reservation/admin/portal-copy/index.vue"),
   reservation_admin_portal: () => import("@/views/_business/reservation/admin/portal/index.vue"),
   "reservation_admin_prio-rule": () => import("@/views/_business/reservation/admin/prio-rule/index.vue"),

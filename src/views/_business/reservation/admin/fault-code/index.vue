@@ -76,8 +76,8 @@ onMounted(load);
     </div>
 
     <div class="fc__tree">
-      <template v-for="root in tree">
-        <div :key="root.id" class="fc__node fc__node--root">
+      <template v-for="root in tree" :key="root.id">
+        <div class="fc__node fc__node--root">
           <span>{{ root.name }}</span>
           <span class="fc__ops">
             <NButton quaternary type="primary" size="tiny" @click="edit(root)">{{ t('action', 'edit') }}</NButton>

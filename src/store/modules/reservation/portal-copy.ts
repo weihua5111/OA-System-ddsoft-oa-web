@@ -390,7 +390,11 @@ export const COMMON_COPY: CopyBundle = {
     // 周期预约提交结果提示（占位符 {ok}/{skip}/{count}/{detail} 由组件插值）
     msg_recurring_partial: '成功 {ok} 期，跳过 {skip} 期：{detail}',
     msg_recurring_success: '周期预约已提交，共 {count} 期',
-    f_confirm_delete_form: '确认删除该段表单？删除后该版本不可恢复'
+    f_confirm_delete_form: '确认删除该段表单？删除后该版本不可恢复',
+    // 候补（book 选时段步，F12：时段满时加入候补队列并查看位次）
+    waiting_full_tip: '所选时段已约满，可加入候补排队',
+    waiting_seq_prefix: '您前面还有 ',
+    waiting_seq_suffix: ' 位，名额释放后按序递补'
   },
   action: {
     // 独立终端页 / 通用操作（不在 PortalConfig 默认 actionLabels 内的补键，经 COMMON_COPY 兜底）
@@ -412,6 +416,9 @@ export const COMMON_COPY: CopyBundle = {
     delete_success: '删除成功',
     record_deleted: '记录已删除',
     got_it: '知道了',
+    // 催办（workbench 催办按钮弹窗，P4-受理催办接出）
+    urge: '催办',
+    waiting_join: '加入候补',
     select_service_first: '请先在上方选择服务',
     saved_version_note: '已保存（结构变化将自动升版本）',
     save_failed: '保存失败',

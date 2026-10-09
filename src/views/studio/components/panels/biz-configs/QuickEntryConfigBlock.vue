@@ -27,8 +27,8 @@ watch(
   { immediate: true }
 );
 
-function onToggle(id: number, checked: boolean) {
-  const next = checked ? [...ids.value, id] : ids.value.filter(v => v !== id);
+function onSelect(values: Array<string | number> | null) {
+  const next = (values ?? []).map(Number).filter(n => Number.isFinite(n) && quickAppOptions.some(o => o.value === n));
   ids.value = next;
   const selected = next.length ? next : [...DEFAULT_QUICK_APPS];
   emit('commit', { quickApps: [...selected], appList: quickAppsToAppList([...selected]) });
@@ -39,16 +39,15 @@ function onToggle(id: number, checked: boolean) {
   <div class="config-panel">
     <div class="config-row">
       <span class="config-label">常用应用：</span>
-      <div style="display: flex; flex-wrap: wrap; gap: 8px 16px; flex: 1">
-        <NCheckbox
-          v-for="opt in quickAppOptions"
-          :key="opt.value"
-          :checked="ids.includes(opt.value)"
-          @update:checked="onToggle(opt.value, $event)"
-        >
-          {{ opt.label }}
-        </NCheckbox>
-      </div>
+      <NSelect
+        multiple
+        filterable
+        :value="ids"
+        :options="quickAppOptions"
+        placeholder="选择展示的快捷应用"
+        style="min-width: 320px"
+        @update:value="onSelect"
+      />
     </div>
     <p class="config-tip">勾选的应用将显示在「常用入口」卡片中，可多选、无需全选。</p>
   </div>

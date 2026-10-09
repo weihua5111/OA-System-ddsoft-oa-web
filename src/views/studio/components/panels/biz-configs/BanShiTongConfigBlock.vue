@@ -69,6 +69,47 @@ const HeroKeys: Array<{
   { key: 'linearEnd', label: '主色终点' }
 ];
 
+/** 2026-10-09 对齐 design businessContainer.config.ts #hex → rgba（非法回退白） */
+function hexToRgba(hex: string | undefined, alpha: number): string | null {
+  const normalizedAlpha = Math.max(0, Math.min(1, alpha));
+  const raw = String(hex ?? '')
+    .trim()
+    .replace(/^#+/, '');
+  let r = 255;
+  let g = 255;
+  let b = 255;
+  let valid = false;
+  if (/^[0-9a-fA-F]{3}$/.test(raw)) {
+    r = Number.parseInt(raw[0] + raw[0], 16);
+    g = Number.parseInt(raw[1] + raw[1], 16);
+    b = Number.parseInt(raw[2] + raw[2], 16);
+    valid = true;
+  } else if (/^[0-9a-fA-F]{6}$/.test(raw)) {
+    r = Number.parseInt(raw.slice(0, 2), 16);
+    g = Number.parseInt(raw.slice(2, 4), 16);
+    b = Number.parseInt(raw.slice(4, 6), 16);
+    valid = true;
+  }
+  if (!valid) {
+    // eslint-disable-next-line no-console
+    console.warn('[BanShiTongConfigBlock] Invalid hex color:', hex, 'fallback to white');
+    return null;
+  }
+  return `rgba(${r}, ${g}, ${b}, ${normalizedAlpha})`;
+}
+
+/** 2026-10-09 对齐 design buildBanShiTongCustomHeroBgCss：五色按固定结构合成渐变（与政务蓝预设同公式） */
+const heroPreviewCss = computed(() => {
+  const c = hero.value.customColors;
+  const top = hexToRgba(c.radialTop, 0.34) ?? hexToRgba('#7c60ff', 0.34);
+  const bottom = hexToRgba(c.radialBottom, 0.14) ?? hexToRgba('#e0a84c', 0.14);
+  return [
+    `radial-gradient(900px 520px at 82% -10%, ${top}, transparent 62%)`,
+    `radial-gradient(760px 460px at 8% 118%, ${bottom}, transparent 60%)`,
+    `linear-gradient(168deg, ${c.linearStart || '#007eff'} 0%, ${c.linearMid || '#004aff'} 55%, ${c.linearEnd || '#0066ff'} 100%)`
+  ].join(', ');
+});
+
 function commitHero(patch: Partial<BanShiTongHeroBackground>) {
   emit('commit', { heroBackground: { ...hero.value, ...patch } });
 }
@@ -286,6 +327,16 @@ async function onBgFile(ev: Event) {
           class="flex-1"
           @update:value="v => commitHero({ customColors: { ...hero.customColors, [c.key]: v } })"
         />
+      </div>
+      <div class="config-row indent">
+        <span class="config-label">预览：</span>
+        <div class="bst-custom-preview" :style="{ background: heroPreviewCss }" />
+      </div>
+      <div class="config-row indent">
+        <span class="config-label"></span>
+        <span class="bst-hint">
+          五色按固定结构合成：radial(右上) + radial(左下) + linear(168deg 起/中/终)，与政务蓝预设同公式
+        </span>
       </div>
     </template>
     <template v-else>
@@ -820,6 +871,14 @@ async function onBgFile(ev: Event) {
   border-radius: 6px;
   object-fit: cover;
   border: 1px solid #e5e7eb;
+}
+
+.bst-custom-preview {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #ebeef5;
 }
 
 .bst-presets {

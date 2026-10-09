@@ -5,7 +5,7 @@
 -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { NRadio, NRadioGroup } from 'naive-ui';
+import { NRadio, NRadioGroup, NSelect } from 'naive-ui';
 import type { BusinessComponentConfig } from '../../../types/business';
 import { DEFAULT_MATERIALS, materialIdsToList, materialOptions } from './workbenchOptions';
 
@@ -28,8 +28,8 @@ watch(
   }
 );
 
-function onToggle(id: number, checked: boolean) {
-  const next = checked ? [...ids.value, id] : ids.value.filter(v => v !== id);
+function onSelect(values: Array<string | number> | null) {
+  const next = (values ?? []).map(Number).filter(n => Number.isFinite(n) && materialOptions.some(o => o.value === n));
   ids.value = next;
   const selected = next.length ? next : [...DEFAULT_MATERIALS];
   emit('commit', { materials: [...selected], list: materialIdsToList([...selected]) });
@@ -44,16 +44,15 @@ function onView(val: 'list' | 'grid') {
   <div class="config-panel">
     <div class="config-row">
       <span class="config-label">常用资料：</span>
-      <div style="display: flex; flex-wrap: wrap; gap: 8px 16px; flex: 1">
-        <NCheckbox
-          v-for="opt in materialOptions"
-          :key="opt.value"
-          :checked="ids.includes(opt.value)"
-          @update:checked="onToggle(opt.value, $event)"
-        >
-          {{ opt.label }}
-        </NCheckbox>
-      </div>
+      <NSelect
+        multiple
+        filterable
+        :value="ids"
+        :options="materialOptions"
+        placeholder="选择展示的资料"
+        style="min-width: 320px"
+        @update:value="onSelect"
+      />
     </div>
     <div class="config-row">
       <span class="config-label">默认布局：</span>

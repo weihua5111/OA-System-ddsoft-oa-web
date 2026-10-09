@@ -6,8 +6,10 @@
  * + 表单快照展示 + 凭证区（qrMode 决定渲染方式）。
  */
 import { computed, onMounted, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import {
+  acceptOrder,
+  approvalOrder,
   cancelOrder,
   confirmOrder,
   fetchOrderDetail,
@@ -26,6 +28,7 @@ import DynamicForm from '../components/DynamicForm.vue';
 import SlotCalendar from '../components/SlotCalendar.vue';
 
 const route = useRoute();
+const router = useRouter();
 const { t } = usePortalText();
 
 const orderId = (route.query.id as string) ?? '';
@@ -35,6 +38,19 @@ const detail = ref<Api.Reservation.OrderDetail | null>(null);
 const reasonVisible = ref(false);
 const reason = ref('');
 const pendingAction = ref('');
+/** 原因弹窗标题：按动作类型显示对应文案，纯原因弹层 */
+const reasonTitle = computed(() => {
+  switch (pendingAction.value) {
+    case 'reject_approval':
+      return t('action', 'reject_approval');
+    case 'reject':
+      return t('action', 'accept');
+    case 'provider_reject':
+      return t('action', 'provider_reject');
+    default:
+      return t('action', 'cancel');
+  }
+});
 
 /** 改期面板：需要先按服务与日期范围拉时段，再选一个 */
 const rescheduleVisible = ref(false);
@@ -193,8 +209,8 @@ async function confirmTransfer() {
 }
 
 function onAction(action: string) {
-  // 取消/改约需要原因或二次操作，其余动作（审批/确认/支付等）直接提交
-  if (action === 'cancel') {
+  // 需要原因弹窗的动作：取消 / 审批驳回 / 受理驳回 / 受约人拒单
+  if (action === 'cancel' || action === 'reject_approval' || action === 'reject' || action === 'provider_reject') {
     pendingAction.value = action;
     reasonVisible.value = true;
     return;
@@ -215,22 +231,77 @@ function onAction(action: string) {
     payVisible.value = true;
     return;
   }
-  if (action === 'applicant_confirm' || action === 'confirm') {
-    confirmOrder(orderId);
+  // 20261009-audit 补齐：approve/accept 为直接提交，result 走结果确认。
+  // 受理接口后端本期新增（POST /reservation/order/accept），此前 submitted 态动作无落点。
+  if (action === 'approve') {
+    approvalOrder({ id: orderId, approved: true })
+      .then(refreshAfterAction)
+      .catch(() => {});
+    return;
+  }
+  if (action === 'accept') {
+    acceptOrder({ id: orderId, accepted: true })
+      .then(refreshAfterAction)
+      .catch(() => {});
+    return;
+  }
+  // provider_confirm 由后端按 ASSIGNED 状态推断 confirmType=provider，无需显式传
+  if (action === 'provider_confirm') {
+    confirmOrder({ id: orderId })
+      .then(refreshAfterAction)
+      .catch(() => {});
+    return;
+  }
+  // 受约人拒单：confirmType=provider + accepted=false + opinion（后端强校验意见必填）
+  if (action === 'provider_reject') {
+    pendingAction.value = action;
+    reasonVisible.value = true;
+    return;
+  }
+  if (action === 'applicant_confirm' || action === 'confirm' || action === 'result') {
+    confirmOrder({ id: orderId })
+      .then(refreshAfterAction)
+      .catch(() => {});
+    return;
+  }
+  // start/finish 进执行页完成服务表单与结果录入（ExecuteSubmitCmd 支持 action 推断）
+  if (action === 'start' || action === 'finish') {
+    router.push(`/reservation/execute?orderId=${orderId}`);
   }
 }
 
+/** 动作成功后刷新详情（动作栏与状态随状态机变化） */
+function refreshAfterAction() {
+  return fetchOrderDetail(orderId)
+    .then((res: { data?: Api.Reservation.OrderDetail | null; error?: unknown }) => {
+      detail.value = res.data ?? null;
+      loadPayList().catch(() => {});
+    })
+    .catch(() => {});
+}
+
+/** 原因弹窗提交：按 pendingAction 分发到取消/审批驳回/受理驳回/受约人拒单 */
 async function confirmCancel() {
   if (!reason.value) return;
+  const action = pendingAction.value;
   try {
-    await cancelOrder({ id: orderId, reason: reason.value });
+    if (action === 'reject_approval') {
+      await approvalOrder({ id: orderId, approved: false, comment: reason.value });
+    } else if (action === 'reject') {
+      await acceptOrder({ id: orderId, accepted: false, comment: reason.value });
+    } else if (action === 'provider_reject') {
+      await confirmOrder({ id: orderId, confirmType: 'provider', accepted: false, opinion: reason.value });
+    } else {
+      await cancelOrder({ id: orderId, reason: reason.value });
+    }
     reasonVisible.value = false;
-    const res = await fetchOrderDetail(orderId);
-    detail.value = res.data;
+    reason.value = '';
+    pendingAction.value = '';
+    refreshAfterAction().catch(() => {});
   } catch (e) {
     // 20261008-审计修复：补 catch 防 Uncaught (in promise)
     // eslint-disable-next-line no-console
-    console.error('[order-detail] cancel failed:', e);
+    console.error('[order-detail] submit failed:', e);
   }
 }
 
@@ -332,18 +403,20 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
       </NButton>
     </footer>
 
-    <!-- 取消原因弹层：驳回/取消强制填原因 -->
+    <!-- 原因弹层：取消/审批驳回/受理驳回/受约人拒单共用（标题按动作切换） -->
     <NModal
       :show="reasonVisible"
       preset="dialog"
-      :title="t('action', 'reason')"
+      :title="reasonTitle"
       style="width: 420px"
       @update:show="(v: any) => (reasonVisible = v)"
     >
       <NInput :value="reason" type="textarea" :rows="4" @update:value="(v: any) => (reason = v)" />
       <template #action>
         <NButton size="small" @click="reasonVisible = false">×</NButton>
-        <NButton type="primary" size="small" @click="confirmCancel">{{ t('action', 'cancel') }}</NButton>
+        <NButton type="primary" size="small" :disabled="!reason" @click="confirmCancel">
+          {{ t('action', 'confirm') }}
+        </NButton>
       </template>
     </NModal>
 

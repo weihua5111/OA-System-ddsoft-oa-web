@@ -26,8 +26,8 @@ watch(
   { immediate: true }
 );
 
-function onToggle(id: number, checked: boolean) {
-  const next = checked ? [...ids.value, id] : ids.value.filter(v => v !== id);
+function onSelect(values: Array<string | number> | null) {
+  const next = (values ?? []).map(Number).filter(n => Number.isFinite(n) && categoryOptions.some(o => o.value === n));
   ids.value = next;
   emit('commit', { appCategoryIds: [...next], categories: categoryIdsToCategories([...next]) });
 }
@@ -37,16 +37,16 @@ function onToggle(id: number, checked: boolean) {
   <div class="config-panel">
     <div class="config-row">
       <span class="config-label">系统应用分类：</span>
-      <div style="display: flex; flex-wrap: wrap; gap: 8px 16px; flex: 1">
-        <NCheckbox
-          v-for="opt in categoryOptions"
-          :key="opt.value"
-          :checked="ids.includes(opt.value)"
-          @update:checked="onToggle(opt.value, $event)"
-        >
-          {{ opt.label }}
-        </NCheckbox>
-      </div>
+      <NSelect
+        multiple
+        clearable
+        filterable
+        :value="ids"
+        :options="categoryOptions"
+        placeholder="不选则展示全部分类"
+        style="min-width: 320px"
+        @update:value="onSelect"
+      />
     </div>
     <p class="config-tip">勾选后仅展示所选分类下的应用；清空选择则展示全部分类。</p>
   </div>

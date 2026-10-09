@@ -72,12 +72,35 @@ export function approvalOrder(data: { id: string; approved: boolean; comment?: s
   });
 }
 
-/** 双确认（申请人/受约人通用） */
-export function confirmOrder(id: string) {
+/**
+ * 受理 / 受理驳回。
+ * 20261009-audit 补齐：后端 OrderController 此前无受理接口，submitted 态订单
+ * 下发的 accept/reject 动作无落点（接口未实现缺口），本期后端新增
+ * POST /reservation/order/accept，这里同步补上封装。
+ */
+export function acceptOrder(data: { id: string; accepted: boolean; comment?: string }) {
+  return request<null>({
+    url: '/reservation/order/accept',
+    method: 'post',
+    data
+  });
+}
+
+/**
+ * 双确认（申请人/受约人/结果三处通用，confirmType 缺省时后端按状态推断）。
+ * 20261009-audit：原封装只传 id，provider_reject（拒单需必填意见）无表达途径，
+ * 扩展为可选 confirmType/accepted/opinion，与后端 OrderConfirmCmd 契约对齐。
+ */
+export function confirmOrder(data: {
+  id: string;
+  confirmType?: 'provider' | 'applicant' | 'result' | string;
+  accepted?: boolean;
+  opinion?: string;
+}) {
   return request<null>({
     url: '/reservation/order/confirm',
     method: 'post',
-    data: { id }
+    data
   });
 }
 
@@ -208,5 +231,18 @@ export function fetchOrderPayList(orderId: string) {
     url: '/reservation/pay/list',
     method: 'get',
     params: { orderId }
+  });
+}
+
+/**
+ * 管理员重开订单（唯一的逆向流转通道，强制原因）。
+ * 20261009-audit：后端 OrderController#reopen 早已实现（reopen 补清位重校验 +
+ * credential reissue），前端从未封装——终态订单（取消/驳回/过期）在台账页无法重新开放。
+ */
+export function reopenOrder(data: { id: string; reason: string }) {
+  return request<null>({
+    url: `/reservation/order/${data.id}/reopen`,
+    method: 'post',
+    params: { reason: data.reason }
   });
 }

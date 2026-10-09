@@ -573,6 +573,7 @@ const local: App.I18n.Schema = {
     reservation_admin_catalog: '目录管理',
     'reservation_admin_maint-plan': '保养计划',
     'reservation_admin_dispatch-rule': '派单规则',
+    'reservation_admin_pay-channel': '支付渠道',
     portal_rsvp: '服务门户',
 
     // 20260424-Added missing route translations

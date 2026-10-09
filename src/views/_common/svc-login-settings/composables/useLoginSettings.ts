@@ -239,9 +239,13 @@ export function useLoginSettings() {
       if (!error && data?.templates) {
         settings.value = mergeWithDefaults(data);
         localStorage.set(STORAGE_KEY, settings.value);
+      } else if (error) {
+        // 20261009-chenweihua：后台连接失败必须让用户知道，否则会误以为看到的就是后台最新配置
+        window.$message?.error('连接后台服务失败，登录页设置加载失败，当前显示本地缓存配置');
       }
     } catch {
-      // API 失败，已有 localStorage 兜底，无需额外处理
+      // 20261009-chenweihua：同上，网络异常/超时统一提示，不再静默
+      window.$message?.error('连接后台服务失败，登录页设置加载失败，当前显示本地缓存配置');
     }
   }
 
@@ -260,6 +264,8 @@ export function useLoginSettings() {
     } catch (e) {
       // API 失败，降级 localStorage（保证离线可用但给出警告）
       localStorage.set(STORAGE_KEY, dataToSave);
+      // 20261009-chenweihua：保存失败必须明确提示，不能无声降级造成「已保存到后台」的错觉
+      window.$message?.error('保存到后台失败，已降级保存到本地（联网后需重新保存）');
       console.warn('[useLoginSettings] save failed to backend, fallback to localStorage', e);
       return false;
     }
@@ -270,7 +276,8 @@ export function useLoginSettings() {
     try {
       await fetchResetLoginSettings();
     } catch {
-      // ignore
+      // 20261009-chenweihua：重置失败必须提示，不能静默造成「已重置」的错觉
+      window.$message?.error('重置失败：连接后台服务失败');
     }
     settings.value = getDefaultSettings();
     localStorage.set(STORAGE_KEY, settings.value);
