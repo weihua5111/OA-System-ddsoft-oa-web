@@ -437,9 +437,13 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
             .initUserInfo()
             // 20260808-防御：authStore.initUserInfo() 内部已经 try-catch，但若未来又被改回可能 throw 的实现，
             // 这里再兜一层，避免 fetchGetUserInfo 抛出的 BACKEND_ERROR 穿透到路由守卫造成首屏卡死。
+            // 20261009-chenweihua：**不再在这里 resetStore**。
+            // initUserInfo 已自行区分「凭据失效」（会 resetStore）与「暂时拿不到」（保留登录态）；
+            // 走到catch 说明是意外异常，而「意外异常 = 登录过期」这个推断并不成立——
+            // 保留它会让后端一次抖动就把已登录用户踢去登录页（用户观感：已登录却先跳登录页、
+            // 刷新后又自己弹回主页面）。这里只记日志，登录态交给 initUserInfo 的判据决定。
             .catch(e => {
-              console.error('[initAuthRoute] initUserInfo 抛错，已重置登录态:', e);
-              authStore.resetStore();
+              console.error('[initAuthRoute] initUserInfo 抛错，保留当前登录态:', e);
             });
       const routesTask = initDynamicAuthRoute();
       const defaultMenuTask = syncDefaultMenuRedirect();
@@ -458,11 +462,12 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
       if (!authStore.userInfo.user?.userId) {
         // 20260808-防御：authStore.initUserInfo() 内部已经 try-catch，但若未来又被改回可能 throw 的实现，
         // 这里再兜一层，避免 fetchGetUserInfo 抛出的 BACKEND_ERROR 穿透到路由守卫造成首屏卡死。
+        // 20261009-chenweihua：与动态分支同理，catch 里不再 resetStore——
+        // 意外异常不等于登录过期，清掉登录态只会把用户误踢到登录页。
         try {
           await authStore.initUserInfo();
         } catch (e) {
-          console.error('[initAuthRoute] initUserInfo 抛错，已重置登录态:', e);
-          authStore.resetStore();
+          console.error('[initAuthRoute] initUserInfo 抛错，保留当前登录态:', e);
           return;
         }
       }

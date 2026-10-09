@@ -325,9 +325,13 @@ export function createRouteGuard(router: Router) {
     try {
       location = await initRoute(router, to);
     } catch (e) {
-      console.error('[router-guard] initRoute 抛错，强制跳转到登录页:', e);
-      const authStore = useAuthStore();
-      authStore.resetStore();
+      // 20261009-chenweihua：initRoute 抛错只说明「路由初始化没能完成」，
+      // 并不代表凭据失效。原实现在这里 resetStore + 跳登录页，而调用链上
+      // initAuthRoute 的两类异常（网络抖动 / 后端重启）同样会冒到这里 ——
+      // 于是后端一次抖动，已登录用户就被踢到登录页，刷新一下又自己弹回主页面。
+      // 现在只跳登录页、不清登录态：即便这次导航失败，令牌仍在，
+      // 用户刷新或重新导航时能自行恢复（refresh cookie 换发仍然有效）。
+      console.error('[router-guard] initRoute 抛错，跳登录页（保留登录态）:', e);
       next({
         name: 'login' as RouteKey,
         query: { redirect: to.fullPath },
@@ -492,7 +496,7 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
     try {
       await ensureAuthRouteInit(routeStore);
     } catch (e) {
-      console.error('[initAuthRoute] initAuthRoute 抛错，已重置登录态:', e);
+      console.error('[initAuthRoute] initAuthRoute 抛错，跳登录页（保留登录态）:', e);
       return {
         name: 'login' as RouteKey,
         replace: true,

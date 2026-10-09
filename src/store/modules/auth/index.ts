@@ -38,6 +38,33 @@ import { clearAuthStorage, getToken, setToken } from './shared';
 // 说明：登出时写入时间戳，其他 Tab 监听到 storage 变化后对比时间戳判断是否为自身触发
 const SSO_LOGOUT_KEY = 'sso_logout_timestamp';
 
+/**
+ * 判断一个请求错误是不是「凭据确实无效」。
+ *
+ * 20261009-chenweihua：这是「已登录却被踢到登录页」的关键判据。
+ * 只有服务端明确回了 401/403（或业务码 401），才算凭据失效；
+ * 网络不可达、超时、后端重启、5xx 都只是「暂时拿不到」，两者绝不能混同 ——
+ * 混同的后果是：后端一抖动，全站已登录用户被集体resetStore 踢去登录页，
+ * 刷新一下又自己弹回主页面，用户完全看不懂发生了什么。
+ *
+ * 判据按可靠性排序：HTTP 状态码（axios 唯一可靠信号）→ 响应体里的业务码。
+ */
+function isAuthFailure(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const err = error as {
+    response?: { status?: unknown; data?: { code?: unknown } };
+    status?: unknown;
+    code?: unknown;
+  };
+  const httpStatus = err.response?.status ?? err.status;
+  if (httpStatus === 401 || httpStatus === 403) return true;
+  // 没有 HTTP 状态码时退看业务码（R 里code=401 也表示认证失败）
+  const businessCode = err.response?.data?.code;
+  if (businessCode === 401 || businessCode === 403) return true;
+
+  return false;
+}
+
 // 20260325-陈伟华-【状态标志】是否正在执行登录（防止 storage 事件监听器在登录过程中误触发重置）
 let _isLoggingIn = false;
 
@@ -422,17 +449,22 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
 
   /**
    * 20260325-陈伟华-获取用户信息（通过 API）
+   *
+   * 20261009-chenweihua：返回值从boolean 改成三态，原因见initUserInfo 的注释。
+   * 一律return false 会让「网络抖动 / 后端重启 / 单接口超时」都等同于「登录失效」，
+   * 于是已登录用户被 resetStore 踢到登录页——用户观感就是「明明已登录却又跳登录页，
+   * 一刷新又自己回到主页面」。现在把「凭据确实无效」与「暂时拿不到」分开报。
    */
-  async function getUserInfo() {
+  async function getUserInfo(): Promise<'ok' | 'unauthorized' | 'unavailable'> {
     try {
       const { data: info, error } = await fetchGetUserInfo();
 
       if (error) {
-        return false;
+        return isAuthFailure(error) ? 'unauthorized' : 'unavailable';
       }
 
       if (!info) {
-        return false;
+        return 'unavailable';
       }
 
       Object.assign(userInfo, info);
@@ -447,15 +479,14 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
         });
       }
 
-      return true;
+      return 'ok';
     } catch (e) {
       // 20260808-修复：@sa/axios 的 createFlatRequest 在 backend error 时会 re-throw（见 node_modules/@sa/axios/src/index.ts 的
       // "【20260729 修复】" 注释），导致 fetchGetUserInfo() 直接抛 AxiosError。
       // 这里不能让异常穿透 initUserInfo → initAuthRoute → 路由守卫 → app.use(router)，
       // 否则 Vue Router 会打印 "uncaught error during route navigation" 并把首屏导航卡死。
-      // 捕获后返回 false，让 initUserInfo 走 resetStore() 分支正常走登录页。
-      console.error('[getUserInfo] 后端请求失败（已转为 false 让上层重置登录）:', e);
-      return false;
+      console.error('[getUserInfo] 后端请求失败:', e);
+      return isAuthFailure(e) ? 'unauthorized' : 'unavailable';
     }
   }
 
@@ -588,10 +619,21 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     const hasToken = getToken();
 
     if (hasToken) {
-      const pass = await getUserInfo();
+      const result = await getUserInfo();
 
-      if (!pass) {
+      // 20261009-chenweihua：只在「凭据确实无效」时清会话。
+      // 原实现是 `if (!pass) resetStore()`，而 getUserInfo 一律 return false ——
+      // 于是后端重启、网络抖动、单个接口超时，全都被当成「登录过期」，
+      // 已登录用户被踢到登录页；等他一刷新，refresh cookie 又换回令牌、
+      // 于是又自己弹回主页面。用户看到的正是「明明已登录，却先跳登录页再自己回来」。
+      //
+      // 'unavailable'（暂时拿不到）时保持现状不动：userInfo 保持原值，
+      // 让路由守卫按「已登录」继续放行 —— 顶多是这一屏菜单/昵称暂时不全，
+      // 比把人踢出登录态好得多，且下次导航会自然重试。
+      if (result === 'unauthorized') {
         resetStore();
+      } else if (result === 'unavailable') {
+        console.error('[authStore] 取用户信息失败（网络或后端异常），保留当前登录态，不重置');
       }
     }
   }
