@@ -319,6 +319,10 @@ function scheduleReload() {
   if (reloadTimer !== null) return;
   reloadTimer = setTimeout(() => {
     reloadTimer = null;
+    // 20261009-chenweihua：已经失败就别再自动重试了。
+    // 失败态（含鉴权失败）下用户的正确操作是重新登录或点「重试」，
+    // 自动重试既救不回来，又会在每次切标签时再刷一遍控制台。
+    if (errorText.value) return;
     reload();
   }, 300);
 }

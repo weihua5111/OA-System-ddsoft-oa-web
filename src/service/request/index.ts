@@ -1,4 +1,4 @@
-import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { BACKEND_ERROR_CODE, createAxiosConfig, createFlatRequest } from '@sa/axios';
 // 20261006-chenweihua：这里刻意不静态 import 用户 store。
 // 请求封装是全站所有请求的必经之路，一旦静态依赖它，用户 store 就会把整站 API、
@@ -294,7 +294,7 @@ export const request = createFlatRequest(
       return null;
     },
 
-    async onError(error) {
+    async onError(error, instance) {
       // when the request is fail, you can show error message
 
       let message = error.message;
@@ -308,14 +308,7 @@ export const request = createFlatRequest(
 
       // HTTP 401 Unauthorized - token invalid or expired
       if (error.response?.status === 401) {
-        // 401 是少数路径，同上按需引入；onError 的返回值封装层会 await，改异步不影响清理
-        const { useAuthStore } = await import('@/store/modules/auth');
-        const authStore = useAuthStore();
-        authStore.resetStore();
-        // 20261009-chenweihua：不再整页跳转到登录页。
-        // 原因：用户要求保存失败时不要跳转到登录页面；401 时只清 token 并提示错误，
-        // 由路由守卫在下次导航时拦到登录页。studio 编辑器的保存失败已在调用方 catch 中提示。
-        return;
+        return handleUnauthorized(error, instance);
       }
 
       // HTTP 4xx/5xx 换成「中文短语(状态码) + 方法 + 接口 + 后端 msg」，分支都在 describeHttpError 内，
@@ -325,13 +318,13 @@ export const request = createFlatRequest(
       // the error message is displayed in the modal
       const modalLogoutCodes = import.meta.env.VITE_SERVICE_MODAL_LOGOUT_CODES?.split(',') || [];
       if (modalLogoutCodes.includes(backendErrorCode)) {
-        return;
+        return undefined;
       }
 
       // when the token is expired, refresh token and retry request, so no need to show error message
       const expiredTokenCodes = import.meta.env.VITE_SERVICE_EXPIRED_TOKEN_CODES?.split(',') || [];
       if (expiredTokenCodes.includes(backendErrorCode)) {
-        return;
+        return undefined;
       }
 
       // skipGlobalError=true 时跳过全局错误提示，由调用方自行处理
@@ -339,9 +332,55 @@ export const request = createFlatRequest(
       if (!skipGlobal) {
         showErrorMsg(request.state, message);
       }
+
+      return undefined;
     }
   }
 );
+
+/**
+ * HTTP 401 处理：先用 refresh cookie 静默换一张新令牌并重发原请求，
+ * 只有换不到（会话真的过期）才清会话。
+ *
+ * 20261009-chenweihua：这里原来只有「清会话」，是预览页 401 风暴的直接成因。
+ * 链路：access token 只存内存（tokenStore），页面刷新 / 新标签打开后靠 refresh cookie
+ * 静默换发；而 onBackendFail 里那条「业务码过期 → 续期 → 重试」的路径只对
+ * **HTTP 200 + 业务码** 生效，后端 sa-token 鉴权失败返回的是 **HTTP 401**，
+ * 根本不经过 onBackendFail。于是任何一个 401 都直接把内存令牌清掉：
+ *   · 清完就再也换不回来——App.vue 的续期定时器有 `if (authStore.isLogin)` 守卫，
+ *     令牌一没它就永久停摆，只有整页刷新才能救；
+ *   · 预览页又挂了 focus/visibilitychange 自动 reload，于是每 300ms 一次
+ *     「无令牌请求 → 401 → 清会话」，控制台刷出成片 401（用户实测截图）。
+ *
+ * 返回重发后的响应，业务代码无需感知这次重试；返回 undefined 表示会话确实已失效。
+ * 定义在 request 之后：它要用 request.state 做续期并发合并。
+ */
+async function handleUnauthorized(
+  error: { config?: InternalAxiosRequestConfig & { retriedAfterRefresh?: boolean } },
+  instance: AxiosInstance
+): Promise<AxiosResponse | undefined> {
+  const config = error.config;
+  // 只重试一次：换发成功但请求依旧 401 时不再递归，否则会打成死循环
+  if (config && !config.retriedAfterRefresh) {
+    const renewed = await handleExpiredRequest(request.state);
+    const Authorization = renewed ? getAuthorization() : null;
+    if (Authorization) {
+      config.retriedAfterRefresh = true;
+      Object.assign(config.headers, { Authorization });
+
+      return instance.request(config) as Promise<AxiosResponse>;
+    }
+  }
+
+  // 换不到新令牌 = 会话确实过期，清会话让路由守卫在下次导航时拦到登录页。
+  // 按需引入用户 store：静态 import 会把整站依赖图拖进只读预览页（见文件头说明）。
+  const { useAuthStore } = await import('@/store/modules/auth');
+  useAuthStore().resetStore();
+  // 20261009-chenweihua：不再整页跳转到登录页。
+  // 原因：用户要求保存失败时不要跳转到登录页面；401 时只清 token 并提示错误，
+  // 由路由守卫在下次导航时拦到登录页。studio 编辑器的保存失败已在调用方 catch 中提示。
+  return undefined;
+}
 
 /**
  * 不参与前端防重复提交拦截的接口

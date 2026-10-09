@@ -64,8 +64,15 @@ export interface RequestOption<
    * For example: You can show error message in this hook
    *
    * @param error
+   * @param instance Axios instance，用于 401 后续期重试
+   *
+   * 20261009-chenweihua：返回值允许是 AxiosResponse —— 令牌过期时在此静默续期并重发，
+   * 业务代码完全感知不到这次重试。返回 undefined 表示没有恢复，继续走 reject。
    */
-  onError: (error: AxiosError<ResponseData>) => void | Promise<void>;
+  onError: (
+    error: AxiosError<ResponseData>,
+    instance: AxiosInstance
+  ) => undefined | Promise<undefined> | AxiosResponse | Promise<AxiosResponse>;
 }
 
 interface ResponseMap {
@@ -85,6 +92,11 @@ export type CustomAxiosRequestConfig<R extends ResponseType = 'json'> = Omit<Axi
   responseType?: R;
   /** 是否跳过全局错误提示，由调用方自行处理 */
   skipGlobalError?: boolean;
+  /**
+   * 内部标记：该请求已在 401 后用新令牌重试过一次。
+   * 20261009-chenweihua：防止「续期成功但请求依旧 401」时无限递归重试。
+   */
+  retriedAfterRefresh?: boolean;
 };
 
 export interface RequestInstanceCommon<State extends Record<string, unknown>> {

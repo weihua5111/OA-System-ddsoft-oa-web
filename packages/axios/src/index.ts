@@ -73,12 +73,24 @@ function createCommonRequest<
         response
       );
 
-      await opts.onError(backendError);
+      // 20261009-chenweihua：补传 instance —— onError 现在可能返回「续期后重发的响应」，
+      // 需要它来instance.request 原配置。
+      const recoveredFromBackend = await opts.onError(backendError, instance);
+      if (recoveredFromBackend) {
+        return recoveredFromBackend;
+      }
 
       return Promise.reject(backendError);
     },
     async (error: AxiosError<ResponseData>) => {
-      await opts.onError(error);
+      // 20261009-chenweihua：onError 现在可能返回一个「已恢复」的响应（令牌过期时
+      // 静默续期并重发，见 onError 的类型声明）。返回它即视为本次请求成功，
+      // 否则这个值会被丢弃、请求仍然 reject，续期重试就等于没做。
+      const recovered = await opts.onError(error, instance);
+
+      if (recovered) {
+        return recovered;
+      }
 
       return Promise.reject(error);
     }

@@ -8,7 +8,7 @@ import bash from 'highlight.js/lib/languages/bash';
 import xml from 'highlight.js/lib/languages/xml';
 import { appState } from '@/store/appState';
 import { scheduleIdleDesignerWarmup } from '@/utils/preload';
-import { ensureSessionToken } from '@/utils/auth/tokenStore';
+import { refreshSessionToken } from '@/utils/auth/tokenStore';
 import { FilePreviewHost } from '@/components/file-viewer';
 import { useThemeStore } from './store/modules/theme';
 import { useAppStore } from './store/modules/app';
@@ -130,7 +130,14 @@ function startTokenRefreshTimer() {
   tokenRefreshTimer = setInterval(() => {
     // 只在内存有 token 时才刷新（避免未登录时无意义请求）
     if (authStore.isLogin) {
-      ensureSessionToken().catch(() => {
+      // 20261009-chenweihua：改用 refreshSessionToken（原为 ensureSessionToken）。
+      // 原因：ensureSessionToken 第一行就是 `if (accessToken) return true` ——
+      // 而这个定时器恰恰只在「已经有 token」时才跑，于是每次都是秒回 true，
+      // 所谓「每10 分钟续期」从来没有真正换过令牌。后端 access token 2 小时过期，
+      // 到点后必然 401，只能靠整页刷新自救（这正是预览页 401 风暴的上游原因）。
+      // refreshSessionToken 会无条件走一次 redeem()，换不到就静默失败，
+      // 由 401 处理或路由守卫接管。
+      refreshSessionToken().catch(() => {
         // 静默失败：如果 refresh cookie 也过期，后续路由守卫会处理跳转
       });
     }
