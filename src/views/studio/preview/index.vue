@@ -277,6 +277,8 @@ onMounted(() => {
     frameRo = new ResizeObserver(() => applyPreviewViewport());
     frameRo.observe(el);
   });
+  // 切回预览页时自动刷新，获取编辑器保存后的最新画布尺寸。20261009-chenweihua
+  document.addEventListener('visibilitychange', onVisibilityChange);
 });
 
 watch(frameEl, (el, prev) => {
@@ -288,10 +290,18 @@ watch(frameEl, (el, prev) => {
   }
 });
 
+/** 页面重新可见时自动同步最新数据（编辑器保存后切回预览页即生效）。20261009-chenweihua */
+function onVisibilityChange() {
+  if (document.visibilityState === 'visible') {
+    reload();
+  }
+}
+
 onBeforeUnmount(() => {
   frameRo?.disconnect();
   frameRo = null;
   window.removeEventListener('keydown', onLinkModalKey);
+  document.removeEventListener('visibilitychange', onVisibilityChange);
 });
 </script>
 
@@ -326,6 +336,16 @@ onBeforeUnmount(() => {
         <button class="studio-text-btn" type="button" @click="reload">重试</button>
       </div>
       <div v-else-if="!loading" ref="frameEl" class="studio-preview-app__frame" :style="frameStyle">
+        <!-- 刷新按钮：获取编辑器保存后的最新数据。20261009-chenweihua -->
+        <button
+          type="button"
+          class="studio-preview-app__refresh"
+          title="刷新数据"
+          aria-label="刷新数据"
+          @click="reload"
+        >
+          <span class="i-lucide-refresh-cw" aria-hidden="true" />
+        </button>
         <div
           v-if="fromLayerHtml"
           class="studio-preview-fx studio-preview-fx--from"
@@ -376,6 +396,30 @@ onBeforeUnmount(() => {
 <style scoped>
 .studio-preview-app__frame {
   position: relative;
+}
+/* 刷新按钮：常驻右上角，获取编辑器保存后的最新数据。20261009-chenweihua */
+.studio-preview-app__refresh {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  color: var(--studio-text-secondary, #94a3b8);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--studio-border, #e2e8f0);
+  border-radius: 6px;
+  backdrop-filter: blur(2px);
+}
+.studio-preview-app__refresh:hover {
+  color: var(--studio-text-primary, #0f172a);
+  background: rgba(255, 255, 255, 0.95);
 }
 .studio-preview-fx {
   position: absolute;

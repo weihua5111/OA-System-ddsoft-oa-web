@@ -5160,7 +5160,6 @@ textarea.studio-input,
 }
 
 .studio-viewport.is-readonly .studio-node {
-  pointer-events: none;
   cursor: default;
 }
 
