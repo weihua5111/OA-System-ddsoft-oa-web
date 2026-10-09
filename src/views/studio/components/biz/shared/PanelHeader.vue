@@ -59,21 +59,26 @@ const emit = defineEmits<{
   (e: 'more', action: MoreAction): void;
 }>();
 
-/** 计算标题栏动态样式 */
-const headerStyle = computed(() => {
+/** 20261009-chenweihua：拆分复杂 computed，提升可读性和可维护性 */
+
+/** 高度样式 */
+const headerHeightStyle = computed(() => {
   const cfg = props.config;
   if (!cfg) return {};
-
-  const style: Record<string, string> = {};
-
-  // 高度
   const height = cfg.height as { mode?: string; value?: number } | undefined;
   if (height?.mode === 'custom' && height.value) {
-    style.height = `${height.value}px`;
-    style.minHeight = `${height.value}px`;
+    return {
+      height: `${height.value}px`,
+      minHeight: `${height.value}px`
+    };
   }
+  return {};
+});
 
-  // 背景
+/** 背景样式 */
+const headerBackgroundStyle = computed(() => {
+  const cfg = props.config;
+  if (!cfg) return {};
   const bg = cfg.background as
     | {
         mode?: string;
@@ -85,25 +90,31 @@ const headerStyle = computed(() => {
         image?: string;
       }
     | undefined;
-  if (bg?.mode === 'custom') {
-    if (bg.type === 'color' && bg.color) {
-      style.background = bg.color;
-    } else if (bg.type === 'gradient' && bg.gradientStart && bg.gradientEnd) {
-      const dirMap: Record<string, string> = {
-        'to-right': 'to right',
-        'to-bottom': 'to bottom',
-        'to-bottom-right': 'to bottom right',
-        'to-bottom-left': 'to bottom left'
-      };
-      const dir = dirMap[bg.gradientDirection ?? 'to-right'] ?? 'to right';
-      style.background = `linear-gradient(${dir}, ${bg.gradientStart}, ${bg.gradientEnd})`;
-    } else if (bg.type === 'image' && bg.image) {
-      style.background = `url(${bg.image})`;
-      style.backgroundSize = 'cover';
-    }
-  }
+  if (bg?.mode !== 'custom') return {};
 
-  // 边框
+  const style: Record<string, string> = {};
+  if (bg.type === 'color' && bg.color) {
+    style.background = bg.color;
+  } else if (bg.type === 'gradient' && bg.gradientStart && bg.gradientEnd) {
+    const dirMap: Record<string, string> = {
+      'to-right': 'to right',
+      'to-bottom': 'to bottom',
+      'to-bottom-right': 'to bottom right',
+      'to-bottom-left': 'to bottom left'
+    };
+    const dir = dirMap[bg.gradientDirection ?? 'to-right'] ?? 'to right';
+    style.background = `linear-gradient(${dir}, ${bg.gradientStart}, ${bg.gradientEnd})`;
+  } else if (bg.type === 'image' && bg.image) {
+    style.background = `url(${bg.image})`;
+    style.backgroundSize = 'cover';
+  }
+  return style;
+});
+
+/** 边框样式 */
+const headerBorderStyle = computed(() => {
+  const cfg = props.config;
+  if (!cfg) return {};
   const border = cfg.border as
     | {
         enabled?: boolean;
@@ -117,22 +128,27 @@ const headerStyle = computed(() => {
         left?: { enabled?: boolean; style?: string; color?: string; width?: number };
       }
     | undefined;
-  if (border?.enabled) {
-    if (border.mode === 'all') {
-      style.border = `${border.width ?? 1}px ${border.style ?? 'solid'} ${border.color ?? '#BBBBBB'}`;
-    } else {
-      // 分别设置：未启用的边显式 none，防止残留 CSS 默认边框
-      const sides = ['top', 'right', 'bottom', 'left'] as const;
-      for (const side of sides) {
-        const sideCfg = border[side];
-        style[`border${capitalize(side)}`] = sideCfg?.enabled
-          ? `${sideCfg.width ?? 1}px ${sideCfg.style ?? 'solid'} ${sideCfg.color ?? '#BBBBBB'}`
-          : 'none';
-      }
+  if (!border?.enabled) return {};
+
+  const style: Record<string, string> = {};
+  if (border.mode === 'all') {
+    style.border = `${border.width ?? 1}px ${border.style ?? 'solid'} ${border.color ?? '#BBBBBB'}`;
+  } else {
+    const sides = ['top', 'right', 'bottom', 'left'] as const;
+    for (const side of sides) {
+      const sideCfg = border[side];
+      style[`border${capitalize(side)}`] = sideCfg?.enabled
+        ? `${sideCfg.width ?? 1}px ${sideCfg.style ?? 'solid'} ${sideCfg.color ?? '#BBBBBB'}`
+        : 'none';
     }
   }
+  return style;
+});
 
-  // 圆角
+/** 圆角样式 */
+const headerRadiusStyle = computed(() => {
+  const cfg = props.config;
+  if (!cfg) return {};
   const radius = cfg.borderRadius as
     | {
         enabled?: boolean;
@@ -141,16 +157,22 @@ const headerStyle = computed(() => {
         linked?: boolean;
       }
     | undefined;
-  if (radius?.enabled) {
-    if (radius.topLeft !== undefined) {
-      style.borderTopLeftRadius = `${radius.topLeft}px`;
-    }
-    if (radius.topRight !== undefined) {
-      style.borderTopRightRadius = `${radius.topRight}px`;
-    }
-  }
+  if (!radius?.enabled) return {};
 
-  // 阴影
+  const style: Record<string, string> = {};
+  if (radius.topLeft !== undefined) {
+    style.borderTopLeftRadius = `${radius.topLeft}px`;
+  }
+  if (radius.topRight !== undefined) {
+    style.borderTopRightRadius = `${radius.topRight}px`;
+  }
+  return style;
+});
+
+/** 阴影样式 */
+const headerShadowStyle = computed(() => {
+  const cfg = props.config;
+  if (!cfg) return {};
   const shadow = cfg.boxShadow as
     | {
         enabled?: boolean;
@@ -160,12 +182,20 @@ const headerStyle = computed(() => {
         blur?: number;
       }
     | undefined;
-  if (shadow?.enabled) {
-    style.boxShadow = `${shadow.x ?? 0}px ${shadow.y ?? 2}px ${shadow.blur ?? 4}px ${shadow.color ?? 'rgba(0,0,0,0.1)'}`;
-  }
-
-  return style;
+  if (!shadow?.enabled) return {};
+  return {
+    boxShadow: `${shadow.x ?? 0}px ${shadow.y ?? 2}px ${shadow.blur ?? 4}px ${shadow.color ?? 'rgba(0,0,0,0.1)'}`
+  };
 });
+
+/** 合并标题栏样式 */
+const headerStyle = computed(() => ({
+  ...headerHeightStyle.value,
+  ...headerBackgroundStyle.value,
+  ...headerBorderStyle.value,
+  ...headerRadiusStyle.value,
+  ...headerShadowStyle.value
+}));
 
 function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);

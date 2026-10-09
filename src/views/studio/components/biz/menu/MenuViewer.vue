@@ -406,8 +406,7 @@ function openUrl(url: string) {
   try {
     window.open(s, '_blank');
   } catch {
-    // eslint-disable-next-line no-console
-    console.warn('[MenuViewer] open url failed:', s);
+    /* window.open 异常（现代浏览器极少发生）静默忽略；安全校验已通过 */
   }
 }
 

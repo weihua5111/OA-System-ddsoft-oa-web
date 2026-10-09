@@ -1,5 +1,5 @@
 /**
- * 2026-10-06 chenweihua
+ * 20261006-chenweihua
  * Studio 业务组件类型定义
  * 从 design/types/businessContainer 迁移并优化
  */

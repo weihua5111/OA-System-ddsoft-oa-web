@@ -80,6 +80,11 @@ function handleImgError(e: Event) {
         </div>
       </a>
     </div>
+    <!-- 20261009-chenweihua：空状态提示 -->
+    <div v-if="displayList.length === 0" class="article-list-viewer__empty">
+      <i class="i-lucide-inbox" />
+      <span>暂无文章</span>
+    </div>
     <div v-if="totalPages > 1" class="article-list-viewer__pager">
       <button
         v-for="p in totalPages"

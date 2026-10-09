@@ -1,5 +1,5 @@
 <!--
-  2026-10-08 chenweihua
+  20261008-chenweihua
   LayoutContainerConfigBlock — 布局容器组件设置块（对齐 design/editor LayoutContainerConfig.vue 全功能）
   面板结构：菜单与主区 / 区域背景 / 主区边距 / 区域高度 / 底栏内容 + 「菜单设置」二级弹窗
   数据模型对齐 design：菜单设置全部平铺保存在 config.navMenu（渲染契约字段不变）
@@ -57,7 +57,7 @@ const emit = defineEmits<{
   (e: 'commit', patch: Record<string, unknown>): void;
 }>();
 
-/** 2026-10-07 chenweihua-design/editor NavMenu 默认值（businessContainer.defaults.ts L141-179） */
+/** 20261007-chenweihua-design/editor NavMenu 默认值（businessContainer.defaults.ts L141-179） */
 const DEFAULT_NAV: Record<NavKeys, string | number | boolean> = {
   mode: 'horizontal',
   collapse: false,
@@ -101,7 +101,7 @@ const nav = () => (cfg().navMenu ?? {}) as Record<string, any>;
 const pick = (v: unknown, d: string | number | boolean): string | number | boolean =>
   v === undefined || v === null || v === '' ? d : (v as string | number | boolean);
 
-/** 2026-10-07 chenweihua-菜单布局选择集（design businessContainer.config.ts L237-240） */
+/** 20261007-chenweihua-菜单布局选择集（design businessContainer.config.ts L237-240） */
 const indicatorOptions = computed(() => {
   const styles = menuLayout.value === 'top' ? ['underline'] : ['bar', 'line', 'dot', 'pill'];
   const labels: Record<string, string> = {
@@ -114,7 +114,7 @@ const indicatorOptions = computed(() => {
   return styles.map(value => ({ value, label: labels[value] }));
 });
 
-/** 2026-10-07 chenweihua-指示条校正：不在当前布局可选集内回落到该布局默认 */
+/** 20261007-chenweihua-指示条校正：不在当前布局可选集内回落到该布局默认 */
 function resolveIndicator(layout: 'left' | 'top', cur?: string | null): string {
   const allowed = layout === 'top' ? ['underline'] : ['bar', 'line', 'dot', 'pill'];
   const fallback = layout === 'top' ? 'underline' : 'bar';
@@ -152,12 +152,12 @@ const asideBackground = ref<LayoutRegionBg>(cfg().asideBackground ?? defaultBg()
 const mainBackground = ref<LayoutRegionBg>(cfg().mainBackground ?? defaultBg());
 const footerBackground = ref<LayoutRegionBg>(cfg().footerBackground ?? defaultBg());
 
-/** 2026-10-07 chenweihua-菜单设置：全部平铺 ref（对齐 design defaultLayoutNavMenuConfig） */
+/** 20261007-chenweihua-菜单设置：全部平铺 ref（对齐 design defaultLayoutNavMenuConfig） */
 const navMenu = ref<Record<NavKeys, string | number | boolean>>({
   ...Object.fromEntries(Object.entries(DEFAULT_NAV).map(([k, d]) => [k, pick(nav()[k], d)]))
 } as Record<NavKeys, string | number | boolean>);
 
-/** 2026-10-07 chenweihua-高度字符串 '60px' ↔ 数字 60 */
+/** 20261007-chenweihua-高度字符串 '60px' ↔ 数字 60 */
 function parseH(raw: unknown, fallback: number): number {
   const n = Number.parseInt(String(raw ?? '').replace(/px/gi, ''), 10);
   return Number.isFinite(n) && n > 0 ? n : fallback;
@@ -185,7 +185,7 @@ function commitBg(
 ) {
   emit('commit', { [field]: v } as Partial<BusinessComponentConfig>);
 }
-/** 2026-10-07 chenweihua-主区边距：联动时改一边同步四边 */
+/** 20261007-chenweihua-主区边距：联动时改一边同步四边 */
 function setMainPad(side: 'top' | 'right' | 'bottom' | 'left' | 'all', value: number) {
   const n = Math.max(0, Math.min(120, Math.floor(value || 0)));
   const p = mainPadding.value;

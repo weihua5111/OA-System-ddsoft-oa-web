@@ -1,5 +1,5 @@
 <!--
-  2026-10-08 chenweihua
+  20261008-chenweihua
   BanShiTongConfigBlock — 办事通设置块
   对齐 design/BanShiTongConfig.vue（1154 行）全部配置面，按极简原则重构：
     1) 区块数据驱动（主题分类/高频事项/集成办共用一套字段渲染，零重复）；
@@ -69,7 +69,7 @@ const HeroKeys: Array<{
   { key: 'linearEnd', label: '主色终点' }
 ];
 
-/** 2026-10-09 对齐 design businessContainer.config.ts #hex → rgba（非法回退白） */
+/** 20261009-chenweihua：对齐 design businessContainer.config.ts #hex → rgba（非法回退白） */
 function hexToRgba(hex: string | undefined, alpha: number): string | null {
   const normalizedAlpha = Math.max(0, Math.min(1, alpha));
   const raw = String(hex ?? '')
@@ -91,14 +91,12 @@ function hexToRgba(hex: string | undefined, alpha: number): string | null {
     valid = true;
   }
   if (!valid) {
-    // eslint-disable-next-line no-console
-    console.warn('[BanShiTongConfigBlock] Invalid hex color:', hex, 'fallback to white');
     return null;
   }
   return `rgba(${r}, ${g}, ${b}, ${normalizedAlpha})`;
 }
 
-/** 2026-10-09 对齐 design buildBanShiTongCustomHeroBgCss：五色按固定结构合成渐变（与政务蓝预设同公式） */
+/** 20261009-chenweihua：对齐 design buildBanShiTongCustomHeroBgCss，五色按固定结构合成渐变（与政务蓝预设同公式） */
 const heroPreviewCss = computed(() => {
   const c = hero.value.customColors;
   const top = hexToRgba(c.radialTop, 0.34) ?? hexToRgba('#7c60ff', 0.34);

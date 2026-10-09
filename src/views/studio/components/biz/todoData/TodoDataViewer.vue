@@ -36,9 +36,10 @@ const props = withDefaults(defineProps<Props>(), {
   height: 400
 });
 
-// const emit = defineEmits<{
-//   (e: 'more', action: unknown): void;
-// }>();
+/** 20261009-chenweihua：恢复 emit 定义，供模板 $emit 使用 */
+const emit = defineEmits<{
+  (e: 'more', action: unknown): void;
+}>();
 
 const activeTab = ref('todo');
 

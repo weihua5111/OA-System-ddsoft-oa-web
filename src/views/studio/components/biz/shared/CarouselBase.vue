@@ -59,6 +59,7 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const activeIndex = ref(0);
+/** 20261009-chenweihua：自动播放定时器，组件卸载时自动清理 */
 let timer: ReturnType<typeof setInterval> | null = null;
 
 const trackStyle = computed(() => ({
