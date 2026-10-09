@@ -102,10 +102,30 @@ async function redeem(): Promise<RedeemResult> {
     }
     return isAuthFailureResponse(error) ? 'unauthorized' : 'unavailable';
   } catch (e) {
-    // 请求层把「响应不是统一 R 外壳」也抛成 Error，那是契约不匹配、不是凭据问题
-    console.error('[tokenStore] 换发请求异常，按暂时不可用处理（保留登录态）:', e);
-    return 'unavailable';
+    // 🔴 这里必须和上面走同一套分类，不能一律按 unavailable 处理。
+    // 业务码非 0/200 时后端返回的是标准 R 外壳（如 {"code":500,"msg":"登录状态已失效..."}），
+    // 但请求层 isBackendSuccess 判失败 → 抛 AxiosError(BACKEND_ERROR_CODE) →
+    // `flatRequest` 对该 code **主动 re-throw**（packages/axios/src/index.ts 的 catch，
+    // 20260729 为让调用方 .catch 能捕获业务错误而改）⇒ 这里是**唯一**能拿到它的地方。
+    // 若在这里无差别 return 'unavailable'，「refresh cookie 真的没了」就会被当成网络抖动，
+    // 留着一个已经死掉的登录态 —— 与后端语义相反，且永远不会自愈。
+    return classifyRedeemFailure(e, '换发请求异常');
   }
+}
+
+/**
+ * 对换发失败做二分类：凭据真的失效（unauthorized）vs 暂时拿不到（unavailable）。
+ *
+ * error 侧的判据见 {@link isAuthFailureResponse}；这里只是把两条入口（返回的 error 与
+ * 抛出的异常）收敛到同一套判定，避免「同一个 500 在两条路径上被判成两种结果」。
+ */
+function classifyRedeemFailure(e: unknown, label: string): RedeemResult {
+  if (isAuthFailureResponse(e)) {
+    console.error(`[tokenStore] ${label}：凭据已失效（将清除登录态）:`, e);
+    return 'unauthorized';
+  }
+  console.error(`[tokenStore] ${label}，按暂时不可用处理（保留登录态）:`, e);
+  return 'unavailable';
 }
 
 /**
