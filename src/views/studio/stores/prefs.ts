@@ -857,9 +857,6 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     const nextPrefs = decodeRemotePrefs(remote, prefs.value);
     const themeDiffers = remoteThemeValid && remoteTheme !== theme.value;
     const prefsDiffer = nextPrefs !== null && JSON.stringify(nextPrefs) !== JSON.stringify(prefs.value);
-    // 本地草稿存在性：上次会话离线/写失败留下的未同步变更（模块重启后序号清零，
-    // 不能靠序号识别，必须读 localStorage 存在性；这是跨会话的唯一记忆）
-    const hasDraft = readStorage(LS_THEME) !== null || readStorage(LS_PREFS) !== null;
 
     if (!themeDiffers && !prefsDiffer) {
       // 后台返回的键与本地一致（或后台为空、尚未初始化）
