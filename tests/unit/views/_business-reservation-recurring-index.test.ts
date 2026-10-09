@@ -15,17 +15,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  fail,
-  messageStub,
-  mountRsv,
-  ok,
-  pageOk,
-  resetNotifiers,
-  resetRouter,
-  routeState,
-  routerPush
-} from './reservation-harness';
+import { messageStub, mountRsv, ok, resetNotifiers, resetRouter, routerPush } from './reservation-harness';
 
 vi.mock('naive-ui', async () => (await import('./reservation-harness')).naiveStubs);
 vi.mock('@/service/api/reservation', async () => (await import('./reservation-harness')).autoSpyReservationApi());
@@ -228,7 +218,12 @@ describe('recurring 周期预约页', () => {
   it('提交进行中重复点击被 submitting 守卫拦住', async () => {
     const a = await api();
     let release: (v: unknown) => void = () => {};
-    vi.mocked(a.submitRecurringOrder).mockImplementation(() => new Promise(r => (release = r)));
+    vi.mocked(a.submitRecurringOrder).mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
 
     const wrapper = await mountPage();
     const submitBtn = btn(wrapper, '提交预约');

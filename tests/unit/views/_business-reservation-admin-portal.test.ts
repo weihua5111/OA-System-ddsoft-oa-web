@@ -313,7 +313,12 @@ describe('admin/portal 门户品牌页', () => {
     const a = await api();
     a.page.mockResolvedValue(pageOk([FULL]) as never);
     let release: (v: unknown) => void = () => {};
-    a.save.mockImplementation(() => new Promise(r => (release = r)));
+    a.save.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
 
     const w = await mountPage();
     await flushPromises();

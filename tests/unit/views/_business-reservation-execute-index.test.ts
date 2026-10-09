@@ -15,7 +15,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fail, mountRsv, ok, pageOk, resetRouter, routeState, routerPush } from './reservation-harness';
+import { fail, mountRsv, ok, resetRouter, routeState, routerPush } from './reservation-harness';
 
 vi.mock('naive-ui', async () => (await import('./reservation-harness')).naiveStubs);
 vi.mock('@/service/api/reservation', async () => (await import('./reservation-harness')).autoSpyReservationApi());
@@ -53,14 +53,15 @@ async function mountPage(orderId?: string) {
 async function api() {
   const rsv = await import('@/service/api/reservation');
   const reqMod = await import('@/service/request');
-  const detail = vi.mocked(rsv.fetchExecuteDetail);
+  // 20261009-audit：原名 detail 与下方 detail() 夹具工厂同名，内层遮蔽外层
+  const detailFn = vi.mocked(rsv.fetchExecuteDetail);
   const runtime = vi.mocked(rsv.fetchServiceRuntimeConfig);
   const checkinFn = vi.mocked(rsv.checkin);
   const submitFn = vi.mocked(rsv.submitExecute);
   const req = vi.mocked(reqMod.request);
-  for (const fn of [detail, runtime, checkinFn, submitFn, req]) fn.mockReset();
+  for (const fn of [detailFn, runtime, checkinFn, submitFn, req]) fn.mockReset();
   return {
-    fetchExecuteDetail: detail,
+    fetchExecuteDetail: detailFn,
     fetchServiceRuntimeConfig: runtime,
     checkin: checkinFn,
     submitExecute: submitFn,
@@ -273,7 +274,12 @@ describe('execute 服务执行页', () => {
     vi.mocked(a.fetchExecuteDetail).mockResolvedValue(ok(detail()) as never);
     vi.mocked(a.fetchServiceRuntimeConfig).mockResolvedValue(ok({ checkinMode: 'manual' }) as never);
     let release: (v: unknown) => void = () => {};
-    vi.mocked(a.submitExecute).mockImplementation(() => new Promise(r => (release = r)));
+    vi.mocked(a.submitExecute).mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
 
     const wrapper = await mountPage('o9');
     await flushPromises();

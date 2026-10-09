@@ -16,7 +16,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fail, mountRsv, ok, pageOk, resetRouter, routeState } from './reservation-harness';
+import { fail, mountRsv, ok, resetRouter, routeState } from './reservation-harness';
 
 vi.mock('naive-ui', async () => (await import('./reservation-harness')).naiveStubs);
 vi.mock('@/service/api/reservation', async () => (await import('./reservation-harness')).autoSpyReservationApi());
@@ -119,7 +119,12 @@ describe('review 评价页', () => {
     routeState.query.orderId = 'O4';
     const { submitReview } = await api();
     let release: (v: unknown) => void = () => {};
-    submitReview.mockImplementation(() => new Promise(r => (release = r)));
+    submitReview.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
 
     const wrapper = await mountPage();
     const btn = wrapper.findComponent({ name: 'NButton' });

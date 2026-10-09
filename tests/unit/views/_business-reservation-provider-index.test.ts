@@ -328,7 +328,12 @@ describe('provider 受约人工作台', () => {
     const a = await api();
     a.fetchWorkbenchPending.mockResolvedValue(pageOk([order({ id: 'o1', taskId: 't1' })], 1) as never);
     let release: (v: unknown) => void = () => {};
-    a.handleProviderTask.mockImplementation((() => new Promise(r => (release = r))) as never);
+    a.handleProviderTask.mockImplementation(
+      (() =>
+        new Promise(r => {
+          release = r;
+        })) as never
+    );
 
     const wrapper = await mountPage();
     await flushPromises();
@@ -416,7 +421,12 @@ describe('provider 受约人工作台', () => {
     const a = await api();
     a.fetchWorkbenchPending.mockResolvedValue(pageOk([order({ id: 'o1', taskId: 't1' })], 1) as never);
     let release: (v: unknown) => void = () => {};
-    a.handleProviderTask.mockImplementation((() => new Promise(r => (release = r))) as never);
+    a.handleProviderTask.mockImplementation(
+      (() =>
+        new Promise(r => {
+          release = r;
+        })) as never
+    );
 
     const wrapper = await mountPage();
     await flushPromises();

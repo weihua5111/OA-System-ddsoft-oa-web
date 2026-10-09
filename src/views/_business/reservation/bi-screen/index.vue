@@ -49,7 +49,7 @@ async function load() {
   }
 }
 
-const maxTrend = computed(() => Math.max(1, ...(panel.value?.trend ?? []).map(t => t.value)));
+const maxTrend = computed(() => Math.max(1, ...(panel.value?.trend ?? []).map(pt => pt.value)));
 
 onMounted(() => {
   tickClock();

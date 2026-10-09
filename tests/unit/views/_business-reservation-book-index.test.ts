@@ -84,13 +84,16 @@ const RESOURCES: Api.Reservation.Resource[] = [
   { id: 'r2', serviceId: 'svc', name: '会议室B', resourceType: 'room', resourceKind: 'room', summary: '小会议室' }
 ];
 
-function mkSlot(id: string, time: string, end: string, remain: number): Api.Reservation.Slot {
+// 20261009-audit：原为 4 个位置参数（id/time/end/remain），超 max-params 上限 3。
+// 改收对象：time 与 end 恒成对出现，合成一个 times 字段比砍掉任一个更贴合语义，
+// 也避免调用处出现「这个位置到底填的什么」的可读性损失。
+function mkSlot(id: string, times: { start: string; end: string }, remain: number): Api.Reservation.Slot {
   return {
     id,
     serviceId: 'svc',
     resourceId: 'r1',
-    slotTime: time,
-    endTime: end,
+    slotTime: times.start,
+    endTime: times.end,
     capacity: 5,
     bookedCount: 5 - remain,
     remain
@@ -98,9 +101,9 @@ function mkSlot(id: string, time: string, end: string, remain: number): Api.Rese
 }
 
 const SLOTS: Api.Reservation.Slot[] = [
-  mkSlot('s1', '2026-01-01 09:00:00', '2026-01-01 09:30:00', 4),
+  mkSlot('s1', { start: '2026-01-01 09:00:00', end: '2026-01-01 09:30:00' }, 4),
   // remain=0 → 进 fullSlots，覆盖候补入口
-  mkSlot('s2', '2026-01-01 14:00:00', '2026-01-01 14:30:00', 0)
+  mkSlot('s2', { start: '2026-01-01 14:00:00', end: '2026-01-01 14:30:00' }, 0)
 ];
 
 async function api() {
@@ -387,7 +390,12 @@ describe('book 预约向导', () => {
     a.fetchResources.mockResolvedValue(ok({ rows: RESOURCES }) as never);
     a.fetchSlots.mockResolvedValue(ok(SLOTS) as never);
     let release: (v: unknown) => void = () => {};
-    a.joinWaiting.mockImplementation(() => new Promise(r => (release = r)));
+    a.joinWaiting.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
 
     const wrapper = await mountPage();
     await flushPromises();
@@ -480,7 +488,12 @@ describe('book 预约向导', () => {
     a.fetchResources.mockResolvedValue(ok({ rows: RESOURCES }) as never);
     a.fetchSlots.mockResolvedValue(ok(SLOTS) as never);
     let release: (v: unknown) => void = () => {};
-    a.submitOrder.mockImplementation(() => new Promise(r => (release = r)));
+    a.submitOrder.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
 
     const wrapper = await mountPage();
     await flushPromises();

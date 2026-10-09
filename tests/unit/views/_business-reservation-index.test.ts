@@ -18,7 +18,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fail, mountRsv, ok, pageOk, resetRouter, routeState } from './reservation-harness';
+import { mountRsv, ok, pageOk, resetRouter } from './reservation-harness';
 
 vi.mock('naive-ui', async () => (await import('./reservation-harness')).naiveStubs);
 vi.mock('@/service/api/reservation', async () => (await import('./reservation-harness')).autoSpyReservationApi());
@@ -161,7 +161,12 @@ describe('reservation 服务广场', () => {
   it('加载中即使列表为空也不显示空态，加载结束后才出空态', async () => {
     const { fetchServiceCatalog } = await api();
     let release: (v: unknown) => void = () => {};
-    fetchServiceCatalog.mockImplementation(() => new Promise(r => (release = r)) as never);
+    fetchServiceCatalog.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        }) as never
+    );
 
     const wrapper = await mountPage();
     await flushPromises();

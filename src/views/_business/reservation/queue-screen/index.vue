@@ -54,9 +54,9 @@ async function load() {
   // 显式标注：request 封装在泛型推断失败时会退化成 any[]，
   // 不标注会让下面的 filter 回调参数变成隐式 any（TS7006）。
   const all: Api.Reservation.QueueTicket[] = res.data ?? [];
-  calling.value = all.filter(t => t.status === 'calling').slice(0, CALLING_LIMIT);
-  waiting.value = all.filter(t => t.status === 'waiting').slice(0, WAITING_LIMIT);
-  passed.value = all.filter(t => t.status === 'passed').slice(0, PASSED_LIMIT);
+  calling.value = all.filter(tk => tk.status === 'calling').slice(0, CALLING_LIMIT);
+  waiting.value = all.filter(tk => tk.status === 'waiting').slice(0, WAITING_LIMIT);
+  passed.value = all.filter(tk => tk.status === 'passed').slice(0, PASSED_LIMIT);
 }
 
 onMounted(() => {

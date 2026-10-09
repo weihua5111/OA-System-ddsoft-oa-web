@@ -12,7 +12,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fail, mountRsv, ok, resetRouter, routeState } from './reservation-harness';
+import { mountRsv, ok, resetRouter, routeState } from './reservation-harness';
 
 vi.mock('naive-ui', async () => (await import('./reservation-harness')).naiveStubs);
 vi.mock('@/service/api/reservation', async () => (await import('./reservation-harness')).autoSpyReservationApi());
@@ -318,8 +318,18 @@ describe('order-detail 视图 · 四个弹层', () => {
     const a = await prime(FULL, []);
     // 卡住时段请求，让 rescheduleLoading 停在 true，观察中间态
     let release: (v: unknown) => void = () => {};
-    a.fetchSlots.mockImplementation(() => new Promise(r => (release = r)));
-    a.fetchServiceRuntimeConfig.mockImplementation(() => new Promise(r => (release = r)));
+    a.fetchSlots.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
+    a.fetchServiceRuntimeConfig.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
 
     const wrapper = await mountView();
     await wrapper.findAll('.rsv-od__actions button')[1].trigger('click');
@@ -345,8 +355,18 @@ describe('order-detail 视图 · 四个弹层', () => {
     await modal.vm.$emit('update:show', false);
     await flushPromises();
     let release: (v: unknown) => void = () => {};
-    a.fetchSlots.mockImplementation(() => new Promise(r => (release = r)));
-    a.fetchServiceRuntimeConfig.mockImplementation(() => new Promise(r => (release = r)));
+    a.fetchSlots.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
+    a.fetchServiceRuntimeConfig.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
 
     await open(wrapper, 1);
 
@@ -374,7 +394,7 @@ describe('order-detail 视图 · 四个弹层', () => {
   });
 
   it('改人面板：填了目标受约人后确认按钮解锁，点确认调转派接口', async () => {
-    const a = await prime(FULL, []);
+    await prime(FULL, []);
     const rsv = await import('@/service/api/reservation');
     vi.mocked(rsv.transferOrder).mockResolvedValue(ok(null) as never);
 
@@ -396,7 +416,7 @@ describe('order-detail 视图 · 四个弹层', () => {
   });
 
   it('收款弹层：金额为空或 <=0 时确认禁用，填了正数后解锁并调收款接口', async () => {
-    const a = await prime(FULL, []);
+    await prime(FULL, []);
     const rsv = await import('@/service/api/reservation');
     vi.mocked(rsv.payConfirm).mockResolvedValue(ok(null) as never);
 

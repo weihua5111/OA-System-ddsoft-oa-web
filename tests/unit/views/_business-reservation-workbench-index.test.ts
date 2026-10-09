@@ -199,7 +199,12 @@ describe('workbench 派单工作台', () => {
     const a = await api();
     a.fetchWorkbenchPending.mockResolvedValue(pageOk([{ id: 'o1', orderNo: 'R1', serviceName: 's' }], 1) as never);
     let release: (v: unknown) => void = () => {};
-    a.fetchDispatchCandidates.mockImplementation(() => new Promise(r => (release = r)));
+    a.fetchDispatchCandidates.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
 
     const wrapper = await mountPage();
     await flushPromises();

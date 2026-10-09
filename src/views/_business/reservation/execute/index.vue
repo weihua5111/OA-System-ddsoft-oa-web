@@ -86,10 +86,11 @@ async function onUpload(e: Event) {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
     if (res.data?.url) attachments.value.push(res.data.url);
-  } catch (e) {
+  } catch (err) {
     // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // 20261009-audit：原名 e 遮蔽同函数 onUpload(e: Event) 的形参
     // eslint-disable-next-line no-console
-    console.error('[execute] upload failed:', e);
+    console.error('[execute] upload failed:', err);
   }
 }
 

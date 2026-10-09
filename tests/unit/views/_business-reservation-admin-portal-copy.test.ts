@@ -368,7 +368,12 @@ describe('admin/portal-copy 门户文案页', () => {
     const a = await api();
     a.fetchPortalConfig.mockResolvedValue(ok(portalConfig({ portalKey: 'booking' })) as never);
     let release: (v: unknown) => void = () => {};
-    a.saveCopy.mockImplementation(() => new Promise(r => (release = r)));
+    a.saveCopy.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
 
     const wrapper = await mountPage();
     await flushPromises();

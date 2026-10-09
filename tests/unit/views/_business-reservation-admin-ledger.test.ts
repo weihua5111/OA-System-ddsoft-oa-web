@@ -304,7 +304,12 @@ describe('admin/ledger 台账页', () => {
     const a = await api();
     a.fetchOrderPage.mockResolvedValue(pageOk(ROWS, 3) as never);
     let release: (v: unknown) => void = () => {};
-    a.reopenOrder.mockImplementation(() => new Promise(r => (release = r)));
+    a.reopenOrder.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
 
     const wrapper = await mountPage();
     await flushPromises();

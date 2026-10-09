@@ -203,7 +203,12 @@ describe('access-verify 门禁核验端', () => {
   it('核验进行中重入被 verifying 守卫拦住，且期间展示「核验中」态', async () => {
     const a = await api();
     let release: (v: unknown) => void = () => {};
-    a.accessVerify.mockImplementation(() => new Promise(r => (release = r)));
+    a.accessVerify.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
 
     const w = await mountPage();
     await flushPromises();

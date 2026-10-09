@@ -133,7 +133,7 @@ describe('detail 服务详情页', () => {
   });
 
   it('goBook：未选时段/资源时只带 serviceId 跳转', async () => {
-    const a = await api();
+    await api();
     routeState.query = { serviceId: 'svc-book' };
 
     const wrapper = await mountPage();

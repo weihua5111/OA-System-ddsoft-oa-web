@@ -10,7 +10,6 @@
  *   - 两个 setInterval（30s 刷新 + 1s 走时）既要在用例里被推进，也要在卸载时被清掉，
  *     否则大屏组件反复挂载会累积定时器。
  */
-import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fail, mountRsv, ok, resetRouter, routeState } from './reservation-harness';
@@ -276,6 +275,3 @@ describe('bi-screen 大屏', () => {
     wrapper.unmount();
   });
 });
-
-// flushPromises 在假定时器下不可用，保留导入以对齐脚手架约定
-void flushPromises;

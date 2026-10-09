@@ -17,16 +17,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  fail,
-  messageStub,
-  mountRsv,
-  ok,
-  pageOk,
-  resetNotifiers,
-  resetRouter,
-  routeState
-} from './reservation-harness';
+import { fail, messageStub, mountRsv, ok, resetNotifiers, resetRouter } from './reservation-harness';
 
 vi.mock('naive-ui', async () => (await import('./reservation-harness')).naiveStubs);
 vi.mock('@/service/api/reservation', async () => (await import('./reservation-harness')).autoSpyReservationApi());
@@ -199,7 +190,12 @@ describe('grab-pool 抢单池页', () => {
     const { fetchGrabPool, claimGrab } = await api();
     fetchGrabPool.mockResolvedValue(ok(POOL) as never);
     let release: (v: unknown) => void = () => {};
-    claimGrab.mockImplementation(() => new Promise(r => (release = r)));
+    claimGrab.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
 
     const wrapper = await mountPage();
     await flushPromises();
