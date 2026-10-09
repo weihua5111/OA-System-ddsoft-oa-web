@@ -38,10 +38,19 @@ export function getAuthorization() {
  * 持续复用同一个失败结果 —— 后端 refresh token 一次性消费，重复换发必然踩空。
  */
 async function handleRefreshToken() {
-  const renewed = await refreshSessionToken();
+  const result = await refreshSessionToken();
 
-  if (renewed) {
+  if (result === 'ok') {
     return true;
+  }
+
+  // 20261009-chenweihua：只有后端**明确**说这个 refresh 令牌失效了才清登录态。
+  // 'unavailable'（网络不可达/超时/后端重启/5xx）只说明「暂时问不到」，
+  // 而「问不到」不等于「没登录」—— 早先一律 resetStore()，后端每次重启
+  // 都会把所有人踢出登录，正是用户反馈的「已登录却掉登录」的另一条来源。
+  if (result === 'unavailable') {
+    console.warn('[auth] 换发暂时不可用（网络或后端异常），保留当前登录态，稍后重试');
+    return false;
   }
 
   // 换不到新令牌才认定会话失效，此时才需要用户 store 来清理

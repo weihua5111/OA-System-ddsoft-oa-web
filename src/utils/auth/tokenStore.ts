@@ -64,25 +64,62 @@ export function clearSessionToken(): void {
  *
  * 现在两条入口共用这一个 in-flight Promise，任何路径的并发换发都合并成一次请求。
  */
-let bootstrapping: Promise<boolean> | null = null;
+/**
+ * 换发结果
+ *
+ * 20261009-chenweihua：原先 redeem() 只返回 boolean，把「后端明确说这个 refresh 令牌无效」
+ * 与「网络抖了/后端重启了/超时」一律吞成 false，上层据此直接 resetStore() 清登录态。
+ * 这跟 20261009 那轮 getUserInfo 的毛病同源 —— 后端一次抖动就把已登录用户踢出登录。
+ * 两者必须分开：只有前者才代表会话真的没了。
+ */
+export type RedeemResult =
+  /** 换到新令牌 */
+  | 'ok'
+  /** 后端明确拒绝：这个 refresh 令牌已失效（过期/被吊销/已登出）—— 只有这里才该清登录态 */
+  | 'unauthorized'
+  /** 暂时拿不到：网络不可达、超时、后端重启、5xx —— 会话可能仍然有效，**绝不能**据此清登录态 */
+  | 'unavailable';
+let bootstrapping: Promise<RedeemResult> | null = null;
 
 /**
  * 真正的续期动作
  * 动态 import 是有意为之：session api 依赖 request，request 又依赖本模块的取值函数，
  * 静态 import 会形成初始化环，模块求值顺序可能导致拿到未初始化的绑定。
  */
-async function redeem(): Promise<boolean> {
+async function redeem(): Promise<RedeemResult> {
   try {
     const { fetchRefreshToken } = await import('@/service/api/session');
     const { error, data } = await fetchRefreshToken();
-    if (error || !data?.access_token) {
-      return false;
+    if (data?.access_token) {
+      setSessionToken(data.access_token);
+      return 'ok';
     }
-    setSessionToken(data.access_token);
-    return true;
-  } catch {
+    return isAuthFailureResponse(error) ? 'unauthorized' : 'unavailable';
+  } catch (e) {
+    // 请求层把「响应不是统一 R 外壳」也抛成 Error，那是契约不匹配、不是凭据问题
+    console.error('[tokenStore] 换发请求异常，按暂时不可用处理（保留登录态）:', e);
+    return 'unavailable';
+  }
+}
+
+/**
+ * 判定换发失败是否源于「凭据无效」。
+ *
+ * 后端 refresh 失效时走两条路（见 AuthController#refresh 与全局异常处理）：
+ *   · HTTP 200 + 业务码非 0 —— R.fail("登录状态已失效，请重新登录")
+ *   · HTTP 401/403 —— 鉴权层直接拒绝
+ * 网络错误、5xx、超时都不算：那说明「不知道」，而不知道 ≠ 失效。
+ */
+function isAuthFailureResponse(error: unknown): boolean {
+  const resp = (error as { response?: { status?: number; data?: { code?: unknown } } } | null)?.response;
+  if (!resp) {
     return false;
   }
+  if (resp.status === 401 || resp.status === 403) {
+    return true;
+  }
+  const code = Number(resp.data?.code);
+  return Number.isFinite(code) && (code === 401 || code === 403);
 }
 
 /**
@@ -91,27 +128,50 @@ async function redeem(): Promise<boolean> {
  * 20261009-chenweihua：这是修「偶发掉登录」的关键 —— 合并必须在最底层做，只在某一两个
  * 调用点加 Promise 缓存的话，其余路径仍会并发，彼此看不见。
  */
-function redeemOnce(): Promise<boolean> {
+/**
+ * 最近一次换发的结果，供请求层区分「会话真的没了」与「后端暂时不可达」。
+ *
+ * 20261009-chenweihua：handleExpiredRequest 的返回只有 boolean，调用方看到 false
+ * 时无法分辨该清登录态还是该重试，于是「后端重启一次 = 全员掉登录」。
+ * 这里留一份最近结果作为判据。
+ */
+let lastRedeemResult: RedeemResult | null = null;
+
+function redeemOnce(): Promise<RedeemResult> {
   if (!bootstrapping) {
-    bootstrapping = redeem().finally(() => {
-      bootstrapping = null;
-    });
+    bootstrapping = redeem()
+      .then(result => {
+        lastRedeemResult = result;
+
+        return result;
+      })
+      .finally(() => {
+        bootstrapping = null;
+      });
   }
   return bootstrapping;
+}
+
+/** 上一次换发是否因「后端暂时不可达」而失败（true 表示会话可能仍然有效，不该清登录态） */
+export function wasLastRedeemUnavailable(): boolean {
+  return lastRedeemResult === 'unavailable';
 }
 
 /** 冷启动：只在内存无令牌时换发一次（有令牌直接返回，不打后端） */
 export async function ensureSessionToken(): Promise<boolean> {
   if (accessToken) return true;
-  return redeemOnce();
+  return (await redeemOnce()) === 'ok';
 }
 
 /**
  * 主动续期：供 axios 401 重试与 App.vue 定时器调用。
  *
  * 无条件换一张新令牌（即使内存里已有旧的），但仍参与并发合并。
+ *
+ * 20261009-chenweihua：返回细粒度结果而非 boolean，让调用方能区分
+ * 「会话真的没了」（该清登录态）与「后端抖了一下」（必须保留登录态）。
  */
-export async function refreshSessionToken(): Promise<boolean> {
+export async function refreshSessionToken(): Promise<RedeemResult> {
   return redeemOnce();
 }
 

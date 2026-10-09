@@ -9,6 +9,7 @@ import { getToken } from '@/store/modules/auth/shared';
 import { localStg, sessionStg } from '@/utils/storage';
 import { getServiceBaseURL } from '@/utils/service';
 import { getLoginUser } from '@/utils/sso';
+import { wasLastRedeemUnavailable } from '@/utils/auth/tokenStore';
 import { decryptBase64, decryptWithAes, encryptBase64, encryptWithAes, generateAesKey } from '@/utils/crypto';
 import { decrypt, encrypt } from '@/utils/jsencrypt';
 import { getAuthorization, handleExpiredRequest, showErrorMsg } from './shared';
@@ -328,7 +329,9 @@ export const request = createFlatRequest(
       }
 
       // skipGlobalError=true 时跳过全局错误提示，由调用方自行处理
-      const skipGlobal = error.config?.skipGlobalError;
+      // 同样需要窄化：AxiosError.config 的静态类型不含该自定义字段
+      const skipGlobal = (error.config as (InternalAxiosRequestConfig & { skipGlobalError?: boolean }) | undefined)
+        ?.skipGlobalError;
       if (!skipGlobal) {
         showErrorMsg(request.state, message);
       }
@@ -355,6 +358,14 @@ export const request = createFlatRequest(
  * 返回重发后的响应，业务代码无需感知这次重试；返回 undefined 表示会话确实已失效。
  * 定义在 request 之后：它要用 request.state 做续期并发合并。
  */
+/**
+ * 本函数只用到 error.config（重发所需），不读响应体。
+ *
+ * 20261009-chenweihua：形参刻意声明成结构化的最小契约而非 AxiosError ——
+ * 本仓同时装了 axios 1.13.2 与 1.18.1（pnpm 双版本共存），
+ * 回调参数的 AxiosError 来自前者、而 AxiosInstance 来自后者，
+ * 直接用 AxiosError 形参会因类型来自不同 .d.ts 而报 TS2345。
+ */
 async function handleUnauthorized(
   error: { config?: InternalAxiosRequestConfig & { retriedAfterRefresh?: boolean } },
   instance: AxiosInstance
@@ -370,9 +381,17 @@ async function handleUnauthorized(
 
       return instance.request(config) as Promise<AxiosResponse>;
     }
+    // 20261009-chenweihua：换发是「暂时拿不到」（网络/超时/后端重启/5xx）而不是
+    // 「会话已失效」时，**不清会话**。走到这里说明本次请求没能重发，但令牌可能
+    // 仍然有效、只是后端这会儿不可达 —— 此时清登录态就是「后端一重启全员掉线」。
+    // 保留登录态后，请求失败照常抛给调用方，登录态由下一次成功的换发自然恢复。
+    if (isSessionUnconfirmed()) {
+      console.warn('[auth] 401 后换发暂时不可用，保留登录态（后端可能正在重启或网络抖动）');
+      return undefined;
+    }
   }
 
-  // 换不到新令牌 = 会话确实过期，清会话让路由守卫在下次导航时拦到登录页。
+  // 后端明确说这个 refresh 令牌已失效 = 会话真的过期，清会话让路由守卫在下次导航时拦到登录页。
   // 按需引入用户 store：静态 import 会把整站依赖图拖进只读预览页（见文件头说明）。
   const { useAuthStore } = await import('@/store/modules/auth');
   useAuthStore().resetStore();
@@ -380,6 +399,17 @@ async function handleUnauthorized(
   // 原因：用户要求保存失败时不要跳转到登录页面；401 时只清 token 并提示错误，
   // 由路由守卫在下次导航时拦到登录页。studio 编辑器的保存失败已在调用方 catch 中提示。
   return undefined;
+}
+
+/**
+ * 上一次换发是否因「后端暂时不可达」而失败。
+ *
+ * 20261009-chenweihua：handleExpiredRequest 只回boolean，调用方分不清
+ * 「换到了但重发仍 401」（令牌真有问题）与「压根没换到，因为网络/后端在抖」。
+ * 这里读 tokenStore 留下的最近一次结果，把这两种情况分开。
+ */
+function isSessionUnconfirmed(): boolean {
+  return wasLastRedeemUnavailable();
 }
 
 /**

@@ -133,13 +133,24 @@ function startTokenRefreshTimer() {
       // 20261009-chenweihua：改用 refreshSessionToken（原为 ensureSessionToken）。
       // 原因：ensureSessionToken 第一行就是 `if (accessToken) return true` ——
       // 而这个定时器恰恰只在「已经有 token」时才跑，于是每次都是秒回 true，
-      // 所谓「每10 分钟续期」从来没有真正换过令牌。后端 access token 2 小时过期，
-      // 到点后必然 401，只能靠整页刷新自救（这正是预览页 401 风暴的上游原因）。
-      // refreshSessionToken 会无条件走一次 redeem()，换不到就静默失败，
-      // 由 401 处理或路由守卫接管。
-      refreshSessionToken().catch(() => {
-        // 静默失败：如果 refresh cookie 也过期，后续路由守卫会处理跳转
-      });
+      // 所谓「每 10 分钟续期」从来没有真正换过令牌。后端 access token 默认 30 分钟过期
+      // （flowengine.auth.access-timeout 未显式配置，走类默认值），到点后必然 401，
+      // 只能靠整页刷新自救（这正是预览页 401 风暴的上游原因）。
+      // 20261009-chenweihua（补）：换发失败不再是「定时不管」——
+      // 'unavailable'（网络/后端抖动）说明令牌可能仍然有效，只是这会儿换不到。
+      // 下一次定时自然会再试；这里额外打一条诊断，便于用户报障时定位。
+      // 'unauthorized' 才是会话真没了，此时 isLogin 已由 shared.ts 的 resetStore 拉低，
+      // 定时器随之被 watch 停掉，不需要这里处理。
+      refreshSessionToken()
+        .then(result => {
+          if (result !== 'ok') {
+            console.warn(`[auth] 定时续期未成功（${result}），保留登录态，下个周期重试`);
+          }
+        })
+        .catch(e => {
+          // 静默失败：refreshSessionToken 内部已兜住异常，这里只是防御
+          console.error('[auth] 定时续期异常:', e);
+        });
     }
   }, TOKEN_REFRESH_INTERVAL);
 }
