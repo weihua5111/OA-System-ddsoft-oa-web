@@ -490,6 +490,11 @@ declare namespace Api {
 
     /** 周期预约提交结果（P3-4，对齐后端 RecurringSubmitResultVO） */
     interface RecurringSubmitResult {
+      /**
+       * 父单主键。仅作分组容器：不占库存、不参与流转，列表查询里被排除，
+       * 用途是「按整个周期取消/统计」时能一次定位到全部子单。
+       */
+      parentOrderId: string;
       /** 成功创建的子单主键列表 */
       childOrderIds: string[];
       /** 被跳过的期次及原因（skipConflict=false 整批失败时为空列表） */
