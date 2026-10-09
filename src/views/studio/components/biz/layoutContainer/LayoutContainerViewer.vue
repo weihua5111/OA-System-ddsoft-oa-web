@@ -272,9 +272,6 @@ function px(v: unknown, fallback: number): string {
   const n = Number(v);
   return `${Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback}px`;
 }
-function fontSizePx(v: unknown, fallback: number): string {
-  return px(v, fallback);
-}
 
 const rootStyle = computed(() => ({
   width: props.width ? `${props.width}px` : '100%',
@@ -333,7 +330,7 @@ const menuPlaceholder = computed(() => {
       <aside class="lc__aside" :style="asideStyle">
         <div v-if="navMenuConfig.showBrand" class="lc__brand">
           <img v-if="navMenuConfig.brandLogoUrl" :src="navMenuConfig.brandLogoUrl" alt="" />
-          <span :style="{ fontSize: fontSizePx(navMenuConfig.brandTitleFontSize, 16) }">
+          <span :style="{ fontSize: px(navMenuConfig.brandTitleFontSize, 16) }">
             {{ navMenuConfig.brandTitle }}
           </span>
         </div>

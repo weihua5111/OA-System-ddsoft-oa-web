@@ -47,12 +47,19 @@ const STATUS_COLOR: Record<string, string> = {
   servicing: '#f59e0b'
 };
 
+/**
+ * 20261009-audit：用类型谓词收窄，而不是在 map 里写 `o.slotTime?.slice()` / `?? ''`。
+ * 前者 filter 已经保证 slotTime 有值，可选链与空值合并在语义上是**不可达分支**——
+ * 留着只会让分支覆盖率永远到不了 100%（规范 §4.7），也掩盖「这里确实不会为空」的事实。
+ */
+type DatedOrder = Api.Reservation.Order & { slotTime: string };
+
 const events = computed<EventInput[]>(() =>
   orders.value
-    .filter(o => o.slotTime)
+    .filter((o): o is DatedOrder => Boolean(o.slotTime))
     .map(o => ({
       id: o.id,
-      title: `${o.serviceName} ${o.slotTime?.slice(11, 16) ?? ''}`.trim(),
+      title: `${o.serviceName} ${o.slotTime.slice(11, 16)}`.trim(),
       start: o.slotTime,
       end: o.endTime ?? o.slotTime,
       backgroundColor: STATUS_COLOR[o.status] ?? '#94a3b8',

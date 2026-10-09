@@ -232,6 +232,8 @@ export interface CarouselConfig extends BusinessComponentConfig {
   style?: 'carousel' | 'grid' | 'list' | 'cards';
   /** 图片列表 */
   images?: Array<{
+    /** 条目唯一标识（与 design 契约一致，用于 Vue key） */
+    id?: string;
     src: string;
     title?: string;
     description?: string;

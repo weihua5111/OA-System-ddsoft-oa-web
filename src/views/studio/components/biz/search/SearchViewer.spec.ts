@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SearchViewer from './SearchViewer.vue';
 
 /** 最小可用配置：仅提供搜索地址，其余走组件默认值 */
-const baseConfig = { type: 'search', searchUrl: 'https://example.com/search' };
+const baseConfig = { type: 'search' as const, searchUrl: 'https://example.com/search' };
 
 describe('SearchViewer 输入防抖', () => {
   beforeEach(() => {

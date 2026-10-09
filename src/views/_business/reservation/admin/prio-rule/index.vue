@@ -5,25 +5,17 @@
  * 规则按「条件 → 优先级」声明（如 VIP / SLA 风险 / 停机报修置顶），保存后由后端在派单与排序时消费。
  * 无独立冻结接口，走派单规则同域路径（/reservation/prio-rule/**），字段用 JSON 承载条件表达式。
  *
- * 依赖：AdminCrud + request（域内通用 CRUD 外壳）。
+ * 20261009-audit：原先本页自己 import request 直连后端，是本模块唯一绕过
+ * `@/service/api/reservation` 出口的页面（违反 index.ts 的「外部只从本出口引入」约定，
+ * 也让契约测试扫不到这三个路径）。改为消费 prioRuleApi。
+ *
+ * 依赖：AdminCrud + prioRuleApi。
  */
 import type { DataTableColumns } from 'naive-ui';
-import { request } from '@/service/request';
+import { prioRuleApi } from '@/service/api/reservation';
 import AdminCrud from '../../components/AdminCrud.vue';
 
-function page(params: Record<string, unknown>) {
-  return request<Api.Reservation.PageListResult<Record<string, unknown>>>({
-    url: '/reservation/prio-rule/page',
-    method: 'get',
-    params
-  });
-}
-function save(data: Record<string, unknown>) {
-  return request<null>({ url: '/reservation/prio-rule/save', method: 'post', data });
-}
-function remove(id: string) {
-  return request<null>({ url: '/reservation/prio-rule/remove', method: 'post', data: { id } });
-}
+const { page, save, remove } = prioRuleApi;
 
 const columns: DataTableColumns<Record<string, unknown>> = [
   { title: 'name', key: 'name', width: 180 },

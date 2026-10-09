@@ -20,7 +20,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { NButton, NCard, NDataTable, NDatePicker, NSelect, NSpace } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { fetchDeptStat } from '@/service/api/reservation';
+import { STAT_EXPORT_URL, fetchDeptStat } from '@/service/api/reservation';
 import { useDownload } from '@/hooks/business/download';
 import { addDays, localDateStr, usePortalText } from '@/hooks/reservation';
 
@@ -101,7 +101,7 @@ async function load() {
  */
 function exportExcel() {
   download(
-    '/reservation/stat/export',
+    STAT_EXPORT_URL,
     {
       dateFrom: dateFrom.value,
       dateTo: dateTo.value,

@@ -52,6 +52,14 @@ export const slotApi = {
     page<Api.Reservation.ConfigRow>('/reservation/slot-exception/page', params),
   saveRule: (data: Record<string, unknown>) => save('/reservation/slot-rule/save', data),
   saveException: (data: Record<string, unknown>) => save('/reservation/slot-exception/save', data),
+  /**
+   * 删除周模板 / 例外日。
+   * 20261009-audit：后端 SlotInventoryController 一直提供
+   * POST /reservation/slot-rule/remove 与 /reservation/slot-exception/remove，
+   * 前端从未封装——配错的时段模板只能新增不能删，页面越用越脏。
+   */
+  removeRule: (id: string) => remove('/reservation/slot-rule/remove', id),
+  removeException: (id: string) => remove('/reservation/slot-exception/remove', id),
   /** 批量生成：前端只提交 slotRuleId/from/to，生成逻辑在后端 */
   generate: (data: { slotRuleId: string; from: string; to: string }) =>
     request<number>({ url: '/reservation/slot/generate', method: 'post', data })
@@ -111,6 +119,18 @@ export const dispatchRuleApi = {
   page: (params: Record<string, unknown>) => page<Api.Reservation.ConfigRow>('/reservation/dispatch-rule/page', params),
   save: (data: Record<string, unknown>) => save('/reservation/dispatch-rule/save', data),
   remove: (id: string) => remove('/reservation/dispatch-rule/remove', id)
+};
+
+/**
+ * 优先级判定规则（VIP / SLA 风险 / 停机报修置顶），后端在派单与排序时消费。
+ * 20261009-audit：本域此前是唯一一个**漏封装的同构 CRUD 家族**——
+ * 页面 admin/prio-rule 自己 import request 直连，绕过了本出口
+ * （违反 index.ts「外部只从本出口引入预约相关接口」的约定），此处补齐。
+ */
+export const prioRuleApi = {
+  page: (params: Record<string, unknown>) => page<Api.Reservation.ConfigRow>('/reservation/prio-rule/page', params),
+  save: (data: Record<string, unknown>) => save('/reservation/prio-rule/save', data),
+  remove: (id: string) => remove('/reservation/prio-rule/remove', id)
 };
 
 // ===== 支付渠道（P2-26；Controller 为 POST 新建 / PUT 更新 / DELETE，与 save() 语义不同） =====

@@ -69,11 +69,7 @@ const filtered = computed(() => {
 const effectiveStyle = computed(() => props.config.style || 'icon-top');
 const cols = computed(() => props.config.cols || props.config.itemsPerRow || 4);
 
-const gridStyle = computed(() => ({
-  gridTemplateColumns: `repeat(${cols.value}, 1fr)`
-}));
-
-const listGridStyle = computed(() => ({
+const gridTemplateStyle = computed(() => ({
   gridTemplateColumns: `repeat(${cols.value}, 1fr)`
 }));
 
@@ -123,7 +119,7 @@ function handleClick(app: AppItem) {
 
     <!-- 宫格 -->
     <div class="appv__body">
-      <div v-if="effectiveStyle === 'icon-left'" class="appv__list" :style="listGridStyle">
+      <div v-if="effectiveStyle === 'icon-left'" class="appv__list" :style="gridTemplateStyle">
         <a
           v-for="app in filtered"
           :key="app.id"
@@ -142,7 +138,7 @@ function handleClick(app: AppItem) {
         </a>
       </div>
 
-      <div v-else class="appv__grid" :style="gridStyle">
+      <div v-else class="appv__grid" :style="gridTemplateStyle">
         <a
           v-for="app in filtered"
           :key="app.id"

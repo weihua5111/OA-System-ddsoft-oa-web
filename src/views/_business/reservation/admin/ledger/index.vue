@@ -100,8 +100,12 @@ function nextPage() {
 
 /** 终态订单可重开（取消/驳回/爽约/过期/过号）；重开需要原因 */
 const REOPENABLE = new Set(['cancelled', 'rejected', 'noshow', 'expired', 'passed']);
-function canReopen(status?: string) {
-  return Boolean(status) && REOPENABLE.has(status);
+// 20261009-audit：原写法 `Boolean(status) && REOPENABLE.has(status)` 过不了类型检查——
+// Boolean() 是函数调用，TS 不据此收窄 status，has() 收到 string | undefined 报 TS2345。
+// 改成早返回，收窄自然成立。
+function canReopen(status?: string): boolean {
+  if (!status) return false;
+  return REOPENABLE.has(status);
 }
 
 const reopenTarget = ref<Api.Reservation.Order | null>(null);

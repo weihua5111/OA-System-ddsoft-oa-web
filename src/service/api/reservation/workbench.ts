@@ -232,6 +232,14 @@ export function fetchDeptStat(params: { dateFrom: string; dateTo: string; bizFor
   });
 }
 
+/**
+ * 部门统计导出（真 xlsx）。
+ * 20261009-audit：导出走 useDownload 的 download(url, params, filename)，
+ * 它需要的是**路径字符串**而不是 request config，因此这里只导出常量；
+ * 但路径仍归属本出口，避免页面把接口字面量抄进 .vue（此前 stat 页就是直接写死的）。
+ */
+export const STAT_EXPORT_URL = '/reservation/stat/export';
+
 /** BI 面板数据（大屏轮询用） */
 export function fetchBiPanel(panelId: string) {
   return request<Api.Reservation.BiPanel>({

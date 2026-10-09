@@ -11,7 +11,7 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import { fetchPortalConfig } from '@/service/api/reservation';
-import { COMMON_COPY, PORTAL_DEFAULT_COPY } from './portal-copy';
+import { COMMON_COPY, PORTAL_DEFAULT_COPY, STATUS_FALLBACK_COLOR } from './portal-copy';
 
 /** 各形态的门户兜底站点名，配置缺失时使用 */
 const SITE_NAME_FALLBACK: Record<string, string> = {
@@ -85,9 +85,16 @@ export const usePortalStore = defineStore('reservation-portal', () => {
     return PORTAL_DEFAULT_COPY[bizForm.value][group][key] ?? COMMON_COPY[group][key] ?? key;
   }
 
-  /** 状态色：配置 → 内置色表 → 中性灰 */
+  /**
+   * 状态色兜底链：门户配置 → 内置色表 → 中性灰。
+   *
+   * 20261009-audit 修复：原实现只做了「配置 → 中性灰」两级，中间的内置色表
+   * STATUS_FALLBACK_COLOR 虽然定义了却从未被引用（死代码）。而未加载门户配置
+   * 是常态（后台配置页、免登页、大屏），于是所有状态标签都渲染成同一个灰，
+   * 「已驳回」与「已完成」在视觉上无法区分，§10.3 的设计语义完全失效。
+   */
   function statusColor(status: string): string {
-    return config.value?.statusLabels?.[status]?.color ?? '#94A3B8';
+    return config.value?.statusLabels?.[status]?.color ?? STATUS_FALLBACK_COLOR[status] ?? '#94A3B8';
   }
 
   const siteName = computed(() => config.value?.siteName || SITE_NAME_FALLBACK[bizForm.value] || '预约服务');

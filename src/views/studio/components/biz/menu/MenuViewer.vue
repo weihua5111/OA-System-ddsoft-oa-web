@@ -213,65 +213,50 @@ const getTextStyleStr = (
   return '';
 };
 
+/**
+ * 构建菜单项样式字符串（统一 getMenuItemStyle / getSubMenuItemStyle 的重复逻辑）。
+ * 20261009-chenweihua
+ */
+function buildMenuItemStyle(
+  levelStyle: MenuLevelStyleConfig | undefined,
+  config: MenuConfig,
+  useSelected: boolean,
+  showIndicator: boolean
+): string {
+  const bgStyle = useSelected
+    ? getBackgroundStyleStr(levelStyle?.selectedBackground, config.selectedBackground)
+    : getBackgroundStyleStr(levelStyle?.defaultBackground, config.defaultBackground);
+
+  const textStyle = useSelected
+    ? getTextStyleStr(levelStyle?.selectedTextStyle, config.selectedTextStyle)
+    : getTextStyleStr(levelStyle?.defaultTextStyle, config.defaultTextStyle);
+
+  const heightStyle =
+    config.menuItemHeight?.mode === 'custom' && config.menuItemHeight.value
+      ? `height: ${config.menuItemHeight.value}px;`
+      : '';
+
+  const indicatorStyle = showIndicator
+    ? `--indicator-color: ${levelStyle?.indicatorColor || config.selectedIndicatorColor || DEFAULT_MENU_CONFIG.selectedIndicatorColor};`
+    : '';
+
+  return bgStyle + textStyle + heightStyle + indicatorStyle;
+}
+
 /** 一级菜单样式：选中（无子级）或展开（有子级）时用选中样式，否则默认样式；含菜单高度与指示条 */
 const getMenuItemStyle = (menu: StudioMenuNode): string => {
   const config = props.config;
   const isActive = activeMenuId.value === menu.id;
   const hasChildren = Boolean(menu.children?.length);
   const isExpanded = isMenuExpanded(menu.id);
-  const levelStyle = config.level1Style;
-
-  const useSelectedStyle = (isActive && !hasChildren) || (hasChildren && isExpanded);
-  let bgStyle = '';
-  if (useSelectedStyle) {
-    bgStyle = getBackgroundStyleStr(levelStyle?.selectedBackground, config.selectedBackground);
-  } else {
-    bgStyle = getBackgroundStyleStr(levelStyle?.defaultBackground, config.defaultBackground);
-  }
-
-  const textStyle = useSelectedStyle
-    ? getTextStyleStr(levelStyle?.selectedTextStyle, config.selectedTextStyle)
-    : getTextStyleStr(levelStyle?.defaultTextStyle, config.defaultTextStyle);
-
-  const heightStyle =
-    config.menuItemHeight?.mode === 'custom' && config.menuItemHeight.value
-      ? `height: ${config.menuItemHeight.value}px;`
-      : '';
-
-  const indicatorColor =
-    levelStyle?.indicatorColor || config.selectedIndicatorColor || DEFAULT_MENU_CONFIG.selectedIndicatorColor;
-  const indicatorStyle = isActive && !hasChildren ? `--indicator-color: ${indicatorColor};` : '';
-
-  return bgStyle + textStyle + heightStyle + indicatorStyle;
+  const useSelected = (isActive && !hasChildren) || (hasChildren && isExpanded);
+  return buildMenuItemStyle(config.level1Style, config, useSelected, isActive && !hasChildren);
 };
 
-/** 二级（子级/下拉）菜单样式：选中用选中样式，否则默认样式；含指示条 */
+/** 二级（子级/下拉）菜单样式：选中用选中样式，否则默认样式；含菜单高度与指示条 */
 const getSubMenuItemStyle = (menu: StudioMenuNode): string => {
   const isActive = activeSubMenuId.value === menu.id;
-  const config = props.config;
-  const levelStyle = config.level2Style;
-
-  let bgStyle = '';
-  if (isActive) {
-    bgStyle = getBackgroundStyleStr(levelStyle?.selectedBackground, config.selectedBackground);
-  } else {
-    bgStyle = getBackgroundStyleStr(levelStyle?.defaultBackground, config.defaultBackground);
-  }
-
-  const textStyle = isActive
-    ? getTextStyleStr(levelStyle?.selectedTextStyle, config.selectedTextStyle)
-    : getTextStyleStr(levelStyle?.defaultTextStyle, config.defaultTextStyle);
-
-  const heightStyle =
-    config.menuItemHeight?.mode === 'custom' && config.menuItemHeight.value
-      ? `height: ${config.menuItemHeight.value}px;`
-      : '';
-
-  const indicatorColor =
-    levelStyle?.indicatorColor || config.selectedIndicatorColor || DEFAULT_MENU_CONFIG.selectedIndicatorColor;
-  const indicatorStyle = isActive ? `--indicator-color: ${indicatorColor};` : '';
-
-  return bgStyle + textStyle + heightStyle + indicatorStyle;
+  return buildMenuItemStyle(props.config.level2Style, props.config, isActive, isActive);
 };
 
 /** 折叠态悬浮面板标题样式（一级菜单选中样式，分级优先） */

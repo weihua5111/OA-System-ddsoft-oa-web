@@ -17,7 +17,7 @@ const apps = [
 describe('AppViewer 双样式渲染', () => {
   it('icon-top：渲染宫格单元格，列数来自 cols', () => {
     const wrapper = mount(AppViewer, {
-      props: { config: { type: 'app', style: 'icon-top', cols: 3, apps } }
+      props: { config: { style: 'icon-top', cols: 3, apps } }
     });
     const grid = wrapper.find('.appv__grid');
     expect(grid.exists()).toBe(true);
@@ -28,7 +28,7 @@ describe('AppViewer 双样式渲染', () => {
 
   it('icon-left：渲染图文卡片布局', () => {
     const wrapper = mount(AppViewer, {
-      props: { config: { type: 'app', style: 'icon-left', itemsPerRow: 2, apps } }
+      props: { config: { style: 'icon-left', itemsPerRow: 2, apps } }
     });
     const list = wrapper.find('.appv__list');
     expect(list.exists()).toBe(true);

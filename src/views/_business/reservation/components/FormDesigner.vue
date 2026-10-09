@@ -92,10 +92,15 @@ async function save() {
     return;
   }
   if (saving.value) return;
-  const designer = designerRef.value;
-  if (!designer) return;
   saving.value = true;
   try {
+    // 20261009-audit：先等一次渲染再取设计器。
+    // serviceId 与 FcDesigner 是 v-if / v-else 同源的，正常点击时设计器必然已挂载；
+    // 但「切服务的同一 tick 内点了保存」会取到空引用，此时应当放弃本次提交，
+    // 而不是往下走 designer.getJson 抛 TypeError（表现为一次 Uncaught (in promise)）。
+    await nextTick();
+    const designer = designerRef.value;
+    if (!designer) return;
     // getJson 返回 rule 数组的 JSON 字符串；getOptionsJson 返回 options JSON
     const formContent = designer.getJson ? designer.getJson() : '[]';
     const formOption = designer.getOptionsJson ? designer.getOptionsJson() : '{}';
