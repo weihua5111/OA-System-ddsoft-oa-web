@@ -269,6 +269,15 @@ watch(
   }
 );
 
+/**
+ * 预览取数：只在进入页面（或点「重试」）时拉一次，之后不再自动重拉。
+ *
+ * 20261009-chenweihua：此前挂在 visibilitychange / window focus 上的自动刷新已移除 ——
+ *   ① 刚进入页面窗口就会拿到焦点，等于一进来立刻多打一次接口（用户看到「自动刷新了一次」）；
+ *   ② 只读预览中途静默重拉会打断正在进行的原型交互（切页 / 浮层 / 表单输入会被重置）。
+ * 取最新数据的正确方式是用户自己刷新（F5 / Ctrl+R），或失败态下的「重试」按钮。
+ * usePreviewSession 返回的 reload 现仅服务于「重试」。
+ */
 onMounted(() => {
   void nextTick(() => {
     applyPreviewViewport();
@@ -277,11 +286,6 @@ onMounted(() => {
     frameRo = new ResizeObserver(() => applyPreviewViewport());
     frameRo.observe(el);
   });
-  // 切回预览页时自动刷新，获取编辑器保存后的最新画布尺寸。20261009-chenweihua
-  document.addEventListener('visibilitychange', onVisibilityChange);
-  // 20261009-chenweihua：窗口获得焦点同样意味着「用户回到了这个预览页」，
-  // 而标签切换未必派发 visibilitychange，故补一路 focus，保证切回来一定会重拉。
-  window.addEventListener('focus', onWindowFocus);
 });
 
 watch(frameEl, (el, prev) => {
@@ -293,54 +297,10 @@ watch(frameEl, (el, prev) => {
   }
 });
 
-/**
- * 预览页重新可见时同步最新数据。
- *
- * 20261009-chenweihua：原实现只挂 visibilitychange，且从不在挂载时主动拉一次「最新」，
- * 于是两种常见操作都拿不到编辑器刚保存的内容：
- *   ① 先开着预览标签 → 去编辑器改内容并保存 → 切回预览标签；
- *      若浏览器未派发 visibilitychange（标签切换不一定触发），预览不会刷新。
- *   ② 预览页早已打开着，编辑器在**另一个标签**保存 —— 预览页一直显示旧数据，
- *      而页面上没有任何提示，用户只能靠手动刷新。
- *
- * 改成「窗口获得焦点 + 页面变可见」双路触发，并加节流窗口避免连续切标签时反复打接口。
- * 这里刷新的是**只读预览**（不是编辑器内容），重拉一次代价很低，
- * 换来的是「切回来看到的一定是服务器上的最新版本」，符合预览的语义。
- */
-function onVisibilityChange() {
-  if (document.visibilityState === 'visible') {
-    scheduleReload();
-  }
-}
-
-/** 20261009-chenweihua：标签来回切会在短时间内连发多次事件，统一压到 1 次/300ms */
-let reloadTimer: ReturnType<typeof setTimeout> | null = null;
-function scheduleReload() {
-  if (reloadTimer !== null) return;
-  reloadTimer = setTimeout(() => {
-    reloadTimer = null;
-    // 20261009-chenweihua：已经失败就别再自动重试了。
-    // 失败态（含鉴权失败）下用户的正确操作是重新登录或点「重试」，
-    // 自动重试既救不回来，又会在每次切标签时再刷一遍控制台。
-    if (errorText.value) return;
-    reload();
-  }, 300);
-}
-
-function onWindowFocus() {
-  scheduleReload();
-}
-
 onBeforeUnmount(() => {
   frameRo?.disconnect();
   frameRo = null;
-  if (reloadTimer !== null) {
-    clearTimeout(reloadTimer);
-    reloadTimer = null;
-  }
   window.removeEventListener('keydown', onLinkModalKey);
-  document.removeEventListener('visibilitychange', onVisibilityChange);
-  window.removeEventListener('focus', onWindowFocus);
 });
 </script>
 
@@ -428,9 +388,9 @@ onBeforeUnmount(() => {
 }
 /* 刷新按钮：常驻右上角，获取编辑器保存后的最新数据。20261009-chenweihua
    20261009-chenweihua：按钮已移除（预览页是纯只读画面，右上角不该有编辑器控件）。
-     预览取数本就该由「切回预览时自动 reload」承担（见 onVisibilityChange），
-     这按钮是当时代码取不到新数据而加的补丁；补丁掩盖问题、且与只读定位冲突，故删除。
-     样式一并清理，避免留下无引用的死 CSS。 */
+     自动 reload（visibilitychange / focus）随后也一并移除 —— 取最新数据交给用户 F5，
+     见 onMounted 上方的说明。这按钮是当时代码取不到新数据而加的补丁，
+     补丁掩盖问题、且与只读定位冲突，故删除；样式一并清理，避免留下无引用的死 CSS。 */
 .studio-preview-fx {
   position: absolute;
   inset: 0;
