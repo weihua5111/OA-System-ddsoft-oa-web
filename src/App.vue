@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { NConfigProvider, darkTheme } from 'naive-ui';
 import type { GlobalThemeOverrides, WatermarkProps } from 'naive-ui';
 import hljs from 'highlight.js/lib/core';
@@ -37,6 +38,7 @@ const themeStore = useThemeStore();
 const appStore = useAppStore();
 const siteSettingsStore = useSiteSettingsStore();
 const authStore = useAuthStore();
+const route = useRoute();
 
 /**
  * 监听登录状态，登录完成后加载站点设置。
@@ -128,6 +130,14 @@ let tokenRefreshTimer: ReturnType<typeof setInterval> | null = null;
 function startTokenRefreshTimer() {
   if (tokenRefreshTimer) return;
   tokenRefreshTimer = setInterval(() => {
+    // 20261009-chenweihua：登录页不续期。
+    // 登录页的语义就是「此刻没有会话」，在那儿换发必然拿到 code=500「登录状态已失效」，
+    // 于是每 10 分钟往控制台打一条「凭据已失效（将清除登录态）」——纯噪音，
+    // 而且会诱导排查方向跑偏（看起来像鉴权链路坏了，其实只是用户停在登录页）。
+    // 用 path 而非 name 判：初次导航时动态路由可能尚未注册，name 会解析不出来。
+    if (route.path === '/login') {
+      return;
+    }
     // 只在内存有 token 时才刷新（避免未登录时无意义请求）
     if (authStore.isLogin) {
       // 20261009-chenweihua：改用 refreshSessionToken（原为 ensureSessionToken）。

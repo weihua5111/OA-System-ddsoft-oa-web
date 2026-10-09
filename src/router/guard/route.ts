@@ -316,7 +316,11 @@ export function createRouteGuard(router: Router) {
 
     // 刷新页面后内存里的 token 已丢失，先用 refresh cookie 静默换一个
     // 20261008-chenweihua：导航到登录页时不静默续期，避免登出后被路由守卫拉回工作台
-    if (to.name !== 'login' && !getToken()) {
+    // 20261009-chenweihua：判据补 path。登录页的语义就是「此刻没有会话」，
+    // 在那里换发必然拿到 code=500「登录状态已失效」，打出来的错误日志纯属噪音。
+    // 光看 name 不够稳：初次导航时动态路由可能尚未注册，to.name 会解析成 undefined，
+    // `undefined !== 'login'` 为真 ⇒ 登录页照样触发换发。path 不依赖路由是否注册。
+    if (to.path !== '/login' && to.name !== 'login' && !getToken()) {
       await ensureSessionToken();
     }
     restoreSSOUserInfo();
