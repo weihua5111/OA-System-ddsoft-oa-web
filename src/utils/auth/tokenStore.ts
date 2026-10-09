@@ -94,6 +94,12 @@ async function redeem(): Promise<RedeemResult> {
       setSessionToken(data.access_token);
       return 'ok';
     }
+    if (!error) {
+      // HTTP 200 且是统一 R 外壳，却没有 access_token —— 契约被改坏了，不是凭据问题，
+      // 也不能当成「会话没了」：不清登录态，下个周期重试有机会自愈。
+      console.error('[tokenStore] 换发响应缺少 access_token，判定为契约异常（保留登录态）');
+      return 'unavailable';
+    }
     return isAuthFailureResponse(error) ? 'unauthorized' : 'unavailable';
   } catch (e) {
     // 请求层把「响应不是统一 R 外壳」也抛成 Error，那是契约不匹配、不是凭据问题
@@ -103,23 +109,46 @@ async function redeem(): Promise<RedeemResult> {
 }
 
 /**
+ * 后端在凭据失效时固定使用的文案（AuthController#refresh / #connectionTicket 均同源）。
+ * 命中即代表 refresh cookie 已过期/被吊销/已登出 —— 会话确实没了。
+ */
+const CREDENTIAL_INVALID_MSG = /登录状态已失效|登录已过期|未登录|请重新登录|Token无效|令牌无效/;
+
+/**
  * 判定换发失败是否源于「凭据无效」。
  *
- * 后端 refresh 失效时走两条路（见 AuthController#refresh 与全局异常处理）：
- *   · HTTP 200 + 业务码非 0 —— R.fail("登录状态已失效，请重新登录")
+ * 后端 refresh 失效时走两条路（见 AuthController#refresh）：
+ *   · HTTP 200 + `R.fail("登录状态已失效，请重新登录")` —— **业务码是 500，不是 401**
  *   · HTTP 401/403 —— 鉴权层直接拒绝
- * 网络错误、5xx、超时都不算：那说明「不知道」，而不知道 ≠ 失效。
+ * 网络错误、5xx 状态码、超时都不算：那说明「不知道」，而不知道 ≠ 失效。
+ *
+ * 20261009-chenweihua：原先只认 401/403，被后端实际返回的 500 判成了 unavailable，
+ * 于是「refresh cookie 真的没了」被当成「后端抖了一下」→ 保留了一个已经死掉的登录态，
+ * 用户看到的是页面卡在登录态却什么都做不了。实测响应体：
+ *   {"code":500,"data":null,"msg":"登录状态已失效，请重新登录"}
+ *
+ * 判据不能只看数字大小 —— 后端 R.fail 的默认码就是 500（R.FAIL = 500），
+ * 与「HTTP 500 服务器内部错误」是两回事，必须靠 msg 文案区分：
+ *   · msg 命中凭据失效语义 → unauthorized（该清登录态）
+ *   · code 500 且 msg 是服务器故障语义 → unavailable（保留登录态）
+ * 只有拿不到任何线索（无响应体）才一律按 unavailable 处理 —— 不知道 ≠ 失效。
  */
 function isAuthFailureResponse(error: unknown): boolean {
-  const resp = (error as { response?: { status?: number; data?: { code?: unknown } } } | null)?.response;
+  const resp = (error as { response?: { status?: number; data?: { code?: unknown; msg?: unknown } } } | null)?.response;
   if (!resp) {
     return false;
   }
+  // HTTP 状态码：明确的鉴权拒绝
   if (resp.status === 401 || resp.status === 403) {
     return true;
   }
   const code = Number(resp.data?.code);
-  return Number.isFinite(code) && (code === 401 || code === 403);
+  if (code === 401 || code === 403) {
+    return true;
+  }
+  // 业务码 500（R.fail 默认码）：只能靠 msg 文案判断是「凭据失效」还是「服务器故障」
+  const msg = typeof resp.data?.msg === 'string' ? resp.data.msg : '';
+  return CREDENTIAL_INVALID_MSG.test(msg);
 }
 
 /**
