@@ -366,7 +366,12 @@ export function createRouteGuard(router: Router) {
     if (to.name === loginRoute && isLogin) {
       const redirect = to.query?.redirect as string;
       if (redirect) {
-        let finalRedirect = decodeURIComponent(redirect);
+        let finalRedirect: string;
+        try {
+          finalRedirect = decodeURIComponent(redirect);
+        } catch {
+          finalRedirect = redirect;
+        }
         finalRedirect = finalRedirect.startsWith('/#') ? finalRedirect.substring(2) : finalRedirect;
         next({ path: finalRedirect, replace: true });
       } else {

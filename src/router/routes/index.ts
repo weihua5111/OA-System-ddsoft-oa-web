@@ -1568,7 +1568,7 @@ const dynamicConstantRoutes: ElegantRoute[] = [
   },
   {
     name: 'login',
-    path: '/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?',
+    path: '/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat|sso-pwd-login)?',
     component: 'layout.blank$view.login',
     props: true,
     meta: {

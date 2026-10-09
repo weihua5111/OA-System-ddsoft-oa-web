@@ -79,26 +79,40 @@ let noticeTimer = 0;
  */
 const flushWaiters = new Map<string, { resolve: () => void; reject: (error: Error) => void; timer: number }>();
 /** flush 超时：超过这个时间没等到 ack 就算失败，宁可让用户看到保存失败也不要默默用旧内容 */
-const FLUSH_TIMEOUT_MS = 8000;
+const FLUSH_TIMEOUT_MS = 30000;
 
 /**
  * 要求服务端立刻把房间内存页压实落库，等 flushAck 才算成功。
  *
  * 未连接直接失败；超时、服务端明确回 persisted=false 都抛错。
  * 调用方（useDocumentSession.saveNow）据此判定保存失败并提示用户。20260930-chenweihua
+ *
+ * 20261009-chenweihua：增加一次重试——服务端处理大项目 flush 可能超过 8s，
+ * 超时未必是服务挂了，也可能是处理中。重试用新的 requestId，幂等安全。
  */
 export function flushCollab(): Promise<void> {
   if (!sender || !collabConnected.value) {
     return Promise.reject(new Error('协作连接已断开，无法保存到服务器'));
   }
-  const requestId = nextId('flush');
-  return new Promise<void>((resolve, reject) => {
-    const timer = window.setTimeout(() => {
-      flushWaiters.delete(requestId);
-      reject(new Error('服务器未确认落库（超时），请检查网络后重试'));
-    }, FLUSH_TIMEOUT_MS);
-    flushWaiters.set(requestId, { resolve, reject, timer });
-    sender?.({ t: 'flush', requestId });
+
+  function tryOnce(): Promise<void> {
+    const requestId = nextId('flush');
+    return new Promise<void>((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        flushWaiters.delete(requestId);
+        reject(new Error('服务器未确认落库（超时），请检查网络后重试'));
+      }, FLUSH_TIMEOUT_MS);
+      flushWaiters.set(requestId, { resolve, reject, timer });
+      sender?.({ t: 'flush', requestId });
+    });
+  }
+
+  return tryOnce().catch(err => {
+    // 连接已断开不再重试；其他错误（含超时）重试一次
+    if (!sender || !collabConnected.value) {
+      throw err;
+    }
+    return tryOnce();
   });
 }
 

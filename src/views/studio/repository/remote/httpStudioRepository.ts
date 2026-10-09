@@ -149,7 +149,8 @@ async function createProject(data: StudioProjectCreate): Promise<string> {
       url: `${BASE}/project`,
       method: 'post',
       headers: WRITE_HEADERS,
-      data
+      data,
+      timeout: 60000
     })
   );
   return asCreatedId(id);
@@ -163,7 +164,8 @@ async function updateProject(data: StudioProjectUpdate): Promise<number> {
       url: `${BASE}/project`,
       method: 'put',
       headers: WRITE_HEADERS,
-      data
+      data,
+      timeout: 60000
     })
   );
   return toNumber(revision);
@@ -174,7 +176,8 @@ async function deleteProjects(ids: string[]): Promise<void> {
     request({
       url: `${BASE}/project/${ids.join(',')}`,
       method: 'delete',
-      headers: WRITE_HEADERS
+      headers: WRITE_HEADERS,
+      timeout: 60000
     })
   );
 }
@@ -253,7 +256,8 @@ async function createPage(data: StudioPageCreate): Promise<string> {
       url: `${BASE}/page`,
       method: 'post',
       headers: WRITE_HEADERS,
-      data
+      data,
+      timeout: 60000
     })
   );
   return asCreatedId(id);
@@ -266,7 +270,8 @@ async function savePage(data: StudioPageSave): Promise<number> {
         url: `${BASE}/page`,
         method: 'put',
         headers: WRITE_HEADERS,
-        data
+        data,
+        timeout: 60000
       })
     )
   );
@@ -291,7 +296,8 @@ async function savePagePatch(data: StudioPagePatch): Promise<number> {
         url: `${BASE}/page/patch`,
         method: 'put',
         headers: WRITE_HEADERS,
-        data
+        data,
+        timeout: 60000
       })
     )
   );
@@ -307,7 +313,8 @@ async function updatePageOrder(orders: StudioPageOrderItem[]): Promise<void> {
       url: `${BASE}/page/order`,
       method: 'put',
       headers: WRITE_HEADERS,
-      data: orders
+      data: orders,
+      timeout: 60000
     })
   );
 }
@@ -317,7 +324,8 @@ async function deletePages(ids: string[]): Promise<void> {
     request({
       url: `${BASE}/page/${ids.join(',')}`,
       method: 'delete',
-      headers: WRITE_HEADERS
+      headers: WRITE_HEADERS,
+      timeout: 60000
     })
   );
 }
@@ -337,7 +345,8 @@ async function restorePages(ids: string[]): Promise<void> {
     request({
       url: `${BASE}/page/restore/${ids.join(',')}`,
       method: 'put',
-      headers: WRITE_HEADERS
+      headers: WRITE_HEADERS,
+      timeout: 60000
     })
   );
 }
@@ -347,7 +356,8 @@ async function purgePages(ids: string[]): Promise<void> {
     request({
       url: `${BASE}/page/purge/${ids.join(',')}`,
       method: 'delete',
-      headers: WRITE_HEADERS
+      headers: WRITE_HEADERS,
+      timeout: 60000
     })
   );
 }
@@ -391,7 +401,8 @@ async function createCanvas(data: StudioCanvasCreate): Promise<string> {
       url: `${BASE}/canvas`,
       method: 'post',
       headers: WRITE_HEADERS,
-      data
+      data,
+      timeout: 60000
     })
   );
   return asCreatedId(id);
@@ -403,7 +414,8 @@ async function updateCanvas(data: StudioCanvasUpdate): Promise<number> {
       url: `${BASE}/canvas`,
       method: 'put',
       headers: WRITE_HEADERS,
-      data
+      data,
+      timeout: 60000
     })
   );
   return toNumber(revision);
@@ -415,7 +427,8 @@ async function updateCanvasOrder(orders: StudioCanvasOrderItem[]): Promise<void>
       url: `${BASE}/canvas/order`,
       method: 'put',
       headers: WRITE_HEADERS,
-      data: orders
+      data: orders,
+      timeout: 60000
     })
   );
 }
@@ -425,7 +438,8 @@ async function deleteCanvases(ids: string[]): Promise<void> {
     request({
       url: `${BASE}/canvas/${ids.join(',')}`,
       method: 'delete',
-      headers: WRITE_HEADERS
+      headers: WRITE_HEADERS,
+      timeout: 60000
     })
   );
 }
@@ -435,7 +449,8 @@ async function restoreCanvases(ids: string[]): Promise<void> {
     request({
       url: `${BASE}/canvas/restore/${ids.join(',')}`,
       method: 'put',
-      headers: WRITE_HEADERS
+      headers: WRITE_HEADERS,
+      timeout: 60000
     })
   );
 }
@@ -445,7 +460,8 @@ async function purgeCanvases(ids: string[]): Promise<void> {
     request({
       url: `${BASE}/canvas/purge/${ids.join(',')}`,
       method: 'delete',
-      headers: WRITE_HEADERS
+      headers: WRITE_HEADERS,
+      timeout: 60000
     })
   );
 }
@@ -457,7 +473,8 @@ async function assignCanvasFolder(canvasId: string, folderId: string | null): Pr
       url: `${BASE}/canvas/folder`,
       method: 'put',
       headers: WRITE_HEADERS,
-      data: { id: canvasId, folderId }
+      data: { id: canvasId, folderId },
+      timeout: 60000
     })
   );
 }
@@ -491,7 +508,8 @@ async function createFolder(data: StudioFolderCreate): Promise<string> {
       url: `${BASE}/folder`,
       method: 'post',
       headers: WRITE_HEADERS,
-      data
+      data,
+      timeout: 60000
     })
   );
   return asCreatedId(id);
@@ -503,7 +521,8 @@ async function updateFolder(data: StudioFolderUpdate): Promise<void> {
       url: `${BASE}/folder`,
       method: 'put',
       headers: WRITE_HEADERS,
-      data
+      data,
+      timeout: 60000
     })
   );
 }
@@ -513,7 +532,8 @@ async function deleteFolders(ids: string[]): Promise<void> {
     request({
       url: `${BASE}/folder/${ids.join(',')}`,
       method: 'delete',
-      headers: WRITE_HEADERS
+      headers: WRITE_HEADERS,
+      timeout: 60000
     })
   );
 }

@@ -2913,6 +2913,15 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           },
           {
+            name: 'reservation_admin_pay-channel',
+            path: '/reservation/admin/pay-channel',
+            component: 'view.reservation_admin_pay-channel',
+            meta: {
+              title: 'reservation_admin_pay-channel',
+              i18nKey: 'route.reservation_admin_pay-channel'
+            }
+          },
+          {
             name: 'reservation_admin_portal',
             path: '/reservation/admin/portal',
             component: 'view.reservation_admin_portal',

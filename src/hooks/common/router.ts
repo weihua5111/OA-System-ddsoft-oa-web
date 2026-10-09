@@ -104,7 +104,12 @@ export function useRouterPush(inSetup = true) {
       let finalRedirect = redirect;
       const hashIndex = finalRedirect.indexOf('%23');
       if (hashIndex !== -1) {
-        const decoded = decodeURIComponent(finalRedirect);
+        let decoded: string;
+        try {
+          decoded = decodeURIComponent(finalRedirect);
+        } catch {
+          decoded = finalRedirect;
+        }
         const parts = decoded.split('#');
         if (parts.length >= 2 && parts[0] === '/home') {
           finalRedirect = `/${parts.slice(1).join('#')}`;
