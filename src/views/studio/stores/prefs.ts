@@ -496,9 +496,10 @@ function persistDraft(payload: Record<string, unknown>): void {
   const prefsPart: Record<string, unknown> = {};
   let hit = false;
   for (const [key, value] of Object.entries(payload)) {
-    if (key === PREF_KEY_THEME || key === PREF_KEY_RECENT_COLORS || key === PREF_KEY_RECENT_COMMANDS) continue;
-    prefsPart[key] = value;
-    hit = true;
+    if (key !== PREF_KEY_THEME && key !== PREF_KEY_RECENT_COLORS && key !== PREF_KEY_RECENT_COMMANDS) {
+      prefsPart[key] = value;
+      hit = true;
+    }
   }
   if (hit) writeStorage(LS_PREFS, JSON.stringify({ ...readPrefs(), ...prefsPart }));
 }
@@ -640,14 +641,16 @@ function parseRecentList(value: unknown): string[] {
  * 后台尚未初始化（remoteValue 为空）时视同空列表，本机草稿靠合并回写整体转正。
  * 20261001-chenweihua
  */
-function applyRemoteRecentList(
-  remoteValue: unknown,
-  target: Ref<string[]>,
-  prefKey: string,
-  lsKey: string,
-  limit: number,
-  lastApplied: { json: string | null }
-): void {
+interface ApplyRemoteRecentListOptions {
+  remoteValue: unknown;
+  target: Ref<string[]>;
+  prefKey: string;
+  lsKey: string;
+  limit: number;
+  lastApplied: { json: string | null };
+}
+function applyRemoteRecentList(options: ApplyRemoteRecentListOptions): void {
+  const { remoteValue, target, prefKey, lsKey, limit, lastApplied } = options;
   const remote = parseRecentList(remoteValue);
   const local = target.value;
   const localJson = JSON.stringify(local);
@@ -835,22 +838,22 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     // 最近使用列表先行对账（独立于 theme/prefs 分支）：recent 是低风险使用记录，
     // 冲突直接并集收敛 + 回写，不置起 conflict 框（见 applyRemoteRecentList）。
     // 必须在 theme/prefs 的 return 分支之前执行，否则提前返回会漏掉 recent 合并。
-    applyRemoteRecentList(
-      remote[PREF_KEY_RECENT_COLORS],
-      recentColors,
-      PREF_KEY_RECENT_COLORS,
-      LS_RECENT_COLORS,
-      RECENT_COLOR_LIMIT,
-      lastAppliedRecentColors
-    );
-    applyRemoteRecentList(
-      remote[PREF_KEY_RECENT_COMMANDS],
-      recentCommands,
-      PREF_KEY_RECENT_COMMANDS,
-      LS_RECENT_COMMANDS,
-      RECENT_COMMAND_LIMIT,
-      lastAppliedRecentCommands
-    );
+    applyRemoteRecentList({
+      remoteValue: remote[PREF_KEY_RECENT_COLORS],
+      target: recentColors,
+      prefKey: PREF_KEY_RECENT_COLORS,
+      lsKey: LS_RECENT_COLORS,
+      limit: RECENT_COLOR_LIMIT,
+      lastApplied: lastAppliedRecentColors
+    });
+    applyRemoteRecentList({
+      remoteValue: remote[PREF_KEY_RECENT_COMMANDS],
+      target: recentCommands,
+      prefKey: PREF_KEY_RECENT_COMMANDS,
+      lsKey: LS_RECENT_COMMANDS,
+      limit: RECENT_COMMAND_LIMIT,
+      lastApplied: lastAppliedRecentCommands
+    });
     const remoteTheme = remote[PREF_KEY_THEME];
     const remoteThemeValid = typeof remoteTheme === 'string' && THEME_MODES.includes(remoteTheme as ThemeMode);
     // null 表示后台未返回任何 prefs 字段（增量同步：后台缺失的字段由本地保留）
@@ -869,7 +872,9 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
       const draftThemePending = !remoteThemeValid && readStorage(LS_THEME) !== null;
       const draftPrefsPending = nextPrefs === null && readStorage(LS_PREFS) !== null;
       if (draftThemePending || draftPrefsPending) {
-        void flushPreferencesToBackend();
+        flushPreferencesToBackend().catch(() => {
+          // 静默失败：flush 内已处理错误提示，这里不需要额外处理
+        });
       }
       return;
     }
