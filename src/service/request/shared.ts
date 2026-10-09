@@ -32,6 +32,10 @@ export function getAuthorization() {
 /**
  * refresh token
  * 用 HttpOnly 的 refresh cookie 换发新的 access token；换不到才认定会话失效并登出
+ *
+ * 20261009-chenweihua：并发合并已下沉到 tokenStore 的 redeemOnce()（唯一换发入口）。
+ * 这里原先还有一层 state.refreshTokenPromise 缓存，1 秒后才清空，既冗余又会在这段窗口里
+ * 持续复用同一个失败结果 —— 后端 refresh token 一次性消费，重复换发必然踩空。
  */
 async function handleRefreshToken() {
   const renewed = await refreshSessionToken();
@@ -48,18 +52,15 @@ async function handleRefreshToken() {
   return false;
 }
 
-export async function handleExpiredRequest(state: RequestInstanceState) {
-  if (!state.refreshTokenPromise) {
-    state.refreshTokenPromise = handleRefreshToken();
-  }
-
-  const success = await state.refreshTokenPromise;
-
-  setTimeout(() => {
-    state.refreshTokenPromise = null;
-  }, 1000);
-
-  return success;
+/**
+ * 换发 access token 并重试原请求（供业务码过期与 HTTP 401 两条路径共用）。
+ *
+ * 20261009-chenweihua：去掉本地 Promise 缓存，直接透传给 tokenStore 的 redeemOnce()。
+ * 合并必须只有一处实现，否则「以为合并了」的调用点会各自再打一次后端，
+ * 而后端 refresh token 是一次性消费的 —— 并发换发就是「已登录却偶发掉登录」的根因。
+ */
+export async function handleExpiredRequest(_state: RequestInstanceState) {
+  return handleRefreshToken();
 }
 
 export function showErrorMsg(state: RequestInstanceState, message: string) {

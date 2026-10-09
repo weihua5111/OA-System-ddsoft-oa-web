@@ -53,7 +53,17 @@ export function clearSessionToken(): void {
   }
 }
 
-/** 刷新 bootstrap 的并发合并：多个调用同时进来只发一次续期请求 */
+/**
+ * refresh bootstrap 的并发合并：多个调用同时进来只发一次续期请求
+ *
+ * 20261009-chenweihua：原先只有 ensureSessionToken 走这层合并，refreshSessionToken 直接调
+ * redeem()。而后端 refresh token 是「一次性消费并轮换」的（redeem 先删旧 Redis 记录、再写新
+ * cookie），于是并发换发时后到的那次会查不到记录 → 走 clearCookie() →把先到那次
+ * 刚写出的新 cookie 抹掉（Set-Cookie 按响应到达顺序应用）→ 前端换发失败 →判定会话失效
+ * 并清登录态。表现就是「已经登录了却偶尔被弹回登录页，刷新一下又好了」。
+ *
+ * 现在两条入口共用这一个 in-flight Promise，任何路径的并发换发都合并成一次请求。
+ */
 let bootstrapping: Promise<boolean> | null = null;
 
 /**
@@ -75,20 +85,34 @@ async function redeem(): Promise<boolean> {
   }
 }
 
-export async function ensureSessionToken(): Promise<boolean> {
-  if (accessToken) return true;
-  if (bootstrapping) return bootstrapping;
-
-  bootstrapping = redeem().finally(() => {
-    bootstrapping = null;
-  });
-
+/**
+ * 换发的唯一并发入口：已有请求在飞就复用它的结果，不重复打后端。
+ *
+ * 20261009-chenweihua：这是修「偶发掉登录」的关键 —— 合并必须在最底层做，只在某一两个
+ * 调用点加 Promise 缓存的话，其余路径仍会并发，彼此看不见。
+ */
+function redeemOnce(): Promise<boolean> {
+  if (!bootstrapping) {
+    bootstrapping = redeem().finally(() => {
+      bootstrapping = null;
+    });
+  }
   return bootstrapping;
 }
 
-/** 主动续期：供 axios 在收到 token 过期响应时调用 */
+/** 冷启动：只在内存无令牌时换发一次（有令牌直接返回，不打后端） */
+export async function ensureSessionToken(): Promise<boolean> {
+  if (accessToken) return true;
+  return redeemOnce();
+}
+
+/**
+ * 主动续期：供 axios 401 重试与 App.vue 定时器调用。
+ *
+ * 无条件换一张新令牌（即使内存里已有旧的），但仍参与并发合并。
+ */
 export async function refreshSessionToken(): Promise<boolean> {
-  return redeem();
+  return redeemOnce();
 }
 
 /**
