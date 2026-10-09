@@ -135,7 +135,7 @@ describe('FormDesigner', () => {
     vi.mocked(rsvApi.formDefApi.getByType).mockResolvedValue(
       ok(formDef({ formContent: '{不是 json', formOption: '也不是' }))
     );
-    const wrapper = mountDesigner();
+    mountDesigner();
     await flushPromises();
     expect(fc.setRuleCalls).toContainEqual([]);
     expect(fc.setOptionCalls).toEqual([{}]);
@@ -161,7 +161,7 @@ describe('FormDesigner', () => {
   it('dragRuleList 未就绪时按 100ms 重试，就绪后补灌', async () => {
     fc.ready = false;
     vi.mocked(rsvApi.formDefApi.getByType).mockResolvedValue(ok(formDef()));
-    const wrapper = mountDesigner();
+    mountDesigner();
     await flushPromises();
     expect(fc.setRuleCalls).toHaveLength(0);
 
@@ -174,7 +174,7 @@ describe('FormDesigner', () => {
   it('重试 20 次仍未就绪：兜底直接 setRule，不无限重试', async () => {
     fc.ready = false;
     vi.mocked(rsvApi.formDefApi.getByType).mockResolvedValue(ok(formDef()));
-    const wrapper = mountDesigner();
+    mountDesigner();
     await flushPromises();
     await vi.advanceTimersByTimeAsync(2000); // 20 次 × 100ms
     expect(fc.setRuleCalls).toContainEqual([{ type: 'input' }]);
@@ -183,7 +183,7 @@ describe('FormDesigner', () => {
   it('setOption 缺失时只灌 rule；二次 setRule 会把画布重置后再灌一次', async () => {
     fc.hasSetOption = false;
     vi.mocked(rsvApi.formDefApi.getByType).mockResolvedValue(ok(formDef()));
-    const wrapper = mountDesigner();
+    mountDesigner();
     await flushPromises();
     expect(fc.setOptionCalls).toEqual([]);
     expect(fc.setRuleCalls).toContainEqual([{ type: 'input' }]);
@@ -196,7 +196,7 @@ describe('FormDesigner', () => {
 
   it('二次 setRule 时设计器已失去 setRule：跳过，不报错', async () => {
     vi.mocked(rsvApi.formDefApi.getByType).mockResolvedValue(ok(formDef()));
-    const wrapper = mountDesigner();
+    mountDesigner();
     await flushPromises();
     fc.setRuleCalls = [];
     fc.hasSetRule = false;

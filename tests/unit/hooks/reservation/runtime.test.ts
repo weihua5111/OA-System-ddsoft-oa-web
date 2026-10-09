@@ -24,7 +24,10 @@ function runtimeConfig(serviceId: string, portalKey?: string): Api.Reservation.S
 
 /** 模块级缓存跨用例存活，每个用例用独立 serviceId 避免互相污染 */
 let seq = 0;
-const nextId = () => `svc-${++seq}`;
+const nextId = () => {
+  seq += 1;
+  return `svc-${seq}`;
+};
 
 describe('hooks/reservation/runtime', () => {
   beforeEach(() => {

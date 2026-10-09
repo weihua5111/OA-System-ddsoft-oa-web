@@ -61,6 +61,13 @@ const keyword = ref('');
 const loading = ref(false);
 const guard = useGuard();
 
+/* ---------------- 选中/展开状态 ---------------- */
+const activeMenuId = ref('');
+const activeSubMenuId = ref('');
+const expandedMenus = ref<string[]>([]);
+
+const isMenuExpanded = (menuId: string) => expandedMenus.value.includes(menuId);
+
 /** 静态 items → 统一节点结构（不修改原对象，直接映射） */
 function itemsToNodes(items?: MenuItem[]): StudioMenuNode[] {
   return (items || []).map(item => {
@@ -115,13 +122,6 @@ async function loadMenu() {
   initSelection(tree);
 }
 
-/* ---------------- 选中/展开状态 ---------------- */
-const activeMenuId = ref('');
-const activeSubMenuId = ref('');
-const expandedMenus = ref<string[]>([]);
-
-const isMenuExpanded = (menuId: string) => expandedMenus.value.includes(menuId);
-
 /* ---------------- 折叠态悬浮面板 ---------------- */
 const showPanel = ref(false);
 const hoveredMenu = ref<StudioMenuNode | null>(null);
@@ -146,14 +146,12 @@ function buildBackgroundStyle(
   const effective = bg.mode === 'default' ? fallback : bg;
   if (!effective || effective.mode === 'hidden') return 'background: transparent;';
   if (effective.type === 'gradient') {
-    const dir =
-      effective.gradientDirection === 'leftToRight'
-        ? 'to right'
-        : effective.gradientDirection === 'rightToLeft'
-          ? 'to left'
-          : effective.gradientDirection === 'topToBottom'
-            ? 'to bottom'
-            : 'to top';
+    const gradientDir: Record<string, string> = {
+      leftToRight: 'to right',
+      rightToLeft: 'to left',
+      topToBottom: 'to bottom'
+    };
+    const dir = gradientDir[effective.gradientDirection ?? ''] ?? 'to top';
     return `background: linear-gradient(${dir}, ${effective.gradientStart || DEFAULT_MENU_CONFIG.defaultBackground.color}, ${effective.gradientEnd || DEFAULT_MENU_CONFIG.defaultBackground.color});`;
   }
   return `background: ${effective.color || DEFAULT_MENU_CONFIG.defaultBackground.color};`;
@@ -220,9 +218,9 @@ const getTextStyleStr = (
 function buildMenuItemStyle(
   levelStyle: MenuLevelStyleConfig | undefined,
   config: MenuConfig,
-  useSelected: boolean,
-  showIndicator: boolean
+  state: { useSelected: boolean; showIndicator: boolean }
 ): string {
+  const { useSelected, showIndicator } = state;
   const bgStyle = useSelected
     ? getBackgroundStyleStr(levelStyle?.selectedBackground, config.selectedBackground)
     : getBackgroundStyleStr(levelStyle?.defaultBackground, config.defaultBackground);
@@ -250,13 +248,19 @@ const getMenuItemStyle = (menu: StudioMenuNode): string => {
   const hasChildren = Boolean(menu.children?.length);
   const isExpanded = isMenuExpanded(menu.id);
   const useSelected = (isActive && !hasChildren) || (hasChildren && isExpanded);
-  return buildMenuItemStyle(config.level1Style, config, useSelected, isActive && !hasChildren);
+  return buildMenuItemStyle(config.level1Style, config, {
+    useSelected,
+    showIndicator: isActive && !hasChildren
+  });
 };
 
 /** 二级（子级/下拉）菜单样式：选中用选中样式，否则默认样式；含菜单高度与指示条 */
 const getSubMenuItemStyle = (menu: StudioMenuNode): string => {
   const isActive = activeSubMenuId.value === menu.id;
-  return buildMenuItemStyle(props.config.level2Style, props.config, isActive, isActive);
+  return buildMenuItemStyle(props.config.level2Style, props.config, {
+    useSelected: isActive,
+    showIndicator: isActive
+  });
 };
 
 /** 折叠态悬浮面板标题样式（一级菜单选中样式，分级优先） */
@@ -271,6 +275,21 @@ const getHoverTitleStyle = (): string => {
   return `color: ${textConfig?.color || DEFAULT_MENU_CONFIG.selectedTextStyle.color}; font-size: ${textConfig?.fontSize || DEFAULT_MENU_CONFIG.selectedTextStyle.fontSize}px;`;
 };
 
+/** 悬浮子项文字样式字符串：hidden→透明，custom→自定义色，否则空（带默认回退） */
+const getHoverTextStyleStr = (
+  levelText: MenuTextStyleConfig | undefined,
+  globalText: MenuTextStyleConfig | undefined
+): string => {
+  const textConfig = levelText?.mode === 'default' || !levelText ? globalText : levelText;
+  if (textConfig?.mode === 'hidden') {
+    return 'color: transparent;';
+  }
+  if (textConfig?.mode === 'custom') {
+    return `color: ${textConfig.color || DEFAULT_MENU_CONFIG.defaultTextStyle.color}; font-size: ${textConfig.fontSize || DEFAULT_MENU_CONFIG.defaultTextStyle.fontSize}px;`;
+  }
+  return '';
+};
+
 /** 折叠态悬浮子菜单项样式（二级菜单样式，分级优先） */
 const getHoverSubItemStyle = (child: StudioMenuNode): string => {
   const isActive = activeSubMenuId.value === child.id;
@@ -279,23 +298,12 @@ const getHoverSubItemStyle = (child: StudioMenuNode): string => {
 
   const levelText = isActive ? levelStyle?.selectedTextStyle : levelStyle?.defaultTextStyle;
   const globalText = isActive ? config.selectedTextStyle : config.defaultTextStyle;
-  const textConfig = levelText?.mode === 'default' || !levelText ? globalText : levelText;
 
   const levelBg = isActive ? levelStyle?.selectedBackground : levelStyle?.defaultBackground;
   const globalBg = isActive ? config.selectedBackground : config.defaultBackground;
-  const bgStyle = buildBackgroundStyle(levelBg, globalBg);
 
-  let style = '';
-
-  if (textConfig?.mode === 'hidden') {
-    style += 'color: transparent;';
-  } else if (textConfig?.mode === 'custom') {
-    style += `color: ${textConfig?.color || DEFAULT_MENU_CONFIG.defaultTextStyle.color}; font-size: ${textConfig?.fontSize || DEFAULT_MENU_CONFIG.defaultTextStyle.fontSize}px;`;
-  }
-
-  if (bgStyle) {
-    style += bgStyle;
-  }
+  let style = getHoverTextStyleStr(levelText, globalText);
+  style += buildBackgroundStyle(levelBg, globalBg);
 
   if (isActive) {
     const indicatorColor =
@@ -395,6 +403,8 @@ function openUrl(url: string) {
   }
 }
 
+const hoveredMenuId = ref<string | null>(null);
+
 /** 顶部：hover 展开下拉 */
 function handleMenuEnter(menu: StudioMenuNode) {
   if (menu.children?.length) {
@@ -404,7 +414,6 @@ function handleMenuEnter(menu: StudioMenuNode) {
 function handleMenuLeave() {
   hoveredMenuId.value = null;
 }
-const hoveredMenuId = ref<string | null>(null);
 
 /* ---------------- 本地搜索：按名称匹配并保留祖先链（引用复用优化） ---------------- */
 const filteredTree = computed(() => {

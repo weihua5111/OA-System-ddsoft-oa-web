@@ -74,9 +74,9 @@ export function ok<T>(data: T) {
 export function fail(message = 'boom') {
   return { data: null, error: new Error(message), response: undefined };
 }
-/** 分页外壳 */
-export function pageOk<T>(rows: T[], total = rows.length, pageNum = 1, pageSize = 20) {
-  return ok({ rows, total, pageNum, pageSize });
+/** 分页外壳（调用点仅使用 rows 与 total，pageNum/pageSize 固定用默认值） */
+export function pageOk<T>(rows: T[], total = rows.length) {
+  return ok({ rows, total, pageNum: 1, pageSize: 20 });
 }
 
 /**
@@ -133,28 +133,13 @@ function allSlots(slots: Slots) {
     .filter(Boolean);
 }
 
+/* eslint-disable-next-line max-params -- stub 工厂四要素（name/tag/classes/props）为刻意设计的签名，拆分反而降低可读性 */
 function passthrough(name: string, tag = 'div', classes = '', props: string[] = []) {
   return {
     name,
     props,
-    setup(p: StubProps, ctx: { slots: Slots; attrs: Record<string, unknown> }) {
+    setup(_p: StubProps, ctx: { slots: Slots; attrs: Record<string, unknown> }) {
       return () => h(tag, { class: classes || undefined, ...ctx.attrs }, allSlots(ctx.slots));
-    }
-  };
-}
-
-function emitter(name: string, tag: string, cls: string, props: string[], events: string[]) {
-  return {
-    name,
-    props,
-    emits: events,
-    setup(p: StubProps, ctx: { slots: Slots; emit: (e: string, ...a: unknown[]) => void }) {
-      const on: Record<string, (...a: unknown[]) => void> = {};
-      for (const e of events) {
-        on[`on${e.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase())}`] = (...a: unknown[]) =>
-          ctx.emit(e, ...a);
-      }
-      return () => h(tag, { class: cls, ...on }, allSlots(ctx.slots));
     }
   };
 }
@@ -327,7 +312,11 @@ export const naiveStubs: Record<string, unknown> = {
             value: p.value as string,
             onChange: (e: Event) => {
               const v = (e.target as HTMLSelectElement).value;
-              ctx.emit('update:value', p.multiple ? (v ? v.split(',') : []) : v);
+              let nextValue: string | string[] = v;
+              if (p.multiple) {
+                nextValue = v ? v.split(',') : [];
+              }
+              ctx.emit('update:value', nextValue);
             }
           },
           ((p.options ?? []) as Array<{ label?: string; value?: unknown }>).map(o =>
@@ -514,7 +503,7 @@ export const naiveStubs: Record<string, unknown> = {
       'maxHeight'
     ],
     emits: ['update:checked-row-keys', 'update:page'],
-    setup(p: StubProps, ctx: { emit: (e: string, ...a: unknown[]) => void }) {
+    setup(p: StubProps, _ctx: { emit: (e: string, ...a: unknown[]) => void }) {
       return () => {
         const cols = (p.columns ?? []) as Array<{ key?: string; render?: (row: unknown, i: number) => unknown }>;
         const rows = (p.data ?? []) as unknown[];
@@ -576,7 +565,7 @@ export const naiveStubs: Record<string, unknown> = {
     name: 'NTabs',
     props: ['value', 'type', 'animated', 'size', 'justifyContent', 'placement', 'tabsPadding'],
     emits: ['update:value'],
-    setup(p: StubProps, ctx: { slots: Slots; emit: (e: string, ...a: unknown[]) => void }) {
+    setup(_p: StubProps, ctx: { slots: Slots; emit: (e: string, ...a: unknown[]) => void }) {
       return () =>
         h('div', { class: 'n-tabs' }, [
           h('button', { class: 'n-tabs__switch', onClick: () => ctx.emit('update:value', '__next__') }, 'switch'),

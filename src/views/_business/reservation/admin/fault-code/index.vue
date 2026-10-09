@@ -108,9 +108,15 @@ onMounted(load);
       <NEmpty v-if="!tree.length" description="no fault codes" class="fc__empty" />
     </div>
 
+    <!--
+      20261009-audit：原为 `v-if="editing.name !== undefined"` + `:value="editing.name ?? ''"`。
+      守卫本身已经保证了 name 不是 undefined（打开编辑器只有 edit() 与 create() 两条路径，
+      两者都会把 name 赋成字符串），所以 `?? ''` 是永远走不到的死分支。
+      去掉冗余兜底，让「是否展开编辑器」只由一个条件表达。
+    -->
     <div v-if="editing.name !== undefined" class="fc__editor">
       <NInput
-        :value="editing.name ?? ''"
+        :value="editing.name"
         size="small"
         placeholder="name"
         class="fc__editor-input"

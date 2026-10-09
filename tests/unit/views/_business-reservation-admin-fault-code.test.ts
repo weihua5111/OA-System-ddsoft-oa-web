@@ -81,6 +81,17 @@ describe('admin/fault-code 故障分类页', () => {
     expect(wrapper.findAll('.fc__node--root')).toHaveLength(0);
   });
 
+  it('树接口返回 data=null 时回落空数组（不是把 null 塞进 v-for）', async () => {
+    const a = await api();
+    vi.mocked(a.tree).mockResolvedValue(ok(null) as never);
+
+    const wrapper = await mountFc();
+    await flushPromises();
+
+    expect(wrapper.findComponent({ name: 'NEmpty' }).exists()).toBe(true);
+    expect(wrapper.findAll('.fc__node--root')).toHaveLength(0);
+  });
+
   it('树接口 reject 时吞掉异常、置空树并留日志', async () => {
     const a = await api();
     vi.mocked(a.tree).mockRejectedValue(new Error('offline'));
@@ -218,7 +229,12 @@ describe('admin/fault-code 故障分类页', () => {
     const a = await api();
     vi.mocked(a.tree).mockResolvedValue(ok(TREE) as never);
     let release: (v: unknown) => void = () => {};
-    vi.mocked(a.save).mockImplementation(() => new Promise(r => (release = r)));
+    vi.mocked(a.save).mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
 
     const wrapper = await mountFc();
     await flushPromises();

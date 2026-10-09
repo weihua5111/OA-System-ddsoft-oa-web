@@ -22,7 +22,7 @@ const saving = ref(false);
 const selectedPortal = ref<string>(portalKey.value);
 const portalOptions = PORTAL_KEYS.map(k => ({ label: k, value: k }));
 watch(portalKey, k => {
-  if (k) selectedPortal.value = k;
+  selectedPortal.value = k;
 });
 
 /** 本地可编辑副本：load 时深拷贝，编辑不直接穿透到 store */

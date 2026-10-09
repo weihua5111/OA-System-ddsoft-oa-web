@@ -402,6 +402,17 @@ export const COMMON_COPY: CopyBundle = {
     login: '登 录',
     print: '打印',
     anonymous: '匿名',
+    /**
+     * 20261009-audit 补齐：四个「驳回/受理」动作键此前不在表里。
+     * 兜底链末级是「原样返回 key」，于是 order-detail 的原因弹窗标题会直接渲染出
+     * `reject_approval` / `accept` / `provider_reject` 这种内部键名，
+     * provider 页的拒单按钮与弹窗标题同样泄漏 `provider_reject`。
+     * 这四个键与 order-detail/use-order-actions.ts 的 reasonTitle 分支一一对应。
+     */
+    reject_approval: '审批驳回',
+    reject: '受理驳回',
+    accept: '受理',
+    provider_reject: '受约人拒单',
     // 后台配置页通用按钮（AdminCrud / admin/* 专用页，全项目按钮名 0 中文命中）
     add: '+ 新增',
     add_child: '+ 子类',

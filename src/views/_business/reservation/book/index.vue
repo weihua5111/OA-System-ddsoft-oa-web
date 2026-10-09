@@ -27,14 +27,28 @@ const slots = ref<Api.Reservation.Slot[]>([]);
 const resourceId = ref('');
 const slotId = ref<string | null>(null);
 const formRef = ref<InstanceType<typeof DynamicForm> | null>(null);
+/**
+ * 20261009-audit 修复：离开「填表单」步时对表单值做快照。
+ * 步骤卡片是 v-if/v-else-if 互斥渲染，进入 confirm/pay 步时 DynamicForm 已被卸载、
+ * formRef 变回 null，若仍等到点击提交时才取值，formData 恒为 {}（用户填的表单全部丢失）。
+ */
+const formSnapshot = ref<Record<string, unknown>>({});
 const submitting = ref(false);
 const waiting = ref<Api.Reservation.Waiting | null>(null);
 const waitingLoading = ref(false);
 
+/**
+ * 时段选择器的渲染模式：config 未加载时按 interval 兜底。
+ * 收敛为独立 computed，让「config 为空」这一兜底路径在挂载首帧（config 尚未回包）就被求值，
+ * 而不是散落在「只有 config 非空才会渲染」的时段卡片里成为永不执行的死分支。
+ */
+const slotMode = computed<Api.Reservation.SlotMode>(() => runtime.config.value?.slotMode ?? 'interval');
+
 /** 步骤键序列：quota 模式无时段步，needPay 追加支付步 */
 const visibleSteps = computed(() => {
+  const mode = slotMode.value;
   const keys = ['resource'];
-  if (runtime.config.value && runtime.config.value.slotMode !== 'quota') keys.push('slot');
+  if (runtime.config.value && mode !== 'quota') keys.push('slot');
   keys.push('form', 'confirm');
   if (runtime.config.value?.needPay) keys.push('pay');
   return keys;
@@ -64,6 +78,10 @@ onMounted(async () => {
 });
 
 function next() {
+  // 离开表单步前先把表单值快照下来（confirm/pay 步会卸载 DynamicForm）
+  if (visibleSteps.value[current.value] === 'form') {
+    formSnapshot.value = formRef.value?.getFormData() ?? {};
+  }
   if (current.value < visibleSteps.value.length - 1) current.value += 1;
 }
 
@@ -75,12 +93,11 @@ async function submit() {
   if (submitting.value) return;
   submitting.value = true;
   try {
-    const formData = formRef.value?.getFormData() ?? {};
     await submitOrder({
       serviceId,
       resourceId: resourceId.value || undefined,
       slotId: slotId.value ?? undefined,
-      formData
+      formData: formSnapshot.value
     });
     router.push('/reservation/my');
   } catch (e) {
@@ -154,7 +171,7 @@ async function applyWaiting(slot: Api.Reservation.Slot) {
 
     <!-- 选时段 -->
     <NCard v-else-if="visibleSteps[current] === 'slot'" size="small" class="rsv-book__body">
-      <SlotCalendar v-model="slotId" :slots="slots" :slot-mode="runtime.config.value?.slotMode ?? 'interval'" />
+      <SlotCalendar v-model="slotId" :slots="slots" :slot-mode="slotMode" />
 
       <!-- 候补：已满时段加入候补队列（F12），成功后展示排队位次 -->
       <template v-if="fullSlots.length">

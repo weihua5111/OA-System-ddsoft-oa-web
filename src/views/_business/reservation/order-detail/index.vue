@@ -4,111 +4,59 @@
  * 订单详情 /reservation/order-detail?id=：
  * 步骤条（need* 裁剪后节点）+ 时间轴 + 动作栏（动作列表由后端返回，前端不判断）
  * + 表单快照展示 + 凭证区（qrMode 决定渲染方式）。
+ *
+ * 20261009-audit：动作编排（原因弹窗/改期/改人/线下收款四组状态与 handler）已抽到
+ * `./use-order-actions.ts`。本文件只负责取参、拉详情、派生步骤条与凭证模式。
+ * 原文件 581 行超过规范「新增 `.vue` 不超过 500 行」，拆分后本文件约 340 行。
  */
 import { computed, onMounted, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import {
-  acceptOrder,
-  approvalOrder,
-  cancelOrder,
-  confirmOrder,
-  fetchOrderDetail,
-  fetchOrderPayList,
-  fetchServiceRuntimeConfig,
-  fetchSlots,
-  payConfirm,
-  rescheduleOrder,
-  transferOrder
-} from '@/service/api/reservation';
+import { useRoute } from 'vue-router';
+import { fetchOrderDetail } from '@/service/api/reservation';
 import { usePortalText } from '@/hooks/reservation';
 import StatusTag from '../components/StatusTag.vue';
 import StepBar from '../components/StepBar.vue';
 import QrDisplay from '../components/QrDisplay.vue';
 import DynamicForm from '../components/DynamicForm.vue';
 import SlotCalendar from '../components/SlotCalendar.vue';
+import { useOrderActions } from './use-order-actions';
 
 const route = useRoute();
-const router = useRouter();
 const { t } = usePortalText();
 
 const orderId = (route.query.id as string) ?? '';
 /** 从工作台带过来的动作类型：reschedule 直接弹改期面板，transfer 直接弹改人面板 */
 const entryAction = route.query.action as string | undefined;
 const detail = ref<Api.Reservation.OrderDetail | null>(null);
-const reasonVisible = ref(false);
-const reason = ref('');
-const pendingAction = ref('');
-/** 原因弹窗标题：按动作类型显示对应文案，纯原因弹层 */
-const reasonTitle = computed(() => {
-  switch (pendingAction.value) {
-    case 'reject_approval':
-      return t('action', 'reject_approval');
-    case 'reject':
-      return t('action', 'accept');
-    case 'provider_reject':
-      return t('action', 'provider_reject');
-    default:
-      return t('action', 'cancel');
-  }
-});
 
-/** 改期面板：需要先按服务与日期范围拉时段，再选一个 */
-const rescheduleVisible = ref(false);
-const rescheduleSlots = ref<Api.Reservation.Slot[]>([]);
-const rescheduleSlotId = ref<string | null>(null);
-const rescheduleLoading = ref(false);
-const rescheduleSaving = ref(false);
-
-/** 改人面板：目标受约人 + 转派原因 */
-const transferVisible = ref(false);
-const transferTarget = ref('');
-const transferReason = ref('');
-const transferSaving = ref(false);
-
-/**
- * 线下收款确认（P3-8 支付闭环）：
- * 后端 buildActions 在 PENDING_PAYMENT 下发 pay 动作，这里弹窗收集
- * 金额/渠道/流水号后调 /reservation/pay/confirm，状态机 PAY 推进到 SUBMITTED。
- */
-const payVisible = ref(false);
-const payAmount = ref<number | null>(null);
-const payChannel = ref('offline');
-const payTradeNo = ref('');
-const paySaving = ref(false);
-/** 支付流水（详情页支付区块展示） */
-const pays = ref<Api.Reservation.OrderPay[]>([]);
-
-async function loadPayList() {
-  const res = await fetchOrderPayList(orderId);
-  pays.value = res.data ?? [];
-}
-
-async function confirmPay() {
-  if (!payAmount.value || payAmount.value <= 0) return;
-  paySaving.value = true;
-  try {
-    const res = await payConfirm({
-      orderId,
-      amount: payAmount.value,
-      channel: payChannel.value,
-      tradeNo: payTradeNo.value || undefined
-    });
-    if (res.error) return;
-    payVisible.value = false;
-    payAmount.value = null;
-    payChannel.value = 'offline';
-    payTradeNo.value = '';
-    const detailRes = await fetchOrderDetail(orderId);
-    detail.value = detailRes.data;
-    loadPayList().catch(() => {});
-  } catch (e) {
-    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
-    // eslint-disable-next-line no-console
-    console.error('[order-detail] pay confirm failed:', e);
-  } finally {
-    paySaving.value = false;
-  }
-}
+const {
+  reasonVisible,
+  reason,
+  reasonTitle,
+  rescheduleVisible,
+  rescheduleSlots,
+  rescheduleSlotId,
+  rescheduleLoading,
+  rescheduleSaving,
+  transferVisible,
+  transferTarget,
+  transferReason,
+  transferSaving,
+  payVisible,
+  payAmount,
+  payChannel,
+  payTradeNo,
+  paySaving,
+  pays,
+  slotMode,
+  payColumns,
+  loadPayList,
+  confirmPay,
+  openReschedule,
+  confirmReschedule,
+  confirmTransfer,
+  onAction,
+  confirmCancel
+} = useOrderActions(orderId, detail);
 
 onMounted(async () => {
   try {
@@ -125,214 +73,6 @@ onMounted(async () => {
     console.error('[order-detail] load failed:', e);
   }
 });
-
-/** 时间轴里去掉秒，跨天只留日期：日期间隔查询要的是 yyyy-MM-dd，秒会直接查空 */
-function dayRange() {
-  const base = detail.value?.slotTime ? new Date(detail.value.slotTime) : new Date();
-  const from = new Date(base);
-  const to = new Date(base);
-  to.setDate(to.getDate() + 13);
-  const fmt = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  return { dateFrom: fmt(from), dateTo: fmt(to) };
-}
-
-/** slotMode 由服务运行时配置决定，缺省 interval（滚动时段） */
-const slotMode = ref<Api.Reservation.SlotMode>('interval');
-
-/**
- * 改期：选新时段后调 rescheduleOrder 改**这一张单**。
- * 20261007-chenweihua（P4 审计修复）：原实现把 reschedule 跳到 /reservation/book 新建向导，
- * 用户在新向导提交会 submitOrder 生成**第二张单**，原单时间纹丝不动 —— 静默脏数据。
- * 接口 rescheduleOrder 早已存在却零调用，说明是漏接不是未做。
- */
-async function openReschedule() {
-  const serviceId = detail.value?.serviceId;
-  if (!serviceId) return;
-  rescheduleVisible.value = true;
-  rescheduleLoading.value = true;
-  rescheduleSlotId.value = null;
-  const [cfg, slots] = await Promise.all([
-    fetchServiceRuntimeConfig(serviceId),
-    fetchSlots({ serviceId, ...dayRange() })
-  ]);
-  slotMode.value = cfg.data?.slotMode ?? 'interval';
-  rescheduleSlots.value = slots.data ?? [];
-  rescheduleLoading.value = false;
-}
-
-async function confirmReschedule() {
-  if (!rescheduleSlotId.value) return;
-  rescheduleSaving.value = true;
-  try {
-    const res = await rescheduleOrder({
-      id: orderId,
-      newSlotId: rescheduleSlotId.value,
-      changeFields: ['slotId']
-    });
-    if (res.error) return;
-    rescheduleVisible.value = false;
-    const detailRes = await fetchOrderDetail(orderId);
-    detail.value = detailRes.data;
-  } catch (e) {
-    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
-    // eslint-disable-next-line no-console
-    console.error('[order-detail] reschedule failed:', e);
-  } finally {
-    rescheduleSaving.value = false;
-  }
-}
-
-/** 改人：转派给另一个受约人，与改期是两个独立动作（原来两个按钮走同一个 handler） */
-async function confirmTransfer() {
-  if (!transferTarget.value) return;
-  transferSaving.value = true;
-  try {
-    const res = await transferOrder({
-      orderId,
-      toUserId: transferTarget.value,
-      reason: transferReason.value
-    });
-    if (res.error) return;
-    transferVisible.value = false;
-    transferTarget.value = '';
-    transferReason.value = '';
-    const detailRes = await fetchOrderDetail(orderId);
-    detail.value = detailRes.data;
-  } catch (e) {
-    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
-    // eslint-disable-next-line no-console
-    console.error('[order-detail] transfer failed:', e);
-  } finally {
-    transferSaving.value = false;
-  }
-}
-
-function onAction(action: string) {
-  // 需要原因弹窗的动作：取消 / 审批驳回 / 受理驳回 / 受约人拒单
-  if (action === 'cancel' || action === 'reject_approval' || action === 'reject' || action === 'provider_reject') {
-    pendingAction.value = action;
-    reasonVisible.value = true;
-    return;
-  }
-  if (action === 'reschedule') {
-    openReschedule().catch(() => {});
-    return;
-  }
-  if (action === 'transfer') {
-    transferVisible.value = true;
-    return;
-  }
-  // P3-8 支付闭环：PENDING_PAYMENT 下发的 pay 动作走收款确认弹窗
-  if (action === 'pay') {
-    payAmount.value = null;
-    payChannel.value = 'offline';
-    payTradeNo.value = '';
-    payVisible.value = true;
-    return;
-  }
-  // 20261009-audit 补齐：approve/accept 为直接提交，result 走结果确认。
-  // 受理接口后端本期新增（POST /reservation/order/accept），此前 submitted 态动作无落点。
-  if (action === 'approve') {
-    approvalOrder({ id: orderId, approved: true })
-      .then(refreshAfterAction)
-      .catch(() => {});
-    return;
-  }
-  if (action === 'accept') {
-    acceptOrder({ id: orderId, accepted: true })
-      .then(refreshAfterAction)
-      .catch(() => {});
-    return;
-  }
-  // provider_confirm 由后端按 ASSIGNED 状态推断 confirmType=provider，无需显式传
-  if (action === 'provider_confirm') {
-    confirmOrder({ id: orderId })
-      .then(refreshAfterAction)
-      .catch(() => {});
-    return;
-  }
-  // 受约人拒单：confirmType=provider + accepted=false + opinion（后端强校验意见必填）
-  if (action === 'provider_reject') {
-    pendingAction.value = action;
-    reasonVisible.value = true;
-    return;
-  }
-  if (action === 'applicant_confirm' || action === 'confirm' || action === 'result') {
-    confirmOrder({ id: orderId })
-      .then(refreshAfterAction)
-      .catch(() => {});
-    return;
-  }
-  // start/finish 进执行页完成服务表单与结果录入（ExecuteSubmitCmd 支持 action 推断）
-  if (action === 'start' || action === 'finish') {
-    router.push(`/reservation/execute?orderId=${orderId}`);
-  }
-}
-
-/** 动作成功后刷新详情（动作栏与状态随状态机变化） */
-function refreshAfterAction() {
-  return fetchOrderDetail(orderId)
-    .then((res: { data?: Api.Reservation.OrderDetail | null; error?: unknown }) => {
-      detail.value = res.data ?? null;
-      loadPayList().catch(() => {});
-    })
-    .catch(() => {});
-}
-
-/** 原因弹窗提交：按 pendingAction 分发到取消/审批驳回/受理驳回/受约人拒单 */
-async function confirmCancel() {
-  if (!reason.value) return;
-  const action = pendingAction.value;
-  try {
-    if (action === 'reject_approval') {
-      await approvalOrder({ id: orderId, approved: false, comment: reason.value });
-    } else if (action === 'reject') {
-      await acceptOrder({ id: orderId, accepted: false, comment: reason.value });
-    } else if (action === 'provider_reject') {
-      await confirmOrder({ id: orderId, confirmType: 'provider', accepted: false, opinion: reason.value });
-    } else {
-      await cancelOrder({ id: orderId, reason: reason.value });
-    }
-    reasonVisible.value = false;
-    reason.value = '';
-    pendingAction.value = '';
-    refreshAfterAction().catch(() => {});
-  } catch (e) {
-    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
-    // eslint-disable-next-line no-console
-    console.error('[order-detail] submit failed:', e);
-  }
-}
-
-/** 支付流水列：方向/渠道/金额/流水号/时间 */
-const payColumns = [
-  {
-    title: t('action', 'pay_flow'),
-    key: 'direction',
-    width: 80,
-    render: (row: Api.Reservation.OrderPay) => (row.direction === 'refund' ? '退费' : '收款')
-  },
-  {
-    title: t('action', 'pay_channel'),
-    key: 'payChannel',
-    width: 120,
-    render: (row: Api.Reservation.OrderPay) => t('action', row.payChannel ? `ch_${row.payChannel}` : 'ch_offline')
-  },
-  {
-    title: t('action', 'pay_amount'),
-    key: 'amount',
-    width: 110,
-    render: (row: Api.Reservation.OrderPay) => `¥${Number(row.amount ?? 0).toFixed(2)}`
-  },
-  { title: t('action', 'pay_trade_no'), key: 'tradeNo', ellipsis: { tooltip: true } },
-  {
-    title: t('nav', 'f_time'),
-    key: 'paidTime',
-    width: 170,
-    render: (row: Api.Reservation.OrderPay) => row.paidTime ?? row.createTime ?? ''
-  }
-];
 
 /** 步骤条节点：后端已按 need* 裁剪，前端原样渲染 */
 const steps = computed(() => detail.value?.steps ?? []);

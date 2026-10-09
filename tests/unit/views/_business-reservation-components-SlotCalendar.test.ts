@@ -15,12 +15,13 @@ beforeEach(() => {
   setActivePinia(createPinia());
 });
 
-function slot(id: string, slotTime: string, remain: number, endTime = slotTime, resourceName?: string) {
+function slot(opts: { id: string; slotTime: string; remain: number; endTime?: string; resourceName?: string }) {
+  const { id, slotTime, remain, endTime = slotTime, resourceName } = opts;
   return { id, slotTime, endTime, remain, capacity: 10, bookedCount: 10 - remain, resourceName };
 }
 
-const MORNING = slot('s1', '2026-10-09 09:00:00', 3, '2026-10-09 09:30:00');
-const AFTERNOON = slot('s2', '2026-10-09 14:00:00', 0, '2026-10-09 14:30:00');
+const MORNING = slot({ id: 's1', slotTime: '2026-10-09 09:00:00', remain: 3, endTime: '2026-10-09 09:30:00' });
+const AFTERNOON = slot({ id: 's2', slotTime: '2026-10-09 14:00:00', remain: 0, endTime: '2026-10-09 14:30:00' });
 
 describe('SlotCalendar', () => {
   it('quota 形态：只显示余量合计，不渲染具体时段', () => {
@@ -61,7 +62,13 @@ describe('SlotCalendar', () => {
   });
 
   it('session 形态优先用资源名，缺资源名时回落到时间段', () => {
-    const named = slot('s3', '2026-10-09 10:00:00', 2, '2026-10-09 11:00:00', '3 号诊室');
+    const named = slot({
+      id: 's3',
+      slotTime: '2026-10-09 10:00:00',
+      remain: 2,
+      endTime: '2026-10-09 11:00:00',
+      resourceName: '3 号诊室'
+    });
     const wrapper = mountRsv(SlotCalendar, {
       props: { slots: [named, MORNING], slotMode: 'session' }
     });

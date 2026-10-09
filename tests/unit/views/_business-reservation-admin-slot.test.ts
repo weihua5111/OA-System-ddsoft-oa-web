@@ -170,6 +170,22 @@ describe('admin/slot 时段与排班页', () => {
     expect(errSpy).toHaveBeenCalledWith('[slot] saveException failed:', expect.any(Error));
   });
 
+  it('例外日保存返回业务错误时保留草稿、不重载', async () => {
+    const a = await primeApi();
+    vi.mocked(a.saveException).mockResolvedValue(fail('日期已存在') as never);
+
+    const wrapper = await mountSlot();
+    await flushPromises();
+
+    const inputs = card(wrapper, 1).findAll('.n-input');
+    await inputs[0].setValue('2026-10-01');
+    await card(wrapper, 1).findAllComponents({ name: 'NButton' })[0].trigger('click');
+    await flushPromises();
+
+    expect((inputs[0].element as HTMLTextAreaElement).value).toBe('2026-10-01');
+    expect(a.exceptionPage).toHaveBeenCalledTimes(1);
+  });
+
   it('批量生成：三个前置条件缺一即早退', async () => {
     const a = await primeApi();
     const wrapper = await mountSlot();
@@ -224,6 +240,11 @@ describe('admin/slot 时段与排班页', () => {
 
     // null 要落成 ''（而不是 "null"），否则会被当成合法日期提交
     expect(pickers[1].props('formattedValue')).toBe('');
+
+    // 起始端清空同理
+    pickers[0].vm.$emit('update:formatted-value', null);
+    await flushPromises();
+    expect(pickers[0].props('formattedValue')).toBe('');
   });
 
   it('生成返回 data=null / reject 都落到 null，且不渲染结果标签', async () => {
@@ -272,7 +293,12 @@ describe('admin/slot 时段与排班页', () => {
   it('removingId 互斥：删除进行中时点另一行的删除不生效', async () => {
     const a = await primeApi();
     let release: (v: unknown) => void = () => {};
-    vi.mocked(a.removeRule).mockImplementation(() => new Promise(r => (release = r)));
+    vi.mocked(a.removeRule).mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
 
     const wrapper = await mountSlot();
     await flushPromises();
@@ -306,6 +332,46 @@ describe('admin/slot 时段与排班页', () => {
     await wrapper.findAll('.n-popconfirm__ok')[2].trigger('click');
     await flushPromises();
     expect(errSpy).toHaveBeenCalledWith('[slot] removeException failed:', expect.any(Error));
+  });
+
+  it('例外日删除返回业务错误时不刷新列表', async () => {
+    const a = await primeApi();
+    vi.mocked(a.removeException).mockResolvedValue(fail('被时段引用') as never);
+
+    const wrapper = await mountSlot();
+    await flushPromises();
+
+    await wrapper.findAll('.n-popconfirm__ok')[2].trigger('click');
+    await flushPromises();
+
+    expect(a.removeException).toHaveBeenCalledWith('e1');
+    expect(a.exceptionPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('removingId 互斥是跨两张表的：删周模板进行中时，删例外日也要被拦住', async () => {
+    const a = await primeApi();
+    let release: (v: unknown) => void = () => {};
+    vi.mocked(a.removeRule).mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
+
+    const wrapper = await mountSlot();
+    await flushPromises();
+
+    await wrapper.findAll('.n-popconfirm__ok')[0].trigger('click');
+    await flushPromises();
+
+    // 周模板删除在途（removingId='r1'），此时例外日的删除必须早退，
+    // 否则两个并发删除会各自触发一次 load()，列表被后回来的那份结果覆盖。
+    await wrapper.findAll('.n-popconfirm__ok')[2].trigger('click');
+    await flushPromises();
+
+    expect(a.removeException).not.toHaveBeenCalled();
+    release(ok(null));
+    await flushPromises();
   });
 
   it('规则下拉的选项由已加载的周模板派生', async () => {

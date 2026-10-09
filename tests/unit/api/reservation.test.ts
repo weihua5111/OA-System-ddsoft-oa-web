@@ -338,6 +338,12 @@ describe('service/api/reservation — 订单链路（order）', () => {
     });
   });
 
+  it('submitReview：tags 缺省时序列化成 "[]"，不能把 undefined 交给 JSON.stringify 之外的兜底', async () => {
+    // 后端 tags 列是 text 存 JSON 数组，收到 undefined 会反序列化失败；必须落成 '[]'
+    await submitReview({ orderId: 'o-2', score: 5, content: '还行' } as never);
+    expect((last().data as Record<string, unknown>).tags).toBe('[]');
+  });
+
   it('checkin：POST /reservation/checkin', async () => {
     await checkin({ orderId: 'o-1', mode: 'qr', qrToken: 'tk', lat: 30.1, lng: 120.2 });
     expectOne({
