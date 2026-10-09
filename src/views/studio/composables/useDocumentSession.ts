@@ -239,6 +239,36 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   const eventPersist = createEventPersistSession();
 
   /**
+   * 20261009-chenweihua：画布背景保存失败的留痕记录。
+   *
+   * 起因：persistCanvasBackgrounds 用 allSettled 隔离失败（设计如此，见该方法注释），
+   * 但隔离时既不抛错也不记日志。结果是「显式保存」必然因脏标记未清而判定失败，
+   * 界面只显示兜底文案「保存失败，改动仍保留在内存中」，控制台**零输出**。
+   * 用户看到的是「接口明明通着，却说保存失败」，无从判断是哪里坏了。
+   *
+   * 这里保存最近一轮的失败明细，供 describeSaveFailure 拼出可执行提示；
+   * 下一轮全部成功即清空，不会残留旧账。
+   */
+  let canvasBackgroundFailures: { canvasId: string; reason: unknown }[] = [];
+
+  function recordCanvasBackgroundFailures(details: { canvasId: string; reason: unknown }[]): void {
+    canvasBackgroundFailures = details;
+  }
+
+  function clearCanvasBackgroundFailures(): void {
+    canvasBackgroundFailures = [];
+  }
+
+  /** 把画布背景失败明细转成一句人话（取第一个失败原因，多个只报数量） */
+  function describeCanvasBackgroundFailures(): string {
+    const first = canvasBackgroundFailures[0];
+    if (!first) return '保存失败，改动仍保留在内存中';
+    const reasonText = toMessage(first.reason, '');
+    const scope = canvasBackgroundFailures.length > 1 ? `等 ${canvasBackgroundFailures.length} 张画布` : '画布';
+    return reasonText ? `画布背景保存失败：${reasonText}（${scope}），请重试` : `画布背景保存失败（${scope}），请重试`;
+  }
+
+  /**
    * 保存失败的提示文案。
    * 后台连通时优先展示后端返回的具体错误；只有网络断开/超时等无法连通场景才兜底。
    * 不写本地草稿：连不上后台就不落任何数据，改动只保留在内存里（20261002）。
@@ -250,6 +280,13 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     // 后台连通但返回了业务错误：尽量用后端原话，不再套兜底文案
     const extracted = toMessage(reason, '');
     if (extracted) return extracted;
+    // 20261009-chenweihua：走到这里说明没有拿到任何后端错误信息。
+    // 若本轮存在「被隔离记录」的失败（画布背景），就把它们拼进提示 ——
+    // 否则界面只能显示兜底文案，而用户看到的现象是「点了保存却提示失败」，
+    // 却不知道是哪张画布、什么原因失败。静默失败已在此处收敛为可见文案。
+    if (canvasBackgroundFailures.length > 0) {
+      return describeCanvasBackgroundFailures();
+    }
     return '保存失败，改动仍保留在内存中';
   }
 
@@ -670,6 +707,13 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * 永久失败（如对端已删除该画布，updateCanvas 一直 404）会**连带阻断组件库的落库**，
    * 整个会话里库再也存不上。两者互不相关，失败必须彼此隔离。
    * 20261006-chenweihua
+   *
+   * 20261009-chenweihua：**隔离不等于丢弃**。原实现用 allSettled 兜住失败后只把脏标记放回，
+   * 既不抛错也不记日志 —— 于是显式保存时 hasLocalDirty() 恒为 true、界面报
+   * 「保存失败，改动仍保留在内存中」，而浏览器/IDE 控制台**没有任何输出**，
+   * 用户与排查者都无从下手。现补诊断输出：把每个失败画布的 id 与原因打进 console.error，
+   * 并记入 lastSaveFailures 供界面读取（见 describeSaveFailure）。
+   * 仍然不抛错（上面的隔离理由依然成立），但失败不再是哑的。
    */
   async function persistCanvasBackgrounds(): Promise<void> {
     const ids = documentStore.takeCanvasBackgroundDirty();
@@ -699,6 +743,22 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     const failed = ids.filter((_, index) => results[index].status === 'rejected');
     if (failed.length > 0) {
       documentStore.restoreCanvasBackgroundDirty(failed);
+      // 20261009-chenweihua：失败必须留痕。原先这里只放回脏标记就收工，
+      // 结果显式保存必然判定为「仍有脏改动」→ 界面报「保存失败，改动仍保留在内存中」，
+      // 而控制台一个字都没有。现在把每张失败画布的原因记录下来并打进控制台，
+      // 让界面能说出「哪张画布的什么请求失败」，而不是只丢一句兜底文案。
+      // failed 与 results 同序（都源自 ids），按下标配对即可，
+      // 不必用 ids.indexOf 反查—— O(n²) 且在 id 重复时会取到首个匹配。
+      const details = results.flatMap((result, index) => {
+        const canvasId = ids[index];
+        if (!canvasId || result.status !== 'rejected') return [];
+        return [{ canvasId, reason: result.reason }];
+      });
+      recordCanvasBackgroundFailures(details);
+      // eslint-disable-next-line no-console
+      console.error('[studio] 画布背景保存失败（已保留脏标记待重试）', details);
+    } else {
+      clearCanvasBackgroundFailures();
     }
   }
 
@@ -951,7 +1011,13 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         await flushCollab();
         // 独立表与项目库、以及底栏「保存中…／已保存」的状态更新都靠这一轮 autosave
         await autosave.flush();
-        if (hasLocalDirty()) return false;
+        if (hasLocalDirty()) {
+          // 20261009-chenweihua：原实现直接 return false，saveErrorText 始终为空，
+          // 界面只能退到兜底文案「保存失败，改动仍保留在内存中」，控制台也无任何输出。
+          // 这里把「仍有哪些脏改动」写进提示，让失败可解释。
+          saveErrorText.value = describeDirtyAfterSave();
+          return false;
+        }
         saveErrorText.value = '';
         await refreshAfterSave();
         // 首次保存且项目还没有封面时补一张（幂等：已有封面即跳过）。失败静默，不影响保存结果。
@@ -959,6 +1025,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         return true;
       } catch (error) {
         saveErrorText.value = toMessage(error, '保存失败，改动仍保留在内存中');
+        // eslint-disable-next-line no-console
+        console.error('[studio] 显式保存失败（协作模式）', error);
         return false;
       }
     }
@@ -972,12 +1040,50 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     const ok = !hasLocalDirty();
     if (ok) {
       saveErrorText.value = '';
+      clearCanvasBackgroundFailures();
       // 成功即从后台取回权威数据覆盖本地，保证「界面看到的 = 服务器存的」。20261006-chenweihua
       await refreshAfterSave();
       // 首次保存且项目还没有封面时补一张（幂等：已有封面即跳过）。失败静默，不影响保存结果。
       await persistProjectCover();
+    } else {
+      // 20261009-chenweihua：与协作分支同因——原先只 return false 不写提示，
+      // 用户只看到兜底文案。现在给出「哪些东西没存进去」的具体说明并留控制台痕迹。
+      saveErrorText.value = describeDirtyAfterSave();
+      // eslint-disable-next-line no-console
+      console.error('[studio] 显式保存后仍有未落库的改动', {
+        脏页: [...dirtyPageIds],
+        组件库脏: documentStore.isLibraryDirty(),
+        画布背景脏: documentStore.isCanvasBackgroundDirty(),
+        画布背景失败明细: canvasBackgroundFailures,
+        提示文案: saveErrorText.value
+      });
     }
     return ok;
+  }
+
+  /**
+   * 保存后仍有脏改动时的提示文案。
+   *
+   * 20261009-chenweihua：显式保存失败的判定是「flush 之后仍有脏标记」，
+   * 而脏标记分三类（页 / 组件库 / 画布背景），各自的失败原因不同。
+   * 原实现不产出任何文案，界面只能显示兜底句，用户与排查者都无从下手。
+   * 这里逐类说明：有记录的原因带上原因，没有的至少点名是哪一类没存进去。
+   */
+  function describeDirtyAfterSave(): string {
+    if (canvasBackgroundFailures.length > 0) {
+      return describeCanvasBackgroundFailures();
+    }
+    if (documentStore.isLibraryDirty()) {
+      return '组件库未保存到服务器（项目库写入失败），请检查网络或稍后重试';
+    }
+    if (documentStore.isCanvasBackgroundDirty()) {
+      return '画布背景未保存到服务器，请检查网络或稍后重试';
+    }
+    const dirtyCount = dirtyPageIds.size;
+    if (dirtyCount > 0) {
+      return `仍有 ${dirtyCount} 个页面未保存到服务器，请重试`;
+    }
+    return '保存未完成，改动仍保留在内存中，请重试';
   }
 
   watch(

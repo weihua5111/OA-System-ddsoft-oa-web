@@ -279,6 +279,9 @@ onMounted(() => {
   });
   // 切回预览页时自动刷新，获取编辑器保存后的最新画布尺寸。20261009-chenweihua
   document.addEventListener('visibilitychange', onVisibilityChange);
+  // 20261009-chenweihua：窗口获得焦点同样意味着「用户回到了这个预览页」，
+  // 而标签切换未必派发 visibilitychange，故补一路 focus，保证切回来一定会重拉。
+  window.addEventListener('focus', onWindowFocus);
 });
 
 watch(frameEl, (el, prev) => {
@@ -290,18 +293,50 @@ watch(frameEl, (el, prev) => {
   }
 });
 
-/** 页面重新可见时自动同步最新数据（编辑器保存后切回预览页即生效）。20261009-chenweihua */
+/**
+ * 预览页重新可见时同步最新数据。
+ *
+ * 20261009-chenweihua：原实现只挂 visibilitychange，且从不在挂载时主动拉一次「最新」，
+ * 于是两种常见操作都拿不到编辑器刚保存的内容：
+ *   ① 先开着预览标签 → 去编辑器改内容并保存 → 切回预览标签；
+ *      若浏览器未派发 visibilitychange（标签切换不一定触发），预览不会刷新。
+ *   ② 预览页早已打开着，编辑器在**另一个标签**保存 —— 预览页一直显示旧数据，
+ *      而页面上没有任何提示，用户只能靠手动刷新。
+ *
+ * 改成「窗口获得焦点 + 页面变可见」双路触发，并加节流窗口避免连续切标签时反复打接口。
+ * 这里刷新的是**只读预览**（不是编辑器内容），重拉一次代价很低，
+ * 换来的是「切回来看到的一定是服务器上的最新版本」，符合预览的语义。
+ */
 function onVisibilityChange() {
   if (document.visibilityState === 'visible') {
-    reload();
+    scheduleReload();
   }
+}
+
+/** 20261009-chenweihua：标签来回切会在短时间内连发多次事件，统一压到 1 次/300ms */
+let reloadTimer: ReturnType<typeof setTimeout> | null = null;
+function scheduleReload() {
+  if (reloadTimer !== null) return;
+  reloadTimer = setTimeout(() => {
+    reloadTimer = null;
+    reload();
+  }, 300);
+}
+
+function onWindowFocus() {
+  scheduleReload();
 }
 
 onBeforeUnmount(() => {
   frameRo?.disconnect();
   frameRo = null;
+  if (reloadTimer !== null) {
+    clearTimeout(reloadTimer);
+    reloadTimer = null;
+  }
   window.removeEventListener('keydown', onLinkModalKey);
   document.removeEventListener('visibilitychange', onVisibilityChange);
+  window.removeEventListener('focus', onWindowFocus);
 });
 </script>
 
@@ -336,16 +371,6 @@ onBeforeUnmount(() => {
         <button class="studio-text-btn" type="button" @click="reload">重试</button>
       </div>
       <div v-else-if="!loading" ref="frameEl" class="studio-preview-app__frame" :style="frameStyle">
-        <!-- 刷新按钮：获取编辑器保存后的最新数据。20261009-chenweihua -->
-        <button
-          type="button"
-          class="studio-preview-app__refresh"
-          title="刷新数据"
-          aria-label="刷新数据"
-          @click="reload"
-        >
-          <span class="i-lucide-refresh-cw" aria-hidden="true" />
-        </button>
         <div
           v-if="fromLayerHtml"
           class="studio-preview-fx studio-preview-fx--from"
@@ -397,30 +422,11 @@ onBeforeUnmount(() => {
 .studio-preview-app__frame {
   position: relative;
 }
-/* 刷新按钮：常驻右上角，获取编辑器保存后的最新数据。20261009-chenweihua */
-.studio-preview-app__refresh {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  margin: 0;
-  padding: 0;
-  color: var(--studio-text-secondary, #94a3b8);
-  cursor: pointer;
-  background: rgba(255, 255, 255, 0.85);
-  border: 1px solid var(--studio-border, #e2e8f0);
-  border-radius: 6px;
-  backdrop-filter: blur(2px);
-}
-.studio-preview-app__refresh:hover {
-  color: var(--studio-text-primary, #0f172a);
-  background: rgba(255, 255, 255, 0.95);
-}
+/* 刷新按钮：常驻右上角，获取编辑器保存后的最新数据。20261009-chenweihua
+   20261009-chenweihua：按钮已移除（预览页是纯只读画面，右上角不该有编辑器控件）。
+     预览取数本就该由「切回预览时自动 reload」承担（见 onVisibilityChange），
+     这按钮是当时代码取不到新数据而加的补丁；补丁掩盖问题、且与只读定位冲突，故删除。
+     样式一并清理，避免留下无引用的死 CSS。 */
 .studio-preview-fx {
   position: absolute;
   inset: 0;

@@ -318,6 +318,9 @@ function handlePointerLeave() {
 }
 /** 鼠标移入/移出工具条自身 */
 function onBizToolbarEnter() {
+  // 20261009-chenweihua：只读态（预览页）不响应悬停。模板已用 v-if 挡住工具条渲染，
+  // 这里再守一道——事件处理器不该依赖模板条件才能正确工作。
+  if (props.readonly) return;
   bizToolbarHover.value = true;
 }
 function onBizToolbarLeave() {
@@ -3483,9 +3486,13 @@ function onListSubEnter(index: number) {
     <!--
       20261006-chenweihua：业务容器悬停工具条（对齐 design/editor）。
       放在 ESDrager 根内、body 外：避免 body overflow:hidden 裁切。
+      20261009-chenweihua：补readonly 判定。只读态（预览页）不渲染该工具条——
+        原先只判isBizNode()，于是预览页鼠标移到业务容器上也会浮出「设置/标题/删除」，
+        而这三项都是写操作入口（onBizDelete 会真删节点），在只读预览里出现是错的。
+        顺带保证 hover 事件也不会在预览里触发（原 onBizToolbarEnter无 readonly 守卫）。
     -->
     <div
-      v-if="isBizNode()"
+      v-if="isBizNode() && !readonly"
       class="studio-node__biz-toolbar"
       :class="{ 'is-visible': showBizToolbar }"
       @mouseenter="onBizToolbarEnter"
