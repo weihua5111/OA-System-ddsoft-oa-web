@@ -85,7 +85,8 @@ const defaultComments: Comment[] = [
 
 const title = computed(() => props.config?.title || '评论互动');
 const comments = computed(() => props.config?.comments || defaultComments);
-const more = computed<MoreAction>(() => props.config?.builtinMore || { enabled: true, text: '评论' });
+// 2026-10-10 chenweihua：同workGroup，默认不显示「评论」入口（开关必须能关掉按钮）
+const more = computed<MoreAction>(() => props.config?.builtinMore || { enabled: false, text: '评论' });
 
 const showInput = ref(false);
 const commentText = ref('');

@@ -10,7 +10,7 @@
  * 常用资料：列表 / 宫格双视图 + 分页
  */
 import { computed, ref } from 'vue';
-import PanelHeader from '../shared/PanelHeader.vue';
+import PanelHeader, { type MoreAction } from '../shared/PanelHeader.vue';
 
 interface MaterialItemData {
   id: string;
@@ -26,6 +26,11 @@ interface CommonMaterialsConfig {
   title?: string;
   showMore?: boolean;
   moreUrl?: string;
+  /**
+   * 2026-10-10 chenweihua：「更多」按钮配置（标题 Tab 的「更多」开关写入）。
+   * 优先于 showMore；showMore 仅保留为存量数据显式开启的兼容入口。
+   */
+  builtinMore?: MoreAction;
   list?: MaterialItemData[];
   view?: 'list' | 'grid';
   pageSize?: number;
@@ -156,11 +161,19 @@ const pagedList = computed(() => {
 });
 
 const title = computed(() => props.config.title || '常用资料');
+/**
+ * 2026-10-10 chenweihua：「更多」按钮改为读标题 Tab 的唯一真源。
+ *
+ * 原来写的是 `showMore !== false`（**默认 true**），而设置面板里唯一的
+ * 「更多」开关写的是 `config.more` / 镜像字段 `config.builtinMore` ——
+ * 两套开关互不相通，用户在面板取消勾选后画布按钮仍在（用户截图反馈）。
+ * 现改为读 builtinMore（面板提交时同步镜像），showMore 仅作显式开启的兼容入口。
+ */
 const moreConfig = computed(() => ({
-  enabled: props.config.showMore !== false,
-  text: '更多',
-  url: props.config.moreUrl || '',
-  openMode: 'newWindow' as const
+  enabled: props.config.builtinMore?.enabled ?? props.config.showMore === true,
+  text: props.config.builtinMore?.text || '更多',
+  url: props.config.builtinMore?.url || props.config.moreUrl || '',
+  openMode: (props.config.builtinMore?.openMode || 'newWindow') as 'newWindow' | 'modal'
 }));
 
 const rootStyle = computed(() => ({

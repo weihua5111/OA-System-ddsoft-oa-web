@@ -27,7 +27,8 @@ export interface MoreAction {
   text?: string;
   url?: string;
   openMode?: 'modal' | 'newWindow' | 'router';
-  modalSize?: { width?: number; height?: number };
+  /** 弹窗尺寸；widthUnit/heightUnit 为 'px' | '%'（2026-10-10 补，之前被丢弃） */
+  modalSize?: { width?: number; height?: number; widthUnit?: string; heightUnit?: string };
 }
 
 /** 高级更多配置（TitleConfigBlock 的 config.more 结构） */
@@ -37,7 +38,8 @@ interface MoreCfg {
   icon?: { mode?: string; image?: string };
   url?: string;
   openMode?: 'modal' | 'newWindow' | 'router';
-  modalSize?: { width?: number; height?: number };
+  /** 弹窗尺寸；widthUnit/heightUnit 为 'px' | '%'（2026-10-10 补，之前被丢弃） */
+  modalSize?: { width?: number; height?: number; widthUnit?: string; heightUnit?: string };
 }
 
 interface Props {
@@ -61,13 +63,22 @@ const emit = defineEmits<{
 
 /** 20261009-chenweihua：拆分复杂 computed，提升可读性和可维护性 */
 
-/** 高度样式 */
+/**
+ * 高度样式
+ *
+ * 2026-10-10 chenweihua：显式声明 box-sizing:border-box。
+ * 原先只设 height，而 .panel-header 有 `padding:12px 16px`，在默认 content-box 下
+ * 实际渲染高度 = value + 24（+1 边框），而 BusinessContainerViewer 的 bodyHeight
+ * 按 value 扣减 ⇒ 标题栏比预留高约 25px，把内容区压扁/顶出可视区
+ * （配置「高度」确实写进去了，但表现是错的）。
+ */
 const headerHeightStyle = computed(() => {
   const cfg = props.config;
   if (!cfg) return {};
   const height = cfg.height as { mode?: string; value?: number } | undefined;
   if (height?.mode === 'custom' && height.value) {
     return {
+      boxSizing: 'border-box',
       height: `${height.value}px`,
       minHeight: `${height.value}px`
     };
@@ -254,12 +265,24 @@ const titleIcon = computed(() => {
 });
 
 /**
- * 合并「内置更多按钮（more prop，BizSpecificPanel）」与「高级更多（config.more，TitleConfigBlock）」：
- * 任一启用即显示，高级配置优先覆盖文字/链接。
+ * 「更多」按钮判定 —— **config.more 存在时独占决定权**。
+ *
+ * 2026-10-10 chenweihua（用户截图反馈的根因）：
+ * 原逻辑是 `if (!props.more?.enabled && !adv?.enabled) return null`，
+ * 即「内置 more prop（builtinMore）」与「高级 more」**任一启用即显示**。
+ * 而面板只有一个「更多」开关，它只写 config.more；
+ * 于是只要 builtinMore（或各 Viewer 的 showMore 默认 true）为真，
+ * 面板取消勾选后按钮依然显示 —— 开关与画面脱钩。
+ *
+ * 现规则（优先级严格递减，不再是「或」）：
+ *   1. config.more 存在（用户在标题 Tab 写过）→ 只看它，完全忽略 builtinMore；
+ *   2. 否则回退 props.more（存量 builtinMore 契约，供未接入新面板的 Viewer 使用）。
+ * 这样「唯一的开关」真的能关掉唯一的按钮。
  */
 const headerMore = computed(() => {
   const adv = props.config?.more as MoreCfg | undefined;
-  if (!props.more?.enabled && !adv?.enabled) return null;
+  const source = adv ?? (props.more as MoreCfg | undefined);
+  if (!source?.enabled) return null;
   return {
     text: adv?.text?.content ?? props.more?.text ?? '更多',
     url: adv?.url ?? props.more?.url ?? '',

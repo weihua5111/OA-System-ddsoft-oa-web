@@ -136,6 +136,8 @@ interface TitleLike {
       heightUnit?: string;
     };
   };
+  /** 兼容存量数据：Viewer 侧读取的镜像字段（提交 more 时同步写入） */
+  builtinMore?: { enabled?: boolean };
 }
 
 /* ---------- 工具 ---------- */
@@ -233,7 +235,9 @@ const shadowY = ref(cfg().boxShadow?.y ?? 2);
 const shadowBlur = ref(cfg().boxShadow?.blur ?? 4);
 
 // 更多
-const moreEnabled = ref(cfg().more?.enabled ?? false);
+// 回退读 builtinMore.enabled：存量数据可能只写过builtinMore（老版本提交路径），
+// 若只看 more 会显示「未勾选」而画布在显示 —— 与用户反馈的现象同源。
+const moreEnabled = ref(cfg().more?.enabled ?? cfg().builtinMore?.enabled ?? false);
 const moreTextContent = ref(cfg().more?.text?.content ?? '更多');
 const moreTextMode = ref<DisplayMode>(cfg().more?.text?.mode ?? 'default');
 const moreTextFontSize = ref(cfg().more?.text?.fontSize ?? 12);
@@ -314,7 +318,8 @@ function syncMoreIcon(c: TitleLike) {
   moreIconImage.value = c.more?.icon?.image ?? '';
 }
 function syncMoreMeta(c: TitleLike) {
-  moreEnabled.value = c.more?.enabled ?? false;
+  // 与初始化保持同一回退顺序，避免面板重开后勾选态与画布不一致
+  moreEnabled.value = c.more?.enabled ?? c.builtinMore?.enabled ?? false;
   moreUrl.value = c.more?.url ?? '';
   moreOpenMode.value = c.more?.openMode ?? 'newWindow';
 }
@@ -421,22 +426,58 @@ function commitShadow() {
     }
   });
 }
+/**
+ * 2026-10-10 chenweihua：「更多」唯一数据源收敛
+ *
+ * 背景：审计发现「更多」按钮此前有 **三套互相独立的 enabled 判定**，
+ * 导致「面板里没勾选、画布上却显示」：
+ *   1. TitleConfigBlock 只写 `config.more.enabled`（面板唯一可编辑入口）
+ *   2. 30+ Viewer 走 `<PanelHeader :more="config.builtinMore">`
+ *   3. 6 个 Viewer 另造 `config.showMore !== false` /硬编码 `{ enabled: true }`
+ * 面板取消勾选只改了 ①，②③ 仍是 true ⇒ 按钮赖在画布上（用户截图）。
+ *
+ * 修法（保持既有 builtinMore 契约不变，避免动30+ 调用方）：
+ *   - 提交 `more` 时**同步镜像一份 builtinMore**（字段名对齐 MoreAction），
+ *     于是无论 Viewer 读 ② 还是 ③，结果都与面板一致；
+ *   - ③ 类 Viewer 改为读 builtinMore（本次一并改，见各 Viewer 注释），
+ *     彻底消灭「默认 true」的第二数据源。
+ *
+ * ⚠️ 镜像而非删除 builtinMore：它是存量文档字段，且 design 侧
+ *    BusinessOverlayBody.vue 也在读 `titleConfig.builtinMore`。
+ */
 function commitMore() {
+  const text = moreTextContent.value;
+  const url = moreUrl.value;
   commit({
     more: {
       enabled: moreEnabled.value,
       text: {
-        content: moreTextContent.value,
+        content: text,
         mode: moreTextMode.value,
         fontSize: moreTextFontSize.value,
         color: moreTextColor.value
       },
       icon: { mode: moreIconMode.value, image: moreIconImage.value },
-      url: moreUrl.value,
+      url,
       openMode: moreOpenMode.value,
       modalSize: {
         sizeMode: moreSizeMode.value,
         width: moreWidth.value,
+        widthUnit: moreWidthUnit.value,
+        height: moreHeight.value,
+        heightUnit: moreHeightUnit.value
+      }
+    },
+    // 镜像给 builtinMore：Viewer 侧统一读它，enabled 与面板单一真源一致
+    builtinMore: {
+      enabled: moreEnabled.value,
+      text,
+      url,
+      openMode: moreOpenMode.value,
+      modalSize: {
+        sizeMode: moreSizeMode.value,
+        width: moreWidth.value,
+        // 单位一并带上，避免 % 被当成 px
         widthUnit: moreWidthUnit.value,
         height: moreHeight.value,
         heightUnit: moreHeightUnit.value

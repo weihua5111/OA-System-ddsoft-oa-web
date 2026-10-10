@@ -25,6 +25,8 @@ interface AffairsTopicConfig {
   title?: string;
   topics?: Topic[];
   bgColor?: string;
+  /** 「更多」按钮配置：由标题 Tab 的「更多」开关写入（镜像字段 builtinMore） */
+  builtinMore?: MoreAction;
 }
 
 const props = withDefaults(
@@ -48,7 +50,12 @@ const defaultTopics: Topic[] = [
 const title = computed(() => props.config?.title || '办事专题');
 const topics = computed(() => props.config?.topics || defaultTopics);
 
-const more: MoreAction = { enabled: true, text: '更多' };
+/**
+ * 2026-10-10 chenweihua：改为响应式读builtinMore。
+ * 原来是无条件 `{ enabled: true }` 常量 —— 组件里没有任何开关能关掉这个按钮，
+ * 用户在标题 Tab 取消勾选「更多」后画布依旧显示（用户截图反馈）。
+ */
+const more = computed<MoreAction>(() => props.config?.builtinMore || { enabled: false, text: '更多' });
 
 const rootStyle = computed(() => ({
   width: `${props.width}px`,

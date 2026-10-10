@@ -98,9 +98,13 @@ const hasHeader = computed(() => {
   // 总开关：显式 false 时整条横条不渲染（含更多按钮）
   if (cfg.showBuiltinTitle === false) return false;
   const titleMode = (cfg.titleText as { mode?: string } | undefined)?.mode;
-  const builtinMore = (cfg.builtinMore as { enabled?: boolean } | undefined)?.enabled;
-  const advMore = (cfg.more as { enabled?: boolean } | undefined)?.enabled;
-  return titleMode !== 'hidden' || Boolean(builtinMore) || Boolean(advMore);
+  // 2026-10-10 chenweihua：与 PanelHeader.headerMore 保持同一优先级 ——
+  // config.more 存在时只看它，否则回退 builtinMore。此处若仍用「或」，
+  // 会与 PanelHeader 得出不同结论（按钮没了但仍预留 46px）。
+  const advMore = cfg.more as { enabled?: boolean } | undefined;
+  const builtinMore = cfg.builtinMore as { enabled?: boolean } | undefined;
+  const moreEnabled = advMore ? Boolean(advMore.enabled) : Boolean(builtinMore?.enabled);
+  return titleMode !== 'hidden' || moreEnabled;
 });
 
 /** 标题栏高度：自定义高度优先，否则取默认 46px（padding 12*2 + 行高 ~22 + 下边框 1） */
