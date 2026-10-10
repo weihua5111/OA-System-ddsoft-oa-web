@@ -721,7 +721,14 @@ async function onMoreIconUpload(e: Event) {
             </div>
           </div>
           <div v-for="side in BORDER_SIDES" :key="side">
-            <div v-if="borderSides[side].enabled" class="config-row indent-2">
+            <!--
+              2026-10-10 chenweihua：复合字段块横跨整列。
+              本行含 label + 样式下拉 + 色块 + 线宽数字共 4 个控件（约 310px），
+              放进两列网格的半列里会被压缩。参照 design 右面板的做法：
+              控件多的「一组字段」应当独占一行，不与相邻字段争宽度。
+              对应全局类 .config-row.wide{ grid-column: 1 / -1 }。
+            -->
+            <div v-if="borderSides[side].enabled" class="config-row wide indent-2">
               <span class="config-label">{{ SIDE_LABELS[side] }}：</span>
               <NSelect
                 v-model:value="borderSides[side].style"
@@ -747,38 +754,56 @@ async function onMoreIconUpload(e: Event) {
       <div class="config-row">
         <span class="config-label">圆角：</span>
         <NCheckbox v-model:checked="radiusEnabled" @update:checked="commitRadius" />
+        <!-- 联动按钮放在开关同一行：它的语义是"下面两组值是否联动" -->
+        <NButton
+          :type="radiusLinked ? 'primary' : 'default'"
+          size="small"
+          class="link-btn-small"
+          title="联动四角"
+          @click="toggleRadiusLink"
+        >
+          <template #icon><i class="i-lucide-link-2" /></template>
+        </NButton>
       </div>
       <template v-if="radiusEnabled">
-        <div class="config-row title-radius-row indent">
-          <!-- 空 label 与上方各缩进行的 label 同宽，保证「圆角控件」的起始位置与其它行对齐 -->
-          <span class="config-label"></span>
-          <span class="corner-icon" title="左上角">⬤</span>
+        <!--
+          2026-10-10 chenweihua：圆角改为**上下两行的列表式**，不再挤在一行。
+
+          参照 design右面板（BusinessContainerStylePanel.vue:244-306）的做法：
+          它把圆角拆成 .radius-section，内部是「矩阵网格 + 联动按钮竖条外挂」，
+          联动按钮 `height:60px` 与网格等高 —— 一个控件独占一块，不与其它控件同行。
+
+          原实现的问题（用户截图反馈「叠在一起了/不应该这样设计」）：
+          一行里塞了「空 label + 角标 + 输入 + 角标 + 输入 + 按钮」6 个元素，
+          总宽约 336px，在两列网格里只能靠 flex-wrap 换行硬挤。
+
+          改造后：每个圆角值独占一行（与上方所有字段的行结构完全一致），
+          联动按钮移到「圆角：」那一行的复选框右侧 —— 那里才是它的语义位置
+          （控制的是下面两组值之间的联动），且该行只有2 个元素，宽度充裕。
+          角标 ⬤ 本就表意不清（四角都在同一张矩形上，无法区分左右），
+          已用文字标签「左上 / 右上」替代，见下方 label。
+        -->
+        <div class="config-row indent">
+          <span class="config-label">左上：</span>
           <NInputNumber
             :value="radiusTL"
             :min="0"
             :max="999"
             size="small"
-            class="radius-input"
+            class="num-input"
             @update:value="(v: number | null) => v != null && onRadiusTL(v)"
           />
-          <span class="corner-icon" title="右上角">⬤</span>
+        </div>
+        <div class="config-row indent">
+          <span class="config-label">右上：</span>
           <NInputNumber
             :value="radiusTR"
             :min="0"
             :max="999"
             size="small"
-            class="radius-input"
+            class="num-input"
             @update:value="(v: number | null) => v != null && onRadiusTR(v)"
           />
-          <NButton
-            :type="radiusLinked ? 'primary' : 'default'"
-            size="small"
-            class="link-btn-small"
-            title="联动四角"
-            @click="toggleRadiusLink"
-          >
-            <template #icon><i class="i-lucide-link-2" /></template>
-          </NButton>
         </div>
       </template>
 
@@ -792,8 +817,12 @@ async function onMoreIconUpload(e: Event) {
           <span class="config-label">颜色：</span>
           <NColorPicker v-model:value="shadowColor" size="small" @update:value="commitShadow" />
         </div>
-        <div class="config-row indent">
+        <div class="config-row wide indent">
           <span class="config-label">偏移：</span>
+          <!--
+ X/Y 双值同行是设计器右面板的既有做法（ElementPosition.vue 的 X·Y），
+               保留这种结构，但让整行横跨全列，否则半列宽度放不下两个数字框。 
+-->
           <NInputNumber
             v-model:value="shadowX"
             size="small"

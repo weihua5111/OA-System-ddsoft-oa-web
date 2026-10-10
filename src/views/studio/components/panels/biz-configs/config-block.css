@@ -405,73 +405,19 @@
   gap: 12px;
 }
 
+/* 行内单位后缀（X / Y / px）。
+ * 2026-10-10：字号由 14px 改为 13px —— 与 .config-label 同号，
+ * 否则数字框是 13px 而单位是 14px，同一行里字号打架、视觉上单位比字段名还大。
+ * 参照 design 右面板 ElementOpacity 的 .slider-num（12px，低于 label 的 13px），
+ * 这里取同号 13px：单位与数值是同一语义层级，不应弱于或强于 label。 */
 .unit {
-  font-size: 14px;
-  color: #666;
-  flex-shrink: 0;
+  font-size: 13px;
+  color: #909399;
+  flex: 0 0 auto;
   white-space: nowrap;
 }
 
-/* 圆角行：空 label 占位（对齐其它缩进行）+ 角标 + 输入框 + 联动按钮。
- * 行内 gap 收窄到 6px —— 这行元素密集（2 角标 + 2 输入 + 1 按钮），
- * 按默认 8px 会在窄容器里换行。
- *
- * 2026-10-10 chenweihua：加上 flex-wrap:nowrap + justify-content:flex-start，
- * 显式声明「全部从左排、不换行、不两端对齐」，否则 NInputNumber 在某些容器
- * 宽度下会被无脑拉伸到 200px、把 link 按钮挤到右侧边缘（用户截图反馈的「重叠」）。
- */
-/* 圆角行：「左上/右上」两个角一组、「联动按钮」独立，整行**允许换行**。
- *
- * 2026-10-10 chenweihua：用户截图反馈两个数字输入框与联动按钮「叠在一起了」。
- *
- * 根因：原实现是 `flex-wrap: nowrap`，而本行元素总宽 =
- *   84px(空 label) + 12px(角标) + 70px(输入) + 12px(角标) + 70px(输入)
- *   + 28px(联动按钮) + 5×6px(gap) ≈ 336px，
- * 超过设置区可用宽度 ⇒ 浏览器在 nowrap 下**强行压缩每个 flex item**，
- * 数字框被压到 ~40px（只够显示 1 位数），按钮叠在第二个框上。
- *
- * 修法：① 改为 `flex-wrap: wrap` + `row-gap: 10px`，
- *        宽度不够时控件**换到下一行**而不是互相压扁；
- *      ② 给数字框留足弹性（`flex: 0 0 70px`，缺省按内容宽），
- *        并显式 `box-sizing: border-box` 防止 padding 撑破；
- *      ③ 联动按钮 `margin-left: auto` 推到行末，
- *        换行后不会插到两个输入框中间。
- */
-.title-radius-row {
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  align-items: center;
-  gap: 6px 10px;
-  row-gap: 10px;
-}
 
-/* 角标：用「左上/右上」两个同色方块示意哪两个角，不参与 flex 拉伸 */
-.title-radius-row .corner-icon {
-  font-size: 12px;
-  color: #999;
-  flex-shrink: 0;
-}
-
-/* 圆角输入：70px 固定宽，正好放下 3 位数 + 步进器；!important 覆盖 NInputNumber 默认宽度。
- * 同时锁 flex-basis —— NInputNumber 外层默认是 inline-block，不锁会被父 flex 拉伸。
- *
- * 🔴 2026-10-10 chenweihua 补min/max 锁 + 内部收缩链：
- *   用户截图反馈两个数字框与联动按钮「叠在一起了」。
- *   只锁外层 70px **不够** —— NInputNumber 内部还包着 NInput，
- *   而 `.n-input` 自带 `width: 100%`，会把 `.n-input-wrapper` 反向撑爆；
- *   suffix（+ 按钮）约 22px 也算在内，结果 70px 的框实际需要 ~110px 才能放下内容，
- *   超出后就把同行的第二个框和联动按钮**挤到重叠**。
- *
- * 修法：外层加 `min-width/max-width: 70px` 三锁，
- *   并把内层 `.n-input` / `.n-input-wrapper` / `.n-input__input-el`
- *   全部设为 `min-width: 0`，让数字能 truncate 而不是撑爆外框。
- * ⚠️ 这些内层选择器是**后代**选择器 —— 它们依赖 width:100% 撑满外框，
- *    这里只收 min-width（不写 width），所以不会被压成 0 宽。
- */
-/* ⚠️ 圆角输入的宽度规则已移到本文件末尾「数字输入框宽度统一」段落，
- * 与 num-input 基准档统一为 90px。原此处70px 的定义已删除，
- * 避免同一选择器出现两份宽度、只能靠源码顺序取胜（脆弱）。
- * 内层 .n-input__input-el 的居中样式同样移到了那里。 */
 
 /* 联动按钮：推到行末（换行时也不会插在两个输入框中间） */
 .link-btn-small {
@@ -976,21 +922,19 @@
   min-width: 0;
 }
 
-/* 圆角行：与基准档对齐，保证「所有数字框同宽」；该行另允许换行（见title-radius-row） */
-.title-radius-row .radius-input {
-  width: 90px !important;
-  min-width: 90px !important;
-  flex: 0 0 90px !important;
-  max-width: 90px !important;
-}
-/* 圆角行只有 2~3 位数，数字居中更好看；同时给内层松绑min-width 防撑爆 */
-.title-radius-row .radius-input .n-input,
-.title-radius-row .radius-input .n-input-wrapper {
-  min-width: 0;
-}
-.title-radius-row .radius-input .n-input__input-el {
-  min-width: 0;
-  padding-left: 4px;
-  padding-right: 4px;
-  text-align: center;
-}
+/* ⚠️ 原 `.title-radius-row` / `.corner-icon` / `.radius-input` 三组规则已删除。
+ *
+ * 2026-10-10 chenweihua：圆角改为「左上 / 右上 各占一行」的列表式，
+ * 联动按钮移到「圆角：」那行的复选框右侧。做法参照新综合设计器右面板
+ * （design/views/Editor/CanvasRight/ElementStylePanel/BusinessContainerStylePanel.vue:244-306）——
+ * 它把圆角拆成独立块（矩阵网格 + 联动按钮竖条外挂），强调的是
+ * **「一个控件组独占一块，不与其它控件挤在一行」**。
+ *
+ * 为什么以前会挤：原来一行里放「空 label + 角标 + 输入 + 角标 + 输入 + 按钮」
+ * 共 6 个元素、总宽约 336px，在两列网格里放不下，只能靠 flex-wrap 硬挤 ——
+ * 于是又需要「允许换行」「内层收缩链」「max-width」等一连串补丁，
+ * 且这些补丁互为因果、越改越复杂（注释已累积三轮且互相矛盾）。
+ *
+ * 现在每个值独占一行、行结构与其它字段完全一致，
+ * 圆角输入框直接复用 num-input 基准档（90px），不再需要任何特例样式。
+ */
