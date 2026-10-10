@@ -435,13 +435,19 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
   // 2026-09-14 / 09-15 chenweihua：有效 /design/editor*、/design/preview 偶发 404 的根因——
   // initAuthRoute→resetVueRoutes 会短暂拆掉 constant 里的设计路由，当前 URL 被打成 not-found；
   // 旧逻辑用「path 像设计页 + not-found.meta.constant」误判为可放行，于是停在 404；刷新后路由已装齐就正常。
-  // 这里：命中 not-found 的设计深链必须等路由装回后再 rematch，绝不放行 404。
-  if (isNotFoundRoute && designDeepLinkPath) {
+  //
+  // 20261010-chenweihua：把该修复从「设计页专用」 generalize 到**所有**路径。
+  // 症状：应用内点击任何 URL（如 /okr/checkin/calendar）偶发 404，
+  // 而同一 URL 回车/刷新却正常 —— 因为刷新走的是上面 isInitConstantRoute 分支的
+  // `return location` 重新解析，click 走的是本分支，没有重新解析的机会。
+  // 本仓库里凡是被 resetVueRoutes 拆过的路由都有这个窗口问题，
+  // 按前缀枚举永远枚举不全（下次新增模块又会复发），故一律 rematch。
+  if (isNotFoundRoute) {
     if (!routeStore.isInitAuthRoute) {
       try {
         await ensureAuthRouteInit(routeStore);
       } catch (e) {
-        console.error('[initAuthRoute] design 深链恢复失败:', e);
+        console.error('[initAuthRoute] 深链恢复失败:', e);
         return {
           name: 'login' as RouteKey,
           replace: true,
