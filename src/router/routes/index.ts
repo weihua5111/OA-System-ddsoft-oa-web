@@ -1516,6 +1516,19 @@ const customRoutes: CustomRoute[] = [
  */
 let cachedStaticRoutes: { constantRoutes: ElegantRoute[]; authRoutes: ElegantRoute[] } | null = null;
 
+/**
+ * 🔴 20261010-chenweihua：这些前缀的路由族已在 customRoutes 里**手工注册了带constant: true 的完整版**。
+ *
+ * elegant-router 依据 views/ 目录自动生成的同名版本不带 constant，会被分到 authRoutes；
+ * 而 `handleConstantAndAuthRoutes` 的 routesMap是「先 constantRoutes、后 authRoutes，同名后者覆盖前者」
+ * ⇒ 登录后路由表里留下的是**自动生成版**。若自动生成版比手写版少子路由（如 okr 少 4 条），
+ * 那些路径就会失配落进 not-found，且只在**应用内点击**时暴露（刷新走 isInitConstantRoute
+ * 分支提前 re-resolve，发生在覆盖之前）—— 症状极具迷惑性，务必在新增模块时核对本清单。
+ *
+ * 判据：views/ 下有目录 ⇒ 生成器就会产出同名路由。
+ */
+const CUSTOM_ROUTE_OVERRIDE_PREFIXES = ['studio', 'okr'] as const;
+
 /** create routes when the auth route mode is static */
 export function createStaticRoutes() {
   if (cachedStaticRoutes) {
@@ -1566,20 +1579,24 @@ export function createStaticRoutes() {
     // 排除自动生成的 collab-task 路由（customRoutes 中已手动注册完整版本，且任务详情带 :id? 动态参数，
     //   避免同名重复注册时静态版覆盖动态版导致详情页拿不到 route.params.id）
     if (name === 'collab-task') return false;
-    // 20261010-chenweihua：排除自动生成的 okr 路由族（customRoutes 中已手动注册完整 13 子路由版）。
-    // 根因：自动生成版与自定义版**同名（name: 'okr'）**，而 customRoutes 那份带 constant: true，
-    //   自动生成的那份不带 constant ⇒ 前者进 constantRoutes、后者进 authRoutes；
-    //   而 handleConstantAndAuthRoutes 的 routesMap 是「先 constantRoutes 后 authRoutes」，
-    //   同名后者覆盖前者 ⇒ 登录后路由表里的 /okr 被换成自动生成版。
-    //   自动生成版只有 10 个子路由（缺 objective/detail、key-result/detail、checkin/calendar），
-    //   且 path 与自定义版完全相同 ⇒ 这 4 条路径在登录后失配落进 not-found，
-    //   表现为「应用内点击标题进详情 404、刷新一下又正常」（刷新走 isInitConstantRoute 提前 re-resolve）。
-    if (name === 'okr' || name.startsWith('okr_')) return false;
-    // 排除自动生成的 studio 路由族（customRoutes 中已手动注册为 blank + constant: true 的
-    //   父级与两个子路由；同名会导致同一路径注册两条路由，/studio 出现重复匹配）。
+    // 排除自动生成的 studio / okr 路由族（两者同一类问题：customRoutes 已手动注册了
+    //   带 constant: true 的完整版，自动生成版不带 constant 会落进 authRoutes 同名覆盖它）。
+    //   studio：customRoutes 中已注册为 blank + constant: true 的父级与两个子路由，
+    //   同名会导致同一路径注册两条路由，/studio 出现重复匹配。
     //   20260916-chenweihua：由「只判 name === 'studio'」扩为排除整个前缀 ——
     //   新增 views/studio/editor/ 后自动扫描会生成 studio_editor，只判等号会漏掉它。
-    if (name === 'studio' || name.startsWith('studio_')) return false;
+    //
+    //   okr：20261010-chenweihua，自定义版含 13 个子路由，自动生成版只有 10 个
+    //   （缺 objective/detail、key-result/detail、checkin/calendar），path 完全相同
+    //   ⇒ 登录后这 4 条路径失配落进 not-found，
+    //   表现为「应用内点击 OKR 标题进详情 404、刷新一下又正常」
+    //   （刷新走 isInitConstantRoute 分支提前 re-resolve，发生在覆盖之前）。
+    //
+    //   🔴 用 Set 收敛而非继续加 if：这个回调的圈复杂度已顶到 ESLint 上限 20，
+    //   后续每加一条排除规则都会撞线。新增排除项往 CUSTOM_ROUTE_OVERRIDE_PREFIXES 里加。
+    if (CUSTOM_ROUTE_OVERRIDE_PREFIXES.some(prefix => name === prefix || name.startsWith(`${prefix}_`))) {
+      return false;
+    }
     // 排除 design 路由（由 customRoutes 中的 design-entry 替代）
     if (!name.startsWith('design')) return true;
     if (name.startsWith('design-entry')) return true;
