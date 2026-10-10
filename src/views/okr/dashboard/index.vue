@@ -157,7 +157,12 @@ const currentCycle = computed(() => (cycles.value ?? []).find(c => c.id === stor
       />
     </section>
 
-    <div class="okr-page__grid">
+    <!--
+      20261010-chenweihua 布局重排：
+      左列雷达卡跨 2 行，右侧「达成分布」+「最强/最弱维度」上下堆叠，
+      网格按行对齐后雷达卡高度自然等于右侧两卡之和，无需写死高度。
+    -->
+    <div class="okr-page__grid okr-page__grid--radar">
       <SectionCard
         title="六维达成雷达"
         subtitle="3 个团队 × 6 个维度，目标值 vs 实际值"
@@ -190,22 +195,8 @@ const currentCycle = computed(() => (cycles.value ?? []).find(c => c.id === stor
           </div>
         </div>
       </SectionCard>
-    </div>
 
-    <div class="okr-page__grid okr-page__grid--even">
-      <SectionCard title="维度达成率" subtitle="按达成率排序取前 4 个维度">
-        <div class="okr-page__dimension-list">
-          <div v-for="item in dimensionCards" :key="item.dimensionKey" class="okr-page__dimension">
-            <div class="okr-page__dimension-head">
-              <span>{{ item.label }}</span>
-              <span class="okr-page__dimension-numbers">{{ item.actual }} / {{ item.target }}</span>
-            </div>
-            <KrWeightBar :weight="item.percent" :achievement="item.percent" compact width="100%" />
-          </div>
-        </div>
-      </SectionCard>
-
-      <SectionCard title="最强 / 最弱维度" subtitle="同一份维度数据的两端对照">
+      <SectionCard title="最强 / 最弱维度" subtitle="同一份维度数据的两端对照" class="okr-page__compare-card">
         <div v-if="strongest" class="okr-page__compare">
           <div class="okr-page__compare-item">
             <p class="okr-page__compare-tag okr-page__compare-tag--best">最强维度</p>
@@ -223,26 +214,40 @@ const currentCycle = computed(() => (cycles.value ?? []).find(c => c.id === stor
       </SectionCard>
     </div>
 
-    <SectionCard title="🔴 任务完成 ≠ KR 达成" subtitle="关联任务全部完成但指标未达标，需人工确认后走打卡更新">
-      <NAlert v-if="!redLineItems.length" type="success" :bordered="false">当前没有需要补充指标值的 KR。</NAlert>
-      <ul v-else class="okr-page__redline">
-        <li v-for="item in redLineItems" :key="item.kr.id" class="okr-page__redline-item">
-          <div class="okr-page__redline-main">
-            <span class="okr-page__redline-title">{{ item.kr.title }}</span>
-            <span class="okr-page__redline-desc">
-              关联任务「{{ item.link.taskTitle }}」进度 100%，但指标
-              {{ formatMetricValue(item.kr.currentValue, item.kr.metricType) }} /
-              {{ formatMetricValue(item.kr.targetValue, item.kr.metricType) }}（达成
-              {{ krPercent(item.kr).toFixed(1) }}%）
-            </span>
+    <div class="okr-page__grid okr-page__grid--even">
+      <SectionCard title="维度达成率" subtitle="按达成率排序取前 4 个维度">
+        <div class="okr-page__dimension-list">
+          <div v-for="item in dimensionCards" :key="item.dimensionKey" class="okr-page__dimension">
+            <div class="okr-page__dimension-head">
+              <span>{{ item.label }}</span>
+              <span class="okr-page__dimension-numbers">{{ item.actual }} / {{ item.target }}</span>
+            </div>
+            <KrWeightBar :weight="item.percent" :achievement="item.percent" compact width="100%" />
           </div>
-          <NSpace align="center">
-            <StatusBadge :status="item.kr.status" size="tiny" />
-            <NButton size="small" @click="goKr">去更新指标值</NButton>
-          </NSpace>
-        </li>
-      </ul>
-    </SectionCard>
+        </div>
+      </SectionCard>
+
+      <SectionCard title="🔴 任务完成 ≠ KR 达成" subtitle="关联任务全部完成但指标未达标，需人工确认后走打卡更新">
+        <NAlert v-if="!redLineItems.length" type="success" :bordered="false">当前没有需要补充指标值的 KR。</NAlert>
+        <ul v-else class="okr-page__redline">
+          <li v-for="item in redLineItems" :key="item.kr.id" class="okr-page__redline-item">
+            <div class="okr-page__redline-main">
+              <span class="okr-page__redline-title">{{ item.kr.title }}</span>
+              <span class="okr-page__redline-desc">
+                关联任务「{{ item.link.taskTitle }}」进度 100%，但指标
+                {{ formatMetricValue(item.kr.currentValue, item.kr.metricType) }} /
+                {{ formatMetricValue(item.kr.targetValue, item.kr.metricType) }}（达成
+                {{ krPercent(item.kr).toFixed(1) }}%）
+              </span>
+            </div>
+            <NSpace align="center">
+              <StatusBadge :status="item.kr.status" size="tiny" />
+              <NButton size="small" @click="goKr">去更新指标值</NButton>
+            </NSpace>
+          </li>
+        </ul>
+      </SectionCard>
+    </div>
 
     <SectionCard title="组织对齐概览" subtitle="公司 → 部门 → 团队 自上而下层层分解">
       <div class="okr-page__roots">
@@ -321,6 +326,39 @@ const currentCycle = computed(() => (cycles.value ?? []).find(c => c.id === stor
 
 .okr-page__grid--even {
   grid-template-columns: 1fr 1fr;
+}
+
+/*
+ * 雷达卡跨 2 行：左侧雷达图与右侧「达成分布 + 最强/最弱」两张卡对齐。
+ * 网格行高由右侧两张卡的内容决定，雷达卡作为跨行项被拉伸，
+ * 高度自然等于两卡之和 + 行间距 —— 不需要写死 height。
+ */
+.okr-page__grid--radar {
+  grid-template-columns: 5fr 3fr;
+  grid-template-rows: auto auto;
+  align-items: stretch;
+}
+
+.okr-page__grid--radar > .okr-page__radar {
+  grid-row: 1 / span 2;
+  /* 跨行项默认居中，需改为顶部对齐让内容紧贴标题栏 */
+  align-self: start;
+}
+
+/* 雷达卡跨两行后内部留白会偏大，收紧一下并让图垂直居中。
+   SectionCard 的 body 带它自己的 scoped 属性，故用 :deep() 才能命中。 */
+.okr-page__radar :deep(.okr-section-card__body) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+}
+
+/* 红线卡收进半宽列后，条目改为纵向堆叠，避免标题与按钮互相挤压 */
+.okr-page__redline-item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--okr-space-field);
 }
 
 /* 雷达卡内容：限宽居中，避免 svg 撑满整卡 */
@@ -473,8 +511,18 @@ const currentCycle = computed(() => (cycles.value ?? []).find(c => c.id === stor
 /* 窄屏：两列网格降为单列，雷达图限宽随之放开到容器宽度 */
 @media (max-width: 1100px) {
   .okr-page__grid,
-  .okr-page__grid--even {
+  .okr-page__grid--even,
+  .okr-page__grid--radar {
     grid-template-columns: 1fr;
+  }
+
+  /* 单列下不再跨行，否则雷达卡会被拉到两倍高 */
+  .okr-page__grid--radar > .okr-page__radar {
+    grid-row: auto;
+  }
+
+  .okr-page__radar :deep(.okr-section-card__body) {
+    min-height: 0;
   }
 
   .okr-page__header {
