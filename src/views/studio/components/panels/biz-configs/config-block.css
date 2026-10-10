@@ -811,31 +811,48 @@
 
 /* 铁律③：行内单选组 inline-flex，不摊满整行
  * （naive-ui 的 .n-radio-group 是 inline-block，进 flex 父容器后会被拉伸） */
+/* 🔴 2026-10-10 chenweihua 第二轮修正：单选组「左对齐 + 等距」
+ *
+ * 用户参照【颜色】行（「默认  自定义」两个选项紧贴居左）反馈：
+ * 「文字样式：」「图标：」「打开方式：」这几行仍不够左、且选项间距不一致。
+ *
+ * ── 已核对 naive-ui 2.45.3 源码（es/radio/src/styles/*.cssr.mjs）的事实：
+ *   ① `.n-radio-group` 只有 `display: inline-block`，**没有 justify-content**；
+ *   ② `.n-radio` 是 `display: inline-flex; align-items: flex-start`，
+ *      **既没有 gap、也没有 margin-right**
+ *      —— 所以选项之间的间距完全由 n-radio 自身的外边距（=0）决定，
+ *      即默认是「紧贴」，要出间距必须由我们显式给。
+ *   ③ `.n-radio__label` 的 `word-break` 会让长文本（如「新浏览器窗口」）
+ *      与短文本（如「默认」）看起来间距不一 —— 这是「参差」的另一半原因。
+ *
+ * ── 修法（两条都要，缺一不可）：
+ *   ① 组用 `justify-content: flex-start` + `width: max-content`
+ *      ⇒ 整组按内容宽、从行首依次排列，绝不摊满或居中；
+ *   ② 组内每个 `.n-radio` 给 `margin-right: 18px`、最后一个清零，
+ *      让「默认 / 隐藏 / 自定义」这种 3 选项的间距与【颜色】行的
+ *      2 选项观感一致（等距，而不是全靠文字长度自然排列）。
+ *   ⚠️ 均带 !important：naive-ui 主题以更高优先级注入，需兜底。
+ */
 .config-row > .n-radio-group {
   display: inline-flex !important;
   flex: 0 0 auto !important;
-  width: auto !important;
+  width: max-content !important;
   max-width: 100%;
   align-items: center;
-  /* 2026-10-10 chenweihua：单选值居左（用户截图反馈「设置方式」那行
-   * 的「统一设置 / 分别设置」被推到中间，与上方「图标」的「默认/隐藏/自定义」不齐）。
-   *
-   * 根因：naive-ui 的 `.n-radio-group` 内部是 `display:flex`，某些主题给它
-   * `justify-content: space-between`（或 radio 自身 `margin: auto`）——
-   * 于是**选项越少，每个选项分到的空间越大**：3 个选项时看起来正常（间距小），
-   * 2 个选项时两个 radio 各撑一半，看起来就是「值居中」。
-   *
-   * 修法：显式把组内 radio 的 justify-content 设为 flex-start，
-   * 让每个选项「文字紧跟圆点、彼此紧贴」，从组左侧依次排列。
-   * ⚠️ 需`!important` 兜底 —— naive-ui 主题会用更高优先级规则覆盖。 */
   justify-content: flex-start !important;
 }
 .config-row > .n-radio-group .n-radio {
+  display: inline-flex !important;
   flex: 0 0 auto !important;
-  margin-right: 0 !important;
-  /* 组内每个 radio 内部也不要用 space-between，否则圆点与文字会被分开 */
+  align-items: center;
+  margin-right: 18px !important;
+  /* 组内每个 radio 内部也左对齐，否则圆点与文字会被分开 */
   justify-content: flex-start !important;
   text-align: left;
+}
+/* 末项不撑多余空白（否则整组会多出一个选项宽度的空隙，看起来没贴齐） */
+.config-row > .n-radio-group .n-radio:last-child {
+  margin-right: 0 !important;
 }
 
 /* ---------- 兜底：非 .config-row 的自造行容器同样收口 ----------
@@ -881,10 +898,22 @@
 .ctrl-inline > .n-radio-group {
   display: inline-flex !important;
   flex: 0 0 auto !important;
-  width: auto !important;
+  width: max-content !important;
   max-width: 100%;
   align-items: center;
   justify-content: flex-start !important;
+}
+.bcfg-row > .n-radio-group .n-radio,
+.field > .n-radio-group .n-radio,
+.ctrl > .n-radio-group .n-radio,
+.ctrl-inline > .n-radio-group .n-radio {
+  margin-right: 18px !important;
+}
+.bcfg-row > .n-radio-group .n-radio:last-child,
+.field > .n-radio-group .n-radio:last-child,
+.ctrl > .n-radio-group .n-radio:last-child,
+.ctrl-inline > .n-radio-group .n-radio:last-child {
+  margin-right: 0 !important;
 }
 
 
