@@ -82,6 +82,22 @@
   width: 84px;
   flex: 0 0 84px;
   min-width: 84px;
+  /* 2026-10-10 chenweihua：改为**右对齐**。
+   * 用户要求「高度:/背景:/图标:/边框:/圆角:/阴影:/字体:/对齐:/类型:/背景颜色:/
+   * 图片:/设置方式/样式:/颜色:/偏移:/模糊: 全居右、右边垂直对齐」。
+   *
+   * 为什么右对齐能达成「右边垂直对齐」：
+   *   label 列宽固定 84px，文字右对齐后**所有冒号都落在同一条 x=84px 的竖线上**，
+   *   而左对齐时「高度：」(2字) 与「背景颜色：」(4字) 的右边缘相差约 26px，
+   *   这正是截图里参差的来源。
+   *
+   * 附带好处：右对齐后视觉重心一致，中文标签列看起来更整齐，
+   *   且缩进层级的左缩进（padding-left）不会让文字看起来"飘"。
+   *
+   * ⚠️ min-width 必须同步为 84px（不能只写 width）：
+   *    flex 容器里 `width` 可被内容撑开，只有 min-width 才是下限保证。
+   */
+  text-align: right;
 }
 
 /* 让所有行都横跨整个网格宽度，行内再用 flex 排 label + 控件 */
@@ -116,16 +132,22 @@
  *    缩进行是**嵌套**在父行内部的（「标题文字 > 自定义 > 字号」），
  *    不是根容器的直接子元素。
  */
+/* ⚠️ 这里必须用 text-indent 而不是 padding-left：
+ *   label 列已固定 84px 且改右对齐，若缩进层还用 padding-left:16px，
+ *   缩进行的可用文字宽 = 84 − 16 = 68px，
+ *   装不下 5 个汉字的「背景颜色：」（13px 字体约 78px）⇒ 溢出框外。
+ *   text-indent 只偏移**首行文字**的视觉起点，盒子可用宽度不变，
+ *   既保留层级感，又不挤压文字 —— 右对齐时它正好表现为"文字整体左移一点"。 */
 .title-config--single .config-row.indent .config-label {
-  padding-left: 16px;
+  text-indent: 16px;
 }
 .title-config--single .config-row.indent-2 .config-label {
-  padding-left: 32px;
+  text-indent: 32px;
 }
 /* 兜底：若将来用到 indent-3（48px），文字区只剩 36px 会折行，
  * 此时退回 32px 的视觉缩进，保证标签永不变竖排。 */
 .title-config--single .config-row.indent-3 .config-label {
-  padding-left: 32px;
+  text-indent: 32px;
 }
 /* 保留旧类名以兼容可能存在的直接引用（不再产生位移） */
 .title-config--single .config-row.indent,
@@ -258,10 +280,6 @@
  *
  * ⚠️ 用后代选择器（缩进行可能嵌套在父行内部），不能用 `>`。
  */
-.config-row.indent > .config-label,
-.config-row .config-label:is(.indent, .indent-2, .indent-3) {
-  padding-left: 0;
-}
 .config-row.indent {
   padding-left: 0;
 }
@@ -273,13 +291,19 @@
 }
 /* label 侧的真实缩进量（按层级递进） */
 .config-row.indent > .config-label {
-  padding-left: 16px;
+  /* 右对齐下列宽固定，用 text-indent 做视觉缩进：不减少可用文字宽度，
+     避免 5 字标签溢出框外（详见 title-config--single 处的说明）。 */
+  text-indent: 16px;
 }
 .config-row.indent-2 > .config-label {
-  padding-left: 32px;
+  /* 右对齐下列宽固定，用 text-indent 做视觉缩进：不减少可用文字宽度，
+     避免 5 字标签溢出框外（详见 title-config--single 处的说明）。 */
+  text-indent: 32px;
 }
 .config-row.indent-3 > .config-label {
-  padding-left: 32px;
+  /* 右对齐下列宽固定，用 text-indent 做视觉缩进：不减少可用文字宽度，
+     避免 5 字标签溢出框外（详见 title-config--single 处的说明）。 */
+  text-indent: 32px;
 }
 
 .flex-1 {
