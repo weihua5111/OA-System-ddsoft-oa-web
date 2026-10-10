@@ -3513,17 +3513,29 @@ function onListSubEnter(index: number) {
 </template>
 
 <style scoped>
-/* 20261006-chenweihua：业务容器悬停工具条 */
+/* 20261006-chenweihua：业务容器悬停工具条
+ * 2026-10-10 chenweihua：改走设计令牌（--st-*）——原先是 #fff/#e0e0e0/#333 硬编码，
+ *   深色主题下会浮出一块白板，且与工具栏/状态栏的圆角、阴影、字号都对不上。
+ *   现与 .studio-cheat-sheet__panel 同一套外观语言（底色 --st-bg + 强边框 + 弹层阴影）。
+ *
+ * 注意：此处**不是** naive-ui 浮层，不走 .v-binder-follower-* 那套，
+ *   层级只需压过画布节点自身（节点 z-index 最高 ~1000+），9999 已足够，
+ *   且必须低于 BizConfigDialog 所在的 .studio-cheat-sheet（12000）。
+ */
 .studio-node__biz-toolbar {
   position: absolute;
-  top: -32px;
+  /* 悬到节点盒外上方：用 top 负值而非 bottom，配合节点 class `is-biz-toolbar-open`
+     解除 paint containment，否则会被节点自身裁掉。 */
+  top: -30px;
   right: 0;
   display: none;
-  align-items: center;
-  background: #fff;
-  border: 1px solid #e0e0e0;
-  border-radius: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  align-items: stretch;
+  height: 24px;
+  overflow: hidden;
+  background: var(--st-bg);
+  border: 1px solid var(--st-border-strong);
+  border-radius: var(--studio-radius-sm);
+  box-shadow: var(--st-shadow-pop);
   z-index: 9999;
   user-select: none;
   pointer-events: auto;
@@ -3531,25 +3543,39 @@ function onListSubEnter(index: number) {
 .studio-node__biz-toolbar.is-visible {
   display: flex;
 }
+
 .studio-node__biz-btn {
-  padding: 6px 12px;
-  font-size: 12px;
-  color: #333;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 10px;
+  font-family: var(--st-font);
+  font-size: var(--st-font-size-sm);
+  line-height: 1;
+  color: var(--st-text);
   background: none;
   border: none;
-  border-right: 1px solid #e0e0e0;
+  border-right: 1px solid var(--st-border);
   cursor: pointer;
   white-space: nowrap;
   outline: none;
+  transition:
+    background-color var(--st-motion-fast),
+    color var(--st-motion-fast);
 }
 .studio-node__biz-btn:last-child {
   border-right: none;
 }
 .studio-node__biz-btn:hover {
-  background: #f5f5f5;
+  background: var(--st-bg-hover);
 }
+.studio-node__biz-btn:focus-visible {
+  outline: 2px solid var(--st-accent);
+  outline-offset: -2px;
+}
+/* 删除是唯一的破坏性操作：hover 用警示色弱底，与「设置/标题」拉开语义 */
 .studio-node__biz-btn.is-danger:hover {
-  background: #fee2e2;
-  color: #dc2626;
+  background: rgba(242, 72, 34, 0.12);
+  color: var(--st-danger);
 }
 </style>

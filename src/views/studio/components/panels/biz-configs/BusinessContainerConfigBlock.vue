@@ -86,6 +86,7 @@ function onSubCommit(patch: Record<string, unknown>) {
         <span>{{ item.label }}</span>
       </div>
     </div>
+    <!-- 分隔线由 .bcfg-bc__types 的 border-right 提供（config-block.css），不在此画 -->
     <div class="bcfg-bc__config">
       <PageConfigBlock v-if="contentType === 'page'" :config="subConfig" @commit="onSubCommit" />
       <MenuConfigBlock v-else-if="contentType === 'menu'" :config="subConfig" @commit="onSubCommit" />
@@ -99,43 +100,10 @@ function onSubCommit(patch: Record<string, unknown>) {
 </template>
 
 <style scoped>
-/* 20261009-chenweihua：布局复刻 design SettingsContent（左 120px 类型列表 + 右侧配置区） */
-.bcfg-bc {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.bcfg-bc__types {
-  width: 120px;
-  flex-shrink: 0;
-  padding-right: 16px;
-  border-right: 1px solid var(--st-border, #e0e0e0);
-}
-
-.bcfg-bc__type {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  font-size: 14px;
-  color: var(--st-text, #333);
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.bcfg-bc__type:hover {
-  background-color: var(--st-bg-hover, #f5f7fa);
-}
-
-.bcfg-bc__type.is-active {
-  background-color: var(--st-accent-weak, #ecf5ff);
-  color: var(--st-accent, #2563eb);
-}
-
-.bcfg-bc__config {
-  flex: 1;
-  min-width: 0;
-}
+/* 2026-10-10 chenweihua
+ * .bcfg-bc* 的两栏骨架统一在 biz-configs/config-block.css 里定义（唯一真源）。
+ * 组件 scoped 里再定义同名类会生成 [data-v-x] 属性选择器、优先级天然高于全局，
+ * 会静默打散分栏且「改全局毫无反应」——铁律见 config-block.css 文首。
+ * 这里刻意留空。
+ */
 </style>

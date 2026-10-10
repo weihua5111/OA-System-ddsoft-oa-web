@@ -6,7 +6,7 @@
   保留 script 逻辑、emit commit 契约与 filters 空态自动补行行为。
 -->
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { NButton, NColorPicker, NInputNumber, NSelect, NSwitch } from 'naive-ui';
 import type { BusinessComponentConfig } from '../../../types/business';
 
@@ -54,26 +54,45 @@ type ArticleListLike = {
 
 const cfg = () => props.config as unknown as ArticleListLike;
 
-const filters = ref<FilterRow[]>(structuredClone(cfg().filters ?? []));
-const showDivider = ref(cfg().showDivider ?? true);
-const dividerStyle = ref(cfg().dividerStyle ?? 'dashed');
-const dividerColor = ref(cfg().dividerColor ?? '#f0f0f0');
-const dividerWidth = ref(cfg().dividerWidth ?? 1);
-const pageSize = ref(cfg().pageSize ?? 10);
-
-/** 初始化无筛选时自动补一行（与 design 一致） */
-if (filters.value.length === 0) {
-  filters.value.push({ id: genId() });
-  emit('commit', { filters: structuredClone(filters.value) });
+/**
+ * 2026-10-10 chenweihua
+ * 统一读入：config 可能为 undefined（业务容器切类型时子桶为空），
+ * 必须做防御，否则渲染期 `filters.length` 会抛 undefined。
+ */
+function readFilters(raw: unknown): FilterRow[] {
+  return Array.isArray(raw) ? (structuredClone(raw) as FilterRow[]) : [];
 }
 
+const filters = ref<FilterRow[]>(readFilters(cfg()?.filters));
+const showDivider = ref(cfg()?.showDivider ?? true);
+const dividerStyle = ref(cfg()?.dividerStyle ?? 'dashed');
+const dividerColor = ref(cfg()?.dividerColor ?? '#f0f0f0');
+const dividerWidth = ref(cfg()?.dividerWidth ?? 1);
+const pageSize = ref(cfg()?.pageSize ?? 10);
+
+/**
+ * 初始化无筛选时自动补一行（与 design 一致）。
+ *
+ * ⚠️ 必须在 onMounted 里做，不能在 setup 顶层 emit：
+ * 本块被「业务容器」复用时，setup 期间 emit('commit') 会同步写回 store
+ * （BizSpecificPanel → setNodeProps）→ 触发父级重渲染 → 子块在自身渲染未完成时
+ * 被再次渲染，读到尚未初始化的 filters，报
+ * `Cannot read properties of undefined (reading 'length')`（2026-10-10 线上截图）。
+ */
+onMounted(() => {
+  if (filters.value.length === 0) {
+    filters.value.push({ id: genId() });
+    commit({ filters: structuredClone(filters.value) });
+  }
+});
+
 watch(cfg, val => {
-  filters.value = structuredClone(val.filters ?? []);
-  showDivider.value = val.showDivider ?? true;
-  dividerStyle.value = val.dividerStyle ?? 'dashed';
-  dividerColor.value = val.dividerColor ?? '#f0f0f0';
-  dividerWidth.value = val.dividerWidth ?? 1;
-  pageSize.value = val.pageSize ?? 10;
+  filters.value = readFilters(val?.filters);
+  showDivider.value = val?.showDivider ?? true;
+  dividerStyle.value = val?.dividerStyle ?? 'dashed';
+  dividerColor.value = val?.dividerColor ?? '#f0f0f0';
+  dividerWidth.value = val?.dividerWidth ?? 1;
+  pageSize.value = val?.pageSize ?? 10;
   if (filters.value.length === 0) {
     filters.value.push({ id: genId() });
     commit({ filters: structuredClone(filters.value) });
@@ -143,13 +162,13 @@ const typeOptions = TYPE_LIST.map(t => ({ label: t.name, value: t.id }));
       <span class="config-label">筛选条件：</span>
       <div class="flex-1">
         <!-- 空态兜底 -->
-        <div v-if="filters.length === 0" class="filter-row">
+        <div v-if="!filters || filters.length === 0" class="filter-row">
           <NSelect placeholder="选择栏目" disabled class="filter-select" />
           <NSelect placeholder="选择类型" disabled class="filter-select" />
           <NButton type="primary" size="small" circle @click="addFilter">+</NButton>
         </div>
         <!-- 数据行 -->
-        <div v-for="(f, i) in filters" :key="f.id" class="filter-row">
+        <div v-for="(f, i) in filters || []" :key="f.id" class="filter-row">
           <NSelect
             :value="f.columnId ?? null"
             :options="columnOptions"
@@ -168,7 +187,9 @@ const typeOptions = TYPE_LIST.map(t => ({ label: t.name, value: t.id }));
             class="filter-select"
             @update:value="val => onFilterChange(i, 'typeId', val)"
           />
-          <NButton v-if="i === filters.length - 1" type="primary" size="small" circle @click="addFilter">+</NButton>
+          <NButton v-if="i === (filters?.length ?? 0) - 1" type="primary" size="small" circle @click="addFilter">
+            +
+          </NButton>
           <NButton v-else type="error" size="small" circle @click="removeFilter(i)">−</NButton>
         </div>
       </div>

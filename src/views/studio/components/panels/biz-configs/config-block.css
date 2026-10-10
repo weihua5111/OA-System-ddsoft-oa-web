@@ -359,3 +359,90 @@
   font-size: 12px;
   color: #6b7280;
 }
+
+/* ================= 业务容器「设置」两栏骨架（.bcfg-bc） =================
+ * 2026-10-10 chenweihua
+ *
+ * 业务容器设置 = 左「内容类型」列表（页面/菜单/轮播图/应用/文件夹/文章列表/搜索）
+ *             + 右「该类型的配置区」。
+ *
+ * 与三个根容器（.title-config / .config-panel / .config-stack）的关系：
+ *   .bcfg-bc__config 里挂的仍是各类型自己的 ConfigBlock —— 也就是说右侧
+ *   可能是 A（PageConfigBlock 用 .config-row）、也可能是 C（ArticleList 用 .config-stack）。
+ *   因此这里**只负责「分栏」本身**，右栏内部布局照旧交给那三个根容器，不重复定义。
+ *
+ * 唯一需要本文件兜底的一处：B 型块（MenuConfigBlock）在容器里是**裸用 `config-stack`
+ * 且位于 `.bcfg-bc__config` 之内**，它自己的 padding 叠加分栏 padding 会显胖，
+ * 统一在下面 .bcfg-bc__config 里清零（只清零，不改布局）。
+ *
+ * ⚠️ 铁律同文首：本块样式只在**本文件**定义一份，
+ *    组件 `<style scoped>` 里不得再出现 `.bcfg-bc*`（scoped 优先级更高，会静默打散分栏）。
+ */
+.bcfg-bc {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+/* 左栏：固定 120px（对齐旧设计器），右侧 1px 分隔线与内容区拉开层次 */
+.bcfg-bc__types {
+  flex: 0 0 120px;
+  width: 120px;
+  padding-right: 12px;
+  border-right: 1px solid var(--st-border);
+  box-sizing: border-box;
+}
+
+/* 单个内容类型条目：一行「勾选框 + 名称」，选中态用主题色弱化底 */
+.bcfg-bc__type {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--st-text);
+  border-radius: var(--studio-radius-sm);
+  cursor: pointer;
+  transition: background-color var(--st-motion-fast);
+  outline: none;
+}
+
+.bcfg-bc__type:hover {
+  background-color: var(--st-bg-hover);
+}
+
+.bcfg-bc__type:focus-visible {
+  outline: 2px solid var(--st-accent);
+  outline-offset: 1px;
+}
+
+.bcfg-bc__type.is-active {
+  background-color: var(--st-accent-weak);
+  color: var(--st-accent);
+}
+
+/* 名称不允许换行：7 个类型标签都短，换行说明左栏被挤窄了，那是回归信号 */
+.bcfg-bc__type > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 右栏：吃掉剩余宽度。min-width:0 让内部的表格/输入框能正常收缩而不撑破分栏 */
+.bcfg-bc__config {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 右栏顶部对齐：各 ConfigBlock 自带 8px 纵向 padding，分栏本身不再加，
+   否则「左栏首项」与「右栏首行」的基线会差 8px（视觉上右栏像往下掉了一格）。 */
+.bcfg-bc__config > :first-child {
+  margin-top: 0;
+}
+
+/* 嵌套在右栏里的 stack 容器去掉自身纵向 padding（分栏已提供留白） */
+.bcfg-bc__config .config-stack {
+  padding-top: 0;
+}
