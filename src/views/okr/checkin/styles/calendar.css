@@ -1,0 +1,364 @@
+.okr-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-gap);
+  padding: var(--okr-space-page);
+  font-family: var(--okr-font-family);
+  background: var(--okr-bg);
+  min-height: 100%;
+}
+
+.okr-page__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--okr-space-gap);
+}
+
+.okr-page__title {
+  margin: 0;
+  font-size: var(--okr-font-page-title-size);
+  line-height: var(--okr-font-page-title-line);
+  font-weight: var(--okr-font-page-title-weight);
+  color: var(--okr-text);
+}
+
+.okr-page__desc {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--okr-space-gap);
+}
+
+.okr-page__grid {
+  display: grid;
+  grid-template-columns: 3fr 1fr;
+  gap: var(--okr-space-gap);
+  align-items: start;
+}
+
+.okr-page__weekdays,
+.okr-page__grid-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--okr-border);
+  border: 1px solid var(--okr-border);
+  border-radius: var(--okr-radius-control);
+  overflow: hidden;
+}
+
+.okr-page__weekdays {
+  background: var(--okr-surface-muted);
+  margin-bottom: var(--okr-space-field);
+  padding: 6px 0;
+}
+
+.okr-page__weekdays span {
+  text-align: center;
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__cell {
+  position: relative;
+  min-height: 84px;
+  padding: 6px;
+  background: var(--okr-surface);
+  cursor: pointer;
+  /* 20261010-chenweihua:日历格是高频点击目标，必须给出 hover 反馈，
+     否则用户不知道点下去打开的是哪一天 */
+  transition: background-color 0.15s ease;
+}
+
+.okr-page__cell:not(.okr-page__cell--blank):hover {
+  background: var(--okr-primary-subtle);
+  box-shadow: inset 0 0 0 1px var(--okr-primary);
+}
+
+.okr-page__cell--blank {
+  background: var(--okr-surface-muted);
+  cursor: default;
+}
+
+.okr-page__cell--weekend {
+  background: var(--okr-surface-muted);
+}
+
+.okr-page__cell--today {
+  background: var(--okr-primary-subtle);
+}
+
+/* 有打卡的日期：左侧留一条主色边条，与「漏打卡」的虚线点形成明确二分 */
+.okr-page__cell--hit::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--okr-success);
+}
+
+/** 当日打卡条数：常驻文字，弥补 8px 圆点读不出数量的缺口 */
+.okr-page__cell-count {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font-size: var(--okr-font-micro-size);
+  line-height: var(--okr-font-micro-line);
+  color: var(--okr-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.okr-page__cell-date {
+  font-size: 12px;
+  color: var(--okr-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.okr-page__cell-date--today {
+  color: var(--okr-primary);
+  font-weight: 600;
+}
+
+.okr-page__dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.okr-page__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.okr-page__dot-missed {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px dashed var(--okr-info);
+}
+
+.okr-page__dot-more {
+  font-size: 10px;
+  color: var(--okr-text-tertiary);
+  line-height: 8px;
+}
+
+.okr-page__week-list {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--okr-space-field);
+}
+
+.okr-page__week-head {
+  margin: 0 0 var(--okr-space-field);
+  font-size: 12px;
+  color: var(--okr-text-secondary);
+  font-weight: 500;
+}
+
+.okr-page__week-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.okr-page__week-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--okr-border);
+  border-radius: var(--okr-radius-control);
+}
+
+.okr-page__week-kr {
+  font-size: 12px;
+  color: var(--okr-text);
+}
+
+.okr-page__week-value {
+  font-size: 12px;
+  color: var(--okr-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.okr-page__week-empty {
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--okr-space-inline);
+}
+
+.okr-page__legend-note {
+  display: flex;
+  align-items: center;
+  gap: var(--okr-space-inline);
+  margin: var(--okr-space-field) 0 0;
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__legend-title {
+  margin: 0 0 var(--okr-space-field);
+  font-size: 13px;
+  color: var(--okr-text-secondary);
+}
+
+.okr-page__drawer-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.okr-page__drawer-item {
+  padding: 12px;
+  border: 1px solid var(--okr-border);
+  border-radius: var(--okr-radius-control);
+}
+
+.okr-page__drawer-title {
+  margin: 0;
+  font-size: 14px;
+  color: var(--okr-text);
+}
+
+.okr-page__drawer-meta {
+  margin: 4px 0;
+  font-size: 12px;
+  color: var(--okr-text-secondary);
+}
+
+.okr-page__drawer-note {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
+}
+
+/* ============ 筛选列表 ============ */
+
+/* 标题行与快捷操作同一基线，右侧「全选/仅看有打卡的」不会把标题挤歪 */
+.okr-page__filter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--okr-space-field);
+  margin-bottom: var(--okr-space-field);
+}
+
+.okr-page__filter-head .okr-page__legend-title {
+  margin: 0;
+}
+
+.okr-page__filter-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-inline);
+  max-height: 420px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.okr-page__filter-item {
+  display: flex;
+  align-items: center;
+  gap: var(--okr-space-field);
+  padding: 6px var(--okr-space-field);
+  border: 1px solid var(--okr-border);
+  border-radius: var(--okr-radius-control);
+  background: var(--okr-surface);
+  transition:
+    opacity 0.15s ease,
+    border-color 0.15s ease;
+}
+
+/* 未勾选的条目降低不透明度：保留在列表里（方便重新勾回），但视觉上退到背景 */
+.okr-page__filter-item--off {
+  opacity: 0.5;
+  border-color: var(--okr-border);
+}
+
+.okr-page__filter-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--okr-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.okr-page__filter-count {
+  flex: none;
+  font-size: var(--okr-font-micro-size);
+  line-height: var(--okr-font-micro-line);
+  color: var(--okr-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * 响应式：3fr/1fr 在 1280 以下会把日历压到格子放不下圆点+条数，
+ * 直接单列堆叠让日历保持完整宽度（宁可纵向长也不要横向挤压）。
+ */
+@media (max-width: 1280px) {
+  .okr-page__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .okr-page__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .okr-page__cell {
+    min-height: 72px;
+  }
+}
+
+@media (max-width: 768px) {
+  .okr-page {
+    padding: var(--okr-space-gap);
+  }
+
+  .okr-page__header {
+    flex-direction: column;
+  }
+
+  .okr-page__stats {
+    grid-template-columns: 1fr;
+  }
+
+  /* 周视图 7 列在窄屏必然挤爆，改单列纵向排列 */
+  .okr-page__week-list {
+    grid-template-columns: 1fr;
+  }
+
+  .okr-page__cell {
+    min-height: 60px;
+    padding: 4px;
+  }
+
+  /* 条数文字在窄屏放不下，交给悬停提示 */
+  .okr-page__cell-count {
+    display: none;
+  }
+}

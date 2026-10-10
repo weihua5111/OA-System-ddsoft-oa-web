@@ -25,6 +25,7 @@ import AchievementBar from '@/views/okr/components/AchievementBar.vue';
 import ProgressRing from '@/views/okr/components/ProgressRing.vue';
 import KrWeightBar from '@/views/okr/components/KrWeightBar.vue';
 import StatusBadge from '@/views/okr/components/StatusBadge.vue';
+import OkrTitleLink from '@/views/okr/components/OkrTitleLink.vue';
 import { useOkrPage } from '@/views/okr/composables/useOkrPage';
 import { calcProgress } from '@/views/okr/utils/score';
 import { formatMetricValue } from '@/views/okr/utils/format';
@@ -232,7 +233,7 @@ const currentCycle = computed(() => (cycles.value ?? []).find(c => c.id === stor
         <ul v-else class="okr-page__redline">
           <li v-for="item in redLineItems" :key="item.kr.id" class="okr-page__redline-item">
             <div class="okr-page__redline-main">
-              <span class="okr-page__redline-title">{{ item.kr.title }}</span>
+              <OkrTitleLink :id="item.kr.id" :label="item.kr.title" type="kr" link-class="okr-page__redline-title" />
               <span class="okr-page__redline-desc">
                 关联任务「{{ item.link.taskTitle }}」进度 100%，但指标
                 {{ formatMetricValue(item.kr.currentValue, item.kr.metricType) }} /
@@ -252,7 +253,7 @@ const currentCycle = computed(() => (cycles.value ?? []).find(c => c.id === stor
     <SectionCard title="组织对齐概览" subtitle="公司 → 部门 → 团队 自上而下层层分解">
       <div class="okr-page__roots">
         <div v-for="root in rootObjectives" :key="root.id" class="okr-page__root">
-          <p class="okr-page__root-title">{{ root.title }}</p>
+          <OkrTitleLink :id="root.id" :label="root.title" link-class="okr-page__root-title" />
           <p class="okr-page__root-meta">负责人 {{ root.ownerName }} · 下级目标 {{ root.children.length }} 个</p>
         </div>
         <NEmpty v-if="!rootObjectives.length" description="暂无对齐数据" size="small" />

@@ -1,0 +1,207 @@
+.okr-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-gap);
+  padding: var(--okr-space-page);
+  font-family: var(--okr-font-family);
+  background: var(--okr-bg);
+  min-height: 100%;
+}
+
+.okr-page__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--okr-space-gap);
+}
+
+.okr-page__title {
+  margin: 0;
+  font-size: var(--okr-font-page-title-size);
+  line-height: var(--okr-font-page-title-line);
+  font-weight: var(--okr-font-page-title-weight);
+  color: var(--okr-text);
+}
+
+.okr-page__desc {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__rules {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--okr-space-field);
+}
+
+.okr-page__rule {
+  padding: 12px var(--okr-space-gap);
+  border-radius: var(--okr-radius-control);
+}
+
+.okr-page__rule--danger {
+  background: var(--okr-danger-subtle);
+}
+
+.okr-page__rule--muted {
+  background: var(--okr-surface-muted);
+}
+
+.okr-page__rule--success {
+  background: var(--okr-success-subtle);
+}
+
+.okr-page__rule--deep {
+  background: var(--okr-primary-subtle);
+}
+
+.okr-page__rule-range {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--okr-text);
+}
+
+.okr-page__rule-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--okr-text-secondary);
+}
+
+.okr-page__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--okr-space-gap);
+}
+
+.okr-page__trend {
+  position: relative;
+}
+
+.okr-page__trend-chart {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  width: 120px;
+  height: 32px;
+}
+
+.okr-page__group {
+  margin-bottom: var(--okr-space-section);
+}
+
+.okr-page__group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--okr-space-gap);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--okr-border);
+}
+
+.okr-page__group-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--okr-text);
+}
+
+.okr-page__group-meta {
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__group-score {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--okr-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.okr-page__group-zone {
+  padding: 2px 8px;
+  font-size: 12px;
+  border-radius: var(--okr-radius-badge);
+  white-space: nowrap;
+}
+
+.okr-page__group-zone--danger {
+  background: var(--okr-danger-subtle);
+  color: var(--okr-danger);
+}
+
+.okr-page__group-zone--muted {
+  background: var(--okr-info-subtle);
+  color: var(--okr-text-secondary);
+}
+
+.okr-page__group-zone--success {
+  background: var(--okr-success-subtle);
+  color: var(--okr-success);
+}
+
+.okr-page__group-zone--deep {
+  background: var(--okr-primary-subtle);
+  color: var(--okr-primary);
+}
+
+.okr-page__readonly {
+  color: var(--okr-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.okr-page__up {
+  color: var(--okr-success);
+  font-weight: 500;
+}
+
+.okr-page__down {
+  color: var(--okr-danger);
+  font-weight: 500;
+}
+
+.okr-page__teams {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.okr-page__team {
+  display: grid;
+  grid-template-columns: 100px 1fr 60px 140px;
+  align-items: center;
+  gap: var(--okr-space-gap);
+}
+
+.okr-page__team-name {
+  font-size: 13px;
+  color: var(--okr-text);
+}
+
+.okr-page__team-bar {
+  height: 10px;
+  border-radius: var(--okr-radius-pill);
+  background: var(--okr-surface-muted);
+  overflow: hidden;
+}
+
+.okr-page__team-fill {
+  height: 100%;
+  border-radius: var(--okr-radius-pill);
+}
+
+.okr-page__team-score {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--okr-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.okr-page__team-meta {
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
+}

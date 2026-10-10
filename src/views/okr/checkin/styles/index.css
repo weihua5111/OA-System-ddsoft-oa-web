@@ -1,0 +1,173 @@
+.okr-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-gap);
+  padding: var(--okr-space-page);
+  font-family: var(--okr-font-family);
+  background: var(--okr-bg);
+  min-height: 100%;
+}
+
+.okr-page__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--okr-space-gap);
+}
+
+.okr-page__title {
+  margin: 0;
+  font-size: var(--okr-font-page-title-size);
+  line-height: var(--okr-font-page-title-line);
+  font-weight: var(--okr-font-page-title-weight);
+  color: var(--okr-text);
+}
+
+.okr-page__desc {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__demo {
+  color: var(--okr-text-tertiary);
+  font-size: 12px;
+}
+
+.okr-page__demo-tag {
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--okr-space-gap);
+}
+
+.okr-page__conf-card {
+  padding: var(--okr-space-gap);
+  border: 1px solid var(--okr-border);
+  border-radius: var(--okr-radius-card);
+  background: var(--okr-surface);
+}
+
+.okr-page__conf-title {
+  margin: 0 0 var(--okr-space-field);
+  font-size: 13px;
+  color: var(--okr-text-secondary);
+}
+
+.okr-page__conf-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--okr-space-inline);
+}
+
+.okr-page__conf-count {
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.okr-page__grid {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: var(--okr-space-gap);
+  align-items: start;
+}
+
+.okr-page__pending {
+  display: flex;
+  flex-direction: column;
+  /* 20261010-chenweihua:卡片之间用 gap 而非 margin，折叠/展开时不会带着塌陷留缝 */
+  gap: var(--okr-space-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 20261010-chenweihua:待打卡条目已改为全局 .okr-card（见 style/okr-theme.css），
+   页内不再重复定义边框/圆角，避免两处样式漂移 */
+
+.okr-page__form-row {
+  display: flex;
+  align-items: center;
+  gap: var(--okr-space-field);
+}
+
+.okr-page__form-label {
+  width: 56px;
+  flex: none;
+  font-size: 13px;
+  color: var(--okr-text-secondary);
+}
+
+.okr-page__form-value {
+  font-size: 13px;
+  color: var(--okr-text);
+}
+
+.okr-page__form-input {
+  width: 160px;
+}
+
+.okr-page__form-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__conf-option {
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--okr-text-secondary);
+  background: var(--okr-surface);
+  border: 1px solid var(--okr-border);
+  border-radius: var(--okr-radius-badge);
+  cursor: pointer;
+}
+
+.okr-page__conf-option--active {
+  font-weight: 500;
+  color: var(--okr-text);
+}
+
+/*
+ * 响应式：≥1440 三栏舒适，1280 左右左侧卡片开始变窄，
+ * 再窄就整列堆叠 —— 3fr/2fr 的双栏在窄屏会把「本周打卡」表单压到放不下按钮。
+ */
+@media (max-width: 1280px) {
+  .okr-page__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .okr-page__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .okr-page {
+    padding: var(--okr-space-gap);
+  }
+
+  .okr-page__header {
+    flex-direction: column;
+  }
+
+  .okr-page__stats {
+    grid-template-columns: 1fr;
+  }
+
+  .okr-page__form-row {
+    /* 表单标签固定 56px 宽，窄屏下会把输入框挤到不可用 */
+    flex-wrap: wrap;
+  }
+
+  .okr-page__form-input {
+    width: 100%;
+  }
+}

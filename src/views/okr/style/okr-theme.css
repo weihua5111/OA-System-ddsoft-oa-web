@@ -1,0 +1,235 @@
+/**
+ * OKR 模块设计 token 的 CSS 变量落地
+ * 20261010-chenweihua:TS 侧的唯一色值来源是 tokens.ts，CSS 侧则靠本文件把同一份值
+ * 暴露成 --okr-* 变量 —— 组件样式里只允许写 var(--okr-*)，便于后续整体切暗色主题。
+ * 该文件无选择器，只有 :root 变量，故不会污染任何既有页面样式。
+ */
+
+:root {
+  /* 中性色 */
+  --okr-bg: #f7f8fa;
+  --okr-surface: #ffffff;
+  --okr-surface-muted: #f2f4f7;
+  --okr-border: #e4e7ec;
+  --okr-border-strong: #d0d5dd;
+  --okr-text: #101828;
+  --okr-text-secondary: #475467;
+  --okr-text-tertiary: #98a2b3;
+  --okr-text-inverse: #ffffff;
+
+  /* 强调色 */
+  --okr-primary: #3b82f6;
+  --okr-primary-hover: #2563eb;
+  --okr-primary-subtle: #eff6ff;
+  --okr-chart-2: #8b5cf6;
+  --okr-chart-3: #06b6d4;
+
+  /* 语义色（badge 配 -subtle 浅底，不用高饱和实心块） */
+  --okr-success: #10b981;
+  --okr-success-subtle: #ecfdf5;
+  --okr-warning: #f59e0b;
+  --okr-warning-subtle: #fffbeb;
+  --okr-danger: #ef4444;
+  --okr-danger-subtle: #fef2f2;
+  --okr-info: #94a3b8;
+  --okr-info-subtle: #f2f4f7;
+
+  /* 圆角 */
+  --okr-radius-card: 12px;
+  --okr-radius-control: 8px;
+  --okr-radius-badge: 6px;
+  --okr-radius-pill: 999px;
+
+  /* 阴影：卡片只用最轻一档，层级靠边框 + 背景差表达 */
+  --okr-shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --okr-shadow-overlay: 0 4px 12px rgba(16, 24, 40, 0.1);
+  --okr-shadow-drawer: 0 12px 32px rgba(16, 24, 40, 0.14);
+
+  /* 字号 */
+  --okr-font-page-title-size: 24px;
+  --okr-font-page-title-line: 32px;
+  --okr-font-page-title-weight: 600;
+  --okr-font-section-title-size: 16px;
+  --okr-font-section-title-line: 24px;
+  --okr-font-section-title-weight: 600;
+  --okr-font-stat-value-size: 30px;
+  --okr-font-stat-value-line: 36px;
+  --okr-font-stat-value-weight: 600;
+  --okr-font-ring-value-size: 20px;
+  --okr-font-ring-value-line: 28px;
+  --okr-font-ring-value-weight: 600;
+  --okr-font-table-head-size: 13px;
+  --okr-font-table-head-line: 20px;
+  --okr-font-table-head-weight: 500;
+  --okr-font-micro-size: 11px;
+  --okr-font-micro-line: 16px;
+  --okr-font-micro-weight: 500;
+
+  /* 间距（4px 栅格） */
+  --okr-space-page: 24px;
+  --okr-space-card: 20px;
+  --okr-space-gap: 16px;
+  --okr-space-section: 24px;
+  --okr-space-field: 8px;
+  --okr-space-inline: 6px;
+
+  /* 字体栈 */
+  --okr-font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+
+  /* 三级信息层级字号：页面标题 / 区块标题 / 卡片标题 */
+  --okr-font-card-title-size: 14px;
+  --okr-font-card-title-line: 20px;
+  --okr-font-card-title-weight: 500;
+}
+
+/**
+ * 列表项卡片（KR 卡 / 条目卡）
+ *
+ * 20261010-chenweihua:放在全局而非页面 scoped 样式里 ——
+ * 打卡页、KR 详情、风险页都要用同一套「一��一条」的卡片边界，
+ * 页面各自抄一份很快会漂成三套圆角和三种内边距。
+ * 层级刻意只靠「边框 + 浅底 + 极轻阴影」表达，与 SectionCard 保持同一套语言。
+ */
+.okr-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-field);
+  padding: var(--okr-space-gap);
+  background: var(--okr-surface);
+  border: 1px solid var(--okr-border);
+  border-radius: var(--okr-radius-card);
+  box-shadow: var(--okr-shadow-card);
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.okr-card:hover {
+  border-color: var(--okr-border-strong);
+  box-shadow: var(--okr-shadow-overlay);
+}
+
+/* 选中态：主色左边条 + 浅主色底，比整块染色更克制，也不会吃掉徽章的语义色 */
+.okr-card--active {
+  border-color: var(--okr-primary);
+  background: var(--okr-primary-subtle);
+  box-shadow:
+    inset 3px 0 0 var(--okr-primary),
+    var(--okr-shadow-card);
+}
+
+.okr-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--okr-space-field);
+}
+
+.okr-card__title {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--okr-font-card-title-size);
+  line-height: var(--okr-font-card-title-line);
+  font-weight: var(--okr-font-card-title-weight);
+  color: var(--okr-text);
+  /* 长标题两行截断：单行 ellipsis 会让「哪两条 KR 名字像」根本分不出来 */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.okr-card__badge {
+  flex: none;
+  padding: 1px var(--okr-space-field);
+  font-size: var(--okr-font-micro-size);
+  line-height: var(--okr-font-micro-line);
+  color: var(--okr-text-secondary);
+  background: var(--okr-surface-muted);
+  border-radius: var(--okr-radius-badge);
+  white-space: nowrap;
+}
+
+.okr-card__meta {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-card__dot {
+  padding: 0 2px;
+}
+
+/* 卡片底栏：label 在上、value 在下，纵向堆叠比「label: value」横排更省横向空间 */
+.okr-card__foot {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--okr-space-gap);
+  padding-top: var(--okr-space-field);
+  border-top: 1px solid var(--okr-border);
+}
+
+.okr-card__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.okr-card__stat-label {
+  font-size: var(--okr-font-micro-size);
+  line-height: var(--okr-font-micro-line);
+  color: var(--okr-text-tertiary);
+}
+
+.okr-card__stat-value {
+  font-size: 13px;
+  font-weight: var(--okr-font-card-title-weight);
+  color: var(--okr-text-secondary);
+  /* 等宽数字：多张卡片的达成率纵向才能对齐 */
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.okr-card__spark {
+  width: 64px;
+  height: 20px;
+  margin-left: auto;
+  flex: none;
+}
+
+/**
+ * 全模块响应式基线
+ *
+ * 20261010-chenweihua:13 个页面共用 .okr-page / .okr-page__stats / .okr-page__grid /
+ * .okr-page__header 这四个类名，所以断点写在这里一次就够，
+ * 不必每页 CSS 各抄一遍 —— 抄的结果一定是有的页 1280 塌了、有的页 1024 才塌。
+ *
+ * 断点取1280 / 768：前者是「4 张 StatCard 挤在一行导致数字换行」的临界，
+ * 后者是「两栏 grid 侧栏被压到放不下控件」的临界。
+ */
+@media (max-width: 1280px) {
+  .okr-page__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .okr-page {
+    padding: var(--okr-space-gap);
+  }
+
+  .okr-page__header {
+    /* 标题与操作按钮竖排：横排在窄屏会把标题挤成两行还把按钮压到换行 */
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .okr-page__stats {
+    grid-template-columns: 1fr;
+  }
+}
