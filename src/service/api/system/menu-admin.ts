@@ -3,6 +3,7 @@
  * 兼容旧jees-系统路由：/menuAdmin/list（新系统入口：/menu-admin/home）
  */
 import { request } from '@/service/request';
+import { ensureSessionToken } from '@/utils/auth/tokenStore';
 
 /** 菜单类型 */
 export interface MenuType {
@@ -259,6 +260,16 @@ export function fetchGetDefaultMenu(): Promise<{
   }
 
   defaultMenuCachePromise = (async () => {
+    // 20261010-chenweihua 修正 401（偶发，日志证据：'未能读取到有效 token'）：
+    // access token 只存内存，冷启动时靠 refresh cookie 换发。本函数有两个调用方
+    // —— store/route 的 syncDefaultMenuRedirect 与 vertical-menu.vue —— 两者都可能在
+    // 换发完成前就发起请求，于是请求不带 token → 后端 StpUtil.checkLogin() 抛 401。
+    // 这里主动等一次换发（内部有单例合并，且有token 时立即返回不打后端），
+    // 保证请求发出时内存里一定有 token。
+    // ⚠️ 失败不缓存、照常走下面的 catch：这里只解决「令牌没就绪」这一个已知原因，
+    // 若确实未登录，换发会失败并返回 false，仍应由既有逻辑判失败。
+    await ensureSessionToken();
+
     // 1. 直接调用后端专用的默认菜单类型接口（返回格式化字符串ID，解决 JS 大数精度丢失）
     // 注意：@sa/axios 的 createFlatRequest 返回 { data, error, response } 形状，
     //      transform 输出的真实业务数据放在 res.data 上
