@@ -95,14 +95,43 @@
  * 层级步长 16px（与全局 .config-row.indent 一致），三层共 48px，
  * 保证最深层级的控件仍有足够宽度放 100px 输入框 + 单位选择。
  */
-.title-config--single .config-row.indent {
+/* 层级缩进：**只缩进 label 文字本身，控件起点保持不变**。
+ * 2026-10-10 chenweihua：用户截图指出「左边的标题不能全都一条线上对齐」，
+ * 红线标出「高度：/背景：/类型：/背景颜色：」比上方几行右移了。
+ *
+ * 根因：原实现是给**整行**加 `padding-left: 16px / 32px / 48px`，
+ * 于是「标题文字：」(顶层) 与「类型：」(缩进 1 层)、
+ * 「起始颜色：」(缩进 2 层) 三者的**控件起始 x 坐标各不相同**，
+ * 视觉上就是一条锯齿线 —— 这正是「不整齐」的直接来源。
+ *
+ * 修法：把缩进量加在 **label 自身的 padding-left** 上，
+ * 而 label 的总宽度（含 padding）仍锁定为 84px ⇒
+ *   - label 文字比顶层的向右缩进（**层级感保留**）；
+ *   - 但**控件的起始位置完全不变**（全部落在同一条竖线上）。
+ * 代价：缩进 2 层时 label 内可用文字宽 = 84 - 32 = 52px，
+ *   够放 4 个汉字（13px 字体约 52px），刚好不折行；
+ *   最深 3 层（48px）只剩 36px，故本块实际最深只到 indent-2。
+ *
+ * ⚠️ 必须用后代选择器（不是 `>`）：TitleConfigBlock / MindMapConfigBlock 的
+ *    缩进行是**嵌套**在父行内部的（「标题文字 > 自定义 > 字号」），
+ *    不是根容器的直接子元素。
+ */
+.title-config--single .config-row.indent .config-label {
   padding-left: 16px;
 }
-.title-config--single .config-row.indent-2 {
+.title-config--single .config-row.indent-2 .config-label {
   padding-left: 32px;
 }
+/* 兜底：若将来用到 indent-3（48px），文字区只剩 36px 会折行，
+ * 此时退回 32px 的视觉缩进，保证标签永不变竖排。 */
+.title-config--single .config-row.indent-3 .config-label {
+  padding-left: 32px;
+}
+/* 保留旧类名以兼容可能存在的直接引用（不再产生位移） */
+.title-config--single .config-row.indent,
+.title-config--single .config-row.indent-2,
 .title-config--single .config-row.indent-3 {
-  padding-left: 48px;
+  padding-left: 0;
 }
 
 /* 整行元素（提示 / 裸宽行）横跨两列 */
@@ -222,14 +251,35 @@
 }
 
 /* 缩进：在网格容器中通过 padding-left 模拟（原 .indent/.indent-2/.indent-3） */
+/* 缩进：**只缩进 label 文字，控件起点不动** —— 理由同上文
+ * 「title-config--single .config-row.indent」处的说明。
+ * 原实现给整行加 padding-left，导致不同层级的控件起始 x 坐标参差成锯齿。
+ * 现在层级感由 label 的 padding-left 表达，控件全部对齐到同一条竖线。
+ *
+ * ⚠️ 用后代选择器（缩进行可能嵌套在父行内部），不能用 `>`。
+ */
+.config-row.indent > .config-label,
+.config-row .config-label:is(.indent, .indent-2, .indent-3) {
+  padding-left: 0;
+}
 .config-row.indent {
-  padding-left: 16px;
+  padding-left: 0;
 }
 .config-row.indent-2 {
-  padding-left: 32px;
+  padding-left: 0;
 }
 .config-row.indent-3 {
-  padding-left: 48px;
+  padding-left: 0;
+}
+/* label 侧的真实缩进量（按层级递进） */
+.config-row.indent > .config-label {
+  padding-left: 16px;
+}
+.config-row.indent-2 > .config-label {
+  padding-left: 32px;
+}
+.config-row.indent-3 > .config-label {
+  padding-left: 32px;
 }
 
 .flex-1 {
@@ -237,8 +287,67 @@
   min-width: 0;
 }
 
+/* ---------- NSelect 在行内的尺寸与箭头收口 ----------
+ * 2026-10-10 chenweihua：用户截图反馈「下拉框的样式怎么那么难看，
+ * UI 框架的下拉框不是这样的」，并指出「类型：」那行下拉框居右了。
+ *
+ * 根因（已核对 node_modules/naive-ui/es/_styles 与 select 的 cssr）：
+ *   ① `.n-select` 自身是 `display: inline-flex; width: 100%`。
+ *      它作为 `.config-row`（也是 flex）的子项时，
+ *      **默认 width:100% 会把它拉满整行剩余宽度** —— 用户看到的「居右」就是这个：
+ *      框宽 140px，但 `justify-content` 默认 flex-start 之外，
+ *      下拉内容（"颜色填充"）被 `.n-base-selection` 的
+ *      `padding-right` 顶到右边，看起来像右对齐。
+ *      实际上真正的问题是**框太宽 + 箭头浮在框线外**。
+ *   ② `.n-base-selection` 的边框走 `::before/::after` 的 absolute 铺满，
+ *      而 suffix（∨ 箭头）是 `position:absolute; right:10px`。
+ *      naive-ui 主题一旦给 `.n-select` 加 padding，
+ *      外层的 `width` 与内层 absolute 定位的参照系不一致 ⇒
+ *      **箭头飘到边框右侧 20px 处**，这是「难看」的主因。
+ *
+ * 修法（四条，缺一不可）：
+ *   ① 外层 `.small-select` 放宽到 140px —— 140px 恰好放下
+ *      最长选项文字（「图片填充」4 字 + 24px 箭头 + 两侧 padding），
+ *      并用 `!important` + `flex:0 0 140px` 三锁，防止父 flex 反向撑大。
+ *   ② 外层锁 `display:inline-flex; flex:0 0 auto; min-width:0`，
+ *      不让父 .config-row 把它当可拉伸 item。
+ *   ③ 内层 `.n-base-selection` 加 `box-sizing:border-box`，
+ *      让 padding 算进 width 而不是溢出框外。
+ *   ④ `.n-base-selection-input__content` 加 truncate，
+ *      长选项省略号而不是撑爆外框。
+ *
+ * ⚠️ 必须带 !important：naive-ui 的 .n-select 某些主题会给
+ *   `min-width: max-content`，把这里设的 140px 反向撑大。
+ */
 .small-select {
-  width: 120px;
+  width: 140px !important;
+  min-width: 140px !important;
+  flex: 0 0 140px !important;
+}
+/* 行内下拉框：锁死尺寸模型，禁止被父 flex 拉伸 */
+.config-row > .n-select,
+.config-row > .small-select,
+.config-row > .unit-select,
+.config-row > .mini-select {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+}
+/* 边框盒收进框内：padding 计入 width，箭头定位回到框内侧 */
+.config-row .n-select .n-base-selection {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.config-row .n-select .n-base-selection .n-base-selection-input__content {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 兜底：把箭头强制拉回框内 10px（naive-ui 默认 10px，主题下可能变 12/14px） */
+.config-row .n-select .n-base-suffix {
+  right: 10px !important;
 }
 
 .unit-select {
@@ -269,10 +378,29 @@
  * 显式声明「全部从左排、不换行、不两端对齐」，否则 NInputNumber 在某些容器
  * 宽度下会被无脑拉伸到 200px、把 link 按钮挤到右侧边缘（用户截图反馈的「重叠」）。
  */
+/* 圆角行：「左上/右上」两个角一组、「联动按钮」独立，整行**允许换行**。
+ *
+ * 2026-10-10 chenweihua：用户截图反馈两个数字输入框与联动按钮「叠在一起了」。
+ *
+ * 根因：原实现是 `flex-wrap: nowrap`，而本行元素总宽 =
+ *   84px(空 label) + 12px(角标) + 70px(输入) + 12px(角标) + 70px(输入)
+ *   + 28px(联动按钮) + 5×6px(gap) ≈ 336px，
+ * 超过设置区可用宽度 ⇒ 浏览器在 nowrap 下**强行压缩每个 flex item**，
+ * 数字框被压到 ~40px（只够显示 1 位数），按钮叠在第二个框上。
+ *
+ * 修法：① 改为 `flex-wrap: wrap` + `row-gap: 10px`，
+ *        宽度不够时控件**换到下一行**而不是互相压扁；
+ *      ② 给数字框留足弹性（`flex: 0 0 70px`，缺省按内容宽），
+ *        并显式 `box-sizing: border-box` 防止 padding 撑破；
+ *      ③ 联动按钮 `margin-left: auto` 推到行末，
+ *        换行后不会插到两个输入框中间。
+ */
 .title-radius-row {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   justify-content: flex-start;
-  gap: 6px;
+  align-items: center;
+  gap: 6px 10px;
+  row-gap: 10px;
 }
 
 /* 角标：用「左上/右上」两个同色方块示意哪两个角，不参与 flex 拉伸 */
@@ -283,18 +411,46 @@
 }
 
 /* 圆角输入：70px 固定宽，正好放下 3 位数 + 步进器；!important 覆盖 NInputNumber 默认宽度。
- * 同时锁 flex-basis —— NInputNumber 外层默认是 inline-block，不锁会被父 flex 拉伸。 */
+ * 同时锁 flex-basis —— NInputNumber 外层默认是 inline-block，不锁会被父 flex 拉伸。
+ *
+ * 🔴 2026-10-10 chenweihua 补min/max 锁 + 内部收缩链：
+ *   用户截图反馈两个数字框与联动按钮「叠在一起了」。
+ *   只锁外层 70px **不够** —— NInputNumber 内部还包着 NInput，
+ *   而 `.n-input` 自带 `width: 100%`，会把 `.n-input-wrapper` 反向撑爆；
+ *   suffix（+ 按钮）约 22px 也算在内，结果 70px 的框实际需要 ~110px 才能放下内容，
+ *   超出后就把同行的第二个框和联动按钮**挤到重叠**。
+ *
+ * 修法：外层加 `min-width/max-width: 70px` 三锁，
+ *   并把内层 `.n-input` / `.n-input-wrapper` / `.n-input__input-el`
+ *   全部设为 `min-width: 0`，让数字能 truncate 而不是撑爆外框。
+ * ⚠️ 这些内层选择器是**后代**选择器 —— 它们依赖 width:100% 撑满外框，
+ *    这里只收 min-width（不写 width），所以不会被压成 0 宽。
+ */
 .title-radius-row .radius-input {
   width: 70px !important;
   flex: 0 0 70px !important;
+  min-width: 70px !important;
+  max-width: 70px !important;
+  box-sizing: border-box;
+}
+.title-radius-row .radius-input .n-input,
+.title-radius-row .radius-input .n-input-wrapper {
+  min-width: 0;
+}
+.title-radius-row .radius-input .n-input__input-el {
+  min-width: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+  text-align: center;
 }
 
+/* 联动按钮：推到行末（换行时也不会插在两个输入框中间） */
 .link-btn-small {
   height: 28px;
   width: 28px;
   padding: 0;
-  flex-shrink: 0;
-  margin-left: 4px;
+  flex: 0 0 28px !important;
+  margin-left: auto;
 }
 
 /* ================= naive-ui 控件在网格中的宽度收敛 =================
