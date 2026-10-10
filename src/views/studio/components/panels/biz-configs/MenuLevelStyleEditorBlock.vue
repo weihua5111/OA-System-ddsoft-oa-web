@@ -8,6 +8,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { NColorPicker, NRadio, NRadioGroup, NSelect } from 'naive-ui';
+import { deepToRaw } from '../../../utils/biz/safeClone';
 
 export interface MenuBackgroundStyle {
   mode: 'default' | 'hidden' | 'custom';
@@ -40,12 +41,17 @@ const emit = defineEmits<{
   (e: 'update:modelValue', v: MenuLevelStyle): void;
 }>();
 
+/**
+ * 剥离 Vue 响应式代理后深拷。
+ *
+ * 2026-10-10 chenweihua：原先直接 `structuredClone(v)` + `JSON` 兜底。
+ *   - structuredClone 遇到 reactive Proxy 必抛 DataCloneError（Proxy 不在结构化克隆的白名单里）；
+ *   - 兜底的 `JSON.parse(JSON.stringify(v))` 虽然是「碰巧能过 Proxy」的写法，
+ *     但它会静默丢掉 undefined 字段、且遇到循环引用同样抛 —— 不该靠它兜底。
+ * 现统一走共享工具（同一个坑在 6 个兄弟块里也有，见 utils/biz/safeClone 头注释）。
+ */
 function clone<T>(v: T): T {
-  try {
-    return structuredClone(v);
-  } catch {
-    return JSON.parse(JSON.stringify(v));
-  }
+  return deepToRaw(v);
 }
 
 const defaults: MenuLevelStyle = {

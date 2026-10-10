@@ -2,14 +2,17 @@
  * 20260918-chenweihua
  * 撤销历史的纯函数：深拷贝页面可编辑片段、估算字节、判定是否可合并。
  *
- * 依赖：types、core/constants
+ * 依赖：types、core/constants、utils/biz/safeClone（deepToRaw）
  * 被依赖：stores/history.ts、stores/document.ts
- * 约束：无 Vue / store 依赖，便于单测；快照必须与源数据脱钩，避免后续就地改写污染历史。
+ * 约束：快照必须与源数据脱钩，避免后续就地改写污染历史。
+ *      （原「无 Vue 依赖」的约束已放宽 —— 见 cloneValue 注释：store 传入的必然是响应式代理，
+ *        不剥壳就必然走 JSON 降级并丢字段。全部调用方都在 SPA 内。）
  */
 
 import type { CanvasBackground, CommentPin, ComponentSchema, Guide, StudioEvent, VariableDef } from '../types';
 import type { DesignBreakpoint } from '../types/breakpoints';
 import type { ComponentLibrary } from '../types/component';
+import { deepToRaw } from '../utils/biz/safeClone';
 import { HISTORY_MERGE_WINDOW_MS } from './constants';
 
 /** 一页上可撤销的编辑态（不含 view：缩放平移不进栈） */
@@ -56,13 +59,25 @@ export interface HistoryEntry extends HistoryEntryInput {
   bytes: number;
 }
 
-/** 深拷贝。优先 structuredClone；失败时回落 JSON（防 Proxy / 不可克隆值） */
+/**
+ * 深拷贝：剥掉 Vue 响应式代理后深拷，确保快照与源数据完全脱钩。
+ *
+ * 2026-10-10 chenweihua：原先实现是
+ * `try { structuredClone(value) } catch { JSON.parse(JSON.stringify(value)) }`。
+ * 实测（见 utils/biz/safeClone.spec.ts 对照组）：
+ *   store 里取出的 `state.componentDefs` 等**必然是 reactive 代理**，
+ *   structuredClone 每次都会抛 DataCloneError → **每次都静默走 JSON 回落**。
+ * 而 JSON 回落有两个真实隐患：
+ *   ① `undefined` 字段被丢弃 —— 历史快照会与源数据不等，撤销后字段「凭空消失」；
+ *   ② 循环引用仍会抛（JSON.stringify 直接 TypeError），且抛在 catch 之外。
+ * 现统一走 utils/biz/safeClone.deepToRaw：不再有静默降级路径。
+ *
+ * 注：`import vue` 与文件头「无 Vue 依赖」的说明有出入，但该模块的全部调用方
+ * （stores/document、stores/history、composables/useHistoryActions、core/*）
+ * 都在 Vue SPA 内，不存在 worker / 纯 Node 使用场景，故可接受。
+ */
 export function cloneValue<T>(value: T): T {
-  try {
-    return structuredClone(value);
-  } catch {
-    return JSON.parse(JSON.stringify(value)) as T;
-  }
+  return deepToRaw(value);
 }
 
 /**

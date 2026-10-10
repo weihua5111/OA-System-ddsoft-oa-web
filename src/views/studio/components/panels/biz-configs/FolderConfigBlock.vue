@@ -10,6 +10,7 @@ import { ref, watch } from 'vue';
 import { NButton, NInput, NInputNumber, NRadio, NRadioGroup, NSelect } from 'naive-ui';
 import { mockFolderList } from '@/views/design/mocks/businessContainer';
 import type { BusinessComponentConfig } from '../../../types/business';
+import { deepToRaw } from '../../../utils/biz/safeClone';
 
 type FileItemLike = { id?: string; name?: string; size?: number; url?: string; type?: 'folder' | 'file' };
 
@@ -36,7 +37,7 @@ const emit = defineEmits<{
 const cfg = () => props.config as unknown as FolderLike;
 
 const source = ref<'api' | 'local'>(cfg().source ?? 'local');
-const folders = ref<NonNullable<FolderLike['localFolders']>>(structuredClone(cfg().localFolders ?? []));
+const folders = ref<NonNullable<FolderLike['localFolders']>>(deepToRaw(cfg().localFolders ?? []));
 const columns = ref(cfg().layout?.columns ?? 3);
 const rows = ref(cfg().layout?.rows ?? 4);
 const folderIds = ref<string[]>(cfg().folderIds ?? []);
@@ -44,7 +45,7 @@ const folderOptions = mockFolderList.map(f => ({ label: f.name, value: f.id }));
 
 watch(cfg, val => {
   source.value = val.source ?? 'local';
-  folders.value = structuredClone(val.localFolders ?? []);
+  folders.value = deepToRaw(val.localFolders ?? []);
   columns.value = val.layout?.columns ?? 3;
   rows.value = val.layout?.rows ?? 4;
   folderIds.value = val.folderIds ?? [];
@@ -129,7 +130,7 @@ function onRows(val: number | null) {
   emitLayout();
 }
 function emitFolders() {
-  commit({ localFolders: structuredClone(folders.value) });
+  commit({ localFolders: deepToRaw(folders.value) });
 }
 function emitLayout() {
   commit({ layout: { columns: columns.value, rows: rows.value, gap: 12 } });

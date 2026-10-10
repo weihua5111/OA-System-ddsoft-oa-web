@@ -11,6 +11,7 @@ import { computed, ref, watch } from 'vue';
 import { NButton, NInput, NInputNumber, NRadio, NRadioGroup, NSelect } from 'naive-ui';
 import { getAppsByCategory, mockAppCategories } from '@/views/design/mocks/businessContainer';
 import type { BusinessComponentConfig } from '../../../types/business';
+import { deepToRaw, toRawRows } from '../../../utils/biz/safeClone';
 
 type AppItemLike = {
   id?: string;
@@ -47,7 +48,7 @@ const cfg = () => props.config as unknown as AppLike;
 const source = ref<'api' | 'custom'>(cfg().source ?? 'custom');
 const styleId = ref(cfg().styleId ?? (cfg().style === 'icon-left' ? 'style2' : 'style1'));
 const itemsPerRow = ref(cfg().itemsPerRow ?? cfg().cols ?? 5);
-const apps = ref<AppItemLike[]>(structuredClone(cfg().apps ?? cfg().customApps ?? []));
+const apps = ref<AppItemLike[]>(deepToRaw(cfg().apps ?? cfg().customApps ?? []));
 const categoryIds = ref<string[]>(cfg().categoryIds ?? []);
 const appIds = ref<string[]>(cfg().appIds ?? []);
 const categoryOptions = mockAppCategories.map(c => ({ label: c.name, value: c.id }));
@@ -57,7 +58,7 @@ watch(cfg, val => {
   source.value = val.source ?? 'custom';
   styleId.value = val.styleId ?? (val.style === 'icon-left' ? 'style2' : 'style1');
   itemsPerRow.value = val.itemsPerRow ?? val.cols ?? 5;
-  apps.value = structuredClone(val.apps ?? val.customApps ?? []);
+  apps.value = deepToRaw(val.apps ?? val.customApps ?? []);
   categoryIds.value = val.categoryIds ?? [];
   appIds.value = val.appIds ?? [];
 });
@@ -128,7 +129,8 @@ async function onAppIcon(e: Event, i: number) {
 }
 
 function emitApps() {
-  commit({ apps: structuredClone(apps.value), customApps: structuredClone(apps.value) });
+  const snapshot = toRawRows(apps.value);
+  commit({ apps: snapshot, customApps: snapshot });
 }
 
 const openModeOptions = [

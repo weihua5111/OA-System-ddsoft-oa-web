@@ -9,6 +9,7 @@
 import { onMounted, ref, watch } from 'vue';
 import { NButton, NColorPicker, NInputNumber, NSelect, NSwitch } from 'naive-ui';
 import type { BusinessComponentConfig } from '../../../types/business';
+import { deepToRaw, toRawRows } from '../../../utils/biz/safeClone';
 
 const props = defineProps<{
   config: BusinessComponentConfig;
@@ -60,7 +61,7 @@ const cfg = () => props.config as unknown as ArticleListLike;
  * 必须做防御，否则渲染期 `filters.length` 会抛 undefined。
  */
 function readFilters(raw: unknown): FilterRow[] {
-  return Array.isArray(raw) ? (structuredClone(raw) as FilterRow[]) : [];
+  return Array.isArray(raw) ? (deepToRaw(raw) as FilterRow[]) : [];
 }
 
 const filters = ref<FilterRow[]>(readFilters(cfg()?.filters));
@@ -69,6 +70,24 @@ const dividerStyle = ref(cfg()?.dividerStyle ?? 'dashed');
 const dividerColor = ref(cfg()?.dividerColor ?? '#f0f0f0');
 const dividerWidth = ref(cfg()?.dividerWidth ?? 1);
 const pageSize = ref(cfg()?.pageSize ?? 10);
+
+/**
+ * 2026-10-10 chenweihua：写回 store 前的安全克隆。
+ *
+ * ⚠️ 绝不可直接 `structuredClone(filters.value)`：
+ *   `ref([]).value` 是 reactive 代理（Proxy），而 structuredClone 只认
+ *   「结构化克隆算法」支持的原生对象，遇到 Proxy 一律抛
+ *   `DataCloneError: [object Object] could not be cloned`
+ *   （已用最小脚本复现：clone 纯字面量数组 OK、clone 同一数组的 .value 必失败）。
+ *   报错阶段是 mounted hook —— 罪魁就是下面 onMounted 里的空态自动补行。
+ *
+ * 实现走共享工具 `utils/biz/safeClone`（同一个坑在 6 个兄弟块里也存在，见该文件头注释）。
+ * FilterRow 是一维扁平行，故用轻量的 toRawRows。
+ * 注意：本函数必须定义在 `filters` 之后（引用它需要已完成初始化）。
+ */
+function toRawRefs(): FilterRow[] {
+  return toRawRows(filters.value);
+}
 
 /**
  * 初始化无筛选时自动补一行（与 design 一致）。
@@ -82,7 +101,7 @@ const pageSize = ref(cfg()?.pageSize ?? 10);
 onMounted(() => {
   if (filters.value.length === 0) {
     filters.value.push({ id: genId() });
-    commit({ filters: structuredClone(filters.value) });
+    commit({ filters: toRawRefs() });
   }
 });
 
@@ -95,7 +114,7 @@ watch(cfg, val => {
   pageSize.value = val?.pageSize ?? 10;
   if (filters.value.length === 0) {
     filters.value.push({ id: genId() });
-    commit({ filters: structuredClone(filters.value) });
+    commit({ filters: toRawRefs() });
   }
 });
 
@@ -109,19 +128,19 @@ function genId(): string {
 
 function addFilter() {
   filters.value.push({ id: genId() });
-  commit({ filters: structuredClone(filters.value) });
+  commit({ filters: toRawRefs() });
 }
 
 function removeFilter(index: number) {
   filters.value.splice(index, 1);
-  commit({ filters: structuredClone(filters.value) });
+  commit({ filters: toRawRefs() });
 }
 
 function onFilterChange(index: number, key: 'columnId' | 'typeId', val: string | null) {
   const row = filters.value[index];
   if (!row) return;
   row[key] = val || undefined;
-  commit({ filters: structuredClone(filters.value) });
+  commit({ filters: toRawRefs() });
 }
 
 function onShowDivider(checked: boolean) {

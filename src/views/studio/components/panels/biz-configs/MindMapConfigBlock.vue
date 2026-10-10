@@ -10,6 +10,7 @@
 import { ref, watch } from 'vue';
 import { NButton, NInput } from 'naive-ui';
 import type { BusinessComponentConfig } from '../../../types/business';
+import { deepToRaw } from '../../../utils/biz/safeClone';
 
 const props = defineProps<{
   config: BusinessComponentConfig;
@@ -30,16 +31,16 @@ type MindMapCfg = {
 const cfg = () => props.config as unknown as MindMapCfg;
 
 const problem = ref(cfg().problem ?? '');
-const left = ref<Cause[]>(structuredClone(cfg().leftCauses ?? []));
-const right = ref<Cause[]>(structuredClone(cfg().rightCauses ?? []));
+const left = ref<Cause[]>(deepToRaw(cfg().leftCauses ?? []));
+const right = ref<Cause[]>(deepToRaw(cfg().rightCauses ?? []));
 
 watch(
   () => props.config,
   val => {
     const c = val as unknown as MindMapCfg;
     problem.value = c.problem ?? '';
-    left.value = structuredClone(c.leftCauses ?? []);
-    right.value = structuredClone(c.rightCauses ?? []);
+    left.value = deepToRaw(c.leftCauses ?? []);
+    right.value = deepToRaw(c.rightCauses ?? []);
   }
 );
 
@@ -101,7 +102,7 @@ function subName(side: 'leftCauses' | 'rightCauses', i: number, si: number) {
 
 function emitList(side: 'leftCauses' | 'rightCauses') {
   commit({
-    [side]: structuredClone(side === 'leftCauses' ? left.value : right.value)
+    [side]: deepToRaw(side === 'leftCauses' ? left.value : right.value)
   });
 }
 </script>

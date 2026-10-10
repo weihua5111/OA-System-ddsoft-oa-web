@@ -10,6 +10,7 @@
 import { computed, ref, watch } from 'vue';
 import { NButton, NCheckbox, NInput, NInputNumber, NRadio, NRadioGroup, NSelect } from 'naive-ui';
 import type { BusinessComponentConfig } from '../../../types/business';
+import { deepToRaw } from '../../../utils/biz/safeClone';
 
 const props = defineProps<{
   config: BusinessComponentConfig;
@@ -70,7 +71,7 @@ type CarouselLike = {
 const cfg = () => props.config as unknown as CarouselLike;
 
 const styleId = ref(cfg().styleId ?? cfg().style ?? 'carousel');
-const images = ref<ImageLike[]>(structuredClone(cfg().images ?? []));
+const images = ref<ImageLike[]>(deepToRaw(cfg().images ?? []));
 const autoPlay = ref(cfg().playSettings?.autoPlay ?? true);
 const displayTime = ref(cfg().playSettings?.displayTime ?? 4.0);
 const transitionSpeed = ref(cfg().playSettings?.transitionSpeed ?? 0.8);
@@ -83,7 +84,7 @@ let uploading = false;
 
 watch(cfg, val => {
   styleId.value = val.styleId ?? val.style ?? 'carousel';
-  images.value = structuredClone(val.images ?? []);
+  images.value = deepToRaw(val.images ?? []);
   autoPlay.value = val.playSettings?.autoPlay ?? true;
   displayTime.value = val.playSettings?.displayTime ?? 4.0;
   transitionSpeed.value = val.playSettings?.transitionSpeed ?? 0.8;
@@ -158,7 +159,7 @@ function removeImage(i: number) {
 }
 
 function emitImages() {
-  commit({ images: structuredClone(images.value) });
+  commit({ images: deepToRaw(images.value) });
 }
 
 function onAutoPlay(val: 'auto' | 'manual') {

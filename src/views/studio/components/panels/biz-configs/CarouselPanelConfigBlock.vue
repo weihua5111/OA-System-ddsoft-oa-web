@@ -11,6 +11,7 @@
 import { ref, watch } from 'vue';
 import { NButton, NCheckbox, NInput, NInputNumber } from 'naive-ui';
 import type { BusinessComponentConfig } from '../../../types/business';
+import { deepToRaw } from '../../../utils/biz/safeClone';
 
 const props = defineProps<{
   config: BusinessComponentConfig;
@@ -40,7 +41,7 @@ type PanelCarousel = {
 
 const cfg = () => props.config as unknown as PanelCarousel;
 
-const images = ref<PanelImage[]>(structuredClone(cfg().images ?? []));
+const images = ref<PanelImage[]>(deepToRaw(cfg().images ?? []));
 const autoPlay = ref(cfg().autoPlay ?? true);
 const intervalSec = ref((cfg().interval ?? 4000) / 1000);
 const showThumbnails = ref(cfg().showThumbnails ?? true);
@@ -51,7 +52,7 @@ watch(
   () => props.config,
   val => {
     const c = val as unknown as PanelCarousel;
-    images.value = structuredClone(c.images ?? []);
+    images.value = deepToRaw(c.images ?? []);
     autoPlay.value = c.autoPlay ?? true;
     intervalSec.value = (c.interval ?? 4000) / 1000;
     showThumbnails.value = c.showThumbnails ?? true;
@@ -114,7 +115,7 @@ function removeImage(i: number) {
 }
 
 function emitImages() {
-  commit({ images: structuredClone(images.value) });
+  commit({ images: deepToRaw(images.value) });
 }
 
 function onAutoPlay(checked: boolean) {
