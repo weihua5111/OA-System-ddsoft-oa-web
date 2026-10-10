@@ -128,6 +128,20 @@ describe('OKR 路由装配完整性', () => {
     expect(enSource).toMatch(/^\s*okr: '/m);
   });
 
+  it('🔴 自动生成的 okr 路由族必须被 createStaticRoutes 排除（同名覆盖是 404 根因）', () => {
+    /**
+     * 真实事故：customRoutes 里手写的 'okr' 带 constant: true（进 constantRoutes），
+     * elegant 自动生成的同名 'okr' 不带 constant（进 authRoutes）；
+     * handleConstantAndAuthRoutes 的 routesMap「后者覆盖前者」⇒ 登录后 /okr 被换成
+     * 自动生成版，而那份只有 10 个子路由，缺 objective/detail、key-result/detail、checkin/calendar
+     * ⇒ 应用内点击 OKR 标题进详情必 404，刷新才正常（刷新在覆盖前就 re-resolve 了）。
+     */
+    const marker = "if (name === 'okr' || name.startsWith('okr_')) return false;";
+    expect(routesSource).toContain(marker);
+    // 兜底：自动生成文件里确实存在同名 'okr'，一旦生成器改了名字这条断言要重新评估
+    expect(readSource('src/router/elegant/routes.ts')).toMatch(/name: 'okr',\s*\n\s*path: '\/okr'/);
+  });
+
   it('🔴 子路由 name 必须含下划线 —— 否则被静默丢弃（真实踩过的坑）', () => {
     /**
      * transform.ts 的 isFirstLevelRoute 判据是 `!name.includes('_')`：

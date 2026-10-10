@@ -1388,6 +1388,121 @@ const customRoutes: CustomRoute[] = [
         ]
       }
     ]
+  },
+  // ============================================================
+  // OKR 目标管理系统（20261010-新增：/okr 十三模块）
+  // 数据策略：Mock 全量驱动（src/views/okr/mock）。
+  // 🔴 meta.constant: true 只决定「该路由是否出现在菜单里、是否跳过菜单权限校验」，
+  //    **不等于免登录**。src/router/guard/route.ts 自 2026-10-02 起登录判定改为
+  //    白名单制（needLogin = !isPublicFreeAccessPath(to)，白名单仅 login/403/404/500/
+  //    social-callback），已不再读 meta.constant。因此未登录访问 /okr/** 会被守卫
+  //    重定向到登录页 —— 这是全站既有行为，OKR 不为例外，也**刻意不加白名单**
+  //    （加白名单等于在安全架构上为单个模块破例，代价大于「方便看效果」的需求）。
+  //    演示时先正常登录即可看到全部 13 个页面。
+  // 🔴 视图必须在 src/store/modules/route/extended-views.ts 同步登记，
+  //    否则 transform.ts 的 getViewName() 抛错 → 整条路由被丢弃 → 静默 404（控制台无报错）。
+  // 🔴🔴 子路由 name 必须含下划线（okr_dashboard 而非 okr-dashboard）：
+  //    transform.ts 的 isFirstLevelRoute 判据是 `!name.includes('_')`，
+  //    name 不含下划线的子路由会被误判成顶层单级路由 → 把 'view.okr-dashboard'
+  //    当 layout 名去 layouts 里找 → 找不到 → throw → 被 catch 丢弃 →
+  //    转换结果 children 为空、13 个页面全部 404，控制台只打一行
+  //    "Layout component "view.okr-dashboard" not found"。
+  //    本项目初版就是按架构设计文档写成连字符、13 个页面全 404，
+  //    由 src/views/okr/__tests__/routes.spec.ts 的真实转换断言发现并锁死。
+  //    注意区分：只有「路由 name」用下划线；component key 与 i18nKey 仍用连字符。
+  // ============================================================
+  {
+    name: 'okr',
+    path: '/okr',
+    component: 'layout.base',
+    redirect: '/okr/dashboard',
+    meta: {
+      title: 'OKR 目标管理',
+      i18nKey: 'route.okr',
+      icon: 'lucide:target',
+      order: 60,
+      constant: true
+    },
+    children: [
+      {
+        name: 'okr_dashboard',
+        path: '/okr/dashboard',
+        component: 'view.okr-dashboard',
+        meta: { title: 'OKR 总览看板', i18nKey: 'route.okr-dashboard', icon: 'lucide:layout-dashboard', constant: true }
+      },
+      {
+        name: 'okr_cycle',
+        path: '/okr/cycle',
+        component: 'view.okr-cycle',
+        meta: { title: '周期管理', i18nKey: 'route.okr-cycle', icon: 'lucide:calendar-range', constant: true }
+      },
+      {
+        name: 'okr_objective',
+        path: '/okr/objective',
+        component: 'view.okr-objective',
+        meta: { title: '目标管理', i18nKey: 'route.okr-objective', icon: 'lucide:goal', constant: true }
+      },
+      {
+        name: 'okr_objective_detail',
+        path: '/okr/objective/detail',
+        component: 'view.okr-objective-detail',
+        meta: { title: '目标详情', i18nKey: 'route.okr-objective-detail', icon: 'lucide:goal', constant: true }
+      },
+      {
+        name: 'okr_key_result',
+        path: '/okr/key-result',
+        component: 'view.okr-key-result',
+        meta: { title: '关键结果', i18nKey: 'route.okr-key-result', icon: 'lucide:list-checks', constant: true }
+      },
+      {
+        name: 'okr_key_result_detail',
+        path: '/okr/key-result/detail',
+        component: 'view.okr-key-result-detail',
+        meta: { title: 'KR 详情', i18nKey: 'route.okr-key-result-detail', icon: 'lucide:list-checks', constant: true }
+      },
+      {
+        name: 'okr_checkin',
+        path: '/okr/checkin',
+        component: 'view.okr-checkin',
+        meta: { title: '进度跟踪', i18nKey: 'route.okr-checkin', icon: 'lucide:pen-line', constant: true }
+      },
+      {
+        name: 'okr_checkin_calendar',
+        path: '/okr/checkin/calendar',
+        component: 'view.okr-checkin-calendar',
+        meta: { title: '打卡日历', i18nKey: 'route.okr-checkin-calendar', icon: 'lucide:calendar-days', constant: true }
+      },
+      {
+        name: 'okr_review',
+        path: '/okr/review',
+        component: 'view.okr-review',
+        meta: { title: '复盘沉淀', i18nKey: 'route.okr-review', icon: 'lucide:book-open-check', constant: true }
+      },
+      {
+        name: 'okr_score',
+        path: '/okr/score',
+        component: 'view.okr-score',
+        meta: { title: '评分结算', i18nKey: 'route.okr-score', icon: 'lucide:scale', constant: true }
+      },
+      {
+        name: 'okr_change',
+        path: '/okr/change',
+        component: 'view.okr-change',
+        meta: { title: '变更记录', i18nKey: 'route.okr-change', icon: 'lucide:history', constant: true }
+      },
+      {
+        name: 'okr_risk',
+        path: '/okr/risk',
+        component: 'view.okr-risk',
+        meta: { title: '风险看板', i18nKey: 'route.okr-risk', icon: 'lucide:triangle-alert', constant: true }
+      },
+      {
+        name: 'okr_stat',
+        path: '/okr/stat',
+        component: 'view.okr-stat',
+        meta: { title: '统计可视化', i18nKey: 'route.okr-stat', icon: 'lucide:chart-radar', constant: true }
+      }
+    ]
   }
 ];
 
@@ -1451,6 +1566,15 @@ export function createStaticRoutes() {
     // 排除自动生成的 collab-task 路由（customRoutes 中已手动注册完整版本，且任务详情带 :id? 动态参数，
     //   避免同名重复注册时静态版覆盖动态版导致详情页拿不到 route.params.id）
     if (name === 'collab-task') return false;
+    // 20261010-chenweihua：排除自动生成的 okr 路由族（customRoutes 中已手动注册完整 13 子路由版）。
+    // 根因：自动生成版与自定义版**同名（name: 'okr'）**，而 customRoutes 那份带 constant: true，
+    //   自动生成的那份不带 constant ⇒ 前者进 constantRoutes、后者进 authRoutes；
+    //   而 handleConstantAndAuthRoutes 的 routesMap 是「先 constantRoutes 后 authRoutes」，
+    //   同名后者覆盖前者 ⇒ 登录后路由表里的 /okr 被换成自动生成版。
+    //   自动生成版只有 10 个子路由（缺 objective/detail、key-result/detail、checkin/calendar），
+    //   且 path 与自定义版完全相同 ⇒ 这 4 条路径在登录后失配落进 not-found，
+    //   表现为「应用内点击标题进详情 404、刷新一下又正常」（刷新走 isInitConstantRoute 提前 re-resolve）。
+    if (name === 'okr' || name.startsWith('okr_')) return false;
     // 排除自动生成的 studio 路由族（customRoutes 中已手动注册为 blank + constant: true 的
     //   父级与两个子路由；同名会导致同一路径注册两条路由，/studio 出现重复匹配）。
     //   20260916-chenweihua：由「只判 name === 'studio'」扩为排除整个前缀 ——
