@@ -78,7 +78,7 @@
  *    它是「承接上一行 label 的续行」（如「颜色 > 自定义」后的色块行、MindMap 里
  *    原因/子原因的输入行），靠这块白位跟上一行的控件对齐 —— 归零会让控件顶到最左侧。
  */
-.title-config--single .config-label {
+.title-config--single .config-row .config-label {
   width: 84px;
   flex: 0 0 84px;
   min-width: 84px;
@@ -109,6 +109,11 @@
 .title-config--single > .config-tip,
 .title-config--single > .config-hint,
 .title-config--single > .config-row.wide {
+  grid-column: 1 / -1;
+}
+
+/* BanShiTong 早期把这条写在组件 scoped 里，已上移到全局统一真源。 */
+.bst-fields .config-row.wide {
   grid-column: 1 / -1;
 }
 
@@ -161,6 +166,36 @@
   text-align: left;
   white-space: nowrap;
   line-height: 22px;
+}
+
+/* ---------- 铁律④：同一区块内 label 等宽，控件起始位置落在同一条竖线上 ----------
+ * 2026-10-10 chenweihua：用户截图反馈「一点不整齐」。
+ *
+ * 根因：`.config-label` 原本只有 `min-width: 64px`（**下限**），
+ * 于是「Logo：」(4字) 与「平台介绍：」(5字) 各自撑出不同宽度 ——
+ * 同一个两列网格里，左列控件起点 x 坐标不一致，右列同理，整块呈锯齿状。
+ * `min-width` 只能保证「不少于」，永远无法保证「恰好等于」。
+ *
+ * 修法：min-width 升级为 **width + flex-basis + max-width 三锁**（flex: 0 0 110px），
+ * 使 label 列等宽。110px 的依据：全局最长标签是 6~7 字
+ * （「快捷入口标题：」「系统应用分类：」「内容展示容器：」），
+ * 13px 字体下 7 汉字 + 全角冒号 ≈ 108px，取 110px 一次覆盖全部块。
+ * 这个值沿用 MenuConfigBlock / MenuLevelStyleEditorBlock 原有的 110px 约定，不是新发明。
+ *
+ * ⚠️ 锚点是 `.config-row` 自身（`>` 直接子级），不绑任何根容器类 ——
+ *   本目录并存 6 种根容器（.title-config/.config-panel/.config-stack/
+ *   .bst-config/.mls-block/.lrbg-block），绑根容器会让新增的第 7 种
+ *   静默漏掉全部对齐规则（这正是本文件先前的老病根）。
+ *
+ * ⚠️ 刻意不加 !important：层级树型块需要保留各自的窄 label
+ *   （.title-config--single 84px、.title-config--form 88px），
+ *   加 !important 会把它们一起打平，反而破坏标题块的层级缩进排版。
+ */
+.config-row > .config-label {
+  width: 110px;
+  flex: 0 0 110px;
+  max-width: 110px;
+  overflow: visible;
 }
 
 /* 提示 / 说明文字：作为网格子元素时恒占整行；作为行内 flex 子元素时只是灰字补充说明 */
@@ -523,4 +558,130 @@
 /* 嵌套在右栏里的 stack 容器去掉自身纵向 padding（分栏已提供留白） */
 .bcfg-bc__config .config-stack {
   padding-top: 0;
+}
+
+
+/* ================================================================
+ * ===== 铁律①②③ + 兜底：Naive UI 控件的宽度模型收口 ==============
+ * ================================================================
+ * 2026-10-10 chenweihua
+ *
+ * 【用户原话】「Naive UI 的组件不会有这样的问题啊，此页面没有使用 Naive UI 框架的组件么？」
+ *   → 答：页面**确实 100% 使用 Naive UI**（NInput/NButton/NColorPicker/
+ *     NRadioGroup/NCheckbox/NSelect，naive-ui 2.45.3）。乱的原因不是框架缺失，
+ *     而是下面这个**宽度模型冲突**。
+ *
+ * 🔴 根因（已核对 node_modules/naive-ui/es/*/src/styles/*.cssr.mjs 源码）：
+ *   naive-ui 的 `NInput` / `NColorPicker` / `NSelect` / `NInputNumber`
+ *   **根节点自带 `width: 100%`**。它们被放进 `display:flex` 的
+ *   `.config-row` 之后就成了 flex item，于是：
+ *     - 模板里写 `class="flex-1"`（= `flex:1 1 0%`）之所以能压住 `width:100%`，
+ *       靠的是 **flex-basis 抢在 width 之前生效**；
+ *     - 一旦 flex-basis 被别的规则覆盖（如同行 `.n-input-number` 的
+ *       `flex:0 0 auto`，或主题给 `.flex-1` 加声明），
+ *       **`width:100%` 立刻反扑** → 控件拉满整行，
+ *         同行的 label / 输入框被压到只剩几十像素，**中文标签被挤成竖排单字**
+ *         （用户截图里「平台介绍」那行显示为「按/事/项」竖排，就是这个）。
+ *   ⇒ 只靠 flex-basis 兜底**不可靠**，必须显式
+ *     `width: auto !important` 把 naive-ui 的 `width:100%` 直接打死。
+ *
+ * 🔴 为什么必须写在**全局**本文件、而不是组件 `<style scoped>` + `:deep()`：
+ *   实测 BanShiTongConfigBlock 早期把收窄规则写在 scoped 里，
+ *   编译产物中确实存在（`.bst-fields[data-v-a428beae] .n-color-picker
+ *   { width:36px !important }`，dev server 下发正常、curl 可验证），
+ *   **但运行时仍被 naive-ui 的 cssr 样式压过** —— 用户截图里色块依旧
+ *   横贯整行（`rgba(255,255,255,0.72)` 拉成一条长带）。
+ *   ⇒ scoped 的优先级打不过运行时注入样式；全局 + `!important` 是唯一稳定解。
+ *   （注意：这**修正**了文首旧铁律的后半句 —— 「scoped 不得覆盖共享类」依然对，
+ *     但**新增规则也必须写在全局**，不能指望组件 scoped 里的规则生效。）
+ *
+ * ⚠️ 为什么用 `>` 直接子级、而不是 `.xxx .n-input` 后代选择器：
+ *   naive-ui **自身内部**大量依赖 `width:100%` 撑满外框
+ *   （`.n-input-wrapper` / `.n-base-selection` / `.n-input__input-el` …）。
+ *   一旦用后代选择器把这些内部节点也 `width:auto !important`，输入框会塌成 0 宽。
+ *   ⇒ **只约束「行的直接子级」，绝不碰后代**。
+ */
+
+/* 铁律①：行内输入类控件吃掉剩余宽度 */
+.config-row > .n-input,
+.config-row > .n-input-merged,
+.config-row > .flex-1 {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+
+/* 铁律②：颜色选择器恒为 36px 紧凑色块，永不参与拉伸 */
+.config-row > .n-color-picker {
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  max-width: 36px !important;
+}
+/* 色块中央叠加的 hex/rgba 文字一律隐藏 —— 色值已由同行的 NInput 承载，
+ * 重复显示只会把 36px 色块撑成一条色带（用户截图正是这个现象）。 */
+.config-row .n-color-picker .n-color-picker__value {
+  display: none !important;
+}
+
+/* 铁律③：行内单选组 inline-flex，不摊满整行
+ * （naive-ui 的 .n-radio-group 是 inline-block，进 flex 父容器后会被拉伸） */
+.config-row > .n-radio-group {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  max-width: 100%;
+  align-items: center;
+}
+.config-row > .n-radio-group .n-radio {
+  flex: 0 0 auto !important;
+  margin-right: 0 !important;
+}
+
+/* ---------- 兜底：非 .config-row 的自造行容器同样收口 ----------
+ * 本目录除共享的 .config-row 外，还有各块自造的行容器：
+ *   .bcfg-row     —— LoginPageConfigBlock 等原生控件块
+ *   .field/.ctrl  —— LayoutRegionBgEditorBlock
+ *   .bst-stat-row —— BanShiTong 的动态数据卡（label 必须窄至 56px）
+ * 刻意**逐个显式登记**而不是用父级通配：宁可漏一个能一眼看出来，
+ * 也不要误伤到 naive-ui 内部结构。
+ */
+.bcfg-row > .n-color-picker,
+.field > .n-color-picker,
+.ctrl > .n-color-picker,
+.ctrl-inline > .n-color-picker,
+.bst-stat-row > .n-color-picker {
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  max-width: 36px !important;
+}
+.bcfg-row .n-color-picker__value,
+.field .n-color-picker__value,
+.ctrl .n-color-picker__value {
+  display: none !important;
+}
+
+.bcfg-row > .n-input,
+.bcfg-row > .flex-1,
+.field > .n-input,
+.field > .flex-1,
+.ctrl > .n-input,
+.ctrl > .flex-1,
+.ctrl-inline > .n-input,
+.bst-stat-row > .n-input {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+
+.bcfg-row > .n-radio-group,
+.field > .n-radio-group,
+.ctrl > .n-radio-group,
+.ctrl-inline > .n-radio-group {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  max-width: 100%;
+  align-items: center;
 }

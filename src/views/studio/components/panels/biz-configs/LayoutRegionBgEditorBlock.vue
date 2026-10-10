@@ -255,21 +255,33 @@ async function onFileChange(e: Event) {
 .span-2 {
   grid-column: 1 / -1;
 }
+/* 2026-10-10：label 从 64px 对齐到全局 110px 等宽锁，否则本块与其它块的
+ * 控件起始位置错开（对不齐 = 用户说的「不整齐」）。
+ * width + flex + max-width 三锁，保证「名称：/颜色：/透明度：」起点完全一致。 */
 .label {
-  flex: 0 0 64px;
+  width: 110px;
+  flex: 0 0 110px;
+  max-width: 110px;
   font-size: 12px;
   color: #606266;
   line-height: 28px;
+  white-space: nowrap;
+  overflow: visible;
 }
+/* width:auto !important 是必需的（见 config-block.css「铁律①」）：
+ * naive-ui 的 NInput/NColorPicker 根节点自带 width:100%，只写 flex:1
+ * 会被反扑（色块拉成整条 / 输入框被挤成竖排单字）。 */
 .ctrl {
-  flex: 1;
+  flex: 1 1 0;
+  width: auto !important;
   min-width: 0;
 }
 .ctrl-inline {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex: 1;
+  flex: 1 1 0;
+  width: auto !important;
   min-width: 0;
 }
 .color-text {

@@ -324,21 +324,17 @@ const modeOptions = [
 .mls-block {
   padding: 8px 0;
 }
-.config-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+/* 2026-10-10：原先此处 scoped 重定义了 `.config-row` / `.config-label`
+ * （同名不同值），违反 config-block.css 文首铁律 —— scoped 会生成
+ * [data-v-x] 属性选择器，优先级天然高于全局且只对本块生效，
+ * 导致同一个 .config-row 在不同块里表现不一致（用户反馈「布局很乱」）。
+ * 现已删除：行/标签统一由全局提供（.config-row 的 flex+gap:8px、
+ * .config-label 的 110px 等宽锁，与本块原意完全一致）。
+ * 此处只保留本块独有的行距、缩进与选择器宽度。 */
+.mls-block :deep(.config-row) {
   margin-bottom: 12px;
   flex-wrap: wrap;
   row-gap: 8px;
-}
-.config-row .config-label {
-  flex: 0 0 110px;
-  min-width: 110px;
-  font-size: 13px;
-  color: #606266;
-  text-align: left;
-  white-space: nowrap;
 }
 .indent {
   padding-left: 20px;

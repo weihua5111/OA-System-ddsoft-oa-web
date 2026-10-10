@@ -1102,12 +1102,10 @@ function leftMenuConfigPatch(patch: Record<string, unknown>) {
   position: relative;
 }
 /* label 宽 110px（旧版特殊，覆盖公共 64px）；左对齐与全局一致，不换行 */
-.config-label {
-  flex: 0 0 110px;
-  min-width: 110px;
-  text-align: left;
-  white-space: nowrap;
-}
+/* 2026-10-10：原先此处 scoped 覆盖 `.config-label{110px}`，与全局同值但靠
+ * [data-v-x] 属性选择器取胜，属于「同值不同源」的隐患（改一处漏一处）。
+ * 现已删除 —— 全局 config-block.css 已统一提供 110px 等宽 label。
+ * 见该文件「铁律④」的说明。 */
 .inline-label {
   font-size: 13px;
   color: #666;

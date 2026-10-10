@@ -960,40 +960,17 @@ async function onBgFile(ev: Event) {
   gap: 8px;
   min-width: 0;
 }
-.bst-fields :deep(.config-label) {
-  font-size: 13px;
-  color: #606266;
-  flex-shrink: 0;
-  /* 自适应宽度：短标签按 min-width 对齐，长标签（如「快捷入口标题：」）自然撑开不换行 */
-  min-width: 72px;
-  text-align: left;
-  white-space: nowrap;
-}
 /* 区块内的宽行（宽控件 / 提示 / 多控件组合等）跨两列 */
-.bst-fields :deep(.config-row.wide) {
-  grid-column: 1 / -1;
-}
-
 /* 颜色选择器统一窄宽度：只约束**外层** .n-color-picker。
  * ⚠️ 色块本体 .n-color-picker__fill 是 absolute + left/right:4px 内缩，
  * 给它写 width 会向右溢出圆角框（2026-10-10 用户截图反馈的就是这个）。 */
-.bst-fields :deep(.n-color-picker) {
-  flex-shrink: 0;
-  /* naive-ui 默认 width:100%，强制覆盖为紧凑色块尺寸 */
-  width: 36px !important;
-  min-width: 36px;
-}
-.bst-fields :deep(.n-color-picker__value) {
-  display: none !important;
-}
-/* NInput 自带 flex-1 撑满剩余空间 */
-.bst-fields :deep(.n-input) {
-  min-width: 0;
-}
-.bst-fields :deep(.flex-1) {
-  flex: 1;
-  min-width: 0;
-}
+/* ⚠️ 2026-10-10：控件宽度收敛（input 吃满剩余宽度 / 色块恒 36px /
+ *    色值文字隐藏 / 单选组不摊满）已全部上移到全局 config-block.css 的
+ *    「铁律①②③」。原因见该文件详述：naive-ui 控件根节点自带 width:100%，
+ *    而 **scoped + :deep() 的优先级打不过 naive-ui 运行时注入的 cssr 样式** ——
+ *    实测这些规则在编译产物与 dev server 下发内容里都存在，运行时仍被压过
+ *    （用户截图里色块依旧横贯整行、中文标签被挤成竖排单字）。
+ *    ⇒ 全局 + !important 是唯一稳定解，本文件不再重复定义。 */
 
 /* Logo / 背景图预览 */
 .bst-logo {
@@ -1124,16 +1101,24 @@ async function onBgFile(ev: Event) {
   margin-top: 4px;
   min-width: 0;
 }
+/* 动态数据卡是**三列网格**，每列仅约 180px 宽，所以 label 锁 56px
+ * （不是主表单的 110px），否则输入框被挤到只剩几十像素。
+ * 用 width + flex + max-width 三锁，保证「名称/数据接口/备用值」三行起点对齐。 */
 .bst-stat-row .config-label {
+  width: 56px;
+  flex: 0 0 56px;
+  max-width: 56px;
   font-size: 12px;
   color: #606266;
-  flex-shrink: 0;
-  min-width: 56px;
   text-align: left;
   white-space: nowrap;
+  overflow: visible;
 }
+/* 卡内输入框吃掉剩余宽度；width:auto !important 打掉 naive-ui 的 width:100%，
+ * 否则会与 flex 抢宽度把卡片撑破（见 config-block.css「铁律①」）。 */
 .bst-stat-row .n-input {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 0 !important;
+  width: auto !important;
+  min-width: 0 !important;
 }
 </style>
