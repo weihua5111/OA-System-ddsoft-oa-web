@@ -83,7 +83,8 @@ function handleAppClick(app: QuickApp) {
 
 <template>
   <div class="qa" :style="rootStyle">
-    <PanelHeader :title="title" :more="moreConfig" />
+    <!-- 2026-10-10 chenweihua：补 show-title —— 此前漏传导致 PanelHeader 用默认 true，「开启标题」开关在这些组件上完全失效 -->
+    <PanelHeader :title="title" :show-title="config.showBuiltinTitle !== false" :more="moreConfig" />
     <div class="qa__grid">
       <button v-for="app in visibleApps" :key="app.id" type="button" class="qa__item" @click="handleAppClick(app)">
         <span class="qa__icon" :style="{ background: app.color || '#f3f1fa', color: app.iconColor || '#4a33b8' }">

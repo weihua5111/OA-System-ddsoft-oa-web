@@ -107,7 +107,8 @@ const rootStyle = computed(() => ({
 
 <template>
   <div class="ab2" :style="rootStyle">
-    <PanelHeader :title="title" />
+    <!-- 2026-10-10 chenweihua：补 show-title —— 此前漏传导致 PanelHeader 用默认 true，「开启标题」开关在这些组件上完全失效 -->
+    <PanelHeader :title="title" :show-title="config.showBuiltinTitle !== false" />
     <input v-model="searchText" type="text" placeholder="搜索姓名/职位/部门" class="ab2__search" />
     <div class="ab2__body">
       <div class="ab2__list">

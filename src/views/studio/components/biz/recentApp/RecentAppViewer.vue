@@ -73,7 +73,8 @@ function handleAppClick(app: RecentApp) {
 
 <template>
   <div class="ra" :style="rootStyle">
-    <PanelHeader :title="title" :more="moreConfig" />
+    <!-- 2026-10-10 chenweihua：补 show-title —— 此前漏传导致 PanelHeader 用默认 true，「开启标题」开关在这些组件上完全失效 -->
+    <PanelHeader :title="title" :show-title="config.showBuiltinTitle !== false" :more="moreConfig" />
     <div class="ra__list">
       <button v-for="app in visibleApps" :key="app.id" type="button" class="ra__item" @click="handleAppClick(app)">
         <Avatar :name="app.name" :src="app.icon" size="md" />

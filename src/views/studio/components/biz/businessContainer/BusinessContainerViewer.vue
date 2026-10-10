@@ -80,13 +80,27 @@ const innerViewer = computed(() => {
   });
 });
 
-/** 标题栏是否渲染：与 PanelHeader 内部判定保持一致（基础开关 + 高级隐藏 + 更多按钮） */
+/**
+ * 标题栏是否渲染：**必须与 PanelHeader 的 `headerVisible` 严格一致**。
+ *
+ * 2026-10-10 chenweihua：用户反馈「开启标题」开关关掉后标题栏仍在显示。
+ * 根因是这里与 PanelHeader 都用了 `A || B`（基础开关 或 更多按钮）——
+ * 只要「更多」启用，showBuiltinTitle=false 也拦不住。
+ *
+ * 现在改为「总开关优先」：`showBuiltinTitle === false` 时整条横条不渲染，
+ * 「更多」按钮也随之隐藏（设置面板里两者是独立开关，用户预期前者是总开关）。
+ *
+ * ⚠️ 两处判定必须同步改，否则横条消失后 body 仍会预留 46px 高度，
+ *    表现为内容区顶部凭空多一块空白（hasHeader 用于 bodyHeight 计算）。
+ */
 const hasHeader = computed(() => {
   const cfg = props.config as Record<string, unknown>;
+  // 总开关：显式 false 时整条横条不渲染（含更多按钮）
+  if (cfg.showBuiltinTitle === false) return false;
   const titleMode = (cfg.titleText as { mode?: string } | undefined)?.mode;
   const builtinMore = (cfg.builtinMore as { enabled?: boolean } | undefined)?.enabled;
   const advMore = (cfg.more as { enabled?: boolean } | undefined)?.enabled;
-  return (cfg.showBuiltinTitle !== false && titleMode !== 'hidden') || Boolean(builtinMore) || Boolean(advMore);
+  return titleMode !== 'hidden' || Boolean(builtinMore) || Boolean(advMore);
 });
 
 /** 标题栏高度：自定义高度优先，否则取默认 46px（padding 12*2 + 行高 ~22 + 下边框 1） */

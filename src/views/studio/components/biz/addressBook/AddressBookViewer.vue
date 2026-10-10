@@ -125,7 +125,8 @@ function submitAdd() {
 
 <template>
   <div class="ab" :style="rootStyle">
-    <PanelHeader :title="title" :more="moreConfig" />
+    <!-- 2026-10-10 chenweihua：补 show-title —— 此前漏传导致 PanelHeader 用默认 true，「开启标题」开关在这些组件上完全失效 -->
+    <PanelHeader :title="title" :show-title="config.showBuiltinTitle !== false" :more="moreConfig" />
     <div class="ab__toolbar">
       <input v-model="searchText" type="text" placeholder="搜索姓名/部门" class="ab__search" />
       <button type="button" class="ab__add" @click="showAdd = true">+ 新增</button>

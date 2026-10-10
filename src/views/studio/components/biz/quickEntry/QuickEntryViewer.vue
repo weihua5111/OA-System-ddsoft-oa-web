@@ -84,7 +84,8 @@ function handleOpen(app: QuickApp) {
 
 <template>
   <div class="qe" :style="rootStyle">
-    <PanelHeader :title="title" :more="moreConfig" />
+    <!-- 2026-10-10 chenweihua：补 show-title —— 此前漏传导致 PanelHeader 用默认 true，「开启标题」开关在这些组件上完全失效 -->
+    <PanelHeader :title="title" :show-title="config.showBuiltinTitle !== false" :more="moreConfig" />
     <div class="qe__grid">
       <button v-for="app in pagedApps" :key="app.id" type="button" class="qe__item" @click="handleOpen(app)">
         <span class="qe__icon" :style="{ background: app.color || '#f3f1fa' }">

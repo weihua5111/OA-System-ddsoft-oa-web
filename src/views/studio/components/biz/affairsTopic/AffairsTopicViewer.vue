@@ -62,7 +62,8 @@ function handleMoreClick(_action: MoreAction) {}
 
 <template>
   <div class="at" :style="rootStyle">
-    <PanelHeader :title="title" :more="more" @more="handleMoreClick" />
+    <!-- 2026-10-10 chenweihua：补 show-title —— 此前漏传导致 PanelHeader 用默认 true，「开启标题」开关在这些组件上完全失效 -->
+    <PanelHeader :title="title" :show-title="config.showBuiltinTitle !== false" :more="more" @more="handleMoreClick" />
     <div class="at__grid">
       <div
         v-for="topic in topics"

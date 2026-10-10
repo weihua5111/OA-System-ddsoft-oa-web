@@ -223,10 +223,28 @@ const titleStyle = computed(() => {
   return style;
 });
 
-/** 标题是否显示：基础开关又叠加高级隐藏（titleText.mode=hidden） */
+/**
+ * 2026-10-10 chenweihua：标题栏总开关
+ *
+ * 用户反馈：「开启标题」开关关掉后，画布上的标题栏仍然显示（截图里只剩
+ * 「更多 >」按钮 + 一条灰色横条），开关形同虚设。
+ *
+ * 根因：原先的渲染条件是 `isTitleShown || headerMore` —— 这是**或**关系，
+ * 于是只要「更多」按钮启用（builtinMore.enabled 或 more.enabled），
+ * 哪怕 showTitle=false，横条依然渲染、只是少了标题文字。
+ * 设置面板里「开启标题」与「更多」是两个独立开关，用户预期前者是**总开关**：
+ * 关掉它，整条横条（含更多按钮）都不该出现。
+ *
+ * 修法：显式引入 `headerVisible` —— showTitle 显式为 false 时整条不渲染；
+ *未传showTitle（undefined）时保持旧行为（向后兼容，避免影响
+ * 没传该prop 的历史调用方）。
+ */
+const headerEnabled = computed(() => props.showTitle !== false);
+
+/** 标题是否显示：总开关 + 基础开关 + 高级隐藏（titleText.mode=hidden） */
 const isTitleShown = computed(() => {
   const t = props.config?.titleText as { mode?: string } | undefined;
-  return props.showTitle && t?.mode !== 'hidden';
+  return headerEnabled.value && t?.mode !== 'hidden';
 });
 
 /** 标题图标：icon.mode=custom 时渲染图片 */
@@ -255,6 +273,8 @@ const headerMore = computed(() => {
   };
 });
 
+/** 整条标题栏是否渲染：总开关关闭时，连「更多」按钮一起隐藏 */
+const headerVisible = computed(() => headerEnabled.value && (isTitleShown.value || Boolean(headerMore.value)));
 /** 更多按钮文字：text.mode=hidden 时不渲染文字（仅图标） */
 const moreText = computed(() => {
   const m = headerMore.value;
@@ -292,12 +312,18 @@ function handleMore() {
 </script>
 
 <template>
-  <div v-if="isTitleShown || headerMore" class="panel-header" :style="headerStyle">
+  <div v-if="headerVisible" class="panel-header" :style="headerStyle">
     <h4 v-if="isTitleShown" class="panel-header__title" :style="titleStyle">
       <img v-if="titleIcon" :src="titleIcon" alt="" class="panel-header__icon" />
       <span>{{ title }}</span>
     </h4>
-    <button v-if="headerMore" class="panel-header__more" type="button" :style="moreStyle" @click="handleMore">
+    <button
+      v-if="headerMore && headerEnabled"
+      class="panel-header__more"
+      type="button"
+      :style="moreStyle"
+      @click="handleMore"
+    >
       <img v-if="moreIcon" :src="moreIcon" alt="" class="panel-header__more-icon" />
       <template v-if="moreText">{{ moreText }}</template>
       <i class="i-lucide-chevron-right" />
