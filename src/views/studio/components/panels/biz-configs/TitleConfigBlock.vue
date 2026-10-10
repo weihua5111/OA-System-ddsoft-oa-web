@@ -151,20 +151,6 @@ function commit(patch: Record<string, unknown>) {
 const showBuiltinTitle = ref(props.config.showBuiltinTitle ?? true);
 // eslint-disable-next-line vue/no-setup-props-reactivity-loss
 const builtinTitleText = ref(props.config.title ?? '');
-// eslint-disable-next-line vue/no-setup-props-reactivity-loss
-const builtinMoreEnabled = ref(props.config.builtinMore?.enabled ?? false);
-// eslint-disable-next-line vue/no-setup-props-reactivity-loss
-const builtinMoreText = ref(props.config.builtinMore?.text ?? '更多');
-// eslint-disable-next-line vue/no-setup-props-reactivity-loss
-const builtinMoreUrl = ref(props.config.builtinMore?.url ?? '');
-// eslint-disable-next-line vue/no-setup-props-reactivity-loss
-const builtinMoreOpenMode = ref<'modal' | 'newWindow'>(props.config.builtinMore?.openMode ?? 'newWindow');
-// eslint-disable-next-line vue/no-setup-props-reactivity-loss
-const builtinModalSizeMode = ref<'default' | 'custom'>(props.config.builtinMore?.modalSize?.sizeMode ?? 'default');
-// eslint-disable-next-line vue/no-setup-props-reactivity-loss
-const builtinModalWidth = ref(props.config.builtinMore?.modalSize?.width ?? 800);
-// eslint-disable-next-line vue/no-setup-props-reactivity-loss
-const builtinModalHeight = ref(props.config.builtinMore?.modalSize?.height ?? 600);
 
 function commitBuiltinTitle() {
   commit({ showBuiltinTitle: showBuiltinTitle.value, title: builtinTitleText.value });
@@ -183,52 +169,11 @@ function onBuiltinTitleInput() {
     commitBuiltinTitle();
   }, 250);
 }
-/**
- * 2026-10-08 chenweihua
- * 提交更多按钮配置。必须防御 props.config.builtinMore 为 undefined 的情况，
- * 且避免从 props 快照读取（store 更新后 props 可能已过期）。
- * 2026-10-08 chenweihua：对齐旧设计器 TitleConfig.vue，补充 openMode/modalSize 提交。
- */
-function commitBuiltinMore() {
-  commit({
-    builtinMore: {
-      ...(props.config.builtinMore || {}),
-      enabled: builtinMoreEnabled.value,
-      text: builtinMoreText.value,
-      url: builtinMoreUrl.value,
-      openMode: builtinMoreOpenMode.value,
-      modalSize: {
-        sizeMode: builtinModalSizeMode.value,
-        width: builtinModalWidth.value,
-        height: builtinModalHeight.value
-      }
-    }
-  });
-}
-
-/**
- * 2026-10-07 chenweihua
- * 更多按钮文本/链接实时提交：与标题文本同策略（停顿 250ms 落库），
- * 卸载时 flush 兜底，保证输入不丢失。
- */
-let moreCommitTimer: ReturnType<typeof setTimeout> | null = null;
-function onBuiltinMoreInput() {
-  if (moreCommitTimer) clearTimeout(moreCommitTimer);
-  moreCommitTimer = setTimeout(() => {
-    moreCommitTimer = null;
-    commitBuiltinMore();
-  }, 250);
-}
 onUnmounted(() => {
   if (titleCommitTimer) {
     clearTimeout(titleCommitTimer);
     titleCommitTimer = null;
     commitBuiltinTitle();
-  }
-  if (moreCommitTimer) {
-    clearTimeout(moreCommitTimer);
-    moreCommitTimer = null;
-    commitBuiltinMore();
   }
 });
 
@@ -390,13 +335,6 @@ function syncFromProps() {
   // 2026-10-07 chenweihua：同步基础标题配置
   showBuiltinTitle.value = props.config.showBuiltinTitle ?? true;
   builtinTitleText.value = props.config.title ?? '';
-  builtinMoreEnabled.value = props.config.builtinMore?.enabled ?? false;
-  builtinMoreText.value = props.config.builtinMore?.text ?? '更多';
-  builtinMoreUrl.value = props.config.builtinMore?.url ?? '';
-  builtinMoreOpenMode.value = props.config.builtinMore?.openMode ?? 'newWindow';
-  builtinModalSizeMode.value = props.config.builtinMore?.modalSize?.sizeMode ?? 'default';
-  builtinModalWidth.value = props.config.builtinMore?.modalSize?.width ?? 800;
-  builtinModalHeight.value = props.config.builtinMore?.modalSize?.height ?? 600;
   const c = cfg();
   syncText(c);
   syncHeight(c);
@@ -528,19 +466,9 @@ function toggleRadiusLink() {
   commitRadius();
 }
 
-/* ---------- 打开链接（对齐旧设计器 openMoreUrl / openBuiltinMoreUrl） ---------- */
+/* ---------- 打开链接（对齐旧设计器 openMoreUrl） ---------- */
 const openMoreUrl = () => {
   const url = moreUrl.value.trim();
-  if (!url) return;
-  if (!/^https?:\/\//i.test(url)) {
-    window.open(`http://${url}`, '_blank');
-  } else {
-    window.open(url, '_blank');
-  }
-};
-
-const openBuiltinMoreUrl = () => {
-  const url = builtinMoreUrl.value.trim();
   if (!url) return;
   if (!/^https?:\/\//i.test(url)) {
     window.open(`http://${url}`, '_blank');
@@ -822,7 +750,9 @@ async function onMoreIconUpload(e: Event) {
       </div>
       <template v-if="radiusEnabled">
         <div class="config-row title-radius-row indent">
-          <span class="corner-icon">⬤</span>
+          <!-- 空 label 与上方各缩进行的 label 同宽，保证「圆角控件」的起始位置与其它行对齐 -->
+          <span class="config-label"></span>
+          <span class="corner-icon" title="左上角">⬤</span>
           <NInputNumber
             :value="radiusTL"
             :min="0"
@@ -831,7 +761,7 @@ async function onMoreIconUpload(e: Event) {
             class="radius-input"
             @update:value="(v: number | null) => v != null && onRadiusTL(v)"
           />
-          <span class="corner-icon">⬤</span>
+          <span class="corner-icon" title="右上角">⬤</span>
           <NInputNumber
             :value="radiusTR"
             :min="0"
@@ -844,6 +774,7 @@ async function onMoreIconUpload(e: Event) {
             :type="radiusLinked ? 'primary' : 'default'"
             size="small"
             class="link-btn-small"
+            title="联动四角"
             @click="toggleRadiusLink"
           >
             <template #icon><i class="i-lucide-link-2" /></template>
@@ -1003,75 +934,22 @@ async function onMoreIconUpload(e: Event) {
         </template>
       </template>
 
-      <!-- 内置更多按钮（旧设计器"显示内置标题→更多"区块，新模型直接平铺） -->
-      <div class="config-row">
-        <span class="config-label">更多按钮：</span>
-        <NSwitch v-model:value="builtinMoreEnabled" @update:value="commitBuiltinMore" />
-      </div>
-      <template v-if="builtinMoreEnabled">
-        <div class="config-row indent">
-          <span class="config-label">文字：</span>
-          <NInput v-model:value="builtinMoreText" placeholder="更多" class="flex-1" @input="onBuiltinMoreInput" />
-        </div>
-        <div class="config-row indent">
-          <span class="config-label">链接URL：</span>
-          <NInput v-model:value="builtinMoreUrl" placeholder="请输入URL" class="flex-1" @input="onBuiltinMoreInput" />
-          <NButton
-            v-if="builtinMoreUrl"
-            text
-            type="primary"
-            size="small"
-            style="margin-left: 8px"
-            @click="openBuiltinMoreUrl"
-          >
-            打开
-          </NButton>
-        </div>
-        <div class="config-row indent">
-          <span class="config-label">打开方式：</span>
-          <NRadioGroup v-model:value="builtinMoreOpenMode" @update:value="commitBuiltinMore">
-            <NRadio value="modal">模态弹窗</NRadio>
-            <NRadio value="newWindow">新浏览器窗口</NRadio>
-          </NRadioGroup>
-        </div>
-        <template v-if="builtinMoreOpenMode === 'modal'">
-          <div class="config-row indent">
-            <span class="config-label">窗口大小：</span>
-            <NSelect
-              v-model:value="builtinModalSizeMode"
-              :options="SIZE_MODES"
-              class="small-select"
-              @update:value="commitBuiltinMore"
-            />
-          </div>
-          <template v-if="builtinModalSizeMode === 'custom'">
-            <div class="config-row indent-2">
-              <span class="config-label">宽：</span>
-              <NInputNumber
-                v-model:value="builtinModalWidth"
-                :min="200"
-                :max="2000"
-                size="small"
-                style="width: 100px"
-                @update:value="(v: number | null) => v != null && commitBuiltinMore()"
-              />
-              <span class="unit">px</span>
-            </div>
-            <div class="config-row indent-2">
-              <span class="config-label">高：</span>
-              <NInputNumber
-                v-model:value="builtinModalHeight"
-                :min="200"
-                :max="2000"
-                size="small"
-                style="width: 100px"
-                @update:value="(v: number | null) => v != null && commitBuiltinMore()"
-              />
-              <span class="unit">px</span>
-            </div>
-          </template>
-        </template>
-      </template>
+      <!--
+        2026-10-10 chenweihua：「更多按钮」(builtinMore) 配置块已删除。
+        理由：它与上面的「更多」(config.more) 在渲染侧是**同一个按钮** ——
+        PanelHeader 的 headerMore computed 把两者合并：
+          if (!props.more?.enabled && !adv?.enabled) return null;   // 任一启用即显示
+          text: adv?.text?.content ?? props.more?.text ?? '更多'     // 高级优先覆盖
+        也就是说 config.more 一旦启用，builtinMore 的文字/链接/打开方式全部被覆盖，
+        留着这组开关只会让用户困惑（改了没反应）。故 UI 收敛为一套「更多」。
+
+        ⚠️ 但 config.builtinMore **数据字段保留**：
+        30+ 个 Viewer（App/ArticleList/Calendar/CheckIn/BacklogPanel…）仍把它作为
+        `<PanelHeader :more="config.builtinMore">` 传入，是既有契约、存量文档里也有该字段。
+        删除 UI 不影响它们的渲染，只是不再从标题 Tab 里单独编辑。
+        清空这一层后，「更多」区块的 3 个开关（文字样式/图标/打开方式/弹窗尺寸）
+        与旧 builtinMore 的子项一一对应，能力无损失。
+      -->
     </template>
   </div>
 </template>

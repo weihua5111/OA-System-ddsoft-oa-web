@@ -36,16 +36,80 @@
   align-items: start;
 }
 
-/* 单列模式：层级树型设置块（标题高级设置 / 思维导图各原因层级）保持单列行式 */
+/*
+ * 单列模式：层级树型设置块（标题高级设置 / 思维导图各原因层级）保持单列行式。
+ *
+ * 2026-10-10 chenweihua：这里从「block + margin-bottom」改成**单列网格**。
+ * 原因（用户截图反馈「布局太乱、不整齐」）：
+ *   原实现每行 label 是 `min-width:64px` 的自然宽，同一层级里
+ *   「标题文字：」(5 字) 与「高度：」「背景：」(3 字) 宽度不等 →
+ *   控件起始位置参差不齐，整块看着没对齐。
+ *
+ * 实现要点（踩过的坑）：
+ *   ⚠️ 单列网格的「两列」只服务**平铺的裸 label 行**（工具内部结构）。
+ *      而 TitleConfigBlock 的每一行本身就是 `.config-row`（label + 控件都在这一个 div 里），
+ *      若让它作为 grid item 只占第一列，label 和控件会被一起塞进 max-content 那一格 →
+ *      比原来更挤。所以这里必须让 `.config-row` **整体横跨两列**，
+ *      再靠行内的 flex 排布 label/控件；「对齐」由固定 label 宽度保证（见下方 84px 规则）。
+ *   ⚠️ 因此不要指望这一层网格自动对齐 label —— 那会破坏 .config-row 的行内结构。
+ *   ⚠️ 缩进行是**嵌套**的（父行 div 内部再放 indent 行），所以下面所有
+ *      `.config-label` / `.config-row.indent` 规则都用**后代**选择器，不能用 `>`。
+ */
 .title-config--single {
-  display: block;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px 0;
+  align-items: center;
 }
-.title-config--single .config-row {
-  margin-bottom: 10px;
+
+/*
+ * 固定 label 宽度：让同一块内所有 label 的**右边缘对齐**，控件起始位置整齐。
+ *
+ * 为什么是 84px：本块最长的标签是 5 字（「标题文字：」「起始颜色：」「打开方式：」
+ * 「文字样式：」「设置方式：」——中文 13px 下 5 字 + 全角冒号 ≈ 78px）。
+ * 84px 一次覆盖全部层级，于是**任意深度**的控件起始位置都落在同一条竖线上。
+ * 之所以不用 max-content 自适应：那会让每行的 label 宽度各自为政，反而更乱。
+ *
+ * ⚠️ 用**后代**选择器而不是 `>`：TitleConfigBlock / MindMapConfigBlock 的缩进行
+ *    都是**嵌在父行内部**的（如「标题文字 > 自定义 > 字号」），不是根容器的直接子元素。
+ *    写成 `>` 会让缩进行的 label 落回全局 64px，与 84px 的父级错开 20px —— 正是「不整齐」的来源。
+ *
+ * ⚠️ 空 label（`<span class="config-label"></span>`）也要保留这 84px：
+ *    它是「承接上一行 label 的续行」（如「颜色 > 自定义」后的色块行、MindMap 里
+ *    原因/子原因的输入行），靠这块白位跟上一行的控件对齐 —— 归零会让控件顶到最左侧。
+ */
+.title-config--single .config-label {
+  width: 84px;
+  flex: 0 0 84px;
+  min-width: 84px;
 }
-.title-config--single .config-tip,
-.title-config--single .config-hint {
-  margin-bottom: 10px;
+
+/* 让所有行都横跨整个网格宽度，行内再用 flex 排 label + 控件 */
+.title-config--single > .config-row {
+  grid-column: 1 / -1;
+}
+
+/*
+ * 缩进行：靠 padding-left 表达层级。
+ * ⚠️ 同样必须用后代选择器 —— 见上方 .config-label 的说明。
+ * 层级步长 16px（与全局 .config-row.indent 一致），三层共 48px，
+ * 保证最深层级的控件仍有足够宽度放 100px 输入框 + 单位选择。
+ */
+.title-config--single .config-row.indent {
+  padding-left: 16px;
+}
+.title-config--single .config-row.indent-2 {
+  padding-left: 32px;
+}
+.title-config--single .config-row.indent-3 {
+  padding-left: 48px;
+}
+
+/* 整行元素（提示 / 裸宽行）横跨两列 */
+.title-config--single > .config-tip,
+.title-config--single > .config-hint,
+.title-config--single > .config-row.wide {
+  grid-column: 1 / -1;
 }
 
 /* ================= 根容器 B：.config-panel ================= */
@@ -162,18 +226,32 @@
   white-space: nowrap;
 }
 
+/* 圆角行：空 label 占位（对齐其它缩进行）+ 角标 + 输入框 + 联动按钮。
+ * 行内 gap 收窄到 6px —— 这行元素密集（2 角标 + 2 输入 + 1 按钮），
+ * 按默认 8px 会在窄容器里换行。
+ *
+ * 2026-10-10 chenweihua：加上 flex-wrap:nowrap + justify-content:flex-start，
+ * 显式声明「全部从左排、不换行、不两端对齐」，否则 NInputNumber 在某些容器
+ * 宽度下会被无脑拉伸到 200px、把 link 按钮挤到右侧边缘（用户截图反馈的「重叠」）。
+ */
 .title-radius-row {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
   gap: 6px;
 }
 
+/* 角标：用「左上/右上」两个同色方块示意哪两个角，不参与 flex 拉伸 */
 .title-radius-row .corner-icon {
   font-size: 12px;
   color: #999;
   flex-shrink: 0;
 }
 
+/* 圆角输入：70px 固定宽，正好放下 3 位数 + 步进器；!important 覆盖 NInputNumber 默认宽度。
+ * 同时锁 flex-basis —— NInputNumber 外层默认是 inline-block，不锁会被父 flex 拉伸。 */
 .title-radius-row .radius-input {
   width: 70px !important;
+  flex: 0 0 70px !important;
 }
 
 .link-btn-small {
