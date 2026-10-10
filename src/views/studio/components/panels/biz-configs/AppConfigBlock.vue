@@ -138,7 +138,7 @@ const openModeOptions = [
 </script>
 
 <template>
-  <div class="app-config-block">
+  <div class="app-config-block config-stack">
     <!-- 应用来源 -->
     <div class="config-row">
       <span class="config-label">应用来源：</span>

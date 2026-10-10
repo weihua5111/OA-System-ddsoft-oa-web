@@ -153,7 +153,7 @@ function onKeyword(i: number, val: string) {
 </script>
 
 <template>
-  <div class="search-config-block">
+  <div class="search-config-block config-stack">
     <!-- 样式选择 + 搜索颜色 -->
     <div class="config-row">
       <span class="config-label">选择样式：</span>

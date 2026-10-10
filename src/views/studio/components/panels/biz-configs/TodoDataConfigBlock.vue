@@ -47,7 +47,5 @@ function onSources(next: StatSourceLike[]) {
 </template>
 
 <style scoped>
-.config-panel {
-  padding: 8px 0;
-}
+/* 布局统一走全局 config-block.css（两列网格），本处不覆盖 .config-panel。 */
 </style>

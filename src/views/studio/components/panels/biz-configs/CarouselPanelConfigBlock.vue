@@ -164,7 +164,7 @@ function onShowThumbnails(checked: boolean) {
       <span class="config-label">图片列表：</span>
       <span class="unit">共 {{ images.length }} 张</span>
     </div>
-    <div class="config-row indent">
+    <div class="config-row wide indent">
       <span class="config-label"></span>
       <label class="carousel-panel-config__upload">
         <input
@@ -177,7 +177,7 @@ function onShowThumbnails(checked: boolean) {
         <NButton size="small">+ 上传图片</NButton>
       </label>
     </div>
-    <div v-for="(img, i) in images" :key="img.id ?? i" class="carousel-panel-config__img-item">
+    <div v-for="(img, i) in images" :key="img.id ?? i" class="carousel-panel-config__img-item wide">
       <img v-if="img.image" class="carousel-panel-config__thumb" :src="img.image" alt="" />
       <div v-else class="carousel-panel-config__thumb carousel-panel-config__thumb--empty">无图</div>
       <div class="carousel-panel-config__img-fields">
@@ -220,11 +220,13 @@ function onShowThumbnails(checked: boolean) {
 .carousel-panel-config__img-item {
   display: flex;
   gap: 8px;
-  margin: 0 0 8px 90px;
+  margin: 0 0 8px;
   padding: 8px;
   background: #f9fafb;
   border: 1px solid #e5e7eb;
   border-radius: 6px;
+  /* 跨整列对齐两列网格 */
+  grid-column: 1 / -1;
 }
 .carousel-panel-config__thumb {
   flex-shrink: 0;

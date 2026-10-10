@@ -42,20 +42,13 @@ function onColor(val: string) {
     </div>
     <div v-if="mode === 'custom'" class="config-row">
       <span class="config-label">颜色：</span>
-      <NColorPicker :value="color" @update:value="onColor" />
-      <span style="font-size: 13px; color: #909399">{{ color }}</span>
+      <NColorPicker :value="color" :show-alpha="false" @update:value="onColor" />
     </div>
     <p class="config-tip">「主题色」跟随系统主题，「自定义」可在此选择横幅背景色。</p>
   </div>
 </template>
 
 <style scoped>
-.config-panel {
-  padding: 8px 0;
-}
-.config-tip {
-  font-size: 12px;
-  color: #999;
-  margin: 0;
-}
+/* 布局（两列网格 / .config-row / .config-label / .config-tip）统一走全局 config-block.css，
+ * 本处不再覆盖 .config-panel，避免 scoped 优先级打散全局网格。 */
 </style>

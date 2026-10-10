@@ -1360,6 +1360,9 @@ function syncAll() {
 /* ---------- 对齐 design LayoutContainerConfig.vue 的两列网格 ---------- */
 .layout-container-config {
   padding: 2px 0 8px;
+  /* 根容器覆盖全局 .title-config 的两列网格：本组件是「区块标题 + 子网格(form-grid)」结构，
+   * 根容器必须单列排布，两列网格由内部的 .form-grid 承担。2026-10-10 chenweihua */
+  display: block;
 }
 
 .section-title {

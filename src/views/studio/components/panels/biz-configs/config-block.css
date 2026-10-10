@@ -1,8 +1,224 @@
 /**
- * 2026-10-06 chenweihua
- * 业务组件设置块共享样式（bcfg- 前缀，与 BizSpecificPanel 原生控件风格统一）
- * 单一职责：只承载设置块通用控件样式，各组件设置块直接复用，零冗余
+ * 2026-10-10 chenweihua
+ * 业务组件设置块共享样式 —— 统一三套容器范式（本文件是布局唯一真源）
+ *
+ * 组件设置弹窗里的块结构有三套根容器：
+ *   A) `.title-config`  —— 字段直接平铺（Carousel / CarouselPanel / MindMap / Title / LayoutContainer）
+ *   B) `.config-panel`  —— 带说明文案的轻量块（SolidBanner / TodoData / DynamicData / NoticeColumn /
+ *                          QuickEntry / SystemApps / CommonMaterials / CarouselBanner）
+ *   C) `.config-stack`  —— 自定义根类名 + 内容较长的块（Search / App / Folder / ArticleList / Menu）
+ * 内部统一用 `.config-row`（label + 控件同行）+ `.config-label`。
+ *
+ * A / B 走两列网格，C 走单列纵向堆叠（带表格/列表的块横向再分列会挤）。
+ *
+ * 布局约定（本文件为唯一真源，各块不得再私自覆盖）：
+ * 1) 根容器默认「两列网格」：简单行两两并排，天然填满宽度、间距一致；字段稀少的组件也整齐。
+ *    需要占满整列的行加 class="wide"（textarea / 复选组 / 色板 / 提示 / 列表卡 / 多按钮行）。
+ *    刻意不用 :has() —— 兼容性差异大，且旧浏览器会整条规则失效。
+ * 2) 层级树型块（TitleConfigBlock / MindMapConfigBlock：.indent / .indent-2 表达父子层级）
+ *    用 `.title-config--single` 退回单列，避免层级缩进在两列里错位。
+ * 3) 滚动由外层 BizConfigDialog 的 `.biz-dialog__scroll` 负责，本文件不设 max-height / overflow。
+ * 4) label 左对齐、min-width 撑住短标签、nowrap 防换行；控件 flex:1 填满剩余宽度。
+ * 5) naive-ui 的 NColorPicker 默认 width:100%，在网格里会拉成一整条 → 统一收窄为 32px 色块。
+ *
+ * ⚠️ 铁律：各组件 `<style scoped>` 里 **绝不可**再定义 `.config-panel` / `.title-config` /
+ * `.config-row` / `.config-label`。scoped 会生成 `[data-v-x]` 属性选择器，优先级天然高于本文件，
+ * 会静默打散全局网格（表现为「改全局毫无反应」）。要局部覆盖请换独立前缀（如 `.bst-*`）。
  */
+
+/* ================= 根容器 A：.title-config ================= */
+
+.title-config {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+  padding: 8px 0;
+  align-items: start;
+}
+
+/* 单列模式：层级树型设置块（标题高级设置 / 思维导图各原因层级）保持单列行式 */
+.title-config--single {
+  display: block;
+}
+.title-config--single .config-row {
+  margin-bottom: 10px;
+}
+.title-config--single .config-tip,
+.title-config--single .config-hint {
+  margin-bottom: 10px;
+}
+
+/* ================= 根容器 B：.config-panel ================= */
+
+.config-panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+  padding: 8px 0;
+  align-items: start;
+}
+
+/* ================= 根容器 C：.config-stack =================
+ * 自定义根类名的块（搜索 / 应用 / 文件 / 文章列表 / 菜单等）内容较长且带表格、
+ * 列表编辑器，横向再分两列会挤 → 用单列纵向堆叠，只统一行间距。
+ */
+.config-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 0;
+}
+.config-stack > .config-row {
+  min-height: 32px;
+  /* MenuConfig 等块单行控件极多（logo 宽高 + 颜色 + 字号…），允许换行避免横向溢出 */
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+/* 行式控件：默认占一列，label + 控件同行 */
+.config-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* 宽行（横跨整列）：textarea / 复选组 / 颜色预设色板 / 自定义渐变预览 / 提示 / 多按钮等 */
+.config-row.wide {
+  grid-column: 1 / -1;
+}
+
+/* 标签：左对齐；短标签按 min-width 对齐，长标签自然撑开不换行 */
+.config-label {
+  font-size: 13px;
+  color: #606266;
+  flex-shrink: 0;
+  min-width: 64px;
+  text-align: left;
+  white-space: nowrap;
+  line-height: 22px;
+}
+
+/* 提示 / 说明文字：作为网格子元素时恒占整行；作为行内 flex 子元素时只是灰字补充说明 */
+.config-tip {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  color: #999;
+  line-height: 1.6;
+}
+.config-hint {
+  font-size: 12px;
+  color: #999;
+  line-height: 1.6;
+}
+.config-hint:only-of-type {
+  grid-column: 1 / -1;
+}
+/* 行内提示不换行，避免把同行控件挤下去 */
+.config-row > .config-hint {
+  margin-left: 4px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* 缩进：在网格容器中通过 padding-left 模拟（原 .indent/.indent-2/.indent-3） */
+.config-row.indent {
+  padding-left: 16px;
+}
+.config-row.indent-2 {
+  padding-left: 32px;
+}
+.config-row.indent-3 {
+  padding-left: 48px;
+}
+
+.flex-1 {
+  flex: 1;
+  min-width: 0;
+}
+
+.small-select {
+  width: 120px;
+}
+
+.unit-select {
+  width: 70px;
+}
+
+.mini-select {
+  width: 80px;
+}
+
+.border-selector {
+  display: flex;
+  gap: 12px;
+}
+
+.unit {
+  font-size: 14px;
+  color: #666;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.title-radius-row {
+  gap: 6px;
+}
+
+.title-radius-row .corner-icon {
+  font-size: 12px;
+  color: #999;
+  flex-shrink: 0;
+}
+
+.title-radius-row .radius-input {
+  width: 70px !important;
+}
+
+.link-btn-small {
+  height: 28px;
+  width: 28px;
+  padding: 0;
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+
+/* ================= naive-ui 控件在网格中的宽度收敛 =================
+ * NColorPicker 默认 width:100%（跟随容器），在两列网格里会拉成一条长色带。
+ * 这里统一把**外层**收成 36px 色块；select/input 仍由 .flex-1 或内联 width 控制。
+ *
+ * ⚠️ 注意：色块本体 `.n-color-picker__fill` 是 position:absolute + left/right:4px 内缩，
+ * 千万不要给它写 width —— 写了会从 left:4px 起向右撑出去，色块右侧就溢出圆角框
+ * （2026-10-10 用户截图反馈的正是这个）。只约束外层 .n-color-picker 的宽度即可。
+ */
+.title-config .n-color-picker,
+.config-panel .n-color-picker,
+.config-row .n-color-picker {
+  width: 36px;
+  min-width: 36px;
+  flex-shrink: 0;
+}
+/* 仅隐藏 naive-ui 默认叠加的 hex 值文字，不影响色块本身 */
+.title-config .n-color-picker .n-color-picker__value,
+.config-panel .n-color-picker .n-color-picker__value,
+.config-row .n-color-picker .n-color-picker__value,
+.n-color-picker .n-color-picker__value {
+  display: none !important;
+}
+
+/* naive-ui 弹层（颜色面板 / 下拉菜单 / popover）在设置弹窗里需盖过遮罩。
+ * 注意：真正承载 z-index 的是 vueuc 的 .v-binder-follower-container（见 studio.css 详细说明）。 */
+.v-binder-follower-container,
+.v-binder-follower-content,
+.n-color-picker-panel,
+.n-popselect-menu,
+.n-select-menu,
+.n-popover {
+  z-index: 13000 !important;
+}
+
+/* ============= bcfg- 前缀：原生控件兼容样式（部分老组件仍使用） ============= */
 
 .bcfg-field {
   margin-bottom: 16px;
@@ -142,92 +358,4 @@
 .bcfg-color-value {
   font-size: 12px;
   color: #6b7280;
-}
-
-/* ========== 旧设计器布局样式（config-row + indent，100% 复刻）========== */
-/**
- * 2026-10-08 chenweihua
- * 从 design/editor TitleConfig.vue 提取的公共布局样式，
- * 用于统一所有 ConfigBlock 的布局结构与视觉层级。
- */
-.title-config {
-  padding: 8px 0;
-  max-height: 70vh;
-  overflow-y: auto;
-}
-
-.config-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.config-row.indent {
-  padding-left: 20px;
-}
-
-.config-row.indent-2 {
-  padding-left: 40px;
-}
-
-.config-row.indent-3 {
-  padding-left: 60px;
-}
-
-.config-label {
-  font-size: 14px;
-  color: #666;
-  width: 70px;
-  flex-shrink: 0;
-  text-align: right;
-}
-
-.flex-1 {
-  flex: 1;
-
-}
-
-.small-select {
-  width: 120px;
-}
-
-.unit-select {
-  width: 70px;
-}
-
-.mini-select {
-  width: 80px;
-}
-
-.border-selector {
-  display: flex;
-  gap: 12px;
-}
-
-.unit {
-  font-size: 14px;
-  color: #666;
-}
-
-.title-radius-row {
-  gap: 6px;
-}
-
-.title-radius-row .corner-icon {
-  font-size: 12px;
-  color: #999;
-  flex-shrink: 0;
-}
-
-.title-radius-row .radius-input {
-  width: 70px !important;
-}
-
-.link-btn-small {
-  height: 28px;
-  width: 28px;
-  padding: 0;
-  flex-shrink: 0;
-  margin-left: 4px;
 }

@@ -88,8 +88,29 @@ const isDragging = ref(false);
 const dragOffset = ref({ x: 0, y: 0 });
 const dialogPos = ref({ x: 0, y: 0 });
 
+/**
+ * 2026-10-10 chenweihua
+ * 弹窗宽度自适应：办事通配置项极多（10+ 区块），加宽到 1200px 以容纳两列网格布局，
+ * 与原 design/editor 旧版预设宽度一致；其余业务组件维持 960px。
+ */
+const nodeType = computed(() => {
+  const live = document.componentById.get(props.nodeId);
+  const raw = live?.type;
+  return typeof raw === 'string' && raw.startsWith('biz-') ? raw.slice(4) : '';
+});
+
+const dialogWidth = computed(() => (nodeType.value === 'banShiTong' ? 'min(1200px, 96vw)' : 'min(960px, 94vw)'));
+
+/**
+ * 2026-10-10 chenweihua
+ * 弹窗高度也按组件字段数量区分：办事通字段极多（30+ 行），用 90vh 给滚动容器留更多空间。
+ */
+const dialogHeight = computed(() => (nodeType.value === 'banShiTong' ? 'min(820px, 92vh)' : 'min(680px, 90vh)'));
+
 const dialogStyle = computed(() => ({
-  transform: `translate(${dialogPos.value.x}px, ${dialogPos.value.y}px)`
+  transform: `translate(${dialogPos.value.x}px, ${dialogPos.value.y}px)`,
+  width: dialogWidth.value,
+  height: dialogHeight.value
 }));
 
 function startDrag(e: MouseEvent) {
@@ -167,7 +188,7 @@ function onDragEnd() {
 
 <style scoped>
 .biz-dialog {
-  /* 对齐旧版 design settings-dialog 宽度：普通 960px，办事通 1200px（由 BizSpecificPanel 内部判断）。20261008-chenweihua */
+  /* 对齐旧版 design settings-dialog 尺寸：办事通 1200×820（字段多），普通 960×680。20261010-chenweihua */
   width: min(960px, 94vw);
   height: min(680px, 90vh);
   padding: 0;
@@ -250,7 +271,7 @@ function onDragEnd() {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 8px 16px 20px;
+  padding: 12px 20px 24px;
 }
 
 /* ---------- 布局说明（2026-10-08 chenweihua） ----------

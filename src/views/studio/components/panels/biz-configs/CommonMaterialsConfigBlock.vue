@@ -42,7 +42,7 @@ function onView(val: 'list' | 'grid') {
 
 <template>
   <div class="config-panel">
-    <div class="config-row">
+    <div class="config-row wide">
       <span class="config-label">常用资料：</span>
       <NSelect
         multiple
@@ -54,7 +54,7 @@ function onView(val: 'list' | 'grid') {
         @update:value="onSelect"
       />
     </div>
-    <div class="config-row">
+    <div class="config-row wide">
       <span class="config-label">默认布局：</span>
       <NRadioGroup :value="view" @update:value="onView">
         <NRadio value="list">列表</NRadio>
@@ -66,11 +66,5 @@ function onView(val: 'list' | 'grid') {
 </template>
 
 <style scoped>
-.config-panel {
-  padding: 8px 0;
-}
-.config-hint {
-  font-size: 12px;
-  color: #999;
-}
+/* 布局统一走全局 config-block.css（两列网格 / .config-hint 整行），本处不覆盖。 */
 </style>

@@ -50,7 +50,7 @@ function onChange(val: string | number | null) {
 
 <template>
   <div class="config-panel">
-    <div class="config-row">
+    <div class="config-row wide">
       <span class="config-label">轮播图：</span>
       <NSelect
         :value="resolveCarouselId()"
@@ -69,12 +69,5 @@ function onChange(val: string | number | null) {
 </template>
 
 <style scoped>
-.config-panel {
-  padding: 8px 0;
-}
-.config-tip {
-  font-size: 12px;
-  color: #999;
-  margin: 0;
-}
+/* 布局统一走全局 config-block.css（两列网格 / .config-tip 整行），本处不覆盖。 */
 </style>

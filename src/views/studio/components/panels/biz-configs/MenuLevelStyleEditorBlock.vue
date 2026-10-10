@@ -313,6 +313,8 @@ const modeOptions = [
 </template>
 
 <style scoped>
+/* 嵌套的「分级菜单样式」编辑器：单列行式（与全局 .config-stack 的语义一致），
+ * 有自己的行间距与 110px label，不参与外层两列网格。 */
 .mls-block {
   padding: 8px 0;
 }
@@ -321,14 +323,16 @@ const modeOptions = [
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
+  flex-wrap: wrap;
+  row-gap: 8px;
 }
 .config-row .config-label {
-  width: 110px;
+  flex: 0 0 110px;
+  min-width: 110px;
   font-size: 13px;
   color: #606266;
-  text-align: right;
-  padding-right: 12px;
-  flex-shrink: 0;
+  text-align: left;
+  white-space: nowrap;
 }
 .indent {
   padding-left: 20px;

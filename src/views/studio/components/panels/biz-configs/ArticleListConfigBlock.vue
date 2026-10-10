@@ -137,7 +137,7 @@ const typeOptions = TYPE_LIST.map(t => ({ label: t.name, value: t.id }));
 </script>
 
 <template>
-  <div class="article-list-config-block">
+  <div class="article-list-config-block config-stack">
     <!-- 筛选条件 -->
     <div class="config-row">
       <span class="config-label">筛选条件：</span>

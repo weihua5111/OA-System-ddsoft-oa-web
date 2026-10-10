@@ -7868,3 +7868,33 @@ button.studio-dropdown__item {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ============================================================
+ * 2026-10-10 chenweihua：naive-ui 浮层 z-index 修正
+ *
+ * 根因（关键）：
+ *   - .studio-cheat-sheet（含 BizConfigDialog）z-index=12000；
+ *   - naive-ui 的浮层（Popover / ColorPicker 面板 / Select 菜单）由 vueuc 的
+ *     <VBinder> 渲染，真正承载 z-index 的元素是 **`.v-binder-follower-container`**：
+ *       .v-binder-follower-container   ← zindexable 指令在此写 inline style.zIndex（从 2000 起）
+ *         └ .v-binder-follower-content ← 用 transform: translateX/Y 定位（自身形成层叠上下文）
+ *             └ .n-popover            ← 之前只改了这里，改不动外层，故无效
+ *     只给 .n-popover 设 z-index 没用：它被外层 follower-content 的层叠上下文包住，
+ *     真正和外层 cheat-sheet 比大小的是 .v-binder-follower-container。
+ *
+ * 措施：
+ *   - 直接把 .v-binder-follower-container 提到 13000（高过 cheat-sheet 的 12000）。
+ *   - !important 用于覆盖 zindexable 写的 inline style.zIndex。
+ *   - 同时保留 naive-ui 自身的面板类，避免非 vueuc 路径（如个别内置浮层）漏网。
+ *
+ * 影响面：v-binder-follower-container 是所有 naive-ui 浮层的统一外壳，
+ * 提升到 13000 只会让它们「更靠上」——这本来就是浮层应有的表现，无副作用。
+ * ============================================================ */
+.v-binder-follower-container,
+.v-binder-follower-content,
+.n-color-picker-panel,
+.n-popselect-menu,
+.n-popover,
+.n-select-menu {
+  z-index: 13000 !important;
+}

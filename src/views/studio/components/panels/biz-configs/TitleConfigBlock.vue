@@ -596,7 +596,7 @@ async function onMoreIconUpload(e: Event) {
 </script>
 
 <template>
-  <div class="title-config">
+  <div class="title-config title-config--single">
     <!-- 布局：100% 对齐 design/editor TitleConfig.vue —— config-row 行式（label 右对齐 70px）+ indent 层级缩进 -->
     <!-- 开启标题：总开关，控制标题栏是否渲染（新模型 showBuiltinTitle） -->
     <div class="config-row">

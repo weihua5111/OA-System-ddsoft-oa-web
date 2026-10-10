@@ -137,7 +137,7 @@ function emitLayout() {
 </script>
 
 <template>
-  <div class="folder-config-block">
+  <div class="folder-config-block config-stack">
     <!-- 文件来源 -->
     <div class="config-row">
       <span class="config-label">文件来源：</span>

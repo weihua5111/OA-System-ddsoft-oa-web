@@ -287,7 +287,7 @@ function leftMenuConfigPatch(patch: Record<string, unknown>) {
 </script>
 
 <template>
-  <div class="menu-config-block">
+  <div class="menu-config-block config-stack">
     <!-- 帮助按钮 -->
     <button type="button" class="mc-help-btn" title="配置说明" @click="showHelpDialog = true">
       <svg width="14" height="14" viewBox="0 0 1024 1024" fill="currentColor">
@@ -1101,9 +1101,12 @@ function leftMenuConfigPatch(patch: Record<string, unknown>) {
 .menu-config-block {
   position: relative;
 }
-/* label 宽 110px（旧版特殊，覆盖公共 70px） */
+/* label 宽 110px（旧版特殊，覆盖公共 64px）；左对齐与全局一致，不换行 */
 .config-label {
-  width: 110px;
+  flex: 0 0 110px;
+  min-width: 110px;
+  text-align: left;
+  white-space: nowrap;
 }
 .inline-label {
   font-size: 13px;

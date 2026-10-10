@@ -194,7 +194,7 @@ function onFlag(key: 'showIndicators' | 'showArrows' | 'loop', checked: boolean)
 <template>
   <div class="title-config">
     <!-- 模块样式 -->
-    <div class="config-row">
+    <div class="config-row wide">
       <span class="config-label">模块样式：</span>
       <div class="carousel-config-block__styles">
         <button
@@ -213,7 +213,7 @@ function onFlag(key: 'showIndicators' | 'showArrows' | 'loop', checked: boolean)
     </div>
 
     <!-- 图片列表 -->
-    <div class="config-row">
+    <div class="config-row wide">
       <span class="config-label">图片列表：</span>
       <span v-if="images.length" class="unit">共 {{ images.length }} 张</span>
       <label v-if="images.length" class="carousel-config-block__desc-all">
@@ -221,14 +221,14 @@ function onFlag(key: 'showIndicators' | 'showArrows' | 'loop', checked: boolean)
         <span class="unit">全部显示描述</span>
       </label>
     </div>
-    <div class="config-row indent">
+    <div class="config-row wide indent">
       <span class="config-label"></span>
       <label class="carousel-config-block__upload">
         <input type="file" accept="image/*" multiple class="is-hidden" @change="onUpload($event)" />
         <NButton size="small">+ 上传图片</NButton>
       </label>
     </div>
-    <div v-for="(img, i) in images" :key="img.id ?? i" class="carousel-config-block__img-item">
+    <div v-for="(img, i) in images" :key="img.id ?? i" class="carousel-config-block__img-item wide">
       <div class="carousel-config-block__img-row">
         <img v-if="img.src || img.url" class="carousel-config-block__thumb" :src="img.src ?? img.url" alt="" />
         <div v-else class="carousel-config-block__thumb carousel-config-block__thumb--empty">无图</div>
@@ -333,7 +333,7 @@ function onFlag(key: 'showIndicators' | 'showArrows' | 'loop', checked: boolean)
     </div>
 
     <!-- 指示器 / 箭头 / 循环（仅横向轮播样式生效） -->
-    <div v-if="styleId === 'carousel'" class="config-row">
+    <div v-if="styleId === 'carousel'" class="config-row wide">
       <span class="config-label"></span>
       <NCheckbox :checked="showIndicators" size="small" @update:checked="v => onFlag('showIndicators', v)">
         指示器
@@ -387,11 +387,16 @@ function onFlag(key: 'showIndicators' | 'showArrows' | 'loop', checked: boolean)
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin: 0 0 8px 90px;
+  margin: 0 0 8px;
   padding: 8px;
   background: #f9fafb;
   border: 1px solid #e5e7eb;
   border-radius: 6px;
+  /* 跨整列对齐两列网格（图片编辑卡内含链接/标题/描述两行控件，必须占满整行） */
+  grid-column: 1 / -1;
+}
+.carousel-config-block__img-item.wide {
+  /* 显式标记，与 .wide 规则保持一致 */
 }
 .carousel-config-block__img-row {
   display: flex;

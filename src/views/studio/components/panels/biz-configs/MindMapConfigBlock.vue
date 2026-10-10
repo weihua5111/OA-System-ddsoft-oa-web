@@ -107,7 +107,7 @@ function emitList(side: 'leftCauses' | 'rightCauses') {
 </script>
 
 <template>
-  <div class="title-config">
+  <div class="title-config title-config--single">
     <!-- 中心问题 -->
     <div class="config-row">
       <span class="config-label">中心问题：</span>
