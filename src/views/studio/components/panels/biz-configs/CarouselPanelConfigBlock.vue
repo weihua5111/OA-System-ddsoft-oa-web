@@ -148,7 +148,7 @@ function onShowThumbnails(checked: boolean) {
         :min="1"
         :max="60"
         size="small"
-        style="width: 100px"
+        class="num-input"
         @update:value="v => onInterval(v ?? 4)"
       />
       <span class="unit">秒</span>

@@ -199,7 +199,7 @@ const openModeOptions = [
         :min="1"
         :max="20"
         size="small"
-        style="width: 100px"
+        class="num-input"
         @update:value="onItemsPerRow"
       />
       <span class="unit">个应用</span>

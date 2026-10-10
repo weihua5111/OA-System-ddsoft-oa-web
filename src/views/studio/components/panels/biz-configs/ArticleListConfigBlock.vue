@@ -236,7 +236,7 @@ const typeOptions = TYPE_LIST.map(t => ({ label: t.name, value: t.id }));
           :min="1"
           :max="10"
           size="small"
-          style="width: 80px"
+          class="num-input"
           @update:value="onDividerWidth"
         />
         <span class="unit">px</span>
@@ -246,7 +246,7 @@ const typeOptions = TYPE_LIST.map(t => ({ label: t.name, value: t.id }));
     <!-- 每页条数 -->
     <div class="config-row">
       <span class="config-label">每页显示：</span>
-      <NInputNumber :value="pageSize" :min="1" :max="50" size="small" style="width: 100px" @update:value="onPageSize" />
+      <NInputNumber :value="pageSize" :min="1" :max="50" size="small" class="num-input" @update:value="onPageSize" />
       <span class="unit">条</span>
     </div>
   </div>

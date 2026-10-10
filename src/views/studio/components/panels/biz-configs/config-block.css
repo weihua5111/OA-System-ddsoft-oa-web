@@ -468,23 +468,10 @@
  * ⚠️ 这些内层选择器是**后代**选择器 —— 它们依赖 width:100% 撑满外框，
  *    这里只收 min-width（不写 width），所以不会被压成 0 宽。
  */
-.title-radius-row .radius-input {
-  width: 70px !important;
-  flex: 0 0 70px !important;
-  min-width: 70px !important;
-  max-width: 70px !important;
-  box-sizing: border-box;
-}
-.title-radius-row .radius-input .n-input,
-.title-radius-row .radius-input .n-input-wrapper {
-  min-width: 0;
-}
-.title-radius-row .radius-input .n-input__input-el {
-  min-width: 0;
-  padding-left: 4px;
-  padding-right: 4px;
-  text-align: center;
-}
+/* ⚠️ 圆角输入的宽度规则已移到本文件末尾「数字输入框宽度统一」段落，
+ * 与 num-input 基准档统一为 90px。原此处70px 的定义已删除，
+ * 避免同一选择器出现两份宽度、只能靠源码顺序取胜（脆弱）。
+ * 内层 .n-input__input-el 的居中样式同样移到了那里。 */
 
 /* 联动按钮：推到行末（换行时也不会插在两个输入框中间） */
 .link-btn-small {
@@ -830,10 +817,25 @@
   width: auto !important;
   max-width: 100%;
   align-items: center;
+  /* 2026-10-10 chenweihua：单选值居左（用户截图反馈「设置方式」那行
+   * 的「统一设置 / 分别设置」被推到中间，与上方「图标」的「默认/隐藏/自定义」不齐）。
+   *
+   * 根因：naive-ui 的 `.n-radio-group` 内部是 `display:flex`，某些主题给它
+   * `justify-content: space-between`（或 radio 自身 `margin: auto`）——
+   * 于是**选项越少，每个选项分到的空间越大**：3 个选项时看起来正常（间距小），
+   * 2 个选项时两个 radio 各撑一半，看起来就是「值居中」。
+   *
+   * 修法：显式把组内 radio 的 justify-content 设为 flex-start，
+   * 让每个选项「文字紧跟圆点、彼此紧贴」，从组左侧依次排列。
+   * ⚠️ 需`!important` 兜底 —— naive-ui 主题会用更高优先级规则覆盖。 */
+  justify-content: flex-start !important;
 }
 .config-row > .n-radio-group .n-radio {
   flex: 0 0 auto !important;
   margin-right: 0 !important;
+  /* 组内每个 radio 内部也不要用 space-between，否则圆点与文字会被分开 */
+  justify-content: flex-start !important;
+  text-align: left;
 }
 
 /* ---------- 兜底：非 .config-row 的自造行容器同样收口 ----------
@@ -882,4 +884,84 @@
   width: auto !important;
   max-width: 100%;
   align-items: center;
+  justify-content: flex-start !important;
+}
+
+
+/* ================================================================
+ * ===== 数字输入框（NInputNumber）宽度统一 ======================
+ * ================================================================
+ * 2026-10-10 chenweihua
+ *
+ * 用户反馈：「所有设置数字的宽一点，全部和上面的高度一样的宽度」，
+ * 截图中边框四行的数字框明显比其他窄、且圆角行的两个框挤在一起。
+ *
+ * 🔴 为什么必须先去掉内联 style：
+ *   原来的写法是 `<NInputNumber style="width: 60px">`，
+ *   共有 60 / 70 / 80 / 100px **四种宽度**，全靠内联 style 逐个指定。
+ *   内联 style 的优先级**高于任何 CSS 类**（除非类里写 !important，
+ *   但那样又会把不同语义场景一起打平），所以此前无法用样式统一收口。
+ *   现已把内联style 换成语义化 class（num-input / --wide / --narrow），
+ *   宽度规则集中到本文件，三档一次覆盖。
+ *
+ * 宽度取值依据：
+ *   - 基准 num-input = **90px**：能容纳 3 位数 + 步进器（suffix 约 22px），
+ *     且与上方 NSelect（small-select 140px）、NColorPicker（36px）并列时不突兀。
+ *     这是「和上面的高度一样的宽度」的落点 —— 同区块内所有数字框等宽。
+ *   - num-input--narrow = 72px：边框四边的线宽（1~10px），数值短，但要能放下
+ *     两位数 + 步进器，故不与基准同宽（否则四行会显得过于空旷）。
+ *   - num-input--wide = 110px：圆角弹窗宽/高（可到四位数）+ 单位下拉。
+ *
+ * ⚠️ 必须同时收内层 `.n-input` 的 min-width —— 与圆角框同源问题：
+ *   NInputNumber 内部包着 NInput，其自带 `width:100%` 会反向撑爆外框。
+ *   这里**只写 min-width，不写 width**，保留「内层撑满外框」的正确机制。
+ */
+.config-row > .num-input,
+.config-row > .num-input--wide,
+.config-row > .num-input--narrow {
+  box-sizing: border-box;
+}
+.config-row > .num-input {
+  width: 90px !important;
+  min-width: 90px !important;
+  flex: 0 0 90px !important;
+}
+.config-row > .num-input--wide {
+  width: 110px !important;
+  min-width: 110px !important;
+  flex: 0 0 110px !important;
+}
+.config-row > .num-input--narrow {
+  width: 72px !important;
+  min-width: 72px !important;
+  flex: 0 0 72px !important;
+}
+
+/* 内层收缩链：让数字能truncate，而不是把外框撑爆 */
+.config-row > .num-input .n-input,
+.config-row > .num-input .n-input-wrapper,
+.config-row > .num-input--wide .n-input,
+.config-row > .num-input--wide .n-input-wrapper,
+.config-row > .num-input--narrow .n-input,
+.config-row > .num-input--narrow .n-input-wrapper {
+  min-width: 0;
+}
+
+/* 圆角行：与基准档对齐，保证「所有数字框同宽」；该行另允许换行（见title-radius-row） */
+.title-radius-row .radius-input {
+  width: 90px !important;
+  min-width: 90px !important;
+  flex: 0 0 90px !important;
+  max-width: 90px !important;
+}
+/* 圆角行只有 2~3 位数，数字居中更好看；同时给内层松绑min-width 防撑爆 */
+.title-radius-row .radius-input .n-input,
+.title-radius-row .radius-input .n-input-wrapper {
+  min-width: 0;
+}
+.title-radius-row .radius-input .n-input__input-el {
+  min-width: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+  text-align: center;
 }

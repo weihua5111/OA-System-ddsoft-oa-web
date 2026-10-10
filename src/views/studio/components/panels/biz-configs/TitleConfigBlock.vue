@@ -602,7 +602,7 @@ async function onMoreIconUpload(e: Event) {
           :min="20"
           :max="200"
           size="small"
-          style="width: 100px"
+          class="num-input--wide"
           @update:value="(v: number | null) => v != null && commitHeight()"
         />
         <span v-if="heightMode === 'custom'" class="unit">px</span>
@@ -703,7 +703,7 @@ async function onMoreIconUpload(e: Event) {
               :min="1"
               :max="10"
               size="small"
-              style="width: 80px"
+              class="num-input"
               @update:value="(v: number | null) => v != null && commitBorder()"
             />
             <span class="unit">px</span>
@@ -735,7 +735,7 @@ async function onMoreIconUpload(e: Event) {
                 :min="1"
                 :max="10"
                 size="small"
-                style="width: 60px"
+                class="num-input--narrow"
                 @update:value="(v: number | null) => v != null && commitBorder()"
               />
             </div>
@@ -797,14 +797,14 @@ async function onMoreIconUpload(e: Event) {
           <NInputNumber
             v-model:value="shadowX"
             size="small"
-            style="width: 80px"
+            class="num-input"
             @update:value="(v: number | null) => v != null && commitShadow()"
           />
           <span class="unit">X</span>
           <NInputNumber
             v-model:value="shadowY"
             size="small"
-            style="width: 80px"
+            class="num-input"
             @update:value="(v: number | null) => v != null && commitShadow()"
           />
           <span class="unit">Y</span>
@@ -815,7 +815,7 @@ async function onMoreIconUpload(e: Event) {
             v-model:value="shadowBlur"
             :min="0"
             size="small"
-            style="width: 80px"
+            class="num-input"
             @update:value="(v: number | null) => v != null && commitShadow()"
           />
           <span class="unit">px</span>
@@ -913,7 +913,7 @@ async function onMoreIconUpload(e: Event) {
                 :min="200"
                 :max="2000"
                 size="small"
-                style="width: 100px"
+                class="num-input--wide"
                 @update:value="(v: number | null) => v != null && commitMore()"
               />
               <NSelect v-model:value="moreWidthUnit" :options="UNITS" class="unit-select" @update:value="commitMore" />
@@ -925,7 +925,7 @@ async function onMoreIconUpload(e: Event) {
                 :min="200"
                 :max="2000"
                 size="small"
-                style="width: 100px"
+                class="num-input--wide"
                 @update:value="(v: number | null) => v != null && commitMore()"
               />
               <NSelect v-model:value="moreHeightUnit" :options="UNITS" class="unit-select" @update:value="commitMore" />

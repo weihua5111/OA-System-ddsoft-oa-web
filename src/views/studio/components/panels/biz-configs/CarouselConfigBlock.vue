@@ -300,7 +300,7 @@ function onFlag(key: 'showIndicators' | 'showArrows' | 'loop', checked: boolean)
         :max="30"
         :step="0.5"
         size="small"
-        style="width: 100px"
+        class="num-input"
         @update:value="v => onDisplayTime(v ?? 4.0)"
       />
       <span class="unit">秒</span>
@@ -313,7 +313,7 @@ function onFlag(key: 'showIndicators' | 'showArrows' | 'loop', checked: boolean)
         :max="5"
         :step="0.1"
         size="small"
-        style="width: 100px"
+        class="num-input"
         @update:value="v => onTransitionSpeed(v ?? 0.8)"
       />
       <span class="unit">秒</span>
@@ -327,7 +327,7 @@ function onFlag(key: 'showIndicators' | 'showArrows' | 'loop', checked: boolean)
         :min="1"
         :max="10"
         size="small"
-        style="width: 100px"
+        class="num-input"
         @update:value="v => onGridColumns(v ?? 5)"
       />
       <span class="unit">列</span>

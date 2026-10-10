@@ -151,10 +151,10 @@ function emitLayout() {
     <!-- 行列配置 -->
     <div class="config-row">
       <span class="config-label">每行：</span>
-      <NInputNumber :value="columns" :min="1" :max="10" size="small" style="width: 100px" @update:value="onColumns" />
+      <NInputNumber :value="columns" :min="1" :max="10" size="small" class="num-input" @update:value="onColumns" />
       <span class="unit">列</span>
       <span class="config-label" style="margin-left: 16px">每列：</span>
-      <NInputNumber :value="rows" :min="1" :max="20" size="small" style="width: 100px" @update:value="onRows" />
+      <NInputNumber :value="rows" :min="1" :max="20" size="small" class="num-input" @update:value="onRows" />
       <span class="unit">行</span>
     </div>
 
