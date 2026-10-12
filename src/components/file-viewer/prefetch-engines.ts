@@ -4,6 +4,7 @@
  * Flyfish 为第二通道始终预热；kk 可用时再 preconnect + 预拉 kk chunk 作后备。
  */
 import { isKkLikelyAvailable, preconnectKkServer, syncKkStatusFromBackend } from './kk-availability';
+import { isPreviewLikelyNeededAt } from './host-bootstrap';
 
 /**
  * 20261012-chenweihua：非紧急预热的等待时长（毫秒）。
@@ -17,22 +18,6 @@ import { isKkLikelyAvailable, preconnectKkServer, syncKkStatusFromBackend } from
  * （open-file-preview.ts / CascadeFilePreviewModal），不会让用户多等。
  */
 const IDLE_WARMUP_DELAY_MS = 12_000;
-
-/**
- * 20261012-chenweihua：非紧急预热的路由前缀白名单。
- *
- * 只有确实会出现文件列表/附件的页面才值得后台预热；其余页面（设计器、工作台、
- * 系统管理等）预热纯属浪费首屏带宽。用白名单而非黑名单：漏配的页面只是首次
- * 预览少一次预热，仍由 urgent 通道兜底，不会功能受损 —— 宁可少预热，不可错预热。
- */
-const WARMUP_ROUTE_PREFIXES = ['/file', '/file-library', '/filemanager', '/contract', '/workflow'];
-
-/** 当前页面是否会用到文件预览（非紧急预热的前置判断） */
-function isPreviewLikelyNeeded(): boolean {
-  const path = window.location.pathname;
-  // 要求前缀后紧跟 '/' 或到此结束，避免 /file 误配到 /file-xxx 这类无关路由
-  return WARMUP_ROUTE_PREFIXES.some(prefix => path === prefix || path.startsWith(`${prefix}/`));
-}
 
 let warmed = false;
 let statusSynced = false;
@@ -66,8 +51,8 @@ export function prefetchFilePreviewEngines(opts?: { urgent?: boolean }): void {
     return;
   }
 
-  // 非紧急：只在该页面确实用得到文件预览时才后台预热
-  if (!isPreviewLikelyNeeded()) return;
+  // 非紧急：只在该页面确实用得到文件预览时才后台预热（白名单见 host-bootstrap）
+  if (!isPreviewLikelyNeededAt()) return;
 
   window.setTimeout(() => {
     const ric = (window as any).requestIdleCallback as

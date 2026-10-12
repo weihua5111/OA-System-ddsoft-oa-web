@@ -28,8 +28,17 @@ export function setupVitePlugins(viteEnv: Env.ImportMeta, buildTime: string) {
     UnoCSS(),
 
     // 20260912-部门文件预览：Flyfish File Viewer 自动发现 preset-office 并拷贝 Worker/WASM
+    // 20261012-chenweihua：inject 必须关掉。
+    // 该选项默认 true，会把虚拟模块 virtual:file-viewer-renderers 作为
+    // <script type="module"> 注入进 index.html 的入口 —— 也就是全站每一个页面
+    // 的首屏都要下载整套 renderer（实测 @file-viewer 系列 67 个文件 3929KB，
+    // 编辑器/工作台这类整页没有文件可点的页面同样照单全收）。
+    // 关闭后由真正用到 Flyfish 的 DeptFileViewer.vue 自己 import 这个虚拟模块
+    // （见该文件顶部注释），全局注册行为不变，只是从「全站首屏」收窄到
+    // 「按需加载预览引擎时」，功能零差异、首屏省掉这 3.9MB。
     fileViewerRenderers({
-      copyAssets: true
+      copyAssets: true,
+      inject: false
     }),
 
     // 20260409-架构优化-构建分析插件（生产构建时生成 bundle 分析报告）

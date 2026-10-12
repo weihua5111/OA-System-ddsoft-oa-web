@@ -6,6 +6,15 @@
  * - 默认失败只向上抛事件，由宿主降级（避免错误态闪一下）
  * - autoFallback=false 时在本地展示错误与重试
  */
+/**
+ * 20261012-chenweihua：显式引入虚拟模块，替代插件对 HTML 的全局注入。
+ *
+ * fileViewerRenderers 插件默认 inject: true，会把本模块作为 <script type="module">
+ * 写进 index.html 入口，于是全站每个页面首屏都要下载整套 renderer（67 个文件
+ * 3929KB）。现已关闭注入，改由本文件import：本组件是 defineAsyncComponent 懒加载的，
+ * 因此这 3.9MB 只在真正要用 Flyfish 预览时才下载，全局注册行为本身没有变化。
+ */
+import 'virtual:file-viewer-renderers';
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { NButton, NEmpty, NSpin } from 'naive-ui';
 import { FileViewer } from '@file-viewer/vue3';

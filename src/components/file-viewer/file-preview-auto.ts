@@ -1,4 +1,5 @@
 import { fileNameFromPath, isFlyfishOfficePreviewable } from './resolve-file-url';
+import { isFilePreviewHostMounted, requestFilePreviewHost, waitForFilePreviewHost } from './host-bootstrap';
 import { openFilePreview } from './open-file-preview';
 import { warmPreviewOnIntent } from './prefetch-engines';
 import { startFlyfishPrefetch } from './flyfish-prefetch';
@@ -180,6 +181,24 @@ function openGuarded(opts: Parameters<typeof openFilePreview>[0]): void {
   }
 }
 
+/**
+ * 宿主按需加载后的开预览入口。
+ *
+ * 20261012-chenweihua：宿主弹层不再随 App 常驻，因此「改 state」与「有人渲染 state」
+ * 之间出现了时间差。必须等宿主挂载后再 openFilePreview，否则用户第一次点文件
+ * 会毫无反应（state.show 已是 true，但屏幕上没有弹层）。
+ * 等待有超时兜底，最坏情况也只是多等一个 chunk，不会永远卡住。
+ */
+function openAfterHost(opts: Parameters<typeof openFilePreview>[0]): void {
+  if (isFilePreviewHostMounted()) {
+    openGuarded(opts);
+    return;
+  }
+  waitForFilePreviewHost()
+    .then(() => openGuarded(opts))
+    .catch(() => openGuarded(opts));
+}
+
 function onDocumentClick(event: MouseEvent) {
   if (!event.isTrusted) return;
 
@@ -201,7 +220,7 @@ function onDocumentClick(event: MouseEvent) {
   event.preventDefault();
   event.stopPropagation();
 
-  openGuarded({
+  openAfterHost({
     fileHref: target.href,
     fileName: name,
     fileId: target.fileId,
@@ -229,6 +248,9 @@ function onPointerOver(event: PointerEvent) {
 
   const target = canOpen(el);
   if (!target) return;
+  // 悬停就把宿主挂上：用户真正的点击必然在悬停之后，
+  // 这段提前量足以让 host chunk 就位，点击时几乎无感
+  requestFilePreviewHost();
   warmPreviewOnIntent();
   const name = fileNameFromElement(el, target.href);
   const size = extractFileSize(el);
@@ -244,7 +266,7 @@ function patchWindowOpen() {
   window.open = ((url?: string | URL, target?: string, features?: string) => {
     const raw = url == null ? '' : String(url);
     if (raw && looksLikeAutoPreviewUrl(raw)) {
-      openGuarded({
+      openAfterHost({
         fileHref: raw,
         fileName: fileNameFromPath(raw) || '文件'
       });

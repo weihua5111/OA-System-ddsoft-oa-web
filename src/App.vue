@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, watch } from 'vue';
+import { computed, defineAsyncComponent, onMounted, onUnmounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { NConfigProvider, darkTheme } from 'naive-ui';
 import type { GlobalThemeOverrides, WatermarkProps } from 'naive-ui';
@@ -10,7 +10,12 @@ import xml from 'highlight.js/lib/languages/xml';
 import { appState } from '@/store/appState';
 import { scheduleIdleDesignerWarmup } from '@/utils/preload';
 import { refreshSessionToken } from '@/utils/auth/tokenStore';
-import { FilePreviewHost } from '@/components/file-viewer';
+import { installFilePreviewAutoOpen } from '@/components/file-viewer/file-preview-auto';
+import {
+  isPreviewLikelyNeededAt,
+  requestFilePreviewHost,
+  useFilePreviewHostRequested
+} from '@/components/file-viewer/host-bootstrap';
 import { useThemeStore } from './store/modules/theme';
 import { useAppStore } from './store/modules/app';
 import { useSiteSettingsStore } from './store/modules/site-settings';
@@ -22,6 +27,43 @@ import { naiveDateLocales, naiveLocales } from './locales/naive';
  * 每 10 分钟主动刷新一次，1 小时内至少刷新 5-6 次，确保用户不退出时 token 始终有效。
  */
 const TOKEN_REFRESH_INTERVAL = 10 * 60 * 1000; // 10 分钟
+
+/**
+ * 20261012-chenweihua：预览宿主的空闲兜底等待时长（毫秒）。
+ *
+ * 原实现在 App.vue 里静态 import 并无条件挂载 FilePreviewHost，等于把「点文件即
+ * 预览」这事的启动成本硬性摊派给每一个页面 —— 设计器、工作台这类整页没有文件
+ * 可点的页面也要在首屏承担它挂载后触发的引擎预热（实测 @file-viewer 系列 67 个
+ * 文件 3929KB）。改为按需加载后：命中文件类路由立即挂，悬停/点击文件紧急挂，
+ * 其余页面等到这个空闲窗口再补挂，不参与首屏资源竞争。
+ */
+const IDLE_PREVIEW_HOST_DELAY_MS = 12_000;
+
+/**
+ * 预览宿主按需加载。
+ *
+ * 注意这里刻意绕过 '@components/file-viewer' 的 barrel：那个入口同步 re-export 了
+ * CascadeFilePreviewModal，走 barrel 会把弹层一起拉回首屏依赖图。只引具体文件，
+ * 且 host-bootstrap 本身只依赖 vue，保证这条链在触发前始终是轻的。
+ */
+const FilePreviewHost = defineAsyncComponent(() => import('@/components/file-viewer/FilePreviewHost.vue'));
+
+/** 宿主是否已被请求加载（路由白名单 / 用户意图 / 空闲兜底三条通道置位） */
+const previewHostRequested = useFilePreviewHostRequested();
+
+/** 兜底补挂：等过空闲窗口后再请求，避免与首屏资源抢带宽 */
+function scheduleIdlePreviewHost(): void {
+  window.setTimeout(() => {
+    const win = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      win.requestIdleCallback(() => requestFilePreviewHost(), { timeout: 30_000 });
+    } else {
+      requestFilePreviewHost();
+    }
+  }, IDLE_PREVIEW_HOST_DELAY_MS);
+}
 
 // 注册 highlight.js 语言
 hljs.registerLanguage('json', json);
@@ -65,10 +107,35 @@ watch(
       }
       // 2026-09-16 chenweihua：登录确认后才预约设计器闲时暖机（内部再延时 12s+idle），不碰业务数据接口
       scheduleIdleDesignerWarmup();
+      // 20261012-chenweihua：预览宿主同样延后补挂（文件类路由由下面的 watch 提前挂）
+      scheduleIdlePreviewHost();
     }
   },
   { immediate: true }
 );
+
+// 20261012-chenweihua：进入确实用得到文件预览的页面就立刻挂宿主，不等空闲窗口。
+// 用 path 而非 name 判：初次导航时动态路由可能尚未注册，name 会解析不出来。
+watch(
+  () => route.path,
+  path => {
+    if (isPreviewLikelyNeededAt(path)) {
+      requestFilePreviewHost();
+    }
+  },
+  { immediate: true }
+);
+
+/**
+ * 「点文件即预览」的全局拦截钩子在这里装，而不是等宿主挂载后再装。
+ *
+ * 钩子本身只有两个事件监听，代价可忽略；但它必须在用户第一次点文件之前就位。
+ * 宿主弹层按需加载后可能还没挂载，此时由钩子先请求宿主并等待其挂载
+ * （见 file-preview-auto 的 openAfterHost），保证首次点击依然能弹出预览。
+ */
+onMounted(() => {
+  installFilePreviewAutoOpen();
+});
 
 const naiveDarkTheme = computed(() => (themeStore.darkMode ? darkTheme : undefined));
 
@@ -203,7 +270,7 @@ onUnmounted(() => {
   >
     <AppProvider>
       <RouterView class="h-full min-h-0" :class="{ 'bg-layout': !themeStore.hasCustomBackground }" />
-      <FilePreviewHost />
+      <FilePreviewHost v-if="previewHostRequested" />
       <NWatermark v-if="themeStore.watermark.visible" v-bind="watermarkProps" />
     </AppProvider>
   </NConfigProvider>
