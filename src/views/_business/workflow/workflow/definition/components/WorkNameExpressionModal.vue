@@ -124,15 +124,18 @@ async function loadData() {
     }
 
     // 加载步骤列表
-    const stepsRes = await fetchGetModelSteps(props.definitionId);
-    if (stepsRes.data) {
+    const stepsRes: any = await fetchGetModelSteps(props.definitionId);
+    // request() 的 transform 已解包 R.data（return response.data.data），
+    // 再取 .data 会拿到 undefined；两种形态都兼容。
+    const dto = stepsRes?.steps ? stepsRes : stepsRes?.data;
+    if (dto) {
       // 字段映射：后端返回的是 { key, stepName, ... }，NSelect 需要 { label, value }
-      allSteps.value = (stepsRes.data.steps || []).map((s: any) => ({
+      allSteps.value = (dto.steps || []).map((s: any) => ({
         label: s.label || s.stepName || s.name || '',
         value: String(s.key || s.stepId || s.id || '')
       }));
       // 用统一工具构建双键索引（兼容 steps[].key 与 stepSets[].stepId 字段不一致的情况）
-      const stepSets = stepsRes.data.stepSets || [];
+      const stepSets = dto.stepSets || [];
       const indexed = buildStepSettingIndex(stepSets);
       Object.assign(allStepSeting, indexed);
       console.log('[WorkName] loaded:', allSteps.value.length, 'steps /', Object.keys(allStepSeting).length, 'indexed');

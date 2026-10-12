@@ -131,7 +131,8 @@ async function _fetchStepFormsAndFields(
   if (rawForms.length === 0 && props.flowId) {
     try {
       const r: any = await apiFetchGetModelSteps(String(props.flowId));
-      const sets = r?.data?.stepSets || [];
+      // request() 的 transform 已解包 R.data；两种形态都兼容
+      const sets = r?.stepSets || r?.data?.stepSets || [];
       const ss = sets.find((s: any) => String(s.stepId) === String(stepId));
       if (ss?.stepSet) rawForms = _parseStepSetForms(ss.stepSet);
     } catch (e) {

@@ -6384,10 +6384,14 @@ async function loadConfig() {
 
   try {
     let data: any = null;
-    // 路径 A：model_step_json —— 名字最完整，作为首选
+    // 路径 A：从 BPMN 解析 —— 名字最完整，作为首选
     try {
-      const result = await fetchGetModelSteps(props.modelId);
-      const raw = (result as any)?.data;
+      const result: any = await fetchGetModelSteps(props.modelId);
+      // ⚠️ request() 的 transform 对「有 code 字段的 R 响应」已经解包过一层
+      //    （return response.data.data），所以这里拿到的就是 {steps, stepSets} 本体。
+      //    再取一次 .data 会拿到 undefined，导致本路径静默失效、退回下面名字是 ID 的兜底路径。
+      //    两种形态都兼容，避免以后 transform 行为变化时再次踩坑。
+      const raw = result?.steps ? result : result?.data;
       if (raw?.steps && Array.isArray(raw.steps) && raw.steps.length > 0) {
         data = raw;
       }

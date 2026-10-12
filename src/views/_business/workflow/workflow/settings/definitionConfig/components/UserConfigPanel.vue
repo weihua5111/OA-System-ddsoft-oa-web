@@ -386,7 +386,8 @@ async function _builtinGetStepForms(
   if (!stepSettingCache[stepId] && _modelIdFallback.value) {
     try {
       const res: any = await apiFetchGetModelSteps(_modelIdFallback.value);
-      const dto = res?.data;
+      // request() 的 transform 已解包 R.data；两种形态都兼容
+      const dto = res?.stepSets ? res : res?.data;
       const list: any[] = dto?.stepSets || [];
       for (const item of list) {
         const sid = String(item.stepId || item.key || '');

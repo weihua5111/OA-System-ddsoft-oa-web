@@ -313,7 +313,9 @@ export function useStepFormFieldCascade(opts: UseStepFormFieldCascadeOptions = {
     loading.value = true;
     try {
       const res: any = await fetchGetModelSteps(defId);
-      const dto = res?.data;
+      // request() 的 transform 已解包 R.data（return response.data.data），
+      // 这里再取 .data 会拿到 undefined；两种形态都兼容。
+      const dto = res?.steps ? res : res?.data;
       const list = dto?.steps || [];
       steps.value = list.map((s: any) => ({
         label: s.label || s.stepName || s.name || '',
@@ -367,7 +369,7 @@ export function useStepFormFieldCascade(opts: UseStepFormFieldCascadeOptions = {
     if (formList.length === 0 && defId) {
       try {
         const res: any = await fetchGetModelSteps(defId);
-        const list = res?.data?.stepSets || [];
+        const list = res?.stepSets || res?.data?.stepSets || [];
         for (const item of list) {
           const sid = String(item.stepId || item.key || '');
           if (sid && item.stepSet) globalStepSetCache[cacheKey(defId, sid)] = item.stepSet;
