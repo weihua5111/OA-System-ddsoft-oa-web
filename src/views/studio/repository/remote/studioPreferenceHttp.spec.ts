@@ -10,7 +10,12 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from '@/service/request';
-import { decodePreferenceValue, encodePreferenceValue, studioPreferenceHttp } from './studioPreferenceHttp';
+import {
+  decodePreferenceValue,
+  encodePreferenceValue,
+  resetPreferenceReadFlightForTest,
+  studioPreferenceHttp
+} from './studioPreferenceHttp';
 
 vi.mock('@/service/request', () => ({
   request: vi.fn()
@@ -49,7 +54,11 @@ describe('encodePreferenceValue / decodePreferenceValue 契约', () => {
 });
 
 describe('studioPreferenceHttp.listUserPreferences', () => {
-  beforeEach(() => mockRequest.mockReset());
+  // 读取合并是模块级状态，用例间必须重置，否则前一个用例的缓存会喂给下一个
+  beforeEach(() => {
+    mockRequest.mockReset();
+    resetPreferenceReadFlightForTest();
+  });
 
   it('GET 用户偏好接口并按 JSON 文本解码', async () => {
     setup({ theme: '"dark"', gridSize: '8' });
@@ -96,7 +105,10 @@ describe('studioPreferenceHttp.deleteUserPreference', () => {
 });
 
 describe('studioPreferenceHttp 项目偏好', () => {
-  beforeEach(() => mockRequest.mockReset());
+  beforeEach(() => {
+    mockRequest.mockReset();
+    resetPreferenceReadFlightForTest();
+  });
 
   it('GET 项目偏好：projectId 进路径', async () => {
     setup({ gridSize: '12' });
@@ -112,5 +124,94 @@ describe('studioPreferenceHttp 项目偏好', () => {
     expect(call.url).toBe('/studio/preference/project/9001');
     expect(call.method).toBe('post');
     expect(call.data).toEqual({ gridSize: '12' });
+  });
+});
+
+/**
+ * 20261012-chenweihua：读取合并（single-flight）。
+ *
+ * 编辑器首屏两个 store 各自拉 /preference/user（prefs.syncPreferences 与
+ * document.loadRemoteTokenMode，后者只为读 tokenMode 一个字段），项目偏好则是
+ * share/roster 与 lastLocation 各拉一次 —— 四次请求只读两份数据，而该接口是
+ * 全站最慢（均值 62ms / 峰值 743ms）。合并后首屏少两次请求。
+ */
+describe('studioPreferenceHttp 读取合并（single-flight）', () => {
+  beforeEach(() => {
+    mockRequest.mockReset();
+    resetPreferenceReadFlightForTest();
+  });
+
+  it('窗口内并发读取用户偏好只发一次请求，两次调用拿同一份结果', async () => {
+    setup({ theme: '"dark"' });
+    const [first, second] = await Promise.all([
+      studioPreferenceHttp.listUserPreferences(),
+      studioPreferenceHttp.listUserPreferences()
+    ]);
+    expect(mockRequest).toHaveBeenCalledTimes(1);
+    expect(first).toEqual({ theme: 'dark' });
+    expect(second).toEqual(first);
+  });
+
+  it('窗口内并发读取同一项目偏好只发一次请求', async () => {
+    setup({ gridSize: '12' });
+    await Promise.all([
+      studioPreferenceHttp.listProjectPreferences('9001'),
+      studioPreferenceHttp.listProjectPreferences('9001')
+    ]);
+    expect(mockRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it('不同项目的偏好各自请求，不互相吞并', async () => {
+    setup({ gridSize: '1' });
+    setup({ gridSize: '2' });
+    const [a, b] = await Promise.all([
+      studioPreferenceHttp.listProjectPreferences('9001'),
+      studioPreferenceHttp.listProjectPreferences('9002')
+    ]);
+    expect(mockRequest).toHaveBeenCalledTimes(2);
+    expect(a).toEqual({ gridSize: 1 });
+    expect(b).toEqual({ gridSize: 2 });
+  });
+
+  it('写入后失效：下次读取重新发请求，不会拿回写入前的旧值', async () => {
+    setup({ theme: '"dark"' });
+    await studioPreferenceHttp.listUserPreferences();
+    setup(null);
+    await studioPreferenceHttp.batchSaveUserPreferences({ theme: 'light' });
+    setup({ theme: '"light"' });
+    const afterWrite = await studioPreferenceHttp.listUserPreferences();
+    expect(afterWrite).toEqual({ theme: 'light' });
+    expect(mockRequest).toHaveBeenCalledTimes(3);
+  });
+
+  it('删除单条后失效：下次读取重新发请求', async () => {
+    setup({ theme: '"dark"' });
+    await studioPreferenceHttp.listUserPreferences();
+    setup(null);
+    await studioPreferenceHttp.deleteUserPreference('theme');
+    setup({});
+    await studioPreferenceHttp.listUserPreferences();
+    expect(mockRequest).toHaveBeenCalledTimes(3);
+  });
+
+  it('项目偏好写入只失效该项目，不影响用户偏好', async () => {
+    setup({ theme: '"dark"' });
+    const userBefore = await studioPreferenceHttp.listUserPreferences();
+    setup(null);
+    await studioPreferenceHttp.batchSaveProjectPreferences('9001', { gridSize: 12 });
+    setup({ theme: '"dark"' });
+    const userAfter = await studioPreferenceHttp.listUserPreferences();
+    // 未失效 → 复用同一份结果，不额外发请求
+    expect(userAfter).toEqual(userBefore);
+    expect(mockRequest).toHaveBeenCalledTimes(2);
+  });
+
+  it('读取失败不进缓存：失败后重试会重新发请求', async () => {
+    setup(null, new Error('network down'));
+    await expect(studioPreferenceHttp.listUserPreferences()).rejects.toThrow('network down');
+    setup({ theme: '"dark"' });
+    const recovered = await studioPreferenceHttp.listUserPreferences();
+    expect(recovered).toEqual({ theme: 'dark' });
+    expect(mockRequest).toHaveBeenCalledTimes(2);
   });
 });
