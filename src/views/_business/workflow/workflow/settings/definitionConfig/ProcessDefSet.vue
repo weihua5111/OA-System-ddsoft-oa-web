@@ -6264,6 +6264,67 @@ async function handleSave() {
   }
 }
 
+/**
+ * 判断一个步骤名字是否"其实是个 ID"（bpmn-js 生成的活动节点 id 形如 Activity_xxx）。
+ * @param v 待判断的字符串
+ * @returns true 表示这是 ID 而非人话名
+ */
+function looksLikeStepId(v: unknown): boolean {
+  const t = typeof v === 'string' ? v.trim() : '';
+  return !t || /^(Activity|Event|StartEvent|Gateway|Start_|End_)/i.test(t);
+}
+
+/**
+ * 从步骤对象里挑出第一个"不是 ID"的可用名称。
+ * @param s 步骤对象（字段名各家不统一：label/stepName/name/displayName/title/key）
+ * @returns 名称字符串；全都不像名字时退回 id（宁可显示 ID 也不显示空白）
+ */
+function normalizeStepLabel(s: any): string {
+  const candidates = [s?.label, s?.stepName, s?.name];
+  const named = candidates.find(v => !looksLikeStepId(v));
+  return String(named || s?.displayName || s?.title || s?.key || s?.stepId || '');
+}
+
+/**
+ * 合并两个步骤数据源，路径 A（model_step_json，名字完整）优先，路径 B（definition/list）补漏。
+ *
+ * 【20261012-chenweihua】取数优先级纠正
+ * 原来 loadConfig 先试 fetchModelSteps（读 fe_wf_step_definition.step_name），只要非空就直接用——
+ * 而该表 step_name 落库时写的是 step_id（实测全是 Activity_xxx），于是标签页显示 "Activity_06zu5b0"
+ * 而非「人事审批」；又因为它恒非空，名字完整的 model_step_json 路径成了永远走不到的死代码。
+ * 现在反过来取：先 A 后 B，名字优先取 A，只补入 B 独有的步骤/stepSet，避免漏 tab。
+ *
+ * @param primary 路径 A 的结果，可为空
+ * @param fallbackList 路径 B 的步骤数组
+ * @param modelId 模型 ID，用于 procId 兜底
+ * @returns 合并后的步骤数据
+ */
+function mergeStepSources(primary: any, fallbackList: any[], modelId: string | number) {
+  const fallback = {
+    steps: fallbackList.map((item: any) => ({
+      key: item.stepId || item.stepKey || item.id || '',
+      label: normalizeStepLabel(item)
+    })),
+    stepSets: fallbackList.map((item: any) => ({
+      stepId: item.stepId || item.stepKey || '',
+      stepSet: item.stepSet || '{}',
+      flowSet: '{}',
+      procId: item.procId || item.definitionId || modelId
+    }))
+  };
+  if (!primary || !Array.isArray(primary.steps) || primary.steps.length === 0) {
+    return fallback;
+  }
+  const knownStepKeys = new Set(primary.steps.map((s: any) => String(s.key)));
+  const knownSetIds = new Set((primary.stepSets || []).map((s: any) => String(s.stepId)));
+  const extraSteps = fallback.steps.filter((s: any) => !knownStepKeys.has(String(s.key)));
+  const extraSets = fallback.stepSets.filter((s: any) => !knownSetIds.has(String(s.stepId)));
+  return {
+    steps: extraSteps.length > 0 ? [...primary.steps, ...extraSteps] : primary.steps,
+    stepSets: extraSets.length > 0 ? [...(primary.stepSets || []), ...extraSets] : primary.stepSets
+  };
+}
+
 /** 加载配置数据 */
 async function loadConfig() {
   loading.value = true;
@@ -6323,41 +6384,25 @@ async function loadConfig() {
 
   try {
     let data: any = null;
+    // 路径 A：model_step_json —— 名字最完整，作为首选
+    try {
+      const result = await fetchGetModelSteps(props.modelId);
+      const raw = (result as any)?.data;
+      if (raw?.steps && Array.isArray(raw.steps) && raw.steps.length > 0) {
+        data = raw;
+      }
+    } catch {
+      // 主路径失败，回退到 definition/list
+    }
+
+    // 路径 B：definition/list —— 兜底，名字已由后端用 BPMN + model_step_json 回填
     try {
       const cached = await fetchModelSteps(props.modelId);
       if (cached && Array.isArray(cached) && cached.length > 0) {
-        data = {
-          // 【关键修复】StepDefinition 接口字段是 id/name，但 stepSet 缓存用 stepId 作为 key
-          // 需要把 id -> stepId（key），name -> label
-          // 兼容多个版本的字段名
-          steps: cached.map((item: any) => ({
-            key: item.stepId || item.stepKey || item.id || '',
-            label:
-              item.stepName ||
-              item.name ||
-              item.label ||
-              item.displayName ||
-              item.title ||
-              item.id ||
-              item.stepId ||
-              item.stepKey ||
-              ''
-          })),
-          stepSets: cached.map((item: any) => ({
-            stepId: item.stepId || item.stepKey || '',
-            stepSet: item.stepSet || '{}',
-            flowSet: '{}',
-            procId: item.procId || item.definitionId || props.modelId
-          }))
-        };
+        data = mergeStepSources(data, cached, props.modelId);
       }
-    } catch (e) {
-      // 缓存路径失败，回退到 flowsvc
-    }
-    // 缓存为空时回退到 flowsvc 的 getModelSteps 接口
-    if (!data || !data.steps || data.steps.length === 0) {
-      const result = await fetchGetModelSteps(props.modelId);
-      data = (result as any)?.data;
+    } catch {
+      // 兜底路径失败，保留路径 A 的结果
     }
 
     if (data && data.steps && data.steps.length > 0) {
@@ -6371,7 +6416,7 @@ async function loadConfig() {
       const mappedSteps = data.steps.map((s: any) => {
         const sid = String(s.key || s.stepId || s.id || '');
         // 【关键修复】label 多字段 fallback，避免后端字段命名差异导致 label 为空 → 显示英文 stepId
-        const labelText = s.label || s.stepName || s.name || s.stepName || s.displayName || s.title || s.id || sid;
+        const labelText = normalizeStepLabel(s) || sid;
         return {
           key: sid,
           label: labelText,
