@@ -40,6 +40,7 @@ import {
   fetchGetStepSetting,
   fetchOaSteps,
   fetchProcessVersions,
+  fetchProcessVersionsByModelId,
   fetchSaveStepSettingBatch,
   fetchStepSettingLastUpdated
 } from '@/service/api/workflow';
@@ -48,6 +49,8 @@ import { fetchGetFormDesignPage, getFormDesignList } from '@/service/api/formDes
 import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
 import { getAuthorization } from '@/service/request/shared';
 import { useAppStore } from '@/store/modules/app';
+import { issueConnectionTicket } from '@/utils/auth/tokenStore';
+import { getServiceBaseURL } from '@/utils/service';
 import Icon from '@/components/common/Icon.vue';
 // 子面板组件 - 【对齐tr ProcessDefSet.vue: 各Tab对应的配置组件】
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
@@ -63,10 +66,13 @@ import StorageConfigPanel from './components/StorageConfigPanel.vue'; // 【新�
 import AttachStorageConfig from './components/AttachStorageConfig.vue'; // 【新增】附件存储名称配置
 import LedgerConfig from './components/LedgerConfig.vue';
 // 子组件
-import dataOperation from './dataOperation/index.vue';
-import operationConfig from './operationConfig/index.vue'; // 【新增】联动操作
-import kanbanConfig from './operationConfig/kanban.vue'; // 【新增】应用看板
-import splicing from './operationConfig/splicing.vue'; // 【新增】拼接设置
+// 2026-10-12-chenweihua：绑定名必须与模板里的 <DataOperation> 大小写一致。
+// script setup 按标识符名解析组件，小写 dataOperation 绑不上的结果是
+// "Failed to resolve component: DataOperation"（Vue warn）且整个 Tab 空白。
+import DataOperation from './dataOperation/index.vue';
+import OperationConfig from './operationConfig/index.vue'; // 【新增】联动操作
+import KanbanConfig from './operationConfig/kanban.vue'; // 【新增】应用看板
+import Splicing from './operationConfig/splicing.vue'; // 【新增】拼接设置
 // 类型定义
 import type {
   BasicOptions,
@@ -348,6 +354,7 @@ watch(selectedVersion, () => {
     // 2026-10-05-chenweihua：SSE 订阅也按版本隔离，切换版本后必须重建订阅，
     // 否则仍会收到旧版本的变更通知。
     if (sseDesired) {
+      // 2026-10-12-chenweihua：异步（内部要先换连接票据），无需 await
       startSseSubscription();
     }
   }
@@ -421,21 +428,48 @@ let sseReconnectTimer: number | null = null;
 let sseDesired = false;
 
 /**
+ * 2026-10-12-chenweihua：SSE 握手地址的服务基址，与 axios 同口径
+ * （dev+proxy → /dev-api；生产 → <VITE_SERVICE_BASE_URL>/dev-api）。
+ *
+ * <p>不能图省事用裸路径 /workflow/...：vite 静态资源代理规则对 /workflow 挂了
+ * {@code staticFileBypass}，末段无扩展名的请求会被判定为前端 SPA 路由直接放行，
+ * 于是 /workflow/step/setting/stream 拿到的是 Vite 静态中间件的 404，
+ * 请求根本到不了后端（响应无 x-trace-id 等后端头可佐证）。
+ */
+const sseBaseURL = getServiceBaseURL(import.meta.env).baseURL;
+
+/**
  * 启动 SSE 订阅。
  * <p>event-default 接收 [snapshot] / [change] / [heartbeat]；
  * [change] 触发与轮询相同的"远程时间戳检查"逻辑（共用 checkRemoteUpdate，避免重复实现）。
+ *
+ * <p>2026-10-12-chenweihua：握手鉴权改为「连接票据」。sa-token 关闭了 cookie 读取
+ * （is-read-cookie: false，从源头防 CSRF），而 EventSource 发不出 Authorization 头，
+ * 此前只靠 SaInterceptor 从 header 取 token 的写法在浏览器里必然 401。票据由
+ * {@code POST /auth/connection-ticket} 从已登录会话签发（60 秒短时效、可被会话作废），
+ * 与 IM SSE（/fe/im/transport/sse/connect）、通用 /api/sse 是同一套机制；
+ * 每次连接（含重连）都重新换票，过期票在 onerror 后的下一次重连里自愈。
  */
-function startSseSubscription() {
+async function startSseSubscription() {
   sseDesired = true;
   stopSseSubscription(true);
   if (!props.modelId) return;
+  const ticket = await issueConnectionTicket();
+  if (!ticket) {
+    // 未登录或换票失败：保留订阅意图，5s 后重试（重试时会重新换票）
+    console.warn('[SSE] 连接票据获取失败，5s 后重试');
+    scheduleSseReconnect();
+    return;
+  }
   try {
     // 2026-10-05-chenweihua：带上 procVersion，让服务端按 (modelId, procVersion) 精确推送。
     // 不带版本会被订阅到"该模型全部版本"，用户在版本 A 编辑时会被版本 B 的保存打扰。
     const procVersion = selectedVersion.value || props.procVersion;
-    const url = `/workflow/step/setting/stream?modelId=${encodeURIComponent(props.modelId)}${
-      procVersion ? `&procVersion=${procVersion}` : ''
-    }`;
+    const params = new URLSearchParams({ modelId: props.modelId, ticket });
+    if (procVersion) {
+      params.set('procVersion', String(procVersion));
+    }
+    const url = `${sseBaseURL}/workflow/step/setting/stream?${params.toString()}`;
     sseSource = new EventSource(url, { withCredentials: true });
 
     // 初始 snapshot（包含当前版本的 etag）
@@ -489,6 +523,8 @@ function scheduleSseReconnect() {
   sseReconnectTimer = window.setTimeout(() => {
     sseReconnectTimer = null;
     if (sseDesired) {
+      // 2026-10-12-chenweihua：重连必须重新走 startSseSubscription（异步），
+      // 它会换一张新票据——旧票据 60 秒过期，拿旧 URL 直接重连必然 401。
       startSseSubscription();
     }
   }, 5000);
@@ -6707,7 +6743,7 @@ async function loadConfig() {
                 // 同步 automation/routerConfig
                 if (routerConfigs.value[stepId]) {
                   node.routerConfig = routerConfigs.value[stepId];
-                  node.automation = routerConfigs.value[stepKey];
+                  node.automation = routerConfigs.value[stepId];
                 }
                 if (appendFunConfigs.value[stepId]) {
                   node.appendFunConfig = appendFunConfigs.value[stepId];
