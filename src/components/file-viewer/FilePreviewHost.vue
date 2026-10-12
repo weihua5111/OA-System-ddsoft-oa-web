@@ -7,7 +7,6 @@
 import { onMounted, onUnmounted } from 'vue';
 import CascadeFilePreviewModal from './CascadeFilePreviewModal.vue';
 import { installFilePreviewAutoOpen, uninstallFilePreviewAutoOpen } from './file-preview-auto';
-import { syncKkStatusFromBackend } from './kk-availability';
 import { closeFilePreview, downloadCurrentPreviewFile, useFilePreviewState } from './open-file-preview';
 import { prefetchFilePreviewEngines } from './prefetch-engines';
 
@@ -21,11 +20,14 @@ function onUpdateShow(show: boolean) {
 }
 
 onMounted(() => {
+  // 自动拦截始终安装：这是「点文件即预览」的入口，代价只有事件监听，与预热无关
   installFilePreviewAutoOpen();
-  // 登录进系统后问一次后台：kk 是否就绪作为后端降级通道；同步后预热（Flyfish 始终预热）
-  void syncKkStatusFromBackend().finally(() => {
-    prefetchFilePreviewEngines();
-  });
+  // 20261012-chenweihua：kk 状态同步 + 引擎预热不再无条件跑。
+  // 原实现挂载即问后台 kk 状态并紧接着预热 3.9MB 预览引擎，和设计器、工作台等
+  // 页面抢首屏带宽 —— 而绝大多数页面根本没有文件可预览。
+  // 是否预热由 prefetchFilePreviewEngines 按路由白名单 + 12s 空闲窗决定
+  // （含省流模式判断），这里不再额外触发一次后台请求。
+  prefetchFilePreviewEngines();
 });
 
 onUnmounted(() => {
