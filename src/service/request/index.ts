@@ -9,7 +9,7 @@ import { getToken } from '@/store/modules/auth/shared';
 import { localStg, sessionStg } from '@/utils/storage';
 import { getServiceBaseURL } from '@/utils/service';
 import { getLoginUser } from '@/utils/sso';
-import { wasLastRedeemUnavailable } from '@/utils/auth/tokenStore';
+import { ensureSessionToken, wasLastRedeemUnavailable } from '@/utils/auth/tokenStore';
 import { decryptBase64, decryptWithAes, encryptBase64, encryptWithAes, generateAesKey } from '@/utils/crypto';
 import { decrypt, encrypt } from '@/utils/jsencrypt';
 import { getAuthorization, handleExpiredRequest, showErrorMsg } from './shared';
@@ -46,6 +46,52 @@ interface HttpErrorLike {
 /** 是否是需要改写提示的 HTTP 错误（业务码错误走 HTTP 200，不在此列） */
 function isHttpErrorStatus(status: unknown): status is number {
   return typeof status === 'number' && status >= 400;
+}
+
+/**
+ * 凭据接口白名单：这些请求本身就是在「拿/换令牌」，绝不能等令牌。
+ *
+ * 20261012-chenweihua：兜底白名单。`isToken: false` 只在 src/service/api/auth.ts
+ * 显式标了登录相关接口，其余凭据接口（/auth/refresh、/auth/connection-ticket）
+ * 走的是默认分支 —— 一旦在 onRequest 里加等待，它们会等自己把令牌换出来，
+ * 形成自等待死锁。
+ */
+const CREDENTIAL_URLS = ['/auth/refresh', '/auth/connection-ticket', '/auth/login', '/auth/code'];
+
+/**
+ * 该请求是否应当在发出前确保「内存里已有可用access token」。
+ *
+ * 20261012-chenweihua：冷启动 401 的唯一根因。
+ *
+ * 时序：硬刷新后access token 只存内存（刻意不落 localStorage 防 XSS），
+ * 页面一打开业务组件就会并发打出十几个请求；而路由守卫里的
+ * `await ensureSessionToken()` 只保证**守卫自己那条链**等到了令牌，
+ * 组件 onMounted 里的请求与它并行，发出时内存仍可能是空的
+ * ⇒ 全部裸发 ⇒ 后端「未能读取到有效 token」401
+ * ⇒ 靠响应拦截器 401 → 换发 → 重试才回来。
+ *
+ * 症状与危害：日志里每个接口都有一对「401 + 200」，看起来像鉴权坏了；
+ * 而 refresh 换发是**一次性轮换**，并发多个 401 同时触发换发，
+ * 后到的请求会踩空（依赖后端 10s 别名兜底），一旦别名过期就真掉登录。
+ *
+ * 修法：把「等令牌」下沉到 onRequest —— 这是所有请求的唯一必经之路，
+ * 在此拦一次即可全局生效，不需要在每个业务组件里各自处理。
+ * ensureSessionToken 内部有 `if (accessToken) return true` 短路，
+ * 已有令牌时零成本、零额外请求。
+ */
+async function ensureTokenBeforeSend(config: InternalAxiosRequestConfig): Promise<void> {
+  // 显式声明不需要令牌的接口
+  if (config.headers?.isToken === false) return;
+  // 凭据接口自身不能等自己（否则死锁）
+  if (CREDENTIAL_URLS.some(url => (config.url || '').startsWith(url))) return;
+  // 已有令牌：立即放行（短路，零成本）
+  if (getToken()) return;
+  try {
+    await ensureSessionToken();
+  } catch {
+    // 换发失败不在此处抛：交给响应拦截器的 401 路径统一处理，
+    // 这里抛出只会让业务调用方收到一个与鉴权无关的异常
+  }
 }
 
 /** 后端统一返回 {code,msg,data}，取 msg；非 JSON 返回空串 */
@@ -149,6 +195,9 @@ export const request = createFlatRequest(
       return response.data;
     },
     async onRequest(config) {
+      // 20261012-chenweihua：发出前先把令牌准备好（冷启动首波并发不再裸发 401）
+      await ensureTokenBeforeSend(config as InternalAxiosRequestConfig);
+
       const isToken = config.headers?.isToken === false;
       // 页与 getAuthorization/getToken 一致：只看 localStg 会话分离且只写入 sso_token 的?SSO 场景，导致不添加 Authorization ？401
       if (!isToken) {
@@ -420,8 +469,17 @@ function isSessionUnconfirmed(): boolean {
  * 结果就是冷启动续期被自己的拦截器吞掉（redeem 收不到令牌 → 后续请求 401 → 硬刷登录页 →
  * 5 秒内再次续期又被吞），刷新循环因此停不下来。凭据续期类接口不属于「提交数据」，
  * 由后端按 cookie 轮换做幂等，前端不拦。
+ *
+ * 20261012-chenweihua-新增 /workflow/step/setting/batch-get：
+ * 该接口是**批量查询**（HTTP 200 + emptyStepIds 表达「未配置」，不是错误），
+ * 但因入参是数组而只能用 POST。页面打开时 loadConfig 会连续发两次：
+ * ①缓存路径 fetchModelSteps 回退后重取 ②版本自愈校正（refreshLatestProcVersionFromFlowable
+ * 发现本地 0 < Flowable 1 后自动 +1 并重载）。两次入参完全一致 ⇒ 命中 5 秒窗口
+ * ⇒ 第 ② 次被自己的拦截器吞掉，表现为「打开页面就报数据正在处理，请勿重复提交」，
+ * 而此时根本没有任何人提交数据。**只读接口不参与「防重复提交」**，
+ * 与后端 @RepeatSubmit 的语义边界保持一致（该注解也只标在写接口上）。
  */
-const REPEAT_SUBMIT_EXEMPT_URLS = ['/auth/refresh', '/auth/connection-ticket'];
+const REPEAT_SUBMIT_EXEMPT_URLS = ['/auth/refresh', '/auth/connection-ticket', '/workflow/step/setting/batch-get'];
 
 function handleRepeatSubmit(config: InternalAxiosRequestConfig) {
   // 是否需要防止数据重复提交（兼容 boolean/string/number 传值）
