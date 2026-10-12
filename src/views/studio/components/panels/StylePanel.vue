@@ -6,6 +6,7 @@
  * 20260924：位置/尺寸/旋转多选混合占位（文档 11 §7.1 2.20）；±90°/翻转走 mapNodeRotate。
  * 20260924：几何数值框改 NumberField（scrub + 精确键入，D2.19）。
  * 20260924：面板相对几何/±90°/翻转记 lastTransform（D2.30）。
+ * 20261012：分组折叠改为「默认值收起、有值展开」；圆角变量/间距变量同一行（用户紧凑布局要求）。
  *
  * 依赖：stores/document.ts、stores/selection.ts、core/paint.ts、core/panelMixed.ts、components/commons/*
  * 被依赖：components/PanelRight.vue
@@ -20,7 +21,7 @@
  *   6. 几何：键入 commit 绝对值；scrub/↑↓ 走 adjustNodeField 相对量。
  */
 
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { ComponentStyle, Paint, StrokeStyle } from '../../types/paint';
 import type { ComponentType } from '../../types/schema';
 import { isShapePathType } from '../../core/shapePath';
@@ -184,20 +185,73 @@ const view = computed(() => {
 
 const ids = computed(() => view.value.ids);
 
-/** 属性分组折叠态：key 与模板里的分组一一对应。false=展开（默认），true=收起。20261005-chenweihua */
-const collapsed = ref({
-  position: false,
-  dimension: false,
-  appearance: false,
-  fill: false,
-  stroke: false,
-  effect: false,
-  blendMode: false
+/**
+ * 属性分组折叠态（20261012 用户要求：默认值分组默认收起，有设置过的分组默认展开）。
+ *
+ * 两层结构：
+ *  - `sectionHasValue` 按当前回显值判定每个分组是否「有设置过」；
+ *  - `userCollapsed` 记录用户手动点过哪个分组，**手动态优先**，
+ *    没点过的分组才按 hasValue 决定开合（默认收起 = !hasValue）。
+ * 切选集时清空手动态：否则上一个节点的手动收起会被带到下一个节点上，
+ * 而新节点可能完全没设过那些值。
+ *
+ * 各分组的「缺省」口径与写入侧保持一致（见本文件头约束 3/4：缺省即无）：
+ *  - 位置：left/top/rotate 均为 0；
+ *  - 尺寸：宽高正常元素必有值，故默认展开；缺失或为 0 才收起；
+ *  - 外观：圆角（四向数组逐角判）非零 / 不透明度非 1 / 绑了圆角变量或间距变量；
+ *  - 填充：fill 存在且 type 不是 'none'（「无」即不设 fill）；
+ *  - 描边：stroke 存在且宽度 > 0（关闭时宽度归 0）；
+ *  - 效果：shadow 数组非空（关闭时清空整组）；
+ *  - 混合模式：blendMode 非空串且非 'normal'（「正常」写空串）。
+ */
+const SECTION_KEYS = ['position', 'dimension', 'appearance', 'fill', 'stroke', 'effect', 'blendMode'] as const;
+type SectionKey = (typeof SECTION_KEYS)[number];
+
+const userCollapsed = ref<Partial<Record<SectionKey, boolean>>>({});
+
+/** 圆角任一非零即算有值；四向数组逐角判，全 0 与 undefined 同级 */
+const radiusHasValue = computed(() => {
+  const r = view.value.radius;
+  if (r === undefined) return false;
+  if (Array.isArray(r)) return r.some(v => v > 0);
+  return r > 0;
 });
 
-function toggleSection(key: keyof typeof collapsed.value) {
-  collapsed.value[key] = !collapsed.value[key];
+const sectionHasValue = computed<Record<SectionKey, boolean>>(() => {
+  const v = view.value;
+  const fill = v.fill;
+  const stroke = v.stroke;
+  return {
+    position: v.left !== 0 || v.top !== 0 || v.rotate !== 0,
+    dimension: v.width > 0 || v.height > 0,
+    appearance:
+      radiusHasValue.value ||
+      v.opacity !== 1 ||
+      Boolean(boundToken('radiusTokenId')) ||
+      Boolean(boundToken('spacingTokenId')),
+    fill: fill !== undefined && fill.type !== 'none',
+    stroke: stroke !== undefined && (stroke.width ?? 0) > 0,
+    effect: (v.shadow?.length ?? 0) > 0,
+    blendMode: v.blendMode !== '' && v.blendMode !== 'normal'
+  };
+});
+
+const collapsed = computed<Record<SectionKey, boolean>>(() => {
+  const out = {} as Record<SectionKey, boolean>;
+  for (const key of SECTION_KEYS) {
+    out[key] = userCollapsed.value[key] ?? !sectionHasValue.value[key];
+  }
+  return out;
+});
+
+function toggleSection(key: SectionKey) {
+  userCollapsed.value = { ...userCollapsed.value, [key]: !collapsed.value[key] };
 }
+
+/** 切选集即重置手动态，让新选集按自身值重新决定默认开合 */
+watch(ids, () => {
+  userCollapsed.value = {};
+});
 
 /** 全体选中都该隐藏时才藏。混选里有矩形就仍显示圆角。20260920-chenweihua */
 /** 选中节点（优先 display，实例才能读到覆盖后的 type/props）。20260923-chenweihua */
@@ -762,13 +816,16 @@ function toggleAspectLock() {
           </template>
         </div>
       </div>
-      <TokenBindField
-        v-if="showRadius"
-        field="radiusTokenId"
-        label="圆角变量"
-        :token-types="['radius', 'number', 'spacing']"
-      />
-      <TokenBindField field="spacingTokenId" label="间距变量" :token-types="['spacing', 'number']" />
+      <!-- 20261012 用户要求：圆角变量与间距变量同一行，各占一半宽度 -->
+      <div class="studio-token-pair">
+        <TokenBindField
+          v-if="showRadius"
+          field="radiusTokenId"
+          label="圆角变量"
+          :token-types="['radius', 'number', 'spacing']"
+        />
+        <TokenBindField field="spacingTokenId" label="间距变量" :token-types="['spacing', 'number']" />
+      </div>
       <div class="studio-prop">
         <span class="studio-prop__label">不透明度</span>
         <div class="studio-prop__body">

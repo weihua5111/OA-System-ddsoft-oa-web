@@ -6315,6 +6315,19 @@ textarea.studio-input,
   margin-bottom: 6px;
 }
 
+/* 20261012-chenweihua：圆角变量 / 间距变量同一行（用户紧凑布局要求），两个绑定字段各占一半 */
+.studio-token-pair {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.studio-token-pair > .studio-prop {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-bottom: 4px;
+}
+
 /* 旋转 NumberField + ±90° 按钮。20260924-chenweihua（D2.19） */
 .studio-prop--rotate-row {
   display: grid;

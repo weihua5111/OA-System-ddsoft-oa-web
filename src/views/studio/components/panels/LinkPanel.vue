@@ -120,15 +120,15 @@ function onSizeCommit(key: 'windowWidth' | 'windowHeight', event: Event) {
 
 <template>
   <section v-if="ids.length" class="studio-group">
-    <h4 class="studio-group__title">超链接</h4>
-
-    <div class="studio-prop">
-      <span class="studio-prop__label">URL</span>
+    <!-- 20261012 用户要求：分组标题「超链接」与 URL 输入同一行，少占一行纵向空间 -->
+    <div class="studio-prop studio-prop--title-inline">
+      <h4 class="studio-group__title">超链接</h4>
       <div class="studio-prop__body">
         <input
           class="studio-input"
           type="url"
           placeholder="https://"
+          aria-label="URL"
           :value="draft.url"
           @input="onUrlInput"
           @change="onUrlCommit"
@@ -174,50 +174,52 @@ function onSizeCommit(key: 'windowWidth' | 'windowHeight', event: Event) {
         </div>
       </div>
 
+      <!-- 20261012 用户要求：自定义大小的宽/高同一行，label 在上、数值+单位在下 -->
       <template v-if="draft.windowSizeType === 'custom'">
-        <div class="studio-prop">
-          <span class="studio-prop__label">宽</span>
-          <div class="studio-prop__body">
-            <input
-              class="studio-input"
-              type="number"
-              :min="LINK_SIZE_MIN"
-              :max="LINK_SIZE_MAX"
-              :value="draft.windowWidth"
-              @input="onSizeInput('windowWidth', $event)"
-              @change="onSizeCommit('windowWidth', $event)"
-            />
-            <select
-              class="studio-select studio-link-unit"
-              :value="draft.widthUnit"
-              @change="onUnit('widthUnit', $event)"
-            >
-              <option value="px">px</option>
-              <option value="%">%</option>
-            </select>
+        <div class="studio-prop--duo">
+          <div class="studio-field">
+            <span class="studio-prop__label">宽</span>
+            <div class="studio-field__inline">
+              <input
+                class="studio-input"
+                type="number"
+                :min="LINK_SIZE_MIN"
+                :max="LINK_SIZE_MAX"
+                :value="draft.windowWidth"
+                @input="onSizeInput('windowWidth', $event)"
+                @change="onSizeCommit('windowWidth', $event)"
+              />
+              <select
+                class="studio-select studio-link-unit"
+                :value="draft.widthUnit"
+                @change="onUnit('widthUnit', $event)"
+              >
+                <option value="px">px</option>
+                <option value="%">%</option>
+              </select>
+            </div>
           </div>
-        </div>
-
-        <div class="studio-prop">
-          <span class="studio-prop__label">高</span>
-          <div class="studio-prop__body">
-            <input
-              class="studio-input"
-              type="number"
-              :min="LINK_SIZE_MIN"
-              :max="LINK_SIZE_MAX"
-              :value="draft.windowHeight"
-              @input="onSizeInput('windowHeight', $event)"
-              @change="onSizeCommit('windowHeight', $event)"
-            />
-            <select
-              class="studio-select studio-link-unit"
-              :value="draft.heightUnit"
-              @change="onUnit('heightUnit', $event)"
-            >
-              <option value="px">px</option>
-              <option value="%">%</option>
-            </select>
+          <div class="studio-field">
+            <span class="studio-prop__label">高</span>
+            <div class="studio-field__inline">
+              <input
+                class="studio-input"
+                type="number"
+                :min="LINK_SIZE_MIN"
+                :max="LINK_SIZE_MAX"
+                :value="draft.windowHeight"
+                @input="onSizeInput('windowHeight', $event)"
+                @change="onSizeCommit('windowHeight', $event)"
+              />
+              <select
+                class="studio-select studio-link-unit"
+                :value="draft.heightUnit"
+                @change="onUnit('heightUnit', $event)"
+              >
+                <option value="px">px</option>
+                <option value="%">%</option>
+              </select>
+            </div>
           </div>
         </div>
       </template>
@@ -232,5 +234,31 @@ function onSizeCommit(key: 'windowWidth' | 'windowHeight', event: Event) {
 .studio-link-unit {
   flex: 0 0 56px;
   width: 56px;
+}
+
+/* 20261012：分组标题与首个字段同行。标题去掉自成一行时的外边距与分隔线 */
+.studio-prop--title-inline {
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.studio-prop--title-inline .studio-group__title {
+  flex: 0 0 auto;
+  margin: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+/* 宽/高同行时：数值输入与单位下拉在同一行里 */
+.studio-field__inline {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+}
+
+.studio-field__inline .studio-input {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 </style>

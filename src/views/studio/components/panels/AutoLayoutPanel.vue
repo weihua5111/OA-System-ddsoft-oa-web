@@ -316,9 +316,10 @@ function toggleAbsolute() {
     </template>
 
     <h4 class="studio-group__title">尺寸模式</h4>
-    <div class="studio-prop">
-      <span class="studio-prop__label">水平</span>
-      <div class="studio-prop__body">
+    <!-- 水平/垂直同一行（20261012 用户要求：紧凑布局）。label 在上、下拉在下，与间距四向同行口径一致 -->
+    <div class="studio-prop--duo">
+      <div class="studio-field">
+        <span class="studio-prop__label">水平</span>
         <select
           class="studio-select"
           :value="view.sizeH"
@@ -334,10 +335,8 @@ function toggleAbsolute() {
           </option>
         </select>
       </div>
-    </div>
-    <div class="studio-prop">
-      <span class="studio-prop__label">垂直</span>
-      <div class="studio-prop__body">
+      <div class="studio-field">
+        <span class="studio-prop__label">垂直</span>
         <select
           class="studio-select"
           :value="view.sizeV"
