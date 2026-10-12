@@ -5889,26 +5889,50 @@ textarea.studio-input,
 
 /* ============================================================
    属性分组折叠：Figma 风格可折叠属性区（与左面板分类折叠统一口径）。
+   20261012-chenweihua（UI 精致化）：标题不再是一行裸文字 ——
+     1. 负外边距 + 圆角，hover 时高亮铺满整行（原先只有文字变色，
+        300px 宽的面板上「哪里能点」看不出来）；
+     2. 上边距 + 顶部分隔线，把「位置/尺寸/外观/填充…」在视觉上切成块，
+        折叠后也不会和上一组的残留内容粘在一起；
+     3. padding 6px→7px，点击热区从 24px 抬到 28px。
    ============================================================ */
 .studio-attr-section__head {
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 100%;
-  padding: 6px 0;
+  width: calc(100% + 16px);
+  margin: 10px -8px 0;
+  padding: 7px 8px;
   font-size: var(--st-font-size-xs);
   font-weight: 600;
   color: var(--st-text-2);
+  letter-spacing: 0.03em;
   text-align: left;
   cursor: pointer;
   user-select: none;
   background: transparent;
   border: none;
-  transition: color 0.12s ease;
+  border-top: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-sm);
+  transition:
+    color var(--st-motion-fast) ease,
+    background-color var(--st-motion-fast) ease;
 }
 
 .studio-attr-section__head:hover {
   color: var(--st-text);
+  background-color: var(--st-bg-hover);
+}
+
+.studio-attr-section__head:active {
+  background-color: var(--st-bg-active);
+}
+
+/* 面板内第一个分组不画分隔线，也不留上间距（否则顶部凭空多一道横线） */
+.studio-panel__content > :first-child.studio-attr-section__head,
+.studio-style-panel > .studio-attr-section__head:first-child {
+  margin-top: 0;
+  border-top: none;
 }
 
 .studio-attr-section__chevron {
@@ -6000,8 +6024,10 @@ textarea.studio-input,
   align-items: center;
   justify-content: center;
   gap: 4px;
-  height: 24px;
-  padding: 0 8px;
+  /* 20261012-chenweihua（UI 精致化）：24→26px，与 .studio-input/.studio-select
+     对齐。此前三者高度不一，同一属性行里 chip 比输入框矮 2px，视觉上像没对齐。 */
+  height: 26px;
+  padding: 0 10px;
   font-family: var(--st-font);
   font-size: var(--st-font-size-xs);
   font-weight: 500;
@@ -6020,6 +6046,8 @@ textarea.studio-input,
 }
 
 .studio-chip:hover {
+  color: var(--st-text);
+  border-color: var(--st-border-strong);
   background-color: var(--st-bg-hover);
 }
 
@@ -6167,8 +6195,10 @@ textarea.studio-input,
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 24px;
-  margin-bottom: 4px;
+  min-height: 26px;
+  /* 20261012-chenweihua（UI 精致化）：4→5px。控件整体抬高到 26px 后，
+     4px 行距会让相邻两行的输入框边框几乎相连，读起来是一片表单。 */
+  margin-bottom: 5px;
 }
 
 .studio-prop--stack {
@@ -6312,14 +6342,16 @@ textarea.studio-input,
   grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
   gap: 8px;
   align-items: end;
-  margin-bottom: 6px;
+  /* 20261012-chenweihua（UI 精致化）：6→8px。原 6px 在 300px 面板里两列几乎贴死，
+     读起来像「一个大输入框被切成两半」。 */
+  margin-bottom: 8px;
 }
 
 /* 20261012-chenweihua：圆角变量 / 间距变量同一行（用户紧凑布局要求），两个绑定字段各占一半 */
 .studio-token-pair {
   display: flex;
   gap: 8px;
-  align-items: center;
+  align-items: flex-start;
 }
 
 .studio-token-pair > .studio-prop {
@@ -6350,6 +6382,10 @@ textarea.studio-input,
   font-weight: 500;
   color: var(--st-text-3);
   line-height: 1;
+  /* 20261012-chenweihua：堆叠字段（duo 的 X/Y、宽/高）标签在控件上方，
+     右对齐会显得歪，回到左对齐。必须写在 .studio-prop__label 之后才能覆盖。 */
+  text-align: left;
+  letter-spacing: normal;
 }
 
 .studio-field .studio-input--num {
@@ -6365,7 +6401,12 @@ textarea.studio-input,
   flex: 0 0 56px;
   font-size: var(--st-font-size-xs);
   font-weight: 500;
+  /* 20261012-chenweihua（UI 精致化）：标签右对齐。原先左对齐且不定宽，
+     相邻行的标签与右侧控件距离忽远忽近，成组的属性读起来对不齐行。
+     仅横向属性行生效 —— .studio-field（duo 的 label 在上）有自己的覆盖规则。 */
   color: var(--st-text-2);
+  text-align: right;
+  letter-spacing: 0.02em;
 }
 
 .studio-prop__body {
@@ -6439,14 +6480,21 @@ textarea.studio-input,
 
 /* ============================================================
    输入控件：更大的圆角、更柔和的边框、focus 高亮
+   20261012-chenweihua（UI 精致化）：
+     1. 高度 24→26px。24px 低于 WCAG 2.5.8 建议的 24px 最小目标边长
+        的「含误差」余量，在 300px 窄面板上点选本就吃力；
+     2. hover 改为「边框加深 + 极淡底色」而非纯底色变化 —— 纯底色在
+        深色主题下会和 --st-control-bg 混成一片看不出边界；
+     3. focus 环从 1px 抬到 2px + 微弱外扩，和顶部 :focus-visible 兜底一致；
+     4. 数字框用等宽数字（tabular-nums），避免 scrub 时字宽跳动导致左右抖。
    ============================================================ */
 
 .studio-input,
 .studio-select {
   width: 100%;
   min-width: 0;
-  height: 24px;
-  padding: 0 6px;
+  height: 26px;
+  padding: 0 8px;
   font-family: inherit;
   font-size: var(--st-font-size-xs);
   color: var(--st-text);
@@ -6467,8 +6515,9 @@ textarea.studio-input,
   background-color: var(--st-bg);
 }
 
-.studio-input:hover,
-.studio-select:hover {
+.studio-input:hover:not(:disabled),
+.studio-select:hover:not(:disabled) {
+  border-color: var(--st-border-strong);
   background-color: var(--st-bg-hover);
 }
 
@@ -6476,7 +6525,16 @@ textarea.studio-input,
 .studio-select:focus {
   background-color: var(--st-bg);
   border-color: var(--st-accent);
-  box-shadow: 0 0 0 1px var(--st-accent-weak);
+  box-shadow: 0 0 0 2px var(--st-accent-weak);
+}
+
+.studio-input:disabled,
+.studio-select:disabled {
+  color: var(--st-text-3);
+  cursor: not-allowed;
+  background-color: var(--st-control-bg);
+  border-color: var(--st-control-border);
+  opacity: 0.6;
 }
 
 /* P1-T26-12：画板预设下拉占满属性行右侧 */
@@ -6624,6 +6682,10 @@ textarea.studio-input,
 .studio-input--num {
   flex: 0 0 60px;
   text-align: center;
+  /* 20261012-chenweihua（UI 精致化）：等宽数字。scrub 连拖时若用比例数字，
+     "1→11" 会让字符宽度变化，框内文字左右抖动，读数也难以逐位对齐。 */
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
 }
 
 /* 数值变化闪现：@input 由编辑器挂 is-changed，做一次短暂的高亮过渡。20260930-chenweihua（面板UI精致化 T8） */
