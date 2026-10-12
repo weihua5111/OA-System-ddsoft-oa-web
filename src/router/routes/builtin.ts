@@ -1,12 +1,30 @@
 import type { RouteLocationNormalized } from 'vue-router';
 import type { CustomRoute } from '@elegant-router/types';
+import { isDualModePath } from '@/constants/dual-mode-routes';
 import { extendedViews } from '@/store/modules/route/extended-views';
 import { views as elegantViews, layouts } from '../elegant/imports';
 import { getRoutePath, transformElegantRoutesToVueRoutes } from '../elegant/transform';
 
 // 20260828-原来 VITE_ROUTE_HOME 未设置时默认 '/home'，但 /home 已被移除（与 /wecom/workbench 同组件的冗余路由）。
 // 现在统一默认到 /wecom/workbench，配合 createRootRedirect 自动附加 _nav=1，避免重复"工作台"标签页。
-const rootRedirectHomePath = getRoutePath(import.meta.env.VITE_ROUTE_HOME) || '/wecom/workbench';
+//
+// 🔴 20261010-chenweihua-改为惰性求值（原为模块顶层 const 直接调 getRoutePath）：
+//   这里的顶层同步调用会参与构成全仓 router 的 ESM 循环依赖，环内transform.ts
+//   的绑定可能尚未初始化，冷启动首次跑时抛 `getRoutePath is not a function`
+//   （2026-10-10 QA 在 src/views/okr/__tests__/routes.spec.ts 上复现）。
+//
+//   ⚠️ 注意：这**不是**该报错的唯一成因，也不构成完整修复。真正的环是：
+//     store/modules/app/index.ts:5 → @/router → router/index.ts:25
+//     （顶层 `routes: createBuiltinVueRoutes()`）→ builtin.ts → elegant/imports.ts
+//     → base-layout → store/app → 回到起点。
+//   router/index.ts 在模块顶层就创建 router 实例，天然是顶层副作用，
+//   无法靠「把调用挪进函数」消除。因此本次只消除了本文件的两处顶层求值
+//   （缩小环的边、避免 import.meta.env 在测试环境下过早求值），
+//   完整修复需重构 router 创建时机（改为 setupRouter 内懒创建 + getVueRouter() 已有出口），
+//   属跨模块架构改动，不在本任务范围。
+function getRootRedirectHomePath(): string {
+  return getRoutePath(import.meta.env.VITE_ROUTE_HOME) || '/wecom/workbench';
+}
 
 /** 根路由重定向到首页时保留 query（SSO 回调见 `/?token=...`） */
 export function createRootRedirect(homePath: string) {
@@ -14,7 +32,10 @@ export function createRootRedirect(homePath: string) {
     const query = { ...to.query };
     // 20260816-根路径 / 是"系统内进入首页"，重定向到工作台时应带导航（_nav=1），
     // 与直接在浏览器输入 /wecom/workbench 的全屏效果区分开。
-    if (homePath === '/wecom/workbench' && !query._nav) {
+    // 20261012-泛化：不再硬编码 '/wecom/workbench'。默认菜单的第一个菜单项
+    // 若在菜单管理里被改成其它双模式路由（如 /service-hall），同样需要 _nav=1，
+    // 否则「任何时候访问主页都带框架」这一要求会随菜单调整而失效。
+    if (isDualModePath(homePath) && !query._nav) {
       query._nav = '1';
     }
     return {
@@ -24,12 +45,26 @@ export function createRootRedirect(homePath: string) {
   };
 }
 
+/**
+ * 根路由重定向函数。
+ *
+ * 🔴 20261010-chenweihua-homePath 改成**运行时**读取（闭包内调getRootRedirectHomePath()），
+ *   而不是模块顶层先求值再传进来。ROOT_ROUTE 是模块顶层 const，
+ *   若写成 createRootRedirect(getRootRedirectHomePath())，getRoutePath() 仍在顶层被同步调用。
+ *   放进闭包后求值推迟到 vue-router 首次执行重定向时，那一刻模块均已初始化完毕。
+ *   **对外行为与改前完全一致**：createRootRedirect 本身只闭包捕获 homePath，
+ *   每次重定向都重新求值 vs 模块加载时求值一次，在 VITE_ROUTE_HOME 不变时结果相同。
+ */
+function rootRedirect(to: RouteLocationNormalized) {
+  return createRootRedirect(getRootRedirectHomePath())(to);
+}
+
 export const ROOT_ROUTE: CustomRoute = {
   name: 'root',
   path: '/',
   // SSO 返回跳到 http://host:9527/?token=... ；字符串 redirect 会丢弃 query，导致子应用收不到 token
   // @ts-expect-error CustomRoute 类型仅约束是string，Vue Router 支持函数式 redirect
-  redirect: createRootRedirect(rootRedirectHomePath),
+  redirect: rootRedirect,
   meta: {
     title: 'root',
     constant: true

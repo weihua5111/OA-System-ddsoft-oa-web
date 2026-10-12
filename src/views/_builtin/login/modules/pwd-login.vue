@@ -124,8 +124,9 @@ const rules = computed<Record<RuleKey, App.Global.FormRule[]>>(() => {
   const loginRules: Record<RuleKey, App.Global.FormRule[]> = {
     username: [...formRules.userName, { required: true }],
     password: [createRequiredRule($t('form.pwd.required'))],
-    // 20260908-陈伟华-验证码始终必填，让用户在页面加载时就能看到验证码输入框
-    code: [createRequiredRule($t('form.code.required'))],
+    // 20261012-chenweihua：验证码是否必填跟随后端开关（captchaEnabled 来自 /auth/code）。
+    // 后端关闭验证码时若仍恒定必填，用户会被要求输入一个永远不会被校验的码，登录无法通过。
+    code: captchaEnabled.value ? [createRequiredRule($t('form.code.required'))] : [],
     tenantId: tenantEnabled.value ? formRules.tenantId : []
   };
 
@@ -231,9 +232,13 @@ async function handleFetchCaptchaCode() {
   startCodeLoading();
   const { data, error } = await fetchCaptchaCode();
   if (!error) {
-    // 20260908-陈伟华-始终启用验证码，让用户在页面加载时就能看到验证码输入框
-    captchaEnabled.value = true;
-    if (data.uuid && data.img) {
+    // 20261012-chenweihua：改为**以后端返回的 captchaEnabled 为准**。
+    // 原写法是无条件 captchaEnabled.value = true，导致后端 captcha.enable=false
+    // （/auth/code 返回 {captchaEnabled:false} 且不下发图片）时，前端仍显示验证码输入框，
+    // 用户被要求输入一个永远不会校验的码 —— 配置开关形同虚设。
+    // 现在：后端关 → 不显示输入框；后端开 → 正常显示。
+    captchaEnabled.value = Boolean(data?.captchaEnabled);
+    if (captchaEnabled.value && data.uuid && data.img) {
       model.uuid = data.uuid;
       codeUrl.value = `data:image/gif;base64,${data.img}`;
       // 20260909-陈伟华-刷新验证码时清空验证码输入框和表单验证状态
@@ -349,8 +354,8 @@ const formatFloor = (value: number) => {
           autocomplete="current-password"
         />
       </NFormItem>
-      <!-- 20260908-陈伟华-始终显示验证码输入框，让用户在页面加载时就能看到 -->
-      <NFormItem path="code">
+      <!-- 20261012-chenweihua：随 captchaEnabled 显隐，与 rules.code 的必填开关保持一致 -->
+      <NFormItem v-if="captchaEnabled" path="code">
         <div class="w-full flex-y-center gap-16px">
           <NInput
             v-model:value="model.code"

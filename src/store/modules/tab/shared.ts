@@ -1,6 +1,6 @@
 import type { Router } from 'vue-router';
 import type { LastLevelRouteKey, RouteKey, RouteMap } from '@elegant-router/types';
-import { DUAL_MODE_ROUTE_NAMES } from '@/constants/dual-mode-routes';
+import { DUAL_MODE_ROUTE_NAMES, isDualModePath } from '@/constants/dual-mode-routes';
 import { $t } from '@/locales';
 import { getRoutePath } from '@/router/elegant/transform';
 
@@ -144,12 +144,18 @@ export function getDefaultHomeTab(router: Router, homeRouteName: LastLevelRouteK
   // fallback: 找不到路由时以路径或名称作为标签
   const i18nLabel = isPath ? '' : $t(`route.${homeRouteName}`);
 
+  // 20261012-兜底分支也要带 _nav=1：initConstantRoute 阶段 home 双模式路由
+  // （如工作台，非 constant 路由）尚未注册，会走到这里。若 fullPath 是裸路径，
+  // 这个窗口内点击首页标签就会落到全屏（无菜单/侧栏/页签）。
+  // id 保持路径本身不变（与 getTabIdByRoute 的非 multiTab 取值对齐）。
+  const fallbackFullPath = homeRoutePath && isDualModePath(homeRoutePath) ? `${homeRoutePath}?_nav=1` : homeRoutePath;
+
   const homeTab: App.Global.Tab = {
     id: homeRoutePath || homeRouteName,
     label: i18nLabel || homeRouteName,
     routeKey: homeRouteName,
     routePath: homeRoutePath as RouteMap[LastLevelRouteKey],
-    fullPath: homeRoutePath
+    fullPath: fallbackFullPath
   };
 
   return homeTab;

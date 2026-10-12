@@ -9,6 +9,7 @@ import type { RouteKey, RoutePath } from '@elegant-router/types';
 import { useAuthStore } from '@/store/modules/auth';
 import { useRouteStore } from '@/store/modules/route';
 import { getToken, setToken } from '@/store/modules/auth/shared';
+import { splitRedirectLocation } from '@/hooks/common/router';
 import { ensureSessionToken } from '@/utils/auth/tokenStore';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { getRouteName } from '@/router/elegant/transform';
@@ -381,7 +382,12 @@ export function createRouteGuard(router: Router) {
           finalRedirect = redirect;
         }
         finalRedirect = finalRedirect.startsWith('/#') ? finalRedirect.substring(2) : finalRedirect;
-        next({ path: finalRedirect, replace: true });
+        // 20261012-修复「登录后落地丢失 ?_nav=1」：vue-router 的对象位置参数会丢弃
+        // path 字符串里内嵌的查询串（resolve() 只回填 parseURL().path），
+        // 必须拆成 path/query/hash 三个字段再传，否则从
+        // /login?redirect=/wecom/workbench?_nav=1 登录后会落到裸路径（全屏无菜单）。
+        const { path, query, hash } = splitRedirectLocation(finalRedirect);
+        next({ path, query, hash, replace: true });
       } else {
         next({ name: rootRoute });
       }

@@ -4,6 +4,42 @@ import type { RouteKey } from '@elegant-router/types';
 import { router as globalRouter } from '@/router';
 
 /**
+ * 把「路径?查询#hash」形式的跳转字符串拆成 vue-router 对象位置的三个字段。
+ *
+ * 20261012-新增：vue-router 的对象位置参数只回填 parseURL() 解析出的 path，
+ * path 字符串里内嵌的查询串会被静默丢弃（见 vue-router resolve()：
+ * `matcherLocation = assign({}, rawLocation, { path: parseURL(...).path })`，
+ * 解析出的 query 没有回填）。因此 `routerPush({ path: '/wecom/workbench?_nav=1' })`
+ * 会落到裸路径 `/wecom/workbench`，BaseLayout 按双模式规则判全屏，
+ * 菜单/侧栏/页签全部消失（用户观感：「登录后菜单空白」）。
+ *
+ * 用法：routerPush(splitRedirectLocation('/wecom/workbench?_nav=1'))
+ *      ⇒ { path: '/wecom/workbench', query: { _nav: '1' } }
+ */
+export function splitRedirectLocation(redirect: string): {
+  path: string;
+  query: Record<string, string>;
+  hash?: string;
+} {
+  const hashPos = redirect.indexOf('#');
+  const pathWithQuery = hashPos >= 0 ? redirect.slice(0, hashPos) : redirect;
+  const hash = hashPos >= 0 ? redirect.slice(hashPos) : undefined;
+
+  const qIdx = pathWithQuery.indexOf('?');
+  const path = qIdx >= 0 ? pathWithQuery.slice(0, qIdx) : pathWithQuery;
+  const search = qIdx >= 0 ? pathWithQuery.slice(qIdx + 1) : '';
+
+  const query: Record<string, string> = {};
+  if (search) {
+    new URLSearchParams(search).forEach((value, key) => {
+      query[key] = value;
+    });
+  }
+
+  return { path, query, hash };
+}
+
+/**
  * Router push
  *
  * Jump to the specified route, it can replace function router.push
@@ -121,8 +157,16 @@ export function useRouterPush(inSetup = true) {
         finalRedirect = finalRedirect.substring(2);
       }
 
-      // 使用 path 方式跳转
-      await routerPush({ path: finalRedirect });
+      // 20261012-修复「登录后落地丢失 ?_nav=1」：vue-router 的对象位置参数只回填
+      // parseURL() 解析出的 path，path 字符串里内嵌的查询串会被静默丢弃
+      // （见 vue-router resolve()：matcherLocation 仅取 .path，不回填 .query）。
+      // 因此 /login?redirect=/wecom/workbench?_nav=1 登录后若直接
+      // routerPush({ path: '/wecom/workbench?_nav=1' })，会落到裸路径，
+      // BaseLayout 按双模式规则判全屏，菜单/侧栏/页签全部消失（"菜单空白"）。
+      // 必须把查询串拆出来单独传给 query 字段（字符串形式跳转亦可保留，这里显式拆分）。
+      const { path, query, hash } = splitRedirectLocation(finalRedirect);
+
+      await routerPush({ path, query, hash });
     } else {
       await toHome();
     }
