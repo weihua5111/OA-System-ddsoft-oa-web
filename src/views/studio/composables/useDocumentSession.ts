@@ -596,7 +596,29 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     if (!doc) return;
     // 先快照再刷：刷的过程中新标脏的页留在集合里，交给下一轮
     await flushSidePages(doc.id, [...pendingSideFlush]);
-    await persistLibrary();
+    // 20261013-chenweihua：库失败不外抛，理由同 saveDirtyPages 末尾那处 ——
+    // 库与页是独立通道，协作态下整页由服务端压实落库，库失败只该由它自己的脏标记体现。
+    await persistLibrarySafely();
+  }
+
+  /**
+   * 20261013-chenweihua：persistLibrary 的隔离包装。
+   *
+   * persistLibrary 在失败时 markLibraryDirty() 后重新抛出，供「本轮就是库要落库」的
+   * 场景使用。但只要调用方是「顺带把库刷一下」（页保存 / 协作侧刷），
+   * 抛出就会把已经成功的页保存一并判为失败，并让 saveNow 返回 false ⇒
+   * 「保存」按钮永远失败、预览永远被取消。统一走这里：记日志、吞掉、交给下一轮重试。
+   */
+  async function persistLibrarySafely(): Promise<void> {
+    try {
+      await persistLibrary();
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error('[studio] 组件库保存失败（不影响页内容保存判定，下一轮重试）', {
+        error,
+        message: (error as { message?: unknown })?.message
+      });
+    }
   }
 
   async function saveDirtyPages(): Promise<number | undefined> {
@@ -648,7 +670,20 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     }
 
     const saved = await savePagesLimited(pending, page => saveSinglePage(page, revisions));
-    await persistLibrary();
+    // 20261013-chenweihua：组件库失败**不得**否决页内容的成功。
+    //
+    // 原来这里是无条件 `await persistLibrary()`，而 persistLibrary 在 catch 里
+    // markLibraryDirty() 后重新抛出。于是：
+    //   页 PUT 成功（dirtyPageIds 已 delete）→ 库 PUT 失败 → saveDirtyPages 整体 reject
+    //   → autosave 重试一次仍失败 → saveErrorText → saveNow 判 hasBlockingLocalDirty() 为 true
+    //   → return false，用户看到「组件库未保存到服务器，请重试」，
+    //     而实际「当前页面未保存到服务器」是误报——页早存进去了。
+    // 更糟的是 markLibraryDirty 让它形成**永久死循环**：每次保存都重走同一条失败路径，
+    // 于是「保存」按钮永远失败，预览也永远被取消（openPreview 依赖 flushToServer 的返回值）。
+    //
+    // 库与页是两条独立的落库通道，失败必须彼此隔离（与 persistCanvasBackgrounds 同一原则）。
+    // 页成功即返回成功；库失败时脏标记已由 persistLibrary 自己放回，等下一轮重试。
+    await persistLibrarySafely();
     return saved ?? documentStore.projectRevision;
   }
 
@@ -833,18 +868,34 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   }
 
   /**
-   * 「保存是否成功」的判定口径：只看当前编辑页 + 项目级脏标记（库 / 画布背景）。
+   * 「保存是否成功」的判定口径：**只看当前编辑页**。
    *
    * 20261009-chenweihua：保存语义收紧为「只落当前页」后，可能存在极少数更早遗留的
    * 非当前脏页（切页提示里的保存失败等）。它们不能把这一次针对当前页的成功保存
    * 拖成「保存失败」—— 那正是用户截图里「仍有 1 个页面未保存到服务器」的来历。
    * 遗留脏页的去留由切页提示负责，不在这里阻塞。
+   *
+   * 20261013-chenweihua：组件库与画布背景**也不再阻断**。
+   * 原口径把它们算作 blocking，于是「库 PUT 失败」会把「页已保存成功」判成整体失败：
+   * 用户点保存永远得到红色报错，预览也永远被取消（openPreview 只看这个返回值），
+   * 而页内容其实早已落库。库/背景是独立通道，失败只该在底栏单独说明，不该否决页保存。
+   * 这类失败仍会留在各自脏标记里，下一轮自动保存继续重试。
    */
   function hasBlockingLocalDirty(): boolean {
-    if (documentStore.isLibraryDirty() || documentStore.isCanvasBackgroundDirty()) return true;
     const currentId = documentStore.doc?.currentPageId;
     if (!currentId) return dirtyPageIds.size > 0;
     return dirtyPageIds.has(currentId);
+  }
+
+  /**
+   * 库 / 画布背景的失败提示：只作为「附带说明」，不再决定保存成败。
+   * 20261013-chenweihua
+   */
+  function describeSideStorePending(): string {
+    if (canvasBackgroundFailures.length > 0) return describeCanvasBackgroundFailures();
+    if (documentStore.isLibraryDirty()) return '组件库未保存到服务器（项目库写入失败），请检查网络或稍后重试';
+    if (documentStore.isCanvasBackgroundDirty()) return '画布背景未保存到服务器，请检查网络或稍后重试';
+    return '';
   }
 
   function applyPeerSavedNotice(message: TabDocSavedMessage): void {
@@ -1051,14 +1102,17 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         await flushCollab();
         // 独立表与项目库、以及底栏「保存中…／已保存」的状态更新都靠这一轮 autosave
         await autosave.flush();
-        if (hasLocalDirty()) {
+        // 20261013-chenweihua：判定只看「服务端压实有没有真的落库」（即当前页脏标记），
+        // 不再用 hasLocalDirty() 把库/背景/遗留非当前脏页一并算作失败。
+        if (hasBlockingLocalDirty()) {
           // 20261009-chenweihua：原实现直接 return false，saveErrorText 始终为空，
           // 界面只能退到兜底文案「保存失败，改动仍保留在内存中」，控制台也无任何输出。
           // 这里把「仍有哪些脏改动」写进提示，让失败可解释。
           saveErrorText.value = describeDirtyAfterSave();
           return false;
         }
-        saveErrorText.value = '';
+        // 库/背景若仍未落库，作为附带说明展示，不再否决保存成功（20261013-chenweihua）
+        saveErrorText.value = describeSideStorePending();
         await refreshAfterSave();
         // 首次保存且项目还没有封面时补一张（幂等：已有封面即跳过）。失败静默，不影响保存结果。
         await persistProjectCover();
@@ -1081,7 +1135,9 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     // 不被更早遗留的非当前脏页拖成失败。
     const ok = !hasBlockingLocalDirty();
     if (ok) {
-      saveErrorText.value = '';
+      // 20261013-chenweihua：保存成功。库/背景若仍未落库，作为附带说明展示，
+      // 不再把「页已存成功」拉成整体失败（否则保存按钮会永久失败、预览永久被取消）。
+      saveErrorText.value = describeSideStorePending();
       clearCanvasBackgroundFailures();
       // 成功即从后台取回权威数据覆盖本地，保证「界面看到的 = 服务器存的」。20261006-chenweihua
       await refreshAfterSave();
