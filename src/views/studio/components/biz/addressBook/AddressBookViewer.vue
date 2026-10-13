@@ -10,6 +10,7 @@
  * 数据默认 mock，支持 config.contacts 接口化覆盖
  */
 import { computed, reactive, ref } from 'vue';
+import { resolveBizList, resolveBizValue } from '../../../core/data/bizData';
 import PanelHeader from '../shared/PanelHeader.vue';
 import Avatar from '../shared/Avatar.vue';
 
@@ -66,11 +67,22 @@ const defaultDepts: DeptNode[] = [
   { id: '5', name: '行政部' }
 ];
 
-const title = computed(() => props.config?.title || '通讯录');
+// 20261013-chenweihua：改用 core/data/bizData 统一口径（见该文件头的说明）。
+// 旧写法 `props.config?.pageSize || 6` 有实质 bug：配 0 会被当成「没配」而显示 6，
+// 用户在配置面板里怎么调都不生效，且没有任何报错。0 在这里是合法值（不分页）。
+const title = computed(() => resolveBizValue(props.config, 'title', { mock: '通讯录' }));
 const moreConfig = computed(() => ({ enabled: false }));
-const contacts = computed(() => props.config?.contacts || defaultContacts);
-const deptTree = computed(() => props.config?.depts || defaultDepts);
-const pageSize = computed(() => props.config?.pageSize || 6);
+const contacts = computed(() => resolveBizList<Contact>(props.config, 'contacts', { mock: defaultContacts }));
+// ⚠️ 这里原先读的是 config.depts，但类型里声明的字段名是 departments
+// （types/business/index.ts:690），两边对不上 ⇒ 用户配的部门树永远不生效，
+// 页面一直显示下面这份写死的 6 个部门。|| 写法把这个问题藏得更深：取到
+// undefined 就悄悄回落，不报错、不打日志，配了跟没配一样。
+// 现在按类型声明的 departments 取，同时兼容历史上可能存下来的 depts。
+const deptTree = computed(() => {
+  const byType = resolveBizList<DeptNode>(props.config, 'departments');
+  return byType.length ? byType : resolveBizList<DeptNode>(props.config, 'depts', { mock: defaultDepts });
+});
+const pageSize = computed(() => resolveBizValue(props.config, 'pageSize', { mock: 6 }) ?? 6);
 
 const searchText = ref('');
 const activeFilter = ref('0');
@@ -102,11 +114,17 @@ const filteredContacts = computed(() => {
   return list;
 });
 
-const totalPages = computed(() => Math.max(1, Math.ceil(filteredContacts.value.length / pageSize.value)));
+// pageSize=0 的语义是「不分页、一页显示全部」。不特判的话：
+//   n / 0 = Infinity → totalPages 变 Infinity；
+//   slice(start, start + 0) = slice(x, x) = 空数组 → 列表整个空掉。
+// 这就是「配了 0 反而什么都看不到」的由来，比显示默认值更糟。
+const effectivePageSize = computed(() => (pageSize.value > 0 ? pageSize.value : Number.MAX_SAFE_INTEGER));
+
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredContacts.value.length / effectivePageSize.value)));
 
 const pageContacts = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredContacts.value.slice(start, start + pageSize.value);
+  const start = (page.value - 1) * effectivePageSize.value;
+  return filteredContacts.value.slice(start, start + effectivePageSize.value);
 });
 
 const rootStyle = computed(() => ({

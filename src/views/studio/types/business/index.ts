@@ -693,6 +693,8 @@ export interface AddressBookConfig extends BusinessComponentConfig {
     count?: number;
     parentId?: string;
   }>;
+  /** 每页条数。0 是合法值（不分页），故不可用 || 兜底，否则 0 会被顶成默认值。 */
+  pageSize?: number;
 }
 
 /** 政务服务导航配置 */
