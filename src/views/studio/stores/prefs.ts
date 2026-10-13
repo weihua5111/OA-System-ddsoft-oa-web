@@ -22,6 +22,7 @@
 import { computed, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { defineStore } from 'pinia';
+import { getToken } from '@/store/modules/auth/shared';
 import type { LeftPanelTab, ResolvedTheme, ThemeMode } from '../route';
 import { LEFT_PANEL_TABS, LS_PREFS, LS_RECENT_COLORS, LS_RECENT_COMMANDS, LS_THEME } from '../route';
 import { COLOR_FORMATS, type ColorFormatId } from '../core/colorFormat';
@@ -978,7 +979,15 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
   // 启动即拉取后台偏好，失败自动降级 localStorage 草稿；函数内部已吞掉一切异常，不会拒绝。
   // 上次会话离线的草稿不在这里做序号标记（与 sync 完成时刻存在启动竞态，见 syncPreferences
   // 内 pendingByDraft 判据注释）：sync 会读草稿存在性判断是否需要走冲突/补推流程。
-  syncPreferences();
+  //
+  // 20261013-chenweihua：未登录时跳过同步。场景：管理员把登录风格配成「全自定义」并指向
+  // Studio 预览页 —— 预览页创建本 store 即触发 syncPreferences()，而偏好按登录用户隔离
+  // （GET /studio/preference/user 从登录态取 userId），未登录必然 401：既在登录页上弹
+  // 「连接后台服务失败」toast，又白跑一个注定失败的请求。硬刷新进编辑器/预览时守卫已
+  // 先完成 ensureSessionToken，有令牌才同步，已登录路径的行为不变。
+  if (getToken()) {
+    syncPreferences();
+  }
   bindPageHideFlush();
 
   return {

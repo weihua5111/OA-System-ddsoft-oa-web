@@ -18,6 +18,7 @@
 
 import { computed, ref, shallowRef, watch } from 'vue';
 import { acceptHMRUpdate, defineStore } from 'pinia';
+import { getToken } from '@/store/modules/auth/shared';
 import { activeCanvases, createCanvas, ensureDocumentCanvasTree, findCanvas, flattenPages } from '../core/canvas';
 import { expandDeleteWithConnectors, syncConnectors } from '../core/connector/route';
 import { spawnMindmapPair, spawnMindmapSiblingPair } from '../core/mindmap/spawn';
@@ -4448,8 +4449,14 @@ export const useDocumentStore = defineStore('studio-document', () => {
     markStruct();
   }
 
-  // 启动即从后台偏好恢复变量模式；函数内部已吞掉一切异常，不会拒绝，不阻塞首帧
-  loadRemoteTokenMode();
+  // 启动即从后台偏好恢复变量模式；函数内部已吞掉一切异常，不会拒绝，不阻塞首帧。
+  //
+  // 20261013-chenweihua：未登录时跳过 —— 与 prefs store 的 syncPreferences 同因
+  // （「全自定义」登录风格指向 Studio 预览页时本 store 也会被创建，偏好接口按登录用户
+  // 隔离，未登录必然 401）。已登录路径由守卫保证发出前令牌已就绪，行为不变。
+  if (getToken()) {
+    loadRemoteTokenMode();
+  }
 
   /**
    * 文档打开/切换项目即把本地积压版本补推上后台（文档 35 §4.3 联网自动同步）。
