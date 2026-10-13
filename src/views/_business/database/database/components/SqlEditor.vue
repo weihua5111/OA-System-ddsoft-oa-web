@@ -1,9 +1,15 @@
 <script setup lang="ts">
 /**
  * SQL编辑器组件
+ *
+ * 20261013-chenweihua: 编辑内核换成 CodeMirror 6（FE4.1）。
+ * 原本这里是原生 <textarea>，而 codemirror@6.65.7 早已装在 package.json 里躺着，
+ * 等于白装。真正的 EditorView 生命周期拆在 CodeMirrorSqlEditor.vue 里，
+ * 本文件继续只管工具栏 / 状态栏 / 大小写 / 格式化，保持单文件 500 行以内。
  */
 import { computed, ref, watch } from 'vue';
-import { NButton, NIcon, NInput, NPopover, NSpace, NTooltip, useMessage } from 'naive-ui';
+import { NButton, NIcon, NPopover, NSpace, NTooltip, useMessage } from 'naive-ui';
+import CodeMirrorSqlEditor from './CodeMirrorSqlEditor.vue';
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: '',
@@ -35,9 +41,7 @@ interface Props {
 }
 
 const message = useMessage();
-const textareaRef = ref<HTMLTextAreaElement | null>(null);
-const templatePopoverRef = ref<InstanceType<typeof NPopover> | null>(null);
-const localValue = ref(props.modelValue);
+const editorRef = ref<InstanceType<typeof CodeMirrorSqlEditor> | null>(null);
 
 /** SQL关键字 */
 const SQL_KEYWORDS = [
@@ -172,32 +176,32 @@ const SQL_TEMPLATES = [
   }
 ];
 
+/** 当前 SQL 文本（直接读 prop，避免再造一份可能不同步的本地副本） */
+const currentSql = computed(() => props.modelValue || '');
+
+/** 写入编辑器：优先走 EditorView 的 setDoc，光标跳到末尾 */
+function writeDoc(text: string) {
+  if (editorRef.value) {
+    editorRef.value.setDoc(text);
+  } else {
+    // 工具栏行那个 SqlEditor 实例没有挂编辑器，向上传播
+    emit('update:modelValue', text);
+  }
+}
+
 /** 插入文本到光标位置 */
 function insertText(text: string) {
-  const textarea = textareaRef.value;
-  if (!textarea) {
-    // 工具栏编辑器没有 textarea，向上传播插入事件
-    emit('insert', text);
+  if (editorRef.value) {
+    editorRef.value.insertAtCursor(text);
     return;
   }
-
-  const start = textarea.selectionStart;
-  const end = textarea.selectionEnd;
-  const newText = localValue.value.substring(0, start) + text + localValue.value.substring(end);
-
-  localValue.value = newText;
-  emit('update:modelValue', newText);
-
-  setTimeout(() => {
-    textarea.focus();
-    const newPos = start + text.length;
-    textarea.setSelectionRange(newPos, newPos);
-  }, 0);
+  // 工具栏编辑器没有挂载 CodeMirror 实例，向上传播插入事件
+  emit('insert', text);
 }
 
 /** 格式化SQL */
 function handleFormat() {
-  let sql = localValue.value.trim();
+  let sql = currentSql.value.trim();
   if (!sql) {
     message.warning('没有需要格式化的SQL');
     return;
@@ -222,8 +226,7 @@ function handleFormat() {
   sql = sql.replace(/\)/g, '\n)');
   sql = sql.replace(/\n{3,}/g, '\n\n');
 
-  localValue.value = sql.trim();
-  emit('update:modelValue', sql);
+  writeDoc(sql.trim());
   emit('format');
 
   message.success('SQL格式化成功');
@@ -231,7 +234,7 @@ function handleFormat() {
 
 /** 执行SQL */
 function handleExecute() {
-  if (!localValue.value.trim()) {
+  if (!currentSql.value.trim()) {
     message.warning('请输入SQL语句');
     return;
   }
@@ -240,58 +243,35 @@ function handleExecute() {
 
 /** 大写关键字 */
 function handleUpperCase() {
-  let sql = localValue.value;
+  let sql = currentSql.value;
   SQL_KEYWORDS.forEach(keyword => {
     const regex = new RegExp(`\\b${keyword}\\b`, 'gi');
     sql = sql.replace(regex, keyword);
   });
-  localValue.value = sql;
-  emit('update:modelValue', sql);
+  writeDoc(sql);
 }
 
 /** 小写关键字 */
 function handleLowerCase() {
-  let sql = localValue.value.toLowerCase();
+  let sql = currentSql.value.toLowerCase();
   SQL_KEYWORDS.forEach(keyword => {
     const regex = new RegExp(`\\b${keyword.toLowerCase()}\\b`, 'gi');
     sql = sql.replace(regex, keyword.toLowerCase());
   });
-  localValue.value = sql;
-  emit('update:modelValue', sql);
+  writeDoc(sql);
 }
 
 /** 清空编辑器 */
 function handleClear() {
-  localValue.value = '';
-  emit('update:modelValue', '');
+  writeDoc('');
 }
 
-/** 监听外部值变化 */
 watch(
-  () => props.modelValue,
-  newVal => {
-    if (newVal !== localValue.value) {
-      localValue.value = newVal;
-    }
+  () => props.readonly,
+  v => {
+    if (v) message.warning('当前为只读模式');
   }
 );
-
-/** 监听本地值变化 */
-watch(localValue, newVal => {
-  emit('update:modelValue', newVal);
-});
-
-/** 处理键盘快捷键 */
-function handleKeydown(e: KeyboardEvent) {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-    e.preventDefault();
-    handleExecute();
-  }
-  if ((e.ctrlKey || e.metaKey) && e.key === 'l') {
-    e.preventDefault();
-    handleFormat();
-  }
-}
 
 /** 暴露给父组件的方法 */
 defineExpose({
@@ -397,24 +377,25 @@ defineExpose({
       </NSpace>
     </div>
 
-    <!-- 编辑器内容 -->
-    <div class="editor-content" :style="{ minHeight, maxHeight }">
-      <textarea
-        ref="textareaRef"
-        v-model="localValue"
-        class="sql-textarea"
-        :class="{ readonly }"
-        :placeholder="placeholder"
+    <!-- 编辑器内容：CodeMirror 6 实例 -->
+    <div class="editor-content">
+      <CodeMirrorSqlEditor
+        ref="editorRef"
+        :model-value="modelValue"
         :readonly="readonly"
-        spellcheck="false"
-        @keydown="handleKeydown"
+        :placeholder="placeholder"
+        :min-height="minHeight"
+        :max-height="maxHeight"
+        @update:model-value="(v: string) => emit('update:modelValue', v)"
+        @execute="handleExecute"
+        @format="handleFormat"
       />
     </div>
 
     <!-- 状态栏 -->
     <div class="editor-status">
-      <span class="status-info">{{ localValue.length }} 字符</span>
-      <span class="status-info">{{ localValue.split('\n').length }} 行</span>
+      <span class="status-info">{{ currentSql.length }} 字符</span>
+      <span class="status-info">{{ currentSql.split('\n').length }} 行</span>
       <span v-if="!readonly" class="status-tip">Ctrl+Enter 执行 | Ctrl+L 格式化</span>
     </div>
   </div>
@@ -438,31 +419,7 @@ defineExpose({
   position: relative;
   flex: 1;
   overflow: auto;
-}
-
-.sql-textarea {
-  width: 100%;
-  height: 100%;
-  min-height: inherit;
-  padding: 12px;
-  border: none;
-  outline: none;
-  resize: none;
-  font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--text-color);
-  background: var(--base-color);
-  tab-size: 2;
-}
-
-.sql-textarea.readonly {
-  background: var(--hover-color);
-  cursor: not-allowed;
-}
-
-.sql-textarea::placeholder {
-  color: var(--placeholder-color);
+  min-height: 0;
 }
 
 .editor-status {

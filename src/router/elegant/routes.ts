@@ -1241,6 +1241,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         },
         children: [
           {
+            name: 'database_database_data',
+            path: '/database/database/data',
+            component: 'view.database_database_data',
+            meta: {
+              title: 'database_database_data',
+              i18nKey: 'route.database_database_data'
+            }
+          },
+          {
             name: 'database_database_sql',
             path: '/database/database/sql',
             component: 'view.database_database_sql',
@@ -1464,6 +1473,26 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'form-template_form-template',
           i18nKey: 'route.form-template_form-template'
+        }
+      }
+    ]
+  },
+  {
+    name: 'formcreate',
+    path: '/formcreate',
+    component: 'layout.base',
+    meta: {
+      title: 'formcreate',
+      i18nKey: 'route.formcreate'
+    },
+    children: [
+      {
+        name: 'formcreate_data',
+        path: '/formcreate/data',
+        component: 'view.formcreate_data',
+        meta: {
+          title: 'formcreate_data',
+          i18nKey: 'route.formcreate_data'
         }
       }
     ]

@@ -12,10 +12,15 @@ import {
 } from '@/service/api/formDesign/formDesign';
 // 20261013-chenweihua-保存表单内容走统一 request（替换裸 axios + 硬编码 /dev-api）
 import { saveFormContent } from '@/service/api/formDesign';
+// 20261013-chenweihua-字段生命周期 API（查退役候选 / 落关联映射）
+import { fetchRetiredFields, saveFieldRename } from '@/service/api/formdata';
+import type { RetiredField } from '@/types/api/formdata';
 // 20261003-chenweihua-物理列映射预览挂件（计划 C1）
 import PhysicalColumnPreview from './component/PhysicalColumnPreview.vue';
 // 20261013-chenweihua-建表状态轮询 + 提示挂件
 import TableSyncNotice from './component/TableSyncNotice.vue';
+// 20261013-chenweihua-同名字段关联弹窗（批次 B5 / FE5.5 + FE5.6）
+import FieldAssociateDialog from './component/FieldAssociateDialog.vue';
 import { useTableSyncStatus } from './composables/useTableSyncStatus';
 
 const route = useRoute();
@@ -150,6 +155,29 @@ const formContent = ref<any>({});
 const tableName = ref<string>('');
 const formNo = ref<number | null>(null);
 
+/**
+ * 20261013-chenweihua: 同名字段关联检测的状态（批次 B5 / FE5.6）
+ *
+ * 声明放在这里而不是检测算法旁边：检测算法的定时器与 onMounted /
+ * onBeforeUnmount 都会用到它们，声明在使用之后会触发
+ * `no-use-before-define`（而这些变量是 let，不是可以后移的函数）。
+ */
+
+/** 上一次已知的全部字段名集合 */
+let knownFieldNames = new Set<string>();
+/** 关联检测的防抖定时器句柄 */
+let associateCheckTimer: number | null = null;
+/** 是否已建立基线快照（首帧不算「新增字段」） */
+let associateBaselineReady = false;
+
+/**
+ * 退役字段缓存
+ *
+ * 用 Map 而不是单个 ref：用户可能在多个表单之间来回切（设计器换 URL 参数），
+ * 单值缓存会让 A 表单的退役字段被拿去给 B 表单做匹配。
+ */
+const retiredFieldsCache = new Map<string, RetiredField[]>();
+
 // 请求成功判断
 function isSuccessResponse(res: any) {
   const code = String(res?.code);
@@ -189,8 +217,30 @@ onMounted(async () => {
     // 加载已保存的表单内容到 fc-designer（关键：页面刷新/初次进入时必须恢复）
     // 强制从后端获取，不使用 localStorage 草稿 —— 后端是唯一权威
     await loadInitialContent(hasSpecifiedVersion ? versionFromQuery : undefined);
+    // 20261013-chenweihua: 预热退役字段候选 + 建立字段基线快照
+    //
+    // 🔴 基线必须在内容灌进设计器**之后**建立：先建立的话，
+    //    loadInitialContent 触发的 designer's change 事件会被算成
+    //    「用户新增了字段」，打开一个旧表单就弹一次关联框。
+    await loadRetiredFields();
+    resetAssociateBaseline();
   }
 });
+
+/**
+ * 20261013-chenweihua: 重置关联检测基线
+ *
+ * 调用时机：内容灌入设计器之后（onMounted / 切版本 / 切换表单）。
+ * 语义是「把当前画布当作既有状态」，之后的变更才算用户的新增。
+ */
+function resetAssociateBaseline() {
+  associateBaselineReady = false;
+  const snapshot = readDesignerFields();
+  if (snapshot) {
+    knownFieldNames = snapshot.names;
+    associateBaselineReady = true;
+  }
+}
 
 // 离开页面时（路由切换 / 关闭 tab），把当前 designer 状态写本地草稿
 // 防止用户编辑后没点保存就离开，下次进入还能从草稿恢复（草稿优先级低于后端，下次进入依然会被后端覆盖）
@@ -198,6 +248,12 @@ onBeforeUnmount(() => {
   if (draftTimer) {
     window.clearTimeout(draftTimer);
     draftTimer = null;
+  }
+  // 20261013-chenweihua: 关联检测的防抖定时器也要清，
+  // 否则离开页面后仍会触发一次 getJson 读已销毁的组件引用。
+  if (associateCheckTimer) {
+    window.clearTimeout(associateCheckTimer);
+    associateCheckTimer = null;
   }
   const designer = designerRef.value;
   if (!designer || !formId.value) return;
@@ -539,6 +595,9 @@ async function handleVersionChange(version: number) {
     const content = JSON.parse(flatRes.data);
     formContent.value = content;
     await applyContentToDesigner(content);
+    // 20261013-chenweihua: 切换版本等于换了一份画布，重建基线，
+    // 否则旧版本的字段会被当成「本次新增」而误弹关联框。
+    resetAssociateBaseline();
     ElMessage.success(`已切换到 V${version}`);
   } catch (error) {
     console.error('加载版本内容失败', error);
@@ -592,6 +651,234 @@ function handleDesignerSave(data: { rule: any; options: any }) {
  */
 function onDesignerChanged() {
   scheduleDraftSave();
+  scheduleAssociateCheck();
+}
+
+// =====================================================================
+// 20261013-chenweihua: 同名字段关联检测（批次 B5 / FE5.6）
+// =====================================================================
+
+/**
+ * 🔴 为什么不复用 fc-designer 的 @create/@drag 载荷
+ *
+ * create 事件传的是**被参照的那个兄弟节点**（`vm.emit('create', top.parent)`，
+ * 见 FcDesigner.vue:1847/1912），不是新插入的那个节点 —— 载荷里的
+ * `field` 是**旧字段**的。拖拽新增走 drag 事件，载荷是
+ * `{ item, dragRule }`，同样没有新节点的 field。
+ * 所以两条路都拿不到「新字段是谁」，只能自己 diff。
+ */
+
+/** 关联弹窗是否显示 */
+const associateDialogVisible = ref(false);
+/** 触发弹窗的新字段名 */
+const associateNewField = ref('');
+/** 触发弹窗的新字段标题 */
+const associateNewTitle = ref('');
+/** 候选历史退役字段 */
+const associateCandidates = ref<RetiredField[]>([]);
+/** 提交关联映射中 */
+const associateSubmitting = ref(false);
+
+/**
+ * 从设计器当前 JSON 里抽出所有「字段名 + 标题」
+ *
+ * @returns 字段名集合 + 标题到字段名的映射；取 JSON 失败时返回 null（调用方跳过本次检测）
+ */
+function readDesignerFields(): { names: Set<string>; titleToField: Map<string, string> } | null {
+  const designer = designerRef.value;
+  if (!designer || typeof designer.getJson !== 'function') return null;
+  let rules: any[] = [];
+  try {
+    const jsonStr = designer.getJson();
+    if (!jsonStr) return null;
+    const parsed = JSON.parse(jsonStr);
+    rules = Array.isArray(parsed) ? parsed : parsed.rule || [];
+  } catch {
+    return null;
+  }
+  const names = new Set<string>();
+  const titleToField = new Map<string, string>();
+  // 🔴 手写递归而不是只遍历顶层：form-create 的 rule 是嵌套树
+  //    （DragTool / 子表单 / 数组容器都会带 children），
+  //    只看顶层会漏掉嵌在容器里的字段，导致「检测不到同名」。
+  const walk = (list: any[]) => {
+    if (!Array.isArray(list)) return;
+    list.forEach(node => {
+      if (!node || typeof node !== 'object') return;
+      const field = node.field;
+      if (typeof field === 'string' && field) {
+        names.add(field);
+        const title = typeof node.title === 'string' ? node.title.trim() : '';
+        if (title) titleToField.set(title, field);
+      }
+      if (Array.isArray(node.children)) walk(node.children);
+      if (Array.isArray(node.list)) walk(node.list);
+    });
+  };
+  walk(rules);
+  return { names, titleToField };
+}
+
+/** 当前表单的 formKey（设计器上下文是 fd_{formId}） */
+function currentFormKey(): string {
+  return formId.value ? `fd_${formId.value}` : '';
+}
+
+/**
+ * 找出本次新增的、且与历史退役字段同名的字段
+ *
+ * ⚠️ 匹配依据是**标题**（用户看到的「备注」）而不是 field 名：
+ *   form-create 的 field 由 uniqueId() 随机生成，新拖进来的组件
+ *   几乎不可能撞上历史 field 名；真正会「同名」的是用户给了同样的标题。
+ *
+ * @returns 需要弹窗的字段；无则返回 null
+ */
+function detectNewSameNameField(): { field: string; title: string; candidates: RetiredField[] } | null {
+  const formKey = currentFormKey();
+  if (!formKey) return null;
+  const snapshot = readDesignerFields();
+  if (!snapshot) return null;
+
+  if (!associateBaselineReady) {
+    // 🔴 首次进入 / 加载历史内容后只记基线，不弹窗 ——
+    //    否则打开一个已有退役字段的旧表单就会莫名其妙弹一次。
+    knownFieldNames = snapshot.names;
+    associateBaselineReady = true;
+    return null;
+  }
+
+  const addedFields = [...snapshot.names].filter(f => !knownFieldNames.has(f));
+  // 本次有删除也算结构变了，但删除不触发关联弹窗 —— 直接更新基线返回
+  if (addedFields.length === 0) {
+    knownFieldNames = snapshot.names;
+    return null;
+  }
+
+  // 新增了字段，但要先看有没有历史退役字段可比。
+  // 同步拿不到（后端未上线 / 无权限）时也不能拦着用户编辑：
+  // 只更新基线返回，下一次新增字段时再试。
+  const retired = retiredFieldsCache.get(formKey);
+  if (!retired || retired.length === 0) {
+    knownFieldNames = snapshot.names;
+    return null;
+  }
+
+  // 🔴 用 find 而不是 for + continue：项目 ESLint 禁 continue
+  //    （no-continue，理由是 continue 会跳过清理逻辑，容易漏副作用）。
+  //    这里每个候选分支确实只是「不匹配，换下一个」，find 的语义完全等价。
+  const hit = addedFields
+    .map(field => ({ field, title: findTitleOfField(snapshot, field) }))
+    // 没有标题就无法与历史字段「同名」，宁可不提示也不能拿空标题去匹配
+    .filter(x => x.title !== null)
+    .map(x => ({
+      field: x.field,
+      title: x.title as string,
+      candidates: retired.filter(r => r.title?.trim() === x.title)
+    }))
+    .find(x => x.candidates.length > 0);
+
+  knownFieldNames = snapshot.names;
+  return hit ?? null;
+}
+
+/** 在当前快照里按 field 名反查标题 */
+function findTitleOfField(snapshot: { titleToField: Map<string, string> }, field: string): string | null {
+  for (const [title, f] of snapshot.titleToField.entries()) {
+    if (f === field) return title;
+  }
+  return null;
+}
+
+/**
+ * 拉取当前表单的退役字段并缓存
+ *
+ * ⚠️ 不抛异常：查不到退役字段只是「本次没有关联候选」，
+ *   属于正常情况（比如表单从没删过字段），不该打断用户编辑。
+ */
+async function loadRetiredFields(): Promise<void> {
+  const formKey = currentFormKey();
+  if (!formKey) return;
+  try {
+    const list = await fetchRetiredFields(formKey);
+    retiredFieldsCache.set(formKey, list);
+  } catch {
+    retiredFieldsCache.set(formKey, []);
+  }
+}
+
+/**
+ * 排一次关联检测（防抖）
+ *
+ * 🔴 必须防抖 + nextTick：设计器一次拖拽会连续触发
+ *    `drag` → `create`/DOM 更新 → `change-field`，
+ *    直接同步读 getJson() 会读到**还没插入新节点**的快照，
+ *    于是 addedFields 恒为空，弹窗永远不出现。
+ */
+function scheduleAssociateCheck() {
+  if (associateCheckTimer) {
+    window.clearTimeout(associateCheckTimer);
+  }
+  associateCheckTimer = window.setTimeout(() => {
+    associateCheckTimer = null;
+    // 不 await：检测本身要 nextTick 等设计器渲染完成，
+    //   挂在定时器上没必要阻塞。内部已自带异常吞掉。
+    runAssociateCheck().catch(() => undefined);
+  }, 400);
+}
+
+async function runAssociateCheck() {
+  if (!formId.value) return;
+  // 已有弹窗开着时不做新的检测：连弹会让用户来不及读候选信息。
+  if (associateDialogVisible.value) return;
+  await nextTick();
+  const hit = detectNewSameNameField();
+  if (!hit) return;
+  associateNewField.value = hit.field;
+  associateNewTitle.value = hit.title;
+  associateCandidates.value = hit.candidates;
+  associateDialogVisible.value = true;
+}
+
+/** 用户在弹窗里点了确定 */
+async function handleAssociateConfirm(payload: { associate: boolean; oldField?: string; oldVersion?: number }) {
+  const formKey = currentFormKey();
+  // 🔴 无论选了什么都要关弹窗；独立字段也是一个明确决定，不关会让用户
+  //    以为「取消」才是唯一的出路。
+  associateDialogVisible.value = false;
+  associateCandidates.value = [];
+
+  if (!payload.associate || !payload.oldField) {
+    // 独立字段：什么都不用做，也不调接口。
+    // ⚠️ 这里绝不能顺手调 saveFieldRename 传空 oldField ——
+    //    那会在 fe_frm_field_rename 落一条指向空字段的脏映射。
+    return;
+  }
+  if (!formKey) {
+    ElMessage.error('表单尚未保存，无法建立字段关联');
+    return;
+  }
+  associateSubmitting.value = true;
+  try {
+    await saveFieldRename({
+      formKey,
+      newField: associateNewField.value,
+      oldField: payload.oldField,
+      oldVersion: payload.oldVersion ?? 1
+    });
+    ElMessage.success('已关联到历史字段，历史数据将立即可见');
+  } catch (e: any) {
+    // 🔴 关联失败必须明确告知且**给出下一步**：用户已经点了确定，
+    //    静默失败会让他以为关联成功，查数据时才发现历史值还是空的。
+    ElMessage.error(e?.message || '建立字段关联失败，表单内容不受影响，可保存后重新关联');
+  } finally {
+    associateSubmitting.value = false;
+  }
+}
+
+/** 用户取消关联 */
+function handleAssociateCancel() {
+  associateDialogVisible.value = false;
+  associateCandidates.value = [];
 }
 
 // 生成表单编码
@@ -710,6 +997,24 @@ function formatDate(dateStr?: string): string {
         </div>
       </template>
     </FcDesigner>
+
+    <!--
+ 20261013-chenweihua-同名字段关联弹窗（批次 B5 / FE5.5 + FE5.6）
+
+  🔴 挂在外层而不是 FcDesigner 的插槽里：它是 modal，
+     放插槽内会被设计器的 overflow 裁掉、层级也会被工具栏压住。
+     🔴 组件内部默认选中「新建独立字段」（RK5 硬性要求），
+        绝不能改成默认关联 —— 详见 FieldAssociateDialog.vue 文件头。
+-->
+    <FieldAssociateDialog
+      v-if="associateDialogVisible"
+      :new-field="associateNewField"
+      :new-title="associateNewTitle"
+      :candidates="associateCandidates"
+      :submitting="associateSubmitting"
+      @confirm="handleAssociateConfirm"
+      @cancel="handleAssociateCancel"
+    />
   </div>
 </template>
 

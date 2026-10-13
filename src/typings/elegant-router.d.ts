@@ -153,6 +153,7 @@ declare module "@elegant-router/types" {
     "customer-portal": "/customer-portal";
     "database": "/database";
     "database_database": "/database/database";
+    "database_database_data": "/database/database/data";
     "database_database_sql": "/database/database/sql";
     "demo": "/demo";
     "demo_demo": "/demo/demo";
@@ -176,6 +177,8 @@ declare module "@elegant-router/types" {
     "form-market_form-market": "/form-market/form-market";
     "form-template": "/form-template";
     "form-template_form-template": "/form-template/form-template";
+    "formcreate": "/formcreate";
+    "formcreate_data": "/formcreate/data";
     "formdesign": "/formdesign";
     "hhy": "/hhy";
     "hhy_hhy": "/hhy/hhy";
@@ -536,6 +539,7 @@ declare module "@elegant-router/types" {
     | "filemanager"
     | "form-market"
     | "form-template"
+    | "formcreate"
     | "formdesign"
     | "hhy"
     | "icon"
@@ -609,6 +613,7 @@ declare module "@elegant-router/types" {
    */
   export type LastLevelRouteKey = Extract<
     RouteKey,
+    | "formcreate_data"
     | "403"
     | "404"
     | "500"
@@ -663,6 +668,7 @@ declare module "@elegant-router/types" {
     | "contract_contract_list"
     | "contract_contract_plan"
     | "customer-portal"
+    | "database_database_data"
     | "database_database"
     | "database_database_sql"
     | "file-library_file-library_detail"

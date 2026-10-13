@@ -28,6 +28,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
+  DB_PERM,
   fetchAddForeignKey,
   fetchAddIndex,
   fetchAlterTable,
@@ -37,6 +38,7 @@ import {
   fetchTableStructure
 } from '@/service/api/database';
 import type { ForeignKeyDefinition, IndexDefinition, TableColumn, TableIndex } from '@/service/api/database';
+import { useAuth } from '@/hooks/business/auth';
 
 interface Props {
   visible: boolean;
@@ -58,12 +60,37 @@ const emit = defineEmits<{
 }>();
 
 const message = useMessage();
+const { hasAuth } = useAuth();
 const activeTab = ref('columns');
 const saving = ref(false);
 const currentTableName = ref(props.tableName);
 const tableComment = ref('');
 const tableCharset = ref('utf8mb4');
 const tableEngine = ref('InnoDB');
+
+/**
+ * 🔴 20261013-chenweihua（FE5.1 / F6.3）：权限串对齐
+ *
+ * <p>清单里写的是「只需把权限串对齐」，但查代码发现 <b>TableDesigner.vue 里本来就没有任何
+ * {@code hasAuth} 调用</b> —— 只要弹框能打开，任何登录用户都能点保存。
+ * 也就是说这里缺的不是「对齐」，是<b>根本没有</b>。</p>
+ *
+ * <p>因此补上按钮级鉴权：新建表要 {@code database:object:add}，
+ * 改表要 {@code database:object:edit}。这两个串与后端 F2.3 将要落的注解一致
+ * （见报告里的权限串清单，供 Agent C 比对）。</p>
+ *
+ * <p>为什么放在组件内而不是只靠父页面的 {@code v-if}：弹框也可能被别处复用，
+ * 权限判断必须跟着组件走，否则换个调用点就绕过去了。</p>
+ */
+const canSave = computed(() => {
+  if (props.mode === 'create') return hasAuth(DB_PERM.OBJECT_ADD);
+  return hasAuth(DB_PERM.OBJECT_EDIT);
+});
+
+/** 无权限时给出的人话提示 */
+const denyReason = computed(() =>
+  props.mode === 'create' ? `缺少权限：${DB_PERM.OBJECT_ADD}` : `缺少权限：${DB_PERM.OBJECT_EDIT}`
+);
 
 /** 列数据 */
 interface ColumnDef {
@@ -692,6 +719,13 @@ const ddlPreview = computed(() => {
 
 /** 保存 */
 async function handleSave() {
+  // 🔴 权限校验放在最前面（而不是只禁用按钮）：
+  //    按钮禁用可以被绕过（devtools 里去掉 disabled 就完事），
+  //    而真正的闸门必须在发请求之前。
+  if (!canSave.value) {
+    message.error(denyReason.value);
+    return;
+  }
   if (!props.connectionId) {
     message.warning('请先选择数据库连接');
     return;
@@ -872,7 +906,15 @@ watch(
     <template #footer>
       <NSpace justify="end">
         <NButton @click="emit('update:visible', false)">取消</NButton>
-        <NButton type="primary" :loading="saving" @click="handleSave">保存</NButton>
+        <NButton
+          type="primary"
+          :loading="saving"
+          :disabled="!canSave"
+          :title="canSave ? '' : denyReason"
+          @click="handleSave"
+        >
+          保存
+        </NButton>
       </NSpace>
     </template>
   </NModal>

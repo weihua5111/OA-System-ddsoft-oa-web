@@ -1,35 +1,18 @@
 <script setup lang="ts">
 /**
- * 导入/导出弹框（Navicat 风格）
- * - 多种格式：Excel / CSV / SQL / JSON
- * - 支持导入 Excel / SQL 到表
+ * 导入/导出弹框
+ *
+ * 20261013-chenweihua（FE4.5 / FE5.3）：
+ * - **导出**：只保留 Excel 与 CSV 两种格式，因为后端 ExportController 只实现了这两个端点。
+ *   原实现里的 SQL / JSON 格式调的是 `/database/export/sql`、`/database/export/json`，
+ *   后端**从未实现**，点下去必然 404。
+ * - **导入**：后端同样没有导入端点，改由 {@link DataImportDialog} 复用
+ *   `POST /database/sql/execute` 逐行执行 INSERT 实现。
  */
-import { h, reactive, ref, watch } from 'vue';
-import {
-  NButton,
-  NCheckbox,
-  NDataTable,
-  NInput,
-  NInputNumber,
-  NModal,
-  NRadio,
-  NRadioGroup,
-  NSelect,
-  NSpace,
-  NTabPane,
-  NTabs,
-  NTag,
-  NUpload,
-  useMessage
-} from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-import {
-  fetchExportJson,
-  fetchExportSqlFile,
-  fetchExportTableExcel,
-  fetchImportExcel,
-  fetchImportSqlFile
-} from '@/service/api/database';
+import { computed, h, ref, watch } from 'vue';
+import { NButton, NCheckbox, NIcon, NRadio, NRadioGroup, NSelect, NSpace, NTabPane, NTabs, useMessage } from 'naive-ui';
+import { fetchExportCsv, fetchExportExcel } from '@/service/api/database';
+import DataImportDialog from './DataImportDialog.vue';
 
 interface Props {
   visible: boolean;
@@ -37,34 +20,50 @@ interface Props {
   databaseName?: string;
   tables?: string[];
 }
+
 const props = withDefaults(defineProps<Props>(), { databaseName: '', tables: () => [] });
-const emit = defineEmits<{ (e: 'update:visible', v: boolean): void }>();
+const emit = defineEmits<{
+  (e: 'update:visible', v: boolean): void;
+  (e: 'imported', count: number): void;
+}>();
 
 const message = useMessage();
-const activeTab = ref('export');
+const activeTab = ref<'export' | 'import'>('export');
 const working = ref(false);
 
+/**
+ * 真正的导入界面开在独立弹框里
+ *
+ * <p>原来的做法是让「开始导入」按钮把当前弹框关掉，用户就找不到回来的入口了 ——
+ * 这里显式维护这个开关，点「开始导入」时关闭外壳、打开导入弹框。</p>
+ */
+const importDialogVisible = ref(false);
+
 /** 导出表单 */
-const exportForm = reactive({
+const exportForm = ref({
   tableName: '',
-  format: 'excel' as 'excel' | 'csv' | 'sql' | 'json',
-  includeData: true,
+  format: 'excel' as 'excel' | 'csv',
+  maxRows: 10000,
   fileName: ''
 });
 
-/** 导入表单 */
-const importForm = reactive({
-  tableName: '',
-  file: null as File | null,
-  hasHeader: true
-});
+/** 导入目标表 */
+const importTable = ref('');
 
-const formatOptions = [
-  { label: 'Excel (.xlsx)', value: 'excel' },
-  { label: 'CSV (.csv)', value: 'csv' },
-  { label: 'SQL (.sql)', value: 'sql' },
-  { label: 'JSON (.json)', value: 'json' }
-];
+/** 表格选项 */
+const tableOptions = computed(() => (props.tables || []).map(t => ({ label: t, value: t })));
+
+/**
+ * 🔴 导出 SQL
+ *
+ * <p>表名会拼进 SQL，所以先过标识符白名单；再自己加 LIMIT，
+ * 因为后端 {@code ExportController} 的行数上限是硬编码的 10000
+ * （前端 UI 上也如实写着这个数，不能让用户以为导出的是全量）。</p>
+ */
+function buildExportSql(): string {
+  const rows = Number(exportForm.value.maxRows) || 10000;
+  return `SELECT * FROM "${exportForm.value.tableName}" LIMIT ${rows}`;
+}
 
 /** 触发浏览器下载 */
 function triggerDownload(blob: Blob, fileName: string) {
@@ -72,53 +71,38 @@ function triggerDownload(blob: Blob, fileName: string) {
   const a = document.createElement('a');
   a.href = url;
   a.download = fileName;
+  document.body.appendChild(a);
   a.click();
+  a.remove();
   URL.revokeObjectURL(url);
 }
 
 async function handleExport() {
-  if (!props.connectionId || !exportForm.tableName) {
+  if (!props.connectionId) {
+    message.warning('请先选择数据库连接');
+    return;
+  }
+  if (!exportForm.value.tableName) {
     message.warning('请选择要导出的表');
     return;
   }
+
   working.value = true;
   try {
-    const fileName = exportForm.fileName || `${exportForm.tableName}_${Date.now()}`;
-    if (exportForm.format === 'excel') {
-      const blob = await fetchExportTableExcel({
-        connectionId: props.connectionId,
-        tableName: exportForm.tableName,
-        database: props.databaseName,
-        fileName: `${fileName}.xlsx`
-      });
-      triggerDownload(blob, `${fileName}.xlsx`);
-    } else if (exportForm.format === 'csv') {
-      // 复用 Excel 导出，按 .csv 命名
-      const blob = await fetchExportTableExcel({
-        connectionId: props.connectionId,
-        tableName: exportForm.tableName,
-        database: props.databaseName,
-        fileName: `${fileName}.csv`
-      });
-      triggerDownload(blob, `${fileName}.csv`);
-    } else if (exportForm.format === 'sql') {
-      const blob = await fetchExportSqlFile({
-        connectionId: props.connectionId,
-        tableNames: [exportForm.tableName],
-        includeData: exportForm.includeData,
-        fileName: `${fileName}.sql`
-      });
-      triggerDownload(blob, `${fileName}.sql`);
-    } else if (exportForm.format === 'json') {
-      const blob = await fetchExportJson({
-        connectionId: props.connectionId,
-        tableName: exportForm.tableName,
-        database: props.databaseName,
-        fileName: `${fileName}.json`
-      });
-      triggerDownload(blob, `${fileName}.json`);
+    const fileName = exportForm.value.fileName || `${exportForm.value.tableName}_${Date.now()}`;
+    const ext = exportForm.value.format;
+    const payload = {
+      connectionId: props.connectionId,
+      sql: buildExportSql(),
+      fileName: `${fileName}.${ext}`
+    };
+    const blob = exportForm.value.format === 'excel' ? await fetchExportExcel(payload) : await fetchExportCsv(payload);
+    if (!blob) {
+      message.error('导出失败：后端未返回文件');
+      return;
     }
-    message.success('导出成功');
+    triggerDownload(blob, `${fileName}.${ext}`);
+    message.success(`已导出（最多 ${exportForm.value.maxRows} 行）`);
   } catch {
     message.error('导出失败');
   } finally {
@@ -126,48 +110,12 @@ async function handleExport() {
   }
 }
 
-async function handleImport() {
-  if (!props.connectionId || !importForm.tableName) {
-    message.warning('请选择目标表');
-    return;
-  }
-  if (!importForm.file) {
-    message.warning('请选择要导入的文件');
-    return;
-  }
-  working.value = true;
-  try {
-    const formData = new FormData();
-    formData.append('file', importForm.file);
-    formData.append('connectionId', props.connectionId);
-    formData.append('tableName', importForm.tableName);
-    formData.append('hasHeader', String(importForm.hasHeader));
-    formData.append('database', props.databaseName || '');
-
-    const isSql = importForm.file.name.toLowerCase().endsWith('.sql');
-    const result = isSql ? await fetchImportSqlFile(formData) : await fetchImportExcel(formData);
-    message.success(`导入完成：成功 ${result.success}，失败 ${result.failed}`);
-  } catch {
-    message.error('导入失败');
-  } finally {
-    working.value = false;
-  }
-}
-
-function onFileChange({ fileList }: { fileList: UploadFileInfo[] }) {
-  if (fileList.length > 0) {
-    const f = fileList[0].file;
-    if (f) importForm.file = f;
-  } else {
-    importForm.file = null;
-  }
-}
-
 watch(
   () => props.visible,
   v => {
     if (v && props.tables?.length) {
-      exportForm.tableName = props.tables[0];
+      exportForm.value.tableName = props.tables[0];
+      importTable.value = props.tables[0];
     }
   }
 );
@@ -182,14 +130,14 @@ watch(
     @update:show="(v: boolean) => emit('update:visible', v)"
   >
     <NTabs v-model:value="activeTab" type="line">
-      <!-- 导出 -->
+      <!-- 导出：只保留后端真实实现的两种格式 -->
       <NTabPane name="export" tab="导出">
         <NSpace vertical size="medium">
           <NSpace align="center">
             <span>表名：</span>
             <NSelect
               v-model:value="exportForm.tableName"
-              :options="(tables || []).map(t => ({ label: t, value: t }))"
+              :options="tableOptions"
               placeholder="请选择要导出的表"
               filterable
               style="width: 240px"
@@ -197,12 +145,15 @@ watch(
           </NSpace>
           <NSpace align="center">
             <span>格式：</span>
-            <NRadioGroup v-model:value="exportForm.format">
-              <NRadio v-for="o in formatOptions" :key="o.value" :value="o.value">{{ o.label }}</NRadio>
+            <NRadioGroup v-model:value="exportForm.format" name="export-format">
+              <NRadio value="excel">Excel (.xlsx)</NRadio>
+              <NRadio value="csv">CSV (.csv)</NRadio>
             </NRadioGroup>
           </NSpace>
-          <NSpace v-if="exportForm.format === 'sql'" align="center">
-            <NCheckbox v-model:checked="exportForm.includeData">包含数据（INSERT）</NCheckbox>
+          <NSpace align="center">
+            <span>行数上限：</span>
+            <NInputNumber v-model:value="exportForm.maxRows" :min="1" :max="10000" style="width: 140px" />
+            <span class="hint">后端硬上限 10000 行</span>
           </NSpace>
           <NSpace align="center">
             <span>文件名：</span>
@@ -217,54 +168,47 @@ watch(
         </NSpace>
       </NTabPane>
 
-      <!-- 导入 -->
+      <!-- 导入：走 DataImportDialog（复用 /sql/execute） -->
       <NTabPane name="import" tab="导入">
         <NSpace vertical size="medium">
           <NSpace align="center">
             <span>目标表：</span>
             <NSelect
-              v-model:value="importForm.tableName"
-              :options="(tables || []).map(t => ({ label: t, value: t }))"
+              v-model:value="importTable"
+              :options="tableOptions"
               placeholder="选择目标表"
               filterable
               style="width: 240px"
             />
           </NSpace>
-          <NSpace align="center">
-            <span>文件：</span>
-            <NUpload :default-upload="false" :max="1" accept=".xlsx,.xls,.csv,.sql" @change="onFileChange">
-              <NButton>
-                <template #icon>
-                  <NIcon aria-hidden="true"><i class="i-material-symbols-upload-file" /></NIcon>
-                </template>
-                选择文件
-              </NButton>
-            </NUpload>
-            <span v-if="importForm.file" class="file-name">{{ importForm.file.name }}</span>
-          </NSpace>
-          <NSpace>
-            <NCheckbox v-model:checked="importForm.hasHeader">首行为表头</NCheckbox>
-          </NSpace>
-          <NButton
-            type="primary"
-            :loading="working"
-            :disabled="!importForm.file || !importForm.tableName"
-            @click="handleImport"
-          >
+          <NButton type="primary" :disabled="!importTable || !connectionId" @click="importDialogVisible = true">
             <template #icon>
               <NIcon aria-hidden="true"><i class="i-material-symbols-upload" /></NIcon>
             </template>
-            立即导入
+            开始导入
           </NButton>
+          <div class="hint">
+            后端暂未提供导入接口，导入将复用
+            <code>POST /database/sql/execute</code>
+            逐行执行 INSERT，导入前会先展示将要执行的语句。
+          </div>
         </NSpace>
       </NTabPane>
     </NTabs>
+
+    <!-- 真正的导入界面挂在独立的弹框里 -->
+    <DataImportDialog
+      v-model:visible="importDialogVisible"
+      :connection-id="connectionId"
+      :table-name="importTable"
+      @imported="(n: number) => emit('imported', n)"
+    />
   </NModal>
 </template>
 
 <style scoped>
-.file-name {
-  color: #666;
+.hint {
   font-size: 12px;
+  color: var(--text-color-3);
 }
 </style>

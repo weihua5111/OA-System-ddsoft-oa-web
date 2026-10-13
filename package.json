@@ -13,7 +13,14 @@
   "bugs": {
     "url": "https://github.com/llm52283/oa-pc/issues"
   },
-  "keywords": ["vue-admin-template", "Vite7", "TypeScript", "naive-ui", "ant-design-vue v4", "UnoCSS"],
+  "keywords": [
+    "vue-admin-template",
+    "Vite7",
+    "TypeScript",
+    "naive-ui",
+    "ant-design-vue v4",
+    "UnoCSS"
+  ],
   "contributors": [
     {
       "name": "Elio",
@@ -36,6 +43,8 @@
     "build": "vite build --mode prod",
     "build:dev": "vite build --mode dev",
     "build:test": "vite build --mode test",
+    "check:ai-gate": "tsx scripts/check-ai-gate.ts",
+    "check:ai-gate:cached": "tsx scripts/check-ai-gate.ts --cached",
     "check:sfc-syntax": "node scripts/check-sfc-syntax.mjs",
     "check:studio-browser-baseline": "node scripts/check-studio-perf-baseline.mjs",
     "check:studio-browser-baseline:write": "node scripts/check-studio-perf-baseline.mjs --write",
@@ -77,6 +86,12 @@
     "@better-scroll/core": "^2.5.1",
     "@ckeditor/ckeditor5-build-classic": "^44.3.0",
     "@ckeditor/ckeditor5-vue": "^8.0.0",
+    "@codemirror/autocomplete": "^6.20.3",
+    "@codemirror/commands": "^6.11.1",
+    "@codemirror/lang-sql": "^6.10.0",
+    "@codemirror/search": "^6.7.2",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.43.14",
     "@element-plus/icons-vue": "^2.1.0",
     "@esbuild/win32-x64": "^0.28.0",
     "@file-viewer/preset-office": "3.0.3",

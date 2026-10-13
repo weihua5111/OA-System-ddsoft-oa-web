@@ -15,6 +15,7 @@ export const layouts: Record<RouteLayout, RouteComponent | (() => Promise<RouteC
 };
 
 export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<RouteComponent>)> = {
+  formcreate_data: () => import("@/views/FormCreate/data/index.vue"),
   403: () => import("@/views/_builtin/403/index.vue"),
   404: () => import("@/views/_builtin/404/index.vue"),
   500: () => import("@/views/_builtin/500/index.vue"),
@@ -69,6 +70,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   contract_contract_list: () => import("@/views/_business/contract/contract/list/index.vue"),
   contract_contract_plan: () => import("@/views/_business/contract/contract/plan/index.vue"),
   "customer-portal": () => import("@/views/_business/customer-portal/index.vue"),
+  database_database_data: () => import("@/views/_business/database/database/data/index.vue"),
   database_database: () => import("@/views/_business/database/database/index.vue"),
   database_database_sql: () => import("@/views/_business/database/database/sql/index.vue"),
   "file-library_file-library_detail": () => import("@/views/_business/file-library/file-library/detail/index.vue"),

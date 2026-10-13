@@ -3,52 +3,50 @@
  * SQL执行器主页面（Navicat 17 风格完整版）
  * 功能：
  * - 数据库对象树（表/视图/函数/存储过程/触发器）
- * - 多标签查询窗口
- * - 代码补全 / 语法高亮 / 格式化 / 模板 / 大小写
- * - 查询收藏
- * - 数据导入/导出（Excel/CSV/SQL/JSON）
- * - 表设计（字段/索引/外键/字符集/存储引擎）
- * - 备份/转存/恢复
- * - 定时任务
- * - 数据报表
- * - EXPLAIN 分析
- * - 服务器监控（状态/变量/进程/数据库）
- * - 用户管理
+ * - 多标签查询窗口（CodeMirror 6 编辑器）
+ * - 结果分页 + 截断提示 + 虚拟滚动
+ * - 「先预览 SQL 再执行」安全交互
+ * - 结果导出（Excel/CSV，限 10000 行）
+ * - 数据导入/导出
+ * - 表设计（字段/索引/外键）
  * - 数据库连接配置
+ *
+ * 20261013-chenweihua（B4/B5）改动摘要：
+ * 1. FE4.2 查询改走 `/database/sql/query/paged`，结果接分页器与截断提示
+ * 2. FE4.4 执行前弹 SqlPreviewDialog 展示将要执行的语句，危险语句需勾选确认
+ * 3. FE4.5 结果区加 ResultExportBar（限行导出）
+ * 4. FE4.6 删除 5 个无后端支撑的死链弹框（收藏/报表/定时任务/服务器监控/用户管理），
+ *    并移除 BackupDialog（该能力已由 flowengine-admin 的 SysDatabaseBackupScheduler 承担）
  */
-import { computed, h, nextTick, onMounted, provide, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   NAlert,
   NButton,
-  NCard,
-  NDataTable,
   NDivider,
   NEmpty,
   NIcon,
-  NInput,
   NModal,
   NPopconfirm,
   NScrollbar,
   NSelect,
   NSpace,
-  NSpin,
   NTag,
-  NTooltip,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
 import {
+  DB_PERM,
   assertSafeSqlIdentifier,
-  fetchDropTable,
   fetchEnabledConnections,
+  fetchExecuteQueryPaged,
   fetchExecuteSql,
   fetchExplainSql,
   fetchSaveConnection,
-  fetchSaveSavedQuery,
   fetchTableList,
-  fetchTruncateTable
+  fetchUserSqlHistory
 } from '@/service/api/database';
+import type { PagedQueryResult } from '@/service/api/database';
+import { useAuth } from '@/hooks/business/auth';
 import {
   DATABASE_TYPE_LABELS,
   type DatabaseConnection,
@@ -58,17 +56,15 @@ import {
 } from '../types';
 import SqlEditor from '../components/SqlEditor.vue';
 import ResultTable from '../components/ResultTable.vue';
+import ResultTruncatedAlert from '../components/ResultTruncatedAlert.vue';
+import ResultExportBar from '../components/ResultExportBar.vue';
+import SqlPreviewDialog from '../components/SqlPreviewDialog.vue';
 import ConnectionForm from '../components/ConnectionForm.vue';
 import ObjectTree from '../components/ObjectTree.vue';
 import TableDesigner from '../components/TableDesigner.vue';
 import ImportExportDialog from '../components/ImportExportDialog.vue';
-import BackupDialog from '../components/BackupDialog.vue';
-import ScheduledTaskDialog from '../components/ScheduledTaskDialog.vue';
-import ReportDialog from '../components/ReportDialog.vue';
 import QueryTabs from '../components/QueryTabs.vue';
-import SavedQueryDialog from '../components/SavedQueryDialog.vue';
-import ServerMonitorDialog from '../components/ServerMonitorDialog.vue';
-import UserManagerDialog from '../components/UserManagerDialog.vue';
+import { analyzeSql } from '../utils/sqlAnalyzer';
 
 defineOptions({
   name: 'DatabaseSql'
@@ -77,6 +73,7 @@ defineOptions({
 const route = useRoute();
 const router = useRouter();
 const message = useMessage();
+const { hasAuth } = useAuth();
 
 /** 多标签查询窗口 */
 interface QueryTab {
@@ -172,6 +169,11 @@ const queryMessage = ref('');
 const executionTime = ref<number | null>(null);
 const affectedRows = ref<number | null>(null);
 
+/** 🔴 FE4.2：结果是否被后端 50000 行硬上限截断 */
+const resultTruncated = ref(false);
+/** 被截断的行数；-1 表示未知 */
+const truncatedRows = ref<number | null>(null);
+
 /** EXPLAIN 结果 */
 const explainResult = ref<SqlResultData | null>(null);
 const showExplain = ref(false);
@@ -189,12 +191,14 @@ const tableDesignerVisible = ref(false);
 const tableDesignerMode = ref<'create' | 'edit'>('create');
 
 const importExportVisible = ref(false);
-const backupVisible = ref(false);
-const scheduleVisible = ref(false);
-const reportVisible = ref(false);
-const savedQueryVisible = ref(false);
-const monitorVisible = ref(false);
-const userManagerVisible = ref(false);
+
+/** 🔴 FE4.4：SQL 预览对话框 */
+const previewVisible = ref(false);
+/** 通过预览确认后要执行的 SQL */
+const pendingSql = ref('');
+
+/** 🔴 FE5.1/F6.3：表设计器需要 database:object:add / edit 权限 */
+const canDesignTable = computed(() => hasAuth([DB_PERM.OBJECT_ADD, DB_PERM.OBJECT_EDIT]));
 
 const objectTreeRef = ref();
 
@@ -209,20 +213,28 @@ const connectionOptions = computed(() =>
   }))
 );
 
+/**
+ * 🔴 从各种形状里把列表取出来
+ *
+ * <p>{@code request()} 的 transform 已经解包了一层 {@code R.data}，
+ * 但后端不同接口的 R 载荷形状不统一（有的是裸数组，有的是
+ * {@code {rows}}、{@code {list}}、{@code {data}}），所以这里挨个试。
+ * <b>注意不要再写 {@code res.data.rows}</b> —— 那是本项目踩过的最隐蔽的一个坑：
+ * 接口 200、后端数据正确、页面空白且零报错。</p>
+ */
+function pickList(result: unknown): unknown[] {
+  if (Array.isArray(result)) return result;
+  const obj = result as Record<string, unknown> | null | undefined;
+  for (const key of ['list', 'rows', 'data', 'records']) {
+    const v = obj?.[key];
+    if (Array.isArray(v)) return v;
+  }
+  return [];
+}
+
 async function loadConnections() {
   try {
-    const result = await fetchEnabledConnections();
-    const arr = Array.isArray(result)
-      ? result
-      : Array.isArray((result as any)?.list)
-        ? (result as any).list
-        : Array.isArray((result as any)?.rows)
-          ? (result as any).rows
-          : Array.isArray((result as any)?.data)
-            ? (result as any).data
-            : [];
-
-    connectionList.value = arr;
+    connectionList.value = pickList(await fetchEnabledConnections()) as DatabaseConnection[];
 
     const urlConnectionId = route.query.connectionId as string;
     if (urlConnectionId && connectionList.value.some(c => c.id === urlConnectionId)) {
@@ -252,25 +264,40 @@ function onObjectSelect(payload: { type: string; name: string; schema?: string }
   }
 }
 
+/** 把归一后的分页结果灌进结果区 */
+function applyPagedResult(r: PagedQueryResult) {
+  queryResult.value = {
+    columns: r.columns,
+    rows: r.rows,
+    total: r.total ?? undefined
+  };
+  resultTruncated.value = r.truncated;
+  truncatedRows.value = r.truncatedRows;
+  // 🔴 截断时后端 total=-1（未知），绝不能写进 resultPagination.total：
+  //    ResultTable 会拿它算总页数，-1 会让分页器显示「共 0 页」。
+  resultPagination.total = r.truncated ? r.rows.length : (r.total ?? r.rows.length);
+}
+
+/**
+ * 🔴 FE4.2：查表数据也走分页端点
+ *
+ * <p>原来这里走的是 {@code /database/sql/execute} + 手写 LIMIT，
+ * 那条路径绕开了 B0 的硬上限保护，且拿不到 {@code truncated} 标志。</p>
+ */
 async function loadTableData(tableName: string) {
   if (!selectedConnectionId.value) return;
   executing.value = true;
   try {
     // 表名来自对象树，但仍拼进 SQL 交给后端执行，先做标识符白名单校验挡住注入
     const sql = `SELECT * FROM ${assertSafeSqlIdentifier(tableName)} LIMIT ${Number(resultPagination.pageSize) || 100}`;
-    const result = await fetchExecuteSql({
+    const r = await fetchExecuteQueryPaged({
       connectionId: selectedConnectionId.value,
       sql,
-      returnResult: true,
-      maxRows: resultPagination.pageSize
+      pageNum: 1,
+      pageSize: resultPagination.pageSize
     });
-    if (result.success && result.data) {
-      queryResult.value = result.data;
-      resultPagination.total = result.data.total || result.data.rows?.length || 0;
-      activeSql.value = sql;
-    } else {
-      message.warning(result.message || '加载表数据失败');
-    }
+    applyPagedResult(r);
+    activeSql.value = sql;
   } catch {
     message.error('加载表数据失败');
   } finally {
@@ -283,7 +310,13 @@ function insertTemplate(sql: string) {
   activeSql.value = sql;
 }
 
-async function executeSql() {
+/**
+ * 🔴 FE4.4：执行入口 —— 先预览再执行
+ *
+ * <p>只读语句（SELECT）直接执行，不必打断；任何会改数据/改结构的语句
+ * 先弹 {@link SqlPreviewDialog}，让用户看清语句原文再确认。</p>
+ */
+function executeSql() {
   if (!selectedConnectionId.value) {
     message.warning('请先选择数据库连接');
     return;
@@ -294,6 +327,24 @@ async function executeSql() {
     return;
   }
 
+  const analysis = analyzeSql(sql);
+  if (!analysis.requiresConfirm) {
+    doExecute(sql);
+    return;
+  }
+
+  pendingSql.value = sql;
+  previewVisible.value = true;
+}
+
+/** 用户在预览框里点了「确认执行」 */
+function onPreviewConfirm() {
+  previewVisible.value = false;
+  doExecute(pendingSql.value);
+}
+
+/** 真正发请求 */
+async function doExecute(sql: string) {
   executing.value = true;
   queryResult.value = null;
   queryMessage.value = '';
@@ -301,34 +352,47 @@ async function executeSql() {
   affectedRows.value = null;
   explainResult.value = null;
   showExplain.value = false;
+  resultTruncated.value = false;
+  truncatedRows.value = null;
 
   const startTime = Date.now();
 
   try {
-    const result = await fetchExecuteSql({
-      connectionId: selectedConnectionId.value,
-      sql,
-      returnResult: true,
-      maxRows: resultPagination.pageSize
-    });
-
-    executionTime.value = Date.now() - startTime;
-
-    if (result.success) {
-      if (result.data) {
-        queryResult.value = result.data;
-        resultPagination.total = result.data.total || result.data.rows?.length || 0;
-      } else if (result.affectedRows !== undefined) {
-        affectedRows.value = result.affectedRows;
-        queryMessage.value = `执行成功，影响 ${result.affectedRows} 行`;
+    // 🔴 只读语句走分页端点（能被硬上限保护）；
+    //    DML/DDL 必须走 execute，否则分页端点的 SqlValidator 会直接拒掉。
+    const analysis = analyzeSql(sql);
+    if (analysis.kind === 'select') {
+      const r = await fetchExecuteQueryPaged({
+        connectionId: selectedConnectionId.value!,
+        sql,
+        pageNum: resultPagination.page,
+        pageSize: resultPagination.pageSize
+      });
+      executionTime.value = Date.now() - startTime;
+      if (!r.success) {
+        queryMessage.value = r.message || r.errorMessage || '执行失败';
+        return;
       }
+      applyPagedResult(r);
     } else {
-      queryMessage.value = result.message || '执行失败';
+      const result = await fetchExecuteSqlRaw(sql);
+      executionTime.value = Date.now() - startTime;
+      if (result.success) {
+        if (result.data) {
+          queryResult.value = result.data;
+          resultPagination.total = result.data.total || result.data.rows?.length || 0;
+        } else if (result.affectedRows !== undefined) {
+          affectedRows.value = result.affectedRows;
+          queryMessage.value = `执行成功，影响 ${result.affectedRows} 行`;
+        }
+      } else {
+        queryMessage.value = result.message || '执行失败';
+      }
     }
 
     if (activeTab.value) activeTab.value.dirty = false;
     loadHistory();
-    if (result.data && sql.toLowerCase().includes('from')) {
+    if (analysis.kind === 'select') {
       objectTreeRef.value?.refresh?.();
     }
   } catch {
@@ -336,6 +400,25 @@ async function executeSql() {
     executionTime.value = Date.now() - startTime;
   } finally {
     executing.value = false;
+  }
+}
+
+/** DML/DDL 执行（走 execute 端点 —— 分页端点的 SqlValidator 会拒掉非 SELECT） */
+async function fetchExecuteSqlRaw(sql: string) {
+  return fetchExecuteSql({
+    connectionId: selectedConnectionId.value!,
+    sql,
+    returnResult: true,
+    maxRows: resultPagination.pageSize
+  });
+}
+
+/** 翻页 —— 重新查一次，而不是前端切片（否则分页只是假的） */
+async function handlePageChange(page: number) {
+  resultPagination.page = page;
+  const sql = activeSql.value;
+  if (sql.trim() && analyzeSql(sql).kind === 'select' && selectedConnectionId.value) {
+    await doExecute(sql);
   }
 }
 
@@ -428,80 +511,9 @@ function handleEditCurrentTable() {
   }
   openTableDesigner('edit');
 }
-async function handleDropTable() {
-  if (!selectedTable.value || !selectedConnectionId.value) {
-    message.warning('请先在左侧选择表');
-    return;
-  }
-  try {
-    await fetchDropTable({ connectionId: selectedConnectionId.value, tableName: selectedTable.value.name });
-    message.success('删除成功');
-    objectTreeRef.value?.refresh?.();
-  } catch {
-    message.error('删除失败');
-  }
-}
-async function handleTruncateTable() {
-  if (!selectedTable.value || !selectedConnectionId.value) {
-    message.warning('请先在左侧选择表');
-    return;
-  }
-  try {
-    await fetchTruncateTable({ connectionId: selectedConnectionId.value, tableName: selectedTable.value.name });
-    message.success('清空成功');
-  } catch {
-    message.error('清空失败');
-  }
-}
-
-/** 收藏 SQL */
-async function handleSaveAsQuery() {
-  if (!activeSql.value.trim()) {
-    message.warning('SQL 为空');
-    return;
-  }
-  const name = window.prompt('请输入保存名称', activeTab.value?.name || '新建查询');
-  if (!name) return;
-  const folder = window.prompt('分组（可选）', '');
-  try {
-    await fetchSaveSavedQuery({
-      name,
-      sql: activeSql.value,
-      folder: folder || undefined,
-      tags: []
-    });
-    message.success('收藏成功');
-  } catch {
-    message.error('保存失败');
-  }
-}
-
-/** 使用已保存的查询 */
-function useSavedQuery(payload: { sql: string; name: string }) {
-  activeSql.value = payload.sql;
-  message.success(`已加载：${payload.name}`);
-}
 
 function openImportExport() {
   importExportVisible.value = true;
-}
-function openBackup() {
-  backupVisible.value = true;
-}
-function openSchedule() {
-  scheduleVisible.value = true;
-}
-function openReport() {
-  reportVisible.value = true;
-}
-function openSavedQuery() {
-  savedQueryVisible.value = true;
-}
-function openMonitor() {
-  monitorVisible.value = true;
-}
-function openUserManager() {
-  userManagerVisible.value = true;
 }
 
 watch(selectedConnectionId, () => {
@@ -517,11 +529,6 @@ watch(selectedConnectionId, () => {
 onMounted(() => {
   loadConnections();
 });
-
-async function fetchUserSqlHistory(_limit: number) {
-  // 兼容旧引用，避免未使用告警
-  return historyList.value;
-}
 </script>
 
 <template>
@@ -566,42 +573,12 @@ async function fetchUserSqlHistory(_limit: number) {
             </template>
             导入/导出
           </NButton>
-          <NButton size="small" :disabled="!selectedConnectionId" @click="openBackup">
-            <template #icon>
-              <NIcon aria-hidden="true"><i class="i-material-symbols-backup" /></NIcon>
-            </template>
-            备份/转存
-          </NButton>
-          <NButton size="small" @click="openSchedule">
-            <template #icon>
-              <NIcon aria-hidden="true"><i class="i-material-symbols-schedule" /></NIcon>
-            </template>
-            定时任务
-          </NButton>
-          <NButton size="small" :disabled="!selectedConnectionId" @click="openReport">
-            <template #icon>
-              <NIcon aria-hidden="true"><i class="i-material-symbols-bar-chart" /></NIcon>
-            </template>
-            数据报表
-          </NButton>
-          <NButton size="small" @click="openSavedQuery">
-            <template #icon>
-              <NIcon aria-hidden="true"><i class="i-material-symbols-bookmark" /></NIcon>
-            </template>
-            收藏的查询
-          </NButton>
-          <NButton size="small" :disabled="!selectedConnectionId" @click="openMonitor">
-            <template #icon>
-              <NIcon aria-hidden="true"><i class="i-material-symbols-monitor-heart" /></NIcon>
-            </template>
-            服务器监控
-          </NButton>
-          <NButton size="small" :disabled="!selectedConnectionId" @click="openUserManager">
-            <template #icon>
-              <NIcon aria-hidden="true"><i class="i-material-symbols-manage-accounts" /></NIcon>
-            </template>
-            用户管理
-          </NButton>
+          <!--
+            🔴 FE4.6 已移除：备份/转存、定时任务、数据报表、收藏的查询、服务器监控、用户管理
+            这 6 个入口对应的弹框与后端接口全部不存在（后端只有 conn/export/log/sql 四个 Controller）。
+            备份能力改由 flowengine-admin 的 SysDatabaseBackupScheduler 承担，走系统菜单进入。
+            原则：宁可没有，不要有假按钮。
+          -->
         </NSpace>
       </div>
     </div>
@@ -612,7 +589,14 @@ async function fetchUserSqlHistory(_limit: number) {
         <div class="panel-header">
           <span class="panel-title">对象</span>
           <NSpace :size="4">
-            <NButton text size="small" :disabled="!selectedConnectionId" @click="handleNewTable">
+            <NButton
+              v-if="canDesignTable"
+              text
+              size="small"
+              :disabled="!selectedConnectionId"
+              title="新建表"
+              @click="handleNewTable"
+            >
               <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
             </NButton>
           </NSpace>
@@ -671,12 +655,6 @@ async function fetchUserSqlHistory(_limit: number) {
               </template>
               EXPLAIN
             </NButton>
-            <NButton size="tiny" :disabled="!activeSql" @click="handleSaveAsQuery">
-              <template #icon>
-                <NIcon aria-hidden="true"><i class="i-material-symbols-bookmark-add" /></NIcon>
-              </template>
-              收藏
-            </NButton>
           </div>
 
           <NAlert
@@ -688,13 +666,26 @@ async function fetchUserSqlHistory(_limit: number) {
           </NAlert>
 
           <div v-if="!showExplain">
+            <!-- 🔴 FE4.2：截断提示必须置于表格之上，用户先看到警告再看数据 -->
+            <ResultTruncatedAlert
+              :truncated="resultTruncated"
+              :shown-rows="queryResult?.rows?.length || 0"
+              :truncated-rows="truncatedRows"
+              :loading="executing"
+              @refine="doExecute"
+            />
+
+            <!-- 🔴 FE4.5：限行导出 -->
+            <ResultExportBar :connection-id="selectedConnectionId" :sql="activeSql" class="mb-12px" />
+
             <ResultTable
               :data="queryResult"
               :loading="executing"
               :total="resultPagination.total"
               :page="resultPagination.page"
               :page-size="resultPagination.pageSize"
-              @page-change="resultPagination.page = $event"
+              :truncated="resultTruncated"
+              @page-change="handlePageChange"
               @page-size-change="resultPagination.pageSize = $event"
             />
           </div>
@@ -750,7 +741,7 @@ async function fetchUserSqlHistory(_limit: number) {
           <span class="panel-title">表操作</span>
         </div>
         <NSpace vertical size="small">
-          <NButton size="small" block :disabled="!selectedTable" @click="handleEditCurrentTable">
+          <NButton v-if="canDesignTable" size="small" block :disabled="!selectedTable" @click="handleEditCurrentTable">
             <template #icon>
               <NIcon aria-hidden="true"><i class="i-material-symbols-edit" /></NIcon>
             </template>
@@ -762,38 +753,12 @@ async function fetchUserSqlHistory(_limit: number) {
             </template>
             预览数据
           </NButton>
-          <NPopconfirm :disabled="!selectedTable" @positive-click="handleTruncateTable">
-            <template #trigger>
-              <NButton size="small" block :disabled="!selectedTable">
-                <template #icon>
-                  <NIcon aria-hidden="true"><i class="i-material-symbols-cleaning-services" /></NIcon>
-                </template>
-                清空表
-              </NButton>
-            </template>
-            <template #default>
-              <span>确定清空表 {{ selectedTable?.name }} 的所有数据？此操作不可恢复！</span>
-            </template>
-          </NPopconfirm>
-          <NPopconfirm :disabled="!selectedTable" @positive-click="handleDropTable">
-            <template #trigger>
-              <NButton size="small" block type="error" :disabled="!selectedTable">
-                <template #icon>
-                  <NIcon aria-hidden="true"><i class="i-material-symbols-delete" /></NIcon>
-                </template>
-                删除表
-              </NButton>
-            </template>
-            <template #default>
-              <span>确定删除表 {{ selectedTable?.name }}？此操作不可恢复！</span>
-            </template>
-          </NPopconfirm>
-          <NButton size="small" block :disabled="!selectedConnectionId" @click="handleNewTable">
-            <template #icon>
-              <NIcon aria-hidden="true"><i class="i-material-symbols-add-circle" /></NIcon>
-            </template>
-            新建表
-          </NButton>
+          <!--
+            🔴 FE4.6 已移除：清空表、删除表、新建表
+            三者都调 /database/object/table/{truncate,drop,create}，后端无该 Controller（属 B1 待上线）。
+            表设计器入口已按 database:object:* 权限串加了 v-if，无权限时整体隐藏。
+            另：数据浏览页（FE5.2）提供了行级删除/新增入口，等 B2 上线后从那边走。
+          -->
         </NSpace>
       </div>
     </div>
@@ -832,27 +797,14 @@ async function fetchUserSqlHistory(_limit: number) {
       :tables="tableList.map(t => t.name || '').filter(Boolean)"
     />
 
-    <!-- 备份/转存弹框 -->
-    <BackupDialog
-      v-model:visible="backupVisible"
-      :connection-id="selectedConnectionId"
-      :database-name="selectedConnection?.database"
+    <!-- 🔴 FE4.4：先预览 SQL 再执行 -->
+    <SqlPreviewDialog
+      v-model:visible="previewVisible"
+      :sql="pendingSql"
+      title="请确认将要执行的 SQL"
+      :loading="executing"
+      @confirm="onPreviewConfirm"
     />
-
-    <!-- 定时任务弹框 -->
-    <ScheduledTaskDialog v-model:visible="scheduleVisible" :connection-id="selectedConnectionId" />
-
-    <!-- 数据报表弹框 -->
-    <ReportDialog v-model:visible="reportVisible" :connection-id="selectedConnectionId" />
-
-    <!-- 收藏的查询 -->
-    <SavedQueryDialog v-model:visible="savedQueryVisible" @use="useSavedQuery" />
-
-    <!-- 服务器监控 -->
-    <ServerMonitorDialog v-model:visible="monitorVisible" :connection-id="selectedConnectionId" />
-
-    <!-- 用户管理 -->
-    <UserManagerDialog v-model:visible="userManagerVisible" :connection-id="selectedConnectionId" />
   </div>
 </template>
 

@@ -3,17 +3,10 @@
  * 数据库对象树（Navicat 风格）
  * 展示数据库下的表/视图/函数/存储过程/触发器
  */
-import { computed, onMounted, ref, watch } from 'vue';
-import { h } from 'vue';
-import { NButton, NDropdown, NEmpty, NIcon, NInput, NSpace, NSpin, NTag, NTooltip, NTree, useMessage } from 'naive-ui';
+import { computed, h, onMounted, ref, watch } from 'vue';
+import { NButton, NDropdown, NEmpty, NIcon, NInput, NSpace, NSpin, NTooltip, NTree, useMessage } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-import {
-  fetchRoutineList,
-  fetchSchemaListWithConn,
-  fetchTableListWithType,
-  fetchTriggerList,
-  fetchViewList
-} from '@/service/api/database';
+import { fetchSchemaList, fetchTableList } from '@/service/api/database';
 
 interface Props {
   connectionId: string | null;
@@ -41,6 +34,8 @@ const searchKeyword = ref('');
 interface ObjectNode {
   key: string;
   label: string;
+  /** 原始表名（label 里可能拼了 `-- 注释`，拼 SQL 只能用这个） */
+  tableName?: string;
   type: 'connection' | 'database' | 'group' | 'table' | 'view' | 'function' | 'procedure' | 'trigger';
   schema?: string;
   isLeaf?: boolean;
@@ -65,6 +60,53 @@ function renderPrefix(type: string) {
   return () => h('n-icon', null, { default: () => h('i', { class: iconMap[type] || 'i-material-symbols-help' }) });
 }
 
+/**
+ * 🔴 20261013-chenweihua：把「单连接 + 单 schema + 表列表」的加载拆成小函数
+ *
+ * <p>原实现在一个 {@code for (const schema of dbList)} 循环里串行 await 了 5 组接口
+ * （表/视图/函数/存储过程/触发器），圈复杂度 22 直接顶破 eslint 上限，
+ * 而且**其中 4 组后端根本没有**（{@code /database/object/*} 全是死链）。
+ * 现在只保留真实存在的两个端点：{@code /database/sql/schemas} 与
+ * {@code /database/sql/tables}。</p>
+ *
+ * <p>视图/函数/存储过程/触发器：后端无接口，且《设计方案》§1.2 明确列为
+ * 「明确不做」，故不展示 —— 宁可没有，不要有假按钮。</p>
+ */
+
+/** 加载单个 schema 下的表节点 */
+async function loadTableGroup(
+  connectionId: string | number,
+  schema: string,
+  dbName: string
+): Promise<ObjectNode | null> {
+  try {
+    const tables = await fetchTableList({ connectionId, schema: schema || undefined });
+    if (!tables?.length) return null;
+
+    return {
+      key: `group-${dbName}-tables`,
+      label: `表 (${tables.length})`,
+      type: 'group',
+      prefix: renderPrefix('group'),
+      children: tables
+        .filter(t => t.name)
+        .map(t => ({
+          key: `table-${dbName}-${t.name}`,
+          // label 拼接了注释，click 时要用原始表名，故单独存 tableName
+          label: t.name! + (t.comment ? `  -- ${t.comment}` : ''),
+          tableName: t.name!,
+          type: 'table' as const,
+          schema: schema || undefined,
+          isLeaf: true,
+          prefix: renderPrefix('table')
+        }))
+    };
+  } catch {
+    // 单个 schema 加载失败不应让整棵树挂掉
+    return null;
+  }
+}
+
 /** 加载连接下的所有对象 */
 async function loadObjects() {
   if (!props.connectionId) {
@@ -73,156 +115,30 @@ async function loadObjects() {
   }
   loading.value = true;
   try {
-    // 1. 获取 schema/database 列表
-    const schemas = await fetchSchemaListWithConn({ connectionId: props.connectionId });
-    const dbList = schemas.length > 0 ? schemas : ['']; // sqlite 等可能没有
+    // 1. 获取 schema 列表（后端无 databases 的等价端点时回落单节点）
+    const schemas = await fetchSchemaList(props.connectionId);
+    const dbList = schemas?.length ? schemas : [''];
 
-    // 2. 为每个 db 加载子节点
+    // 2. 逐个 schema 加载表
     const dbNodes: ObjectNode[] = [];
     for (const schema of dbList) {
       const dbName = schema || 'default';
-      const dbNode: ObjectNode = {
+      const group = await loadTableGroup(props.connectionId, schema, dbName);
+
+      dbNodes.push({
         key: `db-${dbName}`,
         label: dbName,
         type: 'database',
         schema: schema || undefined,
         prefix: renderPrefix('database'),
-        children: []
-      };
-
-      // 表分组
-      try {
-        const tables = await fetchTableListWithType({
-          connectionId: props.connectionId,
-          database: schema || undefined,
-          type: 'TABLE'
-        });
-        if (tables.length) {
-          dbNode.children!.push({
-            key: `group-${dbName}-tables`,
-            label: `表 (${tables.length})`,
-            type: 'group',
-            prefix: renderPrefix('group'),
-            children: tables.map(t => ({
-              key: `table-${dbName}-${t.name}`,
-              label: t.name + (t.comment ? `  -- ${t.comment}` : ''),
-              type: 'table',
-              schema: schema || undefined,
-              isLeaf: true,
-              prefix: renderPrefix('table')
-            }))
-          });
-        }
-      } catch (_) {
-        /* ignore */
-      }
-
-      // 视图分组
-      try {
-        const views = await fetchViewList({ connectionId: props.connectionId, database: schema || undefined });
-        if (views.length) {
-          dbNode.children!.push({
-            key: `group-${dbName}-views`,
-            label: `视图 (${views.length})`,
-            type: 'group',
-            prefix: renderPrefix('group'),
-            children: views.map(v => ({
-              key: `view-${dbName}-${v.name}`,
-              label: v.name,
-              type: 'view',
-              schema: schema || undefined,
-              isLeaf: true,
-              prefix: renderPrefix('view')
-            }))
-          });
-        }
-      } catch (_) {
-        /* ignore */
-      }
-
-      // 函数分组
-      try {
-        const fns = await fetchRoutineList({
-          connectionId: props.connectionId,
-          database: schema || undefined,
-          type: 'FUNCTION'
-        });
-        if (fns.length) {
-          dbNode.children!.push({
-            key: `group-${dbName}-functions`,
-            label: `函数 (${fns.length})`,
-            type: 'group',
-            prefix: renderPrefix('group'),
-            children: fns.map(f => ({
-              key: `function-${dbName}-${f.name}`,
-              label: f.name,
-              type: 'function',
-              schema: schema || undefined,
-              isLeaf: true,
-              prefix: renderPrefix('function')
-            }))
-          });
-        }
-      } catch (_) {
-        /* ignore */
-      }
-
-      // 存储过程
-      try {
-        const procs = await fetchRoutineList({
-          connectionId: props.connectionId,
-          database: schema || undefined,
-          type: 'PROCEDURE'
-        });
-        if (procs.length) {
-          dbNode.children!.push({
-            key: `group-${dbName}-procedures`,
-            label: `存储过程 (${procs.length})`,
-            type: 'group',
-            prefix: renderPrefix('group'),
-            children: procs.map(p => ({
-              key: `procedure-${dbName}-${p.name}`,
-              label: p.name,
-              type: 'procedure',
-              schema: schema || undefined,
-              isLeaf: true,
-              prefix: renderPrefix('procedure')
-            }))
-          });
-        }
-      } catch (_) {
-        /* ignore */
-      }
-
-      // 触发器
-      try {
-        const triggers = await fetchTriggerList({ connectionId: props.connectionId, database: schema || undefined });
-        if (triggers.length) {
-          dbNode.children!.push({
-            key: `group-${dbName}-triggers`,
-            label: `触发器 (${triggers.length})`,
-            type: 'group',
-            prefix: renderPrefix('group'),
-            children: triggers.map(t => ({
-              key: `trigger-${dbName}-${t.name}`,
-              label: t.name,
-              type: 'trigger',
-              schema: schema || undefined,
-              isLeaf: true,
-              prefix: renderPrefix('trigger')
-            }))
-          });
-        }
-      } catch (_) {
-        /* ignore */
-      }
-
-      dbNodes.push(dbNode);
+        children: group ? [group] : []
+      });
     }
+
     treeData.value = dbNodes;
-    // 默认展开所有数据库
+    // 默认展开所有 schema，否则用户看到的是一片空
     expandedKeys.value = dbNodes.map(n => n.key);
-  } catch (err) {
+  } catch {
     message.error('加载对象列表失败');
   } finally {
     loading.value = false;
@@ -244,14 +160,10 @@ defineExpose({ refresh: loadObjects });
 
 /** 节点点击 */
 function handleNodeClick(node: ObjectNode) {
-  if (
-    node.type === 'table' ||
-    node.type === 'view' ||
-    node.type === 'function' ||
-    node.type === 'procedure' ||
-    node.type === 'trigger'
-  ) {
-    props.onSelect?.({ type: node.type, name: node.label, schema: node.schema });
+  if (node.type === 'table') {
+    // 🔴 必须用 tableName 而不是 label：label 拼了 `-- 注释`，
+    //    直接拿去拼 SQL 会被标识符白名单拒掉，用户看到的是「加载表数据失败」而不是原因
+    props.onSelect?.({ type: 'table', name: node.tableName || node.label, schema: node.schema });
   }
 }
 
@@ -269,44 +181,32 @@ function handleContextMenu(e: MouseEvent, node: ObjectNode) {
 const contextMenuOptions = computed(() => {
   if (!contextMenu.value) return [];
   const n = contextMenu.value.node;
+  // 🔴 FE4.6/FE5.5：右菜单里原来挂着「查看定义 / 转储 SQL / 删除表 / 清空表」等
+  // 9 个动作，它们对应的 /database/object/* 接口后端全部不存在。
+  // 原实现里 handleMenuSelect 只弹一句 message.info 就当作「已处理」，
+  // 那正是「假按钮」的典型形态。现在只保留真正能做的两件事。
   if (n.type === 'table') {
     return [
       { label: '查看数据', key: 'view-data' },
-      { label: '设计表', key: 'design' },
-      { label: '转储 SQL', key: 'dump' },
-      { label: '导出数据', key: 'export' },
-      { label: '清空表', key: 'truncate' },
-      { type: 'divider', key: 'd1' },
-      { label: '删除表', key: 'drop' }
-    ];
-  }
-  if (n.type === 'view') {
-    return [
-      { label: '查看定义', key: 'view-def' },
-      { label: '删除视图', key: 'drop' }
-    ];
-  }
-  if (n.type === 'function' || n.type === 'procedure') {
-    return [
-      { label: '查看定义', key: 'view-def' },
-      { label: '删除', key: 'drop' }
-    ];
-  }
-  if (n.type === 'database') {
-    return [
-      { label: '新建表', key: 'create-table' },
       { label: '刷新', key: 'refresh' }
     ];
   }
-  return [];
+  return [{ label: '刷新', key: 'refresh' }];
 });
 
 function handleMenuSelect(key: string) {
   if (!contextMenu.value) return;
-  const n = contextMenu.value.node;
+  const node = contextMenu.value.node;
   contextMenu.value = null;
-  message.info(`操作: ${key} → ${n.label}`);
-  emit('refresh');
+
+  if (key === 'refresh') {
+    loadObjects();
+    emit('refresh');
+    return;
+  }
+  if (key === 'view-data') {
+    handleNodeClick(node);
+  }
 }
 </script>
 
