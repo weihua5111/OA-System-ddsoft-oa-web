@@ -48,6 +48,7 @@ import { createEventPersistSession } from '../core/event/persistBridge';
 import type { TabDocSavedMessage } from '../core/tabSync/protocol';
 import { buildNodePatch } from '../core/savePatch';
 import { isAuthExpiredError, recoverAuthForSave } from '../core/authRecovery';
+import { planRevisionConflict } from '../core/revisionConflict';
 import { createHealStats, serializePageAsync, toDocument } from './documentMapper';
 import { useAutoSave } from './useAutoSave';
 import type { UseAutoSaveReturn } from './useAutoSave';
@@ -771,8 +772,17 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
           // 视口有变时随补丁携带（见 savePatch.ts）：不传则服务端保留旧视口。20261006-chenweihua
           view: patch.patch.view
         });
-      } catch {
-        // patch 失败（含乐观锁冲突）⇒ 回退整页 PUT，沿用原 savePage 错误口径上报。
+      } catch (error) {
+        // 20261013-chenweihua：乐观锁冲突**不再**回退整页 PUT。
+        //
+        // 原来所有 patch 失败都回退整页 PUT，可整页 PUT 用的是同一个 `revision` ——
+        // 而乐观锁冲突恰恰是「这个 revision 已经过期」。于是冲突被放大成两次必失败的请求：
+        // patch 撞锁 → PUT 用同一张过期票再撞一次，白白多打一遍 MB 级上行，
+        // 而且把「一个可自愈的状态问题」伪装成「保存持续失败」。
+        //
+        // 其他失败（网络抖动、序列化异常等）与版本无关，回退整页 PUT 仍是正确的降级路径。
+        if (isStudioRevisionConflict(error)) throw error;
+        // patch 失败（网络/其它）⇒ 回退整页 PUT，沿用原savePage 错误口径上报。
         nextRevision = await studioRepository.savePage({
           id: page.id,
           revision,
@@ -1190,6 +1200,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
           // 这里把「仍有哪些脏改动」写进提示，让失败可解释。
           // 20261013-chenweihua：传入本轮真实错误，别让文案靠猜。
           saveErrorText.value = describeDirtyAfterSave(lastSaveError.value);
+          // 与非协作分支同因：撞了乐观锁就顺手把版本号对齐，省得用户自己 F5。
+          await realignRevisionAfterConflict(lastSaveError.value);
           return false;
         }
         // 库/背景若仍未落库，作为附带说明展示，不再否决保存成功（20261013-chenweihua）
@@ -1229,6 +1241,10 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       // 用户只看到兜底文案。现在给出「哪些东西没存进去」的具体说明并留控制台痕迹。
       // 20261013-chenweihua：传入本轮真实错误（flush 不抛错，病因只存在这里）。
       saveErrorText.value = describeDirtyAfterSave(lastSaveError.value);
+      // 20261013-chenweihua：撞了乐观锁就把本机版本号对齐到服务端权威值。
+      // 对齐后用户再点保存就能直接成功，不必自己F5（实测：不修的话反复点保存
+      // 会永远撞同一张过期票，因为库里版本号不会因为重试而回退）。
+      await realignRevisionAfterConflict(lastSaveError.value);
       // eslint-disable-next-line no-console
       console.error('[studio] 显式保存后仍有未落库的改动', {
         脏页: [...dirtyPageIds],
@@ -1239,6 +1255,52 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       });
     }
     return ok;
+  }
+
+  /**
+   * 乐观锁冲突后，把本机页版本号对齐到服务端权威值（只对齐版本号，绝不覆盖内容）。
+   *
+   * 20261013-chenweihua：修的是「用户只能靠 F5 解开冲突」这个体验缺口。
+   * 实测（08:46-08:47）：库里revision 被推进到 6，而浏览器仍持5 ⇒
+   * 保存报「该页面已被其他会话修改，请刷新后重试」，而**反复点保存永远不会成功**。
+   * 后端拦得完全正确（用旧版本号覆盖新内容才是真事故），但「必须刷新页面」
+   * 是可以由前端消掉的：冲突的本质只是本机版本号过期，把它对齐即可。
+   *
+   * 为什么**只**对齐版本号、不回读覆盖内容：
+   *回读整页会把别人的改动直接盖掉用户本机的编辑（等于绕过乐观锁静默丢数据），
+   * 而乐观锁存在的意义恰恰是「有冲突就让人看见、让人决定」。
+   * 只换票号＝下一次保存时服务端会用「以谁为准」的既有规则裁决，
+   * 冲突若真有内容分歧，仍会再次被拒那时才是用户该做决定的时刻。
+   *
+   * 静默失败：读不到就维持原状（用户仍会看到「请刷新后重试」，与今天一致，不更差）。
+   */
+  async function realignRevisionAfterConflict(cause: unknown): Promise<void> {
+    const plan = await planRevisionConflict(cause, { ...documentStore.pageRevisions }, async pageId => {
+      try {
+        const record = await studioRepository.getPage(pageId);
+        return record.revision;
+      } catch (error) {
+        // eslint-disable-next-line no-console
+        console.warn('[studio] 冲突后读取服务端版本号失败，维持原版本号', pageId, error);
+        return null;
+      }
+    });
+    if (!plan.isConflict) return;
+    for (const action of plan.pages) {
+      if (action.shouldRealign) {
+        const serverRevision = action.serverRevision as number;
+        documentStore.setPageRevision(action.pageId, serverRevision);
+        // 差分基线已与服务端脱节：下一轮必须整页 PUT，不能拿旧基线算补丁
+        if (action.shouldDropBaseline) lastSavedContent.delete(action.pageId);
+      }
+    }
+    if (plan.hintRetrySucceeds) {
+      // 版本号已换新，用户再点一次保存就能落库 —— 把这件事说清楚，
+      // 否则「请刷新后重试」会让他以为必须丢掉当前编辑。
+      const current = saveErrorText.value;
+      const suffix = '已自动对齐版本号，再点一次「保存」即可';
+      saveErrorText.value = current.includes(suffix) ? current : `${current}（${suffix}）`;
+    }
   }
 
   /**
