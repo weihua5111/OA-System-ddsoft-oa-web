@@ -147,7 +147,21 @@ async function handleLogin() {
         ]),
         // 本地登录（10秒超时）
         Promise.race([
-          authStore.login(form.username, form.password, form.rememberMe).then(() => ({ success: true })),
+          // 20261013-chenweihua：必须传对象，不能传位置参数。
+          // 原写法 `authStore.login(form.username, form.password, form.rememberMe)`
+          // 与 store 里 `login(loginForm, redirect = true)` 的签名完全不匹配：
+          //   loginForm 收到的是**字符串** username，redirect 收到的是**密码**，
+          //   第三个参数被丢弃。结果 `{ ...loginForm }` 展开的是字符串下标
+          //   （{0:'a',1:'d',...}），username/password 根本没进请求体，
+          //   后端拿不到凭据 —— 该模块的本地登录这条路从来就没通过。
+          authStore
+            .login({
+              username: form.username,
+              password: form.password,
+              // 与 pwd-login 保持同一默认值；store 内也会再兜一层
+              tenantId: '000000'
+            })
+            .then(() => ({ success: true })),
           new Promise<{ success: false; error: string }>((_, reject) =>
             setTimeout(() => reject(new Error('本地登录超时')), 10000)
           )

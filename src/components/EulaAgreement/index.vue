@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * EULA 同意勾选组件
- * - 首次访问默认未勾选，必须勾选后才能登录
- * - 勾选后持久化到 localStorage，下次访问自动勾选
+ * - 初始默认态可配置：`VITE_EULA_DEFAULT_AGREED=Y` 默认勾选（开发环境省事），
+ *   不配置或 N 则默认不勾选（生产必须如此）。详见 useEulaAgreement 的三态判定。
+ * - 勾选后持久化到 localStorage，下次访问自动勾选；用户取消过则以取消为准
  * - 协议文案可点击，在新窗口打开协议详情（默认为仓库 EULA.md）
  */
 import { useEulaAgreement } from './useEulaAgreement';

@@ -302,11 +302,34 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
       os = 'iOS';
     }
 
+    // 20261013-chenweihua：租户ID 与客户端ID 的兜底必须用「空值判断」而不是 `??`。
+    //
+    // 原写法 `loginForm.tenantId ?? '000000'` 只在 null/undefined 时兜底，
+    // 而 `'' ?? '000000'` 的结果仍然是 `''`。于是只要调用方传了空串（NSelect 被清空、
+    // 记住我回填出空值、social-callback 的 state 里 tenantId 为空串），
+    // 空串就会原样发给后端，被 SysLoginService.checkTenant 判为 blank并抛
+    // `tenant.number.not.blank`（日志里表现为「/auth/login 发生未知异常」）。
+    // 前端各处已经写死了合法默认值 '000000'，这里做最后一道归一。
+    const tenantId = loginForm.tenantId?.trim() || '000000';
+    const clientId = VITE_APP_CLIENT_ID?.trim();
+
+    // 20261013-chenweihua：clientId 缺失时**在本地拦下**。
+    // 它来自构建期 env（VITE_APP_CLIENT_ID），为空说明 .env 没配或没注入，
+    // 发出去必然被后端 @NotBlank 拦下并返回「认证客户端id不能为空」。
+    // 那属于部署配置错误，不是用户的输入错误 —— 早失败并说人话，
+    // 比让用户对着一个他改不动的报错发呆要好。
+    if (!clientId) {
+      endLoading();
+      const message = '缺少客户端 ID 配置（VITE_APP_CLIENT_ID），请检查前端 .env 文件';
+      window.$message?.error(message);
+      throw new Error(message);
+    }
+
     const loginData: Api.Auth.PwdLoginForm = {
       ...loginForm,
-      tenantId: loginForm.tenantId ?? '000000',
-      clientId: VITE_APP_CLIENT_ID!,
-      grantType: loginForm.grantType ?? 'password',
+      tenantId,
+      clientId,
+      grantType: loginForm.grantType?.trim() || 'password',
       browser,
       os
     };

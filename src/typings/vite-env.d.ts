@@ -128,6 +128,15 @@ declare namespace Env {
     /** EULA 协议详情地址（登录页勾选框的协议链接，默认指向仓库 EULA.md） */
     readonly VITE_EULA_URL?: string;
     /**
+     * 20261013-chenweihua：登录页《DDSoft 软件许可及服务协议》勾选框的**初始**默认态。
+     * Y = 默认勾选（仅建议开发环境用，省去每次点一下）；
+     * N / false / 不配置 = 默认不勾选（**生产必须保持这个值**）。
+     *
+     * 只作用于「首次访问、localStorage 里还没有记录过」的浏览器。
+     * 用户手动勾过/取消过之后以localStorage 为准，改这个开关不会翻掉他的选择。
+     */
+    readonly VITE_EULA_DEFAULT_AGREED?: CommonType.YesOrNo | 'false';
+    /**
      * 是否启用 open-file-viewer 最优先预览（@open-file-viewer/*，okeyba）
      * Y/空=启用；N/false=跳过该引擎，直走 Flyfish/kkFileView/下载
      */
