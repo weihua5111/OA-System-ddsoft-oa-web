@@ -32,7 +32,7 @@
  *      预览页整页白屏。所以这段说明放在这里（script 上方的文件头注释），不放模板里。
  */
 
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
 import { ESDrager } from 'es-drager';
 import 'es-drager/lib/style.css';
@@ -225,6 +225,8 @@ import type { ComponentSchema, VectorNode } from '../../types/schema';
 import BusinessContainerViewer from '../../components/biz/businessContainer/BusinessContainerViewer.vue';
 import BizConfigDialog from '../../components/BizConfigDialog.vue';
 import type { BusinessComponentConfig } from '../../types/business';
+import { STUDIO_RUNTIME_KEY } from '../../core/runtime/context';
+import type { StudioRuntimeContext } from '../../core/runtime/context';
 import { nodeRegistry } from './nodeRegistry';
 
 const props = defineProps<{
@@ -1242,6 +1244,32 @@ const bizConfig = computed((): BusinessComponentConfig => {
   const name = typeof raw === 'string' && raw.startsWith('biz-') ? raw.slice(4) : '';
   return (live.props?.config as BusinessComponentConfig) ?? { type: name as any };
 });
+
+/**
+ * 20261013-chenweihua：向子树注入运行时上下文。
+ *
+ * 背景：74 个 biz Viewer 此前只能靠 props 拿值，拿不到 nodeId / 页 id / 运行模式，
+ * 想做「点击写回运行时」「读本页数据源」都得改上游签名（一次要动 DomNode +
+ * BusinessContainerViewer + 目标组件三处）。改成 provide/inject 后，
+ * 环境相关能力由祖先注入，组件保持纯渲染。
+ *
+ * 为什么 provide 而不是继续加 props：DomNode 每个节点都渲染一次，
+ * props 是逐层透传的必然产物；而这里的值对 74 个组件是同一份，
+ * 属于「上下文」而非「参数」，provide 才是它对应的语义。
+ *
+ * 只对业务组件所在子树有意义，因此包在单独的计算里，
+ * 非业务节点不会白白多出一个 provider。
+ */
+const bizRuntimeContext = computed<StudioRuntimeContext>(() => ({
+  mode: props.readonly ? 'preview' : 'editor',
+  // interactive 语义是「是否预览态」（见下方模板处注释），不要写成 !readonly
+  interactive: Boolean(props.readonly),
+  pageId: documentStore.doc?.currentPageId ?? '',
+  nodeId: props.node.id,
+  node: props.node
+}));
+
+provide(STUDIO_RUNTIME_KEY, bizRuntimeContext);
 
 /** 形状的 SVG path d 字符串；节点尺寸异常时返回 null（模板按 v-if 跳过） */
 function shapeD(): string | null {
