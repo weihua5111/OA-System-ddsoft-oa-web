@@ -446,7 +446,12 @@ const menuPlaceholder = computed(() => {
       <div class="lc__body">
         <header v-if="cfg.showHeader" class="lc__header" :style="headerStyle" />
         <main class="lc__main" :style="mainStyle">
-          <iframe v-if="mainUrl" :key="activeId" :src="mainUrl" class="lc__frame" />
+          <iframe
+            v-if="mainKind === 'iframe' && mainUrl"
+            :key="`iframe:${activeId}:${mainUrl}`"
+            :src="mainUrl"
+            class="lc__frame"
+          />
           <div v-else class="lc__placeholder">
             <span class="lc__placeholder-icon">▦</span>
             <span>选择菜单项查看对应页面</span>
@@ -493,7 +498,12 @@ const menuPlaceholder = computed(() => {
       <div class="lc__body" :class="{ 'lc__body--horizontal': rootDirection === 'horizontal' }">
         <aside v-if="cfg.showAside" class="lc__aside" :style="asideStyle" />
         <main class="lc__main" :style="mainStyle">
-          <iframe v-if="mainUrl" :key="activeId" :src="mainUrl" class="lc__frame" />
+          <iframe
+            v-if="mainKind === 'iframe' && mainUrl"
+            :key="`iframe:${activeId}:${mainUrl}`"
+            :src="mainUrl"
+            class="lc__frame"
+          />
           <div v-else class="lc__placeholder">
             <span class="lc__placeholder-icon">▦</span>
             <span>选择菜单项查看对应页面</span>
