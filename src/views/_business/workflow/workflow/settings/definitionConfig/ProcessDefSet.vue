@@ -49,8 +49,6 @@ import { fetchGetFormDesignPage, getFormDesignList } from '@/service/api/formDes
 import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
 import { getAuthorization } from '@/service/request/shared';
 import { useAppStore } from '@/store/modules/app';
-import { issueConnectionTicket } from '@/utils/auth/tokenStore';
-import { getServiceBaseURL } from '@/utils/service';
 import Icon from '@/components/common/Icon.vue';
 // 子面板组件 - 【对齐tr ProcessDefSet.vue: 各Tab对应的配置组件】
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
@@ -73,6 +71,11 @@ import DataOperation from './dataOperation/index.vue';
 import OperationConfig from './operationConfig/index.vue'; // 【新增】联动操作
 import KanbanConfig from './operationConfig/kanban.vue'; // 【新增】应用看板
 import Splicing from './operationConfig/splicing.vue'; // 【新增】拼接设置
+// 20261013-chenweihua：SSE 实时推送已抽为 composable（本组件 8849 行，需减重）。
+// 原内联实现连同注释与三条约定（服务基址 / 连接票据 / 重连换票）一并迁入该文件。
+import { useStepSettingSse } from './composables/useStepSettingSse';
+// 20261013-chenweihua：诊断日志簇同样已抽出
+import { useStepSyncDebug } from './composables/useStepSyncDebug';
 // 类型定义
 import type {
   BasicOptions,
@@ -105,112 +108,9 @@ const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
   (e: 'success'): void;
 }>();
-// ============ 步骤配置同步诊断日志（自动 stack trace + 上下文快照） ============
-const STEP_SYNC_TAG = '%c[__stepSync]%c';
-const STEP_SYNC_STYLE_TAG = 'background:#722ed1;color:#fff;padding:2px 6px;border-radius:3px;font-weight:bold';
-const STEP_SYNC_STYLE_NORMAL = 'color:inherit';
-
-// ===== 调试开关 =====
-// 默认关闭。需要诊断时在控制台执行：
-//   window.__STEP_SYNC_DEBUG__ = true;  location.reload();
-// 然后再操作即可看到带 [__stepSync] 标签的 group 日志。
-declare global {
-  interface Window {
-    __STEP_SYNC_DEBUG__?: boolean;
-  }
-}
-if (typeof window !== 'undefined' && window.__STEP_SYNC_DEBUG__ === undefined) {
-  window.__STEP_SYNC_DEBUG__ = false;
-}
-function dbgOn(): boolean {
-  if (typeof window !== 'undefined' && typeof window.__STEP_SYNC_DEBUG__ === 'boolean') {
-    return window.__STEP_SYNC_DEBUG__;
-  }
-  return false;
-}
-
-function getCallerName(): string {
-  try {
-    const err = new Error();
-    const stack = err.stack?.split('\n') || [];
-    // stack[0] = Error 自身；stack[1] = getCallerName；stack[2] = logSync；stack[3] = 真正的调用者
-    const callerLine = stack[3] || stack[2] || '';
-    const match = callerLine.match(/at\s+(\S+)/);
-    return match?.[1] || 'anonymous';
-  } catch {
-    return 'unknown';
-  }
-}
-
-function dumpCache() {
-  const dump: Record<string, any> = {};
-  for (const k of Object.keys(basicOptionsMap.value || {})) {
-    const v: any = basicOptionsMap.value[k];
-    dump[k] = {
-      showQuick: v?.showQuick,
-      showAgree: v?.showAgree,
-      showEvaluate: v?.showEvaluate,
-      showFeedbackTime: v?.showFeedbackTime,
-      enableNotice: v?.enableNotice,
-      showCustomLabel: v?.showCustomLabel,
-      showProcessStepChart: v?.showProcessStepChart,
-      showPublicAtt: v?.showPublicAtt,
-      showOpinionEdit: v?.showOpinionEdit,
-      backUpOpinionAbled: v?.backUpOpinionAbled,
-      showRelatedData: v?.showRelatedData,
-      showAutographPhoto: v?.showAutographPhoto,
-      showStartTime: v?.showStartTime,
-      showConsumeTime: v?.showConsumeTime,
-      showEditDelOption: v?.showEditDelOption
-    };
-  }
-  return dump;
-}
-
-function diffCacheAndTopRef(): {
-  diffKeys: string[];
-  onlyInTopRef: Record<string, any>;
-  onlyInCache: Record<string, any>;
-} {
-  const k = activeStepKey.value;
-  const cached: any = basicOptionsMap.value[k] || {};
-  const top: any = basicOptions.value || {};
-  const diffKeys: string[] = [];
-  const onlyInTopRef: Record<string, any> = {};
-  const onlyInCache: Record<string, any> = {};
-  const allKeys = new Set([...Object.keys(cached), ...Object.keys(top)]);
-  for (const key of allKeys) {
-    if (JSON.stringify(cached[key]) !== JSON.stringify(top[key])) {
-      diffKeys.push(key);
-      onlyInTopRef[key] = top[key];
-      onlyInCache[key] = cached[key];
-    }
-  }
-  return { diffKeys, onlyInTopRef, onlyInCache };
-}
-
-function logSync(event: string, payload: Record<string, any>) {
-  if (!dbgOn()) return;
-  const caller = getCallerName();
-  console.groupCollapsed(STEP_SYNC_TAG, STEP_SYNC_STYLE_TAG, STEP_SYNC_STYLE_NORMAL, `[${caller}] ${event}`);
-  console.log('event:', event);
-  console.log('caller:', caller);
-  console.log('activeStepKey:', activeStepKey.value);
-  console.log('prevStepKey:', prevStepKey.value);
-  console.log('topRef.basicOptions:', JSON.parse(JSON.stringify(basicOptions.value || {})));
-  console.log(
-    'topRef.basicOptions.showQuick/showAgree:',
-    basicOptions.value?.showQuick,
-    '/',
-    basicOptions.value?.showAgree
-  );
-  console.log('cache[activeStepKey]:', basicOptionsMap.value[activeStepKey.value] || null);
-  console.log('allStepsInCache:', dumpCache());
-  console.log('diff topRef vs cache[active]:', diffCacheAndTopRef());
-  console.log('extra:', payload);
-  console.groupEnd();
-}
-
+// 20261013-chenweihua：步骤配置同步诊断日志已抽为 composable（本组件需减重）。
+// 原内联实现连同 __STEP_SYNC_DEBUG__ 开关与 stack trace 逻辑一并迁入：
+// ./composables/useStepSyncDebug.ts
 // 用户选择器组件 - 【接入选择器组件】
 
 // ==================== 常量定义 ====================
@@ -353,7 +253,7 @@ watch(selectedVersion, () => {
     loadConfig();
     // 2026-10-05-chenweihua：SSE 订阅也按版本隔离，切换版本后必须重建订阅，
     // 否则仍会收到旧版本的变更通知。
-    if (sseDesired) {
+    if (isSseDesired()) {
       // 2026-10-12-chenweihua：异步（内部要先换连接票据），无需 await
       startSseSubscription();
     }
@@ -408,151 +308,19 @@ function stopCrossTabSyncPoll() {
   }
 }
 
-// ============================================================
-// SSE 实时推送（替代 30s 轮询） - 20260806-P1-fix (#F2)
-// ============================================================
-// 说明：服务端提供 /workflow/step/setting/stream（参见 StepSettingChangeStreamController）
-// EventSource 收到 change 事件后 → 检查远程 update_time → 若大于本地 → 触发 loadConfig 静默刷新。
-// 优势：
-//   1. 实时（< 1s 收到事件），替代 30s 轮询
-//   2. 无新事件时 0 请求，节省带宽
-//   3. 断线自动重连（EventSource 原生机制）
-//   4. 与现有 30s 轮询共存做兜底（防止 SSE 断线 + 心跳失联）
-let sseSource: EventSource | null = null;
-let sseReconnectTimer: number | null = null;
-/**
- * 2026-10-05-chenweihua：是否"期望保持订阅"。
- * <p>startSseSubscription/stopSseSubscription 会被重连定时器、组件卸载、版本切换多处调用，
- * 用一个显式意图标志区分"临时断开待重连"与"主动停止"，避免版本切换后订阅被意外终止。
- */
-let sseDesired = false;
-
-/**
- * 2026-10-12-chenweihua：SSE 握手地址的服务基址，与 axios 同口径
- * （dev+proxy → /dev-api；生产 → <VITE_SERVICE_BASE_URL>/dev-api）。
- *
- * <p>不能图省事用裸路径 /workflow/...：vite 静态资源代理规则对 /workflow 挂了
- * {@code staticFileBypass}，末段无扩展名的请求会被判定为前端 SPA 路由直接放行，
- * 于是 /workflow/step/setting/stream 拿到的是 Vite 静态中间件的 404，
- * 请求根本到不了后端（响应无 x-trace-id 等后端头可佐证）。
- */
-const sseBaseURL = getServiceBaseURL(import.meta.env).baseURL;
-
-/**
- * 启动 SSE 订阅。
- * <p>event-default 接收 [snapshot] / [change] / [heartbeat]；
- * [change] 触发与轮询相同的"远程时间戳检查"逻辑（共用 checkRemoteUpdate，避免重复实现）。
- *
- * <p>2026-10-12-chenweihua：握手鉴权改为「连接票据」。sa-token 关闭了 cookie 读取
- * （is-read-cookie: false，从源头防 CSRF），而 EventSource 发不出 Authorization 头，
- * 此前只靠 SaInterceptor 从 header 取 token 的写法在浏览器里必然 401。票据由
- * {@code POST /auth/connection-ticket} 从已登录会话签发（60 秒短时效、可被会话作废），
- * 与 IM SSE（/fe/im/transport/sse/connect）、通用 /api/sse 是同一套机制；
- * 每次连接（含重连）都重新换票，过期票在 onerror 后的下一次重连里自愈。
- */
-async function startSseSubscription() {
-  sseDesired = true;
-  stopSseSubscription(true);
-  if (!props.modelId) return;
-  const ticket = await issueConnectionTicket();
-  if (!ticket) {
-    // 未登录或换票失败：保留订阅意图，5s 后重试（重试时会重新换票）
-    console.warn('[SSE] 连接票据获取失败，5s 后重试');
-    scheduleSseReconnect();
-    return;
-  }
-  try {
-    // 2026-10-05-chenweihua：带上 procVersion，让服务端按 (modelId, procVersion) 精确推送。
-    // 不带版本会被订阅到"该模型全部版本"，用户在版本 A 编辑时会被版本 B 的保存打扰。
-    const procVersion = selectedVersion.value || props.procVersion;
-    const params = new URLSearchParams({ modelId: props.modelId, ticket });
-    if (procVersion) {
-      params.set('procVersion', String(procVersion));
-    }
-    const url = `${sseBaseURL}/workflow/step/setting/stream?${params.toString()}`;
-    sseSource = new EventSource(url, { withCredentials: true });
-
-    // 初始 snapshot（包含当前版本的 etag）
-    // 2026-10-05-chenweihua：snapshot 的服务端 etag 是「当前订阅版本」的 MAX(update_time)，
-    // 与 lastLoadedUpdateTime 同口径。若其大于本地基准，说明本地配置已落后（例如订阅建立
-    // 完成前刚好有人保存），直接触发一次静默刷新，不再等 30s 轮询。
-    sseSource.addEventListener('snapshot', ev => {
-      console.log('[SSE] snapshot received:', (ev as MessageEvent).data);
-      try {
-        const snap = JSON.parse((ev as MessageEvent).data || '{}');
-        const remoteTs = snap?.maxUpdateTime ? Date.parse(snap.maxUpdateTime) : 0;
-        if (remoteTs && remoteTs > lastLoadedUpdateTime.value && lastLoadedUpdateTime.value > 0) {
-          console.log('[SSE] snapshot 显示本地已落后，触发静默刷新');
-          checkRemoteUpdate();
-        }
-      } catch (e) {
-        console.debug('[SSE] snapshot 解析失败（忽略）:', e);
-      }
-    });
-
-    // 真正的变更事件
-    sseSource.addEventListener('change', () => {
-      console.log('[SSE] change event received → checkRemoteUpdate');
-      // 复用现有 30s 轮询的逻辑（远程时间戳对比 + 静默 loadConfig）
-      checkRemoteUpdate();
-    });
-
-    // 服务端心跳（每 25s 一次），保持连接活跃
-    sseSource.addEventListener('heartbeat', () => {
-      // 静默；仅用于防止反向代理/网关切断长连接
-    });
-
-    // 错误：自动断线重连（EventSource 原生不支持自定义重连时间，用定时器手动调度）
-    sseSource.onerror = () => {
-      console.warn('[SSE] connection error, 5s 后重连');
-      // 内部原因断开，保持"期望订阅"意图不变
-      stopSseSubscription(true);
-      if (sseDesired) {
-        scheduleSseReconnect();
-      }
-    };
-  } catch (e) {
-    console.warn('[SSE] 启动失败，5s 后重连:', e);
-    scheduleSseReconnect();
-  }
-}
-
-/** 5 秒后重连，避免网络抖动时频繁重连 */
-function scheduleSseReconnect() {
-  if (sseReconnectTimer || !sseDesired) return;
-  sseReconnectTimer = window.setTimeout(() => {
-    sseReconnectTimer = null;
-    if (sseDesired) {
-      // 2026-10-12-chenweihua：重连必须重新走 startSseSubscription（异步），
-      // 它会换一张新票据——旧票据 60 秒过期，拿旧 URL 直接重连必然 401。
-      startSseSubscription();
-    }
-  }, 5000);
-}
-
-/**
- * 停止 SSE 订阅。
- *
- * @param keepIntent true = 内部原因（重连/换版本），保留"期望订阅"意图；
- *                   false/缺省 = 主动停止（组件卸载/弹窗关闭），同时清空意图
- */
-function stopSseSubscription(keepIntent = false) {
-  if (!keepIntent) {
-    sseDesired = false;
-  }
-  if (sseReconnectTimer) {
-    clearTimeout(sseReconnectTimer);
-    sseReconnectTimer = null;
-  }
-  if (sseSource) {
-    try {
-      sseSource.close();
-    } catch (_e) {
-      // 关闭异常忽略
-    }
-    sseSource = null;
-  }
-}
+// 20261013-chenweihua：SSE 实时推送已抽为 composable（本组件 8849 行，需减重）。
+// 原实现内联在此，注释与三条实现约定（服务基址 / 连接票据 / 重连换票）一并迁入：
+// ./composables/useStepSettingSse.ts
+const stepSse = useStepSettingSse({
+  modelId: () => props.modelId,
+  selectedVersion: () => selectedVersion.value,
+  fallbackProcVersion: () => props.procVersion,
+  lastLoadedUpdateTime,
+  checkRemoteUpdate
+});
+const startSseSubscription = stepSse.start;
+const stopSseSubscription = stepSse.stop;
+const isSseDesired = stepSse.isDesired;
 
 /** 保存状态 */
 const saveLoading = ref(false);
@@ -7742,6 +7510,17 @@ watch(
   },
   { immediate: true, deep: true }
 );
+
+// 20261013-chenweihua：步骤配置同步诊断日志已抽为 composable（本组件需减重）。
+// 原内联实现连同 __STEP_SYNC_DEBUG__ 开关与 stack trace 逻辑一并迁入该文件。
+// 放在 script 末尾：它依赖的 activeStepKey / basicOptions / basicOptionsMap / prevStepKey
+// 均为上面已声明的 ref，用惰性读取故此处初始化不影响任何调用点。
+const { logSync, dumpCache } = useStepSyncDebug({
+  activeStepKey,
+  prevStepKey,
+  basicOptionsMap,
+  basicOptions
+});
 </script>
 
 <template>
