@@ -14,6 +14,9 @@ import {
 } from '@/service/api/formDesign/formDesign';
 // 20261003-chenweihua-物理列映射预览挂件（计划 C1）
 import PhysicalColumnPreview from './component/PhysicalColumnPreview.vue';
+// 20261013-chenweihua-建表状态轮询 + 提示挂件
+import TableSyncNotice from './component/TableSyncNotice.vue';
+import { useTableSyncStatus } from './composables/useTableSyncStatus';
 
 const route = useRoute();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -25,6 +28,44 @@ const activeField = ref<string | null>(null);
 /** 20261003-chenweihua-设计器选中字段变化：rule.field 即表单字段名（物理列按此映射） */
 function onDesignerActive(rule: any) {
   activeField.value = rule && rule.field ? String(rule.field) : null;
+}
+
+/**
+ * 20261013-chenweihua: 建表状态轮询
+ *
+ * 建表在后端是异步的（线程池 + DDL 不在事务内），
+ * 保存接口返回时表可能还没建好。轮询到终态后由 TableSyncNotice 展示结果。
+ */
+const {
+  status: tableSyncStatus,
+  detail: tableSyncDetail,
+  poll: pollTableSyncStatus,
+  stop: stopTableSyncStatus
+} = useTableSyncStatus();
+
+/**
+ * 20261013-chenweihua: 用户点击「重试同步」
+ *
+ * 后端没有独立的重试接口 —— 重试的语义就是「重新触发一次建表」，
+ * 而建表钩子挂在 saveContent/publish 上。最简单可靠的重试是重新保存：
+ * ensurePhysicalTable 是幂等的（表已存在则只同步差异列）。
+ */
+async function handleRetryTableSync() {
+  if (!currentFormIdNum) return;
+  try {
+    ElMessage.info('正在重新同步物理表…');
+    await handleDesignerSave();
+  } catch (e: any) {
+    ElMessage.error(e?.message || '重新同步失败');
+  }
+}
+
+/**
+ * 20261013-chenweihua: 用户关闭建表提示
+ * 只关 UI，不动后端状态 —— 下次保存还会重新提示。
+ */
+function handleCloseTableSyncNotice() {
+  stopTableSyncStatus();
 }
 
 /**
@@ -459,9 +500,24 @@ async function handleSaveCommand(command: 'current' | 'newVersion') {
       clearDraft(String(currentFormIdNum), savedVersion);
       // 加载表单详情，更新 formNo / tableName 等
       await loadFormDetail();
+      // 20261013-chenweihua: 启动建表状态轮询
+      //
+      // 为什么必须轮询而不是只看 tableName：建表是**异步**的（后端
+      // ensurePhysicalTableAsync 走线程池），此刻 tableName 要么是空的
+      // （首次建表）要么是**上一版本的旧值**（新增版本）。
+      // 直接 toast 旧表名会让用户以为新表已建好 —— 这正是原来
+      // 「保存成功但表没建起来，用户毫无感知」的根源。
+      // ⚠️ 这里刻意不 await：轮询本身要跑最多 60s，await 会把保存按钮
+      //   卡在 saving 状态 60s。poll 内部已自带异常吞掉（catch 不抛），
+      //   且 composable 内部用代次标记防止竞态，无需调用方 await。
+      if (currentFormIdNum) {
+        pollTableSyncStatus(String(currentFormIdNum), savedVersion).catch(() => undefined);
+      }
       // 20261003-chenweihua-计划 C2：toast 追加物理表名（loadFormDetail 刚刷新 tableName）
+      // 🔴 措辞调整：这里不宣称「物理表已建好」，只说「内容已保存」。
+      //    建表进度由 TableSyncNotice 组件负责，两者语义不重叠。
       ElMessage.success(
-        `${saveAsNewVersion ? `已保存为新版本 V${savedVersion}` : '保存成功'}${tableName.value ? `，物理表：${tableName.value}` : ''}`
+        `${saveAsNewVersion ? `已保存为新版本 V${savedVersion}` : '表单内容保存成功'}${tableName.value ? `（当前物理表：${tableName.value}）` : ''}`
       );
       await loadVersions();
     } else {
@@ -608,6 +664,22 @@ function formatDate(dateStr?: string): string {
       <!-- 自定义工具栏按钮（替换 fc-designer 原生工具栏） -->
       <template #handle>
         <div class="custom-toolbar-handle">
+          <!--
+ 20261013-chenweihua-建表状态提示挂件
+               放在工具栏最上方：用户点保存后第一眼就要看到「正在新建表」。
+               四种状态由组件内部按 status 切换：
+                 PENDING/SYNCING → 转圈 +「正在新建物理表…」
+                 SUCCESS          → 绿色提示 + 统计
+                 FAILED           → 红色提示（含数据安全说明）+「重新同步」
+                 NOT_REQUIRED/null→ 不渲染
+-->
+          <TableSyncNotice
+            :status="tableSyncStatus"
+            :detail="tableSyncDetail"
+            @retry="handleRetryTableSync"
+            @close="handleCloseTableSyncNotice"
+          />
+
           <!-- 版本选择器（保存按钮左边） -->
           <!--
  20260629-陈伟华-改：选择哪个版本 → 加载哪个版本的数据。
