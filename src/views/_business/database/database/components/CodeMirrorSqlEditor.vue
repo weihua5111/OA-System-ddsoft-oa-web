@@ -14,16 +14,9 @@
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { EditorState, type Extension } from '@codemirror/state';
-import {
-  EditorView,
-  placeholder as cmPlaceholder,
-  highlightActiveLine,
-  highlightSelectionMatches,
-  keymap,
-  lineNumbers
-} from '@codemirror/view';
+import { EditorView, placeholder as cmPlaceholder, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { searchKeymap } from '@codemirror/search';
+import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
 import { type CompletionContext, autocompletion, completionKeymap } from '@codemirror/autocomplete';
 import { sql } from '@codemirror/lang-sql';
 

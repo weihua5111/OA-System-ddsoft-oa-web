@@ -7,6 +7,8 @@ import { computed, h, onMounted, ref, watch } from 'vue';
 import { NButton, NDropdown, NEmpty, NIcon, NInput, NSpace, NSpin, NTooltip, NTree, useMessage } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
 import { fetchSchemaList, fetchTableList } from '@/service/api/database';
+import { pickList } from '@/service/api/database-normalize';
+import type { TableInfo } from '../types';
 
 interface Props {
   connectionId: string | null;
@@ -86,8 +88,9 @@ async function loadTableGroup(
   dbName: string
 ): Promise<ObjectNode | null> {
   try {
-    const tables = await fetchTableList({ connectionId, schema: schema || undefined });
-    if (!tables?.length) return null;
+    const { data } = await fetchTableList({ connectionId, schema: schema || undefined });
+    const tables = pickList<TableInfo>(data);
+    if (!tables.length) return null;
 
     return {
       key: `group-${dbName}-tables`,
@@ -122,12 +125,13 @@ async function loadObjects() {
   loading.value = true;
   try {
     // 1. 获取 schema 列表（后端无 databases 的等价端点时回落单节点）
-    const schemas = await fetchSchemaList(props.connectionId);
-    const dbList = schemas?.length ? schemas : [''];
+    const { data: schemas } = await fetchSchemaList(props.connectionId);
+    const dbList = pickList<string>(schemas);
+    const schemaNames = dbList.length ? dbList : [''];
 
     // 2. 逐个 schema 加载表
     const dbNodes: ObjectNode[] = [];
-    for (const schema of dbList) {
+    for (const schema of schemaNames) {
       const dbName = schema || 'default';
       const group = await loadTableGroup(props.connectionId, schema, dbName);
 

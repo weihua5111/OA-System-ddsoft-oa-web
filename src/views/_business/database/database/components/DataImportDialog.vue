@@ -347,12 +347,16 @@ async function runImport() {
     for (const row of sqls) {
       try {
         // eslint-disable-next-line no-await-in-loop -- 必须串行，见下方注释
-        const r = await fetchExecuteSql({ connectionId: props.connectionId, sql: row.sql!, returnResult: false });
-        if (r.success) {
+        const { data: r } = await fetchExecuteSql({
+          connectionId: props.connectionId,
+          sql: row.sql!,
+          returnResult: false
+        });
+        if (r?.success) {
           done += 1;
         } else {
           failedRowNo = row.rowNo;
-          errorMsg = r.message || '执行失败';
+          errorMsg = r?.message || '执行失败';
           break;
         }
       } catch (e) {

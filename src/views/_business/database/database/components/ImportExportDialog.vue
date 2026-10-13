@@ -96,7 +96,9 @@ async function handleExport() {
       sql: buildExportSql(),
       fileName: `${fileName}.${ext}`
     };
-    const blob = exportForm.value.format === 'excel' ? await fetchExportExcel(payload) : await fetchExportCsv(payload);
+    // 🔴 同ResultExportBar：blob 也走 flat 包装，真实 Blob 在 .data 里
+    const { data: blob } =
+      exportForm.value.format === 'excel' ? await fetchExportExcel(payload) : await fetchExportCsv(payload);
     if (!blob) {
       message.error('导出失败：后端未返回文件');
       return;

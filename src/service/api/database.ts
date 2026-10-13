@@ -14,6 +14,9 @@ import type {
   SqlExecuteResult,
   SqlHistory,
   SqlHistoryQuery,
+  TableColumn,
+  TableForeignKey,
+  TableIndex,
   TableInfo,
   TableStructure,
   TestConnectionParams,
@@ -358,7 +361,7 @@ export async function fetchExecuteQueryPaged(params: {
   const pageSize = toPositiveInt(params.pageSize, 50);
   const timeoutSeconds = toPositiveInt(params.timeoutSeconds, 30);
 
-  const raw = await request<RawSqlResultVo>({
+  const { data: raw } = await request<RawSqlResultVo>({
     url: '/database/sql/query/paged',
     method: 'post',
     data: {
@@ -465,16 +468,36 @@ export function fetchTableDDL(connectionId: string | number, tableName: string, 
  * 获取表结构结果
  * @description 获取指定表的完整结构信息（字段+索引）
  * @see Backend: 组合调用 columns 和 indexes
+ *
+ * 🔴 这里必须在 API 边界把 flat 包装剥掉再往下传：
+ * fetchTableColumns / fetchTableIndexes 返回的都是 {data, error, response}，
+ * 直接透传会让调用方拿到 `columns.map is not a function` 的TypeError。
+ *
+ *注：{@code foreignKeys} 恒为空数组 —— 后端没有外键查询端点（B1 待上线），
+ * 显式声明出来是为了让调用方不必再写 `result.foreignKeys || []` 去绕一个
+ * 「类型上不存在」的字段。
  */
-export function fetchTableStructure(params: { connectionId: string | number; tableName: string; schema?: string }) {
-  return Promise.all([
+export async function fetchTableStructure(params: {
+  connectionId: string | number;
+  tableName: string;
+  schema?: string;
+}): Promise<{
+  tableName: string;
+  columns: TableColumn[];
+  indexes: TableIndex[];
+  foreignKeys: TableForeignKey[];
+}> {
+  const [columnsRes, indexesRes] = await Promise.all([
     fetchTableColumns(params.connectionId, params.tableName, params.schema),
     fetchTableIndexes(params.connectionId, params.tableName, params.schema)
-  ]).then(([columns, indexes]) => ({
+  ]);
+
+  return {
     tableName: params.tableName,
-    columns,
-    indexes
-  }));
+    columns: toArray<TableColumn>(columnsRes?.data),
+    indexes: toArray<TableIndex>(indexesRes?.data),
+    foreignKeys: []
+  };
 }
 
 /**

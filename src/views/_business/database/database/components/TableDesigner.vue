@@ -37,8 +37,9 @@ import {
   fetchDropIndex,
   fetchTableStructure
 } from '@/service/api/database';
-import type { ForeignKeyDefinition, IndexDefinition, TableColumn, TableIndex } from '@/service/api/database';
+import type { ForeignKeyDefinition, IndexDefinition } from '@/service/api/database';
 import { useAuth } from '@/hooks/business/auth';
+import type { TableColumn, TableIndex } from '../types';
 
 interface Props {
   visible: boolean;

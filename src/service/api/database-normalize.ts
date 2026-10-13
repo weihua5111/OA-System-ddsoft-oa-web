@@ -113,3 +113,27 @@ export function toNumberArray(raw: unknown): number[] {
 export function toArray<T>(raw: unknown): T[] {
   return Array.isArray(raw) ? (raw as T[]) : [];
 }
+
+/**
+ * 🔴 从「形状不一」的载荷里取出列表
+ *
+ * <p>{@link request} 的 transform 已剥掉一层 {@code R.data}，但后端各接口的
+ * <b>载荷本身</b>仍不统一：有的直接是裸数组，有的裹成 {@code {rows}} /
+ * {@code {list}} / {@code {records}} / {@code {data}}。这里挨个试。</p>
+ *
+ * <p><b>调用前必须已经剥掉 flat 包装</b>（{@code const { data } = await fetchXxx()}），
+ * 别把 {@code {data, error, response}} 整个丢进来：那种情况下 {@code data} 分支
+ * 有时能歪打正着，有时取不到，表现为「接口 200、后端数据正确、页面空白且零报错」。</p>
+ *
+ * @param raw 已剥掉 flat 包装的载荷
+ * @returns 列表；识别不出形状时返回空数组（绝不返回 {@code null}）
+ */
+export function pickList<T = unknown>(raw: unknown): T[] {
+  if (Array.isArray(raw)) return raw as T[];
+  const obj = raw as Record<string, unknown> | null | undefined;
+  for (const key of ['list', 'rows', 'data', 'records'] as const) {
+    const v = obj?.[key];
+    if (Array.isArray(v)) return v as T[];
+  }
+  return [];
+}

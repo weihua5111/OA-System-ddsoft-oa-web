@@ -28,6 +28,16 @@ vi.mock('@/service/api/database', () => ({
 
 const mockedFetch = vi.mocked(fetchTableDDL);
 
+/**
+ * 🔴 契约：fetchTableDDL 走 {@code request()}，返回的是 flat 包装
+ * {@code {data, error, response}}，DDL 文本在 .data 里。
+ * 这里必须按flat 形状造 mock —— 若按裸字符串造，组件解构出的 data 是 undefined，
+ * DDL 面板恒为空，测试反而「通过」，正好复现了本次修的那个 bug。
+ */
+function flatOk(value: string) {
+  return { data: value, error: null, response: {} as never };
+}
+
 function mountDialog() {
   return mount(DdlViewerDialog, {
     props: { show: false, connectionId: 1, tableName: 'fe_frm_fd_1_v1' },
@@ -54,7 +64,7 @@ describe('DdlViewerDialog —— 请求时机与参数', () => {
   });
 
   it('show 由 false 变 true 时按 (connectionId, tableName, schema) 请求', async () => {
-    mockedFetch.mockResolvedValue('CREATE TABLE t (id bigint);');
+    mockedFetch.mockResolvedValue(flatOk('CREATE TABLE t (id bigint);'));
     const wrapper = mountDialog();
     await wrapper.setProps({ show: true });
     await flushPromises();
@@ -74,7 +84,7 @@ describe('DdlViewerDialog —— 请求时机与参数', () => {
   it('复制动作把 DDL 原文写入剪贴板', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
-    mockedFetch.mockResolvedValue('CREATE TABLE t (id bigint);');
+    mockedFetch.mockResolvedValue(flatOk('CREATE TABLE t (id bigint);'));
 
     const wrapper = mountDialog();
     await wrapper.setProps({ show: true });
@@ -84,6 +94,29 @@ describe('DdlViewerDialog —— 请求时机与参数', () => {
     await flushPromises();
 
     expect(writeText).toHaveBeenCalledWith('CREATE TABLE t (id bigint);');
+  });
+
+  /**
+   * 🔴 回归：修复前组件把 flat 包装整个当 DDL 文本，
+   * `typeof res === 'string'` 恒为 false ⇒ DDL 面板永远空白且不报错。
+   */
+  it('接口返回 flat 包装时，DDL 原文应被正确摊给内容体', async () => {
+    mockedFetch.mockResolvedValue(flatOk('CREATE TABLE t (id bigint);'));
+    const wrapper = mountDialog();
+    await wrapper.setProps({ show: true });
+    await flushPromises();
+
+    expect(wrapper.findComponent(DdlViewerBody).props('ddl')).toBe('CREATE TABLE t (id bigint);');
+  });
+
+  it('接口返回空串时应给出「无建表语句」提示，而不是静默空白', async () => {
+    mockedFetch.mockResolvedValue(flatOk(''));
+    const wrapper = mountDialog();
+    await wrapper.setProps({ show: true });
+    await flushPromises();
+
+    expect(wrapper.findComponent(DdlViewerBody).props('ddl')).toBe('');
+    expect(wrapper.findComponent(DdlViewerBody).props('errorMsg')).toBe('');
   });
 });
 

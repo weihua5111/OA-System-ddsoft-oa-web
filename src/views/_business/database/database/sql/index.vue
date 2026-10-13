@@ -46,6 +46,7 @@ import {
   fetchUserSqlHistory
 } from '@/service/api/database';
 import type { PagedQueryResult } from '@/service/api/database';
+import { pickList } from '@/service/api/database-normalize';
 import { useAuth } from '@/hooks/business/auth';
 import {
   DATABASE_TYPE_LABELS,
@@ -221,25 +222,16 @@ const connectionOptions = computed(() =>
 /**
  * 🔴 从各种形状里把列表取出来
  *
- * <p>{@code request()} 的 transform 已经解包了一层 {@code R.data}，
- * 但后端不同接口的 R 载荷形状不统一（有的是裸数组，有的是
- * {@code {rows}}、{@code {list}}、{@code {data}}），所以这里挨个试。
- * <b>注意不要再写 {@code res.data.rows}</b> —— 那是本项目踩过的最隐蔽的一个坑：
- * 接口 200、后端数据正确、页面空白且零报错。</p>
+ * <p>实现见 {@link pickList}（{@code @/service/api/database-normalize}）——
+ * 与 ObjectTree / 数据浏览页共用同一份，避免三处各抄一遍、各错一遍。</p>
+ *
+ * <p>调用前<b>必须</b>先剥掉 flat 包装（{@code const { data } = await fetchXxx()}）。</p>
  */
-function pickList(result: unknown): unknown[] {
-  if (Array.isArray(result)) return result;
-  const obj = result as Record<string, unknown> | null | undefined;
-  for (const key of ['list', 'rows', 'data', 'records']) {
-    const v = obj?.[key];
-    if (Array.isArray(v)) return v;
-  }
-  return [];
-}
 
 async function loadConnections() {
   try {
-    connectionList.value = pickList(await fetchEnabledConnections()) as DatabaseConnection[];
+    const { data } = await fetchEnabledConnections();
+    connectionList.value = pickList(data) as DatabaseConnection[];
 
     const urlConnectionId = route.query.connectionId as string;
     if (urlConnectionId && connectionList.value.some(c => c.id === urlConnectionId)) {
@@ -255,8 +247,8 @@ async function loadConnections() {
 async function loadTables() {
   if (!selectedConnectionId.value) return;
   try {
-    const result = await fetchTableList({ connectionId: selectedConnectionId.value });
-    tableList.value = result;
+    const { data } = await fetchTableList({ connectionId: selectedConnectionId.value });
+    tableList.value = pickList(data) as TableInfo[];
   } catch {}
 }
 
@@ -395,9 +387,12 @@ async function doExecute(sql: string) {
       }
       applyPagedResult(r);
     } else {
-      const result = await fetchExecuteSqlRaw(sql);
+      // 🔴 fetchExecuteSql 走 request()，返回的是 flat 包装 {data, error, response}，
+      //    真正的 SqlExecuteResult 在 .data 里。不解构的话 result.success 恒为 undefined，
+      //    表现为「DML/DDL 一执行就报失败」。
+      const { data: result } = await fetchExecuteSqlRaw(sql);
       executionTime.value = Date.now() - startTime;
-      if (result.success) {
+      if (result?.success) {
         if (result.data) {
           queryResult.value = result.data;
           resultPagination.total = result.data.total || result.data.rows?.length || 0;
@@ -406,7 +401,7 @@ async function doExecute(sql: string) {
           queryMessage.value = `执行成功，影响 ${result.affectedRows} 行`;
         }
       } else {
-        queryMessage.value = result.message || '执行失败';
+        queryMessage.value = result?.message || '执行失败';
       }
     }
 
@@ -455,12 +450,15 @@ async function explainSql() {
   }
   executing.value = true;
   try {
-    const result = await fetchExplainSql({
+    const { data } = await fetchExplainSql({
       connectionId: selectedConnectionId.value,
       sql: sql.trim().startsWith('EXPLAIN') ? sql : `EXPLAIN ${sql}`,
       format: 'TRADITIONAL'
     });
-    explainResult.value = result.data;
+    // 🔴 两层壳：外层是 flat 包装（.data），内层是 fetchExplainSql 自己声明的
+    //    `{ data: SqlResultData, raw }`。只取一层的话 explainResult 拿到的是
+    //    {data, raw} 而不是结果集，EXPLAIN 面板永远空白。
+    explainResult.value = data?.data ?? null;
     showExplain.value = true;
     message.success('EXPLAIN 分析完成');
   } catch {
@@ -473,8 +471,8 @@ async function explainSql() {
 async function loadHistory() {
   if (!selectedConnectionId.value) return;
   try {
-    const result = await fetchUserSqlHistory(20);
-    historyList.value = result || [];
+    const { data } = await fetchUserSqlHistory(20);
+    historyList.value = pickList(data) as SqlHistory[];
   } catch {}
 }
 

@@ -19,6 +19,9 @@ scripts/*
 !scripts/check-*.ts
 !scripts/ensure-port-free.mjs
 !scripts/gen-studio-icon-catalog.mjs
+# 性能实测脚本：一次性产物不入库，但实测脚本本身要能复现（对应 FE4.3 报告）
+!scripts/perf/
+!scripts/perf/*.mjs
 
 # ===== Build output =====
 dist

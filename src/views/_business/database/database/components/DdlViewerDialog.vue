@@ -47,8 +47,10 @@ async function load() {
   ddl.value = '';
   copied.value = false;
   try {
-    const res = await fetchTableDDL(props.connectionId, props.tableName, props.schema);
-    // request() 的 transform 已解包一层，这里拿到的是 R.data 里的 DDL 文本本身
+    const { data: res } = await fetchTableDDL(props.connectionId, props.tableName, props.schema);
+    // 🔴 fetchTableDDL 走 request()，外层是 flat 包装 {data, error, response}。
+    //    不解构的话 res 永远是对象，`typeof res === 'string'` 恒为 false，
+    //    DDL 面板永远空白且不报错。
     ddl.value = typeof res === 'string' ? res : '';
   } catch (e) {
     errorMsg.value = e instanceof Error ? e.message : String(e);

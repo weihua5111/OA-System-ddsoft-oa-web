@@ -153,7 +153,7 @@ async function handleTestConnection() {
   testResult.value = null;
 
   try {
-    const result = await fetchTestNewConnection({
+    const { data: result } = await fetchTestNewConnection({
       type: props.modelValue.type!,
       host: props.modelValue.host,
       port: props.modelValue.port,
@@ -163,13 +163,15 @@ async function handleTestConnection() {
       connectTimeout: props.modelValue.connectTimeout
     });
 
+    // 🔴 request() 返回 flat 包装，TestConnectionResult 在 .data 里。
+    //    不解构的话 result.success 恒为 undefined，测试连接永远显示「连接失败」。
     testResult.value = {
-      success: result.success,
-      message: result.message || (result.success ? '连接成功' : '连接失败'),
-      version: result.version,
-      responseTime: result.responseTime
+      success: result?.success === true,
+      message: result?.message || (result?.success ? '连接成功' : '连接失败'),
+      version: result?.version,
+      responseTime: result?.responseTime
     };
-    if (result.success) emit('test-success');
+    if (result?.success) emit('test-success');
   } catch (err: any) {
     const resp = err?._responseData;
     testResult.value = {

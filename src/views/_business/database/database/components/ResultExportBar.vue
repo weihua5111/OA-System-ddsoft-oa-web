@@ -84,7 +84,9 @@ async function handleExport() {
       sql: exportSql.value,
       fileName
     };
-    const blob = format.value === 'excel' ? await fetchExportExcel(payload) : await fetchExportCsv(payload);
+    // 🔴 request() 对 blob 也返回 flat 包装，Blob 在 .data 里。
+    //    直接把包装对象丢给 createObjectURL 会得到一个打不开的下载文件。
+    const { data: blob } = format.value === 'excel' ? await fetchExportExcel(payload) : await fetchExportCsv(payload);
     if (!blob) {
       message.error('导出失败：后端未返回文件');
       return;
