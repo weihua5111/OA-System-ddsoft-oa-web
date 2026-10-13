@@ -6282,7 +6282,12 @@ function looksLikeStepId(v: unknown): boolean {
 function normalizeStepLabel(s: any): string {
   const candidates = [s?.label, s?.stepName, s?.name];
   const named = candidates.find(v => !looksLikeStepId(v));
-  return String(named || s?.displayName || s?.title || s?.key || s?.stepId || '');
+  if (named) return String(named);
+  // 流程事件节点在 BPMN/model_step_json 里通常没有 name，按 id 约定给中文兜底
+  const key = String(s?.key || s?.stepId || s?.id || '');
+  if (/^(startEvent|start)_/i.test(key)) return '开始事件';
+  if (/^(endEvent|end|event)_/i.test(key)) return '结束事件';
+  return String(s?.displayName || s?.title || key || '');
 }
 
 /**
@@ -7668,7 +7673,16 @@ watch(
         class="step-selector-tabs"
         @update:value="onStepTabChange"
       >
-        <NTabPane v-for="step in steps" :key="step.key" :name="step.key" :tab="step.label" />
+        <!--
+          【20261013-chenweihua】不用 :tab 字符串 prop，改用 #tab 插槽。
+          naive-ui 2.43.2→2.45.3（456147d6，9-30 依赖升级）后，bar 型 NTabs 的
+          Tab 组件对「字符串 tab prop」走 render(mergedTab ?? name) → normalizeVNode
+          （vue-jsx-vapor vdom）路径，实测会把文本渲染成 Comment 节点，标签全空
+          （连 name 兜底都不显示）；插槽走 defaultSlot 分支可正常渲染。
+        -->
+        <NTabPane v-for="step in steps" :key="step.key" :name="step.key">
+          <template #tab>{{ step.label }}</template>
+        </NTabPane>
       </NTabs>
 
       <!-- 批量设置按钮 + 版本选择器 - 20260805新增 -->
