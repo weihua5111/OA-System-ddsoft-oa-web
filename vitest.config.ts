@@ -31,18 +31,18 @@ export default defineConfig({
         'src/config/**/*',
         'src/views/login/**/*'
       ],
+      // 20261013-chenweihua：按测试分层策略调整（规范 §4.7 / §5.4）。
+      // 逻辑层（store / composables / hooks / utils / api / service）维持 100%；
+      // UI 层（views / components）改为轻量测试、不再卡 100% —— 原配法会让 UI 层
+      // 新代码被 100% 拦下，逼出「为凑覆盖率写无意义断言」的假测试。
+      // 全局 thresholds 一并去掉：它作用于 include 的全部 src/**/*.{ts,vue}，
+      // 留着等于把 views/components 重新拉回 100%，与分层策略自相矛盾。
       thresholds: {
-        lines: 100,
-        functions: 100,
-        branches: 100,
-        statements: 100,
         each: {
           'src/store/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
           'src/composables/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
           'src/hooks/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
           'src/utils/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
-          'src/views/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
-          'src/components/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
           'src/api/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
           'src/service/**': { lines: 100, functions: 100, branches: 100, statements: 100 }
         }

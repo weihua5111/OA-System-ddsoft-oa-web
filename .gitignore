@@ -9,7 +9,16 @@ pnpm-debug.log*
 
 # ===== Dependencies =====
 node_modules
-scripts
+
+# scripts/ 下既有入库的门禁脚本（lint-staged / check-*），也有大量一次性排查脚本。
+# 整条忽略会让门禁脚本无法 git add —— pre-commit 里 `git add` 返回 1 直接把提交卡死，
+# 更糟的是门禁对队友静默消失。故改为「入库门禁 + 忽略排查残留」。
+scripts/*
+!scripts/lint-staged.sh
+!scripts/check-*.mjs
+!scripts/check-*.ts
+!scripts/ensure-port-free.mjs
+!scripts/gen-studio-icon-catalog.mjs
 
 # ===== Build output =====
 dist
