@@ -18,7 +18,6 @@ import {
   controlSpec,
   formControlKind,
   isFormControlNode,
-  openLinkTargetMode,
   resolveRuntimeChecked,
   resolveRuntimeText,
   resolveRuntimeValue
@@ -33,6 +32,7 @@ describe('formControl · 控件能力声明', () => {
 
   it('checkbox/switch 是布尔控件', () => {
     expect(formControlKind('checkbox')).toBe('checkbox');
+    expect(formControlKind('radio')).toBe('radio');
     expect(formControlKind('switch')).toBe('switch');
   });
 
@@ -66,7 +66,17 @@ describe('formControl · 控件能力声明', () => {
     expect(controlSpec('checkbox').tag).toBe('input');
     expect(controlSpec('checkbox').valueType).toBe('boolean');
     expect(controlSpec('switch').valueType).toBe('boolean');
-    expect(controlSpec('input').valueType).toBe('string');
+    expect(controlSpec('input').valueType).toBe('text');
+  });
+
+  it('radio 用索引而不是布尔 —— 一个节点代表一组单选项', () => {
+    expect(controlSpec('radio').valueType).toBe('index');
+  });
+
+  it('radio 写索引到 text 字段', () => {
+    expect(buildRuntimeTextPatch('radio', '2')).toEqual({ text: '2' });
+    // 同值不重复写：点已选中的那一项不应产生任何写入
+    expect(buildRuntimeTextPatch('radio', '2', { text: '2' })).toBeNull();
   });
 
   it('掩码不写进声明：密码与否是 props 级配置，不是控件类别属性', () => {
@@ -153,24 +163,5 @@ describe('formControl · 写入 patch（预览零写文档）', () => {
 
   it('值变化时返回 patch', () => {
     expect(buildRuntimeTextPatch('input', 'abcd', { text: 'abc' })).toEqual({ text: 'abcd' });
-  });
-});
-
-describe('formControl · 链接打开策略', () => {
-  it('默认新标签（与真实网页 a[target=_blank] 一致）', () => {
-    expect(openLinkTargetMode(undefined)).toBe('blank');
-    expect(openLinkTargetMode({})).toBe('blank');
-  });
-
-  it('显式声明 modal 时走模态', () => {
-    expect(openLinkTargetMode({ mode: 'modal' })).toBe('modal');
-  });
-
-  it('显式声明 blank 时走新标签', () => {
-    expect(openLinkTargetMode({ mode: 'blank' })).toBe('blank');
-  });
-
-  it('非法 mode 回落到 blank 而不是 modal —— 预览态不该意外弹出 iframe', () => {
-    expect(openLinkTargetMode({ mode: 'weird' })).toBe('blank');
   });
 });

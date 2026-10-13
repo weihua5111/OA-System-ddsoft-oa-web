@@ -697,6 +697,15 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
           hidden: false,
           overlayLayer: layer + 1
         };
+      },
+      /**
+       * 预览态真控件回写运行时值。20261013-chenweihua
+       * 合并写入而非整体替换 —— 否则会把showHide/opacity 等动作已写入的字段冲掉。
+       */
+      set: (id: string, patch: Partial<NodeRuntimeOverride>) => {
+        const prev = rt.nodeOverrides.get(id);
+        rt.nodeOverrides.set(id, { ...prev, ...patch });
+        rt.overrideTick += 1;
       }
     };
   });

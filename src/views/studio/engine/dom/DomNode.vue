@@ -166,6 +166,13 @@ import {
   readTreeLabelNodes,
   selectDisplayFromProps
 } from '../../core/specific/read';
+import {
+  buildRuntimeTextPatch,
+  formControlKind,
+  resolveRuntimeChecked,
+  resolveRuntimeText
+} from '../../core/interactive/formControl';
+import { resolveButtonLinkJump } from '../../core/interactive/linkJump';
 import { sanitizeRichTextHtml } from '../../core/sanitizeHtml';
 import { cropToObjectViewBox, readImageCrop } from '../../core/specific/crop';
 import { imageClipShapePathD, readImageClipShape } from '../../core/specific/clipShape';
@@ -1698,6 +1705,160 @@ function checkOptions(): string[] {
   return readCheckOptions(props.node.props);
 }
 
+// ---------- 预览态真控件（20261013-chenweihua） ----------
+// 此前 input/textarea/select/checkbox/switch/rate/slider 全是 div+span 画的假控件
+// （.studio-node__form-control），页面上根本没有真<input>，因此无论 readonly 与否都不可输入。
+// 预览态改渲染真HTML 控件：状态交给浏览器管，JS 侧响应式开销归零 —— 真控件反而更快。
+// 编辑态保持假控件不变（红线：编辑器视觉零差异）。
+
+/**
+ * 三个精确的分支判定。
+ * 不用统一的 isLiveControl() 宽条件 —— 那会让后续分支被 ESLint 判为
+ * 「条件重复、永远不可达」，也让读模板的人看不出哪个分支管哪类控件。
+ */
+function isLiveCheck(): boolean {
+  return props.readonly && (props.node.type === 'checkbox' || props.node.type === 'radio');
+}
+
+function isLiveSwitch(): boolean {
+  return props.readonly && props.node.type === 'switch';
+}
+
+function isLiveValueControl(): boolean {
+  if (!props.readonly) return false;
+  const t = props.node.type;
+  return t === 'input' || t === 'textarea' || t === 'select' || t === 'date' || t === 'rate' || t === 'slider';
+}
+
+function liveKind() {
+  return formControlKind(props.node.type);
+}
+
+/** 真控件的 value：runtime override 优先，落placeholder 归HTML 属性管。 */
+function liveValue(): string {
+  const kind = liveKind();
+  if (!kind) return '';
+  const doc =
+    props.node.type === 'textarea'
+      ? readMultiLine(props.node.props?.value, '')
+      : readSingleLine(props.node.props?.value, '');
+  return resolveRuntimeText(doc, runtimeOverride());
+}
+
+/** input 的type：密码型交给浏览器掩码，其余单行文本。 */
+function liveInputType(): string {
+  return readBool(props.node.props?.password, false) ? 'password' : 'text';
+}
+
+function livePlaceholder(): string {
+  if (props.node.type === 'select') return readSingleLine(props.node.props?.placeholder, '请选择');
+  return readSingleLine(props.node.props?.placeholder, '请输入');
+}
+
+function liveOptions(): string[] {
+  return selectLeavesForMenu().map(leaf => leaf.text);
+}
+
+/** 滑块/评分的取值范围。真 input 靠 min/max/step 表达，不自己算百分比。 */
+function liveRange(): { min: number; max: number; step: number } {
+  const min = Number(props.node.props?.min ?? 0);
+  const max = Number(props.node.props?.max ?? 100);
+  const step = Number(props.node.props?.step ?? 1);
+  return {
+    min: Number.isFinite(min) ? min : 0,
+    // max<=min 会让浏览器拒绝渲染滑块，兜成 min+1 保证控件可用。
+    max: Number.isFinite(max) && max > min ? max : min + 1,
+    step: Number.isFinite(step) && step > 0 ? step : 1
+  };
+}
+
+/**
+ * 写入运行时覆写，**绝不写文档**。
+ * 值未变化时 patch 为 null，跳过 bump tick —— 否则每次按键都会让整棵画布重渲染。
+ */
+function writeRuntimeControl(value: string | boolean): void {
+  const bridge = protoOverrides?.value;
+  if (!bridge) return;
+  const patch = buildRuntimeTextPatch(liveKind(), value, bridge.get(props.node.id));
+  if (!patch) return;
+  bridge.set(props.node.id, patch);
+}
+
+// ---------- 真控件的事件与派生值 ----------
+// 表单事件**不在这里 emit**：CanvasDom 已在视口上用原生 focusin/input/change 委托
+// 统一转prototypeForm（CanvasDom.vue:2152-2155），冒泡阶段已覆盖真控件。
+// 再 emit 一次会让同一次按键派发两遍 change —— 动作跑两次，接口打两次。
+
+function onLiveInput(event: Event) {
+  const el = event.target;
+  if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) {
+    return;
+  }
+  writeRuntimeControl(el.value);
+}
+
+/**
+ * 勾选/单选的运行时选中态。
+ *
+ * radio **必须**读运行时索引，不能直接用 checkItemOn()：后者只读 props.index，
+ * 用户点选后 Vue 会按文档值把选中态复位回去，表现为「点一下弹回去，永远选不上」。
+ * 索引存text（字符串），与 checkbox 的布尔 checked 分开，避免两种语义混在一个字段。
+ */
+function checkLiveOn(index: number): boolean {
+  if (liveKind() === 'radio') {
+    const ov = runtimeOverride()?.text;
+    return ov !== undefined ? Number(ov) === index : checkItemOn(index);
+  }
+  return resolveRuntimeChecked(checkItemOn(index), runtimeOverride());
+}
+
+function onLiveCheck(index: number) {
+  if (liveKind() === 'radio') {
+    writeRuntimeControl(String(index));
+    return;
+  }
+  writeRuntimeControl(!checkItemOn(index));
+}
+
+function switchLiveOn(): boolean {
+  return resolveRuntimeChecked(switchOn(), runtimeOverride());
+}
+
+function onLiveSwitch(event: Event) {
+  const el = event.target;
+  if (!(el instanceof HTMLInputElement)) return;
+  writeRuntimeControl(el.checked);
+}
+
+/** select 与 input 走同一条写入路径：DOM 值就是字符串。 */
+function onLiveSelect(event: Event) {
+  onLiveInput(event);
+}
+
+/** 滑块/评分的值：没有运行时值时落在区间中点，避免 range 渲染成空的。 */
+function liveRangeValue(): number {
+  const ov = runtimeOverride()?.text;
+  const n = Number(ov);
+  if (ov !== undefined && Number.isFinite(n)) return n;
+  const { min, max } = liveRange();
+  return Math.round((min + max) / 2);
+}
+
+/** 评分的默认满格数是 5，不是 100。 */
+function liveRateValue(): number {
+  const ov = runtimeOverride()?.text;
+  const n = Number(ov);
+  if (ov !== undefined && Number.isFinite(n)) return n;
+  return 3;
+}
+
+/** 字数统计要跟着运行时值走，否则输入后计数停在文档值上。 */
+function liveCounter(): string {
+  const max = readMaxLength(props.node.props?.maxLength);
+  if (max <= 0) return '';
+  return `${liveValue().length}/${max}`;
+}
+
 function checkFlags(): boolean[] {
   return readCheckboxFlags(props.node.props, checkOptions().length);
 }
@@ -2246,6 +2407,17 @@ function nodeChrome(): string {
 }
 
 function onPointerDown(event: PointerEvent) {
+  // 预览态与编辑态的按钮链接判定走同一纯函数（core/interactive/linkJump.ts）。
+  // 差异只有一处：编辑态要 Alt 才跳（不与选中/拖拽冲突），预览态普通点击即跳。
+  // 20261013-chenweihua
+  const jump = resolveButtonLinkJump(
+    { type: props.node.type, props: props.node.props },
+    { readonly: props.readonly, altKey: event.altKey }
+  );
+  if (jump.open) {
+    if (jump.newTab) window.open(jump.url, '_blank', 'noopener,noreferrer');
+    else window.location.assign(jump.url);
+  }
   if (props.readonly) return;
   // 祖先锁定：事件穿透到父容器，本节点不抢选中。P1-T26-04。20260922-chenweihua
   if (props.selectBlocked) return;
@@ -2259,14 +2431,6 @@ function onPointerDown(event: PointerEvent) {
     return;
   }
   emit('select', props.node.id, event.shiftKey, event.ctrlKey || event.metaKey);
-  // 按钮带合法链接时 Alt+单击打开，不挡普通选中与拖拽。20260920-chenweihua
-  if (props.node.type !== 'button' || !event.altKey) return;
-  if (readBool(props.node.props?.disabled, false)) return;
-  const href = readHttpUrl(props.node.props?.href);
-  if (!href) return;
-  const newTab = readBool(props.node.props?.openInNewTab, true);
-  if (newTab) window.open(href, '_blank', 'noopener,noreferrer');
-  else window.location.assign(href);
 }
 
 /** 向上收集会裁子节点的祖先，供 clip-path。20260920-chenweihua */
@@ -3043,6 +3207,132 @@ function onListSubEnter(index: number) {
           <span class="studio-node__check-label">{{ label }}</span>
         </div>
       </div>
+      /* 20261013-chenweihua：预览态真 HTML 控件。 与下面的 div+span 假控件并存，互斥条件是 readonly。
+      真控件的价值不只是「能打字」：状态由浏览器管，JS 侧不再需要事件模拟 + 类名切换，
+      每次按键省掉一次响应式更新与重排，大页上这个差值最明显。 事件一律 stop 冒泡，否则会被节点的 onPointerDown
+      当成「点空白画布」而清掉选中态。 分支顺序即优先级：①勾选组 ②开关 ③其余取值类。 -->
+      <div v-else-if="isLiveCheck()" class="studio-node__check-group" :style="checkGroupStyle()">
+        <label
+          v-for="(label, index) in checkOptions()"
+          :key="index"
+          class="studio-node__check studio-node__check--live"
+        >
+          <input
+            class="studio-node__check-input"
+            :type="node.type === 'radio' ? 'radio' : 'checkbox'"
+            :name="node.type === 'radio' ? node.id : undefined"
+            :checked="checkLiveOn(index)"
+            :disabled="formDisabled() || formReadonly()"
+            @change="onLiveCheck(index)"
+            @pointerdown.stop
+            @click.stop
+          />
+          <span class="studio-node__check-label">{{ label }}</span>
+        </label>
+      </div>
+      <div v-else-if="isLiveSwitch()" class="studio-node__form studio-node__form--live">
+        <span v-if="formLabel()" class="studio-node__form-label">
+          {{ formLabel() }}
+          <i v-if="formRequired()" class="studio-node__form-req">*</i>
+        </span>
+        <input
+          class="studio-node__switch-live"
+          type="checkbox"
+          role="switch"
+          :checked="switchLiveOn()"
+          :disabled="formDisabled() || formReadonly()"
+          @change="onLiveSwitch"
+          @pointerdown.stop
+          @click.stop
+        />
+      </div>
+      <div v-else-if="isLiveValueControl()" class="studio-node__form studio-node__form--live">
+        <span v-if="formLabel()" class="studio-node__form-label">
+          {{ formLabel() }}
+          <i v-if="formRequired()" class="studio-node__form-req">*</i>
+        </span>
+        <textarea
+          v-if="node.type === 'textarea'"
+          class="studio-node__live-control is-textarea"
+          :style="formControlStyle()"
+          :value="liveValue()"
+          :placeholder="livePlaceholder()"
+          :readonly="formReadonly()"
+          :disabled="formDisabled()"
+          :maxlength="readMaxLength(node.props?.maxLength) || undefined"
+          @input="onLiveInput"
+          @pointerdown.stop
+          @click.stop
+        />
+        <select
+          v-else-if="node.type === 'select'"
+          class="studio-node__live-control is-select"
+          :style="formControlStyle()"
+          :value="liveValue()"
+          :disabled="formDisabled()"
+          @change="onLiveSelect"
+          @pointerdown.stop
+          @click.stop
+        >
+          <option value="" disabled>{{ livePlaceholder() }}</option>
+          <option v-for="(opt, oi) in liveOptions()" :key="oi" :value="opt">{{ opt }}</option>
+        </select>
+        <input
+          v-else-if="node.type === 'slider'"
+          class="studio-node__live-control is-slider"
+          type="range"
+          :style="formControlStyle()"
+          :min="liveRange().min"
+          :max="liveRange().max"
+          :step="liveRange().step"
+          :value="liveRangeValue()"
+          :disabled="formDisabled()"
+          @input="onLiveInput"
+          @pointerdown.stop
+          @click.stop
+        />
+        <input
+          v-else-if="node.type === 'date'"
+          class="studio-node__live-control"
+          type="date"
+          :style="formControlStyle()"
+          :value="liveValue()"
+          :disabled="formDisabled()"
+          @input="onLiveInput"
+          @change="onLiveInput"
+          @pointerdown.stop
+          @click.stop
+        />
+        <input
+          v-else-if="node.type === 'rate'"
+          class="studio-node__live-control is-rate"
+          type="range"
+          :style="formControlStyle()"
+          :min="liveRange().min || 1"
+          :max="liveRange().max || 5"
+          :step="1"
+          :value="liveRateValue()"
+          :disabled="formDisabled()"
+          @input="onLiveInput"
+          @pointerdown.stop
+          @click.stop
+        />
+        <input
+          v-else
+          class="studio-node__live-control"
+          :type="liveInputType()"
+          :style="formControlStyle()"
+          :value="liveValue()"
+          :placeholder="livePlaceholder()"
+          :readonly="formReadonly()"
+          :disabled="formDisabled()"
+          :maxlength="node.type === 'textarea' ? undefined : readMaxLength(node.props?.maxLength) || undefined"
+          @input="onLiveInput"
+          @pointerdown.stop
+          @click.stop
+        />
+        <span v-if="formCounter()" class="studio-node__form-counter">{{ liveCounter() }}</span>
+      </div>
       <div
         v-else-if="node.type === 'input' || node.type === 'textarea' || node.type === 'select'"
         class="studio-node__form"
@@ -3400,8 +3690,16 @@ function onListSubEnter(index: number) {
         :config="bizConfig"
         :width="node.width"
         :height="node.height"
-        :interactive="!readonly"
+        :interactive="!!readonly"
       />
+      <!--
+        20261013-chenweihua：interactive 的语义是「是否预览态」，不是「是否可编辑」。
+        LoginPageViewer.vue:19 的注释与 LoginPageViewer.vue:80
+        `pointerEvents: props.interactive ? 'auto' : 'none'` 都以此为准：
+        编辑态 false（表单不抢指针、不打验证码/租户接口），预览态 true。
+        原先这里传 `!readonly`，预览态拿到 false，整棵业务容器子树被 pointer-events:none 掐死，
+        表现为「预览里连真表单组件也点不动」。
+      -->
       <span
         v-if="
           (textContent() || buttonIsLoading() || buttonIconClass()) &&

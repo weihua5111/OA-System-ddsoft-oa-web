@@ -7973,3 +7973,116 @@ button.studio-dropdown__item {
 .n-select-menu {
   z-index: 13000 !important;
 }
+
+/* ============================================================
+   预览态真 HTML 控件（20261013-chenweihua）
+   与 .studio-node__form-control（div+span 假控件）并存，互斥条件是 readonly。
+   视觉口径对齐假控件：同样的 border/radius/padding，字号由 formControlStyle() 内联给。
+   ============================================================ */
+
+.studio-node__form--live {
+  /* 必须覆盖 .studio-node__form 的 pointer-events:none —— 那条是假控件时代
+     为「不让表单抢走画布指针」设的，接真控件后不覆盖就等于控件全部点不动。
+     position:relative 是给 select 的自定义箭头做定位基准。 */
+  position: relative;
+  pointer-events: auto;
+  cursor: default;
+}
+
+.studio-node__live-control {
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  /* 不写 font-family：继承画布字体，否则真控件会掉到浏览器默认字体，与假控件视觉不一致 */
+  background: transparent;
+  outline: none;
+  resize: none;
+}
+
+.studio-node__live-control:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* select 用 appearance:none 去掉原生箭头，箭头由下面这个伪元素画，与假控件一致 */
+.studio-node__live-control.is-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 20px;
+  cursor: pointer;
+}
+
+.studio-node__form--live:has(.is-select)::after {
+  position: absolute;
+  right: 8px;
+  width: 0;
+  height: 0;
+  border: 4px solid transparent;
+  border-top-color: currentcolor;
+  opacity: 0.55;
+  pointer-events: none;
+  content: '';
+}
+
+.studio-node__live-control.is-textarea {
+  overflow: auto;
+  line-height: 1.5;
+}
+
+.studio-node__live-control.is-slider,
+.studio-node__live-control.is-rate {
+  height: 4px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.studio-node__live-control.is-slider::-webkit-slider-thumb,
+.studio-node__live-control.is-rate::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  background: #2563eb;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.studio-node__live-control.is-slider::-moz-range-thumb,
+.studio-node__live-control.is-rate::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: #2563eb;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* 勾选/单选：保留假控件的排布（label + 文本），只把 mark 换成真 input */
+.studio-node__check--live {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  /* 同上：覆盖 .studio-node__check-group 的 pointer-events:none */
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.studio-node__check-input {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.studio-node__switch-live {
+  flex: none;
+  width: 32px;
+  height: 18px;
+  cursor: pointer;
+}

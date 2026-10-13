@@ -17,13 +17,21 @@ import type { NodeRuntimeOverride } from '../event/actions';
 import { readBool, readSingleLine } from '../specific/read';
 
 /** 预览态可交互控件的种类。 */
-export type FormControlKind = 'input' | 'textarea' | 'select' | 'checkbox' | 'switch' | 'date' | 'rate' | 'slider';
+export type FormControlKind =
+  'input' | 'textarea' | 'select' | 'checkbox' | 'radio' | 'switch' | 'date' | 'rate' | 'slider';
 
 export interface FormControlSpec {
   kind: FormControlKind;
   /** 预览态渲染用的真实 HTML 标签。 */
   tag: 'input' | 'textarea' | 'select';
-  valueType: 'string' | 'boolean';
+  /**
+   * 运行时值的存储口径：
+   * - `text`：字符串存text（input/textarea/select/date/slider/rate）
+   * - `boolean`：布尔存 checked（checkbox/switch）
+   * - `index`：字符串索引存 text（radio —— 一个节点代表一组单选项，
+   *   要表达的是「第几项选中」，与单个布尔不是一回事）
+   */
+  valueType: 'text' | 'boolean' | 'index';
 }
 
 /**
@@ -31,14 +39,16 @@ export interface FormControlSpec {
  * 编辑态与预览态读同一份声明 —— 这是「不让两套模板漂移」的唯一依据。
  */
 export const FORM_CONTROL_SPECS: Record<FormControlKind, FormControlSpec> = {
-  input: { kind: 'input', tag: 'input', valueType: 'string' },
-  textarea: { kind: 'textarea', tag: 'textarea', valueType: 'string' },
-  select: { kind: 'select', tag: 'select', valueType: 'string' },
+  input: { kind: 'input', tag: 'input', valueType: 'text' },
+  textarea: { kind: 'textarea', tag: 'textarea', valueType: 'text' },
+  select: { kind: 'select', tag: 'select', valueType: 'text' },
   checkbox: { kind: 'checkbox', tag: 'input', valueType: 'boolean' },
+  // radio 一个节点承载一组选项，用索引表达选中项，不能退化成布尔。
+  radio: { kind: 'radio', tag: 'input', valueType: 'index' },
   switch: { kind: 'switch', tag: 'input', valueType: 'boolean' },
-  date: { kind: 'date', tag: 'input', valueType: 'string' },
-  rate: { kind: 'rate', tag: 'input', valueType: 'string' },
-  slider: { kind: 'slider', tag: 'input', valueType: 'string' }
+  date: { kind: 'date', tag: 'input', valueType: 'text' },
+  rate: { kind: 'rate', tag: 'input', valueType: 'text' },
+  slider: { kind: 'slider', tag: 'input', valueType: 'text' }
 };
 
 export const CONTROL_KINDS = Object.keys(FORM_CONTROL_SPECS) as FormControlKind[];
@@ -48,6 +58,7 @@ const KIND_BY_NODE_TYPE: Record<string, FormControlKind> = {
   textarea: 'textarea',
   select: 'select',
   checkbox: 'checkbox',
+  radio: 'radio',
   switch: 'switch',
   date: 'date',
   rate: 'rate',
@@ -130,19 +141,15 @@ export function buildRuntimeTextPatch(
     if (current?.checked === next) return null;
     return { checked: next };
   }
+  // index 与 text 同走text 字段：radio 存的是「第几项」，其余控件存的是用户输入。
+  // 两者共用字段是有意的 —— 同一个节点不会同时是 radio 又是输入框。
   // 多行文本不钳制：textarea 的换行是内容的一部分，单行钳制会吃掉它。
   const next = typeof value === 'string' ? value : String(value);
   if (current?.text === next) return null;
   return { text: next };
 }
 
-export type LinkOpenMode = 'blank' | 'modal';
-
-/**
- * 链接打开策略：**默认新标签**，与真实网页 `<a target="_blank">` 一致。
- * 非法 mode 回落 blank —— 预览态不该因为一个脏配置意外弹出 iframe 模态框。
- */
-export function openLinkTargetMode(link: Record<string, unknown> | undefined | null): LinkOpenMode {
-  const mode = readSingleLine(link?.mode, '');
-  return mode === 'modal' ? 'modal' : 'blank';
-}
+// 链接打开策略不在本模块：core/elementLink.ts 已有 ElementLink.openType
+// （modal/blank）+ resolveLinkTarget 全套解析与尺寸档位，重复实现必然两处漂移。
+// 预览端的默认打开方式属于「默认配置」问题，应改 ELEMENT_LINK_DEFAULT.openType，
+// 而不是在这里另开一套判定。
