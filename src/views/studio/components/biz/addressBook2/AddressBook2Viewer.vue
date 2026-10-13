@@ -12,6 +12,7 @@
 import { computed, ref } from 'vue';
 import PanelHeader from '../shared/PanelHeader.vue';
 import Avatar from '../shared/Avatar.vue';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface Contact {
   id: string;
@@ -57,7 +58,7 @@ const defaultContacts: Contact[] = [
 const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'.split('');
 
 const title = computed(() => props.config?.title || '通讯录');
-const contacts = computed(() => props.config?.contacts || defaultContacts);
+const contacts = computed(() => resolveBizList<Contact>(props.config, 'contacts', { mock: defaultContacts }));
 const searchText = ref('');
 
 /** 纯函数：按首字母分组，支持搜索过滤 */

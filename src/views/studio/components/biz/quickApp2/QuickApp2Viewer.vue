@@ -9,6 +9,7 @@
  * 快捷应用2：分类Tab + 宫格 + 搜索
  */
 import { computed, ref } from 'vue';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface AppItem {
   id: string;
@@ -64,8 +65,10 @@ const defaultApps: AppItem[] = [
 const searchText = ref('');
 const activeTab = ref('0');
 
-const categories = computed(() => props.config?.categories || defaultCategories);
-const appList = computed(() => props.config?.appList || defaultApps);
+const categories = computed(() =>
+  resolveBizList<CategoryItem>(props.config, 'categories', { mock: defaultCategories })
+);
+const appList = computed(() => resolveBizList<AppItem>(props.config, 'appList', { mock: defaultApps }));
 
 const filteredApps = computed(() => {
   let result = appList.value;

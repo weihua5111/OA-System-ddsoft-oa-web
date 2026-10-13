@@ -9,6 +9,7 @@
  * 流程中心：Tab 任务列表 + 统计
  */
 import { computed, ref } from 'vue';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface TaskItem {
   id: number;
@@ -86,10 +87,10 @@ const defaultStats = [
 ];
 
 const activeTab = ref('todo');
-const todoList = computed(() => props.config?.todoList || defaultTodo);
-const doneList = computed(() => props.config?.doneList || defaultDone);
-const myList = computed(() => props.config?.myList || defaultMy);
-const stats = computed(() => props.config?.stats || defaultStats);
+const todoList = computed(() => resolveBizList<TaskItem>(props.config, 'todoList', { mock: defaultTodo }));
+const doneList = computed(() => resolveBizList<TaskItem>(props.config, 'doneList', { mock: defaultDone }));
+const myList = computed(() => resolveBizList<TaskItem>(props.config, 'myList', { mock: defaultMy }));
+const stats = computed(() => resolveBizList(props.config, 'stats', { mock: defaultStats }));
 
 const title = computed(() => props.config?.title || '流程中心');
 const rootStyle = computed(() => ({

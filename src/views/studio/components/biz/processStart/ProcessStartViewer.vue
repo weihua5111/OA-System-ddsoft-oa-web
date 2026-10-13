@@ -10,6 +10,7 @@
  */
 import { computed, ref } from 'vue';
 import type { MoreAction } from '../shared/PanelHeader.vue';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface ProcessItem {
   id: number;
@@ -86,7 +87,7 @@ const treeData: TreeCategory[] = [
 ];
 
 const searchText = ref('');
-const processes = computed(() => props.config?.processes || defaultProcesses);
+const processes = computed(() => resolveBizList<ProcessItem>(props.config, 'processes', { mock: defaultProcesses }));
 const title = computed(() => props.config?.title || '发起流程');
 const more = computed(() => props.config?.more || { enabled: false });
 const rootStyle = computed(() => ({

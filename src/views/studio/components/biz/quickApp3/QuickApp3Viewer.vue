@@ -9,6 +9,7 @@
  * 快捷应用3：列表式 + 管理弹窗
  */
 import { computed, ref } from 'vue';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface AppItem {
   id: string;
@@ -40,7 +41,7 @@ const defaultApps: AppItem[] = [
   { id: '6', name: '视频会议', bgColor: '#9c27b0', desc: '远程视频会议' }
 ];
 
-const appList = computed(() => props.config?.appList || defaultApps);
+const appList = computed(() => resolveBizList<AppItem>(props.config, 'appList', { mock: defaultApps }));
 const showManage = ref(false);
 
 const rootStyle = computed(() => ({

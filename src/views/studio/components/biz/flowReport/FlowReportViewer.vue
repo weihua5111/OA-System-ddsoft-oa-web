@@ -9,6 +9,7 @@
  * 流程统计：统计卡 + 条形图 + 部门分布
  */
 import { computed, ref } from 'vue';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface StatItem {
   label: string;
@@ -57,9 +58,9 @@ const defaultPie = [
 ];
 
 const timeRange = ref('month');
-const stats = computed(() => props.config?.stats || defaultStats);
-const barData = computed(() => props.config?.barData || defaultBar);
-const pieData = computed(() => props.config?.pieData || defaultPie);
+const stats = computed(() => resolveBizList<StatItem>(props.config, 'stats', { mock: defaultStats }));
+const barData = computed(() => resolveBizList(props.config, 'barData', { mock: defaultBar }));
+const pieData = computed(() => resolveBizList(props.config, 'pieData', { mock: defaultPie }));
 const colors = ['#1890ff', '#52c41a', '#faad14', '#f5222d', '#722ed1', '#13c2c2'];
 const title = computed(() => props.config?.title || '流程统计');
 const rootStyle = computed(() => ({

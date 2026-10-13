@@ -12,6 +12,7 @@
 import { computed } from 'vue';
 import PanelHeader from '../shared/PanelHeader.vue';
 import type { MoreAction } from '../shared/PanelHeader.vue';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface Notice {
   id: number;
@@ -101,7 +102,7 @@ function handleClick(_notice: Notice) {
   /* 预留：点击查看公告详情 */
 }
 
-const notices = computed(() => props.config?.notices || defaultNotices);
+const notices = computed(() => resolveBizList<Notice>(props.config, 'notices', { mock: defaultNotices }));
 const title = computed(() => props.config?.title || '公司公告');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,

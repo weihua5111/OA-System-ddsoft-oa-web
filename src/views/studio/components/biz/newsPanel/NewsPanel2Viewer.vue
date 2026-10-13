@@ -12,6 +12,7 @@
 import { computed, ref } from 'vue';
 import PanelHeader from '../shared/PanelHeader.vue';
 import type { MoreAction } from '../shared/PanelHeader.vue';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface HotNews {
   id: number;
@@ -65,8 +66,8 @@ const defaultTags: HotTag[] = [
 ];
 
 const timeRange = ref('week');
-const hotNews = computed(() => props.config?.hotNews || defaultNews);
-const hotTags = computed(() => props.config?.hotTags || defaultTags);
+const hotNews = computed(() => resolveBizList<HotNews>(props.config, 'hotNews', { mock: defaultNews }));
+const hotTags = computed(() => resolveBizList<HotTag>(props.config, 'hotTags', { mock: defaultTags }));
 const title = computed(() => props.config?.title || '热点新闻排行');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,

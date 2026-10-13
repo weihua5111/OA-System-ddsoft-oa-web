@@ -12,6 +12,7 @@
 import { computed, ref } from 'vue';
 import PanelHeader from '../shared/PanelHeader.vue';
 import type { MoreAction } from '../shared/PanelHeader.vue';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface Message {
   id: number;
@@ -118,13 +119,13 @@ const defaultRemind: Message[] = [
 const activeTab = ref('todo');
 // 20261006-chenweihua：组件数据仅取 config 做初始快照，交互改动在本地 ref 进行
 function initTodoMessages(): Message[] {
-  return props.config?.todoMessages || defaultTodo;
+  return resolveBizList<Message>(props.config, 'todoMessages', { mock: defaultTodo });
 }
 function initNoticeMessages(): Message[] {
-  return props.config?.noticeMessages || defaultNotice;
+  return resolveBizList<Message>(props.config, 'noticeMessages', { mock: defaultNotice });
 }
 function initRemindMessages(): Message[] {
-  return props.config?.remindMessages || defaultRemind;
+  return resolveBizList<Message>(props.config, 'remindMessages', { mock: defaultRemind });
 }
 const todoMessages = ref(initTodoMessages());
 const noticeMessages = ref(initNoticeMessages());

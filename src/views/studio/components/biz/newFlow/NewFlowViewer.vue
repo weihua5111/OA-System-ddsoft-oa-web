@@ -12,6 +12,7 @@
 import { computed, ref } from 'vue';
 import PanelHeader from '../shared/PanelHeader.vue';
 import type { MoreAction } from '../shared/PanelHeader.vue';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface CommonFlow {
   id: number;
@@ -129,13 +130,13 @@ const keyword = ref('');
 const activeCategory = ref(1);
 // 20261006-chenweihua：组件数据仅取 config 做初始快照，交互改动在本地 ref 进行
 function initCommonFlows(): CommonFlow[] {
-  return props.config?.commonFlows || defaultCommon;
+  return resolveBizList<CommonFlow>(props.config, 'commonFlows', { mock: defaultCommon });
 }
 function initCategoryFlows(): CategoryFlow[] {
-  return props.config?.categoryFlows || defaultCategoryFlows;
+  return resolveBizList<CategoryFlow>(props.config, 'categoryFlows', { mock: defaultCategoryFlows });
 }
 function initCategories(): Category[] {
-  return props.config?.categories || defaultCategories;
+  return resolveBizList<Category>(props.config, 'categories', { mock: defaultCategories });
 }
 const commonFlows = ref(initCommonFlows());
 const categoryFlows = ref(initCategoryFlows());

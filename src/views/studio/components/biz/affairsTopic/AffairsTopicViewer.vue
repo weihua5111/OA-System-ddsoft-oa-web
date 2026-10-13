@@ -10,6 +10,7 @@
  */
 import { computed } from 'vue';
 import PanelHeader, { type MoreAction } from '../shared/PanelHeader.vue';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface Topic {
   id: number;
@@ -48,7 +49,7 @@ const defaultTopics: Topic[] = [
 ];
 
 const title = computed(() => props.config?.title || '办事专题');
-const topics = computed(() => props.config?.topics || defaultTopics);
+const topics = computed(() => resolveBizList<Topic>(props.config, 'topics', { mock: defaultTopics }));
 
 /**
  * 2026-10-10 chenweihua：改为响应式读builtinMore。

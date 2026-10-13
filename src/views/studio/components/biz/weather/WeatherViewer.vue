@@ -10,6 +10,7 @@
  */
 import { computed } from 'vue';
 import PanelHeader, { type MoreAction } from '../shared/PanelHeader.vue';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface WeatherConfig {
   title?: string;
@@ -75,7 +76,7 @@ const defaultForecast = [
 const title = computed(() => props.config?.title || '天气预报');
 const location = computed(() => props.config?.location || '北京市');
 const current = computed(() => ({ ...defaultCurrent, ...props.config?.current }));
-const forecast = computed(() => props.config?.forecast || defaultForecast);
+const forecast = computed(() => resolveBizList(props.config, 'forecast', { mock: defaultForecast }));
 const tips = computed(() => props.config?.tips || '今日天气晴朗，适合户外活动');
 
 const rootStyle = computed(() => ({

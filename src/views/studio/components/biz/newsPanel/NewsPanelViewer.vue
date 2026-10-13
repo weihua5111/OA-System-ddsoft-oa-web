@@ -12,6 +12,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import PanelHeader from '../shared/PanelHeader.vue';
 import type { MoreAction } from '../shared/PanelHeader.vue';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface Banner {
   id: number;
@@ -114,8 +115,8 @@ const defaultNews: News[] = [
 ];
 
 const index = ref(0);
-const banners = computed(() => props.config?.banners || defaultBanners);
-const newsList = computed(() => props.config?.newsList || defaultNews);
+const banners = computed(() => resolveBizList<Banner>(props.config, 'banners', { mock: defaultBanners }));
+const newsList = computed(() => resolveBizList<News>(props.config, 'newsList', { mock: defaultNews }));
 const autoPlayMs = computed(() => props.config?.autoPlayMs ?? 5000);
 const title = computed(() => props.config?.title || '新闻资讯');
 const rootStyle = computed(() => ({

@@ -12,6 +12,7 @@
 import { computed, ref } from 'vue';
 import PanelHeader, { type MoreAction } from '../shared/PanelHeader.vue';
 import Avatar from '../shared/Avatar.vue';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface Reply {
   id: number;
@@ -84,7 +85,7 @@ const defaultComments: Comment[] = [
 ];
 
 const title = computed(() => props.config?.title || '评论互动');
-const comments = computed(() => props.config?.comments || defaultComments);
+const comments = computed(() => resolveBizList<Comment>(props.config, 'comments', { mock: defaultComments }));
 // 2026-10-10 chenweihua：同workGroup，默认不显示「评论」入口（开关必须能关掉按钮）
 const more = computed<MoreAction>(() => props.config?.builtinMore || { enabled: false, text: '评论' });
 

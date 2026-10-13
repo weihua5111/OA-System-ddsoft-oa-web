@@ -10,6 +10,7 @@
  */
 import { computed, reactive, ref } from 'vue';
 import Avatar from '../shared/Avatar.vue';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface Contact {
   id: string;
@@ -84,9 +85,11 @@ const activeTab = ref('org');
 const searchText = ref('');
 const deptExpanded = reactive<Record<string, boolean>>({ '1': true });
 
-const orgTree = computed(() => props.config?.orgTree || defaultOrg);
-const externalContacts = computed(() => props.config?.externalContacts || defaultExternal);
-const groups = computed(() => props.config?.groups || defaultGroups);
+const orgTree = computed(() => resolveBizList<DeptNode>(props.config, 'orgTree', { mock: defaultOrg }));
+const externalContacts = computed(() =>
+  resolveBizList<Contact>(props.config, 'externalContacts', { mock: defaultExternal })
+);
+const groups = computed(() => resolveBizList<Group>(props.config, 'groups', { mock: defaultGroups }));
 
 const rootStyle = computed(() => ({
   width: `${props.width}px`,

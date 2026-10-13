@@ -12,6 +12,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import PanelHeader from '../shared/PanelHeader.vue';
 import type { MoreAction } from '../shared/PanelHeader.vue';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface TopNotice {
   id: number;
@@ -127,8 +128,8 @@ const openId = ref<number | null>(1);
 const activeFilter = ref('all');
 const downloadLogs = ref<string[]>([]);
 
-const banners = computed(() => props.config?.topNotices || defaultBanners);
-const notices = computed(() => props.config?.notices || defaultNotices);
+const banners = computed(() => resolveBizList<TopNotice>(props.config, 'topNotices', { mock: defaultBanners }));
+const notices = computed(() => resolveBizList<Notice>(props.config, 'notices', { mock: defaultNotices }));
 const autoPlayMs = computed(() => props.config?.autoPlayMs ?? 6000);
 const title = computed(() => props.config?.title || '公告中心');
 const rootStyle = computed(() => ({
