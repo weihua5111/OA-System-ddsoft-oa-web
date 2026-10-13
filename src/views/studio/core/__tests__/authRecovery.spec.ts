@@ -89,6 +89,36 @@ describe('isAuthExpiredError', () => {
       expect(isAuthExpiredError(undefined)).toBe(false);
     });
   });
+
+  /**
+   * 以下响应体是 20261013 用 curl 直接打后端实测抓到的**原文**，不是推测。
+   * 锁死它们的目的：判据必须只对「登录态」敏感，对「业务失败」免疫 ——
+   * 认错了就会出现两种典型事故：
+   *   ① 把乐观锁冲突说成「请重新登录」，用户跑去重登，冲突原封不动还在；
+   *   ② 把真实可救的业务失败说成「登录态已失效」，用户被赶去登录页丢编辑。
+   *
+   * 实测记录（valid token，PUT /studio/page）：
+   *   正常保存 → {"code":200,"data":"6","msg":"操作成功"}
+   *   同版本重放 → {"code":500,"data":null,"msg":"该页面已被其他会话修改，请刷新后重试"}
+   *   无令牌   → HTTP 401（无业务体）
+   */
+  describe('实测真实响应（curl 打后端抓取）', () => {
+    it('乐观锁冲突的真实报文 → 不得判成登录态失效', () => {
+      expect(
+        isAuthExpiredError({
+          response: { status: 200, data: { code: 500, data: null, msg: '该页面已被其他会话修改，请刷新后重试' } }
+        })
+      ).toBe(false);
+    });
+
+    it('乐观锁冲突被 flatRequest 重抛成裸错误 → 同样不得判成登录态失效', () => {
+      expect(isAuthExpiredError({ msg: '该页面已被其他会话修改，请刷新后重试' })).toBe(false);
+    });
+
+    it('无令牌的纯 HTTP 401（无业务体）→ 必须判成登录态失效', () => {
+      expect(isAuthExpiredError({ response: { status: 401 } })).toBe(true);
+    });
+  });
 });
 
 describe('recoverAuthForSave', () => {
