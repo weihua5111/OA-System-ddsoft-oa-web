@@ -8,7 +8,14 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Icon } from '@iconify/vue';
 import { fetchCarouselById } from '@/service/api/carousel';
 import { useAuthStore } from '@/store/modules/auth';
-import { type WorkbenchCategory, materialList, quickAppList, todoList, workbenchCategories } from '../data';
+import {
+  type TodoOrigin,
+  type WorkbenchCategory,
+  materialList,
+  quickAppList,
+  todoList,
+  workbenchCategories
+} from '../data';
 import { type WeatherMeta, fetchWeatherMeta, formatToday } from '../utils/weather';
 import WecomIcon from './WecomIcon.vue';
 // 20260819-工作台设置：读取各卡片显示开关，控制本页面区块的渲染
@@ -103,31 +110,6 @@ const calMonth = computed(() => calDate.value.getMonth());
 
 const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
 
-const calendarGrid = computed(() => {
-  const year = calYear.value;
-  const month = calMonth.value;
-  const firstDay = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const today = new Date();
-  const todayStr = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
-  const rows: { day: number; isToday: boolean; hasEvent: boolean }[][] = [];
-  let week: { day: number; isToday: boolean; hasEvent: boolean }[] = [];
-  for (let i = 0; i < firstDay; i++) week.push({ day: 0, isToday: false, hasEvent: false });
-  for (let d = 1; d <= daysInMonth; d++) {
-    const ds = `${year}-${month}-${d}`;
-    week.push({ day: d, isToday: ds === todayStr, hasEvent: calEvents.some(e => e.day === d) });
-    if (week.length === 7) {
-      rows.push(week);
-      week = [];
-    }
-  }
-  if (week.length) {
-    while (week.length < 7) week.push({ day: 0, isToday: false, hasEvent: false });
-    rows.push(week);
-  }
-  return rows;
-});
-
 interface CalEvent {
   day: number;
   title: string;
@@ -141,17 +123,73 @@ const calEvents: CalEvent[] = [
   { day: 12, title: '项目复盘', time: '09:30-11:00', color: '#8B5CF6' },
   { day: 15, title: '客户拜访', time: '14:00-15:30', color: '#EF4444' }
 ];
-const selectedDay = ref(new Date().getDate());
-const selectedDayEvents = computed(() => {
-  if (calMonth.value !== new Date().getMonth() || calYear.value !== new Date().getFullYear()) {
-    return calEvents.filter(e => e.day === selectedDay.value);
-  }
-  return calEvents.filter(e => e.day === selectedDay.value);
-});
 
-/* ── 日历筛选 ── */
+/* ── 日历筛选（全部 / 本月 / 本周 / 今天）：控制日历格上的事项圆点 ── */
 type CalendarFilter = 'all' | 'month' | 'week' | 'today';
 const calendarFilter = ref<CalendarFilter>('all');
+const calendarFilterTabs: { key: CalendarFilter; label: string }[] = [
+  { key: 'all', label: '全部' },
+  { key: 'month', label: '本月' },
+  { key: 'week', label: '本周' },
+  { key: 'today', label: '今天' }
+];
+
+/** 当前月份的天数（用于「本月」筛选时剔除越界日程） */
+const calDaysInMonth = computed(() => new Date(calYear.value, calMonth.value + 1, 0).getDate());
+
+/** 按日历筛选条件过滤日程；日历格上的圆点据此显示 */
+const filteredCalEvents = computed(() => {
+  const today = new Date();
+  const todayDay = today.getDate();
+  const todayMonth = today.getMonth();
+  const todayYear = today.getFullYear();
+  const todayWeekday = today.getDay() || 7; // 转为1-7（周一到周日）
+
+  // 计算本周的开始日期
+  const weekStart = new Date(today);
+  weekStart.setDate(todayDay - todayWeekday + 1);
+
+  switch (calendarFilter.value) {
+    case 'today':
+      return calEvents.filter(e => e.day === todayDay);
+    case 'week':
+      return calEvents.filter(e => {
+        const eventDate = new Date(todayYear, todayMonth, e.day);
+        return eventDate >= weekStart && eventDate <= today;
+      });
+    case 'month':
+      return calEvents.filter(e => e.day <= calDaysInMonth.value);
+    default:
+      return calEvents;
+  }
+});
+
+const calendarGrid = computed(() => {
+  const year = calYear.value;
+  const month = calMonth.value;
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
+  const rows: { day: number; isToday: boolean; hasEvent: boolean }[][] = [];
+  let week: { day: number; isToday: boolean; hasEvent: boolean }[] = [];
+  for (let i = 0; i < firstDay; i++) week.push({ day: 0, isToday: false, hasEvent: false });
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = `${year}-${month}-${d}`;
+    week.push({ day: d, isToday: ds === todayStr, hasEvent: filteredCalEvents.value.some(e => e.day === d) });
+    if (week.length === 7) {
+      rows.push(week);
+      week = [];
+    }
+  }
+  if (week.length) {
+    while (week.length < 7) week.push({ day: 0, isToday: false, hasEvent: false });
+    rows.push(week);
+  }
+  return rows;
+});
+
+const selectedDay = ref(new Date().getDate());
 
 /* ── 待办分类 ── */
 type TodoReadFilter = 'todo' | 'read' | 'notify'; // 一级：待办 / 待阅 / 通知
@@ -222,33 +260,62 @@ const filteredByRead = computed(() => {
 /* 再按 数据源 过滤（复用 sourceFilterRule，保证与筛选 tab 计数一致） */
 const filteredTodoList = computed(() => sourceFilterRule(todoFilter.value, filteredByRead.value));
 
-const filteredCalEvents = computed(() => {
-  const today = new Date();
-  const todayDay = today.getDate();
-  const todayMonth = today.getMonth();
-  const todayYear = today.getFullYear();
-  const todayWeekday = today.getDay() || 7; // 转为1-7（周一到周日）
+/* ──────────── 待办占比饼图（日历卡片下方）：我新建 / 我办理 / 抄送我的 ──────────── */
 
-  // 计算本周的开始日期
-  const weekStart = new Date(today);
-  weekStart.setDate(todayDay - todayWeekday + 1);
+/** 三种归属维度的展示元数据（label + 配色，与设计稿一致） */
+const todoOriginMeta: Record<TodoOrigin, { label: string; color: string }> = {
+  created: { label: '我新建', color: '#07c160' },
+  handle: { label: '我办理', color: '#3B82F6' },
+  cc: { label: '抄送我的', color: '#F59E0B' }
+};
 
-  switch (calendarFilter.value) {
-    case 'today':
-      return calEvents.filter(e => e.day === todayDay);
-    case 'week':
-      return calEvents.filter(e => {
-        const eventDate = new Date(todayYear, todayMonth, e.day);
-        return eventDate >= weekStart && eventDate <= today;
-      });
-    case 'month':
-      return calEvents.filter(e => e.day <= daysInCurrentMonth.value);
-    default:
-      return calEvents;
-  }
+/** 图例与扇区的固定顺序 */
+const todoOriginOrder: TodoOrigin[] = ['created', 'handle', 'cc'];
+
+/** 缺省归属：历史数据没有 origin 字段时统一按「我办理」计 */
+function resolveTodoOrigin(item: { origin?: TodoOrigin }): TodoOrigin {
+  return item.origin ?? 'handle';
+}
+
+/**
+ * 饼图数据源：只跟随「数据源」筛选（全部/人事系统/ERP/财务），
+ * **不跟随**「待办/待阅/通知」—— 后者是列表维度的切换，而三类归属要同时可见才有比例意义
+ * （否则默认停在「待办」时，抄送类恒为 0，橙色扇区永远不出现）。
+ */
+const todoOriginPie = computed(() => {
+  const list = sourceFilterRule(todoFilter.value, todoList);
+  const total = list.length;
+  const items = todoOriginOrder.map(key => {
+    const value = list.filter(t => resolveTodoOrigin(t) === key).length;
+    const meta = todoOriginMeta[key];
+    return {
+      key,
+      label: meta.label,
+      color: meta.color,
+      value,
+      percent: total ? Math.round((value / total) * 1000) / 10 : 0
+    };
+  });
+  return { items, total };
 });
 
-const daysInCurrentMonth = computed(() => new Date(calYear.value, calMonth.value + 1, 0).getDate());
+/**
+ * 饼图背景：按占比累积分段生成 conic-gradient。
+ * 用 CSS 渐变而非 echarts —— 单卡小图无需引入实例/生命周期，且暗色主题下同样可读。
+ */
+const todoOriginPieBackground = computed(() => {
+  const { items, total } = todoOriginPie.value;
+  if (!total) return 'var(--fill-2)';
+  let acc = 0;
+  const stops = items
+    .filter(item => item.value > 0)
+    .map(item => {
+      const start = acc;
+      acc += (item.value / total) * 100;
+      return `${item.color} ${start.toFixed(2)}% ${acc.toFixed(2)}%`;
+    });
+  return `conic-gradient(from -90deg, ${stops.join(', ')})`;
+});
 
 function selectDay(day: number) {
   if (!day) return;
@@ -837,7 +904,7 @@ function materialNextPage() {
       <div class="workbench-cols">
         <div class="wb-col wb-col-main">
           <!-- 动态数据（统计卡片） -->
-          <div v-if="wbConfig.statCards" class="wb-card-slot">
+          <div v-if="wbConfig.statCards" class="wb-card-slot wb-slot-stat">
             <div class="stat-cards-row">
               <div class="stat-card-item">
                 <div class="stat-card-icon" style="background: #e3f2fd">
@@ -881,126 +948,140 @@ function materialNextPage() {
             </div>
           </div>
 
-          <!-- 待办数据 -->
-          <div v-if="wbConfig.todoCard" class="wb-card-slot">
-            <div class="main-card todo-card">
-              <div class="card-header">
-                <!-- 左侧：一级 tabs：待办 / 待阅 -->
-                <div class="todo-read-tabs">
-                  <button
-                    v-for="tab in todoReadTabs"
-                    :key="tab.key"
-                    class="todo-read-btn"
-                    :class="{ active: todoReadFilter === tab.key }"
-                    @click="todoReadFilter = tab.key"
-                  >
-                    {{ tab.label }}
-                    <span v-if="todoCountByRead[tab.key] > 0" class="todo-read-badge">
-                      {{ todoCountByRead[tab.key] }}
-                    </span>
-                  </button>
-                </div>
-                <!-- 右侧：二级 tabs：全部 / 人事系统 / ERP / 财务（靠右） -->
-                <div class="todo-filter-tabs">
-                  <button
-                    v-for="tab in todoFilterTabs"
-                    :key="tab.key"
-                    class="todo-tab-btn"
-                    :class="{ active: todoFilter === tab.key }"
-                    @click="todoFilter = tab.key"
-                  >
-                    {{ tab.label }}
-                    <span v-if="todoCountByFilter[tab.key] > 0" class="todo-tab-badge">
-                      {{ todoCountByFilter[tab.key] }}
-                    </span>
-                  </button>
-                </div>
-              </div>
-              <div class="todo-list">
-                <div v-for="item in filteredTodoList" :key="item.id" class="todo-item" :class="{ urgent: item.urgent }">
-                  <span class="todo-type-dot" :style="{ backgroundColor: todoTypeColors[item.type] }"></span>
-                  <span class="todo-title">{{ item.title }}</span>
-                  <span class="todo-from">{{ item.from }}</span>
-                  <span class="todo-time">{{ item.time }}</span>
-                  <span v-if="item.urgent" class="urgent-tag">紧急</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 日历事项 -->
-          <div v-if="wbConfig.calendarCard" class="wb-card-slot">
-            <div class="main-card calendar-card">
-              <div class="card-header">
-                <div class="cal-title-group">
-                  <h3 class="card-title">
-                    <WecomIcon name="calendar" :size="14" color="rgb(var(--primary-color))" />
-                    日历
-                  </h3>
-                  <div class="cal-nav">
-                    <button class="cal-nav-btn" @click="prevMonth">
-                      <WecomIcon name="chevron-left" :size="14" color="#999" />
-                    </button>
-                    <span class="cal-nav-label">{{ calYear }}年{{ calMonth + 1 }}月</span>
-                    <button class="cal-nav-btn" @click="nextMonth">
-                      <WecomIcon name="chevron-right" :size="14" color="#999" />
+          <!--
+            20261013-日历 + 待办合并卡片：
+            原来「待办数据」独立成卡、「日历事项」卡片右侧是「N日事项」面板，
+            现按设计稿合并为一张卡 —— 左栏是日历（标题/月份导航/筛选/网格/占比饼图），
+            右栏是待办（待办-待阅-通知 tabs、数据源 tabs、列表）。
+            设置页也只保留一个开关 `todoCalendarCard`（原 todoCard + calendarCard 已合并）。
+          -->
+          <div v-if="wbConfig.todoCalendarCard" class="wb-card-slot wb-slot-calendar">
+            <div class="main-card calendar-todo-card">
+              <div class="cal-todo-body">
+                <!-- 左栏：日历 + 占比饼图 -->
+                <div class="cal-side">
+                  <div class="cal-side-head">
+                    <h3 class="card-title">
+                      <WecomIcon name="calendar" :size="14" color="rgb(var(--primary-color))" />
+                      日历
+                    </h3>
+                    <div class="cal-nav">
+                      <button class="cal-nav-btn" title="上一月" @click="prevMonth">
+                        <WecomIcon name="chevron-left" :size="14" color="#999" />
+                      </button>
+                      <span class="cal-nav-label">{{ calYear }}年{{ calMonth + 1 }}月</span>
+                      <button class="cal-nav-btn" title="下一月" @click="nextMonth">
+                        <WecomIcon name="chevron-right" :size="14" color="#999" />
+                      </button>
+                    </div>
+                  </div>
+                  <div class="cal-filter-tabs">
+                    <button
+                      v-for="item in calendarFilterTabs"
+                      :key="item.key"
+                      class="cal-filter-btn"
+                      :class="{ active: calendarFilter === item.key }"
+                      @click="calendarFilter = item.key"
+                    >
+                      {{ item.label }}
                     </button>
                   </div>
-                </div>
-                <div class="cal-filter-tabs">
-                  <button
-                    v-for="item in [
-                      { key: 'all', label: '全部' },
-                      { key: 'month', label: '本月' },
-                      { key: 'week', label: '本周' },
-                      { key: 'today', label: '今天' }
-                    ]"
-                    :key="item.key"
-                    class="cal-filter-btn"
-                    :class="{ active: calendarFilter === item.key }"
-                    @click="calendarFilter = item.key as CalendarFilter"
-                  >
-                    {{ item.label }}
-                  </button>
-                </div>
-              </div>
-              <div class="cal-inner">
-                <div class="cal-grid">
-                  <div v-for="w in weekDays" :key="w" class="cal-weekday">{{ w }}</div>
-                  <template v-for="row in calendarGrid" :key="row[0].day + '_' + row[6].day">
-                    <div
-                      v-for="cell in row"
-                      :key="cell.day || Math.random()"
-                      class="cal-day"
-                      :class="{
-                        'cal-today': cell.isToday,
-                        'cal-has-event': cell.hasEvent,
-                        'cal-empty': !cell.day,
-                        'cal-selected': cell.day === selectedDay
-                      }"
-                      role="button"
-                      tabindex="0"
-                      @click="selectDay(cell.day)"
-                      @keydown.enter.prevent="$event.currentTarget?.click()"
-                      @keydown.space.prevent="$event.currentTarget?.click()"
-                    >
-                      <span v-if="cell.day" class="cal-day-num">{{ cell.day }}</span>
-                      <span v-if="cell.hasEvent" class="cal-dot"></span>
-                    </div>
-                  </template>
-                </div>
-                <div class="cal-events">
-                  <p class="cal-events-label">{{ selectedDay }}日事项</p>
-                  <template v-if="selectedDayEvents.length">
-                    <div v-for="e in selectedDayEvents" :key="e.title" class="cal-event-item">
-                      <span class="cal-event-dot" :style="{ backgroundColor: e.color }"></span>
-                      <div class="cal-event-info">
-                        <span class="cal-event-title">{{ e.title }}</span>
-                        <span class="cal-event-time">{{ e.time }}</span>
+                  <div class="cal-grid">
+                    <div v-for="w in weekDays" :key="w" class="cal-weekday">{{ w }}</div>
+                    <template v-for="row in calendarGrid" :key="row[0].day + '_' + row[6].day">
+                      <div
+                        v-for="cell in row"
+                        :key="cell.day || Math.random()"
+                        class="cal-day"
+                        :class="{
+                          'cal-today': cell.isToday,
+                          'cal-has-event': cell.hasEvent,
+                          'cal-empty': !cell.day,
+                          'cal-selected': cell.day === selectedDay
+                        }"
+                        role="button"
+                        tabindex="0"
+                        @click="selectDay(cell.day)"
+                        @keydown.enter.prevent="$event.currentTarget?.click()"
+                        @keydown.space.prevent="$event.currentTarget?.click()"
+                      >
+                        <span v-if="cell.day" class="cal-day-num">{{ cell.day }}</span>
+                        <span v-if="cell.hasEvent" class="cal-dot"></span>
                       </div>
+                    </template>
+                  </div>
+
+                  <!-- 待办占比：我新建 / 我办理 / 抄送我的 -->
+                  <div class="origin-chart">
+                    <div
+                      class="origin-chart-pie"
+                      :style="{ background: todoOriginPieBackground }"
+                      role="img"
+                      :aria-label="`待办占比：${todoOriginPie.items.map(i => `${i.label} ${i.value} 项`).join('，')}`"
+                    ></div>
+                    <div class="origin-chart-legend">
+                      <span
+                        v-for="item in todoOriginPie.items"
+                        :key="item.key"
+                        class="origin-legend-item"
+                        :title="`${item.label}：${item.value} 项（${item.percent}%）`"
+                      >
+                        <i class="origin-legend-dot" :style="{ backgroundColor: item.color }"></i>
+                        {{ item.label }}
+                      </span>
                     </div>
-                  </template>
-                  <p v-else class="cal-no-event">暂无安排</p>
+                  </div>
+                </div>
+
+                <!-- 右栏：待办（待办/待阅/通知 tabs + 数据源 tabs + 列表） -->
+                <div class="todo-panel">
+                  <div class="todo-panel-head">
+                    <!-- 一级 tabs：待办 / 待阅 / 通知（居左） -->
+                    <div class="todo-read-tabs">
+                      <button
+                        v-for="tab in todoReadTabs"
+                        :key="tab.key"
+                        class="todo-read-btn"
+                        :class="{ active: todoReadFilter === tab.key }"
+                        @click="todoReadFilter = tab.key"
+                      >
+                        {{ tab.label }}
+                        <span v-if="todoCountByRead[tab.key] > 0" class="todo-read-badge">
+                          {{ todoCountByRead[tab.key] }}
+                        </span>
+                      </button>
+                    </div>
+                    <!-- 二级 tabs：全部 / 人事系统 / ERP / 财务（居右） -->
+                    <div class="todo-filter-tabs">
+                      <button
+                        v-for="tab in todoFilterTabs"
+                        :key="tab.key"
+                        class="todo-tab-btn"
+                        :class="{ active: todoFilter === tab.key }"
+                        @click="todoFilter = tab.key"
+                      >
+                        {{ tab.label }}
+                        <span v-if="todoCountByFilter[tab.key] > 0" class="todo-tab-badge">
+                          {{ todoCountByFilter[tab.key] }}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="todo-list">
+                    <div
+                      v-for="item in filteredTodoList"
+                      :key="item.id"
+                      class="todo-item"
+                      :class="{ urgent: item.urgent }"
+                    >
+                      <span class="todo-type-dot" :style="{ backgroundColor: todoTypeColors[item.type] }"></span>
+                      <span class="todo-title">{{ item.title }}</span>
+                      <span class="todo-from">{{ item.from }}</span>
+                      <span class="todo-time">{{ item.time }}</span>
+                      <span v-if="item.urgent" class="urgent-tag">紧急</span>
+                    </div>
+                    <p v-if="!filteredTodoList.length" class="todo-empty">暂无待办事项</p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1009,7 +1090,7 @@ function materialNextPage() {
 
         <div class="wb-col wb-col-side">
           <!-- 信息栏目（通知公告，与 /service-hall 卡片一致，去掉「待办消息」tab） -->
-          <div v-if="wbConfig.noticeCard" class="wb-card-slot">
+          <div v-if="wbConfig.noticeCard" class="wb-card-slot wb-slot-notice">
             <div class="right-card notice-card" @mouseenter="stopNoticeCarousel" @mouseleave="startNoticeCarousel">
               <!-- 轮播图 -->
               <div class="sh-carousel">
@@ -1101,7 +1182,7 @@ function materialNextPage() {
           </div>
 
           <!-- 常用入口（受工作台设置-常用应用控制） -->
-          <div v-if="wbConfig.quickCard" class="wb-card-slot">
+          <div v-if="wbConfig.quickCard" class="wb-card-slot wb-slot-quick">
             <div class="right-card quick-card">
               <div class="card-header">
                 <h3 class="card-title">
@@ -1134,8 +1215,8 @@ function materialNextPage() {
         </div>
       </div>
 
-      <!-- ═══ 系统应用（按分类展示；受工作台设置-系统应用控制）整宽区块 ═══ -->
-      <div v-if="wbConfig.appSection" class="wb-card-slot">
+      <!-- ═══ 系统应用（按分类展示；受工作台设置-系统应用控制）位于「常用入口」左侧，与之等高 ═══ -->
+      <div v-if="wbConfig.appSection" class="wb-card-slot wb-slot-app">
         <div class="app-section">
           <div class="category-tabs">
             <button
@@ -1185,7 +1266,7 @@ function materialNextPage() {
       </div>
 
       <!-- ═══ 常用资料（列表/宫格双视图；受工作台设置-常用资料控制）整宽区块 ═══ -->
-      <div v-if="wbConfig.materialCard" class="wb-card-slot">
+      <div v-if="wbConfig.materialCard" class="wb-card-slot wb-slot-material">
         <div class="material-section">
           <div class="main-card material-card">
             <div class="card-header">
@@ -2008,47 +2089,64 @@ function materialNextPage() {
   margin: 0 4px;
 }
 
-/* ═══ 工作台主体：默认两栏静态布局（左：动态数据/待办/日历；右：信息栏目/常用入口） ═══ */
+/* ═══ 工作台主体：网格布局（20261013 由「左右两栏 flex」改为显式网格） ═══
+ * 需求：① 日历待办不再被拉伸得很高，与右侧「通知公告」等高；
+ *      ② 「系统应用」从整宽下移上来，放到「常用入口」左边，与之等高。
+ * 实现：.workbench-body 直接做 2 列网格；.workbench-cols / .wb-col 用 display:contents
+ *       「透传」掉自身盒子，让六张卡片成为网格的直接子项；
+ *       卡片位置用**显式 grid-area** 固定，而不是靠自动流 ——
+ *       否则某张卡被设置关掉（v-if）后，后面的卡会往上串行错位。
+ * 网格地图：
+ *   行1  [ 动态数据 ................ 整宽 ]
+ *   行2  [ 日历待办 ][ 通知公告 ]   ← stretch 等高
+ *   行3  [ 系统应用 ][ 常用入口 ]   ← stretch 等高
+ *   行4  [ 常用资料 ................ 整宽 ]
+ */
 .workbench-body {
   padding: 0 0 8px;
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
   gap: 16px;
-}
-/* 左右两栏：stretch 使两栏等高，从而两侧最下方一张卡片的下边处于同一条横线上 */
-.workbench-cols {
-  display: flex;
   align-items: stretch;
-  gap: 16px;
 }
+/* 两层包裹容器只做分组，不参与布局 */
+.workbench-cols,
 .wb-col {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
+  display: contents;
 }
-/* 左侧主列：弹性占满剩余宽度 */
-.wb-col-main {
-  flex: 1 1 0;
+/* 右侧固定列宽度：通知公告 / 常用入口，保证不被挤压 */
+.wb-slot-stat {
+  grid-area: 1 / 1 / 2 / -1;
 }
-/* 右侧固定列：信息栏目/常用入口固定宽度，保证不被挤压 */
-.wb-col-side {
-  flex: 0 0 380px;
+.wb-slot-calendar {
+  grid-area: 2 / 1 / 3 / 2;
 }
+.wb-slot-notice {
+  grid-area: 2 / 2 / 3 / 3;
+}
+.wb-slot-app {
+  grid-area: 3 / 1 / 4 / 2;
+}
+.wb-slot-quick {
+  grid-area: 3 / 2 / 4 / 3;
+}
+.wb-slot-material {
+  grid-area: 4 / 1 / 5 / -1;
+}
+/* 卡片槽位撑满所在网格单元，卡片本体再撑满槽位（保证同行卡片等高） */
 .wb-card-slot {
   min-width: 0;
-}
-/* 每栏最后一张卡片向下补齐剩余高度，使其下边与另一栏最后一张卡片下边对齐（如日历与常用入口底边对齐） */
-.wb-col > .wb-card-slot:last-child {
-  flex: 1 1 auto;
   display: flex;
 }
-.wb-col > .wb-card-slot:last-child > .main-card,
-.wb-col > .wb-card-slot:last-child > .right-card {
+.wb-card-slot > .main-card,
+.wb-card-slot > .right-card,
+.wb-card-slot > .app-section,
+.wb-card-slot > .material-section {
   flex: 1;
+  min-width: 0;
 }
 
 /* 卡片基础样式：统一内边距（使标题与内容自带间距，不与容器贴合） */
@@ -2181,6 +2279,9 @@ function materialNextPage() {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  flex: 1;
+  min-width: 0;
+  align-content: start;
 }
 .todo-item {
   display: flex;
@@ -2232,16 +2333,7 @@ function materialNextPage() {
 }
 
 /* ═══ 日历 ═══ */
-.cal-title-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.cal-header-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+/* 标题行样式在 .cal-side-head（日历 + 月份导航），筛选 tabs 紧随其下 */
 /* ═══ 待办分类切换器 ═══ */
 /* 左侧：一级 tabs（待办/待阅） */
 .todo-read-tabs {
@@ -2317,6 +2409,7 @@ function materialNextPage() {
   box-sizing: border-box;
   margin-left: auto; /* 靠右 */
 }
+/* 20261013-合并卡片内：二级 tabs 紧跟日历标题，一级 tabs 顶到右侧（日历筛选之前） */
 .todo-tab-btn {
   position: relative;
   padding: 2px 10px;
@@ -2370,6 +2463,7 @@ function materialNextPage() {
   background: var(--fill-2);
   padding: 3px;
   border-radius: 8px;
+  flex-shrink: 0;
 }
 .cal-filter-btn {
   padding: 4px 10px;
@@ -2423,13 +2517,53 @@ function materialNextPage() {
   text-align: center;
 }
 
-.cal-inner {
+/* 20261013-日历 + 待办合并卡片：左栏日历（含占比饼图）/ 右栏待办列表 */
+.calendar-todo-card {
+  min-height: 320px;
+}
+/* 主体：左固定宽、右自适应 */
+.cal-todo-body {
   display: flex;
-  gap: 14px;
-  background: rgb(var(--container-bg-color));
-  border-radius: 8px;
+  gap: 16px;
   flex: 1;
-  min-height: 200px;
+  min-height: 0;
+}
+/* 左栏：日历标题/筛选/网格/饼图，固定 210px 宽 */
+.cal-side {
+  flex: 0 0 210px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+/* 标题行：日历 + 月份导航，允许换行避免挤压 */
+.cal-side-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+/* 右栏：待办 tabs + 列表 */
+.todo-panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line-color);
+}
+.todo-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+/* 20261013：一级 tabs（待办/待阅/通知）居左，数据源 tabs 靠右（base 里的 margin-left:auto） */
+.todo-panel-head .todo-read-tabs {
+  margin-left: 0;
 }
 .cal-grid {
   display: grid;
@@ -2437,7 +2571,7 @@ function materialNextPage() {
   /* 固定 6 行：28×6 = 168 + 表头 ~16 + gap 4×5 = 192，留余量到 204 */
   grid-template-rows: 16px repeat(6, 28px);
   gap: 2px;
-  flex: 0 0 200px;
+  width: 100%;
   align-content: start;
 }
 .cal-weekday {
@@ -2500,54 +2634,49 @@ function materialNextPage() {
   border-radius: 50%;
 }
 
-.cal-events {
-  flex: 1;
-  min-width: 0;
-  padding-left: 14px;
-  border-left: 1px solid var(--line-color);
-}
-.cal-events-label {
-  font-size: 11px;
-  color: var(--text-3);
-  font-weight: 600;
-  margin: 0 0 8px;
-}
-.cal-event-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.cal-event-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  margin-top: 5px;
-  flex-shrink: 0;
-}
-.cal-event-info {
+/* 待办占比饼图：我新建 / 我办理 / 抄送我的 */
+.origin-chart {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
 }
-.cal-event-title {
-  font-size: 13px;
-  color: var(--text-1);
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.origin-chart-pie {
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
-.cal-event-time {
+.origin-chart-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.origin-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 11px;
   color: var(--text-3);
+  white-space: nowrap;
+  cursor: default;
 }
-.cal-no-event {
-  font-size: 11px;
+.origin-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+/* 待办列表为空时的占位文案 */
+.todo-empty {
+  font-size: 12px;
   color: var(--text-4);
   text-align: center;
-  margin: 16px 0 0;
+  margin: 24px 0;
 }
 
 /* ═══ 通知公告（与 /service-hall 卡片一致，去掉「待办消息」tab） ═══ */
@@ -2870,10 +2999,9 @@ function materialNextPage() {
   color: var(--text-2);
 }
 
-/* ═══ 系统应用区（自然流，非固定） ═══ */
-/* 本区块位于 workbench-body 内，父级已提供左右 20px 内边距；
- * 若此处再带水平内边距会造成横向双重内缩，导致宽度比上方卡片窄。
- * 因此仅保留纵向间距，使系统应用区与上方两栏卡片完全等宽对齐。 */
+/* ═══ 系统应用区（位于网格第 3 行左列，与右侧「常用入口」等高） ═══ */
+/* 横向内边距由网格单元负责，此处不再叠加，避免与右列卡片宽度错位；
+ * 仅保留纵向间距。 */
 .app-section {
   padding: 8px 0 16px;
   width: 100%;
@@ -3075,8 +3203,8 @@ function materialNextPage() {
 }
 
 /* ═══ 常用资料卡片 ═══ */
-/* 外层容器：透明，位于 workbench-body 内，父级已提供左右 20px 内边距；
- * 自身仅保留纵向间距，避免横向双重内缩导致与上方卡片宽度不一致。 */
+/* 外层容器：透明，位于 workbench-body 的网格单元内；
+ * 横向内边距由网格单元负责，自身仅保留纵向间距，避免横向双重内缩。 */
 .material-section {
   padding: 0 0 12px;
   width: 100%;

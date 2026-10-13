@@ -125,6 +125,13 @@ export interface WorkbenchCategory {
 }
 
 /* ──────────── 待办事项 ──────────── */
+/**
+ * 20261013-待办归属维度：用于工作台日历卡片下方的占比饼图。
+ * created=我新建（我发起的）/ handle=我办理（需要我处理的）/ cc=抄送我的。
+ * 字段可选，缺失时按 handle 处理，保证老数据不出错。
+ */
+export type TodoOrigin = 'created' | 'handle' | 'cc';
+
 export interface TodoItem {
   id: number;
   title: string;
@@ -134,6 +141,7 @@ export interface TodoItem {
   time: string;
   urgent: boolean;
   type: 'approval' | 'task' | 'notice' | 'cc';
+  origin?: TodoOrigin;
 }
 
 /* ──────────── 设置分组 ──────────── */
@@ -1429,7 +1437,8 @@ export const todoList: TodoItem[] = [
     fromColor: 'rgb(var(--primary-color))',
     time: '10分钟前',
     urgent: true,
-    type: 'approval'
+    type: 'approval',
+    origin: 'handle'
   },
   {
     id: 2,
@@ -1439,7 +1448,8 @@ export const todoList: TodoItem[] = [
     fromColor: '#FF9D3B',
     time: '30分钟前',
     urgent: true,
-    type: 'approval'
+    type: 'approval',
+    origin: 'handle'
   },
   {
     id: 3,
@@ -1449,7 +1459,8 @@ export const todoList: TodoItem[] = [
     fromColor: '#EF4444',
     time: '1小时前',
     urgent: false,
-    type: 'task'
+    type: 'task',
+    origin: 'handle'
   },
   {
     id: 4,
@@ -1459,7 +1470,8 @@ export const todoList: TodoItem[] = [
     fromColor: '#14B8A6',
     time: '2小时前',
     urgent: false,
-    type: 'notice'
+    type: 'notice',
+    origin: 'created'
   },
   {
     id: 5,
@@ -1469,7 +1481,8 @@ export const todoList: TodoItem[] = [
     fromColor: '#64748B',
     time: '昨天',
     urgent: false,
-    type: 'cc'
+    type: 'cc',
+    origin: 'cc'
   },
   {
     id: 6,
@@ -1479,7 +1492,8 @@ export const todoList: TodoItem[] = [
     fromColor: '#8B5CF6',
     time: '昨天',
     urgent: true,
-    type: 'approval'
+    type: 'approval',
+    origin: 'handle'
   },
   {
     id: 7,
@@ -1489,7 +1503,8 @@ export const todoList: TodoItem[] = [
     fromColor: '#6366F1',
     time: '2天前',
     urgent: false,
-    type: 'approval'
+    type: 'approval',
+    origin: 'created'
   },
   {
     id: 8,
@@ -1499,7 +1514,8 @@ export const todoList: TodoItem[] = [
     fromColor: '#F59E0B',
     time: '3天前',
     urgent: false,
-    type: 'task'
+    type: 'task',
+    origin: 'created'
   }
 ];
 

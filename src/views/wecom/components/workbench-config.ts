@@ -46,10 +46,13 @@ export interface WorkbenchCardConfig {
   searchCarousel: boolean;
   banner: boolean;
   statCards: boolean;
-  todoCard: boolean;
+  /**
+   * 20261013：「日历事项」与「待办数据」两张卡已在工作台页合并成一张，
+   * 故对外只保留这一个开关。仍能单独控制左右两栏（仅供临时排查用，不在设置页暴露）。
+   */
+  todoCalendarCard: boolean;
   noticeCard: boolean;
   quickCard: boolean;
-  calendarCard: boolean;
   appSection: boolean;
   materialCard: boolean;
   carouselId?: string | number | null;
@@ -73,6 +76,13 @@ export interface WorkbenchCardConfig {
   gridMargin?: number[];
   /** 每张卡片的背景配置（key=卡片 key，缺省视为透明） */
   cardBackgrounds?: Record<string, CardBackground>;
+  /**
+   * @deprecated 20261013 合并前的两个开关，仅为读取历史配置保留，解析后已并入 `todoCalendarCard`。
+   * 新代码不要读这两个字段。
+   */
+  todoCard?: boolean;
+  /** @deprecated 同上，已并入 `todoCalendarCard` */
+  calendarCard?: boolean;
 }
 
 const DEFAULT_NOTICE_COLUMNS: string[] = ['notice', 'important'];
@@ -89,9 +99,9 @@ const DEFAULT_CARD_LAYOUT: CardLayoutItem[] = [
   { i: 'banner', x: 0, y: 7, w: 12, h: 6 },
   { i: 'statCards', x: 0, y: 13, w: 8, h: 4 },
   { i: 'noticeCard', x: 8, y: 13, w: 4, h: 13 },
-  { i: 'todoCard', x: 0, y: 17, w: 8, h: 9 },
-  { i: 'quickCard', x: 8, y: 26, w: 4, h: 10 },
-  { i: 'calendarCard', x: 0, y: 26, w: 8, h: 11 },
+  // 20261013：todoCard + calendarCard 合并为一张（工作台页左右两栏）
+  { i: 'todoCalendarCard', x: 0, y: 17, w: 8, h: 20 },
+  { i: 'quickCard', x: 8, y: 26, w: 4, h: 11 },
   { i: 'appSection', x: 0, y: 37, w: 12, h: 9 },
   { i: 'materialCard', x: 0, y: 46, w: 12, h: 9 }
 ];
@@ -110,10 +120,9 @@ const DEFAULT_CONFIG: WorkbenchCardConfig = {
   searchCarousel: true,
   banner: false,
   statCards: true,
-  todoCard: true,
+  todoCalendarCard: true,
   noticeCard: true,
   quickCard: true,
-  calendarCard: true,
   appSection: true,
   materialCard: true,
   carouselId: null,
@@ -231,14 +240,20 @@ function buildCardBackgrounds(raw: unknown): Record<string, CardBackground> {
 }
 
 function parseConfig(raw: Record<string, any>): WorkbenchCardConfig {
+  // 20261013 兼容：老配置只有 todoCard / calendarCard。
+  // 语义取「二者任一为开即显示合并卡」——只有两个都显式关掉才认为用户要隐藏这张卡。
+  const todoCalendarCard =
+    typeof raw.todoCalendarCard === 'boolean'
+      ? raw.todoCalendarCard
+      : raw.todoCard !== false || raw.calendarCard !== false;
+
   return {
     searchCarousel: raw.searchCarousel !== false,
     banner: raw.banner === true,
     statCards: raw.statCards !== false,
-    todoCard: raw.todoCard !== false,
+    todoCalendarCard,
     noticeCard: raw.noticeCard !== false,
     quickCard: raw.quickCard !== false,
-    calendarCard: raw.calendarCard !== false,
     appSection: raw.appSection !== false,
     materialCard: raw.materialCard !== false,
     carouselId: raw.carouselId ?? null,

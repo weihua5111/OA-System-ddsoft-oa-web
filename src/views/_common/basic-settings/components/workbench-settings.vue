@@ -62,10 +62,10 @@ const rows: {
   { key: 'whiteBanner', label: '白色横幅', desc: '轮播上方白色问候卡（问候 + 待办/待阅/通知）' },
   { key: 'banner', label: '纯色横幅', desc: '工作台顶部纯色横幅问候卡' },
   { key: 'statCards', label: '动态数据', desc: '待办/已办/抄送/消息 动态统计数据' },
-  { key: 'todoCard', label: '待办数据', desc: '待办/待阅/通知 任务列表' },
+  // 20261013：工作台页已把「日历事项」与「待办数据」合并成一张卡，设置页同步只留一个开关
+  { key: 'todoCalendarCard', label: '日历待办', desc: '月度日历与日程安排 + 待办/待阅/通知列表与占比图' },
   { key: 'noticeCard', label: '信息栏目', desc: '通知公告 + 重要信息' },
   { key: 'quickCard', label: '常用应用', desc: '常用功能快捷入口' },
-  { key: 'calendarCard', label: '日历事项', desc: '月度日历与日程安排' },
   { key: 'appSection', label: '系统应用', desc: '按分类展示的系统应用区' },
   { key: 'materialCard', label: '常用资料', desc: '常用文件与资料' }
 ];
@@ -276,8 +276,8 @@ onMounted(async () => {
                 ></NSelect>
               </div>
             </template>
-            <!-- 待办数据行：数据来源配置入口（驱动待办列表二级筛选 tab） -->
-            <template v-else-if="row.key === 'todoCard'">
+            <!-- 日历待办行：数据来源配置入口（驱动待办列表二级筛选 tab 与占比图） -->
+            <template v-else-if="row.key === 'todoCalendarCard'">
               <NButton size="small" @click="showStatSourceDialog = true">管理数据来源</NButton>
               <span class="wb-extend-hint">配置各系统待办数据来源，驱动待办列表的二级筛选与计数</span>
             </template>

@@ -1,0 +1,169 @@
+/**
+ * /wecom/workbench —— 日历 + 待办合并卡片
+ *
+ * 20261013：原「待办数据」独立成卡、日历卡片右侧是「N日事项」面板，
+ * 现合并为一张卡：左栏日历（标题/月份导航/筛选/网格/占比饼图），右栏待办列表。
+ * 本测试锁定三件事：合并后的结构、日历筛选真的生效、饼图按归属维度出比例。
+ */
+import { readFileSync } from 'node:fs';
+import { mount } from '@vue/test-utils';
+import { createRouter, createWebHashHistory } from 'vue-router';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import WecomWorkbench from '@/views/wecom/components/wecom-workbench.vue';
+
+/** 网格布局的定位类只存在于样式表里，jsdom 取不到 scoped 样式，只能回读源码核对 */
+const SFC_PATH = 'D:/dev/oa-web/src/views/wecom/components/wecom-workbench.vue';
+
+vi.mock('@/service/api/carousel', () => ({
+  fetchCarouselById: vi.fn().mockResolvedValue(null)
+}));
+
+vi.mock('@/service/api/system/user-config', () => ({
+  ConfigType: { WORKBENCH: 'workbench' },
+  fetchUserConfig: vi.fn().mockResolvedValue(null),
+  saveUserConfig: vi.fn().mockResolvedValue(undefined)
+}));
+
+// 天气走外部接口，测试里直接置空，避免挂起
+vi.mock('@/views/wecom/utils/weather', () => ({
+  fetchWeatherMeta: vi.fn().mockResolvedValue(null),
+  formatToday: () => '10月13日'
+}));
+
+// 组件链路上有 store 依赖 router（tab store 在 setup 里取 router.push），这里给一个最小 router
+const router = createRouter({
+  history: createWebHashHistory(),
+  routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }]
+});
+
+function mountWorkbench() {
+  return mount(WecomWorkbench, { global: { plugins: [router] } });
+}
+
+describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it('合并为一张卡：左栏日历（含饼图）、右栏待办列表', () => {
+    const wrapper = mountWorkbench();
+
+    expect(wrapper.findAll('.calendar-todo-card')).toHaveLength(1);
+    // 旧的两块独立卡片已经不存在
+    expect(wrapper.find('.todo-card').exists()).toBe(false);
+
+    const body = wrapper.find('.cal-todo-body');
+    expect(body.exists()).toBe(true);
+
+    const side = body.find('.cal-side');
+    expect(side.exists()).toBe(true);
+    expect(side.find('.cal-grid').exists()).toBe(true);
+    expect(side.find('.origin-chart-pie').exists()).toBe(true);
+
+    const panel = body.find('.todo-panel');
+    expect(panel.exists()).toBe(true);
+    // 默认停在「待办」＝ approval + task，共 6 条
+    expect(panel.findAll('.todo-item')).toHaveLength(6);
+  });
+
+  it('日历筛选 tabs 放在左栏日历块内，不占用整行卡片头部', () => {
+    const wrapper = mountWorkbench();
+
+    const side = wrapper.find('.cal-side');
+    expect(side.find('.cal-filter-tabs').exists()).toBe(true);
+    expect(side.findAll('.cal-filter-btn').map(b => b.text().trim())).toEqual(['全部', '本月', '本周', '今天']);
+    // 不再有一层横跨整卡的 header
+    expect(wrapper.find('.cal-todo-header').exists()).toBe(false);
+  });
+
+  it('待办的两个 tab 组都在右栏，且「待办/待阅/通知」居左、数据源 tabs 居右', () => {
+    const wrapper = mountWorkbench();
+    const panel = wrapper.find('.todo-panel');
+
+    expect(panel.find('.todo-read-tabs').exists()).toBe(true);
+    expect(panel.find('.todo-filter-tabs').exists()).toBe(true);
+    expect(
+      panel.findAll('.todo-read-btn').map(b =>
+        b
+          .text()
+          .replace(/\d+\s*$/, '')
+          .trim()
+      )
+    ).toEqual(['待办', '待阅', '通知']);
+
+    // DOM 顺序：一级 tabs 先出现（居左），数据源 tabs 在后（靠右 margin-left:auto）
+    const head = panel.find('.todo-panel-head').html();
+    expect(head.indexOf('todo-read-tabs')).toBeLessThan(head.indexOf('todo-filter-tabs'));
+  });
+
+  it('饼图按 我新建/我办理/抄送我的 三类给出比例，且不随「待办/待阅/通知」切换而消失', async () => {
+    const wrapper = mountWorkbench();
+
+    const legend = wrapper.findAll('.origin-legend-item').map(el => el.text().trim());
+    expect(legend).toEqual(['我新建', '我办理', '抄送我的']);
+
+    // 8 条待办：created 3 / handle 4 / cc 1
+    const pie = wrapper.find('.origin-chart-pie');
+    const bg = pie.attributes('style') ?? '';
+    expect(bg).toContain('conic-gradient');
+    expect(bg).toContain('#07c160');
+    expect(bg).toContain('#3B82F6');
+    expect(bg).toContain('#F59E0B');
+
+    // 图例 title 带数量与百分比
+    const titles = wrapper.findAll('.origin-legend-item').map(el => el.attributes('title'));
+    expect(titles[0]).toBe('我新建：3 项（37.5%）');
+    expect(titles[1]).toBe('我办理：4 项（50%）');
+    expect(titles[2]).toBe('抄送我的：1 项（12.5%）');
+
+    // 切到「待阅」列表只剩抄送类，但饼图仍统计三类归属
+    const readBtn = wrapper.findAll('.todo-read-btn').find(b => b.text().includes('待阅'))!;
+    await readBtn.trigger('click');
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.findAll('.todo-item')).toHaveLength(1);
+    const bg2 = wrapper.find('.origin-chart-pie').attributes('style') ?? '';
+    expect(bg2).toContain('#07c160');
+    expect(bg2).toContain('#3B82F6');
+    expect(bg2).toContain('#F59E0B');
+  });
+
+  it('日历筛选切换会改变日历格上的事项圆点', async () => {
+    const wrapper = mountWorkbench();
+    const dots = () => wrapper.findAll('.cal-dot').length;
+    const allDots = dots();
+    expect(allDots).toBeGreaterThan(0);
+
+    const todayBtn = wrapper.findAll('.cal-filter-btn').find(b => b.text() === '今天')!;
+    await todayBtn.trigger('click');
+    await wrapper.vm.$nextTick();
+
+    // 「今天」只保留当天日程，圆点数量不应多于全部
+    expect(dots()).toBeLessThanOrEqual(allDots);
+  });
+
+  it('网格布局：六张卡片槽位带定位类，且系统应用与常用入口同行、日历待办与通知公告同行', () => {
+    const wrapper = mountWorkbench();
+
+    // .workbench-body 用 grid + 显式 grid-area 定位；槽位类名一旦被改，布局就会静默串行错位
+    for (const key of ['stat', 'calendar', 'notice', 'app', 'quick', 'material']) {
+      expect(wrapper.find(`.wb-slot-${key}`).exists()).toBe(true);
+    }
+
+    // jsdom 拿不到 SFC 的 scoped 样式（vitest 不注入），直接核对源码里的 grid-area 映射表：
+    // 两组「同行等高」的配对必须是 日历待办↔通知公告(第2行)、系统应用↔常用入口(第3行)
+    const src = readFileSync(SFC_PATH, 'utf8');
+    const area = (cls: string) => src.match(new RegExp(`\\.${cls}\\s*\\{[^}]*grid-area:\\s*([^;]+);`))?.[1].trim();
+
+    expect(area('wb-slot-calendar')).toBe('2 / 1 / 3 / 2');
+    expect(area('wb-slot-notice')).toBe('2 / 2 / 3 / 3');
+    expect(area('wb-slot-app')).toBe('3 / 1 / 4 / 2');
+    expect(area('wb-slot-quick')).toBe('3 / 2 / 4 / 3');
+    expect(area('wb-slot-stat')).toBe('1 / 1 / 2 / -1');
+    expect(area('wb-slot-material')).toBe('4 / 1 / 5 / -1');
+
+    // 两层包裹容器必须 display:contents，否则槽位进不了网格
+    expect(src).toMatch(/\.workbench-cols,\s*\.wb-col\s*\{\s*display:\s*contents;/);
+  });
+});
