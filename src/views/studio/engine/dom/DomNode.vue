@@ -2780,13 +2780,16 @@ function onListSubEnter(index: number) {
     :angle="node.rotate"
     :scale-ratio="zoom"
     :equal-proportion="Boolean(node.aspectLock)"
-    :rotatable="true"
+    :resizable="!readonly"
+    :rotatable="!readonly"
     :snap="false"
     :markline="false"
     :border="false"
     :snap-threshold="SNAP_THRESHOLD_SCREEN / zoom"
     :boundary="true"
+    :disabled-key-event="true"
     :disabled="
+      readonly ||
       Boolean(dragBlocked) ||
       node.locked ||
       pathEditing ||

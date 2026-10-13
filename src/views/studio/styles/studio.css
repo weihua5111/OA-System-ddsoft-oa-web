@@ -8086,3 +8086,34 @@ button.studio-dropdown__item {
   height: 18px;
   cursor: pointer;
 }
+
+/* ============================================================
+ * 预览态：抹掉 es-drager 的 disabled 副作用
+ * 20261013-chenweihua
+ *
+ * 背景（真实故障）：预览页点输入框后，节点上冒出虚线选中框 + 8 个蓝色控制点
+ * + 顶部旋转手柄 —— 编辑器的操作 chrome 漏进了预览。
+ *
+ * 为什么用 disabled 而不是拦事件：es-drager 的 selected 有两条独立通路 ——
+ * prop 通路（watch props.selected）与内部 mousedown 通路（内部 ref 置 true
+ * 再由 document 一次性 click 复位）。我们传的是 false，但只要 mousedown
+ * 还能到达元素，第二条通路就会把它置回去，**看 props 排查会得出「不可能选中」
+ * 的错误结论**（已用 __vueParentComponent 实测确认 props.selected 确实是 false，
+ * 而 DOM class 上有 selected）。而它内部的 mousedown 处理函数开头就是
+ * `if (props.disabled) return`，disabled 是唯一能彻底掐断这条通路的开关。
+ *
+ * disabled 的代价是 `.es-drager.disabled{opacity:.4;cursor:not-allowed!important}`
+ * 会把整个节点洗白 —— 所以下面必须把它改回来，否则修好装饰反而把页面弄花。
+ * ============================================================ */
+.studio-node.disabled,
+.studio-node.es-drager.disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+/* disabled 后 es-drager 的 resize/rotate 手柄虽不再响应，但 selected 复位前
+   可能有一帧残留（document click 是异步复位）。显式藏掉，杜绝闪现。 */
+.studio-node.disabled .es-drager-dot,
+.studio-node.disabled .es-drager-rotate {
+  display: none !important;
+}
