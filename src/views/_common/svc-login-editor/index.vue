@@ -12,7 +12,7 @@
  *   4. 点保存 → 写入 localStorage（后端就绪后改为接口）
  */
 import { computed, onMounted, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { NGi, NGrid } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
 import { type FileInfo, LOGIN_SETTINGS_UPLOAD_MODULE, uploadFile } from '@/service/api/system/personal-setting';
@@ -27,6 +27,7 @@ import { renderStaticHtml as renderMinimal } from '../svc-login-settings/templat
 import { renderStaticHtml as renderGradient } from '../svc-login-settings/templates/template-7-gradient.vue';
 
 const route = useRoute();
+const router = useRouter();
 const templateId = computed(() => route.params.templateId as LoginTemplateId);
 
 const { settings, load, save, resetTemplate, updateTemplateConfig } = useLoginSettings();
@@ -36,6 +37,12 @@ const config = ref<LoginTemplateConfig>({ ...settings.value.templates[templateId
 const loading = ref(true);
 
 onMounted(async () => {
+  // 20261013-chenweihua：「全自定义」没有可编辑的外观（只有路由输入框，在设置页里填），
+  // 直接把本页送回设置页，而不是渲染一个毫无意义的默认模板预览。
+  if (templateId.value === 'custom') {
+    await router.replace('/svc/login-settings');
+    return;
+  }
   await load();
   config.value = { ...settings.value.templates[templateId.value] };
   loading.value = false;
@@ -49,7 +56,8 @@ const templateNames: Record<LoginTemplateId, string> = {
   modern: '现代分栏版',
   darktech: '京东风格版',
   minimal: '极简白色版',
-  gradient: '渐变玻璃版'
+  gradient: '渐变玻璃版',
+  custom: '全自定义'
 };
 
 // 模板名称

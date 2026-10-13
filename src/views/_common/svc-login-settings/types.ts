@@ -5,8 +5,15 @@
  * 前端 localStorage 与后端接口共用同一结构，后端就绪后只需替换 useLoginSettings 内部实现。
  */
 
-/** 登录页模板 ID */
-export type LoginTemplateId = 'system' | 'default' | 'feishu' | 'modern' | 'darktech' | 'minimal' | 'gradient';
+/**
+ * 登录页模板 ID
+ *
+ * 20261013-chenweihua：新增 custom「全自定义」——
+ * 该风格不使用内置模板渲染，而是把未登录 / 登录失效时的落地路由整体交给管理员
+ * 配置的任意站内页面（典型场景：Studio 搭出来的自定义登录页）。
+ */
+export type LoginTemplateId =
+  'system' | 'default' | 'feishu' | 'modern' | 'darktech' | 'minimal' | 'gradient' | 'custom';
 
 /** 页脚链接项 */
 export interface FooterLinkItem {
@@ -87,6 +94,13 @@ export interface LoginTemplateConfig {
   // —— 主题色覆盖 ——
   /** 主题色（空字符串=跟随系统主题色） */
   primaryColor: string;
+
+  // —— 全自定义（templateId === 'custom' 时生效，其余模板忽略该字段）——
+  /**
+   * 自定义登录页路由（站内路径，如 /studio/preview/xxx/yyy）。
+   * 未登录访问系统、或登录状态失效时，直接落地到该路由，不经过内置 /login。
+   */
+  customRoute: string;
 }
 
 /** 完整的登录页设置 */

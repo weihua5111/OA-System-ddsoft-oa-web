@@ -92,10 +92,24 @@ export function useRouterPush(inSetup = true) {
   /**
    * Navigate to login page
    *
+   * 20261013-chenweihua：登录页设置支持「全自定义」—— 管理员可指定任意站内路由
+   * 作为未登录落地页（如 Studio 搭出来的登录页）。配置生效时这里直接跳该路由，
+   * 不经过内置 /login，避免「先闪一下默认登录页再跳走」的过渡。
+   * 未配置 / 配置非法 / 路由已失效时回退内置登录页，行为与改动前一致。
+   *
    * @param loginModule The login module
    * @param redirectUrl The redirect url, if not specified, it will be the current route fullPath
    */
   async function toLogin(loginModule?: UnionKey.LoginModule, redirectUrl?: string) {
+    // 动态 import：把 customLoginEntry 挡在钩子的静态依赖图之外，
+    // 它的回源分支又只动态依赖 API 层，避免守卫/钩子与 API 形成新的环。
+    const { pickCustomLoginEntry } = await import('@/utils/auth/customLoginEntry');
+    const customEntry = pickCustomLoginEntry(router);
+    if (customEntry) {
+      const { path, query, hash } = splitRedirectLocation(customEntry);
+      return routerPush({ path, query, hash, replace: true });
+    }
+
     const module = loginModule || 'pwd-login';
 
     const options: App.Global.RouterPushOptions = {

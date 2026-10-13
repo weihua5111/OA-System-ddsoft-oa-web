@@ -23,13 +23,14 @@
 
 import { computed, onMounted, ref, watch } from 'vue';
 import type { Component } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { loginModuleRecord } from '@/constants/app';
 import { useAppStore } from '@/store/modules/app';
 import { useThemeStore } from '@/store/modules/theme';
 import { useAuthStore } from '@/store/modules/auth';
 import { getToken } from '@/store/modules/auth/shared';
-import { useRouterPush } from '@/hooks/common/router';
+import { splitRedirectLocation, useRouterPush } from '@/hooks/common/router';
+import { normalizeCustomLoginRoute } from '@/utils/auth/customLoginEntry';
 import loginBackground from '@/assets/svg-icon/login-background.svg';
 import { useLoginSettings } from '@/views/_common/svc-login-settings/composables/useLoginSettings';
 import type { LoginTemplateConfig } from '@/views/_common/svc-login-settings/types';
@@ -60,6 +61,7 @@ interface Props {
 
 const props = defineProps<Props>();
 const route = useRoute();
+const router = useRouter();
 
 const appStore = useAppStore();
 const themeStore = useThemeStore();
@@ -111,6 +113,13 @@ function applyLoginConfig(force = false) {
     isLoadingConfig.value = true;
     return;
   }
+  // 20261013-chenweihua：选中「全自定义」时，本页不该渲染任何内置模板。
+  // 正常路径下守卫已在导航阶段把未登录用户直接送到自定义路由、根本不会进本页；
+  // 这里处理的是「已登录状态下手动访问 /login」等旁路：立即让位，避免闪一个默认模板。
+  if (activeId === 'custom') {
+    redirectToCustomEntry();
+    return;
+  }
   const changed = activeTemplateId.value !== activeId || JSON.stringify(loginConfig.value) !== JSON.stringify(config);
   if (changed || force) {
     activeTemplateId.value = activeId;
@@ -118,6 +127,33 @@ function applyLoginConfig(force = false) {
     configVersion.value += 1;
   }
   isLoadingConfig.value = false;
+}
+
+/**
+ * 20261013-chenweihua：把用户送到管理员配置的自定义登录路由。
+ *
+ * 路由不可用（未配置 / 已被删除 / 需要登录才能访问）时不跳转、也不清登录态 ——
+ * 本页退回渲染当前内置模板，保证管理员始终有一条能进系统的路。
+ */
+function redirectToCustomEntry() {
+  const customRoute = normalizeCustomLoginRoute(settings.value.templates?.custom?.customRoute);
+  if (!customRoute) {
+    isLoadingConfig.value = false;
+    return;
+  }
+  const resolved = router.resolve(customRoute);
+  if (!resolved.name || resolved.name === 'not-found' || resolved.matched.length === 0) {
+    console.warn(`[login] 自定义登录路由「${customRoute}」不可访问，保留内置登录页`, resolved.name);
+    isLoadingConfig.value = false;
+    return;
+  }
+  if (route.path === customRoute || route.path === resolved.path) {
+    // 已经在自定义路由上（该页自行跳到 /login 的极端情况）：不再重复跳，避免循环
+    isLoadingConfig.value = false;
+    return;
+  }
+  const { path, query, hash } = splitRedirectLocation(customRoute);
+  void router.replace({ path, query, hash });
 }
 
 // 20260825-性能优化(4-G)：先渲染（同步应用本地缓存/默认配置），

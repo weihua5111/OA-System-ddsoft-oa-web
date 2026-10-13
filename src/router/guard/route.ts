@@ -11,6 +11,12 @@ import { useRouteStore } from '@/store/modules/route';
 import { getToken, setToken } from '@/store/modules/auth/shared';
 import { splitRedirectLocation } from '@/hooks/common/router';
 import { ensureSessionToken } from '@/utils/auth/tokenStore';
+import {
+  isCustomLoginPathname,
+  peekCustomLoginRoute,
+  pickCustomLoginEntry,
+  resolveCustomLoginRoute
+} from '@/utils/auth/customLoginEntry';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { getRouteName } from '@/router/elegant/transform';
 
@@ -50,10 +56,19 @@ function isDesignDeepLinkPath(path: string): boolean {
  * 20261002-收紧访问控制：未登录仅放行白名单页面，其余页面（含仍标记
  * constant: true 的内部页）一律跳转登录页。
  * 白名单限定为：登录页 / 403 / 404 / 500 / SSO 回调页。
+ *
+ * 20261013-chenweihua：「全自定义」登录入口本身也必须放行。
+ * 否则守卫把未登录用户送到自定义路由后，下一轮导航会因「该页不在白名单」
+ * 又把它踢回登录页 —— 表现为「刚跳过去又弹回来」的死循环。
+ * 这里只认**精确 pathname 相等**，不放开前缀，避免管理员填 /studio 时
+ * 顺带把整个 Studio 模块变成免登录可写。
  */
 function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
   const publicFreeAccessNames: RouteKey[] = ['login', '403', '404', '500', 'social-callback'];
-  return publicFreeAccessNames.includes(to.name as RouteKey);
+  if (publicFreeAccessNames.includes(to.name as RouteKey)) return true;
+
+  const customEntry = peekCustomLoginRoute();
+  return Boolean(customEntry) && isCustomLoginPathname(customEntry, to.path);
 }
 
 /**
@@ -324,6 +339,17 @@ export function createRouteGuard(router: Router) {
     if (to.path !== '/login' && to.name !== 'login' && !getToken()) {
       await ensureSessionToken();
     }
+    // 20261013-chenweihua：未登录时先解析「全自定义」登录入口。
+    //
+    // 为什么必须放在 initRoute 之前：initRoute 里有一处
+    // 「!isLogin 且不在免登录白名单 → 返回登录页」。若那时还不知道自定义入口，
+    // 直接打开自定义登录页 URL 的用户（换浏览器 / 新设备 / 清过缓存）会被判成
+    // 「不在白名单」而弹去内置登录页 —— 正是用户明确不要的「先闪一下默认登录页」。
+    // 本地缓存命中时是同步的（零网络）；只有本机没有记录才回源一次未鉴权接口，
+    // 结果写回 localStorage，之后整个浏览器生命周期都是零请求。
+    if (!getToken()) {
+      await resolveCustomLoginRoute();
+    }
     restoreSSOUserInfo();
 
     let location: RouteLocationRaw | null = null;
@@ -337,11 +363,7 @@ export function createRouteGuard(router: Router) {
       // 现在只跳登录页、不清登录态：即便这次导航失败，令牌仍在，
       // 用户刷新或重新导航时能自行恢复（refresh cookie 换发仍然有效）。
       console.error('[router-guard] initRoute 抛错，跳登录页（保留登录态）:', e);
-      next({
-        name: 'login' as RouteKey,
-        query: { redirect: to.fullPath },
-        replace: true
-      });
+      next(buildUnauthedRedirectLocation(router, to, { replace: true, loginQuery: { redirect: to.fullPath } }));
       return;
     }
 
@@ -358,7 +380,8 @@ export function createRouteGuard(router: Router) {
       authStore.token = bootToken;
     }
 
-    const rootRoute: RouteKey = 'root';
+    // 20261013-chenweihua：rootRoute 已随「已登录访问登录页」的整块逻辑移到
+    // resolveLoggedInOnLoginPageLocation()，此处不再需要。
     const loginRoute: RouteKey = 'login';
     const noAuthorizationRoute: RouteKey = '403';
 
@@ -373,24 +396,9 @@ export function createRouteGuard(router: Router) {
     const hasPerm = hasRoutePermission(to, authStore);
 
     if (to.name === loginRoute && isLogin) {
-      const redirect = to.query?.redirect as string;
-      if (redirect) {
-        let finalRedirect: string;
-        try {
-          finalRedirect = decodeURIComponent(redirect);
-        } catch {
-          finalRedirect = redirect;
-        }
-        finalRedirect = finalRedirect.startsWith('/#') ? finalRedirect.substring(2) : finalRedirect;
-        // 20261012-修复「登录后落地丢失 ?_nav=1」：vue-router 的对象位置参数会丢弃
-        // path 字符串里内嵌的查询串（resolve() 只回填 parseURL().path），
-        // 必须拆成 path/query/hash 三个字段再传，否则从
-        // /login?redirect=/wecom/workbench?_nav=1 登录后会落到裸路径（全屏无菜单）。
-        const { path, query, hash } = splitRedirectLocation(finalRedirect);
-        next({ path, query, hash, replace: true });
-      } else {
-        next({ name: rootRoute });
-      }
+      // 20261013-chenweihua：整块抽成函数。守卫主函数的圈复杂度已顶到 ESLint 上限，
+      // 本次新增的分支不能再往上加；抽出去后主函数复杂度低于改动前。
+      next(resolveLoggedInOnLoginPageLocation(to));
       return;
     }
 
@@ -404,7 +412,8 @@ export function createRouteGuard(router: Router) {
     }
 
     if (!isLogin) {
-      next({ name: loginRoute, query: { redirect: to.fullPath } });
+      // 20261013-chenweihua：未登录一律先看有没有配「全自定义」登录入口
+      next(buildUnauthedRedirectLocation(router, to, { loginQuery: { redirect: to.fullPath } }));
       return;
     }
 
@@ -415,6 +424,91 @@ export function createRouteGuard(router: Router) {
 
     handleRouteSwitch(to, from, next);
   });
+}
+
+/**
+ * 已登录状态下访问 /login（或其模块子路由）时的去向。
+ *
+ * 带 ?redirect= 就回该地址，否则回首页。
+ * 20261012-修复「登录后落地丢失 ?_nav=1」：vue-router 的对象位置参数会丢弃
+ * path 字符串里内嵌的查询串（resolve() 只回填 parseURL().path），
+ * 必须拆成 path/query/hash 三个字段再传，否则从
+ * /login?redirect=/wecom/workbench?_nav=1 登录后会落到裸路径（全屏无菜单）。
+ *
+ * 20261013-chenweihua：整块从守卫主函数抽出，把主函数圈复杂度让回本次改动前的水平。
+ */
+function resolveLoggedInOnLoginPageLocation(to: RouteLocationNormalized): RouteLocationRaw {
+  const rootRoute: RouteKey = 'root';
+  const redirect = to.query?.redirect as string;
+  if (!redirect) {
+    return { name: rootRoute };
+  }
+
+  let finalRedirect: string;
+  try {
+    finalRedirect = decodeURIComponent(redirect);
+  } catch {
+    finalRedirect = redirect;
+  }
+  if (finalRedirect.startsWith('/#')) {
+    finalRedirect = finalRedirect.substring(2);
+  }
+
+  const { path, query, hash } = splitRedirectLocation(finalRedirect);
+  return { path, query, hash, replace: true };
+}
+
+/**
+ * 20261013-chenweihua：构造「未登录时的落地位置」。
+ *
+ * 管理员在 /svc/login-settings 把登录风格设为「全自定义」并填了路由时，
+ * 直接返回该路由 —— 用户从未登录状态进入系统（或登录失效）时一步到位，
+ * 不会先渲染内置 /login 再跳走（用户明确要求消除这段过渡）。
+ *
+ * 未配置 / 配置非法 / 该路由当前解析不到（被删或需要登录）时，
+ * pickCustomLoginEntry 返回空串，这里回退内置 /login，行为与改动前完全一致。
+ *
+ * 注意 custom → 自身 的死循环防护由两处共同保证：
+ *   1) isPublicFreeAccessPath 把自定义入口加入免登录白名单，放行后不再重定向；
+ *   2) pickCustomLoginEntry 用 router.resolve 校验，解析不到就不跳（也就不会循环）。
+ *
+ * @param loginQuery 回退到内置登录页时携带的 query；不传则按 routeHome 规则自动计算
+ */
+function buildUnauthedRedirectLocation(
+  router: Router,
+  to: RouteLocationNormalized,
+  options?: { replace?: boolean; loginQuery?: LocationQueryRaw }
+): RouteLocationRaw {
+  const customEntry = pickCustomLoginEntry(router);
+  if (customEntry) {
+    const { path, query, hash } = splitRedirectLocation(customEntry);
+    return { path, query, hash, replace: options?.replace ?? true };
+  }
+
+  const loginRoute: RouteKey = 'login';
+  const query = options?.loginQuery ?? getRouteQueryOfLoginRoute(to, useRouteStore().routeHome);
+  return options?.replace ? { name: loginRoute, query, replace: true } : { name: loginRoute, query };
+}
+
+/**
+ * 20261013-chenweihua：深链恢复（initAuthRoute）失败后的落地位置。
+ *
+ * 单独抽出来是为了不给 initRoute 继续加分支 —— 它的圈复杂度已经顶到 ESLint 上限，
+ * 每加一个 `if` 都会让存量 lint 错误进一步恶化（基线 23，本次必须保持不增）。
+ *
+ * 未登录时（getToken() 为空）走 buildUnauthedRedirectLocation，从而尊重「全自定义」
+ * 登录入口。**这条分支是「第一次访问站点首页」的必经路径**：首页是 auth route，
+ * 未登录时解析成 not-found，深链恢复必然失败。
+ * 已登录时保持原行为（跳内置登录页、保留登录态）。
+ */
+function deepLinkRecoveryFailedLocation(router: Router, to: RouteLocationNormalized): RouteLocationRaw {
+  if (!getToken()) {
+    return buildUnauthedRedirectLocation(router, to, {
+      replace: true,
+      loginQuery: { redirect: to.fullPath }
+    });
+  }
+  return { name: 'login' as RouteKey, replace: true, query: { redirect: to.fullPath } };
 }
 
 async function initRoute(router: Router, to: RouteLocationNormalized): Promise<RouteLocationRaw | null> {
@@ -454,11 +548,7 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
         await ensureAuthRouteInit(routeStore);
       } catch (e) {
         console.error('[initAuthRoute] 深链恢复失败:', e);
-        return {
-          name: 'login' as RouteKey,
-          replace: true,
-          query: { redirect: to.fullPath }
-        };
+        return deepLinkRecoveryFailedLocation(router, to);
       }
     }
     const resolved = router.resolve({
@@ -481,16 +571,16 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
   const isLogin = Boolean(getToken());
 
   if (!isLogin) {
-    // 20261002-收紧访问控制：未登录仅放行白名单（登录页/错误页/SSO 回调），
-    // 其余页面（包括仍标记 constant: true 的内部业务页、对外门户、设计器/预览等）一律跳登录页。
+    // 20261002-收紧访问控制：未登录仅放行白名单（登录页/错误页/SSO 回调/自定义登录入口），
+    // 其余页面（包括仍标记 constant: true 的内部业务页、对外门户、设计器/预览等）一律跳登录入口。
     if (isPublicFreeAccessPath(to) && !isNotFoundRoute) {
       routeStore.onRouteSwitchWhenNotLoggedIn();
       return null;
     }
 
-    const loginRoute: RouteKey = 'login';
-    const query = getRouteQueryOfLoginRoute(to, routeStore.routeHome);
-    return { name: loginRoute, query };
+    // 20261013-chenweihua：配了「全自定义」就直接去管理员指定的路由，
+    // 而不是先经过内置 /login（否则用户会看到一次多余的页面切换）。
+    return buildUnauthedRedirectLocation(router, to);
   }
 
   if (!routeStore.isInitAuthRoute) {

@@ -48,6 +48,12 @@ export interface LoginTemplateConfigApi {
   footerText: string;
   footerLinks: FooterLinkItemApi[];
   primaryColor: string;
+  /**
+   * 自定义登录页路由（站内路径）。
+   * 20261013-chenweihua：仅 templateId === 'custom' 时有意义 ——
+   * 未登录 / 登录失效时直接落地到该路由，不经过内置 /login。
+   */
+  customRoute?: string;
 }
 
 /** 完整登录页设置 */

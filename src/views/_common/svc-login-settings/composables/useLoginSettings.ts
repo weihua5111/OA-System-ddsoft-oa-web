@@ -13,6 +13,7 @@ import {
   fetchResetLoginSettings,
   fetchSaveLoginSettings
 } from '@/service/api/system/login-settings';
+import { applyCustomLoginRoute } from '@/utils/auth/customLoginEntry';
 import { localStorage } from '@/views/design/utils/storage';
 import type { LoginSettings, LoginTemplateConfig, LoginTemplateId, LoginTemplateMeta } from '../types';
 
@@ -27,7 +28,12 @@ export const templateMetaList: LoginTemplateMeta[] = [
   { id: 'modern', name: '现代分栏版', description: '左右分栏 + 玻璃质感卡片 + 主题色联动' },
   { id: 'darktech', name: '京东风格版', description: '白色背景 + 扫码/表单双栏 + 红色主题' },
   { id: 'minimal', name: '极简白色版', description: '纯白极简 + 细线留白 + 优雅质感' },
-  { id: 'gradient', name: '渐变玻璃版', description: '彩色渐变 + 玻璃质感 + 活力动感' }
+  { id: 'gradient', name: '渐变玻璃版', description: '彩色渐变 + 玻璃质感 + 活力动感' },
+  {
+    id: 'custom',
+    name: '全自定义',
+    description: '不使用内置模板，直接把未登录落地页指向你指定的任意站内路由'
+  }
 ];
 
 /** 模板4（系统当前版）默认配置 */
@@ -75,7 +81,8 @@ function defaultConfigOfDefault(): LoginTemplateConfig {
       { text: '联系我们', link: '/contact' },
       { text: '帮助中心', link: '/help' }
     ],
-    primaryColor: ''
+    primaryColor: '',
+    customRoute: ''
   };
 }
 
@@ -131,6 +138,19 @@ function defaultConfigOfGradient(): LoginTemplateConfig {
   };
 }
 
+/** 模板8（全自定义）默认配置 */
+function defaultConfigOfCustom(): LoginTemplateConfig {
+  return {
+    ...defaultConfigOfDefault(),
+    templateId: 'custom',
+    welcomeText: '欢迎登录',
+    loginButtonText: '登 录',
+    // 20261013-chenweihua：默认留空 —— 空值时守卫回退内置 /login，
+    // 避免管理员刚切到「全自定义」还没填路由就把所有人锁在门外。
+    customRoute: ''
+  };
+}
+
 /** 获取指定模板的默认配置 */
 export function getDefaultConfig(id: LoginTemplateId): LoginTemplateConfig {
   switch (id) {
@@ -148,12 +168,14 @@ export function getDefaultConfig(id: LoginTemplateId): LoginTemplateConfig {
       return defaultConfigOfMinimal();
     case 'gradient':
       return defaultConfigOfGradient();
+    case 'custom':
+      return defaultConfigOfCustom();
     default:
       return defaultConfigOfSystem();
   }
 }
 
-/** 获取完整的默认设置（7 个模板都初始化，默认选中 system） */
+/** 获取完整的默认设置（8 个模板都初始化，默认选中 system） */
 function getDefaultSettings(): LoginSettings {
   return {
     activeTemplate: 'system',
@@ -164,7 +186,8 @@ function getDefaultSettings(): LoginSettings {
       modern: defaultConfigOfModern(),
       darktech: defaultConfigOfDarktech(),
       minimal: defaultConfigOfMinimal(),
-      gradient: defaultConfigOfGradient()
+      gradient: defaultConfigOfGradient(),
+      custom: defaultConfigOfCustom()
     }
   };
 }
@@ -196,6 +219,17 @@ function mergeWithDefaults(raw: any): LoginSettings {
     };
   }
   return result;
+}
+
+/**
+ * 把当前设置里的自定义登录路由同步到守卫读取的模块缓存。
+ *
+ * 20261013-chenweihua：customLoginEntry 模块会缓存解析结果（避免每次导航重算），
+ * 设置页保存后必须显式推一次，否则同一标签页里「保存 → 登出」仍会跳内置 /login。
+ */
+function syncCustomLoginEntryCache(s: LoginSettings): void {
+  const route = s.activeTemplate === 'custom' ? (s.templates?.custom?.customRoute ?? '') : '';
+  applyCustomLoginRoute(route);
 }
 
 /**
@@ -260,10 +294,13 @@ export function useLoginSettings() {
         throw error;
       }
       localStorage.set(STORAGE_KEY, dataToSave);
+      syncCustomLoginEntryCache(dataToSave);
       return true;
     } catch (e) {
       // API 失败，降级 localStorage（保证离线可用但给出警告）
       localStorage.set(STORAGE_KEY, dataToSave);
+      // 本地已生效，守卫立刻用上（否则同标签页登出还会先跳一次内置 /login）
+      syncCustomLoginEntryCache(dataToSave);
       // 20261009-chenweihua：保存失败必须明确提示，不能无声降级造成「已保存到后台」的错觉
       window.$message?.error('保存到后台失败，已降级保存到本地（联网后需重新保存）');
       console.warn('[useLoginSettings] save failed to backend, fallback to localStorage', e);
@@ -281,6 +318,7 @@ export function useLoginSettings() {
     }
     settings.value = getDefaultSettings();
     localStorage.set(STORAGE_KEY, settings.value);
+    syncCustomLoginEntryCache(settings.value);
   }
 
   /** 更新单个模板的配置 */
