@@ -124,14 +124,25 @@ export interface PreferenceConflict {
 
 const DEFAULT_LEFT_FLOAT = defaultLeftFloat();
 
-/** 默认偏好：标尺开、参考线可见、吸附参考线开、网格关；面板贴边停靠 */
+/**
+ * 默认偏好：标尺开、参考线可见、吸附参考线开、吸附网格开（20261013 起）；面板贴边停靠。
+ *
+ * 注意「吸附参考线」与「吸附网格」互斥且网格优先，两者默认值同时为 true 是**合法**的：
+ * snapToGrid 默认开即意味着初次进入时 snapToGuide 会被读到 true，
+ * 但实际生效的是网格（见 core/snap.ts 与 BackgroundPanel 的 toggle 互斥逻辑）。
+ * 保留 snapToGuide=true 是为了让用户「关掉网格」时能把参考线吸附还回来（toggleSnapToGrid 的非对称回写）。
+ */
 export const DEFAULT_PREFS: StudioPrefs = {
   showGrid: false,
   workspaceGridVisible: false,
   gridSize: GRID_DEFAULT_SIZE,
   gridColor: '',
   snapToGuide: true,
-  snapToGrid: false,
+  // 20261013-chenweihua：吸附网格改为**默认开**（用户要求）。
+  // 语义边界（勿误读为「强制开」）：这只是首次进入 / 后台尚无该字段时的初始值。
+  // 用户手动关掉后会写回后台用户级偏好，跨页面、跨项目、跨设备持续生效，
+  // 不会被这里改回去 —— 否则用户「关一次」后每次开编辑器都被强按开关，比默认关更糟。
+  snapToGrid: true,
   snapToLayoutGrid: true,
   rulerVisible: true,
   rulerThickness: 20,

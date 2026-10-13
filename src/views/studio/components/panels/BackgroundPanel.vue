@@ -615,13 +615,20 @@ watch(
         </button>
       </div>
     </template>
+    <!--
+      20261013-chenweihua：吸附网格改默认开后，snapToGuide 与 snapToGrid 的默认值同为 true，
+      而 core/snap.ts 是 `if (gridEnabled) … else if (guideEnabled)`（网格优先）。
+      若两个按钮各自直接绑自己的字段，初始态会**两个同时高亮**，但实际只有网格在生效 ——
+      显示与行为不符，用户会以为参考线也在吸附。故参考线的高亮加上 `&& !snapToGrid`：
+      谁在生效谁亮。toggle 里两处互斥回写已保证运行时不会出现真的双开。
+    -->
     <div class="studio-seg">
       <button
         type="button"
         class="studio-chip"
-        :class="[{ 'is-active': prefs.prefs.snapToGuide }]"
-        :aria-pressed="prefs.prefs.snapToGuide"
-        title="对齐时吸附参考线（从标尺拖出线会自动打开）"
+        :class="[{ 'is-active': prefs.prefs.snapToGuide && !prefs.prefs.snapToGrid }]"
+        :aria-pressed="prefs.prefs.snapToGuide && !prefs.prefs.snapToGrid"
+        title="对齐时吸附参考线（与吸附网格互斥，网格优先）"
         @click="toggleSnapToGuide"
       >
         <span class="i-lucide-align-center-horizontal" />
