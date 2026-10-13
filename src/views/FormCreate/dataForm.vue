@@ -2,9 +2,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import axios from 'axios';
 import { ArrowDown, Document } from '@element-plus/icons-vue';
-import { getAuthorization } from '@/service/request/shared';
 import {
   getFormContent,
   getFormContentByFormId,
@@ -12,6 +10,8 @@ import {
   getFormVersionList,
   saveFormDesignInfo
 } from '@/service/api/formDesign/formDesign';
+// 20261013-chenweihua-保存表单内容走统一 request（替换裸 axios + 硬编码 /dev-api）
+import { saveFormContent } from '@/service/api/formDesign';
 // 20261003-chenweihua-物理列映射预览挂件（计划 C1）
 import PhysicalColumnPreview from './component/PhysicalColumnPreview.vue';
 // 20261013-chenweihua-建表状态轮询 + 提示挂件
@@ -459,70 +459,52 @@ async function handleSaveCommand(command: 'current' | 'newVersion') {
       }
     }
 
-    // 第二步：保存表单内容（旧版 API：/admin/formDesign/formContentSave）
-    // 期望服务端 data: { version: number } —— 直接用服务端返回的真实版本号
-    // 直接调后端：完整 R 对象 {code, msg, data:{version}} 由 transform 返回，
-    // 这里从完整 R 里取 data.version
+    // 第二步：保存表单内容（POST /admin/formDesign/formContentSave）
+    // 20261013-chenweihua：改走统一 request，替换原裸 axios + 硬编码 '/dev-api'
+    // （违反《规范》§4.4）。封装里已关掉 repeatSubmit ——
+    //   设计器 900ms 防抖自动保存会撞上 5s 重复提交窗口被静默吞掉。
     // 20260629-陈伟华-"保存到当前版本"时也要用真实当前版本号，否则会一直传 1 把已有脏数据覆盖
     const requestedVersion = saveAsNewVersion ? (currentVersion.value || 0) + 1 : currentVersion.value || 1;
 
-    const savePayload = {
+    // 期望 data: { version } —— transform 已解包一层，这里直接取 version
+    // 后端未返回版本号时回退到请求版本（不能当失败：表单内容确实已保存）
+    const savedVersionRes = await saveFormContent({
       formId: currentFormIdNum,
       formVersion: requestedVersion,
       formContent: contentJson
-    };
-
-    const contentR = await axios.post<{
-      code: number;
-      msg: string;
-      data: { version: number };
-    }>('/dev-api/admin/formDesign/formContentSave', savePayload, {
-      headers: {
-        Authorization: getAuthorization() || '',
-        clientid: 'e5cd7e4891bf95d1d19206ce24a7b32e',
-        'Content-Type': 'application/json'
-      }
     });
-    const contentRes = contentR.data;
-    // 同时同步给 saveFormContentInfo 包装层，让版本号变化可被全局感知（无副作用调用）
-    void contentRes;
+    const savedVersion = savedVersionRes?.version ?? requestedVersion;
 
-    const contentSuccess =
-      contentRes.code === 200 || contentRes.code === '200' || contentRes.code === 0 || contentRes.code === '0';
-    if (contentSuccess) {
-      // 优先取服务端返回的实际版本号；缺失时回退到请求版本
-      const savedVersion = (contentRes.data && (contentRes.data as any).version) ?? requestedVersion;
-      currentVersion.value = savedVersion;
-      // 20260629-陈伟华-保存时本地 formContent 已经和后台一致，不再额外同步设计器画布（避免副作用）
-      formContent.value = { rule, options };
-      isSaved.value = true;
-      // 后端是唯一权威：保存成功后清掉本地草稿，避免下次进入时与后端不一致
-      clearDraft(String(currentFormIdNum), savedVersion);
-      // 加载表单详情，更新 formNo / tableName 等
-      await loadFormDetail();
-      // 20261013-chenweihua: 启动建表状态轮询
-      //
-      // 为什么必须轮询而不是只看 tableName：建表是**异步**的（后端
-      // ensurePhysicalTableAsync 走线程池），此刻 tableName 要么是空的
-      // （首次建表）要么是**上一版本的旧值**（新增版本）。
-      // 直接 toast 旧表名会让用户以为新表已建好 —— 这正是原来
-      // 「保存成功但表没建起来，用户毫无感知」的根源。
-      // ⚠️ 这里刻意不 await：轮询本身要跑最多 60s，await 会把保存按钮
-      //   卡在 saving 状态 60s。poll 内部已自带异常吞掉（catch 不抛），
-      //   且 composable 内部用代次标记防止竞态，无需调用方 await。
-      if (currentFormIdNum) {
-        pollTableSyncStatus(String(currentFormIdNum), savedVersion).catch(() => undefined);
-      }
-      // 20261003-chenweihua-计划 C2：toast 追加物理表名（loadFormDetail 刚刷新 tableName）
-      // 🔴 措辞调整：这里不宣称「物理表已建好」，只说「内容已保存」。
-      //    建表进度由 TableSyncNotice 组件负责，两者语义不重叠。
-      ElMessage.success(
-        `${saveAsNewVersion ? `已保存为新版本 V${savedVersion}` : '表单内容保存成功'}${tableName.value ? `（当前物理表：${tableName.value}）` : ''}`
-      );
-      await loadVersions();
-    } else {
-      throw new Error(contentRes.msg || contentRes.message || '保存内容失败');
+    // 走到这里即成功：统一 request 在 HTTP/业务失败时已 reject，
+    // 错误由下方 catch 统一处理，不再需要判 code（原裸 axios 写法遗留）。
+    currentVersion.value = savedVersion;
+    // 20260629-陈伟华-保存时本地 formContent 已经和后台一致，不再额外同步设计器画布（避免副作用）
+    formContent.value = { rule, options };
+    isSaved.value = true;
+    // 后端是唯一权威：保存成功后清掉本地草稿，避免下次进入时与后端不一致
+    clearDraft(String(currentFormIdNum), savedVersion);
+    // 加载表单详情，更新 formNo / tableName 等
+    await loadFormDetail();
+    // 20261013-chenweihua: 启动建表状态轮询
+    //
+    // 为什么必须轮询而不是只看 tableName：建表是**异步**的（后端
+    // ensurePhysicalTableAsync 走线程池），此刻 tableName 要么是空的
+    // （首次建表）要么是**上一版本的旧值**（新增版本）。
+    // 直接 toast 旧表名会让用户以为新表已建好 —— 这正是原来
+    // 「保存成功但表没建起来，用户毫无感知」的根源。
+    // ⚠️ 这里刻意不 await：轮询本身要跑最多 60s，await 会把保存按钮
+    //   卡在 saving 状态 60s。poll 内部已自带异常吞掉（catch 不抛），
+    //   且 composable 内部用代次标记防止竞态，无需调用方 await。
+    if (currentFormIdNum) {
+      pollTableSyncStatus(String(currentFormIdNum), savedVersion).catch(() => undefined);
     }
+    // 20261003-chenweihua-计划 C2：toast 追加物理表名（loadFormDetail 刚刷新 tableName）
+    // 🔴 措辞调整：这里不宣称「物理表已建好」，只说「内容已保存」。
+    //    建表进度由 TableSyncNotice 组件负责，两者语义不重叠。
+    ElMessage.success(
+      `${saveAsNewVersion ? `已保存为新版本 V${savedVersion}` : '表单内容保存成功'}${tableName.value ? `（当前物理表：${tableName.value}）` : ''}`
+    );
+    await loadVersions();
   } catch (error: any) {
     console.error('保存失败', error);
     ElMessage.error(error?.message || '保存失败');

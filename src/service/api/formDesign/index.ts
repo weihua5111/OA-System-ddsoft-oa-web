@@ -124,21 +124,61 @@ export function saveFormDesignInfo(data: Partial<FormDesignVo>): Promise<ApiResu
 }
 
 /**
- * 保存表单内容
- * @param data 表单内容数据
- * @returns 后端返回 data: { version: number } —— 服务端实际保存的版本号
+ * 保存表单内容（设计器保存流专用）
  *
- * 说明：本接口 data 为普通对象（{version:N}），会被 transform 当作 inner data 返回。
- *       这里通过 URL 参数 __rawResponse=1 让 transform 直接返回完整 R 对象（含 code/msg），
- *       调用方可自行判断成功并取版本号。axios 在 clone/merge 过程中可能丢弃 headers/config
- *       自定义字段，但 URL 永远保留在 response.config.url 中。
+ * 🔴 20261013-chenweihua：本函数是 `dataForm.vue` 保存流**唯一**的数据通道，
+ *    替换了原先的裸 axios + 硬编码 `/dev-api`（违反《规范》§4.4）。
+ *
+ * <p><b>为什么不用 `saveFormContentInfo`（上面那个）</b>：
+ * 它靠 URL 参数 {@code __rawResponse=1} 让 transform 返回完整 R 对象，
+ * 但 **transform 里根本没有读这个参数的实现**（`grep -rn rawResponse src/` 只命中它自己的注释与调用）。
+ * 实际返回的是 `transform` 的 inner data 分支结果，即 `{ version: "1" }` ——
+ * **没有 `code` 字段**，其调用方 `contentRes.code === 200` 恒为 false。
+ * 那是个潜在缺陷（当前调用方 `FormDesignerToolbar.vue` 未被任何页面挂载，属死代码）。
+ * 既然要接，就不接一个契约不成立的东西。</p>
+ *
+ * <p><b>因此这里直接按 transform 的真实行为编码</b>：
+ * 该接口响应为 {@code {code, msg, data:{version}}}，
+ * 走 transform 的「否则返回 inner data」分支 ⇒ 返回值就是 {@code {version}}。
+ * 用「取到了 version」判成功，失败会走 axios reject 抛异常 —— 无需再判 code。</p>
+ *
+ * <p><b>⚠️ repeatSubmit 必须显式关闭</b>：设计器有 900ms 防抖自动保存，
+ * 而 `handleRepeatSubmit` 的窗口是 <5s 且比对 url+data 完全相同。
+ * 不关掉它，「反复微调表单 → 自动保存」会被自己的拦截器静默吞掉，
+ * 表现为「界面显示已保存、后端内容却是旧的」。这类问题只在用户
+ * 连续编辑时出现，单次点击保存测不出来。
+ * 判据：该接口后端没标 {@code @RepeatSubmit}，本就可重复调用。</p>
+ *
+ * <p><b>数字归一</b>：全局 Jackson 把数字序列化成字符串，
+ * 实测返回 {@code {version:"1"}}。TS 声明 {@code number} 零运行时转换，
+ * 这里统一 `toNumber`，避免 `currentVersion.value = "1"` 后
+ * 下次比较 `1 === "1"` 恒 false 而反复存成新版本。</p>
  */
-export function saveFormContentInfo(data: {
+export function saveFormContent(data: {
   formId: string | number;
   formVersion: number;
   formContent: string;
-}): Promise<ApiResult<{ version: number }>> {
-  return request.post('/admin/formDesign/formContentSave?__rawResponse=1', data);
+}): Promise<{ version: number | null }> {
+  return request
+    .post(
+      '/admin/formDesign/formContentSave',
+      data,
+      // 🔴 必须走 headers：`handleRepeatSubmit` 读的是 `config.headers.repeatSubmit`，
+      //    而 `CustomAxiosRequestConfig` 里根本没有 repeatSubmit 字段
+      //    （只有 skipGlobalError / retriedAfterRefresh），写在外层 TS 会直接报错。
+      { headers: { repeatSubmit: false } }
+    )
+    .then((res: any) => {
+      // transform 已解包一层 ⇒ res 就是 data（{version}）。
+      // 兼容两种形态：万一后端改为返回完整 R，这里也不会崩。
+      const inner = res?.data?.version !== undefined ? res.data : res;
+      const rawVersion = inner?.version;
+      if (rawVersion === null || rawVersion === undefined || rawVersion === '') {
+        return { version: null };
+      }
+      const n = Number(rawVersion);
+      return { version: Number.isNaN(n) ? null : n };
+    });
 }
 
 /**
@@ -340,7 +380,7 @@ export const formDesignApi = {
   getFormContent,
   getFormContentByFormId,
   saveFormDesignInfo,
-  saveFormContentInfo,
+  saveFormContent,
   formContentView,
   getFormFields,
   getVersionHistory,
