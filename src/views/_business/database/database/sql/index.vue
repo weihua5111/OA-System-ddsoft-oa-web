@@ -61,6 +61,7 @@ import ResultExportBar from '../components/ResultExportBar.vue';
 import SqlPreviewDialog from '../components/SqlPreviewDialog.vue';
 import ConnectionForm from '../components/ConnectionForm.vue';
 import ObjectTree from '../components/ObjectTree.vue';
+import DdlViewerDialog from '../components/DdlViewerDialog.vue';
 import TableDesigner from '../components/TableDesigner.vue';
 import ImportExportDialog from '../components/ImportExportDialog.vue';
 import QueryTabs from '../components/QueryTabs.vue';
@@ -159,6 +160,10 @@ const selectedConnection = computed(() => connectionList.value.find(c => c.id ==
 
 /** 选中的表 */
 const selectedTable = ref<{ type: string; name: string; schema?: string } | null>(null);
+
+// 20261013-chenweihua（F4.2）：DDL 弹层状态
+const ddlViewerVisible = ref(false);
+const ddlViewerTarget = ref<{ tableName: string; schema?: string }>({ tableName: '' });
 
 /** 表列表 */
 const tableList = ref<TableInfo[]>([]);
@@ -262,6 +267,21 @@ function onObjectSelect(payload: { type: string; name: string; schema?: string }
   } else {
     message.info(`点击了 ${payload.type}: ${payload.name}`);
   }
+}
+
+/**
+ * 20261013-chenweihua（F4.2）：从对象树右键打开某表的建表语句。
+ *
+ * 不在这里直接调 fetchTableDDL：请求时机、空态文案、失败降级都在
+ * DdlViewerDialog 里，这里只负责把「看哪张表」传下去。
+ */
+function onViewDdl(payload: { tableName: string; schema?: string }) {
+  if (!selectedConnectionId.value) {
+    message.warning('请先选择数据库连接');
+    return;
+  }
+  ddlViewerVisible.value = true;
+  ddlViewerTarget.value = { tableName: payload.tableName, schema: payload.schema };
 }
 
 /** 把归一后的分页结果灌进结果区 */
@@ -606,6 +626,7 @@ onMounted(() => {
           :connection-id="selectedConnectionId"
           @select="onObjectSelect"
           @refresh="loadTables"
+          @view-ddl="onViewDdl"
         />
       </div>
 
@@ -787,6 +808,14 @@ onMounted(() => {
       :table-name="selectedTable?.name"
       :mode="tableDesignerMode"
       @success="() => objectTreeRef?.refresh?.()"
+    />
+
+    <!-- 20261013-chenweihua（F4.2）：建表语句查看 -->
+    <DdlViewerDialog
+      v-model:show="ddlViewerVisible"
+      :connection-id="selectedConnectionId ?? ''"
+      :table-name="ddlViewerTarget.tableName"
+      :schema="ddlViewerTarget.schema"
     />
 
     <!-- 导入/导出弹框 -->

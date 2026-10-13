@@ -25,6 +25,10 @@ export { default as EditableDataTable } from './components/EditableDataTable.vue
 export { default as SqlPreviewDialog } from './components/SqlPreviewDialog.vue';
 export { default as ResultTruncatedAlert } from './components/ResultTruncatedAlert.vue';
 export { default as ResultExportBar } from './components/ResultExportBar.vue';
+// 20261013-chenweihua（F4.2）：DDL 查看。拆成 Dialog(壳) + Body(内容体)，
+// 因为 NModal 会 Teleport 内容，测试里 stub 掉它会导致内容一起消失。
+export { default as DdlViewerDialog } from './components/DdlViewerDialog.vue';
+export { default as DdlViewerBody } from './components/DdlViewerBody.vue';
 
 // 🔴 FE4.6 已删除（后端无对应 Controller，页面入口也已一并移除）：
 //   SavedQueryDialog.vue      → /database/saved-query/*

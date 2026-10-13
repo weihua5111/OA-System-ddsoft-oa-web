@@ -20,6 +20,12 @@ interface Props {
 const props = defineProps<Props>();
 const emit = defineEmits<{
   (e: 'refresh'): void;
+  /**
+   * 20261013-chenweihua（F4.2）：请求查看某张表的建表 DDL。
+   * 事件而不是组件内直接弹窗 —— ObjectTree 只管树，把弹层留给页面统一挂，
+   * 避免树组件里塞一个只有它自己知道怎么用的弹层。
+   */
+  (e: 'viewDdl', payload: { tableName: string; schema?: string }): void;
 }>();
 
 const message = useMessage();
@@ -188,6 +194,9 @@ const contextMenuOptions = computed(() => {
   if (n.type === 'table') {
     return [
       { label: '查看数据', key: 'view-data' },
+      // 20261013-chenweihua（F4.2）：接的是真接口
+      // GET /database/sql/tables/{name}/DDL，不是原来那种「点了只弹一句 info」的假按钮。
+      { label: '查看建表语句', key: 'view-ddl' },
       { label: '刷新', key: 'refresh' }
     ];
   }
@@ -206,6 +215,14 @@ function handleMenuSelect(key: string) {
   }
   if (key === 'view-data') {
     handleNodeClick(node);
+    return;
+  }
+  if (key === 'view-ddl') {
+    // 🔴 视图/物化视图同样能导出 DDL，但 contextMenuOptions 只对 table 挂了这个项，
+    //    这里再兜一次类型判断：万一以后菜单复用到 view 上，也不该把 undefined 传下去。
+    const tableName = node.tableName || node.label;
+    if (!tableName) return;
+    emit('viewDdl', { tableName, schema: node.schema });
   }
 }
 </script>
