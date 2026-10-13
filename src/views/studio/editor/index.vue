@@ -1587,12 +1587,22 @@ async function openPreview() {
   const saved = await flushToServer();
   if (!saved) {
     placeholder?.close();
-    noticeText.value = '保存未获服务器确认，已取消预览：预览读的是服务器内容，现在打开会看到旧版本';
+    // 20261013-chenweihua：文案不再只说「保存未获服务器确认」。
+    // 实测根因多为登录态失效（后端重启 ⇒ Redis 会话清空 ⇒ 内存里那张 access token
+    // 后端不认 ⇒ 每个保存 4ms 内 401；一次点不动的窗口内 24 次 401、0 次成功）。
+    // 那种情况下「重新保存」是无效动作，必须指出「重新登录」，否则用户只会反复点。
+    // saveErrorText 已带上准确原因（见 describeSaveFailure / describeDirtyAfterSave）。
+    const reason = saveErrorText.value.trim();
+    noticeText.value = reason
+      ? `已取消预览：${reason}`
+      : '保存未获服务器确认，已取消预览：预览读的是服务器内容，现在打开会看到旧版本';
     return;
   }
   if (placeholder && !placeholder.closed) placeholder.location.replace(path);
   // 占位窗被拦截器吃掉时兜底；此时已落库，直接正常开窗即可
-  else window.open(path, '_blank', 'noopener,noreferrer');
+  // 参数只能有两个：window.open 的第三参会整体替换前两个，写成 'noopener,noreferrer'
+  // 等于把 URL 顶掉（第二参 '_blank' 是窗口名，不是 feature 串）。
+  else window.open(path, '_blank');
 }
 
 /**

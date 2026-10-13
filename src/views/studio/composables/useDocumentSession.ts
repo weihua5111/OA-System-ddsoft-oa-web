@@ -29,6 +29,7 @@
 import { computed, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { useAuthStore } from '@/store/modules/auth';
+import { isSessionCredentialInvalid } from '@/utils/auth/tokenStore';
 import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH } from '../core/constants';
 import { contentHash } from '../core/contentHash';
 import { isStudioRevisionConflict, toMessage } from '../core/message';
@@ -46,6 +47,7 @@ import { useViewportStore } from '../stores/viewport';
 import { createEventPersistSession } from '../core/event/persistBridge';
 import type { TabDocSavedMessage } from '../core/tabSync/protocol';
 import { buildNodePatch } from '../core/savePatch';
+import { isAuthExpiredError, recoverAuthForSave } from '../core/authRecovery';
 import { createHealStats, serializePageAsync, toDocument } from './documentMapper';
 import { useAutoSave } from './useAutoSave';
 import type { UseAutoSaveReturn } from './useAutoSave';
@@ -273,11 +275,31 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   }
 
   /**
+   * 登录态失效时的统一提示（A）。
+   *
+   * 20261013-chenweihua：原先这类失败被笼统说成「当前页面未保存到服务器，请重试」，
+   * 于是用户把「登录态断了」误判成「保存功能坏了」——后台明明是通的，
+   * 保存按钮却永远失败，而反复点重试永远不会成功（登录态没恢复，点多少次都没用）。
+   * 实测：一次保存点不动的时间窗内 `/studio/page` 401 共 24 次、成功 0 次。
+   *
+   * 关键区别：**必须说清下一步动作**。这不是「稍后重试」能解决的问题，
+   * 而是「重新登录」—— 文案不指路，用户就只能一直重试。
+   *
+   * 不在文案里断言「内容已丢失」：改动仍在内存，重新登录后再次保存即可落库。
+   */
+  const AUTH_EXPIRED_HINT = '登录状态已失效，请重新登录后再保存（内容仍保留在编辑器中，重新登录后再次保存即可）';
+
+  /**
    * 保存失败的提示文案。
    * 后台连通时优先展示后端返回的具体错误；只有网络断开/超时等无法连通场景才兜底。
    * 不写本地草稿：连不上后台就不落任何数据，改动只保留在内存里（20261002）。
    */
   function describeSaveFailure(reason: unknown): string {
+    // 登录态问题优先于其它一切文案：它有唯一且明确的解法（重新登录），
+    // 而乐观锁冲突、网络抖动各自的提示在这个场景下都会把用户引向错误的操作。
+    if (isAuthExpiredError(reason)) {
+      return AUTH_EXPIRED_HINT;
+    }
     if (isStudioRevisionConflict(reason)) {
       return toMessage(reason, '内容已被其他会话修改，请刷新后重试');
     }
@@ -290,6 +312,11 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     // 却不知道是哪张画布、什么原因失败。静默失败已在此处收敛为可见文案。
     if (canvasBackgroundFailures.length > 0) {
       return describeCanvasBackgroundFailures();
+    }
+    // 兜底也先问一次登录态：失败原因可能没落在任何响应体上（例如请求根本没发出去），
+    // 但令牌层已经知道凭据失效了 —— 这时仍应指向「重新登录」而非「重试」。
+    if (isSessionCredentialInvalid()) {
+      return AUTH_EXPIRED_HINT;
     }
     return '保存失败，改动仍保留在内存中';
   }
@@ -938,8 +965,39 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     applyPeerSavedNotice(message);
   });
 
+  /**
+   * 带登录态恢复的落库包装（B）。
+   *
+   * 20261013-chenweihua：保存失败若源于「登录态失效」，主动换一张令牌再重试一轮，
+   * 让「其实还能救」的保存真正落库，而不是直接变成一条红色报错。
+   *
+   * 为什么必须在这一层（而不是只靠 axios 响应拦截器）：
+   *   拦截器只在**换发成功**时才重发原请求。而后端重启后 refresh cookie 同样失效
+   *   ⇒ 换发失败 ⇒ 不重发、错误直接抛到这里。实测日志：08:26 一次保存点不动的时间窗内
+   *   `/studio/page` 401 共 24 次、成功 0 次，同期 `/auth/refresh` 61 次全部失败。
+   *   此刻若不做任何区分，用户只会看到「保存失败，请重试」而反复点重试。
+   *
+   * 为什么只重试一轮：换发成功与否是唯一变量，成功则这次保存本就能成功；
+   * 再重试第二轮不会带来新信息，只会在令牌确实已死时放大请求量。
+   * 轮换保护：换发是**一次性消费**的 refresh token，多轮重试会互相踩空。
+   *
+   * 失败一律按原错误上抛，由 describeSaveFailure 决定文案（登录态问题会被单独识别）。
+   */
+  async function saveDirtyPagesWithAuthRecovery(): Promise<number | undefined> {
+    try {
+      return await saveDirtyPages();
+    } catch (error) {
+      if (!isAuthExpiredError(error)) throw error;
+      const recovered = await recoverAuthForSave();
+      if (!recovered) throw error;
+      // 换到了新令牌：把内容指纹短路缓存清掉，否则可能因「指纹未变」被误判为无需重发
+      savedContentHash.clear();
+      return await saveDirtyPages();
+    }
+  }
+
   const autosave = useAutoSave({
-    save: saveDirtyPages,
+    save: saveDirtyPagesWithAuthRecovery,
     onSaved: revision => {
       saveErrorText.value = '';
       // 仅真实落库才广播；pageRevisions 只含本次写出的页。20260923-chenweihua
@@ -1168,6 +1226,15 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * 这里逐类说明：有记录的原因带上原因，没有的至少点名是哪一类没存进去。
    */
   function describeDirtyAfterSave(): string {
+    // 20261013-chenweihua：登录态失效优先于脏标记分类。
+    //
+    // 这一段原本会落到末尾的「当前页面未保存到服务器，请重试」—— 正是用户看到的文案。
+    // 但那条提示把「登录态断了」说成了「保存没成功」，用户只能反复点重试；
+    // 而只要登录态没恢复，点多少次都不会成功（实测 24 次 401、0 次成功）。
+    // 判据放在最前：脏标记只是症状，登录态才是病因，不该反过来。
+    if (isSessionCredentialInvalid()) {
+      return AUTH_EXPIRED_HINT;
+    }
     if (canvasBackgroundFailures.length > 0) {
       return describeCanvasBackgroundFailures();
     }

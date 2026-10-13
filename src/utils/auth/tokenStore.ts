@@ -186,11 +186,45 @@ function isAuthFailureResponse(error: unknown): boolean {
  */
 let lastRedeemResult: RedeemResult | null = null;
 
+/**
+ * 换发失败后的冷却窗口（毫秒）。
+ *
+ * 20261013-chenweihua：实测后端日志里一次「保存点不动」的时间窗内，
+ * `/auth/refresh` 被调了 **61 次**（08:26:03–08:26:26，每次 0–1ms 业务失败），
+ * 同期 `/studio/page` 401 共 24 次。
+ *
+ * 根因：`redeemOnce()` 的合并只对**并发在飞**的调用有效，而后端判定 refresh
+ * 无效只要 0–1ms —— 请求早返回、`bootstrapping` 立刻被 `.finally` 清空，
+ * 于是自动保存每 1.5 秒排期一轮、每轮 401 都触发一次「全新」的换发：
+ * 合并层一次都没生效，串行重试完全没被抑制。
+ *
+ * 冷却期内**不再打后端**，直接复用上一次结果。这既止住风暴，也避免
+ * 「一次性消费的 refresh token」被这些注定失败的请求继续消耗。
+ *
+ * 只在失败后冷却：成功换到令牌说明凭据健康，必须立刻允许再次换发（正常续期）。
+ */
+const REDEEM_FAILURE_COOLDOWN_MS = 5000;
+
+/** 上一次换发失败的时刻（0 = 从未失败过） */
+let lastFailureAt = 0;
+
+/** 冷却是否生效：距上次失败不足一个窗口 */
+function inFailureCooldown(): boolean {
+  return lastFailureAt > 0 && Date.now() - lastFailureAt < REDEEM_FAILURE_COOLDOWN_MS;
+}
+
 function redeemOnce(): Promise<RedeemResult> {
+  // 冷却期内直接复用上次结论：一个注定失败的请求不该再消耗一次轮换机会。
+  // 注意这里返回的是**已确定**的结果而非在飞 Promise，因此不会与 bootstrapping 竞争。
+  if (inFailureCooldown() && lastRedeemResult !== 'ok') {
+    return Promise.resolve(lastRedeemResult ?? 'unavailable');
+  }
   if (!bootstrapping) {
     bootstrapping = redeem()
       .then(result => {
         lastRedeemResult = result;
+        // 成功即解除冷却（正常续期必须能立刻再次换发）；失败则起算冷却窗口
+        lastFailureAt = result === 'ok' ? 0 : Date.now();
 
         return result;
       })
@@ -204,6 +238,21 @@ function redeemOnce(): Promise<RedeemResult> {
 /** 上一次换发是否因「后端暂时不可达」而失败（true 表示会话可能仍然有效，不该清登录态） */
 export function wasLastRedeemUnavailable(): boolean {
   return lastRedeemResult === 'unavailable';
+}
+
+/**
+ * 当前是否**确定**处于「登录态已失效」状态。
+ *
+ * 20261013-chenweihua：给调用方一个明确的判据，用来把「登录态断了」与
+ * 「内容没存上」区分开。典型场景是 Studio 保存失败 —— 真实原因是令牌失效，
+ * 但提示只说「当前页面未保存到服务器，请重试」，用户会反复点重试，
+ * 而只要登录态没恢复，点多少次都不会成功（实测：保存 401 共 24 次、0 次成功）。
+ *
+ * 判据：内存里没有令牌，且最近一次换发后端**明确**答复凭据无效。
+ * 只有 'unauthorized' 算数 —— 'unavailable'（网络抖/后端重启）不代表会话没了。
+ */
+export function isSessionCredentialInvalid(): boolean {
+  return !accessToken && lastRedeemResult === 'unauthorized';
 }
 
 /** 冷启动：只在内存无令牌时换发一次（有令牌直接返回，不打后端） */
