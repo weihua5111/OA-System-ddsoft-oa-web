@@ -50,6 +50,7 @@ import type { ContainerSize } from '../../core/coords';
 import { createNodeFromRect, createPlacedNode, materialKeyForTool } from '../../core/toolPlace';
 import { canDragCreateTool, isDragCreateGesture, planDragCreateRect } from '../../core/dragCreate';
 import { isAltPressed, isShiftPressed } from '../../core/modifierKeys';
+import { hasNativeFormControl } from '../../core/interactive/nativeControl';
 import { nodesBounds } from '../../templates/apply';
 import { placeTemplateAtWorld, templateInsertLabel } from '../../templates/resolve';
 import {
@@ -2553,7 +2554,14 @@ function onViewportPointerLeave() {
 function onPointerDown(event: PointerEvent) {
   // 预览只读：仅短按触发原型点击，禁止拖平移/中键平移。20260923-chenweihua
   if (props.readonly) {
-    if (event.button === 0) {
+    // 🔴 命中真表单控件时必须**让出**默认行为：20261013-chenweihua
+    // DOM 规范规定 pointerdown 被 preventDefault 后浏览器不再执行默认聚焦，
+    // 于是画布上任何 input/textarea/select 都点不出焦点 —— 真实故障表现为
+    // 「点输入框没反应、打不进字」，控制台无任何报错（biz-loginPage 内的
+    // naive-ui n-input 就是这样被整棵子树的 preventDefault 掐死的）。
+    // 判据走 hasNativeFormControl 而非 closest('input')：业务组件里事件 target
+    // 往往是内层 wrapper，不是控件本身，必须沿祖先链上溯。
+    if (event.button === 0 && !hasNativeFormControl(event.target)) {
       event.preventDefault();
       beginReadonlyPointer(event);
     }

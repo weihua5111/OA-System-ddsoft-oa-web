@@ -20,7 +20,30 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { parse: parseSfc } = require('@vue/compiler-sfc');
+const { parse: parseSfc, compileScript, compileTemplate } = require('@vue/compiler-sfc');
+
+/**
+ * compileScript 在 script 里有 `import type` 时需要读盘解析类型。
+ * @vue/compiler-sfc 3.5 起要求显式传 fs（不再直接用 node:fs），不传会报
+ * "No fs option provided to compileScript in non-Node environment"。
+ */
+const fsCompilerFs = {
+  fileExists: p => fs.existsSync(p),
+  readFile: p => {
+    try {
+      return fs.readFileSync(p, 'utf8');
+    } catch {
+      return undefined;
+    }
+  },
+  realpath: p => {
+    try {
+      return fs.realpathSync(p);
+    } catch {
+      return p;
+    }
+  }
+};
 const { parse: parseTemplate } = require('vue-eslint-parser');
 const espree = require('espree');
 
@@ -72,6 +95,53 @@ function checkFile(file) {
     }
   } catch (e) {
     problems.push({ file: rel, where: 'tpl', msg: e.message });
+  }
+
+  // 20261013-chenweihua：专查「v-if 链被模板里的 CSS 风格注释打断」。
+  //
+  // 为什么单独加：@vue/compiler-sfc 的 parse() **不报**这个问题（parse 通过、
+  // compileTemplate 才报），而 vitest 与 ESLint 主门禁都不跑模板编译，
+  // 所以它在本地全绿、只在 dev server 上炸成「模块 500 + 预览页整块白屏」。
+  // 实测：模板里把 <!-- --> 写成 /* */ 放在 v-if 链中间，
+  // 编译报 14 处 "v-else-if has no adjacent v-if"，DomNode.vue 整个模块 500。
+  try {
+    const d = parseSfc(src, { filename: file }).descriptor;
+    if (d.template) {
+      const r = compileTemplate({
+        source: d.template.content,
+        filename: file,
+        id: 'sfc-syntax-gate'
+      });
+      for (const e of r.errors || []) {
+        const msg = typeof e === 'string' ? e : e.message;
+        const line = typeof e === 'object' && e.loc ? e.loc.start.line : '?';
+        problems.push({
+          file: rel,
+          where: 'tpl',
+          msg: `模板编译失败（第 ${line} 行）: ${msg}。常见原因：v-if 链中混入了 CSS 风格注释，Vue 模板只认 HTML 注释。`
+        });
+      }
+    }
+    // script 块同样要编译一次：20261013-chenweihua 实测 dev server 报
+    // 「Expected \」定位到 3124 行，而源码经 compileScript 实测 0 错误 ——
+    // 也就是说这处报错只存在于 Vite 的陈旧 transform 缓存里。
+    // 门禁补上 compileScript 是为了以后区分「源码真错」与「缓存假错」，
+    // 否则每次都得手工写探针才能判断。
+    // ⚠️ 必须传 fs 选项：script 里有 `import type` 时编译器要读文件解析类型，
+    // 不传会报 "No fs option provided ... in non-Node environment"（工具噪音，非源码问题）。
+    if (d.script || d.scriptSetup) {
+      try {
+        compileScript(d, { id: 'sfc-syntax-gate', fs: fsCompilerFs });
+      } catch (e) {
+        const msg = String(e.message || '');
+        // 「需要 fs 但没给」是工具能力问题不是源码问题，不报
+        if (!/No fs option provided|fs option/.test(msg)) {
+          problems.push({ file: rel, where: 'script', msg: `script 编译失败: ${msg}` });
+        }
+      }
+    }
+  } catch (e) {
+    problems.push({ file: rel, where: 'tpl', msg: `模板编译异常: ${e.message}` });
   }
 }
 

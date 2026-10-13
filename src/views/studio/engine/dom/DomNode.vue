@@ -23,6 +23,13 @@
  *      （实测位移只剩 7px），所以必须再 prevent 掉 dragstart。
  *   6. 20260924-chenweihua：开启 rotatable；Shift 旋转按 ROTATE_SNAP_STEP（15°）吸附（D2.28）。
  *   7. 20260924-chenweihua：自定义旋转原点手柄 + 旋转校正 left/top（D2.29）。
+ *   8. 根元素上的 `data-node-type` 是 20261013-chenweihua 加的，给自动化验证提供
+ *      「这页声明了哪些节点类型」的判据来源：没有它就无法区分「该控件没渲染出来」（缺陷）
+ *      与「这页压根没这种控件」（正常），后者会让验证脚本在普通页上大量误报。
+ *      ⚠️ **模板属性附近不能写 HTML 注释**：注释里的「模板里只能写 HTML 注释」这类
+ *      说明文字会被 Vue 的属性解析器当成属性名的一部分（报 unexpected-character-in-attribute-name），
+ *      更早一版还因为在注释里写了斜杠而报 Illegal slash in tags —— 两种都让整个模块返回 500、
+ *      预览页整页白屏。所以这段说明放在这里（script 上方的文件头注释），不放模板里。
  */
 
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -2814,6 +2821,7 @@ function onListSubEnter(index: number) {
     ]"
     :style="nodeRootStyle()"
     :data-node-id="node.id"
+    :data-node-type="node.type"
     :data-interactive="capabilityOf(node) ? '1' : undefined"
     :data-revision="revision"
     draggable="true"
