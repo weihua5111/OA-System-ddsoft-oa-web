@@ -14,6 +14,7 @@ import { computed, h, ref } from 'vue';
 import { NButton, NCard, NDataTable, NEmpty, NInput, NPagination, NSpace, NSpin, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { SqlResultData } from '../types';
+import { analyzePage, resolvePageCount } from '../utils/resultPaging';
 
 const props = withDefaults(defineProps<Props>(), {
   data: null,
@@ -151,18 +152,42 @@ const columns = computed<DataTableColumns<Record<string, any>>>(() => {
 });
 
 /**
+ * 分页器是否渲染
+ *
+ * <p>🔴 20261013-chenweihua（FE4.3 阻断缺陷修复）：
+ * 原条件是 {@code pageRows.length > pagination.pageSize}，而 {@code pageRows}
+ * 在服务端分页下就是本页的 pageSize 行、在前端分页下是切片后的 &lt;= pageSize 行，
+ * <b>该表达式恒为假</b> → 分页器永不渲染 → 万行查询只看得到第 1 页。
+ * 现改为委托 {@link analyzePage}，判据是「本页有没有读满」。</p>
+ *
+ * <p>不能改成 {@code total > pageSize}：后端 total 的语义是「读到本页为止的累计」，
+ * 在两个方向都不可信（详见 {@code utils/resultPaging.ts} 文件头注释）。</p>
+ */
+const pageAnalysis = computed(() =>
+  analyzePage({
+    pageSize: props.pageSize,
+    // 服务端分页时 data.rows 就是后端返回的这一页；前端分页时是全部已加载行。
+    // 两种模式都由 analyzePage 按 clientSide 选用不同判据。
+    rowCount: shownCount.value,
+    clientSide: !totalKnown.value
+  })
+);
+
+/**
  * 分页配置
  *
  * <p>🔴 截断时（{@code total} 不可信）不能把 {@code total} 塞进 {@code itemCount}：
  * naive-ui 会拿它算总页数，{@code -1} 算出来是 0，页码输入框与「共 x 页」会全错。
  * 这时改成前端分页（只对当前页切片），保证交互仍然自洽。</p>
+ *
+ * <p>🔴 服务端分页下也不能直接用 {@code itemCount = total}（后端 total 不可信），
+ * 改传 {@code pageCount}（见 {@link resolvePageCount}）。</p>
  */
 const pagination = computed(() => {
   const pageSize = props.pageSize;
 
   if (!totalKnown.value) {
     // 前端分页模式：只对已加载的行做切片
-    const start = (props.page - 1) * pageSize;
     return {
       page: props.page,
       pageSize,
@@ -182,7 +207,13 @@ const pagination = computed(() => {
     pageSizes: [10, 20, 50, 100, 200],
     showSizePicker: true,
     showQuickJumper: true,
-    itemCount: props.total,
+    // 🔴 用 pageCount 而非 itemCount：后端 total 在两个方向都不可信，
+    //    详见 utils/resultPaging.ts 文件头注释。
+    pageCount: resolvePageCount({
+      page: props.page,
+      pageSize,
+      confirmedTotal: totalKnown.value ? props.total : null
+    }),
     onUpdatePage: (page: number) => emit('page-change', page),
     onUpdatePageSize: (size: number) => emit('page-size-change', size)
   };
@@ -207,6 +238,21 @@ const emptyDescription = computed(() => {
   if (!props.data) return '请执行SQL查询';
   return '暂无数据';
 });
+
+/**
+ * 表头行数标签
+ *
+ * <p>🔴 20261013-chenweihua（FE4.3）：原写法 {@code totalKnown ? (data.total ?? shownCount) : shownCount}
+ * 直接展示后端 {@code total}，而它是「读到本页为止的累计」——
+ * 真实 10000 行的结果集翻到第 3 页会显示成「250 行」，翻页一路膨胀。</p>
+ *
+ * <p>改为：{@code props.total > 0} 说明前端已自证出精确总数，直接显示；
+ * 否则只陈述当前页确实持有的行数，不猜总数。</p>
+ */
+const rowCountLabel = computed(() => {
+  if (props.total > 0) return `${props.total} 行`;
+  return `本页 ${shownCount.value} 行`;
+});
 </script>
 
 <template>
@@ -215,9 +261,12 @@ const emptyDescription = computed(() => {
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-12px">
           <span class="font-medium">查询结果</span>
-          <NTag v-if="data" size="small" type="info">
-            {{ totalKnown ? (data.total ?? shownCount) : shownCount }} 行
-          </NTag>
+          <!--
+            🔴 20261013-chenweihua（FE4.3）：这里原来用 data.total（后端「读到本页为止的累计」），
+               翻页时会一路膨胀（1000 行变成 3000 行），比不显示更误导。
+               改为优先用前端自证的精确总数 props.total，未确认时只说「本页 N 行」。
+          -->
+          <NTag v-if="data" size="small" type="info">{{ rowCountLabel }}</NTag>
           <NTag v-if="data?.columns" size="small" type="success">{{ data.columns.length }} 列</NTag>
           <NTag v-if="truncated" size="small" type="warning">结果已截断</NTag>
         </div>
@@ -257,7 +306,8 @@ const emptyDescription = computed(() => {
         />
 
         <!-- 分页器独立渲染：虚拟滚动表格内部放分页器会被吸顶样式盖住 -->
-        <div v-if="pageRows.length > pagination.pageSize" class="pagination-wrap">
+        <!-- 🔴 20261013-chenweihua：条件由 pageRows.length > pageSize（恒假）改为 analyzePage 判定 -->
+        <div v-if="pageAnalysis.showPagination" class="pagination-wrap">
           <NPagination v-bind="pagination" />
         </div>
       </div>

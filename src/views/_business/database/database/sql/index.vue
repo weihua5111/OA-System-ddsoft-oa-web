@@ -209,7 +209,30 @@ const canDesignTable = computed(() => hasAuth([DB_PERM.OBJECT_ADD, DB_PERM.OBJEC
 const objectTreeRef = ref();
 
 /** 结果分页 */
-const resultPagination = reactive({ page: 1, pageSize: 50, total: 0 });
+const resultPagination = reactive({ page: 1, pageSize: 50 });
+
+/**
+ * 🔴 FE4.3：已确认的精确总行数；null = 尚未确认
+ *
+ * <p>后端 {@code total} 的语义是「读到本页为止的累计行数」而非真实总数，
+ * 两个方向都不可信（实测见 docs/20261013-FE4.3-万行性能实测报告.md §5.4.2），
+ * 因此这里只在前端<b>能自己证明</b>结果集已结束时才写值：</p>
+ *
+ * <p>证明方式：某一页返回的行数 &lt; pageSize，说明后端已经把结果集读完了，
+ * 那么总数就是 {@code (page - 1) * pageSize + rows.length}。这是可证的，不依赖后端 total。</p>
+ */
+const confirmedTotal = ref<number | null>(null);
+
+/**
+ * 复位分页状态（新查询 / 改每页行数时调用）
+ *
+ * <p>不重置的后果：上一条 SQL 已确认的 total 会被套到下一条 SQL 上，
+ * 分页器页数凭空对不上；页码停在旧位置也会直接落到越界页。</p>
+ */
+function resetPaging() {
+  resultPagination.page = 1;
+  confirmedTotal.value = null;
+}
 
 /** 连接选项 */
 const connectionOptions = computed(() =>
@@ -276,8 +299,25 @@ function onViewDdl(payload: { tableName: string; schema?: string }) {
   ddlViewerTarget.value = { tableName: payload.tableName, schema: payload.schema };
 }
 
-/** 把归一后的分页结果灌进结果区 */
-function applyPagedResult(r: PagedQueryResult) {
+/**
+ * 把归一后的分页结果灌进结果区
+ *
+ * <p>🔴 20261013-chenweihua（FE4.3 阻断缺陷修复）：这里<b>不</b>再把后端的 {@code total}
+ * 写进分页状态 —— 它是「读到本页为止的累计」而非真实总数。
+ * 改为只在前端能自证结果集已结束时，才写入 {@link confirmedTotal}：</p>
+ *
+ * <ul>
+ *   <li>本页行数 &lt; pageSize → 后端已读完结果集 → 总数 = (page-1)*pageSize + rows.length</li>
+ *   <li>本页行数 == pageSize → 结果集可能还有后续 → confirmedTotal 保持 null（未知）</li>
+ * </ul>
+ *
+ * <p>另：翻到越界页（后端返回 0 行）时把页码收敛回最后一页。
+ * 返回 {@code true} 表示发生了收敛、调用方需要<b>按新页码重新请求</b> ——
+ * 否则表格里留着的是越界那一页的空行，而分页器已经指着修正后的页码，两者对不上。</p>
+ *
+ * @returns 是否需要按修正后的页码重新取数
+ */
+function applyPagedResult(r: PagedQueryResult): boolean {
   queryResult.value = {
     columns: r.columns,
     rows: r.rows,
@@ -285,9 +325,31 @@ function applyPagedResult(r: PagedQueryResult) {
   };
   resultTruncated.value = r.truncated;
   truncatedRows.value = r.truncatedRows;
-  // 🔴 截断时后端 total=-1（未知），绝不能写进 resultPagination.total：
-  //    ResultTable 会拿它算总页数，-1 会让分页器显示「共 0 页」。
-  resultPagination.total = r.truncated ? r.rows.length : (r.total ?? r.rows.length);
+
+  const pageSize = resultPagination.pageSize;
+  const rowCount = r.rows.length;
+
+  if (r.truncated) {
+    // 截断：后端根本没读完，total 为 -1（未知）。前端分页模式下用已加载行数。
+    confirmedTotal.value = rowCount;
+  } else if (rowCount < pageSize) {
+    // 🔴 可证：后端已读完 → 精确总数 = 已翻过的完整页 + 本页实际行数
+    confirmedTotal.value = (resultPagination.page - 1) * pageSize + rowCount;
+  } else {
+    // 本页读满：后面可能还有，保持「未知」
+    confirmedTotal.value = null;
+  }
+
+  // 翻过头（越界页返回 0 行）→ 收敛到最后一页并要求重新取数
+  if (rowCount === 0 && resultPagination.page > 1 && confirmedTotal.value !== null) {
+    const lastPage = Math.max(1, Math.ceil(confirmedTotal.value / pageSize));
+    if (lastPage < resultPagination.page) {
+      resultPagination.page = lastPage;
+      return true;
+    }
+  }
+
+  return false;
 }
 
 /**
@@ -299,6 +361,8 @@ function applyPagedResult(r: PagedQueryResult) {
 async function loadTableData(tableName: string) {
   if (!selectedConnectionId.value) return;
   executing.value = true;
+  // 恒定取第 1 页（SQL 里写死了 LIMIT），所以分页状态要同步复位
+  resetPaging();
   try {
     // 表名来自对象树，但仍拼进 SQL 交给后端执行，先做标识符白名单校验挡住注入
     const sql = `SELECT * FROM ${assertSafeSqlIdentifier(tableName)} LIMIT ${Number(resultPagination.pageSize) || 100}`;
@@ -308,6 +372,7 @@ async function loadTableData(tableName: string) {
       pageNum: 1,
       pageSize: resultPagination.pageSize
     });
+    // 恒取第 1 页，收敛信号无需处理（pageNum 固定为 1，不会越界）
     applyPagedResult(r);
     activeSql.value = sql;
   } catch {
@@ -355,8 +420,41 @@ function onPreviewConfirm() {
   doExecute(pendingSql.value);
 }
 
-/** 真正发请求 */
-async function doExecute(sql: string) {
+/**
+ * 🔴 只读语句走分页端点执行
+ *
+ * <p>单独抽出来是为了让 {@link doExecute} 的圈复杂度回到门禁阈值内 ——
+ * 里面既要处理分页收敛重取、又要处理 DML/DDL 的 execute 分支，揉在一起会超限。</p>
+ */
+async function executeSelectPaged(sql: string) {
+  const r = await fetchExecuteQueryPaged({
+    connectionId: selectedConnectionId.value!,
+    sql,
+    pageNum: resultPagination.page,
+    pageSize: resultPagination.pageSize
+  });
+  if (!r.success) {
+    queryMessage.value = r.message || r.errorMessage || '执行失败';
+    return;
+  }
+  // 🔴 越界页被收敛成真实末页 → 按新页码再取一次，否则表格停留在越界页的空行上。
+  //    不会无限递归：收敛后 lastPage 的请求要么读满（不收敛）要么就是末页（不收敛）。
+  if (applyPagedResult(r)) {
+    await executeSelectPaged(sql);
+  }
+}
+
+/**
+ * 真正发请求
+ *
+ * @param sql 要执行的 SQL
+ * @param isPaging 是否只是翻页。翻页必须保留当前 {@code resultPagination.page}，
+ *   否则每点一次「下一页」都会被重置回第 1 页，分页器等于摆设。
+ */
+async function doExecute(sql: string, isPaging = false) {
+  if (!isPaging) {
+    resetPaging();
+  }
   executing.value = true;
   queryResult.value = null;
   queryMessage.value = '';
@@ -374,18 +472,8 @@ async function doExecute(sql: string) {
     //    DML/DDL 必须走 execute，否则分页端点的 SqlValidator 会直接拒掉。
     const analysis = analyzeSql(sql);
     if (analysis.kind === 'select') {
-      const r = await fetchExecuteQueryPaged({
-        connectionId: selectedConnectionId.value!,
-        sql,
-        pageNum: resultPagination.page,
-        pageSize: resultPagination.pageSize
-      });
+      await executeSelectPaged(sql);
       executionTime.value = Date.now() - startTime;
-      if (!r.success) {
-        queryMessage.value = r.message || r.errorMessage || '执行失败';
-        return;
-      }
-      applyPagedResult(r);
     } else {
       // 🔴 fetchExecuteSql 走 request()，返回的是 flat 包装 {data, error, response}，
       //    真正的 SqlExecuteResult 在 .data 里。不解构的话 result.success 恒为 undefined，
@@ -395,7 +483,8 @@ async function doExecute(sql: string) {
       if (result?.success) {
         if (result.data) {
           queryResult.value = result.data;
-          resultPagination.total = result.data.total || result.data.rows?.length || 0;
+          // 非分页端点：后端一次性返回全部行，行数即总数
+          confirmedTotal.value = result.data.total || result.data.rows?.length || 0;
         } else if (result.affectedRows !== undefined) {
           affectedRows.value = result.affectedRows;
           queryMessage.value = `执行成功，影响 ${result.affectedRows} 行`;
@@ -433,7 +522,23 @@ async function handlePageChange(page: number) {
   resultPagination.page = page;
   const sql = activeSql.value;
   if (sql.trim() && analyzeSql(sql).kind === 'select' && selectedConnectionId.value) {
-    await doExecute(sql);
+    // 🔴 isPaging=true：翻页不能把页码重置回第 1 页
+    await doExecute(sql, true);
+  }
+}
+
+/**
+ * 🔴 FE4.3：改每页行数 —— 必须回到第 1 页并重查
+ *
+ * <p>原先只写了 {@code resultPagination.pageSize = size}，既不回第 1 页也不重新请求，
+ * 结果页码与实际每页行数对不上（改成 10 行/页却仍停在「第 30 页」）。</p>
+ */
+async function handlePageSizeChange(size: number) {
+  resultPagination.pageSize = size;
+  resetPaging();
+  const sql = activeSql.value;
+  if (sql.trim() && analyzeSql(sql).kind === 'select' && selectedConnectionId.value) {
+    await doExecute(sql, true);
   }
 }
 
@@ -691,7 +796,7 @@ onMounted(() => {
               :shown-rows="queryResult?.rows?.length || 0"
               :truncated-rows="truncatedRows"
               :loading="executing"
-              @refine="doExecute"
+              @refine="doExecute(activeSql)"
             />
 
             <!-- 🔴 FE4.5：限行导出 -->
@@ -700,12 +805,12 @@ onMounted(() => {
             <ResultTable
               :data="queryResult"
               :loading="executing"
-              :total="resultPagination.total"
+              :total="confirmedTotal ?? 0"
               :page="resultPagination.page"
               :page-size="resultPagination.pageSize"
               :truncated="resultTruncated"
               @page-change="handlePageChange"
-              @page-size-change="resultPagination.pageSize = $event"
+              @page-size-change="handlePageSizeChange"
             />
           </div>
           <div v-else>
