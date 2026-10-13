@@ -3677,6 +3677,15 @@ function loadSubPanelConfigs(stepKey: string) {
   // ButtonConfigPanel 子组件会 mutate props.buttonFunctionConfig 来更新 editable 状态
   // 如果传给子组件的是空对象 {}，mutate 后不会触发响应式更新
   // 因此父组件必须先用完整的默认结构初始化（与 initDefaultButtons 的 ensureRole 配合）
+  //
+  // 【20261013-chenweihua】防御：上游任何一处漏掉 JSON.parse 都会让这里拿到字符串，
+  // 而对字符串赋值属性在严格模式下必然 TypeError（Cannot create property ... on string），
+  // 且异常从 onStepTabChange 的 await 链里抛出去 = Uncaught (in promise)，会连带中断
+  // 后续所有子面板加载。字符串不可能有默认结构，直接重置为 {} 走默认分支即可。
+  if (typeof buttonConfigs.value[stepKey] === 'string') {
+    logSync('loadSubPanelConfigs: buttonConfig 仍是字符串，重置为空配置', { stepKey });
+    buttonConfigs.value[stepKey] = {};
+  }
   const bc = buttonConfigs.value[stepKey];
   if (bc && (typeof bc !== 'object' || (bc.sponsor === undefined && bc.signUser === undefined))) {
     const ensureRole = (role: any) => {
@@ -4142,7 +4151,17 @@ function applyTabDataToConfig(stepKey: string, tab: string, data: any) {
     }
     case 'buttonConfiguration': {
       if (data.buttonConfig) {
-        buttonConfigs.value[stepKey] = data.buttonConfig;
+        // 【20261013-chenweihua】后端 batch-get 返回的 buttonConfig 是 **JSON 字符串**，
+        // 下游（loadSubPanelConfigs / ButtonConfigPanel）当对象 mutate 用。
+        // 这里以前直接赋值 ⇒ buttonConfigs[stepKey] 变成 string ⇒
+        // `bc.sponsor = ...` 抛 TypeError: Cannot create property on string，
+        // 且从 onStepTabChange 的 await 链抛出 = Uncaught (in promise)，每次切 tab 必红。
+        const parsed = normalizeButtonConfig(data.buttonConfig);
+        if (parsed) {
+          buttonConfigs.value[stepKey] = parsed;
+        } else {
+          logSync('applyTabDataToConfig: buttonConfig 非对象，已忽略', { stepKey });
+        }
       }
       break;
     }
@@ -6291,6 +6310,38 @@ function normalizeStepLabel(s: any): string {
 }
 
 /**
+ * 把按钮配置归一成**对象**。
+ *
+ * 【20261013-chenweihua】起因：切换步骤 tab 时报
+ *   TypeError: Cannot create property 'sponsor' on string '{...}'
+ *   at loadSubPanelConfigs / onStepTabChange  → Uncaught (in promise)
+ *
+ * 根因：buttonConfig 在 DB（stepSet JSONB / batch-get 返回）里都是 **JSON 文本**，
+ * 而 buttonConfigs[stepKey] 被下游当作可 mutate 的对象用（ButtonConfigPanel 直接改 props）。
+ * 某条链路漏了 JSON.parse 就把字符串塞进去，后续 `bc.sponsor = ...` 对字符串赋值必崩，
+ * 且异常从 await 链抛出变成 Uncaught (in promise)，会连带中断后面所有子面板的加载。
+ *
+ * 语义约定：
+ *   null/undefined/空串 → 返回 null（交调用方决定回落策略，不擅自造空对象）
+ *   合法对象 → 原样返回（保持引用，子组件 mutate 能触发响应式）
+ *   字符串 → 尝试解析；解析失败或解析出非对象（数组/数字/字符串）→ 返回 null 而不是硬崩
+ */
+function normalizeButtonConfig(raw: unknown): Record<string, any> | null {
+  let v = raw;
+  if (typeof v === 'string') {
+    const t = v.trim();
+    if (!t) return null;
+    try {
+      v = JSON.parse(t);
+    } catch {
+      return null;
+    }
+  }
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  return v as Record<string, any>;
+}
+
+/**
  * 合并两个步骤数据源，路径 A（model_step_json，名字完整）优先，路径 B（definition/list）补漏。
  *
  * 【20261012-chenweihua】取数优先级纠正
@@ -6931,7 +6982,11 @@ async function loadConfig() {
           publicAttAuthorities.value[stepId] = stepSetJson.publicAttAuthority || {};
           stepIconConfigs.value[stepId] = stepSetJson.stepIconConfig || {};
           efficiencyConfigs.value[stepId] = stepSetJson.efficiencyConfig || {};
-          buttonConfigs.value[stepId] = stepSetJson.buttonConfig || flowSet.buttonConfig || {};
+          // 【20261013-chenweihua】stepSetJson 自身是对象，但 stepSetJson.buttonConfig 这个
+          // **内层字段** 同样是 DB 里的 JSON 文本，直接用仍会让 buttonConfigs[stepId] 变成字符串，
+          // 在 loadSubPanelConfigs 里触发 Cannot create property on string。必须再解一层。
+          buttonConfigs.value[stepId] =
+            normalizeButtonConfig(stepSetJson.buttonConfig) ?? normalizeButtonConfig(flowSet.buttonConfig) ?? {};
 
           // 存储配置 - 【新增对齐tr: fileSaveObj】
           storageConfigs.value[stepId] = stepSetJson.fileSaveObj || {

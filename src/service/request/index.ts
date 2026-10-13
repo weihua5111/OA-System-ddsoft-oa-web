@@ -479,7 +479,18 @@ function isSessionUnconfirmed(): boolean {
  * 而此时根本没有任何人提交数据。**只读接口不参与「防重复提交」**，
  * 与后端 @RepeatSubmit 的语义边界保持一致（该注解也只标在写接口上）。
  */
-const REPEAT_SUBMIT_EXEMPT_URLS = ['/auth/refresh', '/auth/connection-ticket', '/workflow/step/setting/batch-get'];
+const REPEAT_SUBMIT_EXEMPT_URLS = [
+  '/auth/refresh',
+  '/auth/connection-ticket',
+  '/workflow/step/setting/batch-get',
+  // 【20261013-chenweihua】定时提交规则：后端 saveOrUpdate 是按 definitionId 的
+  // 「查→有则更新无则新增」幂等 upsert，重复提交不会产生副作用；且前端
+  // StartEventBasicPanel 的 emitUpdate() 在任何字段改动（包括切 tab 触发的
+  // computed setter 回流）时都会调一次保存，url+data 天然完全相同、
+  // 间隔 <5s ⇒ 被自己的拦截器吞掉，表现为「无人提交却提示重复提交」。
+  // 与后端语义一致：该接口也没标 @RepeatSubmit。
+  '/workflow/timing-submit-rule'
+];
 
 function handleRepeatSubmit(config: InternalAxiosRequestConfig) {
   // 是否需要防止数据重复提交（兼容 boolean/string/number 传值）

@@ -161,7 +161,13 @@ function emitUpdate(config: Partial<StartEventConfig>) {
     }
   });
   // 通知父组件保存
-  handleSaveTimingSubmit();
+  // 【20261013-chenweihua】只在**定时提交配置真的变了**时才发保存请求。
+  // 原来无论改的是 conditionSubmit / eventSubmit / apiSubmit 还是 timingSubmit，
+  // 都无条件调 handleSaveTimingSubmit()，而它的 url+data 完全相同、间隔 <5s，
+  // 必然撞上防重复提交拦截（后端 saveOrUpdate 是幂等 upsert，重复存没有意义，只是噪音）。
+  if (config.timingSubmit) {
+    handleSaveTimingSubmit();
+  }
 }
 
 // ==================== 定时提交 ====================
@@ -314,6 +320,14 @@ function updateStepDefault(index: number, field: keyof StepDefault, value: any) 
 async function handleSaveTimingSubmit() {
   // 只有在有 definitionId 时才保存
   if (!props.definitionId) {
+    return;
+  }
+
+  // 【20261013-chenweihua】同一时刻只允许一个保存请求在飞。
+  // timingRules / stepDefaults 是 computed setter，用户连续增删规则时会连发多个请求，
+  // 后到的会覆盖先到的结果（后端是 upsert，最后一次赢，前端可能显示旧数据）。
+  // 这里直接丢弃并发请求，等下一次真实改动再保存即可。
+  if (saving.value) {
     return;
   }
 
