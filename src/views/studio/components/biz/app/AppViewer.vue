@@ -11,7 +11,7 @@
  */
 import { computed, ref } from 'vue';
 import PanelHeader from '../shared/PanelHeader.vue';
-import { resolveBizValue } from '../../../core/data/bizData';
+import { resolveBizList, resolveBizValue } from '../../../core/data/bizData';
 
 interface AppItem {
   id: string;
@@ -45,7 +45,9 @@ const props = withDefaults(defineProps<Props>(), { width: 400, height: 300 });
 defineEmits<{ more: [action: unknown] }>();
 
 const active = ref(0);
-const apps = computed(() => props.config.apps || []);
+// 20261013-chenweihua：`|| []` 对空数组无害，但配置面板写坏值时
+// （比如存成字符串）会把非数组丢给 v-for ⇒ 页面直接报错。resolveBizList 兼做类型守卫。
+const apps = computed(() => resolveBizList<AppItem>(props.config, 'apps'));
 
 /* ---------- 分类 ---------- */
 const tabCount = computed(() => {

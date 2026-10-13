@@ -12,7 +12,7 @@ import { computed, ref } from 'vue';
 import PanelHeader from '../shared/PanelHeader.vue';
 import { formatViews } from '../../../utils/biz/statusMap';
 import type { ArticleListConfig } from '../../../types/business';
-import { resolveBizValue } from '../../../core/data/bizData';
+import { resolveBizList, resolveBizValue } from '../../../core/data/bizData';
 
 interface Props {
   config: ArticleListConfig;
@@ -31,7 +31,9 @@ defineEmits<{
 
 const currentPage = ref(1);
 const pageSize = computed(() => resolveBizValue(props.config, 'pageSize', { mock: 5 }) ?? 5);
-const articles = computed(() => props.config.articles || []);
+// 20261013-chenweihua：见 AppViewer 同类改动，`|| []` 换成带类型守卫的取值。
+type ArticleItem = NonNullable<ArticleListConfig['articles']>[number];
+const articles = computed(() => resolveBizList<ArticleItem>(props.config, 'articles'));
 
 const totalPages = computed(() => Math.ceil(articles.value.length / pageSize.value));
 

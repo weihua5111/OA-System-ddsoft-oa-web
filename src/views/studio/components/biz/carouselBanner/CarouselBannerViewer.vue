@@ -12,7 +12,7 @@ import { computed } from 'vue';
 import CarouselBase from '../shared/CarouselBase.vue';
 import { openLink, resolveImStaticUrl } from '../../../composables/biz/useFetchGuard';
 import type { CarouselConfig } from '../../../types/business';
-import { resolveBizValue } from '../../../core/data/bizData';
+import { resolveBizList, resolveBizValue } from '../../../core/data/bizData';
 
 interface Props {
   config: CarouselConfig;
@@ -29,7 +29,8 @@ const props = withDefaults(defineProps<Props>(), {
 const interval = computed(() => (resolveBizValue(props.config, 'interval', { mock: 5 }) ?? 5) * 1000);
 
 const bannerSlides = computed(() =>
-  (props.config.images || []).map(img => ({
+  // 20261013-chenweihua：带类型守卫，配置写坏时不再把非数组丢给 map。
+  resolveBizList<NonNullable<CarouselConfig['images']>[number]>(props.config, 'images').map(img => ({
     image: img.src,
     title: img.title,
     description: img.description,

@@ -12,6 +12,7 @@ import { computed } from 'vue';
 import PanelHeader from '../shared/PanelHeader.vue';
 import CarouselBase from '../shared/CarouselBase.vue';
 import type { BusinessComponentConfig } from '../../../types/business';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface Notice {
   id: string;
@@ -41,7 +42,8 @@ defineEmits<{
 }>();
 
 const mode = computed(() => props.config.mode || 'list');
-const notices = computed(() => props.config.notices || []);
+// 20261013-chenweihua：带类型守卫，避免配置写坏时把非数组丢给渲染层。
+const notices = computed(() => resolveBizList<Notice>(props.config, 'notices'));
 
 const carouselSlides = computed(() =>
   notices.value.map(n => ({

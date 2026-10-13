@@ -10,6 +10,7 @@
  */
 import { computed } from 'vue';
 import type { BusinessComponentConfig } from '../../../types/business';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface DataItem {
   label: string;
@@ -31,7 +32,8 @@ const props = withDefaults(defineProps<Props>(), {
   height: 200
 });
 
-const dataItems = computed(() => props.config.items || []);
+// 20261013-chenweihua：带类型守卫，避免配置写坏时把非数组丢给渲染层。
+const dataItems = computed(() => resolveBizList<DataItem>(props.config, 'items'));
 </script>
 
 <template>

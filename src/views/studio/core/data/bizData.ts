@@ -37,9 +37,11 @@ function isAbsent(v: unknown): boolean {
 export type BizConfigLike = object | null | undefined;
 
 /** 安全读一个字段。
- *  用 Object.prototype.hasOwnProperty 而非 `config[key]`：
+ *  用 Object.hasOwn 而非 `config[key]`：
  *  沿原型链读到 toString/constructor 之类会返回函数，Array.isArray 虽能挡住
- *  数组误判，但标量场景会把函数当成合法值透传出去。 */
+ *  数组误判，但标量场景会把函数当成合法值透传出去。
+ *  （本项目 tsconfig target/lib 均为 ESNext，Object.hasOwn 是 ES2022 特性，可用；
+ *   若将来降级到 ES2020 需换回 Object.prototype.hasOwnProperty.call） */
 function readField(config: BizConfigLike, key: string): unknown {
   if (config === null || config === undefined) return undefined;
   if (!Object.hasOwn(config, key)) return undefined;

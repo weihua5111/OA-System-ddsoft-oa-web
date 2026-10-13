@@ -13,7 +13,7 @@ import { computed } from 'vue';
 import CarouselBase from '../shared/CarouselBase.vue';
 import { resolveImStaticUrl } from '../../../composables/biz/useFetchGuard';
 import type { CarouselConfig } from '../../../types/business';
-import { resolveBizValue } from '../../../core/data/bizData';
+import { resolveBizList, resolveBizValue } from '../../../core/data/bizData';
 
 interface Props {
   config: CarouselConfig;
@@ -27,7 +27,8 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const effectiveStyle = computed(() => props.config.style || 'carousel');
-const images = computed(() => props.config.images || []);
+// 20261013-chenweihua：带类型守卫，配置写坏时不再把非数组丢给 map。
+const images = computed(() => resolveBizList<NonNullable<CarouselConfig['images']>[number]>(props.config, 'images'));
 // 20261013-chenweihua：原 `(config.interval || 3) * 1000`。
 // `||` 把 0 当「没配」⇒ 用户配 0（CarouselBase 里 0 的语义是「不自动轮播」，
 // 见 CarouselBase.vue:87 的 `interval > 0` 守卫）却被顶成 3 秒，配置形同虚设。

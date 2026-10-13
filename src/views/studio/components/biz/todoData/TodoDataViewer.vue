@@ -11,6 +11,7 @@
 import { computed, ref } from 'vue';
 import PanelHeader from '../shared/PanelHeader.vue';
 import type { BusinessComponentConfig } from '../../../types/business';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface TodoItem {
   id: string;
@@ -54,9 +55,10 @@ const stats = computed(
 
 const currentList = computed(() => {
   const map: Record<string, TodoItem[]> = {
-    todo: props.config.todos || [],
-    done: props.config.done || [],
-    mine: props.config.mine || []
+    // 20261013-chenweihua：带类型守卫，避免配置写坏时把非数组塞进列表。
+    todo: resolveBizList<TodoItem>(props.config, 'todos'),
+    done: resolveBizList<TodoItem>(props.config, 'done'),
+    mine: resolveBizList<TodoItem>(props.config, 'mine')
   };
   return map[activeTab.value] || [];
 });

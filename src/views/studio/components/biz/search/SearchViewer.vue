@@ -11,6 +11,7 @@
  */
 import { computed, onUnmounted, ref } from 'vue';
 import type { SearchConfig } from '../../../types/business';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface Props {
   config: SearchConfig;
@@ -26,7 +27,12 @@ const props = withDefaults(defineProps<Props>(), {
 const keyword = ref('');
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-const hotKeywords = computed(() => props.config.recommendKeywords || props.config.hotKeywords || []);
+// 20261013-chenweihua：原 `a || b || []` 的链式兜底里，推荐词配了**空数组**
+// 会被当成「没配」而回落到旧键 hotKeywords ⇒ 用户清空推荐词却还显示旧数据。
+const hotKeywords = computed(() => {
+  const byNewKey = resolveBizList<string>(props.config, 'recommendKeywords');
+  return byNewKey.length ? byNewKey : resolveBizList<string>(props.config, 'hotKeywords');
+});
 
 /** 当前样式变体（兼容旧数据无 style 的 default 兜底） */
 const styleVariant = computed(() => props.config.style || 'default');

@@ -18,6 +18,7 @@ import { computed, ref, watch } from 'vue';
 import PanelHeader from '../shared/PanelHeader.vue';
 import type { FolderConfig, FolderItem } from '../../../types/business';
 import { resolveImStaticUrl } from '../../../composables/biz/useFetchGuard';
+import { resolveBizList } from '../../../core/data/bizData';
 
 interface DisplayItem extends FolderItem {
   isSecondaryFolder?: boolean;
@@ -101,7 +102,8 @@ const currentPage = ref(1);
 /** 同名一级文件夹合并，二级文件夹同名合并 */
 const displayFolders = computed<MergedFolder[]>(() => {
   const merged = new Map<string, { items: FolderItem[]; secondary: Map<string, FolderItem[]> }>();
-  (props.config.localFolders || []).forEach(folder => {
+  // 20261013-chenweihua：带类型守卫，配置写坏时不再把非数组丢给 forEach。
+  resolveBizList<FolderItem>(props.config, 'localFolders').forEach(folder => {
     if (!folder.name) return;
     let entry = merged.get(folder.name);
     if (!entry) {
