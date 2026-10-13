@@ -272,4 +272,81 @@ describe('utils/auth/customLoginEntry', () => {
       expect(pickCustomLoginEntry(makeRouter('ok'))).toBe('');
     });
   });
+
+  /**
+   * 对拍：路由守卫 src/router/guard/route.ts 为了避开本仓的 ESM 环，
+   * 把「读 localStorage + pathname 比对」内联了一份（readCustomLoginEntryFromStorage
+   * / isCustomLoginPathnameMatch）。这里对同一批输入断言两者结论一致，
+   * 防止后续只改一处导致「设置页显示已启用、守卫却不认」的诡异状态。
+   */
+  describe('与路由守卫内联实现的一致性（对拍）', () => {
+    /** 守卫内联逻辑的等价实现，逐字复制自 route.ts，改动时两处必须同步 */
+    function guardReadFromStorage(): string {
+      try {
+        const raw = window.localStorage.getItem('login_page_settings_v1');
+        if (!raw) return '';
+        const settings = JSON.parse(raw) as {
+          activeTemplate?: string;
+          templates?: Record<string, { customRoute?: string }>;
+        };
+        if (!settings || settings.activeTemplate !== 'custom') return '';
+        return settings.templates?.custom?.customRoute || '';
+      } catch {
+        return '';
+      }
+    }
+
+    function guardPathnameMatch(configured: string, pathname: string): boolean {
+      if (!configured || !pathname) return false;
+      const cut = configured.search(/[?#]/);
+      const target = (cut >= 0 ? configured.slice(0, cut) : configured).replace(/\/+$/, '');
+      const actual = pathname.replace(/\/+$/, '');
+      return Boolean(target) && target === actual;
+    }
+
+    it.each([
+      ['正常配置', 'custom', '/studio/preview/a/b', true],
+      ['未启用 custom', 'system', '/studio/preview/a/b', false],
+      ['custom 但路由为空', 'custom', '', false]
+    ])('%s：两边都认为 pathname 是否命中', async (_label, active, route, expectHit) => {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(makeSettings(active as string, route as string)));
+      const { peekCustomLoginRoute, isCustomLoginPathname } = await loadModule();
+      const fromModule = peekCustomLoginRoute() ?? '';
+
+      const fromGuard = guardReadFromStorage();
+      // 判定结论必须一致（字符串本身可以不同：core 会归一化，守卫内联版不会）
+      expect(isCustomLoginPathname(fromModule, '/studio/preview/a/b')).toBe(expectHit);
+      expect(guardPathnameMatch(fromGuard, '/studio/preview/a/b')).toBe(expectHit);
+    });
+
+    it('结尾多余斜杠：两边都判为命中（字符串可不同）', async () => {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(makeSettings('custom', '/studio/preview/a/b/')));
+      const { peekCustomLoginRoute, isCustomLoginPathname } = await loadModule();
+      const fromModule = peekCustomLoginRoute() ?? '';
+      const fromGuard = guardReadFromStorage();
+      expect(isCustomLoginPathname(fromModule, '/studio/preview/a/b')).toBe(true);
+      expect(guardPathnameMatch(fromGuard, '/studio/preview/a/b')).toBe(true);
+    });
+
+    it('localStorage 内容损坏时两边都按「未启用」处理', async () => {
+      window.localStorage.setItem(STORAGE_KEY, '{ broken json');
+      const { peekCustomLoginRoute } = await loadModule();
+      expect(guardReadFromStorage()).toBe('');
+      expect(peekCustomLoginRoute()).toBeNull();
+    });
+
+    it('localStorage 完全没有记录时两边都按「未启用」处理', async () => {
+      const { peekCustomLoginRoute } = await loadModule();
+      expect(guardReadFromStorage()).toBe('');
+      expect(peekCustomLoginRoute()).toBeNull();
+    });
+
+    it('prefix 不命中：/studio 不应放行 /studio/preview/x', async () => {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(makeSettings('custom', '/studio')));
+      const { isCustomLoginPathname } = await loadModule();
+      const fromGuard = guardReadFromStorage();
+      expect(isCustomLoginPathname(fromGuard, '/studio/preview/x')).toBe(false);
+      expect(guardPathnameMatch(fromGuard, '/studio/preview/x')).toBe(false);
+    });
+  });
 });

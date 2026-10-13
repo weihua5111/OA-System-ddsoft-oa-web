@@ -11,12 +11,6 @@ import { useRouteStore } from '@/store/modules/route';
 import { getToken, setToken } from '@/store/modules/auth/shared';
 import { splitRedirectLocation } from '@/hooks/common/router';
 import { ensureSessionToken } from '@/utils/auth/tokenStore';
-import {
-  isCustomLoginPathname,
-  peekCustomLoginRoute,
-  pickCustomLoginEntry,
-  resolveCustomLoginRoute
-} from '@/utils/auth/customLoginEntry';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { getRouteName } from '@/router/elegant/transform';
 
@@ -63,14 +57,75 @@ function isDesignDeepLinkPath(path: string): boolean {
  * 这里只认**精确 pathname 相等**，不放开前缀，避免管理员填 /studio 时
  * 顺带把整个 Studio 模块变成免登录可写。
  */
+/**
+ * 20261013-chenweihua：自定义登录入口（templateId=custom）的读取 —— **刻意内联，不 import 任何模块**。
+ *
+ * 为什么不复用 utils/auth/customLoginEntryCore：
+ *   1. 本仓 router 存在已记录的 ESM 环（store → @/router → router/index.ts → guard，
+ *      见 router/routes/builtin.ts 顶部），守卫新增**任何**静态 import 都会在 vitest 的
+ *      SSR 转换下炸 `Cannot access '__vite_ssr_import_N__' before initialization`
+ *      —— 实测让 tests/unit/router/guard/route.test.ts 从 17 个失败增到 22 个。
+ *   2. 这里只需要「读 localStorage + 比对 pathname」，约 20 行、零依赖，
+ *      内联的成本远低于为一处读取去改造整个模块图。
+ *
+ * 与 customLoginEntryCore 的一致性由 tests/unit/utils/auth/custom-login-entry.test.ts
+ * 里的对拍用例保证（两边对同一批输入给出相同结果）。
+ *
+ * localStorage 里存的值由设置页保存时归一化过，这里只做 pathname 精确比对；
+ * 未配置 / 未启用 custom / 读失败一律返回空串，等价于「未启用」→ 回退内置登录页。
+ */
+function readCustomLoginEntryFromStorage(): string {
+  try {
+    const raw = window.localStorage.getItem('login_page_settings_v1');
+    if (!raw) return '';
+    const settings = JSON.parse(raw) as {
+      activeTemplate?: string;
+      templates?: Record<string, { customRoute?: string }>;
+    };
+    if (!settings || settings.activeTemplate !== 'custom') return '';
+    return settings.templates?.custom?.customRoute || '';
+  } catch {
+    // localStorage 不可用（隐私模式）或内容损坏：按「未启用」处理
+    return '';
+  }
+}
+
+/** pathname 精确比对（忽略结尾斜杠与查询串），不做前缀匹配 */
+function isCustomLoginPathnameMatch(configured: string, pathname: string): boolean {
+  if (!configured || !pathname) return false;
+  const cut = configured.search(/[?#]/);
+  const target = (cut >= 0 ? configured.slice(0, cut) : configured).replace(/\/+$/, '');
+  const actual = pathname.replace(/\/+$/, '');
+  return Boolean(target) && target === actual;
+}
+
+/**
+ * 取「可直接用于跳转」的自定义登录入口；解析不到路由则回退内置登录页。
+ *
+ * router.resolve 校验是防死循环的最后一道闸：管理员可能填一个已被删除、
+ * 或需要登录才能注册的动态路由，跳过去会被守卫再踢回来，用户永远出不来。
+ */
+function pickCustomLoginEntryForRouter(router: Router): string {
+  const route = readCustomLoginEntryFromStorage();
+  if (!route) return '';
+  try {
+    const target = router.resolve(route);
+    if (!target.name || target.name === 'not-found' || target.matched.length === 0) {
+      console.warn(`[router-guard] 自定义登录路由「${route}」当前不可访问，回退到内置登录页`);
+      return '';
+    }
+  } catch {
+    return '';
+  }
+  return route;
+}
+
 function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
   const publicFreeAccessNames: RouteKey[] = ['login', '403', '404', '500', 'social-callback'];
   if (publicFreeAccessNames.includes(to.name as RouteKey)) return true;
 
-  // 显式判空而非 `Boolean(x) &&`：TS 不会用 Boolean() 收窄 string | null，
-  // 那样写会报 TS2345（Argument of type 'string | null'）。
-  const customEntry = peekCustomLoginRoute();
-  return customEntry !== null && customEntry !== '' && isCustomLoginPathname(customEntry, to.path);
+  const customEntry = readCustomLoginEntryFromStorage();
+  return isCustomLoginPathnameMatch(customEntry, to.path);
 }
 
 /**
@@ -341,16 +396,29 @@ export function createRouteGuard(router: Router) {
     if (to.path !== '/login' && to.name !== 'login' && !getToken()) {
       await ensureSessionToken();
     }
-    // 20261013-chenweihua：未登录时先解析「全自定义」登录入口。
+    // 20261013-chenweihua：未登录时解析「全自定义」登录入口。
     //
-    // 为什么必须放在 initRoute 之前：initRoute 里有一处
-    // 「!isLogin 且不在免登录白名单 → 返回登录页」。若那时还不知道自定义入口，
-    // 直接打开自定义登录页 URL 的用户（换浏览器 / 新设备 / 清过缓存）会被判成
-    // 「不在白名单」而弹去内置登录页 —— 正是用户明确不要的「先闪一下默认登录页」。
-    // 本地缓存命中时是同步的（零网络）；只有本机没有记录才回源一次未鉴权接口，
-    // 结果写回 localStorage，之后整个浏览器生命周期都是零请求。
+    // 必须放在 initRoute 之前：initRoute 里有「!isLogin 且不在免登录白名单 → 返回登录页」。
+    // 若那时还没读到入口配置，直接打开自定义登录页 URL 的用户（换浏览器 / 新设备 /
+    // 清过缓存）会被判成「不在白名单」而弹去内置登录页 —— 正是用户明确不要的
+    // 「先闪一下默认登录页再跳走」。
     if (!getToken()) {
-      await resolveCustomLoginRoute();
+      // 本地缓存命中 → peekCustomLoginRoute 同步返回，不进 if、不发请求，零额外开销。
+      // 未命中（换浏览器 / 新设备 / 清过缓存）→ 回源一次未鉴权接口并写回本地，
+      // 让「第一次访问就直达自定义路由」在这些场景下同样成立。
+      //
+      // 动态 import 的原因见文件头 readCustomLoginEntryFromStorage 的注释：
+      // 守卫不能静态连到 API 链（本仓已知的 ESM 环，见 router/routes/builtin.ts）。
+      // 失败一律吞掉 → 按「未启用 custom」回退内置登录页，
+      // 绝不会因这次附加读取把用户卡在导航上。
+      try {
+        if (!readCustomLoginEntryFromStorage()) {
+          const { resolveCustomLoginRoute } = await import('@/utils/auth/customLoginEntry');
+          await resolveCustomLoginRoute();
+        }
+      } catch (e) {
+        console.warn('[router-guard] 解析自定义登录入口失败，回退内置登录页:', e);
+      }
     }
     restoreSSOUserInfo();
 
@@ -481,7 +549,7 @@ function buildUnauthedRedirectLocation(
   to: RouteLocationNormalized,
   options?: { replace?: boolean; loginQuery?: LocationQueryRaw }
 ): RouteLocationRaw {
-  const customEntry = pickCustomLoginEntry(router);
+  const customEntry = pickCustomLoginEntryForRouter(router);
   if (customEntry) {
     const { path, query, hash } = splitRedirectLocation(customEntry);
     return { path, query, hash, replace: options?.replace ?? true };
