@@ -137,5 +137,5 @@ export function useStepSyncDebug(ctx: StepSyncDebugContext) {
     console.groupEnd();
   }
 
-  return { logSync, dumpCache, diffCacheAndTopRef };
+  return { logSync, dumpCache, diffCacheAndTopRef, dbgOn };
 }

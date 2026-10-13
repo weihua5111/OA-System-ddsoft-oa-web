@@ -159,8 +159,23 @@ const configReady = ref(false);
 /** 上次加载到的服务器最新更新时间（毫秒时间戳）—— 用于跨设备缓存失效检测 */
 const lastLoadedUpdateTime = ref(0);
 
-/**
- * 保存乐观锁 etag（后端 model 维度，算法 = MAX(update_time)-行数-stepId 摘要）。
+// 20261013-chenweihua：SSE 实时推送已抽为 composable（本组件 8849 行，需减重）。
+// 原实现内联在此，注释与三条实现约定（服务基址 / 连接票据 / 重连换票）一并迁入：
+// ./composables/useStepSettingSse.ts
+// ⚠️ 必须放在 watch(selectedVersion) 之前：composable 返回的是 const，
+//    而版本切换的 watch 里会调用 isSseDesired/startSseSubscription。
+const stepSse = useStepSettingSse({
+  modelId: () => props.modelId,
+  selectedVersion: () => selectedVersion.value,
+  fallbackProcVersion: () => props.procVersion,
+  lastLoadedUpdateTime,
+  checkRemoteUpdate
+});
+const startSseSubscription = stepSse.start;
+const stopSseSubscription = stepSse.stop;
+const isSseDesired = stepSse.isDesired;
+
+/** 保存乐观锁 etag（后端 model 维度，算法 = MAX(update_time)-行数-stepId 摘要）。
  * 2026-10-05-chenweihua：
  *  - 初始 '*' 表示无条件写 —— 首次保存、或刚重载完尚无服务端 etag 时使用；
  *  - 每次保存成功后更新为后端返回的 newEtag，供下次保存回传，使 If-Match 真正生效；
@@ -308,19 +323,7 @@ function stopCrossTabSyncPoll() {
   }
 }
 
-// 20261013-chenweihua：SSE 实时推送已抽为 composable（本组件 8849 行，需减重）。
-// 原实现内联在此，注释与三条实现约定（服务基址 / 连接票据 / 重连换票）一并迁入：
-// ./composables/useStepSettingSse.ts
-const stepSse = useStepSettingSse({
-  modelId: () => props.modelId,
-  selectedVersion: () => selectedVersion.value,
-  fallbackProcVersion: () => props.procVersion,
-  lastLoadedUpdateTime,
-  checkRemoteUpdate
-});
-const startSseSubscription = stepSse.start;
-const stopSseSubscription = stepSse.stop;
-const isSseDesired = stepSse.isDesired;
+// 20261013-chenweihua：SSE 实时推送已抽为 composable（初始化见上方 lastLoadedUpdateTime 之后）。
 
 /** 保存状态 */
 const saveLoading = ref(false);
@@ -1108,6 +1111,21 @@ const allFlowNodeData = ref<Record<string, any>>({});
 
 /** 上一次选中的步骤ID（用于切换时保存数据） */
 const prevStepKey = ref<string>('');
+
+// 20261013-chenweihua：步骤配置同步诊断日志已抽为 composable（本组件需减重）。
+// 原内联实现连同 __STEP_SYNC_DEBUG__ 开关与 stack trace 逻辑一并迁入：
+// ./composables/useStepSyncDebug.ts
+// ⚠️ 必须放在第一个 logSync() 调用点（本文件 saveBasicOptions）之前：
+//    composable 返回的是 const，晚于调用点声明会构成 TDZ。
+//    它只依赖上面四个已声明的 ref，且全部惰性读取（.value），初始化本身无副作用。
+// ⚠️ dbgOn 也必须解构出来：loadConfig 的 stepSets 分支直接调用它，
+//    漏了解构就是运行期 ReferenceError（vue-tsc TS2304 抓到过这一处）。
+const { logSync, dumpCache, dbgOn } = useStepSyncDebug({
+  activeStepKey,
+  prevStepKey,
+  basicOptionsMap,
+  basicOptions
+});
 
 // ==================== DOM引用 ====================
 
@@ -7510,17 +7528,6 @@ watch(
   },
   { immediate: true, deep: true }
 );
-
-// 20261013-chenweihua：步骤配置同步诊断日志已抽为 composable（本组件需减重）。
-// 原内联实现连同 __STEP_SYNC_DEBUG__ 开关与 stack trace 逻辑一并迁入该文件。
-// 放在 script 末尾：它依赖的 activeStepKey / basicOptions / basicOptionsMap / prevStepKey
-// 均为上面已声明的 ref，用惰性读取故此处初始化不影响任何调用点。
-const { logSync, dumpCache } = useStepSyncDebug({
-  activeStepKey,
-  prevStepKey,
-  basicOptionsMap,
-  basicOptions
-});
 </script>
 
 <template>
