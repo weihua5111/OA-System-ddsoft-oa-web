@@ -255,3 +255,14 @@
   color: inherit;
   font-size: inherit;
 }
+
+/* 20261010-chenweihua：tabpane 内的 SectionCard 间距
+ * .okr-page 的 gap 只作用于「直接子元素」，而所有 SectionCard 都在 NTabs 的
+ * NTabPane 内部（.n-tab-pane 是普通 div，不是 flex 容器）⇒ 卡片之间零间距、糊成一片。
+ * naive-ui 已验证的 DOM 层级：.n-tabs > .n-tab-pane-wrapper > .n-tab-pane > slot。
+ * 只给 pane 本身补 flex column + gap，不动 okr-page 的 gap，避免双重间距。 */
+.okr-page .n-tab-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-gap);
+}

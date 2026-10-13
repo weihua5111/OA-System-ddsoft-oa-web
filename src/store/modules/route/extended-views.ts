@@ -375,5 +375,23 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'avue-demo': () => import('@/views/avue-demo/index.vue'),
   'avue-config': () => import('@/views/avue-config/index.vue'),
   'avue-config-list': () => import('@/views/avue-config-list/index.vue'),
-  'avue-config-preview': () => import('@/views/avue-config-preview/index.vue')
+  'avue-config-preview': () => import('@/views/avue-config-preview/index.vue'),
+
+  // === 20261010-chenweihua：OKR 目标管理系统（/okr 十三模块） ===
+  // 必须在此登记：transform.ts 的 getViewName() 在views[view] 不存在时抛错，
+  // 整条路由会被 catch 后丢弃，结果是路由表里没有该路径 → 404 且控制台无报错
+  // （/system/role 与 /studio 都踩过）。key 与 customRoutes 的 component: 'view.xxx' 严格一一对应。
+  'okr-dashboard': () => import('@/views/okr/dashboard/index.vue'),
+  'okr-cycle': () => import('@/views/okr/cycle/index.vue'),
+  'okr-objective': () => import('@/views/okr/objective/index.vue'),
+  'okr-objective-detail': () => import('@/views/okr/objective/detail.vue'),
+  'okr-key-result': () => import('@/views/okr/key-result/index.vue'),
+  'okr-key-result-detail': () => import('@/views/okr/key-result/detail.vue'),
+  'okr-checkin': () => import('@/views/okr/checkin/index.vue'),
+  'okr-checkin-calendar': () => import('@/views/okr/checkin/calendar.vue'),
+  'okr-review': () => import('@/views/okr/review/index.vue'),
+  'okr-score': () => import('@/views/okr/score/index.vue'),
+  'okr-change': () => import('@/views/okr/change/index.vue'),
+  'okr-risk': () => import('@/views/okr/risk/index.vue'),
+  'okr-stat': () => import('@/views/okr/stat/index.vue')
 };

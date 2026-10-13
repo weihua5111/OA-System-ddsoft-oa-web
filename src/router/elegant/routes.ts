@@ -2332,6 +2332,107 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
+    name: 'okr',
+    path: '/okr',
+    component: 'layout.base',
+    meta: {
+      title: 'okr',
+      i18nKey: 'route.okr'
+    },
+    children: [
+      {
+        name: 'okr_change',
+        path: '/okr/change',
+        component: 'view.okr_change',
+        meta: {
+          title: 'okr_change',
+          i18nKey: 'route.okr_change'
+        }
+      },
+      {
+        name: 'okr_checkin',
+        path: '/okr/checkin',
+        component: 'view.okr_checkin',
+        meta: {
+          title: 'okr_checkin',
+          i18nKey: 'route.okr_checkin'
+        }
+      },
+      {
+        name: 'okr_cycle',
+        path: '/okr/cycle',
+        component: 'view.okr_cycle',
+        meta: {
+          title: 'okr_cycle',
+          i18nKey: 'route.okr_cycle'
+        }
+      },
+      {
+        name: 'okr_dashboard',
+        path: '/okr/dashboard',
+        component: 'view.okr_dashboard',
+        meta: {
+          title: 'okr_dashboard',
+          i18nKey: 'route.okr_dashboard'
+        }
+      },
+      {
+        name: 'okr_key-result',
+        path: '/okr/key-result',
+        component: 'view.okr_key-result',
+        meta: {
+          title: 'okr_key-result',
+          i18nKey: 'route.okr_key-result'
+        }
+      },
+      {
+        name: 'okr_objective',
+        path: '/okr/objective',
+        component: 'view.okr_objective',
+        meta: {
+          title: 'okr_objective',
+          i18nKey: 'route.okr_objective'
+        }
+      },
+      {
+        name: 'okr_review',
+        path: '/okr/review',
+        component: 'view.okr_review',
+        meta: {
+          title: 'okr_review',
+          i18nKey: 'route.okr_review'
+        }
+      },
+      {
+        name: 'okr_risk',
+        path: '/okr/risk',
+        component: 'view.okr_risk',
+        meta: {
+          title: 'okr_risk',
+          i18nKey: 'route.okr_risk'
+        }
+      },
+      {
+        name: 'okr_score',
+        path: '/okr/score',
+        component: 'view.okr_score',
+        meta: {
+          title: 'okr_score',
+          i18nKey: 'route.okr_score'
+        }
+      },
+      {
+        name: 'okr_stat',
+        path: '/okr/stat',
+        component: 'view.okr_stat',
+        meta: {
+          title: 'okr_stat',
+          i18nKey: 'route.okr_stat'
+        }
+      }
+    ]
+  },
+  {
     name: 'onlineform',
     path: '/onlineform',
     component: 'layout.base',

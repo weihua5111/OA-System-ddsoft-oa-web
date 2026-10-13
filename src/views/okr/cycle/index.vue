@@ -4,23 +4,102 @@
  * 20261010-chenweihua:周期是全模块的筛选基准，故这里除展示状态外还提供
  * 「设为当前周期」—— 一次写入store 即可让其余 12 个页面同步切换。
  */
-import { computed } from 'vue';
-import { fetchCycles, fetchKeyResults, fetchObjectives } from '@/service/api/okr';
+import { computed, reactive, ref } from 'vue';
+import { createCycle, fetchCycles, fetchKeyResults, fetchObjectives } from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import StatCard from '@/views/okr/components/StatCard.vue';
 import StatusBadge from '@/views/okr/components/StatusBadge.vue';
 import ProgressRing from '@/views/okr/components/ProgressRing.vue';
+import OkrWriteDrawer from '@/views/okr/components/OkrWriteDrawer.vue';
 import { useOkrPage } from '@/views/okr/composables/useOkrPage';
 import { calcAvgAchievement } from '@/views/okr/utils/score';
 import { formatDate } from '@/views/okr/utils/format';
+import { notifyError, notifySuccess, notifyWarn } from '@/views/okr/utils/notify';
 import { CYCLE_STATUS_LABEL } from '@/types/api/okr';
-import type { OkrCycle } from '@/types/api/okr';
+import type { OkrCycle, OkrCycleCreateInput } from '@/types/api/okr';
 
 const store = useOkrStore();
 const { data: cycles, loading } = useOkrPage(() => fetchCycles());
 const { data: objectives } = useOkrPage(fetchObjectives);
 const { data: krs } = useOkrPage(fetchKeyResults);
+
+/* ---------- 新建周期 ---------- */
+
+const showCreate = ref(false);
+const submitting = ref(false);
+
+/**
+ * 🔴 状态默认 PLANNING 且不提供「直接建ACTIVE」的选项：
+ * mock 与真实数据里都已有 ACTIVE 周期（c1），再建一个会让「当前周期」失去唯一性，
+ * 而 store.cycleId 与评分表缺省取数都依赖这份唯一性。
+ * 要切ACTIVE 走「设为当前周期」或后续的状态流转，而不是新建时抢跑。
+ */
+/** NInputNumber 清空时 emit null，而表单字段声明为 number，统一兜底成 0（0 是这些字段的合法缺省） */
+function numOrZero(value: number | null): number {
+  return value ?? 0;
+}
+
+const form = reactive({
+  name: '',
+  weekCount: 12,
+  startDate: null as number | null,
+  endDate: null as number | null,
+  description: ''
+});
+
+/** 日期必选：endDate > startDate 的完整判断要两个值都在才能做，故用计算属性 */
+const dateHint = computed(() => {
+  if (form.startDate === null || form.endDate === null) return '请选择起止日期';
+  return form.endDate > form.startDate ? '' : '结束日期必须晚于起始日期';
+});
+
+function openCreate(): void {
+  form.name = '';
+  form.weekCount = 12;
+  form.startDate = null;
+  form.endDate = null;
+  form.description = '';
+  showCreate.value = true;
+}
+
+function toDateString(timestamp: number): string {
+  return new Date(timestamp).toISOString().slice(0, 10);
+}
+
+async function submitCreate(): Promise<void> {
+  if (!form.name.trim()) {
+    notifyWarn('请填写周期名称');
+    return;
+  }
+  if (form.startDate === null || form.endDate === null || dateHint.value) {
+    notifyWarn(dateHint.value || '请选择起止日期');
+    return;
+  }
+  submitting.value = true;
+  try {
+    const payload: OkrCycleCreateInput = {
+      name: form.name.trim(),
+      weekCount: form.weekCount,
+      // 🔴 筹备中周期尚未开跑，currentWeek 给 0 会让时间进度恒为 0%，
+      // 且第 6 周中期干预的周次推算整体错位一周。故从第 1 周起算（与 mock 缺省一致）。
+      currentWeek: 1,
+      startDate: toDateString(form.startDate),
+      endDate: toDateString(form.endDate),
+      status: 'PLANNING',
+      description: form.description.trim() || undefined
+    };
+    await createCycle(payload);
+    showCreate.value = false;
+    notifySuccess('周期已创建（筹备中）');
+    // 🔴 必须 bump：周期列表走 useOkrPage，不 bump 则新周期不出现在列表
+    store.bump();
+  } catch (error) {
+    notifyError(error);
+  } finally {
+    submitting.value = false;
+  }
+}
 
 /** 时间进度（0-100）：当前周 / 总周数 */
 function timeProgress(cycle: OkrCycle): number {
@@ -61,6 +140,9 @@ const avgAchievement = computed(() => {
         <h1 class="okr-page__title">周期管理</h1>
         <p class="okr-page__desc">周期决定全模块的数据口径；切换后其余 12 个页面会同步刷新。</p>
       </div>
+      <NSpace>
+        <NButton type="primary" @click="openCreate">+ 新建周期</NButton>
+      </NSpace>
     </header>
 
     <section class="okr-page__stats">
@@ -133,6 +215,58 @@ const avgAchievement = computed(() => {
         <NEmpty v-if="!cycleStats.length && !loading" description="暂无周期数据" size="small" />
       </div>
     </SectionCard>
+
+    <OkrWriteDrawer
+      :show="showCreate"
+      title="新建周期"
+      :submitting="submitting"
+      @update:show="showCreate = $event"
+      @submit="submitCreate"
+    >
+      <NForm label-placement="top" :show-feedback="false">
+        <NFormItem label="周期名称">
+          <NInput
+            :value="form.name"
+            placeholder="如「2027 Q1」，不可与既有周期重名"
+            @update:value="form.name = $event"
+          />
+        </NFormItem>
+        <NFormItem label="总周数">
+          <NInputNumber
+            :value="form.weekCount"
+            :min="1"
+            :max="52"
+            class="okr-page__field"
+            @update:value="form.weekCount = numOrZero($event)"
+          />
+        </NFormItem>
+        <NFormItem label="起始日期">
+          <NDatePicker
+            :value="form.startDate"
+            type="date"
+            class="okr-page__field"
+            @update:value="form.startDate = $event"
+          />
+        </NFormItem>
+        <NFormItem label="结束日期">
+          <NDatePicker
+            :value="form.endDate"
+            type="date"
+            class="okr-page__field"
+            @update:value="form.endDate = $event"
+          />
+        </NFormItem>
+        <NFormItem v-if="dateHint" label=" ">
+          <span class="okr-page__warn">{{ dateHint }}</span>
+        </NFormItem>
+        <NFormItem label="周期说明">
+          <NInput :value="form.description" type="textarea" :rows="3" @update:value="form.description = $event" />
+        </NFormItem>
+        <NFormItem label=" ">
+          <span class="okr-page__hint">新建周期一律为「筹备中」；进行中的周期需先归档既有周期才能激活。</span>
+        </NFormItem>
+      </NForm>
+    </OkrWriteDrawer>
   </div>
 </template>
 
@@ -171,6 +305,21 @@ const avgAchievement = computed(() => {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--okr-space-gap);
+}
+
+.okr-page__field {
+  width: 100%;
+}
+
+/* 🔴 校验提示与说明文字：颜色走语义 token，不硬编码 hex */
+.okr-page__warn {
+  font-size: 12px;
+  color: var(--okr-warning);
+}
+
+.okr-page__hint {
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
 }
 
 .okr-page__list {

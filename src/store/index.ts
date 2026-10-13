@@ -31,6 +31,9 @@ export { useAuthStore } from './modules/auth';
 export { useRouteStore } from './modules/route';
 export { useTabStore } from './modules/tab';
 
+/** 20261010-chenweihua：OKR 目标管理store（13 个页面共享的周期/团队筛选态） */
+export { useOkrStore } from './modules/okr';
+
 /**
  * 20260421-性能优化：懒加载设计器 store 模块（仅在设计器路由首次访问时调用）
  * 内部动态导入避免入口文件同步依赖重磅 design store

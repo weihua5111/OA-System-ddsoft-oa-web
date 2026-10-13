@@ -1061,7 +1061,22 @@ const local: App.I18n.Schema = {
     workbuddy: '工作助手',
     workflow_workflow_settings_definitionconfig: '定义配置',
     workflow_workflow_settings_definitionconfig_dataoperation: '数据操作',
-    workflow_workflow_settings_definitionconfig_operationconfig: '操作配置'
+    workflow_workflow_settings_definitionconfig_operationconfig: '操作配置',
+    // 20261010-chenweihua：OKR 目标管理系统（key 与 customRoutes 的 i18nKey 严格对应）
+    okr: 'OKR 目标管理',
+    'okr-dashboard': 'OKR 总览看板',
+    'okr-cycle': '周期管理',
+    'okr-objective': '目标管理',
+    'okr-objective-detail': '目标详情',
+    'okr-key-result': '关键结果',
+    'okr-key-result-detail': 'KR 详情',
+    'okr-checkin': '进度跟踪',
+    'okr-checkin-calendar': '打卡日历',
+    'okr-review': '复盘沉淀',
+    'okr-score': '评分结算',
+    'okr-change': '变更记录',
+    'okr-risk': '风险看板',
+    'okr-stat': '统计可视化'
   },
   menu: {
     system_tenant: '租户管理',

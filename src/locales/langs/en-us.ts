@@ -776,7 +776,22 @@ const local: App.I18n.Schema = {
     'avue-demo': 'Avue Demo',
     // 20260901-补齐文件管理路由英文文案
     filemanager: 'File Manager',
-    filemanager_filemanager: 'File Manager'
+    filemanager_filemanager: 'File Manager',
+    // 20261010-chenweihua：OKR 目标管理系统（仅补本模块 14 条，存量缺失项不擅自补）
+    okr: 'OKR Management',
+    'okr-dashboard': 'OKR Dashboard',
+    'okr-cycle': 'Cycles',
+    'okr-objective': 'Objectives',
+    'okr-objective-detail': 'Objective Detail',
+    'okr-key-result': 'Key Results',
+    'okr-key-result-detail': 'KR Detail',
+    'okr-checkin': 'Progress Tracking',
+    'okr-checkin-calendar': 'Check-in Calendar',
+    'okr-review': 'Retrospectives',
+    'okr-score': 'Scoring',
+    'okr-change': 'Change Log',
+    'okr-risk': 'Risk Board',
+    'okr-stat': 'Analytics'
   },
   menu: {
     system_tenant: 'Tenant Management',

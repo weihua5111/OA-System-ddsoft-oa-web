@@ -266,6 +266,17 @@ declare module "@elegant-router/types" {
     "oa_oa_task_taskreport": "/oa/oa/task/taskreport";
     "oa_oa_task_taskreportdetail": "/oa/oa/task/taskreportdetail";
     "oa_oa_topic": "/oa/oa/topic";
+    "okr": "/okr";
+    "okr_change": "/okr/change";
+    "okr_checkin": "/okr/checkin";
+    "okr_cycle": "/okr/cycle";
+    "okr_dashboard": "/okr/dashboard";
+    "okr_key-result": "/okr/key-result";
+    "okr_objective": "/okr/objective";
+    "okr_review": "/okr/review";
+    "okr_risk": "/okr/risk";
+    "okr_score": "/okr/score";
+    "okr_stat": "/okr/stat";
     "onlineform": "/onlineform";
     "onlineform_onlineform": "/onlineform/onlineform";
     "onlineform_onlineform_page-config": "/onlineform/onlineform/page-config";
@@ -542,6 +553,7 @@ declare module "@elegant-router/types" {
     | "notice"
     | "notification"
     | "oa"
+    | "okr"
     | "onlineform"
     | "panelsettings"
     | "paneltable"
@@ -940,6 +952,17 @@ declare module "@elegant-router/types" {
     | "info_special"
     | "info_system"
     | "info_video"
+    | "okr_change"
+    | "okr_checkin"
+    | "okr_cycle"
+    | "okr_dashboard"
+    | "okr"
+    | "okr_key-result"
+    | "okr_objective"
+    | "okr_review"
+    | "okr_risk"
+    | "okr_score"
+    | "okr_stat"
     | "studio_editor"
     | "studio"
     | "studio_preview"

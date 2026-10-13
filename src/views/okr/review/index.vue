@@ -11,15 +11,19 @@
  */
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { fetchKeyResults, fetchObjectives, fetchReviews } from '@/service/api/okr';
+import { createReview, fetchKeyResults, fetchObjectives, fetchReviews } from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import OkrTitleLink from '@/views/okr/components/OkrTitleLink.vue';
 import StatCard from '@/views/okr/components/StatCard.vue';
 import StatusBadge from '@/views/okr/components/StatusBadge.vue';
+import OkrReviewForm from '@/views/okr/components/OkrReviewForm.vue';
+import OkrQuadCard from '@/views/okr/components/OkrQuadCard.vue';
+import OkrExtremeCard from '@/views/okr/components/OkrExtremeCard.vue';
 import { useOkrPage } from '@/views/okr/composables/useOkrPage';
 import { calcAchievement, calcProgress } from '@/views/okr/utils/score';
 import { ellipsis, formatDate } from '@/views/okr/utils/format';
+import { notifyError, notifySuccess, notifyWarn } from '@/views/okr/utils/notify';
 import { OKR_SEMANTIC } from '@/views/okr/tokens';
 import type { OkrKeyResult, OkrObjective, OkrReview } from '@/types/api/okr';
 
@@ -58,8 +62,73 @@ function copyPrevious(review: OkrReview): void {
   };
 }
 
+/**
+ * 放弃草稿。
+ *
+ * 20261010-chenweihua:只清 draft，不碰 showCreate —— 放弃草稿与关闭新建弹窗是两个独立意图，
+ * 捆在一起会让用户想关弹窗时草稿也被清掉；且本函数定义在 showCreate 之前会踩 TDZ。
+ */
 function discardDraft(): void {
   draft.value = null;
+}
+
+/* ---------- 新建复盘 ---------- */
+
+const showCreate = ref(false);
+const submitting = ref(false);
+
+/** 可复盘的目标：排除已放弃的（放弃的目标不再进入复盘视野） */
+const reviewableObjectives = computed(() =>
+  (objectives.value ?? []).filter(o => o.cycleId === store.cycleId && o.status !== 'ABANDONED')
+);
+
+const currentCycleName = computed(() => {
+  const names: Record<string, string> = { c1: '2026 Q3', c2: '2026 Q2', c3: '2026 Q4' };
+  return names[store.cycleId] ?? store.cycleId;
+});
+
+/**
+ * 🔴 复盘须挂在一个目标上：四象限复盘讨论的是「这个目标为什么达成/没达成」，
+ * 没有目标锚点的复盘无法归因，也无法在跨周期对比时定位到具体的事。
+ */
+async function submitCreate(payload: {
+  objectiveId: string;
+  keepContent: string;
+  improveContent: string;
+  learnContent: string;
+}): Promise<void> {
+  if (!payload.objectiveId) {
+    notifyWarn('请先选择复盘关联的目标');
+    return;
+  }
+  const keepText = payload.keepContent.trim();
+  const improveText = payload.improveContent.trim();
+  const learnText = payload.learnContent.trim();
+  if (!keepText && !improveText && !learnText) {
+    notifyWarn('四象限至少填写一项，否则复盘没有内容');
+    return;
+  }
+  submitting.value = true;
+  try {
+    await createReview({
+      cycleId: store.cycleId,
+      objectiveId: payload.objectiveId,
+      keepContent: keepText || undefined,
+      improveContent: improveText || undefined,
+      learnContent: learnText || undefined,
+      authorName: '当前用户'
+    });
+    showCreate.value = false;
+    // 草稿已转正，丢弃本地副本，否则同一份内容会以「草稿 + 正式」两条并存
+    draft.value = null;
+    notifySuccess('复盘已保存');
+    // 🔴 必须 bump：不 bump 时本季复盘列表与经验库都不会刷新
+    store.bump();
+  } catch (error) {
+    notifyError(error);
+  } finally {
+    submitting.value = false;
+  }
 }
 
 /** 目标 ID → 目标标题 */
@@ -176,11 +245,11 @@ function teamOfObjective(objectiveId: string): string {
       </div>
       <NSpace>
         <NButton size="small" type="primary" @click="router.push('/okr/objective')">去执行</NButton>
-        <NButton size="small">+ 新建复盘</NButton>
+        <NButton size="small" @click="showCreate = true">+ 新建复盘</NButton>
       </NSpace>
     </header>
 
-    <NTabs v-model:value="tab" type="line" size="small">
+    <NTabs :value="tab" type="line" size="small" @update:value="tab = $event">
       <NTabPane name="current" tab="本季复盘">
         <SectionCard title="周期复览" subtitle="目标总数 / 平均完成率 / 超额目标 / 关闭目标 / 最大亮点与遗憾">
           <div class="okr-page__overview">
@@ -191,55 +260,17 @@ function teamOfObjective(objectiveId: string): string {
             <StatCard label="平均完成率" :value="`${avgRate.toFixed(1)}%`" />
             <StatCard label="超额目标" :value="String(exceededCount)" :accent="OKR_SEMANTIC.success" />
             <StatCard label="关闭目标" :value="String(closedCount)" />
-            <div class="okr-page__hl">
-              <p class="okr-page__hl-tag okr-page__hl-tag--best">最大亮点</p>
-              <OkrTitleLink
-                v-if="highlight"
-                :id="highlight.id"
-                :label="ellipsis(highlight.title, 40)"
-                type="kr"
-                link-class="okr-page__hl-text"
-              />
-              <p v-else class="okr-page__hl-text">暂无数据</p>
-              <p v-if="highlight" class="okr-page__hl-meta">达成 {{ percent(highlight).toFixed(1) }}%</p>
-            </div>
-            <div class="okr-page__hl">
-              <p class="okr-page__hl-tag okr-page__hl-tag--worst">最大遗憾</p>
-              <OkrTitleLink
-                v-if="regret"
-                :id="regret.id"
-                :label="ellipsis(regret.title, 40)"
-                type="kr"
-                link-class="okr-page__hl-text"
-              />
-              <p v-else class="okr-page__hl-text">暂无数据</p>
-              <p v-if="regret" class="okr-page__hl-meta">仅达成 {{ percent(regret).toFixed(1) }}%</p>
-            </div>
+            <OkrExtremeCard
+              :highlight="highlight"
+              :regret="regret"
+              :highlight-percent="highlight ? percent(highlight) : null"
+              :regret-percent="regret ? percent(regret) : null"
+            />
           </div>
         </SectionCard>
 
         <SectionCard v-if="draft" title="草稿（复制上季生成）" subtitle="演示态：内容已按上季复盘预填，未落库">
-          <template #extra>
-            <NButton size="tiny" @click="discardDraft">放弃草稿</NButton>
-          </template>
-          <div class="okr-page__quad">
-            <div class="okr-page__quad-item okr-page__quad-item--keep">
-              <p class="okr-page__quad-title">做成了什么</p>
-              <p class="okr-page__quad-text">{{ draft.keepContent || '（空）' }}</p>
-            </div>
-            <div class="okr-page__quad-item okr-page__quad-item--improve">
-              <p class="okr-page__quad-title">没做成什么</p>
-              <p class="okr-page__quad-text">{{ draft.improveContent || '（空）' }}</p>
-            </div>
-            <div class="okr-page__quad-item okr-page__quad-item--learn">
-              <p class="okr-page__quad-title">学到了什么</p>
-              <p class="okr-page__quad-text">{{ draft.learnContent || '（空）' }}</p>
-            </div>
-            <div class="okr-page__quad-item okr-page__quad-item--next">
-              <p class="okr-page__quad-title">下季怎么改</p>
-              <NInput type="textarea" :rows="3" placeholder="根据上季经验，本季要改的具体动作" />
-            </div>
-          </div>
+          <OkrQuadCard :review="draft" :editable="true" @discard="discardDraft" />
         </SectionCard>
 
         <SectionCard
@@ -259,24 +290,7 @@ function teamOfObjective(objectiveId: string): string {
               <StatusBadge status="DONE" size="tiny" />
             </NSpace>
           </template>
-          <div class="okr-page__quad">
-            <div class="okr-page__quad-item okr-page__quad-item--keep">
-              <p class="okr-page__quad-title">做成了什么</p>
-              <p class="okr-page__quad-text">{{ review.keepContent || '（未填写）' }}</p>
-            </div>
-            <div class="okr-page__quad-item okr-page__quad-item--improve">
-              <p class="okr-page__quad-title">没做成什么</p>
-              <p class="okr-page__quad-text">{{ review.improveContent || '（未填写）' }}</p>
-            </div>
-            <div class="okr-page__quad-item okr-page__quad-item--learn">
-              <p class="okr-page__quad-title">学到了什么</p>
-              <p class="okr-page__quad-text">{{ review.learnContent || '（未填写）' }}</p>
-            </div>
-            <div class="okr-page__quad-item okr-page__quad-item--next">
-              <p class="okr-page__quad-title">下季怎么改</p>
-              <p class="okr-page__quad-text">（待填写）</p>
-            </div>
-          </div>
+          <OkrQuadCard :review="review" />
           <template #footer>
             <NSpace align="center" :size="8">
               <OkrTitleLink
@@ -305,17 +319,19 @@ function teamOfObjective(objectiveId: string): string {
           <template #extra>
             <NSpace :size="8">
               <NInput
-                v-model:value="libraryKeyword"
+                :value="libraryKeyword"
                 size="small"
                 placeholder="搜索经验"
                 clearable
                 class="okr-page__lib-search"
+                @update:value="libraryKeyword = $event"
               />
               <NSelect
-                v-model:value="libraryTag"
+                :value="libraryTag"
                 size="small"
                 class="okr-page__lib-tag"
                 :options="['全部', ...LIBRARY_TAGS].map(t => ({ label: t, value: t }))"
+                @update:value="libraryTag = $event"
               />
             </NSpace>
           </template>
@@ -332,6 +348,16 @@ function teamOfObjective(objectiveId: string): string {
         </SectionCard>
       </NTabPane>
     </NTabs>
+
+    <OkrReviewForm
+      :show="showCreate"
+      :submitting="submitting"
+      :objectives="reviewableObjectives"
+      :draft="draft"
+      :cycle-name="currentCycleName"
+      @update:show="showCreate = $event"
+      @submit="submitCreate"
+    />
   </div>
 </template>
 
@@ -373,80 +399,15 @@ function teamOfObjective(objectiveId: string): string {
   gap: var(--okr-space-gap);
 }
 
-.okr-page__hl {
-  padding: var(--okr-space-gap);
-  border: 1px solid var(--okr-border);
-  border-radius: var(--okr-radius-card);
-  background: var(--okr-surface);
-}
-
-.okr-page__hl-tag {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.okr-page__hl-tag--best {
-  color: var(--okr-success);
-}
-
-.okr-page__hl-tag--worst {
-  color: var(--okr-warning);
-}
-
-.okr-page__hl-text {
-  margin: 4px 0;
-  font-size: 14px;
-  color: var(--okr-text);
-}
-
-.okr-page__hl-meta {
-  margin: 0;
-  font-size: 12px;
-  color: var(--okr-text-tertiary);
-}
-
-.okr-page__quad {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--okr-space-field);
-}
-
-.okr-page__quad-item {
-  padding: 12px var(--okr-space-gap);
-  border-radius: var(--okr-radius-control);
-  min-height: 88px;
-}
-
-.okr-page__quad-item--keep {
-  background: var(--okr-success-subtle);
-}
-
-.okr-page__quad-item--improve {
-  background: var(--okr-danger-subtle);
-}
-
-.okr-page__quad-item--learn {
-  background: var(--okr-primary-subtle);
-}
-
-.okr-page__quad-item--next {
-  background: var(--okr-warning-subtle);
-}
-
-.okr-page__quad-title {
-  margin: 0 0 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--okr-text);
-}
-
-.okr-page__quad-text {
-  margin: 0;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--okr-text-secondary);
-  white-space: pre-line;
+/* 20261010-chenweihua：tabpane 内的 SectionCard 间距
+ * .okr-page 的 gap 只作用于「直接子元素」，而所有 SectionCard 都在 NTabs 的
+ * NTabPane 内部（.n-tab-pane 是普通 div，不是 flex 容器）⇒ 卡片之间零间距、糊成一片。
+ * naive-ui 已验证的 DOM 层级：.n-tabs > .n-tab-pane-wrapper > .n-tab-pane > slot。
+ * 这里只给 pane 本身补 flex column + gap，不动 okr-page 的 gap，避免双重间距。 */
+.okr-page :deep(.n-tab-pane) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-gap);
 }
 
 .okr-page__hint {

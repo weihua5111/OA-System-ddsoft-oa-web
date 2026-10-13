@@ -129,12 +129,19 @@ function parseFlat(json?: string): Record<string, string> {
   return result;
 }
 
-/** 动作 → 色点（PRD 的 create 绿 / target 橙 / kr 蓝 / status 紫 / close 红） */
+/**
+ * 动作 → 色点（PRD 的 create 绿 / target 橙 / kr 蓝 / status 紫 / close 红）
+ *
+ * 20261010-chenweihua:「删除」并入 close 红 ——
+ * 删除与关闭/放弃在 OKR 里是同一类语义（实体退出有效集合），
+ * 让它回落成中性信息色会让「谁把这条目标删了」在时间线上失去视觉重量。
+ * 顺序不能调：先判「关闭/放弃/删除」再判「完成」，否则「删除后完成」类文案会被误判成紫色。
+ */
 function actionColor(action: string): string {
   if (action.includes('创建') || action.includes('登记')) return OKR_SEMANTIC.success;
   if (action.includes('目标值') || action.includes('权重')) return OKR_SEMANTIC.warning;
+  if (action.includes('关闭') || action.includes('放弃') || action.includes('删除')) return OKR_SEMANTIC.danger;
   if (action.includes('状态') || action.includes('暂停') || action.includes('完成')) return 'var(--okr-chart-2)';
-  if (action.includes('关闭') || action.includes('放弃')) return OKR_SEMANTIC.danger;
   return OKR_SEMANTIC.info;
 }
 
