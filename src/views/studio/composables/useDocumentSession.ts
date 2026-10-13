@@ -48,7 +48,8 @@ import { createEventPersistSession } from '../core/event/persistBridge';
 import type { TabDocSavedMessage } from '../core/tabSync/protocol';
 import { buildNodePatch } from '../core/savePatch';
 import { isAuthExpiredError, recoverAuthForSave } from '../core/authRecovery';
-import { planRevisionConflict } from '../core/revisionConflict';
+import { planRevisionConflict, saveWithConflictRetry } from '../core/revisionConflict';
+import type { SaveAttemptOutcome } from '../core/revisionConflict';
 import { createHealStats, serializePageAsync, toDocument } from './documentMapper';
 import { useAutoSave } from './useAutoSave';
 import type { UseAutoSaveReturn } from './useAutoSave';
@@ -110,6 +111,21 @@ export interface UseDocumentSessionReturn {
  * 20260929-chenweihua
  */
 const SAVE_CONCURRENCY = 3;
+
+/**
+ * 显式保存最多尝试几轮。
+ *
+ * 20261013-chenweihua：用户要求「后台通，点保存就必须存进去」。
+ * 撞乐观锁时不是甩一句「请刷新」给用户，而是对齐版本号后自动重来一轮 ——
+ * 换到有效票号再提交一次，几乎必然落库。
+ *
+ * 为什么是 2 而不是更多：第 1 轮失败 → 对齐票号 → 第 2 轮用新票号提交。
+ * 若第 2 轮还撞，说明**有第三方在这两轮之间持续改同一页**（真并发分歧），
+ * 那时继续转圈只会无限放大写入、把后端打成 spin，而且用户要的一直是"存进去"，
+ * 而不是"一直转"。真分歧该由人裁决，这是乐观锁的设计意图。
+ * 2 轮足够覆盖「票号过期」这一唯一可自愈的冲突形态。
+ */
+const SAVE_MAX_ATTEMPTS = 2;
 
 /**
  * 以受限并发保存 pages，返回按页序最后一个成功保存的新版本号（空数组返回 undefined）。
@@ -1185,8 +1201,39 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    *   非协作：走常规整页 PUT 的 flush，flush 完仍有脏标记就是失败。
    *
    * 失败一律写 saveErrorText 交给底栏展示；返回 false。20260930-chenweihua
+   *
+   * 20261013-chenweihua：显式保存改为**「落库即成功」的语义** —— 撞乐观锁时
+   * 自动对齐版本号并重来一轮，而不是把「请再点一次」甩给用户。
+   * 用户的要求很直接：后台通，点保存就必须存进去。
+   * 重试上限见 SAVE_MAX_ATTEMPTS：多轮无界重试会把真并发分歧变成后台spin，
+   * 到上限仍失败才认定是真的需要人来裁决。
    */
   async function saveNow(): Promise<boolean> {
+    const saved = await saveWithConflictRetry({
+      maxAttempts: SAVE_MAX_ATTEMPTS,
+      saveOnce,
+      realign: cause => realignRevisionAfterConflict(cause)
+    });
+    if (!saved) {
+      // eslint-disable-next-line no-console
+      console.error('[studio] 保存未落库，已停止重试', {
+        尝试轮数上限: SAVE_MAX_ATTEMPTS,
+        提示文案: saveErrorText.value
+      });
+    }
+    return saved;
+  }
+
+  /**
+   * 一轮保存尝试。
+   *
+   * 抽出来是为了让「重试」这件事有明确边界：一轮只发一次请求，
+   * 由 saveWithConflictRetry 决定要不要再来一轮 —— 而不是把重试逻辑散进各处。
+   *
+   * @returns saved=落库成功；cause=本轮真实错误（供冲突判据与文案使用）。
+   *          注意 flush 不抛错，病因只存在于 lastSaveError，这里如实带出去。
+   */
+  async function saveOnce(attempt: number): Promise<SaveAttemptOutcome> {
     if (collabConnected.value) {
       try {
         await flushCollab();
@@ -1200,21 +1247,24 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
           // 这里把「仍有哪些脏改动」写进提示，让失败可解释。
           // 20261013-chenweihua：传入本轮真实错误，别让文案靠猜。
           saveErrorText.value = describeDirtyAfterSave(lastSaveError.value);
-          // 与非协作分支同因：撞了乐观锁就顺手把版本号对齐，省得用户自己 F5。
-          await realignRevisionAfterConflict(lastSaveError.value);
-          return false;
+          // 版本号对齐与重试交给外层 saveNow 统一处理，这里只如实报告失败。
+          if (attempt > 1) {
+            // eslint-disable-next-line no-console
+            console.error('[studio] 协作模式保存失败（已重试）', { 第几轮: attempt, 提示文案: saveErrorText.value });
+          }
+          return { saved: false, cause: lastSaveError.value };
         }
         // 库/背景若仍未落库，作为附带说明展示，不再否决保存成功（20261013-chenweihua）
         saveErrorText.value = describeSideStorePending();
         await refreshAfterSave();
         // 首次保存且项目还没有封面时补一张（幂等：已有封面即跳过）。失败静默，不影响保存结果。
         await persistProjectCover();
-        return true;
+        return { saved: true, cause: null };
       } catch (error) {
         saveErrorText.value = toMessage(error, '保存失败，改动仍保留在内存中');
         // eslint-disable-next-line no-console
         console.error('[studio] 显式保存失败（协作模式）', error);
-        return false;
+        return { saved: false, cause: error };
       }
     }
 
@@ -1241,12 +1291,10 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       // 用户只看到兜底文案。现在给出「哪些东西没存进去」的具体说明并留控制台痕迹。
       // 20261013-chenweihua：传入本轮真实错误（flush 不抛错，病因只存在这里）。
       saveErrorText.value = describeDirtyAfterSave(lastSaveError.value);
-      // 20261013-chenweihua：撞了乐观锁就把本机版本号对齐到服务端权威值。
-      // 对齐后用户再点保存就能直接成功，不必自己F5（实测：不修的话反复点保存
-      // 会永远撞同一张过期票，因为库里版本号不会因为重试而回退）。
-      await realignRevisionAfterConflict(lastSaveError.value);
+      // 版本号对齐与重试交给外层 saveNow —— 这里只如实报告本轮失败。
       // eslint-disable-next-line no-console
       console.error('[studio] 显式保存后仍有未落库的改动', {
+        第几轮: attempt,
         脏页: [...dirtyPageIds],
         组件库脏: documentStore.isLibraryDirty(),
         画布背景脏: documentStore.isCanvasBackgroundDirty(),
@@ -1254,27 +1302,27 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         提示文案: saveErrorText.value
       });
     }
-    return ok;
+    // 🔴 失败时必须把本轮真实错误带出去：冲突重试与文案都靠它判断，
+    // 只回一个 false 会让外层拿不到病因（flush 不抛错，病因只在 lastSaveError 里）。
+    return { saved: ok, cause: ok ? null : lastSaveError.value };
   }
 
   /**
    * 乐观锁冲突后，把本机页版本号对齐到服务端权威值（只对齐版本号，绝不覆盖内容）。
    *
-   * 20261013-chenweihua：修的是「用户只能靠 F5 解开冲突」这个体验缺口。
-   * 实测（08:46-08:47）：库里revision 被推进到 6，而浏览器仍持5 ⇒
-   * 保存报「该页面已被其他会话修改，请刷新后重试」，而**反复点保存永远不会成功**。
-   * 后端拦得完全正确（用旧版本号覆盖新内容才是真事故），但「必须刷新页面」
-   * 是可以由前端消掉的：冲突的本质只是本机版本号过期，把它对齐即可。
+   * 20261013-chenweihua：用户要求「后台通，点保存就必须存进去」，
+   * 所以这里不是「提示用户去刷新」，而是**为紧接着的那一轮重试换一张有效票**。
    *
    * 为什么**只**对齐版本号、不回读覆盖内容：
-   *回读整页会把别人的改动直接盖掉用户本机的编辑（等于绕过乐观锁静默丢数据），
+   * 回读整页会把别人的改动直接盖掉用户本机的编辑（等于绕过乐观锁静默丢数据），
    * 而乐观锁存在的意义恰恰是「有冲突就让人看见、让人决定」。
-   * 只换票号＝下一次保存时服务端会用「以谁为准」的既有规则裁决，
-   * 冲突若真有内容分歧，仍会再次被拒那时才是用户该做决定的时刻。
+   * 只换票号＝下一轮用本机内容 + 新版本号再提交一次；
+   * 若两轮之间没有第三方改动，这一次必然落库。
    *
-   * 静默失败：读不到就维持原状（用户仍会看到「请刷新后重试」，与今天一致，不更差）。
+   * @returns 是否真的换到了新票号。false 表示后端读不到权威版本（不可达），
+   *          此时重试必然还失败，调用方应停止而不是空转。
    */
-  async function realignRevisionAfterConflict(cause: unknown): Promise<void> {
+  async function realignRevisionAfterConflict(cause: unknown): Promise<boolean> {
     const plan = await planRevisionConflict(cause, { ...documentStore.pageRevisions }, async pageId => {
       try {
         const record = await studioRepository.getPage(pageId);
@@ -1285,7 +1333,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         return null;
       }
     });
-    if (!plan.isConflict) return;
+    if (!plan.isConflict) return false;
     for (const action of plan.pages) {
       if (action.shouldRealign) {
         const serverRevision = action.serverRevision as number;
@@ -1294,13 +1342,10 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         if (action.shouldDropBaseline) lastSavedContent.delete(action.pageId);
       }
     }
-    if (plan.hintRetrySucceeds) {
-      // 版本号已换新，用户再点一次保存就能落库 —— 把这件事说清楚，
-      // 否则「请刷新后重试」会让他以为必须丢掉当前编辑。
-      const current = saveErrorText.value;
-      const suffix = '已自动对齐版本号，再点一次「保存」即可';
-      saveErrorText.value = current.includes(suffix) ? current : `${current}（${suffix}）`;
-    }
+    // 20261013-chenweihua：不再改文案（原写「再点一次即可」，现已改为自动重试，
+    // 留着会变成对用户的错误承诺 —— 重试发生在内部，用户根本不需要再点）。
+    // 真正失败时由 saveOnce 的文案说话，那时说的才是事实。
+    return plan.hintRetrySucceeds;
   }
 
   /**

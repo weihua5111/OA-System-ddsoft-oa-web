@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { isStudioRevisionConflict } from '../message';
-import { planRevisionConflict } from '../revisionConflict';
+import { planRevisionConflict, saveWithConflictRetry } from '../revisionConflict';
 
 /** curl 直打后端抓到的真实响应（20261013-chenweihua） */
 const CONFLICT_BODY = {
@@ -34,7 +34,7 @@ describe('planRevisionConflict', () => {
     expect(plan.isConflict).toBe(false);
   });
 
-  it('冲突且本机版本号落后 ⇒ 换票 + 丢基线，并提示再点一次即可', async () => {
+  it('冲突且本机版本号落后 ⇒ 换票 + 丢基线，为下一轮重试铺路', async () => {
     // 实测场景：库里已被推进到 6，浏览器仍持 5
     const plan = await planRevisionConflict(CONFLICT_BODY, { p1: 5 }, async () => 6);
     expect(plan.isConflict).toBe(true);
@@ -50,7 +50,7 @@ describe('planRevisionConflict', () => {
     expect(plan.pages[0].shouldDropBaseline).toBe(true);
   });
 
-  it('版本号已一致 ⇒ 不动作，也不谎称「再点一次就能成」', async () => {
+  it('版本号已一致 ⇒ 不动作，也不谎称「重试就能成」', async () => {
     const plan = await planRevisionConflict(CONFLICT_BODY, { p1: 6 }, async () => 6);
     expect(plan.pages[0].shouldRealign).toBe(false);
     // 谎报成功会把用户送进死循环：反复点、反复冲突
@@ -75,5 +75,83 @@ describe('planRevisionConflict', () => {
   it('缺版本号的页不参与（没有票可换）', async () => {
     const plan = await planRevisionConflict(CONFLICT_BODY, { p1: 5, p2: undefined }, async () => 9);
     expect(plan.pages.map(p => p.pageId)).toEqual(['p1']);
+  });
+});
+
+describe('saveWithConflictRetry（点保存必须落库）', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('一轮就成功 ⇒ 立刻返回，不做多余的换票读取', async () => {
+    const realign = vi.fn(async () => true);
+    const saved = await saveWithConflictRetry({
+      maxAttempts: 2,
+      saveOnce: async () => ({ saved: true, cause: null }),
+      realign
+    });
+    expect(saved).toBe(true);
+    expect(realign).not.toHaveBeenCalled();
+  });
+
+  it('🔴 撞冲突 ⇒ 换票后自动再来一轮，第二轮成功即算保存成功', async () => {
+    // 用户诉求原话：「只要后台通一定要成功」——
+    // 不该把「请再点一次」甩给用户，重试必须发生在内部。
+    const saveOnce = vi
+      .fn()
+      .mockResolvedValueOnce({ saved: false, cause: CONFLICT_BODY })
+      .mockResolvedValueOnce({ saved: true, cause: null });
+    const realign = vi.fn(async () => true);
+    const saved = await saveWithConflictRetry({ maxAttempts: 2, saveOnce, realign });
+    expect(saved).toBe(true);
+    expect(saveOnce).toHaveBeenCalledTimes(2);
+    expect(realign).toHaveBeenCalledTimes(1);
+  });
+
+  it('非冲突失败（网络不可达）⇒ 一次都不重试', async () => {
+    // 后端不通时重试只会放大故障，且必然同样失败。
+    const saveOnce = vi.fn(async () => ({ saved: false, cause: NETWORK_BODY }));
+    const realign = vi.fn(async () => true);
+    const saved = await saveWithConflictRetry({ maxAttempts: 2, saveOnce, realign });
+    expect(saved).toBe(false);
+    expect(saveOnce).toHaveBeenCalledTimes(1);
+    expect(realign).not.toHaveBeenCalled();
+  });
+
+  it('登录态失效不重试（重试改变不了「你没登录」）', async () => {
+    const saveOnce = vi.fn(async () => ({ saved: false, cause: AUTH_BODY }));
+    const saved = await saveWithConflictRetry({ maxAttempts: 2, saveOnce, realign: async () => true });
+    expect(saved).toBe(false);
+    expect(saveOnce).toHaveBeenCalledTimes(1);
+  });
+
+  it('换不到票（后端读不到权威版本）⇒ 停止，不空转', async () => {
+    const saveOnce = vi.fn(async () => ({ saved: false, cause: CONFLICT_BODY }));
+    const saved = await saveWithConflictRetry({ maxAttempts: 2, saveOnce, realign: async () => false });
+    expect(saved).toBe(false);
+    expect(saveOnce).toHaveBeenCalledTimes(1);
+  });
+
+  it('🔴 真并发分歧（有第三方持续改）⇒ 到上限就停，不无限 spin', async () => {
+    const saveOnce = vi.fn(async () => ({ saved: false, cause: CONFLICT_BODY }));
+    const realign = vi.fn(async () => true);
+    const saved = await saveWithConflictRetry({ maxAttempts: 2, saveOnce, realign });
+    expect(saved).toBe(false);
+    expect(saveOnce).toHaveBeenCalledTimes(2);
+    // 关键：第 2 轮已经是上限，不再为「已经没有下一轮」白换一次票
+    expect(realign).toHaveBeenCalledTimes(1);
+  });
+
+  it('轮次编号从 1 开始递增（便于日志定位是第几轮失败）', async () => {
+    const seen: number[] = [];
+    await saveWithConflictRetry({
+      maxAttempts: 3,
+      saveOnce: async attempt => {
+        seen.push(attempt);
+        return { saved: false, cause: CONFLICT_BODY };
+      },
+      realign: async () => true
+    });
+    expect(seen).toEqual([1, 2, 3]);
   });
 });
