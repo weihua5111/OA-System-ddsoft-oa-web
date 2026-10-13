@@ -1416,6 +1416,19 @@ const isSpecialStep = computed(() => {
   return isStartEvent.value || isEndEvent.value;
 });
 
+/**
+ * 结束事件下真实渲染出来的 Tab（与模板里的 v-if 条件严格对应）。
+ *
+ * 【20261013-chenweihua】配合 NTabs 的 display-directive="show:lazy" 使用：
+ * currentTab 指向一个**当前步骤下不存在的 tab** 时，naive-ui 不会激活任何 pane，
+ * 内容区整片空白，用户必须手动点一下才能展开 —— 这是"必须多点一次"的真正原因。
+ * 因此切换步骤时必须校验 currentTab 是否落在可见集合内。
+ */
+const END_EVENT_VISIBLE_TABS = new Set(['stepAppendFun', 'fileSave', 'dataOperation', 'ledgerConfig']);
+
+/** 结束事件的兜底默认 Tab —— 模板里结束事件下的第一个就是「附加操作」。 */
+const END_EVENT_DEFAULT_TAB = 'stepAppendFun';
+
 /** 参与者列表 - 【对齐tr: 从curFlowNodeData.stepUser.participantList提取，用于"指定会签经办人"下拉选择】 */
 const participantList = computed(() => {
   const list = curFlowNodeData.value?.stepUser?.participantList || [];
@@ -3572,6 +3585,21 @@ async function onStepTabChange(key: string) {
   // 这里在切到开始事件时强制把 currentTab 重置为 'basic'，避免这个体验问题。
   if (isStartEvent.value && currentTab.value !== 'basic') {
     currentTab.value = 'basic';
+  }
+
+  // 【20261013-chenweihua】结束事件同一个坑，之前只修了开始事件所以漏了它。
+  //
+  // 结束事件走 isSpecialStep，只渲染 4 个 Tab：
+  //   stepAppendFun（附加操作）/ fileSave（存储配置）/ dataOperation（数据操作）/ ledgerConfig（数据台账）
+  // 而 currentTab 保留的是上一个步骤的选中项 —— 多数情况是 'basic'，
+  // 但 basic 在结束事件下是 `v-if="!isSpecialStep && !isStartEvent"` **根本不渲染**。
+  // 配合 display-directive="show:lazy"：naive-ui 找不到匹配的 pane 就一个都不激活，
+  // ⇒ 内容区整片空白，用户必须手动点一下第一个 tab（附加操作）才"展开"。
+  //
+  // 这里把 currentTab 收敛到结束事件可见的 tab 集合里（优先保持用户当前选择，
+  // 只有当前选择不可见时才回落到 stepAppendFun），普通步骤的行为不受影响。
+  if (isEndEvent.value && !END_EVENT_VISIBLE_TABS.has(currentTab.value)) {
+    currentTab.value = END_EVENT_DEFAULT_TAB;
   }
 
   // 懒加载：检查 basic 数据是否已在缓存中，未缓存则发请求并 await
@@ -7795,7 +7823,8 @@ watch(
 -->
             <NTabs v-model:value="currentTab" type="card" display-directive="show:lazy" @update:value="handleTabChange">
               <!-- 【开始事件特殊Tab】基本设置 - 仅在开始事件时显示 -->
-              <NTabPane v-if="isStartEvent" name="basic" tab="基本设置">
+              <NTabPane v-if="isStartEvent" name="basic">
+                <template #tab>基本设置</template>
                 <StartEventBasicPanel
                   :start-event-config="startEventConfig"
                   :definition-id="modelId"
@@ -7804,7 +7833,8 @@ watch(
               </NTabPane>
 
               <!-- 【普通步骤Tab】基本属性 - 仅在非特殊步骤时显示 -->
-              <NTabPane v-if="!isSpecialStep && !isStartEvent" name="basic" tab="基本属性">
+              <NTabPane v-if="!isSpecialStep && !isStartEvent" name="basic">
+                <template #tab>基本属性</template>
                 <BasicOptionsPanel
                   :basic-options="basicOptions"
                   :opinion-config="opinionConfig"
@@ -7882,7 +7912,8 @@ watch(
               </NTabPane>
 
               <!-- 按钮配置 - 【对齐tr ProcessDefSet.vue: buttonConfiguration Tab】 -->
-              <NTabPane v-if="!isSpecialStep" name="buttonConfiguration" tab="按钮配置">
+              <NTabPane v-if="!isSpecialStep" name="buttonConfiguration">
+                <template #tab>按钮配置</template>
                 <ButtonConfigPanel
                   :button-function-config="buttonConfigs[activeStepKey] || {}"
                   :step-list="steps"
@@ -7891,7 +7922,8 @@ watch(
               </NTabPane>
 
               <!-- 用户设置 - 结束步骤隐藏 -->
-              <NTabPane v-if="!isSpecialStep" name="participant" tab="用户设置">
+              <NTabPane v-if="!isSpecialStep" name="participant">
+                <template #tab>用户设置</template>
                 <UserConfigPanel
                   :step-user-config="stepUserConfigs[activeStepKey] || {}"
                   :steps="steps"
@@ -7905,7 +7937,8 @@ watch(
               </NTabPane>
 
               <!-- 表单管理 - 【对齐tr ProcessDefSet.vue: form Tab（完整版表单管理）】 -->
-              <NTabPane v-if="!isSpecialStep" name="form" tab="表单管理">
+              <NTabPane v-if="!isSpecialStep" name="form">
+                <template #tab>表单管理</template>
                 <FormManagementPanel
                   :form-config="formManagementConfigs[activeStepKey] || {}"
                   :share-form-step-list="shareFormStepList"
@@ -7926,7 +7959,8 @@ watch(
               </NTabPane>
 
               <!-- 自动化 - 【对齐tr ProcessDefSet.vue: processRouters Tab】 -->
-              <NTabPane v-if="!isSpecialStep" name="processRouters" tab="自动化">
+              <NTabPane v-if="!isSpecialStep" name="processRouters">
+                <template #tab>自动化</template>
                 <ProcessRouterPanel
                   :router-config="routerConfigs[activeStepKey] || {}"
                   :steps="steps"
@@ -7937,7 +7971,8 @@ watch(
               </NTabPane>
 
               <!-- 附加操作 - 开始步骤隐藏 -->
-              <NTabPane v-if="!isStartEvent" name="stepAppendFun" tab="附加操作">
+              <NTabPane v-if="!isStartEvent" name="stepAppendFun">
+                <template #tab>附加操作</template>
                 <StepAppendFunPanel
                   :append-fun-config="appendFunConfigs[activeStepKey] || {}"
                   :steps="steps"
@@ -7949,7 +7984,8 @@ watch(
               </NTabPane>
 
               <!-- 协同工作 - 【对齐tr: sign Tab，使用扁平变量直接绑定，与旧tr一致】 -->
-              <NTabPane v-if="!isSpecialStep" name="sign" tab="协同工作">
+              <NTabPane v-if="!isSpecialStep" name="sign">
+                <template #tab>协同工作</template>
                 <CollaborationPanel
                   :sign-order="signOrder"
                   :sign-notice-rule="signNoticeRule"
@@ -8033,7 +8069,8 @@ watch(
               </NTabPane>
 
               <!-- 存储配置 - 开始步骤隐藏 -->
-              <NTabPane v-if="!isStartEvent" name="fileSave" tab="存储配置">
+              <NTabPane v-if="!isStartEvent" name="fileSave">
+                <template #tab>存储配置</template>
                 <StorageConfigPanel
                   :storage-config="storageConfigs[activeStepKey] || {}"
                   @update:storage-config="val => updateStorageConfigs(activeStepKey, val)"
@@ -8050,7 +8087,8 @@ watch(
               </NTabPane>
 
               <!-- 数据操作 - 开始步骤隐藏 -->
-              <NTabPane v-if="!isStartEvent" name="dataOperation" tab="数据操作">
+              <NTabPane v-if="!isStartEvent" name="dataOperation">
+                <template #tab>数据操作</template>
                 <DataOperation
                   style="height: 85vh"
                   :modelid="modelId"
@@ -8064,7 +8102,8 @@ watch(
               </NTabPane>
 
               <!-- 数据台账 - 开始步骤隐藏 -->
-              <NTabPane v-if="!isStartEvent" name="ledgerConfig" tab="数据台账">
+              <NTabPane v-if="!isStartEvent" name="ledgerConfig">
+                <template #tab>数据台账</template>
                 <LedgerConfig
                   :proc-def-id="procId"
                   :step-id="activeStepKey"
@@ -8075,7 +8114,8 @@ watch(
               </NTabPane>
 
               <!-- 联动操作 - 开始步骤和结束步骤隐藏 -->
-              <NTabPane v-if="!isSpecialStep" name="operationConfig" tab="联动操作">
+              <NTabPane v-if="!isSpecialStep" name="operationConfig">
+                <template #tab>联动操作</template>
                 <OperationConfig
                   style="height: 85vh"
                   :modelid="modelId"
@@ -8089,7 +8129,8 @@ watch(
               </NTabPane>
 
               <!-- 应用看板 - 【新增对齐tr: kanbanConfig Tab】 -->
-              <NTabPane v-if="!isSpecialStep" name="kanbanConfig" tab="应用看板">
+              <NTabPane v-if="!isSpecialStep" name="kanbanConfig">
+                <template #tab>应用看板</template>
                 <KanbanConfig
                   style="height: 85vh"
                   :step-list="steps"
@@ -8100,7 +8141,8 @@ watch(
               </NTabPane>
 
               <!-- 拼接设置 - 【新增对齐tr: splicingSet Tab】 -->
-              <NTabPane v-if="!isSpecialStep" name="splicingSet" tab="拼接设置">
+              <NTabPane v-if="!isSpecialStep" name="splicingSet">
+                <template #tab>拼接设置</template>
                 <Splicing
                   style="height: 85vh"
                   :step-list="steps"
@@ -8167,7 +8209,8 @@ watch(
     :mask-closable="false"
   >
     <NTabs v-model:value="batchSetTab" type="card">
-      <NTabPane name="opinion" tab="意见框配置">
+      <NTabPane name="opinion">
+        <template #tab>意见框配置</template>
         <NSpace vertical :size="12">
           <NGrid :cols="3" :x-gap="16">
             <NGi>
@@ -8201,7 +8244,8 @@ watch(
         </NSpace>
       </NTabPane>
 
-      <NTabPane name="style" tab="样式配置">
+      <NTabPane name="style">
+        <template #tab>样式配置</template>
         <NSpace vertical :size="12">
           <NFormItem label="PC步骤条位置">
             <NRadioGroup v-model:value="batchSetFormData.pcStepShowPosition">
@@ -8221,7 +8265,8 @@ watch(
         </NSpace>
       </NTabPane>
 
-      <NTabPane name="operation" tab="操作权限">
+      <NTabPane name="operation">
+        <template #tab>操作权限</template>
         <NSpace vertical :size="12">
           <NGrid :cols="2" :x-gap="16">
             <NGi>
@@ -8248,7 +8293,8 @@ watch(
         </NSpace>
       </NTabPane>
 
-      <NTabPane name="draft" tab="草稿设置">
+      <NTabPane name="draft">
+        <template #tab>草稿设置</template>
         <NSpace vertical :size="12">
           <NFormItem label="启用草稿">
             <NSwitch v-model:value="batchSetFormData.enableDraft" />
