@@ -50,7 +50,6 @@ import type { ContainerSize } from '../../core/coords';
 import { createNodeFromRect, createPlacedNode, materialKeyForTool } from '../../core/toolPlace';
 import { canDragCreateTool, isDragCreateGesture, planDragCreateRect } from '../../core/dragCreate';
 import { isAltPressed, isShiftPressed } from '../../core/modifierKeys';
-import { hasNativeFormControl } from '../../core/interactive/nativeControl';
 import { shouldSwallowContextMenu } from '../../core/interactive/contextMenuPolicy';
 import { nodesBounds } from '../../templates/apply';
 import { placeTemplateAtWorld, templateInsertLabel } from '../../templates/resolve';
@@ -2566,17 +2565,17 @@ function onViewportPointerLeave() {
 function onPointerDown(event: PointerEvent) {
   // 预览只读：仅短按触发原型点击，禁止拖平移/中键平移。20260923-chenweihua
   if (props.readonly) {
-    // 🔴 命中真表单控件时必须**让出**默认行为：20261013-chenweihua
-    // DOM 规范规定 pointerdown 被 preventDefault 后浏览器不再执行默认聚焦，
-    // 于是画布上任何 input/textarea/select 都点不出焦点 —— 真实故障表现为
-    // 「点输入框没反应、打不进字」，控制台无任何报错（biz-loginPage 内的
-    // naive-ui n-input 就是这样被整棵子树的 preventDefault 掐死的）。
-    // 判据走 hasNativeFormControl 而非 closest('input')：业务组件里事件 target
-    // 往往是内层 wrapper，不是控件本身，必须沿祖先链上溯。
-    if (event.button === 0 && !hasNativeFormControl(event.target)) {
-      event.preventDefault();
-      beginReadonlyPointer(event);
-    }
+    // 🔴 这里**不能** preventDefault。20261013-chenweihua
+    // DOM 规范：pointerdown 的默认行为包含「启动文本划选」与「聚焦可聚焦元素」，
+    // 一旦被 preventDefault，两者都不会发生。此前只对真表单控件让路
+    // （hasNativeFormControl），普通文字仍走 preventDefault ⇒
+    // 用户反馈「预览页文字还是选不了」——CSS 早已放行 user-select，
+    // 但事件层把它拦死了，表现为 CSS 改了却完全没效果。
+    //
+    // beginReadonlyPointer 只做记录 + 监听 pointermove/up 来判定
+    // 「短按=click / 长按=longPress / 拖过=取消」，不依赖任何默认行为，
+    // 因此去掉 preventDefault 不影响原型手势。
+    if (event.button === 0) beginReadonlyPointer(event);
     return;
   }
   // 中键一贯是平移；左键在手型工具下也平移（miro 的手型 = 左键拖画布）
