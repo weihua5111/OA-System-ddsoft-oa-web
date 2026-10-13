@@ -24,6 +24,9 @@ export interface NodeRuntimeOverride {
   height?: number;
   rotate?: number;
   text?: string;
+  /** 预览态勾选/开关的运行时值。20261013-chenweihua：与 text 分开，
+   *  因为布尔值写进 text 会被表单校验当字符串读，required 判定会失真。 */
+  checked?: boolean;
   imageUrl?: string;
   enabled?: boolean;
   selected?: boolean;
