@@ -72,5 +72,9 @@ playwright-report/
 blob-report/
 playwright/.cache/
 
+# ===== OKR 门禁临时产物（不入库）=====
+.okr-gate/
+.tsc_final.txt
+
 # ===== JetBrains 系列本地模块文件（含本机绝对路径，不入库）=====
 *.iml
