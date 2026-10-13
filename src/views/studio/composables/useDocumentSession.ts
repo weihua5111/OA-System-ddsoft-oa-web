@@ -26,7 +26,7 @@
  *   7. 20260924-chenweihua（D19.14）：打开只拉当前页详情，其余页壳懒水合；骨架屏替代纯文案。
  */
 
-import { computed, ref, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import type { Ref } from 'vue';
 import { useAuthStore } from '@/store/modules/auth';
 import { isSessionCredentialInvalid } from '@/utils/auth/tokenStore';
@@ -181,6 +181,19 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   const noticeText = ref('');
   const peerSaveNotice = ref('');
   const saveErrorText = ref('');
+  /**
+   * 最近一次落库失败的**原始错误对象**。
+   *
+   * 20261013-chenweihua：为什么必须留它 ——
+   * `autosave.flush()` 的契约是「永不抛出」（定时器调用点要求发起即忘），
+   * 失败只写进 `saveErrorText` 字符串。于是 `saveNow` 判定失败时手里只有一个字符串，
+   * 无法区分「登录态失效」「乐观锁冲突」「画布背景失败」——
+   * 而文案若只靠 `isSessionCredentialInvalid()` 猜，那个判据在保存失败时**必然为 false**
+   * （内存里还留着那张打出 401 的 access token），于是永远落到笼统兜底文案。
+   *
+   * 只在失败时写入，成功时清空；不参与渲染（用 shallowRef，避免多余的重排）。
+   */
+  const lastSaveError = shallowRef<unknown>(null);
 
   /** 自上次成功保存后被改过的页 id。见文件头约束 1 */
   const dirtyPageIds = new Set<string>();
@@ -1000,6 +1013,9 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     save: saveDirtyPagesWithAuthRecovery,
     onSaved: revision => {
       saveErrorText.value = '';
+      // 20261013-chenweihua：成功即清掉上一轮的失败原因，否则它会被后续的
+      // describeDirtyAfterSave() 当成当前病因复用（上一轮 401、这一轮冲突，文案会说反）。
+      lastSaveError.value = null;
       // 仅真实落库才广播；pageRevisions 只含本次写出的页。20260923-chenweihua
       if (revision !== undefined) {
         broadcastDocSaved({
@@ -1017,6 +1033,9 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     onError: error => {
       // 两次都失败：脏标记仍在，如实报错即可；不落本地草稿、绝不写 loadError（否则卸画布）
       saveErrorText.value = describeSaveFailure(error);
+      // 20261013-chenweihua：留住原始错误，供 saveNow 的失败判定使用（flush 不抛错，
+      // 字符串里已经没有病因信息了 —— 这正是笼统文案长期存在的根因）。
+      lastSaveError.value = error;
       // 诊断输出：用 console.error 确保任何情况下都能被捕获
       // eslint-disable-next-line no-console
       console.error('[保存诊断] 保存失败原始错误', error, {
@@ -1042,6 +1061,9 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
   async function retrySave(): Promise<void> {
     saveErrorText.value = '';
+    // 20261013-chenweihua：重试是一轮**全新**保存，上一轮的失败原因不再成立。
+    // 不清的话，这轮若失败在别的原因上，文案会拿上一轮的旧错误当病因（说反）。
+    lastSaveError.value = null;
     // 走显式保存：协作中重试也必须真的要求服务端压实一次，普通 flush 在协作态是空操作
     await saveNow();
   }
@@ -1166,7 +1188,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
           // 20261009-chenweihua：原实现直接 return false，saveErrorText 始终为空，
           // 界面只能退到兜底文案「保存失败，改动仍保留在内存中」，控制台也无任何输出。
           // 这里把「仍有哪些脏改动」写进提示，让失败可解释。
-          saveErrorText.value = describeDirtyAfterSave();
+          // 20261013-chenweihua：传入本轮真实错误，别让文案靠猜。
+          saveErrorText.value = describeDirtyAfterSave(lastSaveError.value);
           return false;
         }
         // 库/背景若仍未落库，作为附带说明展示，不再否决保存成功（20261013-chenweihua）
@@ -1204,7 +1227,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     } else {
       // 20261009-chenweihua：与协作分支同因——原先只 return false 不写提示，
       // 用户只看到兜底文案。现在给出「哪些东西没存进去」的具体说明并留控制台痕迹。
-      saveErrorText.value = describeDirtyAfterSave();
+      // 20261013-chenweihua：传入本轮真实错误（flush 不抛错，病因只存在这里）。
+      saveErrorText.value = describeDirtyAfterSave(lastSaveError.value);
       // eslint-disable-next-line no-console
       console.error('[studio] 显式保存后仍有未落库的改动', {
         脏页: [...dirtyPageIds],
@@ -1224,17 +1248,34 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * 而脏标记分三类（页 / 组件库 / 画布背景），各自的失败原因不同。
    * 原实现不产出任何文案，界面只能显示兜底句，用户与排查者都无从下手。
    * 这里逐类说明：有记录的原因带上原因，没有的至少点名是哪一类没存进去。
+   *
+   * 20261013-chenweihua（补漏）：**必须接收本轮真实错误**。
+   *
+   * 原先这个函数不接收任何参数，只能靠 `isSessionCredentialInvalid()` 猜病因，
+   * 而那个判据要求「内存无令牌 **且** 上次换发被明确拒绝」。保存失败的那一刻，
+   * 内存里其实**仍然有** access token（正是它打出了 401），于是判据恒为 false，
+   * 每次都落到末尾的「当前页面未保存到服务器，请重试」。
+   *
+   * 实测（08:46-08:47）：`PUT /studio/page` 连续三次 **200 成功**（132/19/17ms），
+   * 紧接着第四��� **401** —— 保存其实成了，是紧随其后的另一轮撞上过期令牌。
+   * 那种情况下用户看到的就是这句误导文案。
+   *
+   * 病因只有一个来源：**本轮 save抛出来的那个错误**。拿得到它就别猜。
    */
-  function describeDirtyAfterSave(): string {
-    // 20261013-chenweihua：登录态失效优先于脏标记分类。
-    //
-    // 这一段原本会落到末尾的「当前页面未保存到服务器，请重试」—— 正是用户看到的文案。
-    // 但那条提示把「登录态断了」说成了「保存没成功」，用户只能反复点重试；
-    // 而只要登录态没恢复，点多少次都不会成功（实测 24 次 401、0 次成功）。
-    // 判据放在最前：脏标记只是症状，登录态才是病因，不该反过来。
+  function describeDirtyAfterSave(cause?: unknown): string {
+    // ① 本轮真实错误优先：它能区分「登录态失效」与「乐观锁冲突」等一切病因。
+    //    注意 isAuthExpiredError 自带 unavailable 排除，网络抖动不会被误判成登录态。
+    if (cause && isAuthExpiredError(cause)) {
+      return AUTH_EXPIRED_HINT;
+    }
+    // ② 其次看令牌层的全局结论（覆盖「本轮无错误对象、但换发已被明确拒绝」的情形）。
     if (isSessionCredentialInvalid()) {
       return AUTH_EXPIRED_HINT;
     }
+    // ③ 后端明确说了别的理由（乐观锁冲突等）—— 展示原话，别再笼统说「未保存到服务器」，
+    //    否则用户会去反复重试一件重试也解决不了的事。
+    const backendMsg = toMessage(cause, '');
+    if (backendMsg) return backendMsg;
     if (canvasBackgroundFailures.length > 0) {
       return describeCanvasBackgroundFailures();
     }
