@@ -51,6 +51,7 @@ import { createNodeFromRect, createPlacedNode, materialKeyForTool } from '../../
 import { canDragCreateTool, isDragCreateGesture, planDragCreateRect } from '../../core/dragCreate';
 import { isAltPressed, isShiftPressed } from '../../core/modifierKeys';
 import { hasNativeFormControl } from '../../core/interactive/nativeControl';
+import { shouldSwallowContextMenu } from '../../core/interactive/contextMenuPolicy';
 import { nodesBounds } from '../../templates/apply';
 import { placeTemplateAtWorld, templateInsertLabel } from '../../templates/resolve';
 import {
@@ -2266,16 +2267,27 @@ function hitTopNodeForMenu(world: Point): ComponentSchema | null {
 /**
  * 画布右键：节点 / 空白 / 参考线 → 开菜单；拦浏览器默认菜单。
  * 20260918-chenweihua
+ *
+ * 20261013-chenweihua 改：预览态不再无条件 preventDefault。
+ * 原先这句在 readonly 分支之前，于是预览页右键被编辑器菜单吞掉，
+ * 浏览器自带的复制/粘贴/另存为/翻译全没了 —— 用户反馈「常规网页都有怎么这里没有」。
+ * 现在改成先判「要不要拦」：预览态只有命中节点真配了 contextMenu 动作才拦，
+ * 其余一律放行。判据见 core/interactive/contextMenuPolicy.ts（有单测）。
  */
 function onContextMenu(event: MouseEvent) {
-  event.preventDefault();
-  event.stopPropagation();
   // 预览：右键派发组件 contextMenu 事件。20260923-chenweihua
   if (props.readonly) {
     const id = hitReadonlyAt(event.clientX, event.clientY);
+    const node = id ? (document.getComponentsByIds([id])[0] ?? null) : null;
+    // 没配动作就别拦浏览器菜单，否则用户连复制文字都做不到
+    if (!shouldSwallowContextMenu(node)) return;
+    event.preventDefault();
+    event.stopPropagation();
     if (id) emit('prototypeContextMenu', id);
     return;
   }
+  event.preventDefault();
+  event.stopPropagation();
   const el = viewportEl.value;
   if (!el) return;
   const rect = peekViewportRect(el);

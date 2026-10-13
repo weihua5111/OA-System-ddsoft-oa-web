@@ -5245,10 +5245,16 @@ textarea.studio-input,
   overflow: hidden;
 }
 
-/* 预览只读：节点不接指针；禁止抓手光标暗示可平移。20260923-chenweihua */
+/* 预览只读：节点不接指针；禁止抓手光标暗示可平移。20260923-chenweihua
+ *
+ * 20261013-chenweihua 改：预览页要「像网页」，这里原先把 user-select 禁掉了 ——
+ * 后果是鼠标划不过去选字、Ctrl+C 复制不了，用户反馈「常规网页都能选怎么这里不行」。
+ * 只读指的是「不改文档」，跟能不能划选文字毫无关系，两件事不该共用一个开关。
+ * 于是 user-select 交回浏览器默认（只保留编辑器的禁选，见下方 .studio-node 段落）。
+ */
 .studio-viewport.is-readonly {
-  user-select: none;
-  -webkit-user-select: none;
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 .studio-viewport.is-readonly .studio-node {
@@ -5258,6 +5264,13 @@ textarea.studio-input,
 .studio-viewport.is-readonly,
 .studio-viewport.is-readonly .studio-world {
   cursor: default;
+}
+
+/* 编辑态禁选：节点一拖就满屏蓝字。预览态不要这条 —— 见上。
+   注意作用域是 .studio-viewport:not(.is-readonly) 而不是通配，否则会盖掉预览态的 text。 */
+.studio-viewport:not(.is-readonly) .studio-node {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* 事件命中区可视化（文档 34 §10.7）：可交互节点虚线外框。20260923-chenweihua */
@@ -5666,6 +5679,14 @@ textarea.studio-input,
 
 .studio-node.is-locked {
   cursor: not-allowed;
+}
+
+/* 20261013-chenweihua：锁定的「不可拖动」是编辑态的语义。
+   预览态整页都是不可编辑的，若这里继续显示禁止符，用户看到的每一块
+   （锁定与否都一样）都是禁止符，既不像网页也不传达任何有效信息。
+   预览页的只读由 is-readonly 统一表达，不再逐节点用光标暗示。 */
+.studio-viewport.is-readonly .studio-node.is-locked {
+  cursor: auto;
 }
 
 /* 祖先锁定：指针穿透，点到子树即选中锁定父。P1-T26-04。20260922-chenweihua */
@@ -8104,11 +8125,28 @@ button.studio-dropdown__item {
  *
  * disabled 的代价是 `.es-drager.disabled{opacity:.4;cursor:not-allowed!important}`
  * 会把整个节点洗白 —— 所以下面必须把它改回来，否则修好装饰反而把页面弄花。
+ *
+ * ⚠️ cursor 必须带 !important：库里那条 not-allowed 自己就写了 !important，
+ * 而 CSS 里「作者的 !important」>「普通声明」，同权重下不带 !important 的
+ * 覆盖会输给它。上一版这里漏了 !important，结果是 opacity 被改回来了、
+ * 光标仍是禁止形状 —— 表现为「预览页鼠标一放上去就变禁止符」，
+ * 而看 studio.css 会以为已经处理过了。（20261013-chenweihua）
+ *
+ * 光标值的取舍：预览页要表现得像网页，因此给 auto（由元素自身与后代决定，
+ * 链接/按钮自己会变成 pointer，文字变成 text），而不是一律 default。
  * ============================================================ */
 .studio-node.disabled,
 .studio-node.es-drager.disabled {
   opacity: 1;
-  cursor: default;
+  cursor: auto !important;
+}
+
+/* 库里的 `.es-drager:hover{cursor:move}`：预览态同样要压掉。
+   否则鼠标扫过任意节点都是「可拖动」的移动十字，视觉上明确在暗示能拖 ——
+   而预览态是不能拖的，这个暗示是错的。没带 !important 时会被 disabled 那条抢走，
+   所以这里也必须自带。 */
+.studio-node.es-drager.disabled:hover {
+  cursor: auto !important;
 }
 
 /* disabled 后 es-drager 的 resize/rotate 手柄虽不再响应，但 selected 复位前

@@ -237,20 +237,10 @@ function applyPreviewViewport() {
     { writeBack: false }
   );
 
-  // 诊断用：确认「画框 / 画布 / 缩放 / 数据来源」实际取值。定位完删除。
-  const world = document.querySelector('.studio-world') as HTMLElement | null;
-  // eslint-disable-next-line no-console
-  console.log('[预览诊断] 视口', {
-    docSize: [cw, ch],
-    画框: [frameW, frameH],
-    画框CSS_宽: el?.style.width,
-    画框CSS_高: el?.style.height,
-    zoom,
-    布局: previewSettings.value.layout,
-    预览设置: JSON.stringify(previewSettings.value),
-    世界层CSS: world ? [world.style.width, world.style.height] : null,
-    世界层变换: world ? getComputedStyle(world).transform : null
-  });
+  // 20261013-chenweihua：此处原有的「[预览诊断]」console.log 已删除。
+  // 它是当初排查画布居中问题时临时加的，注释里也写了「定位完删除」，但一直没删。
+  // 危害不只是违反禁 console.log 的规范：它挂在 ResizeObserver 触发的链路上，
+  // 拖窗口/改布局时每次都会执行，且每次都做两次 getComputedStyle，强制回流。
 }
 
 watch(
