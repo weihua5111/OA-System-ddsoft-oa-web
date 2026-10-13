@@ -1226,7 +1226,12 @@ function materialNextPage() {
               :class="{ active: activeCategoryId === cat.id }"
               @click="activeCategoryId = cat.id"
             >
-              <WecomIcon :name="cat.iconName" :size="14" :color="activeCategoryId === cat.id ? '#fff' : '#888'" />
+              <!-- 20261014：分段控制器样式下选中态是「白底+主色文字」，图标同步改主色（原来选中态是实心主色底+白图标）；用 rgb(var(--primary-color)) 而非硬编码，跟随主题色 -->
+              <WecomIcon
+                :name="cat.iconName"
+                :size="14"
+                :color="activeCategoryId === cat.id ? 'rgb(var(--primary-color))' : '#888'"
+              />
               <span>{{ cat.name }}</span>
               <span v-if="cat.badge !== undefined && cat.badge !== '' && cat.badge !== 0" class="cat-tab-badge">
                 {{ cat.badge }}
@@ -3000,22 +3005,42 @@ function materialNextPage() {
 }
 
 /* ═══ 系统应用区（位于网格第 3 行左列，与右侧「常用入口」等高） ═══ */
-/* 横向内边距由网格单元负责，此处不再叠加，避免与右列卡片宽度错位；
- * 仅保留纵向间距。 */
+/* 20261014：原来是透明区块，夹在白色卡片之间显得没底 —— 改为与 .main-card/.right-card
+ * 同一套白色卡片外观；分类 tabs 也从「描边胶囊」换成与日历筛选一致的「分段控制器」样式，
+ * 使左侧两行（系统应用 / 日历待办）的 tab 视觉语言统一。 */
 .app-section {
-  padding: 8px 0 16px;
+  padding: 16px 18px;
   width: 100%;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  background: rgb(var(--container-bg-color));
+  border-radius: 14px;
+  border: 1px solid var(--line-color);
+  box-shadow: var(--shadow-1);
+  transition:
+    transform 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+.app-section:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, rgb(var(--primary-color)) 45%, var(--line-color));
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0, 0, 0, 0.12));
 }
 
+/* 分类 tabs：对齐 .cal-filter-tabs 的分段控制器 */
 .category-tabs {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 4px;
   overflow-x: auto;
-  padding: 10px 0 4px;
+  background: var(--fill-2);
+  padding: 3px;
+  border-radius: 8px;
+  align-self: flex-start;
+  max-width: 100%;
 }
 .category-tabs::-webkit-scrollbar {
   display: none;
@@ -3025,52 +3050,48 @@ function materialNextPage() {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 7px 14px;
-  border: 1.5px solid var(--line-color);
-  background: rgb(var(--container-bg-color));
-  border-radius: 20px;
+  padding: 4px 10px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-2);
   white-space: nowrap;
   transition:
-    transform 0.25s ease,
-    opacity 0.25s ease,
-    background-color 0.25s ease,
-    border-color 0.25s ease,
-    color 0.25s ease,
-    box-shadow 0.25s ease;
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   font-weight: 500;
 }
 .cat-tab:hover {
-  border-color: rgb(var(--primary-color));
   color: rgb(var(--primary-color));
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent);
 }
 .cat-tab.active {
-  background: rgb(var(--primary-color));
-  color: #fff;
-  border-color: rgb(var(--primary-color));
-  box-shadow: 0 3px 10px color-mix(in srgb, rgb(var(--primary-color)) 30%, transparent);
-  transform: translateY(-1px);
+  background: rgb(var(--container-bg-color));
+  color: rgb(var(--primary-color));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  font-weight: 600;
 }
 
 /* 分类 Tab 右上角数字角标 */
 .cat-tab-badge {
   position: absolute;
-  top: -4px;
+  top: -6px;
   right: -8px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   line-height: 1;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #ef4444;
   color: #fff;
 }
@@ -3087,17 +3108,21 @@ function materialNextPage() {
   align-items: center;
   gap: 12px;
   padding: 14px 16px 14px 14px;
-  background: rgb(var(--container-bg-color));
-  border: 1px solid #e8eaef;
+  /* 20261014：所在区块变成白色卡片后，磁贴再用容器底色就是「白底白砖」；
+     改用 --fill-2（随主题自适应的浅灰）保持层次。 */
+  background: var(--fill-2);
+  border: 1px solid var(--line-color);
   border-radius: 16px;
   overflow: hidden;
   transition:
     transform 0.25s,
     border-color 0.25s,
-    box-shadow 0.25s;
+    box-shadow 0.25s,
+    background-color 0.25s;
 }
 .app-tile:hover {
   cursor: pointer;
+  background: rgb(var(--container-bg-color));
   transform: translateY(-3px);
   border-color: color-mix(in srgb, rgb(var(--primary-color)) 45%, var(--line-color));
   box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0, 0, 0, 0.12));
