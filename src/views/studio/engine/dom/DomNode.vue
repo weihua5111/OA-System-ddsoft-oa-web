@@ -3207,10 +3207,18 @@ function onListSubEnter(index: number) {
           <span class="studio-node__check-label">{{ label }}</span>
         </div>
       </div>
-      /* 20261013-chenweihua：预览态真 HTML 控件。 与下面的 div+span 假控件并存，互斥条件是 readonly。
-      真控件的价值不只是「能打字」：状态由浏览器管，JS 侧不再需要事件模拟 + 类名切换，
-      每次按键省掉一次响应式更新与重排，大页上这个差值最明显。 事件一律 stop 冒泡，否则会被节点的 onPointerDown
-      当成「点空白画布」而清掉选中态。 分支顺序即优先级：①勾选组 ②开关 ③其余取值类。 -->
+      <!--
+        20261013-chenweihua：预览态真 HTML 控件。
+        与下面的 div+span 假控件并存，互斥条件是 readonly。
+        真控件的价值不只是「能打字」：状态由浏览器管，JS 侧不再需要事件模拟 + 类名切换，
+        每次按键省掉一次响应式更新与重排，大页上这个差值最明显。
+        事件一律 stop 冒泡，否则会被节点的 onPointerDown 当成「点空白画布」而清掉选中态。
+
+        分支顺序即优先级：①勾选组 ②开关 ③其余取值类。
+        ⚠️ 模板里的注释必须用 HTML 注释语法，写成 CSS 注释会被 Vue 当文本节点，
+        **打断 v-if/v-else-if 链的相邻性**，编译报「no adjacent v-if」，
+        该模块返回 500、预览页整页白屏，且这个报错只在浏览器里出现、vitest 与 lint 都测不到。
+      -->
       <div v-else-if="isLiveCheck()" class="studio-node__check-group" :style="checkGroupStyle()">
         <label
           v-for="(label, index) in checkOptions()"
