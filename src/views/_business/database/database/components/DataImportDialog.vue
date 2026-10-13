@@ -25,6 +25,7 @@ import { NAlert, NButton, NDataTable, NInput, NModal, NSpace, NTag, useMessage }
 import type { DataTableColumns } from 'naive-ui';
 import { fetchExecuteSql } from '@/service/api/database';
 import { SAFE_IDENTIFIER_RE } from '../utils/sqlAnalyzer';
+import { parseSpreadsheetFile } from '../utils/spreadsheetParser';
 
 const props = defineProps<Props>();
 
@@ -144,23 +145,19 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 
-/** 解析并生成待执行语句 */
-function buildPreview() {
+/**
+ * 由二维行数组生成待执行语句
+ *
+ * <p>🔴 粘贴 CSV 与选择文件两条入口都走这里：只有共用同一个函数，
+ * 才能保证「同一个文件，粘贴进来和上传进来得到的行数/语句完全一致」。
+ * 曾经考虑过两条路径各自解析，实测那种写法会让带引号字段的 CSV
+ * 在两条路径下解析结果不同，且极难复现。</p>
+ */
+function previewFromRows(all: string[][]) {
   parsedRows.value = [];
   previewSql.value = '';
   step.value = 1;
 
-  const text = rawText.value.trim();
-  if (!text) {
-    message.warning('请粘贴或选择数据内容');
-    return;
-  }
-  if (!SAFE_IDENTIFIER_RE.test(props.tableName)) {
-    message.error(`非法的表名：${props.tableName}`);
-    return;
-  }
-
-  const all = parseCsv(text);
   let rows = all;
   let startNo = 1;
 
@@ -201,6 +198,82 @@ function buildPreview() {
   } else {
     message.success(`解析完成：${parsed.length} 行待导入`);
   }
+}
+
+/** 表名白名单校验：不合法的表名一律不发请求 */
+function tableNameGuard(): boolean {
+  if (SAFE_IDENTIFIER_RE.test(props.tableName)) return true;
+  message.error(`非法的表名：${props.tableName}`);
+  return false;
+}
+
+/** 入口一：粘贴的 CSV 文本 */
+function buildPreview() {
+  const text = rawText.value.trim();
+  if (!text) {
+    message.warning('请粘贴或选择数据内容');
+    return;
+  }
+  if (!tableNameGuard()) return;
+
+  previewFromRows(parseCsv(text));
+}
+
+/** 解析中的文件名，用于在界面上回显「读的是哪个文件」 */
+const loadedFileName = ref('');
+
+/** 读到的 sheet 名；CSV 为空 */
+const loadedSheetName = ref<string | null>(null);
+
+const parsingFile = ref(false);
+
+/** 上一次选择的文件；表格清空后用它恢复内容（重新选同一个文件也要能触发 change） */
+const fileInputRef = ref<HTMLInputElement | null>(null);
+
+/**
+ * 入口二：选择 .xlsx / .xls / .csv 文件（FE5.3）
+ *
+ * <p>解析结果直接进 {@link previewFromRows}，与粘贴路径共用后续全部逻辑，
+ * 所以 Excel 导入同样要经过「预览 → 勾选确认」才写库。</p>
+ */
+async function handleFileChange(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  // 必须先清空：同一个文件二次选择时 change 不触发，
+  // 用户会看到「什么都没发生」
+  input.value = '';
+  if (!file) return;
+  if (!tableNameGuard()) return;
+
+  parsingFile.value = true;
+  try {
+    const result = await parseSpreadsheetFile(file);
+    loadedFileName.value = result.fileName;
+    loadedSheetName.value = result.sheetName;
+
+    if (!result.rows.length) {
+      message.warning(`文件 ${result.fileName} 中没有可导入的数据行`);
+      return;
+    }
+
+    // CSV 顺带把文本填进输入框：用户可以在解析前手动改内容再预览
+    if (file.name.toLowerCase().endsWith('.csv') || file.name.toLowerCase().endsWith('.txt')) {
+      rawText.value = result.rows.map(cells => cells.join(',')).join('\n');
+    }
+
+    previewFromRows(result.rows);
+  } catch (err) {
+    message.error(err instanceof Error ? err.message : '文件解析失败');
+  } finally {
+    parsingFile.value = false;
+  }
+}
+
+/** 清空已选文件的选择状态，回到可重新选择 */
+function clearLoadedFile() {
+  loadedFileName.value = '';
+  loadedSheetName.value = null;
+  if (fileInputRef.value) fileInputRef.value.value = '';
 }
 
 /** 可执行的语句数 */
@@ -311,6 +384,7 @@ watch(
       parsedRows.value = [];
       previewSql.value = '';
       importConfirmed.value = false;
+      clearLoadedFile();
     }
   }
 );
@@ -326,11 +400,15 @@ watch(
   >
     <NSpace vertical size="medium">
       <NAlert type="warning" :show-icon="true">
-        后端暂未提供导入接口，本功能复用
-        <code>POST /database/sql/execute</code>
-        逐行执行 INSERT。
-        <b>导入会直接写库</b>
-        ，请先确认目标表与数据无误。
+        导入会
+        <b>直接写库</b>
+        ，请先确认目标表与数据无误。支持粘贴 CSV，或选择
+        <code>.xlsx</code>
+        /
+        <code>.xls</code>
+        /
+        <code>.csv</code>
+        文件；解析后会先展示将要执行的语句。
       </NAlert>
 
       <div class="target-row">
@@ -338,14 +416,31 @@ watch(
         <NTag size="small" type="success">{{ tableName }}</NTag>
       </div>
 
-      <!-- 第 1 步：贴数据 -->
+      <!-- 第 1 步：选文件或贴数据 -->
       <div v-if="step === 1">
         <NSpace vertical size="small">
+          <div class="file-row">
+            <input
+              ref="fileInputRef"
+              class="file-input"
+              type="file"
+              accept=".xlsx,.xls,.csv,.txt"
+              @change="handleFileChange"
+            />
+            <NButton :loading="parsingFile" @click="fileInputRef?.click()">选择 Excel / CSV 文件</NButton>
+            <span v-if="loadedFileName" class="file-name">
+              已读取：{{ loadedFileName }}
+              <template v-if="loadedSheetName">（{{ loadedSheetName }}）</template>
+              <NButton text type="error" size="tiny" @click="clearLoadedFile">清除</NButton>
+            </span>
+            <span v-else class="file-hint">支持 .xlsx / .xls / .csv，最大 10MB</span>
+          </div>
+
           <NInput
             v-model:value="rawText"
             type="textarea"
             :rows="10"
-            placeholder="粘贴 CSV 内容，或选择 .csv 文件后内容会出现在这里"
+            placeholder="粘贴 CSV 内容，或选择文件后内容会出现在这里（Excel 可先另存为 CSV）"
             style="font-family: monospace"
           />
           <NSpace align="center">
@@ -422,6 +517,32 @@ watch(
   gap: 4px;
   font-size: 13px;
   cursor: pointer;
+}
+
+/* 🔴 真实的 file input 必须存在才能用 .click() 触发，
+   靠 display:none 藏起来而不是 v-if=false —— 后者会让 ref 拿不到元素 */
+.file-input {
+  display: none;
+}
+
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.file-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-color-2);
+}
+
+.file-hint {
+  font-size: 12px;
+  color: var(--text-color-3);
 }
 
 .sql-preview-label {
