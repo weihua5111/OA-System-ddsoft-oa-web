@@ -12,6 +12,7 @@ import { computed } from 'vue';
 import CarouselBase from '../shared/CarouselBase.vue';
 import { openLink, resolveImStaticUrl } from '../../../composables/biz/useFetchGuard';
 import type { CarouselConfig } from '../../../types/business';
+import { resolveBizValue } from '../../../core/data/bizData';
 
 interface Props {
   config: CarouselConfig;
@@ -24,7 +25,8 @@ const props = withDefaults(defineProps<Props>(), {
   height: 300
 });
 
-const interval = computed(() => (props.config.interval || 5) * 1000);
+// 20261013-chenweihua：同 CarouselViewer，`||` 会把 0（关闭自动轮播）顶成 5。
+const interval = computed(() => (resolveBizValue(props.config, 'interval', { mock: 5 }) ?? 5) * 1000);
 
 const bannerSlides = computed(() =>
   (props.config.images || []).map(img => ({

@@ -11,6 +11,7 @@
  */
 import { computed, ref } from 'vue';
 import PanelHeader from '../shared/PanelHeader.vue';
+import { resolveBizValue } from '../../../core/data/bizData';
 
 interface AppItem {
   id: string;
@@ -67,7 +68,9 @@ const filtered = computed(() => {
 
 /* ---------- 样式 ---------- */
 const effectiveStyle = computed(() => props.config.style || 'icon-top');
-const cols = computed(() => props.config.cols || props.config.itemsPerRow || 4);
+const cols = computed(
+  () => resolveBizValue(props.config, 'cols', { mock: resolveBizValue(props.config, 'itemsPerRow', { mock: 4 }) }) ?? 4
+);
 
 const gridTemplateStyle = computed(() => ({
   gridTemplateColumns: `repeat(${cols.value}, 1fr)`

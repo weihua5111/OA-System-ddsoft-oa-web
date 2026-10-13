@@ -11,6 +11,7 @@
  */
 import { computed, ref } from 'vue';
 import PanelHeader, { type MoreAction } from '../shared/PanelHeader.vue';
+import { resolveBizList, resolveBizValue } from '../../../core/data/bizData';
 
 interface QuickApp {
   id: string;
@@ -56,10 +57,15 @@ const defaultApps: QuickApp[] = [
 ];
 
 const current = ref(1);
-const pageSize = computed(() => props.config.pageSize || 6);
+const pageSize = computed(() => resolveBizValue(props.config, 'pageSize', { mock: 6 }) ?? 6);
 const list = computed(() => {
-  const custom = props.config.appList;
-  return Array.isArray(custom) && custom.length ? custom : defaultApps;
+  // 20261013-chenweihua：原写法 `custom.length ? custom : defaultApps` 把
+  // 「明确配置了空数组」当成「没配」⇒ 用户清空列表后看到的还是 8 条写死数据。
+  return resolveBizList<{ id: string; name: string; icon: string; color: string; url: string }>(
+    props.config,
+    'appList',
+    { mock: defaultApps }
+  );
 });
 const pagedCount = computed(() => Math.max(1, Math.ceil(list.value.length / pageSize.value)));
 const pagedApps = computed(() => {

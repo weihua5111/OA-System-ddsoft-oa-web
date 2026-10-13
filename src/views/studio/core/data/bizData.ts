@@ -24,6 +24,28 @@ function isAbsent(v: unknown): boolean {
   return v === null || v === undefined;
 }
 
+/**
+ * config 的入参类型。
+ *
+ * 20261013-chenweihua：原先写的是 `Record<string, unknown>`，但 74 个组件的
+ * props.config 都是**具体的 interface**（如 QuickEntryConfig），
+ * 而 interface 没有隐式索引签名 ⇒ 传进来直接 TS2345：
+ *   "Index signature for type 'string' is missing in type 'QuickEntryConfig'."
+ * type 而非 interface 可以隐式满足 Record，但 config 字段全是 interface，
+ * 所以参数只约束到 `object`，取值改由下面的 readField 走安全索引。
+ */
+export type BizConfigLike = object | null | undefined;
+
+/** 安全读一个字段。
+ *  用 Object.prototype.hasOwnProperty 而非 `config[key]`：
+ *  沿原型链读到 toString/constructor 之类会返回函数，Array.isArray 虽能挡住
+ *  数组误判，但标量场景会把函数当成合法值透传出去。 */
+function readField(config: BizConfigLike, key: string): unknown {
+  if (config === null || config === undefined) return undefined;
+  if (!Object.hasOwn(config, key)) return undefined;
+  return (config as Record<string, unknown>)[key];
+}
+
 /** 兜底取值上下文。
  *  用对象而不是第四个位置参数：mock 与 snapshot 都是数组，位置传参极易
  *  把两者写反，且这种错误 TS 查不出来（都是同类型），运行时表现是
@@ -43,11 +65,7 @@ export interface BizFallback<T> {
  * @param fb     兜底：{ mock, snapshot }
  * @returns 一定是数组 —— 组件里可以直接 v-for，不用再判空
  */
-export function resolveBizList<T>(
-  config: Record<string, unknown> | null | undefined,
-  key: string,
-  fb?: BizFallback<T>
-): T[] {
+export function resolveBizList<T>(config: BizConfigLike, key: string, fb?: BizFallback<T>): T[] {
   const mock = fb?.mock;
   const snapshot = fb?.snapshot;
 
@@ -55,7 +73,7 @@ export function resolveBizList<T>(
   if (snapshot && snapshot.length > 0) return snapshot as T[];
 
   // 2) config 静态值。注意只拒 null/undefined：空数组是「明确要空」，必须尊重
-  const raw = config?.[key];
+  const raw = readField(config, key);
   if (!isAbsent(raw) && Array.isArray(raw)) return raw as T[];
   // 类型不符（配置面板写坏了）时落回 mock，而不是把对象丢给 v-for 让页面报错
 
@@ -71,13 +89,13 @@ export function resolveBizList<T>(
  * 与 resolveBizList 同样的优先级；0 / false / '' 都是有效值，会原样透传。
  */
 export function resolveBizValue<T>(
-  config: Record<string, unknown> | null | undefined,
+  config: BizConfigLike,
   key: string,
   fb?: { mock?: T; snapshot?: T | null }
-): T | undefined {
+): T | null | undefined {
   const snapshot = fb?.snapshot;
-  if (!isAbsent(snapshot)) return snapshot;
-  const raw = config?.[key];
+  if (!isAbsent(snapshot)) return snapshot as T;
+  const raw = readField(config, key);
   if (!isAbsent(raw)) return raw as T;
   return fb?.mock;
 }

@@ -13,6 +13,7 @@ import { computed, ref } from 'vue';
 import PanelHeader from '../shared/PanelHeader.vue';
 import type { MoreAction } from '../shared/PanelHeader.vue';
 import Avatar from '../shared/Avatar.vue';
+import { resolveBizList, resolveBizValue } from '../../../core/data/bizData';
 
 interface Message {
   id: number;
@@ -125,10 +126,10 @@ const activeTab = ref('unread');
 const currentPage = ref(1);
 // 20261006-chenweihua：组件数据仅取 config 做初始快照，交互改动在本地 ref 进行
 function initPageSize(): number {
-  return props.config?.pageSize || 10;
+  return resolveBizValue(props.config, 'pageSize', { mock: 10 }) ?? 10;
 }
 function initUnreadMessages(): Message[] {
-  return props.config?.unreadMessages || defaultUnread;
+  return resolveBizList<Message>(props.config, 'unreadMessages', { mock: defaultUnread });
 }
 function initReadMessages(): Message[] {
   return props.config?.readMessages || defaultRead;

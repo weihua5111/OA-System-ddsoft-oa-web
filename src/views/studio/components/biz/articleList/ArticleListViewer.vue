@@ -12,6 +12,7 @@ import { computed, ref } from 'vue';
 import PanelHeader from '../shared/PanelHeader.vue';
 import { formatViews } from '../../../utils/biz/statusMap';
 import type { ArticleListConfig } from '../../../types/business';
+import { resolveBizValue } from '../../../core/data/bizData';
 
 interface Props {
   config: ArticleListConfig;
@@ -29,7 +30,7 @@ defineEmits<{
 }>();
 
 const currentPage = ref(1);
-const pageSize = computed(() => props.config.pageSize || 5);
+const pageSize = computed(() => resolveBizValue(props.config, 'pageSize', { mock: 5 }) ?? 5);
 const articles = computed(() => props.config.articles || []);
 
 const totalPages = computed(() => Math.ceil(articles.value.length / pageSize.value));

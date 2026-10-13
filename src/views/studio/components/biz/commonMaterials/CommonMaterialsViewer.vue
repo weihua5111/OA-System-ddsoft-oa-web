@@ -11,6 +11,7 @@
  */
 import { computed, ref } from 'vue';
 import PanelHeader, { type MoreAction } from '../shared/PanelHeader.vue';
+import { resolveBizValue } from '../../../core/data/bizData';
 
 interface MaterialItemData {
   id: string;
@@ -148,7 +149,7 @@ const viewMode = ref<'list' | 'grid'>(initialViewMode());
 function initialViewMode(): 'list' | 'grid' {
   return props.config.view === 'grid' ? 'grid' : 'list';
 }
-const pageSize = computed(() => props.config.pageSize || 8);
+const pageSize = computed(() => resolveBizValue(props.config, 'pageSize', { mock: 8 }) ?? 8);
 const list = computed(() => {
   const custom = props.config.list;
   return Array.isArray(custom) && custom.length ? custom : defaultList;

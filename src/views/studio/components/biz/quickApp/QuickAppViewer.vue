@@ -12,6 +12,7 @@
 import { computed } from 'vue';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import PanelHeader, { type MoreAction } from '../shared/PanelHeader.vue';
+import { resolveBizValue } from '../../../core/data/bizData';
 
 interface QuickApp {
   id: string;
@@ -84,7 +85,7 @@ const rootStyle = computed(() => ({
   width: `${props.width}px`,
   height: `${props.height}px`,
   background: props.config?.bgColor || '#ffffff',
-  '--qa-cols': String(props.config?.columns || 4)
+  '--qa-cols': String(resolveBizValue(props.config, 'columns', { mock: 4 }) ?? 4)
 }));
 
 function handleAppClick(app: QuickApp) {
