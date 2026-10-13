@@ -19,6 +19,7 @@ import { AddOutline, RemoveOutline } from '@vicons/ionicons5';
 import debounce from 'lodash/debounce';
 import { getCloums, getTables } from '@/api-legacy/databaseApi';
 import { operators } from '../common/dict';
+import { deepCloneOr } from '../common/deepClone';
 import DatabaseConnectionConfig from '../components/DatabaseConnectionConfig.vue';
 import LinkExpression from '../components/LinkExpression.vue';
 
@@ -33,8 +34,17 @@ const props = defineProps<{
   allFlowNodeData?: Record<string, any>;
   /** 模型ID */
   modelid?: string;
-  /** 流程配置数据 */
-  flowSet?: any[];
+  /**
+   * 流程配置数据
+   *
+   * 【20261013-P0-fix】放宽为 Array | Object：
+   * 约定形态是数组（每项一张操作卡片），但父组件 ProcessDefSet 在后端 batch-get
+   * 回填 dataOperationConfig 后，可能把对象形态直接透传进来。若这里只声明 Array，
+   * Vue 会抛 "Invalid prop: type check failed ... Expected Array, got Object"，
+   * 而组件内部 normalizeFlowSet 已能安全归一 —— 类型声明应反映真实契约，
+   * 而不是靠一条必然触发的警告去提醒调用方。
+   */
+  flowSet?: any[] | Record<string, any>;
   /** 步骤附加功能定义列表（按钮列表） */
   stepAppendFunDefineList?: any[];
   /** 20260805-P0-fix：步骤配置三元组隔离必需的 procVersion */
@@ -57,21 +67,50 @@ const procVersionVal = ref<number>(props.procVersion && props.procVersion >= 1 ?
 
 // 监听props.flowSet变化
 // 【20260806-P1-fix #9】合并 4 个 watch 为 2 个，移除 deep:true（用 JSON.stringify 比较）
+// 【20261013-P0-fix】两处修复：
+//   1) props.flowSet 可能被传成普通对象（ProcessDefSet 的 curFlowNodeData.flowSet
+//      在后端 batch-get 回填 dataOperationConfig 时拿到的是对象形态，而非约定的数组），
+//      直接 structuredClone 会抛 DataCloneError（Proxy 不可克隆）且 prop 校验报
+//      "Expected Array, got Object"。统一在 normalizeFlowSet 边界归一为数组。
+//   2) structuredClone 无法克隆 Vue 响应式 Proxy —— 这是 DataCloneError 的直接原因。
+//      flowSet 是纯 JSON 配置数据，改用 JSON 往返深拷贝（项目内既有惯例，见
+//      ProcessDefSet.updateDataOperationConfigs）。
+function normalizeFlowSet(input: unknown): any[] {
+  if (Array.isArray(input)) return input;
+  // 对象形态：优先取常见容器字段；都没有时按单条配置包一层数组，避免整块 Tab 空白
+  if (input && typeof input === 'object') {
+    const obj = input as Record<string, unknown>;
+    for (const key of ['flowSet', 'dataOperation', 'list', 'items']) {
+      if (Array.isArray(obj[key])) return obj[key] as any[];
+    }
+    if (Object.keys(obj).length > 0) return [obj];
+  }
+  return [];
+}
+
+/** 对响应式 Proxy 安全的深拷贝（structuredClone 不可用，见 common/deepClone.ts） */
+function deepClone<T>(value: T): T {
+  return deepCloneOr(value, [] as unknown as T);
+}
+
 watch(
-  () => JSON.stringify(props.flowSet ?? []),
+  () => JSON.stringify(props.flowSet ?? null),
   () => {
     // 【对齐旧tr: 如果flowSet为空或undefined，初始化为一个空的操作卡片】
-    if (!props.flowSet || props.flowSet.length === 0) {
+    const normalized = normalizeFlowSet(props.flowSet);
+    if (normalized.length === 0) {
       flowSet.value = [createEmptyFlowSetItem()];
     } else {
-      flowSet.value = structuredClone(props.flowSet);
+      flowSet.value = deepClone(normalized);
     }
   },
   { immediate: true }
 );
 
 // 监听 flowSet 变化，同步到父组件（合并后唯一 watch）
-// 【20260806-P1-fix #9】30ms debounce + structuredClone，避免 deep watch + 父组件回流导致的 N² 循环
+// 【20260806-P1-fix #9】30ms debounce + 深拷贝，避免 deep watch + 父组件回流导致的 N² 循环
+// 【20261013-P0-fix】emit 侧同样不能用 structuredClone：flowSet.value 是响应式数组，
+// 原样 clone 抛 DataCloneError，改为 JSON 往返。
 let _emitTimer: ReturnType<typeof setTimeout> | null = null;
 watch(
   flowSet,
@@ -82,7 +121,7 @@ watch(
     }
     if (_emitTimer) clearTimeout(_emitTimer);
     _emitTimer = setTimeout(() => {
-      emit('update:flowSet', structuredClone(flowSet.value));
+      emit('update:flowSet', deepClone(flowSet.value));
     }, 30);
   },
   { deep: true }

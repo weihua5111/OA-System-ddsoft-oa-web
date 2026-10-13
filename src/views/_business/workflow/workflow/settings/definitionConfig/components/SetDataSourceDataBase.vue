@@ -24,7 +24,7 @@ import {
   NSpin,
   useMessage
 } from 'naive-ui';
-import { AddCircleOutline, PlayCircleOutline } from '@vicons/ionicons5';
+import { AddCircleOutline, PlayCircleOutline, RemoveCircleOutline } from '@vicons/ionicons5';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false

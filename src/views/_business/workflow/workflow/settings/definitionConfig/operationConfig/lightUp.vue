@@ -13,6 +13,7 @@ import {
   NText,
   useMessage
 } from 'naive-ui';
+import { AddOutline, RemoveOutline } from '@vicons/ionicons5';
 import { useI18n } from 'vue-i18n';
 import { getFormFields } from '@/service/api/formDesign/formDesign';
 import { getModelSteps, loadProcs } from '@/api-legacy/flow';

@@ -12,13 +12,15 @@
  *
  * 【20260806-P1-fix #8】不再依赖 "deep watch + JSON.parse(JSON.stringify(...))" 反向回灌父组件：
  *   - 用本地 ref (localConfig) 作为唯一可变真理，所有 setter 直接改 localConfig；
- *   - 子显式 emit 时用 structuredClone() 一次深拷贝（性能比 JSON 解析写高约 4 倍）；
+ *   - 子显式 emit 时用 deepCloneOr() 一次深拷贝；
  *   - props 变化（如父组件重新加载）才同步本地 ref（一次性，不深 watch）。
  */
 import { computed, ref, watch } from 'vue';
 import { NIcon } from 'naive-ui';
+import { AddOutline, PlayCircleOutline, RemoveOutline } from '@vicons/ionicons5';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { operators, stepAppendEvents } from '../common/dict';
+import { deepCloneOr } from '../common/deepClone';
 import StartProcessSet from '../components/StartProcessSet.vue';
 
 const props = withDefaults(
@@ -74,7 +76,9 @@ const propsStepAppendSnapshot = computed(() => JSON.stringify(props.stepAppendFu
 watch(
   propsSnapshot,
   () => {
-    localConfig.value = props.operationSet ? structuredClone(props.operationSet) : { assignButton: [] };
+    localConfig.value = props.operationSet
+      ? deepCloneOr(props.operationSet, { assignButton: [] })
+      : { assignButton: [] };
   },
   { immediate: true }
 );
@@ -82,7 +86,7 @@ watch(
   propsStepAppendSnapshot,
   () => {
     localStepAppendFunDefineList.value = props.stepAppendFunDefineList
-      ? structuredClone(props.stepAppendFunDefineList)
+      ? deepCloneOr(props.stepAppendFunDefineList, [])
       : [];
   },
   { immediate: true }
@@ -93,10 +97,10 @@ watch(
  * 单一职责：所有 setter 在修改完成后调用一次；不引入 deep watch。
  */
 function syncToParent() {
-  emit('update:operationSet', structuredClone(localConfig.value));
+  emit('update:operationSet', deepCloneOr(localConfig.value, { assignButton: [] }));
 }
 function syncStepAppendFunToParent() {
-  emit('update:stepAppendFunDefineList', structuredClone(localStepAppendFunDefineList.value));
+  emit('update:stepAppendFunDefineList', deepCloneOr(localStepAppendFunDefineList.value, []));
 }
 
 // 安全访问 localConfig 的 computed（便于 template 直接遍历，避免每次判空）

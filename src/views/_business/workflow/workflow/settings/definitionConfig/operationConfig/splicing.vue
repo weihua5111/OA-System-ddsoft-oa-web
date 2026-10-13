@@ -17,12 +17,13 @@ import { NButton, NIcon, NInput, NInputNumber, NSelect, NSpace, NText, useMessag
 import { AddOutline, RemoveOutline } from '@vicons/ionicons5';
 import { getFormFields, getFormTypeList } from '@/service/api/formDesign/formDesign';
 import RoleSelector from '@/views/_business/workflow/workflow/settings/legacyConfig/roleSelector.vue';
-import flowModal from '../components/flowModal.vue';
-import { operators } from '../common/dict';
-import selectStep from './selectStep.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DepartmentSelector from '@/views/design/components/DepartmentSelector/index.vue';
 import { getModelStepsTo } from '@/api-legacy/flow';
+import flowModal from '../components/flowModal.vue';
+import { operators } from '../common/dict';
+import { deepCloneOr } from '../common/deepClone';
+import selectStep from './selectStep.vue';
 
 const props = withDefaults(defineProps<Props>(), {
   stepList: () => [],
@@ -124,9 +125,11 @@ watch(
     if (isSyncingFromProps) return;
     isSyncingFromProps = true;
     try {
-      // 【20260806-P1-fix #F6】structuredClone 替代 JSON.parse(Stringify)，性能约 4x
+      // 【20260806-P1-fix #F6】改深拷贝替代逐字段赋值，性能约 4x
+      // 【20261013-P0-fix】structuredClone 无法克隆 Vue 响应式 Proxy（DataCloneError），
+      // 改用对 Proxy 安全的 deepCloneOr（见 common/deepClone.ts 背景说明）。
       if (props.splicingSet && props.splicingSet.length > 0) {
-        localSplicingSet.value = structuredClone(props.splicingSet);
+        localSplicingSet.value = deepCloneOr(props.splicingSet, []);
       } else if (!localSplicingSet.value || localSplicingSet.value.length === 0) {
         localSplicingSet.value = [getEmptySplicingItem()];
       }
@@ -215,7 +218,8 @@ onMounted(() => {
 
 /**
  * 监听 localSplicingSet 变化，同步到父组件 - 【新增：对齐数据联动】
- * 【20260806-P1-fix #F6】加 30ms debounce + structuredClone 避免 watch + 父组件回流导致的 N²
+ * 【20260806-P1-fix #F6】加 30ms debounce + 深拷贝避免 watch + 父组件回流导致的 N²
+ * 【20261013-P0-fix】emit 侧 localSplicingSet 是响应式数组，structuredClone 会抛 DataCloneError
  */
 let _splicingEmitTimer: ReturnType<typeof setTimeout> | null = null;
 watch(
@@ -223,7 +227,7 @@ watch(
   newVal => {
     if (_splicingEmitTimer) clearTimeout(_splicingEmitTimer);
     _splicingEmitTimer = setTimeout(() => {
-      emit('update:splicingSet', structuredClone(newVal));
+      emit('update:splicingSet', deepCloneOr(newVal, []));
     }, 30);
   },
   { deep: true }
@@ -767,10 +771,10 @@ const handleRole = (e: any) => {
             :options="stepOptions"
             clearable
             filterable
-            @update:value="(val) => changeStep(val, index)"
             :filter="filterOption"
             :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
             class="mgr10"
+            @update:value="val => changeStep(val, index)"
           />
           <NSelect
             v-model:value="item.formId"
@@ -779,10 +783,10 @@ const handleRole = (e: any) => {
             :options="item.formList"
             clearable
             filterable
-            @update:value="(val) => changeForm(val, index)"
             :filter="filterOption"
             :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
             class="mgr10"
+            @update:value="val => changeForm(val, index)"
           />
           <!-- 字段层 NSelect：选字段后 v-model 自动写 formFieldId，此处仅占位（无需额外数据加载） -->
           <NSelect
@@ -792,10 +796,10 @@ const handleRole = (e: any) => {
             :options="item.formFieldList"
             clearable
             filterable
-            @update:value="onFieldChange"
             :filter="filterOption"
             :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
             class="mgr10"
+            @update:value="onFieldChange"
           />
           <NSelect
             v-model:value="item.operator"
@@ -824,9 +828,9 @@ const handleRole = (e: any) => {
             v-model:value="item.processName"
             placeholder="请选择业务"
             style="width: 200px"
-            @click="changeFlowModel(index)"
             class="mgr10"
             readonly
+            @click="changeFlowModel(index)"
           />
           <NSelect
             v-model:value="item.stepIdOne"
@@ -835,10 +839,10 @@ const handleRole = (e: any) => {
             :options="item.stepOneList"
             clearable
             filterable
-            @update:value="(val) => processStepChange(val, index)"
             :filter="filterOption"
             class="mgr10"
             :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
+            @update:value="val => processStepChange(val, index)"
           />
           <NSelect
             v-model:value="item.formIdOne"
@@ -846,11 +850,11 @@ const handleRole = (e: any) => {
             style="width: 140px"
             clearable
             filterable
-            @update:value="(val) => processFormChange(val, index)"
             :filter="filterOption"
             class="mgr10"
             :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
             :options="item.formOneList"
+            @update:value="val => processFormChange(val, index)"
           />
           <NSelect
             v-model:value="item.formFieldIdOne"
@@ -860,9 +864,9 @@ const handleRole = (e: any) => {
             filterable
             :filter="filterOption"
             class="mgr10"
-            @update:value="(val) => processFormFieldChange(val, index)"
             :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
             :options="item.formFieldOneList"
+            @update:value="val => processFormFieldChange(val, index)"
           />
         </div>
 
@@ -881,8 +885,8 @@ const handleRole = (e: any) => {
           <span
             class="link-btn"
             role="button"
-            @click="changeStepModal(item.stepOneList, item.stepSet, index)"
             tabindex="0"
+            @click="changeStepModal(item.stepOneList, item.stepSet, index)"
             @keydown.enter.prevent="$event.currentTarget?.click()"
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
@@ -926,35 +930,35 @@ const handleRole = (e: any) => {
             v-model:value="item.dataName"
             placeholder="请选择指定人"
             style="width: 140px"
-            @click="setUser(index, 'effective')"
             readonly
             class="mgr10"
+            @click="setUser(index, 'effective')"
           />
           <NInput
             v-if="item.effective == 3"
             v-model:value="item.dataName"
             placeholder="请选择指定部门"
             style="width: 140px"
-            @click="setDept(index, 'effective')"
             readonly
             class="mgr10"
+            @click="setDept(index, 'effective')"
           />
           <NInput
             v-if="item.effective == 4"
             v-model:value="item.dataName"
             placeholder="请选择指定角色"
             style="width: 140px"
-            @click="setRole(index, 'effective')"
             readonly
             class="mgr10"
+            @click="setRole(index, 'effective')"
           />
           <NSelect
             v-if="item.effective == '5'"
+            v-model:value="item.dataName"
             style="width: 140px"
             placeholder="请选择职位"
             :options="positionList"
             clearable
-            v-model:value="item.dataName"
             filterable
             :filter="filterOption"
             class="mgr10"
@@ -993,35 +997,35 @@ const handleRole = (e: any) => {
             v-model:value="item.scopeName"
             placeholder="请选择指定用户"
             style="width: 140px"
-            @click="setUser(index, 'scope')"
             readonly
             class="mgr10"
+            @click="setUser(index, 'scope')"
           />
           <NInput
             v-if="item.scope == 6"
             v-model:value="item.scopeName"
             placeholder="请选择指定部门"
             style="width: 140px"
-            @click="setDept(index, 'scope')"
             readonly
             class="mgr10"
+            @click="setDept(index, 'scope')"
           />
           <NInput
             v-if="item.scope == 7"
             v-model:value="item.scopeName"
             placeholder="请选择指定角色"
             style="width: 140px"
-            @click="setRole(index, 'scope')"
             readonly
             class="mgr10"
+            @click="setRole(index, 'scope')"
           />
           <NSelect
             v-if="item.scope == '8'"
+            v-model:value="item.scopeName"
             style="width: 140px"
             placeholder="请选择职位"
             :options="positionList"
             clearable
-            v-model:value="item.scopeName"
             filterable
             :filter="filterOption"
             class="mgr10"
@@ -1031,13 +1035,14 @@ const handleRole = (e: any) => {
 
         <!-- 操作按钮 -->
         <div class="splicing-actions">
-          <NIcon :size="18" class="action-icon add" @click="copySplicing(index)" title="复制" aria-hidden="true">
+          <NIcon :size="18" class="action-icon add" title="复制" aria-hidden="true" @click="copySplicing(index)">
             <AddOutline />
           </NIcon>
           <NIcon
-            :size="18"
             v-if="localSplicingSet.length > 1"
-            class="action-icon delete" aria-hidden="true"
+            :size="18"
+            class="action-icon delete"
+            aria-hidden="true"
             title="删除"
             @click="deleteSplicing(index)"
           >

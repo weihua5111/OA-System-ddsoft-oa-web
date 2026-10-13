@@ -14,6 +14,7 @@ import {
   NText,
   useMessage
 } from 'naive-ui';
+import { AddOutline, RemoveOutline } from '@vicons/ionicons5';
 import RoleSelector from '@/views/design/components/RoleSelector/index.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DepartmentSelector from '@/views/design/components/DepartmentSelector/index.vue';
@@ -1028,18 +1029,18 @@ function hideEdittable(index: number, label: string, type: string) {
               />
               <!-- 指定部门 -->
               <NInput
+                v-if="item.range == 'appointDept'"
                 v-model:value="item.assignDeptName"
                 placeholder="请选择指定部门"
                 readonly
                 style="width: 300px; margin-left: 10px"
-                v-if="item.range == 'appointDept'"
                 class="mgr10"
                 @click="setAssignDept(index)"
               />
               <!-- 指定角色 -->
               <NInput
-                v-model:value="item.assignRoleName"
                 v-if="item.range == 'appointRole'"
+                v-model:value="item.assignRoleName"
                 placeholder="请选择指定角色"
                 readonly
                 style="width: 300px; margin-left: 10px"
