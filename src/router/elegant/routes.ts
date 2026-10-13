@@ -1848,7 +1848,7 @@ export const generatedRoutes: GeneratedRoute[] = [
   },
   {
     name: 'login',
-    path: '/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?',
+    path: '/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat|sso-pwd-login|fallback|system|default|feishu|modern|darktech|minimal|gradient)?',
     component: 'layout.blank$view.login',
     props: true,
     meta: {
