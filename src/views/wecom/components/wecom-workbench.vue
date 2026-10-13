@@ -3031,13 +3031,17 @@ function materialNextPage() {
 }
 
 /* 分类 tabs：对齐 .cal-filter-tabs 的分段控制器 */
+/* 20261014：容器 padding 不能只留 3px —— .category-tabs 的 overflow-x:auto 会把 overflow-y
+ * 从 visible 计算成 auto（CSS 规范不允许二者共存），容器因此成为裁剪盒；
+ * 而角标是挂在 tab 右上角的绝对定位元素（top:-6px/right:-4px），会探出 padding 区被裁掉半截。
+ * 这里给上/右留出足够 padding 让角标完整落在 padding box 内。 */
 .category-tabs {
   display: flex;
   align-items: center;
   gap: 4px;
   overflow-x: auto;
   background: var(--fill-2);
-  padding: 3px;
+  padding: 10px 8px 3px 4px;
   border-radius: 8px;
   align-self: flex-start;
   max-width: 100%;
@@ -3078,10 +3082,13 @@ function materialNextPage() {
 }
 
 /* 分类 Tab 右上角数字角标 */
+/* 20261014：位移必须小于 .category-tabs 的上/右 padding（9px / 6px），
+ * 否则会被容器的裁剪盒切掉；z-index 保证不被相邻 tab 盖住。 */
 .cat-tab-badge {
   position: absolute;
   top: -6px;
-  right: -8px;
+  right: -5px;
+  z-index: 1;
   min-width: 16px;
   height: 16px;
   padding: 0 4px;

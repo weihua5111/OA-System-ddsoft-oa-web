@@ -166,4 +166,38 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     // 两层包裹容器必须 display:contents，否则槽位进不了网格
     expect(src).toMatch(/\.workbench-cols,\s*\.wb-col\s*\{\s*display:\s*contents;/);
   });
+
+  it('分类 tab 角标：负位移必须小于容器 padding，否则会被 overflow 裁掉一半', () => {
+    const wrapper = mountWorkbench();
+    const badges = wrapper.findAll('.cat-tab-badge');
+    expect(badges.length).toBeGreaterThan(0);
+
+    // .category-tabs 的 overflow-x:auto 会把 overflow-y 从 visible 计算成 auto（CSS 规范不允许共存），
+    // 容器于是成为裁剪盒；角标是绝对定位负位移，必须被 padding-top / padding-right 完整包住。
+    const src = readFileSync(SFC_PATH, 'utf8');
+    const rule = (cls: string) => {
+      // 注释里也会出现类名，跳过注释块再取规则体
+      const body = src.replace(/\/\*[\s\S]*?\*\//g, '').match(new RegExp(`\\.${cls}\\s*\\{([^}]*)\\}`))?.[1];
+      return body ?? '';
+    };
+    const px = (token: string) => Number.parseFloat(token);
+    const pad = (body: string) => {
+      const v = body
+        .match(/padding:\s*([^;]+);/)?.[1]
+        .trim()
+        .split(/\s+/)
+        .map(px);
+      return v && v.length === 4 ? { top: v[0], right: v[1] } : null;
+    };
+    const num = (body: string, prop: string) => px(body.match(new RegExp(`${prop}:\\s*(-?[\\d.]+)px`))?.[1] ?? '0');
+
+    const container = pad(rule('category-tabs'));
+    const badge = rule('cat-tab-badge');
+    expect(container).not.toBeNull();
+    expect(badge).toContain('position: absolute');
+
+    // top:-6px 需要 padding-top >= 6；right:-5px 需要 padding-right >= 5
+    expect(-num(badge, 'top')).toBeLessThanOrEqual(container!.top);
+    expect(-num(badge, 'right')).toBeLessThanOrEqual(container!.right);
+  });
 });
