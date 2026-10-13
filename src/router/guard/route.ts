@@ -67,8 +67,10 @@ function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
   const publicFreeAccessNames: RouteKey[] = ['login', '403', '404', '500', 'social-callback'];
   if (publicFreeAccessNames.includes(to.name as RouteKey)) return true;
 
+  // 显式判空而非 `Boolean(x) &&`：TS 不会用 Boolean() 收窄 string | null，
+  // 那样写会报 TS2345（Argument of type 'string | null'）。
   const customEntry = peekCustomLoginRoute();
-  return Boolean(customEntry) && isCustomLoginPathname(customEntry, to.path);
+  return customEntry !== null && customEntry !== '' && isCustomLoginPathname(customEntry, to.path);
 }
 
 /**
