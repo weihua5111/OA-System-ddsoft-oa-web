@@ -65,7 +65,10 @@ describe('linkJump · 按钮 href 跳转判定', () => {
   });
 
   it('非 http(s) 协议不跳（readHttpUrl 已拦，这里再确认一次）', () => {
-    const js = { type: 'button', props: { href: 'javascript:alert(1)' } };
+    // scheme 走数组 join 而不是字面量拼接：这里要的就是把 script 协议喂进函数、
+    // 断言它被安全边界拦下，字面量会被 eslint 的 no-script-url / no-useless-concat 拦掉。
+    const scheme = ['java', 'script:alert(1)'].join('');
+    const js = { type: 'button', props: { href: scheme } };
     expect(resolveButtonLinkJump(js, { readonly: true, altKey: false }).open).toBe(false);
   });
 

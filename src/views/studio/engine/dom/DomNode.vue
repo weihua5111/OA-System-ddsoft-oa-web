@@ -2971,14 +2971,14 @@ function onListSubEnter(index: number) {
           </span>
         </div>
       </div>
-      <div v-else-if="node.type === 'slider'" class="studio-node__slider">
+      <div v-else-if="node.type === 'slider' && !readonly" class="studio-node__slider">
         <div class="studio-node__slider-track">
           <i class="studio-node__slider-fill" :style="{ width: `${sliderView().pct}%` }" />
           <i class="studio-node__slider-thumb" :style="{ left: `${sliderView().pct}%` }" />
         </div>
         <span v-if="sliderView().showValue" class="studio-node__slider-val">{{ sliderView().value }}</span>
       </div>
-      <div v-else-if="node.type === 'rate'" class="studio-node__rate">
+      <div v-else-if="node.type === 'rate' && !readonly" class="studio-node__rate">
         <span
           v-for="i in rateView().count"
           :key="i"
@@ -3026,7 +3026,7 @@ function onListSubEnter(index: number) {
           <p v-if="notifyView().description">{{ notifyView().description }}</p>
         </div>
       </div>
-      <div v-else-if="node.type === 'date'" class="studio-node__date">
+      <div v-else-if="node.type === 'date' && !readonly" class="studio-node__date">
         <span class="studio-node__date-icon i-lucide-calendar" />
         <span>{{ dateLabel() }}</span>
       </div>
@@ -3083,7 +3083,7 @@ function onListSubEnter(index: number) {
       <!-- eslint-disable-next-line vue/no-v-html -- richTextHtml() 先经 sanitizeRichTextHtml 消毒（见 1572 行注释） -->
       <div v-else-if="node.type === 'richText'" class="studio-node__richtext" v-html="richTextHtml()" />
       <div
-        v-else-if="node.type === 'switch'"
+        v-else-if="node.type === 'switch' && !readonly"
         class="studio-node__switch"
         :class="{ 'is-on': switchOn(), 'is-loading': switchIsLoading() }"
         :style="switchBoxStyle()"
@@ -3183,7 +3183,7 @@ function onListSubEnter(index: number) {
         <span v-else class="studio-node__glyph-unknown">?</span>
       </div>
       <div
-        v-else-if="isCheckControl()"
+        v-else-if="isCheckControl() && !readonly"
         class="studio-node__check-group"
         :class="{ 'is-button': checkIsButton(), [`is-${readCheckControlSize(node.props?.size)}`]: true }"
         :style="checkGroupStyle()"
@@ -3218,6 +3218,10 @@ function onListSubEnter(index: number) {
         ⚠️ 模板里的注释必须用 HTML 注释语法，写成 CSS 注释会被 Vue 当文本节点，
         **打断 v-if/v-else-if 链的相邻性**，编译报「no adjacent v-if」，
         该模块返回 500、预览页整页白屏，且这个报错只在浏览器里出现、vitest 与 lint 都测不到。
+        ⚠️ 上游五处存量假控件分支（slider 2974 / rate 2981 / date 3029 / switch 3086 /
+        isCheckControl 3186）必须各自带 `&& !readonly`：v-else-if 是短路的，
+        谁在前谁先命中。真控件分支统一挂在下游，只靠「插在假控件之后」是脆弱的顺序假设，
+        漏加守卫的表现是该类控件在预览态仍渲染成 div+span、点不动且没有任何报错。
       -->
       <div v-else-if="isLiveCheck()" class="studio-node__check-group" :style="checkGroupStyle()">
         <label
@@ -3327,7 +3331,7 @@ function onListSubEnter(index: number) {
         />
         <input
           v-else
-          class="studio-node__live-control"
+          class="studio-node__live-control is-input"
           :type="liveInputType()"
           :style="formControlStyle()"
           :value="liveValue()"
