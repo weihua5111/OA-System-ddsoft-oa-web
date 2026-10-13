@@ -22,6 +22,57 @@
 /** 第 8 种登录风格的模板 ID */
 export const CUSTOM_LOGIN_TEMPLATE_ID = 'custom';
 
+/**
+ * 20261013-chenweihua：人工兜底入口 —— 地址栏访问 `/login/fallback` 时用它。
+ *
+ * 【为什么需要它】
+ * `custom` 的可用性判据只有「router.resolve 能解析」这一层。当自定义页面**能解析
+ * 但实际坏掉**时（Studio 预览页接口 500 / 白屏 / 数据加载失败），守卫会一直把未登录
+ * 用户送到那个坏页面，坏页面又跳回 /login，/login 再跳回去 —— 死循环，管理员
+ * 彻底进不去系统，且没有任何入口可以自救（菜单进不去、配置页也在登录态之后）。
+ *
+ * 显式访问 `/login/fallback` 是唯一不依赖任何配置、任何后端接口的人工逃生舱：
+ * 无视 activeTemplate（含 custom）、无视 localStorage、不发任何请求，
+ * 直接用内置模板渲染出一个能用的登录表单。
+ */
+export const FALLBACK_LOGIN_MODULE_ID = 'fallback';
+
+/**
+ * 7 个内置登录模板的 ID —— `/login/<templateId>` 可强制指定用哪个内置模板渲染。
+ *
+ * 兜底之外的补充：管理员想临时对比/预览某个内置风格时也能走这条通道
+ * （如 `/login/feishu`），不必先去设置页切换。
+ */
+export const BUILT_IN_LOGIN_TEMPLATE_IDS = [
+  'system',
+  'default',
+  'feishu',
+  'modern',
+  'darktech',
+  'minimal',
+  'gradient'
+] as const;
+
+export type BuiltInLoginTemplateId = (typeof BUILT_IN_LOGIN_TEMPLATE_IDS)[number];
+
+/**
+ * 解析 `/login/:id` 里的 id，判定它是不是「强制指定内置登录页」的语义。
+ *
+ * 返回值：
+ *   ''                                → 不是兜底语义，按普通登录模块（pwd-login 等）处理
+ *   'system'（fallback 映射到 system） → 强制渲染该内置模板
+ *
+ * `custom` 刻意不认：它的语义是「不渲染任何内置模板」，而这条通道的全部意义
+ * 就是拿到一个能用的内置登录页，认它等于把这个逃生舱自己堵死。
+ */
+export function resolveForcedLoginTemplate(raw: unknown): '' | BuiltInLoginTemplateId {
+  if (typeof raw !== 'string') return '';
+  const value = raw.trim();
+  if (!value) return '';
+  if (value === FALLBACK_LOGIN_MODULE_ID) return 'system';
+  return (BUILT_IN_LOGIN_TEMPLATE_IDS as readonly string[]).includes(value) ? (value as BuiltInLoginTemplateId) : '';
+}
+
 /** 与 useLoginSettings 共用的 localStorage key —— 必须一致，否则读不到管理员保存的配置 */
 export const LOGIN_SETTINGS_STORAGE_KEY = 'login_page_settings_v1';
 

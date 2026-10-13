@@ -111,12 +111,26 @@ const customPreviewHtml = computed(() => {
     background:#f5f7fb;border:1px dashed #c9d4ea;border-radius:10px;padding:16px 18px;
     word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
     .status{margin-top:14px;font-size:13px;color:${status.color}}
+    .escape{margin-top:26px;padding-top:22px;border-top:1px dashed #dbe2f0}
+    .escape-t{font-size:13px;font-weight:600;color:#8a6d1f;background:#fff8e6;
+    border:1px solid #f5e0a8;border-radius:999px;padding:4px 10px;display:inline-block;margin-bottom:12px}
+    .escape ul{margin:8px 0 0;padding-left:20px;font-size:13px;line-height:1.9;color:#6b7280}
+    .escape code{font-size:14px;padding:2px 8px;margin:0;display:inline;border-radius:6px;
+    word-break:break-all;background:#f5f7fb}
   </style></head><body><div class="box">
     <span class="tag">全自定义</span>
     <h1>自定义登录页路由</h1>
     <p>未登录访问系统、或登录状态失效时，系统会直接跳转到下面这个路由，不经过内置登录页。</p>
     <code>${shown}</code>
     <div class="status">${status.text}</div>
+    <div class="escape">
+      <span class="escape-t">应急通道</span>
+      <p style="margin:0">如果上面这个页面坏了（白屏 / 接口报错），用户在地址栏输入下列地址即可打开内置登录页：</p>
+      <ul>
+        <li><code>/login/fallback</code> —— 使用「系统当前版」样式（推荐记住这一个）</li>
+        <li><code>/login/system</code> <code>/login/default</code> <code>/login/feishu</code> <code>/login/modern</code> <code>/login/darktech</code> <code>/login/minimal</code> <code>/login/gradient</code> —— 指定用某个内置样式</li>
+      </ul>
+    </div>
   </div></body></html>`;
 });
 

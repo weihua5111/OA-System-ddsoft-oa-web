@@ -30,10 +30,10 @@ import { useThemeStore } from '@/store/modules/theme';
 import { useAuthStore } from '@/store/modules/auth';
 import { getToken } from '@/store/modules/auth/shared';
 import { splitRedirectLocation, useRouterPush } from '@/hooks/common/router';
-import { normalizeCustomLoginRoute } from '@/utils/auth/customLoginEntry';
+import { normalizeCustomLoginRoute, resolveForcedLoginTemplate } from '@/utils/auth/customLoginEntryCore';
 import loginBackground from '@/assets/svg-icon/login-background.svg';
-import { useLoginSettings } from '@/views/_common/svc-login-settings/composables/useLoginSettings';
-import type { LoginTemplateConfig } from '@/views/_common/svc-login-settings/types';
+import { getDefaultConfig, useLoginSettings } from '@/views/_common/svc-login-settings/composables/useLoginSettings';
+import type { LoginTemplateConfig, LoginTemplateId } from '@/views/_common/svc-login-settings/types';
 import { useEulaAgreement } from '@/components/EulaAgreement/useEulaAgreement';
 
 // 20260812-导入各个登录模板组件
@@ -84,7 +84,15 @@ const moduleMap: Record<UnionKey.LoginModule, LoginModule> = {
   'sso-pwd-login': { label: loginModuleRecord['sso-pwd-login'], component: SsoPwdLogin }
 };
 
-const activeModule = computed(() => moduleMap[props.module || 'pwd-login']);
+/**
+ * 当前激活的登录模块。
+ *
+ * 20261013-chenweihua：`/login/fallback`（及 `/login/<模板id>`）这类强制通道传的
+ * module 不是登录模块名，moduleMap 里查不到会得到 undefined。这里兜底回 pwd-login ——
+ * 模板组件内部渲染的表单本来就各自 import 了对应模块，这里的 activeModule 只用于
+ * 标签文案/切换入口，取不到时给个合理默认值即可。
+ */
+const activeModule = computed(() => moduleMap[props.module || 'pwd-login'] || moduleMap['pwd-login']);
 
 // 20260812-登录页设置：读取后端保存的配置
 const { settings, load: loadLoginSettings } = useLoginSettings();
@@ -97,7 +105,29 @@ const configVersion = ref(0);
 const isLoadingConfig = ref(true);
 
 /**
- * 20260825-性能优化(4-G)：登录页配置"先渲染后更新"（与 20260817 方案对齐）。
+ * 20261013-chenweihua：URL 强制指定的内置登录模板（`/login/fallback`、`/login/feishu` …）。
+ *
+ * 空串 = 没指定，走后台配置的 activeTemplate。非空 = 人工兜底通道：
+ * 无视 activeTemplate（含 custom），强制渲染该内置模板。
+ *
+ * 这是配置失效时唯一不依赖任何配置的自救入口 —— 不读 localStorage、不请求后端，
+ * 因此后端挂了 / localStorage 被清 / 自定义页面坏了，这一步依然能得到一个可用登录表单。
+ */
+const forcedTemplateId = computed(() => resolveForcedLoginTemplate(props.module || route.params.module));
+
+/**
+ * 20261013-chenweihua：解析本次要渲染的模板 ID。
+ *
+ * 优先级：`/login/<id>` 强制指定 > 后台配置的 activeTemplate。
+ * 强制指定时永远返回一个内置模板 id（resolveForcedLoginTemplate 保证），
+ * 因此 `activeId === 'custom'` 的让位逻辑不会误伤这条通道。
+ */
+function resolveActiveTemplateId(): LoginTemplateId {
+  return forcedTemplateId.value || settings.value.activeTemplate;
+}
+
+/**
+ * 20261025-性能优化(4-G)：登录页配置"先渲染后更新"（与 20260817 方案对齐）。
  * 1) useLoginSettings() 创建 settings 时已同步读取 localStorage（首次访问则用默认配置），
  *    setup 中同步调用 applyLoginConfig()，首帧即渲染真实模板，不被后端配置接口阻塞；
  * 2) 后台调用 loadLoginSettings() 拉取后端最新配置（不 await），
@@ -106,16 +136,32 @@ const isLoadingConfig = ref(true);
  * @param force 强制应用（首次渲染用）
  */
 function applyLoginConfig(force = false) {
-  const activeId = settings.value.activeTemplate;
+  const activeId = resolveActiveTemplateId();
   const config = settings.value.templates?.[activeId];
   if (!config) {
     // 兜底：无任何可用配置时保持骨架屏防白屏（正常流程不会走到这里）
+    //
+    // 20261013-chenweihua：但强制通道（/login/fallback 等）例外 ——
+    // 逃生入口卡在骨架屏等于没有逃生入口。这里改用 getDefaultConfig 的出厂默认配置，
+    // 它是纯代码常量、不依赖 localStorage 也不依赖后端，因此一定能渲染出可用的登录表单。
+    // 触发条件虽然罕见（localStorage 里缺该模板的条目，如手改过存储或旧版本残留），
+    // 但代价只是「配置不还原」，换来的是这条通道在任何状态下都出得来登录表单。
+    if (forcedTemplateId.value) {
+      activeTemplateId.value = forcedTemplateId.value;
+      loginConfig.value = getDefaultConfig(forcedTemplateId.value);
+      configVersion.value += 1;
+      isLoadingConfig.value = false;
+      return;
+    }
     isLoadingConfig.value = true;
     return;
   }
   // 20261013-chenweihua：选中「全自定义」时，本页不该渲染任何内置模板。
   // 正常路径下守卫已在导航阶段把未登录用户直接送到自定义路由、根本不会进本页；
   // 这里处理的是「已登录状态下手动访问 /login」等旁路：立即让位，避免闪一个默认模板。
+  //
+  // forcedTemplateId 非空时上面的 resolveActiveTemplateId() 已返回内置模板 id，
+  // activeId 根本不会是 'custom'，所以 /login/fallback 天然不受这条让位逻辑影响。
   if (activeId === 'custom') {
     redirectToCustomEntry();
     return;
@@ -159,7 +205,18 @@ function redirectToCustomEntry() {
 // 20260825-性能优化(4-G)：先渲染（同步应用本地缓存/默认配置），
 // 再后台更新（后端接口返回后，配置有变化才重挂载模板）。
 applyLoginConfig(true);
-void loadLoginSettings().then(() => applyLoginConfig());
+
+// 20261013-chenweihua：`/login/fallback` 等强制通道下不去拉后台配置。
+//
+// 两个原因：
+// 1. 渲染结果不依赖它 —— applyLoginConfig 已被 forcedTemplateId 钉死成内置模板，
+//    后端返回什么都不改变渲染内容，纯属多余请求；
+// 2. 更关键的是，loadLoginSettings 在后端不可达时会弹「连接后台服务失败」错误提示。
+//    而「后端挂了 / 自定义登录页坏了」恰恰是用户敲这条 URL 的时刻 —— 此时最不该
+//    往逃生通道上盖一层错误弹窗。
+if (!forcedTemplateId.value) {
+  void loadLoginSettings().then(() => applyLoginConfig());
+}
 
 // 20260812-模板组件映射
 const templateComponents: Record<string, Component> = {
@@ -313,7 +370,18 @@ onMounted(async () => {
     (route.params.module as string | undefined) ||
     'pwd-login') as UnionKey.LoginModule;
   const skipSsoRedirectModules: UnionKey.LoginModule[] = ['register', 'reset-pwd', 'code-login', 'bind-wechat'];
-  const shouldSsoDiscover = !skipSsoRedirectModules.includes(moduleKey) && !token && !error && ssoBase && !ssoAutoOff;
+  // 20261013-chenweihua：强制通道（/login/fallback、/login/<模板id>）必须留在本地登录页。
+  //
+  // 它的全部意义就是「其他路都走不通时，这里还能手动敲进来」——若被自动跳去 SSO Center，
+  // 而 SSO Center 恰好也挂了（或用户就是想用本地账号密码登录），逃生通道等于不存在。
+  // 用户既然显式敲了这条 URL，就尊重这个意图，不做任何自动跳转。
+  const shouldSsoDiscover =
+    !forcedTemplateId.value &&
+    !skipSsoRedirectModules.includes(moduleKey) &&
+    !token &&
+    !error &&
+    ssoBase &&
+    !ssoAutoOff;
   if (shouldSsoDiscover) {
     // 20260824-新增：未同意 EULA 前不自动跳转 SSO，先让用户看到并勾选协议
     if (!eulaAgreed.value) {

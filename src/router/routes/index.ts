@@ -1709,7 +1709,13 @@ const dynamicConstantRoutes: ElegantRoute[] = [
   },
   {
     name: 'login',
-    path: '/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat|sso-pwd-login)?',
+    // 20261013-chenweihua：module 段除登录模块名外，额外接受两类 id ——
+    //   fallback / system / default / feishu / modern / darktech / minimal / gradient
+    // 语义是「强制用这个内置模板渲染登录页」，无视 activeTemplate（含 custom）。
+    // 用途：登录页配置失效时，地址栏敲 /login/fallback 就能拿到一个可用的登录表单，
+    // 避免「自定义页面坏了 → 守卫反复把人送过去 → 全员进不去系统且无自救入口」。
+    // 解析逻辑见 utils/auth/customLoginEntryCore.ts 的 resolveForcedLoginTemplate。
+    path: '/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat|sso-pwd-login|fallback|system|default|feishu|modern|darktech|minimal|gradient)?',
     component: 'layout.blank$view.login',
     props: true,
     meta: {
