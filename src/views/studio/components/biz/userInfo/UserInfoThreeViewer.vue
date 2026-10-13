@@ -11,6 +11,7 @@
  */
 import { computed } from 'vue';
 import Avatar from '../shared/Avatar.vue';
+import { resolveBizValue } from '../../../core/data/bizData';
 
 interface UserInfoThreeConfig {
   /** 兼容 userName / name 双键 */
@@ -30,7 +31,13 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), { width: 400, height: 72 });
 
-const displayName = computed(() => props.config?.name || props.config?.userName || '未登录');
+// 20261013-chenweihua：原链式 `name || userName || '未登录'` 里，配了空昵称会
+// 继续回落到 userName ⇒ 用户显式清空昵称却仍显示旧值。
+const displayName = computed(() => {
+  const byName = resolveBizValue(props.config, 'name');
+  if (byName !== null && byName !== undefined) return byName;
+  return resolveBizValue(props.config, 'userName', { mock: '未登录' }) ?? '未登录';
+});
 const avatarUrl = computed(() => props.config?.avatar || '');
 const dept = computed(() => props.config?.dept || props.config?.department || '');
 

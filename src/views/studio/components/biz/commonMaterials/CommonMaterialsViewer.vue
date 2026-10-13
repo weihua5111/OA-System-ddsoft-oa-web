@@ -161,7 +161,10 @@ const pagedList = computed(() => {
   return list.value.slice(start, start + pageSize.value);
 });
 
-const title = computed(() => props.config.title || '常用资料');
+// 20261013-chenweihua：原 `config.title || '常用资料'`。
+// `||` 把「用户清空标题」当成「没配」⇒ 清空后仍冒出「常用资料」。
+// mock 只在**真的没配**时兜底；配了空串就原样返回空，标题不显示（网页行为）。
+const title = computed(() => resolveBizValue(props.config, 'title', { mock: '常用资料' }) ?? '');
 /**
  * 2026-10-10 chenweihua：「更多」按钮改为读标题 Tab 的唯一真源。
  *

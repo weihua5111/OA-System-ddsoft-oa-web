@@ -74,7 +74,8 @@ const pagedApps = computed(() => {
   return list.value.slice(start, start + pageSize.value);
 });
 
-const title = computed(() => props.config.title || '常用入口');
+// 20261013-chenweihua：同 CommonMaterials，清空标题不应回落到默认值。
+const title = computed(() => resolveBizValue(props.config, 'title', { mock: '常用入口' }) ?? '');
 /**
  * 2026-10-10 chenweihua：「更多」按钮改为读标题 Tab 的唯一真源。
  *

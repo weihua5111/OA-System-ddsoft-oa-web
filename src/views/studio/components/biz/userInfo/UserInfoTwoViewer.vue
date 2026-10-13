@@ -12,6 +12,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import Avatar from '../shared/Avatar.vue';
+import { resolveBizValue } from '../../../core/data/bizData';
 
 interface QuickItem {
   id: string;
@@ -48,7 +49,8 @@ const emit = defineEmits<{ click: [id: string] }>();
 
 const title = computed(() => props.config?.title || '快捷工作台');
 const showTitle = computed(() => props.config?.showBuiltinTitle !== false);
-const displayName = computed(() => props.config?.name || '未登录');
+// 20261013-chenweihua：同 UserInfoOne，昵称显式配空串时不再被顶成「未登录」。
+const displayName = computed(() => resolveBizValue(props.config, 'name', { mock: '未登录' }) ?? '未登录');
 const avatarUrl = computed(() => props.config?.avatar || '');
 
 /* ---------- 时钟 ---------- */
