@@ -7,6 +7,16 @@
  * 2. 项目信息填写
  * 3. 成员选择
  * 4. 目标设置
+ *
+ * 布局说明：
+ * - 采用卡片式弹窗（preset="card"），比 dialog 预设更挺括、留白更克制；
+ * - 主题色通过 useThemeVars 注入为 CSS 变量（--pm-*），明暗主题均自适应；
+ * - 左栏按「基本信息 / 项目目标 / 团队成员」分区，右栏「高级配置」独立卡片并吸顶，
+ *   长表单滚动时右栏配置不丢失。
+ *
+ * 绑定写法说明：
+ * naive-ui 组件的标准双向绑定是 v-model:value，但本项目 ESLint 开启了 vue/no-v-model-argument
+ * （不忽略 value 参数），故统一用 :value + @update:value 的等价写法，保证提交门禁通过。
  */
 import { computed, ref, watch } from 'vue';
 import {
@@ -24,12 +34,22 @@ import {
   NSpace,
   NSpin,
   NSwitch,
-  NTag,
   NUpload,
-  useMessage
+  useMessage,
+  useThemeVars
 } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-import type { DictItem, ProjectFormData, ProjectTarget, UserSelectorResult } from '../types';
+import {
+  AddOutline,
+  BookOutline,
+  CloseOutline,
+  DocumentOutline,
+  FlagOutline,
+  ImageOutline,
+  PeopleOutline,
+  SettingsOutline
+} from '@vicons/ionicons5';
+import type { DictItem, ProjectFormData, ProjectTarget } from '../types';
 import {
   fetchCustomerCategoryList,
   fetchDictData,
@@ -60,6 +80,20 @@ const emit = defineEmits<{
 }>();
 
 const message = useMessage();
+
+/** 主题变量：注入为 CSS 自定义属性，使弹窗样式随明/暗主题自适应 */
+const themeVars = useThemeVars();
+const cssVars = computed(() => ({
+  '--pm-primary': themeVars.primaryColor,
+  '--pm-card': themeVars.cardColor,
+  '--pm-border': themeVars.borderColor,
+  '--pm-divider': themeVars.dividerColor,
+  '--pm-hover': themeVars.hoverColor,
+  '--pm-text1': themeVars.textColor1,
+  '--pm-text2': themeVars.textColor2,
+  '--pm-text3': themeVars.textColor3,
+  '--pm-radius': themeVars.borderRadius
+}));
 
 /** 表单数据 */
 const formData = ref<ProjectFormData>({
@@ -140,6 +174,52 @@ const totalTime = computed(() => {
 
   return `${days}天 ${hours}小时 ${minutes}分钟`;
 });
+
+/** 组装成员列表（负责人/成员/监控人/抄送人，按后端类型码区分） */
+function buildMemberList() {
+  return [
+    ...(formData.value.directors?.map(d => ({ userId: d.id, type: '2' })) || []),
+    ...(formData.value.members?.map(m => ({ userId: m.id, type: '3' })) || []),
+    ...(formData.value.monitors?.map(m => ({ userId: m.id, type: '5' })) || []),
+    ...(formData.value.copyUsers?.map(c => ({ userId: c.id, type: '10' })) || [])
+  ];
+}
+
+/** 组装提交数据，逻辑与视图解耦，便于单测与复用 */
+function buildSubmitData() {
+  const [beginDate, endDate] = formData.value.date || [null, null];
+  const labelStr = formData.value.label?.join('|') || '';
+
+  return {
+    id: formData.value.id,
+    serialNo: formData.value.serialNo,
+    name: formData.value.title,
+    title: formData.value.title,
+    comment: formData.value.content || '',
+    color: formData.value.color,
+    // 后端按单值存类型，多选用第一个
+    type: Array.isArray(formData.value.type) ? formData.value.type[0] : formData.value.type,
+    emergency: formData.value.emergency,
+    priority: formData.value.priority,
+    status: '1',
+    beginDate: beginDate ? new Date(beginDate).toISOString() : undefined,
+    endDate: endDate ? new Date(endDate).toISOString() : undefined,
+    label: labelStr,
+    remarks: formData.value.remarks || '',
+    client: formData.value.client || '',
+    clientType: formData.value.clientType || '',
+    cover: coverPreview.value,
+    commentFlag: formData.value.openComment ? '1' : '0',
+    totalTime: totalTime.value,
+    oaProjectMemberList: buildMemberList(),
+    oaProjectTargetList: targetList.value,
+    dataFileList: fileList.value.map(f => ({
+      fileName: f.name,
+      filePath: (f.response as { relativeUrl?: string })?.relativeUrl || ''
+    })),
+    isNewRecord: !props.projectData
+  };
+}
 
 /** 加载字典数据 */
 async function loadDictData() {
@@ -252,49 +332,7 @@ async function handleSubmit() {
   submitting.value = true;
 
   try {
-    const [beginDate, endDate] = formData.value.date || [null, null];
-
-    // 处理标签
-    const labelStr = formData.value.label?.join('|') || '';
-
-    // 处理成员
-    const memberList = [
-      ...(formData.value.directors?.map(d => ({ userId: d.id, type: '2' })) || []),
-      ...(formData.value.members?.map(m => ({ userId: m.id, type: '3' })) || []),
-      ...(formData.value.monitors?.map(m => ({ userId: m.id, type: '5' })) || []),
-      ...(formData.value.copyUsers?.map(c => ({ userId: c.id, type: '10' })) || [])
-    ];
-
-    const submitData = {
-      id: formData.value.id,
-      serialNo: formData.value.serialNo,
-      name: formData.value.title,
-      title: formData.value.title,
-      comment: formData.value.content || '',
-      color: formData.value.color,
-      type: Array.isArray(formData.value.type) ? formData.value.type[0] : formData.value.type,
-      emergency: formData.value.emergency,
-      priority: formData.value.priority,
-      status: '1',
-      beginDate: beginDate ? new Date(beginDate).toISOString() : undefined,
-      endDate: endDate ? new Date(endDate).toISOString() : undefined,
-      label: labelStr,
-      remarks: formData.value.remarks || '',
-      client: formData.value.client || '',
-      clientType: formData.value.clientType || '',
-      cover: coverPreview.value,
-      commentFlag: formData.value.openComment ? '1' : '0',
-      totalTime: totalTime.value,
-      oaProjectMemberList: memberList,
-      oaProjectTargetList: targetList.value,
-      dataFileList: fileList.value.map(f => ({
-        fileName: f.name,
-        filePath: (f.response as { relativeUrl?: string })?.relativeUrl || ''
-      })),
-      isNewRecord: !props.projectData
-    };
-
-    await saveProjectManagement(submitData);
+    await saveProjectManagement(buildSubmitData());
     message.success(props.projectData ? '更新成功' : '创建成功');
     emit('success');
     handleClose();
@@ -329,29 +367,26 @@ function handleCoverUpload(options: { file: UploadFileInfo }) {
     });
 }
 
-/** 文件上传 */
-function handleFileUpload(options: { file: UploadFileInfo }) {
-  const file = options.file.file;
-  if (!file) return;
-
-  uploadProjectFile(file as File)
-    .then(res => {
-      if (res?.code === '0') {
-        fileList.value.push({
-          ...options.file,
-          url: res.data?.url || '',
-          status: 'done'
-        });
-      }
-    })
-    .catch(() => {
-      message.error('文件上传失败');
-    });
-}
-
-/** 删除文件 */
-function handleFileRemove(options: { file: UploadFileInfo }) {
-  fileList.value = fileList.value.filter(f => f.name !== options.file.name);
+/**
+ * 附件列表变化回调（naive-ui 的 update:file-list 事件直接回传最新文件数组）。
+ * 这里只对「新增且尚未上传」的文件发起上传，其余（已上传/已移除）仅做回显同步。
+ */
+function handleFileUpload(list: UploadFileInfo[]) {
+  list.forEach(f => {
+    if (f.status === 'done' || !f.file) return;
+    uploadProjectFile(f.file as File)
+      .then(res => {
+        if (res?.code === '0') {
+          f.url = res.data?.url || '';
+          f.status = 'done';
+          f.response = { relativeUrl: res.data?.relativeUrl || '' };
+        }
+      })
+      .catch(() => {
+        message.error('文件上传失败');
+      });
+  });
+  fileList.value = list;
 }
 
 /** 添加目标 */
@@ -381,9 +416,8 @@ function removeSubTarget(targetIndex: number, subIndex: number) {
   targetList.value[targetIndex].oaProjectTargetResultList?.splice(subIndex, 1);
 }
 
-/** 选择用户（负责人） */
+/** 选择用户（负责人）。用户选择器尚未接入，先提示避免静默无响应 */
 function selectDirectors() {
-  // TODO: 集成用户选择器
   message.info('用户选择器功能开发中');
 }
 
@@ -402,246 +436,298 @@ watch(
 <template>
   <NModal
     :show="visible"
-    preset="dialog"
+    preset="card"
     :title="title"
-    style="width: 1200px; max-height: 90vh"
-    positive-text="确定"
-    negative-text="取消"
-    :loading="submitting"
+    :bordered="false"
+    style="width: 940px; max-width: 92vw; max-height: 88vh"
     :mask-closable="false"
     @update:show="val => emit('update:visible', val)"
-    @positive-click="handleSubmit"
-    @negative-click="handleClose"
   >
-    <div class="project-modal-content">
+    <!-- 自定义头部：项目色圆点 + 标题 + 流水号 -->
+    <template #header>
+      <div class="modal-header">
+        <span class="header-dot" :style="{ background: formData.color }"></span>
+        <span class="header-title">{{ title }}</span>
+        <span class="header-serial">流水号 · {{ formData.serialNo || '—' }}</span>
+      </div>
+    </template>
+
+    <div class="project-modal-body" :style="cssVars">
       <NSpin :show="submitting">
-        <NForm :model="formData" label-placement="left" label-width="100" require-mark-placement="right-hanging">
-          <!-- 左侧表单 -->
-          <div class="form-left">
-            <!-- 标题 -->
-            <NFormItem label="项目标题" required>
-              <div class="title-input-wrapper">
+        <NForm :model="formData" label-placement="left" label-width="96" require-mark-placement="right-hanging">
+          <!-- 左栏：主体信息 -->
+          <div class="form-col form-col-main">
+            <section class="pm-section">
+              <div class="section-title">
+                <NIcon :component="BookOutline" />
+                <span>基本信息</span>
+              </div>
+
+              <NFormItem label="项目标题" required>
+                <div class="title-input-wrapper">
+                  <NInput
+                    :value="formData.title"
+                    placeholder="请输入项目标题"
+                    :style="{ color: formData.color }"
+                    @update:value="formData.title = $event"
+                  />
+                  <NColorPicker
+                    :value="formData.color"
+                    :swatches="predefineColors"
+                    show-alpha
+                    size="small"
+                    class="title-color"
+                    @update:value="formData.color = $event"
+                  />
+                </div>
+              </NFormItem>
+
+              <NFormItem label="项目类型" required>
+                <NSelect
+                  :value="formData.type"
+                  :options="projectTypeOptions.map(t => ({ label: t.label, value: t.name || t.value }))"
+                  placeholder="请选择项目类型"
+                  multiple
+                  @update:value="formData.type = $event"
+                />
+              </NFormItem>
+
+              <NFormItem label="项目时间" required>
+                <NDatePicker
+                  :value="formData.date"
+                  type="daterange"
+                  clearable
+                  class="field-full"
+                  @update:value="formData.date = $event"
+                />
+              </NFormItem>
+
+              <NFormItem label="总时长">
+                <NInput :value="totalTime" readonly placeholder="自动计算" class="readonly-field" />
+              </NFormItem>
+
+              <NFormItem label="项目内容">
                 <NInput
-                  v-model:value="formData.title"
-                  placeholder="请输入项目标题"
-                  :style="{ color: formData.color }"
+                  :value="formData.content"
+                  type="textarea"
+                  :rows="4"
+                  placeholder="请输入项目内容"
+                  @update:value="formData.content = $event"
                 />
-                <NColorPicker
-                  v-model:value="formData.color"
-                  :swatches="predefineColors"
-                  show-alpha
-                  size="small"
-                  style="width: 60px; margin-left: 8px"
+              </NFormItem>
+
+              <NFormItem label="备注">
+                <NInput
+                  :value="formData.remarks"
+                  type="textarea"
+                  :rows="2"
+                  placeholder="请输入备注"
+                  @update:value="formData.remarks = $event"
                 />
+              </NFormItem>
+            </section>
+
+            <section class="pm-section">
+              <div class="section-title">
+                <NIcon :component="FlagOutline" />
+                <span>项目目标</span>
               </div>
-            </NFormItem>
-
-            <!-- 项目类型 -->
-            <NFormItem label="项目类型" required>
-              <NSelect
-                v-model:value="formData.type"
-                :options="projectTypeOptions.map(t => ({ label: t.label, value: t.name || t.value }))"
-                placeholder="请选择项目类型"
-                multiple
-              />
-            </NFormItem>
-
-            <!-- 项目时间 -->
-            <NFormItem label="项目时间" required>
-              <NDatePicker
-                v-model:value="formData.date"
-                type="daterange"
-                clearable
-                style="width: 100%"
-                @update:value="() => {}"
-              />
-            </NFormItem>
-
-            <!-- 总时长 -->
-            <NFormItem label="总时长">
-              <NInput :value="totalTime" readonly placeholder="自动计算" />
-            </NFormItem>
-
-            <!-- 项目内容 -->
-            <NFormItem label="项目内容">
-              <NInput v-model:value="formData.content" type="textarea" :rows="4" placeholder="请输入项目内容" />
-            </NFormItem>
-
-            <!-- 备注 -->
-            <NFormItem label="备注">
-              <NInput v-model:value="formData.remarks" type="textarea" :rows="2" placeholder="请输入备注" />
-            </NFormItem>
-
-            <!-- 负责人 -->
-            <NFormItem label="负责人" required>
-              <div class="user-list">
-                <div v-for="user in formData.directors" :key="user.id" class="user-tag">
-                  <NAvatar :size="24" round :src="user.photo || '/image/touxiang.svg'" />
-                  <span>{{ user.name }}</span>
-                  <NIcon
-                    :component="CloseOutline"
-                    class="remove-icon"
-                    @click="formData.directors = formData.directors?.filter(u => u.id !== user.id)"
-                  />
-                </div>
-                <NButton size="small" quaternary @click="selectDirectors">
-                  <template #icon>
-                    <NIcon :component="AddOutline" aria-hidden="true" />
-                  </template>
-                  添加
-                </NButton>
-              </div>
-            </NFormItem>
-
-            <!-- 监控人 -->
-            <NFormItem label="监控人">
-              <div class="user-list">
-                <div v-for="user in formData.monitors" :key="user.id" class="user-tag">
-                  <NAvatar :size="24" round :src="user.photo || '/image/touxiang.svg'" />
-                  <span>{{ user.name }}</span>
-                  <NIcon
-                    :component="CloseOutline"
-                    class="remove-icon"
-                    @click="formData.monitors = formData.monitors?.filter(u => u.id !== user.id)"
-                  />
-                </div>
-                <NButton size="small" quaternary @click="selectDirectors">
-                  <template #icon>
-                    <NIcon :component="AddOutline" aria-hidden="true" />
-                  </template>
-                  添加
-                </NButton>
-              </div>
-            </NFormItem>
-
-            <!-- 抄送人 -->
-            <NFormItem label="抄送人">
-              <div class="user-list">
-                <div v-for="user in formData.copyUsers" :key="user.id" class="user-tag">
-                  <NAvatar :size="24" round :src="user.photo || '/image/touxiang.svg'" />
-                  <span>{{ user.name }}</span>
-                  <NIcon
-                    :component="CloseOutline"
-                    class="remove-icon"
-                    @click="formData.copyUsers = formData.copyUsers?.filter(u => u.id !== user.id)"
-                  />
-                </div>
-                <NButton size="small" quaternary @click="selectDirectors">
-                  <template #icon>
-                    <NIcon :component="AddOutline" aria-hidden="true" />
-                  </template>
-                  添加
-                </NButton>
-              </div>
-            </NFormItem>
-
-            <!-- 项目成员 -->
-            <NFormItem label="项目成员">
-              <div class="user-list">
-                <div v-for="user in formData.members" :key="user.id" class="user-tag">
-                  <NAvatar :size="24" round :src="user.photo || '/image/touxiang.svg'" />
-                  <span>{{ user.name }}</span>
-                  <NIcon
-                    :component="CloseOutline"
-                    class="remove-icon"
-                    @click="formData.members = formData.members?.filter(u => u.id !== user.id)"
-                  />
-                </div>
-                <NButton size="small" quaternary @click="selectDirectors">
-                  <template #icon>
-                    <NIcon :component="AddOutline" aria-hidden="true" />
-                  </template>
-                  添加
-                </NButton>
-              </div>
-            </NFormItem>
-
-            <!-- 项目目标 -->
-            <NFormItem label="项目目标">
-              <div class="target-list">
-                <div v-for="(target, index) in targetList" :key="index" class="target-item">
-                  <div class="target-row">
-                    <NInput v-model:value="target.target" placeholder="请输入目标" class="target-input" />
-                    <NButton v-if="index === targetList.length - 1" size="small" quaternary @click="addTarget">
-                      <template #icon>
-                        <NIcon :component="AddOutline" aria-hidden="true" />
-                      </template>
-                    </NButton>
-                    <NButton v-else size="small" quaternary type="error" @click="removeTarget(index)">
-                      <template #icon>
-                        <NIcon :component="CloseOutline" aria-hidden="true" />
-                      </template>
-                    </NButton>
-                  </div>
-                  <!-- 子目标 -->
-                  <div class="sub-targets">
-                    <div
-                      v-for="(subTarget, subIndex) in target.oaProjectTargetResultList"
-                      :key="subIndex"
-                      class="sub-target-row"
-                    >
-                      <NInput v-model:value="subTarget.value" placeholder="请输入工作项" size="small" />
-                      <NButton
-                        v-if="subIndex === target.oaProjectTargetResultList!.length - 1"
-                        size="tiny"
-                        quaternary
-                        @click="addSubTarget(index)"
-                      >
+              <NFormItem label="目标">
+                <div class="target-list">
+                  <div v-for="(target, index) in targetList" :key="index" class="target-item">
+                    <div class="target-row">
+                      <NInput
+                        :value="target.target"
+                        placeholder="请输入目标"
+                        class="target-input"
+                        @update:value="target.target = $event"
+                      />
+                      <NButton v-if="index === targetList.length - 1" size="small" tertiary circle @click="addTarget">
                         <template #icon>
                           <NIcon :component="AddOutline" aria-hidden="true" />
                         </template>
                       </NButton>
-                      <NButton v-else size="tiny" quaternary type="error" @click="removeSubTarget(index, subIndex)">
+                      <NButton v-else size="small" tertiary circle type="error" @click="removeTarget(index)">
                         <template #icon>
                           <NIcon :component="CloseOutline" aria-hidden="true" />
                         </template>
                       </NButton>
                     </div>
+                    <div class="sub-targets">
+                      <div
+                        v-for="(subTarget, subIndex) in target.oaProjectTargetResultList"
+                        :key="subIndex"
+                        class="sub-target-row"
+                      >
+                        <NInput
+                          :value="subTarget.value"
+                          placeholder="请输入工作项"
+                          size="small"
+                          @update:value="subTarget.value = $event"
+                        />
+                        <NButton
+                          v-if="subIndex === target.oaProjectTargetResultList!.length - 1"
+                          size="tiny"
+                          tertiary
+                          circle
+                          @click="addSubTarget(index)"
+                        >
+                          <template #icon>
+                            <NIcon :component="AddOutline" aria-hidden="true" />
+                          </template>
+                        </NButton>
+                        <NButton
+                          v-else
+                          size="tiny"
+                          tertiary
+                          circle
+                          type="error"
+                          @click="removeSubTarget(index, subIndex)"
+                        >
+                          <template #icon>
+                            <NIcon :component="CloseOutline" aria-hidden="true" />
+                          </template>
+                        </NButton>
+                      </div>
+                    </div>
                   </div>
                 </div>
+              </NFormItem>
+            </section>
+
+            <section class="pm-section">
+              <div class="section-title">
+                <NIcon :component="PeopleOutline" />
+                <span>团队成员</span>
               </div>
-            </NFormItem>
+
+              <NFormItem label="负责人" required>
+                <div class="user-list">
+                  <div v-for="user in formData.directors" :key="user.id" class="user-tag">
+                    <NAvatar :size="22" round :src="user.photo || '/image/touxiang.svg'" />
+                    <span>{{ user.name }}</span>
+                    <NIcon
+                      :component="CloseOutline"
+                      class="remove-icon"
+                      @click="formData.directors = formData.directors?.filter(u => u.id !== user.id)"
+                    />
+                  </div>
+                  <NButton size="small" quaternary @click="selectDirectors">
+                    <template #icon>
+                      <NIcon :component="AddOutline" aria-hidden="true" />
+                    </template>
+                    添加
+                  </NButton>
+                </div>
+              </NFormItem>
+
+              <NFormItem label="监控人">
+                <div class="user-list">
+                  <div v-for="user in formData.monitors" :key="user.id" class="user-tag">
+                    <NAvatar :size="22" round :src="user.photo || '/image/touxiang.svg'" />
+                    <span>{{ user.name }}</span>
+                    <NIcon
+                      :component="CloseOutline"
+                      class="remove-icon"
+                      @click="formData.monitors = formData.monitors?.filter(u => u.id !== user.id)"
+                    />
+                  </div>
+                  <NButton size="small" quaternary @click="selectDirectors">
+                    <template #icon>
+                      <NIcon :component="AddOutline" aria-hidden="true" />
+                    </template>
+                    添加
+                  </NButton>
+                </div>
+              </NFormItem>
+
+              <NFormItem label="抄送人">
+                <div class="user-list">
+                  <div v-for="user in formData.copyUsers" :key="user.id" class="user-tag">
+                    <NAvatar :size="22" round :src="user.photo || '/image/touxiang.svg'" />
+                    <span>{{ user.name }}</span>
+                    <NIcon
+                      :component="CloseOutline"
+                      class="remove-icon"
+                      @click="formData.copyUsers = formData.copyUsers?.filter(u => u.id !== user.id)"
+                    />
+                  </div>
+                  <NButton size="small" quaternary @click="selectDirectors">
+                    <template #icon>
+                      <NIcon :component="AddOutline" aria-hidden="true" />
+                    </template>
+                    添加
+                  </NButton>
+                </div>
+              </NFormItem>
+
+              <NFormItem label="项目成员">
+                <div class="user-list">
+                  <div v-for="user in formData.members" :key="user.id" class="user-tag">
+                    <NAvatar :size="22" round :src="user.photo || '/image/touxiang.svg'" />
+                    <span>{{ user.name }}</span>
+                    <NIcon
+                      :component="CloseOutline"
+                      class="remove-icon"
+                      @click="formData.members = formData.members?.filter(u => u.id !== user.id)"
+                    />
+                  </div>
+                  <NButton size="small" quaternary @click="selectDirectors">
+                    <template #icon>
+                      <NIcon :component="AddOutline" aria-hidden="true" />
+                    </template>
+                    添加
+                  </NButton>
+                </div>
+              </NFormItem>
+            </section>
           </div>
 
-          <!-- 右侧配置 -->
-          <div class="form-right">
-            <!-- 紧急程度 -->
+          <!-- 右栏：高级配置卡片（吸顶） -->
+          <aside class="form-col form-col-aside">
+            <div class="section-title aside-title">
+              <NIcon :component="SettingsOutline" />
+              <span>高级配置</span>
+            </div>
+
             <NFormItem label="紧急程度">
-              <NSelect v-model:value="formData.emergency" :options="emergencyOptions" placeholder="请选择紧急程度" />
-            </NFormItem>
-
-            <!-- 优先级 -->
-            <NFormItem label="优先级">
-              <NRate v-model:value="formData.priority" />
-            </NFormItem>
-
-            <!-- 客户名称 -->
-            <NFormItem label="客户名称">
-              <NInput v-model:value="formData.client" placeholder="请输入客户名称" />
-            </NFormItem>
-
-            <!-- 客户类型 -->
-            <NFormItem label="客户类型">
               <NSelect
-                v-model:value="formData.clientType"
-                :options="customerTypeOptions.map(c => ({ label: c.name, value: c.value }))"
-                placeholder="请选择客户类型"
-                clearable
+                :value="formData.emergency"
+                :options="emergencyOptions"
+                placeholder="请选择紧急程度"
+                @update:value="formData.emergency = $event"
               />
             </NFormItem>
 
-            <!-- 标签 -->
+            <NFormItem label="优先级">
+              <NRate :value="formData.priority" @update:value="formData.priority = $event" />
+            </NFormItem>
+
+            <NFormItem label="客户名称">
+              <NInput :value="formData.client" placeholder="请输入客户名称" @update:value="formData.client = $event" />
+            </NFormItem>
+
+            <NFormItem label="客户类型">
+              <NSelect
+                :value="formData.clientType"
+                :options="customerTypeOptions.map(c => ({ label: c.name, value: c.value }))"
+                placeholder="请选择客户类型"
+                clearable
+                @update:value="formData.clientType = $event"
+              />
+            </NFormItem>
+
             <NFormItem label="标签">
               <NSelect
-                v-model:value="formData.label"
+                :value="formData.label"
                 :options="labelOptions.map(l => ({ label: l.label, value: l.name || l.value }))"
                 placeholder="请选择标签"
                 multiple
                 tag
+                @update:value="formData.label = $event"
               />
             </NFormItem>
 
-            <!-- 封面图 -->
             <NFormItem label="封面图">
               <div class="cover-upload">
                 <NUpload
@@ -666,60 +752,126 @@ watch(
               </div>
             </NFormItem>
 
-            <!-- 附件 -->
             <NFormItem label="附件">
-              <NUpload v-model:file-list="fileList" multiple @update:file-list="handleFileUpload">
+              <NUpload multiple :file-list="fileList" @update:file-list="handleFileUpload">
                 <NButton size="small">
                   <template #icon>
-                    <NIcon :component="AddOutline" aria-hidden="true" />
+                    <NIcon :component="DocumentOutline" aria-hidden="true" />
                   </template>
                   上传附件
                 </NButton>
               </NUpload>
             </NFormItem>
 
-            <!-- 开启评论 -->
             <NFormItem label="开启评论">
-              <NSwitch v-model:value="formData.openComment" />
+              <NSwitch :value="formData.openComment" @update:value="formData.openComment = $event" />
             </NFormItem>
-          </div>
+          </aside>
         </NForm>
       </NSpin>
     </div>
+
+    <template #footer>
+      <NSpace justify="end" :size="12">
+        <NButton @click="handleClose">取消</NButton>
+        <NButton type="primary" :loading="submitting" @click="handleSubmit">
+          {{ projectData ? '保存' : '创建项目' }}
+        </NButton>
+      </NSpace>
+    </template>
   </NModal>
 </template>
 
 <style scoped>
-.project-modal-content {
-  max-height: 70vh;
+.project-modal-body {
+  max-height: 66vh;
   overflow-y: auto;
-  padding: 16px;
+  padding: 4px 6px 8px;
 }
 
-.project-modal-content :deep(.n-form) {
+.project-modal-body :deep(.n-form) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.form-col {
+  min-width: 0;
+}
+
+/* 右栏高级配置：独立卡片，滚动时吸顶 */
+.form-col-aside {
+  background: var(--pm-card);
+  border: 1px solid var(--pm-border);
+  border-radius: var(--pm-radius);
+  padding: 18px 18px 6px;
+  position: sticky;
+  top: 0;
+}
+
+.pm-section {
+  margin-bottom: 22px;
+}
+
+.pm-section:last-child {
+  margin-bottom: 0;
+}
+
+.section-title {
   display: flex;
-  gap: 24px;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pm-text1);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--pm-divider);
 }
 
-.project-modal-content :deep(.n-form-item) {
-  margin-bottom: 16px;
+.section-title :deep(.n-icon) {
+  color: var(--pm-primary);
+  font-size: 17px;
 }
 
-.form-left {
-  flex: 2;
+.aside-title {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 12px;
 }
 
-.form-right {
-  flex: 1;
-  min-width: 280px;
-  background: var(--hover-bg-color);
-  padding: 16px;
-  border-radius: 8px;
+/* 头部 */
+.modal-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
+.header-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--pm-hover);
+}
+
+.header-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pm-text1);
+}
+
+.header-serial {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--pm-text3);
+}
+
+/* 标题输入 + 取色器 */
 .title-input-wrapper {
   display: flex;
   align-items: center;
+  gap: 8px;
   width: 100%;
 }
 
@@ -727,32 +879,68 @@ watch(
   flex: 1;
 }
 
+.title-color {
+  flex: 0 0 auto;
+}
+
+/* 自动计算字段弱化 */
+.readonly-field :deep(.n-input) {
+  background: var(--pm-hover);
+}
+
+.form-col-main :deep(.n-form-item),
+.form-col-aside :deep(.n-form-item) {
+  margin-bottom: 16px;
+}
+
+/* 占满宽度的表单项（如日期范围选择器） */
+.field-full {
+  width: 100%;
+}
+
+/* 成员 chips */
 .user-list {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  width: 100%;
 }
 
 .user-tag {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 8px;
-  background: var(--hover-bg-color);
-  border-radius: 16px;
+  padding: 3px 6px 3px 4px;
+  background: var(--pm-hover);
+  border: 1px solid var(--pm-border);
+  border-radius: 999px;
   font-size: 13px;
+  color: var(--pm-text2);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.user-tag:hover {
+  border-color: var(--pm-primary);
+  box-shadow: 0 0 0 2px var(--pm-hover);
 }
 
 .user-tag .remove-icon {
   cursor: pointer;
-  opacity: 0.6;
-  transition: opacity 0.2s;
+  opacity: 0.55;
+  font-size: 14px;
+  transition:
+    opacity 0.2s,
+    color 0.2s;
 }
 
 .user-tag .remove-icon:hover {
   opacity: 1;
+  color: var(--pm-primary);
 }
 
+/* 项目目标 */
 .target-list {
   display: flex;
   flex-direction: column;
@@ -762,8 +950,9 @@ watch(
 
 .target-item {
   padding: 12px;
-  background: var(--hover-bg-color);
-  border-radius: 8px;
+  background: var(--pm-hover);
+  border: 1px solid var(--pm-border);
+  border-radius: var(--pm-radius);
 }
 
 .target-row {
@@ -777,11 +966,12 @@ watch(
 }
 
 .sub-targets {
-  margin-top: 8px;
-  padding-left: 24px;
+  margin-top: 10px;
+  padding-left: 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  border-left: 2px solid var(--pm-divider);
 }
 
 .sub-target-row {
@@ -794,17 +984,19 @@ watch(
   flex: 1;
 }
 
+/* 封面临摹 */
 .cover-upload {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  width: 100%;
 }
 
 .cover-preview {
-  width: 120px;
-  height: 80px;
+  width: 132px;
+  height: 84px;
   object-fit: cover;
-  border-radius: 8px;
-  border: 1px solid #e8e8e8;
+  border-radius: var(--pm-radius);
+  border: 1px solid var(--pm-border);
 }
 </style>
