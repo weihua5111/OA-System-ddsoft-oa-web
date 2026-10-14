@@ -173,6 +173,20 @@ function onCellChange(payload: { rowIndex: number; column: string; value: unknow
   }
 }
 
+/**
+ * 20261014-chenweihua: JSON 列填了非法内容（F3.4）
+ *
+ * <p>这里只负责<b>明确报错</b>。真正的拦截在表格组件里已经做完：
+ * 非法 JSON 根本没登记进批次，所以「应用」时不会生成这条 UPDATE。</p>
+ *
+ * <p>🔴 不在这里 {@code loadData()} 重查：重查会把用户刚敲进去的半个 JSON 冲掉，
+ * 而非法输入正是「还没敲完」的高发状态 —— 输入 {@code {} 的右半边之前本来就非法。
+ * 报错 + 标红足够，交还控制权给用户的键盘。</p>
+ */
+function onCellInvalid(payload: { rowIndex: number; column: string; reason: string }) {
+  message.error(`列 ${payload.column}：${payload.reason}`);
+}
+
 /** 标记删除行 */
 function onRowDelete(rowIndex: number) {
   const r = editor.stageRowDelete(rowIndex);
@@ -355,6 +369,7 @@ onMounted(() => {
             :deleted-rows="deletedRows"
             :can-edit="canEdit && hasPk"
             @cell-change="onCellChange"
+            @cell-invalid="onCellInvalid"
             @row-delete="onRowDelete"
             @row-restore="(i: number) => editor.restoreRow(i)"
           />

@@ -7,10 +7,11 @@
  * 另外<b>不引入第二个虚拟列表库</b>（《规范》§4.5），仍用 naive-ui 的
  * {@code NDataTable + virtual-scroll}。</p>
  */
-import { computed, h } from 'vue';
+import { computed, h, ref } from 'vue';
 import { NButton, NDataTable, NEmpty, NInput, NPopconfirm, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { SqlResultData } from '../types';
+import { formatJsonText, isJsonColumn, jsonbToText, parseJsonCell } from '../utils/jsonbCell';
 
 const props = withDefaults(defineProps<Props>(), {
   loading: false,
@@ -22,9 +23,18 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'cell-change', payload: { rowIndex: number; column: string; value: unknown }): void;
+  (e: 'cell-invalid', payload: { rowIndex: number; column: string; reason: string }): void;
   (e: 'row-delete', rowIndex: number): void;
   (e: 'row-restore', rowIndex: number): void;
 }>();
+
+/**
+ * 20261014-chenweihua: 非法 JSON 的单元格（key = `${rowIndex}::${column}` → 原因）
+ *
+ * <p>只用于标红提示。真正的拦截在 {@code onUpdateValue} 里<b>不登记这次修改</b> ——
+ * 标红只是让用户看见，不登记才是「不会把坏数据写进库」的那一道闸。</p>
+ */
+const invalidCells = ref<Record<string, string>>({});
 
 interface Props {
   data: SqlResultData | null;
@@ -53,8 +63,13 @@ function isPkColumn(colName: string): boolean {
 }
 
 /** 把值转成输入框能接受的字符串；null 显示为空但标记为「原为 NULL」 */
-function toInputValue(v: unknown): string | null {
+function toInputValue(v: unknown, type?: string): string | null {
   if (v === null || v === undefined) return null;
+  // JSON 列：先统一取值（含后端 PGobject 包裹的解包），再格式化展示（F3.4）
+  if (isJsonColumn(type)) {
+    const text = jsonbToText(v, type);
+    return text === null ? null : formatJsonText(text);
+  }
   if (typeof v === 'object') return JSON.stringify(v);
   return String(v);
 }
@@ -126,13 +141,47 @@ const columns = computed<DataTableColumns<Record<string, any>>>(() => {
 
         if (!editable) {
           return h('div', { style: baseStyle, class: 'cell-static' }, [
-            formatStatic(original),
+            formatStatic(original, col.type),
             pk ? h(NTag, { size: 'tiny', type: 'info', class: 'pk-tag' }, () => 'PK') : null
           ]);
         }
 
+        // 🔴 JSON 列单独走一套：多行 textarea + 保存前校验。
+        //    用单行 input 装不下格式化后的多行 JSON，而不格式化又等于「让用户读压缩串」。
+        if (isJsonColumn(col.type)) {
+          const key = cellKey(rowIndex, colName);
+          const invalid = invalidCells.value[key];
+          return h(NInput, {
+            value: toInputValue(original, col.type),
+            type: 'textarea',
+            autosize: { minRows: 1, maxRows: 6 },
+            size: 'small',
+            placeholder: 'JSON',
+            disabled: isRowDeleted(rowIndex),
+            status: invalid ? 'error' : undefined,
+            'consistent-menu-width': false,
+            onUpdateValue: (v: string) => {
+              const parsed = parseJsonCell(v);
+              if (!parsed.ok) {
+                // 🔴 非法 JSON：标红 + 上报，且**不登记这次修改** ——
+                //    既不静默截断，也不兜底成字符串写进库（F3.4）
+                invalidCells.value = { ...invalidCells.value, [key]: parsed.reason };
+                emit('cell-invalid', { rowIndex, column: colName, reason: parsed.reason });
+                return;
+              }
+              if (invalidCells.value[key]) {
+                // 不用 delete：动态键 delete 会触发 no-dynamic-delete，
+                // 且重建对象能让 Vue 稳定侦测到引用变化。
+                invalidCells.value = Object.fromEntries(Object.entries(invalidCells.value).filter(([k]) => k !== key));
+              }
+              emit('cell-change', { rowIndex, column: colName, value: parsed.value });
+            },
+            style: baseStyle
+          });
+        }
+
         return h(NInput, {
-          value: toInputValue(original),
+          value: toInputValue(original, col.type),
           size: 'small',
           disabled: isRowDeleted(rowIndex),
           'consistent-menu-width': false,
@@ -151,8 +200,17 @@ const columns = computed<DataTableColumns<Record<string, any>>>(() => {
 });
 
 /** 静态只读单元格（主键列 / 无编辑权限时） */
-function formatStatic(v: unknown) {
+function formatStatic(v: unknown, type?: string) {
   if (v === null || v === undefined) return h('span', { class: 'null-text' }, 'NULL');
+
+  // 🔴 JSON 列禁止字符串截断（F3.4）：截断了就看不出数据已经坏了 ——
+  //    用户会以为「这格就这么点内容」，而实际后面还有一大截被切掉了。
+  //    超长由列上的 ellipsis + tooltip 兜住，不靠切内容。
+  if (isJsonColumn(type)) {
+    const text = jsonbToText(v, type);
+    return h('span', { class: 'obj-text' }, text === null ? 'NULL' : formatJsonText(text));
+  }
+
   if (typeof v === 'object') return h('span', { class: 'obj-text' }, JSON.stringify(v).slice(0, 200));
   return String(v);
 }
