@@ -1,5 +1,5 @@
 /**
- * FE4.3 —— SQL 工作台结果表格「万行」性能实测
+ * FE4.3 —— SQL 工作台结果表格「万行」性能实测 / 分页器修复复测
  *
  * 数据来源：真实 PostgreSQL，`SELECT generate_series(1,10000)`，
  * 经后端真实端点 /database/sql/query/paged 返回。无 mock、无造假数据。
@@ -11,6 +11,13 @@
  *   2. 真正的滚动容器是 naive-ui/vueuc 的 `.v-vl`，不是 `.n-data-table-base-table-body`
  *      —— 选错元素会得到 scrolledPx=0 的「60fps」假数据。
  *   3. token 只存内存，必须先在浏览器上下文 POST /auth/login 拿 refresh cookie。
+ *
+ * 🔴 20261013 修复后复测（commit ac316e07）：
+ *   ResultTable.vue 原用 `pageRows.length > pageSize` 判渲染 ⇒ 恒为假 ⇒ 分页器永不渲染。
+ *   修复后改用 utils/resultPaging.ts 的 analyzePage（判据＝「本页是否读满」）。
+ *   本轮 run() 的主流程已改为验证这次修复：
+ *     R1 万行结果集 → 分页器必须渲染 + 连续翻页 2/3/4/5 页，校验行号连续、DOM 行数恒定
+ *     R2 10 行小结果集 → 分页器必须「不」渲染（否则就是新的死入口）
  */
 import { chromium } from 'playwright';
 import { writeFileSync } from 'node:fs';
@@ -19,9 +26,12 @@ const BASE = 'http://127.0.0.1:9527';
 const BACKEND = 'http://127.0.0.1:8083';
 const CONN_ID = '2109975688404418561';
 const TEN_K_SQL = `SELECT generate_series(1,10000) AS id, md5(generate_series(1,10000)::text) AS hash_val, 'row-' || generate_series(1,10000) AS label, now() - (generate_series(1,10000) * interval '1 second') AS created_at`;
+const TEN_ROW_SQL = `SELECT generate_series(1,10) AS id, md5(generate_series(1,10)::text) AS hash_val, 'row-' || generate_series(1,10) AS label`;
+/** 恰好一页：后端能读完结果集 ⇒ total 精确、truncated=false ⇒ 前端走「服务端分页」分支 */
+const EXACT_PAGE_SQL = `SELECT generate_series(1,50) AS id, md5(generate_series(1,50)::text) AS hash_val`;
 
 const log = (...a) => console.log('[fe4.3]', ...a);
-const out = { meta: {}, scenarioA: {}, scenarioB: {}, apiDirect: {}, notes: [] };
+const out = { meta: {}, retest: {}, smallSet: {}, exactPage: {}, apiDirect: {}, notes: [] };
 
 /** 统计虚拟滚动的 DOM 行数 / 占位高度 */
 const COUNT = () => {
@@ -34,6 +44,19 @@ const COUNT = () => {
     scrollHeight: vl ? vl.scrollHeight : null,
     clientHeight: vl ? vl.clientHeight : null,
     virtualHeightPx: spacer ? Number((spacer.getAttribute('style') || '').match(/min-height:\s*([\d.]+)px/)?.[1] ?? 0) : null
+  };
+};
+
+/** 抓取页面上「用户能看见」的错误提示（弹窗 / message / 错误 alert） */
+const UI_ERRORS = () => {
+  const grab = sel =>
+    Array.from(document.querySelectorAll(sel))
+      .map(e => (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 120))
+      .filter(Boolean);
+  return {
+    messages: [...new Set(grab('.n-message'))],
+    dialogs: [...new Set(grab('.n-dialog'))],
+    alerts: [...new Set(grab('.n-alert'))]
   };
 };
 
@@ -98,7 +121,7 @@ const FPS = () =>
     setTimeout(() => resolve({ error: 'timeout' }), 30000);
   });
 
-/** 启动一个 rAF 采样器，返回 [stopFn] */
+/** 启动一个 rAF 采样器 */
 const START_SAMPLER = () => {
   window.__samples = [];
   window.__sampling = true;
@@ -143,13 +166,13 @@ async function boot(page) {
   return { navMs: Date.now() - t0, tokenLen: body.data.access_token.length };
 }
 
-async function typeSql(page) {
+async function typeSql(page, sql) {
   const cm = page.locator('.sql-execute .cm-content').last();
   await cm.waitFor({ timeout: 30000 });
   await cm.click();
   await page.keyboard.press('Control+A');
   await page.keyboard.press('Delete');
-  await page.keyboard.insertText(TEN_K_SQL);
+  await page.keyboard.insertText(sql);
   await page.waitForTimeout(500);
 }
 
@@ -181,128 +204,223 @@ async function wheelFps(page) {
   return { ...stats, maxScrollTopSeenPx: Math.round(maxSeen), scrollablePx: sc ? sc.max : null };
 }
 
+/** 读一次「结果区首行首列」的文本（万行场景下即 generate_series 的 id） */
+async function firstCell(page) {
+  return (await page.locator('.result-card .n-data-table tbody tr td').first().textContent().catch(() => null))?.trim() ?? null;
+}
+
+/** 读取分页器快照：是否渲染、DOM 片段、页码按钮文案 */
+async function paginationSnapshot(page) {
+  const root = page.locator('.result-card .n-pagination');
+  const count = await root.count();
+  if (!count) {
+    return {
+      paginationRendered: false,
+      paginationCount: 0,
+      paginationText: null,
+      paginationItemTexts: [],
+      paginationHtml: null
+    };
+  }
+  return {
+    paginationRendered: true,
+    paginationCount: count,
+    paginationText: (await root.first().innerText().catch(() => null))?.replace(/\s+/g, ' ').trim() ?? null,
+    paginationItemTexts: (await page.locator('.result-card .n-pagination .n-pagination-item').allTextContents()).map(t =>
+      t.trim()
+    ),
+    paginationHtml: (await root.first().innerHTML().catch(() => null))?.slice(0, 300) ?? null
+  };
+}
+
+/**
+ * 点击分页器上指定页码，并测量全过程
+ *
+ * @param page Playwright page
+ * @param n 目标页码
+ * @param pageSize 当前每页行数（用于推导期望的首行 id）
+ */
+async function clickPageNumber(page, n, pageSize) {
+  const items = page.locator('.result-card .n-pagination .n-pagination-item');
+  const texts = (await items.allTextContents()).map(t => t.trim());
+  const idx = texts.indexOf(String(n));
+  if (idx < 0) return { target: n, error: 'pagination item not found', itemTexts: texts };
+
+  // 复位滚动位置，保证每次读到的是本页第 1 行
+  await page.evaluate(() => { const vl = document.querySelector('.result-card .v-vl'); if (vl) vl.scrollTop = 0; });
+  await page.waitForTimeout(300);
+
+  const before = await firstCell(page);
+  const domBefore = (await page.evaluate(COUNT)).domRows;
+
+  const t0 = Date.now();
+  const respPromise = page
+    .waitForResponse(r => r.url().includes('/database/sql/query/paged'), { timeout: 30000 })
+    .catch(() => null);
+  await items.nth(idx).click();
+  const resp = await respPromise;
+  const networkMs = resp ? Date.now() - t0 : null;
+  const body = resp ? await resp.json().catch(() => null) : null;
+
+  // 等 loading 结束
+  await page.waitForFunction(() => !document.querySelector('.result-card .n-spin--show'), { timeout: 30000 }).catch(() => {});
+  const settledMs = Date.now() - t0;
+  await page.waitForTimeout(400);
+
+  const after = await firstCell(page);
+  const domAfter = (await page.evaluate(COUNT)).domRows;
+  const uiErrors = await page.evaluate(UI_ERRORS);
+  const expectedFirstCell = String((n - 1) * pageSize + 1);
+
+  return {
+    target: n,
+    itemTexts: texts,
+    firstCellBefore: before,
+    firstCellAfter: after,
+    expectedFirstCell,
+    dataChanged: before !== after,
+    rowNumberContinuous: after === expectedFirstCell,
+    httpStatus: resp ? resp.status() : null,
+    backendRows: body?.data?.rows?.length ?? null,
+    backendTotal: body?.data?.total ?? null,
+    backendElapsedMs: body?.data?.elapsedMs ?? null,
+    networkMs,
+    settledMs,
+    domRowsBefore: domBefore,
+    domRowsAfter: domAfter,
+    uiErrors
+  };
+}
+
 async function run() {
   const browser = await chromium.launch({ headless: true });
   const ctx = await browser.newContext({ viewport: { width: 1680, height: 1050 } });
   const page = await ctx.newPage();
 
   const consoleErrors = [];
+  const pageErrors = [];
   page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 160)); });
+  page.on('pageerror', e => pageErrors.push(String(e && e.message).slice(0, 200)));
 
   const nav = await boot(page);
   out.meta.navToInteractiveMs = nav.navMs;
   out.meta.tokenLen = nav.tokenLen;
   out.meta.landedOn = page.url();
+  out.meta.startedAt = new Date().toLocaleString('zh-CN', { hour12: false });
   log('page ready in', nav.navMs, 'ms');
 
   await page.waitForTimeout(2000);
 
-  // ================= 场景 A：默认路径（pageSize=50，真实后端） =================
-  await typeSql(page);
-
-  let respAt = 0;
-  page.on('response', r => {
-    if (r.url().includes('/database/sql/query/paged')) respAt = Date.now();
-  });
+  // ============ R1：万行结果集 —— 核心验收：分页器是否渲染 + 能否翻页 ============
+  // 全程无任何 page.route 拦截，后端返回什么就是什么。
+  await typeSql(page, TEN_K_SQL);
 
   const clickAt = Date.now();
+  const firstRespPromise = page
+    .waitForResponse(r => r.url().includes('/database/sql/query/paged'), { timeout: 60000 })
+    .catch(() => null);
   await page.locator('.sql-execute button:has-text("执行")').first().click();
-  await page.waitForFunction(() => document.querySelectorAll('.result-card .n-data-table tbody tr').length > 0, { timeout: 60000 });
+  const firstResp = await firstRespPromise;
+  const firstBody = firstResp ? await firstResp.json().catch(() => null) : null;
+  await page.waitForFunction(() => document.querySelectorAll('.result-card .n-data-table tbody tr').length > 0, {
+    timeout: 60000
+  });
   const rowsAt = Date.now();
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(1200);
 
-  out.scenarioA.clickToFirstRowMs = rowsAt - clickAt;
-  out.scenarioA.backendRoundTripMs = respAt ? respAt - clickAt : null;
-  out.scenarioA.renderAfterResponseMs = respAt ? rowsAt - respAt : null;
-  out.scenarioA.dom = await page.evaluate(COUNT);
-  out.scenarioA.headerTags = await page.locator('.result-card .n-tag').allTextContents();
-  out.scenarioA.pageSizeInUse = await page.evaluate(() => {
-    const t = document.querySelector('.result-card .n-data-table');
-    return t ? t.querySelectorAll('tbody tr').length : 0;
-  });
-  out.scenarioA.paginationRendered = (await page.locator('.result-card .n-pagination').count()) > 0;
-  out.scenarioA.idleBaselineFps = await page.evaluate(IDLE_FPS);
-  out.scenarioA.fps = await page.evaluate(FPS);
-  out.scenarioA.domAfterScroll = await page.evaluate(COUNT);
-  await page.evaluate(() => { const vl = document.querySelector('.result-card .v-vl'); if (vl) vl.scrollTop = 0; });
-  out.scenarioA.wheelFps = await wheelFps(page);
-  log('A done:', JSON.stringify(out.scenarioA.fps), 'wheel:', JSON.stringify(out.scenarioA.wheelFps));
+  out.retest.firstQuery = {
+    clickToFirstRowMs: rowsAt - clickAt,
+    httpStatus: firstResp ? firstResp.status() : null,
+    backendRows: firstBody?.data?.rows?.length ?? null,
+    backendTotal: firstBody?.data?.total ?? null,
+    backendTruncated: firstBody?.data?.truncated ?? null,
+    backendElapsedMs: firstBody?.data?.elapsedMs ?? null
+  };
+  out.retest.domInitial = await page.evaluate(COUNT);
+  out.retest.headerTags = await page.locator('.result-card .n-tag').allTextContents();
+  Object.assign(out.retest, await paginationSnapshot(page));
 
-  // ================= 场景 B：真实 1000 行单页（精确拦截改写 pageSize） =================
-  // 只拦截后端源这一个 URL，绝不碰 SPA 导航路由。
-  await page.route('**/dev-api/database/sql/query/paged', async route => {
-    const req = route.request();
-    try {
-      const d = JSON.parse(req.postData() || '{}');
-      d.pageSize = 1000;
-      const bodyStr = JSON.stringify(d);
-      await route.continue({
-        postData: bodyStr,
-        headers: { ...req.headers(), 'content-length': String(Buffer.byteLength(bodyStr)) }
-      });
-    } catch {
-      await route.continue();
+  log('R1 paginationRendered =', out.retest.paginationRendered, '| items =', JSON.stringify(out.retest.paginationItemTexts));
+
+  // 空闲基线：证明 headless 没有限帧，否则后续耗时数字不可信
+  out.retest.idleBaselineFps = await page.evaluate(IDLE_FPS);
+
+  // 连续翻页 2 → 3 → 4 → 5
+  out.retest.pageChanges = [];
+  for (const target of [2, 3, 4, 5]) {
+    const step = await clickPageNumber(page, target, 50);
+    out.retest.pageChanges.push(step);
+    if (step.error) {
+      log('翻到第', target, '页失败：', step.error);
+      break;
     }
-  });
-
-  await page.locator('.sql-execute button:has-text("执行")').first().click();
-  const bClick = Date.now();
-  await page.waitForFunction(
-    () => {
-      const vl = document.querySelector('.result-card .v-vl');
-      return vl && vl.scrollHeight > 5000;
-    },
-    { timeout: 60000 }
-  );
-  out.scenarioB.clickToLargeDatasetMs = Date.now() - bClick;
-  await page.waitForTimeout(1500);
-
-  out.scenarioB.dom = await page.evaluate(COUNT);
-  out.scenarioB.headerTags = await page.locator('.result-card .n-tag').allTextContents();
-  out.scenarioB.paginationRendered = (await page.locator('.result-card .n-pagination').count()) > 0;
-  out.scenarioB.paginationText = await page.locator('.result-card .n-pagination').first().textContent().catch(() => null);
-  out.scenarioB.idleBaselineFps = await page.evaluate(IDLE_FPS);
-  out.scenarioB.fps = await page.evaluate(FPS);
-  out.scenarioB.domAfterScroll = await page.evaluate(COUNT);
-  await page.evaluate(() => { const vl = document.querySelector('.result-card .v-vl'); if (vl) vl.scrollTop = 0; });
-  out.scenarioB.wheelFps = await wheelFps(page);
-  log('B done:', JSON.stringify(out.scenarioB.fps), 'wheel:', JSON.stringify(out.scenarioB.wheelFps));
-
-  // 翻页响应（真实重新查询后端）
-  const pItems = page.locator('.result-card .n-pagination .n-pagination-item');
-  out.scenarioB.paginationItemCount = await pItems.count();
-  // items[0] 是空的「上一页」按钮、[1] 是当前页 1 —— 必须按文案找真正的第 2 页
-  const pTexts = (await pItems.allTextContents()).map(t => t.trim());
-  const idx2 = pTexts.indexOf('2');
-  out.scenarioB.paginationTexts = pTexts;
-  if (idx2 > 0) {
-    await page.evaluate(() => { const vl = document.querySelector('.result-card .v-vl'); if (vl) vl.scrollTop = 0; });
-    await page.waitForTimeout(1200);
-    const before = (await page.locator('.result-card .n-data-table tbody tr td').first().textContent().catch(() => null))?.trim();
-    const t0 = Date.now();
-    const respPromise = page
-      .waitForResponse(r => r.url().includes('/database/sql/query/paged'), { timeout: 30000 })
-      .catch(() => null);
-    await pItems.nth(idx2).click();
-    const resp = await respPromise;
-    const networkMs = resp ? Date.now() - t0 : null;
-    // 等 loading 结束
-    await page
-      .waitForFunction(() => !document.querySelector('.result-card .n-spin--show'), { timeout: 30000 })
-      .catch(() => {});
-    await page.waitForTimeout(600);
-    const after = (await page.locator('.result-card .n-data-table tbody tr td').first().textContent().catch(() => null))?.trim();
-    out.scenarioB.pageChange = {
-      firstCellBefore: before,
-      firstCellAfter: after,
-      dataChanged: before !== after,
-      networkMs,
-      totalMs: Date.now() - t0
-    };
+    log(
+      `翻页 → ${target}: 首行 ${step.firstCellBefore} → ${step.firstCellAfter} (期望 ${step.expectedFirstCell})`,
+      `网络 ${step.networkMs}ms / 落定 ${step.settledMs}ms / DOM ${step.domRowsAfter} 行`
+    );
   }
-  log('B done:', JSON.stringify(out.scenarioB.fps));
 
-  // ================= 场景 C：后端直连（真实服务端口径） =================
+  out.retest.domAfterPaging = await page.evaluate(COUNT);
+  out.retest.uiErrorsAfterPaging = await page.evaluate(UI_ERRORS);
+
+  // ============ R2：10 行小结果集 —— 分页器必须「不」渲染（否则是死入口） ============
+  await typeSql(page, TEN_ROW_SQL);
+  const smallRespPromise = page
+    .waitForResponse(r => r.url().includes('/database/sql/query/paged'), { timeout: 60000 })
+    .catch(() => null);
+  await page.locator('.sql-execute button:has-text("执行")').first().click();
+  const smallResp = await smallRespPromise;
+  const smallBody = smallResp ? await smallResp.json().catch(() => null) : null;
+  await page.waitForFunction(() => document.querySelectorAll('.result-card .n-data-table tbody tr').length > 0, {
+    timeout: 60000
+  });
+  await page.waitForTimeout(1000);
+  out.smallSet = {
+    httpStatus: smallResp ? smallResp.status() : null,
+    backendRows: smallBody?.data?.rows?.length ?? null,
+    backendTotal: smallBody?.data?.total ?? null,
+    backendTruncated: smallBody?.data?.truncated ?? null,
+    headerTags: await page.locator('.result-card .n-tag').allTextContents(),
+    domRows: (await page.evaluate(COUNT)).domRows
+  };
+  Object.assign(out.smallSet, await paginationSnapshot(page));
+  log('R2 paginationRendered =', out.smallSet.paginationRendered, '(期望 false)');
+
+  // ============ R3：恰好一页（truncated=false）—— 证明修复代码本身已生效 ============
+  // 后端能读完整个结果集 ⇒ truncated=false ⇒ 前端走「服务端分页」分支
+  // ⇒ analyzePage 判据是「本页是否读满」（rowCount >= pageSize），此时为真。
+  await typeSql(page, EXACT_PAGE_SQL);
+  const exactRespPromise = page
+    .waitForResponse(r => r.url().includes('/database/sql/query/paged'), { timeout: 60000 })
+    .catch(() => null);
+  await page.locator('.sql-execute button:has-text("执行")').first().click();
+  const exactResp = await exactRespPromise;
+  const exactBody = exactResp ? await exactResp.json().catch(() => null) : null;
+  await page.waitForFunction(() => document.querySelectorAll('.result-card .n-data-table tbody tr').length > 0, {
+    timeout: 60000
+  });
+  await page.waitForTimeout(1000);
+  out.exactPage = {
+    httpStatus: exactResp ? exactResp.status() : null,
+    backendRows: exactBody?.data?.rows?.length ?? null,
+    backendTotal: exactBody?.data?.total ?? null,
+    backendTruncated: exactBody?.data?.truncated ?? null,
+    headerTags: await page.locator('.result-card .n-tag').allTextContents(),
+    domRows: (await page.evaluate(COUNT)).domRows
+  };
+  Object.assign(out.exactPage, await paginationSnapshot(page));
+  log('R3 paginationRendered =', out.exactPage.paginationRendered, '| items =', JSON.stringify(out.exactPage.paginationItemTexts));
+
+  // 若渲染出来了，点一次第 2 页，验证「多给的探测入口」会不会自我收敛回真实末页
+  if (out.exactPage.paginationRendered) {
+    const step = await clickPageNumber(page, 2, 50);
+    out.exactPage.pageChange = step;
+    Object.assign(out.exactPage, await paginationSnapshot(page));
+    log('R3 翻页 →', JSON.stringify({ before: step.firstCellBefore, after: step.firstCellAfter, ms: step.settledMs }));
+  }
+  out.exactPage.uiErrors = await page.evaluate(UI_ERRORS);
+
+  // ============ 场景 C：后端直连（真实服务端口径，确认后端仍健康） ============
   const tokenForApi = await page.evaluate(async () => (await import('/src/store/modules/auth/shared.ts')).getToken());
   for (const ps of [50, 200, 500, 1000]) {
     const r = await page.request.post(`${BACKEND}/database/sql/query/paged`, {
@@ -319,8 +437,9 @@ async function run() {
     };
   }
 
-  out.meta.consoleErrorSample = consoleErrors.slice(0, 6);
-  out.notes.push('fps 采样在真实滚动容器 .v-vl 上进行，maxScrollPx>0 证明确实滚动了');
+  out.meta.consoleErrorSample = [...new Set(consoleErrors)].slice(0, 6);
+  out.meta.pageErrors = [...new Set(pageErrors)].slice(0, 6);
+  out.notes.push('本轮主流程为 ac316e07 分页器修复的浏览器复测；R1 全程无 page.route 拦截');
 
   writeFileSync('D:/dev/oa-web/docs/.fe43-perf-raw.json', JSON.stringify(out, null, 2));
   console.log(JSON.stringify(out, null, 2));
