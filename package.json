@@ -293,5 +293,10 @@
     "commit-msg": "pnpm sa git-commit-verify",
     "pre-commit": "bash scripts/lint-staged.sh"
   },
+  "pnpm": {
+    "overrides": {
+      "@smallwei/avue>axios": "^1.18.1"
+    }
+  },
   "website": "https://github.com/llm52283/oa-pc"
 }
