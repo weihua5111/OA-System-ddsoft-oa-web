@@ -141,7 +141,7 @@ const emit = defineEmits<{
   'add-relevant-data': [];
   // 20260801-新增：相关数据删除请求 → detail.vue 调 removeRelevantData
   'remove-relevant-data': [index: number];
-  // 20260801-调试面板：上报加载请求/响应给 detail.vue
+  // 20260801-诊断上报：把加载请求/响应交给 detail.vue（由它统一落控制台，页面不渲染）
   // 20261014-chenweihua：新增可选 trace —— 记录本次加载的时序轨迹（发包前有无令牌、
   // 实际生效的 instId/stepId、各阶段耗时、失败归类），专门用于回答「401 是冷启动没令牌
   // 还是令牌被后端拒」。可选是刻意的：异常路径可能还没有完整轨迹。
@@ -534,7 +534,7 @@ const draftFormData = computed<Record<string, any>>(() => {
  *   - 加 inFlight 标记，避免重复调用
  */
 /**
- * 20261014-chenweihua：把 load 失败的原始异常归类成一个可读短标签，供调试面板显示。
+ * 20261014-chenweihua：把 load 失败的原始异常归类成一个可读短标签，供控制台诊断日志显示。
  *
  * 抽成模块级函数的两个理由：
  *   1. 原来的三元嵌套被 no-nested-ternary 拦下，拆成顺序 if 更直白；
@@ -574,7 +574,7 @@ function resolveEffectiveStepId(cfg: any): string | undefined {
 }
 
 /**
- * 20261014-chenweihua：把令牌状态压成面板上一行可读文案。
+ * 20261014-chenweihua：把令牌状态压成一行可读文案，供控制台诊断日志显示。
  * 两个 trace 构造器都要用同一个口径，所以单独抽出来，避免出现「成功写长度、失败写有/无」这种不一致。
  */
 function describeTokenAtSend(token: string | null | undefined): string {
@@ -628,7 +628,7 @@ function seedLoadTrace(ctx: {
 }
 
 /**
- * 20261014-chenweihua：构造「加载成功」的上报体（面板 req/res/trace 三块）。
+ * 20261014-chenweihua：构造「加载成功」的上报体（req / res / trace 三块）。
  * 成功路径没有分支，纯粹的字段拼装。
  */
 function buildLoadSuccessReport(
@@ -670,9 +670,9 @@ function buildLoadSuccessReport(
 /**
  * 20261014-chenweihua：构造「加载失败」的上报体，并对 401 直接给出判定结论。
  *
- * 401 的两种成因方向完全不同，结论写进 steps 后面板上就能直接读，省掉人工再推一遍：
+ * 401 的两种成因方向完全不同，结论写进 steps 后控制台日志里就能直接读，省掉人工再推一遍：
  *   ① 发包时内存无令牌 → 冷启动裸发，属前端时序（本仓 ensureTokenBeforeSend 已兜底）
- *   ② 令牌已��却被拒 → 令牌过期/被轮换，或该接口要求额外权限
+ *   ② 令牌已带却被拒 → 令牌过期/被轮换，或该接口要求额外权限
  */
 function buildLoadFailReport(
   seed: LoadTraceSeed,
@@ -688,7 +688,7 @@ function buildLoadFailReport(
     seed.steps.push(
       seed.tokenAtSend
         ? '→ 判定：令牌已带但被后端拒；查令牌是否过期/被轮换，或该接口是否要求额外权限'
-        : '→ 判定：冷启动裸发（发包时内存无令牌）���属前端时序问题，非会话失效'
+        : '→ 判定：冷启动裸发（发包时内存无令牌），属前端时序问题，非会话失效'
     );
   }
 
@@ -758,7 +758,7 @@ async function loadBizFormData(): Promise<void> {
     //   - 独立模式（cfg.shareStepId 空）   → stepId = cfg.currentStepId
     //   - 都空 → stepId 不传（后端 fallback 'legacy'）
     // 20261014-chenweihua：轨迹快照提前到 try 外面 —— 它在「发包前」采样，且失败路径也要用；
-    // 放在 try 内会被迫在 catch 里再判一次「seed 有���有值」，白白多一层分支。
+    // 放在 try 内会被迫在 catch 里再判一次「seed 有没有值」，白白多一层分支。
     const stepId = resolveEffectiveStepId(cfg);
     const seed = seedLoadTrace({
       cfg,
@@ -793,14 +793,14 @@ async function loadBizFormData(): Promise<void> {
           ', stepId=',
           seed.stepId ?? '(legacy/fallback)'
         );
-        // 20260801-调试面板：上报加载请求/响应到 detail.vue
+        // 20260801-诊断上报：加载请求/响应交给 detail.vue 落控制台
         emit('diag-load', buildLoadSuccessReport(seed, { realFormId, version, res: res as Record<string, any> }));
       }
     } catch (e) {
       console.warn('[FormBody] 物理业务表加载失败（不影响 Flowable 变量 fallback）:', e);
       // 失败时不算 loaded，允许下次重试
       loadedInstIds.delete(instId);
-      // 20260801-调试面板：上报加载异常（401 的成因判定在 buildLoadFailReport 里）
+      // 20260801-诊断上报：加载异常（401 的成因判定在 buildLoadFailReport 里）
       emit('diag-load', buildLoadFailReport(seed, e));
     } finally {
       loadingPromise = null;

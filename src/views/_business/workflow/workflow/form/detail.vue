@@ -896,26 +896,27 @@ function onStepSelectorAddUser(kind: 'sponsor' | 'participant' | 'copy') {
 const dataLoading = ref(false);
 const ruleJumpFlag = ref(true); // true=普通提交 / false=自由调转
 
-// 20260801-调试面板：4 个变量，实时显示暂存/加载的请求和响应
-// - diagSaveReq / diagSaveRes：暂存（savedraft → fetchSaveFormData）
-// - diagLoadReq / diagLoadRes：加载（FormBody → fetchLoadFormData，由 FormBody emit 上报）
+/**
+ * 20261014-chenweihua：表单暂存/加载的诊断记录（**不再渲染到页面**）。
+ *
+ * 背景：原先右下角挂了一个浮层调试面板，把这几条记录直接铺在业务流程页上。
+ * 业务页面不该出现调试 UI（会遮挡内容、也容易在演示/验收时被当成功能），
+ * 因此本轮把面板整体摘除，改为**只落控制台**：
+ *   - `[wf-diag] 暂存请求 / 暂存响应`：由 savedraft 写入；
+ *   - `[wf-diag] 加载请求 / 加载响应 / 加载过程`：由 FormBody 经 emit('diag-load') 上报。
+ *
+ * 其中「加载过程」（diagLoadTrace）是排查 load 401 的关键：401 时 req/res 只能说明
+ * 「发了什么、回来了什么」，真正要回答的是「**发出去那一刻内存里有没有 access token**」——
+ * 这决定了 401 是①冷启动裸发（前端时序）还是②令牌被拒（会话/后端）。
+ * 前端拿不到最终请求头（Authorization 是拦截器在 onRequest 之后挂的），
+ * 只能由 FormBody 在调用前后打点，把 tokenAtSend / instId / stepId / 各阶段耗时 / 失败归类报上来。
+ * 需要排查时打开 DevTools Console 过滤 `[wf-diag]` 即可，零业务侵入。
+ */
 const diagSaveReq = ref<Record<string, any> | null>(null);
 const diagSaveRes = ref<Record<string, any> | null>(null);
 const diagLoadReq = ref<Record<string, any> | null>(null);
 const diagLoadRes = ref<Record<string, any> | null>(null);
-/**
- * 20261014-chenweihua：加载过程的时序轨迹（第 5 个面板区块）。
- *
- * 为什么单独做这个：一次 load 请求 401 时，面板里的 req/res 只能说明「发了什么、回来了什么」，
- * 但真正要回答的是「**发出去的时候到底带没带 Authorization**」——这决定了 401 是
- * ①冷启动内存里还没令牌（前端问题）还是 ②令牌已带但后端不认（会话/后端问题）。
- * 前端拿不到请求头（不在 axios config 里，是拦截器后加的），所以由 FormBody 在
- * 发请求前后各打一个点，把可判定的依据（getToken 是否有值、instId/stepId 实际取值、
- * 各阶段耗时、失败原因）上报上来。
- */
 const diagLoadTrace = ref<Record<string, any> | null>(null);
-// 调试面板折叠状态（默认折叠，只在出问题排查时点开）
-const diagPanelOpen = ref(false);
 
 // ============================================================
 // imageChange：点击意见 v-html 中的图片放大（对齐 tr line 3719-3781）
@@ -1569,13 +1570,18 @@ function resolveFormKeyForBiz(): {
   return result;
 }
 
-// 20260801-调试面板：处理 FormBody 上报的加载请求/响应
+// 20260801-诊断记录：接收 FormBody 上报的加载请求/响应，落控制台（页面不再渲染面板）
 function onDiagLoad(payload: { req: Record<string, any>; res: Record<string, any>; trace?: Record<string, any> }) {
   diagLoadReq.value = payload.req;
   diagLoadRes.value = payload.res;
-  // 20261014-chenweihua：trace 是可选字段 —— 保留「不带 trace 的旧上报」兼容，
-  // 只在确实带来新轨迹时才覆盖，避免把上一次有效轨迹清成 null。
+  // trace 是可选字段 —— 不带 trace 的旧上报不覆盖上一次有效轨迹，避免把有效信息清成 null
   if (payload.trace) diagLoadTrace.value = payload.trace;
+
+  // 统一出口：一条汇总日志，方便 Console 里按 `[wf-diag]` 一次性过滤；
+  // 401 的判定结论已由 FormBody 写进 trace.steps，这里不再重复判读逻辑。
+  console.info('[wf-diag] 加载请求', payload.req);
+  console.info('[wf-diag] 加载响应', payload.res);
+  if (payload.trace) console.info('[wf-diag] 加载过程', payload.trace);
 }
 
 async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } = {}) {
@@ -1682,7 +1688,7 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     let formSaved = false;
     if (formKeyResolved.formKey) {
       try {
-        // 20260801-调试面板：记录暂存请求
+        // 20260801-诊断记录：暂存请求（落控制台，页面不渲染）
         diagSaveReq.value = {
           url: '/workflow/formdata/save',
           instId: instanceId.value,
@@ -1694,6 +1700,7 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           isDraft: true,
           fieldCount: Object.keys(finalFormData || {}).length
         };
+        console.info('[wf-diag] 暂存请求', diagSaveReq.value);
         const saveBizRes = await fetchSaveFormData({
           instId: instanceId.value,
           procId: (profile.value as any)?.definitionId || '',
@@ -1721,7 +1728,7 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           ' type=',
           typeof saveBizRes?.effectiveStepId
         );
-        // 20260801-调试面板：记录后端响应
+        // 20260801-诊断记录：暂存响应（落控制台，页面不渲染）
         diagSaveRes.value = {
           raw: saveBizRes,
           success: saveBizRes?.success,
@@ -1737,6 +1744,7 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           isDraft: saveBizRes?.isDraft,
           responseKeys: saveBizRes ? Object.keys(saveBizRes).join(',') : 'null'
         };
+        console.info('[wf-diag] 暂存响应', diagSaveRes.value);
         // ⚠ 后端响应扁平化后 success 字段语义：
         //   - HTTP 200 + data.success = true  → 物理表写入成功
         //   - HTTP 200 + data.success = false → 业务失败（errMsg 在 data.error）
@@ -3452,9 +3460,6 @@ function onFoldedButtonSelect(key: string) {
 
     ★ 20260716-诊断：用 v-if="!instanceId" 兜底，
     当路由参数没传过来时直接给出错误提示，避免空白。
-
-    ★ 20260716-调试面板：固定显示在右上角，
-    收集路由参数 / 加载状态 / profile 信息，方便定位"空白"问题。
   -->
   <NSpin :show="profileLoading || dataLoading">
     <!-- 路由参数异常兜底 -->
@@ -3570,7 +3575,7 @@ function onFoldedButtonSelect(key: string) {
 
           <!-- 右侧按钮区（在同一行，作为 wf-topbar-row 的直接子元素） -->
           <div class="wf-btns">
-            <!-- 调试面板：显示 funList 数据 -->
+            <!-- funList 为空时提示后端未返回按钮配置（原先混在调试面板注释里） -->
             <NTag v-if="funList.length === 0" type="warning" size="small">⚠️ funList 为空（后端未返回按钮配置）</NTag>
 
             <!-- 打印：仅当 setButton('print') && btnObj['print'] && !foldFlag -->
@@ -4555,46 +4560,10 @@ function onFoldedButtonSelect(key: string) {
     </NModal>
 
     <!--
-      20260801-调试面板：右下角浮窗，显示暂存/加载的请求体与后端响应。
-      点 ▲/▼ 展开/折叠。展开时显示 5 个区块：暂存请求、暂存响应、加载请求、加载响应、加载过程。
-      仅显示调试字段，不暴露表单内容（fieldCount/fields 元数据）。
-
-      20261014-chenweihua：内联样式统一提到 <style scoped> 的 .wf-diag-* 类里 ——
-      本块原有 12 处 style 属性，加上「加载过程」会到 15 处，既踩 vue/no-static-inline-styles，
-      又让这 60 行模板的可读性塌掉（改动前是存量告警，不该继续加）。
+      20261014-chenweihua：原右下角「调试面板」浮层已整体移除。
+      业务页面上不再出现任何调试 UI；暂存/加载的请求、响应与加载过程轨迹改由
+      savedraft / onDiagLoad 输出到控制台（关键字 `[wf-diag]`），排查时看 Console 即可。
     -->
-    <div class="wf-diag-panel">
-      <NButton
-        size="tiny"
-        class="wf-diag-toggle"
-        :type="diagPanelOpen ? 'primary' : 'default'"
-        @click="diagPanelOpen = !diagPanelOpen"
-      >
-        {{ diagPanelOpen ? '▼' : '▲' }} 调试面板（暂存/加载请求与响应 / 加载过程）
-      </NButton>
-      <div v-if="diagPanelOpen" class="wf-diag-body">
-        <div class="wf-diag-block">
-          <div class="wf-diag-title wf-diag-title--req">📤 暂存请求（POST /workflow/formdata/save）</div>
-          <pre class="wf-diag-pre">{{ JSON.stringify(diagSaveReq, null, 2) || '(尚未触发暂存)' }}</pre>
-        </div>
-        <div class="wf-diag-block">
-          <div class="wf-diag-title wf-diag-title--res">📥 暂存响应（后端返回）</div>
-          <pre class="wf-diag-pre">{{ JSON.stringify(diagSaveRes, null, 2) || '(尚未触发暂存)' }}</pre>
-        </div>
-        <div class="wf-diag-block">
-          <div class="wf-diag-title wf-diag-title--req">📤 加载请求（GET /workflow/formdata/load）</div>
-          <pre class="wf-diag-pre">{{ JSON.stringify(diagLoadReq, null, 2) || '(尚未触发加载)' }}</pre>
-        </div>
-        <div class="wf-diag-block">
-          <div class="wf-diag-title wf-diag-title--res">📥 加载响应（后端返回）</div>
-          <pre class="wf-diag-pre">{{ JSON.stringify(diagLoadRes, null, 2) || '(尚未触发加载)' }}</pre>
-        </div>
-        <div>
-          <div class="wf-diag-title wf-diag-title--trace">📊 加载过程（本次 loadBizFormData 的时序与判定依据）</div>
-          <pre class="wf-diag-pre">{{ JSON.stringify(diagLoadTrace, null, 2) || '(尚未触发加载)' }}</pre>
-        </div>
-      </div>
-    </div>
   </NSpin>
 </template>
 
@@ -4605,65 +4574,6 @@ function onFoldedButtonSelect(key: string) {
 .wf-detail-wrap {
   margin: 0 auto;
   padding-bottom: 12px;
-}
-
-/*
-  20261014-chenweihua：调试面板样式（原为 12 处内联 style）。
-  配色刻意保留原深色主题（#1e1e1e 底 + 各语义色标题），与浏览器 DevTools 观感一致，
-  纯调试用途、不参与产品视觉规范。
-*/
-.wf-diag-panel {
-  position: fixed;
-  right: 12px;
-  bottom: 12px;
-  z-index: 9999;
-  width: 460px;
-  max-width: 90vw;
-}
-
-.wf-diag-toggle {
-  width: 100%;
-  margin-bottom: 4px;
-}
-
-.wf-diag-body {
-  background: #1e1e1e;
-  color: #d4d4d4;
-  padding: 8px;
-  border-radius: 4px;
-  max-height: 60vh;
-  overflow-y: auto;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.wf-diag-block {
-  margin-bottom: 6px;
-}
-
-.wf-diag-title {
-  font-weight: bold;
-  margin-bottom: 2px;
-}
-
-/* 请求标题（蓝）/ 响应标题（青绿）/ 轨迹标题（黄），沿用原内联色值 */
-.wf-diag-title--req {
-  color: #569cd6;
-}
-
-.wf-diag-title--res {
-  color: #4ec9b0;
-}
-
-.wf-diag-title--trace {
-  color: #dcdcaa;
-}
-
-.wf-diag-pre {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-all;
 }
 
 .wf-recent-save {
