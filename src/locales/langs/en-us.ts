@@ -488,6 +488,7 @@ const local: App.I18n.Schema = {
     project: 'Project Management',
     project_project_list: 'Project List',
     project_project_projectmanagement: 'Project Management',
+    project_project_config: 'Project Config',
     project_project_workspace: 'Workspace',
     project_panel_table: 'Home Template List',
     question: 'Questionnaire',

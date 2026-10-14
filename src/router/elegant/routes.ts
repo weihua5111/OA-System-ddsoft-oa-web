@@ -2863,6 +2863,15 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           },
           {
+            name: 'project_project_config',
+            path: '/project/project/config',
+            component: 'view.project_project_config',
+            meta: {
+              title: 'project_project_config',
+              i18nKey: 'route.project_project_config'
+            }
+          },
+          {
             name: 'project_project_workspace',
             path: '/project/project/workspace',
             component: 'view.project_project_workspace',

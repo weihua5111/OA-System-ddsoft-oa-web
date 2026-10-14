@@ -163,6 +163,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   project_project_kanban: () => import("@/views/_business/project/project/kanban/index.vue"),
   project_project_list: () => import("@/views/_business/project/project/list/index.vue"),
   project_project_projectmanagement: () => import("@/views/_business/project/project/projectManagement/index.vue"),
+  project_project_config: () => import("@/views/_business/project/project/projectManagement/ProjectConfigPage.vue"),
   project_project_workspace: () => import("@/views/_business/project/project/workspace/index.vue"),
   question_question: () => import("@/views/_business/question/question/index.vue"),
   questionnaire_questionnaire: () => import("@/views/_business/questionnaire/questionnaire/index.vue"),

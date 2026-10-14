@@ -468,6 +468,7 @@ const routeMap: RouteMap = {
   "project_project_kanban": "/project/project/kanban",
   "project_project_list": "/project/project/list",
   "project_project_projectmanagement": "/project/project/projectmanagement",
+  "project_project_config": "/project/project/config",
   "project_project_workspace": "/project/project/workspace",
   "question": "/question",
   "question_question": "/question/question",

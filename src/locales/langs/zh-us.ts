@@ -580,6 +580,7 @@ const local: App.I18n.Schema = {
     project: '项目管理',
     project_project_list: '项目列表',
     project_project_projectmanagement: '项目管理',
+    project_project_config: '项目配置',
     project_project_workspace: '工作空间',
     project_panel_table: '首页模板列表',
     question: '问卷调查',

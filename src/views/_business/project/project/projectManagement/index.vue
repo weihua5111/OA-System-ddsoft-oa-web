@@ -43,9 +43,11 @@ import {
   fetchProjectManagementList,
   fetchProjectManagementStatistics
 } from './api';
-</script>
 
-<script lang="ts">
+// 说明：本文件此前被误拆成 <script setup> + 普通 <script> 两块，业务逻辑全部落在
+// 普通块里。普通 <script> 不具备 setup 作用域，其中的 ref/useRouter/useMessage 既不会
+// 自动暴露给模板，也不是编译宏的生效位置，属于结构性错误，故合并回单一 setup 块。
+
 const router = useRouter();
 const message = useMessage();
 

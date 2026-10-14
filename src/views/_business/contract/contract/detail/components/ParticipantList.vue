@@ -7,9 +7,7 @@
 import { h } from 'vue';
 import { NAvatar, NCard, NDivider, NEmpty, NIcon, NPopover, NTag } from 'naive-ui';
 import type { ContractMember } from '../../types';
-</script>
 
-<script lang="ts">
 interface Props {
   /** 负责人列表 */
   principalList?: ContractMember[];
@@ -19,6 +17,8 @@ interface Props {
   ccList?: ContractMember[];
 }
 
+// withDefaults/defineProps 是编译宏，只能出现在 <script setup> 中；
+// 放进普通 <script> 块会导致宏不被编译，运行时抛 "withDefaults is not defined"。
 const props = withDefaults(defineProps<Props>(), {
   principalList: () => [],
   memberList: () => [],
