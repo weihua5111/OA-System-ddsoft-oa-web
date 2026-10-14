@@ -3,6 +3,8 @@ import { request } from '@/service/request';
 const formDesignApiDef = {
   formDesignPageUrl: '/admin/formDesign/findFormPage',
   formDesignListUrl: '/admin/formDesign/findFormList',
+  // 20261014-chenweihua-当前登录用户是否为管理员（表单可见范围：管理员全部 / 其他仅本人创建）
+  formDesignIsAdminUrl: '/admin/formDesign/isAdmin',
   getFormDesignInofUrl: '/admin/formDesign/getFormInfo',
   deleteFormDesignUrl: '/admin/formDesign/formDelete',
   getFormContentUrl: '/admin/formDesign/getFormContent',
@@ -29,6 +31,17 @@ export function getFormTypeList(params?: any) {
 
 export function getFormDesignPage(params?: any) {
   return request({ url: formDesignApiDef.formDesignPageUrl, method: 'post', data: params });
+}
+
+/**
+ * 20261014-chenweihua-判断当前登录用户是否为管理员。
+ *
+ * 由后端依据登录身份返回（不依赖前端角色判断），
+ * 表单选择器据此提示「可绑定全部表单」还是「仅可绑定本人创建的表单」。
+ * 真正的可见范围过滤在后端完成，本接口只用于展示层适配。
+ */
+export function getFormDesignIsAdmin() {
+  return request({ url: formDesignApiDef.formDesignIsAdminUrl, method: 'get' });
 }
 
 export function getVersionHistory(parameter?: any) {
