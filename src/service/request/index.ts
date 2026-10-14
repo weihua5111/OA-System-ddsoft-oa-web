@@ -102,6 +102,13 @@ async function ensureTokenBeforeSend(config: InternalAxiosRequestConfig): Promis
   // 放在 getToken() 短路之后：正常业务请求不会多付这次判定的成本。
   // 放在这里而不是 tokenStore 里：ensureSessionToken 的其它调用方（守卫、定时续期）
   // 各有自己的场景判据，本函数是「所有请求的必经之路」，在此拦一次即可全局生效。
+  //
+  // ⚠️ 前提（当前成立，改配置时需同步调整这里）：路由是 **history 模式 + 根 base** ——
+  // `VITE_ROUTER_HISTORY_MODE` 未设 ⇒ 默认 history；`VITE_BASE_URL` 未设 ⇒
+  // createWebHistory(undefined) = '/'。此时 window.location.pathname 与 vue-router 的
+  // to.path 同形（见 src/router/index.ts:16-26）。若将来改成非根 base（如 /admin）或切到
+  // hash 模式，pathname 会带前缀 / 恒为 '/'，判据将**静默失配** —— 表现就是登录页又开始
+  // 刷「换发请求异常」，与本次修的问题一模一样。届时需改为读 `#` 之后或剥离 base 前缀。
   if (isLoginLandingPathname(window.location.pathname)) return;
   try {
     await ensureSessionToken();
