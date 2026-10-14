@@ -9,11 +9,9 @@
  * 4. 批量操作
  * 5. 新建/编辑项目
  */
-import { computed, h, onMounted, ref } from 'vue';
+import { h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  NAlert,
-  NAvatar,
   NButton,
   NCard,
   NDataTable,
@@ -119,7 +117,6 @@ const showEditModal = ref(false);
 const editingProject = ref<ProjectDetail | null>(null);
 
 /** 批量操作 */
-const showBatchTip = ref(false);
 const selectedRows = ref<ProjectDetail[]>([]);
 const selectedKeys = ref<(string | number)[]>([]);
 
@@ -145,18 +142,6 @@ function getStatusText(status?: string): string {
     '4': '已暂停'
   };
   return map[status || '0'] || '未知';
-}
-
-/** 获取状态颜色 */
-function getStatusColor(status?: string): string {
-  const map: Record<string, string> = {
-    '0': '#909399',
-    '1': '#0088fe',
-    '2': '#f56c6c',
-    '3': '#67c23a',
-    '4': '#e6a23c'
-  };
-  return map[status || '0'] || '#909399';
 }
 
 /** 表格列定义 */
@@ -454,7 +439,7 @@ function getStatusPercent(value?: number): number {
 }
 
 /** 获取下拉操作菜单 */
-function getActionMenu(project: ProjectDetail): DropdownOption[] {
+function getActionMenu(_project: ProjectDetail): DropdownOption[] {
   return [
     { label: '查看详情', key: 'view', icon: () => h(NIcon, null, { component: EyeOutline }) },
     { label: '编辑项目', key: 'edit', icon: () => h(NIcon, null, { component: CreateOutline }) },
@@ -480,6 +465,8 @@ function handleAction(key: string, project: ProjectDetail) {
       break;
     case 'delete':
       handleDelete(project);
+      break;
+    default:
       break;
   }
 }
@@ -605,11 +592,12 @@ onMounted(async () => {
       <div class="toolbar">
         <div class="toolbar-left">
           <NInput
-            v-model:value="searchKeyword"
+            :value="searchKeyword"
             placeholder="搜索项目名称"
             clearable
             style="width: 200px"
             @keyup.enter="handleSearch"
+            @update:value="searchKeyword = $event"
           >
             <template #prefix>
               <NIcon :component="SearchOutline" aria-hidden="true" />
@@ -617,7 +605,7 @@ onMounted(async () => {
           </NInput>
 
           <NSelect
-            v-model:value="statusFilter"
+            :value="statusFilter"
             :options="statusOptions"
             placeholder="筛选状态"
             clearable
@@ -626,7 +614,7 @@ onMounted(async () => {
           />
 
           <NSelect
-            v-model:value="userTypeFilter"
+            :value="userTypeFilter"
             :options="userTypeOptions"
             placeholder="项目类型"
             clearable
@@ -764,7 +752,7 @@ onMounted(async () => {
         <!-- 分页 -->
         <div v-if="total > 0" class="pagination-wrapper">
           <NPagination
-            v-model:page="pagination.pageNo"
+            :page="pagination.pageNo"
             :page-size="pagination.pageSize"
             :page-sizes="[12, 24, 48]"
             :total="total"
@@ -778,9 +766,10 @@ onMounted(async () => {
 
     <!-- 编辑弹窗 -->
     <ProjectModal
-      v-model:visible="showEditModal"
+      :visible="showEditModal"
       :title="editingProject ? '编辑项目' : '新建项目'"
       :project-data="editingProject"
+      @update:visible="showEditModal = $event"
       @success="handleSaveSuccess"
     />
   </div>
