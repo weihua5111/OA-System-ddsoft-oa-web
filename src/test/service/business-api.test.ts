@@ -6,7 +6,7 @@
  */
 
 import axios from 'axios';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
 
 /**
@@ -337,7 +337,7 @@ describe('Recruit 招聘管理 API 测试', () => {
   let mock: MockAdapter;
 
   beforeEach(() => {
-    mock = new MockAdapter(axios.create({ baseURL: '/api' }));
+    mock = new MockAdapter(axios);
   });
 
   afterEach(() => {
@@ -518,7 +518,7 @@ describe('Service 服务管理 API 测试', () => {
   let mock: MockAdapter;
 
   beforeEach(() => {
-    mock = new MockAdapter(axios.create({ baseURL: '/api' }));
+    mock = new MockAdapter(axios);
   });
 
   afterEach(() => {
@@ -544,7 +544,9 @@ describe('Service 服务管理 API 测试', () => {
         const services = response.data.data.rows;
         const avgRating = services.reduce((sum: number, s: any) => sum + s.rating, 0) / services.length;
 
-        expect(avgRating).toBe(4.7);
+        // 用 toBeCloseTo 而非 toBe：4.5+4.9 累加后 /2 得 4.699999999999999 是 IEEE754 浮点固有误差，
+        // 不是业务缺陷；toBe 会把这种表示误差判成失败。
+        expect(avgRating).toBeCloseTo(4.7, 10);
       });
     });
 
@@ -659,7 +661,7 @@ describe('Personnel 人员管理 API 测试', () => {
   let mock: MockAdapter;
 
   beforeEach(() => {
-    mock = new MockAdapter(axios.create({ baseURL: '/api' }));
+    mock = new MockAdapter(axios);
   });
 
   afterEach(() => {
@@ -825,7 +827,7 @@ describe('Personnel 人员管理 API 测试', () => {
 
         const response = await axios.get('/api/personnel/stats');
 
-        const { maleEmployee, femaleEmployee, totalEmployee } = response.data.data;
+        const { maleEmployee, totalEmployee } = response.data.data;
         const maleRatio = maleEmployee / totalEmployee;
 
         expect(maleRatio).toBe(0.55);
@@ -895,7 +897,7 @@ describe('业务综合场景测试', () => {
   let mock: MockAdapter;
 
   beforeEach(() => {
-    mock = new MockAdapter(axios.create({ baseURL: '/api' }));
+    mock = new MockAdapter(axios);
   });
 
   afterEach(() => {

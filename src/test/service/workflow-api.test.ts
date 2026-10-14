@@ -6,25 +6,8 @@
  */
 
 import axios from 'axios';
-import type { AxiosRequestConfig } from 'axios';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
-/**
- * 模拟的 request 函数
- */
-const createMockRequest = () => {
-  const mock = new MockAdapter(axios.create({ baseURL: '/api' }));
-
-  const request = <T>(config: AxiosRequestConfig): Promise<T> => {
-    return axios({
-      baseURL: '/api',
-      ...config
-    }).then(response => response.data);
-  };
-
-  return { request, mock };
-};
 
 /**
  * 模拟 API 响应数据
@@ -184,7 +167,7 @@ describe('Workflow Definition API 测试', () => {
   let mock: MockAdapter;
 
   beforeEach(() => {
-    mock = new MockAdapter(axios.create({ baseURL: '/api' }));
+    mock = new MockAdapter(axios);
   });
 
   afterEach(() => {
@@ -348,7 +331,7 @@ describe('Workflow Instance API 测试', () => {
   let mock: MockAdapter;
 
   beforeEach(() => {
-    mock = new MockAdapter(axios.create({ baseURL: '/api' }));
+    mock = new MockAdapter(axios);
   });
 
   afterEach(() => {
@@ -419,7 +402,7 @@ describe('Workflow Task API 测试', () => {
   let mock: MockAdapter;
 
   beforeEach(() => {
-    mock = new MockAdapter(axios.create({ baseURL: '/api' }));
+    mock = new MockAdapter(axios);
   });
 
   afterEach(() => {
@@ -543,7 +526,7 @@ describe('Workflow Form API 测试', () => {
   let mock: MockAdapter;
 
   beforeEach(() => {
-    mock = new MockAdapter(axios.create({ baseURL: '/api' }));
+    mock = new MockAdapter(axios);
   });
 
   afterEach(() => {
@@ -623,7 +606,7 @@ describe('工作流综合测试', () => {
   let mock: MockAdapter;
 
   beforeEach(() => {
-    mock = new MockAdapter(axios.create({ baseURL: '/api' }));
+    mock = new MockAdapter(axios);
   });
 
   afterEach(() => {

@@ -6,7 +6,7 @@
  */
 
 import axios from 'axios';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
 
 /**
@@ -95,24 +95,6 @@ const mockContractDetail = {
   }
 };
 
-const mockContractStats = {
-  code: 200,
-  data: {
-    totalContract: 50,
-    totalAmount: 5000000,
-    executingContract: 30,
-    executingAmount: 3000000,
-    completedContract: 15,
-    completedAmount: 1500000,
-    pendingContract: 5,
-    pendingAmount: 500000,
-    totalReceived: 2000000,
-    totalPaid: 1000000,
-    pendingReceived: 1000000,
-    pendingPaid: 500000
-  }
-};
-
 const mockHomeStats = {
   code: 200,
   data: {
@@ -179,7 +161,7 @@ describe('Contract 合同管理 API 测试', () => {
   let mock: MockAdapter;
 
   beforeEach(() => {
-    mock = new MockAdapter(axios.create({ baseURL: '/api' }));
+    mock = new MockAdapter(axios);
   });
 
   afterEach(() => {

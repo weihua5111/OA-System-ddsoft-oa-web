@@ -77,8 +77,10 @@ describe('Request 封装测试', () => {
   let request: ReturnType<typeof createAxiosInstance>;
 
   beforeEach(() => {
-    mock = new MockAdapter(createAxiosInstance());
+    // 同一个实例既挂 mock 又是被测对象：MockAdapter 只拦截被挂载的那个实例，
+    // 若这里造两个实例，mock 与请求分属不同实例，请求会真的发出去变成 Network Error。
     request = createAxiosInstance();
+    mock = new MockAdapter(request);
     vi.clearAllMocks();
   });
 
@@ -195,12 +197,11 @@ describe('Request 封装测试', () => {
       const token = 'test-token-12345';
       mockLocalStorage.getItem.mockReturnValue(token);
 
-      const instance = createAxiosInstance();
       mock.onGet('/api/protected').reply(config => {
         return [200, { code: 200, data: { authorized: Boolean(config.headers?.Authorization) } }];
       });
 
-      const response = await instance.get('/api/protected');
+      const response = await request.get('/api/protected');
 
       expect(response.authorized).toBe(true);
     });
@@ -208,23 +209,21 @@ describe('Request 封装测试', () => {
     it('无 token 时不应添加 Authorization 头', async () => {
       mockLocalStorage.getItem.mockReturnValue(null);
 
-      const instance = createAxiosInstance();
       mock.onGet('/api/no-auth').reply(config => {
         return [200, { code: 200, data: { hasToken: Boolean(config.headers?.Authorization) } }];
       });
 
-      const response = await instance.get('/api/no-auth');
+      const response = await request.get('/api/no-auth');
 
       expect(response.hasToken).toBe(false);
     });
 
     it('应该正确设置 Content-Type', async () => {
-      const instance = createAxiosInstance();
       mock.onPost('/api/json').reply(config => {
         return [200, { code: 200, data: { contentType: config.headers?.['Content-Type'] } }];
       });
 
-      const response = await instance.post('/api/json', { data: 'test' });
+      const response = await request.post('/api/json', { data: 'test' });
 
       expect(response.contentType).toContain('application/json');
     });
