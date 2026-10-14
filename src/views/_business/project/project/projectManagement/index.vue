@@ -33,8 +33,24 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
-// 菜单与统计卡片用到的图标此前漏导入，这里补齐（含本项目新增的「打开看板」入口图标）
-import { CreateOutline, EyeOutline, GridOutline, TrashOutline } from '@vicons/ionicons5';
+// 菜单/统计卡片/工具栏用到的图标统一在此导入，避免模板渲染时报
+// "Property X was accessed during render but is not defined on instance"
+import {
+  AddOutline,
+  CheckmarkCircleOutline,
+  CloseOutline,
+  CreateOutline,
+  EllipsisVerticalOutline,
+  EyeOutline,
+  GridOutline,
+  ListOutline,
+  PauseOutline,
+  PlayOutline,
+  RefreshOutline,
+  SearchOutline,
+  TimeOutline,
+  TrashOutline
+} from '@vicons/ionicons5';
 import { ProjectModal } from './components';
 import type { ProjectDetail, ProjectManagementStatistics } from './types';
 import {
