@@ -2672,6 +2672,17 @@ const dynamicConstantRoutes: ElegantRoute[] = [
         }
       },
       {
+        name: 'project_config',
+        path: 'config',
+        component: 'view.project_config',
+        meta: {
+          title: '项目配置',
+          i18nKey: 'route.project_config',
+          icon: 'i-ant-design/setting-outlined',
+          keepAlive: true
+        }
+      },
+      {
         name: 'project_management',
         path: 'management',
         component: 'view.project_management_index',

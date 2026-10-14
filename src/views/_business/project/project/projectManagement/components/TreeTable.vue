@@ -14,7 +14,8 @@ import { useRouter } from 'vue-router';
 import { NDataTable, NEmpty, NIcon, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns, TreeTableRow } from 'naive-ui';
 import { getGanttTable } from '../api';
-import type { type ProjectStatus, TableGanttRow, getStatusText } from '../types';
+import type { ProjectStatus, TableGanttRow } from '../types';
+import { getStatusText } from '../types';
 
 interface Props {
   /** 甘特图表格模型ID */

@@ -603,6 +603,7 @@ const local: App.I18n.Schema = {
     project_calendar: 'Calendar',
     project_workspace: 'Workspace',
     project_list: 'Project List',
+    project_config: 'Project Config',
     project_management: 'Project Mgmt',
     project_management_detail: 'Project Detail',
     project_management_task: 'Project Tasks',

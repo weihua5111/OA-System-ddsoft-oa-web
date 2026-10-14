@@ -211,6 +211,6 @@ watch(
 <style scoped>
 .hint {
   font-size: 12px;
-  color: var(--text-color-3);
+  color: var(--text-3);
 }
 </style>

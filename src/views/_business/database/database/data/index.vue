@@ -14,7 +14,7 @@
  * 判定规则与 SQL 生成在 {@link ../utils/rowEditor}（均有单测）。</p>
  */
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { NAlert, NButton, NSelect, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
+import { NAlert, NButton, NEmpty, NIcon, NSelect, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import {
   DB_PERM,
   assertSafeSqlIdentifier,
@@ -348,40 +348,68 @@ onMounted(() => {
 
     <!-- 主体：左树 + 右表 -->
     <div class="main">
-      <div class="left-panel">
-        <ObjectTree :connection-id="selectedConnectionId" :on-select="onObjectSelect" />
+      <!--
+        🔴 走事件而不是 :on-select prop：ObjectTree 原来两套入口并存，
+        SQL 页面用 @select（组件根本没 emit，监听是死的）、数据页用 prop，
+        结果 SQL 页点表毫无反应却没人发现。现在统一为 emit('select')。
+        左侧栏也用与 SQL 页同一套卡片，两个页面并排看才不会一半有边框一半没有。
+      -->
+      <div class="left-panel card">
+        <ObjectTree :connection-id="selectedConnectionId" @select="onObjectSelect" />
       </div>
 
-      <div class="right-panel">
-        <NSpin :show="loading">
-          <ResultTruncatedAlert
-            :truncated="truncated"
-            :shown-rows="rows?.rows?.length || 0"
-            :truncated-rows="truncatedRowsCount"
-            :loading="loading"
-          />
+      <div class="right-panel card">
+        <!-- 🔴 未选表时给出明确引导：空白表格让人分不清是「没数据」还是「没选表」 -->
+        <div v-if="!selectedTable" class="empty-state">
+          <NEmpty description="请从左侧选择一张表" size="large">
+            <template #extra>
+              <span class="empty-hint">展开数据库 → 表分组 → 点击表名即可浏览数据</span>
+            </template>
+          </NEmpty>
+        </div>
 
-          <EditableDataTable
-            :data="rows"
-            :loading="loading"
-            :pk-columns="pkColumns"
-            :edited-cells="editedCells"
-            :deleted-rows="deletedRows"
-            :can-edit="canEdit && hasPk"
-            @cell-change="onCellChange"
-            @cell-invalid="onCellInvalid"
-            @row-delete="onRowDelete"
-            @row-restore="(i: number) => editor.restoreRow(i)"
-          />
+        <template v-else>
+          <NSpin :show="loading">
+            <ResultTruncatedAlert
+              :truncated="truncated"
+              :shown-rows="rows?.rows?.length || 0"
+              :truncated-rows="truncatedRowsCount"
+              :loading="loading"
+            />
 
-          <div v-if="rows?.rows?.length" class="pager">
-            <NButton size="small" :disabled="pagination.page <= 1" @click="onPageChange(pagination.page - 1)">
-              上一页
-            </NButton>
-            <span class="page-info">第 {{ pagination.page }} 页</span>
-            <NButton size="small" @click="onPageChange(pagination.page + 1)">下一页</NButton>
-          </div>
-        </NSpin>
+            <EditableDataTable
+              :data="rows"
+              :loading="loading"
+              :pk-columns="pkColumns"
+              :edited-cells="editedCells"
+              :deleted-rows="deletedRows"
+              :can-edit="canEdit && hasPk"
+              @cell-change="onCellChange"
+              @cell-invalid="onCellInvalid"
+              @row-delete="onRowDelete"
+              @row-restore="(i: number) => editor.restoreRow(i)"
+            />
+
+            <div v-if="rows?.rows?.length" class="pager">
+              <NButton
+                size="small"
+                quaternary
+                :disabled="pagination.page <= 1"
+                @click="onPageChange(pagination.page - 1)"
+              >
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-chevron-left" /></NIcon>
+                </template>
+              </NButton>
+              <span class="page-info">第 {{ pagination.page }} 页 · 本页 {{ rows.rows.length }} 行</span>
+              <NButton size="small" quaternary @click="onPageChange(pagination.page + 1)">
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-chevron-right" /></NIcon>
+                </template>
+              </NButton>
+            </div>
+          </NSpin>
+        </template>
       </div>
     </div>
 
@@ -411,13 +439,18 @@ onMounted(() => {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 12px;
-  border-bottom: 1px solid var(--border-color);
+  padding: 10px 14px;
+  background: var(--surface-bg-color);
+  border: 1px solid color-mix(in srgb, var(--line-color) 75%, transparent);
+  border-radius: 8px;
+  box-shadow: var(--shadow-1);
 }
 
 .title {
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: var(--text-1);
 }
 
 .notice {
@@ -434,11 +467,22 @@ onMounted(() => {
   min-height: 0;
 }
 
+/** 与 SQL 页保持同一套卡片语言：圆角 8 + 1px 发丝描边 + 极浅投影 */
+.card {
+  background: var(--surface-bg-color);
+  border: 1px solid color-mix(in srgb, var(--line-color) 75%, transparent);
+  border-radius: 8px;
+  box-shadow: var(--shadow-1);
+}
+
+/* 左侧栏与 SQL 页同宽同语言（280px + 同一套卡片），换页面时树不会左右跳 */
 .left-panel {
-  width: 260px;
+  width: 280px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
+  padding: 10px 12px;
+  min-height: 0;
 }
 
 .right-panel {
@@ -447,18 +491,36 @@ onMounted(() => {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  padding: 12px;
+  overflow: auto;
+}
+
+.empty-state {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+}
+
+.empty-hint {
+  font-size: 12px;
+  color: var(--text-3);
 }
 
 .pager {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding-top: 10px;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-color);
+  margin-top: 12px;
 }
 
 .page-info {
-  font-size: 13px;
-  color: var(--text-color-2);
+  font-size: 12px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
 }
 </style>

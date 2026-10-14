@@ -77,6 +77,16 @@ const router = useRouter();
 const message = useMessage();
 const { hasAuth } = useAuth();
 
+/**
+ * 连接列表与当前连接
+ *
+ * <p>刻意放在多标签管理之前声明：{@link newTab} 要把「建标签时选中了哪条连接」
+ * 写进标签，声明在后会让 lint 报 {@code no-use-before-define}，
+ * 而这种「看起来能跑」的顺序依赖正是最容易在重构时踩空的地方。</p>
+ */
+const connectionList = ref<DatabaseConnection[]>([]);
+const selectedConnectionId = ref<string | null>(null);
+
 /** 多标签查询窗口 */
 interface QueryTab {
   id: string;
@@ -117,10 +127,10 @@ function closeTab(id: string) {
 }
 
 function renameTab(payload: { id: string; name: string }) {
-  const t = tabs.value.find(t => t.id === payload.id);
-  if (t) {
-    t.name = payload.name;
-    t.dirty = false;
+  const target = tabs.value.find(tab => tab.id === payload.id);
+  if (target) {
+    target.name = payload.name;
+    target.dirty = false;
   }
 }
 
@@ -151,11 +161,8 @@ const activeSql = computed({
 });
 
 /** 加载状态 */
+/** 执行中 */
 const executing = ref(false);
-
-/** 连接列表 */
-const connectionList = ref<DatabaseConnection[]>([]);
-const selectedConnectionId = ref<string | null>(null);
 
 const selectedConnection = computed(() => connectionList.value.find(c => c.id === selectedConnectionId.value));
 
@@ -707,50 +714,53 @@ onMounted(() => {
     </div>
 
     <div class="main-content">
-      <!-- 左侧对象树 -->
+      <!-- 左侧对象树：标题与刷新由 ObjectTree 自己出，页面只放页面级动作 -->
       <div class="side-panel left-panel card">
-        <div class="panel-header">
-          <span class="panel-title">对象</span>
-          <NSpace :size="4">
-            <NButton
-              v-if="canDesignTable"
-              text
-              size="small"
-              :disabled="!selectedConnectionId"
-              title="新建表"
-              @click="handleNewTable"
-            >
-              <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
-            </NButton>
-          </NSpace>
-        </div>
         <ObjectTree
           ref="objectTreeRef"
           :connection-id="selectedConnectionId"
           @select="onObjectSelect"
           @refresh="loadTables"
           @view-ddl="onViewDdl"
-        />
+        >
+          <template #action>
+            <NButton
+              v-if="canDesignTable"
+              size="tiny"
+              quaternary
+              :disabled="!selectedConnectionId"
+              aria-label="新建表"
+              title="新建表"
+              @click="handleNewTable"
+            >
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
+              </template>
+            </NButton>
+          </template>
+        </ObjectTree>
       </div>
 
       <!-- 中间区域 -->
       <div class="center-panel">
         <!-- SQL 编辑器（带多标签） -->
         <div class="editor-section card">
-          <!-- 标签页和工具栏在同一行 -->
-          <div class="editor-tab-toolbar-row">
-            <QueryTabs
-              v-model="activeTabId"
-              :tabs="tabs"
-              @new-tab="newTab"
-              @close-tab="closeTab"
-              @rename-tab="renameTab"
-              @clone-tab="cloneTab"
-            />
-            <SqlEditor v-model="activeSql" :toolbar-visible="true" @execute="executeSql" @insert="insertTemplate" />
-          </div>
-          <!-- 编辑器内容（不含工具栏） -->
-          <SqlEditor v-model="activeSql" :toolbar-visible="false" @execute="executeSql" />
+          <!--
+            🔴 20261014：原本这里塞了**两个** SqlEditor —— 第一个只为借用它的工具栏，
+            再用 display: none !important 把 .editor-content / .editor-status 抹掉、
+            强行把高度压到 36px，跟标签栏拼在一行。代价是同一个 activeSql 上挂了两个
+            CodeMirror 实例，靠 v-model 互相回写，且工具栏与编辑器分属两个组件，
+            样式只能靠 !important 互相盖。现在只保留一个完整实例，标签栏独占一行。
+          -->
+          <QueryTabs
+            v-model="activeTabId"
+            :tabs="tabs"
+            @new-tab="newTab"
+            @close-tab="closeTab"
+            @rename-tab="renameTab"
+            @clone-tab="cloneTab"
+          />
+          <SqlEditor v-model="activeSql" :toolbar-visible="true" @execute="executeSql" @insert="insertTemplate" />
         </div>
 
         <!-- 结果区域 -->
@@ -946,26 +956,21 @@ onMounted(() => {
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  background: var(--body-color);
+  background: var(--fill-2);
 }
 
 /** 通用卡片样式 */
 .card {
-  background: rgb(var(--container-bg-color));
+  background: var(--surface-bg-color);
   border-radius: 8px;
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.04),
-    0 1px 2px rgba(0, 0, 0, 0.06);
-  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-1);
+  border: 1px solid color-mix(in srgb, var(--line-color) 75%, transparent);
 }
 
 .toolbar {
   margin: 12px 12px 0 12px;
-  padding: 12px 16px;
+  padding: 10px 14px;
   flex-shrink: 0;
-}
-.toolbar.card {
-  /* 顶部也用卡片样式 */
 }
 
 .main-content {
@@ -978,29 +983,42 @@ onMounted(() => {
 }
 
 .side-panel {
-  width: 260px;
+  /* 与数据浏览页的左侧栏同宽：两个页面来回切时树不左右跳 */
+  width: 280px;
   flex-shrink: 0;
-  padding: 8px;
+  /* 与数据浏览页同一组内边距，两个页面切换时树的位置不动 */
+  padding: 10px 12px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-}
-.side-panel.card {
-  /* 白底卡片 */
 }
 
 .panel-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  gap: 8px;
+  margin-bottom: 10px;
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid color-mix(in srgb, var(--line-color) 60%, transparent);
 }
 
+/* 与 ObjectTree 的 .tree-title 同一套语言：小竖条 + 600 字重 */
 .panel-title {
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
   font-size: 13px;
+  color: var(--text-1);
+}
+
+.panel-title::before {
+  content: '';
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--n-primary-color);
 }
 
 .center-panel {
@@ -1018,33 +1036,10 @@ onMounted(() => {
   flex-shrink: 0;
   overflow: hidden;
 }
-.editor-section.card {
-  /* 白底卡片 */
-}
 
-.editor-tab-toolbar-row {
-  display: flex;
-  align-items: stretch;
-  flex-shrink: 0;
-  overflow: hidden;
-  border-bottom: 1px solid var(--border-color);
-}
-
-/* 工具栏行中的 SqlEditor 只显示工具栏，不显示 textarea 和状态栏 */
-.editor-tab-toolbar-row :deep(.editor-content),
-.editor-tab-toolbar-row :deep(.editor-status) {
-  display: none !important;
-}
-
-/* 工具栏行中的 SqlEditor 高度与 QueryTabs 对齐 */
-.editor-tab-toolbar-row > :deep(.sql-editor) {
-  height: 36px;
-}
-
-/* 工具栏行中工具栏去掉底部边框 */
-.editor-tab-toolbar-row :deep(.editor-toolbar) {
-  height: 36px;
-  border-bottom: none;
+/* 编辑器区与结果区之间留呼吸；卡片内部不再各画一遍边框 */
+.editor-section :deep(.editor-toolbar) {
+  border-bottom: 1px solid var(--line-color);
 }
 
 .result-section {
@@ -1055,10 +1050,6 @@ onMounted(() => {
   padding: 12px;
   min-height: 0;
 }
-.result-section.card {
-  /* 白底卡片 */
-}
-
 .execution-info {
   display: flex;
   align-items: center;
@@ -1073,15 +1064,19 @@ onMounted(() => {
 }
 
 .history-item {
-  padding: 6px 8px;
-  background: var(--hover-color);
-  border-radius: 4px;
+  padding: 7px 9px;
+  background: var(--hover-bg-color);
+  border: 1px solid transparent;
+  border-radius: 6px;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .history-item:hover {
-  background: var(--active-color);
+  background: var(--active-bg-color);
+  border-color: var(--line-color);
 }
 
 .history-sql {

@@ -152,7 +152,10 @@ const pagination = reactive({
 });
 
 // 数据
-const loadData = ref<ProcessRecord[]>([]);
+// 注意：这里原本叫 loadData，与下面的加载函数 loadData() 同名冲突（JS 中函数声明提升后
+// 会与 const 重复声明报错）。它实际只作为 loadData() 内部的中间容器，模板消费的是 displayData，
+// 故改名 instList 语义更准确，也彻底消除同名歧义。
+const instList = ref<ProcessRecord[]>([]);
 const displayData = ref<ProcessRecord[]>([]);
 
 // 渲染优化状态
@@ -404,15 +407,15 @@ async function loadData() {
     } as any);
 
     if (res && res.data) {
-      loadData.value = res.data.list || [];
+      instList.value = res.data.list || [];
       total.value = res.data.total || 0;
       pagination.page = res.data.pageNum || qparams.pageNo;
       pagination.pageSize = res.data.pageSize || qparams.pageSize;
     } else if (res && Array.isArray(res)) {
-      loadData.value = res as unknown as ProcessRecord[];
-      total.value = loadData.value.length;
+      instList.value = res as unknown as ProcessRecord[];
+      total.value = instList.value.length;
     } else {
-      loadData.value = [];
+      instList.value = [];
       total.value = 0;
     }
 
@@ -421,7 +424,7 @@ async function loadData() {
     emit('dataLoaded');
   } catch (error) {
     console.error('加载数据失败:', error);
-    loadData.value = [];
+    instList.value = [];
     total.value = 0;
     beginIncrementalRender();
     isFirstLoad.value = false;
@@ -448,7 +451,7 @@ function resetTableRenderState() {
 function beginIncrementalRender() {
   clearRenderTimer();
 
-  if (!loadData.value.length) {
+  if (!instList.value.length) {
     showSkeleton.value = false;
     tableVisible.value = true;
     tableReady.value = true;
@@ -456,7 +459,7 @@ function beginIncrementalRender() {
     return;
   }
 
-  const rows = [...loadData.value];
+  const rows = [...instList.value];
   const maxRows = Math.min(maxRenderRows, rows.length);
 
   if (!isFirstLoad.value) {

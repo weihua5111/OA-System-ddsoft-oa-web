@@ -76,19 +76,19 @@ function formatDate(dateStr?: string): string {
         </div>
 
         <div class="comment-content" v-html="data.comment"></div>
-      </template>
 
-      <!-- 递归子评论 -->
-      <div v-if="data.children && data.children.length > 0" class="children-list">
-        <CommentChildren
-          v-for="child in data.children"
-          :key="child.id"
-          :data="child"
-          :parent="data"
-          @reply="c => emit('reply', c)"
-          @like="c => emit('like', c)"
-        />
-      </div>
+        <!-- 递归子评论（必须放在 #default 插槽内，否则 NThing 已有具名默认插槽时会丢弃这些子节点） -->
+        <div v-if="data.children && data.children.length > 0" class="children-list">
+          <CommentChildren
+            v-for="child in data.children"
+            :key="child.id"
+            :data="child"
+            :parent="data"
+            @reply="c => emit('reply', c)"
+            @like="c => emit('like', c)"
+          />
+        </div>
+      </template>
     </NThing>
   </div>
 </template>

@@ -541,18 +541,18 @@ watch(
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: var(--text-color-2);
+  color: var(--text-2);
 }
 
 .file-hint {
   font-size: 12px;
-  color: var(--text-color-3);
+  color: var(--text-3);
 }
 
 .sql-preview-label {
   font-size: 12px;
   font-weight: 500;
-  color: var(--text-color-2);
+  color: var(--text-2);
 }
 
 .sql-preview {
@@ -560,8 +560,8 @@ watch(
   padding: 10px;
   max-height: 180px;
   overflow: auto;
-  background: var(--hover-color);
-  border: 1px solid var(--border-color);
+  background: var(--hover-bg-color);
+  border: 1px solid var(--line-color);
   border-radius: 4px;
   font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
   font-size: 12px;

@@ -160,6 +160,14 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'workflow_admin_form-table-manager': () => import('@/views/_business/workflow/workflow/admin/FormTableManager.vue'),
 
   // === Project module (wrong naming in dynamicConstantRoutes) ===
+  // 🔴 20261014-chenweihua：`project_index` 的 component 写的是 `view.project`，
+  //   而 views 映射里**没有 `project` 这个 key**（elegant-router 生成的是 `project_project`）。
+  //   transform.ts 的 getViewName() 找不到就 throw，safeTransformRoute 捕获后 `return []`
+  //   ⇒ **父路由 `/project` 整条被丢弃**，连带它 45 个子路由（/project/management、kanban、
+  //   workspace、index 全部）在路由表里消失 ⇒ 应用内点击与直接访问一律 404。
+  //   这里补上 `project` 别名，指向同一份 index.vue；不改 routes/index.ts 的写法，
+  //   避免动到 elegant 生成物的一致性。
+  project: () => import('@/views/_business/project/project/index.vue'),
   project_kanban: () => import('@/views/_business/project/project/kanban/index.vue'),
   project_gantt: () => import('@/views/_business/project/project/gantt/index.vue'),
   project_calendar: () => import('@/views/_business/project/project/calendar/index.vue'),
@@ -168,6 +176,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   project_management_index: () => import('@/views/_business/project/project/projectManagement/index.vue'),
   project_management_detail: () => import('@/views/_business/project/project/projectManagement/index.vue'),
   project_management_task: () => import('@/views/_business/project/project/projectManagement/index.vue'),
+  // 项目配置页：绑定表单/表格/流程。独立视图，与项目管理 index 不是同一个页面。
+  project_config: () => import('@/views/_business/project/project/projectManagement/ProjectConfigPage.vue'),
   project_detail: () => import('@/views/_business/project/project/detail/index.vue'),
   bi_index: () => import('@/views/_business/bi/bi/index.vue'),
   project_members: () => import('@/views/_business/project/project/workspace/index.vue'),

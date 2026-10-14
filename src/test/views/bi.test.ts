@@ -11,9 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Import after mocks
 import {
-  exportReportData,
+  exportBIReport,
   fetchBIDashboardData,
-  fetchExportConfig,
   fetchOverviewData,
   fetchProjectCategoryStats,
   fetchProjectProgressStats,
@@ -23,7 +22,7 @@ import {
   fetchTaskPriorityStats,
   fetchTaskStatusStats,
   fetchTaskTrendData
-} from '@/service/api/bi';
+} from '@/service/api/modules/bi';
 import type {
   BIDashboardData,
   DateRangePreset,
@@ -40,7 +39,7 @@ import type {
 } from '@/types/api/bi';
 
 // Mock API
-vi.mock('@/service/api/bi', () => ({
+vi.mock('@/service/api/modules/bi', () => ({
   fetchOverviewData: vi.fn(),
   fetchBIDashboardData: vi.fn(),
   fetchProjectStatusStats: vi.fn(),
@@ -51,11 +50,10 @@ vi.mock('@/service/api/bi', () => ({
   fetchTaskPriorityStats: vi.fn(),
   fetchTaskTrendData: vi.fn(),
   fetchTaskMemberStats: vi.fn(),
-  fetchTaskDistributionStats: vi.fn(),
   fetchTeamEfficiencyStats: vi.fn(),
   fetchTeamWorkloadStats: vi.fn(),
-  exportReportData: vi.fn(),
-  fetchExportConfig: vi.fn()
+  exportBIReport: vi.fn(),
+  exportBIReportPdf: vi.fn()
 }));
 
 vi.mock('@/service/request', () => ({
@@ -384,8 +382,8 @@ describe('BI统计模块 - 数据请求与响应测试', () => {
     expect(fetchTaskMemberStats).toHaveBeenCalledWith(params);
   });
 
-  it('exportReportData 应该正确提交导出请求', async () => {
-    (exportReportData as ReturnType<typeof vi.fn>).mockResolvedValue({
+  it('exportBIReport 应该正确提交导出请求', async () => {
+    (exportBIReport as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
       msg: '导出成功'
     });
@@ -397,17 +395,17 @@ describe('BI统计模块 - 数据请求与响应测试', () => {
       dateRange: ['2024-01-01', '2024-01-31']
     };
 
-    const result = await exportReportData(options);
+    const result = await exportBIReport(options);
     expect(result.code).toBe(200);
   });
 
-  it('fetchExportConfig 应该正确获取导出配置', async () => {
-    (fetchExportConfig as ReturnType<typeof vi.fn>).mockResolvedValue({
+  it('fetchOverviewData 应该正确获取概览数据', async () => {
+    (fetchOverviewData as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
       data: mockExportConfig
     });
 
-    const result = await fetchExportConfig();
+    const result = await fetchOverviewData();
     expect(result.data.columns).toHaveLength(2);
     expect(result.data.formats).toHaveLength(3);
   });

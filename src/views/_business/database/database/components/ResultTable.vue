@@ -11,7 +11,7 @@
  * 3. 列宽按列名长度估算，避免每列都挤成 120px 导致横向滚动条长到没法用。
  */
 import { computed, h, ref } from 'vue';
-import { NButton, NCard, NDataTable, NEmpty, NInput, NPagination, NSpace, NSpin, NTag } from 'naive-ui';
+import { NButton, NCard, NDataTable, NEmpty, NInput, NPagination, NSpin, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { SqlResultData } from '../types';
 import { analyzePage, resolvePageCount } from '../utils/resultPaging';
@@ -331,7 +331,7 @@ const rowCountLabel = computed(() => {
   display: flex;
   justify-content: flex-end;
   padding-top: 10px;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--line-color);
   margin-top: 8px;
 }
 

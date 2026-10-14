@@ -406,13 +406,13 @@ defineExpose({
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--card-color);
+  background: var(--surface-bg-color);
 }
 
 .editor-toolbar {
   padding: 8px 12px;
-  background: var(--card-color);
-  border-bottom: 1px solid var(--border-color);
+  background: var(--surface-bg-color);
+  border-bottom: 1px solid var(--line-color);
 }
 
 .editor-content {
@@ -427,21 +427,21 @@ defineExpose({
   align-items: center;
   gap: 16px;
   padding: 6px 12px;
-  background: var(--card-color);
-  border-top: 1px solid var(--border-color);
+  background: var(--surface-bg-color);
+  border-top: 1px solid var(--line-color);
   font-size: 12px;
-  color: var(--text-color-3);
+  color: var(--text-3);
 }
 
 .status-info {
   padding: 2px 8px;
-  background: var(--base-color);
+  background: var(--surface-bg-color);
   border-radius: 3px;
 }
 
 .status-tip {
   margin-left: auto;
-  color: var(--text-color-2);
+  color: var(--text-2);
 }
 
 .template-list {
@@ -458,6 +458,6 @@ defineExpose({
 }
 
 .template-item:hover {
-  background: var(--hover-color);
+  background: var(--hover-bg-color);
 }
 </style>

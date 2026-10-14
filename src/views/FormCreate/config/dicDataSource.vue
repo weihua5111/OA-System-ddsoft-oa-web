@@ -253,7 +253,7 @@ defineExpose({
       <ElTabPane label="excel数据来源" name="excelData">
         <ElCollapse v-model="activeNames">
           <template v-for="(es, index) in excelDSOptions" :key="index">
-            <ElCollapseItem :key="index" :title="'excel数据来源' + toZhDigit(index + 1)" :name="index">
+            <ElCollapseItem :title="'excel数据来源' + toZhDigit(index + 1)" :name="index">
               <ElButton
                 type="danger"
                 icon="el-icon-delete"

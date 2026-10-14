@@ -13,6 +13,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { NButton, NDatePicker, NGi, NGrid, NIcon, NSelect, NSpin, useMessage } from 'naive-ui';
 import dayjs from 'dayjs';
+import { RefreshOutline } from '@vicons/ionicons5';
 import {
   fetchBIDashboardData,
   fetchProjectCategoryStats,

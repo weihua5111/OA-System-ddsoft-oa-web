@@ -146,7 +146,7 @@ async function handleExport() {
 
 .label {
   font-size: 13px;
-  color: var(--text-color-2);
+  color: var(--text-2);
 }
 
 .limit-hint {

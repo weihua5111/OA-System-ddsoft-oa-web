@@ -297,7 +297,7 @@ const pageRows = computed(() => props.data?.rows || []);
 }
 
 .null-text {
-  color: var(--text-color-3);
+  color: var(--text-3);
   font-style: italic;
 }
 

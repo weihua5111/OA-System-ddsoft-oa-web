@@ -268,28 +268,28 @@ onMounted(() => {
                   {{ file.fileName }}
                 </a>
               </div>
-            </template>
 
-            <!-- 回复列表 -->
-            <div v-if="comment.children && comment.children.length > 0" class="reply-list">
-              <CommentChildren
-                v-for="reply in comment.children"
-                :key="reply.id"
-                :data="reply"
-                :parent="comment"
-                @reply="showReplyInput"
-                @like="handleLike"
-              />
-            </div>
-
-            <!-- 回复输入框 -->
-            <div v-if="currentReplyId === comment.id" class="reply-input">
-              <NInput v-model:value="replyText" type="textarea" placeholder="输入回复..." :rows="2" />
-              <div class="reply-actions">
-                <NButton size="small" @click="cancelReply">取消</NButton>
-                <NButton type="primary" size="small" @click="handleSubmitReply">回复</NButton>
+              <!-- 回复列表（必须放在 #default 插槽内，否则 NThing 已有具名默认插槽时会丢弃这些子节点） -->
+              <div v-if="comment.children && comment.children.length > 0" class="reply-list">
+                <CommentChildren
+                  v-for="reply in comment.children"
+                  :key="reply.id"
+                  :data="reply"
+                  :parent="comment"
+                  @reply="showReplyInput"
+                  @like="handleLike"
+                />
               </div>
-            </div>
+
+              <!-- 回复输入框 -->
+              <div v-if="currentReplyId === comment.id" class="reply-input">
+                <NInput v-model:value="replyText" type="textarea" placeholder="输入回复..." :rows="2" />
+                <div class="reply-actions">
+                  <NButton size="small" @click="cancelReply">取消</NButton>
+                  <NButton type="primary" size="small" @click="handleSubmitReply">回复</NButton>
+                </div>
+              </div>
+            </template>
           </NThing>
         </div>
       </div>

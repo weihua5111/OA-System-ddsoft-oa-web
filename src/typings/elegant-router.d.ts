@@ -215,7 +215,7 @@ declare module "@elegant-router/types" {
     "library": "/library";
     "library_library": "/library/library";
     "library_library_ebook": "/library/library/ebook";
-    "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat|sso-pwd-login|fallback|system|default|feishu|modern|darktech|minimal|gradient)?";
+    "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
     "market": "/market";
     "market_market": "/market/market";
     "market_market_forum": "/market/market/forum";
