@@ -46,6 +46,9 @@ import { fetchLoadFormData } from '@/service/api/workflow';
 // FormCreateRenderer 用 form-create 运行时渲染，与设计器预览页 100% 一致
 import { getAuthorization } from '@/service/request/shared';
 import { useAuthStore } from '@/store/modules/auth';
+// 20261014-chenweihua：加载轨迹要回答「发包那一刻内存里到底有没有令牌」，
+// getSessionToken 是令牌的唯一读取口（同步、零成本），比 getAuthorization 少一次拼接。
+import { getSessionToken } from '@/utils/auth/tokenStore';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { getLoginUser } from '@/utils/sso';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
@@ -139,7 +142,10 @@ const emit = defineEmits<{
   // 20260801-新增：相关数据删除请求 → detail.vue 调 removeRelevantData
   'remove-relevant-data': [index: number];
   // 20260801-调试面板：上报加载请求/响应给 detail.vue
-  'diag-load': [payload: { req: Record<string, any>; res: Record<string, any> }];
+  // 20261014-chenweihua：新增可选 trace —— 记录本次加载的时序轨迹（发包前有无令牌、
+  // 实际生效的 instId/stepId、各阶段耗时、失败归类），专门用于回答「401 是冷启动没令牌
+  // 还是令牌被后端拒」。可选是刻意的：异常路径可能还没有完整轨迹。
+  'diag-load': [payload: { req: Record<string, any>; res: Record<string, any>; trace?: Record<string, any> }];
 }>();
 
 defineOptions({ name: 'WorkflowFormBody' });
@@ -527,6 +533,186 @@ const draftFormData = computed<Record<string, any>>(() => {
  *   - 加 5 秒超时，防止后端 hang 死永远卡 loading
  *   - 加 inFlight 标记，避免重复调用
  */
+/**
+ * 20261014-chenweihua：把 load 失败的原始异常归类成一个可读短标签，供调试面板显示。
+ *
+ * 抽成模块级函数的两个理由：
+ *   1. 原来的三元嵌套被 no-nested-ternary 拦下，拆成顺序 if 更直白；
+ *   2. loadBizFormData 那个 async 箭头函数本身已经贴着复杂度上限，再往里面加分支
+ *      必然超限（本次实测就超了），判定逻辑外移是唯一不增量复杂度的做法。
+ *
+ * 判定顺序刻意如此：先认超时 —— 自定义的「物理业务表加载超时(5s)」文案来自
+ * Promise.race 的分支，它天然没有 response，若不先判会被归进 network/other。
+ */
+function classifyLoadFailure(rawMessage: unknown, status: number | undefined): string {
+  if (rawMessage === '物理业务表加载超时(5s)') return 'timeout(5s)';
+  if (status) return `http-${status}`;
+
+  return 'network/other';
+}
+
+/**
+ * 20261014-chenweihua：解析「本次该读哪个步骤的数据」。
+ *
+ * 规则：共享模式（shareStepId 有值）优先读源步骤，否则读当前步骤；都空 → 返回 undefined，
+ * 由后端 fallback 到 'legacy'（老物理表唯一约束用的就是 'legacy'）。
+ *
+ * 抽成独立函数是为了降 loadBizFormData 的圈复杂度：判空 + trim 的两层分支本身就有 6 个
+ * 决策点，塞在已经很长的主流程里会一并把该函数顶到复杂度上限（实测 41/20）。
+ */
+function resolveEffectiveStepId(cfg: any): string | undefined {
+  const candidates = [cfg?.shareStepId, cfg?.currentStepId];
+  for (const candidate of candidates) {
+    // 不用 continue（本仓 no-continue 规则拦它）：显式判空后直接取值，语义更直白
+    if (candidate !== undefined && candidate !== null) {
+      const trimmed = String(candidate).trim();
+      if (trimmed !== '') return trimmed;
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * 20261014-chenweihua：把令牌状态压成面板上一行可读文案。
+ * 两个 trace 构造器都要用同一个口径，所以单独抽出来，避免出现「成功写长度、失败写有/无」这种不一致。
+ */
+function describeTokenAtSend(token: string | null | undefined): string {
+  return token ? `有（长度 ${token.length}）` : '无';
+}
+
+/** 20261014-chenweihua：加载轨迹的初始化快照（发包前的可判定依据），成功/失败两条路径共用。 */
+interface LoadTraceSeed {
+  instId: string | undefined;
+  stepId: string | undefined;
+  usedFallbackStepId: boolean;
+  formVersion: number | undefined;
+  tokenAtSend: string | null | undefined;
+  traceStart: number;
+  steps: string[];
+}
+
+/**
+ * 20261014-chenweihua：构造轨迹的公共头部。
+ *
+ * 抽出来的直接原因是复杂度：这段「起表 + 记录发包前有无令牌 + 兜底提示」本身就有 3 个分支，
+ * 而它同时服务于成功和失败两条路径，写在 async 箭头里会被算两遍，实测把那个函数顶到 31/20。
+ * 外移后分支只在本函数里算一次，主流程只剩一条直线。
+ */
+function seedLoadTrace(ctx: {
+  cfg: any;
+  instId: string | undefined;
+  stepId: string | undefined;
+  usedFallbackStepId: boolean;
+  formVersion: number | undefined;
+}): LoadTraceSeed {
+  const traceStart = performance.now();
+  const steps: string[] = [`${new Date().toISOString()} 发起 load`];
+  const tokenAtSend = getSessionToken();
+  // 发包前内存里有没有令牌，决定了 401 的两种截然不同的成因方向，所以第一件事就把它记下来
+  const noTokenTip = '发包前内存无令牌（冷启动裸发 ⇒ 若 401 属前端时序问题）';
+  steps.push(tokenAtSend ? '发包前内存已有令牌' : noTokenTip);
+  if (ctx.usedFallbackStepId) {
+    steps.push("stepId 缺失，本次按 'legacy' 兜底查询");
+  }
+
+  return {
+    instId: ctx.instId,
+    stepId: ctx.stepId,
+    usedFallbackStepId: ctx.usedFallbackStepId,
+    formVersion: ctx.formVersion,
+    tokenAtSend,
+    traceStart,
+    steps
+  };
+}
+
+/**
+ * 20261014-chenweihua：构造「加载成功」的上报体（面板 req/res/trace 三块）。
+ * 成功路径没有分支，纯粹的字段拼装。
+ */
+function buildLoadSuccessReport(
+  seed: LoadTraceSeed,
+  meta: { realFormId: any; version: number | undefined; res: Record<string, any> }
+): { req: Record<string, any>; res: Record<string, any>; trace: Record<string, any> } {
+  const { res } = meta;
+  const fieldCount = Object.keys(res).length;
+  seed.steps.push(`响应成功，返回 ${fieldCount} 个字段，耗时 ${Math.round(performance.now() - seed.traceStart)}ms`);
+
+  return {
+    req: {
+      url: '/workflow/formdata/load',
+      formKey: `fd_${meta.realFormId}`,
+      formVersion: meta.version,
+      instId: seed.instId,
+      stepId: seed.stepId ?? null,
+      usedFallback: seed.usedFallbackStepId
+    },
+    res: {
+      raw: res,
+      fieldCount,
+      fields: Object.keys(res),
+      responseKeys: Object.keys(res).join(',')
+    },
+    trace: {
+      instId: seed.instId,
+      stepId: seed.stepId ?? null,
+      usedFallbackStepId: seed.usedFallbackStepId,
+      formVersion: seed.formVersion,
+      tokenAtSend: describeTokenAtSend(seed.tokenAtSend),
+      outcome: 'success',
+      elapsedMs: Math.round(performance.now() - seed.traceStart),
+      steps: seed.steps
+    }
+  };
+}
+
+/**
+ * 20261014-chenweihua：构造「加载失败」的上报体，并对 401 直接给出判定结论。
+ *
+ * 401 的两种成因方向完全不同，结论写进 steps 后面板上就能直接读，省掉人工再推一遍：
+ *   ① 发包时内存无令牌 → 冷启动裸发，属前端时序（本仓 ensureTokenBeforeSend 已兜底）
+ *   ② 令牌已��却被拒 → 令牌过期/被轮换，或该接口要求额外权限
+ */
+function buildLoadFailReport(
+  seed: LoadTraceSeed,
+  error: unknown
+): { req: Record<string, any>; res: Record<string, any>; trace: Record<string, any> } {
+  const errInfo = error as any;
+  const status: number | undefined = errInfo?.response?.status;
+  const backendMsg: string = errInfo?.response?.data?.msg || errInfo?.response?.data?.message || '';
+  const kind = classifyLoadFailure(errInfo?.message, status);
+  const elapsedMs = Math.round(performance.now() - seed.traceStart);
+  seed.steps.push(`失败于 ${kind}，耗时 ${elapsedMs}ms${backendMsg ? `，后端消息：${backendMsg}` : ''}`);
+  if (status === 401) {
+    seed.steps.push(
+      seed.tokenAtSend
+        ? '→ 判定：令牌已带但被后端拒；查令牌是否过期/被轮换，或该接口是否要求额外权限'
+        : '→ 判定：冷启动裸发（发包时内存无令牌）���属前端时序问题，非会话失效'
+    );
+  }
+
+  return {
+    req: { url: '/workflow/formdata/load', error: 'load-exception' },
+    res: {
+      raw: null,
+      error: errInfo?.message || String(error),
+      httpStatus: status ?? null,
+      backendMsg: backendMsg || null
+    },
+    trace: {
+      instId: seed.instId,
+      stepId: seed.stepId ?? null,
+      usedFallbackStepId: seed.usedFallbackStepId,
+      formVersion: seed.formVersion,
+      tokenAtSend: describeTokenAtSend(seed.tokenAtSend),
+      outcome: kind,
+      elapsedMs,
+      steps: seed.steps
+    }
+  };
+}
+
 const bizFormData = ref<Record<string, any>>({});
 const bizFormLoaded = ref(false);
 // Map 记录每个 instId 是否已加载，避免组件 unmount/mount 时丢失状态
@@ -567,6 +753,21 @@ async function loadBizFormData(): Promise<void> {
   }
 
   loadingPromise = (async () => {
+    // 20260724-新增：计算"有效步骤 ID"
+    //   - 共享模式（cfg.shareStepId 非空）→ stepId = shareStepId（读源步骤数据）
+    //   - 独立模式（cfg.shareStepId 空）   → stepId = cfg.currentStepId
+    //   - 都空 → stepId 不传（后端 fallback 'legacy'）
+    // 20261014-chenweihua：轨迹快照提前到 try 外面 —— 它在「发包前」采样，且失败路径也要用；
+    // 放在 try 内会被迫在 catch 里再判一次「seed 有���有值」，白白多一层分支。
+    const stepId = resolveEffectiveStepId(cfg);
+    const seed = seedLoadTrace({
+      cfg,
+      instId,
+      stepId,
+      // 「是否走了 legacy 兜底」与 stepId 同源，避免两处各算一次、迟早改漏一处
+      usedFallbackStepId: !stepId,
+      formVersion: version
+    });
     try {
       // 5 秒超时，避免后端 hang 死时 UI 永远卡住
       // 简化方案：用 Promise.race 设超时（request 工具未必透传 AbortController）
@@ -574,64 +775,33 @@ async function loadBizFormData(): Promise<void> {
         setTimeout(() => reject(new Error('物理业务表加载超时(5s)')), 5000)
       );
 
-      // 20260724-新增：计算"有效步骤 ID"
-      //   - 共享模式（cfg.shareStepId 非空）→ stepId = shareStepId（读源步骤数据）
-      //   - 独立模式（cfg.shareStepId 空）   → stepId = cfg.currentStepId
-      //   - 都空 → stepId 不传（后端 fallback 'legacy'）
-      let stepId: string | undefined;
-      const rawShare = cfg.shareStepId;
-      const rawCurrent = cfg.currentStepId;
-      if (rawShare !== undefined && rawShare !== null && String(rawShare).trim() !== '') {
-        stepId = String(rawShare).trim();
-      } else if (rawCurrent !== undefined && rawCurrent !== null && String(rawCurrent).trim() !== '') {
-        stepId = String(rawCurrent).trim();
-      }
-
       const res = await Promise.race([
         fetchLoadFormData({
           formKey: `fd_${realFormId}`,
           formVersion: version,
           instId,
-          stepId
+          stepId: seed.stepId
         }),
         timeoutPromise
       ]);
       if (res && typeof res === 'object') {
-        bizFormData.value = res;
+        bizFormData.value = res as Record<string, any>;
         bizFormLoaded.value = true;
         console.info(
           '[FormBody] 已从物理业务表加载数据 fields=',
           Object.keys(res).length,
           ', stepId=',
-          stepId ?? '(legacy/fallback)'
+          seed.stepId ?? '(legacy/fallback)'
         );
         // 20260801-调试面板：上报加载请求/响应到 detail.vue
-        emit('diag-load', {
-          req: {
-            url: '/workflow/formdata/load',
-            formKey: `fd_${realFormId}`,
-            formVersion: version,
-            instId,
-            stepId: stepId ?? null,
-            usedFallback: !stepId
-          },
-          res: {
-            raw: res,
-            fieldCount: Object.keys(res).length,
-            fields: Object.keys(res),
-            responseKeys: res ? Object.keys(res).join(',') : 'null'
-          }
-        });
+        emit('diag-load', buildLoadSuccessReport(seed, { realFormId, version, res: res as Record<string, any> }));
       }
     } catch (e) {
       console.warn('[FormBody] 物理业务表加载失败（不影响 Flowable 变量 fallback）:', e);
       // 失败时不算 loaded，允许下次重试
       loadedInstIds.delete(instId);
-      // 20260801-调试面板：上报加载异常
-      emit('diag-load', {
-        req: { url: '/workflow/formdata/load', error: 'load-exception' },
-        res: { raw: null, error: (e as any)?.message || String(e) }
-      });
+      // 20260801-调试面板：上报加载异常（401 的成因判定在 buildLoadFailReport 里）
+      emit('diag-load', buildLoadFailReport(seed, e));
     } finally {
       loadingPromise = null;
     }
