@@ -4,10 +4,13 @@
  * 对接后端：flowengine-form-api/.../web/form/FormTableStatusController.java
  * 路径前缀：/formdata/table/status
  *
- * ⚠️ 铁律：本文件走统一 `request`，其 transform 已 `return response.data.data`
- *    （解包一层 R.data）。**调用点不要再写 res.data**，
- *    否则双重解包恒 undefined —— 表现是「接口 200、后端数据正确、
- *    页面空白、无任何报错」。
+ * ⚠️ 铁律一：`request` 是 `createFlatRequest`，**运行时返回 `{ data, error, response }`**，
+ *    必须解构 `data`。直接把返回值当业务数据用 ⇒ 恒为 undefined —— 表现是
+ *    「接口 200、后端数据正确、页面空白、无任何报错」。
+ *    （20261013 实测：本文件 13 处调用点全部漏了解构，表单数据页因此永远空表。）
+ *
+ * ⚠️ 铁律二：transform 已把后端 R 外壳剥掉一层（返回 `R.data`），
+ *    所以解构出来的 `data` 就是业务体本身，**不要再写 `data.data`**。
  */
 import { request } from '@/service/request';
 import type {
@@ -61,7 +64,7 @@ function normalizeSyncStatus(raw: TableSyncStatusInfo | null): TableSyncStatusIn
  * @returns 状态详情；**无记录时后端返回 null**（不是错误，表示「尚未开始」）
  */
 export async function fetchTableSyncStatus(formKey: string, version: number) {
-  const res = await request<TableSyncStatusInfo | null>({
+  const { data: res } = await request<TableSyncStatusInfo | null>({
     url: `/formdata/table/status/${formKey}/${version}`,
     method: 'get'
   });
@@ -78,7 +81,7 @@ export async function fetchTableSyncStatus(formKey: string, version: number) {
  * @param version 表单版本
  */
 export async function fetchTableSyncStatusByFormId(formId: number | string, version: number) {
-  const res = await request<TableSyncStatusInfo | null>({
+  const { data: res } = await request<TableSyncStatusInfo | null>({
     url: `/formdata/table/status/by-form-id/${formId}/${version}`,
     method: 'get'
   });
@@ -95,7 +98,7 @@ export async function fetchTableSyncStatusByFormId(formId: number | string, vers
  * @param version 表单版本
  */
 export async function fetchTableSyncStatusBatch(formKeys: string[], version: number) {
-  const res = await request<Record<string, TableSyncStatusInfo>>({
+  const { data: res } = await request<Record<string, TableSyncStatusInfo>>({
     url: '/formdata/table/status/batch',
     method: 'get',
     params: {
@@ -155,7 +158,7 @@ function normalizeRetiredFieldList(raw: RetiredField[] | null | undefined): Reti
  * @param formVersion 版本号，从 1 开始
  */
 export async function fetchFormFields(formKey: string, formVersion: number) {
-  const res = await request<RetiredField[] | null>({
+  const { data: res } = await request<RetiredField[] | null>({
     url: `/formdata/fields/${formKey}/${formVersion}`,
     method: 'get'
   });
@@ -171,7 +174,7 @@ export async function fetchFormFields(formKey: string, formVersion: number) {
  * @param formKey 表单 key，如 fd_6
  */
 export async function fetchRetiredFields(formKey: string) {
-  const res = await request<RetiredField[] | null>({
+  const { data: res } = await request<RetiredField[] | null>({
     url: `/formdata/fields/retired/${formKey}`,
     method: 'get'
   });
@@ -196,7 +199,7 @@ export async function saveFieldRename(data: {
   /** 历史字段所在版本 */
   oldVersion: number;
 }) {
-  const res = await request<FieldRenameSaved | null>({
+  const { data: res } = await request<FieldRenameSaved | null>({
     url: '/workflow/formdata/fields/rename',
     method: 'post',
     // 🔴 后端没标 @RepeatSubmit，本接口本就可重复调用（改关联对象、撤销后重建）。
@@ -215,7 +218,7 @@ export async function saveFieldRename(data: {
 
 /** 删除（撤销）一条字段关联映射（F5.4） */
 export async function deleteFieldRename(formKey: string, newField: string) {
-  const res = await request<FieldRenameDeleted | null>({
+  const { data: res } = await request<FieldRenameDeleted | null>({
     url: `/workflow/formdata/fields/rename/${formKey}/${newField}`,
     method: 'delete'
   });
@@ -228,7 +231,7 @@ export async function deleteFieldRename(formKey: string, newField: string) {
  * 后端返回 `Map<newField, oldField>`，无记录时返回空对象。
  */
 export async function fetchFieldRenames(formKey: string) {
-  const res = await request<Record<string, string> | null>({
+  const { data: res } = await request<Record<string, string> | null>({
     url: `/workflow/formdata/fields/rename/${formKey}`,
     method: 'get'
   });
@@ -261,7 +264,7 @@ function normalizeQueryResult(raw: FormDataQueryResult | null | undefined): Form
  * @param params 查询条件，详见 `FormDataQueryParams`
  */
 export async function fetchCrossVersionData(params: FormDataQueryParams) {
-  const res = await request<FormDataQueryResult | null>({
+  const { data: res } = await request<FormDataQueryResult | null>({
     url: '/workflow/formdata/query/cross-version',
     method: 'post',
     // 🔴 查询是只读的，且用户反复点「刷新」/来回切版本是正常操作 ——
@@ -281,7 +284,7 @@ export async function fetchCrossVersionData(params: FormDataQueryParams) {
  * @param params 查询条件；`versions` **必填且只取第一个**
  */
 export async function fetchFormDataList(params: FormDataQueryParams & { versions: number[] }) {
-  const res = await request<Omit<FormDataQueryResult, 'versionStats' | 'partial'> | null>({
+  const { data: res } = await request<Omit<FormDataQueryResult, 'versionStats' | 'partial'> | null>({
     url: '/workflow/formdata/query/list',
     method: 'post',
     headers: { repeatSubmit: false },
@@ -300,7 +303,7 @@ export async function fetchFormDataList(params: FormDataQueryParams & { versions
  * @param field   字段名（form-create 的 field 值，如 Fabc123）
  */
 export async function fetchFieldLineage(formKey: string, field: string) {
-  const res = await request<FormFieldLineage[] | null>({
+  const { data: res } = await request<FormFieldLineage[] | null>({
     url: '/formdata/fields/lineage',
     method: 'get',
     params: { formKey, field }
@@ -323,7 +326,7 @@ export async function fetchFieldLineage(formKey: string, field: string) {
  *    长期为 0 不可信（实测元数据 0、实际 31 行）。
  */
 export async function fetchRealRowCount(formKey: string, version: number) {
-  const res = await request<FormDataRealCount | null>({
+  const { data: res } = await request<FormDataRealCount | null>({
     url: `/workflow/formdata/table/${formKey}/${version}/real-count`,
     method: 'get'
   });
@@ -345,11 +348,12 @@ export async function fetchRealRowCount(formKey: string, version: number) {
  * ⚠️ 后端是一次性把 CSV 写进 ByteArrayOutputStream（>50MB 只是打日志），
  *    所以这里拿到的 Blob 是全量的，大表单导出前应提示用户。
  */
-export function fetchExportFormDataCsv(formKey: string, formVersion: number) {
-  return request<Blob>({
+export async function fetchExportFormDataCsv(formKey: string, formVersion: number) {
+  const { data } = await request<Blob>({
     url: '/workflow/formdata/report/export',
     method: 'get',
     params: { formKey, formVersion },
     responseType: 'blob'
   });
+  return data;
 }
