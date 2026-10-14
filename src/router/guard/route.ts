@@ -494,8 +494,9 @@ export function createRouteGuard(router: Router) {
     // 而用户敲这条 URL 的全部目的只是要看一眼这个登录页 / 预览页。
     // 人工逃生通道 /login/fallback 更要求如此：它必须在「配置坏了 / 后端挂了 / 令牌陈旧」
     // 时仍然出得来。
-    if (canProceedLoginLandingPage(to)) {
-      proceedLoginLandingPage(useRouteStore(), next);
+    // 20261014-chenweihua：登录落地页放行 + 未登录直达自定义登录入口，统一由该函数处理。
+    // 必须早于 initRoute —— 原因见函数注释（「先闪一下默认登录页再跳走」的根因在那里）。
+    if (await proceedLoginLandingPage(to, router, next)) {
       return;
     }
 
@@ -585,29 +586,78 @@ function isLoginLandingPage(to: RouteLocationNormalized): boolean {
 }
 
 /**
- * 20261014-chenweihua：登录落地页现在能不能直接放行。
+ * 20261014-chenweihua：登录落地页放行 + 未登录直达自定义登录入口，统一收敛成一个 async 出口。
  *
- * 常量路由未就绪（冷启动首帧）时必须返回 false —— 那种情况下要留给 initRoute 执行
- * initConstantRoute 把路由注册好，本条 URL 会在下一轮导航真正命中这里。
- * 抽成函数是为了不往守卫主函数（圈复杂度已超限）再加 `&&`。
+ * 两类情形都在 **initRoute 之前**处理掉：
+ *
+ * 1) 登录落地页（显式样式登录页 / 自定义登录入口本身）→ 原地渲染，不进后台路由初始化。
+ *    令牌陈旧（后端重启 / 换发失败后内存 token 仍非空）时若走 initRoute 的「已登录」分支，
+ *    会先拉菜单拿 401、清掉登录态并弹「登录状态已失效」，把用户要用的登录页糊住；
+ *    逃生通道 /login/fallback 更要求在任何状态下都出得来。
+ *
+ * 2) 未登录 + 配了「全自定义」+ 目标不是免登录页 → 直接去管理员配置的那个路由。
+ *
+ * 第 2 类**必须早于 initRoute**，这是「访问 / 时先闪一下默认登录页再跳走」的根因：
+ *    访问 `/` 时 root redirect 指向的首页是 auth 路由，未登录状态下它没有注册 ⇒ 解析成
+ *    not-found ⇒ initRoute 走 not-found 分支 ⇒ ensureAuthRouteInit → initAuthRoute 去拉
+ *    菜单 / 路由（未登录必然 401）；而 initAuthRoute 内部是先 resetVueRoutes() 再把
+ *    constant + auth 路由一起加回去的，一旦它在这中间抛错，constant 路由（自定义登录入口
+ *    就在其中）就处于「已被拆掉、还没加回来」的窗口里，于是紧接着的
+ *    buildUnauthedRedirectLocation → pickCustomLoginEntryForRouter 用 router.resolve
+ *    校验自定义入口时必然失败，回退渲染内置 /login —— 用户看到的就是那次多余的页面切换。
+ *    这里的做法是：先在守卫里把 constant 路由补回来（initConstantRoute 幂等，
+ *    isInitConstantRoute 为真时零开销），再 resolve 校验后直达，全程只出现自定义登录页。
+ *
+ * 返回 true 表示本函数已调用过 next()，调用方必须立即 return（避免二次 next）。
+ * 抽成独立 async 函数是为了不给守卫主函数（圈复杂度已顶到 ESLint 上限）加分支。
  */
-function canProceedLoginLandingPage(to: RouteLocationNormalized): boolean {
-  return isLoginLandingPage(to) && Boolean(useRouteStore().isInitConstantRoute);
-}
+async function proceedLoginLandingPage(
+  to: RouteLocationNormalized,
+  router: Router,
+  next: NavigationGuardNext
+): Promise<boolean> {
+  const routeStore = useRouteStore();
 
-/**
- * 20261014-chenweihua：登录落地页的直接放行。
- *
- * 未登录时顺带通知 route store 切到「未登录」态 —— 这与 initRoute 里
- * `isPublicFreeAccessPath(to) → onRouteSwitchWhenNotLoggedIn()` 的原行为一致；
- * 有令牌（多半是已经陈旧的）时不碰 store：用户可能只是来敲这条 URL 看登录页，
- * 不应该因为一次导航就把人家的菜单/页签状态清掉。
- */
-function proceedLoginLandingPage(routeStore: ReturnType<typeof useRouteStore>, next: NavigationGuardNext): void {
-  if (!getToken()) {
-    routeStore.onRouteSwitchWhenNotLoggedIn();
+  if (isLoginLandingPage(to)) {
+    // 常量路由未就绪（冷启动首帧）时返回 false —— 那种情况下要留给 initRoute 执行
+    // initConstantRoute 把路由注册好，本条 URL 会在下一轮导航真正命中这里。
+    if (!routeStore.isInitConstantRoute) return false;
+    // 未登录时顺带通知 route store 切到「未登录」态 —— 与 initRoute 里
+    // isPublicFreeAccessPath(to) → onRouteSwitchWhenNotLoggedIn() 的原行为一致；
+    // 有令牌（多半已陈旧）时不碰 store：用户只是来敲这条 URL 看登录页，
+    // 不应该因为一次导航就把人家的菜单 / 页签状态清掉。
+    if (!getToken()) {
+      routeStore.onRouteSwitchWhenNotLoggedIn();
+    }
+    next();
+    return true;
   }
-  next();
+
+  if (getToken()) return false;
+
+  // 403 / 404 / 500 / SSO 回调页保持原样放行（原 isPublicFreeAccessPath 的行为）；
+  // 只把「内置登录页本身」也纳入直达范围 —— 用户明确要求访问 /login、/ 时按配置走、
+  // 不要再渲染一次内置登录页。SSO 回调页尤其不能被弹走，否则登录回不来。
+  const isBuiltinLoginPage = to.name === 'login' || isLoginPagePath(to.path);
+  if (isPublicFreeAccessPath(to) && !isBuiltinLoginPage) return false;
+
+  if (!routeStore.isInitConstantRoute) {
+    try {
+      await routeStore.initConstantRoute();
+    } catch (e) {
+      // 常量路由注册失败时不做直达，交回 initRoute 按原路径处理（至少还能出内置登录页）
+      console.warn('[router-guard] 常量路由注册失败，回退默认登录流程:', e);
+      return false;
+    }
+  }
+
+  const entry = pickCustomLoginEntryForRouter(router);
+  if (!entry) return false;
+
+  routeStore.onRouteSwitchWhenNotLoggedIn();
+  const { path, query, hash } = splitRedirectLocation(entry);
+  next({ path, query, hash, replace: true });
+  return true;
 }
 
 /**

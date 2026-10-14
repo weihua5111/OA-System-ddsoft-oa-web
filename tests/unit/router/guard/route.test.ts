@@ -983,4 +983,137 @@ describe('router/guard/route', () => {
       }
     });
   });
+  // ---- 未登录直达自定义登录入口（用户诉求：不要先闪一下内置登录页）----
+
+  describe('未登录直达自定义登录入口', () => {
+    const CUSTOM_ENTRY = '/studio/preview/2100402580249108482/2100402580249108483';
+
+    /** 写入「全自定义」配置，结构与设置页保存到 localStorage 的一致 */
+    function seedCustomEntry() {
+      mockLocalStorage.set(
+        'login_page_settings_v1',
+        JSON.stringify({
+          activeTemplate: 'custom',
+          templates: { custom: { customRoute: CUSTOM_ENTRY } }
+        })
+      );
+    }
+
+    /** 带 resolve 的 mock router —— 守卫用 router.resolve 校验自定义入口当前是否可达 */
+    function buildRouter() {
+      const beforeEachSpy = vi.fn();
+      const resolve = vi.fn((path: string) => ({ name: 'studio_preview', path, matched: [{ path }] }));
+      return { router: { beforeEach: beforeEachSpy, resolve } as unknown as Router, beforeEachSpy };
+    }
+
+    it('未登录访问首页时应直接去自定义入口，不得先跳到内置 /login', async () => {
+      mockState.auth.token = '';
+      mockState.route.isInitConstantRoute = true;
+      mockState.route.isInitAuthRoute = true;
+      seedCustomEntry();
+
+      const { createRouteGuard } = await import('@/router/guard/route');
+      const { router, beforeEachSpy } = buildRouter();
+      createRouteGuard(router);
+
+      const guard = beforeEachSpy.mock.calls[0][0];
+      const next = vi.fn();
+      // 访问 / 时 root redirect 已把目标指向首页（auth 路由），正是本条 bug 的触发场景
+      await guard(
+        makeTo({ name: 'home', path: '/wecom/workbench', fullPath: '/wecom/workbench?_nav=1', meta: {} }),
+        makeFrom(),
+        next
+      );
+
+      expect(next).toHaveBeenCalledWith(expect.objectContaining({ path: CUSTOM_ENTRY }));
+      expect(next).not.toHaveBeenCalledWith(expect.objectContaining({ name: 'login' }));
+    });
+
+    it('常量路由未就绪时应先 initConstantRoute 再直达（否则 resolve 校验必然失败而回退 /login）', async () => {
+      mockState.auth.token = '';
+      mockState.route.isInitConstantRoute = false;
+      seedCustomEntry();
+
+      const { createRouteGuard } = await import('@/router/guard/route');
+      const { router, beforeEachSpy } = buildRouter();
+      createRouteGuard(router);
+
+      const guard = beforeEachSpy.mock.calls[0][0];
+      const next = vi.fn();
+      await guard(
+        makeTo({ name: 'home', path: '/wecom/workbench', fullPath: '/wecom/workbench', meta: {} }),
+        makeFrom(),
+        next
+      );
+
+      expect(mockState.route.initConstantRoute).toHaveBeenCalled();
+      expect(next).toHaveBeenCalledWith(expect.objectContaining({ path: CUSTOM_ENTRY }));
+    });
+
+    it('未配置自定义入口时保持原行为：回退内置 /login', async () => {
+      mockState.auth.token = '';
+      mockState.route.isInitConstantRoute = true;
+      mockState.route.isInitAuthRoute = true;
+
+      const { createRouteGuard } = await import('@/router/guard/route');
+      const { router, beforeEachSpy } = buildRouter();
+      createRouteGuard(router);
+
+      const guard = beforeEachSpy.mock.calls[0][0];
+      const next = vi.fn();
+      await guard(
+        makeTo({ name: 'home', path: '/wecom/workbench', fullPath: '/wecom/workbench', meta: {} }),
+        makeFrom(),
+        next
+      );
+
+      expect(next).toHaveBeenCalledWith(expect.objectContaining({ name: 'login' }));
+    });
+
+    it('SSO 回调页不被直达逻辑弹走（否则登录回不来）', async () => {
+      mockState.auth.token = '';
+      mockState.route.isInitConstantRoute = true;
+      mockState.route.isInitAuthRoute = true;
+      seedCustomEntry();
+
+      const { createRouteGuard } = await import('@/router/guard/route');
+      const { router, beforeEachSpy } = buildRouter();
+      createRouteGuard(router);
+
+      const guard = beforeEachSpy.mock.calls[0][0];
+      const next = vi.fn();
+      await guard(
+        makeTo({
+          name: 'social-callback',
+          path: '/social-callback',
+          fullPath: '/social-callback',
+          meta: { constant: true }
+        }),
+        makeFrom(),
+        next
+      );
+
+      expect(next).not.toHaveBeenCalledWith(expect.objectContaining({ path: CUSTOM_ENTRY }));
+    });
+
+    it('已在自定义入口上时原地放行，不重复跳转（防循环）', async () => {
+      mockState.auth.token = '';
+      mockState.route.isInitConstantRoute = true;
+      seedCustomEntry();
+
+      const { createRouteGuard } = await import('@/router/guard/route');
+      const { router, beforeEachSpy } = buildRouter();
+      createRouteGuard(router);
+
+      const guard = beforeEachSpy.mock.calls[0][0];
+      const next = vi.fn();
+      await guard(
+        makeTo({ name: 'studio_preview', path: CUSTOM_ENTRY, fullPath: CUSTOM_ENTRY, meta: { constant: true } }),
+        makeFrom(),
+        next
+      );
+
+      expect(next).toHaveBeenCalledWith();
+    });
+  });
 });
