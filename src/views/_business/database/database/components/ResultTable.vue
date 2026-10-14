@@ -166,40 +166,36 @@ const columns = computed<DataTableColumns<Record<string, any>>>(() => {
 const pageAnalysis = computed(() =>
   analyzePage({
     pageSize: props.pageSize,
-    // 服务端分页时 data.rows 就是后端返回的这一页；前端分页时是全部已加载行。
-    // 两种模式都由 analyzePage 按 clientSide 选用不同判据。
+    // 本组件只服务于 SQL 工作台，那里恒为服务端分页：data.rows 就是后端按
+    // offset/pageSize 返回的这一页，不存在「前端已持有全部行」的形态。
     rowCount: shownCount.value,
-    clientSide: !totalKnown.value
+    //
+    // 🔴 clientSide 恒为 false，不能写成 !totalKnown。
+    //    后端在「还有下一页」时会返回 truncated=true + total=-1
+    //    （见 SqlEditorServiceImpl 的探测行逻辑），**truncated 表示「还有」，
+    //    而不是「数据已被截断、只能前端切片」**。
+    //    若把它当成前端分页信号，analyzePage 会改用 rowCount > pageSize 判据，
+    //    而本页恰好是 pageSize 行 ⇒ 50 > 50 又是假 ⇒ 分页器再次永不渲染，
+    //    这正是万行场景下分页器消失的原因。
+    clientSide: false
   })
 );
 
 /**
  * 分页配置
  *
- * <p>🔴 截断时（{@code total} 不可信）不能把 {@code total} 塞进 {@code itemCount}：
- * naive-ui 会拿它算总页数，{@code -1} 算出来是 0，页码输入框与「共 x 页」会全错。
- * 这时改成前端分页（只对当前页切片），保证交互仍然自洽。</p>
+ * <p>🔴 截断时（{@code total} 为 -1）不能把 {@code total} 塞进 {@code itemCount}：
+ * naive-ui 会拿它算总页数，{@code -1} 算出来是 0，页码输入框与「共 x 页」会全错。</p>
  *
- * <p>🔴 服务端分页下也不能直接用 {@code itemCount = total}（后端 total 不可信），
- * 改传 {@code pageCount}（见 {@link resolvePageCount}）。</p>
+ * <p>🔴 也不再为此切到「前端分页模式」。曾这么做过：截断时改用
+ * {@code itemCount = 本页行数}，naive-ui 于是算出「总共只有 1 页」，
+ * 翻页入口当场消失 —— 与本次要修的「分页器永不渲染」是同一个坑的另一种形态。</p>
+ *
+ * <p>统一走服务端分页：页数交给 {@link resolvePageCount}，总数未知时多给一页作探测，
+ * 让用户能一直往前翻，翻到不满页时父组件收敛回真实页数。</p>
  */
 const pagination = computed(() => {
   const pageSize = props.pageSize;
-
-  if (!totalKnown.value) {
-    // 前端分页模式：只对已加载的行做切片
-    return {
-      page: props.page,
-      pageSize,
-      pageSizes: [10, 20, 50, 100, 200],
-      showSizePicker: true,
-      showQuickJumper: true,
-      itemCount: shownCount.value,
-      prefix: ({ itemCount }) => `已加载 ${itemCount} 行`,
-      onUpdatePage: (page: number) => emit('page-change', page),
-      onUpdatePageSize: (size: number) => emit('page-size-change', size)
-    };
-  }
 
   return {
     page: props.page,
@@ -219,12 +215,13 @@ const pagination = computed(() => {
   };
 });
 
-/** 当前页实际参与渲染的行（截断时做前端切片） */
-const pageRows = computed(() => {
-  if (totalKnown.value) return filteredRows.value;
-  const start = (props.page - 1) * props.pageSize;
-  return filteredRows.value.slice(start, start + props.pageSize);
-});
+/**
+ * 当前页实际参与渲染的行
+ *
+ * <p>🔴 不再做前端切片：本组件恒为服务端分页，后端已经按 offset/pageSize
+ * 返回了本页内容，再切一次会切出空页（曾表现为翻到第 2 页一片空白）。</p>
+ */
+const pageRows = computed(() => filteredRows.value);
 
 /** 横向滚动宽度：按列宽求和，最小 800 */
 const scrollX = computed(() => {
