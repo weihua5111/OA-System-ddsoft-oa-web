@@ -5258,7 +5258,6 @@ textarea.studio-input,
 }
 
 .studio-viewport.is-readonly .studio-node {
-  cursor: auto !important;
   /* 🔴 20261013-chenweihua：这一条是「预览页文字选不了」的真正修复点。
    *
    * 前两轮只改了上面的 `.is-readonly { user-select: text }` 和 pointerdown 的
@@ -5290,20 +5289,46 @@ textarea.studio-input,
   -webkit-user-select: text;
 }
 
+/* 后代通配放行 user-select —— 上一轮实测的关键一条，**只管 user-select，不碰 cursor**。
+ *
+ * ⚠️ 20261014-chenweihua 踩坑记录：这条规则原先还带 `cursor: auto`，
+ * 它把页面上所有元素（含 <button>/<a>）的光标按 auto 重算，
+ * 按钮自己的 pointer 被盖掉 → 显示默认箭头。而它当初存在的意义只是 user-select。
+ * ⇒ 修按钮光标时**只删 cursor 那一行，别连 user-select 一起删**，
+ * 否则深层文字（业务组件内 h2/span/div）会退回不可选，把上一轮的成果回退掉。 */
 .studio-viewport.is-readonly .studio-world,
 .studio-viewport.is-readonly .studio-world * {
-  cursor: auto;
   user-select: text;
   -webkit-user-select: text;
 }
 
-/* 20261013-chenweihua 补：这条原先是 cursor: default，会被 .studio-node 继承，
- * 与上面 .is-readonly .studio-node 的 cursor: auto 打架（子元素显式声明才赢，
- * 但节点内的深层文字节点并没有显式声明）⇒ 文字上仍显示箭头而非 I 型光标。
- * 光标交给元素自己决定（auto），这才是网页本来的行为。 */
-.studio-viewport.is-readonly,
-.studio-viewport.is-readonly .studio-world {
-  cursor: auto;
+/* 20261014-chenweihua 修：原先这里有两条通配
+ * `.is-readonly .studio-world, .is-readonly .studio-world * { cursor: auto }`，
+ * 把页面上**所有**元素的光标统一按 auto 重算了一遍 —— 于是 <button>/<a> 自己的
+ * `cursor: pointer` 被盖掉，按钮显示成默认箭头，与普通网页不符
+ * （上一轮修「禁止符」时引入的回归）。
+ *
+ * 正确做法：光标不该由画布统一指定，交给元素自己 —— 节点根不声明，
+ * 让 es-drager 那两条带 !important 的规则（.disabled / :hover）压掉库的 move 与
+ * not-allowed 即可；user-select: text 仍由上一条 `.is-readonly .studio-node`
+ * 及其后代通配承担，此处不再重复。
+ */
+
+/* 🔴 20261014-chenweihua：交互元素在预览态必须仍是手型。
+ *
+ * 为什么需要显式写：① 第三方业务 Viewer 里的按钮未必声明了 cursor；
+ * ② 节点根若被外部规则声明了 cursor（如锁定态 not-allowed），会继承到整棵子树。
+ * 与编辑态无关 —— 作用域锁在 .is-readonly。 */
+.studio-viewport.is-readonly .studio-node button,
+.studio-viewport.is-readonly .studio-node a,
+.studio-viewport.is-readonly .studio-node [role='button'],
+.studio-viewport.is-readonly .studio-node input[type='button'],
+.studio-viewport.is-readonly .studio-node input[type='submit'],
+.studio-viewport.is-readonly .studio-node input[type='reset'],
+.studio-viewport.is-readonly .studio-node label,
+.studio-viewport.is-readonly .studio-node summary,
+.studio-viewport.is-readonly .studio-node [onclick] {
+  cursor: pointer;
 }
 
 /* 编辑态禁选：节点一拖就满屏蓝字。预览态不要这条 —— 见上。
@@ -5724,9 +5749,12 @@ textarea.studio-input,
 /* 20261013-chenweihua：锁定的「不可拖动」是编辑态的语义。
    预览态整页都是不可编辑的，若这里继续显示禁止符，用户看到的每一块
    （锁定与否都一样）都是禁止符，既不像网页也不传达任何有效信息。
-   预览页的只读由 is-readonly 统一表达，不再逐节点用光标暗示。 */
+   预览页的只读由 is-readonly 统一表达，不再逐节点用光标暗示。
+   20261014-chenweihua：值由 auto 改为 inherit —— auto 会盖掉后代自己的声明，
+   inherit 则只把「锁定」这件事沿子树传下去，真正可交互的元素仍由它们自己的
+   pointer 规则说话（见 5260 段）。两者对文字节点表现相同（I 型光标）。 */
 .studio-viewport.is-readonly .studio-node.is-locked {
-  cursor: auto;
+  cursor: inherit;
 }
 
 /* 祖先锁定：指针穿透，点到子树即选中锁定父。P1-T26-04。20260922-chenweihua */
@@ -8178,6 +8206,11 @@ button.studio-dropdown__item {
 .studio-node.disabled,
 .studio-node.es-drager.disabled {
   opacity: 1;
+  /* 20261014-chenweihua：这里必须保留 auto（原先就是 auto，保持不变），但要理解它为什么
+     不影响按钮 —— cursor 是**继承**属性：auto 在节点根上只是给「没有自己声明 cursor 的
+     后代」兜底（如纯文字节点 → I 型光标）；button/a 一旦由下方规则显式声明 pointer，
+     就赢过继承值，与这里的 auto 无关。
+     ⚠️ 反过来把这里写成 pointer 是错的：那会让整棵子树的文字也变手型，满屏手形光标。 */
   cursor: auto !important;
 }
 
