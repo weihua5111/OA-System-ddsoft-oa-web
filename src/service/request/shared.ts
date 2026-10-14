@@ -17,6 +17,7 @@
 // 整站 API、路由表、IM WebSocket 一起拉进来。清会话只在刷新令牌失败时发生，
 // 放到那个分支里按需引入即可，届时应用早已加载完毕。
 import { getSessionToken, refreshSessionToken } from '@/utils/auth/tokenStore';
+import { isLoginLandingPathname } from '@/utils/auth/customLoginEntryCore';
 import type { RequestInstanceState } from './type';
 
 /**
@@ -38,6 +39,14 @@ export function getAuthorization() {
  * 持续复用同一个失败结果 —— 后端 refresh token 一次性消费，重复换发必然踩空。
  */
 async function handleRefreshToken() {
+  // 20261014-chenweihua：登录落地页上不续期 —— 同 request/index.ts 的 ensureTokenBeforeSend。
+  // 这些页面的语义就是「此刻没有会话」，换发必然失败，白打一次请求还打一串红字。
+  // 放在响应侧是防御性的：即使将来某个接口漏配了后端白名单、真的回了 401，
+  // 也只是这一次请求失败，不会连带把「凭据已失效」的日志和清登录态一起打出来。
+  if (isLoginLandingPathname(window.location.pathname)) {
+    return false;
+  }
+
   const result = await refreshSessionToken();
 
   if (result === 'ok') {

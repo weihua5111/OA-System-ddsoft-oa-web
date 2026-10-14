@@ -6,6 +6,9 @@
  *  2) 解析的同步优先 / 回源兜底 / 缓存语义
  *  3) pickCustomLoginEntry 的 router.resolve 校验 —— 防「跳过去 → 又被踢回来」死循环
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import process from 'node:process';
 import type { Router } from 'vue-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -347,6 +350,75 @@ describe('utils/auth/customLoginEntry', () => {
       const fromGuard = guardReadFromStorage();
       expect(isCustomLoginPathname(fromGuard, '/studio/preview/x')).toBe(false);
       expect(guardPathnameMatch(fromGuard, '/studio/preview/x')).toBe(false);
+    });
+    /**
+     * 20261014-chenweihua：`isLoginLandingPathname`（请求层用它决定要不要静默续期）
+     * 与守卫内联的 `isUnauthedLandingPath`（守卫用它决定要不要静默续期）必须同结论。
+     *
+     * 这两处只要漂移，就会出现「守卫不续期了、axios 还在续期」的跨层不一致：
+     * 20261014 实际就踩到了 —— 报错栈里连 route.ts 都没有，却每次拉 preview-bundle
+     * 都刷一次「换发请求异常：凭据已失效」。判据收敛后由本用例锁定。
+     */
+    describe('登录落地页判据（守卫内联 vs isLoginLandingPathname）', () => {
+      /** 守卫内联 isUnauthedLandingPath 的 pathname 等价形式，逐字复制自 route.ts，改动时两处必须同步 */
+      function guardIsLoginLandingPathname(pathname: string): boolean {
+        const isLoginPage = pathname === '/login' || pathname.startsWith('/login/');
+        if (isLoginPage) return true;
+        return guardPathnameMatch(guardReadFromStorage(), pathname);
+      }
+
+      it.each([
+        // 说明 / activeTemplate / customRoute / 探测的 pathname / 期望
+        { label: '内置登录根路径', active: 'system', route: '', pathname: '/login', expected: true },
+        { label: '内置登录模块', active: 'system', route: '', pathname: '/login/pwd-login', expected: true },
+        { label: '人工逃生通道', active: 'custom', route: '/studio/preview/a/b', pathname: '/login/fallback', expected: true },
+        { label: '显式内置样式', active: 'custom', route: '/studio/preview/a/b', pathname: '/login/darktech', expected: true },
+        { label: '自定义入口本身', active: 'custom', route: '/studio/preview/a/b', pathname: '/studio/preview/a/b', expected: true },
+        { label: '自定义入口 + 尾斜杠', active: 'custom', route: '/studio/preview/a/b', pathname: '/studio/preview/a/b/', expected: true },
+        { label: '同前缀的其他页（不得命中）', active: 'custom', route: '/studio/preview/a/b', pathname: '/studio/preview/a', expected: false },
+        { label: '同项目其他页（不得命中）', active: 'custom', route: '/studio/preview/a/b', pathname: '/studio/preview/a/c', expected: false },
+        { label: '配了自定义但未启用', active: 'system', route: '/studio/preview/a/b', pathname: '/studio/preview/a/b', expected: false },
+        { label: '普通业务页面', active: 'custom', route: '/studio/preview/a/b', pathname: '/wecom/workbench', expected: false },
+        { label: '根路径', active: 'custom', route: '/studio/preview/a/b', pathname: '/', expected: false }
+      ])('$label：两边结论一致', async ({ active, route, pathname, expected }) => {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(makeSettings(active, route)));
+        const { isLoginLandingPathname } = await import('@/utils/auth/customLoginEntryCore');
+        expect(isLoginLandingPathname(pathname)).toBe(expected);
+        expect(guardIsLoginLandingPathname(pathname)).toBe(expected);
+      });
+
+      it('查询串 / hash 由 core 自行剥离（守卫的输入 to.path 不含它们，故不参与对拍）', async () => {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(makeSettings('custom', '/studio/preview/a/b')));
+        const { isLoginLandingPathname } = await import('@/utils/auth/customLoginEntryCore');
+        expect(isLoginLandingPathname('/studio/preview/a/b?x=1')).toBe(true);
+        expect(isLoginLandingPathname('/studio/preview/a/b#h')).toBe(true);
+      });
+
+      it('localStorage 内容损坏时两边都按「不在登录落地页」处理', async () => {
+        window.localStorage.setItem(STORAGE_KEY, '{ broken json');
+        const { isLoginLandingPathname } = await import('@/utils/auth/customLoginEntryCore');
+        expect(isLoginLandingPathname('/studio/preview/a/b')).toBe(false);
+        expect(guardIsLoginLandingPathname('/studio/preview/a/b')).toBe(false);
+      });
+
+      /**
+       * 静态契约：判据本身有 60 条用例覆盖，但「请求层真的调了它」不会被上面的用例发现 ——
+       * 有人删掉那一行调用，测试依旧全绿，而线上又会回到「axios 在登录页上刷换发失败」。
+       * 本仓对这类「结构与视觉/行为脱节」的契约一贯用回读源码断言（先例见
+       * tests/unit/layout/global-content.test.ts）。
+       */
+      it('静态契约：请求层发出前与响应侧续期都接入了登录落地页判据', () => {
+        const root = process.cwd();
+        const indexSrc = readFileSync(resolve(root, 'src/service/request/index.ts'), 'utf8');
+        const sharedSrc = readFileSync(resolve(root, 'src/service/request/shared.ts'), 'utf8');
+
+        // 发出前（ensureTokenBeforeSend）与响应侧（handleRefreshToken）各一处
+        expect(indexSrc).toMatch(/isLoginLandingPathname\(window\.location\.pathname\)/);
+        expect(sharedSrc).toMatch(/isLoginLandingPathname\(window\.location\.pathname\)/);
+        // 且必须来自零依赖模块（否则请求层会拖进 store / 路由表）
+        expect(indexSrc).toContain("from '@/utils/auth/customLoginEntryCore'");
+      });
+
     });
   });
 });

@@ -222,3 +222,61 @@ export function applyCustomLoginRoute(route: string): void {
 export function resetCustomLoginEntryCache(): void {
   resolved = null;
 }
+
+/** pathname 是否就是内置登录页族（`/login` 或 `/login/<module>`）—— 不含自定义入口 */
+export function isBuiltinLoginPagePath(pathname: unknown): boolean {
+  return pathname === '/login' || (typeof pathname === 'string' && pathname.startsWith('/login/'));
+}
+
+/**
+ * 现读 localStorage 里的自定义登录路由（**刻意不走 peekCustomLoginRoute 的模块缓存**）。
+ *
+ * 判据要求的是「此刻这一跳/这一发请求属于哪个页面」，必须用当前的配置；
+ * 缓存版会一直返回上一次解析结果，管理员在另一个标签页改完配置后本标签页不感知。
+ * 读失败 / 结构异常一律按「未启用」处理（fail-safe：宁可按普通页面走，也不误判成登录页）。
+ */
+function readCustomLoginRouteNow(): string {
+  let raw: string | null = null;
+  try {
+    raw = window.localStorage.getItem(LOGIN_SETTINGS_STORAGE_KEY);
+  } catch {
+    // 隐私模式 / localStorage 被禁用
+    return '';
+  }
+  if (!raw) return '';
+  try {
+    const parsed = JSON.parse(raw) as {
+      activeTemplate?: string;
+      templates?: Record<string, { customRoute?: string }>;
+    };
+    if (!parsed || typeof parsed !== 'object' || parsed.activeTemplate !== CUSTOM_LOGIN_TEMPLATE_ID) return '';
+    return normalizeCustomLoginRoute(parsed.templates?.[CUSTOM_LOGIN_TEMPLATE_ID]?.customRoute);
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * 20261014-chenweihua：本 pathname 是否属于「此刻没有会话也照样该进」的登录落地页 ——
+ * 内置登录页族（`/login`、`/login/<module>`）或管理员配置的自定义登录入口。
+ *
+ * 【为什么必须收敛成一个函数】
+ * 有两个调用方，处在依赖图的不同位置，但必须用**同一套**判据：
+ *   · 路由守卫 src/router/guard/route.ts：决定要不要静默续期、要不要直达自定义入口；
+ *   · 请求层 src/service/request/index.ts 的 ensureTokenBeforeSend：发出前决定要不要静默续期。
+ * 20261014 的实际教训就是两边各写一份：守卫那侧已经修好了「登录落地页不续期」，
+ * 请求层没跟上，于是同一句「换发请求异常：凭据已失效」的红字仍从 axios 拦截器里冒出来 ——
+ * 报错栈里连 route.ts 都没有，却照样在每次拉 preview-bundle 时刷一次。
+ *
+ * 【为什么放在这个模块】
+ * 本模块**零依赖**。请求层是全站所有请求的必经之路，不能静态依赖 store / 守卫
+ * （见 service/request/index.ts 文件头的依赖图说明）；守卫那侧则因为本仓已知的 ESM 环
+ * 刻意内联了等价实现（见 route.ts 顶部注释），两者的一致性由
+ * tests/unit/utils/auth/custom-login-entry.test.ts 的「对拍」用例锁定。
+ */
+export function isLoginLandingPathname(pathname: unknown): boolean {
+  if (typeof pathname !== 'string' || !pathname) return false;
+  const path = stripTrailingSlash(customLoginPathname(pathname));
+  if (isBuiltinLoginPagePath(path)) return true;
+  return isCustomLoginPathname(readCustomLoginRouteNow(), path);
+}

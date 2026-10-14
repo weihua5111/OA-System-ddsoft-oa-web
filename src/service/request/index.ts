@@ -10,6 +10,9 @@ import { localStg, sessionStg } from '@/utils/storage';
 import { getServiceBaseURL } from '@/utils/service';
 import { getLoginUser } from '@/utils/sso';
 import { ensureSessionToken, wasLastRedeemUnavailable } from '@/utils/auth/tokenStore';
+// 20261014-chenweihua：登录落地页判据。本模块零依赖（只用 window.localStorage），
+// 静态引入不会把 store / 路由表拖进依赖图 —— 与文件头的体积约束不冲突。
+import { isLoginLandingPathname } from '@/utils/auth/customLoginEntryCore';
 import { decryptBase64, decryptWithAes, encryptBase64, encryptWithAes, generateAesKey } from '@/utils/crypto';
 import { decrypt, encrypt } from '@/utils/jsencrypt';
 import { getAuthorization, handleExpiredRequest, showErrorMsg } from './shared';
@@ -86,6 +89,20 @@ async function ensureTokenBeforeSend(config: InternalAxiosRequestConfig): Promis
   if (CREDENTIAL_URLS.some(url => (config.url || '').startsWith(url))) return;
   // 已有令牌：立即放行（短路，零成本）
   if (getToken()) return;
+  // 20261014-chenweihua：登录落地页（内置登录页族 / 自定义登录入口）上不做静默续期。
+  //
+  // 这些页面的语义就是「此刻没有会话」—— refresh cookie 要么不存在、要么就是它把用户
+  // 送到这里来的，换发必然失败。失败后果有三个，全是纯噪音：
+  //   1) 白打一次 POST /auth/refresh；
+  //   2) 打出 console.error「换发请求异常：凭据已失效（将清除登录态）」；
+  //   3) 清登录态。
+  // 而被当作登录页的页面（Studio 只读预览）靠后端动态白名单放行，**裸发即可**，
+  // 不需要令牌 —— 续期这件事在这里既做不到也不需要做。
+  //
+  // 放在 getToken() 短路之后：正常业务请求不会多付这次判定的成本。
+  // 放在这里而不是 tokenStore 里：ensureSessionToken 的其它调用方（守卫、定时续期）
+  // 各有自己的场景判据，本函数是「所有请求的必经之路」，在此拦一次即可全局生效。
+  if (isLoginLandingPathname(window.location.pathname)) return;
   try {
     await ensureSessionToken();
   } catch {
