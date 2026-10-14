@@ -19,7 +19,9 @@ import { getFormDesignIsAdmin, getFormDesignPage } from '@/service/api/formDesig
 
 /** 表单列表项：只保留绑定场景需要的字段，避免把后端整个 DTO 透传到视图层 */
 interface FormOption {
-  id: number;
+  /** 表单 ID 保持字符串：后端表单设计接口返回的 id 是字符串（雪花/bigint），
+   *  转 number 会丢精度并导致选中回显错绑，故全程用 string */
+  id: string;
   name: string;
   code: string;
   version: number;
@@ -32,8 +34,8 @@ interface FormOption {
 interface Props {
   /** 是否显示 */
   visible: boolean;
-  /** 已绑定的表单 ID，用于回显选中态 */
-  selectedId?: number | null;
+  /** 已绑定的表单 ID，用于回显选中态；与 FormOption.id 一致用 string，避免父组件传字符串触发类型校验告警 */
+  selectedId?: string | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -50,8 +52,8 @@ const message = useMessage();
 const loading = ref(false);
 const keyword = ref('');
 const formList = ref<FormOption[]>([]);
-/** 弹窗内的临时选中项，点「确定」才向父组件提交，取消则丢弃 */
-const tempSelectedId = ref<number | null>(null);
+/** 弹窗内的临时选中项，点「确定」才向父组件提交，取消则丢弃；类型与 selectedId/FormOption.id 保持一致用 string */
+const tempSelectedId = ref<string | null>(null);
 /**
  * 当前用户是否管理员。null 表示尚未拿到结果（接口未返回时不提示，
  * 避免默认文案与实际可见范围不一致造成困惑）。
@@ -97,7 +99,9 @@ async function loadFormList() {
     const payload = res?.data ?? res;
     const list = payload?.data || payload?.records || payload?.list || payload?.rows || [];
     formList.value = (Array.isArray(list) ? list : []).map((item: any) => {
-      const id = item.formId ?? item.id;
+      // 统一转成字符串：后端 id 类型不稳定（雪花 ID 为字符串、个别环境可能是数字），
+      // 收敛成 string 可保证 FormOption.id / selectedId / 选中比较（===）类型始终一致。
+      const id = String(item.formId ?? item.id ?? '');
       return {
         id,
         name: item.formName || item.name || `表单-${id}`,

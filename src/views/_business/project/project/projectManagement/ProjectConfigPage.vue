@@ -26,7 +26,8 @@ type BindType = 'form' | 'table' | 'flow';
 
 /** 单个已绑定资源的展示模型 */
 interface BindingItem {
-  id: number;
+  /** 与表单设计接口保持一致用 string，避免回显时 prop 类型校验告警 */
+  id: string;
   name: string;
   extra?: string;
 }
@@ -84,8 +85,8 @@ function saveBindings() {
   }
 }
 
-/** 表单选择器确认回调 */
-function handleFormSelected(form: { id: number; name: string; version: number }) {
+/** 表单选择器确认回调；form.id 来自 FormOption，保持 string 类型 */
+function handleFormSelected(form: { id: string; name: string; version: number }) {
   boundForm.value = {
     id: form.id,
     name: form.name,
