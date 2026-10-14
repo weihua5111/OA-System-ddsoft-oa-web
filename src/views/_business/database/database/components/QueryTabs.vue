@@ -6,9 +6,8 @@
  * - 双击重命名
  * - 切换标签
  */
-import { computed, ref, watch } from 'vue';
-import { h } from 'vue';
-import { NButton, NDropdown, NIcon, NInput, NTooltip, useMessage } from 'naive-ui';
+import { computed, ref } from 'vue';
+import { NButton, NDropdown, NIcon, NInput, NTooltip } from 'naive-ui';
 
 export interface QueryTab {
   id: string;
@@ -56,6 +55,26 @@ function handleClose(e: MouseEvent, tab: QueryTab) {
   emit('close-tab', tab.id);
 }
 
+/**
+ * 重命名输入框的键盘：Enter 提交、Esc 放弃
+ *
+ * <p>为什么合成一个 {@code @keydown} 而不是写 {@code @keydown.enter} +
+ * {@code @keydown.esc}：两个同事件修饰符会被 Vue 编译成 {@code onKeydown: [fn, fn]}，
+ * 而 naive-ui 的 NInput 把 {@code onKeydown} 声明成了 {@code Function}，
+ * 控制台会为每次按键刷一条 "Invalid prop: type check failed for prop "onKeydown""。
+ * 行为其实照旧（数组处理器最终交给 DOM），但那是一片无意义的报错噪音。</p>
+ */
+function handleRenameKeydown(e: KeyboardEvent, tab: QueryTab) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    finishEdit(tab);
+    return;
+  }
+  if (e.key === 'Escape') {
+    editingTabId.value = null;
+  }
+}
+
 const contextMenu = ref<{ x: number; y: number; tab: QueryTab } | null>(null);
 
 function handleContextMenu(e: MouseEvent, tab: QueryTab) {
@@ -93,6 +112,9 @@ function handleMenuSelect(key: string) {
         if (t.id !== tab.id) emit('close-tab', t.id);
       });
       break;
+    default:
+      // 未知菜单项：菜单是静态写死的，这里只是让 switch 闭合（eslint default-case）
+      break;
   }
 }
 </script>
@@ -123,23 +145,24 @@ function handleMenuSelect(key: string) {
             size="tiny"
             autofocus
             :on-blur="() => finishEdit(tab)"
-            @keydown.enter="finishEdit(tab)"
-            @keydown.esc="editingTabId = null"
+            @keydown="e => handleRenameKeydown(e, tab)"
             @click.stop
           />
           <span v-else class="tab-name" :title="tab.name">
             {{ tab.name }}
           </span>
           <!--
-            未保存标记与关闭按钮分开：原实现把 ● 塞在名字里，
-            双击重命名时它会被一起读进输入框。这里改成跟关闭按钮二选一 ——
-            未保存时显示圆点（提示要保存），否则 hover / 激活时才露出关闭按钮。
+            未保存圆点与关闭按钮占同一个位置、按状态交替：
+            圆点常驻（「这个标签还有没保存的 SQL」是需要被看见的状态），
+            hover / 激活时圆点让位给关闭按钮。
+            之所以不做成 v-if/v-else：那样未保存的标签就没有 × 了，
+            用户想关也关不掉 —— 圆点是提示，不该把「关闭」这个能力拿走。
           -->
           <span v-if="editingTabId !== tab.id" class="tab-tail" @click.stop="e => handleClose(e, tab)">
-            <span v-if="tab.dirty" class="dirty-mark" title="未保存，点击关闭"></span>
-            <NIcon v-else class="tab-close" size="12" aria-hidden="true">
+            <NIcon class="tab-close" size="12" aria-hidden="true">
               <i class="i-material-symbols-close" />
             </NIcon>
+            <span v-if="tab.dirty" class="dirty-mark" title="未保存"></span>
           </span>
         </div>
       </div>
@@ -295,6 +318,8 @@ function handleMenuSelect(key: string) {
 }
 
 .tab-tail {
+  /* relative：未保存圆点是绝对定位的，要有个定位父级 */
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -336,10 +361,21 @@ function handleMenuSelect(key: string) {
 
 /* 未保存：常驻小圆点，不依赖 hover —— 这是需要被看见的状态 */
 .dirty-mark {
+  position: absolute;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: #f0a020;
+  transition: opacity 0.15s ease;
+}
+
+/*
+ * 圆点与关闭按钮同一位置交替：hover / 激活时圆点让位给 ×。
+ * 用绝对定位而不是 flex 排列，两个图标才不会互相挤占宽度、标签宽度也不跳。
+ */
+.tab-item:hover .dirty-mark,
+.tab-item.active .dirty-mark {
+  opacity: 0;
 }
 
 .new-tab-btn {
