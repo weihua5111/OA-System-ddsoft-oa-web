@@ -165,9 +165,27 @@ vi.mock('@/service/request', () => ({
   request: (...args: unknown[]) => mockRequest(...args)
 }));
 
+/**
+ * 20261014-chenweihua: 分页接口的 mock 必须**自带 flat 包装**。
+ *
+ * <p>{@code request} 的返回是 {@code { data, error, response }} 结构，业务代码一律写成
+ * {@code const { data: raw } = await request(...)}。此前本文件直接
+ * {@code mockRequest.mockResolvedValueOnce(裸载荷)}，解构出来的 {@code raw} 恒为
+ * {@code undefined} ⇒ 所有归一函数拿到 null ⇒ 断言 137 / -1 全部拿到 null。</p>
+ *
+ * <p>🔴 更值得警惕的是它的失败形态：多数用例（rows/columns 为 null → []）**照样是绿的**，
+ * 因为 {@code toArray(undefined)} 恰好也返回 []。也就是说这两条红灯之外，
+ * 整组用例长期处于「看起来在测、其实什么也没测到」的状态。</p>
+ *
+ * @param payload 后端 {@code R.data} 里的载荷
+ */
+function mockPaged(payload: Record<string, unknown>) {
+  mockRequest.mockResolvedValueOnce({ data: payload });
+}
+
 describe('fetchExecuteQueryPaged 契约归一', () => {
   it('把字符串数字归一成 number', async () => {
-    mockRequest.mockResolvedValueOnce({
+    mockPaged({
       success: true,
       message: '查询成功',
       columns: [{ name: 'id', type: 'int4' }],
@@ -191,7 +209,7 @@ describe('fetchExecuteQueryPaged 契约归一', () => {
   });
 
   it('🔴 truncated 时保留 total=-1，不修正成 0', async () => {
-    mockRequest.mockResolvedValueOnce({
+    mockPaged({
       success: true,
       total: '-1',
       truncated: true,
@@ -210,7 +228,7 @@ describe('fetchExecuteQueryPaged 契约归一', () => {
   });
 
   it('🔴 rows/columns 为 null 时归一成空数组', async () => {
-    mockRequest.mockResolvedValueOnce({ success: true, rows: null, columns: null });
+    mockPaged({ success: true, rows: null, columns: null });
 
     const { fetchExecuteQueryPaged } = await import('@/service/api/database');
     const r = await fetchExecuteQueryPaged({ connectionId: 1, sql: 'SELECT 1' });
@@ -220,7 +238,7 @@ describe('fetchExecuteQueryPaged 契约归一', () => {
   });
 
   it('🔴 请求体里的 pageSize 被本地夹住（防 0 / NaN）', async () => {
-    mockRequest.mockResolvedValueOnce({ success: true, rows: [] });
+    mockPaged({ success: true, rows: [] });
 
     const { fetchExecuteQueryPaged } = await import('@/service/api/database');
     await fetchExecuteQueryPaged({ connectionId: 1, sql: 'SELECT 1', pageNum: 0, pageSize: 0 });
@@ -231,7 +249,7 @@ describe('fetchExecuteQueryPaged 契约归一', () => {
   });
 
   it('🔴 打到了正确的分页端点', async () => {
-    mockRequest.mockResolvedValueOnce({ success: true, rows: [] });
+    mockPaged({ success: true, rows: [] });
 
     const { fetchExecuteQueryPaged } = await import('@/service/api/database');
     await fetchExecuteQueryPaged({ connectionId: 7, sql: 'SELECT 1' });
