@@ -28,6 +28,18 @@ import {
 
 const mockRequest = vi.fn();
 
+/**
+ * 把「业务数据」包成 request 的真实返回外壳。
+ *
+ * 🔴 为什么必须有这一层：formdata.ts 用的 `request` 是 createFlatRequest，
+ *    运行时返回 `{ data, error, response }`（见 f823e8c4 提交的说明），
+ *    源码里 13 处调用点全部写成 `const { data: res } = await request<...>({...})`。
+ *    因此测试若让 mock 直接 resolve 业务数据，解构出来的 `res` 恒为 undefined ——
+ *    表现为「断言全挂、但源码其实是对的」。
+ *    在 mock 边界统一补壳，语义与生产一致，也让每处 mockResolvedValue 读起来仍是业务数据。
+ */
+const raw = (payload: unknown) => ({ data: payload });
+
 vi.mock('@/service/request', () => ({
   request: (...args: unknown[]) => mockRequest(...args)
 }));
@@ -82,7 +94,7 @@ describe('退役/字段元数据 API —— 数字归一', () => {
   });
 
   it('① fetchRetiredFields：formVersion 与 recordCount 都被归一为 number', async () => {
-    mockRequest.mockResolvedValue(RAW_RETIRED_FIELDS);
+    mockRequest.mockResolvedValue(raw(RAW_RETIRED_FIELDS));
     const res = await fetchRetiredFields('fd_6');
 
     expect(res).toHaveLength(3);
@@ -95,7 +107,7 @@ describe('退役/字段元数据 API —— 数字归一', () => {
   });
 
   it('② recordCount 为 null 时保持 null，绝不能变成 0', async () => {
-    mockRequest.mockResolvedValue(RAW_RETIRED_FIELDS);
+    mockRequest.mockResolvedValue(raw(RAW_RETIRED_FIELDS));
     const res = await fetchRetiredFields('fd_6');
     const unknown = res.find(f => f.fieldName === 'Fxyz');
     // 🔴 null=「没统计到」，0=「统计到是 0」。混成 0 会让关联弹窗
@@ -104,29 +116,29 @@ describe('退役/字段元数据 API —— 数字归一', () => {
   });
 
   it('③ 后端返回 number 时不得被破坏（幂等）', async () => {
-    mockRequest.mockResolvedValue(RAW_RETIRED_FIELDS.map(f => ({ ...f, formVersion: 1, recordCount: 128 })));
+    mockRequest.mockResolvedValue(raw(RAW_RETIRED_FIELDS.map(f => ({ ...f, formVersion: 1, recordCount: 128 }))));
     const res = await fetchRetiredFields('fd_6');
     expect(res[0].formVersion).toBe(1);
     expect(res[0].recordCount).toBe(128);
   });
 
   it('④ 非数字串归一为 null 而不是 NaN', async () => {
-    mockRequest.mockResolvedValue([{ ...RAW_RETIRED_FIELDS[0], recordCount: 'N/A' }]);
+    mockRequest.mockResolvedValue(raw([{ ...RAW_RETIRED_FIELDS[0], recordCount: 'N/A' }]));
     const res = await fetchRetiredFields('fd_6');
     // NaN 会让模板插值渲染出 "NaN"
     expect(res[0].recordCount).toBeNull();
   });
 
   it('⑤ 后端返回 null / 非数组时返回空数组，不抛异常', async () => {
-    mockRequest.mockResolvedValue(null);
+    mockRequest.mockResolvedValue(raw(null));
     await expect(fetchRetiredFields('fd_6')).resolves.toEqual([]);
 
-    mockRequest.mockResolvedValue(undefined);
+    mockRequest.mockResolvedValue(raw(undefined));
     await expect(fetchFormFields('fd_6', 1)).resolves.toEqual([]);
   });
 
   it('⑥ 路径要带 formKey（跨版本查询，不带 version）', async () => {
-    mockRequest.mockResolvedValue([]);
+    mockRequest.mockResolvedValue(raw([]));
     await fetchRetiredFields('fd_6');
     expect(mockRequest).toHaveBeenCalledWith(
       expect.objectContaining({ url: '/formdata/fields/retired/fd_6', method: 'get' })
@@ -145,14 +157,16 @@ describe('字段关联映射 API（F5.4）', () => {
   });
 
   it('① 保存映射：id / oldVersion 归一为 number', async () => {
-    mockRequest.mockResolvedValue({
-      id: '18',
-      formKey: 'fd_6',
-      newField: 'Fnew',
-      oldField: 'Fabc',
-      oldVersion: '1',
-      oldDbColumn: 'f_Fabc'
-    });
+    mockRequest.mockResolvedValue(
+      raw({
+        id: '18',
+        formKey: 'fd_6',
+        newField: 'Fnew',
+        oldField: 'Fabc',
+        oldVersion: '1',
+        oldDbColumn: 'f_Fabc'
+      })
+    );
     const res = await saveFieldRename({ formKey: 'fd_6', newField: 'Fnew', oldField: 'Fabc', oldVersion: 1 });
 
     expect(res!.id).toBe(18);
@@ -164,28 +178,28 @@ describe('字段关联映射 API（F5.4）', () => {
   it('② 保存映射必须关掉 repeatSubmit（只读语义 + 高频可重复）', async () => {
     // 🔴 不关的话，用户 5s 内换了个 oldField 再点确定会被静默吞掉，
     //    表现是「点了没反应，也没报错」
-    mockRequest.mockResolvedValue({});
+    mockRequest.mockResolvedValue(raw({}));
     await saveFieldRename({ formKey: 'fd_6', newField: 'Fnew', oldField: 'Fabc', oldVersion: 1 });
     expect(mockRequest).toHaveBeenCalledWith(expect.objectContaining({ headers: { repeatSubmit: false } }));
   });
 
   it('③ 删除映射：removed 只有严格 true 才是 true', async () => {
-    mockRequest.mockResolvedValue({ removed: true });
+    mockRequest.mockResolvedValue(raw({ removed: true }));
     await expect(deleteFieldRename('fd_6', 'Fnew')).resolves.toEqual({ removed: true });
 
     // 后端 Map.of("removed", false) 或字段缺失都不能当成删掉了
-    mockRequest.mockResolvedValue({ removed: false });
+    mockRequest.mockResolvedValue(raw({ removed: false }));
     await expect(deleteFieldRename('fd_6', 'Fnew')).resolves.toEqual({ removed: false });
 
-    mockRequest.mockResolvedValue(null);
+    mockRequest.mockResolvedValue(raw(null));
     await expect(deleteFieldRename('fd_6', 'Fnew')).resolves.toEqual({ removed: false });
   });
 
   it('④ 查已有映射：null 时返回空对象', async () => {
-    mockRequest.mockResolvedValue({ Fnew: 'Fabc' });
+    mockRequest.mockResolvedValue(raw({ Fnew: 'Fabc' }));
     await expect(fetchFieldRenames('fd_6')).resolves.toEqual({ Fnew: 'Fabc' });
 
-    mockRequest.mockResolvedValue(null);
+    mockRequest.mockResolvedValue(raw(null));
     await expect(fetchFieldRenames('fd_6')).resolves.toEqual({});
   });
 });
@@ -215,7 +229,7 @@ describe('数据查询 API（F7.1 / F7.2）', () => {
   };
 
   it('① 跨版本查询：total 与 versionStats 里的数字全部归一', async () => {
-    mockRequest.mockResolvedValue(RAW_CROSS_VERSION);
+    mockRequest.mockResolvedValue(raw(RAW_CROSS_VERSION));
     const res = await fetchCrossVersionData({ formKey: 'fd_6', versions: [1, 2], pageNum: 1, pageSize: 20 });
 
     expect(typeof res.total).toBe('number');
@@ -231,18 +245,18 @@ describe('数据查询 API（F7.1 / F7.2）', () => {
     // 🔴 partial=undefined 时 `!partial` 为 true，
     //    但 `partial ? ... : ...` 走 falsy 分支 —— 语义对不上，
     //    必须归一成显式的 false，否则模板里的 v-if="partial" 判断不可靠
-    mockRequest.mockResolvedValue({ rows: [], total: '0', versionStats: [] });
+    mockRequest.mockResolvedValue(raw({ rows: [], total: '0', versionStats: [] }));
     const res = await fetchCrossVersionData({ formKey: 'fd_6' });
     expect(res.partial).toBe(false);
 
-    mockRequest.mockResolvedValue({ ...RAW_CROSS_VERSION, partial: true });
+    mockRequest.mockResolvedValue(raw({ ...RAW_CROSS_VERSION, partial: true }));
     const res2 = await fetchCrossVersionData({ formKey: 'fd_6' });
     // 🔴 partial=true 时 total 偏小，UI 必须提示，否则用户会误判「数据就这么少」
     expect(res2.partial).toBe(true);
   });
 
   it('③ 后端返回 null 时给出安全默认（空数组 + null total + 不 partial）', async () => {
-    mockRequest.mockResolvedValue(null);
+    mockRequest.mockResolvedValue(raw(null));
     const res = await fetchCrossVersionData({ formKey: 'fd_6' });
     expect(res.rows).toEqual([]);
     expect(res.total).toBeNull();
@@ -251,7 +265,7 @@ describe('数据查询 API（F7.1 / F7.2）', () => {
   });
 
   it('④ 查询 POST 也必须关掉 repeatSubmit（只读操作，可反复点）', async () => {
-    mockRequest.mockResolvedValue(RAW_CROSS_VERSION);
+    mockRequest.mockResolvedValue(raw(RAW_CROSS_VERSION));
     await fetchCrossVersionData({ formKey: 'fd_6' });
     expect(mockRequest).toHaveBeenCalledWith(expect.objectContaining({ headers: { repeatSubmit: false } }));
 
@@ -260,7 +274,7 @@ describe('数据查询 API（F7.1 / F7.2）', () => {
   });
 
   it('⑤ 单版本查询只取 rows / total，不带 versionStats', async () => {
-    mockRequest.mockResolvedValue({ rows: [{ id: '1', f_Fabc: 'x' }], total: '1' });
+    mockRequest.mockResolvedValue(raw({ rows: [{ id: '1', f_Fabc: 'x' }], total: '1' }));
     const res = await fetchFormDataList({ formKey: 'fd_6', versions: [1] });
     expect(res.total).toBe(1);
     expect(res.rows).toHaveLength(1);
@@ -273,20 +287,22 @@ describe('字段血缘 / 真实行数（F7.4 / F7.5）', () => {
   });
 
   it('① 血缘：version / rowCount 归一，exists 严格转 boolean', async () => {
-    mockRequest.mockResolvedValue([
-      {
-        version: '1',
-        tableName: 'fe_frm_fd_6_v1',
-        lifecycle: 'RETIRED',
-        exists: true,
-        dbColumn: 'f_Fabc',
-        rowCount: '128'
-      },
-      { version: '3', tableName: null, lifecycle: null, exists: false, dbColumn: null, rowCount: '0' },
-      // 🔴 exists 缺失：必须按 false 处理，把「不确定」当成「存在」
-      //    会让用户去查一条根本查不到的字段
-      { version: '4', tableName: null, lifecycle: null, dbColumn: null, rowCount: '0' }
-    ]);
+    mockRequest.mockResolvedValue(
+      raw([
+        {
+          version: '1',
+          tableName: 'fe_frm_fd_6_v1',
+          lifecycle: 'RETIRED',
+          exists: true,
+          dbColumn: 'f_Fabc',
+          rowCount: '128'
+        },
+        { version: '3', tableName: null, lifecycle: null, exists: false, dbColumn: null, rowCount: '0' },
+        // 🔴 exists 缺失：必须按 false 处理，把「不确定」当成「存在」
+        //    会让用户去查一条根本查不到的字段
+        { version: '4', tableName: null, lifecycle: null, dbColumn: null, rowCount: '0' }
+      ])
+    );
     const res = await fetchFieldLineage('fd_6', 'Fabc');
     expect(res).toHaveLength(3);
     expect(res[0].version).toBe(1);
@@ -296,12 +312,12 @@ describe('字段血缘 / 真实行数（F7.4 / F7.5）', () => {
   });
 
   it('② 真实行数归一；后端 404/未上线时返回 null 而不是 0', async () => {
-    mockRequest.mockResolvedValue({ formKey: 'fd_6', formVersion: '1', realCount: '31' });
+    mockRequest.mockResolvedValue(raw({ formKey: 'fd_6', formVersion: '1', realCount: '31' }));
     const res = await fetchRealRowCount('fd_6', 1);
     expect(res!.realCount).toBe(31);
     expect(res!.formVersion).toBe(1);
 
-    mockRequest.mockResolvedValue(null);
+    mockRequest.mockResolvedValue(raw(null));
     await expect(fetchRealRowCount('fd_6', 1)).resolves.toBeNull();
   });
 });
