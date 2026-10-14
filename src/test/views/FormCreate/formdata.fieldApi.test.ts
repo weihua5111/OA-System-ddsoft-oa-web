@@ -183,10 +183,27 @@ describe('字段关联映射 API（F5.4）', () => {
     expect(mockRequest).toHaveBeenCalledWith(expect.objectContaining({ headers: { repeatSubmit: false } }));
   });
 
+  it('②-1 保存映射：res 为 null 时返回 null，不返回空壳对象', async () => {
+    // 后端校验失败/字段不存在时可能返回 null。返回 null 让调用方明确知道
+    // 「没保存成功」，而不是拿到一个 id/oldVersion 全是 undefined 的对象后误以为成功。
+    mockRequest.mockResolvedValue(raw(null));
+    await expect(
+      saveFieldRename({ formKey: 'fd_6', newField: 'Fnew', oldField: 'Fabc', oldVersion: 1 })
+    ).resolves.toBeNull();
+  });
+
+  it('②-2 归一：传入 Infinity / NaN 这类「是 number 但不可用」的值一律归 null', async () => {
+    // 🔴 typeof NaN === 'number' 且 typeof Infinity === 'number'，
+    //    直接原样透出会让表格显示 "Infinity"、让分页算成 NaN。
+    //    归一必须用 isFinite 再兜一道，不能只看 typeof。
+    mockRequest.mockResolvedValue(raw([{ ...RAW_RETIRED_FIELDS[0], recordCount: Infinity }]));
+    const res = await fetchRetiredFields('fd_6');
+    expect(res[0].recordCount).toBeNull();
+  });
+
   it('③ 删除映射：removed 只有严格 true 才是 true', async () => {
     mockRequest.mockResolvedValue(raw({ removed: true }));
     await expect(deleteFieldRename('fd_6', 'Fnew')).resolves.toEqual({ removed: true });
-
     // 后端 Map.of("removed", false) 或字段缺失都不能当成删掉了
     mockRequest.mockResolvedValue(raw({ removed: false }));
     await expect(deleteFieldRename('fd_6', 'Fnew')).resolves.toEqual({ removed: false });
@@ -278,6 +295,29 @@ describe('数据查询 API（F7.1 / F7.2）', () => {
     const res = await fetchFormDataList({ formKey: 'fd_6', versions: [1] });
     expect(res.total).toBe(1);
     expect(res.rows).toHaveLength(1);
+  });
+
+  it('⑥ 单版本查询：res 为 null 或 rows 非数组时退化为空结构，不抛异常', async () => {
+    // 🔴 后端无数据/接口异常时可能返回 null。此时必须给出 {rows:[], total:null} 而不是崩掉：
+    //    表格组件拿到 undefined 会在渲染期对 undefined.length 报错，整页白屏。
+    mockRequest.mockResolvedValue(raw(null));
+    const empty = await fetchFormDataList({ formKey: 'fd_6', versions: [1] });
+    expect(empty.rows).toEqual([]);
+    expect(empty.total).toBeNull();
+
+    // rows 存在但不是数组（如后端误返对象）时同样走退化分支
+    mockRequest.mockResolvedValue(raw({ rows: { bad: true }, total: null }));
+    const malformed = await fetchFormDataList({ formKey: 'fd_6', versions: [1] });
+    expect(malformed.rows).toEqual([]);
+  });
+
+  it('⑦ 血缘：res 不是数组时返回空数组（含 null）', async () => {
+    mockRequest.mockResolvedValue(raw(null));
+    expect(await fetchFieldLineage('fd_6', 'Fabc')).toEqual([]);
+
+    // 后端返回单对象而非数组时也不能原样透出，否则下游 .map 直接抛错
+    mockRequest.mockResolvedValue(raw({ version: '1' }));
+    expect(await fetchFieldLineage('fd_6', 'Fabc')).toEqual([]);
   });
 });
 

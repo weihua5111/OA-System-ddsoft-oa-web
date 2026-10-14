@@ -17,7 +17,12 @@
  * @date 2026-10-13
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchTableSyncStatus, fetchTableSyncStatusBatch, fetchTableSyncStatusByFormId } from '@/service/api/formdata';
+import {
+  fetchExportFormDataCsv,
+  fetchTableSyncStatus,
+  fetchTableSyncStatusBatch,
+  fetchTableSyncStatusByFormId
+} from '@/service/api/formdata';
 
 const mockRequest = vi.fn();
 
@@ -136,5 +141,60 @@ describe('物理表状态 API —— 数字归一', () => {
     mockRequest.mockResolvedValue(raw(null));
     const res = await fetchTableSyncStatusBatch(['fd_1'], 1);
     expect(res).toEqual({});
+  });
+
+  it('⑨ formVersion 无法转数字时保留原值（不走 num 归零）', async () => {
+    // 🔴 formVersion 是唯一带 `??` 兜底的字段：它可能是 'v1' 这类非纯数字标识，
+    //    Number('v1') = NaN ⇒ 归一成 null，此时必须回退原字符串，
+    //    否则版本号会显示成 null，用户完全不知道自己在看哪个版本。
+    mockRequest.mockResolvedValue(raw({ ...RAW_STRING_NUMBERS, formVersion: 'v1' }));
+    const res = await fetchTableSyncStatus('fd_6', 1);
+    expect(res!.formVersion).toBe('v1');
+  });
+
+  it('⑩ batch：单个条目归一失败（null）时被跳过，不塞进结果', async () => {
+    // 后端对某个 formKey 无数据时返回 null；batch 必须跳过它而不是产出 {fd_x: null}，
+    // 否则下游 `Object.values(res).map(...)` 会对 null 取属性直接抛错。
+    mockRequest.mockResolvedValue(raw({ fd_6: null, fd_2: RAW_STRING_NUMBERS }));
+    const res = await fetchTableSyncStatusBatch(['fd_6', 'fd_2'], 1);
+    expect(Object.keys(res)).toEqual(['fd_2']);
+  });
+});
+
+/**
+ * CSV 导出（F7.5 附带接口）
+ *
+ * 🔴 这里锁的是**请求参数形状**而不是返回值内容：
+ *    该函数把 Blob 原样透出，返回值本身没有可归一/可裁剪的逻辑，
+ *    但它必须带 `responseType: 'blob'` —— 漏了这个参数，axios 会把
+ *    CSV 文本按 JSON 解析，拿到的是字符串而不是 Blob，
+ *    下游 `URL.createObjectURL` 直接抛类型错误。
+ *    另外 `formVersion` 必须进 params，后端靠它定位 `fe_frm_<key>_v<n>` 表。
+ */
+describe('CSV 导出 —— 请求契约', () => {
+  beforeEach(() => {
+    mockRequest.mockReset();
+  });
+
+  it('⑨ fetchExportFormDataCsv：透出 Blob，且声明 blob 响应类型与查询参数', async () => {
+    const blob = new Blob(['inst_id,name\n1,测试'], { type: 'text/csv' });
+    mockRequest.mockResolvedValue(raw(blob));
+
+    const res = await fetchExportFormDataCsv('fd_6', 1);
+
+    // 返回值原样透出，不做任何包装
+    expect(res).toBe(blob);
+
+    // 请求契约：blob 响应类型 + formKey/formVersion 查询参数
+    const arg = mockRequest.mock.calls[0]![0] as {
+      url: string;
+      method: string;
+      params: Record<string, unknown>;
+      responseType: string;
+    };
+    expect(arg.url).toBe('/workflow/formdata/report/export');
+    expect(arg.method).toBe('get');
+    expect(arg.responseType).toBe('blob');
+    expect(arg.params).toEqual({ formKey: 'fd_6', formVersion: 1 });
   });
 });
