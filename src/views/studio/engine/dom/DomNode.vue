@@ -32,7 +32,7 @@
  *      预览页整页白屏。所以这段说明放在这里（script 上方的文件头注释），不放模板里。
  */
 
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, inject, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
 import { ESDrager } from 'es-drager';
 import 'es-drager/lib/style.css';
@@ -223,7 +223,6 @@ import { confirmStudioDanger } from '../../core/confirmDanger';
 import type { DragPayload } from '../../composables/useBatchDrag';
 import type { ComponentSchema, VectorNode } from '../../types/schema';
 import BusinessContainerViewer from '../../components/biz/businessContainer/BusinessContainerViewer.vue';
-import BizConfigDialog from '../../components/BizConfigDialog.vue';
 import type { BusinessComponentConfig } from '../../types/business';
 import { STUDIO_RUNTIME_KEY } from '../../core/runtime/context';
 import type { StudioRuntimeContext } from '../../core/runtime/context';
@@ -425,6 +424,24 @@ const TEXTUAL_TYPES = new Set(['text', 'button', 'badge', 'tag', 'sticky', 'comm
 const RECT_TEXT_TYPES = new Set(['rect', 'shapeRect', 'shapeRound']);
 
 defineOptions({ name: 'StudioDomNode' });
+
+/**
+ * 业务组件配置弹窗 —— 懒加载（20261014-chenweihua，首访性能优化）。
+ *
+ * 为什么必须异步化：这个弹窗的静态依赖闭包有 391 个模块 / 3.6 MB，是 DomNode 自身
+ * 闭包（423 模块）的九成。里面最重的一条链是「配置面板 → LoginPageViewer → 整个登录页
+ * → router → store/modules/route → defaultMenu → MenuIconUploader → iconify-icons-data
+ * （181 KB 图标数据）」——也就是说，**预览页首访为了一个只读页面永远不会打开的
+ * 弹窗，把整个登录页、路由表和图标数据集全下载了一遍**。
+ *
+ * 为什么安全：showBizConfigDialog 只有两个写入点（onBizSettings / onBizTitle），
+ * 二者都由悬停工具条的「设置」「标题」按钮触发，而该工具条带 `v-if="isBizNode() && !readonly"`
+ * 守卫 —— 预览态根本不渲染，DOM 与按钮都不存在，不存在「元素迟到」的可能。
+ *
+ * 代价只有一处：编辑器里第一次点「设置」会多一个 chunk 的加载（本仓库 dev 下约 100~200ms），
+ * 换预览页首访少 391 个模块请求。这是明确的取舍，不是等价改造。
+ */
+const BizConfigDialog = defineAsyncComponent(() => import('../../components/BizConfigDialog.vue'));
 
 /**
  * 外观样式 → 行内样式。
