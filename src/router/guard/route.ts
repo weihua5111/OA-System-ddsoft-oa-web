@@ -99,6 +99,51 @@ function isCustomLoginPathnameMatch(configured: string, pathname: string): boole
   return Boolean(target) && target === actual;
 }
 
+/** 内置登录页族：`/login` 与 `/login/<module>`（不含 /login-settings 这类其他前缀） */
+function isLoginPagePath(path: unknown): boolean {
+  return path === '/login' || (typeof path === 'string' && path.startsWith('/login/'));
+}
+
+/**
+ * 20261014-chenweihua：显式指定内置登录样式的 module 值（`/login/fallback`、`/login/system` …）。
+ *
+ * 必须与 utils/auth/customLoginEntryCore.resolveForcedLoginTemplate 的 id 集合逐字一致
+ * （对拍用例见 tests/unit/router/login-entry-paths.test.ts）。
+ * `fallback` 映射到内置 `system` 模板，这里只判「是不是强制样式」，不关心映射到哪一个。
+ */
+const FORCED_LOGIN_STYLE_IDS = ['fallback', 'system', 'default', 'feishu', 'modern', 'darktech', 'minimal', 'gradient'];
+
+/**
+ * 20261014-chenweihua：地址栏是否**显式**要求渲染某个内置登录样式。
+ *
+ * 为什么用 path 而不是 to.name / to.params：冷启动首帧动态路由尚未注册，
+ * to.name 会解析成 undefined、to.params 是空对象（登录页模块是 `:module(...)?` 可选段，
+ * 拿不到就退化成「没指定」→ 跟随配置跳去自定义登录页，正是要修的行为）。
+ * path 不依赖路由是否注册，天然稳定。
+ *
+ * 导出仅为测试对拍（tests/unit/router/guard/route.test.ts 与
+ * utils/auth/customLoginEntryCore.resolveForcedLoginTemplate 比对同一批输入）。
+ */
+export function isExplicitLoginStylePath(path: unknown): boolean {
+  if (typeof path !== 'string' || !path.startsWith('/login/')) return false;
+  const id = path.slice('/login/'.length).split(/[?#]/)[0].replace(/\/+$/, '');
+  return Boolean(id) && FORCED_LOGIN_STYLE_IDS.includes(id);
+}
+
+/**
+ * 20261014-chenweihua：本页是否属于「此刻没有会话也照样该进」的落地页 ——
+ * 内置登录页族（`/login`、`/login/<module>`）或自定义登录入口。
+ *
+ * 用途有两个，都围绕「别在登录页上折腾会话」：
+ *   1) 解析「全自定义」入口时跳过已经站在入口上的请求（逃生通道不依赖任何配置）；
+ *   2) 静默续期（ensureSessionToken）必须跳过它们 —— 这些页面的语义就是「没有会话」，
+ *      在那里换发必然失败，只会弹出「登录状态已失效」把用户要用的登录页糊住。
+ */
+function isUnauthedLandingPath(to: RouteLocationNormalized): boolean {
+  if (to.name === 'login' || isLoginPagePath(to.path)) return true;
+  return isCustomLoginPathnameMatch(readCustomLoginEntryFromStorage(), to.path);
+}
+
 /**
  * 取「可直接用于跳转」的自定义登录入口；解析不到路由则回退内置登录页。
  *
@@ -123,6 +168,11 @@ function pickCustomLoginEntryForRouter(router: Router): string {
 function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
   const publicFreeAccessNames: RouteKey[] = ['login', '403', '404', '500', 'social-callback'];
   if (publicFreeAccessNames.includes(to.name as RouteKey)) return true;
+
+  // 20261014-chenweihua：显式敲 /login/<内置样式>（含 /login/fallback）时，即便首帧
+  // 动态路由尚未注册、to.name 还是 undefined，也必须认得这是免登录的登录页 ——
+  // 否则会被当成受保护路由送进 buildUnauthedRedirectLocation，也就是跳去自定义登录页。
+  if (isExplicitLoginStylePath(to.path)) return true;
 
   const customEntry = readCustomLoginEntryFromStorage();
   return isCustomLoginPathnameMatch(customEntry, to.path);
@@ -387,15 +437,6 @@ export function createRouteGuard(router: Router) {
       return;
     }
 
-    // 刷新页面后内存里的 token 已丢失，先用 refresh cookie 静默换一个
-    // 20261008-chenweihua：导航到登录页时不静默续期，避免登出后被路由守卫拉回工作台
-    // 20261009-chenweihua：判据补 path。登录页的语义就是「此刻没有会话」，
-    // 在那里换发必然拿到 code=500「登录状态已失效」，打出来的错误日志纯属噪音。
-    // 光看 name 不够稳：初次导航时动态路由可能尚未注册，to.name 会解析成 undefined，
-    // `undefined !== 'login'` 为真 ⇒ 登录页照样触发换发。path 不依赖路由是否注册。
-    if (to.path !== '/login' && to.name !== 'login' && !getToken()) {
-      await ensureSessionToken();
-    }
     // 20261013-chenweihua：未登录时解析「全自定义」登录入口。
     //
     // 必须放在 initRoute 之前：initRoute 里有「!isLogin 且不在免登录白名单 → 返回登录页」。
@@ -403,10 +444,15 @@ export function createRouteGuard(router: Router) {
     // 清过缓存）会被判成「不在白名单」而弹去内置登录页 —— 正是用户明确不要的
     // 「先闪一下默认登录页再跳走」。
     //
+    // 20261014-chenweihua：整体提到「静默续期」之前 —— 续期要不要做，取决于
+    // 当前地址是不是免登录落地页，而自定义登录入口只有解析完才知道。
+    // 顺序反了时，自定义登录页首帧会误判成受保护页 → 打一次必然失败的 refresh →
+    // 弹「登录状态已失效，请重新登录」并清登录态，把用户自己的登录页糊住。
+    //
     // 已经在登录页上时不回源：`/login/fallback` 这条人工兜底通道的全部价值就是
     // 「不依赖任何配置与后端」，此处多发一次请求既无意义，又会在后端不可达时
     // 平白拖慢这个逃生入口的首屏。
-    if (!getToken() && to.name !== 'login') {
+    if (!getToken() && !isUnauthedLandingPath(to)) {
       // 本地缓存命中 → peekCustomLoginRoute 同步返回，不进 if、不发请求，零额外开销。
       // 未命中（换浏览器 / 新设备 / 清过缓存）→ 回源一次未鉴权接口并写回本地，
       // 让「第一次访问就直达自定义路由」在这些场景下同样成立。
@@ -424,7 +470,34 @@ export function createRouteGuard(router: Router) {
         console.warn('[router-guard] 解析自定义登录入口失败，回退内置登录页:', e);
       }
     }
+
+    // 刷新页面后内存里的 token 已丢失，先用 refresh cookie 静默换一个
+    // 20261008-chenweihua：导航到登录页时不静默续期，避免登出后被路由守卫拉回工作台
+    // 20261009-chenweihua：判据补 path。登录页的语义就是「此刻没有会话」，
+    // 在那里换发必然拿到 code=500「登录状态已失效」，打出来的错误日志纯属噪音。
+    // 光看 name 不够稳：初次导航时动态路由可能尚未注册，to.name 会解析成 undefined，
+    // `undefined !== 'login'` 为真 ⇒ 登录页照样触发换发。path 不依赖路由是否注册。
+    // 20261014-chenweihua：判据统一收敛到 isUnauthedLandingPath —— 它同时覆盖
+    // `/login/<module>`（原来只看 `/login` 精确相等）与自定义登录入口
+    // （原来完全没覆盖：在自定义登录页冷启动会打一次必然失败的换发并弹错误提示）。
+    if (!getToken() && !isUnauthedLandingPath(to)) {
+      await ensureSessionToken();
+    }
     restoreSSOUserInfo();
+
+    // 20261014-chenweihua：登录落地页（显式样式登录页 / 自定义登录入口）直接渲染，
+    // 不进入 initRoute 的后台路由初始化。
+    //
+    // 为什么必须绕开 initRoute：它判断「要不要初始化后台路由」只看 `getToken()`，
+    // 而令牌可能是陈旧的（后端重启 / 换发失败后内存里的 token 仍然非空）。那时会走
+    // 「已登录」分支，先拉菜单、拿 401、清掉登录态并弹「登录状态已失效，请重新登录」——
+    // 而用户敲这条 URL 的全部目的只是要看一眼这个登录页 / 预览页。
+    // 人工逃生通道 /login/fallback 更要求如此：它必须在「配置坏了 / 后端挂了 / 令牌陈旧」
+    // 时仍然出得来。
+    if (canProceedLoginLandingPage(to)) {
+      proceedLoginLandingPage(useRouteStore(), next);
+      return;
+    }
 
     let location: RouteLocationRaw | null = null;
     try {
@@ -472,6 +545,7 @@ export function createRouteGuard(router: Router) {
     if (to.name === loginRoute && isLogin) {
       // 20261013-chenweihua：整块抽成函数。守卫主函数的圈复杂度已顶到 ESLint 上限，
       // 本次新增的分支不能再往上加；抽出去后主函数复杂度低于改动前。
+      // 20261014-chenweihua：显式样式登录页的放行也放进函数内部处理，同样为了不加复杂度。
       next(resolveLoggedInOnLoginPageLocation(to));
       return;
     }
@@ -501,6 +575,42 @@ export function createRouteGuard(router: Router) {
 }
 
 /**
+ * 20261014-chenweihua：本页是不是「登录落地页」—— 显式样式登录页或自定义登录入口。
+ *
+ * 与 isUnauthedLandingPath 的区别：那个还含 `/login` 本身。`/login` 在已登录时要走
+ * 「回首页」的老逻辑，不能当成可以直接放行的落地页。
+ */
+function isLoginLandingPage(to: RouteLocationNormalized): boolean {
+  return isExplicitLoginStylePath(to.path) || isCustomLoginPathnameMatch(readCustomLoginEntryFromStorage(), to.path);
+}
+
+/**
+ * 20261014-chenweihua：登录落地页现在能不能直接放行。
+ *
+ * 常量路由未就绪（冷启动首帧）时必须返回 false —— 那种情况下要留给 initRoute 执行
+ * initConstantRoute 把路由注册好，本条 URL 会在下一轮导航真正命中这里。
+ * 抽成函数是为了不往守卫主函数（圈复杂度已超限）再加 `&&`。
+ */
+function canProceedLoginLandingPage(to: RouteLocationNormalized): boolean {
+  return isLoginLandingPage(to) && Boolean(useRouteStore().isInitConstantRoute);
+}
+
+/**
+ * 20261014-chenweihua：登录落地页的直接放行。
+ *
+ * 未登录时顺带通知 route store 切到「未登录」态 —— 这与 initRoute 里
+ * `isPublicFreeAccessPath(to) → onRouteSwitchWhenNotLoggedIn()` 的原行为一致；
+ * 有令牌（多半是已经陈旧的）时不碰 store：用户可能只是来敲这条 URL 看登录页，
+ * 不应该因为一次导航就把人家的菜单/页签状态清掉。
+ */
+function proceedLoginLandingPage(routeStore: ReturnType<typeof useRouteStore>, next: NavigationGuardNext): void {
+  if (!getToken()) {
+    routeStore.onRouteSwitchWhenNotLoggedIn();
+  }
+  next();
+}
+
+/**
  * 已登录状态下访问 /login（或其模块子路由）时的去向。
  *
  * 带 ?redirect= 就回该地址，否则回首页。
@@ -510,8 +620,16 @@ export function createRouteGuard(router: Router) {
  * /login?redirect=/wecom/workbench?_nav=1 登录后会落到裸路径（全屏无菜单）。
  *
  * 20261013-chenweihua：整块从守卫主函数抽出，把主函数圈复杂度让回本次改动前的水平。
+ *
+ * 20261014-chenweihua：显式样式登录页（/login/fallback、/login/<内置样式>）返回 undefined
+ * 表示「原地渲染」。正常路径上主函数已提前放行、不会走到这里；这一层是兜底 ——
+ * 万一将来有人调整了放行条件，显式 URL 也不会被判成「已登录 → 回首页」而丢掉。
  */
-function resolveLoggedInOnLoginPageLocation(to: RouteLocationNormalized): RouteLocationRaw {
+function resolveLoggedInOnLoginPageLocation(to: RouteLocationNormalized): RouteLocationRaw | undefined {
+  if (isExplicitLoginStylePath(to.path)) {
+    return undefined;
+  }
+
   const rootRoute: RouteKey = 'root';
   const redirect = to.query?.redirect as string;
   if (!redirect) {

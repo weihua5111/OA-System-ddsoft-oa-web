@@ -6,7 +6,7 @@
  * 避免 Vitest 单进程模块缓存导致的状态污染
  */
 import type { NavigationGuardNext, RouteLocationNormalized, Router } from 'vue-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RouteKey } from '@elegant-router/types';
 
 // ==================== 全局 Mock（顶层）====================
@@ -115,7 +115,24 @@ vi.mock('@/router/elegant/transform', () => ({
       '/profile': 'profile'
     };
     return (map[path] || null) as RouteKey | null;
-  })
+  }),
+  // 20261014-chenweihua：守卫的依赖图里 @/router/routes 会向本模块取这个导出，
+  // mock 缺它时整个测试文件在 import 阶段就炸（16 个用例全体失败，
+  // 报「No "transformElegantRoutesToVueRoutes" export is defined」）。
+  // 测试全部走 mock 的 store，不会真的用它，给个空实现即可。
+  transformElegantRoutesToVueRoutes: vi.fn(() => [])
+}));
+
+// Mock token 静默续期：既用于断言「登录页族不触发续期」，也避免真实实现发网络请求
+const ensureSessionTokenSpy = vi.fn(() => Promise.resolve());
+vi.mock('@/utils/auth/tokenStore', () => ({
+  ensureSessionToken: () => ensureSessionTokenSpy()
+}));
+
+// Mock 自定义登录入口「回源」层：本地无记录时守卫会动态 import 它，
+// 真实实现会拉 service/api（在单测里既慢又容易炸环），这里给个空实现。
+vi.mock('@/utils/auth/customLoginEntry', () => ({
+  resolveCustomLoginRoute: vi.fn(() => Promise.resolve(''))
 }));
 
 // Mock auth store
@@ -190,6 +207,16 @@ function resetState() {
 // ==================== Tests ====================
 
 describe('router/guard/route', () => {
+  // 20261014-chenweihua：冷启动预热。
+  //
+  // 守卫模块的依赖图很大（store → hooks → router → routes…），Vite 首次转换它要 10s 量级
+  // （改过源码后缓存失效，第一次跑必现）。不预热时，文件里第一个执行动态 import 的用例
+  // 会吃满 vitest 默认 5s 超时，表现为「同一批用例时而全绿时而几条超时」的随机失败 ——
+  // 与代码正确性无关。这里先用 30s 预算把它烤热，后续用例的动态 import 命中缓存。
+  beforeAll(async () => {
+    await import('@/router/guard/route');
+  }, 30000);
+
   beforeEach(resetState);
 
   // ---- 守卫注册 ----
@@ -775,6 +802,185 @@ describe('router/guard/route', () => {
           query: {}
         })
       );
+    });
+  });
+
+  // ============================================================
+  // 20261014-chenweihua：显式指定内置登录样式的 URL 必须留在本地登录页
+  //
+  // 需求原文：「访问这些指定的 url 得到的登录页面是固定的，即用户输入 URL 访问的
+  // 不跳到默认的登录页面，不走配置，只有用户没有指定 URL（/login、/）时才根据配置
+  // 到不同的登录页。」——「全自定义」配置存在时，下面这些地址都不许被转发走。
+  // ============================================================
+
+  describe('显式指定内置登录样式的 URL', () => {
+    const CUSTOM_ROUTE = '/studio/preview/2100402580249108482/2100402580249108483';
+
+    function seedCustomEntry() {
+      mockLocalStorage.set(
+        'login_page_settings_v1',
+        JSON.stringify({
+          activeTemplate: 'custom',
+          templates: { custom: { customRoute: CUSTOM_ROUTE } }
+        })
+      );
+    }
+
+    async function runGuard(to: RouteLocationNormalized) {
+      const { createRouteGuard } = await import('@/router/guard/route');
+      const beforeEachSpy = vi.fn();
+      createRouteGuard({ beforeEach: beforeEachSpy } as unknown as Router);
+      const guard = beforeEachSpy.mock.calls[0][0];
+      const next = vi.fn();
+      await guard(to, makeFrom(), next);
+      return next;
+    }
+
+    it('未登录访问 /login/system 应放行，不跳自定义登录页', async () => {
+      seedCustomEntry();
+      mockState.auth.token = '';
+      mockState.route.isInitConstantRoute = true;
+      mockState.route.isInitAuthRoute = true;
+
+      const next = await runGuard(
+        makeTo({ name: 'login', path: '/login/system', fullPath: '/login/system', params: { module: 'system' } })
+      );
+
+      // 无参调用 = 原地放行；任何对象参数都意味着被转发走了
+      expect(next).toHaveBeenCalledWith();
+      expect(next.mock.calls[0][0]).toBeUndefined();
+    });
+
+    it('已登录（令牌可能已陈旧）访问 /login/system 也应放行，不转首页', async () => {
+      seedCustomEntry();
+      mockState.auth.token = 'stale_token';
+      mockState.route.isInitConstantRoute = true;
+      mockState.route.isInitAuthRoute = true;
+
+      const next = await runGuard(
+        makeTo({ name: 'login', path: '/login/system', fullPath: '/login/system', params: { module: 'system' } })
+      );
+
+      expect(next).toHaveBeenCalledWith();
+      expect(next.mock.calls[0][0]).toBeUndefined();
+    });
+
+    it('未登录访问人工逃生通道 /login/fallback 应放行', async () => {
+      seedCustomEntry();
+      mockState.auth.token = '';
+      mockState.route.isInitConstantRoute = true;
+      mockState.route.isInitAuthRoute = true;
+
+      const next = await runGuard(
+        makeTo({ name: 'login', path: '/login/fallback', fullPath: '/login/fallback', params: { module: 'fallback' } })
+      );
+
+      expect(next).toHaveBeenCalledWith();
+      expect(next.mock.calls[0][0]).toBeUndefined();
+    });
+
+    it('7 个内置样式地址逐个放行（/login/<样式>）', async () => {
+      seedCustomEntry();
+      mockState.auth.token = '';
+      mockState.route.isInitConstantRoute = true;
+      mockState.route.isInitAuthRoute = true;
+
+      const styles = ['system', 'default', 'feishu', 'modern', 'darktech', 'minimal', 'gradient'];
+      for (const style of styles) {
+        const next = await runGuard(
+          makeTo({ name: 'login', path: `/login/${style}`, fullPath: `/login/${style}`, params: { module: style } })
+        );
+        expect(next.mock.calls[0][0], `样式 ${style} 被转发了`).toBeUndefined();
+      }
+    });
+
+    it('登录页族（含自定义登录入口）不做静默续期', async () => {
+      seedCustomEntry();
+      mockState.auth.token = '';
+      mockState.route.isInitConstantRoute = true;
+      mockState.route.isInitAuthRoute = true;
+
+      // 显式样式登录页
+      await runGuard(
+        makeTo({ name: 'login', path: '/login/system', fullPath: '/login/system', params: { module: 'system' } })
+      );
+      // 自定义登录入口本身（冷启动首帧 to.name 还是 undefined）
+      await runGuard(makeTo({ name: undefined, path: CUSTOM_ROUTE, fullPath: CUSTOM_ROUTE }));
+
+      expect(ensureSessionTokenSpy).not.toHaveBeenCalled();
+    });
+
+    it('对照：已登录访问 /login（未指定样式）仍回首页', async () => {
+      seedCustomEntry();
+      mockState.auth.token = 'valid_token';
+      mockState.route.isInitConstantRoute = true;
+      mockState.route.isInitAuthRoute = true;
+
+      const next = await runGuard(
+        makeTo({ name: 'login', path: '/login', fullPath: '/login', meta: { constant: true } })
+      );
+
+      expect(next).toHaveBeenCalledWith({ name: 'root' });
+    });
+
+    it('对照：未登录访问自定义登录入口本身应放行（不被二次转发）', async () => {
+      seedCustomEntry();
+      mockState.auth.token = '';
+      mockState.route.isInitConstantRoute = true;
+      mockState.route.isInitAuthRoute = true;
+
+      const next = await runGuard(makeTo({ name: undefined, path: CUSTOM_ROUTE, fullPath: CUSTOM_ROUTE }));
+
+      expect(next).toHaveBeenCalledWith();
+    });
+  });
+
+  // ============================================================
+  // 20261014-chenweihua：守卫内联的样式 id 集合必须与 core 的解析结果一致
+  // （守卫不能静态 import core —— ESM 环，见 route.ts 注释；代价是这份集合有两份，
+  //  本用例是对拍，防止两边漂移。）
+  // ============================================================
+
+  describe('显式登录样式判据与 customLoginEntryCore 对拍', () => {
+    it('同一批输入下两处结论必须一致', async () => {
+      const { isExplicitLoginStylePath } = await import('@/router/guard/route');
+      const { resolveForcedLoginTemplate } = await import('@/utils/auth/customLoginEntryCore');
+
+      const ids = [
+        // 强制样式（含 fallback）——两边都必须认
+        'fallback',
+        'system',
+        'default',
+        'feishu',
+        'modern',
+        'darktech',
+        'minimal',
+        'gradient',
+        // 普通登录模块 / 非法值 —— 两边都必须不认
+        'pwd-login',
+        'code-login',
+        'register',
+        'reset-pwd',
+        'bind-wechat',
+        'sso-pwd-login',
+        'custom',
+        '',
+        'unknown',
+        'SYSTEM',
+        'fehishu',
+        'system/extra'
+      ];
+
+      for (const id of ids) {
+        const guardSays = isExplicitLoginStylePath(`/login/${id}`);
+        const coreSays = resolveForcedLoginTemplate(id) !== '';
+        expect(guardSays, `id=${id}`).toBe(coreSays);
+      }
+
+      // 非登录路径一律不认
+      for (const path of ['/login', '/login-settings', '/studio/preview/1/2', '/svc/login-settings']) {
+        expect(isExplicitLoginStylePath(path), `path=${path}`).toBe(false);
+      }
     });
   });
 });

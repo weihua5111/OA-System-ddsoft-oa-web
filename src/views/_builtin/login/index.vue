@@ -113,7 +113,16 @@ const isLoadingConfig = ref(true);
  * 这是配置失效时唯一不依赖任何配置的自救入口 —— 不读 localStorage、不请求后端，
  * 因此后端挂了 / localStorage 被清 / 自定义页面坏了，这一步依然能得到一个可用登录表单。
  */
-const forcedTemplateId = computed(() => resolveForcedLoginTemplate(props.module || route.params.module));
+const forcedTemplateId = computed(() => {
+  // 优先走路由 props / params；再兜底从 path 尾段解析。
+  // 兜底不是冗余：冷启动首帧动态路由尚未注册时 params 可能是空对象，
+  // 拿不到 module 时页面会退化成「跟随配置」——配了「全自定义」就会被
+  // redirectToCustomEntry 跳走，正是显式敲 /login/<样式> 要避免的行为。
+  const fromRoute = resolveForcedLoginTemplate(props.module || route.params.module);
+  if (fromRoute) return fromRoute;
+  const fromPath = route.path.startsWith('/login/') ? route.path.slice('/login/'.length) : '';
+  return resolveForcedLoginTemplate(fromPath);
+});
 
 /**
  * 20261013-chenweihua：解析本次要渲染的模板 ID。
