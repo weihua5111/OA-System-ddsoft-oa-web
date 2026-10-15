@@ -276,24 +276,31 @@ async function handleStatusChange(
            标题在最左，筛选行紧随其后；右侧 #header-extra 仍是操作按钮组。 
 -->
       <template #header>
-        <div class="flex flex-wrap items-center gap-x-16px gap-y-8px">
+        <!--
+ 标题、筛选控件、搜索按钮、右侧操作按钮组强制同一行：
+             外层不换行(flex-nowrap)，min-w-0 允许筛选区在空间不足时收缩而不把 extra 挤下去 
+-->
+        <div class="min-w-0 flex flex-nowrap items-center gap-x-12px">
           <span class="whitespace-nowrap text-16px font-medium">角色列表</span>
           <RoleFilters v-model="searchParams" @search="getDataByPage" @reset="getDataByPage" />
         </div>
       </template>
       <template #header-extra>
-        <TableHeaderOperation
-          v-model:columns="columnChecks"
-          :disabled-delete="checkedRowKeys.length === 0"
-          :loading="loading"
-          :show-add="hasAuth(ROLE_PERMS.add.code)"
-          :show-delete="hasAuth(ROLE_PERMS.remove.code)"
-          :show-export="hasAuth(ROLE_PERMS.export.code)"
-          @add="handleAddNew"
-          @delete="handleBatchDelete"
-          @export="handleExport"
-          @refresh="getData"
-        />
+        <!-- 本卡片头部场景：右侧操作按钮组禁止内部折行，保证与标题/筛选/搜索同一行 -->
+        <div class="header-ops-nowrap">
+          <TableHeaderOperation
+            v-model:columns="columnChecks"
+            :disabled-delete="checkedRowKeys.length === 0"
+            :loading="loading"
+            :show-add="hasAuth(ROLE_PERMS.add.code)"
+            :show-delete="hasAuth(ROLE_PERMS.remove.code)"
+            :show-export="hasAuth(ROLE_PERMS.export.code)"
+            @add="handleAddNew"
+            @delete="handleBatchDelete"
+            @export="handleExport"
+            @refresh="getData"
+          />
+        </div>
       </template>
 
       <NDataTable
@@ -330,4 +337,11 @@ async function handleStatusChange(
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+/* 右侧操作按钮组(TableHeaderOperation 内部是 NSpace，默认 flex-wrap:wrap)
+   在头部空间紧张时会内部折行成两排，破坏「标题/筛选/搜索/操作按钮同一行」。
+   这里仅对本页面的按钮组强制单行；整行超宽时由页面自身的横向滚动兜底。 */
+.header-ops-nowrap :deep(.n-space) {
+  flex-wrap: nowrap;
+}
+</style>

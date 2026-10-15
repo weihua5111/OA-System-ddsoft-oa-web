@@ -145,7 +145,7 @@ function getDataScopeLabel(value: string | undefined): string {
   display: flex;
   flex-wrap: nowrap; /* 强制不换行 */
   align-items: center; /* 各表单项作为整体在行内垂直居中 */
-  gap: 12px; /* 元素间距 */
+  gap: 8px; /* 元素间距 */
 }
 /* 表单项按内容宽度排列，不被压缩 */
 .filter-row :deep(.n-form-item) {
