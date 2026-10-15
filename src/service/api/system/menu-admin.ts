@@ -2,6 +2,8 @@
  * 菜单管理 API
  * 兼容旧jees-系统路由：/menuAdmin/list（新系统入口：/menu-admin/home）
  */
+import { BACKEND_ERROR_CODE } from '@sa/axios';
+import type { FlatResponseData } from '@sa/axios';
 import { request } from '@/service/request';
 import { ensureSessionToken } from '@/utils/auth/tokenStore';
 
@@ -160,6 +162,141 @@ export function fetchGetMenuTypeList(params?: { id?: string | number }) {
   });
 }
 
+// ==================== 按菜单套取节点（角色授权用，20261015 新增） ====================
+//
+// 背景：角色授权（新建/编辑角色、菜单权限抽屉）需要「按菜单套多选 + 展示按钮权限点」，
+//   原先只有 /fe/admin/sys/menu/all（全表平铺，不按套取数，与菜单管理/侧栏不同源）。
+//   这里补两个与「菜单管理(/menu-admin/home)」同源的取数函数：
+//     - 菜单套列表：fetchGetMenuTypeList（已有，POST /fe/sys/menu/getMenuType）
+//     - 套内节点：  GET /fe/sys/menu/getMenuByMenuType?type=<套ID>
+//   后者返回 sys_menu 原始蛇形列（menu_id/parent_id/menu_name/menu_type/type/path/component/perms）
+//   及 id/parentId/name/routeName 驼峰别名、ext_data 扩展字段，这里统一规整成 AdminMenuNode，
+//   供授权树直接消费（避免各调用方到处判两种命名）。
+
+/** compat 接口返回的菜单行（sys_menu 原始列 + 驼峰别名） */
+interface RawMenuRow {
+  [key: string]: unknown;
+}
+
+/** getMenuByMenuType 的返回体 */
+export interface MenuByTypeResponse {
+  menuType?: string | number;
+  menuList?: RawMenuRow[];
+}
+
+/** AdminMenuNode：菜单节点（与 @/service/api/system/menu 的同名类型结构一致，此处避免循环依赖自行声明） */
+export interface AdminMenuNode {
+  menuId: number;
+  parentId?: number;
+  menuName?: string;
+  /** 所属菜单套（菜单类型）ID */
+  typeId?: number | string;
+  /** M=目录 / C=菜单 / F=按钮 */
+  menuType?: string;
+  perms?: string;
+  routeName?: string;
+  path?: string;
+  component?: string;
+  [key: string]: unknown;
+}
+
+/** 取第一个非空值 */
+function pick(obj: Record<string, unknown>, keys: string[]): unknown {
+  for (const k of keys) {
+    const v = obj[k];
+    if (v !== null && v !== undefined && v !== '') return v;
+  }
+  return undefined;
+}
+
+/** toNumber：字符串/数字统一转 number，非法返回 undefined */
+function toNum(v: unknown): number | undefined {
+  if (v === null || v === undefined || v === '') return undefined;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/** 把 compat 返回的原始菜单行规整为 AdminMenuNode */
+export function normalizeMenuRow(raw: RawMenuRow): AdminMenuNode {
+  const o = raw as Record<string, unknown>;
+  return {
+    menuId: toNum(pick(o, ['menuId', 'menu_id', 'id'])) ?? 0,
+    parentId: toNum(pick(o, ['parentId', 'parent_id'])),
+    menuName: (pick(o, ['menuName', 'menu_name', 'name']) as string) ?? '',
+    typeId: (pick(o, ['typeId', 'type']) as number | string) ?? undefined,
+    menuType: (pick(o, ['menuType', 'menu_type']) as string) ?? undefined,
+    perms: (pick(o, ['perms']) as string) ?? undefined,
+    routeName: (pick(o, ['routeName', 'route_name']) as string) ?? undefined,
+    path: (pick(o, ['path']) as string) ?? undefined,
+    component: (pick(o, ['component']) as string) ?? undefined
+  };
+}
+
+/**
+ * 按菜单套 ID 拉取该套下的全部菜单节点（含 F 按钮节点），已规整为 AdminMenuNode。
+ *
+ * 后端：GET /fe/sys/menu/getMenuByMenuType?type=<菜单套ID>
+ * 注意 type 传**字符串**（后端把大数 ID 当字符串比较）。
+ */
+export function fetchGetMenusByType(type: string | number) {
+  return request<MenuByTypeResponse>({
+    url: '/fe/sys/menu/getMenuByMenuType',
+    method: 'GET',
+    params: { type: String(type) }
+  }).then((res: FlatResponseData<unknown, MenuByTypeResponse | undefined>) => {
+    const rows = (res.data as MenuByTypeResponse | undefined)?.menuList;
+    const list: AdminMenuNode[] = Array.isArray(rows) ? rows.map(normalizeMenuRow) : [];
+    return { ...res, data: list };
+  });
+}
+
+/** 获取角色已授权的菜单节点（带 typeId，用于回填授权树） */
+export function fetchGetAdminRoleMenus(roleId: string | number) {
+  return request<AdminMenuNode[]>({
+    url: `/fe/admin/sys/role/${roleId}/menus`,
+    method: 'GET'
+  });
+}
+
+/** 角色授权（只写 menuIds/deptIds，不校验 roleName/roleKey） */
+export function fetchAuthorizeAdminRole(
+  roleId: string | number,
+  payload: { menuIds?: (string | number)[]; deptIds?: (string | number)[] }
+) {
+  return request({
+    url: `/fe/admin/sys/role/${roleId}/authorize`,
+    method: 'PUT',
+    params: payload,
+    // Spring @RequestParam List<Long> 不识别 menuIds[]，indexes:null 输出 menuIds=1&menuIds=2
+    paramsSerializer: { indexes: null }
+  });
+}
+
+/** 新建菜单/按钮节点（虚拟按钮节点落库用） */
+export interface AdminMenuCreatePayload {
+  menuName: string;
+  parentId: number;
+  /** 所属菜单套 ID，对应 sys_menu.type */
+  type: number;
+  /** F = 按钮 */
+  menuType?: string;
+  perms?: string;
+  sort?: number;
+  status?: string;
+  visible?: string;
+  icon?: string;
+  remark?: string;
+}
+
+/** 新建菜单/按钮节点，返回落库后的实体（含生成的 menuId） */
+export function fetchCreateAdminMenu(data: AdminMenuCreatePayload) {
+  return request<AdminMenuNode>({
+    url: '/fe/admin/sys/menu',
+    method: 'POST',
+    data
+  });
+}
+
 /** 获取菜单类型列表V2 */
 export function fetchGetMenuVList(params?: { pageNo?: number; pageSize?: number }) {
   return request<any>({
@@ -211,8 +348,8 @@ export interface MenuTreeResponse {
  * 获取默认菜单（侧栏菜单管理 fetch：包含菜单类型 + 菜单节点）
  *
  * 业务流程：
- * 1. 调用 `POST /fe/sys/menu/getMenuType` 获取菜单类型列表，挑选 `choose=1` 的作为默认
- * 2. 调用 `GET /fe/sys/menu/getMenuByMenuType?type=<id>` 获取该类型下的全部菜单节点
+ * 1. 调用 `GET /fe/sys/menu/type/default` 获取默认菜单类型（后端直接返回 idStr，避免 JS 大数精度丢失）
+ * 2. 调用 `GET /fe/sys/menu/getMenuByMenuType?type=<idStr>` 获取该类型下的全部菜单节点
  * 3. 返回 null 表示后端未配置默认菜单，交由 UI 显示空状态
  *
  * 该接口被侧栏菜单（vertical-menu.vue）使用，实现“菜单管理页面配置的默认菜单”即时同步。
@@ -223,11 +360,24 @@ export interface MenuTreeResponse {
  * - 首次调用发起真实请求，后续调用复用同一个 Promise（并发共享，不重复请求）
  * - 菜单数据发生增删改时，须调用 invalidateDefaultMenuCache() 使缓存失效，保证“后台数据更新后及时重新拉取”
  * - 请求失败时不缓存（defaultMenuCachePromise 置空），下次调用自动重试
+ *
+ * 【20261015 修正“请求失败不缓存”这条承诺其实没兑现】旧实现只有 `catch` 分支清了缓存，
+ * 而 createFlatRequest 对 HTTP 层失败（401 换发未成功 / 5xx / 超时 / 断网）**不抛异常**，
+ * 只返回 { data: null, error }（见 @sa/axios 的 catch），于是：
+ *   1. 类型接口失败 → defaultType 为空 → 走 `return null` 但没清缓存 → null 被永久缓存；
+ *   2. 节点接口失败 → menuNodes 兜底成 [] 后正常 return → 空结果被永久缓存。
+ * 两处都会让整个页面会话再也拿不到默认菜单（侧栏因此静默回退成权限路由菜单，即用户看到的
+ * “左侧菜单错了”，只有整页刷新——内存缓存重置——才恢复）。现在把结果分成三态，
+ * 只有成功才落缓存，见下方 fetchGetDefaultMenu 的结果语义。
  */
-let defaultMenuCachePromise: Promise<{
+/** 默认菜单结果：默认菜单类型 + 该类型下的平铺节点 */
+type DefaultMenuResult = {
   menuType: MenuType;
   menuNodes: MenuItem[];
-} | null> | null = null;
+};
+
+/** 默认菜单的模块级 Promise 单例缓存（null = 后端未配置默认菜单类型），失效规则见上方说明 */
+let defaultMenuCachePromise: Promise<DefaultMenuResult | null> | null = null;
 
 /** 默认菜单数据变更事件名：菜单增删改成功后派发，侧栏等消费方监听并重新拉取（实时同步） */
 export const DEFAULT_MENU_CHANGED_EVENT = 'fe:menu-changed';
@@ -249,66 +399,88 @@ export function invalidateDefaultMenuCache() {
   }
 }
 
-/** 获取默认菜单（带 Promise 单例缓存） */
-export function fetchGetDefaultMenu(): Promise<{
-  menuType: MenuType;
-  menuNodes: MenuItem[];
-} | null> {
+/**
+ * 该错误是否为「后端业务码失败」（HTTP 200 但 code 非 0/200）。
+ *
+ * 20261015-chenweihua：createFlatRequest 只对业务码失败 re-throw（错误码固定为
+ * BACKEND_ERROR_CODE），HTTP 层失败（401 / 5xx / 超时 / 断网）被包成 { data: null, error }
+ * 正常返回。调用方必须靠这个码区分「后端答复了、但答复是业务失败」与「压根没联系上后端」，
+ * 前者是配置态、后者是瞬时故障，两者的缓存与 UI 策略完全不同。
+ */
+function isBackendBizError(error: unknown): boolean {
+  return Boolean(error) && (error as { code?: unknown }).code === BACKEND_ERROR_CODE;
+}
+
+/**
+ * 获取默认菜单（带 Promise 单例缓存）
+ *
+ * 【结果三态 —— 调用方据此决定表现，不要再把它们合并成一个「空」】
+ * - resolve { menuType, menuNodes }：两个接口都成功，**唯一会被缓存的状态**
+ *   （menuNodes 为空数组是合法数据：该默认类型下确实没配节点）
+ * - resolve null：后端明确答复「没有配置默认菜单类型」，或返回体缺 idStr。
+ *   属于配置态而非故障，但**不缓存** —— 管理员配好默认菜单后无需刷新页面即可生效
+ * - reject：传输层失败（冷启动令牌换发没成功导致的 401 / 5xx / 超时 / 断网）或节点接口失败。
+ *   **不缓存**，调用方按失败处理（提示 + 重试）；后端恢复后即可自愈，不再锁定整个页面会话
+ */
+export function fetchGetDefaultMenu(): Promise<DefaultMenuResult | null> {
   // 已有进行中/已完成的结果，直接复用，避免重复请求
   if (defaultMenuCachePromise) {
     return defaultMenuCachePromise;
   }
 
-  defaultMenuCachePromise = (async () => {
+  const task = (async (): Promise<DefaultMenuResult | null> => {
     // 20261010-chenweihua 修正 401（偶发，日志证据：'未能读取到有效 token'）：
     // access token 只存内存，冷启动时靠 refresh cookie 换发。本函数有两个调用方
     // —— store/route 的 syncDefaultMenuRedirect 与 vertical-menu.vue —— 两者都可能在
     // 换发完成前就发起请求，于是请求不带 token → 后端 StpUtil.checkLogin() 抛 401。
     // 这里主动等一次换发（内部有单例合并，且有token 时立即返回不打后端），
     // 保证请求发出时内存里一定有 token。
-    // ⚠️ 失败不缓存、照常走下面的 catch：这里只解决「令牌没就绪」这一个已知原因，
-    // 若确实未登录，换发会失败并返回 false，仍应由既有逻辑判失败。
+    // ⚠️ ensureSessionToken 不抛异常，换发「暂时不可用」（网络抖/后端重启）时只返回 false，
+    // 请求仍会裸发 → 401 → 由下面的 error 判定为拉取失败并抛出（且绝不落缓存）。
     await ensureSessionToken();
 
     // 1. 直接调用后端专用的默认菜单类型接口（返回格式化字符串ID，解决 JS 大数精度丢失）
-    // 注意：@sa/axios 的 createFlatRequest 返回 { data, error, response } 形状，
-    //      transform 输出的真实业务数据放在 res.data 上
-    let defaultType: MenuType | undefined;
-    try {
-      const res = await request<MenuType>({
-        url: '/fe/sys/menu/type/default',
-        method: 'get'
-      });
-      defaultType = (res as unknown as { data?: MenuType })?.data;
-    } catch (e) {
-      // 失败不缓存，允许下次重试
-      defaultMenuCachePromise = null;
-      return null;
+    // 注意：createFlatRequest 返回 { data, error, response } 形状，transform 输出的真实业务
+    //      数据放在 data 上；且 data 为空时 transform 会把整个 R 对象放上来，所以统一按可选字段读
+    const typeResult = (await request<MenuType>({
+      url: '/fe/sys/menu/type/default',
+      method: 'get'
+    })) as unknown as { data?: MenuType; error?: unknown };
+
+    if (typeResult.error) {
+      // 业务码失败：后端该接口在无默认类型时返回 R.fail("No default menu type configured")，
+      // 属配置态 → 按未配置处理，让 UI 沿用既有的空状态/回退逻辑；其它 error 一律是传输层失败
+      if (isBackendBizError(typeResult.error)) return null;
+      throw typeResult.error;
     }
 
-    if (!defaultType || !defaultType.idStr) {
-      return null;
-    }
+    const defaultType = typeResult.data;
+    if (!defaultType?.idStr) return null;
 
     // 2. 拉取默认菜单类型下的所有节点，期望返回 { menuList, ... } 结构
-    const treeRes = await fetchGetMenuByMenuType(String(defaultType.idStr));
-    const treePayload = treeRes as unknown as { data?: MenuTreeResponse };
-    const realPayload = treePayload?.data;
-    const menuNodes = Array.isArray(realPayload?.menuList)
-      ? realPayload.menuList
-      : Array.isArray((realPayload as any)?.menuList)
-        ? (realPayload as any).menuList
-        : [];
-
-    return {
-      menuType: defaultType,
-      menuNodes: Array.isArray(menuNodes) ? menuNodes : []
+    const treeResult = (await fetchGetMenuByMenuType(String(defaultType.idStr))) as unknown as {
+      data?: MenuTreeResponse;
+      error?: unknown;
     };
-  })().catch(error => {
-    // 兜底：异步内部异常也不缓存，交给调用方按失败处理
-    defaultMenuCachePromise = null;
-    return Promise.reject(error);
-  });
+    // 节点接口的任何失败（业务码或传输层）都按拉取失败抛出：该接口「没有节点」是 R.ok + 空数组，
+    // 不会走失败分支，所以这里无需再区分错误种类
+    if (treeResult.error) throw treeResult.error;
+
+    const menuList = treeResult.data?.menuList;
+    return { menuType: defaultType, menuNodes: Array.isArray(menuList) ? menuList : [] };
+  })();
+
+  defaultMenuCachePromise = task
+    .then(result => {
+      // 「未配置默认菜单」不缓存：下次调用重新拉，配置一生效就能立刻看到
+      if (!result) defaultMenuCachePromise = null;
+      return result;
+    })
+    .catch(error => {
+      // 拉取失败不缓存：交给调用方按失败处理，下一次调用（或侧栏的退避重试）会自动再拉
+      defaultMenuCachePromise = null;
+      return Promise.reject(error);
+    });
 
   return defaultMenuCachePromise;
 }
