@@ -19,7 +19,7 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+import type { DataTableColumns, TreeOption } from 'naive-ui';
 import { CloseCircle, Star, StarOutline } from '@vicons/ionicons5';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getDefaultAvatarBySex } from '@/utils/avatar';
@@ -118,13 +118,40 @@ const searchInputRefInst = ref<InstanceType<typeof NInput> | null>(null);
 const RECENT_USAGE_KEY = 'im-user-selector-recent-usage';
 const RECENT_USERS_KEY = 'im-user-selector-recent-users';
 
+/**
+ * 20261015 “最近” tab 阈值：本地记录的使用次数达到该值才并入“最近”列表，
+ * 避免每次勾选都引起“最近”频繁变动。
+ */
+const RECENT_THRESHOLD = 5;
+
 const groupDialogVisible = ref(false);
 const groupEditId = ref('');
 const groupSelectedUsers = ref<UserItem[]>([]);
 const groupForm = reactive({ title: '' });
+// 20261015 「分组选人」模式标记：分组弹窗点「选择」后复用主弹窗挑选分组成员，
+// 此时确认结果必须回填 groupSelectedUsers（分组自己的暂存区），
+// 且不能 emit('confirm') 给宿主页面（否则会被当成业务选人误加上下级），
+// 也不应写入常用/最近记录。此前缺少该标记，导致分组选人后成员丢失、分组 tab 永远无数据。
+const pickingForGroup = ref(false);
 
 const pagination = ref({ current: 1, pageSize: 8, total: 0 });
 const jumpPage = ref(1);
+
+/**
+ * 20261015 组织 tab 本地分页权威源。
+ * 部门节点（含子部门）的人员由 deptData 递归扁平化得到；后端 list 的 deptId
+ * 仅支持等值过滤「直属人员」、无法表达「含子部门」语义，因此翻页/改页容量
+ * 必须在此镜像上切片，严禁回退服务端请求。
+ * 非 null 表示表格当前展示本地组织数据；任何走服务端的加载（loadTable）都会清空它。
+ */
+const orgLocalList = ref<UserItem[] | null>(null);
+
+/**
+ * 20261015 服务端 $often 的原始全集（阈值过滤前）。
+ * 后端 setoftenuser 是「全量覆盖」契约，确认时必须以此为基础做并集，
+ * 否则其它浏览器写入、但本机使用未满 5 次的人会被覆盖清空。
+ */
+const serverOftenIds = ref<string[]>([]);
 
 const maxPage = computed(() => {
   const total = Number(pagination.value.total || 0);
@@ -293,12 +320,18 @@ function applyRecentUsageOrder(list: UserItem[]) {
 }
 
 function mergeRecentUsersWithLocal(list: UserItem[]) {
-  const merged = new Map<string, UserItem>();
-  for (const item of list) merged.set(toId(item.id), normalizeUser(item));
   const usageMap = getRecentUsageMap();
   const localMap = getRecentUserMap();
+  const merged = new Map<string, UserItem>();
+  // 20261015 “最近”统一阈值规则：无论条目来自服务端 $often（含旧版无门槛写入的历史数据）
+  // 还是本地快照，都要求本机使用满 RECENT_THRESHOLD（5）次才并入，
+  // 防止轻点勾选导致列表频繁变动；服务端的常用人会随着本机确认次数累加达标后自然出现。
+  for (const item of list) {
+    const id = toId(item.id);
+    if (Number(usageMap[id] || 0) >= RECENT_THRESHOLD) merged.set(id, normalizeUser(item));
+  }
   for (const [id, user] of Object.entries(localMap)) {
-    if (Number(usageMap[id] || 0) > 0 && !merged.has(id)) merged.set(id, normalizeUser(user));
+    if (Number(usageMap[id] || 0) >= RECENT_THRESHOLD && !merged.has(id)) merged.set(id, normalizeUser(user));
   }
   return applyRecentUsageOrder(Array.from(merged.values()));
 }
@@ -353,6 +386,11 @@ function normalizeUser(user: Record<string, any>): UserItem {
     id: normalizedId,
     key: normalizedId,
     name: user.name,
+    // 20261015 后端 /admin/userselector/list 行数据用的是 deptName（无 dept 字段），
+    // 这里显式映射，否则表格“部门”列取 row.dept 恒为空
+    dept: user.dept ?? user.deptName ?? '',
+    // 后端暂无岗位字段（position/postName 均不下发），保留兜底映射，字段出现即自动生效
+    position: user.position ?? user.postName ?? '',
     isfav,
     isChecked: Boolean(user.isChecked)
   };
@@ -377,6 +415,16 @@ function onAvatarError(event: Event) {
 
 function toId(value: string | number | undefined | null) {
   return String(value ?? '');
+}
+
+// 20261015 PG 实证修复：后端 list?id=$favorite 把 Redis 中的字符串 ID 直接传给
+// selectBatchIds 查 user_id（bigint 列），PostgreSQL 严格类型报
+// 「操作符不存在: bigint = character varying」→ 接口 500，收藏 tab 恒空（抓包确诊）。
+// 故提交给后端的 userIds 需转数字（实测用户 ID 均为小整数，Number 无损安全）；
+// 非纯数字或超出安全整数范围的 ID 仍按字符串原样提交。
+// 注意：仅「上行提交」用数字，组件内部比较/去重仍统一走 toId 字符串，语义不变。
+function toWireId(id: string): number | string {
+  return /^\d+$/.test(id) && Number.isSafeInteger(Number(id)) ? Number(id) : id;
 }
 
 function hasId(list: Array<string | number>, id: string | number) {
@@ -522,8 +570,8 @@ function applySelection(ids: Array<string | number>, checked: boolean) {
         selectedUsers.value.push(user);
       }
     }
-    recordRecentUsage(snapshot);
-    recentUsers.value = mergeRecentUsersWithLocal(recentUsers.value);
+    // 20261015 勾选不再计数：使用次数只在“确定”选择时累计一次（见 handleConfirm），
+    // 避免同一次选择被勾选+确认重复计数；这里仅同步“最近”列表的选中态
     syncListCheckedState(recentUsers.value, selectedIds.value, true);
     if (activeTab.value === 'recent') {
       nextTick(syncTableSelection);
@@ -537,6 +585,8 @@ function applySelection(ids: Array<string | number>, checked: boolean) {
 }
 
 async function loadTable(params: Record<string, any>) {
+  // 20261015 任何服务端加载都退出「组织本地分页」模式
+  orgLocalList.value = null;
   const response: any = await getUserSelectorList(params);
   const list = extractList(response).map((item: Record<string, any>) => normalizeUser(item));
   warnDuplicateUserIds('loadTable', list);
@@ -550,6 +600,8 @@ async function loadTable(params: Record<string, any>) {
 async function loadRecentUsers() {
   const response: any = await getUserSelectorList({ id: '$often', pageSize: 100 });
   const list = extractList(response).map((item: Record<string, any>) => normalizeUser(item));
+  // 20261015 记录服务端 $often 原始全集，供 setoftenuser 全量覆盖时做并集保底
+  serverOftenIds.value = list.map(item => toId(item.id));
   recentUsers.value = mergeRecentUsersWithLocal(list);
   syncListCheckedBySelected(recentUsers.value);
 }
@@ -645,11 +697,16 @@ async function loadInitialData() {
 
 async function searchTable(keyword: string) {
   pagination.value.current = 1;
-  currentAttr.value = 'name';
+  // 20261015 后端 /admin/userselector/list 的模糊搜索参数是 keyword
+  // （SysUserSelectorController 源码取证：匹配 userName/nickName/phonenumber），
+  // 此前传 name= 会被后端整体忽略，导致搜索恒返回全量人员。
+  // currentAttr 同步改为 'keyword'，翻页/改页容量时 params[currentAttr] 才能继续携带正确字段。
+  currentAttr.value = 'keyword';
   currentAttrVal.value = keyword;
   await loadTable({
-    name: keyword,
-    pageNo: 1,
+    keyword,
+    // 20261015 后端分页参数为 pageNum（原误传 pageNo 导致翻页恒取第 1 页）
+    pageNum: 1,
     pageSize: pagination.value.pageSize
   });
 }
@@ -672,34 +729,25 @@ function handleTabChange() {
   nextTick(syncTableSelection);
 }
 
-async function handleOrgNodeClick(data: TreeNode) {
+function handleOrgNodeClick(data: TreeNode) {
   if (!data) return;
-  // 优先尝试本地扁平化（deptData 来自 systemDesignStore，每个节点 list/users 已包含本部门用户）
-  // 这样可以避免额外的接口调用，并且拿到子部门的用户更全（递归）
-  const usersFromNode = flattenOrgUsers([data]);
-  if (usersFromNode.length > 0) {
-    const list = usersFromNode.map(item => normalizeUser(item));
-    mergeAllData(list);
-    syncListCheckedState(list, selectedIds.value, true);
-    tableData.value = list;
-    pagination.value.current = 1;
-    pagination.value.total = list.length;
-    nextTick(syncTableSelection);
-    return;
-  }
-  if (!data?.key) return;
-  pagination.value.current = 1;
+  // 20261015 组织树节点全部由 normalizeOrgTreeNode 基于 systemDesignStore.deptData 构建，
+  // 每个节点的 list 字段即该部门直属人员（已随 getDeptUserDataAction 一次性拉全），
+  // 因此本地递归扁平化就是权威数据源：空部门应如实展示空列表，不能再退回接口。
+  // 曾实测对空部门回退请求 list?id=<deptId>，后端只识别 $often/$favorite 等特殊 id，
+  // 数值 deptId 会被忽略并返回全量人员，导致“点空部门反而看到所有人”的错误筛选。
+  const list = flattenOrgUsers([data]).map(item => normalizeUser(item));
   currentAttr.value = 'id';
-  currentAttrVal.value = data.key;
-  // 后端 /admin/userselector/list 的普通查询分支按 deptId 过滤部门用户
-  // (id 仅用于 $often / $favorite 特殊标识)
-  // 兼容 deptId 字段缺失的情况：把 data.key 转成 number 兜底
-  const deptId = data.deptId ?? (Number.isFinite(Number(data.key)) ? Number(data.key) : undefined);
-  await loadTable({
-    deptId,
-    pageNo: 1,
-    pageSize: pagination.value.pageSize
-  });
+  currentAttrVal.value = String(data.key ?? '');
+  // 20261015 进入「组织本地分页」模式：全量镜像存入 orgLocalList，
+  // 表格仅渲染当前页切片（此前把全量直接塞给表格，超出页容量的行也会显示，且翻页会误走服务端）。
+  orgLocalList.value = list;
+  mergeAllData(list);
+  syncListCheckedState(list, selectedIds.value, true);
+  pagination.value.current = 1;
+  pagination.value.total = list.length;
+  tableData.value = list.slice(0, pagination.value.pageSize);
+  nextTick(syncTableSelection);
 }
 
 async function handleGroupNodeClick(data: TreeNode) {
@@ -709,10 +757,41 @@ async function handleGroupNodeClick(data: TreeNode) {
   currentAttrVal.value = data.key;
   await loadTable({
     id: data.key,
-    pageNo: 1,
+    pageNum: 1,
     pageSize: pagination.value.pageSize
   });
 }
+
+/**
+ * 20261015 修复组织树 / 分组树点击部门「点了没反应」的断点。
+ * 根因：当前 naive-ui（2.45.3）的 Tree 组件根本没有对外暴露 node-click 事件
+ * （node_modules/naive-ui/es/tree/src 下全文检索 nodeClick / node-click 零匹配），
+ * 模板里写的 `@node-click` 被 Vue 当作未知属性丢弃，回调从未被触发，
+ * 只有 Tree 内部维护的 selectedKeys 高亮态在变化。
+ * 正解：Tree 提供 nodeProps 属性（签名为 (info: { option }) => 原生元素属性），
+ * 其返回的 onClick 会在 block-line 模式下被 merge 到节点内容 div 上，
+ * 每次点击都会触发（含重复点击同一节点），option 即原始节点数据。
+ * 用工厂函数给两棵树统一接线，并在点击落在展开箭头（data-switcher）时跳过，
+ * 避免“展开/收起”子节点时误触发部门筛选。
+ * 20261015 实测补充：naive-ui 会把 nodeProps.onClick 接线两次——
+ * 一次随 mergeProps 直接绑定在内容 div 上，一次由其内部 handleNodeClick 末尾
+ * （TreeNode.mjs: resolvedNodePropsRef.value?.onClick?.(e)）再次调用，两次传入的是
+ * 同一个原生事件对象。若不去重，分组节点点击会重复发两次 list 请求，故按事件引用去重。
+ */
+function bindTreeClickProps(handler: (data: TreeNode) => unknown) {
+  let lastFiredEvent: MouseEvent | null = null;
+  return ({ option }: { option: TreeOption }) => ({
+    onClick: (e: MouseEvent) => {
+      if (e === lastFiredEvent) return;
+      lastFiredEvent = e;
+      if (e.target instanceof Element && e.target.closest('[data-switcher]')) return;
+      handler(option as unknown as TreeNode);
+    }
+  });
+}
+
+const orgNodeProps = bindTreeClickProps(handleOrgNodeClick);
+const groupNodeProps = bindTreeClickProps(handleGroupNodeClick);
 
 function selectPerson(index: number, type: 'recent' | 'favorite', checked: boolean | string | number) {
   const list = type === 'recent' ? recentUsers.value : favoriteUsers.value;
@@ -744,8 +823,15 @@ function toggleTableRow(row: UserItem) {
 async function handlePageChange(page: number) {
   pagination.value.current = page;
   jumpPage.value = page;
+  // 20261015 组织本地分页：部门（含子部门）人员来自本地镜像，翻页只做切片，绝不请求服务端
+  if (orgLocalList.value) {
+    const { pageSize } = pagination.value;
+    tableData.value = orgLocalList.value.slice((page - 1) * pageSize, page * pageSize);
+    nextTick(syncTableSelection);
+    return;
+  }
   const params: Record<string, any> = {
-    pageNo: page,
+    pageNum: page,
     pageSize: pagination.value.pageSize
   };
   params[currentAttr.value] = currentAttrVal.value;
@@ -756,7 +842,13 @@ async function handleSizeChange(size: number) {
   pagination.value.pageSize = size;
   pagination.value.current = 1;
   jumpPage.value = 1;
-  const params: Record<string, any> = { pageNo: 1, pageSize: size };
+  // 20261015 组织本地分页：改页容量同样只切本地镜像
+  if (orgLocalList.value) {
+    tableData.value = orgLocalList.value.slice(0, size);
+    nextTick(syncTableSelection);
+    return;
+  }
+  const params: Record<string, any> = { pageNum: 1, pageSize: size };
   params[currentAttr.value] = currentAttrVal.value;
   await loadTable(params);
 }
@@ -779,7 +871,7 @@ async function handleSelectAllChange(checked: boolean | string | number) {
     return;
   }
   const response: any = await getUserSelectorList({
-    pageNo: 1,
+    pageNum: 1,
     pageSize: 99999,
     id: '$All'
   });
@@ -796,34 +888,37 @@ async function handleSelectAllChange(checked: boolean | string | number) {
 async function toggleFavorite(user: UserItem) {
   const nextIsFav = !user.isfav;
   const userId = toId(user.id);
-  const tryPayloads = nextIsFav
-    ? [{ adduserids: [userId] }, { userids: [userId] }]
-    : [{ deluserids: [userId] }, { canceluserids: [userId] }, { userids: [userId] }];
+  // 20261015 后端契约（SysUserSelectorController 源码取证）：
+  // POST /setfavuser 只读驼峰 userIds 字段，且对 Redis 收藏缓存做「全量覆盖」而非增量。
+  // 此前发 adduserids/userids 等字段名，后端 getOrDefault 取到空列表，
+  // 每次点星都把整个收藏缓存清空——这正是“收藏 tab 恒无数据”的根因。
+  // 正解：以当前收藏全集为基础，加入/剔除本人后整体提交；
+  // ID 经 toWireId 转数字上行（PG 实证：字符串 ID 会让后端 $favorite 查询 500，见该函数注释）。
+  const favIds = favoriteUsers.value.map(item => toId(item.id));
+  const nextIds = nextIsFav ? Array.from(new Set([...favIds, userId])) : favIds.filter(id => id !== userId);
   let response: any = null;
-  for (const payload of tryPayloads) {
-    response = await setUserFavcate(payload);
-    if (isOk(response)) break;
+  try {
+    response = await setUserFavcate({ userIds: nextIds.map(toWireId) });
+  } catch (err: any) {
+    response = err?.response ?? err;
   }
-  if (isOk(response)) {
-    user.isfav = nextIsFav;
-    for (const item of allDataSource.value) {
-      if (toId(item.id) === userId) item.isfav = nextIsFav;
-    }
-    for (const item of tableData.value) {
-      if (toId(item.id) === userId) item.isfav = nextIsFav;
-    }
-    for (const item of recentUsers.value) {
-      if (toId(item.id) === userId) item.isfav = nextIsFav;
-    }
-    for (const item of favoriteUsers.value) {
-      if (toId(item.id) === userId) item.isfav = nextIsFav;
-    }
-    if (!nextIsFav) favoriteUsers.value = favoriteUsers.value.filter(item => toId(item.id) !== userId);
-    message.success(nextIsFav ? '收藏成功' : '取消收藏成功');
-    await loadFavoriteUsers();
+  if (!isOk(response)) {
+    message.error(response?.msg || '收藏失败，请稍后重试');
     return;
   }
-  message.error(response?.msg || '收藏接口不可用，请联系后端确认入参');
+  // 提交成功后先本地同步星星态保证即时反馈，收藏列表本身随后由服务端重拉取权威数据
+  user.isfav = nextIsFav;
+  for (const item of allDataSource.value) {
+    if (toId(item.id) === userId) item.isfav = nextIsFav;
+  }
+  for (const item of tableData.value) {
+    if (toId(item.id) === userId) item.isfav = nextIsFav;
+  }
+  for (const item of recentUsers.value) {
+    if (toId(item.id) === userId) item.isfav = nextIsFav;
+  }
+  message.success(nextIsFav ? '收藏成功' : '取消收藏成功');
+  await loadFavoriteUsers();
 }
 
 function removeSelected(id: string | number) {
@@ -873,8 +968,17 @@ async function removeGroup(data: TreeNode) {
 }
 
 function openInnerUserSelect() {
+  // 20261015 「分组选人」模式：主弹窗复用为分组成员挑选器，
+  // 确认结果回填 groupSelectedUsers 而非 emit 给宿主页面（见 handleConfirm 分支）。
+  // 必须先收起分组弹窗（其 z-index 比主弹窗高 10，同开会遮挡选人列表）；
+  // pickingForGroup 要等主弹窗重新打开后再置位——若在 visible 置 false 前设置，
+  // 会误触 watch(visible) 里「X 关闭兜底」分支，把标记立即清掉并弹回分组弹窗。
   visible.value = false;
-  nextTick(() => show(groupSelectedUsers.value));
+  groupDialogVisible.value = false;
+  nextTick(() => {
+    show(groupSelectedUsers.value);
+    pickingForGroup.value = true;
+  });
 }
 
 function removeGroupSelected(id: string | number) {
@@ -930,17 +1034,42 @@ async function submitGroup() {
 }
 
 async function handleConfirm() {
-  if (selectedUsers.value.length > 0) {
-    await setUserSelectorOftenuser({
-      userids: selectedUsers.value.map(item => item.id)
-    });
+  // 20261015 分组选人模式：只回填分组暂存区并重开分组弹窗，
+  // 跳过 setOften / 最近计数 / emit('confirm')，避免污染业务数据。
+  if (pickingForGroup.value) {
+    pickingForGroup.value = false;
+    groupSelectedUsers.value = [...selectedUsers.value];
+    visible.value = false;
+    groupDialogVisible.value = true;
+    return;
   }
+  if (selectedUsers.value.length > 0) {
+    // 20261015 后端契约（SysUserSelectorController 源码取证）：
+    // POST /setoftenuser 只读驼峰 userIds 且对 Redis 常用缓存「全量覆盖」。
+    // 此前发 userids 字段名不匹配 → 每次确认都把常用缓存清空（“最近”恒空的根因之一）。
+    // 正解：提交「服务端原有全集 ∪ 阈值达标用户 ∪ 本次选择」的并集，保住历史常用；
+    // ID 同样经 toWireId 转数字上行，避免后端 $often 查询命中 PG「bigint = varchar」500。
+    const oftenIds = new Set<string>([
+      ...serverOftenIds.value,
+      ...recentUsers.value.map(item => toId(item.id)),
+      ...selectedUsers.value.map(item => toId(item.id))
+    ]);
+    await setUserSelectorOftenuser({ userIds: Array.from(oftenIds).map(toWireId) });
+  }
+  // 20261015 本地使用计数：每人每确认一次 +1，满 RECENT_THRESHOLD（5）次才展示进“最近”tab
   recordRecentUsage(selectedUsers.value);
   emit('confirm', [...selectedUsers.value]);
   visible.value = false;
 }
 
 function handleCancel() {
+  // 20261015 分组选人模式下取消：仅回到分组弹窗，不向宿主页面 emit cancel。
+  if (pickingForGroup.value) {
+    pickingForGroup.value = false;
+    visible.value = false;
+    groupDialogVisible.value = true;
+    return;
+  }
   visible.value = false;
   emit('cancel');
 }
@@ -952,7 +1081,16 @@ function handleDialogOpened() {
 }
 
 watch(visible, value => {
-  if (!value) return;
+  if (!value) {
+    // 20261015 兜底：分组选人期间用户点右上角 X 关闭主弹窗（未走确定/取消），
+    // 视同取消挑选——回到分组弹窗并清除标记，防止泄漏到后续普通选人路径。
+    // handleConfirm/handleCancel 的选人分支会先清标记再关弹窗，不会进入此分支。
+    if (pickingForGroup.value) {
+      pickingForGroup.value = false;
+      groupDialogVisible.value = true;
+    }
+    return;
+  }
   nextTick(() => {
     (searchInputRefInst.value as any)?.focus?.();
   });
@@ -1101,6 +1239,11 @@ defineExpose({ show });
             </div>
           </div>
 
+          <!--
+ 20261015 组织树：默认全展开 + 显示展开箭头。
+               原先收起且 :render-switcher-icon 隐藏了箭头，用户只看到一行根节点、
+               无法展开子部门，造成“组织树没有显示出来”的观感 
+-->
           <NTree
             v-else-if="activeTab === 'org'"
             class="box-scroll tree-scroll"
@@ -1109,9 +1252,9 @@ defineExpose({ show });
             label-field="name"
             children-field="children"
             block-line
+            default-expand-all
             :selectable="true"
-            :render-switcher-icon="() => null"
-            @node-click="node => handleOrgNodeClick(node)"
+            :node-props="orgNodeProps"
           >
             <template #default="node">
               <span class="tree-node-clickable">
@@ -1133,7 +1276,7 @@ defineExpose({ show });
             default-expand-all
             :selectable="true"
             :render-switcher-icon="() => null"
-            @node-click="node => handleGroupNodeClick(node)"
+            :node-props="groupNodeProps"
           >
             <template #default="node">
               <span class="group-node">
