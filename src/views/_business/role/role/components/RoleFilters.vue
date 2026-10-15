@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { NIcon, NTag } from 'naive-ui';
-import { $t } from '@/locales';
+import { NIcon } from 'naive-ui';
+import { CloseOutline, SearchOutline } from '@vicons/ionicons5';
 import { dataScopeOptions } from '../types';
 
 const props = defineProps<Props>();
@@ -22,6 +22,7 @@ interface Emits {
   (e: 'reset'): void;
 }
 
+/** 筛选条件本地副本：与外部 modelValue 双向同步，点「搜索」才把条件提交给列表请求 */
 const formData = ref<Api.System.RoleSearchParams>({
   pageNum: 1,
   pageSize: 10,
@@ -31,6 +32,7 @@ const formData = ref<Api.System.RoleSearchParams>({
   params: {}
 });
 
+/** 数据范围存在 params.dataScope 里，这里包一层 computed 方便 v-model 直接绑定 */
 const dataScopeValue = computed({
   get: () => (formData.value.params || {}).dataScope,
   set: val => {
@@ -47,11 +49,13 @@ watch(
   { immediate: true, deep: true }
 );
 
+/** 搜索：把本地筛选条件回传给父级并触发列表刷新 */
 function handleSearch() {
   emit('update:modelValue', { ...formData.value });
   emit('search');
 }
 
+/** 重置：清空所有筛选条件（保留分页默认值）并触发列表刷新 */
 function handleReset() {
   formData.value = {
     pageNum: 1,
@@ -64,95 +68,72 @@ function handleReset() {
   emit('update:modelValue', { ...formData.value });
   emit('reset');
 }
-
-function getDataScopeLabel(value: string | undefined): string {
-  if (!value) return '-';
-  const option = dataScopeOptions.find(opt => opt.value === value);
-  return option?.label || value;
-}
 </script>
 
-<template>
-  <!--
- 20261015：去掉外层 NCard/NSpace 独立卡片包裹，本组件现在作为内联筛选行
-       直接嵌入「角色列表」卡片头部（NCard #header 插槽）的左侧。 
+<!--
+  20261015 重写：原先用 NFormItem 包裹每个控件，其内部是「label/输入/feedback」三行 grid，
+  即使去掉 label 也会带来额外高度与基线偏移，导致与卡片头部右侧 28px 按钮组不在同一水平线。
+  现在控件直接平铺进 flex 行——所有控件统一 medium 尺寸（32px 高），由 align-items:center
+  保证与标题、右侧按钮组在同一水平横线上。字段语义由 placeholder 承担。
 -->
+<template>
   <div class="filter-row">
-    <!-- 20261015：去掉文字标签，字段含义由 placeholder 承担，节省头部横向空间 -->
-    <NFormItem path="roleName">
-      <NInput
-        v-model:value="formData.roleName"
-        placeholder="角色名称"
-        clearable
-        style="width: 140px"
-        @keyup.enter="handleSearch"
-      />
-    </NFormItem>
-    <NFormItem path="roleKey">
-      <NInput
-        v-model:value="formData.roleKey"
-        placeholder="角色标识"
-        clearable
-        style="width: 140px"
-        @keyup.enter="handleSearch"
-      />
-    </NFormItem>
-    <NFormItem path="status">
-      <NSelect
-        v-model:value="formData.status"
-        placeholder="状态"
-        clearable
-        :options="[
-          { value: '0', label: '正常' },
-          { value: '1', label: '停用' }
-        ]"
-        style="width: 100px"
-      />
-    </NFormItem>
-    <NFormItem path="params">
-      <NSelect
-        v-model:value="dataScopeValue"
-        placeholder="数据范围"
-        clearable
-        :options="dataScopeOptions"
-        style="width: 120px"
-      />
-    </NFormItem>
-    <NFormItem>
-      <NSpace :wrap="false">
-        <NButton type="primary" @click="handleSearch">
-          <template #icon>
-            <NIcon aria-hidden="true"><SearchOutline /></NIcon>
-          </template>
-          搜索
-        </NButton>
-        <NButton @click="handleReset">
-          <template #icon>
-            <NIcon aria-hidden="true"><CloseOutline /></NIcon>
-          </template>
-          重置
-        </NButton>
-      </NSpace>
-    </NFormItem>
+    <NInput
+      v-model:value="formData.roleName"
+      placeholder="角色名称"
+      clearable
+      style="width: 140px"
+      @keyup.enter="handleSearch"
+    />
+    <NInput
+      v-model:value="formData.roleKey"
+      placeholder="角色标识"
+      clearable
+      style="width: 140px"
+      @keyup.enter="handleSearch"
+    />
+    <NSelect
+      v-model:value="formData.status"
+      placeholder="状态"
+      clearable
+      :options="[
+        { value: '0', label: '正常' },
+        { value: '1', label: '停用' }
+      ]"
+      style="width: 100px"
+    />
+    <NSelect
+      v-model:value="dataScopeValue"
+      placeholder="数据范围"
+      clearable
+      :options="dataScopeOptions"
+      style="width: 120px"
+    />
+    <NButton type="primary" @click="handleSearch">
+      <template #icon>
+        <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+      </template>
+      搜索
+    </NButton>
+    <NButton @click="handleReset">
+      <template #icon>
+        <NIcon aria-hidden="true"><CloseOutline /></NIcon>
+      </template>
+      重置
+    </NButton>
   </div>
 </template>
 
 <style scoped>
-/* 筛选行：所有元素锁在同一水平行、整体垂直居中、不换行。
-   20261015：表单项已去掉文字标签（placeholder 承担语义），不存在 label 对齐问题，
-   外层直接 align-items:center 让 32px 控件们垂直居中即可。 */
+/* 单行筛选条：不换行、垂直居中、固定间距；控件本身高度一致(32px)，无需再做基线补偿 */
 .filter-row {
   display: flex;
-  flex-wrap: nowrap; /* 强制不换行 */
-  align-items: center; /* 各表单项作为整体在行内垂直居中 */
-  gap: 8px; /* 元素间距 */
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
 }
-/* 表单项按内容宽度排列，不被压缩 */
-.filter-row :deep(.n-form-item) {
+/* 控件为固定宽度，禁止 flex 收缩，避免挤压后 placeholder 截断 */
+.filter-row > * {
   flex: none;
-}
-/* 嵌入卡片头部后不再需要校验反馈的 24px 占位，去掉后头部行高更紧凑 */
-.filter-row :deep(.n-form-item-feedback-wrapper) {
-  min-height: 0;
 }
 </style>
