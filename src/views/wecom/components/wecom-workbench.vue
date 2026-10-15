@@ -1185,11 +1185,11 @@ function materialNextPage() {
           <div v-if="wbConfig.quickCard" class="wb-card-slot wb-slot-quick">
             <div class="right-card quick-card">
               <div class="card-header">
-                <h3 class="card-title">
+                <div class="card-title">
                   <WecomIcon name="zap" :size="14" color="#F59E0B" />
                   常用入口
                   <span class="quick-total-badge">{{ visibleQuickApps.length }}</span>
-                </h3>
+                </div>
               </div>
               <div class="quick-grid">
                 <div v-for="q in pagedQuickApps" :key="q.id" class="quick-item">
@@ -1275,11 +1275,11 @@ function materialNextPage() {
         <div class="material-section">
           <div class="main-card material-card">
             <div class="card-header">
-              <h3 class="card-title">
+              <div class="card-title">
                 <WecomIcon name="folder" :size="14" color="#F59E0B" />
                 常用资料
                 <span class="material-total-badge">{{ visibleMaterialList.length }}</span>
-              </h3>
+              </div>
               <div class="material-header-right">
                 <!-- 右上角视图切换：列表 / 宫格 -->
                 <div class="view-toggle">
@@ -2208,16 +2208,19 @@ function materialNextPage() {
   align-items: center;
   gap: 6px;
 }
-/* 20261015-chenweihua：常用入口 / 常用资料两张右卡的标题改成与分段控制器一致的灰底胶囊
- * （--fill-2 底 + 9px 圆角 + 30px 高），与本页 tab 统一；
+/* 20261015-chenweihua：常用入口 / 常用资料两张右卡的标题不再用 h3 语义标签（模板已改成 div），
+ * 容器样式与右侧待办面板的分段控制器 .todo-read-tabs 逐项对齐（--fill-2 底 + 3px 内边距 +
+ * 9px 圆角 + 30px 定高 + border-box、内部 gap 收到 4px），做到「和那个 div 长得一模一样」；
  * 只限 .card-header 内的标题 —— 日历卡标题在 .cal-side-head 里，下面紧跟一条灰底 .cal-filter-tabs，
- * 若也套灰底会和它叠成上下两层灰胶囊，故不动。 */
+ * 若也套灰底会和它叠成上下两层灰胶囊，故本次不动。 */
 .card-header .card-title {
+  gap: 4px;
   background: var(--fill-2);
-  padding: 0 12px;
+  padding: 3px;
   border-radius: 9px;
   height: 30px;
   box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 /* ═══ 动态数据（统计卡片行） ═══ */
