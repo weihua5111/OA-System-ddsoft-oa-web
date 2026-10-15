@@ -78,43 +78,44 @@ function getDataScopeLabel(value: string | undefined): string {
        直接嵌入「角色列表」卡片头部（NCard #header 插槽）的左侧。 
 -->
   <div class="filter-row">
-    <NFormItem label="角色名称" label-placement="left" label-width="auto" label-align="right" path="roleName">
+    <!-- 20261015：去掉文字标签，字段含义由 placeholder 承担，节省头部横向空间 -->
+    <NFormItem path="roleName">
       <NInput
         v-model:value="formData.roleName"
-        placeholder="请输入角色名称"
+        placeholder="角色名称"
         clearable
-        style="width: 160px"
+        style="width: 140px"
         @keyup.enter="handleSearch"
       />
     </NFormItem>
-    <NFormItem label="角色标识" label-placement="left" label-width="auto" label-align="right" path="roleKey">
+    <NFormItem path="roleKey">
       <NInput
         v-model:value="formData.roleKey"
-        placeholder="请输入角色标识"
+        placeholder="角色标识"
         clearable
-        style="width: 160px"
+        style="width: 140px"
         @keyup.enter="handleSearch"
       />
     </NFormItem>
-    <NFormItem label="状态" label-placement="left" label-width="auto" label-align="right" path="status">
+    <NFormItem path="status">
       <NSelect
         v-model:value="formData.status"
-        placeholder="请选择状态"
+        placeholder="状态"
         clearable
         :options="[
           { value: '0', label: '正常' },
           { value: '1', label: '停用' }
         ]"
-        style="width: 120px"
+        style="width: 100px"
       />
     </NFormItem>
-    <NFormItem label="数据范围" label-placement="left" label-width="auto" label-align="right" path="params">
+    <NFormItem path="params">
       <NSelect
         v-model:value="dataScopeValue"
-        placeholder="请选择数据范围"
+        placeholder="数据范围"
         clearable
         :options="dataScopeOptions"
-        style="width: 140px"
+        style="width: 120px"
       />
     </NFormItem>
     <NFormItem>
@@ -138,10 +139,8 @@ function getDataScopeLabel(value: string | undefined): string {
 
 <style scoped>
 /* 筛选行：所有元素锁在同一水平行、整体垂直居中、不换行。
-   注意：不要在这里给 .n-form-item 设 align-items:center。
-   Naive 的 left-labelled 表单项用的是 grid，label 的 grid-area 跨了「输入框行 + 反馈行」两行，
-   一旦在外层把 align-items 改成 center，label 就会在这两行的高度里居中，文字整体下移约 12px，
-   与输入框中心错开。保持 Naive 默认的 flex-start，label 才会贴在 32px 的输入框行内对齐。 */
+   20261015：表单项已去掉文字标签（placeholder 承担语义），不存在 label 对齐问题，
+   外层直接 align-items:center 让 32px 控件们垂直居中即可。 */
 .filter-row {
   display: flex;
   flex-wrap: nowrap; /* 强制不换行 */
