@@ -78,7 +78,7 @@ const columns = [
   }
 ];
 
-const drawerVisible = computed({
+const modalVisible = computed({
   get: () => props.visible,
   set: val => emit('update:visible', val)
 });
@@ -166,58 +166,70 @@ watch(
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 </script>
 
+<!--
+  20261015：「分配用户」由 NDrawer 改为 NModal 弹框。
+  原因：嵌套浮层层级问题（见下方 UserSelector 注释）——外层用弹框后，
+  内层用户选择器与外层同为 Modal 体系，naive-ui 自增层级天然保证后开者在上。
+-->
 <template>
-  <NDrawer v-model:show="drawerVisible" :title="title" display-directive="show" :width="800" class="max-w-90%">
-    <NDrawerContent :native-scrollbar="false" closable>
-      <template #header>
-        <NSpace vertical :size="4">
-          <div>{{ title }}</div>
-          <NTag v-if="rowData" type="info" size="small">角色标识: {{ rowData.roleKey }}</NTag>
-        </NSpace>
-      </template>
-
-      <NSpace vertical :size="16">
-        <NCard size="small" :bordered="false">
-          <NSpace>
-            <NButton v-if="hasAuth(ROLE_PERMS.edit.code)" type="primary" size="small" @click="handleOpenUserSelector">
-              <template #icon>
-                <NIcon aria-hidden="true"><i class="i-material-symbols-person-add-outline" /></NIcon>
-              </template>
-              添加用户
-            </NButton>
-          </NSpace>
-        </NCard>
-
-        <NDataTable
-          :columns="columns"
-          :data="tableData"
-          :loading="loading"
-          :row-key="row => row.userId"
-          :pagination="{
-            page: pagination.page,
-            pageSize: pagination.pageSize,
-            total: pagination.total,
-            'onUpdate:page': handlePageChange,
-            'onUpdate:pageSize': handlePageSizeChange
-          }"
-          :max-height="500"
-        >
-          <template #actions="{ row }">
-            <NButton v-if="hasAuth(ROLE_PERMS.edit.code)" text type="error" size="small" @click="handleRemove(row)">
-              {{ $t('common.delete') }}
-            </NButton>
-          </template>
-        </NDataTable>
+  <NModal
+    v-model:show="modalVisible"
+    preset="card"
+    :bordered="false"
+    closable
+    :mask-closable="false"
+    display-directive="show"
+    style="width: 800px; max-width: 92vw"
+  >
+    <template #header>
+      <NSpace vertical :size="4">
+        <div>{{ title }}</div>
+        <NTag v-if="rowData" type="info" size="small">角色标识: {{ rowData.roleKey }}</NTag>
       </NSpace>
-    </NDrawerContent>
-  </NDrawer>
+    </template>
+
+    <NSpace vertical :size="16">
+      <NCard size="small" :bordered="false">
+        <NSpace>
+          <NButton v-if="hasAuth(ROLE_PERMS.edit.code)" type="primary" size="small" @click="handleOpenUserSelector">
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-person-add-outline" /></NIcon>
+            </template>
+            添加用户
+          </NButton>
+        </NSpace>
+      </NCard>
+
+      <NDataTable
+        :columns="columns"
+        :data="tableData"
+        :loading="loading"
+        :row-key="row => row.userId"
+        :pagination="{
+          page: pagination.page,
+          pageSize: pagination.pageSize,
+          total: pagination.total,
+          'onUpdate:page': handlePageChange,
+          'onUpdate:pageSize': handlePageSizeChange
+        }"
+        :max-height="500"
+      >
+        <template #actions="{ row }">
+          <NButton v-if="hasAuth(ROLE_PERMS.edit.code)" text type="error" size="small" @click="handleRemove(row)">
+            {{ $t('common.delete') }}
+          </NButton>
+        </template>
+      </NDataTable>
+    </NSpace>
+  </NModal>
 
   <!--
-    20261015-修复：本组件是 NDrawer（naive-ui 浮层层级从 2000 起自动分配），
-    UserSelector 内层 NModal 若不显式提高 z-index，会与外层抽屉同一层级甚至更低，
-    出现「人员选择弹框被抽屉盖住、点不到」。这里显式给 3000（高于抽屉默认层级）。
+    20261015-修复：不要写死 z-index（如 3000）。naive-ui 浮层是全局自增层级，
+    会话里开过的浮层越多计数越大，外层弹框完全可能拿到 >3000 的层级，反而把写死 3000
+    的选择器压在下面（此前「选择器在抽屉下层、点不到」即此因）。
+    不传则每次打开自动取最高层级，后开者永远在上（与 AuthoritySetModal 等既有用法一致）。
   -->
-  <UserSelector ref="userSelectorRef" :limit="0" :z-index="3000" @confirm="handleAddUsers" />
+  <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleAddUsers" />
 </template>
 
 <style scoped></style>

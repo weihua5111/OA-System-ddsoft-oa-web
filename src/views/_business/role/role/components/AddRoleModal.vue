@@ -32,7 +32,9 @@ import { fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
 import type { MenuType } from '@/service/api/system/menu-admin';
 import { fetchGetPostSelect } from '@/service/api/system/post';
 import { fetchGetUserList } from '@/service/api/system/user';
-import { DeptSelectorModal, UserSelectorModal } from '@/components/selector';
+import { DeptSelectorModal } from '@/components/selector';
+// 20261015：选择用户统一改用 design 版 UserSelector（与「分配用户」弹框同款，含 最近/组织/分组/收藏）
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import {
   fetchAssignUsersToRole,
   fetchCreateAdminMenu,
@@ -355,9 +357,10 @@ const selectedUsers = ref<SelectedUser[]>([]);
 const selectedDepts = ref<SelectedDept[]>([]);
 const selectedPosts = ref<CommonType.IdType[]>([]);
 const postOptions = ref<Array<{ value: CommonType.IdType; label: string }>>([]);
-const userSelectorVisible = ref(false);
+/** design 版用户选择器实例（通过 ref.show() 打开，层级由 naive-ui 自动分配） */
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const deptSelectorVisible = ref(false);
-/** 子选择器层级：需高于父弹框（naive-ui 自动分配从 2000 起） */
+/** 部门选择器层级：需高于父弹框（@/components/selector 默认 1200，会被父弹框 2000+ 压住） */
 const selectorZIndex = 3000;
 
 /** 数据范围=按明细设置（9）时的部门，对应后端 SysRoleSaveDTO.deptIds */
@@ -366,6 +369,20 @@ const dataScopeDeptVisible = ref(false);
 
 function removeUser(id: number | string) {
   selectedUsers.value = selectedUsers.value.filter((u: SelectedUser) => u.id !== id);
+}
+
+/**
+ * design 版 UserSelector 的 confirm 回调。
+ * 其载荷为「后端原始用户字段 + 归一化的 id/key/name」，这里归一成本组件的 SelectedUser：
+ * 展示用 nickName || name，提交用 userId ?? id（id 已由选择器解析为真实用户 id）。
+ */
+function handleUsersConfirm(users: Array<Record<string, any>>) {
+  selectedUsers.value = users.map(u => ({
+    id: Number(u.id),
+    userId: u.userId === undefined || u.userId === null ? undefined : Number(u.userId),
+    name: String(u.name ?? u.nickName ?? u.userName ?? ''),
+    nickName: u.nickName ?? u.userName ?? undefined
+  }));
 }
 
 function removeDept(id: number | string) {
@@ -835,7 +852,7 @@ async function handleSubmit() {
           <div>
             <NSpace justify="space-between" align="center" class="mb-8px">
               <span class="font-medium">授权给用户</span>
-              <NButton size="small" type="primary" @click="userSelectorVisible = true">选择用户</NButton>
+              <NButton size="small" type="primary" @click="userSelectorRef?.show()">选择用户</NButton>
             </NSpace>
             <NSpace v-if="selectedUsers.length">
               <NTag v-for="u in selectedUsers" :key="u.id" closable type="info" @close="removeUser(u.id)">
@@ -886,17 +903,16 @@ async function handleSubmit() {
     </template>
 
     <!--
-      选择器：统一签名 v-model:visible + v-model + @confirm（见《20260528-选择器组件使用指南.md》）
-      【2026-10-15 修复】必须显式给 z-index：naive-ui 的 NModal 未指定 z-index 时由 vdirs 的
-      zindexable 从 2000 起自动分配（父弹框拿到 2000），而 DeptSelectorModal 默认 zIndex=1200，
-      会渲染在父弹框**下面**。这里统一抬到 3000 保证浮于角色弹框之上。
+      选择用户：统一用 design 版 UserSelector（与「分配用户」同款）。不传 z-index——
+      naive-ui 浮层全局自增，后打开的选择器永远浮于本弹框之上；写死数值反而会在
+      外层弹框层级计数超过该值时被压住（此前「选择用户」打不开/点不到的根因）。
     -->
-    <UserSelectorModal
-      v-model:visible="userSelectorVisible"
-      v-model="selectedUsers"
-      :z-index="selectorZIndex"
-      @confirm="(users: SelectedUser[]) => (selectedUsers = users)"
-    />
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUsersConfirm" />
+    <!--
+      部门选择器（@/components/selector，统一签名 v-model:visible + v-model + @confirm，
+      见《20260528-选择器组件使用指南.md》）：其默认 zIndex=1200 低于父弹框（2000 起），
+      必须显式抬到 selectorZIndex 才能浮于角色弹框之上。
+    -->
     <DeptSelectorModal
       v-model:visible="deptSelectorVisible"
       v-model="selectedDepts"
