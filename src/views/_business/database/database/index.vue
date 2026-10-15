@@ -5,23 +5,19 @@
 import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  NAlert,
   NButton,
   NCard,
   NDataTable,
   NEmpty,
   NForm,
-  NFormItem,
   NFormItemGi,
   NGrid,
   NInput,
-  NInputNumber,
   NModal,
   NPopconfirm,
   NSelect,
   NSpace,
   NSpin,
-  NSwitch,
   NTag,
   useMessage
 } from 'naive-ui';
@@ -36,13 +32,8 @@ import {
 } from '@/service/api/database';
 import { toNumberOrNull } from '@/service/api/database-normalize';
 import { useAuth } from '@/hooks/business/auth';
-import {
-  DATABASE_PORTS,
-  DATABASE_TYPE_LABELS,
-  type DatabaseConnection,
-  type DatabaseType,
-  type SaveConnectionParams
-} from './types';
+import { getRoutePath } from '@/router/elegant/transform';
+import { DATABASE_TYPE_LABELS, type DatabaseConnection, type DatabaseType, type SaveConnectionParams } from './types';
 import ConnectionForm from './components/ConnectionForm.vue';
 
 defineOptions({
@@ -349,10 +340,16 @@ function openEditModal(row: DatabaseConnection) {
   modalVisible.value = true;
 }
 
-/** 打开SQL执行器 */
+/**
+ * 打开SQL执行器
+ *
+ * 🔴 20261015-chenweihua：路径原来写的是 '/database/sql'，那条路由从来不存在
+ * （真实路径是 /database/database/sql），点「SQL」按钮只会落进 not-found。
+ * 既然路径写死，就引用 transform.ts 的 routeMap，别再手抄第二遍。
+ */
 function openSqlEditor(row: DatabaseConnection) {
   router.push({
-    path: '/database/sql',
+    path: getRoutePath('database_database_sql'),
     query: { connectionId: row.id }
   });
 }
@@ -414,13 +411,6 @@ async function handleBatchDelete() {
     loadData();
   } catch {
     message.error('批量删除失败');
-  }
-}
-
-/** 监听数据库类型变化 */
-function handleTypeChange(type: DatabaseType) {
-  if (!editingId.value) {
-    formData.value.port = DATABASE_PORTS[type];
   }
 }
 

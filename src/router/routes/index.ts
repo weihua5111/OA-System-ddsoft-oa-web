@@ -1503,6 +1503,67 @@ const customRoutes: CustomRoute[] = [
         meta: { title: '统计可视化', i18nKey: 'route.okr-stat', icon: 'lucide:chart-radar', constant: true }
       }
     ]
+  },
+  // ============================================================
+  // 数据库管理工作台（20261015-chenweihua：由 elegant 自动生成改为 customRoutes 手工注册）
+  //
+  // 🔴 为什么必须手工注册（生成器结构性地补不出这个 component）：
+  //   elegant-router 推导 routeName 时会**丢掉下划线开头的目录段**
+  //   （@elegant-router/core 的 N() 里 `c.filter(g => !g.startsWith('_'))`），于是
+  //     src/views/_business/database/database/index.vue → routeName 'database'
+  //   与顶层容器路由 'database' 撞名；core 的 O() 建 maps 时 `if (!e.has(a))`
+  //   先到先得，maps['database'] 被 data/index.vue 先占掉 ⇒
+  //   生成出的 database_database 记录**永远拿不到 component**。
+  //   转成 vue 路由后它是个「无 component + redirect 到第一个子路由」的空壳，
+  //   /database/database（连接管理页）因此根本渲染不出来。
+  //   同形态的 onlineform_onlineform 至今同样不可达，日后再照本段收口。
+  //
+  // 顺带修正 /database 的落点：原 redirect 指向第一个子路由 /database/database/data，
+  //   从菜单点「数据库管理」会直接落进一个没选连接的数据浏览页，只看到空状态引导。
+  //   现在先回连接列表页，由用户显式选择连接后再进入 SQL / 数据浏览。
+  //
+  // 注意：这三个路由**不带 constant**，仍走 authRoutes 保持登录鉴权；
+  //   同名自动生成路由由 CUSTOM_ROUTE_OVERRIDE_PREFIXES 排除。
+  // ============================================================
+  {
+    name: 'database',
+    path: '/database',
+    component: 'layout.base',
+    redirect: '/database/database',
+    meta: {
+      title: '数据库管理',
+      i18nKey: 'route.database',
+      icon: 'lucide:database'
+    },
+    children: [
+      {
+        name: 'database_database',
+        path: '/database/database',
+        component: 'view.database_database',
+        meta: {
+          title: '连接管理',
+          i18nKey: 'route.database_database'
+        }
+      },
+      {
+        name: 'database_database_sql',
+        path: '/database/database/sql',
+        component: 'view.database_database_sql',
+        meta: {
+          title: 'SQL查询',
+          i18nKey: 'route.database_database_sql'
+        }
+      },
+      {
+        name: 'database_database_data',
+        path: '/database/database/data',
+        component: 'view.database_database_data',
+        meta: {
+          title: '数据浏览',
+          i18nKey: 'route.database_database_data'
+        }
+      }
+    ]
   }
 ];
 
@@ -1526,8 +1587,14 @@ let cachedStaticRoutes: { constantRoutes: ElegantRoute[]; authRoutes: ElegantRou
  * 分支提前 re-resolve，发生在覆盖之前）—— 症状极具迷惑性，务必在新增模块时核对本清单。
  *
  * 判据：views/ 下有目录 ⇒ 生成器就会产出同名路由。
+ *
+ * 20261015-chenweihua：追加 'database'。它与 studio/okr 的病因**不同**，另记一笔：
+ *   studio/okr 是「手写版带 constant 却被不带 constant 的自动版覆盖」；
+ *   database 是「自动版压根没有 component，而 _business 双层同名目录让生成器
+ *   结构性地补不出来」（详见 customRoutes 里 database 段的长注释）。
+ *   但后果一样：自动版若进 authRoutes，就会在 routesMap 里覆盖掉手写版。
  */
-const CUSTOM_ROUTE_OVERRIDE_PREFIXES = ['studio', 'okr'] as const;
+const CUSTOM_ROUTE_OVERRIDE_PREFIXES = ['studio', 'okr', 'database'] as const;
 
 /** create routes when the auth route mode is static */
 export function createStaticRoutes() {

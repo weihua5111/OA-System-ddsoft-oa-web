@@ -136,7 +136,8 @@ describe('OKR 路由装配完整性', () => {
      * 自动生成版，而那份只有 10 个子路由，缺 objective/detail、key-result/detail、checkin/calendar
      * ⇒ 应用内点击 OKR 标题进详情必 404，刷新才正常（刷新在覆盖前就 re-resolve 了）。
      */
-    const marker = "CUSTOM_ROUTE_OVERRIDE_PREFIXES = ['studio', 'okr']";
+    // 前缀清单是「活」的：新增手工覆盖模块时必须同步本行，否则排除规则静默回归没人发现。
+    const marker = "CUSTOM_ROUTE_OVERRIDE_PREFIXES = ['studio', 'okr', 'database']";
     expect(routesSource).toContain(marker);
     // 兜底：自动生成文件里确实存在同名'okr'，一旦生成器改了名字这条断言要重新评估
     expect(readSource('src/router/elegant/routes.ts')).toMatch(/name: 'okr',\s*\n\s*path: '\/okr'/);

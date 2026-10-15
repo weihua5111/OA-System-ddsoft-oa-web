@@ -403,5 +403,20 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'okr-score': () => import('@/views/okr/score/index.vue'),
   'okr-change': () => import('@/views/okr/change/index.vue'),
   'okr-risk': () => import('@/views/okr/risk/index.vue'),
-  'okr-stat': () => import('@/views/okr/stat/index.vue')
+  'okr-stat': () => import('@/views/okr/stat/index.vue'),
+
+  // === 20261015-chenweihua：customRoutes 引用了却从未登记的 6 个视图 ===
+  // 由 scripts/fix-elegant-router.mjs 的「view 引用交叉校验」发现：这些 key 只出现在
+  // router/routes/index.ts 的 component: 'view.xxx' 里，imports.ts 与本文件都没有。
+  // transform 阶段 getViewName() 抛错 → 整条路由被 catch 后 return [] →
+  // 页面 404，控制台只留一行不起眼的 "View component ... not found"。
+  // 根因：组件文件写成了扁平 .vue（不在 index.vue 目录里），elegant-router 的
+  // routeName 推导覆盖不到，必须手工登记。key 与 customRoutes 的引用严格一一对应。
+  answer_detail: () => import('@/views/_business/answer/detail.vue'),
+  'workflow_workflow_ledger_data-view': () => import('@/views/_business/workflow/workflow/ledger/data-view.vue'),
+  workflow_freeflow_applicationAllList: () =>
+    import('@/views/_business/workflow/workflow/freeflow/applicationAllList.vue'),
+  workflow_workflow_taskMini_configure: () => import('@/views/_business/workflow/workflow/taskMini/configure.vue'),
+  workflow_workflow_approval_detail: () => import('@/views/_business/workflow/workflow/approval/detail.vue'),
+  workflow_workflow_approval_record: () => import('@/views/_business/workflow/workflow/approval/record.vue')
 };

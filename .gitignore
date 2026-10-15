@@ -19,6 +19,10 @@ scripts/*
 !scripts/check-*.ts
 !scripts/ensure-port-free.mjs
 !scripts/gen-studio-icon-catalog.mjs
+# fix-elegant-router.mjs：package.json 的 gen-route 链尾（`sa gen-route && node scripts/fix-elegant-router.mjs`）。
+# 它不在库里 ⇒ 任何人 clone 后跑 gen-route 必失败，而跑了又会因为缺它而把 imports.ts 的
+# 手工条目（design-entry / crm / database…）全部冲掉。属于「缺了就断链」的必备工具，入库。
+!scripts/fix-elegant-router.mjs
 # 性能实测脚本：一次性产物不入库，但实测脚本本身要能复现（对应 FE4.3 报告）
 !scripts/perf/
 !scripts/perf/*.mjs
