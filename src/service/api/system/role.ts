@@ -16,6 +16,14 @@ export interface RoleInfo {
   deptCheckStrictly?: boolean; // 部门树严格显示
   status?: string; // 状态
   remark?: string; // 备注
+  /**
+   * 授权的菜单/按钮节点 ID。
+   * 后端 SysRoleBo 有该字段（PUT/POST /system/role 会一并写入 sys_role_menu），
+   * 此前前端类型漏声明，导致调用方传 menuIds 时报 TS2353。
+   */
+  menuIds?: (string | number)[];
+  /** 数据范围=按明细设置时的部门 ID（后端 SysRoleBo.deptIds） */
+  deptIds?: (string | number)[];
   createTime?: string;
   updateTime?: string;
 }

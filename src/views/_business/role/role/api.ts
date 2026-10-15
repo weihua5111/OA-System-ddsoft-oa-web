@@ -1,4 +1,3 @@
-import type { FlatResponseData } from '@sa/axios';
 import { request } from '@/service/request';
 import type { AdminMenuNode } from '@/service/api/system/menu';
 import type { RoleItem, RoleSearchParams, UserItem, UserSearchParams } from './types';
@@ -204,86 +203,19 @@ export type { AdminMenuNode };
 //       并且返回体带 routeName 驼峰别名与 ext_data 扩展字段，与侧栏/菜单管理同源。
 //   切换后授权树看到的就是「菜单管理里配置的那几套菜单」，天然支持多选。
 //
-// 列名映射：compat 接口返回的是 sys_menu 原始蛇形列名（menu_id/parent_id/menu_name/
-//   menu_type/type/path/component/perms/...），另补了 id/parentId/name/routeName 别名。
-//   这里统一 normalize 成 AdminMenuNode，避免上层到处判两种命名。
+// 【20261015-统一实现位置】fetchGetMenusByType / fetchGetAdminRoleMenus /
+//   fetchAuthorizeAdminRole / fetchCreateAdminMenu 已统一收敛到
+//   `@/service/api/system/menu-admin`（那是菜单管理卡片自己的 API 模块，语义最贴切），
+//   本文件只做**转发再导出**，避免同一份 normalize 逻辑在多个模块各写一遍。
+//   调用方（AddRoleModal / RoleMenuDrawer）仍从 '../api' 导入，API 面不变。
 
-/** compat 接口的菜单行（sys_menu 原始列 + 驼峰别名） */
-interface RawMenuRow {
-  [key: string]: unknown;
-  menu_id?: unknown;
-  parent_id?: unknown;
-  menu_name?: unknown;
-  menu_type?: unknown;
-  type?: unknown;
-  route_name?: unknown;
-}
-
-/** 取第一个非空值 */
-function pick(obj: Record<string, unknown>, keys: string[]): unknown {
-  for (const k of keys) {
-    const v = obj[k];
-    if (v !== null && v !== undefined && v !== '') return v;
-  }
-  return undefined;
-}
-
-/** toNumber：字符串/数字统一转 number，非法返回 undefined（menuId 是主键，不能 NaN） */
-function toNum(v: unknown): number | undefined {
-  if (v === null || v === undefined || v === '') return undefined;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : undefined;
-}
-
-/** 把 compat 返回的原始菜单行规整为 AdminMenuNode */
-function normalizeMenuRow(raw: RawMenuRow): AdminMenuNode {
-  const o = raw as Record<string, unknown>;
-  const menuId = toNum(pick(o, ['menuId', 'menu_id', 'id']));
-  return {
-    menuId: menuId ?? 0,
-    parentId: toNum(pick(o, ['parentId', 'parent_id'])),
-    menuName: (pick(o, ['menuName', 'menu_name', 'name']) as string) ?? '',
-    typeId: (pick(o, ['typeId', 'type']) as number | string) ?? undefined,
-    menuType: (pick(o, ['menuType', 'menu_type']) as string) ?? undefined,
-    perms: (pick(o, ['perms']) as string) ?? undefined,
-    routeName: (pick(o, ['routeName', 'route_name']) as string) ?? undefined,
-    path: (pick(o, ['path']) as string) ?? undefined,
-    component: (pick(o, ['component']) as string) ?? undefined
-  };
-}
-
-/** getMenuByMenuType 的返回体 */
-interface MenuByTypeResponse {
-  menuType?: string | number;
-  menuList?: RawMenuRow[];
-}
-
-/**
- * 按菜单套 ID 拉取该套下的全部菜单节点（含 F 按钮节点），已规整为 AdminMenuNode。
- *
- * 后端：GET /fe/sys/menu/getMenuByMenuType?type=<菜单套ID>
- * 注意 type 传**字符串**（后端把大数 ID 当字符串比较；menu-admin 侧同样如此）。
- */
-export function fetchGetMenusByType(type: string | number) {
-  return request<MenuByTypeResponse>({
-    url: '/fe/sys/menu/getMenuByMenuType',
-    method: 'GET',
-    params: { type: String(type) }
-  }).then((res: FlatResponseData<unknown, MenuByTypeResponse | undefined>) => {
-    const rows = (res.data as MenuByTypeResponse | undefined)?.menuList;
-    const list: AdminMenuNode[] = Array.isArray(rows) ? rows.map(normalizeMenuRow) : [];
-    // 覆写 data 为规整后的 AdminMenuNode[]，上层直接消费（保留 error/response 结构）
-    return { ...res, data: list };
-  });
-}
-
-/** 获取角色已授权的菜单 */
-export function fetchGetAdminRoleMenus(roleId: CommonType.IdType) {
-  return request<AdminMenuNode[]>({
-    url: `/fe/admin/sys/role/${roleId}/menus`,
-    method: 'GET'
-  });
-}
+export {
+  fetchAuthorizeAdminRole,
+  fetchCreateAdminMenu,
+  fetchGetAdminRoleMenus,
+  fetchGetMenusByType
+} from '@/service/api/system/menu-admin';
+export type { AdminMenuCreatePayload } from '@/service/api/system/menu-admin';
 
 // ==================== 以下为「若依默认菜单」旧数据源，已停用（保留备查） ====================
 //
@@ -343,55 +275,21 @@ export function fetchUpdateAdminRole(roleId: CommonType.IdType, data: AdminRoleS
  * 角色授权（菜单 + 部门）
  *
  * 后端：PUT /fe/admin/sys/role/{roleId}/authorize?menuIds=..&deptIds=..
- * 注意：Spring @RequestParam List<Long> 不识别 menuIds[] 这种带方括号的参数名，
- *      paramsSerializer: { indexes: null } 让它输出 menuIds=1&menuIds=2（见 user.ts 同款修复）。
+ *
+ * 【20261015-已上移】实现已统一到 `@/service/api/system/menu-admin`（见本文件末尾的
+ *   re-export 块），这里只保留说明，避免同一函数两处定义。
+ *   注意：Spring @RequestParam List<Long> 不识别 menuIds[] 这种带方括号的参数名，
+ *       那边用 paramsSerializer: { indexes: null } 输出 menuIds=1&menuIds=2。
  */
-export function fetchAuthorizeAdminRole(
-  roleId: CommonType.IdType,
-  payload: { menuIds?: CommonType.IdType[]; deptIds?: CommonType.IdType[] }
-) {
-  return request({
-    url: `/fe/admin/sys/role/${roleId}/authorize`,
-    method: 'PUT',
-    params: payload,
-    paramsSerializer: {
-      indexes: null
-    }
-  });
-}
 
 // ==================== 虚拟按钮节点注册（P2，见 docs/20261015-按钮权限开发规范.md §4） ====================
 // 背景：代码里的 hasAuth 权限点在 sys_menu 里没有对应 F 节点时，
 // 授权树上看不到、也无法勾选。前端在授权树里把这些「代码有、菜单无」的权限点渲染成
 // 灰色虚拟节点；用户勾选后，保存角色前先调本接口把它们真正落库成 F 节点，再授权。
 //
-// 后端：POST /fe/admin/sys/menu（SysMenuSaveDTO）
-//   - 必须传 type（菜单套 ID），否则落库后归属丢失（20261015 已给 DTO 补该字段，
-//     并支持从 parentId 继承）。
-//   - perms 唯一：后端 checkPermsUnique 会拒重复，故注册前需先去重（见 AddRoleModal）。
-
-/** 新建菜单/按钮节点的载荷（对齐 SysMenuSaveDTO） */
-export interface AdminMenuCreatePayload {
-  menuName: string;
-  parentId: number;
-  /** 所属菜单套 ID，对应 sys_menu.type */
-  type: number;
-  /** F = 按钮 */
-  menuType?: string;
-  /** 权限标识，F 节点必填 */
-  perms?: string;
-  sort?: number;
-  status?: string;
-  visible?: string;
-  icon?: string;
-  remark?: string;
-}
-
-/** 新建菜单/按钮节点，返回落库后的实体（含生成的 menuId） */
-export function fetchCreateAdminMenu(data: AdminMenuCreatePayload) {
-  return request<AdminMenuNode>({
-    url: '/fe/admin/sys/menu',
-    method: 'POST',
-    data
-  });
-}
+// 【20261015-已上移】AdminMenuCreatePayload / fetchCreateAdminMenu 实现已统一到
+//   `@/service/api/system/menu-admin`（见本文件末尾的 re-export 块）。
+//   后端：POST /fe/admin/sys/menu（SysMenuSaveDTO）
+//     - 必须传 type（菜单套 ID），否则落库后归属丢失（20261015 已给 DTO 补该字段，
+//       并支持从 parentId 继承）。
+//     - perms 唯一：后端 checkPermsUnique 会拒重复，故注册前需先去重（见 AddRoleModal）。
