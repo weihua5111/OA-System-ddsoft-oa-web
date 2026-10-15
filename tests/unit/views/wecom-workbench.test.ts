@@ -187,7 +187,11 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
         .trim()
         .split(/\s+/)
         .map(px);
-      return v && v.length === 4 ? { top: v[0], right: v[1] } : null;
+      if (!v?.length) return null;
+      // 20261015-chenweihua：容器内边距改成 1 值简写（padding: 3px），这里先按 CSS 简写规则
+      // 展开成 4 值（1 值=四边同、2 值=上下/左右、3 值=上/左右/下），校验只看 top/right
+      const four = v.length === 1 ? [v[0], v[0], v[0], v[0]] : v.length === 2 ? [v[0], v[1], v[0], v[1]] : v;
+      return four.length === 4 ? { top: four[0], right: four[1] } : null;
     };
     const num = (body: string, prop: string) => px(body.match(new RegExp(`${prop}:\\s*(-?[\\d.]+)px`))?.[1] ?? '0');
 
@@ -196,8 +200,22 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     expect(container).not.toBeNull();
     expect(badge).toContain('position: absolute');
 
-    // top:-6px 需要 padding-top >= 6；right:-5px 需要 padding-right >= 5
+    // top:-2px 需要 padding-top >= 2；right:-2px 需要 padding-right >= 2
     expect(-num(badge, 'top')).toBeLessThanOrEqual(container!.top);
     expect(-num(badge, 'right')).toBeLessThanOrEqual(container!.right);
+  });
+
+  it('分类 tab 灰底高度：与右侧待办面板的分段控制器等高（上下内边距 3px + 按钮 24px = 30px）', () => {
+    const src = readFileSync(SFC_PATH, 'utf8');
+    const rule = (cls: string) =>
+      src.replace(/\/\*[\s\S]*?\*\//g, '').match(new RegExp(`\\.${cls}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+    const num = (cls: string, prop: string) => Number.parseFloat(rule(cls).match(new RegExp(`(?:^|[;{\\s])${prop}:\\s*(-?[\\d.]+)px`))?.[1] ?? 'NaN');
+
+    // 20261015-chenweihua：两块分段控制器并排出现，灰底高度必须一致，否则视觉上一高一矮
+    expect(num('category-tabs', 'height')).toBe(num('todo-read-tabs', 'height'));
+    expect(num('cat-tab', 'height')).toBe(num('todo-read-btn', 'height'));
+    // 容器定高必须等于「上下内边距 + 按钮高度」，三者自洽，改一个要同步改另外两个
+    expect(rule('category-tabs')).toContain('box-sizing: border-box');
+    expect(num('category-tabs', 'height')).toBe(num('cat-tab', 'height') + 6);
   });
 });

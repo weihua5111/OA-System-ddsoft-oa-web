@@ -3030,19 +3030,22 @@ function materialNextPage() {
   box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0, 0, 0, 0.12));
 }
 
-/* 分类 tabs：对齐 .cal-filter-tabs 的分段控制器 */
-/* 20261014：容器 padding 不能只留 3px —— .category-tabs 的 overflow-x:auto 会把 overflow-y
- * 从 visible 计算成 auto（CSS 规范不允许二者共存），容器因此成为裁剪盒；
- * 而角标是挂在 tab 右上角的绝对定位元素（top:-6px/right:-4px），会探出 padding 区被裁掉半截。
- * 这里给上/右留出足够 padding 让角标完整落在 padding box 内。 */
+/* 分类 tabs：对齐 .cal-filter-tabs 的分段控制器，灰底高度与待办面板的 .todo-read-tabs 统一 */
+/* 20261015-chenweihua：原先为了让右上角角标不被裁掉，把上内边距撑到 10px，整块灰底 38px，
+ * 比右侧待办面板的分段控制器（30px）高出一截，视觉不齐。现按 .todo-read-tabs 的做法统一：
+ * 对称 3px 内边距 + tab 固定 24px + 容器 30px（box-sizing: border-box）。
+ * 注意：本容器仍是 overflow-x:auto 的裁剪盒（裁剪边界 = padding box），角标位移必须收在
+ * 3px 内边距之内，对应下面 .cat-tab-badge 的 -2px，改 padding 时需同步核对。 */
 .category-tabs {
   display: flex;
   align-items: center;
   gap: 4px;
   overflow-x: auto;
   background: var(--fill-2);
-  padding: 10px 8px 3px 4px;
+  padding: 3px;
   border-radius: 8px;
+  height: 30px;
+  box-sizing: border-box;
   align-self: flex-start;
   max-width: 100%;
 }
@@ -3054,7 +3057,12 @@ function materialNextPage() {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
+  /* 20261015-chenweihua：高度定死 24px、去掉上下 padding（靠 flex 居中），
+   * 配合容器 3px 内边距使灰底总高恰为 30px；
+   * 右侧 padding 由 10px 加到 14px，给右上角角标让出位置，避免红色角标压住分类名最后一个字 */
+  padding: 0 14px 0 10px;
+  height: 24px;
+  box-sizing: border-box;
   border: none;
   background: transparent;
   border-radius: 6px;
@@ -3082,12 +3090,13 @@ function materialNextPage() {
 }
 
 /* 分类 Tab 右上角数字角标 */
-/* 20261014：位移必须小于 .category-tabs 的上/右 padding（9px / 6px），
- * 否则会被容器的裁剪盒切掉；z-index 保证不被相邻 tab 盖住。 */
+/* 20261015-chenweihua：位移必须收在 .category-tabs 的 3px 内边距以内（裁剪边界 = padding box，
+ * 超出部分会被 overflow-x:auto 的裁剪盒切掉），这里取 -2px 留 1px 余量；
+ * z-index 保证不被相邻 tab 盖住。 */
 .cat-tab-badge {
   position: absolute;
-  top: -6px;
-  right: -5px;
+  top: -2px;
+  right: -2px;
   z-index: 1;
   min-width: 16px;
   height: 16px;
