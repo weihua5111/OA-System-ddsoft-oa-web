@@ -244,5 +244,53 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     expect(num(sel('.card-header .card-title-btn'), 'height')).toBe(num(sel('.todo-read-btn'), 'height'));
     expect(sel('.card-header .card-title-btn')).toContain('background: rgb(var(--container-bg-color))');
     expect(sel('.card-header .card-title-btn')).toContain('color: rgb(var(--primary-color))');
+
+    // 20261015-chenweihua：内层胶囊的图标规格与分类 tab（.cat-tab）对齐 ——
+    // 「图标到左边的距离」= padding-left 必须一样，角标则挂到胶囊右上角，与 .cat-tab-badge 同款。
+    const padLeft = (body: string) => {
+      const v = body
+        .match(/padding:\s*([^;]+);/)?.[1]
+        .trim()
+        .split(/\s+/)
+        .map(Number.parseFloat);
+      if (!v?.length) return Number.NaN;
+      if (v.length === 1) return v[0];
+      return v.length === 4 ? v[3] : Number.NaN;
+    };
+    // 先把 .cat-tab / .cat-tab-badge 的绝对值钉死，避免两侧都解析失败（NaN === NaN）时假绿
+    expect(padLeft(sel('.cat-tab'))).toBe(10);
+    expect(padLeft(sel('.card-header .card-title-btn'))).toBe(padLeft(sel('.cat-tab')));
+    // 角标要绝对定位才可能落在右上角；-2px 是照抄 .cat-tab-badge 的位移
+    expect(sel('.card-header .card-title-btn')).toContain('position: relative');
+    const corner = (cls: string) => ({
+      top: num(sel(cls), 'top'),
+      right: num(sel(cls), 'right'),
+      height: num(sel(cls), 'height')
+    });
+    expect(corner('.cat-tab-badge')).toEqual({ top: -2, right: -2, height: 16 });
+    for (const cls of ['.quick-total-badge', '.material-total-badge']) {
+      expect(sel(cls)).toContain('position: absolute');
+      expect(corner(cls)).toEqual(corner('.cat-tab-badge'));
+    }
+  });
+
+  it('待办/待阅/通知三个一级 tab 补图标，图标名与问候卡三块统计一致', () => {
+    const wrapper = mountWorkbench();
+
+    // 三个 tab 各带一个图标（14px 线性图标，无图标时会退化成带 ? 的兜底块）
+    const icons = wrapper.findAll('.todo-read-tabs .todo-read-btn .wecom-icon');
+    expect(icons).toHaveLength(3);
+
+    // 20261015-chenweihua：图标名刻板对齐问候卡「待办/待阅/通知」三块统计，同一概念不出现两个图标
+    const src = readFileSync(SFC_PATH, 'utf8');
+    for (const name of ['clipboard-check', 'book-open', 'bell']) {
+      expect(src).toContain(`icon: '${name}'`);
+    }
+
+    // 默认停在「待办」：选中态图标跟随文字转主题色，未选中走 #888（与 .cat-tab 同一套规则）
+    const active = wrapper.findAll('.todo-read-btn').find(b => b.text().includes('待办'))!;
+    expect(active.find('.wecom-icon').attributes('style')).toContain('rgb(var(--primary-color))');
+    const inactive = wrapper.findAll('.todo-read-btn').find(b => b.text().includes('待阅'))!;
+    expect(inactive.find('.wecom-icon').attributes('style')).toContain('rgb(136, 136, 136)');
   });
 });

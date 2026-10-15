@@ -199,10 +199,12 @@ const todoReadFilter = ref<TodoReadFilter>('todo');
 const todoFilter = ref('all');
 
 /* ── 一级 tab：待办 / 待阅 / 通知 ── */
+/* 20261015-chenweihua：补图标。图标名刻意与顶部问候卡「待办/待阅/通知」三块统计保持一致
+ * （clipboard-check / book-open / bell）—— 同一个概念在同一页面用同一个图标，避免语义分裂。 */
 const todoReadTabs = [
-  { key: 'todo' as TodoReadFilter, label: '待办' },
-  { key: 'read' as TodoReadFilter, label: '待阅' },
-  { key: 'notify' as TodoReadFilter, label: '通知' }
+  { key: 'todo' as TodoReadFilter, label: '待办', icon: 'clipboard-check' },
+  { key: 'read' as TodoReadFilter, label: '待阅', icon: 'book-open' },
+  { key: 'notify' as TodoReadFilter, label: '通知', icon: 'bell' }
 ];
 
 /* ── 二级 tab：由工作台设置的数据源动态生成（恒含「全部」聚合） ── */
@@ -1038,6 +1040,7 @@ function materialNextPage() {
                   <div class="todo-panel-head">
                     <!-- 一级 tabs：待办 / 待阅 / 通知（居左） -->
                     <div class="todo-read-tabs">
+                      <!-- 20261015-chenweihua：补图标；选中态图标随文字一起转主题色，未选中走 #888，与系统应用分类 tab 的配色规则一致 -->
                       <button
                         v-for="tab in todoReadTabs"
                         :key="tab.key"
@@ -1045,7 +1048,12 @@ function materialNextPage() {
                         :class="{ active: todoReadFilter === tab.key }"
                         @click="todoReadFilter = tab.key"
                       >
-                        {{ tab.label }}
+                        <WecomIcon
+                          :name="tab.icon"
+                          :size="14"
+                          :color="todoReadFilter === tab.key ? 'rgb(var(--primary-color))' : '#888'"
+                        />
+                        <span>{{ tab.label }}</span>
                         <span v-if="todoCountByRead[tab.key] > 0" class="todo-read-badge">
                           {{ todoCountByRead[tab.key] }}
                         </span>
@@ -1187,8 +1195,9 @@ function materialNextPage() {
               <div class="card-header">
                 <div class="card-title">
                   <span class="card-title-btn">
+                    <!-- 20261015-chenweihua：文字单独包一层 span —— 内层胶囊是 inline-flex，裸文本会变成一个含前后空白的匿名 flex item，间距不好控；cat-tab 也是这个结构 -->
                     <WecomIcon name="zap" :size="14" color="rgb(var(--primary-color))" />
-                    常用入口
+                    <span>常用入口</span>
                     <span class="quick-total-badge">{{ visibleQuickApps.length }}</span>
                   </span>
                 </div>
@@ -1279,8 +1288,9 @@ function materialNextPage() {
             <div class="card-header">
               <div class="card-title">
                 <span class="card-title-btn">
-                  <WecomIcon name="folder" :size="14" color="rgb(var(--primary-color))" />
-                  常用资料
+                  <!-- 20261015-chenweihua：原用 folder，它是彩色填充图标（内部写死 #FFC53D，忽略 color prop），与分类 tab 的线性图标不是一套风格；改用同义的线性 folder-open -->
+                  <WecomIcon name="folder-open" :size="14" color="rgb(var(--primary-color))" />
+                  <span>常用资料</span>
                   <span class="material-total-badge">{{ visibleMaterialList.length }}</span>
                 </span>
               </div>
@@ -2230,12 +2240,16 @@ function materialNextPage() {
 }
 /* 20261015-chenweihua：内层胶囊用 span 而不是 button —— 标题不可点击，语义上不该是按钮；
  * 尺寸/配色逐项抄 .todo-read-btn.active（24px 定高 + 6px 圆角 + 白底 + 主色文字 + 0 1px 4px 阴影），
- * 24px + 外层 3px 内边距 = 30px，与 .todo-read-tabs 容器自洽。 */
+ * 24px + 外层 3px 内边距 = 30px，与 .todo-read-tabs 容器自洽。
+ * 水平内边距对齐系统应用分类 tab 的 .cat-tab（0 14px 0 10px）：左侧 10px 让「图标到左边的距离」
+ * 和 .cat-tab 的图标一致；右侧 14px 是给右上角角标让位；position: relative 是角标的定位基准
+ * （角标改成绝对定位后不再占行内空间，胶囊宽度只由图标 + 文字决定）。 */
 .card-header .card-title-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 24px;
+  padding: 0 14px 0 10px;
   height: 24px;
   box-sizing: border-box;
   border-radius: 6px;
@@ -2392,6 +2406,11 @@ function materialNextPage() {
 }
 .todo-read-btn {
   position: relative;
+  /* 20261015-chenweihua：tab 补图标后改成 flex 排布 —— 图标/文字水平居中成一行、间距 5px
+   * （与系统应用分类 tab .cat-tab 的图标-文字间距一致）；角标是绝对定位，不参与间距分配 */
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 2px 24px;
   font-size: 13px;
   color: var(--text-2);
@@ -3004,17 +3023,24 @@ function materialNextPage() {
   background: #ef4444;
   color: #fff;
 }
+/* 20261015-chenweihua：总数字角标挂到内层胶囊的右上角，尺寸/位移逐项对齐系统应用分类 tab 的
+ * .cat-tab-badge（16px 高、10px 字号、-2px/-2px、z-index 抬一层）；
+ * -2px 的负位移必须收在外层 .card-title 轨道的 3px 内边距以内，否则会被上层裁剪盒切掉。 */
 .quick-total-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  font-size: 11px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 10px;
   font-weight: 700;
   line-height: 1;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #ef4444;
   color: #fff;
 }
@@ -3322,17 +3348,23 @@ function materialNextPage() {
   box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0, 0, 0, 0.12));
 }
 /* 总数角标 */
+/* 20261015-chenweihua：与 .quick-total-badge 同款处理 —— 挂内层胶囊右上角，逐项对齐分类 tab 的
+ * .cat-tab-badge；负位移同样受外层 .card-title 轨道 3px 内边距约束 */
 .material-total-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  font-size: 11px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 10px;
   font-weight: 700;
   line-height: 1;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #ef4444;
   color: #fff;
 }
