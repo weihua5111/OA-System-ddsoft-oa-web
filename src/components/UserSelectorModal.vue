@@ -190,20 +190,17 @@ async function loadUserList() {
     const { error, data } = await fetchGetUserList(params);
     if (error) return;
 
-    if (data?.list) {
-      userTableData.value = data.list.map(item => ({
-        ...item,
-        id: item.userId || item.id,
-        name: item.nickName || item.userName || item.name
-      }));
-      pagination.value.total = data.total || 0;
-    } else if (Array.isArray(data)) {
-      userTableData.value = data.map(item => ({
-        ...item,
-        id: item.userId || item.id,
-        name: item.nickName || item.userName || item.name
-      }));
-    }
+    // 【2026-10-15 修复】/system/user/list 是 RuoYi-Vue-Plus 的 TableDataInfo，返回 { rows, total }，
+    // 这里原本只读 data.list（永远 undefined），导致人员选择器一直是空的。
+    // 现在按 rows > list > 裸数组 三种形态兜底解析。
+    const rawList = (data as any)?.rows ?? (data as any)?.list ?? (Array.isArray(data) ? data : []);
+
+    userTableData.value = (rawList as any[]).map(item => ({
+      ...item,
+      id: item.userId || item.id,
+      name: item.nickName || item.userName || item.name
+    }));
+    pagination.value.total = Number((data as any)?.total ?? 0) || (rawList as any[]).length;
   } catch (err) {
     console.error('加载用户列表失败', err);
   } finally {

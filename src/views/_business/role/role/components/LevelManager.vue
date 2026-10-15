@@ -1,147 +1,155 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { NAvatar, NButton, NCard, NForm, NFormItem, NGi, NGrid, NIcon, NSpace, useMessage } from 'naive-ui';
-import { CopyOutline, TrashOutline } from '@vicons/ionicons5';
-import UserSelectorModal from './UserSelectorModal.vue';
-const props = defineProps<{
-  levelType?: number;
-}>();
+import { AddOutline, CopyOutline, TrashOutline } from '@vicons/ionicons5';
+import UserSelectorModal from '@/components/UserSelectorModal.vue';
+// 模板里用到了 $t（aria-label），但本项目的全局属性未做 TS 增强，
+// 模板解析会先查 setup 绑定 → 报 TS2339，故显式导入（与其它页面一致）。
+import { $t } from '@/locales';
+import { type LevelRow, type LevelUser, createEmptyRow, loadLevels, saveLevels } from './levelStorage';
 
-defineOptions({ name: 'PeerLevel' });
+const props = withDefaults(
+  defineProps<{
+    /** 1=上级 2=下级 3=同级 */
+    levelType: number;
+    /** 主用户表单标签 */
+    mainLabel?: string;
+    /** 关联用户表单标签 */
+    relLabel: string;
+    /** 添加关联用户按钮文案 */
+    relAddLabel: string;
+  }>(),
+  {
+    mainLabel: '选择用户'
+  }
+);
+
+defineOptions({ name: 'LevelManager' });
 
 const message = useMessage();
 
-// 状态
-const levelList = ref<(UserLevel & { userList: UserInfo[] })[]>([]);
+const levelList = ref<LevelRow[]>([]);
 const userSelectorVisible = ref(false);
 const currentIndex = ref(0);
 const currentType = ref<'user' | 'child'>('user');
-const currentLimit = ref(0);
 
-// 默认头像
 const defaultAvatar = '/image/touxiang.svg';
 
-// 加载同级数据
+// 加载本地缓存数据
 async function loadLevelData() {
-  try {
-    const res = await fetchQueryLevel({ levelType: props.levelType || 3 }); // 3: 同级
-    if (res.code === 0) {
-      if (res.data && res.data.length > 0) {
-        levelList.value = res.data.map((item: UserLevel) => ({
-          ...item,
-          userList: item.userList || (item.userId ? [{ id: item.userId, name: item.userName, photo: item.photo }] : [])
-        }));
-      } else {
-        levelList.value = [createEmptyLevel()];
-      }
-    } else {
-      message.error(res.msg || '加载数据失败');
-      levelList.value = [createEmptyLevel()];
-    }
-  } catch {
-    message.error('加载数据失败');
-    levelList.value = [createEmptyLevel()];
+  const res = await loadLevels(props.levelType);
+  if (res.code === 0 && res.data.length > 0) {
+    levelList.value = res.data;
+  } else {
+    levelList.value = [createEmptyRow(props.levelType)];
   }
 }
 
-// 创建空数据
-function createEmptyLevel(): UserLevel & { userList: UserInfo[] } {
-  return {
-    userId: '',
-    userName: '',
-    levelType: props.levelType || 3,
-    children: [],
-    userList: []
-  };
-}
-
-// 获取头像URL
 function getAvatarUrl(photo?: string): string {
   if (!photo) return '';
   if (photo.startsWith('http')) return photo;
-  if (photo.startsWith('/api/')) {
-    return photo.replace('/api', '');
-  }
+  if (photo.startsWith('/api/')) return photo.replace('/api', '');
   return photo;
 }
 
-// 添加用户
+// 新增一行
+function handleAddRow() {
+  levelList.value.push(createEmptyRow(props.levelType));
+}
+
+// 打开用户选择器
 function handleAddUser(type: 'user' | 'child', index: number) {
   currentIndex.value = index;
   currentType.value = type;
-  currentLimit.value = type === 'user' ? 1 : 0;
   userSelectorVisible.value = true;
 }
 
-// 移除用户
-function handleRemoveUser(index: number, user: UserInfo) {
-  levelList.value[index].userList = levelList.value[index].userList.filter(u => u.id !== user.id);
-}
-
-// 移除同级
-function handleRemoveChild(index: number, user: UserInfo) {
-  levelList.value[index].children = levelList.value[index].children?.filter(u => u.id !== user.id) || [];
-}
-
-// 用户选择确认
-function handleUserSelected(users: UserInfo[]) {
+// 选择确认：将共享选择器的 UserItem 映射为本地 LevelUser
+function handleUserSelected(users: { id: number | string; name: string; photo?: string }[]) {
+  const picked: LevelUser[] = users.map(u => ({ id: u.id, name: u.name, photo: u.photo }));
   if (currentType.value === 'user') {
-    levelList.value[currentIndex.value].userList = users;
-    if (users.length > 0) {
-      levelList.value[currentIndex.value].userId = users[0].id;
-      levelList.value[currentIndex.value].userName = users[0].name;
+    levelList.value[currentIndex.value].userList = picked.slice(0, 1);
+    if (picked.length > 0) {
+      levelList.value[currentIndex.value].userId = picked[0].id;
+      levelList.value[currentIndex.value].userName = picked[0].name;
+      levelList.value[currentIndex.value].photo = picked[0].photo;
     }
   } else {
-    levelList.value[currentIndex.value].children = users;
+    levelList.value[currentIndex.value].children = picked;
   }
 }
 
-// 复制行
+// 移除主用户
+function handleRemoveUser(index: number, user: LevelUser) {
+  levelList.value[index].userList = levelList.value[index].userList.filter(u => u.id !== user.id);
+  if (levelList.value[index].userList.length === 0) {
+    levelList.value[index].userId = '';
+    levelList.value[index].userName = '';
+    levelList.value[index].photo = '';
+  }
+}
+
+// 移除关联用户
+function handleRemoveChild(index: number, user: LevelUser) {
+  levelList.value[index].children = levelList.value[index].children.filter(u => u.id !== user.id);
+}
+
+// 复制一行
 function handleCopyRow(index: number) {
-  const copy = JSON.parse(JSON.stringify(levelList.value[index]));
-  copy.id = null;
+  const src = levelList.value[index];
+  const copy: LevelRow = JSON.parse(JSON.stringify(src));
+  const fresh = createEmptyRow(props.levelType);
+  copy.id = fresh.id;
   copy.userId = '';
   copy.userName = '';
+  copy.photo = '';
   copy.children = [];
   copy.userList = [];
   levelList.value.push(copy);
 }
 
-// 删除行
+// 删除一行（至少保留一行）
 function handleDeleteRow(index: number) {
+  if (levelList.value.length <= 1) {
+    message.warning('至少保留一行');
+    return;
+  }
   levelList.value.splice(index, 1);
 }
 
-// 提交
-async function handleSubmit(index: number) {
-  try {
-    const data = levelList.value[index];
-    const res = await fetchSaveLevel(data);
-    if (res.code === 0) {
-      message.success('保存成功');
-      loadLevelData();
-    } else {
-      message.error(res.msg || '保存失败');
-    }
-  } catch {
-    message.error('保存失败');
+// 保存全部到本地缓存
+async function handleSave() {
+  const res = await saveLevels(props.levelType, levelList.value);
+  if (res.code === 0) {
+    message.success('保存成功');
+  } else {
+    message.error(res.msg || '保存失败');
   }
 }
 
-// 生命周期
-onMounted(() => {
-  loadLevelData();
-});
+onMounted(loadLevelData);
 </script>
 
 <template>
   <div class="level-container">
     <NCard :bordered="false">
+      <template #header-extra>
+        <NSpace>
+          <NButton dashed @click="handleAddRow">
+            <template #icon>
+              <NIcon aria-hidden="true"><AddOutline /></NIcon>
+            </template>
+            新增一行
+          </NButton>
+          <NButton type="primary" @click="handleSave">保存全部</NButton>
+        </NSpace>
+      </template>
+
       <NSpace vertical :size="16">
-        <div v-for="(item, index) in levelList" :key="index" class="level-row">
+        <div v-for="(item, index) in levelList" :key="item.id" class="level-row">
           <NGrid :cols="2" :x-gap="24">
             <NGi>
-              <NFormItem label="选择用户">
+              <NFormItem :label="mainLabel">
                 <div class="user-list">
                   <div v-for="user in item.userList" :key="user.id" class="user-item">
                     <NAvatar :src="getAvatarUrl(user.photo)" :fallback-src="defaultAvatar" round :size="48" />
@@ -171,7 +179,7 @@ onMounted(() => {
                   </NButton>
                 </div>
               </NFormItem>
-              <NFormItem label="选择同级用户">
+              <NFormItem :label="relLabel">
                 <div class="user-list">
                   <div v-for="user in item.children" :key="user.id" class="user-item">
                     <NAvatar :src="getAvatarUrl(user.photo)" :fallback-src="defaultAvatar" round :size="48" />
@@ -197,7 +205,7 @@ onMounted(() => {
                     <template #icon>
                       <Icon icon="ion:-add" aria-hidden="true" />
                     </template>
-                    添加同级
+                    {{ relAddLabel }}
                   </NButton>
                 </div>
               </NFormItem>
@@ -210,13 +218,13 @@ onMounted(() => {
                   </template>
                   复制
                 </NButton>
-                <NButton v-if="levelList.length > 1" type="error" quaternary @click="handleDeleteRow(index)">
+                <NButton type="error" quaternary @click="handleDeleteRow(index)">
                   <template #icon>
                     <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                   </template>
                   删除
                 </NButton>
-                <NButton type="primary" @click="handleSubmit(index)">提交</NButton>
+                <NButton type="primary" @click="handleSave">保存</NButton>
               </NSpace>
             </NGi>
           </NGrid>
@@ -224,8 +232,13 @@ onMounted(() => {
       </NSpace>
     </NCard>
 
-    <!-- 用户选择器 -->
-    <UserSelectorModal v-model:show="userSelectorVisible" :limit="currentLimit" @confirm="handleUserSelected" />
+    <!-- 用户选择器（复用全局可用组件） -->
+    <UserSelectorModal
+      v-model:visible="userSelectorVisible"
+      :single="currentType === 'user'"
+      :limit="currentType === 'user' ? 1 : 0"
+      @confirm="handleUserSelected"
+    />
   </div>
 </template>
 

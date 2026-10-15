@@ -47,6 +47,13 @@ else
       node scripts/check-sfc-syntax.mjs "${VUE_FILES[@]:i:VBATCH}"
     done
   fi
+
+  # 按钮权限门禁（见 docs/20261015-按钮权限开发规范.md §6）。
+  # 为什么必须单独一道：上面的 eslint 调用带 `|| echo`，lint 错误**不阻断提交**，
+  # 所以「禁止权限码字面量」的规则只起编辑器提示作用，挡不住人。
+  # 这道脚本对暂存区文件做同类检查并以非零退出码阻断，且额外校验命名规范与归属健全性。
+  # 放在 SFC 语法校验之后：语法坏掉的模板不必再报权限问题，避免噪声掩盖真故障。
+  node scripts/check-perms-sync.mjs --staged
 fi
 
 # D20.13：改 Studio 文档或 studio 源码时校验权威台账落点。失败则阻断提交。

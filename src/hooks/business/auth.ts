@@ -8,10 +8,19 @@ export function useAuth() {
       return false;
     }
 
-    const { permissions } = authStore.userInfo;
+    const { permissions, roles } = authStore.userInfo;
 
-    // 超级管理员拥有所有权限
-    if (permissions.includes('*:*:*')) {
+    // 超级管理员拥有所有权限：
+    // - 权限集合本身含通配符 *:*:*；
+    // - 或角色为系统超管 superadmin / 租户超管 admin（与 hasRole 的超管判定对齐）；
+    // - 或静态路由模式下的超管角色。
+    // 否则 admin 这类超管账号即使有 admin 角色，也会因 permissions 里没有 *:*:* 而被全部按钮门控挡住。
+    if (
+      permissions.includes('*:*:*') ||
+      roles.includes('admin') ||
+      roles.includes('superadmin') ||
+      authStore.isStaticSuper
+    ) {
       return true;
     }
 

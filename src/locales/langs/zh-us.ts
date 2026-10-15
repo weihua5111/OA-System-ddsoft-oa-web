@@ -472,6 +472,8 @@ const local: App.I18n.Schema = {
     system: '系统管理',
     system_user: '用户管理',
     system_role: '角色管理',
+    system_user_level: '用户上下级管理',
+    system_user: '用户管理',
     system_menu: '菜单管理',
     system_dept: '部门管理',
     system_post: '岗位管理',

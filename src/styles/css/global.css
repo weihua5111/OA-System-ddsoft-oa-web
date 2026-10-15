@@ -646,3 +646,17 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
 #__GLOBAL_HEADER_MENU__ .sys-menu-has-active-bg .sys-mix-menu-item.selected-mix-menu {
   background-color: var(--sys-menu-active-bg) !important;
 }
+
+/*
+ * === v-auth 指令的禁用态（v-auth.disable 修饰符）===
+ * 见 src/directives/auth.ts 与 docs/20261015-按钮权限开发规范.md。
+ * 无权限但需要保留元素占位时，指令会加 .v-auth-disabled：置灰 + 屏蔽指针事件。
+ * 用 pointer-events:none 而不是 disabled 属性，是为了对 NButton / NButton 包层 / 原生 button
+ * 三种形态都生效（Naive 的按钮根节点未必是 <button>）。
+ */
+.v-auth-disabled {
+  opacity: 0.45;
+  cursor: not-allowed !important;
+  pointer-events: none;
+  filter: grayscale(0.35);
+}

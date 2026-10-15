@@ -35,6 +35,7 @@ import { useAuth } from '@/hooks/business/auth';
 import { getRoutePath } from '@/router/elegant/transform';
 import { DATABASE_TYPE_LABELS, type DatabaseConnection, type DatabaseType, type SaveConnectionParams } from './types';
 import ConnectionForm from './components/ConnectionForm.vue';
+import { DATABASE_PERMS } from './perms';
 
 defineOptions({
   name: 'DatabaseIndex'

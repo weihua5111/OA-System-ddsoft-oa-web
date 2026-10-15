@@ -1,0 +1,52 @@
+{
+  "$schema": "../docs/20261015-按钮权限开发规范.md",
+  "description": "按钮权限字面量存量白名单。每迁移一个页面就从这里删掉对应目录；清单收敛到空 = 迁移完成。新增条目必须写明理由与计划时间，不接受「暂时先放着」。",
+  "updatedAt": "2026-10-15",
+  "note": "本清单的 legacyDirs 必须与 eslint.config.js 中按钮权限规则块的 ignores 保持一致（两处不匹配会导致门禁与编辑器提示不一致）。",
+  "legacyDirs": [
+    {
+      "dir": "src/views/_common/system/system_temp_migrate",
+      "reason": "RuoYi 存量迁移页，权限点多数已在 SQL 登记，改造优先级最低",
+      "migrateTo": "P4"
+    },
+    {
+      "dir": "src/views/_common/demo",
+      "reason": "示例/演示页，无业务价值，可直接删除或最后处理",
+      "migrateTo": "P4"
+    },
+    {
+      "dir": "src/views/_common/monitor",
+      "reason": "监控页，12 个权限点尚未登记进 sys_menu",
+      "migrateTo": "P3"
+    },
+    {
+      "dir": "src/views/_business/cms",
+      "reason": "CMS 页面，37 个权限点尚未登记；量大但模式单一，适合脚本批处理改造",
+      "migrateTo": "P3"
+    },
+    {
+      "dir": "src/views/_business/tool",
+      "reason": "代码生成器页，5 个权限点",
+      "migrateTo": "P4"
+    },
+    {
+      "dir": "src/views/_business/app-classify",
+      "reason": "应用分类页，4 个权限点；含 system:appClassify:list 这类命名待纠正项",
+      "migrateTo": "P4"
+    },
+    {
+      "dir": "src/views/_business/system-design",
+      "reason": "系统设计页，3 个权限点",
+      "migrateTo": "P4"
+    }
+  ],
+  "migrated": [],
+  "baseline": {
+    "routes": 344,
+    "routesWithButtons": 41,
+    "permsTotal": 134,
+    "permsLegacy": 134,
+    "permsDeclared": 0,
+    "note": "基线来自 docs/generated/perms-catalog.json（2026-10-15）。permsDeclared 应从 0 逐步上升、permsLegacy 逐步下降到 0。"
+  }
+}

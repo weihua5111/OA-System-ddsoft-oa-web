@@ -35,6 +35,7 @@ import { useRouterPush } from '@/hooks/common/router';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import AddLibraryModal from './modules/add-library-modal.vue';
+import { FILE_LIBRARY_PERMS } from './perms';
 
 defineOptions({
   name: 'FileLibrary'
@@ -204,7 +205,7 @@ const columns: DataTableColumns<FileLibraryItem> = [
     align: 'center',
     render: row => {
       const editBtn = () => {
-        if (!hasAuth('system:oss:edit')) return null;
+        if (!hasAuth(FILE_LIBRARY_PERMS.edit.code)) return null;
         return (
           <ButtonIcon
             text
@@ -217,7 +218,7 @@ const columns: DataTableColumns<FileLibraryItem> = [
       };
 
       const deleteBtn = () => {
-        if (!hasAuth('system:oss:delete')) return null;
+        if (!hasAuth(FILE_LIBRARY_PERMS.delete.code)) return null;
         return (
           <NPopconfirm onPositiveClick={() => handleDelete(row)}>
             {{
@@ -303,20 +304,25 @@ fetchLibraryList();
     <NCard title="文件库列表" :bordered="false" size="small" class="flex-1-hidden">
       <template #header-extra>
         <NSpace>
-          <NButton v-if="hasAuth('system:oss:upload')" type="primary" size="small" @click="handleAdd">
+          <NButton v-if="hasAuth(FILE_LIBRARY_PERMS.upload.code)" type="primary" size="small" @click="handleAdd">
             <template #icon>
               <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
             </template>
             新增文件库
           </NButton>
-          <NButton v-if="hasAuth('system:oss:upload')" type="warning" size="small" @click="handleIntegrityCheck">
+          <NButton
+            v-if="hasAuth(FILE_LIBRARY_PERMS.upload.code)"
+            type="warning"
+            size="small"
+            @click="handleIntegrityCheck"
+          >
             <template #icon>
               <NIcon aria-hidden="true"><i class="i-material-symbols:verified-outline" /></NIcon>
             </template>
             完整性校验
           </NButton>
           <NButton
-            v-if="hasAuth('system:oss:delete') && checkedRowKeys.length > 0"
+            v-if="hasAuth(FILE_LIBRARY_PERMS.delete.code) && checkedRowKeys.length > 0"
             type="error"
             size="small"
             @click="handleBatchDelete"

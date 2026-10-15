@@ -17,6 +17,7 @@ import {
 import { setupStore, useRouteStore, useTabStore } from './store';
 import { setupRouter } from './router';
 import { setupI18n } from './locales';
+import { setupDirectives } from './directives';
 import App from './App.vue';
 
 // 【2026-08-19 站点设置】启动早期应用自定义系统标题/刷新页文字到浏览器标题与 Loading 屏，
@@ -75,6 +76,10 @@ async function setupApp() {
   setAppInstance(app);
   // 20260913-chenweihua-先绑定 app，守卫/Editor 在 mount 前 ensureElementPlusReady 时可自动拉起装载
   bindDeferredBootstrapApp(app);
+
+  // 20261015-按钮权限：注册 v-auth 指令（见 docs/20261015-按钮权限开发规范.md）。
+  // 依赖 useAuthStore，因此必须在 setupStore(app) 之后调用。
+  setupDirectives(app);
 
   setupRouter(app);
 

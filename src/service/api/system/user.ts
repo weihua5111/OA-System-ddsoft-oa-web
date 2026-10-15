@@ -5,7 +5,13 @@ export function fetchGetUserList(params?: Api.System.UserSearchParams) {
   return request<Api.System.UserList>({
     url: '/system/user/list',
     method: 'get',
-    params
+    params,
+    // 【2026-10-15 修复】按岗位筛选时 postIds 是数组，axios 默认序列化成 postIds[]=1，
+    // Spring @ModelAttribute SysUserBo 的 Long[] postIds 不识别带方括号的参数名。
+    // indexes: null 输出 postIds=1&postIds=2，Spring 能正确绑定（同文件 list/byIds 的既有修复）。
+    paramsSerializer: {
+      indexes: null
+    }
   });
 }
 /** 获取部门用户信息列表 */

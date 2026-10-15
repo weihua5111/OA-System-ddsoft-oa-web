@@ -75,19 +75,26 @@ function getDataScopeLabel(value: string | undefined): string {
 <template>
   <NSpace vertical :size="12">
     <NCard :bordered="false" size="small">
-      <NSpace wrap :size="12">
-        <NFormItem label="角色名称" path="roleName">
+      <div class="filter-row">
+        <NFormItem label="角色名称" label-placement="left" label-width="auto" label-align="right" path="roleName">
           <NInput
             v-model:value="formData.roleName"
             placeholder="请输入角色名称"
             clearable
+            style="width: 160px"
             @keyup.enter="handleSearch"
           />
         </NFormItem>
-        <NFormItem label="角色标识" path="roleKey">
-          <NInput v-model:value="formData.roleKey" placeholder="请输入角色标识" clearable @keyup.enter="handleSearch" />
+        <NFormItem label="角色标识" label-placement="left" label-width="auto" label-align="right" path="roleKey">
+          <NInput
+            v-model:value="formData.roleKey"
+            placeholder="请输入角色标识"
+            clearable
+            style="width: 160px"
+            @keyup.enter="handleSearch"
+          />
         </NFormItem>
-        <NFormItem label="状态" path="status">
+        <NFormItem label="状态" label-placement="left" label-width="auto" label-align="right" path="status">
           <NSelect
             v-model:value="formData.status"
             placeholder="请选择状态"
@@ -99,7 +106,7 @@ function getDataScopeLabel(value: string | undefined): string {
             style="width: 120px"
           />
         </NFormItem>
-        <NFormItem label="数据范围" path="params">
+        <NFormItem label="数据范围" label-placement="left" label-width="auto" label-align="right" path="params">
           <NSelect
             v-model:value="dataScopeValue"
             placeholder="请选择数据范围"
@@ -124,9 +131,26 @@ function getDataScopeLabel(value: string | undefined): string {
             </NButton>
           </NSpace>
         </NFormItem>
-      </NSpace>
+      </div>
     </NCard>
   </NSpace>
 </template>
 
-<style scoped></style>
+<style scoped>
+/* 外层用原生 flex 容器，绕开 NSpace 给子元素包 div 加 max-width:100% 的问题 */
+.filter-row {
+  display: flex;
+  flex-wrap: nowrap; /* 强制不换行 */
+  align-items: center; /* 所有元素垂直居中 */
+  gap: 12px; /* 元素间距 */
+}
+/* NFormItem 在 flex 容器中只占内容宽度，不撑满 */
+.filter-row :deep(.n-form-item) {
+  flex: none;
+  align-items: center;
+}
+/* label-placement=left 时让 label 与输入框在同一水平基线 */
+.filter-row :deep(.n-form-item--left-labelled .n-form-item-label) {
+  padding: 0 8px 0 0;
+}
+</style>

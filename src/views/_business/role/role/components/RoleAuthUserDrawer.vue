@@ -7,6 +7,7 @@ import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { fetchAssignUsersToRole, fetchGetRoleAssignUserList, fetchUnassignUserFromRole } from '../api';
 import type { UserItem } from '../types';
+import { ROLE_PERMS } from '../perms';
 
 const props = defineProps<Props>();
 
@@ -96,7 +97,7 @@ async function loadData() {
       pageSize: pagination.value.pageSize
     });
     if (error) return;
-    tableData.value = data?.records || [];
+    tableData.value = data?.rows || [];
     pagination.value.total = data?.total || 0;
   } finally {
     endLoading();
@@ -178,7 +179,7 @@ const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
       <NSpace vertical :size="16">
         <NCard size="small" :bordered="false">
           <NSpace>
-            <NButton v-if="hasAuth('system:role:edit')" type="primary" size="small" @click="handleOpenUserSelector">
+            <NButton v-if="hasAuth(ROLE_PERMS.edit.code)" type="primary" size="small" @click="handleOpenUserSelector">
               <template #icon>
                 <NIcon aria-hidden="true"><i class="i-material-symbols-person-add-outline" /></NIcon>
               </template>
@@ -202,7 +203,7 @@ const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
           :max-height="500"
         >
           <template #actions="{ row }">
-            <NButton v-if="hasAuth('system:role:edit')" text type="error" size="small" @click="handleRemove(row)">
+            <NButton v-if="hasAuth(ROLE_PERMS.edit.code)" text type="error" size="small" @click="handleRemove(row)">
               {{ $t('common.delete') }}
             </NButton>
           </template>
@@ -211,7 +212,12 @@ const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
     </NDrawerContent>
   </NDrawer>
 
-  <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleAddUsers" />
+  <!--
+    20261015-修复：本组件是 NDrawer（naive-ui 浮层层级从 2000 起自动分配），
+    UserSelector 内层 NModal 若不显式提高 z-index，会与外层抽屉同一层级甚至更低，
+    出现「人员选择弹框被抽屉盖住、点不到」。这里显式给 3000（高于抽屉默认层级）。
+  -->
+  <UserSelector ref="userSelectorRef" :limit="0" :z-index="3000" @confirm="handleAddUsers" />
 </template>
 
 <style scoped></style>

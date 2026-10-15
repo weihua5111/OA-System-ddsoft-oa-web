@@ -7,7 +7,7 @@ import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { handleTree } from '@/utils/common';
 import { $t } from '@/locales';
-import { fetchUpdateRoleDataScope } from '../api';
+import { fetchGetRoleDeptTreeSelect, fetchUpdateRoleDataScope } from '../api';
 import { dataScopeOptions } from '../types';
 
 const props = defineProps<Props>();

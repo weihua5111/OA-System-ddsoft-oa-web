@@ -6,6 +6,8 @@ import type { CustomRoute, ElegantConstRoute, LastLevelRouteKey, RouteKey, Route
 import { getVueRouter } from '@/router';
 import { fetchGetRoutes } from '@/service/api';
 import { fetchGetDefaultMenu } from '@/service/api/system/menu-admin';
+import type { AdminMenuNode } from '@/service/api/system/menu';
+import { fetchGetAdminUserMenus } from '@/service/api/system/menu';
 import { isNotNull } from '@/utils/common';
 import { SetupStoreId } from '@/enum';
 import { createDynamicRoutes, createStaticRoutes } from '@/router/routes';
@@ -475,7 +477,7 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
       // 不依赖网络，但一旦异常穿透到路由守卫会被当成「登录态失效」处理、把已登录用户
       // 丢到登录页且丢目标（见 route.ts 的 login 兜底分支）。这里兜一层，失败不阻断首屏放行。
       try {
-        initStaticAuthRoute();
+        await initStaticAuthRoute();
       } catch (e) {
         console.error('[initAuthRoute] initStaticAuthRoute 抛错:', e);
       }
@@ -533,8 +535,67 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     }
   }
 
+  /**
+   * 按「用户已授权菜单」过滤路由（菜单维度 RBAC，2026-10-15 新增）
+   *
+   * 背景：静态路由模式此前只按 route.meta.roles 过滤，完全不看菜单，导致
+   * 「角色↔菜单」授权只影响按钮权限（perms），不影响侧栏可见性与路由可达性。
+   * 这里追加一层菜单维度过滤，让「用户只能访问其角色被授权的菜单」真正生效。
+   *
+   * 【fail-safe 三道闸】任何一道不满足都原样返回，绝不因为授权数据缺失/不一致把用户锁在门外：
+   *   1. 接口失败或返回空 → 不过滤；
+   *   2. 授权菜单里没有任何 routeName → 不过滤；
+   *   3. 过滤后一条路由都不剩 → 不过滤（说明 routeName 体系与前端路由名未对齐）。
+   */
+  async function filterAuthRoutesByUserMenus(routes: ElegantConstRoute[]): Promise<ElegantConstRoute[]> {
+    const userId = authStore.userInfo.user?.userId;
+    if (!userId) return routes;
+
+    try {
+      const { data, error } = await fetchGetAdminUserMenus(userId);
+      if (error || !Array.isArray(data) || data.length === 0) return routes;
+
+      const allowed = new Set<string>();
+      (data as AdminMenuNode[]).forEach(menu => {
+        const routeName = typeof menu?.routeName === 'string' ? menu.routeName.trim() : '';
+        if (routeName) allowed.add(routeName);
+      });
+      if (!allowed.size) return routes;
+
+      const filtered = filterRoutesByAllowedRouteNames(routes, allowed);
+
+      return filtered.length ? filtered : routes;
+    } catch (e) {
+      console.warn('[route] 按菜单过滤路由失败，回退为仅按角色过滤:', e);
+      return routes;
+    }
+  }
+
+  /** 递归保留：命中授权 routeName 的路由（其下子路由一并保留），或含有命中子孙的父路由 */
+  function filterRoutesByAllowedRouteNames(routes: ElegantConstRoute[], allowed: Set<string>): ElegantConstRoute[] {
+    const result: ElegantConstRoute[] = [];
+
+    routes.forEach(route => {
+      const name = route.name?.toString() || '';
+      const children = route.children?.length ? filterRoutesByAllowedRouteNames(route.children, allowed) : [];
+
+      // 自身被授权 → 整棵保留（子页面属于该菜单）
+      if (name && allowed.has(name)) {
+        result.push(route);
+        return;
+      }
+
+      // 自身未被授权但子孙被授权 → 保留父壳 + 命中的子孙，保证导航可达
+      if (children.length) {
+        result.push({ ...route, children });
+      }
+    });
+
+    return result;
+  }
+
   /** Init static auth route */
-  function initStaticAuthRoute() {
+  async function initStaticAuthRoute() {
     const { authRoutes: staticAuthRoutes } = createStaticRoutes();
 
     // 过滤掉 CRM 路由（已通过 addConstantToCrmRoutes 进入 constantRoutes，避免被 authRoutes 覆盖）
@@ -543,12 +604,18 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
       return !name.startsWith('crm');
     });
 
-    if (authStore.isStaticSuper) {
+    // 超管一律放行：除了静态超管，租户超管 admin / 系统超管 superadmin 也不受菜单收敛限制
+    // （与 hooks/business/auth.ts 的 hasAuth 超管判定保持一致）
+    const roles = authStore.userInfo.roles || [];
+    const isSuperRole = authStore.isStaticSuper || roles.includes('admin') || roles.includes('superadmin');
+
+    if (isSuperRole) {
       addAuthRoutes(filteredAuthRoutes);
     } else {
-      const filteredByRoles = filterAuthRoutesByRoles(filteredAuthRoutes, authStore.userInfo.roles);
+      const filteredByRoles = filterAuthRoutesByRoles(filteredAuthRoutes, roles);
+      const filteredByMenus = await filterAuthRoutesByUserMenus(filteredByRoles);
 
-      addAuthRoutes(filteredByRoles);
+      addAuthRoutes(filteredByMenus);
     }
 
     handleConstantAndAuthRoutes();

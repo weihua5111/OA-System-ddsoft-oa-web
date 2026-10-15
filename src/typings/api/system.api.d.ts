@@ -105,6 +105,8 @@ declare namespace Api {
       phonenumber?: string;
       status?: string;
       deptId?: number;
+      /** 岗位ID（多选）：后端 SysUserBo.postIds，用于按岗位筛选用户 */
+      postIds?: CommonType.IdType[];
     };
 
     /** 用户编辑参数 */
@@ -159,6 +161,16 @@ declare namespace Api {
 
     /** 用户列表 */
     type UserList = Api.Common.PaginatingQueryRecord<UserInfo>;
+
+    /** 用户授权角色信息（GET /system/user/authRole/{userId} 返回） */
+    type AuthRole = {
+      /** 可选角色列表 */
+      roles: Array<{ roleId: number; roleName: string; roleKey?: string }>;
+      /** 已授权角色ID */
+      roleIds: number[];
+      /** 用户详情 */
+      user?: UserInfo;
+    };
 
     /** 角色信息 */
     type Role = {

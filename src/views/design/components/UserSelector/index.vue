@@ -74,6 +74,12 @@ interface TreeNode {
 
 interface Props {
   limit?: number;
+  /**
+   * 弹框层级。默认不传 → 走 naive-ui 自动分配（2000 起），保持既有调用方行为不变。
+   * 当本组件嵌在「抽屉/弹框」内打开（如角色「分配用户」抽屉）时，需要显式给一个更高的值，
+   * 否则会被外层的 NDrawer/NModal 盖住。
+   */
+  zIndex?: number;
 }
 
 const systemDesignStore = useSystemDesignStore();
@@ -978,6 +984,7 @@ defineExpose({ show });
     v-model:show="visible"
     preset="card"
     :bordered="false"
+    :z-index="props.zIndex"
     style="width: 1160px; max-width: 95vw"
     :mask-closable="false"
     :close-on-esc="false"
@@ -1283,6 +1290,7 @@ defineExpose({ show });
   <NModal
     v-model:show="groupDialogVisible"
     preset="card"
+    :z-index="props.zIndex ? props.zIndex + 10 : undefined"
     style="width: 500px"
     :title="groupEditId ? '编辑分组' : '新建分组'"
     :mask-closable="false"

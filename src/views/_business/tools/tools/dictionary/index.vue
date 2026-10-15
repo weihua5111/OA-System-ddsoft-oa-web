@@ -8,6 +8,7 @@ import TableRowCheckAlert from '@/components/common/table-row-check-alert.vue';
 import DictDataTable from './components/DictDataTable.vue';
 import DictDataModal from './components/DictDataModal.vue';
 import type { DictionaryItem } from './api';
+import { DICTIONARY_PERMS } from './perms';
 
 defineOptions({
   name: 'ToolsDictionary'
@@ -201,14 +202,14 @@ loadData();
     >
       <template #header-extra>
         <NSpace :size="12">
-          <NButton v-if="hasAuth('system:dict:add')" size="small" type="primary" @click="handleAdd">
+          <NButton v-if="hasAuth(DICTIONARY_PERMS.add.code)" size="small" type="primary" @click="handleAdd">
             <template #icon>
               <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
             </template>
             {{ $t('page.tools.dictionary.addDict') }}
           </NButton>
           <NButton
-            v-if="hasAuth('system:dict:remove')"
+            v-if="hasAuth(DICTIONARY_PERMS.remove.code)"
             size="small"
             type="error"
             :disabled="checkedRowKeys.length === 0"

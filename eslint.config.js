@@ -1,4 +1,5 @@
 import { defineConfig } from '@soybeanjs/eslint-config';
+import pluginAuthPerms from './eslint/plugin-auth-perms.mjs';
 
 export default defineConfig(
   { vue: true, unocss: true },
@@ -54,6 +55,44 @@ export default defineConfig(
     files: ['tests/**/*.{ts,tsx}'],
     rules: {
       'no-await-in-loop': 'off'
+    }
+  },
+  {
+    // === 按钮权限硬编码拦截（见 docs/20261015-按钮权限开发规范.md §3.3）===
+    // 禁止 hasAuth('a:b:c') / v-auth="'a:b:c'" 这类字面量：权限码必须来自页面目录的
+    // perms.ts 常量，否则 scripts/scan-perms.mjs 无法把权限点归属到路由，授权树上也不会
+    // 出现该按钮的勾选项。
+    //
+    // 只需 files 限定、无 ignores 等于「全项目生效」太激进（存量有 134 处字面量），
+    // 因此只覆盖「应当遵循新规范」的目录，存量迁移时逐个目录从下方豁免清单里移除即可 ——
+    // 豁免清单收敛到空 = 迁移完成。豁免清单与 scripts/perms-whitelist.json 保持同步。
+    files: ['src/views/**/*.{ts,vue}'],
+    ignores: [
+      // ===== 存量白名单（迁移完成一个删一个）=====
+      'src/views/_common/system/system_temp_migrate/**',
+      'src/views/_common/demo/**',
+      'src/views/_common/monitor/**',
+      'src/views/_business/cms/**',
+      'src/views/_business/tool/**',
+      'src/views/_business/app-classify/**',
+      'src/views/_business/system-design/**'
+    ],
+    plugins: {
+      // 本地插件：模板节点必须经 defineTemplateBodyVisitor 才能被规则访问（见插件文件头注释）
+      'auth-perms': pluginAuthPerms
+    },
+    rules: {
+      // script 里的 hasAuth('a:b:c')：esquery 对脚本节点工作正常，用内置规则即可
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: String.raw`CallExpression[callee.name=/^(hasAuth|has)$/] > Literal[value=/^[\w-]+:[\w.-]+:[\w.-]+$/]`,
+          message:
+            '禁止硬编码权限码字面量。请在页面目录的 perms.ts 声明常量后引用，如 hasAuth(USER_PERMS.add.code)。见 docs/20261015-按钮权限开发规范.md'
+        }
+      ],
+      // 模板里的 v-auth="'a:b:c'"：内置 no-restricted-syntax 访问不到模板节点，用本地插件
+      'auth-perms/no-literal-perm-in-v-auth': 'error'
     }
   }
 );

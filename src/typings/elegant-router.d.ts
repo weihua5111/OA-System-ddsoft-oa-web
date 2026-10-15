@@ -322,7 +322,6 @@ declare module "@elegant-router/types" {
     "project_project_kanban": "/project/project/kanban";
     "project_project_list": "/project/project/list";
     "project_project_projectmanagement": "/project/project/projectmanagement";
-    "project_project_config": "/project/project/config";
     "project_project_workspace": "/project/project/workspace";
     "question": "/question";
     "question_question": "/question/question";
@@ -371,6 +370,7 @@ declare module "@elegant-router/types" {
     "reservation_workbench": "/reservation/workbench";
     "role": "/role";
     "role_role": "/role/role";
+    "role_user-level": "/role/user-level";
     "service": "/service";
     "service_service": "/service/service";
     "service-center": "/service-center";
@@ -418,6 +418,7 @@ declare module "@elegant-router/types" {
     "tools": "/tools";
     "tools_tools": "/tools/tools";
     "tools_tools_dictionary": "/tools/tools/dictionary";
+    "user": "/user";
     "user-center": "/user-center";
     "wecom": "/wecom";
     "wecom_hall": "/wecom/hall/:id";
@@ -591,6 +592,7 @@ declare module "@elegant-router/types" {
     | "theme"
     | "tool"
     | "tools"
+    | "user"
     | "user-center"
     | "wecom"
     | "wiki"
@@ -805,6 +807,7 @@ declare module "@elegant-router/types" {
     | "reservation_visitor-pass"
     | "reservation_workbench"
     | "role_role"
+    | "role_user-level"
     | "service-center"
     | "service-hall"
     | "service-items"
@@ -817,6 +820,7 @@ declare module "@elegant-router/types" {
     | "theme"
     | "tool_tool_gen"
     | "tools_tools_dictionary"
+    | "user"
     | "wiki_wiki"
     | "workflow_log"
     | "workflow_model-debug"

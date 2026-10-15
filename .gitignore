@@ -17,6 +17,14 @@ scripts/*
 !scripts/lint-staged.sh
 !scripts/check-*.mjs
 !scripts/check-*.ts
+# 按钮权限白名单（docs/20261015-按钮权限开发规范.md §6.1）：check-perms-sync.mjs 的输入文件。
+# 它被 scripts/* 覆盖而无法入库的话，别人 clone 后门禁会把全部存量字面量当新违规报错，
+# 属于「缺了就断链」的必备数据，必须放行。
+!scripts/perms-whitelist.json
+# 按钮权限全量扫描器（docs/20261015-按钮权限开发规范.md §6.2）：package.json 的
+# `check:perms-scan` 指向它，且 check-perms-sync.mjs 的告警文案会引导开发者执行它。
+# 名字不匹配 check-*.mjs 白名单，必须显式放行。
+!scripts/scan-perms.mjs
 !scripts/ensure-port-free.mjs
 !scripts/gen-studio-icon-catalog.mjs
 # fix-elegant-router.mjs：package.json 的 gen-route 链尾（`sa gen-route && node scripts/fix-elegant-router.mjs`）。

@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import { dataScopeOptions } from '../types';
+import { ROLE_PERMS } from '../perms';
 
 const props = defineProps<Props>();
 
@@ -51,7 +52,7 @@ function renderOperateButtons(row: Api.System.Role) {
 
   const buttons: ReturnType<typeof h>[] = [];
 
-  if (hasAuth('system:role:edit')) {
+  if (hasAuth(ROLE_PERMS.edit.code)) {
     buttons.push(
       h(ButtonIcon, {
         text: true,
@@ -83,7 +84,7 @@ function renderOperateButtons(row: Api.System.Role) {
     );
   }
 
-  if (hasAuth('system:role:remove')) {
+  if (hasAuth(ROLE_PERMS.remove.code)) {
     buttons.push(
       h(ButtonIcon, {
         text: true,

@@ -59,6 +59,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 所以必须在 extendedViews 里手动注册映射，否则 transformElegantRoutesToVueRoutes
   // 在 getViewName() 抛 "View component not found"，整条路由被丢弃 → 404。
   system_role: () => import('@/views/_business/role/role/index.vue'),
+  system_user_level: () => import('@/views/_business/role/user-level/index.vue'),
+  system_user: () => import('@/views/_business/user/index.vue'),
   system_role_auth_user: () => import('@/views/_business/role/role/index.vue'),
   'system_role_auth-user': () => import('@/views/_business/role/role/index.vue'),
   // 兼容驼峰命名（参考 personnelManagement_* 已有的处理方式）

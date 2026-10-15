@@ -2863,15 +2863,6 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           },
           {
-            name: 'project_project_config',
-            path: '/project/project/config',
-            component: 'view.project_project_config',
-            meta: {
-              title: 'project_project_config',
-              i18nKey: 'route.project_project_config'
-            }
-          },
-          {
             name: 'project_project_workspace',
             path: '/project/project/workspace',
             component: 'view.project_project_workspace',
@@ -3314,6 +3305,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'role_role',
           i18nKey: 'route.role_role'
+        }
+      },
+      {
+        name: 'role_user-level',
+        path: '/role/user-level',
+        component: 'view.role_user-level',
+        meta: {
+          title: 'role_user-level',
+          i18nKey: 'route.role_user-level'
         }
       }
     ]
@@ -3771,6 +3771,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         ]
       }
     ]
+  },
+  {
+    name: 'user',
+    path: '/user',
+    component: 'layout.base$view.user',
+    meta: {
+      title: 'user',
+      i18nKey: 'route.user'
+    }
   },
   {
     name: 'user-center',

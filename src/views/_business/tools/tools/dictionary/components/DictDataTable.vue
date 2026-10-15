@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import type { DictionaryItem } from '../api';
+import { DICTIONARY_PERMS } from '../perms';
 
 const props = defineProps<Props>();
 
@@ -118,7 +119,7 @@ const columns = [
     render: (row: DictionaryItem) => {
       const buttons: JSX.Element[] = [];
 
-      if (hasAuth('system:dict:edit')) {
+      if (hasAuth(DICTIONARY_PERMS.edit.code)) {
         buttons.push(
           <ButtonIcon
             text
@@ -130,11 +131,11 @@ const columns = [
         );
       }
 
-      if (hasAuth('system:dict:edit') && hasAuth('system:dict:remove')) {
+      if (hasAuth(DICTIONARY_PERMS.edit.code) && hasAuth(DICTIONARY_PERMS.remove.code)) {
         buttons.push(<NDivider vertical />);
       }
 
-      if (hasAuth('system:dict:remove')) {
+      if (hasAuth(DICTIONARY_PERMS.remove.code)) {
         buttons.push(
           <ButtonIcon
             text

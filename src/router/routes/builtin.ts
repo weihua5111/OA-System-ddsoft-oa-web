@@ -198,6 +198,39 @@ const SYSTEM_ROLE_ROUTE: CustomRoute = {
   }
 };
 
+// 20261015-用户上下级管理：从角色管理页拆分出的独立访问入口。
+// 与 system-role 同理注册为 builtin constant route（name 用连字符、无下划线），
+// 才能走 singleLevel 分支正确解析 layout.base$view.system_user_level。
+const SYSTEM_USER_LEVEL_ROUTE: CustomRoute = {
+  name: 'system-user-level',
+  path: '/system/user-level',
+  component: 'layout.base$view.system_user_level',
+  meta: {
+    title: 'system_user_level',
+    i18nKey: 'route.system_user_level',
+    icon: 'carbon:user-role',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: true
+  }
+};
+
+// 20261015-用户管理：用户列表 + 分配角色。注册为 builtin constant route，侧边栏可见（hideInMenu:false），
+// 与 system-role 同理用连字符 name 走 singleLevel 分支解析 layout.base$view.system_user。
+const SYSTEM_USER_ROUTE: CustomRoute = {
+  name: 'system-user',
+  path: '/system/user',
+  component: 'layout.base$view.system_user',
+  meta: {
+    title: 'system_user',
+    i18nKey: 'route.system_user',
+    icon: 'carbon:user',
+    constant: true,
+    hideInMenu: false,
+    keepAlive: true
+  }
+};
+
 // ============================================================
 // 20260812-企业微信服务页「应用」9 个图标 → 独立新窗口打开（无系统导航，纯内容）
 //
@@ -576,6 +609,8 @@ const builtinRoutes: CustomRoute[] = [
   DESIGN_PREVIEW_ID_ROUTE,
   WORKFLOW_FORM_DETAIL_ROUTE,
   SYSTEM_ROLE_ROUTE,
+  SYSTEM_USER_LEVEL_ROUTE,
+  SYSTEM_USER_ROUTE,
   WECOM_TRAINING_ROUTE,
   PROJECT_DETAIL_V2_ROUTE,
   AVUE_DEMO_ROUTE,
