@@ -187,15 +187,13 @@ function handleTableCheckedChange(keys: Array<string | number>) {
 
 const photoUrl = '/api';
 
+// 20261016 修复徽标人数翻倍：经 normalizeOrgTreeNode 处理后，每个节点的 num 已是
+// 「本部门直挂 + 全部子孙部门」的递归累计值（顶层公司 num 即全员总数）。
+// 原实现在这里又对 children 递归再累加一次 num，导致同一批人被「子树累计值」与
+// 「再递归」重复相加（如实测全员仅 4 人、徽标却显示 8）。正确做法：只累加各顶层
+// 节点自身 num（每个顶层 num 已覆盖其整棵子树，且不同顶层公司之间人员不重叠）。
 const orgCount = computed(() => {
-  const countNodes = (nodes: TreeNode[] = []): number => {
-    return nodes.reduce((sum, item) => {
-      const selfCount = Number(item.num || 0);
-      const childCount = item.children?.length ? countNodes(item.children) : 0;
-      return sum + selfCount + childCount;
-    }, 0);
-  };
-  return countNodes(orgTree.value);
+  return (orgTree.value || []).reduce((sum, node) => sum + Number(node.num || 0), 0);
 });
 
 /** ========== 表格列定义（Naive UI） ========== */
@@ -638,17 +636,34 @@ function normalizeOrgTreeNode(node: Record<string, any>): TreeNode {
   const children = Array.isArray(node.children)
     ? node.children.map((child: Record<string, any>) => normalizeOrgTreeNode(child))
     : [];
-  // 本节点人数 = 用户列表长度；后端有时会自带 num 字段做冗余兜底
-  const selfCount = users.length > 0 ? users.length : Number(node.num || 0);
-  // 子节点递归累计人数（子节点的 num 已经是 normalizeOrgTreeNode 算好的）
+  // 20261016 修复人数重复累计：后端 num 是「含子部门递归累计」值（buildSubTree 源码实证），
+  // 原逻辑无直挂用户时拿递归 num 当自身人数、再叠加子节点递归人数，导致“总经办(10)”
+  // 这类计数超过全员总数。正确口径：本节点人数 = 直挂用户数 + 各子节点人数之和；
+  // 仅当既无直挂用户清单又无子部门时，才用后端 num 兜底（兼容不返回 users 数组的后端）。
+  let selfCount = users.length;
+  if (selfCount === 0 && children.length === 0 && node.num !== undefined && node.num !== null) {
+    selfCount = Number(node.num) || 0;
+  }
+  // 子节点 num 已由递归算好，直接累加
   const childCount = children.reduce((sum, child) => sum + Number(child.num || 0), 0);
+  const finalNum = selfCount + childCount;
+  const pureName = node.name || node.title;
   return {
     ...node,
-    name: node.name || node.title,
+    name: pureName,
     title: node.title || node.name,
+    // 20261016 部门人数直接并入标签：naive-ui 树的 #default 插槽在本工程未生效
+    // （实测自定义内容渲染为空注释、仅 label-field 纯文本），故用 label-field 指向
+    // 预拼好的 displayName，格式「部门名(人数)」（人数含本部门直挂 + 全部下级部门），
+    // 既对齐“名称后显示部门人数”的要求，又不依赖不可靠的插槽渲染。
+    // 20261016 人数为 0 的部门只显示纯名称（不带 “(0)”），避免空部门冗余后缀。
+    displayName: finalNum > 0 ? `${pureName}(${finalNum})` : pureName,
     list: users,
-    children,
-    num: selfCount + childCount
+    // 20261016：末级部门不再保留空 children 数组——后端对每个部门都返回 children: []，
+    // naive-ui 把空数组视为「可展开但无子节点」而渲染无效箭头；置 undefined 即真正叶子，
+    // 展开图标不再显示（对齐“没有下级的部门不显示展开图标”的要求）。
+    children: children.length ? children : undefined,
+    num: finalNum
   };
 }
 
@@ -1249,21 +1264,13 @@ defineExpose({ show });
             class="box-scroll tree-scroll"
             :data="orgTree"
             key-field="key"
-            label-field="name"
+            label-field="displayName"
             children-field="children"
             block-line
             default-expand-all
             :selectable="true"
             :node-props="orgNodeProps"
-          >
-            <template #default="node">
-              <span class="tree-node-clickable">
-                <span>{{ node.name }}</span>
-                <!-- 即使 0 人也显示 "（0）"，让用户清楚树形结构和空部门 -->
-                <span class="tree-count" :class="[(node.num ?? 0) === 0 && 'is-empty']">({{ node.num ?? 0 }})</span>
-              </span>
-            </template>
-          </NTree>
+          />
 
           <NTree
             v-else-if="activeTab === 'group'"
