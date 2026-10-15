@@ -1186,9 +1186,11 @@ function materialNextPage() {
             <div class="right-card quick-card">
               <div class="card-header">
                 <div class="card-title">
-                  <WecomIcon name="zap" :size="14" color="#F59E0B" />
-                  常用入口
-                  <span class="quick-total-badge">{{ visibleQuickApps.length }}</span>
+                  <span class="card-title-btn">
+                    <WecomIcon name="zap" :size="14" color="rgb(var(--primary-color))" />
+                    常用入口
+                    <span class="quick-total-badge">{{ visibleQuickApps.length }}</span>
+                  </span>
                 </div>
               </div>
               <div class="quick-grid">
@@ -1276,9 +1278,11 @@ function materialNextPage() {
           <div class="main-card material-card">
             <div class="card-header">
               <div class="card-title">
-                <WecomIcon name="folder" :size="14" color="#F59E0B" />
-                常用资料
-                <span class="material-total-badge">{{ visibleMaterialList.length }}</span>
+                <span class="card-title-btn">
+                  <WecomIcon name="folder" :size="14" color="rgb(var(--primary-color))" />
+                  常用资料
+                  <span class="material-total-badge">{{ visibleMaterialList.length }}</span>
+                </span>
               </div>
               <div class="material-header-right">
                 <!-- 右上角视图切换：列表 / 宫格 -->
@@ -2209,8 +2213,10 @@ function materialNextPage() {
   gap: 6px;
 }
 /* 20261015-chenweihua：常用入口 / 常用资料两张右卡的标题不再用 h3 语义标签（模板已改成 div），
- * 容器样式与右侧待办面板的分段控制器 .todo-read-tabs 逐项对齐（--fill-2 底 + 3px 内边距 +
- * 9px 圆角 + 30px 定高 + border-box、内部 gap 收到 4px），做到「和那个 div 长得一模一样」；
+ * 做成「灰底轨道 + 内层白底胶囊」两层：外层 .card-title 与右侧待办面板的分段控制器 .todo-read-tabs
+ * 逐项对齐（--fill-2 底 + 3px 内边距 + 9px 圆角 + 30px 定高 + border-box、gap 收到 4px），
+ * 内层 .card-title-btn 逐项复制选中态的 .todo-read-btn（白底 + 主色文字 + 24px 定高 + 6px 圆角 + 阴影），
+ * 于是标题跟那个灰底 div 容器、以及容器里那个选中的 button 长得都一致；
  * 只限 .card-header 内的标题 —— 日历卡标题在 .cal-side-head 里，下面紧跟一条灰底 .cal-filter-tabs，
  * 若也套灰底会和它叠成上下两层灰胶囊，故本次不动。 */
 .card-header .card-title {
@@ -2221,6 +2227,24 @@ function materialNextPage() {
   height: 30px;
   box-sizing: border-box;
   flex-shrink: 0;
+}
+/* 20261015-chenweihua：内层胶囊用 span 而不是 button —— 标题不可点击，语义上不该是按钮；
+ * 尺寸/配色逐项抄 .todo-read-btn.active（24px 定高 + 6px 圆角 + 白底 + 主色文字 + 0 1px 4px 阴影），
+ * 24px + 外层 3px 内边距 = 30px，与 .todo-read-tabs 容器自洽。 */
+.card-header .card-title-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: rgb(var(--container-bg-color));
+  color: rgb(var(--primary-color));
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
 /* ═══ 动态数据（统计卡片行） ═══ */

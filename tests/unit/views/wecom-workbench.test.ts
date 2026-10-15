@@ -235,9 +235,14 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     // 通知公告的 tab 组：灰底 30px、按钮 24px，与待办面板的分段控制器逐项等高
     expect(num(sel('.sh-hero-tabs'), 'height')).toBe(num(sel('.todo-read-tabs'), 'height'));
     expect(num(sel('.sh-hero-tab'), 'height')).toBe(num(sel('.todo-read-btn'), 'height'));
-    // 常用入口 / 常用资料标题：灰底胶囊 30px，与 tab 组同一套尺寸
+    // 常用入口 / 常用资料标题：灰底轨道 30px，与 tab 组同一套尺寸
     expect(num(sel('.card-header .card-title'), 'height')).toBe(num(sel('.sh-hero-tabs'), 'height'));
     expect(sel('.card-header .card-title')).toContain('background: var(--fill-2)');
     expect(sel('.card-header .card-title')).toContain('box-sizing: border-box');
+    // 20261015-chenweihua：标题改成「灰底轨道 + 内层白底胶囊」两层后，内层胶囊必须与
+    // .todo-read-btn 选中态逐项同款（24px 定高、白底、主色文字），否则又和那个按钮长得不一样
+    expect(num(sel('.card-header .card-title-btn'), 'height')).toBe(num(sel('.todo-read-btn'), 'height'));
+    expect(sel('.card-header .card-title-btn')).toContain('background: rgb(var(--container-bg-color))');
+    expect(sel('.card-header .card-title-btn')).toContain('color: rgb(var(--primary-color))');
   });
 });
