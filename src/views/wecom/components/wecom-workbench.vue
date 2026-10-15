@@ -2411,7 +2411,10 @@ function materialNextPage() {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 24px;
+  /* 20261015-chenweihua：横向内边距整条抄 .cat-tab（0 14px 0 10px）—— 左侧 10px 让「图标到左边的距离」
+   * 和下方分类 tab 的图标一致；右侧 14px 同上，是给右上角的 .todo-read-badge 让位（角标内缘 14px
+   * 正好落在文字右边界，不压字）。上下 2px 改 0 无视觉影响：按钮定高 24px + flex 居中。 */
+  padding: 0 14px 0 10px;
   font-size: 13px;
   color: var(--text-2);
   background: transparent;

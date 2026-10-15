@@ -287,6 +287,13 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
       expect(src).toContain(`icon: '${name}'`);
     }
 
+    // 20261015-chenweihua：「图标到左边的间距」= 水平内边距，必须与下方分类 tab 的 .cat-tab 整条一样；
+    // 两侧绝对值都钉死（避免两侧都解析失败时假绿），改任一侧都会红
+    const ruleOf = (cls: string) =>
+      src.replace(/\/\*[\s\S]*?\*\//g, '').match(new RegExp(`\\.${cls}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+    expect(ruleOf('cat-tab')).toContain('padding: 0 14px 0 10px');
+    expect(ruleOf('todo-read-btn')).toContain('padding: 0 14px 0 10px');
+
     // 默认停在「待办」：选中态图标跟随文字转主题色，未选中走 #888（与 .cat-tab 同一套规则）
     const active = wrapper.findAll('.todo-read-btn').find(b => b.text().includes('待办'))!;
     expect(active.find('.wecom-icon').attributes('style')).toContain('rgb(var(--primary-color))');
