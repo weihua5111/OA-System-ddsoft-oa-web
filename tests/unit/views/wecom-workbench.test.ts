@@ -221,4 +221,23 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     expect(rule('category-tabs')).toContain('box-sizing: border-box');
     expect(num('category-tabs', 'height')).toBe(num('cat-tab', 'height') + 6);
   });
+
+  it('通知公告 tab 与右卡标题：并入分段控制器同一套尺寸（灰底 30px、按钮 24px）', () => {
+    const src = readFileSync(SFC_PATH, 'utf8');
+    // 20261015-chenweihua：组合选择器（.card-header .card-title）要原样匹配，故按传入的选择器拼正则
+    const sel = (selector: string) =>
+      src
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .match(new RegExp(`${selector.replace(/\./g, '\\.').replace(/\s+/g, '\\s+')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+    const num = (body: string, prop: string) =>
+      Number.parseFloat(body.match(new RegExp(`(?:^|[;{\\s])${prop}:\\s*(-?[\\d.]+)px`))?.[1] ?? 'NaN');
+
+    // 通知公告的 tab 组：灰底 30px、按钮 24px，与待办面板的分段控制器逐项等高
+    expect(num(sel('.sh-hero-tabs'), 'height')).toBe(num(sel('.todo-read-tabs'), 'height'));
+    expect(num(sel('.sh-hero-tab'), 'height')).toBe(num(sel('.todo-read-btn'), 'height'));
+    // 常用入口 / 常用资料标题：灰底胶囊 30px，与 tab 组同一套尺寸
+    expect(num(sel('.card-header .card-title'), 'height')).toBe(num(sel('.sh-hero-tabs'), 'height'));
+    expect(sel('.card-header .card-title')).toContain('background: var(--fill-2)');
+    expect(sel('.card-header .card-title')).toContain('box-sizing: border-box');
+  });
 });

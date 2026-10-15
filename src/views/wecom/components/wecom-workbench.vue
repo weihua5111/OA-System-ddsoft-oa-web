@@ -2208,6 +2208,17 @@ function materialNextPage() {
   align-items: center;
   gap: 6px;
 }
+/* 20261015-chenweihua：常用入口 / 常用资料两张右卡的标题改成与分段控制器一致的灰底胶囊
+ * （--fill-2 底 + 9px 圆角 + 30px 高），与本页 tab 统一；
+ * 只限 .card-header 内的标题 —— 日历卡标题在 .cal-side-head 里，下面紧跟一条灰底 .cal-filter-tabs，
+ * 若也套灰底会和它叠成上下两层灰胶囊，故不动。 */
+.card-header .card-title {
+  background: var(--fill-2);
+  padding: 0 12px;
+  border-radius: 9px;
+  height: 30px;
+  box-sizing: border-box;
+}
 
 /* ═══ 动态数据（统计卡片行） ═══ */
 .stat-cards-row {
@@ -2686,26 +2697,39 @@ function materialNextPage() {
 
 /* ═══ 通知公告（与 /service-hall 卡片一致，去掉「待办消息」tab） ═══ */
 /* 通知公告卡片顶部 tab */
+/* 20261015-chenweihua：由「下划线 tab」改为与待办面板 .todo-read-tabs 相同的分段控制器
+ * （灰底胶囊 + 白底选中态），让本页所有 tab 统一成同一套视觉语言；
+ * 容器是 .right-card（flex 列容器）的子项，必须 align-self: flex-start，
+ * 否则默认 stretch 会被拉成整行灰条。 */
 .sh-hero-tabs {
   display: flex;
-  gap: 2px;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  background: var(--fill-2);
+  padding: 3px;
+  border-radius: 9px;
+  height: 30px;
+  box-sizing: border-box;
   margin-top: 6px; /* 与上方轮播图分隔 */
   margin-bottom: 12px; /* 与下方消息列表分隔 */
-  border-bottom: 1px solid #eef0f4;
 }
 .sh-hero-tab {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 8px 14px;
+  /* 20261015-chenweihua：高度定死 24px（与 .todo-read-btn 等高），
+   * 配合容器 3px 内边距使灰底总高恰为 30px */
+  padding: 0 14px;
+  height: 24px;
+  box-sizing: border-box;
   border: none;
   background: transparent;
+  border-radius: 6px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-2);
   cursor: pointer;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px; /* 与 .sh-hero-tabs 的底部边框重叠，形成激活下划线 */
   transition:
     transform 0.15s,
     opacity 0.15s,
@@ -2715,11 +2739,13 @@ function materialNextPage() {
     box-shadow 0.15s;
 }
 .sh-hero-tab:hover {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
 }
 .sh-hero-tab.active {
-  color: #2563eb;
-  border-bottom-color: #2563eb;
+  background: rgb(var(--container-bg-color));
+  color: rgb(var(--primary-color));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  font-weight: 600;
 }
 /* 括号内的数量数字：红色高亮 */
 .sh-hero-tab-count {
