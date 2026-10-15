@@ -21,6 +21,9 @@ import {
 import formDesignApi from '@/service/api/formDesign';
 import applicationApi from '@/service/api/system/config';
 import userApi from '@/service/api/system/user';
+// 20261015 迁移：旧版全局 UserSelectorModal（原靠 unplugin 自动解析、无显式 import）已删除，
+// 人员选择改用 design 版 UserSelector：命令式 ref.show() 打开、@confirm 取结果、limit=1 即单选。
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -102,7 +105,8 @@ const inputValue = ref('');
 const inputRef = ref();
 
 // 选择器
-const userSelectorVisible = ref(false);
+// 20261015：人员选择器改为 design 版命令式 ref（不再需要显隐状态）；selectorLimit 仍为两选择器共用
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const deptSelectorVisible = ref(false);
 const selectorLimit = ref(1);
 
@@ -287,7 +291,7 @@ function handleInputConfirm() {
 
 function handleChangeUser(type: number) {
   selectorLimit.value = type;
-  userSelectorVisible.value = true;
+  userSelectorRef.value?.show();
 }
 
 function handleUserSelect(users: any[]) {
@@ -612,8 +616,8 @@ defineExpose({
     </template>
   </NModal>
 
-  <!-- 人员选择器 -->
-  <UserSelectorModal v-model:visible="userSelectorVisible" :limit="selectorLimit" @confirm="handleUserSelect" />
+  <!-- 人员选择器（design 版 UserSelector，命令式打开） -->
+  <UserSelector ref="userSelectorRef" :limit="selectorLimit" @confirm="handleUserSelect" />
 
   <!-- 部门选择器 -->
   <DeptSelectorModal v-model:visible="deptSelectorVisible" :limit="selectorLimit" @confirm="handleDeptSelect" />

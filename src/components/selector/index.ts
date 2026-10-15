@@ -3,8 +3,10 @@
  * 功能完全对齐前端旧版，同时遵循 Vue3 高性能开发规范。
  *
  * 使用示例:
- *   import { DeptSelectorModal, UserSelectorModal, AppSelectorModal, ArticleSelectorModal }
+ *   import { DeptSelectorModal, AppSelectorModal, ArticleSelectorModal }
  *   from '@/components/selector';
+ *   // 20261015: 旧版 UserSelectorModal 已删除，用户选择统一使用
+ *   // src/views/design/components/UserSelector/index.vue
  *
  * 所有选择器遵循统一签名:
  *   - Props: visible / modelValue / single / limit / zIndex / variant?
@@ -13,7 +15,6 @@
  */
 export { default as DeptSelectorModal } from '../DeptSelectorModal.vue';
 export { default as RoleSelectorModal } from '../RoleSelectorModal.vue';
-export { default as UserSelectorModal } from '../UserSelectorModal.vue';
 export { default as AppSelectorModal } from '../AppSelectorModal.vue';
 export { default as ArticleSelectorModal } from '../ArticleSelectorModal.vue';
 export { default as IconSelector } from './IconSelector.vue';
@@ -22,7 +23,6 @@ export { default as SelectorDemo } from './SelectorDemo.vue';
 // 类型导出
 export type { DeptItem } from '../DeptSelectorModal.vue';
 export type { RoleItem } from '../RoleSelectorModal.vue';
-export type { UserItem } from '../UserSelectorModal.vue';
 export type { AppItem } from '../AppSelectorModal.vue';
 export type { ArticleItem } from '../ArticleSelectorModal.vue';
 export type { IconItem, IconType } from './IconSelector.vue';

@@ -23,7 +23,9 @@ import { exportToExcel } from '@/composables/useExport';
 // 否则表格实例与配置时不一致
 import { parseAvueOption } from '@/utils/avueOption';
 import { type SummaryMap, toSummaryRow } from '@/views/avuetable/summary';
-import UserSelectorModal from '@/components/UserSelectorModal.vue';
+// 20261015 迁移：旧版全局 UserSelectorModal 已删除，自由流选人改用 design 版 UserSelector
+// （命令式 ref.show(已选) 打开、@confirm/@cancel 取结果；id 为归一化后的字符串）
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import {
   type AvueColumn,
   buildCascadeMap,
@@ -225,8 +227,9 @@ async function onImportFile(e: Event) {
 }
 
 // ===================== 自由流选人（收件人必填、抄送人可选） =====================
-const toShow = ref(false);
-const ccShow = ref(false);
+// 20261015：design 版为命令式选择器，两个弹窗各用一个组件 ref（收件人 / 抄送人）。
+const targetUserSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+const ccUserSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const targetUsers = ref<any[]>([]);
 const ccUsers = ref<any[]>([]);
 const pendingRow = ref<any>(null);
@@ -238,7 +241,7 @@ async function onRowSave(row: any, done: any, loadingFn: any) {
       // 先关闭 avue 表单弹窗，收集收件人/抄送人后再提交
       pendingRow.value = row;
       done();
-      toShow.value = true;
+      targetUserSelectorRef.value?.show([]);
       return;
     }
     const { error } = await fetchDataAdd(configId.value, row);
@@ -291,20 +294,39 @@ async function onRowDel(row: any, done: any) {
 }
 
 // ===================== 自由流提交 =====================
-function onToClose(v: boolean) {
-  if (v) return;
-  toShow.value = false;
+/**
+ * 收件人选择结束（confirm 与 cancel 都进入这里，等价于旧版「弹窗关闭即校验」语义）：
+ * 未选人 → 警告并重新打开收件人选择（自由流必须有收件人，不允许跳过）；
+ * 已选人 → 打开抄送人选择（可为空）。
+ */
+function finalizeTo() {
   if (targetUsers.value.length === 0) {
     message.warning('自由流必须至少选择一名收件人');
-    toShow.value = true;
+    targetUserSelectorRef.value?.show([]);
     return;
   }
-  ccShow.value = true;
+  ccUserSelectorRef.value?.show(ccUsers.value);
 }
 
-function onCcClose(v: boolean) {
-  if (v) return;
-  ccShow.value = false;
+function handleToConfirm(users: any[]) {
+  targetUsers.value = users;
+  finalizeTo();
+}
+
+function handleToCancel() {
+  finalizeTo();
+}
+
+/**
+ * 抄送人选择结束：抄送是可选步骤，confirm/cancel 均直接提交自由流
+ * （与旧版「关闭抄送弹窗即 submit」行为一致）。
+ */
+function handleCcConfirm(users: any[]) {
+  ccUsers.value = users;
+  submitFreeflow();
+}
+
+function handleCcCancel() {
   submitFreeflow();
 }
 
@@ -399,10 +421,9 @@ onMounted(async () => {
       </NSpin>
     </NCard>
 
-    <!-- 自由流选人：收件人（必填）-->
-    <UserSelectorModal v-model="targetUsers" :visible="toShow" @update:visible="onToClose" />
-    <!-- 自由流选人：抄送人（可选）-->
-    <UserSelectorModal v-model="ccUsers" :visible="ccShow" @update:visible="onCcClose" />
+    <!-- 自由流选人：收件人（必填，未选则警告重开）/ 抄送人（可选，关闭即提交），design 版命令式弹窗 -->
+    <UserSelector ref="targetUserSelectorRef" @confirm="handleToConfirm" @cancel="handleToCancel" />
+    <UserSelector ref="ccUserSelectorRef" @confirm="handleCcConfirm" @cancel="handleCcCancel" />
   </div>
 </template>
 

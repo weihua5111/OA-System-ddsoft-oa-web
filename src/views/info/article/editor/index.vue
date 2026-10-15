@@ -51,14 +51,11 @@ import { fetchGetMenuTreeSelect } from '@/service/api/system/menu';
 import { fetchPublishedCarousels } from '@/service/api/carousel';
 import type { InfoArticleSave, InfoClass, InfoColumn } from '@/service/api/info/types';
 import { resolveMediaUrl } from '@/utils/info';
-import {
-  AppSelectorModal,
-  ArticleSelectorModal,
-  DeptSelectorModal,
-  RoleSelectorModal,
-  UserSelectorModal
-} from '@/components/selector';
+import { AppSelectorModal, ArticleSelectorModal, DeptSelectorModal, RoleSelectorModal } from '@/components/selector';
 import type { AppItem, ArticleItem } from '@/components/selector';
+// 20261015 迁移：旧版全局 UserSelectorModal 已删除，用户/审批人选择统一改用 design 版 UserSelector
+// （命令式 ref.show(已选) 打开并回填勾选态，@confirm 取结果；nickName/userName 为后端原始字段透传）
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import Ckeditor from '@/components/Ckeditor.vue';
 
 defineOptions({ name: 'InfoArticleEditor' });
@@ -252,11 +249,11 @@ const moduleOptions = ref<Array<{ label: string; value: string }>>([]);
 const selectedApps = ref<AppItem[]>([]);
 /** 关联文章 */
 const selectedArticles = ref<ArticleItem[]>([]);
-/** 可看人员/部门/角色（DeptSelectorModal / UserSelectorModal / RoleSelectorModal 用） */
-const selectedUsers = ref<Array<{ id: number; name: string; userName?: string }>>([]);
+/** 可看人员/部门/角色（design 版 UserSelector / DeptSelectorModal / RoleSelectorModal 用） */
+const selectedUsers = ref<Array<{ id: string | number; name: string; nickName?: string; userName?: string }>>([]);
 const selectedDepts = ref<Array<{ id: number; name: string }>>([]);
 const selectedRoles = ref<Array<{ id: number; roleName?: string; name?: string }>>([]);
-/** 审批人（评论审批场景，UserSelectorModal 用） */
+/** 审批人（评论审批场景，design 版 UserSelector 用） */
 const selectedAuditors = ref<Array<{ id: number; name: string; photo?: string }>>([]);
 /** 轮播图选项（视频类型=3 时下拉数据源） */
 const carouselOptions = ref<Array<{ label: string; value: string }>>([]);
@@ -313,11 +310,29 @@ function flattenMenuToOptions(list: any[], depth = 0): Array<{ label: string; va
 /** 模态显隐 */
 const showAppSelector = ref(false);
 const showArticleSelector = ref(false);
-const showUserSelector = ref(false);
 const showDeptSelector = ref(false);
 const showRoleSelector = ref(false);
-/** 审批人选择器（评论审批场景） */
-const showAuditorSelector = ref(false);
+/**
+ * 20261015 迁移：可见用户 / 审批人选择器改用 design 版 UserSelector（命令式 ref.show()），
+ * 不再需要 showUserSelector / showAuditorSelector 显隐状态。
+ */
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+const auditorSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+
+/** 可见用户选择确认：整组存下选择器载荷（nickName/userName 为后端原始字段透传，供标签展示兜底） */
+function handleUserConfirm(users: Array<{ id: string | number; name: string; nickName?: string; userName?: string }>) {
+  selectedUsers.value = users;
+  window.$message.success(`已选 ${users.length} 名用户`);
+}
+
+/**
+ * 审批人选择确认：id 经 Number 还原为数值，保持 auditUserList 持久化格式（纯数值 id 数组 JSON）
+ * 与旧系统及既有编辑回填逻辑（Number(r.id)）完全一致。
+ */
+function handleAuditorConfirm(users: Array<{ id: string | number; name: string; photo?: string }>) {
+  selectedAuditors.value = users.map(u => ({ id: Number(u.id), name: u.name, photo: u.photo }));
+  window.$message.success(`已选 ${users.length} 名审批人`);
+}
 
 /** 应用样式 */
 const appTypeOptions = [
@@ -820,7 +835,9 @@ onMounted(async () => {
                     {{ a.name?.slice(0, 1) }}
                   </NAvatar>
                   <span v-if="selectedAuditors.length === 0" class="field-hint">未选择</span>
-                  <NButton size="small" dashed @click="showAuditorSelector = true">+ 选择审批人</NButton>
+                  <NButton size="small" dashed @click="auditorSelectorRef?.show(selectedAuditors)">
+                    + 选择审批人
+                  </NButton>
                 </NSpace>
               </NGridItem>
 
@@ -1262,7 +1279,7 @@ onMounted(async () => {
               <!-- 三种选择器按钮 -->
               <NGridItem :span="8">
                 <NFormItem label="可见用户">
-                  <NButton size="small" @click="showUserSelector = true">
+                  <NButton size="small" @click="userSelectorRef?.show(selectedUsers)">
                     {{ selectedUsers.length > 0 ? `已选 ${selectedUsers.length} 人` : '选择用户' }}
                   </NButton>
                 </NFormItem>
@@ -1455,12 +1472,8 @@ onMounted(async () => {
       v-model="selectedArticles"
       @confirm="onArticleConfirm"
     />
-    <UserSelectorModal
-      v-model:visible="showUserSelector"
-      v-model="selectedUsers"
-      :limit="50"
-      @confirm="users => window.$message.success(`已选 ${users.length} 名用户`)"
-    />
+    <!-- 20261015 迁移：可见用户选择器改用 design 版 UserSelector，show(selectedUsers) 回填勾选态 -->
+    <UserSelector ref="userSelectorRef" :limit="50" @confirm="handleUserConfirm" />
     <DeptSelectorModal
       v-model:visible="showDeptSelector"
       v-model="selectedDepts"
@@ -1473,13 +1486,8 @@ onMounted(async () => {
       :limit="20"
       @confirm="roles => window.$message.success(`已选 ${roles.length} 个角色`)"
     />
-    <!-- 20260827-审批人选择器（评论审批场景，不限数量） -->
-    <UserSelectorModal
-      v-model:visible="showAuditorSelector"
-      v-model="selectedAuditors"
-      :limit="0"
-      @confirm="users => window.$message.success(`已选 ${users.length} 名审批人`)"
-    />
+    <!-- 20260827-审批人选择器（评论审批场景，不限数量）；20261015 迁移为 design 版 UserSelector -->
+    <UserSelector ref="auditorSelectorRef" :limit="0" @confirm="handleAuditorConfirm" />
   </div>
 </template>
 

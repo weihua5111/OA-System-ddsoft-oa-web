@@ -2,7 +2,9 @@
 import { onMounted, ref } from 'vue';
 import { NAvatar, NButton, NCard, NForm, NFormItem, NGi, NGrid, NIcon, NSpace, useMessage } from 'naive-ui';
 import { AddOutline, CopyOutline, TrashOutline } from '@vicons/ionicons5';
-import UserSelectorModal from '@/components/UserSelectorModal.vue';
+// 20261015 迁移：旧版全局 UserSelectorModal 已删除，统一改用 design 版 UserSelector。
+// 差异：design 版通过 ref.show() 命令式打开（无 visible 双向绑定）；无 single prop，limit=1 即内部强制单选。
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 // 模板里用到了 $t（aria-label），但本项目的全局属性未做 TS 增强，
 // 模板解析会先查 setup 绑定 → 报 TS2339，故显式导入（与其它页面一致）。
 import { $t } from '@/locales';
@@ -29,7 +31,8 @@ defineOptions({ name: 'LevelManager' });
 const message = useMessage();
 
 const levelList = ref<LevelRow[]>([]);
-const userSelectorVisible = ref(false);
+// 20261015 design 版选择器为命令式 API：ref.show(users?) 打开，无需 visible 状态
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const currentIndex = ref(0);
 const currentType = ref<'user' | 'child'>('user');
 
@@ -61,7 +64,7 @@ function handleAddRow() {
 function handleAddUser(type: 'user' | 'child', index: number) {
   currentIndex.value = index;
   currentType.value = type;
-  userSelectorVisible.value = true;
+  userSelectorRef.value?.show();
 }
 
 // 选择确认：将共享选择器的 UserItem 映射为本地 LevelUser
@@ -232,13 +235,8 @@ onMounted(loadLevelData);
       </NSpace>
     </NCard>
 
-    <!-- 用户选择器（复用全局可用组件） -->
-    <UserSelectorModal
-      v-model:visible="userSelectorVisible"
-      :single="currentType === 'user'"
-      :limit="currentType === 'user' ? 1 : 0"
-      @confirm="handleUserSelected"
-    />
+    <!-- 用户选择器（design 版）：主用户 limit=1 即单选，关联用户 limit=0 不限数量 -->
+    <UserSelector ref="userSelectorRef" :limit="currentType === 'user' ? 1 : 0" @confirm="handleUserSelected" />
   </div>
 </template>
 

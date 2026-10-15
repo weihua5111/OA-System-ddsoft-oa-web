@@ -4,7 +4,7 @@
  * 高性能弹窗式选择器组件 */
 import { h, ref } from 'vue';
 import { NAlert, NButton, NCard, NDescriptions, NDescriptionsItem, NSpace } from 'naive-ui';
-import { DeptSelectorModal, RoleSelectorModal, UserSelectorModal } from '@/components/selector';
+import { DeptSelectorModal, RoleSelectorModal } from '@/components/selector';
 
 /** 部门列表类型 */
 interface DeptItem {
@@ -19,13 +19,6 @@ interface RoleItem {
   roleName: string;
 }
 
-/** 用户列表类型 */
-interface UserItem {
-  id: number;
-  userName: string;
-  nickName?: string;
-}
-
 /** 部门选择弹窗 */
 const deptModalVisible = ref(false);
 const selectedDepts = ref<DeptItem[]>([]);
@@ -33,10 +26,6 @@ const selectedDepts = ref<DeptItem[]>([]);
 /** 角色选择弹窗 */
 const roleModalVisible = ref(false);
 const selectedRoles = ref<RoleItem[]>([]);
-
-/** 用户选择弹窗 */
-const userModalVisible = ref(false);
-const selectedUsers = ref<UserItem[]>([]);
 
 /** 打开部门选择弹窗 */
 function openDeptSelector() {
@@ -60,17 +49,6 @@ function handleRoleConfirm(roles: RoleItem[]) {
   console.log('选择的角色', roles);
 }
 
-/** 打开用户选择弹窗 */
-function openUserSelector() {
-  userModalVisible.value = true;
-}
-
-/** 用户选择确认 */
-function handleUserConfirm(users: UserItem[]) {
-  selectedUsers.value = users;
-  console.log('选择的用户', users);
-}
-
 /** 移除已选部门 */
 function removeDept(deptId: number) {
   selectedDepts.value = selectedDepts.value.filter(d => d.id !== deptId);
@@ -79,11 +57,6 @@ function removeDept(deptId: number) {
 /** 移除已选角色 */
 function removeRole(roleId: number) {
   selectedRoles.value = selectedRoles.value.filter(r => r.roleId !== roleId);
-}
-
-/** 移除已选用户 */
-function removeUser(userId: number) {
-  selectedUsers.value = selectedUsers.value.filter(u => u.id !== userId);
 }
 </script>
 
@@ -107,14 +80,6 @@ function removeUser(userId: number) {
           <NButton type="primary" @click="openRoleSelector">选择角色</NButton>
           <span v-if="selectedRoles.length > 0">
             已选: {{ selectedRoles.map(r => r.roleName || r.name).join(', ') }}
-          </span>
-        </NSpace>
-
-        <!-- 用户选择 -->
-        <NSpace align="center">
-          <NButton type="primary" @click="openUserSelector">选择用户</NButton>
-          <span v-if="selectedUsers.length > 0">
-            已选: {{ selectedUsers.map(u => u.nickName || u.userName || u.name).join(', ') }}
           </span>
         </NSpace>
       </NSpace>
@@ -144,17 +109,6 @@ function removeUser(userId: number) {
           <b>事件:</b>
           confirm(确认), cancel(取消)
         </NDescriptionsItem>
-
-        <NDescriptionsItem label="UserSelectorModal">
-          <b>功能:</b>
-          用户选择，支持搜索、分页、全选、头像显示
-          <br />
-          <b>属性:</b>
-          single(单选), limit(最大数量), modelValue(绑定值)
-          <br />
-          <b>事件:</b>
-          confirm(确认), cancel(取消)
-        </NDescriptionsItem>
       </NDescriptions>
     </NCard>
 
@@ -162,8 +116,6 @@ function removeUser(userId: number) {
     <DeptSelectorModal v-model:visible="deptModalVisible" v-model="selectedDepts" @confirm="handleDeptConfirm" />
 
     <RoleSelectorModal v-model:visible="roleModalVisible" v-model="selectedRoles" @confirm="handleRoleConfirm" />
-
-    <UserSelectorModal v-model:visible="userModalVisible" v-model="selectedUsers" @confirm="handleUserConfirm" />
   </div>
 </template>
 

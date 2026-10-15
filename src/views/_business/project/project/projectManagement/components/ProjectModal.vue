@@ -49,8 +49,9 @@ import {
   PeopleOutline,
   SettingsOutline
 } from '@vicons/ionicons5';
-import { UserSelectorModal } from '@/components/selector';
-import type { UserItem } from '@/components/selector';
+// 20261015 迁移：旧版全局 UserSelectorModal（含 @/components/selector 的导出与 UserItem 类型）已删除，
+// 统一改用 design 版 UserSelector：命令式 ref.show(已选用户) 打开、@confirm 回调取结果。
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import type { DictItem, ProjectFormData, ProjectTarget } from '../types';
 import {
   fetchCustomerCategoryList,
@@ -421,37 +422,34 @@ function removeSubTarget(targetIndex: number, subIndex: number) {
 /**
  * 人员选择器状态：四类成员（负责人/监控人/抄送人/项目成员）共用同一个弹窗，
  * 通过 userSelectorTarget 记录当前正在编辑的是哪个字段，确认后写回对应数组。
+ * 20261015 迁移：design 版 UserSelector 为命令式 API（ref.show(users) 打开并回填勾选态），
+ * 不再需要 visible 开关，也不再需要中间态 userSelectorValue。
  */
-const userSelectorVisible = ref(false);
-const userSelectorValue = ref<UserItem[]>([]);
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const userSelectorTarget = ref<'directors' | 'monitors' | 'copyUsers' | 'members' | null>(null);
 
 /**
  * 打开人员选择器并回填当前字段已选用户，便于在弹窗里回显勾选态。
- * 表单内存储的是 UserSelectorResult（id/name/photo），选择器需要 UserItem，
- * 这里把字段值映射成选择器形状（nickName 取 name，保证展示一致）。
+ * 表单内存储的是 UserSelectorResult（id/name/photo），design 版 show() 接收 UserItem[]，
+ * 这里把字段值映射成选择器形状（name 同时作为展示名）。
  */
 function openUserSelector(target: 'directors' | 'monitors' | 'copyUsers' | 'members') {
   userSelectorTarget.value = target;
-  userSelectorValue.value = (formData.value[target] || []).map(u => ({
-    id: u.id,
-    name: u.name,
-    nickName: u.name,
-    photo: u.photo
-  }));
-  userSelectorVisible.value = true;
+  const prefill = (formData.value[target] || []).map(u => ({ id: u.id, name: u.name, photo: u.photo }));
+  userSelectorRef.value?.show(prefill);
 }
 
 /**
  * 选择器确认回调：把选中的 UserItem 映射回表单的 UserSelectorResult。
- * 优先用 nickName 作为展示名（与选择器内部一致），photo 透传。
+ * design 版 id 经 resolveUserId 归一化为字符串，这里用 Number 还原为后端所需的数值 id；
+ * name 即选择器展示名，photo 透传。
  */
-function handleUserConfirm(users: UserItem[]) {
+function handleUserConfirm(users: Array<{ id: string | number; name: string; photo?: string }>) {
   const target = userSelectorTarget.value;
   if (!target) return;
   formData.value[target] = users.map(u => ({
-    id: u.id,
-    name: u.nickName || u.name,
+    id: Number(u.id),
+    name: u.name,
     photo: u.photo
   }));
   userSelectorTarget.value = null;
@@ -816,15 +814,11 @@ watch(
       </NSpace>
     </template>
 
-    <!-- 人员选择器：负责人/监控人/抄送人/项目成员四类共用，靠 userSelectorTarget 区分；指南示例用 v-model:visible，但本仓 ESLint 禁用参数化 v-model，故拆成 :visible + @update:visible 等价写法 -->
-    <UserSelectorModal
-      v-model="userSelectorValue"
-      :visible="userSelectorVisible"
-      :limit="100"
-      type="user"
-      @update:visible="userSelectorVisible = $event"
-      @confirm="handleUserConfirm"
-    />
+    <!--
+ 人员选择器：负责人/监控人/抄送人/项目成员四类共用，靠 userSelectorTarget 区分。
+         20261015 迁移为 design 版：命令式 ref.show() 打开，@confirm 取结果，limit=100 放宽多选上限 
+-->
+    <UserSelector ref="userSelectorRef" :limit="100" @confirm="handleUserConfirm" />
   </NModal>
 </template>
 
