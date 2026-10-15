@@ -190,7 +190,9 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
       if (!v?.length) return null;
       // 20261015-chenweihua：容器内边距改成 1 值简写（padding: 3px），这里先按 CSS 简写规则
       // 展开成 4 值（1 值=四边同、2 值=上下/左右、3 值=上/左右/下），校验只看 top/right
-      const four = v.length === 1 ? [v[0], v[0], v[0], v[0]] : v.length === 2 ? [v[0], v[1], v[0], v[1]] : v;
+      let four = v;
+      if (v.length === 1) four = [v[0], v[0], v[0], v[0]];
+      else if (v.length === 2) four = [v[0], v[1], v[0], v[1]];
       return four.length === 4 ? { top: four[0], right: four[1] } : null;
     };
     const num = (body: string, prop: string) => px(body.match(new RegExp(`${prop}:\\s*(-?[\\d.]+)px`))?.[1] ?? '0');
@@ -209,7 +211,8 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     const src = readFileSync(SFC_PATH, 'utf8');
     const rule = (cls: string) =>
       src.replace(/\/\*[\s\S]*?\*\//g, '').match(new RegExp(`\\.${cls}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
-    const num = (cls: string, prop: string) => Number.parseFloat(rule(cls).match(new RegExp(`(?:^|[;{\\s])${prop}:\\s*(-?[\\d.]+)px`))?.[1] ?? 'NaN');
+    const num = (cls: string, prop: string) =>
+      Number.parseFloat(rule(cls).match(new RegExp(`(?:^|[;{\\s])${prop}:\\s*(-?[\\d.]+)px`))?.[1] ?? 'NaN');
 
     // 20261015-chenweihua：两块分段控制器并排出现，灰底高度必须一致，否则视觉上一高一矮
     expect(num('category-tabs', 'height')).toBe(num('todo-read-tabs', 'height'));
