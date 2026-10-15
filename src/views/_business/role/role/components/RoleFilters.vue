@@ -73,84 +73,87 @@ function getDataScopeLabel(value: string | undefined): string {
 </script>
 
 <template>
-  <NSpace vertical :size="12">
-    <NCard :bordered="false" size="small">
-      <div class="filter-row">
-        <NFormItem label="角色名称" label-placement="left" label-width="auto" label-align="right" path="roleName">
-          <NInput
-            v-model:value="formData.roleName"
-            placeholder="请输入角色名称"
-            clearable
-            style="width: 160px"
-            @keyup.enter="handleSearch"
-          />
-        </NFormItem>
-        <NFormItem label="角色标识" label-placement="left" label-width="auto" label-align="right" path="roleKey">
-          <NInput
-            v-model:value="formData.roleKey"
-            placeholder="请输入角色标识"
-            clearable
-            style="width: 160px"
-            @keyup.enter="handleSearch"
-          />
-        </NFormItem>
-        <NFormItem label="状态" label-placement="left" label-width="auto" label-align="right" path="status">
-          <NSelect
-            v-model:value="formData.status"
-            placeholder="请选择状态"
-            clearable
-            :options="[
-              { value: '0', label: '正常' },
-              { value: '1', label: '停用' }
-            ]"
-            style="width: 120px"
-          />
-        </NFormItem>
-        <NFormItem label="数据范围" label-placement="left" label-width="auto" label-align="right" path="params">
-          <NSelect
-            v-model:value="dataScopeValue"
-            placeholder="请选择数据范围"
-            clearable
-            :options="dataScopeOptions"
-            style="width: 140px"
-          />
-        </NFormItem>
-        <NFormItem>
-          <NSpace>
-            <NButton type="primary" @click="handleSearch">
-              <template #icon>
-                <NIcon aria-hidden="true"><SearchOutline /></NIcon>
-              </template>
-              搜索
-            </NButton>
-            <NButton @click="handleReset">
-              <template #icon>
-                <NIcon aria-hidden="true"><CloseOutline /></NIcon>
-              </template>
-              重置
-            </NButton>
-          </NSpace>
-        </NFormItem>
-      </div>
-    </NCard>
-  </NSpace>
+  <!--
+ 20261015：去掉外层 NCard/NSpace 独立卡片包裹，本组件现在作为内联筛选行
+       直接嵌入「角色列表」卡片头部（NCard #header 插槽）的左侧。 
+-->
+  <div class="filter-row">
+    <NFormItem label="角色名称" label-placement="left" label-width="auto" label-align="right" path="roleName">
+      <NInput
+        v-model:value="formData.roleName"
+        placeholder="请输入角色名称"
+        clearable
+        style="width: 160px"
+        @keyup.enter="handleSearch"
+      />
+    </NFormItem>
+    <NFormItem label="角色标识" label-placement="left" label-width="auto" label-align="right" path="roleKey">
+      <NInput
+        v-model:value="formData.roleKey"
+        placeholder="请输入角色标识"
+        clearable
+        style="width: 160px"
+        @keyup.enter="handleSearch"
+      />
+    </NFormItem>
+    <NFormItem label="状态" label-placement="left" label-width="auto" label-align="right" path="status">
+      <NSelect
+        v-model:value="formData.status"
+        placeholder="请选择状态"
+        clearable
+        :options="[
+          { value: '0', label: '正常' },
+          { value: '1', label: '停用' }
+        ]"
+        style="width: 120px"
+      />
+    </NFormItem>
+    <NFormItem label="数据范围" label-placement="left" label-width="auto" label-align="right" path="params">
+      <NSelect
+        v-model:value="dataScopeValue"
+        placeholder="请选择数据范围"
+        clearable
+        :options="dataScopeOptions"
+        style="width: 140px"
+      />
+    </NFormItem>
+    <NFormItem>
+      <NSpace :wrap="false">
+        <NButton type="primary" @click="handleSearch">
+          <template #icon>
+            <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+          </template>
+          搜索
+        </NButton>
+        <NButton @click="handleReset">
+          <template #icon>
+            <NIcon aria-hidden="true"><CloseOutline /></NIcon>
+          </template>
+          重置
+        </NButton>
+      </NSpace>
+    </NFormItem>
+  </div>
 </template>
 
 <style scoped>
-/* 外层用原生 flex 容器，绕开 NSpace 给子元素包 div 加 max-width:100% 的问题 */
+/* 筛选行：所有元素锁在同一水平行、整体垂直居中、不换行。
+   注意：不要在这里给 .n-form-item 设 align-items:center。
+   Naive 的 left-labelled 表单项用的是 grid，label 的 grid-area 跨了「输入框行 + 反馈行」两行，
+   一旦在外层把 align-items 改成 center，label 就会在这两行的高度里居中，文字整体下移约 12px，
+   与输入框中心错开。保持 Naive 默认的 flex-start，label 才会贴在 32px 的输入框行内对齐。 */
 .filter-row {
   display: flex;
   flex-wrap: nowrap; /* 强制不换行 */
-  align-items: center; /* 所有元素垂直居中 */
+  align-items: center; /* 各表单项作为整体在行内垂直居中 */
   gap: 12px; /* 元素间距 */
 }
-/* NFormItem 在 flex 容器中只占内容宽度，不撑满 */
+/* 表单项按内容宽度排列，不被压缩 */
 .filter-row :deep(.n-form-item) {
   flex: none;
-  align-items: center;
 }
-/* label-placement=left 时让 label 与输入框在同一水平基线 */
-.filter-row :deep(.n-form-item--left-labelled .n-form-item-label) {
-  padding: 0 8px 0 0;
+/* 嵌入卡片头部后不再需要校验反馈的 24px 占位，去掉后头部行高更紧凑 */
+.filter-row :deep(.n-form-item-feedback-wrapper) {
+  min-height: 0;
 }
 </style>

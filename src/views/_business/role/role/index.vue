@@ -270,9 +270,17 @@ async function handleStatusChange(
 
 <template>
   <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
-    <RoleFilters v-model="searchParams" @search="getDataByPage" @reset="getDataByPage" />
-
-    <NCard title="角色列表" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+    <NCard :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+      <!--
+ 20261015：搜索筛选行移入卡片头部左侧（原先是表格上方一张独立的筛选卡片），
+           标题在最左，筛选行紧随其后；右侧 #header-extra 仍是操作按钮组。 
+-->
+      <template #header>
+        <div class="flex flex-wrap items-center gap-x-16px gap-y-8px">
+          <span class="whitespace-nowrap text-16px font-medium">角色列表</span>
+          <RoleFilters v-model="searchParams" @search="getDataByPage" @reset="getDataByPage" />
+        </div>
+      </template>
       <template #header-extra>
         <TableHeaderOperation
           v-model:columns="columnChecks"
