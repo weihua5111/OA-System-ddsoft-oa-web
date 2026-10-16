@@ -146,7 +146,7 @@ function onAction(id: string) {
       <div class="u1__actions">
         <button v-for="a in actions" :key="a.id" type="button" class="u1__btn" @click="onAction(a.id)">
           <!-- eslint-disable-next-line vue/no-v-html -- iconSvg 已在 actions 数据层消毒，无 XSS 风险 -->
-          <span class="u1__btn-icon" v-html="a.iconSvg" />
+          <span class="u1__btn-icon" v-html="sanitizeRichTextHtml(a.iconSvg)" />
           <span>{{ a.label }}</span>
         </button>
       </div>

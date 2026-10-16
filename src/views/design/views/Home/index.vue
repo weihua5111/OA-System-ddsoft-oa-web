@@ -20,6 +20,7 @@ import {
 import { bizErrorMessage, isBizSuccess } from '@/views/design/utils/apiResponse';
 import { TEMPLATE_BUSINESS_CATEGORIES, normalizeTemplateCategory } from '@/views/design/configs/templateCategories';
 import { parseUserTemplateExtra } from '@/views/design/utils/userTemplateExtra';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 // 20260322-新增：补充缺失：Vue 组合式API 导入
 
 const router = useRouter();
@@ -610,12 +611,12 @@ onMounted(async () => {
                   <div class="card-info">
                     <div class="card-title" :title="item.name">
                       <span v-if="!searchKeyword.trim()">{{ item.name }}</span>
-                      <span v-else v-html="highlightHtml(item.name, searchKeyword)"></span>
+                      <span v-else v-html="sanitizeRichTextHtml(highlightHtml(item.name, searchKeyword))"></span>
                     </div>
                     <!-- 分类标签下每个卡片类型样式显示全部分组类别 -->
                     <span class="card-category">
                       <template v-if="!searchKeyword.trim()">{{ userTemplateCategoryLabel(item) }}</template>
-                      <span v-else v-html="highlightHtml(userTemplateCategoryLabel(item), searchKeyword)"></span>
+                      <span v-else v-html="sanitizeRichTextHtml(highlightHtml(userTemplateCategoryLabel(item), searchKeyword))"></span>
                     </span>
                   </div>
                   <!-- 操作栏整体定位样式设置距离三点菜单水平导航链接 -->
@@ -671,7 +672,7 @@ onMounted(async () => {
                 </div>
                 <div class="card-desc">
                   <template v-if="!searchKeyword.trim()">{{ cardIntroText(item) }}</template>
-                  <span v-else v-html="highlightHtml(cardIntroText(item), searchKeyword)"></span>
+                  <span v-else v-html="sanitizeRichTextHtml(highlightHtml(cardIntroText(item), searchKeyword))"></span>
                 </div>
               </div>
             </div>

@@ -217,6 +217,15 @@ const stepsCurrent = computed<number>(() => {
   const idx = activeStepIdx.value;
   return idx >= 0 && idx < steps.value.length ? idx : 0;
 });
+// 20261016-chenweihua：流程实例终态判定集中到一处，4 处调用点共用。
+// 补上 4（已取消）：后端 FreeFlowApplicationService 会把实例置为 4，
+// 原判定漏了它 → 被取消的实例在详情页仍显示可操作按钮、并去找一个不存在的"当前办理步骤"。
+// 权威定义见后端 ProcessInstanceStatusEnum.isTerminal(Integer)。
+const ENDED_INSTANCE_STATUS = new Set([3, 4, 9, 99]);
+function isEndedStatus(status: unknown): boolean {
+  return ENDED_INSTANCE_STATUS.has(Number(status));
+}
+
 const showStepFlag = computed(() => profile.value?.showStepFlag !== false);
 const showHoldUpFlag = computed(() => profile.value?.showHoldUpFlag !== false);
 const showPublicAttFlag = computed(() => profile.value?.showPublicAttFlag !== false);
@@ -1003,7 +1012,7 @@ async function loadProfile() {
     // ================================================================
     if (isFirstLoad && steps.value.length > 0) {
       const instStatus = Number((profile.value as any)?.status);
-      const isEnded = instStatus === 3 || instStatus === 9 || instStatus === 99;
+      const isEnded = isEndedStatus(instStatus);
 
       let targetIdx = -1;
       if (isEnded) {
@@ -1100,8 +1109,13 @@ async function loadProfile() {
     loadRelatedData();
     // 20260720-新增：加载当前步骤的表单拼接表
     loadSplicing();
-  } catch (e) {
-    message.error('加载流程概况失败');
+  } catch (e: any) {
+    // 20261016-chenweihua：后端已改为「配置取不到就报错」，这些错误码是有业务含义的
+    // （版本配置缺失 / 步骤没配按钮 / 实例不存在），不能再统一显示「加载失败」，
+    // 否则用户只看到一句无信息量的话，还以为网络问题。
+    // 优先展示后端 msg——它已经带上了 instId / modelId / procVersion / stepId。
+    const backendMsg = e?.response?.data?.msg || e?.data?.msg || '';
+    message.error(backendMsg || '加载流程概况失败');
     console.error('[Detail] loadProfile err:', e);
   } finally {
     profileLoading.value = false;
@@ -1115,7 +1129,7 @@ async function loadProfile() {
 //   只保留"只读类"按钮可用：打印、流程图、日志、流程详情。
 //   禁用列表（与用户约定）：暂存、退回、提交、临时加签、抄送、挂起、自由调转、结束流程、委托。
 function syncFlagsFromProfile(p: any) {
-  const isEnded = p.status === 3 || p.status === 9 || p.status === 99;
+  const isEnded = isEndedStatus(p.status);
   const isWritable = !readOnly.value && !isEnded;
   cmpvisi.submit = isWritable;
   cmpvisi.savedraft = isWritable;
@@ -1278,7 +1292,13 @@ async function stepchg(idx: number, clickFlag?: boolean, _stepUserFlag?: boolean
     }).catch(e => console.warn('[stepchg] 记录步骤切换日志失败:', e));
   }
   // 切换步骤后重新加载数据
-  await Promise.all([loadOpinions(), loadAttachments(), loadRelatedData()]);
+  //
+  // 20261016-chenweihua：必须连 profile 一起重拉。原先只重拉意见/附件/相关数据/拼接，
+  // 但按钮(funList)与表单配置(formConfig)是随「生效步骤」变化的——不重拉 profile，
+  // 用户点了另一个步骤，页面上仍然是上一个步骤的按钮和表单，与产品第 3、4 条直接冲突。
+  // 置 manualActiveStepId 后 loadProfile 会走 activeStepId 分支，按所点步骤取配置。
+  manualActiveStepId.value = curClickStepId.value;
+  await Promise.all([loadProfile(), loadOpinions(), loadAttachments(), loadRelatedData()]);
   // 20260720-新增：切步骤重新加载拼接表（并行不阻塞）
   void loadSplicing();
 }
@@ -1288,10 +1308,6 @@ async function stepchg(idx: number, clickFlag?: boolean, _stepUserFlag?: boolean
  * 失败/缺失时静默清空，不阻塞详情页加载。
  */
 async function loadSplicing() {
-  if (!definitionId.value) {
-    splicingList.value = [];
-    return;
-  }
   const stepDefId = currentStep.value?.stepDefinitionId || curClickStepId.value || stepId.value;
   if (!stepDefId) {
     splicingList.value = [];
@@ -1301,9 +1317,11 @@ async function loadSplicing() {
   const token = ++splicingReqToken;
   splicingList.value = [];
   try {
+    // 20261016-chenweihua：改为传 instId，不再传 definitionId(modelKey)。
+    // 原先传 modelKey，而 fe_wf_step_setting_legacy.model_id 存的是 fe_wf_model.id 的数字雪花 ID，
+    // 后端查不到任何行 → 拼接列表恒为空。改由后端按实例版本解析 (modelId, procVersion)。
     const res = await fetchStepSplicing({
-      modelId: definitionId.value,
-      procId: definitionId.value,
+      instId: instanceId.value,
       stepId: stepDefId
     });
     if (token !== splicingReqToken) return; // 已被新请求覆盖
@@ -1469,15 +1487,11 @@ function deepStrip(val: any, path = 'root'): any {
  *   2. profile.formConfig.formVersion 整数化
  *   3. 都为空 → 返回空（说明该流程无业务表单，跳过物理业务表）
  *
- * 20260724-新增：返回 shareStepId + 处理"共享快照 formId"
- *   - 现有共享机制：步骤 B 共享步骤 A 的表单时，formId 被改成 `share_<srcStepId>_<origFormId>`
- *     这是前端流程设计器里的"虚拟 formId"，后端 form_design 表不存在该 formId
- *   - 因此 formKey 推导要：
- *       1) 优先从 cfg.formList 里找 defaultForm 项，若它的 formId 是 share_xxx_yyy 格式 → 还原成 origFormId
- *       2) 顶层 cfg.formId 如果是 share_xxx_yyy → 同样还原
- *       3) 都不是 → 用原 formId
- *   - shareStepId 同样：优先 cfg.shareStepId → formList[0].shareStepId
- *   - 都不是 → undefined（独立模式）
+ * 20261016-更新：共享表单 ID 的还原已收敛到后端
+ *   共享表单此前写成虚拟 ID `share_<srcStepId>_<origFormId>`（form_design 表里没有它），
+ *   页面靠"截最后一个下划线"反推原 ID —— 一旦原表单 ID 自身含下划线就会切错。
+ *   现在后端 buildFormConfig 已按同一项上的 shareStepId 精确还原，profile 里的
+ *   formId 拿到的就是真实表单 ID，本函数只做取值、不再解析。
  */
 function resolveFormKeyForBiz(): {
   formKey?: string;
@@ -1486,37 +1500,18 @@ function resolveFormKeyForBiz(): {
   shareStepId?: string;
 } {
   const cfg: any = (profile.value as any)?.formConfig;
-  // 20260724-调试日志：打印原始数据结构，方便排查"formKey 为空"问题
-  console.info('[resolveFormKeyForBiz] profile.formConfig 原始数据:', JSON.stringify(cfg, null, 2));
-  console.info(
-    '[resolveFormKeyForBiz] profile.steps 原始数据:',
-    JSON.stringify((profile.value as any)?.steps, null, 2)
-  );
   if (!cfg) {
     console.warn('[resolveFormKeyForBiz] ❌ cfg 为空，无法解析 formKey');
     return {};
   }
 
-  // 20260724-新增：从 formList 中找"真实 formId"（处理共享快照的虚拟 formId）
-  //   - 优先 defaultForm=true 的项
-  //   - 都没有 → 顶层 cfg.formId
+  // 默认表单优先；设计器把默认项标在 defaultForm 上，老配置没有该标记时退回第一项
   let pickedForm: any = null;
   if (Array.isArray(cfg.formList) && cfg.formList.length > 0) {
     const def = cfg.formList.find((f: any) => f && Boolean(f.defaultForm) === true);
     pickedForm = def || cfg.formList[0];
   }
-  const rawFormId = pickedForm?.formId ?? cfg.formId;
-
-  // 还原共享快照的虚拟 formId："share_<srcStepId>_<origFormId>" → origFormId
-  let realFormId: any = rawFormId;
-  if (typeof rawFormId === 'string' && rawFormId.startsWith('share_')) {
-    // 形如：share_Activity_1ml6pmh_5 → 提取最后一段 "_" 后作为 origFormId
-    const lastUnderscore = rawFormId.lastIndexOf('_');
-    if (lastUnderscore > 0 && lastUnderscore < rawFormId.length - 1) {
-      realFormId = rawFormId.substring(lastUnderscore + 1);
-      console.info(`[resolveFormKeyForBiz] 共享快照 formId 反推: ${rawFormId} → ${realFormId}`);
-    }
-  }
+  const realFormId = pickedForm?.formId ?? cfg.formId;
 
   const fv = pickedForm?.formVersion ?? cfg.formVersion;
   let ver: number | undefined;
@@ -1530,9 +1525,7 @@ function resolveFormKeyForBiz(): {
     return {};
   }
 
-  // 20260724-新增：提取 shareStepId
-  //   - 优先从 pickedForm.shareStepId 取（共享步骤打在该项上）
-  //   - 兜底从 cfg.shareStepId / cfg.formList[0].shareStepId 取
+  // shareStepId：共享步骤打在该项上，后端已把顶层 shareStepId 一并归一化上来
   let shareStepId: string | undefined;
   const shareSrc = pickedForm?.shareStepId ?? cfg.shareStepId ?? cfg.formList?.[0]?.shareStepId;
   if (shareSrc !== undefined && shareSrc !== null && String(shareSrc).trim() !== '') {
@@ -2013,7 +2006,7 @@ async function submitstp(isRuleJump: boolean) {
 
   // 20260731-防御：流程已结束时直接拒绝提交（无论 isRuleJump 是 true/false）
   const _profile: any = profile.value;
-  const _isEnded = _profile && (_profile.status === 3 || _profile.status === 9 || _profile.status === 99);
+  const _isEnded = _profile && isEndedStatus(_profile.status);
   if (_isEnded) {
     message.warning('该流程已结束，无需再提交');
     dataLoading.value = false;

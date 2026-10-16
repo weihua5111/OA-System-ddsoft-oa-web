@@ -15,6 +15,7 @@ import {
 } from '@/service/api/community';
 import type { CommunityEbook, CommunityEbookChapter } from '@/service/api/community/types';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'CommunityEbookRead' });
 
 const route = useRoute();
@@ -134,7 +135,7 @@ onMounted(async () => {
       <NSpin :show="loading">
         <div v-if="currentChapter" class="chapter-content">
           <h1 class="chapter-header">{{ currentChapter.chapterTitle }}</h1>
-          <div class="chapter-body" v-html="currentChapter.chapterContent"></div>
+          <div class="chapter-body" v-html="sanitizeRichTextHtml(currentChapter.chapterContent)"></div>
         </div>
         <div v-else class="empty-content">
           <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-book-one" /></NIcon>

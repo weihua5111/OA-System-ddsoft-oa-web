@@ -31,6 +31,7 @@ import AnswerForm from './components/AnswerForm.vue';
 import ExpertList from './ExpertList.vue';
 import PublishQuestion from './PublishQuestion.vue';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 // 问题详情接口
 interface QuestionDetail {
   id: string;
@@ -448,7 +449,7 @@ const handlePublishSuccess = () => {
             </div>
 
             <!-- 问题内容 -->
-            <div class="question-content" v-html="question.content"></div>
+            <div class="question-content" v-html="sanitizeRichTextHtml(question.content)"></div>
 
             <!-- 问题统计 -->
             <div class="question-stats">

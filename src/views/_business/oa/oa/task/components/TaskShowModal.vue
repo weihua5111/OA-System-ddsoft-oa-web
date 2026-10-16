@@ -31,6 +31,7 @@ import {
 } from '../api';
 import ImagePreview from './ImagePreview.vue';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = defineProps<{
   show: boolean;
   taskId: string | null;
@@ -229,7 +230,7 @@ watch(
         <!-- 任务描述 -->
         <div v-if="taskDetail.comment" class="task-section">
           <h4 class="section-title">任务描述</h4>
-          <div class="task-comment" v-html="taskDetail.comment"></div>
+          <div class="task-comment" v-html="sanitizeRichTextHtml(taskDetail.comment)"></div>
         </div>
 
         <!-- 附件 -->

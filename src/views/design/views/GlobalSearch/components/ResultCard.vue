@@ -20,7 +20,7 @@ import {
 import relativeTime from 'dayjs/plugin/relativeTime';
 import 'dayjs/locale/zh-cn';
 import { ElMessage } from 'element-plus';
-import { escapeHtml } from '@/utils/sanitizeHtml';
+import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { addFavorite, deleteFavorite } from '@/views/design/api/globalSearch';
 import { shareSearchResult } from '@/views/design/api/user';
 import { bizErrorMessage, isBizSuccess } from '@/views/design/utils/apiResponse';
@@ -441,7 +441,7 @@ const handleShareConfirm = async (users: any[]) => {
   >
     <div class="card-header">
       <div class="card-title-section">
-        <h3 class="card-title" @click="handleTitleClick" v-html="highlightText(getTitle())"></h3>
+        <h3 class="card-title" @click="handleTitleClick" v-html="sanitizeRichTextHtml(highlightText(getTitle()))"></h3>
         <!-- 类型标签已移至右上角 -->
       </div>
 
@@ -502,7 +502,7 @@ const handleShareConfirm = async (users: any[]) => {
     </div>
 
     <div class="card-content">
-      <p v-html="highlightText(result._source.content || result._source.description)"></p>
+      <p v-html="sanitizeRichTextHtml(highlightText(result._source.content || result._source.description))"></p>
     </div>
 
     <!-- 底部footer已删除，所有信息都在右上角 -->

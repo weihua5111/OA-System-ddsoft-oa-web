@@ -10,6 +10,7 @@ import { defineComponent, markRaw } from 'vue';
 import { addAutoKeyMap, toJSON } from '../utils';
 import { getGlobalStubForParamName } from '../utils/hintStubs';
 import errorMessage from '../utils/message';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 const PREFIX = '[[FORM-CREATE-PREFIX-';
 const SUFFIX = '-FORM-CREATE-SUFFIX]]';
@@ -88,6 +89,10 @@ export default defineComponent({
     });
   },
   methods: {
+    // item.info 来自函数元数据配置（可能含 HTML），v-html 前统一消毒
+    safeHtml(html) {
+      return sanitizeRichTextHtml(html);
+    },
     save() {
       const str = this.editor.getValue() || '';
       if (str.trim() === '') {
@@ -234,7 +239,7 @@ export default defineComponent({
                   </span>
                 </template>
                 <template v-if="item.info">
-                  <div class="_fd-fn-info" v-html="item.info || ''"></div>
+                  <div class="_fd-fn-info" v-html="safeHtml(item.info || '')"></div>
                 </template>
                 <template v-if="item.columns">
                   <ElTable :data="item.columns" border>

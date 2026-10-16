@@ -43,6 +43,7 @@ import {
   fetchTaskUrge
 } from './api';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = defineProps<{
   show: boolean;
   taskId: string | null;
@@ -358,7 +359,7 @@ watch(
         <div class="task-content">
           <div class="content-main">
             <!-- 富文本内容 -->
-            <div v-if="taskDetail?.comment" class="task-comment" v-html="taskDetail.comment" />
+            <div v-if="taskDetail?.comment" class="task-comment" v-html="sanitizeRichTextHtml(taskDetail.comment)" />
 
             <!-- 任务目标/检查列表 -->
             <TaskCheckList

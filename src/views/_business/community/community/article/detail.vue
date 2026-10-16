@@ -10,6 +10,7 @@ import { fetchArticleComment, fetchArticleDetail, fetchArticleLike } from '@/ser
 import type { CommunityArticle, CommunityComment } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'CommunityArticleDetail' });
 
 const route = useRoute();
@@ -124,7 +125,7 @@ onMounted(() => {
           </div>
         </template>
 
-        <div class="article-body" v-html="article.articleContent"></div>
+        <div class="article-body" v-html="sanitizeRichTextHtml(article.articleContent)"></div>
 
         <div class="article-actions">
           <NSpace>
@@ -164,7 +165,7 @@ onMounted(() => {
                 <span class="comment-author">{{ comment.userName }}</span>
                 <span class="comment-time">{{ formatTime(comment.createTime) }}</span>
               </div>
-              <div class="comment-body" v-html="comment.comment"></div>
+              <div class="comment-body" v-html="sanitizeRichTextHtml(comment.comment)"></div>
             </div>
           </div>
         </div>

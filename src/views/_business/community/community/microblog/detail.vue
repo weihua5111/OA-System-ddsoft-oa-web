@@ -9,6 +9,7 @@ import { fetchWeiboComment, fetchWeiboCommentList, fetchWeiboDetail, fetchWeiboL
 import type { CommunityWeibo, CommunityWeiboComment } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'CommunityMicroblogDetail' });
 
 const route = useRoute();
@@ -181,7 +182,7 @@ onMounted(() => {
           </div>
 
           <!-- 文字 -->
-          <div class="weibo-text" v-html="renderContent(weibo.content)"></div>
+          <div class="weibo-text" v-html="sanitizeRichTextHtml(renderContent(weibo.content))"></div>
 
           <!-- 图片 -->
           <div v-if="getImageList(weibo.imageUrls).length > 0" class="weibo-images">

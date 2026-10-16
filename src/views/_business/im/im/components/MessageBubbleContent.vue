@@ -4,7 +4,7 @@
  * 从 MessageArea 抽出，便于后续 VirtualMessageList slot 复用。
  */
 import { NImage } from 'naive-ui';
-import { escapeHtml } from '@/utils/sanitizeHtml';
+import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { openFilePreview } from '@/components/file-viewer';
 import type { Message } from '../types/im';
 import { resolveImStaticUrl } from '../utils/media-url';
@@ -464,7 +464,7 @@ function openMerge(payload: any) {
     v-else-if="getContentType(msg) === 'TEXT'"
     class="text-content"
     :class="{ 'mine-text': isMine }"
-    v-html="renderTextContent(getMessageText(msg))"
+    v-html="sanitizeRichTextHtml(renderTextContent(getMessageText(msg)))"
   />
   <div v-else-if="getContentType(msg) === 'IMAGE'" class="image-content">
     <NImage

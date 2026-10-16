@@ -26,7 +26,7 @@ import {
   unwrapMessageSearchPage
 } from '@/service/api/im-message';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
-import { escapeHtml } from '@/utils/sanitizeHtml';
+import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { sessionPeerId } from '../utils/im-ids';
 import { resolveImStaticUrl } from '../utils/media-url';
 import { getCurrentUserId } from '../utils/user-cache';
@@ -639,7 +639,7 @@ watch(searchType, () => {
                     <template v-else>
                       <span
                         class="message-text"
-                        v-html="highlightKeyword(result.highlightedContent || result.content, keyword)"
+                        v-html="sanitizeRichTextHtml(highlightKeyword(result.highlightedContent || result.content, keyword))"
                       />
                     </template>
                   </div>

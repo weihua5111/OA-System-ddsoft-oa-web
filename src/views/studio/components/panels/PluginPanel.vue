@@ -69,7 +69,9 @@ async function loadCatalog() {
 function post(data: unknown) {
   const win = frame.value?.contentWindow;
   if (!win || !session || session.stopped) return;
-  win.postMessage(data, '*');
+  // 20261016 安全修复：srcdoc + sandbox=allow-scripts 的插件帧为不透明源（origin 'null'），
+  // 固定 targetOrigin 为 'null'，不再用 '*' 向任意嵌套帧广播。
+  win.postMessage(data, 'null');
 }
 
 function onMessage(event: MessageEvent) {
@@ -77,7 +79,7 @@ function onMessage(event: MessageEvent) {
   if (!win || event.source !== win) return;
   if (event.origin !== 'null') return;
   const res = session?.accept(event.data);
-  if (res) win.postMessage(res, '*');
+  if (res) win.postMessage(res, 'null');
 }
 
 function stop() {
@@ -103,7 +105,7 @@ async function start(item: ListedPlugin) {
     window.addEventListener('message', onMessage);
     hasUi.value = Boolean(item.manifest.ui);
     runningFolder.value = item.folder;
-    srcdoc.value = buildPluginSrcdoc(sdk, main, ui);
+    srcdoc.value = buildPluginSrcdoc(sdk, main, ui, window.location.origin);
   } catch (error) {
     stop();
     loadError.value = error instanceof Error ? error.message : '插件启动失败';

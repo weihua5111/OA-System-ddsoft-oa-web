@@ -12,6 +12,7 @@ import { fetchQuestionnaireDetail } from '@/service/api/community';
 import type { CommunityQuestionnaire } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'CommunityQuestionnairePreview' });
 
 const route = useRoute();
@@ -136,7 +137,7 @@ onMounted(() => {
           <div v-for="(question, index) in questionnaire.questions" :key="question.id" class="question-item">
             <div class="question-title">
               <span class="question-number">{{ index + 1 }}.</span>
-              <span v-html="question.questionContent"></span>
+              <span v-html="sanitizeRichTextHtml(question.questionContent)"></span>
               <span v-if="question.required" class="required">*</span>
             </div>
 

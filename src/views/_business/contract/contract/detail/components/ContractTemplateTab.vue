@@ -42,6 +42,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, SelectOption } from 'naive-ui';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 /** ========== 类型定义 ========== */
 
 /**
@@ -1217,7 +1218,7 @@ loadData();
                 </div>
 
                 <NScrollbar>
-                  <div class="preview-content" v-html="renderedContent.replace(/\n/g, '<br>')"></div>
+                  <div class="preview-content" v-html="sanitizeRichTextHtml(renderedContent.replace(/\n/g, '<br>'))"></div>
                 </NScrollbar>
               </div>
             </template>

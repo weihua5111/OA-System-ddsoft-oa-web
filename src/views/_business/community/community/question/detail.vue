@@ -15,6 +15,7 @@ import type { CommunityAnswer, CommunityQuestion } from '@/service/api/community
 import { useAuthStore } from '@/store/modules/auth';
 import { getLocale } from '@/utils/format';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'CommunityQuestionDetail' });
 
 const route = useRoute();
@@ -134,7 +135,7 @@ onMounted(() => {
         </div>
         <NDivider />
         <div class="question-body">
-          <div v-html="question.comment"></div>
+          <div v-html="sanitizeRichTextHtml(question.comment)"></div>
         </div>
         <div class="question-actions">
           <NSpace>
@@ -187,7 +188,7 @@ onMounted(() => {
               </div>
             </div>
             <div class="answer-body">
-              <div v-html="answer.comment"></div>
+              <div v-html="sanitizeRichTextHtml(answer.comment)"></div>
             </div>
             <div class="answer-actions">
               <NSpace>

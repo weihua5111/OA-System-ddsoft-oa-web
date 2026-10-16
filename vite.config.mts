@@ -6,10 +6,47 @@ import { URL, fileURLToPath } from 'node:url';
 //   "ESM file cannot be loaded by require" 直接退出。把 vite.config 改为 .mts 后
 //   Vite 走原生 ESM loader，绕开 esbuild 的 CJS 包装，错误消失；构建产物构建逻辑零变化。
 import path from 'node:path';
-import { defineConfig, loadEnv } from 'vite';
+import { transform } from 'esbuild';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import viteCompression from 'vite-plugin-compression';
 import { setupVitePlugins } from './build/plugins';
 import { createDesignProxy, createViteProxy, getBuildTime } from './build/config';
+
+/**
+ * 20261016-安全修复：生产构建移除调试输出。
+ *   - console.log/info/debug：可能携带业务数据与内部结构，属信息泄露面；
+ *   - debugger：会在线上意外中断排障；
+ *   - console.warn/error：保留，作为生产诊断的最小集。
+ *
+ * 为什么用自定义 renderChunk 插件而不是顶层 esbuild 槽位：
+ *   顶层 `esbuild: { pure, drop }` 在最小复现项目里生效，但本工程（多插件 +
+ *   worker + 手动分包）下未作用到产物——疑似 Vite 7 多环境架构中环境配置对
+ *   顶层 esbuild 槽位的传递问题。自定义插件直接对最终 chunk 做 esbuild 变换，
+ *   行为确定、可单次构建验证。
+ *
+ * 实现要点：
+ *   1. minifySyntax 而非 minify——pure 调用移除发生在语法压缩阶段（实测
+ *      minifySyntax 即可，保留 vite 已做过的空白压缩与标识符压缩，最小侵入）；
+ *   2. 放在压缩插件之前——保证 .gz/.br 压缩的是清理后的代码；
+ *   3. sourcemap 开启时跳过——本变换不回传 map，避免打断 map 链；
+ *   4. apply: 'build'——不影响 dev 的日志输出。
+ */
+const dropDebugOutputPlugin = (): Plugin => ({
+  name: 'oa-drop-debug-output',
+  apply: 'build',
+  enforce: 'post',
+  async renderChunk(code, _chunk, options) {
+    if (options.sourcemap) return null;
+    const result = await transform(code, {
+      loader: 'js',
+      minifySyntax: true,
+      drop: ['debugger'],
+      pure: ['console.log', 'console.info', 'console.debug']
+    });
+    // 无变化时返回 null，避免无谓的 chunk 重写
+    return result.code === code ? null : { code: result.code, map: null };
+  }
+});
 
 // 20260410-前端优化-构建压缩：gzip + brotli 双压缩，显著减少网络传输体积
 
@@ -212,6 +249,10 @@ export default defineConfig(configEnv => {
     },
     plugins: [
       ...setupVitePlugins(viteEnv, buildTime),
+
+      // 20261016-安全修复：生产构建移除调试输出（须在压缩插件之前，
+      // 保证 .gz/.br 压缩的是清理后的代码）
+      dropDebugOutputPlugin(),
 
       // 20260410-前端优化-构建压缩插件（仅生产构建生效）
       viteCompression({
@@ -471,5 +512,5 @@ export default defineConfig(configEnv => {
       // 20260409-架构优化-构建产物压缩（gzip）
       minify: 'esbuild'
     }
-  };
+  }
 });

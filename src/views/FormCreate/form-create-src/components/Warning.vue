@@ -1,10 +1,18 @@
 <script>
 import { defineComponent } from 'vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 export default defineComponent({
   name: 'Warning',
   props: {
     tooltip: String
+  },
+  computed: {
+    // tooltip 可能来自大模型返回或配置化内容，允许内嵌 HTML；
+    // 先消毒再进 v-html，避免把脚本执行权交给内容来源
+    safeTooltip() {
+      return sanitizeRichTextHtml(this.tooltip);
+    }
   },
   data() {
     return {};
@@ -15,7 +23,7 @@ export default defineComponent({
 <template>
   <ElTooltip effect="dark" placement="top-start" popper-class="_fd-warning-pop">
     <template #content>
-      <span v-html="tooltip"></span>
+      <span v-html="safeTooltip"></span>
     </template>
     <template v-if="$slots.default">
       <span class="_fd-warning-text">

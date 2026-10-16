@@ -29,6 +29,7 @@ import {
   fetchTaskCommentList
 } from '../api';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = defineProps<{
   taskId: string;
 }>();
@@ -192,7 +193,7 @@ onMounted(() => {
 
               <div class="comment-body">
                 <div v-if="comment.parentId" class="reply-to">回复 @{{ comment.replyerName }}:</div>
-                <div class="comment-text" v-html="comment.comment"></div>
+                <div class="comment-text" v-html="sanitizeRichTextHtml(comment.comment)"></div>
               </div>
 
               <!-- 附件 -->
@@ -242,7 +243,7 @@ onMounted(() => {
                       <span v-if="child.replyerName" class="reply-tag">回复 @{{ child.replyerName }}</span>
                       <span class="child-time">{{ child.createDate }}</span>
                     </div>
-                    <div class="child-text" v-html="child.comment"></div>
+                    <div class="child-text" v-html="sanitizeRichTextHtml(child.comment)"></div>
                     <div class="child-actions">
                       <NButton text size="tiny" @click="handleLike(child)">
                         {{ child.likeNum || 0 }}

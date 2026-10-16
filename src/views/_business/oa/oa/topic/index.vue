@@ -16,6 +16,7 @@ import {
 } from 'naive-ui';
 import { type Topic, type TopicStatus, type TopicType, fetchTopicDetail, fetchTopicList } from '@/service/api/oa';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const loading = ref(false);
 const topicList = ref<Topic[]>([]);
 const pagination = reactive({ page: 1, pageSize: 20, itemCount: 0 });
@@ -192,7 +193,7 @@ onMounted(() => {
           <span v-else>暂无封面</span>
         </NDescriptionsItem>
         <NDescriptionsItem label="内容" :span="2">
-          <div style="max-height: 400px; overflow-y: auto" v-html="currentTopic.content"></div>
+          <div style="max-height: 400px; overflow-y: auto" v-html="sanitizeRichTextHtml(currentTopic.content)"></div>
         </NDescriptionsItem>
       </NDescriptions>
     </NModal>

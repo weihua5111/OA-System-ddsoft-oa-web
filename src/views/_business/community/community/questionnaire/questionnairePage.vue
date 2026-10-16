@@ -12,6 +12,7 @@ import type {
 } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'CommunityQuestionnaireFillPage' });
 
 const route = useRoute();
@@ -324,7 +325,7 @@ onMounted(() => {
               >
                 <div class="question-header">
                   <span class="question-number">{{ qIndex + 1 }}</span>
-                  <span class="question-content" v-html="question.questionContent"></span>
+                  <span class="question-content" v-html="sanitizeRichTextHtml(question.questionContent)"></span>
                   <span v-if="question.required" class="required-star">*</span>
                 </div>
 
@@ -342,7 +343,7 @@ onMounted(() => {
                     @keydown.space.prevent="$event.currentTarget?.click()"
                   >
                     <span class="option-prefix radio">{{ getOptionPrefix('radio', oIndex) }}</span>
-                    <span class="option-content" v-html="option.optionContent"></span>
+                    <span class="option-content" v-html="sanitizeRichTextHtml(option.optionContent)"></span>
                     <span v-if="isOptionSelected(question.id, option.id)" class="option-check">
                       <svg
                         width="20"
@@ -372,7 +373,7 @@ onMounted(() => {
                     @keydown.space.prevent="$event.currentTarget?.click()"
                   >
                     <span class="option-prefix checkbox">{{ getOptionPrefix('checkbox', oIndex) }}</span>
-                    <span class="option-content" v-html="option.optionContent"></span>
+                    <span class="option-content" v-html="sanitizeRichTextHtml(option.optionContent)"></span>
                     <span v-if="isOptionSelected(question.id, option.id)" class="option-check">
                       <svg
                         width="20"

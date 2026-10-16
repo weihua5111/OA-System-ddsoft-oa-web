@@ -470,7 +470,7 @@ defineExpose({
                 </div>
 
                 <!-- 20260723-新增：变更详情（extraData 格式化显示） -->
-                <div v-if="item.extraData" class="log-extra-data" v-html="renderExtraDataHtml(item.extraData)"></div>
+                <div v-if="item.extraData" class="log-extra-data" v-html="sanitizeRichTextHtml(renderExtraDataHtml(item.extraData))"></div>
 
                 <!-- 操作人信息 -->
                 <div v-if="item.createBy || item.userName" class="log-meta">

@@ -3,6 +3,7 @@
 import { computed } from 'vue';
 import { icons } from '../icons';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = withDefaults(
   defineProps<{
     name: string;
@@ -47,7 +48,7 @@ const style = computed(() => {
     :stroke-width="strokeWidth"
     stroke-linecap="round"
     stroke-linejoin="round"
-    v-html="svgContent"
+    v-html="sanitizeRichTextHtml(svgContent)"
   />
   <span v-else class="icon-fallback" :style="style">?</span>
 </template>

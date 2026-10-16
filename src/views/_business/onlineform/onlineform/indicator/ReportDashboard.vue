@@ -39,6 +39,7 @@ import {
 import { getLocale } from '@/utils/format';
 import { $t } from '@/locales';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({
   name: 'ReportDashboard'
 });
@@ -568,7 +569,7 @@ const warningHistoryColumns: DataTableColumns<WarningHistory> = [
                   <component is="info-circle" />
                 </NIcon>
               </template>
-              <div v-html="reportData.introduce"></div>
+              <div v-html="sanitizeRichTextHtml(reportData.introduce)"></div>
             </NTooltip>
             <NButton v-if="formId" :loading="followLoading" quaternary @click="handleToggleFollow">
               <template #icon>

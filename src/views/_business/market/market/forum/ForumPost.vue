@@ -17,6 +17,7 @@ import {
 } from 'naive-ui';
 import { ArrowBackOutline, EyeOutline, HappyOutline, TrashOutline } from '@vicons/ionicons5';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 interface ForumPost {
   id: string | number;
   title: string;
@@ -372,7 +373,7 @@ const searchTopic = (topic: string) => {
           </div>
 
           <!-- 帖子正文 -->
-          <div class="post-content" v-html="post.content"></div>
+          <div class="post-content" v-html="sanitizeRichTextHtml(post.content)"></div>
 
           <!-- 帖子操作 -->
           <div class="post-actions">

@@ -158,7 +158,7 @@ function onClick(id: string) {
         <button v-for="item in quickItems" :key="item.id" type="button" class="u2__cell" @click="onClick(item.id)">
           <div class="u2__icon" :style="{ background: item.bgColor }">
             <!-- eslint-disable-next-line vue/no-v-html -- iconSvg 已在 quickItems 数据层消毒，无 XSS 风险 -->
-            <span v-html="item.iconSvg" />
+            <span v-html="sanitizeRichTextHtml(item.iconSvg)" />
           </div>
           <span class="u2__label">{{ item.label }}</span>
           <span v-if="item.count > 0" class="u2__count">{{ item.count }}</span>

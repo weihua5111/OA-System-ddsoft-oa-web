@@ -39,6 +39,7 @@ import {
   fetchTaskSubscribe
 } from './api';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = defineProps<{
   show: boolean;
   taskId: string | null;
@@ -248,7 +249,7 @@ watch(
         </div>
 
         <!-- 任务描述 -->
-        <div v-if="taskDetail?.comment" class="task-comment" v-html="taskDetail.comment" />
+        <div v-if="taskDetail?.comment" class="task-comment" v-html="sanitizeRichTextHtml(taskDetail.comment)" />
 
         <!-- 检查列表 -->
         <TaskCheckList

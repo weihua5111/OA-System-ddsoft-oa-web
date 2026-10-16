@@ -50,6 +50,7 @@ import {
   fetchMeetingTypeDict
 } from '@/service/api/oa';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 // ==================== Props & Emits ====================
 
 interface Props {
@@ -354,7 +355,7 @@ watch(
               @click="handleImageClick"
               @keydown.enter.prevent="$event.currentTarget?.click()"
               @keydown.space.prevent="$event.currentTarget?.click()"
-              v-html="minutesData.content"
+              v-html="sanitizeRichTextHtml(minutesData.content)"
             />
 
             <div v-if="showContentEllipsis" class="content-toggle">
@@ -382,12 +383,12 @@ watch(
 
               <div>
                 <div class="subsection-title">【讨论内容】</div>
-                <div class="agenda-text" v-html="agenda.content"></div>
+                <div class="agenda-text" v-html="sanitizeRichTextHtml(agenda.content)"></div>
               </div>
 
               <div>
                 <div class="subsection-title">【议题结论】</div>
-                <div class="agenda-text" v-html="agenda.conclusion"></div>
+                <div class="agenda-text" v-html="sanitizeRichTextHtml(agenda.conclusion)"></div>
               </div>
 
               <div>

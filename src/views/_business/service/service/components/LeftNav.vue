@@ -7,6 +7,7 @@ import { computed, ref } from 'vue';
 import { NAvatar, NBadge, NCard, NScrollbar, NTabPane, NTabs, useMessage } from 'naive-ui';
 import type { AppListItem, TabContentItem, TabSettingItem } from '../types';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = withDefaults(defineProps<Props>(), {
   tabSetting: () => []
 });
@@ -59,7 +60,7 @@ function handleAppClick(item: AppListItem) {
                 </div>
 
                 <!-- 富文本内容 -->
-                <div v-if="content.content" class="content-body" v-html="content.content"></div>
+                <div v-if="content.content" class="content-body" v-html="sanitizeRichTextHtml(content.content)"></div>
 
                 <!-- 应用列表 -->
                 <div class="content-apps">

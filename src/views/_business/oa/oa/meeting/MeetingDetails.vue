@@ -64,6 +64,7 @@ import {
   fetchMeetingTypeDict
 } from '@/service/api/oa';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = withDefaults(defineProps<Props>(), {
   show: false,
   meetingId: null
@@ -762,7 +763,7 @@ watch(
           @click="handleImageClick"
           @keydown.enter.prevent="$event.currentTarget?.click()"
           @keydown.space.prevent="$event.currentTarget?.click()"
-          v-html="meetingData.content"
+          v-html="sanitizeRichTextHtml(meetingData.content)"
         ></div>
 
         <!-- 展开/收起 -->

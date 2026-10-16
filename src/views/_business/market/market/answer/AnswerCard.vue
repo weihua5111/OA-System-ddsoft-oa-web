@@ -4,6 +4,7 @@ import { NAvatar, NButton, NIcon, NTag, useMessage } from 'naive-ui';
 import { CheckmarkCircleOutline, FlagOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 interface Answer {
   id: string | number;
   questionId: string | number;
@@ -149,7 +150,7 @@ const handleAccept = () => {
     </div>
 
     <!-- 回答内容 -->
-    <div class="answer-content" v-html="answer.answerContent"></div>
+    <div class="answer-content" v-html="sanitizeRichTextHtml(answer.answerContent)"></div>
 
     <!-- 操作栏 -->
     <div class="action-bar">

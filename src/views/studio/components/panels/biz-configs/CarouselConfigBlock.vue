@@ -12,6 +12,7 @@ import { NButton, NCheckbox, NInput, NInputNumber, NRadio, NRadioGroup, NSelect 
 import type { BusinessComponentConfig } from '../../../types/business';
 import { deepToRaw } from '../../../utils/biz/safeClone';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = defineProps<{
   config: BusinessComponentConfig;
 }>();
@@ -207,7 +208,7 @@ function onFlag(key: 'showIndicators' | 'showArrows' | 'loop', checked: boolean)
           @click="onStyle(s.id)"
         >
           <!-- eslint-disable-next-line vue/no-v-html -- s.svg 为本地静态 SVG 预览图标，非用户输入 -->
-          <span class="carousel-config-block__style-svg" v-html="s.svg" />
+          <span class="carousel-config-block__style-svg" v-html="sanitizeRichTextHtml(s.svg)" />
           <span class="carousel-config-block__style-name">{{ s.name }}</span>
         </button>
       </div>

@@ -55,6 +55,7 @@ import {
 } from '@/service/api/oa';
 import { getLocale } from '@/utils/format';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 // Props定义
 interface Props {
   contractId?: string;
@@ -506,17 +507,17 @@ onMounted(() => {
 
             <!-- 主要内容 -->
             <NCard v-if="contractDetail.content" title="主要内容" size="small" class="content-card">
-              <div class="content-text" v-html="contractDetail.content"></div>
+              <div class="content-text" v-html="sanitizeRichTextHtml(contractDetail.content)"></div>
             </NCard>
 
             <!-- 重要条款 -->
             <NCard v-if="contractDetail.important" title="重要条款" size="small" class="content-card">
-              <div class="content-text" v-html="contractDetail.important"></div>
+              <div class="content-text" v-html="sanitizeRichTextHtml(contractDetail.important)"></div>
             </NCard>
 
             <!-- 说明备注 -->
             <NCard v-if="contractDetail.remarks" title="说明备注" size="small" class="content-card">
-              <div class="content-text" v-html="contractDetail.remarks"></div>
+              <div class="content-text" v-html="sanitizeRichTextHtml(contractDetail.remarks)"></div>
             </NCard>
 
             <!-- 合同附件 -->

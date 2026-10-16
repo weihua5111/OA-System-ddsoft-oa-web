@@ -39,6 +39,7 @@ import {
   ensureDefaultMenu
 } from './context-menu-types';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 interface Props {
   visible: boolean;
   /** 传入 null 表示"新建"，否则为编辑 */
@@ -436,7 +437,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
                       stroke-linecap="round"
                       stroke-linejoin="round"
                       class="default-svg-icon"
-                      v-html="DEFAULT_MENU_ICONS[item.key]"
+                      v-html="sanitizeRichTextHtml(DEFAULT_MENU_ICONS[item.key])"
                     ></svg>
                   </NUploadDragger>
                 </NUpload>

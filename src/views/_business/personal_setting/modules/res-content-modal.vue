@@ -23,6 +23,7 @@ import FlowSelector from '@/views/_business/workflow/workflow/components/FlowSel
 import menuSelector from '@/views/_common/menu-admin/components/menuSelector.vue';
 import ArticleSelector from './components/ArticleSelector.vue';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = defineProps<Props>();
 
 const emit = defineEmits<Emits>();
@@ -585,7 +586,7 @@ watch(
               :key="index"
               style="display: inline-block; margin-right: 8px; margin-bottom: 8px"
             >
-              <span class="titleNowrap" v-html="item.appName"></span>
+              <span class="titleNowrap" v-html="sanitizeRichTextHtml(item.appName)"></span>
               <a class="deleteIcon" @click="removeApp(index)">
                 <NTag type="error" size="small" closable @close="removeApp(index)">×</NTag>
               </a>
@@ -604,7 +605,7 @@ watch(
               :key="index"
               style="display: inline-block; margin-right: 8px; margin-bottom: 8px"
             >
-              <span class="titleNowrap" v-html="item.name"></span>
+              <span class="titleNowrap" v-html="sanitizeRichTextHtml(item.name)"></span>
               <a class="deleteIcon" @click="removeArticle(index)">
                 <NTag type="error" size="small" closable @close="removeArticle(index)">×</NTag>
               </a>
@@ -623,7 +624,7 @@ watch(
               :key="index"
               style="display: inline-block; margin-right: 8px; margin-bottom: 8px"
             >
-              <span class="titleNowrap" v-html="item.name"></span>
+              <span class="titleNowrap" v-html="sanitizeRichTextHtml(item.name)"></span>
               <a class="deleteIcon" @click="removeMenu(index)">
                 <NTag type="error" size="small" closable @close="removeMenu(index)">×</NTag>
               </a>
@@ -642,7 +643,7 @@ watch(
               :key="index"
               style="display: inline-block; margin-right: 8px; margin-bottom: 8px"
             >
-              <span class="titleNowrap" v-html="item.fileShowName"></span>
+              <span class="titleNowrap" v-html="sanitizeRichTextHtml(item.fileShowName)"></span>
               <a class="deleteIcon" @click="removeFile(index)">
                 <NTag type="error" size="small" closable @close="removeFile(index)">×</NTag>
               </a>
@@ -661,7 +662,7 @@ watch(
               <span
                 class="titleNowrap"
                 style="padding-bottom: 10px; display: inline-block"
-                v-html="item.dataContent"
+                v-html="sanitizeRichTextHtml(item.dataContent)"
               ></span>
               <a class="deleteIcon" @click="removeRelevant(index)">
                 <NTag type="error" size="small" closable @close="removeRelevant(index)">×</NTag>
@@ -681,7 +682,7 @@ watch(
               :key="index"
               style="display: inline-block; margin-right: 8px; margin-bottom: 8px"
             >
-              <span class="titleNowrap" v-html="item.name"></span>
+              <span class="titleNowrap" v-html="sanitizeRichTextHtml(item.name)"></span>
               <a class="deleteIcon" @click="removeFlow(index)">
                 <NTag type="error" size="small" closable @close="removeFlow(index)">×</NTag>
               </a>

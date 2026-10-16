@@ -35,6 +35,7 @@ import { CommentChildren, GanttChart, ProjectContractTab, StageManager, TableGan
 import type { ProjectDetail, ProjectMember } from './types';
 import { fetchProjectManagementDetail, fetchProjectRelation, updateProjectStatus } from './api';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const route = useRoute();
 const router = useRouter();
 const message = useMessage();
@@ -412,7 +413,7 @@ onMounted(() => {
               <NDivider>项目描述</NDivider>
 
               <div class="project-content-body">
-                <div v-if="projectDetail?.comment" class="comment-html" v-html="projectDetail.comment"></div>
+                <div v-if="projectDetail?.comment" class="comment-html" v-html="sanitizeRichTextHtml(projectDetail.comment)"></div>
                 <NEmpty v-else description="暂无项目描述" />
               </div>
 

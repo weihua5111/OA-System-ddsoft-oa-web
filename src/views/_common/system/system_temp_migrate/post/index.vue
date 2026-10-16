@@ -251,8 +251,14 @@ function handleResetSearch() {
       </NSpin>
     </template>
     <div class="h-full flex-col-stretch gap-12px overflow-hidden lt-sm:overflow-auto">
-      <PostSearch v-model:model="searchParams" @reset="handleResetSearch" @search="getDataByPage" />
-      <NCard title="岗位信息列表" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+      <NCard :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+        <!-- 20261016：搜索嵌入卡片头部一行，参考 /system/role；右侧仍为操作按钮组 -->
+        <template #header>
+          <div class="min-w-0 flex flex-wrap items-center gap-x-12px gap-y-8px">
+            <span class="whitespace-nowrap text-16px font-medium">岗位信息列表</span>
+            <PostSearch v-model:model="searchParams" @reset="handleResetSearch" @search="getDataByPage" />
+          </div>
+        </template>
         <template #header-extra>
           <TableHeaderOperation
             v-model:columns="columnChecks"

@@ -36,6 +36,7 @@ import type {
 } from '../../types';
 import { CONTRACT_MEMBER_TYPE_MAP, CONTRACT_STATUS_MAP, CONTRACT_TYPE_MAP, PAYMENT_TYPE_MAP } from '../../types';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 interface Props {
   /** 合同详情数据 */
   data: ContractDetail;
@@ -507,7 +508,7 @@ const hasPartyBContact = computed(() => {
             </template>
             <NCollapse v-if="data.content" :accordion="false">
               <NCollapseItem title="合同内容" name="content">
-                <div class="content-text" v-html="data.content"></div>
+                <div class="content-text" v-html="sanitizeRichTextHtml(data.content)"></div>
               </NCollapseItem>
             </NCollapse>
             <NEmpty v-else description="暂无合同内容" :show-icon="false" size="small" />

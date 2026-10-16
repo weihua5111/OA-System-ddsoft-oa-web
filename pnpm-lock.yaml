@@ -6,6 +6,7 @@ settings:
 
 overrides:
   '@smallwei/avue>axios': ^1.18.1
+  dompurify: ^3.4.17
 
 importers:
 
@@ -227,6 +228,9 @@ importers:
       docx:
         specifier: ^8.5.0
         version: 8.6.0
+      dompurify:
+        specifier: ^3.4.17
+        version: 3.4.17
       echarts:
         specifier: ^6.1.0
         version: 6.1.0
@@ -5179,11 +5183,8 @@ packages:
     resolution: {integrity: sha512-bs2yO68JDFOm6rKv8f0EnrM2cENduhRkpqOtt/s5l5JBA/eqGBZCzLPmdYoHtJ6utgLGgcBajFsEQbl12pT0lQ==}
     engines: {node: '>=20'}
 
-  dompurify@2.5.9:
-    resolution: {integrity: sha512-i6mvVmWN4xo9LrhCOZrDgSs9noW6nOahbrmzjRbPF36YPyj5Ue5lgok0MHDWkG7xzpWFO2OYttXdzM7rJxHvNA==}
-
-  dompurify@3.4.15:
-    resolution: {integrity: sha512-EUBjM+B+lkDE41iE82DDSCfkoPGfXx8IxFxPMjNzm/Uk4xDet77rTN9wqlxlVg71kK7XGuUMv6wUxJUwwv+Xyw==}
+  dompurify@3.4.17:
+    resolution: {integrity: sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==}
 
   domready@1.0.8:
     resolution: {integrity: sha512-uIzsOJUNk+AdGE9a6VDeessoMCzF8RrZvJCX/W8QtyfgdR6Uofn/MvRonih3OtCO79b2VDzDOymuiABrQ4z3XA==}
@@ -11011,11 +11012,11 @@ snapshots:
 
   '@file-viewer/core@3.0.3':
     dependencies:
-      dompurify: 3.4.15
+      dompurify: 3.4.17
 
   '@file-viewer/doc@3.0.3':
     dependencies:
-      dompurify: 3.4.15
+      dompurify: 3.4.17
 
   '@file-viewer/docx@0.3.31':
     dependencies:
@@ -11026,7 +11027,7 @@ snapshots:
   '@file-viewer/pptx@3.0.3':
     dependencies:
       dingbat-to-unicode: 1.0.1
-      dompurify: 3.4.15
+      dompurify: 3.4.17
       jszip: 3.10.2
       tinycolor2: 1.6.0
       utif: 3.1.0
@@ -11595,7 +11596,7 @@ snapshots:
       '@mapbox/togeojson': 0.16.2
       ag-psd: 30.2.0
       docx-preview: 0.3.7
-      dompurify: 3.4.15
+      dompurify: 3.4.17
       emf-converter: 2.0.4
       heic2any: 0.0.4
       hls.js: 1.7.3
@@ -15000,10 +15001,7 @@ snapshots:
 
   domify@3.0.0: {}
 
-  dompurify@2.5.9:
-    optional: true
-
-  dompurify@3.4.15:
+  dompurify@3.4.17:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
@@ -16785,7 +16783,7 @@ snapshots:
     optionalDependencies:
       canvg: 3.0.11
       core-js: 3.49.0
-      dompurify: 2.5.9
+      dompurify: 3.4.17
       html2canvas: 1.4.1
 
   jszip@3.10.1:
@@ -17101,7 +17099,7 @@ snapshots:
       d3-sankey: 0.12.3
       dagre-d3-es: 7.0.14
       dayjs: 1.11.21
-      dompurify: 3.4.15
+      dompurify: 3.4.17
       es-toolkit: 1.49.0
       katex: 0.16.47
       khroma: 2.1.0

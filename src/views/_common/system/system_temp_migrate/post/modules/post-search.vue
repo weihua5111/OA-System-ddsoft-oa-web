@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { toRaw } from 'vue';
+import { NIcon } from 'naive-ui';
+import { CloseOutline, SearchOutline } from '@vicons/ionicons5';
 import { jsonClone } from '@sa/utils';
-import { useNaiveForm } from '@/hooks/common/form';
 import { useDict } from '@/hooks/business/dict';
-import { $t } from '@/locales';
 
 const emit = defineEmits<Emits>();
 
@@ -16,71 +16,74 @@ interface Emits {
   (e: 'search'): void;
 }
 
-const { formRef, validate, restoreValidation } = useNaiveForm();
-
 const model = defineModel<Api.System.PostSearchParams>('model', { required: true });
 
+// 状态字典：与原实现同一份 sys_normal_disable
 const { options: sysCommonStatusOptions } = useDict('sys_normal_disable', false);
 
+// 重置基准：进入页面时的初始条件快照
 const defaultModel = jsonClone(toRaw(model.value));
 
-function resetModel() {
+function reset() {
   Object.assign(model.value, defaultModel);
-}
-
-async function reset() {
-  await restoreValidation();
-  resetModel();
   emit('reset');
 }
 
-async function search() {
-  await validate();
+function search() {
   emit('search');
 }
 </script>
 
+<!--
+  20261016：参考 /system/role，把岗位搜索从表格上方独立大卡片改为嵌入列表卡片头部的一行紧凑筛选条。
+  字段语义交由 placeholder 承担；控件统一 medium(32px)；接口(v-model:model / @search / @reset)保持不变。
+-->
 <template>
-  <NCard :bordered="false" size="small" class="card-wrapper">
-    <NCollapse>
-      <NCollapseItem :title="$t('common.search')" name="user-search">
-        <NForm ref="formRef" :model="model" label-placement="left" :label-width="80">
-          <NGrid responsive="screen" item-responsive>
-            <NFormItemGi span="24 s:12 m:6" label="岗位编码" path="postCode" class="pr-24px">
-              <NInput v-model:value="model.postCode" placeholder="请输入岗位编码" />
-            </NFormItemGi>
-            <NFormItemGi span="24 s:12 m:6" label="岗位名称" path="postName" class="pr-24px">
-              <NInput v-model:value="model.postName" placeholder="请输入岗位名称" />
-            </NFormItemGi>
-            <NFormItemGi span="24 s:12 m:6" label="状态" path="status" class="pr-24px">
-              <NSelect
-                v-model:value="model.status"
-                placeholder="请选择状态"
-                :options="sysCommonStatusOptions"
-                clearable
-              />
-            </NFormItemGi>
-            <NFormItemGi span="24 s:12 m:6" class="pr-24px">
-              <NSpace class="w-full" justify="end">
-                <NButton @click="reset">
-                  <template #icon>
-                    <NIcon aria-hidden="true"><i class="i-ic-round-refresh" /></NIcon>
-                  </template>
-                  {{ $t('common.reset') }}
-                </NButton>
-                <NButton type="primary" ghost @click="search">
-                  <template #icon>
-                    <NIcon aria-hidden="true"><i class="i-ic-round-search" /></NIcon>
-                  </template>
-                  {{ $t('common.search') }}
-                </NButton>
-              </NSpace>
-            </NFormItemGi>
-          </NGrid>
-        </NForm>
-      </NCollapseItem>
-    </NCollapse>
-  </NCard>
+  <div class="filter-row">
+    <NInput
+      v-model:value="model.postCode"
+      placeholder="岗位编码"
+      clearable
+      style="width: 140px"
+      @keyup.enter="search"
+    />
+    <NInput
+      v-model:value="model.postName"
+      placeholder="岗位名称"
+      clearable
+      style="width: 140px"
+      @keyup.enter="search"
+    />
+    <NSelect
+      v-model:value="model.status"
+      placeholder="状态"
+      clearable
+      :options="sysCommonStatusOptions"
+      style="width: 120px"
+    />
+    <NButton type="primary" @click="search">
+      <template #icon>
+        <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+      </template>
+      搜索
+    </NButton>
+    <NButton @click="reset">
+      <template #icon>
+        <NIcon aria-hidden="true"><CloseOutline /></NIcon>
+      </template>
+      重置
+    </NButton>
+  </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.filter-row > * {
+  flex: none;
+}
+</style>

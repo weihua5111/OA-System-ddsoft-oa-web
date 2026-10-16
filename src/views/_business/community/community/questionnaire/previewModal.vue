@@ -32,6 +32,7 @@ import type {
 } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = withDefaults(defineProps<Props>(), {
   show: false,
   previewMode: false
@@ -404,7 +405,7 @@ function formatTime(time?: string) {
                   :disabled="previewMode && questionnaireData.state !== 'published'"
                   @update:checked="val => setRadioAnswer(question.id, val)"
                 >
-                  <span class="option-content" v-html="option.content"></span>
+                  <span class="option-content" v-html="sanitizeRichTextHtml(option.content)"></span>
                 </NRadio>
                 <!-- 统计进度条 -->
                 <NProgress
@@ -441,7 +442,7 @@ function formatTime(time?: string) {
                       )
                   "
                 >
-                  <span class="option-content" v-html="option.content"></span>
+                  <span class="option-content" v-html="sanitizeRichTextHtml(option.content)"></span>
                 </NCheckbox>
                 <!-- 统计进度条 -->
                 <NProgress

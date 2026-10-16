@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { toRaw } from 'vue';
+import { NIcon } from 'naive-ui';
+import { CloseOutline, SearchOutline } from '@vicons/ionicons5';
 import { jsonClone } from '@sa/utils';
-import { useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
 
 const emit = defineEmits<Emits>();
@@ -15,63 +16,59 @@ interface Emits {
   (e: 'search'): void;
 }
 
-const { formRef, validate, restoreValidation } = useNaiveForm();
-
 const model = defineModel<Api.System.DictDataSearchParams>('model', { required: true });
 
+// 重置基准：进入页面时的初始条件快照（dictLabel、分页等全部回到初始值）
 const defaultModel = jsonClone(toRaw(model.value));
 
-function resetModel() {
+function reset() {
   Object.assign(model.value, defaultModel);
-}
-
-async function reset() {
-  await restoreValidation();
-  resetModel();
   emit('reset');
 }
 
-async function search() {
-  await validate();
+function search() {
   emit('search');
 }
 </script>
 
+<!--
+  20261016：参考 /system/role，把字典数据搜索从表格上方独立大折叠卡片改为嵌入列表卡片头部的一行紧凑筛选条。
+  字段语义交由 placeholder 承担（去掉 NForm/NFormItem 的 label 行，避免额外撑高）；控件统一 medium(32px)。
+  接口保持不变：v-model:model + @search/@reset，父组件调用点无需改逻辑。
+-->
 <template>
-  <NCard :bordered="false" size="small" class="card-wrapper">
-    <NCollapse>
-      <NCollapseItem :title="$t('common.search')" name="user-search">
-        <NForm ref="formRef" :model="model" label-placement="left" :label-width="80">
-          <NGrid responsive="screen" item-responsive>
-            <NFormItemGi
-              span="24 s:12 m:12"
-              :label="$t('page.system.dict.data.label')"
-              path="dictLabel"
-              class="pr-24px"
-            >
-              <NInput v-model:value="model.dictLabel" :placeholder="$t('page.system.dict.form.dictLabel.required')" />
-            </NFormItemGi>
-            <NFormItemGi span="24 s:12 m:12" class="pr-24px">
-              <NSpace class="w-full" justify="end">
-                <NButton @click="reset">
-                  <template #icon>
-                    <NIcon aria-hidden="true"><i class="i-ic-round-refresh" /></NIcon>
-                  </template>
-                  {{ $t('common.reset') }}
-                </NButton>
-                <NButton type="primary" ghost @click="search">
-                  <template #icon>
-                    <NIcon aria-hidden="true"><i class="i-ic-round-search" /></NIcon>
-                  </template>
-                  {{ $t('common.search') }}
-                </NButton>
-              </NSpace>
-            </NFormItemGi>
-          </NGrid>
-        </NForm>
-      </NCollapseItem>
-    </NCollapse>
-  </NCard>
+  <div class="filter-row">
+    <NInput
+      v-model:value="model.dictLabel"
+      :placeholder="$t('page.system.dict.data.label')"
+      clearable
+      style="width: 140px"
+      @keyup.enter="search"
+    />
+    <NButton type="primary" @click="search">
+      <template #icon>
+        <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+      </template>
+      搜索
+    </NButton>
+    <NButton @click="reset">
+      <template #icon>
+        <NIcon aria-hidden="true"><CloseOutline /></NIcon>
+      </template>
+      重置
+    </NButton>
+  </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+/* 单行筛选条：垂直居中、固定间距；控件不被 flex 收缩以免 placeholder 截断 */
+.filter-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+.filter-row > * {
+  flex: none;
+}
+</style>

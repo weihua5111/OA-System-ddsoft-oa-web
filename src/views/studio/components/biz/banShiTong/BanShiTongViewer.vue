@@ -14,6 +14,7 @@ import BstHotCards from './BstHotCards.vue';
 import BstTrackBar from './BstTrackBar.vue';
 import BstFooter from './BstFooter.vue';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = withDefaults(
   defineProps<{
     config?: Partial<BanShiTongConfig>;
@@ -102,7 +103,7 @@ onMounted(() => {
             >
               <!-- icon 来自内部静态 mock，无用户输入，无需消毒 -->
               <!-- eslint-disable-next-line vue/no-v-html -->
-              <div class="bst-cat-icon" v-html="cat.icon" />
+              <div class="bst-cat-icon" v-html="sanitizeRichTextHtml(cat.icon)" />
               <h3>{{ cat.title }}</h3>
               <p>{{ cat.desc }}</p>
               <span v-if="cat.count" class="bst-count">{{ cat.count }}</span>

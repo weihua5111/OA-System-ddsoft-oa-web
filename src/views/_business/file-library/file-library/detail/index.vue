@@ -35,6 +35,7 @@ import { useAuth } from '@/hooks/business/auth';
 import { openFilePreview } from '@/components/file-viewer';
 import { $t } from '@/locales';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({
   name: 'FileLibraryDetail'
 });
@@ -326,7 +327,7 @@ onMounted(() => {
         >
           {{ libraryInfo.title }}
         </h1>
-        <div v-if="libraryInfo?.description" class="library-desc" v-html="libraryInfo.description"></div>
+        <div v-if="libraryInfo?.description" class="library-desc" v-html="sanitizeRichTextHtml(libraryInfo.description)"></div>
       </div>
     </div>
 

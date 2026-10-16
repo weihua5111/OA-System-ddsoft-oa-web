@@ -18,6 +18,7 @@ import {
 import { fetchProductDetail } from '@/service/api/modules/product';
 import type { ProductDetail } from '@/types/api/product';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const route = useRoute();
 const message = useMessage();
 
@@ -245,7 +246,7 @@ const mergeRowMethod = ({ row, rowIndex, column, visibleData }: any) => {
             </template>
           </NCarousel>
         </div>
-        <div v-if="productData.des" class="product-desc" v-html="productData.des"></div>
+        <div v-if="productData.des" class="product-desc" v-html="sanitizeRichTextHtml(productData.des)"></div>
       </div>
 
       <!-- 版本卡片 -->
@@ -307,7 +308,7 @@ const mergeRowMethod = ({ row, rowIndex, column, visibleData }: any) => {
             <VxeColumn field="title" title="模块" width="150" />
             <VxeColumn field="name" title="功能项" width="200">
               <template #default="{ row }">
-                <span v-html="row.name"></span>
+                <span v-html="sanitizeRichTextHtml(row.name)"></span>
                 <NTooltip v-if="row.tip" trigger="hover">
                   <template #trigger>
                     <NIcon size="14" aria-hidden="true"><InformationCircleIcon /></NIcon>

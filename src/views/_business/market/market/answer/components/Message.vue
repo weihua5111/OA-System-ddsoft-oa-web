@@ -4,6 +4,7 @@ import { NButton, NInput, useMessage } from 'naive-ui';
 import Rankings from './Rankings.vue';
 import type { RankingItem } from './Ranking.vue';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 // 消息项接口
 interface MessageItem {
   id: string;
@@ -155,7 +156,7 @@ function handleComment() {
                 </span>
               </div>
             </div>
-            <div v-show="item.showComments == 2" style="overflow: hidden" v-html="item.articleContent"></div>
+            <div v-show="item.showComments == 2" style="overflow: hidden" v-html="sanitizeRichTextHtml(item.articleContent)"></div>
           </div>
         </div>
         <div class="order">

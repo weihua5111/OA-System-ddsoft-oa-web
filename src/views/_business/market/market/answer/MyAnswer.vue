@@ -29,6 +29,7 @@ import {
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 interface Answer {
   id: string;
   questionId: string;
@@ -410,7 +411,7 @@ const goToAnswerList = () => {
 
             <!-- 回答内容 -->
             <div class="answer-content">
-              <div class="content-text" v-html="getContentPreview(answer.content)"></div>
+              <div class="content-text" v-html="sanitizeRichTextHtml(getContentPreview(answer.content))"></div>
             </div>
 
             <!-- 回答元信息 -->

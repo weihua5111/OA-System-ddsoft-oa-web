@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router';
 import { NSpin, useMessage } from 'naive-ui';
 import { fetchGetBackendPage } from '@/service/api/resourcesPanel';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'BackendPage' });
 
 const route = useRoute();
@@ -49,7 +50,7 @@ onMounted(() => {
 <template>
   <div class="backend-page-container">
     <NSpin :show="loading" description="正在加载页面...">
-      <div class="page-content" v-html="pageContent"></div>
+      <div class="page-content" v-html="sanitizeRichTextHtml(pageContent)"></div>
     </NSpin>
   </div>
 </template>

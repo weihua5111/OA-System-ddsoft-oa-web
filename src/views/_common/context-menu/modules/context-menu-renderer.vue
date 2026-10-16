@@ -25,6 +25,7 @@ import {
   ensureDefaultMenu
 } from './context-menu-types';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 /** 菜单 mock 数据（前端预研，等接 /menu-admin/home 时替换为真实数据） */
 function mockMenuLookup(_menuTier: string, _nodeIds: (string | number)[]): ContextMenuItem[] {
   return _nodeIds.map(id => ({
@@ -300,7 +301,7 @@ watch(configList, () => {
         stroke-linecap="round"
         stroke-linejoin="round"
         class="cm-context-icon-svg"
-        v-html="getDefaultIconSvg(item.actionKey)"
+        v-html="sanitizeRichTextHtml(getDefaultIconSvg(item.actionKey))"
       ></svg>
       <span v-else class="cm-context-icon-text">{{ item.text.charAt(0) }}</span>
       <span class="cm-context-text">{{ item.text }}</span>

@@ -170,7 +170,7 @@ function onKeyword(i: number, val: string) {
             @keydown.enter.prevent="$event.currentTarget?.click()"
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
-            <div class="style-preview" v-html="styledSvgs[idx]"></div>
+            <div class="style-preview" v-html="sanitizeRichTextHtml(styledSvgs[idx])"></div>
             <div v-if="styleId === s.id" class="selected-icon">✓</div>
           </div>
         </div>

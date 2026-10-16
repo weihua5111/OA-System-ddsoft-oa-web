@@ -102,3 +102,9 @@ playwright/.cache/
 
 # ===== JetBrains 系列本地模块文件（含本机绝对路径，不入库）=====
 *.iml
+
+# ===== 软著指纹统计临时文件（含指纹构造方式，公开仓库会削弱举证效力，不入库）=====
+tmp_fingerprint.txt
+tmp_fingerprint2.txt
+tmp_keystats.txt
+tmp_viewermap.txt

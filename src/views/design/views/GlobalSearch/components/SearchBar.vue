@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
 import { Close, Search } from '@element-plus/icons-vue';
-import { escapeHtml } from '@/utils/sanitizeHtml';
+import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { getSearchSuggestions } from '@/views/design/api/globalSearch';
 
 interface Props {
@@ -173,7 +173,7 @@ const highlightKeyword = (text: string) => {
           @keydown.space.prevent="$event.currentTarget?.click()"
         >
           <ElIcon><Search /></ElIcon>
-          <span v-html="highlightKeyword(item)"></span>
+          <span v-html="sanitizeRichTextHtml(highlightKeyword(item))"></span>
         </div>
       </div>
     </Transition>

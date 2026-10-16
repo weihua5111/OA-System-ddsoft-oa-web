@@ -1009,7 +1009,7 @@ watch(activeTab, () => {
             <span class="merge-forward-placeholder">[语音消息]</span>
           </div>
           <!-- 文本 -->
-          <div v-else class="merge-forward-detail-content" v-html="highlightKeyword(item.text || '', searchKeyword)" />
+          <div v-else class="merge-forward-detail-content" v-html="sanitizeRichTextHtml(highlightKeyword(item.text || '', searchKeyword))" />
         </div>
       </div>
     </NModal>

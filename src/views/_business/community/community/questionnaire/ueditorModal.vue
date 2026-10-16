@@ -6,7 +6,7 @@
  * @description 支持文本、图片、视频等富文本内容的编辑
  */
 import { ref, watch } from 'vue';
-import { NButton, NIcon, NModal, NSpace, NUpload, useMessage } from 'naive-ui';
+import { NButton, NModal, NUpload, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
 import { uploadFile } from '@/service/api/system/oss';
 
@@ -171,12 +171,6 @@ function getPlainText(): string {
   return content.value.replace(/<[^>]*>/g, '').trim();
 }
 
-/**
- * 判断内容是否为空
- */
-function isContentEmpty(): boolean {
-  return !getPlainText();
-}
 </script>
 
 <template>
@@ -300,6 +294,9 @@ function isContentEmpty(): boolean {
       </div>
 
       <!-- 编辑器内容区 -->
+      <!-- eslint-disable-next-line vue/no-v-html -- 20261016：contenteditable 编辑界面，内容是用户正在编辑的自身输入；
+           存储型 XSS 风险在输出侧（其他用户查看），输出侧已全量收敛到 sanitizeRichTextHtml，
+           此处消毒会与编辑光标/输入行为冲突，故不过消毒器 -->
       <div
         ref="editorRef"
         class="editor-content"

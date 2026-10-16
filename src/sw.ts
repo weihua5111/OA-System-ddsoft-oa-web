@@ -34,8 +34,12 @@ interface StrategyOptions {
  * 当前 CACHE_CONFIGS 名单里的缓存，提升版本即等于一次性清掉旧策略留下的脏缓存。
  * 20261006-chenweihua：v1.0.0 → v1.1.0，清掉早期把 /studio/* 动态文档数据
  * 缓存进 precache 的那批脏响应（表现为「同一项目在自己浏览器是旧数据、换个浏览器却是新的」）。
+ *
+ * 20261016-安全修复：v1.1.0 → v1.2.0。v1.1.0 及更早版本会把携带 Authorization 的
+ * 登录态 API 响应写进 api-cache 并保留 1 小时；本版起该类响应一律透传不缓存，
+ * 提升版本号让 activate 清掉已落盘的旧缓存。
  */
-const CACHE_VERSION = 'v1.1.0';
+const CACHE_VERSION = 'v1.2.0';
 
 const PRECACHE_URLS: string[] = ['/', '/index.html', '/favicon.ico'];
 
@@ -141,7 +145,11 @@ function isPageRequest(request: Request, url: URL): boolean {
 async function networkFirst(request: Request, options: StrategyOptions): Promise<Response> {
   const { cacheName, networkTimeoutMs = 3000 } = options;
 
-  const cache = await openCache(cacheName);
+  // 20261016-安全修复：携带 Authorization 的请求，其响应属于登录态业务数据
+  // （用户信息、列表数据等），不落 CacheStorage —— 共享设备/离职交接场景下
+  // 后续使用者可读缓存；SW 缓存也是 XSS 持久化的常见寄生位置。
+  // 透传不缓存，由 NetworkFirst 退化为纯网络请求。
+  const cache = request.headers.has('authorization') ? null : await openCache(cacheName);
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), networkTimeoutMs);
@@ -153,7 +161,7 @@ async function networkFirst(request: Request, options: StrategyOptions): Promise
 
     clearTimeout(timeoutId);
 
-    if (networkResponse.ok) {
+    if (cache && networkResponse.ok) {
       const responseToCache = networkResponse.clone();
       cache.put(request, responseToCache);
     }
@@ -162,7 +170,7 @@ async function networkFirst(request: Request, options: StrategyOptions): Promise
   } catch {
     clearTimeout(timeoutId);
 
-    const cachedResponse = await cache.match(request);
+    const cachedResponse = cache ? await cache.match(request) : null;
     if (cachedResponse) {
       return cachedResponse;
     }

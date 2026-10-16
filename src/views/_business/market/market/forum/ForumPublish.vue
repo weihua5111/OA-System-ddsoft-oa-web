@@ -33,6 +33,7 @@ import {
 } from '@vicons/ionicons5';
 import { ACCESS_TOKEN } from '@/store/mutation-types';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const router = useRouter();
 const route = useRoute();
 const message = useMessage();
@@ -423,7 +424,7 @@ const simpleMarkdownToHtml = (content: string): string => {
 
     <!-- 预览弹窗 -->
     <NModal v-model:show="previewVisible" preset="card" title="帖子预览" style="width: 900px; max-width: 95vw">
-      <div class="preview-content" v-html="previewContent"></div>
+      <div class="preview-content" v-html="sanitizeRichTextHtml(previewContent)"></div>
     </NModal>
   </div>
 </template>

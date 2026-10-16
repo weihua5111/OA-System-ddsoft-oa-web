@@ -7,6 +7,7 @@ import { onMounted, ref } from 'vue';
 import { NAvatar, NBadge, NButton, NEmpty, NModal, NSpin } from 'naive-ui';
 import type { CommunityWeibo } from '@/service/api/community/types';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'AtMeList' });
 
 const visible = ref(false);
@@ -119,7 +120,7 @@ defineExpose({ open, close });
               <div v-if="item.articleTitle" class="article-title">
                 {{ item.articleTitle }}
               </div>
-              <div class="item-text" v-html="item.content"></div>
+              <div class="item-text" v-html="sanitizeRichTextHtml(item.content)"></div>
             </div>
           </div>
 

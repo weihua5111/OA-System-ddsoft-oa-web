@@ -7,6 +7,7 @@ import { computed } from 'vue';
 import { NAvatar, NButton, NIcon, NThing } from 'naive-ui';
 import type { ProjectComment } from './types';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = defineProps<{
   data: ProjectComment;
   parent?: ProjectComment;
@@ -72,10 +73,10 @@ function formatDate(dateStr?: string): string {
         <!-- 被回复的父评论 -->
         <div v-if="parent" class="reply-to">
           <span>@{{ parent.userName }}：</span>
-          <span v-html="parent.comment"></span>
+          <span v-html="sanitizeRichTextHtml(parent.comment)"></span>
         </div>
 
-        <div class="comment-content" v-html="data.comment"></div>
+        <div class="comment-content" v-html="sanitizeRichTextHtml(data.comment)"></div>
 
         <!-- 递归子评论（必须放在 #default 插槽内，否则 NThing 已有具名默认插槽时会丢弃这些子节点） -->
         <div v-if="data.children && data.children.length > 0" class="children-list">

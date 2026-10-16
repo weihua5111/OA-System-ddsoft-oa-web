@@ -12,6 +12,7 @@ import PullRefresh from '@/components/common/PullRefresh.vue';
 import CommentList from './components/CommentList.vue';
 import CommentInput from './components/CommentInput.vue';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'CommunityMicroblogIndex' });
 
 const router = useRouter();
@@ -403,7 +404,7 @@ onMounted(() => {
                 </div>
 
                 <!-- 文字内容 -->
-                <div class="weibo-text" v-html="renderContent(weibo.content)"></div>
+                <div class="weibo-text" v-html="sanitizeRichTextHtml(renderContent(weibo.content))"></div>
 
                 <!-- 图片 -->
                 <div

@@ -225,7 +225,7 @@ async function copyText(text: string) {
         <div class="hero-status-line">
           <span v-if="!isGroup" class="hero-status" :class="onlineClass">
             <span class="status-dot" />
-            <span>{{ onlineLabel }}</span>
+            <span class="status-label">{{ onlineLabel }}</span>
           </span>
           <span v-else class="hero-status hero-group">
             <CarbonIcon name="user-multiple" :size="12" />
@@ -450,6 +450,29 @@ async function copyText(text: string) {
 }
 .online-offline .status-dot {
   background: #bfbfbf;
+}
+
+/**
+ * 20261016-状态文字跟随圆点变色。
+ * 原先只给 .status-dot 按状态上了色，文字仍继承父级 .hero-status-line 的
+ * var(--text-3) 灰色 —— 圆点是绿的、字是灰的，在线/离线看起来没有区别。
+ * 这里让文字与圆点用同一套色板（online 沿用微信绿 #07c160，与聊天头部保持一致）。
+ */
+.online-busy,
+.online-busy .status-label {
+  color: #ff4d4f;
+}
+.online-away,
+.online-away .status-label {
+  color: #faad14;
+}
+.online-offline,
+.online-offline .status-label {
+  color: #bfbfbf;
+}
+.online-online,
+.online-online .status-label {
+  color: #07c160;
 }
 
 .hero-group {

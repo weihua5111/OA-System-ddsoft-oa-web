@@ -8,6 +8,7 @@ import { NAvatar, NBadge, NButton, NCol, NDropdown, NGi, NGrid, NIcon, NInput, N
 import type { DropdownOption } from 'naive-ui';
 import type { HeadSettingItem } from '../types';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = withDefaults(defineProps<Props>(), {
   headSetting: () => [],
   headTitle: '',
@@ -176,7 +177,7 @@ function handleMineClick() {
         <NCol :span="16">
           <div class="title-section">
             <h1 class="header-title" :style="{ color: headColor }">{{ headTitle }}</h1>
-            <div class="header-subtitle" v-html="headContent"></div>
+            <div class="header-subtitle" v-html="sanitizeRichTextHtml(headContent)"></div>
           </div>
 
           <!-- 快捷按钮区域 -->

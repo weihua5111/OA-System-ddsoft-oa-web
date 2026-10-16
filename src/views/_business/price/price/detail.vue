@@ -5,6 +5,7 @@ import { NButton, NCard, NDescriptions, NDescriptionsItem, NEmpty, NSpace, NTabl
 import { fetchPriceDetail } from '@/service/api/modules/product';
 import type { PriceDetail } from '@/types/api/product';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const router = useRouter();
 const route = useRoute();
 const message = useMessage();
@@ -89,7 +90,7 @@ onMounted(() => {
         <div
           v-if="priceData.copywriting.content"
           class="copywriting-content"
-          v-html="priceData.copywriting.content"
+          v-html="sanitizeRichTextHtml(priceData.copywriting.content)"
         ></div>
       </NCard>
 

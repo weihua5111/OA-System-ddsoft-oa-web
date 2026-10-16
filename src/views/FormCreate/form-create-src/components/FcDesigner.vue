@@ -43,6 +43,7 @@ import {
 } from '../utils/index';
 import viewForm, { designerForm } from '../utils/form';
 import { t as globalT } from '../utils/locale';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import errorMessage from '../utils/message';
 import hljs from '../utils/highlight/highlight.min';
 import xml from '../utils/highlight/xml.min';
@@ -2265,7 +2266,9 @@ export default defineComponent({
       hiddenDragMenu,
       hiddenDragBtn,
       menuList,
-      configFormOrderStyle
+      configFormOrderStyle,
+      // 预览代码经 hljs 高亮后仍走 v-html，统一过一遍白名单消毒兜底
+      safePreviewCode: html => sanitizeRichTextHtml(html)
     };
   },
   created() {
@@ -2910,8 +2913,8 @@ export default defineComponent({
             v-else-if="previewStatus === 'component'"
             ref="previewCode"
             class="_fd-preview-code"
-          ><code v-html="preview.component"></code></pre>
-          <pre v-else ref="previewCode" class="_fd-preview-code"><code v-html="preview.html"></code></pre>
+          ><code v-html="safePreviewCode(preview.component)"></code></pre>
+          <pre v-else ref="previewCode" class="_fd-preview-code"><code v-html="safePreviewCode(preview.html)"></code></pre>
         </ElDialog>
       </ElContainer>
     </ElMain>

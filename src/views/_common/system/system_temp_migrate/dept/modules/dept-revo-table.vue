@@ -156,6 +156,37 @@ function scrollbarSize(): number {
   return cachedScrollbar;
 }
 
+/** 网格宿主（Stencil 自定义元素 revo-grid）：导出插件挂载在它上，beforeexport 事件也从它派发。 */
+let gridHost: HTMLElement | null = null;
+
+/**
+ * 导出前置钩子（RevoGrid 官方扩展点）：插件在生成 CSV 前派发 beforeexport，
+ * detail 结构为 { data: { data, headers, props } }（外层多包一层，见库源码
+ * ExportFilePlugin.beforeexport -> emit('beforeexport', { data: getData() })），
+ * 改写内层对象即可定制导出内容。这里做两处修正：
+ * 1. 去掉“操作”列——纯 UI 列（新增/编辑/删除按钮），行数据里没有 operate 字段，
+ *    留在 CSV 里只会得到一列表头 + 全空值；
+ * 2. 行数据换成全量树摊平结果——插件默认取 getVisibleSource，折叠的子孙部门会丢
+ *    （极端情况只剩根部门一行）；导出面向数据留档，应覆盖全部部门，与界面展开态无关。
+ */
+function onBeforeExport(e: Event) {
+  const payload = (e as CustomEvent).detail.data;
+  const i = payload.props.indexOf('operate');
+  if (i !== -1) {
+    payload.props.splice(i, 1);
+    payload.headers.forEach((row: string[]) => row.splice(i, 1));
+  }
+  const all: DeptNode[] = [];
+  const walk = (nodes: DeptNode[]) => {
+    for (const node of nodes) {
+      all.push(node);
+      if (node.children) walk(node.children);
+    }
+  };
+  walk(props.data);
+  payload.data = all;
+}
+
 onMounted(() => {
   if (!wrapEl.value) return;
   metrics.value = { width: wrapEl.value.clientWidth, height: wrapEl.value.clientHeight };
@@ -166,10 +197,50 @@ onMounted(() => {
   resizeObserver.observe(wrapEl.value);
 });
 
+/**
+ * 惰性解析网格宿主并挂上导出前置监听。
+ * 为什么不能在 onMounted 里 querySelector：VGrid 是 defineAsyncComponent 包装的
+ * Vue 异步组件（vue3-datagrid dist：`S(async () => (await defineCustomElements(), U))`），
+ * 父组件 mounted 时 Stencil 加载器还没 resolve，DOM 里尚不存在 <revo-grid> 元素。
+ * 到用户真正触发导出时网格必然已渲染完毕，此刻查询一次即可（结果缓存，只挂一个监听）。
+ *（注意：Vue 包装层注册的主标签是 revo-grid，revogr-* 只是其内部子组件）
+ */
+function ensureGridHost(): HTMLElement | null {
+  if (!gridHost) {
+    gridHost = wrapEl.value?.querySelector<HTMLElement>('revo-grid') ?? null;
+    gridHost?.addEventListener('beforeexport', onBeforeExport);
+  }
+  return gridHost;
+}
+
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
   resizeObserver = null;
+  gridHost?.removeEventListener('beforeexport', onBeforeExport);
+  gridHost = null;
 });
+
+/**
+ * 导出部门 CSV 文件（调用 RevoGrid 核心内置的 ExportFilePlugin，非自研下载逻辑）。
+ * - 行=全量部门树（见上方 onBeforeExport，与界面展开态无关）；列=当前 columnChecks 显隐结果。
+ * - 值为行对象原始数据（如 status 是 0/1、createTime 是后端原始时间串），
+ *   导出面向数据留档而非界面文案的转译，保持内置插件零改动语义。
+ * - 需要 exporting:true 已开启插件（见 gridProps），文件由浏览器直接触发下载，
+ *   默认带 BOM（utf-8），Excel 打开中文不乱码。
+ */
+async function exportCsv(filename: string) {
+  const host = ensureGridHost();
+  if (!host) return;
+  const plugins: unknown[] = await (host as any).getPlugins();
+  for (const p of plugins) {
+    if (p && typeof (p as any).exportFile === 'function') {
+      await (p as any).exportFile({ filename });
+      return;
+    }
+  }
+}
+
+defineExpose({ exportCsv });
 
 // ---------------------------------------------------------------------------
 // 3) naive 单元格 → RevoGrid 单元格桥接
@@ -412,7 +483,12 @@ const gridProps = computed(() => ({
   rowHeaders: false,
   useClipboard: false,
   canDrag: false,
-  hideAttribution: true
+  hideAttribution: true,
+  // 开启核心内置 CSV 导出插件（ExportFilePlugin）：置 true 后插件服务会注册插件，
+  // 由上方 exportCsv() 通过宿主 getPlugins() 取实例触发下载。注意 RevoGrid 的
+  // 自带能力仅 CSV 导出（Excel 为 Pro 付费、PDF 需另装官方插件），文件导入核心无内置，
+  // 页面仍走自建 DeptImportModal（后端接口）。
+  exporting: true
 }));
 </script>
 
@@ -454,10 +530,10 @@ const gridProps = computed(() => ({
 
 /* 行分隔线：该库自定义主题只画列竖线（cellVerticalBorder 已设为 transparent），
    这里补成 naive 风格的“仅行底线、无竖线”。
-   行间线比常规 --line-color 再淡一半（color-mix 掺 50% 透明），明暗主题都自动适配，
+   行间线只保留常规 --line-color 的 25%（color-mix 掺 75% 透明），明暗主题都自动适配，
    让斑马纹成为主要的行区分手段，分隔线只做轻微收边。 */
 .dept-revo-wrap :deep(revogr-data .rgCell) {
-  box-shadow: 0 -1px 0 0 color-mix(in srgb, var(--line-color) 50%, transparent) inset !important;
+  box-shadow: 0 -1px 0 0 color-mix(in srgb, var(--line-color) 25%, transparent) inset !important;
   line-height: 36px;
 }
 

@@ -344,29 +344,30 @@ const tableTitle = computed(() => {
 <template>
   <TableSiderLayout :sider-title="$t('page.system.dict.dictTypeTitle')">
     <template #header-extra>
-      <ButtonIcon
-        v-if="hasAuth('system:dict:add')"
-        size="small"
-        icon="material-symbols:add-rounded"
-        class="h-18px text-icon"
-        :tooltip-content="$t('page.system.dict.addDictType')"
-        @click.stop="() => handleAddType()"
-      />
-      <ButtonIcon
-        v-if="hasAuth('system:dict:export')"
-        size="small"
-        icon="material-symbols:download-rounded"
-        class="h-18px text-icon"
-        :tooltip-content="$t('page.system.dict.exportDictType')"
-        @click.stop="() => handleExportType()"
-      />
-      <ButtonIcon
-        size="small"
-        icon="material-symbols:refresh-rounded"
-        class="h-18px text-icon"
-        :tooltip-content="$t('page.system.dict.refreshDictType')"
-        @click.stop="() => handleResetTreeData()"
-      />
+      <div class="flex-center gap-4px">
+        <!-- 20261016-chenweihua：新建用带文案按钮而非纯图标，纯图标在侧栏里难以被识别为入口 -->
+        <NButton v-if="hasAuth('system:dict:add')" size="tiny" type="primary" @click.stop="handleAddType">
+          <template #icon>
+            <NIcon aria-hidden="true"><i class="i-material-symbols-add-rounded" /></NIcon>
+          </template>
+          {{ $t('page.system.dict.newDictType') }}
+        </NButton>
+        <ButtonIcon
+          v-if="hasAuth('system:dict:export')"
+          size="small"
+          icon="material-symbols:download-rounded"
+          class="h-18px text-icon"
+          :tooltip-content="$t('page.system.dict.exportDictType')"
+          @click.stop="() => handleExportType()"
+        />
+        <ButtonIcon
+          size="small"
+          icon="material-symbols:refresh-rounded"
+          class="h-18px text-icon"
+          :tooltip-content="$t('page.system.dict.refreshDictType')"
+          @click.stop="() => handleResetTreeData()"
+        />
+      </div>
     </template>
     <template #sider>
       <NInput v-model:value="dictPattern" clearable :placeholder="$t('common.keywordSearch')" />
@@ -395,9 +396,16 @@ const tableTitle = computed(() => {
       </NSpin>
     </template>
     <div class="h-full flex-col-stretch gap-12px overflow-hidden lt-sm:overflow-auto">
-      <DictDataSearch v-model:model="searchParams" @reset="handleResetSearch" @search="getDataByPage" />
       <TableRowCheckAlert v-model:checked-row-keys="checkedRowKeys" />
-      <NCard :title="() => tableTitle" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+      <!-- 20261016-chenweihua：参考 /system/role，搜索从表格上方独立大卡片迁入列表卡片 #header，
+           与「字典类型标题」同一行；tableTitle 是返回 VNode 的 computed，用 component :is 渲染 -->
+      <NCard :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+        <template #header>
+          <div class="min-w-0 flex flex-nowrap items-center gap-x-12px">
+            <div class="dict-title-slot"><component :is="tableTitle" /></div>
+            <DictDataSearch v-model:model="searchParams" @reset="handleResetSearch" @search="getDataByPage" />
+          </div>
+        </template>
         <template #header-extra>
           <TableHeaderOperation
             v-model:columns="columnChecks"
@@ -515,5 +523,13 @@ const tableTitle = computed(() => {
 
 :deep(.n-card-header__main) {
   min-width: 180px !important;
+}
+
+/* 20261016-chenweihua：header 槽自定义后 .n-card-header__main 不再生效，
+   用等价约束保证「字典类型标题」区有下限宽度、可被 NEllipsis 正常截断，不挤压右侧筛选行 */
+.dict-title-slot {
+  min-width: 180px;
+  max-width: 320px;
+  overflow: hidden;
 }
 </style>

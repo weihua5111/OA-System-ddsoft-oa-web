@@ -44,6 +44,7 @@ import type {
   CommunityQuestionnaireStatisticsResp
 } from '@/service/api/community/types';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'CommunityQuestionnaireDetail' });
 
 const route = useRoute();
@@ -536,7 +537,7 @@ onMounted(() => {
                   <div v-for="(question, index) in questionnaire.questions" :key="question.id" class="question-item">
                     <div class="question-header">
                       <span class="question-number">{{ index + 1 }}.</span>
-                      <span class="question-content" v-html="question.questionContent"></span>
+                      <span class="question-content" v-html="sanitizeRichTextHtml(question.questionContent)"></span>
                       <NTag v-if="question.required" type="error" size="small">必填</NTag>
                       <NTag type="info" size="small">
                         {{
@@ -558,7 +559,7 @@ onMounted(() => {
                     >
                       <div v-for="option in question.options" :key="option.id" class="option-item">
                         <span class="option-prefix">{{ question.questionType === 'radio' ? '○' : '□' }}</span>
-                        <span class="option-content" v-html="option.optionContent"></span>
+                        <span class="option-content" v-html="sanitizeRichTextHtml(option.optionContent)"></span>
                       </div>
                     </div>
                   </div>

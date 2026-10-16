@@ -31,6 +31,7 @@ import type { UploadFileInfo } from 'naive-ui';
 import { addComment, addLike, delLike, getProjectDetails, isLike } from '../api';
 import type { ProjectComment } from '../types';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 interface Props {
   /** 项目ID */
   projectId: string;
@@ -237,7 +238,7 @@ onMounted(() => {
                   <span class="comment-author">{{ comment.userName }}</span>
                   <span class="comment-time">{{ formatTime(comment.createDate) }}</span>
                 </div>
-                <div class="comment-body" v-html="comment.comment"></div>
+                <div class="comment-body" v-html="sanitizeRichTextHtml(comment.comment)"></div>
 
                 <!-- 操作按钮 -->
                 <div class="comment-actions-row">
@@ -274,7 +275,7 @@ onMounted(() => {
                         <span v-if="child.replyerName">回复 {{ child.replyerName }}</span>
                         <span class="comment-time">{{ formatTime(child.createDate) }}</span>
                       </div>
-                      <div class="comment-body" v-html="child.comment"></div>
+                      <div class="comment-body" v-html="sanitizeRichTextHtml(child.comment)"></div>
                       <div class="comment-actions-row">
                         <NButton text @click="handleLike(child)">
                           <template #icon>

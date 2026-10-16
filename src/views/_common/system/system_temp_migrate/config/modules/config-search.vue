@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, toRaw } from 'vue';
+import { NIcon } from 'naive-ui';
+import { CloseOutline, SearchOutline } from '@vicons/ionicons5';
 import { jsonClone } from '@sa/utils';
-import { useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
 
 const emit = defineEmits<Emits>();
@@ -14,12 +15,12 @@ interface Emits {
   (e: 'search'): void;
 }
 
-const { formRef, validate, restoreValidation } = useNaiveForm();
-
+// 创建时间范围：拆成 params.beginTime/endTime 传给后端
 const dateRangeCreateTime = ref<[string, string] | null>(null);
 
 const model = defineModel<Api.System.ConfigSearchParams>('model', { required: true });
 
+// 重置基准：进入页面时的初始条件快照
 const defaultModel = jsonClone(toRaw(model.value));
 
 function onDateRangeCreateTimeUpdate(value: [string, string] | null) {
@@ -32,91 +33,76 @@ function onDateRangeCreateTimeUpdate(value: [string, string] | null) {
   }
 }
 
-function resetModel() {
+function reset() {
   dateRangeCreateTime.value = null;
   Object.assign(model.value, defaultModel);
-}
-
-async function reset() {
-  await restoreValidation();
-  resetModel();
   emit('search');
 }
 
-async function search() {
-  await validate();
+function search() {
   emit('search');
 }
 </script>
 
+<!--
+  20261016：参考 /system/role，把参数搜索从表格上方独立大卡片改为嵌入列表卡片头部的一行紧凑筛选条。
+  字段语义交由 placeholder 承担；控件统一 medium(32px)；接口(v-model:model / @search)保持不变，
+  重置沿用原实现——清空条件后同样 emit('search') 触发刷新。
+-->
 <template>
-  <NCard :bordered="false" size="small" class="card-wrapper">
-    <NCollapse>
-      <NCollapseItem :title="$t('common.search')" name="user-search">
-        <NForm ref="formRef" :model="model" label-placement="left" :label-width="80">
-          <NGrid responsive="screen" item-responsive>
-            <NFormItemGi
-              span="24 s:12 m:6"
-              :label="$t('page.system.config.configName')"
-              path="configName"
-              class="pr-24px"
-            >
-              <NInput
-                v-model:value="model.configName"
-                :placeholder="$t('page.system.config.form.configName.required')"
-              />
-            </NFormItemGi>
-            <NFormItemGi
-              span="24 s:12 m:6"
-              :label="$t('page.system.config.configKey')"
-              path="configKey"
-              class="pr-24px"
-            >
-              <NInput v-model:value="model.configKey" :placeholder="$t('page.system.config.form.configKey.required')" />
-            </NFormItemGi>
-            <NFormItemGi
-              span="24 s:12 m:6"
-              :label="$t('page.system.config.configType')"
-              path="configType"
-              class="pr-24px"
-            >
-              <DictSelect
-                v-model:value="model.configType"
-                :placeholder="$t('page.system.config.form.configType.required')"
-                dict-code="sys_yes_no"
-                clearable
-              />
-            </NFormItemGi>
-            <NFormItemGi span="24 s:12 m:6" label="创建时间" path="createTime" class="pr-24px">
-              <NDatePicker
-                v-model:formatted-value="dateRangeCreateTime"
-                type="datetimerange"
-                value-format="yyyy-MM-dd HH:mm:ss"
-                clearable
-                @update:formatted-value="onDateRangeCreateTimeUpdate"
-              />
-            </NFormItemGi>
-            <NFormItemGi span="24" class="pr-24px">
-              <NSpace class="w-full" justify="end">
-                <NButton @click="reset">
-                  <template #icon>
-                    <NIcon aria-hidden="true"><i class="i-ic-round-refresh" /></NIcon>
-                  </template>
-                  {{ $t('common.reset') }}
-                </NButton>
-                <NButton type="primary" ghost @click="search">
-                  <template #icon>
-                    <NIcon aria-hidden="true"><i class="i-ic-round-search" /></NIcon>
-                  </template>
-                  {{ $t('common.search') }}
-                </NButton>
-              </NSpace>
-            </NFormItemGi>
-          </NGrid>
-        </NForm>
-      </NCollapseItem>
-    </NCollapse>
-  </NCard>
+  <div class="filter-row">
+    <NInput
+      v-model:value="model.configName"
+      :placeholder="$t('page.system.config.configName')"
+      clearable
+      style="width: 160px"
+      @keyup.enter="search"
+    />
+    <NInput
+      v-model:value="model.configKey"
+      :placeholder="$t('page.system.config.configKey')"
+      clearable
+      style="width: 160px"
+      @keyup.enter="search"
+    />
+    <DictSelect
+      v-model:value="model.configType"
+      :placeholder="$t('page.system.config.configType')"
+      dict-code="sys_yes_no"
+      clearable
+      style="width: 120px"
+    />
+    <NDatePicker
+      v-model:formatted-value="dateRangeCreateTime"
+      type="datetimerange"
+      value-format="yyyy-MM-dd HH:mm:ss"
+      clearable
+      style="width: 340px"
+      @update:formatted-value="onDateRangeCreateTimeUpdate"
+    />
+    <NButton type="primary" @click="search">
+      <template #icon>
+        <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+      </template>
+      搜索
+    </NButton>
+    <NButton @click="reset">
+      <template #icon>
+        <NIcon aria-hidden="true"><CloseOutline /></NIcon>
+      </template>
+      重置
+    </NButton>
+  </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.filter-row > * {
+  flex: none;
+}
+</style>

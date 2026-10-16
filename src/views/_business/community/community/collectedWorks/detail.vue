@@ -14,6 +14,7 @@ import RatingDisplay from './components/RatingDisplay.vue';
 import ShareLink from './components/ShareLink.vue';
 import TagDisplay from './components/TagDisplay.vue';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'CommunityCollectedWorkDetail' });
 
 const route = useRoute();
@@ -118,7 +119,7 @@ onMounted(() => {
             <span>阅读 {{ (selectedChapter.readCount || 0) + 1 }}</span>
           </div>
         </div>
-        <div class="reading-content" v-html="selectedChapter.content"></div>
+        <div class="reading-content" v-html="sanitizeRichTextHtml(selectedChapter.content)"></div>
       </div>
 
       <!-- 正常模式 -->

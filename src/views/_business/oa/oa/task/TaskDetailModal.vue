@@ -50,6 +50,7 @@ import TaskReport from './components/TaskReport.vue';
 import TaskCheckList from './components/TaskCheckList.vue';
 import TaskHistory from './components/TaskHistory.vue';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = defineProps<{
   show: boolean;
   taskId: string | null;
@@ -422,7 +423,7 @@ watch(
           <!-- 左侧主内容区 -->
           <div class="content-main">
             <!-- 任务描述 -->
-            <div v-if="taskDetail?.comment" class="task-comment" v-html="taskDetail.comment"></div>
+            <div v-if="taskDetail?.comment" class="task-comment" v-html="sanitizeRichTextHtml(taskDetail.comment)"></div>
 
             <!-- 检查列表 -->
             <TaskCheckList

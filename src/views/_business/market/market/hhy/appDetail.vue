@@ -22,6 +22,7 @@ import {
 import type { NTimelineItemProps } from 'naive-ui';
 import { fetchMarketAppDetail } from '@/service/api/market';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const router = useRouter();
 const route = useRoute();
 const message = useMessage();
@@ -246,7 +247,7 @@ const goToAppDetail = (id: number) => {
 
           <!-- 应用介绍 -->
           <div v-if="activeTab === 'introduce'" class="tab-content">
-            <div class="introduce-content" v-html="appDetail.introduce"></div>
+            <div class="introduce-content" v-html="sanitizeRichTextHtml(appDetail.introduce)"></div>
             <NEmpty v-if="!appDetail.introduce" description="暂无应用介绍" />
           </div>
 

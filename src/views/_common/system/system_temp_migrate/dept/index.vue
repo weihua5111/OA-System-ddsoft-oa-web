@@ -199,6 +199,18 @@ onMounted(async () => {
   rgModule.value = await ensureRevoGrid().catch(() => null);
 });
 
+/** DeptRevoTable 实例句柄：只用到子组件暴露的 CSV 导出方法（RevoGrid 内置 ExportFilePlugin）。 */
+const deptTableRef = ref<{ exportCsv: (filename: string) => Promise<void> } | null>(null);
+
+/**
+ * 导出按钮：调用 RevoGrid 自带导出，生成 CSV（全量部门行 + 当前显隐列，剔除纯 UI 的操作列）。
+ * 仅在 RevoGrid 就绪时可用（降级 NDataTable 路径不展示该按钮，见 :show-export）。
+ * 文件导入无内置能力，仍走自建 DeptImportModal（后端接口）。
+ */
+function handleExportCsv() {
+  deptTableRef.value?.exportCsv(`${$t('page.system.dept.title')}_${Date.now()}`);
+}
+
 async function handleDelete(deptId: CommonType.IdType) {
   // request
   const { error } = await fetchBatchDeleteDept([deptId]);
@@ -238,8 +250,10 @@ function addInRow(row: Api.System.Dept) {
             :loading="loading"
             :show-add="hasAuth('system:dept:add')"
             :show-delete="false"
+            :show-export="!!rgModule"
             @add="handleAdd"
             @refresh="getData"
+            @export="handleExportCsv"
           >
             <template #prefix>
               <NButton v-if="!isCollapse" :disabled="!data.length" size="small" @click="expandAll">
@@ -269,6 +283,7 @@ function addInRow(row: Api.System.Dept) {
       <!-- RevoGrid 就绪后用 RevoGrid 渲染部门树（行为与下方降级表格完全一致） -->
       <DeptRevoTable
         v-if="rgModule"
+        ref="deptTableRef"
         v-model:expanded-row-keys="expandedRowKeys"
         :rg="rgModule"
         :columns="columns"

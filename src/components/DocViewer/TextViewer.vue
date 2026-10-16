@@ -3,6 +3,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { NButton, NEmpty, NScrollbar, NSpin, NTooltip, useMessage } from 'naive-ui';
 import hljs from 'highlight.js';
+import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 const props = withDefaults(defineProps<Props>(), {
   url: '',
@@ -128,20 +129,24 @@ function downloadText() {
 }
 
 function printDocument() {
-  const printContent = isMarkdown.value ? renderedContent.value : rawContent.value;
   const printWindow = window.open('', '_blank');
   if (printWindow) {
+    // txt 原文一律转义后包 <pre> 输出（保格式且不解析 HTML）；
+    // md 走 marked 渲染结果，过白名单消毒后再进打印文档
+    const bodyHtml = isMarkdown.value
+      ? sanitizeRichTextHtml(renderedContent.value)
+      : `<pre>${escapeHtml(rawContent.value)}</pre>`;
     printWindow.document.write(`
       <html>
         <head>
-          <title>${props.fileName || 'Text Document'}</title>
+          <title>${escapeHtml(props.fileName || 'Text Document')}</title>
           <style>
             body { font-family: 'Microsoft YaHei', monospace; padding: 20px; }
-            pre { background: #f5f5f5; padding: 10px; border-radius: 4px; }
+            pre { background: #f5f5f5; padding: 10px; border-radius: 4px; white-space: pre-wrap; }
             code { font-family: 'Consolas', monospace; }
           </style>
         </head>
-        <body>${printContent}</body>
+        <body>${bodyHtml}</body>
       </html>
     `);
     printWindow.document.close();
@@ -214,11 +219,15 @@ onMounted(() => {
     <div class="viewer-container">
       <NSpin :show="loading" :description="isMarkdown ? '正在加载 Markdown...' : '正在加载文本...'">
         <NScrollbar v-if="rawContent && !loading" class="text-scroll">
-          <div
-            class="text-content"
-            :class="[{ 'markdown-content': isMarkdown }]"
-            v-html="isMarkdown ? renderedContent : rawContent"
-          ></div>
+          <!--
+            20261016 安全修复：txt 不再走 v-html。
+            此前 isMarkdown ? renderedContent : rawContent 直出，任意上传的 .txt
+            （含 <img src=x onerror=...> 即执行）都会被当作 HTML 解析，构成存储型 XSS。
+            txt 改为 {{ }} 纯文本插值（.text-content 的 pre-wrap 保留换行格式）；
+            md 的渲染结果过白名单消毒后再 v-html。
+          -->
+          <div v-if="isMarkdown" class="text-content markdown-content" v-html="sanitizeRichTextHtml(renderedContent)"></div>
+          <div v-else class="text-content">{{ rawContent }}</div>
         </NScrollbar>
 
         <NEmpty v-if="!loading && !rawContent && !errorMessage" description="暂无文本内容" style="margin-top: 100px" />

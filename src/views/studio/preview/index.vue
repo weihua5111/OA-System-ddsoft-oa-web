@@ -27,6 +27,7 @@ import { readElementLink, resolveLinkTarget } from '../core/elementLink';
 import { useDocumentStore, usePrefsStore, useViewportStore } from '../stores';
 import '../styles/studio.css';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'StudioPreview' });
 
 const route = useRoute();
@@ -330,7 +331,7 @@ onBeforeUnmount(() => {
           class="studio-preview-fx studio-preview-fx--from"
           :style="pageFxFromStyle ?? undefined"
           aria-hidden="true"
-          v-html="fromLayerHtml"
+          v-html="sanitizeRichTextHtml(fromLayerHtml)"
         />
         <div class="studio-preview-fx studio-preview-fx--to" :style="pageFxToStyle ?? undefined">
           <StudioCanvasDom

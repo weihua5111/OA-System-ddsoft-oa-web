@@ -103,7 +103,7 @@ function handleAppClick(app: QuickApp) {
       <button v-for="app in visibleApps" :key="app.id" type="button" class="qa__item" @click="handleAppClick(app)">
         <span class="qa__icon" :style="{ background: app.color || '#f3f1fa', color: app.iconColor || '#4a33b8' }">
           <!-- eslint-disable-next-line vue/no-v-html -- icon 已在 visibleApps 数据层消毒，无 XSS 风险 -->
-          <span v-if="app.icon" class="qa__icon-inner" v-html="app.icon" />
+          <span v-if="app.icon" class="qa__icon-inner" v-html="sanitizeRichTextHtml(app.icon)" />
           <span v-else>{{ app.name.charAt(0) }}</span>
         </span>
         <span class="qa__name">{{ app.name }}</span>

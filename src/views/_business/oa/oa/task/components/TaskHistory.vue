@@ -8,6 +8,7 @@ import { computed, ref } from 'vue';
 import { NAvatar, NCard, NEmpty, NIcon, NSpin, NTag, NTimeline, NTimelineItem } from 'naive-ui';
 import type { TaskFinishRecord, TaskLog } from '../api';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 interface LogItem extends TaskLog {
   type: 'log' | 'finish';
 }
@@ -132,7 +133,7 @@ function getLogTypeTag(log: LogItem): string {
           </div>
         </template>
         <div class="log-content">
-          <div v-if="log.content" class="log-text" v-html="log.content"></div>
+          <div v-if="log.content" class="log-text" v-html="sanitizeRichTextHtml(log.content)"></div>
 
           <!-- 完工申请详情 -->
           <div v-if="log.type === 'finish' && (log as any).auditStatus" class="finish-detail">

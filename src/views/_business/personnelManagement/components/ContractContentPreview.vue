@@ -29,6 +29,7 @@ import { type ContractPO } from '@/types/api/personnel';
 
 // 使用 h 函数
 import { openFilePreview } from '@/components/file-viewer';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = defineProps<{
   visible: boolean;
   contract?: ContractPO | null;
@@ -238,7 +239,7 @@ function handleBatchDownload() {
 
       <!-- 合同内容 -->
       <NCard title="合同正文" size="small" class="content-card">
-        <div v-if="contract?.content" class="content-html" v-html="contract.content"></div>
+        <div v-if="contract?.content" class="content-html" v-html="sanitizeRichTextHtml(contract.content)"></div>
         <NEmpty v-else description="暂无合同内容" />
       </NCard>
 

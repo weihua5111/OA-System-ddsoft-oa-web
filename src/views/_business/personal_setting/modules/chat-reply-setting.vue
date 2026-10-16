@@ -37,6 +37,7 @@ import menuSelector from '@/views/_common/menu-admin/components/menuSelector.vue
 import articleSelector from '@/views/_business/personal_setting/modules/components/ArticleSelector.vue';
 import ChatLog from './chat-log.vue';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'ChatReplySetting' });
 
 // ========== 图标组件 ==========
@@ -1073,7 +1074,7 @@ onMounted(() => {
               </NFormItem>
               <div v-if="appList.length > 0" class="selected-items">
                 <div v-for="(item, index) in appList" :key="index" class="selected-item-row">
-                  <span class="item-text" v-html="item.appName"></span>
+                  <span class="item-text" v-html="sanitizeRichTextHtml(item.appName)"></span>
                   <NButton text @click="removeApp(index)">
                     <template #icon>
                       <NIcon aria-hidden="true"><CloseIcon /></NIcon>
@@ -1090,7 +1091,7 @@ onMounted(() => {
               </NFormItem>
               <div v-if="articleList.length > 0" class="selected-items">
                 <div v-for="(item, index) in articleList" :key="index" class="selected-item-row">
-                  <span class="item-text" v-html="item.name"></span>
+                  <span class="item-text" v-html="sanitizeRichTextHtml(item.name)"></span>
                   <NButton text @click="removeArticle(index)">
                     <template #icon>
                       <NIcon aria-hidden="true"><CloseIcon /></NIcon>
@@ -1107,7 +1108,7 @@ onMounted(() => {
               </NFormItem>
               <div v-if="menuList.length > 0" class="selected-items">
                 <div v-for="(item, index) in menuList" :key="index" class="selected-item-row">
-                  <span class="item-text" v-html="item.name"></span>
+                  <span class="item-text" v-html="sanitizeRichTextHtml(item.name)"></span>
                   <NButton text @click="removeMenu(index)">
                     <template #icon>
                       <NIcon aria-hidden="true"><CloseIcon /></NIcon>
@@ -1124,7 +1125,7 @@ onMounted(() => {
               </NFormItem>
               <div v-if="fileList.length > 0" class="selected-items">
                 <div v-for="(item, index) in fileList" :key="index" class="selected-item-row">
-                  <span class="item-text" v-html="item.fileShowName"></span>
+                  <span class="item-text" v-html="sanitizeRichTextHtml(item.fileShowName)"></span>
                   <NButton text @click="removeFile(index)">
                     <template #icon>
                       <NIcon aria-hidden="true"><CloseIcon /></NIcon>
@@ -1142,7 +1143,7 @@ onMounted(() => {
               <div v-if="relevantDataList.length > 0" class="selected-items">
                 <div v-for="(item, index) in relevantDataList" :key="index" class="selected-item-row relevant-data-row">
                   <NTag type="info">{{ item.moduleName }}</NTag>
-                  <span class="item-text" v-html="item.dataContent"></span>
+                  <span class="item-text" v-html="sanitizeRichTextHtml(item.dataContent)"></span>
                   <NButton text @click="removeRelevant(index)">
                     <template #icon>
                       <NIcon aria-hidden="true"><CloseIcon /></NIcon>
@@ -1159,7 +1160,7 @@ onMounted(() => {
               </NFormItem>
               <div v-if="flowList.length > 0" class="selected-items">
                 <div v-for="(item, index) in flowList" :key="index" class="selected-item-row">
-                  <span class="item-text" v-html="item.name"></span>
+                  <span class="item-text" v-html="sanitizeRichTextHtml(item.name)"></span>
                   <NButton text @click="removeFlow(index)">
                     <template #icon>
                       <NIcon aria-hidden="true"><CloseIcon /></NIcon>

@@ -52,8 +52,19 @@ function handleError() {
 
 // 发送消息给 iframe
 function sendMessage(message: any) {
-  if (iframeRef.value?.contentWindow) {
-    iframeRef.value.contentWindow.postMessage(message, '*');
+  // 20261016 安全修复：PPTist 是独立服务，固定 targetOrigin 为该服务源，
+  // 不再用 '*' 广播；URL 未配置或非法时直接跳过（此时 iframe 无有效内容窗口）。
+  const origin = pptistOrigin();
+  if (!origin) return;
+  iframeRef.value?.contentWindow?.postMessage(message, origin);
+}
+
+/** PPTist iframe 的期望源；URL 为空或非法时返回空串（收发消息均跳过） */
+function pptistOrigin(): string {
+  try {
+    return PPTIST_URL.value ? new URL(PPTIST_URL.value).origin : '';
+  } catch {
+    return '';
   }
 }
 
@@ -78,6 +89,13 @@ onBeforeUnmount(() => {
 
 // 处理 iframe 发来的消息
 function handleMessage(event: MessageEvent) {
+  // 20261016 安全修复：此前完全不校验来源，任意页面（或被嵌套的第三方帧）
+  // 均可伪造 READY 指令诱导向攻击者控制的帧下发文件内容。
+  // 现在双重校验：消息必须来自当前 PPTist iframe 的内容窗口，且源一致。
+  const win = iframeRef.value?.contentWindow;
+  if (!win || event.source !== win) return;
+  if (event.origin !== pptistOrigin()) return;
+
   const { type, data } = event.data || {};
 
   switch (type) {

@@ -12,6 +12,7 @@ import LeftNav from './components/LeftNav.vue';
 import CarouselBanner from './components/CarouselBanner.vue';
 import type { HeadSettingItem, RightSettingItem, TabSettingItem, WorkSpecialDTO } from './types';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = defineProps<Props>();
 
 const emit = defineEmits<{
@@ -176,7 +177,7 @@ onMounted(() => {
             :bordered="false"
             class="right-card"
           >
-            <div v-html="item.content"></div>
+            <div v-html="sanitizeRichTextHtml(item.content)"></div>
             <CarouselBanner
               v-if="item.btnList && item.btnList.length > 0"
               :list="item.btnList"

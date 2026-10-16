@@ -24,6 +24,7 @@ import { addComment, addLike, deleteLike, fetchCommentList } from './api';
 import type { ProjectComment } from './types';
 import CommentChildren from './CommentChildren.vue';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = defineProps<{
   projectId: string;
 }>();
@@ -254,7 +255,7 @@ onMounted(() => {
             </template>
 
             <template #default>
-              <div class="comment-content" v-html="comment.comment"></div>
+              <div class="comment-content" v-html="sanitizeRichTextHtml(comment.comment)"></div>
 
               <!-- 附件 -->
               <div v-if="comment.dataFileList?.length" class="comment-files">

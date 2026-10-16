@@ -571,7 +571,7 @@ onMounted(() => {
               </template>
 
               <div v-if="activeTab === 'introduce'" class="tab-content">
-                <div class="introduce-content" v-html="introduceHtml" />
+                <div class="introduce-content" v-html="sanitizeRichTextHtml(introduceHtml)" />
                 <NEmpty v-if="!introduceHtml" description="暂无表单介绍" />
               </div>
 

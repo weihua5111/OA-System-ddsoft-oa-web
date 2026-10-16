@@ -17,6 +17,7 @@ import {
   useMessage
 } from 'naive-ui';
 
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({
   name: 'SpecialDetail'
 });
@@ -302,7 +303,7 @@ onMounted(() => {
       >
         <div class="banner-content">
           <h1 class="banner-title">{{ specialData.title }}</h1>
-          <div class="banner-desc" v-html="specialData.content"></div>
+          <div class="banner-desc" v-html="sanitizeRichTextHtml(specialData.content)"></div>
         </div>
       </NCard>
 

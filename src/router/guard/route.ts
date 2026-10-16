@@ -696,6 +696,14 @@ function resolveLoggedInOnLoginPageLocation(to: RouteLocationNormalized): RouteL
     finalRedirect = finalRedirect.substring(2);
   }
 
+  // 20261016 安全修复：redirect 必须站内相对路径（CWE-601 开放重定向）。
+  // 此前解码后直接进 splitRedirectLocation，`?redirect=https://evil.com`
+  // 可作为钓鱼跳转；协议相对地址 `//evil.com` 同样跳出站点。
+  // 不依赖 vue-router 对外链 path 的解析行为，直接白名单收敛到「/ 开头且非 //」。
+  if (!finalRedirect.startsWith('/') || finalRedirect.startsWith('//')) {
+    return { name: rootRoute };
+  }
+
   const { path, query, hash } = splitRedirectLocation(finalRedirect);
   return { path, query, hash, replace: true };
 }
