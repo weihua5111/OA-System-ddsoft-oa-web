@@ -39,8 +39,14 @@ export interface MatchablePage {
 
 /** 待匹配的菜单节点所需字段（sys_menu 行） */
 export interface MatchableMenu {
-  menuId: number;
-  parentId?: number | null;
+  /**
+   * 菜单 ID —— string（20261016-陈伟华）。
+   * sys_menu.menu_id 是 19 位雪花 ID，超出 JS 安全整数范围；本模块的祖先链要用 ID 做 Map key，
+   * 一旦数值化，...346 与 ...344 会折叠成同一个 key，父链走错就会拼出错误的完整 path，
+   * 进而把按钮权限点挂到别的页面上，故这里同样按字符串比较。
+   */
+  menuId: string;
+  parentId?: string | null;
   path?: string | null;
   component?: string | null;
   routeName?: string | null;
@@ -81,9 +87,9 @@ function isSuffixOf(shorter: string[], longer: string[]): boolean {
 }
 
 /** 用「菜单 path + 祖先 path」拼出菜单完整 URL（跳过 Layout/ParentView 占位段） */
-function menuFullPath(menu: MatchableMenu, byId: Map<number, MatchableMenu>): string {
+function menuFullPath(menu: MatchableMenu, byId: Map<string, MatchableMenu>): string {
   const segs: string[] = [];
-  const seen = new Set<number>();
+  const seen = new Set<string>();
   let cur: MatchableMenu | undefined = menu;
   while (cur && !seen.has(cur.menuId)) {
     seen.add(cur.menuId);
@@ -91,10 +97,11 @@ function menuFullPath(menu: MatchableMenu, byId: Map<number, MatchableMenu>): st
     if (p && !/^(layout|parentview|frameview)$/i.test(p)) {
       segs.unshift(p.replace(/^\/+|\/+$/g, ''));
     }
+    // 父 ID 只做字符串化（库里根节点存 0，即 '0'）。
     // 显式标注 pid 类型：否则 TS 会因 cur 的类型依赖 parentId、parentId 又经 pid
     // 回流到 cur，判定为循环引用（TS7022）。
-    const pid: number | null = cur.parentId === null || cur.parentId === undefined ? null : Number(cur.parentId);
-    cur = pid === null || pid === 0 ? undefined : byId.get(pid);
+    const pid: string | null = cur.parentId === null || cur.parentId === undefined ? null : String(cur.parentId);
+    cur = pid === null || pid === '0' ? undefined : byId.get(pid);
   }
   return `/${segs.filter(Boolean).join('/')}`.replace(/\/+/g, '/');
 }
@@ -188,8 +195,9 @@ function scoreComponent(fileSegs: string[], compSegs: string[]): number {
  * 需要综合多个信号取最优，否则会把按钮挂到错误的页面上。
  */
 export function createPageMatcher<T extends MatchablePage>(pages: T[], allMenus: MatchableMenu[]) {
-  const byId = new Map<number, MatchableMenu>();
-  allMenus.forEach(m => byId.set(Number(m.menuId), m));
+  // 以字符串 ID 建索引：19 位雪花 ID 数值化会折叠成同一个 key，父链一走错按钮就挂错页面
+  const byId = new Map<string, MatchableMenu>();
+  allMenus.forEach(m => byId.set(String(m.menuId), m));
 
   const pageEntries: Array<PageEntry<T>> = pages.map(p => ({
     page: p,

@@ -8,8 +8,14 @@ import { request } from '@/service/request';
  * menuType：M=目录 / C=菜单 / F=按钮（F 带 perms）。
  */
 export interface AdminMenuNode {
-  menuId: number;
-  parentId?: number;
+  /**
+   * 菜单 ID —— 一律用 string。
+   * 20261016-陈伟华：sys_menu.menu_id 是 19 位雪花 ID，超出 JS 安全整数范围；
+   * 后端 SysMenuEntity 已对 menuId/parentId/typeId 加 ToStringSerializer，下发的就是字符串，
+   * 这里类型上直接禁止 number，避免任何一环数值化后把变形 ID 提交回库。
+   */
+  menuId: string;
+  parentId?: string;
   menuName?: string;
   /** 所属菜单套（菜单类型）ID */
   typeId?: number | string;

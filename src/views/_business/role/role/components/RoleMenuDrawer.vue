@@ -19,7 +19,7 @@ import { createPageMatcher } from '@/service/api/system/menu-page-match';
 import { fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
 import type { MenuType } from '@/service/api/system/menu-admin';
 import { fetchAuthorizeAdminRole, fetchCreateAdminMenu, fetchGetAdminRoleMenus, fetchGetMenusByType } from '../api';
-import type { AdminMenuNode } from '../api';
+import type { AdminMenuCreatePayload, AdminMenuNode } from '../api';
 
 // ==================== 菜单权限抽屉（20261015 数据源切换为 menu-admin） ====================
 //
@@ -63,22 +63,29 @@ const loadedSetIds = ref<Set<string>>(new Set());
 const menuSetOptions = ref<Array<{ value: string; label: string }>>([]);
 /** 已选菜单套 */
 const selectedSetIds = ref<string[]>([]);
-/** 已勾选的菜单/按钮节点 ID（跨套累计） */
-const checkedMenuIds = ref<number[]>([]);
+/**
+ * 已勾选的菜单/按钮节点 ID（跨套累计）—— 一律 string。
+ *
+ * 20261016-陈伟华：menu_id / parent_id / type 是 19 位雪花 ID，超出 JS 安全整数范围。
+ * 原先这里用 number，树 key 一路 Number() 转换会把 ...346 变成 ...300，
+ * 保存时再作为 menuIds 提交，直接写脏 sys_role_menu.menu_id。
+ * 所以本组件从数据源到树 key、勾选态、提交参数全程保持字符串，不做任何数值化。
+ */
+const checkedMenuIds = ref<string[]>([]);
 
 const nodeMap = computed(() => {
-  const m = new Map<number, AdminMenuNode>();
-  allNodes.value.forEach(n => m.set(Number(n.menuId), n));
+  const m = new Map<string, AdminMenuNode>();
+  allNodes.value.forEach(n => m.set(String(n.menuId), n));
   return m;
 });
 
 /** 节点所属菜单套：自身 typeId 优先，否则沿 parentId 向上回溯 */
 function resolveSetId(node: AdminMenuNode): string | null {
   if (node.typeId !== null && node.typeId !== undefined && node.typeId !== '') return String(node.typeId);
-  const seen = new Set<number>();
+  const seen = new Set<string>();
   let cur: AdminMenuNode | undefined = node;
-  while (cur?.parentId !== null && cur?.parentId !== undefined && cur.parentId !== 0) {
-    const pid = Number(cur.parentId);
+  while (cur?.parentId !== null && cur?.parentId !== undefined && cur.parentId !== '0') {
+    const pid = String(cur.parentId);
     if (seen.has(pid)) break;
     seen.add(pid);
     const parent = nodeMap.value.get(pid);
@@ -103,13 +110,25 @@ const filteredNodes = computed(() => {
 // 渲染成「（按钮 · 待登记）」子节点；勾选保存时先落库成 F 节点再授权。
 // 匹配策略见 @/service/api/system/menu-page-match.ts（打分制，不依赖 route_name）。
 
-const VIRTUAL_ID_BASE = -1;
+/**
+ * 虚拟节点 key 前缀：真实 menu_id 全是正整数字符串，用 `-` 前缀即可无歧义区分。
+ *
+ * 20261016-陈伟华：原先用负数数字（VIRTUAL_ID_BASE - seq）当 key，节点 ID 改成 string 后
+ * 树里会混着 number 和 string 两种 key 类型，naive-ui 的比较是严格相等，容易漏判；
+ * 统一成字符串 key，判定「是否虚拟节点」= isVirtualKey()。
+ */
+const VIRTUAL_KEY_PREFIX = '-';
+
+/** 是否为未登记的虚拟按钮节点 key */
+function isVirtualKey(key: string): boolean {
+  return key.startsWith(VIRTUAL_KEY_PREFIX);
+}
 
 interface VirtualPermNode {
-  virtualId: number;
+  virtualId: string;
   code: string;
   name: string | null;
-  parentId: number;
+  parentId: string;
   typeId: string;
 }
 
@@ -118,11 +137,11 @@ const menuToPage = computed(() => {
   const nodes = filteredNodes.value;
   const pages = Object.values(PAGE_PERMS_BY_ROUTE);
   const match = createPageMatcher(pages, nodes as unknown as Parameters<typeof createPageMatcher>[1]);
-  const map = new Map<number, (typeof pages)[number]>();
+  const map = new Map<string, (typeof pages)[number]>();
   nodes.forEach(n => {
     if (n.menuType === 'F') return;
     const page = match(n as Parameters<typeof match>[0]);
-    if (page) map.set(Number(n.menuId), page);
+    if (page) map.set(String(n.menuId), page);
   });
   return map;
 });
@@ -138,14 +157,20 @@ const virtualNodes = computed<VirtualPermNode[]>(() => {
   const result: VirtualPermNode[] = [];
   let seq = 0;
   menuToPage.value.forEach((page, menuId) => {
-    const parent = nodes.find(n => Number(n.menuId) === menuId);
+    const parent = nodes.find(n => String(n.menuId) === menuId);
     if (!parent) return;
     const typeId = resolveSetId(parent);
     if (!typeId) return;
     for (const perm of page.perms) {
       if (!existingPerms.has(perm.code)) {
         seq += 1;
-        result.push({ virtualId: VIRTUAL_ID_BASE - seq, code: perm.code, name: perm.name, parentId: menuId, typeId });
+        result.push({
+          virtualId: `${VIRTUAL_KEY_PREFIX}${seq}`,
+          code: perm.code,
+          name: perm.name,
+          parentId: menuId,
+          typeId
+        });
       }
     }
   });
@@ -153,7 +178,7 @@ const virtualNodes = computed<VirtualPermNode[]>(() => {
 });
 
 const virtualByParent = computed(() => {
-  const m = new Map<number, VirtualPermNode[]>();
+  const m = new Map<string, VirtualPermNode[]>();
   virtualNodes.value.forEach(v => {
     const arr = m.get(v.parentId) || [];
     arr.push(v);
@@ -162,15 +187,16 @@ const virtualByParent = computed(() => {
   return m;
 });
 
-/** 构建可勾选菜单树（按钮节点 + 虚拟按钮一并列出） */
+/** 构建可勾选菜单树（按钮节点 + 虚拟按钮一并列出）；树 key 全程 string */
 const treeData = computed<TreeOption[]>(() => {
   const nodes = filteredNodes.value;
-  const inSet = new Set(nodes.map(n => Number(n.menuId)));
-  const byId = new Map<number, TreeOption & { children: TreeOption[] }>();
+  const inSet = new Set(nodes.map(n => String(n.menuId)));
+  const byId = new Map<string, TreeOption & { children: TreeOption[] }>();
   nodes.forEach(n => {
     const isButton = n.menuType === 'F';
-    byId.set(Number(n.menuId), {
-      key: Number(n.menuId),
+    const key = String(n.menuId);
+    byId.set(key, {
+      key,
       label: `${n.menuName || ''}${isButton ? '（按钮）' : ''}`,
       children: []
     } as TreeOption & { children: TreeOption[] });
@@ -190,9 +216,8 @@ const treeData = computed<TreeOption[]>(() => {
 
   const roots: (TreeOption & { children: TreeOption[] })[] = [];
   nodes.forEach(n => {
-    const item = byId.get(Number(n.menuId))!;
-    const rawPid = n.parentId as number | null | undefined;
-    const pid = rawPid === null || rawPid === undefined ? null : Number(rawPid);
+    const item = byId.get(String(n.menuId))!;
+    const pid = n.parentId === null || n.parentId === undefined ? null : String(n.parentId);
     const parent = pid !== null && inSet.has(pid) ? byId.get(pid) : undefined;
     if (parent) parent.children.push(item);
     else roots.push(item);
@@ -208,11 +233,11 @@ const treeData = computed<TreeOption[]>(() => {
   return roots as TreeOption[];
 });
 
-const currentTreeIds = computed<number[]>(() => {
-  const ids: number[] = [];
+const currentTreeIds = computed<string[]>(() => {
+  const ids: string[] = [];
   const walk = (arr: TreeOption[]) => {
     arr.forEach(a => {
-      ids.push(Number(a.key));
+      ids.push(String(a.key));
       if (a.children) walk(a.children);
     });
   };
@@ -225,10 +250,11 @@ const checkedKeys = computed(() => {
   return checkedMenuIds.value.filter(id => cur.has(id));
 });
 
-function handleUpdateCheckedKeys(keys: Array<number | string>) {
+function handleUpdateCheckedKeys(keys: Array<string | number>) {
   const cur = new Set(currentTreeIds.value);
   const rest = checkedMenuIds.value.filter(id => !cur.has(id));
-  checkedMenuIds.value = [...new Set([...rest, ...keys.map(Number)])];
+  // naive-ui 回传的 key 类型是 string | number，这里只做字符串化（绝不 Number()，大 ID 会丢精度）
+  checkedMenuIds.value = [...new Set([...rest, ...keys.map(String)])];
 }
 
 // ==================== 数据加载 ====================
@@ -253,11 +279,12 @@ async function loadMenusBySets(setIds: string[]) {
         const res = await fetchGetMenusByType(setId);
         if (res.error) return;
         const rows = (res.data || []) as AdminMenuNode[];
-        const exist = new Set(allNodes.value.map(n => Number(n.menuId)));
+        const exist = new Set(allNodes.value.map(n => String(n.menuId)));
         rows.forEach(n => {
-          if (!exist.has(Number(n.menuId))) {
+          const key = String(n.menuId);
+          if (!exist.has(key)) {
             allNodes.value.push(n);
-            exist.add(Number(n.menuId));
+            exist.add(key);
           }
         });
         loadedSetIds.value.add(setId);
@@ -284,15 +311,16 @@ async function loadRoleMenus(roleIdValue: CommonType.IdType) {
   const menus = (data || []) as AdminMenuNode[];
 
   // 先并入已授权节点，保证 resolveSetId 能沿 parentId 回溯到菜单套
-  const exist = new Set(allNodes.value.map(n => Number(n.menuId)));
+  const exist = new Set(allNodes.value.map(n => String(n.menuId)));
   menus.forEach(n => {
-    if (!exist.has(Number(n.menuId))) {
+    const key = String(n.menuId);
+    if (!exist.has(key)) {
       allNodes.value.push(n);
-      exist.add(Number(n.menuId));
+      exist.add(key);
     }
   });
 
-  checkedMenuIds.value = menus.map(m => Number(m.menuId));
+  checkedMenuIds.value = menus.map(m => String(m.menuId));
 
   const setIds = new Set<string>();
   menus.forEach(m => {
@@ -333,12 +361,12 @@ watch(selectedSetIds, val => {
 
 // ==================== 保存 ====================
 
-/** 虚拟节点 → 建菜单请求体 */
-function buildCreateMenuPayload(v: VirtualPermNode) {
+/** 虚拟节点 → 建菜单请求体（parentId/type 保持字符串，避免 19 位雪花 ID 丢精度写脏 sys_menu） */
+function buildCreateMenuPayload(v: VirtualPermNode): AdminMenuCreatePayload {
   return {
     menuName: (v.name || v.code).slice(0, 50),
     parentId: v.parentId,
-    type: Number(v.typeId),
+    type: v.typeId,
     menuType: 'F',
     perms: v.code,
     sort: 99,
@@ -350,25 +378,26 @@ function buildCreateMenuPayload(v: VirtualPermNode) {
 }
 
 /** 建一个虚拟节点菜单；因权限码已存在（并发）失败时视为幂等成功返回 null */
-async function createVirtualNodeMenu(v: VirtualPermNode): Promise<number | null> {
+async function createVirtualNodeMenu(v: VirtualPermNode): Promise<string | null> {
   const { data, error } = await fetchCreateAdminMenu(buildCreateMenuPayload(v));
-  const newId = Number((data as any)?.menuId ?? (data as any)?.data?.menuId);
+  // 后端 SysMenuEntity.menuId 已序列化为字符串，这里原样取用，不做 Number() 转换
+  const newId = String((data as any)?.menuId ?? (data as any)?.data?.menuId ?? '');
   if (!error && newId) return newId;
   if (/已存在|唯一|exist/i.test(String((error as any)?.message || ''))) return null;
   throw new Error(`登记按钮权限「${v.code}」失败`);
 }
 
-async function registerVirtualNodes(): Promise<Map<number, number>> {
+async function registerVirtualNodes(): Promise<Map<string, string>> {
   const checked = new Set(checkedMenuIds.value);
   const pending = virtualNodes.value.filter(v => checked.has(v.virtualId));
-  return pending.reduce<Promise<Map<number, number>>>(
+  return pending.reduce<Promise<Map<string, string>>>(
     (chain, v) =>
       chain.then(async map => {
         const newId = await createVirtualNodeMenu(v);
         if (newId) map.set(v.virtualId, newId);
         return map;
       }),
-    Promise.resolve(new Map<number, number>())
+    Promise.resolve(new Map<string, string>())
   );
 }
 
@@ -377,7 +406,7 @@ async function handleSave() {
   saving.value = true;
   try {
     // 1) 先把勾选的虚拟按钮节点登记成真实 F 节点
-    let virtualIdMap: Map<number, number>;
+    let virtualIdMap: Map<string, string>;
     try {
       virtualIdMap = await registerVirtualNodes();
     } catch (err) {
@@ -389,8 +418,8 @@ async function handleSave() {
     //    走 /fe/admin/sys/role/{id}/authorize：只写 menuIds/deptIds，
     //    不校验 roleName/roleKey（本抽屉没有表单，用 PUT /system/role 会因 roleKey 为空失败）。
     const menuIds = checkedMenuIds.value
-      .map(id => (id < 0 ? virtualIdMap.get(id) : id))
-      .filter((id): id is number => typeof id === 'number' && id > 0);
+      .map(id => (isVirtualKey(id) ? virtualIdMap.get(id) : id))
+      .filter((id): id is string => typeof id === 'string' && id.length > 0 && !isVirtualKey(id));
 
     const { error } = await fetchAuthorizeAdminRole(roleId.value, { menuIds: [...new Set(menuIds)] });
     if (error) {

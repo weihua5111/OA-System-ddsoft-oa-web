@@ -186,8 +186,14 @@ export interface MenuByTypeResponse {
 
 /** AdminMenuNode：菜单节点（与 @/service/api/system/menu 的同名类型结构一致，此处避免循环依赖自行声明） */
 export interface AdminMenuNode {
-  menuId: number;
-  parentId?: number;
+  /**
+   * 菜单 ID —— 一律用 string。
+   * 20261016-陈伟华：sys_menu.menu_id 是 19 位雪花 ID，超出 JS 安全整数范围，
+   * 只要中间任何一环用 number 承载就会不可逆丢精度（...346 → ...300），
+   * 变形值再提交回来会写脏 type/parent_id/sys_role_menu.menu_id，故类型上直接禁止 number。
+   */
+  menuId: string;
+  parentId?: string;
   menuName?: string;
   /** 所属菜单套（菜单类型）ID */
   typeId?: number | string;
@@ -209,19 +215,24 @@ function pick(obj: Record<string, unknown>, keys: string[]): unknown {
   return undefined;
 }
 
-/** toNumber：字符串/数字统一转 number，非法返回 undefined */
-function toNum(v: unknown): number | undefined {
+/**
+ * 大数 ID 归一化为字符串（字符串/数字都按原文取，非法返回 undefined）。
+ *
+ * 20261016-陈伟华：原先这里是 toNum()，会把 19 位雪花 ID 转成 JS number 从而丢精度，
+ * 且丢精度后的值会顺着「授权树 key → menuIds」「新建节点 parentId」写回库里。
+ * 后端相关接口已统一把大数 ID 下发为字符串，这里只做原样取用，不再数值化。
+ */
+function toIdStr(v: unknown): string | undefined {
   if (v === null || v === undefined || v === '') return undefined;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : undefined;
+  return String(v);
 }
 
 /** 把 compat 返回的原始菜单行规整为 AdminMenuNode */
 export function normalizeMenuRow(raw: RawMenuRow): AdminMenuNode {
   const o = raw as Record<string, unknown>;
   return {
-    menuId: toNum(pick(o, ['menuId', 'menu_id', 'id'])) ?? 0,
-    parentId: toNum(pick(o, ['parentId', 'parent_id'])),
+    menuId: toIdStr(pick(o, ['menuId', 'menu_id', 'id'])) ?? '0',
+    parentId: toIdStr(pick(o, ['parentId', 'parent_id'])),
     menuName: (pick(o, ['menuName', 'menu_name', 'name']) as string) ?? '',
     typeId: (pick(o, ['typeId', 'type']) as number | string) ?? undefined,
     menuType: (pick(o, ['menuType', 'menu_type']) as string) ?? undefined,
@@ -275,9 +286,13 @@ export function fetchAuthorizeAdminRole(
 /** 新建菜单/按钮节点（虚拟按钮节点落库用） */
 export interface AdminMenuCreatePayload {
   menuName: string;
-  parentId: number;
-  /** 所属菜单套 ID，对应 sys_menu.type */
-  type: number;
+  /**
+   * 父节点 ID —— 必须是 string。
+   * 20261016-陈伟华：同 AdminMenuNode.menuId，19 位雪花 ID 用 number 承载会丢精度后写脏库。
+   */
+  parentId: string;
+  /** 所属菜单套 ID，对应 sys_menu.type —— 必须是 string，理由同上 */
+  type: string;
   /** F = 按钮 */
   menuType?: string;
   perms?: string;
