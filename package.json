@@ -112,6 +112,7 @@
     "@iconify/vue": "^5.0.0",
     "@open-file-viewer/core": "0.1.40",
     "@open-file-viewer/vue": "0.1.40",
+    "@revolist/vue3-datagrid": "^4.29.0",
     "@sa/axios": "workspace:*",
     "@sa/color": "workspace:*",
     "@sa/hooks": "workspace:*",

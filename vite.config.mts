@@ -383,7 +383,12 @@ export default defineConfig(configEnv => {
         // 运行期不再有二次优化，也就没有半截缓存。注意 OpenFileViewerAdapter 里
         // '@open-file-viewer/core/style.css' 是子路径导出，走 CSS 管道，不受此处影响。
         '@open-file-viewer/core',
-        '@open-file-viewer/vue'
+        '@open-file-viewer/vue',
+        // RevoGrid（部门管理表格用）是动态 import 的重型懒加载依赖，必须显式 include：
+        // 否则浏览器首次发起 import 时 Vite 才现场二次预构建，改写产物名与 ?v= 哈希后，
+        // 正在请求的旧 URL 直接 504 (Outdated Optimize Dep)，表现为表格偶发白屏。
+        // 只需写入口包，其内部 Stencil 渲染分包是运行期静态 import，Vite 顺依赖图能扫到。
+        '@revolist/vue3-datagrid'
         // 注：camunda-bpmn-moddle 虽在 package.json 中，但 src 中零引用（仅注释提及）
         // 且该包无 main/module/exports 入口，纳入 include 会导致 dev server 启动失败，故不加入。
       ],

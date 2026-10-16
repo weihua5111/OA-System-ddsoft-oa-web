@@ -8,7 +8,7 @@ import json from 'highlight.js/lib/languages/json';
 import bash from 'highlight.js/lib/languages/bash';
 import xml from 'highlight.js/lib/languages/xml';
 import { appState } from '@/store/appState';
-import { scheduleIdleDesignerWarmup } from '@/utils/preload';
+import { scheduleIdleDesignerWarmup, scheduleIdleRevoGridWarmup } from '@/utils/preload';
 import { refreshSessionToken } from '@/utils/auth/tokenStore';
 import { installFilePreviewAutoOpen } from '@/components/file-viewer/file-preview-auto';
 import {
@@ -107,6 +107,9 @@ watch(
       }
       // 2026-09-16 chenweihua：登录确认后才预约设计器闲时暖机（内部再延时 12s+idle），不碰业务数据接口
       scheduleIdleDesignerWarmup();
+      // RevoGrid 表格内核同样只在登录后的空闲时段预热（内部延时 12s + idle 判定）：
+      // 只下载入口 chunk 注册 <revo-grid>，渲染分包等真正进表格页时才按需加载
+      scheduleIdleRevoGridWarmup();
       // 20261012-chenweihua：预览宿主同样延后补挂（文件类路由由下面的 watch 提前挂）
       scheduleIdlePreviewHost();
     }

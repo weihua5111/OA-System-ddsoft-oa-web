@@ -6,6 +6,9 @@
  * 且延后到菜单/工作台高峰之后，避免一登录就抢带宽。
  */
 
+// RevoGrid 懒加载入口（幂等 Promise 缓存）：闲时预热与页面使用共用同一次下载
+import { ensureRevoGrid } from './revogrid';
+
 const SS_PREFIX = 'design:preload:';
 
 type IdleDeadlineLike = { timeRemaining: () => number; didTimeout: boolean };
@@ -238,6 +241,54 @@ export function discardDesignerDataPreload(projectId?: string) {
   }
 }
 
+/**
+ * 主站登录后闲时预热 RevoGrid（部门管理等页面的表格内核）。
+ *
+ * 与上方设计器暖机遵循同一套「性能零浪费」原则：
+ * - 不在登录瞬间执行：先等 minDelayMs（默认 12s），再等 requestIdleCallback 判定真正空闲；
+ * - 本轮剩余空闲时间不足（<15ms）说明页面正忙，改约下一轮再试，绝不硬开下载；
+ * - 省流模式（navigator.connection.saveData）直接跳过；
+ * - 全局幂等：revoGridWarmupScheduled 保证只排一次，revoGridIdleWarmDone 只暖一次；
+ *   底层去重再由 ensureRevoGrid() 的 Promise 缓存兜底——预热和页面使用共用同一个请求，不会重复下载。
+ *
+ * 成本边界：这里只动态 import @revolist/vue3-datagrid 入口 chunk（作用是注册 <revo-grid> 自定义元素）。
+ * Stencil 的渲染分包（revo-grid、revogr-data 等）要等 <revo-grid> 真正插入 DOM 才按需加载，
+ * 所以用户不进表格页，就永远不会产生那部分流量。
+ */
+export function scheduleIdleRevoGridWarmup(options?: { minDelayMs?: number; idleTimeoutMs?: number }) {
+  if (typeof window === 'undefined') return;
+  if (window.revoGridWarmupScheduled) return;
+  window.revoGridWarmupScheduled = true;
+
+  const minDelayMs = options?.minDelayMs ?? 12000;
+  const idleTimeoutMs = options?.idleTimeoutMs ?? 45000;
+
+  // 省流模式不主动暖
+  try {
+    const conn = (navigator as any).connection;
+    if (conn?.saveData) return;
+  } catch {
+    /* ignore */
+  }
+
+  setTimeout(() => {
+    const onIdle = (deadline: IdleDeadlineLike) => {
+      if (window.revoGridIdleWarmDone) return;
+      // 仍忙：再等一轮，不硬开包
+      if (!deadline.didTimeout && deadline.timeRemaining() < 15) {
+        scheduleBrowserIdle(onIdle, idleTimeoutMs);
+        return;
+      }
+      window.revoGridIdleWarmDone = true;
+      // 预热失败静默忽略：用户真用到表格时，页面自己 await ensureRevoGrid() 会重试
+      ensureRevoGrid().catch(() => {
+        window.revoGridIdleWarmDone = false;
+      });
+    };
+    scheduleBrowserIdle(onIdle, idleTimeoutMs);
+  }, minDelayMs);
+}
+
 declare global {
   interface Window {
     __DESIGNER_PRELOADED__?: boolean;
@@ -248,5 +299,9 @@ declare global {
     __DESIGNER_WARMUP_SCHEDULED__?: boolean;
     /** 闲时暖机三批跑完 */
     __DESIGNER_IDLE_WARM_DONE__?: boolean;
+    /** 已安排 RevoGrid 登录后闲时预热（幂等） */
+    revoGridWarmupScheduled?: boolean;
+    /** RevoGrid 入口 chunk 已预热完成 */
+    revoGridIdleWarmDone?: boolean;
   }
 }
