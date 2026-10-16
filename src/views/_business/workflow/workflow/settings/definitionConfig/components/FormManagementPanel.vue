@@ -83,6 +83,10 @@ const emit = defineEmits<{
   (e: 'openFormDesigner', formId: string): void;
   (e: 'previewForm', form: FormListItem): void;
   (e: 'setAttriLink', fieldId: string, link: any): void;
+  // 2026-10-16：showSpliceSet 从未被 emit（见 ProcessDefSet.vue 同名空处理器）。
+  // 历史原因：拼接设置弹窗早期由父组件打开，子组件发事件请父组件弹；后来本面板拿到自己的
+  // spliceStepFormModal ref，改由 setFormSplice() 直接打开，父级驱动那条路就此作废。
+  // 运行时零影响，属维护噪音，暂不清理。
   (e: 'showSpliceSet'): void;
   (e: 'reloadFormFields', formId: string, formVersion: string): void;
 }>();
@@ -458,6 +462,11 @@ const setDataSourceDatabaseModal = ref<any>(null);
 
 const processSetExcelModal = ref<any>(null);
 
+// 2026-10-16：LinkExpression 弹窗在本面板从未被打开——全组件没有任何
+// linkExpressionModal.value.initData(...) 调用，下方模板节点与 @ok 绑定均为不可达代码。
+// 组件本身是完整的，且在 FormFieldAttriLink（字段联动筛选值）与 dataOperation（存储条件）
+// 两处已正常接入；本面板没通是因为数据模型里没有承载 linkExpression 的字段。
+// 待产品确认「表达式挂在哪个字段的哪一格」后再接通，本次暂不处理。
 const linkExpressionModal = ref<any>(null);
 
 const databaseConnectionModal = ref<any>(null);
@@ -2557,8 +2566,8 @@ function setFormSplice() {
   const stepListCopy = JSON.parse(JSON.stringify(props.stepList || []));
   // 获取所有步骤数据的深拷贝
   const allStepDataCopy = JSON.parse(JSON.stringify(props.allFlowNodeData || {}));
-  // 获取当前的拼接步骤列表
-  const spliceStepList = props.formConfig.spliceStepList || [];
+  // 获取当前的拼接步骤列表（深拷贝：弹窗编辑的是副本，点"取消"才不会把半成品留在 formConfig 里）
+  const spliceStepList = JSON.parse(JSON.stringify(props.formConfig.spliceStepList || []));
 
   // 调用spliceStepFormModal的add方法打开弹窗
   spliceStepFormModal.value?.add(stepListCopy, allStepDataCopy, props.curStepId || '', spliceStepList);
@@ -2606,6 +2615,61 @@ function setSpliceStepList(val: any[]) {
   syncToParent();
 }
 
+/**
+ * 拼接步骤配置回写（SpliceStepForm @ok）
+ * 2026-10-16 审计 N8：弹窗一直 emit('ok')，但父组件从未绑定监听，
+ * 拼接步骤连同 splicingList[] → formList[] / formFieldList[] 子级配完点确定即丢失。
+ */
+function spliceStepFormOk(val: any[]) {
+  setSpliceStepList(Array.isArray(val) ? val : []);
+}
+
+/**
+ * Excel 列参数筛选条件回写（ProcessSetExcel @ok）
+ * 同样因未绑定监听而整组丢失。configKey 直接采用弹窗回传值，
+ * 保证与 ProcessSetExcel.show() 内回显所用的 key 完全一致。
+ */
+function processSetExcelOk(
+  _conditionName: string,
+  index: number,
+  configKey: string,
+  processDeSet: any,
+  _dataGroup: string
+) {
+  const field = formColumnData.value[index] as any;
+  if (!field) return;
+  const dataSource = field.dataSource || {};
+  // Vue 3 需按数组下标整体替换才能触发深层响应式
+  formColumnData.value[index] = {
+    ...field,
+    dataSource: {
+      ...dataSource,
+      dataSourceColumnParamList: {
+        ...(dataSource.dataSourceColumnParamList || {}),
+        [configKey]: processDeSet
+      }
+    }
+  };
+  syncToParent();
+}
+
+/**
+ * 附件存储标签回写（SetUploadFileStorageName @ok）
+ * 弹窗回传结构为 {name, config[]}，与 record.attachStorageTagConfig[dataGroup] 一致。
+ */
+function attachStorageTagOk(dataJson: any, index: number, dataGroup: string) {
+  const field = formColumnData.value[index] as any;
+  if (!field) return;
+  formColumnData.value[index] = {
+    ...field,
+    attachStorageTagConfig: {
+      ...(field.attachStorageTagConfig || {}),
+      [dataGroup]: dataJson
+    }
+  };
+  syncToParent();
+}
+
 function syncToParent() {
   // 【修复】同步 formList 时使用深拷贝，避免父组件 Object.assign 时覆盖后导致子组件引用被替换。
   // 永远以本地 formListData 为准同步给父组件：
@@ -2614,7 +2678,13 @@ function syncToParent() {
   //  - 用户操作场景（addForm/addOneForm/removeForm）：本地 formListData 是最新的，
   //    必须以此为准，否则会出现"绑定了多个只保存 1 个"或"删除不生效"等问题。
   const mergedFormList = JSON.parse(JSON.stringify(formListData.value || []));
+  // 2026-10-16 审计 N5：FullFormConfig 声明 12 个根字段，原 emit 只回传 7 个，
+  // tableConfig / showRange / editRange / sheet / documentMode 被整体丢弃；
+  // 而父组件是 `formManagementConfigs[stepKey] = config` 整体替换，
+  // 于是"加表单 / 删表单 / 切公共模式"任一操作都会把这 5 项抹掉。
+  // 先展开 props.formConfig 整体保留，再覆盖下面 7 个需要规范化的 key。
   emit('update:formConfig', {
+    ...props.formConfig,
     formDisplay: props.formConfig.formDisplay,
     publicMode: props.formConfig.publicMode || [],
     formTitleDisplay: props.formConfig.formTitleDisplay || [],
@@ -3191,9 +3261,19 @@ function getFieldDataStorageExcelName(
   });
 }
 
+/**
+ * LinkExpression 弹窗回写。
+ * <p>
+ * 2026-10-16：当前为不可达实现，暂不处理。LinkExpression 组件在别处（FormFieldAttriLink 的
+ * filters[index].expression、dataOperation 的存储条件）是正常工作的，回填语义即"把表达式写进
+ * 某一行的筛选值"。本面板没有对应的数据结构，接通需要产品先确定表达式挂载到哪个字段，
+ * 在此之前保持原样，避免凭空造交互。
+ *
+ * @param values 弹窗回传：行下标 + 表达式串
+ */
 function handleLinkExpressionOk(values: { index: number; linkExpression: string }) {
   console.log('[FormManagementPanel] 表达式配置:', values);
-  // TODO: 将表达式设置到对应的字段
+  // TODO: 将表达式设置到对应的字段（待确认挂载字段后再实现）
 }
 
 /**
@@ -3609,7 +3689,9 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
               >
                 <NRadio value="splice">
                   拼接显示
-                  <a style="margin-left: 5px; color: #18a058" @click.prevent="setFormSplice">设置</a>
+                  <NButton text type="success" size="small" style="margin-left: 5px" @click.stop="setFormSplice">
+                    设置
+                  </NButton>
                 </NRadio>
               </NRadioGroup>
             </NFormItem>
@@ -3752,13 +3834,13 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
     <!-- 字段联动配置弹窗 -->
     <FormFieldAttriLink ref="formFieldAttriLinkModal" @ok="attriLinkOk" />
 
-    <SpliceStepForm ref="spliceStepFormModal" />
+    <SpliceStepForm ref="spliceStepFormModal" @ok="spliceStepFormOk" />
 
-    <SetUploadFileStorageName ref="setUploadFileStorageModal" />
+    <SetUploadFileStorageName ref="setUploadFileStorageModal" @ok="attachStorageTagOk" />
 
     <SetDataSourceDataBase ref="setDataSourceDatabaseModal" @ok="databaseOk" />
 
-    <ProcessSetExcel ref="processSetExcelModal" />
+    <ProcessSetExcel ref="processSetExcelModal" @ok="processSetExcelOk" />
 
     <LinkExpression ref="linkExpressionModal" @ok="handleLinkExpressionOk" />
 

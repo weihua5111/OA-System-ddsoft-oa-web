@@ -433,13 +433,7 @@ function handleSubmit() {
   const arr = data.filterParam;
 
   const configKey =
-    data.modelId +
-    data.stepId +
-    data.stepId +
-    data.stepFormId +
-    data.stepFormVersion +
-    data.stepFormField +
-    dataGroup.value;
+    data.modelId + data.stepId + data.stepFormId + data.stepFormVersion + data.stepFormField + dataGroup.value;
 
   if (arr[0].filterColumn !== '') {
     // 构建文件名格式: fileId!sheet!beginArea:endArea!

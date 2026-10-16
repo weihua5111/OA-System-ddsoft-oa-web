@@ -115,9 +115,11 @@ let _emitTimer: ReturnType<typeof setTimeout> | null = null;
 watch(
   flowSet,
   val => {
+    // 2026-10-16 审计 N16：删光最后一张卡片时，这里原本补一张空卡片后直接 return，
+    // 既不 emit 又把用户删掉的数组留在父缓存里 —— 界面上卡片"自己长回来了"，
+    // 但保存出去的仍是删除前的旧数据。补一张空卡是合理的交互，缺的是 emit。
     if (val.length === 0) {
       flowSet.value = [createEmptyFlowSetItem()];
-      return;
     }
     if (_emitTimer) clearTimeout(_emitTimer);
     _emitTimer = setTimeout(() => {

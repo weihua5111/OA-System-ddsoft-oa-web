@@ -92,6 +92,13 @@ watch(
       stepFlag.value = val.tabStep?.stepFlag || false;
       showTabFlag.value = val.tabStep?.showTabFlag || false;
       listFlag.value = val.listStep?.listFlag || false;
+      // 2026-10-16 审计 N12：本监听器漏了 4 个样式 ref，而 initFromProps 里是有的。
+      // 结果切换步骤后它们仍保留上一个步骤的值，用户在新步骤动一下样式选择器，
+      // changeStyle() 就把上一步的 步骤条样式/列表样式/角标/位置 一并写进新步骤并落库。
+      tabStepStyle.value = val.tabStep?.tabStepStyle || '1';
+      listStepStyle.value = val.listStep?.listStepStyle || '1';
+      badgeStyle.value = val.listStep?.badgeStyle || '1';
+      listPosition.value = val.listStep?.listPosition || 'top';
       statisticsFlag.value = val.statisticsFlag || false;
       tabStepIdList.value = val.tabStep?.tabStepIdList || [];
       listStepIdList.value = val.listStep?.listStepIdList || [];

@@ -101,7 +101,12 @@ watch(
 // 【对齐旧tr: handleHideAuthority - 关闭抽屉】
 function handleHideAuthority() {
   emit('update:visible', false);
-  emit('close', userList.value, deptList.value, roleList.value);
+  // 2026-10-16 审计 N11：原先 emit 了 3 个独立实参，但本文件的 emits 声明是单个数组，
+  // 消费方 kanban.vue 的 close(data) 也按 data[0]/data[1]/data[2] 取值，
+  // 于是 data 实际是 userList，被当成数组下标取出了 userList[0]/[1]/[2] 三个"用户"，
+  // 分别写进 userList / deptList / roleList —— 选一个人就把三类权限全写错，
+  // 只选部门/角色时 userList 为空还会把已选的用户清掉。统一按声明传单个数组。
+  emit('close', [userList.value, deptList.value, roleList.value]);
 }
 
 // ========== 人员操作 ==========

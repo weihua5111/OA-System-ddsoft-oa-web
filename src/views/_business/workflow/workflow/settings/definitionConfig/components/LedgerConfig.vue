@@ -36,6 +36,13 @@ const props = defineProps({
     type: String,
     required: true
   },
+  // 流程版本号
+  // 2026-10-16：台账配置后端已改为按 (flowId, procVersion) 定位，
+  // 必须随请求一起下发，否则跨版本读写会串到同一行。
+  procVersion: {
+    type: Number,
+    default: 0
+  },
   // 所有步骤列表（与dataOperation一致）
   stepList: {
     type: Array,
@@ -144,6 +151,19 @@ watch(
   }
 );
 
+/** 监听流程版本变化
+ * 2026-10-16：台账已按版本隔离，切换版本必须重新拉取，
+ * 否则界面上仍显示上一个版本的台账，用户会误以为配置没生效。
+ */
+watch(
+  () => props.procVersion,
+  val => {
+    if (val && props.procDefId && props.stepId) {
+      loadConfig();
+    }
+  }
+);
+
 // ==================== 方法 - 【对齐旧tr: 第330-842行】 ====================
 
 /**
@@ -182,7 +202,7 @@ async function loadConfig() {
 
   try {
     // 【对齐旧tr: getLedgerConfig(this.procDefId, this.stepId)】
-    const res = await getLedgerConfig(props.procDefId, props.stepId);
+    const res = await getLedgerConfig(props.procDefId, props.stepId, props.procVersion);
     if (res.success && res.data) {
       const config = res.data;
       configId.value = config.id;
@@ -612,7 +632,7 @@ async function refreshUrl() {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        const res = await refreshLedgerUrl(props.procDefId, props.stepId);
+        const res = await refreshLedgerUrl(props.procDefId, props.stepId, props.procVersion);
         if (res.success) {
           ledgerUrl.value = res.data;
           message.success('URL刷新成功');
@@ -650,6 +670,7 @@ async function saveConfig() {
       procId: props.procDefId,
       stepId: props.stepId,
       modelId: props.modelId,
+      procVersion: props.procVersion,
       pageSize: pageSize.value || 15,
       viewAllUsers: JSON.stringify(viewAllUsers.value),
       exportAllUsers: JSON.stringify(exportAllUsers.value),

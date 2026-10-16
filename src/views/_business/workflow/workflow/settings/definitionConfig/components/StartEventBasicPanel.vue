@@ -57,7 +57,13 @@ const props = withDefaults(defineProps<Props>(), {
       apiBody: ''
     }
   }),
-  definitionId: ''
+  definitionId: '',
+  /**
+   * 流程版本号
+   * 2026-10-16：定时提交配置已按 (definitionId, procVersion) 隔离，
+   * 必须随读写一起下发，否则跨版本读写会串到同一行。
+   */
+  procVersion: 0
 });
 
 // ==================== Emits 定义 ====================
@@ -322,6 +328,13 @@ async function handleSaveTimingSubmit() {
   if (!props.definitionId) {
     return;
   }
+  // 2026-10-16：定时提交已按版本隔离，procVersion 是后端 @NotNull 必填项，
+  // 缺失会被校验直接拦下。selectedVersion 为 0（版本列表未就绪）时兜底用 props.procVersion。
+  const procVersion = props.procVersion;
+  if (!procVersion || procVersion < 1) {
+    message.warning('流程版本号未就绪，定时提交配置未保存');
+    return;
+  }
 
   // 【20261013-chenweihua】同一时刻只允许一个保存请求在飞。
   // timingRules / stepDefaults 是 computed setter，用户连续增删规则时会连发多个请求，
@@ -334,6 +347,7 @@ async function handleSaveTimingSubmit() {
   const config = props.startEventConfig.timingSubmit;
   const request: TimingSubmitRuleRequest = {
     definitionId: props.definitionId,
+    procVersion,
     enabled: config.enabled ? 1 : 0,
     rules: config.rules || [],
     stepDefaults: config.stepDefaults || []
@@ -360,10 +374,15 @@ async function loadTimingSubmitRule() {
   if (!props.definitionId) {
     return;
   }
+  // 2026-10-16：按当前选中版本读取，避免读到别的版本的定时规则
+  const procVersion = props.procVersion;
+  if (!procVersion || procVersion < 1) {
+    return;
+  }
 
   loading.value = true;
   try {
-    const response = await fetchTimingSubmitRule(props.definitionId);
+    const response = await fetchTimingSubmitRule(props.definitionId, procVersion);
     if (response && response.id) {
       const enabled = response.enabled === 1 || response.enabled === true;
       emitUpdate({
@@ -392,6 +411,19 @@ watch(
     }
   },
   { immediate: true }
+);
+
+// 监听流程版本变化，重新加载
+// 2026-10-16：原先只监听 definitionId，而它在切换版本时不变，
+// 于是用户在 V1 看到的定时规则会一直留在界面上，切到 V2 后继续编辑，
+// 实际改写的是共享的那一行。现在版本一变就重新拉取当前版本的数据。
+watch(
+  () => props.procVersion,
+  newVal => {
+    if (newVal && props.definitionId) {
+      loadTimingSubmitRule();
+    }
+  }
 );
 
 // ==================== 条件提交 ====================

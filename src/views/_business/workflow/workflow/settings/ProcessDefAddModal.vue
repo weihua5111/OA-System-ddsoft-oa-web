@@ -49,12 +49,12 @@ import type { SelectOption, TreeSelectOption, UploadFileInfo } from 'naive-ui';
 import type { CommonType } from 'untyping';
 import {
   type FlowProcate,
+  type ModelBusinessFormPayload,
   fetchDeployModel,
   fetchProcates,
   fetchSaveModel,
   fetchUpdateModel
 } from '@/service/api/workflow';
-import { fetchSubclassListValue } from '@/service/api/freeflow';
 import { fetchGetDeptTree } from '@/service/api/system';
 // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：统一鉴权
 import { getAuthorization } from '@/service/request/shared';
@@ -90,7 +90,6 @@ interface FlowDefinitionData {
   cateId?: string;
   cateName?: string;
   dept?: string;
-  deptName?: string;
   introduce?: string;
   description?: string;
   cover?: string;
@@ -124,6 +123,59 @@ const pricingTimeOptions = [
   { label: '每年', value: '1' }
 ];
 
+/**
+ * 市场分类 / 行业 / 标签的候选项。
+ *
+ * 20261015-暂用静态默认值：原实现走字典接口 /admin/api/dict/getSubclassListValue
+ * （dictType = flow_market_classification / flow_application_industry / flow_types），
+ * 但 sys_dict_data 表里这三组字典一条数据都没有，接口恒返回空数组，
+ * 导致三个下拉框永远空白、fe_wf_model 的 market_group / industry / type 三列恒为 NULL。
+ * 在业务方给出正式的选项维护接口之前，先用下面这组静态默认值保证功能可用。
+ *
+ * 后续替换方式（只改这一处，其余代码无需改动）：
+ *   把下面三个常量换成「加载选项」的异步方法，在弹窗打开的 watch 里 await，
+ *   赋值给 marketClassOptions / industryOptions / tagOptions 三个 ref 即可，
+ *   结构与原先 loadSelectOptions() 调字典接口的写法完全一致。
+ *
+ * 注意：value 直接落库到 market_group / industry / type 三列，
+ * 一旦有业务数据写入，后续换接口时必须保持既有 value 不变，
+ * 否则已保存的数据在编辑框里会匹配不到对应选项而显示为空。
+ * 所以这里 value 与 label 取相同中文文本，不使用易变的枚举序号。
+ */
+const DEFAULT_MARKET_CLASS_OPTIONS: SelectOption[] = [
+  '行政管理',
+  '人事管理',
+  '财务管理',
+  '生产管理',
+  '采购管理',
+  '销售管理',
+  '客户管理',
+  '办公协同'
+].map(label => ({ label, value: label }));
+
+const DEFAULT_INDUSTRY_OPTIONS: SelectOption[] = [
+  '政府机构',
+  '互联网科技',
+  '制造业',
+  '批发零售',
+  '金融保险',
+  '医疗健康',
+  '教育培训',
+  '建筑地产',
+  '物流运输',
+  '餐饮服务'
+].map(label => ({ label, value: label }));
+
+const DEFAULT_TAG_OPTIONS: SelectOption[] = [
+  '常用流程',
+  '审批类',
+  '报表类',
+  '数据采集类',
+  '通知公告类',
+  '紧急流程',
+  '跨部门流程'
+].map(label => ({ label, value: label }));
+
 // ==================== 状态 ====================
 
 const message = useMessage();
@@ -136,7 +188,6 @@ const formData = reactive<FlowDefinitionData>({
   name: '',
   cateId: undefined,
   dept: '',
-  deptName: '',
   introduce: '',
   description: '',
   cover: '',
@@ -173,14 +224,18 @@ const categoryTreeData = ref<TreeSelectOption[]>([]);
 /** 分类树加载状态 */
 const categoryLoading = ref(false);
 
-/** 市场分类选项 */
-const marketClassOptions = ref<SelectOption[]>([]);
+/**
+ * 市场分类选项。
+ * 20261015：暂用静态默认值（见 DEFAULT_MARKET_CLASS_OPTIONS 注释），
+ * 后续接正式选项接口时改为在弹窗打开时加载并整体替换本 ref 的值。
+ */
+const marketClassOptions = ref<SelectOption[]>(DEFAULT_MARKET_CLASS_OPTIONS);
 
-/** 行业选项 */
-const industryOptions = ref<SelectOption[]>([]);
+/** 行业选项（同上，暂用静态默认值） */
+const industryOptions = ref<SelectOption[]>(DEFAULT_INDUSTRY_OPTIONS);
 
-/** 标签选项 */
-const tagOptions = ref<SelectOption[]>([]);
+/** 标签选项（同上，暂用静态默认值） */
+const tagOptions = ref<SelectOption[]>(DEFAULT_TAG_OPTIONS);
 
 /** 封面图上传列表 */
 const coverFileList = ref<UploadFileInfo[]>([]);
@@ -282,42 +337,6 @@ function convertToTreeSelect(data: FlowProcate[]): TreeSelectOption[] {
 }
 
 /**
- * 加载下拉选项
- */
-async function loadSelectOptions() {
-  try {
-    // 市场分类
-    const marketRes = await fetchSubclassListValue('flow_market_classification');
-    if (marketRes.data) {
-      marketClassOptions.value = marketRes.data.map(item => ({
-        label: item.label || item.name || String(item.value),
-        value: item.value
-      }));
-    }
-
-    // 行业
-    const industryRes = await fetchSubclassListValue('flow_application_industry');
-    if (industryRes.data) {
-      industryOptions.value = industryRes.data.map(item => ({
-        label: item.label || item.name || String(item.value),
-        value: item.value
-      }));
-    }
-
-    // 标签
-    const tagRes = await fetchSubclassListValue('flow_types');
-    if (tagRes.data) {
-      tagOptions.value = tagRes.data.map(item => ({
-        label: item.label || item.name || String(item.value),
-        value: item.value
-      }));
-    }
-  } catch {
-    message.error('加载选项失败');
-  }
-}
-
-/**
  * 加载部门树
  * 统一将部门 ID 转为字符串，与 selectedDepts 保持一致
  */
@@ -392,7 +411,6 @@ function initFormData() {
       // categoryId: 统一使用字符串，与后端和分类树选项保持一致
       cateId: props.data.categoryId ? String(props.data.categoryId) : '',
       dept: props.data.dept || '',
-      deptName: props.data.deptName || '',
       introduce: props.data.introduce || '',
       description: props.data.description || '',
       cover: props.data.cover || '',
@@ -509,7 +527,6 @@ function initFormData() {
       name: '',
       cateId: undefined,
       dept: '',
-      deptName: '',
       introduce: '',
       description: '',
       cover: '',
@@ -924,33 +941,17 @@ function handleClosePreview() {
 
 /**
  * 处理部门选择变化
+ *
+ * 20261015-精简：原先这里还会遍历部门树算出 formData.deptName，但
+ * deptName 既没有出现在模板里（弹窗不展示部门名，只展示部门树选择器），
+ * 也没有进入 submitData（后端只接收部门 ID）。
+ * 列表页的「管理部门」列由后端 ProcessDefinitionApplicationService.fillDeptFields
+ * 在读取时按 dept 反查 sys_dept 实时计算，所以前端这段是纯死代码，已删除。
  */
 function handleDeptChange(values: string[]) {
   // 去重并保持顺序
   const uniqueValues = [...new Set(values)];
   selectedDepts.value = uniqueValues;
-
-  // 获取选中部门的名称（去重）
-  const selectedNames: string[] = [];
-  const addedNames = new Set<string>();
-
-  function findDeptName(options: CommonType.Record<string, any>[], selectedIds: string[]) {
-    for (const dept of options) {
-      if (selectedIds.includes(String(dept.id))) {
-        const name = dept.label || dept.name || dept.deptName || '';
-        if (name && !addedNames.has(name)) {
-          addedNames.add(name);
-          selectedNames.push(name);
-        }
-      }
-      if (dept.children?.length) {
-        findDeptName(dept.children, selectedIds);
-      }
-    }
-  }
-
-  findDeptName(deptOptions.value, uniqueValues);
-  formData.deptName = selectedNames.join(',');
   formData.dept = uniqueValues.join(',');
 }
 
@@ -986,21 +987,27 @@ async function saveFormData() {
   // 同步 selectedDepts 到 formData.dept（管理部门），保存时去重
   formData.dept = [...new Set(selectedDepts.value)].join(',');
 
-  const submitData: any = {
-    modelName: formData.name,
-    categoryId: formData.cateId,
-    description: formData.description,
-    introduce: formData.introduce,
-    cover: formData.cover,
-    preview: formData.preview,
-    createImage: formData.createImage,
-    pricing: formData.pricing,
-    pricingTime: formData.pricingTime,
-    canTry: formData.canTry,
-    externalUse: formData.externalUse,
-    marketGroup: formData.marketGroup,
-    industry: formData.industry,
-    type: formData.type,
+  // 20261015-对齐后端 ModelBusinessFields 的全量提交语义。
+  // 两个归一化规则，缺一不可：
+  // 1) undefined 一律不能直接透传 —— JSON.stringify 会把这个 key 整个丢掉，
+  //    后端收到 null 后按「不更新」处理，用户清空定价/试用天数/分类标签后保存会保留旧值；
+  // 2) 可空业务字段（定价、试用天数、分类标签、分类）显式传 null，
+  //    让后端按全量覆盖语义写入空值。文本类字段传 ''，等价于清空。
+  const submitData: ModelBusinessFormPayload = {
+    modelName: formData.name ?? '',
+    categoryId: formData.cateId || null,
+    description: formData.description ?? '',
+    introduce: formData.introduce ?? '',
+    cover: formData.cover ?? '',
+    preview: formData.preview ?? '',
+    createImage: formData.createImage ?? '',
+    pricing: formData.pricing ?? null,
+    pricingTime: formData.pricingTime ?? '0',
+    canTry: formData.canTry ?? null,
+    externalUse: formData.externalUse ?? 0,
+    marketGroup: formData.marketGroup ?? null,
+    industry: formData.industry ?? null,
+    type: formData.type ?? null,
     shelvesMarket: formData.shelvesMarket,
     recommend: formData.recommend,
     boutique: formData.boutique,
@@ -1106,13 +1113,12 @@ watch(
   () => props.visible,
   async newVal => {
     if (newVal) {
-      // 并行加载所有下拉数据
+      // 并行加载下拉数据（市场分类/行业/标签为静态默认值，无需请求）
       await Promise.all([
         // 20260801-保留使用 /workflow/procate/tree（用户明确指示"流程分类不动"）
         fetchProcates().then(res => {
           if (res.data) categoryTreeData.value = convertToTreeSelect(res.data);
         }),
-        loadSelectOptions(),
         loadDeptTree()
       ]);
 

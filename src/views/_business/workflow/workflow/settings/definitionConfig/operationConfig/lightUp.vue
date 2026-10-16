@@ -483,21 +483,21 @@ function onClose() {
               class="specify-form-select"
               placeholder="选择步骤"
               :value="item.stepId"
-              :options="item.stepList.map(i => ({ label: i.label, value: i.key }))"
+              :options="(item.stepList || []).map(i => ({ label: i.label, value: i.key }))"
               @update:value="value => processStepChange(value, index)"
             />
             <NSelect
               class="specify-form-select"
               placeholder="选择表单"
               :value="item.formId"
-              :options="item.formList.map(i => ({ label: i.formName, value: i.formId }))"
+              :options="(item.formList || []).map(i => ({ label: i.formName, value: i.formId }))"
               @update:value="value => processFormChange(value, index)"
             />
             <NSelect
               class="specify-form-select"
               placeholder="选择组件"
               :value="item.formFieldId"
-              :options="item.fieldList.map(i => ({ label: i.fieldName, value: i.fieldId }))"
+              :options="(item.fieldList || []).map(i => ({ label: i.fieldName, value: i.fieldId }))"
               @update:value="value => processFormFieldChange(value, index)"
             />
             <NSelect

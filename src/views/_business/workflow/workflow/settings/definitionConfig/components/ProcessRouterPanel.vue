@@ -311,8 +311,10 @@ function normalizeResultFieldList() {
     ['resultTrue', 'resultFalse'].forEach(type => {
       const result = router[type];
       if (!result) return;
-      // 修复：空数组 [] 也要补齐默认对象（服务端可能返回 [] 而非 undefined）
-      if (!result.resultFieldList || result.resultFieldList.length === 0) {
+      // 2026-10-16 审计 N17：原判断是 `!list || list.length === 0` 一律补一条空行，
+      // 于是用户主动删光"字段赋值"行后，重新加载又长出一行空的，并被再次保存 ——
+      // 这一层永远清不掉。改为只在字段"缺失"时补默认行；空数组视作用户的显式清空。
+      if (!result.resultFieldList) {
         result.resultFieldList = [
           {
             formFieldId: '',
@@ -902,6 +904,16 @@ watch(
   () => props.routerConfig,
   newConfig => {
     console.log('[ProcessRouterPanel] routerConfig updated:', newConfig);
+    // 2026-10-16 审计 N10：本监听器此前只处理 processRouterInitConfig，从不回填 autoApproval，
+    // 导致"自动审批"开关/机器人名称/图标能设能存，重新打开却是默认关闭；
+    // 而 updateConfig() 每次都把 autoApproval 一并下发，于是编辑任意一条路由条件
+    // 就会用默认值把库里已保存的值覆盖掉。这里补齐回读。
+    if (newConfig?.autoApproval && typeof newConfig.autoApproval === 'object') {
+      autoApproval.value = {
+        ...autoApproval.value,
+        ...(newConfig.autoApproval as any)
+      };
+    }
     if (newConfig?.processRouterInitConfig && newConfig.processRouterInitConfig.length > 0) {
       // 服务端有数据：深克隆并归一化
       processRouterInitConfig.value = JSON.parse(JSON.stringify(newConfig.processRouterInitConfig));

@@ -84,8 +84,9 @@ const signOpinionMaskFlag = ref(props.signOpinionMaskFlag);
 // ==================== 方法 ====================
 
 function setSignOrder(value: string) {
-  signNoticeRule.value = 'all';
-  emit('update:signNoticeRule', 'all');
+  // 2026-10-16 审计 N18：原先这里会顺带 emit('update:signNoticeRule', 'all')，
+  // 用户只是改"签署顺序"，通知规则就被静默改成"全部"并一起落库 —— 典型的
+  // "父级开关连带覆盖同级值"。通知规则有独立的 setSignNoticeRule 入口，不在此处代改。
   emit('update:signOrder', value);
 }
 

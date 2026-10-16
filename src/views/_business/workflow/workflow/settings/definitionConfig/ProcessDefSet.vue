@@ -554,24 +554,25 @@ const startEventConfigs = ref<Record<string, StartEventConfig>>({});
 /** 开始事件配置映射（用于快速访问） */
 const startEventConfigMap = computed(() => startEventConfigs.value);
 
+/**
+ * 开始事件配置的出厂默认值
+ * 2026-10-16 审计 N9：原先这段字面量在 startEventConfig / safeStartEventConfig /
+ * loadStartEventConfig 三处各写一遍，新增回读时容易漏改导致默认值不一致，收敛成一个工厂函数。
+ */
+function createDefaultStartEventConfig(): StartEventConfig {
+  return {
+    timingSubmit: { enabled: false, rules: [], stepDefaults: [] },
+    conditionSubmit: { enabled: false, conditions: [], logicType: 'and' },
+    eventSubmit: { enabled: false, eventType: '', eventExpression: '' },
+    apiSubmit: { enabled: false, apiUrl: '', apiMethod: 'POST', apiHeaders: {}, apiBody: '' }
+  };
+}
+
 /** 当前开始事件配置（用于绑定到子组件） */
-const startEventConfig = ref<StartEventConfig>({
-  timingSubmit: { enabled: false, rules: [], stepDefaults: [] },
-  conditionSubmit: { enabled: false, conditions: [], logicType: 'and' },
-  eventSubmit: { enabled: false, eventType: '', eventExpression: '' },
-  apiSubmit: { enabled: false, apiUrl: '', apiMethod: 'POST', apiHeaders: {}, apiBody: '' }
-});
+const startEventConfig = ref<StartEventConfig>(createDefaultStartEventConfig());
 
 /** 带 fallback 的开始事件配置 */
-const safeStartEventConfig = computed(
-  () =>
-    startEventConfig.value || {
-      timingSubmit: { enabled: false, rules: [], stepDefaults: [] },
-      conditionSubmit: { enabled: false, conditions: [], logicType: 'and' },
-      eventSubmit: { enabled: false, eventType: '', eventExpression: '' },
-      apiSubmit: { enabled: false, apiUrl: '', apiMethod: 'POST', apiHeaders: {}, apiBody: '' }
-    }
-);
+const safeStartEventConfig = computed(() => startEventConfig.value || createDefaultStartEventConfig());
 
 /** 意见框配置 - 【对齐tr: opinionConfig相关字段】 */
 const opinionConfig = ref<OpinionConfig>({
@@ -1374,7 +1375,13 @@ function saveBasicOptions() {
       assignUser: assignUser.value,
       assignStepUserModel: assignStepUserModel.value,
       assignUserModel: assignUserModel.value,
-      weekDayExclude: weekDayExclude.value
+      weekDayExclude: weekDayExclude.value,
+      // 2026-10-16 审计 N3：自动@人员 / 超时反馈抄送人此前漏在这个整体替换的字面量里，
+      // 导致 handleAutoUserListUpdate / handleTimeOutFeedbackUserListUpdate 写进
+      // timeLimitConfigs 的用户选择被整体覆盖掉，handleSave 再读到 undefined → 下发 "[]"
+      // → COALESCE 把库里的值清空。这两个顶层 ref 由各 handler 与全部加载路径统一维护。
+      autoUserList: autoUserList.value,
+      timeOutFeedbackUserList: timeOutFeedbackUserList.value
     };
     publicAttAuthorities.value[stepKey] = JSON.parse(JSON.stringify(publicAtt.value));
     efficiencyConfigs.value[stepKey] = JSON.parse(JSON.stringify(stepOpinionEfficiency.value));
@@ -3558,12 +3565,7 @@ function loadStartEventConfig(stepKey: string) {
   // 从缓存中加载开始事件配置
   if (isReady) {
     if (!startEventConfigs.value[stepKey]) {
-      startEventConfigs.value[stepKey] = {
-        timingSubmit: { enabled: false, rules: [], stepDefaults: [] },
-        conditionSubmit: { enabled: false, conditions: [], logicType: 'and' },
-        eventSubmit: { enabled: false, eventType: '', eventExpression: '' },
-        apiSubmit: { enabled: false, apiUrl: '', apiMethod: 'POST', apiHeaders: {}, apiBody: '' }
-      };
+      startEventConfigs.value[stepKey] = createDefaultStartEventConfig();
     }
     // 同步到顶层 ref 供子组件使用
     startEventConfig.value = JSON.parse(JSON.stringify(startEventConfigs.value[stepKey]));
@@ -3986,14 +3988,16 @@ function applyTabDataToConfig(stepKey: string, tab: string, data: any) {
       break;
     }
     case 'form': {
-      // 【关键修复】必须用 `data.form.formList` 严格判断是否为有效表单配置，
-      // 不能用 `if (data.form)` —— 后端返回的 `{}` 也是 truthy，会覆盖缓存。
-      // 真实有效表单配置的特征：formList 存在且为数组（可能为空数组代表用户清空了）。
-      if (data.form && Array.isArray(data.form.formList)) {
-        formManagementConfigs.value[stepKey] = data.form;
+      // 2026-10-16 审计 N7：原判断 `Array.isArray(data.form.formList)`，
+      // 没绑表单、只配了公共模式/表格列/拼接步骤的对象会被整条丢弃。
+      // 仍要挡住后端返回的空对象 `{}`（那是"未配置"，不能覆盖已有缓存），
+      // 所以判据改为"是对象且至少有一个根字段"。
+      const f = data.form;
+      if (f && typeof f === 'object' && Object.keys(f).length > 0) {
+        formManagementConfigs.value[stepKey] = f;
         // 同步到 allFlowNodeData
         if (allFlowNodeData.value[stepKey]) {
-          allFlowNodeData.value[stepKey].form = data.form;
+          allFlowNodeData.value[stepKey].form = f;
         }
       }
       break;
@@ -4009,8 +4013,12 @@ function applyTabDataToConfig(stepKey: string, tab: string, data: any) {
       if (data.appendFunList) {
         appendFunConfigs.value[stepKey] = data.appendFunList;
       } else if (data.attachConfig) {
-        // 兼容：未拆分时回退到 attachConfig
-        appendFunConfigs.value[stepKey] = data.attachConfig;
+        // 2026-10-16 审计 N15：appendFunConfigs 期望的是 6 个数组槽位构成的对象
+        // （assignButton / stepRead / stepArrive / stepOut / stepTimeOut / stepFirstSubmitOpinion），
+        // 原实现把整个 attachConfig（含 attachStorageConfig）整个塞进来，形状不匹配；
+        // 面板找不到槽位会渲染 6 行默认空配置，下一次保存又把这份污染过的对象落库。
+        // 这里只取真实的 appendFunList 子对象，取不到就不写缓存（保持"未加载"语义）。
+        appendFunConfigs.value[stepKey] = data.attachConfig.appendFunList ?? {};
       }
       break;
     }
@@ -4066,6 +4074,13 @@ function applyTabDataToConfig(stepKey: string, tab: string, data: any) {
     case 'operationConfig': {
       if (data.flowSet) {
         flowSetConfigs.value[stepKey] = data.flowSet;
+        // 2026-10-16 审计 N13：本分支原先只写 flowSetConfigs，而 handleSave 读的是
+        // operationConfigs（ProcessDefSet.vue:5817）。批量加载正常时该分支不执行，
+        // 但一旦 batch-get 失败或该步骤不在返回项里，懒加载就会跑起来，
+        // operationConfigs 拿不到值 —— 要么发 undefined（侥幸安全），
+        // 要么被默认值 {} 接管并把库里已存的联动操作配置覆盖成 {}。
+        // 这里补写 save 真正读取的缓存。
+        operationConfigs.value[stepKey] = data.flowSet;
         if (allFlowNodeData.value[stepKey]) {
           allFlowNodeData.value[stepKey].operationSet = data.flowSet;
         }
@@ -5186,9 +5201,10 @@ function initStepTabCachesWithDefaults(stepKey: string) {
   }
 
   // 数据台账默认
-  if (!Object.hasOwn(ledgerConfigs.value, stepKey)) {
-    ledgerConfigs.value[stepKey] = {};
-  }
+  // 2026-10-16 审计 N14：台账已改由 fe_wf_ledger_config 按 (flow_id, proc_version) 独立存取，
+  // 步骤配置表里的 ledger_config 列没有运行时消费方。此处不再塞默认值 {}，
+  // 否则 getOrUndefined 恒为真，每次保存都会把该列覆写成 "{}"（空对象是 truthy）。
+  // 保持"键不存在"即可让后端 COALESCE 保留库中原值。
 
   // 联动操作默认
   if (!Object.hasOwn(operationConfigs.value, stepKey)) {
@@ -5218,9 +5234,11 @@ function initStepTabCachesWithDefaults(stepKey: string) {
     };
   }
 
-  // 拼接设置默认（必须为对象，不能为数组）
+  // 拼接设置默认。2026-10-16 审计 N2：原注释"必须为对象，不能为数组"是错的——
+  // splicing.vue 的 splicingSet 契约本身就是数组（items[] → splicingList[] → formList[]），
+  // 默认值必须是 [] 才能与真实结构一致，也才不会让 splicing.vue 的 length 判断走空分支。
   if (!Object.hasOwn(splicingConfigs.value, stepKey)) {
-    splicingConfigs.value[stepKey] = {};
+    splicingConfigs.value[stepKey] = [];
   }
 
   // 图标配置默认
@@ -5453,10 +5471,23 @@ async function handleReloadFormFields(formId: string, formVersion: string) {
 /** 打开表单选择器 */
 function handleOpenFormSelector(type: number) {}
 
-/** 设置字段属性链接 */
+/**
+ * 设置字段属性链接。
+ * <p>
+ * 2026-10-16：与 handleShowSpliceSet 同模式——空实现，子组件从未 emit setAttriLink，
+ * 运行时零影响。字段联动实际由 FormManagementPanel 内部的 attriLinkOk 就地处理，
+ * 不经过父组件。暂不清理。
+ */
 function handleSetAttriLink(fieldId: string, link: any) {}
 
-/** 显示拼接设置 */
+/**
+ * 显示拼接设置。
+ * <p>
+ * 2026-10-16：空实现，且子组件从未 emit 该事件——两端同时悬空，运行时零影响。
+ * 成因同 FormManagementPanel 里的 emit 声明：拼接弹窗早期由父组件打开，
+ * 后改由子组件自己持有 ref 直接打开，父级驱动作废但绑定未清理。
+ * 另 handleSetAttriLink 是同样的模式。属维护噪音，暂不清理。
+ */
 function handleShowSpliceSet() {}
 
 /** 更新表单管理配置 - 【新增】 */
@@ -5609,6 +5640,12 @@ async function handleSave() {
         opinionName: val(sb.opinionName ?? sb.customOpinionName),
         opinionTip: val(sb.opinionTip),
         opinionStyle: val(sb.opinionStyle),
+        // 评价名称 / 反馈文案 / 通知时间：BasicOptionsPanel 可编辑且后端 evaluate_name /
+        // feedback_copywriting / notice_time 三列已就绪，此前漏发导致填了保存不上（2026-10-16 审计 N1）。
+        // noticeTime 是 INTEGER 列，UI 侧是字符串，空串按"未设置"处理以免用 0 覆盖库中原值。
+        evaluateName: val(sb.evaluateName),
+        feedbackCopywriting: val(sb.feedbackCopywriting),
+        noticeTime: sb.noticeTime === '' || sb.noticeTime == null ? undefined : num(sb.noticeTime),
 
         // ====== Tab 1 - 基本选项（Integer 0/1，未设置 → undefined）======
         firstStep: undefined, // 前端不感知此字段，统一由后端默认值兜底
@@ -5753,11 +5790,19 @@ async function handleSave() {
         })(),
 
         // ====== Tab 4 - 表单 ======
-        defaultForm: formManagementConfigs.value[stepKey]?.formList?.[0]?.formCode || undefined,
-        defaultVersion: formManagementConfigs.value[stepKey]?.formList?.[0]?.version || undefined,
+        // 2026-10-16 audit N6: FormListItem's real fields are formId / formVersion
+        // (FormManagementPanel.vue:95-97). The old read of formCode / version appeared
+        // nowhere else in definitionConfig, so it was always undefined and the
+        // default_form / default_version columns were never written.
+        defaultForm: formManagementConfigs.value[stepKey]?.formList?.[0]?.formId || undefined,
+        defaultVersion: formManagementConfigs.value[stepKey]?.formList?.[0]?.formVersion || undefined,
         formConfig: (() => {
           const fm = formManagementConfigs.value[stepKey];
-          if (fm && Array.isArray((fm as any).formList) && (fm as any).formList.length > 0) {
+          // 2026-10-16 审计 N7：原实现要求 formList.length > 0 才序列化，
+          // 于是"只配了公共模式 / 表格列 / 拼接步骤、没绑表单"的步骤保存等于空操作。
+          // 改为只要对象上有任意一个 FullFormConfig 根字段就整体序列化，
+          // 深度嵌套（formList[].fields[].dataStorage[].fieldColumns[] 等）随对象一并落库。
+          if (fm && typeof fm === 'object' && Object.keys(fm as any).length > 0) {
             return JSON.stringify(fm);
           }
           return undefined;
@@ -5824,11 +5869,26 @@ async function handleSave() {
         })(),
 
         // ====== Tab 13 - 拼接设置（JSON）======
+        // 2026-10-16 审计 N2：原实现 `if (Array.isArray(v)) return JSON.stringify({})`
+        // 会把 splicingSet 的数组整条改写成 {}，而 splicing.vue 的契约本身就是数组，
+        // 结果是"items[] → splicingList[] → formList[]/formFieldList[]"四层配置每次保存全丢。
+        // 这里只保留"未加载则 undefined"的安全语义（让后端 COALESCE 保留库中原值），不再做形状改写。
         splicingConfig: (() => {
           const v = getOrUndefined(splicingConfigs.value, stepKey);
-          if (v === undefined) return undefined;
-          if (Array.isArray(v)) return JSON.stringify({});
-          return JSON.stringify(v);
+          return v === undefined ? undefined : JSON.stringify(v);
+        })(),
+
+        // ====== 开始事件配置（JSON，conditionSubmit / eventSubmit / apiSubmit）======
+        // 2026-10-16 审计 N9：这三项此前只存在内存里，saveSteps 没有任何对应 key，
+        // 点"保存配置"后必然丢失，重新打开回到默认值。timingSubmit 走独立的
+        // /workflow/timing-submit-rule 接口（已改为按版本存取），不在此处下发。
+        startEventConfig: (() => {
+          if (!hasKey(startEventConfigs.value, stepKey)) return undefined;
+          const v = getOrUndefined(startEventConfigs.value, stepKey);
+          if (!v) return undefined;
+          // 只保留由本批量接口托管的三兄弟，timingSubmit 剔除以免与独立接口双写打架
+          const { timingSubmit: _timingSubmit, ...rest } = v as any;
+          return Object.keys(rest).length > 0 ? JSON.stringify(rest) : undefined;
         })()
       };
     });
@@ -5946,9 +6006,10 @@ async function handleSave() {
       opinionConfigs.value[stepId] = {
         customOpinionName: s.opinionName || '',
         opinionTip: s.opinionTip || '请输入审批意见',
-        evaluateName: '',
-        feedbackCopywriting: '',
-        noticeTime: '',
+        // 2026-10-16 审计 N1：回写刚保存的值，避免保存后 Tab 立刻把已填内容清空。
+        evaluateName: s.evaluateName ?? '',
+        feedbackCopywriting: s.feedbackCopywriting ?? '',
+        noticeTime: s.noticeTime ?? '',
         noticeExpression: safeParse(s.noticeExpression) ?? '',
         timeOutNoticeExpression: safeParse(s.timeoutNoticeExpression) ?? '',
         autoUserList: safeParseArr(s.autoUserList),
@@ -6024,7 +6085,20 @@ async function handleSave() {
       if (s.userConfig) stepUserConfigs.value[stepId] = safeParse(s.userConfig) ?? {};
       if (s.formConfig) {
         const fc = safeParse(s.formConfig);
-        if (fc?.formList?.length > 0) formManagementConfigs.value[stepId] = fc;
+        // 2026-10-16 审计 N7：不再要求 formList 非空，否则公共模式/表格列/拼接等
+        // 非 formList 的根字段保存后会被立刻从内存里丢掉（库里写进去了，界面却回到空）。
+        if (fc && typeof fc === 'object') formManagementConfigs.value[stepId] = fc;
+      }
+      if (s.startEventConfig) {
+        // 2026-10-16 审计 N9：保存成功后回写，保留已有 timingSubmit（独立接口维护），只覆盖三兄弟
+        const sec = safeParse(s.startEventConfig);
+        if (sec && typeof sec === 'object') {
+          startEventConfigs.value[stepId] = {
+            ...createDefaultStartEventConfig(),
+            ...(startEventConfigs.value[stepId] || {}),
+            ...(sec as any)
+          };
+        }
       }
       if (s.automationConfig) routerConfigs.value[stepId] = safeParse(s.automationConfig) ?? [];
       if (s.attachConfig) {
@@ -6373,14 +6447,22 @@ async function loadConfig() {
               };
 
               // ====== Tab 1 - 意见框 ======
-              const ocHasData = item.opinionName != null || item.opinionTip != null || item.opinionStyle != null;
+              const ocHasData =
+                item.opinionName != null ||
+                item.opinionTip != null ||
+                item.opinionStyle != null ||
+                item.evaluateName != null ||
+                item.feedbackCopywriting != null ||
+                item.noticeTime != null;
               if (ocHasData) {
                 opinionConfigs.value[stepId] = {
                   customOpinionName: item.opinionName || '',
                   opinionTip: item.opinionTip || '请输入审批意见',
-                  evaluateName: '',
-                  feedbackCopywriting: '',
-                  noticeTime: '',
+                  // 2026-10-16 审计 N1：此前硬编码为 ''，后端已存的值到不了 UI；
+                  // 改为回读 evaluate_name / feedback_copywriting / notice_time 三列。
+                  evaluateName: item.evaluateName ?? '',
+                  feedbackCopywriting: item.feedbackCopywriting ?? '',
+                  noticeTime: item.noticeTime ?? '',
                   noticeExpression:
                     typeof item.noticeExpression === 'string'
                       ? item.noticeExpression
@@ -6532,10 +6614,29 @@ async function loadConfig() {
               // ====== Tab 4 - 表单管理 ======
               if (item.formConfig) {
                 const fc = asJson(item.formConfig);
+                // 2026-10-16 审计 N7：原实现要求 formList 是非空数组才接收整个对象，
+                // 只要没绑表单，publicMode / spliceStepList / tableConfig 等全部被丢弃。
+                // 改为对象即接收（formList 缺失时由面板默认值兜底）。
                 if (fc && typeof fc === 'object') {
-                  const formList = (fc as any).formList ?? (fc as any).forms;
-                  if (Array.isArray(formList) && formList.length > 0) {
-                    formManagementConfigs.value[stepId] = fc;
+                  formManagementConfigs.value[stepId] = fc as any;
+                }
+              }
+
+              // ====== 开始事件配置（conditionSubmit / eventSubmit / apiSubmit）======
+              // 2026-10-16 审计 N9：新增回读，合并进已有的 startEventConfigs 缓存；
+              // timingSubmit 仍由独立的 timing-submit-rule 接口负责，此处不覆盖。
+              if (item.startEventConfig) {
+                const sec = asJson(item.startEventConfig);
+                if (sec && typeof sec === 'object') {
+                  startEventConfigs.value[stepId] = {
+                    ...createDefaultStartEventConfig(),
+                    ...(startEventConfigs.value[stepId] || {}),
+                    ...(sec as any)
+                  };
+                  if (allFlowNodeData.value[stepId]) {
+                    allFlowNodeData.value[stepId].startEventConfig = JSON.parse(
+                      JSON.stringify(startEventConfigs.value[stepId])
+                    );
                   }
                 }
               }
@@ -6551,7 +6652,9 @@ async function loadConfig() {
                 const atc = asJson(item.attachConfig);
                 if (atc) {
                   // 拆 appendFunList 与 attachStorageConfig
-                  appendFunConfigs.value[stepId] = (atc as any).appendFunList ?? atc;
+                  // 2026-10-16 审计 N15：`?? atc` 的兜底会把整个 attachConfig 写进
+                  // appendFunConfigs 槽位，形状污染后被面板当默认值渲染再回存。改为只取子对象。
+                  appendFunConfigs.value[stepId] = (atc as any).appendFunList ?? {};
                   if ((atc as any).attachStorageConfig) {
                     attachStorageConfigs.value[stepId] = (atc as any).attachStorageConfig;
                   }
@@ -6600,7 +6703,10 @@ async function loadConfig() {
               // ====== Tab 13 - 拼接设置 ======
               if (item.splicingConfig) {
                 const sp = asJson(item.splicingConfig);
-                if (sp && typeof sp === 'object' && !Array.isArray(sp)) {
+                // 2026-10-16 审计 N2：拼接设置的真实结构就是数组（splicingSet），
+                // 原 `!Array.isArray(sp)` 守卫会把数组整条丢弃，导致每次加载 Tab 都是空的。
+                // 改为数组与对象都接受。
+                if (sp && typeof sp === 'object') {
                   splicingConfigs.value[stepId] = sp;
                 }
               }
@@ -7614,6 +7720,7 @@ watch(
                 <StartEventBasicPanel
                   :start-event-config="startEventConfig"
                   :definition-id="modelId"
+                  :proc-version="selectedVersion || procVersion"
                   @update:start-event-config="handleStartEventConfigUpdate"
                 />
               </NTabPane>
@@ -7894,6 +8001,7 @@ watch(
                   :proc-def-id="procId"
                   :step-id="activeStepKey"
                   :model-id="modelId"
+                  :proc-version="selectedVersion || procVersion"
                   :step-list="steps"
                   :all-flow-node-data="allFlowNodeData"
                 />

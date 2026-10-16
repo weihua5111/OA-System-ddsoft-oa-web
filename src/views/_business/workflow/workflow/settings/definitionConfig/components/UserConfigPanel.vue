@@ -713,7 +713,9 @@ const positionOptions = computed(() => positionList.value.map(p => ({ label: p.l
  */
 function fromBackendUserItem(backendItem: any, userGroupKey: string, userListKey: string): any {
   if (!backendItem) return null;
-  const result: any = { deptType: backendItem.deptType };
+  // 2026-10-16 审计 N4：与 toBackendUserItem 对称，先整体保留后端对象，
+  // 否则即便库里存了 conditionUserList，回显时也会被这里重建掉而永远不显示。
+  const result: any = { ...backendItem };
 
   // 20260805-P0-fix (#22)：userGroup 字段优先用后端当前字段名（userGroup），
   // 缺省时回退到 sponsorUserGroup / participantUserGroup / copyUserGroup 等历史字段。
@@ -785,7 +787,12 @@ function fromBackendUserItem(backendItem: any, userGroupKey: string, userListKey
  */
 function toBackendUserItem(frontendItem: any, userGroupKey: string, userListKey: string): any {
   if (!frontendItem) return null;
-  const result: any = { deptType: frontendItem.deptType };
+  // 2026-10-16 审计 N4：原实现从零重建 {deptType, userGroup, userList} 三个 key，
+  // 把 conditionUserList（条件用户 → 条件行 → 表单/字段/SQL/接口/数据库连接，最深 5 层）
+  // 整棵子树连同 userType、formId、formFieldList 等一并丢弃：子级能配置、能保存成功，
+  // 但重新打开后条件区全空、来源选择器回退默认。
+  // 改为先展开前端对象整体保留，再覆盖下面需要改名的 userGroup / userList。
+  const result: any = { ...frontendItem };
   // userGroup 字段
   if (userGroupKey === 'sponsorUserGroup') result.userGroup = frontendItem.sponsorUserGroup;
   else if (userGroupKey === 'partnerUserGroup') result.userGroup = frontendItem.partnerUserGroup;
