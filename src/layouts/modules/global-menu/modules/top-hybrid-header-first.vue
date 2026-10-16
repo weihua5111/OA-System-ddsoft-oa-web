@@ -6,9 +6,10 @@ import type { RouteKey } from '@elegant-router/types';
 import { GLOBAL_HEADER_MENU_ID, GLOBAL_SIDER_MENU_ID } from '@/constants/app';
 import { useAppStore } from '@/store/modules/app';
 import { useThemeStore } from '@/store/modules/theme';
-import { useRouteStore } from '@/store/modules/route';
-import { useRouterPush } from '@/hooks/common/router';
 import { useMenu, useMixMenuContext } from '../context';
+// 20261016-chenweihua：侧栏二级菜单与展开路径统一走 useDefaultMenu 的生效菜单树，
+// 保证该布局与其余五种布局加载的是同一份默认菜单
+import { useDefaultMenu } from '../composables/use-default-menu';
 
 defineOptions({
   name: 'TopHybridHeaderFirst'
@@ -17,8 +18,7 @@ defineOptions({
 const route = useRoute();
 const appStore = useAppStore();
 const themeStore = useThemeStore();
-const routeStore = useRouteStore();
-const { routerPushByKeyWithMetaQuery } = useRouterPush();
+const { handleMenuSelect, getSelectedMenuKeyPath } = useDefaultMenu();
 const {
   firstLevelMenus,
   secondLevelMenus,
@@ -46,7 +46,7 @@ function updateExpandedKeys() {
     expandedKeys.value = [];
     return;
   }
-  expandedKeys.value = routeStore.getSelectedMenuKeyPath(selectedKey.value);
+  expandedKeys.value = getSelectedMenuKeyPath(selectedKey.value);
 }
 
 watch(
@@ -80,7 +80,7 @@ watch(
         :collapsed-icon-size="22"
         :options="secondLevelMenus"
         :indent="18"
-        @update:value="routerPushByKeyWithMetaQuery"
+        @update:value="handleMenuSelect"
       />
     </SimpleScrollbar>
   </Teleport>

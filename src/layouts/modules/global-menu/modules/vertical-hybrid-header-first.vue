@@ -7,10 +7,10 @@ import { useBoolean } from '@sa/hooks';
 import { GLOBAL_HEADER_MENU_ID, GLOBAL_SIDER_MENU_ID } from '@/constants/app';
 import { useAppStore } from '@/store/modules/app';
 import { useThemeStore } from '@/store/modules/theme';
-import { useRouteStore } from '@/store/modules/route';
-import { useRouterPush } from '@/hooks/common/router';
 import { $t } from '@/locales';
 import { useMenu, useMixMenuContext } from '../context';
+// 20261016-chenweihua：与其余布局共用 useDefaultMenu 的生效菜单树（数据源 + 点击分发 + 展开路径）
+import { useDefaultMenu } from '../composables/use-default-menu';
 import FirstLevelMenu from '../components/first-level-menu.vue';
 import GlobalLogo from '../../global-logo/index.vue';
 
@@ -21,8 +21,7 @@ defineOptions({
 const route = useRoute();
 const appStore = useAppStore();
 const themeStore = useThemeStore();
-const routeStore = useRouteStore();
-const { routerPushByKeyWithMetaQuery } = useRouterPush();
+const { handleMenuSelect, getSelectedMenuKeyPath } = useDefaultMenu();
 const { bool: drawerVisible, setBool: setDrawerVisible } = useBoolean();
 const {
   firstLevelMenus,
@@ -97,7 +96,7 @@ function updateExpandedKeys() {
     expandedKeys.value = [];
     return;
   }
-  expandedKeys.value = routeStore.getSelectedMenuKeyPath(selectedKey.value);
+  expandedKeys.value = getSelectedMenuKeyPath(selectedKey.value);
 }
 
 watch(
@@ -168,7 +167,7 @@ watch(
               :options="childLevelMenus"
               :inverted="inverted"
               :indent="18"
-              @update:value="routerPushByKeyWithMetaQuery"
+              @update:value="handleMenuSelect"
             />
           </SimpleScrollbar>
         </DarkModeContainer>

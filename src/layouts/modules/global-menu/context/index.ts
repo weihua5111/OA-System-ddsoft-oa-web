@@ -2,23 +2,27 @@ import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useContext } from '@sa/hooks';
 import type { RouteKey } from '@elegant-router/types';
-import { useRouteStore } from '@/store/modules/route';
 import { useThemeStore } from '@/store/modules/theme';
-import { useRouterPush } from '@/hooks/common/router';
+import { getSelectedMenuKeyPathByKey } from '@/store/modules/route/shared';
+import { useDefaultMenu } from '../composables/use-default-menu';
 
 export const [provideMixMenuContext, useMixMenuContext] = useContext('MixMenu', useMixMenu);
 
 function useMixMenu() {
   const route = useRoute();
-  const routeStore = useRouteStore();
   const themeStore = useThemeStore();
   const { selectedKey } = useMenu();
-  const { routerPushByKeyWithMetaQuery } = useRouterPush();
+  /**
+   * 20261016-chenweihua：混合布局的一/二级切分、点击跳转全部改为基于「生效菜单树」。
+   * 改造前这里读 routeStore.menus（权限路由派生），而 vertical 布局读默认菜单，
+   * 于是主题面板一切换布局就换一套菜单。现在六种布局共用 useDefaultMenu 的同一份数据。
+   */
+  const { menuOptions, handleMenuSelect } = useDefaultMenu();
 
-  const allMenus = computed<App.Global.Menu[]>(() => routeStore.menus);
+  const allMenus = computed<App.Global.Menu[]>(() => menuOptions.value);
 
   const firstLevelMenus = computed<App.Global.Menu[]>(() =>
-    routeStore.menus.map(menu => {
+    allMenus.value.map(menu => {
       const { children: _, ...rest } = menu;
 
       return rest;
@@ -86,7 +90,8 @@ function useMixMenu() {
     setActiveFirstLevelMenuKey(key);
 
     if (!isActiveFirstLevelMenuHasChildren.value) {
-      routerPushByKeyWithMetaQuery(key);
+      // 统一点击分发：默认菜单项按后台「打开方式」跳转/新窗口，静态菜单仍按路由名导航
+      handleMenuSelect(key);
     }
   }
 
@@ -105,6 +110,15 @@ function useMixMenu() {
       setActiveSecondLevelMenuKey('');
       return;
     }
+
+    // 优先在生效菜单树上求 key 路径取第二级：默认菜单的 key 由后台配置（routeName/菜单ID），
+    // 不满足下面 elegant-router 的 `a_b_c` 命名约定，只有 split 兜底才会命中静态路由菜单
+    const [, secondLevelKey] = getSelectedMenuKeyPathByKey(selectedKey.value, allMenus.value);
+    if (secondLevelKey) {
+      setActiveSecondLevelMenuKey(secondLevelKey);
+      return;
+    }
+
     const keys = selectedKey.value.split('_');
 
     if (keys.length < 2) {
@@ -133,7 +147,7 @@ function useMixMenu() {
     setActiveSecondLevelMenuKey(key);
 
     if (!isActiveSecondLevelMenuHasChildren.value) {
-      routerPushByKeyWithMetaQuery(key);
+      handleMenuSelect(key);
     }
   }
 

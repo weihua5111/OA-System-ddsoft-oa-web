@@ -7,10 +7,11 @@ import type { RouteKey } from '@elegant-router/types';
 import { GLOBAL_SIDER_MENU_ID } from '@/constants/app';
 import { useAppStore } from '@/store/modules/app';
 import { useThemeStore } from '@/store/modules/theme';
-import { useRouteStore } from '@/store/modules/route';
-import { useRouterPush } from '@/hooks/common/router';
 import { $t } from '@/locales';
 import { useMenu, useMixMenuContext } from '../context';
+// 20261016-chenweihua：菜单数据源/点击分发/展开路径统一走 useDefaultMenu，
+// 保证「vertical-mix」与「vertical」等其余五种布局看到的是同一份默认菜单。
+import { useDefaultMenu } from '../composables/use-default-menu';
 import FirstLevelMenu from '../components/first-level-menu.vue';
 import GlobalLogo from '../../global-logo/index.vue';
 
@@ -21,8 +22,7 @@ defineOptions({
 const route = useRoute();
 const appStore = useAppStore();
 const themeStore = useThemeStore();
-const routeStore = useRouteStore();
-const { routerPushByKeyWithMetaQuery } = useRouterPush();
+const { handleMenuSelect, getSelectedMenuKeyPath } = useDefaultMenu();
 const { bool: drawerVisible, setBool: setDrawerVisible } = useBoolean();
 const {
   firstLevelMenus,
@@ -63,7 +63,7 @@ function updateExpandedKeys() {
     expandedKeys.value = [];
     return;
   }
-  expandedKeys.value = routeStore.getSelectedMenuKeyPath(selectedKey.value);
+  expandedKeys.value = getSelectedMenuKeyPath(selectedKey.value);
 }
 
 watch(
@@ -122,7 +122,7 @@ watch(
               :options="secondLevelMenus"
               :inverted="inverted"
               :indent="18"
-              @update:value="routerPushByKeyWithMetaQuery"
+              @update:value="handleMenuSelect"
             />
           </SimpleScrollbar>
         </DarkModeContainer>

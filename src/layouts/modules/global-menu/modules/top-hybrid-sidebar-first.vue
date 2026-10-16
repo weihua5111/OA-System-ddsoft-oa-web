@@ -3,9 +3,11 @@ import type { RouteKey } from '@elegant-router/types';
 import { GLOBAL_HEADER_MENU_ID, GLOBAL_SIDER_MENU_ID } from '@/constants/app';
 import { useAppStore } from '@/store/modules/app';
 import { useThemeStore } from '@/store/modules/theme';
-import { useRouterPush } from '@/hooks/common/router';
-import FirstLevelMenu from '../components/first-level-menu.vue';
 import { useMenu, useMixMenuContext } from '../context';
+// 20261016-chenweihua：顶部横向菜单原按路由名直接跳转，这里换成统一点击分发，
+// 使默认菜单的「打开方式」（新窗口/弹框等）在混合布局下同样生效；数据源与侧栏一级菜单同源。
+import { useDefaultMenu } from '../composables/use-default-menu';
+import FirstLevelMenu from '../components/first-level-menu.vue';
 
 defineOptions({
   name: 'TopHybridSidebarFirst'
@@ -13,7 +15,7 @@ defineOptions({
 
 const appStore = useAppStore();
 const themeStore = useThemeStore();
-const { routerPushByKeyWithMetaQuery } = useRouterPush();
+const { handleMenuSelect } = useDefaultMenu();
 const {
   firstLevelMenus,
   secondLevelMenus,
@@ -43,7 +45,7 @@ function handleSelectMenu(key: RouteKey) {
       :options="secondLevelMenus"
       :indent="18"
       responsive
-      @update:value="routerPushByKeyWithMetaQuery"
+      @update:value="handleMenuSelect"
     />
   </Teleport>
   <Teleport :to="`#${GLOBAL_SIDER_MENU_ID}`">
