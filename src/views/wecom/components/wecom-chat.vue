@@ -44,7 +44,16 @@ const emit = defineEmits<{
 /* ────────── 共享 Store 接入 ────────── */
 const im = useWecomIm();
 const { isOffline } = useImNetworkStatus();
-const wsConnected = computed(() => im.store.websockState === true);
+/**
+ * 20261016-修复「消息收取中…」常驻：
+ * 原来是 `websockState === true`，把三态压成了两态 —— websockState 初始为 null（尚未收到
+ * 任何连接状态广播），`null === true` 得到 false，于是 OfflineBanner 里那条
+ * 「wsConnected 为 null 视为未初始化、不显示」的逃生口永远进不去，
+ * 页面刚挂载、连接状态还没广播到就先判成「已断开」并常驻提示。
+ *
+ * 这里原样透传三态：null=未初始化（不提示）、true=已连通、false=确实断开。
+ */
+const wsConnected = computed(() => im.store.websockState);
 
 /* ────────── 本地 UI 状态 ────────── */
 const keyword = ref('');

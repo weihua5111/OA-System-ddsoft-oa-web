@@ -54,6 +54,7 @@ import { openImChatPage } from '@/views/_business/im/im/utils/im-open-chat';
 import { dispatchRealtimePayload, isHeartbeatMessage } from '@/views/_business/im/im/utils/im-realtime-ingest';
 import {
   getImTabLeadershipStats,
+  hasLiveLeader,
   isImForceSelfConnect,
   isImTabLeader,
   isImTabLeadershipStarted,
@@ -897,13 +898,30 @@ export function ensureImTabLeadership() {
         imWsWarn('[IM WS] 降为 Follower，但 imForceSelfConnect=1，保持本 Tab 连接');
         return;
       }
-      imWsLog('[IM WS] 本 Tab 降为 Follower，释放实时连接');
+      imWsLog('[IM WS] 本 Tab 降为 Follower，释放实时连接，改由 Leader 转发');
       disconnect();
+      // 20261016-修复「消息收取中…」在 Follower 标签页常驻：
+      // Follower 不自建连接，但它会通过 BroadcastChannel 收到 Leader 转发的实时消息，
+      // 对用户而言实时通道是「通的」。此前这里什么都不广播，websockState 停在初始 null，
+      // 页面按「已断开」渲染提示条。现在如实上报为已连通。
+      // （注意：只广播连接状态，不调 handleConnectionOpen —— 那个函数会启动心跳、
+      //  补拉离线消息、登记设备，Follower 没有自己的通道，调了等于凭空造状态。）
+      notifyConnectionChange(true);
     },
     onRelayMessage: payload => {
       handleMessage(payload);
     }
   });
+
+  // Follower 状态下监测 Leader 存活：Leader 标签页被关闭/崩溃后，本 Tab 会被选举成新
+  // Leader 并自行建连；在这之前的空窗期实时通道确实不通，必须把状态回落成「断开」，
+  // 否则提示条会一直显示已连通。定时器句柄无需保留（模块生命周期内一直有效）。
+  setInterval(() => {
+    if (isConnected) return;
+    if (isImTabLeadershipStarted() && !isImTabLeader() && !hasLiveLeader()) {
+      notifyConnectionChange(false);
+    }
+  }, 2000);
 }
 
 /** Follower 调试/测试用：手动注入一条实时消息 */

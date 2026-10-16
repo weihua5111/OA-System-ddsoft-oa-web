@@ -166,12 +166,13 @@ export function useWecomIm() {
     store.setWebsockState(connected);
   }
 
-  /** 建立 WebSocket 连接（需要先有 userId） */
+  /** 建立 WebSocket 连接 */
   function connectWs() {
-    if (!currentUser.value.id) {
-      console.warn('[useWecomIm] userId 为空，跳过 WS 连接');
-      return;
-    }
+    // 20261016-移除 `if (!currentUser.value.id) return;` 门禁。
+    // 本连接层取用户身份走的是 utils/auth 的 getImSessionUserId()（读 localStorage sso_user），
+    // 与这里的 currentUser（来自 /fe/im/session/userInfo 的展示资料）**毫无关系**。
+    // 保留该判断等于让「附属的展示资料接口」去否决「实时通道能否建立」：
+    // 该接口一旦慢、失败或字段不符，实时连接就永久不建立，且异常只落在 console 里。
     addConnectionListener(onWsStateChange);
     // 多 Tab：确保选举后再 connect（Follower 会被守卫跳过）
     ensureImTabLeadership();
@@ -202,10 +203,18 @@ export function useWecomIm() {
       const { request } = await import('@/service/request');
       const res: any = await request.get('/fe/im/session/userInfo');
       const data = res?.data || res;
-      if (data && data.id) {
+      // 20261016-修复：后端 ImSessionApplicationServiceImpl#getIMUserInfo 返回的字段是
+      // **userId**（见该方法 userInfo.put("userId", row.get("user_id"))），原代码读的是
+      // data.id → 恒为 undefined → currentUser.value.id 恒为空串 → initialize() 里的
+      // `if (currentUser.value.id)` 与 connectWs() 内的同名判断双双短路，
+      // **/wecom 页面 100% 不会调用 connect()**，降级链一次都进不去，
+      // websockState 永远停在 null —— 正是「消息收取中…」常驻的直接原因。
+      // 这里兼容后端真实字段 userId，并保留 id/user_id 兜底。
+      const userId = data?.userId ?? data?.id ?? data?.user_id;
+      if (userId) {
         currentUser.value = {
-          id: String(data.id),
-          name: data.username || data.nickName || data.name || '',
+          id: String(userId),
+          name: data.userName || data.username || data.nickName || data.name || '',
           avatar: data.avatar || data.photo || '',
           avatarColor: 'rgb(var(--primary-color))'
         };
@@ -266,13 +275,18 @@ export function useWecomIm() {
       const appRes: any = await getImAppList();
       store.setImAppList(appRes?.data || appRes || []);
 
-      // 7. 建立 WebSocket 连接
-      if (currentUser.value.id) {
-        connectWs();
-      }
+      // 20261016-建连从 try 尾部移到 finally：
+      // 上面 0~6 步全是串行 await，且共用一个 try。原先第 7 步 connectWs() 排在最后，
+      // 任何一步抛错（群聊列表 / 部门树 / IM 应用等接口任一失败）都会跳到 catch，
+      // 导致实时通道**永远不建立**，而异常只打在 console.error 里、用户毫无感知 ——
+      // 表现就是 /wecom 顶部「消息收取中…」常驻、消息收不到。
+      // 建连是页面的必备能力，不能被附属数据加载的失败牵连，故放 finally 保证必达。
     } catch (e) {
       console.error('[useWecomIm] 初始化失败:', e);
     } finally {
+      // 7. 建立 WebSocket 连接（无论上面是否出错都要执行）
+      // 同理不再判断 currentUser.value.id —— 建连身份取自 sso_user，与该资料无关。
+      connectWs();
       loading.value = false;
     }
   }

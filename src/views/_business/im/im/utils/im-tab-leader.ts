@@ -134,7 +134,20 @@ function becomeLeader() {
 }
 
 function becomeFollower() {
-  if (!isLeader) return;
+  // 20261016-修复：原先这里有 `if (!isLeader) return;`，而新标签页首次选举时 isLeader 本来
+  // 就是 false，于是 becomeFollower() 直接空转 —— onBecomeFollower 永远不会被调用，
+  // 「本 Tab 降为 Follower、释放实时连接」这条路径等于没接上。
+  // 降级本身必须幂等（避免反复广播），但不能因为「本来就不是 Leader」而跳过通知，
+  // 否则上层无从得知本 Tab 已被降级。
+  if (!isLeader) {
+    if (lastRole === 'follower') return; // 已处于 Follower，幂等返回
+    becomeFollowerCount += 1;
+    lastRoleChangeAt = Date.now();
+    lastRole = 'follower';
+    leaderLog('becomeFollower', { selfId: selfId(), count: becomeFollowerCount, from: 'initial' });
+    handlers?.onBecomeFollower();
+    return;
+  }
   isLeader = false;
   becomeFollowerCount += 1;
   lastRoleChangeAt = Date.now();
@@ -267,6 +280,16 @@ export function stopImTabLeadership() {
 
 export function isImTabLeader(): boolean {
   return isLeader;
+}
+
+/**
+ * 本 Tab 是否处于 Follower 且 Leader 心跳仍在有效期内。
+ *
+ * 用于让 Follower 标签页如实上报「实时通道可用」：Follower 虽不自建 WS，
+ * 但会经 BroadcastChannel 收到 Leader 转发的实时消息，对用户而言就是「已连上」。
+ */
+export function hasLiveLeader(): boolean {
+  return started && !isLeader && leaderAlive(readLeader());
 }
 
 export function isImTabLeadershipStarted(): boolean {
