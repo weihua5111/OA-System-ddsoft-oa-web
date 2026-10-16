@@ -453,9 +453,11 @@ const gridProps = computed(() => ({
 }
 
 /* 行分隔线：该库自定义主题只画列竖线（cellVerticalBorder 已设为 transparent），
-   这里补成 naive 风格的“仅行底线、无竖线”。 */
+   这里补成 naive 风格的“仅行底线、无竖线”。
+   行间线比常规 --line-color 再淡一半（color-mix 掺 50% 透明），明暗主题都自动适配，
+   让斑马纹成为主要的行区分手段，分隔线只做轻微收边。 */
 .dept-revo-wrap :deep(revogr-data .rgCell) {
-  box-shadow: 0 -1px 0 0 var(--line-color) inset !important;
+  box-shadow: 0 -1px 0 0 color-mix(in srgb, var(--line-color) 50%, transparent) inset !important;
   line-height: 36px;
 }
 
