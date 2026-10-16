@@ -449,6 +449,16 @@ export default defineConfig(configEnv => {
     preview: {
       port: 9725
     },
+    // 20261016-安全修复：worker 产物的调试输出清理。
+    // 背景：Vite 7 多环境架构下，`new Worker(new URL(...))` 的 worker 产物走
+    //   独立的 worker.plugins 管道（默认 () => []），主 plugins 数组里的
+    //   dropDebugOutputPlugin 不参与 worker 打包——pptx.worker / pdf /
+    //   office 等 worker chunk 的 console.log 会原样进入产物。
+    // 这里把同一插件显式注入 worker 管道；插件为幂等纯变换（无变化即返回
+    //   null），对 worker 的 iife 输出格式无影响。
+    worker: {
+      plugins: () => [dropDebugOutputPlugin()]
+    },
     build: {
       reportCompressedSize: false,
       // 20240429-大组件优化：增加 chunk 大小警告阈值，支持大型组件
