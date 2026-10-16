@@ -38,8 +38,8 @@ export interface FlowDefinition {
   createTime?: string;
   /** 更新时间 */
   updateTime?: string;
-  /** 是否外部使用 */
-  externalUse?: boolean;
+  /** 外部使用: 0-否, 1-是（后端 fe_wf_model.external_use 是 int，此前误声明为 boolean） */
+  externalUse?: number;
   /** 是否删除 */
   isDeleted?: boolean;
   /** 图标 */
@@ -62,6 +62,108 @@ export interface FlowDefinition {
   formId?: string;
   /** 表单版本 */
   frmVer?: string;
+
+  // ============================================================
+  // 新建/编辑业务弹窗的业务表单字段
+  // ------------------------------------------------------------
+  // 与后端 org.flowengine.workflow.application.workflow.dto.ModelBusinessFields 一一对应。
+  // 之前这些字段完全没声明，只靠 ProcessDefAddModal 里的 `submitData: any` 绕过类型检查，
+  // 字段名写错或漏传都不会报错。补齐后，任何字段级改动都会被 vue-tsc 拦下。
+  // ============================================================
+
+  /** 业务名称（提交时用 modelName，后端 ModelCreateDTO 兼容 name 别名） */
+  modelName?: string;
+  /** 业务简介 */
+  introduce?: string;
+  /** 封面图（相对路径） */
+  cover?: string;
+  /** 预览图（相对路径，逗号分隔） */
+  preview?: string;
+  /** 图标（相对路径） */
+  createImage?: string;
+  /** 定价（元） */
+  pricing?: number;
+  /** 定价时间: '0'-永久, '1'-每年 */
+  pricingTime?: string;
+  /** 试用天数 */
+  canTry?: number;
+  /** 市场分类（字典 flow_market_classification） */
+  marketGroup?: string;
+  /** 行业（字典 flow_application_industry） */
+  industry?: string;
+  /** 标签（字典 flow_types） */
+  type?: string;
+  /** 上架市场: '0'-否, '1'-是 */
+  shelvesMarket?: string;
+  /** 小编推荐: '0'-否, '1'-是 */
+  recommend?: string;
+  /** 精品表单: '0'-否, '1'-是 */
+  boutique?: string;
+  /** 行业精选: '0'-否, '1'-是（前端表单内部叫 selected，提交时为 selectedMark） */
+  selectedMark?: string;
+  /** 使用最多: '0'-否, '1'-是 */
+  useMost?: string;
+  /** 最新上架: '0'-否, '1'-是 */
+  justIn?: string;
+  /** 管理部门（部门ID，逗号分隔多选） */
+  dept?: string;
+  /** 创建人ID */
+  createBy?: string | number;
+}
+
+/**
+ * 新建/编辑业务弹窗的提交载荷。
+ *
+ * 与后端 {@code ModelBusinessFields} 一一对应（后端是全量提交语义）。
+ * 两个关键约束：
+ * 1. 所有字段都必须出现在载荷里，不允许缺省；
+ * 2. 可空字段必须显式传 {@code null}，**不能传 undefined** ——
+ *    undefined 会被 JSON.stringify 直接丢掉这个 key，后端收到 null 后
+ *    按「不更新」处理，用户清空定价/试用天数/分类标签后保存会保留旧值。
+ */
+export interface ModelBusinessFormPayload {
+  /** 业务名称 */
+  modelName: string;
+  /** 业务分类ID */
+  categoryId: string | null;
+  /** 业务描述（富文本） */
+  description: string;
+  /** 业务简介 */
+  introduce: string;
+  /** 封面图（相对路径） */
+  cover: string;
+  /** 预览图（相对路径，逗号分隔） */
+  preview: string;
+  /** 图标（相对路径） */
+  createImage: string;
+  /** 定价（元），为空表示免费 */
+  pricing: number | null;
+  /** 定价时间: '0'-永久, '1'-每年 */
+  pricingTime: string;
+  /** 试用天数，为空表示不限 */
+  canTry: number | null;
+  /** 外部使用: 0-否, 1-是 */
+  externalUse: number;
+  /** 市场分类 */
+  marketGroup: string | null;
+  /** 行业 */
+  industry: string | null;
+  /** 标签 */
+  type: string | null;
+  /** 上架市场: '0'-否, '1'-是 */
+  shelvesMarket: string;
+  /** 小编推荐: '0'-否, '1'-是 */
+  recommend: string;
+  /** 精品表单: '0'-否, '1'-是 */
+  boutique: string;
+  /** 行业精选: '0'-否, '1'-是 */
+  selectedMark: string;
+  /** 使用最多: '0'-否, '1'-是 */
+  useMost: string;
+  /** 最新上架: '0'-否, '1'-是 */
+  justIn: string;
+  /** 管理部门（部门ID，逗号分隔） */
+  dept: string;
 }
 
 /** 流程定义查询参数 */
@@ -1980,8 +2082,8 @@ export interface FlowDefinitionDetail {
   createTime?: string;
   /** 更新时间 */
   updateTime?: string;
-  /** 是否外部使用 */
-  externalUse?: boolean;
+  /** 外部使用: 0-否, 1-是（后端 fe_wf_model.external_use 是 int，此前误声明为 boolean） */
+  externalUse?: number;
   /** 是否删除 */
   isDeleted?: boolean;
   /** 图标 */

@@ -64,11 +64,12 @@ import type {
   TableDataRow,
   PhysicalTableOverviewRow,
   MigrationStatus,
-  MigrateResp
+  MigrateResp,
+  ModelBusinessFormPayload
 } from './types';
 
 // Re-export types for convenience
-export type { FlowDefinitionDetail };
+export type { FlowDefinitionDetail, ModelBusinessFormPayload };
 
 // ============================================================
 // 流程分类 API
@@ -416,8 +417,12 @@ export function fetchSaveStepSetting(data: StepSettingDTO) {
   });
 }
 
-/** 保存流程模型 */
-export function fetchSaveModel(data: Partial<FlowDefinition>) {
+/** 保存流程模型
+ *
+ * 20261015-类型加固：业务弹窗传 ModelBusinessFormPayload（全量、可空字段显式 null），
+ * 引导等旧调用方传 Partial<FlowDefinition>，两者都收，避免再退回 any。
+ */
+export function fetchSaveModel(data: ModelBusinessFormPayload | Partial<FlowDefinition>) {
   return request<string | number>({
     url: '/workflow/model/create',
     method: 'post',
@@ -425,8 +430,13 @@ export function fetchSaveModel(data: Partial<FlowDefinition>) {
   });
 }
 
-/** 更新流程模型 */
-export function fetchUpdateModel(id: string | number, data: Partial<FlowDefinition>) {
+/** 更新流程模型
+ *
+ * 20261015-语义说明：后端 ModelApplicationService.updateModel 对业务表单字段是
+ * 「全量覆盖」，null 会真的写库（支持清空）；modelEditorJson/formJson/formType
+ * 仍是「传了才改」，避免业务弹窗把 BPMN XML 冲掉。
+ */
+export function fetchUpdateModel(id: string | number, data: ModelBusinessFormPayload | Partial<FlowDefinition>) {
   return request<void>({
     url: `/workflow/model/update/${id}`,
     method: 'put',

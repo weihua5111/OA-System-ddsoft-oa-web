@@ -102,17 +102,22 @@ export function getFormFields(formId: string | number): Promise<any> {
  * 获取台账配置（旧版兼容 - 对齐trunk: /flowhost/model/ledger/config）
  * @param procId 流程定义ID
  * @param stepId 步骤ID
+ * @param procVersion 流程版本号（必填 >= 1）
+ *  2026-10-16：后端已把台账定位键改为 (flow_id, proc_version)，
+ *  不传 procVersion 会直接抛业务异常，避免静默读到别的版本。
  */
-export function getLedgerConfig(procId: string, stepId: string): Promise<any> {
+export function getLedgerConfig(procId: string, stepId: string, procVersion: number): Promise<any> {
   return request({
     url: '/flowhost/model/ledger/config',
     method: 'get',
-    params: { procId, stepId }
+    params: { procId, stepId, procVersion }
   });
 }
 
 /**
  * 保存台账配置（旧版兼容 - 对齐trunk: /flowhost/model/ledger/config/save）
+ * data 中需带 procVersion；后端按 (flowId, procVersion) 自行定位行，
+ * 不再信任前端回传的 configId。
  */
 export function saveLedgerConfig(data: any): Promise<any> {
   return request({
@@ -124,13 +129,11 @@ export function saveLedgerConfig(data: any): Promise<any> {
 
 /**
  * 刷新台账URL（旧版兼容 - 对齐trunk: /flowhost/model/ledger/config/refreshUrl）
- * @param procId 流程定义ID
- * @param stepId 步骤ID
  */
-export function refreshLedgerUrl(procId: string, stepId: string): Promise<any> {
+export function refreshLedgerUrl(procId: string, stepId: string, procVersion: number): Promise<any> {
   return request({
     url: '/flowhost/model/ledger/config/refreshUrl',
     method: 'post',
-    data: { procId, stepId }
+    data: { procId, stepId, procVersion }
   });
 }

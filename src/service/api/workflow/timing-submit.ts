@@ -35,6 +35,12 @@ export interface StepDefault {
 /** 定时提交规则配置请求 */
 export interface TimingSubmitRuleRequest {
   definitionId: string;
+  /**
+   * 流程版本号（必填，>= 1）
+   * 2026-10-16：后端已把定时提交定位键改为 (definition_id, proc_version)，
+   * 不传会被 @NotNull 校验拦下。
+   */
+  procVersion: number;
   enabled: number | boolean;
   rules: TimingRule[];
   stepDefaults: StepDefault[];
@@ -44,6 +50,7 @@ export interface TimingSubmitRuleRequest {
 export interface TimingSubmitRuleResponse {
   id?: string;
   definitionId?: string;
+  procVersion?: number;
   enabled?: number | boolean;
   rules?: TimingRule[];
   stepDefaults?: StepDefault[];
@@ -60,12 +67,14 @@ export interface TimingSubmitRuleResponse {
 /**
  * 获取定时提交规则配置
  * @param definitionId 流程定义ID
+ * @param procVersion 流程版本号（>= 1）
  * @returns 定时提交规则配置
  */
-export function fetchTimingSubmitRule(definitionId: string) {
+export function fetchTimingSubmitRule(definitionId: string, procVersion: number) {
   return request<TimingSubmitRuleResponse>({
     url: `/workflow/timing-submit-rule/${definitionId}`,
-    method: 'get'
+    method: 'get',
+    params: { procVersion }
   }).then(res => res?.data ?? null);
 }
 
