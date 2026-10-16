@@ -366,13 +366,21 @@ const themeDefinitions = computed(() => [
     colorScheme: themeStore.darkMode ? 'dark' : 'light',
     defaultRowSize: ROW_HEIGHT,
     tokens: {
-      background: 'transparent',
+      // 网格根底=卡片面（浅色白/暗色深灰）：之前是 transparent 会透出页面灰底，
+      // 数据行少于视口高度时下方空区也保持与卡片一致的干净底色
+      background: 'var(--surface-bg-color)',
       text: 'var(--text-1)',
-      headerBg: 'var(--fill-2)',
+      // 表头与参考稿一致：纯底（surface）+ 深色粗字，不再用灰色 fill-2 填充
+      headerBg: 'var(--surface-bg-color)',
       headerColor: 'var(--text-1)',
       headerBorder: 'var(--line-color)',
       cellBorder: 'var(--line-color)',
       cellVerticalBorder: 'transparent',
+      // “行全灰”根因：readonly 网格下每个 .rgCell 都带 disabled 类，
+      // 库规则 `.rgCell.disabled{background-color:var(--rg-theme-cell-disabled-bg)}`
+      // 默认 rgba(0,0,0,.07) 半透明灰，叠在白卡片上整表发灰——这里抹平为透明，
+      // 斑马纹/hover 改由下方 scoped 样式基于主题变量实现（行底本身全透明）。
+      cellDisabledBg: 'transparent',
       rowHover: 'var(--hover-bg-color)',
       fontFamily: 'inherit',
       fontSize: '14px',
@@ -449,6 +457,20 @@ const gridProps = computed(() => ({
 .dept-revo-wrap :deep(revogr-data .rgCell) {
   box-shadow: 0 -1px 0 0 var(--line-color) inset !important;
   line-height: 36px;
+}
+
+/*
+ * 斑马纹 + 行 hover（对齐参考稿：白底、偶数行极淡灰、hover 加深一档）：
+ * 单元格底色已被 token cellDisabledBg 抹平为透明，因此条纹只需画在行容器上；
+ * 每个列视口（revogr-viewport-scroll）内的行索引一致，nth-child(2n) 天然跨视口对齐；
+ * hover 用半透明 --hover-bg-color 叠加，无论落在白行还是条纹行上观感一致。
+ */
+.dept-revo-wrap :deep(revogr-data .rgRow:nth-child(2n)) {
+  background-color: var(--fill-2);
+}
+
+.dept-revo-wrap :deep(revogr-data .rgRow:hover) {
+  background-color: var(--hover-bg-color);
 }
 
 /* 表头底边线（同上原因需要 !important） */
