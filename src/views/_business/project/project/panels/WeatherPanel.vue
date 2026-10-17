@@ -152,6 +152,11 @@ async function loadWeather() {
     }
 
     // 密钥改由环境变量注入，不再硬编码进源码与版本库
+    //
+    // ⚠️ 生产部署前必读（详见 docs/安全部署指南.md 第 3 节）
+    // VITE_ 前缀变量会被 Vite 内联进构建产物，**公网可读取**：这一步只解决了
+    // 「密钥不进版本库」，并没有解决「密钥对公网可见」。生产环境应改由后端代理
+    // 天气接口（密钥只存服务端，并可加缓存与配额），前端不再接触这两个值。
     const appid = import.meta.env.VITE_WEATHER_APPID;
     const appsecret = import.meta.env.VITE_WEATHER_APPSECRET;
     if (!appid || !appsecret) {

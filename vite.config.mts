@@ -272,7 +272,16 @@ export default defineConfig(configEnv => {
       BUILD_TIME: JSON.stringify(buildTime)
     },
     server: {
-      host: '0.0.0.0',
+      // 20261017 安全加固：默认只监听回环地址，开发实例不再对整网段开放。
+      //
+      // 原先固定 0.0.0.0，办公网/咖啡厅网络下同网段任何人都能打开你的开发实例，
+      // 而它常持有真实登录态，且代理（含 /ws-redis 的 Redis Web CLI）无任何鉴权 ——
+      // 等于把后端与 Redis 的操作入口暴露给同网段的陌生人。
+      //
+      // 需要真机/局域网联调时显式开启，用完记得关掉：
+      //   .env.local 里写 VITE_DEV_HOST=0.0.0.0 后重启 dev server
+      // 开着时请配合防火墙白名单，不要长期对整网段开放。
+      host: viteEnv.VITE_DEV_HOST || '127.0.0.1',
       port: 9527,
       // 20261006-chenweihua：端口被占用时直接失败，不静默递增到 9528。
       // 静默递增有两个害处：一是浏览器 Origin 变成新端口，而后端 CORS 白名单按 9527 配，

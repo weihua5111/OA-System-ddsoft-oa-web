@@ -140,7 +140,7 @@
     "@vueuse/shared": "^14.2.1",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
-    "axios": "^1.7.2",
+    "axios": "^1.20.0",
     "beautify-qrcode": "^1.0.3",
     "bpmn-js": "^17.0.0",
     "bpmn-js-properties-panel": "^5.3.0",
@@ -152,7 +152,7 @@
     "core-js": "^3.37.1",
     "crypto-js": "^4.2.0",
     "dayjs": "1.11.19",
-    "defu": "6.1.4",
+    "defu": "^6.1.7",
     "delaunator": "^5.0.1",
     "dexie": "^3.2.7",
     "docx": "^8.5.0",
@@ -174,7 +174,7 @@
     "json5": "2.2.3",
     "jspdf": "^2.5.2",
     "jspdf-autotable": "^5.0.7",
-    "lodash-es": "^4.17.21",
+    "lodash-es": "^4.18.1",
     "mousetrap": "^1.6.5",
     "mqtt": "5.3.5",
     "naive-ui": "^2.45.3",
@@ -300,8 +300,10 @@
   },
   "pnpm": {
     "overrides": {
-      "@smallwei/avue>axios": "^1.18.1",
-      "dompurify": "^3.4.17"
+      "@smallwei/avue>axios": "^1.20.0",
+      "dompurify": "^3.4.17",
+      "ip-address": "^10.7.4",
+      "prosemirror-view": "^1.42.6"
     }
   },
   "website": "https://github.com/llm52283/oa-pc"

@@ -116,11 +116,30 @@ declare namespace Env {
     /** The launch editor */
     readonly VITE_DEVTOOLS_LAUNCH_EDITOR?: import('vite-plugin-vue-devtools').VitePluginVueDevToolsOptions['launchEditor'];
     readonly VITE_APP_CLIENT_ID?: string;
+    /**
+     * 「记住我」场景下加密本地凭据的 AES 密钥
+     *
+     * ⚠️ 生产部署前必读（详见 docs/安全部署指南.md 第 4 节）
+     * 该值会被 Vite 内联进产物，公开的密钥加密本地保存的登录凭据只能防肉眼查看，
+     * 防不了任何有产物访问权的人。生产请注入独立的强密钥并评估「记住我」是否必要
+     * （长期凭据落盘本身就是风险，建议依赖 HttpOnly refresh cookie 的静默换发）。
+     */
     readonly VITE_REMEMBER_ME_AES_KEY?: string;
+    /** 是否开启接口加解密（生产开启前必须先完成密钥轮换，详见部署指南第 2 节） */
     readonly VITE_APP_ENCRYPT?: CommonType.YesOrNo;
     readonly VITE_HEADER_FLAG?: string;
+    /**
+     * RSA 公钥：VITE_ 变量会被内联进产物，公钥本身可公开，无需保密
+     * @see docs/安全部署指南.md 第 2 节
+     */
     readonly VITE_APP_RSA_PUBLIC_KEY?: string;
+    /**
+     * RSA 私钥：⚠️ 会被 Vite 内联进产物，等同于公开发布。生产必须整对轮换或
+     * 改为「后端独持私钥」的架构，详见 docs/安全部署指南.md 第 2 节
+     */
     readonly VITE_APP_RSA_PRIVATE_KEY?: string;
+    /** 设计器模板/剪贴板数据对称密钥，未配置时沿用内置值（向后兼容） */
+    readonly VITE_DESIGN_CRYPTO_KEY?: string;
     readonly VITE_APP_WEBSOCKET: CommonType.YesOrNo;
     readonly VITE_APP_SSE: CommonType.YesOrNo;
     /** WebSocket 服务地址（用于前端 WebSocket 连接） */
@@ -156,6 +175,15 @@ declare namespace Env {
     readonly VITE_WEATHER_APPID?: string;
     /** 天气服务密钥，留空则天气面板不发起请求 */
     readonly VITE_WEATHER_APPSECRET?: string;
+    /**
+     * dev server 监听地址，默认 `127.0.0.1`（只有本机能访问）。
+     *
+     * ⚠️ 设为 `0.0.0.0` 会让开发实例对整网段开放：它常持有真实登录态，
+     * 且代理（含 /ws-redis 的 Redis Web CLI）无鉴权，等同于把后端操作入口
+     * 暴露给同网段的任何人。仅在真机/局域网联调时临时开启，用完恢复。
+     * @see docs/安全部署指南.md 第 8.4 节
+     */
+    readonly VITE_DEV_HOST?: string;
   }
 }
 

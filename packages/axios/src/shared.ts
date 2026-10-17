@@ -32,7 +32,10 @@ export async function transformResponse(response: AxiosResponse) {
   const responseType: ResponseType = (response.config?.responseType as ResponseType) || 'json';
   if (responseType === 'json') return;
 
-  const contentType = response.headers['content-type'] || '';
+  // 20261017：axios 1.20.0 起 AxiosHeaders 的索引类型收窄为
+  // `string | number | boolean | string[] | AxiosHeaders`，直接用会报 TS2339（无 .includes）。
+  // 这里显式转字符串，语义不变（原本也只可能是字符串或 undefined）。
+  const contentType = String(response.headers['content-type'] || '');
   const isJson = contentType.includes('application/json');
   // 【诊断日志】打印关键字段，定位 blob 变 R 对象的环节
   console.log(

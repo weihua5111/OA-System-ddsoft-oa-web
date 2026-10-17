@@ -1,5 +1,6 @@
 import { defineConfig } from '@soybeanjs/eslint-config';
 import pluginAuthPerms from './eslint/plugin-auth-perms.mjs';
+import pluginVHtmlSanitize from './eslint/plugin-v-html-sanitize.mjs';
 
 export default defineConfig(
   { vue: true, unocss: true },
@@ -93,6 +94,19 @@ export default defineConfig(
       ],
       // 模板里的 v-auth="'a:b:c'"：内置 no-restricted-syntax 访问不到模板节点，用本地插件
       'auth-perms/no-literal-perm-in-v-auth': 'error'
+    }
+  },
+  {
+    // === v-html 消毒门禁（见 docs/20261016-前端安全审计报告.md 问题 2 / 3）===
+    // 富文本输出是本项目的头号 XSS 汇点。2026-10-16 已把汇点统一收敛到
+    // sanitizeRichTextHtml，这里用门禁维持收敛结果：新增的裸 v-html 直接报错。
+    // 与内置的 vue/no-v-html 不同，本规则只拦「未消毒」的写法，已包消毒器的放行。
+    files: ['src/**/*.vue'],
+    plugins: {
+      'v-html-sanitize': pluginVHtmlSanitize
+    },
+    rules: {
+      'v-html-sanitize/require-sanitized-v-html': 'error'
     }
   }
 );

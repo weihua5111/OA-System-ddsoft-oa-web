@@ -2909,12 +2909,16 @@ export default defineComponent({
               </template>
             </ViewForm>
           </template>
+          <!-- 两处预览 code 的 safePreviewCode() 内部已过 sanitizeRichTextHtml。
+               用块级 disable 是因为 v-html 紧贴 `><code` 写在同一行，next-line 指令够不到。 -->
+          <!-- eslint-disable vue/no-v-html, v-html-sanitize/require-sanitized-v-html -->
           <pre
             v-else-if="previewStatus === 'component'"
             ref="previewCode"
             class="_fd-preview-code"
           ><code v-html="safePreviewCode(preview.component)"></code></pre>
           <pre v-else ref="previewCode" class="_fd-preview-code"><code v-html="safePreviewCode(preview.html)"></code></pre>
+          <!-- eslint-enable vue/no-v-html, v-html-sanitize/require-sanitized-v-html -->
         </ElDialog>
       </ElContainer>
     </ElMain>

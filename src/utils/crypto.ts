@@ -54,6 +54,17 @@ export const decryptBase64 = (str: string) => {
 /**
  * 使用密钥对数据进行加密
  *
+ * ⚠️ 生产部署前必读（详见 docs/安全部署指南.md 第 2 节）
+ *
+ * 当前使用 **AES-ECB**：无 IV、相同明文块恒定出相同密文块，不具备语义安全
+ * （攻击者可从密文中看出「哪两段明文相同」，在结构化 JSON 请求体上有可利用的模式）。
+ * 之所以保留 ECB，是因为它必须与后端 RuoYi `CryptoFilter` 的解密格式逐字节对齐，
+ * **单方面改成 GCM/CBC 会导致后端解不开**。
+ *
+ * 生产建议：随「接口加密架构决策」一并处理 —— 要么后端同步改为 GCM（需双方同时
+ * 发版并约定 IV 传递方式），要么按部署指南退役整条前端加解密链路、传输安全交给
+ * TLS。在改完之前，`VITE_APP_ENCRYPT` 保持 N 是更稳妥的选择。
+ *
  * @param message
  * @param aesKey
  * @returns {string}

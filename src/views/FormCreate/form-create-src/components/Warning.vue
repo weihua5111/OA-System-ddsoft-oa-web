@@ -23,6 +23,7 @@ export default defineComponent({
 <template>
   <ElTooltip effect="dark" placement="top-start" popper-class="_fd-warning-pop">
     <template #content>
+      <!-- eslint-disable-next-line v-html-sanitize/require-sanitized-v-html -- safeTooltip 为 computed，内部已消毒 -->
       <span v-html="safeTooltip"></span>
     </template>
     <template v-if="$slots.default">

@@ -255,6 +255,7 @@ export default {
 </script>
 
 <template>
+  <!-- eslint-disable-next-line v-html-sanitize/require-sanitized-v-html -- renderedMarkdown 内部已 sanitizeRichTextHtml -->
   <div class="_fd-markdown-renderer" v-html="renderedMarkdown"></div>
 </template>
 

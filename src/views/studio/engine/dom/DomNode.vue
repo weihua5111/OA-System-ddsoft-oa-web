@@ -3136,7 +3136,7 @@ function onListSubEnter(index: number) {
           </div>
         </template>
       </div>
-      <!-- eslint-disable-next-line vue/no-v-html -- richTextHtml() 先经 sanitizeRichTextHtml 消毒（见 1572 行注释） -->
+      <!-- eslint-disable-next-line vue/no-v-html, v-html-sanitize/require-sanitized-v-html -- richTextHtml() 先经 sanitizeRichTextHtml 消毒（见 1572 行注释） -->
       <div v-else-if="node.type === 'richText'" class="studio-node__richtext" v-html="richTextHtml()" />
       <div
         v-else-if="node.type === 'switch' && !readonly"

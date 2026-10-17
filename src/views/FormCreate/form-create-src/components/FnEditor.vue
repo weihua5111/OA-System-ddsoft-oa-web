@@ -239,6 +239,7 @@ export default defineComponent({
                   </span>
                 </template>
                 <template v-if="item.info">
+                  <!-- eslint-disable-next-line v-html-sanitize/require-sanitized-v-html -- safeHtml 内部已消毒 -->
                   <div class="_fd-fn-info" v-html="safeHtml(item.info || '')"></div>
                 </template>
                 <template v-if="item.columns">

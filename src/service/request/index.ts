@@ -277,6 +277,11 @@ export const request = createFlatRequest(
       }
       // when the backend response code is "0000"(default), it means the request is success
       // to change this logic by yourself, you can modify the `VITE_SERVICE_SUCCESS_CODE` in `.env` file
+      // ⚠️ 生产部署前必读（详见 docs/安全部署指南.md 第 2 节）
+      // 响应解密用的是「浏览器持有的 RSA 私钥」（utils/jsencrypt 的 decrypt），
+      // 该私钥随构建产物分发，攻击者同样可以完成这一步 —— 本分支只防被动抓包的
+      // 明文读取，不防主动攻击。**生产开启 VITE_APP_ENCRYPT=Y 前必须先完成密钥轮换
+      // 或改为「后端独持私钥 + 请求单向加密」的架构**，否则等于用一把公开的锁。
       if (import.meta.env.VITE_APP_ENCRYPT === 'Y' && response.headers[encryptHeader]) {
         const keyStr = response.headers[encryptHeader];
         const data = String(response.data);
@@ -557,6 +562,19 @@ function handleRepeatSubmit(config: InternalAxiosRequestConfig) {
   }
 }
 
+/**
+ * 请求体加密：AES 会话密钥经 RSA 公钥加密后放入 header
+ *
+ * ⚠️ 生产部署前必读（详见 docs/安全部署指南.md 第 2 节）
+ *
+ * 请求方向的加密是有效的（攻击者没有私钥，改不了请求体——但注意他本来就可以自己
+ * 发请求，**加密不提供鉴权**）；问题在**响应方向**：decrypt 用的私钥在产物里，
+ * 任何人都能解密响应。因此整条链路的安全强度取决于响应侧，而响应侧已经失守。
+ *
+ * 生产建议：先按部署指南完成密钥轮换或架构修正，再开启 VITE_APP_ENCRYPT=Y；
+ * 在此之前保持 N，让传输安全完全交给 TLS。另注意 encryptWithAes 用的是 ECB 模式
+ * （见 utils/crypto.ts 说明），改 GCM 需后端同步改解密格式。
+ */
 function handleEncrypt(config: InternalAxiosRequestConfig) {
   // 是否需要加密（axios 可能把自己定义层序列化化为字符串，故同时兼容 boolean / 'true'）
   const raw = config.headers?.isEncrypt as boolean | string | undefined;

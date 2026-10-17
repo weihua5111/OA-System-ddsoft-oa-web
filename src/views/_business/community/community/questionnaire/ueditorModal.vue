@@ -9,6 +9,7 @@ import { ref, watch } from 'vue';
 import { NButton, NModal, NUpload, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
 import { uploadFile } from '@/service/api/system/oss';
+import { getAuthorization } from '@/service/request/shared';
 
 const props = withDefaults(defineProps<Props>(), {
   show: false,
@@ -57,7 +58,7 @@ const isEditable = ref(true);
  * 文件上传配置
  */
 const uploadHeaders = {
-  Authorization: `Bearer ${localStorage.getItem('token') || ''}`
+  Authorization: getAuthorization() || ''
 };
 
 /**
@@ -294,9 +295,11 @@ function getPlainText(): string {
       </div>
 
       <!-- 编辑器内容区 -->
-      <!-- eslint-disable-next-line vue/no-v-html -- 20261016：contenteditable 编辑界面，内容是用户正在编辑的自身输入；
+      <!-- 20261016：contenteditable 编辑界面，内容是用户正在编辑的自身输入；
            存储型 XSS 风险在输出侧（其他用户查看），输出侧已全量收敛到 sanitizeRichTextHtml，
-           此处消毒会与编辑光标/输入行为冲突，故不过消毒器 -->
+           此处消毒会与编辑光标/输入行为冲突，故不过消毒器。
+           用块级 disable 是因为 v-html 在多行标签的中部，next-line 指令够不到那一行。 -->
+      <!-- eslint-disable vue/no-v-html, v-html-sanitize/require-sanitized-v-html -->
       <div
         ref="editorRef"
         class="editor-content"
@@ -304,6 +307,7 @@ function getPlainText(): string {
         @input="handleInput"
         v-html="content"
       ></div>
+      <!-- eslint-enable vue/no-v-html, v-html-sanitize/require-sanitized-v-html -->
 
       <!-- 底部提示 -->
       <div class="editor-footer">
