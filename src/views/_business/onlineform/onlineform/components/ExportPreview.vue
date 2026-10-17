@@ -7,7 +7,7 @@ import type { DataTableColumns } from 'naive-ui';
 interface Props {
   visible: boolean;
   data: Record<string, unknown>[];
-  format: 'xlsx' | 'xls' | 'csv' | 'pdf' | 'html';
+  format: 'xlsx' | 'csv' | 'pdf' | 'html';
   fileName: string;
   columnCount?: number;
   previewLimit?: number;
@@ -73,7 +73,6 @@ const pagination = ref({
 const formatLabel = computed(() => {
   const labels: Record<string, string> = {
     xlsx: 'Excel 工作簿 (.xlsx)',
-    xls: 'Excel 97-2003 (.xls)',
     csv: 'CSV 文件 (.csv)',
     pdf: 'PDF 文档 (.pdf)',
     html: 'HTML 网页 (.html)'

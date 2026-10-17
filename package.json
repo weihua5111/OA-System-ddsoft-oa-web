@@ -161,6 +161,7 @@
     "element-plus": "^2.14.5",
     "es-drager": "1.2.11",
     "esbuild": "^0.28.0",
+    "exceljs": "^4.4.0",
     "fabric": "^6.4.1",
     "file-saver": "^2.0.5",
     "gifler": "^0.1.0",
@@ -196,8 +197,7 @@
     "vue-advanced-cropper": "^2.8.9",
     "vue-i18n": "^11.4.10",
     "vue-router": "4.6.4",
-    "vuedraggable": "^4.1.0",
-    "xlsx": "^0.18.5"
+    "vuedraggable": "^4.1.0"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",

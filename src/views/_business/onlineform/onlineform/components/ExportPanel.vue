@@ -37,7 +37,8 @@ export interface Column {
 }
 
 export interface ExportConfig {
-  format: 'xlsx' | 'xls' | 'csv' | 'pdf' | 'html';
+  // 20261017：移除 'xls' —— exceljs 只写 .xlsx，旧版 BIFF 无维护中的 JS 实现可用
+  format: 'xlsx' | 'csv' | 'pdf' | 'html';
   range: 'current' | 'all' | 'range';
   rangeStartRow?: number;
   rangeEndRow?: number;
@@ -99,7 +100,7 @@ const exporting = ref(false);
 const showPreview = ref(false);
 
 // 导出配置
-const exportFormat = ref<'xlsx' | 'xls' | 'csv' | 'pdf' | 'html'>('xlsx');
+const exportFormat = ref<'xlsx' | 'csv' | 'pdf' | 'html'>('xlsx');
 const exportRange = ref<'current' | 'all' | 'range'>('current');
 const selectedColumns = ref<string[]>([]);
 const fileName = ref('');
@@ -282,11 +283,8 @@ watch(
                 <NRadio value="xlsx">
                   <NSpace>
                     <span>Excel 工作簿 (.xlsx)</span>
-                    <n-tag type="success" size="small">推荐</n-tag>
+                    <NTag type="success" size="small">推荐</NTag>
                   </NSpace>
-                </NRadio>
-                <NRadio value="xls">
-                  <span>Excel 97-2003 (.xls)</span>
                 </NRadio>
                 <NRadio value="csv">
                   <span>CSV 文件 (.csv)</span>
@@ -317,42 +315,22 @@ watch(
               <NSpace vertical class="range-inputs">
                 <NSpace>
                   <NInputGroup>
-                    <n-input-group-label>起始行</n-input-group-label>
-                    <n-input-number
-                      v-model:value="rangeStartRow"
-                      :min="1"
-                      :max="999999"
-                      style="width: 100px"
-                    />
+                    <NInputGroupLabel>起始行</NInputGroupLabel>
+                    <NInputNumber v-model:value="rangeStartRow" :min="1" :max="999999" style="width: 100px" />
                   </NInputGroup>
                   <NInputGroup>
-                    <n-input-group-label>结束行</n-input-group-label>
-                    <n-input-number
-                      v-model:value="rangeEndRow"
-                      :min="1"
-                      :max="999999"
-                      style="width: 100px"
-                    />
+                    <NInputGroupLabel>结束行</NInputGroupLabel>
+                    <NInputNumber v-model:value="rangeEndRow" :min="1" :max="999999" style="width: 100px" />
                   </NInputGroup>
                 </NSpace>
                 <NSpace>
                   <NInputGroup>
-                    <n-input-group-label>起始列</n-input-group-label>
-                    <n-input-number
-                      v-model:value="rangeStartCol"
-                      :min="1"
-                      :max="16384"
-                      style="width: 100px"
-                    />
+                    <NInputGroupLabel>起始列</NInputGroupLabel>
+                    <NInputNumber v-model:value="rangeStartCol" :min="1" :max="16384" style="width: 100px" />
                   </NInputGroup>
                   <NInputGroup>
-                    <n-input-group-label>结束列</n-input-group-label>
-                    <n-input-number
-                      v-model:value="rangeEndCol"
-                      :min="1"
-                      :max="16384"
-                      style="width: 100px"
-                    />
+                    <NInputGroupLabel>结束列</NInputGroupLabel>
+                    <NInputNumber v-model:value="rangeEndCol" :min="1" :max="16384" style="width: 100px" />
                   </NInputGroup>
                 </NSpace>
               </NSpace>

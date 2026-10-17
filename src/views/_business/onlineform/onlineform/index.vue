@@ -52,7 +52,9 @@ const uploadFile = ref<File | null>(null);
 const selectedRowKeys = ref<string[]>([]);
 
 // 批量导出
-const batchExportFormat = ref<'xlsx' | 'xls' | 'csv' | 'pdf' | 'html'>('xlsx');
+// 20261017：移除 'xls' 格式 —— exceljs 只写 .xlsx，旧版 BIFF（Excel 97-2003）
+// 没有维护中的 JS 实现可用（SheetJS 已停维护且带 CVE），不再提供该导出格式
+const batchExportFormat = ref<'xlsx' | 'csv' | 'pdf' | 'html'>('xlsx');
 const batchExportNaming = ref<'original' | 'index' | 'timestamp'>('original');
 const batchExportZip = ref(true);
 const batchExporting = ref(false);
@@ -61,7 +63,6 @@ const batchExportProgress = ref(0);
 // 批量导出格式选项
 const batchExportFormatOptions = [
   { label: 'Excel 工作簿 (.xlsx)', value: 'xlsx' },
-  { label: 'Excel 97-2003 (.xls)', value: 'xls' },
   { label: 'CSV 文件 (.csv)', value: 'csv' },
   { label: 'PDF 文档 (.pdf)', value: 'pdf' },
   { label: 'HTML 网页 (.html)', value: 'html' }

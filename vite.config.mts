@@ -6,9 +6,9 @@ import { URL, fileURLToPath } from 'node:url';
 //   "ESM file cannot be loaded by require" 直接退出。把 vite.config 改为 .mts 后
 //   Vite 走原生 ESM loader，绕开 esbuild 的 CJS 包装，错误消失；构建产物构建逻辑零变化。
 import path from 'node:path';
-import { transform } from 'esbuild';
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { type Plugin, defineConfig, loadEnv } from 'vite';
 import viteCompression from 'vite-plugin-compression';
+import { transform } from 'esbuild';
 import { setupVitePlugins } from './build/plugins';
 import { createDesignProxy, createViteProxy, getBuildTime } from './build/config';
 
@@ -151,6 +151,14 @@ const streamShim = path.resolve(__dirname, 'build/shims/stream.js');
 //   指向空 shim 后构建期不再解析原生模块，运行期不受影响，完整理由见 build/shims/napi-canvas.js。
 const napiCanvasShim = path.resolve(__dirname, 'build/shims/napi-canvas.js');
 
+// 20261017-xlsx（SheetJS）的浏览器端空 shim：该版本带原型污染与 ReDoS 且官方无修复版，
+//   自有代码已全部迁移 exceljs，剩 @open-file-viewer/core 的 office 插件仍动态
+//   import("xlsx") 解析用户上传的电子表格；其格式选路已在 OpenFileViewerAdapter 与
+//   resolve-file-url 双门禁处拦截，风险格式不会进入 OFV 渲染链路。
+//   指向空 shim 后 Rollup 不再把 SheetJS 0.18.5 打进产物（约 430KB 漏洞代码归零），
+//   运行期本就不触达，完整理由见 build/shims/sheetjs.js。
+const sheetjsShim = path.resolve(__dirname, 'build/shims/sheetjs.js');
+
 export default defineConfig(configEnv => {
   const viteEnv = loadEnv(configEnv.mode, process.cwd()) as unknown as Env.ImportMeta;
 
@@ -291,6 +299,10 @@ export default defineConfig(configEnv => {
         //   "Failed to resolve entry for package https" 中断整站构建。alias 到空 shim
         //   后：构建期不再解析原生模块；运行期浏览器分支本就不触达，无任何行为变化。
         { find: /^@napi-rs\/canvas$/, replacement: napiCanvasShim },
+        // 20261017-xlsx（SheetJS 0.18.5，无修复版漏洞）构建期剥离：自有代码已全部
+        //   迁移 exceljs，OFV office 插件对该格式的动态 import 被文件预览双门禁
+        //   拦截不会执行；alias 到空 shim 使 Rollup 不再将其打入产物。
+        { find: /^xlsx$/, replacement: sheetjsShim },
         ...Object.entries(fcUtilsAlias).map(([find, replacement]) => ({ find, replacement }))
       ]
     },
@@ -497,7 +509,8 @@ export default defineConfig(configEnv => {
         'docx',
         'jspdf',
         'jspdf-autotable',
-        'xlsx',
+        // 20261017：xlsx（SheetJS）存在无修复版 CVE，已换为 exceljs 读写
+        'exceljs',
         'pdfjs-dist',
         // Umo Editor 富文本（src/views/FormCreate/component/umoEditorBootstrap.ts 懒加载）。
         // 显式写入 optimizeDeps.include，dev 启动阶段就完成 esbuild 预打包（写完整 .vite/deps 文件），
@@ -601,7 +614,7 @@ export default defineConfig(configEnv => {
             if (/[\\/]node_modules[\\/]fabric[\\/]/.test(id)) return 'fabric';
             // 文档处理
             if (/[\\/]node_modules[\\/]pdfjs-dist[\\/]/.test(id)) return 'pdf';
-            if (/[\\/]node_modules[\\/](docx|jspdf|jspdf-autotable|xlsx)[\\/]/.test(id)) return 'office';
+            if (/[\\/]node_modules[\\/](docx|jspdf|jspdf-autotable|exceljs)[\\/]/.test(id)) return 'office';
 
             // 其余依赖交给 Rollup 自动分包
             return undefined;
@@ -611,5 +624,5 @@ export default defineConfig(configEnv => {
       // 20260409-架构优化-构建产物压缩（gzip）
       minify: 'esbuild'
     }
-  }
+  };
 });

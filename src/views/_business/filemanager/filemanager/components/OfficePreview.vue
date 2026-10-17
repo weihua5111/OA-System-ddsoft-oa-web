@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { NEmpty, NSpin } from 'naive-ui';
-import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { readExcelWorkbook, worksheetToRows } from '@/utils/excel';
 
 interface Props {
   fileUrl: string;
@@ -61,18 +62,24 @@ const loadDocxPreview = async () => {
 // 加载Excel预览
 const loadXlsxPreview = async () => {
   try {
-    const XLSX = await import('xlsx');
+    // 旧版 .xls（BIFF）exceljs 不支持：明确指引转换（URL 可能带 query，先剥掉再判扩展名）
+    if (/\.xls$/i.test(props.fileUrl.split('?')[0])) {
+      throw new Error('暂不支持旧版 .xls 格式，请转换为 .xlsx 后预览');
+    }
     const response = await fetch(props.fileUrl);
     const arrayBuffer = await response.arrayBuffer();
-    const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+    const workbook = await readExcelWorkbook(arrayBuffer);
 
-    // 获取第一个工作表
-    const firstSheetName = workbook.SheetNames[0];
-    const worksheet = workbook.Sheets[firstSheetName];
-
-    // 转换为HTML表格
-    const html = XLSX.utils.sheet_to_html(worksheet);
-    previewContent.value = html;
+    // 预览只看第一张表。替代旧 xlsx 的 sheet_to_html：手工拼表格并对
+    // 单元格文本转义 —— 内容随后仍会过 sanitizeRichTextHtml，
+    // 双保险防单元格里的 <script> 之类文本被当作 HTML 执行
+    const worksheet = workbook.worksheets[0];
+    if (!worksheet) {
+      throw new Error('文件中没有工作表');
+    }
+    const rows = worksheetToRows(worksheet);
+    const body = rows.map(row => `<tr>${row.map(cell => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`).join('');
+    previewContent.value = `<table><tbody>${body}</tbody></table>`;
   } catch (err: any) {
     throw new Error(`Excel文档预览失败: ${err.message}`);
   }

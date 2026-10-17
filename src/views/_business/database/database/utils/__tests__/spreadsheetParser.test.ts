@@ -6,8 +6,8 @@
  * 「行数」与「单元格文本」两类断言，而不是只测「不抛异常」。</p>
  */
 import { File as NodeFile } from 'node:buffer';
+import { Workbook } from 'exceljs';
 import { describe, expect, it } from 'vitest';
-import * as XLSX from 'xlsx';
 import { parseSpreadsheetFile } from '../spreadsheetParser';
 
 /**
@@ -25,23 +25,20 @@ function makeFile(parts: BlobPart[], name: string, type: string): File {
   return new NodeFile(parts, name, { type }) as unknown as File;
 }
 
-/** 造一个内存里的 xlsx 文件 */
-function makeXlsx(rows: (string | number | null)[][], name = 'test.xlsx'): File {
-  const ws = XLSX.utils.aoa_to_sheet(rows);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-  const out = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
-  // 🔴 传给 File 的必须是 Uint8Array，不能是 ArrayBuffer。
-  //    真实原因是跨 realm：Node File.arrayBuffer() 返回的 ArrayBuffer
-  //    在 jsdom 下 `instanceof ArrayBuffer === false`，XLSX.read 的
-  //    `type:'array'` 分支据此把数据误判成「工作簿对象」，
-  //    安静返回一堆 ZIP 目录 XML —— 不报错，只是数据全错。
-  return makeFile([new Uint8Array(out)], name, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+/** 造一个内存里的 xlsx 文件（与生产实现同库：exceljs） */
+async function makeXlsx(rows: (string | number | null)[][], name = 'test.xlsx'): Promise<File> {
+  const workbook = new Workbook();
+  const worksheet = workbook.addWorksheet('Sheet1');
+  rows.forEach(row => worksheet.addRow(row));
+  const buffer = await workbook.xlsx.writeBuffer();
+  // Uint8Array 传入 File：与浏览器 File 构造签名一致，
+  // exceljs 的 load 对 ArrayBuffer / Uint8Array 都接受
+  return makeFile([new Uint8Array(buffer)], name, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 }
 
 describe('parseSpreadsheetFile', () => {
   it('解析 xlsx 并返回单元格文本', async () => {
-    const file = makeXlsx([
+    const file = await makeXlsx([
       ['id', 'name'],
       [1, '张三'],
       [2, '李四']
@@ -51,7 +48,8 @@ describe('parseSpreadsheetFile', () => {
 
     expect(r.fileName).toBe('test.xlsx');
     expect(r.sheetName).toBe('Sheet1');
-    // raw:false 时数字被格式化成文本；这里断言「内容对得上」而不是「类型是数字」
+    // 数字按单元格格式产出文本（cell.text 语义，对齐旧 xlsx 的 raw:false）；
+    // 这里断言「内容对得上」而不是「类型是数字」
     // 🔴 含表头：解析器不做「猜测式」剥表头，是否跳过由调用方的复选框决定，
     //    理由见 normalizeRows 的注释
     expect(r.rows).toEqual([
@@ -62,7 +60,7 @@ describe('parseSpreadsheetFile', () => {
   });
 
   it('剔除整行空白，不让尾部空行进入导入', async () => {
-    const file = makeXlsx([
+    const file = await makeXlsx([
       ['a', 'b'],
       ['1', '2'],
       ['', ''],
@@ -80,7 +78,7 @@ describe('parseSpreadsheetFile', () => {
   });
 
   it('保留中间的空单元格为位置占位，避免列错位', async () => {
-    const file = makeXlsx([
+    const file = await makeXlsx([
       ['a', 'b', 'c'],
       ['1', '', '3']
     ]);
@@ -128,6 +126,14 @@ describe('parseSpreadsheetFile', () => {
     await expect(parseSpreadsheetFile(file)).rejects.toThrow(/仅支持/);
   });
 
+  it('拒绝旧版 .xls 并给出转换指引', async () => {
+    // .xls（BIFF）exceljs 不支持：必须明确拒绝并指引另存，
+    // 而不是把用户丢给一个「解析失败」的错误
+    const file = makeFile(['legacy-biff-bytes'], 'legacy.xls', 'application/vnd.ms-excel');
+
+    await expect(parseSpreadsheetFile(file)).rejects.toThrow(/另存为/);
+  });
+
   it('拒绝超过 10MB 的文件', async () => {
     const file = makeFile([new Uint8Array(11 * 1024 * 1024)], 'big.xlsx', '');
 
@@ -135,7 +141,7 @@ describe('parseSpreadsheetFile', () => {
   });
 
   it('空工作表返回空行数组而不是抛错', async () => {
-    const file = makeXlsx([['', '']]);
+    const file = await makeXlsx([['', '']]);
 
     const r = await parseSpreadsheetFile(file);
 

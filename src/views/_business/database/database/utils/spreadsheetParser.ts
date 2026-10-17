@@ -9,10 +9,16 @@
  * {@code /sql/execute} 这条写入通道本来就要经过「预览 → 用户确认」，
  * 前端解析天然满足这个约束，且省掉一次上传往返。</p>
  *
- * <p><b>为什么不用自动 import</b>：{@code xlsx} 体积不小（约 800KB+），
+ * <p><b>为什么不用自动 import</b>：{@code exceljs} 体积不小（约 1MB+），
  * 而导入弹窗不是每个 SQL 工作台会话都会打开。动态 import 让它只在
  * 用户真的选文件时才下载。</p>
+ *
+ * <p><b>为什么是 exceljs 而不是 xlsx</b>：xlsx（SheetJS）0.18.5 存在原型污染
+ * 与 ReDoS 且官方已无修复版，浏览器解析用户上传文件正是其漏洞入口；
+ * exceljs 持续维护，只支持 .xlsx（OOXML）——旧版 .xls（BIFF）在本文件
+ * 明确拒绝并给出「另存为 .xlsx」的指引，各 UI 入口的 accept 已同步收敛。</p>
  */
+import { readExcelWorkbook, worksheetToRows } from '@/utils/excel';
 
 /** 解析结果 */
 export interface SpreadsheetParseResult {
@@ -76,9 +82,14 @@ export async function parseSpreadsheetFile(file: File): Promise<SpreadsheetParse
 
   const lower = file.name.toLowerCase();
   const isCsv = lower.endsWith('.csv') || lower.endsWith('.txt');
-  const isExcel = lower.endsWith('.xlsx') || lower.endsWith('.xls');
-  if (!isCsv && !isExcel) {
-    throw new Error('仅支持 .xlsx / .xls / .csv 文件');
+  const isXlsx = lower.endsWith('.xlsx');
+  // 旧版 .xls（BIFF）exceljs 不支持：明确拒绝并给转换指引，
+  // 而不是把用户丢给一个看不懂的解析错误
+  if (lower.endsWith('.xls')) {
+    throw new Error('暂不支持旧版 .xls 格式，请在 Excel/WPS 中另存为 .xlsx 后导入');
+  }
+  if (!isCsv && !isXlsx) {
+    throw new Error('仅支持 .xlsx / .csv 文件');
   }
 
   const buffer = await file.arrayBuffer();
@@ -95,34 +106,19 @@ export async function parseSpreadsheetFile(file: File): Promise<SpreadsheetParse
     return { rows: normalizeRows(parseCsvText(text)), fileName: file.name, sheetName: null };
   }
 
-  const XLSX = await import('xlsx');
-  // 🔴 必须传 Uint8Array 而不是 file.arrayBuffer() 返回的 ArrayBuffer。
-  //
-  // 原因：XLSX.read 的 `type:'array'` 分支用 `instanceof ArrayBuffer` 判断输入。
-  // 而 File.arrayBuffer() 在部分运行环境下返回的是**另一个 realm** 的
-  // ArrayBuffer（实测 jsdom + Node File 组合下 `instanceof` 为 false），
-  // 于是 XLSX 把它当成「工作簿对象」去遍历属性 ——
-  // 结果不是报错，而是安静地返回一堆 ZIP 目录 XML 当作单元格数据，
-  // 界面上表现为「导入了 20 行乱七八糟的内容」，极难定位。
-  //
-  // Uint8Array 走的是另一条判定分支，不依赖 instanceof，
-  // 在浏览器、jsdom、Node 下行为一致。
-  const bytes = new Uint8Array(buffer);
-  const wb = XLSX.read(bytes, { type: 'array' });
-  if (!wb.SheetNames.length) {
+  const workbook = await readExcelWorkbook(buffer);
+  if (!workbook.worksheets.length) {
     throw new Error('文件中没有工作表');
   }
 
   // 取第一张表而不是让用户选 sheet：导入场景下用户要的通常就是第一张，
   // 多一次 sheet 选择器反而是噪音。需要指定时可通过 CSV 中转。
-  const sheetName = wb.SheetNames[0];
-  const sheet = wb.Sheets[sheetName];
-  if (!sheet) throw new Error(`工作表 ${sheetName} 为空`);
+  const worksheet = workbook.worksheets[0];
 
   return {
-    rows: normalizeRows(XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false })),
+    rows: normalizeRows(worksheetToRows(worksheet)),
     fileName: file.name,
-    sheetName
+    sheetName: worksheet.name
   };
 }
 

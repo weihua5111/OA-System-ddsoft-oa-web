@@ -231,7 +231,7 @@ const parsingFile = ref(false);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 
 /**
- * 入口二：选择 .xlsx / .xls / .csv 文件（FE5.3）
+ * 入口二：选择 .xlsx / .csv 文件（FE5.3）
  *
  * <p>解析结果直接进 {@link previewFromRows}，与粘贴路径共用后续全部逻辑，
  * 所以 Excel 导入同样要经过「预览 → 勾选确认」才写库。</p>
@@ -409,8 +409,6 @@ watch(
         ，请先确认目标表与数据无误。支持粘贴 CSV，或选择
         <code>.xlsx</code>
         /
-        <code>.xls</code>
-        /
         <code>.csv</code>
         文件；解析后会先展示将要执行的语句。
       </NAlert>
@@ -428,7 +426,7 @@ watch(
               ref="fileInputRef"
               class="file-input"
               type="file"
-              accept=".xlsx,.xls,.csv,.txt"
+              accept=".xlsx,.csv,.txt"
               @change="handleFileChange"
             />
             <NButton :loading="parsingFile" @click="fileInputRef?.click()">选择 Excel / CSV 文件</NButton>
@@ -437,7 +435,7 @@ watch(
               <template v-if="loadedSheetName">（{{ loadedSheetName }}）</template>
               <NButton text type="error" size="tiny" @click="clearLoadedFile">清除</NButton>
             </span>
-            <span v-else class="file-hint">支持 .xlsx / .xls / .csv，最大 10MB</span>
+            <span v-else class="file-hint">支持 .xlsx / .csv，最大 10MB（旧版 .xls 请先另存为 .xlsx）</span>
           </div>
 
           <NInput

@@ -2,6 +2,8 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
 import { NButton, NEmpty, NScrollbar, NSelect, NSpin, NTooltip, useMessage } from 'naive-ui';
+import type { Workbook } from 'exceljs';
+import { readExcelWorkbook, worksheetToRows } from '@/utils/excel';
 
 const props = withDefaults(defineProps<Props>(), {
   url: '',
@@ -32,6 +34,10 @@ const tableData = ref<string[][]>([]);
 const tableHeaders = ref<string[]>([]);
 const errorMessage = ref('');
 
+// 当前工作簿缓存：切换 sheet 时直接复用，不必重新下载并解析整个文件
+// （旧实现每次切换都重新 fetch + 重新解析，大文件下每次切换都要等一次全量解析）
+let currentWorkbook: Workbook | null = null;
+
 async function loadExcel() {
   if (!props.url && !props.data) return;
 
@@ -51,17 +57,21 @@ async function loadExcel() {
       arrayBuffer = await response.arrayBuffer();
     }
 
-    // 动态导入 xlsx
-    const XLSX = await import('xlsx');
-    const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+    // 旧版 .xls（BIFF）exceljs 不支持：明确指引转换，
+    // 不要让用户只看到一个「加载失败」
+    if (/\.xls$/i.test(props.fileName || '')) {
+      throw new Error('暂不支持旧版 .xls 格式，请转换为 .xlsx 后重试');
+    }
 
-    sheetNames.value = workbook.SheetNames;
+    currentWorkbook = await readExcelWorkbook(arrayBuffer);
+
+    sheetNames.value = currentWorkbook.worksheets.map(w => w.name);
     if (sheetNames.value.length > 0) {
       currentSheet.value = sheetNames.value[0];
     }
 
     emit('load', sheetNames.value);
-    parseSheet(XLSX, workbook);
+    parseSheet();
   } catch (error) {
     console.error('Excel 文件加载失败:', error);
     errorMessage.value = error instanceof Error ? error.message : 'Excel 文件加载失败';
@@ -72,18 +82,22 @@ async function loadExcel() {
   }
 }
 
-async function parseSheet(XLSX: typeof import('xlsx'), workbook: import('xlsx').WorkBook) {
-  if (!currentSheet.value) return;
+function parseSheet() {
+  if (!currentWorkbook || !currentSheet.value) return;
 
   try {
-    const sheet = workbook.Sheets[currentSheet.value];
-    const jsonData = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1 });
+    const worksheet = currentWorkbook.worksheets.find(w => w.name === currentSheet.value);
+    if (!worksheet) {
+      tableHeaders.value = [];
+      tableData.value = [];
+      return;
+    }
 
-    if (jsonData.length > 0) {
-      // 第一行作为表头
-      tableHeaders.value = (jsonData[0] as string[]).map(h => String(h || ''));
-      // 剩余行作为数据
-      tableData.value = jsonData.slice(1).map(row => (row as string[]).map(cell => String(cell || '')));
+    // 首行作表头、其余作数据；worksheetToRows 已把短行补齐到整表列宽
+    const rows = worksheetToRows(worksheet);
+    if (rows.length > 0) {
+      tableHeaders.value = rows[0];
+      tableData.value = rows.slice(1);
     } else {
       tableHeaders.value = [];
       tableData.value = [];
@@ -95,24 +109,10 @@ async function parseSheet(XLSX: typeof import('xlsx'), workbook: import('xlsx').
   }
 }
 
-async function changeSheet(sheetName: string) {
+function changeSheet(sheetName: string) {
   currentSheet.value = sheetName;
-
-  try {
-    let arrayBuffer: ArrayBuffer;
-    if (props.data) {
-      arrayBuffer = props.data;
-    } else {
-      const response = await fetch(props.url);
-      arrayBuffer = await response.arrayBuffer();
-    }
-
-    const XLSX = await import('xlsx');
-    const workbook = XLSX.read(arrayBuffer, { type: 'array' });
-    await parseSheet(XLSX, workbook);
-  } catch (error) {
-    console.error('切换工作表失败', error);
-  }
+  // 工作簿已在内存，切 sheet 只是重新切行，无需再走网络
+  parseSheet();
 }
 
 function downloadExcel() {
@@ -192,7 +192,11 @@ onMounted(() => {
           style="margin-top: 100px"
         />
 
-        <NEmpty v-if="!loading && errorMessage" description="Excel 文档加载失败" style="margin-top: 100px">
+        <NEmpty
+          v-if="!loading && errorMessage"
+          :description="errorMessage || 'Excel 文档加载失败'"
+          style="margin-top: 100px"
+        >
           <template #extra>
             <NButton size="small" @click="loadExcel">重新加载</NButton>
           </template>

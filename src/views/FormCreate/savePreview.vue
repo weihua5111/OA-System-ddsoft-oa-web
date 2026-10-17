@@ -3,6 +3,7 @@ import { h } from 'vue';
 import moment from 'dayjs';
 // 20260528-迁移到Vue3：移除vuex mapGetters
 import JsonEditorVue from 'json-editor-vue';
+import { saveAs } from 'file-saver';
 import flowInstApi from '@/service/api/flowInstApi';
 import formDesignApi from '@/service/api/formDesign';
 import formTableFlowApi from '@/service/api/formTableFlow';
@@ -14,6 +15,11 @@ import { getDataSelectorByid, getSelectorData } from '@/service/api/dataSelector
 import { ACCESS_TOKEN, USER_INFO } from '@/store/mutation-types';
 import { useAuthStore } from '@/store/modules/auth';
 import { openLinkage } from '@/utils/menu';
+// 20261017-安全修复：动态表格的导入/导出原先依赖 webpack 时代的全局 XLSX 与
+// require.ensure 加载的 Export2Excel（模块已不存在，点击即报错），改走统一的
+// exceljs 封装；旧版 .xls（BIFF）不在支持范围内，入口处给出转换指引。
+import { readExcelWorkbook, rowsToXlsxBlob, worksheetToRows } from '@/utils/excel';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 import * as formCommon from '@/views/FormCreate/common/formCommon';
 import { calValuePrecision, conversionArray, dataIsNull, isArray } from '@/views/FormCreate/common/common';
 import { calculateResult } from '@/views/FormCreate/common/calculate';
@@ -27,7 +33,6 @@ import TableFormPreview from './TableFormPreview.vue';
 import fields from './fieldsConfig';
 // 20260529-Element Plus 字段渲染组件
 import RenderField from './component/RenderField.vue';
-import { getSessionToken } from '@/utils/auth/tokenStore';
 
 let tokenKey = '';
 let tokenValue = '';
@@ -3151,55 +3156,68 @@ export default {
           }
         }
 
-        require.ensure([], () => {
-          const { export_json_to_excel } = require('../../excel/Export2Excel');
-          const list = this.widgetModels[prop]; // 把data里的tableData存到list
-          const dataList = [];
+        // 20261017-安全修复：原 require.ensure + Export2Excel 是 webpack 时代的写法，
+        // Vite 下 require 未定义、目标模块也已不存在，点击导出只会静默失败。
+        // 这里直接生成 .xlsx（exceljs 只写 OOXML，不再产出旧版 .xls）。
+        const list = this.widgetModels[prop]; // 把data里的tableData存到list
+        const dataList = [];
 
-          for (const k in list) {
-            const childrenJson = list[k];
-            const resultJson = new Object();
-            for (const idx in childrenJson) {
-              let _val = childrenJson[idx];
-              _val = formCommon.getValueDefault(componentTypes[idx], _val);
+        for (const k in list) {
+          const childrenJson = list[k];
+          const resultJson = new Object();
+          for (const idx in childrenJson) {
+            let _val = childrenJson[idx];
+            _val = formCommon.getValueDefault(componentTypes[idx], _val);
 
-              if (_val != undefined && _val != null) {
-                if (isArray(_val)) {
-                  let str = '';
-                  for (const v in _val) {
-                    if (str.length > 0) {
-                      str += ',';
-                    }
-                    if (componentTypes[idx] == 'upload') {
-                      str += _val[v].label;
-                    } else {
-                      const tempValue = dicDataValue[`${idx}_${_val[v]}`];
-                      if (tempValue != undefined) {
-                        str += tempValue;
-                      } else {
-                        str += _val[v];
-                      }
-                    }
+            if (_val != undefined && _val != null) {
+              if (isArray(_val)) {
+                let str = '';
+                for (const v in _val) {
+                  if (str.length > 0) {
+                    str += ',';
                   }
-                  resultJson[idx] = str;
-                } else {
-                  const tempValue = dicDataValue[`${idx}_${_val}`];
-                  if (tempValue != undefined) {
-                    resultJson[idx] = tempValue;
+                  if (componentTypes[idx] == 'upload') {
+                    str += _val[v].label;
                   } else {
-                    resultJson[idx] = _val;
+                    const tempValue = dicDataValue[`${idx}_${_val[v]}`];
+                    if (tempValue != undefined) {
+                      str += tempValue;
+                    } else {
+                      str += _val[v];
+                    }
                   }
                 }
+                resultJson[idx] = str;
               } else {
-                resultJson[idx] = _val;
+                const tempValue = dicDataValue[`${idx}_${_val}`];
+                if (tempValue != undefined) {
+                  resultJson[idx] = tempValue;
+                } else {
+                  resultJson[idx] = _val;
+                }
               }
+            } else {
+              resultJson[idx] = _val;
             }
-            dataList.push(resultJson);
           }
+          dataList.push(resultJson);
+        }
 
-          const data = this.formatJson(filterVal, dataList);
-          export_json_to_excel(tHeader, data, title);
-        });
+        const data = this.formatJson(filterVal, dataList);
+        this.exportTableToExcel(tHeader, data, title);
+      }
+    },
+    async exportTableToExcel(tHeader, data, title) {
+      // Excel 工作表名上限 31 字符且不能含 []:*?/\ ，超限 exceljs 会直接抛错
+      const sheetName = String(title || 'Sheet1')
+        .slice(0, 31)
+        .replace(/[[\]:*?/\\]/g, '');
+      try {
+        const blob = await rowsToXlsxBlob([tHeader, ...data], { sheetName });
+        saveAs(blob, `${title}.xlsx`);
+      } catch (error) {
+        console.error('导出失败:', error);
+        this.$message.error('导出失败，请重试');
       }
     },
     formatJson(filterVal, jsonData) {
@@ -3230,39 +3248,49 @@ export default {
         return;
       }
       const f = obj.files[0];
-      const reader = new FileReader();
       const $t = this;
-      reader.onload = function (e) {
-        const data = e.target.result;
-        if ($t.rABS) {
-          $t.wb = XLSX.read(btoa(this.fixdata(data)), {
-            // 手动转化
-            type: 'base64'
-          });
-        } else {
-          $t.wb = XLSX.read(data, {
-            type: 'binary'
-          });
-        }
-        const json = XLSX.utils.sheet_to_json($t.wb.Sheets[$t.wb.SheetNames[0]]);
-        $t.dealFile(json, null, -1); // analyzeData: 解析导入数据
-      };
-      if (this.rABS) {
-        reader.readAsArrayBuffer(f);
-      } else {
-        reader.readAsBinaryString(f);
+      // 20261017-安全修复：原全局 XLSX.read 依赖 webpack 时代挂在 window 上的 SheetJS，
+      // 现已不存在，改走 exceljs 封装。exceljs 只支持 .xlsx（OOXML），
+      // 旧版 .xls（BIFF）在入口处拦截并给出「另存为 .xlsx」指引。
+      if (/\.xls$/i.test(f.name)) {
+        this.fullscreenLoading = false;
+        this.$message.error('暂不支持旧版 .xls 格式，请在 Excel/WPS 中另存为 .xlsx 后导入');
+        return;
       }
+      f.arrayBuffer()
+        .then(buffer => $t.readExcelFile(buffer))
+        .catch(err => {
+          console.error('导入失败:', err);
+          $t.fullscreenLoading = false;
+          $t.$message.error('文件读取失败，请重试');
+        });
     },
-    fixdata(data) {
-      // 文件流转BinaryString
-      let o = '';
-      let l = 0;
-      const w = 10240;
-      for (; l < data.byteLength / w; ++l) {
-        o += String.fromCharCode.apply(null, new Uint8Array(data.slice(l * w, l * w + w)));
+    async readExcelFile(buffer) {
+      // 与旧 sheet_to_json 的产物对齐：首行作表头，后续行转成以表头为键的对象
+      try {
+        const workbook = await readExcelWorkbook(buffer);
+        const worksheet = workbook.worksheets[0];
+        if (!worksheet) {
+          this.dealFile([], null, -1);
+          return;
+        }
+        const rows = worksheetToRows(worksheet);
+        const header = rows.length > 0 ? rows[0] : [];
+        const json = rows.slice(1).map(row => {
+          const item = {};
+          header.forEach((key, index) => {
+            item[key] = row[index] ?? '';
+          });
+          return item;
+        });
+        this.dealFile(json, null, -1); // analyzeData: 解析导入数据
+      } catch (error) {
+        console.error('导入失败:', error);
+        this.errorMsg = '请导入正确信息';
+        this.$message.error('仅支持 .xlsx 文件，旧版 .xls 请先另存为 .xlsx');
+      } finally {
+        this.fullscreenLoading = false;
       }
-      o += String.fromCharCode.apply(null, new Uint8Array(data.slice(l * w)));
-      return o;
     },
     dealFile(data, dynamicColumn, row) {
       // 处理导入的数
@@ -4351,14 +4379,8 @@ export default {
       <p class="ant-empty-description">暂无数据</p>
     </div>
 
-    <!--文件上传控件-->
-    <input
-      id="imFile"
-      type="file"
-      style="display: none"
-      accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
-      @change="importFile(this)"
-    />
+    <!--文件上传控件（20261017：exceljs 只支持 .xlsx，.xls 需先另存为）-->
+    <input id="imFile" type="file" style="display: none" accept=".xlsx" @change="importFile(this)" />
     <!--用户选择-->
     <UserSelector ref="userSelector" :limit="userLimitNum" @ok="setSelectUser" />
     <!--部门选择-->

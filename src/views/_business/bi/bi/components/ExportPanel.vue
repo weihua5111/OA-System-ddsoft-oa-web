@@ -25,8 +25,9 @@ import {
 } from 'naive-ui';
 import { saveAs } from 'file-saver';
 import { getLocale } from '@/utils/format';
+import { rowsToCsvText, rowsToXlsxBlob } from '@/utils/excel';
 import type { ExportColumn, ExportDataType, ExportFormat, FilterOptions, StatisticsQuery } from '@/types/api/bi';
-// 20260822-性能优化：移除顶层静态引入的 xlsx（约 1MB）与 jspdf（约 350KB），
+// 20260822-性能优化：移除顶层静态引入的重型库（原 xlsx 约 1MB、jspdf 约 350KB），
 // 改为在用户点击“导出”时才动态加载（见 exportToExcel / exportToPDF / exportToCSV 内部）。
 // BI 报表弹窗打开频率不高，但本组件所在 chunk 此前会无条件携带这两个大库。
 
@@ -130,22 +131,15 @@ function handleClose() {
 async function exportToExcel() {
   exporting.value = true;
   try {
-    // 20260822-性能优化：点击导出时才加载 xlsx（约 1MB）
-    const XLSX = await import('xlsx');
+    const rows = buildExportRows(prepareExportData());
 
-    const data = prepareExportData();
-    const worksheet = XLSX.utils.json_to_sheet(data);
-
-    // 设置列宽
-    worksheet['!cols'] = availableColumns.value
-      .filter(col => selectedColumns.value.includes(col.key))
-      .map(col => ({ wch: (col.width || 100) / 7 }));
-
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'BI报表');
-
-    const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-    const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const blob = await rowsToXlsxBlob(rows, {
+      sheetName: 'BI报表',
+      // 列宽单位与旧 xlsx 的 wch 一致（字符数），保留原有换算公式
+      colWidths: availableColumns.value
+        .filter(col => selectedColumns.value.includes(col.key))
+        .map(col => (col.width || 100) / 7)
+    });
 
     saveAs(blob, `${generatedFileName.value}.xlsx`);
     message.success('Excel 导出成功');
@@ -224,12 +218,8 @@ async function exportToPDF() {
 async function exportToCSV() {
   exporting.value = true;
   try {
-    // 20260822-性能优化：点击导出时才加载 xlsx
-    const XLSX = await import('xlsx');
-
-    const data = prepareExportData();
-    const worksheet = XLSX.utils.json_to_sheet(data);
-    const csvOutput = XLSX.utils.sheet_to_csv(worksheet);
+    const rows = buildExportRows(prepareExportData());
+    const csvOutput = rowsToCsvText(rows);
 
     const blob = new Blob([`\uFEFF${csvOutput}`], { type: 'text/csv;charset=utf-8' });
     saveAs(blob, `${generatedFileName.value}.csv`);
@@ -242,6 +232,19 @@ async function exportToCSV() {
   } finally {
     exporting.value = false;
   }
+}
+
+/**
+ * 导出数据 → 二维数组（首行表头）
+ *
+ * 旧链路是 json_to_sheet + write / sheet_to_csv，表头由对象键名生成；
+ * 这里保持同一语义：键顺序即列顺序，键名即表头文案。
+ * 无数据时退回勾选列标签，至少导出带表头的空表，而不是完全空白的文件。
+ */
+function buildExportRows(data: Record<string, unknown>[]): unknown[][] {
+  const header =
+    data.length > 0 ? Object.keys(data[0]) : availableColumns.value.filter(col => col.checked).map(col => col.label);
+  return [header, ...data.map(row => Object.values(row))];
 }
 
 // 准备导出数据

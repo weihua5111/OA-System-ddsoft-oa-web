@@ -9,6 +9,10 @@
  * - 渲染前用 isPreviewSupported 预判插件是否有渲染路径，不受支持直接抛 unsupported
  * - 渲染期 @load/@error/@unsupported 逐一映射；失败只向上抛事件，由宿主沿降级链切换
  * - 组件不承载本地重试 UI（宿主会在失败瞬间切下一档，避免错误态闪屏）
+ *
+ * 20261017-安全隔离：该引擎 office 插件内部用 SheetJS 0.18.5（无修复版 CVE）解析
+ * 表格与旧版 OLE 文件，此类格式已在 resolve-file-url 的扩展名门禁拦下；引擎还能
+ * 按 MIME 认领文件，故下载后再按 Content-Type 补拦一道（见 loadSource）。
  */
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { NSpin } from 'naive-ui';
@@ -33,8 +37,8 @@ import type { PreviewPlugin } from '@open-file-viewer/core';
 import '@open-file-viewer/core/style.css';
 import pdfWorkerSrc from 'pdfjs-dist/build/pdf.worker.mjs?url';
 import { getToken } from '@/store/modules/auth/shared';
+import { isSheetJsRiskMimeType, resolvePreviewFileUrl } from './resolve-file-url';
 import { takeFlyfishPrefetch } from './flyfish-prefetch';
-import { resolvePreviewFileUrl } from './resolve-file-url';
 
 const props = withDefaults(
   defineProps<{
@@ -125,7 +129,7 @@ function clearLoadTimer() {
 }
 
 /** 带鉴权下载目标文件为 File；失败抛错，由上层统一降级 */
-async function downloadFile(href: string, seq: number): Promise<File | null> {
+async function downloadFile(href: string, seq: number): Promise<{ file: File; contentType: string } | null> {
   const res = await fetch(href, {
     method: 'GET',
     headers: buildAuthHeaders(),
@@ -146,9 +150,12 @@ async function downloadFile(href: string, seq: number): Promise<File | null> {
   }
 
   const name = props.fileName || 'preview.bin';
-  return new File([blob], name, {
-    type: blob.type || 'application/octet-stream'
-  });
+  return {
+    file: new File([blob], name, {
+      type: blob.type || 'application/octet-stream'
+    }),
+    contentType
+  };
 }
 
 /** 预判当前插件组合是否有渲染路径，避免挂载后展示内置错误/下载面板再闪切 */
@@ -202,8 +209,18 @@ async function loadSource() {
     // 命中打开时的预取池（URL→File，与引擎无关）→ 零等待，避免二次下载
     const pref = await takeFlyfishPrefetch(props.url, props.fileName);
     if (seq !== loadSeq) return;
-    const file = pref ?? (await downloadFile(href, seq));
-    if (!file || seq !== loadSeq) return;
+    const downloaded = pref ? { file: pref, contentType: pref.type } : await downloadFile(href, seq);
+    if (!downloaded || seq !== loadSeq) return;
+    const { file, contentType } = downloaded;
+
+    // 20261017-安全隔离：open-file-viewer 的 office 插件靠 MIME 也能认领文件
+    // （其 officeMimeFormatMap 会把表格/旧版 Office 类型解析成 SheetJS 路径），
+    // 扩展名之外的入口在这里按响应头补拦；命中即不上送，由宿主切 Flyfish。
+    if (isSheetJsRiskMimeType(contentType || file.type)) {
+      emitFailure('unsupported', new Error('该格式由备用预览通道处理'));
+      return;
+    }
+
     const ok = await checkSupported(file, seq);
     if (ok) {
       clearLoadTimer();

@@ -18,6 +18,7 @@ import {
   fetchGetBinding
 } from '@/service/api/avue/binding';
 import { exportToExcel } from '@/composables/useExport';
+import { readExcelWorkbook, worksheetToRows } from '@/utils/excel';
 // 20261003-chenweihua：optionJson 由配置器以可逆序列化保存（函数编码为 {__fn__}），
 // 运行时必须走 parseAvueOption 还原 formatter/rowClassName/spanMethod 等函数，
 // 否则表格实例与配置时不一致
@@ -215,11 +216,19 @@ async function onImportFile(e: Event) {
   const file = input.files?.[0];
   input.value = '';
   if (!file) return;
-  // xlsx 体积较大，与 useExport 一致采用按需加载，避免打进首屏 chunk
-  const XLSX = await import('xlsx');
-  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-  const ws = wb.Sheets[wb.SheetNames[0]];
-  const sheetRows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1 });
+  // 旧版 .xls（BIFF）exceljs 不支持：明确提示另存，不要走到解析报错
+  if (/\.xls$/i.test(file.name)) {
+    message.warning('暂不支持旧版 .xls 格式，请在 Excel 中另存为 .xlsx 后导入');
+    return;
+  }
+  // exceljs 体积较大，与 useExport 一致采用按需加载，避免打进首屏 chunk
+  const workbook = await readExcelWorkbook(await file.arrayBuffer());
+  const worksheet = workbook.worksheets[0];
+  if (!worksheet) {
+    message.warning('文件中没有工作表');
+    return;
+  }
+  const sheetRows = worksheetToRows(worksheet);
   const rows = parseImportSheet(sheetRows, (option.value.column || []) as AvueColumn[]);
   if (rows.length === 0) {
     message.warning('未解析到有效数据（请确认表头与列标签一致）');
@@ -399,7 +408,7 @@ onMounted(async () => {
           <!-- G3：导入仅 crud 直存放行（freeflow/process 有流程语义，后端拒绝绕过）；导出对所有行为可用 -->
           <template v-if="addBehavior === 'crud'">
             <NButton size="small" @click="onImportClick">导入</NButton>
-            <input ref="fileInput" type="file" accept=".xlsx,.xls" class="avue-file-input" @change="onImportFile" />
+            <input ref="fileInput" type="file" accept=".xlsx" class="avue-file-input" @change="onImportFile" />
           </template>
           <NButton size="small" @click="onExport">导出</NButton>
         </NSpace>

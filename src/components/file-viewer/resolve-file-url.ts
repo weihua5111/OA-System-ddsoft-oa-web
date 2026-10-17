@@ -87,7 +87,37 @@ const FLYFISH_OFFICE_EXTS = new Set([
   '.txt',
   '.md',
   '.csv',
-  '.rtf'
+  '.rtf',
+  // 20261017：随 OFV 隔离补入 —— 这些格式原由 open-file-viewer 渲染，
+  // 因其内部走 SheetJS 被切到本通道；取值与 @file-viewer/core 的
+  // formats.generated（office 类）对齐，未在册的（wps/dps/pps）不补，
+  // 让它们自然落到 kk / 下载，避免给一个必然失败的渲染承诺。
+  '.docm',
+  '.dotx',
+  '.dotm',
+  '.dot',
+  '.pot',
+  '.potx',
+  '.potm',
+  '.ppsx',
+  '.ppsm',
+  '.odt',
+  '.odp',
+  '.xltx',
+  '.xlsm',
+  '.xlsb',
+  '.xlt',
+  '.xla',
+  '.xlam',
+  '.xltm',
+  '.tsv',
+  '.ods',
+  '.fods',
+  '.pages',
+  '.numbers',
+  '.key',
+  '.hwp',
+  '.hwpx'
 ]);
 
 export function isFlyfishOfficePreviewable(fileName: string | undefined | null): boolean {
@@ -101,15 +131,84 @@ export function isFlyfishOfficePreviewable(fileName: string | undefined | null):
 const NATIVE_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp', '.svg', '.heic', '.avif']);
 
 /**
+ * 20261017-安全隔离：open-file-viewer（@open-file-viewer/core 0.1.40）的 office
+ * 插件会 `await import('xlsx')` 用 SheetJS 0.18.5 解析以下格式，而该版本带
+ * CVE-2023-30533（原型污染）与 CVE-2024-22363（ReDoS）且官方无修复版 ——
+ * 等于每个上传文件预览都在跑有漏洞的解析器。
+ *
+ * 命中清单（按其源码 render 分发逐条核对，非猜测）：
+ *   - sheetExtensions：xlsx/xls/xlsm/xlsb/xlt/xltx/xltm/csv/tsv/ods/fods/numbers/et
+ *     → renderSheet 直接 `xlsx.read`；
+ *   - isLegacyOfficeBinary：doc/dot/wps/xls/xlt/xlsb/et/ppt/pps/key/dps
+ *     → 旧版 OLE 分支走 `xlsx.CFB.read`；其中 wps/et/dps 先是自研打包解析器，
+ *       解析失败也会回落到上面的 CFB 路径，故一并隔离。
+ * 这些格式改走 Flyfish（自研渲染器，不依赖 SheetJS）→ kk → 下载；
+ * Flyfish 不覆盖的 wps/dps/pps 会继续降级，见 FLYFISH_OFFICE_EXTS 注释。
+ */
+const SHEETJS_RISK_EXTS = new Set([
+  '.xlsx',
+  '.xls',
+  '.xlsm',
+  '.xlsb',
+  '.xlt',
+  '.xltx',
+  '.xltm',
+  '.csv',
+  '.tsv',
+  '.ods',
+  '.fods',
+  '.numbers',
+  '.et',
+  '.doc',
+  '.dot',
+  '.wps',
+  '.ppt',
+  '.pps',
+  '.key',
+  '.dps'
+]);
+
+/**
+ * 与 SHEETJS_RISK_EXTS 对应的 Content-Type 黑名单。
+ * open-file-viewer 的 match 除扩展名外还认 MIME（其 officeMimeFormatMap 会把
+ * 这些类型解析成上面的风险格式），因此扩展名之外的入口也要拦：下载后按响应头
+ * 判定，命中即不上送 OFV。取值取自该包的 officeMimeFormatMap 中映射到风险格式的项。
+ */
+const SHEETJS_RISK_MIME_TYPES = new Set([
+  'application/msword',
+  'application/vnd.ms-works',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.template',
+  'application/vnd.ms-excel.sheet.macroenabled.12',
+  'application/vnd.ms-excel.sheet.binary.macroenabled.12',
+  'application/vnd.ms-excel.template.macroenabled.12',
+  'application/vnd.oasis.opendocument.spreadsheet',
+  'application/vnd.oasis.opendocument.spreadsheet-flat-xml',
+  'application/vnd.apple.numbers',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.apple.keynote'
+]);
+
+/** Content-Type（可带参数）是否指向会被 SheetJS 解析的格式 */
+export function isSheetJsRiskMimeType(contentType: string | undefined | null): boolean {
+  if (!contentType) return false;
+  const mime = contentType.split(';')[0].trim().toLowerCase();
+  return SHEETJS_RISK_MIME_TYPES.has(mime);
+}
+
+/**
  * open-file-viewer（@open-file-viewer/*）覆盖 office/pdf/文本/媒体/压缩包/
  * 邮件/drawing 等宽泛格式，且渲染前有 isPreviewSupported 精确判定；此处只做
- * 粗 gate：排除图片（原生 NImage）与无扩展名文件，其余类型交由引擎自判。
+ * 粗 gate：排除图片（原生 NImage）、无扩展名文件，以及会触发其内置 SheetJS
+ * 的表格/旧版 Office 格式（见 SHEETJS_RISK_EXTS），其余交由引擎自判。
  */
 export function isOpenFileViewerPreviewable(fileName: string | undefined | null): boolean {
   if (!fileName) return false;
   const idx = fileName.lastIndexOf('.');
   if (idx < 0) return false;
-  return !NATIVE_IMAGE_EXTS.has(fileName.slice(idx).toLowerCase());
+  const ext = fileName.slice(idx).toLowerCase();
+  return !NATIVE_IMAGE_EXTS.has(ext) && !SHEETJS_RISK_EXTS.has(ext);
 }
 
 /** 是否启用 open-file-viewer 最优先预览通道（默认启用。设 N/false 关闭则直走 Flyfish/kk/下载） */

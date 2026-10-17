@@ -3,23 +3,19 @@
  * @description 提供 Excel、CSV、PDF、HTML 等多种格式的导出功能
  */
 // 20260822-性能优化：重型导出库改为“点击导出时才动态加载”。
-// 原实现在模块顶层静态 import：xlsx 约 1MB、jspdf 约 350KB，
+// 原实现在模块顶层静态 import：exceljs 约 1MB+、jspdf 约 350KB，
 // 任何引用本文件的页面（哪怕用户从不导出）都会把它们打进自己的 chunk。
 // 现在改为带单例缓存的动态 import：首次导出时才下载，之后复用模块缓存。
+//
+// 20261017-安全修复：Excel 读写从 xlsx（SheetJS）切换为 exceljs ——
+// xlsx 0.18.5 存在原型污染与 ReDoS 且官方无修复版，exceljs 持续维护；
+// 随之不再支持旧版 .xls（BIFF）导出（exceljs 只写 .xlsx）。
 import { ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import { saveAs } from 'file-saver';
+import { rowsToXlsxBlob } from '@/utils/excel';
 import { getLocale } from '@/utils/format';
 import type { ExportConfig } from '../views/_business/onlineform/onlineform/components/ExportPanel.vue';
-
-/** xlsx 模块单例缓存（首次导出时加载） */
-let xlsxPromise: Promise<typeof import('xlsx')> | null = null;
-function loadXlsx() {
-  if (!xlsxPromise) {
-    xlsxPromise = import('xlsx');
-  }
-  return xlsxPromise;
-}
 
 /** jspdf 模块单例缓存 */
 let jspdfPromise: Promise<[typeof import('jspdf'), typeof import('jspdf-autotable')]> | null = null;
@@ -52,7 +48,8 @@ interface BatchExportItem {
 
 /**
  * 导出为 Excel (.xlsx)
- * 20260822-性能优化：改为 async，xlsx 按需加载
+ * 20260822-性能优化：改为 async，exceljs 按需加载
+ * 20261017-安全修复：xlsx（SheetJS）→ exceljs，见文件头说明
  */
 export async function exportToExcel(options: ExportOptions): Promise<void> {
   const { data, columns, fileName = 'export', sheetName = 'Sheet1', includeHeaders = true } = options;
@@ -61,68 +58,20 @@ export async function exportToExcel(options: ExportOptions): Promise<void> {
     throw new Error('没有数据可导出');
   }
 
-  // 首次调用时才下载 xlsx（约 1MB），后续调用命中模块缓存
-  const XLSX = await loadXlsx();
-
-  // 创建工作簿
-  const wb = XLSX.utils.book_new();
-
-  // 处理数据
+  // 首次调用时才下载 exceljs（约 1MB+），后续调用命中模块缓存
   const exportData = prepareData(data, columns, includeHeaders);
 
-  // 创建工作表
-  const ws = XLSX.utils.json_to_sheet(exportData);
+  // 表头行取对象键（prepareData 已把列标题写成键）。
+  // includeHeaders 为 false 时不写表头行 —— 开关语义与产物一致；
+  // 旧实现走 json_to_sheet，无条件把对象键写成首行，UI 上的开关等于无效。
+  const bodyRows = exportData.map(row => Object.values(row));
+  const rows = includeHeaders ? [Object.keys(exportData[0]), ...bodyRows] : bodyRows;
 
-  // 设置列宽
-  if (columns && columns.length > 0) {
-    const colWidths = columns.map(col => ({
-      wch: Math.max(col.title.length, 10) + 2
-    }));
-    ws['!cols'] = colWidths;
-  }
+  // 列宽单位是字符数，与旧 xlsx 的 wch 同口径
+  const colWidths = columns?.length ? columns.map(col => Math.max(col.title.length, 10) + 2) : undefined;
 
-  // 添加工作表
-  XLSX.utils.book_append_sheet(wb, ws, sheetName);
-
-  // 生成文件
-  const wbout = XLSX.write(wb, {
-    bookType: 'xlsx',
-    type: 'array',
-    compression: true
-  });
-
-  // 下载
-  const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const blob = await rowsToXlsxBlob(rows, { sheetName, colWidths });
   saveAs(blob, `${fileName}.xlsx`);
-}
-
-/**
- * 导出为 Excel 97-2003 (.xls)
- * 20260822-性能优化：改为 async，xlsx 按需加载
- */
-export async function exportToXls(options: ExportOptions): Promise<void> {
-  const { data, columns, fileName = 'export', sheetName = 'Sheet1', includeHeaders = true } = options;
-
-  if (data.length === 0) {
-    throw new Error('没有数据可导出');
-  }
-
-  // 首次调用时才下载 xlsx，后续调用命中模块缓存
-  const XLSX = await loadXlsx();
-
-  const wb = XLSX.utils.book_new();
-  const exportData = prepareData(data, columns, includeHeaders);
-  const ws = XLSX.utils.json_to_sheet(exportData);
-
-  XLSX.utils.book_append_sheet(wb, ws, sheetName);
-
-  const wbout = XLSX.write(wb, {
-    bookType: 'xls',
-    type: 'array'
-  });
-
-  const blob = new Blob([wbout], { type: 'application/vnd.ms-excel' });
-  saveAs(blob, `${fileName}.xls`);
 }
 
 /**
@@ -313,9 +262,6 @@ export async function exportByConfig(config: ExportConfig, data: Record<string, 
     case 'xlsx':
       await exportToExcel(options);
       break;
-    case 'xls':
-      await exportToXls(options);
-      break;
     case 'csv':
       exportToCsv(options);
       break;
@@ -346,10 +292,12 @@ export async function downloadTemplate(options: ExportOptions): Promise<void> {
 
 /**
  * 批量导出
+ * 20261017：移除 'xls' 格式 —— exceljs 只写 .xlsx，旧版 BIFF 无维护中的
+ * JS 实现可用（SheetJS 已停止维护且带 CVE），不再提供该导出格式。
  */
 export async function batchExport(
   items: BatchExportItem[],
-  format: 'xlsx' | 'xls' | 'csv' | 'pdf' | 'html',
+  format: 'xlsx' | 'csv' | 'pdf' | 'html',
   onProgress?: (current: number, total: number) => void
 ): Promise<void> {
   const total = items.length;
@@ -367,9 +315,6 @@ export async function batchExport(
       switch (format) {
         case 'xlsx':
           await exportToExcel(options);
-          break;
-        case 'xls':
-          await exportToXls(options);
           break;
         case 'csv':
           exportToCsv(options);
@@ -495,7 +440,7 @@ export function useExport() {
   /**
    * 批量导出
    */
-  async function batchExportData(items: BatchExportItem[], format: 'xlsx' | 'xls' | 'csv' | 'pdf' | 'html') {
+  async function batchExportData(items: BatchExportItem[], format: 'xlsx' | 'csv' | 'pdf' | 'html') {
     exporting.value = true;
     exportProgress.value = { current: 0, total: items.length };
 
