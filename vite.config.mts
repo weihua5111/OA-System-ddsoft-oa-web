@@ -54,6 +54,47 @@ const dropDebugOutputPlugin = (): Plugin => ({
 //   从 import.meta.url 还原当前文件目录，保持下方 fcUtilsAlias 与运行时一致。
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+/**
+ * 20261017-修复：把 127.x 回环 IP 的访问 302 收敛到 localhost，
+ * 让本机多个入口共用同一份登录态。
+ *
+ * 背景：后端 refresh_token 是 **host-only cookie**（Set-Cookie 不带 Domain，
+ * 见 RefreshTokenService#writeCookie），浏览器按「访问时用的主机名」存储与
+ * 发送。在 localhost:9527 登录种的 cookie，换 127.0.0.1:9527 访问时不会带上
+ * （SameSite=Lax 下 IP 与主机名还互视跨站）⇒ POST /auth/refresh 401
+ * ⇒ 前端判定会话失效跳登录页。三者没有共同父域，前端无法让一个 cookie 跨
+ * 主机名共享，只能把入口收敛到同一个规范主机名。
+ *
+ * 边界（改前必读）：
+ *   - 仅 IPv4 回环段 127.0.0.0/8；局域网 IP（真机联调）**不跳** —— 跳过去
+ *     真机连不上 localhost，且那是用户显式 VITE_DEV_HOST 的场景；
+ *   - 仅未显式配置 VITE_DEV_HOST 时启用，显式配置时完全尊重用户选择；
+ *   - 保留端口/路径/query，只换主机名；WebSocket 升级不走 HTTP 中间件，
+ *     HMR 不受影响（页面跳转后 HMR 客户端连的就是 localhost）。
+ *   - host 必须是 '127.0.0.1'（默认值）：Windows 上 'localhost' 只绑 ::1，
+ *     收不到 IPv4 请求，跳转也就无从发生（见 server.host 处注释）。
+ */
+const createLoopbackRedirectPlugin = (devHostExplicit: boolean): Plugin => ({
+  name: 'oa-redirect-loopback-ip',
+  apply: 'serve',
+  configureServer(server) {
+    if (devHostExplicit) return;
+    server.middlewares.use((req, res, next) => {
+      const hostHeader = req.headers.host || '';
+      const hostname = hostHeader.split(':')[0];
+      // 仅 IPv4 回环段（127.0.0.1 ~ 127.255.255.255）
+      if (!/^127(\.\d{1,3}){3}$/.test(hostname)) {
+        next();
+        return;
+      }
+      const port = hostHeader.includes(':') ? hostHeader.split(':')[1] : '';
+      const location = `http://localhost${port ? `:${port}` : ''}${req.url || '/'}`;
+      res.writeHead(302, { Location: location });
+      res.end();
+    });
+  }
+});
+
 // pnpm 传递依赖：@form-create/utils lib/ 子路径没有 exports 字段，Vite 无法解析
 const fcUtilsLib = path.resolve(__dirname, 'node_modules/@form-create/utils/lib');
 const fcUtilsAlias = {};
@@ -248,6 +289,9 @@ export default defineConfig(configEnv => {
       }
     },
     plugins: [
+      // 20261017-修复：本机 127.x 访问收敛到 localhost（共用登录态，详见插件注释）。
+      // 放在最前：configureServer 中间件按注册顺序匹配，先注册先拦截。
+      createLoopbackRedirectPlugin(Boolean(viteEnv.VITE_DEV_HOST)),
       ...setupVitePlugins(viteEnv, buildTime),
 
       // 20261016-安全修复：生产构建移除调试输出（须在压缩插件之前，
@@ -282,16 +326,19 @@ export default defineConfig(configEnv => {
       //   .env.local 里写 VITE_DEV_HOST=0.0.0.0 后重启 dev server
       // 开着时请配合防火墙白名单，不要长期对整网段开放。
       //
-      // ⚠️ 为什么默认值是 'localhost' 而不是 '127.0.0.1'（20261017 踩坑回填）：
-      // 后端下发的 refresh_token 是 **host-only cookie**（Set-Cookie 不带 Domain 属性，
-      // 见 RefreshTokenService#writeCookie），浏览器按「访问时用的主机名」存储与发送。
-      // 在 localhost:9527 登录种的 cookie，换到 127.0.0.1:9527 访问时浏览器不会带上
-      // （SameSite=Lax 下 IP 与主机名还互相视为跨站）⇒ POST /auth/refresh 无凭据 ⇒
-      // 后端 401 ⇒ 前端判定会话失效跳登录页，表现就是「启动后访问不了了」。
-      // 用 'localhost' 与 Vite 原生默认行为一致，启动日志首推链接稳定，登录态不丢；
-      // 监听仍只绑回环（Node 对 'localhost' 走 dual-stack，127.0.0.1/localhost 均可访问），
-      // 安全目标不变。固定用一个域名访问，勿在 localhost 与 127.0.0.1 之间来回切。
-      host: viteEnv.VITE_DEV_HOST || 'localhost',
+      // ⚠️ 为什么默认值是 '127.0.0.1' 而不是 'localhost'（20261017 踩坑回填）：
+      // Windows 上 Node 监听 'localhost' 只绑 ::1（IPv6 socket V6ONLY 默认 true，
+      // 实测），127.0.0.1 直连不可达；且后端 refresh_token 是 host-only cookie
+      // （Set-Cookie 不带 Domain，见 RefreshTokenService#writeCookie），浏览器按
+      // 「访问主机名」存发 —— localhost 与 127.0.0.1 各是一个入口、各一份登录态，
+      // 换着访问就会 POST /auth/refresh 401 掉登录。
+      // 最终方案（host 值 + 上方 createLoopbackRedirectPlugin 配合）：
+      //   1. host 固定 '127.0.0.1' —— IPv4 回环一定可达；浏览器访问 localhost 时
+      //      先试 ::1 失败会毫秒级 fallback 到 127.0.0.1（现代浏览器均支持）；
+      //   2. 插件把 127.x 的请求 302 收敛到 localhost —— 地址栏统一到规范主机名，
+      //      cookie 始终种在 localhost 域，本机敲 IP 也不掉登录；
+      //   3. 局域网 IP 不收敛（真机联调需要），该入口首次需单独登录一次。
+      host: viteEnv.VITE_DEV_HOST || '127.0.0.1',
       port: 9527,
       // 20261006-chenweihua：端口被占用时直接失败，不静默递增到 9528。
       // 静默递增有两个害处：一是浏览器 Origin 变成新端口，而后端 CORS 白名单按 9527 配，
