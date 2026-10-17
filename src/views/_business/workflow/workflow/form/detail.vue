@@ -115,6 +115,7 @@ import { openFilePreview } from '@/components/file-viewer';
 // 20261004-chenweihua：下载链接由后端接口返回，统一走协议白名单
 // 主体表单渲染：FormBody + FormCreateRenderer（form-create 全功能渲染，与设计器预览 100% 一致）
 import FormBody from './components/FormBody.vue';
+import { getAuthorization } from '@/service/request/shared';
 
 // ============================================================
 // 异步加载重型子组件 - 100% 对齐 tr 中 ref 引用的 8 个子组件
@@ -755,7 +756,7 @@ const fileList = ref<{ key: string; title: string; status?: string; url?: string
 const uploadAction = '/flowengine/file/upload?module=workflow';
 const opinionUploadAction = '/flowengine/file/upload?module=workflow';
 const uploadHeaders = computed(() => ({
-  Authorization: localStorage.getItem('accessToken') || ''
+  Authorization: getAuthorization() || ''
 }));
 
 // 禁用扩展名（对齐 tr beforeUpload line 2892-2901）

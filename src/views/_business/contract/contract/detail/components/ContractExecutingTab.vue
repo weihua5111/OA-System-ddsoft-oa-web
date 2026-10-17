@@ -47,6 +47,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
 import { getLocale } from '@/utils/format';
+import { getAuthorization } from '@/service/request/shared';
 
 // ==================== 类型定义 ====================
 
@@ -1387,7 +1388,7 @@ function formatDate(dateStr: string | undefined): string {
           <NFormItem label="Attachments">
             <NUpload
               action="/api/upload"
-              :headers="{ Authorization: `Bearer ${localStorage.getItem('token') || ''}` }"
+              :headers="{ Authorization: getAuthorization() || '' }"
               @change="handleUploadChange"
             >
               <NButton>

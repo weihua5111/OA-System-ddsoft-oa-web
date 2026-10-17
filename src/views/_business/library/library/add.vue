@@ -24,6 +24,7 @@ import {
 import type { UploadFile } from 'naive-ui';
 import { AddOutline, CloudUploadOutline, FolderOutline } from '@vicons/ionicons5';
 import DocumentUploader from './components/DocumentUploader.vue';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 interface UploadFileItem {
   uid: string;
@@ -52,7 +53,7 @@ const previewVisible = ref(false);
 const previewImage = ref('');
 
 const uploadHeaders = {
-  userAccessToken: localStorage.getItem('userAccessToken') || ''
+  userAccessToken: getSessionToken()
 };
 
 const fileAccept = '.doc,.docx,.pdf,.xls,.xlsx,.ppt,.pptx,.txt,.md';

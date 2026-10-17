@@ -34,6 +34,7 @@ import {
 import { ACCESS_TOKEN } from '@/store/mutation-types';
 
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 const router = useRouter();
 const route = useRoute();
 const message = useMessage();
@@ -85,7 +86,7 @@ const popularTags = [
 ];
 
 const headers = {
-  userAccessToken: localStorage.getItem(ACCESS_TOKEN) as string
+  userAccessToken: getSessionToken()
 };
 
 const previewContent = computed(() => {

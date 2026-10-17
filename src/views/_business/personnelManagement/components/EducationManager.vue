@@ -28,6 +28,7 @@ import { AddOutline, CheckmarkOutline, CloseOutline, CloudUploadOutline, CreateO
 import { saveUserDegree } from '@/service/api/modules/personnel';
 import { openFilePreview } from '@/components/file-viewer';
 import type { FileInfo, UserDegree } from '@/types/api/personnel';
+import { getAuthorization } from '@/service/request/shared';
 
 const props = defineProps<{
   userId: string;
@@ -74,7 +75,7 @@ const editIndex = ref<number | null>(null);
 // 上传URL
 const uploadUrl = '/api/fe/FileUploadServer/uploadFile';
 const uploadHeaders = {
-  Authorization: `Bearer ${localStorage.getItem('token') || ''}`
+  Authorization: getAuthorization() || ''
 };
 
 // 添加新学历

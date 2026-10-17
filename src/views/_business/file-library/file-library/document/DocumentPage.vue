@@ -44,6 +44,7 @@ import ShareCpn from './components/ShareCpn.vue';
 import SortTypeCpn from './components/SortTypeCpn.vue';
 import ShowTypeCpn from './components/ShowTypeCpn.vue';
 import DeleteProgressModal from './components/DeleteProgressModal.vue';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 // Props 定义
 const props = defineProps<{
@@ -669,7 +670,7 @@ function handleFileUpload(file: { file: File }) {
     return;
   }
 
-  const token = localStorage.getItem('pro__Access-Token');
+  const token = getSessionToken();
   const tokenValue = token ? JSON.parse(token).value : '';
 
   let path = '';

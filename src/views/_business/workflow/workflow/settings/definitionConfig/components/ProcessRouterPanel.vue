@@ -24,6 +24,7 @@ import Icon from '@/components/common/Icon.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import StartProcessSet from './StartProcessSet.vue';
 import ContentExpressionModal from './ContentExpressionModal.vue';
+import { getAuthorization } from '@/service/request/shared';
 
 const props = withDefaults(defineProps<Props>(), {
   routerConfig: () => ({}),
@@ -370,7 +371,7 @@ const submitResults = [
 
 const fileAction = '/api/flow/definition/upload';
 const headers = {
-  Authorization: `Bearer ${localStorage.getItem('token') || ''}`
+  Authorization: getAuthorization() || ''
 };
 const document = {}; // 【对齐旧tr: 上传附加参数】
 

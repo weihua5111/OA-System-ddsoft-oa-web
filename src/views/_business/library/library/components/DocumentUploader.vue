@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { NButton, NIcon, NModal, NProgress, useDialog, useMessage } from 'naive-ui';
 import { CloudUploadOutline, EyeOutline, TrashOutline } from '@vicons/ionicons5';
 import UploadProgress from './UploadProgress.vue';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 interface UploadFile {
   uid: string;
@@ -249,7 +250,7 @@ const uploadFile = async (item: UploadFile) => {
     };
 
     xhr.open('POST', props.uploadUrl);
-    const token = localStorage.getItem('userAccessToken');
+    const token = getSessionToken();
     if (token) {
       xhr.setRequestHeader('userAccessToken', token);
     }

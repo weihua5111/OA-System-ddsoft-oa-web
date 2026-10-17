@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { UploadFilled } from '@element-plus/icons-vue';
 import { openFilePreview } from '@/components/file-viewer';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 interface Column {
   type?: string;
@@ -154,7 +155,7 @@ function getDicOptions() {
 
 // 获取上传请求头
 function getUploadHeaders() {
-  const token = localStorage.getItem('userAccessToken') || '';
+  const token = getSessionToken();
   return {
     Authorization: `Bearer ${token}`
   };

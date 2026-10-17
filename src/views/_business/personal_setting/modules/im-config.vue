@@ -61,6 +61,7 @@ import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import RoleSelectorModal from '@/components/RoleSelectorModal.vue';
 import AppSelector from '@/views/_business/workflow/workflow/components/Selector/AppSelector.vue';
 import MenuSelectorModal from '@/components/MenuSelectorModal.vue';
+import { getAuthorization } from '@/service/request/shared';
 defineOptions({ name: 'ImConfig' });
 
 const message = useMessage();
@@ -72,7 +73,7 @@ const saving = ref(false);
 
 // 上传配置
 const uploadHeaders = {
-  Authorization: `Bearer ${localStorage.getItem('token')}` || ''
+  Authorization: getAuthorization() || ''
 };
 
 // 8.1 窗体右边显示配置（与旧版旧tr对齐：部门用title/key，角色用roleName/cloumId）

@@ -6,6 +6,7 @@
 import { computed, ref, watch } from 'vue';
 import { NButton, NIcon, NProgress, NUpload, NUploadDragger, useMessage } from 'naive-ui';
 import type { UploadFile, UploadRequestOptions } from 'naive-ui';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 const props = withDefaults(defineProps<Props>(), {
   buttonText: '上传文件',
@@ -58,7 +59,7 @@ const uploadTip = computed(() => {
 
 // 获取Token
 function getToken(): string {
-  const token = localStorage.getItem('pro__Access-Token');
+  const token = getSessionToken();
   if (token) {
     const parsed = JSON.parse(token);
     return parsed.value || '';

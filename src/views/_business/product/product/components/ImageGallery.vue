@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { NBadge, NButton, NGi, NGrid, NIcon, NImage, NSpace, NText, NTooltip, useMessage } from 'naive-ui';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: () => [],
@@ -99,7 +100,7 @@ async function uploadImage(file: File): Promise<string> {
     fetch('/api/fe/FileUploadServer/uploadFile', {
       method: 'POST',
       headers: {
-        userAccessToken: localStorage.getItem('userAccessToken') || ''
+        userAccessToken: getSessionToken()
       },
       body: formData
     })

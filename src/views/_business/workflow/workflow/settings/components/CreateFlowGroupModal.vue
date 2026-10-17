@@ -21,6 +21,7 @@ import {
 } from 'naive-ui';
 import type { SelectOption, UploadFileInfo } from 'naive-ui';
 import { type FlowProcate, fetchSaveProcate } from '@/service/api/workflow';
+import { getAuthorization } from '@/service/request/shared';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -307,7 +308,7 @@ watch(
               v-model:file-list="fileList"
               :action="uploadUrl"
               :headers="{
-                Authorization: 'Bearer ' + (localStorage.getItem('token') || '')
+                Authorization: getAuthorization() || ''
               }"
               :max="1"
               :show-file-list="false"

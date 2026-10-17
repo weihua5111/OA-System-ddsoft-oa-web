@@ -41,6 +41,7 @@ import {
 import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 defineOptions({
   name: 'StyleSetting'
@@ -507,7 +508,7 @@ onMounted(() => {
         <div class="collapse-icon-upload">
           <NUpload
             action="/api/flow/FileUploadServer/uploadFile"
-            :headers="{ userAccessToken: localStorage.getItem('satoken') }"
+            :headers="{ userAccessToken: getSessionToken() }"
             :data="{ direName: 'style' }"
             :show-file-list="false"
             accept="image/jpeg,image/png"

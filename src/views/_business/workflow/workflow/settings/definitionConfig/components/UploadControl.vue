@@ -6,6 +6,7 @@
 import { ref, watch } from 'vue';
 import { NButton, NIcon, NUpload, NUploadDragger, useMessage } from 'naive-ui';
 import type { UploadFile, UploadProps } from 'naive-ui';
+import { getAuthorization } from '@/service/request/shared';
 
 const props = defineProps<{
   modelValue?: string[];
@@ -46,7 +47,7 @@ watch(
 const uploadProps: UploadProps = {
   action: '/api/upload',
   headers: {
-    Authorization: `Bearer ${localStorage.getItem('token') || ''}`
+    Authorization: getAuthorization() || ''
   },
   multiple: false,
   showFileList: true,

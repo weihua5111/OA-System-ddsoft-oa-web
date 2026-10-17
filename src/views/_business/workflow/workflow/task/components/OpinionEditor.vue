@@ -5,6 +5,7 @@ import { NButton, NCard, NIcon, NInput, NModal, NPopover, NSpace, NUpload, useMe
 import type { UploadFileInfo } from 'naive-ui';
 import { ServerOutline } from '@vicons/ionicons5';
 import { deleteFile, uploadFile } from '@/service/api/file';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 import { getToken as getAccessToken } from '@/store/modules/auth/shared';
 import { openFilePreview } from '@/components/file-viewer';
 
@@ -76,10 +77,9 @@ const fileList = ref<AttachmentItem[]>([]);
 const dataSelectorRef = ref();
 
 // 计算属性
-const token = computed(() => {
-  // 实际应该从localStorage或store获取
-  return localStorage.getItem('access_token') || '';
-});
+// 20261017-chenweihua：原先从 localStorage 读 access_token —— 主链路早已改为内存令牌
+// （tokenStore），这里读到的一定是 null，等于给上传请求发了空令牌。改为直接读内存令牌。
+const token = computed(() => getSessionToken());
 
 // 监听显示状态
 watch(

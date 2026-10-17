@@ -5,6 +5,7 @@ import { NButton, NCard, NIcon, NResult, NSpace, useMessage } from 'naive-ui';
 // 2026-10-05 chenweihua：@vicons/ionicons5 无 TableGrid / Upload 图标（构建报 "not exported"），
 //   改用语义同等的 Grid（网格）、CloudUpload（云端上传），仅替换图标不改变功能。
 import { Add, CloudUpload, Grid } from '@vicons/ionicons5';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 const router = useRouter();
 const message = useMessage();
@@ -15,7 +16,7 @@ const teableBaseUrl = import.meta.env.VITE_TEABLE_URL || '';
 // 计算嵌入URL
 const teableEmbedUrl = computed(() => {
   if (!teableBaseUrl) return '';
-  const token = localStorage.getItem('token');
+  const token = getSessionToken();
   return `${teableBaseUrl}/embed?token=${token}&lang=zh-CN`;
 });
 

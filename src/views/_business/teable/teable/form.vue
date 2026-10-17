@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { NSpin } from 'naive-ui';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 interface Props {
   formId: string;
@@ -25,7 +26,7 @@ const iframeRef = ref<HTMLIFrameElement | null>(null);
 const loading = ref(true);
 
 const teableBaseUrl = import.meta.env.VITE_TEABLE_URL || '';
-const token = localStorage.getItem('token') || '';
+const token = getSessionToken();
 
 const embedUrl = computed(() => {
   if (!teableBaseUrl) return '';

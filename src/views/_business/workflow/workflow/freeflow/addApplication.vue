@@ -36,6 +36,7 @@ import {
   fetchTableDesignList
 } from '@/service/api/freeflow';
 import { $t } from '@/locales';
+import { getAuthorization } from '@/service/request/shared';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -453,7 +454,7 @@ watch(
             <NFormItem label="PC端图标">
               <NUpload
                 action="/api/upload"
-                :headers="{ Authorization: `Bearer ${localStorage.getItem('token')}` }"
+                :headers="{ Authorization: getAuthorization() || '' }"
                 :show-file-list="false"
                 @finish="handleWebIconUpload"
               >
@@ -469,7 +470,7 @@ watch(
             <NFormItem label="APP端图标">
               <NUpload
                 action="/api/upload"
-                :headers="{ Authorization: `Bearer ${localStorage.getItem('token')}` }"
+                :headers="{ Authorization: getAuthorization() || '' }"
                 :show-file-list="false"
                 @finish="handleAppIconUpload"
               >

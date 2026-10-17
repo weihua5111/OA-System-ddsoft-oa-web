@@ -37,6 +37,7 @@ import {
   fetchContractDetail,
   fetchContractUpdate
 } from '@/service/api/community';
+import { getAuthorization } from '@/service/request/shared';
 
 defineOptions({ name: 'CommunityContractAdd' });
 
@@ -100,7 +101,7 @@ const rules: FormRules = {
 
 // 附件上传处理
 const uploadHeaders = {
-  Authorization: `Bearer ${localStorage.getItem('token') || ''}`
+  Authorization: getAuthorization() || ''
 };
 
 function handleUploadFinish({ file, event }: { file: UploadFileInfo; event?: Event }) {

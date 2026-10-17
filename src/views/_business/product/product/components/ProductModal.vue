@@ -4,6 +4,7 @@ import { NButton, NForm, NFormItem, NGi, NGrid, NInput, NModal, NSpace, NText, N
 import { fetchProductDetail, saveProduct } from '@/service/api/modules/product';
 import { ACCESS_TOKEN } from '@/store/mutation-types';
 import type { ProductItem, ProductSaveParams } from '@/types/api/product';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 interface Props {
   visible: boolean;
@@ -32,7 +33,7 @@ const previewVisible = ref(false);
 const previewUrl = ref('');
 
 const headers = {
-  userAccessToken: localStorage.getItem(ACCESS_TOKEN) as string
+  userAccessToken: getSessionToken()
 };
 
 const formData = reactive<ProductSaveParams>({

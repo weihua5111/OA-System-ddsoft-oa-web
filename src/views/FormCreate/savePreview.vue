@@ -27,6 +27,7 @@ import TableFormPreview from './TableFormPreview.vue';
 import fields from './fieldsConfig';
 // 20260529-Element Plus 字段渲染组件
 import RenderField from './component/RenderField.vue';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 let tokenKey = '';
 let tokenValue = '';
@@ -84,7 +85,7 @@ export default {
   },
   data() {
     tokenKey = 'userAccessToken';
-    tokenValue = localStorage.getItem(ACCESS_TOKEN);
+    tokenValue = getSessionToken();
 
     return {
       selectorDataModal: false,

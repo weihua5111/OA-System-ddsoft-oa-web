@@ -10,6 +10,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { NButton, NSpace, useMessage } from 'naive-ui';
 import { fetchVerificationToken, getOpenOfficeEditorUrl } from './file-preview-api';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 const props = withDefaults(defineProps<Props>(), {
   temp: false,
@@ -67,7 +68,7 @@ const contentHeightStyle = computed(() => {
  */
 async function verifyToken(): Promise<boolean> {
   try {
-    const token = localStorage.getItem('pro__Access-Token');
+    const token = getSessionToken();
     const tokenValue = token ? JSON.parse(token).value : null;
 
     if (!tokenValue) {

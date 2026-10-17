@@ -47,6 +47,7 @@ import {
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { openFilePreview } from '@/components/file-viewer';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+import { getAuthorization } from '@/service/request/shared';
 
 const props = defineProps<{
   visible: boolean;
@@ -564,7 +565,7 @@ watch(
       <NFormItem label="上传附件">
         <NUpload
           action="/api/fe/FileUploadServer/uploadFile"
-          :headers="{ Authorization: `Bearer ${localStorage.getItem('token') || ''}` }"
+          :headers="{ Authorization: getAuthorization() || '' }"
           :data="{ direName: 'contract' }"
           :show-file-list="false"
           accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"

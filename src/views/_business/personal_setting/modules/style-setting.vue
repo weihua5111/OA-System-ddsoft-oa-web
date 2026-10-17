@@ -42,6 +42,7 @@ import setSystemApi from '@/service/api/system/setSystem';
 import { fetchDeleteFile } from '@/service/api/project';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
+import { getAuthorization } from '@/service/request/shared';
 
 defineOptions({ name: 'StyleSetting' });
 
@@ -54,7 +55,7 @@ const saving = ref(false);
 
 // 文件上传配置
 const uploadHeaders = {
-  Authorization: `Bearer ${localStorage.getItem('token')}`
+  Authorization: getAuthorization() || ''
 };
 
 // 用户统一皮肤列表

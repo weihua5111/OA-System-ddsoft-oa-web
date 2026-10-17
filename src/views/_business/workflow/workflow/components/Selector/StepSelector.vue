@@ -84,6 +84,7 @@ import {
   fetchRejectableSteps
 } from '@/service/api/workflow';
 import Icon from '@/components/common/Icon.vue';
+import { getAuthorization } from '@/service/request/shared';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false
@@ -1576,7 +1577,7 @@ function handleUpload(options: {
   };
   xhr.onerror = () => options.onError(new Error('网络错误'));
   xhr.open('POST', UPLOAD_URL);
-  xhr.setRequestHeader('Authorization', `Bearer ${localStorage.getItem('token') || ''}`);
+  xhr.setRequestHeader('Authorization', getAuthorization() || '');
   xhr.send(formData);
 }
 

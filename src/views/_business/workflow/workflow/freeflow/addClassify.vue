@@ -27,6 +27,7 @@ import {
 import type { UploadFileInfo } from 'naive-ui';
 import { type AppGroup, fetchAppGroupTree, fetchSaveAppGroup } from '@/service/api/freeflow';
 import { $t } from '@/locales';
+import { getAuthorization } from '@/service/request/shared';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -362,7 +363,7 @@ watch(
             <NFormItem label="PC端图标">
               <NUpload
                 action="/api/upload"
-                :headers="{ Authorization: `Bearer ${localStorage.getItem('token')}` }"
+                :headers="{ Authorization: getAuthorization() || '' }"
                 :show-file-list="false"
                 @finish="handleIconUpload"
               >
@@ -378,7 +379,7 @@ watch(
             <NFormItem label="APP端图标">
               <NUpload
                 action="/api/upload"
-                :headers="{ Authorization: `Bearer ${localStorage.getItem('token')}` }"
+                :headers="{ Authorization: getAuthorization() || '' }"
                 :show-file-list="false"
                 @finish="handleAppIconUpload"
               >
@@ -394,7 +395,7 @@ watch(
             <NFormItem label="展示图">
               <NUpload
                 action="/api/upload"
-                :headers="{ Authorization: `Bearer ${localStorage.getItem('token')}` }"
+                :headers="{ Authorization: getAuthorization() || '' }"
                 :show-file-list="false"
                 @finish="handleDisplayUpload"
               >
@@ -415,7 +416,7 @@ watch(
         <NFormItem label="背景图片">
           <NUpload
             action="/api/upload"
-            :headers="{ Authorization: `Bearer ${localStorage.getItem('token')}` }"
+            :headers="{ Authorization: getAuthorization() || '' }"
             :show-file-list="false"
             @finish="handleBackgroundUpload"
           >

@@ -5,6 +5,7 @@ import type { UploadFile, UploadFileStatus } from 'naive-ui';
 import { AddOutline } from '@vicons/ionicons5';
 import type { EBook, EBookFormData } from './api';
 import { fetchEBookClassList, fetchEBookColumnList, fetchEBookSave } from './api';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 interface FileItem {
   id?: string | number;
@@ -31,7 +32,7 @@ const previewImage = ref('');
 const isEdit = computed(() => Boolean(props.editData));
 
 const uploadHeaders = {
-  userAccessToken: localStorage.getItem('userAccessToken') || ''
+  userAccessToken: getSessionToken()
 };
 
 const coverFileList = ref<any[]>([]);

@@ -52,6 +52,7 @@ import { AddOutline, CloudUploadOutline, EyeOutline, RemoveOutline, TrashOutline
 import setSystemApi from '@/service/api/system/setSystem';
 import { fetchGetAppLogo, fetchSaveAppLogo } from '@/service/api/system/personal-setting';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import { getAuthorization } from '@/service/request/shared';
 
 defineOptions({ name: 'SystemSetting' });
 
@@ -892,7 +893,7 @@ onMounted(() => {
                 <NFormItem label="背景图片">
                   <NUpload
                     action="/api/admin/common/upload"
-                    :headers="{ Authorization: 'Bearer ' + window.localStorage.getItem('token') }"
+                    :headers="{ Authorization: getAuthorization() || '' }"
                     :data="{ direName: 'bg' }"
                     :show-file-list="false"
                     :before-upload="beforeUpload"
@@ -957,7 +958,7 @@ onMounted(() => {
                 <NFormItem label="上传背景图">
                   <NUpload
                     action="/api/admin/common/upload"
-                    :headers="{ Authorization: 'Bearer ' + window.localStorage.getItem('token') }"
+                    :headers="{ Authorization: getAuthorization() || '' }"
                     :data="{ direName: 'bg' }"
                     :show-file-list="false"
                     :before-upload="beforeUpload"
@@ -1286,7 +1287,7 @@ onMounted(() => {
                 <NFormItem label="客服经理名片">
                   <NUpload
                     action="/api/admin/common/upload"
-                    :headers="{ Authorization: 'Bearer ' + window.localStorage.getItem('token') }"
+                    :headers="{ Authorization: getAuthorization() || '' }"
                     :data="{ direName: 'card' }"
                     :show-file-list="false"
                     :before-upload="beforeUpload"
@@ -1320,7 +1321,7 @@ onMounted(() => {
                 <NFormItem label="app/桌面Logo">
                   <NUpload
                     action="/api/admin/common/upload"
-                    :headers="{ Authorization: 'Bearer ' + window.localStorage.getItem('token') }"
+                    :headers="{ Authorization: getAuthorization() || '' }"
                     :data="{ direName: 'logo' }"
                     :show-file-list="false"
                     :before-upload="beforeUpload"
@@ -1380,7 +1381,7 @@ onMounted(() => {
                 <NFormItem label="ICON">
                   <NUpload
                     action="/api/admin/common/upload"
-                    :headers="{ Authorization: 'Bearer ' + window.localStorage.getItem('token') }"
+                    :headers="{ Authorization: getAuthorization() || '' }"
                     :data="{ direName: 'icon' }"
                     :show-file-list="false"
                     :before-upload="beforeUpload"

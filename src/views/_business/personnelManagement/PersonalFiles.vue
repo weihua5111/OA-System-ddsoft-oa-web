@@ -74,6 +74,7 @@ import type {
   UserOtherInfo
 } from '@/types/api/personnel';
 import UserQRCode from './components/UserQRCode.vue';
+import { getAuthorization } from '@/service/request/shared';
 
 defineOptions({ name: 'PersonalFiles' });
 
@@ -86,7 +87,7 @@ const authStore = useAuthStore();
 
 const uploadUrl = '/api/fe/FileUploadServer/uploadFile';
 const uploadHeaders = {
-  Authorization: `Bearer ${localStorage.getItem('token') || ''}`
+  Authorization: getAuthorization() || ''
 };
 
 // 当前用户ID

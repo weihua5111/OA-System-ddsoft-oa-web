@@ -34,6 +34,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
 import { getLocale } from '@/utils/format';
+import { getAuthorization } from '@/service/request/shared';
 
 const props = withDefaults(defineProps<Props>(), {
   list: () => [],
@@ -638,7 +639,7 @@ function handleUploadChange(options: { file: unknown; fileList: unknown[] }) {
           <NFormItem label="Attachments">
             <NUpload
               action="/api/upload"
-              :headers="{ Authorization: `Bearer ${localStorage.getItem('token') || ''}` }"
+              :headers="{ Authorization: getAuthorization() || '' }"
               @change="handleUploadChange"
             >
               <NButton>Upload Files</NButton>

@@ -8,6 +8,7 @@ import { ref, watch } from 'vue';
 import { NButton, NIcon, NModal, NSpin, NUpload, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
 import { CloudUploadOutline } from '@vicons/ionicons5';
+import { getAuthorization } from '@/service/request/shared';
 
 const props = defineProps<{
   visible: boolean;
@@ -33,7 +34,7 @@ const previewUrl = ref(props.currentAvatar || '');
 // 上传URL
 const uploadUrl = '/api/fe/FileUploadServer/uploadFile';
 const uploadHeaders = {
-  Authorization: `Bearer ${localStorage.getItem('token') || ''}`
+  Authorization: getAuthorization() || ''
 };
 
 // 监听visible变化

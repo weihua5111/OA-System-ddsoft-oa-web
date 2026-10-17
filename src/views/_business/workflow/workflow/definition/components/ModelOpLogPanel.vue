@@ -9,6 +9,7 @@ import { NButton, NCard, NDataTable, NDatePicker, NInput, NSelect, NSpace, NTag,
 import type { DataTableColumns } from 'naive-ui';
 import { request } from '@/service/request';
 import Icon from '@/components/common/Icon.vue';
+import { getAuthorization } from '@/service/request/shared';
 
 interface ModelOpLogRecord {
   id: number;
@@ -188,7 +189,7 @@ async function handleExport() {
     const res = await fetch(`/flow/model/op-log/export?${new URLSearchParams(params).toString()}`, {
       method: 'GET',
       headers: {
-        Authorization: `Bearer ${localStorage.getItem('token') || ''}`
+        Authorization: getAuthorization() || ''
       }
     });
 

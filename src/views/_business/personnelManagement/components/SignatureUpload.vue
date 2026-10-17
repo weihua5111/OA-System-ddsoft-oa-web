@@ -7,6 +7,7 @@
 import { computed, ref } from 'vue';
 import { NButton, NCard, NIcon, NImage, NImageGroup, useMessage } from 'naive-ui';
 import { CloseOutline, CloudUploadOutline, EyeOutline } from '@vicons/ionicons5';
+import { getAuthorization } from '@/service/request/shared';
 
 const props = defineProps<{
   userId: string;
@@ -30,7 +31,7 @@ const previewVisible = ref(false);
 // 上传URL
 const uploadUrl = '/api/fe/FileUploadServer/uploadFile';
 const uploadHeaders = {
-  Authorization: `Bearer ${localStorage.getItem('token') || ''}`
+  Authorization: getAuthorization() || ''
 };
 
 // 当前签名URL

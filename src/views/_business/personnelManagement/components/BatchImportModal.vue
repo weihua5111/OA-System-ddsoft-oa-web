@@ -32,6 +32,7 @@ import {
 } from '@vicons/ionicons5';
 import { batchExportEmployees, batchImportEmployees, downloadEmployeeTemplate } from '@/service/api/modules/personnel';
 import type { EmployeeImportTemplate, ImportResult } from '@/types/api/personnel';
+import { getAuthorization } from '@/service/request/shared';
 
 const props = defineProps<{
   visible: boolean;
@@ -343,7 +344,7 @@ function handleDownloadErrorReport() {
           <div class="upload-area">
             <NUpload
               action="/api/fe/FileUploadServer/uploadFile"
-              :headers="{ Authorization: `Bearer ${localStorage.getItem('token') || ''}` }"
+              :headers="{ Authorization: getAuthorization() || '' }"
               :data="{ direName: 'employee' }"
               :show-file-list="false"
               accept=".xlsx,.xls"

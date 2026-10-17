@@ -20,6 +20,7 @@ import {
 } from 'naive-ui';
 import { saveFormDesignInfo } from '@/service/api/formDesign/formDesign';
 import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
+import { getAuthorization } from '@/service/request/shared';
 
 interface FormData {
   formId?: number | null;
@@ -66,7 +67,7 @@ const isEdit = computed(() => Boolean(formData.formId));
 // 上传相关
 const fileAction = '/admin/FileUploadServer/uploadFile';
 const uploadHeaders = ref({
-  Authorization: localStorage.getItem('token') || ''
+  Authorization: getAuthorization() || ''
 });
 const coverImg = ref('');
 const previewImg1 = ref('');

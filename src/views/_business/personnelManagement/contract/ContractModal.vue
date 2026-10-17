@@ -44,6 +44,7 @@ import {
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { openFilePreview } from '@/components/file-viewer';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+import { getAuthorization } from '@/service/request/shared';
 
 const props = defineProps<Props>();
 
@@ -76,7 +77,7 @@ const entryTimeValue = ref<number | null>(null);
 
 // 上传请求头
 const uploadHeaders = {
-  Authorization: localStorage.getItem('token') || ''
+  Authorization: getAuthorization() || ''
 };
 
 // 部门选项

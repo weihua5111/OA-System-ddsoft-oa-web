@@ -49,6 +49,7 @@ import {
 import { fetchDeleteFile } from '@/service/api/project';
 import { request } from '@/service/request';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 defineOptions({
   name: 'ServiceConfigSetting'
@@ -291,7 +292,7 @@ const loadingUpload = ref(false);
 const fileAction = '/api/admin/FileUploadServer/uploadFile';
 const document = { direName: 'fly' };
 // 【对齐旧tr第333行】headers设置，对齐Vue.ls.get(ACCESS_TOKEN)，使用userAccessToken
-const headers = { userAccessToken: localStorage.getItem('token') || '' };
+const headers = { userAccessToken: getSessionToken() };
 
 // 图片预览
 const previewVisible = ref(false);
@@ -1065,7 +1066,7 @@ function filterOption(input: string, option: any) {
           />
           <NUpload
             :action="fileAction"
-            :headers="{ userAccessToken: localStorage.getItem('token') }"
+            :headers="{ userAccessToken: getSessionToken() }"
             :data="document"
             :show-file-list="false"
             :before-upload="beforeUpload"
@@ -1127,7 +1128,7 @@ function filterOption(input: string, option: any) {
       <NFormItem label="Logo">
         <NUpload
           :action="fileAction"
-          :headers="{ userAccessToken: localStorage.getItem('token') }"
+          :headers="{ userAccessToken: getSessionToken() }"
           :data="document"
           :show-file-list="false"
           :before-upload="beforeUpload"
@@ -1227,7 +1228,7 @@ function filterOption(input: string, option: any) {
           <NFormItem label="二维码图片">
             <NUpload
               :action="fileAction"
-              :headers="{ userAccessToken: localStorage.getItem('token') }"
+              :headers="{ userAccessToken: getSessionToken() }"
               :data="document"
               :show-file-list="false"
               :before-upload="beforeUpload"

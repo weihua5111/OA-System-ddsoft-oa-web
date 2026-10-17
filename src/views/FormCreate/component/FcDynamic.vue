@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus';
 import { flowInstApi } from '@/service/api/flowInstApi';
 import { useAuthStore } from '@/store/modules/auth';
 import { getFileType } from '@/utils/common';
+import { getAuthorization } from '@/service/request/shared';
 
 interface Column {
   type?: string;
@@ -53,7 +54,7 @@ const option = reactive({
 const page = reactive<Record<string, any>>({});
 
 const uploadHeaders = {
-  Authorization: `Bearer ${localStorage.getItem('userAccessToken') || ''}`
+  Authorization: getAuthorization() || ''
 };
 
 // 动态列（排除第一列序号列）

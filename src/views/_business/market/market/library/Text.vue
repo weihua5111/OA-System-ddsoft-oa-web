@@ -2,6 +2,7 @@
 import { nextTick, reactive, ref } from 'vue';
 import type { LibraryClassItem, LibraryColumn } from '@/service/api/market';
 import { fetchLibraryClasses, fetchLibraryColumns } from '@/service/api/market';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 interface FolderOption {
   value: string;
@@ -53,7 +54,7 @@ const formData = reactive({
 });
 
 const headers = {
-  userAccessToken: localStorage.getItem('Admin-Token') || ''
+  userAccessToken: getSessionToken()
 };
 
 // 加载栏目

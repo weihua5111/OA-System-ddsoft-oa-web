@@ -9,6 +9,7 @@ import type { FormInst, FormRules } from 'naive-ui';
 import { CloudUploadOutline } from '@vicons/ionicons5';
 import type { CommunityVote, CommunityVoteItem, CommunityVoteItemDTO } from '@/service/api/community/types';
 import { fetchVoteCreate, fetchVotePublish, fetchVoteUpdate } from '@/service/api/community';
+import { getAuthorization } from '@/service/request/shared';
 
 const props = defineProps<{
   editData?: CommunityVote | null;
@@ -27,7 +28,7 @@ const formRef = ref<FormInst | null>(null);
 const isEdit = computed(() => Boolean(props.editData));
 const uploadUrl = '/api/community/vote/upload';
 const uploadHeaders = {
-  Authorization: `Bearer ${localStorage.getItem('token') || ''}`
+  Authorization: getAuthorization() || ''
 };
 
 const formData = reactive({

@@ -19,6 +19,7 @@ import {
   useMessage
 } from 'naive-ui';
 import { fetchCollegeCategoryList, fetchCollegeColumnList, fetchCollegeCourseDetail } from '@/service/api/market';
+import { getAuthorization } from '@/service/request/shared';
 
 const router = useRouter();
 const route = useRoute();
@@ -34,7 +35,7 @@ const courseId = computed(() => route.query.id as string | undefined);
 
 const uploadUrl = '/api/oss/upload';
 const uploadHeaders = {
-  Authorization: `Bearer ${localStorage.getItem('token') || ''}`
+  Authorization: getAuthorization() || ''
 };
 
 const formData = reactive({

@@ -43,6 +43,7 @@ import { ACCESS_TOKEN } from '@/store/mutation-types';
 import { getLocale } from '@/utils/format';
 import type { OrderItem } from '@/types/api/product';
 import PriceLogModal from './PriceLogModal.vue';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 
 const router = useRouter();
 const message = useMessage();
@@ -89,7 +90,7 @@ const priceForm = reactive({ amountMoney: 0, illustrate: '' });
 const currentPriceRow = ref<OrderItem | null>(null);
 const fileList = ref<any[]>([]);
 
-const uploadHeaders = { userAccessToken: localStorage.getItem(ACCESS_TOKEN) as string };
+const uploadHeaders = { userAccessToken: getSessionToken() };
 
 onMounted(() => {
   tableHeight.value = window.innerHeight - 420;

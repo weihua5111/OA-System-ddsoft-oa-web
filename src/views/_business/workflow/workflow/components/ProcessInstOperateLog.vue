@@ -18,6 +18,7 @@ import { CheckmarkCircleOutline, TimeOutline } from '@vicons/ionicons5';
 import { fetchInstOperateLogList } from '@/service/api/workflow/index';
 // 20261004-chenweihua：操作日志两处 v-html 汇点补消毒/转义（日志正文是富文本走 sanitize；extraData 字段值是纯文本走 escape）
 import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { getAuthorization } from '@/service/request/shared';
 
 const props = defineProps<Props>();
 
@@ -119,7 +120,7 @@ async function loadLogList() {
   try {
     let res;
     // 20260801-新方案：先尝试原生 fetch 直接打到 vite proxy，避免 axios 卡死问题
-    const token = localStorage.getItem('Authorization') || '';
+    const token = getAuthorization() || '';
     const baseURL = (import.meta.env.VITE_APP_BASE_API as string) || '/dev-api';
     const url = `${baseURL}/workflow/process/getInstOperateLogList?instId=${encodeURIComponent(props.instId || '')}${
       props.stepId ? `&stepId=${encodeURIComponent(props.stepId)}` : ''
