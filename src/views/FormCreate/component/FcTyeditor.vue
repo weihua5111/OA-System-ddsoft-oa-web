@@ -8,6 +8,7 @@ import 'tinymce/themes/silver';
 import 'tinymce/icons/default';
 import 'tinymce/models/dom';
 import 'tinymce/plugins/advlist';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 import 'tinymce/plugins/autolink';
 import 'tinymce/plugins/lists';
 import 'tinymce/plugins/link';
@@ -151,11 +152,13 @@ const editorConfig = reactive({
   `,
   images_upload_handler: (blobInfo: any, progress: any) =>
     new Promise((resolve, reject) => {
-      const token = JSON.parse(localStorage.getItem('pro__Access-Token') || 'null');
+      // 20261017-chenweihua：令牌改从内存 tokenStore 取。主链路早已不写 localStorage，
+      // 旧写法（JSON.parse(localStorage.getItem('pro__Access-Token')))）一律读到 null，
+      // 实际把字符串 'null' 发出去，图片上传静默失效；且绕过 axios 拦截器，缺 401 换发重试。
       const xhr = new XMLHttpRequest();
       xhr.withCredentials = false;
       xhr.open('POST', '/api/admin/FileUploadServer/uploadFile');
-      xhr.setRequestHeader('userAccessToken', token ? token.value : 'null');
+      xhr.setRequestHeader('userAccessToken', getSessionToken());
 
       xhr.upload.onprogress = (e: any) => {
         progress((e.loaded / e.total) * 100);
