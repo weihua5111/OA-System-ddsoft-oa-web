@@ -404,8 +404,14 @@ async function contextDelete() {
 }
 
 /* ────────── 在线状态颜色映射 ────────── */
+/**
+ * 20261016-「在线」改为固定绿色。
+ * 原先 online 用 rgb(var(--primary-color))，颜色跟着主题主色走 —— 蓝色主题下
+ * 在线状态显示为蓝色，与微信「在线=绿」的既有认知不符，也看不出在线/离线的区别度。
+ * 在线态是固定语义色，不应随主题变化，故改为微信同款 #07c160。
+ */
 const statusColorMap: Record<string, string> = {
-  online: 'rgb(var(--primary-color))',
+  online: '#07c160',
   busy: '#faad14',
   away: '#ff7a45',
   offline: '#d1d5db'

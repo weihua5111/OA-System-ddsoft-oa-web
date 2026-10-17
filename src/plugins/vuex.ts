@@ -40,6 +40,13 @@ export function setupVuexCompat(p: Pinia) {
   piniaInstance = p;
   // 异步预初始化 stores
   ensureStores().catch(e => console.error('[vuex-compat] Store init failed:', e));
+  // 20261016-chenweihua：把兼容层挂到 window 上。
+  // 原因：本文件从建档起就声明要「提供 $store 全局接口」，但 lazyProxy 此前只被 export、
+  // 从未被任何地方注册，导致全项目所有 `(window as any).$store` 读取恒为 undefined。
+  // IM 模块有 8 处这样的调用（监控页统计与强制重连、建群后刷新群列表、组织树切换 Tab、
+  // 群弹窗操作、小助手状态读取），全部静默失效——不报错、点了没反应、统计恒为 0。
+  // 模块外没有任何 $store 引用，所以这里只做挂载、不改动 store 结构与业务逻辑。
+  (globalThis as any).$store = lazyProxy;
 }
 
 /** 获取已初始化的系统 store */

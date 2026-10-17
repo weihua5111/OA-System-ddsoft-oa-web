@@ -672,7 +672,9 @@ export async function connect() {
   // 启用页面可见性检测
   setupVisibilityBasedReconnect();
 
-  disconnect();
+  // 清理旧传输，但不广播「已断开」——本函数紧接着就要建立新连接，
+  // 广播 false 只会让「消息收取中…」无谓地闪一下。
+  disconnect(true);
   isConnecting = true;
 
   const ok = await runImConnectCycle({
@@ -699,7 +701,14 @@ export async function connect() {
 
 // ========== 断开连接 ==========
 
-export function disconnect() {
+/**
+ * @param silent 是否静默（不广播「已断开」）。
+ *   connect() 内部会在真正建连前先调 disconnect() 清理旧传输，那是「换一条连接」而非
+ *   「断开」，若照样广播 false，会把连接状态先打成断开、再由新连接改成连通 ——
+ *   UI 上的「消息收取中…」会跟着闪一下。socket 事件已在 closeAllTransports 里解绑，
+ *   旧连接的异步 close 不会再回灌状态，这里只需静默广播即可。
+ */
+export function disconnect(silent = false) {
   if (reconnectTimer) {
     clearTimeout(reconnectTimer);
     reconnectTimer = null;
@@ -721,7 +730,9 @@ export function disconnect() {
   isConnected = false;
   isConnecting = false;
   isPollingActive = false;
-  notifyConnectionChange(false);
+  if (!silent) {
+    notifyConnectionChange(false);
+  }
 }
 
 // ========== 发送消息 ==========
