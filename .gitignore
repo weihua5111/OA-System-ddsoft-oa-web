@@ -47,6 +47,9 @@ target/
 .env.local
 .env.*.local
 !.env.example
+# 生产配置含内网拓扑与生产域名，且项目计划开源 —— 同样只入库模板
+.env.prod
+!.env.prod.example
 
 # Codegraph 本地索引（可重建，勿入库）
 .codegraph/
