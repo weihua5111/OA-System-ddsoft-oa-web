@@ -184,6 +184,20 @@ declare namespace Env {
      * @see docs/安全部署指南.md 第 8.4 节
      */
     readonly VITE_DEV_HOST?: string;
+    /**
+     * dev server 额外放行的 Host 白名单，逗号分隔，如 `dev.oa.local,oa.example.com`。
+     *
+     * 为什么需要：Vite 只对「所有 IP」和 `localhost` / `*.localhost` 放行 Host 头，
+     * 自定义域名一律 403 `Blocked request`（DNS rebinding 防护，见 vite 内部
+     * isHostAllowedInternal）。公网 IP 访问不需要这一项，只有域名才需要。
+     *
+     * `.example.com` 形式按 Vite 语义表示「该域及其子域」；默认留空 = 行为不变。
+     *
+     * ⚠️ 域名访问还需后端放行同一来源，否则登录/接口 403：
+     * `CORS_ALLOWED_ORIGINS=http://dev.oa.local:9527`（见 application-dev.yml）。
+     * 两者都齐了才会「页面能打开 + 接口不报跨域」。
+     */
+    readonly VITE_ALLOWED_HOSTS?: string;
   }
 }
 

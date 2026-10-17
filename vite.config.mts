@@ -55,6 +55,25 @@ const dropDebugOutputPlugin = (): Plugin => ({
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
+ * 20261017-新增：解析逗号分隔的 dev server Host 白名单（VITE_ALLOWED_HOSTS）。
+ *
+ * 为什么需要这一项：Vite 只默认放行「所有 IP」与 `localhost` / `*.localhost`，
+ * 其他 Host 一律 403 `Blocked request`（DNS rebinding 防护，见 vite 内部
+ * isHostAllowedInternal）。因此公网/局域网 IP 访问无需任何配置，**只有自定义
+ * 域名访问**必须显式列白名单。
+ *
+ * `.example.com` 形式原样透传 —— Vite 语义就是「该域及其子域」。默认留空时返回
+ * 空数组，与升级前行为完全一致（零风险增量）。
+ */
+const parseAllowedHosts = (raw: unknown): string[] => {
+  if (typeof raw !== 'string' || !raw.trim()) return [];
+  return raw
+    .split(',')
+    .map(host => host.trim())
+    .filter(Boolean);
+};
+
+/**
  * 20261017-修复：把 127.x 回环 IP 的访问 302 收敛到 localhost，
  * 让本机多个入口共用同一份登录态。
  *
@@ -339,6 +358,10 @@ export default defineConfig(configEnv => {
       //      cookie 始终种在 localhost 域，本机敲 IP 也不掉登录；
       //   3. 局域网 IP 不收敛（真机联调需要），该入口首次需单独登录一次。
       host: viteEnv.VITE_DEV_HOST || '127.0.0.1',
+      // 20261017-新增：自定义域名的 Host 白名单（默认空 = 行为不变）。
+      // 公网 IP 访问无需此项（Vite 默认放行所有 IP），仅域名访问需要；
+      // 还要后端 CORS_ALLOWED_ORIGINS 放行同一来源，否则接口 403。
+      allowedHosts: parseAllowedHosts(viteEnv.VITE_ALLOWED_HOSTS),
       port: 9527,
       // 20261006-chenweihua：端口被占用时直接失败，不静默递增到 9528。
       // 静默递增有两个害处：一是浏览器 Origin 变成新端口，而后端 CORS 白名单按 9527 配，
