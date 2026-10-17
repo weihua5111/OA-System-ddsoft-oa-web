@@ -415,7 +415,7 @@ const hasCategoryTreeData = computed(() => treeDataWithCount.value.length > 0);
 async function loadCategoryTree() {
   treeLoading.value = true;
   try {
-    const res = await fetchCategoryInstTree({ me: 'true' });
+    const res = await fetchCategoryInstTree();
     categoryTree.value = res.data || [];
   } catch {
     message.error($t('workflow.fail'));
@@ -427,7 +427,7 @@ async function loadCategoryTree() {
 /** 加载统计数量 */
 async function loadTaskCounts() {
   try {
-    const res = await fetchTaskCounts({ me: 'true' });
+    const res = await fetchTaskCounts();
     taskCounts.value = res.data || taskCounts.value;
   } catch {
     // 忽略错误

@@ -110,11 +110,10 @@ export function fetchDeleteCategory(id: string) {
 }
 
 /** 获取实例分类树（含待办数量） */
-export function fetchCategoryInstTree(params?: { me?: string }) {
+export function fetchCategoryInstTree() {
   return request<FlowCategory[]>({
     url: '/workflow/category/instTree',
-    method: 'get',
-    params
+    method: 'get'
   });
 }
 
@@ -313,15 +312,20 @@ export function fetchStepSetting(params: {
 
 /**
  * 20260720-新增：获取步骤表单拼接配置（对齐旧前端 jiusys getFlowPJ）。
- * 返回 { splicingList: [...] }，失败/缺失时返回空列表。
+ * 返回 { splicingList: [...] }。
+ *
+ * 20261016-chenweihua：入参由 modelId/procId 改为 instId。
+ * 原先传的是路由里的 modelKey，而 fe_wf_step_setting_legacy.model_id 存的是
+ * fe_wf_model.id 的数字雪花 ID，后端永远查不到行（拼接恒空）；
+ * 且原 SQL 没有 proc_version 谓词，排序排的是已废弃且为 NULL 的 version 列。
+ * 改为传 instId 后由后端按「实例 → (modelId, procVersion) → 该版本该步骤」解析。
  */
-export function fetchStepSplicing(params: { modelId?: string; procId?: string; stepId?: string }) {
+export function fetchStepSplicing(params: { instId: string; stepId?: string }) {
   return request<{ splicingList: any[] }>({
     url: '/workflow/step/splicing',
     method: 'get',
     params: {
-      modelId: params.modelId,
-      procId: params.procId,
+      instId: params.instId,
       stepId: params.stepId
     }
   });
@@ -2026,7 +2030,7 @@ export function fetchRefreshLedgerUrl(flowId: string) {
 // ============================================================
 
 /** 获取任务统计 */
-export function fetchTaskCounts(params?: { me?: string; procId?: string }) {
+export function fetchTaskCounts(params?: { procId?: string }) {
   return request<FlowTaskCount>({
     url: '/workflow/monitor/statistics/counts',
     method: 'get',
@@ -3757,11 +3761,10 @@ export function fetchDeleteProcateV2(id: string) {
 /**
  * 获取面板统计数据（待办 在办 待阅 已办） * @description 获取工作台面板的统计数据
  */
-export function fetchPanelData(params?: { me?: string }) {
+export function fetchPanelData() {
   return request<PanelStatistics>({
     url: '/workflow/panel/data',
-    method: 'get',
-    params
+    method: 'get'
   });
 }
 

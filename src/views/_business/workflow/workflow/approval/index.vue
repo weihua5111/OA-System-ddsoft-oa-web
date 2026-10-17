@@ -466,7 +466,7 @@ const hasCategoryTreeData = computed(() => treeDataWithCount.value.length > 0);
 async function loadCategoryTree() {
   treeLoading.value = true;
   try {
-    const res = await fetchCategoryInstTree({ me: 'true' });
+    const res = await fetchCategoryInstTree();
     categoryTree.value = res.data || [];
   } catch {
     message.error($t('workflow.fail'));

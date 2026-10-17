@@ -158,7 +158,7 @@ function handleStatusChange(status: string) {
 async function loadStats() {
   try {
     // 获取任务统计数量
-    const countsRes = await fetchTaskCounts({ me: 'true' });
+    const countsRes = await fetchTaskCounts();
     if (countsRes?.data) {
       const data = countsRes.data;
       stats.value = {
@@ -176,7 +176,7 @@ async function loadStats() {
     }
 
     // 获取面板统计数据
-    const panelRes = await fetchPanelData({ me: 'true' });
+    const panelRes = await fetchPanelData();
     if (panelRes?.data) {
       const data = panelRes.data;
       stats.value = {
