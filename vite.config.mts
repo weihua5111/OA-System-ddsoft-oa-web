@@ -281,7 +281,17 @@ export default defineConfig(configEnv => {
       // 需要真机/局域网联调时显式开启，用完记得关掉：
       //   .env.local 里写 VITE_DEV_HOST=0.0.0.0 后重启 dev server
       // 开着时请配合防火墙白名单，不要长期对整网段开放。
-      host: viteEnv.VITE_DEV_HOST || '127.0.0.1',
+      //
+      // ⚠️ 为什么默认值是 'localhost' 而不是 '127.0.0.1'（20261017 踩坑回填）：
+      // 后端下发的 refresh_token 是 **host-only cookie**（Set-Cookie 不带 Domain 属性，
+      // 见 RefreshTokenService#writeCookie），浏览器按「访问时用的主机名」存储与发送。
+      // 在 localhost:9527 登录种的 cookie，换到 127.0.0.1:9527 访问时浏览器不会带上
+      // （SameSite=Lax 下 IP 与主机名还互相视为跨站）⇒ POST /auth/refresh 无凭据 ⇒
+      // 后端 401 ⇒ 前端判定会话失效跳登录页，表现就是「启动后访问不了了」。
+      // 用 'localhost' 与 Vite 原生默认行为一致，启动日志首推链接稳定，登录态不丢；
+      // 监听仍只绑回环（Node 对 'localhost' 走 dual-stack，127.0.0.1/localhost 均可访问），
+      // 安全目标不变。固定用一个域名访问，勿在 localhost 与 127.0.0.1 之间来回切。
+      host: viteEnv.VITE_DEV_HOST || 'localhost',
       port: 9527,
       // 20261006-chenweihua：端口被占用时直接失败，不静默递增到 9528。
       // 静默递增有两个害处：一是浏览器 Origin 变成新端口，而后端 CORS 白名单按 9527 配，
