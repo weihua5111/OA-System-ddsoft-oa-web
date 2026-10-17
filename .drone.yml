@@ -22,11 +22,12 @@ steps:
         - ./.npm-cache
         - ./node_modules
 
-  # 依赖安全扫描（SCA）
-  # 先以「告警不阻断」的方式接入：存量仍有 high 级漏洞（xlsx / wangeditor 等无修复版），
-  # 直接阻断会让流水线永远红、逼着人加 --force 绕过，门禁就失去意义了。
-  # 待存量消减到可控后，把末尾的 `|| echo ...` 去掉即升级为硬卡点。
-  # 参考 docs/安全部署指南.md 第 6 节、docs/20261016-前端安全审计报告.md 问题 4 / 17。
+  # 依赖安全扫描（SCA）：构建期过滤 + 例外登记，逻辑见 scripts/check-audit.mjs
+  # 原始 pnpm audit 的告警把构建期工具链与生产链混在一起：97 条里 79 条来自
+  # eslint/stylelint/vite 插件等永不进产物的依赖，直接按原始告警阻断会让流水线永远红。
+  # 脚本按四分类输出（例外登记 / 产物不可达 / 构建期 / 生产链待办），当前生产链剩余
+  # 1 条 high（fabric，需独立分支升 7.x），故仍以软模式接入。
+  # 生产链 high/critical 清零后，把下面的调用改成 `--strict` 即升级为硬卡点。
   - name: security-audit
     image: node:alpine
     pull: if-not-exists
@@ -35,10 +36,7 @@ steps:
       - npm install -g pnpm
       - pnpm config set registry https://registry.npmmirror.com
       - pnpm i --ignore-scripts
-      - pnpm audit --audit-level=high || echo "[security-audit] 存在 high 及以上漏洞，请尽快处理（当前阶段不阻断构建）"
-      # 存量 critical 来自 jspdf ^2.5.2（需升 4.2.1，major）。升完后把下面这行的 `|| echo …` 去掉，
-      # 即可把「critical 必须为零」升级为硬卡点（去掉后该步骤失败即阻断部署）。
-      - pnpm audit --audit-level=critical || echo "[security-audit] 存在 critical 级漏洞（jspdf），升级到 >=4.2.1 后可改为硬卡点"
+      - node scripts/check-audit.mjs
 
   - name: build
     image: node:alpine
