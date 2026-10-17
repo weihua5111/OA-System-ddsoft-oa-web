@@ -33,6 +33,7 @@ import {
   runtimeGlobalsToEditor,
   stringifyAvueOption
 } from '@/utils/avueOption';
+import { formatSecurityWarnings, scanAvueOptionJsonSecurity } from '@/utils/avueOptionSecurity';
 import {
   ALIGN_OPTIONS,
   COLUMN_TYPES,
@@ -1080,6 +1081,10 @@ function doImport() {
     // 20261003-chenweihua：与后端加载共用可逆解析 + 统一逆向转换，
     // 修复旧实现只转 data/dicData、漏转 bind/props/headers 等对象的缺口
     const opt = parseAvueOption(importText.value);
+    // 20261017-chenweihua：导入的 JSON 是最主要的不可信来源——其中的 __fn__ 函数体
+    // 将被 new Function 编译执行，先扫描告警（非阻断，合法配置也可能调 fetch）
+    const warnText = formatSecurityWarnings(scanAvueOptionJsonSecurity(importText.value), '导入的配置');
+    if (warnText) message.warning(warnText);
     if (opt.column && Array.isArray(opt.column)) {
       columns.value = opt.column.map((c: any) => ({
         ...createDefaultColumn(0),
@@ -1128,6 +1133,10 @@ async function saveConfig() {
     // 20261003-chenweihua：用可逆序列化替代 JSON.stringify——
     // 后者会静默丢弃 formatter/rowClassName/spanMethod 等函数，导致运行时实例与配置时不一致
     const optionJson = stringifyAvueOption(generatedOption.value);
+    // 20261017-chenweihua：持久化前的最后检查点——扫描告警不阻止保存
+    // （合法配置也可能调 fetch，拦死会逼人绕过；告警的价值是让危险可见）
+    const saveWarn = formatSecurityWarnings(scanAvueOptionJsonSecurity(optionJson), '待保存的配置');
+    if (saveWarn) message.warning(saveWarn);
     if (configId.value) {
       // 修改
       const { error } = await fetchUpdateAvueConfig({
@@ -1187,6 +1196,10 @@ async function loadConfigFromBackend(id: string | number) {
   try {
     // 20261003-chenweihua：走可逆解析，把 {__fn__} 标记还原为函数后再回填
     const opt = parseAvueOption(data.optionJson);
+    // 20261017-chenweihua：后端配置同样可能被越权写入——加载时扫描告警，
+    // 让管理员看到自己打开的配置里含哪些敏感代码（审计报告问题 9 / L-10）
+    const loadWarn = formatSecurityWarnings(scanAvueOptionJsonSecurity(data.optionJson), '加载的配置');
+    if (loadWarn) message.warning(loadWarn);
     applyOptionToConfig(opt);
   } catch {
     message.error('配置 JSON 解析失败');

@@ -21,8 +21,8 @@ function loadXlsx() {
   return xlsxPromise;
 }
 
-/** jspdf 模块单例缓存；jspdf-autotable 是副作用导入（给 doc 实例挂 autoTable 方法），需一并加载 */
-let jspdfPromise: Promise<[typeof import('jspdf'), unknown]> | null = null;
+/** jspdf 模块单例缓存 */
+let jspdfPromise: Promise<[typeof import('jspdf'), typeof import('jspdf-autotable')]> | null = null;
 function loadJsPdf() {
   if (!jspdfPromise) {
     jspdfPromise = Promise.all([import('jspdf'), import('jspdf-autotable')]);
@@ -188,9 +188,8 @@ export async function exportToPdf(options: ExportOptions): Promise<void> {
   }
 
   // 首次调用时才下载 jspdf + jspdf-autotable，后续调用命中模块缓存
-  const [{ jsPDF }] = await loadJsPdf();
+  const [{ jsPDF }, { autoTable }] = await loadJsPdf();
 
-  // @ts-ignore - jspdf-autotable 类型
   const doc = new jsPDF(pdfOrientation, 'mm', pdfPageSize);
 
   // 准备表头
@@ -202,8 +201,11 @@ export async function exportToPdf(options: ExportOptions): Promise<void> {
   );
 
   // 使用 jspdf-autotable
-  // @ts-ignore
-  doc.autoTable({
+  // 20261017-chenweihua：副作用导入（import 'jspdf-autotable'）在 ESM 打包下不会挂载
+  // doc.autoTable —— autotable v5 只从 window.jsPDF 全局取类，而 jspdf 的 ESM 构建不注册
+  // 全局（旧版 2.5.2 + autotable 5.0.7 同样如此，属既有隐患）。改为显式调用
+  // autoTable(doc, options)，这也是 v5 官方推荐用法，且自带完整类型（原 @ts-ignore 已移除）。
+  autoTable(doc, {
     head: [headers],
     body,
     startY: 20,

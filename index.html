@@ -19,9 +19,30 @@
     <!-- 20260822-性能优化：移除了手写的 <link rel="modulepreload" href="/src/main.ts">。
          原因：该路径仅在 dev 下有效，生产构建后 /src/main.ts 不存在，线上每次都会产生一个 404 请求；
          生产环境入口脚本的 modulepreload 由 Vite 构建时自动注入（带 hash 的正确路径）。 -->
+    <!--
+      20261017-chenweihua：CSP 收敛（安全审计问题 6 的部分落地）。
+      变更：① script-src / style-src 移除 https://unpkg.com——全库核验无运行时加载
+      （form-create 的模板生成器虽产出 unpkg 脚本标签，但其输出仅经 hljs.highlight
+      作为代码文本展示，从不加载执行）；② object-src 收敛为 'none'（object/embed
+      已由 sanitizeRichTextHtml 的 FORBID_TAGS 拦截，无合法用途）；③ 新增
+      base-uri 'self'（阻断 <base> 标签劫持相对 URL）与 form-action 'self'
+      （全库无跨域原生表单提交，OAuth 走 popup + postMessage）。
+
+      仍保留 unsafe-inline / unsafe-eval 的原因（待问题 9 解决后可在网关侧收紧）：
+      unsafe-inline——dev 下 Vite HMR client 注入内联脚本，index.html 的 meta CSP
+      对 dev/prod 同时生效，收紧会破坏开发调试；unsafe-eval——avue-config 的
+      new Function 求值（问题 9 / L-10）。生产环境的严格 CSP（含 nonce、删除
+      unsafe-*、connect-src 域名白名单）应由网关响应头下发，见 docs/安全部署指南.md 第 5 节。
+      注意：frame-ancestors 在 meta CSP 中不生效，只能靠网关响应头。
+
+      connect-src / frame-src 暂维持通配的原因（收敛需按部署环境枚举域名）：
+      connect-src 需覆盖 @iconify/vue 的 api.iconify.design 图标接口、天气接口、
+      Teable 生产域名（.env 中为 localhost:3000/3001，生产域名需部署方确认）；
+      frame-src 需覆盖 design 模块用户自行配置的 iframe URL 与 kkFileView 预览服务。
+    -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; font-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; connect-src 'self' http://localhost:* https://* ws://192.168.2.20:* wss://192.168.2.20:*; frame-src 'self' https://*; worker-src 'self' blob:; object-src 'self' data: blob:; media-src 'self' data: blob: https://*; manifest-src 'self';"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; font-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; connect-src 'self' http://localhost:* https://* ws://192.168.2.20:* wss://192.168.2.20:*; frame-src 'self' https://*; worker-src 'self' blob:; object-src 'none'; media-src 'self' data: blob: https://*; manifest-src 'self'; base-uri 'self'; form-action 'self';"
     />
     <!-- 20260913-性能优化：关键资源提示，提升加载性能 -->
     <meta name="format-detection" content="telephone=no" />

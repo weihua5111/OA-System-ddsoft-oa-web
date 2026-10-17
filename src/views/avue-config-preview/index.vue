@@ -10,6 +10,8 @@ import { type AvueConfigRecord, fetchAvueConfigDetail } from '@/service/api/avue
 // 20261003-chenweihua：预览页与配置器保持同一解析协议——
 // optionJson 中的函数以 {__fn__} 标记存储，需还原后预览效果才与配置时一致
 import { parseAvueOption } from '@/utils/avueOption';
+// 20261017-chenweihua：预览同样是 __fn__ 函数体的执行点，扫描结果仅落 console
+import { formatSecurityWarnings, scanAvueOptionJsonSecurity } from '@/utils/avueOptionSecurity';
 
 defineOptions({ name: 'AvueConfigPreview' });
 
@@ -29,6 +31,11 @@ const option = computed(() => {
   if (!config.value?.optionJson) return { column: [] };
   try {
     const parsed = parseAvueOption(config.value.optionJson);
+    // 20261017-chenweihua：__fn__ 函数体在此还原执行，恶意配置的执行点之一
+    const secWarnings = scanAvueOptionJsonSecurity(config.value.optionJson);
+    if (secWarnings.length > 0) {
+      console.warn(formatSecurityWarnings(secWarnings, '当前预览配置'), secWarnings);
+    }
     // 确保至少有 column 数组
     if (!parsed.column || !Array.isArray(parsed.column)) {
       parsed.column = [];

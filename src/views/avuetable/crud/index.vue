@@ -22,6 +22,7 @@ import { exportToExcel } from '@/composables/useExport';
 // 运行时必须走 parseAvueOption 还原 formatter/rowClassName/spanMethod 等函数，
 // 否则表格实例与配置时不一致
 import { parseAvueOption } from '@/utils/avueOption';
+import { formatSecurityWarnings, scanAvueOptionJsonSecurity } from '@/utils/avueOptionSecurity';
 import { type SummaryMap, toSummaryRow } from '@/views/avuetable/summary';
 // 20261015 迁移：旧版全局 UserSelectorModal 已删除，自由流选人改用 design 版 UserSelector
 // （命令式 ref.show(已选) 打开、@confirm/@cancel 取结果；id 为归一化后的字符串）
@@ -65,6 +66,13 @@ const option = computed(() => {
   try {
     // 可逆解析：还原配置器保存的函数型配置，旧格式（无函数标记）原样兼容
     const parsed = parseAvueOption(config.value.optionJson);
+    // 20261017-chenweihua：配置中的 __fn__ 函数体在此被 new Function 还原并执行——
+    // 若配置被越权写入恶意代码，这里就是执行点。仅 console.warn 留审计痕迹，
+    // 不弹 UI（每次看表格都弹告警会变成狼来了）；告警 UI 在配置器导入/加载/保存处。
+    const secWarnings = scanAvueOptionJsonSecurity(config.value.optionJson);
+    if (secWarnings.length > 0) {
+      console.warn(formatSecurityWarnings(secWarnings, '当前表格配置'), secWarnings);
+    }
     if (!parsed.column || !Array.isArray(parsed.column)) parsed.column = [];
     // G4：有汇总数据才开启合计行（option 与 ref 联动，避免空表也渲染合计行）
     parsed.showSummary = Boolean(summary.value);
