@@ -6,8 +6,26 @@ import { getToken } from '@/store/modules/auth/shared';
 import { issueConnectionTicket } from '@/utils/auth/tokenStore';
 import { getOrCreateImTabInstanceId } from '@/utils/websocket';
 
-/** 原生 WS 代理路径（勿经 /dev-api） */
-export const IM_WS_PROXY_PATH = '/ws-im-native/websocket';
+/**
+ * 原生 WS 代理路径（勿经 /dev-api）。
+ *
+ * 部署差异（后端把 WS 挂在别的网关路径下）经 VITE_IM_WS_PATH 配置，
+ * 默认值即历史字面量，不配置时行为不变；去掉尾杠防拼出双斜杠
+ */
+export function getImWsProxyPath(): string {
+  return String(import.meta.env.VITE_IM_WS_PATH || '/ws-im-native/websocket').replace(/\/+$/, '');
+}
+
+/**
+ * HTTP 降级链（poll / long-poll / sse）的 API 前缀。
+ *
+ * 与 media-url.ts 的 API_PROXY_PREFIX 同一模式：读 VITE_APP_BASE_API，
+ * 默认 /dev-api。原先是三处 `/dev-api` 字面量——生产把前缀配成别的值时
+ * 这三个地址会静默指错，且报错现象是「降级链全 404」而非配置问题，极难查
+ */
+function getImApiBase(): string {
+  return String(import.meta.env.VITE_APP_BASE_API || '/dev-api').replace(/\/+$/, '') || '/dev-api';
+}
 
 /** 票据有效期与后端 auth.connection-ticket-timeout 对齐，留 15 秒提前量做续期 */
 const TICKET_TTL_MS = 60000;
@@ -120,7 +138,7 @@ export function buildImWebSocketUrl(opts?: { warn?: (...a: any[]) => void; log?:
   params.set('deviceId', deviceId);
   params.set('deviceType', detectImDeviceType());
 
-  const wsUrl = `${protocol}//${window.location.host}${IM_WS_PROXY_PATH}/${encodeURIComponent(String(userId))}?${params.toString()}`;
+  const wsUrl = `${protocol}//${window.location.host}${getImWsProxyPath()}/${encodeURIComponent(String(userId))}?${params.toString()}`;
   opts?.log?.('[IM] WebSocket URL:', wsUrl.replace(/ticket=[^&]+/, 'ticket=***'));
   return wsUrl;
 }
@@ -129,11 +147,11 @@ export function buildImWebSocketUrl(opts?: { warn?: (...a: any[]) => void; log?:
 // URL 上不再带 token（带上去等于把凭据写进访问日志）。
 
 export function buildImPollingUrl(): string {
-  return `/dev-api/fe/im/transport/poll?lastMessageId=${Date.now()}`;
+  return `${getImApiBase()}/fe/im/transport/poll?lastMessageId=${Date.now()}`;
 }
 
 export function buildImLongPollingUrl(): string {
-  return `/dev-api/fe/im/transport/long-poll?lastMessageId=${Date.now()}`;
+  return `${getImApiBase()}/fe/im/transport/long-poll?lastMessageId=${Date.now()}`;
 }
 
 /**
@@ -149,5 +167,5 @@ export function buildImLongPollingUrl(): string {
 export function buildImSseUrl(): string {
   const ticket = getImConnectionTicket();
   const query = ticket ? `?ticket=${encodeURIComponent(ticket)}` : '';
-  return `/dev-api/fe/im/transport/sse/connect${query}`;
+  return `${getImApiBase()}/fe/im/transport/sse/connect${query}`;
 }

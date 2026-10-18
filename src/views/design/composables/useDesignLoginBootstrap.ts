@@ -14,7 +14,9 @@
  */
 import { nextTick, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { setSessionToken } from '@/utils/auth/tokenStore';
+// getSessionToken 必须显式 import：readRawToken/doLoginCheck 都用它取内存令牌，
+// 漏 import 时 TS2304 被存量基线吞掉、运行期直接 ReferenceError（本轮实测）
+import { getSessionToken, setSessionToken } from '@/utils/auth/tokenStore';
 import useI18n from '@/views/design/hooks/useI18n';
 import { useAuthStore } from '@/views/design/store/modules/auth';
 import { findConfigData } from '@/views/design/api/config';
@@ -54,23 +56,16 @@ function isSoybeanIntegrated(): boolean {
 /**
  * 读取 raw token
  *
- * 令牌只认内存单一真源；原先还会翻 soybean 的 localStg('token') 与 vue-ls 编码值，
- * 那些都是长期躺在 localStorage 里的凭据副本，已随存储改造一并移除。
+ * 令牌只认内存单一真源（tokenStore）；soybean 时代翻 localStorage 的
+ * localStg('token') 与 vue-ls 编码值都是长期凭据副本，已随存储改造移除。
+ * 曾有残留块引用 isSoybeanIntegrated 的局部变量 vueLsStr（未定义，
+ * TS2304 被存量基线吞掉），无内存令牌时执行到即 ReferenceError，
+ * 连累 doLoginCheck 中断——清理时必须连使用块一起删，只删声明会留下这种坑
  */
 function readRawToken(): string | null {
   const a = getSessionToken();
   if (a && a.length > 0 && !a.startsWith('{') && !a.startsWith('[')) {
     return a;
-  }
-  // soybean 用 vue-ls 存 userId（需同时有才能说明真的登录了）
-  const userId = window.localStorage.getItem('pro__USER_ID');
-  if (vueLsStr && userId) {
-    try {
-      const vueLs = JSON.parse(vueLsStr);
-      return typeof vueLs?.value === 'string' ? vueLs.value : null;
-    } catch {
-      /* ignore */
-    }
   }
   return null;
 }

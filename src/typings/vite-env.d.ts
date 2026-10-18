@@ -142,7 +142,17 @@ declare namespace Env {
     readonly VITE_DESIGN_CRYPTO_KEY?: string;
     readonly VITE_APP_WEBSOCKET: CommonType.YesOrNo;
     readonly VITE_APP_SSE: CommonType.YesOrNo;
-    /** WebSocket 服务地址（用于前端 WebSocket 连接） */
+    /**
+     * IM 原生 WebSocket 的网关代理路径，默认 `/ws-im-native/websocket`
+     * （历史字面量）。后端把 WS 挂在别的路径下时才需要配
+     */
+    readonly VITE_IM_WS_PATH?: string;
+    /**
+     * dev server 的 WebSocket 代理目标地址（仅 VITE_HTTP_PROXY=Y 时生效）。
+     * vite.config.mts 的 /ws-im-native、/ws-redis、/studio/collab 三个 WS
+     * 代理都指向它；不配置时依次回退 VITE_SERVICE_BASE_URL →
+     * http://localhost:8083。生产不经过 dev server，此项无意义
+     */
     readonly VITE_WEBSOCKET_URL?: string;
     /** EULA 协议详情地址（登录页勾选框的协议链接，默认指向仓库 EULA.md） */
     readonly VITE_EULA_URL?: string;
