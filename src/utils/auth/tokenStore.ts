@@ -35,12 +35,71 @@ let accessToken = '';
 /** 令牌交接开关：默认关闭，仅兼容未改造的兄弟应用时开启 */
 const LEGACY_SSO_TOKEN = import.meta.env.VITE_AUTH_LEGACY_SSO_TOKEN === 'Y';
 
+/**
+ * 登录标记 cookie（存在性位，**非凭据**）
+ *
+ * 20261018-chenweihua：修「登录页冷启动必打一次 POST /auth/refresh → 控制台 401」。
+ * HttpOnly 的 refresh cookie 前端读不到，「这台浏览器有没有可能还在登录态」不发请求
+ * 就无从得知 —— 于是从未登录过的浏览器每次冷启动也要静默探测一次，注定 401，
+ * 而浏览器强制把 4xx 记进控制台，前端屏蔽不掉。
+ *
+ * 折中：登录态确立（setSessionToken）时同步写一个只表示「这台浏览器登过录」的
+ * 可读标记；redeemOnce 在最前面按标记门控 —— 内存无令牌且无标记 ⇒ 直接判定
+ * unauthorized，零网络。各场景行为：
+ *   · 从未登录 / 登出后 / 凭据失效后：控制台彻底干净，一次探测都不发；
+ *   · 曾登录且 refresh cookie 仍有效：照常探测一次，自动续登（体验不变）；
+ *   · 标记还在但 cookie 已失效：首次探测得 unauthorized → 顺手清除标记 → 以后静默。
+ *
+ * 代价（刻意接受）：标记被手删/浏览器清理而 refresh cookie 其实还有效时，
+ * 自动续登退化成手动登录一次。max-age 取 400 天、远长于后端 refresh cookie 的
+ * 有效期，就是为了让「漏判」只发生在这一个方向（宁可多探测、不漏自动续登）；
+ * 反方向的「标记残留」由 unauthorized 清标记兜底自愈。
+ *
+ * 安全：值恒为 '1'，不含任何凭据信息，被 XSS 读到也无价值。刻意**不加 Secure**：
+ * 本地 http 开发环境写不进 Secure cookie，而标记本身非敏感，加了只会把方案废掉。
+ */
+const SESSION_MARKER_KEY = 'oa_session_marker';
+
+/** 标记有效期：刻意取长（≈400 天），失效方向交给 unauthorized 清标记自愈，见上方注释 */
+const SESSION_MARKER_MAX_AGE = 400 * 24 * 60 * 60;
+
+/**
+ * 读取「这台浏览器是否登过录」的存在性位（jsdom 与真实浏览器的 cookie 串都以「; 」分隔）。
+ * 精确匹配值 '1'（写入端恒定如此）：清标记在个别 cookie 罐实现里可能残留**空值**同名 cookie
+ * （max-age=0 的过期判定在假时钟下不保证立刻生效），只认非空值可把这类残留一律视为「无标记」。
+ */
+function hasSessionMarker(): boolean {
+  return document.cookie.split('; ').includes(`${SESSION_MARKER_KEY}=1`);
+}
+
+/** 登录态确立时写标记（path=/ 全站可见；值恒为 '1'，非凭据） */
+function writeSessionMarker(): void {
+  document.cookie = `${SESSION_MARKER_KEY}=1; path=/; max-age=${SESSION_MARKER_MAX_AGE}; SameSite=Lax`;
+}
+
+/**
+ * 清除标记（登出 / 后端确认凭据失效时调用）。
+ * max-age=0 是浏览器标准写法；同时带 expires=epoch 是为了在单测的假时钟（fake timers
+ * 冻结 Date.now）下也**必然**判定过期 —— jsdom 对「过期时刻恰好等于当前时刻」的
+ * max-age=0 处理不确定，双保险不影响真实浏览器（规范：两者同现时 max-age 优先）。
+ */
+function removeSessionMarker(): void {
+  document.cookie = `${SESSION_MARKER_KEY}=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+}
+
 export function getSessionToken(): string {
   return accessToken;
 }
 
 export function setSessionToken(token: string | null | undefined): void {
   accessToken = token ? String(token) : '';
+  // 登录态确立 → 补写标记（redeem 换发成功也走这里，自动延续冷启动的探测资格）；
+  // 显式置空 → 等同登出，同步清标记
+  if (accessToken) {
+    writeSessionMarker();
+  } else {
+    removeSessionMarker();
+  }
   if (LEGACY_SSO_TOKEN && accessToken) {
     window.localStorage.setItem('sso_token', accessToken);
   }
@@ -48,6 +107,8 @@ export function setSessionToken(token: string | null | undefined): void {
 
 export function clearSessionToken(): void {
   accessToken = '';
+  // 登出：标记与登录态同步消失，此后冷启动被 redeemOnce 门控静默，零探测
+  removeSessionMarker();
   if (LEGACY_SSO_TOKEN) {
     window.localStorage.removeItem('sso_token');
   }
@@ -214,6 +275,16 @@ function inFailureCooldown(): boolean {
 }
 
 function redeemOnce(): Promise<RedeemResult> {
+  // 登录标记门控（20261018-chenweihua）：内存无令牌、且这台浏览器从未留下「登过录」
+  // 的标记 ⇒ 不可能有值得探测的 HttpOnly refresh cookie，直接判定 unauthorized —— 零网络。
+  // 这是登录页控制台唯一剩余 401（冷启动静默探测）的根治点：所有换发入口
+  // （路由守卫 / 请求层拦截器 / 菜单短路 / 长连接票据 / 定时器）都汇聚到本函数。
+  // 刻意同时置 lastRedeemResult：让 isSessionCredentialInvalid() 照常为 true，
+  // 上层拿到的语义与「真的探测过且被后端拒绝」完全一致（menu-admin 短路等不受影响）。
+  if (!accessToken && !hasSessionMarker()) {
+    lastRedeemResult = 'unauthorized';
+    return Promise.resolve('unauthorized');
+  }
   // 冷却期内直接复用上次结论：一个注定失败的请求不该再消耗一次轮换机会。
   // 注意这里返回的是**已确定**的结果而非在飞 Promise，因此不会与 bootstrapping 竞争。
   if (inFailureCooldown() && lastRedeemResult !== 'ok') {
@@ -223,6 +294,13 @@ function redeemOnce(): Promise<RedeemResult> {
     bootstrapping = redeem()
       .then(result => {
         lastRedeemResult = result;
+        // 后端明确拒绝（unauthorized）⇒ 标记对应的 refresh cookie 确认已死，
+        // 顺手清除：下次冷启动被上方的门控静默，不再重复白吃一个 401（自愈闭环）。
+        // 'unavailable' **绝不**清除 —— 网络抖动/后端重启时会话可能仍然有效，
+        // 标记是「继续探测的资格」而不是结论，必须保留到下一次窗口重试。
+        if (result === 'unauthorized') {
+          removeSessionMarker();
+        }
         // 成功即解除冷却（正常续期必须能立刻再次换发）；失败则起算冷却窗口
         lastFailureAt = result === 'ok' ? 0 : Date.now();
 
