@@ -4,6 +4,11 @@
  * 优化版本：增强稳定性、性能和错误处理
  */
 
+// 20261017-chenweihua：上传接口全部受后端 sa-token 鉴权保护，
+// 本文件的请求走裸 fetch（为拿到原生上传进度回调，无法用 axios），
+// 必须手工携带 Authorization，引入统一令牌读取函数。
+import { getAuthorization } from '@/service/request/shared';
+
 // 20260909-陈伟华：定义错误类型枚举，用于区分不同的上传错误
 export enum UploadErrorType {
   NETWORK_ERROR = 'network_error', // 网络错误
@@ -59,6 +64,29 @@ export interface UploadOptions {
   onProgress?: (task: UploadTask) => void;
   onComplete?: (task: UploadTask) => void;
   onError?: (task: UploadTask, error: Error) => void;
+}
+
+/**
+ * 构造带鉴权信息的 fetch 请求头（模块级纯函数，与 ChunkedUploader 实例状态无关）
+ *
+ * 20261017-chenweihua：裸 fetch 不经过 axios 统一拦截器（src/service/request/index.ts
+ * 的 onRequest），必须手工复刻拦截器补的两个关键头，否则受保护接口必然 401：
+ * · Authorization —— getAuthorization() 返回值已含「Bearer 」前缀；
+ *   换不到令牌（null）时干脆不发该头，也不发 "Bearer null" 这种非法凭据，
+ *   由后端返回 401 交给上层错误处理。
+ * · clientid —— 与拦截器保持一致（全小写，后端据此区分客户端来源）。
+ *
+ * @param extra - 额外请求头（如 JSON 接口的 Content-Type；FormData 不要传 Content-Type，
+ *                浏览器会自动生成含 boundary 的头）
+ */
+function authHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const headers: Record<string, string> = { ...extra };
+  const auth = getAuthorization();
+  if (auth) {
+    headers.Authorization = auth;
+  }
+  headers.clientid = import.meta.env.VITE_APP_CLIENT_ID;
+  return headers;
 }
 
 export class ChunkedUploader {
@@ -223,9 +251,8 @@ export class ChunkedUploader {
 
       const response = await fetch('/dev-api/admin/file_upload/check-exists', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        // 20261017-chenweihua：补 Authorization/clientid，原缺凭据必 401（见 authHeaders 注释）
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ fileHash, fileName }),
         signal: controller.signal
       });
@@ -284,6 +311,9 @@ export class ChunkedUploader {
 
       const response = await fetch('/dev-api/admin/file_upload/chunk', {
         method: 'POST',
+        // 20261017-chenweihua：补 Authorization/clientid，原无任何头必 401；
+        // FormData 不设 Content-Type，由浏览器自动生成含 boundary 的 multipart 头
+        headers: authHeaders(),
         body: formData,
         signal: controller.signal
       });
@@ -376,9 +406,8 @@ export class ChunkedUploader {
     try {
       const response = await fetch('/dev-api/admin/file_upload/merge', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        // 20261017-chenweihua：补 Authorization/clientid，原缺凭据必 401（见 authHeaders 注释）
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ fileHash, fileName, totalChunks, parentId: this.parentId }),
         signal: controller.signal
       });
@@ -654,9 +683,8 @@ export class ChunkedUploader {
 
       const response = await fetch('/dev-api/admin/file_upload/check-resume', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        // 20261017-chenweihua：补 Authorization/clientid，原缺凭据必 401（见 authHeaders 注释）
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ fileHash, fileName: task.file.name }),
         signal: controller.signal
       });

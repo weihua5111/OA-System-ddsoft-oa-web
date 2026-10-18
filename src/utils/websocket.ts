@@ -1,5 +1,9 @@
 import { useWebSocket } from '@vueuse/core';
 import { router } from '@/router';
+// 20261017-chenweihua：通知点击后的「标已读」原来是裸 fetch（无 /dev-api 前缀、无鉴权头），
+// 必然 404/401。改走统一请求层：request 客户端 + 通知中心已有的 markMessageAsRead API。
+import { markMessageAsRead } from '@/service/api/notification';
+import { request } from '@/service/request';
 import useNoticeStore from '@/store/modules/notice';
 import { issueConnectionTicket } from '@/utils/auth/tokenStore';
 import { getLocale } from '@/utils/format';
@@ -255,9 +259,18 @@ export const initWebSocket = (url: string) => {
           });
 
           // 标已读的统一入口
+          // 20261017-chenweihua：修复原裸 fetch 的两个必坏点——
+          // ① URL 缺 /dev-api 前缀：dev 环境 vite 只代理 /dev-api（及 design-proxy 名单路径），
+          //    /fe/... 不在名单，请求直接打到 dev server 拿回 404 HTML，永远标不上已读；
+          // ② 无 Authorization / clientid 头：即使 URL 正确，后端 sa-token 校验也会直接 401。
+          // 改走统一 request 客户端，由拦截器负责令牌保障（冷启动等待换发、401 静默刷新重发）；
+          // skipGlobalError 静默失败（后台标已读不该弹全局错误），平铺请求本身失败不抛异常，
+          // 末尾 .catch 仅兜底网络层意外，避免未处理的 Promise 拒绝。
           const markRead = () => {
             if (parsed.notifyId) {
-              fetch(`/fe/message/read/${parsed.notifyId}`, { method: 'PUT' }).catch(() => {});
+              request({ url: `/fe/message/read/${parsed.notifyId}`, method: 'put', skipGlobalError: true }).catch(
+                () => {}
+              );
             }
           };
           // 跳详情页（使用 vue-router，避免整页刷新；targetUrl 已带 /workflow/workflow/mine/detail/{instId}）
@@ -319,9 +332,11 @@ export const initWebSocket = (url: string) => {
           useNoticeStore().incrementUnread();
 
           // 标已读：点击后调后端 readNotice 接口
+          // 20261017-chenweihua：原裸 fetch 不带 Authorization/clientid，后端鉴权必 401。
+          // 改用与通知中心同一封装 API markMessageAsRead（silent=true 静默失败，不打扰用户）。
           const markNoticeRead = () => {
             if (notice.id) {
-              fetch(`/admin/oanotice/readNotice?id=${notice.id}`, { method: 'POST' }).catch(() => {});
+              markMessageAsRead(Number(notice.id), true).catch(() => {});
             }
           };
           // 跳转详情

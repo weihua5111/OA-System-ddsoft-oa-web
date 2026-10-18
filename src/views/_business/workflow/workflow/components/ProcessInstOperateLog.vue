@@ -17,8 +17,8 @@ import type { DataTableColumns } from 'naive-ui';
 import { CheckmarkCircleOutline, TimeOutline } from '@vicons/ionicons5';
 import { fetchInstOperateLogList } from '@/service/api/workflow/index';
 // 20261004-chenweihua：操作日志两处 v-html 汇点补消毒/转义（日志正文是富文本走 sanitize；extraData 字段值是纯文本走 escape）
-import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { getAuthorization } from '@/service/request/shared';
+import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 const props = defineProps<Props>();
 
@@ -119,15 +119,41 @@ async function loadLogList() {
   loading.value = true;
   try {
     let res;
-    // 20260801-新方案：先尝试原生 fetch 直接打到 vite proxy，避免 axios 卡死问题
-    const token = getAuthorization() || '';
-    const baseURL = (import.meta.env.VITE_APP_BASE_API as string) || '/dev-api';
-    const url = `${baseURL}/workflow/process/getInstOperateLogList?instId=${encodeURIComponent(props.instId || '')}${
-      props.stepId ? `&stepId=${encodeURIComponent(props.stepId)}` : ''
-    }&pageNum=1&pageSize=50`;
-
+    // 20261017-chenweihua：调整为「axios 主通道、原生 fetch 兜底」（20260801 旧实现是先 fetch 后 axios）。
+    // 原因：裸 fetch 绕过统一请求层，拿不到两项关键保障——
+    // ① onRequest 里的 ensureTokenBeforeSend：冷启动/刷新后内存令牌为空时，会先等待静默换发再发送；
+    // ② 401 时 handleUnauthorized：自动用 refresh cookie 换发新令牌并重发原请求一次。
+    // 旧顺序每次刷新页面后 fetch 都带着空 Authorization 抢跑 → 必打出一发无法自愈的 401 噪音。
+    // 当年为规避的「axios 卡死」问题已由请求层超时与单飞换发机制解决，
+    // 故恢复 axios 为主通道；15s 兜底超时保留，fetch 逃生通道作为双保险。
     try {
-      const r = await fetch(url, { headers: { Authorization: token } });
+      const flat: any = await Promise.race([
+        fetchInstOperateLogList({ instId: props.instId, stepId: props.stepId }),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('axios 15s 超时')), 15000))
+      ]);
+      // 平铺请求（createFlatRequest）失败不抛异常：失败信息在 error 字段；
+      // data 即 transform 解包后的分页对象 {list, total}，与下方「情况1」分支对齐
+      if (flat.error || !flat.data) {
+        throw new Error(`axios 业务失败: ${JSON.stringify(flat.error ?? flat).substring(0, 200)}`);
+      }
+      res = flat.data;
+    } catch (axiosErr) {
+      console.warn('[ProcessInstOperateLog] axios 失败/超时，回退原生 fetch:', axiosErr);
+      // 兜底逃生通道：直连 vite proxy。手工携带 Authorization 与 clientid
+      // （对齐拦截器 onRequest：clientid 全小写；令牌为空时干脆不发 Authorization 头，
+      // 避免空串这种非法凭据 —— 反正带不带都过不了鉴权，还少了迷惑性日志）。
+      const token = getAuthorization();
+      const baseURL = (import.meta.env.VITE_APP_BASE_API as string) || '/dev-api';
+      const url = `${baseURL}/workflow/process/getInstOperateLogList?instId=${encodeURIComponent(props.instId || '')}${
+        props.stepId ? `&stepId=${encodeURIComponent(props.stepId)}` : ''
+      }&pageNum=1&pageSize=50`;
+
+      const r = await fetch(url, {
+        headers: {
+          ...(token ? { Authorization: token } : {}),
+          clientid: import.meta.env.VITE_APP_CLIENT_ID
+        }
+      });
       if (!r.ok) {
         const errText = await r.text();
         console.error('[ProcessInstOperateLog] fetch 返回非 2xx, body=', errText.substring(0, 300));
@@ -139,13 +165,6 @@ async function loadLogList() {
       } else {
         throw new Error(`fetch 业务失败: ${JSON.stringify(json).substring(0, 200)}`);
       }
-    } catch (fetchErr) {
-      console.warn('[ProcessInstOperateLog] fetch 失败，回退 axios:', fetchErr);
-      // 兜底：再尝试 axios
-      res = await Promise.race([
-        fetchInstOperateLogList({ instId: props.instId, stepId: props.stepId }),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('axios 15s 超时')), 15000))
-      ]);
     }
 
     // 处理响应：兼容 R<T> 包装格式和直接数组格式
@@ -471,7 +490,11 @@ defineExpose({
                 </div>
 
                 <!-- 20260723-新增：变更详情（extraData 格式化显示） -->
-                <div v-if="item.extraData" class="log-extra-data" v-html="sanitizeRichTextHtml(renderExtraDataHtml(item.extraData))"></div>
+                <div
+                  v-if="item.extraData"
+                  class="log-extra-data"
+                  v-html="sanitizeRichTextHtml(renderExtraDataHtml(item.extraData))"
+                ></div>
 
                 <!-- 操作人信息 -->
                 <div v-if="item.createBy || item.userName" class="log-meta">

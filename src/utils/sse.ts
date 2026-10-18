@@ -1,5 +1,8 @@
 import { ref, watch } from 'vue';
 import { useEventSource } from '@vueuse/core';
+// 20261017-chenweihua：站内信标已读原为裸 fetch（无 Authorization/clientid，后端鉴权必 401），
+// 改用与通知中心同一封装 API，走统一请求层自动携带凭据。
+import { markMessageAsRead } from '@/service/api/notification';
 import useNoticeStore from '@/store/modules/notice';
 import { issueConnectionTicket } from '@/utils/auth/tokenStore';
 import { getLocale } from '@/utils/format';
@@ -103,8 +106,10 @@ export const initSSE = async (url: string) => {
         type: 'info',
         duration: 5000,
         onClick: () => {
+          // 20261017-chenweihua：原裸 fetch 不带鉴权头必 401；改用封装 API，
+          // silent=true 静默失败（后台标已读不打扰用户）
           if (notice.id) {
-            fetch(`/admin/oanotice/readNotice?id=${notice.id}`, { method: 'POST' }).catch(() => {});
+            markMessageAsRead(Number(notice.id), true).catch(() => {});
           }
           if (notice.contentUrl) {
             window.open(notice.contentUrl, '_blank');

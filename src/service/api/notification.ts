@@ -256,12 +256,17 @@ export async function fetchNoticeListByModule(params?: MessageQuery) {
 
 /**
  * 单条标记已读（对齐后端 readNotice）
+ *
+ * 20261017-chenweihua：新增 silent 参数 —— websocket/sse 在通知弹窗点击后
+ * 是「后台静默标已读」，失败不该弹全局错误提示打扰用户；
+ * 通知中心页面等需要感知失败场景的调用方不传（默认 false），行为与原来完全一致。
  */
-export async function markMessageAsRead(id: number) {
+export async function markMessageAsRead(id: number, silent = false) {
   return request<void>({
     url: '/admin/oanotice/readNotice',
     method: 'post',
-    params: { id: String(id) }
+    params: { id: String(id) },
+    skipGlobalError: silent
   });
 }
 
