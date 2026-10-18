@@ -9,6 +9,7 @@ import { fetchGetDefaultMenu } from '@/service/api/system/menu-admin';
 import type { AdminMenuNode } from '@/service/api/system/menu';
 import { fetchGetAdminUserMenus } from '@/service/api/system/menu';
 import { isNotNull } from '@/utils/common';
+import { isSessionCredentialInvalid } from '@/utils/auth/tokenStore';
 import { SetupStoreId } from '@/enum';
 import { createDynamicRoutes, createStaticRoutes } from '@/router/routes';
 import { views as elegantViews, layouts } from '@/router/elegant/imports';
@@ -530,6 +531,12 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
       handleUpdateRootRouteRedirect(firstLeafKey);
       return firstLeafKey;
     } catch (e) {
+      // 20261018-chenweihua：未登录冷启动（或凭据已失效）时，fetchGetDefaultMenu 按三态约定
+      // 直接抛「会话凭据已失效，跳过默认菜单请求」——这是预期的静默短路分支（根本没打后端），
+      // 不是故障：此时根 redirect 本就无从计算，用户登录成功后会重新初始化路由并正常应用。
+      // 若照常 console.warn，登录页控制台就会出现这条噪音。其余异常（网络抖动、后端真实
+      // 报错等）仍保留 warn，便于排查。
+      if (isSessionCredentialInvalid()) return null;
       console.warn('[route] syncDefaultMenuRedirect 失败，不阻断应用启动:', e);
       return null;
     }
