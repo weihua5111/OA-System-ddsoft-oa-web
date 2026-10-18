@@ -4,17 +4,19 @@
 import { onBeforeUnmount, watch } from 'vue';
 import { NButton, NButtonGroup, NDivider, NSpace, NTooltip, useMessage } from 'naive-ui';
 import { EditorContent, useEditor } from '@tiptap/vue-3';
+// StarterKit 自 v3 起内置 Link / Underline / ListKeymap / UndoRedo
+// （v2 需单独 import 后 configure），故不再单独引入这两个扩展；
+// 链接的原有配置改经 StarterKit.configure({ link: {...} }) 下发，行为等价
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
-import Link from '@tiptap/extension-link';
-import Table from '@tiptap/extension-table';
-import TableRow from '@tiptap/extension-table-row';
-import TableCell from '@tiptap/extension-table-cell';
-import TableHeader from '@tiptap/extension-table-header';
+// v3 起表格四扩展（Table/TableRow/TableCell/TableHeader）统一由
+// @tiptap/extension-table 一个包导出，且只有命名导出（无 default——
+// 默认导入会静默拿到 undefined，.configure 直接崩）。原来三个
+// extension-table-row/cell/header 包退化为纯别名，一并移除
+import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import Placeholder from '@tiptap/extension-placeholder';
 import Highlight from '@tiptap/extension-highlight';
 import TextAlign from '@tiptap/extension-text-align';
-import Underline from '@tiptap/extension-underline';
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: '',
@@ -80,20 +82,23 @@ const editor = useEditor({
       heading: {
         levels: [1, 2, 3, 4, 5, 6]
       },
-      table: false // 自定义配置表格
+      // v3 起 Link 并入 StarterKit（v2 需单独 import 后 configure）。
+      // configure 是 mergeDeep 深合并，Link 默认 HTMLAttributes 自带的
+      // target="_blank" rel="noopener noreferrer nofollow"（v2.27 即如此）
+      // 在只覆盖 class 时保留，渲染输出迁移前后一致
+      link: {
+        openOnClick: false,
+        HTMLAttributes: {
+          class: 'rich-editor-link'
+        }
+      }
+      // 原 table: false 已删：StarterKit v2/v3 都不含 Table，那是死配置
     }),
     Image.configure({
       inline: true,
       allowBase64: true,
       HTMLAttributes: {
         class: 'rich-editor-image'
-      }
-    }),
-    Link.configure({
-      openOnClick: false,
-      allowBase64: true,
-      HTMLAttributes: {
-        class: 'rich-editor-link'
       }
     }),
     Table.configure({
@@ -106,15 +111,19 @@ const editor = useEditor({
     TableCell,
     TableHeader,
     Placeholder.configure({
-      placeholder: props.placeholder
+      placeholder: props.placeholder,
+      // v3 把 showOnlyCurrent 默认值从 false 改成了 true（仅选中处显示占位）。
+      // 本组件的 CSS 依赖「空编辑器未聚焦也显示占位符」（.is-editor-empty
+      // :first-child 伪元素），显式关回 v2 行为，否则升级后占位符不点不显示
+      showOnlyCurrent: false
     }),
     Highlight.configure({
       multicolor: true
     }),
     TextAlign.configure({
       types: ['heading', 'paragraph']
-    }),
-    Underline
+    })
+    // Underline 已随 StarterKit v3 内置，无需单独注册（重复注册会撞扩展名）
   ],
   onFocus: ({ event }) => {
     emit('focus', event);
@@ -133,7 +142,10 @@ watch(
   () => props.modelValue,
   newValue => {
     if (editor.value && newValue !== editor.value.getHTML()) {
-      editor.value.commands.setContent(newValue, false);
+      // v3 签名由 (content, emitUpdate) 改为 (content, options)，且 emitUpdate
+      // 默认 true。沿用旧写法传 false 会被当作 options 对象、静默退化为
+      // 「外部赋值也回吐 update:modelValue」——必须显式关
+      editor.value.commands.setContent(newValue, { emitUpdate: false });
     }
   }
 );
