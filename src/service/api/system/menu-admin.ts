@@ -5,7 +5,7 @@
 import { BACKEND_ERROR_CODE } from '@sa/axios';
 import type { FlatResponseData } from '@sa/axios';
 import { request } from '@/service/request';
-import { ensureSessionToken } from '@/utils/auth/tokenStore';
+import { ensureSessionToken, isSessionCredentialInvalid } from '@/utils/auth/tokenStore';
 
 /** 菜单类型 */
 export interface MenuType {
@@ -452,7 +452,17 @@ export function fetchGetDefaultMenu(): Promise<DefaultMenuResult | null> {
     // 保证请求发出时内存里一定有 token。
     // ⚠️ ensureSessionToken 不抛异常，换发「暂时不可用」（网络抖/后端重启）时只返回 false，
     // 请求仍会裸发 → 401 → 由下面的 error 判定为拉取失败并抛出（且绝不落缓存）。
-    await ensureSessionToken();
+    // 20261018-chenweihua：但「凭据已确认失效」时不能再裸发——未登录访问 / 会话过期后，
+    // 路由守卫与 initAuthRoute 仍会调到这里，此时内存无令牌且后端已明确拒绝过换发
+    // （unauthorized），请求打过去必 401（handleUnauthorized 还会再做一次注定失败的换发），
+    // 登录页控制台因此出现 /fe/sys/menu/type/default 的 401 噪音。
+    // 这里改为直接抛出：调用方拿到的仍是「失败」语义（use-default-menu 退避重试、
+    // route store 静默兜底），三态约定不变，只是不再打后端。
+    // 注意只拦 unauthorized —— 「暂时不可用」（网络抖/后端重启）保持裸发，
+    // 那条场景的自愈通道是请求层 401→主动换发→重发一次，不能被短路掉。
+    if (!(await ensureSessionToken()) && isSessionCredentialInvalid()) {
+      throw new Error('会话凭据已失效，跳过默认菜单请求');
+    }
 
     // 1. 直接调用后端专用的默认菜单类型接口（返回格式化字符串ID，解决 JS 大数精度丢失）
     // 注意：createFlatRequest 返回 { data, error, response } 形状，transform 输出的真实业务
