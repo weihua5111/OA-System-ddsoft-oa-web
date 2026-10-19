@@ -24,10 +24,12 @@ import { defineStore, getActivePinia } from 'pinia';
 import { useLoading } from '@sa/hooks';
 import { fetchGetUserInfo, fetchLogin, fetchLogout } from '@/service/api';
 import { fetchUpdateUserSettings } from '@/service/api/system/user';
+import { getAuthorization } from '@/service/request/shared';
 import { useRouterPush } from '@/hooks/common/router';
 import { localStg } from '@/utils/storage';
+import { getServiceBaseURL } from '@/utils/service';
 import { ssoLogout } from '@/utils/ssoApi';
-import { SSO_KEYS } from '@/utils/sso';
+import { SSO_KEYS, getLoginUser } from '@/utils/sso';
 import { SetupStoreId } from '@/enum';
 import { useRouteStore } from '../route';
 import { useTabStore } from '../tab';
@@ -37,6 +39,49 @@ import { clearAuthStorage, getToken, setToken } from './shared';
 // 20260325-陈伟华-【常量】SSO 统一登出通知 Key（用于跨 Tab 通知）
 // 说明：登出时写入时间戳，其他 Tab 监听到 storage 变化后对比时间戳判断是否为自身触发
 const SSO_LOGOUT_KEY = 'sso_logout_timestamp';
+
+/**
+ * 20261019-chenweihua-用户设置接口地址（含代理前缀，与 axios 拦截器用的 baseURL 同源）
+ * 模块加载时算一次即可；卸载兜底保存是同步发请求，不能在里面现算。
+ */
+const USER_SETTINGS_URL = `${getServiceBaseURL(import.meta.env).baseURL}/system/user/settings`;
+
+/**
+ * 20261019-chenweihua-页面卸载时的保命通道（beforeunload 兜底保存专用）
+ *
+ * 背景：beforeunload 里走 axios(XHR) 发 PUT /system/user/settings，页面一销毁浏览器
+ * 就把在途 XHR 掐掉 —— 控制台每次跳转/刷新都刷一行 net::ERR_ABORTED，后端也收不到这次补存。
+ *
+ * fetch(keepalive:true) 是浏览器专为「页面已卸载仍要把请求送达」设计的通道，不会被中止；
+ * （sendBeacon 只能发 POST，而本接口是 PUT，故用 fetch。）
+ * 请求头按 axios 拦截器实际发送的内容补齐，保证后端在这里收到的与正常路径完全一致。
+ *
+ * @param payload 与 saveUserSettings 里组装的载荷同结构
+ */
+function sendUserSettingsOnUnload(payload: { locale: string; themeSettings: string | undefined }) {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    clientid: import.meta.env.VITE_APP_CLIENT_ID,
+    'Content-Language': (localStg.get('lang') || 'zh-CN').replace('-', '_')
+  };
+  const Authorization = getAuthorization();
+  if (Authorization) headers.Authorization = Authorization;
+  try {
+    const loginUserId: unknown = getLoginUser()?.userId;
+    if (loginUserId !== null && loginUserId !== undefined && loginUserId !== '') {
+      headers['X-User-Id'] = String(loginUserId);
+    }
+  } catch {
+    // 登录态不可用时与 axios 拦截器保持一致：不送该头
+  }
+  // 卸载通道只求送达、不求响应；失败无处上报，静默吞掉避免未捕获的 rejection
+  fetch(USER_SETTINGS_URL, {
+    method: 'PUT',
+    keepalive: true,
+    headers,
+    body: JSON.stringify(payload)
+  }).catch(() => {});
+}
 
 /**
  * 判断一个请求错误是不是「凭据确实无效」。
@@ -587,7 +632,7 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
    *   后端已不做防重，但大量重复写请求是浪费；deep watcher 会在用户停手约 1.5s 后
    *   补发最新值，故这里节流丢掉的中间态不会被真正丢失。
    */
-  async function saveUserSettings(locale?: string, themeSettings?: string) {
+  async function saveUserSettings(locale?: string, themeSettings?: string, options?: { keepalive?: boolean }) {
     // 2026-09-16 chenweihua：localStg 里 themeSettings 是对象；后端 SysUserBo.themeSettings 是 String。
     // 只改语言时未传第二参会直接塞对象，触发 JSON parse error（START_OBJECT → String）。
     const themeRaw = themeSettings ?? localStg.get('themeSettings');
@@ -622,7 +667,15 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     // 无论后续是否成功，都立即记录本次时间戳，保证刷新/并发场景下节流生效
     localStg.set('userSettingsLastSave', { sig, time: now });
     try {
-      await fetchUpdateUserSettings(payload);
+      if (options?.keepalive) {
+        // 20261019-chenweihua：卸载兜底走 fetch keepalive —— 此时页面即将销毁，
+        // axios(XHR) 会被浏览器中止（net::ERR_ABORTED），keepalive 通道才能送达。
+        // 这里不 await：请求由浏览器接管继续发送，saveUserSettings 立即返回，
+        // 语义与原来「beforeunload 里发了就不管了」一致。
+        sendUserSettingsOnUnload(payload);
+      } else {
+        await fetchUpdateUserSettings(payload);
+      }
     } catch (e: any) {
       // 网络错误静默记录，不弹窗打扰用户（历史防重报错也在此被吞掉，现后端已去防重）
       console.error('[authStore] 保存用户设置到后端失败:', e);

@@ -341,9 +341,11 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
 
     // 20260608-保存主题设置到后端（beforeunload 兜底，防抖未触发时补存）
     // 未登录时跳过后端保存，避免 401
+    // 20261019-chenweihua：透传 keepalive —— 页面即将销毁，必须走 fetch keepalive 通道，
+    // 否则 axios(XHR) 会被浏览器中止，控制台刷 net::ERR_ABORTED 且后端收不到补存。
     if (!getToken()) return;
     const themeSettingsJson = JSON.stringify(settings.value);
-    authStore.saveUserSettings(undefined, themeSettingsJson);
+    authStore.saveUserSettings(undefined, themeSettingsJson, { keepalive: true });
   }
 
   // cache theme settings when page is closed or refreshed
