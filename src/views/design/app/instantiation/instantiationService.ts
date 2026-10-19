@@ -103,12 +103,6 @@ export class InstantiationService implements IInstantiationService {
 
     // check for argument mismatches, adjust static args if needed
     if (args.length !== firstServiceArgPos) {
-      console.trace(
-        `[createInstance] First service dependency of ${ctor.name} at position ${
-          firstServiceArgPos + 1
-        } conflicts with ${args.length} static arguments`
-      );
-
       const delta = firstServiceArgPos - args.length;
       if (delta > 0) {
         args = args.concat(new Array(delta));

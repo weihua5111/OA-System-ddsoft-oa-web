@@ -280,7 +280,7 @@ const editorOptions = computed(() => {
     // 20260629-陈伟华-扩展点四：导出时显示进度条
     onSave: props.enableExportPdfProgress
       ? async (content: any, page: any, document: any) => {
-        // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+          // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
           // 导出是异步流程，这里只是记录，不做实际保存（实际保存由外层 form-create 处理）
         }
       : undefined
@@ -384,12 +384,6 @@ watch(
     ] as const,
   () => {
     // 仅在编辑器已初始化时提示（提示用户修改这些选项需要刷新设计器）
-    if (editorRef.value) {
-      console.debug(
-        '[FcUmoEditor] 编辑器初始化后修改了以下配置项：disableExtensions / cdnUrl / enableFileUpload 等。' +
-          '这些选项需要在编辑器重新加载后才能生效（关闭并重新打开表单设计器即可）。'
-      );
-    }
   }
 );
 

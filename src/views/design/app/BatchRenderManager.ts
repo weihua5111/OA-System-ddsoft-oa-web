@@ -143,7 +143,6 @@ export class BatchRenderManager extends Disposable {
 
     // 20260321-徐志雄：设置 Fabric Canvas 事件监听
     this.setupEventListeners();
-
   }
 
   /**
@@ -337,11 +336,6 @@ export class BatchRenderManager extends Disposable {
     this.stats.avgCalcTime = (this.stats.avgCalcTime * (this.stats.calcCount - 1) + elapsed) / this.stats.calcCount;
 
     // 20260321-徐志雄：调试输出
-    if (this.debug && elapsed > 5) {
-      console.log(
-        `[BatchRenderManager] 渲染耗时: ${elapsed.toFixed(2)}ms, 任务数: ${this.renderTasks.length + Object.values(this.dirtyFlags).filter(Boolean).length}`
-      );
-    }
   }
 
   /**
@@ -442,6 +436,5 @@ export class BatchRenderManager extends Disposable {
 
     this.renderCallbacks.clear();
     this.renderTasks = [];
-
   }
 }

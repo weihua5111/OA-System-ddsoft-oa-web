@@ -115,7 +115,6 @@ export class LinePool extends Disposable {
 
     // 20260321-徐志雄：预分配对象
     this.preallocate(preallocated);
-
   }
 
   /**
@@ -151,10 +150,6 @@ export class LinePool extends Disposable {
       this.active.push(pooled);
       this.hitCount++;
 
-      if (this.debug) {
-        console.log(`[LinePool] 命中，从池中获取，池剩余: ${this.pool.length}`);
-      }
-
       return pooled.path;
     }
 
@@ -168,10 +163,6 @@ export class LinePool extends Disposable {
       this.active.push(newPath);
       this.missCount++;
       this.stats.poolGrowthCount++;
-
-      if (this.debug) {
-        console.log(`[LinePool] 未命中，创建新对象，池大小: ${this.pool.length + this.active.length}`);
-      }
 
       return newPath.path;
     }
@@ -203,10 +194,6 @@ export class LinePool extends Disposable {
       this.active.splice(index, 1);
       this.pool.push(pooled);
       this.stats.totalReleased++;
-
-      if (this.debug) {
-        console.log(`[LinePool] 释放，池大小: ${this.pool.length}`);
-      }
     }
   }
 
@@ -223,10 +210,6 @@ export class LinePool extends Disposable {
 
     this.stats.totalReleased += this.active.length;
     this.active = [];
-
-    if (this.debug) {
-      console.log(`[LinePool] 批量释放，池大小: ${this.pool.length}`);
-    }
   }
 
   /**
@@ -393,10 +376,6 @@ export class LinePool extends Disposable {
     while (this.pool.length > keepCount) {
       this.pool.pop();
     }
-
-    if (this.debug) {
-      console.log(`[LinePool] 清理池，保留: ${this.pool.length}`);
-    }
   }
 
   /**
@@ -406,10 +385,6 @@ export class LinePool extends Disposable {
   public warmup(count: number): void {
     if (this.pool.length < count) {
       this.preallocate(count - this.pool.length);
-    }
-
-    if (this.debug) {
-      console.log(`[LinePool] 预热，池大小: ${this.pool.length}`);
     }
   }
 
@@ -430,7 +405,6 @@ export class LinePool extends Disposable {
       peakActive: 0,
       poolGrowthCount: 0
     };
-
   }
 }
 

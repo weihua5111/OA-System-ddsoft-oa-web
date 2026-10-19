@@ -3528,23 +3528,18 @@ export default {
         }
 
         // 20260112-Kiro-记录最终发送的数据
-        console.log('[saveFormJson] 准备发送到后端的完整数', JSON.stringify(jon));
 
         await flowInstApi
           .saveWorkFlowInst(JSON.stringify(jon))
           .then(response => {
             const code = response.code;
             // 20260112-Kiro-记录后端响应
-            console.log('[saveFormJson] 后端响应:', JSON.stringify(response));
             if (code == '0') {
               resultJson.status = code;
               resultJson.msg = response.message;
               resultJson.workName = response.data.workName;
               resultJson.changeInfo = response.data.changeInfo;
               // 20260112-Kiro-记录changeInfo，这是数据变化的关键信息
-              if (response.data.changeInfo) {
-                console.log('[saveFormJson] 数据变化信息(changeInfo):', response.data.changeInfo);
-              }
             } else {
               resultJson.status = '-1';
               resultJson.msg = response.message;

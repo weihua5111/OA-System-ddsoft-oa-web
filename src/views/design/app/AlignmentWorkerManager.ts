@@ -118,7 +118,6 @@ export class AlignmentWorkerManager extends Disposable {
       case 'READY':
         // 20260321-徐志雄：Worker 就绪
         this.ready = true;
-        console.log('[AlignmentWorkerManager] Worker 已就绪');
         this.processQueue();
         break;
 

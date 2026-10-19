@@ -355,9 +355,6 @@ export class ChunkedUploader {
       const expectedTime = (chunkSize / this.rateLimit) * 1000; // 毫秒
       if (timeDiff < expectedTime) {
         const delay = expectedTime - timeDiff;
-        console.log(
-          `[限流] 任务 ${taskId} 延迟 ${delay}ms (分片大小: ${chunkSize}字节, 限流: ${this.rateLimit}字节/秒)`
-        );
         await new Promise(resolve => setTimeout(resolve, delay));
       }
     }
@@ -856,7 +853,6 @@ export class ChunkedUploader {
       // 速度 < 1MB/s，减少并发
       this.maxConcurrent = Math.max(this.maxConcurrent - 1, 1);
     }
-
   }
 
   /**

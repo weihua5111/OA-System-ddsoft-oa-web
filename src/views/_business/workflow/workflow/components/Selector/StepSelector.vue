@@ -83,8 +83,8 @@ import {
   fetchPreviousSourceStep,
   fetchRejectableSteps
 } from '@/service/api/workflow';
-import Icon from '@/components/common/Icon.vue';
 import { getAuthorization } from '@/service/request/shared';
+import Icon from '@/components/common/Icon.vue';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false
@@ -750,16 +750,6 @@ interface OfficeGroup {
 async function show(instId: string, taskId: string, stepId: string, workName: string) {
   // 20260731-新增：重置 initialized，防止旧数据残留导致 watch 误触发
   initialized.value = false;
-  console.log(
-    '[StepSelector] show() 被调用: instId=',
-    instId,
-    'taskId=',
-    taskId,
-    'stepId=',
-    stepId,
-    'workName=',
-    workName
-  );
 
   // 参数校验（防止空参数导致后端错误）
   if (!taskId) {

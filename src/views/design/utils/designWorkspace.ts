@@ -146,13 +146,6 @@ export function ensureWorkspaceFabricOnCanvasIfMissing(
   canvas.renderAll();
 
   if (transient) {
-    console.info('[workspace.recover]', {
-      caller,
-      silent: true,
-      paintInFlight: painting,
-      canvasLen,
-      templateId: template.id
-    });
     return;
   }
 

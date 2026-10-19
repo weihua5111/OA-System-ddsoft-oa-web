@@ -49,7 +49,6 @@ import {
   fetchMeetingPersonList,
   fetchMeetingTypeDict
 } from '@/service/api/oa';
-
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 // ==================== Props & Emits ====================
 
@@ -175,9 +174,6 @@ function toggleContent() {
 
 function handleImageClick(e: Event) {
   const target = e.target as HTMLElement;
-  if (target.tagName === 'IMG') {
-    console.log('Image clicked:', target.src);
-  }
 }
 
 async function loadMeetingTypeDict() {

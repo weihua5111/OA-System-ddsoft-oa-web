@@ -345,14 +345,6 @@ async function _builtinGetStepForms(
       });
     if (forms.length) {
       // 调试日志：确认 fields 来自哪条路径
-      console.log(
-        '[UserCfg][0.5] 表单数=',
-        forms.length,
-        'fields=',
-        forms[0].fields.length,
-        'formList原样=',
-        JSON.stringify(liveData.form.formList[0]).slice(0, 400)
-      );
       return forms;
     }
   }

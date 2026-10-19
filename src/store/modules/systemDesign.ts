@@ -391,9 +391,7 @@ interface PersistConfig {
 /** 默认持久化配置 */
 const IM_DEBUG = import.meta.env.DEV && localStorage.getItem('imDebug') === '1';
 
-function imLog(...args: any[]) {
-
-}
+function imLog(...args: any[]) {}
 
 function imError(...args: any[]) {
   if (IM_DEBUG) console.error(...args);
@@ -414,11 +412,7 @@ const DEFAULT_PERSIST_CONFIG: PersistConfig = {
 let persistConfig: PersistConfig = { ...DEFAULT_PERSIST_CONFIG };
 
 /** 调试日志函数 */
-function debugLog(...args: any[]) {
-  if (persistConfig.debug) {
-    console.log('[IM-Persist]', new Date().toISOString(), ...args);
-  }
-}
+function debugLog(...args: any[]) {}
 
 export const useSystemDesignStore = defineStore('systemDesign', {
   state: (): State => {
@@ -1235,13 +1229,6 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       }
 
       const isOnline = payload.status === 'online';
-      if (IM_DEBUG) {
-        console.log('[IM Store] updateUserOnlineStatus 调用:', {
-          userId,
-          isOnline,
-          status: payload.status
-        });
-      }
 
       // O(1)：好友会话按 toUserId / sessionId / id 建索引，避免逐会话多重试探刷屏
       const friendByTarget = new Map<string, any>();

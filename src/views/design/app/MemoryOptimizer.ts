@@ -127,7 +127,6 @@ export class MemoryOptimizer {
 
     // 20260321-陈伟华-设置对象添加/移除监听
     this.setupEventListeners();
-
   }
 
   /**
@@ -209,10 +208,6 @@ export class MemoryOptimizer {
   public addReference(id: string): void {
     const count = this.referenceCount.get(id) || 0;
     this.referenceCount.set(id, count + 1);
-
-    if (this.debug) {
-      console.log(`[MemoryOptimizer] 添加引用: ${id}, 当前: ${count + 1}`);
-    }
   }
 
   /**
@@ -222,10 +217,6 @@ export class MemoryOptimizer {
     const count = this.referenceCount.get(id) || 0;
     if (count > 0) {
       this.referenceCount.set(id, count - 1);
-    }
-
-    if (this.debug) {
-      console.log(`[MemoryOptimizer] 释放引用: ${id}, 当前: ${count - 1}`);
     }
   }
 
@@ -264,10 +255,6 @@ export class MemoryOptimizer {
     });
 
     this.currentCacheSize += sizeMB;
-
-    if (this.debug) {
-      console.log(`[MemoryOptimizer] 缓存图像: ${key}, 大小: ${sizeMB.toFixed(2)}MB`);
-    }
   }
 
   /**
@@ -300,10 +287,6 @@ export class MemoryOptimizer {
    * 20260321-陈伟华-清理缓存释放空间
    */
   private evictCache(neededSpace: number): void {
-    if (this.debug) {
-      console.log(`[MemoryOptimizer] 开始清理缓存，需要释放 ${neededSpace.toFixed(2)}MB`);
-    }
-
     // 20260321-陈伟华-转换为数组并按引用和使用时间排序
     const entries = Array.from(this.imageCache.entries());
 
@@ -332,10 +315,6 @@ export class MemoryOptimizer {
 
     this.currentCacheSize -= freedSpace;
     this.stats.memoryFreed += freedSpace;
-
-    if (this.debug) {
-      console.log(`[MemoryOptimizer] 清理完成，释放 ${freedSpace.toFixed(2)}MB`);
-    }
   }
 
   /**
@@ -352,10 +331,6 @@ export class MemoryOptimizer {
           this.cleanup();
         }
       }, this.cleanupIntervalMs);
-
-      if (this.debug) {
-        console.log(`[MemoryOptimizer] 定时清理已启动，间隔: ${this.cleanupIntervalMs}ms`);
-      }
     }
   }
 
@@ -366,10 +341,6 @@ export class MemoryOptimizer {
     if (this.cleanupInterval !== null) {
       window.clearInterval(this.cleanupInterval);
       this.cleanupInterval = null;
-
-      if (this.debug) {
-        console.log('[MemoryOptimizer] 定时清理已停止');
-      }
     }
   }
 
@@ -406,10 +377,6 @@ export class MemoryOptimizer {
 
     if (this.debug) {
       const elapsed = performance.now() - startTime;
-      console.log(
-        `[MemoryOptimizer] 清理完成，耗时: ${elapsed.toFixed(2)}ms，` +
-          `清理图像缓存: ${imageCacheCleaned}，清理引用计数: ${refCountCleaned}`
-      );
     }
   }
 
@@ -450,10 +417,6 @@ export class MemoryOptimizer {
     this.canvas.remove(obj);
 
     this.stats.objectsDestroyed++;
-
-    if (this.debug) {
-      console.log(`[MemoryOptimizer] 对象已销毁 ${id}`);
-    }
   }
 
   /**
@@ -473,10 +436,6 @@ export class MemoryOptimizer {
    */
   public clearObjectCache(): void {
     this.objectCache.clear();
-
-    if (this.debug) {
-      console.log('[MemoryOptimizer] 对象缓存已清空');
-    }
   }
 
   /**
@@ -486,10 +445,6 @@ export class MemoryOptimizer {
     this.imageCache.clear();
     this.objectCache.clear();
     this.currentCacheSize = 0;
-
-    if (this.debug) {
-      console.log('[MemoryOptimizer] 所有缓存已清空');
-    }
   }
 
   /**
@@ -607,7 +562,6 @@ export class MemoryOptimizer {
 
     // 20260321-陈伟华-清空引用计数
     this.referenceCount.clear();
-
   }
 }
 

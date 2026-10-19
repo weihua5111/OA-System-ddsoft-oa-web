@@ -127,7 +127,6 @@ export class SelectionOptimizer {
   constructor(canvas: Canvas) {
     this.canvas = canvas;
     this.setupEventListeners();
-
   }
 
   /**
@@ -307,10 +306,6 @@ export class SelectionOptimizer {
     const toDelete = Math.floor(this.maxCacheSize * 0.2);
     for (let i = 0; i < toDelete && i < entries.length; i++) {
       this.cache.delete(entries[i][0]);
-    }
-
-    if (this.debug) {
-      console.log(`[SelectionOptimizer] 清理缓存: 删除了 ${toDelete} 个条目`);
     }
   }
 
@@ -539,10 +534,6 @@ export class SelectionOptimizer {
   public clearCache(): void {
     this.cache.clear();
     this.currentSelectionHash = '';
-
-    if (this.debug) {
-      console.log('[SelectionOptimizer] 缓存已清空');
-    }
   }
 
   /**
@@ -621,7 +612,6 @@ export class SelectionOptimizer {
     this.cache.clear();
     this.callbacks = [];
     this.lastActiveObjects = [];
-
   }
 }
 

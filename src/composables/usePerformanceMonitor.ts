@@ -188,13 +188,6 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
     metrics.value.push(enrichedPayload);
     reportCount++;
 
-    if (debug) {
-      console.log(
-        `[RUM] ${enrichedPayload.name}: ${enrichedPayload.value.toFixed(2)} (${enrichedPayload.rating})`,
-        enrichedPayload
-      );
-    }
-
     onReport?.(enrichedPayload);
 
     if (endpoint && typeof navigator !== 'undefined') {

@@ -29,10 +29,8 @@ const isShowMessage = computed(() => props.roleButton.includes('3'));
 function handleUserCommand(command: string) {
   switch (command) {
     case 'profile':
-      console.log('View profile');
       break;
     case 'settings':
-      console.log('Open settings');
       break;
     case 'logout':
       authStore.logout();

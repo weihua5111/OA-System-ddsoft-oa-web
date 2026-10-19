@@ -1193,12 +1193,6 @@ export const useTemplatesStore = defineStore('Templates', {
       const painting = isDesignCanvasPaintInFlight();
       const canvasLen = canvas.getObjects?.()?.length ?? 0;
       if (painting || canvasLen === 0) {
-        console.info('[syncTemplateFromCanvas] skip', {
-          painting,
-          canvasLen,
-          templateId: tpl.id,
-          objectsLoaded: (tpl as any).objectsLoaded
-        });
         return;
       }
 
@@ -1442,9 +1436,6 @@ export const useTemplatesStore = defineStore('Templates', {
         performanceMonitor.end('api.getDesignData');
 
         const result = response;
-        if (import.meta.env.DEV) {
-          console.debug('[loadFromServer] 后端响应:', result);
-        }
 
         // 20260326-开发：兼容 RuoYi R<T>，data 可能是 JSON 字符串，也可以是已解析的对象
         const bizOk =
@@ -1518,14 +1509,6 @@ export const useTemplatesStore = defineStore('Templates', {
       }
 
       if (templatesData.length > 0) {
-        if (import.meta.env.DEV) {
-          console.debug(
-            '[loadFromServer] 解析得到',
-            templatesData.length,
-            '个顶层模板:',
-            templatesData.map((t: any) => ({ id: t.id, name: t.name, children: t.children?.length || 0 }))
-          );
-        }
         this.templates = templatesData.map(raw => {
           const t = normalizeTemplateTree(validateTemplate({ ...raw } as Template), 'loadFromServer');
           return t;

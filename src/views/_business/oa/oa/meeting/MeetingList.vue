@@ -626,7 +626,6 @@ async function handleAction(action: string, meeting: Meeting) {
   switch (action) {
     case 'signup':
       // TODO: 打开报名弹窗
-      console.log('Signup:', meeting.id);
       break;
     case 'signin':
       // 签到
@@ -641,7 +640,6 @@ async function handleAction(action: string, meeting: Meeting) {
       break;
     case 'edit':
       // TODO: 打开编辑弹窗
-      console.log('Edit:', meeting.id);
       break;
     case 'delete':
       // 删除确认

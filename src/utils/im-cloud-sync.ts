@@ -454,10 +454,6 @@ class ImCloudSyncService {
       this.onSyncCallback(result);
     }
 
-    console.log(
-      `[CloudSync] Sync completed: uploaded=${uploadedCount}, downloaded=${downloadedCount}, time=${Date.now() - startTime}ms`
-    );
-
     return result;
   }
 
@@ -520,7 +516,6 @@ class ImCloudSyncService {
     this.syncTimer = setInterval(() => {
       this.sync();
     }, syncInterval);
-
   }
 
   /**

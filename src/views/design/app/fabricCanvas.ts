@@ -99,16 +99,7 @@ export class FabricCanvas extends Canvas {
   override _onObjectAdded(obj: FabricObject): void {
     const prevCanvas = obj.canvas as any;
     if (prevCanvas && prevCanvas !== this) {
-      console.log('[FabricCanvas._onObjectAdded] 对象已有 canvas 引用:', {
-        objId: obj.id,
-        objType: obj.type,
-        prevCanvasType: prevCanvas.constructor?.name,
-        hasRemove: typeof prevCanvas.remove === 'function',
-        prevCanvasIsThis: prevCanvas === this,
-        prevCanvasKeys: prevCanvas ? Object.keys(prevCanvas).slice(0, 10) : []
-      });
       if (typeof prevCanvas.remove === 'function') {
-        console.log('[FabricCanvas._onObjectAdded] 从有效旧画布移除对象:', obj.id);
         prevCanvas.remove(obj);
       } else {
         console.warn(

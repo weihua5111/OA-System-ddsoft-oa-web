@@ -133,13 +133,6 @@ async function loadConfig() {
       // 用统一工具构建双键索引（兼容 steps[].key 与 stepSets[].stepId 字段不一致的情况）
       const indexed = buildStepSettingIndex(stepSets);
       Object.assign(allStepSeting, indexed);
-      console.log(
-        '[SetNumber] loaded:',
-        allSteps.value.length,
-        'steps /',
-        Object.keys(allStepSeting).length,
-        'indexed'
-      );
     }
   } catch {
     message.error('加载编号配置失败');

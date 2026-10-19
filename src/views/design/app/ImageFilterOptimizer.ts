@@ -276,16 +276,8 @@ export class ImageFilterOptimizer {
         this.initBuffers();
 
         this.webglSupported = true;
-
-        if (this.debug) {
-          console.log('[ImageFilterOptimizer] WebGL 已启动');
-        }
       } else {
         this.webglSupported = false;
-
-        if (this.debug) {
-          console.log('[ImageFilterOptimizer] WebGL 不可用，使用 Canvas 2D 回退');
-        }
       }
     } catch (error) {
       this.webglSupported = false;
@@ -793,7 +785,6 @@ export class ImageFilterOptimizer {
     // 20260321-徐志雄：清理离屏 Canvas
     this.offscreenCanvas = null;
     this.offscreenCtx = null;
-
   }
 }
 

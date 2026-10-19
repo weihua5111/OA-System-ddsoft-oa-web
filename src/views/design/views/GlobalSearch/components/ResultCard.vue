@@ -105,12 +105,6 @@ const getScorePercentage = () => {
   // 确保在1-100之间
   matchScore = Math.max(1, Math.min(100, matchScore));
 
-  console.log('匹配度计算', {
-    标题: getTitle(),
-    关键词: props.keyword,
-    分数: `${matchScore}%`
-  });
-
   return matchScore;
 };
 
@@ -406,10 +400,8 @@ const handleShareConfirm = async (users: any[]) => {
       content: source.content || source.description || ''
     };
 
-
     // 调用分享接口
     const response = await shareSearchResult(shareData);
-
 
     // 20260811-陈伟华-修复：成功消息必须来自后端，不允许前端"假装成功"。
     if (!isBizSuccess(response)) {

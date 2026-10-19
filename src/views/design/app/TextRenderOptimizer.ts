@@ -157,18 +157,10 @@ export class TextRenderOptimizer {
       entry.useCount++;
       this.stats.cacheHits++;
 
-      if (this.debug) {
-        console.log(`[TextRenderOptimizer] 缓存命中: ${text.substring(0, 20)}`);
-      }
-
       return entry.canvas;
     }
 
     this.stats.cacheMisses++;
-
-    if (this.debug) {
-      console.log(`[TextRenderOptimizer] 缓存未命中: ${text.substring(0, 20)}`);
-    }
 
     return null;
   }
@@ -247,10 +239,6 @@ export class TextRenderOptimizer {
       this.cleanupCache();
     }
 
-    if (this.debug) {
-      console.log(`[TextRenderOptimizer] 文本已缓存: ${text.substring(0, 20)}, 缓存大小: ${this.cache.size}`);
-    }
-
     return canvas;
   }
 
@@ -263,10 +251,6 @@ export class TextRenderOptimizer {
   public preCacheTexts(texts: string[], config: TextRenderConfig): void {
     for (const text of texts) {
       this.cacheText(text, config);
-    }
-
-    if (this.debug) {
-      console.log(`[TextRenderOptimizer] 预缓存完成: ${texts.length} 个文本`);
     }
   }
 
@@ -290,10 +274,6 @@ export class TextRenderOptimizer {
     const toDelete = Math.floor(this.maxCacheSize * 0.2);
     for (let i = 0; i < toDelete && i < entries.length; i++) {
       this.cache.delete(entries[i][0]);
-
-      if (this.debug) {
-        console.log(`[TextRenderOptimizer] 清理缓存: ${entries[i][1].text.substring(0, 20)}`);
-      }
     }
   }
 
@@ -467,10 +447,6 @@ export class TextRenderOptimizer {
    */
   public clearCache(): void {
     this.cache.clear();
-
-    if (this.debug) {
-      console.log('[TextRenderOptimizer] 缓存已清空');
-    }
   }
 
   /**
@@ -499,7 +475,6 @@ export class TextRenderOptimizer {
       preCacheCount: 0,
       batchRenderCount: 0
     };
-
   }
 }
 

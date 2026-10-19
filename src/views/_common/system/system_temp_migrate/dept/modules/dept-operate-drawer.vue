@@ -601,29 +601,14 @@ async function handleSubmit() {
   };
 
   // 【2026-08-09 调试日志】打印提交到后端的完整数据，方便诊断 parentId 类型/值问题
-  console.log(
-    '[DEPT-DEBUG][frontend submit]',
-    JSON.stringify({
-      operateType: props.operateType,
-      parentId: submitData.parentId,
-      parentIdType: typeof submitData.parentId,
-      deptName: submitData.deptName,
-      deptId: submitData.deptId,
-      leader: submitData.leader,
-      deputyLeader: submitData.deputyLeader,
-      clerk: submitData.clerk
-    })
-  );
 
   if (props.operateType === 'add') {
     const { data, error } = await fetchCreateDept(submitData);
-    console.log('[DEPT-DEBUG][frontend add response]', { data, error });
     if (error) return;
   }
 
   if (props.operateType === 'edit') {
     const { data, error } = await fetchUpdateDept(submitData);
-    console.log('[DEPT-DEBUG][frontend edit response]', { data, error });
     if (error) return;
   }
 
@@ -674,20 +659,9 @@ async function getDeptData() {
       expandedKeys.value = [deptData.value[0].deptId];
     }
     // 【2026-08-09 调试日志】打印后端返回的部门数据，方便诊断
-    console.log(
-      `[DEPT-DEBUG][getDeptData] operateType=${props.operateType} api=${
-        props.operateType === 'add' ? 'fetchGetDeptList' : 'fetchGetExcludeDeptList'
-      } deptCount=${data.length}`
-    );
-    console.log(
-      '[DEPT-DEBUG][getDeptData] tree roots=',
-      deptData.value.map((n: any) => `${n.deptId}:${n.deptName}`)
-    );
-    data.forEach((d: any) =>
-      console.log(
-        `[DEPT-DEBUG][getDeptData]   flat: id=${d.deptId} name=${d.deptName} parent=${d.parentId} delFlag=${d.delFlag} status=${d.status}`
-      )
-    );
+    data.forEach((d: any) => {
+      // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+    });
   }
   endDeptLoading();
 }

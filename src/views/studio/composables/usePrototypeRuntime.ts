@@ -371,9 +371,6 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
       actionTypes: actionTypeList(actions),
       variables: snapshotVariables(state.value.variables)
     });
-    if (ui.eventDebugOpen) {
-      console.info(`[studio-event #${seq}]`, kind, trigger, nodeId ?? '', actionTypeList(actions));
-    }
   }
 
   function clearHoverTimer() {

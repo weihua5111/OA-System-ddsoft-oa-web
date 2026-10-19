@@ -4487,31 +4487,6 @@ export function fetchSaveFormData(data: SaveFormDataReq) {
   // 20260801-调试：打印真正发出去的请求体（先 JSON.stringify 看 undefined 字段会不会丢）
   try {
     const serialized = JSON.stringify(data);
-    console.info('[fetchSaveFormData] 🚀 即将发送 POST /workflow/formdata/save');
-    console.info('[fetchSaveFormData] 📦 请求体 JSON =', serialized);
-    console.info(
-      '[fetchSaveFormData] 📦 formKey 字段实际值 =',
-      JSON.stringify(data.formKey),
-      ' 类型 =',
-      typeof data.formKey
-    );
-    console.info(
-      '[fetchSaveFormData] 📦 formVersion 字段实际值 =',
-      JSON.stringify(data.formVersion),
-      ' 类型 =',
-      typeof data.formVersion
-    );
-    console.info(
-      '[fetchSaveFormData] 📦 currentStepId 字段实际值 =',
-      JSON.stringify(data.currentStepId),
-      ' 类型 =',
-      typeof data.currentStepId
-    );
-    console.info(
-      '[fetchSaveFormData] 📦 formData keys =',
-      data.formData ? Object.keys(data.formData).join(',') : '(null)'
-    );
-    console.info('[fetchSaveFormData] 📦 formData 实际内容 =', JSON.stringify(data.formData).substring(0, 500));
   } catch (e) {
     console.error('[fetchSaveFormData] ❌ 序列化失败:', e);
   }

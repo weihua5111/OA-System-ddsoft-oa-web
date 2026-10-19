@@ -189,15 +189,6 @@ let pollTimer: ReturnType<typeof setInterval> | null = null;
 
 /** 加载版本列表 */
 async function loadVersionList() {
-  console.log(
-    '[loadVersionList] 开始加载，modelKey=',
-    modelKey.value,
-    'modelId=',
-    props.modelId,
-    'procVersion=',
-    props.procVersion
-  );
-
   // 优先使用 modelId 接口（20260805修复：modelKey 可能与 proc_info.key 不一致）
   let res: any = null;
   let data: any[] = [];
@@ -243,7 +234,6 @@ async function loadVersionList() {
     }
   }
 
-
   if (data.length > 0) {
     versionList.value = data;
     const latestVersion = Math.max(...data.map((v: any) => v.version));
@@ -282,9 +272,6 @@ async function checkRemoteUpdate() {
     const res = await fetchStepSettingLastUpdated(props.modelId, selectedVersion.value || props.procVersion);
     const ts = (res as any)?.data?.lastUpdated ?? 0;
     if (ts > lastLoadedUpdateTime.value) {
-      console.log(
-        `[crossTabSync] 检测到远程更新: lastLoaded=${lastLoadedUpdateTime.value}, remote=${ts}, 触发 loadConfig`
-      );
       // 【关键】仅当 lastLoadedUpdateTime > 0（说明本地曾经加载过）才触发静默刷新
       // 否则说明本次会话还未完成首次加载，让首次加载自然完成
       if (lastLoadedUpdateTime.value > 0) {
@@ -6876,19 +6863,7 @@ async function loadConfig() {
             pcStepShowStyle: stepSetJson.basic?.pcStepShowStyle || '1',
             opinionStyle: stepSetJson.basic?.opinionStyle || '1'
           };
-          if (dbgOn()) {
-            console.log('[__stepSync] [loadConfig] stepSets branch: wrote basicOptionsMap', {
-              stepId,
-              raw_stepSetJson_basic_type: typeof stepSetJson.basic,
-              raw_stepSetJson_basic_keys: stepSetJson.basic ? Object.keys(stepSetJson.basic) : null,
-              raw_stepSetJson_basic_options_exists: Boolean(stepSetJson.basic?.options),
-              after_unwrap_type: typeof basicOptionsMap.value[stepId],
-              after_unwrap_keys: basicOptionsMap.value[stepId] ? Object.keys(basicOptionsMap.value[stepId]) : null,
-              after_unwrap_showQuick: basicOptionsMap.value[stepId]?.showQuick,
-              after_unwrap_showAgree: basicOptionsMap.value[stepId]?.showAgree,
-              fallback_used: !unwrapNestedOptions(stepSetJson.basic?.options || stepSetJson.basic)
-            });
-          }
+
           visibilityConfigs.value[stepId] = stepSetJson.visibility || { ...visibilityConfig.value };
           timeLimitConfigs.value[stepId] = stepSetJson.timeLimit || {};
           publicAttAuthorities.value[stepId] = stepSetJson.publicAttAuthority || {};

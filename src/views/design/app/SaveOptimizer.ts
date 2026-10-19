@@ -184,7 +184,6 @@ export class SaveOptimizer extends Disposable {
 
     // 20260321-徐志雄：设置在线/离线监听
     this.setupOnlineListener();
-
   }
 
   /**
@@ -199,10 +198,6 @@ export class SaveOptimizer extends Disposable {
       this.worker.onerror = this.handleWorkerError.bind(this);
 
       this.workerSupported = true;
-
-      if (this.debug) {
-        console.log('[SaveOptimizer] Worker 已启动');
-      }
     } catch (error) {
       this.workerSupported = false;
 
@@ -241,9 +236,6 @@ export class SaveOptimizer extends Disposable {
    */
   private handleSerializeResult(result: any): void {
     // 20260321-徐志雄：结果已通过 Worker 处理
-    if (this.debug) {
-      console.log('[SaveOptimizer] Worker 序列化完成');
-    }
   }
 
   /**
@@ -259,10 +251,6 @@ export class SaveOptimizer extends Disposable {
 
     window.addEventListener('offline', () => {
       this.online = false;
-
-      if (this.debug) {
-        console.log('[SaveOptimizer] 网络已断开，启动离线队列');
-      }
     });
   }
 
@@ -420,9 +408,6 @@ export class SaveOptimizer extends Disposable {
 
     // 20260321-徐志雄：如果变化比例超过阈值，使用全量保存
     if (changeRatio > this.config.diffThreshold) {
-      if (this.debug) {
-        console.log(`[SaveOptimizer] 变化比例 ${changeRatio.toFixed(2)} 超过阈值，使用全量保存`);
-      }
       return { hasDiff: true, added, updated, deleted, fullData: newData };
     }
 
@@ -603,10 +588,6 @@ export class SaveOptimizer extends Disposable {
   private flushOfflineQueue(): void {
     if (this.offlineQueue.length === 0) return;
 
-    if (this.debug) {
-      console.log(`[SaveOptimizer] 刷新离线队列: ${this.offlineQueue.length} 个任务`);
-    }
-
     const tasks = this.offlineQueue.splice(0);
 
     for (const task of tasks) {
@@ -727,7 +708,6 @@ export class SaveOptimizer extends Disposable {
     this.offlineQueue = [];
     this.pageCache.clear();
     this.elementIdCache.clear();
-
   }
 }
 

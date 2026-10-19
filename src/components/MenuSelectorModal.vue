@@ -79,7 +79,9 @@ const message =
   (console.warn('message not available'),
   {
     warning: (msg: string) => alert(msg),
-    success: (msg: string) => console.log(msg),
+    success: (msg: string) => {
+      // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+    },
     error: (msg: string) => console.error(msg)
   });
 

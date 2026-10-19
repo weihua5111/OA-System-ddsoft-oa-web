@@ -2901,7 +2901,6 @@ function showDataBase(index: number, record: FormFieldItem, dataGroup: string) {
 }
 
 function showPocssModal(index: number, record: FormFieldItem, dataGroup: string) {
-
   if (processSetExcelModal.value) {
     // 获取步骤列表
     const stepList = getStepList();
@@ -2968,7 +2967,6 @@ function showConfigModal(index: number, record: FormFieldItem) {
 }
 
 function showAttachStorageTag(index: number, record: FormFieldItem, dataGroup: string) {
-
   if (setUploadFileStorageModal.value) {
     // 获取当前步骤的表单列表信息
     const curFlowStepInfoList = getCurFlowStepInfoList();
@@ -3493,14 +3491,6 @@ watch(
       0
     );
     const isFlat = countTop > 0 && arr.every((item: any) => Array.isArray(item.children) === false);
-    console.log(
-      '[FormManagementPanel] 表单选项更新: 顶层节点',
-      countTop,
-      '第二层节点',
-      countChildren,
-      '是否为扁平结构:',
-      isFlat
-    );
   },
   { deep: true, immediate: true }
 );

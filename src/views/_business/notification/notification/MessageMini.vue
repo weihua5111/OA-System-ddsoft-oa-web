@@ -225,9 +225,6 @@ async function handleViewDetails(item: MessageNotice) {
 
   if (item.isRiCheng === 'true') {
     const id = item.contentUrl?.substring(item.contentUrl.indexOf('=') + 1);
-    if (id) {
-      console.log('Open calendar detail:', id);
-    }
   } else if (item.contentUrl) {
     showDetail.value = true;
     modalTitle.value = item.moduleName || '';

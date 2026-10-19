@@ -115,15 +115,6 @@ const handleSearch = async () => {
     // 20260129-陈伟华：搜索完成后，默认按相关度排序
     if (results.value.length > 0) {
       results.value.sort((a, b) => (b._score || 0) - (a._score || 0));
-      console.log(
-        '搜索完成，已按相关度排序:',
-        results.value.map(r => ({
-          id: r._id,
-          title: r._source?.title || r._source?.name,
-          score: r._score,
-          percentage: `${Math.round((r._score / 10) * 100)}%`
-        }))
-      );
     }
 
     // 保存搜索历史
@@ -174,14 +165,6 @@ const handleSortChange = () => {
   currentPage.value = 1;
 
   // 20260129-陈伟华：调试：打印排序前的数据
-  console.log(
-    '排序前的结果:',
-    results.value.map(r => ({
-      title: r._source?.title || r._source?.name,
-      score: r._score,
-      percentage: Math.round((r._score / 10) * 100)
-    }))
-  );
 
   // 20260129-陈伟华：根据排序方式对结果进行排序
   if (sortBy.value === 'relevance') {
@@ -189,14 +172,6 @@ const handleSortChange = () => {
     results.value.sort((a, b) => (b._score || 0) - (a._score || 0));
 
     // 20260129-陈伟华：调试：打印排序后的数据
-    console.log(
-      '按相关度排序后:',
-      results.value.map(r => ({
-        title: r._source?.title || r._source?.name,
-        score: r._score,
-        percentage: Math.round((r._score / 10) * 100)
-      }))
-    );
   } else if (sortBy.value === 'time_desc') {
     // 按时间降序
     results.value.sort((a, b) => {

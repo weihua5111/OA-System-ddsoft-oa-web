@@ -786,12 +786,6 @@ async function loadBizFormData(): Promise<void> {
       if (res && typeof res === 'object') {
         bizFormData.value = res as Record<string, any>;
         bizFormLoaded.value = true;
-        console.info(
-          '[FormBody] 已从物理业务表加载数据 fields=',
-          Object.keys(res).length,
-          ', stepId=',
-          seed.stepId ?? '(legacy/fallback)'
-        );
         // 20260801-诊断上报：加载请求/响应交给 detail.vue 落控制台
         emit('diag-load', buildLoadSuccessReport(seed, { realFormId, version, res: res as Record<string, any> }));
       }
@@ -963,12 +957,6 @@ function readFormData(): Record<string, any> {
   const sig = Object.keys(result).sort().join(',');
   if (sig !== _lastReadSig) {
     _lastReadSig = sig;
-    console.info(
-      '[FormBody] readFormData 最终结果 keys=',
-      Object.keys(result).length,
-      ', sample=',
-      Object.fromEntries(Object.entries(result).slice(0, 5))
-    );
   }
 
   return result;

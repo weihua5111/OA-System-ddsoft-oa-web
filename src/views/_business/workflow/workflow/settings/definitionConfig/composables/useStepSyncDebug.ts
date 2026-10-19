@@ -119,21 +119,6 @@ export function useStepSyncDebug(ctx: StepSyncDebugContext) {
     if (!dbgOn()) return;
     const caller = getCallerName();
     console.groupCollapsed(STEP_SYNC_TAG, STEP_SYNC_STYLE_TAG, STEP_SYNC_STYLE_NORMAL, `[${caller}] ${event}`);
-    console.log('event:', event);
-    console.log('caller:', caller);
-    console.log('activeStepKey:', ctx.activeStepKey.value);
-    console.log('prevStepKey:', ctx.prevStepKey.value);
-    console.log('topRef.basicOptions:', JSON.parse(JSON.stringify(ctx.basicOptions.value || {})));
-    console.log(
-      'topRef.basicOptions.showQuick/showAgree:',
-      ctx.basicOptions.value?.showQuick,
-      '/',
-      ctx.basicOptions.value?.showAgree
-    );
-    console.log('cache[activeStepKey]:', ctx.basicOptionsMap.value[ctx.activeStepKey.value] || null);
-    console.log('allStepsInCache:', dumpCache());
-    console.log('diff topRef vs cache[active]:', diffCacheAndTopRef());
-    console.log('extra:', payload);
     console.groupEnd();
   }
 

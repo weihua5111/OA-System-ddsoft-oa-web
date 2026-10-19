@@ -159,7 +159,6 @@ export class CanvasOptimizer extends Disposable {
 
     // 20260321-徐志雄：设置性能统计
     this.setupStatsCollection();
-
   }
 
   /**
@@ -239,7 +238,6 @@ export class CanvasOptimizer extends Disposable {
     if (this.linePool) {
       this.linePool.setDebug(this.config.debug!);
     }
-
   }
 
   /**
@@ -263,7 +261,6 @@ export class CanvasOptimizer extends Disposable {
       clearInterval(this.statsTimer);
       this.statsTimer = null;
     }
-
   }
 
   /**
@@ -307,10 +304,6 @@ export class CanvasOptimizer extends Disposable {
   public rebuildSpatialIndex(): void {
     const objects = this.canvas.getObjects();
     this.spatialHash.rebuild(objects);
-
-    if (this.config.debug) {
-      console.log(`[CanvasOptimizer] 空间索引已重建，共${objects.length} 个对象`);
-    }
   }
 
   /**
@@ -416,7 +409,6 @@ export class CanvasOptimizer extends Disposable {
     if (this.workerManager) {
       this.workerManager.dispose();
     }
-
   }
 }
 

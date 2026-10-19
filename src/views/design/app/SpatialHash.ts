@@ -86,10 +86,6 @@ export class SpatialHash {
     }
     this.objectCells.set(objId, new Set(keys));
     this._objectCount++;
-
-    if (this.debug) {
-      console.log(`[SpatialHash] insert: ${objId}, cells: ${keys.length}`);
-    }
   }
 
   /**
@@ -146,10 +142,6 @@ export class SpatialHash {
           }
         }
       }
-    }
-
-    if (this.debug) {
-      console.log(`[SpatialHash] queryRect: (${x},${y},${width},${height}) → ${result.size} objects`);
     }
 
     return Array.from(result);

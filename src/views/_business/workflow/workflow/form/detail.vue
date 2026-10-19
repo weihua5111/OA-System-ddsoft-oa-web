@@ -109,13 +109,13 @@ import type {
   HeadField,
   MoreForm
 } from '@/service/api/workflow/types';
+import { getAuthorization } from '@/service/request/shared';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { $t } from '@/locales';
 import { openFilePreview } from '@/components/file-viewer';
 // 20261004-chenweihua：下载链接由后端接口返回，统一走协议白名单
 // 主体表单渲染：FormBody + FormCreateRenderer（form-create 全功能渲染，与设计器预览 100% 一致）
 import FormBody from './components/FormBody.vue';
-import { getAuthorization } from '@/service/request/shared';
 
 // ============================================================
 // 异步加载重型子组件 - 100% 对齐 tr 中 ref 引用的 8 个子组件
@@ -1046,13 +1046,6 @@ async function loadProfile() {
             '[Detail] loadProfile: 流程已结束但未找到 finish 状态的步骤，使用 BPMN 最后一步兜底，索引=',
             targetIdx
           );
-        } else {
-          console.info(
-            '[Detail] loadProfile: 流程已结束，选中最后完成步骤，索引=',
-            targetIdx,
-            '步骤=',
-            steps.value[targetIdx].name
-          );
         }
       } else {
         // 流程进行中：选中 status='process' 的步骤（当前正在办理的环节）
@@ -1070,22 +1063,6 @@ async function loadProfile() {
         curClickStepId.value = defId;
         // 关键：设置 manualActiveStepId，让后续 loadProfile 走"已选中步骤"分支
         manualActiveStepId.value = defId;
-        console.info(
-          '[Detail] loadProfile: 设置当前步骤=',
-          targetStep.name,
-          'stepDefinitionId=',
-          defId,
-          'status=',
-          targetStep.status,
-          '\n  后端 profile.curStepId=',
-          (profile.value as any)?.curStepId,
-          '\n  后端 formConfig.currentStepId=',
-          (profile.value as any)?.formConfig?.currentStepId,
-          '\n  后端 formConfig.formId=',
-          (profile.value as any)?.formConfig?.formId,
-          '\n  URL stepId=',
-          stepId.value
-        );
       }
     }
 
@@ -1569,7 +1546,6 @@ function onDiagLoad(payload: { req: Record<string, any>; res: Record<string, any
 
   // 统一出口：一条汇总日志，方便 Console 里按 `[wf-diag]` 一次性过滤；
   // 401 的判定结论已由 FormBody 写进 trace.steps，这里不再重复判读逻辑。
-
 }
 
 async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } = {}) {
@@ -1599,18 +1575,6 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     const formKeyResolved = resolveFormKeyForBiz();
 
     // ⚠ 暂存前打印诊断信息，便于排查"保存为空"问题
-    console.info('[savedraft] 📋 步骤信息:', {
-      latestFormDataKeys: latestFormData ? Object.keys(latestFormData) : null,
-      latestFormDataSample: latestFormData ? Object.fromEntries(Object.entries(latestFormData).slice(0, 3)) : null,
-      formKey: formKeyResolved.formKey,
-      formVersion: formKeyResolved.formVersion,
-      currentStepId: formKeyResolved.currentStepId,
-      shareStepId: formKeyResolved.shareStepId,
-      hasAttachment,
-      hasApproval,
-      hasOpinionContent,
-      saveSource
-    });
 
     // ⚠ 源处理：保存前对 latestFormData 做严格校验
     //   - latestFormData 是 null/undefined → 拒签（form-create 未挂载，是前端 bug）
@@ -1654,18 +1618,6 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     const hasOpinionContent = Boolean(opinionTxt.value && opinionTxt.value.trim());
 
     // 20260728-调试：打印实际拿到的数据，方便排查"保存为空"问题
-    console.info('[savedraft] 📋 步骤信息:', {
-      latestFormDataKeys: latestFormData ? Object.keys(latestFormData) : null,
-      latestFormDataSample: latestFormData ? Object.fromEntries(Object.entries(latestFormData).slice(0, 3)) : null,
-      formKey: formKeyResolved.formKey,
-      formVersion: formKeyResolved.formVersion,
-      currentStepId: formKeyResolved.currentStepId,
-      shareStepId: formKeyResolved.shareStepId,
-      hasAttachment,
-      hasApproval,
-      hasOpinionContent,
-      saveSource
-    });
 
     // 第1项：表单数据
     // 20260728-修复：哪怕 latestFormData 是空对象，也要写一条"空草稿"占位记录到物理表，
@@ -1702,19 +1654,7 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           operator: ''
         });
         // 20260729-新增：诊断日志——打印整个 saveBizRes 看字段映射
-        console.log(
-          '[savedraft] 📥 saveFormData 返回:',
-          saveBizRes,
-          'keys=',
-          saveBizRes ? Object.keys(saveBizRes).join(',') : 'null'
-        );
         // 20260801-bug-fix：诊断 effectiveStepId 真值
-        console.log(
-          '[savedraft] 🔍 effectiveStepId =',
-          JSON.stringify(saveBizRes?.effectiveStepId),
-          ' type=',
-          typeof saveBizRes?.effectiveStepId
-        );
         // 20260801-诊断记录：暂存响应（落控制台，页面不渲染）
         diagSaveRes.value = {
           raw: saveBizRes,
@@ -2039,14 +1979,6 @@ async function submitstp(isRuleJump: boolean) {
     const step = hasSingleStep ? nextSteps[0] : null;
     const noDialogChecked = step?.noDialog === true;
     const needSelector = !hasSingleStep || !noDialogChecked;
-    console.log(
-      '[submitstp] nextSteps 数量:',
-      nextSteps.length,
-      'noDialog:',
-      step?.noDialog,
-      'needSelector:',
-      needSelector
-    );
 
     if (needSelector) {
       // 需要用户选择步骤，打开 StepSelector。
@@ -2063,16 +1995,10 @@ async function submitstp(isRuleJump: boolean) {
         await new Promise(resolve => setTimeout(resolve, 30));
         attempts++;
       }
-      console.log('[detail] StepSelector ref 轮询结果: attempts=', attempts, 'ref=', Boolean(stepSelectorRef.value));
       if (stepSelectorRef.value) {
         // 20260731-新增：兜底取真实流程标题，displayTitle 为空时尝试从 profile.title 取
         const titleForNotice =
           displayTitle.value || (profile.value as any)?.title || (profile.value as any)?.definitionName || '';
-        console.log('[detail] StepSelector.show 传入标题:', titleForNotice, {
-          displayTitle: displayTitle.value,
-          profileTitle: (profile.value as any)?.title,
-          profileDefName: (profile.value as any)?.definitionName
-        });
         stepSelectorRef.value.show(instanceId.value, taskId.value, stepId.value, titleForNotice);
       } else {
         console.error('[detail] StepSelector ref 未就位，无法打开步骤选择器');
@@ -3316,9 +3242,6 @@ onBeforeUnmount(() => {
 onActivated(() => {
   manualActiveStepId.value = '';
   curClickStepId.value = '';
-  console.log(
-    '[Detail] onActivated：已清空 manualActiveStepId/curClickStepId，重新加载时根据步骤状态自动确定 activeStepIdx'
-  );
   // 20260803-简化：组件重新激活时只需一次 loadProfile，后端按 currentStepId 自动选配置
   if (instanceId.value) {
     loadProfile();

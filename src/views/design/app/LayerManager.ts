@@ -119,7 +119,6 @@ export class LayerManager {
 
     // 20260321-陈伟华-设置事件监听
     this.setupEventListeners();
-
   }
 
   /**
@@ -318,9 +317,6 @@ export class LayerManager {
     this.dirtyRegions = [];
 
     const elapsed = performance.now() - startTime;
-    if (this.debug && elapsed > 1) {
-      console.log(`[LayerManager] 重绘耗时: ${elapsed.toFixed(2)}ms`);
-    }
   }
 
   /**
@@ -567,6 +563,5 @@ export class LayerManager {
     this.layers.clear();
     this.contexts.clear();
     this.dirtyRegions = [];
-
   }
 }

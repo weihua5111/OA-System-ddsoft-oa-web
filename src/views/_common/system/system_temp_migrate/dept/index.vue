@@ -60,12 +60,9 @@ const {
   api: async () => {
     const res = await fetchGetDeptList(searchParams.value);
     if (res.data) {
-      console.log('[DEPT-DEBUG][list api] 后端返回部门数 =', res.data.length);
-      res.data.forEach((d: any) =>
-        console.log(
-          `[DEPT-DEBUG][list api]   id=${d.deptId} name=${d.deptName} parent=${d.parentId} ancestors=${d.ancestors} delFlag=${d.delFlag} status=${d.status}`
-        )
-      );
+      res.data.forEach((d: any) => {
+        // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+      });
     }
     return res;
   },
