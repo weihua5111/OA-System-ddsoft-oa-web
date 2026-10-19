@@ -3,7 +3,10 @@
 import { computed } from 'vue';
 import { icons } from '../icons';
 
-import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+// 20261019-chenweihua：图标内容来自本地 icons.ts 硬编码的静态 SVG 字符串，
+// 非用户输入，无 XSS 风险，无需走 sanitizeRichTextHtml。
+// 之前对孤立 <path> 调 DOMPurify 会被当作未知 HTML 标签剥离（DOMPurify 只在
+// <svg> 命名空间上下文内放行 SVG 子元素），导致所有图标渲染为空。
 const props = withDefaults(
   defineProps<{
     name: string;
@@ -48,7 +51,7 @@ const style = computed(() => {
     :stroke-width="strokeWidth"
     stroke-linecap="round"
     stroke-linejoin="round"
-    v-html="sanitizeRichTextHtml(svgContent)"
+    v-html="svgContent"
   />
   <span v-else class="icon-fallback" :style="style">?</span>
 </template>
