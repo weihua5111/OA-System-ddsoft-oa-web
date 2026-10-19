@@ -22,7 +22,7 @@ import { computed, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { defineStore, getActivePinia } from 'pinia';
 import { useLoading } from '@sa/hooks';
-import { fetchGetUserInfo, fetchLogin, fetchLogout } from '@/service/api';
+import { establishRefreshCredential, fetchGetUserInfo, fetchLogin, fetchLogout } from '@/service/api';
 import { fetchUpdateUserSettings } from '@/service/api/system/user';
 import { getAuthorization } from '@/service/request/shared';
 import { useRouterPush } from '@/hooks/common/router';
@@ -453,6 +453,12 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     // 1. token 只进内存单一真源，设计器与主应用共用
     setToken(loginToken.access_token!);
 
+    // 1.1 20261020-chenweihua：补发刷新凭据。SSO 等「直接把 access token 交给前端」的登录
+    //     没走过本服务的 /auth/login，浏览器里因此没有 HttpOnly 的 refresh cookie ——
+    //     页面一刷新 access token 就没了，冷启动探测 /auth/refresh 必然 401。
+    //     这里用裸 fetch 且失败静默，绝不影响本次登录本身（理由见 establishRefreshCredential）。
+    establishRefreshCredential();
+
     // 2. SSO 统一存储：只写非凭据信息（user / backend / login_type / login_app_id）
     //    刻意不写 SSO_KEYS.TOKEN —— 令牌落盘等于把长期凭据交给任意注入脚本。
     //    兄弟应用请改用 POST /auth/refresh（HttpOnly cookie 换新令牌）或一次性 ?token= 交接，
@@ -659,7 +665,13 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     if (last) {
       const sameSigInWindow = last.sig === sig && now - last.time < SAME_SIG_WINDOW_MS;
       const tooSoon = now - last.time < MIN_SEND_GAP_MS;
-      if (sameSigInWindow || tooSoon) {
+      // 20261020-chenweihua：卸载兜底保存的载荷与上一次「已经发出去」的那份完全一致就直接跳过。
+      // 卸载期发出的请求，浏览器一律会在控制台打一行 net::ERR_ABORTED（keepalive 通道也一样，
+      // 页面销毁时渲染进程被回收），而绝大多数刷新/跳转时用户设置根本没变过，
+      // 这行红字纯属噪声、这次 PUT 本身也没有任何意义。
+      // 只要确实存在「尚未发出」的变更（卸载时 sig 与上次不同），照旧补发，不会丢最终态。
+      const unchangedOnUnload = options?.keepalive === true && last.sig === sig;
+      if (sameSigInWindow || tooSoon || unchangedOnUnload) {
         // 窗口期内的重复调用直接放弃；deep watcher 会在静默后补发最新主题，不会丢最终态
         return;
       }
@@ -674,11 +686,17 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
         // 语义与原来「beforeunload 里发了就不管了」一致。
         sendUserSettingsOnUnload(payload);
       } else {
-        await fetchUpdateUserSettings(payload);
+        const { error } = await fetchUpdateUserSettings(payload);
+        // 20261020-chenweihua：保存失败就撤掉这份「已发送」记录，让卸载兜底还能再补一次。
+        // 否则卸载时会因为「相同载荷早发过了」而跳过，把一个失败的保存永久丢掉。
+        if (error) {
+          localStg.remove('userSettingsLastSave');
+        }
       }
     } catch (e: any) {
       // 网络错误静默记录，不弹窗打扰用户（历史防重报错也在此被吞掉，现后端已去防重）
       console.error('[authStore] 保存用户设置到后端失败:', e);
+      localStg.remove('userSettingsLastSave');
     }
   }
 

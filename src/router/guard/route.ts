@@ -6,6 +6,7 @@ import type {
   Router
 } from 'vue-router';
 import type { RouteKey, RoutePath } from '@elegant-router/types';
+import { establishRefreshCredential } from '@/service/api';
 import { useAuthStore } from '@/store/modules/auth';
 import { useRouteStore } from '@/store/modules/route';
 import { getToken, setToken } from '@/store/modules/auth/shared';
@@ -248,6 +249,10 @@ function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
 
     // 令牌只进内存，不落 localStorage
     setToken(token);
+    // 20261020-chenweihua：这条 ?token= 交接路径同样没走过 /auth/login，浏览器里没有
+    // HttpOnly 的 refresh cookie —— 补发一张，否则页面一刷新 access token 丢失，
+    // 冷启动探测 /auth/refresh 必然 401。用裸 fetch 且失败静默，不影响本次登录。
+    establishRefreshCredential();
     // sso_* 只保存登录方式等非凭据信息，供跨应用识别
     localStorage.setItem('sso_user', userStr);
     localStorage.setItem('sso_backend', backend || 'srjeeping');
