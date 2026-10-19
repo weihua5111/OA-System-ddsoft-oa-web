@@ -36,6 +36,62 @@ export const templateMetaList: LoginTemplateMeta[] = [
   }
 ];
 
+/**
+ * 20261019-chenweihua：各模板共用的一套新字段默认值。
+ * 表单标题/副标题、品牌标语、特性列表、输入框标签、第三方按钮文字、
+ * 页脚「技术支持」、京东版扫码/tab 文案 —— 这些原来是各模板里写死的字符串，
+ * 现统一进配置（见 types.ts 的整改说明）。
+ */
+function defaultTextsOfCommon(): Pick<
+  LoginTemplateConfig,
+  | 'logoText'
+  | 'formTitle'
+  | 'formSubtitle'
+  | 'brandTagline'
+  | 'heroDesc'
+  | 'featureItems'
+  | 'usernameLabel'
+  | 'passwordLabel'
+  | 'registerPrefix'
+  | 'techSupportText'
+  | 'techSupportLink'
+  | 'wechatText'
+  | 'qqText'
+  | 'weiboText'
+  | 'helpText'
+  | 'tabPasswordText'
+  | 'tabSmsText'
+  | 'qrTitle'
+  | 'qrDesc'
+  | 'qrTip'
+  | 'qrImageUrl'
+> {
+  return {
+    logoText: 'SOFT',
+    formTitle: '登录到您的账户',
+    formSubtitle: '，请输入您的账户信息',
+    brandTagline: '高效协同 · 智能办公',
+    heroDesc: '',
+    featureItems: [],
+    usernameLabel: '用户名',
+    passwordLabel: '密码',
+    registerPrefix: '还没有账号？',
+    techSupportText: '技术支持',
+    techSupportLink: 'https://github.com/llm52283',
+    wechatText: '微信登录',
+    qqText: 'QQ登录',
+    weiboText: '微博登录',
+    // 京东风格版专属字段：其余模板留空（没有对应展示位）
+    helpText: '',
+    tabPasswordText: '',
+    tabSmsText: '',
+    qrTitle: '',
+    qrDesc: '',
+    qrTip: '',
+    qrImageUrl: ''
+  };
+}
+
 /** 模板4（系统当前版）默认配置 */
 function defaultConfigOfSystem(): LoginTemplateConfig {
   return {
@@ -49,6 +105,7 @@ function defaultConfigOfSystem(): LoginTemplateConfig {
 /** 模板1（经典版）默认配置 */
 function defaultConfigOfDefault(): LoginTemplateConfig {
   return {
+    ...defaultTextsOfCommon(),
     templateId: 'default',
     logoUrl: '',
     logoLink: '/',
@@ -102,7 +159,13 @@ function defaultConfigOfModern(): LoginTemplateConfig {
     ...defaultConfigOfDefault(),
     templateId: 'modern',
     welcomeText: '欢迎回来',
-    loginButtonText: '立即登录'
+    loginButtonText: '立即登录',
+    // 该模板的表单副标题拼在系统名之后，品牌区有描述与特性列表
+    logoText: 'S',
+    formSubtitle: ' · 登录',
+    usernameLabel: '账号',
+    heroDesc: '高效协同 · 智能办公 · 安全可靠\n一站式企业数字化解决方案',
+    featureItems: ['智能流程引擎', '多端协同办公', '企业级安全防护']
   };
 }
 
@@ -113,7 +176,15 @@ function defaultConfigOfDarktech(): LoginTemplateConfig {
     templateId: 'darktech',
     welcomeText: '欢迎回来',
     loginButtonText: '安全登录',
-    primaryColor: '#e1251b'
+    primaryColor: '#e1251b',
+    logoText: 'S',
+    helpText: '登录页，快速建议',
+    tabPasswordText: '密码登录',
+    tabSmsText: '短信登录',
+    // {systemName} 会在渲染时替换为系统名称，改系统名时扫码文案自动跟随
+    qrTitle: '{systemName}APP扫码登录',
+    qrDesc: '打开{systemName}APP，点击右上角扫一扫',
+    qrTip: '请使用APP扫码登录'
   };
 }
 
@@ -123,7 +194,10 @@ function defaultConfigOfMinimal(): LoginTemplateConfig {
     ...defaultConfigOfDefault(),
     templateId: 'minimal',
     welcomeText: '登录',
-    loginButtonText: '继续登录'
+    loginButtonText: '继续登录',
+    logoText: 'S',
+    formSubtitle: '请输入您的账户信息继续',
+    registerPrefix: '还没有账户？'
   };
 }
 
@@ -134,7 +208,13 @@ function defaultConfigOfGradient(): LoginTemplateConfig {
     templateId: 'gradient',
     welcomeText: '欢迎回来',
     loginButtonText: '立即登录',
-    primaryColor: '#7c3aed'
+    primaryColor: '#7c3aed',
+    logoText: 'S',
+    formTitle: '欢迎登录',
+    formSubtitle: '请输入您的账号信息',
+    usernameLabel: '账号',
+    heroDesc: '高效协同 · 智能办公 · 安全可靠\n一站式企业数字化解决方案',
+    featureItems: ['智能流程引擎', '多端协同办公', '企业级安全防护']
   };
 }
 

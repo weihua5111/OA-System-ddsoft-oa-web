@@ -10,6 +10,7 @@ import { computed } from 'vue';
 import PwdLogin from '@/views/_builtin/login/modules/pwd-login.vue';
 import type { LoginTemplateConfig } from '../types';
 import { getDefaultConfig } from '../composables/useLoginSettings';
+import { esc, firstChar, joinFooterLinks, nl2br, techSupportHtml } from './render-utils';
 
 const props = defineProps<{ config?: LoginTemplateConfig }>();
 
@@ -24,27 +25,65 @@ const rootStyle = computed(
 </script>
 
 <script lang="ts">
-export function renderStaticHtml(config: LoginTemplateConfig): string {
-  const logoHtml = config.logoUrl
-    ? `<img src="${config.logoUrl}" class="logo-img" alt="" />`
-    : `<span class="logo-placeholder">S</span>`;
-
-  const socialHtml =
-    config.wechatEnabled || config.qqEnabled || config.weiboEnabled
-      ? `<div class="divider"><span>${config.thirdPartyTitle}</span></div><div class="third-icons">${config.wechatEnabled ? `<a href="${config.wechatLink}" class="third-icon">微</a>` : ''}${config.qqEnabled ? `<a href="${config.qqLink}" class="third-icon">Q</a>` : ''}${config.weiboEnabled ? `<a href="${config.weiboLink}" class="third-icon">微</a>` : ''}</div>`
+/**
+ * 静态渲染函数：生成自包含 HTML 文档，用于 iframe srcdoc 预览。
+ * 20261019-chenweihua：所有管理员可见文案统一走 esc() 转义后注入；
+ * 表单标题/副标题、品牌描述、特性列表、输入框标签、注册行前缀全部改读配置。
+ */
+/**
+ * 20261019-chenweihua：社交圆钮区。
+ * 圆钮里只显示配置文字的首字符（「微信登录」→ 微），完整文字放到 title 里做 hover 提示；
+ * 三家都没启用则整块不渲染。
+ */
+function socialIconsHtml(cfg: LoginTemplateConfig): string {
+  if (!cfg.wechatEnabled && !cfg.qqEnabled && !cfg.weiboEnabled) return '';
+  type SocialBtn = { enabled?: boolean; link: string; text: string; fallback: string };
+  const btn = ({ enabled, link, text, fallback }: SocialBtn) =>
+    enabled
+      ? `<a href="${esc(link)}" class="third-icon" title="${esc(text)}">${esc(firstChar(text, fallback))}</a>`
       : '';
+  const icons =
+    btn({ enabled: cfg.wechatEnabled, link: cfg.wechatLink, text: cfg.wechatText, fallback: '微' }) +
+    btn({ enabled: cfg.qqEnabled, link: cfg.qqLink, text: cfg.qqText, fallback: 'Q' }) +
+    btn({ enabled: cfg.weiboEnabled, link: cfg.weiboLink, text: cfg.weiboText, fallback: '微' });
+  return `<div class="divider"><span>${esc(cfg.thirdPartyTitle)}</span></div><div class="third-icons">${icons}</div>`;
+}
 
-  const techSupportHtml =
-    '<span class="footer-sep">·</span><a href="https://github.com/llm52283" class="footer-link" target="_blank" rel="noopener noreferrer">技术支持</a>';
-  const footerLinksHtml =
-    (config.footerLinks?.length ?? 0) > 0
-      ? techSupportHtml +
-        config.footerLinks
-          .map((l, i) => `<span class="footer-sep">·</span><a href="${l.link}" class="footer-link">${l.text}</a>`)
-          .join('')
-      : techSupportHtml;
+/** 品牌区描述段落：\n 换行，空则不渲染 */
+function heroDescBlockHtml(cfg: LoginTemplateConfig): string {
+  return cfg.heroDesc?.trim() ? `<p class="hero-desc">${nl2br(cfg.heroDesc)}</p>` : '';
+}
 
-  const primary = config.primaryColor || '#667eea';
+/** 品牌区特性列表：空列表不渲染整个区块 */
+function heroFeaturesHtml(cfg: LoginTemplateConfig): string {
+  const features = cfg.featureItems ?? [];
+  if (!features.length) return '';
+  const items = features
+    .map(item => `<div class="feature-item"><span class="feature-icon">✓</span><span>${esc(item)}</span></div>`)
+    .join('');
+  return `<div class="hero-features">${items}</div>`;
+}
+
+export function renderStaticHtml(cfg: LoginTemplateConfig): string {
+  const logoHtml = cfg.logoUrl
+    ? `<img src="${esc(cfg.logoUrl)}" class="logo-img" alt="" />`
+    : `<span class="logo-placeholder">${esc(cfg.logoText || 'S')}</span>`;
+
+  const socialHtml = socialIconsHtml(cfg);
+
+  // 20261019-chenweihua：「技术支持」从页脚写死项改为可配置
+  const techSupport = techSupportHtml(cfg.techSupportText, cfg.techSupportLink);
+  const footerLinksHtml = joinFooterLinks(
+    [
+      techSupport,
+      ...(cfg.footerLinks ?? []).map(l =>
+        l.text?.trim() ? `<a href="${esc(l.link)}" class="footer-link">${esc(l.text)}</a>` : ''
+      )
+    ],
+    '<span class="footer-sep">·</span>'
+  );
+
+  const primary = cfg.primaryColor || '#667eea';
 
   const hexToRgb = (hex: string) => {
     const m = hex.replace('#', '').match(/.{2}/g);
@@ -53,6 +92,16 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   };
   const rgb = hexToRgb(primary);
   const rgba = (a: number) => (rgb ? `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})` : primary);
+
+  // 品牌描述与特性列表、表单标题/副标题、注册行全部从写死改为可配置（为空即不渲染）
+  const heroDescHtml = heroDescBlockHtml(cfg);
+  const featuresHtml = heroFeaturesHtml(cfg);
+  const formTitleHtml = cfg.formTitle?.trim() ? `<h2 class="form-title">${esc(cfg.formTitle)}</h2>` : '';
+  const formSubtitleHtml = cfg.formSubtitle?.trim() ? `<p class="form-subtitle">${esc(cfg.formSubtitle)}</p>` : '';
+  const registerRowHtml =
+    cfg.registerPrefix?.trim() || cfg.registerText?.trim()
+      ? `<div class="register-row"><span>${esc(cfg.registerPrefix)}</span><a href="${esc(cfg.registerLink)}" class="register-link">${esc(cfg.registerText)}</a></div>`
+      : '';
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>
 :root{--primary:${primary};}
@@ -112,31 +161,27 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
       <div class="blob blob-3"></div>
     </div>
     <div class="hero-content">
-      <div class="hero-logo">${logoHtml}<span class="hero-title">${config.systemName}</span></div>
-      <h2 class="hero-slogan">${config.welcomeText}</h2>
-      <p class="hero-desc">高效协同 · 智能办公 · 安全可靠<br/>一站式企业数字化解决方案</p>
-      <div class="hero-features">
-        <div class="feature-item"><span class="feature-icon">✓</span><span>智能流程引擎</span></div>
-        <div class="feature-item"><span class="feature-icon">✓</span><span>多端协同办公</span></div>
-        <div class="feature-item"><span class="feature-icon">✓</span><span>企业级安全防护</span></div>
-      </div>
+      <div class="hero-logo">${logoHtml}<span class="hero-title">${esc(cfg.systemName)}</span></div>
+      <h2 class="hero-slogan">${esc(cfg.welcomeText)}</h2>
+      ${heroDescHtml}
+      ${featuresHtml}
     </div>
   </div>
   <div class="form-side">
     <div class="form-container">
       <div class="form-header">
-        <h2 class="form-title">欢迎登录</h2>
-        <p class="form-subtitle">请输入您的账号信息</p>
+        ${formTitleHtml}
+        ${formSubtitleHtml}
       </div>
       <div class="form-body">
-        <div class="input-group"><label class="input-label">账号</label><input type="text" placeholder="${config.usernamePlaceholder}" class="input" /></div>
-        <div class="input-group"><label class="input-label">密码</label><input type="password" placeholder="${config.passwordPlaceholder}" class="input" /></div>
-        <div class="form-row"><label class="remember"><input type="checkbox" class="checkbox" /><span>${config.rememberMeText}</span></label><a href="${config.forgetPasswordLink}" class="forget-link">${config.forgetPasswordText}</a></div>
-        <button class="submit-btn">${config.loginButtonText}</button>
-        <div class="register-row"><span>还没有账号？</span><a href="${config.registerLink}" class="register-link">${config.registerText}</a></div>
+        <div class="input-group"><label class="input-label">${esc(cfg.usernameLabel)}</label><input type="text" placeholder="${esc(cfg.usernamePlaceholder)}" class="input" /></div>
+        <div class="input-group"><label class="input-label">${esc(cfg.passwordLabel)}</label><input type="password" placeholder="${esc(cfg.passwordPlaceholder)}" class="input" /></div>
+        <div class="form-row"><label class="remember"><input type="checkbox" class="checkbox" /><span>${esc(cfg.rememberMeText)}</span></label><a href="${esc(cfg.forgetPasswordLink)}" class="forget-link">${esc(cfg.forgetPasswordText)}</a></div>
+        <button class="submit-btn">${esc(cfg.loginButtonText)}</button>
+        ${registerRowHtml}
       </div>
       ${socialHtml ? `<div class="third-party">${socialHtml}</div>` : ''}
-      <div class="footer"><span>${config.footerText}</span>${footerLinksHtml}</div>
+      <div class="footer"><span>${esc(cfg.footerText)}</span>${footerLinksHtml}</div>
     </div>
   </div>
 </div>
@@ -158,7 +203,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
             <img :src="config.logoUrl" class="logo-img" alt="" />
           </a>
           <img v-else-if="config.logoUrl" :src="config.logoUrl" class="logo-img" alt="" />
-          <span v-else class="logo-placeholder">S</span>
+          <span v-else class="logo-placeholder">{{ config.logoText || 'S' }}</span>
           <a
             v-if="config.systemNameLink"
             :href="config.systemNameLink"
@@ -171,23 +216,12 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
           <span v-else class="hero-title">{{ config.systemName }}</span>
         </div>
         <h2 class="hero-slogan">{{ config.welcomeText }}</h2>
-        <p class="hero-desc">
-          高效协同 · 智能办公 · 安全可靠
-          <br />
-          一站式企业数字化解决方案
-        </p>
-        <div class="hero-features">
-          <div class="feature-item">
+        <!-- 20261019-chenweihua：品牌描述与特性列表从写死改为可配置，\n 由 pre-line 渲染成换行 -->
+        <p v-if="config.heroDesc?.trim()" class="hero-desc">{{ config.heroDesc }}</p>
+        <div v-if="config.featureItems?.length" class="hero-features">
+          <div v-for="(item, idx) in config.featureItems" :key="idx" class="feature-item">
             <span class="feature-icon">✓</span>
-            <span>智能流程引擎</span>
-          </div>
-          <div class="feature-item">
-            <span class="feature-icon">✓</span>
-            <span>多端协同办公</span>
-          </div>
-          <div class="feature-item">
-            <span class="feature-icon">✓</span>
-            <span>企业级安全防护</span>
+            <span>{{ item }}</span>
           </div>
         </div>
       </div>
@@ -196,8 +230,8 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
     <div class="form-side">
       <div class="form-container">
         <div class="form-header">
-          <h2 class="form-title">欢迎登录</h2>
-          <p class="form-subtitle">请输入您的账号信息</p>
+          <h2 v-if="config.formTitle?.trim()" class="form-title">{{ config.formTitle }}</h2>
+          <p v-if="config.formSubtitle?.trim()" class="form-subtitle">{{ config.formSubtitle }}</p>
         </div>
         <!-- 20260812-集成实际的登录表单组件 -->
         <div class="form-body">
@@ -205,11 +239,22 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
         </div>
         <div class="footer">
           <span>{{ config.footerText }}</span>
-          <span class="footer-sep">·</span>
-          <a href="https://github.com/llm52283" target="_blank" rel="noopener noreferrer" class="footer-link">
-            技术支持
-          </a>
+          <template v-if="config.techSupportText?.trim()">
+            <span class="footer-sep">·</span>
+            <a
+              v-if="config.techSupportLink?.trim()"
+              :href="config.techSupportLink"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="footer-link"
+            >
+              {{ config.techSupportText }}
+            </a>
+            <span v-else class="footer-link">{{ config.techSupportText }}</span>
+          </template>
           <template v-if="config.footerLinks?.length">
+            <!-- 20261019-chenweihua-Vue 3 编译器要求 v-for 的 key 落在 <template> 上，而本仓 eslint 仍是 Vue 2 遗留规则 vue/no-v-for-template-key，两者互斥；此处按 Vue 3 正确写法并屏蔽该行规则 -->
+            <!-- eslint-disable-next-line vue/no-v-for-template-key -->
             <template v-for="(link, idx) in config.footerLinks" :key="idx">
               <span class="footer-sep">·</span>
               <a :href="link.link" class="footer-link">{{ link.text }}</a>
@@ -319,6 +364,8 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   line-height: 1.8;
   opacity: 0.9;
   margin: 0 0 40px;
+  /* 20261019-chenweihua：品牌描述改为配置项后用 \n 表达换行，靠 pre-line 渲染 */
+  white-space: pre-line;
 }
 .hero-features {
   display: flex;

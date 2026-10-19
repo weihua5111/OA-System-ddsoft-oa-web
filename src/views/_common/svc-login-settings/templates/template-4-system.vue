@@ -6,11 +6,23 @@
  * 左右分栏：左侧 65% 浅色背景 + logo + 系统名 + 插画 + 标题；
  *          右侧 35% 登录表单（大标题 + 副标题 + 输入框 + 按钮 + 第三方登录）。
  * 20260812-新增：集成实际的登录表单组件，支持真实的登录功能
+ * 20261019-chenweihua：全内容可配置整改 —— 表单标题/副标题、品牌标语、
+ * 注册行前缀、技术支持、第三方按钮文字、插画图全部改读配置，不再有写死文案。
  */
 import { computed } from 'vue';
 import PwdLogin from '@/views/_builtin/login/modules/pwd-login.vue';
 import type { LoginTemplateConfig } from '../types';
 import { getDefaultConfig } from '../composables/useLoginSettings';
+// render-utils 是纯函数模块，setup 与普通 script 块编译后共享同一模块作用域，这里只需引一次
+import {
+  brandTaglineHtml,
+  brandTaglineText,
+  esc,
+  joinFooterLinks,
+  joinWelcomeSubtitle,
+  joinWelcomeSubtitleText,
+  techSupportHtml
+} from './render-utils';
 
 const props = defineProps<{ config?: LoginTemplateConfig }>();
 
@@ -22,42 +34,74 @@ const rootStyle = computed(
       '--primary': config.primaryColor || '#0e42d2'
     }) as Record<string, string>
 );
+
+/** 表单副标题：欢迎语 + 副标题拼接，欢迎语为空时自动剥掉副标题前导标点 */
+const formSubtitleText = computed(() => joinWelcomeSubtitleText(config.welcomeText, config.formSubtitle));
 </script>
 
 <script lang="ts">
 /**
  * 静态渲染函数：生成自包含 HTML 文档，用于 iframe srcdoc 预览。
  * 复刻 _builtin/login/index.vue 的左右分栏布局风格。
+ * 20261019-chenweihua：所有管理员可见文案统一走 esc() 转义后注入。
  */
-export function renderStaticHtml(config: LoginTemplateConfig): string {
-  const primary = config.primaryColor || '#0e42d2';
-  const heroBg = config.backgroundImageUrl
-    ? `background: url('${config.backgroundImageUrl}') center/cover no-repeat;`
+
+export function renderStaticHtml(cfg: LoginTemplateConfig): string {
+  const primary = cfg.primaryColor || '#0e42d2';
+  const heroBg = cfg.backgroundImageUrl
+    ? `background: url('${esc(cfg.backgroundImageUrl)}') center/cover no-repeat;`
     : `background: linear-gradient(160deg, #e8f0ff 0%, #dbe6ff 40%, #c5d8ff 100%);`;
 
-  const logoHtml = config.logoUrl
-    ? `<img src="${config.logoUrl}" class="logo" alt="logo" />`
-    : `<span class="logo-placeholder">SOFT</span>`;
+  const logoHtml = cfg.logoUrl
+    ? `<img src="${esc(cfg.logoUrl)}" class="logo" alt="logo" />`
+    : `<span class="logo-placeholder">${esc(cfg.logoText || 'SOFT')}</span>`;
+
+  // 20261019-chenweihua：装饰插画可换图，未配置时用模板内置默认插画
+  const illustrationHtml = cfg.illustrationUrl
+    ? `<img src="${esc(cfg.illustrationUrl)}" class="illust-img" alt="" />`
+    : `<svg viewBox="0 0 200 160" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="30" width="160" height="100" rx="12" fill="rgba(14,66,210,0.1)"/>
+          <rect x="30" y="42" width="140" height="80" rx="8" fill="rgba(255,255,255,0.6)"/>
+          <rect x="40" y="55" width="50" height="10" rx="5" fill="rgba(14,66,210,0.3)"/>
+          <rect x="40" y="72" width="100" height="6" rx="3" fill="rgba(14,66,210,0.15)"/>
+          <rect x="40" y="84" width="80" height="6" rx="3" fill="rgba(14,66,210,0.15)"/>
+          <rect x="40" y="96" width="60" height="6" rx="3" fill="rgba(14,66,210,0.15)"/>
+          <rect x="40" y="112" width="55" height="16" rx="8" fill="rgba(14,66,210,0.35)"/>
+          <circle cx="155" cy="55" r="14" fill="rgba(14,66,210,0.2)"/>
+          <circle cx="170" cy="75" r="8" fill="rgba(14,66,210,0.15)"/>
+          <rect x="140" y="90" width="40" height="6" rx="3" fill="rgba(14,66,210,0.12)"/>
+        </svg>`;
 
   const thirdIconsHtml = `
-    ${config.wechatEnabled ? `<a href="${config.wechatLink}" class="third-icon" title="微信登录"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8.5 13.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm7 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/><path d="M12 2C6.48 2 2 5.58 2 10c0 2.55 1.49 4.82 3.79 6.28L5 19l3.05-1.55C9.27 17.8 10.6 18 12 18c5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg></a>` : ''}
-    ${config.qqEnabled ? `<a href="${config.qqLink}" class="third-icon" title="QQ登录"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2c-3.31 0-6 2.69-6 6v2c0 1.1.9 2 2 2h.5l-.5 3c-.5 2 1 3 4 3s4.5-1 4-3l-.5-3h.5c1.1 0 2-.9 2-2V8c0-3.31-2.69-6-6-6z"/></svg></a>` : ''}
-    ${config.weiboEnabled ? `<a href="${config.weiboLink}" class="third-icon" title="微博登录"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="12" r="9"/></svg></a>` : ''}`;
+    ${cfg.wechatEnabled ? `<a href="${esc(cfg.wechatLink)}" class="third-icon" title="${esc(cfg.wechatText)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8.5 13.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm7 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/><path d="M12 2C6.48 2 2 5.58 2 10c0 2.55 1.49 4.82 3.79 6.28L5 19l3.05-1.55C9.27 17.8 10.6 18 12 18c5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg></a>` : ''}
+    ${cfg.qqEnabled ? `<a href="${esc(cfg.qqLink)}" class="third-icon" title="${esc(cfg.qqText)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2c-3.31 0-6 2.69-6 6v2c0 1.1.9 2 2 2h.5l-.5 3c-.5 2 1 3 4 3s4.5-1 4-3l-.5-3h.5c1.1 0 2-.9 2-2V8c0-3.31-2.69-6-6-6z"/></svg></a>` : ''}
+    ${cfg.weiboEnabled ? `<a href="${esc(cfg.weiboLink)}" class="third-icon" title="${esc(cfg.weiboText)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="12" r="9"/></svg></a>` : ''}`;
 
   const thirdPartyHtml =
-    config.wechatEnabled || config.qqEnabled || config.weiboEnabled
-      ? `<div class="third-party"><div class="divider"><span>${config.thirdPartyTitle}</span></div><div class="third-icons">${thirdIconsHtml}</div></div>`
+    cfg.wechatEnabled || cfg.qqEnabled || cfg.weiboEnabled
+      ? `<div class="third-party"><div class="divider"><span>${esc(cfg.thirdPartyTitle)}</span></div><div class="third-icons">${thirdIconsHtml}</div></div>`
       : '';
 
-  const techSupportHtml =
-    '<span class="footer-sep">·</span><a href="https://github.com/llm52283" class="footer-link" target="_blank" rel="noopener noreferrer">技术支持</a>';
-  const footerLinksHtml =
-    (config.footerLinks?.length ?? 0) > 0
-      ? techSupportHtml +
-        config.footerLinks
-          .map((l, i) => `<span class="footer-sep">·</span><a href="${l.link}" class="footer-link">${l.text}</a>`)
-          .join('')
-      : techSupportHtml;
+  // 20261019-chenweihua：「技术支持」从页脚写死项改为可配置（文字/链接均可空，空则不渲染）
+  const techSupport = techSupportHtml(cfg.techSupportText, cfg.techSupportLink);
+  const footerLinksHtml = joinFooterLinks(
+    [
+      techSupport,
+      ...(cfg.footerLinks ?? []).map(l =>
+        l.text?.trim() ? `<a href="${esc(l.link)}" class="footer-link">${esc(l.text)}</a>` : ''
+      )
+    ],
+    '<span class="footer-sep">·</span>'
+  );
+
+  // 表单标题/副标题均可为空：为空则不渲染对应行，避免留下空标签占位
+  const formTitleHtml = cfg.formTitle?.trim() ? `<h2 class="form-title">${esc(cfg.formTitle)}</h2>` : '';
+  const formSubtitle = joinWelcomeSubtitle(cfg.welcomeText, cfg.formSubtitle);
+  const formSubtitleHtml = formSubtitle ? `<p class="form-subtitle">${formSubtitle}</p>` : '';
+  const registerRowHtml =
+    cfg.registerPrefix?.trim() || cfg.registerText?.trim()
+      ? `<div class="register-row"><span>${esc(cfg.registerPrefix)}</span><a href="${esc(cfg.registerLink)}" class="register-link">${esc(cfg.registerText)}</a></div>`
+      : '';
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>
   :root{--primary:${primary};}
@@ -70,6 +114,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   .hero-title { font-size:20px; font-weight:400; color:#1f2937; margin:0; }
   .hero-illust { flex:1; display:flex; align-items:center; justify-content:center; padding:20px 40px; position:relative; z-index:2; }
   .illust-placeholder { width:100%; max-width:400px; }
+  .illust-img { width:100%; max-width:400px; max-height:100%; object-fit:contain; }
   .hero-bottom { padding:0 40px 80px; text-align:center; position:relative; z-index:2; }
   .hero-slogan { font-size:24px; font-weight:400; color:#1f2937; margin:0 0 8px; }
   .hero-sub { font-size:14px; color:#6b7280; margin:0; }
@@ -104,27 +149,16 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   <div class="hero-side">
     <div class="hero-top">
       ${logoHtml}
-      <h3 class="hero-title">${config.systemName}</h3>
+      <h3 class="hero-title">${esc(cfg.systemName)}</h3>
     </div>
     <div class="hero-illust">
       <div class="illust-placeholder">
-        <svg viewBox="0 0 200 160" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="20" y="30" width="160" height="100" rx="12" fill="rgba(14,66,210,0.1)"/>
-          <rect x="30" y="42" width="140" height="80" rx="8" fill="rgba(255,255,255,0.6)"/>
-          <rect x="40" y="55" width="50" height="10" rx="5" fill="rgba(14,66,210,0.3)"/>
-          <rect x="40" y="72" width="100" height="6" rx="3" fill="rgba(14,66,210,0.15)"/>
-          <rect x="40" y="84" width="80" height="6" rx="3" fill="rgba(14,66,210,0.15)"/>
-          <rect x="40" y="96" width="60" height="6" rx="3" fill="rgba(14,66,210,0.15)"/>
-          <rect x="40" y="112" width="55" height="16" rx="8" fill="rgba(14,66,210,0.35)"/>
-          <circle cx="155" cy="55" r="14" fill="rgba(14,66,210,0.2)"/>
-          <circle cx="170" cy="75" r="8" fill="rgba(14,66,210,0.15)"/>
-          <rect x="140" y="90" width="40" height="6" rx="3" fill="rgba(14,66,210,0.12)"/>
-        </svg>
+        ${illustrationHtml}
       </div>
     </div>
     <div class="hero-bottom">
-      <h1 class="hero-slogan">${config.welcomeText}</h1>
-      <p class="hero-sub">${config.systemName} · 高效协同 · 智能办公</p>
+      <h1 class="hero-slogan">${esc(cfg.welcomeText)}</h1>
+      <p class="hero-sub">${brandTaglineHtml(cfg.systemName, cfg.brandTagline)}</p>
     </div>
     <div class="wave-decoration">
       <svg viewBox="0 0 1440 120" preserveAspectRatio="none" width="100%" height="100%">
@@ -136,21 +170,21 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   <div class="form-side">
     <div class="form-container">
       <div class="form-header">
-        <h2 class="form-title">登录到您的账户</h2>
-        <p class="form-subtitle">${config.welcomeText}，请输入您的账户信息</p>
+        ${formTitleHtml}
+        ${formSubtitleHtml}
       </div>
       <div class="form-body">
-        <input type="text" placeholder="${config.usernamePlaceholder}" class="input" />
-        <input type="password" placeholder="${config.passwordPlaceholder}" class="input" />
+        <input type="text" placeholder="${esc(cfg.usernamePlaceholder)}" class="input" />
+        <input type="password" placeholder="${esc(cfg.passwordPlaceholder)}" class="input" />
         <div class="form-row">
-          <label class="remember"><input type="checkbox" class="checkbox" /><span>${config.rememberMeText}</span></label>
-          <a href="${config.forgetPasswordLink}" class="forget-link">${config.forgetPasswordText}</a>
+          <label class="remember"><input type="checkbox" class="checkbox" /><span>${esc(cfg.rememberMeText)}</span></label>
+          <a href="${esc(cfg.forgetPasswordLink)}" class="forget-link">${esc(cfg.forgetPasswordText)}</a>
         </div>
-        <button class="submit-btn">${config.loginButtonText}</button>
-        <div class="register-row"><span>还没有账号？</span><a href="${config.registerLink}" class="register-link">${config.registerText}</a></div>
+        <button class="submit-btn">${esc(cfg.loginButtonText)}</button>
+        ${registerRowHtml}
       </div>
       ${thirdPartyHtml}
-      <div class="footer"><span>${config.footerText}</span>${footerLinksHtml}</div>
+      <div class="footer"><span>${esc(cfg.footerText)}</span>${footerLinksHtml}</div>
     </div>
   </div>
   </body></html>`;
@@ -171,7 +205,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
           <img :src="config.logoUrl" alt="logo" class="logo" />
         </a>
         <img v-else-if="config.logoUrl" :src="config.logoUrl" alt="logo" class="logo" />
-        <span v-else class="logo-placeholder">SOFT</span>
+        <span v-else class="logo-placeholder">{{ config.logoText || 'SOFT' }}</span>
         <a
           v-if="config.systemNameLink"
           :href="config.systemNameLink"
@@ -185,7 +219,9 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
       </div>
       <div class="hero-illust">
         <div class="illust-placeholder">
-          <svg viewBox="0 0 200 160" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- 20261019-chenweihua：插画可换图，未配置时回退模板内置默认插画 -->
+          <img v-if="config.illustrationUrl" :src="config.illustrationUrl" class="illust-img" alt="" />
+          <svg v-else viewBox="0 0 200 160" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
             <rect x="20" y="30" width="160" height="100" rx="12" fill="rgba(14,66,210,0.08)" />
             <rect x="40" y="50" width="60" height="8" rx="4" fill="rgba(14,66,210,0.2)" />
             <rect x="40" y="68" width="100" height="8" rx="4" fill="rgba(14,66,210,0.15)" />
@@ -197,7 +233,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
       </div>
       <div class="hero-bottom">
         <h1 class="hero-slogan">{{ config.welcomeText }}</h1>
-        <p class="hero-sub">{{ config.systemName }} · 高效协同 · 智能办公</p>
+        <p class="hero-sub">{{ brandTaglineText(config.systemName, config.brandTagline) }}</p>
       </div>
       <!-- 波浪装饰 -->
       <div class="wave-decoration">
@@ -218,8 +254,8 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
     <div class="form-side">
       <div class="form-container">
         <div class="form-header">
-          <h2 class="form-title">登录到您的账户</h2>
-          <p class="form-subtitle">{{ config.welcomeText }}，请输入您的账户信息</p>
+          <h2 v-if="config.formTitle?.trim()" class="form-title">{{ config.formTitle }}</h2>
+          <p v-if="formSubtitleText" class="form-subtitle">{{ formSubtitleText }}</p>
         </div>
 
         <!-- 20260812-集成实际的登录表单组件 -->
@@ -229,11 +265,22 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
 
         <div class="footer">
           <span>{{ config.footerText }}</span>
-          <span class="footer-sep">·</span>
-          <a href="https://github.com/llm52283" target="_blank" rel="noopener noreferrer" class="footer-link">
-            技术支持
-          </a>
+          <template v-if="config.techSupportText?.trim()">
+            <span class="footer-sep">·</span>
+            <a
+              v-if="config.techSupportLink?.trim()"
+              :href="config.techSupportLink"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="footer-link"
+            >
+              {{ config.techSupportText }}
+            </a>
+            <span v-else class="footer-link">{{ config.techSupportText }}</span>
+          </template>
           <template v-if="config.footerLinks?.length">
+            <!-- 20261019-chenweihua-Vue 3 编译器要求 v-for 的 key 落在 <template> 上，而本仓 eslint 仍是 Vue 2 遗留规则 vue/no-v-for-template-key，两者互斥；此处按 Vue 3 正确写法并屏蔽该行规则 -->
+            <!-- eslint-disable-next-line vue/no-v-for-template-key -->
             <template v-for="(link, idx) in config.footerLinks" :key="idx">
               <span class="footer-sep">·</span>
               <a :href="link.link" class="footer-link">{{ link.text }}</a>
@@ -302,6 +349,12 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
 .illust-placeholder {
   width: 100%;
   max-width: 400px;
+}
+.illust-img {
+  width: 100%;
+  max-width: 400px;
+  max-height: 100%;
+  object-fit: contain;
 }
 .hero-bottom {
   padding: 0 40px 80px;

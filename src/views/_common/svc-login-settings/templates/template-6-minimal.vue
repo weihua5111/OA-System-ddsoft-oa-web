@@ -10,6 +10,7 @@ import { computed } from 'vue';
 import PwdLogin from '@/views/_builtin/login/modules/pwd-login.vue';
 import type { LoginTemplateConfig } from '../types';
 import { getDefaultConfig } from '../composables/useLoginSettings';
+import { esc, firstChar, joinFooterLinks, techSupportHtml } from './render-utils';
 
 const props = defineProps<{ config?: LoginTemplateConfig }>();
 
@@ -24,27 +25,41 @@ const rootStyle = computed(
 </script>
 
 <script lang="ts">
-export function renderStaticHtml(config: LoginTemplateConfig): string {
-  const primary = config.primaryColor || '#1a1a1a';
+/**
+ * 静态渲染函数：生成自包含 HTML 文档，用于 iframe srcdoc 预览。
+ * 20261019-chenweihua：所有管理员可见文案统一走 esc() 转义后注入。
+ */
+export function renderStaticHtml(cfg: LoginTemplateConfig): string {
+  const primary = cfg.primaryColor || '#1a1a1a';
 
-  const logoHtml = config.logoUrl
-    ? `<img src="${config.logoUrl}" class="logo" alt="" />`
-    : `<span class="logo-mark">S</span>`;
+  const logoHtml = cfg.logoUrl
+    ? `<img src="${esc(cfg.logoUrl)}" class="logo" alt="" />`
+    : `<span class="logo-mark">${esc(cfg.logoText || 'S')}</span>`;
 
+  // 20261019-chenweihua：社交圆钮文字取配置文字首字符（「微」「Q」），hover 标题用完整文字
   const socialHtml =
-    config.wechatEnabled || config.qqEnabled || config.weiboEnabled
-      ? `<div class="divider-row"><span class="divider-line"></span><span class="divider-text">${config.thirdPartyTitle}</span><span class="divider-line"></span></div><div class="social-row">${config.wechatEnabled ? `<a href="${config.wechatLink}" class="social-btn">微</a>` : ''}${config.qqEnabled ? `<a href="${config.qqLink}" class="social-btn">Q</a>` : ''}${config.weiboEnabled ? `<a href="${config.weiboLink}" class="social-btn">微</a>` : ''}</div>`
+    cfg.wechatEnabled || cfg.qqEnabled || cfg.weiboEnabled
+      ? `<div class="divider-row"><span class="divider-line"></span><span class="divider-text">${esc(cfg.thirdPartyTitle)}</span><span class="divider-line"></span></div><div class="social-row">${cfg.wechatEnabled ? `<a href="${esc(cfg.wechatLink)}" class="social-btn" title="${esc(cfg.wechatText)}">${esc(firstChar(cfg.wechatText, '微'))}</a>` : ''}${cfg.qqEnabled ? `<a href="${esc(cfg.qqLink)}" class="social-btn" title="${esc(cfg.qqText)}">${esc(firstChar(cfg.qqText, 'Q'))}</a>` : ''}${cfg.weiboEnabled ? `<a href="${esc(cfg.weiboLink)}" class="social-btn" title="${esc(cfg.weiboText)}">${esc(firstChar(cfg.weiboText, '微'))}</a>` : ''}</div>`
       : '';
 
-  const techSupportHtml =
-    '<span class="footer-sep">·</span><a href="https://github.com/llm52283" class="footer-link" target="_blank" rel="noopener noreferrer">技术支持</a>';
-  const footerLinksHtml =
-    (config.footerLinks?.length ?? 0) > 0
-      ? techSupportHtml +
-        config.footerLinks
-          .map((l, i) => `<span class="footer-sep">·</span><a href="${l.link}" class="footer-link">${l.text}</a>`)
-          .join('')
-      : techSupportHtml;
+  // 20261019-chenweihua：「技术支持」从页脚写死项改为可配置
+  const techSupport = techSupportHtml(cfg.techSupportText, cfg.techSupportLink);
+  const footerLinksHtml = joinFooterLinks(
+    [
+      techSupport,
+      ...(cfg.footerLinks ?? []).map(l =>
+        l.text?.trim() ? `<a href="${esc(l.link)}" class="footer-link">${esc(l.text)}</a>` : ''
+      )
+    ],
+    '<span class="footer-sep">·</span>'
+  );
+
+  // 表单副标题与注册行前缀从写死改为可配置
+  const formHintHtml = cfg.formSubtitle?.trim() ? `<p class="form-hint">${esc(cfg.formSubtitle)}</p>` : '';
+  const registerRowHtml =
+    cfg.registerPrefix?.trim() || cfg.registerText?.trim()
+      ? `<div class="signup-row"><span>${esc(cfg.registerPrefix)}</span><a href="${esc(cfg.registerLink)}" class="signup-link">${esc(cfg.registerText)}</a></div>`
+      : '';
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>
 :root{--primary:${primary};}
@@ -86,18 +101,18 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
 .footer-sep{margin:0 6px;opacity:0.5;}
 </style></head><body>
 <div class="login-container">
-  <div class="brand-section">${logoHtml}<h1 class="brand-name">${config.systemName}</h1></div>
+  <div class="brand-section">${logoHtml}<h1 class="brand-name">${esc(cfg.systemName)}</h1></div>
   <div class="form-section">
-    <h2 class="form-title">${config.welcomeText}</h2>
-    <p class="form-hint">请输入您的账户信息继续</p>
-    <div class="input-group"><label class="field-label">用户名</label><input type="text" placeholder="${config.usernamePlaceholder}" class="field-input" /></div>
-    <div class="input-group"><label class="field-label">密码</label><input type="password" placeholder="${config.passwordPlaceholder}" class="field-input" /></div>
-    <div class="form-options"><label class="option-check"><input type="checkbox" /><span>${config.rememberMeText}</span></label><a href="${config.forgetPasswordLink}" class="option-link">${config.forgetPasswordText}</a></div>
-    <button class="primary-btn">${config.loginButtonText}</button>
-    <div class="signup-row"><span>还没有账户？</span><a href="${config.registerLink}" class="signup-link">${config.registerText}</a></div>
+    <h2 class="form-title">${esc(cfg.welcomeText)}</h2>
+    ${formHintHtml}
+    <div class="input-group"><label class="field-label">${esc(cfg.usernameLabel)}</label><input type="text" placeholder="${esc(cfg.usernamePlaceholder)}" class="field-input" /></div>
+    <div class="input-group"><label class="field-label">${esc(cfg.passwordLabel)}</label><input type="password" placeholder="${esc(cfg.passwordPlaceholder)}" class="field-input" /></div>
+    <div class="form-options"><label class="option-check"><input type="checkbox" /><span>${esc(cfg.rememberMeText)}</span></label><a href="${esc(cfg.forgetPasswordLink)}" class="option-link">${esc(cfg.forgetPasswordText)}</a></div>
+    <button class="primary-btn">${esc(cfg.loginButtonText)}</button>
+    ${registerRowHtml}
     ${socialHtml}
   </div>
-  <div class="footer-section"><span>${config.footerText}</span>${footerLinksHtml}</div>
+  <div class="footer-section"><span>${esc(cfg.footerText)}</span>${footerLinksHtml}</div>
 </div>
 </body></html>`;
 }
@@ -112,7 +127,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
             <img :src="config.logoUrl" class="logo" alt="" />
           </a>
           <img v-else-if="config.logoUrl" :src="config.logoUrl" class="logo" alt="" />
-          <span v-else class="logo-mark">S</span>
+          <span v-else class="logo-mark">{{ config.logoText || 'S' }}</span>
         </div>
         <a
           v-if="config.systemNameLink"
@@ -128,7 +143,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
 
       <div class="form-section">
         <h2 class="form-title">{{ config.welcomeText }}</h2>
-        <p class="form-hint">请输入您的账户信息继续</p>
+        <p v-if="config.formSubtitle?.trim()" class="form-hint">{{ config.formSubtitle }}</p>
 
         <!-- 20260812-集成实际的登录表单组件 -->
         <PwdLogin :login-config="config" :hide-title="true" class="pwd-login-wrapper" />
@@ -136,9 +151,22 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
 
       <div class="footer-section">
         <span>{{ config.footerText }}</span>
-        <span class="footer-sep">·</span>
-        <a href="https://github.com/llm52283" target="_blank" rel="noopener noreferrer" class="footer-link">技术支持</a>
+        <template v-if="config.techSupportText?.trim()">
+          <span class="footer-sep">·</span>
+          <a
+            v-if="config.techSupportLink?.trim()"
+            :href="config.techSupportLink"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="footer-link"
+          >
+            {{ config.techSupportText }}
+          </a>
+          <span v-else class="footer-link">{{ config.techSupportText }}</span>
+        </template>
         <template v-if="config.footerLinks?.length">
+          <!-- 20261019-chenweihua-Vue 3 编译器要求 v-for 的 key 落在 <template> 上，而本仓 eslint 仍是 Vue 2 遗留规则 vue/no-v-for-template-key，两者互斥；此处按 Vue 3 正确写法并屏蔽该行规则 -->
+          <!-- eslint-disable-next-line vue/no-v-for-template-key -->
           <template v-for="(link, idx) in config.footerLinks" :key="idx">
             <span class="footer-sep">·</span>
             <a :href="link.link" class="footer-link">{{ link.text }}</a>

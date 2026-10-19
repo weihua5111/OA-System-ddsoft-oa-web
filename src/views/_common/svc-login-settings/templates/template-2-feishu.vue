@@ -10,6 +10,7 @@ import { computed } from 'vue';
 import PwdLogin from '@/views/_builtin/login/modules/pwd-login.vue';
 import type { LoginTemplateConfig } from '../types';
 import { getDefaultConfig } from '../composables/useLoginSettings';
+import { esc, joinFooterLinks, techSupportHtml } from './render-utils';
 
 const props = defineProps<{ config?: LoginTemplateConfig }>();
 
@@ -26,37 +27,40 @@ const rootStyle = computed(
 <script lang="ts">
 /**
  * 静态渲染函数：生成自包含 HTML 文档，用于 iframe srcdoc 预览。
+ * 20261019-chenweihua：所有管理员可见文案统一走 esc() 转义后注入。
  */
-export function renderStaticHtml(config: LoginTemplateConfig): string {
-  const primary = config.primaryColor || '#0066ff';
+export function renderStaticHtml(cfg: LoginTemplateConfig): string {
+  const primary = cfg.primaryColor || '#0066ff';
 
-  const bg = config.backgroundImageUrl
-    ? `background: url('${config.backgroundImageUrl}') center/cover no-repeat;`
+  const bg = cfg.backgroundImageUrl
+    ? `background: url('${esc(cfg.backgroundImageUrl)}') center/cover no-repeat;`
     : `background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);`;
 
-  const logoHtml = config.logoUrl
-    ? `<img src="${config.logoUrl}" class="logo" alt="logo" />`
-    : `<span class="logo-placeholder">SOFT</span>`;
+  const logoHtml = cfg.logoUrl
+    ? `<img src="${esc(cfg.logoUrl)}" class="logo" alt="logo" />`
+    : `<span class="logo-placeholder">${esc(cfg.logoText || 'SOFT')}</span>`;
 
   const thirdIconsHtml = `
-    ${config.wechatEnabled ? `<a href="${config.wechatLink}" class="third-icon wechat" title="微信登录"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8.5 13.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm7 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/><path d="M12 2C6.48 2 2 5.58 2 10c0 2.55 1.49 4.82 3.79 6.28L5 19l3.05-1.55C9.27 17.8 10.6 18 12 18c5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg></a>` : ''}
-    ${config.qqEnabled ? `<a href="${config.qqLink}" class="third-icon qq" title="QQ登录"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2c-3.31 0-6 2.69-6 6v2c0 1.1.9 2 2 2h.5l-.5 3c-.5 2 1 3 4 3s4.5-1 4-3l-.5-3h.5c1.1 0 2-.9 2-2V8c0-3.31-2.69-6-6-6z"/></svg></a>` : ''}
-    ${config.weiboEnabled ? `<a href="${config.weiboLink}" class="third-icon weibo" title="微博登录"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="12" r="9"/></svg></a>` : ''}`;
+    ${cfg.wechatEnabled ? `<a href="${esc(cfg.wechatLink)}" class="third-icon wechat" title="${esc(cfg.wechatText)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8.5 13.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm7 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/><path d="M12 2C6.48 2 2 5.58 2 10c0 2.55 1.49 4.82 3.79 6.28L5 19l3.05-1.55C9.27 17.8 10.6 18 12 18c5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg></a>` : ''}
+    ${cfg.qqEnabled ? `<a href="${esc(cfg.qqLink)}" class="third-icon qq" title="${esc(cfg.qqText)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2c-3.31 0-6 2.69-6 6v2c0 1.1.9 2 2 2h.5l-.5 3c-.5 2 1 3 4 3s4.5-1 4-3l-.5-3h.5c1.1 0 2-.9 2-2V8c0-3.31-2.69-6-6-6z"/></svg></a>` : ''}
+    ${cfg.weiboEnabled ? `<a href="${esc(cfg.weiboLink)}" class="third-icon weibo" title="${esc(cfg.weiboText)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="12" r="9"/></svg></a>` : ''}`;
 
   const thirdPartyHtml =
-    config.wechatEnabled || config.qqEnabled || config.weiboEnabled
-      ? `<div class="third-party"><div class="divider"><span>${config.thirdPartyTitle}</span></div><div class="third-icons">${thirdIconsHtml}</div></div>`
+    cfg.wechatEnabled || cfg.qqEnabled || cfg.weiboEnabled
+      ? `<div class="third-party"><div class="divider"><span>${esc(cfg.thirdPartyTitle)}</span></div><div class="third-icons">${thirdIconsHtml}</div></div>`
       : '';
 
-  const techSupportHtml =
-    '<span class="footer-sep">·</span><a href="https://github.com/llm52283" class="footer-link" target="_blank" rel="noopener noreferrer">技术支持</a>';
-  const footerLinksHtml =
-    (config.footerLinks?.length ?? 0) > 0
-      ? techSupportHtml +
-        config.footerLinks
-          .map((l, i) => `<span class="footer-sep">·</span><a href="${l.link}" class="footer-link">${l.text}</a>`)
-          .join('')
-      : techSupportHtml;
+  // 20261019-chenweihua：「技术支持」从页脚写死项改为可配置
+  const techSupport = techSupportHtml(cfg.techSupportText, cfg.techSupportLink);
+  const footerLinksHtml = joinFooterLinks(
+    [
+      techSupport,
+      ...(cfg.footerLinks ?? []).map(l =>
+        l.text?.trim() ? `<a href="${esc(l.link)}" class="footer-link">${esc(l.text)}</a>` : ''
+      )
+    ],
+    '<span class="footer-sep">·</span>'
+  );
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>
   :root{--primary:${primary};}
@@ -97,27 +101,27 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   </style></head><body>
   <div class="window">
     <div class="window-header">
-      <span class="title">${config.welcomeText}</span>
+      <span class="title">${esc(cfg.welcomeText)}</span>
     </div>
     <div class="window-body">
       <div class="brand">
         ${logoHtml}
-        <h1 class="system-name">${config.systemName}</h1>
+        <h1 class="system-name">${esc(cfg.systemName)}</h1>
       </div>
       <div class="form">
-        <div class="input-wrap"><input type="text" placeholder="${config.usernamePlaceholder}" class="input" /></div>
-        <div class="input-wrap"><input type="password" placeholder="${config.passwordPlaceholder}" class="input" /></div>
+        <div class="input-wrap"><input type="text" placeholder="${esc(cfg.usernamePlaceholder)}" class="input" /></div>
+        <div class="input-wrap"><input type="password" placeholder="${esc(cfg.passwordPlaceholder)}" class="input" /></div>
         <label class="checkbox-row">
           <input type="checkbox" class="custom-checkbox" />
-          <span>${config.rememberMeText}</span>
-          <a href="${config.forgetPasswordLink}" class="forget-link">${config.forgetPasswordText}</a>
+          <span>${esc(cfg.rememberMeText)}</span>
+          <a href="${esc(cfg.forgetPasswordLink)}" class="forget-link">${esc(cfg.forgetPasswordText)}</a>
         </label>
-        <button class="submit-btn">${config.loginButtonText}</button>
-        <a href="${config.registerLink}" class="register-link">${config.registerText}</a>
+        <button class="submit-btn">${esc(cfg.loginButtonText)}</button>
+        <a href="${esc(cfg.registerLink)}" class="register-link">${esc(cfg.registerText)}</a>
       </div>
       ${thirdPartyHtml}
     </div>
-    <div class="footer"><span>${config.footerText}</span>${footerLinksHtml}</div>
+    <div class="footer"><span>${esc(cfg.footerText)}</span>${footerLinksHtml}</div>
   </div>
   </body></html>`;
 }
@@ -141,7 +145,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
             <img :src="config.logoUrl" alt="logo" class="logo" />
           </a>
           <img v-else-if="config.logoUrl" :src="config.logoUrl" alt="logo" class="logo" />
-          <span v-else class="logo-placeholder">SOFT</span>
+          <span v-else class="logo-placeholder">{{ config.logoText || 'SOFT' }}</span>
           <a
             v-if="config.systemNameLink"
             :href="config.systemNameLink"
@@ -161,9 +165,22 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
       </div>
       <div class="footer">
         <span>{{ config.footerText }}</span>
-        <span class="footer-sep">·</span>
-        <a href="https://github.com/llm52283" target="_blank" rel="noopener noreferrer" class="footer-link">技术支持</a>
+        <template v-if="config.techSupportText?.trim()">
+          <span class="footer-sep">·</span>
+          <a
+            v-if="config.techSupportLink?.trim()"
+            :href="config.techSupportLink"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="footer-link"
+          >
+            {{ config.techSupportText }}
+          </a>
+          <span v-else class="footer-link">{{ config.techSupportText }}</span>
+        </template>
         <template v-if="config.footerLinks?.length">
+          <!-- 20261019-chenweihua-Vue 3 编译器要求 v-for 的 key 落在 <template> 上，而本仓 eslint 仍是 Vue 2 遗留规则 vue/no-v-for-template-key，两者互斥；此处按 Vue 3 正确写法并屏蔽该行规则 -->
+          <!-- eslint-disable-next-line vue/no-v-for-template-key -->
           <template v-for="(link, idx) in config.footerLinks" :key="idx">
             <span class="footer-sep">·</span>
             <a :href="link.link" class="footer-link">{{ link.text }}</a>
