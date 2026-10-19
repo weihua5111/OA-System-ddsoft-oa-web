@@ -13,8 +13,35 @@ const currentSrc = ref('');
 const iframeReady = ref(false);
 let messageTimeout: ReturnType<typeof setTimeout> | null = null;
 
+// 计算 iframe 的 origin。
+// 20261019-安全加固：postMessage 的目标 origin、以及事件来源校验，都要用它。
+const getIframeOrigin = (): string | null => {
+  const src = currentSrc.value || getFullUrl(props.url);
+  if (!src) return null;
+  try {
+    // 第二个参数给 window.location.href，兼容 src 是相对路径的情况
+    return new URL(src, window.location.href).origin;
+  } catch {
+    return null;
+  }
+};
+
 // 监听来自 iframe 的消息
+// 20261019-安全加固：原先对**任何来源**的 message 都照单全收（既不校验 event.origin，
+// 也不校验 event.source）。任何能对本窗口 postMessage 的上下文（被同页其它 iframe 引用、
+// window.opener、用户另开的标签页等）只要发一条 { type: 'READY' } 或 { type: 'NAVIGATE_DONE' }，
+// 就能把 loading 置为 false，让半成品页面提前可见、或掩盖真实的加载失败。
+// 现在双保险：来源窗口必须就是本组件自己的 iframe，且 origin 必须与当前 src 一致。
 const handleIframeMessage = (event: MessageEvent) => {
+  // 主判据：只认本组件 iframe 自己发出来的消息（跨域/同域都成立）
+  if (event.source !== iframeRef.value?.contentWindow) return;
+
+  // 副判据：origin 与当前 iframe 地址一致。
+  // getIframeOrigin() 取不到时只保留上面的 source 判据 —— source 已足够保证
+  // 「消息来自这个 iframe」，此时放宽 origin 不引入新的攻击面。
+  const expectedOrigin = getIframeOrigin();
+  if (expectedOrigin && event.origin !== expectedOrigin) return;
+
   if (!event.data) return;
 
   if (messageTimeout) {
@@ -60,8 +87,15 @@ const getPathFromUrl = (url: string) => {
 };
 
 // 通过 postMessage 让 iframe 内部路由跳转
+// 20261019-安全加固：目标 origin 由 '*' 改为 iframe 真实 origin。
+// '*' 意味着即使 iframe 在此期间被重定向到别的站点，这条 NAVIGATE 指令也会照发不误。
+// 取不到 origin 时直接返回 false，由调用方走「直接改 src」的后备分支（见 watch），
+// 不用 '*' 兜底。
 const navigateInIframe = (url: string) => {
   if (!iframeRef.value?.contentWindow) return false;
+
+  const targetOrigin = getIframeOrigin();
+  if (!targetOrigin) return false;
 
   try {
     iframeRef.value.contentWindow.postMessage(
@@ -69,7 +103,7 @@ const navigateInIframe = (url: string) => {
         type: 'NAVIGATE',
         path: getPathFromUrl(url)
       },
-      '*'
+      targetOrigin
     );
     return true;
   } catch (e) {

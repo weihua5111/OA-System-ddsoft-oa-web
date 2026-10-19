@@ -395,8 +395,26 @@ export default defineConfig(configEnv => {
         'X-Content-Type-Options': 'nosniff'
       },
       fs: {
-        strict: false,
-        allow: ['..']
+        // 20261019-安全收紧（对应审计报告「vite fs.strict」项）：原为
+        //   strict: false, allow: ['..']
+        // 已逐项核实**仓库内没有任何东西需要它**：
+        //   1. src 内全部 ../../.. 相对导入都在 src 树内，无一条越出项目根；
+        //   2. 4 个 resolve.alias 目标全在项目内：'~'→项目根、'@'→src、
+        //      build/shims/{stream,napi-canvas,sheetjs}.js、node_modules/@form-create/utils/lib
+        //      （含 pnpm 的 node_modules/.pnpm，同样在根下）。
+        //
+        // 为什么原来那个口子比看上去大：Vite ≥4 的 isFileServingAllowed 先判
+        // `if (!config.server.fs.strict) return true`，strict:false 时**直接放行任意文件**，
+        // allow 列表根本没被读取。也就是说 allow:['..'] 是摆设，真正的开口是 strict:false，
+        // 而本仓库的上级目录 D:\dev 正好放着 oa-service（含 db/public.fixed.sql 等敏感文件）。
+        //
+        // allow: ['.'] 为什么显式写：Vite 的 allow 默认值是 [searchForWorkspaceRoot(root)]，
+        // 它会向上找 pnpm-workspace.yaml / lerna.json / 带 workspaces 的 package.json。
+        // 本机 D:\dev 下这些都没有，所以默认值恰好等于项目根；但哪天有人在上层放了
+        // workspace 标记，开口就会静默涨回去。写死 '.' 让范围不依赖那段探测逻辑。
+        // '.' 按 root 解析，即只允许项目根及其子目录 —— 上面 4 个 alias 目标全在范围内。
+        strict: true,
+        allow: ['.']
       },
       // 【2026-09-12 修复】使用轮询模式避免文件锁定问题（EBUSY: resource busy or locked）
       // 某些文件（如 FoxitDingbats.pfb）可能被其他进程占用，导致原生文件监视失败

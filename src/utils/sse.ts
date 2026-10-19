@@ -6,6 +6,8 @@ import { markMessageAsRead } from '@/service/api/notification';
 import useNoticeStore from '@/store/modules/notice';
 import { issueConnectionTicket } from '@/utils/auth/tokenStore';
 import { getLocale } from '@/utils/format';
+// 20261019-安全加固（SEC-15-07）：通知 contentUrl 统一走项目既有的安全 URL 收口。
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { $t } from '@/locales';
 
 /** 重连次数上限与间隔，与改造前 autoReconnect 的配置保持一致 */
@@ -111,8 +113,12 @@ export const initSSE = async (url: string) => {
           if (notice.id) {
             markMessageAsRead(Number(notice.id), true).catch(() => {});
           }
-          if (notice.contentUrl) {
-            window.open(notice.contentUrl, '_blank');
+          // 20261019-安全加固（SEC-15-07）：改走 safeOpenUrl。
+          // 原先是 window.open(notice.contentUrl, '_blank')，contentUrl 由服务端下发、
+          // 无协议白名单；javascript:/data: 载荷会在受害者浏览器以 OA 域执行。
+          // 与 websocket.ts、message-button.vue 收口到同一处（@/utils/safeUrl）。
+          if (notice.contentUrl && !safeOpenUrl(notice.contentUrl, '_blank')) {
+            console.warn('[sse notice] contentUrl 被安全协议白名单拦截:', notice.contentUrl);
           }
         }
       });

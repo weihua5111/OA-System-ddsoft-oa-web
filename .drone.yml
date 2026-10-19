@@ -84,6 +84,10 @@ steps:
 
 trigger:
   branch:
-    - master
+    # 20261019-安全加固（SEC-12-05）：此前这里是 master，而本仓实际分支为 main，
+    # 且 git rev-parse --verify master 失败 —— 该分支从首次提交（2026-08-23）起就不存在，
+    # 意味着整条流水线从未执行过一次，SCA 门禁、check-audit.mjs 等全部是死代码。
+    # 已逐 commit 比对确认：不是 master→main 迁移后漏改，是从写下第一天就写错了。
+    - main
   event:
     - push

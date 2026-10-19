@@ -13,6 +13,27 @@ const message = useMessage();
 const teableIframe = ref<HTMLIFrameElement | null>(null);
 const teableBaseUrl = import.meta.env.VITE_TEABLE_URL || '';
 
+/**
+ * 20261019-修复：Teable 的 origin（只含 scheme://host:port）。
+ *
+ * <p>原先直接拿 {@code event.origin} 和 {@code teableBaseUrl} 比。两者语义不同 ——
+ * {@code event.origin} 不含路径也不含尾斜杠，而 {@code VITE_TEABLE_URL} 是人写的，
+ * 只要写成 {@code https://teable.example.com/}（带尾斜杠，.env 里极常见）
+ * 或带子路径，比较就永远不相等 ⇒ Teable 回传的消息<b>被静默丢弃</b>，
+ * 表现为「点了没反应」，且没有任何报错。</p>
+ *
+ * <p>取不到时返回空串：此时下面所有 origin 校验都会失败（fail-closed），
+ * 不放行任何来源的消息。</p>
+ */
+const teableOrigin = computed(() => {
+  if (!teableBaseUrl) return '';
+  try {
+    return new URL(teableBaseUrl).origin;
+  } catch {
+    return '';
+  }
+});
+
 // 计算嵌入URL
 const teableEmbedUrl = computed(() => {
   if (!teableBaseUrl) return '';
@@ -25,7 +46,6 @@ const teableUrl = computed(() => Boolean(teableBaseUrl));
 
 // iframe加载完成
 const handleIframeLoad = () => {
-  console.log('Teable iframe loaded');
   message.success('Teable工作空间加载完成');
 };
 
@@ -36,13 +56,14 @@ const handleCreateTable = () => {
     return;
   }
   // 通过postMessage与Teable通信
-  if (teableIframe.value?.contentWindow) {
+  // 20261019：targetOrigin 传规范化 origin，传 '' 会抛异常，直接不发
+  if (teableIframe.value?.contentWindow && teableOrigin.value) {
     teableIframe.value.contentWindow.postMessage(
       {
         type: 'CREATE_TABLE',
         payload: {}
       },
-      teableBaseUrl
+      teableOrigin.value
     );
   }
 };
@@ -59,8 +80,8 @@ const goToConfig = () => {
 
 // 监听来自Teable的消息
 const handleTeableMessage = (event: MessageEvent) => {
-  // 验证消息来源
-  if (event.origin !== teableBaseUrl) return;
+  // 验证消息来源（20261019：改用规范化 origin，避免尾斜杠/路径导致误判丢弃）
+  if (!teableOrigin.value || event.origin !== teableOrigin.value) return;
 
   const { type, payload } = event.data;
   switch (type) {

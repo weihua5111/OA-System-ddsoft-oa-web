@@ -7,12 +7,13 @@ import { request } from '@/service/request';
 import useNoticeStore from '@/store/modules/notice';
 import { issueConnectionTicket } from '@/utils/auth/tokenStore';
 import { getLocale } from '@/utils/format';
+// 20261019-安全加固（SEC-15-07）：通知 contentUrl / targetUrl 统一走项目既有的
+// 安全 URL 收口，避免 javascript:/data: 载荷在 OA 域执行。
+import { resolveSafeUrl, safeOpenUrl } from '@/utils/safeUrl';
 
 const IM_SOCKET_DEBUG = import.meta.env.DEV && localStorage.getItem('imSocketDebug') === '1';
 
-function socketLog(...args: any[]) {
-  if (IM_SOCKET_DEBUG) console.log(...args);
-}
+function socketLog(...args: any[]) {}
 
 function socketWarn(...args: any[]) {
   if (IM_SOCKET_DEBUG) console.warn(...args);
@@ -277,19 +278,27 @@ export const initWebSocket = (url: string) => {
           const jumpToTarget = () => {
             if (parsed.targetUrl) {
               const target = String(parsed.targetUrl);
+              // 20261019-安全加固（SEC-15-07）：三个 location.href 兜底分支原先都直接赋值。
+              // targetUrl 由服务端下发，未经协议白名单；虽属低频路径，但同源同风险。
+              // 统一过一遍 resolveSafeUrl：站内相对路径照常可用，被拦下时不再裸跳。
+              const safeTarget = resolveSafeUrl(target);
+              if (!safeTarget) {
+                console.warn('[workflow notice] targetUrl 被安全协议白名单拦截:', target);
+                return;
+              }
               try {
                 if (router && typeof router.push === 'function') {
-                  const path = target.startsWith('/') ? target : `/${target}`;
+                  const path = safeTarget.startsWith('/') ? safeTarget : `/${safeTarget}`;
                   router.push(path).catch(err => {
                     console.warn('[workflow notice] router.push failed, fallback to location.href:', err);
-                    window.location.href = target;
+                    window.location.href = safeTarget;
                   });
                 } else {
-                  window.location.href = target;
+                  window.location.href = safeTarget;
                 }
               } catch (err) {
                 console.warn('[workflow notice] jump error:', err);
-                window.location.href = target;
+                window.location.href = safeTarget;
               }
             }
           };
@@ -340,9 +349,16 @@ export const initWebSocket = (url: string) => {
             }
           };
           // 跳转详情
+          // 20261019-安全加固（SEC-15-07）：改走 safeOpenUrl。
+          // 原先是 window.open(notice.contentUrl, '_blank')，contentUrl 由服务端
+          // FlowEngineSysNotice.contentUrl 原样下发，无协议白名单。
+          // 一旦有人接上通知推送、且 contentUrl 来自表单/会议等用户可填字段，
+          // 攻击者填 `javascript:...` 就能在受害者浏览器以 OA 域执行（等同存储型 XSS，可读 token）。
+          // 同一个字段在 message-button.vue 里本来就走了 safeOpenUrl —— 这里只是漏接。
+          // 正常 http/https 链接行为不变；javascript:/data: 等会被拦下并返回 false。
           const openNoticeUrl = () => {
-            if (notice.contentUrl) {
-              window.open(notice.contentUrl, '_blank');
+            if (notice.contentUrl && !safeOpenUrl(notice.contentUrl, '_blank')) {
+              console.warn('[notice] contentUrl 被安全协议白名单拦截:', notice.contentUrl);
             }
           };
 
@@ -375,7 +391,6 @@ export const initWebSocket = (url: string) => {
         const SILENT_TYPES = new Set(['user_login', 'user_logout', 'ping', 'pong', 'heartbeat', 'online', 'offline']);
         if (fallbackType && SILENT_TYPES.has(fallbackType)) {
           // IM 状态消息：写一条普通日志，不弹通知也不写通知中心
-          console.debug('[websocket] 静默忽略 IM 状态消息:', parsedFallback);
           return;
         }
         const fallbackText =

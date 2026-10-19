@@ -31,6 +31,20 @@ const loading = ref(true);
 const teableBaseUrl = import.meta.env.VITE_TEABLE_URL || '';
 const token = getSessionToken();
 
+/**
+ * 20261019-修复：Teable 的 origin（只含 scheme://host:port）。
+ * 理由同 index.vue / form.vue：event.origin 与「人写的 base URL」语义不同，
+ * 尾斜杠或子路径会让比较永远失败。取不到时为空串（fail-closed）。
+ */
+const teableOrigin = computed(() => {
+  if (!teableBaseUrl) return '';
+  try {
+    return new URL(teableBaseUrl).origin;
+  } catch {
+    return '';
+  }
+});
+
 const embedUrl = computed(() => {
   if (!teableBaseUrl) return '';
 
@@ -56,7 +70,8 @@ const handleLoad = () => {
 };
 
 const handlePostMessage = (event: MessageEvent) => {
-  if (event.origin !== teableBaseUrl) return;
+  // 20261019：改用规范化 origin（见 teableOrigin 处注释）
+  if (!teableOrigin.value || event.origin !== teableOrigin.value) return;
 
   const { type, payload } = event.data;
   switch (type) {
@@ -74,8 +89,9 @@ const handlePostMessage = (event: MessageEvent) => {
 
 // 向Teable发送消息
 const sendMessage = (type: string, payload: any) => {
-  if (iframeRef.value?.contentWindow) {
-    iframeRef.value.contentWindow.postMessage({ type, payload }, teableBaseUrl);
+  // 20261019：targetOrigin 传规范化 origin；为空时不发（传 '' 会抛异常）
+  if (iframeRef.value?.contentWindow && teableOrigin.value) {
+    iframeRef.value.contentWindow.postMessage({ type, payload }, teableOrigin.value);
   }
 };
 
