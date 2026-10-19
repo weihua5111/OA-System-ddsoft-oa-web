@@ -353,7 +353,6 @@ function handleCancel() {
 }
 
 function selectDataRange(value: any) {
-  console.log('value', value);
 
   deptRange.key = '';
   deptRange.title = '';

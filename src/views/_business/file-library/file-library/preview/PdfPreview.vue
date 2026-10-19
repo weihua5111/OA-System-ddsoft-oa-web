@@ -180,7 +180,6 @@ async function loadPdfBatch(fileId: string | number, startPage: number) {
     // Office 文件使用分页参数，原生 PDF 一次性加载全部
     const pageRange = isOfficeFile.value ? `${startPage}-${endPage}` : undefined;
 
-    console.log(`开始加载批次: ${pageRange || '全量'}`);
 
     const response = await request<ArrayBuffer>({
       url: '/fe/file_manager/preview/onlinePreview',
@@ -192,7 +191,6 @@ async function loadPdfBatch(fileId: string | number, startPage: number) {
 
     const arrayBuffer = response;
     if (!arrayBuffer || arrayBuffer.byteLength === 0) {
-      console.log('批次加载结束：返回空数据');
       pdfLoading.value = false;
       return;
     }
@@ -207,7 +205,6 @@ async function loadPdfBatch(fileId: string | number, startPage: number) {
 
     const pdf = await loadingTask.promise;
     const numPages = pdf.numPages;
-    console.log(`批次解析成功，页数: ${numPages}`);
 
     if (numPages === 0) {
       pdfLoading.value = false;

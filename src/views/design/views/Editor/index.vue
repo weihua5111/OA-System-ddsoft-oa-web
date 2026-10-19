@@ -50,7 +50,6 @@ const startAutoSaveTimer = () => {
   if (autoSaveTimerId.value) clearInterval(autoSaveTimerId.value);
   autoSaveTimerId.value = setInterval(async () => {
     if (templatesStore.serverDataLoaded && templatesStore.currentTemplate && templatesStore.editorDirty) {
-      console.debug('[Editor] 自动保存...');
       // 20260914-chenweihua-无脏数据不打保存，避免空转
       // 20260811-陈伟华-修复：自动保存不再无条件吞掉成功/失败。
       //          persistEditorToServer 返回 boolean 表示后端是否真的保存成功。

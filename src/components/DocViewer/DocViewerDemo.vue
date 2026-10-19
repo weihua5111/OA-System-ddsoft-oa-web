@@ -25,7 +25,7 @@ interface DocLoadInfo {
 }
 
 function handleLoad(info: DocLoadInfo) {
-  console.log('文档加载成功:', info);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function handleError(error: Error) {
@@ -33,7 +33,7 @@ function handleError(error: Error) {
 }
 
 function handlePageChange(page: number) {
-  console.log('当前页码:', page);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 // 组件引用

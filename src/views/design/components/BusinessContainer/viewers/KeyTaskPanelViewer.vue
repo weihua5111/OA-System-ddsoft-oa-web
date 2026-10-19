@@ -213,11 +213,7 @@ const handleBuiltinMore = () => {
   if (builtinMore?.url) {
     if (builtinMore?.openMode === 'newWindow') {
       window.open(builtinMore.url, '_blank');
-    } else {
-      console.log('跳转至:', builtinMore.url);
     }
-  } else {
-    console.log('更多按钮点击');
   }
 };
 </script>

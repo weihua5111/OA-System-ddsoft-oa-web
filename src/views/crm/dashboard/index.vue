@@ -387,7 +387,7 @@ function nextCalendarMonth() {
 // ==================== 快捷操作 ====================
 
 function handleAction(action: string) {
-  console.log('执行操作:', action);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
   // 这里可以添加具体的操作逻辑
 }
 

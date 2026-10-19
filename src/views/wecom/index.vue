@@ -178,7 +178,6 @@ onMounted(async () => {
       const res: any = await fetchSensitiveWordConfig();
       if (res?.data) {
         sensitiveWordFilter.init(res.data);
-        console.log('[SensitiveWord] 敏感词配置加载完成:', res.data);
       }
     } catch (e) {
       console.warn('[SensitiveWord] 敏感词配置加载失败:', e);

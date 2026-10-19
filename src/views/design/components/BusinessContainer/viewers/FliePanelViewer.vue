@@ -108,11 +108,11 @@ function getUploaderColor(name: string) {
 }
 
 function downloadFile(file: any) {
-  console.log('下载文件:', file.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function shareFile(file: any) {
-  console.log('分享文件:', file.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function previewFile(file: any) {
@@ -121,7 +121,7 @@ function previewFile(file: any) {
 }
 
 function copyLink(file: any) {
-  console.log('复制链接:', file.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function deleteFile(id: number) {
@@ -129,7 +129,6 @@ function deleteFile(id: number) {
 }
 
 function handleUpload() {
-  console.log('上传文件');
   showUpload.value = false;
 }
 
@@ -142,11 +141,7 @@ const handleBuiltinMore = () => {
   if (builtinMore?.url) {
     if (builtinMore?.openMode === 'newWindow') {
       window.open(builtinMore.url, '_blank');
-    } else {
-      console.log('跳转至:', builtinMore.url);
     }
-  } else {
-    console.log('更多按钮点击');
   }
 };
 </script>

@@ -372,7 +372,6 @@ export async function checkWorkSpaceAfterPaint(canvas: any, trigger: string) {
     const recovered = await trySilentRecoverWorkSpace(canvas, trigger);
     if (recovered) {
       lastOk = true;
-      console.info('[workspace.recover]', { trigger, via: 'workSpaceMonitor' });
       return;
     }
   }
@@ -406,7 +405,6 @@ export function ensureWorkSpaceMonitor(canvas: any) {
     };
 
     if (duringPaint) {
-      console.debug('[workspace] WorkSpaceDrawType remove（灌画布 clear，正常）', lastRemovedWsSnapshot);
       return;
     }
 
@@ -414,11 +412,9 @@ export function ensureWorkSpaceMonitor(canvas: any) {
     checkTimer = setTimeout(() => {
       // 延迟后再看：可能已被 object:removed 恢复逻辑补回
       if (canvas.getObjects?.().some((o: any) => o?.id === WorkSpaceDrawType)) {
-        console.debug('[workspace] WorkSpaceDrawType remove 后已恢复，忽略');
         return;
       }
       if (isDesignCanvasPaintInFlight()) {
-        console.debug('[workspace] WorkSpaceDrawType remove 后进入灌画布，忽略');
         return;
       }
       console.warn('[workspace] WorkSpaceDrawType 被 remove（非灌画布且未恢复）', lastRemovedWsSnapshot);

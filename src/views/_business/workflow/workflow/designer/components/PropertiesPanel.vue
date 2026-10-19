@@ -1075,7 +1075,6 @@ function updateFlowableExtensionProperties() {
     // 这里通过 BPMN 建模 API 设置自定义属性
     modeling.updateProperties(element, flowableProps);
 
-    console.log('Flowable 扩展属性已更新');
   } catch (error) {
     console.error('更新扩展属性失败:', error);
   }
@@ -1133,7 +1132,6 @@ function updateProperty(property: string, value: any) {
       [property]: value
     });
 
-    console.log(`属性 ${property} 已更新为:`, value);
   } catch (error) {
     console.error('更新属性失败:', error);
     message.error('更新属性失败');
@@ -1170,7 +1168,6 @@ function updateGatewayProperties() {
 
     // 更新扩展属性
     updateFlowableExtensionProperties();
-    console.log('网关配置已更新');
   } catch (error) {
     console.error('更新网关配置失败:', error);
     message.error('更新网关配置失败');
@@ -1223,7 +1220,6 @@ function updateServiceTaskProperties() {
 
     // 更新扩展属性
     updateFlowableExtensionProperties();
-    console.log('服务任务配置已更新');
   } catch (error) {
     console.error('更新服务任务配置失败:', error);
     message.error('更新服务任务配置失败');
@@ -1290,7 +1286,6 @@ function updateStartEventProperties() {
       });
     }
 
-    console.log('开始事件配置已更新');
   } catch (error) {
     console.error('更新开始事件配置失败:', error);
     message.error('更新开始事件配置失败');
@@ -1339,7 +1334,6 @@ function updateEndEventProperties() {
       });
     }
 
-    console.log('结束事件配置已更新');
   } catch (error) {
     console.error('更新结束事件配置失败:', error);
     message.error('更新结束事件配置失败');
@@ -1490,7 +1484,6 @@ function updateListenerProperties() {
       taskListeners: listenerConfigs
     });
 
-    console.log('监听器属性已更新');
   } catch (error) {
     console.error('更新监听器失败:', error);
     message.error('更新监听器失败');

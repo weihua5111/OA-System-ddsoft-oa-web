@@ -214,13 +214,11 @@ function selectRole(data: any[]) {
 
   let flag = false;
   data.forEach((e: any) => {
-    console.log(e, '=============');
     if (roleIds.length == 0 || !roleIds.includes(e.cloumId)) {
       flag = true;
       roleList.value.push({ id: e.cloumId, name: e.roleName });
     }
   });
-  console.log(roleList.value);
 }
 
 // ========== 布局相关 ==========

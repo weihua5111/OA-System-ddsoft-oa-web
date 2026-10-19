@@ -594,7 +594,6 @@ async function updateCounts() {
       respBody,
       message: error?.message
     });
-    console.log('%c→ 这就是为什么角标全是 0：因为请求失败，taskCounts 没被更新', 'color:#ff4d4f;font-weight:bold;');
     console.groupEnd();
     // 20260804-未登录时静默，不弹错误（避免用户登录后看到这个错）
     const detail = status ? `(${status})` : '(network)';

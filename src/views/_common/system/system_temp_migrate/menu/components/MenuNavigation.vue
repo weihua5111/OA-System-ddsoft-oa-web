@@ -36,7 +36,6 @@ const isShowSearch = computed(() => props.menuConfig.roleButton?.indexOf('4') !=
 const menusMaxNum = computed(() => props.menuConfig.showCounts || 8);
 
 function handleMenuSelect(menu: MenuItem) {
-  console.log('Selected menu:', menu);
   // Navigate or handle menu selection
   if (menu.path) {
     router.push(menu.path);
@@ -44,15 +43,15 @@ function handleMenuSelect(menu: MenuItem) {
 }
 
 function handleSearch(value: string) {
-  console.log('Search:', value);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function handleAppClick() {
-  console.log('App button clicked');
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 onMounted(() => {
-  console.log('MenuNavigation mounted');
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 });
 </script>
 

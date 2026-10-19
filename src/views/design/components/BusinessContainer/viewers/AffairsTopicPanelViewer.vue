@@ -89,7 +89,7 @@ const topics = ref([
 ]);
 
 const handleTopicClick = (topic: any) => {
-  console.log('点击专题:', topic.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 // 20260429-更多按钮点击处理
@@ -97,11 +97,7 @@ const handleBuiltinMore = () => {
   if (builtinMore?.url) {
     if (builtinMore?.openMode === 'newWindow') {
       window.open(builtinMore.url, '_blank');
-    } else {
-      console.log('跳转至:', builtinMore.url);
     }
-  } else {
-    console.log('更多按钮点击');
   }
 };
 </script>

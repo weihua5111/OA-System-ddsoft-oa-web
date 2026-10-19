@@ -82,22 +82,19 @@ export function useStepSettingSse(ctx: StepSettingSseContext) {
       // 若其大于本地基准，说明本地配置已落后（例如订阅建立完成前刚好有人保存），
       // 直接触发一次静默刷新，不再等轮询。
       sseSource.addEventListener('snapshot', ev => {
-        console.log('[SSE] snapshot received:', (ev as MessageEvent).data);
         try {
           const snap = JSON.parse((ev as MessageEvent).data || '{}');
           const remoteTs = snap?.maxUpdateTime ? Date.parse(snap.maxUpdateTime) : 0;
           if (remoteTs && remoteTs > ctx.lastLoadedUpdateTime.value && ctx.lastLoadedUpdateTime.value > 0) {
-            console.log('[SSE] snapshot 显示本地已落后，触发静默刷新');
             ctx.checkRemoteUpdate();
           }
         } catch (e) {
-          console.debug('[SSE] snapshot 解析失败（忽略）:', e);
+          // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
         }
       });
 
       // 真正的变更事件
       sseSource.addEventListener('change', () => {
-        console.log('[SSE] change event received → checkRemoteUpdate');
         ctx.checkRemoteUpdate();
       });
 

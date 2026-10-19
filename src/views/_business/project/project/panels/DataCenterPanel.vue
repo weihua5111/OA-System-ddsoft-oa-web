@@ -241,7 +241,7 @@ const dropdownOptions = ref<NDropdownOption[]>([
 ]);
 
 function handleDropdownSelect(key: string) {
-  console.log('Selected:', key);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 // ==================== 图表初始化 ====================

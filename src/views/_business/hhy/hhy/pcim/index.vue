@@ -243,7 +243,6 @@ const handleScreenshot = () => {
 onMounted(async () => {
   try {
     const config = await fetchPcImConfig();
-    console.log('PC IM Config:', config);
   } catch (error) {
     console.error('Failed to fetch PC IM config:', error);
   }

@@ -48,11 +48,11 @@ const isFormValid = computed(() => {
 });
 
 const handleFileChange = (fileList: UploadFileInfo[]) => {
-  console.log('File list updated:', fileList);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const handleUploadChange = (options: { file: UploadFileInfo; fileList: UploadFileInfo[] }) => {
-  console.log('Upload changed:', options);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const handleSubmit = async () => {

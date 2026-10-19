@@ -139,7 +139,7 @@ async function handleSubmit() {
     };
     emit('submit', submitData);
   } catch (error) {
-    console.log('表单验证失败', error);
+    // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
   }
 }
 

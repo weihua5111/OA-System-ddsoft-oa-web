@@ -10,17 +10,14 @@ const selectedFiles = ref<any[]>([]);
 
 const handleSingleSelect = (files: any[]) => {
   selectedFiles.value = files;
-  console.log('单选结果:', files);
 };
 
 const handleMultiSelect = (files: any[]) => {
   selectedFiles.value = files;
-  console.log('多选结果:', files);
 };
 
 const handleFolderSelect = (folders: any[]) => {
   selectedFiles.value = folders;
-  console.log('文件夹选择结果:', folders);
 };
 </script>
 

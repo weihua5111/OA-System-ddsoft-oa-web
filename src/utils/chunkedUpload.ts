@@ -265,7 +265,6 @@ export class ChunkedUploader {
       }
 
       const result = await response.json();
-      console.log('=== 文件存在性检查响应 ===', result);
       return result.data?.exists === true || result.exists === true;
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
@@ -325,7 +324,6 @@ export class ChunkedUploader {
       }
 
       const result = await response.json();
-      console.log('=== 分片上传响应 ===', result);
 
       // 支持多种成功码格式：字符串 '0'/'200' 或数字 0/200
       const isSuccess =
@@ -419,7 +417,6 @@ export class ChunkedUploader {
       }
 
       const result = await response.json();
-      console.log('=== 分片合并响应 ===', result);
 
       // 支持多种成功码格式
       const isSuccess =
@@ -667,7 +664,6 @@ export class ChunkedUploader {
         }
         // 指数退避重试，增加随机性避免雷群效应
         const backoffTime = 2 ** retry * 1000 + Math.random() * 1000;
-        console.log(`[重试] 分片 ${chunk.index} 第 ${retry + 1} 次重试，延迟 ${backoffTime}ms`);
         await new Promise(resolve => setTimeout(resolve, backoffTime));
       }
     }
@@ -861,7 +857,6 @@ export class ChunkedUploader {
       this.maxConcurrent = Math.max(this.maxConcurrent - 1, 1);
     }
 
-    console.log(`[动态并发] 当前并发数: ${this.maxConcurrent}, 平均速度: ${this.formatBytes(averageSpeed)}/s`);
   }
 
   /**

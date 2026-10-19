@@ -151,7 +151,6 @@ async function initWordPreview() {
  * 文档加载完成
  */
 function handleDocxLoaded() {
-  console.log('Word 文档加载完成');
   emit('loaded');
 }
 

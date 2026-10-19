@@ -380,7 +380,6 @@ const initCanvas = (): boolean => {
 
 const initEvent = () => {
   if (!canvas) return;
-  console.log('[initEvent] 初始化事件监听');
   const templatesStore = useTemplatesStore();
   const mainStore = useMainStore();
   const { templateId } = storeToRefs(templatesStore);

@@ -97,7 +97,6 @@ export function useImSecurity() {
         await uploadPublicKey();
       }
 
-      console.log('[IM Security] Encryption initialized');
       return true;
     } catch (error) {
       console.error('[IM Security] Initialize encryption failed:', error);
@@ -161,7 +160,6 @@ export function useImSecurity() {
         return false;
       }
 
-      console.log('[IM Security] Session key initialized for:', sessionId);
       return true;
     } catch (error) {
       console.error('[IM Security] Init session key failed:', error);
@@ -264,7 +262,6 @@ export function useImSecurity() {
       imEncryption.enable();
       encryptionEnabled.value = true;
 
-      console.log('[IM Security] Encryption enabled');
       return true;
     } catch (error) {
       console.error('[IM Security] Enable encryption failed:', error);
@@ -278,7 +275,6 @@ export function useImSecurity() {
   function disableEncryption(): void {
     imEncryption.disable();
     encryptionEnabled.value = false;
-    console.log('[IM Security] Encryption disabled');
   }
 
   /**
@@ -369,7 +365,6 @@ export function useImSecurity() {
       // 检查是否启用
       syncEnabled.value = imCloudSync.isEnabled();
 
-      console.log('[IM Security] Cloud sync initialized');
       return true;
     } catch (error) {
       console.error('[IM Security] Initialize cloud sync failed:', error);
@@ -384,7 +379,6 @@ export function useImSecurity() {
     imCloudSync.enable();
     syncEnabled.value = true;
     imCloudSync.startAutoSync();
-    console.log('[IM Security] Cloud sync enabled');
   }
 
   /**
@@ -393,7 +387,6 @@ export function useImSecurity() {
   function disableCloudSync(): void {
     imCloudSync.disable();
     syncEnabled.value = false;
-    console.log('[IM Security] Cloud sync disabled');
   }
 
   /**

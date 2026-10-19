@@ -313,7 +313,6 @@ onMounted(async () => {
 
   try {
     const config = await fetchLineTableConfig();
-    console.log('Line table config:', config);
   } catch (error) {
     console.error('Failed to fetch line table config:', error);
   }

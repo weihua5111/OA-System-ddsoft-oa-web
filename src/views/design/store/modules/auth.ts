@@ -290,7 +290,6 @@ export const useAuthStore = defineStore('auth', {
         // trunk 本地检查（同步，毫秒级）
         const localResult = await this.verifyTrunkLocal();
         if (_verifyCancelled) {
-          console.log('[verifySso] 被 auto-login 取消，SSO 不必查');
           return this.isLoggedIn;
         }
         if (localResult.success) {
@@ -307,7 +306,6 @@ export const useAuthStore = defineStore('auth', {
         // SSO 后端接口（异步，~2.3 秒）
         const apiResult = await this.verifySsoApi();
         if (_verifyCancelled) {
-          console.log('[verifySso] 被 auto-login 取消，SSO 不必查');
           return this.isLoggedIn;
         }
         if (apiResult.success) {
@@ -350,7 +348,6 @@ export const useAuthStore = defineStore('auth', {
      */
     cancelVerify() {
       _verifyCancelled = true;
-      console.log('[verifySso] 已取消 SSO 验证，auto-login 优先');
     },
 
     /**

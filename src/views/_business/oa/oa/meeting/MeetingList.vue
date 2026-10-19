@@ -673,8 +673,8 @@ async function handleAction(action: string, meeting: Meeting) {
  * 新建会议
  */
 function handleCreate() {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
   // TODO: 打开新建弹窗
-  console.log('Create meeting');
 }
 
 /**

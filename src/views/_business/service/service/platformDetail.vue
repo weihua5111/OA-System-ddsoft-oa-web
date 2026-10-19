@@ -131,7 +131,7 @@ async function loadData() {
 }
 
 function handleAppClick(appId: string) {
-  console.log('App clicked:', appId);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 onMounted(() => {

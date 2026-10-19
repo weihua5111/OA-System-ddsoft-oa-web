@@ -204,9 +204,7 @@ async function loadVersionList() {
 
   if (props.modelId) {
     try {
-      console.log('[loadVersionList] 优先使用 modelId 接口，modelId=', props.modelId);
       res = await fetchProcessVersionsByModelId(props.modelId);
-      console.log('[loadVersionList] modelId接口原始响应:', JSON.stringify(res));
 
       // 提取数据
       if (Array.isArray(res)) {
@@ -218,7 +216,6 @@ async function loadVersionList() {
       }
 
       if (data.length > 0) {
-        console.log('[loadVersionList] modelId接口成功获取版本数据:', data);
         versionList.value = data;
         const latestVersion = Math.max(...data.map((v: any) => v.version));
         selectedVersion.value = props.procVersion || latestVersion;
@@ -232,9 +229,7 @@ async function loadVersionList() {
   // 降级：使用 modelKey 接口
   if (modelKey.value) {
     try {
-      console.log('[loadVersionList] 使用modelKey接口，modelKey=', modelKey.value);
       res = await fetchProcessVersions(modelKey.value);
-      console.log('[loadVersionList] modelKey接口原始响应:', JSON.stringify(res));
 
       if (Array.isArray(res)) {
         data = res;
@@ -248,13 +243,11 @@ async function loadVersionList() {
     }
   }
 
-  console.log('[loadVersionList] 提取到的版本数据:', data, '长度:', data.length);
 
   if (data.length > 0) {
     versionList.value = data;
     const latestVersion = Math.max(...data.map((v: any) => v.version));
     selectedVersion.value = props.procVersion || latestVersion;
-    console.log('[loadVersionList] 设置选中版本:', selectedVersion.value, 'versionList长度:', versionList.value.length);
   } else {
     versionList.value = [];
     selectedVersion.value = 0;
@@ -299,8 +292,8 @@ async function checkRemoteUpdate() {
       }
     }
   } catch (e) {
+    // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
     // 静默失败，不打扰用户
-    console.debug('[crossTabSync] 远程时间戳查询失败（忽略）:', e);
   }
 }
 
@@ -3661,7 +3654,6 @@ async function handleTabChange(key: string) {
     const result = await fetchGetStepSetting(props.modelId, selectedVersion.value || props.procVersion, stepKey, key);
     if (result && result.data) {
       const tabData = result.data;
-      console.log(`[handleTabChange] tab=${key}, stepKey=${stepKey}, 后端返回 keys=`, Object.keys(tabData || {}));
       // 缓存数据
       tabDataCache.value[cacheKey] = tabData;
       // 根据 Tab 类型写入对应配置缓存
@@ -7169,9 +7161,8 @@ async function loadConfig() {
       const tsRes = await fetchStepSettingLastUpdated(props.modelId, selectedVersion.value || props.procVersion);
       const ts = (tsRes as any)?.data?.lastUpdated ?? 0;
       lastLoadedUpdateTime.value = ts;
-      console.log(`[crossTabSync] loadConfig 完成, lastLoadedUpdateTime=${ts}`);
     } catch (e) {
-      console.debug('[crossTabSync] 记录 lastLoadedUpdateTime 失败（忽略）:', e);
+      // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
     }
   } catch (error) {
     console.error('加载配置失败:', error);

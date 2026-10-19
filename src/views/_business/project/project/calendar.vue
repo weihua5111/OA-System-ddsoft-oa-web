@@ -64,12 +64,11 @@ const panelConfig = ref({
 /** 日期选择事件 */
 function onDateSelect(date: Date) {
   selectedDate.value = date;
-  console.log('选择的日期:', date.toLocaleDateString(getLocale()));
 }
 
 /** 面板日期变化事件 */
 function onPanelChange(value: Date, mode: string) {
-  console.log('面板变化:', value, mode);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 /** 上一个月 */

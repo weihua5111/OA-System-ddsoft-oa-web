@@ -17,7 +17,6 @@ export function macroResult(_callBackFun: string): unknown {
  * 获取部门列表
  */
 export function deptList(): string {
-  console.log('调用部门列表接口');
   return '华悦智能';
 }
 
@@ -25,7 +24,6 @@ export function deptList(): string {
  * 获取用户列表
  */
 export function userList(): string {
-  console.log('调用用户列表接口');
   return '张三';
 }
 
@@ -33,7 +31,6 @@ export function userList(): string {
  * 获取角色列表
  */
 export function roleList(): string {
-  console.log('调用角色列表接口');
   return '系统管理员角色';
 }
 
@@ -41,7 +38,6 @@ export function roleList(): string {
  * 获取流程所有节点用户列表
  */
 export function flowAllNodeUserList(): string {
-  console.log('调用流程所有节点用户列表接口');
   return '张三,李四';
 }
 
@@ -49,6 +45,5 @@ export function flowAllNodeUserList(): string {
  * 获取流程当前节点用户列表
  */
 export function flowCurNodeUserList(): string {
-  console.log('调用流程当前节点用户列表接口');
   return '王五';
 }

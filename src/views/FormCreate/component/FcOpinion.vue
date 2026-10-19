@@ -115,7 +115,6 @@ function getOpinionList() {
 }
 
 function handleOpinionSelect(val: string) {
-  console.log(val);
   if (props.column.selectReplace) {
     opinionText.value = val;
   } else {

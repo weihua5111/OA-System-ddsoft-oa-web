@@ -195,7 +195,6 @@ export class ExtendedOptimizer {
     // 20260321-陈伟华-按需初始化各优化器
     this.initComponents();
 
-    console.log('[ExtendedOptimizer] 扩展性能优化器初始化完成');
   }
 
   /**
@@ -268,7 +267,6 @@ export class ExtendedOptimizer {
       this.save.enable();
     }
 
-    console.log('[ExtendedOptimizer] 所有优化已启用');
   }
 
   /**
@@ -296,7 +294,6 @@ export class ExtendedOptimizer {
       this.save.disable();
     }
 
-    console.log('[ExtendedOptimizer] 所有优化已禁用');
   }
 
   /**
@@ -392,58 +389,35 @@ export class ExtendedOptimizer {
     console.group('[ExtendedOptimizer] 性能统计');
 
     console.group('基础优化');
-    console.log('空间哈希:', stats.base.spatialHash);
-    console.log('批量渲染:', stats.base.batchRender);
-    console.log('对象池:', stats.base.linePool);
-    console.log('Worker:', stats.base.worker);
     console.groupEnd();
 
     if (stats.imageFilter) {
       console.group('图像滤镜');
-      console.log('WebGL 支持:', stats.imageFilter.webglSupported);
-      console.log('WebGL 滤镜:', stats.imageFilter.webglFilters);
-      console.log('Canvas 滤镜:', stats.imageFilter.canvasFilters);
       console.groupEnd();
     }
 
     if (stats.textRender) {
       console.group('文本渲染');
-      console.log('缓存大小:', stats.textRender.cacheSize);
-      console.log('缓存击中率:', `${(stats.textRender.cacheHitRate * 100).toFixed(1)}%`);
       console.groupEnd();
     }
 
     if (stats.viewport) {
       console.group('视口裁剪');
-      console.log('总对象数:', stats.viewport.totalObjects);
-      console.log('可见对象:', stats.viewport.visibleObjects);
-      console.log('裁剪效率:', `${(stats.viewport.cullingEfficiency * 100).toFixed(1)}%`);
       console.groupEnd();
     }
 
     if (stats.selection) {
       console.group('选择操作');
-      console.log('选择变化:', stats.selection.selectionChanges);
-      console.log('缓存击中率:', `${(stats.selection.cacheHitRate * 100).toFixed(1)}%`);
       console.groupEnd();
     }
 
     if (stats.memory) {
       console.group('内存管理');
-      console.log('对象数:', stats.memory.objectCount);
-      console.log('缓存图像:', stats.memory.cachedImageCount);
-      console.log('预计内存:', `${stats.memory.estimatedMemory.toFixed(2)}MB`);
       console.groupEnd();
     }
 
     if (stats.save) {
       console.group('保存优化');
-      console.log('总保存次数:', stats.save.totalSaves);
-      console.log('增量保存:', stats.save.diffSaves);
-      console.log('全量保存:', stats.save.fullSaves);
-      console.log('批量保存:', stats.save.batchedSaves);
-      console.log('离线保存:', stats.save.offlineSaves);
-      console.log('Worker 保存:', stats.save.workerSaves);
       console.groupEnd();
     }
 
@@ -513,7 +487,6 @@ export class ExtendedOptimizer {
 
     this.base.dispose();
 
-    console.log('[ExtendedOptimizer] 资源已清理');
   }
 }
 

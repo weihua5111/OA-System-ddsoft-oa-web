@@ -35,7 +35,6 @@ function openDeptSelector() {
 /** 部门选择确认 */
 function handleDeptConfirm(depts: DeptItem[]) {
   selectedDepts.value = depts;
-  console.log('选择的部门', depts);
 }
 
 /** 打开角色选择弹窗 */
@@ -46,7 +45,6 @@ function openRoleSelector() {
 /** 角色选择确认 */
 function handleRoleConfirm(roles: RoleItem[]) {
   selectedRoles.value = roles;
-  console.log('选择的角色', roles);
 }
 
 /** 移除已选部门 */

@@ -51,7 +51,7 @@ const quickActions = ref<QuickAction[]>([
 ]);
 
 const handleAction = (action: QuickAction) => {
-  console.log('执行操作:', action.label);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 </script>
 

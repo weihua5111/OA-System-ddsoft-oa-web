@@ -29,7 +29,7 @@ const emit = defineEmits<{
 const EMOJI_DEBUG = import.meta.env.DEV && localStorage.getItem('emojiDebug') === '1';
 
 function emojiLog(...args: any[]) {
-  if (EMOJI_DEBUG) console.log(...args);
+
 }
 
 interface Props {

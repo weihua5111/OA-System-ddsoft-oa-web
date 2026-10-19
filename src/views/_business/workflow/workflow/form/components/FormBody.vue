@@ -732,7 +732,6 @@ async function loadBizFormData(): Promise<void> {
     const lastUnderscore = cfg.formId.lastIndexOf('_');
     if (lastUnderscore > 0 && lastUnderscore < cfg.formId.length - 1) {
       realFormId = cfg.formId.substring(lastUnderscore + 1);
-      console.info(`[FormBody] 共享快照 formId 反推: ${cfg.formId} → ${realFormId}`);
     }
   }
 
@@ -942,7 +941,6 @@ function readFormData(): Record<string, any> {
       const fcData = formCreateRendererRef.value.getFormData();
       if (fcData && typeof fcData === 'object' && Object.keys(fcData).length > 0) {
         Object.assign(result, fcData);
-        console.info('[FormBody] readFormData: FormCreateRenderer 返回 fields=', Object.keys(fcData).length);
       }
     } catch (e) {
       console.warn('[FormBody] readFormData: FormCreateRenderer.getFormData() 异常, e=', e);

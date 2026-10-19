@@ -138,7 +138,6 @@ async function loadData() {
       const stepSets = dto.stepSets || [];
       const indexed = buildStepSettingIndex(stepSets);
       Object.assign(allStepSeting, indexed);
-      console.log('[WorkName] loaded:', allSteps.value.length, 'steps /', Object.keys(allStepSeting).length, 'indexed');
     }
   } catch (e) {
     console.error('[WorkName] loadData error:', e);
@@ -209,7 +208,6 @@ function insertExpression(val: string) {
  * 注意：每次切换步骤都会重置 formList/formFieldList，避免旧数据残留
  */
 async function selectStep() {
-  console.log('[WorkName.selectStep] stepVal=', stepVal.value);
   // 重置表单和字段选择 - 避免旧步骤数据残留
   formList.value = [];
   formFieldList.value = [];
@@ -249,7 +247,6 @@ async function selectStep() {
 
   // 标准化为 { label, value, fields: [...] } 格式（详见 normalizeFormList）
   const normalized = normalizeFormList(formListData);
-  console.log('[WorkName.selectStep] formList length=', normalized.length);
 
   // 写入 formList（NSelect 直接消费的格式），同时把所有字段缓存到 stepAllFormFieldList
   for (const form of normalized) {

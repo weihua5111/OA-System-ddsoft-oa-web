@@ -190,16 +190,12 @@ function handleDrop(event: DragEvent) {
   event.preventDefault();
   isDragOver.value = false;
   dragEnterCounter = 0;
-  console.log('[WidgetForm] handleDrop event:', event);
-  console.log('[WidgetForm] dataTransfer types:', event.dataTransfer?.types);
 
   const data = event.dataTransfer?.getData('application/json');
-  console.log('[WidgetForm] drop data:', data);
 
   if (data) {
     try {
       const fieldData = JSON.parse(data);
-      console.log('[WidgetForm] parsed field:', fieldData);
       addFieldToColumn(fieldData);
     } catch (e) {
       console.error('[WidgetForm] Failed to parse drop data:', e);

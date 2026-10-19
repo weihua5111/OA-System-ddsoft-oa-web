@@ -72,7 +72,6 @@ export function useSaveOptimizer(config?: SaveOptimizerConfig) {
 
     initialized.value = true;
 
-    console.log('[useSaveOptimizer] 初始化完成');
   };
 
   /** 20260321-开发-启用优化 */

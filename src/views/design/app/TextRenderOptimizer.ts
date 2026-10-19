@@ -331,7 +331,6 @@ export class TextRenderOptimizer {
 
     if (this.debug) {
       const elapsed = performance.now() - startTime;
-      console.log(`[TextRenderOptimizer] 批量渲染 ${tasks.length} 个文本，耗时 ${elapsed.toFixed(2)}ms`);
     }
   }
 
@@ -501,7 +500,6 @@ export class TextRenderOptimizer {
       batchRenderCount: 0
     };
 
-    console.log('[TextRenderOptimizer] 资源已清理');
   }
 }
 

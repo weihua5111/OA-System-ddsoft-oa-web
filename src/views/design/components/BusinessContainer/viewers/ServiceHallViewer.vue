@@ -657,10 +657,10 @@ const getPopupItems = (key: string) => {
 };
 
 const handleClick = (item: any) => {
-  console.log('点击:', item.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 const handleFloatingClick = (type: string) => {
-  console.log('悬浮面板:', type);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 </script>
 

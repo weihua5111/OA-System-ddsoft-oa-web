@@ -122,7 +122,6 @@ async function loadFlowableEditorJson(): Promise<FlowableEditorJson | null> {
   try {
     const data = await fetchModelEditorJson(definitionId.value);
     if (data) {
-      console.log('加载Flowable编辑器JSON成功:', data);
       return data;
     }
     return null;
@@ -149,13 +148,11 @@ async function initializeData() {
 
     // 2. 如果有Flowable编辑器JSON，则转换为BPMN XML
     if (editorJsonData && editorJsonData.model) {
-      console.log('检测到Flowable JSON格式，开始转换...');
       originalFlowableJson.value = editorJsonData;
 
       // 将Flowable JSON转换为BPMN XML
       const xml = flowableJsonToBpmnXml(editorJsonData.model);
       bpmnXml.value = xml;
-      console.log('Flowable JSON转换为BPMN XML成功');
 
       // 如果有流程名称，使用编辑器JSON中的名称
       if (editorJsonData.name) {
@@ -163,7 +160,6 @@ async function initializeData() {
       }
     } else {
       // 如果没有编辑器JSON，使用默认模板
-      console.log('未检测到Flowable JSON，使用默认模板');
       bpmnXml.value = getDefaultBpmnTemplate();
       originalFlowableJson.value = null;
     }
@@ -233,7 +229,6 @@ async function handleSave() {
     }
 
     // 2. 将BPMN XML转换为Flowable JSON格式
-    console.log('开始转换BPMN XML为Flowable JSON...');
     const flowableJsonStr = bpmnXmlToFlowableJson(xml);
     const flowableJson = JSON.parse(flowableJsonStr);
 
@@ -246,7 +241,6 @@ async function handleSave() {
 
     // 4. 调用旧版API保存Flowable JSON格式
     await fetchSaveModelEditorJson(definitionId.value, editorJson);
-    console.log('Flowable JSON保存成功');
 
     // 5. 同时保存BPMN XML（如果后端支持）
     try {

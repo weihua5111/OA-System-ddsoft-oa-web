@@ -158,7 +158,6 @@ export class ViewportOptimizer {
     // 20260321-徐志雄：初始化视图
     this.updateViewportBounds();
 
-    console.log('[ViewportOptimizer] 视图优化器初始化完成');
   }
 
   /**
@@ -242,7 +241,6 @@ export class ViewportOptimizer {
 
     if (this.debug) {
       const elapsed = performance.now() - startTime;
-      console.log(`[ViewportOptimizer] 更新耗时: ${elapsed.toFixed(2)}ms`);
     }
   }
 
@@ -557,7 +555,6 @@ export class ViewportOptimizer {
     this.objectLODCache.clear();
     this.objectVisibilityCache.clear();
 
-    console.log('[ViewportOptimizer] 资源已清理');
   }
 }
 

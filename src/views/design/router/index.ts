@@ -165,13 +165,11 @@ export const constantRoutes: RouteRecordRaw[] = [
       // 如果到达这里，说明 nginx 已经把请求转发到 yft-design，但 yft-design 没有这个路由
       // 这种情况不应该发生，因为 nginx 只会有 yft-design 的路由转发过来
       if (port === '9000' || port === '443' || port === '80' || port === '') {
-        console.log(`【跨项目路由】同域名访问，路由 ${to.path} 不存在，显示404`);
         next();
         return;
       }
 
       // 20260109-修复：直接访问 5174 端口时，显示 404 页面
-      console.log(`【跨项目路由】直接访问，路由 ${to.path} 不存在，显示404`);
       next();
     },
     component: () => import('@/views/design/views/Error/404.vue'),

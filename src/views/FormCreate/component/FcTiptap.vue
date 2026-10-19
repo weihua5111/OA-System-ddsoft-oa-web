@@ -106,15 +106,10 @@ const computedHeight = computed(() => {
 });
 
 const computedToolbar = computed(() => {
-  console.log('[FcTiptap] column:', props.column);
-  console.log('[FcTiptap] column.toolbar:', props.column?.toolbar);
-  console.log('[FcTiptap] this.toolbar:', props.toolbar);
 
   if (props.column && props.column.toolbar && props.column.toolbar.length > 0) {
-    console.log('[FcTiptap] Using column.toolbar, length:', props.column.toolbar.length);
     return props.column.toolbar;
   }
-  console.log('[FcTiptap] Using default toolbar, length:', props.toolbar.length);
   return props.toolbar;
 });
 

@@ -103,7 +103,6 @@ export function resetControlData(
   condition: Array<any>,
   _that: any
 ): { condition: Array<any>; controlElement: Array<any> } {
-  console.log(condition);
 
   const fcFormFieldArr = localStorage.getItem('fc-form-field-arr');
   let controlElement: Array<any> = [];

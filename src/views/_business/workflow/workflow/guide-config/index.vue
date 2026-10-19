@@ -213,15 +213,12 @@ async function loadData(id: string) {
     // request的transform已经提取了response.data.data，所以response就是BootSettingsDTO对象
     // 但为了兼容可能返回包装对象的情况，做一下兜底判断
     const data = response?.data !== undefined ? response.data : response;
-    console.log('[GuideConfig] loadData - API返回数据:', response);
-    console.log('[GuideConfig] loadData - 提取的data:', data);
 
     if (data) {
       // 先重置所有数据
       resetFormData(id);
 
       // 调试日志：打印完整data对象
-      console.log('[GuideConfig] loadData - 完整data对象:', JSON.stringify(data, null, 2));
 
       // 直接赋值字段
       if (data.id !== undefined) formData.id = data.id;
@@ -235,10 +232,8 @@ async function loadData(id: string) {
       if (data.content !== undefined) formData.content = data.content;
 
       // 背景图 - 直接从 data 读取并设置
-      console.log('[GuideConfig] loadData - data.backgroundPicture:', data.backgroundPicture);
       if (data.backgroundPicture) {
         formData.backgroundPicture = data.backgroundPicture;
-        console.log('[GuideConfig] loadData - 赋值后formData.backgroundPicture:', formData.backgroundPicture);
 
         // 从 URL 提取文件名
         const fileName = data.backgroundPicture.split('/').pop() || 'background.png';
@@ -250,9 +245,7 @@ async function loadData(id: string) {
           status: 'finished',
           url: previewUrl
         });
-        console.log('[GuideConfig] loadData - 设置后fileList:', fileList.value);
       } else {
-        console.log('[GuideConfig] loadData - 背景图为空，不设置fileList');
         fileList.value.splice(0, fileList.value.length);
       }
 
@@ -261,7 +254,6 @@ async function loadData(id: string) {
       let tabSetting = data.tabSetting;
       let rightSetting = data.rightSetting;
 
-      console.log('[GuideConfig] 解析前 - headSetting:', headSetting, 'type:', typeof headSetting);
 
       // 处理HTML实体编码（如 &#34; 转回 "）
       if (typeof headSetting === 'string') {
@@ -274,7 +266,6 @@ async function loadData(id: string) {
         rightSetting = JSON.parse(decodeHTMLEntities(rightSetting));
       }
 
-      console.log('[GuideConfig] 解析后 - headSetting:', headSetting);
 
       // 使用 splice 触发响应式更新（如果API返回空数组，保持初始化状态）
       if (headSetting && headSetting.length > 0) {
@@ -287,9 +278,7 @@ async function loadData(id: string) {
         formData.rightSetting.splice(0, formData.rightSetting.length, ...rightSetting);
       }
 
-      console.log('[GuideConfig] 最终formData.headSetting:', formData.headSetting);
     } else {
-      console.log('[GuideConfig] data为空，执行resetFormData');
       resetFormData(id);
     }
   } catch (error) {
@@ -368,14 +357,12 @@ async function handleSubmit() {
       rightSetting: JSON.stringify(formData.rightSetting)
     };
 
-    console.log('[GuideConfig] 保存参数:', params);
 
     if (formData.id) {
       params.id = formData.id;
     }
 
     const res = await fetchSaveGuideConfig(params);
-    console.log('[GuideConfig] 保存结果:', res);
     // 处理返回格式: { data: "保存成功", error, response }
     const resultData = res?.data ?? res;
     if (resultData) {
@@ -450,14 +437,12 @@ function updateBackImg() {
     }
   });
   formData.backgroundPicture = arr.join(',');
-  console.log('[GuideConfig] updateBackImg - backgroundPicture:', formData.backgroundPicture);
 }
 
 /**
  * 背景图片上传变化处理 - 与j前端 handleBackChange() 一致
  */
 function handleBackChange(options: { file: UploadFileInfo; fileList: UploadFileInfo[] }) {
-  console.log('[GuideConfig] handleBackChange - options:', options);
   // 不要直接替换，而是更新整个列表（保留原有文件状态）
   fileList.value = [...options.fileList];
   updateBackImg();

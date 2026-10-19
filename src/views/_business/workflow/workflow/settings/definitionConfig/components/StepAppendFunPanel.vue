@@ -695,8 +695,8 @@ function deleteStepAppendFun(type: string, index: number) {
  * 简化实现：可以在实际使用时通过API获取
  */
 function getAppendEventDataStorageExcelName(event: any, value: string, type: string, index: number, valIdx: string) {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
   // 简化实现，实际使用时可通过API获取Excel名称
-  console.log('getAppendEventDataStorageExcelName:', { type, index, valIdx, value });
 }
 
 /**
@@ -704,7 +704,6 @@ function getAppendEventDataStorageExcelName(event: any, value: string, type: str
  * 简化实现
  */
 function getExcelOneCellVal(cellRef: string) {
-  console.log('getExcelOneCellVal:', cellRef);
   message.info('验证表达式功能开发中');
 }
 

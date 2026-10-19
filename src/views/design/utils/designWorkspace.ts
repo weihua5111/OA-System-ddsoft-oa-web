@@ -204,7 +204,6 @@ export function ensureWorkSpaceInTemplate(
     const ws = createDefaultWorkSpacePlainObject(template);
     template.objects = [ws as any, ...rest];
     // 新建页 / 懒加载空 objects 会走这里，属正常补齐，不记「丢失」
-    console.info('[workspace.recover]', { caller, templateId: template.id, via: 'template.objects' });
     return true;
   }
 

@@ -196,7 +196,7 @@ function viewDetail(meeting: any) {
 }
 
 function joinMeeting(meeting: any) {
-  console.log('加入会议:', meeting.title);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function handlePageChange(page: number) {

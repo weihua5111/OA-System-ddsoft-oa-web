@@ -279,7 +279,6 @@ function init() {
       }
     }
   }
-  console.log(listKbList.value, 'this.listKbList', stepKbList.value);
 }
 
 function showConfigModal(idx: number) {
@@ -292,7 +291,7 @@ function confirm(data: any) {
 }
 
 function submit() {
-  console.log(flowkbSet.value, 'flowkbSet');
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function changeStyle() {
@@ -304,7 +303,6 @@ function changeStyle() {
 
 function switchOnChange() {
   flowkbSet.value.option = option.value;
-  console.log(option.value);
 }
 
 function filterOption(input: string, option: any) {
@@ -410,7 +408,6 @@ function isEnable(type: string) {
 }
 
 function handleChangeStep(type: string, value: any) {
-  console.log(type, value);
   if (type == 'tab') {
     flowkbSet.value.tabStep.tabStepIdList = tabStepIdList.value;
   } else if (type == 'list') {
@@ -506,7 +503,6 @@ function showLightUp(item: any, index: number) {
 
 function closeLight(data: any) {
   flowkbSet.value.statistics[selectIndex.value].lightUpList = data;
-  console.log(data);
   showVisible.value = false;
 }
 
@@ -572,7 +568,6 @@ function setSelectDept(data: any) {
 }
 
 function selectRole(data: any) {
-  console.log(data);
   const title: string[] = [];
   data.forEach((item: any) => {
     title.push(item.roleName);
@@ -582,7 +577,7 @@ function selectRole(data: any) {
 }
 
 function changeCombination(e: any) {
-  console.log(e);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function setFunConfig(index: number, type: string) {
@@ -613,7 +608,6 @@ function updateStepFunConfig(obj: any, type: string) {
     funArr.push(obj);
   }
   funArr.sort(function (a: any, b: any) {
-    console.log(funArr, 'funArr');
     return a.sort - b.sort;
   });
 }

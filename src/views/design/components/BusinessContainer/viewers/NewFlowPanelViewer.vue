@@ -139,13 +139,21 @@ const filteredCategoryFlows = computed(() => {
 });
 
 const handleFlowClick = (flow: any) => {
-  console.log('创建流程:', flow.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
-const showDraftList = () => console.log('查看草稿箱');
-const showUrgent = () => console.log('加急申请');
-const showDraft = () => console.log('我的草稿');
-const showHistory = () => console.log('申请记录');
+const showDraftList = () => {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+};
+const showUrgent = () => {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+};
+const showDraft = () => {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+};
+const showHistory = () => {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+};
 </script>
 
 <template>

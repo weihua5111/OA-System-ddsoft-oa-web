@@ -38,7 +38,7 @@ const emit = defineEmits<{
 const HISTORY_DEBUG = import.meta.env.DEV && localStorage.getItem('historyDebug') === '1';
 
 function historyLog(...args: any[]) {
-  if (HISTORY_DEBUG) console.log(...args);
+
 }
 
 function historyError(...args: any[]) {

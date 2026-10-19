@@ -166,7 +166,6 @@ const handleSelectHistory = (keyword: string) => {
 const handleFilterChange = () => {
   currentPage.value = 1;
   // 这里可以添加筛选的处理逻辑
-  console.log('当前筛选?', currentFilter.value);
   // handleSearch()  // 暂时不重新搜索
 };
 
@@ -247,7 +246,6 @@ const handleFavorite = async (item: any) => {
 const handleShowFavorites = async () => {
   try {
     const favoritesData = await getFavorites(50);
-    console.log('收藏数据:', favoritesData);
 
     // 20260129-陈伟华：处理响应数据格式
     const favoritesList = Array.isArray(favoritesData) ? favoritesData : favoritesData.data || [];
@@ -286,7 +284,6 @@ const handleShowFavorites = async () => {
 const handleShowMyShares = async () => {
   try {
     const sharesData = await getSharedToMe(50);
-    console.log('分享数据:', sharesData);
 
     // 20260129-陈伟华：处理响应数据格式
     const sharesList = sharesData.data?.shares || sharesData.shares || [];
@@ -328,10 +325,6 @@ const handleShowMyShares = async () => {
     // 20260129-陈伟华：如果是404错误，提示用户后端服务并创建数据库表
     if (error.message?.includes('404') || error.response?.status === 404) {
       ElMessage.warning('分享功能尚未启用，请用户后端服务后创建数据库表');
-      console.log('请执行以下步骤：');
-      console.log('1. 创建数据库表: mysql -u root -p < 20260129-create_global_search_share_table.sql');
-      console.log('2. 重启后端服务后');
-      console.log('3. 刷新页面重试');
     } else {
       ElMessage.error('获取分享列表失败');
     }

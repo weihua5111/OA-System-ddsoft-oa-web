@@ -81,13 +81,11 @@ const addRow = () => {
 };
 
 const handleRowSave = (form: any, done: () => void, loading: () => void) => {
-  console.log('新增行:', form);
   loading();
   done();
 };
 
 const handleRowUpdate = (form: any, index: number, done: () => void, loading: () => void) => {
-  console.log('更新行:', form, index);
   loading();
   done();
 };

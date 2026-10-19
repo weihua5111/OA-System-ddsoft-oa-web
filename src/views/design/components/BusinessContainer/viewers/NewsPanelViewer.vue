@@ -30,11 +30,7 @@ const handleBuiltinMore = () => {
   if (builtinMore?.url) {
     if (builtinMore?.openMode === 'newWindow') {
       window.open(builtinMore.url, '_blank');
-    } else {
-      console.log('跳转至:', builtinMore.url);
     }
-  } else {
-    console.log('更多按钮点击');
   }
 };
 
@@ -86,7 +82,7 @@ const newsList = ref<News[]>([
 ]);
 
 const handleClick = (news: News) => {
-  console.log('查看新闻:', news.title);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 </script>
 

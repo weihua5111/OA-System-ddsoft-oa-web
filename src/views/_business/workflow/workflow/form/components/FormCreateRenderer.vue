@@ -128,7 +128,6 @@ async function loadFormContent(): Promise<void> {
     if (Array.isArray(props.rules) && props.rules.length > 0) {
       rule.value = props.rules;
       option.value = buildOption(props.options);
-      console.info('[FormCreateRenderer] ✅ 使用 props 注入 rule.length=', rule.value.length);
       return;
     }
 
@@ -137,7 +136,6 @@ async function loadFormContent(): Promise<void> {
     if (cached && cached.rule.length > 0) {
       rule.value = cached.rule;
       option.value = buildOption(cached.options);
-      console.info('[FormCreateRenderer] ✅ 使用 sessionStorage 缓存 rule.length=', rule.value.length);
       return;
     }
 
@@ -159,7 +157,6 @@ async function loadFormContent(): Promise<void> {
 
     // 写入缓存（下次同表单直接命中）
     writeCache({ rule: parsedRule, options: parsedOptions, ts: Date.now() });
-    console.info('[FormCreateRenderer] ✅ 后端加载成功 rule.length=', rule.value.length);
   } catch (e: any) {
     console.error('[FormCreateRenderer] 加载 formContent 失败', e);
     loadError.value = e?.message || String(e);
@@ -200,7 +197,6 @@ async function applyInitialValues(values: Record<string, any>): Promise<void> {
       // form-create 的 setValue 接受 field → value 的对象
       // 注意：field 名是 rule[i].field（不是 fieldName）
       apiRef.value.setValue(values);
-      console.info('[FormCreateRenderer] ✅ 初始值已应用 fields=', Object.keys(values).length);
       initialApplied.value = true;
     } catch (e: any) {
       console.warn('[FormCreateRenderer] setValue 失败，尝试直接覆盖 formDataRef', e);

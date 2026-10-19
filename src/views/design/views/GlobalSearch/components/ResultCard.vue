@@ -406,16 +406,10 @@ const handleShareConfirm = async (users: any[]) => {
       content: source.content || source.description || ''
     };
 
-    console.log('=== 分享调试信息 ===');
-    console.log('搜索结果:', props.result);
-    console.log('分享数据:', shareData);
-    console.log('选择的用户:', users);
 
     // 调用分享接口
     const response = await shareSearchResult(shareData);
 
-    console.log('分享响应:', response);
-    console.log('=== 分享调试信息结束 ===');
 
     // 20260811-陈伟华-修复：成功消息必须来自后端，不允许前端"假装成功"。
     if (!isBizSuccess(response)) {

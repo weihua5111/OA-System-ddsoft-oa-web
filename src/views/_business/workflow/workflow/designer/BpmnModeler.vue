@@ -291,7 +291,6 @@ export default defineComponent({
       }
       autoSaveTimer = window.setInterval(() => {
         if (hasChanges.value && !saving.value) {
-          console.log('自动保存...');
           handleSave(true);
         }
       }, AUTOSAVE_INTERVAL);
@@ -748,7 +747,6 @@ export default defineComponent({
     async function handleCanvasReady(bpmnModeler: BpmnModelerType) {
       // 使用 markRaw 避免 Vue 代理 bpmn.js 实例
       modeler.value = markRaw(bpmnModeler);
-      console.log('BPMN Modeler 已准备就绪');
 
       // 监听撤销/重做状态
       const commandStack = bpmnModeler.get('commandStack');
@@ -990,8 +988,6 @@ export default defineComponent({
 
         if (!isAutoSave) {
           message.success('保存成功');
-        } else {
-          console.log('自动保存成功');
         }
       } catch (error) {
         console.error('保存失败:', error);

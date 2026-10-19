@@ -71,7 +71,6 @@ async function openApp(appId: number) {
 
   // 跳转到应用页面
   // router.push(`/app/${appId}`);
-  console.log('打开应用:', appId);
 }
 
 // 添加到快捷应用

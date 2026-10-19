@@ -133,8 +133,8 @@ const signProgressPercentage = computed(() => {
 async function handleInitiateSign() {
   loading.value = true;
   try {
+    // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
     // TODO: 调用后端API发起签署
-    console.log('Initiate sign for contract:', props.contractId);
   } finally {
     loading.value = false;
   }
@@ -142,14 +142,14 @@ async function handleInitiateSign() {
 
 /** 查看签署详情 */
 function handleViewSignDetail() {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
   // TODO: 跳转到签署详情页
-  console.log('View sign detail:', props.contractId);
 }
 
 /** 催签 */
 function handleRemindSign() {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
   // TODO: 调用后端API发送催签提醒
-  console.log('Remind sign for contract:', props.contractId);
 }
 </script>
 

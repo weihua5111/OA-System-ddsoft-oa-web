@@ -186,7 +186,7 @@ function viewDetail(project: any) {
 }
 
 function viewTasks(project: any) {
-  console.log('查看项目任务:', project.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function editProject(project: any) {
@@ -202,7 +202,7 @@ function editProject(project: any) {
 }
 
 function viewGantt(project: any) {
-  console.log('查看甘特图:', project.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function deleteProject(id: number) {
@@ -247,11 +247,7 @@ const handleBuiltinMore = () => {
   if (builtinMore?.url) {
     if (builtinMore?.openMode === 'newWindow') {
       window.open(builtinMore.url, '_blank');
-    } else {
-      console.log('跳转至:', builtinMore.url);
     }
-  } else {
-    console.log('更多按钮点击');
   }
 };
 </script>

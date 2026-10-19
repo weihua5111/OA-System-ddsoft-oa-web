@@ -28,9 +28,7 @@ const langList = ref<LangItem[]>(
 
 const onDropdown = async (command: string) => {
   if (!command) return;
-  console.log('[Lang] 切换语言:', command, '当前 appStore.locale:', appStore.locale);
   await appStore.changeLocale(command as App.I18n.LangType);
-  console.log('[Lang] 切换后 appStore.locale:', appStore.locale, 'localStorage:', localStorage.getItem('lang'));
   window.location.reload();
 };
 </script>

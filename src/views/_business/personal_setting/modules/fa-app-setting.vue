@@ -244,10 +244,8 @@ function convertAppCategoryToTreeData(data: any[]): TreeSelectOption[] {
 async function loadFolderTree() {
   try {
     const res = await fetchGetFaAppFolderTree();
-    console.log('文件夹树原始数据:', res);
     if (Array.isArray(res.data)) {
       folderTreeData.value = convertToTreeData(res.data);
-      console.log('转换后的文件夹树数据:', folderTreeData.value);
     }
   } catch (error) {
     console.error('加载文件夹树失败:', error);
@@ -298,7 +296,6 @@ function filterTreeNode(inputValue: string, treeNode: any) {
 
 // 【对齐旧tr FaAppSetting.vue: addItem - 添加配置项】
 function addItem(listName: keyof FormData, index: number) {
-  console.log('点击添加按钮:', listName, 'index:', index);
 
   idCounter.value++;
   const newItem: any = {
@@ -320,14 +317,11 @@ function addItem(listName: keyof FormData, index: number) {
     formData[listName].splice(index + 1, 0, newItem);
   }
 
-  console.log('添加完成:', listName, '新长度:', formData[listName].length);
 }
 
 // 【对齐旧tr FaAppSetting.vue: removeItem - 删除配置项】
 function removeItem(listName: keyof FormData, index: number) {
-  console.log('点击删除按钮:', listName, 'index:', index);
   formData[listName].splice(index, 1);
-  console.log('删除后:', listName, '新长度:', formData[listName].length);
   window.$message?.success('删除成功');
 }
 

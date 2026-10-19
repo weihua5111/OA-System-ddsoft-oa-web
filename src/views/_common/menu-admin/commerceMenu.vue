@@ -147,7 +147,6 @@ function checkMenuClick(e: MenuItem) {
  */
 async function handleClick(item: MenuItem) {
   // 根据urlType处理不同的打开方式
-  console.log('菜单点击:', item);
 
   if (item.href) {
     if (item.urlOpen === 'newPage' || item.urlOpen === 'newPage') {

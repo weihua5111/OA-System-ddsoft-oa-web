@@ -144,22 +144,24 @@ const announcements = ref([
 ]);
 
 const handleCategoryClick = (category: any) => {
-  console.log('点击分类:', category.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const handleServiceClick = (service: any) => {
-  console.log('点击服务:', service.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const handleTopicClick = (topic: any) => {
-  console.log('点击专题:', topic.title);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const handleAnnouncementClick = (item: any) => {
-  console.log('点击公告:', item.title);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
-const showAllServices = () => console.log('查看全部服务');
+const showAllServices = () => {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+};
 </script>
 
 <template>

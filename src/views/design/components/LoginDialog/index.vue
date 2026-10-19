@@ -98,7 +98,6 @@ const loadRememberedLogin = () => {
     if (remembered && remembered.username) {
       ruleForm.username = remembered.username;
       rememberLogin.value = true;
-      console.log('[LoginDialog] 加载记住的用户名', remembered.username);
     } else {
       // 20260310-陈伟华-开发环境下设置默认账号密码（与旧tr项目保持一致）
       loadDefaultLoginInfo();
@@ -122,7 +121,6 @@ const loadDefaultLoginInfo = () => {
     // 20260310-陈伟华-设置为与RuoYi-Vue-Plus-5.X后台相同的默认帐号密码
     ruleForm.username = 'admin';
     ruleForm.password = 'admin123';
-    console.log('[LoginDialog] 开发环境，设置默认账号密码');
   }
 };
 
@@ -136,7 +134,6 @@ const saveLoginInfo = () => {
       savedAt: Date.now()
     };
     localStorage.set(REMEMBER_LOGIN_KEY, loginInfo);
-    console.log('[LoginDialog] 保存用户名:', ruleForm.username);
   }
 };
 
@@ -145,7 +142,6 @@ const saveLoginInfo = () => {
  */
 const clearRememberedLogin = () => {
   localStorage.remove(REMEMBER_LOGIN_KEY);
-  console.log('[LoginDialog] 清除记住的登录信息');
 };
 
 /**
@@ -174,7 +170,6 @@ const tryDefaultAutoLogin = async () => {
       return false;
     }
 
-    console.log('[LoginDialog] 尝试使用默认账号密码自动登录');
 
     // 20260326-陈伟华-改用 RuoYi-Vue-Plus-5.X 的默认帐号密码
     const loginData = {
@@ -209,7 +204,6 @@ const tryDefaultAutoLogin = async () => {
       localStorage.set('sso_user_info', JSON.stringify(authStore.userInfo));
       localStorage.set('sso_last_verify', Date.now().toString());
 
-      console.log('[LoginDialog] 默认账号自动登录成功:', userName);
       emit('login-success');
       return true;
     }
@@ -276,14 +270,12 @@ const handleLogin = async () => {
       setSessionToken(token);
       username.value = userName;
 
-      console.log('[LoginDialog] 登录成功，保存token:', token, '用户名:', userName);
 
       // 20260310-陈伟华-同步设置userStore的用户信息
       const userStore = useUserStore();
       userStore.username = userName;
       userStore.loginStatus = true;
       userStore.token = token;
-      console.log('[LoginDialog] 已同步用户信息到userStore');
 
       // 20260321-Claude-SSO超时不影响已成功的登录，同步状态
       authStore.isLoggedIn = true;

@@ -125,7 +125,6 @@ const updateRadius = () => {
   );
   const r = radiusEnabled.value ? maxRadius : 0;
 
-  console.log('[圆角设置] 更新圆角:', r, '类型:', type);
 
   if (type === 'rect') {
     // Rect 类型使用 rx/ry

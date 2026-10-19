@@ -2303,7 +2303,7 @@ function formOpen(type: number) {
 }
 
 function addDocument() {
-  console.log('[FormManagementPanel] 添加文档', customFormType.value, customDocumentType.value);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 /**
@@ -2901,7 +2901,6 @@ function showDataBase(index: number, record: FormFieldItem, dataGroup: string) {
 }
 
 function showPocssModal(index: number, record: FormFieldItem, dataGroup: string) {
-  console.log('[FormManagementPanel] 显示Excel配置', index, dataGroup);
 
   if (processSetExcelModal.value) {
     // 获取步骤列表
@@ -2969,7 +2968,6 @@ function showConfigModal(index: number, record: FormFieldItem) {
 }
 
 function showAttachStorageTag(index: number, record: FormFieldItem, dataGroup: string) {
-  console.log('[FormManagementPanel] 显示附件存储标签', index, dataGroup);
 
   if (setUploadFileStorageModal.value) {
     // 获取当前步骤的表单列表信息
@@ -3272,7 +3270,7 @@ function getFieldDataStorageExcelName(
  * @param values 弹窗回传：行下标 + 表达式串
  */
 function handleLinkExpressionOk(values: { index: number; linkExpression: string }) {
-  console.log('[FormManagementPanel] 表达式配置:', values);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
   // TODO: 将表达式设置到对应的字段（待确认挂载字段后再实现）
 }
 

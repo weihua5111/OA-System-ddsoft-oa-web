@@ -91,47 +91,42 @@ function openPositionSelector() {
 
 function handleUserConfirm(users: UserItem[]) {
   selectedUsers.value = users;
-  console.log('选中的用户:', users);
 }
 
 function handleUserCancel() {
-  console.log('用户选择器取消');
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function handleFormConfirm(form: FormItem) {
   selectedForm.value = form;
-  console.log('选中的表单:', form);
 }
 
 function handleFormCancel() {
-  console.log('表单选择器取消');
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function handleRoleConfirm(role: RoleItem) {
   selectedRole.value = role;
-  console.log('选中的角色:', role);
 }
 
 function handleRoleCancel() {
-  console.log('角色选择器取消');
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function handleDeptConfirm(dept: DeptItem) {
   selectedDept.value = dept;
-  console.log('选中的部门:', dept);
 }
 
 function handleDeptCancel() {
-  console.log('部门选择器取消');
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function handlePositionConfirm(position: PositionItem) {
   selectedPosition.value = position;
-  console.log('选中的岗位:', position);
 }
 
 function handlePositionCancel() {
-  console.log('岗位选择器取消');
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 // ==================== 辅助方法 ====================

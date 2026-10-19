@@ -140,7 +140,6 @@ function openImagePreview(src: string) {
 function handleLogoUpload(options: { file: File; fileList: UploadFileInfo[] }, index: number, type: 'home' | 'app') {
   const { file } = options;
   // TODO: 调用文件上传接口
-  console.log('上传Logo:', file.name, 'index:', index, 'type:', type);
 }
 
 // 删除Logo

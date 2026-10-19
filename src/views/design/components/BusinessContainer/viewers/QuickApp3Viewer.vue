@@ -56,7 +56,7 @@ const appList = ref<AppItem[]>([
 ]);
 
 const handleClick = (app: AppItem) => {
-  console.log('打开应用:', app.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const removeApp = (index: number) => {

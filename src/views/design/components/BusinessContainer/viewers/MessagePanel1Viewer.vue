@@ -131,12 +131,11 @@ const currentMessages = computed(() => {
 });
 
 const handleTabChange = (tab: string) => {
-  console.log('切换Tab:', tab);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const handleClick = (msg: Message) => {
   msg.isRead = true;
-  console.log('点击消息:', msg.title);
 };
 </script>
 

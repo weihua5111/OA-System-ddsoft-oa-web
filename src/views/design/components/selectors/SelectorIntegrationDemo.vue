@@ -82,7 +82,6 @@ export default {
         // 适配字段名：原组件可能使用 photo
         photo: user.photo || user.headIcon
       }));
-      console.log('用户选择结果（适配后）:', this.selectedUsers);
     },
 
     handleFormConfirm(form) {
@@ -93,7 +92,6 @@ export default {
         code: form.code,
         version: form.version
       };
-      console.log('表单选择结果:', this.selectedForm);
     },
 
     handleRoleConfirm(role) {
@@ -103,7 +101,6 @@ export default {
         name: role.name,
         code: role.code
       };
-      console.log('角色选择结果:', this.selectedRole);
     },
 
     handleDeptConfirm(dept) {
@@ -115,7 +112,6 @@ export default {
         title: dept.name,
         name: dept.name
       };
-      console.log('部门选择结果:', this.selectedDept);
     },
 
     handlePositionConfirm(position) {
@@ -124,13 +120,12 @@ export default {
         value: position.value,
         label: position.label
       };
-      console.log('岗位选择结果:', this.selectedPosition);
     },
 
     // ========== 取消回调 ==========
 
     handleCancel(type) {
-      console.log(`${type} 选择器已取消`);
+      // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
     },
 
     // ========== 辅助方法 ==========

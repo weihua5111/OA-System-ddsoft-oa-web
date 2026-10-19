@@ -364,7 +364,6 @@ onMounted(async () => {
 
   try {
     const detail = await fetchMarketAppDetail(1);
-    console.log('App detail:', detail);
   } catch (error) {
     console.error('Failed to fetch app detail:', error);
   }

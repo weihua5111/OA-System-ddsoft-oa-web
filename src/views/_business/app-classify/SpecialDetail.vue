@@ -282,17 +282,17 @@ function handleGoToRead() {
 
 // 菜单选择
 function handleSelectMenu(menu: any) {
-  console.log('select menu:', menu);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 // Tab切换
 function handleSelectTab(tab: string) {
-  console.log('select tab:', tab);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 // 搜索
 function handleSearch(keyword: string) {
-  console.log('search:', keyword);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 onMounted(() => {

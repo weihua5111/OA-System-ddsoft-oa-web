@@ -794,7 +794,6 @@ export class ImageFilterOptimizer {
     this.offscreenCanvas = null;
     this.offscreenCtx = null;
 
-    console.log('[ImageFilterOptimizer] 资源已清理');
   }
 }
 

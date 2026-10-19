@@ -378,7 +378,6 @@ async function _builtinGetStepForms(
         };
       });
     if (forms2.length) {
-      console.log('[UserCfg][0.55] 使用 formManagementConfigs[', stepId, '] 表单数=', forms2.length);
       return forms2;
     }
   }

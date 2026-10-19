@@ -207,7 +207,7 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
       window.open(url, newWindow === false ? '_self' : '_blank', 'noopener,noreferrer');
     },
     toast(message) {
-      console.info('[studio-toast]', message);
+      // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
     },
     async fetchData(action) {
       await runFetchData(action);

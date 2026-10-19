@@ -71,7 +71,6 @@ function formatDate(dateStr: string): string {
 function handleNewsClick(item: NewsItem) {
   emit('newsClick', item);
   // 默认实现：可跳转到新闻详情
-  console.log('news click:', item);
 }
 
 // 获取新闻列表

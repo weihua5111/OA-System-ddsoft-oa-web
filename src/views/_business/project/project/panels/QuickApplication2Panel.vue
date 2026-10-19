@@ -153,7 +153,6 @@ function search() {
 async function getAppDetails(id: string | number) {
   message.info('正在打开应用...');
   // TODO: 调用实际API获取应用详情并打开
-  console.log('打开应用:', id);
 }
 
 /**

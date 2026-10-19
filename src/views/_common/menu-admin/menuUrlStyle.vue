@@ -132,7 +132,6 @@ async function loadMenuData() {
  * 处理菜单点击
  */
 function handleMenuClick(data: any) {
-  console.log('菜单点击:', data);
   // 实际应该打开链接
   if (data.href) {
     window.open(data.href, data.urlOpen === 'newPage' ? '_blank' : '_self');

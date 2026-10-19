@@ -144,7 +144,6 @@ export class BatchRenderManager extends Disposable {
     // 20260321-徐志雄：设置 Fabric Canvas 事件监听
     this.setupEventListeners();
 
-    console.log('[BatchRenderManager] 批量渲染管理器初始化完成');
   }
 
   /**
@@ -444,6 +443,5 @@ export class BatchRenderManager extends Disposable {
     this.renderCallbacks.clear();
     this.renderTasks = [];
 
-    console.log('[BatchRenderManager] 资源已清理');
   }
 }

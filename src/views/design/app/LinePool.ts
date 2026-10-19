@@ -116,7 +116,6 @@ export class LinePool extends Disposable {
     // 20260321-徐志雄：预分配对象
     this.preallocate(preallocated);
 
-    console.log(`[LinePool] 对象池初始化完成，预分配 ${preallocated} 个 Path2D 对象`);
   }
 
   /**
@@ -432,7 +431,6 @@ export class LinePool extends Disposable {
       poolGrowthCount: 0
     };
 
-    console.log('[LinePool] 对象池已销毁');
   }
 }
 

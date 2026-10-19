@@ -904,7 +904,6 @@ function updateConfig() {
 watch(
   () => props.routerConfig,
   newConfig => {
-    console.log('[ProcessRouterPanel] routerConfig updated:', newConfig);
     // 2026-10-16 审计 N10：本监听器此前只处理 processRouterInitConfig，从不回填 autoApproval，
     // 导致"自动审批"开关/机器人名称/图标能设能存，重新打开却是默认关闭；
     // 而 updateConfig() 每次都把 autoApproval 一并下发，于是编辑任意一条路由条件
@@ -1005,7 +1004,6 @@ watch(
 watch(
   () => props.steps,
   newSteps => {
-    console.log('[ProcessRouterPanel] steps updated:', newSteps?.length);
     if (newSteps && newSteps.length > 0) {
       nextStepOptions.value = newSteps;
     }
@@ -1017,7 +1015,6 @@ watch(
 watch(
   () => props.publicAttStepList,
   newList => {
-    console.log('[ProcessRouterPanel] publicAttStepList updated:', newList?.length);
     if (newList && newList.length > 0) {
       nextStepOptions.value = newList;
     }

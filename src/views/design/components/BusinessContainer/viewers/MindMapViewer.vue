@@ -30,16 +30,16 @@ const {
 }>();
 
 const handleBuiltinMore = () => {
-  console.log('思维导图更多按钮点击');
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 const handleAddLeft = () => {
-  console.log('添加左侧节点');
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 const handleAddRight = () => {
-  console.log('添加右侧节点');
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 const handleEditRoot = () => {
-  console.log('编辑中心主题');
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 // ==================== 布局参数 ====================

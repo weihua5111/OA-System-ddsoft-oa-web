@@ -128,7 +128,6 @@ export class SelectionOptimizer {
     this.canvas = canvas;
     this.setupEventListeners();
 
-    console.log('[SelectionOptimizer] 选择优化器初始化完成');
   }
 
   /**
@@ -227,7 +226,6 @@ export class SelectionOptimizer {
 
     if (this.debug) {
       const elapsed = performance.now() - startTime;
-      console.log(`[SelectionOptimizer] 选择变化处理耗时: ${elapsed.toFixed(2)}ms`);
     }
   }
 
@@ -404,7 +402,6 @@ export class SelectionOptimizer {
 
     if (this.debug) {
       const elapsed = performance.now() - startTime;
-      console.log(`[SelectionOptimizer] 批量移动耗时: ${elapsed.toFixed(2)}ms`);
     }
   }
 
@@ -625,7 +622,6 @@ export class SelectionOptimizer {
     this.callbacks = [];
     this.lastActiveObjects = [];
 
-    console.log('[SelectionOptimizer] 资源已清理');
   }
 }
 

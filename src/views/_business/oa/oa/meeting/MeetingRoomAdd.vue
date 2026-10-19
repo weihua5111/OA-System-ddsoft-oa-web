@@ -298,8 +298,8 @@ function handleCancel() {
   if (!isEdit.value) {
     // 新增模式下删除已上传的文件
     deletedFileUrls.value.forEach(url => {
+      // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
       // TODO: 调用文件删除API
-      console.log('Delete file:', url);
     });
   }
   modalShow.value = false;

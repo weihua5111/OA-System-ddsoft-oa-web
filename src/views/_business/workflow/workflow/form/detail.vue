@@ -952,7 +952,6 @@ async function loadProfile() {
 
   // 20260722-防重复：如果已有请求正在进行中，直接返回
   if (profileLoadingLock) {
-    console.debug('[Detail] loadProfile: 请求已存在，跳过此次调用');
     return;
   }
   profileLoadingLock = true;
@@ -1061,8 +1060,6 @@ async function loadProfile() {
         if (targetIdx < 0) {
           console.warn('[Detail] loadProfile: 未找到 process 状态的步骤，使用第一个步骤兜底');
           targetIdx = 0;
-        } else {
-          console.info('[Detail] loadProfile: 选中 status=process 的步骤，索引=', targetIdx);
         }
       }
 
@@ -1560,7 +1557,6 @@ function resolveFormKeyForBiz(): {
     currentStepId: currentStepId || undefined,
     shareStepId: shareStepId || undefined
   };
-  console.info('[resolveFormKeyForBiz] ✅ 解析结果:', result);
   return result;
 }
 
@@ -1573,9 +1569,7 @@ function onDiagLoad(payload: { req: Record<string, any>; res: Record<string, any
 
   // 统一出口：一条汇总日志，方便 Console 里按 `[wf-diag]` 一次性过滤；
   // 401 的判定结论已由 FormBody 写进 trace.steps，这里不再重复判读逻辑。
-  console.info('[wf-diag] 加载请求', payload.req);
-  console.info('[wf-diag] 加载响应', payload.res);
-  if (payload.trace) console.info('[wf-diag] 加载过程', payload.trace);
+
 }
 
 async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } = {}) {
@@ -1694,7 +1688,6 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           isDraft: true,
           fieldCount: Object.keys(finalFormData || {}).length
         };
-        console.info('[wf-diag] 暂存请求', diagSaveReq.value);
         const saveBizRes = await fetchSaveFormData({
           instId: instanceId.value,
           procId: (profile.value as any)?.definitionId || '',
@@ -1738,7 +1731,6 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           isDraft: saveBizRes?.isDraft,
           responseKeys: saveBizRes ? Object.keys(saveBizRes).join(',') : 'null'
         };
-        console.info('[wf-diag] 暂存响应', diagSaveRes.value);
         // ⚠ 后端响应扁平化后 success 字段语义：
         //   - HTTP 200 + data.success = true  → 物理表写入成功
         //   - HTTP 200 + data.success = false → 业务失败（errMsg 在 data.error）
@@ -1804,8 +1796,6 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
         // 附件失败不阻断，但报错
         throw new Error(`公共附件暂存失败: ${e?.message || '未知错误'}`);
       }
-    } else {
-      console.info('[savedraft] 公共附件无数据，跳过保存');
     }
 
     // 第3项：意见（有填写意见/审批结果才保存）
@@ -1835,8 +1825,6 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
         console.error('[savedraft] ❌ 意见保存异常:', e);
         throw new Error(`意见暂存失败: ${e?.message || '未知错误'}`);
       }
-    } else {
-      console.info('[savedraft] 意见无数据，跳过保存');
     }
 
     // 第4项：相关数据兜底同步（add/delete 已即时保存；这里再次同步以保证任何"批量改动"也能落库）
@@ -1865,8 +1853,6 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
       });
       if (saveRes.code !== 200 && saveRes.code !== 0 && saveRes.code !== undefined) {
         console.warn('[savedraft] ⚠ 草稿表保存失败（表单/附件/意见已保存，可忽略）:', saveRes);
-      } else {
-        console.info('[savedraft] ✅ 草稿表保存完成');
       }
     } catch (e: any) {
       console.warn('[savedraft] ⚠ 草稿表保存异常（表单/附件/意见已保存，可忽略）:', e);
@@ -2042,7 +2028,6 @@ async function submitstp(isRuleJump: boolean) {
     // 20260802-修复：request 实际返回 {data:[...]}; 用 Array.isArray(res?.data) 兜底
     const rawArr = Array.isArray(res) ? res : Array.isArray((res as any)?.data) ? (res as any).data : [];
     const nextSteps: any[] = rawArr;
-    console.log('[submitstp] nextSteps 数量:', nextSteps.length, '数据:', JSON.stringify(nextSteps));
 
     // 3. 判断是否需要打开步骤选择器
     // 20260731-重构：严格以 noDialog 为准，同时要求下一步已知（nextSteps.length === 1）。

@@ -102,7 +102,6 @@ export class AlignmentWorkerManager extends Disposable {
       this.worker.onerror = this.handleError.bind(this);
 
       this.supported = true;
-      console.log('[AlignmentWorkerManager] Web Worker 已初始化');
     } catch (error) {
       console.error('[AlignmentWorkerManager] Worker 初始化失败', error);
       this.supported = false;
@@ -283,6 +282,5 @@ export class AlignmentWorkerManager extends Disposable {
   public dispose(): void {
     super.dispose();
     this.terminate();
-    console.log('[AlignmentWorkerManager] 资源已清理');
   }
 }

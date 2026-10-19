@@ -203,7 +203,6 @@ function setWorkNameExpression(val: string) {
  * 注意：每次切换步骤都会重置 formList/formFieldList，避免旧数据残留
  */
 async function selectStep() {
-  console.log('[SetNumber.selectStep] stepVal=', stepVal.value);
   // 重置表单和字段选择 - 避免旧步骤数据残留
   formList.value = [];
   formFieldList.value = [];
@@ -243,7 +242,6 @@ async function selectStep() {
 
   // 标准化为 { label, value, fields: [...] } 格式（详见 normalizeFormList）
   const normalized = normalizeFormList(formListData);
-  console.log('[SetNumber.selectStep] formList length=', normalized.length);
 
   for (const form of normalized) {
     formList.value.push({ label: form.label, value: form.value });

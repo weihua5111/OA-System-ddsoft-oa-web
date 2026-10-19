@@ -81,11 +81,11 @@ const searchResults = computed(() => {
 });
 
 const handleContactClick = (contact: any) => {
-  console.log('查看联系人:', contact.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const handleGroupClick = (group: any) => {
-  console.log('查看群组:', group.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 </script>
 

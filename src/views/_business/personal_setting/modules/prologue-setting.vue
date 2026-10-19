@@ -225,7 +225,7 @@ function addPrologue() {
  * @param index 当前索引
  */
 function changeHelper(e: any, index: number) {
-  console.log(e, index);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 /**

@@ -176,7 +176,7 @@ const handleSpeedChange = (key: number) => {
 };
 
 const handleChapterExpand = (keys: string[]) => {
-  console.log('展开的章节:', keys);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const formatTime = (seconds: number) => {

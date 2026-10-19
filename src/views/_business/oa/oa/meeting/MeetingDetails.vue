@@ -647,7 +647,7 @@ function handleDelete() {
  * 打开用户信息卡片
  */
 function handleShowUserInfo(userId: string) {
-  console.log('Show user info:', userId);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 // ==================== 监听器 ====================

@@ -63,7 +63,7 @@ const selectDate = (date: string) => {
 };
 
 const toggleMeal = (meal: string) => {
-  console.log('切换餐次:', meal);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const selectLunchPackage = (pkgId: number) => {
@@ -91,19 +91,19 @@ const canSubmit = computed(() => {
   return (lunchEnabled.value && selectedLunchPkg.value) || (dinnerEnabled.value && selectedDinnerPkg.value);
 });
 
-const showHistory = () => console.log('查看历史记录');
-const submitOrder = () => console.log('提交订单');
+const showHistory = () => {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+};
+const submitOrder = () => {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+};
 
 // 20260429-更多按钮点击处理
 const handleBuiltinMore = () => {
   if (builtinMore?.url) {
     if (builtinMore?.openMode === 'newWindow') {
       window.open(builtinMore.url, '_blank');
-    } else {
-      console.log('跳转至:', builtinMore.url);
     }
-  } else {
-    console.log('更多按钮点击');
   }
 };
 </script>

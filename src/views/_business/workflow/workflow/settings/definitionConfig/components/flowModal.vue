@@ -236,7 +236,6 @@ const handleCancel = () => {
 };
 
 const handleConfirm = () => {
-  console.log('flowModal handleConfirm, selectedFlows:', selectedFlows.value);
   emit('confirm', [...selectedFlows.value]);
   resetState();
 };
@@ -252,7 +251,6 @@ const resetState = () => {
 
 // Expose show method
 const show = () => {
-  console.log('FlowModal show 方法被调用');
   dialogVisible.value = true;
   fetchCategories();
   fetchFlows();

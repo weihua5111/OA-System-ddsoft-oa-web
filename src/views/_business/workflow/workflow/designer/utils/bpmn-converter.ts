@@ -308,8 +308,6 @@ export function bpmnXmlToFlowableJson(bpmnXml: string): string {
     // 转换子元素
     flowableJson.childShapes = convertBpmnElements(processElement, xmlDoc);
 
-    console.log('=== 生成的 Flowable JSON ===');
-    console.log('childShapes 数量:', flowableJson.childShapes.length);
 
     return JSON.stringify(flowableJson);
   } catch (error) {

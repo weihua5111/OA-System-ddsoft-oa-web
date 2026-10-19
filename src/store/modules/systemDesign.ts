@@ -392,7 +392,7 @@ interface PersistConfig {
 const IM_DEBUG = import.meta.env.DEV && localStorage.getItem('imDebug') === '1';
 
 function imLog(...args: any[]) {
-  if (IM_DEBUG) console.log(...args);
+
 }
 
 function imError(...args: any[]) {
@@ -1285,7 +1285,6 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       }
 
       if (IM_DEBUG) {
-        console.log('[IM Store] 匹配到的会话数量:', matchCount);
         if (matchCount === 0) {
           console.warn('[IM Store] 警告: 没有匹配到任何会话！请检查 userId 格式和会话列表');
         }

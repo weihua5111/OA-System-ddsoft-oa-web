@@ -16,7 +16,7 @@ import { showImMessagePopup } from '@/views/_business/im/im/utils/im-notificatio
 const IM_INGEST_DEBUG = import.meta.env.DEV && localStorage.getItem('imWsDebug') === '1';
 
 function ingestLog(...args: any[]) {
-  if (IM_INGEST_DEBUG) console.log(...args);
+
 }
 
 function ingestWarn(...args: any[]) {

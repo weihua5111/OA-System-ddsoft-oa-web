@@ -119,11 +119,11 @@ function getMemberColor(member: any) {
 }
 
 function viewGroup(group: any) {
-  console.log('查看小组:', group.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function inviteMember(group: any) {
-  console.log('邀请成员到:', group.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function leaveGroup(group: any) {
@@ -158,11 +158,7 @@ const handleBuiltinMore = () => {
   if (builtinMore?.url) {
     if (builtinMore?.openMode === 'newWindow') {
       window.open(builtinMore.url, '_blank');
-    } else {
-      console.log('跳转至:', builtinMore.url);
     }
-  } else {
-    console.log('更多按钮点击');
   }
 };
 

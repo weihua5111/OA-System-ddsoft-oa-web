@@ -154,19 +154,19 @@ const currentMessages = computed(() => {
 });
 
 const handleTabChange = (tab: string) => {
-  console.log('切换Tab:', tab);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const handleSelect = (checked: boolean) => {
-  console.log('选择状态:', checked);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const handleView = (msg: Message) => {
-  console.log('查看消息:', msg.title);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const handleDelete = (msg: Message) => {
-  console.log('删除消息:', msg.id);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const handleAllRead = () => {
@@ -174,7 +174,7 @@ const handleAllRead = () => {
 };
 
 const handlePageChange = (page: number) => {
-  console.log('翻页:', page);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 </script>
 

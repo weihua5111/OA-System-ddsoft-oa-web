@@ -62,7 +62,7 @@ let lastRole: 'leader' | 'follower' | null = null;
 const IM_LEADER_DEBUG = import.meta.env.DEV && localStorage.getItem('imLeaderDebug') === '1';
 
 function leaderLog(...args: any[]) {
-  if (IM_LEADER_DEBUG) console.log('[IM Leader]', ...args);
+
 }
 
 /** 关键页/调试：强制本 Tab 自建实时连接（即使为 Follower） */

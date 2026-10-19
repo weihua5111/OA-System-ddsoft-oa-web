@@ -109,7 +109,6 @@ async function initBpmn() {
   }
 
   try {
-    console.log('开始初始化 BPMN Modeler...');
 
     // 20260822-性能优化：按需加载 bpmn-js 内核与小地图（模块系统自带缓存）
     const { BpmnModeler, minimapModule } = await loadBpmnModules();
@@ -144,7 +143,6 @@ async function initBpmn() {
       }
     });
 
-    console.log('BPMN Modeler 实例创建成功');
 
     // 监听事件
     setupEventListeners();
@@ -155,7 +153,6 @@ async function initBpmn() {
     // 通知父组件
     emit('ready', bpmnModeler);
 
-    console.log('BPMN Modeler 初始化完成');
   } catch (error) {
     console.error('BPMN Modeler 初始化失败:', error);
     emit('error', error as Error);
@@ -285,7 +282,6 @@ async function importXml(xml: string): Promise<void> {
     const canvas = bpmnModeler.get('canvas');
     canvas.zoom('fit-viewport');
     zoomLevel.value = Math.round(canvas.zoom() * 100);
-    console.log('XML 导入成功', result);
   } catch (error) {
     console.error('XML 导入失败:', error);
     throw error;

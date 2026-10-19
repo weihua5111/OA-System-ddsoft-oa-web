@@ -67,7 +67,7 @@ const quickServices = [
 ];
 
 const handleServiceClick = (service: any) => {
-  console.log('点击服务:', service.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 // 考勤打卡
@@ -85,11 +85,9 @@ const handleClock = () => {
   if (!isClockIn.value) {
     clockRecords.value.checkIn = time;
     isClockIn.value = true;
-    console.log('上班打卡成功:', time);
   } else {
     clockRecords.value.checkOut = time;
     isClockIn.value = false;
-    console.log('下班打卡成功:', time);
   }
 };
 
@@ -127,7 +125,7 @@ const completeTodo = (id: number) => {
 };
 
 const handleTodoClick = (todo: any) => {
-  console.log('点击待办:', todo.title);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 // 公告通知
@@ -277,7 +275,7 @@ const serviceCategories = ref([
 ]);
 
 const handleServiceItem = (item: any) => {
-  console.log('点击服务项:', item.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 // 人力资源
@@ -291,7 +289,7 @@ const hrItems = ref([
 ]);
 
 const handleHrItem = (item: any) => {
-  console.log('点击人力资源项:', item.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 // 通知公告
@@ -355,7 +353,7 @@ const knowledgeDocs = ref([
 ]);
 
 const openDoc = (doc: any) => {
-  console.log('打开文档:', doc.title);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 onMounted(() => {

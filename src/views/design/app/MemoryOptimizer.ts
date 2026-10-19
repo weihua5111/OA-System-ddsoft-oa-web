@@ -128,7 +128,6 @@ export class MemoryOptimizer {
     // 20260321-陈伟华-设置对象添加/移除监听
     this.setupEventListeners();
 
-    console.log('[MemoryOptimizer] 内存优化器初始化完成');
   }
 
   /**
@@ -609,7 +608,6 @@ export class MemoryOptimizer {
     // 20260321-陈伟华-清空引用计数
     this.referenceCount.clear();
 
-    console.log('[MemoryOptimizer] 资源已清理');
   }
 }
 

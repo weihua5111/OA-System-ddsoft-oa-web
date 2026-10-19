@@ -130,17 +130,14 @@ function initEditor() {
     }
   })
     .then((editor: any) => {
-      console.log('20260112-陈伟华-CKEditor创建成功');
       editorInstance.value = editor;
 
       const toolbarContainer = toolbarRef.value;
       if (toolbarContainer) {
         if (editor.ui.view.menuBarView && editor.ui.view.menuBarView.element) {
-          console.log('20260112-陈伟华-挂载菜单栏');
           toolbarContainer.appendChild(editor.ui.view.menuBarView.element);
         }
         if (editor.ui.view.toolbar && editor.ui.view.toolbar.element) {
-          console.log('20260112-陈伟华-挂载工具栏');
           toolbarContainer.appendChild(editor.ui.view.toolbar.element);
         }
       }

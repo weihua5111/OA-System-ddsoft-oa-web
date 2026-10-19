@@ -44,7 +44,6 @@ function init(stepListData: StepItem[], flowNodeData: Record<string, any>, data:
   stepList.value = stepListData;
   allFlowNodeData.value = flowNodeData;
   list.value = data;
-  console.log(allFlowNodeData.value);
   visible.value = true;
 }
 
@@ -57,7 +56,6 @@ function filterOption(input: string, option: { label: string }) {
 
 // 选择步骤后填表单 / 默认字段
 function changeStep(stepId: string, index: number) {
-  console.log(stepId, 'stepId');
   const step = allFlowNodeData.value[stepId];
   const row = list.value[index];
   if (!row) return;

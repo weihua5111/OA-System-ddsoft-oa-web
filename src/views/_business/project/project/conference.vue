@@ -53,7 +53,6 @@ function handleTabChange(key: string) {
 /** 日期选择 */
 function onDateSelect(date: Date) {
   selectedDate.value = date;
-  console.log('选择日期:', date.toLocaleDateString(getLocale()));
 }
 
 /** 事件点击 */

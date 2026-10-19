@@ -234,7 +234,6 @@ function editRowOperation(dynamicData: any[]) {
 }
 
 function getFormulaResults(formula: any[], _data: any) {
-  console.log(formula, _data, 'formula');
   for (let i = 1; i < formula.length; i += 2) {
     if (['*', '/'].includes(formula[i].value)) {
       const num1 = getFormulaNum(_data, formula[i - 1]);

@@ -69,7 +69,6 @@ const message = useMessage();
  * @param rec 当前编辑项数据
  */
 function showModal(rec: any) {
-  console.log(rec, 'recccccccccccccc');
 
   // 加载富文本内容
   wordContent.value = rec.wordContent || '';
@@ -386,7 +385,6 @@ function getFlow() {
  */
 function selectFlow(data: Array<{ name: string }>) {
   flowList.value = data;
-  console.log(data, 'data');
 }
 
 /**
@@ -411,7 +409,6 @@ function getMenu() {
  */
 function selectMenu(data: Array<{ name: string }>) {
   menuList.value = data;
-  console.log(data);
 }
 
 /**
@@ -487,7 +484,6 @@ watch(
   newVal => {
     if (newVal && props.currentItem) {
       // 打印日志用于调试
-      console.log(props.currentItem, 'recccccccccccccc');
 
       // 加载富文本内容
       wordContent.value = props.currentItem.wordContent || '';

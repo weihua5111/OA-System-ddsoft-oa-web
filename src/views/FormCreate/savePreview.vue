@@ -411,7 +411,6 @@ export default {
     },
     printFontSize: {
       handler(val) {
-        console.log(val, 'printFontSize');
         const className = document.getElementsByClassName('el-form')[0].style;
         const inputName = document.getElementsByClassName('el-input--small');
         const radioName = document.getElementsByClassName('el-radio__label');
@@ -1248,7 +1247,6 @@ export default {
                 const currentValue = String(value);
                 if (this.triggeredSelectorValues[selectorKey] === currentValue) {
                   // 该字段值已经触发过查询，跳
-                  console.log('[relationFieldAutoAssign] 跳过重复触发，字', key, '', currentValue);
                   continue;
                 }
 
@@ -1370,7 +1368,6 @@ export default {
               if (currentValue !== undefined && currentValue !== null && currentValue !== '') {
                 const selectorKey = `${selectorId}_${fieldKey}`;
                 this.triggeredSelectorValues[selectorKey] = String(currentValue);
-                console.log('[initTriggeredSelectorValues] 记录初始值，字段:', fieldKey, '', currentValue);
               }
             }
           }
@@ -1778,7 +1775,6 @@ export default {
                 // 添加点击事件
                 appendEl.onclick = e => {
                   e.stopPropagation();
-                  console.log('Append icon clicked for', columnJsonObj.prop);
                   this.handleColumnClick(this.widgetModels[columnJsonObj.prop], columnJsonObj, readOnly);
                 };
               }
@@ -1964,7 +1960,6 @@ export default {
     },
     // 处理点击事件
     handleColumnClick(value, column, readOnly) {
-      console.log('handleColumnClick called', { value, column: column?.type, prop: column?.prop, readOnly });
       if (!column) return;
       const type = { cProp: column.prop };
 
@@ -1989,7 +1984,6 @@ export default {
       }
 
       if (column.type == 'userSelector' && !readOnly && !column.disabled) {
-        console.log('Opening userSelector', { userLimitNum: column.multiple ? 0 : 1, selectData: column.selectData });
         this.userLimitNum = column.multiple ? 0 : 1;
         this.$refs.userSelector.show(column.selectData, type);
       }
@@ -2056,7 +2050,6 @@ export default {
 
             if (compareValue == condition[i].conditionValue) {
               const controlFields = condition[i].controlFields;
-              console.log(value, condition[i].conditionValue, 'condition[i].conditionValue', controlFields);
 
               controlFields.forEach(f => {
                 const field = this.getColumnByProp(f.key);
@@ -3485,9 +3478,6 @@ export default {
       const resultJson = new Object();
 
       // 20260112-Kiro-记录保存表单数据的入口日
-      console.log('[saveFormJson] ========== 开始保存表单数==========');
-      console.log('[saveFormJson] flowId:', flowId, ', flowInstId:', flowInstId);
-      console.log('[saveFormJson] 原始_data:', JSON.stringify(_data));
 
       if (flowInstId != null) {
         const jon = new Object();
@@ -3501,18 +3491,14 @@ export default {
         // 20260112-Kiro-传递字段权限信息，用于后端空值覆盖保护时判断字段是否只读
         if (this.curStepFormFields) {
           jon.fieldAttriMap = this.curStepFormFields;
-          console.log('[saveFormJson] 字段权限信息(fieldAttriMap):', JSON.stringify(this.curStepFormFields));
         }
 
         // 20260112-Kiro-详细记录dataJson中的每个字段，特别关注子表单数据
-        console.log('[saveFormJson] 组装后的dataJson:');
         for (const key in jon.dataJson) {
           const value = jon.dataJson[key];
           if (Array.isArray(value)) {
             // 子表单数
-            console.log(`[saveFormJson] 子表单字段[${key}]: 行数=${value.length}`);
             value.forEach((row, index) => {
-              console.log(`[saveFormJson] 子表单[${key}] 行号[${index}]`, JSON.stringify(row));
               // 20260112-Kiro-检查是否有undefined或空
               for (const rowKey in row) {
                 if (row[rowKey] === undefined) {
@@ -3528,7 +3514,6 @@ export default {
             if (typeof value === 'string' && value.length > 200) {
               logValue = `${value.substring(0, 200)}...(截断)`;
             }
-            console.log(`[saveFormJson] 普通字段[${key}]:`, logValue);
             // 20260112-Kiro-检查undefined
             if (value === undefined) {
               console.warn(`[saveFormJson] ⚠️ 警告: 字段[${key}]值为undefined!`);
@@ -3577,7 +3562,6 @@ export default {
         console.error('[saveFormJson] 错误: flowInstId为空');
       }
 
-      console.log('[saveFormJson] ========== 表单数据保存完成 ==========');
       return resultJson;
     },
     //= ==============分组样式开==========
@@ -3871,7 +3855,6 @@ export default {
         params.relationFieldIds = relationFieldIds;
         for (const i in relationFieldIds) {
           const relationProp = relationFieldIds[i];
-          console.log(relationProp, 'relationProp');
           const arr = [];
           arr.push(params);
 
@@ -3931,7 +3914,6 @@ export default {
                                 dyDataObj.$cellEdit = true;
                                 dyDataObj.$index = i;
                                 dyDataObj[columnJson.prop] = firstDataList[i];
-                                console.log(dyDataObj[columnJson.prop], ' dyDataObj[columnJson.prop]');
 
                                 // 把其余子表单组件补齐
                                 const columnJsonArr = formCommon.getFormColumnList(this.widgetForm);
@@ -3962,7 +3944,6 @@ export default {
                             dataObj.$cellEdit = true;
                             dataObj.$index = i;
                             dataObj[columnJson.prop] = firstDataList[i];
-                            console.log(dataObj[columnJson.prop], ' dataObj[columnJson.prop] ');
                             dataArr.push(dataObj);
                           }
                           this.widgetModels[dynamicProp] = dataArr;

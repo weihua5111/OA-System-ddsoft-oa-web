@@ -86,7 +86,6 @@ async function loadData() {
       total.value = tableData.value.length;
     }
 
-    console.log(`[AvueConfigList] 数据加载成功: ${tableData.value.length} 条, total=${total.value}`);
   } catch (e: any) {
     clearTimeout(timeoutId);
     clearTimeout(safetyTimer);
@@ -206,7 +205,6 @@ const columns: DataTableColumns<AvueConfigRecord> = [
 // ===================== 生命周期 =====================
 // 首次挂载时加载数据
 onMounted(() => {
-  console.log('[AvueConfigList] onMounted 触发');
   loadData();
 });
 
@@ -214,7 +212,6 @@ onMounted(() => {
 // global-content/index.vue 用 <KeepAlive :include="cacheRoutes"> 包裹路由组件，
 // 组件被缓存后切换回来不会触发 onMounted，只会触发 onActivated
 onActivated(() => {
-  console.log('[AvueConfigList] onActivated 触发，重新加载数据');
   isLoadingLocked = false; // 重置并发锁
   loadData();
 });

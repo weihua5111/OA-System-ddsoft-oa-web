@@ -81,7 +81,7 @@ function handleRegionClick(region: LayoutRegion) {
 
 // 添加组件到区域
 function addComponentToRegion(region: LayoutRegion) {
-  console.log('Add component to region:', region.key);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
   // 可以打开组件选择器
 }
 

@@ -205,19 +205,19 @@ const filteredContacts = computed(() => {
 const totalContacts = computed(() => filteredContacts.value.length);
 
 const handleDeptClick = (data: any) => {
-  console.log('选择部门:', data.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const handleContactClick = (contact: any) => {
-  console.log('查看联系人详情:', contact.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const sendMessage = (contact: any) => {
-  console.log('发送消息给:', contact.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const callPhone = (contact: any) => {
-  console.log('拨打电话给:', contact.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 // 20260429-更多按钮点击处理
@@ -225,11 +225,7 @@ const handleBuiltinMore = () => {
   if (builtinMore?.url) {
     if (builtinMore?.openMode === 'newWindow') {
       window.open(builtinMore.url, '_blank');
-    } else {
-      console.log('跳转至:', builtinMore.url);
     }
-  } else {
-    console.log('更多按钮点击');
   }
 };
 </script>

@@ -57,7 +57,6 @@ export function initDesignAuditFromEnv() {
   if (typeof window !== 'undefined') {
     (window as any).__downloadDesignAudit__ = downloadDesignAudit;
     (window as any).__dumpDesignAudit__ = () => buffer.slice();
-    console.info('[designAudit] 仅记录 WorkSpaceDrawType 丢失 → logs/workspace-loss.log');
   }
 }
 

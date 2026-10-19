@@ -120,7 +120,6 @@ export class LayerManager {
     // 20260321-陈伟华-设置事件监听
     this.setupEventListeners();
 
-    console.log('[LayerManager] 分层架构初始化完成');
   }
 
   /**
@@ -569,6 +568,5 @@ export class LayerManager {
     this.contexts.clear();
     this.dirtyRegions = [];
 
-    console.log('[LayerManager] 资源已清理');
   }
 }

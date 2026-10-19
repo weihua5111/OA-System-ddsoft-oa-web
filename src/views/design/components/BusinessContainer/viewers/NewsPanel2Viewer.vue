@@ -84,11 +84,11 @@ const formatViews = (views: number) => {
 };
 
 const handleClick = (news: HotNews) => {
-  console.log('查看新闻:', news.title);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const handleTagClick = (tag: HotTag) => {
-  console.log('点击标签:', tag.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 </script>
 

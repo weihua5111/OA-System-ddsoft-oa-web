@@ -376,7 +376,7 @@ function confirm(data: any) {
 }
 
 function submit() {
-  console.log(flowkbSet.value, 'flowkbSet');
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function changeStyle() {
@@ -718,7 +718,7 @@ function selectRole(data: any) {
 }
 
 function changeCombination(e: any) {
-  console.log(e);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
 function setFunConfig(index: number, type: string) {

@@ -66,7 +66,6 @@ export default {
       this.$forceUpdate();
     },
     handleChange(controlFields) {
-      console.log(controlFields, 'controlFields');
       this.$emit('changeCondition', controlFields);
     }
   }

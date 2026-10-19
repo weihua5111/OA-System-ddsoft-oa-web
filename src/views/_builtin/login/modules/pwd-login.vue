@@ -201,7 +201,6 @@ async function handleSubmit() {
         },
         'local'
       );
-      console.log('[SSO] 原生登录已同步到 SSO 统一存储');
     }
   } catch (error: any) {
     // 20260511-陈伟华-验证码相关错误（498/499）自动刷新验证码

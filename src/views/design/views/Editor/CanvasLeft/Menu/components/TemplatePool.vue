@@ -38,7 +38,6 @@ const loadMyTemplates = async () => {
         preview: item.preview || '',
         createDate: item.createDate
       }));
-      console.log('[TemplatePool] 加载我的模板成功，共', myTemplates.value.length, '个');
     } else {
       myTemplates.value = [];
     }
@@ -61,7 +60,6 @@ const loadCollectedTemplates = async () => {
         preview: item.preview || '',
         createDate: item.createDate
       }));
-      console.log('[TemplatePool] 加载收藏模板成功，共', collectedTemplates.value.length, '个');
     } else {
       collectedTemplates.value = [];
     }

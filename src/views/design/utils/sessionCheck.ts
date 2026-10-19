@@ -35,7 +35,6 @@ export function checkSession(): Promise<boolean> {
   // 20260129-陈伟华-修复：检查是否已登录，如果未登录则不调用接口
   const authStore = useAuthStore();
   if (!authStore.token) {
-    console.log('[sessionCheck] 未登录，跳过会话检查');
     return Promise.resolve(false);
   }
 
@@ -53,7 +52,6 @@ export function checkSession(): Promise<boolean> {
 
       if (response.code === '0') {
         // 会话有效
-        console.log('[sessionCheck] 会话有效');
         return true;
       } else if (response.code === '110105') {
         // 会话被踢出

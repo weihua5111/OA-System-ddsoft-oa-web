@@ -75,9 +75,7 @@ const filterOption = (pattern: string, option: any) => {
 };
 
 const changeStep = (stepId: any, index: number) => {
-  console.log(stepId, 'stepId', index);
   const flowNodeData = props.allFlowNodeData[stepId];
-  console.log(flowNodeData, 'flowNodeData');
   if (flowNodeData == undefined) {
     return;
   }
@@ -192,7 +190,6 @@ const changeFlowModel = (index: number) => {
 const setFlowModal = (value: any[]) => {
   if (value.length > 0) {
     const flowData = value[0];
-    console.log(flowData, '============');
     props.splicingSet[selectIndex.value].processId = flowData.id;
     props.splicingSet[selectIndex.value].processName = flowData.name;
     setProcessFormStep('', selectIndex.value);
@@ -236,10 +233,8 @@ const getStepList = async (modelid: string, index: number) => {
 
 const getProcessFormList = (value: any, index: number) => {
   const step = props.splicingSet[index].stepSet[value];
-  console.log(step, 'step');
   if (step && step.stepSet) {
     const formArr = JSON.parse(step.stepSet).form.formList;
-    console.log(formArr, 'formArr');
     if (formArr != undefined && formArr != null) {
       const formList = [];
       const formFieldList = [];
@@ -332,7 +327,6 @@ const setUser = (index: number, type: string) => {
 };
 
 const userSelectorFun = (data: any[]) => {
-  console.log(data);
   if (data.length > 0) {
     if (selectType.value == 'effective') {
       props.splicingSet[selectIndex.value].dataName = data[0].name;
@@ -372,7 +366,6 @@ const setRole = (index: number, type: string) => {
 };
 
 const selectRole = (data: any[]) => {
-  console.log(data);
   if (data.length > 0) {
     if (selectType.value == 'effective') {
       props.splicingSet[selectIndex.value].dataName = data[0].roleName;
@@ -385,7 +378,7 @@ const selectRole = (data: any[]) => {
 };
 
 const handleRole = (e: any) => {
-  console.log(e);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 </script>
 

@@ -185,7 +185,6 @@ export class SaveOptimizer extends Disposable {
     // 20260321-徐志雄：设置在线/离线监听
     this.setupOnlineListener();
 
-    console.log('[SaveOptimizer] 保存优化器初始化完成');
   }
 
   /**
@@ -272,7 +271,6 @@ export class SaveOptimizer extends Disposable {
    */
   public enable(): void {
     this.enabled = true;
-    console.log('[SaveOptimizer] 保存优化已启用');
   }
 
   /**
@@ -280,7 +278,6 @@ export class SaveOptimizer extends Disposable {
    */
   public disable(): void {
     this.enabled = false;
-    console.log('[SaveOptimizer] 保存优化已禁用');
   }
 
   /**
@@ -731,7 +728,6 @@ export class SaveOptimizer extends Disposable {
     this.pageCache.clear();
     this.elementIdCache.clear();
 
-    console.log('[SaveOptimizer] 资源已清理');
   }
 }
 

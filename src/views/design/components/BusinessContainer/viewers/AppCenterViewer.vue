@@ -45,7 +45,7 @@ const quickAccess = [
 ];
 
 const handleAccess = (item: any) => {
-  console.log('点击快捷入口:', item.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 // 待办事项
@@ -85,7 +85,7 @@ const recentApps = ref([
 ]);
 
 const openApp = (app: any) => {
-  console.log('打开应用:', app.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 // 应用分类
@@ -171,7 +171,7 @@ const filteredMessages = computed(() => {
 });
 
 const markAsRead = (id: number) => {
-  console.log('标记已读:', id);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 // 系统消息弹窗

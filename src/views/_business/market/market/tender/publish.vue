@@ -222,12 +222,11 @@ const handleBack = () => {
 
 // 上传变更
 const handleUploadChange = (options: { file: UploadFile }) => {
-  console.log('Upload change:', options);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 // 上传移除
 const handleUploadRemove = (options: { file: UploadFile }) => {
-  console.log('Upload remove:', options);
   return true;
 };
 

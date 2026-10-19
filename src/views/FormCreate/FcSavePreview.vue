@@ -27,7 +27,6 @@ onMounted(async () => {
   const formId = route.query.formId;
   const version = route.query.version;
 
-  console.log('预览表单:', { formId, version });
 
   if (formId) {
     // TODO: 从API加载表单配置
@@ -36,7 +35,6 @@ onMounted(async () => {
 });
 
 const handleSubmit = () => {
-  console.log('提交:', formData);
   ElMessage.success('提交成功');
 };
 

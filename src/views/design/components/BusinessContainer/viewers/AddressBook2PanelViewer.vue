@@ -89,12 +89,18 @@ const scrollToLetter = (letter: string) => {
 };
 
 const handleContactClick = (contact: any) => {
-  console.log('查看联系人:', contact.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
-const showGroupChat = () => console.log('发起群聊');
-const showAddFriend = () => console.log('添加联系人');
-const showScan = () => console.log('扫一扫');
+const showGroupChat = () => {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+};
+const showAddFriend = () => {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+};
+const showScan = () => {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+};
 </script>
 
 <template>

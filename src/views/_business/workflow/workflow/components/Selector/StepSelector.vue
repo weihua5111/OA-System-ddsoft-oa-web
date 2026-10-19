@@ -1599,7 +1599,6 @@ function handleConfirm() {
 
   // 20260731-新增：noDialog 免选步骤 - 直接跳过人员选择
   if (stepConfig.noDialog) {
-    console.log('[StepSelector] noDialog 免选步骤模式，直接提交');
     emitConfirm();
     return;
   }

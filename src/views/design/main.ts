@@ -35,7 +35,6 @@ async function start() {
   app.use(SvgIcon);
   // 20260328-阚宇桐-组件中所有 store 调用已欢到 onMounted，不再依赖加载顺序
   app.use(Component);
-  console.log('[main] Component 模块内容:', Component);
   app.use(Directive);
 
   // 20260106-阚宇桐-注册路由守卫，检查SSO登录状态

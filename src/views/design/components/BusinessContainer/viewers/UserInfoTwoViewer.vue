@@ -85,7 +85,7 @@ onUnmounted(() => {
 });
 
 const handleClick = (item: QuickItem) => {
-  console.log('点击:', item.label);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 </script>
 

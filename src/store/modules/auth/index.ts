@@ -109,7 +109,6 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
 
       // 收到新的登出时间戳即视为其他 Tab/应用已登出
       if (e.newValue) {
-        console.log('[SSO] 检测到其他应用/其他 Tab 登出，清除本应用状态');
         // 异步执行，不阻塞当前操作
         handleForceLogout();
       }
@@ -529,12 +528,10 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
 
     if (!finalLocale && user.locale) {
       finalLocale = user.locale as App.I18n.LangType;
-      console.log('[authStore] 同步语言从后端:', user.locale);
     }
 
     if (!finalLocale) {
       finalLocale = 'zh-CN';
-      console.log('[authStore] 使用默认语言: zh-CN');
     }
 
     // 20260617-修复：不再无条件写 localStg.set('lang', ...)
@@ -564,7 +561,6 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
           // 同时应用到已初始化的 themeStore（解决登录后 store 已用默认值初始化的问题）
           // themeStore 已在函数顶部导入，此处直接复用
           themeStore.loadThemeSettings?.(parsed);
-          console.log('[authStore] 主题设置已从后端同步并应用到 store');
         } else {
           console.warn('[authStore] 后端 themeSettings 格式非法，忽略:', parsed);
         }
@@ -627,7 +623,6 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     localStg.set('userSettingsLastSave', { sig, time: now });
     try {
       await fetchUpdateUserSettings(payload);
-      console.log('[authStore] 用户设置已保存到后端');
     } catch (e: any) {
       // 网络错误静默记录，不弹窗打扰用户（历史防重报错也在此被吞掉，现后端已去防重）
       console.error('[authStore] 保存用户设置到后端失败:', e);

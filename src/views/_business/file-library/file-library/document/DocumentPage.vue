@@ -1060,8 +1060,8 @@ async function handleSearch(keyword: string) {
 
 // 编辑在线文档
 function handleUpdateUeditor(file: FileItem) {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
   // TODO: 实现编辑在线文档功能
-  console.log('编辑在线文档:', file);
 }
 
 // Excel筛选规则

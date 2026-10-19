@@ -860,7 +860,6 @@ function getFlow() {
 function selectFlow(data: SelectedFlow[]) {
   flowList.value = data;
   // 【对齐j前端chatReply.vue第600-601行】打印流程数据
-  console.log(data, 'data');
 }
 
 /**
@@ -886,7 +885,6 @@ function getMenu() {
 function selectMenu(data: SelectedMenu[]) {
   menuList.value = data;
   // 【对齐j前端chatReply.vue第612-613行】打印菜单数据
-  console.log(data);
 }
 
 /**
@@ -926,7 +924,6 @@ function removeArticle(index: number) {
  * @param e - 变化的值
  */
 function changePattern(e: number) {
-  console.log(e);
   // 【对齐j前端chatReply.vue第630行】添加强制更新调用以刷新UI
   // Vue3中使用响应式变量触发更新
   formData.pattern = e;

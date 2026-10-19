@@ -49,20 +49,20 @@ function handleMenuClick(key: PlusMenuType) {
 
 /** 专家项点击 */
 function handleExpertClick(expert: ExpertItem) {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
   // TODO: 选择专家
-  console.log('选择专家：', expert.name);
 }
 
 /** 技能项点击 */
 function handleSkillClick(skill: SkillItem) {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
   // TODO: 选择技能
-  console.log('选择技能：', skill.name);
 }
 
 /** 连接器"连接"按钮点击 */
 function handleConnectorConnect(conn: ConnectorItem) {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
   // TODO: 连接第三方服务
-  console.log('连接：', conn.name);
 }
 
 /** 返回主菜单 */

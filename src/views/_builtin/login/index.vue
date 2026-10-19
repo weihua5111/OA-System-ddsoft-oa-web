@@ -281,7 +281,6 @@ function handleSsoRedirect() {
   const callback = `${window.location.origin}${window.location.pathname}${window.location.search}`;
   const appId = import.meta.env.VITE_APP_ID || '';
   const target = `${ssoBase.replace(/\/$/, '')}/login?redirect=${encodeURIComponent(callback)}&appId=${encodeURIComponent(appId)}`;
-  console.log('[SSO] 未检测到本域 token，跳转统一登录:', target);
   window.location.replace(target);
 }
 
@@ -305,7 +304,6 @@ async function handleSsoLoginCallback(token: string, userStr: string | null, bac
       expires_in: 7200
     };
     await authStore.loginByTokenWithUserInfo(loginToken, user, backend || undefined);
-    console.log('[SSO] 登录成功，已写入双地存储，backend:', backend);
 
     // 20260430-修复：恢复原始 redirect 参数（从 SSO 跳转前保存）
     const originalRedirect = sessionStorage.getItem('__sso_original_redirect');
@@ -358,7 +356,6 @@ onMounted(async () => {
   if (token) {
     if (!eulaAgreed.value) {
       pendingSsoLogin.value = { token, userStr, backend };
-      console.log('[SSO] 已收到 SSO 回调，等待同意 EULA 后完成登录');
       window.history.replaceState({}, document.title, window.location.pathname);
       return;
     }
@@ -395,7 +392,6 @@ onMounted(async () => {
     // 20260824-新增：未同意 EULA 前不自动跳转 SSO，先让用户看到并勾选协议
     if (!eulaAgreed.value) {
       ssoRedirectPending.value = true;
-      console.log('[SSO] 尚未同意 EULA，等待勾选后再跳转统一登录');
       return;
     }
     handleSsoRedirect();

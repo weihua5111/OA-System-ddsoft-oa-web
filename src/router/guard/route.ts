@@ -268,7 +268,6 @@ function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
     authStore.userInfo.roles = Array.isArray(user.roles) ? user.roles : [];
     authStore.userInfo.permissions = Array.isArray(user.perms) ? user.perms : [];
 
-    console.log(`[SSO] 从 URL 参数恢复登录成功，backend: ${backend}, user: ${user.username}`);
     return true;
   } catch (e) {
     console.error('[SSO] 从 URL 解析 SSO 登录数据失败:', e);

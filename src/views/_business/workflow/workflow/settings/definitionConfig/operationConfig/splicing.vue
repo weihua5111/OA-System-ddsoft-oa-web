@@ -430,14 +430,9 @@ const changeFlowModel = (index: number) => {
  * 【对齐旧tr: setFlowModal方法】
  */
 const setFlowModal = (value: any[]) => {
-  console.log('=== setFlowModal 被调用 ===');
-  console.log('value:', value);
 
   if (value && value.length > 0) {
     const flowData = value[0];
-    console.log('选择的流程数据:', flowData);
-    console.log('modelid 字段:', flowData.modelid);
-    console.log('id 字段:', flowData.id);
 
     localSplicingSet.value[selectIndex.value].processId = flowData.id;
     localSplicingSet.value[selectIndex.value].processName = flowData.name;
@@ -448,10 +443,7 @@ const setFlowModal = (value: any[]) => {
 
     // 使用modelid加载业务步骤
     const modelId = flowData.modelid || flowData.id;
-    console.log('准备调用 getStepList, modelId:', modelId);
     getStepList(modelId, selectIndex.value);
-  } else {
-    console.log('setFlowModal: value 为空');
   }
 };
 
@@ -480,22 +472,15 @@ const setStepModal = (value: any[]) => {
  */
 const getStepList = async (modelid: string, index: number) => {
   if (!modelid) {
-    console.log('getStepList: modelid为空，跳过');
     return;
   }
 
-  console.log('=== getStepList 开始 ===');
-  console.log('modelid:', modelid, 'index:', index);
 
   try {
-    console.log('正在调用 getModelStepsTo API...');
     const res = await getModelStepsTo(modelid);
-    console.log('API 返回结果:', JSON.stringify(res, null, 2));
 
     if (res.success && res.code === 0 && res.data) {
       const steps = res.data.steps || [];
-      console.log('原始步骤列表长度:', steps.length);
-      console.log('原始步骤列表:', steps);
 
       if (steps.length > 0) {
         // 将步骤数据转换为 n-select 可用的 options 格式
@@ -505,10 +490,8 @@ const getStepList = async (modelid: string, index: number) => {
           ...step // 保留原始数据
         }));
 
-        console.log('转换后的步骤选项:', stepOptions);
 
         localSplicingSet.value[index].stepOneList = stepOptions;
-        console.log('已赋值 stepOneList，当前值:', localSplicingSet.value[index].stepOneList);
 
         const stepSet: Record<string, any> = {};
         for (const item of res.data.stepSets || []) {
@@ -516,7 +499,6 @@ const getStepList = async (modelid: string, index: number) => {
         }
         localSplicingSet.value[index].stepSet = stepSet;
       } else {
-        console.log('步骤列表为空，清空数据');
         setProcessFormStep('', index);
         setProcessFormForm('', index);
         setProcessFormField('', index);
@@ -526,7 +508,6 @@ const getStepList = async (modelid: string, index: number) => {
         localSplicingSet.value[index].formFieldOneList = [];
       }
     } else {
-      console.log('getStepList: 数据格式不正确', res);
       localSplicingSet.value[index].stepOneList = [];
     }
   } catch (error) {
@@ -678,7 +659,6 @@ const setUser = (index: number, type: string) => {
  * 【对齐旧tr: userSelectorFun方法】
  */
 const userSelectorFun = (data: any[]) => {
-  console.log(data);
   if (data && data.length > 0) {
     if (selectType.value == 'effective') {
       localSplicingSet.value[selectIndex.value].dataName = data[0].name || data[0].nickName;
@@ -735,7 +715,6 @@ const setRole = (index: number, type: string) => {
  * 【对齐旧tr: selectRole方法】
  */
 const selectRole = (data: any[]) => {
-  console.log(data);
   if (data && data.length > 0) {
     if (selectType.value == 'effective') {
       localSplicingSet.value[selectIndex.value].dataName = data[0].roleName || data[0].name;
@@ -752,7 +731,7 @@ const selectRole = (data: any[]) => {
  * 【对齐旧tr: handleRole方法】
  */
 const handleRole = (e: any) => {
-  console.log(e);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 </script>
 

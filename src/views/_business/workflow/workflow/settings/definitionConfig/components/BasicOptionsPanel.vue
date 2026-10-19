@@ -480,12 +480,6 @@ watch(
   (val, oldVal) => {
     if (!dbgOn()) return;
     console.groupCollapsed('[__stepSync] BasicOptionsPanel: props.basicOptions CHANGED');
-    console.log('NEW basicOptions:', JSON.parse(JSON.stringify(val || {})));
-    console.log('OLD basicOptions:', JSON.parse(JSON.stringify(oldVal || {})));
-    console.log('NEW showQuick/showAgree:', val?.showQuick, '/', val?.showAgree);
-    console.log('OLD showQuick/showAgree:', oldVal?.showQuick, '/', oldVal?.showAgree);
-    console.log('Object.is same?', Object.is(val, oldVal));
-    console.log('keys NEW:', val ? Object.keys(val) : []);
     console.groupEnd();
   },
   { deep: true }

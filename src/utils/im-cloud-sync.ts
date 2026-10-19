@@ -119,7 +119,6 @@ class ImCloudSyncService {
       await this.createStores();
       // 清理过期消息
       await this.cleanExpiredMessages();
-      console.log('[CloudSync] Initialized successfully');
       return true;
     } catch (error) {
       console.error('[CloudSync] Initialize failed:', error);
@@ -522,7 +521,6 @@ class ImCloudSyncService {
       this.sync();
     }, syncInterval);
 
-    console.log(`[CloudSync] Auto sync started with interval: ${syncInterval}ms`);
   }
 
   /**
@@ -532,7 +530,6 @@ class ImCloudSyncService {
     if (this.syncTimer) {
       clearInterval(this.syncTimer);
       this.syncTimer = null;
-      console.log('[CloudSync] Auto sync stopped');
     }
   }
 

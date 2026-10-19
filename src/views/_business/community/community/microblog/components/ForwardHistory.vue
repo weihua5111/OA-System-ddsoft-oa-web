@@ -67,8 +67,8 @@ async function loadData() {
 
 // 跳转到用户主页
 function goToUserPage(name: string) {
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
   // 实际实现时根据用户ID跳转
-  console.log('跳转到用户主页:', name);
 }
 
 // 格式化时间

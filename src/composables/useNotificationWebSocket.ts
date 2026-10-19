@@ -219,7 +219,6 @@ export function useNotificationWebSocket(options: UseNotificationWebSocketOption
     }
 
     reconnectAttempts++;
-    console.log(`[NotificationWS] Reconnecting... Attempt ${reconnectAttempts}`);
 
     setTimeout(() => {
       connect();

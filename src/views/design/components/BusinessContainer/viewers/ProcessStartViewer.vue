@@ -30,11 +30,7 @@ const handleBuiltinMore = () => {
   if (builtinMore?.url) {
     if (builtinMore?.openMode === 'newWindow') {
       window.open(builtinMore.url, '_blank');
-    } else {
-      console.log('跳转至:', builtinMore.url);
     }
-  } else {
-    console.log('更多按钮点击');
   }
 };
 
@@ -142,15 +138,15 @@ const filteredProcessList = computed(() => {
 });
 
 const handleNodeClick = (data: any) => {
-  console.log('点击节点:', data.label);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const handleClick = (process: ProcessItem) => {
-  console.log('点击流程:', process.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const handleStart = (process: ProcessItem) => {
-  console.log('发起流程:', process.name);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 const handleFavorite = (process: ProcessItem) => {

@@ -136,7 +136,7 @@ function generatePreviewLink() {
 
 // 加载数据
 onMounted(() => {
-  console.log('URL样式配置加载:', props.menuId, props.style);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 });
 </script>
 

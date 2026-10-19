@@ -225,7 +225,6 @@ async function loadData() {
 
 /** 查看详情 */
 function handleView(row: Resume) {
-  console.log('查看简历详情:', row);
   message.info('查看简历详情功能开发中');
 }
 

@@ -18,7 +18,7 @@ const validKeywords = computed(() => {
 });
 
 const handleSearch = () => {
-  console.log('Search triggered:', searchValue.value);
+  // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 };
 
 // 20260109-关键字标签内联样式，确保预览和编辑一致

@@ -69,7 +69,6 @@ export function saveLoginData(token: string, user: SSOUser, loginType: 'sso' | '
   localStorage.setItem(SSO_KEYS.LOGIN_APP, import.meta.env.VITE_APP_ID || 'ruoyi-plus-soybean');
   localStorage.setItem(SSO_KEYS.BACKEND, backend || 'srjeeping');
 
-  console.log(`[SSO] 登录数据已保存 (${loginType}, ${backend || 'srjeeping'}):`, { user: user.username });
 }
 
 /**
@@ -82,7 +81,6 @@ export function clearLoginData(): void {
   localStorage.removeItem(SSO_KEYS.LOGIN_APP);
   localStorage.removeItem(SSO_KEYS.BACKEND);
 
-  console.log('[SSO] 登录数据已清除');
 }
 
 /**

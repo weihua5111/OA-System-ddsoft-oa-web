@@ -163,11 +163,6 @@ export function monitorPageLoad() {
 
     if (perfData && import.meta.env.DEV) {
       console.group('[页面加载性能]');
-      console.log(`DNS查询: ${perfData.domainLookupEnd - perfData.domainLookupStart}ms`);
-      console.log(`TCP连接: ${perfData.connectEnd - perfData.connectStart}ms`);
-      console.log(`请求响应: ${perfData.responseEnd - perfData.requestStart}ms`);
-      console.log(`DOM解析: ${perfData.domCompleteEventEnd - perfData.domInteractive}ms`);
-      console.log(`页面加载: ${perfData.loadEventEnd - perfData.fetchStart}ms`);
       console.groupEnd();
     }
   });

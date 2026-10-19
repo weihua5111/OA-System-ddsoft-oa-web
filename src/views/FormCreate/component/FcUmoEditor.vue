@@ -215,8 +215,8 @@ const editorOptions = computed(() => {
       }
     };
     fileConfig.onFileDelete = (_id: string, url: string) => {
+      // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
       // 20260629-陈伟华-删除文件时通知后端回收 OSS（目前 Umo 暂未暴露此回调，先留空）
-      console.debug('[FcUmoEditor] 文件删除 URL:', url);
     };
   }
 
@@ -280,8 +280,8 @@ const editorOptions = computed(() => {
     // 20260629-陈伟华-扩展点四：导出时显示进度条
     onSave: props.enableExportPdfProgress
       ? async (content: any, page: any, document: any) => {
+        // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
           // 导出是异步流程，这里只是记录，不做实际保存（实际保存由外层 form-create 处理）
-          console.debug('[FcUmoEditor] onSave 触发，内容长度:', content.html?.length);
         }
       : undefined
   };
