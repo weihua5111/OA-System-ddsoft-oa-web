@@ -5,7 +5,7 @@ import { Disposable } from '@/views/design/utils/lifecycle';
 import { WorkSpaceDrawType } from '@/views/design/configs/canvas';
 import { dragSnapCoordinator } from '@/views/design/app/dragSnapCoordinator';
 import type { ResizeEdge } from '@/views/design/app/dragSnapCoordinator';
-import { dragDebugLog, dragDebugWarn } from '@/views/design/app/dragDebug';
+import { dragDebugWarn } from '@/views/design/app/dragDebug';
 import { isSnapEligibleObject } from '@/views/design/app/getSnapCandidates';
 import { buildEqualDistanceSet, countRoundedDistances } from '@/views/design/app/equalDistance';
 import { SnapSpatialIndex } from '@/views/design/app/snapSpatialIndex';
@@ -982,8 +982,6 @@ export class FabricSpacing extends Disposable {
 
       if (crossed) {
         dragDebugWarn('[SCALE-GUARD] block mid-edge cross (no negative)', { corner, start });
-      } else {
-        dragDebugLog('[SCALE-GUARD] mid-edge 3-side lock OK', { corner });
       }
       return;
     }
@@ -1058,8 +1056,6 @@ export class FabricSpacing extends Disposable {
         want: { left, top, right, bottom },
         final: { left: final.left, top: final.top, right: finalRight, bottom: finalBottom }
       });
-    } else {
-      dragDebugLog('[SCALE-GUARD] corner opposite lock OK', { corner, crossed });
     }
   }
 
@@ -1151,13 +1147,6 @@ export class FabricSpacing extends Disposable {
       bottom: rect.top + (rect.height ?? 0)
     };
     dragSnapCoordinator.setScalingLock(true);
-    dragDebugLog('[SCALE-GUARD] before:transform capture', {
-      corner,
-      id: target.id,
-      start: this._dragStartInfo,
-      left: target.left,
-      top: target.top
-    });
   }
 
   /** 2026-09-14 chenweihua：按下时预记 AABB（before:transform 会覆盖为更准的值） */
@@ -1174,7 +1163,6 @@ export class FabricSpacing extends Disposable {
       top: rect.top,
       bottom: rect.top + (rect.height ?? 0)
     };
-    dragDebugLog('[SCALE-GUARD] mouse:down preload start', this._dragStartInfo);
   }
 
   /** 缩放时独有缓存（不重复清空），用于同步边缘吸附 */
@@ -1406,7 +1394,6 @@ export class FabricSpacing extends Disposable {
     this._dragStartInfo = null;
     this._scaleCorner = null;
     dragSnapCoordinator.setScalingLock(false);
-    dragDebugLog('[SCALE-GUARD] object:modified unlock');
 
     // 对象修改后（释放鼠标或键盘移动后）
     const isMouseMove = this.lastMoveEvent && this.lastMoveEvent.target === e.target;
@@ -1435,7 +1422,6 @@ export class FabricSpacing extends Disposable {
     this._dragStartInfo = null;
     this._scaleCorner = null;
     dragSnapCoordinator.setScalingLock(false);
-    dragDebugLog('[SCALE-GUARD] mouse:up unlock');
     // 鼠标释放后延迟清除
     this.delayedClear();
   }

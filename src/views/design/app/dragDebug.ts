@@ -1,9 +1,12 @@
 /**
  * 2026-09-14 chenweihua：拖拽/缩放热路径调试开关。
- * 正式体验务必 false：DevTools 开着时 console.log 会明显掉帧。
+ * 正式体验务必 false：DevTools 开着时热路径打日志会明显掉帧。
  *
  * 2026-09-17 chenweihua：Phase0 吸附帧耗时探针（默认关）。
- * 打开 DESIGN_SNAP_PERF 后，coordinator 每帧 jobs+flush 耗时入样，满 180 帧打 P50/P95。
+ * 打开 DESIGN_SNAP_PERF 后，coordinator 每帧 jobs+flush 耗时入样，满 180 帧清空。
+ *
+ * 20261019-chenweihua：随控制台降噪移除 dragDebugLog（内部仅 console.log）及探针的
+ * P50/P95 输出，dragDebugWarn（console.warn）保留，告警类日志不受降噪影响。
  *
  * 2026-09-17 chenweihua：选中/移动/释放的间距、同距色块、等高/等宽标注永不降级。
  * isSnapDegradeActive 恒 false；仅保留帧耗时采样供 SNAP_PERF 探针。
@@ -19,10 +22,6 @@ export const DESIGN_SNAP_PERF = false;
  * @deprecated 辅助层永不降级；保留常量恒 false。
  */
 export const DESIGN_SNAP_DEGRADE = false;
-
-export function dragDebugLog(...args: unknown[]) {
-  if (DESIGN_DRAG_DEBUG) console.log(...args);
-}
 
 export function dragDebugWarn(...args: unknown[]) {
   if (DESIGN_DRAG_DEBUG) console.warn(...args);
@@ -54,14 +53,9 @@ export function snapPerfRecordFrame(ms: number) {
   snapPerfSamples.push(ms);
   if (snapPerfSamples.length < SNAP_PERF_BATCH) return;
 
-  const sorted = snapPerfSamples.slice().sort((a, b) => a - b);
+  // 20261019-chenweihua-原 P50/P95 的 console.log 已随降噪移除，排序结果随之无消费方，
+  // 此处只保留原有的「满批即清空」行为，不再计算中位数分位
   snapPerfSamples.length = 0;
-  const p50 = sorted[Math.floor(sorted.length * 0.5)] ?? 0;
-  const p95 = sorted[Math.floor(sorted.length * 0.95)] ?? 0;
-  // eslint-disable-next-line no-console -- Phase0 探针唯一出口
-  console.info(
-    `[SNAP-PERF] n=${sorted.length} P50=${p50.toFixed(2)}ms P95=${p95.toFixed(2)}ms max=${sorted[sorted.length - 1]?.toFixed(2)}ms`
-  );
 }
 
 /** 2026-09-17 chenweihua：清空未满批的样本 */

@@ -10,13 +10,7 @@
  * 落库/历史：只在 object:modified（见 useCanvas.initEvent）。
  */
 import type { Object as FabricObject } from 'fabric';
-import {
-  DESIGN_SNAP_PERF,
-  dragDebugLog,
-  dragDebugWarn,
-  noteSnapFrameMs,
-  snapPerfRecordFrame
-} from '@/views/design/app/dragDebug';
+import { DESIGN_SNAP_PERF, dragDebugWarn, noteSnapFrameMs, snapPerfRecordFrame } from '@/views/design/app/dragDebug';
 import { clampObjectKeepInWorkspace } from '@/views/design/utils/designWorkspace';
 import {
   MAX_SOFT_DELTA,
@@ -94,7 +88,6 @@ class DragSnapCoordinator {
     this.works.clear();
     this.target = null;
     this.releasePin = null;
-    dragDebugLog('[SNAP] mode', mode);
   }
 
   getMode() {
