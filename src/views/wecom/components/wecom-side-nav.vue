@@ -249,13 +249,17 @@ function handleNavClick(key: string) {
 </template>
 
 <style scoped>
-/* ─── 容器：左侧固定窄栏，柔和渐变背景 ─── */
+/* ─── 容器：左侧固定窄栏，卡片化（上、左、下留白 + 独立圆角阴影） ─── */
 .wecom-side-nav {
   width: 72px;
   min-width: 72px;
-  height: 100vh;
+  /* 20261019-chenweihua-卡片化改造：上、左、下各留 12px 间距（与右侧 .wecom-main 的 padding 对齐），
+     高度同步减去上下间距，避免 100vh 加外边距后溢出父容器 .wecom-app。 */
+  height: calc(100vh - 24px);
+  margin: 12px 0 12px 12px;
   background-color: rgb(var(--container-bg-color));
-  border-right: 1px solid rgb(237, 239, 243);
+  /* 圆角跟随全局主题变量 --app-radius，与页面其它卡片保持一致 */
+  border-radius: var(--app-radius, 12px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -264,7 +268,8 @@ function handleNavClick(key: string) {
   user-select: none;
   position: relative;
   z-index: 10;
-  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.04);
+  /* 卡片化后改为四周柔和投影，取代原先只向右投射的侧边栏阴影 */
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
 }
 
 /* ─── 顶部 Logo（用户头像，纯圆） ─── */
@@ -358,7 +363,10 @@ function handleNavClick(key: string) {
 .nav-item.active::before {
   content: '';
   position: absolute;
-  left: -10px;
+  /* 20261019-chenweihua-侧栏卡片化后左侧新增 12px 外边距，
+     原来的 left:-10px 会让竖条溢出到卡片之外，改为紧贴卡片左内边缘
+     （导航项左右各距卡片边 8px，取 -8px 正好落在卡片内边）。 */
+  left: -8px;
   top: 50%;
   transform: translateY(-50%);
   width: 3px;
