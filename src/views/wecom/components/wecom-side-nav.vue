@@ -251,8 +251,12 @@ function handleNavClick(key: string) {
 <style scoped>
 /* ─── 容器：左侧固定窄栏，卡片化（上、左、下留白 + 独立圆角阴影） ─── */
 .wecom-side-nav {
-  width: 72px;
-  min-width: 72px;
+  /* 20261020-chenweihua-用户要求整条侧栏再窄一点：72px → 60px。
+     同步收窄 .nav-item（56→48）与 .nav-body 横向 padding（8→6），
+     保证 60 - 6*2 = 48 正好容纳导航项，不会因为容器变窄而出现横向溢出/裁切。
+     导航项内是 22px 图标 + 最长 3 个汉字的标签，48px 宽度实测不折行。 */
+  width: 60px;
+  min-width: 60px;
   /* 20261019-chenweihua-卡片化改造：上、左、下各留 12px 间距（与右侧 .wecom-main 的 padding 对齐），
      高度同步减去上下间距，避免 100vh 加外边距后溢出父容器 .wecom-app。 */
   height: calc(100vh - 24px);
@@ -323,7 +327,8 @@ function handleNavClick(key: string) {
   flex-direction: column;
   gap: 4px;
   width: 100%;
-  padding: 0 8px;
+  /* 20261020-chenweihua-随容器 72→60 收窄：左右 padding 8px → 6px，可用宽度 48px */
+  padding: 0 6px;
 }
 
 /* ─── 单个导航项 ─── */
@@ -333,7 +338,8 @@ function handleNavClick(key: string) {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 56px;
+  /* 20261020-chenweihua-56px → 48px，与 .nav-body 收窄后的可用宽度一致 */
+  width: 48px;
   height: 64px;
   border-radius: 12px;
   cursor: pointer;
@@ -456,7 +462,9 @@ function handleNavClick(key: string) {
 
 /* ─── 底部设置按钮 ─── */
 .nav-footer {
-  padding: 0 10px;
+  /* 20261020-chenweihua-侧栏 72→60px 后必须同步收窄：原 10px 横向 padding 配 44px 按钮
+     合计 64px，比容器宽 4px，会被 overflow 裁掉一角。60 - 8*2 = 44 正好放下。 */
+  padding: 0 8px;
   margin-top: auto;
   margin-bottom: 8px;
 }
