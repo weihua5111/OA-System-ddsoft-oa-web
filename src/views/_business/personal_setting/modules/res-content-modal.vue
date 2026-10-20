@@ -15,7 +15,10 @@
 import { ref, watch } from 'vue';
 import { NButton, NCard, NFormItem, NGi, NGrid, NInput, NModal, NSpace, NTag, useMessage } from 'naive-ui';
 import { fetchGetOssAccessUrl } from '@/service/api/system/personal-setting';
-import Ckeditor from '@/components/Ckeditor.vue';
+// 20261019-安全整改：CKEditor 5（GPL-2.0+ 双授权 + 两个编辑器内 XSS CVE）→ RichTextEditor（tiptap 3.32.0，MIT）
+// 报告编号：SEC-16-04（P1 GPL 授权）/ SEC-12-06（P2 粘贴型 XSS）。
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import FileSelector from '@/views/_business/file-library/file-library/selector/FileSelector.vue';
 import dataSelector from '@/views/_business/workflow/workflow/freeflow/dataSelector.vue';
 import AppSelector from '@/views/_business/workflow/workflow/components/Selector/AppSelector.vue';
@@ -23,7 +26,6 @@ import FlowSelector from '@/views/_business/workflow/workflow/components/FlowSel
 import menuSelector from '@/views/_common/menu-admin/components/menuSelector.vue';
 import ArticleSelector from './components/ArticleSelector.vue';
 
-import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = defineProps<Props>();
 
 const emit = defineEmits<Emits>();
@@ -69,7 +71,6 @@ const message = useMessage();
  * @param rec 当前编辑项数据
  */
 function showModal(rec: any) {
-
   // 加载富文本内容
   wordContent.value = rec.wordContent || '';
 
@@ -687,16 +688,9 @@ watch(
         </NFormItem>
       </NGi>
 
-      <!-- 富文本内容 - 对齐j前端使用 CKEditor -->
+      <!-- 富文本内容 - 原 CKEditor 已由 RichTextEditor（tiptap 3.32.0/MIT）替代 -->
       <NGi>
-        <Ckeditor
-          v-if="show"
-          v-model="wordContent"
-          :configs="true"
-          type="ClassicEditor"
-          placeholder="响应内容"
-          :border="true"
-        />
+        <RichTextEditor v-if="show" v-model="wordContent" placeholder="响应内容" :height="300" />
       </NGi>
     </NGrid>
 

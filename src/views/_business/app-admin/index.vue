@@ -61,7 +61,9 @@ import { uploadFile } from '@/service/api/system/personal-setting';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import FileSelector from '@/views/_business/file/file/selector/FileSelector.vue';
-import Ckeditor from '@/components/Ckeditor.vue';
+// 20261019-安全整改：CKEditor 5（GPL-2.0+ 双授权 + 两个编辑器内 XSS CVE）→ RichTextEditor（tiptap 3.32.0，MIT）
+// 报告编号：SEC-16-04（P1 GPL 授权）/ SEC-12-06（P2 粘贴型 XSS）。
+import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 
 // 20260816-陈伟华-统一附件上传：应用图标/图片/截图改用统一附件上传接口（见 docs/20260812-统一附件上传使用指南.md）
 
@@ -1837,13 +1839,7 @@ onMounted(async () => {
           <NGrid :cols="1" :x-gap="16" :y-gap="12" class="form-grid">
             <NGi>
               <NFormItem label="应用说明">
-                <Ckeditor
-                  v-model="appForm.appDescription"
-                  :configs="true"
-                  type="ClassicEditor"
-                  placeholder="应用说明"
-                  :border="true"
-                />
+                <RichTextEditor v-model="appForm.appDescription" :height="300" placeholder="应用说明" />
               </NFormItem>
             </NGi>
           </NGrid>

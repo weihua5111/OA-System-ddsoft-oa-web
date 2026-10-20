@@ -478,9 +478,32 @@ const fieldsConfig: FieldGroup[] = [
         }
       },
       {
+        // 20261019-安全整改：type 键 ckeditor 保留仅为兼容存量表单 JSON，组件已换成
+        // FcRichTextEditor（tiptap 3.32.0 / MIT）。原 FcCkeditor（CKEditor 5 Decoupled）已删除：
+        // SEC-16-04（P1 GPL 双授权）/ SEC-12-06（P2 粘贴型 XSS）。新表单请用 richTextEditor。
         type: 'ckeditor',
-        component: 'FcCkeditor',
+        component: 'FcRichTextEditor',
         label: 'ck编辑器',
+        icon: 'icon-richtext',
+        span: 24,
+        display: true,
+        showVersion: true,
+        heightMode: 'auto',
+        height: 500,
+        upload: {
+          action: '',
+          oss: '',
+          props: {},
+          ali: {},
+          qiniu: {}
+        }
+      },
+      {
+        // 20261019-安全整改：新增富文本编辑器字段类型（tiptap），替代原 ckeditor。
+        // 与 ckeditor 同组件（FcRichTextEditor），新表单一律使用本类型键。
+        type: 'richTextEditor',
+        component: 'FcRichTextEditor',
+        label: '富文本编辑器',
         icon: 'icon-richtext',
         span: 24,
         display: true,
@@ -558,7 +581,9 @@ const fieldsConfig: FieldGroup[] = [
       },
       // 20260629-陈伟华-新增：专业编辑器（Umo Editor）
       // Umo Editor 基于 Tiptap + TDesign，提供完整的 Word 风格编辑能力
-      // （导出 PDF / 插入图表 / 模板 / 协作书签 / 修订模式等），是现有 tyeditor / ckeditor / tiptap 之外的更专业选择。
+      // （导出 PDF / 插入图表 / 模板 / 协作书签 / 修订模式等），是现有 tyeditor / richTextEditor / tiptap 之外的更专业选择。
+      // 注意（20261019-安全整改）：Umo 8.1.0 钉 tiptap 2.11.5，低于 GHSA-cp6q-959q-f8rh 修复线 3.30.4，
+      // 且内嵌 echarts 5.6.0（SEC-12-07 在险版本）； SEC-12-07 的彻底关闭需另行走 pnpm overrides + 升级评估。
       // 基础配置：placeholder / height / readonly / display 等在 fieldsConfig 里直接给默认值；
       // 高级配置（禁止扩展 / CDN URL / 文件上传 / 导出进度）由用户在右侧属性面板按需开启。
       {

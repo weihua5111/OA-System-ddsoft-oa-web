@@ -9,7 +9,8 @@ import { getFormColumnList } from '../common/formCommon';
  */
 export function getColumnLabel(_column: Record<string, any>): string {
   let label = _column.label;
-  if (['elDivider', 'tyeditor', 'ckeditor'].includes(_column.type)) {
+  // 20261019-安全整改：ckeditor 已换成 richTextEditor（tiptap），两者都隐藏标签。
+  if (['elDivider', 'tyeditor', 'ckeditor', 'richTextEditor'].includes(_column.type)) {
     label = '';
   }
   return label;
@@ -20,7 +21,7 @@ export function getColumnLabel(_column: Record<string, any>): string {
  */
 export function getColumnLabelWidth(_column: Record<string, any>, labelWidth?: number): string {
   let width = `${labelWidth || 100}px`;
-  if (['elDivider', 'tyeditor', 'ckeditor'].includes(_column.type)) {
+  if (['elDivider', 'tyeditor', 'ckeditor', 'richTextEditor'].includes(_column.type)) {
     width = '0px';
   }
   return width;
@@ -103,7 +104,6 @@ export function resetControlData(
   condition: Array<any>,
   _that: any
 ): { condition: Array<any>; controlElement: Array<any> } {
-
   const fcFormFieldArr = localStorage.getItem('fc-form-field-arr');
   let controlElement: Array<any> = [];
 

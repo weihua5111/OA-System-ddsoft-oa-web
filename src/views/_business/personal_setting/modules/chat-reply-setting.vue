@@ -29,7 +29,10 @@ import {
   fetchSaveReply
 } from '@/service/api/system/personal-setting';
 import { getImSettingAll } from '@/service/api/system/user';
-import Ckeditor from '@/components/Ckeditor.vue';
+// 20261019-安全整改：CKEditor 5（GPL-2.0+ 双授权 + 两个编辑器内 XSS CVE）→ RichTextEditor（tiptap 3.32.0，MIT）
+// 报告编号：SEC-16-04（P1 GPL 授权）/ SEC-12-06（P2 粘贴型 XSS）。
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import FileSelector from '@/views/_business/file/file/selector/FileSelector.vue';
 import dataSelector from '@/views/_business/workflow/workflow/freeflow/dataSelector.vue';
 import flowSelector from '@/views/_business/workflow/workflow/components/FlowSelector.vue';
@@ -37,7 +40,6 @@ import menuSelector from '@/views/_common/menu-admin/components/menuSelector.vue
 import articleSelector from '@/views/_business/personal_setting/modules/components/ArticleSelector.vue';
 import ChatLog from './chat-log.vue';
 
-import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'ChatReplySetting' });
 
 // ========== 图标组件 ==========
@@ -1168,17 +1170,10 @@ onMounted(() => {
             </NGi>
           </NGrid>
 
-          <!-- 富文本编辑器 - CKEDITOR - 完全对齐j前端：使用n-row包裹 -->
+          <!-- 富文本编辑器 - 原 CKEditor 5 已由 RichTextEditor（tiptap 3.32.0/MIT）替代：完全对齐前端，使用n-row包裹 -->
           <NRow>
-            <NCol :span="24">
-              <Ckeditor
-                v-if="visible"
-                v-model="formData.wordContent"
-                :configs="true"
-                type="ClassicEditor"
-                placeholder="响应内容"
-                :border="true"
-              />
+            <NCol :span="24" class="rich-text-editor-wrapper">
+              <RichTextEditor v-if="visible" v-model="formData.wordContent" placeholder="响应内容" :height="300" />
             </NCol>
           </NRow>
         </NForm>
@@ -1262,7 +1257,7 @@ onMounted(() => {
     gap: 12px;
   }
 
-  .ckeditor-wrapper {
+  .rich-text-editor-wrapper {
     margin-top: 16px;
   }
 }

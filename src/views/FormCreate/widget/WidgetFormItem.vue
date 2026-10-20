@@ -130,8 +130,11 @@ function getComponent(type: string, component?: string) {
       break;
     case 'tyeditor':
       return 'FcTyeditor';
+    // 20261019-安全整改：richTextEditor 为新字段类型键；ckeditor 保留兼容存量表单 JSON。
+    // 原 'FcCkeditor'（CKEditor 5 Decoupled）已删除，原因 SEC-16-04（GPL 双授权）/ SEC-12-06（粘贴型 XSS）。
+    case 'richTextEditor':
     case 'ckeditor':
-      return 'FcCkeditor';
+      return 'FcRichTextEditor';
     case 'tiptap':
       return 'FcTiptap';
     case 'umoEditor':
@@ -216,6 +219,7 @@ function uploadPreview(file: Record<string, any>, column: Record<string, any>, d
     :tpyeformat="item.tpyeformat"
     :filesize="item.filesize"
     :filterable="item.filterable"
+    v-model="form[item.prop]"
     :format="item.format"
     :format-tooltip="item.formatTooltip"
     :icon-classes="item.iconClasses"
@@ -226,7 +230,6 @@ function uploadPreview(file: Record<string, any>, column: Record<string, any>, d
     :min="item.min"
     :max="item.max"
     :minlength="item.minlength"
-    v-model="form[item.prop]"
     :maxlength="item.maxlength"
     :min-rows="item.minRows"
     :max-rows="item.maxRows"

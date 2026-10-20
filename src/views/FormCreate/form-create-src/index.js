@@ -1,6 +1,9 @@
 import draggable from 'vuedraggable/src/vuedraggable';
 import FcEditor from '../component/FcUmoEditor.vue';
 import FcUmoEditor from '../component/FcUmoEditor.vue';
+// 20261019-安全整改：富文本编辑器（tiptap 3.32.0 / MIT），替代原 FcCkeditor（CKEditor 5）。
+// 删除原因：SEC-16-04（CKEditor 5 全家族 GPL-2.0+ 双授权）/ SEC-12-06（粘贴型 XSS）。
+import FcRichTextEditor from '../component/FcRichTextEditor.vue';
 import FcDesigner from './components/FcDesigner.vue';
 import DragTool from './components/DragTool.vue';
 import Struct from './components/Struct.vue';
@@ -34,7 +37,8 @@ import ValueInput from './components/ValueInput.vue';
 import formCreate, { designerForm } from './utils/form';
 // 20260629-陈伟华-注册"运行时壳子"组件到 form-create 和 designerForm。
 // UmoEditor 已完整集成（@umoteam/editor 包已装、FcUmoEditor.vue 接好）。
-// tyeditor/ckeditor/tiptap 对应依赖未装，暂不挂载。
+// 20261019-安全整改：FcRichTextEditor（富文本编辑器）替代原 FcCkeditor（CKEditor 5）。
+// tyeditor/tiptap 的运行时壳子未接线（无 npm 依赖/组件文件），维持暂不挂载。
 import {
   compareVersion,
   copyTextToClipboard,
@@ -89,8 +93,11 @@ addComponent('SignaturePad', SignaturePad);
 addComponent('TableForm', TableForm, TableFormView);
 addComponent('FcTable', Table, TableView);
 // 20260629-陈伟华-注册 Umo Editor 运行时组件（与 rule/umoEditor.js 的 name 对应）。
-// tyeditor/ckeditor/tiptap 对应依赖未装，暂不注册。
+// 20261019-安全整改：注册富文本编辑器运行时组件（与 rule/richTextEditor.js 的 name 对应），
+// 同时覆盖 designerForm（设计器画布预览）与 formCreate（运行时渲染，FormCreateRenderer 同实例）。
+// tyeditor/tiptap 对应依赖未装，暂不注册。
 addComponent('FcUmoEditor', FcUmoEditor);
+addComponent('FcRichTextEditor', FcRichTextEditor);
 
 const install = function (Vue) {
   Vue.component('FcDesigner', FcDesigner);

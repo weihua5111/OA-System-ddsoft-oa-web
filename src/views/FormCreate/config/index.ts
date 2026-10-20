@@ -28,7 +28,9 @@ export { default as Textarea } from './textarea.vue';
 export { default as Tree } from './tree.vue';
 export { default as UEditor } from './ueditor.vue';
 export { default as TyEditor } from './tyeditor.vue';
-export { default as CkEditor } from './ckeditor.vue';
+// 20261019-安全整改：原 CkEditor（./ckeditor.vue，CKEditor 5 配置面板）已删除，
+// 更名为 RichTextEditor（面板内容本就与具体编辑器无关）。字段类型键 ckeditor（兼容）/ richTextEditor（新）。
+export { default as RichTextEditor } from './richText.vue';
 export { default as Tiptap } from './tiptap.vue';
 // 20260629-陈伟华-新增：专业编辑器（Umo Editor）配置面板
 export { default as UmoEditor } from './umo.vue';
@@ -59,7 +61,9 @@ export const componentNameMap: Record<string, string> = {
   date: 'Date',
   ueditor: 'UEditor',
   tyeditor: 'TyEditor',
-  ckeditor: 'CkEditor',
+  // 20261019-安全整改：ckeditor 键保留兼容存量表单 JSON，与 richTextEditor 同指 RichTextEditor 面板。
+  richTextEditor: 'RichTextEditor',
+  ckeditor: 'RichTextEditor',
   tiptap: 'Tiptap',
   // 20260629-陈伟华-新增：专业编辑器 type → 配置组件名 映射（用于右侧属性面板动态渲染）
   umoEditor: 'UmoEditor',

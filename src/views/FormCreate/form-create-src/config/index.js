@@ -27,15 +27,19 @@ import space from './rule/space';
 import tabs from './rule/tabs';
 import button from './rule/button';
 import editor from './rule/editor';
-// 20260629-陈伟华-说明：tyeditor/ckeditor/tiptap 的 drag rule 已写入 rule/tyeditor.js 等文件，
-// 但对应 npm 包当前未安装，保留 .js 暂不注册。
+// 20261019-安全整改：原 rule/ckeditor.js（CKEditor 5 Decoupled）已删除——
+//   SEC-16-04（P1）：CKEditor 5 全家族为 GPL-2.0-or-later / 商业双授权，前端单一 bundle 无法隔离传染性；
+//   SEC-12-06（P2）：CVE-2025-58064（clipboard 粘贴型 XSS）/ CVE-2026-28343（html-support）。
+// 替代品 richTextEditor（tiptap 3.32.0 / MIT，原型污染修复线 3.30.4 之上）已注册到下方 ruleList。
+// tyeditor/tiptap 对应运行时壳子未接线（FcTiptap 依赖缺失的 ElementTiptapWrapper），维持暂不注册。
 // import tyeditor from './rule/tyeditor';
-// import ckeditor from './rule/ckeditor';
 // import tiptap from './rule/tiptap';
 // 20260629-陈伟华-新增：专业编辑器（Umo Editor）drag rule 注册。
 // Umo Editor 主包 @umoteam/editor 已在 package.json 中，编译期不会报锡。
-// FcUmoEditor.vue 已在 component/index.ts 注册，可正常拖入画布。
+// FcUmoEditor.vue 已在 form-create-src/index.js 的 addComponent 注册，可正常拖入画布。
 import umoEditor from './rule/umoEditor';
+// 20261019-安全整改：富文本编辑器（tiptap）drag rule 注册，替代原 ckeditor。
+import richTextEditor from './rule/richTextEditor';
 import group from './rule/group';
 import subForm from './rule/subForm';
 import card from './rule/card';
@@ -96,8 +100,10 @@ const ruleList = [
   tabPane,
   collapseItem,
   // 20260629-陈伟华-新增：专业编辑器（Umo Editor）注册到左侧组件栏。
-  // 其它 3 套（tyeditor/ckeditor/tiptap）对应依赖未装，暂不注册。
-  umoEditor
+  // 20261019-安全整改：富文本编辑器（tiptap，替代原 CKEditor）注册到左侧组件栏。
+  // tyeditor/tiptap 对应运行时壳子未接线，暂不注册。
+  umoEditor,
+  richTextEditor
 ];
 
 export default ruleList;

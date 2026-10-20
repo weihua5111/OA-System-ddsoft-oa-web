@@ -56,7 +56,10 @@ import type { AppItem, ArticleItem } from '@/components/selector';
 // 20261015 迁移：旧版全局 UserSelectorModal 已删除，用户/审批人选择统一改用 design 版 UserSelector
 // （命令式 ref.show(已选) 打开并回填勾选态，@confirm 取结果；nickName/userName 为后端原始字段透传）
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import Ckeditor from '@/components/Ckeditor.vue';
+// 20261019-安全整改：原 CKEditor 5（GPL-2.0+ 双授权 + CVE-2025-58064/CVE-2026-28343 两个编辑器内 XSS）
+// 改为项目内已有的 RichTextEditor（tiptap 3.32.0，MIT，GHSA-cp6q-959q-f8rh 修复线之上）。
+// 报告编号：SEC-16-04（P1 GPL 授权）/ SEC-12-06（P2 粘贴型 XSS）。
+import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 
 defineOptions({ name: 'InfoArticleEditor' });
 
@@ -905,7 +908,7 @@ onMounted(async () => {
               <NInput v-model:value="form.articleTitle" placeholder="请输入文章标题" maxlength="200" show-count />
             </NFormItem>
             <NFormItem label="正文内容" required>
-              <Ckeditor v-model="form.articleContent" placeholder="请输入文章正文" />
+              <RichTextEditor v-model="form.articleContent" :height="360" placeholder="请输入文章正文" />
             </NFormItem>
 
             <!-- 标题颜色用颜色选择器 -->

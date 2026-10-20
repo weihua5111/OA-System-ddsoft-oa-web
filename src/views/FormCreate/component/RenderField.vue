@@ -2,8 +2,8 @@
 import { computed, ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { UploadFilled } from '@element-plus/icons-vue';
-import { openFilePreview } from '@/components/file-viewer';
 import { getSessionToken } from '@/utils/auth/tokenStore';
+import { openFilePreview } from '@/components/file-viewer';
 
 interface Column {
   type?: string;
@@ -85,7 +85,7 @@ function getPlaceholder() {
     return props.column.placeholder;
   }
   const label = props.column.label || '';
-  const inputTypes = ['input', 'textarea', 'ueditor', 'ckeditor'];
+  const inputTypes = ['input', 'textarea', 'ueditor', 'ckeditor', 'richTextEditor'];
   if (inputTypes.includes(props.column.type || '')) {
     return `请输入${label}`;
   }
@@ -454,8 +454,11 @@ function handleFocus(event: Event) {
       </template>
     </ElUpload>
 
-    <!-- 富文本编辑器 -->
-    <div v-else-if="column.type === 'ueditor' || column.type === 'ckeditor'" class="rich-editor-wrapper">
+    <!-- 富文本编辑器（20261019-安全整改：ckeditor 已换成 richTextEditor/tiptap，CKEditor 5 因 GPL 双授权与粘贴型 XSS 删除） -->
+    <div
+      v-else-if="column.type === 'ueditor' || column.type === 'ckeditor' || column.type === 'richTextEditor'"
+      class="rich-editor-wrapper"
+    >
       <!-- 预留富文本编辑器位置 -->
       <div class="editor-placeholder">{{ formData[column.prop] || '富文本内容...' }}</div>
     </div>
