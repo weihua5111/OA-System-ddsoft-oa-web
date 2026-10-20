@@ -399,7 +399,8 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 24px;
+  /* 20261020：左右内边距 24px → 14px，胶囊整体更紧凑（角标为绝对定位，不受影响） */
+  padding: 2px 14px;
   font-size: 13px;
   font-weight: 500;
   color: var(--text-2);
