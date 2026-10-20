@@ -41,8 +41,10 @@ const HTTP_STATUS_HINT: Record<number, string> = {
 
 /** HTTP 错误里只用得到这几个字段，单独声明避免依赖 axios 的具体类型 */
 interface HttpErrorLike {
-  config?: { method?: string; url?: string };
+  config?: { method?: string; url?: string; timeout?: number };
   response?: { data?: unknown; status?: number; statusText?: string };
+  /** axios 错误码：ECONNABORTED / ERR_CANCELED / ERR_NETWORK 等，无响应类失败靠它分类 */
+  code?: string;
   message?: string;
 }
 
@@ -161,6 +163,44 @@ function describeHttpError(error: HttpErrorLike, fallback: string): string {
   console.error(`[request] ${method} ${url} -> ${status}`, error.response?.data ?? error.message);
 
   return `${hint}（${status}）：${method} ${url}${detail ? ` — ${detail}` : ''}`;
+}
+
+/** 没有 HTTP 响应类失败的中文短语（axios 错误码 → 人话），超时单独拼超时值 */
+const TRANSPORT_HINT: Record<string, string> = {
+  ERR_CANCELED: '请求已取消',
+  ERR_NETWORK: '网络不可达',
+  ERR_INTERNET_DISCONNECTED: '网络已断开',
+  ERR_BAD_REQUEST: '请求未被处理',
+  ECONNREFUSED: '后端拒绝连接'
+};
+
+/**
+ * 请求「一个响应都没拿到」就失败时的中文诊断文案（超时 / 被 abort / 断网）。
+ *
+ * 20261020-chenweihua-为什么补这一条：全局 axios 默认 10s 超时
+ * （packages/axios/src/options.ts 的 TEN_SECONDS），到点会调 xhr.abort()，
+ * Chrome 只留一行 `net::ERR_ABORTED http://localhost:9527/dev-api/fe/sys/menu/save`；
+ * 而 onError 里原走的 describeHttpError 只处理「有 HTTP 状态码」的错误，
+ * 这类无响应失败会原样透出 axios 英文文案（`timeout of 10000ms exceeded`、`canceled`），
+ * 使用者分不清是后端慢、被主动取消，还是 dev 下改了不可热更的文件触发整页 reload
+ * 把在途请求掐了（表现一模一样）。这里带上方法、接口、超时值和最可能原因，
+ * 一次报错就能定位；控制台同步留一条可复制的完整记录。
+ */
+function describeTransportFailure(error: HttpErrorLike): string {
+  const code = error.code || '';
+  // 老版本 axios 超时不带 code，用英文原文兜一下，避免退化成「请求未完成」
+  const isTimeout = code === 'ECONNABORTED' || code === 'ETIMEDOUT' || /timeout/i.test(error.message || '');
+  const method = error.config?.method?.toUpperCase() || 'GET';
+  const url = error.config?.url || '';
+  const timeoutMs = error.config?.timeout;
+  const hint = isTimeout
+    ? `请求超时${timeoutMs ? `（${Math.round(timeoutMs / 1000)}s）` : ''}`
+    : TRANSPORT_HINT[code] || '请求未完成';
+
+  // eslint-disable-next-line no-console
+  console.error(`[request] ${method} ${url} -> ${isTimeout ? 'timeout' : code || 'no response'}`, error.message);
+
+  return `${hint}：${method} ${url} — 后端未返回任何响应（超时中止，或页面刷新/跳转打断在途请求）`;
 }
 
 export const request = createFlatRequest(
@@ -390,9 +430,10 @@ export const request = createFlatRequest(
         return handleUnauthorized(error, instance);
       }
 
-      // HTTP 4xx/5xx 换成「中文短语(状态码) + 方法 + 接口 + 后端 msg」，分支都在 describeHttpError 内，
-      // 避免 onError 复杂度继续变大；业务码错误(HTTP 200)原样返回。20260929-chenweihua
-      message = describeHttpError(error, message);
+      // 有 HTTP 状态码 → describeHttpError（中文短语 + 方法 + 接口 + 后端 msg）；
+      // 一个响应都没拿到（超时/取消/断网）→ describeTransportFailure，否则会只剩 axios 英文原文。
+      // 业务码错误(HTTP 200)两支都原样返回。20260929 / 20261020-chenweihua
+      message = error.response ? describeHttpError(error, message) : describeTransportFailure(error);
 
       // the error message is displayed in the modal
       const modalLogoutCodes = import.meta.env.VITE_SERVICE_MODAL_LOGOUT_CODES?.split(',') || [];
