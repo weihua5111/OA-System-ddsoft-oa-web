@@ -1611,14 +1611,6 @@ export const noticeList: NoticeListItem[] = [
   }
 ];
 
-/* ───── 类型标签映射（待办/通知组件使用） ───── */
-export const typeLabelMap: Record<string, string> = {
-  approval: '审批',
-  task: '任务',
-  notice: '知会',
-  cc: '抄送'
-};
-
 /* ───── 个人设置分组 ───── */
 export const profileSettingGroups: SettingGroup[] = [
   {

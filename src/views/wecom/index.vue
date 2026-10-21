@@ -14,7 +14,7 @@ import WorkAiAgent from '@/views/workbuddy/index.vue';
 import { sensitiveWordFilter } from '@/views/_business/im/im/utils/sensitive-word-filter';
 import { fetchSensitiveWordConfig } from '@/views/_business/im/im/api';
 import { useWecomIm } from './composables/useWecomIm';
-import { todoList, typeLabelMap } from './data';
+import { todoList } from './data';
 import WecomSideNav from './components/wecom-side-nav.vue';
 import WecomIcon from './components/WecomIcon.vue';
 import WecomChat from './components/wecom-chat.vue';
@@ -28,11 +28,17 @@ import WecomProfile from './components/wecom-profile.vue';
 // 智能体页面（页内右侧承载，不跳新窗口）
 
 type TabKey = 'chat' | 'workai' | 'contact' | 'workbench' | 'service' | 'profile' | 'service-settings';
-type ChatSubTab = 'chat' | 'todo' | 'workbench';
+/**
+ * 消息模块内的子 Tab
+ * 20261022-chenweihua：
+ *   - 新增 'contact'：消息子 Tab 栏在「消息」右侧加「通讯录」，内容与左侧导航「通讯录」
+ *     打开的是同一个组件 WecomContact（同一份 Store 数据，不是复制一份页面）。
+ *   - 移除 'todo'：原静态「待办」子页整体删除，「待办」改为跳转独立路由 /rili-calendar。
+ */
+type ChatSubTab = 'chat' | 'contact' | 'workbench';
 
 const activeTab = ref<TabKey>('chat');
 const chatSubTab = ref<ChatSubTab>('chat');
-const localTodoList = ref(todoList.map(item => ({ ...item, _done: false })));
 
 const authStore = useAuthStore();
 const route = useRoute();
@@ -46,11 +52,13 @@ const im = useWecomIm();
 // 全局未读数（来自共享 Store）
 const totalUnread = computed(() => im.totalUnread.value);
 
-// 子 Tab 角标数据（与 unread-num / todo-tab-badge 风格一致）
-// 待办 tab：localTodoList 的未完成数量
-const todoCount = computed(() => localTodoList.value.filter(i => !i._done).length);
-// 工作台 tab：来自共享 todoList 数据（workbench 内部也是这个数据）
-const workbenchTodoCount = computed(() => todoList.length);
+/**
+ * 子 Tab 角标数据（与 unread-num / todo-tab-badge 风格一致）
+ * 20261022-chenweihua：原「待办」子页的 localTodoList（带本地勾选态 _done）已随静态页删除，
+ * 「待办 tab」与「工作台 tab」的角标统一取共享静态数据 todoList 的条数——
+ * 与删除前「一条都没勾掉」时的数值完全一致，避免改动后角标凭空变化。
+ */
+const todoCount = computed(() => todoList.length);
 
 // ========== 事件处理 ==========
 
@@ -89,11 +97,15 @@ function handleOpenService(_serviceKey: string) {
   activeTab.value = 'service';
 }
 
-function toggleTodoDone(id: number) {
-  const item = localTodoList.value.find(i => i.id === id);
-  if (item) {
-    item._done = !item._done;
-  }
+/**
+ * 「待办」子 Tab：跳转日程管理页 /rili-calendar。
+ *
+ * 20261022-chenweihua：该路由是 customRoutes 里手写的 BlankLayout + constant 路由
+ * （见 src/router/routes/index.ts），整屏替换当前 /wecom，用浏览器后退即可回到本页。
+ * 不再是页内子 Tab，所以模板里不给它绑定 active 状态。
+ */
+function openTodoPage() {
+  router.push('/rili-calendar');
 }
 
 function openService() {
@@ -229,12 +241,26 @@ onUnmounted(() => {
                 {{ totalUnread > 99 ? '99+' : totalUnread }}
               </span>
             </div>
+            <!-- 20261022：「消息」右侧新增「通讯录」，与左侧导航「通讯录」打开同一组件 WecomContact -->
             <div
               class="chat-sub-tab"
-              :class="{ active: chatSubTab === 'todo' }"
+              :class="{ active: chatSubTab === 'contact' }"
               role="button"
               tabindex="0"
-              @click="chatSubTab = 'todo'"
+              @click="chatSubTab = 'contact'"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <WecomIcon name="contacts" :size="15" />
+              通讯录
+            </div>
+            <!-- 20261022：「待办」不再是页内静态子页，点击直接跳转 /rili-calendar（日程管理） -->
+            <div
+              class="chat-sub-tab"
+              role="button"
+              tabindex="0"
+              title="打开日程管理"
+              @click="openTodoPage"
               @keydown.enter.prevent="$event.currentTarget?.click()"
               @keydown.space.prevent="$event.currentTarget?.click()"
             >
@@ -255,57 +281,26 @@ onUnmounted(() => {
             >
               <WecomIcon name="grid" :size="15" />
               工作台
-              <span
-                v-if="workbenchTodoCount > 0"
-                class="chat-sub-badge"
-                :class="{ 'is-many': workbenchTodoCount > 99 }"
-              >
-                {{ workbenchTodoCount > 99 ? '99+' : workbenchTodoCount }}
+              <span v-if="todoCount > 0" class="chat-sub-badge" :class="{ 'is-many': todoCount > 99 }">
+                {{ todoCount > 99 ? '99+' : todoCount }}
               </span>
             </div>
           </div>
           <div class="chat-sub-actions">
             <button v-if="chatSubTab === 'chat'" class="sub-action-btn" title="新建会话">+</button>
-            <button v-if="chatSubTab === 'todo'" class="sub-action-btn" title="标记全部已读">✓</button>
           </div>
         </div>
 
         <!-- 消息子Tab → wecom-chat 内部通过 useWecomIm 自行管理数据 -->
         <WecomChat v-if="chatSubTab === 'chat'" class="chat-sub-content" :chat-list="[]" />
 
-        <!-- 待办子Tab内容 -->
-        <div v-else-if="chatSubTab === 'todo'" class="chat-sub-panel">
-          <div class="sub-list-header">
-            <span class="sub-list-title">待办事项</span>
-            <span class="sub-list-count">{{ localTodoList.length }} 项</span>
-          </div>
-          <div class="sub-list-scroll">
-            <div
-              v-for="item in localTodoList"
-              :key="item.id"
-              class="sub-list-item"
-              :class="{ done: item._done }"
-              role="button"
-              tabindex="0"
-              @click="toggleTodoDone(item.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
-            >
-              <div class="sub-item-check" :class="{ checked: item._done }">
-                <span v-if="item._done">✓</span>
-              </div>
-              <div class="sub-item-body">
-                <div class="sub-item-title" :class="{ 'line-through': item._done }">{{ item.title }}</div>
-                <div class="sub-item-meta">
-                  <span class="sub-item-tag" :class="item.type">{{ typeLabelMap[item.type] || item.type }}</span>
-                  <span class="sub-item-from">{{ item.from }}</span>
-                  <span class="sub-item-time">{{ item.time }}</span>
-                </div>
-              </div>
-              <span v-if="item.urgent" class="sub-item-urgent">紧急</span>
-            </div>
-          </div>
-        </div>
+        <!-- 通讯录子Tab内容：复用左侧导航「通讯录」的同一个组件，交互（发消息 / 进群聊）也走同一组处理函数 -->
+        <WecomContact
+          v-else-if="chatSubTab === 'contact'"
+          class="chat-sub-content"
+          @chat-user="handleContactChat"
+          @open-group="handleOpenGroup"
+        />
 
         <!-- 工作台子Tab内容 -->
         <WecomWorkbench v-else-if="chatSubTab === 'workbench'" class="chat-sub-content" />
@@ -484,172 +479,10 @@ onUnmounted(() => {
   background: var(--fill-3);
 }
 
-/* ═══ 待办/通知面板 ═══ */
-.chat-sub-panel {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  background: rgb(var(--container-bg-color));
-  border-radius: 0 0 12px 12px;
-  overflow: hidden;
-  height: 100%;
-}
-
-.chat-sub-panel + .chat-sub-panel {
-  border-radius: 0;
-}
-
 /* 确保wecom-chat跟在sub-tab-bar下面 */
 .wecom-main > .wecom-chat {
   border-radius: 0 0 12px 12px;
   height: calc(100% - 44px);
-}
-
-.sub-list-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line-color);
-  flex-shrink: 0;
-}
-
-.sub-list-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-1);
-}
-
-.sub-list-count {
-  font-size: 12px;
-  color: var(--text-3);
-}
-
-.sub-list-scroll {
-  flex: 1;
-  overflow-y: auto;
-  padding: 8px 0;
-}
-
-.sub-list-scroll::-webkit-scrollbar {
-  width: 4px;
-}
-.sub-list-scroll::-webkit-scrollbar-thumb {
-  background: var(--fill-3);
-  border-radius: 4px;
-}
-
-/* 待办/通知列表项 */
-.sub-list-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  cursor: pointer;
-  transition: background 0.15s;
-  border-bottom: 1px solid var(--line-color);
-}
-
-.sub-list-item:hover {
-  background: #f8f9fc;
-}
-
-.sub-list-item.done {
-  opacity: 0.5;
-}
-
-.sub-item-check {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 2px solid var(--line-color);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  font-size: 11px;
-  color: transparent;
-  transition:
-    transform 0.2s,
-    opacity 0.2s,
-    background-color 0.2s,
-    border-color 0.2s,
-    color 0.2s,
-    box-shadow 0.2s;
-}
-
-.sub-item-check.checked {
-  background: rgb(var(--primary-color));
-  border-color: rgb(var(--primary-color));
-  color: #fff;
-}
-
-.sub-item-body {
-  flex: 1;
-  min-width: 0;
-}
-
-.sub-item-title {
-  font-size: 15px;
-  color: var(--text-1);
-  font-weight: 500;
-  margin-bottom: 4px;
-  line-height: 1.4;
-}
-
-.sub-item-title.line-through {
-  text-decoration: line-through;
-  color: var(--text-3);
-}
-
-.sub-item-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--text-3);
-}
-
-.sub-item-tag {
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.sub-item-tag.approval {
-  background: var(--danger-soft);
-  color: #ef4444;
-}
-.sub-item-tag.task {
-  background: #eff6ff;
-  color: #3b82f6;
-}
-.sub-item-tag.notice {
-  background: color-mix(in srgb, rgb(var(--primary-color)) 6%, var(--mix-base));
-  color: rgb(var(--primary-color));
-}
-.sub-item-tag.cc {
-  background: #f5f3ff;
-  color: #8b5cf6;
-}
-
-.sub-item-from {
-  color: var(--text-3);
-}
-
-.sub-item-time {
-  color: var(--text-4);
-}
-
-.sub-item-urgent {
-  padding: 2px 8px;
-  background: var(--danger-soft);
-  color: #ef4444;
-  font-size: 11px;
-  border-radius: 4px;
-  font-weight: 600;
-  flex-shrink: 0;
 }
 
 /* 通知特有样式 */
