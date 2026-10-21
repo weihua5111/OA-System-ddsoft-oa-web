@@ -333,6 +333,17 @@ function nextMonth() {
   selectedDay.value = 1;
 }
 
+/**
+ * 「更多」→ 在新浏览器窗口打开「日程管理」复刻页 /rili-calendar。
+ * /rili-calendar 是 layout.blank 常量路由（免登录、无系统导航框架），
+ * 与本模块 wecom-services.vue 打开 /wecom/training 的方式一致：
+ * 用 window.location.origin 拼绝对路径 + window.open(_blank, noopener,noreferrer)。
+ */
+function openRiliCalendar() {
+  const url = `${window.location.origin}/rili-calendar`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
 /* ── 通知公告（与 /service-hall 卡片一致，去掉「待办消息」tab） ── */
 /** 通知公告列表 */
 const noticeList = [
@@ -975,6 +986,8 @@ function materialNextPage() {
                       <button class="cal-nav-btn" title="下一月" @click="nextMonth">
                         <WecomIcon name="chevron-right" :size="14" color="#999" />
                       </button>
+                      <!-- 20261022：紧邻「下一月」右侧的「更多」文字按钮，点击在新窗口打开 /rili-calendar -->
+                      <button class="cal-more-btn" title="在新窗口打开日程管理" @click="openRiliCalendar">更多</button>
                     </div>
                   </div>
                   <div class="cal-filter-tabs">
@@ -2573,6 +2586,23 @@ function materialNextPage() {
 }
 .cal-nav-btn:hover {
   background: #e8e9f0;
+}
+/* 「更多」文字按钮：与 .cal-nav-btn 同高(24px)/同圆角/同灰底，横向留白容纳文字 */
+.cal-more-btn {
+  border: none;
+  background: var(--fill-2);
+  border-radius: 6px;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 24px;
+  color: var(--text-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cal-more-btn:hover {
+  background: #e8e9f0;
+  color: rgb(var(--primary-color));
 }
 .cal-nav-label {
   font-size: 13px;
