@@ -319,9 +319,15 @@ function handleCreate(item: CreateMenuItem) {
   appearance: none;
 }
 
+/*
+ * hover / active 一律只改图标颜色，不给底色。
+ *
+ * 按钮一改状态就改写自己的布局：收起迷你日历会让分隔线（连同按钮）上移约 180px。
+ * 指针静止时 Chrome 不会重新评估 :hover，底色就会「粘」在移走的按钮上，
+ * 看起来像「鼠标没放上去也一直是悬停态」。颜色反馈不依赖布局，不受影响。
+ */
 .sideBar_mini-toggle:hover {
   color: #0e62ff;
-  background: #eaeef7;
 }
 
 .sideBar_mini-toggle:focus-visible {
@@ -330,7 +336,7 @@ function handleCreate(item: CreateMenuItem) {
 }
 
 .sideBar_mini-toggle:active {
-  background: #e2e7f2;
+  color: #0044d6;
 }
 
 .event-list-mode {

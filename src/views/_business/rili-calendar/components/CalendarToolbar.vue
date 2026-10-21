@@ -146,9 +146,12 @@ const VIEW_OPTIONS: { mode: CalendarViewMode; label: string }[] = [
   appearance: none;
 }
 
+/*
+ * 同 .sideBar_mini-toggle：收起侧栏会让按钮自身左移 240px，
+ * 指针不动时 :hover 不重算，底色会残留 —— 所以只做颜色反馈。
+ */
 .calendar-sidebar-toggle:hover {
   color: #0e62ff;
-  background-color: rgba(31, 34, 51, 0.06);
 }
 
 /* :focus-visible 只在键盘导航时画焦点环，鼠标点击后不留「常驻按下」态 */
@@ -158,7 +161,7 @@ const VIEW_OPTIONS: { mode: CalendarViewMode; label: string }[] = [
 }
 
 .calendar-sidebar-toggle:active {
-  background-color: rgba(31, 34, 51, 0.1);
+  color: #0044d6;
 }
 
 /* 图标随按钮放大一档（Iconify 的 svg 是 1em × 1em，靠 font-size 控制尺寸） */
