@@ -974,9 +974,9 @@ function materialNextPage() {
                 <!-- 左栏：日历 + 占比饼图 -->
                 <div class="cal-side">
                   <div class="cal-side-head">
-                    <h3 class="card-title">
+                    <!-- 单行放不下时去掉「日历」二字，仅保留日历图标；title 保留「日历」语义与悬浮提示 -->
+                    <h3 class="card-title" title="日历">
                       <WecomIcon name="calendar" :size="14" color="rgb(var(--primary-color))" />
-                      日历
                     </h3>
                     <div class="cal-nav">
                       <button class="cal-nav-btn" title="上一月" @click="prevMonth">
@@ -2631,13 +2631,13 @@ function materialNextPage() {
   gap: 10px;
   min-width: 0;
 }
-/* 标题行：日历 + 月份导航，允许换行避免挤压 */
+/* 标题行：日历图标 + 月份导航 + 更多，强制单行不换行（放不下已去掉「日历」文字，见模板） */
 .cal-side-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
-  row-gap: 6px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 /* 右栏：待办 tabs + 列表 */
 .todo-panel {
