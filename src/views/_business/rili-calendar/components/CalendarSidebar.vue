@@ -54,6 +54,19 @@ defineOptions({ name: 'RiliCalendarSidebar' });
 /** 「创建」下拉菜单是否展开 */
 const createMenuVisible = ref(false);
 
+/**
+ * 迷你日历是否收起（只显示选中日所在的一行）
+ *
+ * 与侧栏整体的 collapsed 是两回事：那个由工具栏按钮控制整条侧栏宽度，
+ * 这个只压缩迷你日历的高度，纯侧栏内部状态，不必上移到页面层。
+ */
+const miniCollapsed = ref(false);
+
+/** 收起 / 展开迷你日历 */
+function toggleMiniCalendar() {
+  miniCollapsed.value = !miniCollapsed.value;
+}
+
 /** 「创建」按钮的包裹层，用于点击外部关闭 */
 const createWrapRef = ref<HTMLElement | null>(null);
 
@@ -109,11 +122,25 @@ function handleCreate(item: CreateMenuItem) {
       :mini-year-label="miniYearLabel"
       :mini-month-label="miniMonthLabel"
       :selected-iso="selectedIso"
+      :collapsed="miniCollapsed"
       @shift="emit('shift', $event)"
       @select-date="emit('selectDate', $event)"
     />
 
-    <div class="sideBar_borderBottom" />
+    <!-- 分隔线：正中嵌「收起 / 展开迷你日历」按钮，收起态显示展开图标、展开态显示收起图标 -->
+    <div class="sideBar_borderBottom">
+      <button
+        id="sidebar-mini-toggle"
+        type="button"
+        class="sideBar_mini-toggle"
+        :aria-expanded="!miniCollapsed"
+        :aria-label="miniCollapsed ? '展开日历' : '收起日历'"
+        :title="miniCollapsed ? '展开日历' : '收起日历'"
+        @click="toggleMiniCalendar"
+      >
+        <SvgIcon :icon="miniCollapsed ? 'mdi:chevron-down' : 'mdi:chevron-up'" class="iconfont icon-shousuo" />
+      </button>
+    </div>
 
     <!-- 选中日的日程列表 -->
     <div class="event-list-mode">
@@ -259,9 +286,51 @@ function handleCreate(item: CreateMenuItem) {
 }
 
 /* ---------- 选中日日程列表 ---------- */
+/* 分隔线同时是「收起 / 展开迷你日历」按钮的定位基准 */
 .sideBar_borderBottom {
+  position: relative;
   margin: 8px 16px 0;
   border-bottom: 1px solid rgba(0, 20, 92, 0.08);
+}
+
+/*
+ * 按钮骑在分隔线正中：bottom: -10px 是按钮高度（20px）的一半，
+ * 背景取侧栏底色 #f7f8fb 把线遮住，视觉上像在线里挖了个槽放按钮。
+ * 向下溢出 10px 落在日程列表的 16px 上内边距里，不会盖住列表内容；
+ * 本元素是定位元素，层叠上高于后面静态排布的日程列表，滚动内容也不会盖到它上面。
+ */
+.sideBar_mini-toggle {
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 20px;
+  padding: 0;
+  color: #525564;
+  cursor: pointer;
+  background: #f7f8fb;
+  border: none;
+  border-radius: 2px;
+  appearance: none;
+}
+
+.sideBar_mini-toggle:hover {
+  color: #0e62ff;
+  background: #eaeef7;
+}
+
+.sideBar_mini-toggle:focus-visible {
+  outline: 1px solid #0e62ff;
+  outline-offset: -1px;
+}
+
+.sideBar_mini-toggle:active {
+  background: #e2e7f2;
 }
 
 .event-list-mode {

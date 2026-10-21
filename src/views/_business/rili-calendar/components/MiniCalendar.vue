@@ -7,6 +7,7 @@
  * 约束：DOM 层级与 class 命名与参考页保持一一对应，样式按参考页原值 1:1 移植。
  *      从 CalendarSidebar 拆出，因侧栏整体超过编码规范的新增 .vue 500 行上限
  */
+import { computed } from 'vue';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import { WEEK_LABELS_SHORT } from '../constants';
 import type { CalendarCell } from '../types';
@@ -20,6 +21,8 @@ interface Props {
   miniMonthLabel: string;
   /** 当前选中的日期 */
   selectedIso: string;
+  /** 收起态：只渲染选中日所在的那一行（表头与星期行照常显示） */
+  collapsed: boolean;
 }
 
 const props = defineProps<Props>();
@@ -32,6 +35,26 @@ const emit = defineEmits<{
 }>();
 
 defineOptions({ name: 'RiliCalendarMiniCalendar' });
+
+/**
+ * 实际渲染的格子：展开态 42 格，收起态只有选中周 7 格
+ *
+ * 收起态用「只渲染 7 格」而不是「CSS 裁掉多余行」：
+ * 42 个 DOM 节点里 35 个是白渲染的，且裁切方案得写死行高，改一处就得跟着改。
+ *
+ * 行的锚点优先取选中日，取不到（选中日不在本期 42 格里）再退到今天，
+ * 都取不到就落到第一行 —— 保证收起态永远有完整的一周可显示。
+ * index 保留在原始 42 格里的序号，DOM id `months-mini-N` 不会随收起而漂移。
+ */
+const visibleCells = computed(() => {
+  if (!props.collapsed) return props.cells.map((cell, index) => ({ cell, index }));
+
+  let anchor = props.cells.findIndex(cell => cell.iso === props.selectedIso);
+  if (anchor < 0) anchor = props.cells.findIndex(cell => cell.isToday);
+  const start = anchor < 0 ? 0 : Math.floor(anchor / 7) * 7;
+
+  return props.cells.slice(start, start + 7).map((cell, offset) => ({ cell, index: start + offset }));
+});
 
 /**
  * 迷你日历格子的 class
@@ -87,10 +110,10 @@ const miniDayText = (cell: CalendarCell) => (cell.isToday ? '今' : `${cell.day}
         </div>
       </div>
       <div class="calendar-month-body">
-        <div v-for="(cell, index) in cells" :id="`months-mini-${index}`" :key="cell.iso" class="months">
-          <div :class="{ 'mini-calendar-curWeek': cell.isCurWeek }">
-            <div :class="miniDayClass(cell)" @click="emit('selectDate', cell.iso)">
-              <span class="mini-calendar-day-text">{{ miniDayText(cell) }}</span>
+        <div v-for="item in visibleCells" :id="`months-mini-${item.index}`" :key="item.cell.iso" class="months">
+          <div :class="{ 'mini-calendar-curWeek': item.cell.isCurWeek }">
+            <div :class="miniDayClass(item.cell)" @click="emit('selectDate', item.cell.iso)">
+              <span class="mini-calendar-day-text">{{ miniDayText(item.cell) }}</span>
             </div>
           </div>
         </div>
