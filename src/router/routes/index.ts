@@ -28,7 +28,44 @@ import { transformElegantRoutesToVueRoutes } from '../elegant/transform';
  *
  * @link https://github.com/soybeanjs/elegant-router?tab=readme-ov-file#custom-route
  */
-const customRoutes: CustomRoute[] = [
+
+/**
+ * 20261022-mavis：手工维护的 custom route 类型。
+ *
+ * 为什么不能直接标 `CustomRoute[]`：
+ *   CustomRoute 的 name/path 取自生成器写进 ElegantRouter 的 CustomRouteKey 联合，而那份
+ *   联合目前只有 build/plugins/router.ts 的 customRoutes.names 注册的那 3 个名字
+ *   （exception_403/404/500）。本文件手工登记了 300+ 条路由，其中绝大多数生成器根本扫不到
+ *   —— design-entry_* 被 pageExcludePatterns 排除、扁平 detail.vue 扫不出路由名、
+ *   后端连字符名要双注册等（见 scripts/fix-elegant-router.mjs 头部注释）。
+ *   于是每条 name/path 都报 TS2322「不在联合类型内」。
+ *
+ * 这里只把 name/path 放宽为 string，其余字段仍按 CustomRoute 各成员的结构校验，
+ * 不会因为放宽而放过写错的 component / meta 形状。
+ * 待真正跑一次 gen-route 让生成器补齐 CustomRouteKey 之后，可改回 `CustomRoute[]`。
+ */
+type ManualRoute = CustomRoute extends infer R
+  ? R extends object
+    ? Omit<R, 'name' | 'path'> & { name: string; path: string }
+    : never
+  : never;
+
+/**
+ * ElegantRoute 的同类放宽版：dynamicConstantRoutes 里同样是手工登记的路由，
+ * 且带有生成器不可能推导出的自定义 path（如
+ * '/login/:module(pwd-login|code-login|…)?' 这类带正则的登录入口），
+ * 直接标 ElegantRoute[] 会让 path 落到生成路径联合之外。
+ */
+type ManualElegantRoute = ElegantRoute extends infer R
+  ? R extends object
+    ? Omit<R, 'name' | 'path'> & { name: string; path: string }
+    : never
+  : never;
+
+/** 手工登记路由 + 生成路由，两类都要能进同一个容器 */
+type AnyElegantRoute = ElegantRoute | ManualElegantRoute;
+
+const customRoutes: ManualRoute[] = [
   // ============================================================
   // 图标生成器模块（20260816-改为 BlankLayout：新窗口打开为独立无后台框架页面，
   //   遵循 docs/《20260816-前端页面无后台框架独立访问说明.md》）
@@ -1593,7 +1630,7 @@ const customRoutes: CustomRoute[] = [
  * 说明：返回数组中的路由对象本就是模块级常量（customRoutes / generatedRoutes）引用，
  *       各调用方只读容器数组、不修改数组本身，缓存是安全的。
  */
-let cachedStaticRoutes: { constantRoutes: ElegantRoute[]; authRoutes: ElegantRoute[] } | null = null;
+let cachedStaticRoutes: { constantRoutes: AnyElegantRoute[]; authRoutes: AnyElegantRoute[] } | null = null;
 
 /**
  * 🔴 20261010-chenweihua：这些前缀的路由族已在 customRoutes 里**手工注册了带constant: true 的完整版**。
@@ -1620,9 +1657,9 @@ export function createStaticRoutes() {
     return cachedStaticRoutes;
   }
 
-  const constantRoutes: ElegantRoute[] = [];
+  const constantRoutes: AnyElegantRoute[] = [];
 
-  const authRoutes: ElegantRoute[] = [];
+  const authRoutes: AnyElegantRoute[] = [];
 
   // 20260422-Fix: 排除自动生成的双层 crm 路由（/crm/crm/... 由 elegant-router 从 _business/crm/crm/ 目录生成）
   // 自定义的扁平化 CRM 路由在 customRoutes 中定义（/crm/dashboard, /crm/list 等）
@@ -1692,7 +1729,7 @@ export function createStaticRoutes() {
   });
 
   // 20260422-Fix: 排除自动生成的双层 crm 路由（来自 _business/crm/crm/ 目录）
-  function filterDoubleCrmRoutes(routes: ElegantRoute[]): ElegantRoute[] {
+  function filterDoubleCrmRoutes(routes: AnyElegantRoute[]): AnyElegantRoute[] {
     return routes
       .filter(route => {
         const name = route.name?.toString() || '';
@@ -1709,7 +1746,7 @@ export function createStaticRoutes() {
   }
 
   /** 删除自动生成的轮播子路由，保留 portal 下其他后台页面，避免同路径 layout.base 路由抢占 BlankLayout。 */
-  function filterGeneratedCarouselRoute(routes: ElegantRoute[]): ElegantRoute[] {
+  function filterGeneratedCarouselRoute(routes: AnyElegantRoute[]): AnyElegantRoute[] {
     return routes
       .filter(route => route.name?.toString() !== 'portal_portal_carousel')
       .map(route =>
@@ -1720,7 +1757,7 @@ export function createStaticRoutes() {
   const routesWithoutCrm = filterGeneratedCarouselRoute(filterDoubleCrmRoutes(filteredGeneratedRoutes));
 
   // 为所有 CRM 路由添加 constant: true（临时免登录访问，开发/演示期间使用）
-  function addConstantToCrmRoutes(routes: ElegantRoute[]): ElegantRoute[] {
+  function addConstantToCrmRoutes(routes: AnyElegantRoute[]): AnyElegantRoute[] {
     return routes.map(route => {
       const isCrmRoute = route.name?.toString().startsWith('crm');
       if (isCrmRoute) {
@@ -1758,7 +1795,7 @@ export function createStaticRoutes() {
   return cachedStaticRoutes;
 }
 
-const dynamicConstantRoutes: ElegantRoute[] = [
+const dynamicConstantRoutes: AnyElegantRoute[] = [
   // 20260828-移除冗余的 home 路由：原来 /home 和 /wecom/workbench 指向同一组件，
   // 导致标签页系统创建了两个 ID 不同（/home vs /wecom/workbench）但标签相同的"工作台"标签。
   // 现在统一使用 /wecom/workbench（已设为 constant），不再需要 /home 别名。

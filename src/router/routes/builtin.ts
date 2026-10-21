@@ -5,6 +5,22 @@ import { extendedViews } from '@/store/modules/route/extended-views';
 import { views as elegantViews, layouts } from '../elegant/imports';
 import { getRoutePath, transformElegantRoutesToVueRoutes } from '../elegant/transform';
 
+/**
+ * 20261022-mavis：手工维护的 builtin route 类型，语义同 routes/index.ts 的同名类型。
+ *
+ *   CustomRoute 的 name/path 取自生成器的 CustomRouteKey 联合，而那份联合目前只含
+ *   build/plugins/router.ts 的 customRoutes.names 注册的 3 个名字；本文件的 builtin 路由
+ *   （avue-config、design-editor、system-*、svc-* 等）几乎全部是手工登记、生成器扫不到的，
+ *   直接标 CustomRoute 会让每条 name/path 报 TS2322。
+ *
+ *   只放宽 name/path，其余字段仍按 CustomRoute 各成员结构校验。
+ */
+type ManualRoute = CustomRoute extends infer R
+  ? R extends object
+    ? Omit<R, 'name' | 'path'> & { name: string; path: string }
+    : never
+  : never;
+
 // 20260828-原来 VITE_ROUTE_HOME 未设置时默认 '/home'，但 /home 已被移除（与 /wecom/workbench 同组件的冗余路由）。
 // 现在统一默认到 /wecom/workbench，配合 createRootRedirect 自动附加 _nav=1，避免重复"工作台"标签页。
 //
@@ -59,7 +75,7 @@ function rootRedirect(to: RouteLocationNormalized) {
   return createRootRedirect(getRootRedirectHomePath())(to);
 }
 
-export const ROOT_ROUTE: CustomRoute = {
+export const ROOT_ROUTE: ManualRoute = {
   name: 'root',
   path: '/',
   // SSO 返回跳到 http://host:9527/?token=... ；字符串 redirect 会丢弃 query，导致子应用收不到 token
@@ -71,7 +87,7 @@ export const ROOT_ROUTE: CustomRoute = {
   }
 };
 
-const NOT_FOUND_ROUTE: CustomRoute = {
+const NOT_FOUND_ROUTE: ManualRoute = {
   name: 'not-found',
   path: '/:pathMatch(.*)*',
   component: 'layout.blank$view.404',
@@ -82,7 +98,7 @@ const NOT_FOUND_ROUTE: CustomRoute = {
 };
 
 /** 403 无权限路由 - 必须在 builtinRoutes 中初始化，否则路由守卫在 initConstantRoute 完成前无法访问 */
-const NO_PERMISSION_ROUTE: CustomRoute = {
+const NO_PERMISSION_ROUTE: ManualRoute = {
   name: '403',
   path: '/403',
   component: 'layout.blank$view.403',
@@ -122,7 +138,7 @@ const NO_PERMISSION_ROUTE: CustomRoute = {
 // 反而走 isLayout(component) 分支，把 'layout.base$view.xxx' 整串当 layout 名，
 // 抛 "Layout component 'base$view.workflow_form_detail' not found" 错。
 // ============================================================
-const WORKFLOW_FORM_DETAIL_ROUTE: CustomRoute = {
+const WORKFLOW_FORM_DETAIL_ROUTE: ManualRoute = {
   name: 'workflow-form-detail',
   path: '/workflow/form-detail/:instanceId/:definitionId(.*)',
   // 20260719-新窗口打开自动隐藏导航框架：
@@ -155,7 +171,7 @@ const WORKFLOW_FORM_DETAIL_ROUTE: CustomRoute = {
 //   避免受 /wecom 父路由的 layout.base 继承影响。
 // name 用连字符无下划线 → 走 singleLevel 分支 → 正确解析 layout.blank$view.wecom_training
 // ============================================================
-const WECOM_TRAINING_ROUTE: CustomRoute = {
+const WECOM_TRAINING_ROUTE: ManualRoute = {
   name: 'wecom-training',
   path: '/wecom/training',
   component: 'layout.blank$view.wecom_training',
@@ -184,7 +200,7 @@ const WECOM_TRAINING_ROUTE: CustomRoute = {
 //    vue-router 启动时立即生效，名字固定为 'system-role'（连字符，无下划线），
 //    才能走 singleLevel 分支正确解析 layout.base$view.system_role。
 // ============================================================
-const SYSTEM_ROLE_ROUTE: CustomRoute = {
+const SYSTEM_ROLE_ROUTE: ManualRoute = {
   name: 'system-role',
   path: '/system/role',
   component: 'layout.base$view.system_role',
@@ -201,7 +217,7 @@ const SYSTEM_ROLE_ROUTE: CustomRoute = {
 // 20261015-用户上下级管理：从角色管理页拆分出的独立访问入口。
 // 与 system-role 同理注册为 builtin constant route（name 用连字符、无下划线），
 // 才能走 singleLevel 分支正确解析 layout.base$view.system_user_level。
-const SYSTEM_USER_LEVEL_ROUTE: CustomRoute = {
+const SYSTEM_USER_LEVEL_ROUTE: ManualRoute = {
   name: 'system-user-level',
   path: '/system/user-level',
   component: 'layout.base$view.system_user_level',
@@ -217,7 +233,7 @@ const SYSTEM_USER_LEVEL_ROUTE: CustomRoute = {
 
 // 20261015-用户管理：用户列表 + 分配角色。注册为 builtin constant route，侧边栏可见（hideInMenu:false），
 // 与 system-role 同理用连字符 name 走 singleLevel 分支解析 layout.base$view.system_user。
-const SYSTEM_USER_ROUTE: CustomRoute = {
+const SYSTEM_USER_ROUTE: ManualRoute = {
   name: 'system-user',
   path: '/system/user',
   component: 'layout.base$view.system_user',
@@ -247,7 +263,7 @@ const SYSTEM_USER_ROUTE: CustomRoute = {
 // 4) path 前缀统一为 /svc/*：避免与 /system/role、/menu-admin/home、/app-classify、
 //    /system/system/temp/migrate/* 等已存在的 BaseLayout 版路由 path 冲突。
 // ============================================================
-const SVC_BASIC_ROUTE: CustomRoute = {
+const SVC_BASIC_ROUTE: ManualRoute = {
   name: 'svc-basic',
   path: '/svc/basic',
   component: 'layout.blank$view.basic-settings',
@@ -256,7 +272,7 @@ const SVC_BASIC_ROUTE: CustomRoute = {
 // 20260813-基础设置副本：/svc/basic-copy，供「系统监控」功能卡片新窗口打开。
 // 页面内容与 /svc/basic 一致（basic-settings-copy 视图），完全独立，
 // 后续修改副本页面不会影响原 /svc/basic。
-const SVC_BASIC_COPY_ROUTE: CustomRoute = {
+const SVC_BASIC_COPY_ROUTE: ManualRoute = {
   name: 'svc-basic-copy',
   path: '/svc/basic-copy',
   component: 'layout.blank$view.basic-settings-copy',
@@ -269,7 +285,7 @@ const SVC_BASIC_COPY_ROUTE: CustomRoute = {
 // layout.blank + view.backup：纯内容页、无系统导航（与 /svc/basic 系列一致）。
 // view key `backup` 已在 extended-views 注册（@/views/_common/backup/index.vue）。
 // ============================================================
-const SVC_BACKUP_ROUTE: CustomRoute = {
+const SVC_BACKUP_ROUTE: ManualRoute = {
   name: 'svc-backup',
   path: '/svc/backup',
   component: 'layout.blank$view.backup',
@@ -282,7 +298,7 @@ const SVC_BACKUP_ROUTE: CustomRoute = {
 // layout.blank + view.bidding：纯内容页、无系统导航（与 /svc/basic 系列一致）。
 // view key `bidding` 已在 extended-views 注册（@/views/_common/bidding/index.vue）。
 // ============================================================
-const SVC_BIDDING_ROUTE: CustomRoute = {
+const SVC_BIDDING_ROUTE: ManualRoute = {
   name: 'svc-bidding',
   path: '/svc/bidding',
   component: 'layout.blank$view.bidding',
@@ -305,97 +321,97 @@ const SVC_BIDDING_ROUTE: CustomRoute = {
 // 5) path 统一 /svc/monitor/*，避免与带系统导航的原路由（/monitor/monitor/m/*、
 //    /workflow/monitor/*、/system/system/temp/migrate/*）冲突。
 // ============================================================
-const SVC_MONITOR_PERFORMANCE_ROUTE: CustomRoute = {
+const SVC_MONITOR_PERFORMANCE_ROUTE: ManualRoute = {
   name: 'svc-monitor-performance',
   path: '/svc/monitor/performance',
   component: 'layout.blank$view.system_system_temp_migrate_performance',
   meta: { title: '系统性能监控与优化管理', constant: true, hideInMenu: true, keepAlive: false }
 };
-const SVC_MONITOR_HEAP_ROUTE: CustomRoute = {
+const SVC_MONITOR_HEAP_ROUTE: ManualRoute = {
   name: 'svc-monitor-heap',
   path: '/svc/monitor/heap',
   component: 'layout.blank$view.workflow_monitor_heap',
   meta: { title: '堆内存监控', constant: true, hideInMenu: true, keepAlive: false }
 };
-const SVC_MONITOR_WEBSOCKET_ROUTE: CustomRoute = {
+const SVC_MONITOR_WEBSOCKET_ROUTE: ManualRoute = {
   name: 'svc-monitor-websocket',
   path: '/svc/monitor/websocket',
   component: 'layout.blank$view.monitor_monitor_m_websocket',
   meta: { title: 'WebSocket 连接监控', constant: true, hideInMenu: true, keepAlive: false }
 };
-const SVC_MONITOR_REDIS_CONSOLE_ROUTE: CustomRoute = {
+const SVC_MONITOR_REDIS_CONSOLE_ROUTE: ManualRoute = {
   name: 'svc-monitor-redis-console',
   path: '/svc/monitor/redis-console',
   component: 'layout.blank$view.monitor_monitor_m_redis',
   meta: { title: 'Redis管理控制台', constant: true, hideInMenu: true, keepAlive: false }
 };
-const SVC_MONITOR_REDIS_CACHE_ROUTE: CustomRoute = {
+const SVC_MONITOR_REDIS_CACHE_ROUTE: ManualRoute = {
   name: 'svc-monitor-redis-cache',
   path: '/svc/monitor/redis-cache',
   component: 'layout.blank$view.monitor_monitor_m_cache',
   meta: { title: 'Redis 缓存监控', constant: true, hideInMenu: true, keepAlive: false }
 };
-const SVC_MONITOR_RESOURCE_LEAK_ROUTE: CustomRoute = {
+const SVC_MONITOR_RESOURCE_LEAK_ROUTE: ManualRoute = {
   name: 'svc-monitor-resource-leak',
   path: '/svc/monitor/resource-leak',
   component: 'layout.blank$view.workflow_monitor_resource-leak',
   meta: { title: '资源泄漏检测', constant: true, hideInMenu: true, keepAlive: false }
 };
-const SVC_MONITOR_OPERLOG_ROUTE: CustomRoute = {
+const SVC_MONITOR_OPERLOG_ROUTE: ManualRoute = {
   name: 'svc-monitor-operlog',
   path: '/svc/monitor/operlog',
   component: 'layout.blank$view.monitor_monitor_m_operlog',
   meta: { title: '操作日志', constant: true, hideInMenu: true, keepAlive: false }
 };
-const SVC_MONITOR_THREAD_ROUTE: CustomRoute = {
+const SVC_MONITOR_THREAD_ROUTE: ManualRoute = {
   name: 'svc-monitor-thread',
   path: '/svc/monitor/thread',
   component: 'layout.blank$view.monitor_monitor_m_thread',
   meta: { title: '线程管理', constant: true, hideInMenu: true, keepAlive: false }
 };
-const SVC_USER_ROUTE: CustomRoute = {
+const SVC_USER_ROUTE: ManualRoute = {
   name: 'svc-user',
   path: '/svc/user',
   component: 'layout.blank$view.system_system_temp_migrate_user',
   meta: { title: '用户管理', constant: true, hideInMenu: true, keepAlive: true }
 };
-const SVC_DEPT_ROUTE: CustomRoute = {
+const SVC_DEPT_ROUTE: ManualRoute = {
   name: 'svc-dept',
   path: '/svc/dept',
   component: 'layout.blank$view.system_system_temp_migrate_dept',
   meta: { title: '部门管理', constant: true, hideInMenu: true, keepAlive: true }
 };
-const SVC_ROLE_ROUTE: CustomRoute = {
+const SVC_ROLE_ROUTE: ManualRoute = {
   name: 'svc-role',
   path: '/svc/role',
   component: 'layout.blank$view.system_role',
   meta: { title: '角色管理', constant: true, hideInMenu: true, keepAlive: true }
 };
-const SVC_MENU_ROUTE: CustomRoute = {
+const SVC_MENU_ROUTE: ManualRoute = {
   name: 'svc-menu',
   path: '/svc/menu',
   component: 'layout.blank$view.menu-admin_home',
   meta: { title: '菜单管理', constant: true, hideInMenu: true, keepAlive: true }
 };
-const SVC_DICT_ROUTE: CustomRoute = {
+const SVC_DICT_ROUTE: ManualRoute = {
   name: 'svc-dict',
   path: '/svc/dict',
   component: 'layout.blank$view.system_system_temp_migrate_dict',
   meta: { title: '字典管理', constant: true, hideInMenu: true, keepAlive: true }
 };
-const SVC_POST_ROUTE: CustomRoute = {
+const SVC_POST_ROUTE: ManualRoute = {
   name: 'svc-post',
   path: '/svc/post',
   component: 'layout.blank$view.system_system_temp_migrate_post',
   meta: { title: '岗位管理', constant: true, hideInMenu: true, keepAlive: true }
 };
-const SVC_CONFIG_ROUTE: CustomRoute = {
+const SVC_CONFIG_ROUTE: ManualRoute = {
   name: 'svc-config',
   path: '/svc/config',
   component: 'layout.blank$view.system_system_temp_migrate_config',
   meta: { title: '参数设置', constant: true, hideInMenu: true, keepAlive: true }
 };
-const SVC_CLASSIFY_ROUTE: CustomRoute = {
+const SVC_CLASSIFY_ROUTE: ManualRoute = {
   name: 'svc-classify',
   path: '/svc/classify',
   component: 'layout.blank$view.settings_app-classify',
@@ -410,19 +426,19 @@ const SVC_CLASSIFY_ROUTE: CustomRoute = {
 // 且不与原 BaseLayout 版菜单路由（/app-admin、/workflow/workflow/definition、
 // /formdesign）的 path 冲突。
 // ============================================================
-const SVC_APP_ADMIN_ROUTE: CustomRoute = {
+const SVC_APP_ADMIN_ROUTE: ManualRoute = {
   name: 'svc-app-admin',
   path: '/svc/app-admin',
   component: 'layout.blank$view.app-admin',
   meta: { title: '应用管理', constant: true, hideInMenu: true, keepAlive: false }
 };
-const SVC_WORKFLOW_DEFINITION_ROUTE: CustomRoute = {
+const SVC_WORKFLOW_DEFINITION_ROUTE: ManualRoute = {
   name: 'svc-workflow-definition',
   path: '/svc/workflow/definition',
   component: 'layout.blank$view.workflow_workflow_definition',
   meta: { title: '业务管理', constant: true, hideInMenu: true, keepAlive: false }
 };
-const SVC_FORMDESIGN_ROUTE: CustomRoute = {
+const SVC_FORMDESIGN_ROUTE: ManualRoute = {
   name: 'svc-formdesign',
   path: '/svc/formdesign',
   component: 'layout.blank$view.formdesign',
@@ -435,13 +451,13 @@ const SVC_FORMDESIGN_ROUTE: CustomRoute = {
 // 点设置页的「编辑」按钮 → 新窗口打开 /svc/login-editor/:templateId
 // name 用连字符无下划线 → singleLevel 分支正确解析 layout.blank$view.xxx
 // ============================================================
-const SVC_LOGIN_SETTINGS_ROUTE: CustomRoute = {
+const SVC_LOGIN_SETTINGS_ROUTE: ManualRoute = {
   name: 'svc-login-settings',
   path: '/svc/login-settings',
   component: 'layout.blank$view.svc-login-settings',
   meta: { title: '登录页面设置', constant: true, hideInMenu: true, keepAlive: false }
 };
-const SVC_LOGIN_EDITOR_ROUTE: CustomRoute = {
+const SVC_LOGIN_EDITOR_ROUTE: ManualRoute = {
   name: 'svc-login-editor',
   path: '/svc/login-editor/:templateId',
   component: 'layout.blank$view.svc-login-editor',
@@ -455,7 +471,7 @@ const SVC_LOGIN_EDITOR_ROUTE: CustomRoute = {
 // name 用连字符无下划线 → singleLevel 分支正确解析 layout.base$view.project_detail_v2
 // view key 在 extended-views.ts 中注册
 // ============================================================
-const PROJECT_DETAIL_V2_ROUTE: CustomRoute = {
+const PROJECT_DETAIL_V2_ROUTE: ManualRoute = {
   name: 'project-detail-v2',
   path: '/project/detail-v2',
   component: 'layout.base$view.project_detail_v2',
@@ -469,7 +485,7 @@ const PROJECT_DETAIL_V2_ROUTE: CustomRoute = {
 };
 
 // 20260829-Avue CRUD 试点页面（constant 免登录，layout.base 带系统框架）
-const AVUE_DEMO_ROUTE: CustomRoute = {
+const AVUE_DEMO_ROUTE: ManualRoute = {
   name: 'avue-demo',
   path: '/avue-demo',
   component: 'layout.base$view.avue-demo',
@@ -484,7 +500,7 @@ const AVUE_DEMO_ROUTE: CustomRoute = {
 
 // 20260829-Avue CRUD 可视化配置器（constant 免登录，layout.base 带系统框架）
 // 注意：component 分隔符必须用 $ 而非 &，transformElegantRoutesToVueRoutes 按 $ 切分 layout 和 view
-const AVUE_CONFIG_ROUTE: CustomRoute = {
+const AVUE_CONFIG_ROUTE: ManualRoute = {
   name: 'avue-config',
   path: '/avue-config',
   component: 'layout.base$view.avue-config',
@@ -498,7 +514,7 @@ const AVUE_CONFIG_ROUTE: CustomRoute = {
 };
 
 // Avue 配置列表页（管理所有配置实例，支持增删改查）
-const AVUE_CONFIG_LIST_ROUTE: CustomRoute = {
+const AVUE_CONFIG_LIST_ROUTE: ManualRoute = {
   name: 'avue-config-list',
   path: '/avue-config-list',
   component: 'layout.base$view.avue-config-list',
@@ -512,7 +528,7 @@ const AVUE_CONFIG_LIST_ROUTE: CustomRoute = {
 };
 
 // Avue 配置编辑器（带可选 ID 参数，编辑已有配置）—— layout.blank 纯内容页，不带系统导航
-const AVUE_CONFIG_EDITOR_ROUTE: CustomRoute = {
+const AVUE_CONFIG_EDITOR_ROUTE: ManualRoute = {
   name: 'avue-config-editor',
   path: '/avue-config/editor/:id?',
   component: 'layout.blank$view.avue-config',
@@ -526,7 +542,7 @@ const AVUE_CONFIG_EDITOR_ROUTE: CustomRoute = {
 };
 
 // Avue 配置预览页（通过 ID 加载已保存配置，渲染 Avue Crud 实例）—— layout.blank 纯内容页，不带系统导航
-const AVUE_CONFIG_PREVIEW_ROUTE: CustomRoute = {
+const AVUE_CONFIG_PREVIEW_ROUTE: ManualRoute = {
   name: 'avue-config-preview',
   path: '/avue-config/preview/:id',
   component: 'layout.blank$view.avue-config-preview',
@@ -546,7 +562,7 @@ const AVUE_CONFIG_PREVIEW_ROUTE: CustomRoute = {
 // 注册为 builtin：vue-router 启动即存在，不受 resetVueRoutes 影响（removeRouteFns 不含 builtin）。
 // name 用连字符无下划线 → singleLevel 正确解析 layout.blank$view.design-entry_Editor。
 // ============================================================
-const DESIGN_EDITOR_ROUTE: CustomRoute = {
+const DESIGN_EDITOR_ROUTE: ManualRoute = {
   name: 'design-editor',
   path: '/design/editor',
   component: 'layout.blank$view.design-entry_Editor',
@@ -558,7 +574,7 @@ const DESIGN_EDITOR_ROUTE: CustomRoute = {
     hideInMenu: true
   }
 };
-const DESIGN_EDITOR_PROJECT_ROUTE: CustomRoute = {
+const DESIGN_EDITOR_PROJECT_ROUTE: ManualRoute = {
   name: 'design-editor-project',
   path: '/design/editor/:projectId',
   component: 'layout.blank$view.design-entry_Editor',
@@ -573,7 +589,7 @@ const DESIGN_EDITOR_PROJECT_ROUTE: CustomRoute = {
 };
 
 // 2026-09-15 chenweihua：预览同编辑器——window.open 直达时若只在 constant，resetVueRoutes 窗口会 404
-const DESIGN_PREVIEW_ROUTE: CustomRoute = {
+const DESIGN_PREVIEW_ROUTE: ManualRoute = {
   name: 'design-preview',
   path: '/design/preview',
   component: 'layout.blank$view.design-entry_Preview',
@@ -587,7 +603,7 @@ const DESIGN_PREVIEW_ROUTE: CustomRoute = {
 };
 
 /** 2026-09-15 chenweihua：菜单稳定链 /design/preview/{页面id} */
-const DESIGN_PREVIEW_ID_ROUTE: CustomRoute = {
+const DESIGN_PREVIEW_ID_ROUTE: ManualRoute = {
   name: 'design-preview-id',
   path: '/design/preview/:id',
   component: 'layout.blank$view.design-entry_Preview',
@@ -601,7 +617,7 @@ const DESIGN_PREVIEW_ID_ROUTE: CustomRoute = {
 };
 
 /** builtin routes, it must be constant and setup in vue-router */
-const builtinRoutes: CustomRoute[] = [
+const builtinRoutes: ManualRoute[] = [
   ROOT_ROUTE,
   DESIGN_EDITOR_ROUTE,
   DESIGN_EDITOR_PROJECT_ROUTE,

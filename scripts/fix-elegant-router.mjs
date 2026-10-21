@@ -55,19 +55,22 @@ const BASELINE_FILE = resolve(__dirname, '.imports-baseline.json');
  * `key: () => import("...")`。key 有三种写法都要认：裸标识符、双引号、单引号 ——
  * extended-views.ts 里 'design-entry_Editor' / 'okr-dashboard' 全是单引号，
  * 只认双引号会把一大批真实存在的登记误报成「解析不到」。
+ *
+ * ⚠️ 必须整段匹配、不能逐行（见 parseViewEntries）：
+ * 本仓 prettier 会把长路径折行成 `key: () =>` ⏎ `import('...')`，
+ * 逐行匹配会把这些真实存在的登记全部漏掉，进而误报「view 引用解析不到 → 路由被静默丢弃」。
+ * 行首缩进用 [ \t]* 而非 \s*，避免匹配起点跨行。
  */
-const ENTRY_RE = /^(\s*)(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+)):\s*\(\)\s*=>\s*import\((["'])([^"']+)\5\)/;
+const ENTRY_RE = /^[ \t]*(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+)):\s*\(\)\s*=>\s*import\(\s*(["'])([^"']+)\4\s*\)/gm;
 const VIEW_REF_RE = /'view\.([A-Za-z0-9_-]+)'/g;
 const LAYOUT_VIEW_REF_RE = /'layout\.[A-Za-z0-9_-]+\$view\.([A-Za-z0-9_-]+)'/g;
 
 /** 解析 `key: () => import("...")` 登记，返回 Map<key, importPath> */
 function parseViewEntries(source) {
   const map = new Map();
-  source.split('\n').forEach(line => {
-    const m = ENTRY_RE.exec(line);
-    if (!m) return;
-    map.set(m[2] ?? m[3] ?? m[4], m[6]);
-  });
+  for (const m of source.matchAll(ENTRY_RE)) {
+    map.set(m[1] ?? m[2] ?? m[3], m[5]);
+  }
   return map;
 }
 

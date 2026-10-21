@@ -60,7 +60,7 @@
     "dev": "node scripts/ensure-port-free.mjs && vite --mode dev",
     "dev:prod": "vite --mode prod",
     "dev:test": "vite --mode test",
-    "gen-route": "sa gen-route && node scripts/fix-elegant-router.mjs",
+    "gen-route": "node scripts/gen-elegant-router.mjs && node scripts/fix-elegant-router.mjs",
     "gen:icons": "node scripts/gen-local-icons.mjs",
     "lint": "eslint . --fix",
     "perf:studio": "vitest run src/views/studio/core/perf/studioBudget.spec.ts --reporter=verbose",

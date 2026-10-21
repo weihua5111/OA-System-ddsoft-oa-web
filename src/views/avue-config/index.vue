@@ -74,6 +74,42 @@ onMounted(async () => {
   }
 });
 
+// ===================== 共享状态（须先于下方引用它的逻辑声明） =====================
+/**
+ * 20261022-mavis：configId / columns 会被「数据绑定」区的 loadBinding、saveBinding、
+ * importFieldsFromSource 直接引用。二者原先分别声明在后面的「后端保存/加载」与「列配置」分段，
+ * 文本上晚于引用处，触发 @typescript-eslint/no-use-before-define；
+ * 而顶层 watch/computed 会立即求值参数，const 晚声明会直接 TDZ 崩页面。
+ * 故统一上提到此处——仅调整声明位置，取值与逻辑完全不变。
+ */
+
+/** 当前编辑的配置ID（新增时为 null） */
+const configId = ref<string | null>(null);
+
+/** 列配置（默认模板；正式列以后端保存的 option 为准） */
+const columns = ref<any[]>([
+  { ...createDefaultColumn(1), label: '用户名', prop: 'name', search: true, required: true },
+  { ...createDefaultColumn(2), label: '账号', prop: 'account', search: true, required: true },
+  {
+    ...createDefaultColumn(3),
+    label: '角色',
+    prop: 'role',
+    type: 'select',
+    search: true,
+    dicData: '管理员,admin\n普通用户,user'
+  },
+  { ...createDefaultColumn(4), label: '状态', prop: 'status', type: 'select', search: true, dicData: '启用,0\n禁用,1' },
+  {
+    ...createDefaultColumn(5),
+    label: '创建时间',
+    prop: 'createTime',
+    type: 'datetime',
+    width: '180',
+    addDisplay: false,
+    editDisplay: false
+  }
+]);
+
 // ===================== 数据绑定（A6：表格 ↔ 表单 / 流程步骤表单） =====================
 // 20261003-chenweihua：绑定决定"数据从哪来、新建走哪种行为"，来源字段可一键导入为列配置。
 // 绑定存 fe_avue_binding，列配置存 option，二者解耦、分别保存——不耦合、不自动触发对方落盘。
@@ -235,7 +271,7 @@ async function importFieldsFromSource() {
   // 去重：已存在同 prop 的列不重复导入
   const existProps = new Set(columns.value.map(c => c.prop));
   let added = 0;
-  data.forEach(f => {
+  data.forEach((f: AvueFieldVO) => {
     if (existProps.has(f.prop)) return;
     const col = createDefaultColumn(columns.value.length + 1);
     col.label = f.label;
@@ -243,7 +279,7 @@ async function importFieldsFromSource() {
     col.type = f.columnType || 'input';
     col.required = Boolean(f.required);
     columns.value.push(col);
-    added++;
+    added += 1;
   });
   message.success(`已导入 ${added} 个字段到列配置，请点击右上角「保存配置」生效`);
 }
@@ -316,8 +352,11 @@ async function loadMigrationHistory() {
  */
 async function withMigrationAction<T>(
   failMsg: string,
-  call: () => Promise<{ data: T | null; error: { message?: string } | null }>,
-  onOk: (data: T) => Promise<void>
+  // request 封装的 { data, error } 精确形状随各接口返回而异，此处不写死，
+  // 改由调用处显式传 T——否则 T 推不出来会退化成 unknown，
+  // 下游 `data || []` 就变成 `{}`，直接触发 TS2322。
+  call: () => Promise<{ data?: unknown; error?: { message?: string } | null }>,
+  onOk: (data: T | null) => Promise<void>
 ) {
   migrationBusy.value = true;
   try {
@@ -326,7 +365,7 @@ async function withMigrationAction<T>(
       message.error(error.message || failMsg);
       return;
     }
-    await onOk(data);
+    await onOk((data ?? null) as T | null);
     await loadMigrationHistory();
   } finally {
     migrationBusy.value = false;
@@ -338,18 +377,18 @@ async function runMigrationPlan() {
     message.warning('请先在「数据绑定」选择常规表单');
     return;
   }
-  await withMigrationAction(
+  await withMigrationAction<AvueMigrationVO[]>(
     '漂移检测失败',
     () => fetchMigrationPlan(migrationTargetKey.value),
     async data => {
-      migrationPlans.value = data || [];
+      migrationPlans.value = data ?? [];
       message.success(`检测完成：${migrationPlans.value.length} 项漂移（已生成待执行计划）`);
     }
   );
 }
 
 async function runMigrationExecute(row: AvueMigrationVO) {
-  await withMigrationAction(
+  await withMigrationAction<AvueMigrationVO>(
     '迁移执行失败（已整体回退）',
     () => fetchMigrationExecute(row.id),
     async () => {
@@ -359,7 +398,7 @@ async function runMigrationExecute(row: AvueMigrationVO) {
 }
 
 async function runMigrationRollback(row: AvueMigrationVO) {
-  await withMigrationAction(
+  await withMigrationAction<AvueMigrationVO>(
     '回滚失败',
     () => fetchMigrationRollback(row.id),
     async () => {
@@ -367,6 +406,14 @@ async function runMigrationRollback(row: AvueMigrationVO) {
     }
   );
 }
+
+/**
+ * 当前激活的全局配置页签。
+ * 20261022-mavis：必须声明在下方 watch 之前——watch 是 setup 顶层语句，会立即求值第一个参数，
+ * 若把 const 留在文件后面的「标签页」分段里，运行时会抛
+ * "Cannot access 'globalTab' before initialization"（TDZ），整个页面直接白屏。
+ */
+const globalTab = ref('基础');
 
 // 切到数据绑定页签时自动加载下拉与已有绑定
 watch(globalTab, tab => {
@@ -542,29 +589,7 @@ const globalConfig = ref({
 });
 
 // ===================== 列配置 =====================
-const columns = ref<any[]>([
-  { ...createDefaultColumn(1), label: '用户名', prop: 'name', search: true, required: true },
-  { ...createDefaultColumn(2), label: '账号', prop: 'account', search: true, required: true },
-  {
-    ...createDefaultColumn(3),
-    label: '角色',
-    prop: 'role',
-    type: 'select',
-    search: true,
-    dicData: '管理员,admin\n普通用户,user'
-  },
-  { ...createDefaultColumn(4), label: '状态', prop: 'status', type: 'select', search: true, dicData: '启用,0\n禁用,1' },
-  {
-    ...createDefaultColumn(5),
-    label: '创建时间',
-    prop: 'createTime',
-    type: 'datetime',
-    width: '180',
-    addDisplay: false,
-    editDisplay: false
-  }
-]);
-
+// 注：columns 已上提到「共享状态」区声明（须先于数据绑定区的 importFieldsFromSource 引用）
 const selectedIndex = ref(0);
 
 function addColumn() {
@@ -1113,8 +1138,7 @@ function copyCode() {
 
 // ===================== 后端保存/加载 =====================
 
-/** 当前编辑的配置ID（新增时为 null） */
-const configId = ref<string | null>(null);
+// 注：configId 已上提到「共享状态」区声明（须先于数据绑定区的 loadBinding / saveBinding 引用）
 /** 配置名称 */
 const saveName = ref('');
 /** 配置描述 */
@@ -1228,8 +1252,7 @@ function applyOptionToConfig(opt: Record<string, any>) {
 }
 
 // ===================== 标签页 =====================
-const globalTab = ref('基础');
-// 全局配置标签页 — 覆盖 Option 全部官方配置项
+// 全局配置标签页 — 覆盖 Option 全部官方配置项（globalTab 已在绑定/迁移 watch 之前声明）
 const GLOBAL_TABS = [
   '基础',
   '表格外观',
@@ -1278,7 +1301,7 @@ const COLUMN_TABS = [
         <h3>Avue CRUD 可视化配置器{{ configId ? ' (编辑中 #' + configId + ')' : '' }}</h3>
         <span v-if="saveName" class="cfg-meta">
           <strong>{{ saveName }}</strong>
-          <span v-if="saveDesc" style="margin-left: 8px; color: #999">{{ saveDesc }}</span>
+          <span v-if="saveDesc" class="cfg-meta-desc">{{ saveDesc }}</span>
         </span>
       </div>
       <!-- 右侧：输入框 + 操作按钮（始终靠右，输入框与按钮之间有统一间距） -->
@@ -2809,6 +2832,11 @@ const COLUMN_TABS = [
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* 配置描述：与配置名之间留一点间距，弱化显示（原为模板内联 style） */
+.cfg-header .cfg-meta-desc {
+  margin-left: 8px;
+  color: #999;
 }
 /* 右侧区域：输入框 + 操作按钮，始终靠右 */
 .cfg-header-right {

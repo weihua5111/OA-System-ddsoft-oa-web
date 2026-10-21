@@ -406,6 +406,10 @@ declare interface Window {
 }
 
 declare module 'changedpi';
+// ⚠️ 这行看着像错配（vue-router 自带类型），但删掉会让 vue-router 的真实类型生效，
+// 而 elegant-router 的 CustomRoute / ElegantRoute 联合与真实 RouteRecordRaw 并不兼容
+// —— 实测 src/router/routes/index.ts 会从 0 条炸到 431 条 TS2322/TS2820。
+// 保留遮蔽声明时该文件是 0 条。待下面这层联合类型改造完成后再移除。
 declare module 'vue-router';
 declare module 'element-plus/dist/locale/zh-cn.mjs';
 declare module 'element-plus/dist/locale/en.mjs';
