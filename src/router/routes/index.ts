@@ -1126,6 +1126,24 @@ const customRoutes: CustomRoute[] = [
     }
   },
   // ============================================================
+  // 20261021-chenweihua：腾讯日历「日程管理」复刻页
+  //   BlankLayout 承载：页面自带 240px 左侧栏 + 右侧月视图外壳，
+  //   再套后台框架（左侧菜单/顶栏/页签）会挤掉参考页的侧栏宽度，无法 1:1 对照。
+  //   constant: true → 免登录直接访问，便于演示与对照参考页。
+  //   访问地址：http://localhost:9527/rili-calendar
+  //   view key 在 src/store/modules/route/extended-views.ts 登记（'rili-calendar'）。
+  // ============================================================
+  {
+    name: 'rili-calendar',
+    path: '/rili-calendar',
+    component: 'layout.blank$view.rili-calendar',
+    meta: {
+      title: '日程管理',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  // ============================================================
   // 20260817-WorkAi 企业级办公 Agent 平台
   //   双模式路由：layout.base + DUAL_MODE_ROUTES 名单全屏判断。
   //   菜单带 _nav=1（当前窗口/tab标签页）→ 完整框架；直接 URL 访问 → 全屏独立页面。
@@ -1626,6 +1644,9 @@ export function createStaticRoutes() {
     if (name === 'service-items') return false;
     // 排除自动生成的 affair-progress 路由（customRoutes 中已手动注册为双模式 base + constant: true）
     if (name === 'affair-progress') return false;
+    // 排除自动生成的 rili-calendar 路由（customRoutes 中已手动注册为 BlankLayout + constant: true，
+    //   避免同名两条路由争抢同一路径：自动生成版不带 constant 会落进 authRoutes 并覆盖手写版）
+    if (name === 'rili-calendar') return false;
     // 排除自动生成的 workai 路由（customRoutes 中已手动注册为双模式 base + constant: true，避免同名重复注册）
     if (name === 'workai') return false;
     /**

@@ -1,0 +1,90 @@
+/*
+ * 20261021-chenweihua-腾讯日历「日程管理」复刻页：日期数字单元格的共用样式
+ *
+ * 被依赖：components/MonthCalendar.vue、components/TimeGridCalendar.vue
+ * 约束：月视图的 42 格与周/日视图的表头用的是**同一套**日期数字组件（参考页 module 7708），
+ *      所以「今 / 选中圆圈 / 休班角标 / 农历」这几条规则必须共用一份，
+ *      复制两份改一处漏一处是这类样式最常见的 bug 来源。
+ *      （本文件被 <style scoped> 里的 @use 引入，规则会随宿主组件一起被 scoped 化）
+ */
+
+/* 日期数字 + 农历 的横向行 */
+.day-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 8px 2px 2px;
+  overflow: hidden;
+}
+
+.big-calendar-day-num {
+  color: #1f2233;
+  font-size: 18px;
+  height: 26px;
+  line-height: 26px;
+  display: flex;
+  align-items: center;
+}
+
+.big-calendar-day-num .today {
+  color: #0e62ff;
+  font-size: 18px;
+}
+
+.big-calendar-day-num .selected {
+  color: #fff !important;
+  background-color: #0e62ff;
+  border-radius: 50%;
+}
+
+.big-calendar-day-num .duty {
+  font-family:
+    PingFang SC,
+    'Microsoft YaHei',
+    sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 12px;
+  width: 14px;
+  height: 14px;
+  color: #fff;
+  border-radius: 50%;
+  display: inline-block;
+  line-height: 14px;
+  text-align: center;
+  vertical-align: middle;
+  margin-left: 0;
+}
+
+.big-calendar-day-num .duty-text {
+  transform: scale(0.75);
+  display: block;
+}
+
+.big-calendar-day-num .duty.on {
+  background-color: #00b996;
+}
+
+.big-calendar-day-num .duty.off {
+  background-color: #ff434d;
+}
+
+.big-calendar-day-num .not-month {
+  color: #999da8;
+}
+
+.big-calendar-day-num .normal {
+  font-family: DIN-Medium, 'Helvetica Neue', Arial, sans-serif;
+  width: 26px;
+  display: inline-block;
+  text-align: center;
+}
+
+.big-calendar-day-lunar {
+  color: #999da8;
+  font-size: 12px;
+}
+
+.big-calendar-day-lunar.holiday {
+  color: #029076;
+}

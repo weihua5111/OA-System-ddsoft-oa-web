@@ -1,0 +1,405 @@
+<script setup lang="ts">
+/**
+ * 20261021-chenweihua-腾讯日历「日程管理」复刻页：时间轴网格（日视图 / 周视图共用）
+ *
+ * 依赖：@/components/custom/svg-icon.vue、../constants、../styles/day-cell.scss、../types
+ * 被依赖：index.vue
+ * 约束：DOM 层级与 class 命名**严格对齐参考页源码**（React 组件 module 3016 的周视图 X）：
+ *  1. 日视图 = 1 列、周视图 = 7 列，同一套网格组件按「传入几天」复用；
+ *  2. 表头结构：左「全天」+ 右「每列 = 星期名 + 日期数字 + 农历」+ 下方全天事件区；
+ *  3. 时间刻度共 25 格（0:00 ~ 24:00），文案是「上午0:00 / 下午12:00」这种中文 12 小时制；
+ *  4. 时间轴高度 24 × 58px + 末位 18px = 1410px，正好等于参考页的 min-height:1410px。
+ */
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { WEEK_LABELS_SHORT } from '../constants';
+import type { CalendarCell } from '../types';
+
+interface Props {
+  /** 日期列：日视图 1 格、周视图 7 格 */
+  days: CalendarCell[];
+  /** 当前选中的日期（ISO） */
+  selectedIso: string;
+}
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  /** 点击某一天的日期数字 */
+  selectDate: [iso: string];
+}>();
+
+defineOptions({ name: 'RiliCalendarTimeGrid' });
+
+/**
+ * 25 个时间刻度：0:00 ~ 24:00
+ *
+ * 文案格式取自参考页源码：
+ *   t = hour >= 12 ? '下午' : '上午'；r = hour > 12 ? hour - 12 : hour
+ *   → 0..11 = 上午0:00..上午11:00；12 = 下午12:00；13..23 = 下午1:00..下午11:00；24 = 下午12:00
+ */
+const TIME_LABELS = Array.from({ length: 25 }, (_, hour) => {
+  const period = hour >= 12 ? '下午' : '上午';
+  const value = hour > 12 ? hour - 12 : hour;
+  return `${period}${value}:00`;
+});
+
+/** 每一列的表头数据 */
+const dayHeaders = computed(() =>
+  props.days.map(cell => ({
+    iso: cell.iso,
+    /** 星期名：参考页是「周」+ 星期，即「周日」…「周六」 */
+    weekLabel: `周${WEEK_LABELS_SHORT[cell.date.getDay()]}`,
+    day: cell.day,
+    lunarText: cell.lunarText,
+    isHoliday: cell.isHoliday,
+    isToday: cell.isToday,
+    isPast: cell.isPast,
+    isSelected: cell.iso === props.selectedIso,
+    duty: cell.duty
+  }))
+);
+
+/**
+ * 日期数字 span 的 class
+ *
+ * 与月视图同一套规则，只是「非本月」在周/日视图里指的是「早于今天」（参考页 curDay<0）。
+ */
+function dayNumClass(head: { isToday: boolean; isSelected: boolean; isPast: boolean }) {
+  if (head.isToday) {
+    return { today: true, selected: head.isSelected, normal: true };
+  }
+  return { selected: head.isSelected, 'not-month': head.isPast, normal: true };
+}
+
+/** 日期数字文案：今天显示「今」，其余显示数字（参考页：今 只绑定 today） */
+const dayNumText = (head: { isToday: boolean; day: number }) => (head.isToday ? '今' : `${head.day}`);
+
+/** 休 / 班角标 */
+const dutyClass = (duty: string) => (duty === '休' ? 'on' : 'off');
+
+/** 当前时间红线：每分钟刷新一次，只画在「今天」那一列 */
+const nowMinutes = ref<number | null>(null);
+const nowTopPercent = computed(() => {
+  if (nowMinutes.value === null) return 0;
+  return (nowMinutes.value / (24 * 60)) * 100;
+});
+
+/** 滚动容器：挂载后自动滚到「当前小时 - 2」（参考页行为），否则打开页面看到的是凌晨 */
+const containerRef = ref<HTMLElement | null>(null);
+let nowTimer: number | undefined;
+
+function updateNow() {
+  const now = new Date();
+  nowMinutes.value = now.getHours() * 60 + now.getMinutes();
+}
+
+onMounted(() => {
+  updateNow();
+  nowTimer = window.setInterval(updateNow, 60 * 1000);
+
+  const container = containerRef.value;
+  if (!container) return;
+  // 每小时 58px（24 × 58px + 18px = 1410px），滚到当前小时前 2 小时处
+  const hourHeight = 58;
+  const targetHour = Math.max(0, new Date().getHours() - 2);
+  container.scrollTop = targetHour * hourHeight;
+});
+
+onUnmounted(() => {
+  if (nowTimer) window.clearInterval(nowTimer);
+});
+</script>
+
+<template>
+  <div class="wecalendarview-week">
+    <!-- 表头：左侧「全天」+ 右侧每列（星期名 / 日期数字 / 农历）+ 下方全天事件区 -->
+    <div class="wecalendarview-week-header">
+      <div class="wecalendarview-week-header-left">
+        <span class="more">
+          全天
+          <!--
+            参考页的这个箭头只在「某天的全天事件 > 2 条」时才出现（moreThanTwo）。
+            本页是静态页、没有全天事件，所以不渲染。
+          -->
+        </span>
+      </div>
+      <div class="wecalendarview-week-header-right">
+        <div class="wecalendarview-week-header-right-top">
+          <div
+            v-for="head in dayHeaders"
+            :key="head.iso"
+            class="weekday-nums-zone big-calendar-day"
+            @click="emit('selectDate', head.iso)"
+          >
+            <div class="week-txt">{{ head.weekLabel }}</div>
+            <div class="weekday-nums day-header">
+              <div class="big-calendar-day-num">
+                <span :class="dayNumClass(head)">{{ dayNumText(head) }}</span>
+                <div v-if="head.duty" class="duty" :class="dutyClass(head.duty)">
+                  <span class="duty-text">{{ head.duty }}</span>
+                </div>
+              </div>
+              <div class="big-calendar-day-lunar" :class="{ holiday: head.isHoliday }">{{ head.lunarText }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="wecalendarview-week-header-right-bottom">
+          <div class="alldays-num-zone">
+            <div v-for="head in dayHeaders" :key="head.iso" class="weekday-nums-zone alldays-num" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 时间轴 -->
+    <div ref="containerRef" class="wecalendarview-week-container">
+      <div class="wecalendarview-week-container-bg">
+        <div class="wecalendarview-week-container-times">
+          <div
+            v-for="(label, index) in TIME_LABELS"
+            :key="label + index"
+            class="times-item"
+            :class="{ 'times-item-last': index === 24 }"
+          >
+            <span class="font-14-11">{{ label }}</span>
+          </div>
+        </div>
+        <div class="wecalendarview-week-container-events">
+          <div v-for="head in dayHeaders" :key="head.iso" class="wecalendar-dayevent">
+            <!--
+              25 条小时线（对应左侧 25 个刻度）：前 24 条弹性等分，末位固定 18px，
+              与左侧 .times-item-last 的高度一致，两边才会逐格对齐。
+            -->
+            <div
+              v-for="index in 25"
+              :key="index"
+              class="wecalendar-dayevent-line"
+              :class="{ 'wecalendar-dayevent-line-last': index === 25 }"
+            >
+              <div class="wecalendar-dayevent-line-half" />
+              <div class="wecalendar-dayevent-line-half" />
+            </div>
+            <div
+              v-if="head.isToday && nowMinutes !== null"
+              class="wecalendar-dayevent-instructions"
+              :style="{ top: `${nowTopPercent}%` }"
+            >
+              <div class="wecalendar-dayevent-instructions-line">
+                <div class="wecalendar-dayevent-instructions-arrow" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped lang="scss">
+/* 与月视图共用的「日期数字 + 农历」样式 */
+@use '../styles/day-cell.scss';
+
+/* ---------- 表头 ---------- */
+.wecalendarview-week {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.wecalendarview-week-header {
+  display: flex;
+  width: 100%;
+  border-top: 1px solid rgba(0, 20, 92, 0.08);
+  border-bottom: 2px solid rgba(0, 20, 92, 0.08);
+}
+
+.wecalendarview-week-header-left {
+  width: 70px;
+  line-height: 20px;
+  color: #525564;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font-size: 12px;
+  font-family:
+    PingFang SC,
+    'Microsoft YaHei',
+    sans-serif;
+}
+
+.wecalendarview-week-header-left .more {
+  cursor: pointer;
+}
+
+.wecalendarview-week-header-right {
+  flex: 1;
+}
+
+.wecalendarview-week-header-right .week-txt {
+  color: #525564;
+  font-size: 12px;
+  line-height: 1;
+  padding: 4px;
+  font-family:
+    PingFang SC,
+    'Microsoft YaHei',
+    sans-serif;
+}
+
+.wecalendarview-week-header-right-top {
+  box-shadow: 0 2px 6px 0 rgba(0, 49, 173, 0.04);
+  display: flex;
+}
+
+.wecalendarview-week-header-right-bottom {
+  max-height: 184px;
+  overflow-y: auto;
+  display: flex;
+  overflow-x: hidden;
+}
+
+.wecalendarview-week-header-right .weekday-nums-zone {
+  border-left: 1px solid rgba(0, 20, 92, 0.08);
+  flex: 1;
+}
+
+.wecalendarview-week-header-right .alldays-num {
+  min-height: 34px;
+  padding-top: 4px;
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+}
+
+.wecalendarview-week-header-right .alldays-num-zone {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+/* 表头列：星期名 + 日期数字 */
+.weekday-nums-zone.big-calendar-day {
+  box-sizing: border-box;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- 时间轴 ---------- */
+.wecalendarview-week-container {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.wecalendarview-week-container-bg {
+  display: flex;
+  height: 206%;
+  min-height: 1410px;
+}
+
+.wecalendarview-week-container-times {
+  width: 70px;
+  padding-right: 5px;
+  text-align: right;
+  color: #525564;
+  font-family:
+    PingFang SC,
+    'Microsoft YaHei',
+    sans-serif;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 19px;
+  display: flex;
+  flex-direction: column;
+  padding-top: 7.5px;
+}
+
+.wecalendarview-week-container-times .times-item {
+  flex: 1;
+}
+
+.wecalendarview-week-container-times .times-item .font-14-11 {
+  margin-top: -7.5px;
+}
+
+.wecalendarview-week-container-times .times-item-last {
+  flex: unset;
+  height: 18px;
+}
+
+/* 14px 字号缩放到 11px 观感（参考页用 transform 缩放，不改布局流） */
+.font-14-11 {
+  transform: scale(0.79);
+  display: block;
+}
+
+.wecalendarview-week-container-events {
+  display: flex;
+  flex: 1;
+}
+
+/* 每天一列：25 条小时线，与左侧 25 个刻度一一对应 */
+.wecalendar-dayevent {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid rgba(0, 20, 92, 0.08);
+  position: relative;
+}
+
+.wecalendar-dayevent-line {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid rgba(0, 20, 92, 0.06);
+}
+
+.wecalendar-dayevent-line-last {
+  flex: unset;
+  height: 18px;
+  border-bottom: none;
+}
+
+/* 半点分割线 */
+.wecalendar-dayevent-line-half {
+  flex: 1;
+  border-bottom: 1px dashed rgba(0, 20, 92, 0.04);
+}
+
+.wecalendar-dayevent-line-half:last-child {
+  border-bottom: none;
+}
+
+/* 当前时间红线 */
+.wecalendar-dayevent-instructions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: #ff434d;
+  pointer-events: none;
+}
+
+.wecalendar-dayevent-instructions-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background-color: #ff434d;
+}
+
+.wecalendar-dayevent-instructions-arrow {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #ff434d;
+}
+</style>

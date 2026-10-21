@@ -1,0 +1,162 @@
+<script setup lang="ts">
+/**
+ * 20261021-chenweihua-腾讯日历「日程管理」复刻页：右侧月视图网格
+ *
+ * 依赖：../constants、../types
+ * 被依赖：index.vue
+ * 约束：DOM 层级与 class 命名与参考页保持一一对应，样式按参考页原值 1:1 移植。
+ *      工具栏（标题/翻页/今天/日周月切换）已拆到 ./CalendarToolbar.vue，
+ *      本组件只负责 42 格网格 —— 拆分是为了让日/周视图能复用同一套工具栏。
+ */
+import { WEEK_LABELS_FULL } from '../constants';
+import type { CalendarCell } from '../types';
+
+interface Props {
+  /** 42 格日历数据 */
+  cells: CalendarCell[];
+  /** 当前选中的日期（ISO） */
+  selectedIso: string;
+}
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  /** 点击某一天 */
+  selectDate: [iso: string];
+}>();
+
+defineOptions({ name: 'RiliCalendarMonthView' });
+
+/**
+ * 日号 span 的 class
+ *
+ * 严格对齐参考页源码：
+ *   今天    → { today, selected?, normal }
+ *   非今天  → { selected?, not-month?, normal }
+ * 其中 selected 来自「当前选中日期」（与今天无关），not-month 表示非本月。
+ */
+function dayNumClass(cell: CalendarCell) {
+  const selected = cell.iso === props.selectedIso;
+  if (cell.isToday) {
+    return { today: true, selected, normal: true };
+  }
+  return { selected, 'not-month': !cell.inMonth, normal: true };
+}
+
+/** 日号文字：今天显示「今」，其余显示数字（参考页：今 只绑定 today，与选中无关） */
+function dayNumText(cell: CalendarCell) {
+  return cell.isToday ? '今' : `${cell.day}`;
+}
+
+/** 法定节假日角标：休（绿）/ 班（红） */
+function dutyClass(cell: CalendarCell) {
+  return cell.duty === '休' ? 'on' : 'off';
+}
+</script>
+
+<template>
+  <div class="calendar-month">
+    <div class="calendar-month-week">
+      <div v-for="label in WEEK_LABELS_FULL" :key="label" class="weekday big-calendar-week">{{ label }}</div>
+    </div>
+    <div class="calendar-month-body">
+      <div v-for="(cell, index) in cells" :id="`months-${index}`" :key="cell.iso" class="months">
+        <div class="big-calendar-day" @click="emit('selectDate', cell.iso)">
+          <div class="day-header">
+            <div class="big-calendar-day-num">
+              <span :class="dayNumClass(cell)">{{ dayNumText(cell) }}</span>
+              <div
+                v-if="cell.duty"
+                class="duty"
+                :class="dutyClass(cell)"
+                :style="{ marginLeft: cell.iso === selectedIso ? '4px' : '0px' }"
+              >
+                <span class="duty-text">{{ cell.duty }}</span>
+              </div>
+            </div>
+            <div class="big-calendar-day-lunar" :class="{ holiday: cell.isHoliday }">{{ cell.lunarText }}</div>
+          </div>
+          <div :id="`months-${cell.iso}`" class="schedule-list" />
+          <div class="schedule-list-other" />
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped lang="scss">
+/* 与周/日视图共用的「日期数字 + 农历」样式 */
+@use '../styles/day-cell.scss';
+
+/* ---------- 月视图网格 ---------- */
+.calendar-month {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.calendar-month .calendar-month-week {
+  display: flex;
+  border-top: 1px solid rgba(0, 20, 92, 0.04);
+  box-shadow: 0 2px 6px 0 rgba(0, 49, 173, 0.04);
+}
+
+.calendar-month .calendar-month-week .weekday {
+  width: 14.28%;
+}
+
+.calendar-month-body {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  width: 100%;
+  flex: 1;
+}
+
+.calendar-month-body .months {
+  width: 14.28%;
+  height: 16.67%;
+}
+
+/*
+ * 参考页是 `.big-calendar .months`，但 .big-calendar 外壳已上移到 index.vue，
+ * scoped 样式跨组件不生效 —— 边框规则必须跟着 .months 元素一起留在本组件。
+ */
+.months {
+  border: 1px solid rgba(0, 20, 92, 0.08);
+  border-top: none;
+  border-left: none;
+  position: relative;
+}
+
+.months:nth-child(7n) {
+  border-right: none;
+}
+
+.big-calendar-week {
+  color: #525564;
+  font-size: 14px;
+  height: 24px;
+  line-height: 24px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.big-calendar-day {
+  box-sizing: border-box;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.big-calendar-day:hover {
+  background-color: #fbfcff;
+}
+
+.schedule-list-other {
+  flex: 1;
+}
+</style>

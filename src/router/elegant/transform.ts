@@ -514,6 +514,7 @@ const routeMap: RouteMap = {
   "reservation_review": "/reservation/review",
   "reservation_visitor-pass": "/reservation/visitor-pass",
   "reservation_workbench": "/reservation/workbench",
+  "rili-calendar": "/rili-calendar",
   "role": "/role",
   "role_role": "/role/role",
   "role_user-level": "/role/user-level",

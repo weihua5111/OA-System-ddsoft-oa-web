@@ -1,0 +1,269 @@
+<script setup lang="ts">
+/**
+ * 20261021-chenweihua-腾讯日历「日程管理」复刻页：左侧栏「日历管理」区块
+ *
+ * 依赖：@/components/custom/svg-icon.vue、../constants、../types
+ * 被依赖：components/CalendarSidebar.vue
+ * 约束：DOM 层级与 class 命名与参考页保持一一对应，样式按参考页原值 1:1 移植。
+ *      从 CalendarSidebar 拆出，因侧栏整体超过编码规范的新增 .vue 500 行上限
+ */
+import { ref } from 'vue';
+import SvgIcon from '@/components/custom/svg-icon.vue';
+import { CALENDAR_SUBSCRIPTIONS } from '../constants';
+import type { CalendarSubscription } from '../types';
+
+defineOptions({ name: 'RiliCalendarManager' });
+
+/** 日历订阅项（本地状态，勾选即隐藏色块） */
+const subscriptions = ref<CalendarSubscription[]>(CALENDAR_SUBSCRIPTIONS.map(item => ({ ...item })));
+
+function toggleSubscription(id: string) {
+  const target = subscriptions.value.find(item => item.id === id);
+  if (target) {
+    target.enabled = !target.enabled;
+  }
+}
+
+/** 勾选框的选中色沿用参考页：直接用日历自身颜色 */
+const checkboxStyle = (item: CalendarSubscription) =>
+  item.enabled ? { 'background-color': item.color, 'border-color': item.color } : undefined;
+</script>
+
+<template>
+  <div class="popup-manager popup-manager-popup">
+    <div class="popup-manager-header">
+      <div class="popup-manager-header-txt">
+        <SvgIcon icon="carbon:calendar" class="iconfont icon-rilicaishan icon-big" />
+        日历管理
+        <SvgIcon icon="mdi:chevron-down" class="iconfont icon-small icon-shanjiantou-xia" />
+      </div>
+      <div class="popup-manager-header-btn">
+        <SvgIcon icon="carbon:add" class="iconfont icon-tianjia" />
+        新建
+      </div>
+    </div>
+    <div class="popup-manager-zone">
+      <div class="calendar-manager-list-zone">
+        <div class="calendar-manager-dtl">个人日历</div>
+        <div class="calendar-manager-list">
+          <div v-for="item in subscriptions" :key="item.id" class="calendar-manager-zone">
+            <div class="calendar-checkbox-item">
+              <div
+                class="calendar-checkbox"
+                :class="{ selected: item.enabled }"
+                :style="checkboxStyle(item)"
+                @click="toggleSubscription(item.id)"
+              >
+                <SvgIcon v-if="item.enabled" icon="carbon:checkmark" class="iconfont" />
+              </div>
+              <div class="text">
+                <div class="calendar-message-share-msg">
+                  <div class="calendar-message-share-dtl">{{ item.name }}</div>
+                </div>
+              </div>
+              <div class="suffix-hover">
+                <div class="calendar-message-share">
+                  <SvgIcon icon="lucide:share-2" class="iconfont icon-fenxiang-2" />
+                </div>
+              </div>
+            </div>
+            <div class="calendar-message-width">{{ item.name }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped lang="scss">
+/* 参考页用 iconfont 字形，本页换成 Iconify 图标：保留同名 class 以复用参考页的字号/间距规则 */
+.iconfont {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-style: normal;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+/* ---------- 日历管理 ---------- */
+.popup-manager {
+  box-sizing: border-box;
+  background: #f7f8fb;
+}
+
+.popup-manager-popup {
+  box-shadow: 0 -2px 6px rgba(0, 49, 173, 0.04);
+}
+
+.popup-manager-popup .popup-manager-header {
+  border-top: none;
+}
+
+.popup-manager-header {
+  cursor: pointer;
+  padding: 0 16px;
+  font-family:
+    PingFang SC,
+    'Microsoft YaHei',
+    sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-top: 1px solid rgba(0, 20, 92, 0.08);
+}
+
+.popup-manager-header-txt {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  color: #1f2233;
+  flex: 1;
+}
+
+.popup-manager-header-txt .icon-big {
+  font-size: 16px;
+  margin-right: 4px;
+}
+
+.popup-manager-header-txt .icon-small {
+  font-size: 12px;
+  margin-left: 4px;
+}
+
+.popup-manager-header-btn {
+  font-weight: 400;
+  font-size: 14px;
+  color: #0e62ff;
+  display: flex;
+  align-items: center;
+}
+
+.popup-manager-header-btn .icon-tianjia {
+  font-size: 16px;
+  margin-right: 4px;
+}
+
+.popup-manager-zone {
+  overflow-y: auto;
+  padding-bottom: 10px;
+  /*
+   * 参考页这个节点带内联 max-height: 388px，靠 overflow-y 内部滚动。
+   * 不加的话，矮视口下侧栏内容会被父级 overflow:hidden 裁掉且滚不到。
+   */
+  max-height: 388px;
+}
+
+.popup-manager .calendar-manager-list {
+  padding: 0 8px;
+}
+
+.popup-manager .calendar-manager-list-zone {
+  margin-bottom: 28px;
+}
+
+.popup-manager .calendar-manager-list .calendar-checkbox-item {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.calendar-manager-dtl {
+  padding: 16px 16px 8px;
+  font-size: 11px;
+  line-height: 19px;
+  color: #999da8;
+}
+
+.calendar-manager-zone {
+  position: relative;
+}
+
+.calendar-manager-zone:last-child .calendar-checkbox-item {
+  margin-bottom: 0;
+}
+
+.calendar-message-width {
+  visibility: hidden;
+  position: fixed;
+  top: -100px;
+}
+
+.calendar-checkbox {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+  border: 1px solid #999da8;
+  color: #fff;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.calendar-checkbox .iconfont {
+  font-size: 14px;
+}
+
+.calendar-checkbox-item {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  padding: 0 16px;
+  line-height: 1;
+  margin-bottom: 7px;
+}
+
+.calendar-checkbox-item:hover {
+  background-color: rgba(31, 34, 51, 0.04);
+}
+
+.calendar-checkbox-item:hover .suffix-hover {
+  display: block;
+}
+
+.calendar-checkbox-item .text {
+  font-size: 14px;
+  color: #1f2233;
+  margin-left: 12px;
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  flex: 1;
+  padding: 5px 0;
+}
+
+.calendar-checkbox-item .suffix-hover {
+  display: none;
+}
+
+.calendar-message-share {
+  font-size: 15px;
+  color: #999da8;
+}
+
+.calendar-message-share:hover {
+  color: #3683ff;
+}
+
+.calendar-message-share:active {
+  color: #0044d6;
+}
+
+.calendar-message-share-msg {
+  display: flex;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.calendar-message-share-dtl {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+</style>

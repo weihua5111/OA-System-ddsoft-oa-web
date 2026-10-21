@@ -16,6 +16,7 @@ export const FULLSCREEN_NO_PADDING_PREFIXES = [
   '/home', // 首页外壳
   '/design', // 页面设计器
   '/studio', // Studio 综合设计工具（编辑器三栏铺满视口，加边距会挤压画布并撑出滚动条）
+  '/rili-calendar', // 腾讯日历「日程管理」复刻页（1:1 复刻参考页，四周留白会破坏对照）
   '/svc/login-editor', // 登录页设计编辑器（全屏拖拽）
   '/login', // 登录
   '/social-callback', // 第三方回调

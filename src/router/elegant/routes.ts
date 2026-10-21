@@ -3290,6 +3290,15 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
+    name: 'rili-calendar',
+    path: '/rili-calendar',
+    component: 'layout.base$view.rili-calendar',
+    meta: {
+      title: 'rili-calendar',
+      i18nKey: 'route.rili-calendar'
+    }
+  },
+  {
     name: 'role',
     path: '/role',
     component: 'layout.base',

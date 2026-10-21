@@ -205,6 +205,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   reservation_review: () => import("@/views/_business/reservation/review/index.vue"),
   "reservation_visitor-pass": () => import("@/views/_business/reservation/visitor-pass/index.vue"),
   reservation_workbench: () => import("@/views/_business/reservation/workbench/index.vue"),
+  "rili-calendar": () => import("@/views/_business/rili-calendar/index.vue"),
   role_role: () => import("@/views/_business/role/role/index.vue"),
   "role_user-level": () => import("@/views/_business/role/user-level/index.vue"),
   "service-center": () => import("@/views/_business/service-center/index.vue"),

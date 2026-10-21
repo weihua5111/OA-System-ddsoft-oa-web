@@ -16,6 +16,10 @@
     <!-- 20260913-性能优化：预加载unpkg.com资源 -->
     <link rel="preconnect" href="https://unpkg.com" crossorigin />
     <link rel="dns-prefetch" href="https://unpkg.com" />
+    <!-- 20261021-chenweihua：腾讯日历「日程管理」复刻页(/rili-calendar)的 DIN 数字字体
+         （font-src 里的 cdn.calendar.tencent.com 对应这条；不预连接会多等一轮 DNS+TLS） -->
+    <link rel="preconnect" href="https://cdn.calendar.tencent.com" crossorigin />
+    <link rel="dns-prefetch" href="https://cdn.calendar.tencent.com" />
     <!-- 20260822-性能优化：移除了手写的 <link rel="modulepreload" href="/src/main.ts">。
          原因：该路径仅在 dev 下有效，生产构建后 /src/main.ts 不存在，线上每次都会产生一个 404 请求；
          生产环境入口脚本的 modulepreload 由 Vite 构建时自动注入（带 hash 的正确路径）。 -->
@@ -42,7 +46,7 @@
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; font-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; connect-src 'self' http://localhost:* https://* ws://192.168.2.20:* wss://192.168.2.20:*; frame-src 'self' https://*; worker-src 'self' blob:; object-src 'none'; media-src 'self' data: blob: https://*; manifest-src 'self'; base-uri 'self'; form-action 'self';"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; font-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com https://cdn.calendar.tencent.com; connect-src 'self' http://localhost:* https://* ws://192.168.2.20:* wss://192.168.2.20:*; frame-src 'self' https://*; worker-src 'self' blob:; object-src 'none'; media-src 'self' data: blob: https://*; manifest-src 'self'; base-uri 'self'; form-action 'self';"
     />
     <!-- 20260913-性能优化：关键资源提示，提升加载性能 -->
     <meta name="format-detection" content="telephone=no" />

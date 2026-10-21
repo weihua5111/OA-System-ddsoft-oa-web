@@ -368,6 +368,7 @@ declare module "@elegant-router/types" {
     "reservation_review": "/reservation/review";
     "reservation_visitor-pass": "/reservation/visitor-pass";
     "reservation_workbench": "/reservation/workbench";
+    "rili-calendar": "/rili-calendar";
     "role": "/role";
     "role_role": "/role/role";
     "role_user-level": "/role/user-level";
@@ -574,6 +575,7 @@ declare module "@elegant-router/types" {
     | "questionnaire"
     | "recruit"
     | "reservation"
+    | "rili-calendar"
     | "role"
     | "service"
     | "service-center"
@@ -806,6 +808,7 @@ declare module "@elegant-router/types" {
     | "reservation_review"
     | "reservation_visitor-pass"
     | "reservation_workbench"
+    | "rili-calendar"
     | "role_role"
     | "role_user-level"
     | "service-center"

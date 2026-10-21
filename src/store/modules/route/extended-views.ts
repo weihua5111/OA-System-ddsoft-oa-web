@@ -420,5 +420,11 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
     import('@/views/_business/workflow/workflow/freeflow/applicationAllList.vue'),
   workflow_workflow_taskMini_configure: () => import('@/views/_business/workflow/workflow/taskMini/configure.vue'),
   workflow_workflow_approval_detail: () => import('@/views/_business/workflow/workflow/approval/detail.vue'),
-  workflow_workflow_approval_record: () => import('@/views/_business/workflow/workflow/approval/record.vue')
+  workflow_workflow_approval_record: () => import('@/views/_business/workflow/workflow/approval/record.vue'),
+
+  // === 20261021-chenweihua：腾讯日历「日程管理」复刻页（/rili-calendar） ===
+  // 手工登记的原因与上面一致：transform.ts 的 getViewName() 找不到 view 时会抛错并
+  // 丢弃整条路由（表现为 404 且控制台无明显报错）。key 与 customRoutes 的
+  // component: 'layout.blank$view.rili-calendar' 严格一一对应。
+  'rili-calendar': () => import('@/views/_business/rili-calendar/index.vue')
 };
