@@ -986,9 +986,9 @@ function materialNextPage() {
                       <button class="cal-nav-btn" title="下一月" @click="nextMonth">
                         <WecomIcon name="chevron-right" :size="14" color="#999" />
                       </button>
-                      <!-- 20261022：紧邻「下一月」右侧的「更多」文字按钮，点击在新窗口打开 /rili-calendar -->
-                      <button class="cal-more-btn" title="在新窗口打开日程管理" @click="openRiliCalendar">更多</button>
                     </div>
+                    <!-- 20261022：「更多」作为 .cal-side-head 直接子元素，靠 margin-left:auto 居右；点击在新窗口打开 /rili-calendar -->
+                    <button class="cal-more-btn" title="在新窗口打开日程管理" @click="openRiliCalendar">更多</button>
                   </div>
                   <div class="cal-filter-tabs">
                     <button
@@ -2587,7 +2587,7 @@ function materialNextPage() {
 .cal-nav-btn:hover {
   background: #e8e9f0;
 }
-/* 「更多」文字按钮：与 .cal-nav-btn 同高(24px)/同圆角/同灰底，横向留白容纳文字 */
+/* 「更多」文字按钮：与 .cal-nav-btn 同高(24px)/同圆角/同灰底；margin-left:auto 在 .cal-side-head 内靠右对齐 */
 .cal-more-btn {
   border: none;
   background: var(--fill-2);
@@ -2599,6 +2599,7 @@ function materialNextPage() {
   color: var(--text-2);
   cursor: pointer;
   white-space: nowrap;
+  margin-left: auto;
 }
 .cal-more-btn:hover {
   background: #e8e9f0;
