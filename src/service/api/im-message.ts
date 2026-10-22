@@ -175,6 +175,13 @@ export function getChatHistory(params: {
   return request<any[]>({
     url: '/fe/im/message/history',
     method: 'get',
+    // 20261022-单独放宽超时到 30s：全局默认是硬编码的 10s
+    // （packages/axios/src/options.ts 的 TEN_SECONDS，没有环境变量入口），
+    // 而历史消息要按会话做游标翻页、首屏还会并发多个会话，
+    // 冷启动时后端 10s 内回不来就被 axios abort，页面上刷一片「请求超时（10s）」。
+    // 写法沿用本仓既有惯例（见 service/api/database.ts 的导入接口），只覆盖这一个请求，
+    // 不动全局 timeout，其余接口的判定时长保持原样。
+    timeout: 30000,
     params: {
       toUserId: params.toUserId,
       type: params.type || 'friend',
@@ -201,12 +208,24 @@ export function getUnreadMessages() {
   });
 }
 
-/** 消息已读详情 */
-export function getMsgReadInfo(params: { msgId: string }) {
+/**
+ * 消息已读详情（批量）
+ *
+ * 20261022-入参由单条 msgId 改为 msgIds 数组，原因：
+ * 后端 GET /fe/im/message/readInfo 的 ids 参数本来就是「逗号分隔的消息 ID 列表」
+ * （ImMessageController.getMsgReadInfo，单次上限 MAX_READ_INFO_BATCH = 200，
+ * 且返回的是带 msgId 的扁平 ReadRecord[]），前端此前却每条消息各发一次，
+ * 一屏 25~30 条自己发的消息就是 25~30 个并发请求，把同域 6 条连接全占满，
+ * 反过来把 history 等请求挤到 10s 超时。这里只做「数组 → ids」的拼接，
+ * 归位分发由 utils/read-receipt-batch.ts 负责，展示语义与逐条请求时完全一致。
+ */
+export function getMsgReadInfo(params: { msgIds: string[] }) {
   return request<any[]>({
     url: '/fe/im/message/readInfo',
     method: 'get',
-    params: { ids: params.msgId }
+    // 同上：合批后单个请求要覆盖多条消息，后端可能扫多张已读记录表，放宽到 30s
+    timeout: 30000,
+    params: { ids: params.msgIds.join(',') }
   });
 }
 

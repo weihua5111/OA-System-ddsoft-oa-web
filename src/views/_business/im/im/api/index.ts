@@ -192,7 +192,9 @@ export function fetchUnreadCount(_params?: { userId?: string }) {
 }
 
 export function fetchMsgReadInfo(params: { msgId: string }) {
-  return serviceGetMsgReadInfo(params) as ReturnType<typeof request<ReadRecord[]>>;
+  // 20261022-底层 getMsgReadInfo 已改成批量入参（ids 逗号分隔），
+  // 这里是旧的单条兼容口，包一层数组保持调用方签名不变
+  return serviceGetMsgReadInfo({ msgIds: [params.msgId] }) as ReturnType<typeof request<ReadRecord[]>>;
 }
 
 /** ========== 会话相关 ========== */

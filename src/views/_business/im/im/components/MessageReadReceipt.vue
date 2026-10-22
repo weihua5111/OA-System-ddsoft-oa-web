@@ -4,7 +4,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { NAvatar, NPopover, NSpace, NTooltip, useMessage } from 'naive-ui';
-import { getMsgReadInfo } from '@/service/api/im-message';
+import { loadReaders } from '../utils/read-receipt-batch';
 import { getCurrentUserId } from '../utils/user-cache';
 import type { Message } from '../types/im';
 
@@ -45,8 +45,9 @@ const fetchReadInfo = async () => {
 
   loading.value = true;
   try {
-    const res = await getMsgReadInfo({ msgId: props.message.msgId });
-    const list = Array.isArray(res) ? res : Array.isArray((res as any)?.data) ? (res as any).data : [];
+    // 走合批器：一屏多条自己发的消息合并成一次 readInfo，
+    // 不再每条各占一条同域连接（合批前 25~30 并发会把 history 挤到 10s 超时）
+    const list = await loadReaders(props.message.msgId);
     readers.value = list.map((r: any) => ({
       userId: String(r.userId ?? r.id ?? ''),
       userName: r.userName || r.name || '',
