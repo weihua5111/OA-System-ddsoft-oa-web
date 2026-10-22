@@ -61,6 +61,10 @@ interface PwdLoginConfig {
   qqIcon?: string;
   weiboEnabled?: boolean;
   weiboIcon?: string;
+  // 20261019-chenweihua：第三方按钮文字原为写死（微信/QQ/微博），改为跟随登录页配置
+  wechatText?: string;
+  qqText?: string;
+  weiboText?: string;
 }
 
 interface Props {
@@ -422,7 +426,7 @@ const formatFloor = (value: number) => {
           </NIcon>
           <NIcon v-else aria-hidden="true"><i class="i-mdi-wechat" /></NIcon>
         </template>
-        <span class="ml-6px">微信</span>
+        <span class="ml-6px">{{ props.loginConfig?.wechatText || $t('page.login.pwdLogin.wechatLogin') }}</span>
       </NButton>
       <NButton v-if="props.loginConfig?.qqEnabled" class="flex-1" @click="handleSocialLogin('qq')">
         <template #icon>
@@ -431,7 +435,7 @@ const formatFloor = (value: number) => {
           </NIcon>
           <NIcon v-else aria-hidden="true"><i class="i-mdi-qqchat" /></NIcon>
         </template>
-        <span class="ml-6px">QQ</span>
+        <span class="ml-6px">{{ props.loginConfig?.qqText || $t('page.login.pwdLogin.qqLogin') }}</span>
       </NButton>
       <NButton v-if="props.loginConfig?.weiboEnabled" class="flex-1" @click="handleSocialLogin('weibo')">
         <template #icon>
@@ -440,7 +444,7 @@ const formatFloor = (value: number) => {
           </NIcon>
           <NIcon v-else aria-hidden="true"><i class="i-mdi-sina-weibo" /></NIcon>
         </template>
-        <span class="ml-6px">微博</span>
+        <span class="ml-6px">{{ props.loginConfig?.weiboText || $t('page.login.pwdLogin.weiboLogin') }}</span>
       </NButton>
     </div>
   </div>

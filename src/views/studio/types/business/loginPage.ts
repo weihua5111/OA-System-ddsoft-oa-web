@@ -68,14 +68,20 @@ export interface LoginPageConfig extends BusinessComponentConfig {
   wechatEnabled?: boolean;
   /** 微信登录跳转链接 */
   wechatLink?: string;
+  /** 微信登录按钮文字（默认「微信登录」） */
+  wechatText?: string;
   /** QQ 登录启用 */
   qqEnabled?: boolean;
   /** QQ 登录跳转链接 */
   qqLink?: string;
+  /** QQ 登录按钮文字（默认「QQ登录」） */
+  qqText?: string;
   /** 微博登录启用 */
   weiboEnabled?: boolean;
   /** 微博登录跳转链接 */
   weiboLink?: string;
+  /** 微博登录按钮文字（默认「微博登录」） */
+  weiboText?: string;
 }
 
 /** 输入框上下间距的默认值与可调范围（px）。设置面板与渲染侧共用，避免两处各写一份 */
@@ -103,8 +109,12 @@ export const DEFAULT_LOGIN_PAGE_CONFIG: LoginPageConfig = {
   thirdPartyTitle: '其他登录方式',
   wechatEnabled: true,
   wechatLink: '#',
+  // 20261019-chenweihua：第三方按钮文字原为 PwdLogin 内写死，改为跟随配置
+  wechatText: '微信登录',
   qqEnabled: true,
   qqLink: '#',
+  qqText: 'QQ登录',
   weiboEnabled: false,
-  weiboLink: '#'
+  weiboLink: '#',
+  weiboText: '微博登录'
 };

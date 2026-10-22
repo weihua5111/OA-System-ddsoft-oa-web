@@ -24,6 +24,8 @@ export interface LoginTemplateConfigApi {
   logoLink: string;
   systemName: string;
   systemNameLink: string;
+  /** 无 logo 图片时占位块显示的文字 */
+  logoText?: string;
   backgroundImageUrl: string;
   illustrationUrl: string;
   welcomeText: string;
@@ -35,19 +37,59 @@ export interface LoginTemplateConfigApi {
   forgetPasswordLink: string;
   registerText: string;
   registerLink: string;
+  /** 表单主标题 */
+  formTitle?: string;
+  /** 表单副标题（拼接语义见前端 types.ts） */
+  formSubtitle?: string;
+  /** 品牌区标语后缀（系统名 · 标语） */
+  brandTagline?: string;
+  /** 品牌区描述（\n 换行） */
+  heroDesc?: string;
+  /** 品牌区特性列表 */
+  featureItems?: string[];
+  /** 用户名输入框标签 */
+  usernameLabel?: string;
+  /** 密码输入框标签 */
+  passwordLabel?: string;
+  /** 注册行前缀文字 */
+  registerPrefix?: string;
   thirdPartyTitle: string;
   wechatEnabled: boolean;
   wechatIcon: string;
   wechatLink: string;
+  /** 微信登录按钮/链接文字 */
+  wechatText?: string;
   qqEnabled: boolean;
   qqIcon: string;
   qqLink: string;
+  /** QQ 登录按钮/链接文字 */
+  qqText?: string;
   weiboEnabled: boolean;
   weiboIcon: string;
   weiboLink: string;
+  /** 微博登录按钮/链接文字 */
+  weiboText?: string;
   footerText: string;
   footerLinks: FooterLinkItemApi[];
+  /** 页脚「技术支持」文字 */
+  techSupportText?: string;
+  /** 页脚「技术支持」链接 */
+  techSupportLink?: string;
   primaryColor: string;
+  /** 京东风格版：页眉帮助文字 */
+  helpText?: string;
+  /** 京东风格版：「密码登录」页签 */
+  tabPasswordText?: string;
+  /** 京东风格版：「短信登录」页签 */
+  tabSmsText?: string;
+  /** 京东风格版：扫码标题（{systemName} 占位符） */
+  qrTitle?: string;
+  /** 京东风格版：扫码描述（{systemName} 占位符） */
+  qrDesc?: string;
+  /** 京东风格版：扫码提示 */
+  qrTip?: string;
+  /** 京东风格版：二维码图片 URL */
+  qrImageUrl?: string;
   /**
    * 自定义登录页路由（站内路径）。
    * 20261013-chenweihua：仅 templateId === 'custom' 时有意义 ——

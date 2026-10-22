@@ -116,7 +116,8 @@ const uploadLoading = ref(false);
 const UPLOAD_SIZE_LIMITS: Record<string, { maxSize: number; label: string }> = {
   logoUrl: { maxSize: 2, label: 'Logo' },
   backgroundImageUrl: { maxSize: 5, label: '背景图' },
-  illustrationUrl: { maxSize: 3, label: '插画' }
+  illustrationUrl: { maxSize: 3, label: '插画' },
+  qrImageUrl: { maxSize: 2, label: '二维码图片' }
 };
 
 /**
@@ -195,6 +196,19 @@ function addFooterLink() {
 /** 删除页脚链接 */
 function removeFooterLink(idx: number) {
   config.value.footerLinks?.splice(idx, 1);
+}
+
+/** 添加品牌区特性条目（现代分栏版 / 渐变玻璃版左侧列表） */
+function addFeatureItem() {
+  if (!config.value.featureItems) {
+    config.value.featureItems = [];
+  }
+  config.value.featureItems.push('');
+}
+
+/** 删除品牌区特性条目 */
+function removeFeatureItem(idx: number) {
+  config.value.featureItems?.splice(idx, 1);
 }
 
 /** 保存配置 */
@@ -281,6 +295,11 @@ function handleBack() {
                 <NInput v-model:value="config.systemNameLink" placeholder="系统名点击跳转" />
               </NFormItem>
             </NGi>
+            <NGi>
+              <NFormItem label="Logo 占位文字">
+                <NInput v-model:value="config.logoText" placeholder="未上传 Logo 时占位块显示的文字" />
+              </NFormItem>
+            </NGi>
 
             <!-- 背景与配图 -->
             <NGi>
@@ -334,6 +353,7 @@ function handleBack() {
                     清除
                   </NButton>
                 </div>
+                <div class="theme-color-hint">系统当前版左侧插画；不上传则用模板内置默认插画</div>
               </NFormItem>
             </NGi>
 
@@ -344,6 +364,55 @@ function handleBack() {
             <NGi>
               <NFormItem label="欢迎语">
                 <NInput v-model:value="config.welcomeText" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="表单标题">
+                <NInput v-model:value="config.formTitle" placeholder="如「登录到您的账户」" />
+                <div class="theme-color-hint">系统当前版 / 渐变玻璃版的表单大标题；留空则不显示该行</div>
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="表单副标题">
+                <NInput v-model:value="config.formSubtitle" placeholder="如「，请输入您的账户信息」" />
+                <div class="theme-color-hint">
+                  系统当前版拼在欢迎语之后（欢迎语删掉时自动去掉前导标点）；现代分栏版拼在系统名之后；极简 /
+                  渐变版独立成行。留空 = 不显示。
+                </div>
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="品牌标语">
+                <NInput v-model:value="config.brandTagline" placeholder="如「高效协同 · 智能办公」" />
+                <div class="theme-color-hint">系统当前版品牌区，拼在系统名之后（系统名 · 标语）</div>
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="品牌描述">
+                <NInput v-model:value="config.heroDesc" type="textarea" :rows="2" placeholder="支持换行" />
+                <div class="theme-color-hint">现代分栏版 / 渐变玻璃版左侧描述；留空则不显示</div>
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="特性列表">
+                <div class="footer-links-editor">
+                  <div v-for="(item, idx) in config.featureItems" :key="idx" class="footer-link-row">
+                    <NInput v-model:value="config.featureItems[idx]" placeholder="特性文字" class="footer-link-input" />
+                    <NButton size="small" type="error" ghost @click="removeFeatureItem(idx)">删除</NButton>
+                  </div>
+                  <NButton size="small" style="margin-top: 8px" @click="addFeatureItem">+ 添加特性</NButton>
+                </div>
+                <div class="theme-color-hint">现代分栏版 / 渐变玻璃版左侧列表；全部删除则不渲染该区块</div>
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="用户名标签">
+                <NInput v-model:value="config.usernameLabel" placeholder="如「用户名」/「账号」" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="密码标签">
+                <NInput v-model:value="config.passwordLabel" placeholder="如「密码」" />
               </NFormItem>
             </NGi>
             <NGi>
@@ -364,6 +433,12 @@ function handleBack() {
             <NGi>
               <NFormItem label="记住我">
                 <NInput v-model:value="config.rememberMeText" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="注册行前缀">
+                <NInput v-model:value="config.registerPrefix" placeholder="如「还没有账号？」" />
+                <div class="theme-color-hint">注册链接前面的提示文字；留空则只显示注册链接</div>
               </NFormItem>
             </NGi>
 
@@ -402,6 +477,11 @@ function handleBack() {
               </NFormItem>
             </NGi>
             <NGi>
+              <NFormItem label="微信文字">
+                <NInput v-model:value="config.wechatText" placeholder="如「微信登录」" />
+              </NFormItem>
+            </NGi>
+            <NGi>
               <NFormItem label="微信登录">
                 <NSwitch v-model:value="config.wechatEnabled" />
               </NFormItem>
@@ -412,6 +492,11 @@ function handleBack() {
               </NFormItem>
             </NGi>
             <NGi>
+              <NFormItem label="QQ 文字">
+                <NInput v-model:value="config.qqText" placeholder="如「QQ登录」" />
+              </NFormItem>
+            </NGi>
+            <NGi>
               <NFormItem label="QQ 登录">
                 <NSwitch v-model:value="config.qqEnabled" />
               </NFormItem>
@@ -419,6 +504,11 @@ function handleBack() {
             <NGi>
               <NFormItem label="QQ 链接">
                 <NInput v-model:value="config.qqLink" :disabled="!config.qqEnabled" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="微博文字">
+                <NInput v-model:value="config.weiboText" placeholder="如「微博登录」" />
               </NFormItem>
             </NGi>
             <NGi>
@@ -442,6 +532,17 @@ function handleBack() {
               </NFormItem>
             </NGi>
             <NGi>
+              <NFormItem label="技术支持文字">
+                <NInput v-model:value="config.techSupportText" placeholder="如「技术支持」" />
+                <div class="theme-color-hint">页脚固定展示的「技术支持」项；留空则不渲染</div>
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="技术支持链接">
+                <NInput v-model:value="config.techSupportLink" placeholder="留空则只显示文字、不可点" />
+              </NFormItem>
+            </NGi>
+            <NGi>
               <NFormItem label="页脚链接列表">
                 <div class="footer-links-editor">
                   <div v-for="(link, idx) in config.footerLinks" :key="idx" class="footer-link-row">
@@ -451,6 +552,69 @@ function handleBack() {
                   </div>
                   <NButton size="small" style="margin-top: 8px" @click="addFooterLink">+ 添加链接</NButton>
                 </div>
+              </NFormItem>
+            </NGi>
+
+            <!-- 京东风格版专属（仅 darktech 模板有对应展示位） -->
+            <NGi>
+              <NDivider title-placement="left">京东风格版专属</NDivider>
+            </NGi>
+            <NGi>
+              <NFormItem label="帮助文字">
+                <NInput v-model:value="config.helpText" placeholder="如「登录页，快速建议」" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="密码登录页签">
+                <NInput v-model:value="config.tabPasswordText" placeholder="如「密码登录」" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="短信登录页签">
+                <NInput v-model:value="config.tabSmsText" placeholder="如「短信登录」" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="扫码标题">
+                <NInput v-model:value="config.qrTitle" placeholder="如「{systemName}APP扫码登录」" />
+                <div class="theme-color-hint">{systemName} 会自动替换为系统名称</div>
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="扫码描述">
+                <NInput v-model:value="config.qrDesc" placeholder="如「打开{systemName}APP，点击右上角扫一扫」" />
+                <div class="theme-color-hint">{systemName} 会自动替换为系统名称</div>
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="扫码提示">
+                <NInput v-model:value="config.qrTip" placeholder="如「请使用APP扫码登录」" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="二维码图片">
+                <div class="upload-row">
+                  <img v-if="config.qrImageUrl" :src="config.qrImageUrl" class="preview-thumb" alt="" />
+                  <NUpload
+                    accept=".jpg,.jpeg,.png,.gif,.webp"
+                    :max="1"
+                    :show-file-list="false"
+                    @before-upload="(d: any) => handleImageUpload(d, 'qrImageUrl')"
+                  >
+                    <NButton size="small" :loading="uploadLoading">上传二维码</NButton>
+                  </NUpload>
+                  <span class="upload-tip">支持 JPG/PNG/GIF/WebP，≤2MB</span>
+                  <NButton
+                    v-if="config.qrImageUrl"
+                    quaternary
+                    size="small"
+                    type="warning"
+                    @click="config.qrImageUrl = ''"
+                  >
+                    清除
+                  </NButton>
+                </div>
+                <div class="theme-color-hint">不上传则用模板内置占位图案</div>
               </NFormItem>
             </NGi>
 
