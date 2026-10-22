@@ -63,7 +63,11 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   );
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>
-  :root{--primary:${primary};}
+  /* 20261022-chenweihua-补齐主题变量：
+     这份 HTML 会被塞进 iframe srcdoc，文档里没有 OA 应用的 --container-bg-color / --hover-bg-color，
+     引用它们的声明会整条失效（卡片底色变透明，深色标题文字直接压在背景图上看不见）。
+     登录页在应用内恒为浅色（loginScene 强制），这里固定补浅色值，预览才与真实登录页一致。 */
+  :root{--primary:${primary};--container-bg-color:255 255 255;--hover-bg-color:rgba(0,0,0,0.04);}
   * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif; -webkit-font-smoothing:antialiased; }
   body { min-height:100vh; display:flex; align-items:center; justify-content:center; ${bg} }
   .window { width:420px; background:rgb(var(--container-bg-color)); border-radius:14px; box-shadow:0 25px 70px rgba(0,0,0,0.25); overflow:hidden; }

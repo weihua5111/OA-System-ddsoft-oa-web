@@ -591,7 +591,7 @@ watch(
 
 .helper-label {
   font-weight: bold;
-  color: #1890ff;
+  color: var(--wfd-primary);
   min-width: 60px;
 }
 
@@ -602,13 +602,13 @@ watch(
   gap: 8px;
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px dashed #d9d9d9;
+  border-top: 1px dashed var(--wfd-line-dashed);
 }
 
 .example-section {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px dashed #d9d9d9;
+  border-top: 1px dashed var(--wfd-line-dashed);
 }
 
 .example-content {

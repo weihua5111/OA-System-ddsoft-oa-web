@@ -1,0 +1,134 @@
+/**
+ * 20261022-chenweihua-办件进度页（/affair-progress）的暗色主题令牌
+ *
+ * 为什么单独建文件，而不是把 html.dark 规则塞进 index.vue 的 <style scoped>：
+ * 1) scoped 会把选择器编译成 `.xxx[data-v-xxx]`，`html.dark` 被编成
+ *    `html.dark[data-v-xxx]` —— <html> 上永远没有这个属性，规则 100% 失效；
+ * 2) 令牌要「一处定义、全页消费」，脚本里的统计卡配色也要读同一套变量。
+ *
+ * 引入位置：src/plugins/assets.ts（全局入口）—— 与 rili-calendar / okr 同一套路，
+ * 走全局入口是为了变量在首屏前就绪，不出现「先亮色渲染再跳暗色」的闪烁。
+ *
+ * 亮色取值约束（沿用 global.css 与 rili-calendar 的约定）：
+ * 亮色值必须与本页暗色改造前的硬编码字面量**逐字一致**，
+ * 否则浅色主题会出现视觉回归 —— 这是本次改造不能破坏的前提。
+ *
+ * 暗色取值的依据（重要）：
+ * **不自己另发明一套暗色灰阶**，直接用系统主题预设自己的色值：
+ *   container = rgb(28, 28, 28)  → 卡片底
+ *   base-text = rgb(224, 224, 224) → 主文字色
+ * 见 src/theme/preset/{default,dark}.json 的 tokens.dark。
+ * 这样做的收益：① 页面与系统其它面板是同一套黑，不会出现「一块自带的灰」；
+ * ② 换主题预设时页面自动跟随，不需要再改这里。
+ *
+ * 改造前的暗色问题（本次一并解决）：
+ *   - 标题（#1f2937）、统计数字（#111827）在深色底上几乎看不见；
+ *   - 状态标签（浅黄/浅青底）与图标底色（#eff6ff 等）在深色下是刺眼的亮块；
+ *   - 进度条轨道（#f0f1f4）是一条醒目的白条；
+ *   - 卡片描边（#eef0f4）在深色下变成白线。
+ */
+
+:root {
+  /* ---------- 底色 ---------- */
+  /* 卡片底用系统容器色：浅色下它就是 #fff，与改造前完全一致 */
+  --ap-bg-card: rgb(var(--container-bg-color, 255 255 255));
+  --ap-bg-input: #f9fafb; /* 输入框底 */
+  --ap-bg-track: #f0f1f4; /* 进度条轨道 */
+
+  /* ---------- 描边 ---------- */
+  --ap-line: #eef0f4; /* 卡片描边 */
+  --ap-line-input: #e5e7eb; /* 输入框描边 */
+
+  /* ---------- 文字 ---------- */
+  --ap-text-1: #1f2937; /* 标题 */
+  --ap-text-2: #111827; /* 统计数字 */
+  --ap-text-3: #9ca3af; /* 次要说明 */
+  --ap-text-4: #6b7280; /* 进度百分比 */
+  --ap-text-5: #d1d5db; /* 右侧箭头 */
+
+  /* ---------- 主色 ---------- */
+  --ap-primary: #2563eb;
+  --ap-primary-deep: #1d4ed8;
+  --ap-primary-soft: rgba(37, 99, 235, 0.12); /* 输入框聚焦环 */
+  --ap-primary-shadow: rgba(37, 99, 235, 0.3); /* 查询按钮 hover 投影 */
+
+  /* ---------- 阴影 ---------- */
+  --ap-shadow-1: 0 4px 16px rgba(15, 23, 42, 0.04);
+  --ap-shadow-2: 0 8px 20px rgba(15, 23, 42, 0.08); /* 统计卡 hover */
+  --ap-shadow-3: 0 8px 20px rgba(15, 23, 42, 0.07); /* 办件条目 hover */
+
+  /* ---------- 统计卡图标（图标色 / 图标底色）---------- */
+  --ap-stat-all: #2563eb;
+  --ap-stat-all-bg: #eff6ff;
+  --ap-stat-processing: #d97706;
+  --ap-stat-processing-bg: #fffbeb;
+  --ap-stat-approved: #0891b2;
+  --ap-stat-approved-bg: #ecfeff;
+  --ap-stat-finished: #059669;
+  --ap-stat-finished-bg: #ecfdf5;
+
+  /* ---------- 状态标签（文字 / 底色）---------- */
+  --ap-chip-processing: #d97706;
+  --ap-chip-processing-bg: #fffbeb;
+  --ap-chip-approved: #0891b2;
+  --ap-chip-approved-bg: #ecfeff;
+  --ap-chip-finished: #059669;
+  --ap-chip-finished-bg: #ecfdf5;
+
+  /* ---------- 进度条渐变 ---------- */
+  --ap-bar-processing: linear-gradient(90deg, #fbbf24, #d97706);
+  --ap-bar-approved: linear-gradient(90deg, #22d3ee, #0891b2);
+  --ap-bar-finished: linear-gradient(90deg, #34d399, #059669);
+}
+
+html.dark {
+  /* ---------- 底色：跟系统预设走 ---------- */
+  --ap-bg-card: rgb(var(--container-bg-color, 28 28 28)); /* 28,28,28 亮黑 */
+  --ap-bg-input: rgba(255, 255, 255, 0.06);
+  --ap-bg-track: rgba(255, 255, 255, 0.12); /* 轨道要压暗，否则在深色底上是一条白条 */
+
+  /* ---------- 描边：深底上白色透明度要提高才看得见 ---------- */
+  --ap-line: rgba(255, 255, 255, 0.12);
+  --ap-line-input: rgba(255, 255, 255, 0.18);
+
+  /* ---------- 文字 ---------- */
+  --ap-text-1: #e5e5ea;
+  --ap-text-2: #f5f5f7;
+  --ap-text-3: #a6a6a6;
+  --ap-text-4: #a3a3a3;
+  --ap-text-5: #5c5c5c;
+
+  /* 品牌蓝在暗底上要提亮：#2563eb 压到 #1c1c1c 上对比度只有 3.4:1，小字读不清 */
+  --ap-primary: #5b93ff;
+  --ap-primary-deep: #3f7ce8;
+  --ap-primary-soft: rgba(91, 147, 255, 0.22);
+  --ap-primary-shadow: rgba(91, 147, 255, 0.35);
+
+  /* ---------- 阴影：暗色下投影本来就看不见，靠黑度区分层次 ---------- */
+  --ap-shadow-1: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --ap-shadow-2: 0 8px 20px rgba(0, 0, 0, 0.45);
+  --ap-shadow-3: 0 8px 20px rgba(0, 0, 0, 0.4);
+
+  /* ---------- 统计卡图标：浅底方块换成半透明色底，图标色提亮 ---------- */
+  --ap-stat-all: #5b93ff;
+  --ap-stat-all-bg: rgba(91, 147, 255, 0.16);
+  --ap-stat-processing: #fbbf24;
+  --ap-stat-processing-bg: rgba(251, 191, 36, 0.16);
+  --ap-stat-approved: #22d3ee;
+  --ap-stat-approved-bg: rgba(34, 211, 238, 0.14);
+  --ap-stat-finished: #34d399;
+  --ap-stat-finished-bg: rgba(52, 211, 153, 0.14);
+
+  /* ---------- 状态标签：同理，浅底改半透明色底，文字用同色系亮色 ---------- */
+  --ap-chip-processing: #fbbf24;
+  --ap-chip-processing-bg: rgba(251, 191, 36, 0.14);
+  --ap-chip-approved: #22d3ee;
+  --ap-chip-approved-bg: rgba(34, 211, 238, 0.14);
+  --ap-chip-finished: #34d399;
+  --ap-chip-finished-bg: rgba(52, 211, 153, 0.14);
+
+  /* ---------- 进度条渐变：原色相本身够亮，深底上不用改 ---------- */
+  --ap-bar-processing: linear-gradient(90deg, #fbbf24, #d97706);
+  --ap-bar-approved: linear-gradient(90deg, #22d3ee, #0891b2);
+  --ap-bar-finished: linear-gradient(90deg, #34d399, #059669);
+}

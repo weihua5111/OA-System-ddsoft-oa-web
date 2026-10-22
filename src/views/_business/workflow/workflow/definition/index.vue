@@ -13,15 +13,30 @@
  * 7. 属性、引导、编辑器、业务图、权限、名称、删除/恢复操作按钮
  */
 import { defineOptions } from 'vue';
-import { useRouter } from 'vue-router';
-import { reactive, ref, computed, onMounted } from 'vue';
-import { NCard, NButton, NInput, NSpace, NSpin, NTree, NTag, NPopconfirm, NSwitch, NModal, NTooltip, NCheckbox, NDropdown, NIcon, NDrawer, useMessage, useDialog, NDataTable } from 'naive-ui';
-import type { TreeOption, DataTableColumns } from 'naive-ui';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { h } from 'vue';
-import { useAuth } from '@/hooks/business/auth';
-import Icon from '@/components/common/Icon.vue';
-import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
-import { $t } from '@/locales';
+import { useRouter } from 'vue-router';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NDataTable,
+  NDrawer,
+  NDropdown,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  NTooltip,
+  NTree,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, TreeOption } from 'naive-ui';
 import {
   fetchCategoryAllFlowTree,
   fetchDeleteModel,
@@ -39,6 +54,10 @@ import {
 import { fetchModelDetail } from '@/service/api/workflow/model';
 import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types';
 import type { DeployResult } from '@/service/api/workflow/model';
+import { useAuth } from '@/hooks/business/auth';
+import Icon from '@/components/common/Icon.vue';
+import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
+import { $t } from '@/locales';
 import {
   DepartmentSelector,
   type DeptItem,
@@ -52,9 +71,6 @@ import {
 import ProcessDefAddModal from '../settings/ProcessDefAddModal.vue';
 import GuideConfigView from '../guide-config/index.vue';
 import AuthoritySettingsDrawer from '../settings/permission/index.vue';
-
-
-;;;
 import SetNumberModal from './components/SetNumberModal.vue';
 import WorkNameExpressionModal from './components/WorkNameExpressionModal.vue';
 import ModelOpLogPanel from './components/ModelOpLogPanel.vue';
@@ -341,7 +357,7 @@ function initColumns() {
                 'span',
                 {
                   class: 'text-primary cursor-pointer ml-2',
-                  style: { color: '#1890ff' },
+                  style: { color: 'var(--wfd-primary)' },
                   onClick: (e: Event) => {
                     e.stopPropagation();
                     handleGetExternalUseAddress(row);
@@ -1175,15 +1191,22 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/*
+ * 20261022-chenweihua-暗色主题：色值全部改读 --wfd-* 令牌（见 styles/theme.css）。
+ * 令牌定义在全局入口引入的 theme.css 里：写在本文件的 <style scoped> 里，
+ * `html.dark` 会被编译成 `html.dark[data-v-xxx]` 而永不生效。
+ * 亮色取值与改造前的硬编码字面量逐字一致，浅色主题零回归。
+ */
+
 /* 流程定义页 - 右侧主内容卡片：仅显示右侧边框作为分隔线 */
 :deep(.h-full.n-card) {
   border-width: 3px;
-  border-color: rgba(0, 0, 0, 1);
+  border-color: var(--wfd-card-border);
   border-top-width: 0px;
   border-top-color: rgba(0, 0, 0, 0);
   border-top-style: none;
   border-right-width: 2px;
-  border-right-color: rgba(247, 250, 252, 1);
+  border-right-color: var(--wfd-card-border-mask);
   border-bottom-width: 0px;
   border-bottom-color: rgba(0, 0, 0, 0);
   border-bottom-style: none;
@@ -1199,7 +1222,7 @@ onMounted(() => {
   margin-bottom: 12px;
 }
 .text-primary {
-  color: #1890ff;
+  color: var(--wfd-primary);
 }
 .cursor-pointer {
   cursor: pointer;
@@ -1218,7 +1241,7 @@ onMounted(() => {
   font-size: 14px;
   margin-bottom: 8px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--wfd-line);
 }
 .user-info-item {
   display: flex;
@@ -1227,10 +1250,10 @@ onMounted(() => {
   font-size: 13px;
 }
 .user-info-item .label {
-  color: #666;
+  color: var(--wfd-text-label);
 }
 .user-info-item .value {
-  color: #333;
+  color: var(--wfd-text-value);
   font-weight: 500;
 }
 

@@ -9,3 +9,10 @@ import '../views/okr/style/okr-theme.css';
 // 必须走全局入口：令牌里的 html.dark 规则若留在页面自身的 <style scoped> 里，
 // 会被编译成 html.dark[data-v-xxx] 而永远不生效；放全局才能让整页跟随系统深浅色切换。
 import '../views/_business/rili-calendar/styles/theme.css';
+// 20261022-chenweihua:办件进度页（/affair-progress）的暗色主题令牌（--ap-*）。
+// 同样走全局入口，理由见上一条。
+import '../views/_business/affair-progress/styles/theme.css';
+// 20261022-chenweihua:流程定义页（/workflow/workflow/definition）的暗色主题令牌（--wfd-*）。
+import '../views/_business/workflow/workflow/definition/styles/theme.css';
+// 20261022-chenweihua:登录页面编辑器（/svc/login-editor/:templateId）的暗色主题令牌（--svc-*）。
+import '../views/_common/svc-login-editor/styles/theme.css';

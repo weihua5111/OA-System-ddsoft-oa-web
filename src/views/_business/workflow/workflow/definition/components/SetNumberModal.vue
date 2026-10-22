@@ -652,13 +652,13 @@ watch(
   gap: 8px;
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px dashed #ddd;
+  border-top: 1px dashed var(--wfd-line-dashed-alt);
 }
 
 .example-section {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px dashed #ddd;
+  border-top: 1px dashed var(--wfd-line-dashed-alt);
 }
 
 .example-content {
@@ -666,6 +666,6 @@ watch(
   padding: 8px;
   background: rgb(var(--container-bg-color));
   border-radius: 4px;
-  color: #666;
+  color: var(--wfd-text-label);
 }
 </style>

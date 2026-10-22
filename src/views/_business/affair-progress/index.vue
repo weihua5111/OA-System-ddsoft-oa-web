@@ -57,32 +57,34 @@ const affairStats = computed(() => {
       label: '全部办件',
       count: list.length,
       icon: 'mdi:file-document-multiple-outline',
-      color: '#2563eb',
-      bg: '#eff6ff'
+      // 20261022-chenweihua-图标配色改读 --ap-* 令牌：
+      // 原来写死浅色底（#eff6ff 等），暗色主题下是四个刺眼的亮块。
+      color: 'var(--ap-stat-all)',
+      bg: 'var(--ap-stat-all-bg)'
     },
     {
       key: 'processing',
       label: '办理中',
       count: list.filter(a => a.status === 'processing').length,
       icon: 'mdi:progress-clock',
-      color: '#d97706',
-      bg: '#fffbeb'
+      color: 'var(--ap-stat-processing)',
+      bg: 'var(--ap-stat-processing-bg)'
     },
     {
       key: 'approved',
       label: '已受理',
       count: list.filter(a => a.status === 'approved').length,
       icon: 'mdi:clipboard-check-outline',
-      color: '#0891b2',
-      bg: '#ecfeff'
+      color: 'var(--ap-stat-approved)',
+      bg: 'var(--ap-stat-approved-bg)'
     },
     {
       key: 'finished',
       label: '已办结',
       count: list.filter(a => a.status === 'finished').length,
       icon: 'mdi:check-circle-outline',
-      color: '#059669',
-      bg: '#ecfdf5'
+      color: 'var(--ap-stat-finished)',
+      bg: 'var(--ap-stat-finished-bg)'
     }
   ];
 });
@@ -189,6 +191,13 @@ function handleViewAffair(title: string) {
 </template>
 
 <style scoped>
+/*
+ * 20261022-chenweihua-暗色主题：色值全部改读 --ap-* 令牌（见 styles/theme.css）。
+ * 令牌定义在全局入口引入的 theme.css 里：写在本文件的 <style scoped> 里，
+ * `html.dark` 会被编译成 `html.dark[data-v-xxx]` 而永不生效。
+ * 亮色取值与改造前的硬编码字面量逐字一致，浅色主题零回归。
+ */
+
 /* ============================================================
  * 页面根容器
  * ============================================================ */
@@ -207,11 +216,11 @@ function handleViewAffair(title: string) {
   width: 100%;
 }
 .ap-card {
-  background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  background: var(--ap-bg-card);
+  border: 1px solid var(--ap-line);
   border-radius: 12px;
   padding: 24px;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--ap-shadow-1);
 }
 
 /* 受理编号查询 */
@@ -219,8 +228,8 @@ function handleViewAffair(title: string) {
   display: flex;
   align-items: center;
   gap: 16px;
-  background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  background: var(--ap-bg-card);
+  border: 1px solid var(--ap-line);
   border-radius: 16px;
   padding: 20px 24px;
   margin-bottom: 20px;
@@ -229,8 +238,8 @@ function handleViewAffair(title: string) {
   width: 48px;
   height: 48px;
   border-radius: 13px;
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--ap-stat-all-bg);
+  color: var(--ap-stat-all);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -245,12 +254,12 @@ function handleViewAffair(title: string) {
 .ap-query-info b {
   font-size: 15px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--ap-text-1);
 }
 .ap-query-info i {
   font-style: normal;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--ap-text-3);
 }
 .ap-query-form {
   flex: 1;
@@ -264,12 +273,12 @@ function handleViewAffair(title: string) {
   max-width: 380px;
   height: 40px;
   padding: 0 14px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--ap-line-input);
   border-radius: 10px;
   font-size: 13px;
-  color: #1f2937;
+  color: var(--ap-text-1);
   outline: none;
-  background: #f9fafb;
+  background: var(--ap-bg-input);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -279,9 +288,9 @@ function handleViewAffair(title: string) {
     box-shadow 0.2s;
 }
 .ap-query-input:focus {
-  border-color: #2563eb;
-  background: rgb(var(--container-bg-color));
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--ap-primary);
+  background: var(--ap-bg-card);
+  box-shadow: 0 0 0 3px var(--ap-primary-soft);
 }
 .ap-query-btn {
   display: inline-flex;
@@ -294,7 +303,7 @@ function handleViewAffair(title: string) {
   font-size: 13px;
   font-weight: 600;
   color: #fff;
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, var(--ap-primary) 0%, var(--ap-primary-deep) 100%);
   cursor: pointer;
   flex-shrink: 0;
   transition:
@@ -306,7 +315,7 @@ function handleViewAffair(title: string) {
     box-shadow 0.18s;
 }
 .ap-query-btn:hover {
-  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.3);
+  box-shadow: 0 6px 14px var(--ap-primary-shadow);
 }
 
 /* 办件状态统计 */
@@ -320,8 +329,8 @@ function handleViewAffair(title: string) {
   display: flex;
   align-items: center;
   gap: 14px;
-  background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  background: var(--ap-bg-card);
+  border: 1px solid var(--ap-line);
   border-radius: 16px;
   padding: 16px 18px;
   transition:
@@ -333,7 +342,7 @@ function handleViewAffair(title: string) {
     box-shadow 0.2s;
 }
 .ap-affair-stat:hover {
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--ap-shadow-2);
   transform: translateY(-2px);
 }
 .ap-affair-stat-icon {
@@ -348,12 +357,12 @@ function handleViewAffair(title: string) {
 .ap-affair-stat-num {
   font-size: 22px;
   font-weight: 800;
-  color: #111827;
+  color: var(--ap-text-2);
   line-height: 1.2;
 }
 .ap-affair-stat-label {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--ap-text-3);
 }
 
 /* 我的办件列表 */
@@ -366,8 +375,8 @@ function handleViewAffair(title: string) {
   display: flex;
   align-items: center;
   gap: 16px;
-  background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  background: var(--ap-bg-card);
+  border: 1px solid var(--ap-line);
   border-radius: 14px;
   padding: 18px 20px;
   cursor: pointer;
@@ -380,8 +389,8 @@ function handleViewAffair(title: string) {
     box-shadow 0.18s;
 }
 .ap-affair-item:hover {
-  border-color: #2563eb;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
+  border-color: var(--ap-primary);
+  box-shadow: var(--ap-shadow-3);
 }
 .ap-affair-info {
   flex: 1;
@@ -398,7 +407,7 @@ function handleViewAffair(title: string) {
 .ap-affair-title {
   font-size: 14px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--ap-text-1);
 }
 .ap-affair-status {
   font-size: 11px;
@@ -408,22 +417,22 @@ function handleViewAffair(title: string) {
   flex-shrink: 0;
 }
 .ap-status-processing {
-  color: #d97706;
-  background: #fffbeb;
+  color: var(--ap-chip-processing);
+  background: var(--ap-chip-processing-bg);
 }
 .ap-status-approved {
-  color: #0891b2;
-  background: #ecfeff;
+  color: var(--ap-chip-approved);
+  background: var(--ap-chip-approved-bg);
 }
 .ap-status-finished {
-  color: #059669;
-  background: #ecfdf5;
+  color: var(--ap-chip-finished);
+  background: var(--ap-chip-finished-bg);
 }
 .ap-affair-meta {
   display: flex;
   gap: 18px;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--ap-text-3);
   flex-wrap: wrap;
 }
 .ap-affair-progress {
@@ -436,7 +445,7 @@ function handleViewAffair(title: string) {
   flex: 1;
   height: 6px;
   border-radius: 999px;
-  background: #f0f1f4;
+  background: var(--ap-bg-track);
   overflow: hidden;
 }
 .ap-affair-progress-bar {
@@ -445,22 +454,22 @@ function handleViewAffair(title: string) {
   transition: width 0.5s;
 }
 .ap-progress-processing {
-  background: linear-gradient(90deg, #fbbf24, #d97706);
+  background: var(--ap-bar-processing);
 }
 .ap-progress-approved {
-  background: linear-gradient(90deg, #22d3ee, #0891b2);
+  background: var(--ap-bar-approved);
 }
 .ap-progress-finished {
-  background: linear-gradient(90deg, #34d399, #059669);
+  background: var(--ap-bar-finished);
 }
 .ap-affair-progress-num {
   font-size: 12px;
   font-weight: 600;
-  color: #6b7280;
+  color: var(--ap-text-4);
   flex-shrink: 0;
 }
 .ap-affair-arrow {
-  color: #d1d5db;
+  color: var(--ap-text-5);
   flex-shrink: 0;
 }
 

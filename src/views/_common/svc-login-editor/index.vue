@@ -650,18 +650,24 @@ function handleBack() {
 </template>
 
 <style scoped>
+/*
+ * 20261022-chenweihua-暗色主题：色值全部改读 --svc-* 令牌（见 styles/theme.css）。
+ * 令牌定义在全局入口引入的 theme.css 里：写在本文件的 <style scoped> 里，
+ * `html.dark` 会被编译成 `html.dark[data-v-xxx]` 而永不生效。
+ * 亮色取值与改造前的硬编码字面量逐字一致，浅色主题零回归。
+ */
 .editor-shell {
   width: 100vw;
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f5f5f7;
+  background: var(--svc-bg-shell);
   overflow: hidden;
 }
 .editor-header {
   height: 56px;
   background: rgb(var(--container-bg-color));
-  border-bottom: 1px solid #e5e5ea;
+  border-bottom: 1px solid var(--svc-line);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -674,13 +680,13 @@ function handleBack() {
   gap: 16px;
 }
 .back-btn {
-  border: 1px solid #d2d2d7;
+  border: 1px solid var(--svc-line-btn);
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 6px 14px;
   font-size: 13px;
   cursor: pointer;
-  color: #1d1d1f;
+  color: var(--svc-text-1);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -690,12 +696,12 @@ function handleBack() {
     box-shadow 0.2s;
 }
 .back-btn:hover {
-  background: #f5f5f7;
+  background: var(--svc-bg-btn);
 }
 .template-name {
   font-size: 15px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--svc-text-1);
 }
 .header-right {
   display: flex;
@@ -716,19 +722,19 @@ function handleBack() {
     box-shadow 0.2s;
 }
 .reset-btn {
-  background: #f5f5f7;
-  color: #6b7280;
-  border: 1px solid #e5e7eb;
+  background: var(--svc-bg-btn);
+  color: var(--svc-text-2);
+  border: 1px solid var(--svc-line-soft);
 }
 .reset-btn:hover {
-  background: #ebebed;
+  background: var(--svc-bg-btn-hover);
 }
 .save-btn {
-  background: #0e42d2;
+  background: var(--svc-primary);
   color: #fff;
 }
 .save-btn:hover {
-  background: #0a35ab;
+  background: var(--svc-primary-hover);
 }
 .save-btn:disabled {
   opacity: 0.6;
@@ -742,7 +748,7 @@ function handleBack() {
 .config-panel {
   width: 420px;
   background: rgb(var(--container-bg-color));
-  border-right: 1px solid #e5e5ea;
+  border-right: 1px solid var(--svc-line);
   overflow-y: auto;
   padding: 16px 20px 40px;
   flex-shrink: 0;
@@ -757,7 +763,7 @@ function handleBack() {
   flex: 1;
   background: rgb(var(--container-bg-color));
   border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--svc-shadow);
   overflow: hidden;
 }
 .preview-iframe {
@@ -773,14 +779,14 @@ function handleBack() {
 }
 .upload-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--svc-text-3);
 }
 .preview-thumb {
   width: 60px;
   height: 40px;
   object-fit: cover;
   border-radius: 6px;
-  border: 1px solid #e5e5ea;
+  border: 1px solid var(--svc-line);
 }
 .footer-links-editor {
   width: 100%;
@@ -796,7 +802,7 @@ function handleBack() {
 }
 .theme-color-hint {
   font-size: 12px;
-  color: #999;
+  color: var(--svc-text-3);
   margin-top: 4px;
   line-height: 1.4;
 }
