@@ -46,6 +46,17 @@ type ChatSubTab = 'chat' | 'contact' | 'todo' | 'workbench';
 const activeTab = ref<TabKey>('chat');
 const chatSubTab = ref<ChatSubTab>('chat');
 
+/**
+ * 「裸面板」状态：只在「消息 → 工作台」子 Tab 激活时为 true。
+ * 20261022-chenweihua：工作台组件自身没有 background，
+ * 独立路由 /wecom/workbench 直接透明铺在系统背景上；
+ * 而嵌在 /wecom 里时，白底来自外层 .wecom-main 卡片 + .n-tabs-nav 这两层实色，
+ * 同一个组件在两个入口的观感不一致（这边卡片后面是白，那边是透明）。
+ * 这里只在工作台子 Tab 上把这两层底色撤掉，向独立路由的观感对齐；
+ * 其余子 Tab（消息 / 通讯录 / 待办）仍保留白卡片，左侧导航与其它模块不受影响。
+ */
+const isBarePane = computed(() => activeTab.value === 'chat' && chatSubTab.value === 'workbench');
+
 const authStore = useAuthStore();
 const route = useRoute();
 const router = useRouter();
@@ -237,8 +248,8 @@ onUnmounted(() => {
     <!-- 左侧导航栏 -->
     <WecomSideNav :active-tab="activeTab" :total-unread="totalUnread" @change="handleTabChange" />
 
-    <!-- 右侧内容区域 -->
-    <main class="wecom-main">
+    <!-- 右侧内容区域：is-bare-pane 时整张白卡片转透明（见 isBarePane 注释） -->
+    <main class="wecom-main" :class="{ 'is-bare-pane': isBarePane }">
       <!-- 编辑模式：独立路由 /wecom/edit 直达，优先级最高，不影响原入口 -->
       <WecomServicesEditor v-if="isEditMode" @exit="router.push('/wecom')" />
 
@@ -427,6 +438,30 @@ html.dark .wecom-main {
   box-shadow:
     inset 0 0 0 1px var(--line-color),
     0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+/*
+ * 「裸面板」：工作台子 Tab 激活时撤掉内容区的背衬，向独立路由 /wecom/workbench 对齐。
+ * 只动背景与投影，不动尺寸 / 圆角 / overflow ——
+ * margin、高度、圆角裁剪链保持原样，切回其它子 Tab 时布局不会跳变。
+ */
+.wecom-main.is-bare-pane {
+  background: transparent;
+  box-shadow: none;
+}
+
+/*
+ * 暗色描边需要单独一条：scoped 编译后 html.dark .wecom-main 是「类+类+属性+元素」，
+ * 特异性高于 .wecom-main.is-bare-pane（类+类+属性），
+ * 只写上面那条压不住那圈 inset 描边，透明底上会留下一道无内容的矩形边框。
+ */
+html.dark .wecom-main.is-bare-pane {
+  box-shadow: none;
+}
+
+/* Tab 导航条同样转透明，否则卡片上方仍留一条白色横幅（底色没了以后圆角不再可见） */
+.wecom-main.is-bare-pane :deep(.n-tabs-nav) {
+  background: transparent;
 }
 
 /* ═══ 消息子 Tab 栏：naive-ui NTabs（type="line"）═══ */
