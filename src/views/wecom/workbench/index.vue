@@ -47,4 +47,28 @@ const WecomWorkbench = defineAsyncComponent({
   flex-direction: column;
   overflow: hidden;
 }
+
+/*
+ * 20261022-chenweihua：首卡顶部留白统一为 16px。
+ *
+ * wecom-workbench 组件给最上方卡片加了 12px 上边距，那是为 /wecom 内嵌子 Tab 场景准备的
+ * （内嵌容器没有任何 padding，去掉后首卡会紧贴子 Tab 栏）。
+ * 而独立路由页外层 base-layout 已经给了 16px padding，12 + 16 = 28px，明显大于卡片之间的
+ * 16px 间距，视觉上「第一张卡片上下间距特别大」。
+ * 这里只在页面壳作用域内把首卡的上边距 / 上内边距归零，顶部留白就与左右内缩、卡片间距同为 16px；
+ * 组件本身不改，内嵌场景保持原样。选择器写成「首卡」而非某个具体卡片，是为了兼容
+ * 白色横幅 / 搜索轮播 / 顶部大图三种开关组合下谁是第一个元素。
+ */
+.wecom-workbench-page :deep(.wecom-workbench > .search-carousel:first-child),
+.wecom-workbench-page :deep(.wecom-workbench > .workbench-top-cards:first-child) {
+  margin-top: 0;
+}
+.wecom-workbench-page :deep(.wecom-workbench > .banner-wrap:first-child) {
+  padding-top: 0;
+}
+
+/* 骨架屏首块同步归零，避免「加载态 → 内容态」切换时整页上下跳动（CLS） */
+.wecom-workbench-page :deep(.workbench-skeleton > .wsk-carousel:first-child) {
+  margin-top: 0;
+}
 </style>

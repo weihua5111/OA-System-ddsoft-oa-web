@@ -913,7 +913,7 @@ function materialNextPage() {
     </template>
 
     <!-- ═══ 工作台主体：默认静态两栏布局（左：动态数据/待办/日历；右：信息栏目/常用入口） ═══ -->
-    <div class="workbench-body">
+    <div class="workbench-body" :class="{ 'stat-row-off': !wbConfig.statCards }">
       <div class="workbench-cols">
         <div class="wb-col wb-col-main">
           <!-- 动态数据（统计卡片） -->
@@ -1395,7 +1395,10 @@ function materialNextPage() {
 }
 /* 最上方卡片统一 12px 上边距（仅最上方生效，非最上方元素保持原有间距）：
    搜索轮播开启时始终位于模板首位，收窄其 margin-top 至 12px；
-   顶部横幅仅在搜索轮播关闭、作为最上方元素时，收窄其 padding-top 至 12px（底部 padding 保持 16px 不变）。 */
+   顶部横幅仅在搜索轮播关闭、作为最上方元素时，收窄其 padding-top 至 12px（底部 padding 保持 16px 不变）。
+   注意：本组件同时用于 /wecom 内嵌子 Tab（容器无 padding，这 12px 是必需的呼吸间距）
+   与 /wecom/workbench 独立路由页（外层 base-layout 已给 16px padding，会叠加成 28px）。
+   独立页的归零由页面壳 workbench/index.vue 用 :deep() 单独覆盖，不在这里改。 */
 .wecom-workbench > .search-carousel {
   margin-top: 12px;
 }
@@ -2143,6 +2146,12 @@ function materialNextPage() {
   grid-template-columns: minmax(0, 1fr) 380px;
   gap: 16px;
   align-items: stretch;
+}
+/* 20261022-chenweihua：关闭「动态数据」卡后，网格第 1 行成为空轨道（高度 0），
+   但 row-gap 依旧会在它与第 2 行之间插入 16px，导致首张卡片与上方横幅的间距变成 32px。
+   这里用等值负外边距抵消空轨道多出的那 16px，使各级间距恒为 16px。 */
+.workbench-body.stat-row-off {
+  margin-top: -16px;
 }
 /* 两层包裹容器只做分组，不参与布局 */
 .workbench-cols,
