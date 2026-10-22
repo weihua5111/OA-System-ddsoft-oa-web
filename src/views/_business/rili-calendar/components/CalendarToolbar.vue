@@ -2,17 +2,19 @@
 /**
  * 20261021-chenweihua-腾讯日历「日程管理」复刻页：主视图工具栏
  *
- * 依赖：@/components/custom/svg-icon.vue、../types
+ * 依赖：@/components/custom/svg-icon.vue、./CalendarSearchBar.vue、../types
  * 被依赖：index.vue
  * 约束：
  *  1. 标题、翻页按钮、「今天」按钮、视图切换（日/周/月）都在这里；
  *     左侧栏的收起 / 展开切换按钮也放在标题左侧（按钮在工具栏、状态在页面层）；
+ *     检索区（关键词 + 人员/部门 + 业务数据）在行最右侧，状态自理、与本组件解耦；
  *  2. class 命名沿用参考页的 .big-calendar-header / .calendar-month-header 体系；
  *  3. 参考页的「周 / 月」分段控件是静态的（切不动），本页把它做成真正可切换的，
  *     并按使用习惯补上「日」视图 —— 三种视图共用同一套工具栏。
  */
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import type { CalendarViewMode } from '../types';
+import CalendarSearchBar from './CalendarSearchBar.vue';
 
 interface Props {
   /** 标题：随视图模式变化（2026年10月 / 10月19日 - 10月25日 / 2026年10月21日 星期三） */
@@ -105,6 +107,11 @@ const VIEW_OPTIONS: { mode: CalendarViewMode; label: string }[] = [
         </div>
       </div>
     </div>
+
+    <!-- 行最右侧：关键词 + 人员/部门联动选择 + 业务数据多选 -->
+    <div class="big-calendar-header-right">
+      <CalendarSearchBar />
+    </div>
   </div>
 </template>
 
@@ -120,6 +127,18 @@ const VIEW_OPTIONS: { mode: CalendarViewMode; label: string }[] = [
 .big-calendar-header-left {
   display: flex;
   align-items: center;
+}
+
+/*
+ * 右侧检索区：靠父级的 space-between 自然贴右。
+ *
+ * min-width: 0 是必须的 —— flex 子项默认 min-width: auto，收缩不到内容宽度以下，
+ * 加了它才能让区内的搜索框/选择框在窗口变窄时先压缩自身，而不是把整行撑出横向滚动。
+ */
+.big-calendar-header-right {
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
 
 /*
