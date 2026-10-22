@@ -532,6 +532,35 @@ html.dark .wecom-main.is-bare-pane {
   gap: 5px;
 }
 
+/*
+ * 20261022-只处理「工作台」这一个 Tab：选中时整块呈四角圆角的小胶囊。
+ *
+ * 为什么要连着底色一起给：naive 的 line 类型在选中态只改文字色与字重
+ * （tabs/styles/index.cssr 的 line-type 分支里 .n-tabs-tab--active 只有 color / font-weight），
+ * 元素本身没有底色也没有圆角 —— 单独写 border-radius 是看不见的。
+ * 底色用 global.css 的次级填充 token --fill-2（浅色 rgb(247,248,250)、
+ * 暗色 rgb(58,58,60)），叠在导航条的 rgb(var(--container-bg-color)) 上刚好差一档，
+ * 两个主题都自动跟随，不写死色值。
+ *
+ * 为什么要补左右内缩：line 类型的 --n-tab-padding 是「10px 0」，左右为 0，
+ * Tab 之间的间距全靠相邻的 .n-tabs-tab-pad 撑，直接铺底色会让色块紧贴图标和角标。
+ * 这里只覆盖左右各 8px，纵向仍走 naive 的变量，所以 Tab 高度、下划线位置都不变。
+ *
+ * 为什么用 [data-name] 而不是 :nth-child：data-name 是 naive 自己写在 Tab 元素上的
+ * 属性（Tabs.mjs 就是靠 querySelector([data-name=...]) 定位下划线的），
+ * 语义明确、不受增减 Tab 的顺序影响，也保证其余三个 Tab 完全不动。
+ *
+ * 特异性够，不需要 !important：编译后是
+ * .chat-sub-tabs[data-v-x] .n-tabs-tab[data-name=workbench].n-tabs-tab--active（4 类 + 2 属性），
+ * 高于 naive 运行时的 .n-tabs--line-type .n-tabs-tab--active。
+ */
+.chat-sub-tabs :deep(.n-tabs-tab[data-name='workbench'].n-tabs-tab--active) {
+  padding-right: 8px;
+  padding-left: 8px;
+  background: var(--fill-2);
+  border-radius: var(--wecom-radius-sm);
+}
+
 /* 消息子Tab下的内容容器 */
 :deep(.chat-sub-content) {
   flex: 1;
