@@ -97,6 +97,15 @@ const taskCounts = ref({
   allCount: 0
 });
 
+/**
+ * 20261022-角标文本收敛：与 /wecom 子 Tab 角标同一套规则，超过 99 显示 "99+"。
+ * 三位及以上数字会把 16px 高的胶囊撑得过宽，挤占同一行右侧的筛选区。
+ * 只影响展示，taskCounts 里的真实计数不动；配套的 .is-many 负责把字号/内边距压小一档。
+ */
+function badgeText(n: number): string {
+  return n > 99 ? '99+' : String(n);
+}
+
 // 20260625-添加：分类树
 const categoryTree = ref<FlowCategory[]>([]);
 const expandedKeys = ref<string[]>([]);
@@ -759,8 +768,13 @@ onMounted(() => {
               <span class="flex items-center gap-1">
                 <span>待我办理</span>
                 <!-- 20260804-角标字段：todoCount 直接 = 该 tab 列表里 status=1（进行中）的行数 -->
-                <!-- 20261022-角标样式：由 NTag 换成与 /wecom 子 Tab 同款的红底白字胶囊（样式见文末 .tab-badge） -->
-                <span v-if="taskCounts.todoCount > 0" class="tab-badge">{{ taskCounts.todoCount }}</span>
+                <!-- 20261022-角标样式：由 NTag 换成与 /wecom 子 Tab 同款的红底白字胶囊（样式见文末 .tab-badge），
+                     数量超过 99 收敛为 99+ 并加 .is-many 压小一档，规则同 badgeText() -->
+                <span
+                  v-if="taskCounts.todoCount > 0"
+                  class="tab-badge"
+                  :class="{ 'is-many': taskCounts.todoCount > 99 }"
+                >{{ badgeText(taskCounts.todoCount) }}</span>
               </span>
             </template>
           </NTabPane>
@@ -770,9 +784,11 @@ onMounted(() => {
                 <span>我已办理</span>
                 <!-- 20260804-角标字段：doneCount = 该 tab 列表里 status=1 的行数 -->
                 <!-- 20261022-唯一用绿色的角标：其余都是「等你处理」= 红，这一项是「已办结存量」= 绿 -->
-                <span v-if="taskCounts.doneCount > 0" class="tab-badge tab-badge--green">
-                  {{ taskCounts.doneCount }}
-                </span>
+                <span
+                  v-if="taskCounts.doneCount > 0"
+                  class="tab-badge tab-badge--green"
+                  :class="{ 'is-many': taskCounts.doneCount > 99 }"
+                >{{ badgeText(taskCounts.doneCount) }}</span>
               </span>
             </template>
           </NTabPane>
@@ -781,7 +797,11 @@ onMounted(() => {
               <span class="flex items-center gap-1">
                 <span>我的申请</span>
                 <!-- 20260804-角标字段：myApplyCount = 该 tab 列表里 status=1 的行数 -->
-                <span v-if="taskCounts.myApplyCount > 0" class="tab-badge">{{ taskCounts.myApplyCount }}</span>
+                <span
+                  v-if="taskCounts.myApplyCount > 0"
+                  class="tab-badge"
+                  :class="{ 'is-many': taskCounts.myApplyCount > 99 }"
+                >{{ badgeText(taskCounts.myApplyCount) }}</span>
               </span>
             </template>
           </NTabPane>
@@ -790,7 +810,11 @@ onMounted(() => {
               <span class="flex items-center gap-1">
                 <span>抄送我的</span>
                 <!-- 20260804-角标字段：ccCount = 该 tab 列表里 status=1 的行数 -->
-                <span v-if="taskCounts.ccCount > 0" class="tab-badge">{{ taskCounts.ccCount }}</span>
+                <span
+                  v-if="taskCounts.ccCount > 0"
+                  class="tab-badge"
+                  :class="{ 'is-many': taskCounts.ccCount > 99 }"
+                >{{ badgeText(taskCounts.ccCount) }}</span>
               </span>
             </template>
           </NTabPane>
@@ -799,7 +823,11 @@ onMounted(() => {
               <span class="flex items-center gap-1">
                 <span>我抄送的</span>
                 <!-- 20260804-角标字段：myCcCount = 该 tab 列表里 status=1 的行数 -->
-                <span v-if="taskCounts.myCcCount > 0" class="tab-badge">{{ taskCounts.myCcCount }}</span>
+                <span
+                  v-if="taskCounts.myCcCount > 0"
+                  class="tab-badge"
+                  :class="{ 'is-many': taskCounts.myCcCount > 99 }"
+                >{{ badgeText(taskCounts.myCcCount) }}</span>
               </span>
             </template>
           </NTabPane>
@@ -808,7 +836,11 @@ onMounted(() => {
               <span class="flex items-center gap-1">
                 <span>全部</span>
                 <!-- 20260804-角标字段：allRunningCount = 该 tab 列表里 status=1 的行数（5 路并集去重后） -->
-                <span v-if="taskCounts.allRunningCount > 0" class="tab-badge">{{ taskCounts.allRunningCount }}</span>
+                <span
+                  v-if="taskCounts.allRunningCount > 0"
+                  class="tab-badge"
+                  :class="{ 'is-many': taskCounts.allRunningCount > 99 }"
+                >{{ badgeText(taskCounts.allRunningCount) }}</span>
               </span>
             </template>
           </NTabPane>
@@ -875,7 +907,8 @@ onMounted(() => {
  * 绝对定位压在 Tab 上沿外的角标会被裁掉。
  *
  * 与 wecom 版的唯一差异：外层标签已带 unocss 的 gap-1（4px）负责间距，故不再加 margin-left，
- * 避免两层间距叠加。尺寸、圆角、字号、行高全部对齐 wecom，数字位数多时胶囊按 inline-flex 自然变宽。
+ * 避免两层间距叠加。尺寸、圆角、字号、行高、以及 99+ 时的 .is-many 缩档全部与 wecom 一致；
+ * 数字超过 99 由模板里的 badgeText() 收敛成 "99+"，不会再出现三位数撑宽胶囊的情况。
  */
 .tab-badge {
   min-width: 16px;
@@ -892,6 +925,13 @@ onMounted(() => {
   line-height: 16px;
   flex-shrink: 0;
   box-sizing: border-box;
+}
+
+/* 数量 > 99（显示为 99+）时压小一档：与 wecom 的 .chat-sub-badge.is-many 同值。
+   两个字符位换成三个字符位，收掉内边距并把字号减 1px，胶囊宽度基本维持在原尺寸附近。 */
+.tab-badge.is-many {
+  padding: 0 3px;
+  font-size: 9px;
 }
 
 /* 「我已办理」专用：绿色表示已办结的存量，不是待处理事项 */
