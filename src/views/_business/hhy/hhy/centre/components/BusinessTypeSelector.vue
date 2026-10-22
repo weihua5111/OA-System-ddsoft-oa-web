@@ -36,20 +36,16 @@ import {
   fetchUpdateBusinessType
 } from '@/service/api/app-classify';
 import { $t } from '@/locales';
-defineOptions({
-  data() {
-    return {
-      AddOutline
-    };
-  }
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false
 });
 
-// 导入 h 函数
-</script>
+const emit = defineEmits<Emits>();
 
-<script lang="ts">
-// 图标导入
-
+// 20261016-chenweihua：defineOptions/defineProps/defineEmits 是 <script setup> 专属编译宏，
+// 放进普通 <script> 会在模块求值期抛 ReferenceError（/svc/classify 首屏因本组件直接白屏），
+// 故全文只保留一个 <script setup> 块。
 defineOptions({
   name: 'BusinessTypeSelector'
 });
@@ -62,12 +58,6 @@ interface Props {
 interface Emits {
   (e: 'update:visible', value: boolean): void;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false
-});
-
-const emit = defineEmits<Emits>();
 
 /** 抽屉可见性（内部状态，与 visible prop 双向绑定） */
 const drawerVisible = computed({
