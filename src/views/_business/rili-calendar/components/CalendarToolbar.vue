@@ -218,12 +218,17 @@ onBeforeUnmount(() => {
  * 尺寸与标题行等高（.calendar-month-header-zone 为 32px），用 flex 居中保证图标
  * 在按钮里上下左右都居中 —— Chrome 给 button 内部匿名容器设了 align-items: flex-start，
  * 不显式改 flex + 居中的话图标会偏上。
+ *
+ * 描边照「上一期 / 今天 / 下一期」那组的外框规格（.calendar-month-header-zone：
+ * 1px rgba(0,20,92,.08) + 3px 圆角），两个按钮挨着才像是同一组控件。
+ * box-sizing 显式写死：加边框后 32×32 的外尺寸必须不变，否则会把标题行撑高 2px。
  */
 .calendar-sidebar-toggle {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   width: 32px;
   height: 32px;
   margin-right: 8px;
@@ -231,17 +236,18 @@ onBeforeUnmount(() => {
   color: #525564;
   cursor: pointer;
   background: transparent;
-  border: none;
-  border-radius: 2px;
+  border: 1px solid rgba(0, 20, 92, 0.08);
+  border-radius: 3px;
   appearance: none;
 }
 
 /*
  * 同 .sideBar_mini-toggle：收起侧栏会让按钮自身左移 240px，
- * 指针不动时 :hover 不重算，底色会残留 —— 所以只做颜色反馈。
+ * 指针不动时 :hover 不重算，底色会残留 —— 所以只做颜色 + 描边反馈（两者都不影响布局）。
  */
 .calendar-sidebar-toggle:hover {
   color: #0e62ff;
+  border-color: rgba(0, 20, 92, 0.2);
 }
 
 /* :focus-visible 只在键盘导航时画焦点环，鼠标点击后不留「常驻按下」态 */
