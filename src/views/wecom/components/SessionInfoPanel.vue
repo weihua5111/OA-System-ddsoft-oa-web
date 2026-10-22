@@ -10,6 +10,7 @@
 -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { NModal } from 'naive-ui';
 import { getImUserStatus } from '@/service/api/im-status';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
 import MyDevicesPanel from '@/views/_business/im/im/components/MyDevicesPanel.vue';
@@ -74,6 +75,15 @@ function closePanel() {
   collapsed.value = true;
   emit('close');
 }
+
+/**
+ * 「实时状态与设备」弹框开关（20261022-chenweihua）
+ * 这块内容原先常驻侧栏（.panel-section-devices），长期占掉一屏高度却极少用到，
+ * 现改为点击头部在线状态（.hero-status）后才弹框展示。
+ * 注意：弹框内不再提供「我的状态」下拉 —— 在线与否由 IM 长连接的实际状态决定，
+ * 不允许手动设置（详见 MyDevicesPanel）。
+ */
+const devicesVisible = ref(false);
 
 /* ────────── 工作动态（静态数据） ────────── */
 const activities = [
@@ -223,11 +233,23 @@ async function copyText(text: string) {
       <div class="hero-info">
         <div class="hero-name">{{ sessionName }}</div>
         <div class="hero-status-line">
-          <span v-if="!isGroup" class="hero-status" :class="onlineClass">
+          <!-- 20261022：在线状态改为可点击 —— 点击后弹框展示「实时状态与设备」；状态本身只读，不可手动设置 -->
+          <span
+            v-if="!isGroup"
+            class="hero-status is-clickable"
+            :class="onlineClass"
+            title="查看实时状态与设备"
+            @click="devicesVisible = true"
+          >
             <span class="status-dot" />
             <span class="status-label">{{ onlineLabel }}</span>
           </span>
-          <span v-else class="hero-status hero-group">
+          <span
+            v-else
+            class="hero-status hero-group is-clickable"
+            title="查看实时状态与设备"
+            @click="devicesVisible = true"
+          >
             <CarbonIcon name="user-multiple" :size="12" />
             <span>群聊 · {{ memberCount }} 人</span>
           </span>
@@ -283,12 +305,6 @@ async function copyText(text: string) {
       </div>
     </div>
 
-    <!-- P1-1：我的状态 / 在线设备 / 踢出 -->
-    <div class="panel-section panel-section-devices">
-      <div class="section-title">实时状态与设备</div>
-      <MyDevicesPanel />
-    </div>
-
     <!-- 工作动态 -->
     <div class="panel-section">
       <div class="section-title section-title-flex">
@@ -329,6 +345,20 @@ async function copyText(text: string) {
         </div>
       </div>
     </div>
+
+    <!--
+      「实时状态与设备」弹框（20261022）：
+      点击头部在线状态后打开。MyDevicesPanel 用 naive 默认的 display-directive="if"，
+      每次打开都会重新挂载 → 组件内 onMounted 的设备列表请求即为最新数据，无需额外刷新逻辑。
+    -->
+    <NModal
+      v-model:show="devicesVisible"
+      preset="card"
+      title="实时状态与设备"
+      :style="{ width: '420px', maxWidth: '92vw' }"
+    >
+      <MyDevicesPanel />
+    </NModal>
   </div>
 </template>
 
@@ -434,6 +464,22 @@ async function copyText(text: string) {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+}
+
+/*
+ * 在线状态可点击（20261022）：点击后弹框展示「实时状态与设备」。
+ * hover 只加浅底色 + 指针，不改文字颜色 —— 各状态色由下面 .online-xxx 规则决定，
+ * 若在这里覆盖 color 会把「在线绿 / 忙碌红 / 离石灰」统一刷成同一个颜色。
+ */
+.hero-status.is-clickable {
+  cursor: pointer;
+  padding: 1px 4px;
+  margin: -1px -4px;
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
+}
+.hero-status.is-clickable:hover {
+  background: var(--fill-3, #f2f3f5);
 }
 
 .status-dot {

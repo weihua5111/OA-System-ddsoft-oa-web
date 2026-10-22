@@ -1,33 +1,22 @@
 <script setup lang="ts">
 /**
- * 我的在线设备 + 状态切换（P1-1）
+ * 我的在线设备 + 踢出（P1-1）
+ *
+ * 20261022-chenweihua：移除「我的状态」下拉框（及 updateImStatus 调用）。
+ * 在线/离线由 IM 长连接的真实状态决定，前端不提供手动切换入口，避免
+ * 本地下拉值与服务端真实状态不一致（切了不生效 / 刷新后被打回）。
  */
 import { computed, onMounted, ref } from 'vue';
-import { NButton, NSelect, useMessage } from 'naive-ui';
-import {
-  detectImDeviceType,
-  getImUserStatus,
-  kickImDevice,
-  listImDevices,
-  updateImStatus
-} from '@/service/api/im-status';
+import { NButton, useMessage } from 'naive-ui';
+import { detectImDeviceType, kickImDevice, listImDevices } from '@/service/api/im-status';
 import { getOrCreateImTabInstanceId } from '@/utils/websocket';
 import { isOk } from '@/utils/response';
-import { getCurrentUserId } from '../utils/user-cache';
 
 const message = useMessage();
 const loading = ref(false);
 const kickingId = ref('');
 const devices = ref<any[]>([]);
-const myStatus = ref('online');
 const currentDeviceId = getOrCreateImTabInstanceId();
-
-const statusOptions = [
-  { label: '在线', value: 'online' },
-  { label: '忙碌', value: 'busy' },
-  { label: '离开', value: 'away' },
-  { label: '隐身/离线', value: 'offline' }
-];
 
 const deviceTypeLabel = (t: string) => {
   const map: Record<string, string> = {
@@ -58,20 +47,6 @@ async function refreshDevices() {
   }
 }
 
-async function onStatusChange(val: string) {
-  myStatus.value = val;
-  try {
-    const res = await updateImStatus(val);
-    if (isOk(res) || res?.success !== false) {
-      message.success('状态已更新');
-    } else {
-      message.error(res?.error || '状态更新失败');
-    }
-  } catch (e: any) {
-    message.error(e?.message || '状态更新失败');
-  }
-}
-
 async function onKick(deviceId: string) {
   if (!deviceId || deviceId === currentDeviceId) {
     message.warning('不能踢出当前设备');
@@ -99,39 +74,13 @@ function formatTime(ts: number) {
   return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
 }
 
-async function refreshMyStatus() {
-  const uid = getCurrentUserId();
-  if (!uid) return;
-  try {
-    const res = await getImUserStatus(String(uid));
-    const data = res?.data || res;
-    if (data?.status) {
-      myStatus.value = String(data.status);
-    }
-  } catch {
-    // 忽略：保留默认 online，不阻断设备列表
-  }
-}
-
 onMounted(() => {
   refreshDevices();
-  refreshMyStatus();
 });
 </script>
 
 <template>
   <div class="my-devices-panel">
-    <div class="panel-row status-row">
-      <span class="label">我的状态</span>
-      <NSelect
-        v-model:value="myStatus"
-        :options="statusOptions"
-        size="small"
-        style="width: 140px"
-        @update:value="onStatusChange"
-      />
-    </div>
-
     <div class="panel-head">
       <span class="title">在线设备</span>
       <NButton size="tiny" quaternary :loading="loading" @click="refreshDevices">刷新</NButton>
@@ -166,19 +115,14 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/*
+ * 20261022：本组件不再常驻在会话信息侧栏里，只在「实时状态与设备」弹框中渲染，
+ * 所以去掉原先用来分隔侧栏区块的 border-top / 内边距（外边距由弹框卡片负责），
+ * 只保留一条高度上限 + 内部滚动，设备很多时也不会把弹框撑出屏幕。
+ */
 .my-devices-panel {
-  padding: 12px 14px;
-  border-top: 1px solid var(--line-color, #eee);
-}
-.panel-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-.label {
-  font-size: 13px;
-  color: var(--text-2, #666);
+  max-height: 56vh;
+  overflow-y: auto;
 }
 .panel-head {
   display: flex;
