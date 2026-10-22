@@ -43,13 +43,14 @@ html.dark {
   --wfd-text-label: #a6a6a6;
   --wfd-text-value: #e5e5ea;
 
-  /* ---------- 线：底色更黑，白色透明度要相应提高才看得见 ---------- */
-  --wfd-line: rgba(255, 255, 255, 0.12);
-  --wfd-line-dashed: rgba(255, 255, 255, 0.16);
-  --wfd-line-dashed-alt: rgba(255, 255, 255, 0.16);
+  /* ---------- 线：底色更黑，白色透明度要相应提高才看得见 ----------
+     与其它几页同一套分档：卡片轮廓 0.28 / 浮层与虚线 0.2 / 行内分隔线 0.12 */
+  --wfd-line: rgba(255, 255, 255, 0.12); /* 行内分隔线（用户信息标题下） */
+  --wfd-line-dashed: rgba(255, 255, 255, 0.2); /* 弹窗内虚线分隔 */
+  --wfd-line-dashed-alt: rgba(255, 255, 255, 0.2);
 
   /* ---------- 卡片边框 ---------- */
-  --wfd-card-border: rgba(255, 255, 255, 0.16);
+  --wfd-card-border: rgba(255, 255, 255, 0.28);
   /* 盖色 = 卡片底色（系统容器色），暗色下这条 2px 边框应当「看不见」 */
   --wfd-card-border-mask: rgb(var(--container-bg-color, 28 28 28));
 }
