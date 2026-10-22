@@ -32,6 +32,10 @@ import { STUDIO_TITLE, studioEditorPath } from './route';
 import ConfirmDialog from './components/ConfirmDialog.vue';
 import ToastHost from './components/ToastHost.vue';
 import { usePrefsStore } from './stores';
+// 20261022-chenweihua：列表页此前完全没有订阅深浅色来源，
+// systemDark 恒为初始值 false ⇒ 即使 OA 后台已是暗色，Studio 列表页也恒为白底。
+// 这里接入宿主应用主题跟随（auto 时跟随 OA 当前外观），理由见 useHostTheme.ts。
+import { useHostTheme } from './composables/useHostTheme';
 import './styles/studio.css';
 
 defineOptions({ name: 'StudioHome' });
@@ -39,6 +43,8 @@ defineOptions({ name: 'StudioHome' });
 const router = useRouter();
 const prefs = usePrefsStore();
 const { resolvedTheme } = storeToRefs(prefs);
+// 20261022-chenweihua：跟随 OA 应用的深浅色（Studio 自身偏好为 auto 时生效）
+useHostTheme();
 
 /** 每页条数。取 24：常见桌面宽度下一屏能放 4×3 卡片，翻页次数最少 */
 const PAGE_SIZE = 24;

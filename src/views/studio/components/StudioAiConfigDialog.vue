@@ -643,15 +643,18 @@ function onOverlayKeydown(event: KeyboardEvent) {
   flex-direction: column;
   gap: 4px;
   font-size: 12px;
-  color: var(--st-fg-muted, #64748b);
+  /* 20261022-chenweihua：改用已定义的令牌 --st-dialog-fg-muted。
+     原写法 var(--st-fg-muted, #64748b) 的变量名从未被定义过，回退值 #64748b 永远生效 ——
+     暗色下这行灰色说明文字压在深色底上几乎看不见。现在令牌有明暗两套取值。 */
+  color: var(--st-dialog-fg-muted);
 }
 
 .studio-ai-config__input {
   width: 100%;
   border: 1px solid var(--st-border, #e2e8f0);
   border-radius: 6px;
-  background: var(--st-surface, #fff);
-  color: var(--st-fg, #0f172a);
+  background: var(--st-surface);
+  color: var(--st-dialog-fg);
   padding: 6px 8px;
   font: inherit;
 }

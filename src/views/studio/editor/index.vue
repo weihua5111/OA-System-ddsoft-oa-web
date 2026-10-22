@@ -89,6 +89,9 @@ import { pickScreenColor } from '../core/eyedropper';
 import { useDocumentSession } from '../composables/useDocumentSession';
 import { useStudioPwaUpdate } from '../composables/useStudioPwaUpdate';
 import { useHistoryActions } from '../composables/useHistoryActions';
+// 20261022-chenweihua：跟随 OA 应用的深浅色（Studio 自身偏好为 auto 时生效），
+// 取代原先编辑器页自带的 matchMedia 订阅（理由见 useHostTheme.ts）。
+import { useHostTheme } from '../composables/useHostTheme';
 import { useShortcuts } from '../composables/useShortcuts';
 import type { ShortcutHandler } from '../composables/useShortcuts';
 import { useContextMenu } from '../composables/useContextMenu';
@@ -148,6 +151,8 @@ const router = useRouter();
 const prefs = usePrefsStore();
 const themeStore = useThemeStore();
 const { themeColor } = storeToRefs(themeStore);
+// 20261022-chenweihua：跟随 OA 应用的深浅色（Studio 自身偏好为 auto 时生效）
+useHostTheme();
 const ui = useUiStore();
 const selection = useSelectionStore();
 const viewport = useViewportStore();
@@ -411,17 +416,12 @@ function onShare() {
 const historyActions = useHistoryActions();
 
 // ============================================================
-// 系统深色偏好
+// 宿主深浅色跟随
 // ============================================================
-
-/** 系统深色偏好的媒体查询。auto 模式下由它决定实际主题 */
-const THEME_MEDIA_QUERY = '(prefers-color-scheme: dark)';
-
-let themeMedia: MediaQueryList | null = null;
-
-function handleSystemThemeChange(event: MediaQueryListEvent) {
-  prefs.setSystemDark(event.matches);
-}
+// 20261022-chenweihua：原先这里自己订阅 matchMedia('(prefers-color-scheme: dark)')，
+// 只认操作系统偏好、不认 OA 应用内的主题设置 ⇒ 用户把 OA 主题设成暗色，Studio 仍是白底。
+// 现在与列表页 / 预览页统一走 composables/useHostTheme.ts（跟随 OA 应用当前外观），
+// 三个入口的 auto 语义才是一致的。
 
 // ============================================================
 // 缩放
@@ -1522,17 +1522,12 @@ function onNumInputFlash(event: Event) {
 }
 
 onMounted(() => {
-  themeMedia = window.matchMedia(THEME_MEDIA_QUERY);
-  prefs.setSystemDark(themeMedia.matches);
-  themeMedia.addEventListener('change', handleSystemThemeChange);
   // 数值输入变化闪现反馈（面板UI精致化 T8）：span 包裹数值变化即短暂高亮，
   // 让「数字被改过」有可感知的过渡，而非无声跳变。
   window.addEventListener('input', onNumInputFlash, true);
 });
 
 onBeforeUnmount(() => {
-  themeMedia?.removeEventListener('change', handleSystemThemeChange);
-  themeMedia = null;
   window.removeEventListener('input', onNumInputFlash, true);
   // 离开编辑器前把手头的改动落库。flush 是异步的，这里只负责发起：
   // 请求一旦发出就会完成，组件卸载不影响已发出的 PUT。

@@ -71,6 +71,20 @@
   /* 三级文本 #b3b3b3 对白底对比度仅 2.1，压到 #8a8a8a（3.45）过 WCAG UI 组件 3.0 线。
      层级仍靠 text/text-2/text-3 三档拉开，观感不变。20261004 */
   --st-text-3: #8a8a8a;
+  /* 20261022-chenweihua：补齐「被引用但从未定义」的令牌。
+     下面这几个在代码里是以 var(--st-fg, #111827) 这种带回退值的写法被引用的，
+     令牌本身从来没定义过 —— 于是回退值永远生效，暗色下就是一行 #111827 的近黑字压在深色底上，
+     完全看不见。定义之后暗色才有正确的文字色。
+     注意：同一批名字在不同文件里的回退值并不一致（例如 StudioAiConfigDialog 用的是
+     #0f172a / #64748b），所以这里按「每个名字对应一组确定的回退值」拆分，
+     亮色取值与各自回退值逐字一致，不产生任何亮色视觉变化。 */
+  --st-fg: #111827; /* 主文字别名（studio.css 内 --st-fg 的回退值） */
+  --st-fg-muted: #9ca3af; /* 次要文字别名（studio.css 内 --st-fg-muted 的回退值） */
+  --st-dialog-fg: #0f172a; /* 弹窗正文主色（StudioAiConfigDialog 的 --st-fg 回退值） */
+  --st-dialog-fg-muted: #64748b; /* 弹窗次要文字（StudioAiConfigDialog 的 --st-fg-muted 回退值） */
+  --st-surface: #ffffff; /* 浮层 / 输入类表面底色（对应回退值 #fff） */
+  --st-success: #16a34a; /* 成功语义色（对应回退值 #16a34a） */
+  --st-warning: #ca8a04; /* 警告语义色（对应回退值 #ca8a04） */
   /* 选中蓝：浅色下作为「默认/无注入时」的回退值。
      编辑器打开后会在 .studio-app 行内注入 --st-accent = 主页主题色（见 editor/index.vue
      的 accentStyle），覆盖此处默认。所以这里的 #0d99ff 仅在主题色未注入/解析失败时生效。
@@ -229,6 +243,15 @@
   --st-text: #ffffff;
   --st-text-2: #b3b3b3;
   --st-text-3: #757575;
+  /* 20261022-chenweihua：浅色侧这组是「补齐定义」，暗色侧才真正开始起作用 ——
+     之前它们只有代码里的回退值（近黑/浅灰），暗色下文字与底色同源，看不见。 */
+  --st-fg: #f5f5f7;
+  --st-fg-muted: #a1a1aa;
+  --st-dialog-fg: #f5f5f7;
+  --st-dialog-fg-muted: #a1a1aa;
+  --st-surface: #2a2a2a;
+  --st-success: #4ade80;
+  --st-warning: #fbbf24;
   --studio-panel: #2a2a2a;
   /* 选中蓝在深色下保持不变：Figma 自身的品牌色不随主题漂移。
      editor/index.vue 的 accentStyle 也只在 light 主题下注入，深色不覆盖此处。
@@ -2746,6 +2769,21 @@
 .studio-quality__score.is-low {
   color: #c33d43;
   background: color-mix(in srgb, #e5484d 14%, transparent);
+}
+
+/* 20261022-chenweihua：评分徽章的文字色在深色底上要提亮。
+   #16794a / #946200 / #c33d43 这三个是为白底选的暗色，深色底上对比度不足（几乎看不见）。
+   底色用的 color-mix(..., 14%, transparent) 本身是半透明叠色，深浅底上都成立，不用改。 */
+.studio-app[data-theme='dark'] .studio-quality__score.is-high {
+  color: #5fd39a;
+}
+
+.studio-app[data-theme='dark'] .studio-quality__score.is-mid {
+  color: #f0c04a;
+}
+
+.studio-app[data-theme='dark'] .studio-quality__score.is-low {
+  color: #ff8b8b;
 }
 
 .studio-quality__icon {

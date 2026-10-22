@@ -15,8 +15,9 @@
  *   2. 读写必须容忍两种异常：localStorage 不可用（隐私模式 / 禁用存储）与内容损坏
  *      （手工改过、旧版本残留）。任何一处异常都只回落到默认值，
  *      绝不让「读不到偏好」升级成「编辑器打不开」。
- *   3. 系统深色偏好的监听不在这里 —— 媒体查询订阅属于组件生命周期，
- *      放在 store 里就没有卸载时机。store 只提供 setSystemDark 由外壳驱动。
+ *   3. 宿主深色状态的订阅不在这里 —— 媒体查询/主题监听属于组件生命周期，
+ *      放在 store 里就没有卸载时机。store 只提供 setSystemDark，由外壳
+ *      （composables/useHostTheme.ts）驱动。
  */
 
 import { computed, ref, watch } from 'vue';
@@ -685,7 +686,15 @@ function applyRemoteRecentList(options: ApplyRemoteRecentListOptions): void {
 export const usePrefsStore = defineStore('studio-prefs', () => {
   /** 主题偏好（auto 表示跟随系统） */
   const theme = ref<ThemeMode>(readThemeMode());
-  /** 系统当前是否深色，由外壳的媒体查询监听写入 */
+  /**
+   * 宿主应用（OA 后台）当前是否深色，由外壳写入。
+   *
+   * 20261022-chenweihua：原先语义是「操作系统是否深色」，但只有编辑器页订阅了
+   * matchMedia，列表页从未订阅 ⇒ 列表页的 auto 恒为亮色；
+   * 且只听操作系统、不听 OA 应用内主题，用户把 OA 设成暗色时 Studio 仍是白底。
+   * 现在统一由 composables/useHostTheme.ts 写入 themeStore.darkMode
+   * （它已含「显式 light/dark」与「auto → 跟随操作系统」两条路径）。
+   */
   const systemDark = ref(false);
   /** 编辑器偏好 */
   const prefs = ref<StudioPrefs>(readPrefs());
@@ -697,6 +706,9 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
   /**
    * 折算后的实际主题
    * data-theme 只接受具体值，CSS 因此只需维护两套变量，不必再写一份 auto 的分支。
+   *
+   * 20261022-chenweihua：auto 落到的 systemDark 现在是「宿主 OA 应用的深浅色」，
+   * 不再是单纯的操作系统偏好（详见 useHostTheme.ts 的说明）。
    */
   const resolvedTheme = computed<ResolvedTheme>(() => {
     if (theme.value === 'light') return 'light';
@@ -708,6 +720,11 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     theme.value = mode;
   }
 
+  /**
+   * 写入宿主应用当前的深浅色。
+   *
+   * 唯一调用方是 composables/useHostTheme.ts（列表页 / 编辑器页 / 预览页各自的 setup）。
+   */
   function setSystemDark(dark: boolean) {
     systemDark.value = dark;
   }

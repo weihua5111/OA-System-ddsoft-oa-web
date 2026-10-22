@@ -17,6 +17,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
 import { usePreviewSession } from '../composables/usePreviewSession';
 import { usePresentMode } from '../composables/usePresentMode';
@@ -25,14 +26,18 @@ import { PROTOTYPE_OVERRIDE_KEY } from '../core/event/prototypeContext';
 import { previewFrameStyle, resolvePagePreview } from '../core/previewSettings';
 import { readElementLink, resolveLinkTarget } from '../core/elementLink';
 import { useDocumentStore, usePrefsStore, useViewportStore } from '../stores';
+// 20261022-chenweihua：预览页同样没有订阅深浅色来源，auto 时恒为亮色；
+// 与列表页 / 编辑器页统一接入宿主应用主题跟随（理由见 useHostTheme.ts）。
+import { useHostTheme } from '../composables/useHostTheme';
 import '../styles/studio.css';
 
-import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'StudioPreview' });
 
 const route = useRoute();
 const prefs = usePrefsStore();
 const { resolvedTheme } = storeToRefs(prefs);
+// 20261022-chenweihua：跟随 OA 应用的深浅色（Studio 自身偏好为 auto 时生效）
+useHostTheme();
 const docStore = useDocumentStore();
 const viewport = useViewportStore();
 
