@@ -293,7 +293,8 @@ onUnmounted(() => {
           <NTabPane name="todo">
             <template #tab>
               <span class="chat-sub-tab-label">
-                <WecomIcon name="list-checks" :size="15" />
+                <!-- 20261022：图标由 list-checks（圆点列表）换成 list-todo（勾选框清单），语义更贴合「待办」 -->
+                <WecomIcon name="list-todo" :size="15" />
                 待办
                 <span v-if="todoCount > 0" class="chat-sub-badge" :class="{ 'is-many': todoCount > 99 }">
                   {{ todoCount > 99 ? '99+' : todoCount }}
