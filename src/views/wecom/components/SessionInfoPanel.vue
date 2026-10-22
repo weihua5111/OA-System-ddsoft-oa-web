@@ -363,7 +363,7 @@ async function copyText(text: string) {
 </template>
 
 <style scoped>
-/* ─── 容器：融入 chat-main 背景，右侧竖线分隔 ─── */
+/* ─── 容器：融入 chat-main 背景，四边 1px 描边 ─── */
 .session-info-panel {
   position: relative; /* 为折叠按钮提供定位上下文 */
   width: 320px;
@@ -371,7 +371,10 @@ async function copyText(text: string) {
   background: transparent;
   margin: 0 8px 0 0;
   padding-left: 12px;
-  border-left: 1px solid #e4e7ed;
+  /* 20261022：原「仅左边框」扩为四边 1px 实线，面板边界才闭合。
+     按指定色值硬编码 #464647（深浅两套主题下都用这一档灰，视觉上足够可见）；
+     不再用 var(--line-color) —— 浅色下它是 rgba(0,0,0,.08)，与旧的 #e4e7ed 差别过小，肉眼看不出改了。 */
+  border: 1px solid #464647;
   display: flex;
   flex-direction: column;
   font-size: 13px;
