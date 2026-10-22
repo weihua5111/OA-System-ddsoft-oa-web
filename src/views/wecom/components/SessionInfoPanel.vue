@@ -372,9 +372,10 @@ async function copyText(text: string) {
   margin: 0 8px 0 0;
   padding-left: 12px;
   /* 20261022：原「仅左边框」扩为四边 1px 实线，面板边界才闭合。
-     按指定色值硬编码 #464647（深浅两套主题下都用这一档灰，视觉上足够可见）；
-     不再用 var(--line-color) —— 浅色下它是 rgba(0,0,0,.08)，与旧的 #e4e7ed 差别过小，肉眼看不出改了。 */
-  border: 1px solid #464647;
+     颜色跟着主题走：--line-color 在暗色卡片底(rgb(44,44,46))上的合成值约 #464647，
+     与实测目标色一致；浅色主题下落到 rgba(0,0,0,.08)，不会出现深黑框。
+     顺带替换掉写死的 #e4e7ed —— 它不随主题切换，暗色下偏亮。 */
+  border: 1px solid var(--line-color);
   display: flex;
   flex-direction: column;
   font-size: 13px;
