@@ -759,18 +759,8 @@ onMounted(() => {
               <span class="flex items-center gap-1">
                 <span>待我办理</span>
                 <!-- 20260804-角标字段：todoCount 直接 = 该 tab 列表里 status=1（进行中）的行数 -->
-                <NTag
-                  v-if="taskCounts.todoCount > 0"
-                  size="small"
-                  :style="{
-                    '--n-color': '#80ffac',
-                    '--n-color-modal': '#bbf7d0',
-                    '--n-border-color': '#22c55e',
-                    color: '#15803d'
-                  }"
-                >
-                  {{ taskCounts.todoCount }}
-                </NTag>
+                <!-- 20261022-角标样式：由 NTag 换成与 /wecom 子 Tab 同款的红底白字胶囊（样式见文末 .tab-badge） -->
+                <span v-if="taskCounts.todoCount > 0" class="tab-badge">{{ taskCounts.todoCount }}</span>
               </span>
             </template>
           </NTabPane>
@@ -779,9 +769,10 @@ onMounted(() => {
               <span class="flex items-center gap-1">
                 <span>我已办理</span>
                 <!-- 20260804-角标字段：doneCount = 该 tab 列表里 status=1 的行数 -->
-                <NTag v-if="taskCounts.doneCount > 0" type="warning" size="small">
+                <!-- 20261022-唯一用绿色的角标：其余都是「等你处理」= 红，这一项是「已办结存量」= 绿 -->
+                <span v-if="taskCounts.doneCount > 0" class="tab-badge tab-badge--green">
                   {{ taskCounts.doneCount }}
-                </NTag>
+                </span>
               </span>
             </template>
           </NTabPane>
@@ -790,9 +781,7 @@ onMounted(() => {
               <span class="flex items-center gap-1">
                 <span>我的申请</span>
                 <!-- 20260804-角标字段：myApplyCount = 该 tab 列表里 status=1 的行数 -->
-                <NTag v-if="taskCounts.myApplyCount > 0" type="info" size="small">
-                  {{ taskCounts.myApplyCount }}
-                </NTag>
+                <span v-if="taskCounts.myApplyCount > 0" class="tab-badge">{{ taskCounts.myApplyCount }}</span>
               </span>
             </template>
           </NTabPane>
@@ -801,9 +790,7 @@ onMounted(() => {
               <span class="flex items-center gap-1">
                 <span>抄送我的</span>
                 <!-- 20260804-角标字段：ccCount = 该 tab 列表里 status=1 的行数 -->
-                <NTag v-if="taskCounts.ccCount > 0" type="warning" size="small">
-                  {{ taskCounts.ccCount }}
-                </NTag>
+                <span v-if="taskCounts.ccCount > 0" class="tab-badge">{{ taskCounts.ccCount }}</span>
               </span>
             </template>
           </NTabPane>
@@ -812,9 +799,7 @@ onMounted(() => {
               <span class="flex items-center gap-1">
                 <span>我抄送的</span>
                 <!-- 20260804-角标字段：myCcCount = 该 tab 列表里 status=1 的行数 -->
-                <NTag v-if="taskCounts.myCcCount > 0" type="success" size="small">
-                  {{ taskCounts.myCcCount }}
-                </NTag>
+                <span v-if="taskCounts.myCcCount > 0" class="tab-badge">{{ taskCounts.myCcCount }}</span>
               </span>
             </template>
           </NTabPane>
@@ -823,9 +808,7 @@ onMounted(() => {
               <span class="flex items-center gap-1">
                 <span>全部</span>
                 <!-- 20260804-角标字段：allRunningCount = 该 tab 列表里 status=1 的行数（5 路并集去重后） -->
-                <NTag v-if="taskCounts.allRunningCount > 0" type="warning" size="small">
-                  {{ taskCounts.allRunningCount }}
-                </NTag>
+                <span v-if="taskCounts.allRunningCount > 0" class="tab-badge">{{ taskCounts.allRunningCount }}</span>
               </span>
             </template>
           </NTabPane>
@@ -874,3 +857,45 @@ onMounted(() => {
     </NCard>
   </TableSiderLayout>
 </template>
+
+<style scoped>
+/**
+ * 20261022-Tab 角标：与 /wecom 消息子 Tab 的 .chat-sub-badge 同款（红底白字胶囊）。
+ *
+ * 换掉 NTag 的原因：六条 Tab 上原先混了自定义绿 / warning / info / success 四种配色，
+ * 看着像「状态标签」而不是「数量提醒」，同一列 Tab 颜色越杂，越没人去看数字。
+ * 统一成胶囊角标后只剩两种语义：红 = 还有事项等你处理，绿（仅「我已办理」）= 已办结存量。
+ *
+ * 为什么这里颜色写死而不用变量：global.css 的 :root / html.dark 里没有语义色变量；
+ * --n-error-color 这类 --n-* 只由 naive-ui 注入在组件实例上，普通 span 取到的是空值
+ * （border-color 会退化到 currentcolor、background 直接失效），所以沿用 wecom 的实色写法，
+ * 两端保持一致。红 #ef4444 与 wecom 角标同色，绿 #22c55e 取自本页原 NTag 的描边色。
+ *
+ * 为什么是行内跟随文字而不是绝对定位：naive 的 .n-tabs-nav-scroll-wrapper 是 overflow:hidden，
+ * 绝对定位压在 Tab 上沿外的角标会被裁掉。
+ *
+ * 与 wecom 版的唯一差异：外层标签已带 unocss 的 gap-1（4px）负责间距，故不再加 margin-left，
+ * 避免两层间距叠加。尺寸、圆角、字号、行高全部对齐 wecom，数字位数多时胶囊按 inline-flex 自然变宽。
+ */
+.tab-badge {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 8px;
+  line-height: 16px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+/* 「我已办理」专用：绿色表示已办结的存量，不是待处理事项 */
+.tab-badge--green {
+  background: #22c55e;
+}
+</style>
