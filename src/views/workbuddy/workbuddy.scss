@@ -102,7 +102,14 @@ html.dark {
   width: 200px;
   flex-shrink: 0;
   background: var(--wb-surface);
-  border-right: 1px solid var(--n-border-color);
+  /* 20261022：由「仅右侧分隔线」改为四边 1px 描边，侧栏边界才闭合。
+     原写法用的是 var(--n-border-color) —— 这个变量是 naive-ui 组件实例上注入的，
+     在本模块的 :root / html.dark 里并没有定义，aside 上取到的是空值，
+     border-color 退化到 currentcolor（跟随文字色），主题切换时深浅不受控。
+     改用本模块自己的线变量 --wb-line：亮色 #e5e7eb，暗色 rgba(255,255,255,.12)
+     （在 --wb-surface #1c1c1c 上合成约 #37373a，与其它描边同档），暗色值与整站 --line-color 相同。
+     宽度不受影响：全局 reset 已设 box-sizing: border-box，200px 含边框。 */
+  border: 1px solid var(--wb-line);
   display: flex;
   flex-direction: column;
   height: 100%;
