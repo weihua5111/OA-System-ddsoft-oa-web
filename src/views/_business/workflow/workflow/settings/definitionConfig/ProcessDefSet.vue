@@ -6023,11 +6023,19 @@ async function handleSave() {
         opinionStyle: s.opinionStyle || '1'
       };
       // visibility
+      // 2026-10-17 审计 F1：stepAttShow / opinionShow 原写作
+      //   typeof safeParse(s.stepAttShow) === 'string' ? safeParse(...) : 'allStep'
+      // 而保存端(5688-5701)发出去的永远是 JSON.stringify({display, stepList}) 对象串，
+      // safeParse 后必然是对象 ⇒ typeof 恒不等于 'string' ⇒ 恒走 ': allStep' 分支。
+      // 结果：点第二次「保存配置」时，附件/意见可见性被就地重置为"全部步骤可见"并覆盖库值。
+      // 上一行 stepShow 用的才是正确写法，这三列必须同口径。
       const stepShowStr = safeParse(s.stepShow);
+      const stepAttShowStr = safeParse(s.stepAttShow);
+      const opinionShowStr = safeParse(s.opinionShow);
       visibilityConfigs.value[stepId] = {
         stepShow: typeof stepShowStr === 'string' ? stepShowStr : (stepShowStr?.display ?? 'allStep'),
-        stepAttShow: typeof safeParse(s.stepAttShow) === 'string' ? safeParse(s.stepAttShow) : 'allStep',
-        opinionShow: typeof safeParse(s.opinionShow) === 'string' ? safeParse(s.opinionShow) : 'allStep',
+        stepAttShow: typeof stepAttShowStr === 'string' ? stepAttShowStr : (stepAttShowStr?.display ?? 'allStep'),
+        opinionShow: typeof opinionShowStr === 'string' ? opinionShowStr : (opinionShowStr?.display ?? 'allStep'),
         showStepList: safeParseArr(s.showStepList),
         showAttStepList: safeParseArr(s.showAttStepList),
         showOpinionStepList: safeParseArr(s.showOpinionStepList)
@@ -7318,8 +7326,7 @@ async function loadFormOptions() {
     //           导致用户看到空白下拉。扁平化两层结构更可靠。
     const treeChildren = buildFormTreeData(list, groupMap);
     formopts.value = treeChildren;
-    if (formopts.value.length === 0) {
-    }
+    // 20261019-chenweihua-原此处的 console.log 已随控制台降噪移除，空结果判断随之删去
     // 兜底：如果所有 form 都没有 groupMatch（groupMap 为空，且 formGroup 为空），
     //       buildFormTreeData 会把表单放到"未分类"分组里，应该至少有一个 group 节点。
     // 但万一上面由于某种原因返回 []，这里用扁平列表兜底

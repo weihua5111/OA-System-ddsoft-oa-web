@@ -2102,12 +2102,12 @@ function selectShareFormStep() {
     activeFormId.value = last.formId;
     formColumnData.value = last.fields || [];
     defaultType.value = Number(last.type) || 1;
-  } else if (shareFormList.length > 0) {
-    // 全部已共享过（用户点了"同一个步骤"重复触发）→ 静默 no-op，保留上次的视图与表单集合。
-    // 提示用意只在 console；不弹 toast，避免打扰用户。
-    console.info(`[FormManagementPanel] 步骤 ${shareStepName} 的表单已全部共享过，本次忽略；本步骤表单数量未变`);
   }
 
+  // 20261022-chenweihua-这里必须与上面的 if/else 链分开写。
+  // 上一轮删 console.log 时把「全部已共享过 → 静默 no-op」那个 else if 分支整段删掉了，
+  // 却把结尾的 `else` 留了下来，语法上它会吃掉下面这个独立 if，
+  // 于是条件完全相同的第三分支变成死代码 —— 新共享的表单再也同步不到父组件。
   if (addedForms.length > 0) {
     syncFormListToParent();
   }

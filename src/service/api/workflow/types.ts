@@ -124,7 +124,14 @@ export interface FlowDefinition {
 export interface ModelBusinessFormPayload {
   /** 业务名称 */
   modelName: string;
-  /** 业务分类ID */
+  /**
+   * 业务分类ID（对应 fe_wf_category.id）
+   *
+   * 类型是 `string | null` 而不是 `number | null`：该列存在 19 位雪花 ID
+   * （如 2065033820499853313），超出 JS Number 安全上限 2^53。传 number 会被静默截断末位，
+   * 后端按一个不存在的分类保存且不报错。后端 FlowModelDTO 上的 ToStringSerializer
+   * 也是为此——回显时同样以字符串下发，前端不要做 Number() 转换。
+   */
   categoryId: string | null;
   /** 业务描述（富文本） */
   description: string;

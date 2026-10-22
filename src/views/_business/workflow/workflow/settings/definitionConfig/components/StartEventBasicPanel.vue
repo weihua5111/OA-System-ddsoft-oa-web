@@ -26,7 +26,6 @@ import {
   type StepDefault,
   type TimingRule,
   type TimingSubmitRuleRequest,
-  deleteTimingSubmitRule,
   fetchTimingSubmitRule,
   saveTimingSubmitRule
 } from '@/service/api/workflow/timing-submit';

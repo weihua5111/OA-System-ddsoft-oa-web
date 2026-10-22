@@ -94,25 +94,28 @@ export function saveTimingSubmitRule(data: TimingSubmitRuleRequest) {
 /**
  * 删除定时提交规则配置
  * @param definitionId 流程定义ID
+ * @param procVersion 流程版本号（>= 1，必填）
  * @returns 删除结果
  */
-export function deleteTimingSubmitRule(definitionId: string) {
+export function deleteTimingSubmitRule(definitionId: string, procVersion: number) {
   return request<void>({
     url: `/workflow/timing-submit-rule/${definitionId}`,
-    method: 'delete'
+    method: 'delete',
+    params: { procVersion }
   });
 }
 
 /**
  * 启用/禁用定时提交
  * @param definitionId 流程定义ID
+ * @param procVersion 流程版本号（>= 1，必填）
  * @param enabled 是否启用 (0-禁用, 1-启用)
  * @returns 操作结果
  */
-export function toggleTimingSubmit(definitionId: string, enabled: number) {
+export function toggleTimingSubmit(definitionId: string, procVersion: number, enabled: number) {
   return request<void>({
     url: `/workflow/timing-submit-rule/${definitionId}/toggle`,
     method: 'put',
-    params: { enabled }
+    params: { procVersion, enabled }
   });
 }
