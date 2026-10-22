@@ -38,7 +38,10 @@ const isCollapse = breakpoints.smaller('lg');
       >
         <NCollapse v-if="isCollapse" :default-expanded-names="defaultExpanded ? [`table-sider-layout${time}`] : []">
           <NCollapseItem :title="siderTitle" :name="`table-sider-layout${time}`" display-directive="show">
-            <div class="sider-title">{{ siderTitle }}</div>
+            <div class="sider-title">
+              <span>{{ siderTitle }}</span>
+              <slot name="header-extra" />
+            </div>
             <slot name="sider" />
           </NCollapseItem>
         </NCollapse>
@@ -56,7 +59,10 @@ const isCollapse = breakpoints.smaller('lg');
         class="sider-layout-card h-full card-wrapper"
         content-class="sider-layout-card-content"
       >
-        <div class="sider-title">{{ siderTitle }}</div>
+        <div class="sider-title">
+          <span>{{ siderTitle }}</span>
+          <slot name="header-extra" />
+        </div>
         <slot name="sider" />
       </NCard>
     </NLayoutSider>
@@ -81,6 +87,11 @@ const isCollapse = breakpoints.smaller('lg');
 }
 
 .sider-title {
+  /* 20261016-chenweihua：标题与 header-extra 操作区同处一行，操作区靠右，避免按钮被挤到下一行 */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-weight: 500;
   font-size: 13px;
   color: var(--n-title-text-color);
