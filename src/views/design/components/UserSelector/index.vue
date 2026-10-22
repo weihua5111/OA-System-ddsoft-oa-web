@@ -88,6 +88,22 @@ const dialog = useDialog();
 
 const visible = ref(false);
 
+/**
+ * 弹窗内容区样式：去掉 naive-ui 卡片默认的 16px 内边距，让三栏面板顶到卡片边缘。
+ *
+ * 20261022-chenweihua-这里原本是一条 CSS（:deep(.user-selector-modal .n-card__content)），
+ * 但它从来没有生效过，是两个原因叠加：
+ *   1) 类名是 naive-ui 1.x 的旧写法 n-card__content，本仓 2.45.3 渲染出来的是 n-card-content；
+ *   2) 弹窗被 teleport 到 body，弹窗根节点上没有任何 data-v-xxx，
+ *      而 scoped 编译出来的选择器是 [data-v-xxx] .user-selector-modal .n-card-content，
+ *      要求祖先带 scope id —— 组件模板里唯一带 scope id 的 .user-main 在内容区「里面」，当不了祖先。
+ * 就算把类名改对，这条规则照样匹配不上。
+ *
+ * 改走 NModal 的 content-style 属性：NModal(preset="card") 会把它透传给内部 NCard，
+ * 直接落到 n-card-content 的行内样式上，不受类名版本 / teleport / scoped 前缀三者影响。
+ */
+const modalContentStyle = { padding: '0' };
+
 type TabKey = 'recent' | 'org' | 'group' | 'favorite';
 const activeTab = ref<TabKey>('recent');
 
@@ -1138,11 +1154,12 @@ defineExpose({ show });
     preset="card"
     :bordered="false"
     :z-index="props.zIndex"
-    style="width: 1160px; max-width: 95vw"
+    style="width: 1160px; max-width: 95vw; --n-border-radius: 12px"
     :mask-closable="false"
     :close-on-esc="false"
     :on-after-enter="handleDialogOpened"
     class="user-selector-modal"
+    :content-style="modalContentStyle"
   >
     <!-- 单选限制提示 banner -->
     <NAlert
@@ -1151,7 +1168,7 @@ defineExpose({ show });
       :show-icon="true"
       :closable="false"
       title="单选限制"
-      style="margin-bottom: 12px"
+      style="margin: 0 16px 12px"
     >
       本场景只允许选择 1 人，请先在已选人员中移除当前人员，再选择其他人。
     </NAlert>
@@ -1513,11 +1530,26 @@ defineExpose({ show });
  */
 .user-main {
   min-height: 600px;
+  /*
+   * 20261022-chenweihua-画布底色与底圆角。
+   *
+   * 画布底色原本挂在 :deep(.user-selector-modal .n-card__content) 上，但那条规则从来没生效
+   * （原因见文件末尾的说明），所以这层「三栏之间的留白底色」一直是卡片自身的白底。
+   * 现在挪到 .user-main：它是内容区唯一整块铺底的元素，且落在 --us-* 令牌作用域内，
+   * 暗色主题才能跟着切（否则暗色下会留一条白画布）。
+   *
+   * 底圆角 12px 与卡片自身的 --n-border-radius 对齐：内容区去掉内边距后，
+   * .user-main 的下边缘就是卡片的下边缘，画布要跟着卡片一起切圆角，
+   * 否则画布的直角会盖住卡片的圆角，弹窗底部看起来是方的。
+   */
+  background: var(--us-canvas);
+  border-radius: 0 0 12px 12px;
 }
 
 .user-main,
 .group-selected-list {
   --us-panel: #fff; /* 三栏面板 / 顶部条 / 底部条底色 */
+  --us-canvas: #f6f6f6; /* 弹窗画布底色（三栏之间的留白） */
   --us-panel-line: #e9edf5; /* 面板描边 */
   --us-line-soft: #f0f0f0; /* 面板内分隔线 */
   --us-text: #505050; /* 侧栏联系人姓名 */
@@ -1532,6 +1564,7 @@ defineExpose({ show });
 html.dark .user-main,
 html.dark .group-selected-list {
   --us-panel: #242424;
+  --us-canvas: #1c1c1e; /* 暗色下画布比面板再暗一档，三栏面板才浮得起来 */
   --us-panel-line: rgba(255, 255, 255, 0.12);
   --us-line-soft: rgba(255, 255, 255, 0.08);
   --us-text: #e5e5ea;
@@ -1922,12 +1955,20 @@ html.dark .group-selected-list {
   border-radius: 4px;
 }
 
-:deep(.n-card) {
-  border-radius: 12px;
-}
-
-:deep(.user-selector-modal .n-card__content) {
-  padding: 0;
-  background: #f6f6f6;
-}
+/*
+ * 20261022-chenweihua-原来这里有两条规则，都是「看着在管弹窗样式、实际一次都没命中」的死代码，已删除：
+ *
+ *   :deep(.n-card) { border-radius: 12px; }
+ *   :deep(.user-selector-modal .n-card__content) { padding: 0; background: #f6f6f6; }
+ *
+ * 死的原因不止是类名写错：:deep(X) 编译出来是 [data-v-xxx] X，要求 X 有个带 data-v-xxx 的祖先；
+ * 而这个 NModal(preset="card") 被 teleport 到 body，弹窗根节点上没有 data-v-xxx，
+ * 组件模板里唯一带 data-v-xxx 的 .user-main 又在内容区「里面」，当不了祖先。
+ * 所以就算把 n-card__content 改成 n-card-content 也照样匹配不上。
+ *
+ * 两条规则的意图都还在，改用能真正落地的入口承接：
+ *   卡片圆角 12px → NModal 行内样式的 --n-border-radius；
+ *   内容区内边距 0 → NModal 的 content-style（见 script 的 modalContentStyle）；
+ *   画布底色 #f6f6f6 → .user-main 的 --us-canvas 令牌（暗色可覆盖）。
+ */
 </style>
