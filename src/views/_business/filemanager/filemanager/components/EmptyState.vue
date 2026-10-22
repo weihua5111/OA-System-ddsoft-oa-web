@@ -59,10 +59,10 @@ defineOptions({
   justify-content: center;
   padding: 48px 16px;
   gap: 6px;
-  color: var(--n-text-color-3);
+  color: var(--fm-text-inherit-muted);
 
   .empty-art {
-    color: var(--n-primary-color, rgb(51 112 255));
+    color: var(--fm-primary-alt);
     opacity: 0.85;
     margin-bottom: 8px;
   }
@@ -70,7 +70,7 @@ defineOptions({
   .empty-title {
     font-size: 15px;
     font-weight: 500;
-    color: var(--n-text-color-1);
+    color: var(--fm-text-inherit);
     margin: 0;
   }
 

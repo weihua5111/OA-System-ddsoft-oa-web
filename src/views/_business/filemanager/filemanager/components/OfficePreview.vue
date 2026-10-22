@@ -183,7 +183,7 @@ onMounted(() => {
   justify-content: center;
   height: 100%;
   gap: 12px;
-  color: var(--n-text-color-3);
+  color: var(--fm-text-inherit-muted);
 }
 
 .preview-error {
@@ -194,7 +194,7 @@ onMounted(() => {
 }
 
 .error-message {
-  color: var(--n-error-color);
+  color: var(--fm-error-inherit);
   margin-top: 8px;
 }
 
@@ -216,7 +216,7 @@ onMounted(() => {
 
 .docx-preview :deep(table td),
 .docx-preview :deep(table th) {
-  border: 1px solid #ddd;
+  border: 1px solid var(--fm-line-doc);
   padding: 8px;
 }
 
@@ -232,13 +232,13 @@ onMounted(() => {
 
 .xlsx-preview :deep(table td),
 .xlsx-preview :deep(table th) {
-  border: 1px solid #ddd;
+  border: 1px solid var(--fm-line-doc);
   padding: 8px;
   text-align: left;
 }
 
 .xlsx-preview :deep(table th) {
-  background-color: #f5f5f5;
+  background-color: var(--fm-bg-soft);
   font-weight: bold;
 }
 

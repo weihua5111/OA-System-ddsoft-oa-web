@@ -263,7 +263,7 @@ defineOptions({
   height: 48px;
   flex-shrink: 0;
   padding: 0 16px;
-  border-bottom: 1px solid var(--n-border-color, rgb(239 239 245));
+  border-bottom: 1px solid var(--fm-line-1);
 }
 
 .commandbar-left {

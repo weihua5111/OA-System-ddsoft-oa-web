@@ -112,7 +112,7 @@ function onImgError(e: Event) {
   margin: 0;
   border: 1px solid transparent;
   border-radius: 12px;
-  background: var(--n-color-hover, rgb(247 247 250));
+  background: var(--fm-hover-bg-soft);
   overflow: hidden;
   cursor: pointer;
   transition:
@@ -121,13 +121,13 @@ function onImgError(e: Event) {
     transform 0.12s ease;
 
   &:hover {
-    border-color: var(--n-border-color, rgb(224 224 230));
-    box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+    border-color: var(--fm-line-3);
+    box-shadow: var(--fm-shadow-hover);
   }
 
   &.selected {
-    border-color: var(--n-primary-color);
-    box-shadow: 0 0 0 2px var(--n-primary-color, rgb(51 112 255 / 24%));
+    border-color: var(--fm-primary-current);
+    box-shadow: 0 0 0 2px var(--fm-primary-ring);
   }
 }
 
@@ -136,7 +136,7 @@ function onImgError(e: Event) {
   align-items: center;
   justify-content: center;
   height: 120px;
-  background: var(--n-color-modal, rgb(255 255 255));
+  background: var(--fm-panel-bg);
 }
 
 .gallery-img {
@@ -161,6 +161,6 @@ function onImgError(e: Event) {
 
 .gallery-size {
   font-size: 12px;
-  color: var(--n-text-color-3);
+  color: var(--fm-text-inherit-muted);
 }
 </style>

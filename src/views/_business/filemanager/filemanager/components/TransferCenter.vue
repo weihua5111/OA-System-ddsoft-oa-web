@@ -182,9 +182,9 @@ function progressStatus(task: UploadTask) {
   flex-direction: column;
   overflow: hidden;
   background: rgb(var(--container-bg-color, 255 255 255));
-  border: 1px solid var(--n-border-color, rgba(0, 0, 0, 0.08));
+  border: 1px solid var(--fm-line-alpha);
   border-radius: 12px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  box-shadow: var(--fm-shadow-panel);
 
   &.minimized {
     width: 200px;
@@ -199,7 +199,7 @@ function progressStatus(task: UploadTask) {
   padding: 10px 12px;
   cursor: pointer;
   user-select: none;
-  border-bottom: 1px solid var(--n-border-color, rgba(0, 0, 0, 0.06));
+  border-bottom: 1px solid var(--fm-line-alpha-soft);
 
   .minimized & {
     border-bottom: none;
@@ -207,7 +207,7 @@ function progressStatus(task: UploadTask) {
 }
 
 .transfer-logo {
-  color: var(--n-primary-color);
+  color: var(--fm-primary-inherit);
 }
 
 .transfer-title {
@@ -224,7 +224,7 @@ function progressStatus(task: UploadTask) {
 .transfer-count {
   flex: 1;
   font-size: 12px;
-  color: var(--n-text-color-3);
+  color: var(--fm-text-inherit-muted);
 }
 
 .transfer-actions {
@@ -248,7 +248,7 @@ function progressStatus(task: UploadTask) {
   padding: 8px 12px;
 
   & + & {
-    border-top: 1px solid var(--n-border-color, rgba(0, 0, 0, 0.04));
+    border-top: 1px solid var(--fm-line-alpha-faint);
   }
 }
 
@@ -269,11 +269,11 @@ function progressStatus(task: UploadTask) {
   display: flex;
   gap: 8px;
   font-size: 12px;
-  color: var(--n-text-color-3);
+  color: var(--fm-text-inherit-muted);
 }
 
 .transfer-flag {
-  color: var(--n-primary-color);
+  color: var(--fm-primary-inherit);
 }
 
 .transfer-progress {
@@ -289,17 +289,17 @@ function progressStatus(task: UploadTask) {
 
 .transfer-status {
   font-size: 12px;
-  color: var(--n-text-color-3);
+  color: var(--fm-text-inherit-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 
   &.error {
-    color: var(--n-error-color);
+    color: var(--fm-error-inherit);
   }
 
   &.completed {
-    color: var(--n-success-color, #18a058);
+    color: var(--fm-success);
   }
 }
 

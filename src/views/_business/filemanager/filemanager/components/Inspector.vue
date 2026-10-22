@@ -196,8 +196,8 @@ function onImgError(e: Event) {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  border-left: 1px solid var(--n-border-color, rgb(239 239 245));
-  background: var(--n-color-modal, rgb(255 255 255));
+  border-left: 1px solid var(--fm-line-1);
+  background: var(--fm-panel-bg);
   overflow-y: auto;
 }
 
@@ -206,7 +206,7 @@ function onImgError(e: Event) {
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--n-border-color, rgb(239 239 245));
+  border-bottom: 1px solid var(--fm-line-1);
   flex-shrink: 0;
 }
 
@@ -227,7 +227,7 @@ function onImgError(e: Event) {
 .inspector-empty-text {
   margin: 0;
   font-size: 13px;
-  color: var(--n-text-color-3);
+  color: var(--fm-text-inherit-muted);
 }
 
 .inspector-stats {
@@ -241,10 +241,10 @@ function onImgError(e: Event) {
     justify-content: space-between;
     padding: 6px 0;
     font-size: 12px;
-    border-top: 1px dashed var(--n-border-color, rgb(239 239 245));
+    border-top: 1px dashed var(--fm-line-1);
 
     span {
-      color: var(--n-text-color-3);
+      color: var(--fm-text-inherit-muted);
     }
   }
 }
@@ -260,7 +260,7 @@ function onImgError(e: Event) {
   height: 140px;
   margin-bottom: 12px;
   border-radius: 8px;
-  background: var(--n-color-hover, rgb(247 247 250));
+  background: var(--fm-hover-bg-soft);
 }
 
 .inspector-img {
@@ -278,7 +278,7 @@ function onImgError(e: Event) {
 
 .inspector-type {
   font-size: 12px;
-  color: var(--n-text-color-3);
+  color: var(--fm-text-inherit-muted);
 }
 
 .inspector-props {
@@ -294,7 +294,7 @@ function onImgError(e: Event) {
   dt {
     flex-shrink: 0;
     width: 56px;
-    color: var(--n-text-color-3);
+    color: var(--fm-text-inherit-muted);
     margin: 0;
   }
 

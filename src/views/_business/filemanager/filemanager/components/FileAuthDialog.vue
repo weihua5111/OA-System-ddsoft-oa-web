@@ -674,7 +674,7 @@ function handleClose() {
 
   .auth-section {
     margin-bottom: 16px;
-    border: 1px solid #e4e7ed;
+    border: 1px solid var(--fm-line);
     border-radius: 4px;
     overflow: hidden;
 
@@ -684,12 +684,12 @@ function handleClose() {
       align-items: center;
       padding: 8px 12px;
       background: var(--surface-bg-color);
-      border-bottom: 1px solid #e4e7ed;
+      border-bottom: 1px solid var(--fm-line);
 
       .section-title {
         font-size: 14px;
         font-weight: 500;
-        color: #333;
+        color: var(--fm-text-title);
         display: flex;
         align-items: center;
         gap: 12px;
@@ -714,7 +714,7 @@ function handleClose() {
       }
 
       .empty-tip {
-        color: #909399;
+        color: var(--fm-text-3);
         font-size: 13px;
         line-height: 32px;
       }
@@ -737,7 +737,7 @@ function handleClose() {
 
       .batch-label {
         font-size: 14px;
-        color: #333;
+        color: var(--fm-text-title);
       }
     }
   }

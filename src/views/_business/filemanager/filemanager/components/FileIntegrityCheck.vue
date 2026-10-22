@@ -832,7 +832,7 @@ async function downloadFile() {
               强制批量重建
             </NButton>
           </NSpace>
-          <span v-if="selectedMissingKeys.length > 0" style="margin-left: 16px; color: #18a058">
+          <span v-if="selectedMissingKeys.length > 0" style="margin-left: 16px; color: var(--fm-success)">
             已选择 {{ selectedMissingKeys.length }} 个文件
           </span>
         </div>
@@ -889,7 +889,7 @@ async function downloadFile() {
             </NButton>
             <NButton size="small" :disabled="!selectedFile" @click="downloadFile">下载</NButton>
           </NSpace>
-          <span v-if="selectedExistingKeys.length > 0" style="margin-left: 16px; color: #18a058">
+          <span v-if="selectedExistingKeys.length > 0" style="margin-left: 16px; color: var(--fm-success)">
             已选择 {{ selectedExistingKeys.length }} 个文件
           </span>
         </div>
@@ -1032,11 +1032,11 @@ async function downloadFile() {
 
         .value {
           &.success {
-            color: #18a058;
+            color: var(--fm-success);
           }
 
           &.error {
-            color: #d03050;
+            color: var(--fm-error);
           }
         }
       }
@@ -1049,7 +1049,7 @@ async function downloadFile() {
     }
 
     .file-status-list {
-      border: 1px solid #f0f0f0;
+      border: 1px solid var(--fm-line-softer);
       border-radius: 8px;
       overflow: hidden;
 
@@ -1059,7 +1059,7 @@ async function downloadFile() {
         align-items: center;
         padding: 12px 16px;
         background: var(--hover-bg-color);
-        border-bottom: 1px solid #f0f0f0;
+        border-bottom: 1px solid var(--fm-line-softer);
         font-weight: 500;
       }
 
@@ -1071,7 +1071,7 @@ async function downloadFile() {
           display: flex;
           align-items: center;
           padding: 8px 16px;
-          border-bottom: 1px solid #f0f0f0;
+          border-bottom: 1px solid var(--fm-line-softer);
 
           &:last-child {
             border-bottom: none;
@@ -1079,7 +1079,7 @@ async function downloadFile() {
 
           .index {
             width: 30px;
-            color: #999;
+            color: var(--fm-text-4);
           }
 
           .filename {
@@ -1091,16 +1091,16 @@ async function downloadFile() {
 
           .message {
             margin-left: 8px;
-            color: #d03050;
+            color: var(--fm-error);
             font-size: 12px;
           }
 
           &.success {
-            background: #f6ffed;
+            background: var(--fm-bg-success-row);
           }
 
           &.error {
-            background: #fff2f0;
+            background: var(--fm-bg-error-row);
           }
         }
       }

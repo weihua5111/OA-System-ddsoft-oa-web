@@ -461,11 +461,11 @@ watch(dialogVisible, val => {
 
 .path-nav .current {
   font-weight: bold;
-  color: #409eff;
+  color: var(--fm-primary);
 }
 
 .file-list-container {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--fm-line-soft);
   border-radius: 4px;
 }
 
@@ -493,8 +493,8 @@ watch(dialogVisible, val => {
 }
 
 .file-grid-item.selected {
-  background: #ecf5ff;
-  border: 1px solid #409eff;
+  background: var(--fm-bg-primary-soft);
+  border: 1px solid var(--fm-primary);
 }
 
 .grid-checkbox {
@@ -537,7 +537,7 @@ watch(dialogVisible, val => {
 .selected-files {
   margin-top: 15px;
   padding: 15px;
-  background: #f0f9eb;
+  background: var(--fm-bg-success-soft);
   border-radius: 4px;
 }
 
@@ -546,7 +546,7 @@ watch(dialogVisible, val => {
   justify-content: space-between;
   margin-bottom: 10px;
   font-size: 14px;
-  color: #67c23a;
+  color: var(--fm-success-alt);
 }
 
 .selected-list {

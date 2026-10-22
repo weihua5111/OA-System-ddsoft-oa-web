@@ -152,7 +152,7 @@ const summary = computed(() => `${props.itemCount} 项 · ${formatSize(props.tot
   padding: 0 12px;
   font-size: 12px;
   font-weight: 400;
-  color: var(--n-text-color-3);
+  color: var(--fm-text-inherit-muted);
 }
 
 .sidenav-item {
@@ -164,7 +164,7 @@ const summary = computed(() => `${props.itemCount} 项 · ${formatSize(props.tot
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--n-text-color-2);
+  color: var(--fm-text-inherit-regular);
   font-size: 13px;
   text-align: left;
   cursor: pointer;
@@ -173,12 +173,12 @@ const summary = computed(() => `${props.itemCount} 项 · ${formatSize(props.tot
     color 0.15s ease;
 
   &:hover {
-    background: var(--n-color-hover, rgb(243 243 245));
+    background: var(--fm-hover-bg);
   }
 
   &.active {
-    background: var(--n-color-active, rgb(237 242 252));
-    color: var(--n-primary-color);
+    background: var(--fm-active-bg);
+    color: var(--fm-primary-inherit);
     font-weight: 500;
   }
 }
@@ -202,7 +202,7 @@ const summary = computed(() => `${props.itemCount} 项 · ${formatSize(props.tot
   flex-shrink: 0;
   padding: 8px 12px;
   font-size: 12px;
-  color: var(--n-text-color-3);
-  border-top: 1px solid var(--n-border-color, rgb(239 239 245));
+  color: var(--fm-text-inherit-muted);
+  border-top: 1px solid var(--fm-line-1);
 }
 </style>

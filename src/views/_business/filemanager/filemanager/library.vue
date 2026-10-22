@@ -942,7 +942,7 @@ onMounted(() => {
 }
 
 .card-body .description {
-  color: #909399;
+  color: var(--fm-text-3);
   font-size: 14px;
   margin-bottom: 10px;
   overflow: hidden;
@@ -954,7 +954,7 @@ onMounted(() => {
   display: flex;
   gap: 15px;
   font-size: 14px;
-  color: #606266;
+  color: var(--fm-text-2);
 }
 
 .card-body .stats span {
@@ -964,7 +964,7 @@ onMounted(() => {
 }
 
 .add-card {
-  border: 2px dashed #dcdfe6;
+  border: 2px dashed var(--fm-line-dashed);
   background: var(--hover-bg-color);
   display: flex;
   align-items: center;
@@ -973,7 +973,7 @@ onMounted(() => {
 }
 
 .add-card:hover {
-  border-color: #409eff;
+  border-color: var(--fm-primary);
 }
 
 .add-content {
@@ -981,7 +981,7 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  color: #909399;
+  color: var(--fm-text-3);
   font-size: 14px;
 }
 
@@ -1023,7 +1023,7 @@ onMounted(() => {
   justify-content: center;
   gap: 10px;
   padding: 40px;
-  color: #409eff;
+  color: var(--fm-primary);
 }
 
 .library-detail .detail-header {
@@ -1074,17 +1074,17 @@ onMounted(() => {
 
 .upload-icon {
   font-size: 48px;
-  color: #409eff;
+  color: var(--fm-primary);
   margin-bottom: 10px;
 }
 
 .upload-text {
-  color: #606266;
+  color: var(--fm-text-2);
   font-size: 14px;
 }
 
 .upload-text em {
-  color: #409eff;
+  color: var(--fm-primary);
   font-style: normal;
 }
 
@@ -1116,7 +1116,7 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  color: #409eff;
+  color: var(--fm-primary);
 }
 
 .preview-unsupported {
@@ -1124,11 +1124,11 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   gap: 15px;
-  color: #909399;
+  color: var(--fm-text-3);
 }
 
 .preview-unsupported .n-icon {
-  color: #c0c4cc;
+  color: var(--fm-text-5);
 }
 
 .column-tag {

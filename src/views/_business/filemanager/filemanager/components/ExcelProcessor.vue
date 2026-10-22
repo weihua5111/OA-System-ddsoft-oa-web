@@ -335,7 +335,7 @@ onMounted(() => {});
 }
 
 .data-range {
-  color: #909399;
+  color: var(--fm-text-3);
   font-size: 14px;
 }
 
@@ -348,7 +348,7 @@ onMounted(() => {});
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--fm-line-soft);
   border-radius: 4px;
 }
 

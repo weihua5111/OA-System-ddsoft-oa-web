@@ -154,7 +154,8 @@ import { useBoxSelect } from './components/composables/useBoxSelect';
 // 统一附件上传：复用 personal-setting 提供的 uploadFile（见 docs/20260812-统一附件上传使用指南.md）
 // ✅ 20260909-新增：分片上传工具
 
-// 页面底色：用户设置了系统背景时让位给系统背景，否则亮色走 --file-page-bg（与 global.css 同源）、暗色走主题 token。
+// 页面底色：用户设置了系统背景时让位给系统背景，否则统一走 --fm-bg-page 令牌
+// （亮色 #f0f2f5 与 global.css 同源，暗色取系统 layout 色，见 styles/theme.css）。
 // 左右两张白卡（.sider-layout-card / .file-content）不受影响，始终是卡片色。
 
 defineOptions({
@@ -173,7 +174,9 @@ const isAdmin = computed(() => {
 
 const pageBgStyle = computed(() => {
   if (themeStore.hasCustomBackground) return undefined;
-  return themeStore.darkMode ? undefined : { backgroundColor: 'var(--file-page-bg)' };
+  // 20261022-chenweihua：亮/暗都交给 --fm-bg-page 令牌决定，
+  // 暗色不再靠「不设内联背景」来碰运气 —— 页面底色与阴影的暗色值集中维护在 styles/theme.css。
+  return { backgroundColor: 'var(--fm-bg-page)' };
 });
 
 // ✅ 20260604-替换为Naive UI：Message, Dialog, Notification
@@ -563,7 +566,7 @@ const tableColumns = computed(() => {
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
-                  color: fileExists ? undefined : 'var(--n-text-color-3)'
+                  color: fileExists ? undefined : 'var(--fm-text-inherit-muted)'
                 }
               },
               row.fileName
@@ -2957,13 +2960,11 @@ const getFileTypeName = (type: string) => {
 /*
  * 颜色一律走 Naive 主题变量（带降级值），不再写死 Element 色板。
  * 原实现把 #e4e7ed / #909399 / #409eff 等写死在几十处，暗色主题下必然失真。
- * 仅两类色值保留字面量：文件类型品牌色板、页面底色定义（与 global.css 同源）。
+ * 仅两类色值保留字面量：文件类型品牌色板（.file-icon-*，明暗通用）、页面底色（改由 --fm-bg-page 令牌接管）。
+ *
+ * 20261022-chenweihua：页面底色与阴影迁到 styles/theme.css 的 --fm-* 令牌，
+ * 暗色取值集中在那里维护，避免 html.dark 规则写进 scoped 样式后失效。
  */
-
-// 页面底色：JS 侧通过 var(--file-page-bg) 引用，避免在逻辑代码里出现裸色值
-.file-page {
-  --file-page-bg: #f0f2f5;
-}
 
 // 与 /workflow/workflow/approval 页面一致：右栏白卡直接填充 NLayoutContent，
 // 四周留白由 GlobalContent 的 p-16px 提供、左右中缝由 n-layout-content padding-left:24px 提供，
@@ -2976,7 +2977,7 @@ const getFileTypeName = (type: string) => {
   overflow: hidden;
   background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: var(--n-border-radius);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+  box-shadow: var(--fm-shadow-card);
 }
 
 // 中栏：命令栏 + 列表 + 状态栏纵向堆叠；min-width:0 防止内部表格把整栏撑宽、
@@ -2997,7 +2998,7 @@ const getFileTypeName = (type: string) => {
   gap: 16px;
   height: 48px;
   padding: 0 16px;
-  border-bottom: 1px solid var(--n-border-color, rgb(239 239 245));
+  border-bottom: 1px solid var(--fm-line-1);
 
   .commandbar-left {
     display: flex;
@@ -3035,12 +3036,7 @@ const getFileTypeName = (type: string) => {
       display: inline-block;
       height: 14px;
       border-radius: 4px;
-      background: linear-gradient(
-        90deg,
-        var(--n-color-hover, rgb(243 243 245)) 25%,
-        var(--n-color-hover, rgb(228 231 237)) 37%,
-        var(--n-color-hover, rgb(243 243 245)) 63%
-      );
+      background: linear-gradient(90deg, var(--fm-hover-bg) 25%, var(--fm-line-2) 37%, var(--fm-hover-bg) 63%);
       background-size: 400% 100%;
       animation: sk-shimmer 1.4s ease infinite;
     }
@@ -3081,7 +3077,7 @@ const getFileTypeName = (type: string) => {
 
   // 拖拽上传时容器整体淡蓝提示（P2）
   &.drag-over {
-    background: var(--n-primary-color, rgb(51 112 255 / 4%));
+    background: var(--fm-primary-tint-soft);
   }
 
   // 密度仅作用于列表视图行高；网格/画廊以卡片间距为主，行高无意义
@@ -3104,11 +3100,11 @@ const getFileTypeName = (type: string) => {
   align-items: center;
   justify-content: center;
   pointer-events: none; // 不拦截文件拖拽目标
-  background: var(--n-primary-color, rgb(51 112 255 / 10%));
-  border: 1.5px dashed var(--n-primary-color, rgb(51 112 255 / 60%));
+  background: var(--fm-primary-tint);
+  border: 1.5px dashed var(--fm-primary-outline);
   border-radius: 12px;
   backdrop-filter: blur(1px);
-  color: var(--n-primary-color, rgb(51 112 255));
+  color: var(--fm-primary-alt);
 
   .drop-overlay-inner {
     display: flex;
@@ -3131,8 +3127,8 @@ const getFileTypeName = (type: string) => {
 .box-selection-overlay {
   position: absolute;
   pointer-events: none;
-  background: var(--n-primary-color, rgb(51 112 255 / 15%));
-  border: 1px solid var(--n-primary-color, rgb(51 112 255 / 60%));
+  background: var(--fm-primary-tint-strong);
+  border: 1px solid var(--fm-primary-outline);
   border-radius: 2px;
   z-index: 10;
 }
@@ -3144,8 +3140,8 @@ const getFileTypeName = (type: string) => {
   }
 
   &.drop-target {
-    background: var(--n-primary-color, rgb(51 112 255 / 10%));
-    border-color: var(--n-primary-color);
+    background: var(--fm-primary-tint);
+    border-color: var(--fm-primary-current);
   }
 }
 
@@ -3195,12 +3191,12 @@ const getFileTypeName = (type: string) => {
     box-shadow 0.15s ease;
 
   &:hover {
-    background: var(--n-color-hover, rgb(243 243 245));
+    background: var(--fm-hover-bg);
   }
 
   &.selected {
-    border-color: var(--n-primary-color);
-    background: var(--n-color-hover, rgb(236 245 255));
+    border-color: var(--fm-primary-current);
+    background: var(--fm-selected-bg);
   }
 
   .file-grid-icon {
@@ -3231,7 +3227,7 @@ const getFileTypeName = (type: string) => {
 
   .file-grid-size {
     font-size: 11px;
-    color: var(--n-text-color-3, rgb(144 147 153));
+    color: var(--fm-text-3);
     // 20260909-陈伟华：去除名称与大小之间的间距，行高收紧为 1，完全不留空间
     margin-top: 0;
     line-height: 1;
@@ -3252,7 +3248,7 @@ const getFileTypeName = (type: string) => {
 
   &.is-folder {
     cursor: pointer;
-    color: var(--n-primary-color);
+    color: var(--fm-primary-inherit);
 
     &:hover {
       text-decoration: underline;
@@ -3269,8 +3265,8 @@ const getFileTypeName = (type: string) => {
   min-height: 32px;
   padding: 4px 16px;
   font-size: 12px;
-  color: var(--n-text-color-3, rgb(144 147 153));
-  border-top: 1px solid var(--n-border-color, rgb(239 239 245));
+  color: var(--fm-text-3);
+  border-top: 1px solid var(--fm-line-1);
 
   .statusbar-left {
     display: flex;
@@ -3279,16 +3275,16 @@ const getFileTypeName = (type: string) => {
   }
 
   .statusbar-selected {
-    color: var(--n-primary-color);
+    color: var(--fm-primary-inherit);
   }
 }
 
 .context-menu {
   position: fixed;
   background: rgb(var(--container-bg-color, 255 255 255));
-  border: 1px solid var(--n-border-color, rgb(228 231 237));
+  border: 1px solid var(--fm-line-2);
   border-radius: 8px;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
+  box-shadow: var(--fm-shadow-menu);
   padding: 4px 0;
   z-index: 9999;
   min-width: 168px;
@@ -3306,11 +3302,11 @@ const getFileTypeName = (type: string) => {
     gap: 8px;
 
     &:hover {
-      background: var(--n-color-hover, rgb(243 243 245));
+      background: var(--fm-hover-bg);
     }
 
     &.danger {
-      color: var(--n-error-color, rgb(208 48 80));
+      color: var(--fm-error);
     }
 
     .n-icon {
@@ -3366,7 +3362,7 @@ const getFileTypeName = (type: string) => {
     flex-direction: column;
     align-items: center;
     gap: 12px;
-    color: var(--n-text-color-3);
+    color: var(--fm-text-inherit-muted);
 
     .n-icon {
       font-size: 32px;
@@ -3378,11 +3374,11 @@ const getFileTypeName = (type: string) => {
     flex-direction: column;
     align-items: center;
     gap: 16px;
-    color: var(--n-text-color-3);
+    color: var(--fm-text-inherit-muted);
     padding: 40px;
 
     .n-icon {
-      color: var(--n-text-color-2);
+      color: var(--fm-text-inherit-regular);
     }
 
     p {
@@ -3392,7 +3388,7 @@ const getFileTypeName = (type: string) => {
 
     .preview-tip {
       font-size: 14px;
-      color: var(--n-text-color-3);
+      color: var(--fm-text-inherit-muted);
       margin-top: -8px;
     }
   }

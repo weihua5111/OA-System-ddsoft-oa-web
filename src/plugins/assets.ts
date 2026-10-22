@@ -16,3 +16,8 @@ import '../views/_business/affair-progress/styles/theme.css';
 import '../views/_business/workflow/workflow/definition/styles/theme.css';
 // 20261022-chenweihua:登录页面编辑器（/svc/login-editor/:templateId）的暗色主题令牌（--svc-*）。
 import '../views/_common/svc-login-editor/styles/theme.css';
+// 20261022-chenweihua:文件管理页（/filemanager/filemanager）的暗色主题令牌（--fm-*）。
+// 这组令牌还负责把普通元素上的 var(--n-*, 浅色回退值) 换成主题感知值 ——
+// naive-ui 的 --n-* 变量只挂在它自己的组件根节点上，普通 div 取不到，
+// 不换的话暗色里会出现纯白面板与亮白描边。详见 styles/theme.css 头部说明。
+import '../views/_business/filemanager/filemanager/styles/theme.css';

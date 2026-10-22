@@ -97,8 +97,8 @@ const densityOptions: { key: Density; label: string; icon: unknown }[] = [
   min-height: 36px;
   padding: 4px 16px;
   font-size: 12px;
-  color: var(--n-text-color-3);
-  border-top: 1px solid var(--n-border-color, rgb(239 239 245));
+  color: var(--fm-text-inherit-muted);
+  border-top: 1px solid var(--fm-line-1);
   flex-shrink: 0;
 }
 
@@ -109,7 +109,7 @@ const densityOptions: { key: Density; label: string; icon: unknown }[] = [
 }
 
 .statusbar-selected {
-  color: var(--n-primary-color);
+  color: var(--fm-primary-inherit);
 }
 
 .statusbar-right {

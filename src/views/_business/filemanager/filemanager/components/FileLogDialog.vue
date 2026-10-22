@@ -359,7 +359,7 @@ const handlePageChange = () => {
     .stat-value {
       font-size: 18px;
       font-weight: 600;
-      color: #303133;
+      color: var(--fm-text-1);
     }
   }
 }
