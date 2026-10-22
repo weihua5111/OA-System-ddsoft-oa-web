@@ -12,7 +12,6 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
-    __rte_head_check: typeof import('./../components/workflow/__rte_head_check.vue')['default']
     AppProvider: typeof import('./../components/common/app-provider.vue')['default']
     AppSelectorModal: typeof import('./../components/AppSelectorModal.vue')['default']
     ArticleSelectorModal: typeof import('./../components/ArticleSelectorModal.vue')['default']
@@ -292,7 +291,6 @@ declare module 'vue' {
 
 // For TSX support
 declare global {
-  const __rte_head_check: typeof import('./../components/workflow/__rte_head_check.vue')['default']
   const AppProvider: typeof import('./../components/common/app-provider.vue')['default']
   const AppSelectorModal: typeof import('./../components/AppSelectorModal.vue')['default']
   const ArticleSelectorModal: typeof import('./../components/ArticleSelectorModal.vue')['default']

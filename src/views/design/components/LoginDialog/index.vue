@@ -170,7 +170,6 @@ const tryDefaultAutoLogin = async () => {
       return false;
     }
 
-
     // 20260326-陈伟华-改用 RuoYi-Vue-Plus-5.X 的默认帐号密码
     const loginData = {
       username: 'admin',
@@ -246,9 +245,9 @@ const handleLogin = async () => {
     };
 
     const result = await oauthLogin(loginData);
-    console.log('[LoginDialog] 完整登录响应:', result); // 20260310-陈伟华-查看完整响应
-    console.log('[LoginDialog] 响应数据:', result.data); // 20260310-陈伟华-查看响应数据
-    console.log('[LoginDialog] 响应状态码:', result.code, '类型:', typeof result.code); // 20260310-陈伟华-修复：应该是result.code而不是result.data.code
+    // 20260310-陈伟华-查看完整响应
+    // 20260310-陈伟华-查看响应数据
+    // 20260310-陈伟华-修复：应该是result.code而不是result.data.code
 
     // 20260310-陈伟华-修复：后端返回的成功状态码是字符串"0"，应访问result.code而不是result.data.code
     // 20260326-陈伟华-兼容 RuoYi-Vue-Plus，designLoginController返回 code=200，否则误判失败导致弹窗不关
@@ -269,7 +268,6 @@ const handleLogin = async () => {
       // 同时写入两个 key
       setSessionToken(token);
       username.value = userName;
-
 
       // 20260310-陈伟华-同步设置userStore的用户信息
       const userStore = useUserStore();
@@ -320,13 +318,12 @@ const handleLogin = async () => {
       if (redirectTo === '/design/' || redirectTo === '/design') {
         redirectTo = '/design/editor';
       }
-      console.log('[LoginDialog] 登录成功，跳转到:', redirectTo);
       if (router.currentRoute.value.fullPath !== redirectTo) {
         router.push(redirectTo);
       }
     } else {
       // 登录失败，如果是账号密码错误，清除记住的信息
-      console.log('[LoginDialog] 登录失败，状态码:', result.code, '消息:', result.message || result.msg); // 20260310-陈伟华-修复：应该是result.code和result.message
+      // 20260310-陈伟华-修复：应该是result.code和result.message
       const errorMsg = (result as { message?: string }).message || (result as { msg?: string }).msg;
       // 20260326-陈伟华-若后端仍返回通用"操作成功"但无 token，提示登录失败而非把成功文稿当错误标题
       if (errorMsg && /成功|操作成功/.test(errorMsg) && !getDesignLoginUserPayload(result)) {

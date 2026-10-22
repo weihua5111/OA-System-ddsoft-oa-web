@@ -1235,8 +1235,7 @@ export default {
             const fieldConfig = this.getFieldConfig(key);
             const selectors = this.getSelectorByField(key);
             // 判断是否绑定选择
-            if (selectors.selfSelectors.length > 0) {
-            }
+            // 20261019-chenweihua-原此处的 console.log 已随控制台降噪移除，条件判断随之删去
             // 判断是否作为选择器筛选条
             if (selectors.passiveSelectors.length > 0) {
               // console.log(selectors,'selectors');

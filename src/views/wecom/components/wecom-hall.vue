@@ -654,12 +654,12 @@ function scrollToTop() {
 
 function onKefu() {
   // 政务办事大厅：智能客服 → 后续可接入 IM
-  window.$message?.info?.('智能客服：正在为您接入客服会话…') || console.info('智能客服');
+  window.$message?.info?.('智能客服：正在为您接入客服会话…');
 }
 
 function onPhone() {
   // 政务办事大厅：服务热线
-  window.$message?.info?.('政务服务热线：12345') || console.info('12345');
+  window.$message?.info?.('政务服务热线：12345');
 }
 </script>
 

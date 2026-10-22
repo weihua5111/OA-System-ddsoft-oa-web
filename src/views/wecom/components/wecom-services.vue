@@ -337,10 +337,8 @@ function onHelpSearchBlur() {
 }
 
 function onHelpSearchSubmit() {
-  if (!helpSearchKw.value.trim()) return;
   // 实际项目可在此触发搜索逻辑
-  // eslint-disable-next-line no-console
-  console.log('help search:', helpSearchKw.value);
+  // 20261019-chenweihua-原 console.log 与空关键字提前 return 已随控制台降噪一并移除，保留空实现
 }
 </script>
 
