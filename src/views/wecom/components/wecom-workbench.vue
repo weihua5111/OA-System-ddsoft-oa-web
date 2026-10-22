@@ -447,7 +447,7 @@ function stopNoticeCarousel() {
 }
 
 /* ── 搜索轮播卡片 ── */
-/** 轮播背景图列表（挂载时检测图片是否存在，缺失的自动过滤） */
+/** 轮播背景图列表（加载失败的张由 <img> 的 @error 实时剔除，不再全量预检） */
 const carouselSlides = ref([
   { id: 1, img: '/png/1.jpg' },
   { id: 2, img: '/png/2.png' },
@@ -455,6 +455,13 @@ const carouselSlides = ref([
 ]);
 /** 当前轮播索引 */
 const carouselIndex = ref(0);
+/**
+ * 首张背景图是否已加载成功。
+ * 就绪前只给「当前张」绑定 src，其余张不渲染 <img>——CSS background 下
+ * opacity:0 的图同样会立即下载，N 张图首屏并发正是这张卡片背景出图慢的主因；
+ * 首张上屏后再后台预取其余，淡入淡出不受影响。
+ */
+const carouselRevealed = ref(false);
 let carouselTimer: ReturnType<typeof setInterval> | null = null;
 
 /** 热门搜索标签 */
@@ -496,14 +503,12 @@ function clearSearchHistory() {
 function switchCarousel(index: number) {
   carouselIndex.value = index;
 }
-/** 检测图片是否存在（加载失败返回 false） */
-function imageExists(src: string): Promise<boolean> {
-  return new Promise(resolve => {
-    const img = new Image();
-    img.onload = () => resolve(true);
-    img.onerror = () => resolve(false);
-    img.src = src;
-  });
+/** 某张背景图加载失败：即时剔除并修正激活索引（替代原先 imageExists 全量预检） */
+function dropCarouselSlide(idx: number) {
+  carouselSlides.value.splice(idx, 1);
+  // 删除激活位之前的张会让当前索引右偏，先左移跟随，再统一防越界
+  if (idx < carouselIndex.value) carouselIndex.value -= 1;
+  if (carouselIndex.value >= carouselSlides.value.length) carouselIndex.value = 0;
 }
 /** 统一补全图片地址：绝对地址原样，其余补根路径 */
 function normalizeImg(url: string): string {
@@ -549,13 +554,6 @@ async function loadBoundNoticeCarouselSlides() {
   }
 }
 
-/** 过滤缺失的轮播背景图 */
-async function filterCarouselSlides() {
-  const results = await Promise.all(carouselSlides.value.map(s => imageExists(s.img)));
-  carouselSlides.value = carouselSlides.value.filter((_, i) => results[i]);
-  // 过滤后索引越界时回退到第一张
-  if (carouselIndex.value >= carouselSlides.value.length) carouselIndex.value = 0;
-}
 /** 上一张 */
 function prevCarousel() {
   carouselIndex.value = (carouselIndex.value - 1 + carouselSlides.value.length) % carouselSlides.value.length;
@@ -576,12 +574,13 @@ onMounted(() => {
   });
   // 通知轮播：4 秒自动切换
   startNoticeCarousel();
-  // 搜索轮播：5 秒自动切换
+  // 搜索轮播：5 秒自动切换（首图就绪前暂停，避免慢网络下切换落到还没下载的张上）
   carouselTimer = setInterval(() => {
+    if (!carouselRevealed.value || carouselSlides.value.length < 2) return;
     carouselIndex.value = (carouselIndex.value + 1) % carouselSlides.value.length;
   }, 5000);
-  // 轮播横幅：若已绑定轮播图则优先加载其图片，再统一过滤缺失图（无绑定则直接用默认静态图）
-  loadBoundCarouselSlides().then(() => filterCarouselSlides());
+  // 轮播横幅：若已绑定轮播图则优先加载其图片（无绑定则直接用默认静态图）
+  loadBoundCarouselSlides();
   // 信息栏目：若已绑定轮播图则用所选轮播图覆盖默认渐变轮播
   loadBoundNoticeCarouselSlides();
   // 加载搜索历史
@@ -745,8 +744,23 @@ function materialNextPage() {
             :key="slide.id"
             class="carousel-slide"
             :class="{ active: idx === carouselIndex }"
-            :style="{ backgroundImage: `url(${slide.img})` }"
-          ></div>
+          >
+            <!--
+              用 <img> 而非 CSS background：background-image 无法控制下载时机与优先级，
+              opacity:0 的张首屏也会并发下载（本卡片出图慢的根因）。
+              首图就绪前只渲染当前张；就绪后其余张以 low 优先级后台预取。
+            -->
+            <img
+              v-if="idx === carouselIndex || carouselRevealed"
+              :src="slide.img"
+              class="carousel-img"
+              :fetchpriority="idx === 0 ? 'high' : 'low'"
+              decoding="async"
+              alt=""
+              @load="carouselRevealed = true"
+              @error="dropCarouselSlide(idx)"
+            />
+          </div>
         </div>
         <!-- 半透明遮罩（确保文字可读性） -->
         <div class="carousel-overlay"></div>
@@ -1541,10 +1555,16 @@ function materialNextPage() {
 .carousel-slide {
   position: absolute;
   inset: 0;
-  background-size: cover;
-  background-position: center;
   opacity: 0;
   transition: opacity 0.8s ease;
+}
+/* <img> 铺满 slide，object-fit: cover 等价原 background-size: cover */
+.carousel-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
 }
 .carousel-slide.active {
   opacity: 1;
