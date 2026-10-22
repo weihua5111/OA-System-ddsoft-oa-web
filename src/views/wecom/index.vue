@@ -7,12 +7,16 @@
  *   → useWecomIm (桥接层) → useSystemDesignStore (共享 Pinia Store)
  *   → wecom-chat.vue / wecom-contact.vue 直接从 Store 读写
  */
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+// 20261022-chenweihua：NTabs 实例类型，仅用于首帧后同步选中下划线位置（见 subTabsRef）
+import type { TabsInst } from 'naive-ui';
 import { useAuthStore } from '@/store/modules/auth';
+import SvgIcon from '@/components/custom/svg-icon.vue';
 import WorkAiAgent from '@/views/workbuddy/index.vue';
 import { sensitiveWordFilter } from '@/views/_business/im/im/utils/sensitive-word-filter';
 import { fetchSensitiveWordConfig } from '@/views/_business/im/im/api';
+import RiliCalendar from '@/views/_business/rili-calendar/index.vue';
 import { useWecomIm } from './composables/useWecomIm';
 import { todoList } from './data';
 import WecomSideNav from './components/wecom-side-nav.vue';
@@ -26,7 +30,6 @@ import WecomServices from './components/wecom-services.vue';
 import WecomServicesEditor from './components/wecom-services-editor.vue';
 import WecomProfile from './components/wecom-profile.vue';
 // 20261022：「待办」子 Tab 在页内内容区直接承载日程管理页（与独立路由 /rili-calendar 同一组件）
-import RiliCalendar from '@/views/_business/rili-calendar/index.vue';
 // 智能体页面（页内右侧承载，不跳新窗口）
 
 type TabKey = 'chat' | 'workai' | 'contact' | 'workbench' | 'service' | 'profile' | 'service-settings';
@@ -64,6 +67,31 @@ const totalUnread = computed(() => im.totalUnread.value);
 const todoCount = computed(() => todoList.length);
 
 // ========== 事件处理 ==========
+
+/**
+ * NTabs 面板切换：框架的 value 类型是 string | number，
+ * 这里收窄回 ChatSubTab 联合类型（面板 name 只有这 4 个取值，断言安全）。
+ */
+function handleSubTabChange(name: string | number) {
+  chatSubTab.value = name as ChatSubTab;
+}
+
+/**
+ * NTabs 实例引用（20261022-chenweihua）
+ * 选中下划线的宽度由 naive-ui 内部导航条的 ResizeObserver 首帧回调算出；
+ * 本页首帧时子 Tab 栏所在容器还没参与布局，回调里「宽高都为 0」会被直接跳过，
+ * 下划线因此一直停在初始的 width: 0（看不见），点一次 Tab 才会出现。
+ * 这里在实例创建后补一次框架公开的 syncBarPosition()：
+ * 用 nextTick + requestAnimationFrame 保证是在浏览器完成布局之后测量，
+ * 且左侧导航切走再切回（v-else-if 重新挂载 NTabs）时同样会触发。
+ */
+const subTabsRef = ref<TabsInst | null>(null);
+watch(subTabsRef, inst => {
+  if (!inst) return;
+  nextTick(() => {
+    requestAnimationFrame(() => inst.syncBarPosition());
+  });
+});
 
 /** 通讯录点击"发消息" → 切换到聊天 Tab + 创建/定位会话 */
 async function handleContactChat(userData: { id: string; type: string; username?: string; avatar?: string }) {
@@ -216,89 +244,88 @@ onUnmounted(() => {
 
       <!-- 消息模块 -->
       <template v-else-if="activeTab === 'chat'">
-        <div class="chat-sub-tab-bar">
-          <div class="chat-sub-tabs">
-            <div
-              class="chat-sub-tab"
-              :class="{ active: chatSubTab === 'chat' }"
-              role="button"
-              tabindex="0"
-              @click="chatSubTab = 'chat'"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
-            >
-              <WecomIcon name="message" :size="15" />
-              消息
-              <span v-if="totalUnread > 0" class="chat-sub-badge" :class="{ 'is-many': totalUnread > 99 }">
-                {{ totalUnread > 99 ? '99+' : totalUnread }}
+        <!--
+          20261022-chenweihua：子 Tab 栏由自研胶囊分段控件（.chat-sub-tab-bar + 4 个 div）
+          改为 UI 框架 naive-ui 的 NTabs（type="line"：文字 Tab + 底部滑动下划线）。
+          要点：
+           1. 内容由「Tab 栏 + 同级 v-else-if 内容区」收进各 NTabPane 的默认插槽，
+              NTabs 默认 display-directive="if"，切换时同样销毁旧面板、挂载新面板，
+              与原先 v-if/v-else-if 链的生命周期完全一致（组件的挂载/卸载回归无需重做）。
+           2. 图标 + 文字 + 角标放 #tab 插槽（框架自定义 Tab 标签的标准做法）；
+              角标改为行内排布，原因是 naive 的 .n-tabs-nav-scroll-wrapper 是 overflow:hidden，
+              绝对定位伸出 Tab 上沿的角标会被裁掉。
+           3. 「新建会话」按钮放 #suffix 插槽，它渲染在导航条右侧（nav 是 flex，
+              scroll-wrapper flex:1 会把它顶到最右），无需再自造 space-between 容器。
+        -->
+        <NTabs
+          ref="subTabsRef"
+          :value="chatSubTab"
+          type="line"
+          class="chat-sub-tabs"
+          @update:value="handleSubTabChange"
+        >
+          <!-- 消息子Tab → wecom-chat 内部通过 useWecomIm 自行管理数据 -->
+          <NTabPane name="chat">
+            <template #tab>
+              <span class="chat-sub-tab-label">
+                <WecomIcon name="message" :size="15" />
+                消息
+                <span v-if="totalUnread > 0" class="chat-sub-badge" :class="{ 'is-many': totalUnread > 99 }">
+                  {{ totalUnread > 99 ? '99+' : totalUnread }}
+                </span>
               </span>
-            </div>
-            <!-- 20261022：「消息」右侧新增「通讯录」，与左侧导航「通讯录」打开同一组件 WecomContact -->
-            <div
-              class="chat-sub-tab"
-              :class="{ active: chatSubTab === 'contact' }"
-              role="button"
-              tabindex="0"
-              @click="chatSubTab = 'contact'"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
-            >
-              <WecomIcon name="contacts" :size="15" />
-              通讯录
-            </div>
-            <!-- 20261022：「待办」不再是静态列表，点开后在下方原区域展开日程管理（同 /rili-calendar 组件） -->
-            <div
-              class="chat-sub-tab"
-              :class="{ active: chatSubTab === 'todo' }"
-              role="button"
-              tabindex="0"
-              @click="chatSubTab = 'todo'"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
-            >
-              <WecomIcon name="list-checks" :size="15" />
-              待办
-              <span v-if="todoCount > 0" class="chat-sub-badge" :class="{ 'is-many': todoCount > 99 }">
-                {{ todoCount > 99 ? '99+' : todoCount }}
+            </template>
+            <WecomChat class="chat-sub-content" :chat-list="[]" />
+          </NTabPane>
+
+          <!-- 通讯录子Tab内容：复用左侧导航「通讯录」的同一个组件，交互（发消息 / 进群聊）也走同一组处理函数 -->
+          <NTabPane name="contact">
+            <template #tab>
+              <span class="chat-sub-tab-label">
+                <WecomIcon name="contacts" :size="15" />
+                通讯录
               </span>
-            </div>
-            <div
-              class="chat-sub-tab"
-              :class="{ active: chatSubTab === 'workbench' }"
-              role="button"
-              tabindex="0"
-              @click="chatSubTab = 'workbench'"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
-            >
-              <WecomIcon name="grid" :size="15" />
-              工作台
-              <span v-if="todoCount > 0" class="chat-sub-badge" :class="{ 'is-many': todoCount > 99 }">
-                {{ todoCount > 99 ? '99+' : todoCount }}
+            </template>
+            <WecomContact class="chat-sub-content" @chat-user="handleContactChat" @open-group="handleOpenGroup" />
+          </NTabPane>
+
+          <!-- 待办子Tab内容：页内承载日程管理（与 /rili-calendar 同一组件，同一份逻辑与样式） -->
+          <NTabPane name="todo">
+            <template #tab>
+              <span class="chat-sub-tab-label">
+                <WecomIcon name="list-checks" :size="15" />
+                待办
+                <span v-if="todoCount > 0" class="chat-sub-badge" :class="{ 'is-many': todoCount > 99 }">
+                  {{ todoCount > 99 ? '99+' : todoCount }}
+                </span>
               </span>
+            </template>
+            <RiliCalendar class="chat-sub-content" />
+          </NTabPane>
+
+          <!-- 工作台子Tab内容 -->
+          <NTabPane name="workbench">
+            <template #tab>
+              <span class="chat-sub-tab-label">
+                <WecomIcon name="grid" :size="15" />
+                工作台
+                <span v-if="todoCount > 0" class="chat-sub-badge" :class="{ 'is-many': todoCount > 99 }">
+                  {{ todoCount > 99 ? '99+' : todoCount }}
+                </span>
+              </span>
+            </template>
+            <WecomWorkbench class="chat-sub-content" />
+          </NTabPane>
+
+          <template #suffix>
+            <div class="chat-sub-actions">
+              <!-- 20261022：用离线图标包的 carbon:add 替换纯文本「+」，风格与页面其它线性图标统一 -->
+              <button v-if="chatSubTab === 'chat'" class="sub-action-btn" title="新建会话" aria-label="新建会话">
+                <SvgIcon icon="carbon:add" class="iconfont" />
+              </button>
             </div>
-          </div>
-          <div class="chat-sub-actions">
-            <button v-if="chatSubTab === 'chat'" class="sub-action-btn" title="新建会话">+</button>
-          </div>
-        </div>
-
-        <!-- 消息子Tab → wecom-chat 内部通过 useWecomIm 自行管理数据 -->
-        <WecomChat v-if="chatSubTab === 'chat'" class="chat-sub-content" :chat-list="[]" />
-
-        <!-- 通讯录子Tab内容：复用左侧导航「通讯录」的同一个组件，交互（发消息 / 进群聊）也走同一组处理函数 -->
-        <WecomContact
-          v-else-if="chatSubTab === 'contact'"
-          class="chat-sub-content"
-          @chat-user="handleContactChat"
-          @open-group="handleOpenGroup"
-        />
-
-        <!-- 待办子Tab内容：页内承载日程管理（与 /rili-calendar 同一组件，同一份逻辑与样式） -->
-        <RiliCalendar v-else-if="chatSubTab === 'todo'" class="chat-sub-content" />
-
-        <!-- 工作台子Tab内容 -->
-        <WecomWorkbench v-else-if="chatSubTab === 'workbench'" class="chat-sub-content" />
+          </template>
+        </NTabs>
       </template>
 
       <!-- 智能体模块（页内右侧承载 WorkAi Agent 完整页面，带自己的 sidebar+main） -->
@@ -325,11 +352,27 @@ onUnmounted(() => {
 <style scoped>
 /* ─── 应用根容器：全屏铺满，柔和背景 ─── */
 .wecom-app {
+  /*
+   * 20261022-统一圆角与阴影语言：
+   *   页面里同时出现过 12px（子 Tab 栏）、9px（胶囊容器）、6px（按钮/胶囊项）、
+   *   var(--app-radius)（侧栏，主题默认 8px）四种圆角 —— 同一屏里圆角不一致是
+   *   「不像大厂」最直接的来源。这里收敛成三档：
+   *     --wecom-radius     卡片级（容器 / 面板）
+   *     --wecom-radius-sm 控件级（分段控件 / 按钮 / 导航项）
+   *   阴影同样收敛成两档：卡片 1 级、浮层 2 级。
+   */
+  --wecom-radius: var(--app-radius, 8px);
+  --wecom-radius-sm: 6px;
+  --wecom-elevation-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 16px rgba(15, 23, 42, 0.06);
   width: 100%;
   height: 100vh;
   display: flex;
   overflow: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  /*
+   * 20261022-字体栈：Windows 上 'Segoe UI' 会先于 system-ui 命中，拿到的是旧版静态字体；
+   * 把 system-ui 提到前面才能吃到 Win11 的 Segoe UI Variable（字重可变、中西文更协调）。
+   */
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   /* 20260903-隔离 global.css 的 .page-host > div 干预。
      9601c3c 给 page-host 直接子 div 加了 flex:1 + flex-direction:column，
      目的是让普通后台页面的卡片自适应剩余高度；但 wecom 是独立全屏应用布局
@@ -351,101 +394,96 @@ onUnmounted(() => {
   min-height: 0;
 }
 
-/* ═══ 消息子Tab栏 ═══ */
-.chat-sub-tab-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 44px;
-  padding: 0 16px;
+/* ═══ 消息子 Tab 栏：naive-ui NTabs（type="line"）═══ */
+/* 根容器：导航条 + 面板整体吃掉 wecom-main 的剩余高度，滚动交给各面板内部 */
+.chat-sub-tabs {
+  flex: 1;
+  min-height: 0;
+}
+
+/* 导航条：保留原自研 Tab 栏的「容器底色 + 顶部圆角」。
+   内缩从 nav 本身移到内部元素上 —— naive 的 line 类型在 nav 的两个子元素
+   （scroll-content 与 suffix）上各画了 1px border-bottom，
+   如果内缩挂在 nav 上，下划线两端就会各空出 12px，看起来像「线没画全」。
+   原 .chat-sub-tab-bar 的 border-bottom 因此删除，否则两条线会叠成 2px。 */
+.chat-sub-tabs :deep(.n-tabs-nav) {
   background: rgb(var(--container-bg-color));
-  border-radius: 12px 12px 0 0;
-  border-bottom: 1px solid var(--line-color);
+  border-radius: var(--wecom-radius) var(--wecom-radius) 0 0;
   flex-shrink: 0;
+}
+
+/* Tab 文字区的左右内缩（12px，与侧栏卡片的外边距同值，整屏留白节奏才一致） */
+.chat-sub-tabs :deep(.n-tabs-nav-scroll-content) {
+  padding: 0 12px;
+}
+
+/* suffix 插槽（新建会话按钮）：默认带 16px 左内边距，与文字区内缩叠加后右侧留白过大 */
+.chat-sub-tabs :deep(.n-tabs-nav__suffix) {
+  padding-left: 0;
+  padding-right: 12px;
+}
+
+/*
+ * 面板容器：naive 的 .n-tabs-pane-wrapper 默认是 block + auto 高度，
+ * 面板本身（.n-tab-pane）也就没有可伸展的父级 ——
+ * 只给 .n-tab-pane 写 flex:1 是无效的（父级不是 flex 容器）。
+ * 结果是内容区塌成「内容多高就多高」：聊天区只剩几行，往下翻要靠页面级滚动。
+ * 这里把 pane-wrapper 改成 flex 列并吃掉剩余高度，高度链才真正贯通：
+ *   .wecom-main(flex column) → .n-tabs(flex:1) → .n-tabs-pane-wrapper(flex:1)
+ *   → .n-tab-pane(flex:1) → .chat-sub-content(height:100%)
+ */
+.chat-sub-tabs :deep(.n-tabs-pane-wrapper) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 面板：清掉 naive 的面板内边距，用 flex 列让内部组件按 .chat-sub-content 撑满剩余高度 */
+.chat-sub-tabs :deep(.n-tab-pane) {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Tab 标签：图标 + 文字 + 角标 */
+.chat-sub-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 /* 消息子Tab下的内容容器 */
 :deep(.chat-sub-content) {
   flex: 1;
   min-height: 0;
-  border-radius: 0 0 12px 12px !important;
+  border-radius: 0 0 var(--wecom-radius) var(--wecom-radius) !important;
 }
 
-/* 子Tab容器：与工作台 todo-read-tabs 一致的胶囊式分段控件 */
-.chat-sub-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  background: var(--fill-2);
-  padding: 3px;
-  border-radius: 9px;
-  height: 30px;
-  box-sizing: border-box;
-  flex-shrink: 0;
-}
-
-.chat-sub-tab {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  /* 20261020：左右内边距 24px → 14px，胶囊整体更紧凑（角标为绝对定位，不受影响） */
-  padding: 2px 14px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-2);
-  background: transparent;
-  cursor: pointer;
-  border: none;
-  border-radius: 6px;
-  transition:
-    transform 0.2s,
-    opacity 0.2s,
-    background-color 0.2s,
-    border-color 0.2s,
-    color 0.2s,
-    box-shadow 0.2s;
-  line-height: 1;
-  height: 24px;
-  box-sizing: border-box;
-  flex-shrink: 0;
-  user-select: none;
-}
-
-.chat-sub-tab:hover {
-  color: rgb(var(--primary-color));
-}
-
-.chat-sub-tab.active {
-  background: rgb(var(--container-bg-color));
-  color: rgb(var(--primary-color));
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-  font-weight: 600;
-}
-
-/* 子Tab右上角角标（与工作台 todo-read-badge 同款红底白字胶囊） */
+/* 子Tab角标（红底白字胶囊）：原来是绝对定位压在胶囊右上角，改为行内跟随文字 ——
+   naive 的 .n-tabs-nav-scroll-wrapper 是 overflow:hidden，
+   向上溢出 Tab 上沿的绝对定位角标会被直接裁掉。 */
 .chat-sub-badge {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: #ef4444;
   color: #ffffff;
-  font-size: 11px;
-  font-weight: 700;
-  border-radius: 9px;
-  line-height: 18px;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 8px;
+  line-height: 16px;
   flex-shrink: 0;
   box-sizing: border-box;
-  z-index: 1;
+  margin-left: 2px;
 }
 .chat-sub-badge.is-many {
-  padding: 0 4px;
+  padding: 0 3px;
   font-size: 9px;
 }
 
@@ -455,30 +493,42 @@ onUnmounted(() => {
 }
 
 .sub-action-btn {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border: none;
   background: transparent;
-  border-radius: 6px;
+  border-radius: var(--wecom-radius-sm);
   cursor: pointer;
-  font-size: 18px;
-  font-weight: 300;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--text-2);
-  transition: background 0.15s;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .sub-action-btn:hover {
   background: var(--fill-3);
+  color: rgb(var(--primary-color));
 }
 
-/* 确保wecom-chat跟在sub-tab-bar下面 */
-.wecom-main > .wecom-chat {
-  border-radius: 0 0 12px 12px;
-  height: calc(100% - 44px);
+/* 20261022：图标尺寸（Iconify 的 svg 是 1em × 1em，靠 font-size 控制） */
+.sub-action-btn .iconfont {
+  font-size: 18px;
 }
+
+/* :focus-visible 只在键盘导航时画焦点环，鼠标点击后不留「常驻按下」态 */
+.sub-action-btn:focus-visible {
+  outline: 1px solid rgb(var(--primary-color));
+  outline-offset: -1px;
+}
+
+/*
+ * 原「确保 wecom-chat 跟在 sub-tab-bar 下面」规则（.wecom-main > .wecom-chat）
+ * 在改成 NTabs 后已失效 —— WecomChat 现在挂在 .n-tab-pane 里，不再是 .wecom-main 的直接子元素。
+ * 底部圆角改由上面的 :deep(.chat-sub-content) 统一负责（含工作台 / 通讯录 / 日程四个面板）。
+ */
 
 /* 通知特有样式 */
 .notice-item {
@@ -514,30 +564,52 @@ onUnmounted(() => {
 </style>
 
 <!--
-  ═══ 全局：隐藏 wecom 内所有滚动条（保留滚动能力）═══
+  ═══ 全局：统一 wecom 内的滚动条表现（保留滚动能力）═══
   非 scoped，作用域由 .wecom-app 前缀限定，不会污染其他页面。
-  各子组件内已有的 ::-webkit-scrollbar 规则被此处统一覆盖；
-  若日后想恢复显示滚动条，直接删掉本 style 块即可，子组件原样式会自动生效。
+
+  20261022-从「全部隐藏」改为「6px 细滚动条」：
+  原实现把 .wecom-app 内所有滚动条 width 置 0 且 display:none，
+  后果是会话列表 / 通讯录 / 工作台里「下面还有内容」完全没有任何提示 ——
+  用户只能靠盲滚才知道，这是「不像大厂」最直观的一条。
+  隐藏轨道还会连带干掉 naive-ui NScrollbar 的 thumb（thumb 在轨道里），
+  于是聊天消息区连 hover 提示都没有。
+
+  改为业界通行的「细滚动条 + 轨道透明」：默认就是一道 6px 的浅灰滑块，
+  鼠标悬停时加深，既不喧宾夺主，又明确传达「可滚动」。
 -->
 <style>
 /* Firefox / IE / 旧 Edge */
 .wecom-app,
 .wecom-app * {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fill-3) transparent;
 }
 
 /* Chrome / Edge / Safari 原生滚动条 */
 .wecom-app::-webkit-scrollbar,
 .wecom-app *::-webkit-scrollbar {
-  width: 0 !important;
-  height: 0 !important;
-  display: none !important;
+  width: 6px !important;
+  height: 6px !important;
 }
 
-/* naive-ui NScrollbar 的模拟滚动条轨道（聊天消息区在用） */
-.wecom-app .n-scrollbar-rail,
-.wecom-app .n-scrollbar > .n-scrollbar-rail {
-  display: none !important;
+.wecom-app::-webkit-scrollbar-track,
+.wecom-app *::-webkit-scrollbar-track {
+  background: transparent;
 }
+
+.wecom-app::-webkit-scrollbar-thumb,
+.wecom-app *::-webkit-scrollbar-thumb {
+  background-color: var(--fill-3);
+  border-radius: 3px;
+}
+
+.wecom-app *::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-4);
+}
+
+/*
+ * naive-ui NScrollbar 的模拟滚动条轨道（聊天消息区在用）：
+ * 不再整条隐藏 —— 隐藏轨道会把 thumb 一起干掉，等于彻底没有滚动反馈。
+ * 保留 naive-ui 自带的「悬停才出现滑块」行为，宽度沿用其默认值。
+ */
 </style>
