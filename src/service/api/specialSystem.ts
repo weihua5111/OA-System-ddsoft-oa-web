@@ -5,6 +5,7 @@
  * @description 后端路径: /business/special/*
  */
 import { request } from '@/service/request';
+import { useAuthStore } from '@/store/modules/auth';
 
 // ============================================================
 // 类型定义
@@ -618,16 +619,20 @@ export function downloadFile(fileName: string, filePath: string): Promise<any> {
  */
 export function checkSpecialPermission(special: Special): boolean {
   try {
-    const authStore =
-      (window as any).__pinia?.state?.value?.auth || JSON.parse(localStorage.getItem('pinia') || '{}')?.auth;
-
-    if (!authStore) {
-      return true;
-    }
+    // 身份只从 store 取：原先的 localStorage.getItem('pinia') 是死兜底 ——
+    // 主应用并未启用 pinia 持久化插件，该键恒为 null，回退 {} 后 auth 为 undefined，
+    // 于是这个「权限过滤」在所有情况下都直接 return true，等于没有过滤。
+    const authStore = useAuthStore();
 
     const currentUserId = authStore?.userInfo?.user?.userId;
     const currentDeptId = authStore?.userInfo?.user?.deptId;
     const currentRoles = authStore?.userInfo?.roles || [];
+
+    // 未登录时无法判定归属：放行而不是把用户全部挡在门外。
+    // 这与原逻辑的 return true 行为一致，区别在于现在登录用户会真正走到下面的比对。
+    if (!currentUserId && !currentDeptId) {
+      return true;
+    }
 
     if (
       (!special.specialUserList || special.specialUserList.length === 0) &&

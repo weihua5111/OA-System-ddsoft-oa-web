@@ -42,10 +42,15 @@ export function clearAuthStorage() {
   localStorage.removeItem('login_type');
   localStorage.removeItem('login_app_id');
   window.localStorage.removeItem('access_token');
-  // 旧系统遗留的用户 ID key：当前代码不再写入，但历史残留会污染
-  // getImSessionUserId 等按 key 读取用户身份的逻辑（残留值 ≠ 当前用户时静默出错），
-  // 登出时一并清掉以彻底消除污染。
+  // 旧系统遗留的用户身份 key：当前代码不再写入，但历史残留会污染
+  // getImSessionUserId / UserSelector 等按 key 读取用户身份的逻辑（残留值 ≠ 当前用户时静默出错），
+  // 登出时一并清掉以彻底消除污染。清单要全：只清一部分，剩下的会以脏数据形式继续留在盘上。
   window.localStorage.removeItem('USER_ID');
+  window.localStorage.removeItem('USER_NAME');
+  window.localStorage.removeItem('USER_PHOTO');
   window.localStorage.removeItem('user_id');
+  window.localStorage.removeItem('userId');
   window.localStorage.removeItem('pro__USER_ID');
+  // 设计器子应用写入的用户资料快照，同样属身份信息
+  window.localStorage.removeItem('sso_user_info');
 }

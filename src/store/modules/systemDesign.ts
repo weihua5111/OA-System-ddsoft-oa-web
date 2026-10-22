@@ -36,6 +36,7 @@ import {
   getImTopLeftCornerCustomByUserId
 } from '@/service/api/im-app';
 import { request } from '@/service/request';
+import { useAuthStore } from '@/store/modules/auth';
 import { getLocale } from '@/utils/format';
 import { extractList, extractTotal, isOk } from '@/utils/response';
 import { fetchChatHistoryCompat } from '@/views/_business/im/im/api';
@@ -114,6 +115,51 @@ interface ImUserProfile {
   phoneNumber?: string;
   mobile?: string;
   roleName?: string;
+}
+
+/**
+ * 取当前登录用户资料，身份统一以 auth store 为准。
+ *
+ * 为什么不直接读 localStorage：USER_ID / USER_NAME / USER_PHOTO / user_id
+ * 这几个键在 access token 迁出localStorage 后就已无人写入，裸读恒为空串；
+ * 继续依赖它们会让「取不到身份」被误当成「用户没有名字/头像」。
+ * sso_user 是唯一还被写入的身份键，但它是跨应用交接用的快照，
+ * 仅在 store 尚未填充时作为兜底，不作为真源。
+ */
+function resolveCurrentUser(): { userId: string; name: string; avatar: string } | null {
+  const empty = { userId: '', name: '', avatar: '' };
+
+  try {
+    const authStore = useAuthStore();
+    const user = authStore?.userInfo?.user;
+    if (user?.userId) {
+      return {
+        userId: String(user.userId),
+        name: String(user.name || user.username || ''),
+        avatar: String(user.avatar || '')
+      };
+    }
+  } catch {
+    // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+    // store 未就绪（单元测试 / 应用启动早期）时退回下面的 sso_user 兜底
+  }
+
+  // 兜底：SSO 跨应用交接时写入的非凭据快照
+  try {
+    const ssoUser = JSON.parse(localStorage.getItem('sso_user') || 'null');
+    if (ssoUser?.userId) {
+      return {
+        userId: String(ssoUser.userId),
+        name: String(ssoUser.name || ssoUser.username || ''),
+        avatar: String(ssoUser.avatar || '')
+      };
+    }
+  } catch {
+    // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+    /* sso_user 损坏或不存在，按未登录处理 */
+  }
+
+  return Object.keys(empty).length ? empty : null;
 }
 
 /** 清理不可持久化的本地临时消息字段 */
@@ -231,7 +277,9 @@ function normalizeMessageResponse(res: any, chatType: 'friend' | 'group' = 'frie
   else if (Array.isArray(res?.records)) list = res.records;
   else if (Array.isArray(res?.data?.data)) list = res.data.data;
 
-  const currentUserId = String(localStorage.getItem('USER_ID') || localStorage.getItem('userId') || '');
+  // 用户身份只认 store：USER_ID / USER_NAME / USER_PHOTO 这几个键早已无人写入，
+  // 裸读必然拿到空串，属于改造 localStorage 时留下的死路径。
+  const currentUserId = String(resolveCurrentUser()?.userId || '');
   return list
     .map((raw: any) => {
       const normalized = normalizeImMessage(raw, { currentUserId, chatType });
@@ -1705,20 +1753,11 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           throw new Error('请先选择会话');
         }
 
-        // 获取当前用户信息
-        let currentUserId = localStorage.getItem('USER_ID') || '';
-        let currentUserName = localStorage.getItem('USER_NAME') || '';
-        let currentUserAvatar = localStorage.getItem('USER_PHOTO') || '';
-        // 尝试从 sso_user 获取
-        const userStr = localStorage.getItem('sso_user');
-        if (userStr) {
-          try {
-            const user = JSON.parse(userStr);
-            currentUserId = user?.userId || currentUserId;
-            currentUserName = user?.name || user?.username || currentUserName;
-            currentUserAvatar = user?.avatar || currentUserAvatar;
-          } catch {}
-        }
+        // 获取当前用户信息（统一走 resolveCurrentUser，store 为准、sso_user 兜底）
+        const current = resolveCurrentUser();
+        const currentUserId = current?.userId || '';
+        const currentUserName = current?.name || '';
+        const currentUserAvatar = current?.avatar || '';
         const now = Date.now();
 
         // 先添加消息到会话（所有类型的消息都需要）

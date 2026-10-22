@@ -7,6 +7,7 @@
 
 import { computed, ref } from 'vue';
 import * as imCloudSyncApi from '@/service/api/im-cloud-sync';
+import { useAuthStore } from '@/store/modules/auth';
 import { imEncryption } from '@/utils/im-encryption';
 import { imCloudSync } from '@/utils/im-cloud-sync';
 import { localStg } from '@/utils/storage';
@@ -43,6 +44,17 @@ export function useImSecurity() {
   const lastSyncTime = ref<number | null>(null);
   const deviceId = ref('');
 
+  /**
+   * 当前用户 ID 的唯一取值点。
+   *
+   * 原先四处各自 `localStg.get('user_id')`，但那个键在 access token 迁出 localStorage
+   * 之后就没有任何写入方了，读出来恒为空串 —— 加密初始化因此总是以
+   * 「No userId found」提前返回。改为从 auth store 取，身份恢复依赖才真正生效。
+   */
+  function currentUserId(): string {
+    return String(useAuthStore()?.userInfo?.user?.userId || '');
+  }
+
   // 计算属性
   const state = computed<ImSecurityState>(() => ({
     encryptionEnabled: encryptionEnabled.value,
@@ -72,7 +84,7 @@ export function useImSecurity() {
    */
   async function initEncryption(): Promise<boolean> {
     try {
-      const userId = localStg.get<string>('user_id') || '';
+      const userId = currentUserId();
       if (!userId) {
         console.warn('[IM Security] No userId found');
         return false;
@@ -114,9 +126,8 @@ export function useImSecurity() {
     }
 
     try {
-      const userId = localStg.get<string>('user_id') || '';
+      const userId = currentUserId();
       await imCloudSyncApi.uploadPublicKey(publicKey.value, userId);
-      console.log('[IM Security] Public key uploaded');
       return true;
     } catch (error) {
       console.error('[IM Security] Upload public key failed:', error);
@@ -294,7 +305,7 @@ export function useImSecurity() {
 
       // 设置上传处理器
       imCloudSync.setUploadHandler(async (messages: Message[]) => {
-        const userId = localStg.get<string>('user_id') || '';
+        const userId = currentUserId();
         const device = deviceId.value;
 
         // 转换为API格式
@@ -323,7 +334,7 @@ export function useImSecurity() {
 
       // 设置下载处理器
       imCloudSync.setDownloadHandler(async (sessionId: string, lastMsgId?: string) => {
-        const userId = localStg.get<string>('user_id') || '';
+        const userId = currentUserId();
         const device = deviceId.value;
 
         const response = await imCloudSyncApi.syncMessages({

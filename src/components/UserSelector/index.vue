@@ -8,6 +8,7 @@
 import { computed, ref, watch } from 'vue';
 import { NCheckbox, NImage, NInput, NModal, NSpin, NTabPane, NTabs, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
+import { useAuthStore } from '@/store/modules/auth';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 
 interface UserItem {
@@ -48,6 +49,7 @@ const emit = defineEmits<{
 
 const message = useMessage();
 const systemDesignStore = useSystemDesignStore();
+const authStore = useAuthStore();
 
 // 状态
 const activeTab = ref('1');
@@ -58,8 +60,8 @@ const confirmLoading = ref(false);
 const selectedUsers = ref<UserItem[]>([]);
 const searchTimer = ref<ReturnType<typeof setTimeout> | null>(null);
 
-// 当前用户ID
-const currentUserId = computed(() => localStorage.getItem('USER_ID') || '');
+// 当前用户ID：以 auth store 为准（USER_ID 键早已无人写入，裸读恒为空）
+const currentUserId = computed(() => String(authStore?.userInfo?.user?.userId || ''));
 
 // 消息会话列表
 const messageList = computed(() => systemDesignStore.messageList || []);
