@@ -50,9 +50,11 @@ const chatSubTab = ref<ChatSubTab>('chat');
  * 「裸面板」状态：只在「消息 → 工作台」子 Tab 激活时为 true。
  * 20261022-chenweihua：工作台组件自身没有 background，
  * 独立路由 /wecom/workbench 直接透明铺在系统背景上；
- * 而嵌在 /wecom 里时，白底来自外层 .wecom-main 卡片 + .n-tabs-nav 这两层实色，
+ * 而嵌在 /wecom 里时，白底来自外层 .wecom-main 卡片（Tab 导航条另有一层实色），
  * 同一个组件在两个入口的观感不一致（这边卡片后面是白，那边是透明）。
- * 这里只在工作台子 Tab 上把这两层底色撤掉，向独立路由的观感对齐；
+ * 20261022-修正：只撤 .wecom-main 卡片这一层，Tab 导航条保留自身底色——
+ * 撤到底会让导航条和工作台内容糊在同一层画布上，看不出有导航栏。
+ * 这里只在工作台子 Tab 上撤卡片背衬，向独立路由的观感对齐；
  * 其余子 Tab（消息 / 通讯录 / 待办）仍保留白卡片，左侧导航与其它模块不受影响。
  */
 const isBarePane = computed(() => activeTab.value === 'chat' && chatSubTab.value === 'workbench');
@@ -444,6 +446,13 @@ html.dark .wecom-main {
  * 「裸面板」：工作台子 Tab 激活时撤掉内容区的背衬，向独立路由 /wecom/workbench 对齐。
  * 只动背景与投影，不动尺寸 / 圆角 / overflow ——
  * margin、高度、圆角裁剪链保持原样，切回其它子 Tab 时布局不会跳变。
+ *
+ * 20261022：撤背衬的范围只到卡片这一层，Tab 导航条不参与 ——
+ * 原先这里还有一条 `.is-bare-pane :deep(.n-tabs-nav) { background: transparent }`，
+ * 作用是把整块区域一起摊平，结果是 Tab 条与工作台内容糊在同一层画布上，
+ * 视觉上「没有导航栏」；删掉后导航条回落到下方 `.chat-sub-tabs :deep(.n-tabs-nav)`
+ * 的 rgb(var(--container-bg-color))：浅色主题就是白底，暗色主题是深容器底（44 44 46），
+ * 与画布 --wecom-canvas（暗色 #151517）天然差一档，故暗色无需另写规则。
  */
 .wecom-main.is-bare-pane {
   background: transparent;
@@ -459,11 +468,6 @@ html.dark .wecom-main.is-bare-pane {
   box-shadow: none;
 }
 
-/* Tab 导航条同样转透明，否则卡片上方仍留一条白色横幅（底色没了以后圆角不再可见） */
-.wecom-main.is-bare-pane :deep(.n-tabs-nav) {
-  background: transparent;
-}
-
 /* ═══ 消息子 Tab 栏：naive-ui NTabs（type="line"）═══ */
 /* 根容器：导航条 + 面板整体吃掉 wecom-main 的剩余高度，滚动交给各面板内部 */
 .chat-sub-tabs {
@@ -475,7 +479,10 @@ html.dark .wecom-main.is-bare-pane {
    内缩从 nav 本身移到内部元素上 —— naive 的 line 类型在 nav 的两个子元素
    （scroll-content 与 suffix）上各画了 1px border-bottom，
    如果内缩挂在 nav 上，下划线两端就会各空出 12px，看起来像「线没画全」。
-   原 .chat-sub-tab-bar 的 border-bottom 因此删除，否则两条线会叠成 2px。 */
+   原 .chat-sub-tab-bar 的 border-bottom 因此删除，否则两条线会叠成 2px。
+   --container-bg-color 本身是主题变量（浅色 255 255 255 / 暗色 44 44 46），
+   这一条同时管住普通子 Tab 与「裸面板」两种状态，所以不必再配 html.dark 版本；
+   不能写成死白色，否则暗色下导航条会变成一块刺眼的白横幅。 */
 .chat-sub-tabs :deep(.n-tabs-nav) {
   background: rgb(var(--container-bg-color));
   border-radius: var(--wecom-radius) var(--wecom-radius) 0 0;
