@@ -20,6 +20,9 @@
  *  5. 已选人员/部门、业务数据一律单行：超出 MAX_VISIBLE_TAGS 的折叠成「+N」。
  *     单行是硬要求 —— 工具栏是定高行，任何一项换行都会把整行顶高、日期区跟着抖；
  *     宽度则允许随已选内容在 min/max 之间伸缩（见样式区注释）。
+ *  6. 「人员数据」「业务数据」默认收起，点搜索框右侧的展开按钮才出现：这两项是低频操作，
+ *     常驻会把工具栏左侧的标题区挤窄。收起只是移出渲染树、不清已选值（重新展开要能接着用），
+ *     但已选条件此时仍在生效，所以收起态给按钮加一个强调点，避免「条件在跑、界面上看不见」。
  */
 import { computed, ref } from 'vue';
 import { NInput, NSelect, NTag } from 'naive-ui';
@@ -91,6 +94,9 @@ const pickedDepts = ref<PickedDept[]>([]);
 /** 业务类型，默认「全部」 */
 const bizTypes = ref<string[]>([BIZ_ALL]);
 
+/** 筛选区（人员数据 + 业务数据）是否展开，默认收起 */
+const filtersOpen = ref(false);
+
 /** 选择器：UserSelector 用 ref + show() 打开，DeptSelectorModal 用 v-model:visible 打开 */
 const userPickerRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const deptPickerVisible = ref(false);
@@ -109,6 +115,16 @@ const pickedLabels = computed<{ key: string; text: string }[]>(() => {
 /** 只渲染前 MAX_VISIBLE_TAGS 个，剩下的用计数表示 */
 const visibleLabels = computed(() => pickedLabels.value.slice(0, MAX_VISIBLE_TAGS));
 const hiddenCount = computed(() => pickedLabels.value.length - visibleLabels.value.length);
+
+/**
+ * 收起态下是否有筛选条件正在生效（给展开按钮画强调点用）。
+ *
+ * 只看「真正进了条件的东西」：选了维度但一个人都没选，不算生效，不该提示。
+ * 业务数据的默认态是「全部」（等价于不加过滤），所以只有偏离这一个值才算条件。
+ */
+const filtersActive = computed(
+  () => pickedLabels.value.length > 0 || bizTypes.value.length !== 1 || bizTypes.value[0] !== BIZ_ALL
+);
 
 /** 选择框的空态文案与提示（同时用作 aria-label） */
 const pickerHint = computed(() => (personScope.value === 'dept' ? '选择部门' : '选择人员'));
@@ -194,81 +210,103 @@ function onBizChange(value: unknown) {
       </template>
     </NInput>
 
-    <!-- 第一步：选「人员搜索」还是「部门搜索」 -->
-    <NSelect
-      class="csb-scope"
-      :value="personScope"
-      :options="SCOPE_OPTIONS"
-      placeholder="人员/部门"
-      clearable
-      @update:value="setScope"
-    />
-
     <!--
-      第二步：选了维度才出现选择框，点开对应选择器。
+      展开 / 收起筛选：点了才出现「人员数据」（维度下拉 + 选择框）和「业务数据」。
 
-      用 div[role=button] 而不是 button：框内的 NTag 自带可点的关闭按钮，
-      button 里嵌可交互元素是无效 HTML（关闭事件会被外层 button 吞掉）。
+      这里用原生 button —— 它自身可聚焦，Enter / Space 由浏览器负责，
+      不必像下面的 csb-picker 那样手写键盘事件（那里嵌了可点的关闭按钮，不能用 button）。
     -->
-    <div
-      v-if="personScope"
-      class="csb-picker"
-      role="button"
-      tabindex="0"
-      :aria-label="pickerHint"
-      :title="pickerHint"
-      @click="openPicker"
-      @keydown.enter.prevent="openPicker"
-      @keydown.space.prevent="openPicker"
+    <button
+      type="button"
+      class="csb-toggle"
+      :class="{ 'is-open': filtersOpen, 'is-active': !filtersOpen && filtersActive }"
+      :aria-expanded="filtersOpen"
+      :aria-label="filtersOpen ? '收起筛选' : '展开筛选'"
+      :title="filtersOpen ? '收起筛选' : '展开筛选'"
+      @click="filtersOpen = !filtersOpen"
     >
-      <span v-if="!pickedLabels.length" class="csb-picker-empty">{{ pickerHint }}</span>
-      <template v-else>
-        <NTag
-          v-for="(item, index) in visibleLabels"
-          :key="item.key"
-          closable
-          size="small"
-          :bordered="false"
-          @click.stop
-          @close="removePicked(index)"
-        >
-          {{ item.text }}
-        </NTag>
-        <span v-if="hiddenCount" class="csb-picker-more" @click.stop>+{{ hiddenCount }}</span>
-      </template>
-      <SvgIcon icon="mdi:chevron-down" class="csb-icon csb-picker-arrow" />
-    </div>
+      <SvgIcon icon="mdi:filter-variant" class="csb-icon" />
+      <SvgIcon icon="mdi:chevron-down" class="csb-icon csb-toggle-arrow" />
+    </button>
 
-    <!-- 业务数据：多选，默认「全部」 -->
-    <NSelect
-      class="csb-biz"
-      :value="bizTypes"
-      :options="BIZ_OPTIONS"
-      multiple
-      :max-tag-count="1"
-      placeholder="业务数据"
-      @update:value="onBizChange"
-    />
+    <template v-if="filtersOpen">
+      <!-- 第一步：选「人员搜索」还是「部门搜索」 -->
+      <NSelect
+        class="csb-scope"
+        :value="personScope"
+        :options="SCOPE_OPTIONS"
+        placeholder="人员/部门"
+        clearable
+        @update:value="setScope"
+      />
 
-    <!--
-      两个选择器按维度懒挂载（v-if），理由有两个：
-       1. DeptSelectorModal 在 onMounted 里就会拉部门树 —— 常驻挂载等于让这张「无数据源的静态复刻页」
-          一进页面就打后端接口，既多余又可能报网络错误；
-       2. UserSelector 体积大（组织树/分组/常用等一整套），没人选人时没必要进渲染树。
-      维度一旦选定，选择框与选择器同时挂载，用户点选择框时 ref 必然已就绪。
+      <!--
+        第二步：选了维度才出现选择框，点开对应选择器。
 
-      这里用 :value / :visible 加对应的 update 事件，而不是带参数的 v-model 简写 ——
-      项目 eslint 开着 vue/no-v-model-argument（带参 v-model 会直接报错），
-      写成简写会让本文件带着 lint 债进提交。
-    -->
-    <UserSelector v-if="personScope === 'user'" ref="userPickerRef" :limit="0" @confirm="onUserConfirm" />
-    <DeptSelectorModal
-      v-if="personScope === 'dept'"
-      :visible="deptPickerVisible"
-      :model-value="pickedDepts"
-      @update:visible="deptPickerVisible = $event"
-      @confirm="onDeptConfirm"
-    />
+        用 div[role=button] 而不是 button：框内的 NTag 自带可点的关闭按钮，
+        button 里嵌可交互元素是无效 HTML（关闭事件会被外层 button 吞掉）。
+      -->
+      <div
+        v-if="personScope"
+        class="csb-picker"
+        role="button"
+        tabindex="0"
+        :aria-label="pickerHint"
+        :title="pickerHint"
+        @click="openPicker"
+        @keydown.enter.prevent="openPicker"
+        @keydown.space.prevent="openPicker"
+      >
+        <span v-if="!pickedLabels.length" class="csb-picker-empty">{{ pickerHint }}</span>
+        <template v-else>
+          <NTag
+            v-for="(item, index) in visibleLabels"
+            :key="item.key"
+            closable
+            size="small"
+            :bordered="false"
+            @click.stop
+            @close="removePicked(index)"
+          >
+            {{ item.text }}
+          </NTag>
+          <span v-if="hiddenCount" class="csb-picker-more" @click.stop>+{{ hiddenCount }}</span>
+        </template>
+        <SvgIcon icon="mdi:chevron-down" class="csb-icon csb-picker-arrow" />
+      </div>
+
+      <!-- 业务数据：多选，默认「全部」 -->
+      <NSelect
+        class="csb-biz"
+        :value="bizTypes"
+        :options="BIZ_OPTIONS"
+        multiple
+        :max-tag-count="1"
+        placeholder="业务数据"
+        @update:value="onBizChange"
+      />
+
+      <!--
+        两个选择器按维度懒挂载（v-if），理由有两个：
+         1. DeptSelectorModal 在 onMounted 里就会拉部门树 —— 常驻挂载等于让这张「无数据源的静态复刻页」
+            一进页面就打后端接口，既多余又可能报网络错误；
+         2. UserSelector 体积大（组织树/分组/常用等一整套），没人选人时没必要进渲染树。
+        维度一旦选定，选择框与选择器同时挂载，用户点选择框时 ref 必然已就绪。
+        它们都在筛选区的 v-if 里面，所以收起筛选会连带卸载选择器（展开时再按维度重建）。
+
+        这里用 :value / :visible 加对应的 update 事件，而不是带参数的 v-model 简写 ——
+        项目 eslint 开着 vue/no-v-model-argument（带参 v-model 会直接报错），
+        写成简写会让本文件带着 lint 债进提交。
+      -->
+      <UserSelector v-if="personScope === 'user'" ref="userPickerRef" :limit="0" @confirm="onUserConfirm" />
+      <DeptSelectorModal
+        v-if="personScope === 'dept'"
+        :visible="deptPickerVisible"
+        :model-value="pickedDepts"
+        @update:visible="deptPickerVisible = $event"
+        @confirm="onDeptConfirm"
+      />
+    </template>
   </div>
 </template>
 
@@ -290,6 +328,64 @@ function onBizChange(value: unknown) {
 .csb-keyword {
   flex: 0 1 160px;
   min-width: 96px;
+}
+
+/*
+ * 展开/收起筛选的按钮，紧挨搜索框右侧。
+ *
+ * 高度、圆角、描边都照上面的输入框规格，让它和搜索框看着是「一组」；
+ * hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体消失会让本按钮随 space-between 移位，
+ * 指针静止不重算 :hover，底色会残留成「常驻按下」（同 CalendarToolbar.vue 的 .calendar-sidebar-toggle）。
+ */
+.csb-toggle {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  align-items: center;
+  height: 34px;
+  padding: 0 8px;
+  color: #525564;
+  cursor: pointer;
+  background-color: #fff;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.csb-toggle:hover {
+  color: #0e62ff;
+  border-color: rgba(128, 128, 128, 0.32);
+}
+
+/* 键盘导航才画焦点环，鼠标点击后不留常驻描边 */
+.csb-toggle:focus-visible {
+  outline: 1px solid #0e62ff;
+  outline-offset: -1px;
+}
+
+/* 展开态：图标用主色，箭头翻 180°（收起时朝下＝可展开，展开后朝上＝可收起） */
+.csb-toggle.is-open {
+  color: #0e62ff;
+}
+
+.csb-toggle.is-open .csb-toggle-arrow {
+  transform: rotate(180deg);
+}
+
+.csb-toggle-arrow {
+  transition: transform 0.15s ease;
+}
+
+/*
+ * 收起后仍有筛选条件生效的提示点。
+ * 画在按钮上而不是搜索框上：收起态整条筛选区只剩这个按钮，提示放这儿才看得见。
+ */
+.csb-toggle.is-active::after {
+  width: 5px;
+  height: 5px;
+  content: '';
+  background-color: #0e62ff;
+  border-radius: 50%;
 }
 
 .csb-scope {
