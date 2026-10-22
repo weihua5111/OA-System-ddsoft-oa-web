@@ -553,6 +553,13 @@ function showToast(text: string) {
   color: #fff;
   font-size: 26px;
   font-weight: 600;
+  /* 20261022：头像加一圈 1px 实线描边，让圆形边缘在浅色卡片底上与背景分开。
+     颜色走主题变量而不是写死色值：--line-color 是半透明黑（浅色 rgba(0,0,0,.08) /
+     暗色 rgba(255,255,255,.12)），叠在任何底色上等效于「同色压暗一档」的环，
+     主题切换时深浅自动受控；若写死 #3d524a 这类具体色值，换主题就会失配。
+     尺寸不受影响：全局 reset 已设 box-sizing: border-box，1px 由 64px 内部吸收，
+     圆形头像与相邻 .header-info 的间距、右下角 .avatar-camera 的定位基准均不位移。 */
+  border: 1px solid var(--line-color);
 }
 .avatar-lg--img {
   overflow: hidden;
