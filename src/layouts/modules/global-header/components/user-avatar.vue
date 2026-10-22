@@ -74,7 +74,10 @@ const themeSchemaIconMap: Record<UnionKey.ThemeScheme, string> = {
 const options = computed(() => {
   const currentLangLabel = langLabelMap[appStore.locale] || appStore.locale;
   const currentThemeIcon = themeSchemaIconMap[themeStore.themeScheme];
-  const currentThemeLabel = themeStore.themeScheme;
+  // 20261022-chenweihua-原来直接显示 themeScheme 的原始值（light / dark / auto），
+  // 中文界面里夹着三个英文枚举值。这里改走语言包，显示「浅色 / 深色 / 跟随系统」，
+  // 与桌面端 oa-electron 头像菜单的显示保持一致。
+  const currentThemeLabel = $t(`theme.appearance.themeSchema.${themeStore.themeScheme}`);
 
   const opts: DropdownOption[] = [
     {

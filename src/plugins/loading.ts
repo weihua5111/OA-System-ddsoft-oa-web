@@ -22,6 +22,12 @@ function getThemeColorVars() {
 
 /** 应用基础主题样式到 HTML */
 export function setupLoading() {
+  // 20261022-chenweihua：登录界面一律浅色，首屏骨架屏不能闪一下深色再切回来。
+  // App.vue 挂载后才会设置 loginScene，这里提前读一次路由把骨架屏的深浅定对。
+  const isLoginPage = window.location.hash.includes('/login') || window.location.pathname.includes('/login');
+  if (isLoginPage) {
+    return;
+  }
   // 应用暗黑 class
   const { darkMode } = getThemeColorVars();
   if (darkMode) {

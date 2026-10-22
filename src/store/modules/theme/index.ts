@@ -31,8 +31,23 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
   /** Watermark time instance with controls */
   const { now: watermarkTime, pause: pauseWatermarkTime, resume: resumeWatermarkTime } = useNow({ controls: true });
 
+  /**
+   * 20261022-chenweihua：登录界面强制浅色。
+   *
+   * 需求：系统的多套登录页样式（/login 与 /login/<module>）单独使用浅色主题，
+   * 不跟随用户的主题模式，也不改用户设置——因此它是界面级开关，不进 settings，
+   * 也就不会被 1.5s 防抖的保存链路写进后端。
+   * 放在 darkMode 的计算链里而不是直接 toggle <html> 的 class，是为了复用既有的
+   * 「darkMode 变化 → toggleCssDarkMode」watcher：进登录页锁定浅色、离开自动恢复，
+   * 不需要两处各自维护 class。
+   */
+  const loginScene = ref(false);
+
   /** Dark mode */
   const darkMode = computed(() => {
+    if (loginScene.value) {
+      return false;
+    }
     if (settings.value.themeScheme === 'auto') {
       return osTheme.value === 'dark';
     }
@@ -203,6 +218,17 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
    */
   function setThemeScheme(themeScheme: UnionKey.ThemeScheme) {
     settings.value.themeScheme = themeScheme;
+  }
+
+  /**
+   * 20261022-chenweihua：切换「登录界面强制浅色」。
+   *
+   * 与桌面端 oa-electron 的 forceLight 同一套语义：只影响当前界面，不改用户设置、
+   * 不写后端。true 时 darkMode 恒为 false（于是 <html> 的 dark class 被摘掉），
+   * 退出登录界面传 false 即按主题模式恢复。
+   */
+  function setLoginScene(inLogin: boolean) {
+    loginScene.value = inLogin;
   }
 
   /**
@@ -527,6 +553,7 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     resetStore,
     setThemeScheme,
     toggleThemeScheme,
+    setLoginScene,
     updateThemeColors,
     setThemeLayout,
     setWatermarkEnableUserName,

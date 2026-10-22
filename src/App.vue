@@ -188,6 +188,24 @@ watch(
   { immediate: true }
 );
 
+/**
+ * 20261022-chenweihua：登录界面（/login 与全部 /login/<module> 内置登录样式）强制浅色。
+ *
+ * 需求是「系统的多套登录页样式单独使用浅色主题」——登录页是进入系统的第一屏，
+ * 深色系统下呈现深色登录页既不符合品牌观感，也和桌面端客户端的登录弹窗不一致
+ * （客户端那边是浅色）。这里只切界面级的 loginScene，不改用户的主题模式设置，
+ * 离开登录页立即按用户设置恢复。
+ */
+const isLoginScene = computed(() => route.path === '/login' || route.path.startsWith('/login/'));
+
+watch(
+  isLoginScene,
+  inLogin => {
+    themeStore.setLoginScene(inLogin);
+  },
+  { immediate: true }
+);
+
 const hljsInstance = hljs;
 
 /**
