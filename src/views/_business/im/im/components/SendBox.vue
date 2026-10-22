@@ -1507,14 +1507,12 @@ function insertMention(mentionText: string) {
   flex: 1;
   min-height: 0;
   display: flex;
-  /* 20261022：四边 1px 描边，色值按设计取固定的 #464647（深浅两套主题都用这一档）。
-     前一版用 var(--line-color)，但浅色下它是 rgba(0,0,0,.08)，
-     叠在本元素 --fill-2（#f7f8fa）灰底上只合成出 #e3e4e6 —— 等于没框，故改为实色。
-     顺带去掉原先写死的 border-right: 2px solid #ffffff：浅色下是条隐形间隙，
-     暗色下反而在灰底右侧露出 2px 白条。
+  /* 20261022：四边 1px 描边，颜色一律走主题变量、不写死。
+     替掉了原先的 border-right: 2px solid #ffffff —— 写死白色在浅色下是条隐形间隙，
+     暗色下反而在 --fill-2 灰底右侧露出 2px 白条。
      尺寸不受影响：全局 reset 已设 box-sizing: border-box，
      且本元素是 .im-send-box(flex column) 里 flex:1 + min-height:0 的子项，上下各 1px 由自身伸缩吸收。 */
-  border: 1px solid #464647;
+  border: 1px solid var(--line-color);
   flex-direction: column;
   background-color: var(--fill-2);
   border-radius: 0px;
