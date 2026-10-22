@@ -338,9 +338,64 @@ async function handleSave() {
 </template>
 
 <style scoped>
+/*
+ * 20261022-chenweihua-暗色主题令牌
+ *
+ * 与 /svc/basic、/svc/backup、/svc/formdesign 同一问题：整页写死浅色字面量，
+ * 切到系统暗色后变成「白底 + 深色字」的反色板。
+ * 浅色取值与原字面量**逐字一致** ⇒ 浅色主题零回归；
+ * 暗色取系统自己的黑（container 28,28,28 / layout 18,18,18）。
+ * 预览画布（.preview-canvas 那一块浅灰渐变）保持浅色 —— 那里模拟的就是浅色登录页，
+ * 画布跟着变暗反而与所见即所得不符。
+ */
+.settings-shell {
+  --ls-canvas: #f5f5f7; /* 页面画布 */
+  --ls-surface: #ffffff; /* 表单控件底 */
+  --ls-line: #e5e5ea;
+  --ls-line-2: #f0f0f5;
+  --ls-line-3: #e5e7eb;
+  --ls-line-4: #d1d5db;
+  --ls-text-1: #1d1d1f;
+  --ls-text-2: #6b7280;
+  --ls-text-2b: #374151;
+  --ls-text-3: #9ca3af;
+  --ls-brand: #0e42d2;
+  --ls-brand-press: #0a35ab;
+  --ls-brand-soft: rgba(14, 66, 210, 0.1);
+  --ls-brand-ring: rgba(14, 66, 210, 0.12);
+  --ls-danger: #d03050;
+  --ls-danger-ring: rgba(208, 48, 80, 0.12);
+  --ls-on-brand: #ffffff;
+}
+
+/*
+ * 暗色覆盖用 html.dark .settings-shell（不写 :global）：
+ * Vue 编译 scoped 样式时 :global() 是「整条选择器替换」，写成 :global(html.dark) .settings-shell
+ * 会被编译成裸 html.dark（后半段整段丢弃），暗色值就挂到了 <html> 上。
+ */
+html.dark .settings-shell {
+  --ls-canvas: rgb(var(--layout-bg-color, 18 18 18));
+  --ls-surface: #242424;
+  --ls-line: rgba(255, 255, 255, 0.1);
+  --ls-line-2: rgba(255, 255, 255, 0.08);
+  --ls-line-3: rgba(255, 255, 255, 0.12);
+  --ls-line-4: rgba(255, 255, 255, 0.18);
+  --ls-text-1: #e0e0e0;
+  --ls-text-2: #a3a3a3;
+  --ls-text-2b: #b3b3b3;
+  --ls-text-3: #7a7a7a;
+  --ls-brand: #5b93ff;
+  --ls-brand-press: #3f7ce8;
+  --ls-brand-soft: rgba(91, 147, 255, 0.14);
+  --ls-brand-ring: rgba(91, 147, 255, 0.22);
+  --ls-danger: #ff7079;
+  --ls-danger-ring: rgba(255, 112, 121, 0.22);
+  --ls-on-brand: #ffffff;
+}
+
 .settings-shell {
   height: 100%;
-  background: #f5f5f7;
+  background: var(--ls-canvas);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -348,7 +403,7 @@ async function handleSave() {
 }
 .page-header {
   background: rgb(var(--container-bg-color));
-  border-bottom: 1px solid #e5e5ea;
+  border-bottom: 1px solid var(--ls-line);
   padding: 20px 32px;
   display: flex;
   align-items: center;
@@ -363,17 +418,17 @@ async function handleSave() {
 .page-title {
   font-size: 22px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--ls-text-1);
   margin: 0;
 }
 .page-subtitle {
   font-size: 13px;
-  color: #6b7280;
+  color: var(--ls-text-2);
   margin: 0;
 }
 .save-btn {
-  background: #0e42d2;
-  color: #fff;
+  background: var(--ls-brand);
+  color: var(--ls-on-brand);
   border: none;
   border-radius: 8px;
   padding: 9px 22px;
@@ -383,7 +438,7 @@ async function handleSave() {
   transition: background 0.2s;
 }
 .save-btn:hover {
-  background: #0a35ab;
+  background: var(--ls-brand-press);
 }
 .template-list {
   padding: 24px 32px;
@@ -413,7 +468,7 @@ async function handleSave() {
   transform: translateY(-3px);
 }
 .template-card.active {
-  border-color: #0e42d2;
+  border-color: var(--ls-brand);
   box-shadow: 0 8px 28px rgba(14, 66, 210, 0.2);
 }
 .selected-badge {
@@ -422,8 +477,8 @@ async function handleSave() {
   right: 10px;
   width: 24px;
   height: 24px;
-  background: #0e42d2;
-  color: #fff;
+  background: var(--ls-brand);
+  color: var(--ls-on-brand);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -435,8 +490,8 @@ async function handleSave() {
   position: absolute;
   top: 10px;
   left: 10px;
-  background: rgba(14, 66, 210, 0.1);
-  color: #0e42d2;
+  background: var(--ls-brand-soft);
+  color: var(--ls-brand);
   font-size: 10px;
   padding: 2px 6px;
   border-radius: 4px;
@@ -473,7 +528,7 @@ async function handleSave() {
 }
 .card-info {
   padding: 12px 16px;
-  border-top: 1px solid #f0f0f5;
+  border-top: 1px solid var(--ls-line-2);
 }
 .info-top {
   display: flex;
@@ -489,22 +544,22 @@ async function handleSave() {
 .radio-group input[type='radio'] {
   width: 14px;
   height: 14px;
-  accent-color: #0e42d2;
+  accent-color: var(--ls-brand);
   cursor: pointer;
 }
 .tpl-name {
   font-size: 14px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--ls-text-1);
   cursor: pointer;
 }
 .edit-btn {
   display: flex;
   align-items: center;
   gap: 4px;
-  background: #f5f5f7;
-  border: 1px solid #e5e7eb;
-  color: #374151;
+  background: var(--ls-canvas);
+  border: 1px solid var(--ls-line-3);
+  color: var(--ls-text-2b);
   border-radius: 6px;
   padding: 4px 8px;
   font-size: 12px;
@@ -518,13 +573,13 @@ async function handleSave() {
     box-shadow 0.2s;
 }
 .edit-btn:hover {
-  background: #0e42d2;
-  color: #fff;
-  border-color: #0e42d2;
+  background: var(--ls-brand);
+  color: var(--ls-on-brand);
+  border-color: var(--ls-brand);
 }
 .tpl-desc {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--ls-text-2);
   margin: 0;
   line-height: 1.4;
 }
@@ -532,51 +587,51 @@ async function handleSave() {
 .custom-route-editor {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px dashed #e5e7eb;
+  border-top: 1px dashed var(--ls-line-3);
   cursor: default;
 }
 .custom-route-label {
   display: block;
   font-size: 12px;
-  color: #374151;
+  color: var(--ls-text-2b);
   margin-bottom: 6px;
   font-weight: 500;
 }
 .custom-route-input {
   width: 100%;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--ls-line-4);
   border-radius: 6px;
   padding: 7px 10px;
   font-size: 12px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: #1d1d1f;
-  background: #fff;
+  color: var(--ls-text-1);
+  background: var(--ls-surface);
   outline: none;
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
 }
 .custom-route-input:focus {
-  border-color: #0e42d2;
-  box-shadow: 0 0 0 3px rgba(14, 66, 210, 0.12);
+  border-color: var(--ls-brand);
+  box-shadow: 0 0 0 3px var(--ls-brand-ring);
 }
 .custom-route-input.is-error {
-  border-color: #d03050;
+  border-color: var(--ls-danger);
 }
 .custom-route-input.is-error:focus {
-  box-shadow: 0 0 0 3px rgba(208, 48, 80, 0.12);
+  box-shadow: 0 0 0 3px var(--ls-danger-ring);
 }
 .custom-route-hint {
   margin: 6px 0 0;
   font-size: 11px;
   line-height: 1.5;
-  color: #9ca3af;
+  color: var(--ls-text-3);
 }
 .custom-route-hint.is-error {
-  color: #d03050;
+  color: var(--ls-danger);
 }
 .custom-route-hint.is-ok {
-  color: #0e42d2;
+  color: var(--ls-brand);
 }
 .page-footer {
   padding: 16px 32px 24px;
@@ -584,7 +639,7 @@ async function handleSave() {
 }
 .page-footer p {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--ls-text-3);
   margin: 0;
 }
 </style>

@@ -923,6 +923,58 @@ const menuList = [
 
 <style scoped>
 .settings-app {
+  /*
+   * 20261022-chenweihua-暗色主题令牌
+   *
+   * 这一页原先整页写死浅色字面量（顶栏/侧栏 #f7f7fa、标题 #1d1d1f、描边 #e5e5ea、品牌蓝 #0066ff …），
+   * 切到系统暗色后是「白底 + 深色字」的反色板：卡片变深，标题/标签却还是深灰，几乎看不见。
+   *
+   * 令牌挂在根类 .settings-app 上：子组件（im-settings / workbench-settings）渲染的 DOM 在这棵子树里，
+   * CSS 自定义属性会继承过去，直接 var(--bs-*) 就能拿到，不用每个组件各立一份。
+   *
+   * 浅色取值与原字面量**逐字一致** ⇒ 浅色主题零回归；
+   * 暗色取系统自己的黑（container 28,28,28 / layout 18,18,18），文字用系统 --text-1..4 的档位。
+   */
+  --bs-canvas: #f7f7fa; /* 顶栏 / 左侧栏底 */
+  --bs-input-bg: #f6f8fa; /* 输入框底 */
+  --bs-fill: #f2f3f5; /* 次级填充 */
+  --bs-nav-active: #ececf1; /* 左侧菜单选中底 */
+  --bs-active-bg: #e8eaf0; /* 次级选中底 */
+  --bs-line: #e5e5ea; /* 描边 */
+  --bs-line-2: #d2d2d7; /* 强描边（单选框 / 虚线框） */
+  --bs-line-3: #f0f0f5; /* 行分隔 */
+  --bs-line-4: #f2f3f5; /* 面板分隔 */
+  --bs-line-5: #e5e9f0; /* 输入框描边 */
+  --bs-line-6: #e3e5e8; /* 弹窗描边 */
+  --bs-line-7: #f0f1f3; /* 卡片描边 */
+  --bs-line-8: #eef0f3; /* 卡片内描边 */
+  --bs-text-1: #1d1d1f; /* 主文字 */
+  --bs-text-2: #666666; /* 次级文字 */
+  --bs-text-2b: #4a5568; /* 表格/说明文字 */
+  --bs-text-3: #86868b; /* 辅助文字 */
+  --bs-text-3b: #8a8f99; /* 标签文字 */
+  --bs-text-4: #a0a4ab; /* 弱化文字 */
+  --bs-text-5: #c0c4cc; /* 占位文字 */
+  --bs-text-6: #333333; /* 弹窗标题 */
+  --bs-brand: #0066ff; /* 主品牌蓝 */
+  --bs-brand-soft: #e8f0ff; /* 品牌浅底 */
+  --bs-brand-tint: #f5f9ff; /* 品牌极浅底 */
+  --bs-brand-ring: rgba(0, 102, 255, 0.1); /* 聚焦光晕 */
+  --bs-brand-deep: #0e42d2; /* 次级品牌蓝（渐变/深色按钮） */
+  --bs-brand-deep-press: #1636a6; /* 深色按钮按下态 */
+  --bs-brand-gradient: linear-gradient(135deg, #0e42d2, #3b6fe0);
+  --bs-danger: #fa5151;
+  --bs-danger-soft: #fff3f3;
+  --bs-danger-soft-strong: #ffe4e4;
+  --bs-danger-gradient: linear-gradient(135deg, #ffb199, #ff6a88);
+  --bs-warning: #fa9d3b;
+  --bs-success: #07c160;
+  --bs-success-soft: #e8f5ee;
+  --bs-switch-off: #1d1d1f; /* 开关关闭轨道 */
+  --bs-switch-track: #d2d2d7; /* 开关/滑块底 */
+  --bs-scrollbar: #d2d2d7;
+  --bs-scrollbar-hover: #86868b;
+  --bs-on-brand: #ffffff; /* 品牌实心底上的文字 */
   /* 全屏占满视口：BlankLayout 外层高度 100%，这里把宽度+高度都锁死到视口尺寸 */
   width: 100vw;
   height: 100vh;
@@ -941,8 +993,57 @@ const menuList = [
      为避免"写 rgba(var(--pc), 0.10)"造成语法错（项目里 --pc 是空格分隔，须用 level4 斜杠语法），
      这里同时给 color-mix 回退 + rgb( / 10% ) 双层，保证浅底永不消失。 */
   --app-primary: rgb(var(--primary-color, 22 93 255));
-  --app-primary-soft: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 10%, #ffffff); /* fb */
+  --app-primary-soft: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 10%, var(--mix-base)); /* fb */
   --app-primary-soft-alpha: rgb(var(--primary-color, 22 93 255) / 10%); /* 覆盖写 */
+}
+
+/*
+ * 暗色覆盖用 html.dark .settings-app（不写 :global）：
+ * Vue 编译 scoped 样式时 :global() 是「整条选择器替换」，写成 :global(html.dark) .settings-app
+ * 会被编译成裸 html.dark（后半段整段丢弃），暗色值就挂到了 <html> 上。
+ * 直接写 html.dark .settings-app 时，scoped 只把 data-v-xxx 挂到最后一个复合选择器上。
+ */
+html.dark .settings-app {
+  --bs-canvas: rgb(var(--layout-bg-color, 18 18 18)); /* = 系统 layout，比内容卡片暗一档 */
+  --bs-input-bg: #242424;
+  --bs-fill: #242424;
+  --bs-nav-active: #2c2c2e;
+  --bs-active-bg: #2c2c2e;
+  --bs-line: rgba(255, 255, 255, 0.1);
+  --bs-line-2: rgba(255, 255, 255, 0.18);
+  --bs-line-3: rgba(255, 255, 255, 0.08);
+  --bs-line-4: rgba(255, 255, 255, 0.08);
+  --bs-line-5: rgba(255, 255, 255, 0.12);
+  --bs-line-6: rgba(255, 255, 255, 0.12);
+  --bs-line-7: rgba(255, 255, 255, 0.08);
+  --bs-line-8: rgba(255, 255, 255, 0.1);
+  --bs-text-1: #e0e0e0; /* = 系统 base-text */
+  --bs-text-2: #a3a3a3;
+  --bs-text-2b: #a3a3a3;
+  --bs-text-3: #8a8a8a;
+  --bs-text-3b: #8a8a8a;
+  --bs-text-4: #6b6b6b;
+  --bs-text-5: #555555;
+  --bs-text-6: #e0e0e0;
+  --bs-brand: #5b93ff;
+  --bs-brand-soft: rgba(91, 147, 255, 0.14);
+  --bs-brand-tint: rgba(91, 147, 255, 0.08);
+  --bs-brand-ring: rgba(91, 147, 255, 0.22);
+  --bs-brand-deep: #5b93ff;
+  --bs-brand-deep-press: #3f7ce8;
+  --bs-brand-gradient: linear-gradient(135deg, #2f7dff, #5b93ff);
+  --bs-danger: #ff7079;
+  --bs-danger-soft: rgba(255, 112, 121, 0.12);
+  --bs-danger-soft-strong: rgba(255, 112, 121, 0.2);
+  --bs-danger-gradient: linear-gradient(135deg, #ff8a65, #ff7079);
+  --bs-warning: #ffa94d;
+  --bs-success: #4ec97f;
+  --bs-success-soft: rgba(78, 201, 127, 0.12);
+  --bs-switch-off: #555555;
+  --bs-switch-track: #3a3a3c;
+  --bs-scrollbar: rgba(255, 255, 255, 0.16);
+  --bs-scrollbar-hover: rgba(255, 255, 255, 0.28);
+  --bs-on-brand: #ffffff;
 }
 
 /* 窗口容器 — 全屏版：取消圆角/阴影/最大宽高限制，直接撑满 .settings-app */
@@ -965,14 +1066,14 @@ const menuList = [
   align-items: center;
   justify-content: flex-start;
   position: relative;
-  background: #f7f7fa;
-  border-bottom: 1px solid #e5e5ea;
+  background: var(--bs-canvas);
+  border-bottom: 1px solid var(--bs-line);
   flex-shrink: 0;
 }
 .window-header .title {
   font-size: 18px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--bs-text-1);
   letter-spacing: 0.2px;
 }
 
@@ -987,8 +1088,8 @@ const menuList = [
 /* 侧边栏 — 全屏版：加宽到 248px，菜单行高加大，视觉密度更舒展 */
 .sidebar {
   width: 248px;
-  background: #f7f7fa;
-  border-right: 1px solid #e5e5ea;
+  background: var(--bs-canvas);
+  border-right: 1px solid var(--bs-line);
   padding: 16px 0;
   overflow-y: auto;
   flex-shrink: 0;
@@ -1007,7 +1108,7 @@ const menuList = [
   border-radius: 10px;
   cursor: pointer;
   font-size: 14.5px;
-  color: #1d1d1f;
+  color: var(--bs-text-1);
   transition:
     transform 0.2s ease,
     opacity 0.2s ease,
@@ -1019,7 +1120,7 @@ const menuList = [
      主题色一改，图标和文字立即同步变色，无需给 svg 单独写样式。 */
 }
 .menu-list li:hover {
-  background: #ececf1;
+  background: var(--bs-nav-active);
 }
 .menu-list li.active {
   /* 20260812-主题色联动：选中态 浅底 + 文字/图标 都跟随主题。
@@ -1064,7 +1165,7 @@ const menuList = [
 .section-title {
   font-size: 26px;
   font-weight: 700;
-  color: #1d1d1f;
+  color: var(--bs-text-1);
   margin: 0 0 28px;
   letter-spacing: 0.2px;
 }
@@ -1077,12 +1178,12 @@ const menuList = [
   flex-direction: column;
 }
 .float-tip {
-  background: #f6f8fa;
-  border: 1px solid #e5e9f0;
+  background: var(--bs-input-bg);
+  border: 1px solid var(--bs-line-5);
   border-radius: 8px;
   padding: 12px 16px;
   font-size: 13px;
-  color: #4a5568;
+  color: var(--bs-text-2b);
   line-height: 1.6;
   margin-bottom: 18px;
 }
@@ -1091,7 +1192,7 @@ const menuList = [
 .setting-group {
   margin-bottom: 36px;
   padding-bottom: 28px;
-  border-bottom: 1px solid #f0f0f5;
+  border-bottom: 1px solid var(--bs-line-3);
 }
 .setting-group:last-child {
   border-bottom: none;
@@ -1101,7 +1202,7 @@ const menuList = [
 .group-title {
   font-size: 16px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--bs-text-1);
   margin: 0 0 18px;
   letter-spacing: 0.2px;
 }
@@ -1116,16 +1217,16 @@ const menuList = [
 }
 .label-text {
   font-size: 14px;
-  color: #1d1d1f;
+  color: var(--bs-text-1);
 }
 .info-icon {
   font-size: 14px;
-  color: #86868b;
+  color: var(--bs-text-3);
   margin-left: 4px;
 }
 .desc-text {
   font-size: 12px;
-  color: #86868b;
+  color: var(--bs-text-3);
   margin-left: 26px;
   margin-bottom: 16px;
   line-height: 1.5;
@@ -1137,7 +1238,7 @@ const menuList = [
   -webkit-appearance: none;
   width: 18px;
   height: 18px;
-  border: 1.5px solid #d2d2d7;
+  border: 1.5px solid var(--bs-line-2);
   border-radius: 4px;
   background: rgb(var(--container-bg-color));
   cursor: pointer;
@@ -1151,8 +1252,8 @@ const menuList = [
     box-shadow 0.2s;
 }
 .custom-checkbox:checked {
-  background: #0066ff;
-  border-color: #0066ff;
+  background: var(--bs-brand);
+  border-color: var(--bs-brand);
 }
 .custom-checkbox:checked::after {
   content: '';
@@ -1161,7 +1262,7 @@ const menuList = [
   top: 2px;
   width: 5px;
   height: 9px;
-  border: solid #fff;
+  border: solid var(--bs-on-brand);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
@@ -1172,7 +1273,7 @@ const menuList = [
   -webkit-appearance: none;
   width: 16px;
   height: 16px;
-  border: 1.5px solid #d2d2d7;
+  border: 1.5px solid var(--bs-line-2);
   border-radius: 50%;
   background: rgb(var(--container-bg-color));
   cursor: pointer;
@@ -1186,7 +1287,7 @@ const menuList = [
     box-shadow 0.2s;
 }
 .custom-radio:checked {
-  border-color: #0066ff;
+  border-color: var(--bs-brand);
 }
 .custom-radio:checked::after {
   content: '';
@@ -1197,7 +1298,7 @@ const menuList = [
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #0066ff;
+  background: var(--bs-brand);
 }
 
 /* 主题选择卡片 */
@@ -1233,24 +1334,24 @@ const menuList = [
     box-shadow 0.2s;
 }
 .theme-card input:checked + .theme-preview {
-  border-color: #0066ff;
+  border-color: var(--bs-brand);
 }
 .theme-preview.light {
-  background: #f5f5f7;
+  background: var(--bs-fill);
 }
 .theme-preview.dark {
-  background: #1d1d1f;
+  background: var(--bs-switch-off);
 }
 .preview-dot {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #d2d2d7;
+  background: var(--bs-switch-track);
 }
 .preview-line {
   height: 10px;
   border-radius: 5px;
-  background: #e5e5ea;
+  background: var(--bs-line);
 }
 .preview-line.long {
   width: 70%;
@@ -1258,12 +1359,12 @@ const menuList = [
 .preview-bar {
   height: 20px;
   border-radius: 6px;
-  background: #0066ff;
+  background: var(--bs-brand);
   margin-top: auto;
 }
 .theme-name {
   font-size: 13px;
-  color: #1d1d1f;
+  color: var(--bs-text-1);
   margin-left: 4px;
 }
 
@@ -1289,12 +1390,12 @@ const menuList = [
   position: relative;
 }
 .color-dot.active {
-  border-color: #ffffff;
-  box-shadow: 0 0 0 2px #0066ff;
+  border-color: var(--bs-on-brand);
+  box-shadow: 0 0 0 2px var(--bs-brand);
 }
 .color-name {
   font-size: 12px;
-  color: #86868b;
+  color: var(--bs-text-3);
   margin-left: 4px;
 }
 
@@ -1314,7 +1415,7 @@ const menuList = [
   width: 100%;
   height: 90px;
   border-radius: 8px;
-  border: 1px solid #e5e5ea;
+  border: 1px solid var(--bs-line);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -1328,19 +1429,19 @@ const menuList = [
     box-shadow 0.2s;
 }
 .layout-card input:checked + .layout-preview {
-  border-color: #0066ff;
-  background: #f5f9ff;
+  border-color: var(--bs-brand);
+  background: var(--bs-brand-tint);
 }
 .chat-dot {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #e5e5ea;
+  background: var(--bs-line);
 }
 .chat-line {
   height: 12px;
   border-radius: 6px;
-  background: #e8f0ff;
+  background: var(--bs-brand-soft);
 }
 .chat-line.short {
   width: 40%;
@@ -1353,7 +1454,7 @@ const menuList = [
 }
 .layout-name {
   font-size: 13px;
-  color: #1d1d1f;
+  color: var(--bs-text-1);
   margin-left: 4px;
 }
 
@@ -1363,10 +1464,10 @@ const menuList = [
   max-width: 320px;
   height: 40px;
   padding: 0 14px;
-  border: 1px solid #d2d2d7;
+  border: 1px solid var(--bs-line-2);
   border-radius: 8px;
   font-size: 14px;
-  color: #1d1d1f;
+  color: var(--bs-text-1);
   background: rgb(var(--container-bg-color));
   cursor: pointer;
   outline: none;
@@ -1386,8 +1487,8 @@ const menuList = [
   padding-right: 36px;
 }
 .native-select:focus {
-  border-color: #0066ff;
-  box-shadow: 0 0 0 4px rgba(0, 102, 255, 0.1);
+  border-color: var(--bs-brand);
+  box-shadow: 0 0 0 4px var(--bs-brand-ring);
 }
 
 /* 名片预览 */
@@ -1399,7 +1500,7 @@ const menuList = [
   flex: 1;
   max-width: 200px;
   padding: 16px;
-  border: 1px solid #e5e5ea;
+  border: 1px solid var(--bs-line);
   border-radius: 8px;
   display: flex;
   flex-direction: column;
@@ -1410,16 +1511,16 @@ const menuList = [
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ffb199, #ff6a88);
+  background: var(--bs-danger-gradient);
 }
 .card-line {
   height: 10px;
   border-radius: 5px;
-  background: #e5e5ea;
+  background: var(--bs-line);
 }
 .card-line.name {
   width: 60%;
-  background: #d2d2d7;
+  background: var(--bs-switch-track);
 }
 .card-line.desc {
   width: 80%;
@@ -1433,7 +1534,7 @@ const menuList = [
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px dashed #d2d2d7;
+  border: 1px dashed var(--bs-line-2);
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
@@ -1441,7 +1542,7 @@ const menuList = [
   transition: border-color 0.2s;
 }
 .basic-upload:hover {
-  border-color: #0066ff;
+  border-color: var(--bs-brand);
 }
 .basic-logo-preview {
   max-width: 100%;
@@ -1451,7 +1552,7 @@ const menuList = [
 .basic-logo-placeholder {
   font-size: 34px;
   line-height: 1;
-  color: #c0c4cc;
+  color: var(--bs-text-5);
 }
 .basic-logo-file {
   position: absolute;
@@ -1464,10 +1565,10 @@ const menuList = [
   max-width: 420px;
   height: 40px;
   padding: 0 14px;
-  border: 1px solid #d2d2d7;
+  border: 1px solid var(--bs-line-2);
   border-radius: 8px;
   font-size: 14px;
-  color: #1d1d1f;
+  color: var(--bs-text-1);
   background: rgb(var(--container-bg-color));
   outline: none;
   transition:
@@ -1479,8 +1580,8 @@ const menuList = [
     box-shadow 0.2s;
 }
 .site-input:focus {
-  border-color: #0066ff;
-  box-shadow: 0 0 0 4px rgba(0, 102, 255, 0.1);
+  border-color: var(--bs-brand);
+  box-shadow: 0 0 0 4px var(--bs-brand-ring);
 }
 
 /* 输入行：输入框 + 右侧提示图标 */
@@ -1501,7 +1602,7 @@ const menuList = [
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #0066ff;
+  background: var(--bs-brand);
   cursor: help;
   display: inline-flex;
   align-items: center;
@@ -1512,7 +1613,7 @@ const menuList = [
   font-size: 13px;
   font-weight: 700;
   line-height: 1;
-  color: #fff;
+  color: var(--bs-on-brand);
 }
 /* 气泡：宽度放大、相对图标水平居中 */
 .site-tip::after {
@@ -1524,12 +1625,12 @@ const menuList = [
   width: 300px;
   padding: 10px 12px;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #e3e5e8;
+  border: 1px solid var(--bs-line-6);
   border-radius: 8px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1);
   font-size: 13px;
   line-height: 1.7;
-  color: #333;
+  color: var(--bs-text-6);
   text-align: left;
   white-space: normal;
   opacity: 0;
@@ -1602,8 +1703,8 @@ const menuList = [
   width: 56px;
   height: 56px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #0e42d2, #3b6fe0);
-  color: #fff;
+  background: var(--bs-brand-gradient);
+  color: var(--bs-on-brand);
   font-size: 24px;
   font-weight: 600;
   display: flex;
@@ -1619,11 +1720,11 @@ const menuList = [
 .acc-name {
   font-size: 17px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--bs-text-1);
 }
 .acc-id {
   font-size: 13px;
-  color: #8a8f99;
+  color: var(--bs-text-3b);
 }
 
 /* 密码 / 常规输入行 */
@@ -1634,7 +1735,7 @@ const menuList = [
 .pwd-label {
   display: block;
   font-size: 13px;
-  color: #666;
+  color: var(--bs-text-2);
   margin-bottom: 6px;
 }
 .pwd-input-wrap {
@@ -1650,14 +1751,14 @@ const menuList = [
   right: 10px;
   padding: 4px 8px;
   border: none;
-  background: #f2f3f5;
+  background: var(--bs-fill);
   border-radius: 6px;
   font-size: 12px;
-  color: #0e42d2;
+  color: var(--bs-brand-deep);
   cursor: pointer;
 }
 .pwd-eye:hover {
-  background: #e8eaf0;
+  background: var(--bs-active-bg);
 }
 
 /* 密码强度条 */
@@ -1671,22 +1772,22 @@ const menuList = [
   width: 26px;
   height: 4px;
   border-radius: 2px;
-  background: #e3e5e8;
+  background: var(--bs-line-6);
   transition: background 0.2s;
 }
 .pwd-bar-1.on {
-  background: #fa5151;
+  background: var(--bs-danger);
 }
 .pwd-bar-2.on {
-  background: #fa9d3b;
+  background: var(--bs-warning);
 }
 .pwd-bar-3.on {
-  background: #07c160;
+  background: var(--bs-success);
 }
 .pwd-tip {
   font-style: normal;
   font-size: 12px;
-  color: #8a8f99;
+  color: var(--bs-text-3b);
   margin-left: 4px;
 }
 
@@ -1696,7 +1797,7 @@ const menuList = [
   align-items: center;
   gap: 10px;
   padding: 10px 0;
-  border-bottom: 1px solid #f2f3f5;
+  border-bottom: 1px solid var(--bs-line-4);
   max-width: 460px;
 }
 .acc-line:last-child {
@@ -1705,18 +1806,18 @@ const menuList = [
 .acc-line-label {
   width: 90px;
   font-size: 14px;
-  color: #1d1d1f;
+  color: var(--bs-text-1);
   flex-shrink: 0;
 }
 .acc-line-value {
   flex: 1;
   font-size: 14px;
-  color: #666;
+  color: var(--bs-text-2);
 }
 .acc-line-tip {
   flex: 1;
   font-size: 12px;
-  color: #a0a4ab;
+  color: var(--bs-text-4);
 }
 
 /* 开关 */
@@ -1725,7 +1826,7 @@ const menuList = [
   width: 40px;
   height: 22px;
   border-radius: 11px;
-  background: #d2d2d7;
+  background: var(--bs-switch-track);
   transition: background 0.2s;
   cursor: pointer;
   flex-shrink: 0;
@@ -1742,7 +1843,7 @@ const menuList = [
   transition: left 0.2s;
 }
 .acc-switch.on {
-  background: #07c160;
+  background: var(--bs-success);
 }
 .acc-switch.on i {
   left: 20px;
@@ -1750,14 +1851,14 @@ const menuList = [
 
 /* 通知菜单的通知渠道开关使用主题色（区别于账号保护的绿色开关） */
 .notify-group .acc-switch.on {
-  background: #0e42d2;
+  background: var(--bs-brand-deep);
 }
 
 /* 链接 / 按钮 */
 .acc-link {
   border: none;
   background: none;
-  color: #0e42d2;
+  color: var(--bs-brand-deep);
   font-size: 13px;
   cursor: pointer;
   padding: 2px 4px;
@@ -1772,9 +1873,9 @@ const menuList = [
   border-radius: 8px;
   font-size: 14px;
   cursor: pointer;
-  border: 1px solid #d2d2d7;
+  border: 1px solid var(--bs-line-2);
   background: rgb(var(--container-bg-color));
-  color: #1d1d1f;
+  color: var(--bs-text-1);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -1784,16 +1885,16 @@ const menuList = [
     box-shadow 0.2s;
 }
 .acc-btn--primary {
-  background: #0e42d2;
-  border-color: #0e42d2;
-  color: #fff;
+  background: var(--bs-brand-deep);
+  border-color: var(--bs-brand-deep);
+  color: var(--bs-on-brand);
 }
 .acc-btn--primary:hover {
-  background: #1636a6;
+  background: var(--bs-brand-deep-press);
 }
 .acc-btn--ghost:hover {
-  border-color: #0e42d2;
-  color: #0e42d2;
+  border-color: var(--bs-brand-deep);
+  color: var(--bs-brand-deep);
 }
 
 /* 设备列表 */
@@ -1808,7 +1909,7 @@ const menuList = [
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border: 1px solid #f0f1f3;
+  border: 1px solid var(--bs-line-7);
   border-radius: 10px;
   margin-bottom: 8px;
   background: rgb(var(--container-bg-color));
@@ -1821,11 +1922,11 @@ const menuList = [
 }
 .dev-main b {
   font-size: 14px;
-  color: #1d1d1f;
+  color: var(--bs-text-1);
 }
 .dev-sub {
   font-size: 12px;
-  color: #8a8f99;
+  color: var(--bs-text-3b);
 }
 .dev-tag {
   font-style: normal;
@@ -1834,20 +1935,20 @@ const menuList = [
   border-radius: 10px;
 }
 .dev-tag--cur {
-  background: #e8f5ee;
-  color: #07c160;
+  background: var(--bs-success-soft);
+  color: var(--bs-success);
 }
 .dev-off {
   border: none;
-  background: #fff3f3;
-  color: #fa5151;
+  background: var(--bs-danger-soft);
+  color: var(--bs-danger);
   font-size: 12px;
   padding: 4px 10px;
   border-radius: 8px;
   cursor: pointer;
 }
 .dev-off:hover {
-  background: #ffe4e4;
+  background: var(--bs-danger-soft-strong);
 }
 
 /* 修改弹窗 */
@@ -1883,18 +1984,18 @@ const menuList = [
   align-items: center;
   justify-content: space-between;
   padding: 16px 18px;
-  border-bottom: 1px solid #f2f3f5;
+  border-bottom: 1px solid var(--bs-line-4);
 }
 .acc-modal__head h3 {
   margin: 0;
   font-size: 16px;
-  color: #1d1d1f;
+  color: var(--bs-text-1);
 }
 .acc-modal__close {
   border: none;
   background: none;
   font-size: 14px;
-  color: #8a8f99;
+  color: var(--bs-text-3b);
   cursor: pointer;
 }
 .acc-modal__body {
@@ -1908,7 +2009,7 @@ const menuList = [
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 18px;
-  border-top: 1px solid #f2f3f5;
+  border-top: 1px solid var(--bs-line-4);
 }
 
 /* 滚动条美化 */
@@ -1922,11 +2023,11 @@ const menuList = [
 }
 .content-area::-webkit-scrollbar-thumb,
 .sidebar::-webkit-scrollbar-thumb {
-  background: #d2d2d7;
+  background: var(--bs-scrollbar);
   border-radius: 4px;
 }
 .content-area::-webkit-scrollbar-thumb:hover,
 .sidebar::-webkit-scrollbar-thumb:hover {
-  background: #86868b;
+  background: var(--bs-scrollbar-hover);
 }
 </style>

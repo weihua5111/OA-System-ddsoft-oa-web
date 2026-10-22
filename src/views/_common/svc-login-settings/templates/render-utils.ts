@@ -93,3 +93,45 @@ export function techSupportHtml(text: unknown, link: unknown): string {
 export function joinFooterLinks(parts: (string | false)[], separator: string): string {
   return parts.filter(Boolean).join(separator);
 }
+
+/**
+ * 主题色转半透明 rgba：品牌区背景叠在背景图上，需要按透明度混色。
+ *
+ * 20261022-chenweihua-从 template-3-modern.vue 的 <script setup> 块搬到这里：
+ * setup 块里的顶层函数是 setup() 的局部变量，普通 <script> 块（模块级）里的
+ * renderStaticHtml 引用不到，会抛 ReferenceError: lightenColor is not defined。
+ * import 会被编译到模块顶层（两个块共享），函数定义不会 —— 所以纯函数必须放模块里。
+ */
+export function hexToRgba(hex: string, alpha: number): string {
+  const h = hex.replace('#', '');
+  const full =
+    h.length === 3
+      ? h
+          .split('')
+          .map(c => c + c)
+          .join('')
+      : h;
+  const r = Number.parseInt(full.substring(0, 2), 16);
+  const g = Number.parseInt(full.substring(2, 4), 16);
+  const b = Number.parseInt(full.substring(4, 6), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+/** 主题色提亮：与背景图混色时避免整块过暗 */
+export function lightenColor(hex: string): string {
+  const h = hex.replace('#', '');
+  const full =
+    h.length === 3
+      ? h
+          .split('')
+          .map(c => c + c)
+          .join('')
+      : h;
+  let r = Number.parseInt(full.substring(0, 2), 16);
+  let g = Number.parseInt(full.substring(2, 4), 16);
+  let b = Number.parseInt(full.substring(4, 6), 16);
+  r = Math.min(255, Math.round(r + (255 - r) * 0.5));
+  g = Math.min(255, Math.round(g + (255 - g) * 0.5));
+  b = Math.min(255, Math.round(b + (255 - b) * 0.5));
+  return `#${[r, g, b].map(x => x.toString(16).padStart(2, '0')).join('')}`;
+}

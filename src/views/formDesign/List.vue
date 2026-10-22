@@ -460,19 +460,44 @@ onMounted(() => {
      scoped 内 !important 作为兜底避免被其他规则覆盖。 */
   border-radius: var(--app-radius, var(--n-border-radius, 8px)) !important;
   overflow: hidden !important;
+
+  /*
+   * 20261022-chenweihua-暗色主题令牌
+   *
+   * 搜索区原先写死 #fafafa 白底、标签用 var(--n-text-color, #333)：
+   *   - #fafafa 在暗色下是一整条刺眼白带，NInput/NButton 默认透明底，
+   *     看起来就是「白底上的白字输入框」；
+   *   - --n-text-color 是 naive-ui 注入在组件内部的变量，跨组件用不可靠，
+   *     这里改用自己的令牌。
+   * 浅色取值与原字面量逐字一致 ⇒ 浅色主题零回归。
+   */
+  --fd-search-bg: #fafafa;
+  --fd-line: #f0f0f0;
+  --fd-label: #333333;
+}
+
+/*
+ * 暗色覆盖用 html.dark .form-list-container（不写 :global）：
+ * Vue 编译 scoped 样式时 :global() 是「整条选择器替换」，写成 :global(html.dark) .xxx
+ * 会被编译成裸 html.dark（后半段整段丢弃），暗色值就挂到了 <html> 上。
+ */
+html.dark .form-list-container {
+  --fd-search-bg: #1f1f1f;
+  --fd-line: rgba(255, 255, 255, 0.08);
+  --fd-label: #a3a3a3;
 }
 
 .search-wrapper {
   padding: 16px;
-  background: #fafafa;
-  border-bottom: 1px solid #f0f0f0;
+  background: var(--fd-search-bg);
+  border-bottom: 1px solid var(--fd-line);
 }
 
 .form-label {
   /* 与 n-input 视觉中线对齐: 字号/行高统一, 加 nowrap 避免折行 */
   font-size: 14px;
   line-height: 32px;
-  color: var(--n-text-color, #333);
+  color: var(--fd-label);
   white-space: nowrap;
 }
 </style>

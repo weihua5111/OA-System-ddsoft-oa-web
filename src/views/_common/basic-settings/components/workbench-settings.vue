@@ -439,7 +439,7 @@ onMounted(async () => {
 .wb-desc {
   margin: 0 0 20px;
   font-size: 13px;
-  color: #8a8f99;
+  color: var(--bs-text-3b);
   line-height: 1.6;
 }
 .wb-row {
@@ -447,7 +447,7 @@ onMounted(async () => {
   align-items: center;
   gap: 16px;
   padding: 14px 0;
-  border-bottom: 1px solid #f2f3f5;
+  border-bottom: 1px solid var(--bs-line-4);
 }
 .wb-row:last-of-type {
   border-bottom: none;
@@ -461,11 +461,11 @@ onMounted(async () => {
 .wb-name {
   font-size: 14px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--bs-text-1);
 }
 .wb-tip {
   font-size: 12px;
-  color: #a0a4ab;
+  color: var(--bs-text-4);
 }
 /* 中间功能设置区：占用剩余空间，让右侧开关靠右对齐 */
 .wb-extend {
@@ -518,7 +518,7 @@ onMounted(async () => {
 }
 .wb-extend-hint {
   font-size: 12px;
-  color: #a0a4ab;
+  color: var(--bs-text-4);
 }
 /* 「默认布局」选择组的内联横向排列 */
 .wb-extend-inline {
@@ -528,7 +528,7 @@ onMounted(async () => {
 }
 .wb-extend-label {
   font-size: 13px;
-  color: #5c6068;
+  color: var(--bs-text-2b);
   white-space: nowrap;
 }
 .wb-switch {
@@ -541,11 +541,11 @@ onMounted(async () => {
 .wb-source-desc {
   margin: 0 0 14px;
   font-size: 13px;
-  color: #8a8f99;
+  color: var(--bs-text-3b);
   line-height: 1.6;
 }
 .wb-source-table {
-  border: 1px solid #eef0f3;
+  border: 1px solid var(--bs-line-8);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -555,7 +555,7 @@ onMounted(async () => {
   gap: 12px;
   align-items: center;
   padding: 10px 12px;
-  border-bottom: 1px solid #f2f3f5;
+  border-bottom: 1px solid var(--bs-line-4);
 }
 .wb-source-row:last-child {
   border-bottom: none;
@@ -564,7 +564,7 @@ onMounted(async () => {
   background: var(--surface-bg-color);
   font-size: 13px;
   font-weight: 600;
-  color: #4b5563;
+  color: var(--bs-text-2b);
 }
 .wb-source-add {
   padding: 10px 12px;
@@ -572,7 +572,7 @@ onMounted(async () => {
 .wb-footer {
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid #f2f3f5;
+  border-top: 1px solid var(--bs-line-4);
   display: flex;
   justify-content: flex-end;
 }

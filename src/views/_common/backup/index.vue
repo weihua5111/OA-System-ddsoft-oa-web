@@ -16,6 +16,40 @@ import type {
   DatabaseBackupRecord
 } from '@/service/api/system/database-backup';
 
+/**
+ * 备份记录行的页面视图模型。
+ *
+ * 接口字段是 backupName / backupType / backupTime，页面按 name / type / finishTime 展示，
+ * 这里统一归一一次，避免模板里到处写 fallback。
+ */
+interface BackupRow extends DatabaseBackupRecord {
+  name: string;
+  type: string;
+  finishTime: string;
+  createTime: string;
+}
+
+/**
+ * 归一 + 过滤接口返回的备份记录。
+ *
+ * 后端 records 可能混入 null 元素（历史脏数据/字段全空的行），直接把 null 塞进列表，
+ * 渲染到 :key="item.name" 时会抛 TypeError: Cannot read properties of null (reading 'name')，
+ * 直接打崩整页（表现为白屏）。这里先丢弃无效项，再补齐展示字段。
+ */
+function normalizeBackupRows(records: unknown): BackupRow[] {
+  if (!Array.isArray(records)) return [];
+  return records
+    .filter((item): item is DatabaseBackupRecord => Boolean(item) && typeof item === 'object')
+    .map(item => ({
+      ...item,
+      name: item.backupName ?? '',
+      type: item.backupType ?? 'FULL',
+      fileSize: item.fileSize ?? 0,
+      finishTime: item.backupTime ?? '',
+      createTime: item.backupTime ?? ''
+    }));
+}
+
 function formatSize(bytes: number) {
   if (!bytes) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -36,7 +70,7 @@ const overview = ref<DatabaseBackupOverview>({
   nextRunTime: null,
   running: false
 });
-const backupList = ref<DatabaseBackupRecord[]>([]);
+const backupList = ref<BackupRow[]>([]);
 const scheduled = ref<DatabaseBackupConfig>({
   enabled: false,
   cycle: 'daily',
@@ -62,7 +96,7 @@ async function loadData() {
       fetchBackupConfig()
     ]);
     overview.value = newOverview;
-    backupList.value = records;
+    backupList.value = normalizeBackupRows(records);
     scheduled.value = config;
     backupProgress.value = backingUp.value ? Math.min(95, backupProgress.value + 5) : 0;
   } catch (error: any) {
@@ -75,7 +109,7 @@ async function startManualBackup() {
   try {
     backupProgress.value = 10;
     const result = await createManualBackup();
-    showToast(`已提交真实数据库备份：${result.name}`);
+    showToast(`已提交真实数据库备份：${result.backupName || result.name || ''}`);
     await loadData();
   } catch (error: any) {
     backupProgress.value = 0;
@@ -459,11 +493,101 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/*
+ * 20261022-chenweihua-暗色主题令牌
+ *
+ * 这一页原先整页写死浅色字面量（画布 #f5f5f7 / 卡片 #fff / 标题 #1d1d1f / 描边 #e5e5ea …），
+ * 切到系统暗色后变成「白画布 + 深色字」的反色板：卡片变深、标题却还是深灰，几乎看不见。
+ *
+ * 这里把本页自己的浅色字面量收敛成 --bk-* 令牌：
+ *   - 浅色取值与原字面量**逐字一致** ⇒ 浅色主题零回归；
+ *   - 暗色取系统自己的黑（container 28,28,28 / layout 18,18,18，见 theme/preset/*.json），
+ *     文字用系统 --text-1..4 的档位，不另发明一套灰阶；
+ *   - 品牌色跟随系统 --primary-color，语义色（成功/警告/紫/危险）在暗色下提亮。
+ *
+ * 同色不同义的分开立令牌：#86868b 既是辅助文字又是滚动条 hover，#d2d2d7 既是描边又是开关底。
+ */
+.backup-app {
+  --bk-canvas: #f5f5f7; /* 画布底 */
+  --bk-fill: #eef0f4; /* 分段控件 / 输入底 */
+  --bk-surface-2: #fafafc; /* 表头 */
+  --bk-surface-3: #fafaff; /* 斑马纹 */
+  --bk-line: #e5e5ea; /* 描边 */
+  --bk-line-2: #d2d2d7; /* 强描边 */
+  --bk-line-3: #f0f0f5; /* 表格行分隔 */
+  --bk-text-1: #1d1d1f; /* 主文字 */
+  --bk-text-2: #4b5870; /* 表格次级文字 */
+  --bk-text-3: #86868b; /* 辅助文字 */
+  --bk-text-4: #a9a9b0; /* 禁用文字 */
+  --bk-text-5: #c5c5cc; /* 极弱文字 */
+  --bk-brand: #2f6fe4;
+  --bk-brand-strong: #2558c4; /* 品牌按下态 */
+  --bk-brand-2: #5b8def; /* 品牌渐变末端 */
+  --bk-brand-soft: #e8f0ff; /* 品牌浅底 */
+  --bk-brand-line: #a8c0f0; /* 品牌描边 */
+  --bk-brand-ring: rgba(47, 111, 228, 0.1); /* 品牌聚焦光晕 */
+  --bk-success: #21a85d;
+  --bk-success-soft: #e6f7ed;
+  --bk-warning: #e67f1e;
+  --bk-warning-soft: #fff2e6;
+  --bk-purple: #7a5af5;
+  --bk-purple-soft: #f0e9ff;
+  --bk-danger: #d9534f;
+  --bk-danger-soft: #fdecec;
+  --bk-on-brand: #ffffff; /* 品牌实心底上的文字 */
+  --bk-switch-track: #d2d2d7; /* 开关轨道底 */
+  --bk-scrollbar: #d2d2d7;
+  --bk-scrollbar-hover: #86868b;
+  --bk-toast: rgba(29, 29, 31, 0.92); /* 轻提示底 */
+  --bk-toast-text: #ffffff;
+}
+
+/*
+ * 暗色覆盖用 html.dark .backup-app（不写 :global）：
+ * Vue 编译 scoped 样式时 :global() 是「整条选择器替换」，写成 :global(html.dark) .backup-app
+ * 会被编译成裸 html.dark（后半段整段丢弃），暗色值就挂到了 <html> 上。
+ * 直接写 html.dark .backup-app 时，scoped 只把 data-v-xxx 挂到最后一个复合选择器上。
+ */
+html.dark .backup-app {
+  --bk-canvas: rgb(var(--layout-bg-color, 18 18 18)); /* = 系统 layout */
+  --bk-fill: #242424;
+  --bk-surface-2: #242424; /* 表头比卡片亮一档 */
+  --bk-surface-3: #212121;
+  --bk-line: rgba(255, 255, 255, 0.1);
+  --bk-line-2: rgba(255, 255, 255, 0.18);
+  --bk-line-3: rgba(255, 255, 255, 0.08);
+  --bk-text-1: #e0e0e0; /* = 系统 base-text */
+  --bk-text-2: #a3a3a3;
+  --bk-text-3: #8a8a8a;
+  --bk-text-4: #6b6b6b;
+  --bk-text-5: #555555;
+  --bk-brand: #5b93ff;
+  --bk-brand-strong: #7aabff;
+  --bk-brand-2: #7aabff;
+  --bk-brand-soft: rgba(91, 147, 255, 0.14);
+  --bk-brand-line: rgba(91, 147, 255, 0.35);
+  --bk-brand-ring: rgba(91, 147, 255, 0.22);
+  --bk-success: #4ec97f;
+  --bk-success-soft: rgba(78, 201, 127, 0.14);
+  --bk-warning: #ffa94d;
+  --bk-warning-soft: rgba(255, 169, 77, 0.14);
+  --bk-purple: #a78bfa;
+  --bk-purple-soft: rgba(167, 139, 250, 0.14);
+  --bk-danger: #ff7079;
+  --bk-danger-soft: rgba(255, 112, 121, 0.14);
+  --bk-on-brand: #ffffff;
+  --bk-switch-track: #3a3a3c;
+  --bk-scrollbar: rgba(255, 255, 255, 0.16);
+  --bk-scrollbar-hover: rgba(255, 255, 255, 0.28);
+  --bk-toast: rgba(20, 20, 20, 0.92);
+  --bk-toast-text: #ffffff;
+}
+
 .backup-app {
   width: 100vw;
   height: 100vh;
   display: flex;
-  background: #f5f5f7;
+  background: var(--bk-canvas);
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   overflow: hidden;
 }
@@ -472,7 +596,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: #f5f5f7;
+  background: var(--bk-canvas);
 }
 
 /* 顶部标题栏 */
@@ -484,16 +608,16 @@ onBeforeUnmount(() => {
   gap: 12px;
   flex-shrink: 0;
   background: rgb(var(--container-bg-color));
-  border-bottom: 1px solid #e5e5ea;
+  border-bottom: 1px solid var(--bk-line);
 }
 .header-title {
   font-size: 18px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--bk-text-1);
 }
 .header-sub {
   font-size: 13px;
-  color: #86868b;
+  color: var(--bk-text-3);
 }
 
 /* 主体 */
@@ -519,7 +643,7 @@ onBeforeUnmount(() => {
   gap: 14px;
   padding: 20px;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #e5e5ea;
+  border: 1px solid var(--bk-line);
   border-radius: 12px;
 }
 .stat-icon {
@@ -532,20 +656,20 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 .stat-icon.blue {
-  background: #e8f0ff;
-  color: #2f6fe4;
+  background: var(--bk-brand-soft);
+  color: var(--bk-brand);
 }
 .stat-icon.green {
-  background: #e6f7ed;
-  color: #21a85d;
+  background: var(--bk-success-soft);
+  color: var(--bk-success);
 }
 .stat-icon.orange {
-  background: #fff2e6;
-  color: #e67f1e;
+  background: var(--bk-warning-soft);
+  color: var(--bk-warning);
 }
 .stat-icon.purple {
-  background: #f0e9ff;
-  color: #7a5af5;
+  background: var(--bk-purple-soft);
+  color: var(--bk-purple);
 }
 .stat-meta {
   min-width: 0;
@@ -553,13 +677,13 @@ onBeforeUnmount(() => {
 .stat-label {
   margin: 0 0 4px;
   font-size: 12px;
-  color: #86868b;
+  color: var(--bk-text-3);
 }
 .stat-value {
   margin: 0;
   font-size: 18px;
   font-weight: 700;
-  color: #1d1d1f;
+  color: var(--bk-text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -568,7 +692,7 @@ onBeforeUnmount(() => {
 /* 面板 */
 .panel {
   background: rgb(var(--container-bg-color));
-  border: 1px solid #e5e5ea;
+  border: 1px solid var(--bk-line);
   border-radius: 12px;
   padding: 22px 24px;
 }
@@ -576,12 +700,12 @@ onBeforeUnmount(() => {
   margin: 0 0 4px;
   font-size: 16px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--bk-text-1);
 }
 .panel-title p {
   margin: 0 0 18px;
   font-size: 13px;
-  color: #86868b;
+  color: var(--bk-text-3);
 }
 
 /* 手动备份 */
@@ -594,10 +718,10 @@ onBeforeUnmount(() => {
 .native-input {
   height: 38px;
   padding: 0 12px;
-  border: 1px solid #d2d2d7;
+  border: 1px solid var(--bk-line-2);
   border-radius: 8px;
   font-size: 14px;
-  color: #1d1d1f;
+  color: var(--bk-text-1);
   background: rgb(var(--container-bg-color));
   outline: none;
   transition: border-color 0.2s;
@@ -617,13 +741,13 @@ onBeforeUnmount(() => {
 }
 .native-select:focus,
 .native-input:focus {
-  border-color: #2f6fe4;
-  box-shadow: 0 0 0 3px rgba(47, 111, 228, 0.1);
+  border-color: var(--bk-brand);
+  box-shadow: 0 0 0 3px var(--bk-brand-ring);
 }
 .native-select:disabled,
 .native-input:disabled {
-  background-color: #f5f5f7;
-  color: #a9a9b0;
+  background-color: var(--bk-canvas);
+  color: var(--bk-text-4);
   cursor: not-allowed;
 }
 
@@ -632,8 +756,8 @@ onBeforeUnmount(() => {
   padding: 0 20px;
   border: none;
   border-radius: 8px;
-  background: #2f6fe4;
-  color: #ffffff;
+  background: var(--bk-brand);
+  color: var(--bk-on-brand);
   font-size: 14px;
   font-weight: 500;
   display: inline-flex;
@@ -649,10 +773,10 @@ onBeforeUnmount(() => {
     box-shadow 0.2s;
 }
 .btn-primary:hover {
-  background: #2558c4;
+  background: var(--bk-brand-strong);
 }
 .btn-primary:disabled {
-  background: #a8c0f0;
+  background: var(--bk-brand-line);
   cursor: not-allowed;
 }
 
@@ -666,18 +790,18 @@ onBeforeUnmount(() => {
   flex: 1;
   height: 8px;
   border-radius: 4px;
-  background: #eef0f4;
+  background: var(--bk-fill);
   overflow: hidden;
 }
 .progress-fill {
   height: 100%;
   border-radius: 4px;
-  background: linear-gradient(90deg, #2f6fe4, #5b8def);
+  background: linear-gradient(90deg, var(--bk-brand), var(--bk-brand-2));
   transition: width 0.12s linear;
 }
 .progress-text {
   font-size: 13px;
-  color: #2f6fe4;
+  color: var(--bk-brand);
   min-width: 40px;
   text-align: right;
 }
@@ -688,7 +812,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   margin: 14px 0 0;
   font-size: 12px;
-  color: #86868b;
+  color: var(--bk-text-3);
 }
 
 /* 定时备份设置表单 */
@@ -704,30 +828,30 @@ onBeforeUnmount(() => {
 }
 .form-item.disabled .form-label,
 .form-item.disabled .form-tip {
-  color: #a9a9b0;
+  color: var(--bk-text-4);
 }
 .form-label {
   font-size: 13px;
-  color: #1d1d1f;
+  color: var(--bk-text-1);
   font-weight: 500;
 }
 .form-tip {
   font-size: 12px;
-  color: #21a85d;
+  color: var(--bk-success);
 }
 .switch {
   width: 46px;
   height: 26px;
   border-radius: 13px;
   border: none;
-  background: #d2d2d7;
+  background: var(--bk-switch-track);
   position: relative;
   cursor: pointer;
   transition: background 0.2s;
   padding: 0;
 }
 .switch.on {
-  background: #2f6fe4;
+  background: var(--bk-brand);
 }
 .switch-dot {
   position: absolute;
@@ -752,7 +876,7 @@ onBeforeUnmount(() => {
 }
 .save-tip {
   font-size: 12px;
-  color: #21a85d;
+  color: var(--bk-success);
 }
 
 /* 备份记录表格 */
@@ -769,24 +893,24 @@ onBeforeUnmount(() => {
   text-align: left;
   font-size: 13px;
   font-weight: 500;
-  color: #86868b;
-  background: #fafafc;
-  border-bottom: 1px solid #e5e5ea;
+  color: var(--bk-text-3);
+  background: var(--bk-surface-2);
+  border-bottom: 1px solid var(--bk-line);
 }
 .backup-table td {
   padding: 12px 14px;
-  color: #1d1d1f;
-  border-bottom: 1px solid #f0f0f5;
+  color: var(--bk-text-1);
+  border-bottom: 1px solid var(--bk-line-3);
   vertical-align: middle;
 }
 .backup-table tr:hover td {
-  background: #fafaff;
+  background: var(--bk-surface-3);
 }
 .cell-name {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #2f6fe4;
+  color: var(--bk-brand);
   white-space: nowrap;
 }
 .tag {
@@ -796,16 +920,16 @@ onBeforeUnmount(() => {
   font-size: 12px;
 }
 .tag.full {
-  background: #eef0f4;
-  color: #4b5870;
+  background: var(--bk-fill);
+  color: var(--bk-text-2);
 }
 .tag.success {
-  background: #e6f7ed;
-  color: #21a85d;
+  background: var(--bk-success-soft);
+  color: var(--bk-success);
 }
 .tag.warn {
-  background: #fff2e6;
-  color: #e67f1e;
+  background: var(--bk-warning-soft);
+  color: var(--bk-warning);
 }
 .cell-ops {
   white-space: nowrap;
@@ -817,21 +941,21 @@ onBeforeUnmount(() => {
   margin-right: 4px;
   border-radius: 6px;
   font-size: 13px;
-  color: #2f6fe4;
+  color: var(--bk-brand);
   cursor: pointer;
   transition: background 0.15s;
 }
 .op-btn:hover {
-  background: #e8f0ff;
+  background: var(--bk-brand-soft);
 }
 .op-btn.danger {
-  color: #d9534f;
+  color: var(--bk-danger);
 }
 .op-btn.danger:hover {
-  background: #fdecec;
+  background: var(--bk-danger-soft);
 }
 .op-disabled {
-  color: #c5c5cc;
+  color: var(--bk-text-5);
 }
 
 /* 轻提示 */
@@ -843,8 +967,8 @@ onBeforeUnmount(() => {
   z-index: 1000;
   padding: 10px 22px;
   border-radius: 10px;
-  background: rgba(29, 29, 31, 0.92);
-  color: #ffffff;
+  background: var(--bk-toast);
+  color: var(--bk-toast-text);
   font-size: 14px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
@@ -872,10 +996,10 @@ onBeforeUnmount(() => {
   background: transparent;
 }
 .backup-body::-webkit-scrollbar-thumb {
-  background: #d2d2d7;
+  background: var(--bk-scrollbar);
   border-radius: 4px;
 }
 .backup-body::-webkit-scrollbar-thumb:hover {
-  background: #86868b;
+  background: var(--bk-scrollbar-hover);
 }
 </style>

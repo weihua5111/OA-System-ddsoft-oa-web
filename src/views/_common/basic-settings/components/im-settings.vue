@@ -265,9 +265,9 @@ onMounted(() => {
   padding-bottom: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #0e42d2; /* 主题色 */
+  color: var(--bs-brand-deep);
   /* 标题底部分隔线（主题色），区分不同设置区块 */
-  border-bottom: 1px solid #0e42d2;
+  border-bottom: 1px solid var(--bs-brand-deep);
 }
 /* 相邻分组标题之间留出上间距 */
 .group-title:not(:first-child) {
@@ -290,7 +290,7 @@ onMounted(() => {
   display: flex;
   justify-content: flex-end;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--bs-line-3);
   margin-top: 16px;
 }
 
@@ -311,12 +311,12 @@ onMounted(() => {
   border-radius: 4px;
   font-family: monospace;
   font-size: 13px;
-  color: #333;
+  color: var(--bs-text-6);
   min-width: 120px;
   text-align: center;
 }
 .shortcut-desc {
   font-size: 14px;
-  color: #666;
+  color: var(--bs-text-2);
 }
 </style>

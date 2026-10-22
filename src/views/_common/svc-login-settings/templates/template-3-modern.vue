@@ -12,8 +12,11 @@ import { computed } from 'vue';
 import PwdLogin from '@/views/_builtin/login/modules/pwd-login.vue';
 import type { LoginTemplateConfig } from '../types';
 import { getDefaultConfig } from '../composables/useLoginSettings';
-// render-utils 是纯函数模块，setup 与普通 script 块编译后共享同一模块作用域，这里只需引一次
-import { esc, joinFooterLinks, nl2br, techSupportHtml } from './render-utils';
+// render-utils 是纯函数模块，setup 与普通 script 块编译后共享同一模块作用域，这里只需引一次。
+// 20261022-chenweihua：hexToRgba / lightenColor 原来定义在 setup 块里，但普通 script 块的
+// renderStaticHtml 要用它们 —— setup 块里的顶层函数是 setup() 的局部变量，模块级代码取不到，
+// 一调就抛 ReferenceError。纯函数必须放在模块级（render-utils）再 import。
+import { esc, hexToRgba, joinFooterLinks, lightenColor, nl2br, techSupportHtml } from './render-utils';
 
 const props = defineProps<{ config?: LoginTemplateConfig }>();
 
@@ -25,41 +28,6 @@ const rootStyle = computed(
       '--primary': config.primaryColor || '#0e42d2'
     }) as Record<string, string>
 );
-
-/** 主题色转半透明 rgba：品牌区背景叠在背景图上，需要按透明度混色 */
-function hexToRgba(hex: string, alpha: number): string {
-  const h = hex.replace('#', '');
-  const full =
-    h.length === 3
-      ? h
-          .split('')
-          .map(c => c + c)
-          .join('')
-      : h;
-  const r = Number.parseInt(full.substring(0, 2), 16);
-  const g = Number.parseInt(full.substring(2, 4), 16);
-  const b = Number.parseInt(full.substring(4, 6), 16);
-  return `rgba(${r},${g},${b},${alpha})`;
-}
-
-/** 主题色提亮：与背景图混色时避免整块过暗 */
-function lightenColor(hex: string): string {
-  const h = hex.replace('#', '');
-  const full =
-    h.length === 3
-      ? h
-          .split('')
-          .map(c => c + c)
-          .join('')
-      : h;
-  let r = Number.parseInt(full.substring(0, 2), 16);
-  let g = Number.parseInt(full.substring(2, 4), 16);
-  let b = Number.parseInt(full.substring(4, 6), 16);
-  r = Math.min(255, Math.round(r + (255 - r) * 0.5));
-  g = Math.min(255, Math.round(g + (255 - g) * 0.5));
-  b = Math.min(255, Math.round(b + (255 - b) * 0.5));
-  return `#${[r, g, b].map(x => x.toString(16).padStart(2, '0')).join('')}`;
-}
 </script>
 
 <script lang="ts">
@@ -176,13 +144,13 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   .input-group { margin-bottom:18px; }
   .input-label { display:block; font-size:13px; font-weight:500; color:#374151; margin-bottom:6px; }
   .input { width:100%; height:44px; padding:0 14px; border:1px solid #e5e7eb; border-radius:10px; font-size:14px; background:rgba(255,255,255,0.8); outline:none; box-sizing:border-box; transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s; }
-  .input:focus { border-color:var(--primary); box-shadow:0 0 0 4px ${sHexToRgba(primary, 0.1)}; background:rgb(var(--container-bg-color)); }
+  .input:focus { border-color:var(--primary); box-shadow:0 0 0 4px ${hexToRgba(primary, 0.1)}; background:rgb(var(--container-bg-color)); }
   .form-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; font-size:13px; }
   .remember { display:flex; align-items:center; gap:6px; color:#6b7280; cursor:pointer; }
   .checkbox { width:16px; height:16px; accent-color:var(--primary); cursor:pointer; }
   .forget-link { color:var(--primary); text-decoration:none; font-size:13px; }
-  .submit-btn { width:100%; height:46px; background:linear-gradient(135deg,var(--primary),var(--primary-light)); color:#fff; border:none; border-radius:10px; font-size:15px; font-weight:600; cursor:pointer; letter-spacing:2px; transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s; box-shadow:0 4px 14px ${sHexToRgba(primary, 0.3)}; }
-  .submit-btn:hover { transform:translateY(-1px); filter:brightness(0.9); box-shadow:0 6px 20px ${sHexToRgba(primary, 0.4)}; }
+  .submit-btn { width:100%; height:46px; background:linear-gradient(135deg,var(--primary),var(--primary-light)); color:#fff; border:none; border-radius:10px; font-size:15px; font-weight:600; cursor:pointer; letter-spacing:2px; transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s; box-shadow:0 4px 14px ${hexToRgba(primary, 0.3)}; }
+  .submit-btn:hover { transform:translateY(-1px); filter:brightness(0.9); box-shadow:0 6px 20px ${hexToRgba(primary, 0.4)}; }
   .register-row { text-align:center; margin-top:18px; font-size:13px; color:#6b7280; }
   .register-link { color:var(--primary); text-decoration:none; margin-left:4px; font-weight:500; }
   .third-party { margin-top:28px; }
@@ -191,7 +159,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   .divider::before { left:0; } .divider::after { right:0; }
   .third-icons { display:flex; justify-content:center; gap:18px; }
   .third-icon { width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#6b7280; background:rgba(255,255,255,0.8); border:1px solid #e5e7eb; text-decoration:none; transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s; }
-  .third-icon:hover { color:var(--primary); border-color:var(--primary); transform:translateY(-2px); box-shadow:0 4px 12px ${sHexToRgba(primary, 0.2)}; }
+  .third-icon:hover { color:var(--primary); border-color:var(--primary); transform:translateY(-2px); box-shadow:0 4px 12px ${hexToRgba(primary, 0.2)}; }
   .footer { margin-top:28px; padding-top:18px; text-align:center; font-size:12px; color:#9ca3af; border-top:1px solid #f3f4f6; }
   .footer-link { color:var(--primary); margin-left:8px; text-decoration:none; }
   .footer-sep { margin:0 6px; opacity:0.5; }
