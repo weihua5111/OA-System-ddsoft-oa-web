@@ -11,11 +11,14 @@ import {
   NDescriptions,
   NDescriptionsItem,
   NDivider,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
   NForm,
   NFormItem,
+  NGrid,
+  NGi,
   NInput,
   NInputNumber,
   NModal,
@@ -26,6 +29,7 @@ import {
   NTabPane,
   NTabs,
   NTag,
+  NText,
   useMessage
 } from 'naive-ui';
 import {
@@ -36,6 +40,7 @@ import {
   fetchViewTree,
   submitAcceptance,
   updateCheckItem,
+  updateTask,
   updateTaskProgress,
   updateTaskStatus
 } from '@/service/api/collab-task';
@@ -63,6 +68,8 @@ const newProgress = ref(0);
 const newStatus = ref('');
 const newAssignee = ref<string>('');
 const reason = ref('');
+// 20261022-chenweihua: 详情内可编辑的实际投入字段（更新时间只读展示，由后端自动维护）
+const actualForm = ref<{ actualStart?: string; actualEnd?: string; actualHours?: number }>({});
 const showAccept = ref(false);
 const acceptForm = ref({
   method: 'SINGLE' as AcceptMethod,
@@ -79,6 +86,11 @@ async function load() {
   newProgress.value = res.data.progress;
   newStatus.value = res.data.status;
   newAssignee.value = res.data.assigneeId || '';
+  actualForm.value = {
+    actualStart: res.data.actualStart,
+    actualEnd: res.data.actualEnd,
+    actualHours: res.data.actualHours
+  };
   items.value = (await fetchCheckItems(props.taskId)).data;
   logs.value = (await fetchTaskLogs(props.taskId)).data;
   const tree = (await fetchViewTree()).data;
@@ -115,6 +127,18 @@ async function saveAssignee() {
   }
   await assignTask(props.taskId, newAssignee.value, reason.value || undefined);
   message.success('已转派');
+  emit('changed');
+  load();
+}
+
+/** 20261022-chenweihua：保存详情内可编辑的实际投入字段（仅传变更项，避免覆盖无关字段） */
+async function saveActual() {
+  await updateTask(props.taskId, {
+    actualStart: actualForm.value.actualStart,
+    actualEnd: actualForm.value.actualEnd,
+    actualHours: actualForm.value.actualHours
+  });
+  message.success('实际信息已更新');
   emit('changed');
   load();
 }
@@ -203,6 +227,46 @@ async function submitAccept() {
               <NTag type="error" :bordered="false">{{ task.blockReason }}</NTag>
             </NDescriptionsItem>
           </NDescriptions>
+
+          <!-- 20261022-chenweihua：实际投入信息可输入（task:update 权限）；更新时间只读，由后端自动维护 -->
+          <template v-if="task && can('task:update')">
+            <NDivider style="margin: 12px 0 8px">实际投入</NDivider>
+            <NGrid :cols="3" :x-gap="16" responsive="screen">
+              <NGi>
+                <NFormItem label="实际开始" label-placement="top">
+                  <NDatePicker
+                    v-model:value="actualForm.actualStart"
+                    value-format="yyyy-MM-dd"
+                    type="date"
+                    clearable
+                    style="width: 100%"
+                  />
+                </NFormItem>
+              </NGi>
+              <NGi>
+                <NFormItem label="实际结束" label-placement="top">
+                  <NDatePicker
+                    v-model:value="actualForm.actualEnd"
+                    value-format="yyyy-MM-dd"
+                    type="date"
+                    clearable
+                    style="width: 100%"
+                  />
+                </NFormItem>
+              </NGi>
+              <NGi>
+                <NFormItem label="实际工时(h)" label-placement="top">
+                  <NInputNumber v-model:value="actualForm.actualHours" :min="0" style="width: 100%" />
+                </NFormItem>
+              </NGi>
+            </NGrid>
+            <NSpace justify="end">
+              <NButton size="small" type="primary" @click="saveActual">保存实际信息</NButton>
+            </NSpace>
+          </template>
+          <NText v-if="task" depth="3" style="display: block; margin-top: 8px; font-size: 12px">
+            更新时间：{{ task.updateTime || '-' }}
+          </NText>
         </NTabPane>
 
         <!-- 检查事项 -->

@@ -230,6 +230,18 @@ export const ROLE_PERM: Record<Role, RolePerm> = {
   }
 };
 
+/**
+ * 任务附件（collab_task_attachment 独立表，/oa/task/attachment）20261022-chenweihua
+ * id 仅持久化后有；新建上传时由后端 upload 接口回填。
+ */
+export interface TaskAttachment {
+  id?: string;
+  fileName: string;
+  fileUrl: string;
+  fileSize?: number;
+  fileType?: string;
+}
+
 /** 任务（字段与 §5 模型一致） */
 export interface Task {
   id: string;
@@ -253,6 +265,14 @@ export interface Task {
   participantIds: string[];
   /** 抄送人 */
   ccIds: string[];
+  /** 监控人（本次仅预留字段，权限/选人 UI 以后定义）20261022-chenweihua */
+  monitorIds?: string[];
+  /** 相关 OKR 目标 ID（多选）20261022-chenweihua */
+  goalIds?: string[];
+  /** 相关项目 ID（多选，区别于 projectId 主归属）20261022-chenweihua */
+  projectIds?: string[];
+  /** 任务附件（独立表 collab_task_attachment）20261022-chenweihua */
+  attachments?: TaskAttachment[];
   projectId?: string;
   projectName?: string;
   deptId?: string;

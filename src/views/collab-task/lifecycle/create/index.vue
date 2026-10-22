@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /**
  * 任务新建（§6.2.1）
- * 手动创建（表单抽屉）/ 模板创建（预置模板一键复用）/ 快捷创建（标题+负责人回车即建）/ 批量导入（CSV 字段映射）
+ * 20261022-chenweihua: 移除快捷创建与 CSV 批量导入；新建入口改为表格右上角「新建任务」+ 常用搜索，
+ * 表单改用弹框（TaskFormDrawer 内部已切 NModal），保留模板预填能力。
  */
 import { computed, h, ref } from 'vue';
-import { NButton, NCard, NDataTable, NGi, NGrid, NInput, NSelect, NSpace, NTag, NText, useMessage } from 'naive-ui';
-import { createTask, fetchTaskPage } from '@/service/api/collab-task';
+import { NButton, NCard, NDataTable, NGi, NGrid, NInput, NText, useMessage } from 'naive-ui';
+import { fetchTaskPage } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
-import type { Priority, Task } from '@/types/api/collab-task';
+import type { Task } from '@/types/api/collab-task';
 import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
-import UserSelect from '@/views/collab-task/components/UserSelect.vue';
 import TaskDetailDrawer from '@/views/collab-task/components/TaskDetailDrawer.vue';
 
 defineOptions({ name: 'CollabTaskLifecycleCreate' });
@@ -19,9 +19,8 @@ const message = useMessage();
 
 const showForm = ref(false);
 const templateFields = ref<Partial<import('@/types/api/collab-task').TaskInput> | null>(null);
-const quickTitle = ref('');
-const quickAssignee = ref<string>('');
-const importText = ref('');
+/** 常用搜索关键字（标题/编号），联动 fetchTaskPage 的 keyword */
+const keyword = ref('');
 const tasks = ref<Task[]>([]);
 const detailId = ref('');
 const showDetail = ref(false);
@@ -43,7 +42,7 @@ const templates = [
   { name: '文档编写任务', fields: { type: '文档', priority: 1 as const, acceptanceCriteria: ['文档评审通过'] } }
 ] as const;
 
-/** 模板创建：填充表单打开抽屉 */
+/** 模板创建：填充表单打开弹框 */
 function applyTemplate(t: (typeof templates)[number]) {
   templateFields.value = {
     type: t.fields.type,
@@ -54,39 +53,14 @@ function applyTemplate(t: (typeof templates)[number]) {
   message.info(`已应用模板「${t.name}」，请在表单中补充标题等信息`);
 }
 
-/** 快捷创建（标题+负责人） */
-async function quickCreate() {
-  if (!quickTitle.value.trim()) return message.warning('请输入任务标题');
-  await createTask({ title: quickTitle.value.trim(), assigneeId: quickAssignee.value || undefined, type: '需求' });
-  message.success('快捷任务已创建');
-  quickTitle.value = '';
-  store.bump();
-  load();
-}
-
-/** 批量导入：每行 CSV（标题,类型,负责人,截止,优先级） */
-async function batchImport() {
-  const lines = importText.value.trim().split('\n').filter(Boolean);
-  if (!lines.length) return message.warning('请粘贴任务数据');
-  for (const line of lines) {
-    const [title, type = '开发', assigneeId = '', planEnd = '', priority = '2'] = line.split(',').map(s => s.trim());
-    if (title)
-      await createTask({
-        title,
-        type,
-        assigneeId: assigneeId || undefined,
-        planEnd: planEnd || undefined,
-        priority: Number(priority) as Priority
-      });
-  }
-  message.success(`已导入 ${lines.length} 条任务`);
-  importText.value = '';
-  store.bump();
-  load();
+/** 打开空白新建弹框 */
+function openCreate() {
+  templateFields.value = null;
+  showForm.value = true;
 }
 
 async function load() {
-  tasks.value = (await fetchTaskPage({ pageSize: 10 })).data.list;
+  tasks.value = (await fetchTaskPage({ keyword: keyword.value || undefined, pageSize: 10 })).data.list;
 }
 load();
 
@@ -111,12 +85,11 @@ const open = (r: Task) => {
 
 <template>
   <div style="display: flex; flex-direction: column; gap: 12px">
-    <NGrid :cols="2" :x-gap="12" :y-gap="12">
-      <!-- 手动创建 / 模板 -->
+    <!-- 模板预填（保留，便于按类型快速建任务） -->
+    <NGrid :cols="1">
       <NGi>
-        <NCard title="手动 / 模板创建" size="small">
-          <NButton type="primary" @click="showForm = true">手动创建任务</NButton>
-          <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap">
+        <NCard title="模板创建" size="small">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
             <NButton v-for="t in templates" :key="t.name" size="small" secondary @click="applyTemplate(t)">
               {{ t.name }}
             </NButton>
@@ -126,44 +99,23 @@ const open = (r: Task) => {
           </NText>
         </NCard>
       </NGi>
-
-      <!-- 快捷创建 -->
-      <NGi>
-        <NCard title="快捷创建" size="small">
-          <NSpace>
-            <NInput
-              v-model:value="quickTitle"
-              placeholder="标题，回车即建"
-              style="width: 220px"
-              @keyup.enter="quickCreate"
-            />
-            <div style="width: 140px">
-              <UserSelect v-model:value="quickAssignee" size="small" placeholder="负责人(选填)" />
-            </div>
-            <NButton type="primary" secondary @click="quickCreate">创建</NButton>
-          </NSpace>
-        </NCard>
-      </NGi>
-
-      <!-- 批量导入 -->
-      <NGi :span="2">
-        <NCard title="批量导入（CSV）" size="small">
-          <NInput
-            v-model:value="importText"
-            type="textarea"
-            :rows="4"
-            placeholder="每行一条：标题,类型,负责人ID,截止日期,优先级(1-4)&#10;例如：登录模块开发,开发,u2,2026-09-01,3"
-          />
-          <NSpace style="margin-top: 8px" align="center">
-            <NButton type="primary" secondary @click="batchImport">开始导入</NButton>
-            <NTag size="small" :bordered="false">支持字段映射：列顺序固定为 标题/类型/负责人/截止/优先级</NTag>
-          </NSpace>
-        </NCard>
-      </NGi>
     </NGrid>
 
-    <!-- 最近创建 -->
-    <NCard title="最近创建的任务" size="small">
+    <!-- 任务管理：右上角「新建任务」+ 常用搜索 -->
+    <NCard title="任务管理" size="small">
+      <template #header-extra>
+        <div style="display: flex; align-items: center; gap: 8px">
+          <NInput
+            v-model:value="keyword"
+            placeholder="搜索任务标题/编号"
+            clearable
+            style="width: 220px"
+            @keyup.enter="load"
+            @clear="load"
+          />
+          <NButton type="primary" @click="openCreate">新建任务</NButton>
+        </div>
+      </template>
       <NDataTable :columns="columns" :data="tasks" :pagination="false" size="small" />
     </NCard>
 

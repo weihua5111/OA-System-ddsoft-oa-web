@@ -14,6 +14,7 @@ import interactionPlugin, { type EventDropArg } from '@fullcalendar/interaction'
 import type { CalendarOptions } from '@fullcalendar/core';
 import { fetchViewList, updateTask } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
+import { useAuthStore } from '@/store/modules/auth';
 import type { Task } from '@/types/api/collab-task';
 import { PRIORITY_COLOR } from '@/types/api/collab-task';
 
@@ -21,6 +22,7 @@ defineOptions({ name: 'CollabTaskViewsCalendar' });
 
 const router = useRouter();
 const store = useCollabTaskStore();
+const authStore = useAuthStore();
 const message = useMessage();
 const tasks = ref<Task[]>([]);
 
@@ -30,10 +32,25 @@ async function load() {
 onMounted(load);
 watch(() => store.version, load);
 
-/** FullCalendar 事件（按优先级着色） */
+/**
+ * 20261022-chenweihua：日历可见性——仅当当前用户为任务负责人/参与人/抄送人/监控人之一时可见，
+ * 监控人字段（monitorIds）后续由业务定义；userId 统一转字符串比对，规避类型差异。
+ */
+function isVisibleToMe(t: Task): boolean {
+  const me = String(authStore.userInfo?.user?.userId ?? '');
+  if (!me) return false;
+  return (
+    String(t.assigneeId) === me ||
+    (t.participantIds || []).map(String).includes(me) ||
+    (t.ccIds || []).map(String).includes(me) ||
+    (t.monitorIds || []).map(String).includes(me)
+  );
+}
+
+/** FullCalendar 事件（按优先级着色；仅取有计划区间且当前用户可见的任务） */
 const events = computed(() =>
   tasks.value
-    .filter(t => t.planStart || t.planEnd)
+    .filter(t => (t.planStart || t.planEnd) && isVisibleToMe(t))
     .map(t => ({
       id: t.id,
       title: t.title,

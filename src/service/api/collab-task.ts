@@ -11,6 +11,7 @@
  * - 如需临时强制走 Mock，将 USE_MOCK 置为 true 即可全局禁用真实请求。
  */
 import { request } from '@/service/request';
+import { getAuthorization } from '@/service/request/shared';
 import * as mock from '@/views/collab-task/mock/store';
 import type {
   Acceptance,
@@ -26,6 +27,7 @@ import type {
   RiskEvent,
   ShareLink,
   Task,
+  TaskAttachment,
   TaskComment,
   TaskInput,
   TaskLog,
@@ -109,6 +111,10 @@ function mapTask(vo: any, nameOf?: (id?: string) => string): Task {
     creatorName: name(creatorId),
     participantIds: (vo?.participantIds || []).map(String),
     ccIds: (vo?.ccIds || []).map(String),
+    // 20261022-chenweihua：多选关联字段（VO 已是 number[]，统一转 string[]）
+    monitorIds: (vo?.monitorIds || []).map(String),
+    goalIds: (vo?.goalIds || []).map(String),
+    projectIds: (vo?.projectIds || []).map(String),
     projectId: vo?.projectId != null ? String(vo.projectId) : undefined,
     deptId: vo?.deptId != null ? String(vo.deptId) : undefined,
     planStart: vo?.planStart,
@@ -245,6 +251,9 @@ export function createTask(input: TaskInput): Promise<ApiResult<Task>> {
     ownerId: input.assigneeId,
     participantIds: input.participantIds?.map(Number),
     ccIds: input.ccIds?.map(Number),
+    // 20261022-chenweihua：相关目标 / 相关项目（多选，后端存 CSV）
+    goalIds: input.goalIds?.map(Number),
+    projectIds: input.projectIds?.map(Number),
     projectId: input.projectId,
     planStart: input.planStart,
     planEnd: input.planEnd,
@@ -276,6 +285,12 @@ export function updateTask(id: string, patch: TaskInput, reason?: string): Promi
     planStart: patch.planStart,
     planEnd: patch.planEnd,
     estHours: patch.estHours,
+    // 20261022-chenweihua：详情可输入项 + 多选关联（空数组=清空，后端 joinLong([])=null）
+    actualStart: patch.actualStart,
+    actualEnd: patch.actualEnd,
+    actualHours: patch.actualHours,
+    goalIds: patch.goalIds ? patch.goalIds.map(Number) : undefined,
+    projectIds: patch.projectIds ? patch.projectIds.map(Number) : undefined,
     progress: patch.progress,
     deadlineChangeReason: reason
   };
@@ -556,6 +571,76 @@ export function removeCheckItem(id: string): Promise<ApiResult<boolean>> {
     request<void>({ url: `/oa/task/checklist/delete/${id}`, method: 'delete' }).then(() => true),
     () => mockResolve(mock.removeCheckItem(id), '已删除')
   );
+}
+
+/* ================= 附件（真实后端：/oa/task/attachment；20261022-chenweihua 新增） =================
+ * 后端附件表存 fileName + fileUrl；fileUrl 由统一文件接口 /flowengine/file/upload 上传后返回，
+ * 故上传走「两步法」：① XHR 上传物理文件拿 url；② POST 元数据落 collab_task_attachment。
+ * 附件为独立表能力，无对应 Mock，失败时返回空/乐观结果，不阻断页面。
+ */
+
+/** 物理文件上传：复用 AttachmentManager 同款 XHR 两步法之第一步，拿到可访问 url */
+function uploadPhysicalFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/flowengine/file/upload?module=workflow');
+    const auth = getAuthorization();
+    if (auth) xhr.setRequestHeader('Authorization', auth);
+    xhr.onload = () => {
+      if (xhr.status < 200 || xhr.status >= 300) {
+        reject(new Error(`HTTP ${xhr.status}`));
+        return;
+      }
+      try {
+        const resp = JSON.parse(xhr.responseText);
+        const payload = resp?.data || resp;
+        const url = payload?.url || payload?.relativePath || '';
+        if (!url) {
+          reject(new Error(resp?.msg || '上传成功但响应缺 url'));
+          return;
+        }
+        resolve(url);
+      } catch (e: any) {
+        reject(new Error(`解析响应失败: ${e.message}`));
+      }
+    };
+    xhr.onerror = () => reject(new Error('网络错误'));
+    xhr.send(formData);
+  });
+}
+
+/** 获取任务附件列表 */
+export async function fetchTaskAttachments(taskId: string): Promise<ApiResult<TaskAttachment[]>> {
+  try {
+    const list = await request<any>({ url: `/oa/task/attachment/list/${taskId}`, method: 'get' });
+    const data: TaskAttachment[] = (list || []).map((v: any) => ({
+      id: String(v.id),
+      fileName: v.fileName,
+      fileUrl: v.fileUrl
+    }));
+    return ok(data);
+  } catch {
+    return ok([]);
+  }
+}
+
+/** 上传任务附件：先上传物理文件拿 url，再落附件表 */
+export async function uploadTaskAttachment(taskId: string, file: File): Promise<ApiResult<TaskAttachment>> {
+  const fileUrl = await uploadPhysicalFile(file);
+  const id = await request<number>({
+    url: '/oa/task/attachment/upload',
+    method: 'post',
+    data: { taskId: Number(taskId), fileName: file.name, fileUrl }
+  });
+  return ok({ id: String(id), fileName: file.name, fileUrl, fileSize: file.size });
+}
+
+/** 删除任务附件 */
+export async function deleteTaskAttachment(taskId: string, id: string): Promise<ApiResult<boolean>> {
+  await request<void>({ url: `/oa/task/attachment/delete/${taskId}/${id}`, method: 'delete' });
+  return ok(true);
 }
 
 /* ================= 依赖（真实后端：/oa/task/predecessor|successor） ================= */
