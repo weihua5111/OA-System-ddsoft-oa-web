@@ -1489,13 +1489,63 @@ defineExpose({ show });
 </template>
 
 <style scoped lang="scss">
+/*
+ * 暗色主题令牌。
+ *
+ * 原先这个组件每一处底色都写死 #fff / #e9edf5 / #f3f5fb，切到暗色后整块弹窗仍是白底，
+ * 而「已选人员」的胶囊底是浅色 #f3f5fb、文字又继承自卡片的浅色（rgba(255,255,255,.82)），
+ * 等于浅底浅字、几乎看不见。这里只把「色值」抽成令牌，规则本身不改。
+ *
+ * 亮色取值必须与原字面量逐字一致，否则浅色主题会出现视觉回归。
+ * 暗色取值按项目既有分层：弹窗卡片本身就是 naive-ui 的暗色卡片底，
+ * 面板再暗一档做成内嵌区，描边改用半透明白。
+ *
+ * 暗色覆盖写 html.dark .user-main（不写 :global）：
+ * Vue 编译 scoped 样式时 :global() 是「整条选择器替换」——
+ * 写成 :global(html.dark) .user-main 会被编译成裸 html.dark（后半段整段丢弃），
+ * 令牌就挂到 <html> 上，优先级还低于 .user-main[data-v-xxx] 的浅色值 ⇒ 暗色下仍然白底。
+ * 直接写 html.dark .user-main 时，scoped 只把 data-v-xxx 挂到最后一个复合选择器上，
+ * 编译产物是 html.dark .user-main[data-v-xxx]，既能命中又保留组件隔离。
+ *
+ * .group-selected-list 也要带同一套令牌：分组编辑弹窗是另一个 NModal，
+ * 它的「已选人员」胶囊在 .user-main 之外，拿不到变量时 var(--us-chip) 属于无效声明，
+ * background-color 会整体回退成 transparent（连亮色主题的胶囊底都没了）。
+ */
 .user-main {
   min-height: 600px;
 }
 
+.user-main,
+.group-selected-list {
+  --us-panel: #fff; /* 三栏面板 / 顶部条 / 底部条底色 */
+  --us-panel-line: #e9edf5; /* 面板描边 */
+  --us-line-soft: #f0f0f0; /* 面板内分隔线 */
+  --us-text: #505050; /* 侧栏联系人姓名 */
+  --us-text-2: #a6a6a6; /* 侧栏联系人在职状态 */
+  --us-chip: #f3f5fb; /* 已选人员胶囊底 */
+  --us-chip-text: inherit; /* 胶囊文字：亮色沿用继承，暗色要显式给浅色 */
+  --us-chip-close-bg: #fff; /* 胶囊上关闭按钮的底 */
+  --us-chip-close-color: #b8bece; /* 关闭按钮的图标色 */
+  --us-tree-selected: rgba(226, 229, 238, 0.89); /* 组织树选中项底色 */
+}
+
+html.dark .user-main,
+html.dark .group-selected-list {
+  --us-panel: #242424;
+  --us-panel-line: rgba(255, 255, 255, 0.12);
+  --us-line-soft: rgba(255, 255, 255, 0.08);
+  --us-text: #e5e5ea;
+  --us-text-2: #a6a6a6;
+  --us-chip: rgba(255, 255, 255, 0.08);
+  --us-chip-text: #f5f5f7;
+  --us-chip-close-bg: #3a3a3c;
+  --us-chip-close-color: #a6a6a6;
+  --us-tree-selected: rgba(255, 255, 255, 0.12);
+}
+
 .user-header {
   padding: 0 15px;
-  background: #fff;
+  background: var(--us-panel);
   border-radius: 12px 12px 0 0;
   height: 53px;
   display: flex;
@@ -1546,10 +1596,10 @@ defineExpose({ show });
   overflow-y: auto;
   overflow-x: hidden;
   height: 627px;
-  background: #fff;
+  background: var(--us-panel);
   padding-top: 5px;
   border-radius: 12px;
-  border: 1px solid #e9edf5;
+  border: 1px solid var(--us-panel-line);
 }
 
 .contacts {
@@ -1586,13 +1636,13 @@ defineExpose({ show });
 .contacts-details label {
   font-size: 12px;
   display: inline-block;
-  color: #505050;
+  color: var(--us-text);
   margin-top: 4px;
 }
 
 .contacts-details span {
   font-size: 10px;
-  color: #a6a6a6;
+  color: var(--us-text-2);
   display: inline-block;
 }
 
@@ -1609,7 +1659,7 @@ defineExpose({ show });
 }
 
 :deep(.n-tree-node--selected .n-tree-node-content) {
-  background: rgba(226, 229, 238, 0.89) !important;
+  background: var(--us-tree-selected) !important;
 }
 
 .tree-count {
@@ -1652,9 +1702,9 @@ defineExpose({ show });
 }
 
 .select-middle {
-  border: 1px solid #e9edf5;
+  border: 1px solid var(--us-panel-line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--us-panel);
   padding: 8px 10px 10px;
   height: 627px;
   display: flex;
@@ -1718,12 +1768,12 @@ defineExpose({ show });
 }
 
 .selected-panel {
-  background: #fff;
+  background: var(--us-panel);
   border-radius: 12px;
   height: 627px;
   display: flex;
   flex-direction: column;
-  border: 1px solid #e9edf5;
+  border: 1px solid var(--us-panel-line);
   min-width: 0;
 }
 
@@ -1773,7 +1823,11 @@ defineExpose({ show });
   min-width: 0;
   border-radius: 20px;
   height: 40px;
-  background-color: #f3f5fb;
+  background-color: var(--us-chip);
+  /* 20261022-chenweihua-胶囊文字必须显式给色：
+     亮色下 inherit（沿用卡片文字色），
+     暗色下 inherit 会继承到卡片的浅色文字，叠在浅色胶囊底上等于看不见。 */
+  color: var(--us-chip-text);
   line-height: 40px;
   position: relative;
   text-align: center;
@@ -1805,7 +1859,7 @@ defineExpose({ show });
   top: -4px;
   right: -4px;
   cursor: pointer;
-  color: #b8bece;
+  color: var(--us-chip-close-color);
   line-height: 1;
   z-index: 2;
   display: inline-flex;
@@ -1814,7 +1868,7 @@ defineExpose({ show });
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background-color: #fff;
+  background-color: var(--us-chip-close-bg);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
   transition:
     color 0.15s,
@@ -1832,8 +1886,8 @@ defineExpose({ show });
   text-align: center;
   padding: 16px 10px;
   margin-top: auto;
-  border-top: 1px solid #f0f0f0;
-  background: #fff;
+  border-top: 1px solid var(--us-line-soft);
+  background: var(--us-panel);
   flex: 0 0 auto;
   display: flex;
   justify-content: center;
