@@ -17,7 +17,9 @@
  *  3. 业务类型「全部」与具体项互斥（见 onBizChange）；清空后回到「全部」；
  *  4. 选择框的 hover / focus 只改边框与文字色，一律不给底色 —— 原因见 CalendarToolbar.vue 里
  *     .calendar-sidebar-toggle 的注释：元素因状态切换而移位时，指针静止不重算 :hover，底色会残留；
- *  5. 已选人员/部门最多渲染 1 个标签 + 「+N」计数，保证工具栏高度与宽度恒定不跳动。
+ *  5. 已选人员/部门、业务数据一律单行：超出 MAX_VISIBLE_TAGS 的折叠成「+N」。
+ *     单行是硬要求 —— 工具栏是定高行，任何一项换行都会把整行顶高、日期区跟着抖；
+ *     宽度则允许随已选内容在 min/max 之间伸缩（见样式区注释）。
  */
 import { computed, ref } from 'vue';
 import { NInput, NSelect, NTag } from 'naive-ui';
@@ -68,8 +70,13 @@ const BIZ_OPTIONS = [
   { label: '其他', value: 'other' }
 ];
 
-/** 选择框里最多展示的标签数（其余折叠成 +N） */
-const MAX_VISIBLE_TAGS = 1;
+/**
+ * 人员/部门选择框里最多展示的标签数（其余折叠成 +N）。
+ *
+ * 3 是按 .csb-picker 的 max-width 反推的：单个小标签约 88px（姓名 + 关闭按钮 + 内边距），
+ * 3 个加间距、「+N」、下拉箭头、左右内边距 ≈ 340px，正好等于上限，再多就只涨计数不涨宽度。
+ */
+const MAX_VISIBLE_TAGS = 3;
 
 /** 关键词 */
 const keyword = ref('');
@@ -267,9 +274,9 @@ function onBizChange(value: unknown) {
 
 <style scoped lang="scss">
 /*
- * 布局：横向一行，靠工具栏右端。
- * 窄屏时优先压缩搜索框（csb-keyword）和选择框（csb-picker），
- * 下拉框宽度固定，避免出现整行换行 / 溢出。
+ * 布局：横向一行，靠工具栏右端，恒为单行（各控件都有 min-width 兜底，
+ * 窄屏时压缩可伸缩的搜索框 / 选择框 / 业务数据下拉，绝不整行换行或溢出）。
+ * 维度下拉（csb-scope）选项文案定长，保持固定宽；业务数据与选择框按内容取宽。
  */
 .calendar-search-bar {
   display: flex;
@@ -290,9 +297,28 @@ function onBizChange(value: unknown) {
   width: 104px;
 }
 
+/*
+ * 业务数据：宽度随已选内容在 148 ~ 268px 之间伸缩。
+ *
+ * naive 的 .n-select / .n-base-selection 都是 width: 100%，靠外层给定的固定宽度活着；
+ * 这里改成 fit-content 让它们按内容取宽（scoped 属性选择器的优先级高于 .n-select，能覆盖）。
+ * 上限 268px 是刻意的：再宽就要挤压左边标题区了。
+ */
 .csb-biz {
-  flex-shrink: 0;
-  width: 132px;
+  flex: 0 1 auto;
+  min-width: 148px;
+  max-width: 268px;
+  width: fit-content;
+}
+
+/*
+ * 关键：naive 多选那行标签（.n-base-selection-tags）默认 flex-wrap: wrap，
+ * 宽度不够时会换行、把选择框从 34px 顶成两行高，整条工具栏跟着变高。
+ * 这里锁成单行 —— 配合 max-tag-count（只渲染 1 个标签 + 「+N」）本来就装得下，
+ * 兜底是为了极端窄屏下也绝不换行。
+ */
+.csb-biz :deep(.n-base-selection-tags) {
+  flex-wrap: nowrap;
 }
 
 .csb-icon {
@@ -304,8 +330,9 @@ function onBizChange(value: unknown) {
   display: flex;
   flex-shrink: 1;
   align-items: center;
-  min-width: 96px;
-  max-width: 200px;
+  gap: 4px;
+  min-width: 180px;
+  max-width: 340px;
   height: 34px;
   padding: 0 8px;
   overflow: hidden;
@@ -333,9 +360,14 @@ function onBizChange(value: unknown) {
   color: #cbccd2;
 }
 
-/* 标签文字超长省略，配合 max-width 保证框宽不撑爆工具栏 */
+/*
+ * 已选标签的文字宽度：56px ≈ 3～4 个汉字（中文姓名绝大多数装得下），再长省略。
+ * 和 MAX_VISIBLE_TAGS 成对算过：单个小标签约 88px（姓名 + 关闭按钮 + 内边距），
+ * 3 个 + 2 个间距 + 「+N」+ 下拉箭头 + 左右内边距 ≈ 334px，不超过 .csb-picker 的 340px 上限，
+ * 所以「3 个标签」和「框宽上限」不会互相打架（多出来的只进计数，不再撑宽，也不会挤掉箭头）。
+ */
 .csb-picker :deep(.n-tag__content) {
-  max-width: 80px;
+  max-width: 56px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
