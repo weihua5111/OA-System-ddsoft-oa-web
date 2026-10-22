@@ -365,10 +365,21 @@ onUnmounted(() => {
   --wecom-radius: var(--app-radius, 8px);
   --wecom-radius-sm: 6px;
   --wecom-elevation-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 16px rgba(15, 23, 42, 0.06);
+  /*
+   * 20261022-画布底色：整屏「浅灰画布 + 白卡片」是这套 IM 外壳最关键的一层关系。
+   * 改之前侧栏卡片、Tab 栏、内容区用的全是同一个 rgb(var(--container-bg-color))（纯白），
+   * 整屏所有层级糊成一片，只剩一条极淡描边能区分 —— 这正是「像原型不像成品」的主因：
+   * 卡片没有底色差异，就没有「浮在桌面上」的体积感。
+   * 画布取比卡片深一档的中性灰（大厂 IM 的标准做法：#f1f3f7 / 暗色 #151517）。
+   * 注意：用户设置了「系统自定义背景」时，global.css 的 html.has-custom-bg .page-root 规则
+   * 会用 !important 把这里的底色盖成透明，系统背景照常透出，不需要额外处理。
+   */
+  --wecom-canvas: #f1f3f7;
   width: 100%;
   height: 100vh;
   display: flex;
   overflow: hidden;
+  background: var(--wecom-canvas);
   /*
    * 20261022-字体栈：Windows 上 'Segoe UI' 会先于 system-ui 命中，拿到的是旧版静态字体；
    * 把 system-ui 提到前面才能吃到 Win11 的 Segoe UI Variable（字重可变、中西文更协调）。
@@ -383,16 +394,39 @@ onUnmounted(() => {
   flex: none !important;
 }
 
-/* ─── 内容主区域 ─── */
+/* 暗色主题：画布要比卡片（44,44,46）再深一档，否则白卡片与画布拉不开层次 */
+html.dark .wecom-app {
+  --wecom-canvas: #151517;
+}
+
+/* ─── 内容主区域：白卡片 ─── */
 .wecom-main {
   flex: 1;
-  height: 100vh;
+  /* 20261022：高度由 100vh 改为「视口 - 上下各 12px 画布留白」，
+     与左侧导航卡的上下留白对齐，两张卡片才在同一基线上。 */
+  height: calc(100vh - 24px);
+  /* 20261022：右侧 / 上下各 12px 画布留白；左侧的 12px 间隙由侧栏卡片的 margin-right 提供，
+     两张卡片之间因此有 12px 的「桌面」分隔，而不是两块白板直接贴在一起。 */
+  margin: 12px 12px 12px 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: 12px;
+  /* 20261022：内缩去掉 —— 这张卡片本身就是内容的容器，
+     内部六个模块（消息 / 智能体 / 通讯录 / 应用 / 服务 / 我的）共用这一层白底与圆角，
+     不再各自去刷底色；overflow:hidden 负责把模块内容裁进圆角里。 */
+  padding: 0;
   min-width: 0;
   min-height: 0;
+  background: rgb(var(--container-bg-color));
+  border-radius: var(--wecom-radius);
+  box-shadow: var(--wecom-elevation-card);
+}
+
+/* 暗色主题下投影几乎不可见，改用一圈内描边把卡片边界交代清楚 */
+html.dark .wecom-main {
+  box-shadow:
+    inset 0 0 0 1px var(--line-color),
+    0 6px 16px rgba(0, 0, 0, 0.35);
 }
 
 /* ═══ 消息子 Tab 栏：naive-ui NTabs（type="line"）═══ */

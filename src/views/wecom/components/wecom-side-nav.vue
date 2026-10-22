@@ -258,12 +258,14 @@ function handleNavClick(key: string) {
   width: 60px;
   min-width: 60px;
   /* 20261019-chenweihua-卡片化改造：上、左、下各留 12px 间距（与右侧 .wecom-main 的 padding 对齐），
-     高度同步减去上下间距，避免 100vh 加外边距后溢出父容器 .wecom-app。 */
+     高度同步减去上下间距，避免 100vh 加外边距后溢出父容器 .wecom-app。
+     20261022-改为四周各 12px：右侧也要留出与内容卡片之间的 12px「桌面」间隙，
+     否则左卡与右卡直接贴在一起，浅灰画布的层次感就建立不起来。 */
   height: calc(100vh - 24px);
-  margin: 12px 0 12px 12px;
+  margin: 12px;
   background-color: rgb(var(--container-bg-color));
   /* 圆角跟随全局主题变量 --app-radius，与页面其它卡片保持一致 */
-  border-radius: var(--app-radius, 12px);
+  border-radius: var(--app-radius, 8px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -272,8 +274,21 @@ function handleNavClick(key: string) {
   user-select: none;
   position: relative;
   z-index: 10;
-  /* 卡片化后改为四周柔和投影，取代原先只向右投射的侧边栏阴影 */
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  /*
+   * 20261022-阴影层级收敛为「卡片 1 级」：单层 12px 的大模糊阴影偏重，
+   * 改成「近距 2px 接触影 + 远距 16px 环境影」的双层结构，
+   * 这是大厂卡片的标准写法 —— 影子分层后卡片才有「浮起但贴地」的体积感。
+   */
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 6px 16px rgba(15, 23, 42, 0.06);
+}
+
+/* 暗色主题：投影不可见，用内描边交代卡片边界（与右侧内容卡片同一套处理） */
+html.dark .wecom-side-nav {
+  box-shadow:
+    inset 0 0 0 1px var(--line-color),
+    0 6px 16px rgba(0, 0, 0, 0.35);
 }
 
 /* ─── 顶部 Logo（用户头像，纯圆） ─── */
@@ -341,52 +356,65 @@ function handleNavClick(key: string) {
   /* 20261020-chenweihua-56px → 48px，与 .nav-body 收窄后的可用宽度一致 */
   width: 48px;
   height: 64px;
-  border-radius: 12px;
+  /* 20261022-圆角跟随主题（--app-radius 默认 8px），与侧栏卡片、面板容器统一 */
+  border-radius: var(--app-radius, 8px);
   cursor: pointer;
+  /*
+   * 20261022-过渡属性精简：transform / opacity / border-color / box-shadow
+   * 在本元素上从未变化（位移在图标上），多声明只会在每次状态切换时多做一轮样式比对。
+   */
   transition:
-    transform 0.2s ease,
-    opacity 0.2s ease,
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease,
-    box-shadow 0.2s ease;
+    background-color 0.15s ease,
+    color 0.15s ease;
   margin: 0 auto;
   gap: 4px;
 }
 
 /* 默认态 */
+/*
+ * 20261022：hover 底色改用全局 token --hover-bg-color。
+ * 原值写死 rgba(0,0,0,0.04)，在暗色主题下几乎等于「没有 hover」——
+ * 而 --hover-bg-color 已经为明暗两套主题各准备了一档（亮色 4% 黑 / 暗色 6% 白）。
+ */
 .nav-item:hover {
-  background-color: rgba(0, 0, 0, 0.04);
+  background-color: var(--hover-bg-color);
 }
 
-/* 激活态：纯白背景（浅色主题）/ 表面色背景（暗色主题），浮于侧边栏之上 */
+/*
+ * 激活态：主色淡染圆角块
+ *
+ * 20261022-修正：原实现是 background-color: rgb(var(--container-bg-color))（纯白），
+ * 而侧栏容器 .wecom-side-nav 的背景也是 rgb(var(--container-bg-color))（纯白）——
+ * 两者同色，激活项的白底等于「没有底色」，选中反馈只剩一条 3px 竖条，
+ * 在浅色主题下几乎看不出来。改成主色淡染块后，选中态在明暗两套主题下都能明确识别。
+ */
 .nav-item.active {
-  background-color: rgb(var(--container-bg-color));
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  background-color: color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent);
+  /* 原选中态用 0 1px 4px 投影做「浮起白卡片」，与淡染块语义冲突（要么浮起、要么染色） */
+  box-shadow: none;
 }
 
 /* 激活态：左侧绿色竖条 */
 .nav-item.active::before {
   content: '';
   position: absolute;
-  /* 20261019-chenweihua-侧栏卡片化后左侧新增 12px 外边距，
-     原来的 left:-10px 会让竖条溢出到卡片之外，改为紧贴卡片左内边缘
-     （导航项左右各距卡片边 8px，取 -8px 正好落在卡片内边）。 */
-  left: -8px;
+  /*
+   * 20261022-修正越界：侧栏 72→60 收窄时 .nav-body 横向 padding 从 8px 改成了 6px，
+   * 而这里的 left 仍按旧的 8px 写 —— 导航项左边缘在卡片内 6px 处，
+   * 再往左 8px 就落到卡片外面 2px，竖条会溢出到页面背景上。
+   * 改成 -6px 后正好贴在卡片左内边缘。
+   */
+  left: -6px;
   top: 50%;
   transform: translateY(-50%);
   width: 3px;
-  height: 24px;
+  height: 22px;
   background: linear-gradient(
     180deg,
     rgb(var(--primary-color)),
     color-mix(in srgb, rgb(var(--primary-color)) 80%, black)
   );
   border-radius: 0 3px 3px 0;
-  transition: height 0.2s ease;
-}
-.nav-item:hover.active::before {
-  height: 30px;
 }
 
 /* 图标容器 */
@@ -429,23 +457,18 @@ function handleNavClick(key: string) {
   border-radius: 9px;
   line-height: 1;
   box-shadow: 0 2px 5px rgba(255, 77, 79, 0.35);
-  animation: badge-pulse 2s infinite;
+  /*
+   * 20261022-去掉无限脉冲动画：
+   * 原 badge-pulse 2s infinite 让侧栏最显眼的位置永不停歇地缩放，
+   * 一是长期占用 GPU，二是页面其它元素都是静止的，只有它在动 —— 反而廉价。
+   * 未读信息本身已经是「红色 + 数字 + 投影」的强信号，不需要再靠动画强调。
+   */
   z-index: 2;
 }
 .unread-badge.is-many {
   min-width: auto;
   padding: 0 4px;
   font-size: 9px;
-}
-
-@keyframes badge-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.08);
-  }
 }
 
 /* ─── 未读小红点（无未读时显示小绿点表示在线） ─── */
@@ -457,7 +480,9 @@ function handleNavClick(key: string) {
   height: 8px;
   background: rgb(var(--primary-color));
   border-radius: 50%;
-  border: 2px solid #f7f8fc;
+  /* 20261022：描边跟随卡片底色 —— 原来写死 #f7f8fc（接近白的浅灰），
+     暗色主题下会在深色卡片上留一圈亮边。这里取卡片自身的底色，环才「扣」在卡片上。 */
+  border: 2px solid rgb(var(--container-bg-color));
 }
 
 /* ─── 底部设置按钮 ─── */
@@ -473,8 +498,9 @@ function handleNavClick(key: string) {
   height: 44px;
 }
 .nav-footer .nav-item:hover {
-  background-color: rgba(0, 0, 0, 0.05);
-  border-radius: 12px;
+  background-color: var(--hover-bg-color);
+  /* 20261022-圆角跟随主题，与导航项统一 */
+  border-radius: var(--app-radius, 8px);
 }
 .setting-btn > :deep(.wecom-icon) {
   opacity: 0.55;
