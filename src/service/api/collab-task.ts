@@ -69,6 +69,34 @@ function ok<T>(data: T, message = 'success'): ApiResult<T> {
   return { code: 0, message, data };
 }
 
+/**
+ * 出站：日期选择器文本 → 后端 LocalDateTime 文本（补全时分秒）。
+ *
+ * 为什么：NDatePicker `value-format="yyyy-MM-dd"` 只产出纯日期串，而后端 Jackson 3
+ * 全局 `LocalDateTimeDeserializer(DATETIME_FORMAT)` 严格按 "yyyy-MM-dd HH:mm:ss" 解析，
+ * 纯日期串会被判为非法 → HTTP 400；又因 `realCall` 把任意异常（含 400）静默回退到 Mock，
+ * 表现为「页面提示创建成功但实际未落库」。故统一起始补 00:00:00、结束补 23:59:59，
+ * 已是完整时间（长度 > 10）的原样返回，兼容日历拖拽等其它来源。
+ *
+ * 20261022-chenweihua
+ */
+function toBackendDt(v?: string, endOfDay = false): string | undefined {
+  if (!v) return undefined;
+  return v.length <= 10 ? `${v} ${endOfDay ? '23:59:59' : '00:00:00'}` : v;
+}
+
+/**
+ * 入站：后端 LocalDateTime 文本 → 选择器/日历用的纯日期串（截取前 10 位）。
+ *
+ * 为什么：与 `value-format="yyyy-MM-dd"` 对齐形成可往返闭环，并使 FullCalendar 按
+ * 全天事件解析（带空格的 "yyyy-MM-dd HH:mm:ss" 非 ISO，跨引擎解析不一致）。
+ *
+ * 20261022-chenweihua
+ */
+function toPickerDate(v?: unknown): string | undefined {
+  return v == null || v === '' ? undefined : String(v).slice(0, 10);
+}
+
 /** Mock 适配：同步调用包装为 Promise<ApiResult<T>> */
 function mockResolve<T>(data: T, message = 'success'): Promise<ApiResult<T>> {
   return Promise.resolve({ code: 0, message, data });
@@ -117,10 +145,12 @@ function mapTask(vo: any, nameOf?: (id?: string) => string): Task {
     projectIds: (vo?.projectIds || []).map(String),
     projectId: vo?.projectId != null ? String(vo.projectId) : undefined,
     deptId: vo?.deptId != null ? String(vo.deptId) : undefined,
-    planStart: vo?.planStart,
-    planEnd: vo?.planEnd,
-    actualStart: vo?.actualStart,
-    actualEnd: vo?.actualEnd,
+    // 20261022-chenweihua：后端返回 "yyyy-MM-dd HH:mm:ss"，统一截为纯日期，
+    // 与选择器 value-format 及日历全天事件对齐（见 toPickerDate 注释）。
+    planStart: toPickerDate(vo?.planStart),
+    planEnd: toPickerDate(vo?.planEnd),
+    actualStart: toPickerDate(vo?.actualStart),
+    actualEnd: toPickerDate(vo?.actualEnd),
     estHours: vo?.estHours,
     actualHours: vo?.actualHours,
     weight: vo?.weight,
@@ -255,8 +285,9 @@ export function createTask(input: TaskInput): Promise<ApiResult<Task>> {
     goalIds: input.goalIds?.map(Number),
     projectIds: input.projectIds?.map(Number),
     projectId: input.projectId,
-    planStart: input.planStart,
-    planEnd: input.planEnd,
+    // 20261022-chenweihua：纯日期补全为 LocalDateTime 文本，避免后端解析 400（见 toBackendDt）
+    planStart: toBackendDt(input.planStart),
+    planEnd: toBackendDt(input.planEnd, true),
     estHours: input.estHours,
     tags: input.tags,
     milestone: input.milestone,
@@ -282,12 +313,13 @@ export function updateTask(id: string, patch: TaskInput, reason?: string): Promi
     participantIds: patch.participantIds?.map(Number),
     ccIds: patch.ccIds?.map(Number),
     projectId: patch.projectId,
-    planStart: patch.planStart,
-    planEnd: patch.planEnd,
+    // 20261022-chenweihua：纯日期补全为 LocalDateTime 文本，避免后端解析 400（见 toBackendDt）
+    planStart: toBackendDt(patch.planStart),
+    planEnd: toBackendDt(patch.planEnd, true),
     estHours: patch.estHours,
     // 20261022-chenweihua：详情可输入项 + 多选关联（空数组=清空，后端 joinLong([])=null）
-    actualStart: patch.actualStart,
-    actualEnd: patch.actualEnd,
+    actualStart: toBackendDt(patch.actualStart),
+    actualEnd: toBackendDt(patch.actualEnd, true),
     actualHours: patch.actualHours,
     goalIds: patch.goalIds ? patch.goalIds.map(Number) : undefined,
     projectIds: patch.projectIds ? patch.projectIds.map(Number) : undefined,
