@@ -6,9 +6,8 @@
  * @date 2026-09-12
  * @update 2026-09-12: 增强错误处理和重试机制
  */
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { NButton, NPopconfirm, useMessage } from 'naive-ui';
-import { checkWithdraw } from '@/service/api/im-message';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getCurrentUserId } from '../utils/user-cache';
 import type { Message } from '../types/im';
@@ -86,47 +85,52 @@ const handleWithdraw = async () => {
 };
 
 /** 是否显示撤回按钮 */
-const showWithdrawButton = computed(() => {
-  // 使用后端权限检查结果，而不是前端简单判断
-  return props.show && canWithdraw.value;
-});
+const showWithdrawButton = computed(() => props.show && canWithdraw.value);
 
-/** 检查是否可以撤回 */
-const checkCanWithdraw = async () => {
-  try {
-    const currentUserId = getCurrentUserId();
-    if (!currentUserId || !props.message.msgId) return;
+/** 可撤回时间窗（秒），与后端 ImMessageWithdrawServiceImpl.DEFAULT_WITHDRAW_WINDOW_SECONDS 一致 */
+const WITHDRAW_WINDOW_SECONDS = 120;
+/** 时间窗到期定时器：到点自动收起按钮 */
+let expireTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const result = await checkWithdraw({
-      msgId: props.message.msgId,
-      userId: currentUserId
-    });
-    // createFlatRequest 返回 { data, error }，不能把整个对象当布尔
-    if (result && typeof result === 'object' && 'error' in (result as object) && (result as any).error) {
-      canWithdraw.value = false;
-      return;
-    }
-    const raw = (result as any)?.data !== undefined ? (result as any).data : result;
-    canWithdraw.value = raw === true || raw === 'true' || raw === 1;
-  } catch (error: any) {
-    console.error('检查撤回权限失败:', error);
-    canWithdraw.value = false;
-
-    // 友好的错误提示
-    if (error?.response?.status === 401) {
-      messageApi.warning('请先登录');
-    } else if (error?.response?.status === 403) {
-      messageApi.warning('您没有权限撤回此消息');
-    } else if (error?.response?.status === 404) {
-      messageApi.warning('消息不存在');
-    } else {
-      messageApi.error('检查撤回权限失败，请稍后重试');
-    }
+/**
+ * 本地判定是否可撤回：发送者本人 + 未被撤回 + 在时间窗内。
+ * 原先组件创建时每条消息请求一次 GET /fe/im/message/withdraw/check（后端每个请求
+ * 还要 findById 3 次），一屏 25~30 条自己发的消息就是 25~30 个请求，把同域
+ * HTTP/1.1 的 6 条连接吃满，readInfo/history/favorite 全被挤到 10s 超时。
+ * 判定所需字段（mine / isWithdraw / timestamp）消息对象里本来就有，改为纯本地计算；
+ * 本地只决定按钮显隐，真正撤回时后端 withdrawMessage 仍会二次校验，无越权风险。
+ */
+function evaluateWithdraw(): void {
+  if (expireTimer !== null) {
+    clearTimeout(expireTimer);
+    expireTimer = null;
   }
-};
+  const msg = props.message;
+  const withdrawn = msg.isWithdraw === '1' || Boolean(msg.withdrawInfo?.withdrawTime);
+  if (!props.show || !msg.mine || withdrawn || !msg.timestamp) {
+    canWithdraw.value = false;
+    return;
+  }
+  const remain = msg.timestamp + WITHDRAW_WINDOW_SECONDS * 1000 - Date.now();
+  if (remain <= 0) {
+    canWithdraw.value = false;
+    return;
+  }
+  canWithdraw.value = true;
+  expireTimer = setTimeout(() => {
+    expireTimer = null;
+    canWithdraw.value = false;
+  }, remain);
+}
 
-// 组件挂载时检查撤回权限
-checkCanWithdraw();
+// 消息被撤回/更新时对象字段会变，重新评估（撤回成功后 store 替换消息 → 按钮自动消失）
+watch(() => [props.show, props.message.mine, props.message.isWithdraw, props.message.timestamp], evaluateWithdraw);
+
+evaluateWithdraw();
+
+onBeforeUnmount(() => {
+  if (expireTimer !== null) clearTimeout(expireTimer);
+});
 </script>
 
 <template>
