@@ -12,7 +12,7 @@
  *  3. 右侧主视图支持 日 / 周 / 月 三种模式：日与周共用 TimeGridCalendar（1 列 / 7 列），
  *     月用 MonthCalendar（42 格）；三者的工具栏是同一个 CalendarToolbar。
  */
-import { ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import CalendarSidebar from './components/CalendarSidebar.vue';
 import CalendarToolbar from './components/CalendarToolbar.vue';
@@ -45,6 +45,57 @@ const {
 function handleCreate(item: CreateMenuItem) {
   router.push(item.path);
 }
+
+/**
+ * 键盘快捷键
+ *
+ * T = 回到今天 / ← → = 上一期·下一期 / M W D = 月·周·日
+ *
+ * 为什么要在输入框里让路：工具栏右侧的检索区有输入框，
+ * 不排除的话用户打字会连带触发翻页 —— 这是键盘劫持最常见的翻车方式。
+ */
+function handleKeydown(event: KeyboardEvent) {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+  const target = event.target as HTMLElement | null;
+  const tag = target?.tagName ?? '';
+  if (target?.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+  if (event.key === 'ArrowLeft') {
+    shiftPeriod(-1);
+    return;
+  }
+  if (event.key === 'ArrowRight') {
+    shiftPeriod(1);
+    return;
+  }
+
+  /*
+   * 字母快捷键用 if 链而不是 switch：
+   * switch 的最后一个 case 里写 `return;` 会被 no-useless-return 当成「多余的返回」删掉
+   * （从最后一个 case 落到 switch 末尾与 return 等价），删完 no-fallthrough 又会报 default 可达 ——
+   * 两条规则在这个写法上互相打架。if 链没有这个问题。
+   */
+  const key = event.key.toLowerCase();
+  if (key === 't') {
+    goToday();
+    return;
+  }
+  if (key === 'm') {
+    setViewMode('month');
+    return;
+  }
+  if (key === 'w') {
+    setViewMode('week');
+    return;
+  }
+  if (key === 'd') {
+    setViewMode('day');
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', handleKeydown));
+onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown));
 
 /**
  * 左侧栏是否收起
@@ -125,6 +176,8 @@ function toggleSidebar() {
   font-family:
     PingFangSC-Regular,
     'PingFang SC',
+    system-ui,
+    -apple-system,
     'Microsoft YaHei',
     helvetica neue,
     arial,

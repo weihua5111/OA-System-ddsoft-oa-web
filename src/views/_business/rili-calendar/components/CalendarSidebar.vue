@@ -178,6 +178,8 @@ function handleCreate(item: CreateMenuItem) {
   background: #f7f8fb;
   position: relative;
   overflow: hidden;
+  /* 与右侧主区之间给一条边：原来只靠底色差分界，边界偏虚 */
+  border-right: 1px solid rgba(0, 20, 92, 0.06);
   /* visibility 无延迟：展开时立刻恢复可见，宽度动画期间内容是显示着的 */
   transition:
     width 0.2s ease,
@@ -356,9 +358,12 @@ function handleCreate(item: CreateMenuItem) {
 }
 
 .event-list-mode .empty .logo {
-  width: 104px;
-  height: 104px;
+  /* 104px 的插画在 240px 侧栏里过于抢眼，收到 88px 并轻微降透明度，
+     让「当前暂无日程」这句文案成为焦点 */
+  width: 88px;
+  height: 88px;
   object-fit: contain;
+  opacity: 0.92;
 }
 
 .event-list-mode .empty .text-title {

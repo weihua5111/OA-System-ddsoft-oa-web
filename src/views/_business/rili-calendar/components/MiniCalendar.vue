@@ -168,6 +168,20 @@ const miniDayText = (cell: CalendarCell) => (cell.isToday ? '今' : `${cell.day}
 .calendar-date-header-zone .iconfont {
   color: #525564;
   cursor: pointer;
+  /* 16px 盒里的 chevron 字形视觉上只有 10px 上下，偏小 */
+  font-size: 18px;
+}
+
+/*
+ * 翻页箭头的命中区。
+ *
+ * 图标本身只有十几像素，实际很难点中；
+ * 用 padding 撑开热区、再用等量负 margin 抵消，视觉间距完全不变。
+ */
+.calendar-date-header-zone .calendar-date-header-zone {
+  position: relative;
+  padding: 4px 6px;
+  margin: -4px -6px;
 }
 
 .mini-calendar-month-header-txt {

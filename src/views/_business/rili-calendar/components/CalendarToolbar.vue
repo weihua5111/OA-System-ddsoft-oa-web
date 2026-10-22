@@ -12,6 +12,7 @@
  *  3. 参考页的「周 / 月」分段控件是静态的（切不动），本页把它做成真正可切换的，
  *     并按使用习惯补上「日」视图 —— 三种视图共用同一套工具栏。
  */
+import { nextTick, onBeforeUnmount, ref } from 'vue';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import type { CalendarViewMode } from '../types';
 import CalendarSearchBar from './CalendarSearchBar.vue';
@@ -27,7 +28,7 @@ interface Props {
   sidebarCollapsed: boolean;
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
 const emit = defineEmits<{
   /** 上一期 / 下一期（周期由当前模式决定） */
@@ -48,6 +49,42 @@ const VIEW_OPTIONS: { mode: CalendarViewMode; label: string }[] = [
   { mode: 'week', label: '周' },
   { mode: 'month', label: '月' }
 ];
+
+/** 每个视图模式对应的快捷键（显示在 title 提示里，让快捷键可被发现） */
+const VIEW_SHORTCUT: Record<CalendarViewMode, string> = {
+  day: 'D',
+  week: 'W',
+  month: 'M'
+};
+
+/**
+ * 「今天」按钮的高亮反馈
+ *
+ * 已经在当月时点「今天」没有任何可见变化，用户会以为按钮坏了；
+ * 给一次短促的高亮，明确表达「已经在这里了」。
+ */
+const todayFlash = ref(false);
+/** 反馈定时器：连点时重置计时，不叠加多个动画 */
+let flashTimer: ReturnType<typeof setTimeout> | null = null;
+
+function handleToday() {
+  emit('today');
+  if (!props.isCurrentMonth) return;
+
+  // 先复位再置位，保证连点时动画能重新播放
+  todayFlash.value = false;
+  nextTick(() => {
+    todayFlash.value = true;
+  });
+  if (flashTimer) clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => {
+    todayFlash.value = false;
+  }, 600);
+}
+
+onBeforeUnmount(() => {
+  if (flashTimer) clearTimeout(flashTimer);
+});
 </script>
 
 <template>
@@ -76,15 +113,22 @@ const VIEW_OPTIONS: { mode: CalendarViewMode; label: string }[] = [
         <div class="big-calendar-header-month">{{ title }}</div>
         <div class="calendar-month-header-zone">
           <div>
-            <div class="calendar-month-header-btn left-btn" @click="emit('shift', -1)">
+            <div class="calendar-month-header-btn left-btn" title="上一期 (←)" @click="emit('shift', -1)">
               <SvgIcon icon="mdi:chevron-left" class="iconfont icon-shanjiantou-zuo" />
             </div>
           </div>
           <div>
-            <div class="month-time" :class="{ 'over-time': isCurrentMonth }" @click="emit('today')">今天</div>
+            <div
+              class="month-time"
+              :class="{ 'over-time': isCurrentMonth, 'today-flash': todayFlash }"
+              title="回到今天 (T)"
+              @click="handleToday"
+            >
+              今天
+            </div>
           </div>
           <div>
-            <div class="calendar-month-header-btn right-btn" @click="emit('shift', 1)">
+            <div class="calendar-month-header-btn right-btn" title="下一期 (→)" @click="emit('shift', 1)">
               <SvgIcon icon="mdi:chevron-right" class="iconfont icon-shanjiantou-you" />
             </div>
           </div>
@@ -98,6 +142,7 @@ const VIEW_OPTIONS: { mode: CalendarViewMode; label: string }[] = [
           :class="{ selected: option.mode === viewMode }"
           role="radio"
           :aria-checked="option.mode === viewMode"
+          :title="`${option.label}视图 (${VIEW_SHORTCUT[option.mode]})`"
           tabindex="0"
           @click="emit('changeMode', option.mode)"
           @keydown.enter.prevent="emit('changeMode', option.mode)"
@@ -117,16 +162,27 @@ const VIEW_OPTIONS: { mode: CalendarViewMode; label: string }[] = [
 
 <style scoped lang="scss">
 /* ---------- 工具栏 ---------- */
+/*
+ * 工具栏改成一条「带子」：收高度 + 加贯穿的底边框 + 给左右两组之间加一条竖分隔。
+ *
+ * 为什么：原来 20px 内边距 + 纯 space-between，标题组和检索区之间留下 180px+ 空白，
+ * 两组控件读起来像「断成两截」；收成 16px + 底边框 + 竖分隔后，
+ * 中间那段空白才读作「刻意留出的间距」，而不是控件没对齐。
+ */
 .big-calendar-header {
   display: flex;
-  padding: 20px 24px;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  background-color: #fff;
+  border-bottom: 1px solid rgba(0, 20, 92, 0.06);
 }
 
 .big-calendar-header-left {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 /*
@@ -134,11 +190,26 @@ const VIEW_OPTIONS: { mode: CalendarViewMode; label: string }[] = [
  *
  * min-width: 0 是必须的 —— flex 子项默认 min-width: auto，收缩不到内容宽度以下，
  * 加了它才能让区内的搜索框/选择框在窗口变窄时先压缩自身，而不是把整行撑出横向滚动。
+ *
+ * 左边的竖分隔：给两组控件一个明确的视觉边界。
  */
 .big-calendar-header-right {
+  position: relative;
   display: flex;
   align-items: center;
   min-width: 0;
+  padding-left: 16px;
+}
+
+.big-calendar-header-right::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 1px;
+  height: 20px;
+  background: rgba(0, 20, 92, 0.08);
+  transform: translateY(-50%);
 }
 
 /*
@@ -214,97 +285,156 @@ const VIEW_OPTIONS: { mode: CalendarViewMode; label: string }[] = [
   color: #1f2233;
 }
 
+/*
+ * 翻页组：「‹ 今天 ›」三块合成一个分段按钮组。
+ *
+ * 为什么：原来三块各自带完整边框，接缝处出现双线、hover 时还会因 border 变化而位移；
+ * 合成一个外框 + 内部细分隔线后是一整条控件，也与日/周/月 分段控件同一套视觉语言。
+ */
 .calendar-month-header-zone {
   display: flex;
   height: 32px;
   line-height: 32px;
   font-weight: 400;
   cursor: pointer;
-  margin-right: 24px;
+  margin-right: 12px;
+  border: 1px solid rgba(0, 20, 92, 0.08);
+  border-radius: 3px;
+  overflow: hidden;
 }
 
+/*
+ * 「今天」按钮
+ *
+ * hover / active 用 inset box-shadow 而不是改 border：
+ * border 是布局属性，改它会让 52px 宽的按钮在 hover 时撑宽 2px，整组控件位移。
+ */
 .calendar-month-header .month-time {
-  border-top: 1px solid rgba(0, 33, 133, 0.08);
-  border-bottom: 1px solid rgba(0, 33, 133, 0.08);
   box-sizing: border-box;
   height: 32px;
   width: 52px;
   text-align: center;
+  border-left: 1px solid rgba(0, 20, 92, 0.08);
+  border-right: 1px solid rgba(0, 20, 92, 0.08);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .calendar-month-header .month-time:hover {
   color: #3683ff;
-  border: 1px solid #3683ff;
+  box-shadow: inset 0 0 0 1px #3683ff;
 }
 
 .calendar-month-header .month-time:active {
   background-color: #f7f8fb;
-  border: 1px solid rgba(0, 20, 92, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(0, 20, 92, 0.16);
   color: #525564;
 }
 
+/*
+ * 已在当月时「今天」不可用。
+ *
+ * 参考页用 #cbccd2，在白底上太浅，第一眼像按钮坏了；
+ * 改成中性灰文字 + 浅底 + default 光标，读作「当前就在这一期」。
+ */
 .calendar-month-header .month-time.over-time {
-  color: #cbccd2;
-  border: 1px solid rgba(0, 33, 133, 0.08);
-  border-right: none;
-  border-left: none;
+  color: #999da8;
+  background-color: #f7f8fb;
+  cursor: default;
 }
 
+.calendar-month-header .month-time.over-time:hover {
+  color: #999da8;
+  background-color: #f7f8fb;
+  box-shadow: none;
+}
+
+/*
+ * 点「今天」但已在当月：短促高亮一次。
+ *
+ * 为什么需要：已在当月时「今天」是禁用态，点击没有任何可见反馈，
+ * 用户会以为按钮坏了。0.6s 的高亮把「已经在这里了」说清楚。
+ */
+.calendar-month-header .month-time.today-flash {
+  animation: today-flash 0.6s ease;
+}
+
+@keyframes today-flash {
+  0% {
+    background-color: rgba(14, 98, 255, 0.22);
+    color: #0e62ff;
+  }
+  100% {
+    background-color: #f7f8fb;
+    color: #999da8;
+  }
+}
+
+/* 外框由父容器 .calendar-month-header-zone 承担，按钮自身只留内部细分隔线 */
 .calendar-month-header-btn {
   width: 32px;
   text-align: center;
-  border: 1px solid rgba(0, 33, 133, 0.08);
   box-sizing: border-box;
   height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .calendar-month-header-btn.left-btn {
-  border-top-left-radius: 2px;
-  border-bottom-left-radius: 2px;
+  border-right: 1px solid rgba(0, 20, 92, 0.08);
 }
 
 .calendar-month-header-btn.right-btn {
-  border-top-right-radius: 2px;
-  border-bottom-right-radius: 2px;
+  border-left: 1px solid rgba(0, 20, 92, 0.08);
 }
 
 .calendar-month-header-btn:hover {
-  border-color: #3683ff;
   color: #3683ff;
+  background-color: #f7f8fb;
 }
 
 .calendar-month-header-btn:active {
   background-color: #f7f8fb;
-  border: 1px solid rgba(0, 20, 92, 0.16);
   color: #525564;
 }
 
 /* ---------- 日 / 周 / 月 切换 ---------- */
+/*
+ * 整组共用一个外框 + 轻投影。
+ *
+ * 为什么：原来三项各自是 #f7f8fb 的裸块，在白色页面上几乎分不出边界，
+ * 看上去像三个浮着的字；加外框后它才是一个明确的「分段控件」。
+ */
 .wecalendar-radio-group {
   display: flex;
+  border: 1px solid rgba(0, 20, 92, 0.08);
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0, 20, 92, 0.04);
 }
 
 .wecalendar-radio-group-item {
   background-color: #f7f8fb;
-  padding: 5px 12px;
+  padding: 5px 14px;
   color: #1f2233;
   font-size: 14px;
   line-height: 22px;
   cursor: pointer;
   user-select: none;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
-.wecalendar-radio-group-item:first-child {
-  border-top-left-radius: 2px;
-  border-bottom-left-radius: 2px;
-}
-
-.wecalendar-radio-group-item:last-child {
-  border-top-right-radius: 2px;
-  border-bottom-right-radius: 2px;
+/* 项与项之间用细分隔线，不各自画圆角（圆角交给整组外框） */
+.wecalendar-radio-group-item + .wecalendar-radio-group-item {
+  border-left: 1px solid rgba(0, 20, 92, 0.08);
 }
 
 .wecalendar-radio-group-item:hover {

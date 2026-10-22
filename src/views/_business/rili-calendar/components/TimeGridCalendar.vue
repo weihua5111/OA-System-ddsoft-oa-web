@@ -129,6 +129,7 @@ onUnmounted(() => {
             v-for="head in dayHeaders"
             :key="head.iso"
             class="weekday-nums-zone big-calendar-day"
+            :class="{ 'is-today': head.isToday }"
             @click="emit('selectDate', head.iso)"
           >
             <div class="week-txt">{{ head.weekLabel }}</div>
@@ -145,7 +146,12 @@ onUnmounted(() => {
         </div>
         <div class="wecalendarview-week-header-right-bottom">
           <div class="alldays-num-zone">
-            <div v-for="head in dayHeaders" :key="head.iso" class="weekday-nums-zone alldays-num" />
+            <div
+              v-for="head in dayHeaders"
+              :key="head.iso"
+              class="weekday-nums-zone alldays-num"
+              :class="{ 'is-today': head.isToday }"
+            />
           </div>
         </div>
       </div>
@@ -165,7 +171,12 @@ onUnmounted(() => {
           </div>
         </div>
         <div class="wecalendarview-week-container-events">
-          <div v-for="head in dayHeaders" :key="head.iso" class="wecalendar-dayevent">
+          <div
+            v-for="head in dayHeaders"
+            :key="head.iso"
+            class="wecalendar-dayevent"
+            :class="{ 'is-today': head.isToday }"
+          >
             <!--
               25 条小时线（对应左侧 25 个刻度）：前 24 条弹性等分，末位固定 18px，
               与左侧 .times-item-last 的高度一致，两边才会逐格对齐。
@@ -257,6 +268,8 @@ onUnmounted(() => {
   overflow-y: auto;
   display: flex;
   overflow-x: hidden;
+  /* 全天区给一个独立面，读者才知道它与下面的时间轴是两层 */
+  background-color: #fafbfd;
 }
 
 .wecalendarview-week-header-right .weekday-nums-zone {
@@ -286,6 +299,17 @@ onUnmounted(() => {
   position: relative;
   display: flex;
   flex-direction: column;
+}
+
+/*
+ * 「今天」列淡蓝底。
+ *
+ * 为什么：7 列等宽等重，视线找不到今天落在哪一列；
+ * 淡蓝底是最轻的提示方式 —— 不抢「今」那个蓝圆的高亮，又能一眼定位今天所在列。
+ */
+.weekday-nums-zone.is-today,
+.wecalendar-dayevent.is-today {
+  background-color: rgba(14, 98, 255, 0.035);
 }
 
 /* ---------- 时间轴 ---------- */
@@ -342,12 +366,15 @@ onUnmounted(() => {
   flex: 1;
 }
 
-/* 每天一列：25 条小时线，与左侧 25 个刻度一一对应 */
+/*
+ * 网格线分三级：竖线（列分隔）比横线（行分隔）淡，半点虚线最淡。
+ * 三级线放在一起才有"疏密"可读 —— 一样重就糊成一片。
+ */
 .wecalendar-dayevent {
   flex: 1;
   display: flex;
   flex-direction: column;
-  border-left: 1px solid rgba(0, 20, 92, 0.08);
+  border-left: 1px solid rgba(0, 20, 92, 0.06);
   position: relative;
 }
 
@@ -355,7 +382,7 @@ onUnmounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  border-bottom: 1px solid rgba(0, 20, 92, 0.06);
+  border-bottom: 1px solid rgba(0, 20, 92, 0.07);
 }
 
 .wecalendar-dayevent-line-last {
@@ -367,7 +394,7 @@ onUnmounted(() => {
 /* 半点分割线 */
 .wecalendar-dayevent-line-half {
   flex: 1;
-  border-bottom: 1px dashed rgba(0, 20, 92, 0.04);
+  border-bottom: 1px dashed rgba(0, 20, 92, 0.035);
 }
 
 .wecalendar-dayevent-line-half:last-child {
@@ -391,6 +418,9 @@ onUnmounted(() => {
   top: 0;
   height: 1px;
   background-color: #ff434d;
+  /* 纯红 1px 线在白底上有点刺眼：加一圈极淡的同色外扩做柔化。
+     仍保留参考页的红色语义 —— 红色是「当前时刻」的通用信号，不宜改成品牌蓝。 */
+  box-shadow: 0 0 0 1px rgba(255, 67, 77, 0.15);
 }
 
 .wecalendar-dayevent-instructions-arrow {

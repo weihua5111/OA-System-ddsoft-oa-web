@@ -65,12 +65,7 @@ function dutyClass(cell: CalendarCell) {
           <div class="day-header">
             <div class="big-calendar-day-num">
               <span :class="dayNumClass(cell)">{{ dayNumText(cell) }}</span>
-              <div
-                v-if="cell.duty"
-                class="duty"
-                :class="dutyClass(cell)"
-                :style="{ marginLeft: cell.iso === selectedIso ? '4px' : '0px' }"
-              >
+              <div v-if="cell.duty" class="duty" :class="dutyClass(cell)">
                 <span class="duty-text">{{ cell.duty }}</span>
               </div>
             </div>
@@ -122,21 +117,42 @@ function dutyClass(cell: CalendarCell) {
 /*
  * 参考页是 `.big-calendar .months`，但 .big-calendar 外壳已上移到 index.vue，
  * scoped 样式跨组件不生效 —— 边框规则必须跟着 .months 元素一起留在本组件。
+ *
+ * 网格线分三级，避免所有线条一样重、糊成一片：
+ *   横线（行分隔）0.07 / 竖线（列分隔）0.055 / 外框 0.09
+ * 每格只画「右 + 下」，靠伪类补外框，内部格线不会重复。
  */
 .months {
-  border: 1px solid rgba(0, 20, 92, 0.08);
-  border-top: none;
-  border-left: none;
+  border-right: 1px solid rgba(0, 20, 92, 0.055);
+  border-bottom: 1px solid rgba(0, 20, 92, 0.07);
   position: relative;
 }
 
+/* 每行最后一格不要右边框，否则行末多出一道竖线 */
 .months:nth-child(7n) {
   border-right: none;
+}
+
+/* 外框：左边缘（第一列）与右边缘（最后一格） */
+.months:nth-child(7n + 1) {
+  border-left: 1px solid rgba(0, 20, 92, 0.09);
+}
+
+.months:last-child {
+  border-right: 1px solid rgba(0, 20, 92, 0.09);
+}
+
+/* 顶边：与表头投影一起，闭合成一块完整网格 */
+.months:nth-child(-n + 7) {
+  border-top: 1px solid rgba(0, 20, 92, 0.09);
 }
 
 .big-calendar-week {
   color: #525564;
   font-size: 14px;
+  font-weight: 500;
+  /* 中文字距略放开，表头一排「周日 周一 …」不再挤成一团 */
+  letter-spacing: 0.4px;
   height: 24px;
   line-height: 24px;
   text-align: center;
@@ -154,6 +170,33 @@ function dutyClass(cell: CalendarCell) {
 
 .big-calendar-day:hover {
   background-color: #fbfcff;
+}
+
+/*
+ * 日程区：hover 时露出「+ 添加日程」占位条。
+ *
+ * 为什么不放一条假事件：这是 1:1 复刻页，编造日程会破坏与参考页的对照；
+ * 占位条只表达「这里可以加」的入口语义，不引入任何假数据。
+ * 绝对定位 → 出现/消失不改变布局，hover 前后格子高度完全一致。
+ */
+.schedule-list {
+  position: relative;
+}
+
+.big-calendar-day:hover .schedule-list::before {
+  content: '+ 添加日程';
+  position: absolute;
+  top: 0;
+  left: 4px;
+  height: 22px;
+  line-height: 22px;
+  padding: 0 6px;
+  font-size: 12px;
+  color: #3683ff;
+  background-color: rgba(14, 98, 255, 0.06);
+  border-radius: 2px;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .schedule-list-other {

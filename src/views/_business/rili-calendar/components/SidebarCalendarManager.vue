@@ -24,9 +24,15 @@ function toggleSubscription(id: string) {
   }
 }
 
-/** 勾选框的选中色沿用参考页：直接用日历自身颜色 */
-const checkboxStyle = (item: CalendarSubscription) =>
-  item.enabled ? { 'background-color': item.color, 'border-color': item.color } : undefined;
+/**
+ * 勾选框的颜色绑定
+ *
+ * 改成 CSS 变量而不是直接给 background-color：
+ *  - 参考页的复选框是「浅底 + 选中时只把图标变蓝」，从不出现实心高饱和色块；
+ *    直接用日历色填满会让侧栏里三个色块比任何其它元素都跳。
+ *  - 颜色身份交给 1px 描边和对勾，保留「这是哪个日历」的信息，代价只是色量的克制。
+ */
+const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': item.color });
 </script>
 
 <template>
@@ -198,11 +204,24 @@ const checkboxStyle = (item: CalendarSubscription) =>
   line-height: 1;
   vertical-align: middle;
   cursor: pointer;
-  border: 1px solid #999da8;
-  color: #fff;
+  /* 描边用日历自身颜色 —— 颜色身份靠 1px 线和对勾传达，不靠实心色块 */
+  border: 1px solid var(--checkbox-color, #999da8);
+  background-color: #fff;
+  color: var(--checkbox-color, #0e62ff);
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition: box-shadow 0.15s ease;
+}
+
+/*
+ * 选中态：内圈再加一道同色描边 + 彩色对勾。
+ *
+ * 用 inset box-shadow 而不是加粗 border：border 变粗会让 16px 的方块内容区缩 1px，
+ * 三个复选框之间出现细微错位。
+ */
+.calendar-checkbox.selected {
+  box-shadow: inset 0 0 0 1px var(--checkbox-color, #0e61ff);
 }
 
 .calendar-checkbox .iconfont {

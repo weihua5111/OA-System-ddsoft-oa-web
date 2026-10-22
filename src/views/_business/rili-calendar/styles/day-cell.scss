@@ -31,10 +31,21 @@
   font-size: 18px;
 }
 
-.big-calendar-day-num .selected {
-  color: #fff !important;
+/*
+ * 选中态：白字蓝底的正圆。
+ *
+ * 为什么放大到 28px：「今」是汉字，字面比 DIN 数字宽，26px 的圆会把它挤到边缘；
+ * 宽高同时设成 28px 才仍是正圆（只改宽会变成椭圆）。
+ * 选择器写成 .normal.selected 是为了压过 .normal 的 width: 26px ——
+ * 两者特异度相同，只看书写顺序，靠后写的会赢。
+ */
+.big-calendar-day-num .normal.selected {
+  color: #fff;
   background-color: #0e62ff;
   border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  line-height: 28px;
 }
 
 .big-calendar-day-num .duty {
@@ -53,7 +64,14 @@
   line-height: 14px;
   text-align: center;
   vertical-align: middle;
-  margin-left: 0;
+  /* 徽章与日期数字之间留固定间距（原来靠模板里的 inline style 区分选中态） */
+  margin-left: 3px;
+  flex-shrink: 0;
+}
+
+/* 选中态的蓝圆紧挨徽章，比常态多留 1px */
+.big-calendar-day-num .normal.selected + .duty {
+  margin-left: 4px;
 }
 
 .big-calendar-day-num .duty-text {
@@ -78,11 +96,22 @@
   width: 26px;
   display: inline-block;
   text-align: center;
+  flex-shrink: 0;
 }
 
+/*
+ * 农历文字：右对齐，但占位固定。
+ *
+ * 为什么：节日名 3 个字（「国庆节」）比日名 2 个字（「廿二」）宽，
+ * 不给固定占位的话，格子里的节日名会把左侧的日期数字挤到贴边（10-01 那格最明显）。
+ * 右对齐保持参考页的观感，min-width 保证数字一侧的呼吸空间恒定。
+ */
 .big-calendar-day-lunar {
   color: #999da8;
   font-size: 12px;
+  min-width: 42px;
+  text-align: right;
+  flex-shrink: 0;
 }
 
 .big-calendar-day-lunar.holiday {
