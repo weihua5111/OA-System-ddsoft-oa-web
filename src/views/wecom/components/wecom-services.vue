@@ -699,6 +699,14 @@ function onHelpSearchSubmit() {
 
 .page-container {
   display: flex;
+  /* 20261022-分栏方向：独立路由 /wecom/services 下，本页根是 .page-host 的直接 div，
+     会被 global.css 的 `.page-host > div { flex-direction: column }`（9601c3c 引入，
+     本意是让普通后台页面的卡片自适应剩余高度）命中，把右侧 .sidebar 顶到主内容下方。
+     原先 scoped 只写了 display:flex、未声明 flex-direction，故全局值直接生效。
+     这里显式声明 row（scoped 编译后特异性 0,2,0 > 全局 0,1,1，不加 !important 也能压住），
+     同时保留下方 @media (max-width: 900px) 的 column 回退（同特异性、位置靠后 → 仍生效）。
+     嵌在 /wecom 内时本页根不是 .page-host 直接子级，本条不改变原有观感。 */
+  flex-direction: row;
   gap: 20px;
   padding: 0;
   height: 100%;

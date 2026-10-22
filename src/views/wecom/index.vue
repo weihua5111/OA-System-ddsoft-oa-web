@@ -47,17 +47,22 @@ const activeTab = ref<TabKey>('chat');
 const chatSubTab = ref<ChatSubTab>('chat');
 
 /**
- * 「裸面板」状态：只在「消息 → 工作台」子 Tab 激活时为 true。
+ * 「裸面板」状态：撤掉 .wecom-main 这层白卡片背衬，让内容直接铺在画布 / 系统背景上。
  * 20261022-chenweihua：工作台组件自身没有 background，
  * 独立路由 /wecom/workbench 直接透明铺在系统背景上；
  * 而嵌在 /wecom 里时，白底来自外层 .wecom-main 卡片（Tab 导航条另有一层实色），
  * 同一个组件在两个入口的观感不一致（这边卡片后面是白，那边是透明）。
  * 20261022-修正：只撤 .wecom-main 卡片这一层，Tab 导航条保留自身底色——
  * 撤到底会让导航条和工作台内容糊在同一层画布上，看不出有导航栏。
- * 这里只在工作台子 Tab 上撤卡片背衬，向独立路由的观感对齐；
+ * 20261022-补充：「服务设置」模块同样纳入裸面板。该模块内部卡片密集
+ * （侧栏 .side-card、功能卡、Banner 卡全是 rgb(var(--container-bg-color)) 白底 + 投影），
+ * 再垫一层白卡片背衬就是「白上叠白」，只剩投影区分层次；撤掉后与独立路由
+ * /wecom/services 观感一致，两个入口同一个组件不再有两种底色。
  * 其余子 Tab（消息 / 通讯录 / 待办）仍保留白卡片，左侧导航与其它模块不受影响。
  */
-const isBarePane = computed(() => activeTab.value === 'chat' && chatSubTab.value === 'workbench');
+const isBarePane = computed(
+  () => activeTab.value === 'service-settings' || (activeTab.value === 'chat' && chatSubTab.value === 'workbench')
+);
 
 const authStore = useAuthStore();
 const route = useRoute();
