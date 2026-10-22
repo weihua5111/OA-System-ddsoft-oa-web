@@ -18,7 +18,7 @@
 }
 
 .big-calendar-day-num {
-  color: #1f2233;
+  color: var(--rili-text-1);
   font-size: 18px;
   height: 26px;
   line-height: 26px;
@@ -27,7 +27,7 @@
 }
 
 .big-calendar-day-num .today {
-  color: #0e62ff;
+  color: var(--rili-primary);
   font-size: 18px;
 }
 
@@ -40,8 +40,8 @@
  * 两者特异度相同，只看书写顺序，靠后写的会赢。
  */
 .big-calendar-day-num .normal.selected {
-  color: #fff;
-  background-color: #0e62ff;
+  color: var(--rili-on-primary);
+  background-color: var(--rili-primary-solid);
   border-radius: 50%;
   width: 28px;
   height: 28px;
@@ -58,7 +58,7 @@
   font-size: 12px;
   width: 14px;
   height: 14px;
-  color: #fff;
+  color: var(--rili-on-primary);
   border-radius: 50%;
   display: inline-block;
   line-height: 14px;
@@ -80,15 +80,15 @@
 }
 
 .big-calendar-day-num .duty.on {
-  background-color: #00b996;
+  background-color: var(--rili-badge-rest);
 }
 
 .big-calendar-day-num .duty.off {
-  background-color: #ff434d;
+  background-color: var(--rili-badge-work);
 }
 
 .big-calendar-day-num .not-month {
-  color: #999da8;
+  color: var(--rili-text-3);
 }
 
 .big-calendar-day-num .normal {
@@ -107,7 +107,7 @@
  * 右对齐保持参考页的观感，min-width 保证数字一侧的呼吸空间恒定。
  */
 .big-calendar-day-lunar {
-  color: #999da8;
+  color: var(--rili-text-3);
   font-size: 12px;
   min-width: 42px;
   text-align: right;
@@ -115,5 +115,5 @@
 }
 
 .big-calendar-day-lunar.holiday {
-  color: #029076;
+  color: var(--rili-holiday-text);
 }

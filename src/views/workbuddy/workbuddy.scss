@@ -3,7 +3,71 @@
  * 采用简洁风格：浅灰背景、圆角卡片、紧凑布局
  * 组件（背景/边框/按钮/选中态/强调色等）使用系统主题变量（naive-ui CSS 变量 + 项目自定 :root 变量），
  * 切换主题/暗色模式时组件自动适配；页面文字固定为黑色/灰色，不随主题变化。
+ *
+ * 20261022-chenweihua-暗色主题适配：
+ *   上面那句「页面文字固定为黑色/灰色」正是暗色模式下这块面板一片死白/文字看不见的根因
+ *   —— 硬编码的 #1f1f1f / #999 / #ffffff 在深色底上要么糊成一片，要么白得刺眼。
+ *   这里把模块自己的浅色字面量收敛成 --wb-* 令牌：
+ *   - 亮色取值**与原字面量逐字一致**，浅色主题零回归；
+ *   - 暗色取系统自己的黑（container 28,28,28 / layout 18,18,18，见 theme/preset/*.json），
+ *     不另发明一套灰阶，页面与系统其它面板是同一套黑；
+ *   - naive-ui 的 --n-* 变量本来就跟随主题，不动它们。
+ *   本文件是全局样式（非 scoped），:root / html.dark 选择器直接生效。
  */
+
+:root {
+  /* 表面 */
+  --wb-surface: #ffffff; /* 侧栏 / 输入框 / 气泡 / 浮层底 */
+  --wb-surface-2: #eef0f4; /* 分段控件底（智能对话 · 智能任务） */
+  --wb-surface-elevated: #ffffff; /* 浮层（模型/技能弹窗）：原为 rgb(255,255,255) */
+  --wb-fill: #f0f2f5; /* hover 底 */
+  --wb-mask: #ffffff; /* 全屏遮罩 */
+
+  /* 线 */
+  --wb-line: #e5e7eb;
+  --wb-line-2: #ececf0;
+  --wb-line-3: #d0d5dd;
+  --wb-line-4: #e8ecf1;
+
+  /* 文字 */
+  --wb-text-1: #1f1f1f;
+  --wb-text-2: #666666;
+  --wb-text-3: #999999;
+  --wb-text-4: #c2c2c2;
+  --wb-text-muted: #8a8f99;
+  --wb-text-faint: #b6bcc7;
+  --wb-on-primary: #ffffff; /* 品牌色实心底上的文字 */
+
+  /* 语义色 */
+  --wb-danger: #cb2634; /* 危险操作文字 */
+  --wb-danger-soft: rgba(203, 38, 52, 0.08); /* 危险操作 hover 底 */
+  --wb-hover-veil: rgba(0, 0, 0, 0.08); /* 主色上的压暗叠层（hover 反馈） */
+}
+
+html.dark {
+  --wb-surface: #1c1c1c; /* = 系统 container */
+  --wb-surface-2: #242424;
+  --wb-surface-elevated: #242424; /* 浮层比容器亮一档，才浮得出来 */
+  --wb-fill: #242424;
+  --wb-mask: #121212; /* = 系统 layout */
+
+  --wb-line: rgba(255, 255, 255, 0.12);
+  --wb-line-2: rgba(255, 255, 255, 0.1);
+  --wb-line-3: rgba(255, 255, 255, 0.2);
+  --wb-line-4: rgba(255, 255, 255, 0.14);
+
+  --wb-text-1: #e0e0e0; /* = 系统 base-text */
+  --wb-text-2: #a3a3a3;
+  --wb-text-3: #7a7a7a;
+  --wb-text-4: #5c5c5c;
+  --wb-text-muted: #8a8f99;
+  --wb-text-faint: #6b6f76;
+  --wb-on-primary: #ffffff;
+
+  --wb-danger: #ff7079; /* 暗底上加深红会糊成一片，提亮 */
+  --wb-danger-soft: rgba(255, 112, 121, 0.14);
+  --wb-hover-veil: rgba(255, 255, 255, 0.1); /* 深底上叠黑等于没反馈，改叠白 */
+}
 
 .workbuddy-page {
   width: 100%;
@@ -37,7 +101,7 @@
 .workbuddy-sidebar {
   width: 200px;
   flex-shrink: 0;
-  background: #ffffff;
+  background: var(--wb-surface);
   border-right: 1px solid var(--n-border-color);
   display: flex;
   flex-direction: column;
@@ -121,12 +185,12 @@
     .brand-name {
       font-size: 14px;
       font-weight: 600;
-      color: #1f1f1f;
+      color: var(--wb-text-1);
     }
 
     .brand-version {
       font-size: 10px;
-      color: #999;
+      color: var(--wb-text-3);
     }
   }
 
@@ -187,14 +251,14 @@
 
       .nav-label {
         font-size: 13px;
-        color: #1f1f1f;
+        color: var(--wb-text-1);
         white-space: nowrap;
       }
     }
 
     .nav-extra {
       font-size: 11px;
-      color: #999;
+      color: var(--wb-text-3);
       white-space: nowrap;
     }
 
@@ -221,12 +285,12 @@
 
     .section-label {
       font-size: 12px;
-      color: #999;
+      color: var(--wb-text-3);
     }
 
     .section-count {
       font-size: 11px;
-      color: #999;
+      color: var(--wb-text-3);
     }
 
     .section-caret {
@@ -257,7 +321,7 @@
 
     .task-title {
       font-size: 12px;
-      color: #1f1f1f;
+      color: var(--wb-text-1);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -266,7 +330,7 @@
 
     .task-time {
       font-size: 11px;
-      color: #999;
+      color: var(--wb-text-3);
       margin-left: 8px;
       flex-shrink: 0;
     }
@@ -299,7 +363,7 @@
       border: 1px solid var(--n-primary-color, #0e42d2);
       border-radius: 4px;
       font-size: 12px;
-      color: #1f1f1f;
+      color: var(--wb-text-1);
       outline: none;
     }
   }
@@ -358,7 +422,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        color: #fff;
+        color: var(--wb-on-primary);
         font-size: 11px;
         font-weight: 600;
         flex-shrink: 0;
@@ -373,7 +437,7 @@
 
       .user-name {
         font-size: 12px;
-        color: #1f1f1f;
+        color: var(--wb-text-1);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -388,7 +452,7 @@
   z-index: 3000;
   min-width: 130px;
   padding: 4px;
-  background: #fff;
+  background: var(--wb-surface);
   border: 1px solid var(--n-border-color);
   border-radius: 8px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
@@ -400,7 +464,7 @@
     padding: 7px 10px;
     border-radius: 6px;
     font-size: 13px;
-    color: #1f1f1f;
+    color: var(--wb-text-1);
     cursor: pointer;
     transition: background 0.12s;
 
@@ -413,9 +477,9 @@
     }
 
     &.is-danger {
-      color: #cb2634;
+      color: var(--wb-danger);
       &:hover {
-        background: rgba(203, 38, 52, 0.08);
+        background: var(--wb-danger-soft);
       }
     }
   }
@@ -472,7 +536,7 @@
     .welcome-title {
       font-size: 32px;
       font-weight: 700;
-      color: #1f1f1f;
+      color: var(--wb-text-1);
       letter-spacing: 0.5px;
       white-space: nowrap;
     }
@@ -480,7 +544,7 @@
 
   &__mode-tabs {
     display: inline-flex;
-    background: #eef0f4;
+    background: var(--wb-surface-2);
     border-radius: 999px;
     padding: 3px;
     gap: 2px;
@@ -492,7 +556,7 @@
       padding: 6px 16px;
       border-radius: 999px;
       font-size: 13px;
-      color: #666;
+      color: var(--wb-text-2);
       cursor: pointer;
       transition:
         transform 0.2s,
@@ -509,11 +573,11 @@
 
       &.is-active {
         background: rgb(var(--primary-color));
-        color: #fff;
+        color: var(--wb-on-primary);
       }
 
       &:not(.is-active):hover {
-        color: #333;
+        color: var(--wb-text-1);
       }
     }
   }
@@ -525,8 +589,8 @@
   }
 
   &__chat-input {
-    background: #fff;
-    border: 1px solid #e5e7eb;
+    background: var(--wb-surface);
+    border: 1px solid var(--wb-line);
     border-radius: 16px;
     padding: 14px 14px 10px;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
@@ -553,11 +617,11 @@
         background: transparent;
         font-size: 14px;
         line-height: 1.6;
-        color: #1f1f1f;
+        color: var(--wb-text-1);
         font-family: inherit;
 
         &::placeholder {
-          color: #999;
+          color: var(--wb-text-3);
         }
       }
     }
@@ -568,7 +632,7 @@
       justify-content: space-between;
       margin-top: 10px;
       padding-top: 8px;
-      border-top: 1px solid #ececf0;
+      border-top: 1px solid var(--wb-line-2);
 
       .actions-left {
         position: relative;
@@ -590,13 +654,13 @@
         border: none;
         border-radius: 8px;
         cursor: pointer;
-        color: #555;
+        color: var(--wb-text-2);
         font-size: 18px;
         font-weight: 300;
         transition: background 0.15s;
 
         &:hover {
-          background: #f0f2f5;
+          background: var(--wb-fill);
         }
       }
 
@@ -609,7 +673,7 @@
         background: transparent;
         border-radius: 6px;
         font-size: 12px;
-        color: #555;
+        color: var(--wb-text-2);
         cursor: pointer;
         transition: background 0.15s;
 
@@ -622,7 +686,7 @@
         }
 
         &:hover {
-          background: #f0f2f5;
+          background: var(--wb-fill);
         }
       }
 
@@ -636,12 +700,12 @@
         border: none;
         border-radius: 8px;
         cursor: pointer;
-        color: #555;
+        color: var(--wb-text-2);
         font-size: 16px;
         transition: background 0.15s;
 
         &:hover {
-          background: #f0f2f5;
+          background: var(--wb-fill);
         }
       }
 
@@ -651,11 +715,11 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #c2c2c2;
+        background: var(--wb-text-4);
         border: none;
         border-radius: 50%;
         cursor: pointer;
-        color: #fff;
+        color: var(--wb-on-primary);
         font-size: 15px;
         transition: background 0.15s;
 
@@ -699,7 +763,7 @@
 
     &__tabs {
       display: inline-flex;
-      background: #eef0f4;
+      background: var(--wb-surface-2);
       border-radius: 999px;
       padding: 3px;
       gap: 2px;
@@ -711,7 +775,7 @@
         padding: 5px 13px;
         border-radius: 999px;
         font-size: 12px;
-        color: #666;
+        color: var(--wb-text-2);
         cursor: pointer;
         transition:
           transform 0.2s,
@@ -728,11 +792,11 @@
 
         &.is-active {
           background: rgb(var(--primary-color));
-          color: #fff;
+          color: var(--wb-on-primary);
         }
 
         &:not(.is-active):hover {
-          color: #333;
+          color: var(--wb-text-1);
         }
       }
     }
@@ -742,11 +806,11 @@
       align-items: center;
       gap: 4px;
       padding: 5px 12px;
-      border: 1px solid #d0d5dd;
+      border: 1px solid var(--wb-line-3);
       border-radius: 999px;
       background: transparent;
       font-size: 12px;
-      color: #666;
+      color: var(--wb-text-2);
       cursor: pointer;
       transition:
         transform 0.15s,
@@ -758,7 +822,7 @@
       flex-shrink: 0;
 
       &:hover {
-        background: #f0f2f5;
+        background: var(--wb-fill);
         border-color: rgb(var(--primary-color));
       }
     }
@@ -796,7 +860,7 @@
       flex-shrink: 0;
       border-radius: 50%;
       background: rgb(var(--primary-color));
-      color: #fff;
+      color: var(--wb-on-primary);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -820,10 +884,10 @@
 
     // 智能体消息：白色气泡 + 阴影 + 左上小圆角（贴近头像样式）
     &--assistant .message__bubble {
-      background: #fff;
-      border: 1px solid #e5e7eb;
+      background: var(--wb-surface);
+      border: 1px solid var(--wb-line);
       border-radius: 4px 14px 14px 14px;
-      color: #1f1f1f;
+      color: var(--wb-text-1);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
     }
 
@@ -831,12 +895,12 @@
     &--user .message__bubble {
       background: rgb(var(--primary-color));
       border-radius: 14px 4px 14px 14px;
-      color: #fff;
+      color: var(--wb-on-primary);
     }
 
     &__meta {
       font-size: 11px;
-      color: #999;
+      color: var(--wb-text-3);
       padding: 0 4px;
     }
 
@@ -891,7 +955,7 @@
 
   .form-label {
     font-size: 13px;
-    color: #1f1f1f;
+    color: var(--wb-text-1);
     font-weight: 500;
     display: flex;
     align-items: center;
@@ -899,13 +963,13 @@
 
     &__optional {
       font-size: 11px;
-      color: #999;
+      color: var(--wb-text-3);
       font-weight: normal;
     }
 
     &__hint {
       font-size: 11px;
-      color: #999;
+      color: var(--wb-text-3);
       font-weight: normal;
     }
 
@@ -938,7 +1002,7 @@
     }
 
     &::placeholder {
-      color: #999;
+      color: var(--wb-text-3);
     }
   }
 
@@ -962,7 +1026,7 @@
     }
 
     &::placeholder {
-      color: #999;
+      color: var(--wb-text-3);
     }
   }
 
@@ -1096,7 +1160,7 @@
 
     &.is-active {
       background: var(--n-primary-color);
-      color: #fff;
+      color: var(--wb-on-primary);
     }
   }
 
@@ -1108,7 +1172,7 @@
 
     .schedule-label {
       font-size: 13px;
-      color: #666;
+      color: var(--wb-text-2);
     }
 
     .schedule-input {
@@ -1148,7 +1212,7 @@
 
     &__sep {
       font-size: 13px;
-      color: #999;
+      color: var(--wb-text-3);
     }
   }
 
@@ -1161,7 +1225,7 @@
   .form-submit {
     padding: 9px 24px;
     background: var(--n-primary-color);
-    color: #fff;
+    color: var(--wb-on-primary);
     border: none;
     border-radius: 8px;
     font-size: 13px;
@@ -1182,7 +1246,7 @@
   // 加宽约 1.5 倍，保证模型名称/描述不换行
   min-width: 360px;
   max-width: 420px;
-  background: rgb(255, 255, 255);
+  background: var(--wb-surface-elevated);
   border-radius: 12px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
   border: 1px solid var(--n-border-color);
@@ -1215,12 +1279,12 @@
 
     &-name {
       font-size: 13px;
-      color: #1f1f1f;
+      color: var(--wb-text-1);
     }
 
     &-price {
       font-size: 10px;
-      color: #999;
+      color: var(--wb-text-3);
     }
   }
 
@@ -1231,7 +1295,7 @@
 
     &-desc {
       font-size: 11px;
-      color: #999;
+      color: var(--wb-text-3);
     }
 
     &-check {
@@ -1270,7 +1334,7 @@
   bottom: calc(100% + 8px);
   right: 0;
   min-width: 220px;
-  background: rgb(255, 255, 255);
+  background: var(--wb-surface-elevated);
   border-radius: 12px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
   border: 1px solid var(--n-border-color);
@@ -1304,7 +1368,7 @@
 
     &__name {
       font-size: 13px;
-      color: #1f1f1f;
+      color: var(--wb-text-1);
       flex: 1;
     }
 
@@ -1321,7 +1385,7 @@
   &__mask {
     position: fixed;
     inset: 0;
-    background: #ffffff;
+    background: var(--wb-mask);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1341,12 +1405,12 @@
     padding: 16px 20px;
     font-size: 15px;
     font-weight: 600;
-    color: #1f1f1f;
+    color: var(--wb-text-1);
     border-bottom: 1px solid var(--n-divider-color);
 
     .header-hint {
       font-size: 11px;
-      color: #999;
+      color: var(--wb-text-3);
       font-weight: normal;
       margin-left: 6px;
     }
@@ -1394,7 +1458,7 @@
 .btn-primary {
   padding: 7px 18px;
   background: rgb(var(--primary-color));
-  color: #fff;
+  color: var(--wb-on-primary);
   border: none;
   border-radius: 8px;
   font-size: 13px;
@@ -1405,7 +1469,7 @@
     // 20260819-修复 hover 变白：原依赖 naive-ui 变量 --n-primary-color-hover，
     // 但本模态框作用域未注入该变量，导致 hover 背景失效露出下方白色背景。
     // 改为在主题色上叠加半透明黑实现压暗，不依赖 naive-ui 变量，跟随主题色。
-    background-image: linear-gradient(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.08));
+    background-image: linear-gradient(var(--wb-hover-veil), var(--wb-hover-veil));
   }
 }
 
@@ -1440,7 +1504,7 @@
 
       .item-label {
         font-size: 13px;
-        color: #1f1f1f;
+        color: var(--wb-text-1);
       }
     }
 
@@ -1531,7 +1595,7 @@
       }
 
       &::placeholder {
-        color: #999;
+        color: var(--wb-text-3);
       }
     }
   }
@@ -1561,7 +1625,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #fff;
+      color: var(--wb-on-primary);
       font-size: 10px;
       font-weight: 600;
       flex-shrink: 0;
@@ -1586,7 +1650,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #fff;
+      color: var(--wb-on-primary);
       font-size: 9px;
       font-weight: 600;
     }
@@ -1597,7 +1661,7 @@
 
       .item-name {
         font-size: 13px;
-        color: #1f1f1f;
+        color: var(--wb-text-1);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -1605,7 +1669,7 @@
 
       .item-desc {
         font-size: 11px;
-        color: #999;
+        color: var(--wb-text-3);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;

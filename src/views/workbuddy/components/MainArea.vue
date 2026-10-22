@@ -447,9 +447,11 @@ onBeforeUnmount(() => {
             class="form-tag"
             :class="{ 'is-active': selectedFormTags.includes(tag.key) }"
             :style="{
-              background: selectedFormTags.includes(tag.key) ? `${tag.color}18` : 'var(--n-card-color)',
-              borderColor: selectedFormTags.includes(tag.key) ? tag.color : 'var(--n-border-color)',
-              color: '#1f1f1f'
+              background: selectedFormTags.includes(tag.key)
+                ? `${tag.color}18`
+                : 'var(--n-card-color, var(--wb-surface))',
+              borderColor: selectedFormTags.includes(tag.key) ? tag.color : 'var(--n-border-color, var(--wb-line))',
+              color: 'var(--wb-text-1)'
             }"
             role="button"
             tabindex="0"

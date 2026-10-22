@@ -175,11 +175,11 @@ function handleCreate(item: CreateMenuItem) {
   flex-direction: column;
   height: 100%;
   width: 240px;
-  background: #f7f8fb;
+  background: var(--rili-bg-panel);
   position: relative;
   overflow: hidden;
   /* 与右侧主区之间给一条边：原来只靠底色差分界，边界偏虚 */
-  border-right: 1px solid rgba(0, 20, 92, 0.06);
+  border-right: 1px solid var(--rili-line-3);
   /* visibility 无延迟：展开时立刻恢复可见，宽度动画期间内容是显示着的 */
   transition:
     width 0.2s ease,
@@ -218,8 +218,8 @@ function handleCreate(item: CreateMenuItem) {
 }
 
 .sideBar_addSchedule {
-  background-color: #fff;
-  border: 1px solid #0e62ff;
+  background-color: var(--rili-bg-elevated);
+  border: 1px solid var(--rili-primary);
   height: 32px;
   box-sizing: border-box;
   border-radius: 2px;
@@ -241,8 +241,8 @@ function handleCreate(item: CreateMenuItem) {
 }
 
 .sideBar_addSchedule:hover {
-  color: #3683ff;
-  border: 1px solid #3683ff;
+  color: var(--rili-primary-hover);
+  border: 1px solid var(--rili-primary-hover);
 }
 
 /*
@@ -252,16 +252,16 @@ function handleCreate(item: CreateMenuItem) {
  */
 .sideBar_addSchedule:active,
 .sideBar_addSchedule:focus-visible {
-  border: 1px solid rgba(0, 20, 92, 0.16);
-  color: #0044d6;
-  background-color: #f7f8fb;
+  border: 1px solid var(--rili-ring-strong);
+  color: var(--rili-primary-active);
+  background-color: var(--rili-bg-panel);
 }
 
 /* 图标与文字绑成一条 flex 基线：svg 不再按行盒基线对齐，与文字始终贴在一起（4px 间距见 text） */
 .sideBar_addSchedule-content {
   display: flex;
   align-items: center;
-  color: #0e62ff;
+  color: var(--rili-primary);
 }
 
 .sideBar_addSchedule-content-text {
@@ -278,13 +278,13 @@ function handleCreate(item: CreateMenuItem) {
 }
 
 .sideBar_addSchedule-content:hover {
-  color: #3683ff;
+  color: var(--rili-primary-hover);
 }
 
 /* 参考页的按下反馈挂在 .sideBar_addSchedule-content 上，改用 <button> 后要由父级传递 */
 .sideBar_addSchedule:active .sideBar_addSchedule-content,
 .sideBar_addSchedule:focus-visible .sideBar_addSchedule-content {
-  color: #0044d6;
+  color: var(--rili-primary-active);
 }
 
 /* ---------- 选中日日程列表 ---------- */
@@ -292,7 +292,7 @@ function handleCreate(item: CreateMenuItem) {
 .sideBar_borderBottom {
   position: relative;
   margin: 8px 16px 0;
-  border-bottom: 1px solid rgba(0, 20, 92, 0.08);
+  border-bottom: 1px solid var(--rili-line-5);
 }
 
 /*
@@ -313,9 +313,9 @@ function handleCreate(item: CreateMenuItem) {
   width: 40px;
   height: 20px;
   padding: 0;
-  color: #525564;
+  color: var(--rili-text-2);
   cursor: pointer;
-  background: #f7f8fb;
+  background: var(--rili-bg-panel);
   border: none;
   border-radius: 2px;
   appearance: none;
@@ -329,16 +329,16 @@ function handleCreate(item: CreateMenuItem) {
  * 看起来像「鼠标没放上去也一直是悬停态」。颜色反馈不依赖布局，不受影响。
  */
 .sideBar_mini-toggle:hover {
-  color: #0e62ff;
+  color: var(--rili-primary);
 }
 
 .sideBar_mini-toggle:focus-visible {
-  outline: 1px solid #0e62ff;
+  outline: 1px solid var(--rili-primary);
   outline-offset: -1px;
 }
 
 .sideBar_mini-toggle:active {
-  color: #0044d6;
+  color: var(--rili-primary-active);
 }
 
 .event-list-mode {
@@ -366,13 +366,31 @@ function handleCreate(item: CreateMenuItem) {
   opacity: 0.92;
 }
 
+/*
+ * 插画在暗色主题下的处理。
+ *
+ * 插画是「白 + 浅蓝」的线稿（透明底），直接放到深色面板上会是一团刺眼的白。
+ * 降亮度而不是反相：反相会把白色线条变成纯黑 —— 深底上等于消失；
+ * 降亮度只把白压成浅灰、浅蓝压成灰蓝，线条层次还在。
+ *
+ * 选择器为什么这样写：Vue 编译 scoped 样式时，:global() 是「整条选择器替换」而不是「局部去 scoped」
+ * —— 写成 :global(html.dark) .event-list-mode .empty .logo，编译产物只剩 html.dark，
+ * 后半段被整段丢弃，于是 filter 会被加到 <html> 上，整个页面（包括别的模块）一起被压暗。
+ * 直接写 html.dark .event-list-mode .empty .logo 才是对的：scoped 只把 data-v-xxx 挂到最后一个
+ * 复合选择器（.logo）上，html.dark 保持原样，规则精确命中本页插画。
+ */
+html.dark .event-list-mode .empty .logo {
+  filter: brightness(0.62) saturate(0.9);
+  opacity: 0.85;
+}
+
 .event-list-mode .empty .text-title {
   font-family:
     PingFang SC,
     'Microsoft YaHei',
     sans-serif;
   font-size: 14px;
-  color: #999da8;
+  color: var(--rili-text-3);
   letter-spacing: 0;
   text-align: center;
   line-height: 22px;
@@ -387,7 +405,7 @@ function handleCreate(item: CreateMenuItem) {
     sans-serif;
   font-size: 12px;
   font-weight: 500;
-  color: #1f2233;
+  color: var(--rili-text-1);
   letter-spacing: 0;
   line-height: 16px;
   transition: opacity 0.3s;

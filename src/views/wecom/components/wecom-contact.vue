@@ -35,12 +35,20 @@ const activeDeptId = ref<string>('');
 const showDeptTree = ref(true);
 const contactFilter = ref<FilterMode>('all');
 
-/* ── 在线状态映射 ── */
-const statusMap: Record<string, { color: string; label: string }> = {
-  online: { color: 'rgb(var(--primary-color))', label: '在线' },
-  busy: { color: '#ff9800', label: '忙碌' },
-  away: { color: 'var(--text-3)', label: '离开' },
-  offline: { color: '#d1d5db', label: '离线' }
+/* ── 在线状态映射 ──
+ * soft 单独存一份「带透明度的同色底」，不能用 color + '15' 拼：
+ * color 可能是 rgb(var(--primary-color)) 这类函数式颜色，拼出来的
+ * "rgb(var(--primary-color))15" 不是合法 CSS，整条 backgroundColor 会被浏览器丢弃
+ * （在线状态徽章一直没有底色就是这么来的）。 */
+const statusMap: Record<string, { color: string; soft: string; label: string }> = {
+  online: {
+    color: 'rgb(var(--primary-color))',
+    soft: 'color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent)',
+    label: '在线'
+  },
+  busy: { color: '#ff9800', soft: 'rgba(255, 152, 0, 0.1)', label: '忙碌' },
+  away: { color: 'var(--text-3)', soft: 'color-mix(in srgb, var(--text-3) 12%, transparent)', label: '离开' },
+  offline: { color: 'var(--wc-status-offline)', soft: 'var(--wc-status-offline-soft)', label: '离线' }
 };
 
 /* ══════════════════════════════════════════
@@ -400,7 +408,7 @@ async function handleCreateGroupSuccess(group: any) {
           </button>
         </div>
         <div class="search-bar">
-          <WecomIcon name="search" :size="14" color="#bbb" />
+          <WecomIcon name="search" :size="14" color="var(--wc-icon-faint)" />
           <input v-model="keyword" type="text" placeholder="搜索" class="search-input" />
         </div>
         <div class="contact-list">
@@ -440,7 +448,7 @@ async function handleCreateGroupSuccess(group: any) {
             </div>
           </template>
           <div v-else class="empty-state">
-            <WecomIcon name="user-circle" :size="28" color="#d0d4dc" />
+            <WecomIcon name="user-circle" :size="28" color="var(--wc-icon-empty)" />
             <p>{{ store.deptData.length === 0 ? '数据加载中...' : '暂无最近联系人' }}</p>
           </div>
         </div>
@@ -450,7 +458,7 @@ async function handleCreateGroupSuccess(group: any) {
       <template v-if="activeTab === 'org'">
         <div class="org-content">
           <div class="search-bar">
-            <WecomIcon name="search" :size="14" color="#bbb" />
+            <WecomIcon name="search" :size="14" color="var(--wc-icon-faint)" />
             <input v-model="keyword" type="text" placeholder="搜索" class="search-input" />
           </div>
           <div class="dept-section">
@@ -462,7 +470,7 @@ async function handleCreateGroupSuccess(group: any) {
               @keydown.enter.prevent="$event.currentTarget?.click()"
               @keydown.space.prevent="$event.currentTarget?.click()"
             >
-              <WecomIcon name="grid" :size="14" color="#888" />
+              <WecomIcon name="grid" :size="14" color="var(--wc-icon-muted)" />
               <span class="dept-title">组织架构</span>
               <span class="dept-toggle">{{ showDeptTree ? '收起' : '展开' }}</span>
             </div>
@@ -477,7 +485,7 @@ async function handleCreateGroupSuccess(group: any) {
                   @keydown.enter.prevent="$event.currentTarget?.click()"
                   @keydown.space.prevent="$event.currentTarget?.click()"
                 >
-                  <WecomIcon name="users" :size="14" color="#888" />
+                  <WecomIcon name="users" :size="14" color="var(--wc-icon-muted)" />
                   <span class="dept-name">全部同事</span>
                   <span class="dept-count">{{ allContacts.filter(c => !c.isExternal).length }}</span>
                 </div>
@@ -504,7 +512,7 @@ async function handleCreateGroupSuccess(group: any) {
                       {{ dept.expanded ? '\u25BC' : '\u25B6' }}
                     </span>
                     <span v-else class="expand-placeholder"></span>
-                    <WecomIcon name="building" :size="14" color="#888" />
+                    <WecomIcon name="building" :size="14" color="var(--wc-icon-muted)" />
                     <span class="dept-name">{{ dept.name }}</span>
                     <span class="dept-count">{{ dept.count }}</span>
                   </div>
@@ -532,7 +540,7 @@ async function handleCreateGroupSuccess(group: any) {
                           {{ sub.expanded ? '\u25BC' : '\u25B6' }}
                         </span>
                         <span v-else class="expand-placeholder"></span>
-                        <WecomIcon name="folder" :size="13" color="#aaa" />
+                        <WecomIcon name="folder" :size="13" color="var(--wc-icon-soft)" />
                         <span class="dept-name">{{ sub.name }}</span>
                         <span class="dept-count">{{ sub.count }}</span>
                       </div>
@@ -550,7 +558,7 @@ async function handleCreateGroupSuccess(group: any) {
                           @keydown.space.prevent="$event.currentTarget?.click()"
                         >
                           <span class="expand-placeholder"></span>
-                          <WecomIcon name="folder-open" :size="13" color="#aaa" />
+                          <WecomIcon name="folder-open" :size="13" color="var(--wc-icon-soft)" />
                           <span class="dept-name">{{ leaf.name }}</span>
                           <span class="dept-count">{{ leaf.count }}</span>
                         </div>
@@ -567,7 +575,7 @@ async function handleCreateGroupSuccess(group: any) {
       <!-- ═══ 群 Tab ═══ -->
       <template v-if="activeTab === 'group'">
         <div class="search-bar group-search-bar">
-          <WecomIcon name="search" :size="14" color="#bbb" />
+          <WecomIcon name="search" :size="14" color="var(--wc-icon-faint)" />
           <input v-model="keyword" type="text" placeholder="搜索群聊" class="search-input" />
           <button class="group-create-btn" title="新建群聊" @click="createGroupVisible = true">
             <WecomIcon name="plus" :size="14" color="rgb(var(--primary-color))" />
@@ -603,7 +611,9 @@ async function handleCreateGroupSuccess(group: any) {
                   </div>
                   <div class="contact-bottom">
                     <span class="group-last">{{ g.muted ? '[' + g.memberCount + '人] ' : '' }}{{ g.lastMessage }}</span>
-                    <span v-if="g.muted" class="muted-icon"><WecomIcon name="mute" :size="11" color="#ccc" /></span>
+                    <span v-if="g.muted" class="muted-icon">
+                      <WecomIcon name="mute" :size="11" color="var(--wc-icon-whisper)" />
+                    </span>
                   </div>
                 </div>
               </div>
@@ -635,13 +645,15 @@ async function handleCreateGroupSuccess(group: any) {
                 </div>
                 <div class="contact-bottom">
                   <span class="group-last">{{ g.muted ? '[' + g.memberCount + '人] ' : '' }}{{ g.lastMessage }}</span>
-                  <span v-if="g.muted" class="muted-icon"><WecomIcon name="mute" :size="11" color="#ccc" /></span>
+                  <span v-if="g.muted" class="muted-icon">
+                    <WecomIcon name="mute" :size="11" color="var(--wc-icon-whisper)" />
+                  </span>
                 </div>
               </div>
             </div>
           </template>
           <div v-else class="empty-state">
-            <WecomIcon name="message" :size="28" color="#d0d4dc" />
+            <WecomIcon name="message" :size="28" color="var(--wc-icon-empty)" />
             <p>{{ store.groupChatList.length === 0 ? '数据加载中...' : '未找到匹配的群聊' }}</p>
             <button v-if="store.groupChatList.length > 0" class="empty-create-btn" @click="createGroupVisible = true">
               <WecomIcon name="plus" :size="12" color="rgb(var(--primary-color))" />
@@ -657,7 +669,7 @@ async function handleCreateGroupSuccess(group: any) {
       <div v-if="!selectedContact && activeTab === 'org'" class="dept-list-panel">
         <div class="dept-list-header">
           <div class="dept-list-title">
-            <WecomIcon name="users" :size="18" color="#888" />
+            <WecomIcon name="users" :size="18" color="var(--wc-icon-muted)" />
             <h3>
               部门成员
               <span class="dept-list-count">{{ orgContacts.length }}人</span>
@@ -696,14 +708,14 @@ async function handleCreateGroupSuccess(group: any) {
             </div>
           </template>
           <div v-else class="dept-empty">
-            <WecomIcon name="search" :size="28" color="#d0d4dc" />
+            <WecomIcon name="search" :size="28" color="var(--wc-icon-empty)" />
             <p>{{ keyword ? '未找到匹配的联系人' : '该部门暂无成员' }}</p>
           </div>
         </div>
       </div>
 
       <div v-else-if="!selectedContact" class="no-selection">
-        <div class="no-select-icon-wrap"><WecomIcon name="user-circle" :size="48" color="#d0d4dc" /></div>
+        <div class="no-select-icon-wrap"><WecomIcon name="user-circle" :size="48" color="var(--wc-icon-empty)" /></div>
         <h3>选择一个联系人查看详情</h3>
         <p>从左侧列表选择联系人</p>
       </div>
@@ -719,7 +731,7 @@ async function handleCreateGroupSuccess(group: any) {
               class="detail-status"
               :style="{
                 color: statusMap[selectedContact.onlineStatus]?.color,
-                backgroundColor: statusMap[selectedContact.onlineStatus]?.color + '15'
+                backgroundColor: statusMap[selectedContact.onlineStatus]?.soft
               }"
             >
               {{ statusMap[selectedContact.onlineStatus]?.label }}
@@ -732,42 +744,42 @@ async function handleCreateGroupSuccess(group: any) {
           <div class="info-grid">
             <div class="info-row">
               <span class="info-label">
-                <WecomIcon name="building" :size="14" color="#888" />
+                <WecomIcon name="building" :size="14" color="var(--wc-icon-muted)" />
                 部门
               </span>
               <span class="info-value">{{ selectedContact.dept }}</span>
             </div>
             <div class="info-row">
               <span class="info-label">
-                <WecomIcon name="briefcase" :size="14" color="#888" />
+                <WecomIcon name="briefcase" :size="14" color="var(--wc-icon-muted)" />
                 职位
               </span>
               <span class="info-value">{{ selectedContact.position }}</span>
             </div>
             <div class="info-row">
               <span class="info-label">
-                <WecomIcon name="phone" :size="14" color="#888" />
+                <WecomIcon name="phone" :size="14" color="var(--wc-icon-muted)" />
                 手机号
               </span>
               <span class="info-value">{{ selectedContact.phone }}</span>
             </div>
             <div class="info-row">
               <span class="info-label">
-                <WecomIcon name="mail" :size="14" color="#888" />
+                <WecomIcon name="mail" :size="14" color="var(--wc-icon-muted)" />
                 邮箱
               </span>
               <span class="info-value email">{{ selectedContact.email }}</span>
             </div>
             <div class="info-row">
               <span class="info-label">
-                <WecomIcon name="user" :size="14" color="#888" />
+                <WecomIcon name="user" :size="14" color="var(--wc-icon-muted)" />
                 企微号
               </span>
               <span class="info-value">@{{ selectedContact.wecomId }}</span>
             </div>
             <div class="info-row">
               <span class="info-label">
-                <WecomIcon name="users" :size="14" color="#888" />
+                <WecomIcon name="users" :size="14" color="var(--wc-icon-muted)" />
                 性别
               </span>
               <span class="info-value">
@@ -776,7 +788,7 @@ async function handleCreateGroupSuccess(group: any) {
             </div>
             <div v-if="selectedContact.tags?.length" class="info-row">
               <span class="info-label">
-                <WecomIcon name="tag" :size="14" color="#888" />
+                <WecomIcon name="tag" :size="14" color="var(--wc-icon-muted)" />
                 标签
               </span>
               <div class="tag-list">
@@ -826,6 +838,69 @@ async function handleCreateGroupSuccess(group: any) {
 </template>
 
 <style scoped>
+/*
+ * 20261022-chenweihua-暗色主题令牌
+ *
+ * 右侧详情面板原先整块写死 #fafbfc 浅灰：暗色模式下它是一块刺眼的浅色板，
+ * 面板里的文字（var(--text-1) 等）全是深色系，等于深色底上贴了一块白纸。
+ * 这里把该模块自己的浅色字面量收敛成 --wc-* 令牌：
+ *   - 浅色取值与原字面量逐字一致 ⇒ 浅色主题零回归；
+ *   - 暗色取系统自己的黑（container 28,28,28），不另发明灰阶。
+ *
+ * 为什么令牌挂在 .wecom-contact 而不是 :root：
+ * 本文件是 <style scoped>，:root 会被编译成 :root[data-v-xxx] 而永远不生效；
+ * 挂在组件根类上则正常级联。
+ *
+ * 暗色覆盖为什么写成 html.dark .wecom-contact（不加 :global）：
+ * Vue 编译 scoped 样式时 :global() 是「整条选择器替换」—— 写成 :global(html.dark) .wecom-contact
+ * 会被编译成裸 html.dark（后半段整段丢弃），暗色令牌就挂到 <html> 上，优先级还低于下面的
+ * .wecom-contact[data-v-xxx] 浅色值 ⇒ 暗色下仍然白底。
+ * 直接写 html.dark .wecom-contact 时，scoped 只把 data-v-xxx 挂到最后一个复合选择器上，
+ * 编译产物是 html.dark .wecom-contact[data-v-xxx]，既能命中又保留组件隔离。
+ */
+.wecom-contact {
+  --wc-panel: #fafbfc; /* 右侧详情面板底 */
+  --wc-card: #ffffff; /* 面板内的卡片（快捷操作按钮等），比面板亮一档 */
+  --wc-header-end: #f8f9fd; /* 详情头渐变末端 */
+  --wc-hover: #e8e9f0; /* 按钮 hover 底 */
+  --wc-scrollbar: #e0e0e0; /* 滚动条 */
+  --wc-warn-soft: #fff3e0; /* 外部联系人标签底 */
+  --wc-warn: #ff9800;
+  --wc-success-soft: #e8fdf0;
+  --wc-violet-soft: #f3effd;
+  --wc-link: #3b82f6;
+  /* 图标色：WecomIcon 的 color 是内联 style，CSS 规则盖不住，
+     所以只能用 var() 把暗色值送进去。
+     浅色取值逐字保留原字面量（#888 / #bbb / #aaa / #ccc / #d0d4dc 各自一档，不合并），
+     合并会把「文件夹 #aaa」这类更浅的图标整体调深，属于浅色回归。 */
+  --wc-icon-muted: #888; /* 部门/职位/邮箱等常规小图标 */
+  --wc-icon-faint: #bbb; /* 搜索图标 */
+  --wc-icon-soft: #aaa; /* 文件夹图标 */
+  --wc-icon-whisper: #ccc; /* 静音图标 */
+  --wc-icon-empty: #d0d4dc; /* 空状态插画图标 */
+  --wc-status-offline: #d1d5db; /* 离线状态点 */
+  --wc-status-offline-soft: rgba(209, 213, 219, 0.12);
+}
+html.dark .wecom-contact {
+  --wc-panel: #1c1c1c; /* = 系统 container */
+  --wc-card: #242424; /* 比面板亮一档，卡片才浮得出来 */
+  --wc-header-end: #232323;
+  --wc-hover: rgba(255, 255, 255, 0.08);
+  --wc-scrollbar: #3a3a3a;
+  --wc-warn-soft: rgba(255, 152, 0, 0.16);
+  --wc-warn: #ffb74d;
+  --wc-success-soft: rgba(34, 197, 94, 0.16);
+  --wc-violet-soft: rgba(139, 92, 246, 0.16);
+  --wc-link: #60a5fa;
+  --wc-icon-muted: #8a8a8a;
+  --wc-icon-faint: #5c5c5c;
+  --wc-icon-soft: #5c5c5c;
+  --wc-icon-whisper: #555;
+  --wc-icon-empty: #4d4d4d; /* 深底上的插画要压暗，否则像一团白 */
+  --wc-status-offline: #5a5a5a;
+  --wc-status-offline-soft: rgba(90, 90, 90, 0.2);
+}
+
 /* ─── 主布局 ─── */
 .wecom-contact {
   display: flex;
@@ -838,7 +913,7 @@ async function handleCreateGroupSuccess(group: any) {
 .contact-sidebar {
   width: 265px;
   min-width: 265px;
-  background: rgb(var(--container-bg-color));
+  background: var(--wc-card);
   border-right: 1px solid var(--line-color);
   display: flex;
   flex-direction: column;
@@ -884,7 +959,7 @@ async function handleCreateGroupSuccess(group: any) {
   color: rgb(var(--primary-color));
 }
 .contact-tab.active {
-  background: rgb(var(--container-bg-color));
+  background: var(--wc-card);
   color: rgb(var(--primary-color));
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
   font-weight: 600;
@@ -933,7 +1008,7 @@ async function handleCreateGroupSuccess(group: any) {
     box-shadow 0.2s;
 }
 .filter-btn:hover {
-  background: #e8e9f0;
+  background: var(--wc-hover);
 }
 .filter-btn.active {
   background: color-mix(in srgb, rgb(var(--primary-color)) 10%, var(--mix-base));
@@ -1066,7 +1141,7 @@ async function handleCreateGroupSuccess(group: any) {
   width: 3px;
 }
 .dept-tree::-webkit-scrollbar-thumb {
-  background: #e0e0e0;
+  background: var(--wc-scrollbar);
   border-radius: 2px;
 }
 
@@ -1232,7 +1307,7 @@ async function handleCreateGroupSuccess(group: any) {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  border: 2px solid #fff;
+  border: 2px solid var(--wc-card);
 }
 .external-badge {
   position: absolute;
@@ -1328,7 +1403,7 @@ async function handleCreateGroupSuccess(group: any) {
 /* ═══ 右侧详情 ═══ */
 .contact-detail {
   flex: 1;
-  background: #fafbfc;
+  background: var(--wc-panel);
   overflow-y: auto;
   min-width: 0;
   display: flex;
@@ -1419,7 +1494,7 @@ async function handleCreateGroupSuccess(group: any) {
   flex-direction: column;
   align-items: center;
   padding: 36px 24px 24px;
-  background: linear-gradient(180deg, var(--surface-bg-color) 0%, #f8f9fd 100%);
+  background: linear-gradient(180deg, var(--surface-bg-color) 0%, var(--wc-header-end) 100%);
   border-bottom: 1px solid var(--line-color);
 }
 .detail-avatar-lg {
@@ -1460,8 +1535,8 @@ async function handleCreateGroupSuccess(group: any) {
 .external-tag {
   font-size: 11px;
   padding: 2px 10px;
-  background: #fff3e0;
-  color: #ff9800;
+  background: var(--wc-warn-soft);
+  color: var(--wc-warn);
   border-radius: 10px;
   font-weight: 500;
 }
@@ -1507,7 +1582,7 @@ async function handleCreateGroupSuccess(group: any) {
   font-weight: 500;
 }
 .info-value.email {
-  color: #3b82f6;
+  color: var(--wc-link);
   cursor: pointer;
 }
 .tag-list {
@@ -1545,7 +1620,7 @@ async function handleCreateGroupSuccess(group: any) {
     border-color 0.2s,
     color 0.2s,
     box-shadow 0.2s;
-  background: rgb(var(--container-bg-color));
+  background: var(--wc-card);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 .action-btn:hover {
@@ -1556,13 +1631,13 @@ async function handleCreateGroupSuccess(group: any) {
   background: color-mix(in srgb, rgb(var(--primary-color)) 8%, var(--mix-base));
 }
 .action-btn.success:hover {
-  background: #e8fdf0;
+  background: var(--wc-success-soft);
 }
 .action-btn.danger:hover {
   background: var(--danger-soft);
 }
 .action-btn.purple:hover {
-  background: #f3effd;
+  background: var(--wc-violet-soft);
 }
 .action-text {
   font-size: 11px;
@@ -1575,7 +1650,7 @@ async function handleCreateGroupSuccess(group: any) {
   align-items: center;
   gap: 10px;
   padding: 14px 16px;
-  background: rgb(var(--container-bg-color));
+  background: var(--wc-card);
   border-radius: 10px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }

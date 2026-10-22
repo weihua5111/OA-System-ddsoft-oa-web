@@ -96,11 +96,11 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
 /* ---------- 日历管理 ---------- */
 .popup-manager {
   box-sizing: border-box;
-  background: #f7f8fb;
+  background: var(--rili-bg-panel);
 }
 
 .popup-manager-popup {
-  box-shadow: 0 -2px 6px rgba(0, 49, 173, 0.04);
+  box-shadow: var(--rili-shadow-top);
 }
 
 .popup-manager-popup .popup-manager-header {
@@ -117,7 +117,7 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
   display: flex;
   align-items: center;
   justify-content: center;
-  border-top: 1px solid rgba(0, 20, 92, 0.08);
+  border-top: 1px solid var(--rili-line-5);
 }
 
 .popup-manager-header-txt {
@@ -125,7 +125,7 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
   display: flex;
   align-items: center;
   font-size: 14px;
-  color: #1f2233;
+  color: var(--rili-text-1);
   flex: 1;
 }
 
@@ -142,7 +142,7 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
 .popup-manager-header-btn {
   font-weight: 400;
   font-size: 14px;
-  color: #0e62ff;
+  color: var(--rili-primary);
   display: flex;
   align-items: center;
 }
@@ -179,7 +179,7 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
   padding: 16px 16px 8px;
   font-size: 11px;
   line-height: 19px;
-  color: #999da8;
+  color: var(--rili-text-3);
 }
 
 .calendar-manager-zone {
@@ -205,9 +205,9 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
   vertical-align: middle;
   cursor: pointer;
   /* 描边用日历自身颜色 —— 颜色身份靠 1px 线和对勾传达，不靠实心色块 */
-  border: 1px solid var(--checkbox-color, #999da8);
-  background-color: #fff;
-  color: var(--checkbox-color, #0e62ff);
+  border: 1px solid var(--checkbox-color, var(--rili-text-3));
+  background-color: var(--rili-bg-checkbox);
+  color: var(--checkbox-color, var(--rili-primary));
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
@@ -221,7 +221,7 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
  * 三个复选框之间出现细微错位。
  */
 .calendar-checkbox.selected {
-  box-shadow: inset 0 0 0 1px var(--checkbox-color, #0e61ff);
+  box-shadow: inset 0 0 0 1px var(--checkbox-color, var(--rili-primary));
 }
 
 .calendar-checkbox .iconfont {
@@ -238,7 +238,7 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
 }
 
 .calendar-checkbox-item:hover {
-  background-color: rgba(31, 34, 51, 0.04);
+  background-color: var(--rili-bg-subtle);
 }
 
 .calendar-checkbox-item:hover .suffix-hover {
@@ -247,7 +247,7 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
 
 .calendar-checkbox-item .text {
   font-size: 14px;
-  color: #1f2233;
+  color: var(--rili-text-1);
   margin-left: 12px;
   display: block;
   overflow: hidden;
@@ -263,15 +263,15 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
 
 .calendar-message-share {
   font-size: 15px;
-  color: #999da8;
+  color: var(--rili-text-3);
 }
 
 .calendar-message-share:hover {
-  color: #3683ff;
+  color: var(--rili-primary-hover);
 }
 
 .calendar-message-share:active {
-  color: #0044d6;
+  color: var(--rili-primary-active);
 }
 
 .calendar-message-share-msg {

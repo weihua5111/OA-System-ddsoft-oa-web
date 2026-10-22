@@ -175,8 +175,8 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 16px;
   padding: 16px 24px;
-  background-color: #fff;
-  border-bottom: 1px solid rgba(0, 20, 92, 0.06);
+  background-color: var(--rili-bg-page);
+  border-bottom: 1px solid var(--rili-line-3);
 }
 
 .big-calendar-header-left {
@@ -208,7 +208,7 @@ onBeforeUnmount(() => {
   left: 0;
   width: 1px;
   height: 20px;
-  background: rgba(0, 20, 92, 0.08);
+  background: var(--rili-line-5);
   transform: translateY(-50%);
 }
 
@@ -233,10 +233,10 @@ onBeforeUnmount(() => {
   height: 32px;
   margin-right: 8px;
   padding: 0;
-  color: #525564;
+  color: var(--rili-text-2);
   cursor: pointer;
   background: transparent;
-  border: 1px solid rgba(0, 20, 92, 0.08);
+  border: 1px solid var(--rili-line-5);
   border-radius: 3px;
   appearance: none;
 }
@@ -246,18 +246,18 @@ onBeforeUnmount(() => {
  * 指针不动时 :hover 不重算，底色会残留 —— 所以只做颜色 + 描边反馈（两者都不影响布局）。
  */
 .calendar-sidebar-toggle:hover {
-  color: #0e62ff;
-  border-color: rgba(0, 20, 92, 0.2);
+  color: var(--rili-primary);
+  border-color: var(--rili-ring-strong);
 }
 
 /* :focus-visible 只在键盘导航时画焦点环，鼠标点击后不留「常驻按下」态 */
 .calendar-sidebar-toggle:focus-visible {
-  outline: 1px solid #0e62ff;
+  outline: 1px solid var(--rili-primary);
   outline-offset: -1px;
 }
 
 .calendar-sidebar-toggle:active {
-  color: #0044d6;
+  color: var(--rili-primary-active);
 }
 
 /* 图标随按钮放大一档（Iconify 的 svg 是 1em × 1em，靠 font-size 控制尺寸） */
@@ -288,7 +288,7 @@ onBeforeUnmount(() => {
   margin-bottom: 0;
   font-size: 14px;
   align-items: center;
-  color: #1f2233;
+  color: var(--rili-text-1);
 }
 
 /*
@@ -304,7 +304,7 @@ onBeforeUnmount(() => {
   font-weight: 400;
   cursor: pointer;
   margin-right: 12px;
-  border: 1px solid rgba(0, 20, 92, 0.08);
+  border: 1px solid var(--rili-line-5);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -320,8 +320,8 @@ onBeforeUnmount(() => {
   height: 32px;
   width: 52px;
   text-align: center;
-  border-left: 1px solid rgba(0, 20, 92, 0.08);
-  border-right: 1px solid rgba(0, 20, 92, 0.08);
+  border-left: 1px solid var(--rili-line-5);
+  border-right: 1px solid var(--rili-line-5);
   transition:
     background-color 0.15s ease,
     color 0.15s ease,
@@ -329,14 +329,14 @@ onBeforeUnmount(() => {
 }
 
 .calendar-month-header .month-time:hover {
-  color: #3683ff;
-  box-shadow: inset 0 0 0 1px #3683ff;
+  color: var(--rili-primary-hover);
+  box-shadow: inset 0 0 0 1px var(--rili-primary-hover);
 }
 
 .calendar-month-header .month-time:active {
-  background-color: #f7f8fb;
-  box-shadow: inset 0 0 0 1px rgba(0, 20, 92, 0.16);
-  color: #525564;
+  background-color: var(--rili-bg-fill);
+  box-shadow: inset 0 0 0 1px var(--rili-ring-strong);
+  color: var(--rili-text-2);
 }
 
 /*
@@ -346,14 +346,14 @@ onBeforeUnmount(() => {
  * 改成中性灰文字 + 浅底 + default 光标，读作「当前就在这一期」。
  */
 .calendar-month-header .month-time.over-time {
-  color: #999da8;
-  background-color: #f7f8fb;
+  color: var(--rili-text-3);
+  background-color: var(--rili-bg-fill);
   cursor: default;
 }
 
 .calendar-month-header .month-time.over-time:hover {
-  color: #999da8;
-  background-color: #f7f8fb;
+  color: var(--rili-text-3);
+  background-color: var(--rili-bg-fill);
   box-shadow: none;
 }
 
@@ -369,12 +369,12 @@ onBeforeUnmount(() => {
 
 @keyframes today-flash {
   0% {
-    background-color: rgba(14, 98, 255, 0.22);
-    color: #0e62ff;
+    background-color: var(--rili-primary-flash);
+    color: var(--rili-primary);
   }
   100% {
-    background-color: #f7f8fb;
-    color: #999da8;
+    background-color: var(--rili-bg-fill);
+    color: var(--rili-text-3);
   }
 }
 
@@ -393,21 +393,21 @@ onBeforeUnmount(() => {
 }
 
 .calendar-month-header-btn.left-btn {
-  border-right: 1px solid rgba(0, 20, 92, 0.08);
+  border-right: 1px solid var(--rili-line-5);
 }
 
 .calendar-month-header-btn.right-btn {
-  border-left: 1px solid rgba(0, 20, 92, 0.08);
+  border-left: 1px solid var(--rili-line-5);
 }
 
 .calendar-month-header-btn:hover {
-  color: #3683ff;
-  background-color: #f7f8fb;
+  color: var(--rili-primary-hover);
+  background-color: var(--rili-bg-fill);
 }
 
 .calendar-month-header-btn:active {
-  background-color: #f7f8fb;
-  color: #525564;
+  background-color: var(--rili-bg-fill);
+  color: var(--rili-text-2);
 }
 
 /* ---------- 日 / 周 / 月 切换 ---------- */
@@ -419,16 +419,16 @@ onBeforeUnmount(() => {
  */
 .wecalendar-radio-group {
   display: flex;
-  border: 1px solid rgba(0, 20, 92, 0.08);
+  border: 1px solid var(--rili-line-5);
   border-radius: 3px;
   overflow: hidden;
-  box-shadow: 0 1px 2px rgba(0, 20, 92, 0.04);
+  box-shadow: var(--rili-shadow-xs);
 }
 
 .wecalendar-radio-group-item {
-  background-color: #f7f8fb;
+  background-color: var(--rili-bg-fill);
   padding: 5px 14px;
-  color: #1f2233;
+  color: var(--rili-text-1);
   font-size: 14px;
   line-height: 22px;
   cursor: pointer;
@@ -440,19 +440,19 @@ onBeforeUnmount(() => {
 
 /* 项与项之间用细分隔线，不各自画圆角（圆角交给整组外框） */
 .wecalendar-radio-group-item + .wecalendar-radio-group-item {
-  border-left: 1px solid rgba(0, 20, 92, 0.08);
+  border-left: 1px solid var(--rili-line-5);
 }
 
 .wecalendar-radio-group-item:hover {
-  color: #3683ff;
+  color: var(--rili-primary-hover);
 }
 
 .wecalendar-radio-group-item.selected {
-  background-color: #0e62ff;
-  color: #fff;
+  background-color: var(--rili-primary-solid);
+  color: var(--rili-on-primary);
 }
 
 .wecalendar-radio-group-item.selected:hover {
-  color: #fff;
+  color: var(--rili-on-primary);
 }
 </style>

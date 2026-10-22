@@ -50,9 +50,9 @@ defineOptions({ name: 'RiliCalendarCreateMenu' });
   z-index: 30;
   margin-top: 4px;
   padding: 6px 0;
-  background: #fff;
+  background: var(--rili-bg-elevated);
   border-radius: 4px;
-  box-shadow: 0 4px 30px rgba(0, 20, 92, 0.16);
+  box-shadow: var(--rili-shadow-menu);
 }
 
 .create-menu-item {
@@ -68,7 +68,7 @@ defineOptions({ name: 'RiliCalendarCreateMenu' });
 }
 
 .create-menu-item:hover {
-  background-color: rgba(31, 34, 51, 0.04);
+  background-color: var(--rili-bg-subtle);
 }
 
 .create-menu-item-icon {
@@ -79,7 +79,7 @@ defineOptions({ name: 'RiliCalendarCreateMenu' });
   height: 20px;
   margin-right: 12px;
   font-size: 16px;
-  color: #525564;
+  color: var(--rili-text-2);
 }
 
 .create-menu-item-label {
@@ -90,6 +90,6 @@ defineOptions({ name: 'RiliCalendarCreateMenu' });
   font-size: 14px;
   font-weight: 400;
   line-height: 22px;
-  color: #1f2233;
+  color: var(--rili-text-1);
 }
 </style>

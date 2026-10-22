@@ -1,0 +1,145 @@
+/**
+ * 20261022-chenweihua-腾讯日历「日程管理」复刻页的暗色主题令牌
+ *
+ * 为什么单独建文件，而不是把 html.dark 规则塞进各组件的 <style scoped>：
+ * 1) scoped 会把选择器编译成 `.xxx[data-v-xxx]`，`html.dark` 被编成
+ *    `html.dark[data-v-xxx]` —— <html> 上永远没有这个属性，规则 100% 失效；
+ * 2) 令牌要「一处定义、全页消费」，6 个组件各写一份 html.dark 必然漂移。
+ *
+ * 引入位置：src/plugins/assets.ts（全局入口）——
+ * 与 OKR 模块的 okr-theme.css 同一套路，走全局入口是为了变量在首屏前就绪，
+ * 不出现「先亮色渲染再跳暗色」的闪烁。
+ *
+ * 亮色取值约束（沿用 global.css 的约定）：
+ * 亮色值必须与本页暗色改造前的硬编码字面量**逐字一致**，
+ * 否则浅色主题会出现视觉回归 —— 这是本次改造不能破坏的前提。
+ *
+ * 暗色取值的依据（重要）：
+ * **不自己另发明一套暗色灰阶**，直接用系统主题预设自己的色值：
+ *   container = rgb(28, 28, 28)   → 页面主区底色
+ *   layout    = rgb(18, 18, 18)   → 左侧栏底色（比主区深一档，与亮色下的层级关系一致）
+ *   base-text = rgb(224, 224, 224) → 主文字色
+ * 见 src/theme/preset/{default,dark}.json 的 tokens.dark。
+ * 这样做的收益：① 页面与系统其它面板是同一套黑，不会出现「一块自带的灰」；
+ * ② 换主题预设时页面自动跟随，不需要再改这里。
+ */
+
+:root {
+  /* ---------- 底色 ---------- */
+  /* 主区用系统容器色：浅色下它就是 #fff，与改造前完全一致 */
+  --rili-bg-page: rgb(var(--container-bg-color, 255 255 255));
+  --rili-bg-panel: #f7f8fb; /* 左侧栏底（浅色必须与原字面量一致） */
+  --rili-bg-elevated: #fff; /* 浮层、输入框底 */
+  --rili-bg-fill: #f7f8fb; /* 分段控件项底、按钮 hover 底 */
+  --rili-bg-cell-hover: #fbfcff; /* 月格 hover */
+  --rili-bg-allday: #fafbfd; /* 周视图全天区 */
+  --rili-bg-subtle: rgba(31, 34, 51, 0.04); /* 灰带、轻 hover */
+  --rili-bg-checkbox: #fff; /* 日历管理复选框（白底，任何主题都保留） */
+
+  /* ---------- 文字 ---------- */
+  --rili-text-1: #1f2233;
+  --rili-text-2: #525564;
+  --rili-text-3: #999da8;
+  --rili-text-4: #cbccd2;
+
+  /* ---------- 品牌色 ---------- */
+  --rili-primary: #0e62ff; /* 文字 / 图标 / 描边 */
+  --rili-primary-hover: #3683ff;
+  --rili-primary-active: #0044d6;
+  --rili-primary-solid: #0e62ff; /* 实心底（配 --rili-on-primary） */
+  --rili-primary-solid-hover: #3683ff;
+  --rili-on-primary: #fff;
+
+  /* ---------- 线（按疏密分档，网格线的层级就靠这 6 档） ---------- */
+  --rili-line-1: rgba(0, 20, 92, 0.04); /* 最淡：表头顶线 */
+  --rili-line-2: rgba(0, 20, 92, 0.055); /* 竖线 */
+  --rili-line-3: rgba(0, 20, 92, 0.06); /* 周视图竖线 */
+  --rili-line-4: rgba(0, 20, 92, 0.07); /* 横线 */
+  --rili-line-5: rgba(0, 20, 92, 0.08); /* 常规描边 / 面板分隔 */
+  --rili-line-6: rgba(0, 20, 92, 0.09); /* 网格外框 */
+  --rili-line-dashed: rgba(0, 20, 92, 0.035); /* 半点虚线 */
+
+  /* ---------- 语义色 ---------- */
+  --rili-badge-rest: #00b996; /* 「休」徽章底 */
+  --rili-badge-work: #ff434d; /* 「班」徽章底 */
+  --rili-holiday-text: #029076; /* 节日名文字 */
+  --rili-danger: #ff434d; /* 当前时刻红线 */
+  --rili-danger-glow: rgba(255, 67, 77, 0.15);
+  --rili-today-tint: rgba(14, 98, 255, 0.035); /* 今天列淡蓝底 */
+  --rili-primary-tint: rgba(14, 98, 255, 0.06); /* hover「+ 添加日程」底 */
+  --rili-primary-flash: rgba(14, 98, 255, 0.22); /* 「今天」点击反馈 */
+
+  /* ---------- 阴影 ---------- */
+  --rili-shadow-xs: 0 1px 2px rgba(0, 20, 92, 0.04);
+  --rili-shadow-sm: 0 2px 6px 0 rgba(0, 49, 173, 0.04);
+  --rili-shadow-top: 0 -2px 6px rgba(0, 49, 173, 0.04);
+  --rili-shadow-menu: 0 4px 30px rgba(0, 20, 92, 0.16);
+
+  /* 按压态的加强描边 */
+  --rili-ring-strong: rgba(0, 20, 92, 0.16);
+
+  /* ---------- 输入框描边 ---------- */
+  --rili-input-border: rgba(128, 128, 128, 0.2);
+  --rili-input-border-hover: rgba(128, 128, 128, 0.32);
+}
+
+html.dark {
+  /* ---------- 底色：跟系统预设走 ---------- */
+  --rili-bg-page: rgb(var(--container-bg-color, 28 28 28)); /* 28,28,28 亮黑 */
+  --rili-bg-panel: rgb(var(--layout-bg-color, 18 18 18)); /* 18,18,18，比主区深一档 */
+  --rili-bg-elevated: #242424; /* 浮层 / 输入框：比容器亮一档 */
+  --rili-bg-fill: #242424;
+  --rili-bg-cell-hover: #212121;
+  --rili-bg-allday: #191919;
+  --rili-bg-subtle: rgba(255, 255, 255, 0.06);
+  --rili-bg-checkbox: #f2f2f5; /* 复选框保持浅底：彩色对勾在浅底上才看得清 */
+
+  /* ---------- 文字 ---------- */
+  --rili-text-1: rgb(var(--base-text-color, 224 224 224)); /* 系统正文色 224,224,224 */
+  --rili-text-2: #a3a3a3;
+  --rili-text-3: #7a7a7a;
+  --rili-text-4: #5c5c5c;
+
+  /*
+   * 品牌蓝在暗底上要提亮：#0e62ff 压到 #1c1c1c 上对比度只有 3.4:1，小字读不清。
+   * 实心底（--rili-primary-solid）不能跟着提太多 —— 底色越亮白字越难读，
+   * 所以实心底只提到 5.4:1，文字用的主色提到 6.4:1，两者各按各的用途定。
+   */
+  --rili-primary: #5b93ff;
+  --rili-primary-hover: #7aabff;
+  --rili-primary-active: #3f7ce8;
+  --rili-primary-solid: #2f7dff;
+  --rili-primary-solid-hover: #3d86ff;
+  --rili-on-primary: #fff;
+
+  /* ---------- 线：底色更黑，白色透明度要相应提高才看得见 ---------- */
+  --rili-line-1: rgba(255, 255, 255, 0.06);
+  --rili-line-2: rgba(255, 255, 255, 0.09);
+  --rili-line-3: rgba(255, 255, 255, 0.1);
+  --rili-line-4: rgba(255, 255, 255, 0.11);
+  --rili-line-5: rgba(255, 255, 255, 0.14);
+  --rili-line-6: rgba(255, 255, 255, 0.17);
+  --rili-line-dashed: rgba(255, 255, 255, 0.05);
+
+  /* ---------- 语义色 ---------- */
+  /* 「休」徽章保持原绿：它本来就是实心色块，白字对比度与浅色一致，不存在回归 */
+  --rili-badge-rest: #00b996;
+  --rili-badge-work: #ff5c65;
+  --rili-holiday-text: #2fd0b0;
+  --rili-danger: #ff5c65;
+  --rili-danger-glow: rgba(255, 92, 101, 0.28);
+  --rili-today-tint: rgba(91, 147, 255, 0.1);
+  --rili-primary-tint: rgba(91, 147, 255, 0.16);
+  --rili-primary-flash: rgba(91, 147, 255, 0.3);
+
+  /* ---------- 阴影：暗色下投影本来就看不见，靠黑度区分层次 ---------- */
+  --rili-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --rili-shadow-sm: 0 2px 6px 0 rgba(0, 0, 0, 0.35);
+  --rili-shadow-top: 0 -2px 6px rgba(0, 0, 0, 0.35);
+  --rili-shadow-menu: 0 4px 30px rgba(0, 0, 0, 0.55);
+
+  --rili-ring-strong: rgba(255, 255, 255, 0.2);
+
+  --rili-input-border: rgba(255, 255, 255, 0.18);
+  --rili-input-border-hover: rgba(255, 255, 255, 0.28);
+}

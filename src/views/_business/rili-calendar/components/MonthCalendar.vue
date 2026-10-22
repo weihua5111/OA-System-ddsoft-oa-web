@@ -93,8 +93,8 @@ function dutyClass(cell: CalendarCell) {
 
 .calendar-month .calendar-month-week {
   display: flex;
-  border-top: 1px solid rgba(0, 20, 92, 0.04);
-  box-shadow: 0 2px 6px 0 rgba(0, 49, 173, 0.04);
+  border-top: 1px solid var(--rili-line-1);
+  box-shadow: var(--rili-shadow-sm);
 }
 
 .calendar-month .calendar-month-week .weekday {
@@ -123,8 +123,8 @@ function dutyClass(cell: CalendarCell) {
  * 每格只画「右 + 下」，靠伪类补外框，内部格线不会重复。
  */
 .months {
-  border-right: 1px solid rgba(0, 20, 92, 0.055);
-  border-bottom: 1px solid rgba(0, 20, 92, 0.07);
+  border-right: 1px solid var(--rili-line-2);
+  border-bottom: 1px solid var(--rili-line-4);
   position: relative;
 }
 
@@ -135,20 +135,20 @@ function dutyClass(cell: CalendarCell) {
 
 /* 外框：左边缘（第一列）与右边缘（最后一格） */
 .months:nth-child(7n + 1) {
-  border-left: 1px solid rgba(0, 20, 92, 0.09);
+  border-left: 1px solid var(--rili-line-6);
 }
 
 .months:last-child {
-  border-right: 1px solid rgba(0, 20, 92, 0.09);
+  border-right: 1px solid var(--rili-line-6);
 }
 
 /* 顶边：与表头投影一起，闭合成一块完整网格 */
 .months:nth-child(-n + 7) {
-  border-top: 1px solid rgba(0, 20, 92, 0.09);
+  border-top: 1px solid var(--rili-line-6);
 }
 
 .big-calendar-week {
-  color: #525564;
+  color: var(--rili-text-2);
   font-size: 14px;
   font-weight: 500;
   /* 中文字距略放开，表头一排「周日 周一 …」不再挤成一团 */
@@ -169,7 +169,7 @@ function dutyClass(cell: CalendarCell) {
 }
 
 .big-calendar-day:hover {
-  background-color: #fbfcff;
+  background-color: var(--rili-bg-cell-hover);
 }
 
 /*
@@ -192,8 +192,8 @@ function dutyClass(cell: CalendarCell) {
   line-height: 22px;
   padding: 0 6px;
   font-size: 12px;
-  color: #3683ff;
-  background-color: rgba(14, 98, 255, 0.06);
+  color: var(--rili-primary-hover);
+  background-color: var(--rili-primary-tint);
   border-radius: 2px;
   white-space: nowrap;
   pointer-events: none;

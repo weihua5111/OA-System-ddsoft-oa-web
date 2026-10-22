@@ -79,7 +79,7 @@ function pickTemplate(tpl: TemplateItem) {
   margin-bottom: 10px;
   font-size: 12px;
   font-weight: 600;
-  color: #6b7280;
+  color: var(--wb-text-2);
 }
 .workbuddy-template__grid {
   display: grid;
@@ -92,7 +92,7 @@ function pickTemplate(tpl: TemplateItem) {
   gap: 12px;
   padding: 14px;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #e8ecf1;
+  border: 1px solid var(--wb-line-4);
   border-radius: 10px;
   cursor: pointer;
   transition:
@@ -113,7 +113,7 @@ function pickTemplate(tpl: TemplateItem) {
   align-items: center;
   justify-content: center;
   font-size: 18px;
-  color: #fff;
+  color: var(--wb-on-primary);
   background: linear-gradient(135deg, #0e42d2, #5c86ff);
   flex-shrink: 0;
 }
@@ -124,18 +124,18 @@ function pickTemplate(tpl: TemplateItem) {
 .template-card__name {
   font-size: 13px;
   font-weight: 500;
-  color: #1f1f1f;
+  color: var(--wb-text-1);
 }
 .template-card__desc {
   margin-top: 3px;
   font-size: 11px;
-  color: #8a8f99;
+  color: var(--wb-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .template-card__use {
-  color: #b6bcc7;
+  color: var(--wb-text-faint);
   font-size: 16px;
   flex-shrink: 0;
 }

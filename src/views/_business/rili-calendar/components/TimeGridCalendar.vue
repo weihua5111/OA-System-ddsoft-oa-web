@@ -221,14 +221,14 @@ onUnmounted(() => {
 .wecalendarview-week-header {
   display: flex;
   width: 100%;
-  border-top: 1px solid rgba(0, 20, 92, 0.08);
-  border-bottom: 2px solid rgba(0, 20, 92, 0.08);
+  border-top: 1px solid var(--rili-line-5);
+  border-bottom: 2px solid var(--rili-line-5);
 }
 
 .wecalendarview-week-header-left {
   width: 70px;
   line-height: 20px;
-  color: #525564;
+  color: var(--rili-text-2);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -248,7 +248,7 @@ onUnmounted(() => {
 }
 
 .wecalendarview-week-header-right .week-txt {
-  color: #525564;
+  color: var(--rili-text-2);
   font-size: 12px;
   line-height: 1;
   padding: 4px;
@@ -259,7 +259,7 @@ onUnmounted(() => {
 }
 
 .wecalendarview-week-header-right-top {
-  box-shadow: 0 2px 6px 0 rgba(0, 49, 173, 0.04);
+  box-shadow: var(--rili-shadow-sm);
   display: flex;
 }
 
@@ -269,11 +269,11 @@ onUnmounted(() => {
   display: flex;
   overflow-x: hidden;
   /* 全天区给一个独立面，读者才知道它与下面的时间轴是两层 */
-  background-color: #fafbfd;
+  background-color: var(--rili-bg-allday);
 }
 
 .wecalendarview-week-header-right .weekday-nums-zone {
-  border-left: 1px solid rgba(0, 20, 92, 0.08);
+  border-left: 1px solid var(--rili-line-5);
   flex: 1;
 }
 
@@ -309,7 +309,7 @@ onUnmounted(() => {
  */
 .weekday-nums-zone.is-today,
 .wecalendar-dayevent.is-today {
-  background-color: rgba(14, 98, 255, 0.035);
+  background-color: var(--rili-today-tint);
 }
 
 /* ---------- 时间轴 ---------- */
@@ -328,7 +328,7 @@ onUnmounted(() => {
   width: 70px;
   padding-right: 5px;
   text-align: right;
-  color: #525564;
+  color: var(--rili-text-2);
   font-family:
     PingFang SC,
     'Microsoft YaHei',
@@ -374,7 +374,7 @@ onUnmounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  border-left: 1px solid rgba(0, 20, 92, 0.06);
+  border-left: 1px solid var(--rili-line-3);
   position: relative;
 }
 
@@ -382,7 +382,7 @@ onUnmounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  border-bottom: 1px solid rgba(0, 20, 92, 0.07);
+  border-bottom: 1px solid var(--rili-line-4);
 }
 
 .wecalendar-dayevent-line-last {
@@ -394,7 +394,7 @@ onUnmounted(() => {
 /* 半点分割线 */
 .wecalendar-dayevent-line-half {
   flex: 1;
-  border-bottom: 1px dashed rgba(0, 20, 92, 0.035);
+  border-bottom: 1px dashed var(--rili-line-dashed);
 }
 
 .wecalendar-dayevent-line-half:last-child {
@@ -407,7 +407,7 @@ onUnmounted(() => {
   left: 0;
   right: 0;
   height: 1px;
-  background-color: #ff434d;
+  background-color: var(--rili-badge-work);
   pointer-events: none;
 }
 
@@ -417,10 +417,10 @@ onUnmounted(() => {
   right: 0;
   top: 0;
   height: 1px;
-  background-color: #ff434d;
+  background-color: var(--rili-badge-work);
   /* 纯红 1px 线在白底上有点刺眼：加一圈极淡的同色外扩做柔化。
      仍保留参考页的红色语义 —— 红色是「当前时刻」的通用信号，不宜改成品牌蓝。 */
-  box-shadow: 0 0 0 1px rgba(255, 67, 77, 0.15);
+  box-shadow: 0 0 0 1px var(--rili-danger-glow);
 }
 
 .wecalendar-dayevent-instructions-arrow {
@@ -430,6 +430,6 @@ onUnmounted(() => {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background-color: #ff434d;
+  background-color: var(--rili-badge-work);
 }
 </style>

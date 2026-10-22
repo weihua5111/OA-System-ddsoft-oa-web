@@ -156,7 +156,7 @@ const miniDayText = (cell: CalendarCell) => (cell.isToday ? '今' : `${cell.day}
   justify-items: center;
   margin-bottom: 12px;
   align-items: center;
-  color: #1f2233;
+  color: var(--rili-text-1);
 }
 
 .calendar-date-header-zone {
@@ -166,7 +166,7 @@ const miniDayText = (cell: CalendarCell) => (cell.isToday ? '今' : `${cell.day}
 }
 
 .calendar-date-header-zone .iconfont {
-  color: #525564;
+  color: var(--rili-text-2);
   cursor: pointer;
   /* 16px 盒里的 chevron 字形视觉上只有 10px 上下，偏小 */
   font-size: 18px;
@@ -193,7 +193,7 @@ const miniDayText = (cell: CalendarCell) => (cell.isToday ? '今' : `${cell.day}
   font-weight: 500;
   font-size: 14px;
   line-height: 18px;
-  color: #1f2233;
+  color: var(--rili-text-1);
 }
 
 /**
@@ -207,7 +207,7 @@ const miniDayText = (cell: CalendarCell) => (cell.isToday ? '今' : `${cell.day}
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  border: 1px solid #525564;
+  border: 1px solid var(--rili-text-2);
   display: block;
   margin: 0 8px;
   position: relative;
@@ -233,8 +233,8 @@ const miniDayText = (cell: CalendarCell) => (cell.isToday ? '今' : `${cell.day}
 
 .calendar-month .calendar-month-week {
   display: flex;
-  border-top: 1px solid rgba(0, 20, 92, 0.04);
-  box-shadow: 0 2px 6px 0 rgba(0, 49, 173, 0.04);
+  border-top: 1px solid var(--rili-line-1);
+  box-shadow: var(--rili-shadow-sm);
 }
 
 .calendar-month .calendar-month-week .weekday {
@@ -267,7 +267,7 @@ const miniDayText = (cell: CalendarCell) => (cell.isToday ? '今' : `${cell.day}
   margin-bottom: 8px;
   font-size: 11px;
   line-height: 19px;
-  color: #999da8;
+  color: var(--rili-text-3);
   border: 0;
 }
 
@@ -303,34 +303,34 @@ const miniDayText = (cell: CalendarCell) => (cell.isToday ? '今' : `${cell.day}
 }
 
 .mini-calendar-day:hover {
-  background-color: rgba(31, 34, 51, 0.04);
-  color: #1f2233;
+  background-color: var(--rili-bg-subtle);
+  color: var(--rili-text-1);
 }
 
 .mini-calendar-day:active,
 .mini-calendar-day:focus {
-  background-color: #0e62ff;
-  color: #fff;
+  background-color: var(--rili-primary-solid);
+  color: var(--rili-on-primary);
   border-radius: 2px;
 }
 
 .mini-calendar-curWeek {
-  background-color: rgba(31, 34, 51, 0.04);
+  background-color: var(--rili-bg-subtle);
 }
 
 .mini-calendar-today {
-  color: #0e62ff;
+  color: var(--rili-primary);
 }
 
 .mini-calendar-select {
-  background-color: #0e62ff;
-  color: #fff;
+  background-color: var(--rili-primary-solid);
+  color: var(--rili-on-primary);
   border-radius: 2px;
 }
 
 .mini-calendar-select:hover {
-  background-color: #3683ff;
-  color: #fff;
+  background-color: var(--rili-primary-solid-hover);
+  color: var(--rili-on-primary);
 }
 
 .mini-calendar-day-text {
@@ -342,6 +342,6 @@ const miniDayText = (cell: CalendarCell) => (cell.isToday ? '今' : `${cell.day}
 }
 
 .over-time {
-  color: #999da8;
+  color: var(--rili-text-3);
 }
 </style>

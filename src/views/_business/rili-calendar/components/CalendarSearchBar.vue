@@ -344,35 +344,36 @@ function onBizChange(value: unknown) {
   align-items: center;
   height: 34px;
   padding: 0 8px;
-  color: #525564;
+  color: var(--rili-text-2);
   cursor: pointer;
-  background-color: #fff;
-  border: 1px solid rgba(128, 128, 128, 0.2);
+  background-color: var(--rili-bg-elevated);
+  border: 1px solid var(--rili-input-border);
   border-radius: 6px;
   box-sizing: border-box;
 }
 
 .csb-toggle:hover {
-  color: #0e62ff;
-  border-color: rgba(128, 128, 128, 0.32);
+  color: var(--rili-primary);
+  border-color: var(--rili-input-border-hover);
 }
 
 /* 键盘导航才画焦点环，鼠标点击后不留常驻描边 */
 .csb-toggle:focus-visible {
-  outline: 1px solid #0e62ff;
+  outline: 1px solid var(--rili-primary);
   outline-offset: -1px;
 }
 
 /* 展开态：图标用主色，箭头翻 180°（收起时朝下＝可展开，展开后朝上＝可收起） */
 .csb-toggle.is-open {
-  color: #0e62ff;
+  color: var(--rili-primary);
 }
 
-.csb-toggle.is-open .csb-toggle-arrow {
+/* 图标元素是 SvgIcon 的根 <svg>，取不到本组件的 scope 属性，必须走 :deep()（见下面 .csb-icon 的注释） */
+.csb-toggle.is-open :deep(.csb-toggle-arrow) {
   transform: rotate(180deg);
 }
 
-.csb-toggle-arrow {
+.csb-toggle :deep(.csb-toggle-arrow) {
   transition: transform 0.15s ease;
 }
 
@@ -384,7 +385,7 @@ function onBizChange(value: unknown) {
   width: 5px;
   height: 5px;
   content: '';
-  background-color: #0e62ff;
+  background-color: var(--rili-primary);
   border-radius: 50%;
 }
 
@@ -417,7 +418,16 @@ function onBizChange(value: unknown) {
   flex-wrap: nowrap;
 }
 
-.csb-icon {
+/*
+ * 图标统一 16px。
+ *
+ * 必须写成 :deep()：SvgIcon（src/components/custom/svg-icon.vue）自己带了一个空的
+ * <style scoped>，所以它渲染出的根 <svg> 只挂 svg-icon 那个组件的 scope 属性，
+ * 不挂本组件的 —— 写成 .csb-icon 会被编译成 .csb-icon[data-v-xxx]，一条也匹配不上
+ * （图标尺寸退回继承的 14px，箭头上的 margin-left: auto 也会失效而停在中间）。
+ * :deep() 把 scope 属性挪到祖先元素上，类名部分不带属性，才命中这个 <svg>。
+ */
+:deep(.csb-icon) {
   font-size: 16px;
 }
 
@@ -433,27 +443,27 @@ function onBizChange(value: unknown) {
   padding: 0 8px;
   overflow: hidden;
   font-size: 14px;
-  color: #1f2233;
+  color: var(--rili-text-1);
   white-space: nowrap;
   cursor: pointer;
-  background-color: #fff;
-  border: 1px solid rgba(128, 128, 128, 0.2);
+  background-color: var(--rili-bg-elevated);
+  border: 1px solid var(--rili-input-border);
   border-radius: 6px;
   box-sizing: border-box;
 }
 
 .csb-picker:hover {
-  border-color: rgba(128, 128, 128, 0.32);
+  border-color: var(--rili-input-border-hover);
 }
 
 /* 键盘导航才画焦点环，鼠标点击后不留「常驻按下」观感 */
 .csb-picker:focus-visible {
-  outline: 1px solid #0e62ff;
+  outline: 1px solid var(--rili-primary);
   outline-offset: -1px;
 }
 
 .csb-picker-empty {
-  color: #cbccd2;
+  color: var(--rili-text-4);
 }
 
 /*
@@ -471,12 +481,17 @@ function onBizChange(value: unknown) {
 
 .csb-picker-more {
   flex-shrink: 0;
-  color: #525564;
+  color: var(--rili-text-2);
 }
 
-.csb-picker-arrow {
+/*
+ * 下拉箭头钉在框内右侧：margin-left: auto 把剩余空间全吃给它左边，
+ * 已选 1 个标签还是 3 个标签，箭头都贴右边，和 naive 选择框的观感一致。
+ * 同样必须走 :deep()（原因见上面 .csb-icon 的注释）。
+ */
+.csb-picker :deep(.csb-picker-arrow) {
   flex-shrink: 0;
   margin-left: auto;
-  color: #525564;
+  color: var(--rili-text-2);
 }
 </style>

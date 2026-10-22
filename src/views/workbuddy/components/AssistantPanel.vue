@@ -70,12 +70,12 @@ function pickExpert(expert: ExpertItem) {
   margin: 0 0 6px;
   font-size: 18px;
   font-weight: 600;
-  color: #1f1f1f;
+  color: var(--wb-text-1);
 }
 .workbuddy-panel-sub {
   margin: 0;
   font-size: 12px;
-  color: #8a8f99;
+  color: var(--wb-text-muted);
 }
 .workbuddy-assistant__grid {
   display: grid;
@@ -88,7 +88,7 @@ function pickExpert(expert: ExpertItem) {
   gap: 12px;
   padding: 14px;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #e8ecf1;
+  border: 1px solid var(--wb-line-4);
   border-radius: 10px;
   cursor: pointer;
   transition:
@@ -112,7 +112,7 @@ function pickExpert(expert: ExpertItem) {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--wb-on-primary);
   font-size: 18px;
   font-weight: 600;
   flex-shrink: 0;
@@ -123,7 +123,7 @@ function pickExpert(expert: ExpertItem) {
 .assistant-card__name {
   font-size: 13px;
   font-weight: 500;
-  color: #1f1f1f;
+  color: var(--wb-text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
