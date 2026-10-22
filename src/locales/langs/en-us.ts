@@ -912,7 +912,10 @@ const local: App.I18n.Schema = {
         otherLoginMode: 'Other Login Mode',
         superAdmin: 'Super Admin',
         admin: 'Admin',
-        user: 'User'
+        user: 'User',
+        wechatLogin: 'WeChat Login',
+        qqLogin: 'QQ Login',
+        weiboLogin: 'Weibo Login'
       },
       codeLogin: {
         title: 'Verification Code Login',
@@ -1218,6 +1221,7 @@ const local: App.I18n.Schema = {
         addDictData: 'Add Dictionary Data',
         editDictData: 'Edit Dictionary Data',
         addDictType: 'Add Dictionary Type',
+        newDictType: 'New',
         editDictType: 'Edit Dictionary Type',
         exportDictType: 'Export Dictionary Type',
         refreshDictType: 'Refresh Dictionary Type',

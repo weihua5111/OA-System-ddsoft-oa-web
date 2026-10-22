@@ -834,6 +834,7 @@ declare namespace App {
             addDictData: string;
             editDictData: string;
             addDictType: string;
+            newDictType: string;
             editDictType: string;
             exportDictType: string;
             refreshDictType: string;

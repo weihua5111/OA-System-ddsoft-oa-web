@@ -1206,7 +1206,10 @@ const local: App.I18n.Schema = {
         otherLoginMode: '其他登录方式',
         superAdmin: '超级管理员',
         admin: '管理员',
-        user: '普通用户'
+        user: '普通用户',
+        wechatLogin: '微信登录',
+        qqLogin: 'QQ登录',
+        weiboLogin: '微博登录'
       },
       codeLogin: {
         title: '验证码登录',
@@ -1512,6 +1515,7 @@ const local: App.I18n.Schema = {
         addDictData: '新增字典数据',
         editDictData: '编辑字典数据',
         addDictType: '新增字典类型',
+        newDictType: '新建',
         editDictType: '编辑字典类型',
         exportDictType: '导出字典类型',
         refreshDictType: '刷新字典类型',
