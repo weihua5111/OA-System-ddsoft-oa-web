@@ -25,6 +25,8 @@ import WecomHall from './components/wecom-hall.vue';
 import WecomServices from './components/wecom-services.vue';
 import WecomServicesEditor from './components/wecom-services-editor.vue';
 import WecomProfile from './components/wecom-profile.vue';
+// 20261022：「待办」子 Tab 在页内内容区直接承载日程管理页（与独立路由 /rili-calendar 同一组件）
+import RiliCalendar from '@/views/_business/rili-calendar/index.vue';
 // 智能体页面（页内右侧承载，不跳新窗口）
 
 type TabKey = 'chat' | 'workai' | 'contact' | 'workbench' | 'service' | 'profile' | 'service-settings';
@@ -33,9 +35,10 @@ type TabKey = 'chat' | 'workai' | 'contact' | 'workbench' | 'service' | 'profile
  * 20261022-chenweihua：
  *   - 新增 'contact'：消息子 Tab 栏在「消息」右侧加「通讯录」，内容与左侧导航「通讯录」
  *     打开的是同一个组件 WecomContact（同一份 Store 数据，不是复制一份页面）。
- *   - 移除 'todo'：原静态「待办」子页整体删除，「待办」改为跳转独立路由 /rili-calendar。
+ *   - 'todo' 语义变更：原静态待办列表页已删除，现在承载日程管理组件 RiliCalendar
+ *     （与独立路由 /rili-calendar 同一个组件），在子 Tab 栏下方的原区域整块展开，不跳新页面。
  */
-type ChatSubTab = 'chat' | 'contact' | 'workbench';
+type ChatSubTab = 'chat' | 'contact' | 'todo' | 'workbench';
 
 const activeTab = ref<TabKey>('chat');
 const chatSubTab = ref<ChatSubTab>('chat');
@@ -95,17 +98,6 @@ function handleTabChange(tab: string) {
 /** 应用页点击应用 → 切换到服务 Tab（演示：当前所有应用都打开腾讯频道代理设置） */
 function handleOpenService(_serviceKey: string) {
   activeTab.value = 'service';
-}
-
-/**
- * 「待办」子 Tab：跳转日程管理页 /rili-calendar。
- *
- * 20261022-chenweihua：该路由是 customRoutes 里手写的 BlankLayout + constant 路由
- * （见 src/router/routes/index.ts），整屏替换当前 /wecom，用浏览器后退即可回到本页。
- * 不再是页内子 Tab，所以模板里不给它绑定 active 状态。
- */
-function openTodoPage() {
-  router.push('/rili-calendar');
 }
 
 function openService() {
@@ -254,13 +246,13 @@ onUnmounted(() => {
               <WecomIcon name="contacts" :size="15" />
               通讯录
             </div>
-            <!-- 20261022：「待办」不再是页内静态子页，点击直接跳转 /rili-calendar（日程管理） -->
+            <!-- 20261022：「待办」不再是静态列表，点开后在下方原区域展开日程管理（同 /rili-calendar 组件） -->
             <div
               class="chat-sub-tab"
+              :class="{ active: chatSubTab === 'todo' }"
               role="button"
               tabindex="0"
-              title="打开日程管理"
-              @click="openTodoPage"
+              @click="chatSubTab = 'todo'"
               @keydown.enter.prevent="$event.currentTarget?.click()"
               @keydown.space.prevent="$event.currentTarget?.click()"
             >
@@ -301,6 +293,9 @@ onUnmounted(() => {
           @chat-user="handleContactChat"
           @open-group="handleOpenGroup"
         />
+
+        <!-- 待办子Tab内容：页内承载日程管理（与 /rili-calendar 同一组件，同一份逻辑与样式） -->
+        <RiliCalendar v-else-if="chatSubTab === 'todo'" class="chat-sub-content" />
 
         <!-- 工作台子Tab内容 -->
         <WecomWorkbench v-else-if="chatSubTab === 'workbench'" class="chat-sub-content" />
