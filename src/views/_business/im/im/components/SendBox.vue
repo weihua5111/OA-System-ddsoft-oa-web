@@ -1507,7 +1507,13 @@ function insertMention(mentionText: string) {
   flex: 1;
   min-height: 0;
   display: flex;
-  border-right: 2px solid #ffffff;
+  /* 20261022：原来是写死白色的 border-right: 2px solid #ffffff
+     —— 浅色下等于一条「隐形间隙」，暗色下却会在灰底右侧露出一道 2px 白条。
+     改为四边 1px 主题描边，跟 .session-info-panel 用的是同一档色：
+     --line-color 暗色合成值约 #464647，浅色为 rgba(0,0,0,.08)，两种主题下都能看清边界又不至于发黑。
+     高度不受影响：本元素是 .im-send-box(flex column) 里 flex:1 + min-height:0 的子项，
+     且已 box-sizing:border-box，上下各多出的 1px 由自身伸缩吸收。 */
+  border: 1px solid var(--line-color);
   flex-direction: column;
   background-color: var(--fill-2);
   border-radius: 0px;
