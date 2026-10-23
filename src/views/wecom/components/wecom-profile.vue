@@ -9,9 +9,12 @@
  */
 import { computed, ref, watch } from 'vue';
 import { useUserStore } from '@/store';
+import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { getLoginUser } from '@/utils/sso';
-import { currentUser } from '../data';
+import { $t } from '@/locales';
+import { currentUser as _currentUser } from '../data';
+import { localizeDeep } from '../utils/localize';
 import WecomImStats from './wecom-im-stats.vue';
 
 const { hasAuth, hasRole } = useAuth();
@@ -34,7 +37,12 @@ const current = computed<Record<string, any>>(() => {
 });
 /** 显示昵称：RuoYi 昵称 > SSO 姓名 > RuoYi 账号名 > SSO 账号名 > 默认 */
 const displayName = computed(
-  () => current.value.nickName || current.value.name || current.value.userName || current.value.username || '用户'
+  () =>
+    current.value.nickName ||
+    current.value.name ||
+    current.value.userName ||
+    current.value.username ||
+    $t('wecom.profileDefaultUser')
 );
 /** 账号ID = 用户名（RuoYi 用 userName，SSO 用 username） */
 const accountId = computed(() => current.value.userName || current.value.username || displayName.value);
@@ -44,8 +52,14 @@ const isAvatarImg = computed(() => Boolean(avatar.value));
 const avatarChar = computed(() => displayName.value.charAt(0) || 'U');
 /** 注册时间（演示数据） */
 const registerTime = '2021-06-30';
+const appStore = useAppStore();
+/** 当前界面语言：data.ts 的 {zh,en} 语言对按它取值，保证演示数据跟随 UI 语言 */
+const lang = computed<'zh' | 'en'>(() => (appStore.locale === 'en-US' ? 'en' : 'zh'));
+/** 本地化后的当前用户演示数据（语言对 → 当前语言字符串） */
+const currentUser = computed(() => localizeDeep(_currentUser, lang.value));
+
 /** 手机号码：优先取真实手机号（RuoYi/SSO 兼容），回退占位数据 */
-const phone = computed(() => current.value.phonenumber || current.value.phone || currentUser.phone);
+const phone = computed(() => current.value.phonenumber || current.value.phone || currentUser.value.phone);
 
 /** 当前激活的 Tab：基础信息 / 安全设置 / 实名认证 / IM状态（运维） */
 const activeTab = ref<'basic' | 'security' | 'verify' | 'im'>('basic');
@@ -62,57 +76,57 @@ watch(canViewImOps, allowed => {
  */
 const basicSections = {
   personal: [
-    { label: '姓名', value: displayName.value },
-    { label: '英文名', value: 'LinXiaoMing' },
-    { label: '证件类型', value: '居民身份证' },
-    { label: '证件号码', value: '440***1234' },
-    { label: '性别', value: '男' },
-    { label: '民族', value: '汉族' },
-    { label: '出生年月', value: '1993-04-12' },
-    { label: '婚姻状况', value: '未婚' },
-    { label: '国籍', value: '中国' },
-    { label: '籍贯', value: '广东省深圳市' },
-    { label: '户口性质', value: '城镇户口' },
-    { label: '户口所在地', value: '广东省深圳市' }
+    { label: $t('wecom.fieldName'), value: displayName.value },
+    { label: $t('wecom.fieldEnglishName'), value: 'LinXiaoMing' },
+    { label: $t('wecom.fieldIdType'), value: $t('wecom.profileValIdCard') },
+    { label: $t('wecom.fieldIdNo'), value: '440***1234' },
+    { label: $t('wecom.gender'), value: $t('wecom.profileValMale') },
+    { label: $t('wecom.fieldNation'), value: $t('wecom.profileValHan') },
+    { label: $t('wecom.fieldBirthday'), value: '1993-04-12' },
+    { label: $t('wecom.fieldMarital'), value: $t('wecom.profileValSingle') },
+    { label: $t('wecom.fieldNationality'), value: $t('wecom.profileValChina') },
+    { label: $t('wecom.fieldNativePlace'), value: $t('wecom.profileValNativePlace') },
+    { label: $t('wecom.fieldHukouType'), value: $t('wecom.profileValUrbanHukou') },
+    { label: $t('wecom.fieldHukouAddr'), value: $t('wecom.profileValNativePlace') }
   ],
   employment: [
-    { label: '工号', value: 'EMP-0092' },
-    { label: '部门', value: currentUser.dept },
-    { label: '岗位', value: currentUser.position },
-    { label: '职级', value: 'P7' },
-    { label: '人员状态', value: '在职' },
-    { label: '工作性质', value: '全职' },
-    { label: '工龄', value: '8 年' },
-    { label: '司龄', value: '860 天' },
-    { label: '入职时间', value: '2021-06-30' },
-    { label: '转正周期', value: '3 个月' },
-    { label: '转正时间', value: '2021-09-30' },
-    { label: '离职时间', value: '' }
+    { label: $t('wecom.fieldEmpNo'), value: 'EMP-0092' },
+    { label: $t('wecom.dept'), value: currentUser.value.dept },
+    { label: $t('wecom.position'), value: currentUser.value.position },
+    { label: $t('wecom.fieldLevel'), value: 'P7' },
+    { label: $t('wecom.fieldEmpStatus'), value: $t('wecom.profileValEmployed') },
+    { label: $t('wecom.fieldWorkType'), value: $t('wecom.profileValFulltime') },
+    { label: $t('wecom.fieldYears'), value: $t('wecom.profileValYears') },
+    { label: $t('wecom.fieldTenure'), value: $t('wecom.profileValTenure') },
+    { label: $t('wecom.fieldEntryDate'), value: '2021-06-30' },
+    { label: $t('wecom.fieldProbation'), value: $t('wecom.profileValProbation') },
+    { label: $t('wecom.fieldRegularDate'), value: '2021-09-30' },
+    { label: $t('wecom.fieldLeaveDate'), value: '' }
   ],
   contact: [
-    { label: '手机号码', value: phone.value },
-    { label: '个人邮箱', value: current.value.email || currentUser.email },
-    { label: '微信', value: 'linxiaoming88' },
-    { label: 'QQ', value: '8888888' },
-    { label: '现居住址', value: '南山区科技南十二路' },
-    { label: '家庭住址', value: '' }
+    { label: $t('wecom.mobile'), value: phone.value },
+    { label: $t('wecom.email'), value: current.value.email || currentUser.value.email },
+    { label: $t('wecom.fieldWechat'), value: 'linxiaoming88' },
+    { label: $t('wecom.fieldQQ'), value: '8888888' },
+    { label: $t('wecom.fieldCurrentAddr'), value: $t('wecom.profileValAddr') },
+    { label: $t('wecom.fieldHomeAddr'), value: '' }
   ]
 };
 
 /** 安全设置：账号/登录相关安全项（点击进入对应二级弹窗） */
 const securitySections = [
-  { label: '登录密码', value: '已设置', dialog: 'changePassword' },
-  { label: '密保', value: '已绑定', dialog: 'resetSecurity' },
-  { label: '安全手机', value: phone.value, dialog: 'secPhone' },
-  { label: '安全邮箱', value: current.value.email || currentUser.email, dialog: 'secEmail' }
+  { label: $t('wecom.fieldLoginPwd'), value: $t('wecom.profileValPwdSet'), dialog: 'changePassword' },
+  { label: $t('wecom.fieldSecurity'), value: $t('wecom.profileValSecBound'), dialog: 'resetSecurity' },
+  { label: $t('wecom.fieldSecPhone'), value: phone.value, dialog: 'secPhone' },
+  { label: $t('wecom.fieldSecEmail'), value: current.value.email || currentUser.value.email, dialog: 'secEmail' }
 ];
 
 /** 实名认证：企业认证信息 */
 const verifySections = [
-  { label: '企业名称', value: currentUser.companyName || '广东思软信息科技有限公司' },
-  { label: '统一社会信用代码', value: '91***1234' },
-  { label: '认证状态', value: '已认证' },
-  { label: '认证时间', value: '2023-05-11' }
+  { label: $t('wecom.fieldCompanyName'), value: currentUser.value.companyName || $t('wecom.profileValCompany') },
+  { label: $t('wecom.fieldCreditCode'), value: '91***1234' },
+  { label: $t('wecom.fieldVerifyStatus'), value: $t('wecom.profileValVerified') },
+  { label: $t('wecom.fieldVerifyTime'), value: '2023-05-11' }
 ];
 
 /* ══════ 二级弹窗（编辑/设置/修改）══════ */
@@ -137,92 +151,100 @@ interface DialogConfig {
 /** 二级弹窗配置：key → 对话框（编辑字段与对应卡片展示字段保持一致） */
 const DIALOGS: Record<string, DialogConfig> = {
   editAvatar: {
-    title: '修改头像',
-    desc: '上传新的头像（演示，待接入文件上传）',
-    fields: [{ key: 'avatarText', type: 'info', value: '当前：用户首字头像' }]
+    title: $t('wecom.dlgEditAvatar'),
+    desc: $t('wecom.dlgEditAvatarDesc'),
+    fields: [{ key: 'avatarText', type: 'info', value: $t('wecom.dlgAvatarCurrent') }]
   },
   phoneChange: {
-    title: '修改手机号码',
-    fields: [{ key: 'phone', type: 'text', value: '请输入新手机号码', label: '新手机号码' }]
+    title: $t('wecom.dlgChangePhone'),
+    fields: [
+      { key: 'phone', type: 'text', value: $t('wecom.dlgNewPhonePlaceholder'), label: $t('wecom.dlgNewPhoneLabel') }
+    ]
   },
   verifyChange: {
-    title: '实名认证',
+    title: $t('wecom.dlgRealNameVerify'),
     fields: [
-      { key: 'verifyName', type: 'text', value: '李**', label: '真实姓名' },
-      { key: 'verifyId', type: 'text', value: '131****3246', label: '证件号码' }
+      { key: 'verifyName', type: 'text', value: $t('wecom.profileValRealName'), label: $t('wecom.dlgRealNameLabel') },
+      { key: 'verifyId', type: 'text', value: '131****3246', label: $t('wecom.fieldIdNo') }
     ]
   },
   editPersonal: {
-    title: '编辑个人信息',
+    title: $t('wecom.dlgEditPersonal'),
     fields: [
-      { key: 'name', type: 'text', label: '姓名' },
-      { key: 'englishName', type: 'text', label: '英文名' },
-      { key: 'idType', type: 'text', label: '证件类型' },
-      { key: 'idNo', type: 'text', label: '证件号码' },
-      { key: 'gender', type: 'text', label: '性别' },
-      { key: 'nation', type: 'text', label: '民族' },
-      { key: 'birthday', type: 'text', label: '出生年月' },
-      { key: 'marital', type: 'text', label: '婚姻状况' },
-      { key: 'nationality', type: 'text', label: '国籍' },
-      { key: 'nativePlace', type: 'text', label: '籍贯' },
-      { key: 'hukouType', type: 'text', label: '户口性质' },
-      { key: 'hukouAddr', type: 'text', label: '户口所在地' }
+      { key: 'name', type: 'text', label: $t('wecom.fieldName') },
+      { key: 'englishName', type: 'text', label: $t('wecom.fieldEnglishName') },
+      { key: 'idType', type: 'text', label: $t('wecom.fieldIdType') },
+      { key: 'idNo', type: 'text', label: $t('wecom.fieldIdNo') },
+      { key: 'gender', type: 'text', label: $t('wecom.gender') },
+      { key: 'nation', type: 'text', label: $t('wecom.fieldNation') },
+      { key: 'birthday', type: 'text', label: $t('wecom.fieldBirthday') },
+      { key: 'marital', type: 'text', label: $t('wecom.fieldMarital') },
+      { key: 'nationality', type: 'text', label: $t('wecom.fieldNationality') },
+      { key: 'nativePlace', type: 'text', label: $t('wecom.fieldNativePlace') },
+      { key: 'hukouType', type: 'text', label: $t('wecom.fieldHukouType') },
+      { key: 'hukouAddr', type: 'text', label: $t('wecom.fieldHukouAddr') }
     ]
   },
   editEmployment: {
-    title: '编辑任职信息',
+    title: $t('wecom.dlgEditEmployment'),
     fields: [
-      { key: 'empNo', type: 'text', label: '工号' },
-      { key: 'dept', type: 'text', label: '部门' },
-      { key: 'position', type: 'text', label: '岗位' },
-      { key: 'level', type: 'text', label: '职级' },
-      { key: 'empStatus', type: 'text', label: '人员状态' },
-      { key: 'workType', type: 'text', label: '工作性质' },
-      { key: 'years', type: 'text', label: '工龄' },
-      { key: 'tenure', type: 'text', label: '司龄' },
-      { key: 'entryDate', type: 'text', label: '入职时间' },
-      { key: 'probation', type: 'text', label: '转正周期' },
-      { key: 'regularDate', type: 'text', label: '转正时间' },
-      { key: 'leaveDate', type: 'text', label: '离职时间' }
+      { key: 'empNo', type: 'text', label: $t('wecom.fieldEmpNo') },
+      { key: 'dept', type: 'text', label: $t('wecom.dept') },
+      { key: 'position', type: 'text', label: $t('wecom.position') },
+      { key: 'level', type: 'text', label: $t('wecom.fieldLevel') },
+      { key: 'empStatus', type: 'text', label: $t('wecom.fieldEmpStatus') },
+      { key: 'workType', type: 'text', label: $t('wecom.fieldWorkType') },
+      { key: 'years', type: 'text', label: $t('wecom.fieldYears') },
+      { key: 'tenure', type: 'text', label: $t('wecom.fieldTenure') },
+      { key: 'entryDate', type: 'text', label: $t('wecom.fieldEntryDate') },
+      { key: 'probation', type: 'text', label: $t('wecom.fieldProbation') },
+      { key: 'regularDate', type: 'text', label: $t('wecom.fieldRegularDate') },
+      { key: 'leaveDate', type: 'text', label: $t('wecom.fieldLeaveDate') }
     ]
   },
   editContact: {
-    title: '编辑通讯信息',
+    title: $t('wecom.dlgEditContact'),
     fields: [
-      { key: 'phone', type: 'text', label: '手机号码' },
-      { key: 'email', type: 'text', label: '个人邮箱' },
-      { key: 'wechat', type: 'text', label: '微信' },
-      { key: 'qq', type: 'text', label: 'QQ' },
-      { key: 'currentAddr', type: 'text', label: '现居住址' },
-      { key: 'homeAddr', type: 'text', label: '家庭住址' }
+      { key: 'phone', type: 'text', label: $t('wecom.mobile') },
+      { key: 'email', type: 'text', label: $t('wecom.email') },
+      { key: 'wechat', type: 'text', label: $t('wecom.fieldWechat') },
+      { key: 'qq', type: 'text', label: $t('wecom.fieldQQ') },
+      { key: 'currentAddr', type: 'text', label: $t('wecom.fieldCurrentAddr') },
+      { key: 'homeAddr', type: 'text', label: $t('wecom.fieldHomeAddr') }
     ]
   },
   /* ── 安全设置 ── */
   changePassword: {
-    title: '修改登录密码',
+    title: $t('wecom.dlgChangePassword'),
     fields: [
-      { key: 'oldPwd', type: 'password', label: '原密码' },
-      { key: 'newPwd', type: 'password', label: '新密码' },
-      { key: 'confirmPwd', type: 'password', label: '确认新密码' }
+      { key: 'oldPwd', type: 'password', label: $t('wecom.fieldOldPwd') },
+      { key: 'newPwd', type: 'password', label: $t('wecom.fieldNewPwd') },
+      { key: 'confirmPwd', type: 'password', label: $t('wecom.fieldConfirmPwd') }
     ]
   },
   resetSecurity: {
-    title: '重置密保',
+    title: $t('wecom.dlgResetSecurity'),
     fields: [
-      { key: 'secQ1', type: 'text', label: '密保问题一' },
-      { key: 'secA1', type: 'text', label: '密保答案一' },
-      { key: 'secQ2', type: 'text', label: '密保问题二' },
-      { key: 'secA2', type: 'text', label: '密保答案二' }
+      { key: 'secQ1', type: 'text', label: $t('wecom.fieldSecQ1') },
+      { key: 'secA1', type: 'text', label: $t('wecom.fieldSecA1') },
+      { key: 'secQ2', type: 'text', label: $t('wecom.fieldSecQ2') },
+      { key: 'secA2', type: 'text', label: $t('wecom.fieldSecA2') }
     ]
   },
-  secPhone: { title: '修改安全手机', fields: [{ key: 'secPhone', type: 'text', label: '新安全手机' }] },
-  secEmail: { title: '修改安全邮箱', fields: [{ key: 'secEmail', type: 'text', label: '新安全邮箱' }] },
+  secPhone: {
+    title: $t('wecom.dlgSecPhone'),
+    fields: [{ key: 'secPhone', type: 'text', label: $t('wecom.fieldNewSecPhone') }]
+  },
+  secEmail: {
+    title: $t('wecom.dlgSecEmail'),
+    fields: [{ key: 'secEmail', type: 'text', label: $t('wecom.fieldNewSecEmail') }]
+  },
   /* ── 实名认证 ── */
   verifyCompany: {
-    title: '企业认证',
+    title: $t('wecom.dlgCompanyVerify'),
     fields: [
-      { key: 'company', type: 'text', label: '企业名称' },
-      { key: 'credit', type: 'text', label: '统一社会信用代码' }
+      { key: 'company', type: 'text', label: $t('wecom.fieldCompanyName') },
+      { key: 'credit', type: 'text', label: $t('wecom.fieldCreditCode') }
     ]
   }
 };
@@ -255,7 +277,7 @@ function saveDialog() {
   const cfg = dialogMeta.value;
   if (!cfg) return;
   closeDialog();
-  showToast(`「${cfg.title}」已保存（演示，待接入后端）`);
+  showToast($t('wecom.savedToast', { name: cfg.title }));
 }
 
 /** 轻提示 */
@@ -286,34 +308,34 @@ function showToast(text: string) {
             <span v-else class="avatar-lg" :style="{ backgroundColor: 'var(--primary-color)' }">
               {{ avatarChar }}
             </span>
-            <span class="avatar-camera" title="修改头像">📷</span>
+            <span class="avatar-camera" :title="$t('wecom.dlgEditAvatar')">📷</span>
           </div>
 
           <div class="header-info">
             <div class="info-col">
               <div class="info-item">
-                <span class="info-label">用户名</span>
+                <span class="info-label">{{ $t('wecom.username') }}</span>
                 <b>{{ displayName }}</b>
               </div>
               <div class="info-item">
-                <span class="info-label">账号ID</span>
+                <span class="info-label">{{ $t('wecom.accountId') }}</span>
                 {{ accountId }}
               </div>
               <div class="info-item">
-                <span class="info-label">注册时间</span>
+                <span class="info-label">{{ $t('wecom.registerTime') }}</span>
                 {{ registerTime }}
               </div>
             </div>
             <div class="info-col info-col--right">
               <div class="info-item">
-                <span class="info-label">实名认证</span>
-                <b class="status-verified">已认证</b>
-                <a class="info-link" @click="openDialog('verifyChange')">修改</a>
+                <span class="info-label">{{ $t('wecom.dlgRealNameVerify') }}</span>
+                <b class="status-verified">{{ $t('wecom.profileValVerified') }}</b>
+                <a class="info-link" @click="openDialog('verifyChange')">{{ $t('common.modify') }}</a>
               </div>
               <div class="info-item">
-                <span class="info-label">手机号码</span>
+                <span class="info-label">{{ $t('wecom.mobile') }}</span>
                 {{ phone }}
-                <a class="info-link" @click="openDialog('phoneChange')">修改</a>
+                <a class="info-link" @click="openDialog('phoneChange')">{{ $t('common.modify') }}</a>
               </div>
             </div>
           </div>
@@ -322,15 +344,15 @@ function showToast(text: string) {
           <div class="p-stats">
             <div class="p-stat">
               <b>128</b>
-              <span>消息</span>
+              <span>{{ $t('wecom.statMessages') }}</span>
             </div>
             <div class="p-stat">
               <b>56</b>
-              <span>联系人</span>
+              <span>{{ $t('wecom.statContacts') }}</span>
             </div>
             <div class="p-stat">
               <b>12</b>
-              <span>群聊</span>
+              <span>{{ $t('wecom.statGroups') }}</span>
             </div>
           </div>
         </div>
@@ -338,17 +360,17 @@ function showToast(text: string) {
         <!-- ════════ Tab 切换栏 ════════ -->
         <div class="profile-tabs">
           <button class="profile-tab" :class="[{ 'is-active': activeTab === 'basic' }]" @click="activeTab = 'basic'">
-            基础信息
+            {{ $t('wecom.basicInfo') }}
           </button>
           <button
             class="profile-tab"
             :class="[{ 'is-active': activeTab === 'security' }]"
             @click="activeTab = 'security'"
           >
-            安全设置
+            {{ $t('wecom.securitySettings') }}
           </button>
           <button class="profile-tab" :class="[{ 'is-active': activeTab === 'verify' }]" @click="activeTab = 'verify'">
-            实名认证
+            {{ $t('wecom.realNameVerify') }}
           </button>
           <button
             v-if="canViewImOps"
@@ -356,7 +378,7 @@ function showToast(text: string) {
             :class="[{ 'is-active': activeTab === 'im' }]"
             @click="activeTab = 'im'"
           >
-            IM状态
+            {{ $t('wecom.imStatus') }}
           </button>
         </div>
 
@@ -365,8 +387,8 @@ function showToast(text: string) {
           <!-- 个人信息（可编辑） -->
           <div class="card">
             <div class="card-head">
-              <h3 class="card-title">个人信息</h3>
-              <button class="btn-edit" @click="openDialog('editPersonal')">编辑</button>
+              <h3 class="card-title">{{ $t('wecom.cardPersonalInfo') }}</h3>
+              <button class="btn-edit" @click="openDialog('editPersonal')">{{ $t('common.edit') }}</button>
             </div>
             <div class="info-grid">
               <div v-for="item in basicSections.personal" :key="item.label" class="kv">
@@ -379,8 +401,8 @@ function showToast(text: string) {
           <!-- 任职信息 -->
           <div class="card">
             <div class="card-head">
-              <h3 class="card-title">任职信息</h3>
-              <button class="btn-edit" @click="openDialog('editEmployment')">编辑</button>
+              <h3 class="card-title">{{ $t('wecom.cardEmployment') }}</h3>
+              <button class="btn-edit" @click="openDialog('editEmployment')">{{ $t('common.edit') }}</button>
             </div>
             <div class="info-grid">
               <div v-for="item in basicSections.employment" :key="item.label" class="kv">
@@ -393,8 +415,8 @@ function showToast(text: string) {
           <!-- 通讯信息 -->
           <div class="card">
             <div class="card-head">
-              <h3 class="card-title">通讯信息</h3>
-              <button class="btn-edit" @click="openDialog('editContact')">编辑</button>
+              <h3 class="card-title">{{ $t('wecom.cardContact') }}</h3>
+              <button class="btn-edit" @click="openDialog('editContact')">{{ $t('common.edit') }}</button>
             </div>
             <div class="info-grid">
               <div v-for="item in basicSections.contact" :key="item.label" class="kv">
@@ -408,7 +430,7 @@ function showToast(text: string) {
         <!-- ════════ 安全设置 Tab ════════ -->
         <div v-show="activeTab === 'security'" class="tab-panel">
           <div class="card">
-            <h3 class="card-title">安全设置</h3>
+            <h3 class="card-title">{{ $t('wecom.securitySettings') }}</h3>
             <div class="settings-list">
               <div
                 v-for="s in securitySections"
@@ -432,8 +454,8 @@ function showToast(text: string) {
         <div v-show="activeTab === 'verify'" class="tab-panel">
           <div class="card">
             <div class="card-head">
-              <h3 class="card-title">企业认证</h3>
-              <button class="btn-edit" @click="openDialog('verifyCompany')">编辑</button>
+              <h3 class="card-title">{{ $t('wecom.cardCompanyVerify') }}</h3>
+              <button class="btn-edit" @click="openDialog('verifyCompany')">{{ $t('common.edit') }}</button>
             </div>
             <div class="info-grid">
               <div v-for="item in verifySections" :key="item.label" class="kv">
@@ -451,7 +473,9 @@ function showToast(text: string) {
           </div>
         </div>
 
-        <p class="version-info">智能办公 v4.1.30 · 广东思软信息科技有限公司</p>
+        <p class="version-info">
+          {{ $t('wecom.aboutVersion', { ver: 'v4.1.30', company: currentUser.company }) }}
+        </p>
       </div>
     </div>
 
@@ -488,8 +512,8 @@ function showToast(text: string) {
             </template>
           </div>
           <div class="fe-dialog__foot">
-            <button class="fe-btn fe-btn--plain" @click="closeDialog">取消</button>
-            <button class="fe-btn fe-btn--primary" @click="saveDialog">保存</button>
+            <button class="fe-btn fe-btn--plain" @click="closeDialog">{{ $t('common.cancel') }}</button>
+            <button class="fe-btn fe-btn--primary" @click="saveDialog">{{ $t('common.save') }}</button>
           </div>
         </div>
       </div>

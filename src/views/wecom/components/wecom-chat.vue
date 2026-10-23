@@ -15,6 +15,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NButton, NModal } from 'naive-ui';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
+import { $t } from '@/locales';
 // ↓↓↓ 复用浮动 IM 的核心聊天组件（功能完备的生产级实现）
 import MessageArea from '@/views/_business/im/im/components/MessageArea.vue';
 import SendBox from '@/views/_business/im/im/components/SendBox.vue';
@@ -271,7 +272,7 @@ async function handleJumpToMessage(data: { sessionId?: string; sessionType?: str
     await new Promise(r => setTimeout(r, 120));
   }
   if (!ok) {
-    window.$message?.warning('已打开会话，但未定位到该消息（可能尚未加载）');
+    window.$message?.warning($t('wecom.msgLocateFailed'));
   }
 }
 
@@ -417,10 +418,10 @@ const statusColorMap: Record<string, string> = {
   offline: '#d1d5db'
 };
 const statusLabelMap: Record<string, string> = {
-  online: '在线',
-  busy: '忙碌',
-  away: '离开',
-  offline: '离线'
+  online: $t('wecom.statusOnline'),
+  busy: $t('wecom.statusBusy'),
+  away: $t('wecom.statusAway'),
+  offline: $t('wecom.statusOffline')
 };
 </script>
 
@@ -434,7 +435,7 @@ const statusLabelMap: Record<string, string> = {
         <!-- 搜索栏 -->
         <div class="search-bar">
           <WecomIcon name="search" :size="14" color="#bbb" />
-          <input v-model="keyword" type="text" placeholder="搜索" class="search-input" />
+          <input v-model="keyword" type="text" :placeholder="$t('common.search')" class="search-input" />
         </div>
 
         <!-- 会话列表 -->
@@ -505,9 +506,9 @@ const statusLabelMap: Record<string, string> = {
           <!-- 空状态 -->
           <div v-if="sortedChats.length === 0" class="empty-state">
             <WecomIcon name="search" :size="32" color="rgb(var(--primary-color))" />
-            <p>无搜索结果</p>
+            <p>{{ $t('wecom.noSearchResult') }}</p>
           </div>
-          <div v-else-if="hasMoreSessions" class="session-more-hint">向下滚动加载更多会话</div>
+          <div v-else-if="hasMoreSessions" class="session-more-hint">{{ $t('wecom.scrollLoadMore') }}</div>
         </div>
 
         <!-- 右键菜单 -->
@@ -531,8 +532,8 @@ const statusLabelMap: Record<string, string> = {
                 im.store.messageList.find(
                   (s: any) => String(s.id) === contextMenuChatId || String(s.sessionId) === contextMenuChatId
                 )?.top
-                  ? '取消置顶'
-                  : '置顶'
+                  ? $t('wecom.unpin')
+                  : $t('wecom.pin')
               }}
             </span>
           </div>
@@ -545,7 +546,7 @@ const statusLabelMap: Record<string, string> = {
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
             <WecomIcon name="bell" :size="13" color="#666" />
-            <span>标为未读</span>
+            <span>{{ $t('wecom.markUnread') }}</span>
           </div>
           <div
             class="ctx-item"
@@ -561,8 +562,8 @@ const statusLabelMap: Record<string, string> = {
                 im.store.messageList.find(
                   (s: any) => String(s.id) === contextMenuChatId || String(s.sessionId) === contextMenuChatId
                 )?.notDisturb
-                  ? '取消静音'
-                  : '设为静音'
+                  ? $t('wecom.unmute')
+                  : $t('wecom.mute')
               }}
             </span>
           </div>
@@ -576,7 +577,7 @@ const statusLabelMap: Record<string, string> = {
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
             <WecomIcon name="trash-2" :size="13" color="#ff4d4f" />
-            <span style="color: #ff4d4f">删除聊天</span>
+            <span style="color: #ff4d4f">{{ $t('wecom.deleteChat') }}</span>
           </div>
         </div>
       </div>
@@ -586,8 +587,8 @@ const statusLabelMap: Record<string, string> = {
         <!-- 未选中会话 / 数据未加载 -->
         <div v-if="!im.activeSessionId || sortedChats.length === 0" class="no-chat-selected">
           <div class="no-chat-icon-wrap"><WecomIcon name="message" :size="48" color="#d0d4dc" /></div>
-          <h3>选择一个会话开始聊天</h3>
-          <p>从左侧列表选择联系人或群组</p>
+          <h3>{{ $t('wecom.selectSessionToChat') }}</h3>
+          <p>{{ $t('wecom.chooseContactOrGroup') }}</p>
         </div>
 
         <!-- 会话已选中 → 浮动 IM 组件接管 -->
@@ -616,7 +617,11 @@ const statusLabelMap: Record<string, string> = {
                   <h4 class="header-name">
                     {{ activeSessionName }}
                     <span v-if="activeSessionType === 'group'" class="group-badge">
-                      {{ activeSessionData?.memberCount || activeSessionData?.groupUserCount || '' }}人
+                      {{
+                        $t('wecom.memberCount', {
+                          n: activeSessionData?.memberCount || activeSessionData?.groupUserCount || ''
+                        })
+                      }}
                     </span>
                   </h4>
                   <span v-if="typingHint" class="header-status header-typing">{{ typingHint }}</span>
@@ -638,7 +643,7 @@ const statusLabelMap: Record<string, string> = {
                 <NButton
                   quaternary
                   size="small"
-                  title="搜索消息"
+                  :title="$t('wecom.searchMessages')"
                   @click="
                     searchType = 'session';
                     searchDialogVisible = true;
@@ -646,16 +651,16 @@ const statusLabelMap: Record<string, string> = {
                 >
                   <CarbonIcon name="search" :size="18" />
                 </NButton>
-                <NButton quaternary size="small" title="聊天记录" @click="historyVisible = true">
+                <NButton quaternary size="small" :title="$t('wecom.chatHistory')" @click="historyVisible = true">
                   <CarbonIcon name="time" :size="18" />
                 </NButton>
-                <NButton quaternary size="small" title="我的收藏" @click="favoriteVisible = true">
+                <NButton quaternary size="small" :title="$t('wecom.myFavorites')" @click="favoriteVisible = true">
                   <CarbonIcon name="star" :size="18" />
                 </NButton>
-                <NButton quaternary size="small" title="语音通话">
+                <NButton quaternary size="small" :title="$t('wecom.voiceCall')">
                   <CarbonIcon name="phone" :size="18" />
                 </NButton>
-                <NButton quaternary size="small" title="视频通话">
+                <NButton quaternary size="small" :title="$t('wecom.videoCall')">
                   <CarbonIcon name="video" :size="18" />
                 </NButton>
               </div>
@@ -713,7 +718,7 @@ const statusLabelMap: Record<string, string> = {
     <NModal
       v-model:show="favoriteVisible"
       preset="card"
-      title="我的收藏"
+      :title="$t('wecom.myFavorites')"
       :style="{ width: '560px', maxWidth: '92vw' }"
       :mask-closable="true"
     >

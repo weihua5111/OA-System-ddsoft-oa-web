@@ -87,8 +87,10 @@ export async function setupI18n(app: App) {
 }
 
 // 20260602-修复：使用 getter 函数而非直接调用，确保语言切换后 $t 自动更新
-export function $t(key: string) {
-  return i18n.global.t(key);
+// values 必须透传给 t()：命名插值（如 calendar.viewModeTitle 的 {mode} / {key}）由调用方提供，
+// 只转发 key 会让占位符原样吐出（tooltip 显示 "{mode}视图 ({key})"）。
+export function $t(key: string, values?: Record<string, unknown>) {
+  return values ? i18n.global.t(key, values) : i18n.global.t(key);
 }
 
 // 20260602-新增：默认导出 i18n 实例供 App.vue 使用

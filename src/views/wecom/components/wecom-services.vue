@@ -7,6 +7,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useAppStore } from '@/store/modules/app';
 import { useSiteSettingsStore } from '@/store/modules/site-settings';
+import { $t } from '@/locales';
 import WecomIcon from './WecomIcon.vue';
 
 const appStore = useAppStore();
@@ -110,15 +111,15 @@ function openTrainingInNewWindow() {
 //   已有的 BaseLayout 版路由冲突，从而确保呈现「纯内容页、无左侧菜单/顶栏」的效果，
 //   与用户对照的 http://localhost:9527/personnel/index 形态完全一致。
 const navJumpMap: Record<string, string> = {
-  基础设置: '/svc/basic',
-  用户管理: '/svc/user',
-  部门管理: '/svc/dept',
-  角色管理: '/svc/role',
-  菜单管理: '/svc/menu',
-  字典管理: '/svc/dict',
-  岗位管理: '/svc/post',
-  参数设置: '/svc/config',
-  分类管理: '/svc/classify'
+  [$t('wecom.svcNavBasic')]: '/svc/basic',
+  [$t('wecom.svcNavUser')]: '/svc/user',
+  [$t('wecom.svcNavDept')]: '/svc/dept',
+  [$t('wecom.svcNavRole')]: '/svc/role',
+  [$t('wecom.svcNavMenu')]: '/svc/menu',
+  [$t('wecom.svcNavDict')]: '/svc/dict',
+  [$t('wecom.svcNavPost')]: '/svc/post',
+  [$t('wecom.svcNavConfig')]: '/svc/config',
+  [$t('wecom.svcNavClassify')]: '/svc/classify'
 };
 function onNavClick(text: string) {
   const path = navJumpMap[text];
@@ -131,7 +132,7 @@ function onNavClick(text: string) {
 const aiSlides = [
   {
     bg: 'slide-ai',
-    tag: 'AI 批量写作',
+    tag: $t('wecom.slideAiWriting'),
     style: {
       backgroundImage:
         "linear-gradient(135deg, #3b82f6 0%, #60a5fa 50%, #93c5fd 100%), url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Crect x='40' y='30' width='240' height='120' rx='10' fill='%23ffffff' opacity='0.95'/%3E%3Crect x='60' y='50' width='140' height='10' rx='3' fill='%233b82f6'/%3E%3Crect x='60' y='70' width='200' height='6' rx='2' fill='%23e5e7eb'/%3E%3Crect x='60' y='84' width='180' height='6' rx='2' fill='%23e5e7eb'/%3E%3Crect x='60' y='98' width='160' height='6' rx='2' fill='%23e5e7eb'/%3E%3Ccircle cx='250' cy='110' r='22' fill='%233b82f6' opacity='0.2'/%3E%3Ctext x='250' y='115' text-anchor='middle' font-family='Arial' font-size='14' font-weight='700' fill='%233b82f6'%3EAI%3C/text%3E%3C/svg%3E\")",
@@ -140,7 +141,7 @@ const aiSlides = [
   },
   {
     bg: 'slide-seo',
-    tag: 'SEO 优化',
+    tag: $t('wecom.slideSeo'),
     style: {
       backgroundImage:
         "linear-gradient(135deg, #14b8a6 0%, #2dd4bf 60%, #5eead4 100%), url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Cpolyline points='20,140 70,100 110,120 160,60 200,90 250,40 300,70' stroke='%23ffffff' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='70' cy='100' r='6' fill='%23ffffff'/%3E%3Ccircle cx='160' cy='60' r='6' fill='%23ffffff'/%3E%3Ccircle cx='250' cy='40' r='6' fill='%23ffffff'/%3E%3Ctext x='160' y='170' text-anchor='middle' font-family='Arial' font-size='14' font-weight='700' fill='%23ffffff'%3E网站收录 +200%25%3C/text%3E%3C/svg%3E\")",
@@ -149,7 +150,7 @@ const aiSlides = [
   },
   {
     bg: 'slide-template',
-    tag: '模板建站',
+    tag: $t('wecom.slideTemplate'),
     style: {
       backgroundImage:
         "linear-gradient(135deg, #f59e0b 0%, #fbbf24 60%, #fcd34d 100%), url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Crect x='40' y='30' width='100' height='120' rx='8' fill='%23ffffff' opacity='0.95'/%3E%3Crect x='150' y='30' width='100' height='120' rx='8' fill='%23ffffff' opacity='0.95'/%3E%3Crect x='55' y='50' width='70' height='6' rx='2' fill='%23f59e0b'/%3E%3Crect x='55' y='65' width='55' height='4' rx='2' fill='%23e5e7eb'/%3E%3Crect x='55' y='75' width='60' height='4' rx='2' fill='%23e5e7eb'/%3E%3Crect x='165' y='50' width='70' height='6' rx='2' fill='%23f59e0b'/%3E%3Crect x='165' y='65' width='55' height='4' rx='2' fill='%23e5e7eb'/%3E%3Crect x='165' y='75' width='60' height='4' rx='2' fill='%23e5e7eb'/%3E%3Ccircle cx='95' cy='115' r='14' fill='%23f59e0b' opacity='0.25'/%3E%3Ccircle cx='205' cy='115' r='14' fill='%23f59e0b' opacity='0.25'/%3E%3C/svg%3E\")",
@@ -185,9 +186,9 @@ onBeforeUnmount(() => {
 });
 
 const tabs = ref<Array<{ key: string; label: string }>>([
-  { key: 'recommend', label: '系统运维' },
-  { key: 'marketing', label: '特色功能-未开放' },
-  { key: 'other', label: '其他功能-未开放' }
+  { key: 'recommend', label: $t('wecom.tabOps') },
+  { key: 'marketing', label: $t('wecom.tabFeatureLocked') },
+  { key: 'other', label: $t('wecom.tabOtherLocked') }
 ]);
 const activeTab = ref('recommend');
 
@@ -195,87 +196,87 @@ const features = [
   {
     iconName: 'bar-chart',
     iconColor: 'blue',
-    title: '项目设计',
-    desc: '在线设计你的业务系统，使用低代码的方式',
+    title: $t('wecom.featProjectDesign'),
+    desc: $t('wecom.featProjectDesignDesc'),
     link: '/ai-project'
   },
   {
     iconName: 'bar-chart',
     iconColor: 'blue',
-    title: '应用管理',
-    desc: '应用增加、修改、编辑、删除、授权与维护管理',
+    title: $t('wecom.featAppManage'),
+    desc: $t('wecom.featAppManageDesc'),
     link: '/svc/app-admin'
   },
   {
     iconName: 'zap',
     iconColor: 'blue',
-    title: '业务管理',
-    desc: '业务增加、修改、编辑、删除、授权与维护管理',
+    title: $t('wecom.featBizManage'),
+    desc: $t('wecom.featBizManageDesc'),
     link: '/svc/workflow/definition'
   },
   {
     iconName: 'globe',
     iconColor: 'blue',
-    title: '表单管理',
-    desc: '表单增加、修改、编辑、删除、授权与维护管理',
+    title: $t('wecom.featFormManage'),
+    desc: $t('wecom.featFormManageDesc'),
     link: '/svc/formdesign'
   },
   {
     iconName: 'message',
     iconColor: 'blue',
-    title: '轮播管理',
-    desc: '各类轮播增加、修改、编辑、删除、授权与维护管理',
+    title: $t('wecom.featCarouselManage'),
+    desc: $t('wecom.featCarouselManageDesc'),
     link: '/portal/portal/carousel'
   },
   {
     iconName: 'share',
     iconColor: 'blue',
-    title: '办事平台配置',
-    desc: '自定你的办事平台功能与效果在线装修',
+    title: $t('wecom.featWorkbenchConfig'),
+    desc: $t('wecom.featWorkbenchConfigDesc'),
     link: '/wecom/edit'
   },
   {
     iconName: 'bell',
     iconColor: 'green',
-    title: '登录页面设置',
-    desc: '个性化你的登录页面、随心设置',
+    title: $t('wecom.featLoginSettings'),
+    desc: $t('wecom.featLoginSettingsDesc'),
     link: '/svc/login-settings'
   },
   {
     iconName: 'cloud',
     iconColor: 'orange',
-    title: '安全备份',
-    desc: '支持网站手动备份，定期自动备份',
+    title: $t('wecom.featSafeBackup'),
+    desc: $t('wecom.featSafeBackupDesc'),
     link: '/svc/backup'
   },
-  { iconName: 'shield', iconColor: 'orange', title: 'HTTPS安全', desc: '避免被劫持，保护用户隐私' },
+  { iconName: 'shield', iconColor: 'orange', title: $t('wecom.featHttps'), desc: $t('wecom.featHttpsDesc') },
   {
     iconName: 'trending-up',
     iconColor: 'green',
-    title: '系统监控',
-    desc: '运维监控操作，安全监控',
+    title: $t('wecom.featSysMonitor'),
+    desc: $t('wecom.featSysMonitorDesc'),
     link: '/svc/basic-copy'
   },
   {
     iconName: 'image',
     iconColor: 'green',
-    title: '图标管理',
-    desc: '图标生成、上传与在线管理维护',
+    title: $t('wecom.featIconManage'),
+    desc: $t('wecom.featIconManageDesc'),
     link: '/icon-generator'
   },
   {
     iconName: 'palette',
     iconColor: 'purple',
-    title: '主题配置',
-    desc: '系统主题样式配置与个性化设置',
+    title: $t('wecom.featThemeConfig'),
+    desc: $t('wecom.featThemeConfigDesc'),
     action: 'theme-config'
   },
   // 20260910-工作台设置：新窗口打开 /svc/basic?menu=workbench，直达基础设置的「工作台设置」菜单
   {
     iconName: 'workbench',
     iconColor: 'purple',
-    title: '工作台设置',
-    desc: '工作台卡片显示与个性化设置',
+    title: $t('wecom.featWorkbenchSetting'),
+    desc: $t('wecom.featWorkbenchSettingDesc'),
     link: '/svc/basic?menu=workbench'
   }
 ];
@@ -293,24 +294,24 @@ function onFeatureClick(f: { link?: string; action?: string }) {
 }
 
 const upcoming = ref([
-  { text: '【功能】Cookie部分授权', liked: false },
-  { text: '【功能】海外短信', liked: false },
-  { text: '【样式】轮播新样式', liked: false }
+  { text: $t('wecom.upcomingCookie'), liked: false },
+  { text: $t('wecom.upcomingOverseasSms'), liked: false },
+  { text: $t('wecom.upcomingCarouselStyle'), liked: false }
 ]);
 
 const navItems = [
-  { iconName: 'settings', text: '基础设置' },
-  { iconName: 'users', text: '用户管理' },
-  { iconName: 'building', text: '部门管理' },
-  { iconName: 'shield', text: '角色管理' },
-  { iconName: 'layout', text: '菜单管理' },
-  { iconName: 'book-open', text: '字典管理' },
-  { iconName: 'briefcase', text: '岗位管理' }
+  { iconName: 'settings', text: $t('wecom.svcNavBasic') },
+  { iconName: 'users', text: $t('wecom.svcNavUser') },
+  { iconName: 'building', text: $t('wecom.svcNavDept') },
+  { iconName: 'shield', text: $t('wecom.svcNavRole') },
+  { iconName: 'layout', text: $t('wecom.svcNavMenu') },
+  { iconName: 'book-open', text: $t('wecom.svcNavDict') },
+  { iconName: 'briefcase', text: $t('wecom.svcNavPost') }
 ] as const;
 
 const navItems2 = [
-  { iconName: 'tool', text: '参数设置' },
-  { iconName: 'tag', text: '分类管理' }
+  { iconName: 'tool', text: $t('wecom.svcNavConfig') },
+  { iconName: 'tag', text: $t('wecom.svcNavClassify') }
 ] as const;
 
 function toggleLike(idx: number) {
@@ -355,10 +356,10 @@ function onHelpSearchSubmit() {
               <span class="title-icon">
                 <WecomIcon name="monitor" :size="22" color="#fff" />
               </span>
-              电脑网站
+              {{ $t('wecom.bannerPcTitle') }}
             </h3>
-            <p class="card-desc">拖拽排版，10分钟完成搭建，专注全网营销</p>
-            <button class="card-btn">去设计 〉</button>
+            <p class="card-desc">{{ $t('wecom.bannerPcDesc') }}</p>
+            <button class="card-btn">{{ $t('wecom.goDesign') }}</button>
           </div>
           <div class="card-illust pc-illust"></div>
         </div>
@@ -370,10 +371,10 @@ function onHelpSearchSubmit() {
               <span class="title-icon">
                 <WecomIcon name="smartphone" :size="22" color="#fff" />
               </span>
-              手机网站
+              {{ $t('wecom.bannerMobileTitle') }}
             </h3>
-            <p class="card-desc">覆盖移动端，支持微信、头条等传播</p>
-            <button class="card-btn">去设计 〉</button>
+            <p class="card-desc">{{ $t('wecom.bannerMobileDesc') }}</p>
+            <button class="card-btn">{{ $t('wecom.goDesign') }}</button>
           </div>
           <div class="card-illust mobile-illust"></div>
         </div>
@@ -389,7 +390,7 @@ function onHelpSearchSubmit() {
             </div>
             <span
               class="oa-setting-icon"
-              title="基础设置"
+              :title="$t('wecom.svcNavBasic')"
               role="button"
               tabindex="0"
               @click="openBasicSettings"
@@ -406,13 +407,13 @@ function onHelpSearchSubmit() {
                 v-model="siteForm.title"
                 type="text"
                 class="oa-input"
-                placeholder="系统标题"
+                :placeholder="$t('wecom.siteTitlePlaceholder')"
                 @blur="scheduleSave"
               />
               <span class="oa-info">
                 <WecomIcon name="info" :size="16" color="rgb(var(--primary-color))" />
                 <span class="oa-info-tip">
-                  定义整个系统的浏览器标题（标签页标题）和页面主标题，保存后全局即时生效。
+                  {{ $t('wecom.siteTitleTip') }}
                 </span>
               </span>
             </div>
@@ -421,12 +422,12 @@ function onHelpSearchSubmit() {
                 v-model="siteForm.loadingText"
                 type="text"
                 class="oa-input"
-                placeholder="刷新页面文字"
+                :placeholder="$t('wecom.loadingTextPlaceholder')"
                 @blur="scheduleSave"
               />
               <span class="oa-info">
                 <WecomIcon name="info" :size="16" color="rgb(var(--primary-color))" />
-                <span class="oa-info-tip">定义刷新 / 加载页面时显示的文字，例如“正在加载应用”。</span>
+                <span class="oa-info-tip">{{ $t('wecom.loadingTextTip') }}</span>
               </span>
             </div>
           </div>
@@ -537,10 +538,10 @@ function onHelpSearchSubmit() {
             </div>
 
             <!-- 左右切换按钮 -->
-            <button class="ai-arrow ai-arrow-left" aria-label="上一张" @click="prevAiSlide">
+            <button class="ai-arrow ai-arrow-left" :aria-label="$t('wecom.prevSlide')" @click="prevAiSlide">
               <WecomIcon name="chevron-left" :size="16" color="#fff" />
             </button>
-            <button class="ai-arrow ai-arrow-right" aria-label="下一张" @click="nextAiSlide">
+            <button class="ai-arrow ai-arrow-right" :aria-label="$t('wecom.nextSlide')" @click="nextAiSlide">
               <WecomIcon name="chevron-right" :size="16" color="#fff" />
             </button>
 
@@ -571,7 +572,7 @@ function onHelpSearchSubmit() {
         <!-- 即将上线功能：合并后与上方轮播共享白底+阴影卡片，仅加一条细分隔线 -->
         <div class="combo-sep"></div>
         <div class="upcoming-inner">
-          <div class="side-title" :style="{ color: titleColor }">即将上线功能</div>
+          <div class="side-title" :style="{ color: titleColor }">{{ $t('wecom.upcomingTitle') }}</div>
           <div class="upcoming-list">
             <div v-for="(u, idx) in upcoming" :key="idx" class="upcoming-item">
               <span class="upcoming-text">{{ u.text }}</span>
@@ -588,7 +589,7 @@ function onHelpSearchSubmit() {
               </span>
             </div>
           </div>
-          <div class="more-func">我还想要更多功能 >></div>
+          <div class="more-func">{{ $t('wecom.wantMoreFeatures') }}</div>
         </div>
       </div>
 
@@ -597,23 +598,23 @@ function onHelpSearchSubmit() {
         <div class="side-header">
           <span class="side-title" :style="{ color: titleColor }">
             <WecomIcon name="help-circle" :size="14" :color="titleColor" />
-            帮助中心
+            {{ $t('wecom.helpCenter') }}
           </span>
           <span
             class="side-more"
-            title="在新窗口打开视频培训库"
+            :title="$t('wecom.openTrainingTip')"
             role="button"
             tabindex="0"
             @click="openTrainingInNewWindow"
             @keydown.enter.prevent="$event.currentTarget?.click()"
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
-            查看更多
+            {{ $t('wecom.viewMore') }}
           </span>
           <span
             class="help-search-icon"
             :class="{ active: helpSearching }"
-            title="搜索"
+            :title="$t('common.search')"
             role="button"
             tabindex="0"
             @click="toggleHelpSearch"
@@ -629,7 +630,7 @@ function onHelpSearchSubmit() {
             v-model="helpSearchKw"
             type="text"
             class="search-input"
-            placeholder="输入您想了解的问题"
+            :placeholder="$t('wecom.helpSearchPlaceholder')"
             @blur="onHelpSearchBlur"
             @keyup.enter="onHelpSearchSubmit"
           />
@@ -638,18 +639,18 @@ function onHelpSearchSubmit() {
           </span>
         </div>
         <div class="help-video">
-          <div class="video-title">视频快速上手</div>
+          <div class="video-title">{{ $t('wecom.videoQuickStart') }}</div>
           <div class="video-grid">
             <div class="video-item blue">
-              <span>建站基础入门</span>
+              <span>{{ $t('wecom.videoBasic') }}</span>
               <span class="play">▶</span>
             </div>
             <div class="video-item orange">
-              <span>网站模块介绍</span>
+              <span>{{ $t('wecom.videoModules') }}</span>
               <span class="play">▶</span>
             </div>
             <div class="video-item pink">
-              <span>特色功能介绍</span>
+              <span>{{ $t('wecom.videoFeatures') }}</span>
               <span class="play">▶</span>
             </div>
           </div>
@@ -660,29 +661,29 @@ function onHelpSearchSubmit() {
       <div class="side-card service-card">
         <div class="side-title" :style="{ color: titleColor }">
           <WecomIcon name="smartphone" :size="14" :color="titleColor" />
-          服务支持
+          {{ $t('wecom.serviceSupport') }}
         </div>
         <div class="service-content">
           <div class="qrcode-box">
             <div class="qrcode"></div>
           </div>
           <div class="service-info">
-            <p class="service-text">扫码关注"凡科建站"公众号</p>
+            <p class="service-text">{{ $t('wecom.scanFollow') }}</p>
             <ul class="service-list">
-              <li>✅ 掌握凡科建站最新动态</li>
-              <li>✅ 获取建站运营技巧</li>
-              <li>✅ 登录网站助手</li>
+              <li>{{ $t('wecom.svcDyn') }}</li>
+              <li>{{ $t('wecom.svcTips') }}</li>
+              <li>{{ $t('wecom.svcAssistant') }}</li>
             </ul>
           </div>
         </div>
         <div class="service-footer">
           <span :style="{ color: mutedIconColor }">
             <WecomIcon name="help-circle" :size="12" :color="mutedIconColor" />
-            帮助中心
+            {{ $t('wecom.helpCenter') }}
           </span>
           <span :style="{ color: mutedIconColor }">
             <WecomIcon name="edit-3" :size="12" :color="mutedIconColor" />
-            功能建议
+            {{ $t('wecom.featureSuggest') }}
           </span>
         </div>
       </div>

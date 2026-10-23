@@ -9,6 +9,7 @@
  */
 import { ref } from 'vue';
 import SvgIcon from '@/components/custom/svg-icon.vue';
+import { $t } from '@/locales';
 import { CALENDAR_SUBSCRIPTIONS } from '../constants';
 import type { CalendarSubscription } from '../types';
 
@@ -40,17 +41,17 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
     <div class="popup-manager-header">
       <div class="popup-manager-header-txt">
         <SvgIcon icon="carbon:calendar" class="iconfont icon-rilicaishan icon-big" />
-        日历管理
+        {{ $t('calendar.calendarManage') }}
         <SvgIcon icon="mdi:chevron-down" class="iconfont icon-small icon-shanjiantou-xia" />
       </div>
       <div class="popup-manager-header-btn">
         <SvgIcon icon="carbon:add" class="iconfont icon-tianjia" />
-        新建
+        {{ $t('calendar.newCalendar') }}
       </div>
     </div>
     <div class="popup-manager-zone">
       <div class="calendar-manager-list-zone">
-        <div class="calendar-manager-dtl">个人日历</div>
+        <div class="calendar-manager-dtl">{{ $t('calendar.personalCalendar') }}</div>
         <div class="calendar-manager-list">
           <div v-for="item in subscriptions" :key="item.id" class="calendar-manager-zone">
             <div class="calendar-checkbox-item">

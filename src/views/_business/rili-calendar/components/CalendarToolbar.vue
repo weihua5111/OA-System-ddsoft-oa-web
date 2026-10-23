@@ -14,6 +14,7 @@
  */
 import { nextTick, onBeforeUnmount, ref } from 'vue';
 import SvgIcon from '@/components/custom/svg-icon.vue';
+import { $t } from '@/locales';
 import type { CalendarViewMode } from '../types';
 import CalendarSearchBar from './CalendarSearchBar.vue';
 
@@ -45,9 +46,9 @@ defineOptions({ name: 'RiliCalendarToolbar' });
 
 /** 视图切换项：日 / 周 / 月（由细到粗） */
 const VIEW_OPTIONS: { mode: CalendarViewMode; label: string }[] = [
-  { mode: 'day', label: '日' },
-  { mode: 'week', label: '周' },
-  { mode: 'month', label: '月' }
+  { mode: 'day', label: $t('calendar.viewDay') },
+  { mode: 'week', label: $t('calendar.viewWeek') },
+  { mode: 'month', label: $t('calendar.viewMonth') }
 ];
 
 /** 每个视图模式对应的快捷键（显示在 title 提示里，让快捷键可被发现） */
@@ -101,8 +102,8 @@ onBeforeUnmount(() => {
           type="button"
           class="calendar-sidebar-toggle"
           :aria-expanded="!sidebarCollapsed"
-          :aria-label="sidebarCollapsed ? '展开侧栏' : '收起侧栏'"
-          :title="sidebarCollapsed ? '展开侧栏' : '收起侧栏'"
+          :aria-label="sidebarCollapsed ? $t('calendar.expandSidebar') : $t('calendar.collapseSidebar')"
+          :title="sidebarCollapsed ? $t('calendar.expandSidebar') : $t('calendar.collapseSidebar')"
           @click="emit('toggleSidebar')"
         >
           <SvgIcon
@@ -113,7 +114,11 @@ onBeforeUnmount(() => {
         <div class="big-calendar-header-month">{{ title }}</div>
         <div class="calendar-month-header-zone">
           <div>
-            <div class="calendar-month-header-btn left-btn" title="上一期 (←)" @click="emit('shift', -1)">
+            <div
+              class="calendar-month-header-btn left-btn"
+              :title="$t('calendar.prevPeriod')"
+              @click="emit('shift', -1)"
+            >
               <SvgIcon icon="mdi:chevron-left" class="iconfont icon-shanjiantou-zuo" />
             </div>
           </div>
@@ -121,20 +126,24 @@ onBeforeUnmount(() => {
             <div
               class="month-time"
               :class="{ 'over-time': isCurrentMonth, 'today-flash': todayFlash }"
-              title="回到今天 (T)"
+              :title="$t('calendar.backToToday')"
               @click="handleToday"
             >
-              今天
+              {{ $t('calendar.today') }}
             </div>
           </div>
           <div>
-            <div class="calendar-month-header-btn right-btn" title="下一期 (→)" @click="emit('shift', 1)">
+            <div
+              class="calendar-month-header-btn right-btn"
+              :title="$t('calendar.nextPeriod')"
+              @click="emit('shift', 1)"
+            >
               <SvgIcon icon="mdi:chevron-right" class="iconfont icon-shanjiantou-you" />
             </div>
           </div>
         </div>
       </div>
-      <div class="wecalendar-radio-group" role="radiogroup" aria-label="视图切换">
+      <div class="wecalendar-radio-group" role="radiogroup" :aria-label="$t('calendar.switchView')">
         <div
           v-for="option in VIEW_OPTIONS"
           :key="option.mode"
@@ -142,7 +151,7 @@ onBeforeUnmount(() => {
           :class="{ selected: option.mode === viewMode }"
           role="radio"
           :aria-checked="option.mode === viewMode"
-          :title="`${option.label}视图 (${VIEW_SHORTCUT[option.mode]})`"
+          :title="$t('calendar.viewModeTitle', { mode: option.label, key: VIEW_SHORTCUT[option.mode] })"
           tabindex="0"
           @click="emit('changeMode', option.mode)"
           @keydown.enter.prevent="emit('changeMode', option.mode)"

@@ -4,6 +4,7 @@
  * 视频卡片 + Tab 分类 + 分页
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'WecomTraining' });
 
@@ -17,15 +18,26 @@ interface VideoItem {
 }
 
 const tabs = [
-  { key: 'hot', label: '热门视频' },
-  { key: 'marketing', label: '营销推广' },
-  { key: 'feature', label: '特色栏目' },
-  { key: 'punish', label: '违规处罚' },
-  { key: 'order', label: '订单处理' },
-  { key: 'tool', label: '经营工具' },
-  { key: 'prepare', label: '开店准备' }
+  { key: 'hot', label: $t('wecom.trainHot') },
+  { key: 'marketing', label: $t('wecom.trainMarketing') },
+  { key: 'feature', label: $t('wecom.trainFeature') },
+  { key: 'punish', label: $t('wecom.trainPunish') },
+  { key: 'order', label: $t('wecom.trainOrder') },
+  { key: 'tool', label: $t('wecom.trainTool') },
+  { key: 'prepare', label: $t('wecom.trainPrepare') }
 ];
 const activeTab = ref('hot');
+
+// 各 Tab 对应的视频 tag（与下方 _rawVideos 的种子数据 tag 保持一致，仅用于过滤，不展示）
+const tabTagMap: Record<string, string> = {
+  hot: '',
+  marketing: $t('wecom.trainTagMarketing'),
+  feature: $t('wecom.trainTagFeature'),
+  punish: $t('wecom.trainTagPunish'),
+  order: $t('wecom.trainTagOrder'),
+  tool: $t('wecom.trainTagTool'),
+  prepare: $t('wecom.trainTagPrepare')
+};
 
 /* ========== 20260812-主题色联动：视频封面 color 与根主题色同步 ==========
    原数据中 id 9/15/16 三卡写死 #3b82f6（品牌蓝），这三张属于"开店准备/经营工具"，
@@ -57,26 +69,50 @@ onBeforeUnmount(() => _mo?.disconnect());
 
 // 全部视频库
 const _rawVideos: VideoItem[] = [
-  { id: 1, title: '店铺真实体验分——商品负反馈率', color: '#ff6b6b', tag: '小二请回答', viewCount: 55 },
-  { id: 2, title: '店铺真实体验分——商品好评率', color: '#4ade80', tag: '小二请回答', viewCount: 19 },
-  { id: 3, title: '2026店铺优惠叠加规则升级公告', color: '#fbbf24', tag: '小二请回答', viewCount: 154 },
-  { id: 4, title: '如何正确使用定金尾款工具？', color: '#fb923c', tag: '营销推广', viewCount: 134 },
-  { id: 5, title: '如何正确设置定制商品？', color: '#fb923c', tag: '营销推广', viewCount: 143 },
-  { id: 6, title: 'SKU批量能力操作手册', color: '#4ade80', tag: '特色栏目', viewCount: 1335 },
-  { id: 7, title: '新版SKU商家使用手册', color: '#4ade80', tag: '特色栏目', viewCount: 715 },
-  { id: 8, title: '资损正在悄悄吃掉利润', color: '#fff9e6', tag: '经营工具', viewCount: 304 },
-  { id: 9, title: '商家版自助服务大厅配置指南', color: THEME_BLUE_HEX, tag: '经营工具', viewCount: 594 },
-  { id: 10, title: '如何发起专利权-外观专利投诉', color: '#f472b6', tag: '违规处罚', viewCount: 241 },
-  { id: 11, title: '店铺体验分提升指南', color: '#f472b6', tag: '热门视频', viewCount: 1280 },
-  { id: 12, title: '直播间违规案例解析', color: '#f87171', tag: '违规处罚', viewCount: 422 },
-  { id: 13, title: '预售订单设置最佳实践', color: '#fb923c', tag: '订单处理', viewCount: 287 },
-  { id: 14, title: '退款/售后话术模板使用', color: '#fb923c', tag: '订单处理', viewCount: 198 },
-  { id: 15, title: '店铺开通第一步：主体认证', color: THEME_BLUE_HEX, tag: '开店准备', viewCount: 712 },
-  { id: 16, title: '保证金缴纳全流程', color: THEME_BLUE_HEX, tag: '开店准备', viewCount: 654 },
-  { id: 17, title: '商品上架规范详解', color: '#22c55e', tag: '特色栏目', viewCount: 988 },
-  { id: 18, title: '优惠券叠加规则', color: '#fbbf24', tag: '营销推广', viewCount: 366 },
-  { id: 19, title: '客户群体分析与人群运营', color: '#fb923c', tag: '营销推广', viewCount: 502 },
-  { id: 20, title: '店铺违规申诉流程', color: '#f87171', tag: '违规处罚', viewCount: 318 }
+  { id: 1, title: $t('wecom.trainCourse1Title'), color: '#ff6b6b', tag: $t('wecom.trainTagQA'), viewCount: 55 },
+  { id: 2, title: $t('wecom.trainCourse2Title'), color: '#4ade80', tag: $t('wecom.trainTagQA'), viewCount: 19 },
+  { id: 3, title: $t('wecom.trainCourse3Title'), color: '#fbbf24', tag: $t('wecom.trainTagQA'), viewCount: 154 },
+  { id: 4, title: $t('wecom.trainCourse4Title'), color: '#fb923c', tag: $t('wecom.trainTagMarketing'), viewCount: 134 },
+  { id: 5, title: $t('wecom.trainCourse5Title'), color: '#fb923c', tag: $t('wecom.trainTagMarketing'), viewCount: 143 },
+  { id: 6, title: $t('wecom.trainCourse6Title'), color: '#4ade80', tag: $t('wecom.trainTagFeature'), viewCount: 1335 },
+  { id: 7, title: $t('wecom.trainCourse7Title'), color: '#4ade80', tag: $t('wecom.trainTagFeature'), viewCount: 715 },
+  { id: 8, title: $t('wecom.trainCourse8Title'), color: '#fff9e6', tag: $t('wecom.trainTagTool'), viewCount: 304 },
+  { id: 9, title: $t('wecom.trainCourse9Title'), color: THEME_BLUE_HEX, tag: $t('wecom.trainTagTool'), viewCount: 594 },
+  { id: 10, title: $t('wecom.trainCourse10Title'), color: '#f472b6', tag: $t('wecom.trainTagPunish'), viewCount: 241 },
+  { id: 11, title: $t('wecom.trainCourse11Title'), color: '#f472b6', tag: $t('wecom.trainTagHot'), viewCount: 1280 },
+  { id: 12, title: $t('wecom.trainCourse12Title'), color: '#f87171', tag: $t('wecom.trainTagPunish'), viewCount: 422 },
+  { id: 13, title: $t('wecom.trainCourse13Title'), color: '#fb923c', tag: $t('wecom.trainTagOrder'), viewCount: 287 },
+  { id: 14, title: $t('wecom.trainCourse14Title'), color: '#fb923c', tag: $t('wecom.trainTagOrder'), viewCount: 198 },
+  {
+    id: 15,
+    title: $t('wecom.trainCourse15Title'),
+    color: THEME_BLUE_HEX,
+    tag: $t('wecom.trainTagPrepare'),
+    viewCount: 712
+  },
+  {
+    id: 16,
+    title: $t('wecom.trainCourse16Title'),
+    color: THEME_BLUE_HEX,
+    tag: $t('wecom.trainTagPrepare'),
+    viewCount: 654
+  },
+  { id: 17, title: $t('wecom.trainCourse17Title'), color: '#22c55e', tag: $t('wecom.trainTagFeature'), viewCount: 988 },
+  {
+    id: 18,
+    title: $t('wecom.trainCourse18Title'),
+    color: '#fbbf24',
+    tag: $t('wecom.trainTagMarketing'),
+    viewCount: 366
+  },
+  {
+    id: 19,
+    title: $t('wecom.trainCourse19Title'),
+    color: '#fb923c',
+    tag: $t('wecom.trainTagMarketing'),
+    viewCount: 502
+  },
+  { id: 20, title: $t('wecom.trainCourse20Title'), color: '#f87171', tag: $t('wecom.trainTagPunish'), viewCount: 318 }
 ];
 // 主题色派生：把原来写死蓝的卡，替换为当前主题色（品牌色一改，封面同步）
 const allVideos = computed<VideoItem[]>(() =>
@@ -86,8 +122,8 @@ const allVideos = computed<VideoItem[]>(() =>
 // 根据当前 Tab 过滤视频（注意 allVideos 是 computed ref，需取 .value）
 const videoList = computed(() => {
   if (activeTab.value === 'hot') return allVideos.value;
-  const tab = tabs.find(t => t.key === activeTab.value);
-  return allVideos.value.filter(v => v.tag === tab?.label);
+  const tag = tabTagMap[activeTab.value];
+  return allVideos.value.filter(v => v.tag === tag);
 });
 
 const current = ref(1);
@@ -149,7 +185,7 @@ const displayedTotal = computed(() => displayedList.value.length);
             <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
           </svg>
         </span>
-        <input v-model="searchKw" type="text" class="sb-input" placeholder="搜索视频标题…" />
+        <input v-model="searchKw" type="text" class="sb-input" :placeholder="$t('wecom.searchVideoTitle')" />
       </div>
     </div>
 
@@ -163,7 +199,7 @@ const displayedTotal = computed(() => displayedList.value.length);
             <span class="cover-tag">{{ item.tag }}</span>
             <span class="cover-play">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-              播放
+              {{ $t('wecom.play') }}
             </span>
           </div>
         </div>
@@ -174,7 +210,7 @@ const displayedTotal = computed(() => displayedList.value.length);
               <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
               <circle cx="12" cy="12" r="3" />
             </svg>
-            浏览量 {{ item.viewCount }}
+            {{ $t('wecom.viewCount', { n: item.viewCount }) }}
           </div>
         </div>
       </div>
@@ -183,12 +219,14 @@ const displayedTotal = computed(() => displayedList.value.length);
     <!-- 空状态 -->
     <div v-else class="empty">
       <div class="empty-icon">🎬</div>
-      <div class="empty-text">暂无相关视频</div>
+      <div class="empty-text">{{ $t('wecom.noRelatedVideo') }}</div>
     </div>
 
     <!-- 分页 -->
     <div v-if="!searchKw && totalPages > 1" class="pagination">
-      <button class="page-btn" :disabled="current === 1" @click="changePage(current - 1)">上一页</button>
+      <button class="page-btn" :disabled="current === 1" @click="changePage(current - 1)">
+        {{ $t('wecom.prevPage') }}
+      </button>
       <span
         v-for="p in totalPages"
         :key="p"
@@ -202,7 +240,9 @@ const displayedTotal = computed(() => displayedList.value.length);
       >
         {{ p }}
       </span>
-      <button class="page-btn" :disabled="current === totalPages" @click="changePage(current + 1)">下一页</button>
+      <button class="page-btn" :disabled="current === totalPages" @click="changePage(current + 1)">
+        {{ $t('wecom.nextPage') }}
+      </button>
     </div>
   </div>
 </template>

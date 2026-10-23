@@ -8,7 +8,7 @@
  *      工具栏（标题/翻页/今天/日周月切换）已拆到 ./CalendarToolbar.vue，
  *      本组件只负责 42 格网格 —— 拆分是为了让日/周视图能复用同一套工具栏。
  */
-import { WEEK_LABELS_FULL } from '../constants';
+import { $t } from '@/locales';
 import type { CalendarCell } from '../types';
 
 interface Props {
@@ -28,6 +28,28 @@ const emit = defineEmits<{
 defineOptions({ name: 'RiliCalendarMonthView' });
 
 /**
+ * 星期表头文案（索引 0 = 周日）
+ *
+ * 简体中文「周日 / 周一 / … / 周六」，英文环境退化为 Sunday / Monday / … / Saturday。
+ */
+const weekHeaders = [
+  $t('calendar.weekFullSun'),
+  $t('calendar.weekFullMon'),
+  $t('calendar.weekFullTue'),
+  $t('calendar.weekFullWed'),
+  $t('calendar.weekFullThu'),
+  $t('calendar.weekFullFri'),
+  $t('calendar.weekFullSat')
+];
+
+/**
+ * 法定节假日角标文案：休 / 班
+ *
+ * '休' 同时是 dutyClass 的判别值（取自节假日数据），比较处保持字面量不动，只翻译渲染出来的文案。
+ */
+const dutyText = (duty: string) => (duty === '休' ? $t('calendar.dutyRest') : $t('calendar.dutyWork'));
+
+/**
  * 日号 span 的 class
  *
  * 严格对齐参考页源码：
@@ -45,7 +67,7 @@ function dayNumClass(cell: CalendarCell) {
 
 /** 日号文字：今天显示「今」，其余显示数字（参考页：今 只绑定 today，与选中无关） */
 function dayNumText(cell: CalendarCell) {
-  return cell.isToday ? '今' : `${cell.day}`;
+  return cell.isToday ? $t('calendar.todayShort') : `${cell.day}`;
 }
 
 /** 法定节假日角标：休（绿）/ 班（红） */
@@ -57,7 +79,7 @@ function dutyClass(cell: CalendarCell) {
 <template>
   <div class="calendar-month">
     <div class="calendar-month-week">
-      <div v-for="label in WEEK_LABELS_FULL" :key="label" class="weekday big-calendar-week">{{ label }}</div>
+      <div v-for="(label, index) in weekHeaders" :key="index" class="weekday big-calendar-week">{{ label }}</div>
     </div>
     <div class="calendar-month-body">
       <div v-for="(cell, index) in cells" :id="`months-${index}`" :key="cell.iso" class="months">
@@ -66,12 +88,12 @@ function dutyClass(cell: CalendarCell) {
             <div class="big-calendar-day-num">
               <span :class="dayNumClass(cell)">{{ dayNumText(cell) }}</span>
               <div v-if="cell.duty" class="duty" :class="dutyClass(cell)">
-                <span class="duty-text">{{ cell.duty }}</span>
+                <span class="duty-text">{{ dutyText(cell.duty) }}</span>
               </div>
             </div>
             <div class="big-calendar-day-lunar" :class="{ holiday: cell.isHoliday }">{{ cell.lunarText }}</div>
           </div>
-          <div :id="`months-${cell.iso}`" class="schedule-list" />
+          <div :id="`months-${cell.iso}`" class="schedule-list" :data-add-schedule="$t('calendar.addSchedule')" />
           <div class="schedule-list-other" />
         </div>
       </div>
@@ -184,7 +206,7 @@ function dutyClass(cell: CalendarCell) {
 }
 
 .big-calendar-day:hover .schedule-list::before {
-  content: '+ 添加日程';
+  content: attr(data-add-schedule);
   position: absolute;
   top: 0;
   left: 4px;

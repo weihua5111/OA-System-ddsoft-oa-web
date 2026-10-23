@@ -5,6 +5,7 @@
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { fetchImPushStatsAll } from '@/service/api/im-api';
+import { $t } from '@/locales';
 
 const props = defineProps<{ active?: boolean }>();
 
@@ -20,9 +21,9 @@ const realtime = computed(() => stats.value?.realtime || {});
 const wsRegistry = computed(() => stats.value?.wsRegistry || {});
 const health = computed(() => {
   const usage = Number(String(backpressure.value.usagePercent || '0').replace('%', ''));
-  if (usage > 95) return { label: '异常', tone: 'critical' };
-  if (usage > 80) return { label: '告警', tone: 'warning' };
-  return { label: '正常', tone: 'ok' };
+  if (usage > 95) return { label: $t('wecom.healthAbnormal'), tone: 'critical' };
+  if (usage > 80) return { label: $t('wecom.healthWarning'), tone: 'warning' };
+  return { label: $t('wecom.healthOk'), tone: 'ok' };
 });
 
 async function load() {
@@ -32,9 +33,9 @@ async function load() {
     const res: any = await fetchImPushStatsAll();
     const data = res?.data ?? res;
     stats.value = data && typeof data === 'object' ? data : null;
-    if (!stats.value) errorText.value = '暂无统计数据';
+    if (!stats.value) errorText.value = $t('wecom.noStatsData');
   } catch (e: any) {
-    errorText.value = e?.message || '加载失败';
+    errorText.value = e?.message || $t('common.loadFailed');
   } finally {
     loading.value = false;
   }
@@ -70,10 +71,10 @@ onUnmounted(stopPoll);
 <template>
   <div class="im-stats">
     <div class="card-head">
-      <h3 class="card-title">IM 运行状态</h3>
+      <h3 class="card-title">{{ $t('wecom.imStatusTitle') }}</h3>
       <div class="head-right">
         <span class="health" :class="`is-${health.tone}`">{{ health.label }}</span>
-        <button class="btn-refresh" :disabled="loading" @click="load">刷新</button>
+        <button class="btn-refresh" :disabled="loading" @click="load">{{ $t('common.refresh') }}</button>
       </div>
     </div>
 
@@ -90,31 +91,31 @@ onUnmounted(stopPoll);
       </div>
       <div class="metric">
         <b>{{ wsRegistry.onlineUsers ?? connections.totalActive ?? '—' }}</b>
-        <span>在线用户</span>
+        <span>{{ $t('wecom.onlineUsers') }}</span>
       </div>
       <div class="metric">
         <b>{{ wsRegistry.activeConnections ?? '—' }}</b>
-        <span>WS 连接数</span>
+        <span>{{ $t('wecom.wsConnections') }}</span>
       </div>
       <div class="metric">
         <b>{{ push.currentPending ?? '—' }}</b>
-        <span>推送积压</span>
+        <span>{{ $t('wecom.pushBacklog') }}</span>
       </div>
       <div class="metric">
         <b>{{ backpressure.usagePercent ?? '—' }}</b>
-        <span>背压占用</span>
+        <span>{{ $t('wecom.backpressureUsage') }}</span>
       </div>
       <div class="metric">
         <b>{{ backpressure.blockedUsers ?? '—' }}</b>
-        <span>阻塞用户</span>
+        <span>{{ $t('wecom.blockedUsers') }}</span>
       </div>
       <div class="metric">
         <b>{{ push.memoryUsedMB ?? '—' }} / {{ push.memoryMaxMB ?? '—' }}</b>
-        <span>内存 MB</span>
+        <span>{{ $t('wecom.memoryMB') }}</span>
       </div>
       <div class="metric">
         <b>{{ realtime.rateLimiterPermits ?? '—' }}</b>
-        <span>限流许可</span>
+        <span>{{ $t('wecom.rateLimitPermits') }}</span>
       </div>
     </div>
   </div>

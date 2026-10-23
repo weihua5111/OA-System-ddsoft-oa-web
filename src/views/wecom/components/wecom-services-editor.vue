@@ -51,6 +51,7 @@ import {
 import { type MenuType, fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
 import { type FileInfo, uploadFile } from '@/service/api/system/personal-setting';
 import { fetchActiveCarousels } from '@/service/api/carousel';
+import { $t } from '@/locales';
 
 const message = useMessage();
 const router = useRouter();
@@ -104,16 +105,16 @@ async function loadList() {
 
 /** 表格列定义 */
 const columns = computed<DataTableColumns<TableRow>>(() => [
-  { title: '页面标识', key: 'pageKey', width: 220, ellipsis: { tooltip: true } },
-  { title: '页面名称', key: 'pageName', width: 220 },
+  { title: $t('wecom.colPageKey'), key: 'pageKey', width: 220, ellipsis: { tooltip: true } },
+  { title: $t('wecom.colPageName'), key: 'pageName', width: 220 },
   {
-    title: '更新时间',
+    title: $t('wecom.colUpdateTime'),
     key: 'updateTime',
     width: 200,
     render: row => row.updateTime || '—'
   },
   {
-    title: '操作',
+    title: $t('wecom.colActions'),
     key: 'actions',
     width: 280,
     fixed: 'right',
@@ -124,14 +125,22 @@ const columns = computed<DataTableColumns<TableRow>>(() => [
         {
           default: () => [
             // 预览按钮：跳转到 /wecom/hall/{id} 实例页面
-            h(NButton, { size: 'small', type: 'info', onClick: () => handlePreview(row) }, { default: () => '预览' }),
-            h(NButton, { size: 'small', type: 'primary', onClick: () => openEdit(row) }, { default: () => '编辑' }),
+            h(
+              NButton,
+              { size: 'small', type: 'info', onClick: () => handlePreview(row) },
+              { default: () => $t('wecom.preview') }
+            ),
+            h(
+              NButton,
+              { size: 'small', type: 'primary', onClick: () => openEdit(row) },
+              { default: () => $t('common.edit') }
+            ),
             h(
               NPopconfirm,
               { onPositiveClick: () => handleDelete(row.id) },
               {
-                trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
-                default: () => '确定删除这条配置吗？'
+                trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
+                default: () => $t('wecom.confirmDeleteConfig')
               }
             )
           ]
@@ -143,7 +152,7 @@ const columns = computed<DataTableColumns<TableRow>>(() => [
 /** 删除配置 */
 async function handleDelete(id: string) {
   await deleteServicePageConfig(id);
-  message.success('删除成功');
+  message.success($t('common.deleteSuccess'));
   await loadList();
 }
 
@@ -198,7 +207,7 @@ async function loadMenuOptions() {
     const rows: MenuType[] = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : [];
     menuOptions.value = rows
       .map(item => ({
-        label: item.name || `菜单 ${item.idStr || item.id || item.menuTypeId || ''}`,
+        label: item.name || $t('wecom.menuFallback', { id: item.idStr || item.id || item.menuTypeId || '' }),
         value: String(item.idStr || item.id || item.menuTypeId || '')
       }))
       .filter(item => Boolean(item.value));
@@ -244,12 +253,12 @@ const defaultContentRows: ContentRow[] = [
     app: '',
     column: '',
     moreUrl: '',
-    style: '正方形样式',
+    style: $t('wecom.optValStyleSquare'),
     repeatable: true,
-    label: '高频办事入口：',
-    appPlaceholder: '选择应用',
+    label: $t('wecom.rowLabelHighFreq'),
+    appPlaceholder: $t('wecom.rowAppPlaceholder'),
     columnPlaceholder: '',
-    titlePlaceholder: '高频办事入口tab名称'
+    titlePlaceholder: $t('wecom.rowTitlePhHighFreq')
   },
   {
     id: 2,
@@ -258,12 +267,12 @@ const defaultContentRows: ContentRow[] = [
     app: '',
     column: '',
     moreUrl: '',
-    style: '正方形样式',
+    style: $t('wecom.optValStyleSquare'),
     repeatable: true,
-    label: '主题集成服务：',
-    appPlaceholder: '选择应用',
+    label: $t('wecom.rowLabelTheme'),
+    appPlaceholder: $t('wecom.rowAppPlaceholder'),
     columnPlaceholder: '',
-    titlePlaceholder: '主题集成服务tab名称'
+    titlePlaceholder: $t('wecom.rowTitlePhTheme')
   },
   {
     id: 3,
@@ -274,10 +283,10 @@ const defaultContentRows: ContentRow[] = [
     moreUrl: '',
     style: '',
     repeatable: false,
-    label: '设置资讯信息：',
+    label: $t('wecom.rowLabelInfo'),
     appPlaceholder: '',
-    columnPlaceholder: '选择资讯信息栏目',
-    titlePlaceholder: '设置资讯信息标题'
+    columnPlaceholder: $t('wecom.rowColumnPhInfo'),
+    titlePlaceholder: $t('wecom.rowTitlePhInfo')
   },
   {
     id: 4,
@@ -288,10 +297,10 @@ const defaultContentRows: ContentRow[] = [
     moreUrl: '',
     style: '',
     repeatable: false,
-    label: '设置政策速递：',
+    label: $t('wecom.rowLabelPolicy'),
     appPlaceholder: '',
-    columnPlaceholder: '选择政策速递栏目',
-    titlePlaceholder: '设置政策速递标题'
+    columnPlaceholder: $t('wecom.rowColumnPhPolicy'),
+    titlePlaceholder: $t('wecom.rowTitlePhPolicy')
   },
   {
     id: 5,
@@ -300,31 +309,38 @@ const defaultContentRows: ContentRow[] = [
     app: '',
     column: '',
     moreUrl: '',
-    style: '正方形样式',
+    style: $t('wecom.optValStyleSquare'),
     repeatable: true,
-    label: '便民服务矩阵：',
-    appPlaceholder: '选择应用',
+    label: $t('wecom.rowLabelConvenience'),
+    appPlaceholder: $t('wecom.rowAppPlaceholder'),
     columnPlaceholder: '',
-    titlePlaceholder: '便民服务矩阵tab名称'
+    titlePlaceholder: $t('wecom.rowTitlePhConvenience')
   }
 ];
 const contentRows = ref<ContentRow[]>(defaultContentRows.map(r => ({ ...r })));
 
 // 选项数据
 const appOptions = [
-  '政务办事大厅',
-  '高频办事入口',
-  '主题集成服务',
-  '便民服务矩阵',
-  '资讯中心',
-  '政策速递',
-  '服务支持'
-].map(v => ({ label: v, value: v }));
-const columnOptions = ['通知公告', '资讯信息栏目', '政策速递栏目', '政务动态', '办事指南'].map(v => ({
-  label: v,
-  value: v
-}));
-const styleOptions = ['正方形样式', '长方形样式', '卡片样式'].map(v => ({ label: v, value: v }));
+  { label: $t('wecom.appGovHall'), value: $t('wecom.optValGovHall') },
+  { label: $t('wecom.appHighFreqEntry'), value: $t('wecom.optValHighFreqEntry') },
+  { label: $t('wecom.appThemeService'), value: $t('wecom.optValThemeService') },
+  { label: $t('wecom.appConvenience'), value: $t('wecom.optValConvenience') },
+  { label: $t('wecom.appInfoCenter'), value: $t('wecom.optValInfoCenter') },
+  { label: $t('wecom.appPolicyExpress'), value: $t('wecom.optValPolicyExpress') },
+  { label: $t('wecom.appServiceSupport'), value: $t('wecom.optValServiceSupport') }
+];
+const columnOptions = [
+  { label: $t('wecom.colNotice'), value: $t('wecom.optValNotice') },
+  { label: $t('wecom.colInfoColumn'), value: $t('wecom.optValInfoColumn') },
+  { label: $t('wecom.colPolicyColumn'), value: $t('wecom.optValPolicyColumn') },
+  { label: $t('wecom.colGovDynamic'), value: $t('wecom.optValGovDynamic') },
+  { label: $t('wecom.colGuide'), value: $t('wecom.optValGuide') }
+];
+const styleOptions = [
+  { label: $t('wecom.styleSquare'), value: $t('wecom.optValStyleSquare') },
+  { label: $t('wecom.styleRect'), value: $t('wecom.optValStyleRect') },
+  { label: $t('wecom.styleCard'), value: $t('wecom.optValStyleCard') }
+];
 const carouselOptions = ref<Array<{ label: string; value: string }>>([]);
 const carouselLoading = ref(false);
 
@@ -336,7 +352,7 @@ async function loadCarouselOptions() {
     carouselOptions.value = list
       .filter(item => item.id !== undefined && item.id !== null)
       .map(item => ({
-        label: item.title || item.name || `轮播图 ${item.id}`,
+        label: item.title || item.name || $t('wecom.carouselFallback', { n: item.id }),
         value: String(item.id)
       }));
   } catch (e) {
@@ -405,15 +421,15 @@ const logoUploadProps = {
       const uploaded = await uploadFile(file.file, 'home');
       const fileHref = getUploadedFileHref(uploaded);
       if (!fileHref) {
-        throw new Error('统一文件上传接口未返回 fileHref');
+        throw new Error($t('wecom.errUploadNoFileHref'));
       }
       logoUrl.value = fileHref;
       onFinish();
-      message.success('logo上传成功');
+      message.success($t('wecom.logoUploadSuccess'));
     } catch (e) {
       console.error('logo上传失败', e);
       onError();
-      message.error(e instanceof Error ? e.message : 'logo上传失败');
+      message.error(e instanceof Error ? e.message : $t('wecom.logoUploadFailed'));
     } finally {
       logoUploading.value = false;
     }
@@ -563,7 +579,7 @@ async function openEdit(row: TableRow) {
 /** 保存配置 */
 async function handleSave() {
   if (!formData.pageKey || !formData.pageName) {
-    message.warning('请填写页面标识和名称');
+    message.warning($t('wecom.msgFillPageKeyAndName'));
     return;
   }
   formLoading.value = true;
@@ -576,7 +592,7 @@ async function handleSave() {
       remark: formData.remark
     };
     await saveServicePageConfig(payload);
-    message.success(isEdit.value ? '更新成功' : '新建成功');
+    message.success(isEdit.value ? $t('common.updateSuccess') : $t('common.addSuccess'));
     showModal.value = false;
     await loadList();
   } catch (e) {
@@ -597,25 +613,25 @@ onMounted(() => {
 
 <template>
   <div class="service-editor-page">
-    <NCard title="服务页配置列表" :bordered="false">
+    <NCard :title="$t('wecom.configListTitle')" :bordered="false">
       <template #header-extra>
         <NSpace>
           <NInput
             v-model:value="searchPageKey"
-            placeholder="按页面标识搜索"
+            :placeholder="$t('wecom.searchByPageKey')"
             clearable
             style="width: 180px"
             @clear="loadList"
           />
           <NInput
             v-model:value="searchPageName"
-            placeholder="按页面名称搜索"
+            :placeholder="$t('wecom.searchByPageName')"
             clearable
             style="width: 180px"
             @clear="loadList"
           />
-          <NButton @click="loadList">查询</NButton>
-          <NButton type="primary" @click="openCreate">新建</NButton>
+          <NButton @click="loadList">{{ $t('common.search') }}</NButton>
+          <NButton type="primary" @click="openCreate">{{ $t('common.add') }}</NButton>
         </NSpace>
       </template>
       <NDataTable
@@ -632,19 +648,23 @@ onMounted(() => {
     <NModal
       v-model:show="showModal"
       preset="card"
-      :title="isEdit ? '编辑配置' : '新建配置'"
+      :title="isEdit ? $t('wecom.editConfig') : $t('wecom.createConfig')"
       style="width: 1280px"
       :mask-closable="false"
     >
       <div class="modal-body">
         <!-- 基本信息 -->
         <div class="form-section">
-          <div class="section-label">基本信息：</div>
+          <div class="section-label">{{ $t('wecom.basicInformation') }}：</div>
           <div class="section-fields">
             <div class="grid-3">
-              <NInput v-model:value="formData.pageKey" placeholder="页面标识" :disabled="isEdit" />
-              <NInput v-model:value="formData.pageName" placeholder="页面名称" />
-              <NInput v-model:value="formData.remark" placeholder="备注" />
+              <NInput
+                v-model:value="formData.pageKey"
+                :placeholder="$t('wecom.pageKeyPlaceholder')"
+                :disabled="isEdit"
+              />
+              <NInput v-model:value="formData.pageName" :placeholder="$t('wecom.pageNamePlaceholder')" />
+              <NInput v-model:value="formData.remark" :placeholder="$t('wecom.remarkPlaceholder')" />
             </div>
           </div>
         </div>
@@ -653,31 +673,31 @@ onMounted(() => {
 
         <!-- 头部设置 -->
         <div class="form-section">
-          <div class="section-label">头部设置：</div>
+          <div class="section-label">{{ $t('wecom.headerSettings') }}：</div>
           <div class="section-fields">
             <div class="grid-3">
-              <NInput v-model:value="welcomeText" placeholder="输入欢迎语" />
-              <NInput v-model:value="systemName" placeholder="输入系统名称" />
-              <NInput v-model:value="systemSubtitle" placeholder="输入系统副标题" />
+              <NInput v-model:value="welcomeText" :placeholder="$t('wecom.welcomeTextPlaceholder')" />
+              <NInput v-model:value="systemName" :placeholder="$t('wecom.systemNamePlaceholder')" />
+              <NInput v-model:value="systemSubtitle" :placeholder="$t('wecom.systemSubtitlePlaceholder')" />
             </div>
             <div class="theme-row">
               <NColorPicker
                 v-model:value="themeColor"
                 :show-alpha="false"
-                placeholder="选择主题色"
+                :placeholder="$t('wecom.themeColorPlaceholder')"
                 style="width: 180px"
               />
-              <NButton tertiary size="small" @click="themeColor = ''">清空</NButton>
-              <span class="theme-hint">不设置时使用系统主题色</span>
+              <NButton tertiary size="small" @click="themeColor = ''">{{ $t('common.clear') }}</NButton>
+              <span class="theme-hint">{{ $t('wecom.themeHint') }}</span>
               <NUpload v-bind="logoUploadProps" :disabled="logoUploading">
-                <NButton :loading="logoUploading" :disabled="logoUploading">上传logo</NButton>
+                <NButton :loading="logoUploading" :disabled="logoUploading">{{ $t('wecom.uploadLogo') }}</NButton>
               </NUpload>
               <img v-if="logoUrl" :src="resolveFileUrl(logoUrl)" class="logo-preview" alt="logo" />
             </div>
             <div class="links-stack">
               <div v-for="(link, index) in headerLinks" :key="link.id" class="link-row">
-                <NInput v-model:value="link.name" placeholder="链接名称" style="width: 200px" />
-                <NInput v-model:value="link.url" placeholder="输入url" style="flex: 1" />
+                <NInput v-model:value="link.name" :placeholder="$t('wecom.linkNamePlaceholder')" style="width: 200px" />
+                <NInput v-model:value="link.url" :placeholder="$t('wecom.linkUrlPlaceholder')" style="flex: 1" />
                 <NButton circle quaternary @click="addHeaderLink(index)"><span class="plus-icon">+</span></NButton>
                 <NButton v-if="headerLinks.length > 1" circle quaternary type="error" @click="removeHeaderLink(index)">
                   <span class="plus-icon">−</span>
@@ -691,20 +711,20 @@ onMounted(() => {
 
         <!-- 菜单设置 -->
         <div class="form-section">
-          <div class="section-label">菜单设置：</div>
+          <div class="section-label">{{ $t('wecom.menuSettings') }}：</div>
           <div class="section-fields">
             <div class="menu-dynamic-row">
               <NSelect
                 v-model:value="menuBinding"
                 :options="menuOptions"
                 :loading="menuLoading"
-                placeholder="请选择菜单"
+                :placeholder="$t('wecom.selectMenuPlaceholder')"
                 filterable
                 clearable
                 style="flex: 1"
               />
               <div class="dynamic-inline">
-                <span class="dynamic-label">动态数据：</span>
+                <span class="dynamic-label">{{ $t('wecom.dynamicData') }}：</span>
                 <NSwitch v-model:value="dynamicData" />
               </div>
             </div>
@@ -715,21 +735,26 @@ onMounted(() => {
 
         <!-- 横幅设置 -->
         <div class="form-section">
-          <div class="section-label">横幅设置：</div>
+          <div class="section-label">{{ $t('wecom.bannerSettings') }}：</div>
           <div class="section-fields">
             <div class="grid-3">
               <NSelect
                 v-model:value="bannerCarousel"
                 :options="carouselOptions"
                 :loading="carouselLoading"
-                placeholder="选择轮播图"
+                :placeholder="$t('wecom.selectCarouselPlaceholder')"
                 clearable
               />
-              <NSelect v-model:value="bannerApp" :options="appOptions" placeholder="选择应用" clearable />
+              <NSelect
+                v-model:value="bannerApp"
+                :options="appOptions"
+                :placeholder="$t('wecom.selectAppPlaceholder')"
+                clearable
+              />
               <NSelect
                 v-model:value="bannerNoticeColumn"
                 :options="columnOptions"
-                placeholder="选择通知公告栏目"
+                :placeholder="$t('wecom.selectNoticeColumnPlaceholder')"
                 clearable
               />
             </div>
@@ -740,7 +765,7 @@ onMounted(() => {
 
         <!-- 内容区设置 -->
         <div class="form-section">
-          <div class="section-label">内容区设置：</div>
+          <div class="section-label">{{ $t('wecom.contentSettings') }}：</div>
           <div class="section-fields">
             <div class="content-stack">
               <div v-for="(row, index) in contentRows" :key="row.id" class="content-row">
@@ -762,7 +787,11 @@ onMounted(() => {
                   style="width: 200px"
                   clearable
                 />
-                <NInput v-model:value="row.moreUrl" placeholder="更多url" style="flex: 1; min-width: 160px" />
+                <NInput
+                  v-model:value="row.moreUrl"
+                  :placeholder="$t('wecom.moreUrlPlaceholder')"
+                  style="flex: 1; min-width: 160px"
+                />
                 <NSelect
                   v-if="row.kind === 'app'"
                   v-model:value="row.style"
@@ -791,8 +820,8 @@ onMounted(() => {
 
       <template #footer>
         <NSpace justify="end">
-          <NButton @click="showModal = false">取消</NButton>
-          <NButton type="primary" :loading="formLoading" @click="handleSave">保存</NButton>
+          <NButton @click="showModal = false">{{ $t('common.cancel') }}</NButton>
+          <NButton type="primary" :loading="formLoading" @click="handleSave">{{ $t('common.save') }}</NButton>
         </NSpace>
       </template>
     </NModal>

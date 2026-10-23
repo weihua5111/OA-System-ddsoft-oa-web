@@ -12,6 +12,7 @@ import { useRoute, useRouter } from 'vue-router';
 // 20261022-chenweihua：NTabs 实例类型，仅用于首帧后同步选中下划线位置（见 subTabsRef）
 import type { TabsInst } from 'naive-ui';
 import { useAuthStore } from '@/store/modules/auth';
+import { $t } from '@/locales';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import WorkAiAgent from '@/views/workbuddy/index.vue';
 import { sensitiveWordFilter } from '@/views/_business/im/im/utils/sensitive-word-filter';
@@ -187,11 +188,14 @@ async function openSessionFromRoute() {
     if (exists) {
       await im.selectSession(String(sessionId), type);
     } else {
-      let name = type === 'group' ? `群 ${sessionId}` : `用户 ${sessionId}`;
+      let name =
+        type === 'group'
+          ? $t('wecom.routeGroupFallback', { id: sessionId })
+          : $t('wecom.routeUserFallback', { id: sessionId });
       if (type === 'friend') {
         const cached = im.store.getImUserProfileById?.(sessionId) as any;
         name = cached?.name || cached?.nickName || cached?.userName || name;
-        if (name === `用户 ${sessionId}`) {
+        if (name === $t('wecom.routeUserFallback', { id: sessionId })) {
           try {
             const { request } = await import('@/service/request');
             const res: any = await request({
@@ -287,7 +291,7 @@ onUnmounted(() => {
             <template #tab>
               <span class="chat-sub-tab-label">
                 <WecomIcon name="message" :size="15" />
-                消息
+                {{ $t('wecom.navMessages') }}
                 <span v-if="totalUnread > 0" class="chat-sub-badge" :class="{ 'is-many': totalUnread > 99 }">
                   {{ totalUnread > 99 ? '99+' : totalUnread }}
                 </span>
@@ -301,7 +305,7 @@ onUnmounted(() => {
             <template #tab>
               <span class="chat-sub-tab-label">
                 <WecomIcon name="contacts" :size="15" />
-                通讯录
+                {{ $t('wecom.navContacts') }}
               </span>
             </template>
             <WecomContact class="chat-sub-content" @chat-user="handleContactChat" @open-group="handleOpenGroup" />
@@ -313,7 +317,7 @@ onUnmounted(() => {
               <span class="chat-sub-tab-label">
                 <!-- 20261022：图标由 list-checks（圆点列表）换成 list-todo（勾选框清单），语义更贴合「待办」 -->
                 <WecomIcon name="list-todo" :size="15" />
-                待办
+                {{ $t('wecom.subTabTodo') }}
                 <span v-if="todoCount > 0" class="chat-sub-badge" :class="{ 'is-many': todoCount > 99 }">
                   {{ todoCount > 99 ? '99+' : todoCount }}
                 </span>
@@ -327,7 +331,7 @@ onUnmounted(() => {
             <template #tab>
               <span class="chat-sub-tab-label">
                 <WecomIcon name="grid" :size="15" />
-                工作台
+                {{ $t('wecom.subTabWorkbench') }}
                 <span v-if="todoCount > 0" class="chat-sub-badge" :class="{ 'is-many': todoCount > 99 }">
                   {{ todoCount > 99 ? '99+' : todoCount }}
                 </span>
@@ -339,7 +343,12 @@ onUnmounted(() => {
           <template #suffix>
             <div class="chat-sub-actions">
               <!-- 20261022：用离线图标包的 carbon:add 替换纯文本「+」，风格与页面其它线性图标统一 -->
-              <button v-if="chatSubTab === 'chat'" class="sub-action-btn" title="新建会话" aria-label="新建会话">
+              <button
+                v-if="chatSubTab === 'chat'"
+                class="sub-action-btn"
+                :title="$t('wecom.newChat')"
+                :aria-label="$t('wecom.newChat')"
+              >
                 <SvgIcon icon="carbon:add" class="iconfont" />
               </button>
             </div>

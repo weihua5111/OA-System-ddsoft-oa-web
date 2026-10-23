@@ -57,7 +57,7 @@ type DropdownOption =
     };
 
 const langLabelMap: Record<string, string> = {
-  'zh-CN': '简体中文',
+  'zh-CN': $t('wecom.langLabelZhCN'),
   'en-US': 'English'
 };
 
@@ -151,12 +151,12 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { key: 'chat', label: '消息', icon: 'message' },
-  { key: 'workai', label: '智能体', icon: 'ai-agent' },
-  { key: 'contact', label: '通讯录', icon: 'contacts' },
-  { key: 'workbench', label: '应用', icon: 'grid' },
-  { key: 'service', label: '服务', icon: 'briefcase' },
-  { key: 'profile', label: '我的', icon: 'profile' }
+  { key: 'chat', label: $t('wecom.navMessages'), icon: 'message' },
+  { key: 'workai', label: $t('wecom.navAgent'), icon: 'ai-agent' },
+  { key: 'contact', label: $t('wecom.navContacts'), icon: 'contacts' },
+  { key: 'workbench', label: $t('wecom.navApps'), icon: 'grid' },
+  { key: 'service', label: $t('wecom.navServices'), icon: 'briefcase' },
+  { key: 'profile', label: $t('wecom.navMine'), icon: 'profile' }
 ];
 
 /** 导航项点击：智能体与其他 Tab 统一走 emit('change') 切换策略（页内右侧承载） */
@@ -231,7 +231,7 @@ function handleNavClick(key: string) {
       <div
         class="nav-item setting-btn"
         :class="{ active: activeTab === 'service-settings' }"
-        title="服务设置"
+        :title="$t('wecom.navServiceSettings')"
         role="button"
         tabindex="0"
         @click="emit('change', 'service-settings')"

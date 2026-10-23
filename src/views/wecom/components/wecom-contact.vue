@@ -10,6 +10,7 @@
  */
 import { computed, ref, watch } from 'vue';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { $t } from '@/locales';
 import CreateGroupDialog from '@/views/_business/im/im/components/CreateGroupDialog.vue';
 import type { ContactItem, DeptNode, GroupItem } from '../data';
 import { getAvatarColor } from '../utils/avatarColor';
@@ -44,11 +45,19 @@ const statusMap: Record<string, { color: string; soft: string; label: string }> 
   online: {
     color: 'rgb(var(--primary-color))',
     soft: 'color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent)',
-    label: '在线'
+    label: $t('wecom.statusOnline')
   },
-  busy: { color: '#ff9800', soft: 'rgba(255, 152, 0, 0.1)', label: '忙碌' },
-  away: { color: 'var(--text-3)', soft: 'color-mix(in srgb, var(--text-3) 12%, transparent)', label: '离开' },
-  offline: { color: 'var(--wc-status-offline)', soft: 'var(--wc-status-offline-soft)', label: '离线' }
+  busy: { color: '#ff9800', soft: 'rgba(255, 152, 0, 0.1)', label: $t('wecom.statusBusy') },
+  away: {
+    color: 'var(--text-3)',
+    soft: 'color-mix(in srgb, var(--text-3) 12%, transparent)',
+    label: $t('wecom.statusAway')
+  },
+  offline: {
+    color: 'var(--wc-status-offline)',
+    soft: 'var(--wc-status-offline-soft)',
+    label: $t('wecom.statusOffline')
+  }
 };
 
 /* ══════════════════════════════════════════
@@ -206,7 +215,7 @@ const groupList = computed<GroupItem[]>(() => {
     // 【2026-08-08 修复】保留原始 id（字符串/数字均可），避免全部变成 0 导致群聊选中异常
     id: g.id != null ? g.id : '',
     name: g.name || g.groupName || '',
-    avatar: (g.name || g.groupName || '').charAt(0) || '群',
+    avatar: (g.name || g.groupName || '').charAt(0) || $t('wecom.contactGroupFallbackAvatar'),
     avatarColor: getAvatarColor(g.name || g.groupName || ''),
     memberCount: g.memberCount || g.groupUserCount || 0,
     lastMessage: '',
@@ -220,9 +229,14 @@ const groupList = computed<GroupItem[]>(() => {
 
 /* ── Tab 定义 ── */
 const tabs = computed(() => [
-  { key: 'recent' as TabKey, label: '最近', icon: 'clock', count: recentContacts.value.length },
-  { key: 'org' as TabKey, label: '组织', icon: 'grid', count: allContacts.value.filter(c => !c.isExternal).length },
-  { key: 'group' as TabKey, label: '群', icon: 'message', count: groupList.value.length }
+  { key: 'recent' as TabKey, label: $t('wecom.tabRecent'), icon: 'clock', count: recentContacts.value.length },
+  {
+    key: 'org' as TabKey,
+    label: $t('wecom.tabOrg'),
+    icon: 'grid',
+    count: allContacts.value.filter(c => !c.isExternal).length
+  },
+  { key: 'group' as TabKey, label: $t('wecom.tabGroup'), icon: 'message', count: groupList.value.length }
 ]);
 
 /* ── 部门树操作 ── */
@@ -309,9 +323,9 @@ const filteredGroups = computed(() => {
 
 /* ── 群类型映射 ── */
 const groupTypeMap: Record<string, { label: string; color: string }> = {
-  internal: { label: '内部群', color: 'rgb(var(--primary-color))' },
-  external: { label: '外部群', color: '#ff9800' },
-  project: { label: '项目群', color: '#3B82F6' }
+  internal: { label: $t('wecom.groupInternal'), color: 'rgb(var(--primary-color))' },
+  external: { label: $t('wecom.groupExternal'), color: '#ff9800' },
+  project: { label: $t('wecom.groupProject'), color: '#3B82F6' }
 };
 
 /* ── 发消息：传递对象而非字符串 ── */
@@ -350,7 +364,7 @@ async function handleCreateGroupSuccess(group: any) {
   if (!group) return;
   // 后端字段名兼容：groupId/id, groupName/name, avatar
   const groupId = String(group.id || group.groupId || '');
-  const groupName = group.name || group.groupName || group.groupname || '新群聊';
+  const groupName = group.name || group.groupName || group.groupname || $t('wecom.contactNewGroup');
   if (!groupId) return;
   // 通知父组件：这是一个群聊会话
   emit('open-group', {
@@ -390,26 +404,26 @@ async function handleCreateGroupSuccess(group: any) {
       <template v-if="activeTab === 'recent'">
         <div class="filter-bar">
           <button class="filter-btn" :class="{ active: contactFilter === 'all' }" @click="contactFilter = 'all'">
-            全部
+            {{ $t('common.all') }}
           </button>
           <button
             class="filter-btn"
             :class="{ active: contactFilter === 'internal' }"
             @click="contactFilter = 'internal'"
           >
-            内部
+            {{ $t('wecom.internal') }}
           </button>
           <button
             class="filter-btn"
             :class="{ active: contactFilter === 'external' }"
             @click="contactFilter = 'external'"
           >
-            外部
+            {{ $t('wecom.external') }}
           </button>
         </div>
         <div class="search-bar">
           <WecomIcon name="search" :size="14" color="var(--wc-icon-faint)" />
-          <input v-model="keyword" type="text" placeholder="搜索" class="search-input" />
+          <input v-model="keyword" type="text" :placeholder="$t('common.search')" class="search-input" />
         </div>
         <div class="contact-list">
           <template v-if="filteredContacts.length">
@@ -433,7 +447,7 @@ async function handleCreateGroupSuccess(group: any) {
                     :style="{ backgroundColor: statusMap[c.onlineStatus]?.color }"
                     :title="statusMap[c.onlineStatus]?.label"
                   ></span>
-                  <span v-if="c.isExternal" class="external-badge">外</span>
+                  <span v-if="c.isExternal" class="external-badge">{{ $t('wecom.externalShort') }}</span>
                 </div>
                 <div class="contact-info">
                   <div class="contact-top">
@@ -449,7 +463,7 @@ async function handleCreateGroupSuccess(group: any) {
           </template>
           <div v-else class="empty-state">
             <WecomIcon name="user-circle" :size="28" color="var(--wc-icon-empty)" />
-            <p>{{ store.deptData.length === 0 ? '数据加载中...' : '暂无最近联系人' }}</p>
+            <p>{{ store.deptData.length === 0 ? $t('wecom.loadingData') : $t('wecom.noRecentContacts') }}</p>
           </div>
         </div>
       </template>
@@ -459,7 +473,7 @@ async function handleCreateGroupSuccess(group: any) {
         <div class="org-content">
           <div class="search-bar">
             <WecomIcon name="search" :size="14" color="var(--wc-icon-faint)" />
-            <input v-model="keyword" type="text" placeholder="搜索" class="search-input" />
+            <input v-model="keyword" type="text" :placeholder="$t('common.search')" class="search-input" />
           </div>
           <div class="dept-section">
             <div
@@ -471,8 +485,8 @@ async function handleCreateGroupSuccess(group: any) {
               @keydown.space.prevent="$event.currentTarget?.click()"
             >
               <WecomIcon name="grid" :size="14" color="var(--wc-icon-muted)" />
-              <span class="dept-title">组织架构</span>
-              <span class="dept-toggle">{{ showDeptTree ? '收起' : '展开' }}</span>
+              <span class="dept-title">{{ $t('wecom.orgStructure') }}</span>
+              <span class="dept-toggle">{{ showDeptTree ? $t('wecom.collapse') : $t('common.expand') }}</span>
             </div>
             <Transition name="dept-slide">
               <div v-if="showDeptTree" class="dept-tree">
@@ -486,14 +500,14 @@ async function handleCreateGroupSuccess(group: any) {
                   @keydown.space.prevent="$event.currentTarget?.click()"
                 >
                   <WecomIcon name="users" :size="14" color="var(--wc-icon-muted)" />
-                  <span class="dept-name">全部同事</span>
+                  <span class="dept-name">{{ $t('wecom.allColleagues') }}</span>
                   <span class="dept-count">{{ allContacts.filter(c => !c.isExternal).length }}</span>
                 </div>
                 <template v-for="dept in deptTree" :key="String(dept.id)">
                   <div
                     class="dept-item dept-parent"
                     :class="{ expanded: dept.expanded, active: activeDeptId === String(dept.id) }"
-                    :title="`点击筛选 ${dept.name} 的成员`"
+                    :title="$t('wecom.filterMembersTitle', { name: dept.name })"
                     role="button"
                     tabindex="0"
                     @click="selectDept(dept)"
@@ -521,7 +535,7 @@ async function handleCreateGroupSuccess(group: any) {
                       <div
                         class="dept-item dept-child"
                         :class="{ expanded: sub.expanded, active: activeDeptId === String(sub.id) }"
-                        :title="`点击筛选 ${sub.name} 的成员`"
+                        :title="$t('wecom.filterMembersTitle', { name: sub.name })"
                         role="button"
                         tabindex="0"
                         @click="selectDept(sub)"
@@ -550,7 +564,7 @@ async function handleCreateGroupSuccess(group: any) {
                           :key="String(leaf.id)"
                           class="dept-item dept-leaf"
                           :class="{ active: activeDeptId === String(leaf.id) }"
-                          :title="`点击筛选 ${leaf.name} 的成员`"
+                          :title="$t('wecom.filterMembersTitle', { name: leaf.name })"
                           role="button"
                           tabindex="0"
                           @click="selectDept(leaf)"
@@ -576,15 +590,15 @@ async function handleCreateGroupSuccess(group: any) {
       <template v-if="activeTab === 'group'">
         <div class="search-bar group-search-bar">
           <WecomIcon name="search" :size="14" color="var(--wc-icon-faint)" />
-          <input v-model="keyword" type="text" placeholder="搜索群聊" class="search-input" />
-          <button class="group-create-btn" title="新建群聊" @click="createGroupVisible = true">
+          <input v-model="keyword" type="text" :placeholder="$t('wecom.searchGroup')" class="search-input" />
+          <button class="group-create-btn" :title="$t('wecom.createGroup')" @click="createGroupVisible = true">
             <WecomIcon name="plus" :size="14" color="rgb(var(--primary-color))" />
           </button>
         </div>
         <div class="contact-list">
           <template v-if="filteredGroups.length">
             <template v-if="filteredGroups.some(g => g.pinned)">
-              <div class="contact-group-label">置顶群聊</div>
+              <div class="contact-group-label">{{ $t('wecom.pinnedGroups') }}</div>
               <div
                 v-for="g in filteredGroups.filter(g => g.pinned)"
                 :key="g.id"
@@ -610,7 +624,9 @@ async function handleCreateGroupSuccess(group: any) {
                     <span class="contact-time">{{ g.lastTime }}</span>
                   </div>
                   <div class="contact-bottom">
-                    <span class="group-last">{{ g.muted ? '[' + g.memberCount + '人] ' : '' }}{{ g.lastMessage }}</span>
+                    <span class="group-last">
+                      {{ g.muted ? $t('wecom.groupMutedPrefix', { n: g.memberCount }) : '' }}{{ g.lastMessage }}
+                    </span>
                     <span v-if="g.muted" class="muted-icon">
                       <WecomIcon name="mute" :size="11" color="var(--wc-icon-whisper)" />
                     </span>
@@ -618,7 +634,9 @@ async function handleCreateGroupSuccess(group: any) {
                 </div>
               </div>
             </template>
-            <div v-if="filteredGroups.some(g => !g.pinned)" class="contact-group-label">全部群聊</div>
+            <div v-if="filteredGroups.some(g => !g.pinned)" class="contact-group-label">
+              {{ $t('wecom.allGroups') }}
+            </div>
             <div
               v-for="g in filteredGroups.filter(g => !g.pinned)"
               :key="g.id"
@@ -644,7 +662,9 @@ async function handleCreateGroupSuccess(group: any) {
                   <span class="contact-time">{{ g.lastTime }}</span>
                 </div>
                 <div class="contact-bottom">
-                  <span class="group-last">{{ g.muted ? '[' + g.memberCount + '人] ' : '' }}{{ g.lastMessage }}</span>
+                  <span class="group-last">
+                    {{ g.muted ? $t('wecom.groupMutedPrefix', { n: g.memberCount }) : '' }}{{ g.lastMessage }}
+                  </span>
                   <span v-if="g.muted" class="muted-icon">
                     <WecomIcon name="mute" :size="11" color="var(--wc-icon-whisper)" />
                   </span>
@@ -654,10 +674,10 @@ async function handleCreateGroupSuccess(group: any) {
           </template>
           <div v-else class="empty-state">
             <WecomIcon name="message" :size="28" color="var(--wc-icon-empty)" />
-            <p>{{ store.groupChatList.length === 0 ? '数据加载中...' : '未找到匹配的群聊' }}</p>
+            <p>{{ store.groupChatList.length === 0 ? $t('wecom.loadingData') : $t('wecom.noMatchingGroup') }}</p>
             <button v-if="store.groupChatList.length > 0" class="empty-create-btn" @click="createGroupVisible = true">
               <WecomIcon name="plus" :size="12" color="rgb(var(--primary-color))" />
-              新建一个
+              {{ $t('wecom.createOne') }}
             </button>
           </div>
         </div>
@@ -671,8 +691,8 @@ async function handleCreateGroupSuccess(group: any) {
           <div class="dept-list-title">
             <WecomIcon name="users" :size="18" color="var(--wc-icon-muted)" />
             <h3>
-              部门成员
-              <span class="dept-list-count">{{ orgContacts.length }}人</span>
+              {{ $t('wecom.deptMembers') }}
+              <span class="dept-list-count">{{ $t('wecom.memberCount', { n: orgContacts.length }) }}</span>
             </h3>
           </div>
         </div>
@@ -709,15 +729,15 @@ async function handleCreateGroupSuccess(group: any) {
           </template>
           <div v-else class="dept-empty">
             <WecomIcon name="search" :size="28" color="var(--wc-icon-empty)" />
-            <p>{{ keyword ? '未找到匹配的联系人' : '该部门暂无成员' }}</p>
+            <p>{{ keyword ? $t('wecom.noMatchingContact') : $t('wecom.deptNoMembers') }}</p>
           </div>
         </div>
       </div>
 
       <div v-else-if="!selectedContact" class="no-selection">
         <div class="no-select-icon-wrap"><WecomIcon name="user-circle" :size="48" color="var(--wc-icon-empty)" /></div>
-        <h3>选择一个联系人查看详情</h3>
-        <p>从左侧列表选择联系人</p>
+        <h3>{{ $t('wecom.selectContactToView') }}</h3>
+        <p>{{ $t('wecom.chooseContactFromList') }}</p>
       </div>
       <div v-else class="contact-detail-body">
         <div class="detail-header">
@@ -736,60 +756,66 @@ async function handleCreateGroupSuccess(group: any) {
             >
               {{ statusMap[selectedContact.onlineStatus]?.label }}
             </span>
-            <span v-if="selectedContact.isExternal" class="external-tag">外部联系人</span>
+            <span v-if="selectedContact.isExternal" class="external-tag">{{ $t('wecom.externalContact') }}</span>
           </div>
         </div>
         <div class="detail-section">
-          <h4 class="section-title">基本信息</h4>
+          <h4 class="section-title">{{ $t('wecom.basicInfo') }}</h4>
           <div class="info-grid">
             <div class="info-row">
               <span class="info-label">
                 <WecomIcon name="building" :size="14" color="var(--wc-icon-muted)" />
-                部门
+                {{ $t('wecom.dept') }}
               </span>
               <span class="info-value">{{ selectedContact.dept }}</span>
             </div>
             <div class="info-row">
               <span class="info-label">
                 <WecomIcon name="briefcase" :size="14" color="var(--wc-icon-muted)" />
-                职位
+                {{ $t('wecom.position') }}
               </span>
               <span class="info-value">{{ selectedContact.position }}</span>
             </div>
             <div class="info-row">
               <span class="info-label">
                 <WecomIcon name="phone" :size="14" color="var(--wc-icon-muted)" />
-                手机号
+                {{ $t('wecom.mobile') }}
               </span>
               <span class="info-value">{{ selectedContact.phone }}</span>
             </div>
             <div class="info-row">
               <span class="info-label">
                 <WecomIcon name="mail" :size="14" color="var(--wc-icon-muted)" />
-                邮箱
+                {{ $t('wecom.email') }}
               </span>
               <span class="info-value email">{{ selectedContact.email }}</span>
             </div>
             <div class="info-row">
               <span class="info-label">
                 <WecomIcon name="user" :size="14" color="var(--wc-icon-muted)" />
-                企微号
+                {{ $t('wecom.wecomId') }}
               </span>
               <span class="info-value">@{{ selectedContact.wecomId }}</span>
             </div>
             <div class="info-row">
               <span class="info-label">
                 <WecomIcon name="users" :size="14" color="var(--wc-icon-muted)" />
-                性别
+                {{ $t('wecom.gender') }}
               </span>
               <span class="info-value">
-                {{ selectedContact.gender === 'male' ? '男' : selectedContact.gender === 'female' ? '女' : '未知' }}
+                {{
+                  selectedContact.gender === 'male'
+                    ? $t('wecom.genderMale')
+                    : selectedContact.gender === 'female'
+                      ? $t('wecom.genderFemale')
+                      : $t('common.unknown')
+                }}
               </span>
             </div>
             <div v-if="selectedContact.tags?.length" class="info-row">
               <span class="info-label">
                 <WecomIcon name="tag" :size="14" color="var(--wc-icon-muted)" />
-                标签
+                {{ $t('wecom.tags') }}
               </span>
               <div class="tag-list">
                 <span v-for="tag in selectedContact.tags" :key="tag" class="tag-item">{{ tag }}</span>
@@ -798,28 +824,28 @@ async function handleCreateGroupSuccess(group: any) {
           </div>
         </div>
         <div class="detail-section">
-          <h4 class="section-title">快捷操作</h4>
+          <h4 class="section-title">{{ $t('wecom.quickActions') }}</h4>
           <div class="action-grid">
             <button class="action-btn primary" @click="handleChatUser(selectedContact!)">
               <WecomIcon name="message" :size="20" color="#3B82F6" />
-              <span class="action-text">发消息</span>
+              <span class="action-text">{{ $t('wecom.sendMessage') }}</span>
             </button>
             <button class="action-btn success">
               <WecomIcon name="phone" :size="20" color="rgb(var(--primary-color))" />
-              <span class="action-text">语音通话</span>
+              <span class="action-text">{{ $t('wecom.voiceCall') }}</span>
             </button>
             <button class="action-btn danger">
               <WecomIcon name="video" :size="20" color="#EF4444" />
-              <span class="action-text">视频通话</span>
+              <span class="action-text">{{ $t('wecom.videoCall') }}</span>
             </button>
             <button class="action-btn purple">
               <WecomIcon name="mail" :size="20" color="#8B5CF6" />
-              <span class="action-text">发邮件</span>
+              <span class="action-text">{{ $t('wecom.sendEmail') }}</span>
             </button>
           </div>
         </div>
         <div v-if="selectedContact.isExternal && selectedContact.companyName" class="detail-section">
-          <h4 class="section-title">企业信息</h4>
+          <h4 class="section-title">{{ $t('wecom.companyInfo') }}</h4>
           <div class="company-card">
             <WecomIcon name="factory" :size="18" color="#F59E0B" />
             <span class="company-name">{{ selectedContact.companyName }}</span>

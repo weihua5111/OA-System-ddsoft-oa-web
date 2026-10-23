@@ -4,7 +4,10 @@
  * 展示所有业务应用，支持分类切换和搜索
  */
 import { computed, ref } from 'vue';
-import { type WorkbenchCategory, workbenchCategories } from '../data';
+import { useAppStore } from '@/store/modules/app';
+import { $t } from '@/locales';
+import { type WorkbenchCategory, workbenchCategories as _workbenchCategories } from '../data';
+import { localizeDeep } from '../utils/localize';
 import WecomIcon from './WecomIcon.vue';
 
 const emit = defineEmits<{
@@ -14,14 +17,21 @@ const emit = defineEmits<{
 const searchQuery = ref('');
 const activeCategoryId = ref<number | null>(null);
 
+const appStore = useAppStore();
+/** 当前界面语言：data.ts 的 {zh,en} 语言对按它取值，保证演示数据跟随 UI 语言 */
+const lang = computed<'zh' | 'en'>(() => (appStore.locale === 'en-US' ? 'en' : 'zh'));
+
+/** 本地化后的分类数据（语言对 → 当前语言字符串，语言切换即时生效） */
+const workbenchCategories = computed(() => localizeDeep(_workbenchCategories, lang.value));
+
 const filteredCategories = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
   if (!q) {
     return activeCategoryId.value === null
-      ? workbenchCategories
-      : workbenchCategories.filter(c => c.id === activeCategoryId.value);
+      ? workbenchCategories.value
+      : workbenchCategories.value.filter(c => c.id === activeCategoryId.value);
   }
-  return workbenchCategories
+  return workbenchCategories.value
     .map(cat => ({
       ...cat,
       apps: cat.apps.filter(
@@ -31,7 +41,7 @@ const filteredCategories = computed(() => {
     .filter(cat => cat.apps.length > 0);
 });
 
-const allAppCount = computed(() => workbenchCategories.reduce((sum, c) => sum + c.apps.length, 0));
+const allAppCount = computed(() => workbenchCategories.value.reduce((sum, c) => sum + c.apps.length, 0));
 
 function selectCategory(id: number | null) {
   activeCategoryId.value = activeCategoryId.value === id ? null : id;
@@ -50,12 +60,12 @@ function openApp(app: { id: number; name: string }) {
     <div class="apps-header">
       <div class="apps-title">
         <WecomIcon name="grid" :size="18" color="rgb(var(--primary-color))" />
-        <span>全部应用</span>
+        <span>{{ $t('wecom.allApps') }}</span>
         <span class="apps-count">{{ allAppCount }}</span>
       </div>
       <div class="apps-search">
         <WecomIcon name="search" :size="14" color="#bbb" />
-        <input v-model="searchQuery" type="text" placeholder="搜索应用名称..." class="search-input" />
+        <input v-model="searchQuery" type="text" :placeholder="$t('wecom.searchAppName')" class="search-input" />
         <button v-if="searchQuery" class="search-clear" @click="searchQuery = ''">✕</button>
       </div>
     </div>
@@ -63,7 +73,7 @@ function openApp(app: { id: number; name: string }) {
     <!-- 分类标签 -->
     <div class="apps-categories">
       <button class="cat-pill" :class="{ active: activeCategoryId === null }" @click="selectCategory(null)">
-        全部
+        {{ $t('common.all') }}
       </button>
       <button
         v-for="cat in workbenchCategories"
@@ -84,7 +94,7 @@ function openApp(app: { id: number; name: string }) {
           <div class="section-title">
             <WecomIcon :name="cat.iconName" :size="14" color="rgb(var(--primary-color))" />
             <span>{{ cat.name }}</span>
-            <span class="section-count">{{ cat.apps.length }} 个</span>
+            <span class="section-count">{{ $t('wecom.appCount', { n: cat.apps.length }) }}</span>
           </div>
           <div class="apps-grid">
             <div
@@ -116,7 +126,7 @@ function openApp(app: { id: number; name: string }) {
       <!-- 空状态 -->
       <div v-if="filteredCategories.length === 0" class="apps-empty">
         <WecomIcon name="search" :size="40" color="#ddd" />
-        <p>未找到匹配的应用</p>
+        <p>{{ $t('wecom.noMatchingApp') }}</p>
         <button
           class="empty-btn"
           @click="
@@ -124,7 +134,7 @@ function openApp(app: { id: number; name: string }) {
             activeCategoryId = null;
           "
         >
-          清除搜索
+          {{ $t('wecom.clearSearch') }}
         </button>
       </div>
     </div>

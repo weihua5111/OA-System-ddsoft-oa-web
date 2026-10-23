@@ -12,6 +12,7 @@
 import { ref } from 'vue';
 import { onClickOutside, useEventListener } from '@vueuse/core';
 import SvgIcon from '@/components/custom/svg-icon.vue';
+import { $t } from '@/locales';
 import emptyLogoUrl from '../assets/web-empty.png';
 import type { CalendarCell, CreateMenuItem } from '../types';
 import CreateMenu from './CreateMenu.vue';
@@ -110,7 +111,7 @@ function handleCreate(item: CreateMenuItem) {
       >
         <div class="sideBar_addSchedule-content">
           <SvgIcon icon="carbon:add" class="iconfont icon-tianjia" />
-          <span class="sideBar_addSchedule-content-text">创建</span>
+          <span class="sideBar_addSchedule-content-text">{{ $t('calendar.create') }}</span>
         </div>
       </button>
       <CreateMenu :visible="createMenuVisible" @select="handleCreate" />
@@ -134,8 +135,8 @@ function handleCreate(item: CreateMenuItem) {
         type="button"
         class="sideBar_mini-toggle"
         :aria-expanded="!miniCollapsed"
-        :aria-label="miniCollapsed ? '展开日历' : '收起日历'"
-        :title="miniCollapsed ? '展开日历' : '收起日历'"
+        :aria-label="miniCollapsed ? $t('calendar.expandCalendar') : $t('calendar.collapseCalendar')"
+        :title="miniCollapsed ? $t('calendar.expandCalendar') : $t('calendar.collapseCalendar')"
         @click="toggleMiniCalendar"
       >
         <SvgIcon :icon="miniCollapsed ? 'mdi:chevron-down' : 'mdi:chevron-up'" class="iconfont icon-shousuo" />
@@ -147,7 +148,7 @@ function handleCreate(item: CreateMenuItem) {
       <div class="date-title">{{ selectedDateLabel }}</div>
       <div class="empty">
         <img class="logo" :src="emptyLogoUrl" alt="" />
-        <div class="text-title">当前暂无日程</div>
+        <div class="text-title">{{ $t('calendar.noSchedule') }}</div>
       </div>
     </div>
 

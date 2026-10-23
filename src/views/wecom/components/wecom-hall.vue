@@ -13,6 +13,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { type CarouselImage, fetchCarouselById } from '@/service/api/carousel';
 import { type MenuItem, fetchGetMenuByMenuType } from '@/service/api/system/menu-admin';
 import { safeOpenUrl } from '@/utils/safeUrl';
+import { $t } from '@/locales';
 import WecomIcon from './WecomIcon.vue';
 
 /**
@@ -120,17 +121,17 @@ const activeMenu = ref('myApply');
  * 欢迎语：配置中设置了就用配置的，否则用默认值
  * 对应页面顶部通栏的 <span>您好，欢迎来到XX市政务服务网上办事大厅</span>
  */
-const welcomeText = computed(() => props.config?.welcomeText || '您好，欢迎来到XX市政务服务网上办事大厅');
+const welcomeText = computed(() => props.config?.welcomeText || $t('wecom.hallWelcome'));
 
 /**
  * 系统名称：对应政府头部的 <h1>政务办事大厅</h1>
  */
-const systemName = computed(() => props.config?.systemName || '政务办事大厅');
+const systemName = computed(() => props.config?.systemName || $t('wecom.hallSystemName'));
 
 /**
  * 系统副标题：对应政府头部的 <p>一网通办 · 在线申报 · 进度查询</p>
  */
-const systemSubtitle = computed(() => props.config?.systemSubtitle || '一网通办 · 在线申报 · 进度查询');
+const systemSubtitle = computed(() => props.config?.systemSubtitle || $t('wecom.hallSubtitle'));
 
 /**
  * Logo URL：配置了 logo 就显示配置的图片，否则显示默认的 🏛️ emoji
@@ -146,11 +147,11 @@ const topBarLinks = computed(() => {
   }
   // 默认链接
   return [
-    { name: '无障碍浏览', url: '#' },
-    { name: '繁體中文', url: '#' },
-    { name: '智能问答', url: '#' },
-    { name: 'APP下载', url: '#' },
-    { name: '关注我们', url: '#' }
+    { name: $t('wecom.hallLinkAccessible'), url: '#' },
+    { name: $t('wecom.hallLinkTraditional'), url: '#' },
+    { name: $t('wecom.hallLinkSmartQa'), url: '#' },
+    { name: $t('wecom.hallLinkAppDownload'), url: '#' },
+    { name: $t('wecom.hallLinkFollow'), url: '#' }
   ];
 });
 
@@ -257,11 +258,11 @@ interface ContentGroup {
 }
 
 const defaultContentGroups: ContentGroup[] = [
-  { title: '高频办事入口', kind: 'app', moreUrl: '', style: '正方形样式' },
-  { title: '主题集成服务', kind: 'app', moreUrl: '', style: '正方形样式' },
-  { title: '资讯信息', kind: 'info', moreUrl: '', column: '' },
-  { title: '政策速递', kind: 'info', moreUrl: '', column: '' },
-  { title: '便民服务矩阵', kind: 'app', moreUrl: '', style: '正方形样式' }
+  { title: $t('wecom.hallGroupFreq'), kind: 'app', moreUrl: '', style: $t('wecom.optValStyleSquare') },
+  { title: $t('wecom.hallGroupTheme'), kind: 'app', moreUrl: '', style: $t('wecom.optValStyleSquare') },
+  { title: $t('wecom.hallGroupInfo'), kind: 'info', moreUrl: '', column: '' },
+  { title: $t('wecom.hallGroupPolicy'), kind: 'info', moreUrl: '', column: '' },
+  { title: $t('wecom.hallGroupConvenience'), kind: 'app', moreUrl: '', style: $t('wecom.optValStyleSquare') }
 ];
 
 /**
@@ -297,101 +298,149 @@ const showBannerApp = computed(() => Boolean(props.config?.bannerApp));
 
 // 我的办事菜单（SVG 图标 + 彩色背景风格）
 const menuMyApply = ref([
-  { key: 'myApply', name: '我的办件', icon: 'file-text', bgColor: '#E8F3FF', color: '#165DFF', badge: 3 },
-  { key: 'myAppt', name: '我的预约', icon: 'calendar', bgColor: '#FFF7E8', color: '#FF7D00' },
-  { key: 'myFav', name: '我的收藏', icon: 'star', bgColor: '#FFE8E8', color: '#F53F3F' },
-  { key: 'myReview', name: '办件评价', icon: 'message', bgColor: '#E8FFFB', color: '#0FC6C2' }
+  { key: 'myApply', name: $t('wecom.hallMyApply'), icon: 'file-text', bgColor: '#E8F3FF', color: '#165DFF', badge: 3 },
+  { key: 'myAppt', name: $t('wecom.hallMyAppt'), icon: 'calendar', bgColor: '#FFF7E8', color: '#FF7D00' },
+  { key: 'myFav', name: $t('wecom.hallMyFav'), icon: 'star', bgColor: '#FFE8E8', color: '#F53F3F' },
+  { key: 'myReview', name: $t('wecom.hallMyReview'), icon: 'message', bgColor: '#E8FFFB', color: '#0FC6C2' }
 ]);
 
 // 我的证照菜单
 const menuMyCert = ref([
-  { key: 'eCert', name: '电子证照', icon: 'shield', bgColor: '#F3E8FF', color: '#722ED1' },
-  { key: 'certMail', name: '证照邮寄', icon: 'package', bgColor: '#FFE8F3', color: '#EB2F96' }
+  { key: 'eCert', name: $t('wecom.hallMyECert'), icon: 'shield', bgColor: '#F3E8FF', color: '#722ED1' },
+  { key: 'certMail', name: $t('wecom.hallMyCertMail'), icon: 'package', bgColor: '#FFE8F3', color: '#EB2F96' }
 ]);
 
 // 账户管理菜单
 const menuMyAccount = ref([
-  { key: 'profile', name: '基本信息', icon: 'user', bgColor: '#E8F3FF', color: '#165DFF' },
-  { key: 'security', name: '安全设置', icon: 'shield', bgColor: '#E8FFFB', color: '#0FC6C2' },
-  { key: 'address', name: '地址管理', icon: 'globe', bgColor: '#E8FFF3', color: '#00B42A' },
-  { key: 'notification', name: '消息通知', icon: 'phone', bgColor: '#FFFBE8', color: '#FFAA00' }
+  { key: 'profile', name: $t('wecom.basicInfo'), icon: 'user', bgColor: '#E8F3FF', color: '#165DFF' },
+  { key: 'security', name: $t('wecom.securitySettings'), icon: 'shield', bgColor: '#E8FFFB', color: '#0FC6C2' },
+  { key: 'address', name: $t('wecom.hallMyAddress'), icon: 'globe', bgColor: '#E8FFF3', color: '#00B42A' },
+  { key: 'notification', name: $t('wecom.hallMyNotification'), icon: 'phone', bgColor: '#FFFBE8', color: '#FFAA00' }
 ]);
 const currentItem = ref({
   id: 1,
-  name: '企业职工基本养老保险参保登记',
-  dept: '市人力资源和社会保障局',
-  time: '1个工作日',
+  name: $t('wecom.hallCurItemName'),
+  dept: $t('wecom.hallCurItemDept'),
+  time: $t('wecom.hallCurItemTime'),
   count: '12,856'
 });
 
 // 高频办事入口（用 SVG 图标 + 柔和彩色背景，现代化卡片风）
 const entryList = ref([
-  { icon: 'shield', name: '社保医保', desc: '参保缴费、关系转移', bgColor: '#E8F3FF', color: '#165DFF' },
-  { icon: 'briefcase', name: '住房公积金', desc: '提取、贷款、查询', bgColor: '#E8FFFB', color: '#0FC6C2' },
-  { icon: 'file-text', name: '市场监管', desc: '营业执照、资质办理', bgColor: '#FFF7E8', color: '#FF7D00' },
-  { icon: 'user', name: '公安服务', desc: '户籍、证件、出入境', bgColor: '#F3E8FF', color: '#722ED1' },
-  { icon: 'heart', name: '医疗健康', desc: '就医备案、医师执业', bgColor: '#FFE8E8', color: '#F53F3F' },
-  { icon: 'book-open', name: '教育服务', desc: '入学报名、学历认证', bgColor: '#FFFBE8', color: '#FFAA00' },
-  { icon: 'truck', name: '交通出行', desc: '车驾管、违法处理', bgColor: '#E8FFF3', color: '#00B42A' },
-  { icon: 'credit-card', name: '税务服务', desc: '申报缴税、发票办理', bgColor: '#FFE8F3', color: '#EB2F96' }
+  {
+    icon: 'shield',
+    name: $t('wecom.hallEntrySocSec'),
+    desc: $t('wecom.hallEntrySocSecDesc'),
+    bgColor: '#E8F3FF',
+    color: '#165DFF'
+  },
+  {
+    icon: 'briefcase',
+    name: $t('wecom.hallEntryHousing'),
+    desc: $t('wecom.hallEntryHousingDesc'),
+    bgColor: '#E8FFFB',
+    color: '#0FC6C2'
+  },
+  {
+    icon: 'file-text',
+    name: $t('wecom.hallEntryMarket'),
+    desc: $t('wecom.hallEntryMarketDesc'),
+    bgColor: '#FFF7E8',
+    color: '#FF7D00'
+  },
+  {
+    icon: 'user',
+    name: $t('wecom.hallEntryPublicSec'),
+    desc: $t('wecom.hallEntryPublicSecDesc'),
+    bgColor: '#F3E8FF',
+    color: '#722ED1'
+  },
+  {
+    icon: 'heart',
+    name: $t('wecom.hallEntryHealth'),
+    desc: $t('wecom.hallEntryHealthDesc'),
+    bgColor: '#FFE8E8',
+    color: '#F53F3F'
+  },
+  {
+    icon: 'book-open',
+    name: $t('wecom.hallEntryEducation'),
+    desc: $t('wecom.hallEntryEducationDesc'),
+    bgColor: '#FFFBE8',
+    color: '#FFAA00'
+  },
+  {
+    icon: 'truck',
+    name: $t('wecom.hallEntryTransport'),
+    desc: $t('wecom.hallEntryTransportDesc'),
+    bgColor: '#E8FFF3',
+    color: '#00B42A'
+  },
+  {
+    icon: 'credit-card',
+    name: $t('wecom.hallEntryTax'),
+    desc: $t('wecom.hallEntryTaxDesc'),
+    bgColor: '#FFE8F3',
+    color: '#EB2F96'
+  }
 ]);
 
 // Banner 右侧快捷入口（6 个，SVG 图标风格与 entry-icon 统一）
 const quickList = ref([
-  { icon: 'user', name: '个人办事', bgColor: '#E8F3FF', color: '#165DFF' },
-  { icon: 'building', name: '法人办事', bgColor: '#E8FFFB', color: '#0FC6C2' },
-  { icon: 'file-text', name: '行政许可', bgColor: '#FFF7E8', color: '#FF7D00' },
-  { icon: 'briefcase', name: '公共服务', bgColor: '#F3E8FF', color: '#722ED1' },
-  { icon: 'star', name: '部门服务', bgColor: '#FFE8E8', color: '#F53F3F' },
-  { icon: 'credit-card', name: '便民缴费', bgColor: '#FFFBE8', color: '#FFAA00' }
+  { icon: 'user', name: $t('wecom.hallQuickPersonal'), bgColor: '#E8F3FF', color: '#165DFF' },
+  { icon: 'building', name: $t('wecom.hallQuickLegal'), bgColor: '#E8FFFB', color: '#0FC6C2' },
+  { icon: 'file-text', name: $t('wecom.hallQuickAdminLicense'), bgColor: '#FFF7E8', color: '#FF7D00' },
+  { icon: 'briefcase', name: $t('wecom.hallQuickPublicService'), bgColor: '#F3E8FF', color: '#722ED1' },
+  { icon: 'star', name: $t('wecom.hallQuickDeptService'), bgColor: '#FFE8E8', color: '#F53F3F' },
+  { icon: 'credit-card', name: $t('wecom.hallQuickConveniencePay'), bgColor: '#FFFBE8', color: '#FFAA00' }
 ]);
 
 // 主题专区（用 SVG 图标 + 彩色背景风格，与 entry-icon 统一）
 const themeList = ref([
   {
     icon: 'heart',
-    name: '出生一件事',
-    desc: '出生医学证明、户口登记、社保参保联办',
+    name: $t('wecom.hallThemeBirth'),
+    desc: $t('wecom.hallThemeBirthDesc'),
     count: 6,
     bgColor: '#FFE8E8',
     color: '#F53F3F'
   },
   {
     icon: 'star',
-    name: '婚育一件事',
-    desc: '婚姻登记、生育登记、户籍迁移联办',
+    name: $t('wecom.hallThemeMarriage'),
+    desc: $t('wecom.hallThemeMarriageDesc'),
     count: 5,
     bgColor: '#FFE8F3',
     color: '#EB2F96'
   },
   {
     icon: 'building',
-    name: '不动产登记',
-    desc: '转移登记、抵押登记、查询打印',
+    name: $t('wecom.hallThemeRealEstate'),
+    desc: $t('wecom.hallThemeRealEstateDesc'),
     count: 12,
     bgColor: '#E8F3FF',
     color: '#165DFF'
   },
   {
     icon: 'briefcase',
-    name: '企业开办',
-    desc: '设立登记、刻章、开户、税务全流程',
+    name: $t('wecom.hallThemeBizStartup'),
+    desc: $t('wecom.hallThemeBizStartupDesc'),
     count: 8,
     bgColor: '#FFF7E8',
     color: '#FF7D00'
   },
   {
     icon: 'user',
-    name: '退休一件事',
-    desc: '待遇核算、资格认证、医保衔接',
+    name: $t('wecom.hallThemeRetire'),
+    desc: $t('wecom.hallThemeRetireDesc'),
     count: 7,
     bgColor: '#E8FFFB',
     color: '#0FC6C2'
   },
   {
     icon: 'file-text',
-    name: '身后一件事',
-    desc: '死亡证明、户籍注销、待遇停发',
+    name: $t('wecom.hallThemeAfterDeath'),
+    desc: $t('wecom.hallThemeAfterDeathDesc'),
     count: 9,
     bgColor: '#F3E8FF',
     color: '#722ED1'
@@ -400,49 +449,133 @@ const themeList = ref([
 
 // 便民服务矩阵（用 SVG 图标 + 彩色背景风格，与 entry-icon 统一）
 const serviceList = ref([
-  { icon: 'calendar', name: '预约办事', desc: '线上预约取号，减少现场等待', bgColor: '#E8F3FF', color: '#165DFF' },
-  { icon: 'package', name: '证照速递', desc: '办理结果免费邮寄到家', bgColor: '#FFF7E8', color: '#FF7D00' },
-  { icon: 'globe', name: '办事地图', desc: '查找附近政务服务网点', bgColor: '#E8FFF3', color: '#00B42A' },
-  { icon: 'star', name: '好差评', desc: '服务评价监督，持续优化', bgColor: '#FFE8E8', color: '#F53F3F' },
-  { icon: 'phone', name: '投诉建议', desc: '问题反馈渠道，及时响应', bgColor: '#E8FFFB', color: '#0FC6C2' },
-  { icon: 'file-text', name: '表单下载', desc: '常用办事表格一键下载', bgColor: '#FFE8F3', color: '#EB2F96' },
-  { icon: 'search', name: '进度查询', desc: '办件进度实时跟踪查询', bgColor: '#F3E8FF', color: '#722ED1' },
-  { icon: 'message', name: '智能咨询', desc: '7×24小时在线答疑', bgColor: '#FFFBE8', color: '#FFAA00' }
+  {
+    icon: 'calendar',
+    name: $t('wecom.hallSvcAppt'),
+    desc: $t('wecom.hallSvcApptDesc'),
+    bgColor: '#E8F3FF',
+    color: '#165DFF'
+  },
+  {
+    icon: 'package',
+    name: $t('wecom.hallSvcCertExpress'),
+    desc: $t('wecom.hallSvcCertExpressDesc'),
+    bgColor: '#FFF7E8',
+    color: '#FF7D00'
+  },
+  {
+    icon: 'globe',
+    name: $t('wecom.hallSvcMap'),
+    desc: $t('wecom.hallSvcMapDesc'),
+    bgColor: '#E8FFF3',
+    color: '#00B42A'
+  },
+  {
+    icon: 'star',
+    name: $t('wecom.hallSvcRating'),
+    desc: $t('wecom.hallSvcRatingDesc'),
+    bgColor: '#FFE8E8',
+    color: '#F53F3F'
+  },
+  {
+    icon: 'phone',
+    name: $t('wecom.hallSvcComplaint'),
+    desc: $t('wecom.hallSvcComplaintDesc'),
+    bgColor: '#E8FFFB',
+    color: '#0FC6C2'
+  },
+  {
+    icon: 'file-text',
+    name: $t('wecom.hallSvcFormDownload'),
+    desc: $t('wecom.hallSvcFormDownloadDesc'),
+    bgColor: '#FFE8F3',
+    color: '#EB2F96'
+  },
+  {
+    icon: 'search',
+    name: $t('wecom.hallSvcProgress'),
+    desc: $t('wecom.hallSvcProgressDesc'),
+    bgColor: '#F3E8FF',
+    color: '#722ED1'
+  },
+  {
+    icon: 'message',
+    name: $t('wecom.hallSvcConsult'),
+    desc: $t('wecom.hallSvcConsultDesc'),
+    bgColor: '#FFFBE8',
+    color: '#FFAA00'
+  }
 ]);
 
 // 热门排行
 const hotRankList = ref([
-  { id: 1, name: '社会保障卡申领', dept: '市人社局' },
-  { id: 2, name: '住房公积金提取', dept: '市公积金中心' },
-  { id: 3, name: '营业执照办理', dept: '市市场监管局' },
-  { id: 4, name: '居民身份证换领', dept: '市公安局' },
-  { id: 5, name: '医保参保登记', dept: '市医保局' },
-  { id: 6, name: '不动产登记查询', dept: '市自然资源局' },
-  { id: 7, name: '灵活就业社保缴费', dept: '市人社局' },
-  { id: 8, name: '居住证办理', dept: '市公安局' }
+  { id: 1, name: $t('wecom.hallHot1'), dept: $t('wecom.hallHotDept1') },
+  { id: 2, name: $t('wecom.hallHot2'), dept: $t('wecom.hallHotDept2') },
+  { id: 3, name: $t('wecom.hallHot3'), dept: $t('wecom.hallHotDept3') },
+  { id: 4, name: $t('wecom.hallHot4'), dept: $t('wecom.hallHotDept4') },
+  { id: 5, name: $t('wecom.hallHot5'), dept: $t('wecom.hallHotDept5') },
+  { id: 6, name: $t('wecom.hallHot6'), dept: $t('wecom.hallHotDept6') },
+  { id: 7, name: $t('wecom.hallHot7'), dept: $t('wecom.hallHotDept7') },
+  { id: 8, name: $t('wecom.hallHot8'), dept: $t('wecom.hallHotDept8') }
 ]);
 
 // 事项分类（用 SVG 图标 + 彩色背景风格，与 entry-icon 统一）
 const categoryList = ref([
-  { name: '社会保障', icon: 'shield', count: 128, bgColor: '#E8F3FF', color: '#165DFF' },
-  { name: '住房服务', icon: 'building', count: 86, bgColor: '#E8FFFB', color: '#0FC6C2' },
-  { name: '市场监管', icon: 'file-text', count: 215, bgColor: '#FFF7E8', color: '#FF7D00' },
-  { name: '公安服务', icon: 'user', count: 94, bgColor: '#F3E8FF', color: '#722ED1' },
-  { name: '医疗健康', icon: 'heart', count: 72, bgColor: '#FFE8E8', color: '#F53F3F' },
-  { name: '教育服务', icon: 'book-open', count: 58, bgColor: '#FFFBE8', color: '#FFAA00' },
-  { name: '交通出行', icon: 'truck', count: 67, bgColor: '#E8FFF3', color: '#00B42A' },
-  { name: '税务服务', icon: 'credit-card', count: 112, bgColor: '#FFE8F3', color: '#EB2F96' },
-  { name: '民政服务', icon: 'star', count: 45, bgColor: '#E8F3FF', color: '#165DFF' }
+  { name: $t('wecom.hallCatSocSec'), icon: 'shield', count: 128, bgColor: '#E8F3FF', color: '#165DFF' },
+  { name: $t('wecom.hallCatHousing'), icon: 'building', count: 86, bgColor: '#E8FFFB', color: '#0FC6C2' },
+  { name: $t('wecom.hallCatMarket'), icon: 'file-text', count: 215, bgColor: '#FFF7E8', color: '#FF7D00' },
+  { name: $t('wecom.hallCatPublicSec'), icon: 'user', count: 94, bgColor: '#F3E8FF', color: '#722ED1' },
+  { name: $t('wecom.hallCatHealth'), icon: 'heart', count: 72, bgColor: '#FFE8E8', color: '#F53F3F' },
+  { name: $t('wecom.hallCatEducation'), icon: 'book-open', count: 58, bgColor: '#FFFBE8', color: '#FFAA00' },
+  { name: $t('wecom.hallCatTransport'), icon: 'truck', count: 67, bgColor: '#E8FFF3', color: '#00B42A' },
+  { name: $t('wecom.hallCatTax'), icon: 'credit-card', count: 112, bgColor: '#FFE8F3', color: '#EB2F96' },
+  { name: $t('wecom.hallCatCivil'), icon: 'star', count: 45, bgColor: '#E8F3FF', color: '#165DFF' }
 ]);
 
 // 事项列表
 const itemList = ref([
-  { id: 1, name: '企业职工基本养老保险参保登记', dept: '市人力资源和社会保障局', time: '1个工作日', count: '12,856' },
-  { id: 2, name: '失业保险金申领业务办理', dept: '市人力资源和社会保障局', time: '3个工作日', count: '8,923' },
-  { id: 3, name: '灵活就业人员社会保险缴费', dept: '市人力资源和社会保障局', time: '即时办理', count: '25,641' },
-  { id: 4, name: '社会保障卡挂失与解挂', dept: '市人力资源和社会保障局', time: '即时办理', count: '18,752' },
-  { id: 5, name: '养老保险关系转移接续申请', dept: '市人力资源和社会保障局', time: '15个工作日', count: '6,328' },
-  { id: 6, name: '工伤认定申请业务办理', dept: '市人力资源和社会保障局', time: '60个工作日', count: '2,145' }
+  {
+    id: 1,
+    name: $t('wecom.hallCurItemName'),
+    dept: $t('wecom.hallCurItemDept'),
+    time: $t('wecom.hallCurItemTime'),
+    count: '12,856'
+  },
+  {
+    id: 2,
+    name: $t('wecom.hallItem2'),
+    dept: $t('wecom.hallCurItemDept'),
+    time: $t('wecom.hallItemTime2'),
+    count: '8,923'
+  },
+  {
+    id: 3,
+    name: $t('wecom.hallItem3'),
+    dept: $t('wecom.hallCurItemDept'),
+    time: $t('wecom.hallItemTime3'),
+    count: '25,641'
+  },
+  {
+    id: 4,
+    name: $t('wecom.hallItem4'),
+    dept: $t('wecom.hallCurItemDept'),
+    time: $t('wecom.hallItemTime4'),
+    count: '18,752'
+  },
+  {
+    id: 5,
+    name: $t('wecom.hallItem5'),
+    dept: $t('wecom.hallCurItemDept'),
+    time: $t('wecom.hallItemTime5'),
+    count: '6,328'
+  },
+  {
+    id: 6,
+    name: $t('wecom.hallItem6'),
+    dept: $t('wecom.hallCurItemDept'),
+    time: $t('wecom.hallItemTime6'),
+    count: '2,145'
+  }
 ]);
 
 // ==================== 大厅区域路由 ====================
@@ -488,16 +621,16 @@ interface HallNavItem {
 
 /** 没有绑定菜单或菜单加载失败时继续使用大厅原始默认导航 */
 const defaultNavList: HallNavItem[] = [
-  { key: 'home', name: '首页', action: goToHome },
-  { key: 'hall', name: '个人事项', action: goToHall },
-  { key: 'hall', name: '法人办事', action: goToHall },
-  { key: 'hall', name: '部门服务', action: goToHall },
-  { key: 'hall', name: '主题服务', action: goToHall },
-  { key: 'hall', name: '互动咨询', action: goToHall },
-  { key: 'hall', name: '效能监督', action: goToHall },
-  { key: 'hall', name: '政务公开', action: goToHall },
-  { key: 'center', name: '我的办事', action: goToCenter },
-  { key: 'hall', name: '联系我们', action: goToHall }
+  { key: 'home', name: $t('wecom.navHome'), action: goToHome },
+  { key: 'hall', name: $t('wecom.navPersonalItems'), action: goToHall },
+  { key: 'hall', name: $t('wecom.navLegal'), action: goToHall },
+  { key: 'hall', name: $t('wecom.navDept'), action: goToHall },
+  { key: 'hall', name: $t('wecom.navTheme'), action: goToHall },
+  { key: 'hall', name: $t('wecom.navConsult'), action: goToHall },
+  { key: 'hall', name: $t('wecom.navSupervision'), action: goToHall },
+  { key: 'hall', name: $t('wecom.navGovDisclosure'), action: goToHall },
+  { key: 'center', name: $t('wecom.navMyAffairs'), action: goToCenter },
+  { key: 'hall', name: $t('wecom.navContactUs'), action: goToHall }
 ];
 
 const configuredNavList = ref<HallNavItem[]>([]);
@@ -592,7 +725,7 @@ async function loadConfiguredMenu(menuTypeId?: string) {
         const url = item.href || item.urlCorresponding || '';
         return {
           key: String(item.id || item.name || index),
-          name: item.name || item.subNameOne || `菜单${index + 1}`,
+          name: item.name || item.subNameOne || $t('wecom.menuFallback', { id: index + 1 }),
           section: resolveHallSection(url),
           action: createMenuAction(item)
         };
@@ -654,12 +787,12 @@ function scrollToTop() {
 
 function onKefu() {
   // 政务办事大厅：智能客服 → 后续可接入 IM
-  window.$message?.info?.('智能客服：正在为您接入客服会话…');
+  window.$message?.info?.($t('wecom.smartServiceMsg'));
 }
 
 function onPhone() {
   // 政务办事大厅：服务热线
-  window.$message?.info?.('政务服务热线：12345');
+  window.$message?.info?.($t('wecom.hotlineMsg'));
 }
 </script>
 
@@ -719,8 +852,8 @@ function onPhone() {
           </div>
           -->
             <div class="search-box">
-              <input v-model="searchKeyword" type="text" placeholder="请输入要查询的办事事项…" />
-              <button class="search-btn">搜 索</button>
+              <input v-model="searchKeyword" type="text" :placeholder="$t('wecom.hallSearchPlaceholder')" />
+              <button class="search-btn">{{ $t('common.search') }}</button>
             </div>
             <!--
  20260812-陈伟华-隐藏热门搜索标签栏（业务方要求不要显示）
@@ -742,8 +875,8 @@ function onPhone() {
           >
             <div class="user-avatar">👤</div>
             <div class="user-text">
-              <div class="user-name">用户</div>
-              <div class="user-level">普通用户</div>
+              <div class="user-name">{{ $t('wecom.hallUser') }}</div>
+              <div class="user-level">{{ $t('wecom.hallRegularUser') }}</div>
             </div>
           </div>
         </div>
@@ -792,9 +925,9 @@ function onPhone() {
                 @keydown.space.prevent="$event.currentTarget?.click()"
               ></div>
               <div v-if="!currentBannerImage" class="banner-content">
-                <h2>深化"放管服"改革 优化营商环境</h2>
-                <p>推进政务服务标准化、规范化、便利化建设，实现企业群众办事"一网通办、跨省通办、就近可办"</p>
-                <button class="banner-btn" @click="goToHall">立即办事 &gt;</button>
+                <h2>{{ $t('wecom.hallBannerTitle') }}</h2>
+                <p>{{ $t('wecom.hallBannerDesc') }}</p>
+                <button class="banner-btn" @click="goToHall">{{ $t('wecom.doNow') }}</button>
               </div>
               <div v-if="bannerImages.length > 1" class="banner-dots">
                 <span
@@ -827,33 +960,33 @@ function onPhone() {
                 <WecomIcon name="appstore" :size="22" color="var(--hall-primary)" />
                 <div>
                   <div class="banner-app-title">{{ props.config?.bannerApp }}</div>
-                  <div class="banner-app-desc">进入应用服务</div>
+                  <div class="banner-app-desc">{{ $t('wecom.enterAppService') }}</div>
                 </div>
               </div>
               <div v-if="showBannerNotice" class="section-header">
-                <h3 class="section-title">{{ props.config?.bannerNoticeColumn || '通知公告' }}</h3>
-                <span class="section-more">更多 &gt;</span>
+                <h3 class="section-title">{{ props.config?.bannerNoticeColumn || $t('wecom.tabNotice') }}</h3>
+                <span class="section-more">{{ $t('wecom.more') }}</span>
               </div>
               <ul v-if="showBannerNotice" class="notice-list">
                 <li>
-                  <span class="tag new">最新</span>
-                  <span class="notice-title">关于政务服务大厅2026年节假日办公安排的通知</span>
+                  <span class="tag new">{{ $t('wecom.hallTagNew') }}</span>
+                  <span class="notice-title">{{ $t('wecom.hallNotice1') }}</span>
                   <span class="notice-date">08-10</span>
                 </li>
                 <li>
-                  <span class="notice-title">关于政务服务平台系统升级维护的公告</span>
+                  <span class="notice-title">{{ $t('wecom.hallNotice2') }}</span>
                   <span class="notice-date">08-05</span>
                 </li>
                 <li>
-                  <span class="notice-title">2026年第二批行政许可事项办理结果公示</span>
+                  <span class="notice-title">{{ $t('wecom.hallNotice3') }}</span>
                   <span class="notice-date">08-01</span>
                 </li>
                 <li>
-                  <span class="notice-title">关于调整部分政务服务事项办理流程的通知</span>
+                  <span class="notice-title">{{ $t('wecom.hallNotice4') }}</span>
                   <span class="notice-date">07-28</span>
                 </li>
                 <li>
-                  <span class="notice-title">全市政务服务事项清单（2026年版）发布</span>
+                  <span class="notice-title">{{ $t('wecom.hallNotice5') }}</span>
                   <span class="notice-date">07-20</span>
                 </li>
               </ul>
@@ -867,23 +1000,23 @@ function onPhone() {
             <div class="stats-wrap">
               <div class="stat-card">
                 <div class="stat-num">12,856</div>
-                <div class="stat-label">进驻事项总数</div>
+                <div class="stat-label">{{ $t('wecom.hallStatItemsTotal') }}</div>
               </div>
               <div class="stat-card">
                 <div class="stat-num">98.6%</div>
-                <div class="stat-label">全程网办率</div>
+                <div class="stat-label">{{ $t('wecom.hallStatOnlineRate') }}</div>
               </div>
               <div class="stat-card">
-                <div class="stat-num">326.5万</div>
-                <div class="stat-label">累计办件量</div>
+                <div class="stat-num">3.265M</div>
+                <div class="stat-label">{{ $t('wecom.hallStatTotalHandled') }}</div>
               </div>
               <div class="stat-card">
                 <div class="stat-num">99.8%</div>
-                <div class="stat-label">群众满意度</div>
+                <div class="stat-label">{{ $t('wecom.hallStatSatisfaction') }}</div>
               </div>
               <div class="stat-card">
-                <div class="stat-num">0.5天</div>
-                <div class="stat-label">平均办结时限</div>
+                <div class="stat-num">0.5 days</div>
+                <div class="stat-label">{{ $t('wecom.hallStatAvgTime') }}</div>
               </div>
             </div>
           </div>
@@ -893,7 +1026,7 @@ function onPhone() {
         <section class="section entry-section">
           <div class="container">
             <div class="section-header">
-              <h3 class="section-title">{{ contentGroups[0]?.title || '高频办事入口' }}</h3>
+              <h3 class="section-title">{{ contentGroups[0]?.title || $t('wecom.hallGroupFreq') }}</h3>
               <span
                 v-if="contentGroups[0]?.moreUrl"
                 class="section-more"
@@ -903,7 +1036,7 @@ function onPhone() {
                 @keydown.enter.prevent="$event.currentTarget?.click()"
                 @keydown.space.prevent="$event.currentTarget?.click()"
               >
-                全部事项 &gt;
+                {{ $t('wecom.allItems') }}
               </span>
               <span
                 v-else
@@ -914,7 +1047,7 @@ function onPhone() {
                 @keydown.enter.prevent="$event.currentTarget?.click()"
                 @keydown.space.prevent="$event.currentTarget?.click()"
               >
-                全部事项 &gt;
+                {{ $t('wecom.allItems') }}
               </span>
             </div>
             <div class="entry-grid" :class="contentGroups[0]?.style">
@@ -942,7 +1075,7 @@ function onPhone() {
         <section class="section theme-section">
           <div class="container">
             <div class="section-header">
-              <h3 class="section-title">{{ contentGroups[1]?.title || '主题集成服务' }}</h3>
+              <h3 class="section-title">{{ contentGroups[1]?.title || $t('wecom.hallGroupTheme') }}</h3>
               <span
                 v-if="contentGroups[1]?.moreUrl"
                 class="section-more"
@@ -952,9 +1085,9 @@ function onPhone() {
                 @keydown.enter.prevent="$event.currentTarget?.click()"
                 @keydown.space.prevent="$event.currentTarget?.click()"
               >
-                更多专题 &gt;
+                {{ $t('wecom.moreTopics') }}
               </span>
-              <span v-else class="section-more">更多专题 &gt;</span>
+              <span v-else class="section-more">{{ $t('wecom.moreTopics') }}</span>
             </div>
             <div class="theme-grid" :class="contentGroups[1]?.style">
               <div v-for="(theme, index) in themeList" :key="index" class="theme-card">
@@ -964,7 +1097,7 @@ function onPhone() {
                 <div class="theme-info">
                   <h4>{{ theme.name }}</h4>
                   <p>{{ theme.desc }}</p>
-                  <div class="theme-count">{{ theme.count }} 个事项</div>
+                  <div class="theme-count">{{ $t('wecom.hallItemCount', { n: theme.count }) }}</div>
                 </div>
               </div>
             </div>
@@ -977,10 +1110,10 @@ function onPhone() {
             <!-- 左侧：热门办事排行 -->
             <div class="content-left">
               <div class="section-header">
-                <h3 class="section-title">热门办事排行</h3>
+                <h3 class="section-title">{{ $t('wecom.hotRank') }}</h3>
                 <div class="tab-switch">
-                  <span class="active">个人热门</span>
-                  <span>法人热门</span>
+                  <span class="active">{{ $t('wecom.hotPersonal') }}</span>
+                  <span>{{ $t('wecom.hotLegal') }}</span>
                 </div>
               </div>
               <div class="rank-list">
@@ -997,7 +1130,7 @@ function onPhone() {
                   <span class="rank-num" :class="{ top: index < 3 }">{{ index + 1 }}</span>
                   <span class="rank-name">{{ item.name }}</span>
                   <span class="rank-dept">{{ item.dept }}</span>
-                  <span class="rank-handle">在线办理</span>
+                  <span class="rank-handle">{{ $t('wecom.hallOnlineHandleShort') }}</span>
                 </div>
               </div>
             </div>
@@ -1006,7 +1139,7 @@ function onPhone() {
             <div class="content-right">
               <div class="notice-card">
                 <div class="section-header">
-                  <h3 class="section-title">{{ contentGroups[2]?.title || '资讯信息' }}</h3>
+                  <h3 class="section-title">{{ contentGroups[2]?.title || $t('wecom.hallGroupInfo') }}</h3>
                   <span
                     v-if="contentGroups[2]?.moreUrl"
                     class="section-more"
@@ -1016,30 +1149,30 @@ function onPhone() {
                     @keydown.enter.prevent="$event.currentTarget?.click()"
                     @keydown.space.prevent="$event.currentTarget?.click()"
                   >
-                    更多 &gt;
+                    {{ $t('wecom.more') }}
                   </span>
-                  <span v-else class="section-more">更多 &gt;</span>
+                  <span v-else class="section-more">{{ $t('wecom.more') }}</span>
                 </div>
                 <ul class="notice-list">
                   <li>
-                    <span class="tag new">最新</span>
-                    <span class="notice-title">关于政务服务大厅2026年节假日办公安排的通知</span>
+                    <span class="tag new">{{ $t('wecom.hallTagNew') }}</span>
+                    <span class="notice-title">{{ $t('wecom.hallNotice1') }}</span>
                     <span class="notice-date">08-10</span>
                   </li>
                   <li>
-                    <span class="notice-title">关于政务服务平台系统升级维护的公告</span>
+                    <span class="notice-title">{{ $t('wecom.hallNotice2') }}</span>
                     <span class="notice-date">08-05</span>
                   </li>
                   <li>
-                    <span class="notice-title">2026年第二批行政许可事项办理结果公示</span>
+                    <span class="notice-title">{{ $t('wecom.hallNotice3') }}</span>
                     <span class="notice-date">08-01</span>
                   </li>
                   <li>
-                    <span class="notice-title">关于调整部分政务服务事项办理流程的通知</span>
+                    <span class="notice-title">{{ $t('wecom.hallNotice4') }}</span>
                     <span class="notice-date">07-28</span>
                   </li>
                   <li>
-                    <span class="notice-title">全市政务服务事项清单（2026年版）发布</span>
+                    <span class="notice-title">{{ $t('wecom.hallNotice5') }}</span>
                     <span class="notice-date">07-20</span>
                   </li>
                 </ul>
@@ -1047,7 +1180,7 @@ function onPhone() {
 
               <div class="notice-card">
                 <div class="section-header">
-                  <h3 class="section-title">{{ contentGroups[3]?.title || '政策速递' }}</h3>
+                  <h3 class="section-title">{{ contentGroups[3]?.title || $t('wecom.hallGroupPolicy') }}</h3>
                   <span
                     v-if="contentGroups[3]?.moreUrl"
                     class="section-more"
@@ -1057,22 +1190,22 @@ function onPhone() {
                     @keydown.enter.prevent="$event.currentTarget?.click()"
                     @keydown.space.prevent="$event.currentTarget?.click()"
                   >
-                    更多 &gt;
+                    {{ $t('wecom.more') }}
                   </span>
-                  <span v-else class="section-more">更多 &gt;</span>
+                  <span v-else class="section-more">{{ $t('wecom.more') }}</span>
                 </div>
                 <ul class="policy-list">
                   <li>
-                    <span class="policy-tag">惠企</span>
-                    <span class="policy-title">关于进一步支持中小企业发展的若干措施</span>
+                    <span class="policy-tag">{{ $t('wecom.hallPolicyBiz') }}</span>
+                    <span class="policy-title">{{ $t('wecom.hallPolicyTitle1') }}</span>
                   </li>
                   <li>
-                    <span class="policy-tag">民生</span>
-                    <span class="policy-title">关于完善社会保障体系的实施意见</span>
+                    <span class="policy-tag">{{ $t('wecom.hallPolicyPeople') }}</span>
+                    <span class="policy-title">{{ $t('wecom.hallPolicyTitle2') }}</span>
                   </li>
                   <li>
-                    <span class="policy-tag">人才</span>
-                    <span class="policy-title">XX市引进高层次人才实施细则</span>
+                    <span class="policy-tag">{{ $t('wecom.hallPolicyTalent') }}</span>
+                    <span class="policy-title">{{ $t('wecom.hallPolicyTitle3') }}</span>
                   </li>
                 </ul>
               </div>
@@ -1084,7 +1217,7 @@ function onPhone() {
         <section class="section service-section">
           <div class="container">
             <div class="section-header">
-              <h3 class="section-title">{{ contentGroups[4]?.title || '便民服务矩阵' }}</h3>
+              <h3 class="section-title">{{ contentGroups[4]?.title || $t('wecom.hallGroupConvenience') }}</h3>
               <span
                 v-if="contentGroups[4]?.moreUrl"
                 class="section-more"
@@ -1094,9 +1227,9 @@ function onPhone() {
                 @keydown.enter.prevent="$event.currentTarget?.click()"
                 @keydown.space.prevent="$event.currentTarget?.click()"
               >
-                更多服务 &gt;
+                {{ $t('wecom.moreServices') }}
               </span>
-              <span v-else class="section-more">更多服务 &gt;</span>
+              <span v-else class="section-more">{{ $t('wecom.moreServices') }}</span>
             </div>
             <div class="service-grid" :class="contentGroups[4]?.style">
               <div v-for="(item, index) in serviceList" :key="index" class="service-card">
@@ -1118,7 +1251,7 @@ function onPhone() {
             <!-- 左侧分类 -->
             <aside class="hall-sidebar">
               <div class="side-card">
-                <div class="side-title">事项分类</div>
+                <div class="side-title">{{ $t('wecom.hallItemCategories') }}</div>
                 <div class="cate-tree">
                   <div
                     v-for="(cate, index) in categoryList"
@@ -1141,7 +1274,7 @@ function onPhone() {
               </div>
 
               <div class="side-card">
-                <div class="side-title">热门推荐</div>
+                <div class="side-title">{{ $t('wecom.hotRecommend') }}</div>
                 <div class="side-hot-list">
                   <div
                     v-for="(item, i) in hotRankList.slice(0, 5)"
@@ -1165,32 +1298,32 @@ function onPhone() {
               <!-- 筛选面板 -->
               <div class="filter-panel">
                 <div class="filter-row">
-                  <span class="filter-label">办理深度：</span>
+                  <span class="filter-label">{{ $t('wecom.filterDepth') }}：</span>
                   <div class="filter-tags">
-                    <span class="filter-tag active">全部</span>
-                    <span class="filter-tag">全程网办</span>
-                    <span class="filter-tag">网上预审</span>
-                    <span class="filter-tag">即办件</span>
-                    <span class="filter-tag">窗口办理</span>
+                    <span class="filter-tag active">{{ $t('common.all') }}</span>
+                    <span class="filter-tag">{{ $t('wecom.hallItemTagOnline') }}</span>
+                    <span class="filter-tag">{{ $t('wecom.hallFilterOnlinePre') }}</span>
+                    <span class="filter-tag">{{ $t('wecom.hallFilterInstant') }}</span>
+                    <span class="filter-tag">{{ $t('wecom.hallFilterWindow') }}</span>
                   </div>
                 </div>
                 <div class="filter-row">
-                  <span class="filter-label">服务对象：</span>
+                  <span class="filter-label">{{ $t('wecom.serviceTarget') }}：</span>
                   <div class="filter-tags">
-                    <span class="filter-tag active">全部</span>
-                    <span class="filter-tag">自然人</span>
-                    <span class="filter-tag">企业法人</span>
-                    <span class="filter-tag">社会组织</span>
-                    <span class="filter-tag">事业单位</span>
+                    <span class="filter-tag active">{{ $t('common.all') }}</span>
+                    <span class="filter-tag">{{ $t('wecom.hallTargetNatural') }}</span>
+                    <span class="filter-tag">{{ $t('wecom.hallTargetLegalEntity') }}</span>
+                    <span class="filter-tag">{{ $t('wecom.hallTargetSocialOrg') }}</span>
+                    <span class="filter-tag">{{ $t('wecom.hallTargetInstitution') }}</span>
                   </div>
                 </div>
                 <div class="filter-row">
-                  <span class="filter-label">办理层级：</span>
+                  <span class="filter-label">{{ $t('wecom.filterLevel') }}：</span>
                   <div class="filter-tags">
-                    <span class="filter-tag active">全部</span>
-                    <span class="filter-tag">市级</span>
-                    <span class="filter-tag">区级</span>
-                    <span class="filter-tag">街道</span>
+                    <span class="filter-tag active">{{ $t('common.all') }}</span>
+                    <span class="filter-tag">{{ $t('wecom.hallLevelCity') }}</span>
+                    <span class="filter-tag">{{ $t('wecom.hallLevelDistrict') }}</span>
+                    <span class="filter-tag">{{ $t('wecom.hallLevelStreet') }}</span>
                   </div>
                 </div>
               </div>
@@ -1198,15 +1331,13 @@ function onPhone() {
               <!-- 排序栏 -->
               <div class="sort-bar">
                 <div class="sort-left">
-                  共找到
-                  <span class="num">286</span>
-                  个办事事项
+                  {{ $t('wecom.foundItems', { n: 286 }) }}
                 </div>
                 <div class="sort-right">
-                  <span class="sort-item active">综合排序</span>
-                  <span class="sort-item">办理量</span>
-                  <span class="sort-item">好评率</span>
-                  <span class="sort-item">办结时限</span>
+                  <span class="sort-item active">{{ $t('wecom.sortComprehensive') }}</span>
+                  <span class="sort-item">{{ $t('wecom.sortVolume') }}</span>
+                  <span class="sort-item">{{ $t('wecom.sortRating') }}</span>
+                  <span class="sort-item">{{ $t('wecom.sortTimeLimit') }}</span>
                 </div>
               </div>
 
@@ -1226,25 +1357,25 @@ function onPhone() {
                   <!-- 20260812-用户需求：顶行水平对齐 —— 标题 + 两个 span tag + 按钮组放在同一行 -->
                   <div class="item-top">
                     <h4 class="item-title">{{ item.name }}</h4>
-                    <span class="item-tag online">全程网办</span>
-                    <span class="item-tag star">⭐ 4.9分</span>
+                    <span class="item-tag online">{{ $t('wecom.hallItemTagOnline') }}</span>
+                    <span class="item-tag star">{{ $t('wecom.hallStarRating') }}</span>
                     <div class="item-actions">
-                      <button class="btn-primary" @click.stop>在线办理</button>
-                      <button class="btn-outline" @click.stop>办事指南</button>
+                      <button class="btn-primary" @click.stop>{{ $t('wecom.onlineHandle') }}</button>
+                      <button class="btn-outline" @click.stop>{{ $t('wecom.guide') }}</button>
                     </div>
                   </div>
                   <!-- 次行：承办/时限/办理量 —— 保留在下一行，不影响对齐要求 -->
                   <div class="item-info-row">
-                    <span>承办部门：{{ item.dept }}</span>
-                    <span>承诺时限：{{ item.time }}</span>
-                    <span>办理量：{{ item.count }}次</span>
+                    <span>{{ $t('wecom.hallHostDept', { dept: item.dept }) }}</span>
+                    <span>{{ $t('wecom.hallPromiseTime', { time: item.time }) }}</span>
+                    <span>{{ $t('wecom.hallHandleVolume', { n: item.count }) }}</span>
                   </div>
                 </div>
               </div>
 
               <!-- 分页 -->
               <div class="pagination">
-                <button class="page-btn disabled">上一页</button>
+                <button class="page-btn disabled">{{ $t('wecom.prevPage') }}</button>
                 <button class="page-num active">1</button>
                 <button class="page-num">2</button>
                 <button class="page-num">3</button>
@@ -1252,11 +1383,11 @@ function onPhone() {
                 <button class="page-num">5</button>
                 <span class="page-ellipsis">...</span>
                 <button class="page-num">30</button>
-                <button class="page-btn">下一页</button>
+                <button class="page-btn">{{ $t('wecom.nextPage') }}</button>
                 <span class="page-jump">
-                  跳至
+                  {{ $t('wecom.jumpTo') }}
                   <input type="text" value="1" />
-                  页
+                  {{ $t('wecom.pageUnit') }}
                 </span>
               </div>
             </div>
@@ -1272,35 +1403,35 @@ function onPhone() {
             <div class="detail-header-main">
               <h2 class="detail-title">{{ currentItem.name }}</h2>
               <div class="detail-tags">
-                <span class="detail-tag">行政许可</span>
-                <span class="detail-tag">全程网办</span>
-                <span class="detail-tag">最多跑一次</span>
-                <span class="detail-tag">即办件</span>
+                <span class="detail-tag">{{ $t('wecom.hallTagAdminLicense') }}</span>
+                <span class="detail-tag">{{ $t('wecom.hallItemTagOnline') }}</span>
+                <span class="detail-tag">{{ $t('wecom.hallTagOneTrip') }}</span>
+                <span class="detail-tag">{{ $t('wecom.hallTagInstantItem') }}</span>
               </div>
               <div class="detail-meta">
                 <div class="meta-item">
-                  <span class="meta-label">承办部门</span>
+                  <span class="meta-label">{{ $t('wecom.metaDept') }}</span>
                   <span class="meta-value">{{ currentItem.dept }}</span>
                 </div>
                 <div class="meta-item">
-                  <span class="meta-label">服务对象</span>
-                  <span class="meta-value">自然人 / 企业法人</span>
+                  <span class="meta-label">{{ $t('wecom.metaServiceObject') }}</span>
+                  <span class="meta-value">{{ $t('wecom.hallMetaNaturalLegal') }}</span>
                 </div>
                 <div class="meta-item">
-                  <span class="meta-label">办件类型</span>
-                  <span class="meta-value">承诺件</span>
+                  <span class="meta-label">{{ $t('wecom.metaItemType') }}</span>
+                  <span class="meta-value">{{ $t('wecom.hallMetaPromiseItem') }}</span>
                 </div>
                 <div class="meta-item">
-                  <span class="meta-label">承诺时限</span>
+                  <span class="meta-label">{{ $t('wecom.metaPromiseTime') }}</span>
                   <span class="meta-value highlight">{{ currentItem.time }}</span>
                 </div>
                 <div class="meta-item">
-                  <span class="meta-label">办理形式</span>
-                  <span class="meta-value">网上办理 / 窗口办理</span>
+                  <span class="meta-label">{{ $t('wecom.metaHandleForm') }}</span>
+                  <span class="meta-value">{{ $t('wecom.hallMetaOnlineWindow') }}</span>
                 </div>
                 <div class="meta-item">
-                  <span class="meta-label">到现场次数</span>
-                  <span class="meta-value">0 次</span>
+                  <span class="meta-label">{{ $t('wecom.metaOnSiteCount') }}</span>
+                  <span class="meta-value">{{ $t('wecom.hallOnSiteCount', { n: 0 }) }}</span>
                 </div>
               </div>
             </div>
@@ -1308,61 +1439,61 @@ function onPhone() {
               <div class="score-box">
                 <div class="score-num">4.9</div>
                 <div class="score-star">⭐⭐⭐⭐⭐</div>
-                <div class="score-label">综合评分</div>
+                <div class="score-label">{{ $t('wecom.overallRating') }}</div>
               </div>
               <div class="side-actions">
-                <button class="btn-block btn-primary">立即办理</button>
-                <button class="btn-block btn-outline">预约办理</button>
+                <button class="btn-block btn-primary">{{ $t('wecom.handleNow') }}</button>
+                <button class="btn-block btn-outline">{{ $t('wecom.reserveHandle') }}</button>
               </div>
             </div>
           </div>
 
           <!-- Tab导航 -->
           <div class="detail-tabs">
-            <div class="tab-item active">基本信息</div>
-            <div class="tab-item">办理流程</div>
-            <div class="tab-item">申请材料</div>
-            <div class="tab-item">收费标准</div>
-            <div class="tab-item">设定依据</div>
-            <div class="tab-item">办理地点</div>
-            <div class="tab-item">常见问题</div>
+            <div class="tab-item active">{{ $t('wecom.tabBasicInfo') }}</div>
+            <div class="tab-item">{{ $t('wecom.tabProcess') }}</div>
+            <div class="tab-item">{{ $t('wecom.tabMaterials') }}</div>
+            <div class="tab-item">{{ $t('wecom.tabFee') }}</div>
+            <div class="tab-item">{{ $t('wecom.tabBasis') }}</div>
+            <div class="tab-item">{{ $t('wecom.tabLocation') }}</div>
+            <div class="tab-item">{{ $t('wecom.tabFaq') }}</div>
           </div>
 
           <!-- 详情内容 -->
           <div class="detail-content">
             <!-- 办理流程 -->
             <div class="content-block">
-              <h3 class="block-title">办理流程</h3>
+              <h3 class="block-title">{{ $t('wecom.tabProcess') }}</h3>
               <div class="flow-steps">
                 <div class="step-item">
                   <div class="step-num">1</div>
                   <div class="step-content">
-                    <h4>在线申请</h4>
-                    <p>用户登录平台，填写申请信息并上传电子材料</p>
+                    <h4>{{ $t('wecom.hallStepApply') }}</h4>
+                    <p>{{ $t('wecom.hallStepApplyDesc') }}</p>
                   </div>
                   <div class="step-line"></div>
                 </div>
                 <div class="step-item">
                   <div class="step-num">2</div>
                   <div class="step-content">
-                    <h4>受理审核</h4>
-                    <p>工作人员对申请材料进行形式审查，1个工作日内反馈</p>
+                    <h4>{{ $t('wecom.hallStepReview') }}</h4>
+                    <p>{{ $t('wecom.hallStepReviewDesc') }}</p>
                   </div>
                   <div class="step-line"></div>
                 </div>
                 <div class="step-item">
                   <div class="step-num">3</div>
                   <div class="step-content">
-                    <h4>审查决定</h4>
-                    <p>业务部门根据相关法规进行实质审查并作出决定</p>
+                    <h4>{{ $t('wecom.hallStepDecision') }}</h4>
+                    <p>{{ $t('wecom.hallStepDecisionDesc') }}</p>
                   </div>
                   <div class="step-line"></div>
                 </div>
                 <div class="step-item">
                   <div class="step-num">4</div>
                   <div class="step-content">
-                    <h4>制证送达</h4>
-                    <p>制作相关证照文书，支持邮寄送达或电子证照签发</p>
+                    <h4>{{ $t('wecom.hallStepIssuance') }}</h4>
+                    <p>{{ $t('wecom.hallStepIssuanceDesc') }}</p>
                   </div>
                 </div>
               </div>
@@ -1370,50 +1501,66 @@ function onPhone() {
 
             <!-- 申请材料 -->
             <div class="content-block">
-              <h3 class="block-title">申请材料</h3>
+              <h3 class="block-title">{{ $t('wecom.tabMaterials') }}</h3>
               <table class="material-table">
                 <thead>
                   <tr>
-                    <th width="60">序号</th>
-                    <th>材料名称</th>
-                    <th width="100">材料类型</th>
-                    <th width="80">份数</th>
-                    <th width="100">必要性</th>
-                    <th width="120">操作</th>
+                    <th width="60">{{ $t('wecom.colIndex') }}</th>
+                    <th>{{ $t('wecom.colMaterialName') }}</th>
+                    <th width="100">{{ $t('wecom.colMaterialType') }}</th>
+                    <th width="80">{{ $t('wecom.colCount') }}</th>
+                    <th width="100">{{ $t('wecom.colNecessity') }}</th>
+                    <th width="120">{{ $t('wecom.colActions') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td>1</td>
-                    <td>政务服务事项申请表</td>
-                    <td>电子表单</td>
-                    <td>1份</td>
-                    <td><span class="tag-required">必要</span></td>
-                    <td><a href="javascript:;" class="table-link">在线填写</a></td>
+                    <td>{{ $t('wecom.hallMatAppForm') }}</td>
+                    <td>{{ $t('wecom.hallMatEForm') }}</td>
+                    <td>{{ $t('wecom.hallMatOneCopy') }}</td>
+                    <td>
+                      <span class="tag-required">{{ $t('wecom.hallMatRequired') }}</span>
+                    </td>
+                    <td>
+                      <a href="javascript:;" class="table-link">{{ $t('wecom.hallMatFillOnline') }}</a>
+                    </td>
                   </tr>
                   <tr>
                     <td>2</td>
-                    <td>申请人有效身份证明</td>
-                    <td>电子证照</td>
-                    <td>1份</td>
-                    <td><span class="tag-required">必要</span></td>
-                    <td><a href="javascript:;" class="table-link">证照调用</a></td>
+                    <td>{{ $t('wecom.hallMatIdProof') }}</td>
+                    <td>{{ $t('wecom.hallMatECert') }}</td>
+                    <td>{{ $t('wecom.hallMatOneCopy') }}</td>
+                    <td>
+                      <span class="tag-required">{{ $t('wecom.hallMatRequired') }}</span>
+                    </td>
+                    <td>
+                      <a href="javascript:;" class="table-link">{{ $t('wecom.hallMatCertCall') }}</a>
+                    </td>
                   </tr>
                   <tr>
                     <td>3</td>
-                    <td>相关证明文件</td>
-                    <td>扫描件</td>
-                    <td>1份</td>
-                    <td><span class="tag-optional">容缺受理</span></td>
-                    <td><a href="javascript:;" class="table-link">查看样例</a></td>
+                    <td>{{ $t('wecom.hallMatProofDoc') }}</td>
+                    <td>{{ $t('wecom.hallMatScan') }}</td>
+                    <td>{{ $t('wecom.hallMatOneCopy') }}</td>
+                    <td>
+                      <span class="tag-optional">{{ $t('wecom.hallMatTolerance') }}</span>
+                    </td>
+                    <td>
+                      <a href="javascript:;" class="table-link">{{ $t('wecom.viewSample') }}</a>
+                    </td>
                   </tr>
                   <tr>
                     <td>4</td>
-                    <td>授权委托书（委托办理需提供）</td>
-                    <td>扫描件</td>
-                    <td>1份</td>
-                    <td><span class="tag-condition">条件性</span></td>
-                    <td><a href="javascript:;" class="table-link">模板下载</a></td>
+                    <td>{{ $t('wecom.hallMatAuthLetter') }}</td>
+                    <td>{{ $t('wecom.hallMatScan') }}</td>
+                    <td>{{ $t('wecom.hallMatOneCopy') }}</td>
+                    <td>
+                      <span class="tag-condition">{{ $t('wecom.hallMatConditional') }}</span>
+                    </td>
+                    <td>
+                      <a href="javascript:;" class="table-link">{{ $t('wecom.hallMatTemplateDownload') }}</a>
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -1421,12 +1568,12 @@ function onPhone() {
 
             <!-- 办理条件 -->
             <div class="content-block">
-              <h3 class="block-title">办理条件</h3>
+              <h3 class="block-title">{{ $t('wecom.tabConditions') }}</h3>
               <ul class="condition-list">
-                <li>申请人具有完全民事行为能力，或由法定代理人代为申请</li>
-                <li>申请事项属于本行政机关职权管辖范围</li>
-                <li>申请材料齐全、符合法定形式及相关规范要求</li>
-                <li>符合相关法律、法规、规章规定的其他条件</li>
+                <li>{{ $t('wecom.hallCond1') }}</li>
+                <li>{{ $t('wecom.hallCond2') }}</li>
+                <li>{{ $t('wecom.hallCond3') }}</li>
+                <li>{{ $t('wecom.hallCond4') }}</li>
               </ul>
             </div>
 
@@ -1435,20 +1582,20 @@ function onPhone() {
               <div class="footer-bar-left">
                 <button class="btn-icon">
                   <WecomIcon name="star" :size="16" color="currentColor" />
-                  收藏
+                  {{ $t('wecom.hallFav') }}
                 </button>
                 <button class="btn-icon">
                   <WecomIcon name="send" :size="16" color="currentColor" />
-                  分享
+                  {{ $t('wecom.hallShare') }}
                 </button>
                 <button class="btn-icon">
                   <WecomIcon name="message" :size="16" color="currentColor" />
-                  咨询
+                  {{ $t('wecom.hallConsult') }}
                 </button>
               </div>
               <div class="footer-bar-right">
-                <button class="btn-outline-lg">查看办事指南PDF</button>
-                <button class="btn-primary-lg">立即在线办理</button>
+                <button class="btn-outline-lg">{{ $t('wecom.viewGuidePdf') }}</button>
+                <button class="btn-primary-lg">{{ $t('wecom.hallApplyNow') }}</button>
               </div>
             </div>
           </div>
@@ -1463,21 +1610,25 @@ function onPhone() {
             <aside class="center-sidebar">
               <div class="user-card">
                 <!-- 「切换账号」图标按钮（转接头标），放在 user-card 右上角，不影响头像居中 -->
-                <button class="user-switch-btn" title="切换账号" aria-label="切换账号">
+                <button
+                  class="user-switch-btn"
+                  :title="$t('wecom.switchAccount')"
+                  :aria-label="$t('wecom.switchAccount')"
+                >
                   <WecomIcon name="refresh-cw" :size="16" color="#6b7280" />
                 </button>
                 <div class="user-avatar-lg">
                   <WecomIcon name="user" :size="32" color="#165DFF" />
                 </div>
                 <div class="user-info-lg">
-                  <div class="user-name-lg">市民张先生</div>
-                  <div class="user-tag">已实名认证</div>
+                  <div class="user-name-lg">{{ $t('wecom.hallCitizenZhang') }}</div>
+                  <div class="user-tag">{{ $t('wecom.hallVerified') }}</div>
                 </div>
               </div>
 
               <div class="center-menu">
                 <div class="menu-group">
-                  <div class="menu-title">我的办事</div>
+                  <div class="menu-title">{{ $t('wecom.navMyAffairs') }}</div>
                   <div
                     v-for="(item, index) in menuMyApply"
                     :key="'a-' + index"
@@ -1498,7 +1649,7 @@ function onPhone() {
                 </div>
 
                 <div class="menu-group">
-                  <div class="menu-title">我的证照</div>
+                  <div class="menu-title">{{ $t('wecom.hallMenuMyCertTitle') }}</div>
                   <div
                     v-for="(item, index) in menuMyCert"
                     :key="'c-' + index"
@@ -1518,7 +1669,7 @@ function onPhone() {
                 </div>
 
                 <div class="menu-group">
-                  <div class="menu-title">账户管理</div>
+                  <div class="menu-title">{{ $t('wecom.accountManage') }}</div>
                   <div
                     v-for="(item, index) in menuMyAccount"
                     :key="'u-' + index"
@@ -1546,57 +1697,57 @@ function onPhone() {
               <div class="center-overview">
                 <div class="overview-card">
                   <div class="overview-num">12</div>
-                  <div class="overview-label">全部办件</div>
+                  <div class="overview-label">{{ $t('wecom.allItems') }}</div>
                 </div>
                 <div class="overview-card processing">
                   <div class="overview-num">2</div>
-                  <div class="overview-label">办理中</div>
+                  <div class="overview-label">{{ $t('wecom.hallOverviewProcessing') }}</div>
                 </div>
                 <div class="overview-card done">
                   <div class="overview-num">9</div>
-                  <div class="overview-label">已办结</div>
+                  <div class="overview-label">{{ $t('wecom.hallOverviewDone') }}</div>
                 </div>
                 <div class="overview-card back">
                   <div class="overview-num">1</div>
-                  <div class="overview-label">待补正</div>
+                  <div class="overview-label">{{ $t('wecom.hallOverviewPending') }}</div>
                 </div>
               </div>
 
               <!-- 办件列表 -->
               <div class="center-section">
                 <div class="section-header">
-                  <h3 class="section-title">我的办件</h3>
+                  <h3 class="section-title">{{ $t('wecom.hallMyItems') }}</h3>
                   <div class="status-tabs">
-                    <span class="status-tab active">全部</span>
-                    <span class="status-tab">办理中</span>
-                    <span class="status-tab">已办结</span>
-                    <span class="status-tab">待补正</span>
-                    <span class="status-tab">已退回</span>
+                    <span class="status-tab active">{{ $t('common.all') }}</span>
+                    <span class="status-tab">{{ $t('wecom.hallStatusProcessing') }}</span>
+                    <span class="status-tab">{{ $t('wecom.hallStatusDone') }}</span>
+                    <span class="status-tab">{{ $t('wecom.hallStatusPending') }}</span>
+                    <span class="status-tab">{{ $t('wecom.hallStatusReturned') }}</span>
                   </div>
                 </div>
 
                 <div class="my-item-list">
                   <div v-for="i in 4" :key="i" class="my-item">
                     <div class="my-item-head">
-                      <h4 class="my-item-title">社会保障卡申领业务</h4>
+                      <h4 class="my-item-title">{{ $t('wecom.hallMyItemTitle') }}</h4>
                       <span class="my-item-status" :class="i % 2 === 0 ? 'success' : 'processing'">
-                        {{ i % 2 === 0 ? '已办结' : '办理中' }}
+                        {{ i % 2 === 0 ? $t('wecom.hallStatusDone') : $t('wecom.hallStatusProcessing') }}
                       </span>
                     </div>
                     <div class="my-item-body">
                       <div class="body-row">
-                        <span>受理编号：SL2026080{{ i }}000{{ i }}</span>
-                        <span>申请时间：2026-08-0{{ i }} 10:2{{ i }}:00</span>
+                        <span>{{ $t('wecom.hallAcceptNo', { n: `SL2026080${i}000${i}` }) }}</span>
+                        <span>{{ $t('wecom.hallApplyTime', { n: `2026-08-0${i} 10:2${i}:00` }) }}</span>
                       </div>
                       <div class="body-row">
-                        <span>承办部门：市人力资源和社会保障局</span>
-                        <span>办理形式：全程网办</span>
+                        <span>{{ $t('wecom.hallHostDept', { dept: $t('wecom.hallCurItemDept') }) }}</span>
+                        <span>{{ $t('wecom.hallHandleForm', { form: $t('wecom.hallItemTagOnline') }) }}</span>
                       </div>
                     </div>
                     <div class="my-item-foot">
-                      <button class="btn-text">查看详情</button>
-                      <button v-if="i % 2 === 0" class="btn-text">服务评价</button>
-                      <button v-else class="btn-text">进度跟踪</button>
+                      <button class="btn-text">{{ $t('wecom.viewDetail') }}</button>
+                      <button v-if="i % 2 === 0" class="btn-text">{{ $t('wecom.serviceReview') }}</button>
+                      <button v-else class="btn-text">{{ $t('wecom.hallTrackProgress') }}</button>
                     </div>
                   </div>
                 </div>
@@ -1615,7 +1766,7 @@ function onPhone() {
     <div class="hall-float">
       <div
         class="hall-float-btn"
-        title="智能客服"
+        :title="$t('wecom.smartService')"
         role="button"
         tabindex="0"
         @click="onKefu"
@@ -1626,7 +1777,7 @@ function onPhone() {
       </div>
       <div
         class="hall-float-btn"
-        title="热线电话"
+        :title="$t('wecom.hotline')"
         role="button"
         tabindex="0"
         @click="onPhone"
@@ -1637,7 +1788,7 @@ function onPhone() {
       </div>
       <div
         class="hall-float-btn"
-        title="返回顶部"
+        :title="$t('wecom.backToTop')"
         role="button"
         tabindex="0"
         @click="scrollToTop"

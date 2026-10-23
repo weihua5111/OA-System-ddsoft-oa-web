@@ -9,7 +9,7 @@
  */
 import { computed } from 'vue';
 import SvgIcon from '@/components/custom/svg-icon.vue';
-import { WEEK_LABELS_SHORT } from '../constants';
+import { $t } from '@/locales';
 import type { CalendarCell } from '../types';
 
 interface Props {
@@ -35,6 +35,21 @@ const emit = defineEmits<{
 }>();
 
 defineOptions({ name: 'RiliCalendarMiniCalendar' });
+
+/**
+ * 星期表头文案（索引 0 = 周日）
+ *
+ * 与参考页一致用短名：简体中文「日 / 一 / … / 六」，英文环境退化为 Sun / Mon / … / Sat。
+ */
+const weekHeaders = [
+  $t('calendar.weekSun'),
+  $t('calendar.weekMon'),
+  $t('calendar.weekTue'),
+  $t('calendar.weekWed'),
+  $t('calendar.weekThu'),
+  $t('calendar.weekFri'),
+  $t('calendar.weekSat')
+];
 
 /**
  * 实际渲染的格子：展开态 42 格，收起态只有选中周 7 格
@@ -80,7 +95,7 @@ function miniDayClass(cell: CalendarCell) {
  *
  * 参考页源码是 `date === today ? "今" : day`——「今」只绑定今天，与是否选中无关。
  */
-const miniDayText = (cell: CalendarCell) => (cell.isToday ? '今' : `${cell.day}`);
+const miniDayText = (cell: CalendarCell) => (cell.isToday ? $t('calendar.todayShort') : `${cell.day}`);
 </script>
 
 <template>
@@ -105,7 +120,7 @@ const miniDayText = (cell: CalendarCell) => (cell.isToday ? '今' : `${cell.day}
     </div>
     <div class="calendar-month mini-calendar-month">
       <div class="calendar-month-week">
-        <div v-for="label in WEEK_LABELS_SHORT" :key="label" class="weekday mini-calendar-week over-time">
+        <div v-for="(label, index) in weekHeaders" :key="index" class="weekday mini-calendar-week over-time">
           {{ label }}
         </div>
       </div>

@@ -11,7 +11,7 @@
  *  4. 时间轴高度 24 × 58px + 末位 18px = 1410px，正好等于参考页的 min-height:1410px。
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { WEEK_LABELS_SHORT } from '../constants';
+import { $t } from '@/locales';
 import type { CalendarCell } from '../types';
 
 interface Props {
@@ -38,17 +38,32 @@ defineOptions({ name: 'RiliCalendarTimeGrid' });
  *   → 0..11 = 上午0:00..上午11:00；12 = 下午12:00；13..23 = 下午1:00..下午11:00；24 = 下午12:00
  */
 const TIME_LABELS = Array.from({ length: 25 }, (_, hour) => {
-  const period = hour >= 12 ? '下午' : '上午';
+  const period = hour >= 12 ? $t('calendar.pm') : $t('calendar.am');
   const value = hour > 12 ? hour - 12 : hour;
   return `${period}${value}:00`;
 });
+
+/**
+ * 星期短名（索引 0 = 周日）
+ *
+ * 与参考页一致：简体中文「日 / 一 / … / 六」，英文环境退化为 Sun / Mon / … / Sat。
+ */
+const WEEK_SHORT_LABELS = [
+  $t('calendar.weekSun'),
+  $t('calendar.weekMon'),
+  $t('calendar.weekTue'),
+  $t('calendar.weekWed'),
+  $t('calendar.weekThu'),
+  $t('calendar.weekFri'),
+  $t('calendar.weekSat')
+];
 
 /** 每一列的表头数据 */
 const dayHeaders = computed(() =>
   props.days.map(cell => ({
     iso: cell.iso,
     /** 星期名：参考页是「周」+ 星期，即「周日」…「周六」 */
-    weekLabel: `周${WEEK_LABELS_SHORT[cell.date.getDay()]}`,
+    weekLabel: $t('calendar.weekPrefix', { day: WEEK_SHORT_LABELS[cell.date.getDay()] }),
     day: cell.day,
     lunarText: cell.lunarText,
     isHoliday: cell.isHoliday,
@@ -72,10 +87,18 @@ function dayNumClass(head: { isToday: boolean; isSelected: boolean; isPast: bool
 }
 
 /** 日期数字文案：今天显示「今」，其余显示数字（参考页：今 只绑定 today） */
-const dayNumText = (head: { isToday: boolean; day: number }) => (head.isToday ? '今' : `${head.day}`);
+const dayNumText = (head: { isToday: boolean; day: number }) =>
+  head.isToday ? $t('calendar.todayShort') : `${head.day}`;
 
 /** 休 / 班角标 */
 const dutyClass = (duty: string) => (duty === '休' ? 'on' : 'off');
+
+/**
+ * 角标文案：休 / 班
+ *
+ * '休' 同时是 dutyClass 的判别值（取自节假日数据），比较处保持字面量不动，只翻译渲染出来的文案。
+ */
+const dutyText = (duty: string) => (duty === '休' ? $t('calendar.dutyRest') : $t('calendar.dutyWork'));
 
 /** 当前时间红线：每分钟刷新一次，只画在「今天」那一列 */
 const nowMinutes = ref<number | null>(null);
@@ -116,7 +139,7 @@ onUnmounted(() => {
     <div class="wecalendarview-week-header">
       <div class="wecalendarview-week-header-left">
         <span class="more">
-          全天
+          {{ $t('calendar.allDay') }}
           <!--
             参考页的这个箭头只在「某天的全天事件 > 2 条」时才出现（moreThanTwo）。
             本页是静态页、没有全天事件，所以不渲染。
@@ -137,7 +160,7 @@ onUnmounted(() => {
               <div class="big-calendar-day-num">
                 <span :class="dayNumClass(head)">{{ dayNumText(head) }}</span>
                 <div v-if="head.duty" class="duty" :class="dutyClass(head.duty)">
-                  <span class="duty-text">{{ head.duty }}</span>
+                  <span class="duty-text">{{ dutyText(head.duty) }}</span>
                 </div>
               </div>
               <div class="big-calendar-day-lunar" :class="{ holiday: head.isHoliday }">{{ head.lunarText }}</div>

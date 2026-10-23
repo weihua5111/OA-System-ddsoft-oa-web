@@ -38,6 +38,7 @@ import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NSpin } from 'naive-ui';
 import { fetchServicePageConfigById } from '@/service/api/modules/servicePageConfig';
+import { $t } from '@/locales';
 import WecomHall from '../components/wecom-hall.vue';
 
 const route = useRoute();
@@ -81,7 +82,7 @@ async function loadConfig() {
   try {
     const id = route.params.id as string;
     if (!id) {
-      error.value = '缺少配置 ID';
+      error.value = $t('wecom.errMissingConfigId');
       return;
     }
 
@@ -91,7 +92,7 @@ async function loadConfig() {
     const data = firstLayer?.configJson ? firstLayer : (firstLayer?.data ?? firstLayer);
 
     if (!data) {
-      error.value = '配置不存在';
+      error.value = $t('wecom.errConfigNotFound');
       return;
     }
 
@@ -101,12 +102,12 @@ async function loadConfig() {
         hallConfig.value = JSON.parse(data.configJson) as HallConfig;
       } catch (e) {
         console.error('解析 configJson 失败:', e);
-        error.value = '配置数据格式错误';
+        error.value = $t('wecom.errConfigFormat');
       }
     }
   } catch (e) {
     console.error('加载配置失败:', e);
-    error.value = '加载配置失败，请稍后重试';
+    error.value = $t('wecom.errLoadConfig');
   } finally {
     loading.value = false;
   }
@@ -125,14 +126,14 @@ onMounted(loadConfig);
     <!-- 加载中 -->
     <div v-if="loading" class="loading-mask">
       <NSpin size="large" />
-      <p class="loading-text">正在加载配置...</p>
+      <p class="loading-text">{{ $t('wecom.loadingConfig') }}</p>
     </div>
 
     <!-- 错误提示 -->
     <div v-else-if="error" class="error-mask">
       <div class="error-card">
         <p class="error-msg">{{ error }}</p>
-        <button class="back-btn" @click="goBack">返回配置列表</button>
+        <button class="back-btn" @click="goBack">{{ $t('wecom.backToConfigList') }}</button>
       </div>
     </div>
 

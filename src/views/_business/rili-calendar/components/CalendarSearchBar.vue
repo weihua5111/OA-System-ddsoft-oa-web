@@ -29,6 +29,7 @@ import { NInput, NSelect, NTag } from 'naive-ui';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import SvgIcon from '@/components/custom/svg-icon.vue';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'RiliCalendarSearchBar' });
 
@@ -56,21 +57,21 @@ interface PickedDept {
 
 /** 维度下拉：先决定「按人搜」还是「按部门搜」 */
 const SCOPE_OPTIONS: { label: string; value: PersonScope }[] = [
-  { label: '人员搜索', value: 'user' },
-  { label: '部门搜索', value: 'dept' }
+  { label: $t('calendar.scopeUser'), value: 'user' },
+  { label: $t('calendar.scopeDept'), value: 'dept' }
 ];
 
 /** 业务类型 key 与 constants.ts 的 CREATE_MENU_ITEMS 对齐（okr / task / project / flow），其余为本检索项 */
 const BIZ_ALL = 'all';
 const BIZ_OPTIONS = [
-  { label: '全部', value: BIZ_ALL },
-  { label: '流程', value: 'flow' },
-  { label: '任务', value: 'task' },
-  { label: '项目', value: 'project' },
-  { label: 'OKR目标', value: 'okr' },
-  { label: '会议', value: 'meeting' },
-  { label: '信息', value: 'info' },
-  { label: '其他', value: 'other' }
+  { label: $t('calendar.filterAll'), value: BIZ_ALL },
+  { label: $t('calendar.flow'), value: 'flow' },
+  { label: $t('calendar.task'), value: 'task' },
+  { label: $t('calendar.project'), value: 'project' },
+  { label: $t('calendar.okr'), value: 'okr' },
+  { label: $t('calendar.meeting'), value: 'meeting' },
+  { label: $t('calendar.info'), value: 'info' },
+  { label: $t('calendar.other'), value: 'other' }
 ];
 
 /**
@@ -127,7 +128,7 @@ const filtersActive = computed(
 );
 
 /** 选择框的空态文案与提示（同时用作 aria-label） */
-const pickerHint = computed(() => (personScope.value === 'dept' ? '选择部门' : '选择人员'));
+const pickerHint = computed(() => (personScope.value === 'dept' ? $t('calendar.pickDept') : $t('calendar.pickUser')));
 
 /**
  * 切换人员检索维度。
@@ -204,7 +205,13 @@ function onBizChange(value: unknown) {
 <template>
   <div class="calendar-search-bar">
     <!-- 关键词：本页无数据源，暂不绑定回车检索（接后端时在 NInput 上加 @keyup.enter 即可） -->
-    <NInput :value="keyword" class="csb-keyword" placeholder="搜索" clearable @update:value="keyword = $event">
+    <NInput
+      :value="keyword"
+      class="csb-keyword"
+      :placeholder="$t('calendar.searchPlaceholder')"
+      clearable
+      @update:value="keyword = $event"
+    >
       <template #prefix>
         <SvgIcon icon="mdi:magnify" class="csb-icon" />
       </template>
@@ -221,8 +228,8 @@ function onBizChange(value: unknown) {
       class="csb-toggle"
       :class="{ 'is-open': filtersOpen, 'is-active': !filtersOpen && filtersActive }"
       :aria-expanded="filtersOpen"
-      :aria-label="filtersOpen ? '收起筛选' : '展开筛选'"
-      :title="filtersOpen ? '收起筛选' : '展开筛选'"
+      :aria-label="filtersOpen ? $t('calendar.collapseFilter') : $t('calendar.expandFilter')"
+      :title="filtersOpen ? $t('calendar.collapseFilter') : $t('calendar.expandFilter')"
       @click="filtersOpen = !filtersOpen"
     >
       <SvgIcon icon="mdi:filter-variant" class="csb-icon" />
@@ -235,7 +242,7 @@ function onBizChange(value: unknown) {
         class="csb-scope"
         :value="personScope"
         :options="SCOPE_OPTIONS"
-        placeholder="人员/部门"
+        :placeholder="$t('calendar.personDeptPlaceholder')"
         clearable
         @update:value="setScope"
       />
@@ -282,7 +289,7 @@ function onBizChange(value: unknown) {
         :options="BIZ_OPTIONS"
         multiple
         :max-tag-count="1"
-        placeholder="业务数据"
+        :placeholder="$t('calendar.bizDataPlaceholder')"
         @update:value="onBizChange"
       />
 

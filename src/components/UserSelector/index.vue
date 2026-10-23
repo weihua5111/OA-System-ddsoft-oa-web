@@ -10,6 +10,7 @@ import { NCheckbox, NImage, NInput, NModal, NSpin, NTabPane, NTabs, useMessage }
 import { request } from '@/service/request';
 import { useAuthStore } from '@/store/modules/auth';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { $t } from '@/locales';
 
 interface UserItem {
   id: string | number;
@@ -171,7 +172,7 @@ function clickUser(user: UserItem) {
     } else {
       // 多选模式
       if (props.maxSelect > 0 && selectedUsers.value.length >= props.maxSelect) {
-        message.warning(`最多只能选择 ${props.maxSelect} 个`);
+        message.warning($t('selector.maxSelectWarning', { n: props.maxSelect }));
         return;
       }
       selectedUsers.value.push(user);
@@ -201,7 +202,7 @@ function getAvatarUrl(user: UserItem): string {
 
 // 名称处理
 function getName(user: UserItem): string {
-  return user.name || user.username || user.groupname || '未知';
+  return user.name || user.username || user.groupname || $t('selector.unknown');
 }
 
 // 获取用户类型
@@ -224,7 +225,7 @@ function handleClose() {
 // 确认选择
 function handleConfirm() {
   if (selectedUsers.value.length === 0) {
-    message.warning('请至少选择一个联系人');
+    message.warning($t('selector.pleaseSelectAtLeastOne'));
     return;
   }
   confirmLoading.value = true;
@@ -263,7 +264,7 @@ defineExpose({
     :show="visible"
     class="user-selector-modal"
     preset="dialog"
-    title="选择联系人"
+    :title="$t('selector.title')"
     :width="1400"
     :mask-closable="false"
     :confirm-loading="confirmLoading"
@@ -275,7 +276,7 @@ defineExpose({
       <div class="selector-left">
         <NTabs v-model:value="activeTab" type="line" size="small">
           <!-- 消息会话 -->
-          <NTabPane name="1" tab="消息">
+          <NTabPane name="1" :tab="$t('selector.tabMessages')">
             <div class="user-list">
               <div
                 v-for="item in messageList"
@@ -297,12 +298,12 @@ defineExpose({
                 />
                 <span class="user-name">{{ getName(item) }}</span>
               </div>
-              <div v-if="messageList.length === 0" class="empty-tip">暂无会话</div>
+              <div v-if="messageList.length === 0" class="empty-tip">{{ $t('selector.emptyConversations') }}</div>
             </div>
           </NTabPane>
 
           <!-- 群聊 -->
-          <NTabPane name="2" tab="群聊">
+          <NTabPane name="2" :tab="$t('selector.tabGroups')">
             <div class="user-list">
               <div
                 v-for="item in groupChatList"
@@ -324,15 +325,15 @@ defineExpose({
                 />
                 <span class="user-name">{{ getName(item) }}</span>
               </div>
-              <div v-if="groupChatList.length === 0" class="empty-tip">暂无群聊</div>
+              <div v-if="groupChatList.length === 0" class="empty-tip">{{ $t('selector.emptyGroups') }}</div>
             </div>
           </NTabPane>
 
           <!-- 联系人 -->
-          <NTabPane name="3" tab="联系人">
+          <NTabPane name="3" :tab="$t('selector.tabContacts')">
             <!-- 搜索框 -->
             <div class="search-box">
-              <NInput v-model:value="searchValue" placeholder="搜索人员..." clearable size="small">
+              <NInput v-model:value="searchValue" :placeholder="$t('selector.searchPeople')" clearable size="small">
                 <template #prefix>
                   <i class="icon-carbon:search" />
                 </template>
@@ -362,7 +363,9 @@ defineExpose({
                   />
                   <span class="user-name">{{ getName(item) }}</span>
                 </div>
-                <div v-if="!searchLoading && searchUserList.length === 0" class="empty-tip">未找到相关用户</div>
+                <div v-if="!searchLoading && searchUserList.length === 0" class="empty-tip">
+                  {{ $t('selector.noUserFound') }}
+                </div>
               </NSpin>
             </div>
 
@@ -370,7 +373,7 @@ defineExpose({
             <div v-else class="dept-tree">
               <!-- 常用联系人 -->
               <div v-if="oftenData.length > 0" class="dept-section">
-                <div class="dept-title">最近联系</div>
+                <div class="dept-title">{{ $t('selector.recentContacts') }}</div>
                 <div
                   v-for="item in oftenData"
                   :key="item.id"
@@ -395,7 +398,7 @@ defineExpose({
 
               <!-- 收藏联系人 -->
               <div v-if="favData.length > 0" class="dept-section">
-                <div class="dept-title">我的收藏</div>
+                <div class="dept-title">{{ $t('selector.myFavorites') }}</div>
                 <div
                   v-for="item in favData"
                   :key="item.id"
@@ -457,7 +460,7 @@ defineExpose({
               </div>
 
               <div v-if="deptData.length === 0 && oftenData.length === 0 && favData.length === 0" class="empty-tip">
-                暂无联系人
+                {{ $t('selector.emptyContacts') }}
               </div>
             </div>
           </NTabPane>
@@ -468,11 +471,9 @@ defineExpose({
       <div v-if="showSelected" class="selector-right">
         <div class="selected-header">
           <span>
-            已选
-            <strong>{{ selectedUsers.length }}</strong>
-            个联系人
+            {{ $t('selector.selectedCount', { n: selectedUsers.length }) }}
           </span>
-          <span v-if="maxSelect > 0" class="max-tip">最多 {{ maxSelect }} 个</span>
+          <span v-if="maxSelect > 0" class="max-tip">{{ $t('selector.maxSelected', { n: maxSelect }) }}</span>
         </div>
         <div class="selected-list">
           <div v-for="item in selectedUsers" :key="item.id" class="selected-item">
@@ -483,18 +484,18 @@ defineExpose({
               :img-props="{ style: 'border-radius: 50%;', onerror: 'this.src=\'/image/touxiang.svg\'' }"
             />
             <span class="selected-name">{{ getName(item) }}</span>
-            <span v-if="String(item.id) === currentUserId" class="self-tag">我</span>
+            <span v-if="String(item.id) === currentUserId" class="self-tag">{{ $t('selector.me') }}</span>
             <i class="icon-carbon:close remove-btn" @click="removeUser(item)" />
           </div>
-          <div v-if="selectedUsers.length === 0" class="empty-selected">点击左侧列表选择联系人</div>
+          <div v-if="selectedUsers.length === 0" class="empty-selected">{{ $t('selector.clickToSelect') }}</div>
         </div>
       </div>
     </div>
 
     <template #action>
       <div class="modal-actions">
-        <button class="cancel-btn" @click="handleClose">取消</button>
-        <button class="confirm-btn" @click="handleConfirm">确定</button>
+        <button class="cancel-btn" @click="handleClose">{{ $t('common.cancel') }}</button>
+        <button class="confirm-btn" @click="handleConfirm">{{ $t('common.confirm') }}</button>
       </div>
     </template>
   </NModal>

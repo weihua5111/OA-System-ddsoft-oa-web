@@ -8,14 +8,18 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Icon } from '@iconify/vue';
 import { fetchCarouselById } from '@/service/api/carousel';
 import { useAuthStore } from '@/store/modules/auth';
+import { useAppStore } from '@/store/modules/app';
+import { $t } from '@/locales';
 import {
+  type TodoItem,
   type TodoOrigin,
   type WorkbenchCategory,
-  materialList,
-  quickAppList,
-  todoList,
-  workbenchCategories
+  materialList as _materialList,
+  quickAppList as _quickAppList,
+  todoList as _todoList,
+  workbenchCategories as _workbenchCategories
 } from '../data';
+import { localizeDeep } from '../utils/localize';
 import { type WeatherMeta, fetchWeatherMeta, formatToday } from '../utils/weather';
 import WecomIcon from './WecomIcon.vue';
 // 20260819-工作台设置：读取各卡片显示开关，控制本页面区块的渲染
@@ -24,6 +28,16 @@ import { getWorkbenchCardConfig, initWorkbenchConfig } from './workbench-config'
 
 /** 工作台卡片显示配置（响应式 ref，初始化后从后端加载） */
 const wbConfig = ref(getWorkbenchCardConfig());
+
+const appStore = useAppStore();
+/** 当前界面语言：data.ts 的 {zh,en} 语言对按它取值，保证演示数据跟随 UI 语言 */
+const lang = computed<'zh' | 'en'>(() => (appStore.locale === 'en-US' ? 'en' : 'zh'));
+
+/** 本地化后的静态数据（语言对 → 当前语言字符串，语言切换即时生效） */
+const materialList = computed(() => localizeDeep(_materialList, lang.value));
+const quickAppList = computed(() => localizeDeep(_quickAppList, lang.value));
+const todoList = computed(() => localizeDeep(_todoList, lang.value));
+const workbenchCategories = computed(() => localizeDeep(_workbenchCategories, lang.value));
 
 /** 将 #hex 颜色转为 "r g b"（供覆盖 --primary-color，保持渐变/阴影使用 rgb(var(--primary-color)) 逻辑）；非 hex 返回空串 */
 function hexToRgbTriple(color: string | undefined): string {
@@ -63,12 +77,12 @@ const authStore = useAuthStore();
 const userName = computed(() => authStore.userInfo?.user?.nickName || authStore.userInfo?.user?.userName || '');
 const greetWord = computed(() => {
   const h = new Date().getHours();
-  if (h < 6) return '凌晨好';
-  if (h < 9) return '早上好';
-  if (h < 12) return '上午好';
-  if (h < 14) return '中午好';
-  if (h < 18) return '下午好';
-  return '晚上好';
+  if (h < 6) return $t('wecom.greetDawn');
+  if (h < 9) return $t('wecom.greetMorning');
+  if (h < 12) return $t('wecom.greetForenoon');
+  if (h < 14) return $t('wecom.greetNoon');
+  if (h < 18) return $t('wecom.greetAfternoon');
+  return $t('wecom.greetEvening');
 });
 
 /* ── Banner meta：日期本地算；定位 + 天气取真实数据，拿不到就不显示 ── */
@@ -76,8 +90,21 @@ const todayText = ref(formatToday());
 /** 20260910-问候副标题完整日期：如"2026年9月10日 星期四"（todayText 是短格式，此处单独用全格式） */
 const fullTodayText = computed(() => {
   const d = new Date();
-  const week = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'][d.getDay()];
-  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${week}`;
+  const week = [
+    $t('wecom.weekFullSun'),
+    $t('wecom.weekFullMon'),
+    $t('wecom.weekFullTue'),
+    $t('wecom.weekFullWed'),
+    $t('wecom.weekFullThu'),
+    $t('wecom.weekFullFri'),
+    $t('wecom.weekFullSat')
+  ][d.getDay()];
+  return $t('wecom.dateFull', {
+    year: d.getFullYear(),
+    month: d.getMonth() + 1,
+    day: d.getDate(),
+    week
+  });
 });
 /** 20260910-当前时分秒文案：如"10:30:45"，每秒更新一次，实时走动 */
 const nowTimeText = ref(formatTimeText());
@@ -91,11 +118,11 @@ const weatherMeta = ref<WeatherMeta | null>(null);
 /** 系统应用展示的分类：配置了 appCategoryIds 则只展示所选分类，否则（空数组）展示全部分类 */
 const displayCategories = computed<WorkbenchCategory[]>(() => {
   const ids = wbConfig.value.appCategoryIds || [];
-  if (!ids.length) return workbenchCategories;
-  return workbenchCategories.filter(c => ids.includes(c.id));
+  if (!ids.length) return workbenchCategories.value;
+  return workbenchCategories.value.filter(c => ids.includes(c.id));
 });
 
-const activeCategoryId = ref(displayCategories.value[0]?.id ?? workbenchCategories[0]?.id ?? 1);
+const activeCategoryId = ref(displayCategories.value[0]?.id ?? workbenchCategories.value[0]?.id ?? 1);
 
 const activeCategory = computed<WorkbenchCategory | undefined>(() =>
   displayCategories.value.find(c => c.id === activeCategoryId.value)
@@ -108,7 +135,15 @@ const calDate = ref(new Date());
 const calYear = computed(() => calDate.value.getFullYear());
 const calMonth = computed(() => calDate.value.getMonth());
 
-const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+const weekDays = [
+  $t('wecom.weekSun'),
+  $t('wecom.weekMon'),
+  $t('wecom.weekTue'),
+  $t('wecom.weekWed'),
+  $t('wecom.weekThu'),
+  $t('wecom.weekFri'),
+  $t('wecom.weekSat')
+];
 
 interface CalEvent {
   day: number;
@@ -117,21 +152,21 @@ interface CalEvent {
   color: string;
 }
 const calEvents: CalEvent[] = [
-  { day: 7, title: '产品评审会', time: '10:00-11:30', color: '#3B82F6' },
-  { day: 7, title: '周例会', time: '14:00-15:00', color: '#07c160' },
-  { day: 8, title: '技术分享', time: '16:00-17:00', color: '#F59E0B' },
-  { day: 12, title: '项目复盘', time: '09:30-11:00', color: '#8B5CF6' },
-  { day: 15, title: '客户拜访', time: '14:00-15:30', color: '#EF4444' }
+  { day: 7, title: $t('wecom.calEventProductReview'), time: '10:00-11:30', color: '#3B82F6' },
+  { day: 7, title: $t('wecom.calEventWeeklyMeeting'), time: '14:00-15:00', color: '#07c160' },
+  { day: 8, title: $t('wecom.calEventTechShare'), time: '16:00-17:00', color: '#F59E0B' },
+  { day: 12, title: $t('wecom.calEventProjectReview'), time: '09:30-11:00', color: '#8B5CF6' },
+  { day: 15, title: $t('wecom.calEventClientVisit'), time: '14:00-15:30', color: '#EF4444' }
 ];
 
 /* ── 日历筛选（全部 / 本月 / 本周 / 今天）：控制日历格上的事项圆点 ── */
 type CalendarFilter = 'all' | 'month' | 'week' | 'today';
 const calendarFilter = ref<CalendarFilter>('all');
 const calendarFilterTabs: { key: CalendarFilter; label: string }[] = [
-  { key: 'all', label: '全部' },
-  { key: 'month', label: '本月' },
-  { key: 'week', label: '本周' },
-  { key: 'today', label: '今天' }
+  { key: 'all', label: $t('common.all') },
+  { key: 'month', label: $t('wecom.thisMonth') },
+  { key: 'week', label: $t('wecom.thisWeek') },
+  { key: 'today', label: $t('wecom.today') }
 ];
 
 /** 当前月份的天数（用于「本月」筛选时剔除越界日程） */
@@ -202,39 +237,36 @@ const todoFilter = ref('all');
 /* 20261015-chenweihua：补图标。图标名刻意与顶部问候卡「待办/待阅/通知」三块统计保持一致
  * （clipboard-check / book-open / bell）—— 同一个概念在同一页面用同一个图标，避免语义分裂。 */
 const todoReadTabs = [
-  { key: 'todo' as TodoReadFilter, label: '待办', icon: 'clipboard-check' },
-  { key: 'read' as TodoReadFilter, label: '待阅', icon: 'book-open' },
-  { key: 'notify' as TodoReadFilter, label: '通知', icon: 'bell' }
+  { key: 'todo' as TodoReadFilter, label: $t('wecom.statTodo'), icon: 'clipboard-check' },
+  { key: 'read' as TodoReadFilter, label: $t('wecom.statToRead'), icon: 'book-open' },
+  { key: 'notify' as TodoReadFilter, label: $t('wecom.statNotice'), icon: 'bell' }
 ];
 
 /* ── 二级 tab：由工作台设置的数据源动态生成（恒含「全部」聚合） ── */
 const todoFilterTabs = computed(() => {
   const sources = (wbConfig.value.statSources || []).filter(s => s.enabled && s.id !== 'all');
-  return [{ key: 'all', label: '全部' }, ...sources.map(s => ({ key: s.id, label: s.name }))];
+  return [{ key: 'all', label: $t('common.all') }, ...sources.map(s => ({ key: s.id, label: s.name }))];
 });
 
 /**
  * 单个数据源过滤规则。
  * 后端对接前先按已知 id 走本地 mock 规则；未知/新增数据源暂返回空，待后端联调替换为真实取数。
  */
-function sourceFilterRule(key: string, list: typeof todoList) {
+function sourceFilterRule(key: string, list: TodoItem[]) {
   if (key === 'all') return list;
   if (key === 'hr') return list.filter(t => t.type === 'notice' || t.type === 'task');
   if (key === 'erp') return list.filter(t => t.type === 'approval');
   if (key === 'finance') {
-    return list.filter(
-      t =>
-        ['approval', 'task'].includes(t.type) &&
-        (t.title.includes('报销') || t.title.includes('借款') || t.title.includes('采购'))
-    );
+    // 财务类待办以 data.ts 中的 finance 判别字段标记，避免按标题字符串匹配（标题已语言对化）
+    return list.filter(t => t.finance === true);
   }
   return [];
 }
 
 const todoCountByRead = computed(() => ({
-  todo: todoList.filter(t => ['approval', 'task'].includes(t.type)).length,
-  read: todoList.filter(t => ['cc'].includes(t.type)).length,
-  notify: todoList.filter(t => ['notice'].includes(t.type)).length
+  todo: todoList.value.filter(t => ['approval', 'task'].includes(t.type)).length,
+  read: todoList.value.filter(t => ['cc'].includes(t.type)).length,
+  notify: todoList.value.filter(t => ['notice'].includes(t.type)).length
 }));
 
 const todoCountByFilter = computed(() => {
@@ -249,13 +281,13 @@ const todoCountByFilter = computed(() => {
 const filteredByRead = computed(() => {
   switch (todoReadFilter.value) {
     case 'todo':
-      return todoList.filter(t => ['approval', 'task'].includes(t.type));
+      return todoList.value.filter(t => ['approval', 'task'].includes(t.type));
     case 'read':
-      return todoList.filter(t => ['cc'].includes(t.type));
+      return todoList.value.filter(t => ['cc'].includes(t.type));
     case 'notify':
-      return todoList.filter(t => ['notice'].includes(t.type));
+      return todoList.value.filter(t => ['notice'].includes(t.type));
     default:
-      return todoList;
+      return todoList.value;
   }
 });
 
@@ -266,9 +298,9 @@ const filteredTodoList = computed(() => sourceFilterRule(todoFilter.value, filte
 
 /** 三种归属维度的展示元数据（label + 配色，与设计稿一致） */
 const todoOriginMeta: Record<TodoOrigin, { label: string; color: string }> = {
-  created: { label: '我新建', color: '#07c160' },
-  handle: { label: '我办理', color: '#3B82F6' },
-  cc: { label: '抄送我的', color: '#F59E0B' }
+  created: { label: $t('wecom.todoCreated'), color: '#07c160' },
+  handle: { label: $t('wecom.todoHandle'), color: '#3B82F6' },
+  cc: { label: $t('wecom.todoCc'), color: '#F59E0B' }
 };
 
 /** 图例与扇区的固定顺序 */
@@ -285,7 +317,7 @@ function resolveTodoOrigin(item: { origin?: TodoOrigin }): TodoOrigin {
  * （否则默认停在「待办」时，抄送类恒为 0，橙色扇区永远不出现）。
  */
 const todoOriginPie = computed(() => {
-  const list = sourceFilterRule(todoFilter.value, todoList);
+  const list = sourceFilterRule(todoFilter.value, todoList.value);
   const total = list.length;
   const items = todoOriginOrder.map(key => {
     const value = list.filter(t => resolveTodoOrigin(t) === key).length;
@@ -347,25 +379,25 @@ function openRiliCalendar() {
 /* ── 通知公告（与 /service-hall 卡片一致，去掉「待办消息」tab） ── */
 /** 通知公告列表 */
 const noticeList = [
-  { type: '通知', text: '关于 2026 年 9 月起供应商对账周期调整的通知', date: '2026-08-14' },
-  { type: '更新', text: '「合同签订申请」事项材料清单优化升级', date: '2026-08-12' },
-  { type: '通知', text: '平台将于 2026-08-20 23:00-24:00 进行系统升级维护', date: '2026-08-11' },
-  { type: '公告', text: '关于规范合作方数据查询权限使用的公告', date: '2026-08-08' },
-  { type: '更新', text: '新增「往来数据报表」自助下载服务', date: '2026-08-05' }
+  { type: $t('wecom.noticeTypeNotice'), text: $t('wecom.wbNotice1Text'), date: '2026-08-14' },
+  { type: $t('wecom.noticeTypeUpdate'), text: $t('wecom.wbNotice2Text'), date: '2026-08-12' },
+  { type: $t('wecom.noticeTypeNotice'), text: $t('wecom.wbNotice3Text'), date: '2026-08-11' },
+  { type: $t('wecom.noticeTypeAnnounce'), text: $t('wecom.wbNotice4Text'), date: '2026-08-08' },
+  { type: $t('wecom.noticeTypeUpdate'), text: $t('wecom.wbNotice5Text'), date: '2026-08-05' }
 ];
 
 /** 重要信息列表（高优先级通知） */
 const importantList = [
-  { type: '重要', text: '对账周期调整：9 月起改半月对账', date: '2026-08-14' },
-  { type: '重要', text: '平台 08-20 23:00-24:00 维护升级', date: '2026-08-11' },
-  { type: '重要', text: '服务热线更新为 400-800-1234', date: '2026-08-09' },
-  { type: '重要', text: '数据查询权限规范已更新', date: '2026-08-06' }
+  { type: $t('wecom.noticeTypeImportant'), text: $t('wecom.wbImportant1Text'), date: '2026-08-14' },
+  { type: $t('wecom.noticeTypeImportant'), text: $t('wecom.wbImportant2Text'), date: '2026-08-11' },
+  { type: $t('wecom.noticeTypeImportant'), text: $t('wecom.wbImportant3Text'), date: '2026-08-09' },
+  { type: $t('wecom.noticeTypeImportant'), text: $t('wecom.wbImportant4Text'), date: '2026-08-06' }
 ];
 
 /** 通知公告卡片顶部 tab（保留「通知公告 / 重要信息」，去掉「待办消息」） */
 const noticeTabs = [
-  { key: 'notice', label: '通知公告', count: 5, icon: 'mdi:bullhorn-outline' },
-  { key: 'important', label: '重要信息', count: 4, icon: 'mdi:star-outline' }
+  { key: 'notice', label: $t('wecom.tabNotice'), count: 5, icon: 'mdi:bullhorn-outline' },
+  { key: 'important', label: $t('wecom.tabImportant'), count: 4, icon: 'mdi:star-outline' }
 ] as const;
 
 /** 当前激活的通知 tab */
@@ -391,21 +423,21 @@ type NoticeSlide = {
 /** 默认静态渐变轮播（未绑定轮播图时展示） */
 const DEFAULT_NOTICE_SLIDES: NoticeSlide[] = [
   {
-    tag: '办事',
-    title: '网上办事大厅全新升级',
-    sub: '合同、对账、订单、售后等事项一站式在线办理',
+    tag: $t('wecom.wbSlide1Tag'),
+    title: $t('wecom.wbSlide1Title'),
+    sub: $t('wecom.wbSlide1Sub'),
     bg: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 70%, #1e40af 100%)'
   },
   {
-    tag: '服务',
-    title: '供应商对账周期调整',
-    sub: '2026 年 9 月起对账周期由月改半月，请提前关注',
+    tag: $t('wecom.wbSlide2Tag'),
+    title: $t('wecom.wbSlide2Title'),
+    sub: $t('wecom.wbSlide2Sub'),
     bg: 'linear-gradient(135deg, #059669 0%, #047857 70%, #065f46 100%)'
   },
   {
-    tag: '公告',
-    title: '系统升级维护通知',
-    sub: '平台将于 08-20 23:00-24:00 升级维护，影响短暂',
+    tag: $t('wecom.wbSlide3Tag'),
+    title: $t('wecom.wbSlide3Title'),
+    sub: $t('wecom.wbSlide3Sub'),
     bg: 'linear-gradient(135deg, #d97706 0%, #b45309 70%, #92400e 100%)'
   }
 ];
@@ -465,7 +497,14 @@ const carouselRevealed = ref(false);
 let carouselTimer: ReturnType<typeof setInterval> | null = null;
 
 /** 热门搜索标签 */
-const hotSearchTags = ['氢能', '储能技术', '光伏组件', '风力发电', '碳捕集', '新材料'];
+const hotSearchTags = [
+  $t('wecom.wbHotSearch1'),
+  $t('wecom.wbHotSearch2'),
+  $t('wecom.wbHotSearch3'),
+  $t('wecom.wbHotSearch4'),
+  $t('wecom.wbHotSearch5'),
+  $t('wecom.wbHotSearch6')
+];
 
 /** 搜索关键词 */
 const searchKeyword = ref('');
@@ -609,10 +648,10 @@ onUnmounted(() => {
 });
 
 const typeLabels: Record<string, string> = {
-  approval: '审批',
-  task: '任务',
-  notice: '通知',
-  cc: '抄送'
+  approval: $t('wecom.typeApproval'),
+  task: $t('wecom.typeTask'),
+  notice: $t('wecom.typeNotice'),
+  cc: $t('wecom.typeCc')
 };
 type TodoTypeColor = Record<string, string>;
 const todoTypeColors: TodoTypeColor = { approval: '#07c160', task: '#3B82F6', notice: '#F59E0B', cc: '#8B5CF6' };
@@ -625,7 +664,7 @@ const quickCurrentPage = ref(1);
 /** 按配置过滤后的快捷应用（默认全选） */
 const visibleQuickApps = computed(() => {
   const ids = wbConfig.value.quickApps || [];
-  return quickAppList.filter(a => ids.includes(a.id));
+  return quickAppList.value.filter(a => ids.includes(a.id));
 });
 /** 总页数 */
 const quickTotalPages = computed(() => Math.max(1, Math.ceil(visibleQuickApps.value.length / quickPageSize)));
@@ -648,18 +687,18 @@ function quickNextPage() {
 const materialViewMode = ref<'list' | 'grid'>(wbConfig.value.materialView || 'list');
 /** 资料类型中文标签 */
 const materialTypeLabels: Record<string, string> = {
-  folder: '文件夹',
+  folder: $t('wecom.typeFolder'),
   html: 'HTML',
   css: 'CSS',
-  config: '配置',
-  doc: 'Word',
-  docx: 'Word'
+  config: $t('wecom.typeConfig'),
+  doc: $t('wecom.typeWord'),
+  docx: $t('wecom.typeWord')
 };
 
 /** 按配置过滤后的资料列表（默认全选，可只选文件夹/文件） */
 const visibleMaterialList = computed(() => {
   const ids = wbConfig.value.materials || [];
-  return ids.length ? materialList.filter(m => ids.includes(m.id)) : materialList;
+  return ids.length ? materialList.value.filter(m => ids.includes(m.id)) : materialList.value;
 });
 
 /** 分页：每页显示条数 */
@@ -695,12 +734,10 @@ function materialNextPage() {
             <h2 class="greet-title">
               <span class="greet-word">{{ greetWord }}</span>
               <span class="greet-user">{{ userName }}</span>
-              <span class="greet-welcome">，欢迎回来</span>
+              <span class="greet-welcome">{{ $t('wecom.welcomeBack') }}</span>
             </h2>
             <p class="greet-sub">
-              今天是{{ fullTodayText }} {{ nowTimeText }}　保持初心、热爱工作热爱生活，今天有
-              <em class="greet-pending">{{ pendingCount }}</em>
-              件待办
+              {{ $t('wecom.greetSub', { date: fullTodayText, time: nowTimeText, n: pendingCount }) }}
             </p>
           </div>
           <div class="greet-stats">
@@ -710,7 +747,7 @@ function materialNextPage() {
               </span>
               <div class="greet-stat-body">
                 <span class="greet-stat-num">{{ pendingCount }}</span>
-                <span class="greet-stat-label">待办</span>
+                <span class="greet-stat-label">{{ $t('wecom.statTodo') }}</span>
               </div>
             </div>
             <div class="greet-stat">
@@ -719,7 +756,7 @@ function materialNextPage() {
               </span>
               <div class="greet-stat-body">
                 <span class="greet-stat-num">3</span>
-                <span class="greet-stat-label">待阅</span>
+                <span class="greet-stat-label">{{ $t('wecom.statToRead') }}</span>
               </div>
             </div>
             <div class="greet-stat">
@@ -728,7 +765,7 @@ function materialNextPage() {
               </span>
               <div class="greet-stat-body">
                 <span class="greet-stat-num">5</span>
-                <span class="greet-stat-label">通知</span>
+                <span class="greet-stat-label">{{ $t('wecom.statNotice') }}</span>
               </div>
             </div>
           </div>
@@ -772,12 +809,8 @@ function materialNextPage() {
             <h2 class="carousel-title">
               <span class="carousel-greet">{{ greetWord }}</span>
               <span class="carousel-user">{{ userName }}</span>
-              <span class="carousel-welcome">，欢迎回来</span>
-              <span class="carousel-todo">
-                今日待办
-                <em>{{ pendingCount }}</em>
-                项
-              </span>
+              <span class="carousel-welcome">{{ $t('wecom.welcomeBack') }}</span>
+              <span class="carousel-todo">{{ $t('wecom.todayTodos', { n: pendingCount }) }}</span>
             </h2>
             <div class="carousel-meta">
               <span class="carousel-badge">
@@ -803,15 +836,15 @@ function materialNextPage() {
                 v-model="searchKeyword"
                 class="search-input"
                 type="text"
-                placeholder="请输入关键词，例如：氢能 储能 光伏 新材料..."
+                :placeholder="$t('wecom.searchKeywordPlaceholder')"
                 @keyup.enter="executeSearch()"
               />
-              <button class="search-btn" @click="executeSearch()">搜索</button>
+              <button class="search-btn" @click="executeSearch()">{{ $t('common.search') }}</button>
             </div>
 
             <!-- 搜索历史 -->
             <div v-if="searchHistory.length > 0" class="search-history">
-              <span class="search-tags-label">搜索历史：</span>
+              <span class="search-tags-label">{{ $t('wecom.searchHistory') }}</span>
               <span
                 v-for="h in searchHistory"
                 :key="h"
@@ -832,7 +865,7 @@ function materialNextPage() {
                 @keydown.enter.prevent="$event.currentTarget?.click()"
                 @keydown.space.prevent="$event.currentTarget?.click()"
               >
-                清除
+                {{ $t('common.clear') }}
               </span>
             </div>
           </div>
@@ -841,17 +874,17 @@ function materialNextPage() {
           <div class="carousel-stats">
             <div class="carousel-stat-item">
               <span class="carousel-stat-num">{{ pendingCount }}</span>
-              <span class="carousel-stat-label">待办</span>
+              <span class="carousel-stat-label">{{ $t('wecom.statTodo') }}</span>
             </div>
             <div class="carousel-stat-divider"></div>
             <div class="carousel-stat-item">
               <span class="carousel-stat-num">3</span>
-              <span class="carousel-stat-label">待阅</span>
+              <span class="carousel-stat-label">{{ $t('wecom.statToRead') }}</span>
             </div>
             <div class="carousel-stat-divider"></div>
             <div class="carousel-stat-item">
               <span class="carousel-stat-num">5</span>
-              <span class="carousel-stat-label">通知</span>
+              <span class="carousel-stat-label">{{ $t('wecom.statNotice') }}</span>
             </div>
           </div>
         </div>
@@ -881,12 +914,8 @@ function materialNextPage() {
             <h2 class="banner-title">
               <span class="banner-title-main">{{ greetWord }}</span>
               <span class="banner-title-name">{{ userName }}</span>
-              <span class="banner-title-end">，欢迎回来</span>
-              <span class="banner-subtitle-inline">
-                今日待办
-                <em class="pending-num">{{ pendingCount }}</em>
-                项
-              </span>
+              <span class="banner-title-end">{{ $t('wecom.welcomeBack') }}</span>
+              <span class="banner-subtitle-inline">{{ $t('wecom.todayTodos', { n: pendingCount }) }}</span>
             </h2>
             <div class="banner-meta">
               <span class="banner-badge">
@@ -908,17 +937,17 @@ function materialNextPage() {
           <div class="banner-stats">
             <div class="stat-item">
               <span class="stat-num">{{ pendingCount }}</span>
-              <span class="stat-label">待办</span>
+              <span class="stat-label">{{ $t('wecom.statTodo') }}</span>
             </div>
             <div class="stat-divider"></div>
             <div class="stat-item">
               <span class="stat-num">3</span>
-              <span class="stat-label">会议</span>
+              <span class="stat-label">{{ $t('wecom.statMeeting') }}</span>
             </div>
             <div class="stat-divider"></div>
             <div class="stat-item">
               <span class="stat-num">5</span>
-              <span class="stat-label">消息</span>
+              <span class="stat-label">{{ $t('wecom.statMessage') }}</span>
             </div>
           </div>
           <div class="banner-overlay-right"></div>
@@ -939,7 +968,7 @@ function materialNextPage() {
                 </div>
                 <div class="stat-card-info">
                   <span class="stat-card-num">12</span>
-                  <span class="stat-card-label">待办事项</span>
+                  <span class="stat-card-label">{{ $t('wecom.statTodoItem') }}</span>
                 </div>
               </div>
               <div class="stat-card-item">
@@ -951,7 +980,7 @@ function materialNextPage() {
                 </div>
                 <div class="stat-card-info">
                   <span class="stat-card-num">86</span>
-                  <span class="stat-card-label">已办事项</span>
+                  <span class="stat-card-label">{{ $t('wecom.statDoneItem') }}</span>
                 </div>
               </div>
               <div class="stat-card-item">
@@ -960,7 +989,7 @@ function materialNextPage() {
                 </div>
                 <div class="stat-card-info">
                   <span class="stat-card-num">24</span>
-                  <span class="stat-card-label">抄送消息</span>
+                  <span class="stat-card-label">{{ $t('wecom.statCcMessage') }}</span>
                 </div>
               </div>
               <div class="stat-card-item">
@@ -969,7 +998,7 @@ function materialNextPage() {
                 </div>
                 <div class="stat-card-info">
                   <span class="stat-card-num">5</span>
-                  <span class="stat-card-label">消息</span>
+                  <span class="stat-card-label">{{ $t('wecom.statMessage') }}</span>
                 </div>
               </div>
             </div>
@@ -989,20 +1018,24 @@ function materialNextPage() {
                 <div class="cal-side">
                   <div class="cal-side-head">
                     <!-- 单行放不下时去掉「日历」二字，仅保留日历图标；title 保留「日历」语义与悬浮提示 -->
-                    <h3 class="card-title" title="日历">
+                    <h3 class="card-title" :title="$t('wecom.calendar')">
                       <WecomIcon name="calendar" :size="14" color="rgb(var(--primary-color))" />
                     </h3>
                     <div class="cal-nav">
-                      <button class="cal-nav-btn" title="上一月" @click="prevMonth">
+                      <button class="cal-nav-btn" :title="$t('wecom.prevMonth')" @click="prevMonth">
                         <WecomIcon name="chevron-left" :size="14" color="#999" />
                       </button>
-                      <span class="cal-nav-label">{{ calYear }}年{{ calMonth + 1 }}月</span>
-                      <button class="cal-nav-btn" title="下一月" @click="nextMonth">
+                      <span class="cal-nav-label">
+                        {{ $t('wecom.calNavLabel', { year: calYear, month: calMonth + 1 }) }}
+                      </span>
+                      <button class="cal-nav-btn" :title="$t('wecom.nextMonth')" @click="nextMonth">
                         <WecomIcon name="chevron-right" :size="14" color="#999" />
                       </button>
                     </div>
                     <!-- 20261022：「更多」作为 .cal-side-head 直接子元素，靠 margin-left:auto 居右；点击在新窗口打开 /rili-calendar -->
-                    <button class="cal-more-btn" title="在新窗口打开日程管理" @click="openRiliCalendar">更多</button>
+                    <button class="cal-more-btn" :title="$t('wecom.openCalendarTip')" @click="openRiliCalendar">
+                      {{ $t('wecom.more') }}
+                    </button>
                   </div>
                   <div class="cal-filter-tabs">
                     <button
@@ -1046,14 +1079,22 @@ function materialNextPage() {
                       class="origin-chart-pie"
                       :style="{ background: todoOriginPieBackground }"
                       role="img"
-                      :aria-label="`待办占比：${todoOriginPie.items.map(i => `${i.label} ${i.value} 项`).join('，')}`"
+                      :aria-label="
+                        $t('wecom.todoPieAria', {
+                          items: todoOriginPie.items
+                            .map(i => `${i.label} ${i.value}${$t('wecom.todoUnit')}`)
+                            .join($t('wecom.enumSep'))
+                        })
+                      "
                     ></div>
                     <div class="origin-chart-legend">
                       <span
                         v-for="item in todoOriginPie.items"
                         :key="item.key"
                         class="origin-legend-item"
-                        :title="`${item.label}：${item.value} 项（${item.percent}%）`"
+                        :title="
+                          $t('wecom.todoItemTip', { label: item.label, value: item.value, percent: item.percent })
+                        "
                       >
                         <i class="origin-legend-dot" :style="{ backgroundColor: item.color }"></i>
                         {{ item.label }}
@@ -1113,9 +1154,9 @@ function materialNextPage() {
                       <span class="todo-title">{{ item.title }}</span>
                       <span class="todo-from">{{ item.from }}</span>
                       <span class="todo-time">{{ item.time }}</span>
-                      <span v-if="item.urgent" class="urgent-tag">紧急</span>
+                      <span v-if="item.urgent" class="urgent-tag">{{ $t('wecom.urgentTag') }}</span>
                     </div>
-                    <p v-if="!filteredTodoList.length" class="todo-empty">暂无待办事项</p>
+                    <p v-if="!filteredTodoList.length" class="todo-empty">{{ $t('wecom.noTodos') }}</p>
                   </div>
                 </div>
               </div>
@@ -1147,7 +1188,9 @@ function materialNextPage() {
                       role="button"
                       tabindex="0"
                       @click="
-                        window.$message?.info?.(`演示环境：「${slide.tag || slide.title || '轮播图'}」详情待接入`)
+                        window.$message?.info?.(
+                          $t('wecom.demoDetailPending', { name: slide.tag || slide.title || $t('wecom.carouselImg') })
+                        )
                       "
                       @keydown.enter.prevent="$event.currentTarget?.click()"
                       @keydown.space.prevent="$event.currentTarget?.click()"
@@ -1159,10 +1202,18 @@ function materialNextPage() {
                       </div>
                     </div>
                   </div>
-                  <button class="sh-carousel-arrow sh-carousel-prev" title="上一张" @click.stop="noticeCarouselPrev">
+                  <button
+                    class="sh-carousel-arrow sh-carousel-prev"
+                    :title="$t('wecom.prevSlide')"
+                    @click.stop="noticeCarouselPrev"
+                  >
                     <Icon icon="mdi:chevron-left" :width="18" aria-hidden="true" />
                   </button>
-                  <button class="sh-carousel-arrow sh-carousel-next" title="下一张" @click.stop="noticeCarouselNext">
+                  <button
+                    class="sh-carousel-arrow sh-carousel-next"
+                    :title="$t('wecom.nextSlide')"
+                    @click.stop="noticeCarouselNext"
+                  >
                     <Icon icon="mdi:chevron-right" :width="18" aria-hidden="true" />
                   </button>
                   <!-- 指示点：覆盖在轮播图 slide 底部中央 -->
@@ -1204,7 +1255,7 @@ function materialNextPage() {
                   class="sh-notice-item"
                   role="button"
                   tabindex="0"
-                  @click="window.$message?.info?.('演示环境：消息详情待接入')"
+                  @click="window.$message?.info?.($t('wecom.demoMsgPending'))"
                   @keydown.enter.prevent="$event.currentTarget?.click()"
                   @keydown.space.prevent="$event.currentTarget?.click()"
                 >
@@ -1224,7 +1275,7 @@ function materialNextPage() {
                   <span class="card-title-btn">
                     <!-- 20261015-chenweihua：文字单独包一层 span —— 内层胶囊是 inline-flex，裸文本会变成一个含前后空白的匿名 flex item，间距不好控；cat-tab 也是这个结构 -->
                     <WecomIcon name="zap" :size="14" color="rgb(var(--primary-color))" />
-                    <span>常用入口</span>
+                    <span>{{ $t('wecom.commonEntry') }}</span>
                     <span class="quick-total-badge">{{ visibleQuickApps.length }}</span>
                   </span>
                 </div>
@@ -1317,7 +1368,7 @@ function materialNextPage() {
                 <span class="card-title-btn">
                   <!-- 20261015-chenweihua：原用 folder，它是彩色填充图标（内部写死 #FFC53D，忽略 color prop），与分类 tab 的线性图标不是一套风格；改用同义的线性 folder-open -->
                   <WecomIcon name="folder-open" :size="14" color="rgb(var(--primary-color))" />
-                  <span>常用资料</span>
+                  <span>{{ $t('wecom.commonMaterials') }}</span>
                   <span class="material-total-badge">{{ visibleMaterialList.length }}</span>
                 </span>
               </div>
@@ -1327,7 +1378,7 @@ function materialNextPage() {
                   <button
                     class="view-toggle-btn"
                     :class="{ active: materialViewMode === 'list' }"
-                    title="列表视图"
+                    :title="$t('wecom.listView')"
                     @click="materialViewMode = 'list'"
                   >
                     <WecomIcon
@@ -1339,7 +1390,7 @@ function materialNextPage() {
                   <button
                     class="view-toggle-btn"
                     :class="{ active: materialViewMode === 'grid' }"
-                    title="宫格视图"
+                    :title="$t('wecom.gridView')"
                     @click="materialViewMode = 'grid'"
                   >
                     <WecomIcon
@@ -1350,7 +1401,7 @@ function materialNextPage() {
                   </button>
                 </div>
                 <!-- 更多入口 -->
-                <span class="material-more">更多</span>
+                <span class="material-more">{{ $t('wecom.more') }}</span>
               </div>
             </div>
 

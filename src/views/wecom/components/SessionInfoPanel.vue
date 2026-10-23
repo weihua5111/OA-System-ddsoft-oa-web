@@ -12,6 +12,7 @@
 import { computed, ref, watch } from 'vue';
 import { NModal } from 'naive-ui';
 import { getImUserStatus } from '@/service/api/im-status';
+import { $t } from '@/locales';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
 import MyDevicesPanel from '@/views/_business/im/im/components/MyDevicesPanel.vue';
 import { sessionPeerId } from '@/views/_business/im/im/utils/im-ids';
@@ -92,37 +93,37 @@ const activities = [
     icon: 'document',
     bg: 'rgba(24,144,255,0.12)',
     color: '#1890FF',
-    title: '发布了产品需求文档',
-    desc: '智协云3.0版本用户管理模块...',
-    time: '今天 10:23'
+    title: $t('wecom.actPublishReqDoc'),
+    desc: $t('wecom.actPublishReqDocDesc'),
+    time: $t('wecom.actTimeToday')
   },
   {
     id: 2,
     icon: 'task',
     bg: 'rgba(82,196,26,0.12)',
     color: '#52C41A',
-    title: '完成了用户调研任务',
-    desc: '新版个人中心页面用户体验调研',
-    time: '今天 10:23'
+    title: $t('wecom.actFinishResearch'),
+    desc: $t('wecom.actFinishResearchDesc'),
+    time: $t('wecom.actTimeToday')
   },
   {
     id: 3,
     icon: 'calendar',
     bg: 'rgba(250,140,22,0.12)',
     color: '#FAAD14',
-    title: '安排了产品评审会议',
-    desc: '邀请了开发团队和设计团队进...',
-    time: '今天 10:23'
+    title: $t('wecom.actArrangeReview'),
+    desc: $t('wecom.actArrangeReviewDesc'),
+    time: $t('wecom.actTimeToday')
   }
 ];
 
 /* ────────── 本月任务类别占比（静态数据） ────────── */
 const taskStats = [
-  { name: '营销任务', count: 40, color: '#1890FF' },
-  { name: '商机任务', count: 25, color: '#52C41A' },
-  { name: '贷后检查', count: 15, color: '#FAAD14' },
-  { name: '自建任务', count: 12, color: '#F5222D' },
-  { name: '其他', count: 8, color: '#87E8DE' }
+  { name: $t('wecom.taskMarketing'), count: 40, color: '#1890FF' },
+  { name: $t('wecom.taskOpportunity'), count: 25, color: '#52C41A' },
+  { name: $t('wecom.taskPostLoan'), count: 15, color: '#FAAD14' },
+  { name: $t('wecom.taskCustom'), count: 12, color: '#F5222D' },
+  { name: $t('wecom.taskOther'), count: 8, color: '#87E8DE' }
 ];
 const taskTotal = computed(() => taskStats.reduce((sum, item) => sum + item.count, 0));
 
@@ -193,10 +194,10 @@ const onlineLabel = computed(() => {
   if (!props.session || isGroup.value) return '';
   const online = resolvedOnlineStatus.value;
   const map: Record<string, string> = {
-    online: '在线',
-    busy: '忙碌',
-    away: '离开',
-    offline: '离线'
+    online: $t('wecom.statusOnline'),
+    busy: $t('wecom.statusBusy'),
+    away: $t('wecom.statusAway'),
+    offline: $t('wecom.statusOffline')
   };
   return map[String(online)] || String(online);
 });
@@ -221,7 +222,7 @@ async function copyText(text: string) {
 <template>
   <div v-if="visible && session && !collapsed" class="session-info-panel">
     <!-- 右上角关闭按钮（临时收起整个信息卡片） -->
-    <button type="button" class="panel-close-btn" title="关闭信息卡片" @click="closePanel">
+    <button type="button" class="panel-close-btn" :title="$t('wecom.closeInfoCard')" @click="closePanel">
       <CarbonIcon name="close" :size="14" />
     </button>
 
@@ -238,7 +239,7 @@ async function copyText(text: string) {
             v-if="!isGroup"
             class="hero-status is-clickable"
             :class="onlineClass"
-            title="查看实时状态与设备"
+            :title="$t('wecom.viewRealtimeStatus')"
             @click="devicesVisible = true"
           >
             <span class="status-dot" />
@@ -247,11 +248,11 @@ async function copyText(text: string) {
           <span
             v-else
             class="hero-status hero-group is-clickable"
-            title="查看实时状态与设备"
+            :title="$t('wecom.viewRealtimeStatus')"
             @click="devicesVisible = true"
           >
             <CarbonIcon name="user-multiple" :size="12" />
-            <span>群聊 · {{ memberCount }} 人</span>
+            <span>{{ $t('wecom.groupChatMembers', { n: memberCount }) }}</span>
           </span>
           <span class="hero-divider">|</span>
           <span>{{ titleText || '—' }}</span>
@@ -263,41 +264,53 @@ async function copyText(text: string) {
 
     <!-- 标签行（浅色底 + 彩色文字） -->
     <div class="panel-tags">
-      <span class="tag tag-blue">产品部</span>
-      <span class="tag tag-pink">设计师</span>
-      <span class="tag tag-orange">25岁</span>
+      <span class="tag tag-blue">{{ $t('wecom.tagProductDept') }}</span>
+      <span class="tag tag-pink">{{ $t('wecom.tagDesigner') }}</span>
+      <span class="tag tag-orange">{{ $t('wecom.tagAge') }}</span>
     </div>
 
     <!-- 信息概况 -->
     <div class="panel-section">
-      <div class="section-title">信息概况</div>
+      <div class="section-title">{{ $t('wecom.infoOverview') }}</div>
       <div class="section-grid">
         <div class="grid-row">
-          <span class="grid-label">部门</span>
+          <span class="grid-label">{{ $t('wecom.dept') }}</span>
           <span class="grid-value">{{ emptyOrDash(deptText) }}</span>
         </div>
         <div class="grid-row">
-          <span class="grid-label">岗位</span>
+          <span class="grid-label">{{ $t('wecom.position') }}</span>
           <span class="grid-value">{{ emptyOrDash(titleText) }}</span>
         </div>
         <div class="grid-row">
-          <span class="grid-label">上级直系领导</span>
+          <span class="grid-label">{{ $t('wecom.directLeader') }}</span>
           <span class="grid-value">—</span>
         </div>
         <div class="grid-row">
-          <span class="grid-label">电话</span>
+          <span class="grid-label">{{ $t('wecom.phone') }}</span>
           <span class="grid-value">
             {{ emptyOrDash(phoneText) }}
-            <button v-if="phoneText" type="button" class="copy-btn" title="复制电话" @click="copyText(phoneText)">
+            <button
+              v-if="phoneText"
+              type="button"
+              class="copy-btn"
+              :title="$t('wecom.copyPhone')"
+              @click="copyText(phoneText)"
+            >
               <CarbonIcon name="copy" :size="12" />
             </button>
           </span>
         </div>
         <div class="grid-row">
-          <span class="grid-label">邮箱</span>
+          <span class="grid-label">{{ $t('wecom.email') }}</span>
           <span class="grid-value">
             {{ emptyOrDash(emailText) }}
-            <button v-if="emailText" type="button" class="copy-btn" title="复制邮箱" @click="copyText(emailText)">
+            <button
+              v-if="emailText"
+              type="button"
+              class="copy-btn"
+              :title="$t('wecom.copyEmail')"
+              @click="copyText(emailText)"
+            >
               <CarbonIcon name="copy" :size="12" />
             </button>
           </span>
@@ -308,8 +321,8 @@ async function copyText(text: string) {
     <!-- 工作动态 -->
     <div class="panel-section">
       <div class="section-title section-title-flex">
-        <span>工作动态</span>
-        <span class="section-more">查看全部</span>
+        <span>{{ $t('wecom.workActivity') }}</span>
+        <span class="section-more">{{ $t('wecom.viewAll') }}</span>
       </div>
       <div class="activity-list">
         <div v-for="item in activities" :key="item.id" class="activity-item">
@@ -327,12 +340,12 @@ async function copyText(text: string) {
 
     <!-- 本月任务类别占比 -->
     <div class="panel-section">
-      <div class="section-title">本月任务类别占比</div>
+      <div class="section-title">{{ $t('wecom.taskCategoryRatio') }}</div>
       <div class="task-stats">
         <div class="donut-wrap">
           <div class="donut" />
           <div class="donut-center">
-            <div class="donut-total-label">任务总数</div>
+            <div class="donut-total-label">{{ $t('wecom.taskTotal') }}</div>
             <div class="donut-total-num">{{ taskTotal }}</div>
           </div>
         </div>
@@ -354,7 +367,7 @@ async function copyText(text: string) {
     <NModal
       v-model:show="devicesVisible"
       preset="card"
-      title="实时状态与设备"
+      :title="$t('wecom.realtimeStatus')"
       :style="{ width: '420px', maxWidth: '92vw' }"
     >
       <MyDevicesPanel />
