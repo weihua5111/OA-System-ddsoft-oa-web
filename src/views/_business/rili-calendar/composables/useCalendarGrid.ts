@@ -9,7 +9,8 @@
 
 import { computed, ref } from 'vue';
 import { solarToLunar } from '@/utils/lunar';
-import { DUTY_MARKS, SOLAR_HOLIDAYS, WEEK_LABELS_FULL } from '../constants';
+import { $t } from '@/locales';
+import { DUTY_MARKS, MONTH_KEYS, SOLAR_HOLIDAY_KEYS, WEEK_LABELS_FULL_KEYS } from '../constants';
 import type { CalendarCell, CalendarViewMode } from '../types';
 
 /**
@@ -57,9 +58,9 @@ function startOfWeek(date: Date): Date {
  */
 function resolveLunarText(date: Date): { text: string; isHoliday: boolean } {
   const iso = toIso(date);
-  const solarHoliday = SOLAR_HOLIDAYS[iso];
-  if (solarHoliday) {
-    return { text: solarHoliday, isHoliday: true };
+  const solarHolidayKey = SOLAR_HOLIDAY_KEYS[iso];
+  if (solarHolidayKey) {
+    return { text: $t(solarHolidayKey), isHoliday: true };
   }
 
   const info = solarToLunar(date);
@@ -171,8 +172,10 @@ export function useCalendarGrid() {
   const cells = computed(() => buildCells(viewMonth.value, today, selectedDate.value));
 
   /** 迷你日历表头：2026年 / 10月（参考页是两个字 span） */
-  const miniYearLabel = computed(() => `${viewMonth.value.getFullYear()}年`);
-  const miniMonthLabel = computed(() => `${viewMonth.value.getMonth() + 1}月`);
+  const miniYearLabel = computed(() => $t('calendar.miniYear', { year: viewMonth.value.getFullYear() }));
+  const miniMonthLabel = computed(() =>
+    $t('calendar.miniMonth', { month: $t(MONTH_KEYS[viewMonth.value.getMonth()]) })
+  );
 
   /**
    * 左侧「今天 (周三)」标题
@@ -182,9 +185,11 @@ export function useCalendarGrid() {
    */
   const selectedDateLabel = computed(() => {
     const date = selectedDate.value;
-    const weekday = WEEK_LABELS_FULL[date.getDay()];
+    const weekday = $t(WEEK_LABELS_FULL_KEYS[date.getDay()]);
     const isToday = toIso(date) === toIso(today);
-    const prefix = isToday ? '今天' : `${date.getMonth() + 1}月${date.getDate()}日`;
+    const prefix = isToday
+      ? $t('calendar.today')
+      : $t('calendar.monthDay', { month: $t(MONTH_KEYS[date.getMonth()]), day: date.getDate() });
     return `${prefix} (${weekday})`;
   });
 
@@ -203,17 +208,25 @@ export function useCalendarGrid() {
   const titleLabel = computed(() => {
     if (viewMode.value === 'day') {
       const date = selectedDate.value;
-      return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${WEEK_LABELS_FULL[date.getDay()]}`;
+      return $t('calendar.dateFull', {
+        year: date.getFullYear(),
+        month: $t(MONTH_KEYS[date.getMonth()]),
+        day: date.getDate(),
+        weekday: $t(WEEK_LABELS_FULL_KEYS[date.getDay()])
+      });
     }
     if (viewMode.value === 'week') {
       const week = buildWeekCells(selectedDate.value, today);
       const start = week[0].date;
       const end = week[6].date;
-      const startText = `${start.getMonth() + 1}月${start.getDate()}日`;
-      const endText = `${end.getMonth() + 1}月${end.getDate()}日`;
+      const startText = $t('calendar.monthDay', { month: $t(MONTH_KEYS[start.getMonth()]), day: start.getDate() });
+      const endText = $t('calendar.monthDay', { month: $t(MONTH_KEYS[end.getMonth()]), day: end.getDate() });
       return `${startText} - ${endText}`;
     }
-    return `${viewMonth.value.getFullYear()}年${viewMonth.value.getMonth() + 1}月`;
+    return $t('calendar.calNavLabel', {
+      year: viewMonth.value.getFullYear(),
+      month: $t(MONTH_KEYS[viewMonth.value.getMonth()])
+    });
   });
 
   /** 时间轴视图的日期列：日视图 1 列、周视图 7 列（同一套网格组件复用） */

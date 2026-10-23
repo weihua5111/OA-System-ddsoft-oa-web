@@ -44,7 +44,8 @@ export interface CalendarCell {
 /** 日历订阅项（「日历管理」列表） */
 export interface CalendarSubscription {
   id: string;
-  name: string;
+  /** 订阅名对应的 i18n 键（渲染时按当前语言取值） */
+  nameKey: string;
   /** 复选框 / 色块颜色 */
   color: string;
   /** 是否勾选 */
@@ -58,8 +59,8 @@ export type CreateTargetKey = 'okr' | 'task' | 'project' | 'flow';
 export interface CreateMenuItem {
   /** 语义分类 */
   key: CreateTargetKey;
-  /** 菜单文案 */
-  label: string;
+  /** 菜单文案对应的 i18n 键（渲染时按当前语言取值） */
+  labelKey: string;
   /** Iconify 图标名（须存在于离线图标包 src/assets/iconify/local-icon-bundle.json） */
   icon: string;
   /** 点击后跳转的 OA 路由 */

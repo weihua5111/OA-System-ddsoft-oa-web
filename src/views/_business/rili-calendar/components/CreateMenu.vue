@@ -7,6 +7,7 @@
  * 约束：视觉沿用参考页的浮层语言（白底 + 0 4px 30px rgba(0,20,92,.16) 投影 + 4px 圆角）
  */
 import SvgIcon from '@/components/custom/svg-icon.vue';
+import { $t } from '@/locales';
 import { CREATE_MENU_ITEMS } from '../constants';
 import type { CreateMenuItem } from '../types';
 
@@ -36,7 +37,7 @@ defineOptions({ name: 'RiliCalendarCreateMenu' });
       <span class="create-menu-item-icon">
         <SvgIcon :icon="item.icon" />
       </span>
-      <span class="create-menu-item-label">{{ item.label }}</span>
+      <span class="create-menu-item-label">{{ $t(item.labelKey) }}</span>
     </button>
   </div>
 </template>

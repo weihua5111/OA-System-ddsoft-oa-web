@@ -5564,7 +5564,31 @@ const local: App.I18n.Schema = {
     weekFullFri: '周五',
     weekFullSat: '周六',
     dutyRest: '休',
-    dutyWork: '班'
+    dutyWork: '班',
+    monthJan: '1月',
+    monthFeb: '2月',
+    monthMar: '3月',
+    monthApr: '4月',
+    monthMay: '5月',
+    monthJun: '6月',
+    monthJul: '7月',
+    monthAug: '8月',
+    monthSep: '9月',
+    monthOct: '10月',
+    monthNov: '11月',
+    monthDec: '12月',
+    calNavLabel: '{year}年{month}',
+    dateFull: '{year}年{month}{day}日 {weekday}',
+    monthDay: '{month}{day}日',
+    miniYear: '{year}年',
+    miniMonth: '{month}',
+    holidayNationalDay: '国庆节',
+    subCollaboration: '协作日历',
+    subOaSystem: '智能办公管理系统',
+    createOkr: '新建OKR目标',
+    createTask: '新建任务',
+    createProject: '新建项目',
+    createFlow: '新建流程'
   }
 };
 

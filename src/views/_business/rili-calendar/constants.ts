@@ -8,19 +8,52 @@
 
 import type { CalendarSubscription, CreateMenuItem } from './types';
 
-/** 迷你日历表头：一 二 三 四 五 六 */
-export const WEEK_LABELS_SHORT = ['日', '一', '二', '三', '四', '五', '六'] as const;
+/** 迷你日历表头：一 二 三 四 五 六（改用 i18n 键，组件侧按当前语言取） */
+export const WEEK_LABELS_SHORT_KEYS = [
+  'calendar.weekSun',
+  'calendar.weekMon',
+  'calendar.weekTue',
+  'calendar.weekWed',
+  'calendar.weekThu',
+  'calendar.weekFri',
+  'calendar.weekSat'
+] as const;
 
 /** 月视图表头：周日 周一 …（同时用于「今天 (周三)」标题的星期后缀） */
-export const WEEK_LABELS_FULL = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
+export const WEEK_LABELS_FULL_KEYS = [
+  'calendar.weekFullSun',
+  'calendar.weekFullMon',
+  'calendar.weekFullTue',
+  'calendar.weekFullWed',
+  'calendar.weekFullThu',
+  'calendar.weekFullFri',
+  'calendar.weekFullSat'
+] as const;
+
+/** 月份名（英文用 January…December，中文用 1月…12月） */
+export const MONTH_KEYS = [
+  'calendar.monthJan',
+  'calendar.monthFeb',
+  'calendar.monthMar',
+  'calendar.monthApr',
+  'calendar.monthMay',
+  'calendar.monthJun',
+  'calendar.monthJul',
+  'calendar.monthAug',
+  'calendar.monthSep',
+  'calendar.monthOct',
+  'calendar.monthNov',
+  'calendar.monthDec'
+] as const;
 
 /**
  * 公历节日名（显示为绿色）
  *
  * 只收录参考页快照里实际出现过的条目，其余日期留空——静态页不臆造未验证的节假日数据。
+ * 值为 i18n 键，取值时按当前语言解析。
  */
-export const SOLAR_HOLIDAYS: Record<string, string> = {
-  '2026-10-01': '国庆节'
+export const SOLAR_HOLIDAY_KEYS: Record<string, string> = {
+  '2026-10-01': 'calendar.holidayNationalDay'
 };
 
 /**
@@ -43,9 +76,9 @@ export const DUTY_MARKS: Record<string, '休' | '班'> = {
 
 /** 「日历管理」列表项（参考页快照里的三个日历） */
 export const CALENDAR_SUBSCRIPTIONS: CalendarSubscription[] = [
-  { id: 'personal', name: '1545', color: 'rgb(0, 185, 150)', enabled: true },
-  { id: 'collaboration', name: '协作日历', color: 'rgb(255, 120, 43)', enabled: true },
-  { id: 'oa-system', name: '智能办公管理系统', color: 'rgb(14, 98, 255)', enabled: true }
+  { id: 'personal', nameKey: 'calendar.personalCalendar', color: 'rgb(0, 185, 150)', enabled: true },
+  { id: 'collaboration', nameKey: 'calendar.subCollaboration', color: 'rgb(255, 120, 43)', enabled: true },
+  { id: 'oa-system', nameKey: 'calendar.subOaSystem', color: 'rgb(14, 98, 255)', enabled: true }
 ];
 
 /**
@@ -55,8 +88,8 @@ export const CALENDAR_SUBSCRIPTIONS: CalendarSubscription[] = [
  * 否则运行时会退化为网络请求，首屏图标迟到。
  */
 export const CREATE_MENU_ITEMS: CreateMenuItem[] = [
-  { key: 'okr', label: '新建OKR目标', icon: 'carbon:trophy', path: '/okr/objective' },
-  { key: 'task', label: '新建任务', icon: 'carbon:task', path: '/collab-task/lifecycle/create' },
-  { key: 'project', label: '新建项目', icon: 'carbon:folder', path: '/project' },
-  { key: 'flow', label: '新建流程', icon: 'ion:git-branch-outline', path: '/workflow/start' }
+  { key: 'okr', labelKey: 'calendar.createOkr', icon: 'carbon:trophy', path: '/okr/objective' },
+  { key: 'task', labelKey: 'calendar.createTask', icon: 'carbon:task', path: '/collab-task/lifecycle/create' },
+  { key: 'project', labelKey: 'calendar.createProject', icon: 'carbon:folder', path: '/project' },
+  { key: 'flow', labelKey: 'calendar.createFlow', icon: 'ion:git-branch-outline', path: '/workflow/start' }
 ];

@@ -4409,7 +4409,31 @@ const local: App.I18n.Schema = {
     weekFullFri: 'Friday',
     weekFullSat: 'Saturday',
     dutyRest: 'Rest',
-    dutyWork: 'Work'
+    dutyWork: 'Work',
+    monthJan: 'January',
+    monthFeb: 'February',
+    monthMar: 'March',
+    monthApr: 'April',
+    monthMay: 'May',
+    monthJun: 'June',
+    monthJul: 'July',
+    monthAug: 'August',
+    monthSep: 'September',
+    monthOct: 'October',
+    monthNov: 'November',
+    monthDec: 'December',
+    calNavLabel: '{month} {year}',
+    dateFull: '{month} {day}, {year} {weekday}',
+    monthDay: '{month} {day}',
+    miniYear: '{year}',
+    miniMonth: '{month}',
+    holidayNationalDay: 'National Day',
+    subCollaboration: 'Collaboration Calendar',
+    subOaSystem: 'Smart Office Management System',
+    createOkr: 'New OKR Goal',
+    createTask: 'New Task',
+    createProject: 'New Project',
+    createFlow: 'New Process'
   }
 };
 

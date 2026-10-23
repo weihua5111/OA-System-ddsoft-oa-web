@@ -65,7 +65,7 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
               </div>
               <div class="text">
                 <div class="calendar-message-share-msg">
-                  <div class="calendar-message-share-dtl">{{ item.name }}</div>
+                  <div class="calendar-message-share-dtl">{{ $t(item.nameKey) }}</div>
                 </div>
               </div>
               <div class="suffix-hover">
@@ -74,7 +74,7 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
                 </div>
               </div>
             </div>
-            <div class="calendar-message-width">{{ item.name }}</div>
+            <div class="calendar-message-width">{{ $t(item.nameKey) }}</div>
           </div>
         </div>
       </div>
