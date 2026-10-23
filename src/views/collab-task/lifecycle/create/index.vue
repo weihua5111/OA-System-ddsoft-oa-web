@@ -5,6 +5,7 @@
  * 新建统一走表格右上角「新建任务」+ 常用搜索，表单改用弹框（TaskFormDrawer 内部已切 NModal）。
  */
 import { computed, h, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { NButton, NCard, NDataTable, NInput } from 'naive-ui';
 import { fetchTaskPage } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
@@ -16,6 +17,7 @@ import TaskDetailDrawer from '@/views/collab-task/components/TaskDetailDrawer.vu
 defineOptions({ name: 'CollabTaskLifecycleCreate' });
 
 const store = useCollabTaskStore();
+const router = useRouter();
 
 const showForm = ref(false);
 /** 常用搜索关键字（标题/编号），联动 fetchTaskPage 的 keyword */
@@ -29,8 +31,20 @@ function openCreate() {
   showForm.value = true;
 }
 
+/**
+ * 拉取列表：失败时保留上一次的行，不用空数组覆盖。
+ * 为什么：`fetchTaskPage` 出错会返回空列表，若直接赋值，新建后赶上一次瞬时失败
+ * 就会把明明已落库的新行“抹掉”，呈现为「列表没有任何数据」；错误提示已由全局
+ * 拦截器弹出，这里只需保住已有数据。
+ *
+ * 20261023-chenweihua
+ */
 async function load() {
-  tasks.value = (await fetchTaskPage({ keyword: keyword.value || undefined, pageSize: 10 })).data.list;
+  try {
+    tasks.value = (await fetchTaskPage({ keyword: keyword.value || undefined, pageSize: 10 })).data.list;
+  } catch {
+    // 保留原列表，失败原因由全局错误提示呈现
+  }
 }
 load();
 
@@ -68,6 +82,9 @@ const open = (r: Task) => {
             @keyup.enter="load"
             @clear="load"
           />
+          <NButton secondary type="primary" @click="router.push({ name: 'collab-task_lifecycle_create_board' })">
+            看板面板
+          </NButton>
           <NButton type="primary" @click="openCreate">新建任务</NButton>
         </div>
       </template>

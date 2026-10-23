@@ -609,7 +609,18 @@ export const generatedRoutes: GeneratedRoute[] = [
             meta: {
               title: 'collab-task_lifecycle_create',
               i18nKey: 'route.collab-task_lifecycle_create'
-            }
+            },
+            children: [
+              {
+                name: 'collab-task_lifecycle_create_board',
+                path: '/collab-task/lifecycle/create/board',
+                component: 'view.collab-task_lifecycle_create_board',
+                meta: {
+                  title: 'collab-task_lifecycle_create_board',
+                  i18nKey: 'route.collab-task_lifecycle_create_board'
+                }
+              }
+            ]
           },
           {
             name: 'collab-task_lifecycle_status',

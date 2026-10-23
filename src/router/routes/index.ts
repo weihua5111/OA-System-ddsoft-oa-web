@@ -1268,6 +1268,13 @@ const customRoutes: ManualRoute[] = [
             component: 'view.collab-task_lifecycle_create',
             meta: { title: '任务新建' }
           },
+          // 20261023-chenweihua: 可交互看板任务面板（5 列拖拽 + 筛选），单独路由
+          {
+            name: 'collab-task_lifecycle_create_board',
+            path: '/collab-task/lifecycle/create/board',
+            component: 'view.collab-task_lifecycle_create_board',
+            meta: { title: '看板任务面板' }
+          },
           {
             name: 'collab-task_lifecycle_structure',
             path: '/collab-task/lifecycle/structure',
