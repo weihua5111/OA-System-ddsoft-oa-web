@@ -10,7 +10,7 @@
  *   ownerId→assigneeId、MyBatis-Plus 分页 records/total→ 前端 list/total、人名 ID→展示名等）。
  * - 如需临时强制走 Mock，将 USE_MOCK 置为 true 即可全局禁用真实请求。
  */
-import { request } from '@/service/request';
+import { request as flatRequest } from '@/service/request';
 import { getAuthorization } from '@/service/request/shared';
 import * as mock from '@/views/collab-task/mock/store';
 import type {
@@ -42,6 +42,28 @@ import type {
 
 /** 是否强制使用 Mock 数据（阶段二默认 false；排障时可临时置 true） */
 const USE_MOCK = false;
+
+/**
+ * 解包后的请求函数，调用签名与 `@/service/request` 的 request 完全一致。
+ *
+ * 为什么：本项目的 request 由 createFlatRequest 创建，它把成功与失败都 resolve 成
+ * `{ data, error, response }` 包装对象（仅后端业务 code 非 0/200 才 re-throw）。
+ * 本文件原先直接把该包装当业务数据使用（`mapTask(page)` / `mapTask(list)` / `String(id)`），
+ * 由此产生两个必现故障：
+ * 1) 后端已正常返回，前端拿到的却是包装对象，字段全部 undefined —— 任务列表恒空、
+ *    新建/更新后回显的是一串垃圾数据，姓名退化为「用户N」；
+ * 2) HTTP 401/403/400 与网络异常同样是 resolved 结果，`realCall` 的 catch 永不触发，
+ *    于是「后端报错、前端仍提示成功」，Mock 兜底也形同虚设（增删改查无法验证真实落库）。
+ * 故在此一次性解包：error 非空即抛出（让 realCall 按原设计回退 Mock 并暴露失败），
+ * 成功时只返回内层 data，使后续 `.then(vo => mapTask(vo))` 拿到真实 VO/IPage/ID。
+ *
+ * 20261023-chenweihua
+ */
+async function request<T = unknown>(config: Parameters<typeof flatRequest>[0]): Promise<T> {
+  const res = await flatRequest(config);
+  if (res.error) throw res.error;
+  return res.data as T;
+}
 
 /* ================= 适配层：后端 VO → 前端模型 ================= */
 

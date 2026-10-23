@@ -8,17 +8,17 @@ import { ref, watch } from 'vue';
 import {
   NButton,
   NCheckbox,
+  NDatePicker,
   NDescriptions,
   NDescriptionsItem,
   NDivider,
-  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
   NForm,
   NFormItem,
-  NGrid,
   NGi,
+  NGrid,
   NInput,
   NInputNumber,
   NModal,
@@ -234,8 +234,10 @@ async function submitAccept() {
             <NGrid :cols="3" :x-gap="16" responsive="screen">
               <NGi>
                 <NFormItem label="实际开始" label-placement="top">
+                  <!-- 20261023-chenweihua：`value` 只回传毫秒时间戳，value-format 仅作用于 formatted-value，
+                       绑错会被后端 Jackson3 拒绝（raw timestamp not allowed） -->
                   <NDatePicker
-                    v-model:value="actualForm.actualStart"
+                    v-model:formatted-value="actualForm.actualStart"
                     value-format="yyyy-MM-dd"
                     type="date"
                     clearable
@@ -246,7 +248,7 @@ async function submitAccept() {
               <NGi>
                 <NFormItem label="实际结束" label-placement="top">
                   <NDatePicker
-                    v-model:value="actualForm.actualEnd"
+                    v-model:formatted-value="actualForm.actualEnd"
                     value-format="yyyy-MM-dd"
                     type="date"
                     clearable

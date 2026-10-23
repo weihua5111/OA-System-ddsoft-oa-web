@@ -16,8 +16,8 @@ import {
   NDatePicker,
   NForm,
   NFormItem,
-  NGrid,
   NGi,
+  NGrid,
   NInput,
   NInputNumber,
   NModal,
@@ -37,13 +37,13 @@ import {
 } from '@/service/api/collab-task';
 import { fetchObjectives } from '@/service/api/okr';
 import { fetchProjectList } from '@/service/api/project';
+import { useAuthStore } from '@/store/modules/auth';
 import type { Priority, Task, TaskAttachment, TaskInput, TaskStatus } from '@/types/api/collab-task';
 import { PRIORITY_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import { useAuthStore } from '@/store/modules/auth';
 
-const props = defineProps<{ show: boolean; task?: Task | null; template?: Partial<TaskInput> | null }>();
+const props = defineProps<{ show: boolean; task?: Task | null }>();
 const emit = defineEmits<{ (e: 'update:show', v: boolean): void; (e: 'saved', task: Task): void }>();
 
 const message = useMessage();
@@ -102,9 +102,11 @@ const ccNames = computed(() => (form.value.ccIds || []).map(id => nameMap.value.
 const needReason = computed(() => {
   if (!props.task) return false;
   const t = props.task;
-  return [form.value.planEnd !== t.planEnd, form.value.assigneeId !== t.assigneeId, form.value.priority !== t.priority].some(
-    Boolean
-  );
+  return [
+    form.value.planEnd !== t.planEnd,
+    form.value.assigneeId !== t.assigneeId,
+    form.value.priority !== t.priority
+  ].some(Boolean);
 });
 
 /** 把已存 id 列表转为选择器可回填的 UserItem */
@@ -168,10 +170,7 @@ async function loadParentOptions() {
   parentOptions.value = (res.data?.list || [])
     .filter(t => {
       if (t.id === props.task?.id) return false;
-      const visible =
-        t.assigneeId === me ||
-        (t.participantIds || []).includes(me) ||
-        (t.ccIds || []).includes(me);
+      const visible = t.assigneeId === me || (t.participantIds || []).includes(me) || (t.ccIds || []).includes(me);
       return visible;
     })
     .map(t => ({ label: `${t.code} ${t.title}`, value: t.id }));
@@ -216,8 +215,7 @@ watch(
         ccIds: [],
         goalIds: [],
         projectIds: [],
-        assigneeId: me || undefined,
-        ...props.template
+        assigneeId: me || undefined
       };
     }
     await Promise.all([loadParentOptions(), loadGoalOptions(), loadProjectOptions()]);
@@ -346,12 +344,24 @@ async function save() {
         </NGi>
         <NGi>
           <NFormItem label="计划开始">
-            <NDatePicker v-model:value="form.planStart" value-format="yyyy-MM-dd" type="date" style="width: 100%" />
+            <!-- 20261023-chenweihua：必须绑 formatted-value，`value` 只回传毫秒时间戳，
+                 value-format 仅作用于 formatted-value；时间戳会被后端 Jackson3 拒绝（raw timestamp not allowed） -->
+            <NDatePicker
+              v-model:formatted-value="form.planStart"
+              value-format="yyyy-MM-dd"
+              type="date"
+              style="width: 100%"
+            />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="计划截止">
-            <NDatePicker v-model:value="form.planEnd" value-format="yyyy-MM-dd" type="date" style="width: 100%" />
+            <NDatePicker
+              v-model:formatted-value="form.planEnd"
+              value-format="yyyy-MM-dd"
+              type="date"
+              style="width: 100%"
+            />
           </NFormItem>
         </NGi>
 
