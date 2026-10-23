@@ -43,7 +43,12 @@ import { PRIORITY_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
-const props = defineProps<{ show: boolean; task?: Task | null }>();
+/**
+ * presetParentId：从「子任务面板」新建分解任务时预填父任务。
+ * 20261023-chenweihua：检查事项强制关联直接子任务，任务分解入口必须在详情内可达，
+ * 故复用本表单并预置 parentId，避免另写一套精简版新建逻辑造成字段缺失。
+ */
+const props = defineProps<{ show: boolean; task?: Task | null; presetParentId?: string }>();
 const emit = defineEmits<{ (e: 'update:show', v: boolean): void; (e: 'saved', task: Task): void }>();
 
 const message = useMessage();
@@ -215,7 +220,9 @@ watch(
         ccIds: [],
         goalIds: [],
         projectIds: [],
-        assigneeId: me || undefined
+        assigneeId: me || undefined,
+        // 分解子任务时预置父任务，用户仍可在【父任务】下拉里改
+        parentId: props.presetParentId || undefined
       };
     }
     await Promise.all([loadParentOptions(), loadGoalOptions(), loadProjectOptions()]);

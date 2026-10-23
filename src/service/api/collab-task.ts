@@ -16,14 +16,22 @@ import * as mock from '@/views/collab-task/mock/store';
 import type {
   Acceptance,
   ApiResult,
+  CheckCycle,
   CheckItem,
+  CheckItemInput,
+  CheckRecord,
+  CheckRecordInput,
+  ClosingReportInput,
   CostItem,
   Dependency,
   GanttNode,
+  MemberReportStat,
   NotifyItem,
   PageResult,
   Priority,
   ProgressLog,
+  ReportInput,
+  ReportType,
   RiskEvent,
   ShareLink,
   Task,
@@ -124,14 +132,36 @@ function mockResolve<T>(data: T, message = 'success'): Promise<ApiResult<T>> {
   return Promise.resolve({ code: 0, message, data });
 }
 
-/** 真实请求兜底：失败（未实现/网络/鉴权）时回退 Mock，保证页面可用 */
+/** 真实请求兜底：失败（未实现/网络/鉴权）时回退 Mock，保证页面可用（仅用于读接口） */
 async function realCall<T>(promise: Promise<T>, mockFn: () => Promise<ApiResult<T>>): Promise<ApiResult<T>> {
+  // 20261023-chenweihua 为什么先等姓名缓存：读接口的返回几乎都要把后端 userId 反查成姓名
+  // （mapTask / mapReport / mapCheckRecord / 汇报统计…），而这份缓存原先只在详情面板挂载时按需拉取，
+  // 列表首屏必然早于它完成，于是看板卡片上出现「用户1」。放在这个唯一出口处统一预热：
+  // 入参 promise 已由调用方创建、请求已并发发出，故不会额外增加一帧等待；缓存命中时这里等同于
+  // 已完成的 Promise，全站只会真正发出一次 /admin/userselector/list。fetchUsers 自身不走 realCall，
+  // 不存在递归；其内部已 try/catch，绝不会 reject，因此预热失败也不会影响本请求的兜底判断。
+  await ensureUserNames();
   try {
     const data = await promise;
     return ok(data);
   } catch {
     return mockFn();
   }
+}
+
+/**
+ * 严格请求：失败直接上抛，绝不回退 Mock —— 所有写接口（新建/更新/删除/状态/进度/转派）必须走这里。
+ *
+ * 为什么：`realCall` 的兜底对读接口只是「少点数据」，对写接口却是「说谎」：
+ * 后端 400/401/403/500 时它返回 Mock 里的一条假任务，调用方照常提示「任务已创建」，
+ * 而库里根本没有这条记录；紧接着列表按真实后端刷新，用户就看到「新建完列表反而没数据」
+ * 这种无法自查的假象。去掉兜底后失败会原样上抛，由全局拦截器 `showErrorMsg` 报出
+ * 具体原因（HTTP 码 + 接口 + 后端 msg），调用方的成功提示也就不会被误触发。
+ *
+ * 20261023-chenweihua
+ */
+async function strictCall<T>(promise: Promise<T>, message?: string): Promise<ApiResult<T>> {
+  return ok(await promise, message);
 }
 
 /**
@@ -152,7 +182,11 @@ function mapTask(vo: any, nameOf?: (id?: string) => string): Task {
     category: vo?.category,
     priority: (vo?.priority as Priority) || 2,
     status: STATUS_INT[vo?.status] || 'TODO',
-    level: vo?.level ?? 0,
+    // 20261023-chenweihua 为什么这么换算：前端契约里 level 是 0 基（0=一级任务，见 types/api/collab-task.ts），
+    // 而数据库 collab_task.level 存的是 1 基（顶级=1、子任务=2）；同时后端 JSON 把该字段下发为字符串，
+    // 直接透传会让展示层 `(task.level ?? 0) + 1` 变成字符串拼接（"1" + 1 = "11"），界面显示「第 11 级」。
+    // 故在此处一次性归一：先转数字、再减 1 转回 0 基，非法值退化为顶级（0），保证展示层无需感知差异。
+    level: Math.max(0, (Number(vo?.level) || 1) - 1),
     parentId: vo?.parentId != null ? String(vo.parentId) : undefined,
     rootId: vo?.rootId != null ? String(vo.rootId) : undefined,
     assigneeId: ownerId,
@@ -219,27 +253,52 @@ function toQuery(query: TaskQuery = {}): Record<string, unknown> {
 /* ================= 用户 ================= */
 
 /**
- * 用户列表（真实后端：/system/user/list）
+ * 用户列表（真实后端：/admin/userselector/list）
  * 同时作为任务姓名映射的缓存来源。
+ *
+ * 20261023-chenweihua 为什么换接口：原先调管理端 GET /system/user/list，
+ * 该接口带 `@SaCheckPermission("system:user:list")`，普通成员（非超管）必然 403，
+ * 于是任务参与人/抄送人/汇报人姓名全部退化为「用户N」——站内其它需要按 userId
+ * 反查姓名的地方（store/modules/systemDesign 的 IM 通讯录）早在 20260910 就因同一
+ * 问题改用了仅登录即可的用户选择器接口，本文件此前漏改。选择器接口与选人组件
+ * UserSelector 同源，id 口径（userId）与姓名口径（nickName 优先、登录名兜底）天然一致。
+ *
+ * 为什么用 list 而不是 tree：tree 按部门分组，`deptId` 为空的用户不会挂在任何节点上，
+ * 姓名映射会漏人；list 只按 status=0 过滤且不分部门，配合大 pageSize 一次取全。
+ * 后端返回 R<{total, data: [{id, userId, username, nickname, name, avatar, deptId, deptName}]}>，
+ * 经 request 解包（transform 命中 total 分支）后即为 {total, data} 本体。
+ *
+ * 为什么空列表不写缓存、也不再用 Mock 灌缓存：Mock 用户 id 是 u1..u8，与真实 userId
+ * 永不相等，写入缓存既不能正确显示姓名，又会让 ensureUserNames 因「缓存非空」短路返回、
+ * 失去下次重试机会（一次瞬时失败即永久污染整页会话）。保持缓存为空，交给 userNameOf
+ * 统一回退「用户N」，下次进入面板仍会重新拉取。
  */
 let userNameCache: Map<string, string> = new Map();
 
 export async function fetchUsers(): Promise<ApiResult<UserInfo[]>> {
+  let users: UserInfo[] = [];
   try {
-    const list = await request<App.Service.Response<UserInfo[]>>({ url: '/system/user/list', method: 'get' });
-    const users = (list?.rows ?? list ?? []).map((u: any) => ({
+    const res = await request<{ total: number; data: any[] }>({
+      url: '/admin/userselector/list',
+      method: 'get',
+      // 后端为内存分页，默认 pageSize=20 会截断全员映射，故一次取满
+      params: { pageNum: 1, pageSize: 1000 }
+    });
+    users = (res?.data || []).map(u => ({
       id: String(u.userId ?? u.id ?? ''),
-      name: u.nickName || u.userName || '',
+      name: u.name || u.nickname || u.username || '',
       avatar: u.avatar,
       deptName: u.deptName,
-      role: 'MEMBER'
+      role: 'MEMBER' as const
     }));
+  } catch {
+    users = [];
+  }
+  if (users.length) {
     userNameCache = new Map(users.filter(u => u.id).map(u => [u.id, u.name]));
     return ok(users);
-  } catch {
-    userNameCache = new Map((mock.mockUsers || []).map(u => [u.id, u.name]));
-    return mockResolve(mock.mockUsers || []);
   }
+  return mockResolve(mock.mockUsers || []);
 }
 
 /* ================= 任务基础（真实后端：/oa/task/page、/oa/task/detail 等） ================= */
@@ -251,11 +310,13 @@ export function fetchTaskPage(params: TaskQuery = {}): Promise<ApiResult<PageRes
     return mockResolve({ list, total, page: params.page || 1, pageSize: params.pageSize || 50 });
   }
   return realCall(
-    request<{ records: any[]; total: number; current: number; size: number }>({
-      url: '/oa/task/page',
-      method: 'get',
-      params: toQuery(params)
-    }).then(page => ({
+    taskReq(
+      request<{ records: any[]; total: number; current: number; size: number }>({
+        url: '/oa/task/page',
+        method: 'get',
+        params: toQuery(params)
+      })
+    ).then(page => ({
       list: (page?.records || []).map(vo => mapTask(vo, id => userNameCache.get(id || '') || mockName(id))),
       total: page?.total ?? 0,
       page: page?.current ?? params.page ?? 1,
@@ -273,6 +334,71 @@ function mockName(id?: string): string {
   return id ? `用户${id}` : '未分配';
 }
 
+/**
+ * 确保 userId→姓名 映射已就绪（详情/汇报/检查事项等展示位共用一份缓存）。
+ *
+ * 为什么导出：`userNameCache` 原本只在 `mapTask` 内部使用，组件要显示参与人、
+ * 抄送人、汇报人姓名只能各自再拉一次 `/system/user/list` 全量用户；统一由此取用，
+ * 已加载则直接命中缓存，不产生重复请求。
+ *
+ * 20261023-chenweihua
+ */
+/**
+ * 在途预热请求：同一时刻多个读接口都要先拿姓名缓存（列表/详情/看板/甘特/各页签…），
+ * 若各自独立触发 fetchUsers，会重复打出 N 次全量 1000 条的 /admin/userselector/list。
+ * 这里让后来者复用同一个 Promise：既只发一次请求，又保证所有 await 方都在「缓存写入之后」
+ * 才继续（返回的是同一个在途 Promise，而非缓存判空后的空转），从而彻底消除首屏竞态。
+ * 请求失败时清空在途标记，下次调用可重试（fetchUsers 内部已 try/catch，不会 reject）。
+ */
+let userNamesInflight: Promise<void> | null = null;
+
+export async function ensureUserNames(): Promise<void> {
+  if (userNameCache.size) return;
+  if (!userNamesInflight) {
+    userNamesInflight = (async () => {
+      try {
+        await fetchUsers();
+      } finally {
+        userNamesInflight = null;
+      }
+    })();
+  }
+  await userNamesInflight;
+}
+
+/** userId → 姓名（未命中缓存回退「用户N」，空值返回空串） */
+export function userNameOf(id?: string | number | null): string {
+  if (id == null || id === '') return '';
+  return userNameCache.get(String(id)) || mockName(String(id));
+}
+
+/**
+ * 后端 *_name 字段的显示口径统一。
+ *
+ * 20261023-chenweihua 为什么需要：后端把登录名（LoginHelper.getUsername()，如 admin）直接写进
+ * collab_task_report.submitter_name / reviewer_name、collab_task_check_record.check_by_name，
+ * 而任务基础信息用的是选人接口的昵称（疯狂的狮子Li）。同一个人会在「基础信息」和「汇报/检查事项」
+ * 两个页签显示成两个名字。这里优先用共享缓存的昵称，缓存未命中（用户不在选择器列表等）才退回
+ * 后端已存的名字，两者都取不到时才是「用户N」占位——既消除口径分裂，也不会因为缓存缺失而显示空白。
+ */
+export function displayName(id?: string | number | null, storedName?: string): string {
+  if (id == null || id === '') return storedName || '';
+  return userNameCache.get(String(id)) || storedName || mockName(String(id));
+}
+
+/**
+ * 任务类请求：在响应被映射成前端模型之前，先保证 userId→姓名 缓存就绪。
+ *
+ * 20261023-chenweihua 为什么需要：`mapTask` 是「映射时」按 ownerId 反查姓名的，而这份缓存原先
+ * 只在详情面板挂载时按需加载，列表/看板/甘特首屏一定早于它完成，于是卡片一律退化成「用户1」。
+ * 这里把缓存预热挂在请求 Promise 之前：入参请求已经发出，两者并发进行，因此不增加任何额外等待；
+ * 缓存命中时 `ensureUserNames` 直接返回，全站只会真正发一次 /admin/userselector/list。
+ */
+async function taskReq<T>(p: Promise<T>): Promise<T> {
+  await ensureUserNames();
+  return p;
+}
+
 /** 任务详情 */
 export function fetchTaskDetail(id: string): Promise<ApiResult<Task>> {
   if (USE_MOCK) {
@@ -280,7 +406,7 @@ export function fetchTaskDetail(id: string): Promise<ApiResult<Task>> {
     return task ? mockResolve(task) : Promise.reject(new Error(`任务不存在: ${id}`));
   }
   return realCall(
-    request<any>({ url: `/oa/task/detail/${id}`, method: 'get' }).then(vo =>
+    taskReq(request<any>({ url: `/oa/task/detail/${id}`, method: 'get' })).then(vo =>
       mapTask(vo, v => userNameCache.get(v || '') || mockName(v))
     ),
     () => {
@@ -316,9 +442,9 @@ export function createTask(input: TaskInput): Promise<ApiResult<Task>> {
     weight: input.weight
   };
   if (USE_MOCK) return mockResolve(mock.createTask(input), '创建成功');
-  return realCall(
+  return strictCall(
     request<number>({ url: '/oa/task/create', method: 'post', data: dto }).then(id => mapTask({ ...dto, id })),
-    () => mockResolve(mock.createTask(input), '创建成功')
+    '创建成功'
   );
 }
 
@@ -352,24 +478,18 @@ export function updateTask(id: string, patch: TaskInput, reason?: string): Promi
     const task = mock.updateTask(id, patch, reason);
     return task ? mockResolve(task, '更新成功') : Promise.reject(new Error('任务不存在'));
   }
-  return realCall(
+  return strictCall(
     request<void>({ url: '/oa/task/update', method: 'put', data: dto }).then(
       () => ({ ...mapTask({ id: Number(id), ...dto }), id }) as Task
     ),
-    () => {
-      const task = mock.updateTask(id, patch, reason);
-      return task ? mockResolve(task, '更新成功') : Promise.reject(new Error('任务不存在'));
-    }
+    '更新成功'
   );
 }
 
 /** 删除（软删进回收站） */
 export function deleteTask(id: string): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.deleteTask(id), '已删除');
-  return realCall(
-    request<void>({ url: `/oa/task/delete/${id}`, method: 'delete' }).then(() => true),
-    () => mockResolve(mock.deleteTask(id), '已删除')
-  );
+  return strictCall(request<void>({ url: `/oa/task/delete/${id}`, method: 'delete' }).then(() => true), '已删除');
 }
 
 /* ================= 状态 / 进度 / 分配 ================= */
@@ -377,46 +497,50 @@ export function deleteTask(id: string): Promise<ApiResult<boolean>> {
 /** 状态流转 */
 export function updateTaskStatus(id: string, status: Task['status'], reason?: string): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.setStatus(id, status, reason), '状态已更新');
-  return realCall(
+  return strictCall(
     request<void>({
       url: `/oa/task/status/${id}`,
       method: 'put',
       params: { status: STATUS_ENUM[status as string], reason }
     }).then(() => true),
-    () => mockResolve(mock.setStatus(id, status, reason), '状态已更新')
+    '状态已更新'
   );
 }
 
 /** 进度填报 */
 export function updateTaskProgress(id: string, progress: number, note?: string): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.setProgress(id, progress, note), '进度已更新');
-  return realCall(
+  return strictCall(
     request<void>({ url: `/oa/task/progress/${id}`, method: 'put', params: { progress } }).then(() => true),
-    () => mockResolve(mock.setProgress(id, progress, note), '进度已更新')
+    '进度已更新'
   );
 }
 
 /** 阻塞标记（后端无独立接口，复用更新接口写入阻塞说明） */
 export function markBlocked(id: string, reason: string): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.setBlocked(id, reason), '已标记阻塞');
-  return realCall(
+  return strictCall(
     request<void>({ url: `/oa/task/update`, method: 'put', data: { id: Number(id), blockReason: reason } }).then(
       () => true
     ),
-    () => mockResolve(mock.setBlocked(id, reason), '已标记阻塞')
+    '已标记阻塞'
   );
 }
 
 /** 分配负责人 */
-export function assignTask(id: string, assigneeId: string, reason?: string): Promise<ApiResult<boolean>> {
+export async function assignTask(id: string, assigneeId: string, reason?: string): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.updateTask(id, { assigneeId }, reason) !== undefined, '分配成功');
-  return realCall(
+  // 20261023-chenweihua 为什么这里要预热：executorName 由前端取值后交给后端原样写入操作日志，
+  // 缓存未就绪时落库的就是「用户1」这类占位名，且属于持久数据、日后刷新也纠正不了；
+  // 读接口只是当次显示姓名，用 taskReq 并发预热即可，写接口这一次等待是必要的（缓存命中时零开销）。
+  await ensureUserNames();
+  return strictCall(
     request<void>({
       url: `/oa/task/assign/${id}`,
       method: 'put',
       params: { executorId: assigneeId, executorName: userNameCache.get(assigneeId) || mockName(assigneeId) }
     }).then(() => true),
-    () => mockResolve(mock.updateTask(id, { assigneeId }, reason) !== undefined, '分配成功')
+    '分配成功'
   );
 }
 
@@ -426,13 +550,7 @@ export function copyTask(id: string): Promise<ApiResult<Task>> {
     const task = mock.copyTask(id);
     return task ? mockResolve(task, '复制成功') : Promise.reject(new Error('任务不存在'));
   }
-  return realCall(
-    request<number>({ url: `/oa/task/copy/${id}`, method: 'post' }).then(newId => mapTask({ id: newId })),
-    () => {
-      const task = mock.copyTask(id);
-      return task ? mockResolve(task, '复制成功') : Promise.reject(new Error('任务不存在'));
-    }
-  );
+  return strictCall(request<number>({ url: `/oa/task/copy/${id}`, method: 'post' }).then(newId => mapTask({ id: newId })), '复制成功');
 }
 
 /* ================= 多视图（真实后端：/oa/task/view/list|kanban|gantt|tree） ================= */
@@ -441,11 +559,13 @@ export function copyTask(id: string): Promise<ApiResult<Task>> {
 export function fetchViewList(params: TaskQuery = {}): Promise<ApiResult<Task[]>> {
   if (USE_MOCK) return mockResolve(mock.listTasks(params).list);
   return realCall(
-    request<any>({
-      url: '/oa/task/view/list',
-      method: 'get',
-      params: toQuery({ ...params, page: undefined, pageSize: undefined })
-    }).then(list => (list || []).map(vo => mapTask(vo, v => userNameCache.get(v || '') || mockName(v)))),
+    taskReq(
+      request<any>({
+        url: '/oa/task/view/list',
+        method: 'get',
+        params: toQuery({ ...params, page: undefined, pageSize: undefined })
+      })
+    ).then(list => (list || []).map(vo => mapTask(vo, v => userNameCache.get(v || '') || mockName(v)))),
     () => mockResolve(mock.listTasks(params).list)
   );
 }
@@ -459,7 +579,7 @@ export function fetchViewKanban(params: TaskQuery = {}): Promise<ApiResult<Recor
     return mockResolve(grouped);
   }
   return realCall(
-    request<any>({ url: '/oa/task/view/kanban', method: 'get', params: toQuery(params) }).then(columns => {
+    taskReq(request<any>({ url: '/oa/task/view/kanban', method: 'get', params: toQuery(params) })).then(columns => {
       const grouped: Record<string, Task[]> = {};
       (columns || []).forEach((col: any) => {
         const key = STATUS_INT[col?.code] || String(col?.code || 'TODO');
@@ -480,7 +600,7 @@ export function fetchViewKanban(params: TaskQuery = {}): Promise<ApiResult<Recor
 export function fetchViewGantt(projectId?: string): Promise<ApiResult<GanttNode[]>> {
   if (USE_MOCK) return mockResolve(mock.getGanttTree(projectId));
   return realCall(
-    request<any>({ url: '/oa/task/view/gantt', method: 'get', params: { projectId } }).then(list =>
+    taskReq(request<any>({ url: '/oa/task/view/gantt', method: 'get', params: { projectId } })).then(list =>
       buildGanttTree(list || [])
     ),
     () => mockResolve(mock.getGanttTree(projectId))
@@ -491,7 +611,7 @@ export function fetchViewGantt(projectId?: string): Promise<ApiResult<GanttNode[
 export function fetchViewTree(): Promise<ApiResult<GanttNode[]>> {
   if (USE_MOCK) return mockResolve(mock.getGanttTree());
   return realCall(
-    request<any>({ url: '/oa/task/view/tree', method: 'get' }).then(list => buildGanttTree(list || [])),
+    taskReq(request<any>({ url: '/oa/task/view/tree', method: 'get' })).then(list => buildGanttTree(list || [])),
     () => mockResolve(mock.getGanttTree())
   );
 }
@@ -555,46 +675,121 @@ export function fetchTeamOverview(): Promise<
   );
 }
 
+/* ================= 子任务（任务分解，真实后端：/oa/task/children） ================= */
+
+/**
+ * 任务分解：取某任务的直接子任务（collab_task.parent_id = taskId）。
+ *
+ * 为什么单独开接口：任务列表 `/oa/task/page` 不带 parentId 条件、树接口返回的是
+ * 甘特用的 TaskTreeVO，均不含分解所需的完整任务字段；此前前端靠拉全量树再本地过滤，
+ * 数据量大时既慢又会漏掉未挂上树的节点，故由后端按 parent_id 直查（走 idx 索引）。
+ */
+export function fetchSubTasks(taskId: string): Promise<ApiResult<Task[]>> {
+  if (USE_MOCK) return mockResolve(mock.listTasks({ parentId: taskId }).list);
+  return realCall(
+    taskReq(request<any[]>({ url: `/oa/task/children/${taskId}`, method: 'get' })).then(list =>
+      (list || []).map(vo => mapTask(vo, v => userNameCache.get(v || '') || mockName(v)))
+    ),
+    () => mockResolve(mock.listTasks({ parentId: taskId }).list)
+  );
+}
+
 /* ================= 事项（真实后端：/oa/task/checklist） ================= */
+
+/**
+ * 后端 OaTaskCheckItemVO → 前端 CheckItem。
+ *
+ * 20261023-chenweihua：原实现只映射了 5 个字段且把 sort 写成数组下标，导致后端新增的
+ * 子任务关联（subTaskId/subTaskTitle）与定时检查（checkCycle/nextCheckDate）全部丢失；
+ * 这里按 VO 真实字段名（content/checked/sortOrder/assigneeId）完整映射。
+ * 日期字段后端已格式化为 yyyy-MM-dd 字符串，仍过一道 toPickerDate 以兼容带时分秒的历史数据。
+ */
+function mapCheckItem(v: any, taskId: string): CheckItem {
+  return {
+    id: String(v.id),
+    taskId: String(v.taskId ?? taskId),
+    title: v.content || '',
+    done: Number(v.checked) === 1,
+    sort: Number(v.sortOrder ?? 0),
+    assigneeId: v.assigneeId != null ? String(v.assigneeId) : undefined,
+    dueDate: toPickerDate(v.dueDate),
+    subTaskId: v.subTaskId != null ? String(v.subTaskId) : undefined,
+    subTaskTitle: v.subTaskTitle || undefined,
+    checkCycle: (v.checkCycle || 'ONCE') as CheckCycle,
+    nextCheckDate: toPickerDate(v.nextCheckDate)
+  };
+}
 
 export function fetchCheckItems(taskId: string): Promise<ApiResult<CheckItem[]>> {
   if (USE_MOCK) return mockResolve(mock.listCheckItems(taskId));
   return realCall(
-    request<any>({ url: `/oa/task/checklist/list/${taskId}`, method: 'get' }).then(list =>
-      (list || []).map((v: any, i: number) => ({
-        id: String(v.id),
-        taskId,
-        title: v.content,
-        done: Boolean(v.checked),
-        sort: i
-      }))
+    request<any[]>({ url: `/oa/task/checklist/list/${taskId}`, method: 'get' }).then(list =>
+      (list || []).map(v => mapCheckItem(v, taskId))
     ),
     () => mockResolve(mock.listCheckItems(taskId))
   );
 }
 
+/**
+ * 新建检查事项。
+ *
+ * 20261023-chenweihua：后端新增不变式——检查事项必须关联本任务的「直接子任务」，
+ * 无子任务时拒绝创建；故 opts.subTaskId 必传，且写接口改走 strictCall，
+ * 让「没建子任务就加检查项」这类业务错误真实暴露给使用者，而不是回退 Mock 假装成功。
+ */
 export function addCheckItem(
   taskId: string,
   title: string,
-  assigneeId?: string,
-  dueDate?: string
+  opts: Partial<Pick<CheckItemInput, 'subTaskId' | 'assigneeId' | 'dueDate' | 'checkCycle' | 'nextCheckDate'>> = {}
 ): Promise<ApiResult<CheckItem>> {
-  if (USE_MOCK) return mockResolve(mock.addCheckItem(taskId, title, assigneeId, dueDate), '已添加');
-  return realCall(
+  if (USE_MOCK) return mockResolve(mock.addCheckItem(taskId, title, opts.assigneeId, opts.dueDate), '已添加');
+  return strictCall(
     request<number>({
       url: '/oa/task/checklist/add',
       method: 'post',
-      data: { taskId: Number(taskId), content: title }
-    }).then(id => ({
-      id: String(id),
-      taskId,
-      title,
-      done: false,
-      sort: 0,
-      assigneeId,
-      dueDate
-    })),
-    () => mockResolve(mock.addCheckItem(taskId, title, assigneeId, dueDate), '已添加')
+      data: {
+        taskId: Number(taskId),
+        content: title,
+        subTaskId: opts.subTaskId ? Number(opts.subTaskId) : undefined,
+        assigneeId: opts.assigneeId ? Number(opts.assigneeId) : undefined,
+        checkCycle: opts.checkCycle,
+        nextCheckDate: opts.nextCheckDate,
+        dueDate: opts.dueDate
+      }
+    }).then(
+      id =>
+        ({
+          id: String(id),
+          taskId,
+          title,
+          done: false,
+          sort: 0,
+          assigneeId: opts.assigneeId,
+          dueDate: opts.dueDate,
+          subTaskId: opts.subTaskId,
+          checkCycle: opts.checkCycle || 'ONCE',
+          nextCheckDate: opts.nextCheckDate
+        }) as CheckItem
+    ),
+    '已添加'
+  );
+}
+
+/** 批量新建（整批共用一个子任务）：一次请求，避免 N 次往返 */
+export function batchAddCheckItems(taskId: string, subTaskId: string, titles: string[]): Promise<ApiResult<boolean>> {
+  const list = titles.map(t => t.trim()).filter(Boolean);
+  if (USE_MOCK) {
+    list.forEach(t => mock.addCheckItem(taskId, t));
+    return mockResolve(true, '已添加');
+  }
+  return strictCall(
+    request<void>({
+      url: `/oa/task/checklist/batch/add/${taskId}`,
+      method: 'post',
+      params: { subTaskId: Number(subTaskId) },
+      data: list
+    }).then(() => true),
+    '已添加'
   );
 }
 
@@ -602,28 +797,72 @@ export function addCheckItem(
 export function updateCheckItem(id: string, patch: Partial<CheckItem>): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.updateCheckItem(id, patch), '已更新');
   if (patch.done !== undefined) {
-    return realCall(
+    return strictCall(
       request<void>({ url: `/oa/task/checklist/toggle/${id}`, method: 'put', params: { isChecked: patch.done } }).then(
         () => true
       ),
-      () => mockResolve(mock.updateCheckItem(id, patch), '已更新')
+      '已更新'
     );
   }
-  return realCall(
+  return strictCall(
     request<void>({
       url: `/oa/task/checklist/update/${id}`,
       method: 'put',
       data: { id: Number(id), content: patch.title }
     }).then(() => true),
-    () => mockResolve(mock.updateCheckItem(id, patch), '已更新')
+    '已更新'
   );
 }
 
 export function removeCheckItem(id: string): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.removeCheckItem(id), '已删除');
+  return strictCall(request<void>({ url: `/oa/task/checklist/delete/${id}`, method: 'delete' }).then(() => true), '已删除');
+}
+
+/** 后端 OaTaskCheckRecordVO → 前端 CheckRecord */
+function mapCheckRecord(v: any): CheckRecord {
+  return {
+    id: String(v.id),
+    checkItemId: String(v.checkItemId),
+    taskId: String(v.taskId ?? ''),
+    subTaskId: v.subTaskId != null ? String(v.subTaskId) : undefined,
+    checkDate: toPickerDate(v.checkDate) || '',
+    result: v.result || undefined,
+    finished: Number(v.finished) === 1,
+    checkBy: v.checkBy != null ? String(v.checkBy) : undefined,
+    checkByName: displayName(v.checkBy, v.checkByName),
+    createTime: v.createTime || ''
+  };
+}
+
+/** 某检查事项的历史检查结果（按检查日倒序，后端已排序） */
+export function fetchCheckRecords(checkItemId: string): Promise<ApiResult<CheckRecord[]>> {
   return realCall(
-    request<void>({ url: `/oa/task/checklist/delete/${id}`, method: 'delete' }).then(() => true),
-    () => mockResolve(mock.removeCheckItem(id), '已删除')
+    taskReq(request<any[]>({ url: `/oa/task/checklist/record/list/${checkItemId}`, method: 'get' })).then(list =>
+      (list || []).map(mapCheckRecord)
+    ),
+    () => mockResolve<CheckRecord[]>([])
+  );
+}
+
+/**
+ * 提交一次定时检查结果。
+ * 后端会追加一条记录并把 nextCheckDate 按周期顺延（ONCE 则置空并置为已完成），
+ * 因此调用方提交后必须重新拉取列表才能看到新的下次检查日。
+ */
+export function addCheckRecord(input: CheckRecordInput): Promise<ApiResult<string>> {
+  return strictCall(
+    request<number>({
+      url: '/oa/task/checklist/record/add',
+      method: 'post',
+      data: {
+        checkItemId: Number(input.checkItemId),
+        checkDate: input.checkDate,
+        result: input.result,
+        finished: input.finished ? 1 : 0
+      }
+    }).then(id => String(id)),
+    '检查结果已记录'
   );
 }
 
@@ -755,14 +994,14 @@ export function removeDependency(id: string): Promise<ApiResult<boolean>> {
 export function fetchComments(taskId: string): Promise<ApiResult<TaskComment[]>> {
   if (USE_MOCK) return mockResolve(mock.listComments(taskId));
   return realCall(
-    request<any>({ url: `/oa/task/comment/list/${taskId}`, method: 'get' }).then(list =>
+    taskReq(request<any>({ url: `/oa/task/comment/list/${taskId}`, method: 'get' })).then(list =>
       (list || []).map((v: any) => ({
         id: String(v.id),
         taskId: String(v.taskId ?? taskId),
         parentId: v.parentId != null ? String(v.parentId) : undefined,
         content: v.content || v.comment || '',
         userId: v.userId != null ? String(v.userId) : '',
-        userName: v.userName || mockName(v.userId),
+        userName: displayName(v.userId, v.userName),
         scope: v.scope === 'outer' ? 'EXTERNAL' : 'INTERNAL',
         createTime: v.createTime || '',
         likes: v.likeCount ?? 0,
@@ -808,63 +1047,203 @@ export function likeComment(id: string): Promise<ApiResult<boolean>> {
 
 /* ================= 汇报（真实后端：/oa/task/report） ================= */
 
+/** 后端 reportType 兼容大小写（历史数据存 "daily"），未知值统一按自定义汇报展示 */
+function toReportType(v?: string): ReportType {
+  const key = String(v || '').toUpperCase();
+  return (['DAILY', 'WEEKLY', 'MILESTONE', 'CUSTOM'] as ReportType[]).includes(key as ReportType)
+    ? (key as ReportType)
+    : 'CUSTOM';
+}
+
+/**
+ * 富文本 → 单行摘要（列表「标题」列用）。
+ * 后端汇报表没有 title 列，标题一律由正文首行推导，避免前后端两处存同一份内容而不同步。
+ */
+function plainSummary(html?: string): string {
+  const text = String(html || '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .trim();
+  return text.length > 40 ? `${text.slice(0, 40)}…` : text;
+}
+
+/** 后端 OaTaskReportVO → 前端 TaskReport */
+function mapReport(v: any): TaskReport {
+  const submitterId = v.submitterId != null ? String(v.submitterId) : '';
+  const finished = v.finished == null ? null : Number(v.finished) === 1 ? 1 : 0;
+  return {
+    id: String(v.id),
+    taskId: String(v.taskId ?? v.orderId ?? ''),
+    type: toReportType(v.reportType),
+    title: plainSummary(v.content),
+    content: v.content || '',
+    submitterId,
+    submitterName: displayName(submitterId, v.submitterName || v.reportUser?.name),
+    submitTime: v.createDate || v.createTime || '',
+    reviewed: Boolean(v.reviewed),
+    reviewRemark: v.reviewComment,
+    reviewUserId: v.reviewerId != null ? String(v.reviewerId) : undefined,
+    likes: 0,
+    reportCategory: v.reportCategory === 'OWNER' ? 'OWNER' : 'MEMBER',
+    workItems: v.workItems || undefined,
+    finished,
+    finishProgress: v.finishProgress == null ? null : Number(v.finishProgress),
+    actualHours: v.actualHours == null ? null : Number(v.actualHours),
+    problems: v.problems || undefined,
+    solutions: v.solutions || undefined,
+    supports: v.supports || undefined,
+    nextPlan: v.nextPlan || undefined,
+    workDate: toPickerDate(v.workDate),
+    reviewApproved: v.reviewApproved == null ? null : Boolean(v.reviewApproved),
+    reviewerName: displayName(v.reviewerId, v.reviewerName) || undefined,
+    reviewTime: v.reviewTime || undefined
+  };
+}
+
 export function fetchReports(taskId?: string): Promise<ApiResult<TaskReport[]>> {
   if (USE_MOCK) return mockResolve(mock.listReports(taskId));
   const url = taskId ? `/oa/task/report/list/${taskId}` : '/oa/task/report/list';
   return realCall(
-    request<any>({ url, method: 'get' }).then(list =>
-      (list || []).map((v: any) => ({
-        id: String(v.id),
-        taskId: String(v.taskId ?? ''),
-        type: v.type || 'DAILY',
-        title: v.title || '',
-        content: v.content || '',
-        submitterId: String(v.submitterId ?? v.createBy ?? ''),
-        submitterName: v.submitterName || mockName(v.submitterId),
-        submitTime: v.createTime || '',
-        reviewed: Boolean(v.reviewed),
-        reviewRemark: v.reviewRemark,
-        reviewUserId: v.reviewUserId != null ? String(v.reviewUserId) : undefined,
-        likes: v.likeCount ?? 0
-      }))
-    ),
+    taskReq(request<any[]>({ url, method: 'get' })).then(list => (list || []).map(mapReport)),
     () => mockResolve(mock.listReports(taskId))
   );
 }
 
-export function submitReport(
-  taskId: string,
-  input: Pick<TaskReport, 'type' | 'title' | 'content'>
-): Promise<ApiResult<TaskReport>> {
-  if (USE_MOCK) return mockResolve(mock.submitReport(taskId, input), '汇报已提交');
-  return realCall(
-    request<number>({
-      url: '/oa/task/report/create',
-      method: 'post',
-      data: { taskId: Number(taskId), type: input.type, title: input.title, content: input.content }
-    }).then(id => ({
-      id: String(id),
-      taskId,
-      type: input.type,
-      title: input.title,
-      content: input.content,
-      submitterId: '',
-      submitterName: '我',
-      submitTime: '',
-      reviewed: false,
-      likes: 0
-    })),
-    () => mockResolve(mock.submitReport(taskId, input), '汇报已提交')
+/**
+ * 参与人提交完成情况汇报（后端归为 reportCategory=MEMBER，等负责人结项时逐条评价）。
+ *
+ * 20261023-chenweihua：改为按后端 OaTaskReportCreateDTO 的 12 分量结构化上送（工作事项 /
+ * 是否完成 / 完成百分比 / 实际投入 / 问题 / 如何解决 / 需要的支持 / 下一步），
+ * 原实现发送的 type、title 后端并不存在；写接口改走 strictCall，失败不再伪装成功。
+ */
+export function submitReport(input: ReportInput): Promise<ApiResult<TaskReport>> {
+  if (USE_MOCK) return mockResolve(mock.submitReport(input.taskId, { type: input.type || 'DAILY', title: '', content: input.content }), '汇报已提交');
+  const dto = {
+    taskId: Number(input.taskId),
+    content: input.content,
+    reportType: input.type || 'DAILY',
+    workDate: input.workDate,
+    workItems: input.workItems,
+    finished: input.finished,
+    finishProgress: input.finishProgress,
+    actualHours: input.actualHours,
+    problems: input.problems,
+    solutions: input.solutions,
+    supports: input.supports,
+    nextPlan: input.nextPlan
+  };
+  return strictCall(
+    request<number>({ url: '/oa/task/report/create', method: 'post', data: dto }).then(
+      id => mapReport({ ...dto, id, submitterName: '我', createDate: '' }) as TaskReport
+    ),
+    '汇报已提交'
   );
 }
 
-export function reviewReport(id: string, remark: string): Promise<ApiResult<boolean>> {
+/** 更新已有汇报（负责人退回后参与人修改，走同一 12 分量 DTO） */
+export function updateReport(id: string, input: ReportInput): Promise<ApiResult<boolean>> {
+  if (USE_MOCK) return mockResolve(true, '汇报已更新');
+  return strictCall(
+    request<void>({
+      url: `/oa/task/report/update/${id}`,
+      method: 'put',
+      data: {
+        taskId: Number(input.taskId),
+        content: input.content,
+        reportType: input.type || 'DAILY',
+        workDate: input.workDate,
+        workItems: input.workItems,
+        finished: input.finished,
+        finishProgress: input.finishProgress,
+        actualHours: input.actualHours,
+        problems: input.problems,
+        solutions: input.solutions,
+        supports: input.supports,
+        nextPlan: input.nextPlan
+      }
+    }).then(() => true),
+    '汇报已更新'
+  );
+}
+
+/**
+ * 负责人评价单条汇报（approved=是否认可）。
+ * 后端 DTO 要求 reviewComment + approved 两个字段，原实现只发 reviewRemark 会被判参数非法。
+ */
+export function reviewReport(id: string, remark: string, approved = true): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.reviewReport(id, remark), '批阅完成');
-  return realCall(
-    request<void>({ url: `/oa/task/report/review/${id}`, method: 'put', data: { reviewRemark: remark } }).then(
+  return strictCall(
+    request<void>({ url: `/oa/task/report/review/${id}`, method: 'put', data: { reviewComment: remark, approved } }).then(
       () => true
     ),
-    () => mockResolve(mock.reviewReport(id, remark), '批阅完成')
+    '批阅完成'
+  );
+}
+
+/** 汇报「整改要求」一键转检查项（后端同样要求 subTaskId 必传） */
+export function convertReportToCheckItem(
+  reportId: string,
+  content: string,
+  subTaskId: string
+): Promise<ApiResult<string>> {
+  if (USE_MOCK) return mockResolve(reportId, '已转为检查项');
+  return strictCall(
+    request<number>({
+      url: `/oa/task/report/convert/${reportId}/checklist`,
+      method: 'post',
+      params: { content, subTaskId: Number(subTaskId) }
+    }).then(id => String(id)),
+    '整改要求已转为检查项'
+  );
+}
+
+/**
+ * 成员汇报统计：是否有汇报、汇报了几次、是否完成、是否超时、还有几条未评价。
+ * 全部由后端按 collab_task_report 聚合 + collab_task 到期时间推导，前端不再自行数数。
+ */
+export function fetchReportStats(taskId: string): Promise<ApiResult<MemberReportStat[]>> {
+  return realCall(
+    taskReq(request<any[]>({ url: `/oa/task/report/stats/${taskId}`, method: 'get' })).then(list =>
+      (list || []).map((v: any) => ({
+        userId: String(v.userId ?? ''),
+        userName: displayName(v.userId, v.userName),
+        role: v.role === 'OWNER' ? ('OWNER' as const) : ('PARTICIPANT' as const),
+        reportCount: Number(v.reportCount ?? 0),
+        lastReportTime: v.lastReportTime || undefined,
+        finished: v.finished == null ? null : Number(v.finished) === 1 ? 1 : 0,
+        finishProgress: v.finishProgress == null ? null : Number(v.finishProgress),
+        overdue: Boolean(v.overdue),
+        unreviewedCount: Number(v.unreviewedCount ?? 0)
+      }))
+    ),
+    () => mockResolve<MemberReportStat[]>([])
+  );
+}
+
+/**
+ * 负责人结项汇报：汇报内容 + 逐条认可评价 + 标记完成，一步提交。
+ * 后端有硬门槛：存在未评价的参与人汇报时直接拒绝，故前端也应在按钮上先拦住并给出提示。
+ */
+export function submitClosingReport(input: ClosingReportInput): Promise<ApiResult<string>> {
+  return strictCall(
+    request<number>({
+      url: '/oa/task/report/closing',
+      method: 'post',
+      data: {
+        taskId: Number(input.taskId),
+        content: input.content,
+        finished: input.finished,
+        // 后端 OaTaskClosingReportDTO 的分量名是 progress（区别于汇报本体的 finishProgress），
+        // 这里必须按后端字段发送，否则 record 反序列化后 progress 为 null、完成百分比丢失。
+        progress: input.finishProgress,
+        reviews: input.reviews.map(r => ({
+          reportId: Number(r.reportId),
+          approved: r.approved,
+          reviewComment: r.reviewComment
+        }))
+      }
+    }).then(id => String(id)),
+    input.finished === 1 ? '任务已结项' : '结项汇报已提交'
   );
 }
 
@@ -873,7 +1252,7 @@ export function reviewReport(id: string, remark: string): Promise<ApiResult<bool
 export function fetchAcceptances(taskId: string): Promise<ApiResult<Acceptance[]>> {
   if (USE_MOCK) return mockResolve(mock.listAcceptances(taskId));
   return realCall(
-    request<any>({ url: `/oa/task/acceptance/list/${taskId}`, method: 'get' }).then(list =>
+    taskReq(request<any>({ url: `/oa/task/acceptance/list/${taskId}`, method: 'get' })).then(list =>
       (list || []).map((v: any) => mapAcceptance(v, taskId))
     ),
     () => mockResolve(mock.listAcceptances(taskId))
@@ -914,7 +1293,7 @@ function mapAcceptance(v: any, taskId: string): Acceptance {
     scores: v.scores || { quality: 0, timeliness: 0, cost: 0, total: 0 },
     comment: v.comment,
     acceptorId: String(v.acceptorId ?? ''),
-    acceptorName: v.acceptorName || mockName(v.acceptorId),
+    acceptorName: displayName(v.acceptorId, v.acceptorName),
     acceptTime: v.acceptTime || v.createTime || ''
   };
 }
@@ -925,16 +1304,19 @@ export function fetchTaskLogs(taskId?: string): Promise<ApiResult<TaskLog[]>> {
   if (USE_MOCK) return mockResolve(mock.listLogs(taskId));
   const url = taskId ? `/oa/task/log/task/${taskId}` : '/oa/task/log/list';
   return realCall(
-    request<any>({ url, method: 'get' }).then(list =>
+    taskReq(request<any>({ url, method: 'get' })).then(list =>
       (list || []).map((v: any) => ({
         id: String(v.id),
         taskId: String(v.taskId ?? ''),
-        action: v.action || '',
+        // 20261023-chenweihua 后端日志VO的字段是 actionType/actionDesc/beforeValue/afterValue
+        // （见 OaTaskLogVO），原先按 action/before/after 取值全部落空，日志页签只剩姓名和时间；
+        // actionDesc 是后端写的中文动作描述，直接用它作为展示文案，actionType 兜底
+        action: v.actionDesc || v.actionType || '',
         operatorId: String(v.operatorId ?? v.createBy ?? ''),
-        operatorName: v.operatorName || mockName(v.operatorId),
+        operatorName: displayName(v.operatorId ?? v.createBy, v.operatorName),
         createTime: v.createTime || '',
-        before: v.before,
-        after: v.after,
+        before: v.beforeValue,
+        after: v.afterValue,
         reason: v.reason
       }))
     ),
@@ -1071,12 +1453,12 @@ export function revokeShare(id: string): Promise<ApiResult<boolean>> {
 export function fetchWorklogs(taskId: string): Promise<ApiResult<Worklog[]>> {
   if (USE_MOCK) return mockResolve(mock.listWorklogs(taskId));
   return realCall(
-    request<any>({ url: `/oa/task/worklog/list/${taskId}`, method: 'get' }).then(list =>
+    taskReq(request<any>({ url: `/oa/task/worklog/list/${taskId}`, method: 'get' })).then(list =>
       (list || []).map((v: any) => ({
         id: String(v.id),
         taskId: String(v.taskId ?? taskId),
         userId: String(v.userId ?? ''),
-        userName: v.userName || mockName(v.userId),
+        userName: displayName(v.userId, v.userName),
         workDate: v.workDate || '',
         hours: v.hours ?? 0,
         note: v.note || '',
@@ -1176,7 +1558,7 @@ export function fetchRelations(taskId: string): Promise<ApiResult<TaskRelation[]
 export function fetchProgressLogs(taskId: string): Promise<ApiResult<ProgressLog[]>> {
   if (USE_MOCK) return mockResolve(mock.listProgressLogs(taskId));
   return realCall(
-    request<any>({ url: `/oa/task/log/task/${taskId}`, method: 'get' }).then(list =>
+    taskReq(request<any>({ url: `/oa/task/log/task/${taskId}`, method: 'get' })).then(list =>
       (list || [])
         .filter((v: any) => v.progress != null)
         .map((v: any) => ({
@@ -1185,7 +1567,7 @@ export function fetchProgressLogs(taskId: string): Promise<ApiResult<ProgressLog
           progress: v.progress ?? 0,
           note: v.note || v.action || '',
           userId: String(v.operatorId ?? ''),
-          userName: v.operatorName || mockName(v.operatorId),
+          userName: displayName(v.operatorId, v.operatorName),
           createTime: v.createTime || ''
         }))
     ),
@@ -1198,7 +1580,7 @@ export function fetchProgressLogs(taskId: string): Promise<ApiResult<ProgressLog
 export function fetchRecycleList(): Promise<ApiResult<Task[]>> {
   if (USE_MOCK) return mockResolve(mock.listRecycle());
   return realCall(
-    request<any>({ url: '/oa/task/recycle/page', method: 'get' }).then(page =>
+    taskReq(request<any>({ url: '/oa/task/recycle/page', method: 'get' })).then(page =>
       (page?.records || page || []).map((vo: any) => mapTask(vo, v => userNameCache.get(v || '') || mockName(v)))
     ),
     () => mockResolve(mock.listRecycle())

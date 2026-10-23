@@ -1,20 +1,20 @@
 <script setup lang="ts">
 /**
  * 任务详情抽屉（§6.6.4 / §6.6.5⑥ 标签页布局 + 固定快捷操作栏）
- * - 标签页：基础信息 / 检查事项 / 子任务 / 操作日志；
+ * - 标签页：基础信息 / 汇报 / 检查事项 / 子任务 / 操作日志；
  * - 快捷操作栏：更新进度、状态流转、转派（关键字段留痕）、提交验收。
+ *
+ * 20261023-chenweihua：检查事项、子任务、汇报三块改为独立面板组件，抽屉只负责
+ * 取「任务本体 + 直接子任务」并下传——子任务列表是检查事项面板的必选项数据源，
+ * 取一次共用，避免两个面板各自请求同一接口。
  */
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
   NButton,
-  NCheckbox,
   NDatePicker,
-  NDescriptions,
-  NDescriptionsItem,
   NDivider,
   NDrawer,
   NDrawerContent,
-  NEmpty,
   NForm,
   NFormItem,
   NGi,
@@ -22,7 +22,6 @@ import {
   NInput,
   NInputNumber,
   NModal,
-  NProgress,
   NSelect,
   NSlider,
   NSpace,
@@ -34,34 +33,41 @@ import {
 } from 'naive-ui';
 import {
   assignTask,
-  fetchCheckItems,
+  fetchSubTasks,
   fetchTaskDetail,
   fetchTaskLogs,
-  fetchViewTree,
   submitAcceptance,
-  updateCheckItem,
   updateTask,
   updateTaskProgress,
   updateTaskStatus
 } from '@/service/api/collab-task';
-import type { AcceptMethod, CheckItem, Task, TaskLog } from '@/types/api/collab-task';
-import { ACCEPT_METHOD_LABEL, PRIORITY_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
+import type { AcceptMethod, Task, TaskLog } from '@/types/api/collab-task';
+import { ACCEPT_METHOD_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
-import TaskStatusTag from './TaskStatusTag.vue';
-import TaskPriorityTag from './TaskPriorityTag.vue';
+import TaskBasicInfo from './TaskBasicInfo.vue';
+import TaskChecklistPanel from './TaskChecklistPanel.vue';
+import TaskReportPanel from './TaskReportPanel.vue';
+import TaskSubtaskPanel from './TaskSubtaskPanel.vue';
 import UserSelect from './UserSelect.vue';
 
 const props = defineProps<{ show: boolean; taskId: string }>();
 const emit = defineEmits<{ (e: 'update:show', v: boolean): void; (e: 'changed'): void }>();
 
 const message = useMessage();
-/** 权限：字段显隐 + 操作位控制（F-P4-05） */
-const { can, canField } = usePerms();
+/** 权限：操作位控制（字段级显隐已随基础信息迁到 TaskBasicInfo） */
+const { can } = usePerms();
 const task = ref<Task | null>(null);
-const items = ref<CheckItem[]>([]);
 const logs = ref<TaskLog[]>([]);
 const subtasks = ref<Task[]>([]);
 const activeTab = ref('basic');
+
+/**
+ * 当前详情指向的任务 id。
+ * 20261023-chenweihua：子任务面板点标题时在抽屉内就地切换（而非再叠一层抽屉），
+ * 所以内部状态与 props.taskId 分离，props 变化时重置回外层选中项。
+ */
+const currentId = ref(props.taskId);
+const id = computed(() => currentId.value);
 
 /** 快捷操作状态 */
 const newProgress = ref(0);
@@ -80,8 +86,8 @@ const acceptForm = ref({
 });
 
 async function load() {
-  if (!props.show || !props.taskId) return;
-  const res = await fetchTaskDetail(props.taskId);
+  if (!props.show || !id.value) return;
+  const res = await fetchTaskDetail(id.value);
   task.value = res.data;
   newProgress.value = res.data.progress;
   newStatus.value = res.data.status;
@@ -91,21 +97,34 @@ async function load() {
     actualEnd: res.data.actualEnd,
     actualHours: res.data.actualHours
   };
-  items.value = (await fetchCheckItems(props.taskId)).data;
-  logs.value = (await fetchTaskLogs(props.taskId)).data;
-  const tree = (await fetchViewTree()).data;
-  subtasks.value = tree.filter(t => t.parentId === props.taskId);
+  logs.value = (await fetchTaskLogs(id.value)).data;
+  // 直接子任务一次取回，子任务面板与检查事项面板（关联子任务必选）共用
+  subtasks.value = (await fetchSubTasks(id.value)).data;
   reason.value = '';
 }
 
-// 抽屉开合/切换任务时加载一次；immediate 保证初始化即有数据，避免 onMounted 与之叠加重复请求
-watch(() => [props.show, props.taskId], load, { immediate: true });
+// 抽屉开合/外层切换任务时回到顶层并加载；immediate 保证初始化即有数据，避免 onMounted 与之叠加重复请求
+watch(
+  () => [props.show, props.taskId],
+  () => {
+    currentId.value = props.taskId;
+    load();
+  },
+  { immediate: true }
+);
+
+/** 就地进入子任务详情（20261023-chenweihua：任务分解后需能直接在抽屉里查看子任务） */
+function openTask(taskId: string) {
+  currentId.value = taskId;
+  activeTab.value = 'basic';
+  load();
+}
 
 const statusOptions = Object.entries(TASK_STATUS_LABEL).map(([v, l]) => ({ label: l, value: v }));
 
 async function saveStatus() {
   if (newStatus.value && newStatus.value !== task.value?.status) {
-    await updateTaskStatus(props.taskId, newStatus.value as Task['status'], reason.value || undefined);
+    await updateTaskStatus(id.value, newStatus.value as Task['status'], reason.value || undefined);
     message.success('状态已更新');
     emit('changed');
     load();
@@ -113,7 +132,7 @@ async function saveStatus() {
 }
 
 async function saveProgress() {
-  await updateTaskProgress(props.taskId, newProgress.value, '抽屉快捷更新');
+  await updateTaskProgress(id.value, newProgress.value, '抽屉快捷更新');
   message.success('进度已更新');
   emit('changed');
   load();
@@ -125,7 +144,7 @@ async function saveAssignee() {
     message.warning('转派需填写原因');
     return;
   }
-  await assignTask(props.taskId, newAssignee.value, reason.value || undefined);
+  await assignTask(id.value, newAssignee.value, reason.value || undefined);
   message.success('已转派');
   emit('changed');
   load();
@@ -133,7 +152,7 @@ async function saveAssignee() {
 
 /** 20261022-chenweihua：保存详情内可编辑的实际投入字段（仅传变更项，避免覆盖无关字段） */
 async function saveActual() {
-  await updateTask(props.taskId, {
+  await updateTask(id.value, {
     actualStart: actualForm.value.actualStart,
     actualEnd: actualForm.value.actualEnd,
     actualHours: actualForm.value.actualHours
@@ -143,8 +162,8 @@ async function saveActual() {
   load();
 }
 
-async function toggleItem(c: CheckItem) {
-  await updateCheckItem(c.id, { done: !c.done });
+/** 面板内变更后刷新：抽屉重取任务与子任务，同时通知外层列表（子任务的增删改会影响列表） */
+function onPanelChanged() {
   emit('changed');
   load();
 }
@@ -152,7 +171,7 @@ async function toggleItem(c: CheckItem) {
 async function submitAccept() {
   const scores = acceptForm.value.scores;
   scores.total = Math.round((scores.quality + scores.timeliness + scores.cost) / 3);
-  await submitAcceptance(props.taskId, {
+  await submitAcceptance(id.value, {
     method: acceptForm.value.method,
     result: acceptForm.value.result,
     rejectReason: acceptForm.value.result === 'REJECT' ? acceptForm.value.rejectReason : undefined,
@@ -204,29 +223,7 @@ async function submitAccept() {
       <NTabs v-model:value="activeTab" type="line" animated>
         <!-- 基础信息 -->
         <NTabPane name="basic" tab="基础信息">
-          <NDescriptions v-if="task" :column="2" bordered size="small">
-            <NDescriptionsItem label="状态"><TaskStatusTag :status="task.status" /></NDescriptionsItem>
-            <NDescriptionsItem label="优先级"><TaskPriorityTag :priority="task.priority" /></NDescriptionsItem>
-            <NDescriptionsItem label="负责人">{{ task.assigneeName || '未分配' }}</NDescriptionsItem>
-            <NDescriptionsItem label="类型">{{ task.type }}</NDescriptionsItem>
-            <NDescriptionsItem label="计划时间">{{ task.planStart }} ~ {{ task.planEnd }}</NDescriptionsItem>
-            <NDescriptionsItem label="实际时间">
-              {{ task.actualStart || '-' }} ~ {{ task.actualEnd || '-' }}
-            </NDescriptionsItem>
-            <NDescriptionsItem v-if="canField('cost')" label="工时">
-              {{ task.actualHours ?? 0 }} / {{ task.estHours ?? 0 }} h
-            </NDescriptionsItem>
-            <NDescriptionsItem label="里程碑">
-              {{ task.milestone ? `M${task.milestoneLevel || 1} 级` : '否' }}
-            </NDescriptionsItem>
-            <NDescriptionsItem label="进度" :span="2">
-              <NProgress type="line" :percentage="task.progress" :height="12" />
-            </NDescriptionsItem>
-            <NDescriptionsItem label="描述" :span="2">{{ task.description || '暂无描述' }}</NDescriptionsItem>
-            <NDescriptionsItem v-if="task.blockReason" label="阻塞原因" :span="2">
-              <NTag type="error" :bordered="false">{{ task.blockReason }}</NTag>
-            </NDescriptionsItem>
-          </NDescriptions>
+          <TaskBasicInfo v-if="task" :task="task" />
 
           <!-- 20261022-chenweihua：实际投入信息可输入（task:update 权限）；更新时间只读，由后端自动维护 -->
           <template v-if="task && can('task:update')">
@@ -271,38 +268,19 @@ async function submitAccept() {
           </NText>
         </NTabPane>
 
-        <!-- 检查事项 -->
-        <NTabPane name="items" tab="检查事项">
-          <NEmpty v-if="!items.length" description="暂无检查项" />
-          <div
-            v-for="c in items"
-            :key="c.id"
-            style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #f0f0f0"
-          >
-            <NCheckbox :checked="c.done" @update:checked="toggleItem(c)">{{ c.title }}</NCheckbox>
-            <NTag v-if="c.needAccept" size="tiny" :bordered="false" :type="c.accepted ? 'success' : 'warning'">
-              {{ c.accepted ? '已验收' : '待验收' }}
-            </NTag>
-            <span style="font-size: 12px; color: #999; margin-left: auto">
-              {{ c.assigneeId ? '负责人：' + c.assigneeId : '' }}{{ c.dueDate ? ' 截止:' + c.dueDate : '' }}
-            </span>
-          </div>
+        <!-- 汇报（参与人完成情况汇报 + 负责人结项汇报，20261023-chenweihua） -->
+        <NTabPane name="report" tab="汇报">
+          <TaskReportPanel :task-id="currentId" :task="task" @changed="onPanelChanged" />
         </NTabPane>
 
-        <!-- 子任务 -->
+        <!-- 检查事项（带周期与检查结果记录，必须关联直接子任务） -->
+        <NTabPane name="items" tab="检查事项">
+          <TaskChecklistPanel :task-id="currentId" :task="task" :sub-tasks="subtasks" />
+        </NTabPane>
+
+        <!-- 子任务（任务分解：新建/指派/就地钻取） -->
         <NTabPane name="sub" tab="子任务">
-          <NEmpty v-if="!subtasks.length" description="暂无子任务" />
-          <div
-            v-for="s in subtasks"
-            :key="s.id"
-            style="display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed #f0f0f0"
-          >
-            <span style="font-size: 13px">{{ s.title }}</span>
-            <TaskStatusTag :status="s.status" />
-            <span style="font-size: 12px; color: #999; margin-left: auto">
-              {{ s.assigneeName || '未分配' }}｜{{ s.progress }}%
-            </span>
-          </div>
+          <TaskSubtaskPanel :task-id="currentId" :sub-tasks="subtasks" @changed="onPanelChanged" @open="openTask" />
         </NTabPane>
 
         <!-- 操作日志 -->

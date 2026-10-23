@@ -101,6 +101,20 @@ export const REPORT_TYPE_LABEL: Record<ReportType, string> = {
   CUSTOM: '自定义汇报'
 };
 
+/**
+ * 检查事项周期（20261023-chenweihua，与后端 collab_task_checklist.check_cycle 取值一致）。
+ * 说明：后端不跑定时器，到期与否由前端比较 nextCheckDate 与当天，到期后填写「检查结果」形成记录。
+ */
+export type CheckCycle = 'ONCE' | 'DAILY' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY';
+
+export const CHECK_CYCLE_LABEL: Record<CheckCycle, string> = {
+  ONCE: '单次',
+  DAILY: '每日',
+  WEEKLY: '每周',
+  BIWEEKLY: '每两周',
+  MONTHLY: '每月'
+};
+
 /** 验收方式（§6.2.5） */
 export type AcceptMethod = 'SINGLE' | 'COUNTERSIGN' | 'LEVEL';
 
@@ -349,6 +363,56 @@ export interface CheckItem {
   /** 需验收确认的事项 */
   needAccept?: boolean;
   accepted?: boolean;
+  /* ==== 20261023-chenweihua：检查事项与子任务强关联 + 周期化检查（后端新增列） ==== */
+  /** 关联的直接子任务 id（后端强制必填，无子任务不允许新建检查事项） */
+  subTaskId?: string;
+  /** 关联子任务标题（后端 selectBatchIds 批量回填，无联表） */
+  subTaskTitle?: string;
+  /** 检查周期，缺省 ONCE（等同旧行为：勾一次即完成） */
+  checkCycle?: CheckCycle;
+  /** 下次检查日 yyyy-MM-dd；ONCE 项完成后由后端置空 */
+  nextCheckDate?: string;
+}
+
+/** 检查事项新建入参（与后端 OaTaskCheckItemCreateDTO 7 分量对齐） */
+export interface CheckItemInput {
+  taskId: string;
+  title: string;
+  /** 必须为本任务的直接子任务，否则后端拒绝 */
+  subTaskId?: string;
+  checkCycle?: CheckCycle;
+  nextCheckDate?: string;
+  dueDate?: string;
+  assigneeId?: string;
+}
+
+/**
+ * 一次定时检查的结果记录（collab_task_check_record）。
+ * 说明：同一检查事项按周期可产生多条记录，历史全保留。
+ */
+export interface CheckRecord {
+  id: string;
+  checkItemId: string;
+  taskId: string;
+  subTaskId?: string;
+  /** 检查日 yyyy-MM-dd */
+  checkDate: string;
+  /** 检查结果说明 */
+  result?: string;
+  /** 本次是否完成 */
+  finished: boolean;
+  checkBy?: string;
+  checkByName?: string;
+  createTime?: string;
+}
+
+/** 定时检查填写结果入参（后端 OaTaskCheckRecordCreateDTO） */
+export interface CheckRecordInput {
+  checkItemId: string;
+  /** 缺省今天 */
+  checkDate?: string;
+  result?: string;
+  finished: boolean;
 }
 
 /** 任务依赖（甘特图用，§6.2.2 / §8.4） */
@@ -391,6 +455,86 @@ export interface TaskReport {
   reviewRemark?: string;
   reviewUserId?: string;
   likes: number;
+  /* ==== 20261023-chenweihua：参与人结构化完成情况汇报（后端 collab_task_report 新增列） ==== */
+  /** MEMBER=参与人汇报 OWNER=负责人（含结项）汇报 */
+  reportCategory?: 'MEMBER' | 'OWNER';
+  /** 本周/阶段完成的工作事项 */
+  workItems?: string;
+  /** 是否完成任务：NULL 未表态 / 0 未完成 / 1 已完成 */
+  finished?: 0 | 1 | null;
+  /** 未完成时的完成百分比 */
+  finishProgress?: number | null;
+  /** 实际投入工时（小时） */
+  actualHours?: number | null;
+  /** 遇到什么问题 */
+  problems?: string;
+  /** 如何解决 */
+  solutions?: string;
+  /** 需要什么支持 */
+  supports?: string;
+  /** 下一步工作 */
+  nextPlan?: string;
+  /** 归属工作日 yyyy-MM-dd */
+  workDate?: string;
+  /** 负责人评价结论：undefined/null 未评价，true 认可，false 不认可 */
+  reviewApproved?: boolean | null;
+  reviewerName?: string;
+  reviewTime?: string;
+}
+
+/**
+ * 参与人完成情况汇报入参（与后端 OaTaskReportCreateDTO 12 分量对齐）。
+ * 说明：content 为富文本「说明」，其余为结构化项，后端逐列落库、不参与状态计算。
+ */
+export interface ReportInput {
+  taskId: string;
+  /** 汇报类型，缺省 DAILY */
+  type?: ReportType;
+  /** 富文本说明 */
+  content: string;
+  workItems?: string;
+  finished?: 0 | 1;
+  finishProgress?: number;
+  actualHours?: number;
+  problems?: string;
+  solutions?: string;
+  supports?: string;
+  nextPlan?: string;
+  workDate?: string;
+}
+
+/** 成员汇报统计（后端 /oa/task/report/stats/{taskId}，任务详情汇报面板头部用） */
+export interface MemberReportStat {
+  userId: string;
+  userName: string;
+  /** OWNER=负责人 PARTICIPANT=参与人 */
+  role: 'OWNER' | 'PARTICIPANT';
+  /** 汇报次数（是否有汇报记录 = reportCount > 0） */
+  reportCount: number;
+  lastReportTime?: string;
+  finished?: 0 | 1 | null;
+  finishProgress?: number | null;
+  /** 是否超时（已过计划结束日且未完成） */
+  overdue: boolean;
+  /** 未被负责人评价的汇报条数（>0 时不允许结项） */
+  unreviewedCount: number;
+}
+
+/** 结项汇报中对单条参与人汇报的评价 */
+export interface ClosingReviewItem {
+  reportId: string;
+  approved: boolean;
+  reviewComment: string;
+}
+
+/** 负责人结项汇报入参：汇报内容 + 逐条评价 + 标记完成合一步（后端 OaTaskClosingReportDTO） */
+export interface ClosingReportInput {
+  taskId: string;
+  content: string;
+  /** 1=任务完成（后端直写 status=DONE、progress=100） */
+  finished: 0 | 1;
+  finishProgress?: number;
+  reviews: ClosingReviewItem[];
 }
 
 /** 操作日志（§6.5.5，不可删除） */

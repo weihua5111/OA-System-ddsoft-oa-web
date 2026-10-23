@@ -72,17 +72,24 @@ function handleCloseDrawer() {
 </template>
 
 <style scoped>
-:global(.n-drawer-container) {
+/* 20261023-chenweihua
+   下面三条原本写成裸 :global(.n-drawer-container/.n-drawer-mask/.n-drawer)，
+   会命中全站所有抽屉：业务抽屉被钉死在 2147483000，而 NModal 容器只有 2001，
+   于是「抽屉里再开弹框」（任务详情抽屉内的新建子任务、参与人汇报、结项汇报）
+   永远压在抽屉下面点不到。主题设置抽屉自身的置顶需求由 :z-index="100000" +
+   v-zindexable 已能满足，这里用 :has(.theme-drawer-overlay) 把 !important
+   限定到它自己的容器，其余抽屉交回 naive-ui 的 z-index 递增栈自然层叠。 */
+:global(.n-drawer-container:has(.theme-drawer-overlay)) {
   position: fixed !important;
   inset: 0 !important;
   z-index: 2147483000 !important;
 }
 
-:global(.n-drawer-mask) {
+:global(.n-drawer-container:has(.theme-drawer-overlay) .n-drawer-mask) {
   z-index: 2147483000 !important;
 }
 
-:global(.n-drawer) {
+:global(.n-drawer-container:has(.theme-drawer-overlay) .n-drawer) {
   z-index: 2147483001 !important;
 }
 

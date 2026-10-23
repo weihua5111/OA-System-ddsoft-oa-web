@@ -26,13 +26,14 @@ import {
   addDependency,
   fetchCheckItems,
   fetchDependencies,
+  fetchSubTasks,
   fetchTaskPage,
   fetchViewTree,
   removeDependency,
   updateCheckItem
 } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
-import type { CheckItem, Dependency, DependencyType, GanttNode } from '@/types/api/collab-task';
+import type { CheckItem, Dependency, DependencyType, GanttNode, Task } from '@/types/api/collab-task';
 import { DEPENDENCY_LABEL } from '@/types/api/collab-task';
 import TaskDetailDrawer from '@/views/collab-task/components/TaskDetailDrawer.vue';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
@@ -51,6 +52,13 @@ const showDetail = ref(false);
 
 /** 新事项 */
 const newItem = ref('');
+/**
+ * 检查项关联的直接子任务。
+ * 20261023-chenweihua：后端加了不变式——检查事项必须挂在本任务的直接子任务上，
+ * 无子任务时创建会被拒绝，所以这里必须先选子任务再提交。
+ */
+const subTasks = ref<Task[]>([]);
+const newSubTaskId = ref<string | null>(null);
 /** 依赖设置 */
 const depFrom = ref<string>('');
 const depTo = ref<string>('');
@@ -71,7 +79,13 @@ async function load() {
   loadItems();
 }
 async function loadItems() {
-  if (selected.value) items.value = (await fetchCheckItems(selected.value.id)).data;
+  if (!selected.value) return;
+  const id = selected.value.id;
+  // 检查项列表与可选直接子任务一并刷新，两者都随选中任务变化
+  const [itemsRes, subRes] = await Promise.all([fetchCheckItems(id), fetchSubTasks(id)]);
+  items.value = itemsRes.data;
+  subTasks.value = subRes.data;
+  newSubTaskId.value = null;
 }
 onMounted(load);
 watch(
@@ -129,7 +143,8 @@ async function delDep(id: string) {
 async function addItem() {
   if (!selected.value) return message.warning('请先在左侧选择任务');
   if (!newItem.value.trim()) return message.warning('请输入检查项内容');
-  await addCheckItem(selected.value.id, newItem.value.trim());
+  if (!newSubTaskId.value) return message.warning('请选择关联子任务（无子任务需先在任务详情「子任务」中分解）');
+  await addCheckItem(selected.value.id, newItem.value.trim(), { subTaskId: newSubTaskId.value });
   newItem.value = '';
   loadItems();
   store.bump();
@@ -226,9 +241,21 @@ async function toggleItem(c: CheckItem) {
     <NGi>
       <NCard title="检查事项（checklist）" size="small" style="height: 100%">
         <template v-if="selected">
-          <NSpace style="margin-bottom: 10px">
-            <NInput v-model:value="newItem" placeholder="新检查项" size="small" @keyup.enter="addItem" />
-            <NButton size="small" type="primary" secondary @click="addItem">添加</NButton>
+          <NSpace vertical :size="8" style="margin-bottom: 10px">
+            <NSelect
+              v-model:value="newSubTaskId"
+              :options="subTasks.map(s => ({ label: s.title, value: s.id }))"
+              placeholder="关联子任务（必选）"
+              size="small"
+              filterable
+            />
+            <NText v-if="!subTasks.length" depth="3" style="font-size: 12px">
+              该任务暂无直接子任务，需先在任务详情「子任务」页签分解后再建检查项
+            </NText>
+            <NSpace :size="8">
+              <NInput v-model:value="newItem" placeholder="新检查项" size="small" @keyup.enter="addItem" />
+              <NButton size="small" type="primary" secondary @click="addItem">添加</NButton>
+            </NSpace>
           </NSpace>
           <NEmpty v-if="!items.length" description="暂无检查项" size="small" />
           <div
