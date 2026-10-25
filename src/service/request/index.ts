@@ -64,6 +64,51 @@ function isHttpErrorStatus(status: unknown): status is number {
 const CREDENTIAL_URLS = ['/auth/refresh', '/auth/connection-ticket', '/auth/login', '/auth/code'];
 
 /**
+ * 「换发接口」：自己就是那次「拿令牌」的请求（POST /auth/refresh）。
+ *
+ * 20261025-chenweihua：与 CREDENTIAL_URLS 分开，因为两边的语义不同：
+ *   · CREDENTIAL_URLS（发出侧）：这类请求**不能等令牌**（否则等自己换出来的令牌）；
+ *   · REDEEM_URLS（响应侧）：这类请求的 401 **不能再触发换发**（否则自等待死锁）。
+ *
+ * ⚠️ 不要把 /auth/connection-ticket 也算进来：它的 401 走「换发 → 重发」是**正确**的
+ * —— 长连接票据失败时 access token 可能刚好过期，换一张新令牌再取票据完全合理，
+ * 把它排除掉会让「令牌刚过期」变成「直接清登录态」。
+ */
+const REDEEM_URLS = ['/auth/refresh'];
+
+/**
+ * 判断某个请求是不是「凭据接口」（自己就是在拿/换令牌的那一类）。
+ *
+ * 20261025-chenweihua：发出侧与响应侧**必须用同一套路径判据**。
+ *
+ * 起因是两侧曾经不对称：发出侧（onRequest）早就知道凭据接口不能等自己，
+ * 响应侧（401 → 换发 → 重试）却没管 —— 于是 /auth/refresh 自己被后端判为
+ * 401 时，响应侧又去换发一次，而换发交回来的正是「正在飞行的、就是这个请求
+ * 自己」那个 Promise ⇒ 互等死锁（详见 handleUnauthorized 里的说明）。
+ * 判据一旦分成两份写法，迟早再次走偏。
+ *
+ * 匹配方式刻意只认**路径**：
+ *   · 完全相等（'/auth/refresh'）
+ *   · 或路径以它结尾（'/dev-api/auth/refresh'、'http://host/auth/refresh'）
+ * 查询串里恰好出现 '/auth/refresh' 的普通业务请求不会被误判
+ * （先按 '?' 截断再比）。
+ */
+function isCredentialRequestUrl(url: string | undefined): boolean {
+  const path = (url || '').split('?')[0];
+  return CREDENTIAL_URLS.some(credential => path === credential || path.endsWith(credential));
+}
+
+/**
+ * 判断某个请求是不是「换发接口自己」（POST /auth/refresh）。
+ *
+ * 路径判据与 isCredentialRequestUrl 同源，只是名单更窄 —— 见 REDEEM_URLS 的注释。
+ */
+function isRedeemRequestUrl(url: string | undefined): boolean {
+  const path = (url || '').split('?')[0];
+  return REDEEM_URLS.some(redeem => path === redeem || path.endsWith(redeem));
+}
+
+/**
  * 该请求是否应当在发出前确保「内存里已有可用access token」。
  *
  * 20261012-chenweihua：冷启动 401 的唯一根因。
@@ -88,7 +133,7 @@ async function ensureTokenBeforeSend(config: InternalAxiosRequestConfig): Promis
   // 显式声明不需要令牌的接口
   if (config.headers?.isToken === false) return;
   // 凭据接口自身不能等自己（否则死锁）
-  if (CREDENTIAL_URLS.some(url => (config.url || '').startsWith(url))) return;
+  if (isCredentialRequestUrl(config.url)) return;
   // 已有令牌：立即放行（短路，零成本）
   if (getToken()) return;
   // 20261014-chenweihua：登录落地页（内置登录页族 / 自定义登录入口）上不做静默续期。
@@ -490,8 +535,34 @@ async function handleUnauthorized(
   instance: AxiosInstance
 ): Promise<AxiosResponse | undefined> {
   const config = error.config;
+  // 20261025-chenweihua-换发接口自己不进入「401 → 换发 → 重试」。
+  //
+  // 【实测症状】页面永远停在「正在加载应用」的加载动画，控制台只有一条
+  //   POST /dev-api/auth/refresh 401 (Unauthorized)，刷新一次多一条。
+  //
+  // 【死锁链路】
+  //   1) 冷启动探测 /auth/refresh（记作 R1）被后端判为凭据失效 → 401；
+  //   2) R1 的 401 走 onError → handleUnauthorized → handleExpiredRequest
+  //      → refreshSessionToken() → tokenStore.redeemOnce()；
+  //   3) redeemOnce 发现「已有换发在飞」，交回来的正是 **R1 自己** 那个 Promise（P1）；
+  //   4) P1 在等 R1 的响应结束，而 R1 的响应拦截器又在等 P1 ⇒ 互等，永不解开。
+  //
+  // 【为什么会被放大成「整站卡死」】redeem() 永不返回 ⇒ ensureSessionToken() 永远 pending
+  //   ⇒ 路由守卫卡在 `await ensureSessionToken()` 上、永远不调 next()
+  //   ⇒ 整站停在加载动画，连登录页都出不来；
+  //   同时 redeemOnce 的 .then 不执行 ⇒ 登录标记（oa_session_marker）不被清除
+  //   ⇒ 每次刷新页面都再打一次 401，形成「刷新一次多一条 401」的循环。
+  //
+  // 【修法】与 onRequest 侧同一个原则（见上方 CREDENTIAL_URLS 的注释）：
+  //   换发接口不能等自己。/auth/refresh 的 401 本身就是「换发失败」的结论，
+  //   不需要（也不能）再换发一次 —— 直接落到下方「会话确实失效 → 清会话」，
+  //   让 redeem() 正常返回 'unauthorized'、守卫正常把用户送到登录页。
+  //
+  // ⚠️ 名单只含 /auth/refresh（见 REDEEM_URLS）：/auth/connection-ticket 的 401
+  //   仍要照常「换发 → 重发」（令牌刚过期时它本就该换一张新令牌再取票据）。
+  const isRedeemRequest = isRedeemRequestUrl(config?.url);
   // 只重试一次：换发成功但请求依旧 401 时不再递归，否则会打成死循环
-  if (config && !config.retriedAfterRefresh) {
+  if (config && !config.retriedAfterRefresh && !isRedeemRequest) {
     const renewed = await handleExpiredRequest(request.state);
     const Authorization = renewed ? getAuthorization() : null;
     if (Authorization) {
