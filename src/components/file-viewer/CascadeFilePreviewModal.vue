@@ -14,9 +14,13 @@
  * 【为什么仍保留后面的通道】后台没启用 OnlyOffice、或 DS 不可用、或该文件类型
  *   不归 OnlyOffice 管时，必须原样回落到原来的链路，不能把功能改没了。
  */
-import { computed, defineAsyncComponent, h, ref, watch } from 'vue';
-import { NButton, NIcon, NImage, NModal, NSpin, NTag } from 'naive-ui';
+import { computed, defineAsyncComponent, h, nextTick, ref, watch } from 'vue';
+import { NButton, NIcon, NImage, NInput, NModal, NSpin, NTag } from 'naive-ui';
 import { DownloadOutline } from '@vicons/ionicons5';
+// 20261026-陈伟华：双击文件名改名直接复用文件管理的重命名接口，
+// 【为什么不在宿主页面转发】预览弹窗是全站自动拦截打开的（见 file-preview-auto.ts），
+// 点开时页面并不知道自己被打开了，没有可回传改名的上下文；这里就地调用最省一条链路。
+import { renameFile } from '@/service/api/filemanager';
 import { fetchOfficeRoute } from '@/service/api/office/mini';
 import type { OfficeRouteResult } from '@/service/api/office/mini';
 import { cancelFlyfishPrefetch, startFlyfishPrefetch } from './flyfish-prefetch';
@@ -44,12 +48,11 @@ const props = withDefaults(
     fileHref?: string;
     viewerUrl?: string;
     fileId?: string | number | null;
-    title?: string;
     /**
      * 20261025-chenweihua：打开模式。
      *
      * <p>view = 只读查看；edit = 可编辑。
-     * 业务侧显式要求编辑时传 edit，弹窗底部会同时给出「编辑」入口。</p>
+     * 业务侧显式要求编辑时传 edit。</p>
      */
     mode?: 'edit' | 'view';
     /** 前端已知过大：直接下载提示 */
@@ -61,7 +64,6 @@ const props = withDefaults(
     fileHref: '',
     viewerUrl: '',
     fileId: null,
-    title: '文件预览',
     mode: 'view',
     skipOnline: false,
     skipReason: ''
@@ -154,10 +156,35 @@ const miniOfficeFailed = ref(false);
 const MINI_ROUTABLE_EXTS = new Set(['docx', 'xlsx', 'pptx']);
 
 const displayName = computed(() => props.fileName || 'file');
-const ext = computed(() => {
-  const name = displayName.value;
+
+/** 取扩展名（小写、不含点）。改名时用它兜住「用户漏写扩展名」与「想改扩展名」两种情况 */
+function extOf(name: string): string {
   const idx = name.lastIndexOf('.');
   return idx >= 0 ? name.slice(idx + 1).toLowerCase() : '';
+}
+
+const ext = computed(() => extOf(displayName.value));
+
+/**
+ * 20261026-陈伟华：双击改名后头部显示新名字，但不能写回 displayName。
+ *
+ * <p><b>为什么单独存一份</b>：engineKey 里带了 displayName（见下方 engineKey），
+ * 一旦它变了，OnlyOffice / mini-office 组件会按新 key 整体重建 ——
+ * 用户正在编辑的内容会连同会话一起丢失。头部只读 headerName，
+ * 引擎继续用 displayName，改名对「正在打开的文档」零影响。</p>
+ */
+const renamedName = ref('');
+const headerName = computed(() => renamedName.value || displayName.value);
+
+/** 行内改名态：false = 文件名文本，true = 输入框 */
+const renaming = ref(false);
+const renameValue = ref('');
+const renameInputRef = ref<InstanceType<typeof NInput> | null>(null);
+
+/** 只有拿到文件 ID 的文件才能改名：裸 URL 预览在后端没有可改的记录 */
+const canRename = computed(() => {
+  const id = props.fileId;
+  return id !== null && id !== undefined && id !== '' && Number.isFinite(Number(id));
 });
 
 const isImage = computed(() => IMAGE_EXTS.has(ext.value));
@@ -176,17 +203,6 @@ const canOpenFileViewer = computed(
     isOpenFileViewerPreviewable(displayName.value)
 );
 const fetchUrl = computed(() => props.viewerUrl || props.fileHref || '');
-
-/**
- * 20261025-chenweihua：当前打开模式。
- *
- * <p>用「覆盖值 + props」两个来源合成，而不是直接把 props.mode 拷进 ref：
- * 直接拷贝会丢掉 props 后续的变化（弹窗复用同一个组件实例时，
- * 外部改了 mode 弹窗内部不会跟着变），而这里要的是
- * 「外部指定的模式是默认值，用户点『编辑』可以在本次打开期间覆盖它」。</p>
- */
-const modeOverride = ref<'edit' | 'view' | null>(null);
-const currentMode = computed<'edit' | 'view'>(() => modeOverride.value ?? props.mode);
 
 /**
  * 20261025-chenweihua：OnlyOffice 通道是否可用。
@@ -213,10 +229,10 @@ const currentMode = computed<'edit' | 'view'>(() => modeOverride.value ?? props.
  * 并把最终结论写进 {@code document.permissions.edit} 交给 DS 落死。</p>
  */
 const effectiveMode = computed<'edit' | 'view'>(() => {
-  if (currentMode.value === 'edit' && filePermission.value && filePermission.value.canEdit === false) {
+  if (props.mode === 'edit' && filePermission.value && filePermission.value.canEdit === false) {
     return 'view';
   }
-  return currentMode.value;
+  return props.mode;
 });
 
 const canOnlyOffice = computed(() => {
@@ -248,24 +264,6 @@ const showMiniOffice = computed(() => {
   // 权限兜底：查得到权限且明确不可查看时不打开（与 OnlyOffice 的保守口径一致）
   if (filePermission.value && filePermission.value.canView === false) return false;
   return true;
-});
-
-/**
- * 20261025-chenweihua：底部是否给「编辑」入口。
- *
- * <p>三个条件缺一不可：OnlyOffice 可用、该类型可编辑、<b>当前用户对这个文件有编辑权</b>。
- * 最后一条是本轮新增的 —— 文件系统里文件有只读/编辑之分，
- * 只读的用户不该看到「编辑」按钮（点了也只能被后端拒绝，白白挨一次 403）。</p>
- *
- * <p>权限没查到（filePermission 为 null）时不给入口：宁可晚半秒显示，
- * 也不给一个点了打不开的按钮。</p>
- */
-const canEditInOnlyOffice = computed(() => {
-  if (downloadOnly.value || props.skipOnline || isImage.value) return false;
-  if (props.fileId === null || props.fileId === undefined || props.fileId === '') return false;
-  if (officeRoute.value?.engine === 'mini-office' && !miniOfficeFailed.value) return false;
-  if (!isOnlyOfficeLikelyAvailable() || !isOnlyOfficeEditable(displayName.value)) return false;
-  return filePermission.value?.canEdit === true;
 });
 
 const showOnlyOffice = computed(() => canOnlyOffice.value && !onlyOfficeFailed.value);
@@ -449,6 +447,10 @@ watch(
   async ([show]) => {
     const gen = ++openGen;
     if (show) {
+      // 20261026-陈伟华：每次打开都按 props 重新取文件名，
+      // 否则上一个文件改过的名字会串到这次打开的文件上
+      renamedName.value = '';
+      renaming.value = false;
       downloadOnly.value = Boolean(props.skipOnline);
       downloadOnlyReason.value = props.skipReason || '';
 
@@ -520,29 +522,6 @@ watch(
   { immediate: true }
 );
 
-watch(
-  () => props.show,
-  value => {
-    // 20261025-chenweihua：每次重新打开时清掉上一次的手动覆盖。
-    // 不清的话，上一次点过「编辑」之后，下次打开同一个文件会直接进编辑态 —— 那是错的。
-    if (value) modeOverride.value = null;
-  }
-);
-
-function close() {
-  emit('update:show', false);
-}
-
-/**
- * 20261025-chenweihua：切到编辑模式。
- *
- * <p>只改模式，文件不变 —— OnlyOfficePreview 的 key 里带了模式，
- * Vue 会重建组件，DS 侧也会按不同 mode 开一个不同的会话（view 与 edit 不能共用 key）。</p>
- */
-function switchToEditMode() {
-  modeOverride.value = 'edit';
-}
-
 /**
  * kk 失败：kk 已是最后在线通道（open-file-viewer/Flyfish 前置已失败或类型不支持），
  * 失败后无再下一档 → 落下载提示。
@@ -592,6 +571,75 @@ function handleMiniOfficeFallback(_reason?: string) {
 function handleDownload() {
   emit('download');
 }
+
+/**
+ * 20261026-陈伟华：双击文件名进入行内改名。
+ *
+ * <p><b>为什么在预览里改名</b>：用户此刻正停在「这份文件」上，
+ * 发现名字不对要退回列表再找右键菜单，比就地双击多两步。
+ * 只允许有 fileId 的文件改名 —— 裸 URL 预览在后端没有记录可改。</p>
+ */
+async function startRename() {
+  if (!canRename.value || renaming.value) return;
+  renameValue.value = headerName.value;
+  renaming.value = true;
+  await nextTick();
+  const input = (renameInputRef.value as any)?.$el?.querySelector?.('input') as HTMLInputElement | null;
+  input?.focus();
+  // 只选中「主名」，扩展名留在选区外：用户直接输入新名字也不会顺手把类型改掉
+  const dot = renameValue.value.lastIndexOf('.');
+  input?.setSelectionRange(0, dot > 0 ? dot : renameValue.value.length);
+}
+
+/** 放弃本次改名。输入框收起时触发的 blur 会因 renaming 已为 false 直接返回，不会误提交 */
+function cancelRename() {
+  renaming.value = false;
+}
+
+/**
+ * 20261026-陈伟华：提交改名。
+ *
+ * <p>Enter 与失焦都会调到这里，所以先把输入框收掉（renaming = false），
+ * 第二次调用会立刻返回 —— 否则一次改名会被提交两次。</p>
+ */
+async function commitRename() {
+  if (!renaming.value) return;
+  renaming.value = false;
+
+  const current = displayName.value;
+  const next = renameValue.value.trim();
+  // 空名或没改动：等同取消，不打扰后端
+  if (!next || next === current) return;
+
+  const oldExt = extOf(current);
+  const newExt = extOf(next);
+  let finalName = next;
+  if (!newExt) {
+    // 漏写扩展名：补回原扩展名，否则预览引擎按无后缀文件处理，可能直接打不开
+    finalName = oldExt ? `${next}.${oldExt}` : next;
+  } else if (oldExt && newExt !== oldExt) {
+    // 改扩展名等于换文件类型（docx → xlsx），内容与引擎都对不上，直接拒绝
+    window.$message?.warning('不能修改文件扩展名');
+    return;
+  }
+  if (finalName === current) return;
+
+  try {
+    const { error } = await renameFile(Number(props.fileId), finalName);
+    if (error) throw error;
+    // 只改头部显示：displayName 不变，正在打开的编辑器不会因 key 变化而重建
+    renamedName.value = finalName;
+    window.$message?.success('文件名已修改');
+    // 通知页面把列表里的旧名字就地换掉（不然要刷新页面才看得到）
+    window.dispatchEvent(
+      new CustomEvent('file-preview:renamed', {
+        detail: { fileId: props.fileId, fileName: finalName }
+      })
+    );
+  } catch (err: any) {
+    window.$message?.error(err?.message || '重命名失败');
+  }
+}
 </script>
 
 <template>
@@ -608,8 +656,8 @@ function handleDownload() {
       borderRadius: '0',
       maxWidth: '100vw',
       maxHeight: '100vh',
-      // 20261026-chenweihua：卡片改为纵向 flex —— 头部/内容/底部三段各占所需，
-      // 内容区 flex:1 吃掉剩余空间，底部操作栏从此不会溢出视口（第 1 项）
+      // 20261026-chenweihua：卡片改为纵向 flex —— 头部/内容两段各占所需，
+      // 内容区 flex:1 吃掉剩余空间，头部（含操作栏）永远固定在顶部可见
       display: 'flex',
       flexDirection: 'column',
       overflow: 'hidden'
@@ -632,8 +680,29 @@ function handleDownload() {
     -->
     <template #header>
       <div class="cascade-preview__header">
-        <span class="cascade-preview__title">{{ title }}</span>
-        <span class="cascade-preview__name" :title="displayName">{{ displayName }}</span>
+        <!--
+          20261026-陈伟华：头部只放文件名，它就是这份预览的标题（固定文字「文件预览」去掉）。
+          双击文件名就地改名：用户此刻正停在这份文件上，比退回列表走右键菜单少两步。
+        -->
+        <NInput
+          v-if="renaming"
+          ref="renameInputRef"
+          v-model:value="renameValue"
+          size="small"
+          class="cascade-preview__rename"
+          @keydown.enter.prevent="commitRename"
+          @keydown.esc.prevent.stop="cancelRename"
+          @blur="commitRename"
+        />
+        <span
+          v-else
+          class="cascade-preview__name"
+          :class="{ 'cascade-preview__name--editable': canRename }"
+          :title="canRename ? `${headerName}（双击重命名）` : headerName"
+          @dblclick="startRename"
+        >
+          {{ headerName }}
+        </span>
         <div class="cascade-preview__actions">
           <!--
             20261025-chenweihua：告诉用户当前走的是哪条通道。
@@ -643,20 +712,7 @@ function handleDownload() {
           <NTag v-if="engineTag" :type="engineTag.type" size="small" :title="engineTag.tip" round>
             {{ engineTag.text }}
           </NTag>
-          <!--
-            20261025-chenweihua：编辑入口。只在 OnlyOffice 可用且该类型可编辑时出现。
-            未启用 OnlyOffice 时不显示，保持原来的行为（原来的预览链没有编辑能力）。
-          -->
-          <NButton
-            v-if="canEditInOnlyOffice && currentMode === 'view'"
-            type="primary"
-            data-no-file-preview
-            @click="switchToEditMode"
-          >
-            编辑
-          </NButton>
           <NButton data-no-file-preview @click="handleDownload">下载</NButton>
-          <NButton type="primary" data-no-file-preview @click="close">关闭</NButton>
         </div>
       </div>
     </template>
@@ -777,10 +833,11 @@ function handleDownload() {
 }
 
 /*
- * 20261026-陈伟华：头部一行 = 标题 + 文件名 + 操作栏。
- * 【为什么】操作栏已从底部整行并入头部；不显式设 flex，span/div 会按行内流排成多行，
- * 按钮就会掉到标题下面。文件名用 flex:1 + 省略号吃掉中间空档，把操作栏顶到最右边，
- * 文件名再长也只会截断自己，不会把按钮挤到下一行（actions 已 flex-shrink:0）。
+ * 20261026-陈伟华：头部一行 = 文件名 + 操作栏。
+ * 【为什么】固定标题「文件预览」已去掉，文件名本身就是标题；
+ * 不显式设 flex，span/div 会按行内流排成多行，按钮就会掉到文件名下面。
+ * 文件名用 flex:1 + 省略号吃掉中间空档，把操作栏顶到最右边，
+ * 文件名再长也只截断自己，不会把按钮挤到下一行（actions 已 flex-shrink:0）。
  */
 .cascade-preview__header {
   display: flex;
@@ -790,26 +847,44 @@ function handleDownload() {
   min-width: 0;
 }
 
-/* 标题不参与压缩，避免「文件预览」被文件名挤成省略号 */
-.cascade-preview__title {
-  flex-shrink: 0;
-  font-weight: 600;
-  font-size: 16px;
-  white-space: nowrap;
-}
-
+/*
+ * 文件名 = 标题。
+ * line-height 对齐 OnlyOffice 标签的 22px 高：配合父级 align-items: center，
+ * 文字、标签、32px 高的按钮才落在同一条水平中线上（之前标签贴在按钮行顶部，看着偏高）。
+ */
 .cascade-preview__name {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--n-text-color-2);
-  font-size: 13px;
+  /* 颜色/字重沿用卡片头部标题的设定，不再自带次要色（它现在就是标题） */
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+/* 可改名的文件名给出手型 + 虚下划线提示，否则用户不会想到双击 */
+.cascade-preview__name--editable {
+  cursor: pointer;
+}
+
+.cascade-preview__name--editable:hover {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 4px;
+}
+
+/* 改名输入框与文件名占同一块空间，切换时不跳动 */
+.cascade-preview__rename {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .cascade-preview__actions {
   display: flex;
+  /* 关键：不设 center 时 22px 高的标签会贴在 32px 按钮行的顶部，与文字不在一条中线 */
+  align-items: center;
   gap: 8px;
   flex-shrink: 0;
 }

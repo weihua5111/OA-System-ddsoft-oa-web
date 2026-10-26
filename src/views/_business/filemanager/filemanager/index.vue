@@ -981,6 +981,21 @@ useShortcuts([
   }
 ]);
 
+/**
+ * 20261026-陈伟华：预览弹窗里双击文件名改名成功后，把列表里的旧名字就地换掉。
+ *
+ * <p><b>为什么用 window 事件</b>：预览弹窗是全站自动拦截打开的（见 file-preview-auto.ts），
+ * 页面并不知道自己「被打开了」，也没有回调上下文可传；弹窗改名成功后广播一个事件，
+ * 这里按 fileId 换名字即可。不重新请求列表 —— 改名只影响名字本身，
+ * 排序是 computed 依赖，改完自动重排。</p>
+ */
+const handlePreviewRenamed = (event: Event) => {
+  const detail = (event as CustomEvent<{ fileId: number | string; fileName: string }>).detail;
+  if (!detail?.fileName) return;
+  const row = fileList.value.find((item: any) => String(item.id) === String(detail.fileId));
+  if (row) row.fileName = detail.fileName;
+};
+
 onMounted(() => {
   loadViewPrefs();
   loadColumnConfig();
@@ -993,11 +1008,13 @@ onMounted(() => {
   loadTagCloud();
   document.addEventListener('click', hideContextMenu);
   document.addEventListener('contextmenu', handleGlobalContextMenu);
+  window.addEventListener('file-preview:renamed', handlePreviewRenamed);
 });
 
 onUnmounted(() => {
   document.removeEventListener('click', hideContextMenu);
   document.removeEventListener('contextmenu', handleGlobalContextMenu);
+  window.removeEventListener('file-preview:renamed', handlePreviewRenamed);
 });
 
 // ✅ 20260604-新增：全局右键菜单处理

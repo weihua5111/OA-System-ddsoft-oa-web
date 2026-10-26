@@ -47,7 +47,6 @@ onUnmounted(() => {
     :file-href="state.fileHref"
     :viewer-url="state.viewerUrl"
     :file-id="state.fileId"
-    :title="state.title"
     :mode="state.mode"
     :skip-online="state.skipOnline"
     :skip-reason="state.skipReason"
