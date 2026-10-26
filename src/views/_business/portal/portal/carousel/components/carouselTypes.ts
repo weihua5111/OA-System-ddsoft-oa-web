@@ -2,6 +2,8 @@
  * 轮播图类型定义扩展
  * 扩展现有的 HomeCarousel 类型，添加轮播样式和播放设置相关字段
  */
+import { computed } from 'vue';
+import { $t } from '@/locales';
 
 /** 轮播图图片项。
  * url 统一保存后端返回的 fileHref 或兼容旧数据的相对路径。
@@ -34,18 +36,24 @@ export interface CarouselDisplayConfig {
 export type CarouselStyleType = '1' | '2' | '3' | '4';
 
 /** 轮播样式选项 */
-export const CAROUSEL_STYLE_OPTIONS = [
-  { value: '1', label: '样式1：通栏轮播', description: '外部指示器轮播，大图展示' },
-  { value: '2', label: '样式2：多图网格', description: '可配置列数的网格展示' },
-  { value: '3', label: '样式3：普通轮播', description: '无指示器+卡片样式' },
-  { value: '4', label: '样式4：图文网格', description: '图片在上文字在下的卡片' }
-] as const;
+export const CAROUSEL_STYLE_OPTIONS = computed(
+  () =>
+    [
+      { value: '1', label: $t('portal.carousel.style1Label'), description: $t('portal.carousel.style1Desc') },
+      { value: '2', label: $t('portal.carousel.style2Label'), description: $t('portal.carousel.style2Desc') },
+      { value: '3', label: $t('portal.carousel.style3Label'), description: $t('portal.carousel.style3Desc') },
+      { value: '4', label: $t('portal.carousel.style4Label'), description: $t('portal.carousel.style4Desc') }
+    ] as const
+);
 
 /** 打开方式选项 */
-export const OPEN_MODE_OPTIONS = [
-  { value: 'current', label: '当前窗口' },
-  { value: 'new', label: '新窗口' }
-] as const;
+export const OPEN_MODE_OPTIONS = computed(
+  () =>
+    [
+      { value: 'current', label: $t('portal.carousel.openModeCurrent') },
+      { value: 'new', label: $t('portal.carousel.openModeNew') }
+    ] as const
+);
 
 /** 默认播放设置 */
 export const DEFAULT_PLAY_SETTINGS: PlaySettings = {

@@ -5,6 +5,7 @@
  */
 import { computed, ref } from 'vue';
 import { NButton, NColorPicker, NInputNumber, NModal, NSpace, useMessage } from 'naive-ui';
+import { $t } from '@/locales';
 
 interface Props {
   show: boolean;
@@ -66,7 +67,7 @@ function handleColorChange(color: string) {
 
 function handleConfirm() {
   if (!currentColor.value) {
-    message.warning('请选择颜色');
+    message.warning($t('portal.colorPicker.selectColor'));
     return;
   }
   emit('confirm', currentColor.value);
@@ -82,7 +83,7 @@ function handleCancel() {
   <NModal
     :show="show"
     preset="card"
-    title="选择颜色"
+    :title="$t('portal.colorPicker.selectColor')"
     style="width: 400px"
     :bordered="false"
     @update:show="(val: boolean) => emit('update:show', val)"
@@ -90,7 +91,7 @@ function handleCancel() {
     <div class="color-picker">
       <!-- 预设颜色 -->
       <div class="preset-section">
-        <div class="section-label">预设颜色</div>
+        <div class="section-label">{{ $t('portal.colorPicker.presetColors') }}</div>
         <div class="preset-colors">
           <div
             v-for="color in presetColors"
@@ -109,7 +110,7 @@ function handleCancel() {
 
       <!-- 自定义颜色 -->
       <div class="custom-section">
-        <div class="section-label">自定义颜色</div>
+        <div class="section-label">{{ $t('portal.colorPicker.customColors') }}</div>
         <NColorPicker
           :value="currentColor"
           :show-alpha="true"
@@ -120,7 +121,7 @@ function handleCancel() {
 
       <!-- 当前颜色预览 -->
       <div class="preview-section">
-        <div class="section-label">当前颜色</div>
+        <div class="section-label">{{ $t('portal.colorPicker.currentColor') }}</div>
         <div class="preview-row">
           <div class="color-preview" :style="{ background: currentColor }" />
           <span class="color-value">{{ currentColor }}</span>
@@ -130,8 +131,8 @@ function handleCancel() {
 
     <template #footer>
       <NSpace justify="end">
-        <NButton @click="handleCancel">取消</NButton>
-        <NButton type="primary" @click="handleConfirm">确定</NButton>
+        <NButton @click="handleCancel">{{ $t('common.cancel') }}</NButton>
+        <NButton type="primary" @click="handleConfirm">{{ $t('portal.common.ok') }}</NButton>
       </NSpace>
     </template>
   </NModal>

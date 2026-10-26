@@ -18,6 +18,7 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
+import { $t } from '@/locales';
 
 interface AppItem {
   id: string;
@@ -47,26 +48,26 @@ const formData = ref({
 });
 
 // 样式选项
-const styleOptions = [
-  { label: '样式1', value: '1' },
-  { label: '样式2', value: '2' },
-  { label: '样式3', value: '3' }
-];
+const styleOptions = computed(() => [
+  { label: $t('portal.panel.style.style1'), value: '1' },
+  { label: $t('portal.panel.style.style2'), value: '2' },
+  { label: $t('portal.panel.style.style3'), value: '3' }
+]);
 
 // 布局选项
-const layoutOptions = [
-  { label: '左右', value: '1' },
-  { label: '上下', value: '2' }
-];
+const layoutOptions = computed(() => [
+  { label: $t('portal.panel.layout.leftRight'), value: '1' },
+  { label: $t('portal.panel.layout.topBottom'), value: '2' }
+]);
 
 // 应用列表（模拟数据）
-const appList = ref<AppItem[]>([
-  { id: '1', appName: '审批流程', webIcon: '/icon/flow.png', num: 5 },
-  { id: '2', appName: '文件管理', webIcon: '/icon/file.png' },
-  { id: '3', appName: '会议管理', webIcon: '/icon/meeting.png', num: 2 },
-  { id: '4', appName: '任务中心', webIcon: '/icon/task.png', num: 8 },
-  { id: '5', appName: '通讯录', webIcon: '/icon/contact.png' },
-  { id: '6', appName: '日程安排', webIcon: '/icon/schedule.png', num: 3 }
+const appList = computed<AppItem[]>(() => [
+  { id: '1', appName: $t('portal.app.approvalFlow'), webIcon: '/icon/flow.png', num: 5 },
+  { id: '2', appName: $t('portal.app.fileManage'), webIcon: '/icon/file.png' },
+  { id: '3', appName: $t('portal.app.meetingManage'), webIcon: '/icon/meeting.png', num: 2 },
+  { id: '4', appName: $t('portal.app.taskCenter'), webIcon: '/icon/task.png', num: 8 },
+  { id: '5', appName: $t('portal.app.addressBook'), webIcon: '/icon/contact.png' },
+  { id: '6', appName: $t('portal.app.schedule'), webIcon: '/icon/schedule.png', num: 3 }
 ]);
 
 // 计算属性
@@ -116,9 +117,11 @@ onMounted(() => {
   <div class="app-panel-config">
     <div class="config-section">
       <div class="config-item">
-        <label>选择应用</label>
+        <label>{{ $t('portal.app.selectApp') }}</label>
         <div class="selected-apps">
-          <span v-if="formData.appList.length === 0" class="placeholder">请选择应用</span>
+          <span v-if="formData.appList.length === 0" class="placeholder">
+            {{ $t('portal.app.selectAppPlaceholder') }}
+          </span>
           <template v-else>
             <NBadge v-for="app in formData.appList" :key="app.id" :value="app.num" :max="99" :offset="[10, -5]">
               <div
@@ -138,7 +141,7 @@ onMounted(() => {
       </div>
 
       <div class="config-item">
-        <label>应用列表</label>
+        <label>{{ $t('portal.app.appList') }}</label>
         <NCarousel
           :interval="0"
           :dots="pages.length > 1 ? undefined : false"
@@ -164,19 +167,19 @@ onMounted(() => {
       <NGrid :cols="3" :x-gap="12">
         <NGi>
           <div class="config-item">
-            <label>显示样式</label>
+            <label>{{ $t('portal.panel.displayStyle') }}</label>
             <NSelect v-model:value="formData.style" :options="styleOptions" />
           </div>
         </NGi>
         <NGi>
           <div class="config-item">
-            <label>布局方式</label>
+            <label>{{ $t('portal.panel.layoutType') }}</label>
             <NSelect v-model:value="formData.layout" :options="layoutOptions" />
           </div>
         </NGi>
         <NGi>
           <div class="config-item">
-            <label>显示分类</label>
+            <label>{{ $t('portal.panel.showCategory') }}</label>
             <NSwitch v-model:value="formData.isShowClassify" />
           </div>
         </NGi>

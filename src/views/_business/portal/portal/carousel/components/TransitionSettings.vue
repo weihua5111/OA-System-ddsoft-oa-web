@@ -4,6 +4,7 @@
  * 自动播放、时间、速度配置
  */
 import { NInputNumber, NSpace, NSwitch } from 'naive-ui';
+import { $t } from '@/locales';
 import type { PlaySettings } from './carouselTypes';
 
 const props = defineProps<{
@@ -40,12 +41,12 @@ function updateTransitionSpeed(value: number | null) {
   <div class="transition-settings">
     <NSpace vertical :size="12">
       <div class="setting-item">
-        <span class="setting-label">自动播放</span>
+        <span class="setting-label">{{ $t('portal.carousel.autoPlay') }}</span>
         <NSwitch :value="localValue.autoPlay" @update:value="updateAutoPlay" />
       </div>
 
       <div class="setting-item">
-        <span class="setting-label">显示时间（秒）</span>
+        <span class="setting-label">{{ $t('portal.carousel.displayTime') }}</span>
         <NInputNumber
           :value="localValue.displayTime"
           :min="1"
@@ -59,7 +60,7 @@ function updateTransitionSpeed(value: number | null) {
       </div>
 
       <div class="setting-item">
-        <span class="setting-label">切换速度（秒）</span>
+        <span class="setting-label">{{ $t('portal.carousel.transitionSpeed') }}</span>
         <NInputNumber
           :value="localValue.transitionSpeed"
           :min="0.3"

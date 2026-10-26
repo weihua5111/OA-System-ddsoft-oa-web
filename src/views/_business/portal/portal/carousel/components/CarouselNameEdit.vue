@@ -4,6 +4,7 @@
  */
 import { ref, watch } from 'vue';
 import { NButton, NInput, NModal, NSpace } from 'naive-ui';
+import { $t } from '@/locales';
 
 const props = defineProps<{
   visible: boolean;
@@ -41,14 +42,14 @@ function handleCancel() {
   <NModal
     :show="visible"
     preset="card"
-    title="编辑轮播图名称"
+    :title="$t('portal.carousel.editNameTitle')"
     :width="400"
     :mask-closable="false"
     @update:show="val => emit('update:visible', val)"
   >
     <NInput
       v-model:value="localName"
-      placeholder="请输入轮播图名称"
+      :placeholder="$t('portal.carousel.namePlaceholder')"
       maxlength="50"
       show-count
       @keyup.enter="handleConfirm"
@@ -56,8 +57,10 @@ function handleCancel() {
 
     <template #footer>
       <NSpace justify="end">
-        <NButton @click="handleCancel">取消</NButton>
-        <NButton type="primary" :disabled="!localName.trim()" @click="handleConfirm">确定</NButton>
+        <NButton @click="handleCancel">{{ $t('common.cancel') }}</NButton>
+        <NButton type="primary" :disabled="!localName.trim()" @click="handleConfirm">
+          {{ $t('portal.common.ok') }}
+        </NButton>
       </NSpace>
     </template>
   </NModal>

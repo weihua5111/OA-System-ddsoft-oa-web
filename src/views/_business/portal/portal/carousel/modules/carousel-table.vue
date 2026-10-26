@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { h } from 'vue';
+import { computed, h } from 'vue';
 import { NButton, NDataTable, NImage, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
 import type { HomeCarousel } from '@/types/api/carousel';
+import { $t } from '@/locales';
 
 const props = defineProps<{
   loading: boolean;
@@ -18,21 +19,21 @@ const emit = defineEmits<{
   (e: 'page-size-change', pageSize: number): void;
 }>();
 
-const columns: DataTableColumns<HomeCarousel> = [
+const columns = computed<DataTableColumns<HomeCarousel>>(() => [
   {
-    title: '序号',
+    title: $t('common.index'),
     type: 'index',
     width: 60
   },
   {
-    title: '标题',
+    title: $t('portal.carousel.titleLabel'),
     key: 'title',
     width: 200,
     ellipsis: { tooltip: true },
-    render: row => row.title || '无标题'
+    render: row => row.title || $t('portal.carousel.noTitle')
   },
   {
-    title: '图片预览',
+    title: $t('portal.carousel.imagePreview'),
     key: 'imageUrl',
     width: 200,
     render: row => {
@@ -48,26 +49,26 @@ const columns: DataTableColumns<HomeCarousel> = [
     }
   },
   {
-    title: '跳转链接',
+    title: $t('portal.carousel.linkLabel'),
     key: 'linkUrl',
     width: 200,
     ellipsis: { tooltip: true },
     render: row => row.linkUrl || '-'
   },
   {
-    title: '跳转方式',
+    title: $t('portal.carousel.linkModeLabel'),
     key: 'target',
     width: 100,
-    render: row => (row.target === '_blank' ? '新窗口' : '当前窗口')
+    render: row => (row.target === '_blank' ? $t('portal.carousel.openModeNew') : $t('portal.carousel.openModeCurrent'))
   },
   {
-    title: '排序',
+    title: $t('portal.carousel.sortLabel'),
     key: 'sortOrder',
     width: 80,
     render: row => row.sortOrder ?? 0
   },
   {
-    title: '状态',
+    title: $t('portal.carousel.statusLabel'),
     key: 'status',
     width: 100,
     render: row => {
@@ -76,18 +77,18 @@ const columns: DataTableColumns<HomeCarousel> = [
         {
           type: row.status === 1 ? 'success' : 'default'
         },
-        { default: () => (row.status === 1 ? '显示' : '隐藏') }
+        { default: () => (row.status === 1 ? $t('dict.sys_show_hide.show') : $t('dict.sys_show_hide.hide')) }
       );
     }
   },
   {
-    title: '创建时间',
+    title: $t('portal.carousel.createTimeLabel'),
     key: 'createTime',
     width: 180,
     render: row => row.createTime || '-'
   },
   {
-    title: '操作',
+    title: $t('common.operate'),
     key: 'actions',
     width: 200,
     fixed: 'right',
@@ -104,7 +105,7 @@ const columns: DataTableColumns<HomeCarousel> = [
                 type: 'primary',
                 onClick: () => emit('edit', row)
               },
-              { default: () => '编辑' }
+              { default: () => $t('common.edit') }
             ),
             h(
               NButton,
@@ -113,7 +114,7 @@ const columns: DataTableColumns<HomeCarousel> = [
                 type: 'warning',
                 onClick: () => emit('toggle-status', row)
               },
-              { default: () => (row.status === 1 ? '禁用' : '启用') }
+              { default: () => (row.status === 1 ? $t('portal.carousel.disable') : $t('portal.carousel.enable')) }
             ),
             h(
               NButton,
@@ -122,14 +123,14 @@ const columns: DataTableColumns<HomeCarousel> = [
                 type: 'error',
                 onClick: () => emit('delete', row)
               },
-              { default: () => '删除' }
+              { default: () => $t('common.delete') }
             )
           ]
         }
       );
     }
   }
-];
+]);
 
 function handlePageChange(page: number) {
   emit('page-change', page);

@@ -6,6 +6,7 @@
 import { computed, ref } from 'vue';
 import { NButton, NIcon, NImage, NImageGroup, NProgress, NSpace, NUpload, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+import { $t } from '@/locales';
 
 interface Props {
   modelValue?: string[];
@@ -55,14 +56,14 @@ function handleFileChange(options: { file: UploadFileInfo; fileList: UploadFileI
 // 处理上传成功
 function handleSuccess({ file }: { file: UploadFileInfo }) {
   if (file.url) {
-    message.success('上传成功');
+    message.success($t('common.uploadSuccess'));
     updateValue();
   }
 }
 
 // 处理上传错误
 function handleError() {
-  message.error('上传失败，请重试');
+  message.error($t('portal.common.uploadFailedRetry'));
 }
 
 // 处理移除文件
@@ -118,7 +119,7 @@ defineExpose({ setUrls });
     >
       <div v-if="canUpload" class="upload-trigger">
         <NIcon :component="AddOutline" :size="24" aria-hidden="true" />
-        <span>点击上传</span>
+        <span>{{ $t('portal.imageUpload.clickToUpload') }}</span>
       </div>
     </NUpload>
 
@@ -165,7 +166,7 @@ defineExpose({ setUrls });
 
     <!-- 提示信息 -->
     <div class="upload-hint">
-      <span>支持 {{ accept }} 格式，单个文件不超过 {{ maxSize }}MB</span>
+      <span>{{ $t('portal.imageUpload.formatTip', { accept, maxSize }) }}</span>
     </div>
   </div>
 </template>

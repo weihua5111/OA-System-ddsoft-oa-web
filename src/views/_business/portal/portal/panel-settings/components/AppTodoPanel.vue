@@ -3,8 +3,9 @@
  * 应用待办面板配置组件
  * 待办/已办/抄送流程面板配置
  */
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { NButton, NCard, NFormItem, NGi, NGrid, NIcon, NInput, NSelect, NSpace, NSwitch, useMessage } from 'naive-ui';
+import { $t } from '@/locales';
 import FlowSelector from './FlowSelector.vue';
 import AppSelector from './AppSelector.vue';
 import ImageUpload from './ImageUpload.vue';
@@ -32,14 +33,14 @@ const formData = ref({
   processName: '',
   processList: [] as Array<{ id: string; name: string }>,
   doShow: true,
-  doName: '待办',
+  doName: $t('portal.panel.todo'),
   dealShow: true,
-  dealName: '已办',
+  dealName: $t('portal.panel.done'),
   ccShow: true,
-  ccName: '抄送',
+  ccName: $t('portal.panel.cc'),
   importance: true,
   moreShow: true,
-  moreName: '查看更多',
+  moreName: $t('portal.panel.viewMore'),
   moreType: '1', // 1: url/路由 2: 应用
   moreLink: '',
   moreAppName: '',
@@ -49,10 +50,10 @@ const formData = ref({
 });
 
 // 显示更多打开方式选项
-const moreTypeOptions = [
-  { label: 'url/路由', value: '1' },
-  { label: '应用', value: '2' }
-];
+const moreTypeOptions = computed(() => [
+  { label: $t('portal.panel.moreTypeUrl'), value: '1' },
+  { label: $t('portal.panel.moreTypeApp'), value: '2' }
+]);
 
 // 选择器状态
 const showFlowSelector = ref(false);
@@ -104,7 +105,7 @@ function handleRemoveList(index: number) {
 
 function showWorkNameExpression(index: number) {
   // 工作名称选择器，实际项目中接入
-  message.info('工作名称选择器功能开发中');
+  message.info($t('portal.panel.workNameSelectorDeveloping'));
 }
 
 onMounted(() => {
@@ -122,21 +123,26 @@ onMounted(() => {
     <NGrid :cols="2" :x-gap="16" :y-gap="12">
       <!-- 选择流程 -->
       <NGi>
-        <NFormItem label="选择流程">
+        <NFormItem :label="$t('portal.panel.selectProcess')">
           <div class="input-with-button">
-            <NInput :value="formData.processName" placeholder="选择流程（可多选）" readonly @click="handleSelectFlow" />
+            <NInput
+              :value="formData.processName"
+              :placeholder="$t('portal.panel.selectProcessPlaceholder')"
+              readonly
+              @click="handleSelectFlow"
+            />
           </div>
         </NFormItem>
       </NGi>
 
       <!-- 待办 -->
       <NGi>
-        <NFormItem label="待办">
+        <NFormItem :label="$t('portal.panel.todo')">
           <div class="input-with-switch">
             <NSwitch v-model:value="formData.doShow" />
             <NInput
               v-model:value="formData.doName"
-              placeholder="待办名称"
+              :placeholder="$t('portal.panel.todoNamePlaceholder')"
               :disabled="!formData.doShow"
               style="margin-left: 8px"
             />
@@ -146,12 +152,12 @@ onMounted(() => {
 
       <!-- 已办 -->
       <NGi>
-        <NFormItem label="已办">
+        <NFormItem :label="$t('portal.panel.done')">
           <div class="input-with-switch">
             <NSwitch v-model:value="formData.dealShow" />
             <NInput
               v-model:value="formData.dealName"
-              placeholder="已办名称"
+              :placeholder="$t('portal.panel.doneNamePlaceholder')"
               :disabled="!formData.dealShow"
               style="margin-left: 8px"
             />
@@ -161,12 +167,12 @@ onMounted(() => {
 
       <!-- 抄送 -->
       <NGi>
-        <NFormItem label="抄送">
+        <NFormItem :label="$t('portal.panel.cc')">
           <div class="input-with-switch">
             <NSwitch v-model:value="formData.ccShow" />
             <NInput
               v-model:value="formData.ccName"
-              placeholder="抄送名称"
+              :placeholder="$t('portal.panel.ccNamePlaceholder')"
               :disabled="!formData.ccShow"
               style="margin-left: 8px"
             />
@@ -176,7 +182,7 @@ onMounted(() => {
 
       <!-- 重要程度 -->
       <NGi>
-        <NFormItem label="重要程度">
+        <NFormItem :label="$t('portal.panel.importance')">
           <NSwitch v-model:value="formData.importance" />
         </NFormItem>
       </NGi>
@@ -185,15 +191,15 @@ onMounted(() => {
     <!-- 显示更多配置 -->
     <div class="more-section">
       <div class="section-title">
-        <span>显示更多配置</span>
+        <span>{{ $t('portal.panel.moreConfig') }}</span>
       </div>
       <NGrid :cols="2" :x-gap="16" :y-gap="12">
         <NGi>
-          <NFormItem label="显示更多">
+          <NFormItem :label="$t('portal.panel.viewMore')">
             <NSwitch v-model:value="formData.moreShow" />
             <NInput
               v-model:value="formData.moreName"
-              placeholder="自定义名称"
+              :placeholder="$t('portal.panel.customNamePlaceholder')"
               :disabled="!formData.moreShow"
               style="margin-left: 8px; width: 120px"
             />
@@ -201,7 +207,7 @@ onMounted(() => {
         </NGi>
 
         <NGi>
-          <NFormItem label="打开方式">
+          <NFormItem :label="$t('portal.panel.openMode')">
             <NSelect
               v-model:value="formData.moreType"
               :options="moreTypeOptions"
@@ -211,7 +217,7 @@ onMounted(() => {
             <NInput
               v-if="formData.moreType === '2'"
               :value="formData.moreAppName"
-              placeholder="选择应用"
+              :placeholder="$t('portal.app.selectAppPlaceholder')"
               readonly
               style="margin-left: 8px; width: 120px"
               @click="handleSelectMoreApp"
@@ -219,7 +225,7 @@ onMounted(() => {
             <NInput
               v-else
               v-model:value="formData.moreLink"
-              placeholder="输入url/路由"
+              :placeholder="$t('portal.panel.urlPlaceholder')"
               :disabled="!formData.moreShow"
               style="margin-left: 8px; width: 120px"
             />
@@ -227,7 +233,7 @@ onMounted(() => {
         </NGi>
 
         <NGi :span="2">
-          <NFormItem label="更多图标">
+          <NFormItem :label="$t('portal.panel.moreIcon')">
             <ImageUpload :model-value="formData.moreIcon" :limit="1" @change="handleMoreIconChange" />
           </NFormItem>
         </NGi>
@@ -237,22 +243,22 @@ onMounted(() => {
     <!-- 自定义列配置 -->
     <div class="list-section">
       <div class="section-title">
-        <span>自定义列配置</span>
+        <span>{{ $t('portal.panel.customColumnConfig') }}</span>
         <NButton size="small" @click="handleAddList">
           <template #icon>
             <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
-          添加
+          {{ $t('common.add') }}
         </NButton>
       </div>
 
       <div v-for="(item, index) in formData.list" :key="index" class="list-item">
         <NGrid :cols="3" :x-gap="12">
           <NGi>
-            <NFormItem label="工作名称">
+            <NFormItem :label="$t('portal.panel.workName')">
               <NInput
                 :value="item.workName?.workNameExpression"
-                placeholder="点击选择工作名称"
+                :placeholder="$t('portal.panel.workNamePlaceholder')"
                 readonly
                 @click="showWorkNameExpression(index)"
               />

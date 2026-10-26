@@ -5,6 +5,7 @@
  */
 import { ref } from 'vue';
 import { NButton, NCarousel, NCarouselItem, NImage } from 'naive-ui';
+import { $t } from '@/locales';
 import type { CarouselImageItem, PlaySettings } from './carouselTypes';
 
 const props = defineProps<{
@@ -69,7 +70,9 @@ function getImageUrl(url: string) {
           <NImage :src="getImageUrl(item.url)" object-fit="cover" class="carousel-image" preview-disabled />
           <div v-if="item.showDescription && item.description" class="card-overlay">
             <h3>{{ item.description }}</h3>
-            <NButton v-if="item.link" type="primary" size="small" round class="action-btn">点击了解</NButton>
+            <NButton v-if="item.link" type="primary" size="small" round class="action-btn">
+              {{ $t('portal.carousel.learnMore') }}
+            </NButton>
           </div>
         </div>
       </NCarouselItem>
@@ -77,7 +80,7 @@ function getImageUrl(url: string) {
 
     <!-- 无图片时显示占位 -->
     <div v-if="images.length === 0" class="empty-placeholder">
-      <span>暂无轮播图片</span>
+      <span>{{ $t('portal.carousel.noCarouselImage') }}</span>
     </div>
   </div>
 </template>

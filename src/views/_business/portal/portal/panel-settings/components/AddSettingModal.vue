@@ -21,6 +21,7 @@ import {
   NSwitch,
   useMessage
 } from 'naive-ui';
+import { $t } from '@/locales';
 import AppPanelConfig from './AppPanelConfig.vue';
 import AppTodoPanel from './AppTodoPanel.vue';
 import ColumnPanel from './ColumnPanel.vue';
@@ -60,22 +61,22 @@ const formData = ref({
 });
 
 // 面板类型选项
-const typeOptions = [
-  { label: '应用面板', value: 'appPanel' },
-  { label: '应用待办面板', value: 'apptodoPanel' },
-  { label: '栏目面板', value: 'columnPanel' },
-  { label: '动态数据面板', value: 'dataPanel' },
-  { label: '头像面板', value: 'avatarPanel' },
-  { label: '图册面板', value: 'atlasPanel' },
-  { label: '日历面板', value: 'calendarPanel' },
-  { label: '消息面板', value: 'messagePanel' },
-  { label: '组合面板', value: 'composePanel' }
-];
+const typeOptions = computed(() => [
+  { label: $t('portal.panel.type.appPanel'), value: 'appPanel' },
+  { label: $t('portal.panel.type.apptodoPanel'), value: 'apptodoPanel' },
+  { label: $t('portal.panel.type.columnPanel'), value: 'columnPanel' },
+  { label: $t('portal.panel.type.dataPanel'), value: 'dataPanel' },
+  { label: $t('portal.panel.type.avatarPanel'), value: 'avatarPanel' },
+  { label: $t('portal.panel.type.atlasPanel'), value: 'atlasPanel' },
+  { label: $t('portal.panel.type.calendarPanel'), value: 'calendarPanel' },
+  { label: $t('portal.panel.type.messagePanel'), value: 'messagePanel' },
+  { label: $t('portal.panel.type.composePanel'), value: 'composePanel' }
+]);
 
 // 动态数据配置
 const trendList = ref([
   {
-    name: '待办任务',
+    name: $t('portal.panel.mock.todoTask'),
     fontSize: 14,
     color: '#333333',
     valueFontSize: 28,
@@ -96,7 +97,7 @@ const trendList = ref([
 
 // 计算弹窗标题
 const modalTitle = computed(() => {
-  return props.editingData ? '编辑面板设置' : '新建面板设置';
+  return props.editingData ? $t('portal.panel.editSetting') : $t('portal.panel.createNewSetting');
 });
 
 // 监听编辑数据变化
@@ -130,7 +131,7 @@ watch(
       // 重置动态数据配置
       trendList.value = [
         {
-          name: '待办任务',
+          name: $t('portal.panel.mock.todoTask'),
           fontSize: 14,
           color: '#333333',
           valueFontSize: 28,
@@ -161,7 +162,7 @@ function handleClose() {
 
 function handleSubmit() {
   if (!formData.value.name) {
-    message.warning('请输入面板名称');
+    message.warning($t('portal.panel.nameRequired'));
     return;
   }
 
@@ -176,7 +177,7 @@ function handleSubmit() {
   // 模拟提交
   setTimeout(() => {
     loading.value = false;
-    message.success(props.editingData ? '修改成功' : '创建成功');
+    message.success(props.editingData ? $t('common.modifySuccess') : $t('common.addSuccess'));
     emit('success');
     handleClose();
   }, 500);
@@ -216,15 +217,15 @@ function handleParameterUpdate(key: string, value: any) {
 // 获取面板类型名称
 function getTypeName(type: string): string {
   const typeMap: Record<string, string> = {
-    appPanel: '应用面板',
-    apptodoPanel: '应用待办面板',
-    columnPanel: '栏目面板',
-    dataPanel: '动态数据面板',
-    avatarPanel: '头像面板',
-    atlasPanel: '图册面板',
-    calendarPanel: '日历面板',
-    messagePanel: '消息面板',
-    composePanel: '组合面板'
+    appPanel: $t('portal.panel.type.appPanel'),
+    apptodoPanel: $t('portal.panel.type.apptodoPanel'),
+    columnPanel: $t('portal.panel.type.columnPanel'),
+    dataPanel: $t('portal.panel.type.dataPanel'),
+    avatarPanel: $t('portal.panel.type.avatarPanel'),
+    atlasPanel: $t('portal.panel.type.atlasPanel'),
+    calendarPanel: $t('portal.panel.type.calendarPanel'),
+    messagePanel: $t('portal.panel.type.messagePanel'),
+    composePanel: $t('portal.panel.type.composePanel')
   };
   return typeMap[type] || type;
 }
@@ -246,15 +247,23 @@ function getTypeName(type: string): string {
       <NForm label-placement="top">
         <NGrid :cols="2" :x-gap="24">
           <NGi>
-            <NFormItem label="选择类型">
-              <NSelect v-model:value="formData.type" :options="typeOptions" placeholder="选择面板类型" />
+            <NFormItem :label="$t('portal.panel.selectType')">
+              <NSelect
+                v-model:value="formData.type"
+                :options="typeOptions"
+                :placeholder="$t('portal.panel.selectTypePlaceholder')"
+              />
             </NFormItem>
           </NGi>
           <NGi>
-            <NFormItem label="面板名称">
+            <NFormItem :label="$t('portal.panel.panelName')">
               <div class="name-input-wrapper">
                 <NSwitch v-model:value="formData.nameSwitch" />
-                <NInput v-model:value="formData.name" placeholder="输入面板名称" :disabled="!formData.nameSwitch" />
+                <NInput
+                  v-model:value="formData.name"
+                  :placeholder="$t('portal.panel.panelNamePlaceholder')"
+                  :disabled="!formData.nameSwitch"
+                />
               </div>
             </NFormItem>
           </NGi>
@@ -278,12 +287,12 @@ function getTypeName(type: string): string {
         <!-- 动态数据面板 -->
         <div v-if="formData.type === 'dataPanel'" class="config-section">
           <div class="section-header">
-            <span>动态数据配置</span>
+            <span>{{ $t('portal.panel.dynamicDataConfig') }}</span>
             <NButton size="small" @click="handleAddTrend">
               <template #icon>
                 <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
-              添加数据项
+              {{ $t('portal.panel.addDataItem') }}
             </NButton>
           </div>
 
@@ -291,78 +300,78 @@ function getTypeName(type: string): string {
             <NCard size="small" :bordered="false" hoverable>
               <NGrid :cols="4" :x-gap="12" :y-gap="8">
                 <NGi>
-                  <NFormItem label="名称">
-                    <NInput v-model:value="item.name" placeholder="请输入名称" />
+                  <NFormItem :label="$t('portal.panel.nameLabel')">
+                    <NInput v-model:value="item.name" :placeholder="$t('portal.panel.namePlaceholder')" />
                   </NFormItem>
                 </NGi>
                 <NGi>
-                  <NFormItem label="名称字号">
+                  <NFormItem :label="$t('portal.panel.nameFontSize')">
                     <NInputNumber v-model:value="item.fontSize" :min="10" :max="72" placeholder="14" />
                   </NFormItem>
                 </NGi>
                 <NGi>
-                  <NFormItem label="名称颜色">
+                  <NFormItem :label="$t('portal.panel.nameColor')">
                     <NColorPicker v-model:value="item.color" :show-alpha="true" />
                   </NFormItem>
                 </NGi>
                 <NGi>
-                  <NFormItem label="数据字号">
+                  <NFormItem :label="$t('portal.panel.valueFontSize')">
                     <NInputNumber v-model:value="item.valueFontSize" :min="10" :max="100" placeholder="28" />
                   </NFormItem>
                 </NGi>
                 <NGi>
-                  <NFormItem label="数据颜色">
+                  <NFormItem :label="$t('portal.panel.valueColor')">
                     <NColorPicker v-model:value="item.valueColor" :show-alpha="true" />
                   </NFormItem>
                 </NGi>
                 <NGi>
-                  <NFormItem label="图文结构">
+                  <NFormItem :label="$t('portal.panel.pwStyle')">
                     <NSelect
                       v-model:value="item.pwStyle"
                       :options="[
-                        { label: '左右', value: '1' },
-                        { label: '右左', value: '2' }
+                        { label: $t('portal.panel.layout.leftRight'), value: '1' },
+                        { label: $t('portal.panel.layout.rightLeft'), value: '2' }
                       ]"
                     />
                   </NFormItem>
                 </NGi>
                 <NGi>
-                  <NFormItem label="标题与数据">
+                  <NFormItem :label="$t('portal.panel.titleAndData')">
                     <NSelect
                       v-model:value="item.bsStyle"
                       :options="[
-                        { label: '左右', value: '1' },
-                        { label: '右左', value: '2' },
-                        { label: '上下', value: '3' },
-                        { label: '下上', value: '4' }
+                        { label: $t('portal.panel.layout.leftRight'), value: '1' },
+                        { label: $t('portal.panel.layout.rightLeft'), value: '2' },
+                        { label: $t('portal.panel.layout.topBottom'), value: '3' },
+                        { label: $t('portal.panel.layout.bottomTop'), value: '4' }
                       ]"
                     />
                   </NFormItem>
                 </NGi>
                 <NGi>
-                  <NFormItem label="圆角">
+                  <NFormItem :label="$t('portal.panel.radius')">
                     <NInputNumber v-model:value="item.radius" :min="0" :max="50" placeholder="8" />
                   </NFormItem>
                 </NGi>
                 <NGi>
-                  <NFormItem label="背景类型">
+                  <NFormItem :label="$t('portal.panel.backgroundType')">
                     <NSelect
                       v-model:value="item.backgroundImageType"
                       :options="[
-                        { label: '颜色', value: 0 },
-                        { label: '图片', value: 1 }
+                        { label: $t('portal.panel.backgroundColorType'), value: 0 },
+                        { label: $t('portal.panel.backgroundImageType'), value: 1 }
                       ]"
                     />
                   </NFormItem>
                 </NGi>
                 <NGi>
-                  <NFormItem label="背景颜色">
+                  <NFormItem :label="$t('portal.panel.backgroundColor')">
                     <NColorPicker v-model:value="item.backgroundColor" :show-alpha="true" />
                   </NFormItem>
                 </NGi>
                 <NGi>
-                  <NFormItem label="提示文字">
-                    <NInput v-model:value="item.tip" placeholder="请输入提示" />
+                  <NFormItem :label="$t('portal.panel.tipText')">
+                    <NInput v-model:value="item.tip" :placeholder="$t('portal.panel.tipPlaceholder')" />
                   </NFormItem>
                 </NGi>
               </NGrid>
@@ -407,12 +416,12 @@ function getTypeName(type: string): string {
 
     <template #footer>
       <NSpace justify="end">
-        <NButton @click="handleClose">取消</NButton>
+        <NButton @click="handleClose">{{ $t('common.cancel') }}</NButton>
         <NButton type="primary" :loading="loading" @click="handleSubmit">
           <template #icon>
             <NIcon :component="CheckmarkOutline" aria-hidden="true" />
           </template>
-          确定
+          {{ $t('portal.common.ok') }}
         </NButton>
       </NSpace>
     </template>

@@ -6,6 +6,7 @@
 import { computed, ref } from 'vue';
 import { NButton, NDataTable, NEmpty, NImage, NScrollbar, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { $t } from '@/locales';
 import type { HomeCarousel } from '@/types/api/carousel';
 
 const props = defineProps<{
@@ -22,21 +23,21 @@ const emit = defineEmits<{
   (e: 'add'): void;
 }>();
 
-const columns: DataTableColumns<HomeCarousel> = [
+const columns = computed<DataTableColumns<HomeCarousel>>(() => [
   {
-    title: '序号',
+    title: $t('common.index'),
     key: 'index',
     width: 50,
     render: (_, index) => index + 1
   },
   {
-    title: '标题',
+    title: $t('portal.carousel.titleLabel'),
     key: 'title',
     ellipsis: { tooltip: true },
-    render: row => row.title || '无标题'
+    render: row => row.title || $t('portal.carousel.noTitle')
   },
   {
-    title: '状态',
+    title: $t('portal.carousel.statusLabel'),
     key: 'status',
     width: 70,
     render: row => {
@@ -46,12 +47,12 @@ const columns: DataTableColumns<HomeCarousel> = [
           type: row.status === 1 ? 'success' : 'default',
           size: 'small'
         },
-        { default: () => (row.status === 1 ? '显示' : '隐藏') }
+        { default: () => (row.status === 1 ? $t('dict.sys_show_hide.show') : $t('dict.sys_show_hide.hide')) }
       );
     }
   },
   {
-    title: '操作',
+    title: $t('common.operate'),
     key: 'actions',
     width: 120,
     render: row => {
@@ -67,7 +68,7 @@ const columns: DataTableColumns<HomeCarousel> = [
                 type: 'primary',
                 onClick: () => emit('edit', row)
               },
-              { default: () => '编辑' }
+              { default: () => $t('common.edit') }
             ),
             h(
               NButton,
@@ -76,14 +77,14 @@ const columns: DataTableColumns<HomeCarousel> = [
                 type: 'error',
                 onClick: () => emit('delete', row)
               },
-              { default: () => '删除' }
+              { default: () => $t('common.delete') }
             )
           ]
         }
       );
     }
   }
-];
+]);
 
 function handleRowClick(row: HomeCarousel) {
   emit('select', row);
@@ -106,8 +107,8 @@ const selectedRow = computed(() => {
     <!-- 左侧列表 -->
     <div class="list-sidebar">
       <div class="sidebar-header">
-        <span class="sidebar-title">轮播图列表 ({{ data.length }})</span>
-        <NButton type="primary" size="small" @click="emit('add')">新建</NButton>
+        <span class="sidebar-title">{{ $t('portal.carousel.listTitle', { count: data.length }) }}</span>
+        <NButton type="primary" size="small" @click="emit('add')">{{ $t('portal.common.createNew') }}</NButton>
       </div>
 
       <NScrollbar class="sidebar-scroll">
@@ -133,23 +134,23 @@ const selectedRow = computed(() => {
                 style="border-radius: 4px"
               />
               <div v-else class="empty-thumb">
-                <span>无</span>
+                <span>{{ $t('portal.carousel.none') }}</span>
               </div>
             </div>
             <div class="item-info">
-              <div class="item-title">{{ item.title || '无标题' }}</div>
+              <div class="item-title">{{ item.title || $t('portal.carousel.noTitle') }}</div>
               <div class="item-meta">
                 <NTag :type="item.status === 1 ? 'success' : 'default'" size="tiny">
-                  {{ item.status === 1 ? '显示' : '隐藏' }}
+                  {{ item.status === 1 ? $t('dict.sys_show_hide.show') : $t('dict.sys_show_hide.hide') }}
                 </NTag>
               </div>
             </div>
           </div>
         </div>
         <div v-else class="empty-list">
-          <NEmpty description="暂无轮播图" size="small">
+          <NEmpty :description="$t('portal.carousel.emptyList')" size="small">
             <template #extra>
-              <NButton size="small" type="primary" @click="emit('add')">新建</NButton>
+              <NButton size="small" type="primary" @click="emit('add')">{{ $t('portal.common.createNew') }}</NButton>
             </template>
           </NEmpty>
         </div>
@@ -162,15 +163,17 @@ const selectedRow = computed(() => {
         <!-- 预览区域 -->
         <div class="preview-section">
           <div class="section-header">
-            <span>预览效果</span>
+            <span>{{ $t('portal.carousel.previewEffect') }}</span>
             <NSpace>
-              <NButton size="small" type="primary" @click="emit('edit', selectedRow)">编辑配置</NButton>
+              <NButton size="small" type="primary" @click="emit('edit', selectedRow)">
+                {{ $t('portal.carousel.editConfig') }}
+              </NButton>
               <NButton
                 size="small"
                 :type="selectedRow.status === 1 ? 'warning' : 'success'"
                 @click="emit('toggle-status', selectedRow)"
               >
-                {{ selectedRow.status === 1 ? '禁用' : '启用' }}
+                {{ selectedRow.status === 1 ? $t('portal.carousel.disable') : $t('portal.carousel.enable') }}
               </NButton>
             </NSpace>
           </div>
@@ -182,36 +185,42 @@ const selectedRow = computed(() => {
         <!-- 信息区域 -->
         <div class="info-section">
           <div class="info-item">
-            <label>轮播图名称：</label>
-            <span>{{ selectedRow.title || '无标题' }}</span>
+            <label>{{ $t('portal.carousel.nameLabel') }}</label>
+            <span>{{ selectedRow.title || $t('portal.carousel.noTitle') }}</span>
           </div>
           <div class="info-item">
-            <label>跳转链接：</label>
+            <label>{{ $t('portal.carousel.linkLabelWithColon') }}</label>
             <span>{{ selectedRow.linkUrl || '-' }}</span>
           </div>
           <div class="info-item">
-            <label>跳转方式：</label>
-            <span>{{ selectedRow.target === '_blank' ? '新窗口' : '当前窗口' }}</span>
+            <label>{{ $t('portal.carousel.linkModeLabelWithColon') }}</label>
+            <span>
+              {{
+                selectedRow.target === '_blank'
+                  ? $t('portal.carousel.openModeNew')
+                  : $t('portal.carousel.openModeCurrent')
+              }}
+            </span>
           </div>
           <div class="info-item">
-            <label>排序值：</label>
+            <label>{{ $t('portal.carousel.sortLabelWithColon') }}</label>
             <span>{{ selectedRow.sortOrder ?? 0 }}</span>
           </div>
           <div class="info-item">
-            <label>状态：</label>
+            <label>{{ $t('portal.carousel.statusLabelWithColon') }}</label>
             <NTag :type="selectedRow.status === 1 ? 'success' : 'default'" size="small">
-              {{ selectedRow.status === 1 ? '显示' : '隐藏' }}
+              {{ selectedRow.status === 1 ? $t('dict.sys_show_hide.show') : $t('dict.sys_show_hide.hide') }}
             </NTag>
           </div>
           <div class="info-item">
-            <label>创建时间：</label>
+            <label>{{ $t('portal.carousel.createTimeLabel') }}</label>
             <span>{{ selectedRow.createTime || '-' }}</span>
           </div>
         </div>
       </div>
 
       <div v-else class="empty-content">
-        <NEmpty description="请从左侧选择一个轮播图进行编辑" />
+        <NEmpty :description="$t('portal.carousel.emptySelectHint')" />
       </div>
     </div>
   </div>

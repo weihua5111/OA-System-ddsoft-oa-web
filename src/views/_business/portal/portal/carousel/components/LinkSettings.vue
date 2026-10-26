@@ -4,6 +4,7 @@
  * 打开方式选择
  */
 import { NSelect } from 'naive-ui';
+import { $t } from '@/locales';
 import { OPEN_MODE_OPTIONS } from './carouselTypes';
 
 const props = defineProps<{
@@ -22,7 +23,7 @@ function updateOpenMode(value: 'current' | 'new') {
 <template>
   <div class="link-settings">
     <div class="setting-item">
-      <span class="setting-label">打开方式</span>
+      <span class="setting-label">{{ $t('portal.carousel.openModeLabel') }}</span>
       <NSelect
         :value="modelValue"
         :options="OPEN_MODE_OPTIONS"

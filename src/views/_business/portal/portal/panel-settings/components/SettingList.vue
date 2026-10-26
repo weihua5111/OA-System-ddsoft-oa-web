@@ -2,8 +2,9 @@
 /**
  * 面板设置列表组件
  */
-import { h, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, h, onBeforeUnmount, onMounted, ref } from 'vue';
 import { NButton, NDataTable, NIcon, NInput, NPopconfirm, NSpace, NTag, useMessage } from 'naive-ui';
+import { $t } from '@/locales';
 
 const emit = defineEmits<{
   (e: 'edit', record: any): void;
@@ -18,98 +19,97 @@ const searchKeyword = ref('');
 const typeFilter = ref<string | null>(null);
 const pagination = ref({
   page: 1,
-  pageSize: 10,
-  total: 0
+  pageSize: 10
 });
 
 // 表格数据
-const tableData = ref([
+const tableData = computed(() => [
   {
     id: '1',
-    name: '快捷应用面板',
+    name: $t('portal.panel.mock.quickAppPanel'),
     type: 'appPanel',
-    typeText: '应用面板',
-    userName: '管理员',
+    typeText: $t('portal.panel.type.appPanel'),
+    userName: $t('portal.panel.mock.admin'),
     createDate: '2026-04-01'
   },
   {
     id: '2',
-    name: '待办任务面板',
+    name: $t('portal.panel.mock.todoPanel'),
     type: 'apptodoPanel',
-    typeText: '应用待办面板',
-    userName: '管理员',
+    typeText: $t('portal.panel.type.apptodoPanel'),
+    userName: $t('portal.panel.mock.admin'),
     createDate: '2026-04-02'
   },
   {
     id: '3',
-    name: '新闻动态面板',
+    name: $t('portal.panel.mock.newsPanel'),
     type: 'columnPanel',
-    typeText: '栏目面板',
-    userName: '管理员',
+    typeText: $t('portal.panel.type.columnPanel'),
+    userName: $t('portal.panel.mock.admin'),
     createDate: '2026-04-03'
   },
   {
     id: '4',
-    name: '统计指数面板',
+    name: $t('portal.panel.mock.statPanel'),
     type: 'dataPanel',
-    typeText: '动态数据面板',
-    userName: '管理员',
+    typeText: $t('portal.panel.type.dataPanel'),
+    userName: $t('portal.panel.mock.admin'),
     createDate: '2026-04-04'
   },
   {
     id: '5',
-    name: '用户信息面板',
+    name: $t('portal.panel.mock.userPanel'),
     type: 'avatarPanel',
-    typeText: '头像面板',
-    userName: '管理员',
+    typeText: $t('portal.panel.type.avatarPanel'),
+    userName: $t('portal.panel.mock.admin'),
     createDate: '2026-04-05'
   },
   {
     id: '6',
-    name: '产品图册面板',
+    name: $t('portal.panel.mock.atlasPanel'),
     type: 'atlasPanel',
-    typeText: '图册面板',
-    userName: '管理员',
+    typeText: $t('portal.panel.type.atlasPanel'),
+    userName: $t('portal.panel.mock.admin'),
     createDate: '2026-04-06'
   },
   {
     id: '7',
-    name: '日程安排面板',
+    name: $t('portal.panel.mock.calendarPanel'),
     type: 'calendarPanel',
-    typeText: '日历面板',
-    userName: '管理员',
+    typeText: $t('portal.panel.type.calendarPanel'),
+    userName: $t('portal.panel.mock.admin'),
     createDate: '2026-04-07'
   },
   {
     id: '8',
-    name: '消息通知面板',
+    name: $t('portal.panel.mock.messagePanel'),
     type: 'messagePanel',
-    typeText: '消息面板',
-    userName: '管理员',
+    typeText: $t('portal.panel.type.messagePanel'),
+    userName: $t('portal.panel.mock.admin'),
     createDate: '2026-04-08'
   },
   {
     id: '9',
-    name: '综合展示面板',
+    name: $t('portal.panel.mock.composePanel'),
     type: 'composePanel',
-    typeText: '组合面板',
-    userName: '管理员',
+    typeText: $t('portal.panel.type.composePanel'),
+    userName: $t('portal.panel.mock.admin'),
     createDate: '2026-04-09'
   }
 ]);
 
 // 类型映射
-const typeMap: Record<string, string> = {
-  appPanel: '应用面板',
-  apptodoPanel: '应用待办面板',
-  columnPanel: '栏目面板',
-  dataPanel: '动态数据面板',
-  avatarPanel: '头像面板',
-  atlasPanel: '图册面板',
-  calendarPanel: '日历面板',
-  messagePanel: '消息面板',
-  composePanel: '组合面板'
-};
+const typeMap = computed<Record<string, string>>(() => ({
+  appPanel: $t('portal.panel.type.appPanel'),
+  apptodoPanel: $t('portal.panel.type.apptodoPanel'),
+  columnPanel: $t('portal.panel.type.columnPanel'),
+  dataPanel: $t('portal.panel.type.dataPanel'),
+  avatarPanel: $t('portal.panel.type.avatarPanel'),
+  atlasPanel: $t('portal.panel.type.atlasPanel'),
+  calendarPanel: $t('portal.panel.type.calendarPanel'),
+  messagePanel: $t('portal.panel.type.messagePanel'),
+  composePanel: $t('portal.panel.type.composePanel')
+}));
 
 // 类型颜色映射
 const typeColors: Record<string, string> = {
@@ -125,91 +125,7 @@ const typeColors: Record<string, string> = {
 };
 
 // 筛选后的数据
-const filteredData = ref([...tableData.value]);
-
-// 表格列
-const columns = [
-  { title: '名称', key: 'name', filter: true },
-  {
-    title: '类型',
-    key: 'type',
-    filter: true,
-    filterOptions: [
-      { label: '应用面板', value: 'appPanel' },
-      { label: '应用待办面板', value: 'apptodoPanel' },
-      { label: '栏目面板', value: 'columnPanel' },
-      { label: '动态数据面板', value: 'dataPanel' },
-      { label: '头像面板', value: 'avatarPanel' },
-      { label: '图册面板', value: 'atlasPanel' },
-      { label: '日历面板', value: 'calendarPanel' },
-      { label: '消息面板', value: 'messagePanel' },
-      { label: '组合面板', value: 'composePanel' }
-    ],
-    render: (row: any) => {
-      return h(
-        NTag,
-        {
-          type: (typeColors[row.type] as any) || 'default',
-          size: 'small'
-        },
-        () => typeMap[row.type] || row.type
-      );
-    }
-  },
-  { title: '创建人', key: 'userName', width: 100 },
-  { title: '创建时间', key: 'createDate', width: 180 },
-  {
-    title: '操作',
-    key: 'actions',
-    width: 150,
-    render: (row: any) => {
-      return h(NSpace, { size: 'small' }, () => [
-        h(
-          NButton,
-          {
-            size: 'small',
-            text: true,
-            onClick: () => emit('edit', row)
-          },
-          () => [h(NIcon, { component: CreateOutline, size: 14 }), ' 编辑']
-        ),
-        h(
-          NPopconfirm,
-          {
-            onPositiveClick: () => {
-              emit('delete', row.id);
-            }
-          },
-          {
-            trigger: () =>
-              h(NButton, { size: 'small', text: true, type: 'error' }, () => [
-                h(NIcon, { component: TrashOutline, size: 14 }),
-                ' 删除'
-              ]),
-            default: () => '确定删除该设置?'
-          }
-        )
-      ]);
-    }
-  }
-];
-
-// resize处理函数 - 用于性能优化
-let resizeHandler: (() => void) | null = null;
-
-// 方法
-function loadData() {
-  loading.value = true;
-  // 模拟加载
-  setTimeout(() => {
-    applyFilters();
-    pagination.value.total = filteredData.value.length;
-    loading.value = false;
-  }, 300);
-}
-
-// 应用筛选
-function applyFilters() {
+const filteredData = computed(() => {
   let result = [...tableData.value];
 
   // 关键词筛选
@@ -225,22 +141,102 @@ function applyFilters() {
     result = result.filter(item => item.type === typeFilter.value);
   }
 
-  filteredData.value = result;
+  return result;
+});
+
+// 表格列
+const columns = computed(() => [
+  { title: $t('portal.panel.nameLabel'), key: 'name', filter: true },
+  {
+    title: $t('portal.panel.typeLabel'),
+    key: 'type',
+    filter: true,
+    filterOptions: [
+      { label: $t('portal.panel.type.appPanel'), value: 'appPanel' },
+      { label: $t('portal.panel.type.apptodoPanel'), value: 'apptodoPanel' },
+      { label: $t('portal.panel.type.columnPanel'), value: 'columnPanel' },
+      { label: $t('portal.panel.type.dataPanel'), value: 'dataPanel' },
+      { label: $t('portal.panel.type.avatarPanel'), value: 'avatarPanel' },
+      { label: $t('portal.panel.type.atlasPanel'), value: 'atlasPanel' },
+      { label: $t('portal.panel.type.calendarPanel'), value: 'calendarPanel' },
+      { label: $t('portal.panel.type.messagePanel'), value: 'messagePanel' },
+      { label: $t('portal.panel.type.composePanel'), value: 'composePanel' }
+    ],
+    render: (row: any) => {
+      return h(
+        NTag,
+        {
+          type: (typeColors[row.type] as any) || 'default',
+          size: 'small'
+        },
+        () => typeMap.value[row.type] || row.type
+      );
+    }
+  },
+  { title: $t('portal.panel.creatorLabel'), key: 'userName', width: 100 },
+  { title: $t('portal.panel.createTimeLabel'), key: 'createDate', width: 180 },
+  {
+    title: $t('common.operate'),
+    key: 'actions',
+    width: 150,
+    render: (row: any) => {
+      return h(NSpace, { size: 'small' }, () => [
+        h(
+          NButton,
+          {
+            size: 'small',
+            text: true,
+            onClick: () => emit('edit', row)
+          },
+          () => [h(NIcon, { component: CreateOutline, size: 14 }), ` ${$t('common.edit')}`]
+        ),
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => {
+              emit('delete', row.id);
+            }
+          },
+          {
+            trigger: () =>
+              h(NButton, { size: 'small', text: true, type: 'error' }, () => [
+                h(NIcon, { component: TrashOutline, size: 14 }),
+                ` ${$t('common.delete')}`
+              ]),
+            default: () => $t('portal.panel.confirmDelete')
+          }
+        )
+      ]);
+    }
+  }
+]);
+
+// resize处理函数 - 用于性能优化
+let resizeHandler: (() => void) | null = null;
+
+// 方法
+function loadData() {
+  loading.value = true;
+  // 模拟加载
+  setTimeout(() => {
+    loading.value = false;
+  }, 300);
+}
+
+// 应用筛选
+function applyFilters() {
+  pagination.value.page = 1;
 }
 
 // 搜索处理
 function handleSearch() {
   applyFilters();
-  pagination.value.page = 1;
-  pagination.value.total = filteredData.value.length;
 }
 
 // 类型筛选处理
 function handleTypeFilter(value: string | null) {
   typeFilter.value = value;
   applyFilters();
-  pagination.value.page = 1;
-  pagination.value.total = filteredData.value.length;
 }
 
 // 清除筛选
@@ -248,8 +244,6 @@ function clearFilters() {
   searchKeyword.value = '';
   typeFilter.value = null;
   applyFilters();
-  pagination.value.page = 1;
-  pagination.value.total = filteredData.value.length;
 }
 
 function handlePageChange(page: number) {
@@ -294,7 +288,7 @@ onBeforeUnmount(() => {
       <div class="filter-left">
         <NInput
           v-model:value="searchKeyword"
-          placeholder="搜索名称/创建人..."
+          :placeholder="$t('portal.panel.searchPlaceholder')"
           clearable
           style="width: 200px"
           @keyup.enter="handleSearch"
@@ -303,21 +297,23 @@ onBeforeUnmount(() => {
             <NIcon :component="SearchOutline" aria-hidden="true" />
           </template>
         </NInput>
-        <NButton size="small" @click="handleSearch">搜索</NButton>
-        <NButton v-if="searchKeyword || typeFilter" size="small" quaternary @click="clearFilters">清除筛选</NButton>
+        <NButton size="small" @click="handleSearch">{{ $t('common.search') }}</NButton>
+        <NButton v-if="searchKeyword || typeFilter" size="small" quaternary @click="clearFilters">
+          {{ $t('portal.panel.clearFilter') }}
+        </NButton>
       </div>
       <div class="filter-right">
         <span v-if="searchKeyword || typeFilter" class="filter-tip">
-          已筛选 {{ filteredData.length }} / {{ tableData.length }} 条
+          {{ $t('portal.panel.filteredCount', { count: filteredData.length, total: tableData.length }) }}
         </span>
       </div>
     </div>
 
     <!-- 快速类型筛选 -->
     <div class="type-filter-bar">
-      <span class="filter-label">快速筛选：</span>
+      <span class="filter-label">{{ $t('portal.panel.quickFilter') }}</span>
       <NButton size="tiny" :type="typeFilter === null ? 'primary' : 'default'" @click="handleTypeFilter(null)">
-        全部
+        {{ $t('common.all') }}
       </NButton>
       <NButton
         v-for="(label, key) in typeMap"
@@ -339,7 +335,7 @@ onBeforeUnmount(() => {
       :pagination="{
         page: pagination.page,
         pageSize: pagination.pageSize,
-        total: pagination.total,
+        total: filteredData.length,
         showSizePicker: true,
         pageSizes: [10, 20, 30, 50],
         onUpdatePage: handlePageChange,

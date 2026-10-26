@@ -4,6 +4,7 @@
  */
 import { computed, ref } from 'vue';
 import { NButton, NCheckbox, NInput, NModal, NPagination, NSpace, NTable, NTag, useMessage } from 'naive-ui';
+import { $t } from '@/locales';
 
 interface FlowItem {
   id: string;
@@ -36,19 +37,29 @@ const currentPage = ref(1);
 const pageSize = ref(10);
 
 // 模拟流程列表数据
-const flowList = ref<FlowItem[]>([
-  { id: '1', flowName: '请假申请流程', flowKey: 'leave', category: '人事' },
-  { id: '2', flowName: '费用报销流程', flowKey: 'expense', category: '财务' },
-  { id: '3', flowName: '采购申请流程', flowKey: 'purchase', category: '采购' },
-  { id: '4', flowName: '用车申请流程', flowKey: 'vehicle', category: '行政' },
-  { id: '5', flowName: '会议室预约', flowKey: 'meeting', category: '行政' },
-  { id: '6', flowName: '合同审批流程', flowKey: 'contract', category: '法务' },
-  { id: '7', flowName: '物品领用流程', flowKey: 'inventory', category: '行政' },
-  { id: '8', flowName: '加班申请流程', flowKey: 'overtime', category: '人事' },
-  { id: '9', flowName: '入职审批流程', flowKey: 'onboarding', category: '人事' },
-  { id: '10', flowName: '离职审批流程', flowKey: 'resignation', category: '人事' },
-  { id: '11', flowName: '出差申请流程', flowKey: 'travel', category: '行政' },
-  { id: '12', flowName: '印章使用流程', flowKey: 'stamp', category: '行政' }
+const flowList = computed<FlowItem[]>(() => [
+  { id: '1', flowName: $t('portal.flow.leave'), flowKey: 'leave', category: $t('portal.flow.category.hr') },
+  { id: '2', flowName: $t('portal.flow.expense'), flowKey: 'expense', category: $t('portal.flow.category.finance') },
+  {
+    id: '3',
+    flowName: $t('portal.flow.purchase'),
+    flowKey: 'purchase',
+    category: $t('portal.flow.category.procurement')
+  },
+  { id: '4', flowName: $t('portal.flow.vehicle'), flowKey: 'vehicle', category: $t('portal.flow.category.admin') },
+  { id: '5', flowName: $t('portal.flow.meetingRoom'), flowKey: 'meeting', category: $t('portal.flow.category.admin') },
+  { id: '6', flowName: $t('portal.flow.contract'), flowKey: 'contract', category: $t('portal.flow.category.legal') },
+  { id: '7', flowName: $t('portal.flow.inventory'), flowKey: 'inventory', category: $t('portal.flow.category.admin') },
+  { id: '8', flowName: $t('portal.flow.overtime'), flowKey: 'overtime', category: $t('portal.flow.category.hr') },
+  { id: '9', flowName: $t('portal.flow.onboarding'), flowKey: 'onboarding', category: $t('portal.flow.category.hr') },
+  {
+    id: '10',
+    flowName: $t('portal.flow.resignation'),
+    flowKey: 'resignation',
+    category: $t('portal.flow.category.hr')
+  },
+  { id: '11', flowName: $t('portal.flow.travel'), flowKey: 'travel', category: $t('portal.flow.category.admin') },
+  { id: '12', flowName: $t('portal.flow.seal'), flowKey: 'stamp', category: $t('portal.flow.category.admin') }
 ]);
 
 // 过滤后的流程列表
@@ -89,7 +100,7 @@ function isSelected(flow: FlowItem): boolean {
 
 function handleConfirm() {
   if (selectedFlows.value.length === 0) {
-    message.warning('请至少选择一个流程');
+    message.warning($t('portal.flow.selectAtLeastOne'));
     return;
   }
   emit('confirm', selectedFlows.value);
@@ -109,7 +120,7 @@ function handlePageChange(page: number) {
   <NModal
     :show="show"
     preset="card"
-    title="选择流程"
+    :title="$t('portal.flow.selectFlow')"
     style="width: 700px"
     :bordered="false"
     @update:show="(val: boolean) => emit('update:show', val)"
@@ -117,7 +128,7 @@ function handlePageChange(page: number) {
     <div class="flow-selector">
       <!-- 搜索框 -->
       <div class="search-bar">
-        <NInput v-model:value="searchKeyword" placeholder="搜索流程名称..." clearable>
+        <NInput v-model:value="searchKeyword" :placeholder="$t('portal.flow.searchPlaceholder')" clearable>
           <template #prefix>
             <NIcon :component="SearchOutline" aria-hidden="true" />
           </template>
@@ -126,7 +137,7 @@ function handlePageChange(page: number) {
 
       <!-- 已选流程 -->
       <div v-if="selectedFlows.length > 0" class="selected-section">
-        <div class="section-label">已选流程 ({{ selectedFlows.length }})</div>
+        <div class="section-label">{{ $t('portal.flow.selectedFlows', { n: selectedFlows.length }) }}</div>
         <div class="selected-flows">
           <div
             v-for="flow in selectedFlows"
@@ -148,10 +159,10 @@ function handlePageChange(page: number) {
       <NTable :data="paginatedFlowList" :bordered="false" size="small">
         <thead>
           <tr>
-            <th style="width: 50px">选择</th>
-            <th>流程名称</th>
-            <th>流程标识</th>
-            <th>分类</th>
+            <th style="width: 50px">{{ $t('portal.flow.selectColumn') }}</th>
+            <th>{{ $t('portal.flow.flowName') }}</th>
+            <th>{{ $t('portal.flow.flowKey') }}</th>
+            <th>{{ $t('portal.flow.categoryLabel') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -188,8 +199,8 @@ function handlePageChange(page: number) {
 
     <template #footer>
       <NSpace justify="end">
-        <NButton @click="handleCancel">取消</NButton>
-        <NButton type="primary" @click="handleConfirm">确定</NButton>
+        <NButton @click="handleCancel">{{ $t('common.cancel') }}</NButton>
+        <NButton type="primary" @click="handleConfirm">{{ $t('portal.common.ok') }}</NButton>
       </NSpace>
     </template>
   </NModal>

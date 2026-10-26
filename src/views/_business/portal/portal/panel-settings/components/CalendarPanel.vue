@@ -3,8 +3,9 @@
  * 日历面板配置组件
  * 日程日历面板
  */
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { NButton, NCheckbox, NFormItem, NGi, NGrid, NInput, NSelect, NSwitch, useMessage } from 'naive-ui';
+import { $t } from '@/locales';
 import FlowSelector from './FlowSelector.vue';
 
 interface Props {
@@ -31,20 +32,20 @@ const formData = ref({
 });
 
 // 数据来源选项
-const dataSourceOptions = [
-  { label: '任务', value: '1' },
-  { label: '项目', value: '2' },
-  { label: '会议', value: '3' },
-  { label: '日程', value: '4' },
-  { label: '全部流程', value: '5' },
-  { label: '指定流程', value: '6' }
-];
+const dataSourceOptions = computed(() => [
+  { label: $t('portal.calendar.source.task'), value: '1' },
+  { label: $t('portal.calendar.source.project'), value: '2' },
+  { label: $t('portal.calendar.source.meeting'), value: '3' },
+  { label: $t('portal.calendar.source.schedule'), value: '4' },
+  { label: $t('portal.calendar.source.allFlows'), value: '5' },
+  { label: $t('portal.calendar.source.specificFlows'), value: '6' }
+]);
 
 // 样式选项
-const styleOptions = [
-  { label: '左右', value: '1' },
-  { label: '上下', value: '2' }
-];
+const styleOptions = computed(() => [
+  { label: $t('portal.panel.layout.leftRight'), value: '1' },
+  { label: $t('portal.panel.layout.topBottom'), value: '2' }
+]);
 
 // 选择器状态
 const showFlowSelector = ref(false);
@@ -94,7 +95,7 @@ onMounted(() => {
     <NGrid :cols="2" :x-gap="16" :y-gap="12">
       <!-- 数据来源 -->
       <NGi :span="2">
-        <NFormItem label="数据来源">
+        <NFormItem :label="$t('portal.calendar.dataSource')">
           <NCheckbox.Group
             :value="formData.dataSource"
             @update:value="handleChangeDataSource"
@@ -110,21 +111,30 @@ onMounted(() => {
 
       <!-- 选择流程（当选择了"指定流程"时显示） -->
       <NGi v-if="hasSpecificFlowDataSource()">
-        <NFormItem label="选择流程">
-          <NInput :value="formData.processName" placeholder="选择流程（可多选）" readonly @click="handleSelectFlow" />
+        <NFormItem :label="$t('portal.panel.selectProcess')">
+          <NInput
+            :value="formData.processName"
+            :placeholder="$t('portal.panel.selectProcessPlaceholder')"
+            readonly
+            @click="handleSelectFlow"
+          />
         </NFormItem>
       </NGi>
 
       <!-- 样式选择 -->
       <NGi>
-        <NFormItem label="选择样式">
-          <NSelect v-model:value="formData.style" :options="styleOptions" placeholder="选择样式" />
+        <NFormItem :label="$t('portal.atlas.selectStyle')">
+          <NSelect
+            v-model:value="formData.style"
+            :options="styleOptions"
+            :placeholder="$t('portal.atlas.selectStylePlaceholder')"
+          />
         </NFormItem>
       </NGi>
 
       <!-- 日历收起 -->
       <NGi>
-        <NFormItem label="日历收起">
+        <NFormItem :label="$t('portal.calendar.collapse')">
           <NSwitch v-model:value="formData.stow" />
         </NFormItem>
       </NGi>
@@ -132,7 +142,7 @@ onMounted(() => {
 
     <!-- 样式预览 -->
     <div class="style-preview">
-      <div class="preview-label">布局预览</div>
+      <div class="preview-label">{{ $t('portal.calendar.layoutPreview') }}</div>
       <div class="preview-items">
         <div
           class="preview-item"
@@ -147,7 +157,7 @@ onMounted(() => {
             <div class="preview-calendar"></div>
             <div class="preview-list"></div>
           </div>
-          <span class="preview-text">左右布局</span>
+          <span class="preview-text">{{ $t('portal.calendar.leftRightLayout') }}</span>
         </div>
         <div
           class="preview-item"
@@ -162,7 +172,7 @@ onMounted(() => {
             <div class="preview-calendar"></div>
             <div class="preview-list"></div>
           </div>
-          <span class="preview-text">上下布局</span>
+          <span class="preview-text">{{ $t('portal.calendar.topBottomLayout') }}</span>
         </div>
       </div>
     </div>

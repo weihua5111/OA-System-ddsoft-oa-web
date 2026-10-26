@@ -4,6 +4,7 @@
  * 网格列数、描述显示配置
  */
 import { NInputNumber, NSpace, NSwitch } from 'naive-ui';
+import { $t } from '@/locales';
 
 const props = defineProps<{
   gridColumns: number;
@@ -30,7 +31,7 @@ function updateShowDescription(value: boolean) {
   <div class="grid-settings">
     <NSpace vertical :size="12">
       <div class="setting-item">
-        <span class="setting-label">每行图片数</span>
+        <span class="setting-label">{{ $t('portal.carousel.gridColumns') }}</span>
         <NInputNumber
           :value="gridColumns"
           :min="1"
@@ -42,7 +43,7 @@ function updateShowDescription(value: boolean) {
       </div>
 
       <div class="setting-item">
-        <span class="setting-label">显示描述</span>
+        <span class="setting-label">{{ $t('portal.carousel.showDescription') }}</span>
         <NSwitch :value="showDescription" @update:value="updateShowDescription" />
       </div>
     </NSpace>

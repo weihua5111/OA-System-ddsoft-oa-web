@@ -3,8 +3,9 @@
  * 组合面板配置组件
  * 多面板组合布局
  */
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { NButton, NFormItem, NGi, NGrid, NIcon, NInput, NSelect, NSpace, NSwitch, useMessage } from 'naive-ui';
+import { $t } from '@/locales';
 import AppSelector from './AppSelector.vue';
 import ImageUpload from './ImageUpload.vue';
 
@@ -25,15 +26,15 @@ const emit = defineEmits<{
 const message = useMessage();
 
 // 模拟面板列表（用于选择组合的面板）
-const availablePanels = ref([
-  { id: 'p1', name: '快捷应用', type: 'appPanel' },
-  { id: 'p2', name: '待办任务', type: 'apptodoPanel' },
-  { id: 'p3', name: '新闻动态', type: 'columnPanel' },
-  { id: 'p4', name: '数据统计', type: 'dataPanel' },
-  { id: 'p5', name: '用户信息', type: 'avatarPanel' },
-  { id: 'p6', name: '图片相册', type: 'atlasPanel' },
-  { id: 'p7', name: '日程日历', type: 'calendarPanel' },
-  { id: 'p8', name: '消息通知', type: 'messagePanel' }
+const availablePanels = computed(() => [
+  { id: 'p1', name: $t('portal.compose.quickApp'), type: 'appPanel' },
+  { id: 'p2', name: $t('portal.compose.todoTask'), type: 'apptodoPanel' },
+  { id: 'p3', name: $t('portal.compose.newsFeed'), type: 'columnPanel' },
+  { id: 'p4', name: $t('portal.compose.dataStats'), type: 'dataPanel' },
+  { id: 'p5', name: $t('portal.compose.userInfo'), type: 'avatarPanel' },
+  { id: 'p6', name: $t('portal.compose.imageAlbum'), type: 'atlasPanel' },
+  { id: 'p7', name: $t('portal.compose.scheduleCalendar'), type: 'calendarPanel' },
+  { id: 'p8', name: $t('portal.compose.messageNotice'), type: 'messagePanel' }
 ]);
 
 // 状态
@@ -42,7 +43,7 @@ const formData = ref({
   layout: '1', // 1: 上左 2: 左 3: 上右
   style: '1', // 样式1/样式2
   moreShow: true,
-  moreName: '查看更多',
+  moreName: $t('portal.panel.viewMore'),
   moreType: '1',
   moreLink: '',
   moreAppName: '',
@@ -51,23 +52,23 @@ const formData = ref({
 });
 
 // tab布局选项
-const layoutOptions = [
-  { label: '上左', value: '1' },
-  { label: '左', value: '2' },
-  { label: '上右', value: '3' }
-];
+const layoutOptions = computed(() => [
+  { label: $t('portal.compose.layout.topLeft'), value: '1' },
+  { label: $t('portal.compose.layout.left'), value: '2' },
+  { label: $t('portal.compose.layout.topRight'), value: '3' }
+]);
 
 // tab样式选项
-const styleOptions = [
-  { label: '样式1', value: '1' },
-  { label: '样式2', value: '2' }
-];
+const styleOptions = computed(() => [
+  { label: $t('portal.panel.style.style1'), value: '1' },
+  { label: $t('portal.panel.style.style2'), value: '2' }
+]);
 
 // 显示更多打开方式选项
-const moreTypeOptions = [
-  { label: 'url/路由', value: '1' },
-  { label: '应用', value: '2' }
-];
+const moreTypeOptions = computed(() => [
+  { label: $t('portal.panel.moreTypeUrl'), value: '1' },
+  { label: $t('portal.panel.moreTypeApp'), value: '2' }
+]);
 
 // 选择器状态
 const showAppSelector = ref(false);
@@ -114,12 +115,12 @@ onMounted(() => {
   <div class="compose-panel-config">
     <!-- 选择面板 -->
     <div class="panel-section">
-      <NFormItem label="选择面板">
+      <NFormItem :label="$t('portal.compose.selectPanel')">
         <NSelect
           :value="formData.selectedPanels"
           :options="availablePanels.map(p => ({ label: p.name, value: p.id }))"
           multiple
-          placeholder="请选择要组合的面板"
+          :placeholder="$t('portal.compose.selectPanelPlaceholder')"
           filterable
           @update:value="handlePanelChange"
         />
@@ -130,29 +131,37 @@ onMounted(() => {
     <NGrid :cols="2" :x-gap="16" :y-gap="12">
       <!-- tab布局 -->
       <NGi>
-        <NFormItem label="tab布局">
-          <NSelect v-model:value="formData.layout" :options="layoutOptions" placeholder="选择布局" />
+        <NFormItem :label="$t('portal.compose.tabLayout')">
+          <NSelect
+            v-model:value="formData.layout"
+            :options="layoutOptions"
+            :placeholder="$t('portal.compose.selectLayoutPlaceholder')"
+          />
         </NFormItem>
       </NGi>
 
       <!-- tab样式 -->
       <NGi>
-        <NFormItem label="tab样式">
-          <NSelect v-model:value="formData.style" :options="styleOptions" placeholder="选择样式" />
+        <NFormItem :label="$t('portal.compose.tabStyle')">
+          <NSelect
+            v-model:value="formData.style"
+            :options="styleOptions"
+            :placeholder="$t('portal.atlas.selectStylePlaceholder')"
+          />
         </NFormItem>
       </NGi>
     </NGrid>
 
     <!-- 显示更多配置 -->
     <div class="more-section">
-      <div class="section-title">显示更多配置</div>
+      <div class="section-title">{{ $t('portal.panel.moreConfig') }}</div>
       <NGrid :cols="2" :x-gap="16" :y-gap="12">
         <NGi>
-          <NFormItem label="显示更多">
+          <NFormItem :label="$t('portal.panel.viewMore')">
             <NSwitch v-model:value="formData.moreShow" />
             <NInput
               v-model:value="formData.moreName"
-              placeholder="自定义名称"
+              :placeholder="$t('portal.panel.customNamePlaceholder')"
               :disabled="!formData.moreShow"
               style="margin-left: 8px; width: 120px"
             />
@@ -160,7 +169,7 @@ onMounted(() => {
         </NGi>
 
         <NGi>
-          <NFormItem label="打开方式">
+          <NFormItem :label="$t('portal.panel.openMode')">
             <NSelect
               v-model:value="formData.moreType"
               :options="moreTypeOptions"
@@ -170,7 +179,7 @@ onMounted(() => {
             <NInput
               v-if="formData.moreType === '2'"
               :value="formData.moreAppName"
-              placeholder="选择应用"
+              :placeholder="$t('portal.app.selectAppPlaceholder')"
               readonly
               style="margin-left: 8px; width: 100px"
               @click="handleSelectMoreApp"
@@ -178,7 +187,7 @@ onMounted(() => {
             <NInput
               v-else
               v-model:value="formData.moreLink"
-              placeholder="输入url/路由"
+              :placeholder="$t('portal.panel.urlPlaceholder')"
               :disabled="!formData.moreShow"
               style="margin-left: 8px; width: 100px"
             />
@@ -186,7 +195,7 @@ onMounted(() => {
         </NGi>
 
         <NGi :span="2">
-          <NFormItem label="更多图标">
+          <NFormItem :label="$t('portal.panel.moreIcon')">
             <ImageUpload :model-value="formData.moreIcon" :limit="1" @change="handleMoreIconChange" />
           </NFormItem>
         </NGi>
@@ -195,7 +204,7 @@ onMounted(() => {
 
     <!-- 布局预览 -->
     <div class="layout-preview">
-      <div class="preview-label">布局预览</div>
+      <div class="preview-label">{{ $t('portal.compose.layoutPreview') }}</div>
       <div class="preview-items">
         <div
           v-for="opt in layoutOptions"
@@ -231,7 +240,7 @@ onMounted(() => {
 
     <!-- 已选面板预览 -->
     <div v-if="formData.selectedPanels.length > 0" class="selected-preview">
-      <div class="preview-label">已选面板</div>
+      <div class="preview-label">{{ $t('portal.compose.selectedPanels') }}</div>
       <div class="selected-tags">
         <span v-for="panelId in formData.selectedPanels" :key="panelId" class="selected-tag">
           {{ availablePanels.find(p => p.id === panelId)?.name || panelId }}

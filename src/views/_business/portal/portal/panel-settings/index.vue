@@ -4,6 +4,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NCard, NDataTable, NIcon, NSpace, useMessage } from 'naive-ui';
+import { $t } from '@/locales';
 import PanelContainer from '../components/PanelContainer.vue';
 import SettingList from './components/SettingList.vue';
 import AppPanelConfig from './components/AppPanelConfig.vue';
@@ -29,7 +30,7 @@ function handleEdit(record: any) {
 
 function handleDelete(id: string) {
   // 删除逻辑
-  message.success('删除成功');
+  message.success($t('common.deleteSuccess'));
 }
 
 function handleModalClose() {
@@ -51,8 +52,8 @@ onMounted(() => {
 <template>
   <div class="panel-settings-page">
     <div class="page-header">
-      <h2 class="page-title">面板设置</h2>
-      <p class="page-description">管理门户面板的自定义配置</p>
+      <h2 class="page-title">{{ $t('portal.panel.title') }}</h2>
+      <p class="page-description">{{ $t('portal.panel.description') }}</p>
     </div>
 
     <NCard>
@@ -64,24 +65,24 @@ onMounted(() => {
 
         <!-- 快捷操作 -->
         <div class="settings-actions">
-          <NCard title="快速添加" size="small">
+          <NCard :title="$t('portal.panel.quickAdd')" size="small">
             <NSpace vertical>
               <NButton block type="primary" @click="handleAdd">
                 <template #icon>
                   <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
-                新建面板设置
+                {{ $t('portal.panel.createNewSetting') }}
               </NButton>
             </NSpace>
           </NCard>
 
           <!-- 帮助信息 -->
-          <NCard title="使用帮助" size="small" class="help-card">
+          <NCard :title="$t('portal.panel.helpTitle')" size="small" class="help-card">
             <ul class="help-list">
-              <li>点击"新建面板设置"创建新的面板配置</li>
-              <li>选择不同的面板类型可以添加不同的内容</li>
-              <li>编辑已有设置可以修改面板参数</li>
-              <li>删除不需要的面板设置</li>
+              <li>{{ $t('portal.panel.helpCreate') }}</li>
+              <li>{{ $t('portal.panel.helpType') }}</li>
+              <li>{{ $t('portal.panel.helpEdit') }}</li>
+              <li>{{ $t('portal.panel.helpDelete') }}</li>
             </ul>
           </NCard>
         </div>

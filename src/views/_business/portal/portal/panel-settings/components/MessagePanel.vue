@@ -3,8 +3,9 @@
  * 消息面板配置组件
  * 消息通知面板
  */
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { NButton, NCheckbox, NFormItem, NGi, NGrid, NInput, NSelect, useMessage } from 'naive-ui';
+import { $t } from '@/locales';
 import FlowSelector from './FlowSelector.vue';
 
 interface Props {
@@ -30,22 +31,22 @@ const formData = ref({
 });
 
 // 模拟分类列表
-const classifyList = ref([
-  { id: 'c1', name: '系统通知' },
-  { id: 'c2', name: '流程通知' },
-  { id: 'c3', name: '任务通知' },
-  { id: 'c4', name: '会议通知' }
+const classifyList = computed(() => [
+  { id: 'c1', name: $t('portal.message.systemNotice') },
+  { id: 'c2', name: $t('portal.message.flowNotice') },
+  { id: 'c3', name: $t('portal.message.taskNotice') },
+  { id: 'c4', name: $t('portal.message.meetingNotice') }
 ]);
 
 // 数据来源选项
-const dataSourceOptions = [
-  { label: '全部', value: '1' },
-  { label: '指定流程（可多选）', value: '2' },
-  { label: '指定分类（可多选）', value: '3' },
-  { label: '任务', value: '4' },
-  { label: '项目', value: '5' },
-  { label: '会议', value: '6' }
-];
+const dataSourceOptions = computed(() => [
+  { label: $t('common.all'), value: '1' },
+  { label: $t('portal.message.type.specificFlows'), value: '2' },
+  { label: $t('portal.message.type.specificCategories'), value: '3' },
+  { label: $t('portal.message.type.task'), value: '4' },
+  { label: $t('portal.message.type.project'), value: '5' },
+  { label: $t('portal.message.type.meeting'), value: '6' }
+]);
 
 // 选择器状态
 const showFlowSelector = ref(false);
@@ -90,11 +91,11 @@ onMounted(() => {
     <NGrid :cols="2" :x-gap="16" :y-gap="12">
       <!-- 消息类型 -->
       <NGi :span="2">
-        <NFormItem label="消息类型">
+        <NFormItem :label="$t('portal.message.messageType')">
           <NSelect
             v-model:value="formData.dataSource"
             :options="dataSourceOptions"
-            placeholder="请选择"
+            :placeholder="$t('common.selectPlaceholder')"
             @update:value="handleChangeDataSource"
           />
         </NFormItem>
@@ -102,19 +103,24 @@ onMounted(() => {
 
       <!-- 选择流程（当选择了"指定流程"时显示） -->
       <NGi v-if="formData.dataSource === '2'">
-        <NFormItem label="选择流程">
-          <NInput :value="formData.processName" placeholder="选择流程（可多选）" readonly @click="handleSelectFlow" />
+        <NFormItem :label="$t('portal.panel.selectProcess')">
+          <NInput
+            :value="formData.processName"
+            :placeholder="$t('portal.panel.selectProcessPlaceholder')"
+            readonly
+            @click="handleSelectFlow"
+          />
         </NFormItem>
       </NGi>
 
       <!-- 指定分类（当选择了"指定分类"时显示） -->
       <NGi v-if="formData.dataSource === '3'">
-        <NFormItem label="选择分类">
+        <NFormItem :label="$t('portal.message.selectCategory')">
           <NSelect
             v-model:value="formData.classId"
             :options="classifyList.map(c => ({ label: c.name, value: c.id }))"
             multiple
-            placeholder="选择分类"
+            :placeholder="$t('portal.message.selectCategoryPlaceholder')"
             filterable
           />
         </NFormItem>
@@ -123,23 +129,23 @@ onMounted(() => {
 
     <!-- 消息类型说明 -->
     <div class="type-description">
-      <div class="desc-title">说明</div>
+      <div class="desc-title">{{ $t('portal.message.description') }}</div>
       <ul class="desc-list">
         <li>
-          <strong>全部</strong>
-          ：显示所有类型的消息通知
+          <strong>{{ $t('common.all') }}</strong>
+          {{ $t('portal.message.desc.all') }}
         </li>
         <li>
-          <strong>指定流程</strong>
-          ：只显示指定流程的消息
+          <strong>{{ $t('portal.message.short.specificFlows') }}</strong>
+          {{ $t('portal.message.desc.specificFlows') }}
         </li>
         <li>
-          <strong>指定分类</strong>
-          ：只显示指定分类的消息
+          <strong>{{ $t('portal.message.short.specificCategories') }}</strong>
+          {{ $t('portal.message.desc.specificCategories') }}
         </li>
         <li>
-          <strong>任务/项目/会议</strong>
-          ：只显示相关类型的消息
+          <strong>{{ $t('portal.message.short.taskProjectMeeting') }}</strong>
+          {{ $t('portal.message.desc.taskProjectMeeting') }}
         </li>
       </ul>
     </div>

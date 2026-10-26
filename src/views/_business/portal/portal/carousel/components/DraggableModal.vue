@@ -5,6 +5,7 @@
  */
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { NButton, NModal, NSpace } from 'naive-ui';
+import { $t } from '@/locales';
 
 const props = defineProps<{
   visible: boolean;
@@ -91,8 +92,8 @@ onUnmounted(() => {
     <template #footer>
       <slot name="footer">
         <NSpace justify="end">
-          <NButton @click="emit('update:visible', false)">取消</NButton>
-          <NButton type="primary">确定</NButton>
+          <NButton @click="emit('update:visible', false)">{{ $t('common.cancel') }}</NButton>
+          <NButton type="primary">{{ $t('portal.common.ok') }}</NButton>
         </NSpace>
       </slot>
     </template>

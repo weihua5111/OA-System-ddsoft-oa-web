@@ -36,6 +36,7 @@ import {
   uploadCarouselImage
 } from '@/service/api/carousel';
 import type { CarouselDetail, CarouselImage } from '@/service/api/carousel';
+import { $t } from '@/locales';
 import CarouselViewer from './components/CarouselViewer.vue';
 import { CAROUSEL_STYLE_OPTIONS } from './components/carouselTypes';
 import type { CarouselDisplayConfig, CarouselImageItem } from './components/carouselTypes';
@@ -102,7 +103,7 @@ async function loadCarouselList(selectId?: string | number) {
     else currentDetail.value = null;
   } catch (error) {
     console.error(error);
-    message.error('加载轮播图列表失败');
+    message.error($t('portal.carousel.loadListFailed'));
   } finally {
     loading.value = false;
   }
@@ -116,7 +117,7 @@ async function loadCarouselDetail(id: string | number) {
     if (index >= 0) carouselList.value[index] = { ...carouselList.value[index], ...detail };
   } catch (error) {
     console.error(error);
-    message.error('加载轮播图详情失败');
+    message.error($t('portal.carousel.loadDetailFailed'));
   }
 }
 
@@ -129,7 +130,7 @@ async function selectCarousel(id?: string | number) {
 async function addCarousel() {
   try {
     const result = await createCarousel({
-      title: `轮播图 ${carouselList.value.length + 1}`,
+      title: $t('portal.carousel.defaultTitle', { n: carouselList.value.length + 1 }),
       imageUrl: '',
       styleId: 1,
       gridColumns: 5,
@@ -138,30 +139,30 @@ async function addCarousel() {
       transitionSpeed: 0.8,
       status: 1
     });
-    message.success('轮播图创建成功');
+    message.success($t('portal.carousel.createSuccess'));
     await loadCarouselList(result.id);
   } catch (error) {
     console.error(error);
-    message.error('轮播图创建失败');
+    message.error($t('portal.carousel.createFailed'));
   }
 }
 
 function confirmDelete(id?: string | number) {
   if (!id) return;
   dialog.warning({
-    title: '提示',
-    content: '确定要删除这个轮播图吗？',
-    positiveText: '确定',
-    negativeText: '取消',
+    title: $t('common.tip'),
+    content: $t('portal.carousel.deleteConfirm'),
+    positiveText: $t('portal.common.ok'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       try {
         await deleteCarousel(id);
-        message.success('删除成功');
+        message.success($t('common.deleteSuccess'));
         currentCarouselId.value = null;
         await loadCarouselList();
       } catch (error) {
         console.error(error);
-        message.error('删除失败');
+        message.error($t('portal.common.deleteFailed'));
       }
     }
   });
@@ -175,17 +176,17 @@ function editCarouselName(carousel: CarouselDetail) {
 
 async function saveCarouselName() {
   if (!currentCarouselId.value || !editingName.value.trim()) {
-    message.warning('名称不能为空');
+    message.warning($t('portal.carousel.nameRequired'));
     return;
   }
   try {
     await updateCarousel(currentCarouselId.value, { title: editingName.value.trim(), imageUrl: '' });
     showNameDialog.value = false;
-    message.success('名称修改成功');
+    message.success($t('portal.carousel.nameUpdateSuccess'));
     await loadCarouselList(currentCarouselId.value);
   } catch (error) {
     console.error(error);
-    message.error('名称修改失败');
+    message.error($t('portal.carousel.nameUpdateFailed'));
   }
 }
 
@@ -204,10 +205,10 @@ async function openConfig() {
 
 async function uploadImageFile(file: File) {
   if (!['image/jpeg', 'image/jpg', 'image/png', 'image/gif'].includes(file.type)) {
-    throw new Error('只支持 jpg、jpeg、png、gif 格式的图片');
+    throw new Error($t('portal.carousel.imageTypeError'));
   }
   if (file.size > 5 * 1024 * 1024) {
-    throw new Error('图片大小不能超过5MB');
+    throw new Error($t('portal.carousel.imageSizeError'));
   }
   return uploadCarouselImage(file);
 }
@@ -238,11 +239,11 @@ async function addImage(options: UploadCustomRequestOptions) {
       openMode: 'current'
     });
     options.onFinish();
-    message.success('图片添加成功');
+    message.success($t('portal.carousel.imageAddSuccess'));
   } catch (error) {
     console.error(error);
     options.onError();
-    message.error(error instanceof Error ? error.message : '图片添加失败');
+    message.error(error instanceof Error ? error.message : $t('portal.carousel.imageAddFailed'));
   }
 }
 
@@ -253,11 +254,11 @@ async function replaceImage(options: UploadCustomRequestOptions, item: CarouselI
     const uploaded = await uploadImageFile(file);
     item.url = uploaded.url;
     options.onFinish();
-    message.success('图片上传成功，请点击保存配置');
+    message.success($t('portal.carousel.imageUploadSuccess'));
   } catch (error) {
     console.error(error);
     options.onError();
-    message.error(error instanceof Error ? error.message : '图片上传失败');
+    message.error(error instanceof Error ? error.message : $t('portal.carousel.imageUploadFailed'));
   }
 }
 
@@ -269,18 +270,18 @@ function removeImage(index: number) {
     return;
   }
   dialog.warning({
-    title: '提示',
-    content: '确定要删除这张图片吗？',
-    positiveText: '确定',
-    negativeText: '取消',
+    title: $t('common.tip'),
+    content: $t('portal.carousel.imageDeleteConfirm'),
+    positiveText: $t('portal.common.ok'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       try {
         await deleteCarouselImage(id);
         config.images.splice(index, 1);
-        message.success('图片删除成功');
+        message.success($t('portal.carousel.imageDeleteSuccess'));
       } catch (error) {
         console.error(error);
-        message.error('图片删除失败');
+        message.error($t('portal.carousel.imageDeleteFailed'));
       }
     }
   });
@@ -297,7 +298,7 @@ async function saveConfig() {
   saving.value = true;
   try {
     const carouselName = (currentDetail.value.title || currentDetail.value.name || '').trim();
-    if (!carouselName) throw new Error('轮播图名称不能为空');
+    if (!carouselName) throw new Error($t('portal.carousel.carouselNameRequired'));
 
     await updateCarousel(currentCarouselId.value, {
       title: carouselName,
@@ -331,11 +332,11 @@ async function saveConfig() {
       persistentImages.map(item => item.id)
     );
     showConfigDialog.value = false;
-    message.success('配置已保存');
+    message.success($t('portal.carousel.configSaved'));
     await loadCarouselList(currentCarouselId.value);
   } catch (error) {
     console.error(error);
-    message.error('配置保存失败');
+    message.error($t('portal.carousel.configSaveFailed'));
   } finally {
     saving.value = false;
   }
@@ -429,8 +430,8 @@ function resetConfigDrag() {
       <div class="page-content">
         <NCard class="carousel-list h-full" :bordered="false" content-style="padding: 0; height: 100%;">
           <div class="list-header">
-            <span>轮播图列表 ({{ carouselList.length }})</span>
-            <NButton type="primary" size="small" @click="addCarousel">新建</NButton>
+            <span>{{ $t('portal.carousel.listTitle', { count: carouselList.length }) }}</span>
+            <NButton type="primary" size="small" @click="addCarousel">{{ $t('portal.common.createNew') }}</NButton>
           </div>
           <NScrollbar class="list-body">
             <div
@@ -447,17 +448,26 @@ function resetConfigDrag() {
               <div class="item-info">
                 <div class="item-name">{{ carousel.title }}</div>
                 <div class="item-meta">
-                  样式{{ carousel.styleId || 1 }} | {{ carousel.imageCount || carousel.images?.length || 0 }}张图片
+                  {{
+                    $t('portal.carousel.itemMeta', {
+                      style: carousel.styleId || 1,
+                      count: carousel.imageCount || carousel.images?.length || 0
+                    })
+                  }}
                 </div>
               </div>
               <div class="item-actions">
-                <NButton text type="primary" size="small" @click.stop="editCarouselName(carousel)">编辑</NButton>
-                <NButton text type="error" size="small" @click.stop="confirmDelete(carousel.id)">删除</NButton>
+                <NButton text type="primary" size="small" @click.stop="editCarouselName(carousel)">
+                  {{ $t('common.edit') }}
+                </NButton>
+                <NButton text type="error" size="small" @click.stop="confirmDelete(carousel.id)">
+                  {{ $t('common.delete') }}
+                </NButton>
               </div>
             </div>
             <NEmpty
               v-if="!loading && carouselList.length === 0"
-              description="暂无轮播图，点击右上角新建"
+              :description="$t('portal.carousel.emptyList')"
               class="empty-tip"
             />
           </NScrollbar>
@@ -467,8 +477,8 @@ function resetConfigDrag() {
           <div v-if="currentCarousel && currentDetail" class="detail-content">
             <div class="preview-section">
               <div class="section-header">
-                <span>预览效果</span>
-                <NButton type="primary" size="small" @click="openConfig">配置</NButton>
+                <span>{{ $t('portal.carousel.previewEffect') }}</span>
+                <NButton type="primary" size="small" @click="openConfig">{{ $t('common.config') }}</NButton>
               </div>
               <div ref="previewContainer" class="carousel-container">
                 <CarouselViewer
@@ -481,37 +491,37 @@ function resetConfigDrag() {
             </div>
             <div class="info-section">
               <div class="info-item">
-                <label>轮播图名称：</label>
+                <label>{{ $t('portal.carousel.nameLabel') }}</label>
                 <span>{{ currentCarousel.title }}</span>
               </div>
               <div class="info-item">
-                <label>创建时间：</label>
+                <label>{{ $t('portal.carousel.createTimeLabel') }}</label>
                 <span>{{ currentDetail.createTime || '-' }}</span>
               </div>
               <div class="info-item">
-                <label>样式类型：</label>
-                <span>样式{{ config.styleId }}</span>
+                <label>{{ $t('portal.carousel.styleTypeLabel') }}</label>
+                <span>{{ $t('portal.carousel.styleValue', { style: config.styleId }) }}</span>
               </div>
               <div class="info-item">
-                <label>图片数量：</label>
-                <span>{{ config.images.length }}张</span>
+                <label>{{ $t('portal.carousel.imageCountLabel') }}</label>
+                <span>{{ $t('portal.carousel.imageCountValue', { count: config.images.length }) }}</span>
               </div>
             </div>
           </div>
-          <div v-else class="empty-detail"><NEmpty description="请选择或新建一个轮播图" /></div>
+          <div v-else class="empty-detail"><NEmpty :description="$t('portal.carousel.emptyDetail')" /></div>
         </NCard>
       </div>
 
       <NModal
         v-model:show="showConfigDialog"
         preset="card"
-        title="轮播图配置"
+        :title="$t('portal.carousel.configTitle')"
         class="config-dialog"
         :style="{ width: '1000px', transform: `translate(${configDragOffset.x}px, ${configDragOffset.y}px)` }"
         :mask-closable="false"
       >
         <NForm label-placement="left" label-width="120">
-          <NFormItem label="轮播样式">
+          <NFormItem :label="$t('portal.carousel.styleLabel')">
             <NRadioGroup v-model:value="config.styleId">
               <NSpace>
                 <NRadio v-for="item in CAROUSEL_STYLE_OPTIONS" :key="item.value" :value="item.value">
@@ -520,22 +530,22 @@ function resetConfigDrag() {
               </NSpace>
             </NRadioGroup>
           </NFormItem>
-          <NFormItem label="播放设置">
+          <NFormItem :label="$t('portal.carousel.playSettingsLabel')">
             <NSpace align="center" :size="20">
               <NSpace v-if="config.styleId === '2' || config.styleId === '4'" align="center">
-                <span>每行图片数</span>
+                <span>{{ $t('portal.carousel.gridColumns') }}</span>
                 <NInputNumber v-model:value="config.gridColumns" :min="1" :max="10" size="small" />
               </NSpace>
               <NSpace align="center">
-                <span>自动播放</span>
+                <span>{{ $t('portal.carousel.autoPlay') }}</span>
                 <NSwitch v-model:value="config.playSettings.autoPlay" />
               </NSpace>
               <NSpace align="center">
-                <span>显示时间（秒）</span>
+                <span>{{ $t('portal.carousel.displayTime') }}</span>
                 <NInputNumber v-model:value="config.playSettings.displayTime" :min="1" :max="10" size="small" />
               </NSpace>
               <NSpace align="center">
-                <span>切换速度（秒）</span>
+                <span>{{ $t('portal.carousel.transitionSpeed') }}</span>
                 <NInputNumber
                   v-model:value="config.playSettings.transitionSpeed"
                   :min="0.3"
@@ -546,14 +556,14 @@ function resetConfigDrag() {
               </NSpace>
             </NSpace>
           </NFormItem>
-          <NFormItem label="图片列表">
+          <NFormItem :label="$t('portal.carousel.imageList')">
             <div class="image-manager">
               <NUpload
                 :show-file-list="false"
                 accept="image/jpeg,image/jpg,image/png,image/gif"
                 :custom-request="addImage"
               >
-                <NButton type="primary" size="small">添加图片</NButton>
+                <NButton type="primary" size="small">{{ $t('portal.carousel.addImage') }}</NButton>
               </NUpload>
               <div class="image-list">
                 <div v-for="(item, index) in config.images" :key="item.id" class="image-item">
@@ -566,7 +576,7 @@ function resetConfigDrag() {
                     @keydown.space.prevent="$event.currentTarget?.click()"
                   >
                     <img v-if="item.url" :src="getImageUrl(item.url)" :alt="item.description" />
-                    <span v-else>暂无图片</span>
+                    <span v-else>{{ $t('portal.carousel.noImage') }}</span>
                   </div>
                   <div class="image-controls">
                     <NUpload
@@ -574,24 +584,38 @@ function resetConfigDrag() {
                       accept="image/jpeg,image/jpg,image/png,image/gif"
                       :custom-request="options => replaceImage(options, item)"
                     >
-                      <NButton size="small" type="primary">上传图片</NButton>
+                      <NButton size="small" type="primary">{{ $t('portal.carousel.uploadImage') }}</NButton>
                     </NUpload>
-                    <NInput v-model:value="item.url" placeholder="或输入图片URL" size="small" />
-                    <NInput v-model:value="item.description" placeholder="图片描述" size="small" />
+                    <NInput
+                      v-model:value="item.url"
+                      :placeholder="$t('portal.carousel.imageUrlPlaceholder')"
+                      size="small"
+                    />
+                    <NInput
+                      v-model:value="item.description"
+                      :placeholder="$t('portal.carousel.imageDescPlaceholder')"
+                      size="small"
+                    />
                     <NSpace align="center">
-                      <NCheckbox v-model:checked="item.showDescription">显示描述</NCheckbox>
-                      <NInput v-model:value="item.link" placeholder="跳转链接（可选）" size="small" />
+                      <NCheckbox v-model:checked="item.showDescription">
+                        {{ $t('portal.carousel.showDescription') }}
+                      </NCheckbox>
+                      <NInput
+                        v-model:value="item.link"
+                        :placeholder="$t('portal.carousel.linkPlaceholder')"
+                        size="small"
+                      />
                       <NSelect
                         v-model:value="item.openMode"
                         :options="[
-                          { label: '当前窗口', value: 'current' },
-                          { label: '新窗口', value: 'new' }
+                          { label: $t('portal.carousel.openModeCurrent'), value: 'current' },
+                          { label: $t('portal.carousel.openModeNew'), value: 'new' }
                         ]"
                         size="small"
                         style="width: 120px"
                       />
                     </NSpace>
-                    <NButton type="error" size="small" @click="removeImage(index)">删除</NButton>
+                    <NButton type="error" size="small" @click="removeImage(index)">{{ $t('common.delete') }}</NButton>
                   </div>
                 </div>
               </div>
@@ -600,23 +624,38 @@ function resetConfigDrag() {
         </NForm>
         <template #footer>
           <NSpace justify="end">
-            <NButton @click="showConfigDialog = false">取消</NButton>
-            <NButton type="primary" :loading="saving" @click="saveConfig">保存</NButton>
+            <NButton @click="showConfigDialog = false">{{ $t('common.cancel') }}</NButton>
+            <NButton type="primary" :loading="saving" @click="saveConfig">{{ $t('common.save') }}</NButton>
           </NSpace>
         </template>
       </NModal>
 
-      <NModal v-model:show="showNameDialog" preset="card" title="编辑轮播图名称" style="width: 400px">
-        <NInput v-model:value="editingName" placeholder="请输入轮播图名称" maxlength="50" show-count />
+      <NModal
+        v-model:show="showNameDialog"
+        preset="card"
+        :title="$t('portal.carousel.editNameTitle')"
+        style="width: 400px"
+      >
+        <NInput
+          v-model:value="editingName"
+          :placeholder="$t('portal.carousel.namePlaceholder')"
+          maxlength="50"
+          show-count
+        />
         <template #footer>
           <NSpace justify="end">
-            <NButton @click="showNameDialog = false">取消</NButton>
-            <NButton type="primary" @click="saveCarouselName">确定</NButton>
+            <NButton @click="showNameDialog = false">{{ $t('common.cancel') }}</NButton>
+            <NButton type="primary" @click="saveCarouselName">{{ $t('portal.common.ok') }}</NButton>
           </NSpace>
         </template>
       </NModal>
 
-      <NModal v-model:show="showImagePreview" preset="card" title="图片预览" style="width: 800px">
+      <NModal
+        v-model:show="showImagePreview"
+        preset="card"
+        :title="$t('portal.carousel.previewTitle')"
+        style="width: 800px"
+      >
         <div class="preview-dialog"><NImage :src="previewImageUrl" /></div>
       </NModal>
     </div>

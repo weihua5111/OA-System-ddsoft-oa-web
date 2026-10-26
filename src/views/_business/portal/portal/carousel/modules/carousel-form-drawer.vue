@@ -27,6 +27,7 @@ import {
 } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
 import { fetchCarouselById } from '@/service/api/carousel';
+import { $t } from '@/locales';
 import type { CarouselSaveParams, HomeCarousel } from '@/types/api/carousel';
 import {
   CAROUSEL_STYLE_OPTIONS,
@@ -69,15 +70,15 @@ const displayConfig = ref({
 
 const loading = ref(false);
 
-const TARGET_OPTIONS = [
-  { value: '_self', label: '当前窗口' },
-  { value: '_blank', label: '新窗口' }
-];
+const TARGET_OPTIONS = computed(() => [
+  { value: '_self', label: $t('portal.carousel.openModeCurrent') },
+  { value: '_blank', label: $t('portal.carousel.openModeNew') }
+]);
 
-const STATUS_OPTIONS = [
-  { value: 1, label: '显示' },
-  { value: 0, label: '隐藏' }
-];
+const STATUS_OPTIONS = computed(() => [
+  { value: 1, label: $t('dict.sys_show_hide.show') },
+  { value: 0, label: $t('dict.sys_show_hide.hide') }
+]);
 
 // 是否显示网格设置（样式2和4）
 const showGridSettings = computed(() => {
@@ -142,7 +143,7 @@ async function loadDetail() {
       }));
     }
   } catch {
-    message.error('加载轮播图详情失败');
+    message.error($t('portal.carousel.loadDetailFailed'));
   } finally {
     loading.value = false;
   }
@@ -216,11 +217,11 @@ function getSaveData(): CarouselSaveParams {
 
 function handleSave() {
   if (!formData.value.title?.trim()) {
-    message.warning('请输入轮播图标题');
+    message.warning($t('portal.carousel.titleRequired'));
     return;
   }
   if (displayConfig.value.images.length === 0) {
-    message.warning('请至少添加一张轮播图片');
+    message.warning($t('portal.carousel.imageRequired'));
     return;
   }
   emit('save', getSaveData());
@@ -233,17 +234,17 @@ function handleClose() {
 
 <template>
   <NDrawer :show="visible" :width="640" @update:show="val => !val && handleClose()">
-    <NDrawerContent :title="id ? '编辑轮播图' : '新增轮播图'" closable>
+    <NDrawerContent :title="id ? $t('portal.carousel.editTitle') : $t('portal.carousel.addTitle')" closable>
       <NSpin :show="loading">
         <NForm label-placement="left" label-width="100">
-          <NFormItem label="轮播图标题" required>
-            <NInput v-model:value="formData.title" placeholder="请输入轮播图标题" />
+          <NFormItem :label="$t('portal.carousel.titleLabel')" required>
+            <NInput v-model:value="formData.title" :placeholder="$t('portal.carousel.titlePlaceholder')" />
           </NFormItem>
 
-          <NDivider>轮播样式配置</NDivider>
+          <NDivider>{{ $t('portal.carousel.styleConfigTitle') }}</NDivider>
 
           <!-- 轮播样式选择 -->
-          <NFormItem label="轮播样式">
+          <NFormItem :label="$t('portal.carousel.styleLabel')">
             <NRadioGroup v-model:value="displayConfig.styleId" name="carouselStyle">
               <NSpace vertical>
                 <NRadio v-for="option in CAROUSEL_STYLE_OPTIONS" :key="option.value" :value="option.value">
@@ -254,19 +255,19 @@ function handleClose() {
           </NFormItem>
 
           <!-- 网格列数设置（样式2和4） -->
-          <NFormItem v-if="showGridSettings" label="每行图片数">
+          <NFormItem v-if="showGridSettings" :label="$t('portal.carousel.gridColumns')">
             <NInputNumber v-model:value="displayConfig.gridColumns" :min="1" :max="10" style="width: 200px" />
           </NFormItem>
 
           <!-- 播放设置 -->
-          <NFormItem label="自动播放">
+          <NFormItem :label="$t('portal.carousel.autoPlay')">
             <NSwitch v-model:value="displayConfig.playSettings.autoPlay" />
             <span style="margin-left: 8px; color: #909399">
-              {{ displayConfig.playSettings.autoPlay ? '已开启' : '已关闭' }}
+              {{ displayConfig.playSettings.autoPlay ? $t('portal.carousel.enabled') : $t('portal.carousel.disabled') }}
             </span>
           </NFormItem>
 
-          <NFormItem label="显示时间">
+          <NFormItem :label="$t('portal.carousel.displayTime')">
             <NSpace align="center">
               <NInputNumber
                 v-model:value="displayConfig.playSettings.displayTime"
@@ -277,11 +278,11 @@ function handleClose() {
                 size="small"
                 style="width: 100px"
               />
-              <span style="color: #909399">秒</span>
+              <span style="color: #909399">{{ $t('common.second') }}</span>
             </NSpace>
           </NFormItem>
 
-          <NFormItem label="切换速度">
+          <NFormItem :label="$t('portal.carousel.transitionSpeed')">
             <NSpace align="center">
               <NInputNumber
                 v-model:value="displayConfig.playSettings.transitionSpeed"
@@ -292,16 +293,16 @@ function handleClose() {
                 size="small"
                 style="width: 100px"
               />
-              <span style="color: #909399">秒</span>
+              <span style="color: #909399">{{ $t('common.second') }}</span>
             </NSpace>
           </NFormItem>
 
-          <NDivider>图片管理</NDivider>
+          <NDivider>{{ $t('portal.carousel.imageManageTitle') }}</NDivider>
 
           <!-- 图片列表 -->
-          <NFormItem label="轮播图片" required>
+          <NFormItem :label="$t('portal.carousel.imageLabel')" required>
             <NSpace vertical :size="12" style="width: 100%">
-              <NButton size="small" @click="addImageItem">添加图片</NButton>
+              <NButton size="small" @click="addImageItem">{{ $t('portal.carousel.addImage') }}</NButton>
 
               <div v-if="displayConfig.images.length > 0" class="image-list">
                 <div v-for="(item, index) in displayConfig.images" :key="item.id" class="image-item">
@@ -315,24 +316,38 @@ function handleClose() {
                       style="border-radius: 4px"
                     />
                     <div v-else class="empty-image">
-                      <span>暂无图片</span>
+                      <span>{{ $t('portal.carousel.noImage') }}</span>
                     </div>
                   </div>
 
                   <div class="image-form">
-                    <NInput v-model:value="item.url" placeholder="图片URL或上传" size="small" @change="() => {}" />
-                    <NInput v-model:value="item.description" placeholder="图片描述" size="small" />
+                    <NInput
+                      v-model:value="item.url"
+                      :placeholder="$t('portal.carousel.imageUrlOrUpload')"
+                      size="small"
+                      @change="() => {}"
+                    />
+                    <NInput
+                      v-model:value="item.description"
+                      :placeholder="$t('portal.carousel.imageDescPlaceholder')"
+                      size="small"
+                    />
                     <NSpace align="center">
                       <NSwitch v-model:value="item.showDescription" size="small" />
-                      <span style="font-size: 12px; color: #909399">显示描述</span>
+                      <span style="font-size: 12px; color: #909399">{{ $t('portal.carousel.showDescription') }}</span>
                     </NSpace>
                     <NSpace align="center">
-                      <NInput v-model:value="item.link" placeholder="跳转链接" size="small" style="width: 180px" />
+                      <NInput
+                        v-model:value="item.link"
+                        :placeholder="$t('portal.carousel.linkPlaceholderSimple')"
+                        size="small"
+                        style="width: 180px"
+                      />
                       <NSelect
                         v-model:value="item.openMode"
                         :options="[
-                          { value: 'current', label: '当前窗口' },
-                          { value: 'new', label: '新窗口' }
+                          { value: 'current', label: $t('portal.carousel.openModeCurrent') },
+                          { value: 'new', label: $t('portal.carousel.openModeNew') }
                         ]"
                         size="small"
                         style="width: 100px"
@@ -340,45 +355,50 @@ function handleClose() {
                     </NSpace>
                   </div>
 
-                  <NButton size="small" type="error" @click="removeImageItem(index)">删除</NButton>
+                  <NButton size="small" type="error" @click="removeImageItem(index)">{{ $t('common.delete') }}</NButton>
                 </div>
               </div>
 
-              <div v-else class="empty-tip">暂无图片，请点击"添加图片"按钮添加</div>
+              <div v-else class="empty-tip">{{ $t('portal.carousel.emptyImageTip') }}</div>
             </NSpace>
           </NFormItem>
 
-          <NDivider>基本信息</NDivider>
+          <NDivider>{{ $t('portal.carousel.basicInfoTitle') }}</NDivider>
 
-          <NFormItem label="跳转链接">
-            <NInput v-model:value="formData.linkUrl" placeholder="请输入跳转链接（可选）" />
+          <NFormItem :label="$t('portal.carousel.linkLabel')">
+            <NInput v-model:value="formData.linkUrl" :placeholder="$t('portal.carousel.linkPlaceholderOptional')" />
           </NFormItem>
 
-          <NFormItem label="跳转方式">
+          <NFormItem :label="$t('portal.carousel.linkModeLabel')">
             <NSelect v-model:value="formData.target" :options="TARGET_OPTIONS" style="width: 200px" />
           </NFormItem>
 
-          <NFormItem label="排序值">
+          <NFormItem :label="$t('portal.carousel.sortLabel')">
             <NInputNumber v-model:value="formData.sortOrder" :min="0" :max="9999" style="width: 200px" />
           </NFormItem>
 
-          <NFormItem label="显示状态">
+          <NFormItem :label="$t('portal.carousel.statusLabel')">
             <NSwitch v-model:value="formData.status" :checked-value="1" :unchecked-value="0" />
             <span style="margin-left: 8px">
-              {{ formData.status === 1 ? '显示' : '隐藏' }}
+              {{ formData.status === 1 ? $t('dict.sys_show_hide.show') : $t('dict.sys_show_hide.hide') }}
             </span>
           </NFormItem>
 
-          <NFormItem label="备注">
-            <NInput v-model:value="formData.remark" type="textarea" :rows="3" placeholder="请输入备注说明（可选）" />
+          <NFormItem :label="$t('portal.carousel.remarkLabel')">
+            <NInput
+              v-model:value="formData.remark"
+              type="textarea"
+              :rows="3"
+              :placeholder="$t('portal.carousel.remarkPlaceholder')"
+            />
           </NFormItem>
         </NForm>
       </NSpin>
 
       <template #footer>
         <NSpace justify="end">
-          <NButton @click="handleClose">取消</NButton>
-          <NButton type="primary" @click="handleSave">保存</NButton>
+          <NButton @click="handleClose">{{ $t('common.cancel') }}</NButton>
+          <NButton type="primary" @click="handleSave">{{ $t('common.save') }}</NButton>
         </NSpace>
       </template>
     </NDrawerContent>

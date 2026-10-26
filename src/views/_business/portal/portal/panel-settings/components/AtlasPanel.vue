@@ -3,8 +3,9 @@
  * 图册面板配置组件
  * 图片相册展示面板
  */
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { NButton, NFormItem, NGi, NGrid, NInput, NSelect, NSwitch, useMessage } from 'naive-ui';
+import { $t } from '@/locales';
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: () => ({})
@@ -15,11 +16,11 @@ const emit = defineEmits<{
 }>();
 
 // 模拟图册列表
-const atlasList = ref([
-  { id: 'a1', name: '企业相册' },
-  { id: 'a2', name: '产品图片' },
-  { id: 'a3', name: '活动照片' },
-  { id: 'a4', name: '团队风采' }
+const atlasList = computed(() => [
+  { id: 'a1', name: $t('portal.atlas.enterpriseAlbum') },
+  { id: 'a2', name: $t('portal.atlas.productImages') },
+  { id: 'a3', name: $t('portal.atlas.activityPhotos') },
+  { id: 'a4', name: $t('portal.atlas.teamPhotos') }
 ]);
 
 interface Props {
@@ -37,11 +38,11 @@ const formData = ref({
 });
 
 // 样式选项
-const styleOptions = [
-  { label: '左右轮播', value: '1' },
-  { label: '上下轮播', value: '2' },
-  { label: '宫格', value: '3' }
-];
+const styleOptions = computed(() => [
+  { label: $t('portal.atlas.style.horizontalCarousel'), value: '1' },
+  { label: $t('portal.atlas.style.verticalCarousel'), value: '2' },
+  { label: $t('portal.atlas.style.grid'), value: '3' }
+]);
 
 // 方法
 function updateValue() {
@@ -60,14 +61,14 @@ onMounted(() => {
     <NGrid :cols="2" :x-gap="16" :y-gap="12">
       <!-- 图册选择 -->
       <NGi>
-        <NFormItem label="选择图册">
+        <NFormItem :label="$t('portal.atlas.selectAtlas')">
           <div class="input-with-switch">
             <NSwitch v-model:value="formData.showAtlas" />
             <NSelect
               v-model:value="formData.atlasId"
               :options="atlasList.map(a => ({ label: a.name, value: a.id }))"
               :disabled="!formData.showAtlas"
-              placeholder="选择图册"
+              :placeholder="$t('portal.atlas.selectAtlasPlaceholder')"
               style="margin-left: 8px; flex: 1"
               filterable
             />
@@ -77,14 +78,18 @@ onMounted(() => {
 
       <!-- 样式选择 -->
       <NGi>
-        <NFormItem label="选择样式">
-          <NSelect v-model:value="formData.style" :options="styleOptions" placeholder="选择样式" />
+        <NFormItem :label="$t('portal.atlas.selectStyle')">
+          <NSelect
+            v-model:value="formData.style"
+            :options="styleOptions"
+            :placeholder="$t('portal.atlas.selectStylePlaceholder')"
+          />
         </NFormItem>
       </NGi>
 
       <!-- 显示标题 -->
       <NGi>
-        <NFormItem label="显示标题">
+        <NFormItem :label="$t('portal.atlas.showTitle')">
           <NSwitch v-model:value="formData.showTitle" />
         </NFormItem>
       </NGi>
@@ -92,7 +97,7 @@ onMounted(() => {
 
     <!-- 样式预览提示 -->
     <div class="style-preview">
-      <div class="preview-label">样式预览</div>
+      <div class="preview-label">{{ $t('portal.atlas.stylePreview') }}</div>
       <div class="preview-items">
         <div
           v-for="opt in styleOptions"

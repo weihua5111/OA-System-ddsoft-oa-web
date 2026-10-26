@@ -4,6 +4,7 @@
  */
 import { computed, ref } from 'vue';
 import { NAvatar, NButton, NCheckbox, NGi, NGrid, NInput, NModal, NScrollbar, NSpace, useMessage } from 'naive-ui';
+import { $t } from '@/locales';
 
 interface AppItem {
   id: string;
@@ -36,17 +37,57 @@ const searchKeyword = ref('');
 const selectedApps = ref<AppItem[]>([]);
 
 // 模拟应用列表数据
-const appList = ref<AppItem[]>([
-  { id: '1', appName: '审批流程', webIcon: '/icon/flow.png', appNoun: '审批' },
-  { id: '2', appName: '文件管理', webIcon: '/icon/file.png', appNoun: '文件' },
-  { id: '3', appName: '会议管理', webIcon: '/icon/meeting.png', appNoun: '会议' },
-  { id: '4', appName: '任务中心', webIcon: '/icon/task.png', appNoun: '任务' },
-  { id: '5', appName: '通讯录', webIcon: '/icon/contact.png', appNoun: '通讯录' },
-  { id: '6', appName: '日程安排', webIcon: '/icon/schedule.png', appNoun: '日程' },
-  { id: '7', appName: '项目管理', webIcon: '/icon/project.png', appNoun: '项目' },
-  { id: '8', appName: '知识库', webIcon: '/icon/wiki.png', appNoun: '知识' },
-  { id: '9', appName: '数据分析', webIcon: '/icon/chart.png', appNoun: '分析' },
-  { id: '10', appName: '公告通知', webIcon: '/icon/notice.png', appNoun: '公告' }
+const appList = computed<AppItem[]>(() => [
+  {
+    id: '1',
+    appName: $t('portal.app.approvalFlow'),
+    webIcon: '/icon/flow.png',
+    appNoun: $t('portal.app.noun.approval')
+  },
+  { id: '2', appName: $t('portal.app.fileManage'), webIcon: '/icon/file.png', appNoun: $t('portal.app.noun.file') },
+  {
+    id: '3',
+    appName: $t('portal.app.meetingManage'),
+    webIcon: '/icon/meeting.png',
+    appNoun: $t('portal.app.noun.meeting')
+  },
+  { id: '4', appName: $t('portal.app.taskCenter'), webIcon: '/icon/task.png', appNoun: $t('portal.app.noun.task') },
+  {
+    id: '5',
+    appName: $t('portal.app.addressBook'),
+    webIcon: '/icon/contact.png',
+    appNoun: $t('portal.app.noun.addressBook')
+  },
+  {
+    id: '6',
+    appName: $t('portal.app.schedule'),
+    webIcon: '/icon/schedule.png',
+    appNoun: $t('portal.app.noun.schedule')
+  },
+  {
+    id: '7',
+    appName: $t('portal.app.projectManage'),
+    webIcon: '/icon/project.png',
+    appNoun: $t('portal.app.noun.project')
+  },
+  {
+    id: '8',
+    appName: $t('portal.app.knowledgeBase'),
+    webIcon: '/icon/wiki.png',
+    appNoun: $t('portal.app.noun.knowledge')
+  },
+  {
+    id: '9',
+    appName: $t('portal.app.dataAnalysis'),
+    webIcon: '/icon/chart.png',
+    appNoun: $t('portal.app.noun.analysis')
+  },
+  {
+    id: '10',
+    appName: $t('portal.app.announcement'),
+    webIcon: '/icon/notice.png',
+    appNoun: $t('portal.app.noun.announcement')
+  }
 ]);
 
 // 过滤后的应用列表
@@ -67,7 +108,7 @@ function handleAppClick(app: AppItem) {
     selectedApps.value.splice(index, 1);
   } else if (props.multiple) {
     if (props.limit > 0 && selectedApps.value.length >= props.limit) {
-      message.warning(`最多只能选择 ${props.limit} 个应用`);
+      message.warning($t('portal.app.maxSelectLimit', { n: props.limit }));
       return;
     }
     selectedApps.value.push(app);
@@ -82,7 +123,7 @@ function isSelected(app: AppItem): boolean {
 
 function handleConfirm() {
   if (selectedApps.value.length === 0) {
-    message.warning('请至少选择一个应用');
+    message.warning($t('portal.app.selectAtLeastOne'));
     return;
   }
   emit('confirm', selectedApps.value);
@@ -102,7 +143,7 @@ function handleClose() {
   <NModal
     :show="show"
     preset="card"
-    title="选择应用"
+    :title="$t('portal.app.selectApp')"
     style="width: 600px"
     :bordered="false"
     @update:show="(val: boolean) => emit('update:show', val)"
@@ -110,7 +151,7 @@ function handleClose() {
     <div class="app-selector">
       <!-- 搜索框 -->
       <div class="search-bar">
-        <NInput v-model:value="searchKeyword" placeholder="搜索应用名称..." clearable>
+        <NInput v-model:value="searchKeyword" :placeholder="$t('portal.app.searchPlaceholder')" clearable>
           <template #prefix>
             <NButton quaternary circle size="small" @click.stop>
               <template #icon>
@@ -123,7 +164,7 @@ function handleClose() {
 
       <!-- 已选应用 -->
       <div v-if="selectedApps.length > 0" class="selected-section">
-        <div class="section-label">已选应用 ({{ selectedApps.length }})</div>
+        <div class="section-label">{{ $t('portal.app.selectedApps', { n: selectedApps.length }) }}</div>
         <div class="selected-apps">
           <div
             v-for="app in selectedApps"
@@ -167,8 +208,8 @@ function handleClose() {
 
     <template #footer>
       <NSpace justify="end">
-        <NButton @click="handleCancel">取消</NButton>
-        <NButton type="primary" @click="handleConfirm">确定</NButton>
+        <NButton @click="handleCancel">{{ $t('common.cancel') }}</NButton>
+        <NButton type="primary" @click="handleConfirm">{{ $t('portal.common.ok') }}</NButton>
       </NSpace>
     </template>
   </NModal>

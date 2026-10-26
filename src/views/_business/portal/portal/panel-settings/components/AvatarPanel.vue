@@ -5,6 +5,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NCard, NFormItem, NGi, NGrid, NIcon, NInput, NSelect, NSpace, NSwitch, useMessage } from 'naive-ui';
+import { $t } from '@/locales';
 import AppSelector from './AppSelector.vue';
 
 interface CustomItem {
@@ -31,13 +32,13 @@ const message = useMessage();
 // 状态
 const formData = ref({
   doShow: true,
-  doName: '待办',
+  doName: $t('portal.panel.todo'),
   dealShow: true,
-  dealName: '已办',
+  dealName: $t('portal.panel.done'),
   ccShow: true,
-  ccName: '抄送',
+  ccName: $t('portal.panel.cc'),
   messageShow: true,
-  messageName: '消息',
+  messageName: $t('portal.panel.message'),
   list: [{ name: '', interface: '', appName: '', appList: { id: '', name: '', webIcon: '' } }] as CustomItem[]
 });
 
@@ -90,12 +91,12 @@ onMounted(() => {
     <NGrid :cols="2" :x-gap="16" :y-gap="12">
       <!-- 待办 -->
       <NGi>
-        <NFormItem label="待办">
+        <NFormItem :label="$t('portal.panel.todo')">
           <div class="input-with-switch">
             <NSwitch v-model:value="formData.doShow" />
             <NInput
               v-model:value="formData.doName"
-              placeholder="待办名称"
+              :placeholder="$t('portal.panel.todoNamePlaceholder')"
               :disabled="!formData.doShow"
               style="margin-left: 8px"
             />
@@ -105,12 +106,12 @@ onMounted(() => {
 
       <!-- 已办 -->
       <NGi>
-        <NFormItem label="已办">
+        <NFormItem :label="$t('portal.panel.done')">
           <div class="input-with-switch">
             <NSwitch v-model:value="formData.dealShow" />
             <NInput
               v-model:value="formData.dealName"
-              placeholder="已办名称"
+              :placeholder="$t('portal.panel.doneNamePlaceholder')"
               :disabled="!formData.dealShow"
               style="margin-left: 8px"
             />
@@ -120,12 +121,12 @@ onMounted(() => {
 
       <!-- 抄送 -->
       <NGi>
-        <NFormItem label="抄送">
+        <NFormItem :label="$t('portal.panel.cc')">
           <div class="input-with-switch">
             <NSwitch v-model:value="formData.ccShow" />
             <NInput
               v-model:value="formData.ccName"
-              placeholder="抄送名称"
+              :placeholder="$t('portal.panel.ccNamePlaceholder')"
               :disabled="!formData.ccShow"
               style="margin-left: 8px"
             />
@@ -135,12 +136,12 @@ onMounted(() => {
 
       <!-- 消息 -->
       <NGi>
-        <NFormItem label="消息">
+        <NFormItem :label="$t('portal.panel.message')">
           <div class="input-with-switch">
             <NSwitch v-model:value="formData.messageShow" />
             <NInput
               v-model:value="formData.messageName"
-              placeholder="消息名称"
+              :placeholder="$t('portal.panel.messageNamePlaceholder')"
               :disabled="!formData.messageShow"
               style="margin-left: 8px"
             />
@@ -152,12 +153,12 @@ onMounted(() => {
     <!-- 自定义配置 -->
     <div class="custom-section">
       <div class="section-title">
-        <span>自定义配置</span>
+        <span>{{ $t('portal.panel.customConfig') }}</span>
         <NButton size="small" @click="handleAddList">
           <template #icon>
             <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
-          添加
+          {{ $t('common.add') }}
         </NButton>
       </div>
 
@@ -165,18 +166,23 @@ onMounted(() => {
         <NCard size="small" :bordered="false" hoverable>
           <NGrid :cols="3" :x-gap="12">
             <NGi>
-              <NFormItem label="名称">
-                <NInput v-model:value="item.name" placeholder="请输入名称" />
+              <NFormItem :label="$t('portal.panel.nameLabel')">
+                <NInput v-model:value="item.name" :placeholder="$t('portal.panel.namePlaceholder')" />
               </NFormItem>
             </NGi>
             <NGi>
-              <NFormItem label="数据接口">
-                <NInput v-model:value="item.interface" placeholder="输入接口" />
+              <NFormItem :label="$t('portal.panel.dataInterface')">
+                <NInput v-model:value="item.interface" :placeholder="$t('portal.panel.interfacePlaceholder')" />
               </NFormItem>
             </NGi>
             <NGi>
-              <NFormItem label="打开应用">
-                <NInput :value="item.appName" placeholder="选择应用" readonly @click="handleSelectApp(index)" />
+              <NFormItem :label="$t('portal.panel.openApp')">
+                <NInput
+                  :value="item.appName"
+                  :placeholder="$t('portal.app.selectAppPlaceholder')"
+                  readonly
+                  @click="handleSelectApp(index)"
+                />
               </NFormItem>
             </NGi>
           </NGrid>

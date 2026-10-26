@@ -3,8 +3,9 @@
  * 栏目面板配置组件
  * 栏目内容展示面板
  */
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { NButton, NFormItem, NGi, NGrid, NIcon, NInput, NSelect, NSpace, NSwitch, useMessage } from 'naive-ui';
+import { $t } from '@/locales';
 import AppSelector from './AppSelector.vue';
 import ImageUpload from './ImageUpload.vue';
 
@@ -23,20 +24,20 @@ const emit = defineEmits<{
 const message = useMessage();
 
 // 模拟栏目列表数据
-const columnList = ref([
-  { id: '1', name: '公司新闻' },
-  { id: '2', name: '行业动态' },
-  { id: '3', name: '通知公告' },
-  { id: '4', name: '技术分享' },
-  { id: '5', name: '员工风采' },
-  { id: '6', name: '规章制度' }
+const columnList = computed(() => [
+  { id: '1', name: $t('portal.column.companyNews') },
+  { id: '2', name: $t('portal.column.industryNews') },
+  { id: '3', name: $t('portal.column.noticeAnnouncement') },
+  { id: '4', name: $t('portal.column.techSharing') },
+  { id: '5', name: $t('portal.column.staffShowcase') },
+  { id: '6', name: $t('portal.column.rulesRegulations') }
 ]);
 
 // 模拟分类列表数据
-const classifyList = ref([
-  { id: 'c1', name: '默认分类' },
-  { id: 'c2', name: '重要' },
-  { id: 'c3', name: '一般' }
+const classifyList = computed(() => [
+  { id: 'c1', name: $t('portal.column.defaultCategory') },
+  { id: 'c2', name: $t('portal.column.important') },
+  { id: 'c3', name: $t('portal.column.general') }
 ]);
 
 // 状态
@@ -47,7 +48,7 @@ const formData = ref({
   layout: '1', // 1: 上图下文 2: 左图右文
   classId: '',
   moreShow: true,
-  moreName: '查看更多',
+  moreName: $t('portal.panel.viewMore'),
   moreType: '1',
   moreLink: '',
   moreAppName: '',
@@ -56,16 +57,16 @@ const formData = ref({
 });
 
 // 布局选项
-const layoutOptions = [
-  { label: '上图下文', value: '1' },
-  { label: '左图右文', value: '2' }
-];
+const layoutOptions = computed(() => [
+  { label: $t('portal.column.layout.imageTopTextBottom'), value: '1' },
+  { label: $t('portal.column.layout.imageLeftTextRight'), value: '2' }
+]);
 
 // 显示更多打开方式选项
-const moreTypeOptions = [
-  { label: 'url/路由', value: '1' },
-  { label: '应用', value: '2' }
-];
+const moreTypeOptions = computed(() => [
+  { label: $t('portal.panel.moreTypeUrl'), value: '1' },
+  { label: $t('portal.panel.moreTypeApp'), value: '2' }
+]);
 
 // 选择器状态
 const showAppSelector = ref(false);
@@ -114,12 +115,12 @@ onMounted(() => {
     <NGrid :cols="2" :x-gap="16" :y-gap="12">
       <!-- 栏目选择 -->
       <NGi>
-        <NFormItem label="栏目">
+        <NFormItem :label="$t('portal.column.columnLabel')">
           <NSelect
             v-model:value="formData.columnId"
             :options="columnList.map(c => ({ label: c.name, value: c.id }))"
             multiple
-            placeholder="请选择栏目"
+            :placeholder="$t('portal.column.selectColumnPlaceholder')"
             filterable
           />
         </NFormItem>
@@ -127,21 +128,25 @@ onMounted(() => {
 
       <!-- 布局方式 -->
       <NGi>
-        <NFormItem label="选择布局">
-          <NSelect v-model:value="formData.layout" :options="layoutOptions" placeholder="选择布局" />
+        <NFormItem :label="$t('portal.column.selectLayout')">
+          <NSelect
+            v-model:value="formData.layout"
+            :options="layoutOptions"
+            :placeholder="$t('portal.column.selectLayoutPlaceholder')"
+          />
         </NFormItem>
       </NGi>
 
       <!-- 显示轮播 -->
       <NGi>
-        <NFormItem label="显示轮播">
+        <NFormItem :label="$t('portal.column.showCarousel')">
           <div class="carousel-config">
             <NSwitch v-model:value="formData.showCarousel" />
             <NSelect
               v-if="formData.showCarousel"
               v-model:value="formData.carouselColumn"
               :options="columnList.map(c => ({ label: c.name, value: c.id }))"
-              placeholder="轮播栏目来源"
+              :placeholder="$t('portal.column.carouselSourcePlaceholder')"
               filterable
               style="margin-left: 8px; flex: 1"
               @update:value="handleChangeColumn"
@@ -152,12 +157,12 @@ onMounted(() => {
 
       <!-- 类型来源 -->
       <NGi>
-        <NFormItem label="类型来源">
+        <NFormItem :label="$t('portal.column.typeSource')">
           <NSelect
             v-model:value="formData.classId"
             :options="classifyList.map(c => ({ label: c.name, value: c.id }))"
             clearable
-            placeholder="请选择分类"
+            :placeholder="$t('portal.column.selectCategoryPlaceholder')"
           />
         </NFormItem>
       </NGi>
@@ -165,14 +170,14 @@ onMounted(() => {
 
     <!-- 显示更多配置 -->
     <div class="more-section">
-      <div class="section-title">显示更多配置</div>
+      <div class="section-title">{{ $t('portal.panel.moreConfig') }}</div>
       <NGrid :cols="2" :x-gap="16" :y-gap="12">
         <NGi>
-          <NFormItem label="显示更多">
+          <NFormItem :label="$t('portal.panel.viewMore')">
             <NSwitch v-model:value="formData.moreShow" />
             <NInput
               v-model:value="formData.moreName"
-              placeholder="自定义名称"
+              :placeholder="$t('portal.panel.customNamePlaceholder')"
               :disabled="!formData.moreShow"
               style="margin-left: 8px; width: 120px"
             />
@@ -180,7 +185,7 @@ onMounted(() => {
         </NGi>
 
         <NGi>
-          <NFormItem label="打开方式">
+          <NFormItem :label="$t('portal.panel.openMode')">
             <NSelect
               v-model:value="formData.moreType"
               :options="moreTypeOptions"
@@ -190,7 +195,7 @@ onMounted(() => {
             <NInput
               v-if="formData.moreType === '2'"
               :value="formData.moreAppName"
-              placeholder="选择应用"
+              :placeholder="$t('portal.app.selectAppPlaceholder')"
               readonly
               style="margin-left: 8px; width: 100px"
               @click="handleSelectMoreApp"
@@ -198,7 +203,7 @@ onMounted(() => {
             <NInput
               v-else
               v-model:value="formData.moreLink"
-              placeholder="输入url/路由"
+              :placeholder="$t('portal.panel.urlPlaceholder')"
               :disabled="!formData.moreShow"
               style="margin-left: 8px; width: 100px"
             />
@@ -206,7 +211,7 @@ onMounted(() => {
         </NGi>
 
         <NGi :span="2">
-          <NFormItem label="更多图标">
+          <NFormItem :label="$t('portal.panel.moreIcon')">
             <ImageUpload :model-value="formData.moreIcon" :limit="1" @change="handleMoreIconChange" />
           </NFormItem>
         </NGi>
