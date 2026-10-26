@@ -12,7 +12,11 @@ import { ref, watch } from 'vue';
 
 const DEFAULT_KEY = 'filemanager-view-prefs';
 
-export type FileViewMode = 'list' | 'grid' | 'gallery';
+// 20261026-陈伟华：对齐 Windows 资源管理器的视图体系 —— 大图标/中图标/小图标/列表/详细信息/平铺/内容，
+// 另保留原有的画廊视图。旧版的 grid/list 语义与新版不完全一致（新版也有「列表」），
+// 因此靠 version 区分旧存量并按映射迁移，不能只凭字符串判断。
+export type FileViewMode =
+  'large-icons' | 'medium-icons' | 'small-icons' | 'list' | 'details' | 'tiles' | 'content' | 'gallery';
 export type FileDensity = 'compact' | 'standard' | 'spacious';
 export type FileSortField = 'updateDate' | 'createDate' | 'fileShowName';
 export type FileSortOrder = 'asc' | 'desc';
@@ -25,19 +29,43 @@ export interface FileViewPrefs {
   pageSize: number;
 }
 
-/** 出厂默认：标准密度 + 列表视图 + 按修改时间倒序，与 index.vue 现默认一致 */
+/** 存储格式版本：2 起使用 Windows 风格视图名 */
+interface StoredViewPrefs extends FileViewPrefs {
+  version: number;
+}
+
+const STORAGE_VERSION = 2;
+
+/** 出厂默认：标准密度 + 详细信息（原列表）+ 按修改时间倒序 */
 export const DEFAULT_VIEW_PREFS: FileViewPrefs = {
-  viewMode: 'list',
+  viewMode: 'details',
   density: 'standard',
   sortField: 'updateDate',
   sortOrder: 'desc',
   pageSize: 20
 };
 
+/** 旧版（无 version）视图值 → 新版视图值 */
+const LEGACY_VIEW_MODE: Record<string, FileViewMode> = {
+  grid: 'medium-icons',
+  list: 'details'
+};
+
 const PAGE_SIZE_OPTIONS = [20, 50, 100];
 
+const VIEW_MODES: FileViewMode[] = [
+  'large-icons',
+  'medium-icons',
+  'small-icons',
+  'list',
+  'details',
+  'tiles',
+  'content',
+  'gallery'
+];
+
 function isMode(v: unknown): v is FileViewMode {
-  return v === 'list' || v === 'grid' || v === 'gallery';
+  return typeof v === 'string' && (VIEW_MODES as string[]).includes(v);
 }
 function isDensity(v: unknown): v is FileDensity {
   return v === 'compact' || v === 'standard' || v === 'spacious';
@@ -51,10 +79,19 @@ function isSortOrder(v: unknown): v is FileSortOrder {
 
 // 逐字段校验，localStorage 可能被手改或被其它代码写入脏数据，一律回退默认，
 // 绝不把非法值透传给模板（否则视图分支会落入未知态）
-function normalize(raw: unknown): FileViewPrefs {
+function normalize(raw: unknown): StoredViewPrefs {
   const r = (raw ?? {}) as Record<string, unknown>;
+  const isLegacy = r.version !== STORAGE_VERSION;
+  const rawMode = r.viewMode;
+  const viewMode: FileViewMode = isLegacy
+    ? (LEGACY_VIEW_MODE[String(rawMode)] ?? (isMode(rawMode) ? rawMode : DEFAULT_VIEW_PREFS.viewMode))
+    : isMode(rawMode)
+      ? rawMode
+      : DEFAULT_VIEW_PREFS.viewMode;
+
   return {
-    viewMode: isMode(r.viewMode) ? r.viewMode : DEFAULT_VIEW_PREFS.viewMode,
+    version: STORAGE_VERSION,
+    viewMode,
     density: isDensity(r.density) ? r.density : DEFAULT_VIEW_PREFS.density,
     sortField: isSortField(r.sortField) ? r.sortField : DEFAULT_VIEW_PREFS.sortField,
     sortOrder: isSortOrder(r.sortOrder) ? r.sortOrder : DEFAULT_VIEW_PREFS.sortOrder,
@@ -62,17 +99,17 @@ function normalize(raw: unknown): FileViewPrefs {
   };
 }
 
-function readRaw(key: string): FileViewPrefs {
+function readRaw(key: string): StoredViewPrefs {
   try {
     const raw = localStorage.getItem(key);
-    return raw ? normalize(JSON.parse(raw)) : { ...DEFAULT_VIEW_PREFS };
+    return raw ? normalize(JSON.parse(raw)) : normalize({});
   } catch {
     // 脏数据或隐私模式禁用 localStorage：按默认处理，不让页面崩
-    return { ...DEFAULT_VIEW_PREFS };
+    return normalize({});
   }
 }
 
-function writeStored(key: string, prefs: FileViewPrefs): void {
+function writeStored(key: string, prefs: StoredViewPrefs): void {
   try {
     localStorage.setItem(key, JSON.stringify(prefs));
   } catch {

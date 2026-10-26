@@ -14,6 +14,7 @@ import { NBadge, NIcon } from 'naive-ui';
 import {
   BookmarkOutline,
   FolderOpenOutline,
+  PricetagOutline,
   SendOutline,
   ShareSocialOutline,
   ShieldCheckmarkOutline,
@@ -28,6 +29,8 @@ interface NavItem {
   key: string;
   label: string;
   icon: unknown;
+  /** 右侧计数（标签云条目用），空则回落到 counts 传参 */
+  count?: number;
 }
 
 interface NavGroup {
@@ -40,12 +43,24 @@ interface Props {
   unreadCount?: number;
   itemCount?: number;
   totalSize?: number;
+  /** 20261026：标签入口（对齐 mini-office 门户六入口）；key 前缀 tag: */
+  tags?: { tag: string; cnt: number }[];
+  /** 20261026-陈伟华：完整性检查会全库扫描/清理孤儿文件，属管理员工具，非 admin 不显示入口 */
+  isAdmin?: boolean;
+  /**
+   * 20261026-陈伟华：各入口的数量（key 与 item.key 一致），渲染为「全部文件(43)」。
+   * 由父级一次性从 /fe/file/query/sidebar-counts 拉取后透传，避免侧栏自己发请求。
+   */
+  counts?: Record<string, number>;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   unreadCount: 0,
   itemCount: 0,
-  totalSize: 0
+  totalSize: 0,
+  tags: () => [],
+  isAdmin: false,
+  counts: () => ({})
 });
 
 const emit = defineEmits<{
@@ -78,18 +93,47 @@ const groups = computed<NavGroup[]>(() => [
       { key: 'share-to-me', label: $t('filemanager.sideNav.sharedWithMe'), icon: SendOutline }
     ]
   },
+  // 20261026：标签分组（参考 mini-office 门户的标签入口）。
+  // 数据来自后端 /fe/file/office/mini/tags 聚合；无标签时整组不显示，不给空壳入口
+  ...(props.tags.length > 0
+    ? [
+        {
+          title: $t('filemanager.sideNav.group.tags'),
+          items: props.tags.slice(0, 12).map(item => ({
+            key: `tag:${item.tag}`,
+            label: item.tag,
+            icon: PricetagOutline,
+            count: item.cnt
+          }))
+        }
+      ]
+    : []),
   {
     title: $t('filemanager.sideNav.group.tools'),
     items: [
       { key: 'recycle', label: $t('filemanager.sideNav.recycleBin'), icon: TrashOutline },
-      { key: 'integrity', label: $t('filemanager.sideNav.integrityCheck'), icon: ShieldCheckmarkOutline }
-    ]
+      // 20261026-陈伟华：完整性检查只对 admin 开放 —— 它会全库扫描并清理孤儿文件，
+      // 普通用户误触的代价不可逆，入口直接不渲染比进去再拦更清晰
+      ...(props.isAdmin
+        ? [{ key: 'integrity', label: $t('filemanager.sideNav.integrityCheck'), icon: ShieldCheckmarkOutline }]
+        : [])
+    ] as NavItem[]
   }
 ]);
 
 function formatSize(bytes: number) {
   // 侧边栏汇总行沿用 1 位小数：空间有限，'1.5 GB' 比 '1.50 GB' 更紧凑
   return formatBytes(bytes, { decimals: 1 });
+}
+
+/**
+ * 20261026-陈伟华：把数量内联进名称（「全部文件(43)」）。
+ * 数量为 0 时不显示括号 —— 「(0)」既占位又没有信息量；
+ * 标签组的数量来自 tags 聚合（item.count），其余入口来自 counts 传参。
+ */
+function displayLabel(item: NavItem): string {
+  const count = item.count ?? props.counts[item.key] ?? 0;
+  return count > 0 ? `${item.label}(${count})` : item.label;
 }
 
 // 后端暂无容量接口，底部先展示当前视图的统计，避免给出无法核实的配额数字
@@ -114,7 +158,7 @@ const summary = computed(() =>
           <NIcon class="sidenav-icon" :size="16">
             <component :is="item.icon" />
           </NIcon>
-          <span class="sidenav-label">{{ item.label }}</span>
+          <span class="sidenav-label">{{ displayLabel(item) }}</span>
           <NBadge
             v-if="item.key === 'share-to-me' && unreadCount > 0"
             :value="unreadCount"

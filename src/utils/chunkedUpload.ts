@@ -39,6 +39,10 @@ export interface UploadTask {
   lastUpdateTime?: number; // 最后更新时间
   lastUploadedSize?: number; // 最后上传的大小
   fileHash?: string; // 文件hash用于断点续传
+  // 20261026-陈伟华：任务级目标目录。上传器是全局单例，parentId 也挂在实例上，
+  // 多任务并发（尤其拖到不同文件夹）时实例字段会被后加入的任务覆盖，导致前一个任务
+  // 的分片/合并落进错误目录。目录随任务走，才能保证每个任务落到自己的目标文件夹。
+  parentId?: string | number | null;
 }
 
 export interface Chunk {
@@ -89,6 +93,16 @@ function authHeaders(extra: Record<string, string> = {}): Record<string, string>
   return headers;
 }
 
+/**
+ * 20261026-陈伟华：读取任务/分片状态必须经过本函数。
+ * TS 会对 `task.status = 'uploading'` 之后的属性做字面量收窄，后续再比较
+ * `=== 'paused' / 'completed'` 会报 TS2367「类型无交集」；而上传器里状态确实会被
+ * pauseTask、分片重试等外部逻辑改写，收窄并不成立。经函数返回 string 可绕开错误收窄。
+ */
+function currentStatus(item: { status: string }): string {
+  return item.status;
+}
+
 export class ChunkedUploader {
   private tasks: Map<string, UploadTask> = new Map();
   private chunkSize: number = 5 * 1024 * 1024; // 5MB
@@ -101,11 +115,13 @@ export class ChunkedUploader {
   private enableRateLimit: boolean = false; // 是否启用限流
   private activeUploads: number = 0;
   private uploadQueue: string[] = [];
-  private options: UploadOptions = {};
+  // 20261026-陈伟华：options / parentId 由调用方（useUpload）在每次入队前配置，
+  // 必须对外可写。原为 private，外部赋值在编译期就会报 TS2341，运行时才生效的写法不可接受。
+  public options: UploadOptions = {};
   private abortControllers: Map<string, AbortController> = new Map();
   private rateLimiter: Map<string, number[]> = new Map(); // 限流器
   private lastUploadTime: Map<string, number> = new Map(); // 最后上传时间
-  private parentId: string | number | null = null; // 父级目录ID
+  public parentId: string | number | null = null; // 父级目录ID
 
   constructor(options: UploadOptions = {}) {
     this.options = options;
@@ -284,7 +300,9 @@ export class ChunkedUploader {
     file: File,
     taskId: string,
     fileHash: string,
-    totalChunks: number
+    totalChunks: number,
+    // 20261026-陈伟华：目标目录由调用方按任务传入，不再读实例字段 this.parentId（并发会串目录）
+    parentId: string | number | null
   ): Promise<void> {
     const controller = new AbortController();
     this.abortControllers.set(`${taskId}-${chunk.index}`, controller);
@@ -306,7 +324,7 @@ export class ChunkedUploader {
       formData.append('fileName', file.name);
       formData.append('fileSize', String(file.size));
       formData.append('fileType', file.type || 'application/octet-stream');
-      formData.append('parentId', String(this.parentId || ''));
+      formData.append('parentId', String(parentId || ''));
 
       const response = await fetch('/dev-api/admin/file_upload/chunk', {
         method: 'POST',
@@ -394,7 +412,12 @@ export class ChunkedUploader {
   /**
    * 增强的分片合并
    */
-  private async mergeChunks(fileHash: string, fileName: string, totalChunks: number): Promise<any> {
+  private async mergeChunks(
+    fileHash: string,
+    fileName: string,
+    totalChunks: number,
+    parentId: string | number | null
+  ): Promise<any> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), this.timeout * 2); // 合并超时时间加倍
 
@@ -403,7 +426,7 @@ export class ChunkedUploader {
         method: 'POST',
         // 20261017-chenweihua：补 Authorization/clientid，原缺凭据必 401（见 authHeaders 注释）
         headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ fileHash, fileName, totalChunks, parentId: this.parentId }),
+        body: JSON.stringify({ fileHash, fileName, totalChunks, parentId }),
         signal: controller.signal
       });
 
@@ -437,8 +460,9 @@ export class ChunkedUploader {
 
   /**
    * 增强的任务添加
+   * @param parentId - 本任务的目标目录；不传则沿用实例默认目录（兼容旧调用方）
    */
-  async addTask(file: File, module: string = 'filemanager'): Promise<UploadTask> {
+  async addTask(file: File, module: string = 'filemanager', parentId?: string | number | null): Promise<UploadTask> {
     const taskId = `${file.name}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
     const task: UploadTask = {
@@ -456,7 +480,9 @@ export class ChunkedUploader {
       isDuplicate: false,
       startTime: Date.now(),
       lastUpdateTime: Date.now(),
-      lastUploadedSize: 0
+      lastUploadedSize: 0,
+      // 20261026-陈伟华：目录在任务创建时快照下来，后续并发覆盖实例字段也不影响本任务
+      parentId: parentId ?? this.parentId
     };
 
     try {
@@ -543,15 +569,22 @@ export class ChunkedUploader {
 
       // 上传分片
       for (let i = 0; i < task.chunks.length; i++) {
-        if (task.status === 'paused') break;
+        if (currentStatus(task) === 'paused') break;
 
         const chunk = task.chunks[i];
         if (chunk.status === 'completed') continue;
 
         chunk.status = 'uploading';
-        await this.uploadChunkWithRetry(chunk, task.file, taskId, task.fileHash, task.totalChunks);
+        await this.uploadChunkWithRetry(
+          chunk,
+          task.file,
+          taskId,
+          task.fileHash,
+          task.totalChunks,
+          task.parentId ?? this.parentId
+        );
 
-        if (chunk.status === 'completed') {
+        if (currentStatus(chunk) === 'completed') {
           task.uploadedChunks++;
           task.uploadedSize += chunk.size;
           task.progress = Math.round((task.uploadedChunks / task.totalChunks) * 100);
@@ -571,8 +604,13 @@ export class ChunkedUploader {
       }
 
       // 所有分片上传完成，合并
-      if (task.status !== 'paused' && task.uploadedChunks === task.totalChunks) {
-        const mergeResult = await this.mergeChunks(task.fileHash, task.file.name, task.totalChunks);
+      if (currentStatus(task) !== 'paused' && task.uploadedChunks === task.totalChunks) {
+        const mergeResult = await this.mergeChunks(
+          task.fileHash,
+          task.file.name,
+          task.totalChunks,
+          task.parentId ?? this.parentId
+        );
         task.status = 'completed';
         task.progress = 100;
         task.speed = 0;
@@ -635,12 +673,13 @@ export class ChunkedUploader {
     file: File,
     taskId: string,
     fileHash: string,
-    totalChunks: number
+    totalChunks: number,
+    parentId: string | number | null
   ): Promise<void> {
     for (let retry = 0; retry <= this.maxRetries; retry++) {
       const startTime = Date.now();
       try {
-        await this.uploadChunk(chunk, file, taskId, fileHash, totalChunks);
+        await this.uploadChunk(chunk, file, taskId, fileHash, totalChunks, parentId);
         const duration = Date.now() - startTime;
 
         // 记录上传性能

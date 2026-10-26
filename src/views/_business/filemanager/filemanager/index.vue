@@ -58,6 +58,7 @@ import {
   KeyOutline,
   ListOutline,
   PersonOutline,
+  PricetagOutline,
   RefreshOutline,
   SearchOutline,
   SendOutline,
@@ -83,6 +84,10 @@ import {
   renameFile,
   fileFolders,
   fileRecently,
+  // 20261026-陈伟华：记录本人对文件的一次操作（访问/编辑/分享/下载），用于累计「最近使用」次数
+  fileAccessRecord,
+  // 20261026-陈伟华：侧栏各入口数量（「全部文件(43)」）
+  fileManagerSidebarCounts,
   fileCommonUse,
   fileFavorite,
   fileFavoriteAdd,
@@ -111,7 +116,10 @@ import {
   // ✅ 20261005-陈伟华：全局文件搜索API（服务端搜索，含 userId 权限过滤）
   fileManagerSearchAll
 } from '@/service/api/filemanager';
-import { fetchCopyFile, fetchCreateDoc } from '@/service/api/file';
+import { fetchCopyFile } from '@/service/api/file';
+// 20261026-陈伟华：双引擎接入（新建空白 Office 走 mini/create；标签读写走 mini/tags*）
+import { fetchMiniCreate, fetchMiniTagFiles, fetchMiniTags, fetchMiniUpdateTags } from '@/service/api/office/mini';
+import type { MiniTagItem } from '@/service/api/office/mini';
 import { fetchGetUserList as fetchUserList } from '@/service/api/system/user';
 import { uploadFile as uploadUnifiedFile } from '@/service/api/system/personal-setting';
 import { useThemeStore } from '@/store/modules/theme';
@@ -139,6 +147,7 @@ import {
   type FileDensity,
   type FileSortField,
   type FileSortOrder,
+  type FileViewMode,
   useViewPrefs
 } from './components/composables/useViewPrefs';
 // ✅ 20260909-P2：快捷键系统
@@ -193,8 +202,33 @@ const dialog = useDialog();
 const notification = useNotification();
 
 const activeMenu = ref('all');
-// 三视图：列表 / 网格 / 画廊。画廊视图由 GalleryView 组件承载（P1 三视图补齐）
-const viewMode = ref<'list' | 'grid' | 'gallery'>('list');
+// 20261026-陈伟华：标签视图（对齐 mini-office 门户六入口）。
+// activeMenu 用 `tag:<标签名>` 形态承载当前选中标签；侧栏标签组数据来自后端聚合接口
+const tagCloud = ref<MiniTagItem[]>([]);
+const loadTagCloud = async () => {
+  try {
+    const { data } = await fetchMiniTags();
+    tagCloud.value = data ?? [];
+  } catch (error) {
+    // 标签是弱功能：拉取失败只清空入口，不打扰用户
+    console.error('加载标签聚合失败', error);
+    tagCloud.value = [];
+  }
+};
+// 20261026-陈伟华：视图模式对齐 Windows（大图标/中图标/小图标/列表/详细信息/平铺/内容）+ 画廊。
+// details 用表格承载，gallery 用 GalleryView，其余共用同一套图标 DOM（见模板与样式）。
+const viewMode = ref<FileViewMode>('details');
+
+// 图标尺寸随视图模式变化：同一份模板只换尺寸，避免 6 套重复的条目 DOM 与拖拽处理器
+const ICON_SIZE_BY_MODE: Partial<Record<FileViewMode, number>> = {
+  'large-icons': 72,
+  'medium-icons': 48,
+  'small-icons': 28,
+  list: 20,
+  content: 20,
+  tiles: 40
+};
+const itemIconSize = computed(() => ICON_SIZE_BY_MODE[viewMode.value] ?? 48);
 
 // 密度：直接决定列表行高，是「专属工作区」体感的关键开关（紧凑 36 / 标准 44 / 宽松 56）
 // 类型来自 useViewPrefs（FileDensity），保证偏好记忆与状态声明共用同一份合法取值
@@ -379,6 +413,8 @@ const {
   triggerFilePicker,
   triggerFolderPicker,
   onFilePickerChange,
+  // 20261026-陈伟华：拖到文件夹上传需要按目标目录入队
+  enqueueFiles,
   handleDragOver,
   handleDragLeave,
   handleDrop,
@@ -912,6 +948,8 @@ onMounted(() => {
   loadCommonUseIds();
   loadLogTypes();
   loadUserList();
+  // 20261026-陈伟华：标签云进页面就拉一次，侧栏标签组才不会出现「点了标签才有入口」的怪圈
+  loadTagCloud();
   document.addEventListener('click', hideContextMenu);
   document.addEventListener('contextmenu', handleGlobalContextMenu);
 });
@@ -988,6 +1026,41 @@ const toggleSortOrder = () => {
   sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
 };
 
+// 20261026-陈伟华：侧栏各入口计数，key 与 SideNav 的 item.key 一致
+const sidebarCounts = ref<Record<string, number>>({});
+// 计数刷新节流：翻页/搜索都会走 loadFileList，没必要每次都打 7 个 COUNT
+let sidebarCountsLoadedAt = 0;
+const SIDEBAR_COUNTS_TTL = 2000;
+
+/**
+ * 20261026-陈伟华：拉取侧栏计数。
+ * 计数是辅助信息 —— 失败时保持上一次结果，绝不能影响文件列表的主流程。
+ */
+const loadSidebarCounts = async (force = false) => {
+  const now = Date.now();
+  if (!force && now - sidebarCountsLoadedAt < SIDEBAR_COUNTS_TTL) return;
+  sidebarCountsLoadedAt = now;
+  try {
+    const res: any = await fileManagerSidebarCounts();
+    // 拦截器会剥掉 R 外壳，这里兼容「已剥层」与「完整 R」两种形态（与 loadFileList 同口径）
+    const data: any = res && res.data ? res.data : res;
+    sidebarCounts.value = data && typeof data === 'object' ? (data as Record<string, number>) : {};
+  } catch (error) {
+    console.error('加载侧栏计数失败', error);
+  }
+};
+
+/**
+ * 20261026-陈伟华：上报一次文件操作（访问/编辑/下载/分享）。
+ * 上报是「顺手记账」，失败不弹错误、不阻塞主流程，因此不 await。
+ */
+const reportFileAccess = (file: any) => {
+  if (!file?.id) return;
+  fileAccessRecord(file.id).catch(() => {
+    // 静默：主操作已成功，记账失败不影响用户
+  });
+};
+
 const loadFileList = async () => {
   // ✅ 20260604-100%对齐：设置加载状态
   listLoadingFlag.value = true;
@@ -998,7 +1071,16 @@ const loadFileList = async () => {
     // ✅ 20260902-修复：request 拦截器 transform 会把 R 响应的外层 code/msg 剥掉，
     // 所以这里拿到的 res 可能是「剥层后的 data」或「完整 R 对象」两种形态，
     // 统一用 unify 兜底：优先取 res.data（完整 R），否则取 res 本身（已剥层）。
-    if (activeMenu.value === 'all') {
+    if (activeMenu.value.startsWith('tag:')) {
+      // 20261026-陈伟华：标签视图（mini-office 门户六入口的最后一块）。
+      // 后端把 tags 存为逗号分隔串，方案 A 零建表：按标签 LIKE 过滤本人正常文件
+      const tagName = activeMenu.value.slice(4);
+      const rows = await fetchMiniTagFiles(tagName, currentPage.value, pageSize.value);
+      const list = rows.data ?? [];
+      fileList.value = Array.isArray(list) ? list : [];
+      total.value = fileList.value.length; // 后端该接口未提供总数，按当页封顶显示
+      await loadFileAuths(fileList.value);
+    } else if (activeMenu.value === 'all') {
       // ✅ 20261005-陈伟华：搜索落地——keyword 非空时优先走服务端全局搜索（已按 userId 过滤权限）
       const keyword = searchKeyword.value.trim();
       if (keyword) {
@@ -1039,7 +1121,14 @@ const loadFileList = async () => {
       const data: any = res && res.data && typeof res.data === 'object' && 'rows' in res.data ? res.data : res;
       if (data && (data.rows || (res && (res.code === 200 || res.code === '0' || res.code === 0)))) {
         fileList.value = (data.rows || []).map((item: any) => {
-          return item.fileManager ? { ...item.fileManager } : { ...item };
+          const row = item.fileManager ? { ...item.fileManager } : { ...item };
+          // 20261026-陈伟华：最近使用接口返回的是「记录行」，id 是记录表主键，文件真实 ID 在 fileId。
+          // 列表后续的预览/下载/收藏判断全部按 id 走，不归一会把记录 ID 当文件 ID 用，
+          // 最近使用一旦有数据就会打开/下载到错误的文件。
+          if (!item.fileManager && row.fileId != null) {
+            row.id = row.fileId;
+          }
+          return row;
         });
       }
     } else if (activeMenu.value === 'common') {
@@ -1109,6 +1198,8 @@ const loadFileList = async () => {
     // ✅ 20260604-100%对齐：清除加载状态
     listLoadingFlag.value = false;
     loading.value = false;
+    // 20261026-陈伟华：列表变化（切换入口/上传成功/删除/分享）后同步侧栏数字
+    void loadSidebarCounts();
   }
 };
 
@@ -1156,7 +1247,9 @@ const loadCommonUseIds = async () => {
 
 const handleMenuSelect = (index: string) => {
   // 完整性检查不是文件视图，打开独立面板即可，不重置列表也不触发加载
+  // 20261026-陈伟华：入口已在 SideNav 按 isAdmin 隐藏；这里再兜一层，防止缓存/快捷键绕过
   if (index === 'integrity') {
+    if (!isAdmin.value) return;
     integrityDialogVisible.value = true;
     return;
   }
@@ -1169,6 +1262,10 @@ const handleMenuSelect = (index: string) => {
   fileList.value = [];
   // ✅ 20260604-100%对齐：清空选中列表（checkedList 由 selectedIds 派生，无需单独清）
   selectedIds.value = [];
+  // 20261026-陈伟华：进入标签视图时刷新标签云，保证侧栏计数与刚发生的标签编辑一致
+  if (index.startsWith('tag:')) {
+    loadTagCloud();
+  }
   // ✅ 20260604-已对齐：切换到分享给我的菜单时加载未读数量
   if (index === 'share-to-me') {
     loadShareToMeUnreadCount();
@@ -1180,6 +1277,10 @@ const handleMenuSelect = (index: string) => {
 // 20261025-chenweihua：用函数声明而非 const 箭头函数 —— 面包屑 computed 位于本函数之前，
 // const 箭头函数会被 no-use-before-define 判定为「变量先用后定义」
 function getMenuName(index: string) {
+  // 20261026-陈伟华：标签视图的面包屑直接显示标签名（tag:xxx → xxx）
+  if (index.startsWith('tag:')) {
+    return index.slice(4);
+  }
   const names: Record<string, string> = {
     all: $t('filemanager.sideNav.allFiles'),
     recent: $t('filemanager.sideNav.recent'),
@@ -1268,6 +1369,8 @@ const handleGallerySelect = (file: any, event?: MouseEvent) => {
 // 由后端 /fe/file/office/open 按配置决定），默认仍是只读预览
 const handleFilePreview = (file: any, mode: 'view' | 'edit' = 'view') => {
   if (!file) return;
+  // 20261026-陈伟华：预览/编辑都计入本人操作次数（满 3 次进【最近使用】）
+  reportFileAccess(file);
   const name = file.fileName || file.fileShowName || file.file_name || '';
   openFilePreview({
     fileId: file.id,
@@ -1287,9 +1390,11 @@ const handleBreadcrumbClick = (index: number) => {
   }
 };
 
-const handleCheckedKeysChange = (keys: number[]) => {
+const handleCheckedKeysChange = (keys: Array<string | number>) => {
   // ✅ 20260909-P2：列表行首 checkbox / 表头全选触发，回写 selectedIds 唯一真相
-  selectedIds.value = keys;
+  // 20261026-陈伟华：NDataTable 的 DataTableRowKey 是 string|number，而业务 ID 恒为 number，
+  // 这里统一转 number，避免签名与 @update:checked-row-keys 不兼容（TS2345）
+  selectedIds.value = keys.map(key => Number(key));
 };
 
 const handleContextMenu = (event: MouseEvent, row?: any) => {
@@ -1334,6 +1439,16 @@ const hideContextMenu = () => {
   contextMenuVisible.value = false;
 };
 
+/**
+ * 20261026-陈伟华：键盘 Enter/Space 等价于点击（可访问性）。
+ * 模板里直接写 $event.currentTarget.click() 会报 TS2339（EventTarget 上没有 click），
+ * 且 currentTarget 可能为 null，统一收敛到这里断言并兜空。
+ */
+function activateOnKeyboard(event: KeyboardEvent) {
+  const target = event.currentTarget as HTMLElement | null;
+  target?.click();
+}
+
 const handleCreateFolder = () => {
   newFolderName.value = $t('filemanager.commandBar.newFolder');
   createFolderDialogVisible.value = true;
@@ -1347,28 +1462,35 @@ const handleCreateOffice = (type: string) => {
 };
 
 // ✅ 20260604-新增：确认创建Office文档
+// 20261026-陈伟华：改走双引擎新建接口 /fe/file/office/mini/create（旧 create-doc 的模板资源
+// 在本仓并不存在，落库的空白文件不可信）。创建成功后**自动打开**：打开仍统一走
+// openFilePreview → 级联弹窗按后端 /office/route 决定 OnlyOffice / mini-office ——
+// 新建即编辑（对齐 WPS/腾讯文档行为），且引擎选择不在此处写死。
 const confirmCreateOffice = async () => {
   if (!officeForm.fileName.trim()) {
     message.warning($t('filemanager.office.enterFileName'));
     return;
   }
   try {
-    const res = await fetchCreateDoc({
-      fileName: officeForm.fileName,
-      parentId: currentParentId.value || undefined,
-      fileType: officeForm.fileType as 'docx' | 'xlsx' | 'pptx' | 'txt'
+    const { data } = await fetchMiniCreate({
+      type: officeForm.fileType,
+      name: officeForm.fileName,
+      parentId: currentParentId.value || undefined
     });
-    // ✅ 20260902-修复：新建文档返回未校验。后端 create-doc 返回 R.ok({id})，失败会走 catch，
-    // 这里拿到返回即视为成功，但仍校验一下非空以防后端返回异常结构。
-    const docId =
-      (res as any) && (res as any).id ? (res as any).id : (res as any) && (res as any).data && (res as any).data.id;
-    if (docId == null) {
+    if (!data || !data.fileId) {
       message.error($t('filemanager.office.createFailedNoId'));
       return;
     }
     message.success($t('filemanager.office.createSuccess'));
     createOfficeDialogVisible.value = false;
-    loadFileList();
+    await loadFileList();
+    const created = {
+      id: data.fileId,
+      fileName: data.fileName,
+      fileHref: '',
+      fileSize: null
+    };
+    handleFilePreview(created, 'edit');
   } catch (error: any) {
     message.error(error?.message || error?.msg || $t('filemanager.office.createFailed'));
   }
@@ -1466,10 +1588,22 @@ function handleDragEnd(): void {
 }
 
 function handleItemDragOver(event: DragEvent, targetFile: any): void {
-  // 允许拖拽到任何文件（文件夹用于移动，其他文件用于排序）
-  if (event.dataTransfer) {
-    event.dataTransfer.dropEffect = 'move';
+  const dt = event.dataTransfer;
+  if (!dt) return;
+
+  // 20261026-陈伟华：外部文件（资源管理器/桌面拖入）与列表内拖拽是两套语义，必须分开：
+  // · 外部文件只能「复制上传」，拖到文件夹上就上传进该文件夹；
+  // · 列表内条目是「移动/排序」。
+  // 用 dataTransfer.types 区分：外部文件一定带 'Files'，内部拖拽只有 text/plain。
+  if (dt.types.includes('Files')) {
+    dt.dropEffect = 'copy';
+    // 只有可写的文件夹才高亮成放置目标，普通文件不给出误导性的落点提示
+    dropTargetId.value = isFolderItem(targetFile) && hasEditPermission(targetFile) ? targetFile.id : null;
+    return;
   }
+
+  // 允许拖拽到任何文件（文件夹用于移动，其他文件用于排序）
+  dt.dropEffect = 'move';
   dropTargetId.value = targetFile.id;
 }
 
@@ -1484,6 +1618,22 @@ function handleItemDrop(event: DragEvent, targetFile: any): void {
   dropTargetId.value = null;
 
   if (!targetFile) return;
+
+  // 20261026-陈伟华：外部文件拖到条目上 —— 落点是文件夹就上传进该文件夹（第 7 项），
+  // 落点是普通文件则等同拖到空白处（上传到当前目录），避免用户拖上去毫无反应。
+  const droppedFiles = event.dataTransfer?.files;
+  if (droppedFiles && droppedFiles.length > 0) {
+    if (isFolderItem(targetFile)) {
+      if (!hasEditPermission(targetFile)) {
+        message.warning($t('filemanager.drag.noMoveIntoFolderPermission'));
+        return;
+      }
+      void enqueueFiles(Array.from(droppedFiles), targetFile.id);
+    } else {
+      void enqueueFiles(Array.from(droppedFiles));
+    }
+    return;
+  }
 
   try {
     const dataStr = event.dataTransfer && event.dataTransfer.getData('text/plain');
@@ -1686,6 +1836,8 @@ const handleDownload = (file: any) => {
   document.body.removeChild(link);
 
   message.success($t('filemanager.download.started'));
+  // 20261026-陈伟华：下载也是一次操作，计入【最近使用】次数
+  reportFileAccess(file);
 
   // 只在右键菜单场景下隐藏菜单
   if (contextMenuVisible.value) {
@@ -1750,6 +1902,10 @@ const confirmShareToUser = async () => {
   try {
     await Promise.all(ids.map(fileId => fileManagerShareToUser({ fileId, userIds: shareToUserForm.users })));
     message.success($t('filemanager.share.toUserSuccess'));
+    // 20261026-陈伟华：分享成功才算一次有效的本人操作（含批量分享的每个文件）
+    ids.forEach(id => {
+      if (id) fileAccessRecord(id).catch(() => {});
+    });
     shareToUserDialogVisible.value = false;
     batchShareIds.value = [];
     loadFileList();
@@ -1769,6 +1925,8 @@ const confirmShare = async () => {
       btnEdit: shareForm.btnEdit
     });
     message.success($t('filemanager.share.createSuccess'));
+    // 20261026-陈伟华：分享成功计入一次本人操作
+    reportFileAccess(shareFile.value);
     shareDialogVisible.value = false;
   } catch (error: any) {
     message.error(error.message || $t('filemanager.share.createFailed'));
@@ -2129,6 +2287,41 @@ const handleCommonUse = async (file: any) => {
   }
 };
 
+// ===== 20261026-陈伟华：标签编辑（对齐 mini-office 门户的标签入口，方案 A 零建表） =====
+const tagEditorVisible = ref(false);
+const tagEditorFile = ref<any>(null);
+const tagEditorValue = ref('');
+const tagEditorSaving = ref(false);
+
+const openTagEditor = (file: any) => {
+  if (!file) return;
+  hideContextMenu();
+  tagEditorFile.value = file;
+  tagEditorValue.value = file.tags || '';
+  tagEditorVisible.value = true;
+};
+
+const confirmTagEditor = async () => {
+  const file = tagEditorFile.value;
+  if (!file || tagEditorSaving.value) return;
+  tagEditorSaving.value = true;
+  try {
+    const { error } = await fetchMiniUpdateTags(file.id, tagEditorValue.value);
+    if (error) {
+      message.error(error.message || $t('common.operateError'));
+      return;
+    }
+    // 就地更新行内 tags：列表里其他文件行不受影响，无需整表重拉
+    file.tags = tagEditorValue.value;
+    tagEditorVisible.value = false;
+    message.success($t('filemanager.tags.saved'));
+    // 标签云计数随之变化（可能新增/删除标签），刷新侧栏
+    loadTagCloud();
+  } finally {
+    tagEditorSaving.value = false;
+  }
+};
+
 const handleDelete = async (file: any) => {
   try {
     // ✅ 20260910-陈伟华：P0迁移：使用新版API moveToRecycle
@@ -2412,6 +2605,9 @@ const getFileTypeName = (type: string) => {
           :unread-count="unReadCount"
           :item-count="sortedFileList.length"
           :total-size="currentTotalSize"
+          :tags="tagCloud"
+          :is-admin="isAdmin"
+          :counts="sidebarCounts"
           @select="handleMenuSelect"
         />
       </template>
@@ -2501,109 +2697,131 @@ const getFileTypeName = (type: string) => {
             @mousemove="handleMouseMove"
             @mouseup="handleMouseUp"
           >
-            <!-- 列表视图 -->
-            <NDataTable
-              v-if="viewMode === 'list'"
-              :columns="tableColumns"
-              :data="sortedFileList"
-              :row-key="(row: any) => row.id"
-              :checked-row-keys="selectedIds"
-              :row-props="
-                (row: any) => ({
-                  onContextmenu: (e: MouseEvent) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    handleContextMenu(e, row);
-                  }
-                })
-              "
-              :row-class-name="() => 'file-table-row'"
-              :pagination="false"
-              @update:checked-row-keys="handleCheckedKeysChange"
-              @unstable-column-resize="handleColumnResize"
-            />
-
-            <!-- 网格视图 -->
-            <div v-else-if="viewMode === 'grid'" class="file-grid" :class="density" @click="handleGridContainerClick">
-              <div
-                v-for="file in sortedFileList"
-                :key="file.id"
-                class="file-grid-item"
-                :class="{
-                  selected: selectedIds.includes(file.id),
-                  dragging: isDragging && draggedFiles.includes(file.id),
-                  'drop-target': isDropTarget(file.id)
-                }"
-                :data-file-id="file.id"
-                :draggable="hasEditPermission(file)"
-                role="button"
-                tabindex="0"
-                @click="(e: MouseEvent) => handleGridClick(file, e)"
-                @dblclick="handleOpen(file)"
-                @contextmenu="
-                  (e: MouseEvent) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    handleContextMenu(e, file);
-                  }
-                "
-                @dragstart="handleDragStart($event, file)"
-                @dragend="handleDragEnd"
-                @dragover.prevent="handleItemDragOver($event, file)"
-                @dragleave="handleItemDragLeave"
-                @drop.prevent="handleItemDrop($event, file)"
-                @keydown.enter.prevent="$event.currentTarget && $event.currentTarget.click()"
-                @keydown.space.prevent="$event.currentTarget && $event.currentTarget.click()"
-              >
-                <div class="file-grid-icon">
-                  <!-- P2-5：图片且带可访问地址时渲染真实缩略图，失败/无地址回退到类型图标 -->
-                  <!-- ✅ 20261005-陈伟华-P1-3：图片缩略图优先走后端缩略图端点（thumbHref），原图仅在无缩略图时兜底 -->
-                  <template v-if="canThumbImage(file)">
-                    <img
-                      :src="file.thumbHref || file.fileHref"
-                      class="grid-thumb"
-                      alt=""
-                      loading="lazy"
-                      @error="onThumbError(file)"
-                    />
-                  </template>
-                  <!-- Office 文件缩略图 -->
-                  <template v-else-if="file.thumbHref">
-                    <img :src="file.thumbHref" class="grid-thumb" alt="" loading="lazy" @error="onThumbError(file)" />
-                  </template>
-                  <FileIcons v-else :type="getFileIcon(file)" :size="48" :class="'file-icon-' + file.fileType" />
-                </div>
-                <div class="file-grid-name">{{ file.fileName }}</div>
-                <div v-if="!isFolderItem(file)" class="file-grid-size">
-                  {{ formatFileSize(file.fileSize) }}
-                </div>
-              </div>
-            </div>
-
-            <!-- 画廊视图 -->
-            <GalleryView
-              v-else
-              :files="sortedFileList"
-              :selected-ids="selectedIds"
-              @open="handleOpen"
-              @select="(file: any, event: MouseEvent) => handleGallerySelect(file, event)"
-              @contextmenu="
-                (e: MouseEvent, file: any) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                  handleContextMenu(e, file);
-                }
-              "
-              @container-click="clearSelection"
-            />
-
-            <!-- 空状态：仅「全部文件」目录树支持新建/上传；收藏/分享/回收站等只读视图只做引导性提示 -->
+            <!--
+              20261026-陈伟华：空列表只渲染一个引导式空状态（第 6 项）。
+              原实现里 NDataTable 自带「无数据」提示、外层又渲染 EmptyState，
+              两套空状态同时出现；现在空数据时视图整体不渲染，只留引导空态。
+            -->
             <EmptyState
               v-if="sortedFileList.length === 0"
               :allow-create="activeMenu === 'all'"
               @upload="handleUploadCommand('file')"
               @create-folder="handleCreateFolder"
             />
+
+            <template v-else>
+              <!-- 详细信息：表格视图 -->
+              <NDataTable
+                v-if="viewMode === 'details'"
+                :columns="tableColumns"
+                :data="sortedFileList"
+                :row-key="(row: any) => row.id"
+                :checked-row-keys="selectedIds"
+                :row-props="
+                  (row: any) => ({
+                    onContextmenu: (e: MouseEvent) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      handleContextMenu(e, row);
+                    },
+                    // 20261026-陈伟华：表格行同样支持「把外部文件拖到文件夹行上上传」（第 7 项）
+                    onDragover: (e: DragEvent) => handleItemDragOver(e, row),
+                    onDragleave: () => handleItemDragLeave(),
+                    onDrop: (e: DragEvent) => handleItemDrop(e, row)
+                  })
+                "
+                :row-class-name="() => 'file-table-row'"
+                :pagination="false"
+                @update:checked-row-keys="handleCheckedKeysChange"
+                @unstable-column-resize="handleColumnResize"
+              />
+
+              <!-- 画廊视图 -->
+              <GalleryView
+                v-else-if="viewMode === 'gallery'"
+                :files="sortedFileList"
+                :selected-ids="selectedIds"
+                @open="handleOpen"
+                @select="(file: any, event: MouseEvent) => handleGallerySelect(file, event)"
+                @contextmenu="
+                  (e: MouseEvent, file: any) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    handleContextMenu(e, file);
+                  }
+                "
+                @container-click="clearSelection"
+              />
+
+              <!--
+                20261026-陈伟华：其余 6 种视图（大/中/小图标、列表、平铺、内容）共用同一套条目 DOM。
+                各模式只通过 view-* 类名切换图标尺寸、排布方向与信息密度，避免复制 6 份拖拽/点击处理器。
+              -->
+              <div v-else class="file-grid" :class="[`view-${viewMode}`, density]" @click="handleGridContainerClick">
+                <div
+                  v-for="file in sortedFileList"
+                  :key="file.id"
+                  class="file-grid-item"
+                  :class="{
+                    selected: selectedIds.includes(file.id),
+                    dragging: isDragging && draggedFiles.some(f => f.id === file.id),
+                    'drop-target': isDropTarget(file.id)
+                  }"
+                  :data-file-id="file.id"
+                  :draggable="hasEditPermission(file)"
+                  role="button"
+                  tabindex="0"
+                  @click="(e: MouseEvent) => handleGridClick(file, e)"
+                  @dblclick="handleOpen(file)"
+                  @contextmenu="
+                    (e: MouseEvent) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      handleContextMenu(e, file);
+                    }
+                  "
+                  @dragstart="handleDragStart($event, file)"
+                  @dragend="handleDragEnd"
+                  @dragover.prevent="handleItemDragOver($event, file)"
+                  @dragleave="handleItemDragLeave"
+                  @drop.prevent="handleItemDrop($event, file)"
+                  @keydown.enter.prevent="activateOnKeyboard"
+                  @keydown.space.prevent="activateOnKeyboard"
+                >
+                  <div class="file-grid-icon">
+                    <!-- P2-5：图片且带可访问地址时渲染真实缩略图，失败/无地址回退到类型图标 -->
+                    <!-- ✅ 20261005-陈伟华-P1-3：图片缩略图优先走后端缩略图端点（thumbHref），原图仅在无缩略图时兜底 -->
+                    <template v-if="canThumbImage(file)">
+                      <img
+                        :src="file.thumbHref || file.fileHref"
+                        class="grid-thumb"
+                        alt=""
+                        loading="lazy"
+                        @error="onThumbError(file)"
+                      />
+                    </template>
+                    <!-- Office 文件缩略图 -->
+                    <template v-else-if="file.thumbHref">
+                      <img :src="file.thumbHref" class="grid-thumb" alt="" loading="lazy" @error="onThumbError(file)" />
+                    </template>
+                    <!-- 图标尺寸随视图模式变化（大/中/小图标等） -->
+                    <FileIcons
+                      v-else
+                      :type="getFileIcon(file)"
+                      :size="itemIconSize"
+                      :class="'file-icon-' + file.fileType"
+                    />
+                  </div>
+                  <div class="file-grid-text">
+                    <div class="file-grid-name">{{ file.fileName }}</div>
+                    <div class="file-grid-meta">
+                      <span v-if="!isFolderItem(file)">{{ formatFileSize(file.fileSize) }}</span>
+                      <span class="file-grid-time">{{ formatDateTime(file.updateDate) }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </template>
 
             <!-- 拖拽上传高亮浮层：dragover 期间覆盖容器，提示松手上传（P2） -->
             <div v-if="isDragOver" class="drop-overlay" aria-hidden="true">
@@ -2797,6 +3015,11 @@ const getFileTypeName = (type: string) => {
                     : $t('filemanager.table.setCommon')
                 }}
               </div>
+              <!-- 20261026-陈伟华：设置标签（mini-office 门户六入口的写侧入口） -->
+              <div class="context-menu-item" @click="openTagEditor(contextMenuFile)">
+                <NIcon aria-hidden="true"><PricetagOutline /></NIcon>
+                {{ $t('filemanager.tags.edit') }}
+              </div>
               <!-- 恢复位置 -->
               <div
                 v-if="isSorting && originalPositions.has(contextMenuFile && contextMenuFile.id)"
@@ -2837,8 +3060,8 @@ const getFileTypeName = (type: string) => {
               role="button"
               tabindex="0"
               @click="handleDelete(contextMenuFile)"
-              @keydown.enter.prevent="$event.currentTarget && $event.currentTarget.click()"
-              @keydown.space.prevent="$event.currentTarget && $event.currentTarget.click()"
+              @keydown.enter.prevent="activateOnKeyboard"
+              @keydown.space.prevent="activateOnKeyboard"
             >
               <NIcon aria-hidden="true"><TrashOutline /></NIcon>
               {{ $t('common.delete') }}
@@ -2850,8 +3073,8 @@ const getFileTypeName = (type: string) => {
               role="button"
               tabindex="0"
               @click="handleRestore(contextMenuFile)"
-              @keydown.enter.prevent="$event.currentTarget && $event.currentTarget.click()"
-              @keydown.space.prevent="$event.currentTarget && $event.currentTarget.click()"
+              @keydown.enter.prevent="activateOnKeyboard"
+              @keydown.space.prevent="activateOnKeyboard"
             >
               <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               {{ $t('filemanager.table.restore') }}
@@ -2863,8 +3086,8 @@ const getFileTypeName = (type: string) => {
               role="button"
               tabindex="0"
               @click="handlePermanentDelete(contextMenuFile)"
-              @keydown.enter.prevent="$event.currentTarget && $event.currentTarget.click()"
-              @keydown.space.prevent="$event.currentTarget && $event.currentTarget.click()"
+              @keydown.enter.prevent="activateOnKeyboard"
+              @keydown.space.prevent="activateOnKeyboard"
             >
               <NIcon aria-hidden="true"><TrashBinOutline /></NIcon>
               {{ $t('filemanager.table.permanentDelete') }}
@@ -2932,6 +3155,22 @@ const getFileTypeName = (type: string) => {
           <template #action>
             <NButton @click="renameDialogVisible = false">{{ $t('common.cancel') }}</NButton>
             <NButton type="primary" @click="confirmRename">{{ $t('common.confirm') }}</NButton>
+          </template>
+        </NModal>
+
+        <!-- 20261026-陈伟华：标签编辑对话框（逗号分隔，与后端 tags 存储形态一致） -->
+        <NModal v-model:show="tagEditorVisible" preset="dialog" :title="$t('filemanager.tags.edit')">
+          <NInput
+            v-model:value="tagEditorValue"
+            type="textarea"
+            :autosize="{ minRows: 2, maxRows: 4 }"
+            :placeholder="$t('filemanager.tags.placeholder')"
+          />
+          <template #action>
+            <NButton @click="tagEditorVisible = false">{{ $t('common.cancel') }}</NButton>
+            <NButton type="primary" :loading="tagEditorSaving" @click="confirmTagEditor">
+              {{ $t('common.confirm') }}
+            </NButton>
           </template>
         </NModal>
 
@@ -3299,46 +3538,76 @@ const getFileTypeName = (type: string) => {
   }
 }
 
+// 20261026-陈伟华：图标类视图统一容器。
+// 大/中/小图标、列表、平铺、内容共用同一份 DOM，差异只用 CSS 表达：
+// --item-icon-size 控制图标（含缩略图）尺寸，grid-template-columns 控制列宽与排布方向。
 .file-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
   gap: 4px;
   padding: 4px 16px 0 16px;
-  // 20260909-陈伟华：禁止行被拉伸填满容器高度，否则格子高度会随平屏高度变化；
+  --item-icon-size: 48px;
+  // 20260909-陈伟华：禁止行被拉伸填满容器高度，否则格子高度会随屏幕高度变化；
   // 配合 .file-grid-item 固定 height，保证所有格子高度一致
   align-content: start;
 
   &.compact {
-    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
     gap: 2px;
     padding: 2px 16px 0 16px;
   }
 
-  &.standard {
-    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-    gap: 4px;
-    padding: 4px 16px 0 16px;
-  }
-
   &.spacious {
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
     gap: 6px;
     padding: 6px 16px 0 16px;
   }
+}
+
+// 各视图模式的列宽与图标尺寸（对齐 Windows 资源管理器的七种视图）
+.file-grid.view-large-icons {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  --item-icon-size: 72px;
+}
+
+.file-grid.view-medium-icons {
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  --item-icon-size: 48px;
+}
+
+.file-grid.view-small-icons {
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  --item-icon-size: 28px;
+}
+
+// Windows 的「列表」是窄列、单行、只显示名称
+.file-grid.view-list {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  --item-icon-size: 20px;
+}
+
+// 「平铺」：中等图标在左，名称/大小/时间在右
+.file-grid.view-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  --item-icon-size: 40px;
+}
+
+// 「内容」：单列铺满，名称靠左、大小与时间靠右
+.file-grid.view-content {
+  grid-template-columns: 1fr;
+  --item-icon-size: 20px;
 }
 
 .file-grid-item {
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 2px;
   // 20260909-陈伟华：底部内边距归零，名称/size 下方不再留任何空间
-  padding: 6px 4px 0 4px;
-  // 20260909-陈伟华：固定格子高度，不随内容/平屏高度变化。
-  // 高度构成：上内边距 6 + 图标 48 + 图标下距 2 + 名称 12 + 大小 11 = 79，取 80 容错
+  padding: 6px 4px 4px 4px;
+  // 中图标为基准高度（上内边距 6 + 图标 48 + 名称/大小 ≈ 26），其它视图在下方按模式覆盖
   height: 80px;
   border: 1px solid transparent;
   border-radius: 8px;
   cursor: pointer;
+  overflow: hidden;
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
@@ -3354,37 +3623,149 @@ const getFileTypeName = (type: string) => {
   }
 
   .file-grid-icon {
-    margin-bottom: 2px;
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 
+    // 缩略图尺寸跟随视图模式，与同视图的文件图标一致
     .grid-thumb {
-      width: 48px;
-      height: 48px;
+      width: var(--item-icon-size);
+      height: var(--item-icon-size);
       object-fit: cover;
       border-radius: 6px;
     }
+  }
+
+  .file-grid-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    width: 100%;
+    min-width: 0;
   }
 
   .file-grid-name {
     width: 100%;
     font-size: 12px;
     text-align: center;
-    word-break: break-all;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    // 20260909-陈伟华：行高收紧为 1，去除名称下方多余空间
+    line-height: 1.2;
+  }
+
+  .file-grid-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 11px;
+    color: var(--fm-text-3);
     line-height: 1;
   }
 
-  .file-grid-size {
+  // 时间默认不显示（图标视图与资源管理器一致），平铺/内容视图单独打开
+  .file-grid-time {
+    display: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// 大图标：只显示名称，格子随 72px 图标加高
+.file-grid.view-large-icons .file-grid-item {
+  height: 104px;
+
+  .file-grid-meta {
+    display: none;
+  }
+}
+
+// 小图标：只显示名称，行高最紧凑
+.file-grid.view-small-icons .file-grid-item {
+  height: 56px;
+  gap: 1px;
+
+  .file-grid-name {
     font-size: 11px;
-    color: var(--fm-text-3);
-    // 20260909-陈伟华：去除名称与大小之间的间距，行高收紧为 1，完全不留空间
-    margin-top: 0;
-    line-height: 1;
+  }
+
+  .file-grid-meta {
+    display: none;
+  }
+}
+
+// 列表：横向单行，只显示名称
+.file-grid.view-list .file-grid-item {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 6px;
+  height: 30px;
+  padding: 0 6px;
+
+  .file-grid-text {
+    align-items: flex-start;
+  }
+
+  .file-grid-name {
+    text-align: left;
+  }
+
+  .file-grid-meta {
+    display: none;
+  }
+}
+
+// 平铺：图标在左，名称 + 大小 + 时间在右
+.file-grid.view-tiles .file-grid-item {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 4px 8px;
+
+  .file-grid-text {
+    align-items: flex-start;
+  }
+
+  .file-grid-name {
+    text-align: left;
+  }
+
+  .file-grid-time {
+    display: inline;
+  }
+}
+
+// 内容：单列铺满，名称在左，大小与时间贴右
+.file-grid.view-content .file-grid-item {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+
+  .file-grid-text {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .file-grid-name {
+    flex: 1;
+    text-align: left;
+  }
+
+  .file-grid-meta {
+    flex-shrink: 0;
+    gap: 16px;
+  }
+
+  .file-grid-time {
+    display: inline;
   }
 }
 

@@ -37,6 +37,12 @@ export function useBoxSelect<T extends string>(options: {
   const boxSelectionStart = ref({ x: 0, y: 0 });
   const boxSelectionRect = ref<BoxRect>({ left: 0, top: 0, width: 0, height: 0 });
 
+  /**
+   * 20261026-陈伟华：视图模式扩展为 Windows 风格后，只有「详细信息」（表格）与「画廊」
+   * 不使用 .file-grid 容器；其余图标/列表/平铺/内容视图都渲染 .file-grid-item，可框选。
+   */
+  const isBoxSelectable = () => viewMode.value !== 'details' && viewMode.value !== 'gallery';
+
   /** 把鼠标事件坐标换算为网格容器内坐标（含滚动补偿） */
   function toContainerPoint(event: MouseEvent, container: HTMLElement) {
     const rect = container.getBoundingClientRect();
@@ -51,7 +57,7 @@ export function useBoxSelect<T extends string>(options: {
     const { left, top, width, height } = boxSelectionRect.value;
     const hitIds: number[] = [];
 
-    if (viewMode.value !== 'grid') return hitIds;
+    if (!isBoxSelectable()) return hitIds;
 
     const container = document.querySelector(GRID_SELECTOR) as HTMLElement | null;
     if (!container) return hitIds;
@@ -77,7 +83,7 @@ export function useBoxSelect<T extends string>(options: {
 
   /** 按下：仅左键、空白区域、非 Ctrl/Shift 时才起框 */
   function handleMouseDown(event: MouseEvent): void {
-    if (viewMode.value !== 'grid') return;
+    if (!isBoxSelectable()) return;
     if (event.button !== 0) return;
 
     const target = event.target as HTMLElement;

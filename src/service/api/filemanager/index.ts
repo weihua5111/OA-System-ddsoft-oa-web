@@ -348,6 +348,14 @@ export const fileAccessRecord = (fileId: number) => {
   return request.get<any>('/admin/file_record/addFileUserRecently', { params: { fileId } });
 };
 
+/**
+ * 20261026-陈伟华：侧栏各入口的数量（「全部文件(43)」这类展示）。
+ * 后端一次返回 7 个计数，避免侧栏首屏并发 7 个请求造成闪烁。
+ */
+export const fileManagerSidebarCounts = () => {
+  return request.get<Record<string, number>>('fe/file/query/sidebar-counts');
+};
+
 // ✅ 20260604-100%对齐：获取收藏文件ID列表（用于前端判断是否已收藏）
 export const fileFavoriteIds = () => {
   return request.get<Array<number | string>>('/fe/file-manager/favorite/ids');

@@ -93,8 +93,10 @@ export function useUpload(options: UseUploadOptions) {
 
   /**
    * 统一入队入口：系统选择器、拖拽上传都汇聚到这里
+   * @param targetParentId 目标目录；默认当前浏览目录。
+   *        20261026-陈伟华：把文件拖到某个文件夹上时需要落到该文件夹，而不是当前目录。
    */
-  async function enqueueFiles(fileArr: File[]) {
+  async function enqueueFiles(fileArr: File[], targetParentId: string | number | null = currentParentId.value) {
     // 配置分片上传器
     chunkedUploader.options = {
       chunkSize: 5 * 1024 * 1024, // 5MB分片
@@ -105,17 +107,20 @@ export function useUpload(options: UseUploadOptions) {
       timeout: 30000, // 30秒超时
       enableRateLimit: true, // 启用限流
       rateLimit: 2 * 1024 * 1024, // 限流2MB/s
-      parentId: currentParentId.value,
+      parentId: targetParentId,
       onProgress: task => {
         const taskIndex = uploadTasks.value.findIndex(t => t.id === task.id);
         if (taskIndex !== -1) {
-          uploadTasks.value[taskIndex] = task;
+          // 20261026-陈伟华：必须换成新对象（浅拷贝）再赋值。
+          // 上传器内部 Map 持有的是同一个 task 引用，直接赋 task 等于把「原对象」再放回去，
+          // Vue 的 ref 数组无法感知对象内部字段变化 —— 这正是进度条不动、状态不更新的原因。
+          uploadTasks.value[taskIndex] = { ...task };
         }
       },
       onComplete: task => {
         const taskIndex = uploadTasks.value.findIndex(t => t.id === task.id);
         if (taskIndex !== -1) {
-          uploadTasks.value[taskIndex] = task;
+          uploadTasks.value[taskIndex] = { ...task };
         }
         if (task.isDuplicate) {
           message.success($t('filemanager.upload.instantSuccess', { name: task.file.name }));
@@ -131,7 +136,7 @@ export function useUpload(options: UseUploadOptions) {
         console.error('=== 上传失败 ===', task, error);
         const taskIndex = uploadTasks.value.findIndex(t => t.id === task.id);
         if (taskIndex !== -1) {
-          uploadTasks.value[taskIndex] = task;
+          uploadTasks.value[taskIndex] = { ...task };
         }
         // 根据错误类型提供更具体的错误提示
         const errorMessages: Record<UploadErrorType, string> = {
@@ -153,9 +158,10 @@ export function useUpload(options: UseUploadOptions) {
       if (!beforeUpload(file)) {
         continue;
       }
-      chunkedUploader.parentId = currentParentId.value;
+      // 20261026-陈伟华：实例字段 + addTask 入参双写，任务自身快照是最终生效值
+      chunkedUploader.parentId = targetParentId;
       try {
-        const task = await chunkedUploader.addTask(file, FILE_MANAGER_UPLOAD_MODULE);
+        const task = await chunkedUploader.addTask(file, FILE_MANAGER_UPLOAD_MODULE, targetParentId);
         uploadTasks.value.push(task);
       } catch (error: any) {
         console.error('添加任务失败', file.name, error);
@@ -193,13 +199,28 @@ export function useUpload(options: UseUploadOptions) {
 
   /**
    * 上传控制
+   * 20261026-陈伟华：<syncTaskSnapshot 见下> 把上传器内部的任务快照同步回列表。
+   * pauseTask / resumeTask 只改上传器 Map 里的对象，并不会回调 onProgress，
+   * 而列表里存的是浅拷贝 —— 不同步的话，暂停后状态仍显示「上传中」，
+   * 恢复后也回不到「上传中」，用户会以为按钮坏了。
    */
+  function syncTaskSnapshot(taskId: string) {
+    const latest = chunkedUploader.getTask(taskId);
+    if (!latest) return;
+    const index = uploadTasks.value.findIndex(t => t.id === taskId);
+    if (index !== -1) {
+      uploadTasks.value[index] = { ...latest };
+    }
+  }
+
   function pauseUpload(taskId: string) {
     chunkedUploader.pauseTask(taskId);
+    syncTaskSnapshot(taskId);
   }
 
   function resumeUpload(taskId: string) {
     chunkedUploader.resumeTask(taskId);
+    syncTaskSnapshot(taskId);
   }
 
   function cancelUpload(taskId: string) {
@@ -211,10 +232,13 @@ export function useUpload(options: UseUploadOptions) {
     const task = uploadTasks.value.find(t => t.id === taskId);
     if (task) {
       const file = task.file;
+      // 20261026-陈伟华：重试沿用该任务原来的目标目录（可能是拖入的文件夹），
+      // 用户此时可能已经切到别的目录，不能再用 currentParentId 覆盖。
+      const parentId = task.parentId ?? currentParentId.value;
       uploadTasks.value = uploadTasks.value.filter(t => t.id !== taskId);
-      chunkedUploader.parentId = currentParentId.value;
+      chunkedUploader.parentId = parentId;
       chunkedUploader
-        .addTask(file, FILE_MANAGER_UPLOAD_MODULE)
+        .addTask(file, FILE_MANAGER_UPLOAD_MODULE, parentId)
         .then(newTask => {
           uploadTasks.value.push(newTask);
         })
@@ -243,6 +267,8 @@ export function useUpload(options: UseUploadOptions) {
     triggerFilePicker,
     triggerFolderPicker,
     onFilePickerChange,
+    // 20261026-陈伟华：导出给「把文件拖到文件夹上上传」使用
+    enqueueFiles,
     handleDragOver,
     handleDragLeave,
     handleDrop,

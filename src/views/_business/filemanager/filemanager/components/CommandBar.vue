@@ -5,21 +5,11 @@
  * 这是本次重构的关键收敛点——原实现把工具栏、面包屑、上传面板拆成三行，
  * 首屏只剩 6~8 行列表。现在所有常驻控件压进一行，纵向空间全部还给内容区。
  */
-import { computed, nextTick, ref } from 'vue';
-import {
-  type DropdownOption,
-  NBreadcrumb,
-  NBreadcrumbItem,
-  NButton,
-  NButtonGroup,
-  NDropdown,
-  NIcon,
-  NInput
-} from 'naive-ui';
+import { computed, h, nextTick, ref } from 'vue';
+import { type DropdownOption, NBreadcrumb, NBreadcrumbItem, NButton, NDropdown, NIcon, NInput } from 'naive-ui';
 import {
   AddOutline,
-  ArrowDownOutline,
-  ArrowUpOutline,
+  CheckmarkOutline,
   ChevronDownOutline,
   CloudUploadOutline,
   GridOutline,
@@ -28,10 +18,10 @@ import {
   RefreshOutline,
   SearchOutline,
   SettingsOutline,
-  SwapVerticalOutline,
   TrashOutline
 } from '@vicons/ionicons5';
 import { $t } from '@/locales';
+import type { FileViewMode } from './composables/useViewPrefs';
 
 interface Crumb {
   id: number | null;
@@ -44,7 +34,7 @@ interface Props {
   sortLabel: string;
   sortOrder: 'asc' | 'desc';
   sortOptions: DropdownOption[];
-  viewMode: 'list' | 'grid' | 'gallery';
+  viewMode: FileViewMode;
   showClearRecycle?: boolean;
   /** 有选中项时右侧控件整体替换为批量操作条，避免一屏出现两组操作入口 */
   selectionMode?: boolean;
@@ -65,7 +55,7 @@ const emit = defineEmits<{
   (e: 'select-sort', key: string): void;
   (e: 'toggle-sort-order'): void;
   (e: 'refresh'): void;
-  (e: 'update:viewMode', mode: 'list' | 'grid' | 'gallery'): void;
+  (e: 'update:viewMode', mode: FileViewMode): void;
   (e: 'toggle-column', key: string): void;
   (e: 'create', key: string): void;
   (e: 'upload', key: string): void;
@@ -115,6 +105,87 @@ function handleUploadSelect(key: string) {
     return;
   }
   emit('upload', key);
+}
+
+/**
+ * 20261026-陈伟华：视图下拉（第 3 项）。
+ * 命令栏一行放不下 7 个独立按钮，改用「当前视图图标 + 菜单」承载 Windows 的七种视图，
+ * 菜单项左侧打勾表示当前选中项，与资源管理器一致。
+ */
+const VIEW_MODE_OPTIONS = computed(() => [
+  { mode: 'large-icons' as const, label: $t('filemanager.commandBar.viewLargeIcons'), icon: GridOutline },
+  { mode: 'medium-icons' as const, label: $t('filemanager.commandBar.viewMediumIcons'), icon: GridOutline },
+  { mode: 'small-icons' as const, label: $t('filemanager.commandBar.viewSmallIcons'), icon: GridOutline },
+  { mode: 'list' as const, label: $t('filemanager.commandBar.viewList'), icon: ListOutline },
+  { mode: 'details' as const, label: $t('filemanager.commandBar.viewDetails'), icon: ListOutline },
+  { mode: 'tiles' as const, label: $t('filemanager.commandBar.viewTiles'), icon: GridOutline },
+  { mode: 'content' as const, label: $t('filemanager.commandBar.viewContent'), icon: ListOutline },
+  { mode: 'gallery' as const, label: $t('filemanager.commandBar.viewGallery'), icon: ImageOutline }
+]);
+
+const viewModeOptions = computed<DropdownOption[]>(() =>
+  VIEW_MODE_OPTIONS.value.map(item => ({
+    key: `view:${item.mode}`,
+    label: item.label,
+    icon:
+      item.mode === props.viewMode
+        ? () => h(NIcon, null, { default: () => h(CheckmarkOutline) })
+        : () => h(NIcon, null, { default: () => h(item.icon) })
+  }))
+);
+
+/** 触发器图标跟随当前视图，用户不展开菜单也能看出当前处于哪种视图 */
+const currentViewIcon = computed(() => {
+  const hit = VIEW_MODE_OPTIONS.value.find(item => item.mode === props.viewMode);
+  return hit?.icon ?? ListOutline;
+});
+
+function handleViewModeSelect(key: string) {
+  emit('update:viewMode', key.slice('view:'.length) as FileViewMode);
+}
+
+/**
+ * 20261026-陈伟华：列显示 + 排序合并进同一个下拉（第 9 项）。
+ * 原来排序占一个下拉 + 一个升降序按钮，与列设置并列，命令栏拥挤且语义分散
+ * （都属「怎么展示列表」）。key 加 `column:` / `sort:` 前缀在同一 select 回调里分流。
+ */
+const settingsOptions = computed<DropdownOption[]>(() => [
+  {
+    type: 'group',
+    key: 'group-columns',
+    label: $t('filemanager.commandBar.displayColumns'),
+    children: [
+      { label: $t('filemanager.column.fileName'), key: 'column:fileName' },
+      { label: $t('filemanager.column.fileSize'), key: 'column:fileSize' },
+      { label: $t('filemanager.column.fileType'), key: 'column:fileType' },
+      { label: $t('filemanager.column.updateTime'), key: 'column:updateTime' }
+    ]
+  },
+  {
+    type: 'group',
+    key: 'group-sort',
+    label: $t('filemanager.commandBar.sortBy'),
+    // 原排序项 key 是 JSON 字符串（如 '{ "field": "updateDate" }'），加前缀后原样透传给父组件
+    children: props.sortOptions.map(option => ({ ...option, key: `sort:${String(option.key)}` }))
+  },
+  {
+    label: props.sortOrder === 'asc' ? $t('filemanager.commandBar.sortAsc') : $t('filemanager.commandBar.sortDesc'),
+    key: 'sort:toggle-order'
+  }
+]);
+
+function handleSettingsSelect(key: string) {
+  if (key === 'sort:toggle-order') {
+    emit('toggle-sort-order');
+    return;
+  }
+  if (key.startsWith('sort:')) {
+    emit('select-sort', key.slice('sort:'.length));
+    return;
+  }
+  if (key.startsWith('column:')) {
+    emit('toggle-column', key.slice('column:'.length));
+  }
 }
 
 defineOptions({
@@ -181,27 +252,6 @@ defineOptions({
           </template>
         </NInput>
 
-        <NDropdown trigger="click" :options="sortOptions" @select="emit('select-sort', $event)">
-          <NButton quaternary :title="sortLabel">
-            <template #icon>
-              <NIcon>
-                <SwapVerticalOutline />
-              </NIcon>
-            </template>
-          </NButton>
-        </NDropdown>
-        <NButton
-          quaternary
-          :title="sortOrder === 'asc' ? $t('filemanager.commandBar.sortAsc') : $t('filemanager.commandBar.sortDesc')"
-          @click="emit('toggle-sort-order')"
-        >
-          <template #icon>
-            <NIcon>
-              <ArrowUpOutline v-if="sortOrder === 'asc'" />
-              <ArrowDownOutline v-else />
-            </NIcon>
-          </template>
-        </NButton>
         <NButton quaternary :title="$t('common.refresh')" @click="emit('refresh')">
           <template #icon>
             <NIcon>
@@ -210,53 +260,23 @@ defineOptions({
           </template>
         </NButton>
 
-        <NButtonGroup size="small">
-          <NButton
-            :type="viewMode === 'list' ? 'primary' : 'default'"
-            :title="$t('filemanager.commandBar.viewList')"
-            @click="emit('update:viewMode', 'list')"
-          >
+        <!-- 20261026-陈伟华：视图下拉，承载 Windows 风格的 7 种视图 + 画廊 -->
+        <NDropdown trigger="click" :options="viewModeOptions" @select="handleViewModeSelect">
+          <NButton quaternary :title="$t('filemanager.commandBar.views')">
             <template #icon>
               <NIcon>
-                <ListOutline />
+                <component :is="currentViewIcon" />
               </NIcon>
             </template>
+            <NIcon class="btn-caret" aria-hidden="true">
+              <ChevronDownOutline />
+            </NIcon>
           </NButton>
-          <NButton
-            :type="viewMode === 'grid' ? 'primary' : 'default'"
-            :title="$t('filemanager.commandBar.viewGrid')"
-            @click="emit('update:viewMode', 'grid')"
-          >
-            <template #icon>
-              <NIcon>
-                <GridOutline />
-              </NIcon>
-            </template>
-          </NButton>
-          <NButton
-            :type="viewMode === 'gallery' ? 'primary' : 'default'"
-            :title="$t('filemanager.commandBar.viewGallery')"
-            @click="emit('update:viewMode', 'gallery')"
-          >
-            <template #icon>
-              <NIcon>
-                <ImageOutline />
-              </NIcon>
-            </template>
-          </NButton>
-        </NButtonGroup>
+        </NDropdown>
 
-        <NDropdown
-          trigger="click"
-          :options="[
-            { label: $t('filemanager.column.fileName'), key: 'fileName' },
-            { label: $t('filemanager.column.fileSize'), key: 'fileSize' },
-            { label: $t('filemanager.column.fileType'), key: 'fileType' },
-            { label: $t('filemanager.column.updateTime'), key: 'updateTime' }
-          ]"
-          @select="emit('toggle-column', $event)"
-        >
-          <NButton quaternary :title="$t('common.columnSetting')">
+        <!-- 20261026-陈伟华：列显示 + 排序方式 + 升降序合并为一个下拉（第 9 项） -->
+        <NDropdown trigger="click" :options="settingsOptions" @select="handleSettingsSelect">
+          <NButton quaternary :title="`${$t('common.columnSetting')} · ${sortLabel}`">
             <template #icon>
               <NIcon>
                 <SettingsOutline />
