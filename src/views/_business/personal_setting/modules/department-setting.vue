@@ -3,7 +3,7 @@
  * 部门配置
  * 真实调用 /system/deptScopeSetting；删除原 mock + TODO + Promise.resolve。
  */
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import {
   NAlert,
   NButton,
@@ -25,11 +25,16 @@ import {
 } from 'naive-ui';
 import { AddCircleOutline, BusinessOutline } from '@vicons/ionicons5';
 import { type DeptScopeSettingItem, deptScopeSettingApi } from '@/service/api/system/personal-setting';
+import { useAppStore } from '@/store/modules/app';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
+import { $t } from '@/locales';
+import { localizeDeep } from '@/views/wecom/utils/localize';
 
 defineOptions({ name: 'DepartmentSetting' });
 
 const message = useMessage();
+const appStore = useAppStore();
+const lang = computed<'zh' | 'en'>(() => (appStore.locale === 'en-US' ? 'en' : 'zh'));
 const loading = ref(false);
 const saving = ref(false);
 
@@ -42,11 +47,13 @@ const deptSelectorVisible = ref(false);
 const currentSelectType = ref<'default' | 'permission'>('default');
 const currentPermissionIndex = ref(0);
 
-const permissionLevelOptions = [
-  { label: '本部门', value: '1' },
-  { label: '本部门及下级', value: '2' },
-  { label: '全部部门', value: '3' }
+const _permissionLevelOptions = [
+  { label: { zh: '本部门', en: 'This Department' }, value: '1' },
+  { label: { zh: '本部门及下级', en: 'This Department and Subordinates' }, value: '2' },
+  { label: { zh: '全部部门', en: 'All Departments' }, value: '3' }
 ];
+
+const permissionLevelOptions = computed(() => localizeDeep(_permissionLevelOptions, lang.value));
 
 function openDefaultDeptSelector() {
   currentSelectType.value = 'default';
@@ -87,7 +94,7 @@ function deleteDeptPermission(index: number) {
 
 async function onSaveDefaultDept() {
   if (!defaultDepartment.selectedDeptId) {
-    message.warning('请选择默认部门');
+    message.warning($t('page.personalSetting.departmentSetting.pleaseSelectDefaultDept'));
     return;
   }
   saving.value = true;
@@ -99,10 +106,10 @@ async function onSaveDefaultDept() {
       isDefault: '1',
       isEnabled: '1'
     });
-    message.success('保存成功');
+    message.success($t('common.saveSuccess'));
   } catch (e) {
     console.error(e);
-    message.error('保存失败');
+    message.error($t('common.saveFailed'));
   } finally {
     saving.value = false;
   }
@@ -111,16 +118,16 @@ async function onSaveDefaultDept() {
 async function onSaveDeptPermission(index: number) {
   const item = deptPermissionList.value[index];
   if (!item.deptId) {
-    message.warning('请选择部门');
+    message.warning($t('page.personalSetting.departmentSetting.pleaseSelectDept'));
     return;
   }
   saving.value = true;
   try {
     await deptScopeSettingApi.save(item);
-    message.success('保存成功');
+    message.success($t('common.saveSuccess'));
   } catch (e) {
     console.error(e);
-    message.error('保存失败');
+    message.error($t('common.saveFailed'));
   } finally {
     saving.value = false;
   }
@@ -136,10 +143,10 @@ async function onDeleteDeptPermission(index: number) {
   try {
     await deptScopeSettingApi.delete(item.id);
     deptPermissionList.value.splice(index, 1);
-    message.success('已删除');
+    message.success($t('page.personalSetting.departmentSetting.deleted'));
   } catch (e) {
     console.error(e);
-    message.error('删除失败');
+    message.error($t('common.deleteFailed'));
   } finally {
     saving.value = false;
   }
@@ -167,14 +174,19 @@ onMounted(loadData);
 </script>
 
 <template>
-  <NCard title="部门配置" :bordered="false" class="dept-setting-card">
+  <NCard :title="$t('page.personalSetting.departmentSetting.title')" :bordered="false" class="dept-setting-card">
     <NSpin :show="loading">
-      <NAlert title="默认部门设置" type="info" :show-icon="true" style="margin-bottom: 24px">
+      <NAlert
+        :title="$t('page.personalSetting.departmentSetting.defaultTitle')"
+        type="info"
+        :show-icon="true"
+        style="margin-bottom: 24px"
+      >
         <NForm label-placement="left" label-width="120">
-          <NFormItem label="默认选择部门">
+          <NFormItem :label="$t('page.personalSetting.departmentSetting.defaultSelectDept')">
             <NInput
               :value="defaultDepartment.selectedDeptName"
-              placeholder="点击选择默认部门"
+              :placeholder="$t('page.personalSetting.departmentSetting.selectDefaultDeptPlaceholder')"
               readonly
               style="width: 300px"
               @click="openDefaultDeptSelector"
@@ -184,7 +196,7 @@ onMounted(loadData);
               </template>
             </NInput>
             <NButton type="primary" size="small" :loading="saving" style="margin-left: 16px" @click="onSaveDefaultDept">
-              保存
+              {{ $t('common.save') }}
             </NButton>
           </NFormItem>
         </NForm>
@@ -193,19 +205,21 @@ onMounted(loadData);
       <NDivider />
 
       <div class="section-header">
-        <span class="section-title">部门权限配置</span>
+        <span class="section-title">{{ $t('page.personalSetting.departmentSetting.deptPermissionConfig') }}</span>
         <NButton type="primary" size="small" @click="addDeptPermission">
           <template #icon>
             <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
           </template>
-          添加部门权限
+          {{ $t('page.personalSetting.departmentSetting.addDeptPermission') }}
         </NButton>
       </div>
 
       <div v-if="deptPermissionList.length === 0" class="empty-state">
-        <NEmpty description="暂无部门权限配置">
+        <NEmpty :description="$t('page.personalSetting.departmentSetting.noConfig')">
           <template #extra>
-            <NButton type="primary" size="small" @click="addDeptPermission">添加配置</NButton>
+            <NButton type="primary" size="small" @click="addDeptPermission">
+              {{ $t('page.personalSetting.departmentSetting.addConfig') }}
+            </NButton>
           </template>
         </NEmpty>
       </div>
@@ -214,36 +228,38 @@ onMounted(loadData);
         <div v-for="(item, index) in deptPermissionList" :key="item.id ?? index" class="permission-item">
           <NGrid :cols="4" :x-gap="16" :y-gap="12">
             <NGi>
-              <NFormItem label="部门" label-placement="top">
+              <NFormItem :label="$t('page.personalSetting.departmentSetting.dept')" label-placement="top">
                 <NInput
                   :value="item.deptName"
-                  placeholder="点击选择部门"
+                  :placeholder="$t('page.personalSetting.departmentSetting.selectDeptPlaceholder')"
                   readonly
                   @click="openPermissionDeptSelector(index)"
                 />
               </NFormItem>
             </NGi>
             <NGi>
-              <NFormItem label="权限级别" label-placement="top">
+              <NFormItem :label="$t('page.personalSetting.departmentSetting.permissionLevel')" label-placement="top">
                 <NSelect v-model:value="item.permissionLevel" :options="permissionLevelOptions" placeholder="请选择" />
               </NFormItem>
             </NGi>
             <NGi>
-              <NFormItem label="启用状态" label-placement="top">
+              <NFormItem :label="$t('page.personalSetting.departmentSetting.enableStatus')" label-placement="top">
                 <NSwitch v-model:value="item.isEnabled" />
               </NFormItem>
             </NGi>
             <NGi>
-              <NFormItem label="操作" label-placement="top">
+              <NFormItem :label="$t('common.operate')" label-placement="top">
                 <NSpace>
                   <NButton type="primary" size="small" :loading="saving" @click="onSaveDeptPermission(index)">
-                    保存
+                    {{ $t('common.save') }}
                   </NButton>
                   <NPopconfirm @positive-click="onDeleteDeptPermission(index)">
                     <template #trigger>
-                      <NButton type="error" size="small">删除</NButton>
+                      <NButton type="error" size="small">{{ $t('common.delete') }}</NButton>
                     </template>
-                    <template #default><span>确定删除该配置吗？</span></template>
+                    <template #default>
+                      <span>{{ $t('page.personalSetting.departmentSetting.confirmDeleteConfig') }}</span>
+                    </template>
                   </NPopconfirm>
                 </NSpace>
               </NFormItem>

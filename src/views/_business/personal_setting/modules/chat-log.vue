@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue';
 import { NDataTable, NModal } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { fetchGetReplyLog } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'ChatLog' });
 
@@ -48,26 +49,26 @@ const pagination = reactive({
 // 对齐j前端：表格列结构
 const columns: DataTableColumns<LogItem> = [
   {
-    title: '姓名',
+    title: $t('page.personalSetting.chatLog.text1'),
     dataIndex: 'userName',
     width: 100
   },
   {
-    title: '时间',
+    title: $t('page.personalSetting.chatLog.text2'),
     dataIndex: 'createTime',
     width: 160
   },
   {
-    title: '输入内容',
+    title: $t('page.personalSetting.chatLog.text3'),
     dataIndex: 'inputContent',
     width: 200
   },
   {
-    title: '响应内容',
+    title: $t('page.personalSetting.chatLog.text4'),
     dataIndex: 'content'
   },
   {
-    title: '选择内容',
+    title: $t('page.personalSetting.chatLog.text5'),
     dataIndex: 'selectedUrl',
     width: 200
   }
@@ -120,7 +121,13 @@ defineExpose({
 </script>
 
 <template>
-  <NModal v-model:show="showVisible" preset="card" title="日志" :style="{ width: '1000px' }" :mask-closable="false">
+  <NModal
+    v-model:show="showVisible"
+    preset="card"
+    :title="$t('page.personalSetting.chatLog.text1')"
+    :style="{ width: '1000px' }"
+    :mask-closable="false"
+  >
     <NDataTable :columns="columns" :data="tableData" :pagination="pagination" remote :bordered="true" />
   </NModal>
 </template>

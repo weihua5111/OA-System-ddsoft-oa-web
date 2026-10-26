@@ -41,6 +41,7 @@ import { AddCircleOutline, TrashOutline } from '@vicons/ionicons5';
 import setSystemApi from '@/service/api/system/setSystem';
 import type { DictValueItem } from '@/service/api/application';
 import { getSubclassListValue } from '@/service/api/application';
+import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 defineOptions({ name: 'BusinessSetting' });
@@ -842,15 +843,15 @@ onMounted(async () => {
 </script>
 
 <template>
-  <NCard title="业务配置" :bordered="false" class="business-card">
+  <NCard :title="$t('page.personalSetting.marketConfig.businessConfig')" :bordered="false" class="business-card">
     <NSpin :show="loading">
       <NTabs type="line" animated>
         <!-- 工资模块 -->
-        <NTabPane name="wage" tab="工资模块">
+        <NTabPane name="wage" :tab="$t('page.personalSetting.business.text1')">
           <NCard size="small" class="config-card">
             <NGrid :cols="2" :x-gap="24">
               <NGi>
-                <NFormItem label="工资维护人员">
+                <NFormItem :label="$t('page.personalSetting.business.text2')">
                   <NSpace>
                     <template v-for="(user, idx) in wageMaintainList" :key="user.userId">
                       <NSpace align="center">

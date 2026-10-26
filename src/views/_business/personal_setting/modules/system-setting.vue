@@ -51,8 +51,9 @@ import type { SelectOption, UploadFileInfo } from 'naive-ui';
 import { AddOutline, CloudUploadOutline, EyeOutline, RemoveOutline, TrashOutline } from '@vicons/ionicons5';
 import setSystemApi from '@/service/api/system/setSystem';
 import { fetchGetAppLogo, fetchSaveAppLogo } from '@/service/api/system/personal-setting';
-import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { getAuthorization } from '@/service/request/shared';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'SystemSetting' });
 
@@ -186,34 +187,34 @@ const currentUserIndex = ref(0);
 
 // 短信平台选项
 const smsPlatformOptions = [
-  { label: '企业宝', value: '0' },
-  { label: '云mas', value: '1' },
-  { label: '致晟', value: '2' },
-  { label: '阿里云', value: '3' }
+  { label: $t('page.personalSetting.system.text1'), value: '0' },
+  { label: $t('page.personalSetting.system.text2'), value: '1' },
+  { label: $t('page.personalSetting.system.text3'), value: '2' },
+  { label: $t('page.personalSetting.system.text4'), value: '3' }
 ];
 
 // 推送类型选项
 const pushTypeOptions = [
-  { label: '个推', value: '0' },
-  { label: '极光', value: '1' }
+  { label: $t('page.personalSetting.system.text5'), value: '0' },
+  { label: $t('page.personalSetting.system.text6'), value: '1' }
 ];
 
 // 终端选项
 const terminalOptions = [
   { label: 'PC', value: '0' },
-  { label: '手机', value: '1' }
+  { label: $t('page.personalSetting.system.text7'), value: '1' }
 ];
 
 // 策略选项
 const strategyOptions = [
-  { label: '每人一次', value: '0' },
-  { label: '每人二次', value: '1' }
+  { label: $t('page.personalSetting.system.text8'), value: '0' },
+  { label: $t('page.personalSetting.system.text9'), value: '1' }
 ];
 
 // 跳过选项
 const skipOptions = [
-  { label: '能', value: '0' },
-  { label: '不能', value: '1' }
+  { label: $t('page.personalSetting.system.text10'), value: '0' },
+  { label: $t('page.personalSetting.system.text11'), value: '1' }
 ];
 
 // ========== 方法定义 ==========
@@ -825,18 +826,18 @@ onMounted(() => {
 </script>
 
 <template>
-  <NCard title="系统设置" :bordered="false" class="system-card">
+  <NCard :title="$t('page.personalSetting.basics.systemSettings')" :bordered="false" class="system-card">
     <NSpin :show="loading">
       <NCollapse
         default-expanded-names="['style', 'im', 'push', 'sms', 'guide', 'preview', 'collab', 'other']"
         accordion
       >
         <!-- 全局样式设置 -->
-        <NCollapseItem title="全局样式设置" name="style">
+        <NCollapseItem :title="$t('page.personalSetting.system.text1')" name="style">
           <div class="section-content">
             <NGrid :cols="3" :x-gap="24" :y-gap="16">
               <NGi>
-                <NFormItem label="系统全局宽度">
+                <NFormItem :label="$t('page.personalSetting.system.text2')">
                   <!-- 对齐j前端：使用文字值 '横向全屏'/'标准居中' -->
                   <NSelect
                     v-model:value="globalStyle.systemWidth"
@@ -862,12 +863,12 @@ onMounted(() => {
                     style="margin-left: 16px"
                     @click="onSaveGlobalWidth"
                   >
-                    保存
+                    {{ $t('page.personalSetting.system.text5') }}
                   </NButton>
                 </NFormItem>
               </NGi>
               <NGi>
-                <NFormItem label="首页背景">
+                <NFormItem :label="$t('page.personalSetting.system.text3')">
                   <NSelect
                     v-model:value="globalStyle.indexBgType"
                     :options="[
@@ -880,7 +881,7 @@ onMounted(() => {
                 </NFormItem>
               </NGi>
               <NGi v-if="globalStyle.indexBgType === '1'">
-                <NFormItem label="背景颜色">
+                <NFormItem :label="$t('page.personalSetting.login.backgroundColor')">
                   <NColorPicker
                     v-model:value="globalStyle.indexBgColor"
                     :swatches="predefineColors"
@@ -890,7 +891,7 @@ onMounted(() => {
                 </NFormItem>
               </NGi>
               <NGi v-if="globalStyle.indexBgType === '2'">
-                <NFormItem label="背景图片">
+                <NFormItem :label="$t('page.personalSetting.system.text4')">
                   <NUpload
                     action="/api/admin/common/upload"
                     :headers="{ Authorization: getAuthorization() || '' }"

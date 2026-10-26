@@ -1,36 +1,44 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { NDataTable, NModal } from 'naive-ui';
 import { fetchGetReplyLog } from '@/service/api/system/personal-setting';
+import { useAppStore } from '@/store/modules/app';
+import { $t } from '@/locales';
+import { localizeDeep } from '@/views/wecom/utils/localize';
 
 defineOptions({ name: 'ChatLogSetting' });
 
-const columns = [
+const appStore = useAppStore();
+const lang = computed<'zh' | 'en'>(() => (appStore.locale === 'en-US' ? 'en' : 'zh'));
+
+const _columns = [
   {
-    title: '姓名',
+    title: { zh: '姓名', en: 'Name' },
     key: 'userName',
     width: 100
   },
   {
-    title: '时间',
+    title: { zh: '时间', en: 'Time' },
     key: 'createTime',
     width: 160
   },
   {
-    title: '输入内容',
+    title: { zh: '输入内容', en: 'Input Content' },
     key: 'inputContent',
     width: 200
   },
   {
-    title: '响应内容',
+    title: { zh: '响应内容', en: 'Response Content' },
     key: 'content'
   },
   {
-    title: '选择内容',
+    title: { zh: '选择内容', en: 'Selected Content' },
     key: 'selectedUrl',
     width: 200
   }
 ];
+
+const columns = computed(() => localizeDeep(_columns, lang.value));
 
 interface TableRow {
   userName: string;
@@ -95,7 +103,13 @@ defineExpose({
 </script>
 
 <template>
-  <NModal v-model:show="showVisible" preset="card" title="日志" :width="1000" @close="handleCancel">
+  <NModal
+    v-model:show="showVisible"
+    preset="card"
+    :title="$t('page.personalSetting.chatLog.log')"
+    :width="1000"
+    @close="handleCancel"
+  >
     <NDataTable :columns="columns" :data="tableData" :pagination="pagination" remote :bordered="true" />
   </NModal>
 </template>

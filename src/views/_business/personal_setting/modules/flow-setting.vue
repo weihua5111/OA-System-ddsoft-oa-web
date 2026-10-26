@@ -97,21 +97,21 @@ const flowPreference = reactive<FlowPreference>({
 });
 
 const viewModeOptions = [
-  { label: '卡片视图', value: 1 },
-  { label: '列表视图', value: 2 },
-  { label: '缩略图视图', value: 3 }
+  { label: $t('page.personalSetting.flowSetting.text1'), value: 1 },
+  { label: $t('page.personalSetting.flowSetting.text2'), value: 2 },
+  { label: $t('page.personalSetting.flowSetting.text3'), value: 3 }
 ];
 
 const sortFieldOptions = [
-  { label: '创建时间', value: 'createTime' },
-  { label: '流程名称', value: 'processName' },
-  { label: '更新时间', value: 'updateTime' },
-  { label: '发起人', value: 'startUserName' }
+  { label: $t('page.personalSetting.marketConfig.createTime'), value: 'createTime' },
+  { label: $t('page.personalSetting.flowSetting.text4'), value: 'processName' },
+  { label: $t('page.personalSetting.flowSetting.text5'), value: 'updateTime' },
+  { label: $t('page.personalSetting.flowSetting.text6'), value: 'startUserName' }
 ];
 
 const sortOrderOptions = [
-  { label: '降序', value: 'desc' },
-  { label: '升序', value: 'asc' }
+  { label: $t('page.personalSetting.flowSetting.text7'), value: 'desc' },
+  { label: $t('page.personalSetting.flowSetting.text8'), value: 'asc' }
 ];
 
 // ========== 快捷意见管理 ==========
@@ -134,7 +134,7 @@ const editingIndex = ref<number | null>(null);
 // 上移下移按钮列定义
 function getActionColumn() {
   return {
-    title: '排序',
+    title: $t('page.personalSetting.addBusiness.sort'),
     key: 'sort',
     width: 100,
     align: 'center' as const,
@@ -160,10 +160,10 @@ function getActionColumn() {
 // 意见列表表格列定义
 const commentColumns = computed(() => [
   getActionColumn(),
-  { title: '序号', key: 'sortOrder', width: 60, align: 'center' as const },
-  { title: '内容', key: 'content' },
+  { title: $t('page.personalSetting.flowSetting.text9'), key: 'sortOrder', width: 60, align: 'center' as const },
+  { title: $t('page.personalSetting.flowSetting.content'), key: 'content' },
   {
-    title: '操作',
+    title: $t('page.personalSetting.flowSetting.actions'),
     key: 'actions',
     width: 160,
     align: 'center' as const,
@@ -313,10 +313,10 @@ const signPreference = reactive<SignPreference>({
 });
 
 const signNotifyTypeOptions = [
-  { label: '通知原审批人', value: 1 },
-  { label: '通知新加签人', value: 2 },
-  { label: '通知双方', value: 3 },
-  { label: '不通知', value: 4 }
+  { label: $t('page.personalSetting.flowSetting.text10'), value: 1 },
+  { label: $t('page.personalSetting.flowSetting.text11'), value: 2 },
+  { label: $t('page.personalSetting.flowSetting.text12'), value: 3 },
+  { label: $t('page.personalSetting.flowSetting.text13'), value: 4 }
 ];
 
 // ========== 数据结构定义（对齐旧tr flowSetting.vue） ==========
@@ -391,22 +391,22 @@ interface UserPlanningItem {
 
 // 时间类型选项
 const dateTypeOptions = [
-  { label: '每天', value: 1 },
-  { label: '每周', value: 2 },
-  { label: '每月', value: 3 },
-  { label: '季度', value: 4 },
-  { label: '每年', value: 5 }
+  { label: $t('page.personalSetting.flowSetting.text14'), value: 1 },
+  { label: $t('page.personalSetting.flowSetting.text15'), value: 2 },
+  { label: $t('page.personalSetting.flowSetting.text16'), value: 3 },
+  { label: $t('page.personalSetting.flowSetting.text17'), value: 4 },
+  { label: $t('page.personalSetting.flowSetting.text18'), value: 5 }
 ];
 
 // 星期选项
 const weekOptions = [
-  { label: '周一', value: 1 },
-  { label: '周二', value: 2 },
-  { label: '周三', value: 3 },
-  { label: '周四', value: 4 },
-  { label: '周五', value: 5 },
-  { label: '周六', value: 6 },
-  { label: '周日', value: 7 }
+  { label: $t('page.personalSetting.flowSetting.text19'), value: 1 },
+  { label: $t('page.personalSetting.flowSetting.text20'), value: 2 },
+  { label: $t('page.personalSetting.flowSetting.text21'), value: 3 },
+  { label: $t('page.personalSetting.flowSetting.text22'), value: 4 },
+  { label: $t('page.personalSetting.flowSetting.text23'), value: 5 },
+  { label: $t('page.personalSetting.flowSetting.text24'), value: 6 },
+  { label: $t('page.personalSetting.flowSetting.text25'), value: 7 }
 ];
 
 // 日期选项（1-31）
@@ -417,36 +417,36 @@ const dayOptions = Array.from({ length: 31 }, (_, i) => ({
 
 // 启动类型选项
 const planningTypeOptions = [
-  { label: '自由流程', value: 1 },
-  { label: '业务流程', value: 2 },
-  { label: '任务', value: 3 },
-  { label: '通知', value: 4 },
-  { label: '复制单元格', value: 5 },
-  { label: '复制指定区域', value: 6 },
-  { label: '复制sheet页', value: 7 }
+  { label: $t('page.personalSetting.flowSetting.text26'), value: 1 },
+  { label: $t('page.personalSetting.flowSetting.text27'), value: 2 },
+  { label: $t('page.personalSetting.flowSetting.text28'), value: 3 },
+  { label: $t('page.personalSetting.flowSetting.notification'), value: 4 },
+  { label: $t('page.personalSetting.flowSetting.text29'), value: 5 },
+  { label: $t('page.personalSetting.flowSetting.text30'), value: 6 },
+  { label: $t('page.personalSetting.flowSetting.text31'), value: 7 }
 ];
 
 // 比较类型选项
 const compareTypeOptions = [
-  { label: '大于', value: 1 },
-  { label: '小于', value: 2 },
-  { label: '等于', value: 3 },
-  { label: '不等于', value: 4 },
-  { label: '介于', value: 5 },
-  { label: '大于等于', value: 6 },
-  { label: '小于等于', value: 7 }
+  { label: $t('page.personalSetting.flowSetting.text32'), value: 1 },
+  { label: $t('page.personalSetting.flowSetting.text33'), value: 2 },
+  { label: $t('page.personalSetting.flowSetting.text34'), value: 3 },
+  { label: $t('page.personalSetting.flowSetting.text35'), value: 4 },
+  { label: $t('page.personalSetting.flowSetting.text36'), value: 5 },
+  { label: $t('page.personalSetting.flowSetting.text37'), value: 6 },
+  { label: $t('page.personalSetting.flowSetting.text38'), value: 7 }
 ];
 
 // 比较值类型选项
 const compareValueTypeOptions = [
-  { label: '固定值', value: 1 },
-  { label: '指定单元格', value: 2 }
+  { label: $t('page.personalSetting.flowSetting.text39'), value: 1 },
+  { label: $t('page.personalSetting.flowSetting.text40'), value: 2 }
 ];
 
 // 存储方式选项
 const addModeOptions = [
-  { label: '覆盖', value: '1' },
-  { label: '追加', value: '2' }
+  { label: $t('page.personalSetting.flowSetting.text41'), value: '1' },
+  { label: $t('page.personalSetting.flowSetting.text42'), value: '2' }
 ];
 
 // 创建默认的 planningValue - 【对齐旧tr flowSetting.vue 第576-592行】
@@ -745,8 +745,8 @@ function deleteOaPlanning(index: number, id?: string | number | null) {
   if (oaPlanningList.length > 1) {
     if (id) {
       window.$dialog?.warning({
-        title: '确认删除',
-        content: '确定要删除这条计划吗？',
+        title: $t('page.personalSetting.flowSetting.text43'),
+        content: $t('page.personalSetting.flowSetting.text44'),
         positiveText: '确定',
         negativeText: '取消',
         onPositiveClick: async () => {
@@ -825,8 +825,8 @@ function deleteFilePlanning(index: number, id?: string | number | null) {
   if (filePlanningList.length > 1) {
     if (id) {
       window.$dialog?.warning({
-        title: '确认删除',
-        content: '确定要删除这条计划吗？',
+        title: $t('page.personalSetting.flowSetting.text45'),
+        content: $t('page.personalSetting.flowSetting.text46'),
         positiveText: '确定',
         negativeText: '取消',
         onPositiveClick: async () => {
@@ -903,8 +903,8 @@ function deleteUserPlanning(index: number, id?: string | number | null) {
   if (userPlanningList.length > 1) {
     if (id) {
       window.$dialog?.warning({
-        title: '确认删除',
-        content: '确定要删除这条计划吗？',
+        title: $t('page.personalSetting.flowSetting.text47'),
+        content: $t('page.personalSetting.flowSetting.text48'),
         positiveText: '确定',
         negativeText: '取消',
         onPositiveClick: async () => {
@@ -1302,7 +1302,7 @@ onMounted(() => {
   <NSpin :show="loading">
     <NCard :bordered="false" size="small" class="mb-16px">
       <template #header>
-        <span class="text-16px font-500">流程设置</span>
+        <span class="text-16px font-500">{{ $t('page.personalSetting.flowSetting.text1') }}</span>
       </template>
       <NTabs v-model:value="activeTab" type="line" animated>
         <!-- 流程偏好设置 -->

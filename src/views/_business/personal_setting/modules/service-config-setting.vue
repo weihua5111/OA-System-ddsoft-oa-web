@@ -48,8 +48,9 @@ import {
 } from '@/service/api/system/personal-setting';
 import { fetchDeleteFile } from '@/service/api/project';
 import { request } from '@/service/request';
-import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { getSessionToken } from '@/utils/auth/tokenStore';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'ServiceConfigSetting'
@@ -167,10 +168,10 @@ const tableList = ref<ProcurementPlatform[]>([]);
 
 // 表格列定义
 const columns = [
-  { title: '名称', key: 'name', width: 200 },
-  { title: '创建时间', key: 'createTime', width: 180 },
+  { title: $t('page.personalSetting.addBusiness.name'), key: 'name', width: 200 },
+  { title: $t('page.personalSetting.marketConfig.createTime'), key: 'createTime', width: 180 },
   {
-    title: '操作',
+    title: $t('page.personalSetting.flowSetting.actions'),
     key: 'action',
     width: 200,
     render(row: ProcurementPlatform) {
@@ -485,8 +486,8 @@ function goToDetail(data: ProcurementPlatform) {
 function confirmDelete(record: ProcurementPlatform) {
   // 【对齐旧tr第755-770行】使用dialog.confirm进行确认
   dialog.warning({
-    title: '提示',
-    content: '是否删除?',
+    title: $t('page.personalSetting.im.prompt'),
+    content: $t('page.personalSetting.serviceConfig.text10'),
     positiveText: '确定',
     negativeText: '取消',
     onPositiveClick: () => handleDelete(record.id)
@@ -498,13 +499,13 @@ async function handleDelete(id: number | string | undefined) {
   try {
     const res = await deleteProcurementPlatform(id!);
     if (res.code === 0) {
-      message.success('删除成功');
+      message.success($t('page.personalSetting.serviceConfig.text1'));
       loadData();
     } else {
       message.error(res.message || '删除失败');
     }
   } catch (error) {
-    message.error('删除失败');
+    message.error($t('page.personalSetting.serviceConfig.text2'));
   }
 }
 
@@ -579,7 +580,7 @@ function resetCensusList() {
 async function handleSave() {
   // 【对齐旧tr第511-527行】保存前验证名称必填
   if (!purchaseData.name) {
-    message.warning('请输入名称');
+    message.warning($t('page.personalSetting.systemBackend.namePlaceholder'));
     return;
   }
   saving.value = true;
@@ -597,7 +598,7 @@ async function handleSave() {
     const res = await addSysProcurementPlatform(params);
     // 【对齐旧tr第521-526行】响应处理逻辑
     if (res.code === 0) {
-      message.success('保存成功');
+      message.success($t('page.personalSetting.serviceConfig.text3'));
       visible.value = false;
       loadData();
     } else {
@@ -605,7 +606,7 @@ async function handleSave() {
       message.info(res.message || '保存失败');
     }
   } catch (error) {
-    message.error('保存失败');
+    message.error($t('page.personalSetting.serviceConfig.text4'));
   } finally {
     saving.value = false;
   }
@@ -742,7 +743,7 @@ function delAppClassify(index: number, id: any, type: string) {
     // setSystemApi.dleAppUrlSettin({ id: id }).then((res) => {
     //   if (res.code == '0') {
     //     this[type].splice(index, 1);
-    //     message.success('删除成功');
+    //     message.success($t('page.personalSetting.serviceConfig.text5'));
     //   }
     // });
     // 暂时直接删除
@@ -751,7 +752,7 @@ function delAppClassify(index: number, id: any, type: string) {
     } else if (type === 'purcloumCensusList') {
       purcloumCensusList.value.splice(index, 1);
     }
-    message.success('删除成功');
+    message.success($t('page.personalSetting.serviceConfig.text6'));
   } else {
     // 【对齐旧tr第750行】无id时直接本地删除
     if (type === 'purchaseList') {
@@ -759,7 +760,7 @@ function delAppClassify(index: number, id: any, type: string) {
     } else if (type === 'purcloumCensusList') {
       purcloumCensusList.value.splice(index, 1);
     }
-    message.success('删除成功');
+    message.success($t('page.personalSetting.serviceConfig.text7'));
   }
 }
 
@@ -776,7 +777,7 @@ function beforeUpload(file: File) {
   }
   const isLt2M = file.size / 1024 / 1024 < 0.26;
   if (!isLt2M) {
-    message.error('图片不能超过250KB');
+    message.error($t('page.personalSetting.serviceConfig.text8'));
     return false;
   }
   // 【对齐旧tr第595行】返回两个条件都满足
@@ -847,7 +848,7 @@ function deleteUpload(type: string, index?: number | string) {
             dataRef.value[idx].img = '';
           }
         }
-        message.success('删除成功');
+        message.success($t('page.personalSetting.serviceConfig.text9'));
       } else {
         // 【对齐旧tr第648行】使用message.error
         message.error(res.message);
@@ -896,8 +897,10 @@ function filterOption(input: string, option: any) {
     <NCard :bordered="false" size="small">
       <template #header>
         <div class="flex items-center justify-between">
-          <span class="text-16px font-500">业务配置服务</span>
-          <NButton type="primary" size="small" @click="add">新建</NButton>
+          <span class="text-16px font-500">{{ $t('page.personalSetting.serviceConfig.text1') }}</span>
+          <NButton type="primary" size="small" @click="add">
+            {{ $t('page.personalSetting.serviceConfig.text2') }}
+          </NButton>
         </div>
       </template>
 

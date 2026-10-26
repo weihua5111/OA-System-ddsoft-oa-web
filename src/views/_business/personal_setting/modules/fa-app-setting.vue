@@ -11,6 +11,7 @@ import {
   getFaAppSetting,
   saveFaAppSetting
 } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 
 // 【对齐旧tr FaAppSetting.vue: 组件定义】
 defineOptions({
@@ -85,20 +86,20 @@ const idCounter = ref(0);
 
 // 【对齐旧tr FaAppSetting.vue: 页面选项】
 const pageOptions: PageOption[] = [
-  { value: 'home', label: '首页' },
-  { value: 'sidebar', label: '边栏' },
-  { value: 'contact', label: '联系' },
-  { value: 'affairs', label: '办事' },
-  { value: 'service', label: '服务' },
-  { value: 'mine', label: '我的' },
-  { value: 'article', label: '文章详情' }
+  { value: 'home', label: $t('page.personalSetting.faApp.text1') },
+  { value: 'sidebar', label: $t('page.personalSetting.faApp.text2') },
+  { value: 'contact', label: $t('page.personalSetting.faApp.text3') },
+  { value: 'affairs', label: $t('page.personalSetting.faApp.text4') },
+  { value: 'service', label: $t('page.personalSetting.faApp.text5') },
+  { value: 'mine', label: $t('page.personalSetting.faApp.text6') },
+  { value: 'article', label: $t('page.personalSetting.faApp.text7') }
 ];
 
 // 【对齐旧tr FaAppSetting.vue: 显示样式选项】
 const displayStyleOptions: DisplayStyleOption[] = [
-  { value: 'grid', label: '宫格模式' },
-  { value: 'list', label: '列表模式' },
-  { value: 'card', label: '卡片模式' }
+  { value: 'grid', label: $t('page.personalSetting.faApp.text8') },
+  { value: 'list', label: $t('page.personalSetting.faApp.text9') },
+  { value: 'card', label: $t('page.personalSetting.faApp.text10') }
 ];
 
 // 【对齐旧tr FaAppSetting.vue: 轮播图列表】
@@ -296,7 +297,6 @@ function filterTreeNode(inputValue: string, treeNode: any) {
 
 // 【对齐旧tr FaAppSetting.vue: addItem - 添加配置项】
 function addItem(listName: keyof FormData, index: number) {
-
   idCounter.value++;
   const newItem: any = {
     id: `temp_${idCounter.value}_${Date.now()}`,
@@ -316,7 +316,6 @@ function addItem(listName: keyof FormData, index: number) {
   } else {
     formData[listName].splice(index + 1, 0, newItem);
   }
-
 }
 
 // 【对齐旧tr FaAppSetting.vue: removeItem - 删除配置项】
@@ -376,7 +375,7 @@ onMounted(() => {
     <NSpin :show="loading">
       <!-- 20260221-陈伟华-选择轮播 -->
       <div class="setting-section">
-        <div class="section-label">选择轮播：</div>
+        <div class="section-label">{{ $t('page.personalSetting.faApp.text14') }}</div>
         <div class="section-content">
           <div
             v-for="(item, index) in formData.carouselList"
@@ -388,7 +387,7 @@ onMounted(() => {
               <NSelect
                 v-model:value="item.effectPage"
                 multiple
-                placeholder="选择生效页面（可多选）"
+                :placeholder="$t('page.personalSetting.faApp.text1')"
                 :options="pageOptions"
                 :consistent-menu-width="false"
                 style="width: 200px"
@@ -397,14 +396,19 @@ onMounted(() => {
               />
               <NSelect
                 v-model:value="item.value"
-                placeholder="请选择轮播图"
+                :placeholder="$t('page.personalSetting.faApp.text2')"
                 :options="carouselOptions"
                 filterable
                 style="width: 280px"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <NInputNumber v-model:value="item.sort" placeholder="排序" :min="0" style="width: 80px" />
+              <NInputNumber
+                v-model:value="item.sort"
+                :placeholder="$t('page.personalSetting.addBusiness.sort')"
+                :min="0"
+                style="width: 80px"
+              />
               <NSpace :size="8">
                 <NIcon
                   :component="PlusCircleFilled"
@@ -434,14 +438,14 @@ onMounted(() => {
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
             <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
-            <span style="margin-left: 8px; color: #999">点击添加轮播配置</span>
+            <span style="margin-left: 8px; color: #999">{{ $t('page.personalSetting.faApp.text15') }}</span>
           </div>
         </div>
       </div>
 
       <!-- 20260221-陈伟华-选择通知栏目 -->
       <div class="setting-section">
-        <div class="section-label">选择通知栏目：</div>
+        <div class="section-label">{{ $t('page.personalSetting.faApp.text16') }}</div>
         <div class="section-content">
           <div
             v-for="(item, index) in formData.notificationList"
@@ -453,7 +457,7 @@ onMounted(() => {
               <NSelect
                 v-model:value="item.effectPage"
                 multiple
-                placeholder="选择生效页面（可多选）"
+                :placeholder="$t('page.personalSetting.faApp.text3')"
                 :options="pageOptions"
                 :consistent-menu-width="false"
                 style="width: 200px"
@@ -463,14 +467,19 @@ onMounted(() => {
               <NSelect
                 v-model:value="item.value"
                 multiple
-                placeholder="请选择栏目（可多选）"
+                :placeholder="$t('page.personalSetting.faApp.text4')"
                 :options="columnList"
                 filterable
                 style="width: 280px"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <NInputNumber v-model:value="item.sort" placeholder="排序" :min="0" style="width: 80px" />
+              <NInputNumber
+                v-model:value="item.sort"
+                :placeholder="$t('page.personalSetting.addBusiness.sort')"
+                :min="0"
+                style="width: 80px"
+              />
               <NSpace :size="8">
                 <NIcon
                   :component="PlusCircleFilled"
@@ -500,14 +509,14 @@ onMounted(() => {
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
             <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
-            <span style="margin-left: 8px; color: #999">点击添加通知栏目配置</span>
+            <span style="margin-left: 8px; color: #999">{{ $t('page.personalSetting.faApp.text17') }}</span>
           </div>
         </div>
       </div>
 
       <!-- 20260221-陈伟华-选择信息栏目 -->
       <div class="setting-section">
-        <div class="section-label">选择信息栏目：</div>
+        <div class="section-label">{{ $t('page.personalSetting.faApp.text18') }}</div>
         <div class="section-content">
           <div
             v-for="(item, index) in formData.informationList"
@@ -519,7 +528,7 @@ onMounted(() => {
               <NSelect
                 v-model:value="item.effectPage"
                 multiple
-                placeholder="选择生效页面（可多选）"
+                :placeholder="$t('page.personalSetting.faApp.text5')"
                 :options="pageOptions"
                 :consistent-menu-width="false"
                 style="width: 200px"
@@ -529,14 +538,19 @@ onMounted(() => {
               <NSelect
                 v-model:value="item.value"
                 multiple
-                placeholder="请选择栏目（可多选）"
+                :placeholder="$t('page.personalSetting.faApp.text6')"
                 :options="columnList"
                 filterable
                 style="width: 280px"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <NInputNumber v-model:value="item.sort" placeholder="排序" :min="0" style="width: 80px" />
+              <NInputNumber
+                v-model:value="item.sort"
+                :placeholder="$t('page.personalSetting.addBusiness.sort')"
+                :min="0"
+                style="width: 80px"
+              />
               <NSpace :size="8">
                 <NIcon
                   :component="PlusCircleFilled"
@@ -566,14 +580,14 @@ onMounted(() => {
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
             <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
-            <span style="margin-left: 8px; color: #999">点击添加信息栏目配置</span>
+            <span style="margin-left: 8px; color: #999">{{ $t('page.personalSetting.faApp.text19') }}</span>
           </div>
         </div>
       </div>
 
       <!-- 20260221-陈伟华-选择应用分类 -->
       <div class="setting-section">
-        <div class="section-label">选择应用分类：</div>
+        <div class="section-label">{{ $t('page.personalSetting.faApp.text20') }}</div>
         <div class="section-content">
           <div
             v-for="(item, index) in formData.appCategoryList"
@@ -585,7 +599,7 @@ onMounted(() => {
               <NSelect
                 v-model:value="item.effectPage"
                 multiple
-                placeholder="选择生效页面（可多选）"
+                :placeholder="$t('page.personalSetting.faApp.text7')"
                 :options="pageOptions"
                 :consistent-menu-width="false"
                 style="width: 200px"
@@ -596,7 +610,7 @@ onMounted(() => {
                 v-model:value="item.value"
                 multiple
                 :options="appCategoryTreeData"
-                placeholder="请选择应用分类（可多选）"
+                :placeholder="$t('page.personalSetting.faApp.text8')"
                 :consistent-menu-width="false"
                 :filterable="true"
                 clearable
@@ -606,13 +620,18 @@ onMounted(() => {
               />
               <NSelect
                 v-model:value="item.displayStyle"
-                placeholder="显示样式"
+                :placeholder="$t('page.personalSetting.faApp.text9')"
                 :options="displayStyleOptions"
                 style="width: 120px"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <NInputNumber v-model:value="item.sort" placeholder="排序" :min="0" style="width: 80px" />
+              <NInputNumber
+                v-model:value="item.sort"
+                :placeholder="$t('page.personalSetting.addBusiness.sort')"
+                :min="0"
+                style="width: 80px"
+              />
               <NSpace :size="8">
                 <NIcon
                   :component="PlusCircleFilled"
@@ -642,14 +661,14 @@ onMounted(() => {
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
             <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
-            <span style="margin-left: 8px; color: #999">点击添加应用分类配置</span>
+            <span style="margin-left: 8px; color: #999">{{ $t('page.personalSetting.faApp.text21') }}</span>
           </div>
         </div>
       </div>
 
       <!-- 20260221-陈伟华-选择文件夹 -->
       <div class="setting-section">
-        <div class="section-label">选择文件夹：</div>
+        <div class="section-label">{{ $t('page.personalSetting.faApp.text22') }}</div>
         <div class="section-content">
           <div
             v-for="(item, index) in formData.folderList"
@@ -661,7 +680,7 @@ onMounted(() => {
               <NSelect
                 v-model:value="item.effectPage"
                 multiple
-                placeholder="选择生效页面（可多选）"
+                :placeholder="$t('page.personalSetting.faApp.text10')"
                 :options="pageOptions"
                 :consistent-menu-width="false"
                 style="width: 200px"
@@ -672,7 +691,7 @@ onMounted(() => {
                 v-model:value="item.value"
                 multiple
                 :options="folderTreeData"
-                placeholder="请选择文件夹（可多选）"
+                :placeholder="$t('page.personalSetting.faApp.text11')"
                 :consistent-menu-width="false"
                 :filterable="true"
                 clearable
@@ -680,7 +699,12 @@ onMounted(() => {
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <NInputNumber v-model:value="item.sort" placeholder="排序" :min="0" style="width: 80px" />
+              <NInputNumber
+                v-model:value="item.sort"
+                :placeholder="$t('page.personalSetting.addBusiness.sort')"
+                :min="0"
+                style="width: 80px"
+              />
               <NSpace :size="8">
                 <NIcon
                   :component="PlusCircleFilled"
@@ -710,14 +734,14 @@ onMounted(() => {
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
             <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
-            <span style="margin-left: 8px; color: #999">点击添加文件夹配置</span>
+            <span style="margin-left: 8px; color: #999">{{ $t('page.personalSetting.faApp.text23') }}</span>
           </div>
         </div>
       </div>
 
       <!-- 20260221-陈伟华-选择右键菜单 -->
       <div class="setting-section">
-        <div class="section-label">选择右键菜单：</div>
+        <div class="section-label">{{ $t('page.personalSetting.faApp.text24') }}</div>
         <div class="section-content">
           <div
             v-for="(item, index) in formData.contextMenuList"
@@ -729,7 +753,7 @@ onMounted(() => {
               <NSelect
                 v-model:value="item.effectPage"
                 multiple
-                placeholder="选择生效页面（可多选）"
+                :placeholder="$t('page.personalSetting.faApp.text12')"
                 :options="pageOptions"
                 :consistent-menu-width="false"
                 style="width: 200px"
@@ -738,14 +762,19 @@ onMounted(() => {
               />
               <NSelect
                 v-model:value="item.value"
-                placeholder="请选择菜单"
+                :placeholder="$t('page.personalSetting.faApp.text13')"
                 :options="menuOptions"
                 filterable
                 style="width: 280px"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <NInputNumber v-model:value="item.sort" placeholder="排序" :min="0" style="width: 80px" />
+              <NInputNumber
+                v-model:value="item.sort"
+                :placeholder="$t('page.personalSetting.addBusiness.sort')"
+                :min="0"
+                style="width: 80px"
+              />
               <NSpace :size="8">
                 <NIcon
                   :component="PlusCircleFilled"
@@ -775,14 +804,16 @@ onMounted(() => {
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
             <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
-            <span style="margin-left: 8px; color: #999">点击添加右键菜单配置</span>
+            <span style="margin-left: 8px; color: #999">{{ $t('page.personalSetting.faApp.text25') }}</span>
           </div>
         </div>
       </div>
 
       <!-- 20260221-陈伟华-保存按钮 -->
       <div class="save-section">
-        <NButton type="primary" size="large" :loading="saving" @click="handleSave">保存</NButton>
+        <NButton type="primary" size="large" :loading="saving" @click="handleSave">
+          {{ $t('page.personalSetting.faApp.text26') }}
+        </NButton>
       </div>
     </NSpin>
   </div>

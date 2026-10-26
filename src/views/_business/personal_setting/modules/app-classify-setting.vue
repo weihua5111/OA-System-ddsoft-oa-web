@@ -39,6 +39,7 @@ import {
   uploadFile
 } from '@/service/api/system/personal-setting';
 import { useAuthStore } from '@/store';
+import { $t } from '@/locales';
 import AppSelector from '@/views/_business/workflow/workflow/components/Selector/AppSelector.vue';
 import AuthoritySet from '@/components/AuthoritySetModal.vue';
 import Designer from '@/components/Designer/index.vue';
@@ -286,17 +287,17 @@ const classOptions = ref<any[]>([]);
 
 // IM位置选项
 const positionOptions = [
-  { label: '上', value: 'top' },
-  { label: '右上', value: 'rightTop' },
-  { label: '右中', value: 'rightCenter' },
-  { label: '右下', value: 'rightBottom' }
+  { label: $t('page.personalSetting.appClassify.text32'), value: 'top' },
+  { label: $t('page.personalSetting.appClassify.text33'), value: 'rightTop' },
+  { label: $t('page.personalSetting.appClassify.text34'), value: 'rightCenter' },
+  { label: $t('page.personalSetting.appClassify.text35'), value: 'rightBottom' }
 ];
 
 // 悬浮框页面选项
 const pageOptions = [
-  { label: 'A页面', value: '1' },
-  { label: 'B页面', value: '2' },
-  { label: 'C页面', value: '3' }
+  { label: $t('page.personalSetting.appClassify.text36'), value: '1' },
+  { label: $t('page.personalSetting.appClassify.text37'), value: '2' },
+  { label: $t('page.personalSetting.appClassify.text38'), value: '3' }
 ];
 
 // 平台选项
@@ -309,12 +310,12 @@ const platformOptions = [
 function beforeUpload(file: File) {
   const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
   if (!isJpgOrPng) {
-    message.error('只能上传 JPG/PNG 格式图片!');
+    message.error($t('page.personalSetting.appClassify.text1'));
     return false;
   }
   const isLt2M = file.size / 1024 / 1024 < 0.26;
   if (!isLt2M) {
-    message.error('图片不能超过250KB');
+    message.error($t('page.personalSetting.appClassify.text2'));
     return false;
   }
   return true;
@@ -617,7 +618,7 @@ async function loadAllData() {
     await Promise.all([loadAppList(), loadColumnList()]);
     await Promise.all([loadPersion(), loadIndexSetting()]);
   } catch (error) {
-    message.error('加载数据失败');
+    message.error($t('page.personalSetting.appClassify.text3'));
   } finally {
     initLoading.value = false;
   }
@@ -636,9 +637,9 @@ async function savePersonalInfo() {
     if (saveRes.data?.code !== 200) {
       throw new Error('个人信息保存失败');
     }
-    message.success('保存成功');
+    message.success($t('page.personalSetting.appClassify.text4'));
   } catch {
-    message.error('保存失败');
+    message.error($t('page.personalSetting.appClassify.text5'));
   } finally {
     loadingStates.value.personal = false;
   }
@@ -658,9 +659,9 @@ async function saveHomePageData() {
     if (saveRes.data?.code !== 200) {
       throw new Error('首页设置保存失败');
     }
-    message.success('保存成功');
+    message.success($t('page.personalSetting.appClassify.text6'));
   } catch {
-    message.error('保存失败');
+    message.error($t('page.personalSetting.appClassify.text7'));
   } finally {
     loadingStates.value.home = false;
   }
@@ -678,9 +679,9 @@ async function saveIMData() {
     if (saveRes.data?.code !== 200) {
       throw new Error('首页设置保存失败');
     }
-    message.success('保存成功');
+    message.success($t('page.personalSetting.appClassify.text8'));
   } catch {
-    message.error('保存失败');
+    message.error($t('page.personalSetting.appClassify.text9'));
   } finally {
     loadingStates.value.im = false;
   }
@@ -698,9 +699,9 @@ async function saveSuspensionData() {
     if (saveRes.data?.code !== 200) {
       throw new Error('首页设置保存失败');
     }
-    message.success('保存成功');
+    message.success($t('page.personalSetting.appClassify.text10'));
   } catch {
-    message.error('保存失败');
+    message.error($t('page.personalSetting.appClassify.text11'));
   } finally {
     loadingStates.value.suspension = false;
   }
@@ -718,9 +719,9 @@ async function savePartyData() {
     if (saveRes.data?.code !== 200) {
       throw new Error('首页设置保存失败');
     }
-    message.success('保存成功');
+    message.success($t('page.personalSetting.appClassify.text12'));
   } catch {
-    message.error('保存失败');
+    message.error($t('page.personalSetting.appClassify.text13'));
   } finally {
     loadingStates.value.party = false;
   }
@@ -738,9 +739,9 @@ async function saveAppHomeData() {
     if (saveRes.data?.code !== 200) {
       throw new Error('首页设置保存失败');
     }
-    message.success('保存成功');
+    message.success($t('page.personalSetting.appClassify.text14'));
   } catch {
-    message.error('保存失败');
+    message.error($t('page.personalSetting.appClassify.text15'));
   } finally {
     loadingStates.value.appHome = false;
   }
@@ -758,9 +759,9 @@ async function saveSpecialColumnData() {
     if (saveRes.data?.code !== 200) {
       throw new Error('首页设置保存失败');
     }
-    message.success('保存成功');
+    message.success($t('page.personalSetting.appClassify.text16'));
   } catch {
-    message.error('保存失败');
+    message.error($t('page.personalSetting.appClassify.text17'));
   } finally {
     loadingStates.value.specialColumn = false;
   }
@@ -778,9 +779,9 @@ async function saveAppPageData() {
     if (saveRes.data?.code !== 200) {
       throw new Error('首页设置保存失败');
     }
-    message.success('保存成功');
+    message.success($t('page.personalSetting.appClassify.text18'));
   } catch {
-    message.error('保存失败');
+    message.error($t('page.personalSetting.appClassify.text19'));
   } finally {
     loadingStates.value.appPage = false;
   }
@@ -798,9 +799,9 @@ async function saveSpecialAppData() {
     if (saveRes.data?.code !== 200) {
       throw new Error('首页设置保存失败');
     }
-    message.success('保存成功');
+    message.success($t('page.personalSetting.appClassify.text20'));
   } catch {
-    message.error('保存失败');
+    message.error($t('page.personalSetting.appClassify.text21'));
   } finally {
     loadingStates.value.specialApp = false;
   }
@@ -818,9 +819,9 @@ async function saveSpecialData() {
     if (saveRes.data?.code !== 200) {
       throw new Error('首页设置保存失败');
     }
-    message.success('保存成功');
+    message.success($t('page.personalSetting.appClassify.text22'));
   } catch {
-    message.error('保存失败');
+    message.error($t('page.personalSetting.appClassify.text23'));
   } finally {
     loadingStates.value.special = false;
   }
@@ -838,9 +839,9 @@ async function saveAppPictureData() {
     if (saveRes.data?.code !== 200) {
       throw new Error('首页设置保存失败');
     }
-    message.success('保存成功');
+    message.success($t('page.personalSetting.appClassify.text24'));
   } catch {
-    message.error('保存失败');
+    message.error($t('page.personalSetting.appClassify.text25'));
   } finally {
     loadingStates.value.appPicture = false;
   }
@@ -895,7 +896,7 @@ function addItem(list: any[], type: string) {
 // 删除应用项
 async function deleteItem(list: any[], index: number, id: string | number | undefined, type: string) {
   if (list.length <= 1) {
-    message.warning('至少保留一项');
+    message.warning($t('page.personalSetting.appClassify.text26'));
     return;
   }
 
@@ -906,13 +907,13 @@ async function deleteItem(list: any[], index: number, id: string | number | unde
         throw new Error('删除失败');
       }
       list.splice(index, 1);
-      message.success('删除成功');
+      message.success($t('page.personalSetting.appClassify.text27'));
     } catch {
-      message.error('删除失败');
+      message.error($t('page.personalSetting.appClassify.text28'));
     }
   } else {
     list.splice(index, 1);
-    message.success('删除成功');
+    message.success($t('page.personalSetting.appClassify.text29'));
   }
 }
 
@@ -1047,12 +1048,12 @@ async function handleImageUpload(file: File, type: string, index: number) {
       if (listRef[index]) {
         listRef[index].img = res.data.relativeUrl;
       }
-      message.success('上传成功');
+      message.success($t('page.personalSetting.appClassify.text30'));
     } else {
       message.error(res.message || '上传失败');
     }
   } catch {
-    message.error('上传失败');
+    message.error($t('page.personalSetting.appClassify.text31'));
   }
 }
 
@@ -1071,23 +1072,27 @@ onMounted(() => {
 </script>
 
 <template>
-  <NCard title="应用分类设置" :bordered="false">
+  <NCard :title="$t('page.personalSetting.appClassify.text1')" :bordered="false">
     <NSpin :show="initLoading">
       <NTabs type="line" animated>
         <!-- Tab1: 个人信息 -->
-        <NTabPane name="personal" tab="个人信息">
+        <NTabPane name="personal" :tab="$t('page.personalSetting.appClassify.text2')">
           <div class="setting-section">
-            <div class="section-title">个人信息</div>
+            <div class="section-title">{{ $t('page.personalSetting.appClassify.text12') }}</div>
 
             <!-- 个人信息顶部 -->
             <div class="setting-row">
-              <NFormItem label="顶部应用名称">
-                <NInput v-model:value="topApp.name" placeholder="请输入名称" style="width: 300px" />
+              <NFormItem :label="$t('page.personalSetting.appClassify.text3')">
+                <NInput
+                  v-model:value="topApp.name"
+                  :placeholder="$t('page.personalSetting.systemBackend.namePlaceholder')"
+                  style="width: 300px"
+                />
               </NFormItem>
-              <NFormItem label="顶部应用">
+              <NFormItem :label="$t('page.personalSetting.appClassify.text4')">
                 <NInput
                   v-model:value="topApp.appName"
-                  placeholder="选择应用（可多选）"
+                  :placeholder="$t('page.personalSetting.appClassify.text5')"
                   readonly
                   style="width: 400px"
                   @click="openAppSelector('topApp', 0)"
@@ -1097,41 +1102,49 @@ onMounted(() => {
 
             <!-- 个人信息底部 -->
             <div class="setting-row">
-              <NFormItem label="底部应用名称">
-                <NInput v-model:value="belowApp.name" placeholder="请输入名称" style="width: 300px" />
+              <NFormItem :label="$t('page.personalSetting.appClassify.text6')">
+                <NInput
+                  v-model:value="belowApp.name"
+                  :placeholder="$t('page.personalSetting.systemBackend.namePlaceholder')"
+                  style="width: 300px"
+                />
               </NFormItem>
-              <NFormItem label="底部应用">
+              <NFormItem :label="$t('page.personalSetting.appClassify.text7')">
                 <NInput
                   v-model:value="belowApp.appName"
-                  placeholder="选择应用（可多选）"
+                  :placeholder="$t('page.personalSetting.appClassify.text8')"
                   readonly
                   style="width: 400px"
                   @click="openAppSelector('belowApp', 0)"
                 />
               </NFormItem>
-              <NButton type="primary" :loading="loadingStates.personal" @click="savePersonalInfo">保存</NButton>
+              <NButton type="primary" :loading="loadingStates.personal" @click="savePersonalInfo">
+                {{ $t('page.personalSetting.appClassify.text13') }}
+              </NButton>
             </div>
           </div>
         </NTabPane>
 
         <!-- Tab2: 首页信息 -->
-        <NTabPane name="home" tab="首页信息">
+        <NTabPane name="home" :tab="$t('page.personalSetting.appClassify.text9')">
           <div class="setting-section">
-            <div class="section-title">首页信息</div>
+            <div class="section-title">{{ $t('page.personalSetting.appClassify.text14') }}</div>
 
             <!-- 轮播数据来源 -->
             <div v-for="(item, index) in homePage" :key="item.id" class="setting-row">
-              <NFormItem label="轮播数据来源">
+              <NFormItem :label="$t('page.personalSetting.appClassify.text10')">
                 <NSelect
                   v-model:value="item.columnId"
                   :options="columnOptions"
-                  placeholder="选择栏目类目"
+                  :placeholder="$t('page.personalSetting.appClassify.text11')"
                   style="width: 300px"
                   clearable
                 />
               </NFormItem>
               <NFormItem label="">
-                <NButton text type="primary" @click="openAuthority('homePage', index, item)">权限设置</NButton>
+                <NButton text type="primary" @click="openAuthority('homePage', index, item)">
+                  {{ $t('page.personalSetting.appClassify.text15') }}
+                </NButton>
               </NFormItem>
               <NSpace>
                 <NButton size="small" @click="addItem(homePage, 'homePage')">

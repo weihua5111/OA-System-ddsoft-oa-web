@@ -32,6 +32,7 @@ import { getImSettingAll } from '@/service/api/system/user';
 // 20261019-安全整改：CKEditor 5（GPL-2.0+ 双授权 + 两个编辑器内 XSS CVE）→ RichTextEditor（tiptap 3.32.0，MIT）
 // 报告编号：SEC-16-04（P1 GPL 授权）/ SEC-12-06（P2 粘贴型 XSS）。
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { $t } from '@/locales';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import FileSelector from '@/views/_business/file/file/selector/FileSelector.vue';
 import dataSelector from '@/views/_business/workflow/workflow/freeflow/dataSelector.vue';
@@ -240,8 +241,8 @@ const helperOptions = computed(() => {
  * 关键字逻辑选项
  */
 const patternOptions = [
-  { label: '全匹配', value: 0 },
-  { label: '半匹配', value: 1 }
+  { label: $t('page.personalSetting.chatReply.text4'), value: 0 },
+  { label: $t('page.personalSetting.chatReply.text5'), value: 1 }
 ];
 
 /**
@@ -295,43 +296,43 @@ const columns: DataTableColumns<ReplyItem> = [
     render: (_: unknown, index: number) => index + 1
   },
   {
-    title: '生效小助手',
+    title: $t('page.personalSetting.chatReply.text6'),
     width: 250,
     key: 'selectedName'
   },
   {
-    title: '逻辑',
+    title: $t('page.personalSetting.chatReply.text7'),
     width: 150,
     key: 'pattern',
     render: (row: ReplyItem) => (row.pattern === 0 ? '全匹配' : '半匹配')
   },
   {
-    title: '关键字内容',
+    title: $t('page.personalSetting.chatReply.text8'),
     width: 150,
     key: 'patternType'
   },
   {
-    title: '点击数',
+    title: $t('page.personalSetting.chatReply.text9'),
     width: 150,
     key: 'clickCount'
   },
   {
-    title: '赞',
+    title: $t('page.personalSetting.chatReply.text10'),
     width: 150,
     key: 'statCount'
   },
   {
-    title: '踩',
+    title: $t('page.personalSetting.chatReply.text11'),
     width: 150,
     key: 'againstCount'
   },
   {
-    title: '优先级',
+    title: $t('page.personalSetting.chatReply.text12'),
     width: 150,
     key: 'priorityLevel'
   },
   {
-    title: '操作',
+    title: $t('page.personalSetting.flowSetting.actions'),
     width: 150,
     align: 'center',
     key: 'action',
@@ -590,12 +591,12 @@ function handleSubmit() {
       confirmLoading.value = false;
       visible.value = false;
       if (res && (res.code == 0 || res.code == 200)) {
-        message.success('保存成功');
+        message.success($t('page.personalSetting.chatReply.text1'));
       } else if (res && res.code !== undefined && res.code !== 0 && res.code !== 200) {
         message.error(res.msg || '保存失败');
       } else {
         // 已解包返回（无 code 字段）按成功处理
-        message.success('保存成功');
+        message.success($t('page.personalSetting.chatReply.text2'));
       }
       getTable();
     })
@@ -659,14 +660,14 @@ function createEmptyReply(): ReplyItem {
  */
 function del(id: number) {
   dialog.warning({
-    title: '提示',
-    content: '是否删除?',
+    title: $t('page.personalSetting.im.prompt'),
+    content: $t('page.personalSetting.chatReply.text13'),
     positiveText: '确定',
     negativeText: '取消',
     onPositiveClick: () => {
       fetchDeleteReply(id).then((res: any) => {
         if (res.code == 0 || res.code == 200) {
-          message.success('删除成功');
+          message.success($t('page.personalSetting.chatReply.text3'));
           getTable();
         } else {
           message.error(res.message);
@@ -968,8 +969,8 @@ onMounted(() => {
   <div class="chat-reply-setting">
     <!-- 操作按钮栏 -->
     <div class="action-bar">
-      <NButton type="primary" @click="handleAdd">新建</NButton>
-      <NButton type="primary" @click="handleGetDefaultConfig">不匹配回复</NButton>
+      <NButton type="primary" @click="handleAdd">{{ $t('page.personalSetting.chatReply.text1') }}</NButton>
+      <NButton type="primary" @click="handleGetDefaultConfig">{{ $t('page.personalSetting.chatReply.text2') }}</NButton>
     </div>
 
     <!-- 数据表格 - 完全对齐j前端表格结构 -->

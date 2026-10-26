@@ -49,6 +49,7 @@ import { getImSettingAll } from '@/service/api/system/user';
 // 职位列表API: 对齐j前端 formDesignApi.getFormTypeList
 // 对齐j前端实际调用 formDesignApi.getFormTypeList，实际接口 /system/dict/data
 import { fetchGetSubclassListValue } from '@/service/api/formDesign';
+import { $t } from '@/locales';
 import AuthorityModal from '@/components/AuthorityModal.vue';
 import ResContentModal from './res-content-modal.vue';
 
@@ -95,16 +96,16 @@ interface AuthorityObj {
 
 /** 判断类型选项 */
 const judgeTypeOptions = [
-  { label: '所有人', value: 0 },
-  { label: '用户/角色/部门', value: 1 },
-  { label: '职位', value: 2 }
+  { label: $t('page.personalSetting.prologue.text6'), value: 0 },
+  { label: $t('page.personalSetting.prologue.text7'), value: 1 },
+  { label: $t('page.personalSetting.prologue.text8'), value: 2 }
 ];
 
 /** 其他条件选项 */
 const conditionTypeOptions = [
-  { label: '新建账号不超过N天', value: 0 },
-  { label: '第N次对话', value: 1 },
-  { label: '每次', value: 2 }
+  { label: $t('page.personalSetting.prologue.text9'), value: 0 },
+  { label: $t('page.personalSetting.prologue.text10'), value: 1 },
+  { label: $t('page.personalSetting.prologue.text11'), value: 2 }
 ];
 
 // ========== 状态定义 ==========
@@ -312,8 +313,8 @@ function deletePrologue(index: number, id?: string | number) {
   // 对齐j前端: del 方法使用 $confirm 确认框
   // 使用 naive-ui 的 dialog.confirm 对齐 tr 前端的 $confirm
   dialog.confirm({
-    title: '提示',
-    content: '是否删除?',
+    title: $t('page.personalSetting.im.prompt'),
+    content: $t('page.personalSetting.prologue.text12'),
     positiveText: '确定',
     negativeText: '取消',
     onPositiveClick: async () => {
@@ -331,7 +332,7 @@ function deletePrologue(index: number, id?: string | number) {
           const res = await delWelcome(id);
           // 响应拦截器：R<Void> 原样返回 {code, msg}，兼容 0/200 成功码
           if (res && (res.code == 0 || res.code == 200)) {
-            message.success('删除成功');
+            message.success($t('page.personalSetting.prologue.text1'));
           } else {
             // 对齐j前端: else { this.$message.error(res.message); this.getTableData(); }
             message.error(res.message || '删除失败');
@@ -340,12 +341,12 @@ function deletePrologue(index: number, id?: string | number) {
           getTableData();
         } catch (error) {
           console.error('删除开场白配置失败:', error);
-          message.error('删除失败');
+          message.error($t('page.personalSetting.prologue.text2'));
           getTableData();
         }
       } else {
         // 没有id时直接显示成功（对齐j前端新增项删除逻辑）
-        message.success('删除成功');
+        message.success($t('page.personalSetting.prologue.text3'));
       }
     },
     onNegativeClick: () => {
@@ -501,14 +502,14 @@ async function onSaveData(item: PrologueItem) {
 
     // 保存成功则刷新列表；否则提示后端返回的错误信息
     if (res && (res.code == 0 || res.code == 200)) {
-      message.success('保存成功');
+      message.success($t('page.personalSetting.prologue.text4'));
       getTableData();
     } else {
       message.success(res?.msg || '保存失败');
     }
   } catch (error) {
     console.error('保存开场白配置失败:', error);
-    message.error('保存失败');
+    message.error($t('page.personalSetting.prologue.text5'));
   } finally {
     loading.value = false;
   }
@@ -545,7 +546,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <NCard title="开场白/聊天回复设置" :bordered="false">
+  <NCard :title="$t('page.personalSetting.prologue.text1')" :bordered="false">
     <template #header-extra>
       <NButton type="primary" size="small" @click="addPrologue">
         <template #icon>

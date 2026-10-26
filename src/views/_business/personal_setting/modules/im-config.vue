@@ -56,12 +56,13 @@ import {
   getFindIndexSetting,
   saveIndexSetting
 } from '@/service/api/system/personal-setting';
+import { getAuthorization } from '@/service/request/shared';
+import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import RoleSelectorModal from '@/components/RoleSelectorModal.vue';
 import AppSelector from '@/views/_business/workflow/workflow/components/Selector/AppSelector.vue';
 import MenuSelectorModal from '@/components/MenuSelectorModal.vue';
-import { getAuthorization } from '@/service/request/shared';
 defineOptions({ name: 'ImConfig' });
 
 const message = useMessage();
@@ -276,36 +277,36 @@ const indexSettingId = ref<string | number>('');
 
 // 人员类型选项
 const personTypeOptions = [
-  { label: '全员', value: 1 },
-  { label: '指定人', value: 2 },
-  { label: '指定角色', value: 3 },
-  { label: '指定部门', value: 4 }
+  { label: $t('page.personalSetting.im.text26'), value: 1 },
+  { label: $t('page.personalSetting.im.text27'), value: 2 },
+  { label: $t('page.personalSetting.im.text28'), value: 3 },
+  { label: $t('page.personalSetting.im.text29'), value: 4 }
 ];
 
 // 保存时间单位选项
 const saveUnitOptions = [
-  { label: '月', value: 1 },
-  { label: '年', value: 2 }
+  { label: $t('page.personalSetting.im.text30'), value: 1 },
+  { label: $t('page.personalSetting.im.text31'), value: 2 }
 ];
 
 // 链接类型选项
 const urlTypeOptions = [
-  { label: '菜单', value: 1 },
-  { label: '应用', value: 2 },
+  { label: $t('page.personalSetting.im.text32'), value: 1 },
+  { label: $t('page.personalSetting.basics.application'), value: 2 },
   { label: 'URL', value: 3 }
 ];
 
 // 位置选项
 const positionOptions = [
-  { label: '左', value: '1' },
-  { label: '右', value: '2' }
+  { label: $t('page.personalSetting.im.text33'), value: '1' },
+  { label: $t('page.personalSetting.im.text34'), value: '2' }
 ];
 
 // 布局选项
 const layoutOptions = [
-  { label: '上下结构', value: '1' },
-  { label: '左右结构', value: '2' },
-  { label: '弹框', value: '3' }
+  { label: $t('page.personalSetting.im.text35'), value: '1' },
+  { label: $t('page.personalSetting.im.text36'), value: '2' },
+  { label: $t('page.personalSetting.im.text37'), value: '3' }
 ];
 
 // ========== 方法定义 ==========
@@ -328,11 +329,11 @@ function beforeUpload(file: File) {
   const isImg = file.type === 'image/jpeg' || file.type === 'image/png';
   const isLt250k = file.size / 1024 < 250;
   if (!isImg) {
-    message.error('只能上传 JPG/PNG 图片!');
+    message.error($t('page.personalSetting.im.text1'));
     return false;
   }
   if (!isLt250k) {
-    message.error('图片大小不能超过 250KB!');
+    message.error($t('page.personalSetting.im.text2'));
     return false;
   }
   return true;
@@ -348,10 +349,10 @@ function handleUpload({ file }: { file: UploadFileInfo }, index: number, field: 
       } else if (field === 'leftCorner') {
         imTopLeftList.value[index].photo = url;
       }
-      message.success('上传成功');
+      message.success($t('page.personalSetting.im.text3'));
     }
   } else if (file.status === 'error') {
-    message.error('上传失败');
+    message.error($t('page.personalSetting.im.text4'));
   }
 }
 
@@ -777,7 +778,7 @@ async function deleteConfig(type: string, index: number) {
     }
   }
   // 与旧版旧tr对齐：删除成功后显示提示
-  message.success('删除成功');
+  message.success($t('page.personalSetting.im.text5'));
 }
 
 // 渲染选中人员标签
@@ -844,11 +845,11 @@ async function onSaveImMsgSetting(index: number) {
       authorityManagement: JSON.stringify(imMsgSetting.value[index].authorityManagement)
     };
     await fetchSaveImMsgSetting(params);
-    message.success('保存成功');
+    message.success($t('page.personalSetting.im.text6'));
     await loadAllData();
   } catch (error) {
     console.error('保存窗体右边显示配置失败', error);
-    message.error('保存失败');
+    message.error($t('page.personalSetting.im.text7'));
   } finally {
     saving.value = false;
   }
@@ -859,11 +860,11 @@ async function onSaveMsgSaveTime(index: number) {
   saving.value = true;
   try {
     await fetchSaveMsgSaveTime(msgSaveTime.value[index]);
-    message.success('保存成功');
+    message.success($t('page.personalSetting.im.text8'));
     await loadAllData();
   } catch (error) {
     console.error('保存消息存储时长失败', error);
-    message.error('保存失败');
+    message.error($t('page.personalSetting.im.text9'));
   } finally {
     saving.value = false;
   }
@@ -874,11 +875,11 @@ async function onSaveRecall(index: number) {
   saving.value = true;
   try {
     await fetchSaveRecallSet(recallSet.value[index]);
-    message.success('保存成功');
+    message.success($t('page.personalSetting.im.text10'));
     await loadAllData();
   } catch (error) {
     console.error('保存可撤回设置失败', error);
-    message.error('保存失败');
+    message.error($t('page.personalSetting.im.text11'));
   } finally {
     saving.value = false;
   }
@@ -889,11 +890,11 @@ async function onSaveMonitoring(index: number) {
   saving.value = true;
   try {
     await fetchSaveMonitoringSet(monitoringSet.value[index]);
-    message.success('保存成功');
+    message.success($t('page.personalSetting.im.text12'));
     await loadAllData();
   } catch (error) {
     console.error('保存聊天监控设置失败', error);
-    message.error('保存失败');
+    message.error($t('page.personalSetting.im.text13'));
   } finally {
     saving.value = false;
   }
@@ -904,11 +905,11 @@ async function onSaveJinyan(index: number) {
   saving.value = true;
   try {
     await fetchSaveJinyanSet(msgjinYanSet.value[index]);
-    message.success('保存成功');
+    message.success($t('page.personalSetting.im.text14'));
     await loadAllData();
   } catch (error) {
     console.error('保存全局禁言设置失败', error);
-    message.error('保存失败');
+    message.error($t('page.personalSetting.im.text15'));
   } finally {
     saving.value = false;
   }
@@ -919,11 +920,11 @@ async function onSaveForbidden(index: number) {
   saving.value = true;
   try {
     await fetchSaveForbiddenSet(forbiddenSet.value[index]);
-    message.success('保存成功');
+    message.success($t('page.personalSetting.im.text16'));
     await loadAllData();
   } catch (error) {
     console.error('保存禁用IM设置失败', error);
-    message.error('保存失败');
+    message.error($t('page.personalSetting.im.text17'));
   } finally {
     saving.value = false;
   }
@@ -943,11 +944,11 @@ async function onSaveCustomList(index: number) {
       authorityManagement: JSON.stringify(imCustomList.value[index].authorityManagement)
     };
     await fetchSaveCustomList(params);
-    message.success('保存成功');
+    message.success($t('page.personalSetting.im.text18'));
     await loadAllData();
   } catch (error) {
     console.error('保存列表自定义失败', error);
-    message.error('保存失败');
+    message.error($t('page.personalSetting.im.text19'));
   } finally {
     saving.value = false;
   }
@@ -968,11 +969,11 @@ async function onSaveLeftCorner(index: number) {
       authorityManagement: JSON.stringify(imTopLeftList.value[index].authorityManagement)
     };
     await fetchSaveLeftCorner(params);
-    message.success('保存成功');
+    message.success($t('page.personalSetting.im.text20'));
     await loadAllData();
   } catch (error) {
     console.error('保存左上角自定义失败', error);
-    message.error('保存失败');
+    message.error($t('page.personalSetting.im.text21'));
   } finally {
     saving.value = false;
   }
@@ -988,11 +989,11 @@ async function onSaveImSize() {
       imSize: JSON.stringify(imSize)
     };
     await saveIndexSetting(params);
-    message.success('保存成功');
+    message.success($t('page.personalSetting.im.text22'));
     await loadAllData();
   } catch (error) {
     console.error('保存IM尺寸失败', error);
-    message.error('保存失败');
+    message.error($t('page.personalSetting.im.text23'));
   } finally {
     saving.value = false;
   }
@@ -1007,7 +1008,7 @@ async function loadSimpleList() {
     }
   } catch (error) {
     console.error('加载徽标接口列表失败', error);
-    message.error('加载徽标接口列表失败');
+    message.error($t('page.personalSetting.im.text24'));
   }
 }
 
@@ -1122,7 +1123,7 @@ async function loadAllData() {
     }
   } catch (error) {
     console.error('加载IM配置数据失败', error);
-    message.error('加载IM配置数据失败');
+    message.error($t('page.personalSetting.im.text25'));
   } finally {
     loading.value = false;
   }
@@ -1136,19 +1137,19 @@ onMounted(() => {
 </script>
 
 <template>
-  <NCard title="IM配置" :bordered="false" class="im-config-card">
+  <NCard :title="$t('page.personalSetting.im.text1')" :bordered="false" class="im-config-card">
     <NSpin :show="loading">
       <NCollapse
         default-expanded-names="['msgRight', 'msgSave', 'recall', 'monitor', 'jinyan', 'forbidden', 'custom', 'leftCorner', 'imSize']"
         accordion
       >
         <!-- 8.1 窗体右边显示 -->
-        <NCollapseItem title="8.1 窗体右边显示" name="msgRight">
+        <NCollapseItem :title="$t('page.personalSetting.im.text2')" name="msgRight">
           <div class="section-content">
             <div v-for="(item, index) in imMsgSetting" :key="index" class="config-item">
               <NGrid :cols="3" :x-gap="16" :y-gap="12">
                 <NGi>
-                  <NFormItem label="显示类型">
+                  <NFormItem :label="$t('page.personalSetting.im.text3')">
                     <NSelect
                       v-model:value="item.xianshi"
                       :options="[
@@ -1160,18 +1161,26 @@ onMounted(() => {
                   </NFormItem>
                 </NGi>
                 <NGi :span="2">
-                  <NFormItem label="权限配置">
+                  <NFormItem :label="$t('page.personalSetting.im.text4')">
                     <NSpace>
-                      <NButton size="small" @click="openUserSelector('imMsgSetting', index)">选择用户</NButton>
-                      <NButton size="small" @click="openDeptSelector('imMsgSetting', index)">选择部门</NButton>
-                      <NButton size="small" @click="openRoleSelector('imMsgSetting', index)">选择角色</NButton>
+                      <NButton size="small" @click="openUserSelector('imMsgSetting', index)">
+                        {{ $t('page.personalSetting.quicklyApp.selectUser') }}
+                      </NButton>
+                      <NButton size="small" @click="openDeptSelector('imMsgSetting', index)">
+                        {{ $t('page.personalSetting.quicklyApp.selectDept') }}
+                      </NButton>
+                      <NButton size="small" @click="openRoleSelector('imMsgSetting', index)">
+                        {{ $t('page.personalSetting.quicklyApp.selectRole') }}
+                      </NButton>
                     </NSpace>
                   </NFormItem>
                 </NGi>
               </NGrid>
               <NDivider style="margin: 12px 0" />
               <NSpace>
-                <NButton type="primary" size="small" :loading="saving" @click="onSaveImMsgSetting(index)">保存</NButton>
+                <NButton type="primary" size="small" :loading="saving" @click="onSaveImMsgSetting(index)">
+                  {{ $t('page.personalSetting.im.text5') }}
+                </NButton>
                 <NButton type="default" size="small" @click="addConfig('imMsgSetting')">
                   <template #icon>
                     <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>

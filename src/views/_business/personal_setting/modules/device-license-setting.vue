@@ -11,6 +11,7 @@ import { onMounted, reactive, ref } from 'vue';
 import { NAvatar, NButton, NCard, NIcon, NSelect, NSpin } from 'naive-ui';
 import { AddOutline } from '@vicons/ionicons5';
 import { request } from '@/service/request';
+import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 
@@ -327,9 +328,9 @@ onMounted(async () => {
 <template>
   <NSpin :show="loading">
     <!-- PC端使用限制 -->
-    <NCard title="PC端使用限制" :bordered="false" size="small" class="mb-16px">
+    <NCard :title="$t('page.personalSetting.device.text1')" :bordered="false" size="small" class="mb-16px">
       <template #header-extra>
-        <NButton type="primary" @click="onSubmit('pc')">保存</NButton>
+        <NButton type="primary" @click="onSubmit('pc')">{{ $t('page.personalSetting.device.text2') }}</NButton>
       </template>
       <div class="license-box">
         <div class="license-section">

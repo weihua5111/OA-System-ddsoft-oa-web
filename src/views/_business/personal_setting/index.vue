@@ -2,7 +2,10 @@
 import { computed, h, ref, shallowRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NLayout, NLayoutContent, NLayoutSider, NMenu, NScrollbar } from 'naive-ui';
+import { useAppStore } from '@/store/modules/app';
 import SvgIcon from '@/components/custom/svg-icon.vue';
+import { $t } from '@/locales';
+import { localizeDeep } from '@/views/wecom/utils/localize';
 import Process from './modules/process-setting.vue';
 import Style from './modules/style-setting.vue';
 import System from './modules/system-setting.vue';
@@ -30,6 +33,8 @@ defineOptions({ name: 'PersonalSettingIndex' });
 
 const route = useRoute();
 const router = useRouter();
+const appStore = useAppStore();
+const lang = computed<'zh' | 'en'>(() => (appStore.locale === 'en-US' ? 'en' : 'zh'));
 
 const activeKey = ref(route.query.tab?.toString() || 'system');
 
@@ -67,113 +72,115 @@ interface MenuOption {
   children?: MenuOption[];
 }
 
-const menuOptions: MenuOption[] = [
+const _menuOptions: MenuOption[] = [
   {
-    label: '系统设置',
+    label: { zh: '系统设置', en: 'System Settings' },
     key: 'system',
     icon: () => h(SvgIcon, { icon: 'ant-design:appstore-outlined', class: 'size-16px' })
   },
   {
-    label: '流程相关',
+    label: { zh: '流程相关', en: 'Workflow' },
     key: 'process',
     icon: () => h(SvgIcon, { icon: 'ant-design:apartment-outlined', class: 'size-16px' })
   },
   {
-    label: '个人流程设置',
+    label: { zh: '个人流程设置', en: 'Personal Workflow' },
     key: 'flowSetting',
     icon: () => h(SvgIcon, { icon: 'ant-design:setting-outlined', class: 'size-16px' })
   },
   {
-    label: '样式相关',
+    label: { zh: '样式相关', en: 'Style' },
     key: 'style',
     icon: () => h(SvgIcon, { icon: 'ant-design:bg-colors-outlined', class: 'size-16px' })
   },
   {
-    label: '业务配置',
+    label: { zh: '业务配置', en: 'Business Config' },
     key: 'business',
     icon: () => h(SvgIcon, { icon: 'ant-design:shop-outlined', class: 'size-16px' })
   },
   {
-    label: '应用分类设置',
+    label: { zh: '应用分类设置', en: 'App Category' },
     key: 'appClassify',
     icon: () => h(SvgIcon, { icon: 'ant-design:folder-outlined', class: 'size-16px' })
   },
   {
-    label: '主要应用设置',
+    label: { zh: '主要应用设置', en: 'Major App' },
     key: 'majorApp',
     icon: () => h(SvgIcon, { icon: 'ant-design:star-outlined', class: 'size-16px' })
   },
   {
-    label: '快捷应用设置',
+    label: { zh: '快捷应用设置', en: 'Quick App' },
     key: 'quicklyApp',
     icon: () => h(SvgIcon, { icon: 'ant-design:thunderbolt-outlined', class: 'size-16px' })
   },
   {
-    label: '菜单选项卡设置',
+    label: { zh: '菜单选项卡设置', en: 'Menu Tab' },
     key: 'menuTab',
     icon: () => h(SvgIcon, { icon: 'ant-design:menu-outlined', class: 'size-16px' })
   },
   {
-    label: '业务新建入口设置',
+    label: { zh: '业务新建入口设置', en: 'New Business Entry' },
     key: 'addBusiness',
     icon: () => h(SvgIcon, { icon: 'ant-design:plus-square-outlined', class: 'size-16px' })
   },
   {
-    label: '设备使用许可',
+    label: { zh: '设备使用许可', en: 'Device License' },
     key: 'deviceLicense',
     icon: () => h(SvgIcon, { icon: 'ant-design:safety-certificate-outlined', class: 'size-16px' })
   },
   {
-    label: '通讯录权限',
+    label: { zh: '通讯录权限', en: 'Address Book Permission' },
     key: 'addressConfig',
     icon: () => h(SvgIcon, { icon: 'ant-design:contacts-outlined', class: 'size-16px' })
   },
   {
-    label: '应用管理',
+    label: { zh: '应用管理', en: 'App Management' },
     key: 'appBusiness',
     icon: () => h(SvgIcon, { icon: 'ant-design:appstore-add-outlined', class: 'size-16px' })
   },
   {
-    label: 'IM配置',
+    label: { zh: 'IM配置', en: 'IM Config' },
     key: 'imSettings',
     icon: () => h(SvgIcon, { icon: 'ant-design:message-outlined', class: 'size-16px' })
   },
   {
-    label: '业务配置服务',
+    label: { zh: '业务配置服务', en: 'Business Config Service' },
     key: 'serviceConfig',
     icon: () => h(SvgIcon, { icon: 'ant-design:tool-outlined', class: 'size-16px' })
   },
   {
-    label: 'FaApp设置',
+    label: { zh: 'FaApp设置', en: 'FaApp Settings' },
     key: 'faApp',
     icon: () => h(SvgIcon, { icon: 'ant-design:thunderbolt-outlined', class: 'size-16px' })
   },
   {
-    label: '部门配置',
+    label: { zh: '部门配置', en: 'Department Config' },
     key: 'departmentSetting',
     icon: () => h(SvgIcon, { icon: 'ant-design:team-outlined', class: 'size-16px' })
   },
   {
-    label: '小助手配置',
+    label: { zh: '小助手配置', en: 'Assistant Config' },
     key: 'helperConfig',
     icon: () => h(SvgIcon, { icon: 'ant-design:robot-outlined', class: 'size-16px' })
   },
   {
-    label: '开场白设置',
+    label: { zh: '开场白设置', en: 'Prologue' },
     key: 'prologue',
     icon: () => h(SvgIcon, { icon: 'ant-design:comment-outlined', class: 'size-16px' })
   },
   {
-    label: '聊天回复设置',
+    label: { zh: '聊天回复设置', en: 'Chat Reply' },
     key: 'chatReply',
     icon: () => h(SvgIcon, { icon: 'ant-design:message-outlined', class: 'size-16px' })
   },
   {
-    label: '聊天记录设置',
+    label: { zh: '聊天记录设置', en: 'Chat History' },
     key: 'chatLog',
     icon: () => h(SvgIcon, { icon: 'ant-design:history-outlined', class: 'size-16px' })
   }
 ];
+
+const menuOptions = computed<MenuOption[]>(() => localizeDeep(_menuOptions, lang.value));
 
 function handleMenuUpdate(key: string) {
   activeKey.value = key;
@@ -198,7 +205,7 @@ function handleMenuUpdate(key: string) {
             fill="currentColor"
           />
         </svg>
-        <span class="ml-8px text-16px font-medium">个人设置</span>
+        <span class="ml-8px text-16px font-medium">{{ $t('page.personalSetting.title') }}</span>
       </div>
       <NMenu v-model:value="activeKey" :options="menuOptions" :indent="20" @update:value="handleMenuUpdate" />
     </NLayoutSider>

@@ -3,17 +3,22 @@
  * 通讯录权限设置
  * 真实调用 /system/addressSetting 接口；删除原 Promise.resolve 占位。
  */
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import {
   type AddressSettingItem,
   fetchGetAddressSetting,
   fetchSaveAddressSetting
 } from '@/service/api/system/personal-setting';
+import { useAppStore } from '@/store/modules/app';
+import { $t } from '@/locales';
+import { localizeDeep } from '@/views/wecom/utils/localize';
 
 defineOptions({ name: 'AddressConfigSetting' });
 
 const message = useMessage();
+const appStore = useAppStore();
+const lang = computed<'zh' | 'en'>(() => (appStore.locale === 'en-US' ? 'en' : 'zh'));
 const userSelectorRef = ref();
 
 const submitLoading = ref(false);
@@ -29,12 +34,14 @@ const organizationUserName = ref('');
 const organizationUserId = ref('');
 const organization = ref<any[]>([]);
 
-const dataLevelOptions = [
-  { label: '仅二级公司', value: 1 },
-  { label: '仅三级公司', value: 2 },
-  { label: '全部', value: 3 },
-  { label: '仅本部门', value: 4 }
+const _dataLevelOptions = [
+  { label: { zh: '仅二级公司', en: 'Only Level-2 Company' }, value: 1 },
+  { label: { zh: '仅三级公司', en: 'Only Level-3 Company' }, value: 2 },
+  { label: { zh: '全部', en: 'All' }, value: 3 },
+  { label: { zh: '仅本部门', en: 'Only This Department' }, value: 4 }
 ];
+
+const dataLevelOptions = computed(() => localizeDeep(_dataLevelOptions, lang.value));
 
 // 内存中暂存全部 4 个 key，前端一次性提交
 const configMap = ref<Record<string, AddressSettingItem>>({});
@@ -89,10 +96,10 @@ async function submitAll(updatedKey: string, payload: Partial<AddressSettingItem
   ].map(item => ({ ...configMap.value[item.configKey], ...item, ...(item.configKey === updatedKey ? payload : {}) }));
   const res = await fetchSaveAddressSetting(next);
   if (res?.code === 0 || res?.code === 200) {
-    message.success('保存成功');
+    message.success($t('common.saveSuccess'));
     await getAddressSetting();
   } else {
-    message.warning(res?.message || '保存失败');
+    message.warning(res?.message || $t('common.saveFailed'));
   }
 }
 
@@ -110,7 +117,7 @@ async function onSubmit(type: 'dataLevel' | 'deptUser' | 'companyUser' | 'organi
     }
   } catch (error) {
     console.error('保存通讯录配置失败', error);
-    message.error('保存失败');
+    message.error($t('common.saveFailed'));
   } finally {
     submitLoading.value = false;
   }
@@ -153,46 +160,54 @@ onMounted(getAddressSetting);
   <div>
     <NForm inline :show-feedback="false">
       <div style="margin-left: 28px">
-        <NFormItem label="默认权限">
+        <NFormItem :label="$t('page.personalSetting.addressConfig.defaultPermission')">
           <NSelect v-model:value="dataLevel" :options="dataLevelOptions" style="width: 180px; margin-right: 10px" />
-          <NButton type="primary" :loading="submitLoading" @click="onSubmit('dataLevel')">保存</NButton>
+          <NButton type="primary" :loading="submitLoading" @click="onSubmit('dataLevel')">
+            {{ $t('common.save') }}
+          </NButton>
         </NFormItem>
       </div>
 
       <div>
-        <NFormItem label="仅查看本部门">
+        <NFormItem :label="$t('page.personalSetting.addressConfig.viewDeptOnly')">
           <NInput
-            placeholder="选择人员"
+            :placeholder="$t('page.personalSetting.addressConfig.selectPerson')"
             readonly
             :value="deptUserName"
             style="width: 400px; margin-right: 10px"
             @click="setUser('deptUser')"
           />
-          <NButton type="primary" :loading="submitLoading" @click="onSubmit('deptUser')">保存</NButton>
+          <NButton type="primary" :loading="submitLoading" @click="onSubmit('deptUser')">
+            {{ $t('common.save') }}
+          </NButton>
         </NFormItem>
       </div>
       <div>
-        <NFormItem label="仅查看本公司">
+        <NFormItem :label="$t('page.personalSetting.addressConfig.viewCompanyOnly')">
           <NInput
-            placeholder="选择人员"
+            :placeholder="$t('page.personalSetting.addressConfig.selectPerson')"
             readonly
             :value="companyUserName"
             style="width: 400px; margin-right: 10px"
             @click="setUser('companyUser')"
           />
-          <NButton type="primary" :loading="submitLoading" @click="onSubmit('companyUser')">保存</NButton>
+          <NButton type="primary" :loading="submitLoading" @click="onSubmit('companyUser')">
+            {{ $t('common.save') }}
+          </NButton>
         </NFormItem>
       </div>
       <div>
-        <NFormItem label="查看所有组织">
+        <NFormItem :label="$t('page.personalSetting.addressConfig.viewAllOrg')">
           <NInput
-            placeholder="选择人员"
+            :placeholder="$t('page.personalSetting.addressConfig.selectPerson')"
             readonly
             :value="organizationUserName"
             style="width: 400px; margin-right: 10px"
             @click="setUser('organizationUser')"
           />
-          <NButton type="primary" :loading="submitLoading" @click="onSubmit('organizationUser')">保存</NButton>
+          <NButton type="primary" :loading="submitLoading" @click="onSubmit('organizationUser')">
+            {{ $t('common.save') }}
+          </NButton>
         </NFormItem>
       </div>
     </NForm>

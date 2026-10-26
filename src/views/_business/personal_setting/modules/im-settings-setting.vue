@@ -36,6 +36,7 @@ import {
   fetchSaveRecallSet,
   fetchSaveReply
 } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import RoleSelectorModal from '@/components/RoleSelectorModal.vue';
@@ -132,22 +133,22 @@ const imTopLeftList = ref<ImTopLeftItem[]>([
 
 // 链接类型选项
 const urlTypeOptions = [
-  { label: '菜单', value: 1 },
-  { label: '应用', value: 2 },
+  { label: $t('page.personalSetting.im.text1'), value: 1 },
+  { label: $t('page.personalSetting.basics.application'), value: 2 },
   { label: 'URL', value: 3 }
 ];
 
 // 位置选项
 const positionOptions = [
-  { label: '左', value: '1' },
-  { label: '右', value: '2' }
+  { label: $t('page.personalSetting.im.text2'), value: '1' },
+  { label: $t('page.personalSetting.im.text3'), value: '2' }
 ];
 
 // 布局选项
 const arrangementOptions = [
-  { label: '上下结构', value: '1' },
-  { label: '左右结构', value: '2' },
-  { label: '弹框', value: '3' }
+  { label: $t('page.personalSetting.im.text4'), value: '1' },
+  { label: $t('page.personalSetting.im.text5'), value: '2' },
+  { label: $t('page.personalSetting.im.text6'), value: '3' }
 ];
 
 // 简单列表（徽标接口）
@@ -213,16 +214,16 @@ const forbiddenSet = ref([
 
 // 人员类型选项
 const userTypeOptions = [
-  { label: '全员', value: 1 },
-  { label: '指定人', value: 2 },
-  { label: '指定角色', value: 3 },
-  { label: '指定部门', value: 4 }
+  { label: $t('page.personalSetting.im.text7'), value: 1 },
+  { label: $t('page.personalSetting.im.text8'), value: 2 },
+  { label: $t('page.personalSetting.im.text9'), value: 3 },
+  { label: $t('page.personalSetting.im.text10'), value: 4 }
 ];
 
 // 显示类型选项
 const showTypeOptions = [
-  { label: '个人信息', value: 'userInfo' },
-  { label: '应用信息', value: 'app' }
+  { label: $t('page.personalSetting.im.text11'), value: 'userInfo' },
+  { label: $t('page.personalSetting.im.text12'), value: 'app' }
 ];
 
 // 获取配置
@@ -466,23 +467,23 @@ const prologueFormData = reactive<PrologueItem>({
 });
 
 const judgeTypeOptions = [
-  { label: '所选人', value: 0 },
-  { label: '用户/角色/部门', value: 1 },
-  { label: '岗位', value: 2 }
+  { label: $t('page.personalSetting.im.text13'), value: 0 },
+  { label: $t('page.personalSetting.im.text14'), value: 1 },
+  { label: $t('page.personalSetting.im.text15'), value: 2 }
 ];
 
 const conditionTypeOptions = [
-  { label: '新建账号不超过N个', value: 0 },
-  { label: '第N次对话', value: 1 },
-  { label: '每次', value: 2 }
+  { label: $t('page.personalSetting.im.text16'), value: 0 },
+  { label: $t('page.personalSetting.im.text17'), value: 1 },
+  { label: $t('page.personalSetting.im.text18'), value: 2 }
 ];
 
 const prologueColumns: DataTableColumns<PrologueItem> = [
-  { title: '判断类型', key: 'judgeTypeName', align: 'center' },
-  { title: '生效助手', key: 'helperNames', align: 'center', ellipsis: true },
-  { title: '触发条件', key: 'conditionText', align: 'center' },
+  { title: $t('page.personalSetting.im.text19'), key: 'judgeTypeName', align: 'center' },
+  { title: $t('page.personalSetting.im.text20'), key: 'helperNames', align: 'center', ellipsis: true },
+  { title: $t('page.personalSetting.im.text21'), key: 'conditionText', align: 'center' },
   {
-    title: '操作',
+    title: $t('page.personalSetting.flowSetting.actions'),
     key: 'actions',
     align: 'center',
     width: 200,
@@ -518,17 +519,17 @@ const replyFormData = reactive<ChatReplyItem>({
 });
 
 const chatReplyColumns: DataTableColumns<ChatReplyItem> = [
-  { title: '生效助手', key: 'helperNames', align: 'center' },
+  { title: $t('page.personalSetting.im.text22'), key: 'helperNames', align: 'center' },
   {
-    title: '匹配类型',
+    title: $t('page.personalSetting.im.text23'),
     key: 'patternName',
     align: 'center',
     render: row => (row.pattern === 0 ? '完全匹配' : '部分匹配')
   },
-  { title: '关键词', key: 'patternType', align: 'center' },
-  { title: '优先级', key: 'priorityLevel', align: 'center' },
+  { title: $t('page.personalSetting.im.text24'), key: 'patternType', align: 'center' },
+  { title: $t('page.personalSetting.im.text25'), key: 'priorityLevel', align: 'center' },
   {
-    title: '操作',
+    title: $t('page.personalSetting.flowSetting.actions'),
     key: 'actions',
     align: 'center',
     width: 200,
@@ -565,16 +566,16 @@ const promptFormData = reactive<PromptItem>({
 
 const promptColumns: DataTableColumns<PromptItem> = [
   {
-    title: '匹配类型',
+    title: $t('page.personalSetting.im.text26'),
     key: 'patternName',
     align: 'center',
     render: row => (row.pattern === 0 ? '完全匹配' : '部分匹配')
   },
-  { title: '关键词', key: 'patternType', align: 'center' },
-  { title: '优先级', key: 'priorityLevel', align: 'center' },
-  { title: '生效助手', key: 'selectedName', align: 'center' },
+  { title: $t('page.personalSetting.im.text27'), key: 'patternType', align: 'center' },
+  { title: $t('page.personalSetting.im.text28'), key: 'priorityLevel', align: 'center' },
+  { title: $t('page.personalSetting.im.text29'), key: 'selectedName', align: 'center' },
   {
-    title: '操作',
+    title: $t('page.personalSetting.flowSetting.actions'),
     key: 'actions',
     align: 'center',
     width: 200,
@@ -742,14 +743,14 @@ onMounted(async () => {
   <NSpin :show="loading">
     <NTabs type="line" animated>
       <!-- IM基础配置 -->
-      <NTabPane tab="IM基础配置" name="basic">
-        <NCard title="IM配置" :bordered="false">
+      <NTabPane :tab="$t('page.personalSetting.im.text1')" name="basic">
+        <NCard :title="$t('page.personalSetting.im.text2')" :bordered="false">
           <NCollapse default-expanded-names="['msg', 'recall', 'monitor', 'jin']">
             <!-- 窗体右边显示 -->
-            <NCollapseItem title="窗体右边显示" name="msg">
+            <NCollapseItem :title="$t('page.personalSetting.im.text3')" name="msg">
               <div v-for="(item, index) in imConfig.imMsgSetting" :key="index" class="config-row">
                 <NSelect v-model:value="item.xianshi" :options="showTypeOptions" style="width: 180px" />
-                <NButton type="link">权限设置</NButton>
+                <NButton type="link">{{ $t('page.personalSetting.im.text39') }}</NButton>
                 <NButton text @click="addConfig('imMsgSetting')">
                   <NIcon aria-hidden="true"><i class="ant-design:plus-outlined" /></NIcon>
                 </NButton>
@@ -761,23 +762,25 @@ onMounted(async () => {
                 >
                   <NIcon aria-hidden="true"><i class="ant-design:minus-outlined" /></NIcon>
                 </NButton>
-                <NButton type="primary" size="small" @click="onSave('imMsgSetting', index)">保存</NButton>
+                <NButton type="primary" size="small" @click="onSave('imMsgSetting', index)">
+                  {{ $t('page.personalSetting.im.text40') }}
+                </NButton>
               </div>
             </NCollapseItem>
 
             <!-- 消息存储时长 -->
-            <NCollapseItem title="消息存储时长" name="save">
+            <NCollapseItem :title="$t('page.personalSetting.im.text4')" name="save">
               <div v-for="(item, index) in msgSaveTime" :key="index" class="config-row">
                 <NSelect
                   v-model:value="item.msgSaveType"
                   :options="userTypeOptions"
-                  placeholder="人员类型"
+                  :placeholder="$t('page.personalSetting.im.text5')"
                   style="width: 140px"
                 />
                 <NInput
                   v-if="item.msgSaveType === 2"
                   v-model:value="item.msgSaveTypeName"
-                  placeholder="请选择指定人"
+                  :placeholder="$t('page.personalSetting.im.text6')"
                   readonly
                   style="width: 300px"
                   @click="openUserSelector('msgSaveTime', index)"
@@ -785,18 +788,22 @@ onMounted(async () => {
                 <NInput
                   v-if="item.msgSaveType === 3"
                   v-model:value="item.msgSaveTypeName"
-                  placeholder="请选择指定角色"
+                  :placeholder="$t('page.personalSetting.im.text7')"
                   readonly
                   style="width: 300px"
                 />
                 <NInput
                   v-if="item.msgSaveType === 4"
                   v-model:value="item.msgSaveTypeName"
-                  placeholder="请选择指定部门"
+                  :placeholder="$t('page.personalSetting.im.text8')"
                   readonly
                   style="width: 300px"
                 />
-                <NInput v-model:value="item.msgSaveLongTime" placeholder="输入0永久" style="width: 100px" />
+                <NInput
+                  v-model:value="item.msgSaveLongTime"
+                  :placeholder="$t('page.personalSetting.im.text9')"
+                  style="width: 100px"
+                />
                 <NSelect
                   v-model:value="item.msgSaveUnit"
                   :options="[
@@ -811,12 +818,14 @@ onMounted(async () => {
                 <NButton v-if="msgSaveTime.length > 1" text type="error" @click="delConfig('msgSaveTime', index)">
                   <NIcon aria-hidden="true"><i class="ant-design-minus-outlined" /></NIcon>
                 </NButton>
-                <NButton type="primary" size="small" @click="onSave('msgSaveTime', index)">保存</NButton>
+                <NButton type="primary" size="small" @click="onSave('msgSaveTime', index)">
+                  {{ $t('page.personalSetting.im.text41') }}
+                </NButton>
               </div>
             </NCollapseItem>
 
             <!-- 可撤回设置 -->
-            <NCollapseItem title="可撤回设置" name="recall">
+            <NCollapseItem :title="$t('page.personalSetting.im.text10')" name="recall">
               <div v-for="(item, index) in recallSet" :key="index" class="config-row">
                 <NSelect
                   v-model:value="item.msgRecallType"
@@ -825,13 +834,13 @@ onMounted(async () => {
                     { label: '指定角色', value: 3 },
                     { label: '指定部门', value: 4 }
                   ]"
-                  placeholder="人员类型"
+                  :placeholder="$t('page.personalSetting.im.text11')"
                   style="width: 140px"
                 />
                 <NInput
                   v-if="item.msgRecallType === 2"
                   v-model:value="item.msgRecallTypeName"
-                  placeholder="请选择指定人"
+                  :placeholder="$t('page.personalSetting.im.text12')"
                   readonly
                   style="width: 200px"
                   @click="openUserSelector('recallSet', index)"
@@ -839,37 +848,39 @@ onMounted(async () => {
                 <NInput
                   v-if="item.msgRecallType === 3"
                   v-model:value="item.msgRecallTypeName"
-                  placeholder="请选择指定角色"
+                  :placeholder="$t('page.personalSetting.im.text13')"
                   readonly
                   style="width: 200px"
                 />
                 <NInput
                   v-if="item.msgRecallType === 4"
                   v-model:value="item.msgRecallTypeName"
-                  placeholder="请选择指定部门"
+                  :placeholder="$t('page.personalSetting.im.text14')"
                   readonly
                   style="width: 200px"
                 />
                 <NInputNumber
                   v-model:value="item.msgRecallLongTime"
-                  placeholder="可撤回时间(分钟)"
+                  :placeholder="$t('page.personalSetting.im.text15')"
                   style="width: 120px"
                   :min="1"
                 />
                 <NSwitch v-model:value="item.msgRecallIfTrace" checked-value="1" unchecked-value="0" />
-                <span style="margin-left: 8px">显示撤回痕迹</span>
+                <span style="margin-left: 8px">{{ $t('page.personalSetting.im.text42') }}</span>
                 <NButton text @click="addConfig('recallSet')">
                   <NIcon aria-hidden="true"><i class="ant-design-plus-outlined" /></NIcon>
                 </NButton>
                 <NButton v-if="recallSet.length > 1" text type="error" @click="delConfig('recallSet', index)">
                   <NIcon aria-hidden="true"><i class="ant-design-minus-outlined" /></NIcon>
                 </NButton>
-                <NButton type="primary" size="small" @click="onSave('recallSet', index)">保存</NButton>
+                <NButton type="primary" size="small" @click="onSave('recallSet', index)">
+                  {{ $t('page.personalSetting.im.text43') }}
+                </NButton>
               </div>
             </NCollapseItem>
 
             <!-- 聊天监控用户 -->
-            <NCollapseItem title="聊天监控用户" name="monitor">
+            <NCollapseItem :title="$t('page.personalSetting.im.text16')" name="monitor">
               <div v-for="(item, index) in monitoringSet" :key="index" class="config-row">
                 <NSelect
                   v-model:value="item.msgMonitoringType"
@@ -878,13 +889,13 @@ onMounted(async () => {
                     { label: '指定角色', value: 3 },
                     { label: '指定部门', value: 4 }
                   ]"
-                  placeholder="人员类型"
+                  :placeholder="$t('page.personalSetting.im.text17')"
                   style="width: 140px"
                 />
                 <NInput
                   v-if="item.msgMonitoringType === 2"
                   v-model:value="item.msgMonitoringTypeName"
-                  placeholder="请选择指定人"
+                  :placeholder="$t('page.personalSetting.im.text18')"
                   readonly
                   style="width: 200px"
                   @click="openUserSelector('monitoringSet', index)"
@@ -892,18 +903,18 @@ onMounted(async () => {
                 <NInput
                   v-if="item.msgMonitoringType === 3"
                   v-model:value="item.msgMonitoringTypeName"
-                  placeholder="请选择指定角色"
+                  :placeholder="$t('page.personalSetting.im.text19')"
                   readonly
                   style="width: 200px"
                 />
                 <NInput
                   v-if="item.msgMonitoringType === 4"
                   v-model:value="item.msgMonitoringTypeName"
-                  placeholder="请选择指定部门"
+                  :placeholder="$t('page.personalSetting.im.text20')"
                   readonly
                   style="width: 200px"
                 />
-                <span style="margin: 0 8px">被监控人员:</span>
+                <span style="margin: 0 8px">{{ $t('page.personalSetting.im.text44') }}</span>
                 <NSelect
                   v-model:value="item.msgQuiltMonitoringType"
                   :options="[
@@ -911,13 +922,13 @@ onMounted(async () => {
                     { label: '指定角色', value: 3 },
                     { label: '指定部门', value: 4 }
                   ]"
-                  placeholder="被监控人员类型"
+                  :placeholder="$t('page.personalSetting.im.text21')"
                   style="width: 140px"
                 />
                 <NInput
                   v-if="item.msgQuiltMonitoringType === 2"
                   v-model:value="item.msgQuiltMonitoringTypeName"
-                  placeholder="请选择指定人"
+                  :placeholder="$t('page.personalSetting.im.text22')"
                   readonly
                   style="width: 200px"
                   @click="openUserSelector('monitoringQuiltSet', index)"
@@ -925,24 +936,24 @@ onMounted(async () => {
                 <NInput
                   v-if="item.msgQuiltMonitoringType === 3"
                   v-model:value="item.msgQuiltMonitoringTypeName"
-                  placeholder="请选择指定角色"
+                  :placeholder="$t('page.personalSetting.im.text23')"
                   readonly
                   style="width: 200px"
                 />
                 <NInput
                   v-if="item.msgQuiltMonitoringType === 4"
                   v-model:value="item.msgQuiltMonitoringTypeName"
-                  placeholder="请选择指定部门"
+                  :placeholder="$t('page.personalSetting.im.text24')"
                   readonly
                   style="width: 200px"
                 />
                 <NSwitch v-model:value="item.msgMonitoringIsDalete" checked-value="1" unchecked-value="0" />
-                <span style="margin-left: 8px">可删除</span>
+                <span style="margin-left: 8px">{{ $t('page.personalSetting.im.text45') }}</span>
               </div>
             </NCollapseItem>
 
             <!-- 全局禁言 -->
-            <NCollapseItem title="全局禁言" name="jin">
+            <NCollapseItem :title="$t('page.personalSetting.im.text25')" name="jin">
               <div v-for="(item, index) in msgjinYanSet" :key="index" class="config-row">
                 <NSelect
                   v-model:value="item.msgJinyanType"
@@ -951,13 +962,13 @@ onMounted(async () => {
                     { label: '指定角色', value: 3 },
                     { label: '指定部门', value: 4 }
                   ]"
-                  placeholder="人员类型"
+                  :placeholder="$t('page.personalSetting.im.text26')"
                   style="width: 140px"
                 />
                 <NInput
                   v-if="item.msgJinyanType === 2"
                   v-model:value="item.msgJinyanTypeName"
-                  placeholder="请选择指定人"
+                  :placeholder="$t('page.personalSetting.im.text27')"
                   readonly
                   style="width: 300px"
                   @click="openUserSelector('msgjinYanSet', index)"
@@ -965,14 +976,14 @@ onMounted(async () => {
                 <NInput
                   v-if="item.msgJinyanType === 3"
                   v-model:value="item.msgJinyanTypeName"
-                  placeholder="请选择指定角色"
+                  :placeholder="$t('page.personalSetting.im.text28')"
                   readonly
                   style="width: 300px"
                 />
                 <NInput
                   v-if="item.msgJinyanType === 4"
                   v-model:value="item.msgJinyanTypeName"
-                  placeholder="请选择指定部门"
+                  :placeholder="$t('page.personalSetting.im.text29')"
                   readonly
                   style="width: 300px"
                 />
@@ -986,7 +997,7 @@ onMounted(async () => {
             </NCollapseItem>
 
             <!-- 禁用IM -->
-            <NCollapseItem title="禁用IM" name="forbid">
+            <NCollapseItem :title="$t('page.personalSetting.im.text30')" name="forbid">
               <div v-for="(item, index) in forbiddenSet" :key="index" class="config-row">
                 <NSelect
                   v-model:value="item.msgForbiddenType"
@@ -995,13 +1006,13 @@ onMounted(async () => {
                     { label: '指定角色', value: 3 },
                     { label: '指定部门', value: 4 }
                   ]"
-                  placeholder="人员类型"
+                  :placeholder="$t('page.personalSetting.im.text31')"
                   style="width: 140px"
                 />
                 <NInput
                   v-if="item.msgForbiddenType === 2"
                   v-model:value="item.msgForbiddenTypeName"
-                  placeholder="请选择指定人"
+                  :placeholder="$t('page.personalSetting.im.text32')"
                   readonly
                   style="width: 300px"
                   @click="openUserSelector('forbiddenSet', index)"
@@ -1009,14 +1020,14 @@ onMounted(async () => {
                 <NInput
                   v-if="item.msgForbiddenType === 3"
                   v-model:value="item.msgForbiddenTypeName"
-                  placeholder="请选择指定角色"
+                  :placeholder="$t('page.personalSetting.im.text33')"
                   readonly
                   style="width: 300px"
                 />
                 <NInput
                   v-if="item.msgForbiddenType === 4"
                   v-model:value="item.msgForbiddenTypeName"
-                  placeholder="请选择指定部门"
+                  :placeholder="$t('page.personalSetting.im.text34')"
                   readonly
                   style="width: 300px"
                 />
@@ -1030,11 +1041,21 @@ onMounted(async () => {
             </NCollapseItem>
 
             <!-- IM默认尺寸 -->
-            <NCollapseItem title="IM默认尺寸" name="size">
+            <NCollapseItem :title="$t('page.personalSetting.im.text35')" name="size">
               <NSpace>
-                <NInput v-model:value="imConfig.imSize.height" placeholder="高" style="width: 120px" />
-                <NInput v-model:value="imConfig.imSize.width" placeholder="宽" style="width: 120px" />
-                <NButton type="primary" size="small" @click="onSave('imSize', 0)">保存</NButton>
+                <NInput
+                  v-model:value="imConfig.imSize.height"
+                  :placeholder="$t('page.personalSetting.im.text36')"
+                  style="width: 120px"
+                />
+                <NInput
+                  v-model:value="imConfig.imSize.width"
+                  :placeholder="$t('page.personalSetting.im.text37')"
+                  style="width: 120px"
+                />
+                <NButton type="primary" size="small" @click="onSave('imSize', 0)">
+                  {{ $t('page.personalSetting.im.text46') }}
+                </NButton>
               </NSpace>
             </NCollapseItem>
           </NCollapse>
@@ -1042,14 +1063,14 @@ onMounted(async () => {
       </NTabPane>
 
       <!-- 开场白 -->
-      <NTabPane tab="开场白" name="prologue">
+      <NTabPane :tab="$t('page.personalSetting.im.text38')" name="prologue">
         <NCard :bordered="false" size="small">
           <template #header>
             <NSpace align="center" justify="space-between" style="width: 100%">
-              <span class="text-16px font-500">开场白</span>
+              <span class="text-16px font-500">{{ $t('page.personalSetting.im.text47') }}</span>
               <NButton size="small" type="primary" @click="openAddPrologue">
                 <span class="i-ant-design-plus-outlined" />
-                新增
+                {{ $t('page.personalSetting.im.text48') }}
               </NButton>
             </NSpace>
           </template>

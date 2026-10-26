@@ -24,6 +24,7 @@ import {
   NUpload
 } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+import { $t } from '@/locales';
 
 // 【对齐旧tr LoginPreview.vue: withDefaults】
 const props = withDefaults(defineProps<Props>(), {
@@ -284,7 +285,7 @@ function handlePreview() {
           accept=".jpg, .png"
           @change="(info: any) => handlePictureChange(info, 'backGroundPicture')"
         >
-          <NButton size="small">更换背景图（尺寸大小：1920*1080）</NButton>
+          <NButton size="small">{{ $t('page.personalSetting.login.text1') }}</NButton>
         </NUpload>
       </NSpace>
     </template>

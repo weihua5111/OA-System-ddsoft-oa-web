@@ -18,6 +18,7 @@ import { fetchGetOssAccessUrl } from '@/service/api/system/personal-setting';
 // 20261019-安全整改：CKEditor 5（GPL-2.0+ 双授权 + 两个编辑器内 XSS CVE）→ RichTextEditor（tiptap 3.32.0，MIT）
 // 报告编号：SEC-16-04（P1 GPL 授权）/ SEC-12-06（P2 粘贴型 XSS）。
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { $t } from '@/locales';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import FileSelector from '@/views/_business/file-library/file-library/selector/FileSelector.vue';
 import dataSelector from '@/views/_business/workflow/workflow/freeflow/dataSelector.vue';
@@ -566,7 +567,7 @@ watch(
   <NModal
     :show="show"
     preset="card"
-    title="设置响应内容"
+    :title="$t('page.personalSetting.resContent.text1')"
     :style="{ width: '1024px' }"
     :mask-closable="false"
     @update:show="(val: boolean) => emit('update:show', val)"
@@ -575,8 +576,10 @@ watch(
     <NGrid :cols="1" :x-gap="12" :y-gap="12">
       <!-- 选择应用 -->
       <NGi>
-        <NFormItem label="选择应用" :show-feedback="false">
-          <NButton type="primary" @click="getUserApp">选择应用</NButton>
+        <NFormItem :label="$t('page.personalSetting.carousel.selectApplication')" :show-feedback="false">
+          <NButton type="primary" @click="getUserApp">
+            {{ $t('page.personalSetting.carousel.selectApplication') }}
+          </NButton>
           <div v-if="appList.length > 0" style="margin-top: 8px; margin-left: 16px">
             <div
               v-for="(item, index) in appList"
@@ -594,8 +597,8 @@ watch(
 
       <!-- 选择文章 -->
       <NGi>
-        <NFormItem label="选择文章" :show-feedback="false">
-          <NButton type="primary" @click="getArticle">选择文章</NButton>
+        <NFormItem :label="$t('page.personalSetting.resContent.text2')" :show-feedback="false">
+          <NButton type="primary" @click="getArticle">{{ $t('page.personalSetting.resContent.text7') }}</NButton>
           <div v-if="articleList.length > 0" style="margin-top: 8px; margin-left: 16px">
             <div
               v-for="(item, index) in articleList"
@@ -613,8 +616,8 @@ watch(
 
       <!-- 选择菜单 -->
       <NGi>
-        <NFormItem label="选择菜单" :show-feedback="false">
-          <NButton type="primary" @click="getMenu">选择菜单</NButton>
+        <NFormItem :label="$t('page.personalSetting.marketConfig.selectMenu')" :show-feedback="false">
+          <NButton type="primary" @click="getMenu">{{ $t('page.personalSetting.marketConfig.selectMenu') }}</NButton>
           <div v-if="menuList.length > 0" style="margin-top: 8px; margin-left: 16px">
             <div
               v-for="(item, index) in menuList"
@@ -632,8 +635,8 @@ watch(
 
       <!-- 选择文件 -->
       <NGi>
-        <NFormItem label="选择文件" :show-feedback="false">
-          <NButton type="primary" @click="fsOpen">选择文件</NButton>
+        <NFormItem :label="$t('page.personalSetting.resContent.text3')" :show-feedback="false">
+          <NButton type="primary" @click="fsOpen">{{ $t('page.personalSetting.resContent.text8') }}</NButton>
           <div v-if="fileList.length > 0" style="margin-top: 8px; margin-left: 16px">
             <div
               v-for="(item, index) in fileList"
@@ -651,8 +654,8 @@ watch(
 
       <!-- 相关数据 -->
       <NGi>
-        <NFormItem label="相关数据" :show-feedback="false">
-          <NButton type="primary" @click="getDataList">数据选择</NButton>
+        <NFormItem :label="$t('page.personalSetting.resContent.text4')" :show-feedback="false">
+          <NButton type="primary" @click="getDataList">{{ $t('page.personalSetting.resContent.text9') }}</NButton>
           <div v-if="relevantDataList.length > 0" style="margin-top: 8px; margin-left: 16px">
             <div v-for="(item, index) in relevantDataList" :key="index" style="margin-bottom: 8px">
               <NTag color="blue">{{ item.moduleName }}</NTag>
@@ -671,8 +674,8 @@ watch(
 
       <!-- 新建流程 -->
       <NGi>
-        <NFormItem label="新建流程" :show-feedback="false">
-          <NButton type="primary" @click="getFlow">选择流程</NButton>
+        <NFormItem :label="$t('page.personalSetting.resContent.text5')" :show-feedback="false">
+          <NButton type="primary" @click="getFlow">{{ $t('page.personalSetting.resContent.text10') }}</NButton>
           <div v-if="flowList.length > 0" style="margin-top: 8px; margin-left: 16px">
             <div
               v-for="(item, index) in flowList"
@@ -690,15 +693,20 @@ watch(
 
       <!-- 富文本内容 - 原 CKEditor 已由 RichTextEditor（tiptap 3.32.0/MIT）替代 -->
       <NGi>
-        <RichTextEditor v-if="show" v-model="wordContent" placeholder="响应内容" :height="300" />
+        <RichTextEditor
+          v-if="show"
+          v-model="wordContent"
+          :placeholder="$t('page.personalSetting.resContent.text6')"
+          :height="300"
+        />
       </NGi>
     </NGrid>
 
     <!-- 底部按钮 -->
     <template #footer>
       <NSpace justify="end">
-        <NButton @click="handleCancel">取消</NButton>
-        <NButton type="primary" @click="handleSubmit">确定</NButton>
+        <NButton @click="handleCancel">{{ $t('page.personalSetting.resContent.text11') }}</NButton>
+        <NButton type="primary" @click="handleSubmit">{{ $t('page.personalSetting.resContent.text12') }}</NButton>
       </NSpace>
     </template>
 

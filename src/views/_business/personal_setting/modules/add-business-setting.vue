@@ -91,10 +91,10 @@ function createEmptyItem() {
     informationColumn: [] as any[],
     applicationClassification: [] as any[],
     columnList: [
-      { title: '标题', show: true, dataIndex: 'name' },
-      { title: '部门', show: true, dataIndex: 'deptName' },
-      { title: '业务分类', show: true, dataIndex: 'catename' },
-      { title: '描述', show: true, dataIndex: 'description' }
+      { title: $t('page.personalSetting.addBusiness.title'), show: true, dataIndex: 'name' },
+      { title: $t('page.personalSetting.addBusiness.text18'), show: true, dataIndex: 'deptName' },
+      { title: $t('page.personalSetting.addBusiness.text19'), show: true, dataIndex: 'catename' },
+      { title: $t('page.personalSetting.addBusiness.text20'), show: true, dataIndex: 'description' }
     ],
     fileList: [] as any[],
     imgList: '',
@@ -104,15 +104,15 @@ function createEmptyItem() {
 }
 
 const styleOptions = [
-  { label: '样式1', value: '1' },
-  { label: '样式2', value: '2' }
+  { label: $t('page.personalSetting.addBusiness.text21'), value: '1' },
+  { label: $t('page.personalSetting.addBusiness.text22'), value: '2' }
 ];
 
 const columns: DataTableColumns<any> = [
-  { title: '序号', key: 'index', width: 60, render: (_, index) => index + 1 },
-  { title: '标题', key: 'title', width: 120, ellipsis: { tooltip: true } },
+  { title: $t('page.personalSetting.addBusiness.text23'), key: 'index', width: 60, render: (_, index) => index + 1 },
+  { title: $t('page.personalSetting.addBusiness.title'), key: 'title', width: 120, ellipsis: { tooltip: true } },
   {
-    title: '标题颜色',
+    title: $t('page.personalSetting.addBusiness.titleColor'),
     key: 'color',
     width: 100,
     render: row =>
@@ -132,7 +132,7 @@ const columns: DataTableColumns<any> = [
         : '-'
   },
   {
-    title: '图片',
+    title: $t('page.personalSetting.addBusiness.image'),
     key: 'imgList',
     width: 100,
     render: row => {
@@ -143,14 +143,14 @@ const columns: DataTableColumns<any> = [
     }
   },
   {
-    title: '样式',
+    title: $t('page.personalSetting.menu.styles'),
     key: 'style',
     width: 80,
     render: row => styleOptions.find(o => o.value === row.style)?.label || '-'
   },
-  { title: '排序', key: 'sort', width: 60 },
+  { title: $t('page.personalSetting.addBusiness.sort'), key: 'sort', width: 60 },
   {
-    title: '操作',
+    title: $t('page.personalSetting.flowSetting.actions'),
     key: 'actions',
     width: 180,
     fixed: 'right',
@@ -237,10 +237,10 @@ async function loadData() {
         const columnListData = item.columnList
           ? JSON.parse(item.columnList)
           : [
-              { title: '标题', show: true, dataIndex: 'name' },
-              { title: '部门', show: true, dataIndex: 'deptName' },
-              { title: '业务分类', show: true, dataIndex: 'catename' },
-              { title: '描述', show: true, dataIndex: 'description' }
+              { title: $t('page.personalSetting.addBusiness.title'), show: true, dataIndex: 'name' },
+              { title: $t('page.personalSetting.addBusiness.text24'), show: true, dataIndex: 'deptName' },
+              { title: $t('page.personalSetting.addBusiness.text25'), show: true, dataIndex: 'catename' },
+              { title: $t('page.personalSetting.addBusiness.text26'), show: true, dataIndex: 'description' }
             ];
 
         // 【对齐旧tr addBusiness.vue: getBusiness informationColumn解析】
@@ -323,28 +323,28 @@ async function handleDelete(row: any, index: number) {
   try {
     if (row.id) {
       await fetchDeleteBusinessEntrance(row.id);
-      message.success('删除成功');
+      message.success($t('page.personalSetting.addBusiness.text1'));
     }
     if (businessList.value.length === 0) {
       businessList.value = [createEmptyItem()];
     }
   } catch (error) {
-    message.error('删除失败');
+    message.error($t('page.personalSetting.addBusiness.text2'));
   }
 }
 
 async function handleSave(row: any) {
   // 【对齐旧tr addBusiness.vue: onSaveBusiness title验证】
   if (!row.title || row.title.trim() === '') {
-    return message.error('标题不能为空');
+    return message.error($t('page.personalSetting.addBusiness.text3'));
   }
   // 【对齐旧tr addBusiness.vue: onSaveBusiness blurb验证】
   if (!row.blurb || row.blurb.trim() === '') {
-    return message.error('简介不能为空');
+    return message.error($t('page.personalSetting.addBusiness.text4'));
   }
   // 【对齐旧tr addBusiness.vue: onSaveBusiness flowName验证】
   if (!row.flowName || row.flowName.trim() === '') {
-    return message.error('业务不能为空');
+    return message.error($t('page.personalSetting.addBusiness.text5'));
   }
 
   saving.value = true;
@@ -373,13 +373,13 @@ async function handleSave(row: any) {
     const res = await fetchSaveBusinessEntrance(params);
 
     if (res.data && String(res.data.code) === '200') {
-      message.success('保存成功');
+      message.success($t('page.personalSetting.addBusiness.text6'));
       loadData();
     } else {
-      message.error('保存失败');
+      message.error($t('page.personalSetting.addBusiness.text7'));
     }
   } catch (error) {
-    message.error('保存失败');
+    message.error($t('page.personalSetting.addBusiness.text8'));
   } finally {
     saving.value = false;
   }
@@ -394,21 +394,21 @@ function copyBusinessUrl(row: any) {
   oInput.select();
   document.execCommand('Copy');
   oInput.remove();
-  message.success('复制成功');
+  message.success($t('page.personalSetting.addBusiness.text9'));
 }
 
 async function handleModalSave() {
   // 【对齐旧tr addBusiness.vue: onSaveBusiness title验证】
   if (!editingItem.title || editingItem.title.trim() === '') {
-    return message.error('标题不能为空');
+    return message.error($t('page.personalSetting.addBusiness.text10'));
   }
   // 【对齐旧tr addBusiness.vue: onSaveBusiness blurb验证】
   if (!editingItem.blurb || editingItem.blurb.trim() === '') {
-    return message.error('简介不能为空');
+    return message.error($t('page.personalSetting.addBusiness.text11'));
   }
   // 【对齐旧tr addBusiness.vue: onSaveBusiness flowName验证】
   if (!editingItem.flowName || editingItem.flowName.trim() === '') {
-    return message.error('业务不能为空');
+    return message.error($t('page.personalSetting.addBusiness.text12'));
   }
 
   saving.value = true;
@@ -437,14 +437,14 @@ async function handleModalSave() {
     const res = await fetchSaveBusinessEntrance(params);
 
     if (res.data && String(res.data.code) === '200') {
-      message.success('保存成功');
+      message.success($t('page.personalSetting.addBusiness.text13'));
       loadData();
       modalVisible.value = false;
     } else {
-      message.error('保存失败');
+      message.error($t('page.personalSetting.addBusiness.text14'));
     }
   } catch (error) {
-    message.error('保存失败');
+    message.error($t('page.personalSetting.addBusiness.text15'));
   } finally {
     saving.value = false;
   }
@@ -474,11 +474,11 @@ function handleImageUpload(options: { file: UploadFileInfo }) {
             status: 'done'
           });
           editingItem.imgList = editingItem.fileList.map((f: any) => f.url).join(',');
-          message.success('上传成功');
+          message.success($t('page.personalSetting.addBusiness.text16'));
         }
       })
       .catch(() => {
-        message.error('上传失败');
+        message.error($t('page.personalSetting.addBusiness.text17'));
       });
   }
   return false;
@@ -549,7 +549,7 @@ onMounted(() => {
     <NCard :bordered="false" size="small">
       <template #header>
         <div class="flex items-center justify-between">
-          <span class="text-16px font-500">业务新建页面</span>
+          <span class="text-16px font-500">{{ $t('page.personalSetting.addBusiness.text1') }}</span>
           <NButton type="primary" @click="handleAdd">
             <template #icon><PlusIcon /></template>
             {{ $t('common.add') }}

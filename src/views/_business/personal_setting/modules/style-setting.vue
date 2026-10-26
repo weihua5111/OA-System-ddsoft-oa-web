@@ -40,9 +40,10 @@ import type { UploadFileInfo } from 'naive-ui';
 import { AddCircleOutline, CloudUploadOutline, EyeOutline, RemoveCircleOutline, TrashOutline } from '@vicons/ionicons5';
 import setSystemApi from '@/service/api/system/setSystem';
 import { fetchDeleteFile } from '@/service/api/project';
+import { getAuthorization } from '@/service/request/shared';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
-import { getAuthorization } from '@/service/request/shared';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'StyleSetting' });
 
@@ -121,36 +122,36 @@ const currentDeptSkinIndex = ref(0);
 
 // 流程样式选项
 const flowCssOptions = [
-  { label: '列表模式', value: '1' },
-  { label: '图标应用', value: '2' },
-  { label: '方块应用', value: '3' }
+  { label: $t('page.personalSetting.style.text15'), value: '1' },
+  { label: $t('page.personalSetting.style.text16'), value: '2' },
+  { label: $t('page.personalSetting.style.text17'), value: '3' }
 ];
 
 // 工作样式选项
 const workCssOptions = [
-  { label: '列表应用', value: '1' },
-  { label: '长方形应用', value: '2' },
-  { label: '方块应用', value: '3' }
+  { label: $t('page.personalSetting.style.text18'), value: '1' },
+  { label: $t('page.personalSetting.style.text19'), value: '2' },
+  { label: $t('page.personalSetting.style.text20'), value: '3' }
 ];
 
 // 菜单样式选项
 const menuCssOptions = [
-  { label: '自然下拉', value: '1' },
-  { label: '列表模式', value: '2' },
-  { label: '图标应用', value: '3' },
-  { label: '方块应用', value: '4' }
+  { label: $t('page.personalSetting.style.text21'), value: '1' },
+  { label: $t('page.personalSetting.style.text22'), value: '2' },
+  { label: $t('page.personalSetting.style.text23'), value: '3' },
+  { label: $t('page.personalSetting.style.text24'), value: '4' }
 ];
 
 // 菜单位置选项
 const menuAddressOptions = [
-  { label: '居左', value: '1' },
-  { label: '居右', value: '2' }
+  { label: $t('page.personalSetting.style.text25'), value: '1' },
+  { label: $t('page.personalSetting.style.text26'), value: '2' }
 ];
 
 // 边距方向选项
 const menuAddressMarginOptions = [
-  { label: '左边距', value: '1' },
-  { label: '右边距', value: '2' }
+  { label: $t('page.personalSetting.style.text27'), value: '1' },
+  { label: $t('page.personalSetting.style.text28'), value: '2' }
 ];
 
 // 单位选项
@@ -180,11 +181,11 @@ function beforeUpload(file: File) {
   const isImg = file.type === 'image/jpeg' || file.type === 'image/png';
   const isLt250k = file.size / 1024 < 250;
   if (!isImg) {
-    message.error('只能上传 JPG/PNG 图片!');
+    message.error($t('page.personalSetting.style.text1'));
     return false;
   }
   if (!isLt250k) {
-    message.error('图片大小不能超过 250KB!');
+    message.error($t('page.personalSetting.style.text2'));
     return false;
   }
   return true;
@@ -197,11 +198,11 @@ function handleIconUpload(options: { file: UploadFileInfo; fileList: UploadFileI
     const url = (options.file.response as any)?.data?.relativeUrl || (options.file.response as any)?.data?.url;
     if (url) {
       collapseIcon.value = `/api${url}`;
-      message.success('上传成功');
+      message.success($t('page.personalSetting.style.text3'));
     }
     iconLoading.value = false;
   } else if (options.file.status === 'error') {
-    message.error('上传失败');
+    message.error($t('page.personalSetting.style.text4'));
     iconLoading.value = false;
   }
 }
@@ -212,7 +213,7 @@ function deleteIcon() {
     fetchDeleteFile({ delFileUrl: collapseIcon.value })
       .then(() => {
         collapseIcon.value = '';
-        message.success('删除成功');
+        message.success($t('page.personalSetting.style.text5'));
       })
       .catch(() => {
         collapseIcon.value = '';
@@ -300,7 +301,7 @@ function deleteSkinRow(index: number, id?: string | number) {
         .then((res: any) => {
           if (res?.code === '0' || res?.code === 0) {
             skinList.value.splice(index, 1);
-            message.success('删除成功');
+            message.success($t('page.personalSetting.style.text6'));
           }
         })
         .catch(() => {
@@ -316,7 +317,7 @@ function deleteSkinRow(index: number, id?: string | number) {
 async function onSaveSkinRow(index: number) {
   const item = skinList.value[index];
   if (!item.name) {
-    message.warning('请填写皮肤名称');
+    message.warning($t('page.personalSetting.style.text7'));
     return;
   }
   saving.value = true;
@@ -347,12 +348,12 @@ async function onSaveSkinRow(index: number) {
     data.departmentList = deptArr;
 
     await setSystemApi.saveCssSettin(data);
-    message.success('保存成功');
+    message.success($t('page.personalSetting.style.text8'));
     // 重新加载数据以获取最新ID
     await loadAllData();
   } catch (error) {
     console.error('保存失败', error);
-    message.error('保存失败');
+    message.error($t('page.personalSetting.style.text9'));
   } finally {
     saving.value = false;
   }
@@ -367,10 +368,10 @@ async function onSaveAppStyle() {
     if (flowCss.value) data.flowCss = flowCss.value;
     if (workCss.value) data.workCss = workCss.value;
     await setSystemApi.updateInfo(data);
-    message.success('保存成功');
+    message.success($t('page.personalSetting.style.text10'));
   } catch (error) {
     console.error('保存失败', error);
-    message.error('保存失败');
+    message.error($t('page.personalSetting.style.text11'));
   } finally {
     saving.value = false;
   }
@@ -390,10 +391,10 @@ async function onSaveMenuStyle() {
     if (menuAddressValue.value !== null) data.menuAddressValue = menuAddressValue.value;
     if (menuAddressSuffix.value) data.menuAddressSuffix = menuAddressSuffix.value;
     await setSystemApi.updateInfo(data);
-    message.success('保存成功');
+    message.success($t('page.personalSetting.style.text12'));
   } catch (error) {
     console.error('保存失败', error);
-    message.error('保存失败');
+    message.error($t('page.personalSetting.style.text13'));
   } finally {
     saving.value = false;
   }
@@ -464,7 +465,7 @@ async function loadAllData() {
     }
   } catch (error) {
     console.error('加载数据失败', error);
-    message.error('加载数据失败');
+    message.error($t('page.personalSetting.style.text14'));
   } finally {
     loading.value = false;
   }
@@ -477,25 +478,25 @@ onMounted(() => {
 </script>
 
 <template>
-  <NCard title="样式设置" :bordered="false" class="style-card">
+  <NCard :title="$t('page.personalSetting.style.text1')" :bordered="false" class="style-card">
     <NSpin :show="loading">
       <NCollapse default-expanded-names="['skin', 'app', 'menu']" accordion>
         <!-- 用户统一皮肤设置 -->
-        <NCollapseItem title="用户统一皮肤设置" name="skin">
+        <NCollapseItem :title="$t('page.personalSetting.style.text2')" name="skin">
           <div class="section-content">
             <div v-for="(item, index) in skinList" :key="index" class="skin-item">
               <NCard size="small" class="skin-card">
                 <NGrid :cols="3" :x-gap="16">
                   <!-- 皮肤名称 -->
                   <NGi>
-                    <NFormItem label="皮肤名称">
-                      <NInput v-model:value="item.name" placeholder="请填写皮肤名称" />
+                    <NFormItem :label="$t('page.personalSetting.style.text3')">
+                      <NInput v-model:value="item.name" :placeholder="$t('page.personalSetting.style.text4')" />
                     </NFormItem>
                   </NGi>
 
                   <!-- 生效用户 -->
                   <NGi :span="2">
-                    <NFormItem label="生效用户">
+                    <NFormItem :label="$t('page.personalSetting.style.text5')">
                       <NSpace>
                         <template v-for="(user, userIdx) in item.useMemberList" :key="user.userId">
                           <NSpace align="center">

@@ -25,6 +25,7 @@ import {
   NText
 } from 'naive-ui';
 import setSystemApi from '@/service/api/system/setSystem';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'ProcessSetting' });
 
@@ -82,9 +83,9 @@ const fileServer = reactive({
 // 插件类型选项
 const plugInOptions = [
   { label: 'onlyoffice', value: 1 },
-  { label: '专用阅读器', value: 2 },
-  { label: 'wps桌面', value: 3 },
-  { label: 'wps协同', value: 4 }
+  { label: $t('page.personalSetting.process.text1'), value: 2 },
+  { label: $t('page.personalSetting.process.text2'), value: 3 },
+  { label: $t('page.personalSetting.process.text3'), value: 4 }
 ];
 
 // ========== 方法定义 ==========
@@ -329,7 +330,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <NCard title="流程详情界面设置" :bordered="false" class="process-card">
+  <NCard :title="$t('page.personalSetting.process.text1')" :bordered="false" class="process-card">
     <NForm
       :label-col="{
         xs: { span: 24 },
@@ -350,7 +351,7 @@ onMounted(() => {
       label-placement="left"
     >
       <!-- 流程整体宽度 -->
-      <NFormItem label="流程整体宽度">
+      <NFormItem :label="$t('page.personalSetting.process.text2')">
         <NSpace align="center">
           <NInputNumber
             v-model:value="widthSettings.indexWith"
@@ -360,12 +361,14 @@ onMounted(() => {
             style="width: 100px"
           />
           <span style="color: #999; margin-left: 4px">px</span>
-          <NButton type="primary" size="small" :loading="saving" @click="onSaveWidth('indexWith')">保存</NButton>
+          <NButton type="primary" size="small" :loading="saving" @click="onSaveWidth('indexWith')">
+            {{ $t('page.personalSetting.process.text29') }}
+          </NButton>
         </NSpace>
       </NFormItem>
 
       <!-- 流程头宽度 -->
-      <NFormItem label="流程头宽度">
+      <NFormItem :label="$t('page.personalSetting.process.text3')">
         <NSpace align="center">
           <NInputNumber
             v-model:value="widthSettings.headWith"
@@ -375,12 +378,14 @@ onMounted(() => {
             style="width: 100px"
           />
           <span style="color: #999; margin-left: 4px">px</span>
-          <NButton type="primary" size="small" :loading="saving" @click="onSaveWidth('headWith')">保存</NButton>
+          <NButton type="primary" size="small" :loading="saving" @click="onSaveWidth('headWith')">
+            {{ $t('page.personalSetting.process.text30') }}
+          </NButton>
         </NSpace>
       </NFormItem>
 
       <!-- 步骤条宽度 -->
-      <NFormItem label="步骤条宽度">
+      <NFormItem :label="$t('page.personalSetting.process.text4')">
         <NSpace align="center">
           <NInputNumber
             v-model:value="widthSettings.flowWith"
@@ -390,12 +395,14 @@ onMounted(() => {
             style="width: 100px"
           />
           <span style="color: #999; margin-left: 4px">px</span>
-          <NButton type="primary" size="small" :loading="saving" @click="onSaveWidth('flowWith')">保存</NButton>
+          <NButton type="primary" size="small" :loading="saving" @click="onSaveWidth('flowWith')">
+            {{ $t('page.personalSetting.process.text31') }}
+          </NButton>
         </NSpace>
       </NFormItem>
 
       <!-- 表单区宽度 -->
-      <NFormItem label="表单区宽度">
+      <NFormItem :label="$t('page.personalSetting.process.text5')">
         <NSpace align="center">
           <NInputNumber
             v-model:value="widthSettings.formWith"
@@ -405,12 +412,14 @@ onMounted(() => {
             style="width: 100px"
           />
           <span style="color: #999; margin-left: 4px">px</span>
-          <NButton type="primary" size="small" :loading="saving" @click="onSaveWidth('formWith')">保存</NButton>
+          <NButton type="primary" size="small" :loading="saving" @click="onSaveWidth('formWith')">
+            {{ $t('page.personalSetting.process.text32') }}
+          </NButton>
         </NSpace>
       </NFormItem>
 
       <!-- 公共附件宽度 -->
-      <NFormItem label="公共附件宽度">
+      <NFormItem :label="$t('page.personalSetting.process.text6')">
         <NSpace align="center">
           <NInputNumber
             v-model:value="widthSettings.publicFileWith"
@@ -420,12 +429,14 @@ onMounted(() => {
             style="width: 100px"
           />
           <span style="color: #999; margin-left: 4px">px</span>
-          <NButton type="primary" size="small" :loading="saving" @click="onSaveWidth('publicFileWith')">保存</NButton>
+          <NButton type="primary" size="small" :loading="saving" @click="onSaveWidth('publicFileWith')">
+            {{ $t('page.personalSetting.process.text33') }}
+          </NButton>
         </NSpace>
       </NFormItem>
 
       <!-- 相关数据宽度 -->
-      <NFormItem label="相关数据宽度">
+      <NFormItem :label="$t('page.personalSetting.process.text7')">
         <NSpace align="center">
           <NInputNumber
             v-model:value="widthSettings.relatedDataWith"
@@ -435,12 +446,14 @@ onMounted(() => {
             style="width: 100px"
           />
           <span style="color: #999; margin-left: 4px">px</span>
-          <NButton type="primary" size="small" :loading="saving" @click="onSaveWidth('relatedDataWith')">保存</NButton>
+          <NButton type="primary" size="small" :loading="saving" @click="onSaveWidth('relatedDataWith')">
+            {{ $t('page.personalSetting.process.text34') }}
+          </NButton>
         </NSpace>
       </NFormItem>
 
       <!-- 意见区宽度 -->
-      <NFormItem label="意见区宽度">
+      <NFormItem :label="$t('page.personalSetting.process.text8')">
         <NSpace align="center">
           <NInputNumber
             v-model:value="widthSettings.opinionWith"
@@ -450,32 +463,44 @@ onMounted(() => {
             style="width: 100px"
           />
           <span style="color: #999; margin-left: 4px">px</span>
-          <NButton type="primary" size="small" :loading="saving" @click="onSaveWidth('opinionWith')">保存</NButton>
+          <NButton type="primary" size="small" :loading="saving" @click="onSaveWidth('opinionWith')">
+            {{ $t('page.personalSetting.process.text35') }}
+          </NButton>
         </NSpace>
       </NFormItem>
 
       <NDivider />
 
       <!-- 附件阅读插件 -->
-      <NFormItem label="附件阅读插件">
+      <NFormItem :label="$t('page.personalSetting.process.text9')">
         <NSpace align="center" vertical style="width: 100%">
           <NSpace align="center">
             <NSelect v-model:value="readPlugIn.plugInWith" :options="plugInOptions" style="width: 120px" />
-            <NButton type="primary" size="small" :loading="saving" @click="onSaveReadPlugIn">保存</NButton>
+            <NButton type="primary" size="small" :loading="saving" @click="onSaveReadPlugIn">
+              {{ $t('page.personalSetting.process.text36') }}
+            </NButton>
           </NSpace>
           <NSpace
             v-if="readPlugIn.plugInWith === 1 || readPlugIn.plugInWith === 2"
             align="center"
             style="margin-top: 12px"
           >
-            <NText>配置地址：</NText>
-            <NInput v-model:value="readPlugIn.plugInWithUrl" placeholder="请输入配置地址" style="width: 130px" />
-            <NText>端口号：</NText>
-            <NInput v-model:value="readPlugIn.plugInWithPost" placeholder="请输入端口号" style="width: 80px" />
-            <NText>文件来源地址：</NText>
+            <NText>{{ $t('page.personalSetting.process.text37') }}</NText>
+            <NInput
+              v-model:value="readPlugIn.plugInWithUrl"
+              :placeholder="$t('page.personalSetting.process.text10')"
+              style="width: 130px"
+            />
+            <NText>{{ $t('page.personalSetting.process.text38') }}</NText>
+            <NInput
+              v-model:value="readPlugIn.plugInWithPost"
+              :placeholder="$t('page.personalSetting.process.text11')"
+              style="width: 80px"
+            />
+            <NText>{{ $t('page.personalSetting.process.text39') }}</NText>
             <NInput
               v-model:value="readPlugIn.plugInWithFileUrl"
-              placeholder="请输入文件来源地址"
+              :placeholder="$t('page.personalSetting.process.text12')"
               style="width: 200px"
             />
           </NSpace>
@@ -483,19 +508,33 @@ onMounted(() => {
       </NFormItem>
 
       <!-- 附件编辑插件 -->
-      <NFormItem label="附件编辑插件">
+      <NFormItem :label="$t('page.personalSetting.process.text13')">
         <NSpace align="center" vertical style="width: 100%">
           <NSpace align="center">
             <NSelect v-model:value="editPlugIn.perview" :options="plugInOptions" style="width: 120px" />
-            <NButton type="primary" size="small" :loading="saving" @click="onSaveEditPlugIn">保存</NButton>
+            <NButton type="primary" size="small" :loading="saving" @click="onSaveEditPlugIn">
+              {{ $t('page.personalSetting.process.text40') }}
+            </NButton>
           </NSpace>
           <NSpace v-if="editPlugIn.perview === 1 || editPlugIn.perview === 2" align="center" style="margin-top: 12px">
-            <NText>配置地址：</NText>
-            <NInput v-model:value="editPlugIn.perviewUrl" placeholder="请输入配置地址" style="width: 130px" />
-            <NText>端口号：</NText>
-            <NInput v-model:value="editPlugIn.perviewPost" placeholder="请输入端口号" style="width: 80px" />
-            <NText>文件来源地址：</NText>
-            <NInput v-model:value="editPlugIn.perviewFileUrl" placeholder="请输入文件来源地址" style="width: 200px" />
+            <NText>{{ $t('page.personalSetting.process.text41') }}</NText>
+            <NInput
+              v-model:value="editPlugIn.perviewUrl"
+              :placeholder="$t('page.personalSetting.process.text14')"
+              style="width: 130px"
+            />
+            <NText>{{ $t('page.personalSetting.process.text42') }}</NText>
+            <NInput
+              v-model:value="editPlugIn.perviewPost"
+              :placeholder="$t('page.personalSetting.process.text15')"
+              style="width: 80px"
+            />
+            <NText>{{ $t('page.personalSetting.process.text43') }}</NText>
+            <NInput
+              v-model:value="editPlugIn.perviewFileUrl"
+              :placeholder="$t('page.personalSetting.process.text16')"
+              style="width: 200px"
+            />
           </NSpace>
         </NSpace>
       </NFormItem>
@@ -503,24 +542,46 @@ onMounted(() => {
       <NDivider />
 
       <!-- WPS协同配置 -->
-      <NFormItem label="WPS协同配置">
+      <NFormItem :label="$t('page.personalSetting.process.text17')">
         <NSpace align="center" vertical style="width: 100%">
           <NSpace align="center" wrap>
             <NText>appid：</NText>
-            <NInput v-model:value="wpsConfig.appid" placeholder="请输入appid" style="width: 200px" />
+            <NInput
+              v-model:value="wpsConfig.appid"
+              :placeholder="$t('page.personalSetting.process.text18')"
+              style="width: 200px"
+            />
             <NText>appkey：</NText>
-            <NInput v-model:value="wpsConfig.appkey" placeholder="请输入appkey" style="width: 200px" />
+            <NInput
+              v-model:value="wpsConfig.appkey"
+              :placeholder="$t('page.personalSetting.process.text19')"
+              style="width: 200px"
+            />
           </NSpace>
           <NSpace align="center" wrap style="margin-top: 8px">
-            <NText>wps下载地址：</NText>
-            <NInput v-model:value="wpsConfig.downloadHost" placeholder="请输入wps下载地址" style="width: 200px" />
-            <NText>wps原生地址：</NText>
-            <NInput v-model:value="wpsConfig.domain" placeholder="请输入wps原生地址" style="width: 200px" />
+            <NText>{{ $t('page.personalSetting.process.text44') }}</NText>
+            <NInput
+              v-model:value="wpsConfig.downloadHost"
+              :placeholder="$t('page.personalSetting.process.text20')"
+              style="width: 200px"
+            />
+            <NText>{{ $t('page.personalSetting.process.text45') }}</NText>
+            <NInput
+              v-model:value="wpsConfig.domain"
+              :placeholder="$t('page.personalSetting.process.text21')"
+              style="width: 200px"
+            />
           </NSpace>
           <NSpace align="center" style="margin-top: 8px">
-            <NText>加密规则：</NText>
-            <NInput v-model:value="wpsConfig.modifier" placeholder="请输入加密规则" style="width: 200px" />
-            <NButton type="primary" size="small" :loading="saving" @click="onSaveWpsConfig">保存</NButton>
+            <NText>{{ $t('page.personalSetting.process.text46') }}</NText>
+            <NInput
+              v-model:value="wpsConfig.modifier"
+              :placeholder="$t('page.personalSetting.process.text22')"
+              style="width: 200px"
+            />
+            <NButton type="primary" size="small" :loading="saving" @click="onSaveWpsConfig">
+              {{ $t('page.personalSetting.process.text47') }}
+            </NButton>
           </NSpace>
         </NSpace>
       </NFormItem>
@@ -528,28 +589,50 @@ onMounted(() => {
       <NDivider />
 
       <!-- 文件服务器配置 -->
-      <NFormItem label="文件服务器">
+      <NFormItem :label="$t('page.personalSetting.process.text23')">
         <NSpace align="center" vertical style="width: 100%">
           <NSpace align="center">
-            <NText>启用独立文件服务器</NText>
+            <NText>{{ $t('page.personalSetting.process.text48') }}</NText>
             <NSwitch v-model:value="fileServer.fileServerFlag" />
           </NSpace>
           <NSpace align="center" wrap style="margin-top: 12px">
             <NText>IP：</NText>
-            <NInput v-model:value="fileServer.fileServerIp" placeholder="输入独立文件服务器IP" style="width: 200px" />
-            <NText>端口：</NText>
-            <NInput v-model:value="fileServer.fileServerPort" placeholder="端口（如有）" style="width: 100px" />
+            <NInput
+              v-model:value="fileServer.fileServerIp"
+              :placeholder="$t('page.personalSetting.process.text24')"
+              style="width: 200px"
+            />
+            <NText>{{ $t('page.personalSetting.process.text49') }}</NText>
+            <NInput
+              v-model:value="fileServer.fileServerPort"
+              :placeholder="$t('page.personalSetting.process.text25')"
+              style="width: 100px"
+            />
           </NSpace>
           <NSpace align="center" wrap style="margin-top: 8px">
-            <NText>存放路径1：</NText>
-            <NInput v-model:value="fileServer.fileServerRouteOne" placeholder="存放路径1" style="width: 200px" />
-            <NText>存放路径2：</NText>
-            <NInput v-model:value="fileServer.fileServerRouteTwo" placeholder="存放路径2" style="width: 200px" />
-            <NText>存放路径3：</NText>
-            <NInput v-model:value="fileServer.fileServerRouteThree" placeholder="存放路径3" style="width: 200px" />
+            <NText>{{ $t('page.personalSetting.process.text50') }}</NText>
+            <NInput
+              v-model:value="fileServer.fileServerRouteOne"
+              :placeholder="$t('page.personalSetting.process.text26')"
+              style="width: 200px"
+            />
+            <NText>{{ $t('page.personalSetting.process.text51') }}</NText>
+            <NInput
+              v-model:value="fileServer.fileServerRouteTwo"
+              :placeholder="$t('page.personalSetting.process.text27')"
+              style="width: 200px"
+            />
+            <NText>{{ $t('page.personalSetting.process.text52') }}</NText>
+            <NInput
+              v-model:value="fileServer.fileServerRouteThree"
+              :placeholder="$t('page.personalSetting.process.text28')"
+              style="width: 200px"
+            />
           </NSpace>
           <NSpace align="center" style="margin-top: 8px">
-            <NButton type="primary" size="small" :loading="saving" @click="onSaveFileServer">保存</NButton>
+            <NButton type="primary" size="small" :loading="saving" @click="onSaveFileServer">
+              {{ $t('page.personalSetting.process.text53') }}
+            </NButton>
           </NSpace>
         </NSpace>
       </NFormItem>

@@ -4,16 +4,21 @@
  * - 真实调用 /system/cms/article/list，删除全部示例数据回填
  * - 对齐j前端 emit('ok', selected) 用法不变
  */
-import { h, ref, watch } from 'vue';
+import { computed, h, ref, watch } from 'vue';
 import { NButton, NDataTable, NEmpty, NImage, NInput, NModal, NSpin } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
 import { fetchListCmsArticle } from '@/service/api/system/personal-setting';
+import { useAppStore } from '@/store/modules/app';
+import { $t } from '@/locales';
+import { localizeDeep } from '@/views/wecom/utils/localize';
 
 const emit = defineEmits<{
   (e: 'ok', selected: ArticleItem[]): void;
 }>();
 
 defineOptions({ name: 'ArticleSelector' });
+
+const appStore = useAppStore();
+const lang = computed<'zh' | 'en'>(() => (appStore.locale === 'en-US' ? 'en' : 'zh'));
 
 interface ArticleItem {
   id: string | number;
@@ -32,24 +37,26 @@ const selectedRowKeys = ref<(string | number)[]>([]);
 const visible = ref(false);
 const currentSelectedList = ref<ArticleItem[]>([]);
 
-const columns: DataTableColumns<ArticleItem> = [
-  { title: '序号', width: 60, render: (_row, index) => index + 1 },
+const _columns = [
+  { title: { zh: '序号', en: 'No.' }, width: 60, render: (_row, index) => index + 1 },
   {
-    title: '文章标题',
+    title: { zh: '文章标题', en: 'Article Title' },
     key: 'name',
     ellipsis: { tooltip: true },
     render: row => row.name || row.title || '-'
   },
   {
-    title: '封面图',
+    title: { zh: '封面图', en: 'Cover' },
     key: 'coverImage',
     width: 80,
     render: row =>
       row.coverImage ? h(NImage, { src: row.coverImage, width: 40, height: 40, previewDisabled: true }) : '-'
   },
-  { title: '作者', key: 'author', width: 100, ellipsis: { tooltip: true } },
-  { title: '发布时间', key: 'createTime', width: 170 }
+  { title: { zh: '作者', en: 'Author' }, key: 'author', width: 100, ellipsis: { tooltip: true } },
+  { title: { zh: '发布时间', en: 'Publish Time' }, key: 'createTime', width: 170 }
 ];
+
+const columns = computed(() => localizeDeep(_columns, lang.value));
 
 /** 打开文章选择器 */
 function show(selectedList: ArticleItem[] = []) {
@@ -120,16 +127,22 @@ defineExpose({ show, close });
 </script>
 
 <template>
-  <NModal v-model:show="visible" preset="card" title="选择文章" :style="{ width: '900px' }" :mask-closable="false">
+  <NModal
+    v-model:show="visible"
+    preset="card"
+    :title="$t('page.personalSetting.articleSelector.title')"
+    :style="{ width: '900px' }"
+    :mask-closable="false"
+  >
     <div style="margin-bottom: 16px; display: flex; gap: 12px; justify-content: flex-end">
       <NInput
         v-model:value="searchKeyword"
-        placeholder="搜索文章标题..."
+        :placeholder="$t('page.personalSetting.articleSelector.searchPlaceholder')"
         clearable
         style="width: 240px"
         @keyup.enter="handleSearch"
       />
-      <NButton type="primary" @click="handleSearch">搜索</NButton>
+      <NButton type="primary" @click="handleSearch">{{ $t('common.search') }}</NButton>
     </div>
 
     <NSpin :show="loading">
@@ -149,12 +162,16 @@ defineExpose({ show, close });
       />
     </NSpin>
 
-    <NEmpty v-if="!loading && tableData.length === 0" description="暂无文章" style="margin-top: 16px" />
+    <NEmpty
+      v-if="!loading && tableData.length === 0"
+      :description="$t('page.personalSetting.articleSelector.empty')"
+      style="margin-top: 16px"
+    />
 
     <template #footer>
       <div style="display: flex; justify-content: flex-end; gap: 12px">
-        <NButton @click="visible = false">取消</NButton>
-        <NButton type="primary" @click="handleConfirm">确定</NButton>
+        <NButton @click="visible = false">{{ $t('common.cancel') }}</NButton>
+        <NButton type="primary" @click="handleConfirm">{{ $t('common.ok') }}</NButton>
       </div>
     </template>
   </NModal>

@@ -49,6 +49,7 @@ import {
   fetchSaveHelper
 } from '@/service/api/system/personal-setting';
 import { fetchUploadFile } from '@/service/api/system/oss';
+import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import AppSelector from '@/views/_business/workflow/workflow/components/Selector/AppSelector.vue';
@@ -82,14 +83,14 @@ const predefineColors = [
 
 // 背景类型选项
 const backgroundTypeOptions = [
-  { label: '颜色', value: 0 },
-  { label: '图片', value: 1 }
+  { label: $t('page.personalSetting.helperConfig.text13'), value: 0 },
+  { label: $t('page.personalSetting.addBusiness.image'), value: 1 }
 ];
 
 // 接待类型选项 【对齐来源: 旧tr helperConfig.vue template】
 const receptionTypeOptions = [
-  { label: '部门', value: 1 },
-  { label: '业务', value: 2 }
+  { label: $t('page.personalSetting.helperConfig.text14'), value: 1 },
+  { label: $t('page.personalSetting.menu.business'), value: 2 }
 ];
 
 // ========== 状态定义 ==========
@@ -186,12 +187,12 @@ const flowSelectorVisible = ref(false);
 // 列表操作列 【对齐来源: 旧tr/src/views/personal/generalSettingComponent/helperConfig.vue columns】
 const columns: DataTableColumns<any> = [
   {
-    title: '名称',
+    title: $t('page.personalSetting.addBusiness.name'),
     dataIndex: 'name',
     key: 'name'
   },
   {
-    title: '操作',
+    title: $t('page.personalSetting.flowSetting.actions'),
     key: 'action',
     width: 200
   }
@@ -242,7 +243,7 @@ async function loadHelperList() {
     console.error('加载小助手列表失败', error);
     helperList.value = [];
     pagination.total = 0;
-    message.error('加载小助手列表失败');
+    message.error($t('page.personalSetting.helperConfig.text1'));
   } finally {
     loading.value = false;
   }
@@ -303,28 +304,28 @@ function handleCopyUrl(record: any) {
   oInput.select();
   document.execCommand('Copy');
   oInput.remove();
-  message.success('复制成功');
+  message.success($t('page.personalSetting.helperConfig.text2'));
 }
 
 // 删除
 function handleDelete(id: string | number) {
   dialog.warning({
-    title: '提示',
-    content: '是否删除？',
+    title: $t('page.personalSetting.im.prompt'),
+    content: $t('page.personalSetting.helperConfig.text15'),
     positiveText: '确定',
     negativeText: '取消',
     onPositiveClick: async () => {
       if (id === undefined || id === null || id === '') {
-        message.error('缺少助手ID，无法删除');
+        message.error($t('page.personalSetting.helperConfig.text3'));
         return;
       }
       try {
         await fetchDeleteHelper(id);
-        message.success('删除成功');
+        message.success($t('page.personalSetting.helperConfig.text4'));
         await loadHelperList();
       } catch (error) {
         console.error('删除失败', error);
-        message.error('删除失败');
+        message.error($t('page.personalSetting.helperConfig.text5'));
       }
     }
   });
@@ -403,7 +404,7 @@ function handleCancel() {
 // 保存 【对齐来源: 旧tr helperConfig.vue onSave】
 async function handleSave() {
   if (!formData.name) {
-    message.warning('请输入名称');
+    message.warning($t('page.personalSetting.systemBackend.namePlaceholder'));
     return;
   }
   submitLoading.value = true;
@@ -438,11 +439,11 @@ async function handleSave() {
     }
     await fetchSaveHelper(params);
     modalVisible.value = false;
-    message.success('保存成功');
+    message.success($t('page.personalSetting.helperConfig.text6'));
     await loadHelperList();
   } catch (error) {
     console.error('保存失败', error);
-    message.error('保存失败');
+    message.error($t('page.personalSetting.helperConfig.text7'));
   } finally {
     submitLoading.value = false;
   }
@@ -543,19 +544,19 @@ function onAppSelect(apps: any[]) {
 async function handleImageUpload(options: { file: UploadFileInfo }, type: string) {
   const file = options?.file?.file as File | undefined;
   if (!file) {
-    message.error('未获取到文件');
+    message.error($t('page.personalSetting.helperConfig.text8'));
     return;
   }
   // 验证文件类型
   const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
   if (!isJpgOrPng) {
-    message.error('只能上传 JPG/PNG 图片');
+    message.error($t('page.personalSetting.helperConfig.text9'));
     return;
   }
   // 验证文件大小（250KB）
   const isLt250k = file.size / 1024 / 1024 < 0.26;
   if (!isLt250k) {
-    message.error('图片不能超过250KB');
+    message.error($t('page.personalSetting.helperConfig.text10'));
     return;
   }
   uploadLoading.value = true;
@@ -573,10 +574,10 @@ async function handleImageUpload(options: { file: UploadFileInfo }, type: string
     } else if (type === 'robotImageAddress') {
       formData.robotImageAddress = uploadedUrl;
     }
-    message.success('上传成功');
+    message.success($t('page.personalSetting.helperConfig.text11'));
   } catch (error) {
     console.error('上传失败', error);
-    message.error('上传失败');
+    message.error($t('page.personalSetting.helperConfig.text12'));
   } finally {
     uploadLoading.value = false;
   }
@@ -624,7 +625,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <NCard title="小助手配置" :bordered="false" class="helper-config-card">
+  <NCard :title="$t('page.personalSetting.helperConfig.text1')" :bordered="false" class="helper-config-card">
     <NSpin :show="loading">
       <!-- 操作按钮 -->
       <div class="action-bar">
