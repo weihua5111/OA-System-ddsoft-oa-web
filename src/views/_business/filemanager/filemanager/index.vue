@@ -4,6 +4,7 @@
 // 显式声明后名称稳定唯一，缓存/排除逻辑（如 resetRouteCache）可精准命中本页
 import { computed, h, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
 import {
+  type DropdownOption,
   NBadge,
   NBreadcrumb,
   NBreadcrumbItem,
@@ -174,6 +175,39 @@ import { useBoxSelect } from './components/composables/useBoxSelect';
 // 这里集中兼容两种取值，页面内不再散落 fileType === 'dir' 的硬判断。
 const FOLDER_FILE_TYPES = ['dir', 'folder'];
 const isFolderItem = (item: any) => FOLDER_FILE_TYPES.includes(item?.fileType);
+
+/**
+ * 20261026-陈伟华：记录型列表（最近使用 / 常用 / 收藏）的行归一。
+ *
+ * <p><b>为什么必须归一</b>：这三个接口读的是 fe_file_user_record 记录表，
+ * 返回行的 id 是「记录主键」，文件真实 ID 在 fileId 字段里。
+ * 而后续所有操作（预览、下载、收藏、移动、删除）一律按 row.id 传给后端，
+ * 不归一就等于拿记录 ID 当文件 ID 查 —— 后端查不到文件，用户看到的是「文件不存在」。
+ * 放到一个函数里，避免三个分支各写一遍再漏掉某一个。</p>
+ */
+function normalizeRecordRows(rows: any[] | undefined): any[] {
+  return (rows || []).map((item: any) => {
+    const row = item.fileManager ? { ...item.fileManager } : { ...item };
+    // 记录行没有嵌套 fileManager 时，id 是记录主键，真正的文件 ID 在 fileId 上
+    if (!item.fileManager && row.fileId !== null && row.fileId !== undefined) {
+      row.id = row.fileId;
+    }
+    return row;
+  });
+}
+
+/**
+ * 20261026-陈伟华：从「ids 接口」的返回里取出文件 ID 数组。
+ *
+ * <p><b>为什么需要兜多种形态</b>：请求层对 R 的拆壳规则是按响应体形状判断的 ——
+ * 直接是数组时返回数组本身，`{rows:[...]}` 时可能返回 {rows} 也可能返回整个 R。
+ * 各 ids 接口恰好两种都有，调用处各自猜结构的结果就是：收藏状态永远显示「未收藏」。
+ * 统一在这里收口，后续再新增 ids 接口也不用再改解析代码。</p>
+ */
+function extractIdList(res: any): number[] {
+  const payload = Array.isArray(res) ? res : (res?.rows ?? res?.data?.rows ?? res?.data ?? []);
+  return Array.isArray(payload) ? payload.map((id: any) => Number(id)) : [];
+}
 
 defineOptions({
   name: 'FileManager'
@@ -438,6 +472,13 @@ const contextMenuX = ref(0);
 const contextMenuY = ref(0);
 const contextMenuFile = ref<any>(null);
 const contextMenuRef = ref<HTMLElement | null>(null);
+
+// 20261026-陈伟华：空白区域右键菜单（Windows 风格：查看/排序方式/新建…）。
+// 与文件菜单分两套状态：文件菜单条目随权限、文件类型动态增删，手写 DOM 更直观；
+// 空白菜单是固定的多级结构，交给 NDropdown 的 children 级联，省掉自维护二级弹层的定位与关闭。
+const blankMenuVisible = ref(false);
+const blankMenuX = ref(0);
+const blankMenuY = ref(0);
 
 // 对话框
 const createFolderDialogVisible = ref(false);
@@ -961,11 +1002,11 @@ onUnmounted(() => {
 
 // ✅ 20260604-新增：全局右键菜单处理
 const handleGlobalContextMenu = (e: MouseEvent) => {
-  // 如果点击的是文件区域外，隐藏右键菜单
-  const target = e.target as HTMLElement;
-  if (!target.closest('.file-grid-item') && !target.closest('.el-table__row')) {
-    hideContextMenu();
-  }
+  const target = e.target as HTMLElement | null;
+  // 20261026-陈伟华：列表容器内的右键由容器/文件自身的处理器负责（文件项已 stopPropagation）。
+  // 这个 document 监听在冒泡末端执行，若对容器内右键也隐藏，会把刚打开的空白菜单立刻关掉。
+  if (target?.closest('.file-list-container')) return;
+  hideContextMenu();
 };
 
 // ✅ 20260604-新增：加载日志类型
@@ -1120,34 +1161,24 @@ const loadFileList = async () => {
       res = await fileRecently();
       const data: any = res && res.data && typeof res.data === 'object' && 'rows' in res.data ? res.data : res;
       if (data && (data.rows || (res && (res.code === 200 || res.code === '0' || res.code === 0)))) {
-        fileList.value = (data.rows || []).map((item: any) => {
-          const row = item.fileManager ? { ...item.fileManager } : { ...item };
-          // 20261026-陈伟华：最近使用接口返回的是「记录行」，id 是记录表主键，文件真实 ID 在 fileId。
-          // 列表后续的预览/下载/收藏判断全部按 id 走，不归一会把记录 ID 当文件 ID 用，
-          // 最近使用一旦有数据就会打开/下载到错误的文件。
-          if (!item.fileManager && row.fileId != null) {
-            row.id = row.fileId;
-          }
-          return row;
-        });
+        // 20261026-陈伟华：记录行归一（id ← fileId），否则预览/下载会拿记录主键当文件 ID
+        fileList.value = normalizeRecordRows(data.rows);
       }
     } else if (activeMenu.value === 'common') {
       // ✅ 20260604-100%对齐：常用文件（使用rows结构）
       res = await fileCommonUse();
       const data: any = res && res.data && typeof res.data === 'object' && 'rows' in res.data ? res.data : res;
       if (data && (data.rows || (res && (res.code === 200 || res.code === '0' || res.code === 0)))) {
-        fileList.value = (data.rows || []).map((item: any) => {
-          return item.fileManager ? { ...item.fileManager } : { ...item };
-        });
+        // 20261026-陈伟华：同上，常用文件也是记录表结构（否则打开报「文件不存在」）
+        fileList.value = normalizeRecordRows(data.rows);
       }
     } else if (activeMenu.value === 'favorite') {
       // ✅ 20260604-100%对齐：我的收藏（使用rows结构）
       res = await fileFavorite();
       const data: any = res && res.data && typeof res.data === 'object' && 'rows' in res.data ? res.data : res;
       if (data && (data.rows || (res && (res.code === 200 || res.code === '0' || res.code === 0)))) {
-        fileList.value = (data.rows || []).map((item: any) => {
-          return item.fileManager ? { ...item.fileManager } : { ...item };
-        });
+        // 20261026-陈伟华：同上，收藏同样是记录表结构
+        fileList.value = normalizeRecordRows(data.rows);
       }
     } else if (activeMenu.value === 'recycle') {
       // ✅ 20260910-陈伟华：P0迁移：使用新版API recycleList
@@ -1224,10 +1255,10 @@ const loadFileAuths = async (files: any[]) => {
 
 const loadFavoriteIds = async () => {
   try {
+    // 20261026-陈伟华：接口直接返回 ID 数组（不是 {rows}），原来的 res.data 永远取不到值，
+    // 导致右键菜单的「收藏/取消收藏」始终显示成未收藏。
     const res = await fileFavoriteIds();
-    if (res.data) {
-      favoriteIds.value = res.data || [];
-    }
+    favoriteIds.value = extractIdList(res);
   } catch (error) {
     console.error('加载收藏列表失败', error);
   }
@@ -1235,11 +1266,10 @@ const loadFavoriteIds = async () => {
 
 const loadCommonUseIds = async () => {
   try {
-    const res = await fileCommonUse(1, 100);
-    if (res.data && (res.data.list || res.data.records)) {
-      const list = res.data.list || res.data.records;
-      commonUseIds.value = list.map((f: any) => f.id);
-    }
+    // 20261026-陈伟华：改用专门的 ids 接口。原来拿列表接口的 f.id 当文件 ID，
+    // 但那个接口返回的是记录行，id 是记录主键 —— 「加入常用/取消常用」的状态判断一直是错的。
+    const res = await fileCommonUseIds();
+    commonUseIds.value = extractIdList(res);
   } catch (error) {
     console.error('加载常用列表失败', error);
   }
@@ -1398,6 +1428,8 @@ const handleCheckedKeysChange = (keys: Array<string | number>) => {
 };
 
 const handleContextMenu = (event: MouseEvent, row?: any) => {
+  // 打开文件菜单前先关掉空白菜单，两者不能同时存在
+  blankMenuVisible.value = false;
   contextMenuFile.value = row;
   calculateMenuPosition(event.clientX, event.clientY);
   contextMenuVisible.value = true;
@@ -1405,9 +1437,13 @@ const handleContextMenu = (event: MouseEvent, row?: any) => {
 
 // ✅ 20260909-新增：容器空白区域右键菜单
 const handleContainerContextMenu = (event: MouseEvent) => {
-  contextMenuFile.value = null; // 空白区域，没有选中文件
-  calculateMenuPosition(event.clientX, event.clientY);
-  contextMenuVisible.value = true;
+  // 20261026-陈伟华：空白区不再复用文件菜单。菜单内容完全不同（没有打开/复制/删除），
+  // 这里直接按鼠标坐标打开 Windows 风格的空白菜单。
+  contextMenuVisible.value = false;
+  contextMenuFile.value = null;
+  blankMenuX.value = event.clientX;
+  blankMenuY.value = event.clientY;
+  blankMenuVisible.value = true;
 };
 
 // ✅ 20260909-新增：智能计算菜单位置
@@ -1437,7 +1473,107 @@ const calculateMenuPosition = (x: number, y: number) => {
 
 const hideContextMenu = () => {
   contextMenuVisible.value = false;
+  blankMenuVisible.value = false;
 };
+
+/**
+ * 20261026-陈伟华：菜单项「左文字 + 右侧打勾」渲染（Windows 勾选式菜单的通用样式）。
+ * 查看与排序两个子菜单同款，抽出来避免两段几乎相同的 h() 代码各自漂移。
+ */
+function checkedMenuLabel(label: string, checked: boolean) {
+  return () =>
+    h('span', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px' } }, [
+      label,
+      checked ? h(NIcon, null, { default: () => h(CheckmarkOutline) }) : null
+    ]);
+}
+
+/** 空白菜单「查看」子项：8 种视图模式，当前模式打勾 */
+const blankViewOptions = computed<DropdownOption[]>(() => {
+  const modes: Array<[FileViewMode, string]> = [
+    ['large-icons', $t('filemanager.commandBar.viewLargeIcons')],
+    ['medium-icons', $t('filemanager.commandBar.viewMediumIcons')],
+    ['small-icons', $t('filemanager.commandBar.viewSmallIcons')],
+    ['list', $t('filemanager.commandBar.viewList')],
+    ['details', $t('filemanager.commandBar.viewDetails')],
+    ['tiles', $t('filemanager.commandBar.viewTiles')],
+    ['content', $t('filemanager.commandBar.viewContent')],
+    ['gallery', $t('filemanager.commandBar.viewGallery')]
+  ];
+  return modes.map(([mode, label]) => ({
+    label: checkedMenuLabel(label, viewMode.value === mode),
+    key: `view:${mode}`
+  }));
+});
+
+/** 空白菜单「排序方式」子项：复用 CommandBar 的三种字段 + 升降序切换 */
+const blankSortOptions = computed<DropdownOption[]>(() => [
+  ...sortOptions.value.map(item => {
+    // sortOptions 的 key 是历史遗留的 JSON 串，这里解析出字段名再包一层前缀，
+    // 让空白菜单的 key 与 CommandBar 的 JSON key 互不干扰，分发逻辑只需看前缀
+    const field = (JSON.parse(item.key) as { field: FileSortField }).field;
+    return { label: item.label, key: `sort:${field}` };
+  }),
+  { type: 'divider', key: 'sort-order-divider' },
+  {
+    label: () =>
+      h('span', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+        h(NIcon, null, { default: () => h(sortOrder.value === 'asc' ? ArrowUpOutline : ArrowDownOutline) }),
+        sortOrder.value === 'asc' ? $t('filemanager.commandBar.sortAsc') : $t('filemanager.commandBar.sortDesc')
+      ]),
+    key: 'sort:order'
+  }
+]);
+
+/**
+ * 20261026-陈伟华：空白区域右键菜单，对齐 Windows 11 空白区菜单的实用子集。
+ * 「分组依据 / 撤销删除 / 属性」当前没有对应能力，不放置假入口，避免点了没反应。
+ */
+const blankMenuOptions = computed<DropdownOption[]>(() => [
+  {
+    label: $t('common.view'),
+    key: 'view',
+    icon: () => h(NIcon, null, { default: () => h(GridOutline) }),
+    children: blankViewOptions.value
+  },
+  {
+    label: $t('filemanager.commandBar.sortBy'),
+    key: 'sort',
+    icon: () => h(NIcon, null, { default: () => h(SwapVerticalOutline) }),
+    children: blankSortOptions.value
+  },
+  { type: 'divider', key: 'blank-menu-divider-1' },
+  {
+    label: $t('filemanager.commandBar.create'),
+    key: 'create',
+    icon: () => h(NIcon, null, { default: () => h(AddOutline) }),
+    // 无新建权限时整组置灰（Windows 同样保留入口但置灰），而不是直接隐藏
+    disabled: !hasCreatePermission.value,
+    children: newOptions.value.map(item => ({
+      label: item.label,
+      key: `create:${item.key}`,
+      disabled: !hasCreatePermission.value
+    }))
+  },
+  {
+    label: $t('filemanager.contextMenu.paste'),
+    key: 'paste',
+    icon: () => h(NIcon, null, { default: () => h(CopyOutline) }),
+    disabled: clipboardFiles.value.length === 0
+  },
+  { type: 'divider', key: 'blank-menu-divider-2' },
+  {
+    label: $t('common.selectAll'),
+    key: 'select-all',
+    icon: () => h(NIcon, null, { default: () => h(CheckmarkOutline) }),
+    disabled: sortedFileList.value.length === 0
+  },
+  {
+    label: $t('common.refresh'),
+    key: 'refresh',
+    icon: () => h(NIcon, null, { default: () => h(RefreshOutline) })
+  }
+]);
 
 /**
  * 20261026-陈伟华：键盘 Enter/Space 等价于点击（可访问性）。
@@ -2145,6 +2281,35 @@ function selectOnly(file: any): void {
 function selectAllFiles(): void {
   if (sortedFileList.value.length === 0) return;
   selectedIds.value = sortedFileList.value.map(f => f.id);
+}
+
+/**
+ * 20261026-陈伟华：空白菜单分发。
+ * key 统一用 `分组:标识`（view:list / sort:updateDate / create:docx），
+ * 一个前缀判断就能分流，不必为每类菜单各写一个 @select 回调。
+ */
+function handleBlankMenuSelect(key: string) {
+  // 有子菜单的父项只负责展开下一级，不执行动作也不关闭菜单
+  if (key === 'view' || key === 'sort' || key === 'create') return;
+  blankMenuVisible.value = false;
+  if (key.startsWith('view:')) {
+    viewMode.value = key.slice('view:'.length) as FileViewMode;
+  } else if (key.startsWith('sort:')) {
+    const action = key.slice('sort:'.length);
+    if (action === 'order') {
+      toggleSortOrder();
+    } else {
+      sortField.value = action as FileSortField;
+    }
+  } else if (key.startsWith('create:')) {
+    handleCreateCommand(key.slice('create:'.length));
+  } else if (key === 'paste') {
+    handlePasteToCurrent();
+  } else if (key === 'select-all') {
+    selectAllFiles();
+  } else if (key === 'refresh') {
+    loadFileList();
+  }
 }
 
 /** 在选中集合上追加/剔除单个文件，供 Ctrl/Shift 修饰单击调用 */
@@ -2978,24 +3143,6 @@ const getFileTypeName = (type: string) => {
                 {{ $t('filemanager.contextMenu.moveTo') }}
               </div>
             </template>
-            <!-- 空白区域菜单 -->
-            <template v-else>
-              <!-- 新建文件夹 -->
-              <div v-if="hasCreatePermission" class="context-menu-item" @click="handleCreateFolder">
-                <NIcon aria-hidden="true"><FolderOutline /></NIcon>
-                {{ $t('filemanager.commandBar.newFolder') }}
-              </div>
-              <!-- 粘贴（有复制/剪切内容时显示） -->
-              <div v-if="clipboardFiles.length > 0" class="context-menu-item" @click="handlePasteToCurrent">
-                <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
-                {{ $t('filemanager.contextMenu.paste') }}
-              </div>
-              <!-- 刷新 -->
-              <div class="context-menu-item" @click="loadFileList">
-                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
-                {{ $t('common.refresh') }}
-              </div>
-            </template>
             <!-- 收藏/取消收藏（仅选中文件时显示） -->
             <template v-if="contextMenuFile">
               <div class="context-menu-item" @click="handleFavorite(contextMenuFile)">
@@ -3093,6 +3240,22 @@ const getFileTypeName = (type: string) => {
               {{ $t('filemanager.table.permanentDelete') }}
             </div>
           </div>
+
+          <!--
+            20261026-陈伟华：空白区域右键菜单（Windows 风格）。
+            手写 div 做多级子菜单要自己维护二级弹层的定位、越界翻转与关闭，
+            交给 NDropdown 的 children 级联即可；x/y 用鼠标坐标，随触发器位置弹出。
+          -->
+          <NDropdown
+            trigger="manual"
+            placement="bottom-start"
+            :show="blankMenuVisible"
+            :x="blankMenuX"
+            :y="blankMenuY"
+            :options="blankMenuOptions"
+            @select="handleBlankMenuSelect"
+            @clickoutside="blankMenuVisible = false"
+          />
         </div>
 
         <!--
