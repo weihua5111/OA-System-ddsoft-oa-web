@@ -5,6 +5,7 @@
  * 这是本次重构的关键收敛点——原实现把工具栏、面包屑、上传面板拆成三行，
  * 首屏只剩 6~8 行列表。现在所有常驻控件压进一行，纵向空间全部还给内容区。
  */
+import { computed, nextTick, ref } from 'vue';
 import {
   type DropdownOption,
   NBreadcrumb,
@@ -25,7 +26,6 @@ import {
   ImageOutline,
   ListOutline,
   RefreshOutline,
-  ScanOutline,
   SearchOutline,
   SettingsOutline,
   SwapVerticalOutline,
@@ -52,9 +52,10 @@ interface Props {
   isAdmin?: boolean;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   showClearRecycle: false,
-  selectionMode: false
+  selectionMode: false,
+  isAdmin: false
 });
 
 const emit = defineEmits<{
@@ -71,6 +72,50 @@ const emit = defineEmits<{
   (e: 'clear-recycle'): void;
   (e: 'scan-files'): void;
 }>();
+
+/**
+ * 搜索默认折叠为一个图标按钮（与「列设置」同款幽灵按钮），
+ * 点击后才展开输入框 —— 命令栏常驻控件已满，搜索框长期占 180px 属于无效占位。
+ */
+const searchExpanded = ref(false);
+const searchInputRef = ref<InstanceType<typeof NInput> | null>(null);
+
+async function expandSearch() {
+  searchExpanded.value = true;
+  // 等输入框渲染出来再聚焦，否则 ref 还是 null
+  await nextTick();
+  searchInputRef.value?.focus();
+}
+
+// 失焦且没有关键字时收回成按钮；有关键字则保留输入框，避免用户看不清已生效的筛选条件
+function collapseSearchIfEmpty() {
+  if (!props.searchKeyword) searchExpanded.value = false;
+}
+
+/**
+ * 上传下拉选项。
+ * 管理员的「扫描物理文件」并进这个下拉，命令栏不再常驻一个橙色按钮（低频且危险）。
+ */
+const uploadOptions = computed<DropdownOption[]>(() => {
+  const options: DropdownOption[] = [
+    { label: $t('filemanager.commandBar.uploadFile'), key: 'file' },
+    { label: $t('filemanager.commandBar.uploadFolder'), key: 'folder' }
+  ];
+  if (props.isAdmin) {
+    options.push({ type: 'divider', key: 'upload-divider' });
+    options.push({ label: $t('filemanager.commandBar.scanPhysicalFiles'), key: 'scan-files' });
+  }
+  return options;
+});
+
+// 扫描项复用同一个下拉，但事件语义不同（不是上传），在此分流，父组件沿用原有监听
+function handleUploadSelect(key: string) {
+  if (key === 'scan-files') {
+    emit('scan-files');
+    return;
+  }
+  emit('upload', key);
+}
 
 defineOptions({
   name: 'FileCommandBar'
@@ -103,13 +148,31 @@ defineOptions({
     <div class="commandbar-right">
       <slot v-if="selectionMode" name="selection" />
       <template v-else>
+        <!-- 折叠态：与「列设置」一致的幽灵图标按钮；点击展开输入框 -->
+        <NButton
+          v-if="!searchExpanded"
+          quaternary
+          :title="$t('filemanager.commandBar.searchPlaceholder')"
+          @click="expandSearch"
+        >
+          <template #icon>
+            <NIcon>
+              <SearchOutline />
+            </NIcon>
+          </template>
+        </NButton>
         <NInput
+          v-else
+          ref="searchInputRef"
           :value="searchKeyword"
           :placeholder="$t('filemanager.commandBar.searchPlaceholder')"
           clearable
           class="commandbar-search"
           @update:value="emit('update:searchKeyword', $event)"
           @keyup.enter="emit('search')"
+          @keyup.esc="searchExpanded = false"
+          @clear="searchExpanded = false"
+          @blur="collapseSearchIfEmpty"
         >
           <template #prefix>
             <NIcon>
@@ -225,14 +288,7 @@ defineOptions({
           </NButton>
         </NDropdown>
 
-        <NDropdown
-          trigger="click"
-          :options="[
-            { label: $t('filemanager.commandBar.uploadFile'), key: 'file' },
-            { label: $t('filemanager.commandBar.uploadFolder'), key: 'folder' }
-          ]"
-          @select="emit('upload', $event)"
-        >
+        <NDropdown trigger="click" :options="uploadOptions" @select="handleUploadSelect">
           <NButton type="primary">
             <template #icon>
               <NIcon>
@@ -245,15 +301,6 @@ defineOptions({
             </NIcon>
           </NButton>
         </NDropdown>
-
-        <NButton v-if="isAdmin" type="warning" @click="emit('scan-files')">
-          <template #icon>
-            <NIcon>
-              <ScanOutline />
-            </NIcon>
-          </template>
-          {{ $t('filemanager.commandBar.scanPhysicalFiles') }}
-        </NButton>
       </template>
     </div>
   </div>

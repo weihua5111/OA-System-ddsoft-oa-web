@@ -5878,6 +5878,8 @@ const local: App.I18n.Schema = {
     },
     contextMenu: {
       cut: '剪切',
+      edit: '编辑',
+      log: '日志',
       moveTo: '移动到',
       open: '打开',
       paste: '粘贴',

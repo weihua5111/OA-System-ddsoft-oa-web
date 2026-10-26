@@ -4724,6 +4724,8 @@ const local: App.I18n.Schema = {
     },
     contextMenu: {
       cut: 'Cut',
+      edit: 'Edit',
+      log: 'Log',
       moveTo: 'Move to',
       open: 'Open',
       paste: 'Paste',

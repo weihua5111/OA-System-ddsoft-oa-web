@@ -3,7 +3,8 @@ import { breakpointsTailwind, useBreakpoints } from '@vueuse/core';
 
 withDefaults(defineProps<Props>(), {
   defaultExpanded: false,
-  siderTitle: undefined
+  siderTitle: undefined,
+  siderWidth: 260
 });
 
 defineOptions({
@@ -13,6 +14,8 @@ defineOptions({
 interface Props {
   defaultExpanded?: boolean;
   siderTitle?: string;
+  /** 20261026-陈伟华：左侧栏宽度。默认 260 保持其它业务页原样，个别页面可传更窄的值 */
+  siderWidth?: number;
 }
 
 const time = new Date().getTime();
@@ -38,7 +41,7 @@ const isCollapse = breakpoints.smaller('lg');
       >
         <NCollapse v-if="isCollapse" :default-expanded-names="defaultExpanded ? [`table-sider-layout${time}`] : []">
           <NCollapseItem :title="siderTitle" :name="`table-sider-layout${time}`" display-directive="show">
-            <div class="sider-title">
+            <div v-if="siderTitle || $slots['header-extra']" class="sider-title">
               <span>{{ siderTitle }}</span>
               <slot name="header-extra" />
             </div>
@@ -52,14 +55,21 @@ const isCollapse = breakpoints.smaller('lg');
     </NGridItem>
   </NGrid>
   <NLayout v-else has-sider class="h-full">
-    <NLayoutSider collapse-mode="width" :collapsed-width="0" :width="260" :native-scrollbar="false" show-trigger="bar">
+    <NLayoutSider
+      collapse-mode="width"
+      :collapsed-width="0"
+      :width="siderWidth"
+      :native-scrollbar="false"
+      show-trigger="bar"
+    >
       <NCard
         :bordered="false"
         size="small"
         class="sider-layout-card h-full card-wrapper"
         content-class="sider-layout-card-content"
       >
-        <div class="sider-title">
+        <!-- 未传标题且无额外操作时不渲染标题行（含下边框），交给业务侧自带导航头 -->
+        <div v-if="siderTitle || $slots['header-extra']" class="sider-title">
           <span>{{ siderTitle }}</span>
           <slot name="header-extra" />
         </div>

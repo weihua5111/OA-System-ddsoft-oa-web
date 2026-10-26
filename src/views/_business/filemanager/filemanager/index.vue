@@ -696,8 +696,13 @@ const tableColumns = computed(() => {
       }
 
       // 更多操作下拉（性能优化：仅在需要时创建）
-      if (hasEditPermission(row) || hasDeletePermission(row)) {
+      // 20261026-陈伟华：加入「日志」入口后，只有日志权限的用户也需要这个下拉
+      if (hasEditPermission(row) || hasDeletePermission(row) || hasLogPermission(row)) {
         const moreOptions: any[] = [];
+        // 20261026-陈伟华：编辑入口 —— 文件可编辑（文件夹除外），回收站中的不提供
+        if (hasEditPermission(row) && !isFolderItem(row) && row.recycleFlag !== '1') {
+          moreOptions.push({ label: $t('filemanager.contextMenu.edit'), key: 'edit' });
+        }
         if (hasEditPermission(row)) {
           moreOptions.push({ label: $t('filemanager.table.rename'), key: 'rename' });
           moreOptions.push({ label: $t('filemanager.table.move'), key: 'move' });
@@ -727,6 +732,11 @@ const tableColumns = computed(() => {
         }
         if (activeMenu.value === 'share-to-me' && row.shareFileType === 'dir') {
           moreOptions.push({ label: $t('filemanager.table.markRead'), key: 'markRead' });
+        }
+
+        // 20261026-陈伟华：日志 —— 文件与文件夹都要能查（谁在什么时间做了什么）
+        if (hasLogPermission(row)) {
+          moreOptions.push({ label: $t('filemanager.contextMenu.log'), key: 'log' });
         }
 
         if (row.recycleFlag !== '1' && hasDeletePermission(row)) {
@@ -1254,14 +1264,17 @@ const handleGallerySelect = (file: any, event?: MouseEvent) => {
 };
 
 // 处理文件预览 — 全站统一服务
-const handleFilePreview = (file: any) => {
+// 20261026-陈伟华：增加 mode 参数，'edit' 进入可编辑模式（具体用 OnlyOffice 还是 mini-office
+// 由后端 /fe/file/office/open 按配置决定），默认仍是只读预览
+const handleFilePreview = (file: any, mode: 'view' | 'edit' = 'view') => {
   if (!file) return;
   const name = file.fileName || file.fileShowName || file.file_name || '';
   openFilePreview({
     fileId: file.id,
     fileName: name || $t('filemanager.fileType.file'),
     fileHref: file.fileHref || file.fileUrl || '',
-    fileSize: file.fileSize ?? file.size ?? null
+    fileSize: file.fileSize ?? file.size ?? null,
+    mode
   });
 };
 
@@ -1698,6 +1711,14 @@ const handleOpen = (file: any) => {
   hideContextMenu();
 };
 
+// 20261026-陈伟华：编辑入口。文件夹不可编辑，直接忽略；
+// 具体编辑器（OnlyOffice / mini-office）由后端按配置选择，前端只负责请求 edit 模式
+const handleEditFile = (file: any) => {
+  if (!file || isFolderItem(file)) return;
+  hideContextMenu();
+  handleFilePreview(file, 'edit');
+};
+
 const handleShare = (file: any) => {
   shareFile.value = file;
   shareForm.shareType = '1';
@@ -1818,6 +1839,13 @@ const handlePasteToCurrent = async () => {
 
 const handleMoreCommand = async (command: string, file: any) => {
   switch (command) {
+    // 20261026-陈伟华：编辑 / 日志
+    case 'edit':
+      handleEditFile(file);
+      break;
+    case 'log':
+      await handleShowLog(file);
+      break;
     case 'rename':
       handleRename(file);
       break;
@@ -2375,8 +2403,8 @@ const getFileTypeName = (type: string) => {
 <template>
   <!-- .file-page 命名空间用于在 global.css 中精准限定本页面样式，不影响其他 TableSiderLayout 业务页 -->
   <div class="file-page h-full" :style="pageBgStyle">
-    <!-- 20261026-陈伟华：左侧栏收窄到 220px，只放图标+菜单文字，260px 留白过多 -->
-    <TableSiderLayout :sider-title="$t('filemanager.page.title')" :sider-width="220">
+    <!-- 20261026-陈伟华：左侧栏收窄到 220px；不再传 sider-title，标题行与下边框一并去掉 -->
+    <TableSiderLayout :sider-width="220">
       <!-- 左侧导航：按「文件 / 共享 / 快速访问 / 工具」分组 -->
       <template #sider>
         <SideNav
@@ -2626,6 +2654,19 @@ const getFileTypeName = (type: string) => {
                 <NIcon aria-hidden="true"><FolderOpenOutline /></NIcon>
                 {{ $t('filemanager.contextMenu.open') }}
               </div>
+              <!-- 20261026-陈伟华：编辑（仅文件；文件夹不可编辑，回收站中的不提供） -->
+              <div
+                v-if="
+                  !isFolderItem(contextMenuFile) &&
+                  contextMenuFile.recycleFlag !== '1' &&
+                  hasEditPermission(contextMenuFile)
+                "
+                class="context-menu-item"
+                @click="handleEditFile(contextMenuFile)"
+              >
+                <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+                {{ $t('filemanager.contextMenu.edit') }}
+              </div>
               <!-- 下载 -->
               <div
                 v-if="hasDownloadPermission(contextMenuFile)"
@@ -2673,14 +2714,14 @@ const getFileTypeName = (type: string) => {
                 <NIcon aria-hidden="true"><CreateOutline /></NIcon>
                 {{ $t('filemanager.contextMenu.rename') }}
               </div>
-              <!-- ✅ 20260604-已对齐：操作日志 -->
+              <!-- ✅ 20260604-已对齐：日志（文件 / 文件夹的完整操作记录） -->
               <div
                 v-if="hasLogPermission(contextMenuFile)"
                 class="context-menu-item"
                 @click="handleShowLog(contextMenuFile)"
               >
                 <NIcon aria-hidden="true"><DocumentsOutline /></NIcon>
-                {{ $t('filemanager.contextMenu.viewLog') }}
+                {{ $t('filemanager.contextMenu.log') }}
               </div>
               <!-- ✅ 20260604-已对齐：设置权限 -->
               <div
@@ -3087,7 +3128,9 @@ const getFileTypeName = (type: string) => {
   flex-direction: row;
   overflow: hidden;
   background: rgb(var(--container-bg-color, 255 255 255));
-  border-radius: var(--n-border-radius);
+  /* 20261026-陈伟华：圆角与左侧栏卡片保持同一令牌。原写法用 --n-border-radius，
+     该变量在本页面子树没有定义，实际解析为 0，右卡是直角、左卡是圆角，视觉上明显不一致 */
+  border-radius: var(--app-radius, 8px);
   box-shadow: var(--fm-shadow-card);
 }
 

@@ -57,6 +57,16 @@ defineOptions({
 });
 
 const groups = computed<NavGroup[]>(() => [
+  // 20261026-陈伟华：快速访问（最近/收藏/常用）提到最前 —— 它是日常最高频入口，
+  // 且左侧栏已去掉「文件管理」标题，首屏第一眼就该落在可用操作上
+  {
+    title: $t('filemanager.sideNav.group.quickAccess'),
+    items: [
+      { key: 'recent', label: $t('filemanager.sideNav.recent'), icon: TimeOutline },
+      { key: 'favorite', label: $t('filemanager.sideNav.myFavorites'), icon: StarOutline },
+      { key: 'common', label: $t('filemanager.sideNav.commonFiles'), icon: BookmarkOutline }
+    ]
+  },
   {
     title: $t('filemanager.sideNav.group.files'),
     items: [{ key: 'all', label: $t('filemanager.sideNav.allFiles'), icon: FolderOpenOutline }]
@@ -66,14 +76,6 @@ const groups = computed<NavGroup[]>(() => [
     items: [
       { key: 'share-my', label: $t('filemanager.sideNav.myShares'), icon: ShareSocialOutline },
       { key: 'share-to-me', label: $t('filemanager.sideNav.sharedWithMe'), icon: SendOutline }
-    ]
-  },
-  {
-    title: $t('filemanager.sideNav.group.quickAccess'),
-    items: [
-      { key: 'recent', label: $t('filemanager.sideNav.recent'), icon: TimeOutline },
-      { key: 'favorite', label: $t('filemanager.sideNav.myFavorites'), icon: StarOutline },
-      { key: 'common', label: $t('filemanager.sideNav.commonFiles'), icon: BookmarkOutline }
     ]
   },
   {
