@@ -598,7 +598,6 @@ function handleDownload() {
   <NModal
     :show="show"
     preset="card"
-    :title="title"
     display-directive="if"
     :style="{
       width: '100vw',
@@ -616,10 +615,9 @@ function handleDownload() {
       overflow: 'hidden'
     }"
     :content-style="{ flex: 1, minHeight: '0', overflow: 'hidden', padding: '0' }"
-    :footer-style="{ flexShrink: 0 }"
     :header-style="{ flexShrink: 0 }"
     :bordered="false"
-    :segmented="{ content: 'soft', footer: 'soft' }"
+    :segmented="{ content: 'soft' }"
     :closable="true"
     :mask-closable="true"
     :close-on-esc="true"
@@ -627,6 +625,41 @@ function handleDownload() {
     transform-origin="center"
     @update:show="emit('update:show', $event)"
   >
+    <!--
+      20261026-陈伟华：操作栏并入头部标题右侧，底部整行去掉。
+      【为什么】底部那行原本只有「文件名 + 操作按钮」，内容区下方白白占掉一整行；
+      移到头部后，纵向空间全部还给预览内容，同时文件名不会因删除底栏而丢失。
+    -->
+    <template #header>
+      <div class="cascade-preview__header">
+        <span class="cascade-preview__title">{{ title }}</span>
+        <span class="cascade-preview__name" :title="displayName">{{ displayName }}</span>
+        <div class="cascade-preview__actions">
+          <!--
+            20261025-chenweihua：告诉用户当前走的是哪条通道。
+            OnlyOffice 不可用时会静默回落，界面却几乎一样 ——
+            不标出来，用户根本不知道协同编辑/强制审阅为什么「没有」。
+          -->
+          <NTag v-if="engineTag" :type="engineTag.type" size="small" :title="engineTag.tip" round>
+            {{ engineTag.text }}
+          </NTag>
+          <!--
+            20261025-chenweihua：编辑入口。只在 OnlyOffice 可用且该类型可编辑时出现。
+            未启用 OnlyOffice 时不显示，保持原来的行为（原来的预览链没有编辑能力）。
+          -->
+          <NButton
+            v-if="canEditInOnlyOffice && currentMode === 'view'"
+            type="primary"
+            data-no-file-preview
+            @click="switchToEditMode"
+          >
+            编辑
+          </NButton>
+          <NButton data-no-file-preview @click="handleDownload">下载</NButton>
+          <NButton type="primary" data-no-file-preview @click="close">关闭</NButton>
+        </div>
+      </div>
+    </template>
     <div class="cascade-preview">
       <template v-if="engineReady">
         <template v-if="!skipOnline && !downloadOnly && isImage && imageSrc">
@@ -706,36 +739,6 @@ function handleDownload() {
         <NSpin size="large" />
       </div>
     </div>
-
-    <template #footer>
-      <div class="cascade-preview__footer">
-        <span class="cascade-preview__name" :title="displayName">{{ displayName }}</span>
-        <div class="cascade-preview__actions">
-          <!--
-            20261025-chenweihua：告诉用户当前走的是哪条通道。
-            OnlyOffice 不可用时会静默回落，界面却几乎一样 ——
-            不标出来，用户根本不知道协同编辑/强制审阅为什么「没有」。
-          -->
-          <NTag v-if="engineTag" :type="engineTag.type" size="small" :title="engineTag.tip" round>
-            {{ engineTag.text }}
-          </NTag>
-          <!--
-            20261025-chenweihua：编辑入口。只在 OnlyOffice 可用且该类型可编辑时出现。
-            未启用 OnlyOffice 时不显示，保持原来的行为（原来的预览链没有编辑能力）。
-          -->
-          <NButton
-            v-if="canEditInOnlyOffice && currentMode === 'view'"
-            type="primary"
-            data-no-file-preview
-            @click="switchToEditMode"
-          >
-            编辑
-          </NButton>
-          <NButton data-no-file-preview @click="handleDownload">下载</NButton>
-          <NButton type="primary" data-no-file-preview @click="close">关闭</NButton>
-        </div>
-      </div>
-    </template>
   </NModal>
 </template>
 
@@ -773,11 +776,26 @@ function handleDownload() {
   justify-content: center;
 }
 
-.cascade-preview__footer {
+/*
+ * 20261026-陈伟华：头部一行 = 标题 + 文件名 + 操作栏。
+ * 【为什么】操作栏已从底部整行并入头部；不显式设 flex，span/div 会按行内流排成多行，
+ * 按钮就会掉到标题下面。文件名用 flex:1 + 省略号吃掉中间空档，把操作栏顶到最右边，
+ * 文件名再长也只会截断自己，不会把按钮挤到下一行（actions 已 flex-shrink:0）。
+ */
+.cascade-preview__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* 标题不参与压缩，避免「文件预览」被文件名挤成省略号 */
+.cascade-preview__title {
+  flex-shrink: 0;
+  font-weight: 600;
+  font-size: 16px;
+  white-space: nowrap;
 }
 
 .cascade-preview__name {
