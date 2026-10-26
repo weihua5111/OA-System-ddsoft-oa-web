@@ -20,8 +20,26 @@ import { ref } from 'vue';
  *
  * 用白名单而非黑名单：漏配的页面只是首次预览少了提前挂载（仍有紧急通道兜底），
  * 错配则白白拖累首屏 —— 宁可少挂，不可错挂。
+ *
+ * 20261025-chenweihua-补齐：原先只有 5 个前缀，但 IM、项目、门户、人事、资料库、
+ * 表单设计这些模块同样有文件附件（各有 openFilePreview 调用点）。
+ * 漏在白名单外意味着这些页面第一次点文件要等紧急通道把宿主挂起来，
+ * 而 OnlyOffice 的 SDK 比原来的引擎更重 —— 这段首击延迟会被放大得更明显。
  */
-const PREVIEW_ROUTE_PREFIXES = ['/file', '/file-library', '/filemanager', '/contract', '/workflow'];
+const PREVIEW_ROUTE_PREFIXES = [
+  '/file',
+  '/file-library',
+  '/filemanager',
+  '/contract',
+  '/workflow',
+  '/im',
+  '/project',
+  '/portal',
+  '/personnelManagement',
+  '/library',
+  '/FormCreate',
+  '/form-create'
+];
 
 /**
  * 该路径下是否可能用到文件预览。

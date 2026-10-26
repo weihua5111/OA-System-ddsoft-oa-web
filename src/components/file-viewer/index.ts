@@ -35,4 +35,17 @@ export {
 } from './file-preview-auto';
 export { prefetchFilePreviewEngines, warmPreviewOnIntent } from './prefetch-engines';
 export { ensureKkAvailability, syncKkStatusFromBackend, isKkLikelyAvailable } from './kk-availability';
+/**
+ * 20261025-chenweihua：OnlyOffice 状态相关。
+ *
+ * <p>业务侧需要「这个文件能不能用 OnlyOffice 编辑」时从这里取，
+ * 不要自己另写一份扩展名清单 —— 两份清单必然漂移。</p>
+ */
+export {
+  isOnlyOfficeEditable,
+  isOnlyOfficeLikelyAvailable,
+  isOnlyOfficePreviewable,
+  syncOnlyOfficeStatusFromBackend,
+  getOnlyOfficeUnavailableReason
+} from './onlyoffice-availability';
 export { getPreviewMaxFileBytes, isFileTooLargeForOnlinePreview, formatPreviewSizeLimit } from './preview-limits';

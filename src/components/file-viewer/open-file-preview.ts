@@ -37,6 +37,13 @@ export interface OpenFilePreviewOptions {
   title?: string;
   /** 文件字节数；超过配置上限则只提供下载，不在线预览 */
   fileSize?: number | null;
+  /**
+   * 20261025-chenweihua：打开模式。
+   *
+   * <p>view（默认）= 只读查看；edit = 可编辑。
+   * 传 edit 时，弹窗会直接以可编辑模式打开（前提是 OnlyOffice 可用且该类型可编辑）。</p>
+   */
+  mode?: 'edit' | 'view';
 }
 
 interface FilePreviewState {
@@ -50,6 +57,8 @@ interface FilePreviewState {
   /** 过大：弹层只展示下载提示，不挂载预览引擎 */
   skipOnline: boolean;
   skipReason: string;
+  /** 20261025-chenweihua：打开模式 */
+  mode: 'edit' | 'view';
 }
 
 const state = reactive<FilePreviewState>({
@@ -61,7 +70,8 @@ const state = reactive<FilePreviewState>({
   title: '文件预览',
   fileSize: null,
   skipOnline: false,
-  skipReason: ''
+  skipReason: '',
+  mode: 'view'
 });
 
 function pickRawHref(opts: OpenFilePreviewOptions): string {
@@ -94,6 +104,8 @@ export function openFilePreview(opts: OpenFilePreviewOptions): void {
   state.fileSize = size;
   state.skipOnline = tooLarge;
   state.skipReason = tooLarge ? tooLargePreviewMessage(size) : '';
+  // 20261025-chenweihua：打开模式。默认只读，业务显式要编辑时才进 edit。
+  state.mode = opts.mode === 'edit' ? 'edit' : 'view';
   state.show = true;
 
   if (tooLarge) {
@@ -132,6 +144,7 @@ export function closeFilePreview(): void {
     state.fileSize = null;
     state.skipOnline = false;
     state.skipReason = '';
+    state.mode = 'view';
   }, 320);
 }
 

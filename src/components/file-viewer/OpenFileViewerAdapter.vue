@@ -271,22 +271,30 @@ onUnmounted(() => {
 <template>
   <div class="open-file-viewer-adapter" :style="heightStyle">
     <NSpin :show="loading" class="open-file-viewer-adapter__spin">
-      <OpenFileViewer
-        v-if="fileRef"
-        :key="`${fileName}-${fileRef.size}`"
-        :file="fileRef"
-        :file-name="fileName"
-        width="100%"
-        :height="heightStyle.height"
-        fit="contain"
-        theme="light"
-        toolbar
-        :plugins="plugins"
-        class="open-file-viewer-adapter__engine"
-        @load="handleLoad"
-        @error="handleError"
-        @unsupported="handleUnsupported"
-      />
+      <!--
+        20261026-chenweihua：OpenFileViewer 自己没有单根节点（是 fragment），
+        所以 Vue 无法把 class 透传给它，只能报一条
+        「Extraneous non-props attributes (class)」的警告。
+        【为什么原来是 bug 而不只是噪声】class 压根没落到任何元素上
+        ⇒ .open-file-viewer-adapter__engine 的 height/width 样式一直没生效。
+        现在改成外套一层 div 承担尺寸与样式，class 有地方落，警告也一并消失。
+      -->
+      <div v-if="fileRef" class="open-file-viewer-adapter__engine">
+        <OpenFileViewer
+          :key="`${fileName}-${fileRef.size}`"
+          :file="fileRef"
+          :file-name="fileName"
+          width="100%"
+          :height="heightStyle.height"
+          fit="contain"
+          theme="light"
+          toolbar
+          :plugins="plugins"
+          @load="handleLoad"
+          @error="handleError"
+          @unsupported="handleUnsupported"
+        />
+      </div>
       <!-- 失败/降级瞬间保持空白，等宿主切下一档，避免错误态闪屏 -->
       <div v-else-if="!loading" class="open-file-viewer-adapter__placeholder" />
     </NSpin>

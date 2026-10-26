@@ -2,9 +2,13 @@
  * 预热：同步后台 kk 状态 + 按需拉引擎 chunk。
  * open-file-viewer（@open-file-viewer/*）为最优先通道，始终预热；
  * Flyfish 为第二通道始终预热；kk 可用时再 preconnect + 预拉 kk chunk 作后备。
+ *
+ * 20261025-chenweihua：新增 OnlyOffice 通道的预热。
  */
 import { isKkLikelyAvailable, preconnectKkServer, syncKkStatusFromBackend } from './kk-availability';
 import { isPreviewLikelyNeededAt } from './host-bootstrap';
+import { isOnlyOfficeLikelyAvailable, syncOnlyOfficeStatusFromBackend } from './onlyoffice-availability';
+import { prefetchOnlyOfficeSdk } from './office-sdk';
 
 /**
  * 20261012-chenweihua：非紧急预热的等待时长（毫秒）。
@@ -21,6 +25,8 @@ const IDLE_WARMUP_DELAY_MS = 12_000;
 
 let warmed = false;
 let statusSynced = false;
+/** 20261025-chenweihua：OnlyOffice 状态是否已同步过（避免每次预热都打一次接口） */
+let onlyOfficeStatusSynced = false;
 
 export function prefetchFilePreviewEngines(opts?: { urgent?: boolean }): void {
   if (typeof window === 'undefined') return;
@@ -39,6 +45,19 @@ export function prefetchFilePreviewEngines(opts?: { urgent?: boolean }): void {
     if (isKkLikelyAvailable()) {
       preconnectKkServer();
       void import('./KkFileViewPreview.vue').catch(() => undefined);
+    }
+
+    // 20261025-chenweihua：OnlyOffice 通道预热。
+    // 【为什么这步最值钱】DS 的 api.js 是一整个编辑器前端包，
+    // 等用户点开文件再开始下载，这段时间用户只能干等。
+    // 提前把它拉下来，用户点开时基本是秒开。
+    if (!onlyOfficeStatusSynced) {
+      onlyOfficeStatusSynced = true;
+      await syncOnlyOfficeStatusFromBackend();
+    }
+    if (isOnlyOfficeLikelyAvailable()) {
+      prefetchOnlyOfficeSdk();
+      import('./OnlyOfficePreview.vue').catch(() => undefined);
     }
 
     if (warmed) return;
