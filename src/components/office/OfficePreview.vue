@@ -99,18 +99,24 @@ interface OfficePreviewInfo {
   embedConfig?: EmbedConfig;
 }
 
-/** 嵌入配置 */
+/**
+ * 嵌入配置
+ *
+ * 20261025-chenweihua：字段改为可选，与 @/service/api/office/preview 的
+ * OfficeEditorConfig 对齐 —— 后端返回的字段缺失是常态，
+ * 写成必填会导致后端配置赋不进 previewInfo.embedConfig（TS2322）。
+ */
 interface EmbedConfig {
-  documentType: string;
-  document: {
-    title: string;
-    url: string;
-    fileType: string;
+  documentType?: string;
+  document?: {
+    title?: string;
+    url?: string;
+    fileType?: string;
     key?: string;
   };
-  editorConfig: {
-    mode: string;
-    lang: string;
+  editorConfig?: {
+    mode?: string;
+    lang?: string;
   };
   token?: string;
   editorVersion?: string;

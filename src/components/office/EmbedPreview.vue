@@ -19,6 +19,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { NButton, NEmpty, NModal, NSpin, NTooltip, useMessage } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 import { getOfficePreviewConfig } from '@/service/api/office/preview';
+import { getOnlyOfficeSdkPath } from '@/components/file-viewer/office-sdk';
 
 const props = withDefaults(defineProps<Props>(), {
   fileId: '',
@@ -76,18 +77,28 @@ let docsAPI: any = null;
 const isScriptLoaded = ref(false);
 const scriptLoadError = ref(false);
 
-/** 嵌入配置 */
+/**
+ * 嵌入配置
+ *
+ * 20261025-chenweihua：字段改为可选。
+ * 【为什么】之前这里写的是全必填，但实际来源是后端 /fe/file/office/open，
+ *   字段缺失是常态（比如 view 模式没有 documentType），
+ *   写成必填会导致后端返回的 OfficeEditorConfig 赋不进来（TS2322）。
+ *   可选之后与 @/service/api/office/preview 的 OfficeEditorConfig 对齐。
+ */
 interface EmbedConfig {
-  documentType: string;
-  document: {
-    title: string;
-    url: string;
-    fileType: string;
+  documentType?: string;
+  document?: {
+    title?: string;
+    url?: string;
+    fileType?: string;
     key?: string;
   };
-  editorConfig: {
-    mode: string;
-    lang: string;
+  editorConfig?: {
+    mode?: string;
+    lang?: string;
+    /** DS 的自定义配置（chat / review 等开关都挂在这下面） */
+    customization?: Record<string, unknown>;
   };
   token?: string;
   editorVersion?: string;
@@ -108,12 +119,15 @@ function getDocumentType(fileType: string): string {
 }
 
 // 获取 OnlyOffice API 地址
+// 20261026-chenweihua：默认改用共享的 SDK 地址解析（VITE_ONLYOFFICE_SDK_PATH / VITE_ONLYOFFICE_URL）。
+// 【为什么不再默认 /onlyofficeds/】DS 会对编辑器页面 302 到它自己的源，
+// 走同源代理时编辑器 iframe 的 postMessage 会因 origin 对不上被全部丢弃
+// （表现为「一直转圈、无报错」）。详见 src/components/file-viewer/office-sdk.ts 顶部说明。
 function getOnlyOfficeApiUrl(): string {
   if (props.onlyOfficeApiUrl) {
     return props.onlyOfficeApiUrl;
   }
-  // 默认使用文档服务地址
-  return '/onlyofficeds/';
+  return getOnlyOfficeSdkPath();
 }
 
 // 加载 OnlyOffice SDK
@@ -203,7 +217,7 @@ async function initEditor() {
         mode: 'view', // 只读模式
         callbackUrl: undefined, // 禁用回调
         customization: {
-          ...editorConfig.editorConfig.customization,
+          ...editorConfig.editorConfig?.customization,
           autosave: false,
           forcesave: false,
           chat: false,

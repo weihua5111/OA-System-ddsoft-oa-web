@@ -17,6 +17,8 @@
 import { computed, defineAsyncComponent, h, ref, watch } from 'vue';
 import { NButton, NIcon, NImage, NModal, NSpin, NTag } from 'naive-ui';
 import { DownloadOutline } from '@vicons/ionicons5';
+import { fetchOfficeRoute } from '@/service/api/office/mini';
+import type { OfficeRouteResult } from '@/service/api/office/mini';
 import { cancelFlyfishPrefetch, startFlyfishPrefetch } from './flyfish-prefetch';
 import { isKkLikelyAvailable, syncKkStatusFromBackend } from './kk-availability';
 import {
@@ -105,6 +107,15 @@ const OnlyOfficePreview = defineAsyncComponent({
   delay: 40
 });
 
+/**
+ * 20261026-chenweihua：mini-office 通道（iframe 嵌入，双引擎路由的另一端）。
+ */
+const MiniOfficePreview = defineAsyncComponent({
+  loader: () => import('./MiniOfficePreview.vue'),
+  loadingComponent: AsyncEngineLoading,
+  delay: 40
+});
+
 defineOptions({ name: 'CascadeFilePreviewModal' });
 
 const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg']);
@@ -127,6 +138,21 @@ const downloadOnlyReason = ref('');
  */
 const filePermission = ref<{ canView?: boolean; canEdit?: boolean } | null>(null);
 
+/**
+ * 20261026-chenweihua：双引擎路由结果（后端 /fe/file/office/route 的答复）。
+ *
+ * <p>null = 还没问到 / 问不到（非 office 类型、fileId 缺失、接口异常）。
+ * 引擎选择以它为准 —— 「这个文件该用 OnlyOffice 还是 mini-office」的权威在
+ * 后端配置（flowengine.office.engine），前端不写死清单；
+ * 拿不到路由时按旧行为走 OnlyOffice 优先的级联链，不能因为路由接口挂了就没法预览。</p>
+ */
+const officeRoute = ref<OfficeRouteResult | null>(null);
+/** mini-office 通道失败标记（iframe 打不开 / 未授权），失败后回落级联链 */
+const miniOfficeFailed = ref(false);
+
+/** mini-office 能接的类型（与后端空白模板/解析器支持面一致）；其余类型不发起路由查询 */
+const MINI_ROUTABLE_EXTS = new Set(['docx', 'xlsx', 'pptx']);
+
 const displayName = computed(() => props.fileName || 'file');
 const ext = computed(() => {
   const name = displayName.value;
@@ -135,6 +161,8 @@ const ext = computed(() => {
 });
 
 const isImage = computed(() => IMAGE_EXTS.has(ext.value));
+/** 当前文件是否归双引擎（mini-office 侧）管辖的类型 —— 决定要不要发路由查询 */
+const isOfficeType = computed(() => MINI_ROUTABLE_EXTS.has(ext.value));
 const imageSrc = computed(() => props.viewerUrl || props.fileHref || '');
 const canFlyfish = computed(
   () =>
@@ -194,11 +222,32 @@ const effectiveMode = computed<'edit' | 'view'>(() => {
 const canOnlyOffice = computed(() => {
   if (downloadOnly.value || props.skipOnline || isImage.value) return false;
   if (props.fileId === null || props.fileId === undefined || props.fileId === '') return false;
+  // 20261026：后端路由明确说这该给 mini-office 时，OnlyOffice 不抢通道；
+  // 路由缺席（非 office 类型/接口未返回）时保持旧行为
+  if (officeRoute.value?.engine === 'mini-office' && !miniOfficeFailed.value) return false;
   if (!isOnlyOfficeLikelyAvailable()) return false;
   // 20261025-chenweihua：用降级后的模式判断 —— 只读用户被降级成 view 后，
   // 即便该类型本来只读不可编辑（pdf），也应允许以只读方式预览。
   if (effectiveMode.value === 'edit') return isOnlyOfficeEditable(displayName.value);
   return isOnlyOfficePreviewable(displayName.value);
+});
+
+/**
+ * 20261026-chenweihua：mini-office 通道（双引擎的另一端）。
+ *
+ * <p>成立条件全部来自后端路由答复：引擎=mini-office、可用、类型确实归它管、
+ * 且当前用户至少可查看。iframe 自身失败（未部署/未授权）置 miniOfficeFailed
+ * 后本通道让位，由级联链回落旧通道 —— 与 OnlyOffice 失败的降级哲学一致。</p>
+ */
+const showMiniOffice = computed(() => {
+  if (downloadOnly.value || props.skipOnline || isImage.value) return false;
+  if (props.fileId === null || props.fileId === undefined || props.fileId === '') return false;
+  if (miniOfficeFailed.value) return false;
+  const route = officeRoute.value;
+  if (!route || route.engine !== 'mini-office' || !route.available) return false;
+  // 权限兜底：查得到权限且明确不可查看时不打开（与 OnlyOffice 的保守口径一致）
+  if (filePermission.value && filePermission.value.canView === false) return false;
+  return true;
 });
 
 /**
@@ -214,6 +263,7 @@ const canOnlyOffice = computed(() => {
 const canEditInOnlyOffice = computed(() => {
   if (downloadOnly.value || props.skipOnline || isImage.value) return false;
   if (props.fileId === null || props.fileId === undefined || props.fileId === '') return false;
+  if (officeRoute.value?.engine === 'mini-office' && !miniOfficeFailed.value) return false;
   if (!isOnlyOfficeLikelyAvailable() || !isOnlyOfficeEditable(displayName.value)) return false;
   return filePermission.value?.canEdit === true;
 });
@@ -236,8 +286,15 @@ const showOnlyOffice = computed(() => canOnlyOffice.value && !onlyOfficeFailed.v
  * </ul>
  */
 const engineTag = computed(() => {
+  if (showMiniOffice.value) {
+    return { text: 'mini-office', type: 'info' as const, tip: '' };
+  }
   if (showOnlyOffice.value) {
     return { text: 'OnlyOffice', type: 'success' as const, tip: '' };
+  }
+  // 20261026：路由说该用 mini-office 但 iframe 失败回落了，如实说明
+  if (officeRoute.value?.engine === 'mini-office' && miniOfficeFailed.value && isOfficeType.value) {
+    return { text: '兼容预览', type: 'warning' as const, tip: 'mini-office 通道不可用，已回落到兼容预览' };
   }
   // 20261025-chenweihua：OnlyOffice 整体不可用才提示；
   // 「这个类型不归它管」是正常情况（比如图片），不该让用户以为出问题了。
@@ -257,6 +314,8 @@ const showOpenFileViewer = computed(() => {
   if (isImage.value) return false;
   // 20261025-chenweihua：OnlyOffice 在最前面，它接管时后面的通道不并行占界面
   if (showOnlyOffice.value) return false;
+  // 20261026：mini-office 按后端路由接管时同样让位
+  if (showMiniOffice.value) return false;
   if (!canOpenFileViewer.value) return false;
   if (openFileViewerFailed.value) return false;
   return Boolean(fetchUrl.value);
@@ -269,6 +328,8 @@ const showFlyfish = computed(() => {
   if (showOpenFileViewer.value) return false;
   // 20261025-chenweihua：OnlyOffice 接管时 Flyfish 让位
   if (showOnlyOffice.value) return false;
+  // 20261026：mini-office 按后端路由接管时让位
+  if (showMiniOffice.value) return false;
   // Flyfish 不支持的类型（非 office preset 范围）直接跳过，交给 kk
   if (!canFlyfish.value) return false;
   if (flyfishFailed.value) return false;
@@ -283,6 +344,8 @@ const showKk = computed(() => {
   if (showFlyfish.value) return false;
   // 20261025-chenweihua：OnlyOffice 接管时 kk 让位
   if (showOnlyOffice.value) return false;
+  // 20261026：mini-office 按后端路由接管时 kk 让位
+  if (showMiniOffice.value) return false;
   if (!isKkLikelyAvailable()) return false;
   return Boolean(props.fileId != null && props.fileId !== '') || Boolean(props.fileHref || props.viewerUrl);
 });
@@ -301,23 +364,40 @@ const showKk = computed(() => {
  * 放在前面就是 TDZ 报错。</p>
  */
 watch(
-  () => [engineReady.value, showOnlyOffice.value, showOpenFileViewer.value, showFlyfish.value, showKk.value] as const,
+  () =>
+    [
+      engineReady.value,
+      showOnlyOffice.value,
+      showMiniOffice.value,
+      showOpenFileViewer.value,
+      showFlyfish.value,
+      showKk.value
+    ] as const,
   () => {
     if (!engineReady.value) return;
-    const channel = showOnlyOffice.value
-      ? 'OnlyOffice'
-      : showOpenFileViewer.value
-        ? 'open-file-viewer'
-        : showFlyfish.value
-          ? 'Flyfish'
-          : showKk.value
-            ? 'kkFileView'
-            : '仅下载/不支持在线预览';
+    const channel = showMiniOffice.value
+      ? 'mini-office'
+      : showOnlyOffice.value
+        ? 'OnlyOffice'
+        : showOpenFileViewer.value
+          ? 'open-file-viewer'
+          : showFlyfish.value
+            ? 'Flyfish'
+            : showKk.value
+              ? 'kkFileView'
+              : '仅下载/不支持在线预览';
     // eslint-disable-next-line no-console
     console.info('[文件预览·通道]', {
       文件: displayName.value,
       fileId: props.fileId,
       通道: channel,
+      双引擎路由: officeRoute.value
+        ? {
+            engine: officeRoute.value.engine,
+            配置: officeRoute.value.configuredEngine,
+            可用: officeRoute.value.available
+          }
+        : '(非office类型或未查)',
       OnlyOffice: {
         可用: isOnlyOfficeLikelyAvailable(),
         该类型归它管: isOnlyOfficePreviewable(displayName.value),
@@ -336,7 +416,16 @@ const unsupportedText = computed(() => {
   return '该文件类型暂不支持在线预览';
 });
 
-const contentHeight = 'calc(100vh - 120px)';
+/**
+ * 20261026-chenweihua：预览区高度改为撑满「卡片内容区」（第 1 项）。
+ *
+ * <p><b>为什么不再用 calc(100vh - 120px)</b>：原来给内容区写死一个基于视口的高度，
+ * 而卡片头部、底部操作栏也各占一块 —— 三者相加必然超过 100vh，
+ * 底部操作栏就被挤出屏幕，「编辑/下载/关闭」看不全。
+ * 改为 100% 后由卡片自身分配剩余空间（见模板 style/footer-style），
+ * 无论窗口多高、标题多长，操作栏都固定在卡片底部可见。</p>
+ */
+const contentHeight = '100%';
 
 const engineKey = computed(
   () => `${props.fileId ?? ''}::${props.fileHref || ''}::${props.viewerUrl || ''}::${displayName.value}`
@@ -378,8 +467,18 @@ watch(
       // 【为什么必须 await】引擎状态是「OnlyOffice 能不能用」的前提，
       //   不同步就渲染的话，第一次打开会先落到 open-file-viewer，
       //   等状态回来再切到 OnlyOffice —— 用户看到的是「界面跳了一下」，比等待更难受。
-      await Promise.all([syncKkStatusFromBackend(), syncOnlyOfficeStatusFromBackend()]);
+      // 20261026：双引擎路由查询与状态同步并行发起，同样必须在通道判定前落定。
+      officeRoute.value = null;
+      miniOfficeFailed.value = false;
+      const [routeResult] = await Promise.all([
+        isOfficeType.value && props.fileId != null && props.fileId !== ''
+          ? fetchOfficeRoute({ fileId: props.fileId, mode: props.mode })
+          : Promise.resolve({ data: null as OfficeRouteResult | null }),
+        syncKkStatusFromBackend(),
+        syncOnlyOfficeStatusFromBackend()
+      ]);
       if (gen !== openGen || !props.show) return;
+      officeRoute.value = routeResult.data;
 
       // 20261025-chenweihua：查当前用户对这份文件的权限。
       // 【为什么必须查】文件有只读/编辑之分，只读的用户不该拿到「编辑」入口，
@@ -397,8 +496,14 @@ watch(
       flyfishFailed.value = false;
       openFileViewerFailed.value = false;
       onlyOfficeFailed.value = false;
+      miniOfficeFailed.value = false;
       engineReady.value = true;
-      if ((canFlyfish.value || canOpenFileViewer.value) && !isImage.value && !canOnlyOffice.value) {
+      if (
+        (canFlyfish.value || canOpenFileViewer.value) &&
+        !isImage.value &&
+        !canOnlyOffice.value &&
+        !showMiniOffice.value
+      ) {
         beginSpeculativePrefetch();
       }
     } else {
@@ -407,6 +512,8 @@ watch(
       downloadOnlyReason.value = '';
       // 20261025-chenweihua：关掉时清掉权限，避免下次打开先渲染出上一个文件的权限
       filePermission.value = null;
+      // 20261026：同理清掉路由结论，避免下一个文件先渲染出上一个引擎的通道
+      officeRoute.value = null;
       cancelFlyfishPrefetch();
     }
   },
@@ -474,6 +581,14 @@ function handleOnlyOfficeFallback(_reason?: string) {
   onlyOfficeFailed.value = true;
 }
 
+/**
+ * 20261026-chenweihua：mini-office 通道失败（未部署/未授权/iframe 异常）：
+ * 置失败标记，级联链自动回落 open-file-viewer / Flyfish / kk / 下载。
+ */
+function handleMiniOfficeFallback(_reason?: string) {
+  miniOfficeFailed.value = true;
+}
+
 function handleDownload() {
   emit('download');
 }
@@ -493,8 +608,16 @@ function handleDownload() {
       margin: '0',
       borderRadius: '0',
       maxWidth: '100vw',
-      maxHeight: '100vh'
+      maxHeight: '100vh',
+      // 20261026-chenweihua：卡片改为纵向 flex —— 头部/内容/底部三段各占所需，
+      // 内容区 flex:1 吃掉剩余空间，底部操作栏从此不会溢出视口（第 1 项）
+      display: 'flex',
+      flexDirection: 'column',
+      overflow: 'hidden'
     }"
+    :content-style="{ flex: 1, minHeight: '0', overflow: 'hidden', padding: '0' }"
+    :footer-style="{ flexShrink: 0 }"
+    :header-style="{ flexShrink: 0 }"
     :bordered="false"
     :segmented="{ content: 'soft', footer: 'soft' }"
     :closable="true"
@@ -509,6 +632,17 @@ function handleDownload() {
         <template v-if="!skipOnline && !downloadOnly && isImage && imageSrc">
           <NImage :src="imageSrc" fit="contain" class="cascade-preview__image" />
         </template>
+
+        <!-- 20261026：双引擎路由判定为 mini-office 时优先走它（后端配置权威） -->
+        <MiniOfficePreview
+          v-else-if="showMiniOffice"
+          :key="`mo-${engineKey}-${effectiveMode}`"
+          :file-id="fileId as string | number"
+          :file-name="displayName"
+          :mode="effectiveMode"
+          :height="contentHeight"
+          @error="handleMiniOfficeFallback"
+        />
 
         <OnlyOfficePreview
           v-else-if="showOnlyOffice"
@@ -608,7 +742,10 @@ function handleDownload() {
 <style scoped>
 .cascade-preview {
   width: 100%;
-  height: calc(100vh - 120px);
+  height: 100%;
+  /* 20261026-chenweihua：父级（卡片内容区）已给 flex:1 + min-height:0，
+     这里再兜一层 min-height:0，避免引擎内部超长内容把底部操作栏顶出视口 */
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -616,7 +753,8 @@ function handleDownload() {
 }
 
 .cascade-preview__image {
-  max-height: calc(100vh - 140px);
+  max-width: 100%;
+  max-height: 100%;
 }
 
 .cascade-preview__unsupported {
