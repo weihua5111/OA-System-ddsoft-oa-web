@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { NEmpty, NSpin, NText } from 'naive-ui';
 import type { FileLogItem } from '@/types/api/file';
+import { $t } from '@/locales';
 
 defineProps<{
   list: FileLogItem[];
@@ -22,8 +23,8 @@ function formatTime(dateStr: string): string {
 
 <template>
   <div class="log-cpn-item">
-    <NSpin v-if="loading" description="加载中..." />
-    <NEmpty v-else-if="!list || list.length === 0" description="暂无日志" />
+    <NSpin v-if="loading" :description="$t('common.loading')" />
+    <NEmpty v-else-if="!list || list.length === 0" :description="$t('fileLibrary.log.noLogs')" />
     <div v-else class="log-list">
       <div v-for="item in list" :key="item.id" class="log-item">
         <div class="log-header">

@@ -21,6 +21,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { $t } from '@/locales';
 import { type TaskFile, type TaskFinishRecord, fetchTaskFinishList } from './api';
 
 const props = withDefaults(
@@ -46,7 +47,7 @@ const finishList = ref<TaskFinishRecord[]>([]);
 // 表格列定义
 const columns = computed<DataTableColumns<TaskFinishRecord>>(() => [
   {
-    title: '申请人',
+    title: $t('oa.task.completion.applicant'),
     key: 'userName',
     width: 120,
     render: row => {
@@ -62,7 +63,7 @@ const columns = computed<DataTableColumns<TaskFinishRecord>>(() => [
     }
   },
   {
-    title: '申请时间',
+    title: $t('oa.task.completion.applyTime'),
     key: 'createDate',
     width: 160,
     render: row => {
@@ -76,7 +77,7 @@ const columns = computed<DataTableColumns<TaskFinishRecord>>(() => [
     }
   },
   {
-    title: '申请内容',
+    title: $t('oa.task.completion.applyContent'),
     key: 'content',
     ellipsis: { tooltip: true },
     render: row => {
@@ -88,7 +89,7 @@ const columns = computed<DataTableColumns<TaskFinishRecord>>(() => [
     }
   },
   {
-    title: '完成情况',
+    title: $t('oa.task.completion.completionStatus'),
     key: 'isFinish',
     width: 100,
     render: row => {
@@ -99,26 +100,26 @@ const columns = computed<DataTableColumns<TaskFinishRecord>>(() => [
           type: isFinish ? 'success' : 'warning',
           size: 'small'
         },
-        { default: () => (isFinish ? '已完成' : '未完成') }
+        { default: () => (isFinish ? $t('oa.task.status.completed') : $t('oa.task.completion.notCompleted')) }
       );
     }
   },
   {
-    title: '审批状态',
+    title: $t('oa.task.completion.approvalStatus'),
     key: 'status',
     width: 100,
     render: row => {
       const statusMap: Record<string, { type: 'success' | 'warning' | 'error' | 'info'; label: string }> = {
-        '10': { type: 'info', label: '待审批' },
-        '20': { type: 'success', label: '已通过' },
-        '30': { type: 'error', label: '已驳回' }
+        '10': { type: 'info', label: $t('oa.task.approval.pending') },
+        '20': { type: 'success', label: $t('oa.task.approval.approved') },
+        '30': { type: 'error', label: $t('oa.task.approval.rejected') }
       };
       const info = statusMap[row.status] || { type: 'default', label: row.status };
       return h(NTag, { type: info.type, size: 'small' }, { default: () => info.label });
     }
   },
   {
-    title: '审批人',
+    title: $t('oa.task.completion.approver'),
     key: 'auditUser',
     width: 120,
     render: row => {
@@ -135,31 +136,47 @@ const columns = computed<DataTableColumns<TaskFinishRecord>>(() => [
     }
   },
   {
-    title: '审批时间',
+    title: $t('oa.task.completion.approvalTime'),
     key: 'auditDate',
     width: 160,
     render: row => row.auditDate || '-'
   },
   {
-    title: '评分',
+    title: $t('oa.task.completion.score'),
     key: 'totalPoint',
     width: 120,
     render: row => {
       if (!row.totalPoint) return '-';
       return h('div', { class: 'score-cell' }, [
-        h(NTag, { type: 'success', size: 'small' }, { default: () => `效率 ${row.effPoint || 0}分` }),
-        h(NTag, { type: 'info', size: 'small' }, { default: () => `质量 ${row.qltyPoint || 0}分` }),
-        h(NTag, { type: 'warning', size: 'small' }, { default: () => `总分 ${row.totalPoint}分` })
+        h(
+          NTag,
+          { type: 'success', size: 'small' },
+          { default: () => $t('oa.task.completion.efficiencyScore', { n: row.effPoint || 0 }) }
+        ),
+        h(
+          NTag,
+          { type: 'info', size: 'small' },
+          { default: () => $t('oa.task.completion.qualityScore', { n: row.qltyPoint || 0 }) }
+        ),
+        h(
+          NTag,
+          { type: 'warning', size: 'small' },
+          { default: () => $t('oa.task.completion.totalScore', { n: row.totalPoint }) }
+        )
       ]);
     }
   },
   {
-    title: '附件',
+    title: $t('oa.task.completion.attachments'),
     key: 'dataFileList',
     width: 80,
     render: row => {
       if (!row.dataFileList?.length) return '-';
-      return h(NTag, { type: 'info', size: 'small' }, { default: () => `${row.dataFileList.length}个` });
+      return h(
+        NTag,
+        { type: 'info', size: 'small' },
+        { default: () => $t('oa.task.completion.fileCount', { n: row.dataFileList.length }) }
+      );
     }
   }
 ]);
@@ -195,16 +212,19 @@ async function loadFinishList() {
 // 查看详情
 function handleViewDetail(record: TaskFinishRecord) {
   dialog.info({
-    title: '完工申请详情',
+    title: $t('oa.task.completion.applyDetailTitle'),
     content: () => {
       const contentChildren: ReturnType<typeof h>[] = [
-        h('div', { style: 'margin-bottom: 12px;' }, [h('strong', null, '申请人: '), h('span', null, record.userName)]),
         h('div', { style: 'margin-bottom: 12px;' }, [
-          h('strong', null, '申请时间: '),
+          h('strong', null, `${$t('oa.task.completion.applicant')}: `),
+          h('span', null, record.userName)
+        ]),
+        h('div', { style: 'margin-bottom: 12px;' }, [
+          h('strong', null, `${$t('oa.task.completion.applyTime')}: `),
           h('span', null, record.createDate)
         ]),
         h('div', { style: 'margin-bottom: 12px;' }, [
-          h('strong', null, '申请内容: '),
+          h('strong', null, `${$t('oa.task.completion.applyContent')}: `),
           h('div', {
             style: 'margin-top: 8px; padding: 12px; background: var(--hover-bg-color); border-radius: 4px;',
             innerHTML: sanitizeRichTextHtml(record.content)
@@ -215,7 +235,7 @@ function handleViewDetail(record: TaskFinishRecord) {
       if (record.auditUser) {
         contentChildren.push(
           h('div', { style: 'margin-bottom: 12px;' }, [
-            h('strong', null, '审批人: '),
+            h('strong', null, `${$t('oa.task.completion.approver')}: `),
             h('span', null, record.auditUser.name)
           ])
         );
@@ -224,7 +244,7 @@ function handleViewDetail(record: TaskFinishRecord) {
       if (record.auditContent) {
         contentChildren.push(
           h('div', { style: 'margin-bottom: 12px;' }, [
-            h('strong', null, '审批意见: '),
+            h('strong', null, `${$t('oa.task.completion.auditOpinion')}: `),
             h('span', null, record.auditContent)
           ])
         );
@@ -232,7 +252,7 @@ function handleViewDetail(record: TaskFinishRecord) {
 
       return h('div', { style: 'padding: 16px;' }, contentChildren);
     },
-    positiveText: '关闭',
+    positiveText: $t('common.close'),
     style: 'width: 600px; max-width: 90vw;'
   });
 }
@@ -243,7 +263,7 @@ function handleDownload(file: TaskFile) {
   link.href = file.filePath;
   link.download = file.fileName;
   link.click();
-  message.success(`正在下载: ${file.fileName}`);
+  message.success($t('oa.task.completion.downloading', { name: file.fileName }));
 }
 
 // 行展开
@@ -264,7 +284,7 @@ onMounted(() => {
           <NIcon :component="TimeOutline" :size="24" class="stat-icon total" aria-hidden="true" />
           <div class="stat-info">
             <div class="stat-value">{{ stats.total }}</div>
-            <div class="stat-label">总申请</div>
+            <div class="stat-label">{{ $t('oa.task.completion.totalApplications') }}</div>
           </div>
         </div>
       </NCard>
@@ -273,7 +293,7 @@ onMounted(() => {
           <NIcon :component="CheckmarkCircleOutline" :size="24" class="stat-icon passed" aria-hidden="true" />
           <div class="stat-info">
             <div class="stat-value">{{ stats.passed }}</div>
-            <div class="stat-label">已通过</div>
+            <div class="stat-label">{{ $t('oa.task.approval.approved') }}</div>
           </div>
         </div>
       </NCard>
@@ -282,7 +302,7 @@ onMounted(() => {
           <NIcon :component="AlertCircleOutline" :size="24" class="stat-icon pending" aria-hidden="true" />
           <div class="stat-info">
             <div class="stat-value">{{ stats.pending }}</div>
-            <div class="stat-label">待审批</div>
+            <div class="stat-label">{{ $t('oa.task.approval.pending') }}</div>
           </div>
         </div>
       </NCard>
@@ -290,12 +310,12 @@ onMounted(() => {
 
     <!-- 操作栏 -->
     <div class="action-bar">
-      <NButton size="small" @click="loadFinishList">刷新</NButton>
+      <NButton size="small" @click="loadFinishList">{{ $t('common.refresh') }}</NButton>
     </div>
 
     <!-- 表格 -->
     <NSpin :show="loading">
-      <NEmpty v-if="finishList.length === 0" description="暂无完工申请记录" />
+      <NEmpty v-if="finishList.length === 0" :description="$t('oa.task.completion.emptyApplyRecords')" />
 
       <NDataTable
         v-else
@@ -309,7 +329,7 @@ onMounted(() => {
         @update:expanded-row-keys="(keys: string[]) => (expandedRowKeys = keys)"
       >
         <template #empty>
-          <NEmpty description="暂无完工申请记录" />
+          <NEmpty :description="$t('oa.task.completion.emptyApplyRecords')" />
         </template>
       </NDataTable>
     </NSpin>

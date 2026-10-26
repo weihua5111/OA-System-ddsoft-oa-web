@@ -29,6 +29,7 @@ import {
   fetchTaskFinish,
   fetchTaskResume
 } from '@/service/api/oa/task';
+import { $t } from '@/locales';
 
 const props = defineProps<{
   taskList: Task[];
@@ -49,7 +50,7 @@ const kanbanColumns = computed<KanbanColumn[]>(() => {
   const statuses: TaskStatus[] = [1, 2, 3, 4, 5, 9]; // 待分配、未开始、进行中、已超时、已完成、已暂停
 
   return statuses.map(status => {
-    const statusInfo = TASK_STATUS_MAP[status];
+    const statusInfo = TASK_STATUS_MAP.value[status];
     const tasks = props.taskList.filter(t => t.status === status);
 
     return {
@@ -88,8 +89,8 @@ function getEmergencyColor(emergenry?: string): string {
 function getEmergencyLabel(emergenry?: string): string {
   if (!emergenry || emergenry === 'normal') return '';
   const labelMap: Record<string, string> = {
-    urgent: '紧急',
-    critical: '非常紧急'
+    urgent: $t('oa.task.level.urgent'),
+    critical: $t('oa.task.level.critical')
   };
   return labelMap[emergenry] || '';
 }
@@ -140,10 +141,10 @@ async function handleFinish(task: Task, event: Event) {
   event.stopPropagation();
   try {
     await fetchTaskFinish(task.id);
-    message.success('任务已完成');
+    message.success($t('oa.task.status.completed'));
     emit('refresh');
   } catch {
-    message.error('操作失败');
+    message.error($t('common.operationFailed'));
   }
 }
 
@@ -152,10 +153,10 @@ async function handleResume(task: Task, event: Event) {
   event.stopPropagation();
   try {
     await fetchTaskResume(task.id);
-    message.success('任务已启用');
+    message.success($t('oa.task.enabled'));
     emit('refresh');
   } catch {
-    message.error('操作失败');
+    message.error($t('common.operationFailed'));
   }
 }
 
@@ -191,7 +192,7 @@ function handleCreate() {
           <div class="column-body">
             <NEmpty
               v-if="column.tasks.length === 0"
-              description="暂无任务"
+              :description="$t('oa.task.emptyList')"
               size="small"
               :style="{ marginTop: '40px' }"
             />
@@ -240,7 +241,7 @@ function handleCreate() {
 
               <!-- 进度 -->
               <div v-if="task.workHour" class="card-workhour">
-                <span class="workhour-label">工时:</span>
+                <span class="workhour-label">{{ $t('oa.task.workHourTitle') }}:</span>
                 <span class="workhour-value">{{ task.workHour }}h</span>
               </div>
 
@@ -271,7 +272,7 @@ function handleCreate() {
                         </template>
                       </NButton>
                     </template>
-                    确定完成该任务?
+                    {{ $t('oa.task.confirmFinishTask') }}
                   </NPopconfirm>
 
                   <NPopconfirm v-if="task.status === 9" @positive-click="handleResume(task, $event)">
@@ -282,7 +283,7 @@ function handleCreate() {
                         </template>
                       </NButton>
                     </template>
-                    确定启用该任务?
+                    {{ $t('oa.task.confirmEnableTask') }}
                   </NPopconfirm>
                 </NSpace>
               </div>
@@ -298,7 +299,7 @@ function handleCreate() {
               @keydown.space.prevent="$event.currentTarget?.click()"
             >
               <NIcon :component="AddOutline" aria-hidden="true" />
-              <span>添加任务</span>
+              <span>{{ $t('oa.task.addTask') }}</span>
             </div>
           </div>
         </div>

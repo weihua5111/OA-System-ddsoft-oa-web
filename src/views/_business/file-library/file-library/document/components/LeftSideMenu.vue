@@ -4,6 +4,7 @@ import { NBadge, NDivider, NIcon, NMenu } from 'naive-ui';
 import { fetchGetToMeShare } from '@/service/api/file';
 import { useFileStore } from '@/store/modules/file';
 import type { FileItem, LeftMenuKey } from '@/types/api/file';
+import { $t } from '@/locales';
 
 const props = defineProps<{
   commonUseList: FileItem[];
@@ -25,60 +26,60 @@ const hasUnRead = computed(() => fileStore.hasUnRead);
 // 主菜单选项
 const mainMenuOptions = computed(() => [
   {
-    label: '全部文件',
+    label: $t('fileLibrary.nav.allFiles'),
     key: '0',
     icon: () =>
       h(NIcon, null, {
         default: () =>
           h('img', {
             src: '/png/filesystem/fileicon_all_new.svg',
-            alt: '全部文件',
+            alt: $t('fileLibrary.nav.allFiles'),
             class: 'menu-icon'
           })
       })
   },
   {
-    label: '最近使用',
+    label: $t('fileLibrary.nav.recent'),
     key: '5',
     icon: () =>
       h(NIcon, null, {
         default: () =>
           h('img', {
             src: '/png/filesystem/fileicon_time_new.svg',
-            alt: '最近使用',
+            alt: $t('fileLibrary.nav.recent'),
             class: 'menu-icon'
           })
       })
   },
   {
-    label: '我分享的',
+    label: $t('fileLibrary.nav.myShares'),
     key: '2',
     icon: () =>
       h(NIcon, null, {
         default: () =>
           h('img', {
             src: '/png/filesystem/fileicon_share_new.svg',
-            alt: '我分享的',
+            alt: $t('fileLibrary.nav.myShares'),
             class: 'menu-icon'
           })
       })
   },
   {
-    label: '我的收藏',
+    label: $t('fileLibrary.nav.myFavorites'),
     key: '6',
     icon: () =>
       h(NIcon, null, {
         default: () =>
           h('img', {
             src: '/png/filesystem/fileicon_collect.svg',
-            alt: '我的收藏',
+            alt: $t('fileLibrary.nav.myFavorites'),
             class: 'menu-icon'
           })
       })
   },
   {
     label: () => {
-      const children: ReturnType<typeof h>[] = ['分享给我'];
+      const children: ReturnType<typeof h>[] = [$t('fileLibrary.nav.sharedWithMe')];
       if (hasUnRead.value === '1') {
         children.push(h('span', { class: 'red-dot' }));
       }
@@ -90,20 +91,20 @@ const mainMenuOptions = computed(() => [
         default: () =>
           h('img', {
             src: '/png/filesystem/fileicon_sm_new.svg',
-            alt: '分享给我',
+            alt: $t('fileLibrary.nav.sharedWithMe'),
             class: 'menu-icon'
           })
       })
   },
   {
-    label: '回收站',
+    label: $t('fileLibrary.nav.recycleBin'),
     key: '4',
     icon: () =>
       h(NIcon, null, {
         default: () =>
           h('img', {
             src: '/png/filesystem/fileicon_recycle_new.svg',
-            alt: '回收站',
+            alt: $t('fileLibrary.nav.recycleBin'),
             class: 'menu-icon'
           })
       })
@@ -183,7 +184,7 @@ checkUnreadStatus();
     <NDivider />
 
     <!-- 常用文件标题 -->
-    <div class="common-use-title">常用</div>
+    <div class="common-use-title">{{ $t('fileLibrary.nav.common') }}</div>
 
     <!-- 常用文件列表 -->
     <NMenu v-model:value="commonUseKey" :options="commonUseOptions" :indent="18" @update:value="handleCommonUseClick" />

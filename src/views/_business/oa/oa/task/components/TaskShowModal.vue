@@ -20,6 +20,8 @@ import {
   useMessage
 } from 'naive-ui';
 import { CreateOutline, TrashOutline } from '@vicons/ionicons5';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { $t } from '@/locales';
 import {
   TASK_EMERGENCY_MAP,
   TASK_PRIORITY_MAP,
@@ -31,7 +33,6 @@ import {
 } from '../api';
 import ImagePreview from './ImagePreview.vue';
 
-import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = defineProps<{
   show: boolean;
   taskId: string | null;
@@ -56,7 +57,7 @@ const previewIndex = ref(0);
 // 计算状态样式
 const statusInfo = computed(() => {
   if (!taskDetail.value) return null;
-  return TASK_STATUS_MAP[taskDetail.value.status as TaskStatus];
+  return TASK_STATUS_MAP.value[taskDetail.value.status as TaskStatus];
 });
 
 const priorityInfo = computed(() => {
@@ -66,7 +67,7 @@ const priorityInfo = computed(() => {
 
 const emergencyInfo = computed(() => {
   if (!taskDetail.value) return null;
-  return TASK_EMERGENCY_MAP[taskDetail.value.emergencyLevel as keyof typeof TASK_EMERGENCY_MAP];
+  return TASK_EMERGENCY_MAP.value[taskDetail.value.emergencyLevel as keyof typeof TASK_EMERGENCY_MAP.value];
 });
 
 // 加载详情
@@ -77,7 +78,7 @@ async function loadDetail() {
   try {
     taskDetail.value = await fetchTaskDetail(props.taskId);
   } catch (error) {
-    message.error('加载任务详情失败');
+    message.error($t('oa.task.loadDetailFailed'));
   } finally {
     loading.value = false;
   }
@@ -96,11 +97,11 @@ async function handleDelete() {
 
   try {
     await fetchTaskDelete(taskDetail.value.id);
-    message.success('删除成功');
+    message.success($t('common.deleteSuccess'));
     emit('delete', taskDetail.value.id);
     handleClose();
   } catch (error) {
-    message.error('删除失败');
+    message.error($t('common.deleteFailed'));
   }
 }
 
@@ -141,13 +142,13 @@ watch(
   <NModal
     :show="show"
     preset="card"
-    title="任务详情"
+    :title="$t('oa.task.detailTitle')"
     :style="{ width: '700px' }"
     :bordered="false"
     @update:show="emit('update:show', $event)"
   >
     <NSpin :show="loading">
-      <NEmpty v-if="!taskDetail" description="暂无数据" />
+      <NEmpty v-if="!taskDetail" :description="$t('common.noData')" />
 
       <div v-else class="task-show-content">
         <!-- 任务标题和标签 -->
@@ -178,42 +179,42 @@ watch(
         <!-- 任务基本信息 -->
         <div class="task-info-grid">
           <div v-if="taskDetail.projectName" class="info-item">
-            <span class="info-label">所属项目</span>
+            <span class="info-label">{{ $t('oa.task.belongingProject') }}</span>
             <span class="info-value">{{ taskDetail.projectName }}</span>
           </div>
           <div v-if="taskDetail.stageName" class="info-item">
-            <span class="info-label">任务阶段</span>
+            <span class="info-label">{{ $t('oa.task.taskStage') }}</span>
             <span class="info-value">{{ taskDetail.stageName }}</span>
           </div>
           <div v-if="taskDetail.creatorName" class="info-item">
-            <span class="info-label">创建人</span>
+            <span class="info-label">{{ $t('oa.task.creator') }}</span>
             <span class="info-value">{{ taskDetail.creatorName }}</span>
           </div>
           <div v-if="taskDetail.createDate" class="info-item">
-            <span class="info-label">创建时间</span>
+            <span class="info-label">{{ $t('oa.task.createTime') }}</span>
             <span class="info-value">{{ taskDetail.createDate }}</span>
           </div>
           <div v-if="taskDetail.planStartTime" class="info-item">
-            <span class="info-label">计划开始</span>
+            <span class="info-label">{{ $t('oa.task.planStart') }}</span>
             <span class="info-value">{{ taskDetail.planStartTime }}</span>
           </div>
           <div v-if="taskDetail.planEndTime" class="info-item">
-            <span class="info-label">计划结束</span>
+            <span class="info-label">{{ $t('oa.task.planEnd') }}</span>
             <span class="info-value">{{ taskDetail.planEndTime }}</span>
           </div>
           <div v-if="taskDetail.workHour" class="info-item">
-            <span class="info-label">预计工时</span>
-            <span class="info-value">{{ taskDetail.workHour }} 小时</span>
+            <span class="info-label">{{ $t('oa.task.estimatedWorkHours') }}</span>
+            <span class="info-value">{{ taskDetail.workHour }} {{ $t('oa.task.hours') }}</span>
           </div>
           <div v-if="taskDetail.workHourCost" class="info-item">
-            <span class="info-label">已用工时</span>
-            <span class="info-value">{{ taskDetail.workHourCost }} 小时</span>
+            <span class="info-label">{{ $t('oa.task.usedWorkHours') }}</span>
+            <span class="info-value">{{ taskDetail.workHourCost }} {{ $t('oa.task.hours') }}</span>
           </div>
         </div>
 
         <!-- 办理人员 -->
         <div v-if="taskDetail.oaTaskTeamWorkerList?.length" class="task-section">
-          <h4 class="section-title">办理人员</h4>
+          <h4 class="section-title">{{ $t('oa.task.tab.handlers') }}</h4>
           <div class="member-list">
             <div
               v-for="worker in taskDetail.oaTaskTeamWorkerList.filter(w => w.type === 1)"
@@ -222,20 +223,20 @@ watch(
             >
               <NAvatar :src="worker.user?.photo" :size="32" round />
               <span class="member-name">{{ worker.user?.name }}</span>
-              <NTag v-if="worker.isLeader" type="warning" size="small">负责人</NTag>
+              <NTag v-if="worker.isLeader" type="warning" size="small">{{ $t('oa.task.leader') }}</NTag>
             </div>
           </div>
         </div>
 
         <!-- 任务描述 -->
         <div v-if="taskDetail.comment" class="task-section">
-          <h4 class="section-title">任务描述</h4>
+          <h4 class="section-title">{{ $t('oa.task.description') }}</h4>
           <div class="task-comment" v-html="sanitizeRichTextHtml(taskDetail.comment)"></div>
         </div>
 
         <!-- 附件 -->
         <div v-if="taskDetail.dataFileList?.length" class="task-section">
-          <h4 class="section-title">附件</h4>
+          <h4 class="section-title">{{ $t('oa.task.tab.attachments') }}</h4>
           <div class="file-list">
             <div
               v-for="file in taskDetail.dataFileList"
@@ -256,18 +257,18 @@ watch(
 
     <template #footer>
       <NSpace justify="end">
-        <NButton @click="handleClose">关闭</NButton>
+        <NButton @click="handleClose">{{ $t('common.close') }}</NButton>
         <NButton @click="handleEdit">
           <template #icon>
             <NIcon aria-hidden="true"><CreateOutline /></NIcon>
           </template>
-          编辑
+          {{ $t('common.edit') }}
         </NButton>
         <NButton type="error" @click="handleDelete">
           <template #icon>
             <NIcon aria-hidden="true"><TrashOutline /></NIcon>
           </template>
-          删除
+          {{ $t('common.delete') }}
         </NButton>
       </NSpace>
     </template>

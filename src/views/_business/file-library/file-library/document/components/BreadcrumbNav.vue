@@ -8,6 +8,7 @@ import { useRouter } from 'vue-router';
 import { NBreadcrumb, NBreadcrumbItem, NIcon, useMessage } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 import type { PathCrumbItem } from '@/types/api/file';
+import { $t } from '@/locales';
 
 const props = withDefaults(defineProps<Props>(), {
   showIcon: true,
@@ -55,7 +56,7 @@ function handleNavigate(item: PathCrumbItem) {
           @keydown.space.prevent="$event.currentTarget?.click()"
         >
           <NIcon v-if="props.showIcon" aria-hidden="true"><Icon icon="ion:-home" aria-hidden="true" /></NIcon>
-          <span>全部文件</span>
+          <span>{{ $t('fileLibrary.nav.allFiles') }}</span>
         </div>
       </NBreadcrumbItem>
 

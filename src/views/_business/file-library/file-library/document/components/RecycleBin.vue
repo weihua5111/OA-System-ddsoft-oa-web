@@ -21,6 +21,7 @@ import type { DataTableColumns } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 import { fetchDeleteRecycle, fetchGetRecycleList, fetchRestoreRecycle } from '@/service/api/file';
 import type { RecycleFileItem } from '@/types/api/file';
+import { $t } from '@/locales';
 
 const props = defineProps<Props>();
 
@@ -56,35 +57,37 @@ function renderFileType(row: RecycleFileItem) {
       size: 'small',
       type: row.fileType === 'dir' ? 'warning' : 'info'
     },
-    () => (row.fileType === 'dir' ? '文件夹' : '文件')
+    () => (row.fileType === 'dir' ? $t('fileLibrary.fileType.folder') : $t('fileLibrary.fileType.file'))
   );
 }
 
 // 渲染操作按钮
 function renderActions(row: RecycleFileItem) {
   return h(NSpace, { justify: 'center', size: 'small' }, () => [
-    h(NButton, { size: 'small', type: 'primary', onClick: () => handleRestore([row.id]) }, () => '还原'),
-    h(NButton, { size: 'small', type: 'error', onClick: () => handleDelete([row.id]) }, () => '删除')
+    h(NButton, { size: 'small', type: 'primary', onClick: () => handleRestore([row.id]) }, () =>
+      $t('fileLibrary.contextMenu.restore')
+    ),
+    h(NButton, { size: 'small', type: 'error', onClick: () => handleDelete([row.id]) }, () => $t('common.delete'))
   ]);
 }
 
 // 表格列定义
-const columns: DataTableColumns<RecycleFileItem> = [
+const columns = computed<DataTableColumns<RecycleFileItem>>(() => [
   {
-    title: '名称',
+    title: $t('fileLibrary.fileList.name'),
     key: 'fileShowName',
     width: 300,
     ellipsis: { tooltip: true }
   },
   {
-    title: '类型',
+    title: $t('fileLibrary.fileList.type'),
     key: 'fileType',
     width: 80,
     align: 'center',
     render: renderFileType
   },
   {
-    title: '删除时间',
+    title: $t('fileLibrary.recycle.deleteTime'),
     key: 'deleteDate',
     width: 180,
     render: row => formatDateTime(row.deleteDate)
@@ -96,7 +99,7 @@ const columns: DataTableColumns<RecycleFileItem> = [
     align: 'center',
     render: renderActions
   }
-];
+]);
 
 // 格式化时间
 function formatDateTime(dateStr: string): string {
@@ -123,11 +126,11 @@ async function loadData() {
     if (res.code === 0 || res.code === '0') {
       fileList.value = res.data || [];
     } else {
-      message.error(res.message || res.msg || '获取回收站失败');
+      message.error(res.message || res.msg || $t('fileLibrary.recycle.loadFailed'));
     }
   } catch (error) {
     console.error('获取回收站失败:', error);
-    message.error('获取回收站失败');
+    message.error($t('fileLibrary.recycle.loadFailed'));
   } finally {
     loading.value = false;
   }
@@ -136,50 +139,50 @@ async function loadData() {
 // 还原文件
 async function handleRestore(ids: (string | number)[]) {
   if (ids.length === 0) {
-    message.warning('请先选择要还原的文件');
+    message.warning($t('fileLibrary.recycle.selectFilesToRestore'));
     return;
   }
 
   try {
     const res = await fetchRestoreRecycle({ fileId: ids });
     if (res.code === 0 || res.code === '0') {
-      message.success('文件还原成功');
+      message.success($t('fileLibrary.recycle.restored'));
       emit('restore');
       loadData();
     } else {
-      message.error(res.message || res.msg || '还原失败');
+      message.error(res.message || res.msg || $t('fileLibrary.recycle.restoreFailed'));
     }
   } catch (error) {
     console.error('还原失败:', error);
-    message.error('还原失败');
+    message.error($t('fileLibrary.recycle.restoreFailed'));
   }
 }
 
 // 删除文件
 async function handleDelete(ids: (string | number)[]) {
   if (ids.length === 0) {
-    message.warning('请先选择要删除的文件');
+    message.warning($t('fileLibrary.recycle.selectFilesToDelete'));
     return;
   }
 
   dialog.warning({
-    title: '确认删除',
-    content: `确定要彻底删除这 ${ids.length} 个文件吗？此操作不可恢复！`,
-    positiveText: '确认删除',
-    negativeText: '取消',
+    title: $t('fileLibrary.recycle.confirmDeleteTitle'),
+    content: $t('fileLibrary.recycle.confirmDeleteContent', { n: ids.length }),
+    positiveText: $t('fileLibrary.recycle.confirmDelete'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       try {
         const res = await fetchDeleteRecycle({ fileId: ids });
         if (res.code === 0 || res.code === '0') {
-          message.success('文件已彻底删除');
+          message.success($t('fileLibrary.recycle.permanentlyDeleted'));
           emit('delete');
           loadData();
         } else {
-          message.error(res.message || res.msg || '删除失败');
+          message.error(res.message || res.msg || $t('common.deleteFailed'));
         }
       } catch (error) {
         console.error('删除失败:', error);
-        message.error('删除失败');
+        message.error($t('common.deleteFailed'));
       }
     }
   });
@@ -188,15 +191,15 @@ async function handleDelete(ids: (string | number)[]) {
 // 清空回收站
 function handleClear() {
   if (fileList.value.length === 0) {
-    message.warning('回收站已经是空的');
+    message.warning($t('fileLibrary.recycle.alreadyEmpty'));
     return;
   }
 
   dialog.warning({
-    title: '确认清空',
-    content: '确定要清空整个回收站吗？此操作不可恢复！',
-    positiveText: '确认清空',
-    negativeText: '取消',
+    title: $t('fileLibrary.recycle.confirmClearTitle'),
+    content: $t('fileLibrary.recycle.confirmClearContent'),
+    positiveText: $t('fileLibrary.recycle.confirmClear'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       const ids = fileList.value.map(f => f.id);
       await handleDelete(ids);
@@ -218,7 +221,7 @@ function handleClose() {
 // 还原选中
 function handleRestoreSelected() {
   if (selectedRowKeys.value.length === 0) {
-    message.warning('请先选择要还原的文件');
+    message.warning($t('fileLibrary.recycle.selectFilesToRestore'));
     return;
   }
   handleRestore(selectedRowKeys.value);
@@ -227,7 +230,7 @@ function handleRestoreSelected() {
 // 删除选中
 function handleDeleteSelected() {
   if (selectedRowKeys.value.length === 0) {
-    message.warning('请先选择要删除的文件');
+    message.warning($t('fileLibrary.recycle.selectFilesToDelete'));
     return;
   }
   handleDelete(selectedRowKeys.value);
@@ -255,7 +258,7 @@ watch(
   <NModal
     :show="props.visible"
     preset="card"
-    title="回收站"
+    :title="$t('fileLibrary.nav.recycleBin')"
     :style="{ width: '900px' }"
     :mask-closable="false"
     @update:show="(val: boolean) => emit('update:visible', val)"
@@ -267,26 +270,26 @@ watch(
           <template #icon>
             <Icon icon="ion:-undo" aria-hidden="true" />
           </template>
-          还原
+          {{ $t('fileLibrary.contextMenu.restore') }}
         </NButton>
         <NButton size="small" type="error" :disabled="selectedRowKeys.length === 0" @click="handleDeleteSelected">
           <template #icon>
             <Icon icon="ion:-trash" aria-hidden="true" />
           </template>
-          删除
+          {{ $t('common.delete') }}
         </NButton>
         <NDivider vertical />
         <NButton size="small" @click="handleRefresh">
           <template #icon>
             <Icon icon="ion:-refresh" aria-hidden="true" />
           </template>
-          刷新
+          {{ $t('common.refresh') }}
         </NButton>
         <NButton size="small" type="error" @click="handleClear">
           <template #icon>
             <Icon icon="ion:-trash" aria-hidden="true" />
           </template>
-          清空回收站
+          {{ $t('fileLibrary.nav.clearRecycleBin') }}
         </NButton>
       </NSpace>
     </div>
@@ -304,11 +307,11 @@ watch(
     />
 
     <!-- 空状态 -->
-    <NEmpty v-if="!loading && fileList.length === 0" description="回收站是空的" />
+    <NEmpty v-if="!loading && fileList.length === 0" :description="$t('fileLibrary.recycle.empty')" />
 
     <template #footer>
       <NSpace justify="end">
-        <NButton @click="handleClose">关闭</NButton>
+        <NButton @click="handleClose">{{ $t('common.close') }}</NButton>
       </NSpace>
     </template>
   </NModal>

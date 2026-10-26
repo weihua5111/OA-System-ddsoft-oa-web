@@ -31,6 +31,7 @@ import {
   SwapVerticalOutline,
   TrashOutline
 } from '@vicons/ionicons5';
+import { $t } from '@/locales';
 
 interface Crumb {
   id: number | null;
@@ -95,7 +96,7 @@ defineOptions({
             <TrashOutline />
           </NIcon>
         </template>
-        清空回收站
+        {{ $t('filemanager.commandBar.clearRecycleBin') }}
       </NButton>
     </div>
 
@@ -104,7 +105,7 @@ defineOptions({
       <template v-else>
         <NInput
           :value="searchKeyword"
-          placeholder="搜索文件"
+          :placeholder="$t('filemanager.commandBar.searchPlaceholder')"
           clearable
           class="commandbar-search"
           @update:value="emit('update:searchKeyword', $event)"
@@ -126,7 +127,11 @@ defineOptions({
             </template>
           </NButton>
         </NDropdown>
-        <NButton quaternary :title="sortOrder === 'asc' ? '当前升序' : '当前降序'" @click="emit('toggle-sort-order')">
+        <NButton
+          quaternary
+          :title="sortOrder === 'asc' ? $t('filemanager.commandBar.sortAsc') : $t('filemanager.commandBar.sortDesc')"
+          @click="emit('toggle-sort-order')"
+        >
           <template #icon>
             <NIcon>
               <ArrowUpOutline v-if="sortOrder === 'asc'" />
@@ -134,7 +139,7 @@ defineOptions({
             </NIcon>
           </template>
         </NButton>
-        <NButton quaternary title="刷新" @click="emit('refresh')">
+        <NButton quaternary :title="$t('common.refresh')" @click="emit('refresh')">
           <template #icon>
             <NIcon>
               <RefreshOutline />
@@ -145,7 +150,7 @@ defineOptions({
         <NButtonGroup size="small">
           <NButton
             :type="viewMode === 'list' ? 'primary' : 'default'"
-            title="列表视图"
+            :title="$t('filemanager.commandBar.viewList')"
             @click="emit('update:viewMode', 'list')"
           >
             <template #icon>
@@ -156,7 +161,7 @@ defineOptions({
           </NButton>
           <NButton
             :type="viewMode === 'grid' ? 'primary' : 'default'"
-            title="网格视图"
+            :title="$t('filemanager.commandBar.viewGrid')"
             @click="emit('update:viewMode', 'grid')"
           >
             <template #icon>
@@ -167,7 +172,7 @@ defineOptions({
           </NButton>
           <NButton
             :type="viewMode === 'gallery' ? 'primary' : 'default'"
-            title="画廊视图"
+            :title="$t('filemanager.commandBar.viewGallery')"
             @click="emit('update:viewMode', 'gallery')"
           >
             <template #icon>
@@ -181,14 +186,14 @@ defineOptions({
         <NDropdown
           trigger="click"
           :options="[
-            { label: '文件名', key: 'fileName' },
-            { label: '大小', key: 'fileSize' },
-            { label: '类型', key: 'fileType' },
-            { label: '修改时间', key: 'updateTime' }
+            { label: $t('filemanager.column.fileName'), key: 'fileName' },
+            { label: $t('filemanager.column.fileSize'), key: 'fileSize' },
+            { label: $t('filemanager.column.fileType'), key: 'fileType' },
+            { label: $t('filemanager.column.updateTime'), key: 'updateTime' }
           ]"
           @select="emit('toggle-column', $event)"
         >
-          <NButton quaternary title="列设置">
+          <NButton quaternary :title="$t('common.columnSetting')">
             <template #icon>
               <NIcon>
                 <SettingsOutline />
@@ -200,10 +205,10 @@ defineOptions({
         <NDropdown
           trigger="click"
           :options="[
-            { label: '新建文件夹', key: 'folder' },
-            { label: 'Word 文档', key: 'docx' },
-            { label: 'Excel 表格', key: 'xlsx' },
-            { label: 'PPT 演示', key: 'pptx' }
+            { label: $t('filemanager.commandBar.newFolder'), key: 'folder' },
+            { label: $t('filemanager.commandBar.wordDoc'), key: 'docx' },
+            { label: $t('filemanager.commandBar.excelSheet'), key: 'xlsx' },
+            { label: $t('filemanager.commandBar.pptPresentation'), key: 'pptx' }
           ]"
           @select="emit('create', $event)"
         >
@@ -213,7 +218,7 @@ defineOptions({
                 <AddOutline />
               </NIcon>
             </template>
-            新建
+            {{ $t('filemanager.commandBar.create') }}
             <NIcon class="btn-caret" aria-hidden="true">
               <ChevronDownOutline />
             </NIcon>
@@ -223,8 +228,8 @@ defineOptions({
         <NDropdown
           trigger="click"
           :options="[
-            { label: '上传文件', key: 'file' },
-            { label: '上传文件夹', key: 'folder' }
+            { label: $t('filemanager.commandBar.uploadFile'), key: 'file' },
+            { label: $t('filemanager.commandBar.uploadFolder'), key: 'folder' }
           ]"
           @select="emit('upload', $event)"
         >
@@ -234,7 +239,7 @@ defineOptions({
                 <CloudUploadOutline />
               </NIcon>
             </template>
-            上传
+            {{ $t('common.upload') }}
             <NIcon class="btn-caret" aria-hidden="true">
               <ChevronDownOutline />
             </NIcon>
@@ -247,7 +252,7 @@ defineOptions({
               <ScanOutline />
             </NIcon>
           </template>
-          扫描物理文件
+          {{ $t('filemanager.commandBar.scanPhysicalFiles') }}
         </NButton>
       </template>
     </div>

@@ -6,8 +6,10 @@
  * 并把密度切换（紧凑 / 标准 / 宽松）从 P2 提前到此处——密度直接决定列表行高，
  * 是网盘「专属个人工作区」体感的关键开关，放在最顺手的位置（状态栏右侧）。
  */
+import { computed } from 'vue';
 import { NButton, NButtonGroup, NIcon, NPagination } from 'naive-ui';
 import { ContractOutline, ExpandOutline, RemoveOutline } from '@vicons/ionicons5';
+import { $t } from '@/locales';
 
 type Density = 'compact' | 'standard' | 'spacious';
 
@@ -40,19 +42,21 @@ defineOptions({
 });
 
 // 密度三档对应行高，与全局 8px 栅格对齐
-const densityOptions: { key: Density; label: string; icon: unknown }[] = [
-  { key: 'compact', label: '紧凑', icon: RemoveOutline },
-  { key: 'standard', label: '标准', icon: ContractOutline },
-  { key: 'spacious', label: '宽松', icon: ExpandOutline }
-];
+const densityOptions = computed<{ key: Density; label: string; icon: unknown }[]>(() => [
+  { key: 'compact', label: $t('filemanager.density.compact'), icon: RemoveOutline },
+  { key: 'standard', label: $t('filemanager.density.standard'), icon: ContractOutline },
+  { key: 'spacious', label: $t('filemanager.density.spacious'), icon: ExpandOutline }
+]);
 </script>
 
 <template>
   <div class="file-statusbar">
     <div class="statusbar-left">
-      <span v-if="itemCount > 0">共 {{ itemCount }} 项</span>
-      <span v-else class="statusbar-empty">暂无文件</span>
-      <span v-if="selectedCount > 0" class="statusbar-selected">已选 {{ selectedCount }} 项</span>
+      <span v-if="itemCount > 0">{{ $t('filemanager.statusBar.totalItems', { n: itemCount }) }}</span>
+      <span v-else class="statusbar-empty">{{ $t('filemanager.statusBar.noFiles') }}</span>
+      <span v-if="selectedCount > 0" class="statusbar-selected">
+        {{ $t('filemanager.statusBar.selectedItems', { n: selectedCount }) }}
+      </span>
     </div>
 
     <div class="statusbar-right">

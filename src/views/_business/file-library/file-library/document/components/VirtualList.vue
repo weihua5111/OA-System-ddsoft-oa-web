@@ -12,6 +12,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import folderIcon from '@/assets/images/png/filesystem/wenjianjia.svg';
 import type { FileItem } from '@/types/api/file';
+import { $t } from '@/locales';
 
 const props = withDefaults(defineProps<Props>(), {
   itemHeight: 40,
@@ -207,7 +208,7 @@ defineExpose({
               @keydown.space.prevent="$event.currentTarget?.click()"
             >
               <div class="pic-box">
-                <img :src="folderIcon" class="file-box-pic" alt="文件夹图标" />
+                <img :src="folderIcon" class="file-box-pic" :alt="$t('fileLibrary.virtualList.folderIconAlt')" />
               </div>
               <div class="file-box-name" :title="file.fileShowName">
                 {{ file.fileShowName }}
@@ -230,7 +231,7 @@ defineExpose({
               @keydown.enter.prevent="$event.currentTarget?.click()"
               @keydown.space.prevent="$event.currentTarget?.click()"
             >
-              <img :src="folderIcon" class="file-list-pic" alt="文件夹图标" />
+              <img :src="folderIcon" class="file-list-pic" :alt="$t('fileLibrary.virtualList.folderIconAlt')" />
               <div class="file-list-name" :title="file.fileShowName">
                 {{ file.fileShowName }}
               </div>

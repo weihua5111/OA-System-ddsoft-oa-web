@@ -3,9 +3,10 @@
  * 20260909-陈伟华：从 index.vue 抽取上传相关逻辑，减少主文件复杂度
  * 职责：文件选择、拖拽上传、上传队列管理、上传控制（暂停/恢复/取消/重试）
  */
-import { type Ref, ref } from 'vue';
+import { type Ref, computed, ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import { UploadErrorType, type UploadTask, chunkedUploader } from '@/utils/chunkedUpload';
+import { $t } from '@/locales';
 
 interface UseUploadOptions {
   currentParentId: Ref<number | null>;
@@ -30,10 +31,10 @@ export function useUpload(options: UseUploadOptions) {
   const isDragOver = ref(false);
 
   // 上传下拉选项
-  const uploadOptions = [
-    { label: '上传文件', key: 'file' },
-    { label: '上传文件夹', key: 'folder' }
-  ];
+  const uploadOptions = computed(() => [
+    { label: $t('filemanager.commandBar.uploadFile'), key: 'file' },
+    { label: $t('filemanager.commandBar.uploadFolder'), key: 'folder' }
+  ]);
 
   /**
    * 触发文件选择器
@@ -43,7 +44,7 @@ export function useUpload(options: UseUploadOptions) {
       filePickerInput.value.click();
     } else {
       console.error('filePickerInput ref 为空');
-      message.error('文件选择器未就绪，请刷新页面重试');
+      message.error($t('filemanager.upload.filePickerNotReady'));
     }
   }
 
@@ -55,7 +56,7 @@ export function useUpload(options: UseUploadOptions) {
       folderPickerInput.value.click();
     } else {
       console.error('folderPickerInput ref 为空');
-      message.error('文件夹选择器未就绪，请刷新页面重试');
+      message.error($t('filemanager.upload.folderPickerNotReady'));
     }
   }
 
@@ -65,7 +66,7 @@ export function useUpload(options: UseUploadOptions) {
   function beforeUpload(file: File) {
     const maxSize = 10 * 1024 * 1024 * 1024; // 10GB
     if (file.size > maxSize) {
-      message.error('文件大小不能超过10GB');
+      message.error($t('filemanager.upload.fileTooLarge'));
       return false;
     }
     return true;
@@ -117,9 +118,9 @@ export function useUpload(options: UseUploadOptions) {
           uploadTasks.value[taskIndex] = task;
         }
         if (task.isDuplicate) {
-          message.success(`${task.file.name} 秒传成功`);
+          message.success($t('filemanager.upload.instantSuccess', { name: task.file.name }));
         } else {
-          message.success(`${task.file.name} 上传成功`);
+          message.success($t('filemanager.upload.success', { name: task.file.name }));
         }
         // 延迟刷新列表，确保后端处理完成
         setTimeout(() => {
@@ -134,16 +135,16 @@ export function useUpload(options: UseUploadOptions) {
         }
         // 根据错误类型提供更具体的错误提示
         const errorMessages: Record<UploadErrorType, string> = {
-          [UploadErrorType.NETWORK_ERROR]: '网络连接失败，请检查网络后重试',
-          [UploadErrorType.TIMEOUT_ERROR]: '上传超时，请重试',
-          [UploadErrorType.FILE_TOO_LARGE]: '文件过大，超过上传限制',
-          [UploadErrorType.SERVER_ERROR]: '服务器错误，请稍后重试',
-          [UploadErrorType.HASH_CALC_ERROR]: '文件校验失败，请重试',
-          [UploadErrorType.PERMISSION_ERROR]: '权限不足，无法上传',
-          [UploadErrorType.UNKNOWN_ERROR]: '上传失败，请重试'
+          [UploadErrorType.NETWORK_ERROR]: $t('filemanager.upload.error.network'),
+          [UploadErrorType.TIMEOUT_ERROR]: $t('filemanager.upload.error.timeout'),
+          [UploadErrorType.FILE_TOO_LARGE]: $t('filemanager.upload.error.fileTooLarge'),
+          [UploadErrorType.SERVER_ERROR]: $t('filemanager.upload.error.server'),
+          [UploadErrorType.HASH_CALC_ERROR]: $t('filemanager.upload.error.hashCalc'),
+          [UploadErrorType.PERMISSION_ERROR]: $t('filemanager.upload.error.permission'),
+          [UploadErrorType.UNKNOWN_ERROR]: $t('filemanager.upload.error.unknown')
         };
         const errorMsg = task.errorType ? errorMessages[task.errorType] : error.message;
-        message.error(`${task.file.name} ${errorMsg}`);
+        message.error($t('filemanager.upload.failedWithReason', { name: task.file.name, reason: errorMsg }));
       }
     };
 
@@ -158,7 +159,12 @@ export function useUpload(options: UseUploadOptions) {
         uploadTasks.value.push(task);
       } catch (error: any) {
         console.error('添加任务失败', file.name, error);
-        message.error(`${file.name} 添加到上传队列失败: ${error?.message || '未知错误'}`);
+        message.error(
+          $t('filemanager.upload.enqueueFailed', {
+            name: file.name,
+            reason: error?.message || $t('filemanager.upload.unknownError')
+          })
+        );
       }
     }
   }
@@ -214,7 +220,12 @@ export function useUpload(options: UseUploadOptions) {
         })
         .catch(error => {
           console.error('重试上传失败', file.name, error);
-          message.error(`${file.name} 重试失败: ${error?.message || '未知错误'}`);
+          message.error(
+            $t('filemanager.upload.retryFailed', {
+              name: file.name,
+              reason: error?.message || $t('filemanager.upload.unknownError')
+            })
+          );
         });
     }
   }

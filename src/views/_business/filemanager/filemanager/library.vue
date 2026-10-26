@@ -5,6 +5,7 @@ import { Document, Folder, Loading, MoreFilled, Plus, Search, UploadFilled } fro
 import * as libraryApi from '@/service/api/filemanager';
 import { formatSize } from '@/utils/format-size';
 import { openFilePreview } from '@/components/file-viewer';
+import { $t } from '@/locales';
 
 const message = useMessage();
 const dialog = useDialog();
@@ -83,12 +84,12 @@ const handleDropdownSelect = (key: any, lib: any) => {
 };
 
 // 栏目表格列定义
-const columnTableColumns = [
+const columnTableColumns = computed(() => [
   { title: 'ID', key: 'id', width: 80 },
-  { title: '栏目名称', key: 'fileName' },
-  { title: '创建时间', key: 'createTime', width: 180 },
+  { title: $t('filemanager.library.columnName'), key: 'fileName' },
+  { title: $t('filemanager.integrity.createTime'), key: 'createTime', width: 180 },
   {
-    title: '操作',
+    title: $t('common.operate'),
     key: 'actions',
     width: 150,
     render(row: any) {
@@ -96,55 +97,63 @@ const columnTableColumns = [
         h(
           'n-button',
           { size: 'small', type: 'primary', onClick: () => editColumn(row), style: 'margin-right: 8px' },
-          { default: () => '编辑' }
+          { default: () => $t('common.edit') }
         ),
-        h('n-button', { size: 'small', type: 'error', onClick: () => deleteColumn(row) }, { default: () => '删除' })
+        h(
+          'n-button',
+          { size: 'small', type: 'error', onClick: () => deleteColumn(row) },
+          { default: () => $t('common.delete') }
+        )
       ];
     }
   }
-];
+]);
 
 // 权限表格列定义
-const authTableColumns = [
+const authTableColumns = computed(() => [
   {
-    title: '权限类型',
+    title: $t('filemanager.library.authType'),
     key: 'authType',
     width: 120,
     render(row: any) {
-      return row.authType === 'user' ? '用户' : row.authType === 'dept' ? '部门' : '角色';
+      return row.authType === 'user'
+        ? $t('filemanager.library.authTypeUser')
+        : row.authType === 'dept'
+          ? $t('filemanager.library.authTypeDept')
+          : $t('filemanager.library.authTypeRole');
     }
   },
-  { title: '授权对象', key: 'targetName' },
-  { title: '权限', key: 'permission', width: 120 },
+  { title: $t('filemanager.library.authTarget'), key: 'targetName' },
+  { title: $t('filemanager.library.permission'), key: 'permission', width: 120 },
   {
-    title: '操作',
+    title: $t('common.operate'),
     key: 'actions',
     width: 100,
     render(row: any) {
       return h(
         'n-button',
         { size: 'small', type: 'error', onClick: () => removeLibraryAuth(row) },
-        { default: () => '移除' }
+        { default: () => $t('filemanager.library.remove') }
       );
     }
   }
-];
+]);
 
 // 文件表格列定义
-const fileTableColumns = [
-  { title: '文件名', key: 'fileName' },
-  { title: '类型', key: 'fileType', width: 100 },
+const fileTableColumns = computed(() => [
+  { title: $t('filemanager.column.fileName'), key: 'fileName' },
+  { title: $t('filemanager.column.fileType'), key: 'fileType', width: 100 },
   {
-    title: '大小',
+    title: $t('filemanager.column.fileSize'),
     key: 'fileSize',
     width: 120,
     render(row: any) {
       return formatSize(row.fileSize);
     }
   },
-  { title: '创建时间', key: 'createTime', width: 180 },
+  { title: $t('filemanager.integrity.createTime'), key: 'createTime', width: 180 },
   {
-    title: '操作',
+    title: $t('common.operate'),
     key: 'actions',
     width: 180,
     render(row: any) {
@@ -152,25 +161,29 @@ const fileTableColumns = [
         h(
           'n-button',
           { size: 'small', type: 'primary', onClick: () => handlePreviewFile(row), style: 'margin-right: 8px' },
-          { default: () => '预览' }
+          { default: () => $t('filemanager.library.preview') }
         ),
         h(
           'n-button',
           { size: 'small', type: 'success', onClick: () => handleDownloadFile(row), style: 'margin-right: 8px' },
-          { default: () => '下载' }
+          { default: () => $t('common.download') }
         ),
-        h('n-button', { size: 'small', type: 'error', onClick: () => handleDeleteFile(row) }, { default: () => '删除' })
+        h(
+          'n-button',
+          { size: 'small', type: 'error', onClick: () => handleDeleteFile(row) },
+          { default: () => $t('common.delete') }
+        )
       ];
     }
   }
-];
+]);
 
 // 权限类型选项
-const authTypeOptions = [
-  { label: '用户', value: 'user' },
-  { label: '部门', value: 'dept' },
-  { label: '角色', value: 'role' }
-];
+const authTypeOptions = computed(() => [
+  { label: $t('filemanager.library.authTypeUser'), value: 'user' },
+  { label: $t('filemanager.library.authTypeDept'), value: 'dept' },
+  { label: $t('filemanager.library.authTypeRole'), value: 'role' }
+]);
 
 // 栏目选择选项
 const columnSelectOptions = computed(() => {
@@ -187,17 +200,17 @@ const loadLibraryList = async () => {
     if (res.code === 200) {
       libraryList.value = res.data?.dirs || res.data || [];
     } else {
-      message.error(res.msg || '获取文库列表失败');
+      message.error(res.msg || $t('filemanager.library.listFailed'));
     }
   } catch (error: any) {
-    message.error(`获取文库列表失败: ${error.message}`);
+    message.error($t('filemanager.library.listFailedWithReason', { reason: error.message }));
   }
 };
 
 // 保存文库
 const handleSaveLibrary = async () => {
   if (!libraryForm.value.fileName) {
-    message.warning('请输入文库名称');
+    message.warning($t('filemanager.library.enterLibraryName'));
     return;
   }
 
@@ -219,16 +232,16 @@ const handleSaveLibrary = async () => {
     });
 
     if (res.code === 200) {
-      message.success(editingLibrary.value ? '更新成功' : '创建成功');
+      message.success(editingLibrary.value ? $t('common.updateSuccess') : $t('filemanager.library.createSuccess'));
       showCreateDialog.value = false;
       libraryForm.value = { fileName: '', description: '' };
       editingLibrary.value = null;
       await loadLibraryList();
     } else {
-      message.error(res.msg || '操作失败');
+      message.error(res.msg || $t('common.operateError'));
     }
   } catch (error: any) {
-    message.error(`操作失败: ${error.message}`);
+    message.error($t('filemanager.library.operateFailed', { reason: error.message }));
   }
 };
 
@@ -244,21 +257,21 @@ const editLibrary = async (lib: any) => {
 // 删除文库
 const deleteLibrary = async (lib: any) => {
   dialog.warning({
-    title: '提示',
-    content: `确定要删除文库"${lib.fileName}"吗？`,
-    positiveText: '确定',
-    negativeText: '取消',
+    title: $t('common.tip'),
+    content: $t('filemanager.library.deleteConfirm', { name: lib.fileName }),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       try {
         const res = await libraryApi.librarySettingDelete({ haoFileManagerId: lib.id });
         if (res.code === 200) {
-          message.success('删除成功');
+          message.success($t('common.deleteSuccess'));
           await loadLibraryList();
         } else {
-          message.error(res.msg || '删除失败');
+          message.error(res.msg || $t('common.deleteFailed'));
         }
       } catch (error: any) {
-        message.error(`删除失败: ${error.message}`);
+        message.error($t('filemanager.library.deleteFailedWithReason', { reason: error.message }));
       }
     }
   });
@@ -284,10 +297,10 @@ const selectLibrary = async (lib: any) => {
       libraryFiles.value = res.data.tabFiles || [];
       showDetailDrawer.value = true;
     } else {
-      message.error(res.msg || '获取详情失败');
+      message.error(res.msg || $t('filemanager.library.detailFailed'));
     }
   } catch (error: any) {
-    message.error(`获取详情失败: ${error.message}`);
+    message.error($t('filemanager.library.detailFailedWithReason', { reason: error.message }));
   }
 };
 
@@ -301,16 +314,16 @@ const manageColumns = async (lib: any) => {
     if (res.code === 200) {
       columnList.value = res.data?.rows || res.data || [];
     } else {
-      message.error(res.msg || '获取栏目列表失败');
+      message.error(res.msg || $t('filemanager.library.columnListFailed'));
     }
   } catch (error: any) {
-    message.error(`获取栏目列表失败: ${error.message}`);
+    message.error($t('filemanager.library.columnListFailedWithReason', { reason: error.message }));
   }
 };
 
 const handleSaveColumn = async () => {
   if (!columnForm.value.fileName) {
-    message.warning('请输入栏目名称');
+    message.warning($t('filemanager.library.enterColumnName'));
     return;
   }
 
@@ -329,16 +342,16 @@ const handleSaveColumn = async () => {
     }
 
     if (res.code === 200) {
-      message.success(editingColumn.value ? '更新成功' : '创建成功');
+      message.success(editingColumn.value ? $t('common.updateSuccess') : $t('filemanager.library.columnCreateSuccess'));
       showColumnCreate.value = false;
       columnForm.value = { fileName: '' };
       editingColumn.value = null;
       await manageColumns(selectedLibrary.value);
     } else {
-      message.error(res.msg || '操作失败');
+      message.error(res.msg || $t('common.operateError'));
     }
   } catch (error: any) {
-    message.error(`操作失败: ${error.message}`);
+    message.error($t('filemanager.library.operateFailed', { reason: error.message }));
   }
 };
 
@@ -350,21 +363,21 @@ const editColumn = (col: any) => {
 
 const deleteColumn = async (col: any) => {
   dialog.warning({
-    title: '提示',
-    content: `确定要删除栏目"${col.fileName}"吗？`,
-    positiveText: '确定',
-    negativeText: '取消',
+    title: $t('common.tip'),
+    content: $t('filemanager.library.deleteColumnConfirm', { name: col.fileName }),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       try {
         const res = await libraryApi.columnDelete({ columnId: col.id });
         if (res.code === 200) {
-          message.success('删除成功');
+          message.success($t('common.deleteSuccess'));
           await manageColumns(selectedLibrary.value);
         } else {
-          message.error(res.msg || '删除失败');
+          message.error(res.msg || $t('common.deleteFailed'));
         }
       } catch (error: any) {
-        message.error(`删除失败: ${error.message}`);
+        message.error($t('filemanager.library.deleteFailedWithReason', { reason: error.message }));
       }
     }
   });
@@ -379,10 +392,10 @@ const handleCheckAll = async () => {
     if (res.code === 200) {
       integrityResult.value = res.data;
     } else {
-      message.error(res.msg || '检查失败');
+      message.error(res.msg || $t('filemanager.integrity.checkFailed'));
     }
   } catch (error: any) {
-    message.error(`检查失败: ${error.message}`);
+    message.error($t('filemanager.integrity.checkFailedWithReason', { reason: error.message }));
   } finally {
     checking.value = false;
   }
@@ -398,21 +411,21 @@ const handleDeleteMissing = async () => {
   }
 
   dialog.warning({
-    title: '提示',
-    content: `确定要删除 ${missingIds.length} 个缺失文件记录吗？`,
-    positiveText: '确定',
-    negativeText: '取消',
+    title: $t('common.tip'),
+    content: $t('filemanager.library.deleteMissingConfirm', { n: missingIds.length }),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       try {
         const res = await libraryApi.integrityDeleteMissing({ fileIds: missingIds });
         if (res.code === 200) {
-          message.success(`已删除 ${res.data?.successCount ?? res.data} 个记录`);
+          message.success($t('filemanager.library.deletedRecords', { n: res.data?.successCount ?? res.data }));
           await handleCheckAll();
         } else {
-          message.error(res.msg || '删除失败');
+          message.error(res.msg || $t('common.deleteFailed'));
         }
       } catch (error: any) {
-        message.error(`删除失败: ${error.message}`);
+        message.error($t('filemanager.library.deleteFailedWithReason', { reason: error.message }));
       }
     }
   });
@@ -422,12 +435,12 @@ const handleCleanOrphaned = async () => {
   try {
     const res = await libraryApi.integrityCleanOrphaned({ days: 30 });
     if (res.code === 200) {
-      message.success(`已清理 ${res.data} 条孤立记录`);
+      message.success($t('filemanager.library.cleanedOrphaned', { n: res.data }));
     } else {
-      message.error(res.msg || '清理失败');
+      message.error(res.msg || $t('filemanager.library.cleanFailed'));
     }
   } catch (error: any) {
-    message.error(`清理失败: ${error.message}`);
+    message.error($t('filemanager.library.cleanFailedWithReason', { reason: error.message }));
   }
 };
 
@@ -446,28 +459,28 @@ const handleUploadSuccess = (response: any) => {
   uploading.value = false;
   uploadProgress.value = 100;
   if (response.code === 200) {
-    message.success('文件上传成功');
+    message.success($t('filemanager.library.uploadSuccess'));
     if (selectedLibrary.value) {
       selectLibrary(selectedLibrary.value);
     }
   } else {
-    message.error(response.msg || '文件上传失败');
+    message.error(response.msg || $t('filemanager.library.uploadFailed'));
   }
 };
 
 const handleUploadError = (error: any) => {
   uploading.value = false;
-  message.error(`文件上传失败: ${error.message}`);
+  message.error($t('filemanager.library.uploadFailedWithReason', { reason: error.message }));
 };
 
 // 文库文件搜索
 const handleSearch = async () => {
   if (!searchKeyword.value.trim()) {
-    message.warning('请输入搜索关键词');
+    message.warning($t('filemanager.library.enterSearchKeyword'));
     return;
   }
   if (!selectedLibrary.value?.id) {
-    message.warning('请先选择一个文库');
+    message.warning($t('filemanager.library.selectLibraryFirst'));
     return;
   }
 
@@ -479,13 +492,13 @@ const handleSearch = async () => {
     if (res.code === 200) {
       searchResult.value = res.data?.rows || res.data || [];
       if (searchResult.value.length === 0) {
-        message.info('未找到匹配的文件');
+        message.info($t('filemanager.library.noMatch'));
       }
     } else {
-      message.error(res.msg || '搜索失败');
+      message.error(res.msg || $t('filemanager.library.searchFailed'));
     }
   } catch (error: any) {
-    message.error(`搜索失败: ${error.message}`);
+    message.error($t('filemanager.library.searchFailedWithReason', { reason: error.message }));
   }
 };
 
@@ -499,7 +512,7 @@ const handlePreviewFile = (file: any) => {
   if (!file) return;
   openFilePreview({
     fileId: file.id,
-    fileName: file.fileName || file.fileShowName || '文件',
+    fileName: file.fileName || file.fileShowName || $t('filemanager.fileType.file'),
     fileHref: file.fileHref || file.fileUrl || '',
     fileSize: file.fileSize ?? file.size ?? null
   });
@@ -508,21 +521,21 @@ const handlePreviewFile = (file: any) => {
 // 文库文件下载
 const handleDownloadFile = (file: any) => {
   libraryApi.libraryFileDownload(file.id);
-  message.success('正在下载文件...');
+  message.success($t('filemanager.library.downloading'));
 };
 
 // 文库文件删除
 const handleDeleteFile = async (file: any) => {
   dialog.warning({
-    title: '提示',
-    content: `确定要删除文件"${file.fileName}"吗？`,
-    positiveText: '确定',
-    negativeText: '取消',
+    title: $t('common.tip'),
+    content: $t('filemanager.library.deleteFileConfirm', { name: file.fileName }),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       try {
         const res = await libraryApi.libraryFileDelete({ fileIds: [file.id] });
         if (res.code === 200) {
-          message.success('删除成功');
+          message.success($t('common.deleteSuccess'));
           if (selectedLibrary.value) {
             selectLibrary(selectedLibrary.value);
           }
@@ -530,10 +543,10 @@ const handleDeleteFile = async (file: any) => {
             searchResult.value = searchResult.value.filter(f => f.id !== file.id);
           }
         } else {
-          message.error(res.msg || '删除失败');
+          message.error(res.msg || $t('common.deleteFailed'));
         }
       } catch (error: any) {
-        message.error(`删除失败: ${error.message}`);
+        message.error($t('filemanager.library.deleteFailedWithReason', { reason: error.message }));
       }
     }
   });
@@ -549,24 +562,24 @@ const showLibraryAuth = async (lib: any) => {
     if (res.code === 200) {
       libraryAuthList.value = res.data || [];
     } else {
-      message.error(res.msg || '获取权限列表失败');
+      message.error(res.msg || $t('filemanager.library.authListFailed'));
     }
   } catch (error: any) {
-    message.error(`获取权限列表失败: ${error.message}`);
+    message.error($t('filemanager.library.authListFailedWithReason', { reason: error.message }));
   }
 };
 
 const handleAddLibraryAuth = async () => {
   if (!selectedLibrary.value?.id) {
-    message.warning('请先选择一个文库');
+    message.warning($t('filemanager.library.selectLibraryFirst'));
     return;
   }
   if (!authForm.value.targetId) {
-    message.warning('请输入授权对象ID');
+    message.warning($t('filemanager.library.enterTargetId'));
     return;
   }
   if (authForm.value.permissions.length === 0) {
-    message.warning('请至少选择一个权限');
+    message.warning($t('filemanager.library.selectAtLeastOnePermission'));
     return;
   }
 
@@ -579,24 +592,24 @@ const handleAddLibraryAuth = async () => {
       granted: true
     });
     if (res.code === 200) {
-      message.success('权限设置成功');
+      message.success($t('filemanager.library.authSetSuccess'));
       showAddAuthDialog.value = false;
       authForm.value = { authType: 'user', targetId: 0, permissions: [] };
       await showLibraryAuth(selectedLibrary.value);
     } else {
-      message.error(res.msg || '权限设置失败');
+      message.error(res.msg || $t('filemanager.library.authSetFailed'));
     }
   } catch (error: any) {
-    message.error(`权限设置失败: ${error.message}`);
+    message.error($t('filemanager.library.authSetFailedWithReason', { reason: error.message }));
   }
 };
 
 const removeLibraryAuth = async (auth: any) => {
   dialog.warning({
-    title: '提示',
-    content: '确定要移除该权限吗？',
-    positiveText: '确定',
-    negativeText: '取消',
+    title: $t('common.tip'),
+    content: $t('filemanager.library.removeAuthConfirm'),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       try {
         const res = await libraryApi.libraryAuthBatchGrant({
@@ -607,13 +620,13 @@ const removeLibraryAuth = async (auth: any) => {
           granted: false
         });
         if (res.code === 200) {
-          message.success('权限移除成功');
+          message.success($t('filemanager.library.authRemoveSuccess'));
           await showLibraryAuth(selectedLibrary.value);
         } else {
-          message.error(res.msg || '权限移除失败');
+          message.error(res.msg || $t('filemanager.library.authRemoveFailed'));
         }
       } catch (error: any) {
-        message.error(`权限移除失败: ${error.message}`);
+        message.error($t('filemanager.library.authRemoveFailedWithReason', { reason: error.message }));
       }
     }
   });
@@ -628,9 +641,9 @@ onMounted(() => {
   <div class="library-container">
     <!-- 工具栏 -->
     <div class="toolbar">
-      <NButton type="primary" @click="showCreateDialog = true">创建文库</NButton>
-      <NButton @click="loadLibraryList">刷新</NButton>
-      <NButton @click="showIntegrityDialog = true">文件完整性检查</NButton>
+      <NButton type="primary" @click="showCreateDialog = true">{{ $t('filemanager.library.createLibrary') }}</NButton>
+      <NButton @click="loadLibraryList">{{ $t('common.refresh') }}</NButton>
+      <NButton @click="showIntegrityDialog = true">{{ $t('filemanager.integrity.title') }}</NButton>
     </div>
 
     <!-- 文库列表 -->
@@ -647,25 +660,25 @@ onMounted(() => {
               </NButton>
               <template #dropdown>
                 <NDropdownMenu>
-                  <NDropdownItem key="edit">编辑</NDropdownItem>
-                  <NDropdownItem key="manage">栏目管理</NDropdownItem>
-                  <NDropdownItem key="auth">权限设置</NDropdownItem>
-                  <NDropdownItem key="delete">删除</NDropdownItem>
+                  <NDropdownItem key="edit">{{ $t('common.edit') }}</NDropdownItem>
+                  <NDropdownItem key="manage">{{ $t('filemanager.library.manageColumns') }}</NDropdownItem>
+                  <NDropdownItem key="auth">{{ $t('filemanager.library.permissionSetting') }}</NDropdownItem>
+                  <NDropdownItem key="delete">{{ $t('common.delete') }}</NDropdownItem>
                 </NDropdownMenu>
               </template>
             </NDropdown>
           </div>
         </template>
         <div class="card-body">
-          <p class="description">{{ lib.description || '暂无描述' }}</p>
+          <p class="description">{{ lib.description || $t('filemanager.library.noDescription') }}</p>
           <div class="stats">
             <span>
               <NIcon aria-hidden="true"><Folder /></NIcon>
-              {{ lib.fileCount || 0 }} 个文件
+              {{ $t('filemanager.library.fileCount', { n: lib.fileCount || 0 }) }}
             </span>
             <span>
               <NIcon aria-hidden="true"><Document /></NIcon>
-              {{ lib.columnCount || 0 }} 个栏目
+              {{ $t('filemanager.library.columnCount', { n: lib.columnCount || 0 }) }}
             </span>
           </div>
         </div>
@@ -675,36 +688,48 @@ onMounted(() => {
       <NCard class="library-card add-card" hoverable @click="showCreateDialog = true">
         <div class="add-content">
           <NIcon aria-hidden="true"><Plus /></NIcon>
-          <span>创建文库</span>
+          <span>{{ $t('filemanager.library.createLibrary') }}</span>
         </div>
       </NCard>
     </div>
 
     <!-- 创建/编辑文库对话框 -->
-    <NModal v-model:show="showCreateDialog" preset="dialog" :title="editingLibrary ? '编辑文库' : '创建文库'">
+    <NModal
+      v-model:show="showCreateDialog"
+      preset="dialog"
+      :title="editingLibrary ? $t('filemanager.library.editLibrary') : $t('filemanager.library.createLibrary')"
+    >
       <NForm :model="libraryForm" label-placement="left" label-width="100px">
-        <NFormItem label="文库名称">
-          <NInput v-model:value="libraryForm.fileName" placeholder="请输入文库名称" />
+        <NFormItem :label="$t('filemanager.library.libraryName')">
+          <NInput
+            v-model:value="libraryForm.fileName"
+            :placeholder="$t('filemanager.library.libraryNamePlaceholder')"
+          />
         </NFormItem>
-        <NFormItem label="描述">
+        <NFormItem :label="$t('filemanager.library.description')">
           <NInput
             v-model:value="libraryForm.description"
             type="textarea"
             :autosize="{ minRows: 3, maxRows: 5 }"
-            placeholder="请输入描述"
+            :placeholder="$t('filemanager.library.descriptionPlaceholder')"
           />
         </NFormItem>
       </NForm>
       <template #action>
-        <NButton @click="showCreateDialog = false">取消</NButton>
-        <NButton type="primary" @click="handleSaveLibrary">确定</NButton>
+        <NButton @click="showCreateDialog = false">{{ $t('common.cancel') }}</NButton>
+        <NButton type="primary" @click="handleSaveLibrary">{{ $t('common.confirm') }}</NButton>
       </template>
     </NModal>
 
     <!-- 栏目管理对话框 -->
-    <NModal v-model:show="showColumnDialog" preset="dialog" title="栏目管理" style="width: 700px">
+    <NModal
+      v-model:show="showColumnDialog"
+      preset="dialog"
+      :title="$t('filemanager.library.manageColumns')"
+      style="width: 700px"
+    >
       <div class="column-toolbar">
-        <NButton type="primary" @click="showColumnCreate = true">创建栏目</NButton>
+        <NButton type="primary" @click="showColumnCreate = true">{{ $t('filemanager.library.createColumn') }}</NButton>
       </div>
       <NDataTable :columns="columnTableColumns" :data="columnList" :bordered="true" />
 
@@ -712,61 +737,85 @@ onMounted(() => {
       <NModal
         v-model:show="showColumnCreate"
         preset="dialog"
-        :title="editingColumn ? '编辑栏目' : '创建栏目'"
+        :title="editingColumn ? $t('filemanager.library.editColumn') : $t('filemanager.library.createColumn')"
         style="width: 400px"
       >
         <NForm :model="columnForm" label-placement="left" label-width="80px">
-          <NFormItem label="栏目名称">
-            <NInput v-model:value="columnForm.fileName" placeholder="请输入栏目名称" />
+          <NFormItem :label="$t('filemanager.library.columnName')">
+            <NInput
+              v-model:value="columnForm.fileName"
+              :placeholder="$t('filemanager.library.columnNamePlaceholder')"
+            />
           </NFormItem>
         </NForm>
         <template #action>
-          <NButton @click="showColumnCreate = false">取消</NButton>
-          <NButton type="primary" @click="handleSaveColumn">确定</NButton>
+          <NButton @click="showColumnCreate = false">{{ $t('common.cancel') }}</NButton>
+          <NButton type="primary" @click="handleSaveColumn">{{ $t('common.confirm') }}</NButton>
         </template>
       </NModal>
     </NModal>
 
     <!-- 文库权限设置对话框 -->
-    <NModal v-model:show="showLibraryAuthDialog" preset="dialog" title="文库权限设置" style="width: 700px">
+    <NModal
+      v-model:show="showLibraryAuthDialog"
+      preset="dialog"
+      :title="$t('filemanager.library.libraryPermissionSetting')"
+      style="width: 700px"
+    >
       <div class="auth-toolbar">
-        <NButton type="primary" @click="showAddAuthDialog = true">添加权限</NButton>
+        <NButton type="primary" @click="showAddAuthDialog = true">
+          {{ $t('filemanager.library.addPermission') }}
+        </NButton>
       </div>
       <NDataTable :columns="authTableColumns" :data="libraryAuthList" :bordered="true" />
       <template #action>
-        <NButton @click="showLibraryAuthDialog = false">关闭</NButton>
+        <NButton @click="showLibraryAuthDialog = false">{{ $t('common.close') }}</NButton>
       </template>
     </NModal>
 
     <!-- 添加权限对话框 -->
-    <NModal v-model:show="showAddAuthDialog" preset="dialog" title="添加权限" style="width: 500px">
+    <NModal
+      v-model:show="showAddAuthDialog"
+      preset="dialog"
+      :title="$t('filemanager.library.addPermission')"
+      style="width: 500px"
+    >
       <NForm :model="authForm" label-placement="left" label-width="100px">
-        <NFormItem label="权限类型">
-          <NSelect v-model:value="authForm.authType" :options="authTypeOptions" placeholder="请选择" />
+        <NFormItem :label="$t('filemanager.library.authType')">
+          <NSelect v-model:value="authForm.authType" :options="authTypeOptions" :placeholder="$t('common.select')" />
         </NFormItem>
-        <NFormItem label="授权对象ID">
-          <NInputNumber v-model:value="authForm.targetId" placeholder="请输入用户/部门/角色ID" style="width: 100%" />
+        <NFormItem :label="$t('filemanager.library.targetId')">
+          <NInputNumber
+            v-model:value="authForm.targetId"
+            :placeholder="$t('filemanager.library.targetIdPlaceholder')"
+            style="width: 100%"
+          />
         </NFormItem>
-        <NFormItem label="权限">
+        <NFormItem :label="$t('filemanager.library.permission')">
           <NCheckboxGroup v-model:value="authForm.permissions">
-            <NCheckbox value="read">读取</NCheckbox>
-            <NCheckbox value="write">写入</NCheckbox>
-            <NCheckbox value="delete">删除</NCheckbox>
-            <NCheckbox value="share">分享</NCheckbox>
+            <NCheckbox value="read">{{ $t('filemanager.library.permRead') }}</NCheckbox>
+            <NCheckbox value="write">{{ $t('filemanager.library.permWrite') }}</NCheckbox>
+            <NCheckbox value="delete">{{ $t('filemanager.library.permDelete') }}</NCheckbox>
+            <NCheckbox value="share">{{ $t('filemanager.library.permShare') }}</NCheckbox>
           </NCheckboxGroup>
         </NFormItem>
       </NForm>
       <template #action>
-        <NButton @click="showAddAuthDialog = false">取消</NButton>
-        <NButton type="primary" @click="handleAddLibraryAuth">确定</NButton>
+        <NButton @click="showAddAuthDialog = false">{{ $t('common.cancel') }}</NButton>
+        <NButton type="primary" @click="handleAddLibraryAuth">{{ $t('common.confirm') }}</NButton>
       </template>
     </NModal>
 
     <!-- 文件完整性检查对话框 -->
-    <NModal v-model:show="showIntegrityDialog" preset="dialog" title="文件完整性检查" style="width: 600px">
+    <NModal
+      v-model:show="showIntegrityDialog"
+      preset="dialog"
+      :title="$t('filemanager.integrity.title')"
+      style="width: 600px"
+    >
       <div class="integrity-toolbar">
-        <NButton type="primary" @click="handleCheckAll">检查所有文件</NButton>
-        <NButton @click="handleCleanOrphaned">清理孤立记录</NButton>
+        <NButton type="primary" @click="handleCheckAll">{{ $t('filemanager.integrity.checkAllFiles') }}</NButton>
+        <NButton @click="handleCleanOrphaned">{{ $t('filemanager.integrity.cleanOrphaned') }}</NButton>
       </div>
 
       <!--
@@ -777,21 +826,34 @@ onMounted(() => {
       <div v-if="integrityResult" class="integrity-result">
         <NAlert
           type="info"
-          :title="`检查路径：${integrityResult.checkPath || '/'}，缺失 ${integrityResult.missingCount ?? 0} 个文件`"
+          :title="
+            $t('filemanager.integrity.checkPathSummary', {
+              path: integrityResult.checkPath || '/',
+              n: integrityResult.missingCount ?? 0
+            })
+          "
           :closable="false"
         />
         <NDescriptions :column="3" bordered class="result-stats">
-          <NDescriptionsItem label="总文件数">{{ integrityResult.totalCount }}</NDescriptionsItem>
-          <NDescriptionsItem label="正常文件">{{ integrityResult.existingCount }}</NDescriptionsItem>
-          <NDescriptionsItem label="缺失文件">{{ integrityResult.missingCount }}</NDescriptionsItem>
+          <NDescriptionsItem :label="$t('filemanager.integrity.totalFiles')">
+            {{ integrityResult.totalCount }}
+          </NDescriptionsItem>
+          <NDescriptionsItem :label="$t('filemanager.integrity.existingFiles')">
+            {{ integrityResult.existingCount }}
+          </NDescriptionsItem>
+          <NDescriptionsItem :label="$t('filemanager.integrity.missingFiles')">
+            {{ integrityResult.missingCount }}
+          </NDescriptionsItem>
         </NDescriptions>
 
         <div v-if="integrityResult.missingFiles?.length > 0" class="missing-files">
-          <h4>缺失文件列表</h4>
-          <NButton type="error" size="small" @click="handleDeleteMissing">批量删除缺失文件记录</NButton>
+          <h4>{{ $t('filemanager.integrity.missingFilesList') }}</h4>
+          <NButton type="error" size="small" @click="handleDeleteMissing">
+            {{ $t('filemanager.integrity.batchDeleteRecords') }}
+          </NButton>
           <ul>
             <li v-for="f in integrityResult.missingFiles" :key="f.id">
-              {{ f.fileName || '文件ID: ' + f.id }}
+              {{ f.fileName || $t('filemanager.integrity.fileIdLabel', { id: f.id }) }}
             </li>
           </ul>
         </div>
@@ -799,7 +861,7 @@ onMounted(() => {
 
       <div v-if="checking" class="checking">
         <NIcon class="is-loading" aria-hidden="true"><Loading /></NIcon>
-        <span>检查中...</span>
+        <span>{{ $t('filemanager.integrity.checking') }}</span>
       </div>
     </NModal>
 
@@ -808,13 +870,13 @@ onMounted(() => {
       <NDrawerContent>
         <div class="library-detail">
           <div class="detail-header">
-            <span>文件数：{{ selectedLibrary?.fileCount || 0 }}</span>
-            <span>栏目数：{{ selectedLibrary?.columnCount || 0 }}</span>
+            <span>{{ $t('filemanager.integrity.fileCountLabel', { n: selectedLibrary?.fileCount || 0 }) }}</span>
+            <span>{{ $t('filemanager.integrity.columnCountLabel', { n: selectedLibrary?.columnCount || 0 }) }}</span>
             <span style="margin-left: auto">
               <!-- 搜索框 -->
               <NInput
                 v-model:value="searchKeyword"
-                placeholder="搜索文件名"
+                :placeholder="$t('filemanager.library.searchFileNamePlaceholder')"
                 style="width: 200px; margin-right: 10px"
                 clearable
                 @clear="handleSearchClear"
@@ -833,12 +895,12 @@ onMounted(() => {
 
           <!-- 文件上传区域 -->
           <div class="upload-section">
-            <h4>文件上传</h4>
+            <h4>{{ $t('filemanager.library.fileUpload') }}</h4>
             <div class="upload-controls">
               <NSelect
                 v-model:value="uploadColumnId"
                 :options="columnSelectOptions"
-                placeholder="选择栏目"
+                :placeholder="$t('filemanager.library.selectColumnPlaceholder')"
                 clearable
                 style="width: 200px; margin-right: 10px"
               />
@@ -857,8 +919,8 @@ onMounted(() => {
               >
                 <NIcon class="upload-icon" aria-hidden="true"><UploadFilled /></NIcon>
                 <div class="upload-text">
-                  拖拽文件到此处，或
-                  <em>点击上传</em>
+                  {{ $t('filemanager.library.dropFileHere') }}
+                  <em>{{ $t('filemanager.library.clickToUpload') }}</em>
                 </div>
               </NUpload>
               <div v-if="uploading" class="upload-progress">
@@ -873,7 +935,7 @@ onMounted(() => {
 
           <!-- 栏目列表 -->
           <div v-if="selectedLibrary?.columns?.length > 0" class="columns-section">
-            <h4>栏目</h4>
+            <h4>{{ $t('filemanager.library.columns') }}</h4>
             <div class="column-chips">
               <NTag
                 v-for="col in selectedLibrary.columns"
@@ -889,18 +951,21 @@ onMounted(() => {
 
           <!-- 搜索结果列表 -->
           <div v-if="searchResult.length > 0" class="search-result-section">
-            <h4>搜索结果</h4>
+            <h4>{{ $t('filemanager.library.searchResults') }}</h4>
             <NDataTable :columns="fileTableColumns" :data="searchResult" :bordered="true" />
           </div>
 
           <!-- 文件列表 -->
           <div v-if="libraryFiles.length > 0" class="files-section">
-            <h4>文件列表</h4>
+            <h4>{{ $t('filemanager.library.fileList') }}</h4>
             <NDataTable :columns="fileTableColumns" :data="libraryFiles" :bordered="true" />
           </div>
 
           <!-- 空状态 -->
-          <NEmpty v-if="libraryFiles.length === 0 && searchResult.length === 0" description="暂无文件" />
+          <NEmpty
+            v-if="libraryFiles.length === 0 && searchResult.length === 0"
+            :description="$t('filemanager.library.noFiles')"
+          />
         </div>
       </NDrawerContent>
     </NDrawer>

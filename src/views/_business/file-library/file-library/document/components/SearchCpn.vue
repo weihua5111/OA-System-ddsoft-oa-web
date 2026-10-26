@@ -6,6 +6,7 @@
 import { computed, ref } from 'vue';
 import { NButton, NIcon, NInput, useMessage } from 'naive-ui';
 import { Icon } from '@iconify/vue';
+import { $t } from '@/locales';
 
 const emit = defineEmits<{
   (e: 'search', result: any[], keyword: string): void;
@@ -26,7 +27,7 @@ const isSearching = ref(false);
 // 搜索
 async function handleSearch() {
   if (!keyword.value.trim()) {
-    message.warning('请输入搜索关键词');
+    message.warning($t('fileLibrary.search.enterKeyword'));
     return;
   }
 
@@ -43,13 +44,13 @@ async function handleSearch() {
     // 模拟搜索
     setTimeout(() => {
       searchResults.value = [];
-      message.info(`搜索 "${keyword.value}" 完成，暂无结果`);
+      message.info($t('fileLibrary.search.noResult', { keyword: keyword.value }));
       emit('search', [], keyword.value);
       isSearching.value = false;
     }, 500);
   } catch (error) {
     console.error('搜索失败:', error);
-    message.error('搜索失败');
+    message.error($t('fileLibrary.search.failed'));
     isSearching.value = false;
   }
 }
@@ -69,20 +70,28 @@ function handleKeydown(e: KeyboardEvent) {
 }
 
 // 模拟数据 - 实际使用时替换为API调用
-const mockResults = [
-  { id: 1, fileShowName: '示例文件.docx', fileType: 'file' },
-  { id: 2, fileShowName: '测试文件夹', fileType: 'dir' }
-];
+const mockResults = computed(() => [
+  { id: 1, fileShowName: $t('fileLibrary.search.mockFileName'), fileType: 'file' },
+  { id: 2, fileShowName: $t('fileLibrary.search.mockFolderName'), fileType: 'dir' }
+]);
 </script>
 
 <template>
   <div class="search-cpn">
-    <NInput v-model:value="keyword" placeholder="搜索文件..." clearable style="width: 200px" @keydown="handleKeydown">
+    <NInput
+      v-model:value="keyword"
+      :placeholder="$t('fileLibrary.search.placeholder')"
+      clearable
+      style="width: 200px"
+      @keydown="handleKeydown"
+    >
       <template #prefix>
         <NIcon aria-hidden="true"><Icon icon="ion:-search" aria-hidden="true" /></NIcon>
       </template>
     </NInput>
-    <NButton type="primary" :loading="isSearching" style="margin-left: 8px" @click="handleSearch">搜索</NButton>
+    <NButton type="primary" :loading="isSearching" style="margin-left: 8px" @click="handleSearch">
+      {{ $t('common.search') }}
+    </NButton>
   </div>
 </template>
 

@@ -20,6 +20,7 @@ import {
   NSwitch,
   useMessage
 } from 'naive-ui';
+import { $t } from '@/locales';
 import {
   type Task,
   type TaskCreateDTO,
@@ -65,26 +66,26 @@ const formData = reactive<TaskCreateDTO>({
 });
 
 // 任务类型选项
-const typeOptions = [
-  { label: '普通任务', value: 1 },
-  { label: '阶段任务', value: 2 },
-  { label: '里程碑', value: 3 }
-];
+const typeOptions = computed(() => [
+  { label: $t('oa.task.type.normal'), value: 1 },
+  { label: $t('oa.task.type.stage'), value: 2 },
+  { label: $t('oa.task.type.milestone'), value: 3 }
+]);
 
 // 紧急程度选项
-const emergencyOptions = [
-  { label: '普通', value: 1 },
-  { label: '紧急', value: 2 },
-  { label: '非常紧急', value: 3 }
-];
+const emergencyOptions = computed(() => [
+  { label: $t('oa.task.level.normal'), value: 1 },
+  { label: $t('oa.task.level.urgent'), value: 2 },
+  { label: $t('oa.task.level.critical'), value: 3 }
+]);
 
 // 优先级选项
-const priorityOptions = [
-  { label: '普通', value: 1 },
-  { label: '重要', value: 2 },
-  { label: '紧急', value: 3 },
-  { label: '非常重要', value: 4 }
-];
+const priorityOptions = computed(() => [
+  { label: $t('oa.task.level.normal'), value: 1 },
+  { label: $t('oa.task.level.important'), value: 2 },
+  { label: $t('oa.task.level.urgent'), value: 3 },
+  { label: $t('oa.task.level.veryImportant'), value: 4 }
+]);
 
 // 加载任务详情
 async function loadDetail() {
@@ -107,7 +108,7 @@ async function loadDetail() {
       titleColor: detail.titleColor
     });
   } catch (error) {
-    message.error('加载任务详情失败');
+    message.error($t('oa.task.loadDetailFailed'));
   } finally {
     loading.value = false;
   }
@@ -116,7 +117,7 @@ async function loadDetail() {
 // 提交
 async function handleSubmit() {
   if (!formData.title?.trim()) {
-    message.error('请输入任务名称');
+    message.error($t('oa.task.titleRequired'));
     return;
   }
 
@@ -124,14 +125,14 @@ async function handleSubmit() {
   try {
     if (isEdit.value && props.taskId) {
       await fetchTaskUpdate(props.taskId, formData);
-      message.success('更新成功');
+      message.success($t('common.updateSuccess'));
     } else {
       await fetchTaskCreate(formData);
-      message.success('创建成功');
+      message.success($t('oa.task.createSuccess'));
     }
     emit('submit', formData);
   } catch (error) {
-    message.error('操作失败');
+    message.error($t('common.operationFailed'));
   } finally {
     submitting.value = false;
   }
@@ -173,9 +174,13 @@ watch(
       <NGrid :cols="2" :x-gap="24">
         <!-- 任务名称 -->
         <NGridItem :span="2">
-          <NFormItem label="任务名称" path="title" required>
+          <NFormItem :label="$t('oa.task.title')" path="title" required>
             <NSpace align="center" :wrap="false">
-              <NInput v-model:value="formData.title" placeholder="请输入任务名称" :disabled="loading" />
+              <NInput
+                v-model:value="formData.title"
+                :placeholder="$t('oa.task.titlePlaceholder')"
+                :disabled="loading"
+              />
               <NColorPicker
                 v-model:value="formData.titleColor"
                 :swatches="['#1890ff', '#52c41a', '#faad14', '#f5222d', '#722ed1', '#eb2f96']"
@@ -188,11 +193,11 @@ watch(
 
         <!-- 任务类型 -->
         <NGridItem>
-          <NFormItem label="任务类型" path="type">
+          <NFormItem :label="$t('oa.task.type.label')" path="type">
             <NSelect
               v-model:value="formData.type"
               :options="typeOptions"
-              placeholder="请选择任务类型"
+              :placeholder="$t('oa.task.type.placeholder')"
               :disabled="loading"
             />
           </NFormItem>
@@ -200,11 +205,11 @@ watch(
 
         <!-- 紧急程度 -->
         <NGridItem>
-          <NFormItem label="紧急程度" path="emergencyLevel">
+          <NFormItem :label="$t('oa.task.emergency.label')" path="emergencyLevel">
             <NSelect
               v-model:value="formData.emergencyLevel"
               :options="emergencyOptions"
-              placeholder="请选择紧急程度"
+              :placeholder="$t('oa.task.emergency.placeholder')"
               :disabled="loading"
             />
           </NFormItem>
@@ -212,11 +217,11 @@ watch(
 
         <!-- 优先级 -->
         <NGridItem>
-          <NFormItem label="优先级" path="priority">
+          <NFormItem :label="$t('oa.task.priority.label')" path="priority">
             <NSelect
               v-model:value="formData.priority"
               :options="priorityOptions"
-              placeholder="请选择优先级"
+              :placeholder="$t('oa.task.priority.placeholder')"
               :disabled="loading"
             />
           </NFormItem>
@@ -224,12 +229,12 @@ watch(
 
         <!-- 预计工时 -->
         <NGridItem>
-          <NFormItem label="预计工时（小时）" path="workHour">
+          <NFormItem :label="$t('oa.task.estimatedWorkHours')" path="workHour">
             <NInputNumber
               v-model:value="formData.workHour"
               :min="0"
               :precision="1"
-              placeholder="请输入预计工时"
+              :placeholder="$t('oa.task.estimatedWorkHoursPlaceholder')"
               :disabled="loading"
               style="width: 100%"
             />
@@ -238,11 +243,11 @@ watch(
 
         <!-- 计划开始时间 -->
         <NGridItem>
-          <NFormItem label="计划开始时间" path="planStartTime">
+          <NFormItem :label="$t('oa.task.planStartTime')" path="planStartTime">
             <NDatePicker
               v-model:value="formData.planStartTime"
               type="datetime"
-              placeholder="请选择计划开始时间"
+              :placeholder="$t('oa.task.planStartTimePlaceholder')"
               :disabled="loading"
               style="width: 100%"
               clearable
@@ -253,11 +258,11 @@ watch(
 
         <!-- 计划结束时间 -->
         <NGridItem>
-          <NFormItem label="计划结束时间" path="planEndTime">
+          <NFormItem :label="$t('oa.task.planEndTime')" path="planEndTime">
             <NDatePicker
               v-model:value="formData.planEndTime"
               type="datetime"
-              placeholder="请选择计划结束时间"
+              :placeholder="$t('oa.task.planEndTimePlaceholder')"
               :disabled="loading"
               style="width: 100%"
               clearable
@@ -268,12 +273,12 @@ watch(
 
         <!-- 任务描述 -->
         <NGridItem :span="2">
-          <NFormItem label="任务描述" path="comment">
+          <NFormItem :label="$t('oa.task.description')" path="comment">
             <NInput
               v-model:value="formData.comment"
               type="textarea"
               :rows="4"
-              placeholder="请输入任务描述"
+              :placeholder="$t('oa.task.descriptionPlaceholder')"
               :disabled="loading"
             />
           </NFormItem>
@@ -284,9 +289,9 @@ watch(
     <!-- 操作按钮 -->
     <div class="form-actions">
       <NSpace justify="end">
-        <NButton @click="handleCancel">取消</NButton>
+        <NButton @click="handleCancel">{{ $t('common.cancel') }}</NButton>
         <NButton type="primary" :loading="submitting" @click="handleSubmit">
-          {{ isEdit ? '保存' : '创建' }}
+          {{ isEdit ? $t('common.save') : $t('oa.task.create') }}
         </NButton>
       </NSpace>
     </div>

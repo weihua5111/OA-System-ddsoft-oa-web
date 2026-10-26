@@ -11,6 +11,7 @@ import { Icon } from '@iconify/vue';
 import { fetchGetFileUserRecently } from '@/service/api/file';
 import { openFilePreview } from '@/components/file-viewer';
 import type { FileItem } from '@/types/api/file';
+import { $t } from '@/locales';
 
 const props = withDefaults(defineProps<Props>(), {
   maxCount: 50,
@@ -75,34 +76,34 @@ function renderFileType(row: FileItem) {
       size: 'small',
       type: row.fileType === 'dir' ? 'warning' : 'info'
     },
-    () => (row.fileType === 'dir' ? '文件夹' : getFileTypeLabel(row.fileShowName))
+    () => (row.fileType === 'dir' ? $t('fileLibrary.fileType.folder') : getFileTypeLabel(row.fileShowName))
   );
 }
 
 // 渲染操作按钮
 function renderActions(row: FileItem) {
   return h(NSpace, { justify: 'center', size: 'small' }, () => [
-    h(NButton, { size: 'small', onClick: () => handleView(row) }, () => '查看')
+    h(NButton, { size: 'small', onClick: () => handleView(row) }, () => $t('common.check'))
   ]);
 }
 
 // 表格列定义
-const columns: DataTableColumns<FileItem> = [
+const columns = computed<DataTableColumns<FileItem>>(() => [
   {
-    title: '名称',
+    title: $t('fileLibrary.fileList.name'),
     key: 'fileShowName',
     ellipsis: { tooltip: true },
     render: renderFileName
   },
   {
-    title: '类型',
+    title: $t('fileLibrary.fileList.type'),
     key: 'fileType',
     width: 100,
     align: 'center',
     render: renderFileType
   },
   {
-    title: '访问时间',
+    title: $t('fileLibrary.recent.accessTime'),
     key: 'updateDate',
     width: 180,
     render: row => formatDateTime(row.updateDate)
@@ -114,7 +115,7 @@ const columns: DataTableColumns<FileItem> = [
     align: 'center',
     render: renderActions
   }
-];
+]);
 
 // 获取文件类型标签
 function getFileTypeLabel(fileName: string): string {
@@ -128,14 +129,14 @@ function getFileTypeLabel(fileName: string): string {
     ppt: 'PPT',
     pptx: 'PPT',
     pdf: 'PDF',
-    jpg: '图片',
-    jpeg: '图片',
-    png: '图片',
-    gif: '图片',
-    txt: '文本',
+    jpg: $t('fileLibrary.fileType.image'),
+    jpeg: $t('fileLibrary.fileType.image'),
+    png: $t('fileLibrary.fileType.image'),
+    gif: $t('fileLibrary.fileType.image'),
+    txt: $t('fileLibrary.fileType.text'),
     md: 'Markdown',
-    zip: '压缩包',
-    rar: '压缩包'
+    zip: $t('fileLibrary.fileType.zip'),
+    rar: $t('fileLibrary.fileType.zip')
   };
   return typeMap[ext] || ext.toUpperCase();
 }
@@ -165,11 +166,11 @@ async function loadData() {
     if (res.code === 0 || res.code === '0') {
       fileList.value = res.data || [];
     } else {
-      message.error(res.message || res.msg || '获取最近文件失败');
+      message.error(res.message || res.msg || $t('fileLibrary.recent.loadFailed'));
     }
   } catch (error) {
     console.error('获取最近文件失败:', error);
-    message.error('获取最近文件失败');
+    message.error($t('fileLibrary.recent.loadFailed'));
   } finally {
     loading.value = false;
   }
@@ -186,7 +187,7 @@ function handleView(file: FileItem) {
     // 文件：打开预览
     openFilePreview({
       fileId: file.id,
-      fileName: file.fileShowName || file.fileName || '文件',
+      fileName: file.fileShowName || file.fileName || $t('fileLibrary.fileType.file'),
       fileHref: file.fileHref || file.fileUrl || '',
       fileSize: file.fileSize ?? (file as any).size ?? null
     });
@@ -224,7 +225,7 @@ onMounted(() => {
     <template v-if="props.showHeader" #header>
       <div class="card-header">
         <NIcon size="18" aria-hidden="true"><Icon icon="ion:-clock" aria-hidden="true" /></NIcon>
-        <span>最近使用</span>
+        <span>{{ $t('fileLibrary.nav.recent') }}</span>
       </div>
     </template>
 
@@ -234,7 +235,7 @@ onMounted(() => {
         <template #icon>
           <NIcon aria-hidden="true"><Icon icon="ion:-refresh" aria-hidden="true" /></NIcon>
         </template>
-        刷新
+        {{ $t('common.refresh') }}
       </NButton>
     </div>
 
@@ -261,7 +262,7 @@ onMounted(() => {
     </div>
 
     <!-- 空状态 -->
-    <NEmpty v-if="!loading && fileList.length === 0" description="暂无最近使用记录" />
+    <NEmpty v-if="!loading && fileList.length === 0" :description="$t('fileLibrary.recent.noRecords')" />
   </NCard>
 </template>
 

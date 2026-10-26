@@ -7,9 +7,10 @@ import { computed, ref, watch } from 'vue';
 import { NButton, NIcon, NProgress, NUpload, NUploadDragger, useMessage } from 'naive-ui';
 import type { UploadFile, UploadRequestOptions } from 'naive-ui';
 import { getSessionToken } from '@/utils/auth/tokenStore';
+import { $t } from '@/locales';
 
 const props = withDefaults(defineProps<Props>(), {
-  buttonText: '上传文件',
+  buttonText: '',
   showButton: true,
   showDragger: false,
   maxSize: 100,
@@ -54,8 +55,11 @@ const fileList = ref<UploadFile[]>([]);
 
 // 上传提示文字
 const uploadTip = computed(() => {
-  return `上传文件大小不能超过 ${props.maxSize}MB`;
+  return $t('fileLibrary.uploader.sizeLimit', { size: props.maxSize });
 });
+
+// 上传按钮文字（未传时按当前语言取默认）
+const uploadButtonText = computed(() => props.buttonText || $t('fileLibrary.uploader.uploadFile'));
 
 // 获取Token
 function getToken(): string {
@@ -74,7 +78,7 @@ function beforeUpload(options: { file: UploadFile }) {
   // 检查文件大小
   const fileSizeMB = file.file?.size ? file.file.size / 1024 / 1024 : 0;
   if (fileSizeMB > props.maxSize) {
-    message.warning(`文件 ${file.name} 大小超过 ${props.maxSize}MB 限制`);
+    message.warning($t('fileLibrary.uploader.fileTooLarge', { name: file.name, size: props.maxSize }));
     return false;
   }
 
@@ -112,24 +116,24 @@ async function customRequest(options: UploadRequestOptions) {
       if (xhr.status >= 200 && xhr.status < 300) {
         const res = JSON.parse(xhr.responseText);
         if (res.code === '0' || res.code === 0) {
-          message.success('文件上传成功');
+          message.success($t('fileLibrary.uploader.uploadSuccess'));
           emit('success', res.data || res);
           onFinish?.();
         } else {
-          message.error(res.message || res.msg || '上传失败');
-          onError?.(new Error(res.message || '上传失败'));
+          message.error(res.message || res.msg || $t('fileLibrary.uploader.uploadFailed'));
+          onError?.(new Error(res.message || $t('fileLibrary.uploader.uploadFailed')));
           emit('error', res);
         }
       } else {
-        message.error('上传失败');
-        onError?.(new Error('上传失败'));
+        message.error($t('fileLibrary.uploader.uploadFailed'));
+        onError?.(new Error($t('fileLibrary.uploader.uploadFailed')));
         emit('error', xhr);
       }
     };
 
     xhr.onerror = () => {
-      message.error('上传请求失败');
-      onError?.(new Error('上传请求失败'));
+      message.error($t('fileLibrary.uploader.requestFailed'));
+      onError?.(new Error($t('fileLibrary.uploader.requestFailed')));
       emit('error', xhr);
     };
 
@@ -139,7 +143,7 @@ async function customRequest(options: UploadRequestOptions) {
     xhr.send(formData);
   } catch (error) {
     console.error('上传异常:', error);
-    message.error('上传异常');
+    message.error($t('fileLibrary.uploader.unexpectedError'));
     onError?.(error as Error);
     emit('error', error);
   }
@@ -182,7 +186,7 @@ defineExpose({ clearFiles, removeFile, fileList });
             <NIcon size="48" depth="3" aria-hidden="true">
               <span style="font-size: 48px">📁</span>
             </NIcon>
-            <p style="margin: 8px 0 0">点击或者拖拽文件到该区域来上传</p>
+            <p style="margin: 8px 0 0">{{ $t('fileLibrary.uploader.dropHint') }}</p>
             <p style="margin: 4px 0 0; font-size: 13px; color: #999">
               {{ uploadTip }}
             </p>
@@ -190,7 +194,7 @@ defineExpose({ clearFiles, removeFile, fileList });
         </NUploadDragger>
       </template>
       <NButton v-if="showButton" type="primary" :disabled="disabled">
-        {{ buttonText }}
+        {{ uploadButtonText }}
       </NButton>
     </NUpload>
   </div>

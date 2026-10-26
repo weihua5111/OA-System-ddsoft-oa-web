@@ -7,6 +7,7 @@ import { computed, onMounted, ref } from 'vue';
 import { NButton, NCard, NDescriptions, NDescriptionsItem, NIcon, NImage, NSpace, NTag, useMessage } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 import type { FileItem } from '@/types/api/file';
+import { $t } from '@/locales';
 
 const props = defineProps<Props>();
 
@@ -32,7 +33,7 @@ const message = useMessage();
 // 文件类型标签
 const fileTypeLabel = computed(() => {
   if (!props.file) return '';
-  if (props.file.fileType === 'dir') return '文件夹';
+  if (props.file.fileType === 'dir') return $t('fileLibrary.fileInfo.folder');
 
   const ext = props.file.fileShowName.split('.').pop()?.toLowerCase() || '';
   const typeMap: Record<string, string> = {
@@ -44,16 +45,16 @@ const fileTypeLabel = computed(() => {
     ppt: 'PPT',
     pptx: 'PPT',
     pdf: 'PDF',
-    jpg: 'JPG图片',
-    jpeg: 'JPEG图片',
-    png: 'PNG图片',
-    gif: 'GIF图片',
-    txt: '文本',
+    jpg: $t('fileLibrary.fileInfo.typeJpg'),
+    jpeg: $t('fileLibrary.fileInfo.typeJpeg'),
+    png: $t('fileLibrary.fileInfo.typePng'),
+    gif: $t('fileLibrary.fileInfo.typeGif'),
+    txt: $t('fileLibrary.fileInfo.typeTxt'),
     md: 'Markdown',
-    zip: 'ZIP压缩包',
-    rar: 'RAR压缩包'
+    zip: $t('fileLibrary.fileInfo.typeZip'),
+    rar: $t('fileLibrary.fileInfo.typeRar')
   };
-  return typeMap[ext] || `${ext.toUpperCase()}文件`;
+  return typeMap[ext] || $t('fileLibrary.fileInfo.typeFallback', { ext: ext.toUpperCase() });
 });
 
 // 是否为图片
@@ -110,7 +111,7 @@ function handleClose() {
   <NModal
     :show="props.visible"
     preset="card"
-    title="文件属性"
+    :title="$t('fileLibrary.fileInfo.title')"
     :style="{ width: '500px' }"
     :mask-closable="false"
     @update:show="(val: boolean) => emit('update:visible', val)"
@@ -129,25 +130,25 @@ function handleClose() {
 
       <!-- 文件基本信息 -->
       <NDescriptions label-placement="top" :column="1">
-        <NDescriptionsItem label="文件名称">
+        <NDescriptionsItem :label="$t('fileLibrary.fileInfo.fileName')">
           <NTag>{{ props.file.fileShowName }}</NTag>
         </NDescriptionsItem>
-        <NDescriptionsItem label="文件类型">
+        <NDescriptionsItem :label="$t('fileLibrary.fileInfo.fileType')">
           {{ fileTypeLabel }}
         </NDescriptionsItem>
-        <NDescriptionsItem v-if="props.file.fileType !== 'dir'" label="文件大小">
+        <NDescriptionsItem v-if="props.file.fileType !== 'dir'" :label="$t('fileLibrary.fileInfo.fileSize')">
           {{ formatFileSize(props.file.fileSize) }}
         </NDescriptionsItem>
-        <NDescriptionsItem label="创建者">
+        <NDescriptionsItem :label="$t('fileLibrary.fileInfo.creator')">
           {{ props.file.createUsername || '-' }}
         </NDescriptionsItem>
-        <NDescriptionsItem label="创建时间">
+        <NDescriptionsItem :label="$t('fileLibrary.fileInfo.createTime')">
           {{ formatDateTime(props.file.createDate) }}
         </NDescriptionsItem>
-        <NDescriptionsItem label="修改时间">
+        <NDescriptionsItem :label="$t('fileLibrary.fileInfo.updateTime')">
           {{ formatDateTime(props.file.updateDate) }}
         </NDescriptionsItem>
-        <NDescriptionsItem label="文件路径">
+        <NDescriptionsItem :label="$t('fileLibrary.fileInfo.filePath')">
           <NTag size="small" type="info">
             {{ props.file.fileHref || props.file.fileUrl || '-' }}
           </NTag>
@@ -157,18 +158,18 @@ function handleClose() {
 
     <template #footer>
       <NSpace justify="end">
-        <NButton @click="handleClose">关闭</NButton>
+        <NButton @click="handleClose">{{ $t('common.close') }}</NButton>
         <NButton type="primary" @click="handleShare">
           <template #icon>
             <Icon icon="ion:-share-alt" aria-hidden="true" />
           </template>
-          分享
+          {{ $t('fileLibrary.contextMenu.share') }}
         </NButton>
         <NButton v-if="props.file?.fileType !== 'dir'" type="info" @click="handleDownload">
           <template #icon>
             <Icon icon="ion:-download" aria-hidden="true" />
           </template>
-          下载
+          {{ $t('common.download') }}
         </NButton>
       </NSpace>
     </template>

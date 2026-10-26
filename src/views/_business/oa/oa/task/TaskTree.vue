@@ -33,6 +33,7 @@ import {
   fetchTaskStart,
   fetchTaskTree
 } from '@/service/api/oa/task';
+import { $t } from '@/locales';
 
 const props = defineProps<{
   projectId?: string;
@@ -65,7 +66,7 @@ watch(
 // 获取状态信息
 function getStatusInfo(status?: TaskStatus) {
   if (!status) return null;
-  return TASK_STATUS_MAP[status];
+  return TASK_STATUS_MAP.value[status];
 }
 
 // 获取优先级信息
@@ -120,7 +121,7 @@ async function loadData() {
       expandedKeys.value = tree.map(node => node.id);
     }
   } catch (error) {
-    message.error('加载任务树失败');
+    message.error($t('oa.task.loadTreeFailed'));
   } finally {
     loading.value = false;
   }
@@ -191,11 +192,11 @@ function handleEdit(task: Task) {
 async function handleStart(task: Task) {
   try {
     await fetchTaskStart(task.id);
-    message.success('任务已启动');
+    message.success($t('oa.task.started'));
     loadData();
     emit('refresh');
   } catch {
-    message.error('操作失败');
+    message.error($t('common.operationFailed'));
   }
 }
 
@@ -203,11 +204,11 @@ async function handleStart(task: Task) {
 async function handleDelete(task: Task) {
   try {
     await fetchTaskDelete(task.id);
-    message.success('删除成功');
+    message.success($t('common.deleteSuccess'));
     loadData();
     emit('refresh');
   } catch {
-    message.error('删除失败');
+    message.error($t('common.deleteFailed'));
   }
 }
 
@@ -215,17 +216,17 @@ async function handleDelete(task: Task) {
 function getTaskActions(task: Task): DropdownOption[] {
   const actions: DropdownOption[] = [
     {
-      label: '查看详情',
+      label: $t('oa.task.viewDetail'),
       key: 'detail',
       icon: () => h(NIcon, null, { default: () => h(EyeOutline) })
     },
     {
-      label: '编辑',
+      label: $t('common.edit'),
       key: 'edit',
       icon: () => h(NIcon, null, { default: () => h(CreateOutline) })
     },
     {
-      label: '添加子任务',
+      label: $t('oa.task.addSubTask'),
       key: 'addChild',
       icon: () => h(NIcon, null, { default: () => h(AddOutline) })
     }
@@ -237,7 +238,7 @@ function getTaskActions(task: Task): DropdownOption[] {
       key: 'd1'
     } as DropdownOption);
     actions.push({
-      label: '启动任务',
+      label: $t('oa.task.startTask'),
       key: 'start',
       icon: () => h(NIcon, null, { default: () => h(PlayOutline) })
     });
@@ -248,7 +249,7 @@ function getTaskActions(task: Task): DropdownOption[] {
     key: 'd2'
   } as DropdownOption);
   actions.push({
-    label: '删除',
+    label: $t('common.delete'),
     key: 'delete'
   });
 
@@ -322,19 +323,19 @@ defineExpose({
           <template #icon>
             <NIcon aria-hidden="true"><AddOutline /></NIcon>
           </template>
-          新建任务
+          {{ $t('oa.task.createTask') }}
         </NButton>
         <NButton @click="handleRefresh">
           <template #icon>
             <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
           </template>
-          刷新
+          {{ $t('common.refresh') }}
         </NButton>
       </NSpace>
 
       <NInput
         v-model:value="searchKeyword"
-        placeholder="搜索任务..."
+        :placeholder="$t('oa.task.searchPlaceholder')"
         clearable
         style="width: 200px"
         @update:value="handleSearch"
@@ -348,7 +349,7 @@ defineExpose({
     <!-- 树形列表 -->
     <NScrollbar style="max-height: calc(100vh - 200px)">
       <NSpin :show="loading">
-        <NEmpty v-if="filteredTreeData.length === 0 && !loading" description="暂无任务" />
+        <NEmpty v-if="filteredTreeData.length === 0 && !loading" :description="$t('oa.task.emptyList')" />
 
         <NTree
           v-else

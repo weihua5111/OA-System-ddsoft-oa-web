@@ -10,6 +10,7 @@
  */
 import { NButton, NIcon } from 'naive-ui';
 import { CloudUploadOutline, FolderOutline } from '@vicons/ionicons5';
+import { $t } from '@/locales';
 
 defineProps<{
   /** 是否允许新建/上传（回收站等只读视图禁止引导新建） */
@@ -31,23 +32,25 @@ defineOptions({
     <div class="empty-art" aria-hidden="true">
       <NIcon size="64"><CloudUploadOutline /></NIcon>
     </div>
-    <p class="empty-title">{{ allowCreate === false ? '这里还没有内容' : '把文件拖到这里，或上传开始使用' }}</p>
-    <p v-if="allowCreate !== false" class="empty-hint">支持拖拽文件 / 文件夹到页面直接上传</p>
+    <p class="empty-title">
+      {{ allowCreate === false ? $t('filemanager.empty.titleReadOnly') : $t('filemanager.empty.title') }}
+    </p>
+    <p v-if="allowCreate !== false" class="empty-hint">{{ $t('filemanager.empty.hint') }}</p>
     <div v-if="allowCreate !== false" class="empty-actions">
       <NButton type="primary" @click="$emit('upload')">
         <template #icon>
           <NIcon><CloudUploadOutline /></NIcon>
         </template>
-        上传文件
+        {{ $t('filemanager.empty.upload') }}
       </NButton>
       <NButton quaternary @click="$emit('create-folder')">
         <template #icon>
           <NIcon><FolderOutline /></NIcon>
         </template>
-        新建文件夹
+        {{ $t('filemanager.empty.createFolder') }}
       </NButton>
     </div>
-    <p v-if="allowCreate !== false" class="empty-shortcut">快捷键：Ctrl+A 全选 · F2 重命名 · Del 删除 · F5 刷新</p>
+    <p v-if="allowCreate !== false" class="empty-shortcut">{{ $t('filemanager.empty.shortcut') }}</p>
   </div>
 </template>
 

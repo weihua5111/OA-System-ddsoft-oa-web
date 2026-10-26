@@ -40,6 +40,7 @@ import {
   fetchTaskPause,
   fetchTaskResume
 } from '@/service/api/oa/task';
+import { $t } from '@/locales';
 
 const props = defineProps<{
   projectId?: string;
@@ -98,7 +99,7 @@ function getLeader(task: Task): Task['executor'] {
 
 // 获取状态信息
 function getStatusInfo(status: TaskStatus) {
-  return TASK_STATUS_MAP[status] || { label: '未知', type: 'default' as const };
+  return TASK_STATUS_MAP.value[status] || { label: $t('common.unknown'), type: 'default' as const };
 }
 
 // 获取优先级信息
@@ -111,8 +112,8 @@ function getPriorityInfo(priority?: number) {
 function getEmergencyTag(emergenry?: string) {
   if (!emergenry || emergenry === 'normal') return null;
   const map: Record<string, { label: string; color: string }> = {
-    urgent: { label: '紧急', color: '#ff7a45' },
-    critical: { label: '非常紧急', color: '#f5212d' }
+    urgent: { label: $t('oa.task.level.urgent'), color: '#ff7a45' },
+    critical: { label: $t('oa.task.level.critical'), color: '#f5212d' }
   };
   return map[emergenry];
 }
@@ -130,7 +131,7 @@ const columns = computed<DataTableColumns<Task>>(() => [
     width: 50
   },
   {
-    title: '任务名称',
+    title: $t('oa.task.title'),
     key: 'title',
     minWidth: 250,
     ellipsis: { tooltip: true },
@@ -158,7 +159,7 @@ const columns = computed<DataTableColumns<Task>>(() => [
     }
   },
   {
-    title: '紧急程度',
+    title: $t('oa.task.emergency.label'),
     key: 'emergenry',
     width: 100,
     render: row => {
@@ -175,7 +176,7 @@ const columns = computed<DataTableColumns<Task>>(() => [
     }
   },
   {
-    title: '优先级',
+    title: $t('oa.task.priority.label'),
     key: 'priority',
     width: 80,
     render: row => {
@@ -185,12 +186,12 @@ const columns = computed<DataTableColumns<Task>>(() => [
     }
   },
   {
-    title: '负责人',
+    title: $t('oa.task.leader'),
     key: 'executor',
     width: 130,
     render: row => {
       const leader = getLeader(row);
-      if (!leader) return h('span', { style: { color: '#999' } }, '未指派');
+      if (!leader) return h('span', { style: { color: '#999' } }, $t('oa.task.unassigned'));
       return h('div', { class: 'user-cell' }, [
         h(NAvatar, {
           src: leader.photo,
@@ -203,13 +204,13 @@ const columns = computed<DataTableColumns<Task>>(() => [
     }
   },
   {
-    title: '开始时间',
+    title: $t('oa.task.startTime'),
     key: 'startDate',
     width: 120,
     ellipsis: { tooltip: true }
   },
   {
-    title: '截止时间',
+    title: $t('oa.task.deadline'),
     key: 'deadline',
     width: 120,
     ellipsis: { tooltip: true },
@@ -225,7 +226,7 @@ const columns = computed<DataTableColumns<Task>>(() => [
     }
   },
   {
-    title: '工时',
+    title: $t('oa.task.workHourTitle'),
     key: 'workHour',
     width: 100,
     render: row => {
@@ -234,7 +235,7 @@ const columns = computed<DataTableColumns<Task>>(() => [
     }
   },
   {
-    title: '状态',
+    title: $t('oa.task.status.label'),
     key: 'status',
     width: 100,
     render: row => {
@@ -243,19 +244,19 @@ const columns = computed<DataTableColumns<Task>>(() => [
     }
   },
   {
-    title: '操作',
+    title: $t('common.operate'),
     key: 'actions',
     width: 150,
     fixed: 'right',
     render: row => {
       const options: DropdownOption[] = [
         {
-          label: '查看详情',
+          label: $t('oa.task.viewDetail'),
           key: 'detail',
           icon: () => h(NIcon, null, { default: () => h(EyeOutline) })
         },
         {
-          label: '编辑',
+          label: $t('common.edit'),
           key: 'edit',
           icon: () => h(NIcon, null, { default: () => h(CreateOutline) })
         }
@@ -264,7 +265,7 @@ const columns = computed<DataTableColumns<Task>>(() => [
       if (row.status === 1 || row.status === 3) {
         options.push({ type: 'divider', key: 'd1' } as DropdownOption);
         options.push({
-          label: '完成',
+          label: $t('oa.task.action.finish'),
           key: 'finish',
           icon: () => h(NIcon, null, { default: () => h(CheckmarkDoneOutline) })
         });
@@ -272,7 +273,7 @@ const columns = computed<DataTableColumns<Task>>(() => [
 
       if (row.status === 3) {
         options.push({
-          label: '暂停',
+          label: $t('oa.task.action.pause'),
           key: 'pause',
           icon: () => h(NIcon, null, { default: () => h(PauseOutline) })
         });
@@ -281,7 +282,7 @@ const columns = computed<DataTableColumns<Task>>(() => [
       if (row.status === 9) {
         options.push({ type: 'divider', key: 'd2' } as DropdownOption);
         options.push({
-          label: '恢复',
+          label: $t('oa.task.action.resume'),
           key: 'resume',
           icon: () => h(NIcon, null, { default: () => h(PlayOutline) })
         });
@@ -289,7 +290,7 @@ const columns = computed<DataTableColumns<Task>>(() => [
 
       options.push({ type: 'divider', key: 'd3' } as DropdownOption);
       options.push({
-        label: '删除',
+        label: $t('common.delete'),
         key: 'delete',
         icon: () => h(NIcon, null, { default: () => h(TrashOutline) })
       });
@@ -302,7 +303,7 @@ const columns = computed<DataTableColumns<Task>>(() => [
             h(
               NButton,
               { size: 'tiny', quaternary: true, onClick: () => handleAction('detail', row) },
-              { default: () => '查看' }
+              { default: () => $t('common.check') }
             ),
             h(
               NDropdown,
@@ -345,7 +346,7 @@ async function loadData() {
     taskList.value = res.list;
     pagination.value.itemCount = res.total;
   } catch (error) {
-    message.error('加载任务列表失败');
+    message.error($t('oa.task.loadListFailed'));
   } finally {
     loading.value = false;
   }
@@ -384,38 +385,38 @@ async function handleAction(action: string, task: Task) {
     case 'finish':
       try {
         await fetchTaskFinish(task.id);
-        message.success('任务已完成');
+        message.success($t('oa.task.status.completed'));
         loadData();
       } catch {
-        message.error('操作失败');
+        message.error($t('common.operationFailed'));
       }
       break;
     case 'pause':
       try {
         await fetchTaskPause(task.id);
-        message.success('任务已暂停');
+        message.success($t('oa.task.status.paused'));
         loadData();
       } catch {
-        message.error('操作失败');
+        message.error($t('common.operationFailed'));
       }
       break;
     case 'resume':
       try {
         await fetchTaskResume(task.id);
-        message.success('任务已恢复');
+        message.success($t('oa.task.resumed'));
         loadData();
       } catch {
-        message.error('操作失败');
+        message.error($t('common.operationFailed'));
       }
       break;
     case 'delete':
       try {
         await fetchTaskDelete(task.id);
-        message.success('删除成功');
+        message.success($t('common.deleteSuccess'));
         loadData();
         emit('refresh');
       } catch {
-        message.error('删除失败');
+        message.error($t('common.deleteFailed'));
       }
       break;
   }
@@ -439,20 +440,22 @@ function handleRowKeys(keys: string[]) {
 }
 
 // 状态选项
-const statusOptions = TASK_STATUS_OPTIONS.map(opt => ({
-  label: opt.label,
-  value: opt.value
-}));
+const statusOptions = computed(() =>
+  TASK_STATUS_OPTIONS.value.map(opt => ({
+    label: opt.label,
+    value: opt.value
+  }))
+);
 
 // 优先级选项
-const priorityOptions = [
-  { label: '全部优先级', value: undefined },
-  { label: 'P1 普通', value: 1 },
-  { label: 'P2 重要', value: 2 },
-  { label: 'P3 紧急', value: 3 },
-  { label: 'P4 非常紧急', value: 4 },
-  { label: 'P5 最高', value: 5 }
-];
+const priorityOptions = computed(() => [
+  { label: $t('oa.task.priority.all'), value: undefined },
+  { label: $t('oa.task.priority.option', { level: 'P1', name: $t('oa.task.level.normal') }), value: 1 },
+  { label: $t('oa.task.priority.option', { level: 'P2', name: $t('oa.task.level.important') }), value: 2 },
+  { label: $t('oa.task.priority.option', { level: 'P3', name: $t('oa.task.level.urgent') }), value: 3 },
+  { label: $t('oa.task.priority.option', { level: 'P4', name: $t('oa.task.level.critical') }), value: 4 },
+  { label: $t('oa.task.priority.option', { level: 'P5', name: $t('oa.task.level.highest') }), value: 5 }
+]);
 
 // 挂载时加载
 onMounted(() => {
@@ -475,13 +478,13 @@ defineExpose({
           <template #icon>
             <NIcon aria-hidden="true"><AddOutline /></NIcon>
           </template>
-          新建任务
+          {{ $t('oa.task.createTask') }}
         </NButton>
         <NButton @click="handleRefresh">
           <template #icon>
             <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
           </template>
-          刷新
+          {{ $t('common.refresh') }}
         </NButton>
       </NSpace>
 
@@ -500,7 +503,7 @@ defineExpose({
 
         <NInput
           v-model:value="searchKeyword"
-          placeholder="搜索任务..."
+          :placeholder="$t('oa.task.searchPlaceholder')"
           clearable
           style="width: 200px"
           @update:value="handleSearch"
@@ -513,7 +516,7 @@ defineExpose({
         <NSelect
           v-model:value="searchStatus"
           :options="statusOptions"
-          placeholder="状态"
+          :placeholder="$t('oa.task.status.label')"
           clearable
           style="width: 120px"
           @update:value="handleSearch"
@@ -522,7 +525,7 @@ defineExpose({
         <NSelect
           v-model:value="searchPriority"
           :options="priorityOptions"
-          placeholder="优先级"
+          :placeholder="$t('oa.task.priority.label')"
           clearable
           style="width: 130px"
           @update:value="handleSearch"
@@ -532,7 +535,7 @@ defineExpose({
 
     <!-- 表格视图 -->
     <NSpin :show="loading">
-      <NEmpty v-if="taskList.length === 0 && !loading" description="暂无任务" />
+      <NEmpty v-if="taskList.length === 0 && !loading" :description="$t('oa.task.emptyList')" />
 
       <!-- 表格模式 -->
       <NDataTable
@@ -581,7 +584,7 @@ defineExpose({
               </span>
               <NTooltip v-if="isOverdue(task)">
                 <NIcon :component="AlertCircleOutline" class="overdue-icon" aria-hidden="true" />
-                <span>任务已超时</span>
+                <span>{{ $t('oa.task.status.overtime') }}</span>
               </NTooltip>
             </div>
           </template>
@@ -605,20 +608,20 @@ defineExpose({
 
             <div class="card-info">
               <div v-if="task.executor" class="info-item">
-                <span class="info-label">负责人:</span>
+                <span class="info-label">{{ $t('oa.task.leader') }}:</span>
                 <NSpace align="center" :size="4">
                   <NAvatar :src="task.executor.photo" :size="16" round />
                   <span>{{ task.executor.name }}</span>
                 </NSpace>
               </div>
               <div v-if="task.deadline" class="info-item">
-                <span class="info-label">截止:</span>
+                <span class="info-label">{{ $t('oa.task.deadlineShort') }}:</span>
                 <span :style="{ color: isOverdue(task) ? '#f5212d' : '' }">
                   {{ task.deadline }}
                 </span>
               </div>
               <div v-if="task.workHour" class="info-item">
-                <span class="info-label">工时:</span>
+                <span class="info-label">{{ $t('oa.task.workHourTitle') }}:</span>
                 <span>{{ task.workHour }}h</span>
               </div>
             </div>
@@ -629,15 +632,19 @@ defineExpose({
               <NSpace justify="space-between" align="center">
                 <NSpace align="center" :size="4">
                   <NAvatar v-if="task.createUser" :src="task.createUser.photo" :size="20" round />
-                  <span class="creator-name">{{ task.createUser?.name || '未知' }}</span>
+                  <span class="creator-name">{{ task.createUser?.name || $t('common.unknown') }}</span>
                 </NSpace>
                 <NSpace :size="4">
-                  <NButton size="tiny" quaternary @click.stop="handleAction('detail', task)">查看</NButton>
+                  <NButton size="tiny" quaternary @click.stop="handleAction('detail', task)">
+                    {{ $t('common.check') }}
+                  </NButton>
                   <NPopconfirm @positive-click.stop="handleAction('delete', task)">
                     <template #trigger>
-                      <NButton size="tiny" quaternary type="error" @click.stop>删除</NButton>
+                      <NButton size="tiny" quaternary type="error" @click.stop>{{ $t('common.delete') }}</NButton>
                     </template>
-                    <template #default><span>确定删除该任务?</span></template>
+                    <template #default>
+                      <span>{{ $t('oa.task.confirmDelete') }}</span>
+                    </template>
                   </NPopconfirm>
                 </NSpace>
               </NSpace>

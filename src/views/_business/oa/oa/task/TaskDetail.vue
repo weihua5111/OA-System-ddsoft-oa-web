@@ -24,6 +24,8 @@ import {
   useMessage
 } from 'naive-ui';
 import { Icon } from '@iconify/vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { $t } from '@/locales';
 import TaskComment from './components/TaskComment.vue';
 import TaskReport from './components/TaskReport.vue';
 import TaskCheckList from './components/TaskCheckList.vue';
@@ -43,7 +45,6 @@ import {
   fetchTaskUrge
 } from './api';
 
-import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = defineProps<{
   show: boolean;
   taskId: string | null;
@@ -75,8 +76,16 @@ const assignForm = reactive({
 
 // 催办表单
 const urgeForm = reactive({
-  content: '请尽快按时按量完成工作任务',
+  content: $t('oa.task.urge.defaultContent'),
   selectedUsers: [] as string[]
+});
+
+// 催办内容默认值（语言切换时同步，用户已修改则保留）
+const urgeDefaultContent = computed(() => $t('oa.task.urge.defaultContent'));
+watch(urgeDefaultContent, (val, oldVal) => {
+  if (!urgeForm.content || urgeForm.content === oldVal) {
+    urgeForm.content = val;
+  }
 });
 
 // 完工申请表单
@@ -93,7 +102,7 @@ const copyUserList = computed(() => taskDetail.value?.oaTaskTeamWorkerList.filte
 
 const statusInfo = computed(() => {
   if (!taskDetail.value) return null;
-  return TASK_STATUS_MAP[taskDetail.value.status as TaskStatus];
+  return TASK_STATUS_MAP.value[taskDetail.value.status as TaskStatus];
 });
 
 const canOperate = computed(() => {
@@ -125,7 +134,7 @@ async function loadDetail() {
   try {
     taskDetail.value = await fetchTaskDetail(props.taskId);
   } catch (error) {
-    message.error('加载任务详情失败');
+    message.error($t('oa.task.loadDetailFailed'));
     console.error(error);
   } finally {
     loading.value = false;
@@ -137,18 +146,18 @@ async function handleFinish() {
   if (!taskDetail.value) return;
 
   dialog.warning({
-    title: '确认完成',
-    content: '确定要完成该任务吗？',
-    positiveText: '确定',
-    negativeText: '取消',
+    title: $t('oa.task.confirmFinishTitle'),
+    content: $t('oa.task.confirmFinishContent'),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       try {
         await fetchTaskFinish(taskDetail.value!.id);
-        message.success('任务已完成');
+        message.success($t('oa.task.status.completed'));
         emit('refresh');
         loadDetail();
       } catch (error) {
-        message.error('操作失败');
+        message.error($t('common.operationFailed'));
       }
     }
   });
@@ -159,18 +168,18 @@ async function handlePause() {
   if (!taskDetail.value) return;
 
   dialog.warning({
-    title: '确认暂停',
-    content: '确定要暂停该任务吗？',
-    positiveText: '确定',
-    negativeText: '取消',
+    title: $t('oa.task.confirmPauseTitle'),
+    content: $t('oa.task.confirmPauseContent'),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       try {
         await fetchTaskPause(taskDetail.value!.id);
-        message.success('任务已暂停');
+        message.success($t('oa.task.status.paused'));
         emit('refresh');
         loadDetail();
       } catch (error) {
-        message.error('操作失败');
+        message.error($t('common.operationFailed'));
       }
     }
   });
@@ -182,11 +191,11 @@ async function handleResume() {
 
   try {
     await fetchTaskResume(taskDetail.value.id);
-    message.success('任务已启用');
+    message.success($t('oa.task.resumed'));
     emit('refresh');
     loadDetail();
   } catch (error) {
-    message.error('操作失败');
+    message.error($t('common.operationFailed'));
   }
 }
 
@@ -195,7 +204,7 @@ async function handleFinishApply() {
   if (!taskDetail.value) return;
 
   if (!finishApplyForm.content.trim()) {
-    message.error('请填写完工申请内容');
+    message.error($t('oa.task.finishApply.contentRequired'));
     return;
   }
 
@@ -208,12 +217,12 @@ async function handleFinishApply() {
       contentUrl: '/oa/task/detail?taskId=',
       appContentUrl: '/app/index.html#/oa/task/detail?taskId='
     });
-    message.success('完工申请已提交');
+    message.success($t('oa.task.finishApply.submitted'));
     showFinishApplyModal.value = false;
     finishApplyForm.content = '';
     finishApplyForm.isFinish = '1';
   } catch (error) {
-    message.error('操作失败');
+    message.error($t('common.operationFailed'));
   }
 }
 
@@ -222,7 +231,7 @@ async function handleUrge() {
   if (!taskDetail.value) return;
 
   if (urgeForm.selectedUsers.length === 0) {
-    message.error('请选择催办人员');
+    message.error($t('oa.task.urge.userRequired'));
     return;
   }
 
@@ -234,11 +243,11 @@ async function handleUrge() {
       contentUrl: '/oa/task/detail?taskId=',
       appContentUrl: '/app/index.html#/oa/task/detail?taskId='
     });
-    message.success('催办成功');
+    message.success($t('oa.task.urge.success'));
     showUrgeModal.value = false;
     urgeForm.selectedUsers = [];
   } catch (error) {
-    message.error('操作失败');
+    message.error($t('common.operationFailed'));
   }
 }
 
@@ -264,24 +273,24 @@ async function handleAssign() {
       contentUrl: '/oa/task/detail?taskId=',
       appContentUrl: '/app/index.html#/oa/task/detail?taskId='
     });
-    message.success('指派成功');
+    message.success($t('oa.task.assign.success'));
     showAssignModal.value = false;
     emit('refresh');
     loadDetail();
   } catch (error) {
-    message.error('操作失败');
+    message.error($t('common.operationFailed'));
   }
 }
 
 // 获取任务办理状态标签
 function getTaskStatusTag(status: string) {
   const statusMap: Record<string, { type: any; text: string }> = {
-    '0': { type: 'default', text: '未开始' },
-    '1': { type: 'info', text: '进行中' },
-    '2': { type: 'error', text: '已超时' },
-    '3': { type: 'success', text: '已完成' },
-    '4': { type: 'warning', text: '超时完成' },
-    '9': { type: 'warning', text: '已暂停' }
+    '0': { type: 'default', text: $t('oa.task.status.notStarted') },
+    '1': { type: 'info', text: $t('oa.task.status.inProgress') },
+    '2': { type: 'error', text: $t('oa.task.status.overtime') },
+    '3': { type: 'success', text: $t('oa.task.status.completed') },
+    '4': { type: 'warning', text: $t('oa.task.status.overtimeCompleted') },
+    '9': { type: 'warning', text: $t('oa.task.status.paused') }
   };
   return statusMap[status] || { type: 'default', text: status };
 }
@@ -312,7 +321,7 @@ watch(
     :style="{ width: '90%', maxWidth: '1200px', maxHeight: '90vh' }"
     :bordered="false"
     :segmented="{ content: true, footer: 'soft' }"
-    :title="taskDetail?.title || '任务详情'"
+    :title="taskDetail?.title || $t('oa.task.detailTitle')"
     @update:show="emit('update:show', $event)"
   >
     <NSpin :show="loading">
@@ -327,7 +336,7 @@ watch(
               <NTag v-if="statusInfo" :type="statusInfo.type" size="small">
                 {{ statusInfo.label }}
               </NTag>
-              <NTag v-if="taskDetail?.taskNo" size="small">流水号: {{ taskDetail.taskNo }}</NTag>
+              <NTag v-if="taskDetail?.taskNo" size="small">{{ $t('oa.task.serialNo') }}: {{ taskDetail.taskNo }}</NTag>
               <NTag v-for="label in taskDetail?.labelList || []" :key="label.id" size="small" closable>
                 {{ label.name }}
               </NTag>
@@ -338,18 +347,18 @@ watch(
           <div v-if="canOperate" class="task-actions">
             <NButton v-if="canFinish" type="primary" @click="handleFinish">
               <template #icon><Icon icon="ion:-checkmark-done-outline" aria-hidden="true" /></template>
-              完成
+              {{ $t('oa.task.action.finish') }}
             </NButton>
             <NButton v-if="canPause" type="warning" @click="handlePause">
               <template #icon>
                 <NIcon aria-hidden="true"><PauseOutline /></NIcon>
               </template>
-              暂停
+              {{ $t('oa.task.action.pause') }}
             </NButton>
-            <NButton v-if="canResume" type="info" @click="handleResume">启用</NButton>
-            <NButton @click="showFinishApplyModal = true">完工申请</NButton>
-            <NButton @click="showAssignModal = true">指派</NButton>
-            <NButton @click="showUrgeModal = true">催办</NButton>
+            <NButton v-if="canResume" type="info" @click="handleResume">{{ $t('oa.task.action.resume') }}</NButton>
+            <NButton @click="showFinishApplyModal = true">{{ $t('oa.task.finishApply.title') }}</NButton>
+            <NButton @click="showAssignModal = true">{{ $t('oa.task.assign.title') }}</NButton>
+            <NButton @click="showUrgeModal = true">{{ $t('oa.task.urge.title') }}</NButton>
           </div>
         </div>
 
@@ -372,7 +381,7 @@ watch(
             <!-- 标签页 -->
             <NTabs type="line" style="margin-top: 24px">
               <!-- 办理人员 -->
-              <NTabPane name="handlers" tab="办理人员">
+              <NTabPane name="handlers" :tab="$t('oa.task.tab.handlers')">
                 <div class="user-list">
                   <div v-for="worker in handleUserList" :key="worker.id" class="user-item">
                     <NAvatar
@@ -387,17 +396,21 @@ watch(
                         <NTag :type="getTaskStatusTag(worker.taskStatus || '0').type" size="tiny">
                           {{ getTaskStatusTag(worker.taskStatus || '0').text }}
                         </NTag>
-                        <span v-if="worker.beginDate" class="user-time">开始: {{ worker.beginDate }}</span>
-                        <span v-if="worker.wcDate" class="user-time">完成: {{ worker.wcDate }}</span>
+                        <span v-if="worker.beginDate" class="user-time">
+                          {{ $t('oa.task.start') }}: {{ worker.beginDate }}
+                        </span>
+                        <span v-if="worker.wcDate" class="user-time">
+                          {{ $t('oa.task.action.finish') }}: {{ worker.wcDate }}
+                        </span>
                       </div>
                     </div>
                   </div>
-                  <NEmpty v-if="handleUserList.length === 0" description="暂无办理人员" />
+                  <NEmpty v-if="handleUserList.length === 0" :description="$t('oa.task.emptyHandlers')" />
                 </div>
               </NTabPane>
 
               <!-- 抄送人员 -->
-              <NTabPane name="copyUsers" tab="抄送人员">
+              <NTabPane name="copyUsers" :tab="$t('oa.task.tab.copyUsers')">
                 <div class="user-list">
                   <div v-for="worker in copyUserList" :key="worker.id" class="user-item">
                     <NAvatar
@@ -409,17 +422,17 @@ watch(
                     <div class="user-info">
                       <div class="user-name">{{ worker.teamWorker.name }}</div>
                       <div class="user-status">
-                        <span>{{ worker.read === '0' ? '未读' : '已读' }}</span>
+                        <span>{{ worker.read === '0' ? $t('oa.task.unread') : $t('oa.task.read') }}</span>
                         <span v-if="worker.readDate">{{ worker.readDate }}</span>
                       </div>
                     </div>
                   </div>
-                  <NEmpty v-if="copyUserList.length === 0" description="暂无抄送人员" />
+                  <NEmpty v-if="copyUserList.length === 0" :description="$t('oa.task.emptyCopyUsers')" />
                 </div>
               </NTabPane>
 
               <!-- 附件 -->
-              <NTabPane name="attachments" tab="附件">
+              <NTabPane name="attachments" :tab="$t('oa.task.tab.attachments')">
                 <div class="attachment-list">
                   <a
                     v-for="file in taskDetail?.dataFileList"
@@ -431,22 +444,22 @@ watch(
                     <NIcon :component="CloudUploadOutline" aria-hidden="true" />
                     {{ file.fileName }}
                   </a>
-                  <NEmpty v-if="!taskDetail?.dataFileList?.length" description="暂无附件" />
+                  <NEmpty v-if="!taskDetail?.dataFileList?.length" :description="$t('oa.task.emptyAttachments')" />
                 </div>
               </NTabPane>
 
               <!-- 评论 -->
-              <NTabPane name="comments" tab="评论">
+              <NTabPane name="comments" :tab="$t('oa.task.tab.comments')">
                 <TaskComment :task-id="taskId!" @refresh="loadDetail" />
               </NTabPane>
 
               <!-- 汇报 -->
-              <NTabPane name="reports" tab="汇报">
+              <NTabPane name="reports" :tab="$t('oa.task.tab.reports')">
                 <TaskReport :task-id="taskId!" @refresh="loadDetail" />
               </NTabPane>
 
               <!-- 历史 -->
-              <NTabPane name="history" tab="日志">
+              <NTabPane name="history" :tab="$t('oa.task.tab.history')">
                 <TaskHistory :log-list="taskDetail?.oaLogList || []" />
               </NTabPane>
             </NTabs>
@@ -454,19 +467,19 @@ watch(
 
           <!-- 右侧信息区 -->
           <div class="content-side">
-            <NCard title="概况" size="small">
+            <NCard :title="$t('oa.task.overview')" size="small">
               <div class="info-item">
-                <span class="info-label">所属项目:</span>
+                <span class="info-label">{{ $t('oa.task.belongingProject') }}:</span>
                 <span class="info-value">{{ taskDetail?.project?.name || taskDetail?.oaProject?.name || '-' }}</span>
               </div>
               <div class="info-item">
-                <span class="info-label">所属阶段:</span>
+                <span class="info-label">{{ $t('oa.task.belongingStage') }}:</span>
                 <span class="info-value">
                   {{ taskDetail?.projectStage?.stageName || taskDetail?.oaProjectStage?.stageName || '-' }}
                 </span>
               </div>
               <div class="info-item">
-                <span class="info-label">负责人:</span>
+                <span class="info-label">{{ $t('oa.task.leader') }}:</span>
                 <span class="info-value">
                   <NSpace v-if="taskDetail?.executor" align="center" :size="6">
                     <NAvatar :src="taskDetail.executor.photo" :size="20" round />
@@ -476,7 +489,7 @@ watch(
                 </span>
               </div>
               <div class="info-item">
-                <span class="info-label">创建人:</span>
+                <span class="info-label">{{ $t('oa.task.creator') }}:</span>
                 <span class="info-value">
                   <NSpace v-if="taskDetail?.createUser" align="center" :size="6">
                     <NAvatar :src="taskDetail.createUser.photo" :size="20" round />
@@ -486,25 +499,25 @@ watch(
                 </span>
               </div>
               <div class="info-item">
-                <span class="info-label">开始时间:</span>
+                <span class="info-label">{{ $t('oa.task.startTime') }}:</span>
                 <span class="info-value">{{ taskDetail?.startDate || '-' }}</span>
               </div>
               <div class="info-item">
-                <span class="info-label">截止时间:</span>
+                <span class="info-label">{{ $t('oa.task.deadline') }}:</span>
                 <span class="info-value" :class="{ 'is-overdue': taskDetail?.status === 4 }">
                   {{ taskDetail?.deadline || '-' }}
                 </span>
               </div>
               <div class="info-item">
-                <span class="info-label">工时:</span>
-                <span class="info-value">{{ taskDetail?.workHour || 0 }} 小时</span>
+                <span class="info-label">{{ $t('oa.task.workHourTitle') }}:</span>
+                <span class="info-value">{{ taskDetail?.workHour || 0 }} {{ $t('oa.task.hours') }}</span>
               </div>
               <div class="info-item">
-                <span class="info-label">优先级:</span>
+                <span class="info-label">{{ $t('oa.task.priority.label') }}:</span>
                 <span class="info-value">P{{ taskDetail?.priority || 3 }}</span>
               </div>
               <div class="info-item">
-                <span class="info-label">紧急程度:</span>
+                <span class="info-label">{{ $t('oa.task.emergency.label') }}:</span>
                 <span class="info-value">
                   <NTag
                     :color="
@@ -512,25 +525,31 @@ watch(
                     "
                     size="small"
                   >
-                    {{ { normal: '普通', urgent: '紧急', critical: '非常紧急' }[taskDetail?.emergenry || 'normal'] }}
+                    {{
+                      {
+                        normal: $t('oa.task.level.normal'),
+                        urgent: $t('oa.task.level.urgent'),
+                        critical: $t('oa.task.level.critical')
+                      }[taskDetail?.emergenry || 'normal']
+                    }}
                   </NTag>
                 </span>
               </div>
               <div class="info-item">
-                <span class="info-label">任务类型:</span>
+                <span class="info-label">{{ $t('oa.task.type.label') }}:</span>
                 <span class="info-value">{{ taskDetail?.type || '-' }}</span>
               </div>
               <NDivider />
               <div class="info-item">
-                <span class="info-label">创建时间:</span>
+                <span class="info-label">{{ $t('oa.task.createTime') }}:</span>
                 <span class="info-value">{{ taskDetail?.createDate || '-' }}</span>
               </div>
               <div class="info-item">
-                <span class="info-label">完成时间:</span>
+                <span class="info-label">{{ $t('oa.task.finishTime') }}:</span>
                 <span class="info-value">{{ taskDetail?.finishDate || '-' }}</span>
               </div>
               <div class="info-item">
-                <span class="info-label">最后编辑:</span>
+                <span class="info-label">{{ $t('oa.task.lastEdited') }}:</span>
                 <span class="info-value">{{ taskDetail?.updateDate || '-' }}</span>
               </div>
             </NCard>
@@ -541,7 +560,7 @@ watch(
 
     <template #footer>
       <NSpace justify="end">
-        <NButton @click="emit('update:show', false)">关闭</NButton>
+        <NButton @click="emit('update:show', false)">{{ $t('common.close') }}</NButton>
       </NSpace>
     </template>
   </NModal>
@@ -550,14 +569,14 @@ watch(
   <NModal
     v-model:show="showAssignModal"
     preset="dialog"
-    title="指派任务"
-    positive-text="确认"
-    negative-text="取消"
+    :title="$t('oa.task.assign.title')"
+    :positive-text="$t('common.confirm')"
+    :negative-text="$t('common.cancel')"
     @positive-click="handleAssign"
   >
     <div class="modal-form">
       <div class="form-item">
-        <label>参与人:</label>
+        <label>{{ $t('oa.task.assign.participants') }}:</label>
         <div class="user-tags">
           <NTag
             v-for="user in assignForm.participantList"
@@ -570,7 +589,7 @@ watch(
         </div>
       </div>
       <div class="form-item">
-        <label>抄送给:</label>
+        <label>{{ $t('oa.task.assign.copyTo') }}:</label>
         <div class="user-tags">
           <NTag
             v-for="user in assignForm.copyUserList"
@@ -583,8 +602,13 @@ watch(
         </div>
       </div>
       <div class="form-item">
-        <label>说明:</label>
-        <NInput v-model:value="assignForm.memo" type="textarea" :rows="3" placeholder="请输入说明" />
+        <label>{{ $t('oa.task.assign.memo') }}:</label>
+        <NInput
+          v-model:value="assignForm.memo"
+          type="textarea"
+          :rows="3"
+          :placeholder="$t('oa.task.assign.memoPlaceholder')"
+        />
       </div>
     </div>
   </NModal>
@@ -593,14 +617,14 @@ watch(
   <NModal
     v-model:show="showUrgeModal"
     preset="dialog"
-    title="催办任务"
-    positive-text="确认"
-    negative-text="取消"
+    :title="$t('oa.task.urge.title')"
+    :positive-text="$t('common.confirm')"
+    :negative-text="$t('common.cancel')"
     @positive-click="handleUrge"
   >
     <div class="modal-form">
       <div class="form-item">
-        <label>选择人员:</label>
+        <label>{{ $t('oa.task.urge.selectUsers') }}:</label>
         <div class="user-list">
           <div
             v-for="worker in handleUserList"
@@ -619,8 +643,13 @@ watch(
         </div>
       </div>
       <div class="form-item">
-        <label>催办内容:</label>
-        <NInput v-model:value="urgeForm.content" type="textarea" :rows="3" placeholder="请输入催办内容" />
+        <label>{{ $t('oa.task.urge.content') }}:</label>
+        <NInput
+          v-model:value="urgeForm.content"
+          type="textarea"
+          :rows="3"
+          :placeholder="$t('oa.task.urge.contentPlaceholder')"
+        />
       </div>
     </div>
   </NModal>
@@ -629,22 +658,27 @@ watch(
   <NModal
     v-model:show="showFinishApplyModal"
     preset="dialog"
-    title="完工申请"
-    positive-text="提交"
-    negative-text="取消"
+    :title="$t('oa.task.finishApply.title')"
+    :positive-text="$t('common.submit')"
+    :negative-text="$t('common.cancel')"
     @positive-click="handleFinishApply"
   >
     <div class="modal-form">
       <div class="form-item">
-        <label>是否全部完成任务:</label>
+        <label>{{ $t('oa.task.finishApply.allCompleted') }}:</label>
         <NRadioGroup v-model:value="finishApplyForm.isFinish">
-          <NRadio value="1">是</NRadio>
-          <NRadio value="0">否</NRadio>
+          <NRadio value="1">{{ $t('oa.task.yes') }}</NRadio>
+          <NRadio value="0">{{ $t('oa.task.no') }}</NRadio>
         </NRadioGroup>
       </div>
       <div class="form-item">
-        <label>完工说明:</label>
-        <NInput v-model:value="finishApplyForm.content" type="textarea" :rows="4" placeholder="请输入完工说明" />
+        <label>{{ $t('oa.task.finishApply.memo') }}:</label>
+        <NInput
+          v-model:value="finishApplyForm.content"
+          type="textarea"
+          :rows="4"
+          :placeholder="$t('oa.task.finishApply.memoPlaceholder')"
+        />
       </div>
     </div>
   </NModal>

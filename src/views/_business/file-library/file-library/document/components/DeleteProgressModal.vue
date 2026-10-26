@@ -5,6 +5,7 @@
  */
 import { computed } from 'vue';
 import { NButton, NProgress, NResult } from 'naive-ui';
+import { $t } from '@/locales';
 
 interface Props {
   visible: boolean;
@@ -35,12 +36,12 @@ const progressPercent = computed(() => {
 
 const statusText = computed(() => {
   if (!props.isCompleted) {
-    return '正在删除...';
+    return $t('fileLibrary.deleteProgress.deleting');
   }
   if (props.hasError) {
-    return '删除完成（部分失败）';
+    return $t('fileLibrary.deleteProgress.completedPartial');
   }
-  return '删除完成';
+  return $t('fileLibrary.deleteProgress.completed');
 });
 
 const statusType = computed(() => {
@@ -58,7 +59,7 @@ function handleClose() {
   <NModal
     :show="visible"
     preset="card"
-    title="删除进度"
+    :title="$t('fileLibrary.deleteProgress.title')"
     :style="{ width: '420px' }"
     :mask-closable="false"
     :closable="isCompleted"
@@ -67,16 +68,16 @@ function handleClose() {
     <NSpace vertical :size="24">
       <div class="progress-info">
         <div class="info-row">
-          <span class="label">总数量：</span>
-          <span class="value">{{ totalCount }} 个</span>
+          <span class="label">{{ $t('fileLibrary.deleteProgress.totalCount') }}</span>
+          <span class="value">{{ $t('fileLibrary.deleteProgress.countUnit', { n: totalCount }) }}</span>
         </div>
         <div class="info-row">
-          <span class="label">已删除：</span>
-          <span class="value success">{{ deletedCount }} 个</span>
+          <span class="label">{{ $t('fileLibrary.deleteProgress.deletedCount') }}</span>
+          <span class="value success">{{ $t('fileLibrary.deleteProgress.countUnit', { n: deletedCount }) }}</span>
         </div>
         <div v-if="failedCount > 0" class="info-row">
-          <span class="label">失败：</span>
-          <span class="value error">{{ failedCount }} 个</span>
+          <span class="label">{{ $t('fileLibrary.deleteProgress.failedCount') }}</span>
+          <span class="value error">{{ $t('fileLibrary.deleteProgress.countUnit', { n: failedCount }) }}</span>
         </div>
       </div>
 
@@ -94,13 +95,17 @@ function handleClose() {
         v-if="isCompleted"
         :status="hasError ? 'warning' : 'success'"
         :title="statusText"
-        :description="`成功删除 ${deletedCount} 个文件${failedCount > 0 ? `，${failedCount} 个文件删除失败` : ''}`"
+        :description="
+          failedCount > 0
+            ? $t('fileLibrary.deleteProgress.summaryWithFailure', { deleted: deletedCount, failed: failedCount })
+            : $t('fileLibrary.deleteProgress.summary', { deleted: deletedCount })
+        "
       />
     </NSpace>
 
     <template #footer>
       <NSpace justify="end">
-        <NButton v-if="isCompleted" type="primary" @click="handleClose">关闭</NButton>
+        <NButton v-if="isCompleted" type="primary" @click="handleClose">{{ $t('common.close') }}</NButton>
       </NSpace>
     </template>
   </NModal>

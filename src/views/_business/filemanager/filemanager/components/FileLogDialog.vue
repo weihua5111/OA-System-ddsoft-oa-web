@@ -9,6 +9,7 @@ import {
   getLogStatistics,
   checkLogPermission
 } from '@/service/api/filemanager';
+import { $t } from '@/locales';
 
 const props = defineProps<{
   modelValue: boolean;
@@ -44,14 +45,18 @@ const message = useMessage();
  */
 
 // ✅ 20260604-100%对齐：日志类型映射（与旧系统完全一致）
-const LOG_TYPE_MAP: Record<string, string> = {
-  '1': '访问',
-  '2': '下载',
-  '3': '创建',
-  '4': '编辑',
-  '5': '权限更新',  // ✅ 20260604-100%对齐：改为"权限更新"（旧系统标签）
-  '6': '粘贴',      // ✅ 20260604-100%对齐：改为"粘贴"（旧系统标签）
-  '7': '删除'
+// 用函数而非常量表：$t 在调用时求值，语言切换后标签同步更新
+const getLogTypeName = (type: string | number): string => {
+  const typeNames: Record<string, string> = {
+    '1': $t('filemanager.logType.read'),
+    '2': $t('filemanager.logType.download'),
+    '3': $t('filemanager.logType.create'),
+    '4': $t('filemanager.logType.edit'),
+    '5': $t('filemanager.logType.permissionUpdate'),
+    '6': $t('filemanager.logType.paste'),
+    '7': $t('filemanager.logType.delete')
+  };
+  return typeNames[String(type)] || $t('filemanager.log.unknownOperation');
 };
 
 // 日志类型对应的Tag颜色
@@ -76,10 +81,10 @@ const visible = computed({
 const isFolderLog = computed(() => props.isFolder === true);
 
 // ✅ 20260604-替换为Naive UI：表格列定义
-const tableColumns = [
-  { title: '操作人', key: 'operationUserName', width: 120 },
+const tableColumns = computed(() => [
+  { title: $t('filemanager.log.operator'), key: 'operationUserName', width: 120 },
   {
-    title: '操作类型',
+    title: $t('filemanager.log.operationType'),
     key: 'recordType',
     width: 100,
     render(row: any) {
@@ -95,20 +100,20 @@ const tableColumns = [
       return h(NTag, { type: typeMap[String(row.recordType)] || 'info', size: 'small' }, { default: () => getLogTypeName(row.recordType) });
     }
   },
-  { title: '文件名称', key: 'fileName', minWidth: 150, ellipsis: { tooltip: true } },
+  { title: $t('filemanager.log.fileName'), key: 'fileName', minWidth: 150, ellipsis: { tooltip: true } },
   // ✅ 20260604-100%对齐：目标文件列（用于目录日志显示 #目标文件名称#）
   {
-    title: '目标文件',
+    title: $t('filemanager.log.targetFile'),
     key: 'fileShowName',
     width: 150,
     render(row: any) {
       return row.fileShowName ? `#${row.fileShowName}#` : '-';
     }
   },
-  { title: '描述', key: 'recordInfo', minWidth: 200, ellipsis: { tooltip: true } },
-  { title: 'IP地址', key: 'ip', width: 130 },
-  { title: '操作时间', key: 'createTime', width: 160 }
-];
+  { title: $t('filemanager.log.description'), key: 'recordInfo', minWidth: 200, ellipsis: { tooltip: true } },
+  { title: $t('filemanager.log.ipAddress'), key: 'ip', width: 130 },
+  { title: $t('filemanager.log.operationTime'), key: 'createTime', width: 160 }
+]);
 
 // 监听弹窗打开，加载数据
 watch(visible, (newVal) => {
@@ -161,7 +166,7 @@ const loadLogs = async () => {
         // ✅ 20260604-100%对齐：直接使用数组（与旧系统返回结构一致）
         logs.value = res.data || [];
       } else {
-        message.error(res.msg || '加载日志失败');
+        message.error(res.msg || $t('filemanager.log.loadFailed'));
       }
     } else {
       // ✅ 20260604-100%对齐：文件日志使用getFileLog
@@ -178,11 +183,11 @@ const loadLogs = async () => {
         // ✅ 20260604-100%对齐：直接使用数组（与旧系统返回结构一致）
         logs.value = res.data || [];
       } else {
-        message.error(res.msg || '加载日志失败');
+        message.error(res.msg || $t('filemanager.log.loadFailed'));
       }
     }
   } catch (error: any) {
-    message.error(error.message || '加载日志失败');
+    message.error(error.message || $t('filemanager.log.loadFailed'));
   } finally {
     loading.value = false;
   }
@@ -208,13 +213,6 @@ const loadStatistics = async () => {
   } catch (error) {
     console.error('加载统计信息失败', error);
   }
-};
-
-/**
- * ✅ 20260604-已对齐：获取日志类型名称
- */
-const getLogTypeName = (type: string | number): string => {
-  return LOG_TYPE_MAP[String(type)] || '未知操作';
 };
 
 /**
@@ -253,22 +251,22 @@ const handlePageChange = () => {
     v-model:show="visible"
     preset="card"
     <!-- ✅ 20260604-100%对齐：根据类型显示不同标题 -->
-    :title="isFolderLog ? '目录操作日志' : '文件操作日志'"
+    :title="isFolderLog ? $t('filemanager.log.folderLogTitle') : $t('filemanager.log.fileLogTitle')"
     style="width: 950px"
     :mask-closable="false"
   >
     <!-- 操作类型筛选 -->
     <div class="log-filter">
       <NRadioGroup v-model:value="currentLogType" @update:value="handleTypeChange">
-        <NRadioButton :value="0">全部</NRadioButton>
-        <NRadioButton :value="1">访问</NRadioButton>
-        <NRadioButton :value="2">下载</NRadioButton>
-        <NRadioButton :value="3">创建</NRadioButton>
-        <NRadioButton :value="4">编辑</NRadioButton>
-        <NRadioButton :value="5">权限更新</NRadioButton>
+        <NRadioButton :value="0">{{ $t('common.all') }}</NRadioButton>
+        <NRadioButton :value="1">{{ $t('filemanager.logType.read') }}</NRadioButton>
+        <NRadioButton :value="2">{{ $t('filemanager.logType.download') }}</NRadioButton>
+        <NRadioButton :value="3">{{ $t('filemanager.logType.create') }}</NRadioButton>
+        <NRadioButton :value="4">{{ $t('filemanager.logType.edit') }}</NRadioButton>
+        <NRadioButton :value="5">{{ $t('filemanager.logType.permissionUpdate') }}</NRadioButton>
         <!-- ✅ 20260604-100%对齐：改为"粘贴"（旧系统标签） -->
-        <NRadioButton :value="6">粘贴</NRadioButton>
-        <NRadioButton :value="7">删除</NRadioButton>
+        <NRadioButton :value="6">{{ $t('filemanager.logType.paste') }}</NRadioButton>
+        <NRadioButton :value="7">{{ $t('filemanager.logType.delete') }}</NRadioButton>
       </NRadioGroup>
     </div>
 
@@ -276,25 +274,25 @@ const handlePageChange = () => {
     <NGrid v-if="statistics" :cols="4" :x-gap="20" :y-gap="12" class="log-stats">
       <NGi>
         <div class="stat-item">
-          <span class="stat-label">访问次数</span>
+          <span class="stat-label">{{ $t('filemanager.log.accessCount') }}</span>
           <span class="stat-value">{{ statistics.accessCount || 0 }}</span>
         </div>
       </NGi>
       <NGi>
         <div class="stat-item">
-          <span class="stat-label">下载次数</span>
+          <span class="stat-label">{{ $t('filemanager.log.downloadCount') }}</span>
           <span class="stat-value">{{ statistics.downloadCount || 0 }}</span>
         </div>
       </NGi>
       <NGi>
         <div class="stat-item">
-          <span class="stat-label">编辑次数</span>
+          <span class="stat-label">{{ $t('filemanager.log.editCount') }}</span>
           <span class="stat-value">{{ statistics.editCount || 0 }}</span>
         </div>
       </NGi>
       <NGi>
         <div class="stat-item">
-          <span class="stat-label">总记录数</span>
+          <span class="stat-label">{{ $t('filemanager.log.totalCount') }}</span>
           <span class="stat-value">{{ statistics.totalCount || 0 }}</span>
         </div>
       </NGi>

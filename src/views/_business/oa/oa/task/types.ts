@@ -4,36 +4,48 @@
  * @version 1.0.0
  */
 
+import { computed } from 'vue';
 import type { EmergencyLevel, Priority, TaskStatus } from '@/service/api/oa';
+import { $t } from '@/locales';
 
 // ============================================================
 // 任务状态和常量
 // ============================================================
 
+/** 任务状态配置 */
+export type TaskStatusConfig = {
+  label: string;
+  type: 'default' | 'info' | 'warning' | 'error' | 'success';
+  color: string;
+};
+
+/** 紧急程度配置 */
+export type EmergencyLevelConfig = { label: string; color: string };
+
+/** 进度类型配置 */
+export type ProgressTypeConfig = { label: string; color: string };
+
 /** 任务状态选项 */
-export const TASK_STATUS_OPTIONS = [
-  { label: '全部', value: 0 },
-  { label: '待分配', value: 1 },
-  { label: '未开始', value: 2 },
-  { label: '进行中', value: 3 },
-  { label: '已超时', value: 4 },
-  { label: '已完成', value: 5 },
-  { label: '已暂停', value: 9 }
-] as const;
+export const TASK_STATUS_OPTIONS = computed(() => [
+  { label: $t('oa.task.status.all'), value: 0 },
+  { label: $t('oa.task.status.unassigned'), value: 1 },
+  { label: $t('oa.task.status.notStarted'), value: 2 },
+  { label: $t('oa.task.status.inProgress'), value: 3 },
+  { label: $t('oa.task.status.overtime'), value: 4 },
+  { label: $t('oa.task.status.completed'), value: 5 },
+  { label: $t('oa.task.status.paused'), value: 9 }
+]);
 
 /** 任务状态映射 */
-export const TASK_STATUS_MAP: Record<
-  TaskStatus,
-  { label: string; type: 'default' | 'info' | 'warning' | 'error' | 'success'; color: string }
-> = {
-  0: { label: '全部', type: 'default', color: '#838383' },
-  1: { label: '待分配', type: 'info', color: '#2080f0' },
-  2: { label: '未开始', type: 'default', color: '#000' },
-  3: { label: '进行中', type: 'warning', color: '#6400ff' },
-  4: { label: '已超时', type: 'error', color: '#f5212d' },
-  5: { label: '已完成', type: 'success', color: '#45c500' },
-  9: { label: '已暂停', type: 'warning', color: '#ffa500' }
-};
+export const TASK_STATUS_MAP = computed<Record<TaskStatus, TaskStatusConfig>>(() => ({
+  0: { label: $t('oa.task.status.all'), type: 'default', color: '#838383' },
+  1: { label: $t('oa.task.status.unassigned'), type: 'info', color: '#2080f0' },
+  2: { label: $t('oa.task.status.notStarted'), type: 'default', color: '#000' },
+  3: { label: $t('oa.task.status.inProgress'), type: 'warning', color: '#6400ff' },
+  4: { label: $t('oa.task.status.overtime'), type: 'error', color: '#f5212d' },
+  5: { label: $t('oa.task.status.completed'), type: 'success', color: '#45c500' },
+  9: { label: $t('oa.task.status.paused'), type: 'warning', color: '#ffa500' }
+}));
 
 /** 优先级映射 */
 export const TASK_PRIORITY_MAP: Record<Priority, { label: string; type: 'default' | 'info' | 'warning' | 'error' }> = {
@@ -45,18 +57,18 @@ export const TASK_PRIORITY_MAP: Record<Priority, { label: string; type: 'default
 };
 
 /** 紧急程度映射 */
-export const EMERGENCY_LEVEL_MAP: Record<EmergencyLevel, { label: string; color: string }> = {
-  normal: { label: '普通', color: '#1890ff' },
-  urgent: { label: '紧急', color: '#ff7a45' },
-  critical: { label: '非常紧急', color: '#f5212d' }
-};
+export const EMERGENCY_LEVEL_MAP = computed<Record<EmergencyLevel, EmergencyLevelConfig>>(() => ({
+  normal: { label: $t('oa.task.level.normal'), color: '#1890ff' },
+  urgent: { label: $t('oa.task.level.urgent'), color: '#ff7a45' },
+  critical: { label: $t('oa.task.level.critical'), color: '#f5212d' }
+}));
 
 /** 进度类型映射 */
-export const PROGRESS_TYPE_MAP: Record<string, { label: string; color: string }> = {
-  normal: { label: '正常', color: '#52c41a' },
-  risk: { label: '有风险', color: '#faad14' },
-  blocked: { label: '已阻塞', color: '#f5212d' }
-};
+export const PROGRESS_TYPE_MAP = computed<Record<string, ProgressTypeConfig>>(() => ({
+  normal: { label: $t('oa.task.progress.normal'), color: '#52c41a' },
+  risk: { label: $t('oa.task.progress.risk'), color: '#faad14' },
+  blocked: { label: $t('oa.task.progress.blocked'), color: '#f5212d' }
+}));
 
 /** 视图模式 */
 export type TaskViewMode = 'list' | 'kanban' | 'tree';

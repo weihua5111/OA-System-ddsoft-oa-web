@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { NEmpty, NSpin } from 'naive-ui';
 import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { readExcelWorkbook, worksheetToRows } from '@/utils/excel';
+import { $t } from '@/locales';
 
 interface Props {
   fileUrl: string;
@@ -39,7 +40,7 @@ const loadPreview = async () => {
     }
   } catch (err: any) {
     error.value = true;
-    errorMessage.value = err.message || '预览加载失败';
+    errorMessage.value = err.message || $t('filemanager.preview.loadFailed');
     console.error('预览加载失败:', err);
   } finally {
     loading.value = false;
@@ -55,7 +56,7 @@ const loadDocxPreview = async () => {
     const result = await mammoth.convertToHtml({ arrayBuffer });
     previewContent.value = result.value;
   } catch (err: any) {
-    throw new Error(`Word文档预览失败: ${err.message}`);
+    throw new Error($t('filemanager.preview.wordFailed', { reason: err.message }));
   }
 };
 
@@ -64,7 +65,7 @@ const loadXlsxPreview = async () => {
   try {
     // 旧版 .xls（BIFF）exceljs 不支持：明确指引转换（URL 可能带 query，先剥掉再判扩展名）
     if (/\.xls$/i.test(props.fileUrl.split('?')[0])) {
-      throw new Error('暂不支持旧版 .xls 格式，请转换为 .xlsx 后预览');
+      throw new Error($t('filemanager.preview.legacyXlsUnsupported'));
     }
     const response = await fetch(props.fileUrl);
     const arrayBuffer = await response.arrayBuffer();
@@ -75,13 +76,13 @@ const loadXlsxPreview = async () => {
     // 双保险防单元格里的 <script> 之类文本被当作 HTML 执行
     const worksheet = workbook.worksheets[0];
     if (!worksheet) {
-      throw new Error('文件中没有工作表');
+      throw new Error($t('filemanager.preview.noWorksheet'));
     }
     const rows = worksheetToRows(worksheet);
     const body = rows.map(row => `<tr>${row.map(cell => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`).join('');
     previewContent.value = `<table><tbody>${body}</tbody></table>`;
   } catch (err: any) {
-    throw new Error(`Excel文档预览失败: ${err.message}`);
+    throw new Error($t('filemanager.preview.excelFailed', { reason: err.message }));
   }
 };
 
@@ -89,9 +90,9 @@ const loadXlsxPreview = async () => {
 const loadPptxPreview = async () => {
   try {
     // PPTX预览需要额外的库，暂时不支持
-    throw new Error('PowerPoint预览功能暂未实现');
+    throw new Error($t('filemanager.preview.pptxNotImplemented'));
   } catch (err: any) {
-    throw new Error(`PowerPoint文档预览失败: ${err.message}`);
+    throw new Error($t('filemanager.preview.pptxFailed', { reason: err.message }));
   }
 };
 
@@ -124,7 +125,7 @@ const loadPdfPreview = async () => {
 
     previewContent.value = canvas.toDataURL();
   } catch (err: any) {
-    throw new Error(`PDF文档预览失败: ${err.message}`);
+    throw new Error($t('filemanager.preview.pdfFailed', { reason: err.message }));
   }
 };
 
@@ -137,11 +138,11 @@ onMounted(() => {
   <div class="office-preview">
     <div v-if="loading" class="preview-loading">
       <NSpin size="large" />
-      <span>加载中...</span>
+      <span>{{ $t('common.loading') }}...</span>
     </div>
 
     <div v-else-if="error" class="preview-error">
-      <NEmpty description="预览加载失败">
+      <NEmpty :description="$t('filemanager.preview.loadFailed')">
         <template #extra>
           <p class="error-message">{{ errorMessage }}</p>
         </template>
@@ -157,12 +158,12 @@ onMounted(() => {
 
       <!-- PowerPoint预览 -->
       <div v-if="isPptx" class="pptx-preview">
-        <NEmpty description="PowerPoint预览功能暂未实现" />
+        <NEmpty :description="$t('filemanager.preview.pptxNotImplemented')" />
       </div>
 
       <!-- PDF预览 -->
       <div v-if="isPdf" class="pdf-preview">
-        <img :src="previewContent" alt="PDF预览" style="max-width: 100%; height: auto" />
+        <img :src="previewContent" :alt="$t('filemanager.preview.pdfAlt')" style="max-width: 100%; height: auto" />
       </div>
     </div>
   </div>

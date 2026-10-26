@@ -22,6 +22,7 @@ import type { DataTableColumns } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 import { fetchGetFileAuthUsers, fetchSetFileAuth } from '@/service/api/file';
 import type { AuthUserItem, FileItem } from '@/types/api/file';
+import { $t } from '@/locales';
 
 const props = defineProps<Props>();
 
@@ -51,13 +52,13 @@ const authUsers = ref<AuthUserItem[]>([]);
 const selectedRowKeys = ref<(string | number)[]>([]);
 
 // 权限选项
-const permissionOptions = [
-  { label: '查看', value: 'view' },
-  { label: '下载', value: 'download' },
-  { label: '编辑', value: 'edit' },
-  { label: '删除', value: 'delete' },
-  { label: '分享', value: 'share' }
-];
+const permissionOptions = computed(() => [
+  { label: $t('common.check'), value: 'view' },
+  { label: $t('common.download'), value: 'download' },
+  { label: $t('common.edit'), value: 'edit' },
+  { label: $t('common.delete'), value: 'delete' },
+  { label: $t('fileLibrary.contextMenu.share'), value: 'share' }
+]);
 
 // 渲染角色单元格
 function renderRole(row: AuthUserItem) {
@@ -67,7 +68,7 @@ function renderRole(row: AuthUserItem) {
       size: 'small',
       type: row.role === 'admin' ? 'error' : 'info'
     },
-    () => (row.role === 'admin' ? '管理员' : '普通用户')
+    () => (row.role === 'admin' ? $t('fileLibrary.authority.admin') : $t('fileLibrary.authority.normalUser'))
   );
 }
 
@@ -81,7 +82,7 @@ function renderPermissions(row: AuthUserItem) {
     },
     () =>
       h(NSpace, { size: 'small' }, () =>
-        permissionOptions.map(opt => h(NCheckbox, { key: opt.value, value: opt.value }, () => opt.label))
+        permissionOptions.value.map(opt => h(NCheckbox, { key: opt.value, value: opt.value }, () => opt.label))
       )
   );
 }
@@ -95,32 +96,32 @@ function renderActions(row: AuthUserItem) {
       type: 'error',
       onClick: () => handleRemove(row.id)
     },
-    () => '移除'
+    () => $t('fileLibrary.authority.remove')
   );
 }
 
 // 表格列定义
-const columns: DataTableColumns<AuthUserItem> = [
+const columns = computed<DataTableColumns<AuthUserItem>>(() => [
   {
-    title: '用户名称',
+    title: $t('fileLibrary.authority.userName'),
     key: 'nickName',
     width: 150,
     ellipsis: { tooltip: true }
   },
   {
-    title: '用户名',
+    title: $t('fileLibrary.authority.username'),
     key: 'userName',
     width: 120,
     ellipsis: { tooltip: true }
   },
   {
-    title: '角色',
+    title: $t('fileLibrary.authority.role'),
     key: 'role',
     width: 100,
     render: renderRole
   },
   {
-    title: '权限',
+    title: $t('fileLibrary.authority.permission'),
     key: 'permissions',
     render: renderPermissions
   },
@@ -131,7 +132,7 @@ const columns: DataTableColumns<AuthUserItem> = [
     align: 'center',
     render: renderActions
   }
-];
+]);
 
 // 加载权限用户列表
 async function loadAuthUsers() {
@@ -143,11 +144,11 @@ async function loadAuthUsers() {
     if (res.code === 0 || res.code === '0') {
       authUsers.value = res.data || [];
     } else {
-      message.error(res.message || res.msg || '获取权限用户失败');
+      message.error(res.message || res.msg || $t('fileLibrary.authority.loadUsersFailed'));
     }
   } catch (error) {
     console.error('获取权限用户失败:', error);
-    message.error('获取权限用户失败');
+    message.error($t('fileLibrary.authority.loadUsersFailed'));
   } finally {
     loading.value = false;
   }
@@ -164,19 +165,19 @@ function handlePermissionChange(userId: string | number, permissions: string[]) 
 // 添加用户
 function handleAddUser() {
   // TODO: 打开用户选择器
-  message.info('用户选择功能开发中');
+  message.info($t('fileLibrary.authority.userPickerInDevelopment'));
 }
 
 // 移除用户
 function handleRemove(userId: string | number) {
   dialog.warning({
-    title: '确认移除',
-    content: '确定要移除该用户的权限吗？',
-    positiveText: '确认',
-    negativeText: '取消',
+    title: $t('fileLibrary.authority.confirmRemoveTitle'),
+    content: $t('fileLibrary.authority.confirmRemoveContent'),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: () => {
       authUsers.value = authUsers.value.filter(u => u.id !== userId);
-      message.success('已移除用户权限');
+      message.success($t('fileLibrary.authority.userRemoved'));
     }
   });
 }
@@ -184,7 +185,7 @@ function handleRemove(userId: string | number) {
 // 保存权限设置
 async function handleSave() {
   if (!props.fileId) {
-    message.warning('文件ID无效');
+    message.warning($t('fileLibrary.log.invalidFileId'));
     return;
   }
 
@@ -201,15 +202,15 @@ async function handleSave() {
     });
 
     if (res.code === 0 || res.code === '0') {
-      message.success('权限设置成功');
+      message.success($t('fileLibrary.authority.saveSuccess'));
       emit('success');
       handleClose();
     } else {
-      message.error(res.message || res.msg || '保存失败');
+      message.error(res.message || res.msg || $t('common.saveFailed'));
     }
   } catch (error) {
     console.error('保存权限失败:', error);
-    message.error('保存权限失败');
+    message.error($t('fileLibrary.authority.saveFailed'));
   } finally {
     saving.value = false;
   }
@@ -235,7 +236,7 @@ watch(
   <NModal
     :show="props.visible"
     preset="card"
-    title="权限管理"
+    :title="$t('fileLibrary.authority.title')"
     :style="{ width: '900px' }"
     :mask-closable="false"
     @update:show="(val: boolean) => emit('update:visible', val)"
@@ -247,13 +248,13 @@ watch(
           <template #icon>
             <Icon icon="ion:-user-add" aria-hidden="true" />
           </template>
-          添加用户
+          {{ $t('fileLibrary.authority.addUser') }}
         </NButton>
         <NButton size="small" type="success" :loading="saving" @click="handleSave">
           <template #icon>
             <Icon icon="ion:-save" aria-hidden="true" />
           </template>
-          保存设置
+          {{ $t('fileLibrary.authority.saveSettings') }}
         </NButton>
       </NSpace>
     </div>
@@ -269,11 +270,11 @@ watch(
     />
 
     <!-- 空状态 -->
-    <NEmpty v-if="!loading && authUsers.length === 0" description="暂无权限设置" />
+    <NEmpty v-if="!loading && authUsers.length === 0" :description="$t('fileLibrary.authority.noPermissionSettings')" />
 
     <template #footer>
       <NSpace justify="end">
-        <NButton @click="handleClose">关闭</NButton>
+        <NButton @click="handleClose">{{ $t('common.close') }}</NButton>
       </NSpace>
     </template>
   </NModal>

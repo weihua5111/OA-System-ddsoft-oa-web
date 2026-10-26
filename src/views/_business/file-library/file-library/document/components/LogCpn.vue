@@ -9,6 +9,7 @@ import type { DataTableColumns } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 import { fetchGetFileLog } from '@/service/api/file';
 import type { FileLogItem } from '@/types/api/file';
+import { $t } from '@/locales';
 
 const props = defineProps<Props>();
 
@@ -53,50 +54,50 @@ function renderUserName(row: FileLogItem) {
 // 渲染操作类型单元格
 function renderAction(row: FileLogItem) {
   const actionMap = {
-    view: { label: '查看', type: 'info' as const },
-    download: { label: '下载', type: 'success' as const },
-    edit: { label: '编辑', type: 'warning' as const },
-    delete: { label: '删除', type: 'error' as const },
-    share: { label: '分享', type: 'default' as const },
-    upload: { label: '上传', type: 'info' as const },
-    rename: { label: '重命名', type: 'warning' as const }
+    view: { label: $t('fileLibrary.log.action.view'), type: 'info' as const },
+    download: { label: $t('fileLibrary.log.action.download'), type: 'success' as const },
+    edit: { label: $t('fileLibrary.log.action.edit'), type: 'warning' as const },
+    delete: { label: $t('fileLibrary.log.action.delete'), type: 'error' as const },
+    share: { label: $t('fileLibrary.log.action.share'), type: 'default' as const },
+    upload: { label: $t('fileLibrary.log.action.upload'), type: 'info' as const },
+    rename: { label: $t('fileLibrary.log.action.rename'), type: 'warning' as const }
   };
   const action = actionMap[row.action as keyof typeof actionMap] || { label: row.action, type: 'default' as const };
   return h(NTag, { size: 'small', type: action.type }, () => action.label);
 }
 
 // 表格列定义
-const columns: DataTableColumns<FileLogItem> = [
+const columns = computed<DataTableColumns<FileLogItem>>(() => [
   {
-    title: '操作用户',
+    title: $t('fileLibrary.log.operator'),
     key: 'userName',
     width: 150,
     render: renderUserName
   },
   {
-    title: '操作类型',
+    title: $t('fileLibrary.log.operationType'),
     key: 'action',
     width: 100,
     render: renderAction
   },
   {
-    title: '操作时间',
+    title: $t('fileLibrary.log.operationTime'),
     key: 'createDate',
     width: 180,
     render: row => formatDateTime(row.createDate)
   },
   {
-    title: 'IP地址',
+    title: $t('fileLibrary.log.ipAddress'),
     key: 'ipAddress',
     width: 130,
     ellipsis: { tooltip: true }
   },
   {
-    title: '备注',
+    title: $t('fileLibrary.log.remark'),
     key: 'remark',
     ellipsis: { tooltip: true }
   }
-];
+]);
 
 // 格式化时间
 function formatDateTime(dateStr: string): string {
@@ -118,7 +119,7 @@ function formatDateTime(dateStr: string): string {
 // 加载日志数据
 async function loadLogData() {
   if (!props.fileId) {
-    message.warning('文件ID无效');
+    message.warning($t('fileLibrary.log.invalidFileId'));
     return;
   }
 
@@ -128,11 +129,11 @@ async function loadLogData() {
     if (res.code === 0 || res.code === '0') {
       logList.value = res.data || [];
     } else {
-      message.error(res.message || res.msg || '获取日志失败');
+      message.error(res.message || res.msg || $t('fileLibrary.log.loadFailed'));
     }
   } catch (error) {
     console.error('获取日志失败:', error);
-    message.error('获取日志失败');
+    message.error($t('fileLibrary.log.loadFailed'));
   } finally {
     loading.value = false;
   }
@@ -145,7 +146,7 @@ function handleRefresh() {
 
 // 导出日志
 function handleExport() {
-  message.info('导出日志功能开发中');
+  message.info($t('fileLibrary.log.exportInDevelopment'));
 }
 
 // 关闭
@@ -168,7 +169,7 @@ watch(
   <NModal
     :show="props.visible"
     preset="card"
-    title="文件操作日志"
+    :title="$t('fileLibrary.log.title')"
     :style="{ width: '900px' }"
     :mask-closable="false"
     @update:show="(val: boolean) => emit('update:visible', val)"
@@ -180,13 +181,13 @@ watch(
           <template #icon>
             <Icon icon="ion:-refresh" aria-hidden="true" />
           </template>
-          刷新
+          {{ $t('common.refresh') }}
         </NButton>
         <NButton size="small" type="info" @click="handleExport">
           <template #icon>
             <Icon icon="ion:-download" aria-hidden="true" />
           </template>
-          导出日志
+          {{ $t('fileLibrary.log.export') }}
         </NButton>
       </NSpace>
     </div>
@@ -201,11 +202,11 @@ watch(
     />
 
     <!-- 空状态 -->
-    <NEmpty v-if="!loading && logList.length === 0" description="暂无操作日志" />
+    <NEmpty v-if="!loading && logList.length === 0" :description="$t('fileLibrary.log.noOperationLogs')" />
 
     <template #footer>
       <NSpace justify="end">
-        <NButton @click="handleClose">关闭</NButton>
+        <NButton @click="handleClose">{{ $t('common.close') }}</NButton>
       </NSpace>
     </template>
   </NModal>

@@ -14,6 +14,7 @@ import {
   ShareSocialOutline,
   TrashOutline
 } from '@vicons/ionicons5';
+import { $t } from '@/locales';
 
 interface Props {
   count: number;
@@ -37,7 +38,7 @@ defineOptions({
 
 <template>
   <div class="file-selectionbar">
-    <span class="selectionbar-count">已选 {{ count }} 项</span>
+    <span class="selectionbar-count">{{ $t('filemanager.selectionBar.selectedItems', { n: count }) }}</span>
     <NDivider vertical />
     <div class="selectionbar-actions">
       <NButton size="small" secondary @click="emit('download')">
@@ -46,7 +47,7 @@ defineOptions({
             <DownloadOutline />
           </NIcon>
         </template>
-        下载
+        {{ $t('common.download') }}
       </NButton>
       <NButton size="small" secondary @click="emit('move')">
         <template #icon>
@@ -54,7 +55,7 @@ defineOptions({
             <FolderOpenOutline />
           </NIcon>
         </template>
-        移动
+        {{ $t('filemanager.selectionBar.move') }}
       </NButton>
       <NButton size="small" secondary @click="emit('copy')">
         <template #icon>
@@ -62,7 +63,7 @@ defineOptions({
             <CopyOutline />
           </NIcon>
         </template>
-        复制
+        {{ $t('common.copy') }}
       </NButton>
       <NButton size="small" secondary @click="emit('share')">
         <template #icon>
@@ -70,7 +71,7 @@ defineOptions({
             <ShareSocialOutline />
           </NIcon>
         </template>
-        共享
+        {{ $t('filemanager.selectionBar.share') }}
       </NButton>
       <NButton size="small" secondary type="error" @click="emit('delete')">
         <template #icon>
@@ -78,7 +79,7 @@ defineOptions({
             <TrashOutline />
           </NIcon>
         </template>
-        删除
+        {{ $t('common.delete') }}
       </NButton>
     </div>
     <NButton size="small" quaternary @click="emit('clear')">
@@ -87,7 +88,7 @@ defineOptions({
           <CloseOutline />
         </NIcon>
       </template>
-      取消选择
+      {{ $t('common.clearSelection') }}
     </NButton>
   </div>
 </template>

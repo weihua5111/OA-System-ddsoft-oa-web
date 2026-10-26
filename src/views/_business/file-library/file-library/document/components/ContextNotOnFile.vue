@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { NDivider, NIcon } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 import { useFileStore } from '@/store/modules/file';
+import { $t } from '@/locales';
 
 const emit = defineEmits<{
   (e: 'addFolder'): void;
@@ -60,7 +61,7 @@ function handleRecyclerClear() {
       @keydown.space.prevent="$event.currentTarget?.click()"
     >
       <NIcon aria-hidden="true"><Icon icon="ion:-folder-add" aria-hidden="true" /></NIcon>
-      <span>新建文件夹</span>
+      <span>{{ $t('fileLibrary.nav.newFolder') }}</span>
     </div>
 
     <NDivider />
@@ -74,7 +75,7 @@ function handleRecyclerClear() {
       @keydown.space.prevent="$event.currentTarget?.click()"
     >
       <NIcon aria-hidden="true"><Icon icon="ion:-trash" aria-hidden="true" /></NIcon>
-      <span>清空回收站</span>
+      <span>{{ $t('fileLibrary.nav.clearRecycleBin') }}</span>
     </div>
   </div>
 </template>

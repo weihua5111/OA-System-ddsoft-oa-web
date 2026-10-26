@@ -116,6 +116,7 @@ import { fetchGetUserList as fetchUserList } from '@/service/api/system/user';
 import { uploadFile as uploadUnifiedFile } from '@/service/api/system/personal-setting';
 import { useThemeStore } from '@/store/modules/theme';
 import { useAuthStore } from '@/store/modules/auth';
+import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 import { openFilePreview } from '@/components/file-viewer';
 import type { AuthFlag } from '@/types/api/filemanager';
@@ -157,6 +158,13 @@ import { useBoxSelect } from './components/composables/useBoxSelect';
 // 页面底色：用户设置了系统背景时让位给系统背景，否则统一走 --fm-bg-page 令牌
 // （亮色 #f0f2f5 与 global.css 同源，暗色取系统 layout 色，见 styles/theme.css）。
 // 左右两张白卡（.sider-layout-card / .file-content）不受影响，始终是卡片色。
+
+// ✅ 20261025-chenweihua：文件夹类型判定统一入口。
+// 库里目录实际存的是 'folder'，而旧代码各处只认 'dir'（旧系统遗留值），
+// 导致「文件夹置顶」不生效、目录树图标显示成文件图标、右键菜单里没有「粘贴到文件夹」。
+// 这里集中兼容两种取值，页面内不再散落 fileType === 'dir' 的硬判断。
+const FOLDER_FILE_TYPES = ['dir', 'folder'];
+const isFolderItem = (item: any) => FOLDER_FILE_TYPES.includes(item?.fileType);
 
 defineOptions({
   name: 'FileManager'
@@ -218,7 +226,9 @@ const columnConfig = ref({
   fileName: { visible: true, width: 300 },
   fileSize: { visible: true, width: 100 },
   fileType: { visible: true, width: 100 },
-  updateTime: { visible: true, width: 160 },
+  // 20261026-陈伟华：修改时间列改为展示格式化时间（YYYY-MM-DD HH:mm），
+  // 180px 足够 19 字符单行完整显示，不再需要旧版为原始 ISO 串预留的宽列
+  updateTime: { visible: true, width: 180 },
   operator: { visible: false, width: 120 }
 });
 
@@ -227,7 +237,13 @@ function loadColumnConfig() {
   const saved = localStorage.getItem('filemanager-column-config');
   if (saved) {
     try {
-      columnConfig.value = JSON.parse(saved);
+      const parsed = JSON.parse(saved);
+      // 20261026-陈伟华：老版本保存的修改时间列宽是旧默认值 160px（当时显示原始 ISO 串）。
+      // 仅在等于旧默认值时升级为新宽度，用户手动拖拽过的宽度保持不动。
+      if (parsed.updateTime?.width === 160) {
+        parsed.updateTime.width = 180;
+      }
+      columnConfig.value = parsed;
     } catch (e) {
       console.error('Failed to load column config:', e);
     }
@@ -277,11 +293,11 @@ const sortOrder = ref<FileSortOrder>('desc'); // asc 升序, desc 降序
 // ✅ 20260604-新增：排序标签计算
 const currentSortLabel = computed(() => {
   const labels: Record<string, string> = {
-    updateDate: '按修改时间',
-    createDate: '按创建时间',
-    fileShowName: '按名字'
+    updateDate: $t('filemanager.sort.byUpdateTime'),
+    createDate: $t('filemanager.sort.byCreateTime'),
+    fileShowName: $t('filemanager.sort.byName')
   };
-  return labels[sortField.value] || '按修改时间';
+  return labels[sortField.value] || $t('filemanager.sort.byUpdateTime');
 });
 
 // ✅ 20260604-新增：权限状态
@@ -306,9 +322,14 @@ const selectedIds = ref<number[]>([]);
 const favoriteIds = ref<number[]>([]);
 const commonUseIds = ref<number[]>([]);
 const currentParentId = ref<number | null>(null);
-const breadcrumbList = ref<{ id: number | null; name: string }[]>([{ id: null, name: '全部文件' }]);
+const breadcrumbList = ref<{ id: number | null; name: string }[]>([{ id: null, name: '' }]);
 // 先过滤空项再渲染，避免在 <template v-for> 上挂 key（vue/no-v-for-template-key）
-const breadcrumbItems = computed(() => breadcrumbList.value.filter(Boolean));
+// 根节点名称由 activeMenu 实时推导，保证语言切换后面包屑同步更新
+const breadcrumbItems = computed(() =>
+  breadcrumbList.value
+    .filter(Boolean)
+    .map((item, index) => (index === 0 ? { ...item, name: getMenuName(activeMenu.value) } : item))
+);
 const folderTree = ref<any[]>([]);
 
 // ✅ 20260604-新增：剪贴板状态（复制/剪切）
@@ -334,10 +355,18 @@ const fileAuthFileHref = ref('');
 
 // ✅ 20260604-新增：新建Office文档状态
 const createOfficeDialogVisible = ref(false);
-const officeDialogTitle = ref('新建文档');
 const officeForm = reactive({
   fileName: '',
   fileType: '' as 'docx' | 'xlsx' | 'pptx' | ''
+});
+// 标题由 fileType 派生，computed 保证语言切换后标题同步更新
+const officeDialogTitle = computed(() => {
+  const typeNames: Record<string, string> = {
+    docx: $t('filemanager.office.newWordDoc'),
+    xlsx: $t('filemanager.office.newExcelSheet'),
+    pptx: $t('filemanager.office.newPptPresentation')
+  };
+  return typeNames[officeForm.fileType] || $t('filemanager.office.newDocument');
 });
 
 // 20260909-陈伟华：使用 useUpload composable 替代原有上传逻辑
@@ -361,6 +390,8 @@ const {
 } = useUpload({
   currentParentId,
   onUploadComplete: () => {
+    // 20261025-chenweihua：新文件按时间倒序排在列表最前，停在其它页码就看不到它
+    currentPage.value = 1;
     loadFileList();
   }
 });
@@ -417,43 +448,43 @@ const currentTotalSize = computed(() =>
 );
 
 // ✅ 20260604-替换为Naive UI：排序选项
-const sortOptions = [
+const sortOptions = computed(() => [
   {
     label: () =>
       h('span', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, [
-        '按修改时间',
+        $t('filemanager.sort.byUpdateTime'),
         sortField.value === 'updateDate' ? h(NIcon, null, { default: () => h(CheckmarkOutline) }) : null
       ]),
-    key: '{ "field": "updateDate", "label": "按修改时间" }'
+    key: '{ "field": "updateDate" }'
   },
   {
     label: () =>
       h('span', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, [
-        '按创建时间',
+        $t('filemanager.sort.byCreateTime'),
         sortField.value === 'createDate' ? h(NIcon, null, { default: () => h(CheckmarkOutline) }) : null
       ]),
-    key: '{ "field": "createDate", "label": "按创建时间" }'
+    key: '{ "field": "createDate" }'
   },
   {
     label: () =>
       h('span', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, [
-        '按名字',
+        $t('filemanager.sort.byName'),
         sortField.value === 'fileShowName' ? h(NIcon, null, { default: () => h(CheckmarkOutline) }) : null
       ]),
-    key: '{ "field": "fileShowName", "label": "按名字" }'
+    key: '{ "field": "fileShowName" }'
   }
-];
+]);
 
 /**
  * 新建下拉：把「新建文件夹 + 三种 Office 文档」收进一个次级按钮。
  * 原实现把「新建文件夹」「新建文档」「上传」三个实心主按钮并排，视觉层级完全塌方。
  */
-const newOptions = [
+const newOptions = computed(() => [
   {
     label: () =>
       h('span', { style: 'display: flex; align-items: center; gap: 8px' }, [
         h(NIcon, null, { default: () => h(FolderOutline) }),
-        '新建文件夹'
+        $t('filemanager.commandBar.newFolder')
       ]),
     key: 'folder'
   },
@@ -461,7 +492,7 @@ const newOptions = [
     label: () =>
       h('span', { style: 'display: flex; align-items: center; gap: 8px' }, [
         h(NIcon, null, { default: () => h(DocumentTextOutline) }),
-        'Word 文档'
+        $t('filemanager.commandBar.wordDoc')
       ]),
     key: 'docx'
   },
@@ -469,7 +500,7 @@ const newOptions = [
     label: () =>
       h('span', { style: 'display: flex; align-items: center; gap: 8px' }, [
         h(NIcon, null, { default: () => h(GridOutline) }),
-        'Excel 表格'
+        $t('filemanager.commandBar.excelSheet')
       ]),
     key: 'xlsx'
   },
@@ -477,11 +508,11 @@ const newOptions = [
     label: () =>
       h('span', { style: 'display: flex; align-items: center; gap: 8px' }, [
         h(NIcon, null, { default: () => h(DocumentsOutline) }),
-        'PPT 演示'
+        $t('filemanager.commandBar.pptPresentation')
       ]),
     key: 'pptx'
   }
-];
+]);
 
 function handleUploadCommand(key: string) {
   if (key === 'folder') {
@@ -522,7 +553,7 @@ const tableColumns = computed(() => {
   // 文件名列
   if (columnConfig.value.fileName.visible) {
     columns.push({
-      title: '文件名',
+      title: $t('filemanager.column.fileName'),
       key: 'fileName',
       minWidth: columnConfig.value.fileName.width,
       resizable: true,
@@ -530,7 +561,7 @@ const tableColumns = computed(() => {
         // 直接在这里判断文件是否存在
         const fileExists = row.fileExists !== false;
         // 判断是否为文件夹（支持多种文件夹类型标识）
-        const isFolder = row.fileType === 'dir' || row.fileType === 'folder';
+        const isFolder = isFolderItem(row);
         return h(
           'div',
           {
@@ -546,7 +577,7 @@ const tableColumns = computed(() => {
               e.stopPropagation();
               e.preventDefault();
               if (!fileExists) {
-                message.warning('文件不存在，无法预览');
+                message.warning($t('filemanager.table.fileNotExist'));
                 return;
               }
               if (isFolder) {
@@ -571,7 +602,9 @@ const tableColumns = computed(() => {
               },
               row.fileName
             ),
-            row.recycleFlag === '1' ? h(NTag, { type: 'error', size: 'small' }, { default: () => '已删除' }) : null
+            row.recycleFlag === '1'
+              ? h(NTag, { type: 'error', size: 'small' }, { default: () => $t('filemanager.table.deleted') })
+              : null
           ]
         );
       }
@@ -581,7 +614,7 @@ const tableColumns = computed(() => {
   // 大小列
   if (columnConfig.value.fileSize.visible) {
     columns.push({
-      title: '大小',
+      title: $t('filemanager.column.fileSize'),
       key: 'fileSize',
       width: columnConfig.value.fileSize.width,
       resizable: true,
@@ -594,7 +627,7 @@ const tableColumns = computed(() => {
   // 类型列
   if (columnConfig.value.fileType.visible) {
     columns.push({
-      title: '类型',
+      title: $t('filemanager.column.fileType'),
       key: 'fileType',
       width: columnConfig.value.fileType.width,
       resizable: true,
@@ -607,18 +640,25 @@ const tableColumns = computed(() => {
   // 修改时间列
   if (columnConfig.value.updateTime.visible) {
     columns.push({
-      title: '修改时间',
+      title: $t('filemanager.column.updateTime'),
       key: 'updateTime',
       width: columnConfig.value.updateTime.width,
-      resizable: true
+      resizable: true,
+      // 20261026-陈伟华：接口返回的是 ISO 原始串（2026-10-25T17:00:00.062Z），
+      // 直接展示既不好读又占宽，统一格式化成「YYYY-MM-DD HH:mm」
+      render(row: any) {
+        return formatDateTime(row.updateTime);
+      }
     });
   }
 
   // 操作列
   columns.push({
-    title: '操作',
+    title: $t('common.operate'),
     key: 'actions',
-    width: 250,
+    // 20261026-陈伟华：操作列只放三个纯文字按钮（下载 / 分享 / 更多+箭头），
+    // 原 250px 留白过多，150px 刚好贴合内容再留一点余量
+    width: 150,
     render(row: any) {
       const actions: any[] = [];
 
@@ -634,7 +674,7 @@ const tableColumns = computed(() => {
                 handleDownload(row);
               }
             },
-            { default: () => '下载' }
+            { default: () => $t('common.download') }
           )
         );
       }
@@ -650,7 +690,7 @@ const tableColumns = computed(() => {
                 handleShare(row);
               }
             },
-            { default: () => '分享' }
+            { default: () => $t('filemanager.table.share') }
           )
         );
       }
@@ -659,34 +699,44 @@ const tableColumns = computed(() => {
       if (hasEditPermission(row) || hasDeletePermission(row)) {
         const moreOptions: any[] = [];
         if (hasEditPermission(row)) {
-          moreOptions.push({ label: '重命名', key: 'rename' });
-          moreOptions.push({ label: '移动', key: 'move' });
-          moreOptions.push({ label: '复制', key: 'copy' });
+          moreOptions.push({ label: $t('filemanager.table.rename'), key: 'rename' });
+          moreOptions.push({ label: $t('filemanager.table.move'), key: 'move' });
+          moreOptions.push({ label: $t('common.copy'), key: 'copy' });
         }
         moreOptions.push({
-          label: activeMenu.value !== 'favorite' ? (isFavorite(row.id) ? '取消收藏' : '收藏') : '',
+          label:
+            activeMenu.value !== 'favorite'
+              ? isFavorite(row.id)
+                ? $t('filemanager.table.unfavorite')
+                : $t('filemanager.table.favorite')
+              : '',
           key: 'favorite'
         });
         moreOptions.push({
-          label: activeMenu.value !== 'common' ? (isCommonUse(row.id) ? '取消常用' : '设为常用') : '',
+          label:
+            activeMenu.value !== 'common'
+              ? isCommonUse(row.id)
+                ? $t('filemanager.table.unsetCommon')
+                : $t('filemanager.table.setCommon')
+              : '',
           key: 'commonUse'
         });
 
         if (activeMenu.value === 'share-my') {
-          moreOptions.push({ label: '取消分享', key: 'cancelShare' });
+          moreOptions.push({ label: $t('filemanager.table.cancelShare'), key: 'cancelShare' });
         }
         if (activeMenu.value === 'share-to-me' && row.shareFileType === 'dir') {
-          moreOptions.push({ label: '标记已读', key: 'markRead' });
+          moreOptions.push({ label: $t('filemanager.table.markRead'), key: 'markRead' });
         }
 
         if (row.recycleFlag !== '1' && hasDeletePermission(row)) {
-          moreOptions.push({ label: '删除', key: 'delete' });
+          moreOptions.push({ label: $t('common.delete'), key: 'delete' });
         }
         if (row.recycleFlag === '1') {
-          moreOptions.push({ label: '还原', key: 'restore' });
+          moreOptions.push({ label: $t('filemanager.table.restore'), key: 'restore' });
         }
         if (row.recycleFlag === '1' && hasDeletePermission(row)) {
-          moreOptions.push({ label: '彻底删除', key: 'permanentDelete' });
+          moreOptions.push({ label: $t('filemanager.table.permanentDelete'), key: 'permanentDelete' });
         }
 
         actions.push(
@@ -702,7 +752,12 @@ const tableColumns = computed(() => {
                 h(
                   NButton,
                   { text: true, type: 'primary' },
-                  { default: () => [h('span', '更多'), h(NIcon, null, { default: () => h(ChevronDownOutline) })] }
+                  {
+                    default: () => [
+                      h('span', $t('common.ariaLabel.more')),
+                      h(NIcon, null, { default: () => h(ChevronDownOutline) })
+                    ]
+                  }
                 )
             }
           )
@@ -717,25 +772,25 @@ const tableColumns = computed(() => {
 });
 
 // ✅ 20260604-替换为Naive UI：日志表格列
-const logTableColumns = [
+const logTableColumns = computed(() => [
   {
-    title: '操作类型',
+    title: $t('filemanager.log.operationType'),
     key: 'logType',
     width: 100,
     render(row: any) {
       return getLogTypeName(row.logType);
     }
   },
-  { title: '描述', key: 'description', minWidth: 150 },
-  { title: '操作人', key: 'userName', width: 100 },
-  { title: '操作时间', key: 'createTime', width: 180 },
-  { title: 'IP地址', key: 'ip', width: 130 }
-];
+  { title: $t('filemanager.log.description'), key: 'description', minWidth: 150 },
+  { title: $t('filemanager.log.operator'), key: 'userName', width: 100 },
+  { title: $t('filemanager.log.operationTime'), key: 'createTime', width: 180 },
+  { title: $t('filemanager.log.ipAddress'), key: 'ip', width: 130 }
+]);
 
 // ✅ 20260604-替换为Naive UI：树形控件渲染
 const renderTreeLabel = (option: any) => {
   return h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
-    h(FileIcons, { type: option.fileType === 'dir' ? 'folder' : 'file', size: 16 }),
+    h(FileIcons, { type: isFolderItem(option) ? 'folder' : 'file', size: 16 }),
     h('span', option.fileName)
   ]);
 };
@@ -754,22 +809,23 @@ const sortedFileList = computed(() => {
     return list;
   }
 
-  // ✅ 20260604-100%对齐：分离文件夹和文件，使用 item.fileType === 'dir'
-  const folders = list.filter(item => item.fileType === 'dir');
-  const files = list.filter(item => item.fileType !== 'dir');
+  // ✅ 20260604-100%对齐：分离文件夹和文件
+  const folders = list.filter(isFolderItem);
+  const files = list.filter(item => !isFolderItem(item));
 
   // 排序函数
+  // ✅ 20261025-chenweihua：排序键改用列表接口真实返回的字段。
+  // 原用 updateDate/createDate/fileShowName，接口一个都不返回（列表只给 createTime），
+  // 比较结果恒为 0，「按修改时间/按创建时间/按名称」三个排序选项等于没生效。
+  // fileShowName 在表里无对应列，按文件名排。
   const sortFn = (a: any, b: any) => {
     let result = 0;
     if (sortField.value === 'updateDate') {
-      // ✅ 20260604-100%对齐：使用updateDate字段
-      result = new Date(a.updateDate || 0).getTime() - new Date(b.updateDate || 0).getTime();
+      result = new Date(a.updateTime || 0).getTime() - new Date(b.updateTime || 0).getTime();
     } else if (sortField.value === 'createDate') {
-      // ✅ 20260604-100%对齐：使用createDate字段
-      result = new Date(a.createDate || 0).getTime() - new Date(b.createDate || 0).getTime();
+      result = new Date(a.createTime || 0).getTime() - new Date(b.createTime || 0).getTime();
     } else if (sortField.value === 'fileShowName') {
-      // ✅ 20260604-100%对齐：使用fileShowName字段
-      result = String(a.fileShowName || '').localeCompare(String(b.fileShowName || ''));
+      result = String(a.fileName || '').localeCompare(String(b.fileName || ''));
     }
     // 升序/降序
     return sortOrder.value === 'asc' ? result : -result;
@@ -877,21 +933,21 @@ const loadLogTypes = async () => {
 // ✅ 20260604-新增：获取日志类型名称
 const getLogTypeName = (type: number) => {
   const typeNames: Record<number, string> = {
-    1: '读取',
-    2: '下载',
-    3: '创建',
-    4: '编辑',
-    5: '权限更新',
-    6: '移动',
-    7: '删除',
-    8: '分享',
-    9: '重命名',
-    10: '复制',
-    11: '预览',
-    12: '收藏',
-    13: '取消收藏'
+    1: $t('filemanager.logType.read'),
+    2: $t('filemanager.logType.download'),
+    3: $t('filemanager.logType.create'),
+    4: $t('filemanager.logType.edit'),
+    5: $t('filemanager.logType.permissionUpdate'),
+    6: $t('filemanager.logType.move'),
+    7: $t('filemanager.logType.delete'),
+    8: $t('filemanager.logType.share'),
+    9: $t('filemanager.logType.rename'),
+    10: $t('filemanager.logType.copy'),
+    11: $t('filemanager.logType.preview'),
+    12: $t('filemanager.logType.favorite'),
+    13: $t('filemanager.logType.unfavorite')
   };
-  return typeNames[type] || logTypes.value[type] || '未知';
+  return typeNames[type] || logTypes.value[type] || $t('common.unknown');
 };
 
 // ✅ 20260604-新增：加载用户列表
@@ -1038,7 +1094,7 @@ const loadFileList = async () => {
       }
     }
   } catch (error: any) {
-    message.error(error.message || '加载文件列表失败');
+    message.error(error.message || $t('filemanager.list.loadFailed'));
   } finally {
     // ✅ 20260604-100%对齐：清除加载状态
     listLoadingFlag.value = false;
@@ -1111,18 +1167,20 @@ const handleMenuSelect = (index: string) => {
 };
 
 // ✅ 20260604-新增：获取菜单名称
-const getMenuName = (index: string) => {
+// 20261025-chenweihua：用函数声明而非 const 箭头函数 —— 面包屑 computed 位于本函数之前，
+// const 箭头函数会被 no-use-before-define 判定为「变量先用后定义」
+function getMenuName(index: string) {
   const names: Record<string, string> = {
-    all: '全部文件',
-    recent: '最近使用',
-    common: '常用文件',
-    favorite: '我的收藏',
-    recycle: '回收站',
-    'share-my': '我分享的',
-    'share-to-me': '分享给我'
+    all: $t('filemanager.sideNav.allFiles'),
+    recent: $t('filemanager.sideNav.recent'),
+    common: $t('filemanager.sideNav.commonFiles'),
+    favorite: $t('filemanager.sideNav.myFavorites'),
+    recycle: $t('filemanager.sideNav.recycleBin'),
+    'share-my': $t('filemanager.sideNav.myShares'),
+    'share-to-me': $t('filemanager.sideNav.sharedWithMe')
   };
-  return names[index] || '全部文件';
-};
+  return names[index] || $t('filemanager.sideNav.allFiles');
+}
 
 // ✅ 20261005-陈伟华：搜索防抖 300ms，避免每次击键触发服务端查询
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1141,9 +1199,8 @@ const handlePageChange = () => {
 };
 
 const handleFolderClick = (row: any) => {
-  // ✅ 20260604-100%对齐：使用 fileType === 'dir' 判断文件夹
-  // 支持 'dir' 和 'folder' 两种文件夹类型标识
-  if (row.fileType === 'dir' || row.fileType === 'folder') {
+  // ✅ 20260604-100%对齐：使用 isFolderItem 判断文件夹
+  if (isFolderItem(row)) {
     clearSelection(); // 进入前清空上层选中，见 openGridEntry 注释
     currentParentId.value = row.id;
     breadcrumbList.value.push({ id: row.id, name: row.fileName || row.fileShowName });
@@ -1156,7 +1213,7 @@ const handleFolderClick = (row: any) => {
 };
 
 const handleRowClick = (row: any) => {
-  if (row.fileType === 'dir') {
+  if (isFolderItem(row)) {
     handleFolderClick(row);
   } else {
     handleFilePreview(row);
@@ -1202,7 +1259,7 @@ const handleFilePreview = (file: any) => {
   const name = file.fileName || file.fileShowName || file.file_name || '';
   openFilePreview({
     fileId: file.id,
-    fileName: name || '文件',
+    fileName: name || $t('filemanager.fileType.file'),
     fileHref: file.fileHref || file.fileUrl || '',
     fileSize: file.fileSize ?? file.size ?? null
   });
@@ -1265,7 +1322,7 @@ const hideContextMenu = () => {
 };
 
 const handleCreateFolder = () => {
-  newFolderName.value = '新建文件夹';
+  newFolderName.value = $t('filemanager.commandBar.newFolder');
   createFolderDialogVisible.value = true;
 };
 
@@ -1273,19 +1330,13 @@ const handleCreateFolder = () => {
 const handleCreateOffice = (type: string) => {
   officeForm.fileName = '';
   officeForm.fileType = type as 'docx' | 'xlsx' | 'pptx';
-  const typeNames: Record<string, string> = {
-    docx: '新建 Word 文档',
-    xlsx: '新建 Excel 表格',
-    pptx: '新建 PPT 演示'
-  };
-  officeDialogTitle.value = typeNames[type] || '新建文档';
   createOfficeDialogVisible.value = true;
 };
 
 // ✅ 20260604-新增：确认创建Office文档
 const confirmCreateOffice = async () => {
   if (!officeForm.fileName.trim()) {
-    message.warning('请输入文件名');
+    message.warning($t('filemanager.office.enterFileName'));
     return;
   }
   try {
@@ -1299,14 +1350,14 @@ const confirmCreateOffice = async () => {
     const docId =
       (res as any) && (res as any).id ? (res as any).id : (res as any) && (res as any).data && (res as any).data.id;
     if (docId == null) {
-      message.error('创建失败：服务端未返回有效文档ID');
+      message.error($t('filemanager.office.createFailedNoId'));
       return;
     }
-    message.success('创建成功');
+    message.success($t('filemanager.office.createSuccess'));
     createOfficeDialogVisible.value = false;
     loadFileList();
   } catch (error: any) {
-    message.error(error?.message || error?.msg || '创建失败');
+    message.error(error?.message || error?.msg || $t('filemanager.office.createFailed'));
   }
 };
 
@@ -1314,18 +1365,22 @@ const confirmCreateFolder = async () => {
   try {
     // ✅ 20260910-陈伟华：P0迁移：使用新版API createFolder
     await createFolder(newFolderName.value, currentParentId.value || undefined);
-    message.success('创建新文件夹成功');
+    message.success($t('filemanager.folder.createSuccess'));
     createFolderDialogVisible.value = false;
     loadFileList();
   } catch (error: any) {
-    message.error(`创建文件夹失败，${error?.message || error?.msg || '未知错误'}`);
+    message.error(
+      $t('filemanager.folder.createFailed', {
+        reason: error?.message || error?.msg || $t('common.unknown')
+      })
+    );
   }
 };
 
 const beforeUpload = (file: File) => {
   const maxSize = 10 * 1024 * 1024 * 1024; // 10GB - 支持大文件上传
   if (file.size > maxSize) {
-    message.error('文件大小不能超过10GB');
+    message.error($t('filemanager.upload.fileTooLarge'));
     return false;
   }
   return true;
@@ -1350,7 +1405,7 @@ function handleDragStart(event: DragEvent, file: any): void {
   // 检查编辑权限
   if (!hasEditPermission(file)) {
     event.preventDefault();
-    message.warning('您没有移动此文件的权限');
+    message.warning($t('filemanager.drag.noMovePermission'));
     return;
   }
 
@@ -1364,7 +1419,7 @@ function handleDragStart(event: DragEvent, file: any): void {
 
     if (!hasAllPermission) {
       event.preventDefault();
-      message.warning('您没有移动部分选中文件的权限');
+      message.warning($t('filemanager.drag.noMovePartialPermission'));
       return;
     }
 
@@ -1424,10 +1479,10 @@ function handleItemDrop(event: DragEvent, targetFile: any): void {
 
     if (fileIds && fileIds.length > 0) {
       // 如果目标是文件夹，则移动文件
-      if (targetFile.fileType === 'dir' || targetFile.fileType === 'folder') {
+      if (isFolderItem(targetFile)) {
         // 检查目标文件夹的写入权限
         if (!hasEditPermission(targetFile)) {
-          message.warning('您没有向此文件夹移动文件的权限');
+          message.warning($t('filemanager.drag.noMoveIntoFolderPermission'));
           return;
         }
         void moveFilesToFolder(fileIds, targetFile.id);
@@ -1435,7 +1490,7 @@ function handleItemDrop(event: DragEvent, targetFile: any): void {
         // 否则执行排序
         if (fileIds.length === 1) {
           void reorderFiles(fileIds[0], targetFile.id);
-          message.success('文件位置已调整');
+          message.success($t('filemanager.drag.positionAdjusted'));
         }
       }
     }
@@ -1459,11 +1514,11 @@ async function moveFilesToFolder(fileIds: number[], targetFolderId: number): Pro
       await moveFile(fileId, targetFolderId);
     }
 
-    message.success(`成功移动 ${fileIds.length} 个文件到目标文件夹`);
+    message.success($t('filemanager.drag.movedToFolder', { n: fileIds.length }));
     clearSelection();
     loadFileList();
   } catch (error) {
-    message.error('移动文件失败');
+    message.error($t('filemanager.drag.moveFailed'));
     console.error('Move files error:', error);
   }
 }
@@ -1505,7 +1560,7 @@ async function reorderFiles(draggedFileId: number, targetFileId: number): Promis
     }
   } catch (error) {
     console.error('更新排序失败:', error);
-    message.error('更新排序失败');
+    message.error($t('filemanager.drag.updateSortFailed'));
 
     // 回滚本地状态
     const rollbackIndex = sortedFileList.value.findIndex(f => f.id === draggedFileId);
@@ -1555,10 +1610,10 @@ async function handleRestorePosition(file: any): Promise<void> {
       movedFile.sortOrder = restoredSortOrder;
     }
 
-    message.success('文件位置已恢复');
+    message.success($t('filemanager.drag.positionRestored'));
   } catch (error) {
     console.error('恢复位置失败:', error);
-    message.error('恢复位置失败');
+    message.error($t('filemanager.drag.restoreFailed'));
 
     // 回滚本地状态
     const rollbackIndex = sortedFileList.value.findIndex(f => f.id === file.id);
@@ -1617,7 +1672,7 @@ const handleDownload = (file: any) => {
   link.click();
   document.body.removeChild(link);
 
-  message.success('开始下载文件');
+  message.success($t('filemanager.download.started'));
 
   // 只在右键菜单场景下隐藏菜单
   if (contextMenuVisible.value) {
@@ -1630,7 +1685,7 @@ const handleOpen = (file: any) => {
   if (!file) return;
 
   // 文件夹：进入文件夹
-  if (file.fileType === 'dir' || file.fileType === 'folder') {
+  if (isFolderItem(file)) {
     clearSelection(); // 进入前清空上层选中
     currentParentId.value = file.id;
     breadcrumbList.value.push({ id: file.id, name: file.fileName || file.fileShowName });
@@ -1667,18 +1722,18 @@ const handleShowShareToUser = (file: any) => {
 // 被共享人有和新建人一样的功能，只有新建人才能共享
 const confirmShareToUser = async () => {
   if (shareToUserForm.users.length === 0) {
-    message.warning('请选择用户');
+    message.warning($t('filemanager.share.selectUser'));
     return;
   }
   const ids = batchShareIds.value.length > 0 ? batchShareIds.value : [shareToUserFile.value?.id];
   try {
     await Promise.all(ids.map(fileId => fileManagerShareToUser({ fileId, userIds: shareToUserForm.users })));
-    message.success('共享成功，被共享人将获得与创建人相同的权限');
+    message.success($t('filemanager.share.toUserSuccess'));
     shareToUserDialogVisible.value = false;
     batchShareIds.value = [];
     loadFileList();
   } catch (error: any) {
-    message.error(error.message || '共享失败');
+    message.error(error.message || $t('filemanager.share.toUserFailed'));
   }
 };
 
@@ -1692,10 +1747,10 @@ const confirmShare = async () => {
       btnDown: shareForm.btnDown,
       btnEdit: shareForm.btnEdit
     });
-    message.success('分享创建成功');
+    message.success($t('filemanager.share.createSuccess'));
     shareDialogVisible.value = false;
   } catch (error: any) {
-    message.error(error.message || '分享失败');
+    message.error(error.message || $t('filemanager.share.createFailed'));
   }
 };
 
@@ -1703,7 +1758,7 @@ const confirmShare = async () => {
 const handleCopy = (file: any) => {
   clipboardFiles.value = [file];
   clipboardType.value = 'copy';
-  message.success('已复制到剪贴板');
+  message.success($t('filemanager.clipboard.copied'));
   hideContextMenu();
 };
 
@@ -1711,7 +1766,7 @@ const handleCopy = (file: any) => {
 const handleCut = (file: any) => {
   clipboardFiles.value = [file];
   clipboardType.value = 'cut';
-  message.success('已剪切到剪贴板');
+  message.success($t('filemanager.clipboard.cut'));
   hideContextMenu();
 };
 
@@ -1725,15 +1780,15 @@ const handlePaste = async () => {
         sourceIds: clipboardFiles.value.map(f => f.id),
         targetParentId: contextMenuFile.value?.id || currentParentId.value || 0
       });
-      message.success('复制成功');
+      message.success($t('common.copySuccess'));
     } else {
       await moveFile(clipboardFiles.value[0].id, contextMenuFile.value?.id || currentParentId.value || undefined);
-      message.success('移动成功');
+      message.success($t('filemanager.clipboard.moveSuccess'));
     }
     clipboardFiles.value = [];
     loadFileList();
   } catch (error: any) {
-    message.error(error.message || '操作失败');
+    message.error(error.message || $t('common.operateError'));
   }
   hideContextMenu();
 };
@@ -1748,15 +1803,15 @@ const handlePasteToCurrent = async () => {
         sourceIds: clipboardFiles.value.map(f => f.id),
         targetParentId: currentParentId.value || 0
       });
-      message.success('复制成功');
+      message.success($t('common.copySuccess'));
     } else {
       await moveFile(clipboardFiles.value[0].id, currentParentId.value || undefined);
-      message.success('移动成功');
+      message.success($t('filemanager.clipboard.moveSuccess'));
     }
     clipboardFiles.value = [];
     loadFileList();
   } catch (error: any) {
-    message.error(error.message || '操作失败');
+    message.error(error.message || $t('common.operateError'));
   }
   hideContextMenu();
 };
@@ -1809,11 +1864,11 @@ const confirmRename = async () => {
   try {
     // ✅ 20260910-陈伟华：P0迁移：使用新版API renameFile
     await renameFile(contextMenuFile.value.id, newFileName.value);
-    message.success('重命名成功');
+    message.success($t('filemanager.rename.success'));
     renameDialogVisible.value = false;
     loadFileList();
   } catch (error: any) {
-    message.error(error.message || '重命名失败');
+    message.error(error.message || $t('filemanager.rename.failed'));
   }
 };
 
@@ -1855,12 +1910,14 @@ const confirmMove = async () => {
   if (ids.length === 0) return;
   try {
     await Promise.all(ids.map(id => moveFile(id, targetFolderId.value || undefined)));
-    message.success(ids.length > 1 ? `已移动 ${ids.length} 项` : '移动成功');
+    message.success(
+      ids.length > 1 ? $t('filemanager.move.movedItems', { n: ids.length }) : $t('filemanager.move.success')
+    );
     moveDialogVisible.value = false;
     clearSelection();
     loadFileList();
   } catch (error: any) {
-    message.error(error.message || '移动失败');
+    message.error(error.message || $t('filemanager.move.failed'));
   }
 };
 
@@ -1873,12 +1930,12 @@ const confirmCopy = async () => {
       sourceIds: ids,
       targetParentId: targetFolderId.value || 0
     });
-    message.success(ids.length > 1 ? `已复制 ${ids.length} 项` : '复制成功');
+    message.success(ids.length > 1 ? $t('filemanager.copy.copiedItems', { n: ids.length }) : $t('common.copySuccess'));
     copyDialogVisible.value = false;
     clearSelection();
     loadFileList();
   } catch (error: any) {
-    message.error(error.message || '复制失败');
+    message.error(error.message || $t('filemanager.copy.failed'));
   }
 };
 
@@ -1937,12 +1994,12 @@ const lastSelectAnchorId = ref<number | null>(null);
 
 const handleBatchDownload = () => {
   if (checkedList.value.length === 0) {
-    message.warning('请先选择要下载的文件');
+    message.warning($t('filemanager.download.selectFirst'));
     return;
   }
 
   // ✅ 20260910-陈伟华：改进批量下载，添加进度提示
-  message.info(`开始下载 ${checkedList.value.length} 个文件`);
+  message.info($t('filemanager.download.batchStarted', { n: checkedList.value.length }));
 
   // 依次下载文件（避免浏览器同时下载过多被拦截）
   let downloadedCount = 0;
@@ -1950,7 +2007,7 @@ const handleBatchDownload = () => {
 
   const downloadNext = (index: number) => {
     if (index >= total) {
-      message.success(`下载完成，共 ${total} 个文件`);
+      message.success($t('filemanager.download.batchCompleted', { n: total }));
       clearSelection();
       return;
     }
@@ -2004,11 +2061,11 @@ const handleBatchDelete = async () => {
   try {
     // ✅ 20260910-陈伟华：P0迁移：使用新版API moveToRecycle
     await moveToRecycle(ids);
-    message.success(`已把 ${ids.length} 项移到回收站`);
+    message.success($t('filemanager.recycle.movedToBin', { n: ids.length }));
     clearSelection();
     loadFileList();
   } catch (error: any) {
-    message.error(error.message || '删除失败');
+    message.error(error.message || $t('common.deleteFailed'));
   }
 };
 
@@ -2017,14 +2074,14 @@ const handleFavorite = async (file: any) => {
     if (isFavorite(file.id)) {
       await fileFavoriteRemove(file.id);
       favoriteIds.value = favoriteIds.value.filter(id => id !== file.id);
-      message.success('已取消收藏');
+      message.success($t('filemanager.favorite.removed'));
     } else {
       await fileFavoriteAdd(file.id);
       favoriteIds.value.push(file.id);
-      message.success('已添加收藏');
+      message.success($t('filemanager.favorite.added'));
     }
   } catch (error: any) {
-    message.error(error.message || '操作失败');
+    message.error(error.message || $t('common.operateError'));
   }
 };
 
@@ -2033,14 +2090,14 @@ const handleCommonUse = async (file: any) => {
     if (isCommonUse(file.id)) {
       await fileCommonUseRemove(file.id);
       commonUseIds.value = commonUseIds.value.filter(id => id !== file.id);
-      message.success('已取消常用');
+      message.success($t('filemanager.commonUse.removed'));
     } else {
       await fileCommonUseAdd(file.id);
       commonUseIds.value.push(file.id);
-      message.success('已设为常用');
+      message.success($t('filemanager.commonUse.added'));
     }
   } catch (error: any) {
-    message.error(error.message || '操作失败');
+    message.error(error.message || $t('common.operateError'));
   }
 };
 
@@ -2048,10 +2105,10 @@ const handleDelete = async (file: any) => {
   try {
     // ✅ 20260910-陈伟华：P0迁移：使用新版API moveToRecycle
     await moveToRecycle([file.id]);
-    message.success('已移到回收站');
+    message.success($t('filemanager.recycle.movedToBinSingle'));
     loadFileList();
   } catch (error: any) {
-    message.error(error.message || '删除失败');
+    message.error(error.message || $t('common.deleteFailed'));
   }
   hideContextMenu();
 };
@@ -2069,10 +2126,10 @@ const handleRestore = async (file: any) => {
     }
     // 新版API需要fileId作为string[]
     await restoreFromRecycle({ fileId: ids.map(String) });
-    message.success('文件已被还原');
+    message.success($t('filemanager.recycle.restored'));
     loadFileList();
   } catch (error: any) {
-    message.error(error.message || '还原失败');
+    message.error(error.message || $t('filemanager.recycle.restoreFailed'));
   }
   hideContextMenu();
 };
@@ -2089,20 +2146,18 @@ const handlePermanentDelete = async (file: any) => {
   }
   // ✅ 20260604-100%对齐：旧系统确认弹窗文案
   dialog.warning({
-    title: '删除文件',
-    content: `确定要完全删除这 ${
-      ids.length
-    } 项文件？此操作将删除该目录下所有文件（包含之前已经删除并放入回收站的文件），点击确认后，将真实删除这些文件，日后无法恢复`,
-    positiveText: '确认',
-    negativeText: '取消',
+    title: $t('filemanager.dialog.deleteFileTitle'),
+    content: $t('filemanager.dialog.permanentDeleteContent', { n: ids.length }),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       try {
         // ✅ 20260910-陈伟华：P0迁移：使用新版API permanentDelete
         await permanentDelete(ids);
-        message.success('文件已被彻底删除');
+        message.success($t('filemanager.recycle.permanentlyDeleted'));
         loadFileList();
       } catch (error: any) {
-        message.error(error.message || '删除失败');
+        message.error(error.message || $t('common.deleteFailed'));
       }
     }
   });
@@ -2113,12 +2168,10 @@ const handlePermanentDelete = async (file: any) => {
 const handleClearRecycle = () => {
   // ✅ 20260604-100%对齐：旧系统确认弹窗文案
   dialog.warning({
-    title: '清空回收站',
-    content: `确定要完全删除这 ${
-      fileList.value.length
-    } 项文件？此操作将删除该目录下所有文件（包含之前已经删除并放入回收站的文件），点击确认后，将真实删除这些文件，日后无法恢复`,
-    positiveText: '确认',
-    negativeText: '取消',
+    title: $t('filemanager.dialog.clearRecycleTitle'),
+    content: $t('filemanager.dialog.permanentDeleteContent', { n: fileList.value.length }),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       // ✅ 20260910-陈伟华：P0迁移：使用新版API permanentDelete
       // 清空所有回收站文件
@@ -2126,10 +2179,10 @@ const handleClearRecycle = () => {
       if (allRecycleIds.length > 0) {
         try {
           await permanentDelete(allRecycleIds);
-          message.success('回收站已清空');
+          message.success($t('filemanager.recycle.cleared'));
           loadFileList();
         } catch (error: any) {
-          message.error(error.message || '清空失败');
+          message.error(error.message || $t('filemanager.recycle.clearFailed'));
         }
       }
     }
@@ -2139,20 +2192,20 @@ const handleClearRecycle = () => {
 // ✅ 20260910-扫描物理文件
 const handleScanFiles = async () => {
   dialog.info({
-    title: '扫描物理文件',
-    content: '即将扫描所有文件的物理存在状态并更新数据库标记，这可能需要一些时间，是否继续？',
-    positiveText: '开始扫描',
-    negativeText: '取消',
+    title: $t('filemanager.dialog.scanFilesTitle'),
+    content: $t('filemanager.dialog.scanFilesContent'),
+    positiveText: $t('filemanager.dialog.startScan'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       try {
-        message.loading('正在扫描物理文件...', { duration: 0 });
+        message.loading($t('filemanager.dialog.scanning'), { duration: 0 });
         await scanPhysicalFiles();
         message.destroyAll();
-        message.success('物理文件扫描完成，数据库标记已更新');
+        message.success($t('filemanager.dialog.scanCompleted'));
         loadFileList();
       } catch (error: any) {
         message.destroyAll();
-        message.error(error.message || '扫描失败');
+        message.error(error.message || $t('filemanager.dialog.scanFailed'));
       }
     }
   });
@@ -2174,7 +2227,7 @@ const handleShowLog = async (file: any) => {
     logList.value = res.data && res.data.rows ? res.data.rows : [];
     total.value = res.data && res.data.total ? res.data.total : 0;
   } catch (error: any) {
-    message.error(error.message || '加载日志失败');
+    message.error(error.message || $t('filemanager.log.loadFailed'));
   } finally {
     logLoading.value = false;
   }
@@ -2203,17 +2256,17 @@ const isCommonUse = (fileId: number) => commonUseIds.value.includes(fileId);
 // ✅ 20260604-已对齐：取消分享功能
 const handleCancelShare = async (file: any) => {
   dialog.warning({
-    title: '提示',
-    content: '确定要取消分享吗？',
-    positiveText: '确定',
-    negativeText: '取消',
+    title: $t('common.tip'),
+    content: $t('filemanager.dialog.cancelShareContent'),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       try {
         await fileShareDelete(file.shareCode);
-        message.success('已取消分享');
+        message.success($t('filemanager.share.cancelled'));
         loadFileList();
       } catch (error: any) {
-        message.error(error.message || '取消分享失败');
+        message.error(error.message || $t('filemanager.share.cancelFailed'));
       }
     }
   });
@@ -2289,29 +2342,41 @@ const formatFileSize = (size: number) => {
   return `${(size / 1024 / 1024 / 1024).toFixed(2)} GB`;
 };
 
+// 20261026-陈伟华：列表「修改时间」格式化。
+// 接口给的是 ISO 串（含 T/Z/毫秒），这里按本地时区转成「YYYY-MM-DD HH:mm」，
+// 与文件库其它列表（FileList.vue / FileIntegrityCheck.vue）的展示口径一致。
+const formatDateTime = (dateStr?: string) => {
+  if (!dateStr) return '-';
+  const date = new Date(dateStr);
+  if (Number.isNaN(date.getTime())) return dateStr;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
 const getFileTypeName = (type: string) => {
   const fileType = type || 'folder';
   const typeMap: Record<string, string> = {
-    folder: '文件夹',
-    image: '图片',
-    video: '视频',
-    audio: '音频',
+    folder: $t('filemanager.fileType.folder'),
+    image: $t('filemanager.fileType.image'),
+    video: $t('filemanager.fileType.video'),
+    audio: $t('filemanager.fileType.audio'),
     pdf: 'PDF',
     word: 'Word',
     excel: 'Excel',
     ppt: 'PPT',
-    text: '文本',
-    zip: '压缩包',
-    other: '其他'
+    text: $t('filemanager.fileType.text'),
+    zip: $t('filemanager.fileType.zip'),
+    other: $t('filemanager.fileType.other')
   };
-  return typeMap[fileType] || '其他';
+  return typeMap[fileType] || $t('filemanager.fileType.other');
 };
 </script>
 
 <template>
   <!-- .file-page 命名空间用于在 global.css 中精准限定本页面样式，不影响其他 TableSiderLayout 业务页 -->
   <div class="file-page h-full" :style="pageBgStyle">
-    <TableSiderLayout sider-title="文件管理">
+    <!-- 20261026-陈伟华：左侧栏收窄到 220px，只放图标+菜单文字，260px 留白过多 -->
+    <TableSiderLayout :sider-title="$t('filemanager.page.title')" :sider-width="220">
       <!-- 左侧导航：按「文件 / 共享 / 快速访问 / 工具」分组 -->
       <template #sider>
         <SideNav
@@ -2381,7 +2446,12 @@ const getFileTypeName = (type: string) => {
 
           <!-- 加载状态：骨架屏（P2），取代整行 spinner，避免加载时的空白跳变 -->
           <!-- ✅ 20260604-100%对齐：使用listLoadingFlag加载状态 -->
-          <div v-if="listLoadingFlag" class="file-skeleton" aria-busy="true" aria-label="文件加载中">
+          <div
+            v-if="listLoadingFlag"
+            class="file-skeleton"
+            aria-busy="true"
+            :aria-label="$t('filemanager.page.loadingFiles')"
+          >
             <div v-for="i in 8" :key="i" class="skeleton-row">
               <span class="sk sk-icon" />
               <span class="sk sk-name" :style="{ width: 30 + ((i * 13) % 40) + '%' }" />
@@ -2476,7 +2546,7 @@ const getFileTypeName = (type: string) => {
                   <FileIcons v-else :type="getFileIcon(file)" :size="48" :class="'file-icon-' + file.fileType" />
                 </div>
                 <div class="file-grid-name">{{ file.fileName }}</div>
-                <div v-if="file.fileType !== 'dir' && file.fileType !== 'folder'" class="file-grid-size">
+                <div v-if="!isFolderItem(file)" class="file-grid-size">
                   {{ formatFileSize(file.fileSize) }}
                 </div>
               </div>
@@ -2511,7 +2581,7 @@ const getFileTypeName = (type: string) => {
             <div v-if="isDragOver" class="drop-overlay" aria-hidden="true">
               <div class="drop-overlay-inner">
                 <NIcon size="40"><CloudUploadOutline /></NIcon>
-                <p>松开鼠标，上传到当前目录</p>
+                <p>{{ $t('filemanager.page.dropToUpload') }}</p>
               </div>
             </div>
 
@@ -2554,7 +2624,7 @@ const getFileTypeName = (type: string) => {
               <!-- 打开 -->
               <div class="context-menu-item" @click="handleOpen(contextMenuFile)">
                 <NIcon aria-hidden="true"><FolderOpenOutline /></NIcon>
-                打开
+                {{ $t('filemanager.contextMenu.open') }}
               </div>
               <!-- 下载 -->
               <div
@@ -2563,7 +2633,7 @@ const getFileTypeName = (type: string) => {
                 @click="handleDownload(contextMenuFile)"
               >
                 <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
-                下载
+                {{ $t('common.download') }}
               </div>
               <!-- 复制 -->
               <div
@@ -2572,7 +2642,7 @@ const getFileTypeName = (type: string) => {
                 @click="handleCopy(contextMenuFile)"
               >
                 <NIcon aria-hidden="true"><CopyOutline /></NIcon>
-                复制
+                {{ $t('common.copy') }}
               </div>
               <!-- 剪切 -->
               <div
@@ -2581,17 +2651,17 @@ const getFileTypeName = (type: string) => {
                 @click="handleCut(contextMenuFile)"
               >
                 <NIcon aria-hidden="true"><CutOutline /></NIcon>
-                剪切
+                {{ $t('filemanager.contextMenu.cut') }}
               </div>
               <!-- 粘贴（有复制/剪切内容时显示） -->
-              <!-- ✅ 20260604-100%对齐：使用 fileType === 'dir' 判断文件夹 -->
+              <!-- ✅ 20260604-100%对齐：使用 isFolderItem 判断文件夹 -->
               <div
-                v-if="clipboardFiles.length > 0 && contextMenuFile && contextMenuFile.fileType === 'dir'"
+                v-if="clipboardFiles.length > 0 && contextMenuFile && isFolderItem(contextMenuFile)"
                 class="context-menu-item"
                 @click="handlePaste"
               >
                 <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
-                粘贴
+                {{ $t('filemanager.contextMenu.paste') }}
               </div>
               <NDivider style="margin: 4px 0" />
               <!-- 重命名 -->
@@ -2601,7 +2671,7 @@ const getFileTypeName = (type: string) => {
                 @click="handleRename(contextMenuFile)"
               >
                 <NIcon aria-hidden="true"><CreateOutline /></NIcon>
-                重命名
+                {{ $t('filemanager.contextMenu.rename') }}
               </div>
               <!-- ✅ 20260604-已对齐：操作日志 -->
               <div
@@ -2610,7 +2680,7 @@ const getFileTypeName = (type: string) => {
                 @click="handleShowLog(contextMenuFile)"
               >
                 <NIcon aria-hidden="true"><DocumentsOutline /></NIcon>
-                查看日志
+                {{ $t('filemanager.contextMenu.viewLog') }}
               </div>
               <!-- ✅ 20260604-已对齐：设置权限 -->
               <div
@@ -2619,7 +2689,7 @@ const getFileTypeName = (type: string) => {
                 @click="handleShowAuthority(contextMenuFile)"
               >
                 <NIcon aria-hidden="true"><KeyOutline /></NIcon>
-                设置权限
+                {{ $t('filemanager.contextMenu.setPermission') }}
               </div>
               <!-- 分享 -->
               <div
@@ -2628,7 +2698,7 @@ const getFileTypeName = (type: string) => {
                 @click="handleShare(contextMenuFile)"
               >
                 <NIcon aria-hidden="true"><ShareSocialOutline /></NIcon>
-                分享
+                {{ $t('filemanager.contextMenu.share') }}
               </div>
               <!-- ✅ 20260909-共享（只有所有者才能共享） -->
               <div
@@ -2637,7 +2707,7 @@ const getFileTypeName = (type: string) => {
                 @click="handleShowShareToUser(contextMenuFile)"
               >
                 <NIcon aria-hidden="true"><PersonOutline /></NIcon>
-                共享
+                {{ $t('filemanager.contextMenu.shareTo') }}
               </div>
               <!-- 移动到 -->
               <div
@@ -2646,7 +2716,7 @@ const getFileTypeName = (type: string) => {
                 @click="handleMove(contextMenuFile)"
               >
                 <NIcon aria-hidden="true"><FolderOpenOutline /></NIcon>
-                移动到
+                {{ $t('filemanager.contextMenu.moveTo') }}
               </div>
             </template>
             <!-- 空白区域菜单 -->
@@ -2654,29 +2724,37 @@ const getFileTypeName = (type: string) => {
               <!-- 新建文件夹 -->
               <div v-if="hasCreatePermission" class="context-menu-item" @click="handleCreateFolder">
                 <NIcon aria-hidden="true"><FolderOutline /></NIcon>
-                新建文件夹
+                {{ $t('filemanager.commandBar.newFolder') }}
               </div>
               <!-- 粘贴（有复制/剪切内容时显示） -->
               <div v-if="clipboardFiles.length > 0" class="context-menu-item" @click="handlePasteToCurrent">
                 <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
-                粘贴
+                {{ $t('filemanager.contextMenu.paste') }}
               </div>
               <!-- 刷新 -->
               <div class="context-menu-item" @click="loadFileList">
                 <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
-                刷新
+                {{ $t('common.refresh') }}
               </div>
             </template>
             <!-- 收藏/取消收藏（仅选中文件时显示） -->
             <template v-if="contextMenuFile">
               <div class="context-menu-item" @click="handleFavorite(contextMenuFile)">
                 <NIcon aria-hidden="true"><StarOutline /></NIcon>
-                {{ isFavorite(contextMenuFile && contextMenuFile.id) ? '取消收藏' : '收藏' }}
+                {{
+                  isFavorite(contextMenuFile && contextMenuFile.id)
+                    ? $t('filemanager.table.unfavorite')
+                    : $t('filemanager.table.favorite')
+                }}
               </div>
               <!-- 常用文件 -->
               <div class="context-menu-item" @click="handleCommonUse(contextMenuFile)">
                 <NIcon aria-hidden="true"><BookmarkOutline /></NIcon>
-                {{ isCommonUse(contextMenuFile && contextMenuFile.id) ? '取消常用' : '设为常用' }}
+                {{
+                  isCommonUse(contextMenuFile && contextMenuFile.id)
+                    ? $t('filemanager.table.unsetCommon')
+                    : $t('filemanager.table.setCommon')
+                }}
               </div>
               <!-- 恢复位置 -->
               <div
@@ -2689,7 +2767,7 @@ const getFileTypeName = (type: string) => {
                 "
               >
                 <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
-                恢复位置
+                {{ $t('filemanager.contextMenu.restorePosition') }}
               </div>
               <!-- ✅ 20260604-已对齐：右键菜单-我分享的-取消分享 -->
               <div
@@ -2698,7 +2776,7 @@ const getFileTypeName = (type: string) => {
                 @click="handleCancelShare(contextMenuFile)"
               >
                 <NIcon aria-hidden="true"><ShareSocialOutline /></NIcon>
-                取消分享
+                {{ $t('filemanager.table.cancelShare') }}
               </div>
               <!-- ✅ 20260604-已对齐：右键菜单-分享给我的-标记已读 -->
               <div
@@ -2707,7 +2785,7 @@ const getFileTypeName = (type: string) => {
                 @click="handleMarkShareRead(contextMenuFile)"
               >
                 <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
-                标记已读
+                {{ $t('filemanager.table.markRead') }}
               </div>
             </template>
             <NDivider style="margin: 4px 0" />
@@ -2722,7 +2800,7 @@ const getFileTypeName = (type: string) => {
               @keydown.space.prevent="$event.currentTarget && $event.currentTarget.click()"
             >
               <NIcon aria-hidden="true"><TrashOutline /></NIcon>
-              删除
+              {{ $t('common.delete') }}
             </div>
             <!-- ✅ 20260604-已对齐：还原（回收站视图） -->
             <div
@@ -2735,7 +2813,7 @@ const getFileTypeName = (type: string) => {
               @keydown.space.prevent="$event.currentTarget && $event.currentTarget.click()"
             >
               <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
-              还原
+              {{ $t('filemanager.table.restore') }}
             </div>
             <!-- ✅ 20260604-已对齐：彻底删除（回收站视图） -->
             <div
@@ -2748,7 +2826,7 @@ const getFileTypeName = (type: string) => {
               @keydown.space.prevent="$event.currentTarget && $event.currentTarget.click()"
             >
               <NIcon aria-hidden="true"><TrashBinOutline /></NIcon>
-              彻底删除
+              {{ $t('filemanager.table.permanentDelete') }}
             </div>
           </div>
         </div>
@@ -2775,41 +2853,54 @@ const getFileTypeName = (type: string) => {
 -->
 
         <!-- 新建文件夹对话框 -->
-        <NModal v-model:show="createFolderDialogVisible" preset="dialog" title="新建文件夹">
-          <NInput v-model:value="newFolderName" placeholder="请输入文件夹名称" @keyup.enter="confirmCreateFolder" />
+        <NModal
+          v-model:show="createFolderDialogVisible"
+          preset="dialog"
+          :title="$t('filemanager.commandBar.newFolder')"
+        >
+          <NInput
+            v-model:value="newFolderName"
+            :placeholder="$t('filemanager.folder.namePlaceholder')"
+            @keyup.enter="confirmCreateFolder"
+          />
           <template #action>
-            <NButton @click="createFolderDialogVisible = false">取消</NButton>
-            <NButton type="primary" @click="confirmCreateFolder">确定</NButton>
+            <NButton @click="createFolderDialogVisible = false">{{ $t('common.cancel') }}</NButton>
+            <NButton type="primary" @click="confirmCreateFolder">{{ $t('common.confirm') }}</NButton>
           </template>
         </NModal>
 
         <!-- ✅ 20260604-已对齐：新建Office文档对话框 -->
         <NModal v-model:show="createOfficeDialogVisible" preset="dialog" :title="officeDialogTitle">
           <NForm :model="officeForm" label-placement="left" label-width="80px">
-            <NFormItem label="文件名">
-              <NInput v-model:value="officeForm.fileName" placeholder="请输入文件名（不含扩展名）" />
+            <NFormItem :label="$t('filemanager.office.fileName')">
+              <NInput v-model:value="officeForm.fileName" :placeholder="$t('filemanager.office.fileNamePlaceholder')" />
             </NFormItem>
-            <NFormItem label="文件类型">
+            <NFormItem :label="$t('filemanager.office.fileType')">
               <NTag>{{ officeForm.fileType }}</NTag>
             </NFormItem>
           </NForm>
           <template #action>
-            <NButton @click="createOfficeDialogVisible = false">取消</NButton>
-            <NButton type="primary" @click="confirmCreateOffice">创建</NButton>
+            <NButton @click="createOfficeDialogVisible = false">{{ $t('common.cancel') }}</NButton>
+            <NButton type="primary" @click="confirmCreateOffice">{{ $t('filemanager.office.create') }}</NButton>
           </template>
         </NModal>
 
         <!-- 重命名对话框 -->
-        <NModal v-model:show="renameDialogVisible" preset="dialog" title="重命名">
-          <NInput v-model:value="newFileName" placeholder="请输入新名称" />
+        <NModal v-model:show="renameDialogVisible" preset="dialog" :title="$t('filemanager.contextMenu.rename')">
+          <NInput v-model:value="newFileName" :placeholder="$t('filemanager.rename.placeholder')" />
           <template #action>
-            <NButton @click="renameDialogVisible = false">取消</NButton>
-            <NButton type="primary" @click="confirmRename">确定</NButton>
+            <NButton @click="renameDialogVisible = false">{{ $t('common.cancel') }}</NButton>
+            <NButton type="primary" @click="confirmRename">{{ $t('common.confirm') }}</NButton>
           </template>
         </NModal>
 
         <!-- 移动文件对话框 -->
-        <NModal v-model:show="moveDialogVisible" preset="dialog" title="移动到" style="width: 500px">
+        <NModal
+          v-model:show="moveDialogVisible"
+          preset="dialog"
+          :title="$t('filemanager.contextMenu.moveTo')"
+          style="width: 500px"
+        >
           <NTree
             :data="folderTree"
             :render-label="renderTreeLabel"
@@ -2819,13 +2910,18 @@ const getFileTypeName = (type: string) => {
             @update:selected-keys="handleFolderSelect"
           />
           <template #action>
-            <NButton @click="moveDialogVisible = false">取消</NButton>
-            <NButton type="primary" @click="confirmMove">确定</NButton>
+            <NButton @click="moveDialogVisible = false">{{ $t('common.cancel') }}</NButton>
+            <NButton type="primary" @click="confirmMove">{{ $t('common.confirm') }}</NButton>
           </template>
         </NModal>
 
         <!-- 复制文件对话框 -->
-        <NModal v-model:show="copyDialogVisible" preset="dialog" title="复制到" style="width: 500px">
+        <NModal
+          v-model:show="copyDialogVisible"
+          preset="dialog"
+          :title="$t('filemanager.copy.copyTo')"
+          style="width: 500px"
+        >
           <NTree
             :data="folderTree"
             :render-label="renderTreeLabel"
@@ -2835,64 +2931,74 @@ const getFileTypeName = (type: string) => {
             @update:selected-keys="handleFolderSelect"
           />
           <template #action>
-            <NButton @click="copyDialogVisible = false">取消</NButton>
-            <NButton type="primary" @click="confirmCopy">确定</NButton>
+            <NButton @click="copyDialogVisible = false">{{ $t('common.cancel') }}</NButton>
+            <NButton type="primary" @click="confirmCopy">{{ $t('common.confirm') }}</NButton>
           </template>
         </NModal>
 
         <!-- 分享对话框 -->
-        <NModal v-model:show="shareDialogVisible" preset="dialog" title="分享文件" style="width: 500px">
+        <NModal
+          v-model:show="shareDialogVisible"
+          preset="dialog"
+          :title="$t('filemanager.share.shareFile')"
+          style="width: 500px"
+        >
           <NForm :model="shareForm" label-placement="left" label-width="80px">
-            <NFormItem label="分享类型">
+            <NFormItem :label="$t('filemanager.share.shareType')">
               <NRadioGroup v-model:value="shareForm.shareType">
-                <NRadio value="1">内部分享</NRadio>
-                <NRadio value="2">外部分享</NRadio>
+                <NRadio value="1">{{ $t('filemanager.share.internal') }}</NRadio>
+                <NRadio value="2">{{ $t('filemanager.share.external') }}</NRadio>
               </NRadioGroup>
             </NFormItem>
-            <NFormItem label="有效期">
+            <NFormItem :label="$t('filemanager.share.expiry')">
               <NDatePicker
                 v-model:value="shareForm.expireTime"
                 type="datetime"
-                placeholder="选择过期时间"
+                :placeholder="$t('filemanager.share.expiryPlaceholder')"
                 :is-date-disabled="disabledDate"
                 style="width: 100%"
               />
             </NFormItem>
-            <NFormItem label="访问密码">
+            <NFormItem :label="$t('filemanager.share.password')">
               <NInput
                 v-model:value="shareForm.password"
                 type="password"
-                placeholder="留空则无密码"
+                :placeholder="$t('filemanager.share.passwordPlaceholder')"
                 show-password-on="mousedown"
               />
             </NFormItem>
-            <NFormItem label="下载权限">
+            <NFormItem :label="$t('filemanager.share.downloadPermission')">
               <NSwitch v-model:value="shareForm.btnDown" checked-value="1" unchecked-value="0" />
             </NFormItem>
-            <NFormItem label="编辑权限">
+            <NFormItem :label="$t('filemanager.share.editPermission')">
               <NSwitch v-model:value="shareForm.btnEdit" checked-value="1" unchecked-value="0" />
             </NFormItem>
           </NForm>
           <template #action>
-            <NButton @click="shareDialogVisible = false">取消</NButton>
-            <NButton type="primary" @click="confirmShare">确定分享</NButton>
+            <NButton @click="shareDialogVisible = false">{{ $t('common.cancel') }}</NButton>
+            <NButton type="primary" @click="confirmShare">{{ $t('filemanager.share.confirmShare') }}</NButton>
           </template>
         </NModal>
 
         <!-- ✅ 20260604-100%对齐：分享给用户对话框 -->
-        <NModal v-model:show="shareToUserDialogVisible" preset="dialog" title="分享给用户" style="width: 500px">
+        <NModal
+          v-model:show="shareToUserDialogVisible"
+          preset="dialog"
+          :title="$t('filemanager.share.shareToUser')"
+          style="width: 500px"
+        >
           <NForm :model="shareToUserForm" label-placement="left" label-width="80px">
-            <NFormItem label="选择用户">
+            <NFormItem :label="$t('filemanager.share.selectUserLabel')">
               <NSelect
                 v-model:value="shareToUserForm.users"
                 multiple
                 filterable
-                placeholder="请选择用户"
+                :placeholder="$t('filemanager.share.selectUserPlaceholder')"
                 :options="userOptions"
                 style="width: 100%"
               />
             </NFormItem>
-            <NFormItem label="文件名称">
+            <NFormItem :label="$t('filemanager.share.fileName')">
               <span>
                 {{
                   (shareToUserFile && shareToUserFile.fileName) || (shareToUserFile && shareToUserFile.file_name) || '-'
@@ -2901,16 +3007,16 @@ const getFileTypeName = (type: string) => {
             </NFormItem>
           </NForm>
           <template #action>
-            <NButton @click="shareToUserDialogVisible = false">取消</NButton>
-            <NButton type="primary" @click="confirmShareToUser">确定分享</NButton>
+            <NButton @click="shareToUserDialogVisible = false">{{ $t('common.cancel') }}</NButton>
+            <NButton type="primary" @click="confirmShareToUser">{{ $t('filemanager.share.confirmShare') }}</NButton>
           </template>
         </NModal>
 
         <!-- ✅ 20260604-已对齐：日志查看抽屉 -->
         <NDrawer v-model:show="logDrawerVisible" :width="600" placement="right">
-          <NDrawerContent title="操作日志">
+          <NDrawerContent :title="$t('filemanager.log.title')">
             <template #header>
-              <span>操作日志</span>
+              <span>{{ $t('filemanager.log.title') }}</span>
             </template>
             <div v-if="logLoading" class="log-content">
               <NSpin />
@@ -2923,7 +3029,7 @@ const getFileTypeName = (type: string) => {
                 :pagination="false"
                 :bordered="true"
               />
-              <NEmpty v-if="logList.length === 0" description="暂无日志记录" />
+              <NEmpty v-if="logList.length === 0" :description="$t('filemanager.log.noRecords')" />
             </div>
           </NDrawerContent>
         </NDrawer>
@@ -2938,7 +3044,12 @@ const getFileTypeName = (type: string) => {
         />
 
         <!-- 完整性检查：复用既有组件，避免在文件视图里再堆一套表格 -->
-        <NModal v-model:show="integrityDialogVisible" preset="card" title="文件完整性检查" style="width: 960px">
+        <NModal
+          v-model:show="integrityDialogVisible"
+          preset="card"
+          :title="$t('filemanager.integrity.title')"
+          style="width: 960px"
+        >
           <FileIntegrityCheck />
         </NModal>
 

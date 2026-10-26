@@ -4,6 +4,7 @@
  */
 import { computed, ref } from 'vue';
 import type { FileItem } from '@/types/api/file';
+import { $t } from '@/locales';
 
 export interface ContextMenuAction {
   key: string;
@@ -29,46 +30,46 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'FileContextMenu' });
 
-const contextMenuActions: ContextMenuAction[] = [
-  { key: 'open', label: '打开' },
+const contextMenuActions = computed<ContextMenuAction[]>(() => [
+  { key: 'open', label: $t('fileLibrary.contextMenu.open') },
   { key: 'divided-rename', label: '', divided: true },
-  { key: 'rename', label: '重命名' },
-  { key: 'copy', label: '复制' },
-  { key: 'cut', label: '剪切' },
-  { key: 'paste', label: '粘贴', disabled: true },
+  { key: 'rename', label: $t('fileLibrary.contextMenu.rename') },
+  { key: 'copy', label: $t('fileLibrary.contextMenu.copy') },
+  { key: 'cut', label: $t('fileLibrary.contextMenu.cut') },
+  { key: 'paste', label: $t('fileLibrary.contextMenu.paste'), disabled: true },
   { key: 'divided-file', label: '', divided: true },
-  { key: 'delete', label: '删除' },
+  { key: 'delete', label: $t('common.delete') },
   { key: 'divided-share', label: '', divided: true },
-  { key: 'share', label: '分享' },
-  { key: 'favorite', label: '添加到收藏' },
-  { key: 'commonUse', label: '添加到常用' },
+  { key: 'share', label: $t('fileLibrary.contextMenu.share') },
+  { key: 'favorite', label: $t('fileLibrary.contextMenu.addFavorite') },
+  { key: 'commonUse', label: $t('fileLibrary.contextMenu.addCommonUse') },
   { key: 'divided-download', label: '', divided: true },
-  { key: 'download', label: '下载' },
-  { key: 'property', label: '属性' }
-];
+  { key: 'download', label: $t('common.download') },
+  { key: 'property', label: $t('fileLibrary.contextMenu.property') }
+]);
 
-const recycleMenuActions: ContextMenuAction[] = [
-  { key: 'restore', label: '还原' },
-  { key: 'delete', label: '彻底删除' },
+const recycleMenuActions = computed<ContextMenuAction[]>(() => [
+  { key: 'restore', label: $t('fileLibrary.contextMenu.restore') },
+  { key: 'delete', label: $t('fileLibrary.contextMenu.permanentDelete') },
   { key: 'divided-refresh', label: '', divided: true },
-  { key: 'refresh', label: '刷新' }
-];
+  { key: 'refresh', label: $t('common.refresh') }
+]);
 
-const blankMenuActions: ContextMenuAction[] = [
-  { key: 'newFolder', label: '新建文件夹' },
-  { key: 'newDoc', label: '新建文字处理' },
-  { key: 'newExcel', label: '新建电子表格' },
-  { key: 'newPpt', label: '新建演示文档' },
+const blankMenuActions = computed<ContextMenuAction[]>(() => [
+  { key: 'newFolder', label: $t('fileLibrary.contextMenu.newFolder') },
+  { key: 'newDoc', label: $t('fileLibrary.contextMenu.newWordDoc') },
+  { key: 'newExcel', label: $t('fileLibrary.contextMenu.newExcelSheet') },
+  { key: 'newPpt', label: $t('fileLibrary.contextMenu.newPptPresentation') },
   { key: 'divided-paste', label: '', divided: true },
-  { key: 'paste', label: '粘贴', disabled: true },
+  { key: 'paste', label: $t('fileLibrary.contextMenu.paste'), disabled: true },
   { key: 'divided-refresh', label: '', divided: true },
-  { key: 'refresh', label: '刷新' },
-  { key: 'folderLog', label: '文件夹日志' }
-];
+  { key: 'refresh', label: $t('common.refresh') },
+  { key: 'folderLog', label: $t('fileLibrary.contextMenu.folderLog') }
+]);
 
 const position = ref<ContextMenuPosition>({ x: 0, y: 0 });
 const targetFile = ref<FileItem | null>(null);
-const actions = ref<ContextMenuAction[]>(contextMenuActions);
+const actions = ref<ContextMenuAction[]>([]);
 
 const computedStyle = computed(() => {
   const style: Record<string, string | number> = {
@@ -112,12 +113,12 @@ function showFileMenu(e: MouseEvent, file: FileItem, hasPaste = false) {
 
   position.value = { x: e.clientX, y: e.clientY };
   targetFile.value = file;
-  actions.value = contextMenuActions.map(a => {
+  actions.value = contextMenuActions.value.map(a => {
     if (a.key === 'paste') {
       return { ...a, disabled: !hasPaste };
     }
     if (a.key === 'favorite') {
-      return { ...a, label: '添加到收藏' };
+      return { ...a, label: $t('fileLibrary.contextMenu.addFavorite') };
     }
     return a;
   });
@@ -130,12 +131,8 @@ function showBlankMenu(e: MouseEvent, hasPaste = false, hasCopy = false, hasMove
   position.value = { x: e.clientX, y: e.clientY };
   targetFile.value = null;
 
-  const pasteAction = blankMenuActions.find(a => a.key === 'paste');
-  if (pasteAction) {
-    pasteAction.disabled = !hasPaste && !hasCopy && !hasMove;
-  }
-
-  actions.value = blankMenuActions;
+  const pasteDisabled = !hasPaste && !hasCopy && !hasMove;
+  actions.value = blankMenuActions.value.map(a => (a.key === 'paste' ? { ...a, disabled: pasteDisabled } : a));
 }
 
 function showRecycleMenu(e: MouseEvent, file?: FileItem, hasSelection = false) {
@@ -144,7 +141,7 @@ function showRecycleMenu(e: MouseEvent, file?: FileItem, hasSelection = false) {
 
   position.value = { x: e.clientX, y: e.clientY };
   targetFile.value = file || null;
-  actions.value = recycleMenuActions.map(a => {
+  actions.value = recycleMenuActions.value.map(a => {
     if (a.key === 'restore') {
       return { ...a, disabled: !hasSelection };
     }

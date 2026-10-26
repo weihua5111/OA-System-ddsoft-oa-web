@@ -22,6 +22,7 @@ import {
   TrashOutline
 } from '@vicons/ionicons5';
 import { formatSize as formatBytes } from '@/utils/format-size';
+import { $t } from '@/locales';
 
 interface NavItem {
   key: string;
@@ -55,34 +56,34 @@ defineOptions({
   name: 'FileSideNav'
 });
 
-const groups: NavGroup[] = [
+const groups = computed<NavGroup[]>(() => [
   {
-    title: '文件',
-    items: [{ key: 'all', label: '全部文件', icon: FolderOpenOutline }]
+    title: $t('filemanager.sideNav.group.files'),
+    items: [{ key: 'all', label: $t('filemanager.sideNav.allFiles'), icon: FolderOpenOutline }]
   },
   {
-    title: '共享',
+    title: $t('filemanager.sideNav.group.share'),
     items: [
-      { key: 'share-my', label: '我分享的', icon: ShareSocialOutline },
-      { key: 'share-to-me', label: '分享给我', icon: SendOutline }
+      { key: 'share-my', label: $t('filemanager.sideNav.myShares'), icon: ShareSocialOutline },
+      { key: 'share-to-me', label: $t('filemanager.sideNav.sharedWithMe'), icon: SendOutline }
     ]
   },
   {
-    title: '快速访问',
+    title: $t('filemanager.sideNav.group.quickAccess'),
     items: [
-      { key: 'recent', label: '最近使用', icon: TimeOutline },
-      { key: 'favorite', label: '我的收藏', icon: StarOutline },
-      { key: 'common', label: '常用文件', icon: BookmarkOutline }
+      { key: 'recent', label: $t('filemanager.sideNav.recent'), icon: TimeOutline },
+      { key: 'favorite', label: $t('filemanager.sideNav.myFavorites'), icon: StarOutline },
+      { key: 'common', label: $t('filemanager.sideNav.commonFiles'), icon: BookmarkOutline }
     ]
   },
   {
-    title: '工具',
+    title: $t('filemanager.sideNav.group.tools'),
     items: [
-      { key: 'recycle', label: '回收站', icon: TrashOutline },
-      { key: 'integrity', label: '完整性检查', icon: ShieldCheckmarkOutline }
+      { key: 'recycle', label: $t('filemanager.sideNav.recycleBin'), icon: TrashOutline },
+      { key: 'integrity', label: $t('filemanager.sideNav.integrityCheck'), icon: ShieldCheckmarkOutline }
     ]
   }
-];
+]);
 
 function formatSize(bytes: number) {
   // 侧边栏汇总行沿用 1 位小数：空间有限，'1.5 GB' 比 '1.50 GB' 更紧凑
@@ -90,7 +91,9 @@ function formatSize(bytes: number) {
 }
 
 // 后端暂无容量接口，底部先展示当前视图的统计，避免给出无法核实的配额数字
-const summary = computed(() => `${props.itemCount} 项 · ${formatSize(props.totalSize)}`);
+const summary = computed(() =>
+  $t('filemanager.sideNav.summary', { n: props.itemCount, size: formatSize(props.totalSize) })
+);
 </script>
 
 <template>

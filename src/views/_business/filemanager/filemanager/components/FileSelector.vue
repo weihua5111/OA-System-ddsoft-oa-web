@@ -5,6 +5,7 @@ import type { DataTableColumns } from 'naive-ui';
 import { Search } from '@element-plus/icons-vue';
 import * as fileApi from '@/service/api/filemanager';
 import { formatSize } from '@/utils/format-size';
+import { $t } from '@/locales';
 import FileIcons from './FileIcons.vue';
 
 const props = defineProps<{
@@ -36,29 +37,29 @@ const currentPage = ref(1);
 const pageSize = ref(20);
 const totalCount = ref(0);
 const currentFolderId = ref<number | null>(null);
-const breadcrumbList = ref<{ id: number | null; name: string }[]>([{ id: null, name: '全部文件' }]);
+const breadcrumbList = ref<{ id: number | null; name: string }[]>([{ id: null, name: '' }]);
 
-const filterTypeOptions = [
-  { label: '全部', value: '' },
-  { label: '图片', value: 'image' },
-  { label: '文档', value: 'doc' },
-  { label: '视频', value: 'video' },
-  { label: '压缩包', value: 'zip' }
-];
+const filterTypeOptions = computed(() => [
+  { label: $t('common.all'), value: '' },
+  { label: $t('filemanager.selector.filterImage'), value: 'image' },
+  { label: $t('filemanager.selector.filterDoc'), value: 'doc' },
+  { label: $t('filemanager.selector.filterVideo'), value: 'video' },
+  { label: $t('filemanager.selector.filterZip'), value: 'zip' }
+]);
 
-const viewModeOptions = [
-  { label: '列表', value: 'list' },
-  { label: '网格', value: 'grid' }
-];
+const viewModeOptions = computed(() => [
+  { label: $t('filemanager.commandBar.viewList'), value: 'list' },
+  { label: $t('filemanager.commandBar.viewGrid'), value: 'grid' }
+]);
 
-const tableColumns: DataTableColumns<any> = [
+const tableColumns = computed<DataTableColumns<any>>(() => [
   {
     type: 'selection',
     width: 50,
     disabled: row => row.fileType === 'folder' && !props.allowFolder
   },
   {
-    title: '文件名',
+    title: $t('filemanager.column.fileName'),
     key: 'fileName',
     width: 200,
     render: row => {
@@ -74,17 +75,17 @@ const tableColumns: DataTableColumns<any> = [
     }
   },
   {
-    title: '大小',
+    title: $t('filemanager.column.fileSize'),
     key: 'fileSize',
     width: 100,
     render: row => (row.fileType !== 'folder' ? formatSize(row.fileSize) : '-')
   },
   {
-    title: '修改时间',
+    title: $t('filemanager.column.updateTime'),
     key: 'createTime',
     width: 180
   }
-];
+]);
 
 const handleDataUpdate = () => {
   // Handle data update if needed
@@ -131,7 +132,7 @@ const loadFileList = async () => {
       totalCount.value = res.data.total || rows.length;
     }
   } catch (error: any) {
-    message.error(`加载文件列表失败: ${error.message}`);
+    message.error($t('filemanager.selector.loadFailed', { reason: error.message }));
   }
 };
 
@@ -197,7 +198,7 @@ const clearSelection = () => {
 
 const handleConfirm = () => {
   if (selectedFiles.value.length === 0) {
-    message.warning('请选择文件');
+    message.warning($t('filemanager.selector.selectFileFirst'));
     return;
   }
 
@@ -299,7 +300,7 @@ watch(dialogVisible, val => {
     filterType.value = null;
     currentPage.value = 1;
     currentFolderId.value = null;
-    breadcrumbList.value = [{ id: null, name: '全部文件' }];
+    breadcrumbList.value = [{ id: null, name: $t('filemanager.sideNav.allFiles') }];
     loadFileList();
   }
 });
@@ -309,7 +310,7 @@ watch(dialogVisible, val => {
   <NModal
     v-model:show="dialogVisible"
     preset="dialog"
-    title="选择文件"
+    :title="$t('filemanager.selector.dialogTitle')"
     style="width: 900px"
     :mask-closable="false"
     @after-enter="onDialogOpened"
@@ -318,7 +319,7 @@ watch(dialogVisible, val => {
     <div class="selector-toolbar">
       <NInput
         v-model:value="searchKeyword"
-        placeholder="搜索文件名"
+        :placeholder="$t('filemanager.selector.searchPlaceholder')"
         clearable
         style="width: 200px"
         @input="handleSearch"
@@ -330,7 +331,7 @@ watch(dialogVisible, val => {
 
       <NSelect
         v-model:value="filterType"
-        placeholder="文件类型"
+        :placeholder="$t('filemanager.selector.fileTypePlaceholder')"
         clearable
         style="width: 120px"
         :options="filterTypeOptions"
@@ -346,7 +347,7 @@ watch(dialogVisible, val => {
         <template v-for="(folder, index) in breadcrumbList" :key="folder.id">
           <NBreadcrumbItem v-if="folder" @click="navigateTo(index)">
             <span :class="{ current: index === breadcrumbList.length - 1 }">
-              {{ folder.name }}
+              {{ index === 0 ? $t('filemanager.sideNav.allFiles') : folder.name }}
             </span>
           </NBreadcrumbItem>
         </template>
@@ -403,8 +404,8 @@ watch(dialogVisible, val => {
     <!-- 已选文件 -->
     <div v-if="selectedFiles.length > 0" class="selected-files">
       <div class="selected-header">
-        <span>已选择 {{ selectedFiles.length }} 个文件</span>
-        <NButton text type="primary" @click="clearSelection">清空</NButton>
+        <span>{{ $t('filemanager.selector.selectedFiles', { n: selectedFiles.length }) }}</span>
+        <NButton text type="primary" @click="clearSelection">{{ $t('common.clear') }}</NButton>
       </div>
       <div class="selected-list">
         <NTag v-for="file in selectedFiles" :key="file.id" closable @close="removeSelected(file)">
@@ -436,9 +437,9 @@ watch(dialogVisible, val => {
 
     <!-- 底部按钮 -->
     <template #action>
-      <NButton @click="handleCancel">取消</NButton>
+      <NButton @click="handleCancel">{{ $t('common.cancel') }}</NButton>
       <NButton type="primary" :disabled="selectedFiles.length === 0" @click="handleConfirm">
-        确定选择 ({{ selectedFiles.length }})
+        {{ $t('filemanager.selector.confirmSelection', { n: selectedFiles.length }) }}
       </NButton>
     </template>
   </NModal>

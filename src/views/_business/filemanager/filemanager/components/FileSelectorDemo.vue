@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { NButton, NSpace } from 'naive-ui';
+import { $t } from '@/locales';
 import FileSelector from './FileSelector.vue';
 
 const showSelector = ref(false);
@@ -23,14 +24,14 @@ const handleFolderSelect = (folders: any[]) => {
 
 <template>
   <div class="file-selector-demo">
-    <h3>文件选择器使用示例</h3>
+    <h3>{{ $t('filemanager.selector.demoTitle') }}</h3>
 
     <NSpace>
-      <NButton type="primary" @click="showSelector = true">选择单个文件</NButton>
+      <NButton type="primary" @click="showSelector = true">{{ $t('filemanager.selector.demoSingle') }}</NButton>
 
-      <NButton type="success" @click="showMultiSelector = true">选择多个文件</NButton>
+      <NButton type="success" @click="showMultiSelector = true">{{ $t('filemanager.selector.demoMultiple') }}</NButton>
 
-      <NButton type="info" @click="showFolderSelector = true">选择文件夹</NButton>
+      <NButton type="info" @click="showFolderSelector = true">{{ $t('filemanager.selector.demoFolder') }}</NButton>
     </NSpace>
 
     <!-- 单选模式 -->
@@ -49,7 +50,7 @@ const handleFolderSelect = (folders: any[]) => {
 
     <!-- 选中结果展示 -->
     <div v-if="selectedFiles.length > 0" class="result">
-      <h4>已选文件：</h4>
+      <h4>{{ $t('filemanager.selector.demoSelected') }}</h4>
       <ul>
         <li v-for="file in selectedFiles" :key="file.id">{{ file.fileName }} ({{ file.fileType }})</li>
       </ul>

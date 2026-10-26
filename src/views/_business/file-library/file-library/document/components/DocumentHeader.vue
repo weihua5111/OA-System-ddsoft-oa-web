@@ -7,6 +7,7 @@ import { computed, h, onMounted, ref } from 'vue';
 import { NBadge, NButton, NDropdown, NIcon, NInput, NSelect, NSpace, NTooltip, useMessage } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
 import { Icon } from '@iconify/vue';
+import { $t } from '@/locales';
 
 const props = withDefaults(defineProps<Props>(), {
   viewType: 'box',
@@ -66,19 +67,19 @@ const message = useMessage();
 const searchKeyword = ref('');
 
 // 排序选项
-const sortOptions = [
-  { label: '按名称排序', value: 'name' },
-  { label: '按大小排序', value: 'size' },
-  { label: '按时间排序', value: 'date' }
-];
+const sortOptions = computed(() => [
+  { label: $t('fileLibrary.header.sortByName'), value: 'name' },
+  { label: $t('fileLibrary.header.sortBySize'), value: 'size' },
+  { label: $t('fileLibrary.header.sortByDate'), value: 'date' }
+]);
 
 // 更多操作菜单
-const moreOptions: DropdownOption[] = [
-  { label: '全选', key: 'selectAll' },
+const moreOptions = computed<DropdownOption[]>(() => [
+  { label: $t('fileLibrary.header.selectAll'), key: 'selectAll' },
   { type: 'divider', key: 'd1' },
-  { label: '下载选中', key: 'downloadSelected', disabled: true },
-  { label: '删除选中', key: 'deleteSelected', disabled: true }
-];
+  { label: $t('fileLibrary.header.downloadSelected'), key: 'downloadSelected', disabled: true },
+  { label: $t('fileLibrary.header.deleteSelected'), key: 'deleteSelected', disabled: true }
+]);
 
 // 切换视图
 function handleViewChange(view: ViewType) {
@@ -137,10 +138,10 @@ function handleSearchKeydown(e: KeyboardEvent) {
 function handleMoreSelect(key: string) {
   switch (key) {
     case 'selectAll':
-      message.info('全选功能开发中');
+      message.info($t('fileLibrary.header.selectAllInDevelopment'));
       break;
     default:
-      message.info(`点击了 ${key}`);
+      message.info($t('fileLibrary.header.clicked', { key }));
   }
 }
 
@@ -160,7 +161,7 @@ function renderSortIcon() {
           <template #icon>
             <Icon icon="ion:-cloud-upload" aria-hidden="true" />
           </template>
-          上传
+          {{ $t('common.upload') }}
         </NButton>
 
         <!-- 新建文件夹 -->
@@ -168,7 +169,7 @@ function renderSortIcon() {
           <template #icon>
             <Icon icon="ion:-folder-add" aria-hidden="true" />
           </template>
-          新建文件夹
+          {{ $t('fileLibrary.contextMenu.newFolder') }}
         </NButton>
 
         <!-- 分隔线 -->
@@ -183,7 +184,7 @@ function renderSortIcon() {
               </template>
             </NButton>
           </template>
-          回收站
+          {{ $t('fileLibrary.nav.recycleBin') }}
         </NTooltip>
 
         <!-- 分享入口 -->
@@ -197,7 +198,7 @@ function renderSortIcon() {
               </NButton>
             </NBadge>
           </template>
-          {{ props.hasUnreadShare ? '有新的分享' : '我的分享' }}
+          {{ props.hasUnreadShare ? $t('fileLibrary.header.newShare') : $t('fileLibrary.nav.myShares') }}
         </NTooltip>
       </NSpace>
     </div>
@@ -208,7 +209,7 @@ function renderSortIcon() {
         <!-- 搜索 -->
         <NInput
           v-model:value="searchKeyword"
-          placeholder="搜索文件..."
+           :placeholder="$t('fileLibrary.header.searchPlaceholder')""
           clearable
           style="width: 180px"
           @keydown="handleSearchKeydown"
@@ -217,7 +218,7 @@ function renderSortIcon() {
             <Icon icon="ion:-search" aria-hidden="true" />
           </template>
         </NInput>
-        <NButton size="small" @click="handleSearch">搜索</NButton>
+        <NButton size="small" @click="handleSearch">{{ $t('common.search') }}</NButton>
 
         <!-- 分隔线 -->
         <NDivider vertical />
@@ -240,7 +241,7 @@ function renderSortIcon() {
               </template>
             </NButton>
           </template>
-          {{ props.sortOrder === 'ascend' ? '升序' : '降序' }}
+          {{ props.sortOrder === 'ascend' ? $t('fileLibrary.header.ascend') : $t('fileLibrary.header.descend') }}
         </NTooltip>
 
         <!-- 分隔线 -->
@@ -277,7 +278,7 @@ function renderSortIcon() {
               </template>
             </NButton>
           </template>
-          刷新
+          {{ $t('common.refresh') }}
         </NTooltip>
 
         <!-- 更多操作 -->

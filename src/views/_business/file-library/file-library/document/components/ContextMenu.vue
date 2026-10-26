@@ -8,6 +8,7 @@ import { useRouter } from 'vue-router';
 import { NButton, NDivider, NDropdown, NIcon, NSpace, useDialog, useMessage } from 'naive-ui';
 import type { DropdownDividerOption, DropdownGroupOption, DropdownOption } from 'naive-ui';
 import { openFilePreview } from '@/components/file-viewer';
+import { $t } from '@/locales';
 
 const props = withDefaults(defineProps<Props>(), {
   showDelete: true,
@@ -67,7 +68,7 @@ const menuOptions = computed<Array<DropdownOption | DropdownGroupOption | Dropdo
   const options: Array<DropdownOption | DropdownGroupOption | DropdownDividerOption> = [
     // 打开/进入
     {
-      label: isFolder ? '进入文件夹' : '打开文件',
+      label: isFolder ? $t('fileLibrary.contextMenu.enterFolder') : $t('fileLibrary.contextMenu.openFile'),
       key: 'open',
       icon: () => renderIcon(Eye)
     }
@@ -76,7 +77,7 @@ const menuOptions = computed<Array<DropdownOption | DropdownGroupOption | Dropdo
   // 下载
   if (props.showDownload && !isFolder) {
     options.push({
-      label: '下载',
+      label: $t('common.download'),
       key: 'download',
       icon: () => renderIcon(Download)
     });
@@ -84,7 +85,7 @@ const menuOptions = computed<Array<DropdownOption | DropdownGroupOption | Dropdo
 
   // 重命名
   options.push({
-    label: '重命名',
+    label: $t('fileLibrary.contextMenu.rename'),
     key: 'rename',
     icon: () => renderIcon(Create)
   });
@@ -92,7 +93,7 @@ const menuOptions = computed<Array<DropdownOption | DropdownGroupOption | Dropdo
   // 收藏
   if (props.showFavorite) {
     options.push({
-      label: isFavorite ? '取消收藏' : '收藏',
+      label: isFavorite ? $t('fileLibrary.contextMenu.unfavorite') : $t('fileLibrary.contextMenu.favorite'),
       key: 'favorite',
       icon: () => renderIcon(isFavorite ? Star : StarOutline)
     });
@@ -105,7 +106,7 @@ const menuOptions = computed<Array<DropdownOption | DropdownGroupOption | Dropdo
   // 复制文件夹Url - 仅文件夹显示
   if (isFolder) {
     options.push({
-      label: '复制文件夹Url',
+      label: $t('fileLibrary.contextMenu.copyFolderUrl'),
       key: 'copyFolderUrl',
       icon: () => renderIcon(Link)
     });
@@ -114,7 +115,7 @@ const menuOptions = computed<Array<DropdownOption | DropdownGroupOption | Dropdo
   // 查看真实路径 - 仅文件夹显示
   if (isFolder) {
     options.push({
-      label: '查看真实路径',
+      label: $t('fileLibrary.contextMenu.viewRealPath'),
       key: 'trueView',
       icon: () => renderIcon(InfoCircle)
     });
@@ -122,13 +123,13 @@ const menuOptions = computed<Array<DropdownOption | DropdownGroupOption | Dropdo
 
   // 复制/剪切
   options.push({
-    label: '复制',
+    label: $t('fileLibrary.contextMenu.copy'),
     key: 'copy',
     icon: () => renderIcon(Copy)
   });
 
   options.push({
-    label: '剪切',
+    label: $t('fileLibrary.contextMenu.cut'),
     key: 'cut',
     icon: () => renderIcon(Scissors)
   });
@@ -137,7 +138,7 @@ const menuOptions = computed<Array<DropdownOption | DropdownGroupOption | Dropdo
   if (props.showShare) {
     options.push({ type: 'divider', key: 'd2' });
     options.push({
-      label: '分享给其他人',
+      label: $t('fileLibrary.contextMenu.shareToOthers'),
       key: 'share',
       icon: () => renderIcon(ShareAlt)
     });
@@ -147,7 +148,7 @@ const menuOptions = computed<Array<DropdownOption | DropdownGroupOption | Dropdo
   // 重新上传 - 仅文件显示，不显示在文件夹上
   if (!isFolder) {
     options.push({
-      label: '重新上传',
+      label: $t('fileLibrary.contextMenu.reupload'),
       key: 'reupload',
       icon: () => renderIcon(CloudUpload)
     });
@@ -157,7 +158,7 @@ const menuOptions = computed<Array<DropdownOption | DropdownGroupOption | Dropdo
   if (props.showDelete) {
     options.push({ type: 'divider', key: 'd3' });
     options.push({
-      label: '删除',
+      label: $t('common.delete'),
       key: 'delete',
       icon: () => renderIcon(Trash),
       props: { style: { color: '#d03050' } }
@@ -167,7 +168,7 @@ const menuOptions = computed<Array<DropdownOption | DropdownGroupOption | Dropdo
   // 文件信息
   options.push({ type: 'divider', key: 'd4' });
   options.push({
-    label: '属性',
+    label: $t('fileLibrary.contextMenu.property'),
     key: 'info',
     icon: () => renderIcon(InfoCircle)
   });
@@ -232,7 +233,7 @@ function handleOpen() {
     // 打开预览
     openFilePreview({
       fileId: props.file.id,
-      fileName: props.file.fileShowName || props.file.fileName || '文件',
+      fileName: props.file.fileShowName || props.file.fileName || $t('fileLibrary.fileType.file'),
       fileHref: props.file.fileHref || props.file.fileUrl || '',
       fileSize: (props.file as any).fileSize ?? (props.file as any).size ?? null
     });

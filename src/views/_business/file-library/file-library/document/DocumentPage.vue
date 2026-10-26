@@ -23,11 +23,12 @@ import {
 } from '@/service/api/file';
 import { useFileStore } from '@/store/modules/file';
 import { type DeleteProgress, smartDelete } from '@/utils/batchDelete';
+import { getSessionToken } from '@/utils/auth/tokenStore';
 import folderIcon from '@/assets/images/png/filesystem/wenjianjia.svg';
 import type { FileItem, PathCrumbItem, SortType } from '@/types/api/file';
 
 // 【对齐旧tr 旧tr/src/components/File/DocumentPage/DeleteProgressModal.vue:批量删除进度】
-import { openFilePreview } from '@/components/file-viewer';
+import { isOnlyOfficeEditable, openFilePreview, syncOnlyOfficeStatusFromBackend } from '@/components/file-viewer';
 import { fetchCreateLinkFile, fetchUserFileFilteringRule, getOnlinePreviewUrl } from '../preview/file-preview-api';
 
 // 组件导入
@@ -44,7 +45,6 @@ import ShareCpn from './components/ShareCpn.vue';
 import SortTypeCpn from './components/SortTypeCpn.vue';
 import ShowTypeCpn from './components/ShowTypeCpn.vue';
 import DeleteProgressModal from './components/DeleteProgressModal.vue';
-import { getSessionToken } from '@/utils/auth/tokenStore';
 
 // Props 定义
 const props = defineProps<{
@@ -915,11 +915,26 @@ function trueView() {
 }
 
 // 编辑
-function onEdit() {
+async function onEdit() {
   const currentTarget = target.value as FileItem;
   const ext = currentTarget.fileShowName.toLowerCase();
 
   if (ext.endsWith('.doc') || ext.endsWith('.docx') || ext.endsWith('.xls') || ext.endsWith('.xlsx')) {
+    // 20261025-chenweihua：OnlyOffice 启用时，编辑也统一走 OnlyOffice。
+    // 【为什么不能直接换掉】原来的 tempOfficeEdit 是独立的老编辑器页；
+    //   OnlyOffice 没启用时它仍然是可用的编辑入口，直接换掉等于把编辑功能删了。
+    //   所以这里先问一次后台「OnlyOffice 现在能不能用」，能用才切过去。
+    // 【为什么还要判可编辑类型】pdf 之类只能看不能改的格式不能进编辑通道。
+    const onlyOfficeReady = await syncOnlyOfficeStatusFromBackend();
+    if (onlyOfficeReady && isOnlyOfficeEditable(currentTarget.fileShowName)) {
+      openFilePreview({
+        fileId: currentTarget.id,
+        fileName: currentTarget.fileShowName,
+        mode: 'edit',
+        title: '编辑文档'
+      });
+      return;
+    }
     window.open(`/api/fe/tempOfficeEdit/open?fileUrl=${currentTarget.fileHref}&mode=edit`, '_blank');
   } else if (/\.(jpg|jpeg|png|gif|bmp|webp)$/.test(ext)) {
     window.open(`/api${currentTarget.fileHref}`, '_blank');
@@ -1307,8 +1322,8 @@ onBeforeUnmount(() => {
                   <span
                     class="compass-name"
                     role="button"
-                    @click="handleRootClick"
                     tabindex="0"
+                    @click="handleRootClick"
                     @keydown.enter.prevent="$event.currentTarget?.click()"
                     @keydown.space.prevent="$event.currentTarget?.click()"
                   >
@@ -1322,7 +1337,11 @@ onBeforeUnmount(() => {
                       :style="{ color: currentShowPath.length === index + 1 ? '#333' : '' }"
                       :title="item.name"
                       role="button"
-                     tabindex="0" @click="handleCrumbClick(index)" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                      tabindex="0"
+                      @click="handleCrumbClick(index)"
+                      @keydown.enter.prevent="$event.currentTarget?.click()"
+                      @keydown.space.prevent="$event.currentTarget?.click()"
+                    >
                       {{ item.name }}
                     </span>
                   </template>
@@ -1333,8 +1352,8 @@ onBeforeUnmount(() => {
                   <span
                     class="compass-name"
                     role="button"
-                    @click="handleRootClick"
                     tabindex="0"
+                    @click="handleRootClick"
                     @keydown.enter.prevent="$event.currentTarget?.click()"
                     @keydown.space.prevent="$event.currentTarget?.click()"
                   >
@@ -1344,8 +1363,8 @@ onBeforeUnmount(() => {
                   <span
                     class="compass-name ellipsis"
                     role="button"
-                    @click="handleEllipsisClick"
                     tabindex="0"
+                    @click="handleEllipsisClick"
                     @keydown.enter.prevent="$event.currentTarget?.click()"
                     @keydown.space.prevent="$event.currentTarget?.click()"
                   >
@@ -1358,7 +1377,11 @@ onBeforeUnmount(() => {
                       :class="{ 'current-path': index === 2 }"
                       :title="item.name"
                       role="button"
-                     tabindex="0" @click="handleCrumbClick(currentShowPath.length - 3 + index)" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                      tabindex="0"
+                      @click="handleCrumbClick(currentShowPath.length - 3 + index)"
+                      @keydown.enter.prevent="$event.currentTarget?.click()"
+                      @keydown.space.prevent="$event.currentTarget?.click()"
+                    >
                       {{ item.name }}
                     </span>
                   </template>
@@ -1370,8 +1393,8 @@ onBeforeUnmount(() => {
                 <span
                   class="compass-name root"
                   role="button"
-                  @click="handleCompassClick(2)"
                   tabindex="0"
+                  @click="handleCompassClick(2)"
                   @keydown.enter.prevent="$event.currentTarget?.click()"
                   @keydown.space.prevent="$event.currentTarget?.click()"
                 >
@@ -1382,8 +1405,8 @@ onBeforeUnmount(() => {
                 <span
                   class="compass-name root"
                   role="button"
-                  @click="handleCompassClick(3)"
                   tabindex="0"
+                  @click="handleCompassClick(3)"
                   @keydown.enter.prevent="$event.currentTarget?.click()"
                   @keydown.space.prevent="$event.currentTarget?.click()"
                 >
@@ -1394,8 +1417,8 @@ onBeforeUnmount(() => {
                 <span
                   class="compass-name root"
                   role="button"
-                  @click="handleCompassClick(4)"
                   tabindex="0"
+                  @click="handleCompassClick(4)"
                   @keydown.enter.prevent="$event.currentTarget?.click()"
                   @keydown.space.prevent="$event.currentTarget?.click()"
                 >
@@ -1406,8 +1429,8 @@ onBeforeUnmount(() => {
                 <span
                   class="compass-name root"
                   role="button"
-                  @click="handleCompassClick(5)"
                   tabindex="0"
+                  @click="handleCompassClick(5)"
                   @keydown.enter.prevent="$event.currentTarget?.click()"
                   @keydown.space.prevent="$event.currentTarget?.click()"
                 >
@@ -1418,8 +1441,8 @@ onBeforeUnmount(() => {
                 <span
                   class="compass-name root"
                   role="button"
-                  @click="handleCompassClick(6)"
                   tabindex="0"
+                  @click="handleCompassClick(6)"
                   @keydown.enter.prevent="$event.currentTarget?.click()"
                   @keydown.space.prevent="$event.currentTarget?.click()"
                 >
@@ -1548,10 +1571,10 @@ onBeforeUnmount(() => {
                   :key="String(file.id)"
                   :file="file"
                   :online-form="onlineForm"
+                  class="sorted-file"
                   @open-xls="handleOpenXls"
                   @get-into-folder="handleFolderDoubleClick"
                   @input-new-name-enter="inputNewNameEnter"
-                  class="sorted-file"
                   @show-log="handleShowLog"
                   @updade-ueditor="handleUpdateUeditor"
                 />
@@ -1627,14 +1650,16 @@ onBeforeUnmount(() => {
           <!-- 确认删除弹窗 -->
           <NModal v-model:show="deleteConfirmFlag" preset="card" title="删除文件" :style="{ width: '400px' }">
             <NSpace vertical>
-              <n-text>确定要完全删除这 {{ delIdList.length }} 项文件？</n-text>
-              <n-text depth="3">如果目标为文件夹，此操作将删除该目录下所有文件（包含之前已经删除并放入回收站的文件），</n-text>
-              <n-text depth="3">点击确认后，将真实删除这些文件，日后无法恢复</n-text>
+              <NText>确定要完全删除这 {{ delIdList.length }} 项文件？</NText>
+              <NText depth="3">
+                如果目标为文件夹，此操作将删除该目录下所有文件（包含之前已经删除并放入回收站的文件），
+              </NText>
+              <NText depth="3">点击确认后，将真实删除这些文件，日后无法恢复</NText>
             </NSpace>
             <template #footer>
               <NSpace justify="end">
-                <n-button @click="deleteCancel">取消</n-button>
-                <n-button type="error" @click="confirmDelete">确认删除</n-button>
+                <NButton @click="deleteCancel">取消</NButton>
+                <NButton type="error" @click="confirmDelete">确认删除</NButton>
               </NSpace>
             </template>
           </NModal>

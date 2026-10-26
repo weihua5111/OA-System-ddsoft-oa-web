@@ -38,7 +38,10 @@ import {
   type FileIntegrityResult,
   type FileIntegrityFile
 } from '@/service/api/file-library';
+// 20261025-chenweihua：Excel 预览改走全站统一入口（原 window.open('/file/pdfDetail?...') 是死链）。
 import { fetchAddLogByFileId } from '@/service/api/file';
+import { openFilePreview } from '@/components/file-viewer';
+import { $t } from '@/locales';
 import FileSelector from '@/views/_business/file-library/file-library/selector/FileSelector.vue';
 
 defineOptions({
@@ -81,22 +84,22 @@ const selectedExistingKeys = ref<(string | number)[]>([]);
 
 // 表格列定义
 // ✅ 20260604-100%对齐：缺失文件表格列（与旧系统一致）
-const missingColumns = [
-  { title: '文件名', key: 'fileName', ellipsis: true, width: 350 },
-  { title: '所在路径', key: 'parentPath', ellipsis: true },
-  { title: '创建时间', key: 'createDate', width: 170 },
-  { title: '可重建', key: 'canRegenerate', width: 80 },
-  { title: '操作', key: 'action', width: 150 }
-];
+const missingColumns = computed(() => [
+  { title: $t('filemanager.column.fileName'), key: 'fileName', ellipsis: true, width: 350 },
+  { title: $t('filemanager.integrity.parentPath'), key: 'parentPath', ellipsis: true },
+  { title: $t('filemanager.integrity.createTime'), key: 'createDate', width: 170 },
+  { title: $t('filemanager.integrity.canRegenerate'), key: 'canRegenerate', width: 80 },
+  { title: $t('common.operate'), key: 'action', width: 150 }
+]);
 
 // ✅ 20260604-100%对齐：存在文件表格列
-const existingColumns = [
-  { title: '文件名', key: 'fileName', ellipsis: true, width: 300 },
-  { title: '所在路径', key: 'parentPath', ellipsis: true },
-  { title: '文件大小', key: 'fileSize', width: 100 },
-  { title: '最后修改', key: 'lastModified', width: 170 },
-  { title: '操作', key: 'existingAction', width: 150 }
-];
+const existingColumns = computed(() => [
+  { title: $t('filemanager.column.fileName'), key: 'fileName', ellipsis: true, width: 300 },
+  { title: $t('filemanager.integrity.parentPath'), key: 'parentPath', ellipsis: true },
+  { title: $t('filemanager.integrity.fileSize'), key: 'fileSize', width: 100 },
+  { title: $t('filemanager.integrity.lastModified'), key: 'lastModified', width: 170 },
+  { title: $t('common.operate'), key: 'existingAction', width: 150 }
+]);
 
 // 打开文件夹选择器
 function openFolderSelector() {
@@ -133,14 +136,14 @@ async function checkIntegrity() {
     });
     if (res?.data) {
       checkResults.value = res.data;
-      message.success('检查完成');
+      message.success($t('filemanager.integrity.checkCompleted'));
     } else {
       checkResults.value = null;
-      message.warning('未获取到检查结果');
+      message.warning($t('filemanager.integrity.noResult'));
     }
   } catch (error: any) {
     console.error('检查失败:', error);
-    message.error(error?.message || '检查失败');
+    message.error(error?.message || $t('filemanager.integrity.checkFailed'));
   } finally {
     loading.value = false;
   }
@@ -192,18 +195,18 @@ function formatFileSize(size?: number): string {
 // 删除单个文件
 async function deleteFile(fileId: string | number) {
   dialog.warning({
-    title: '确认删除',
-    content: '确定要删除该文件记录吗？',
-    positiveText: '确定',
-    negativeText: '取消',
+    title: $t('filemanager.integrity.confirmDeleteTitle'),
+    content: $t('filemanager.integrity.confirmDeleteContent'),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       try {
         await fetchBatchDeleteMissingFiles([fileId]);
-        message.success('删除成功');
+        message.success($t('common.deleteSuccess'));
         // 刷新检查结果
         await checkIntegrity();
       } catch (error: any) {
-        message.error(error?.message || '删除失败');
+        message.error(error?.message || $t('common.deleteFailed'));
       }
     }
   });
@@ -212,17 +215,17 @@ async function deleteFile(fileId: string | number) {
 // 重新生成单个文件
 async function regenerateFile(fileId: string | number) {
   dialog.info({
-    title: '确认重新生成',
-    content: '确定要重新生成该文件吗？',
-    positiveText: '确定',
-    negativeText: '取消',
+    title: $t('filemanager.integrity.confirmRegenerateTitle'),
+    content: $t('filemanager.integrity.confirmRegenerateContent'),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       try {
         await fetchRegenerateFile(fileId);
-        message.success('重新生成成功');
+        message.success($t('filemanager.integrity.regenerateSuccess'));
         await checkIntegrity();
       } catch (error: any) {
-        message.error(error?.message || '重新生成失败');
+        message.error(error?.message || $t('filemanager.integrity.regenerateFailed'));
       }
     }
   });
@@ -231,23 +234,27 @@ async function regenerateFile(fileId: string | number) {
 // 批量删除缺失文件记录
 async function batchDeleteSelected() {
   if (selectedMissingKeys.value.length === 0) {
-    message.warning('请先选择要删除的文件');
+    message.warning($t('filemanager.integrity.selectFilesToDelete'));
     return;
   }
 
   dialog.warning({
-    title: '批量删除',
-    content: `确定要删除选中的 ${selectedMissingKeys.value.length} 个文件记录吗？`,
-    positiveText: '确定',
-    negativeText: '取消',
+    title: $t('filemanager.integrity.batchDeleteTitle'),
+    content: $t('filemanager.integrity.batchDeleteContent', { n: selectedMissingKeys.value.length }),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       try {
         const res = await fetchBatchDeleteMissingFiles(selectedMissingKeys.value);
-        message.success(`成功删除 ${res?.data?.successCount || selectedMissingKeys.value.length} 个文件`);
+        message.success(
+          $t('filemanager.integrity.batchDeleteSuccess', {
+            n: res?.data?.successCount || selectedMissingKeys.value.length
+          })
+        );
         selectedMissingKeys.value = [];
         await checkIntegrity();
       } catch (error: any) {
-        message.error(error?.message || '删除失败');
+        message.error(error?.message || $t('common.deleteFailed'));
       }
     }
   });
@@ -256,17 +263,21 @@ async function batchDeleteSelected() {
 // 批量重新生成
 async function batchRegenerateSelected() {
   if (selectedMissingKeys.value.length === 0) {
-    message.warning('请先选择要重新生成的文件');
+    message.warning($t('filemanager.integrity.selectFilesToRegenerate'));
     return;
   }
 
   dialog.info({
-    title: '批量重新生成',
-    content: `确定要重新生成选中的 ${selectedMissingKeys.value.length} 个文件吗？`,
-    positiveText: '确定',
-    negativeText: '取消',
+    title: $t('filemanager.integrity.batchRegenerateTitle'),
+    content: $t('filemanager.integrity.batchRegenerateContent', { n: selectedMissingKeys.value.length }),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
-      await processBatch(selectedMissingKeys.value, fetchRebuildHistoricalData, '重新生成');
+      await processBatch(
+        selectedMissingKeys.value,
+        fetchRebuildHistoricalData,
+        'filemanager.integrity.actionRegenerate'
+      );
     }
   });
 }
@@ -274,17 +285,17 @@ async function batchRegenerateSelected() {
 // 批量重建历史数据
 async function batchRebuildHistoricalSelected() {
   if (selectedMissingKeys.value.length === 0) {
-    message.warning('请先选择要重建的文件');
+    message.warning($t('filemanager.integrity.selectFilesToRebuild'));
     return;
   }
 
   dialog.warning({
-    title: '批量重建历史数据',
-    content: `确定要重建选中的 ${selectedMissingKeys.value.length} 个文件的历史数据吗？`,
-    positiveText: '确定',
-    negativeText: '取消',
+    title: $t('filemanager.integrity.batchRebuildTitle'),
+    content: $t('filemanager.integrity.batchRebuildContent', { n: selectedMissingKeys.value.length }),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
-      await processBatch(selectedMissingKeys.value, fetchRebuildHistoricalData, '重建');
+      await processBatch(selectedMissingKeys.value, fetchRebuildHistoricalData, 'filemanager.integrity.actionRebuild');
     }
   });
 }
@@ -293,17 +304,17 @@ async function batchRebuildHistoricalSelected() {
 // 旧系统流程：先调用jeespring创建空白文件，再调用flowsvc重建历史数据
 async function batchForceRebuildHistoricalSelected() {
   if (selectedMissingKeys.value.length === 0) {
-    message.warning('请先选择要重建的文件');
+    message.warning($t('filemanager.integrity.selectFilesToRebuild'));
     return;
   }
 
   const selectedFiles = checkResults.value?.missingFiles?.filter(f => selectedMissingKeys.value.includes(f.id)) || [];
 
   dialog.error({
-    title: '强制批量重建',
-    content: `确定要强制重建选中的 ${selectedFiles.length} 个文件吗？此操作可能会覆盖现有数据！`,
-    positiveText: '确定',
-    negativeText: '取消',
+    title: $t('filemanager.integrity.forceRebuildTitle'),
+    content: $t('filemanager.integrity.forceRebuildContent', { n: selectedFiles.length }),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       await doForceRebuildHistoricalFiles(selectedFiles);
     }
@@ -351,7 +362,7 @@ async function doForceRebuildHistoricalFiles(selectedFiles: FileIntegrityFile[])
       const isExcel = isExcelFile(fileName);
       if (!isExcel) {
         fileStatusItems.value[i].status = 'success';
-        fileStatusItems.value[i].message = '非Excel文件，已跳过';
+        fileStatusItems.value[i].message = $t('filemanager.integrity.notExcelSkipped');
         progressSuccess.value++;
         skippedCount++;
         continue;
@@ -362,7 +373,7 @@ async function doForceRebuildHistoricalFiles(selectedFiles: FileIntegrityFile[])
 
       if (!processName) {
         fileStatusItems.value[i].status = 'success';
-        fileStatusItems.value[i].message = '无法识别流程名称，已跳过';
+        fileStatusItems.value[i].message = $t('filemanager.integrity.processNameUnrecognized');
         progressSuccess.value++;
         skippedCount++;
         continue;
@@ -371,7 +382,7 @@ async function doForceRebuildHistoricalFiles(selectedFiles: FileIntegrityFile[])
       // 检查该流程是否已经重建过
       if (flowRebuiltSet.has(processName)) {
         fileStatusItems.value[i].status = 'success';
-        fileStatusItems.value[i].message = '流程已重建';
+        fileStatusItems.value[i].message = $t('filemanager.integrity.processRebuilt');
         progressSuccess.value++;
         continue;
       }
@@ -387,16 +398,16 @@ async function doForceRebuildHistoricalFiles(selectedFiles: FileIntegrityFile[])
         progressSuccess.value++;
         const data = res?.data || {};
         fileStatusItems.value[i].status = 'success';
-        fileStatusItems.value[i].message = `重建完成: ${data.successCount || 0}条成功`;
+        fileStatusItems.value[i].message = $t('filemanager.integrity.rebuildDone', { n: data.successCount || 0 });
       } else {
         progressFail.value++;
         fileStatusItems.value[i].status = 'error';
-        fileStatusItems.value[i].message = res?.data?.message || '重建失败';
+        fileStatusItems.value[i].message = res?.data?.message || $t('filemanager.integrity.rebuildFailed');
       }
     } catch (error: any) {
       progressFail.value++;
       fileStatusItems.value[i].status = 'error';
-      fileStatusItems.value[i].message = error?.message || '操作失败';
+      fileStatusItems.value[i].message = error?.message || $t('common.operateError');
     }
 
     // 延迟，避免请求过快
@@ -409,9 +420,17 @@ async function doForceRebuildHistoricalFiles(selectedFiles: FileIntegrityFile[])
 
   // 显示统计
   if (skippedCount > 0) {
-    message.info(`处理完成: 成功 ${progressSuccess.value}, 失败 ${progressFail.value}, 跳过 ${skippedCount}`);
+    message.info(
+      $t('filemanager.integrity.processCompletedWithSkipped', {
+        success: progressSuccess.value,
+        fail: progressFail.value,
+        skip: skippedCount
+      })
+    );
   } else {
-    message.success(`处理完成: 成功 ${progressSuccess.value}, 失败 ${progressFail.value}`);
+    message.success(
+      $t('filemanager.integrity.processCompleted', { success: progressSuccess.value, fail: progressFail.value })
+    );
   }
 }
 
@@ -419,7 +438,7 @@ async function doForceRebuildHistoricalFiles(selectedFiles: FileIntegrityFile[])
 async function processBatch(
   fileIds: (string | number)[],
   apiFunc: (id: string | number) => Promise<any>,
-  actionName: string
+  actionNameKey: string
 ) {
   progressVisible.value = true;
   progressTotal.value = fileIds.length;
@@ -454,14 +473,20 @@ async function processBatch(
       progressSuccess.value++;
     } catch (error: any) {
       fileStatusItems.value[i].status = 'error';
-      fileStatusItems.value[i].message = error?.message || '操作失败';
+      fileStatusItems.value[i].message = error?.message || $t('common.operateError');
       progressFail.value++;
     }
   }
 
   isProcessing.value = false;
   currentFileName.value = '';
-  message.success(`${actionName}完成: 成功 ${progressSuccess.value}, 失败 ${progressFail.value}`);
+  message.success(
+    $t('filemanager.integrity.actionCompleted', {
+      action: $t(actionNameKey),
+      success: progressSuccess.value,
+      fail: progressFail.value
+    })
+  );
 }
 
 // 关闭进度弹窗
@@ -547,17 +572,17 @@ function extractProcessNameFromFileName(fileName: string): string | null {
 // ✅ 20260604-100%对齐：批量强制重建存在文件的历史数据
 async function batchForceRebuildExistingSelected() {
   if (selectedExistingKeys.value.length === 0) {
-    message.warning('请先选择要强制重建历史数据的文件');
+    message.warning($t('filemanager.integrity.selectFilesToForceRebuild'));
     return;
   }
 
   const selectedFiles = checkResults.value?.existingFiles?.filter(f => selectedExistingKeys.value.includes(f.id)) || [];
 
   dialog.warning({
-    title: '强制批量重建历史数据（存在文件）',
-    content: `确定要强制重建 ${selectedFiles.length} 个文件的历史数据吗？这将覆盖现有文件中的所有数据！`,
-    positiveText: '确认强制重建',
-    negativeText: '取消',
+    title: $t('filemanager.integrity.forceRebuildExistingTitle'),
+    content: $t('filemanager.integrity.forceRebuildExistingContent', { n: selectedFiles.length }),
+    positiveText: $t('filemanager.integrity.confirmForceRebuild'),
+    negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
       await doForceRebuildExistingFiles(selectedFiles);
     }
@@ -605,7 +630,7 @@ async function doForceRebuildExistingFiles(selectedFiles: FileIntegrityFile[]) {
       const isExcel = isExcelFile(fileName);
       if (!isExcel) {
         fileStatusItems.value[i].status = 'success';
-        fileStatusItems.value[i].message = '非Excel文件，已跳过';
+        fileStatusItems.value[i].message = $t('filemanager.integrity.notExcelSkipped');
         progressSuccess.value++;
         skippedCount++;
         continue;
@@ -616,7 +641,7 @@ async function doForceRebuildExistingFiles(selectedFiles: FileIntegrityFile[]) {
 
       if (!processName) {
         fileStatusItems.value[i].status = 'success';
-        fileStatusItems.value[i].message = '无法识别流程名称，已跳过';
+        fileStatusItems.value[i].message = $t('filemanager.integrity.processNameUnrecognized');
         progressSuccess.value++;
         skippedCount++;
         continue;
@@ -625,7 +650,7 @@ async function doForceRebuildExistingFiles(selectedFiles: FileIntegrityFile[]) {
       // 检查该流程是否已经重建过
       if (flowRebuiltSet.has(processName)) {
         fileStatusItems.value[i].status = 'success';
-        fileStatusItems.value[i].message = '流程已重建';
+        fileStatusItems.value[i].message = $t('filemanager.integrity.processRebuilt');
         progressSuccess.value++;
         continue;
       }
@@ -638,16 +663,16 @@ async function doForceRebuildExistingFiles(selectedFiles: FileIntegrityFile[]) {
         progressSuccess.value++;
         const data = res?.data || {};
         fileStatusItems.value[i].status = 'success';
-        fileStatusItems.value[i].message = `重建完成: ${data.successCount || 0}条成功`;
+        fileStatusItems.value[i].message = $t('filemanager.integrity.rebuildDone', { n: data.successCount || 0 });
       } else {
         progressFail.value++;
         fileStatusItems.value[i].status = 'error';
-        fileStatusItems.value[i].message = res?.data?.message || '重建失败';
+        fileStatusItems.value[i].message = res?.data?.message || $t('filemanager.integrity.rebuildFailed');
       }
     } catch (error: any) {
       progressFail.value++;
       fileStatusItems.value[i].status = 'error';
-      fileStatusItems.value[i].message = error?.message || '操作失败';
+      fileStatusItems.value[i].message = error?.message || $t('common.operateError');
     }
 
     // 延迟，避免请求过快
@@ -660,20 +685,39 @@ async function doForceRebuildExistingFiles(selectedFiles: FileIntegrityFile[]) {
 
   // 显示统计
   if (skippedCount > 0) {
-    message.info(`处理完成: 成功 ${progressSuccess.value}, 失败 ${progressFail.value}, 跳过 ${skippedCount}`);
+    message.info(
+      $t('filemanager.integrity.processCompletedWithSkipped', {
+        success: progressSuccess.value,
+        fail: progressFail.value,
+        skip: skippedCount
+      })
+    );
   } else {
-    message.success(`处理完成: 成功 ${progressSuccess.value}, 失败 ${progressFail.value}`);
+    message.success(
+      $t('filemanager.integrity.processCompleted', { success: progressSuccess.value, fail: progressFail.value })
+    );
   }
 }
 
 // ✅ 20260604-已对齐：查看Excel文件
+// 20261025-chenweihua：改走全站统一预览入口。
+// 【为什么】原实现 window.open('/file/pdfDetail?fileId=..&type=excel') 指向一个
+//   **并不存在的路由与组件**（路由表里只有 /file/file/preview，pdfDetail.vue 没有这个文件），
+//   点下去只会得到一个 404 页面 —— 是个既有死链。
+//   改走统一入口后：OnlyOffice 可用就由 DS 打开（能协同、能编辑），
+//   不可用则自动回落到 open-file-viewer / Flyfish / kk 那一串原有通道。
 function viewExcelFile() {
   if (!selectedFile.value) {
-    message.warning('请先选择一个Excel文件');
+    message.warning($t('filemanager.integrity.selectExcelFile'));
     return;
   }
-  const fileId = selectedFile.value.id;
-  window.open(`/file/pdfDetail?fileId=${fileId}&type=excel`);
+  const file = selectedFile.value;
+  openFilePreview({
+    fileId: file.id,
+    fileName: file.fileName || 'Excel',
+    fileHref: file.fileHref || '',
+    fileSize: file.fileSize
+  });
 }
 
 // ✅ 20260604-已对齐：下载文件
@@ -684,14 +728,14 @@ function viewExcelFile() {
 //    不再依赖 fileHref 拼 URL（fileHref 存在 /filemanager/...、/im/... 等格式差异，无法直接下载）。
 async function downloadFile() {
   if (!selectedFile.value) {
-    message.warning('请先选择一个文件');
+    message.warning($t('filemanager.integrity.selectOneFile'));
     return;
   }
   const file = selectedFile.value;
   const fileName = file.fileName;
 
   if (!file.id) {
-    message.error('文件ID不存在,无法下载');
+    message.error($t('filemanager.integrity.fileIdMissing'));
     return;
   }
 
@@ -712,19 +756,19 @@ async function downloadFile() {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  message.success(`开始下载: ${fileName}`);
+  message.success($t('filemanager.integrity.startDownload', { name: fileName }));
 }
 </script>
 
 <template>
   <div class="file-integrity-check">
-    <NCard title="文件完整性检查" :bordered="false">
+    <NCard :title="$t('filemanager.integrity.title')" :bordered="false">
       <template #header-extra>
         <NSpace>
           <NInput
             v-model:value="selectedFolderName"
             style="width: 300px"
-            placeholder="请选择要检查的文件夹"
+            :placeholder="$t('filemanager.integrity.selectFolderPlaceholder')"
             readonly
             @click="openFolderSelector"
           >
@@ -736,19 +780,19 @@ async function downloadFile() {
             <template #icon>
               <NIcon :component="FolderOpenOutline" aria-hidden="true" />
             </template>
-            选择文件夹
+            {{ $t('filemanager.integrity.selectFolder') }}
           </NButton>
           <NButton type="primary" :loading="loading" @click="checkIntegrity">
             <template #icon>
               <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
-            开始检查
+            {{ $t('filemanager.integrity.startCheck') }}
           </NButton>
           <NButton v-if="selectedPath" @click="clearSelection">
             <template #icon>
               <NIcon :component="CloseOutline" aria-hidden="true" />
             </template>
-            清除选择
+            {{ $t('filemanager.integrity.clearSelection') }}
           </NButton>
         </NSpace>
       </template>
@@ -757,7 +801,7 @@ async function downloadFile() {
       <NModal
         v-model:show="folderSelectorVisible"
         preset="card"
-        title="选择文件夹"
+        :title="$t('filemanager.integrity.selectFolder')"
         :style="{ width: '600px' }"
         :mask-closable="false"
       >
@@ -767,7 +811,11 @@ async function downloadFile() {
       <!-- 当前检查路径提示 -->
       <NAlert
         v-if="checkResults"
-        :title="'当前检查路径: ' + (checkResults.checkPath || '全部文件')"
+        :title="
+          $t('filemanager.integrity.currentCheckPath', {
+            path: checkResults.checkPath || $t('filemanager.sideNav.allFiles')
+          })
+        "
         type="info"
         style="margin-bottom: 16px"
       />
@@ -775,21 +823,21 @@ async function downloadFile() {
       <!-- 统计卡片 -->
       <NRow v-if="checkResults" :gutter="16">
         <NCol :span="8">
-          <NStatistic label="总文件数" :value="checkResults.totalCount">
+          <NStatistic :label="$t('filemanager.integrity.totalFiles')" :value="checkResults.totalCount">
             <template #prefix>
               <NIcon :component="FileTrayOutline" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCol>
         <NCol :span="8">
-          <NStatistic label="存在的文件" :value="checkResults.existingCount">
+          <NStatistic :label="$t('filemanager.integrity.existingFiles')" :value="checkResults.existingCount">
             <template #prefix>
               <NIcon :component="CheckCircleOutline" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCol>
         <NCol :span="8">
-          <NStatistic label="缺失的文件" :value="checkResults.missingCount">
+          <NStatistic :label="$t('filemanager.integrity.missingFiles')" :value="checkResults.missingCount">
             <template #prefix>
               <NIcon :component="WarningOutline" aria-hidden="true" />
             </template>
@@ -799,18 +847,18 @@ async function downloadFile() {
 
       <!-- 缺失文件列表 -->
       <div v-if="checkResults && checkResults.missingCount > 0" class="missing-files-section">
-        <NDivider>缺失的文件 ({{ checkResults.missingCount }})</NDivider>
+        <NDivider>{{ $t('filemanager.integrity.missingFilesTitle', { n: checkResults.missingCount }) }}</NDivider>
         <div class="action-bar">
           <NSpace>
-            <NButton size="small" @click="selectAllMissing">全选</NButton>
-            <NButton size="small" @click="unselectAllMissing">取消全选</NButton>
+            <NButton size="small" @click="selectAllMissing">{{ $t('common.selectAll') }}</NButton>
+            <NButton size="small" @click="unselectAllMissing">{{ $t('filemanager.integrity.unselectAll') }}</NButton>
             <NButton
               size="small"
               type="error"
               :disabled="selectedMissingKeys.length === 0"
               @click="batchDeleteSelected"
             >
-              批量删除记录
+              {{ $t('filemanager.integrity.batchDeleteRecords') }}
             </NButton>
             <NButton
               size="small"
@@ -818,10 +866,10 @@ async function downloadFile() {
               :disabled="selectedMissingKeys.length === 0"
               @click="batchRegenerateSelected"
             >
-              批量重新生成
+              {{ $t('filemanager.integrity.batchRegenerate') }}
             </NButton>
             <NButton size="small" :disabled="selectedMissingKeys.length === 0" @click="batchRebuildHistoricalSelected">
-              批量重建历史数据
+              {{ $t('filemanager.integrity.batchRebuildHistorical') }}
             </NButton>
             <NButton
               size="small"
@@ -829,11 +877,11 @@ async function downloadFile() {
               :disabled="selectedMissingKeys.length === 0"
               @click="batchForceRebuildHistoricalSelected"
             >
-              强制批量重建
+              {{ $t('filemanager.integrity.forceBatchRebuild') }}
             </NButton>
           </NSpace>
           <span v-if="selectedMissingKeys.length > 0" style="margin-left: 16px; color: var(--fm-success)">
-            已选择 {{ selectedMissingKeys.length }} 个文件
+            {{ $t('filemanager.integrity.selectedFiles', { n: selectedMissingKeys.length }) }}
           </span>
         </div>
         <NDataTable
@@ -850,14 +898,14 @@ async function downloadFile() {
           <template #createDate="{ row }">{{ formatDateTime(row.createDate) }}</template>
           <template #canRegenerate="{ row }">
             <NTag :type="row.canRegenerate ? 'success' : 'default'">
-              {{ row.canRegenerate ? '是' : '否' }}
+              {{ row.canRegenerate ? $t('common.yesOrNo.yes') : $t('common.yesOrNo.no') }}
             </NTag>
           </template>
           <template #action="{ row }">
             <NSpace>
-              <NButton size="small" type="error" @click="deleteFile(row.id)">删除</NButton>
+              <NButton size="small" type="error" @click="deleteFile(row.id)">{{ $t('common.delete') }}</NButton>
               <NButton v-if="row.canRegenerate" size="small" type="warning" @click="regenerateFile(row.id)">
-                重新生成
+                {{ $t('filemanager.integrity.regenerate') }}
               </NButton>
             </NSpace>
           </template>
@@ -866,11 +914,11 @@ async function downloadFile() {
 
       <!-- 存在文件列表 -->
       <div v-if="checkResults && checkResults.existingCount > 0" class="existing-files-section">
-        <NDivider>存在的文件 ({{ checkResults.existingCount }})</NDivider>
+        <NDivider>{{ $t('filemanager.integrity.existingFilesTitle', { n: checkResults.existingCount }) }}</NDivider>
         <div class="action-bar">
           <NSpace>
-            <NButton size="small" @click="selectAllExisting">全选</NButton>
-            <NButton size="small" @click="unselectAllExisting">取消全选</NButton>
+            <NButton size="small" @click="selectAllExisting">{{ $t('common.selectAll') }}</NButton>
+            <NButton size="small" @click="unselectAllExisting">{{ $t('filemanager.integrity.unselectAll') }}</NButton>
             <!-- ✅ 20260604-100%对齐：存在文件批量操作 -->
             <NButton
               size="small"
@@ -878,19 +926,19 @@ async function downloadFile() {
               :disabled="!hasSelectedExisting"
               @click="batchForceRebuildExistingSelected"
             >
-              批量强制重建历史数据
+              {{ $t('filemanager.integrity.batchForceRebuildHistorical') }}
             </NButton>
             <NButton
               size="small"
               :disabled="!selectedFile || !isExcelFile(selectedFile?.fileName)"
               @click="viewExcelFile"
             >
-              查看Excel
+              {{ $t('filemanager.integrity.viewExcel') }}
             </NButton>
-            <NButton size="small" :disabled="!selectedFile" @click="downloadFile">下载</NButton>
+            <NButton size="small" :disabled="!selectedFile" @click="downloadFile">{{ $t('common.download') }}</NButton>
           </NSpace>
           <span v-if="selectedExistingKeys.length > 0" style="margin-left: 16px; color: var(--fm-success)">
-            已选择 {{ selectedExistingKeys.length }} 个文件
+            {{ $t('filemanager.integrity.selectedFiles', { n: selectedExistingKeys.length }) }}
           </span>
         </div>
         <NDataTable
@@ -920,7 +968,7 @@ async function downloadFile() {
                   }
                 "
               >
-                查看
+                {{ $t('common.check') }}
               </NButton>
               <NButton
                 size="small"
@@ -931,7 +979,7 @@ async function downloadFile() {
                   }
                 "
               >
-                下载
+                {{ $t('common.download') }}
               </NButton>
             </NSpace>
           </template>
@@ -943,7 +991,7 @@ async function downloadFile() {
     <NModal
       v-model:show="progressVisible"
       preset="card"
-      :title="isProcessing ? '处理中...' : '处理完成'"
+      :title="isProcessing ? $t('filemanager.integrity.processing') : $t('filemanager.integrity.processCompletedTitle')"
       :style="{ width: '700px' }"
       :closable="!isProcessing"
       :mask-closable="false"
@@ -954,49 +1002,59 @@ async function downloadFile() {
           <NRow :gutter="16">
             <NCol :span="8">
               <div class="info-item">
-                <span class="label">进度：</span>
+                <span class="label">{{ $t('filemanager.integrity.progress') }}</span>
                 <span class="value">{{ progressCurrent }} / {{ progressTotal }}</span>
               </div>
             </NCol>
             <NCol :span="8">
               <div class="info-item">
-                <span class="label">成功：</span>
+                <span class="label">{{ $t('filemanager.integrity.success') }}</span>
                 <span class="value success">{{ progressSuccess }}</span>
               </div>
             </NCol>
             <NCol :span="8">
               <div class="info-item">
-                <span class="label">失败：</span>
+                <span class="label">{{ $t('filemanager.integrity.fail') }}</span>
                 <span class="value error">{{ progressFail }}</span>
               </div>
             </NCol>
           </NRow>
           <div v-if="currentFileName" class="current-file">
             <NSpin v-if="isProcessing" size="small" style="margin-right: 8px" />
-            <strong>当前处理：</strong>
+            <strong>{{ $t('filemanager.integrity.currentProcessing') }}</strong>
             {{ currentFileName }}
           </div>
         </div>
         <div class="file-status-list">
           <div class="list-header">
-            <span>文件处理状态</span>
-            <span class="count">共 {{ progressTotal }} 个文件</span>
+            <span>{{ $t('filemanager.integrity.fileStatus') }}</span>
+            <span class="count">{{ $t('filemanager.integrity.totalFileCount', { n: progressTotal }) }}</span>
           </div>
           <div class="list-content">
             <div v-for="(item, index) in fileStatusItems" :key="index" class="status-item" :class="[item.status]">
               <span class="index">{{ index + 1 }}.</span>
               <span class="filename">{{ item.fileName }}</span>
-              <NTag v-if="item.status === 'pending'" size="small" type="default">等待中</NTag>
-              <NTag v-else-if="item.status === 'processing'" size="small" type="info">处理中</NTag>
-              <NTag v-else-if="item.status === 'success'" size="small" type="success">成功</NTag>
-              <NTag v-else-if="item.status === 'error'" size="small" type="error">失败</NTag>
+              <NTag v-if="item.status === 'pending'" size="small" type="default">
+                {{ $t('filemanager.integrity.pending') }}
+              </NTag>
+              <NTag v-else-if="item.status === 'processing'" size="small" type="info">
+                {{ $t('filemanager.integrity.processingTag') }}
+              </NTag>
+              <NTag v-else-if="item.status === 'success'" size="small" type="success">
+                {{ $t('filemanager.integrity.successTag') }}
+              </NTag>
+              <NTag v-else-if="item.status === 'error'" size="small" type="error">
+                {{ $t('filemanager.integrity.failTag') }}
+              </NTag>
               <span v-if="item.message" class="message">{{ item.message }}</span>
             </div>
           </div>
         </div>
         <div class="progress-actions">
-          <NButton v-if="!isProcessing" type="primary" @click="closeProgressModal">完成并刷新</NButton>
-          <NButton v-else disabled>处理中...</NButton>
+          <NButton v-if="!isProcessing" type="primary" @click="closeProgressModal">
+            {{ $t('filemanager.integrity.finishAndRefresh') }}
+          </NButton>
+          <NButton v-else disabled>{{ $t('filemanager.integrity.processing') }}</NButton>
         </div>
       </div>
     </NModal>

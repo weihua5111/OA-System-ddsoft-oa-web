@@ -6,9 +6,9 @@
  */
 import { computed, ref } from 'vue';
 import { NAvatar, NCard, NEmpty, NIcon, NSpin, NTag, NTimeline, NTimelineItem } from 'naive-ui';
-import type { TaskFinishRecord, TaskLog } from '../api';
-
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { $t } from '@/locales';
+import type { TaskFinishRecord, TaskLog } from '../api';
 interface LogItem extends TaskLog {
   type: 'log' | 'finish';
 }
@@ -91,24 +91,24 @@ function getLogTypeTag(log: LogItem): string {
   const type = log.logType;
   switch (type) {
     case 'complete':
-      return '完成';
+      return $t('oa.task.action.finish');
     case 'pause':
-      return '暂停';
+      return $t('oa.task.action.pause');
     case 'resume':
-      return '恢复';
+      return $t('oa.task.action.resume');
     case 'assign':
-      return '指派';
+      return $t('oa.task.assign.title');
     case 'finish':
-      return '完工申请';
+      return $t('oa.task.finishApply.title');
     default:
-      return '操作';
+      return $t('common.operate');
   }
 }
 </script>
 
 <template>
   <div class="task-history">
-    <NEmpty v-if="combinedLogs.length === 0" description="暂无日志记录" />
+    <NEmpty v-if="combinedLogs.length === 0" :description="$t('oa.task.emptyLogs')" />
 
     <NTimeline v-else>
       <NTimelineItem
@@ -139,7 +139,11 @@ function getLogTypeTag(log: LogItem): string {
           <div v-if="log.type === 'finish' && (log as any).auditStatus" class="finish-detail">
             <div class="audit-status">
               <NTag :type="(log as any).auditStatus === '1' ? 'success' : 'warning'" size="small">
-                {{ (log as any).auditStatus === '1' ? '已通过' : '待审核' }}
+                {{
+                  (log as any).auditStatus === '1'
+                    ? $t('oa.task.approval.approved')
+                    : $t('oa.task.approval.pendingReview')
+                }}
               </NTag>
             </div>
           </div>

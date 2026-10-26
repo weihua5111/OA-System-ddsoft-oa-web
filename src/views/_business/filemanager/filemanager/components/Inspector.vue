@@ -19,6 +19,7 @@ import {
   ShareSocialOutline
 } from '@vicons/ionicons5';
 import { formatSize as formatBytes } from '@/utils/format-size';
+import { $t } from '@/locales';
 import FileIcons from './FileIcons.vue';
 import { normalizeFileIcon } from './fileIconType';
 
@@ -65,19 +66,19 @@ function getIconKey(file: FileItem): string {
 // 类型中文名：检查器里展示「图片 / 视频」比扩展名更贴近用户心智
 const typeName = computed(() => {
   const map: Record<string, string> = {
-    folder: '文件夹',
-    image: '图片',
-    video: '视频',
-    audio: '音频',
-    pdf: 'PDF 文档',
-    word: 'Word 文档',
-    excel: 'Excel 表格',
-    ppt: 'PPT 演示',
-    text: '文本文件',
-    zip: '压缩包',
-    file: '文件'
+    folder: $t('filemanager.fileType.folder'),
+    image: $t('filemanager.fileType.image'),
+    video: $t('filemanager.fileType.video'),
+    audio: $t('filemanager.fileType.audio'),
+    pdf: $t('filemanager.fileType.pdf'),
+    word: $t('filemanager.fileType.word'),
+    excel: $t('filemanager.fileType.excel'),
+    ppt: $t('filemanager.fileType.ppt'),
+    text: $t('filemanager.fileType.text'),
+    zip: $t('filemanager.fileType.zip'),
+    file: $t('filemanager.fileType.file')
   };
-  return map[props.file?.fileType || ''] || '文件';
+  return map[props.file?.fileType || ''] || $t('filemanager.fileType.file');
 });
 
 function formatSize(bytes?: number): string {
@@ -97,7 +98,9 @@ function onImgError(e: Event) {
 <template>
   <aside class="file-inspector">
     <header class="inspector-header">
-      <span class="inspector-title">{{ file ? '文件详情' : '当前目录' }}</span>
+      <span class="inspector-title">
+        {{ file ? $t('filemanager.inspector.fileDetail') : $t('filemanager.inspector.currentDir') }}
+      </span>
       <NButton text size="tiny" @click="emit('close')">
         <template #icon>
           <NIcon><CloseOutline /></NIcon>
@@ -108,14 +111,14 @@ function onImgError(e: Event) {
     <!-- 未选中：展示目录统计，避免面板空荡 -->
     <div v-if="!file" class="inspector-empty">
       <FileIcons type="folder" :size="48" class="file-icon-folder" />
-      <p class="inspector-empty-text">未选择文件</p>
+      <p class="inspector-empty-text">{{ $t('filemanager.inspector.noFileSelected') }}</p>
       <ul class="inspector-stats">
         <li>
-          <span>文件数</span>
+          <span>{{ $t('filemanager.inspector.fileCount') }}</span>
           <b>{{ itemCount }}</b>
         </li>
         <li>
-          <span>总大小</span>
+          <span>{{ $t('filemanager.inspector.totalSize') }}</span>
           <b>{{ formatSize(totalSize) }}</b>
         </li>
       </ul>
@@ -139,15 +142,15 @@ function onImgError(e: Event) {
 
       <dl class="inspector-props">
         <div class="inspector-prop">
-          <dt>大小</dt>
+          <dt>{{ $t('filemanager.column.fileSize') }}</dt>
           <dd>{{ formatSize(file.fileSize) }}</dd>
         </div>
         <div v-if="file.filePath" class="inspector-prop">
-          <dt>路径</dt>
+          <dt>{{ $t('filemanager.inspector.path') }}</dt>
           <dd class="inspector-path" :title="file.filePath">{{ file.filePath }}</dd>
         </div>
         <div v-if="file.updateTime" class="inspector-prop">
-          <dt>修改时间</dt>
+          <dt>{{ $t('filemanager.column.updateTime') }}</dt>
           <dd>{{ file.updateTime }}</dd>
         </div>
       </dl>
@@ -159,31 +162,31 @@ function onImgError(e: Event) {
           <template #icon>
             <NIcon><FolderOpenOutline /></NIcon>
           </template>
-          打开
+          {{ $t('filemanager.inspector.open') }}
         </NButton>
         <NButton block @click="emit('download')">
           <template #icon>
             <NIcon><DownloadOutline /></NIcon>
           </template>
-          下载
+          {{ $t('common.download') }}
         </NButton>
         <NButton block @click="emit('share')">
           <template #icon>
             <NIcon><ShareSocialOutline /></NIcon>
           </template>
-          分享
+          {{ $t('filemanager.inspector.share') }}
         </NButton>
         <NButton block @click="emit('authority')">
           <template #icon>
             <NIcon><KeyOutline /></NIcon>
           </template>
-          权限
+          {{ $t('filemanager.inspector.authority') }}
         </NButton>
         <NButton block @click="emit('log')">
           <template #icon>
             <NIcon><DocumentsOutline /></NIcon>
           </template>
-          日志
+          {{ $t('filemanager.inspector.log') }}
         </NButton>
       </div>
     </div>

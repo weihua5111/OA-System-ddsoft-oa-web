@@ -17,6 +17,7 @@ import { batchOperation, fetchGetAllRoleList, getFileInfo, operation } from '@/s
 import { fetchGetAllRoleList as fetchRoles } from '@/service/api/system/role';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
+import { $t } from '@/locales';
 
 const props = defineProps<Props>();
 
@@ -30,26 +31,39 @@ const message = useMessage();
 // ✅ 20260604-100%对齐：权限设置弹窗组件（8个Tab页）
 
 // Tab页定义
-const tabList = [
-  { label: '访问权限', permission: 1 },
-  { label: '下载权限', permission: 2 },
-  { label: '编辑权限', permission: 3 },
-  { label: '删除权限', permission: 4 },
-  { label: '新建权限', permission: 5 },
-  { label: '所有者权限', permission: 6 },
-  { label: '批量设置', permission: 0 },
-  { label: '筛选查看', permission: 0 }
-];
-
-// 批量设置列表
-const batchList = reactive([
-  { name: '访问权限', config: true, type: 1 },
-  { name: '下载权限', config: true, type: 2 },
-  { name: '编辑权限', config: true, type: 3 },
-  { name: '删除权限', config: true, type: 4 },
-  { name: '新建权限', config: true, type: 5 },
-  { name: '所有者', config: false, type: 6 }
+const tabList = computed(() => [
+  { label: $t('filemanager.auth.accessPermission'), permission: 1 },
+  { label: $t('filemanager.auth.downloadPermission'), permission: 2 },
+  { label: $t('filemanager.auth.editPermission'), permission: 3 },
+  { label: $t('filemanager.auth.deletePermission'), permission: 4 },
+  { label: $t('filemanager.auth.createPermission'), permission: 5 },
+  { label: $t('filemanager.auth.ownerPermission'), permission: 6 },
+  { label: $t('filemanager.auth.batchSetting'), permission: 0 },
+  { label: $t('filemanager.auth.filterView'), permission: 0 }
 ]);
+
+// 批量设置列表（仅存权限类型与开关，名称在渲染时按当前语言派生）
+const batchList = reactive([
+  { config: true, type: 1 },
+  { config: true, type: 2 },
+  { config: true, type: 3 },
+  { config: true, type: 4 },
+  { config: true, type: 5 },
+  { config: false, type: 6 }
+]);
+
+// 权限类型 → 当前语言的名称
+const batchPermissionName = (type: number) => {
+  const names: Record<number, string> = {
+    1: $t('filemanager.auth.accessPermission'),
+    2: $t('filemanager.auth.downloadPermission'),
+    3: $t('filemanager.auth.editPermission'),
+    4: $t('filemanager.auth.deletePermission'),
+    5: $t('filemanager.auth.createPermission'),
+    6: $t('filemanager.auth.owner')
+  };
+  return names[type] || '';
+};
 
 // 授权对象类型索引
 const AUTH_TYPE_USER = 0; // 用户
@@ -176,7 +190,7 @@ async function loadAuthData() {
       authList[5] = deptGradeData.data.map((item: any) => ({ id: item.id, name: item.name }));
     }
   } catch (error: any) {
-    message.error(error.message || '加载权限数据失败');
+    message.error(error.message || $t('filemanager.auth.loadFailed'));
   } finally {
     loading.value = false;
   }
@@ -210,7 +224,7 @@ async function handleAddRole() {
     selectedRoleIds.value = authList[1].map(item => String(item.id));
     roleSelectorVisible.value = true;
   } catch (error) {
-    message.error('加载角色列表失败');
+    message.error($t('filemanager.auth.loadRolesFailed'));
   }
 }
 
@@ -239,7 +253,11 @@ function handleDeptSelected(depts: Array<{ id: number; name: string }>) {
 function handleAddLevel(type: number) {
   currentLevelType.value = type;
   levelSelectorTitle.value =
-    type === AUTH_TYPE_USER_GRADE ? '选择用户级别' : type === AUTH_TYPE_COMPANY_GRADE ? '选择公司级别' : '选择部门级别';
+    type === AUTH_TYPE_USER_GRADE
+      ? $t('filemanager.auth.selectUserGrade')
+      : type === AUTH_TYPE_COMPANY_GRADE
+        ? $t('filemanager.auth.selectCompanyGrade')
+        : $t('filemanager.auth.selectDeptGrade');
   selectedLevel.value = null;
   levelSelectorVisible.value = true;
 }
@@ -247,10 +265,10 @@ function handleAddLevel(type: number) {
 // 级别选择确认
 function handleLevelConfirm() {
   if (selectedLevel.value === null) {
-    message.warning('请输入级别值');
+    message.warning($t('filemanager.auth.enterLevelValue'));
     return;
   }
-  const levelName = `等级${selectedLevel.value}`;
+  const levelName = $t('filemanager.auth.gradeName', { n: selectedLevel.value });
   // 检查是否已存在
   const existing = authList[currentLevelType.value].find(item => String(item.id) === String(selectedLevel.value));
   if (!existing) {
@@ -289,7 +307,7 @@ async function handleConfirm() {
 
     // Tab8-筛选查看（暂未实现）
     if (activeTab.value === 7) {
-      message.info('筛选查看功能暂未实现');
+      message.info($t('filemanager.auth.filterNotImplemented'));
       return;
     }
 
@@ -360,11 +378,11 @@ async function handleConfirm() {
       }
     }
 
-    message.success('权限设置成功');
+    message.success($t('filemanager.auth.setSuccess'));
     emit('success');
     handleClose();
   } catch (error: any) {
-    message.error(error.message || '权限设置失败');
+    message.error(error.message || $t('filemanager.auth.setFailed'));
   } finally {
     submitLoading.value = false;
   }
@@ -425,7 +443,7 @@ async function handleBatchSetAuthority() {
     });
 
     if (permissions.length === 0) {
-      message.warning('请至少选择一个权限类型');
+      message.warning($t('filemanager.auth.selectAtLeastOnePermission'));
       return;
     }
 
@@ -441,11 +459,11 @@ async function handleBatchSetAuthority() {
       permissions
     });
 
-    message.success('批量权限设置成功');
+    message.success($t('filemanager.auth.batchSetSuccess'));
     emit('success');
     handleClose();
   } catch (error: any) {
-    message.error(error.message || '批量权限设置失败');
+    message.error(error.message || $t('filemanager.auth.batchSetFailed'));
   }
 }
 
@@ -472,7 +490,7 @@ function handleClose() {
   <NModal
     v-model:show="dialogVisible"
     preset="card"
-    title="设置权限"
+    :title="$t('filemanager.auth.dialogTitle')"
     style="width: 900px"
     :mask-closable="false"
     class="file-auth-dialog"
@@ -486,7 +504,7 @@ function handleClose() {
           <!-- Tab7-批量设置 -->
           <div v-if="index === 6" class="batch-setting">
             <div v-for="item in batchList" :key="item.type" class="batch-item">
-              <span class="batch-label">{{ item.name }}</span>
+              <span class="batch-label">{{ batchPermissionName(item.type) }}</span>
               <NSwitch v-model:value="item.config" />
             </div>
           </div>
@@ -496,10 +514,10 @@ function handleClose() {
             <!-- 授权范围（人员） -->
             <div class="auth-section">
               <div class="section-header">
-                <span class="section-title">授权范围（人员）</span>
+                <span class="section-title">{{ $t('filemanager.auth.scopePersonnel') }}</span>
                 <div class="section-actions">
-                  <NButton size="small" @click="handleClearAuth(0)">清空</NButton>
-                  <NButton type="primary" size="small" @click="handleAddUser">添加</NButton>
+                  <NButton size="small" @click="handleClearAuth(0)">{{ $t('common.clear') }}</NButton>
+                  <NButton type="primary" size="small" @click="handleAddUser">{{ $t('common.add') }}</NButton>
                 </div>
               </div>
               <div class="section-body">
@@ -508,17 +526,17 @@ function handleClose() {
                     {{ item.name }}
                   </NTag>
                 </NSpace>
-                <span v-if="authList[0].length === 0" class="empty-tip">暂未添加</span>
+                <span v-if="authList[0].length === 0" class="empty-tip">{{ $t('filemanager.auth.notAdded') }}</span>
               </div>
             </div>
 
             <!-- 授权范围（角色） -->
             <div class="auth-section">
               <div class="section-header">
-                <span class="section-title">授权范围（角色）</span>
+                <span class="section-title">{{ $t('filemanager.auth.scopeRole') }}</span>
                 <div class="section-actions">
-                  <NButton size="small" @click="handleClearAuth(1)">清空</NButton>
-                  <NButton type="primary" size="small" @click="handleAddRole">添加</NButton>
+                  <NButton size="small" @click="handleClearAuth(1)">{{ $t('common.clear') }}</NButton>
+                  <NButton type="primary" size="small" @click="handleAddRole">{{ $t('common.add') }}</NButton>
                 </div>
               </div>
               <div class="section-body">
@@ -527,17 +545,17 @@ function handleClose() {
                     {{ item.name }}
                   </NTag>
                 </NSpace>
-                <span v-if="authList[1].length === 0" class="empty-tip">暂未添加</span>
+                <span v-if="authList[1].length === 0" class="empty-tip">{{ $t('filemanager.auth.notAdded') }}</span>
               </div>
             </div>
 
             <!-- 授权范围（部门） -->
             <div class="auth-section">
               <div class="section-header">
-                <span class="section-title">授权范围（部门）</span>
+                <span class="section-title">{{ $t('filemanager.auth.scopeDept') }}</span>
                 <div class="section-actions">
-                  <NButton size="small" @click="handleClearAuth(2)">清空</NButton>
-                  <NButton type="primary" size="small" @click="handleAddDept">添加</NButton>
+                  <NButton size="small" @click="handleClearAuth(2)">{{ $t('common.clear') }}</NButton>
+                  <NButton type="primary" size="small" @click="handleAddDept">{{ $t('common.add') }}</NButton>
                 </div>
               </div>
               <div class="section-body">
@@ -546,7 +564,7 @@ function handleClose() {
                     {{ item.name }}
                   </NTag>
                 </NSpace>
-                <span v-if="authList[2].length === 0" class="empty-tip">暂未添加</span>
+                <span v-if="authList[2].length === 0" class="empty-tip">{{ $t('filemanager.auth.notAdded') }}</span>
               </div>
             </div>
 
@@ -554,12 +572,12 @@ function handleClose() {
             <div class="auth-section">
               <div class="section-header">
                 <span class="section-title">
-                  用户级别
+                  {{ $t('filemanager.auth.userGrade') }}
                   <NSwitch v-model:value="isRealName" />
                 </span>
                 <div class="section-actions">
-                  <NButton size="small" @click="handleClearAuth(3)">清空</NButton>
-                  <NButton type="primary" size="small" @click="handleAddLevel(3)">添加</NButton>
+                  <NButton size="small" @click="handleClearAuth(3)">{{ $t('common.clear') }}</NButton>
+                  <NButton type="primary" size="small" @click="handleAddLevel(3)">{{ $t('common.add') }}</NButton>
                 </div>
               </div>
               <div class="section-body">
@@ -568,7 +586,7 @@ function handleClose() {
                     {{ item.name }}
                   </NTag>
                 </NSpace>
-                <span v-if="authList[3].length === 0" class="empty-tip">暂未添加</span>
+                <span v-if="authList[3].length === 0" class="empty-tip">{{ $t('filemanager.auth.notAdded') }}</span>
               </div>
             </div>
 
@@ -576,12 +594,12 @@ function handleClose() {
             <div class="auth-section">
               <div class="section-header">
                 <span class="section-title">
-                  公司级别
+                  {{ $t('filemanager.auth.companyGrade') }}
                   <NSwitch v-model:value="isAuthentication" />
                 </span>
                 <div class="section-actions">
-                  <NButton size="small" @click="handleClearAuth(4)">清空</NButton>
-                  <NButton type="primary" size="small" @click="handleAddLevel(4)">添加</NButton>
+                  <NButton size="small" @click="handleClearAuth(4)">{{ $t('common.clear') }}</NButton>
+                  <NButton type="primary" size="small" @click="handleAddLevel(4)">{{ $t('common.add') }}</NButton>
                 </div>
               </div>
               <div class="section-body">
@@ -590,17 +608,17 @@ function handleClose() {
                     {{ item.name }}
                   </NTag>
                 </NSpace>
-                <span v-if="authList[4].length === 0" class="empty-tip">暂未添加</span>
+                <span v-if="authList[4].length === 0" class="empty-tip">{{ $t('filemanager.auth.notAdded') }}</span>
               </div>
             </div>
 
             <!-- 部门级别 -->
             <div class="auth-section">
               <div class="section-header">
-                <span class="section-title">部门级别</span>
+                <span class="section-title">{{ $t('filemanager.auth.deptGrade') }}</span>
                 <div class="section-actions">
-                  <NButton size="small" @click="handleClearAuth(5)">清空</NButton>
-                  <NButton type="primary" size="small" @click="handleAddLevel(5)">添加</NButton>
+                  <NButton size="small" @click="handleClearAuth(5)">{{ $t('common.clear') }}</NButton>
+                  <NButton type="primary" size="small" @click="handleAddLevel(5)">{{ $t('common.add') }}</NButton>
                 </div>
               </div>
               <div class="section-body">
@@ -609,7 +627,7 @@ function handleClose() {
                     {{ item.name }}
                   </NTag>
                 </NSpace>
-                <span v-if="authList[5].length === 0" class="empty-tip">暂未添加</span>
+                <span v-if="authList[5].length === 0" class="empty-tip">{{ $t('filemanager.auth.notAdded') }}</span>
               </div>
             </div>
           </NSpin>
@@ -619,8 +637,8 @@ function handleClose() {
 
     <template #footer>
       <div class="dialog-footer">
-        <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" :loading="submitLoading" @click="handleConfirm">确定</NButton>
+        <NButton @click="handleClose">{{ $t('common.cancel') }}</NButton>
+        <NButton type="primary" :loading="submitLoading" @click="handleConfirm">{{ $t('common.confirm') }}</NButton>
       </div>
     </template>
   </NModal>
@@ -637,26 +655,37 @@ function handleClose() {
   />
 
   <!-- 角色选择器 -->
-  <NModal v-model:show="roleSelectorVisible" preset="dialog" title="选择角色" style="width: 500px">
+  <NModal
+    v-model:show="roleSelectorVisible"
+    preset="dialog"
+    :title="$t('filemanager.auth.selectRole')"
+    style="width: 500px"
+  >
     <NSelect
       v-model:value="selectedRoleIds"
       multiple
-      placeholder="请选择角色"
+      :placeholder="$t('filemanager.auth.selectRolePlaceholder')"
       :options="roleOptions"
       style="width: 100%"
     />
     <template #action>
-      <NButton @click="roleSelectorVisible = false">取消</NButton>
-      <NButton type="primary" @click="handleRoleConfirm">确定</NButton>
+      <NButton @click="roleSelectorVisible = false">{{ $t('common.cancel') }}</NButton>
+      <NButton type="primary" @click="handleRoleConfirm">{{ $t('common.confirm') }}</NButton>
     </template>
   </NModal>
 
   <!-- 级别选择器 -->
   <NModal v-model:show="levelSelectorVisible" preset="dialog" :title="levelSelectorTitle" style="width: 400px">
-    <NInputNumber v-model:value="selectedLevel" :min="1" :max="100" placeholder="请输入级别值" style="width: 100%" />
+    <NInputNumber
+      v-model:value="selectedLevel"
+      :min="1"
+      :max="100"
+      :placeholder="$t('filemanager.auth.enterLevelValuePlaceholder')"
+      style="width: 100%"
+    />
     <template #action>
-      <NButton @click="levelSelectorVisible = false">取消</NButton>
-      <NButton type="primary" @click="handleLevelConfirm">确定</NButton>
+      <NButton @click="levelSelectorVisible = false">{{ $t('common.cancel') }}</NButton>
+      <NButton type="primary" @click="handleLevelConfirm">{{ $t('common.confirm') }}</NButton>
     </template>
   </NModal>
 </template>

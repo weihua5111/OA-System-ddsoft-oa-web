@@ -37,6 +37,8 @@ import {
   fetchResetFlowRebuiltSet
 } from '@/service/api/file-library';
 import type { FileIntegrityFile, FileIntegrityResult } from '@/service/api/file-library';
+// 20261025-chenweihua：Excel 预览改走全站统一入口（原 window.open('/file/pdfDetail?...') 是死链）。
+import { openFilePreview } from '@/components/file-viewer';
 import { $t } from '@/locales';
 
 defineOptions({
@@ -815,12 +817,23 @@ function isExcelFile(fileName?: string): boolean {
 }
 
 // ✅ 20260604-已对齐：查看Excel文件
+// 20261025-chenweihua：改走全站统一预览入口。
+// 【为什么】原实现 window.open('/file/pdfDetail?fileId=..&type=excel') 指向一个
+//   **并不存在的路由与组件**（路由表里只有 /file/file/preview，pdfDetail.vue 没有这个文件），
+//   点下去只会得到一个 404 页面 —— 是个既有死链。
+//   改走统一入口后：OnlyOffice 可用就由 DS 打开（能协同、能编辑），
+//   不可用则自动回落到 open-file-viewer / Flyfish / kk 那一串原有通道。
 function handleViewExcelFile(file: FileIntegrityFile) {
   if (!isExcelFile(file.fileName)) {
     message.warning('该文件不是Excel文件');
     return;
   }
-  window.open(`/file/pdfDetail?fileId=${file.id}&type=excel`);
+  openFilePreview({
+    fileId: file.id,
+    fileName: file.fileName || 'Excel',
+    fileHref: file.fileHref || '',
+    fileSize: file.fileSize
+  });
 }
 
 // 分页处理

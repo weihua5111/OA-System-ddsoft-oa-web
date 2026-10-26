@@ -4,6 +4,7 @@ import { NEmpty, NSpin, NText } from 'naive-ui';
 import { fetchGetFolderLog } from '@/service/api/file';
 import { useFileStore } from '@/store/modules/file';
 import type { FileLogItem } from '@/types/api/file';
+import { $t } from '@/locales';
 
 const fileStore = useFileStore();
 
@@ -44,7 +45,7 @@ onMounted(() => {
 <template>
   <div class="dir-log-cpn">
     <NSpin v-if="loading" />
-    <NEmpty v-else-if="!logList || logList.length === 0" description="暂无日志" />
+    <NEmpty v-else-if="!logList || logList.length === 0" :description="$t('fileLibrary.log.noLogs')" />
     <div v-else class="log-list">
       <div v-for="item in logList" :key="item.id" class="log-item">
         <div class="log-header">

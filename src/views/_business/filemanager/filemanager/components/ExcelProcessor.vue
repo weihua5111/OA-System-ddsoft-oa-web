@@ -2,6 +2,7 @@
 import { computed, h, onMounted, ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import * as excelApi from '@/service/api/filemanager';
+import { $t } from '@/locales';
 
 const emit = defineEmits(['data-loaded', 'export-ready']);
 const message = useMessage();
@@ -36,11 +37,11 @@ const tableColumns = computed(() => {
   }));
 });
 
-const selectorColumns = [
-  { title: '选择器名称', key: 'selectorName' },
-  { title: '文件路径', key: 'filePath', ellipsis: { tooltip: true } },
+const selectorColumns = computed(() => [
+  { title: $t('filemanager.excel.selectorName'), key: 'selectorName' },
+  { title: $t('filemanager.excel.filePath'), key: 'filePath', ellipsis: { tooltip: true } },
   {
-    title: '操作',
+    title: $t('common.operate'),
     key: 'actions',
     width: 150,
     render(row: any) {
@@ -51,7 +52,7 @@ const selectorColumns = [
             class: 'n-button n-button--small-type n-button--primary-type',
             onClick: () => loadSelector(row)
           },
-          '加载'
+          $t('filemanager.excel.load')
         ),
         h(
           'button',
@@ -59,12 +60,12 @@ const selectorColumns = [
             class: 'n-button n-button--small-type n-button--error-type',
             onClick: () => deleteSelector(row)
           },
-          '删除'
+          $t('common.delete')
         )
       ]);
     }
   }
-];
+]);
 
 const handleFileSelect = () => {
   fileInput.value?.click();
@@ -98,12 +99,12 @@ const handleFileChange = async (event: Event) => {
           await loadSheetData();
         }
       }
-      message.success('文件上传成功');
+      message.success($t('filemanager.excel.uploadSuccess'));
     } else {
-      message.error(res.msg || '上传失败');
+      message.error(res.msg || $t('filemanager.upload.error.unknown'));
     }
   } catch (error: any) {
-    message.error(`上传失败: ${error.message}`);
+    message.error($t('filemanager.excel.uploadFailed', { reason: error.message }));
   }
 
   target.value = '';
@@ -135,16 +136,16 @@ const loadSheetData = async () => {
       selectedColumns.value = headers.value.map((_, i) => i);
       emit('data-loaded', { headers: headers.value, data: tableData.value });
     } else {
-      message.error(res.msg || '读取失败');
+      message.error(res.msg || $t('filemanager.excel.readFailed'));
     }
   } catch (error: any) {
-    message.error(`读取失败: ${error.message}`);
+    message.error($t('filemanager.excel.readFailedWithReason', { reason: error.message }));
   }
 };
 
 const handleExport = async () => {
   if (!hasData.value) {
-    message.warning('没有可导出的数据');
+    message.warning($t('filemanager.excel.noExportableData'));
     return;
   }
 
@@ -166,19 +167,19 @@ const handleExport = async () => {
       link.href = `/api/fe/file/excel/download/${encodeURIComponent(fileName)}`;
       link.download = fileName;
       link.click();
-      message.success('导出成功');
+      message.success($t('filemanager.excel.exportSuccess'));
       emit('export-ready', { path: res.data.path, fileName });
     } else {
-      message.error(res.msg || '导出失败');
+      message.error(res.msg || $t('filemanager.excel.exportFailed'));
     }
   } catch (error: any) {
-    message.error(`导出失败: ${error.message}`);
+    message.error($t('filemanager.excel.exportFailedWithReason', { reason: error.message }));
   }
 };
 
 const handleSaveSelector = async () => {
   if (!fileInfo.value?.filePath || selectedColumns.value.length === 0) {
-    message.warning('请先选择数据和列');
+    message.warning($t('filemanager.excel.selectDataAndColumns'));
     return;
   }
 
@@ -193,18 +194,18 @@ const handleSaveSelector = async () => {
       selectedColumns: selectedColumns.value.map(i => headers.value[i])
     });
     if (res.code === 200) {
-      message.success('保存成功');
+      message.success($t('filemanager.excel.saveSuccess'));
     } else {
-      message.error(res.msg || '保存失败');
+      message.error(res.msg || $t('filemanager.excel.saveFailed'));
     }
   } catch (error: any) {
-    message.error(`保存失败: ${error.message}`);
+    message.error($t('filemanager.excel.saveFailedWithReason', { reason: error.message }));
   }
 };
 
 const promptSelectorName = (): Promise<string | null> => {
   return new Promise(resolve => {
-    const input = window.prompt('请输入选择器名称：');
+    const input = window.prompt($t('filemanager.excel.promptSelectorName'));
     resolve(input || null);
   });
 };
@@ -216,10 +217,10 @@ const loadSelectorList = async () => {
       selectorList.value = res.data || [];
       selectorDialogVisible.value = true;
     } else {
-      message.error(res.msg || '获取列表失败');
+      message.error(res.msg || $t('filemanager.excel.getListFailed'));
     }
   } catch (error: any) {
-    message.error(`获取列表失败: ${error.message}`);
+    message.error($t('filemanager.excel.getListFailedWithReason', { reason: error.message }));
   }
 };
 
@@ -234,11 +235,11 @@ const loadSelector = async (selector: any) => {
     .filter((i: number) => i >= 0);
   await loadSheetData();
   selectorDialogVisible.value = false;
-  message.success('加载成功');
+  message.success($t('filemanager.excel.loadSuccess'));
 };
 
 const deleteSelector = async (selector: any) => {
-  message.info('删除功能待实现');
+  message.info($t('filemanager.excel.deleteNotImplemented'));
 };
 
 onMounted(() => {});
@@ -248,31 +249,31 @@ onMounted(() => {});
   <div class="excel-processor">
     <!-- 工具栏 -->
     <div class="toolbar">
-      <NButton type="primary" @click="handleFileSelect">选择Excel文件</NButton>
-      <NButton :disabled="!hasData" @click="handleExport">导出数据</NButton>
-      <NButton :disabled="!hasData" @click="handleSaveSelector">保存数据选择器</NButton>
-      <NButton @click="loadSelectorList">加载选择器</NButton>
+      <NButton type="primary" @click="handleFileSelect">{{ $t('filemanager.excel.selectExcelFile') }}</NButton>
+      <NButton :disabled="!hasData" @click="handleExport">{{ $t('filemanager.excel.exportData') }}</NButton>
+      <NButton :disabled="!hasData" @click="handleSaveSelector">{{ $t('filemanager.excel.saveSelector') }}</NButton>
+      <NButton @click="loadSelectorList">{{ $t('filemanager.excel.loadSelector') }}</NButton>
     </div>
 
     <!-- 文件信息 -->
     <div v-if="fileInfo" class="file-info">
       <NDescriptions :column="3" bordered>
-        <NDescriptionsItem label="文件名">{{ fileInfo.fileName }}</NDescriptionsItem>
-        <NDescriptionsItem label="工作表数">{{ fileInfo.sheetCount }}</NDescriptionsItem>
-        <NDescriptionsItem label="当前工作表">{{ currentSheet }}</NDescriptionsItem>
+        <NDescriptionsItem :label="$t('filemanager.excel.fileName')">{{ fileInfo.fileName }}</NDescriptionsItem>
+        <NDescriptionsItem :label="$t('filemanager.excel.sheetCount')">{{ fileInfo.sheetCount }}</NDescriptionsItem>
+        <NDescriptionsItem :label="$t('filemanager.excel.currentSheet')">{{ currentSheet }}</NDescriptionsItem>
       </NDescriptions>
     </div>
 
     <!-- 工作表选择 -->
     <div v-if="sheetNames.length > 0" class="sheet-selector">
-      <span>工作表：</span>
+      <span>{{ $t('filemanager.excel.sheet') }}</span>
       <NSelect
         v-model:value="currentSheet"
         :options="sheetOptions"
         style="width: 200px"
         @update:value="handleSheetChange"
       />
-      <span class="data-range">数据范围：第{{ startRow + 1 }}行 ~ 第{{ endRow }}行</span>
+      <span class="data-range">{{ $t('filemanager.excel.dataRange', { start: startRow + 1, end: endRow }) }}</span>
     </div>
 
     <!-- 数据预览 -->
@@ -286,13 +287,13 @@ onMounted(() => {});
         style="width: 100%"
       />
       <div v-else class="empty-data">
-        <NEmpty description="请选择Excel文件" />
+        <NEmpty :description="$t('filemanager.excel.selectExcelFileHint')" />
       </div>
     </div>
 
     <!-- 已选列 -->
     <div class="column-selector">
-      <span>已选列：</span>
+      <span>{{ $t('filemanager.excel.selectedColumns') }}</span>
       <NCheckboxGroup v-model:value="selectedColumns">
         <NCheckbox v-for="(header, index) in headers" :key="index" :value="index">
           {{ header }}
@@ -301,7 +302,12 @@ onMounted(() => {});
     </div>
 
     <!-- 数据选择器列表 -->
-    <NModal v-model:show="selectorDialogVisible" preset="dialog" title="数据选择器" style="width: 600px">
+    <NModal
+      v-model:show="selectorDialogVisible"
+      preset="dialog"
+      :title="$t('filemanager.excel.dataSelector')"
+      style="width: 600px"
+    >
       <NDataTable :columns="selectorColumns" :data="selectorList" :bordered="true" />
     </NModal>
 

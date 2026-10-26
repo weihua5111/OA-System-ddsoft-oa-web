@@ -7,6 +7,7 @@ import { computed, h, onMounted, ref } from 'vue';
 import { NButton, NCheckbox, NDataTable, NEmpty, NIcon, NPagination, NSpace, NSpin, NText, useMessage } from 'naive-ui';
 import type { DataTableColumns, DataTableRowKey } from 'naive-ui';
 import type { FileItem } from '@/types/api/file';
+import { $t } from '@/locales';
 const props = withDefaults(defineProps<Props>(), {
   loading: false,
   multiple: false,
@@ -126,7 +127,7 @@ function formatDateTime(dateStr: string): string {
 function copyToClipboard(text: string) {
   if (window.clipboardData && window.clipboardData.setData) {
     window.clipboardData.setData('Text', text);
-    message.success('已将文件编号复制到粘贴板');
+    message.success($t('fileLibrary.fileList.fileNumCopied'));
     return;
   }
   if (document.queryCommandSupported && document.queryCommandSupported('copy')) {
@@ -138,15 +139,15 @@ function copyToClipboard(text: string) {
     textarea.select();
     try {
       document.execCommand('copy');
-      message.success('已将文件编号复制到粘贴板');
+      message.success($t('fileLibrary.fileList.fileNumCopied'));
     } catch (ex) {
       console.warn('Copy to clipboard failed.', ex);
-      message.warning('复制失败，请手动复制');
+      message.warning($t('fileLibrary.fileList.copyFailed'));
     } finally {
       document.body.removeChild(textarea);
     }
   } else {
-    message.warning('当前浏览器不支持复制功能');
+    message.warning($t('fileLibrary.fileList.copyUnsupported'));
   }
 }
 
@@ -166,7 +167,7 @@ function renderFileNum(row: FileItem) {
     'span',
     {
       class: 'file-num-cell',
-      title: '点击复制文件编号',
+      title: $t('fileLibrary.fileList.clickToCopyFileNum'),
       onClick: (e: MouseEvent) => {
         e.stopPropagation();
         if (row.fileNum) {
@@ -184,18 +185,21 @@ function renderActions(row: FileItem) {
     'span',
     {
       class: 'log-btn-cell',
-      title: '查看日志',
+      title: $t('fileLibrary.log.viewLog'),
       onClick: (e: MouseEvent) => {
         e.stopPropagation();
         handleLogClick(row);
       }
     },
-    [h(NIcon, { size: 16, style: { marginRight: '4px', verticalAlign: 'middle' } }, () => h(FileText)), '查看日志']
+    [
+      h(NIcon, { size: 16, style: { marginRight: '4px', verticalAlign: 'middle' } }, () => h(FileText)),
+      $t('fileLibrary.log.viewLog')
+    ]
   );
 }
 
 // 表格列定义
-const columns: DataTableColumns<FileItem> = [
+const columns = computed<DataTableColumns<FileItem>>(() => [
   // 多选列
   ...(props.multiple
     ? [
@@ -207,43 +211,43 @@ const columns: DataTableColumns<FileItem> = [
       ]
     : []),
   {
-    title: '名称',
+    title: $t('fileLibrary.fileList.name'),
     key: 'fileShowName',
     sorter: true,
     render: renderFileName
   },
   {
-    title: '大小',
+    title: $t('fileLibrary.fileList.size'),
     key: 'fileSize',
     width: 100,
     render: row => (row.fileType === 'dir' ? '-' : formatFileSize(row.fileSize))
   },
   {
-    title: '修改时间',
+    title: $t('fileLibrary.fileList.updateTime'),
     key: 'updateDate',
     width: 180,
     render: row => formatDateTime(row.updateDate)
   },
   {
-    title: '创建者',
+    title: $t('fileLibrary.fileList.creator'),
     key: 'createUsername',
     width: 120,
     ellipsis: { tooltip: true }
   },
   // 【对齐旧tr 旧tr/src/components/File/DocumentPage/FileList.vue:文件编号复制和查看日志】
   {
-    title: '文件编号',
+    title: $t('fileLibrary.fileList.fileNum'),
     key: 'fileNum',
     width: 140,
     render: renderFileNum
   },
   {
-    title: '操作',
+    title: $t('common.operate'),
     key: 'actions',
     width: 100,
     render: renderActions
   }
-];
+]);
 
 // 排序变化
 function handleSorterChange(sorter: any) {
@@ -301,7 +305,7 @@ function handleLogClick(file: FileItem) {
     <NSpin v-if="props.loading" class="loading-spin" />
 
     <!-- 空状态 -->
-    <NEmpty v-else-if="props.files.length === 0" description="暂无文件" />
+    <NEmpty v-else-if="props.files.length === 0" :description="$t('fileLibrary.fileList.noFiles')" />
 
     <!-- 文件列表 -->
     <NDataTable
