@@ -300,6 +300,14 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 .login-system {
   min-height: 100vh;
   display: flex;
+  /* 分栏方向必须显式写死 row：登录页根节点是 .page-host 的直接子 div，会被
+     global.css 的 `.page-host > div { flex-direction:column }` 命中，
+     只声明 display:flex 时品牌区与表单区会被竖排（左栏变顶部横幅、右栏掉到下方）。
+     scoped 特异性 0,2,0 > 全局 0,1,1，无需 !important；窄屏回退见文末 @media。 */
+  flex-direction: row;
+  /* 窄屏走文末 @media 变竖排后，品牌区 + 表单常高于视口；根节点必须能滚，
+     否则登录按钮被外层空白布局的 overflow:hidden 裁掉、无法点击。 */
+  overflow-y: auto;
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 .hero-side {

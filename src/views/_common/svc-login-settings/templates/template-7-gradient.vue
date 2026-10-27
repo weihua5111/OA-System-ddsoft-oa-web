@@ -274,6 +274,14 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 .login-gradient {
   min-height: 100vh;
   display: flex;
+  /* 分栏方向必须显式写死 row：登录页根节点是 .page-host 的直接子 div，会被
+     global.css 的 `.page-host > div { flex-direction:column }` 命中，
+     只声明 display:flex 时品牌区与表单区会被竖排。窄屏回退见文末 @media。
+     scoped 特异性 0,2,0 > 全局 0,1,1，无需 !important。 */
+  flex-direction: row;
+  /* 矮窗口/窄屏（走文末 @media 变竖排）时表单会比视口高，根节点必须能滚，
+     否则登录按钮被外层空白布局的 overflow:hidden 裁掉、无法点击。 */
+  overflow-y: auto;
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 .hero-side {
@@ -588,5 +596,19 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 .footer-sep {
   margin: 0 6px;
   opacity: 0.5;
+}
+
+/* 窄屏回退：方向改为 row 后必须显式给出竖排断点，否则窄窗口下品牌区与
+   480px 的表单区会并排硬挤（此前是全局 column 意外兜住了窄屏）。 */
+@media (max-width: 900px) {
+  .login-gradient {
+    flex-direction: column;
+  }
+  .hero-side {
+    min-height: 200px;
+  }
+  .form-side {
+    width: 100%;
+  }
 }
 </style>

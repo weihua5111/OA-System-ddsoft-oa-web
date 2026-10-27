@@ -241,6 +241,9 @@ body{min-height:100vh;background:var(--hover-bg-color);display:flex;flex-directi
   background: var(--hover-bg-color);
   display: flex;
   flex-direction: column;
+  /* 矮窗口下顶栏 + 卡片 + 页脚会高于视口，根节点必须能滚，
+     否则登录按钮被外层空白布局的 overflow:hidden 裁掉、无法点击。 */
+  overflow-y: auto;
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 .jd-header {

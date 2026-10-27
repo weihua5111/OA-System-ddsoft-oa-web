@@ -193,8 +193,17 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 .login-default {
   min-height: 100vh;
   display: flex;
+  /* 方向显式声明，不依赖 global.css 的 `.page-host > div` 兜底（那条规则给页面根强制
+     flex-direction:column，本意是后台页面卡片撑高；登录页根节点正好也是 page-host 的子 div，
+     模板若不写方向就会被它决定，改那条规则时外观会跟着变）。 */
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  /* 表单比视口高时（矮窗口/小屏）要能滚到底部的登录按钮：登录页所在空白布局是
+     overflow:hidden，根节点不给滚动就等于把按钮裁到视口外。
+     safe center 是兜底：普通 center 在内容溢出的可滚动容器里会把顶部裁掉且滚不回去。 */
+  justify-content: safe center;
+  overflow-y: auto;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   position: relative;

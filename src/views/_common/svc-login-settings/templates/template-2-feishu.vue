@@ -199,8 +199,15 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 .login-feishu {
   min-height: 100vh;
   display: flex;
+  /* 方向显式声明，避免被 global.css 的 `.page-host > div { flex-direction:column }` 左右
+     （登录页根节点是 page-host 的直接子 div，不写方向就等于让那条后台页面规则决定外观）。 */
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  /* 矮窗口下表单比视口高时能滚到登录按钮（登录页外层布局 overflow:hidden）；
+     safe center 兜底普通 center 在可滚动容器里裁掉顶部的问题。 */
+  justify-content: safe center;
+  overflow-y: auto;
   background: #e8e8ed;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   -webkit-font-smoothing: antialiased;

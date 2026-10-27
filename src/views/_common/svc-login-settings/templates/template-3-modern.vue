@@ -304,6 +304,16 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 .login-modern {
   min-height: 100vh;
   display: flex;
+  /* 分栏方向必须显式写死 row：登录页根节点正是 .page-host 的直接子 div，会被
+     global.css 的 `.page-host > div { display:flex; flex-direction:column }` 命中
+     （那条规则本意是让后台页面的卡片自适应剩余高度），只声明 display:flex 时
+     方向沿用全局的 column —— 左侧品牌区被顶成整宽横幅、表单区掉到下方窄条。
+     scoped 编译后特异性 0,2,0 > 全局 0,1,1，不加 !important 也能压住；
+     窄屏回退见文末 @media。同性质处理见 wecom/index.vue、wecom-services.vue。 */
+  flex-direction: row;
+  /* 矮窗口/窄屏（走文末 @media 变竖排）时表单会比视口高，根节点必须能滚，
+     否则登录按钮被外层空白布局的 overflow:hidden 裁掉、无法点击。 */
+  overflow-y: auto;
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 .hero-side {
