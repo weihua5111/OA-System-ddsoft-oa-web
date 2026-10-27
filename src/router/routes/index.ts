@@ -1658,6 +1658,22 @@ let cachedStaticRoutes: { constantRoutes: AnyElegantRoute[]; authRoutes: AnyEleg
  */
 const CUSTOM_ROUTE_OVERRIDE_PREFIXES = ['studio', 'okr', 'database'] as const;
 
+/**
+ * 登录页 module 段允许的取值（唯一权威）。
+ *
+ * 前 6 个是登录模块名（密码/验证码/注册/重置/绑定微信/SSO 密码），后 8 个是内置模板 id：
+ * 敲 `/login/<模板id>` 表示「强制用这个内置模板渲染」，无视后台 activeTemplate（含 custom）——
+ * 登录页配置失效时 `/login/fallback` 就是唯一还能自救的入口。
+ *
+ * 为什么需要这个常量：elegant-router 依据 views/_builtin/login 生成的 login 路由只认前 5 个
+ * 模块名，静态模式下真正登记的正是这条生成版（dynamicConstantRoutes 里那份宽的只在动态模式用），
+ * 于是 `/login/fallback`、`/login/modern` 这类深链全部失配落进 404，
+ * 登录页设置里「某个模板 → 新窗口预览」的链接也一起失效。此处在 createStaticRoutes 里
+ * 把生成版的 path 换成这条宽正则，name/component/props/meta 仍由生成器维护。
+ */
+export const LOGIN_MODULE_PATTERN =
+  'pwd-login|code-login|register|reset-pwd|bind-wechat|sso-pwd-login|fallback|system|default|feishu|modern|darktech|minimal|gradient';
+
 /** create routes when the auth route mode is static */
 export function createStaticRoutes() {
   if (cachedStaticRoutes) {
@@ -1761,7 +1777,13 @@ export function createStaticRoutes() {
       );
   }
 
-  const routesWithoutCrm = filterGeneratedCarouselRoute(filterDoubleCrmRoutes(filteredGeneratedRoutes));
+  // 生成版 login 路由的 module 段是窄的（只认 5 个登录模块名），
+  // 这里换成 LOGIN_MODULE_PATTERN 定义的宽正则，其余字段仍由生成器维护（见该常量注释）。
+  const generatedWithFullLoginModules = filteredGeneratedRoutes.map(route =>
+    route.name === 'login' ? { ...route, path: `/login/:module(${LOGIN_MODULE_PATTERN})?` } : route
+  );
+
+  const routesWithoutCrm = filterGeneratedCarouselRoute(filterDoubleCrmRoutes(generatedWithFullLoginModules));
 
   // 为所有 CRM 路由添加 constant: true（临时免登录访问，开发/演示期间使用）
   function addConstantToCrmRoutes(routes: AnyElegantRoute[]): AnyElegantRoute[] {
@@ -1847,7 +1869,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     // 用途：登录页配置失效时，地址栏敲 /login/fallback 就能拿到一个可用的登录表单，
     // 避免「自定义页面坏了 → 守卫反复把人送过去 → 全员进不去系统且无自救入口」。
     // 解析逻辑见 utils/auth/customLoginEntryCore.ts 的 resolveForcedLoginTemplate。
-    path: '/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat|sso-pwd-login|fallback|system|default|feishu|modern|darktech|minimal|gradient)?',
+    path: `/login/:module(${LOGIN_MODULE_PATTERN})?`,
     component: 'layout.blank$view.login',
     props: true,
     meta: {
