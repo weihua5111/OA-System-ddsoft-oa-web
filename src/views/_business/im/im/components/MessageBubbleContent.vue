@@ -344,14 +344,35 @@ function getReplyFileNameByReply(reply: any): string {
   return reply?.fileName || reply?.filename || getFileNameFromPath(reply?.content) || '文件';
 }
 
+// 20261027-chenweihua：引用「多选转发」的聊天记录消息时，content 是合并转发大 JSON
+// （[MERGE_FORWARD]{...} 或 {"title":...}），直出会把整段报文刷进引用块；
+// 只解析标题做摘要，解析失败兜底 [聊天记录]。
+function getMergeForwardQuotePreview(content: string): string {
+  let text = (content || '').trim();
+  if (text.startsWith(MERGE_FORWARD_PREFIX)) {
+    text = text.slice(MERGE_FORWARD_PREFIX.length).trim();
+  }
+  const matched = /"title"\s*:\s*"([^"]+)"/.exec(text);
+  return matched ? matched[1] : '[聊天记录]';
+}
+
 function getReplyPreviewByReply(reply: any): string {
   if (!reply) return '';
   const type = String(reply?.contentType || 'TEXT').toUpperCase();
   if (type === 'IMAGE' || type === 'FILE') return '';
+  const content = String(reply?.content ?? '');
+  // 聊天记录识别：contentType 可能被旧数据写死成 TEXT，按内容特征前缀兜底
+  if (
+    type === 'MERGE_FORWARD' ||
+    type === '5' ||
+    content.startsWith(MERGE_FORWARD_PREFIX) ||
+    content.trim().startsWith('{"title":')
+  ) {
+    return getMergeForwardQuotePreview(content);
+  }
   if (type === 'VIDEO') return '[视频]';
   if (type === 'VOICE') return '[语音]';
   if (type === 'LOCATION') return '[位置]';
-  const content = reply?.content == null ? '' : String(reply.content);
   return content || '[消息]';
 }
 
