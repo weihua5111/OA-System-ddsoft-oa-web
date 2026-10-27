@@ -130,7 +130,11 @@
 }
 
 .message-bubble {
-  background: rgb(var(--container-bg-color));
+  /* 20261027-chenweihua：对方气泡底色不能再用 --container-bg-color —— 它与消息区、页面
+     底色同值（白底白泡），气泡完全看不出来，只剩文字和极淡阴影。
+     改用 --fill-3（亮色 rgb(240,241,245) / 暗色 rgb(72,72,74)），两种主题都能分辨；
+     己方气泡由下方 .mine-bubble 覆盖成主题色，不受影响。 */
+  background: var(--fill-3);
   padding: 9px 12px;
   border-radius: 6px;
   position: relative;
@@ -150,7 +154,8 @@
   height: 0;
   border-top: 5px solid transparent;
   border-bottom: 5px solid transparent;
-  border-right: 5px solid #fff;
+  /* 20261027-chenweihua：尖角必须跟随气泡底色（原写死 #fff，气泡改 --fill-3 后会露出白色缺口） */
+  border-right: 5px solid var(--fill-3);
 }
 
 .message-bubble.mine-bubble {
