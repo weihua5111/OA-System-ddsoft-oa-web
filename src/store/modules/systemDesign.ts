@@ -357,6 +357,117 @@ function findSessionByAnyId(list: any[] | undefined, id: string | number | null 
   );
 }
 
+/**
+ * 20261027-chenweihua：会话列表刷新防抖句柄。
+ * 新会话首次触达时可能短时间内连续来多条实时消息，占位会话只需建一次、
+ * 服务端列表也只需拉一次，避免每来一条消息就打一次 /fe/im/session/list。
+ */
+let sessionListRefreshTimer: number | null = null;
+const SESSION_LIST_REFRESH_DELAY_MS = 2000;
+
+/** 20261027-chenweihua：取字符串字段并 trim，缺省给空串（集中一处，避免每个字段都写 || 分支） */
+function pickStr(value: any): string {
+  if (value === undefined || value === null) return '';
+  return String(value).trim();
+}
+
+/**
+ * 20261027-chenweihua：用实时消息自带字段就地拼一个会话项（占位）。
+ * 背景：session 列表只在 IM 挂载 / 重连时拉取（见 getMessageList），对方第一次发消息时
+ * 后端刚建立会话，前端 messageList 里还没有它 —— 原先 addMessageToSession 直接丢弃该消息，
+ * 新会话永远不出现在列表里，只能手动刷新页面。
+ * 做法：先用消息里的对端 ID 建一个空会话把消息挂住，名称/头像先用消息自带字段凑，
+ * 随后由 scheduleSessionListRefresh 拉服务端元数据覆盖（合并时按对端 ID 别名继承 message）。
+ */
+function buildLocalSessionFromMessage(message: any, peerId: string): any | null {
+  const id = pickStr(peerId);
+  if (!id) return null;
+
+  const src = message || {};
+  const isGroup = src.type === 'group';
+  const ts = Number(src.timestamp) || Date.now();
+
+  // 群聊的 fromName/fromAvatar 是发送者而不是群，不能当会话名/头像；
+  // 私聊且非本人发送时，fromName/fromAvatar 才是对端资料；本人发送时退到发消息占位消息里的 toName。
+  let name = '';
+  let avatar = '';
+  if (!isGroup && !src.mine) {
+    name = pickStr(src.fromName);
+    avatar = pickStr(src.fromAvatar);
+  }
+  if (!isGroup && !name) name = pickStr(src.toName);
+  if (!name) name = isGroup ? `群聊${id}` : `用户${id}`;
+
+  return {
+    // sessionId 只能用对端 ID：实时推送的 payload 不含消息表 session_id，
+    // 后端 session_id 的口径（单聊可能是复合键）这里拿不到，等列表刷新时再对齐。
+    sessionId: id,
+    msgSessionId: id,
+    chatSessionId: id,
+    type: isGroup ? 'group' : 'friend',
+    groupId: isGroup ? id : '',
+    toUserId: id,
+    fromId: id,
+    name,
+    avatar,
+    message: [],
+    badge: 0,
+    unRead: 0,
+    createTime: ts,
+    lastChatTime: ts,
+    lastMessageContent: String(src.content ?? ''),
+    lastMessageType: pickStr(src.contentType),
+    // 标记：本地占位会话，sessionId 与服务端口径可能不同，setMessageList 合并时要走对端别名匹配
+    localPlaceholder: true
+  };
+}
+
+/**
+ * 20261027-chenweihua：会话缺失时建占位会话并挂回 messageList，返回挂好的会话（失败返回 null）。
+ * 单独抽出来是为了不把分支堆进 addMessageToSession（该方法本身已接近 lint 复杂度上限）。
+ */
+function ensureLocalSessionForMessage(store: any, message: any, targetId: string): any | null {
+  const placeholder = buildLocalSessionFromMessage(message, targetId);
+  if (!placeholder) {
+    console.warn('[IM Store] addMessageToSession 未找到会话且无法新建，跳过:', {
+      targetId,
+      msgId: message?.msgId
+    });
+    return null;
+  }
+  // 最新消息的会话排在最前，与服务端按最后聊天时间排序的观感一致
+  store.messageList.unshift(placeholder);
+  scheduleSessionListRefresh(store);
+  return placeholder;
+}
+
+/**
+ * 20261027-chenweihua：在本地会话缓存里找与服务端会话对应的那一项（用于继承 message 数组）。
+ * 占位会话的 sessionId 只能用对端 ID，与服务端口径可能不同，故再按「类型 + 对端 ID」别名兜底；
+ * 别名带类型前缀，避免「好友 2」和「群 2」互相覆盖。
+ */
+function findLocalSessionForMerge(localMap: Map<string, any>, key: string, serverSession: any): any {
+  return (
+    localMap.get(key) ||
+    localMap.get(`pl:friend:${String(serverSession?.toUserId || '')}`) ||
+    localMap.get(`pl:group:${String(serverSession?.groupId || '')}`)
+  );
+}
+
+/**
+ * 20261027-chenweihua：占位会话建好后，防抖刷新一次服务端会话列表，把正式名称/头像/未读合并进来。
+ * 失败不影响已挂上的消息：占位会话仍在内存与本地持久化里，等下次重连 / 刷新再合并。
+ */
+function scheduleSessionListRefresh(store: any) {
+  if (sessionListRefreshTimer !== null) return;
+  sessionListRefreshTimer = window.setTimeout(() => {
+    sessionListRefreshTimer = null;
+    Promise.resolve(store.getMessageList({ preloadHistory: false })).catch(() => {
+      /* 拉取失败保留占位会话，不阻断消息展示 */
+    });
+  }, SESSION_LIST_REFRESH_DELAY_MS);
+}
+
 /** 规范化会话消息（去重截断 + sending→success） */
 function normalizePersistedSessions(list: any[] | undefined): any[] {
   return (Array.isArray(list) ? list : []).map((s: any) => ({
@@ -864,10 +975,18 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       for (const s of this.messageList || []) {
         const key = getMessageSessionId(s) || String(s.id || '');
         if (key) localMap.set(key, s);
+        // 20261027-chenweihua：addMessageToSession 就地新建的占位会话，sessionId 只能用对端 ID
+        // （实时推送不带消息表 session_id），与服务端口径可能不同。这里额外按「类型 + 对端 ID」
+        // 建独立命名空间的别名，保证服务端列表回来时能命中占位会话并继承 message 数组。
+        // 加类型前缀是为了避免「好友 2」与「群 2」的别名互相覆盖。
+        if (s.localPlaceholder) {
+          const aliasId = s.type === 'group' ? s.groupId : s.toUserId;
+          if (aliasId) localMap.set(`pl:${s.type === 'group' ? 'group' : 'friend'}:${aliasId}`, s);
+        }
       }
       this.messageList = serverList.map((s: any) => {
         const key = getMessageSessionId(s) || String(s.id || '');
-        const local = localMap.get(key);
+        const local = findLocalSessionForMerge(localMap, key, s);
 
         // 20260808-修复：以服务端返回的字段作为基础（保证 lastChatTime/badge/avatar 等业务字段最新）。
         // 再按"本地有而服务端无"的原则继承用户偏好（置顶/免打扰）。
@@ -1078,13 +1197,16 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       const targetId = message.sessionId || message.toUserId || message.fromId || message.fromid;
       // 当前 IM 已统一用消息表 session_id 作为会话键，发送占位消息也必须按 session_id 匹配会话。
       // 多端同步时 payload.toUserId 可能是对端用户 ID，需宽松匹配 sessionId / 记录主键 / toUserId。
-      const session =
+      let session =
         findSessionByAnyId(this.messageList, targetId) ||
         this.messageList.find((s: any) => getMessageSessionId(s) === targetId || s.id === targetId);
       if (!session) {
-        console.warn('[IM Store] addMessageToSession 未找到会话，跳过:', { targetId, msgId: message?.msgId });
-        return false;
+        // 20261027-chenweihua：原先这里直接 return false，实时消息被丢掉、新会话也不会出现在列表。
+        // 会话列表只在 IM 挂载 / 重连时拉取，对方首次发消息时前端必然还没这个会话，
+        // 所以就地建占位会话先挂住消息，再防抖拉一次服务端列表合并正式元数据。
+        session = ensureLocalSessionForMessage(this, message, targetId);
       }
+      if (!session) return false;
       if (!session.message) session.message = [];
       // 20260808-修复：原本 push 可能把同一条消息加两次（WS 广播 + 本地发送回执 + 服务端历史下发的同一消息），
       // 触发 Vue Duplicate keys 警告。改为按 msgId/cid 去重后再 push。
