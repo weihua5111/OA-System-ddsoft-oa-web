@@ -15,9 +15,7 @@ import { showImMessagePopup } from '@/views/_business/im/im/utils/im-notificatio
 
 const IM_INGEST_DEBUG = import.meta.env.DEV && localStorage.getItem('imWsDebug') === '1';
 
-function ingestLog(...args: any[]) {
-
-}
+function ingestLog(...args: any[]) {}
 
 function ingestWarn(...args: any[]) {
   if (IM_INGEST_DEBUG) console.warn(...args);
@@ -215,6 +213,17 @@ export function handleWithdrawNotification(data: any) {
       }
       return m;
     });
+    // 20261027-修复：被撤回消息若为该会话时间序尾条，同步会话列表预览字段，
+    // 否则会话列表仍展示被撤回的原文（撤回实时一致性缺陷，与 systemDesign 发送方同口径）
+    const tail = s.message.length > 0 ? s.message[s.message.length - 1] : null;
+    if (tail && String(tail.msgId || tail.id || '') === msgId) {
+      s.lastMessageContent = '[撤回消息]';
+      s.lastMessageType = 'withdraw';
+      if (s.lastMsg) {
+        s.lastMsg.content = '[撤回消息]';
+        s.lastMsg.contentType = 'withdraw';
+      }
+    }
   });
 
   if (changed) {

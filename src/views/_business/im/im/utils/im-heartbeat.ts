@@ -37,8 +37,16 @@ export function createImHeartbeat() {
   const tick = () => {
     if (!hooks?.isConnected()) return;
     if (hooks.shouldSkipTick?.()) return;
-    hooks.send();
-    timer = setTimeout(tick, heartbeatIntervalMs(isPageVisible()));
+    // 20261027-修复：send 抛错（如连接状态竞态下的 InvalidStateError）不能让心跳链静默死亡。
+    // 心跳发送是尽力而为的保活动作，异常只可能是瞬时竞态（真实故障由连接层 onclose/重连处理），
+    // 这里捕获并继续续排下一轮，保证保活永不中断。
+    try {
+      hooks.send();
+    } catch {
+      /* 忽略瞬时发送异常，保活链继续 */
+    } finally {
+      timer = setTimeout(tick, heartbeatIntervalMs(isPageVisible()));
+    }
   };
 
   const start = (next: ImHeartbeatHooks) => {

@@ -93,6 +93,9 @@ export function useWecomIm() {
         lastMessage = '[视频]';
       } else if (contentType === 'MERGE_FORWARD' || contentType === 'merge_forward') {
         lastMessage = '[合并转发]';
+      } else if (contentType === 'withdraw' || contentType === 'WITHDRAW') {
+        // 20261027-修复：撤回消息的会话列表预览应显示占位文案而非被撤回的原文
+        lastMessage = '[撤回消息]';
       } else {
         lastMessage = lastMsg.content || '';
       }

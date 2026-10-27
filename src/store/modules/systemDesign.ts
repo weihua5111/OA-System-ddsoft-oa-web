@@ -2145,6 +2145,19 @@ export const useSystemDesignStore = defineStore('systemDesign', {
             msg.contentType = 'withdraw';
             msg.content = `${operatorName}撤回了一条消息`;
             msg.msgContent = msg.content;
+            msg.isWithdraw = '1';
+          }
+          // 20261027-修复：撤回的消息若为该会话时间序尾条，同步会话列表预览，
+          // 避免列表残留被撤回的原文（与 im-realtime-ingest 接收方修复同口径）
+          const tailMsg =
+            currentSession.message.length > 0 ? currentSession.message[currentSession.message.length - 1] : null;
+          if (tailMsg && String(tailMsg.msgId || tailMsg.id || '') === msgId) {
+            currentSession.lastMessageContent = '[撤回消息]';
+            currentSession.lastMessageType = 'withdraw';
+            if (currentSession.lastMsg) {
+              currentSession.lastMsg.content = '[撤回消息]';
+              currentSession.lastMsg.contentType = 'withdraw';
+            }
           }
         }
 
