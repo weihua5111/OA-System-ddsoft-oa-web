@@ -2,27 +2,39 @@
 /**
  * 20261021-chenweihua-腾讯日历「日程管理」复刻页：右侧月视图网格
  *
- * 依赖：../constants、../types
+ * 20261026-chenweihua-新增：格子里渲染流程实例条目（色条）。
+ *
+ * 依赖：../constants、../types、../utils/flowEvents
  * 被依赖：index.vue
  * 约束：DOM 层级与 class 命名与参考页保持一一对应，样式按参考页原值 1:1 移植。
  *      工具栏（标题/翻页/今天/日周月切换）已拆到 ./CalendarToolbar.vue，
  *      本组件只负责 42 格网格 —— 拆分是为了让日/周视图能复用同一套工具栏。
+ *      流程实例是本组件在参考页之外新增的内容（参考页恒为空），只加不减，不动原有层级。
  */
+import { computed } from 'vue';
 import { $t } from '@/locales';
 import type { CalendarCell } from '../types';
+import { buildDaySegments, formatMinute } from '../utils/flowEvents';
+import type { FlowCalendarEvent, FlowDaySegment } from '../utils/flowEvents';
 
 interface Props {
   /** 42 格日历数据 */
   cells: CalendarCell[];
   /** 当前选中的日期（ISO） */
   selectedIso: string;
+  /** 日历上的流程实例（色条） */
+  events?: FlowCalendarEvent[];
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  events: () => []
+});
 
 const emit = defineEmits<{
   /** 点击某一天 */
   selectDate: [iso: string];
+  /** 点击某个流程实例 */
+  selectEvent: [event: FlowCalendarEvent];
 }>();
 
 defineOptions({ name: 'RiliCalendarMonthView' });
@@ -41,6 +53,28 @@ const weekHeaders = [
   $t('calendar.weekFullFri'),
   $t('calendar.weekFullSat')
 ];
+
+/**
+ * 流程实例按天切片后的结果：日期 → 该天的片段
+ *
+ * 跨天的实例会被切开：起始当天显示「时间 + 标题」，中间与结束当天只显示延续条。
+ */
+const segmentsByDay = computed(() => buildDaySegments(props.events));
+
+/** 某一天上的流程片段 */
+function segmentsOf(iso: string): FlowDaySegment[] {
+  return segmentsByDay.value.get(iso) ?? [];
+}
+
+/** 片段的起始时刻文案（只有第一天显示时间） */
+function segmentTime(segment: FlowDaySegment): string {
+  return segment.isFirstDay ? formatMinute(segment.startMinute) : '';
+}
+
+/** 片段的标题（跨天时只在该实例的第一天显示，后续天显示空标题的延续条） */
+function segmentTitle(segment: FlowDaySegment): string {
+  return segment.isFirstDay ? segment.event.title : '';
+}
 
 /**
  * 法定节假日角标文案：休 / 班
@@ -93,7 +127,32 @@ function dutyClass(cell: CalendarCell) {
             </div>
             <div class="big-calendar-day-lunar" :class="{ holiday: cell.isHoliday }">{{ cell.lunarText }}</div>
           </div>
-          <div :id="`months-${cell.iso}`" class="schedule-list" :data-add-schedule="$t('calendar.addSchedule')" />
+          <div :id="`months-${cell.iso}`" class="schedule-list">
+            <!--
+              流程实例色条：跨天实例在每一天各一段，起始当天显示「时间 + 标题」，
+              后续天只显示延续条（标题留空），这样一眼能看出「这件事还没结束」。
+            -->
+            <div
+              v-for="segment in segmentsOf(cell.iso)"
+              :key="segment.event.instId"
+              class="flow-chip"
+              :class="[segment.event.state, { 'is-continuation': !segment.isFirstDay }]"
+              :title="segment.event.title"
+              @click.stop="emit('selectEvent', segment.event)"
+            >
+              <span v-if="segmentTime(segment)" class="flow-chip-time">{{ segmentTime(segment) }}</span>
+              <span class="flow-chip-title">{{ segmentTitle(segment) }}</span>
+            </div>
+            <!--
+              「+ 添加日程」占位条：只在当天没有流程实例时出现。
+              有实例时再显示会压在色条上面，两者叠在一起谁也看不清。
+            -->
+            <div
+              v-if="!segmentsOf(cell.iso).length"
+              class="schedule-add"
+              :data-add-schedule="$t('calendar.addSchedule')"
+            />
+          </div>
           <div class="schedule-list-other" />
         </div>
       </div>
@@ -200,12 +259,26 @@ function dutyClass(cell: CalendarCell) {
  * 为什么不放一条假事件：这是 1:1 复刻页，编造日程会破坏与参考页的对照；
  * 占位条只表达「这里可以加」的入口语义，不引入任何假数据。
  * 绝对定位 → 出现/消失不改变布局，hover 前后格子高度完全一致。
+ *
+ * 20261026-chenweihua：占位条改成独立的 .schedule-add 元素，
+ * 只在「当天没有流程实例」时渲染 —— 有实例时它会压在色条上。
  */
 .schedule-list {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  /* 事件多时不撑破格子：超出部分裁掉，格子高度保持不变 */
+  min-height: 0;
+  overflow: hidden;
 }
 
-.big-calendar-day:hover .schedule-list::before {
+.schedule-add {
+  position: relative;
+  height: 0;
+}
+
+.big-calendar-day:hover .schedule-add::before {
   content: attr(data-add-schedule);
   position: absolute;
   top: 0;
@@ -219,6 +292,57 @@ function dutyClass(cell: CalendarCell) {
   border-radius: 2px;
   white-space: nowrap;
   pointer-events: none;
+}
+
+/*
+ * 流程实例色条
+ *
+ * 三态配色（绿=进行中 / 橙=已超时或预警 / 灰=已完成）统一走 theme.css 的令牌，
+ * 暗色下由 html.dark 覆盖成同一套语义色的暗色档，组件里不写死颜色。
+ */
+.flow-chip {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 6px;
+  border-left: 3px solid var(--rili-flow-running);
+  border-radius: 2px;
+  background-color: var(--rili-flow-running-bg);
+  color: var(--rili-flow-running-text);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.flow-chip.warning {
+  border-left-color: var(--rili-flow-warning);
+  background-color: var(--rili-flow-warning-bg);
+  color: var(--rili-flow-warning-text);
+}
+
+.flow-chip.done {
+  border-left-color: var(--rili-flow-done);
+  background-color: var(--rili-flow-done-bg);
+  color: var(--rili-flow-done-text);
+}
+
+/* 跨天实例的后续天：只剩一条延续带，标题留空 */
+.flow-chip.is-continuation {
+  padding-left: 8px;
+}
+
+.flow-chip-time {
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.flow-chip-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .schedule-list-other {

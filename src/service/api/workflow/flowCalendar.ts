@@ -1,0 +1,65 @@
+/**
+ * 20261026-chenweihua-流程实例日历 API
+ *
+ * 依赖：@/service/request
+ * 被依赖：src/views/_business/rili-calendar/composables/useFlowEvents.ts
+ * 约束：
+ *  1. 后端把所有 Number 序列化成字符串（Jackson 3 的 NumberAsStringSerializer 是全局的），
+ *     所以 status / holdUpStatus / timeOutStatus 一律声明成 number | string，由前端归一化；
+ *  2. startTime / endTime 统一是 "yyyy-MM-dd HH:mm:ss" 本地时间字符串（无时区后缀），
+ *     前端按本地时区解析，不要交给 new Date(string) 猜。
+ */
+import { request } from '@/service/request';
+
+/** 日历里的一条流程实例 */
+export interface FlowCalendarInstance {
+  /** 流程实例ID */
+  instId: string;
+  /** 业务标题（流程名称） */
+  title?: string;
+  /** 流水号 */
+  sn?: string;
+  /** 发起人姓名 */
+  starterName?: string;
+  /** 当前办理人 */
+  curhandler?: string;
+  /** 当前步骤名称 */
+  stepName?: string;
+  /** 紧急程度 */
+  urgency?: string;
+  /** 业务类型 */
+  businessType?: string;
+  /** 实例状态：1-进行中 2-已挂起 3-已完成 9-已退回 99-已作废（后端可能序列化成字符串） */
+  status?: number | string;
+  /** 挂起状态：0-未挂起 1-已挂起 */
+  holdUpStatus?: number | string;
+  /** 超时状态：0-未超时 1-即将超时（预警） 2-已超时 */
+  timeOutStatus?: number | string;
+  /** 实例新建（发起）时间 */
+  startTime?: string;
+  /** 审核结束时间；未办结时为 null */
+  endTime?: string | null;
+  /** 当前任务ID（用于跳转到审批详情） */
+  taskId?: string;
+  /** 表单ID（用于跳转到审批详情） */
+  formId?: string;
+}
+
+/** 查询参数：时间区间为闭区间，格式 "yyyy-MM-dd HH:mm:ss" */
+export interface FlowCalendarQuery {
+  startTime?: string;
+  endTime?: string;
+}
+
+/**
+ * 获取日历视图要用的流程实例
+ *
+ * @description 按时间区间返回与该区间有交集的流程实例（个人可见范围）
+ */
+export function fetchFlowCalendarInstances(params?: FlowCalendarQuery) {
+  return request<FlowCalendarInstance[]>({
+    url: '/workflow/task/calendar',
+    method: 'get',
+    params
+  });
+}

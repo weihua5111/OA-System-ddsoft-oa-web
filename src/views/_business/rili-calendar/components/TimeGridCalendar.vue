@@ -2,7 +2,9 @@
 /**
  * 20261021-chenweihua-腾讯日历「日程管理」复刻页：时间轴网格（日视图 / 周视图共用）
  *
- * 依赖：@/components/custom/svg-icon.vue、../constants、../styles/day-cell.scss、../types
+ * 20261026-chenweihua-新增：在时间轴上渲染流程实例色块（按开始-结束时间定位）。
+ *
+ * 依赖：@/components/custom/svg-icon.vue、../constants、../styles/day-cell.scss、../types、../utils/flowEvents
  * 被依赖：index.vue
  * 约束：DOM 层级与 class 命名**严格对齐参考页源码**（React 组件 module 3016 的周视图 X）：
  *  1. 日视图 = 1 列、周视图 = 7 列，同一套网格组件按「传入几天」复用；
@@ -13,19 +15,27 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { $t } from '@/locales';
 import type { CalendarCell } from '../types';
+import { buildDaySegments, formatMinute } from '../utils/flowEvents';
+import type { FlowCalendarEvent, FlowDaySegment } from '../utils/flowEvents';
 
 interface Props {
   /** 日期列：日视图 1 格、周视图 7 格 */
   days: CalendarCell[];
   /** 当前选中的日期（ISO） */
   selectedIso: string;
+  /** 日历上的流程实例（色块） */
+  events?: FlowCalendarEvent[];
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  events: () => []
+});
 
 const emit = defineEmits<{
   /** 点击某一天的日期数字 */
   selectDate: [iso: string];
+  /** 点击某个流程实例 */
+  selectEvent: [event: FlowCalendarEvent];
 }>();
 
 defineOptions({ name: 'RiliCalendarTimeGrid' });
@@ -99,6 +109,35 @@ const dutyClass = (duty: string) => (duty === '休' ? 'on' : 'off');
  * '休' 同时是 dutyClass 的判别值（取自节假日数据），比较处保持字面量不动，只翻译渲染出来的文案。
  */
 const dutyText = (duty: string) => (duty === '休' ? $t('calendar.dutyRest') : $t('calendar.dutyWork'));
+
+/**
+ * 流程实例按天切片后的结果：日期 → 该天的片段
+ *
+ * 时间轴视图里一个色块的高度 = 该实例在这一天占据的时长，
+ * 所以跨天实例在每个涉及的日子各画一段。
+ */
+const segmentsByDay = computed(() => buildDaySegments(props.events));
+
+/** 某一列上的流程片段 */
+function segmentsOf(iso: string): FlowDaySegment[] {
+  return segmentsByDay.value.get(iso) ?? [];
+}
+
+/**
+ * 色块的纵向位置与高度（百分比）
+ *
+ * 时间轴整列是 24 小时，所以「一天内的分钟数 ÷ 1440 × 100%」就是色块的位置。
+ */
+function segmentStyle(segment: FlowDaySegment): { top: string; height: string } {
+  const top = (segment.startMinute / (24 * 60)) * 100;
+  const height = ((segment.endMinute - segment.startMinute) / (24 * 60)) * 100;
+  return { top: `${top}%`, height: `${height}%` };
+}
+
+/** 色块上的时间文案 */
+function segmentTime(segment: FlowDaySegment): string {
+  return `${formatMinute(segment.startMinute)} - ${formatMinute(segment.endMinute)}`;
+}
 
 /** 当前时间红线：每分钟刷新一次，只画在「今天」那一列 */
 const nowMinutes = ref<number | null>(null);
@@ -221,6 +260,22 @@ onUnmounted(() => {
               <div class="wecalendar-dayevent-instructions-line">
                 <div class="wecalendar-dayevent-instructions-arrow" />
               </div>
+            </div>
+            <!--
+              流程实例色块：按「实例新建时间 → 审核结束时间」在时间轴上定位。
+              进行中的实例没有结束时间，后端返回 null，这里按「延伸到当前时刻」画（effectiveEnd）。
+            -->
+            <div
+              v-for="segment in segmentsOf(head.iso)"
+              :key="segment.event.instId"
+              class="flow-block"
+              :class="segment.event.state"
+              :style="segmentStyle(segment)"
+              :title="`${segment.event.title} ${segmentTime(segment)}`"
+              @click.stop="emit('selectEvent', segment.event)"
+            >
+              <span class="flow-block-title">{{ segment.event.title }}</span>
+              <span class="flow-block-time">{{ segmentTime(segment) }}</span>
             </div>
           </div>
         </div>
@@ -454,5 +509,63 @@ onUnmounted(() => {
   height: 7px;
   border-radius: 50%;
   background-color: var(--rili-badge-work);
+}
+
+/*
+ * 流程实例色块
+ *
+ * 定位：绝对定位 + 百分比高度（top / height 都按「一天 1440 分钟」折算），
+ * 所以色块在时间轴上的位置与实例的真实起止时刻严格对应。
+ * 三态配色走 theme.css 令牌（绿=进行中 / 橙=已超时或预警 / 灰=已完成），组件里不写死颜色。
+ */
+.flow-block {
+  box-sizing: border-box;
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  /* 极短的事件（几分钟）也要能看见，给一个最小高度 */
+  min-height: 18px;
+  padding: 2px 6px;
+  border-left: 3px solid var(--rili-flow-running);
+  border-radius: 2px;
+  background-color: var(--rili-flow-running-bg);
+  color: var(--rili-flow-running-text);
+  font-size: 12px;
+  line-height: 16px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.flow-block.warning {
+  border-left-color: var(--rili-flow-warning);
+  background-color: var(--rili-flow-warning-bg);
+  color: var(--rili-flow-warning-text);
+}
+
+.flow-block.done {
+  border-left-color: var(--rili-flow-done);
+  background-color: var(--rili-flow-done-bg);
+  color: var(--rili-flow-done-text);
+}
+
+.flow-block-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flow-block-time {
+  font-size: 11px;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 当前时刻红线压在色块之上：它是「现在在哪」的参照，不该被业务色块盖住 */
+.wecalendar-dayevent-instructions {
+  z-index: 3;
 }
 </style>
