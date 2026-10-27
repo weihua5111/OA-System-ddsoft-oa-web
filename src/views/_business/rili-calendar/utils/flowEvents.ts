@@ -38,6 +38,14 @@ export interface FlowCalendarEvent {
   taskId: string;
   /** 表单ID（跳审批详情用） */
   formId: string;
+  /**
+   * 流程键（跳流程详情用，充当详情页 URL 里的 definitionId）
+   *
+   * 20261027-chenweihua-补：审批列表页的「查看详情」用
+   * {@code definitionId = procKey ?? procId} 拼 /workflow/form-detail/{instId}/{definitionId}，
+   * 日历这边必须给同一个值，否则新窗口里的详情页取不到表单定义。
+   */
+  procKey: string;
 }
 
 /** 某个流程实例在某一天上的片段（跨天事件被切开后的一段） */

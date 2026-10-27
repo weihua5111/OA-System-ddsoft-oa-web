@@ -4,6 +4,8 @@
  *
  * 20261026-chenweihua-新增：日历里显示流程实例（日 / 周 / 月三个视图都画）。
  *
+ * 20261027-chenweihua-改：点流程条不再弹明细抽屉，改为新窗口打开流程详情。
+ *
  * 依赖：./components/CalendarSidebar.vue、./components/CalendarToolbar.vue、
  *      ./components/MonthCalendar.vue、./components/TimeGridCalendar.vue、
  *      ./composables/useCalendarGrid、./composables/useFlowEvents
@@ -14,11 +16,12 @@
  *  2. 右侧主视图支持 日 / 周 / 月 三种模式：日与周共用 TimeGridCalendar（1 列 / 7 列），
  *     月用 MonthCalendar（42 格）；三者的工具栏是同一个 CalendarToolbar；
  *  3. 流程实例的时间条：起点 = 实例新建时间，终点 = 审核结束时间；
- *     配色：进行中=绿、已超时或预警=橙、已完成=灰。
+ *     配色：进行中=绿、已超时或预警=橙、已完成=灰；
+ *  4. 点流程条 → window.open 打开 /workflow/form-detail/{instId}/{procKey}，
+ *     口径与审批列表页的「查看详情」完全一致。
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDrawer, NDrawerContent, NSpace, NTag } from 'naive-ui';
 import CalendarSidebar from './components/CalendarSidebar.vue';
 import CalendarToolbar from './components/CalendarToolbar.vue';
 import MonthCalendar from './components/MonthCalendar.vue';
@@ -84,75 +87,38 @@ const visibleRange = computed<FlowEventRange>(() => {
 const { events: flowEvents } = useFlowEvents(visibleRange);
 
 /**
- * 选中的流程实例（明细抽屉）
+ * 点日历上的流程条 → 在新窗口打开流程详情
  *
- * 抽屉而不是浮层：实例信息有六七项（标题、流水号、发起人、当前步骤、起止时间、状态），
- * 浮层放不下还容易被时间轴上的其它色块挡住。
+ * 20261027-chenweihua-改：原先是弹明细抽屉、抽屉里再点按钮跳审批页。
+ * 现在直接新窗口打开流程详情 —— 日历是全局导航面，用户跳去审批详情多半还要再跳回来，
+ * 新窗口能留住日历页。审批列表页的「查看详情」也是 window.open(..., '_blank')，两边口径一致。
+ *
+ * URL 拼法与审批列表页 handleView 完全相同：
+ *   /workflow/form-detail/{instanceId}/{definitionId}?instanceId=..&procId=..&stepId=..&taskId=..&view=true
+ * - definitionId 取流程键（procKey），与审批列表的 definitionId = procKey ?? procId 同源；
+ * - stepId 传空即可：详情页 loadProfile 之后会用 profile.curStepId 兜底；
+ * - view=true 是审批列表「非待办 Tab」的习惯参数，详情页自 20260721 起已不再受它影响，
+ *   这里保留只为让两处入口的 URL 完全一致。
+ *
+ * 该路由是 builtin 路由（注册时不依赖登录态），且 BaseLayout 检测到 window.opener 非空
+ * 会自动隐藏导航框架 —— 新窗口里看到的是干净的详情页。
  */
-const activeEvent = ref<FlowCalendarEvent | null>(null);
-const detailVisible = ref(false);
-
-/** 打开某个流程实例的明细 */
-function handleSelectEvent(event: FlowCalendarEvent) {
-  activeEvent.value = event;
-  detailVisible.value = true;
-}
-
-/** 实例状态对应的标签文案与配色 */
-const stateText = computed(() => {
-  const state = activeEvent.value?.state;
-  if (state === 'done') return '已完成';
-  if (state === 'warning') return '已超时 / 预警';
-  return '进行中';
-});
-
-const stateTagType = computed<'success' | 'warning' | 'default'>(() => {
-  const state = activeEvent.value?.state;
-  if (state === 'done') return 'default';
-  if (state === 'warning') return 'warning';
-  return 'success';
-});
-
-/** 时间格式化（明细里显示 yyyy-MM-dd HH:mm） */
-function formatTimeText(date: Date | null): string {
-  if (!date) return '—';
-  const pad = (n: number) => `${n}`.padStart(2, '0');
-  return (
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
-    `${pad(date.getHours())}:${pad(date.getMinutes())}`
+function openFlowDetail(event: FlowCalendarEvent) {
+  const instanceId = event.instId;
+  if (!instanceId) return;
+  const definitionId = event.procKey || '';
+  const query = new URLSearchParams({
+    instanceId,
+    procId: definitionId,
+    stepId: '',
+    taskId: event.taskId || ''
+  });
+  query.set('view', 'true');
+  window.open(
+    `${window.location.origin}/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}?${query}`,
+    '_blank'
   );
 }
-
-/**
- * 跳到流程审批详情页
- *
- * 详情页要 dataId（任务ID）与 formId 两个参数，缺一个都会提示「参数错误」。
- * 实例没有表单ID时退回审批列表页，不给用户一个点了就报错的空链接。
- */
-function goToApprovalDetail() {
-  const event = activeEvent.value;
-  detailVisible.value = false;
-  if (!event) return;
-  if (event.taskId && event.formId) {
-    router.push({
-      path: '/workflow/workflow/approval/detail',
-      query: { dataId: event.taskId, formId: event.formId }
-    });
-    return;
-  }
-  router.push('/workflow/workflow/approval');
-}
-
-/**
- * 详情按钮的文案
- *
- * 有任务ID+表单ID才进详情页，否则只能进审批列表 —— 文案跟着实际去向走，
- * 不让按钮写着「详情」却把人送到列表页。
- */
-const detailButtonText = computed(() => {
-  const event = activeEvent.value;
-  return event?.taskId && event?.formId ? '查看审批详情' : '去流程审批列表';
-});
 
 /** 左上角「创建」菜单项：跳到 OA 对应模块 */
 function handleCreate(item: CreateMenuItem) {
@@ -256,7 +222,7 @@ function toggleSidebar() {
             :selected-iso="selectedIso"
             :events="flowEvents"
             @select-date="selectDate"
-            @select-event="handleSelectEvent"
+            @select-event="openFlowDetail"
           />
           <TimeGridCalendar
             v-else
@@ -264,54 +230,11 @@ function toggleSidebar() {
             :selected-iso="selectedIso"
             :events="flowEvents"
             @select-date="selectDate"
-            @select-event="handleSelectEvent"
+            @select-event="openFlowDetail"
           />
         </div>
       </div>
     </div>
-
-    <!--
-      流程实例明细
-      不用 v-model:show —— 本仓库 ESLint 启用的 vue/no-v-model-argument 是 Vue2 时代的规则，
-      Vue3 里具名 v-model 才是标准写法，但仓库口径是改成 :show + @update:show（见 docs/avue-crud-task-checklist.md）。
-    -->
-    <NDrawer :show="detailVisible" :width="380" @update:show="(value: boolean) => (detailVisible = value)">
-      <NDrawerContent :title="activeEvent?.title || '流程实例'" closable>
-        <div v-if="activeEvent" class="flow-detail">
-          <div class="flow-detail-row">
-            <span class="flow-detail-label">状态</span>
-            <NTag :type="stateTagType" size="small">{{ stateText }}</NTag>
-          </div>
-          <div class="flow-detail-row">
-            <span class="flow-detail-label">流水号</span>
-            <span class="flow-detail-value">{{ activeEvent.sn || '—' }}</span>
-          </div>
-          <div class="flow-detail-row">
-            <span class="flow-detail-label">发起人</span>
-            <span class="flow-detail-value">{{ activeEvent.starterName || '—' }}</span>
-          </div>
-          <div class="flow-detail-row">
-            <span class="flow-detail-label">当前步骤</span>
-            <span class="flow-detail-value">{{ activeEvent.stepName || '—' }}</span>
-          </div>
-          <div class="flow-detail-row">
-            <span class="flow-detail-label">当前办理人</span>
-            <span class="flow-detail-value">{{ activeEvent.curhandler || '—' }}</span>
-          </div>
-          <div class="flow-detail-row">
-            <span class="flow-detail-label">新建时间</span>
-            <span class="flow-detail-value">{{ formatTimeText(activeEvent.start) }}</span>
-          </div>
-          <div class="flow-detail-row">
-            <span class="flow-detail-label">审核结束时间</span>
-            <span class="flow-detail-value">{{ formatTimeText(activeEvent.end) }}</span>
-          </div>
-          <NSpace class="flow-detail-actions">
-            <NButton type="primary" size="small" @click="goToApprovalDetail">{{ detailButtonText }}</NButton>
-          </NSpace>
-        </div>
-      </NDrawerContent>
-    </NDrawer>
   </div>
 </template>
 
@@ -366,35 +289,5 @@ function toggleSidebar() {
   height: 100%;
   width: 100%;
   flex-direction: column;
-}
-
-/* ---------- 流程实例明细 ---------- */
-.flow-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.flow-detail-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-}
-
-.flow-detail-label {
-  flex-shrink: 0;
-  width: 84px;
-  color: var(--rili-text-2);
-}
-
-.flow-detail-value {
-  flex: 1;
-  color: var(--rili-text-1);
-  word-break: break-all;
-}
-
-.flow-detail-actions {
-  margin-top: 8px;
 }
 </style>

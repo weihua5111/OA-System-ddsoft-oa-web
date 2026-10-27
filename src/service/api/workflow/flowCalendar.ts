@@ -43,6 +43,13 @@ export interface FlowCalendarInstance {
   taskId?: string;
   /** 表单ID（用于跳转到审批详情） */
   formId?: string;
+  /**
+   * 流程键（对应 fe_wf_model.model_key）
+   *
+   * 20261027-chenweihua-补：点日历上的流程条要在新窗口打开流程详情，
+   * 详情页 URL 的 definitionId 段用的就是它（与审批列表「查看详情」同口径）。
+   */
+  procKey?: string;
 }
 
 /** 查询参数：时间区间为闭区间，格式 "yyyy-MM-dd HH:mm:ss" */

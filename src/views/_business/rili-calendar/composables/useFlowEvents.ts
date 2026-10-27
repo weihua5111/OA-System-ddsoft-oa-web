@@ -74,7 +74,8 @@ function toCalendarEvent(item: FlowCalendarInstance, now: Date): FlowCalendarEve
     effectiveEnd: end && end.getTime() > start.getTime() ? end : now,
     state: resolveFlowState(status, timeOutStatus),
     taskId: item.taskId || '',
-    formId: item.formId || ''
+    formId: item.formId || '',
+    procKey: item.procKey || ''
   };
 }
 
