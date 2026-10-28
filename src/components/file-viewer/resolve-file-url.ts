@@ -5,6 +5,7 @@
  *（/api/im/... 会被后端当成 api/im 静态路径导致 404）。
  */
 const STATIC_FILE_MODULES = [
+  'userfiles',
   'filemanager',
   'im',
   'library',

@@ -1,0 +1,305 @@
+# ============================================================
+# oa-web 的 Nginx 站点配置（模板）
+#
+# 【这个文件是 .template 后缀，不是 .conf】
+#   nginx 官方镜像启动时会执行 docker-entrypoint.d/20-envsubst-on-templates.sh，
+#   把 /etc/nginx/templates/*.template 里的 ${变量} 用「容器环境变量」替换，
+#   生成真正的 /etc/nginx/conf.d/default.conf。
+#   → 所以后端地址可以用环境变量改，不必重新打镜像。
+#
+# 【环境变量（都有镜像内置默认值，不设置也能正常启动）】
+#   OA_BACKEND_HOST   后端主机名，默认 host.docker.internal（容器里访问宿主机）
+#                     换 Linux 服务器时通常要改成后端的内网 IP 或服务名
+#   OA_BACKEND_PORT   后端端口，默认 8083
+#   OA_ONLYOFFICE_HOST OnlyOffice DocumentServer 主机，默认 host.docker.internal
+#   OA_ONLYOFFICE_PORT OnlyOffice 端口，默认 8078
+#                     （不用在线编辑可以不管；此路径不通只影响在线预览）
+#
+# 【HTTP 还是 HTTPS：自动二选一】
+#   本文件不写死 listen 行，而是 include 一个由容器入口脚本生成的片段
+#   /etc/nginx/snippets/listen.conf：
+#     · 容器里找不到 TLS 证书 → 片段是 listen 80 default_server（纯 HTTP）
+#     · 容器里找到 TLS 证书   → 片段是 listen 443 ssl + 证书 + TLS 参数（HTTPS）
+#   细节见 deploy/entrypoint.sh 与 deploy/templates/redirect.conf.template。
+#
+# 【重要：前端产物里的 API 前缀是 /dev-api（见 .env.prod 的 VITE_APP_BASE_API）】
+#   改这里 location 的前缀，就必须同步改 .env.prod 并重新构建，否则接口全 404。
+# ============================================================
+
+upstream oa_backend {
+    server ${OA_BACKEND_HOST}:${OA_BACKEND_PORT};
+    keepalive 32;
+}
+
+upstream oa_onlyoffice {
+    server ${OA_ONLYOFFICE_HOST}:${OA_ONLYOFFICE_PORT};
+}
+
+# WebSocket 握手必须透传 Upgrade 头；没有握手时用 close
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    # ---------- 监听与证书（由入口脚本按有无证书生成，二选一） ----------
+    # HTTP  模式：listen 80 default_server;  listen [::]:80 default_server;
+    # HTTPS 模式：listen 443 ssl default_server;  http2 on;  ssl_certificate …;
+    #
+    # 【为什么不直接写死在这一份模板里】
+    #   HTTPS 模式还需要**另一个** server 块监听 80 做 301 跳转到 443，
+    #   那份在 deploy/templates/redirect.conf.template 里。
+    #   如果在这里靠复制整段 server 块来区分两种模式，
+    #   以后改任何一条 location 都要改两遍，迟早漂移。
+    #   所以差异部分（listen / 证书）抽成片段，location 等正文只有这一份。
+    include /etc/nginx/snippets/listen.conf;
+
+    # 接受任意 Host：用 IP 访问、用域名访问都走这个 server。
+    # 必须配 default_server，否则用 IP 访问会报「404 无虚拟主机」。
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    charset utf-8;
+    client_max_body_size 200m;   # 附件上传大小上限，配合后端限制
+
+    # ---------- gzip ----------
+    gzip on;
+    gzip_min_length 1k;
+    gzip_comp_level 5;
+    gzip_vary on;
+    gzip_types text/plain text/css application/json application/javascript
+               application/x-javascript text/xml application/xml image/svg+xml
+               application/wasm application/manifest+json;
+
+    # gzip_static：直接吐构建期已经压好的 .gz 文件，不再实时压缩。
+    # 依赖 vite-plugin-compression 生成的同名 .gz（与原文件同目录，
+    # 例：assets/index-xxxx.js 与 assets/index-xxxx.js.gz）。
+    # 收益：省掉每个请求的实时压缩 CPU；本项目 dist 里这样的 .gz 有 522 个（21.5MB）。
+    # 找不到对应 .gz 时 nginx 会自动回落到上面的实时 gzip，不会 404。
+    # （对应地，.br 产物默认已不再生成 —— 官方 nginx 不带 ngx_brotli 模块，消费不了。）
+    gzip_static on;
+
+    # ---------- 安全响应头 ----------
+    # 放在独立片段里，是因为静态资源 location 自己要定义 add_header Cache-Control，
+    # 而 nginx 的 add_header 一旦在当前层级出现，就**不再继承**上层的 add_header
+    # —— 所以那个 location 必须再 include 一次本片段，否则 .js/.css 响应上会少这几条头。
+    # 详见 deploy/nginx/security-headers.conf 顶部注释。
+    include /etc/nginx/snippets/security-headers.conf;
+
+    # ---------- 静态资源：带 hash 的文件长缓存 ----------
+    location ~* \.(js|mjs|css|woff2?|ttf|otf|eot|png|jpe?g|gif|svg|webp|ico|mp4|webm)$ {
+        # 只用 add_header 设 Cache-Control，不再叠 expires 30d。
+        # 【为什么】expires 会自己生成一条 Cache-Control: max-age=2592000，
+        #   和这里的 add_header 叠起来就是**两条** Cache-Control 头。
+        #   浏览器会按规范合并它们，功能上没错，但排查时看到两条重复头很迷惑，
+        #   某些 CDN / 代理对多值处理还不一致。合成一条最省心。
+        add_header Cache-Control "public, max-age=2592000, immutable" always;
+        # 同上：这里自己定义了 add_header，得把安全头重新带进来。
+        include /etc/nginx/snippets/security-headers.conf;
+        access_log off;
+    }
+
+    # ---------- index.html 绝不能缓存 ----------
+    # 缓存了 index.html，浏览器会一直用旧的资源清单，点「刷新」也拿不到新版本。
+    location = /index.html {
+        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
+        # 同上：自己定义了 add_header → 不会继承 server 层的，得再 include 一次。
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+
+    # ---------- API 反代 ----------
+    # 末尾的 / 是关键：它会把 /dev-api/xxx 变成 /xxx 再发给后端
+    # （后端本身没有 /dev-api 这一层）。
+    # 产物里的请求是相对路径 → 浏览器视角前后端同源 → 不触发 CORS，
+    # IP 入口与域名入口都能用同一份产物。
+    location /dev-api/ {
+        proxy_pass http://oa_backend/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";          # 清空 Connection，配合上游 keepalive
+        proxy_connect_timeout 30s;
+        proxy_send_timeout 300s;
+        proxy_read_timeout 300s;
+        proxy_buffering off;                    # 大附件下载不落盘缓存，直接透传
+        proxy_max_temp_file_size 0;
+    }
+
+    # ---------- SSE（服务器推送）----------
+    # 缓冲不关掉的话，事件会被攒着一起发，前端表现为「消息不实时」。
+    location /dev-api/api/sse {
+        proxy_pass http://oa_backend/api/sse;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_cache off;
+        chunked_transfer_encoding off;
+        proxy_read_timeout 3600s;
+    }
+
+    # ---------- 主 WebSocket（IM 长连接 / 在线状态）----------
+    # 超时必须给足：默认 60s 会表现为「每分钟静默断连一次」。
+    location /dev-api/resource/websocket {
+        proxy_pass http://oa_backend/resource/websocket;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
+    # ---------- IM 原生 WebSocket ----------
+    # 路径由前端 VITE_IM_WS_PATH 决定（默认 /ws-im-native/websocket），
+    # 注意它**不在 /dev-api 下面**，所以要单独配一条。
+    location /ws-im-native/ {
+        proxy_pass http://oa_backend/ws-im-native/;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
+    # ---------- Studio 协同编辑 WebSocket ----------
+    location /studio/collab {
+        proxy_pass http://oa_backend/studio/collab;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
+    # ---------- OnlyOffice 编辑器 ----------
+    # 前端从同源路径 /onlyofficeds/ 加载 SDK（VITE_ONLYOFFICE_SDK_PATH），由这里转发到 DocumentServer。
+    #
+    # 【⚠️ 20261026-chenweihua：三条规则缺一不可】
+    #  ① 必须保留原始 Host（proxy_set_header Host $host）。
+    #     DS 对编辑器页面会 302 到「版本化路径」，Location 里的主机取自请求的 Host 头：
+    #       GET /web-apps/apps/documenteditor/main/index.html
+    #       → 302 Location: http://<请求的 Host>/10.0.0-<hash>/web-apps/apps/documenteditor/main/index.html
+    #     若 Host 被改写成 DS 的地址，302 就跳到 DS 的源 ⇒ 编辑器 iframe 跨源：
+    #     ① CSP 的 frame-src 'self' 拦掉；② DS 的 api.js 用「script[src] 推算的源」做
+    #     postMessage 的 origin 校验，对不上 ⇒ 编辑器消息全被丢弃
+    #     ⇒ 表现是「一直显示正在打开文档…，且控制台一条报错都没有」。
+    #  ② /10.0.0-<hash>/... 是 DS 的「版本化路径」：编辑器页面、静态资源，
+    #     以及与 docservice 的 WebSocket（路径形如 /10.0.0-<hash>/doc/<key>/c/，状态码 101）。
+    #  ③ /coauthoring、/cache 等是 docservice 的动态路径（在源根）。
+    #     （DS 的 nginx 不会把 X-Forwarded-Prefix 转给 docservice。）
+    #     /info 不能整段代理 —— OA 应用自己有 /info/* 路由，只代理 info.json 这一个文件。
+    #
+    # 【为什么要 ws + 长超时】编辑器与 docservice 之间是 WebSocket 长连接，
+    #   没有 Upgrade 头就握不上手；proxy_read_timeout 也要给足，否则连接会被中途掐断。
+    location /onlyofficeds/ {
+        proxy_pass http://oa_onlyoffice/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # 让 DS 生成的 302（版本化路径）也留在 /onlyofficeds/ 前缀下
+        proxy_set_header X-Forwarded-Prefix /onlyofficeds;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
+    # ② DS 的版本化路径（编辑器页面 / 静态资源 / docservice 的 WebSocket）
+    location ~ ^/\d+\.\d+\.\d+-[^/]+ {
+        proxy_pass http://oa_onlyoffice;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
+    # ③ docservice 的动态路径（在源根）
+    location ~ ^/(coauthoring|cache|internal|meta|ai-proxy)/ {
+        proxy_pass http://oa_onlyoffice;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+    }
+
+    # 只代理 info.json 这一个文件：OA 应用自己有 /info/* 路由，整段代理会把它盖掉
+    location = /info/info.json {
+        proxy_pass http://oa_onlyoffice/info/info.json;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location = /document_editor_service_worker.js {
+        proxy_pass http://oa_onlyoffice/document_editor_service_worker.js;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # ---------- mini-office（在线 Office 编辑器，iframe 同源子路径）----------
+    # 20261026-chenweihua：mini-office 是独立构建的 React SPA，产物由
+    #   scripts/sync-mini-office.mjs 在 pnpm build:with-mini 时并入本 dist 的
+    #   mini-office/ 子目录，与主应用同一个镜像、同一次上线。
+    # 【为什么必须放在 `location /` 之前】
+    #   nginx 前缀匹配按最长优先，理论上顺序无关，但 SPA 回落的 try_files 会
+    #   把 /mini-office/xxx 找不到的路径吞成主应用的 index.html（编辑器白屏且
+    #   看不出原因）。这里用显式块 + 自己的 try_files，缺产物时明确 404，
+    #   而不是让 iframe 里加载出一个 OA 登录页。
+    # 【为什么 index.html 不缓存】
+    #   assets 文件名带内容 hash 可以长缓存；index.html 是入口，缓存了它，
+    #   下一次换产物就会引用到旧 hash 的文件（已删除 ⇒ 404）。
+    # 【为什么用 root 不用 alias】
+    #   alias 与 try_files 组合在 nginx 里有历史性的解析坑（$uri 按 root 而非
+    #   alias 拼接）。产物就放在主应用 html 根的 mini-office/ 子目录下，
+    #   root + URI 天然拼出正确路径，不需要 alias。
+    location /mini-office/ {
+        root /usr/share/nginx/html;
+        index index.html;
+        try_files $uri $uri/ /mini-office/index.html;
+    }
+    location = /mini-office/index.html {
+        add_header Cache-Control "no-cache";
+    }
+
+    # ---------- SPA 路由回落（必须在最后）----------
+    # 访问 /system/user 这类深层链接时，磁盘上没有同名文件，
+    # 就回落到 index.html 交给 Vue Router 处理。
+    # 少了这一条 = 直接输网址 404 / 刷新页面白屏。
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

@@ -177,6 +177,39 @@ declare namespace Env {
     readonly VITE_FILE_VIEWER_ENABLED?: CommonType.YesOrNo | 'false';
     /** kkFileView 服务地址（无 fileId 时前端拼 onlinePreview） */
     readonly VITE_KKFILEVIEW_SERVER_URL?: string;
+    /**
+     * 20261025-chenweihua：OnlyOffice Document Server 地址。
+     *
+     * 浏览器加载编辑器 SDK 的地址（DS 实际把 SDK 挂在 `/web-apps/...` 下），
+     * 同时也是 vite `/onlyofficeds` 代理的转发目标。
+     * 默认值对应本机 Docker Desktop 里的 DS 容器（宿主 8078 -> 容器 80）。
+     */
+    readonly VITE_ONLYOFFICE_URL?: string;
+    /**
+     * 20261025-chenweihua：OnlyOffice 开关（前端侧紧急阀）。
+     *
+     * 设 `N` 或 `false` 时前端完全不接 OnlyOffice：文件预览走原来的链路。
+     * 口径与 {@link VITE_OPEN_FILE_VIEWER_ENABLED} 一致。
+     *
+     * 正常情况下由后端 `flowengine.onlyoffice.enabled` 决定；
+     * 这个变量用于「只想临时停用、不想改后端配置并重启」的场景。
+     */
+    readonly VITE_ONLYOFFICE_ENABLED?: CommonType.YesOrNo | 'false';
+    /**
+     * 20261026-chenweihua：浏览器加载 OnlyOffice SDK 的基地址。
+     *
+     * <p><b>必须是 DS 的绝对地址</b>（如 {@code http://localhost:8078/}），
+     * <b>不能是同源相对路径</b>（如 {@code /onlyofficeds/}）。</p>
+     *
+     * <p>原因：DS 会对编辑器页面 302 到它自己的源，而 DS 的 {@code api.js}
+     * 是按「script[src] 推算出的源」做 postMessage 的 origin 校验的 ——
+     * 走同源代理时 iframe 实际落在 DS 的源上、校验用的却是本站的源，对不上，
+     * 编辑器回给页面的消息（含 onDocumentReady / onError）全被丢弃，
+     * 表现为「一直显示正在打开文档…，且没有任何报错」。</p>
+     *
+     * <p>不配时自动退回 {@link VITE_ONLYOFFICE_URL}。详见 office-sdk.ts 顶部说明。</p>
+     */
+    readonly VITE_ONLYOFFICE_SDK_PATH?: string;
     /** 在线预览大小上限（MB），可被后台 maxFileSize 覆盖 */
     readonly VITE_FILE_PREVIEW_MAX_MB?: string;
     /** 在线预览大小上限（字节），优先于 MB */

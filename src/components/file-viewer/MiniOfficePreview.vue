@@ -59,10 +59,12 @@ const src = computed(() => {
   params.set('mode', props.mode);
   const token = getSessionToken();
   if (token) params.set('token', token);
-  // dev 形态：iframe 页面挂在 9527 源上，API 要借主应用的 /dev-api 代理通道打到后端；
-  // 生产同源部署时 VITE_APP_BASE_API 通常为空或 '/'，此时不传，mini-office 走相对路径
+  // API 前缀统一经 ?apiBase 显式传入，dev 与生产走同一条通道（都打到主应用既有的
+  // /dev-api 代理前缀）：开发态是 Vite proxy 剥前缀转发 8083，生产态是 nginx
+  // location /dev-api/ proxy_pass 剥前缀转发后端。不传的话 mini-office 会请求
+  // 同源根路径（/fe/...），命中 SPA 的 try_files 回落拿到 index.html。
   const apiBase = import.meta.env.VITE_APP_BASE_API as string | undefined;
-  if (import.meta.env.DEV && apiBase && apiBase !== '/') {
+  if (apiBase && apiBase !== '/') {
     params.set('apiBase', apiBase);
   }
   const themeStore = useThemeStore();
@@ -78,6 +80,19 @@ watch(src, () => {
   frameLoaded.value = false;
   failed.value = false;
 });
+
+// 主应用运行期切主题色/明暗时实时下发（iframe 不重载）。
+// 监听的是 themeStore 的两个平铺状态而不是整个 settings：
+// 其它主题项（布局/字号）变化对编辑器无意义，跟着发消息纯属噪音。
+watch(
+  () => {
+    const themeStore = useThemeStore();
+    return `${themeStore.themeColor}|${themeStore.darkMode}`;
+  },
+  () => {
+    if (ready.value) postTheme();
+  }
+);
 
 function postTheme() {
   const win = iframeRef.value?.contentWindow;

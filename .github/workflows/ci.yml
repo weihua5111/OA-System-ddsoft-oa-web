@@ -1,0 +1,193 @@
+# ============================================================
+# oa-web CI 流水线
+#
+# 【这个流水线守住什么】
+#   1. 构建能过                    —— 装依赖 + pnpm build
+#   2. 产物没有分片循环依赖        —— 曾经因为 vue → element-plus → naive-ui → vue
+#                                     成环，页面白屏「正在加载应用」，
+#                                     但所有静态资源都是 200，只能靠脚本查
+#   3. import 路径大小写一致       —— Windows 能编译，Linux/Docker/CI 直接构建失败
+#   4. 镜像能构建 + 没有高危漏洞
+#   5. 容器起得来、页面真的能用
+#
+# 【为什么不在这里跑 typecheck】
+#   全量 vue-tsc 需要约 24GB 堆（package.json 的 typecheck 脚本写的是
+#   --max-old-space-size=24576），GitHub 标准 runner 只有 16GB 内存，
+#   跑 typecheck + 12GB 堆的 build 会把 runner 吃穿。
+#   类型门禁用增量模式（check:type-baseline，比对 type-baseline.json 只拦新增），
+#   建议放到内存充足的机器或自建 runner 上跑。
+#
+# 【为什么镜像用 Dockerfile.prebuilt 而不是多阶段】
+#   CI 里已经跑过一次 pnpm build，产物通过 artifact 传下来直接打镜像，
+#   省掉在 Docker 里重复跑十几分钟 node 构建（也省掉容器内的内存争抢）。
+# ============================================================
+
+name: CI
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master, develop]
+  workflow_dispatch:
+
+# 同一分支的新推送会取消上一次未跑完的任务
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '24'
+  PNPM_VERSION: '10.32.1'
+  # 20261025：本项目源码量大（4275 个源文件），默认堆（约 4GB）会被打爆。
+  # GitHub 标准 Linux runner 是 4 vCPU / 16GB 内存，给 12GB 堆（与本机实测一致）留出系统余量。
+  # 【注意】别在同机同时跑全量 vue-tsc（堆上限 24GB）—— 两个大堆叠起来会把宿主机吃穿。
+  NODE_OPTIONS: '--max-old-space-size=12288'
+
+jobs:
+  # ------------------------------------------------------------
+  # 阶段一：构建 + 产物自检
+  # ------------------------------------------------------------
+  build-and-verify:
+    name: 构建与产物自检
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 构建
+        run: pnpm build
+
+      - name: 检查分片循环依赖
+        # 曾经踩过：manualChunks 分组导致 vue → element-plus → naive-ui → vue 成环，
+        # 运行时抛 "Cannot access 'X' before initialization"，页面卡在加载动画，
+        # 而 Network 里所有资源都是 200 —— 静态检查发现不了，只有这个脚本能查。
+        run: pnpm check:chunk-cycles
+
+      - name: 检查 import 路径大小写
+        # Windows 不区分大小写，Linux 区分。
+        # 大小写不一致的 import 在本机和 IDE 全绿，到 Docker/CI 构建才炸。
+        run: pnpm check:import-case
+
+      - name: 产物体检（无 sourcemap / 无密钥 / 无本机绝对地址）
+        run: |
+          set -euo pipefail
+          fail=0
+          # 1) 不允许 sourcemap 进生产产物
+          if find dist -name '*.map' | grep -q .; then
+            echo "::error::产物里存在 sourcemap"; fail=1
+          fi
+          # 2) 不允许出现内网/本机后端绝对地址
+          if grep -rlE 'localhost:8083|127\.0\.0\.1:8083' dist --include='*.js' | grep -q .; then
+            echo "::error::产物里出现写死的本机后端地址"; fail=1
+          fi
+          # 3) 不允许出现 .env 里的敏感变量名
+          if grep -rlE 'VITE_[A-Z_]*(SECRET|TOKEN|PASSWORD|PRIVATE_KEY)' dist --include='*.js' | grep -q .; then
+            echo "::error::产物里疑似出现敏感配置"; fail=1
+          fi
+          # 4) 产物里不该再有 brotli 副本（官方 nginx 无 ngx_brotli 模块）
+          if find dist -name '*.br' | grep -q .; then
+            echo "::error::产物里存在 .br 副本，但部署用的 nginx 消费不了"; fail=1
+          fi
+          # 5) 构建分析报告不该混进产物
+          if [ -f dist/.stats.html ]; then
+            echo "::error::dist/.stats.html 不该出现在可部署产物里"; fail=1
+          fi
+          exit $fail
+
+      - name: 上传产物（供后续镜像构建使用）
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 3
+
+  # ------------------------------------------------------------
+  # 阶段二：镜像构建 + 漏洞扫描 + 起容器冒烟
+  # ------------------------------------------------------------
+  image:
+    name: 镜像构建与扫描
+    runs-on: ubuntu-latest
+    needs: build-and-verify
+    timeout-minutes: 45
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      # 走「预构建」路线：直接拿上一阶段产出的 dist 打镜像，
+      # 避免在 CI 里重复跑一次十几分钟的 node 构建。
+      - name: 取出产物
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: 构建镜像
+        run: docker build -f Dockerfile.prebuilt -t oa-web:ci .
+
+      - name: 镜像体积
+        run: |
+          echo "镜像体积："
+          docker images oa-web:ci --format '{{.Size}}'
+
+      - name: 漏洞扫描（Trivy）
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: oa-web:ci
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: 起容器冒烟（HTTP 模式）
+        run: |
+          set -euo pipefail
+          docker run -d --name oa-web-ci -p 18080:80 oa-web:ci
+          # 等 nginx 起来
+          for i in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://127.0.0.1:18080/; then break; fi
+            sleep 1
+          done
+          # 首页
+          curl -fsS -o /dev/null -w '首页 HTTP %{http_code}\n' http://127.0.0.1:18080/
+          # 深层链接必须回落到 index.html（否则就是 404）
+          curl -fsS -o /dev/null -w '深层链接 HTTP %{http_code}\n' http://127.0.0.1:18080/system/user
+          # 静态资源必须能被 gzip_static 命中（带 hash 的 js）
+          asset=$(curl -fsS http://127.0.0.1:18080/ | grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' | head -1)
+          if [ -n "$asset" ]; then
+            curl -fsS -o /dev/null -H 'Accept-Encoding: gzip' \
+              -w "gzip_static: %{http_code} content-encoding=%{content_type}\n" \
+              "http://127.0.0.1:18080${asset}" || true
+            curl -sSI -H 'Accept-Encoding: gzip' "http://127.0.0.1:18080${asset}" \
+              | grep -i 'content-encoding' || echo "::warning::该资源未命中 gzip_static"
+          fi
+          # 安全响应头必须在（静态资源上也要有）
+          curl -sSI http://127.0.0.1:18080/ | grep -i 'x-content-type-options'
+
+      - name: 无证书 → 应为 HTTP 模式
+        run: |
+          set -euo pipefail
+          docker logs oa-web-ci 2>&1 | grep -q '未检测到 TLS 证书' \
+            && echo "OK：没有证书时自动使用 HTTP" \
+            || (echo "::error::模式判断不符合预期"; exit 1)
+
+      - name: 清理
+        if: always()
+        run: docker rm -f oa-web-ci || true

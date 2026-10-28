@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
-import { NButton, NIcon, NInputNumber, NSelect, NSpace, NSpin, NTreeSelect } from 'naive-ui';
+import { NButton, NIcon, NInputNumber, NSelect, NSpin, NTreeSelect } from 'naive-ui';
 import type { SelectOption, TreeSelectOption } from 'naive-ui';
+// 【20261027-修复-增删圆形图标此前未导入：:component="undefined" 导致整排按钮与空态➕全部不渲染
+//  （项目组件自动导入解析器 strict:true 只认 Icon* 前缀，兜不住这两个裸名）。
+//  用 @vicons/antd 的 plus/minus-circle 保持与 trunk a-icon 同形】
+import { MinusCircleFilled, PlusCircleFilled } from '@vicons/antd';
 import {
   fetchGetFaAppCarouselList,
   fetchGetFaAppColumnList,
@@ -85,7 +89,7 @@ const saving = ref(false);
 const idCounter = ref(0);
 
 // 【对齐旧tr FaAppSetting.vue: 页面选项】
-const pageOptions: PageOption[] = [
+const pageOptions: (PageOption & SelectOption)[] = [
   { value: 'home', label: $t('page.personalSetting.faApp.text1') },
   { value: 'sidebar', label: $t('page.personalSetting.faApp.text2') },
   { value: 'contact', label: $t('page.personalSetting.faApp.text3') },
@@ -96,7 +100,7 @@ const pageOptions: PageOption[] = [
 ];
 
 // 【对齐旧tr FaAppSetting.vue: 显示样式选项】
-const displayStyleOptions: DisplayStyleOption[] = [
+const displayStyleOptions: (DisplayStyleOption & SelectOption)[] = [
   { value: 'grid', label: $t('page.personalSetting.faApp.text8') },
   { value: 'list', label: $t('page.personalSetting.faApp.text9') },
   { value: 'card', label: $t('page.personalSetting.faApp.text10') }
@@ -226,11 +230,12 @@ async function loadAppCategoryList() {
 }
 
 // 【对齐旧tr FaAppSetting.vue: convertAppCategoryToTreeData - 转换应用分类为树形数据格式】
+// 20261027-修复：Naive 树节点显示文本读 `label` 字段（旧代码产 `title`，树里渲染空白）
 function convertAppCategoryToTreeData(data: any[]): TreeSelectOption[] {
   if (!data || !Array.isArray(data)) return [];
   return data.map((item: any) => {
     const node: TreeSelectOption = {
-      title: item.title || item.name,
+      label: item.title || item.name || item.label,
       key: String(item.key || item.id),
       selectable: true
     };
@@ -254,11 +259,12 @@ async function loadFolderTree() {
 }
 
 // 【对齐旧tr FaAppSetting.vue: convertToTreeData - 转换文件夹树数据格式】
+// 20261027-修复：同上，树节点须带 `label` 字段
 function convertToTreeData(data: any[]): TreeSelectOption[] {
   if (!data || !Array.isArray(data)) return [];
   return data.map((item: any) => {
     const node: TreeSelectOption = {
-      title: item.name || item.title || item.label,
+      label: item.name || item.title || item.label,
       key: String(item.id || item.key || item.value),
       selectable: true
     };
@@ -285,15 +291,9 @@ async function loadMenuList() {
   }
 }
 
-// 【对齐旧tr FaAppSetting.vue: filterOption - 下拉框搜索过滤】
-function filterOption(input: string, option: any) {
-  return option.componentOptions.children[0].text.toLowerCase().includes(input.toLowerCase());
-}
-
-// 【对齐旧tr FaAppSetting.vue: filterTreeNode - 树形选择器搜索过滤】
-function filterTreeNode(inputValue: string, treeNode: any) {
-  return treeNode.data.props.title.toLowerCase().includes(inputValue.toLowerCase());
-}
+// 【20261027-修复：以下两个旧函数是从 antd 直译的死代码——Naive 的 option 没有
+//  componentOptions.children 结构，运行时必 TypeError；且模板里 NSelect/NTreeSelect
+//  已自带 filterable 默认过滤，行为等价 trunk show-search，无需自定义过滤函数】
 
 // 【对齐旧tr FaAppSetting.vue: addItem - 添加配置项】
 function addItem(listName: keyof FormData, index: number) {
@@ -348,11 +348,14 @@ async function handleSave() {
     };
 
     const res = await saveFaAppSetting(saveData);
-    if (res.data && String(res.data.code) === '200') {
+    // 【20261027-修复-flat request 返回 {data,error,response}，后端 R<Void> 的 data=null，
+    //  经 transform 原样返回整个 R 对象 → 成功判据是 res.data.code==200（trunk res.success 语义）；
+    //  非 200 的 R 已被全局拦截 re-throw，走下方 catch】
+    if (!res.error && String((res.data as any)?.code ?? 200) === '200') {
       window.$message?.success('保存成功');
       await loadData();
     } else {
-      window.$message?.error(res.data?.msg || res.message || '保存失败');
+      window.$message?.error((res.data as any)?.msg || (res.error as any)?.message || '保存失败');
     }
   } catch (error) {
     console.error('保存fa-app设置失败:', error);
@@ -383,14 +386,14 @@ onMounted(() => {
             class="setting-item"
             :style="{ zIndex: item._focused ? 100 : 1 }"
           >
-            <NSpace :size="12">
+            <div class="setting-row">
               <NSelect
                 v-model:value="item.effectPage"
                 multiple
                 :placeholder="$t('page.personalSetting.faApp.text1')"
                 :options="pageOptions"
                 :consistent-menu-width="false"
-                style="width: 200px"
+                class="col-page"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
@@ -399,7 +402,7 @@ onMounted(() => {
                 :placeholder="$t('page.personalSetting.faApp.text2')"
                 :options="carouselOptions"
                 filterable
-                style="width: 280px"
+                class="col-value"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
@@ -407,9 +410,9 @@ onMounted(() => {
                 v-model:value="item.sort"
                 :placeholder="$t('page.personalSetting.addBusiness.sort')"
                 :min="0"
-                style="width: 80px"
+                class="col-sort"
               />
-              <NSpace :size="8">
+              <div class="op-cell">
                 <NIcon
                   :component="PlusCircleFilled"
                   class="icon-btn"
@@ -425,8 +428,8 @@ onMounted(() => {
                   style="cursor: pointer; color: red"
                   @click="removeItem('carouselList', index)"
                 />
-              </NSpace>
-            </NSpace>
+              </div>
+            </div>
           </div>
           <div
             v-if="formData.carouselList.length === 0"
@@ -434,8 +437,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="addItem('carouselList', -1)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement | null)?.click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement | null)?.click()"
           >
             <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
             <span style="margin-left: 8px; color: #999">{{ $t('page.personalSetting.faApp.text15') }}</span>
@@ -453,14 +456,14 @@ onMounted(() => {
             class="setting-item"
             :style="{ zIndex: item._focused ? 100 : 1 }"
           >
-            <NSpace :size="12">
+            <div class="setting-row">
               <NSelect
                 v-model:value="item.effectPage"
                 multiple
                 :placeholder="$t('page.personalSetting.faApp.text3')"
                 :options="pageOptions"
                 :consistent-menu-width="false"
-                style="width: 200px"
+                class="col-page"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
@@ -470,7 +473,7 @@ onMounted(() => {
                 :placeholder="$t('page.personalSetting.faApp.text4')"
                 :options="columnList"
                 filterable
-                style="width: 280px"
+                class="col-value"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
@@ -478,9 +481,9 @@ onMounted(() => {
                 v-model:value="item.sort"
                 :placeholder="$t('page.personalSetting.addBusiness.sort')"
                 :min="0"
-                style="width: 80px"
+                class="col-sort"
               />
-              <NSpace :size="8">
+              <div class="op-cell">
                 <NIcon
                   :component="PlusCircleFilled"
                   class="icon-btn"
@@ -496,8 +499,8 @@ onMounted(() => {
                   style="cursor: pointer; color: red"
                   @click="removeItem('notificationList', index)"
                 />
-              </NSpace>
-            </NSpace>
+              </div>
+            </div>
           </div>
           <div
             v-if="formData.notificationList.length === 0"
@@ -505,8 +508,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="addItem('notificationList', -1)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement | null)?.click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement | null)?.click()"
           >
             <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
             <span style="margin-left: 8px; color: #999">{{ $t('page.personalSetting.faApp.text17') }}</span>
@@ -524,14 +527,14 @@ onMounted(() => {
             class="setting-item"
             :style="{ zIndex: item._focused ? 100 : 1 }"
           >
-            <NSpace :size="12">
+            <div class="setting-row">
               <NSelect
                 v-model:value="item.effectPage"
                 multiple
                 :placeholder="$t('page.personalSetting.faApp.text5')"
                 :options="pageOptions"
                 :consistent-menu-width="false"
-                style="width: 200px"
+                class="col-page"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
@@ -541,7 +544,7 @@ onMounted(() => {
                 :placeholder="$t('page.personalSetting.faApp.text6')"
                 :options="columnList"
                 filterable
-                style="width: 280px"
+                class="col-value"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
@@ -549,9 +552,9 @@ onMounted(() => {
                 v-model:value="item.sort"
                 :placeholder="$t('page.personalSetting.addBusiness.sort')"
                 :min="0"
-                style="width: 80px"
+                class="col-sort"
               />
-              <NSpace :size="8">
+              <div class="op-cell">
                 <NIcon
                   :component="PlusCircleFilled"
                   class="icon-btn"
@@ -567,8 +570,8 @@ onMounted(() => {
                   style="cursor: pointer; color: red"
                   @click="removeItem('informationList', index)"
                 />
-              </NSpace>
-            </NSpace>
+              </div>
+            </div>
           </div>
           <div
             v-if="formData.informationList.length === 0"
@@ -576,8 +579,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="addItem('informationList', -1)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement | null)?.click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement | null)?.click()"
           >
             <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
             <span style="margin-left: 8px; color: #999">{{ $t('page.personalSetting.faApp.text19') }}</span>
@@ -595,26 +598,28 @@ onMounted(() => {
             class="setting-item"
             :style="{ zIndex: item._focused ? 100 : 1 }"
           >
-            <NSpace :size="12">
+            <div class="setting-row">
               <NSelect
                 v-model:value="item.effectPage"
                 multiple
                 :placeholder="$t('page.personalSetting.faApp.text7')"
                 :options="pageOptions"
                 :consistent-menu-width="false"
-                style="width: 200px"
+                class="col-page"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
               <NTreeSelect
                 v-model:value="item.value"
                 multiple
+                key-field="key"
+                default-expand-all
                 :options="appCategoryTreeData"
                 :placeholder="$t('page.personalSetting.faApp.text8')"
                 :consistent-menu-width="false"
                 :filterable="true"
                 clearable
-                style="width: 200px"
+                class="col-appcat"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
@@ -622,7 +627,7 @@ onMounted(() => {
                 v-model:value="item.displayStyle"
                 :placeholder="$t('page.personalSetting.faApp.text9')"
                 :options="displayStyleOptions"
-                style="width: 120px"
+                class="col-style"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
@@ -630,9 +635,9 @@ onMounted(() => {
                 v-model:value="item.sort"
                 :placeholder="$t('page.personalSetting.addBusiness.sort')"
                 :min="0"
-                style="width: 80px"
+                class="col-sort"
               />
-              <NSpace :size="8">
+              <div class="op-cell">
                 <NIcon
                   :component="PlusCircleFilled"
                   class="icon-btn"
@@ -648,8 +653,8 @@ onMounted(() => {
                   style="cursor: pointer; color: red"
                   @click="removeItem('appCategoryList', index)"
                 />
-              </NSpace>
-            </NSpace>
+              </div>
+            </div>
           </div>
           <div
             v-if="formData.appCategoryList.length === 0"
@@ -657,8 +662,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="addItem('appCategoryList', -1)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement | null)?.click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement | null)?.click()"
           >
             <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
             <span style="margin-left: 8px; color: #999">{{ $t('page.personalSetting.faApp.text21') }}</span>
@@ -676,26 +681,28 @@ onMounted(() => {
             class="setting-item"
             :style="{ zIndex: item._focused ? 100 : 1 }"
           >
-            <NSpace :size="12">
+            <div class="setting-row">
               <NSelect
                 v-model:value="item.effectPage"
                 multiple
                 :placeholder="$t('page.personalSetting.faApp.text10')"
                 :options="pageOptions"
                 :consistent-menu-width="false"
-                style="width: 200px"
+                class="col-page"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
               <NTreeSelect
                 v-model:value="item.value"
                 multiple
+                key-field="key"
+                default-expand-all
                 :options="folderTreeData"
                 :placeholder="$t('page.personalSetting.faApp.text11')"
                 :consistent-menu-width="false"
                 :filterable="true"
                 clearable
-                style="width: 280px"
+                class="col-value"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
@@ -703,9 +710,9 @@ onMounted(() => {
                 v-model:value="item.sort"
                 :placeholder="$t('page.personalSetting.addBusiness.sort')"
                 :min="0"
-                style="width: 80px"
+                class="col-sort"
               />
-              <NSpace :size="8">
+              <div class="op-cell">
                 <NIcon
                   :component="PlusCircleFilled"
                   class="icon-btn"
@@ -721,8 +728,8 @@ onMounted(() => {
                   style="cursor: pointer; color: red"
                   @click="removeItem('folderList', index)"
                 />
-              </NSpace>
-            </NSpace>
+              </div>
+            </div>
           </div>
           <div
             v-if="formData.folderList.length === 0"
@@ -730,8 +737,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="addItem('folderList', -1)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement | null)?.click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement | null)?.click()"
           >
             <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
             <span style="margin-left: 8px; color: #999">{{ $t('page.personalSetting.faApp.text23') }}</span>
@@ -749,14 +756,14 @@ onMounted(() => {
             class="setting-item"
             :style="{ zIndex: item._focused ? 100 : 1 }"
           >
-            <NSpace :size="12">
+            <div class="setting-row">
               <NSelect
                 v-model:value="item.effectPage"
                 multiple
                 :placeholder="$t('page.personalSetting.faApp.text12')"
                 :options="pageOptions"
                 :consistent-menu-width="false"
-                style="width: 200px"
+                class="col-page"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
@@ -765,7 +772,7 @@ onMounted(() => {
                 :placeholder="$t('page.personalSetting.faApp.text13')"
                 :options="menuOptions"
                 filterable
-                style="width: 280px"
+                class="col-value"
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
@@ -773,9 +780,9 @@ onMounted(() => {
                 v-model:value="item.sort"
                 :placeholder="$t('page.personalSetting.addBusiness.sort')"
                 :min="0"
-                style="width: 80px"
+                class="col-sort"
               />
-              <NSpace :size="8">
+              <div class="op-cell">
                 <NIcon
                   :component="PlusCircleFilled"
                   class="icon-btn"
@@ -791,8 +798,8 @@ onMounted(() => {
                   style="cursor: pointer; color: red"
                   @click="removeItem('contextMenuList', index)"
                 />
-              </NSpace>
-            </NSpace>
+              </div>
+            </div>
           </div>
           <div
             v-if="formData.contextMenuList.length === 0"
@@ -800,8 +807,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="addItem('contextMenuList', -1)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement | null)?.click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement | null)?.click()"
           >
             <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
             <span style="margin-left: 8px; color: #999">{{ $t('page.personalSetting.faApp.text25') }}</span>
@@ -869,6 +876,29 @@ onMounted(() => {
     &:hover {
       background: #f0f0f0;
       z-index: 100;
+    }
+  }
+
+  // 20261027-修复-行内控件按 trunk a-row/a-col 栅格比例排布（8/11/3/2；应用分类 8/7/4/3/2），
+  // 此前移植用固定像素宽（200/280/120/80px）导致控件挤在左侧、行尾大片空白，与 trunk 不一致
+  .setting-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+
+    .col-page { flex: 8 1 200px; }
+    .col-value { flex: 11 1 240px; }
+    .col-appcat { flex: 7 1 160px; }
+    .col-style { flex: 4 1 110px; }
+    .col-sort { flex: 3 1 80px; }
+
+    .op-cell {
+      flex: 2 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
     }
   }
 

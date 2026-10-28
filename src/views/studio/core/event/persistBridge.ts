@@ -394,11 +394,11 @@ export function createEventPersistSession(options?: { readonly?: boolean }) {
   }
 
   /**
-   * 单页事件/变量水合（独立表 → page；空则 content 内嵌迁出）。
+   * 单页事件水合（独立表 → page；空则 content 内嵌迁出）。
    * 供 hydrateDocument 与 ensurePageHydrated 复用。
    * 20260929-chenweihua
    */
-  async function hydratePage(page: StudioPage, projectId: string): Promise<boolean> {
+  async function hydratePageEvents(page: StudioPage, projectId: string): Promise<boolean> {
     let migratedPage = false;
     const eventRows = await studioEventHttp.listByPage(page.id);
     if (eventRows.length > 0) {
@@ -430,6 +430,15 @@ export function createEventPersistSession(options?: { readonly?: boolean }) {
       rememberEvents(page.id, []);
     }
 
+    return migratedPage;
+  }
+
+  /**
+   * 拉取单页变量；只读会话同样只读不写
+   * @returns 是否发生过迁出（供 notice）
+   */
+  async function hydratePageVariables(page: StudioPage, projectId: string): Promise<boolean> {
+    let migratedPage = false;
     const varRows = await studioVariableHttp.listByPage(page.id);
     if (varRows.length > 0) {
       page.variables = varRows.map(recordToVariable);
@@ -462,18 +471,32 @@ export function createEventPersistSession(options?: { readonly?: boolean }) {
   }
 
   /**
-   * 载入后：全局变量 + 仅当前页事件/变量水合；其余页切到时再水合。
-   * @returns 是否发生过迁出（供 notice）
-   * 20260929-chenweihua（Q1 画布加载性能优化）：
-   * 原实现对所有页壳串行/并行请求独立表，20+ 页 = 40+ 个网络请求，loading
-   * 骨架屏等全部完成后才消失。改为只水合 currentPage（首页），首屏只发 2 个
-   * 页面级请求（事件+变量），其余页切到时由 ensurePageHydrated 按需补充。
+   * 水合单页的事件与变量
+   *
+   * 可迁移会话保持「先事件后变量」的原顺序：事件迁出失败时就不该继续搬变量，
+   * 半迁移只会让下次打开更难判断。只读会话两条都是纯 GET、写的是 page 上的不同字段
+   * （events / variables），互不依赖，并行把 2 个 RTT 压成 1 个 —— 预览首屏的主要耗时之一。
    */
-  async function hydrateDocument(doc: StudioDocument): Promise<boolean> {
-    let migrated = false;
-    const projectId = doc.id;
+  async function hydratePage(page: StudioPage, projectId: string): Promise<boolean> {
+    if (canMigrate) {
+      const eventMigrated = await hydratePageEvents(page, projectId);
+      const variableMigrated = await hydratePageVariables(page, projectId);
+      return eventMigrated || variableMigrated;
+    }
+    const [eventMigrated, variableMigrated] = await Promise.all([
+      hydratePageEvents(page, projectId),
+      hydratePageVariables(page, projectId)
+    ]);
+    return eventMigrated || variableMigrated;
+  }
 
-    // 全局变量（项目级，必须一次拉完）
+  /**
+   * 拉取项目级全局变量
+   * @returns 是否发生过迁出（供 notice）
+   */
+  async function hydrateGlobalVariables(doc: StudioDocument): Promise<boolean> {
+    const projectId = doc.id;
+    let migrated = false;
     const globalRows = await studioVariableHttp.listGlobal(projectId);
     if (globalRows.length > 0) {
       doc.variables = globalRows.map(recordToVariable);
@@ -495,15 +518,30 @@ export function createEventPersistSession(options?: { readonly?: boolean }) {
     } else {
       rememberVariables(projectId, [], true);
     }
+    return migrated;
+  }
 
+  /**
+   * 载入后：全局变量 + 仅当前页事件/变量水合；其余页切到时再水合。
+   * @returns 是否发生过迁出（供 notice）
+   * 20260929-chenweihua（Q1 画布加载性能优化）：
+   * 原实现对所有页壳串行/并行请求独立表，20+ 页 = 40+ 个网络请求，loading
+   * 骨架屏等全部完成后才消失。改为只水合 currentPage（首页），首屏只发 2 个
+   * 页面级请求（事件+变量），其余页切到时由 ensurePageHydrated 按需补充。
+   *
+   * 20261027：全局变量（项目级）与页面级水合写的是不同实体，彼此不依赖，
+   * 并行拉取 —— 原来「全局 → 页面事件 → 页面变量」是 3 个串行 RTT，
+   * 预览首屏实测约 600ms 全耗在这条链上。
+   */
+  async function hydrateDocument(doc: StudioDocument): Promise<boolean> {
+    const projectId = doc.id;
     // 只水合当前页（首页），其余页切到时由 ensurePageHydrated 触发 hydratePage
     const currentPage = doc.pages.find(p => p.id === doc.currentPageId);
-    if (currentPage) {
-      const pageMigrated = await hydratePage(currentPage, projectId);
-      migrated ||= pageMigrated;
-    }
-
-    return migrated;
+    const [globalMigrated, pageMigrated] = await Promise.all([
+      hydrateGlobalVariables(doc),
+      currentPage ? hydratePage(currentPage, projectId) : Promise.resolve(false)
+    ]);
+    return globalMigrated || pageMigrated;
   }
 
   /** 保存单页事件 + 页面变量 */

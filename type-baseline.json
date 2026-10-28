@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-10-21",
-  "total": 11653,
+  "updatedAt": "2026-10-25",
+  "total": 11286,
   "entries": [
     [
       "build/plugins/router.ts|TS2367|This comparison appears to be unintentional because the types '…' and '…' have no overlap.",
@@ -347,12 +347,8 @@
       1
     ],
     [
-      "src/components/office/EmbedPreview.vue|TS2305|Module '…' has no exported member '…'.",
-      1
-    ],
-    [
       "src/components/office/EmbedPreview.vue|TS2339|Property '…' does not exist on type '…'.",
-      5
+      4
     ],
     [
       "src/components/office/OfficePdfPreview.vue|TS2322|Type '…' is not assignable to type '…'.",
@@ -361,10 +357,6 @@
     [
       "src/components/office/OfficePdfPreview.vue|TS2339|Property '…' does not exist on type '…'.",
       4
-    ],
-    [
-      "src/components/office/OfficePreview.vue|TS2305|Module '…' has no exported member '…'.",
-      1
     ],
     [
       "src/components/office/OfficePreview.vue|TS2339|Property '…' does not exist on type '…'.",
@@ -643,10 +635,6 @@
       5
     ],
     [
-      "src/hooks/business/captcha.ts|TS2554|Expected # arguments, but got #.",
-      1
-    ],
-    [
       "src/hooks/business/dict.ts|TS7006|Parameter '…' implicitly has an '…' type.",
       1
     ],
@@ -661,10 +649,6 @@
     [
       "src/hooks/common/router.ts|TS7006|Parameter '…' implicitly has an '…' type.",
       2
-    ],
-    [
-      "src/hooks/common/table.ts|TS2554|Expected # arguments, but got #.",
-      1
     ],
     [
       "src/layouts/modules/global-header/components/message-button.vue|TS2339|Property '…' does not exist on type '…'.",
@@ -819,28 +803,12 @@
       2
     ],
     [
-      "src/router/routes/builtin.ts|TS2322|Type '…' is not assignable to type '…'.",
-      88
-    ],
-    [
       "src/router/routes/builtin.ts|TS2578|Unused '…' directive.",
       1
     ],
     [
       "src/router/routes/builtin.ts|TS2709|Cannot use namespace '…' as a type.",
       2
-    ],
-    [
-      "src/router/routes/builtin.ts|TS2820|Type '…' is not assignable to type '…'. Did you mean '…'?",
-      12
-    ],
-    [
-      "src/router/routes/index.ts|TS2322|Type '…' is not assignable to type '…'.",
-      192
-    ],
-    [
-      "src/router/routes/index.ts|TS2820|Type '…' is not assignable to type '…'. Did you mean '…'?",
-      12
     ],
     [
       "src/service/adapter/workflow.ts|TS2305|Module '…' has no exported member '…'.",
@@ -868,7 +836,7 @@
     ],
     [
       "src/service/api/collab-task.ts|TS7006|Parameter '…' implicitly has an '…' type.",
-      34
+      1
     ],
     [
       "src/service/api/community/index.ts|TS2305|Module '…' has no exported member '…'.",
@@ -1117,6 +1085,10 @@
     [
       "src/store/modules/route/extended-views.ts|TS2709|Cannot use namespace '…' as a type.",
       2
+    ],
+    [
+      "src/store/modules/route/index.ts|TS2322|Type '…' is not assignable to type '…'.",
+      1
     ],
     [
       "src/store/modules/route/index.ts|TS2345|Argument of type '…' is not assignable to parameter of type '…'.",
@@ -1937,10 +1909,6 @@
     [
       "src/views/_business/app-admin/List.vue|TS2339|Property '…' does not exist on type '…'.",
       1
-    ],
-    [
-      "src/views/_business/app-admin/List.vue|TS2554|Expected # arguments, but got #.",
-      2
     ],
     [
       "src/views/_business/app-admin/Login.vue|TS2305|Module '…' has no exported member '…'.",
@@ -3847,19 +3815,19 @@
       1
     ],
     [
-      "src/views/_business/file-library/file-library/document/components/AuthorityCpn.vue|TS2304|Cannot find name '…'.",
-      1
-    ],
-    [
       "src/views/_business/file-library/file-library/document/components/AuthorityCpn.vue|TS2305|Module '…' has no exported member '…'.",
       2
     ],
     [
       "src/views/_business/file-library/file-library/document/components/AuthorityCpn.vue|TS2339|Property '…' does not exist on type '…'.",
-      5
+      6
     ],
     [
       "src/views/_business/file-library/file-library/document/components/AuthorityCpn.vue|TS2769|No overload matches this call.",
+      1
+    ],
+    [
+      "src/views/_business/file-library/file-library/document/components/AuthorityCpn.vue|TS7006|Parameter '…' implicitly has an '…' type.",
       1
     ],
     [
@@ -3887,10 +3855,6 @@
       1
     ],
     [
-      "src/views/_business/file-library/file-library/document/components/FavoriteFiles.vue|TS2304|Cannot find name '…'.",
-      1
-    ],
-    [
       "src/views/_business/file-library/file-library/document/components/FavoriteFiles.vue|TS2339|Property '…' does not exist on type '…'.",
       1
     ],
@@ -3915,12 +3879,12 @@
       6
     ],
     [
-      "src/views/_business/file-library/file-library/document/components/FileList.vue|TS2322|Type '…' is not assignable to type '…'.",
-      7
-    ],
-    [
       "src/views/_business/file-library/file-library/document/components/FileList.vue|TS2551|Property '…' does not exist on type '…'. Did you mean '…'?",
       3
+    ],
+    [
+      "src/views/_business/file-library/file-library/document/components/FileList.vue|TS2769|No overload matches this call.",
+      1
     ],
     [
       "src/views/_business/file-library/file-library/document/components/FileList.vue|TS7006|Parameter '…' implicitly has an '…' type.",
@@ -3951,15 +3915,7 @@
       1
     ],
     [
-      "src/views/_business/file-library/file-library/document/components/RecentFiles.vue|TS2304|Cannot find name '…'.",
-      1
-    ],
-    [
       "src/views/_business/file-library/file-library/document/components/RecentFiles.vue|TS2339|Property '…' does not exist on type '…'.",
-      1
-    ],
-    [
-      "src/views/_business/file-library/file-library/document/components/RecycleBin.vue|TS2304|Cannot find name '…'.",
       1
     ],
     [
@@ -4129,6 +4085,10 @@
     [
       "src/views/_business/filemanager/filemanager/components/FileAuthDialog.vue|TS2322|Type '…' is not assignable to type '…'.",
       3
+    ],
+    [
+      "src/views/_business/filemanager/filemanager/components/FileAuthDialog.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'ComputedRef<{ label: string; permission: number; }[]>'.",
+      1
     ],
     [
       "src/views/_business/filemanager/filemanager/components/FileIntegrityCheck.vue|TS2322|Type '…' is not assignable to type '…'.",
@@ -4783,27 +4743,23 @@
       14
     ],
     [
-      "src/views/_business/library/library/eBook/AddEBook.vue|TS2322|Type '…' is not assignable to type '…'.",
+      "src/views/_business/library/library/eBook/AddEbook.vue|TS2322|Type '…' is not assignable to type '…'.",
       2
     ],
     [
-      "src/views/_business/library/library/eBook/AddEBook.vue|TS2614|Module '…' has no exported member '…'. Did you mean to use '…' instead?",
+      "src/views/_business/library/library/eBook/AddEbook.vue|TS2614|Module '…' has no exported member '…'. Did you mean to use '…' instead?",
       2
     ],
     [
-      "src/views/_business/library/library/eBook/AddEBook.vue|TS7006|Parameter '…' implicitly has an '…' type.",
+      "src/views/_business/library/library/eBook/AddEbook.vue|TS7006|Parameter '…' implicitly has an '…' type.",
       2
     ],
     [
-      "src/views/_business/library/library/eBook/EBookBody.vue|TS1261|Already included file name '…' differs from file name '…' only in casing.",
-      1
-    ],
-    [
-      "src/views/_business/library/library/eBook/EBookBody.vue|TS2339|Property '…' does not exist on type '…'.",
+      "src/views/_business/library/library/eBook/EbookBody.vue|TS2339|Property '…' does not exist on type '…'.",
       2
     ],
     [
-      "src/views/_business/library/library/eBook/EBookBody.vue|TS2345|Argument of type '…' is not assignable to parameter of type '…'.",
+      "src/views/_business/library/library/eBook/EbookBody.vue|TS2345|Argument of type '…' is not assignable to parameter of type '…'.",
       1
     ],
     [
@@ -4811,19 +4767,7 @@
       2
     ],
     [
-      "src/views/_business/library/library/eBook/EbookPage.vue|TS1149|File name '…' differs from already included file name '…' only in casing.",
-      1
-    ],
-    [
       "src/views/_business/library/library/eBook/EbookPage.vue|TS2339|Property '…' does not exist on type '…'.",
-      2
-    ],
-    [
-      "src/views/_business/library/library/eBook/index.ts|TS1149|File name '…' differs from already included file name '…' only in casing.",
-      3
-    ],
-    [
-      "src/views/_business/library/library/eBook/index.vue|TS1261|Already included file name '…' differs from file name '…' only in casing.",
       2
     ],
     [
@@ -5995,7 +5939,7 @@
       1
     ],
     [
-      "src/views/_business/oa/oa/task/TaskDetail.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'Record<TaskStatus, { label: string; type: \"…\" | \"…\" | \"…\" | \"…\" | \"…\"; color: string; }>'.",
+      "src/views/_business/oa/oa/task/TaskDetail.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'Record<TaskStatus, TaskStatusConfig>'.",
       1
     ],
     [
@@ -6019,15 +5963,15 @@
       1
     ],
     [
-      "src/views/_business/oa/oa/task/TaskDetailModal.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'Record<TaskStatus, { label: string; type: \"…\" | \"…\" | \"…\" | \"…\" | \"…\"; color: string; }>'.",
+      "src/views/_business/oa/oa/task/TaskDetailModal.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'Record<TaskStatus, TaskStatusConfig>'.",
       2
     ],
     [
       "src/views/_business/oa/oa/task/TaskKanban.vue|TS2339|Property '…' does not exist on type '…'.",
-      9
+      8
     ],
     [
-      "src/views/_business/oa/oa/task/TaskKanban.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'Record<TaskStatus, { label: string; type: \"…\" | \"…\" | \"…\" | \"…\" | \"…\"; color: string; }>'.",
+      "src/views/_business/oa/oa/task/TaskKanban.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'Record<TaskStatus, TaskStatusConfig>'.",
       1
     ],
     [
@@ -6043,7 +5987,7 @@
       1
     ],
     [
-      "src/views/_business/oa/oa/task/TaskList.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'Record<TaskStatus, { label: string; type: \"…\" | \"…\" | \"…\" | \"…\" | \"…\"; color: string; }>'.",
+      "src/views/_business/oa/oa/task/TaskList.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'Record<TaskStatus, TaskStatusConfig>'.",
       1
     ],
     [
@@ -6056,7 +6000,7 @@
     ],
     [
       "src/views/_business/oa/oa/task/TaskTree.vue|TS2339|Property '…' does not exist on type '…'.",
-      4
+      1
     ],
     [
       "src/views/_business/oa/oa/task/TaskTree.vue|TS2493|Tuple type '…' of length '…' has no element at index '…'.",
@@ -6067,7 +6011,7 @@
       1
     ],
     [
-      "src/views/_business/oa/oa/task/TaskTree.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'Record<TaskStatus, { label: string; type: \"…\" | \"…\" | \"…\" | \"…\" | \"…\"; color: string; }>'.",
+      "src/views/_business/oa/oa/task/TaskTree.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'Record<TaskStatus, TaskStatusConfig>'.",
       1
     ],
     [
@@ -6131,7 +6075,7 @@
       16
     ],
     [
-      "src/views/_business/oa/oa/task/components/TaskShowModal.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'Record<TaskStatus, { label: string; type: \"…\" | \"…\" | \"…\" | \"…\" | \"…\"; color: string; }>'.",
+      "src/views/_business/oa/oa/task/components/TaskShowModal.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'Record<TaskStatus, TaskStatusConfig>'.",
       1
     ],
     [
@@ -6159,7 +6103,7 @@
       2
     ],
     [
-      "src/views/_business/oa/oa/task/index.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'Record<TaskStatus, { label: string; type: \"…\" | \"…\" | \"…\" | \"…\" | \"…\"; color: string; }>'.",
+      "src/views/_business/oa/oa/task/index.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'ComputedRef<Record<TaskStatus, TaskStatusConfig>>'.",
       1
     ],
     [
@@ -6199,7 +6143,7 @@
       1
     ],
     [
-      "src/views/_business/oa/oa/task/taskShowModal.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'Record<TaskStatus, { label: string; type: \"…\" | \"…\" | \"…\" | \"…\" | \"…\"; color: string; }>'.",
+      "src/views/_business/oa/oa/task/taskShowModal.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'Record<TaskStatus, TaskStatusConfig>'.",
       1
     ],
     [
@@ -6936,7 +6880,11 @@
     ],
     [
       "src/views/_business/portal/portal/carousel/modules/carousel-table.vue|TS2322|Type '…' is not assignable to type '…'.",
-      2
+      1
+    ],
+    [
+      "src/views/_business/portal/portal/carousel/modules/carousel-table.vue|TS2769|No overload matches this call.",
+      1
     ],
     [
       "src/views/_business/portal/portal/components/PanelContainer.vue|TS2339|Property '…' does not exist on type '…'.",
@@ -7053,6 +7001,10 @@
     [
       "src/views/_business/portal/portal/panel-settings/components/ComposePanel.vue|TS2339|Property '…' does not exist on type '…'.",
       2
+    ],
+    [
+      "src/views/_business/portal/portal/panel-settings/components/ComposePanel.vue|TS2540|Cannot assign to '…' because it is a read-only property.",
+      1
     ],
     [
       "src/views/_business/portal/portal/panel-settings/components/ComposePanel.vue|TS2741|Property '…' is missing in type '…' but required in type '…'.",
@@ -8603,8 +8555,20 @@
       12
     ],
     [
-      "src/views/_business/service/service/ServiceList.vue|TS1261|Already included file name '…' differs from file name '…' only in casing.",
-      2
+      "src/views/_business/service/service/AddService.vue|TS2339|Property '…' does not exist on type '…'.",
+      1
+    ],
+    [
+      "src/views/_business/service/service/AddService.vue|TS2614|Module '…' has no exported member '…'. Did you mean to use '…' instead?",
+      1
+    ],
+    [
+      "src/views/_business/service/service/ServiceDetail.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
+      "src/views/_business/service/service/ServiceDetail.vue|TS7006|Parameter '…' implicitly has an '…' type.",
+      1
     ],
     [
       "src/views/_business/service/service/ServiceList.vue|TS2322|Type '…' is not assignable to type '…'.",
@@ -8625,14 +8589,6 @@
     [
       "src/views/_business/service/service/addPlatform.vue|TS2551|Property '…' does not exist on type '…'. Did you mean '…'?",
       3
-    ],
-    [
-      "src/views/_business/service/service/addService.vue|TS2339|Property '…' does not exist on type '…'.",
-      1
-    ],
-    [
-      "src/views/_business/service/service/addService.vue|TS2614|Module '…' has no exported member '…'. Did you mean to use '…' instead?",
-      1
     ],
     [
       "src/views/_business/service/service/components/CarouselBanner.vue|TS2339|Property '…' does not exist on type '…'.",
@@ -8672,14 +8628,6 @@
     ],
     [
       "src/views/_business/service/service/platformList.vue|TS2352|Conversion of type '…' to type '…' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to '…' first.",
-      1
-    ],
-    [
-      "src/views/_business/service/service/serviceDetail.vue|TS2322|Type '…' is not assignable to type '…'.",
-      1
-    ],
-    [
-      "src/views/_business/service/service/serviceDetail.vue|TS7006|Parameter '…' implicitly has an '…' type.",
       1
     ],
     [
@@ -11064,7 +11012,7 @@
     ],
     [
       "src/views/_common/backup/index.vue|TS2339|Property '…' does not exist on type '…'.",
-      12
+      6
     ],
     [
       "src/views/_common/backup/index.vue|TS2345|Argument of type '…' is not assignable to parameter of type '…'.",
@@ -11072,7 +11020,7 @@
     ],
     [
       "src/views/_common/basic-settings/components/workbench-settings.vue|TS2322|Type '…' is not assignable to type '…'.",
-      2
+      5
     ],
     [
       "src/views/_common/basic-settings/components/workbench-settings.vue|TS2339|Property '…' does not exist on type '…'.",
@@ -11811,10 +11759,6 @@
       2
     ],
     [
-      "src/views/_common/svc-login-settings/templates/template-3-modern.vue|TS2304|Cannot find name '…'.",
-      7
-    ],
-    [
       "src/views/_common/system/system_temp_migrate/atlas/index.vue|TS2322|Type '…' is not assignable to type '…'.",
       1
     ],
@@ -12363,26 +12307,6 @@
       2
     ],
     [
-      "src/views/avue-config/index.vue|TS2322|Type '…' is not assignable to type '…'.",
-      1
-    ],
-    [
-      "src/views/avue-config/index.vue|TS2345|Argument of type '…' is not assignable to parameter of type '…'.",
-      1
-    ],
-    [
-      "src/views/avue-config/index.vue|TS2448|Block-scoped variable '…' used before its declaration.",
-      1
-    ],
-    [
-      "src/views/avue-config/index.vue|TS2454|Variable '…' is used before being assigned.",
-      1
-    ],
-    [
-      "src/views/avue-config/index.vue|TS7006|Parameter '…' implicitly has an '…' type.",
-      1
-    ],
-    [
       "src/views/collab-task/collab/files/index.vue|TS2322|Type '…' is not assignable to type '…'.",
       1
     ],
@@ -12427,10 +12351,6 @@
       1
     ],
     [
-      "src/views/collab-task/components/TaskFormDrawer.vue|TS2322|Type '…' is not assignable to type '…'.",
-      2
-    ],
-    [
       "src/views/collab-task/components/TreeChartView.vue|TS1117|An object literal cannot have multiple properties with the same name.",
       1
     ],
@@ -12455,8 +12375,8 @@
       1
     ],
     [
-      "src/views/collab-task/lifecycle/create/index.vue|TS2352|Conversion of type '…' to type '…' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to '…' first.",
-      1
+      "src/views/collab-task/lifecycle/create/board/index.vue|TS2339|Property '…' does not exist on type '…'.",
+      2
     ],
     [
       "src/views/collab-task/lifecycle/status/index.vue|TS2322|Type '…' is not assignable to type '…'.",
@@ -13012,7 +12932,7 @@
     ],
     [
       "src/views/design/components/BusinessContainer/configs/CommonMaterialsConfig.vue|TS2322|Type '…' is not assignable to type '…'.",
-      1
+      2
     ],
     [
       "src/views/design/components/BusinessContainer/configs/FolderConfig.vue|TS2345|Argument of type '…' is not assignable to parameter of type '…'.",
@@ -13039,11 +12959,19 @@
       2
     ],
     [
+      "src/views/design/components/BusinessContainer/configs/QuickEntryConfig.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
       "src/views/design/components/BusinessContainer/configs/SearchConfig.vue|TS2339|Property '…' does not exist on type '…'.",
       2
     ],
     [
       "src/views/design/components/BusinessContainer/configs/SolidBannerConfig.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
+      "src/views/design/components/BusinessContainer/configs/SystemAppsConfig.vue|TS2322|Type '…' is not assignable to type '…'.",
       1
     ],
     [
@@ -13180,6 +13108,10 @@
     ],
     [
       "src/views/design/components/BusinessContainer/viewers/CommentViewer.vue|TS2339|Property '…' does not exist on type '…'.",
+      4
+    ],
+    [
+      "src/views/design/components/BusinessContainer/viewers/CommonMaterialsViewer.vue|TS2322|Type '…' is not assignable to type '…'.",
       4
     ],
     [
@@ -13379,6 +13311,14 @@
       4
     ],
     [
+      "src/views/design/components/BusinessContainer/viewers/QuickEntryViewer.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
+      "src/views/design/components/BusinessContainer/viewers/QuickEntryViewer.vue|TS2345|Argument of type '…' is not assignable to parameter of type '…'.",
+      1
+    ],
+    [
       "src/views/design/components/BusinessContainer/viewers/RankingPanelViewer.vue|TS2304|Cannot find name '…'.",
       3
     ],
@@ -13420,6 +13360,14 @@
     ],
     [
       "src/views/design/components/BusinessContainer/viewers/StatisticalPanelViewer.vue|TS2339|Property '…' does not exist on type '…'.",
+      1
+    ],
+    [
+      "src/views/design/components/BusinessContainer/viewers/SystemAppsViewer.vue|TS2322|Type '…' is not assignable to type '…'.",
+      2
+    ],
+    [
+      "src/views/design/components/BusinessContainer/viewers/SystemAppsViewer.vue|TS2345|Argument of type '…' is not assignable to parameter of type '…'.",
       1
     ],
     [
@@ -14731,6 +14679,10 @@
       1
     ],
     [
+      "src/views/studio/components/panels/biz-configs/CommonMaterialsConfigBlock.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
       "src/views/studio/components/panels/biz-configs/LayoutContainerConfigBlock.vue|TS2322|Type '…' is not assignable to type '…'.",
       7
     ],
@@ -14739,8 +14691,24 @@
       2
     ],
     [
+      "src/views/studio/components/panels/biz-configs/QuickEntryConfigBlock.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
       "src/views/studio/components/panels/biz-configs/SearchConfigBlock.vue|TS2339|Property '…' does not exist on type '…'.",
       2
+    ],
+    [
+      "src/views/studio/components/panels/biz-configs/SystemAppsConfigBlock.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
+      "src/views/studio/components/panels/biz-configs/workbenchOptions.ts|TS2322|Type '…' is not assignable to type '…'.",
+      3
+    ],
+    [
+      "src/views/studio/components/panels/biz-configs/workbenchOptions.ts|TS2345|Argument of type '…' is not assignable to parameter of type '…'.",
+      1
     ],
     [
       "src/views/studio/composables/documentMapper.spec.ts|TS2322|Type '…' is not assignable to type '…'.",
@@ -14985,10 +14953,6 @@
     [
       "src/views/wecom/composables/useWecomIm.ts|TS2561|Object literal may only specify known properties, but '…' does not exist in type '…'. Did you mean to write '…'?",
       1
-    ],
-    [
-      "src/views/wecom/index.vue|TS2339|Property '…' does not exist on type '…'.",
-      8
     ],
     [
       "src/views/wecom/types/im.ts|TS2300|Duplicate identifier '…'.",

@@ -1,0 +1,57 @@
+# ============================================================
+# Docker 构建上下文排除清单
+# 作用：① 加快构建（不把几 GB 的 node_modules 传给 Docker 守护进程）
+#       ② 防止把本机环境配置、密钥、构建产物带进镜像
+# ============================================================
+
+# 依赖与构建产物
+node_modules
+**/node_modules
+dist
+dist-ssr
+.output
+.vite
+*.tsbuildinfo
+# 20261025：构建分析报告（rollup-visualizer 输出）。
+# 已在 vite.config 里移出 dist/，这里再挡一道，防止误当成产物 COPY 进镜像。
+build-reports
+
+# 版本库与 IDE
+.git
+.gitignore
+.idea
+.vscode
+.codegraph
+.cursor
+
+# 本地环境配置（生产配置由构建参数/环境变量提供，绝不能进镜像）
+.env
+.env.local
+.env.*.local
+.env.prod
+
+# 日志与临时文件
+logs
+*.log
+.tmp-tc2.log
+tmp_*
+.work
+.workbuddy
+.i18n-tmp
+.okr-gate
+.dumate
+
+# 测试与报告
+tests
+playwright-report
+coverage
+
+# 文档（镜像里不需要）
+docs
+doc
+*.md
+!README.md
+
+# 其它
+.DS_Store
+Thumbs.db

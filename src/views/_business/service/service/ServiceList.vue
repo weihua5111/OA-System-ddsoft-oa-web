@@ -8,8 +8,10 @@ import { NButton, NCard, NDataTable, NIcon, NModal, NPagination, NSpace, NTag, u
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
 import { deleteService, fetchServiceList, fetchServiceStat } from '@/service/api/modules/service';
 import type { ServiceSpecialDTO } from './types';
-import ServiceDetail from './serviceDetail.vue';
-import AddService from './addService.vue';
+// 20261025-chenweihua-Docker 部署实测：原先写作 './serviceDetail.vue' / './addService.vue'，
+// 与磁盘实际文件名（ServiceDetail.vue / AddService.vue）大小写不一致 —— Windows 能编，Linux 不能。
+import ServiceDetail from './ServiceDetail.vue';
+import AddService from './AddService.vue';
 
 defineOptions({
   name: 'ServiceList'

@@ -1,0 +1,33 @@
+# ============================================================
+# oa-web 前端的「在 oa-web 目录里起整套」的入口（薄壳）
+#
+# 【为什么这里只有一个 include】
+#   oa-web 服务与 oa-service 的**唯一配置源**在 D:\dev\oa-docker 下：
+#     · docker-compose.server.yml  → 后端，并 include 了前端文件
+#     · docker-compose.web.yml     → 前端（oa-web）
+#   两个服务同属 oa-docker 项目、同一个 Docker 网络，
+#   前端 Nginx 用服务名 oa-service:8083 找后端。
+#   这里不复制配置，避免两边改不同步，只是换个目录起同一套东西。
+#
+# 【怎么用】
+#   cd D:\dev\oa-web
+#   docker compose up -d            # 起整套应用层（后端 + 前端）
+#   docker compose up -d --build    # 顺带重新构建镜像
+#   docker compose logs -f oa-web
+#   docker compose ps
+#
+# 【推荐做法：在 oa-docker 目录起】
+#   cd D:\dev\oa-docker
+#   docker compose -f docker-compose.yml up -d redis              # 基础设施（只起 redis）
+#   docker compose -f docker-compose.server.yml up -d            # 后端 + 前端
+#
+# 【注意】
+#   两种方式起的是**同一批容器**（容器名 oa-service / oa-web，端口 8083 / 8080），
+#   别同时用两个入口各起一遍，会互相抢容器名。
+# ============================================================
+
+name: oa-docker
+
+include:
+  # server.yml 自身已经 include 了 web.yml，所以这一行就把前后端都带进来了
+  - path: ../oa-docker/docker-compose.server.yml

@@ -42,8 +42,17 @@ export function setupVitePlugins(viteEnv: Env.ImportMeta, buildTime: string) {
     }),
 
     // 20260409-架构优化-构建分析插件（生产构建时生成 bundle 分析报告）
+    //
+    // 20261025-部署实践修正：报告**移出 dist/**。
+    //   原来输出到 dist/.stats.html，这个文件有 10.38MB（rollup visualizer 的
+    //   treemap 内联了全量模块元数据），而 dist 是要被 COPY 进 Docker 镜像、
+    //   当成静态资源对外提供的目录 —— 于是这份「给开发看的分析报告」
+    //   被原样打进了生产镜像，10MB 白占空间，线上还多一个没人访问的 URL。
+    //   移到仓库根的 build-reports/ 后：报告照样能看（路径见下方注释），
+    //   但 dist 里只剩真正要发给浏览器的文件。
+    //   看报告：pnpm build 后打开 build-reports/stats.html
     visualizer({
-      filename: 'dist/.stats.html',
+      filename: 'build-reports/stats.html',
       open: false,
       gzipSize: true,
       brotliSize: true

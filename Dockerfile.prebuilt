@@ -1,0 +1,39 @@
+# ============================================================
+# oa-web 快速镜像：直接用宿主机已经构建好的 dist/ 打包（不重复装依赖、不重复构建）
+#
+# 【什么时候用】
+#   · 本机已经跑过 `pnpm build`，只想快速把现有产物塞进 Docker 验证/部署；
+#   · CI 里已经有构建步骤，只想把产物做成镜像。
+# 【什么时候不用】
+#   · 正式发版、CI 流水线 —— 请用根目录的 Dockerfile（多阶段，可复现）。
+#
+# 【用法】
+#   pnpm build
+#   docker build -f Dockerfile.prebuilt -t oa-web:2.0.0 .
+# ============================================================
+
+FROM nginx:1.27-alpine
+
+ENV OA_BACKEND_HOST=host.docker.internal \
+    OA_BACKEND_PORT=8083 \
+    OA_ONLYOFFICE_HOST=host.docker.internal \
+    OA_ONLYOFFICE_PORT=8078 \
+    OA_TLS_CERT_FILE=/etc/nginx/certs/fullchain.pem \
+    OA_TLS_KEY_FILE=/etc/nginx/certs/privkey.pem
+
+# 模板放在 templates-src/，由入口脚本按「有没有证书」挑好再放进 templates/ 渲染。
+COPY deploy/templates/default.conf.template  /etc/nginx/templates-src/default.conf.template
+COPY deploy/templates/redirect.conf.template /etc/nginx/templates-src/redirect.conf.template
+COPY deploy/nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY deploy/entrypoint.sh /docker-entrypoint-oa.sh
+RUN sed -i 's/\r$//' /docker-entrypoint-oa.sh && chmod +x /docker-entrypoint-oa.sh
+
+COPY dist /usr/share/nginx/html
+
+EXPOSE 80 443
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1/ || exit 1
+
+ENTRYPOINT ["/docker-entrypoint-oa.sh"]
+CMD ["nginx", "-g", "daemon off;"]

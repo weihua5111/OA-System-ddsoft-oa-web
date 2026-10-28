@@ -2,9 +2,14 @@
 import { computed, onMounted, ref } from 'vue';
 import { NButton, NIcon, NSpin, useDialog, useMessage } from 'naive-ui';
 import { AddOutline, AppsOutline, FolderOutline } from '@vicons/ionicons5';
-import EBookBody from './EBookBody.vue';
-import EBookModal from './EBookModal.vue';
-import AddEBook from './AddEBook.vue';
+// 20261025-chenweihua-Docker 部署实测：这里原先写成 ./EBookBody.vue / ./EBookModal.vue /
+// ./AddEBook.vue，与磁盘上的实际文件名（EbookBody.vue / EbookModal.vue / AddEbook.vue）**大小写不一致**。
+// Windows 不区分大小写 → 本机 pnpm build 能过；Linux（Docker 多阶段构建、CI 的 node:alpine）
+// 区分大小写 → 直接报 "Could not resolve './EBookBody.vue'"，构建中断。
+// 组件的本地变量名保持原样（EBookBody 等），只把 import 路径改成与磁盘文件完全一致。
+import EBookBody from './EbookBody.vue';
+import EBookModal from './EbookModal.vue';
+import AddEBook from './AddEbook.vue';
 import EBookReader from './EBookReader.vue';
 import type { EBook } from './api';
 import { fetchEBookColumnList, fetchEBookList } from './api';

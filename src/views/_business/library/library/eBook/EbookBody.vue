@@ -2,7 +2,9 @@
 import { computed, ref } from 'vue';
 import { NCard, NEmpty, NIcon, NPagination, NTabPane, NTabs } from 'naive-ui';
 import { BookOutline, EyeOutline } from '@vicons/ionicons5';
-import EBookModal from './EBookModal.vue';
+// 20261025-chenweihua-Docker 部署实测：原先写作 './EBookModal.vue'，
+// 与磁盘实际文件名（EbookModal.vue）大小写不一致 —— Windows 能编，Linux（Docker/CI）不能。
+import EBookModal from './EbookModal.vue';
 import type { EBook } from './api';
 
 interface Props {

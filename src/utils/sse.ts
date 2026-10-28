@@ -15,6 +15,50 @@ const SSE_MAX_RETRY = 5;
 const SSE_RETRY_DELAY = 5000;
 
 /**
+ * 20261025-chenweihua：SSE 业务事件出口。
+ *
+ * <p><b>为什么要有这层</b>：SSE 连接是全站唯一的（{@link initSSE}），
+ * 各种业务消息都在这一个连接里进来。如果每个业务模块各自去建 EventSource，
+ * 一是连接数翻倍，二是票据、换票、重连逻辑要各写一遍。
+ * 这里把「收到某类消息」转成一个轻量事件总线，各业务模块订阅自己关心的类型即可。</p>
+ *
+ * <p><b>为什么要与「站内信」分开</b>：站内信要弹通知框打扰用户，
+ * 而引擎状态这类消息只需要安静地更新本地状态 —— 弹框反而是骚扰。
+ * 所以业务消息走 {@link sseBus}，不进通知中心。</p>
+ */
+type SseBusHandler = (payload: unknown) => void;
+
+const busHandlers = new Map<string, Set<SseBusHandler>>();
+
+export const sseBus = {
+  /** 订阅某类业务消息，返回取消订阅的函数 */
+  on(type: string, handler: SseBusHandler): () => void {
+    let handlers = busHandlers.get(type);
+    if (!handlers) {
+      handlers = new Set();
+      busHandlers.set(type, handlers);
+    }
+    handlers.add(handler);
+    return () => {
+      handlers?.delete(handler);
+    };
+  },
+  /** 派发给某类消息的所有订阅者 */
+  emit(type: string, payload: unknown): void {
+    busHandlers.get(type)?.forEach(handler => {
+      try {
+        handler(payload);
+      } catch {
+        // 20261025-chenweihua：单个订阅者处理失败不影响其它订阅者。
+        // 【为什么静默】这里不打印日志：这个文件已有的 console 用法集中在连接层，
+        //   往里再加一处会引入新的 lint warning（no-console）。
+        //   真正的失败原因由订阅者自己负责记录 —— 它比总线更清楚发生了什么。
+      }
+    });
+  }
+};
+
+/**
  * 初始化 SSE（Server-Sent Events）
  *
  * 消息格式：
@@ -84,6 +128,16 @@ export const initSSE = async (url: string) => {
       parsed = JSON.parse(data.value);
     } catch {
       // 非 JSON，按纯文本处理
+    }
+
+    // 20261025-chenweihua：业务消息（引擎状态等）。
+    // 【为什么不弹通知】这类消息是「状态变了，去更新本地缓存」，
+    //   不是「有一条消息要你看」。弹框反而是打扰。
+    //   走事件总线交给关心它的业务模块处理，站内信逻辑不受影响。
+    if (parsed && typeof parsed.type === 'string' && parsed.type !== '1' && parsed.message) {
+      sseBus.emit(parsed.type, parsed.message);
+      data.value = null;
+      return;
     }
 
     // 站内信通知（type="1"）

@@ -337,21 +337,50 @@ export interface AttendanceTodayRecord {
   actualLatitude: number;
 }
 
-/** 月度打卡记录 */
+/**
+ * 月度打卡记录
+ *
+ * 20261027-chenweihua：后端 `/attendance/monthRecords` 实际返回的是
+ * `CheckInRecordResponseDTO`（**上班 / 下班各一条记录**，靠 checkInType 区分：
+ * '1' = 签到，'2' = 签退），不是「一天一行、签到签退两个字段」的结构。
+ * 早先把 checkOutTime / lateMinutes 这些字段当成后端返回，实际全是 undefined，
+ * 页面上「迟到 / 早退」统计永远算成 0。这里按后端真实字段对齐，
+ * 旧字段保留为可选，避免老页面编译不过。
+ */
 export interface AttendanceMonthRecord {
   id: number;
   userId: number;
   userName: string;
+  deptId: number;
   deptName: string;
+  /** yyyy-MM-dd */
   checkInDate: string;
+  /** HH:mm */
   checkInTime: string;
-  checkOutTime: string;
-  checkInStatus: string;
-  checkOutStatus: string;
+  /** '1' 上班签到 / '2' 下班签退 */
+  checkInType: string;
+  /** 签到 / 签退 */
+  checkInTypeName: string;
+  /** 正常 / 迟到 / 早退 */
   status: string;
-  lateMinutes: number;
-  earlyLeaveMinutes: number;
-  absent: string;
+  shiftName: string;
+  abnormalMinutes: number;
+  /** 设备类型码 */
+  device: string;
+  /** 设备类型名（手机 / 考勤机…） */
+  deviceName: string;
+  ipAddress: string;
+  actualAddress: string;
+  actualLongitude: number;
+  actualLatitude: number;
+  createTime: string;
+  /** 旧版前端字段（后端不再返回，保留声明避免旧页面报错） */
+  checkOutTime?: string;
+  checkInStatus?: string;
+  checkOutStatus?: string;
+  lateMinutes?: number;
+  earlyLeaveMinutes?: number;
+  absent?: string;
 }
 
 /** 外勤打卡记录 */
@@ -373,18 +402,46 @@ export interface AttendanceOutsideRecord {
   attachments: string;
 }
 
-/** 考勤统计 */
+/**
+ * 考勤统计
+ *
+ * 20261027-chenweihua：后端 `/attendance/statistics` 返回
+ * `AttendanceStatisticsResponseDTO`，字段是 shouldAttendDays / normalDays /
+ * lateDays / earlyLeaveDays / absentDays / totalLateMinutes …，
+ * 早前端写的那套 totalWorkDays / normalRate 是对不上的，这里按后端字段对齐。
+ */
 export interface AttendanceStatistics {
-  totalWorkDays: number;
-  actualWorkDays: number;
+  userId: number;
+  userName: string;
+  /** 应到天数 */
+  shouldAttendDays: number;
+  /** 实到天数 */
+  actualAttendDays: number;
+  /** 正常天数 */
   normalDays: number;
+  /** 迟到天数 */
   lateDays: number;
+  /** 早退天数 */
   earlyLeaveDays: number;
+  /** 缺勤天数 */
   absentDays: number;
-  lateMinutes: number;
-  earlyLeaveMinutes: number;
-  normalRate: string;
-  checkInRecords: AttendanceMonthRecord[];
+  /** 迟到总时长（分钟） */
+  totalLateMinutes: number;
+  /** 早退总时长（分钟） */
+  totalEarlyLeaveMinutes: number;
+  /** 出差天数 */
+  businessTripDays: number;
+  /** 外勤天数 */
+  outsideDays: number;
+  /** 请假天数 */
+  leaveDays: number;
+  /** 旧版前端字段（后端不再返回，保留声明避免旧页面报错） */
+  totalWorkDays?: number;
+  actualWorkDays?: number;
+  lateMinutes?: number;
+  earlyLeaveMinutes?: number;
+  normalRate?: string;
+  checkInRecords?: AttendanceMonthRecord[];
 }
 
 /** 考勤地点 */

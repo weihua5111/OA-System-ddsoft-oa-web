@@ -48,7 +48,8 @@ const dropDebugOutputPlugin = (): Plugin => ({
   }
 });
 
-// 20260410-前端优化-构建压缩：gzip + brotli 双压缩，显著减少网络传输体积
+// 20260410-前端优化-构建压缩：gzip 必开（nginx gzip_static 直接消费）；
+// brotli 按需开（默认关，官方 nginx 无 ngx_brotli 模块，详见压缩插件处注释）。
 
 // 20260903-陈伟华-ESM 模式下没有 __dirname / __filename，
 //   从 import.meta.url 还原当前文件目录，保持下方 fcUtilsAlias 与运行时一致。
@@ -185,7 +186,11 @@ export default defineConfig(configEnv => {
     //   默认 public serve 直接返回，不走代理；生产环境部署时把 dist/image/ 同步到静态服务器即可
     // /filemanager / /im / /workflow 等模块是运行时上传到后端文件存储系统的文件，
     //   必须代理到后端 ResourceHandler 才能返回
+    // 20261027-chenweihua-appfa TabBar 图标存旧 userfiles 语义（compat FileUploadServer
+    // → {file.upload.path}/userfiles/**，后端 FaWebMvcConfig 已映射 /userfiles/**），
+    // PC 配置页上传回显与 appfa 消费同源，代理名单必须含它。
     const staticModules = [
+      '/userfiles',
       '/filemanager',
       '/im',
       '/workflow',
@@ -269,6 +274,91 @@ export default defineConfig(configEnv => {
     };
   }
 
+  // 20261025-chenweihua-OnlyOffice Document Server 代理。
+  //
+  // 【⚠️ 20261026-chenweihua：三条规则缺一不可，且必须 changeOrigin: false】
+  //
+  // 【为什么 changeOrigin 必须为 false】
+  //   DS 对编辑器页面会 302 到「版本化路径」，而 Location 里的主机取自**请求的 Host 头**：
+  //     GET /web-apps/apps/documenteditor/main/index.html
+  //     → 302 Location: http://<请求的 Host>/10.0.0-<hash>/web-apps/apps/documenteditor/main/index.html
+  //   若把 Host 改写成 DS 的地址（changeOrigin: true），302 就跳到 DS 的源 ⇒ 编辑器 iframe 跨源：
+  //     ① CSP 的 frame-src 'self' 直接拦掉；
+  //     ② DS 的 api.js 用「script[src] 推算的源」做 postMessage 的 origin 校验，
+  //        iframe 实际在 DS 的源、校验用的却是本站的源 ⇒ 对不上
+  //        ⇒ 编辑器回给页面的消息（含 onDocumentReady / onError）全被丢弃
+  //        ⇒ 表现是「一直显示正在打开文档…，且控制台一条报错都没有」。
+  //   保留原始 Host（localhost:9527）时，302 留在本站的源 ⇒ iframe 与父页同源 ⇒ 一切正常。
+  //
+  // 【三条规则分别覆盖什么】
+  //   ① /onlyofficeds      —— SDK（api.js）与编辑器页面的入口；
+  //                          X-Forwarded-Prefix 让 DS 生成的 302 也留在 /onlyofficeds/ 下。
+  //   ② /10.0.0-<hash>/... —— DS 的「版本化路径」：编辑器页面、静态资源，
+  //                          以及**与 docservice 的 WebSocket**（实测路径形如
+  //                          /10.0.0-<hash>/doc/<key>/c/，状态码 101）。
+  //   ③ docservice 动态路径 —— /coauthoring、/cache 等在**源根**，
+  //                          因为 DS 的 nginx 不会把 X-Forwarded-Prefix 转给 docservice
+  //                          （它只在自己发 302 时用这个变量）。
+  //                          注意 /info 不能整段代理（OA 应用自己有 /info/* 路由），
+  //                          只代理 /info/info.json 这一个文件。
+  //
+  // 【生产环境】nginx 的等价规则见
+  //   oa-web/deploy/templates/default.conf.template 的「OnlyOffice」一段，
+  //   以及 oa-service/docs/20261025-OnlyOffice-DS部署指南.md 第 4.5 / 5 节。
+  if (enableProxy) {
+    const onlyOfficeUrl = viteEnv.VITE_ONLYOFFICE_URL || 'http://localhost:8078';
+    // ① SDK 与编辑器入口
+    mergedProxy['/onlyofficeds'] = {
+      target: onlyOfficeUrl,
+      // 必须 false：保留原始 Host，DS 的 302 才会留在本站的源上（详见上方注释）
+      changeOrigin: false,
+      // 编辑器与 docservice 之间是 WebSocket，必须开 ws 转发
+      ws: true,
+      headers: {
+        // 让 DS 生成的 302（版本化路径）也留在 /onlyofficeds/ 前缀下
+        'X-Forwarded-Prefix': '/onlyofficeds'
+      },
+      // 参数名不用 path：顶层已 import path from 'node:path'，同名会触发 no-shadow
+      rewrite: subPath => subPath.replace(/^\/onlyofficeds/, '')
+    };
+    // ② DS 的版本化路径（含编辑器页面、静态资源、docservice 的 WebSocket）
+    mergedProxy['^/\\d+\\.\\d+\\.\\d+-[^/]+'] = {
+      target: onlyOfficeUrl,
+      changeOrigin: false,
+      ws: true
+    };
+    // ③ docservice 的动态路径（在源根）
+    for (const dsPath of [
+      '/coauthoring',
+      '/cache',
+      '/internal',
+      '/meta',
+      '/ai-proxy',
+      '/document_editor_service_worker.js',
+      // 只代理这一个文件：OA 应用自己有 /info/* 路由，整段代理会把它盖掉
+      '/info/info.json'
+    ]) {
+      mergedProxy[dsPath] = {
+        target: onlyOfficeUrl,
+        changeOrigin: false,
+        ws: true
+      };
+    }
+  }
+
+  // 20261026-陈伟华-mini-office dev 代理：iframe 同源挂载点。
+  // 打开链路的免登依赖同源（HttpOnly refresh cookie 在 9527 源上可见），
+  // 因此 dev 下把 /mini-office 前缀整体转发到 mini-office 自己的 vite（127.0.0.1:1420，
+  // 其 base 同为 /mini-office/，前缀原样保留即可）。生产由 nginx 直接托管
+  // dist 产物到 /mini-office/ 子路径，不需要本代理。
+  if (enableProxy) {
+    mergedProxy['/mini-office'] = {
+      target: process.env.MINI_OFFICE_DEV_URL || 'http://127.0.0.1:1420',
+      changeOrigin: true,
+      ws: true
+    };
+  }
+
   return {
     base: viteEnv.VITE_BASE_URL,
     resolve: {
@@ -336,12 +426,31 @@ export default defineConfig(configEnv => {
         threshold: 8192, // 8KB 以上的文件才生成 .gz
         deleteOriginFile: false // 保留原始文件
       }),
-      viteCompression({
-        algorithm: 'brotliCompress',
-        ext: '.br',
-        threshold: 8192,
-        deleteOriginFile: false
-      })
+      // 20261025-部署实践修正：brotli 改为**按需开启**（默认关）。
+      //
+      // 【为什么默认关】官方 nginx:alpine 镜像**不编译 ngx_brotli 模块**，
+      //   nginx 认识不了 `brotli_static on;` 指令，.br 文件无人能消费。
+      //   但 vite-plugin-compression 每次构建照样会生成 522 个 .br（实测 16.6MB），
+      //   这些字节会跟着 dist 一起 COPY 进 Docker 镜像 —— 纯纯的死重。
+      //
+      // 【什么时候才该开】部署在**支持 brotli 的网关后面**时：
+      //   Cloudflare / 阿里云 CDN / 自编译了 ngx_brotli 的 nginx / OpenResty。
+      //   这时浏览器会带 Accept-Encoding: br，网关直接吐 .br，比 gzip 再小 15~20%。
+      //
+      // 【怎么开】构建前设环境变量（默认值为「关」，开箱即用不产 .br）：
+      //   Windows PowerShell： $env:BUILD_BROTLI='1'; pnpm build
+      //   Linux / CI：        BUILD_BROTLI=1 pnpm build
+      //   开了之后，**对应的服务端也要能消费 .br**（见上），否则和不开一样是死重。
+      ...(process.env.BUILD_BROTLI === '1'
+        ? [
+            viteCompression({
+              algorithm: 'brotliCompress',
+              ext: '.br',
+              threshold: 8192,
+              deleteOriginFile: false
+            })
+          ]
+        : [])
     ],
     define: {
       BUILD_TIME: JSON.stringify(buildTime)
@@ -442,7 +551,12 @@ export default defineConfig(configEnv => {
           // dev 下每个源文件都要现转译，冷启动首访的耗时几乎全花在「逐个发现依赖」上；
           // warmup 会在 server.listen 期间就把这条静态依赖链转完并存进模块图。
           // 代价是 dev 启动慢一点，收益只有这一次支付，不影响生产构建。
-          './src/views/studio/editor/index.vue'
+          './src/views/studio/editor/index.vue',
+          // 20261027：预览深链（/studio/preview/:projectId/:pageId）同样是贴地址进来的。
+          // 之前只预热了编辑器，预览入口要靠首访现转译 —— 实测首访要逐条转译 200+ 个
+          // studio 模块（含 CanvasDom / DomNode / 事件桥），约 1 秒。两个入口共享
+          // CanvasDom 等公共依赖，多预热这一条基本不增加启动开销。
+          './src/views/studio/preview/index.vue'
         ]
       }
     },
@@ -607,6 +721,23 @@ export default defineConfig(configEnv => {
       rollupOptions: {
         output: {
           manualChunks(id) {
+            // 20261025-chenweihua-Docker 部署实测发现的生产级崩溃，先于 node_modules 判断：
+            // Vite 的 CommonJS 插件把「CJS 互操作辅助函数」放在虚拟模块 \0commonjsHelpers.js
+            // （见 vite/dist/node/chunks/config.js 的 HELPERS_ID），它被**所有** CJS 依赖共用
+            // （@babel/parser、element-plus、lodash-es 一类）。
+            //
+            // 问题：Rollup 分片时把这个共享虚拟模块塞进了某一个业务分片（实测落在 element-plus 分片），
+            // 于是其它分片只能**跨分片 import** 它，而那个分片又 import 回来 → 形成 chunk 级循环依赖：
+            //     vue 分片 → element-plus 分片 → naive-ui 分片 → vue 分片
+            // 浏览器端表现：加载即抛
+            //     ReferenceError: Cannot access 'Z' before initialization
+            // （TDZ：辅助函数所在的 vue 分片里 const 还没初始化完，就被 naive-ui 的模块体调用）
+            // 页面停在「正在加载应用」，静态资源全部 200 —— 极难定位，看起来像部署坏了，其实是打包分片坏了。
+            //
+            // 处理：把辅助函数单独放进一个**没有任何依赖**的小分片，切断这个环。
+            // 该模块 id 以 \0 开头（虚拟模块），不含 node_modules，所以必须放在上面的 node_modules 判断之前。
+            if (id.startsWith('\0commonjsHelpers.js')) return 'cjs-helpers';
+
             if (!id.includes('node_modules')) return undefined;
 
             // Vue 核心（含官方 @vue/* 运行时子包）

@@ -16,6 +16,7 @@ import AddressConfig from './modules/address-config-setting.vue';
 import AppBusiness from './modules/app-business-setting.vue';
 import ImSettings from './modules/im-settings-setting.vue';
 import FaApp from './modules/fa-app-setting.vue';
+import TabBarSetting from './modules/tab-bar-setting.vue';
 import AppClassify from './modules/app-classify-setting.vue';
 import MajorApp from './modules/major-app-setting.vue';
 import QuicklyApp from './modules/quickly-app-setting.vue';
@@ -49,6 +50,7 @@ const componentMap: Record<string, ReturnType<typeof shallowRef>> = {
   appBusiness: shallowRef(AppBusiness),
   imSettings: shallowRef(ImSettings),
   faApp: shallowRef(FaApp),
+  tabBarSetting: shallowRef(TabBarSetting),
   appClassify: shallowRef(AppClassify),
   majorApp: shallowRef(MajorApp),
   quicklyApp: shallowRef(QuicklyApp),
@@ -152,6 +154,11 @@ const _menuOptions: MenuOption[] = [
     label: { zh: 'FaApp设置', en: 'FaApp Settings' },
     key: 'faApp',
     icon: () => h(SvgIcon, { icon: 'ant-design:thunderbolt-outlined', class: 'size-16px' })
+  },
+  {
+    label: { zh: 'TabBar设置(app-fa)', en: 'TabBar Settings (app-fa)' },
+    key: 'tabBarSetting',
+    icon: () => h(SvgIcon, { icon: 'ant-design:mobile-outlined', class: 'size-16px' })
   },
   {
     label: { zh: '部门配置', en: 'Department Config' },

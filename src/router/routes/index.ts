@@ -3954,7 +3954,415 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
       activePath: '/info/system',
       keepAlive: true
     }
+  },
+  // ============================================================
+  // 20261026-chenweihua：CRM 客户关系管理中台（/cmrs 十一组 46 页）
+  //
+  // 数据策略：全部对接真实后端 /crm/**，无 mock 兜底 ——
+  //   静默回退假数据会掩盖真实鉴权/接口错误，联调时无法定位。
+  //
+  // 🔴 视图必须在 src/store/modules/route/extended-views.ts 同步登记，
+  //    否则 transform.ts 的 getViewName() 抛错 → 整条路由被丢弃 → 静默 404（控制台无报错）。
+  // 🔴🔴 子路由 name 必须含下划线（cmrs_customer_list 而非 cmrs-customer-list）：
+  //    transform.ts 的 isFirstLevelRoute 判据是 !name.includes('_')，
+  //    name 不含下划线的子路由会被误判成顶层单级路由 → 把 'view.xxx'
+  //    当 layout 名去 layouts 里找 → 找不到 → throw → 被 catch 丢弃 → 整组页面全 404。
+  //    注意区分：只有「路由 name」用下划线；component key 用连字符。
+  // ============================================================
+  {
+    name: 'cmrs',
+    path: '/cmrs',
+    component: 'layout.base',
+    redirect: '/cmrs/dashboard',
+    meta: {
+      title: 'CRM 客户关系管理',
+      icon: 'lucide:users-round',
+      order: 61,
+      constant: true
+    },
+    children: [
+      {
+        name: 'cmrs_dashboard',
+        path: '/cmrs/dashboard',
+        component: 'view.cmrs-dashboard',
+        meta: { title: '工作台', icon: 'lucide:layout-dashboard', order: 1 }
+      },
+      {
+        name: 'cmrs_customer',
+        path: '/cmrs/customer',
+        meta: { title: '客户管理', icon: 'lucide:users', order: 2 },
+        children: [
+          {
+            name: 'cmrs_customer_list',
+            path: '/cmrs/customer/list',
+            component: 'view.cmrs-customer-list',
+            meta: { title: '客户列表' }
+          },
+          {
+            name: 'cmrs_customer_public',
+            path: '/cmrs/customer/public',
+            component: 'view.cmrs-customer-public',
+            meta: { title: '公海客户' }
+          },
+          {
+            name: 'cmrs_customer_trash',
+            path: '/cmrs/customer/trash',
+            component: 'view.cmrs-customer-trash',
+            meta: { title: '垃圾客户' }
+          },
+          {
+            name: 'cmrs_customer_filter',
+            path: '/cmrs/customer/filter',
+            component: 'view.cmrs-customer-filter',
+            meta: { title: '客户筛选' }
+          },
+          {
+            name: 'cmrs_lead_list',
+            path: '/cmrs/lead/list',
+            component: 'view.cmrs-lead-list',
+            meta: { title: '销售线索' }
+          },
+          {
+            name: 'cmrs_lead_public',
+            path: '/cmrs/lead/public',
+            component: 'view.cmrs-lead-public',
+            meta: { title: '公共线索' }
+          },
+          {
+            name: 'cmrs_contact_list',
+            path: '/cmrs/contact/list',
+            component: 'view.cmrs-contact-list',
+            meta: { title: '联系人列表' }
+          },
+          {
+            name: 'cmrs_followup_list',
+            path: '/cmrs/followup/list',
+            component: 'view.cmrs-followup-list',
+            meta: { title: '跟进记录' }
+          },
+          {
+            name: 'cmrs_customer_detail',
+            path: '/cmrs/customer/detail',
+            component: 'view.cmrs-customer-detail',
+            meta: { title: '客户详情', hideInMenu: true }
+          }
+        ]
+      },
+      {
+        name: 'cmrs_opportunity',
+        path: '/cmrs/opportunity',
+        meta: { title: '商机管理', icon: 'lucide:trending-up', order: 3 },
+        children: [
+          {
+            name: 'cmrs_opportunity_list',
+            path: '/cmrs/opportunity/list',
+            component: 'view.cmrs-opportunity-list',
+            meta: { title: '商机管理' }
+          },
+          {
+            name: 'cmrs_opportunity_detail',
+            path: '/cmrs/opportunity/detail',
+            component: 'view.cmrs-opportunity-detail',
+            meta: { title: '商机详情', hideInMenu: true }
+          },
+          {
+            // 20261029-chenweihua：原型《产品报价》—— 商机产品记录的只读表
+            name: 'cmrs_opportunity_quote_list',
+            path: '/cmrs/opportunity/quote/list',
+            component: 'view.cmrs-opportunity-quote-list',
+            meta: { title: '产品报价', hideInMenu: true }
+          },
+          {
+            // 20261029-chenweihua：原型《确认报价》—— 编辑报价表
+            name: 'cmrs_opportunity_quote_confirm',
+            path: '/cmrs/opportunity/quote/confirm',
+            component: 'view.cmrs-opportunity-quote-confirm',
+            meta: { title: '确认报价', hideInMenu: true }
+          },
+          {
+            // 20261029-chenweihua：原型《选择产品》—— 报价页「重新添加」的目标页
+            name: 'cmrs_opportunity_quote_select',
+            path: '/cmrs/opportunity/quote/select',
+            component: 'view.cmrs-opportunity-quote-select',
+            meta: { title: '选择产品', hideInMenu: true }
+          }
+        ]
+      },
+      {
+        name: 'cmrs_order',
+        path: '/cmrs/order',
+        meta: { title: '订单管理', icon: 'lucide:shopping-cart', order: 4 },
+        children: [
+          {
+            name: 'cmrs_order_list',
+            path: '/cmrs/order/list',
+            component: 'view.cmrs-order-list',
+            meta: { title: '订单管理' }
+          },
+          {
+            name: 'cmrs_order_detail',
+            path: '/cmrs/order/detail',
+            component: 'view.cmrs-order-detail',
+            meta: { title: '订单详情', hideInMenu: true }
+          }
+        ]
+      },
+      {
+        name: 'cmrs_finance',
+        path: '/cmrs/finance',
+        meta: { title: '财务管理', icon: 'lucide:wallet', order: 5 },
+        children: [
+          {
+            name: 'cmrs_payment_plan',
+            path: '/cmrs/finance/payment-plan',
+            component: 'view.cmrs-finance-payment-plan',
+            meta: { title: '回款计划' }
+          },
+          {
+            name: 'cmrs_payment',
+            path: '/cmrs/finance/payment',
+            component: 'view.cmrs-finance-payment',
+            meta: { title: '回款管理' }
+          },
+          {
+            name: 'cmrs_refund',
+            path: '/cmrs/finance/refund',
+            component: 'view.cmrs-finance-refund',
+            meta: { title: '退款管理' }
+          },
+          {
+            name: 'cmrs_invoice',
+            path: '/cmrs/finance/invoice',
+            component: 'view.cmrs-finance-invoice',
+            meta: { title: '发票管理' }
+          },
+          {
+            name: 'cmrs_expense',
+            path: '/cmrs/finance/expense',
+            component: 'view.cmrs-finance-expense',
+            meta: { title: '费用管理' }
+          },
+          {
+            name: 'cmrs_reimbursement',
+            path: '/cmrs/finance/reimbursement',
+            component: 'view.cmrs-finance-reimbursement',
+            meta: { title: '报销管理' }
+          }
+        ]
+      },
+      {
+        name: 'cmrs_approval',
+        path: '/cmrs/approval',
+        meta: { title: '审批管理', icon: 'lucide:stamp', order: 6 },
+        children: [
+          {
+            name: 'cmrs_approval_list',
+            path: '/cmrs/approval/list',
+            component: 'view.cmrs-approval-list',
+            meta: { title: '审批管理' }
+          }
+        ]
+      },
+      {
+        name: 'cmrs_work_order',
+        path: '/cmrs/work-order',
+        meta: { title: '工单管理', icon: 'lucide:wrench', order: 7 },
+        children: [
+          {
+            name: 'cmrs_work_order_list',
+            path: '/cmrs/work-order/list',
+            component: 'view.cmrs-work-order-list',
+            meta: { title: '工单管理' }
+          },
+          {
+            name: 'cmrs_work_order_detail',
+            path: '/cmrs/work-order/detail',
+            component: 'view.cmrs-work-order-detail',
+            meta: { title: '工单详情', hideInMenu: true }
+          }
+        ]
+      },
+      {
+        name: 'cmrs_marketing',
+        path: '/cmrs/marketing',
+        meta: { title: '营销工具', icon: 'lucide:megaphone', order: 8 },
+        children: [
+          {
+            name: 'cmrs_target',
+            path: '/cmrs/marketing/target',
+            component: 'view.cmrs-marketing-target',
+            meta: { title: '业绩目标' }
+          },
+          {
+            name: 'cmrs_campaign',
+            path: '/cmrs/marketing/campaign',
+            component: 'view.cmrs-marketing-campaign',
+            meta: { title: '营销活动' }
+          },
+          {
+            name: 'cmrs_competitor',
+            path: '/cmrs/marketing/competitor',
+            component: 'view.cmrs-marketing-competitor',
+            meta: { title: '竞争对手' }
+          },
+          {
+            name: 'cmrs_customer_care',
+            path: '/cmrs/marketing/customer-care',
+            component: 'view.cmrs-marketing-customer-care',
+            meta: { title: '客户关怀' }
+          },
+          {
+            name: 'cmrs_sms_task',
+            path: '/cmrs/marketing/sms-task',
+            component: 'view.cmrs-marketing-sms-task',
+            meta: { title: '短信群发' }
+          },
+          {
+            name: 'cmrs_email_task',
+            path: '/cmrs/marketing/email-task',
+            component: 'view.cmrs-marketing-email-task',
+            meta: { title: '邮件群发' }
+          }
+        ]
+      },
+      {
+        name: 'cmrs_office',
+        path: '/cmrs/office',
+        meta: { title: '办公管理', icon: 'lucide:briefcase', order: 9 },
+        children: [
+          {
+            name: 'cmrs_task',
+            path: '/cmrs/office/task',
+            component: 'view.cmrs-office-task',
+            meta: { title: '任务管理' }
+          },
+          {
+            name: 'cmrs_schedule',
+            path: '/cmrs/office/schedule',
+            component: 'view.cmrs-office-schedule',
+            meta: { title: '日程管理' }
+          },
+          {
+            name: 'cmrs_work_report',
+            path: '/cmrs/office/work-report',
+            component: 'view.cmrs-office-work-report',
+            meta: { title: '工作报告' }
+          },
+          {
+            name: 'cmrs_attendance',
+            path: '/cmrs/office/attendance',
+            component: 'view.cmrs-office-attendance',
+            meta: { title: '考勤日历' }
+          },
+          {
+            name: 'cmrs_attendance_statistics',
+            path: '/cmrs/office/attendance-statistics',
+            component: 'view.cmrs-office-attendance-statistics',
+            meta: { title: '考勤统计' }
+          },
+          {
+            name: 'cmrs_mobile_checkin',
+            path: '/cmrs/office/mobile-checkin',
+            component: 'view.cmrs-office-mobile-checkin',
+            meta: { title: '移动签到' }
+          },
+          {
+            name: 'cmrs_performance',
+            path: '/cmrs/office/performance',
+            component: 'view.cmrs-office-performance',
+            meta: { title: '员工绩效' }
+          },
+          {
+            name: 'cmrs_commission',
+            path: '/cmrs/office/commission',
+            component: 'view.cmrs-office-commission',
+            meta: { title: '业绩提成' }
+          },
+          {
+            name: 'cmrs_document',
+            path: '/cmrs/office/document',
+            component: 'view.cmrs-office-document',
+            meta: { title: '文档管理' }
+          },
+          {
+            name: 'cmrs_call_record',
+            path: '/cmrs/record/call',
+            component: 'view.cmrs-record-call',
+            meta: { title: '通话记录' }
+          },
+          {
+            name: 'cmrs_sms_record',
+            path: '/cmrs/record/sms',
+            component: 'view.cmrs-record-sms',
+            meta: { title: '短信记录' }
+          },
+          {
+            name: 'cmrs_import_record',
+            path: '/cmrs/record/import',
+            component: 'view.cmrs-record-import',
+            meta: { title: '导入记录' }
+          },
+          {
+            name: 'cmrs_export_record',
+            path: '/cmrs/record/export',
+            component: 'view.cmrs-record-export',
+            meta: { title: '导出记录' }
+          }
+        ]
+      },
+      {
+        name: 'cmrs_request',
+        path: '/cmrs/request',
+        meta: { title: '办工申请', icon: 'lucide:file-plus', order: 10 },
+        children: [
+          {
+            name: 'cmrs_request_list',
+            path: '/cmrs/request/list',
+            component: 'view.cmrs-request-list',
+            meta: { title: '办工申请' }
+          }
+        ]
+      },
+      {
+        name: 'cmrs_stat',
+        path: '/cmrs/stat',
+        meta: { title: '统计报表', icon: 'lucide:bar-chart-3', order: 11 },
+        children: [
+          {
+            name: 'cmrs_stat_process',
+            path: '/cmrs/stat/process',
+            component: 'view.cmrs-stat-process',
+            meta: { title: '销售过程统计' }
+          },
+          {
+            name: 'cmrs_stat_performance',
+            path: '/cmrs/stat/performance',
+            component: 'view.cmrs-stat-performance',
+            meta: { title: '销售业绩统计' }
+          },
+          {
+            name: 'cmrs_stat_rank',
+            path: '/cmrs/stat/rank',
+            component: 'view.cmrs-stat-rank',
+            meta: { title: '销售排名统计' }
+          },
+          {
+            name: 'cmrs_stat_customer',
+            path: '/cmrs/stat/customer',
+            component: 'view.cmrs-stat-customer',
+            meta: { title: '客户数据分析' }
+          },
+          {
+            name: 'cmrs_stat_summary',
+            path: '/cmrs/stat/summary',
+            component: 'view.cmrs-stat-summary',
+            meta: { title: '综合数据统计' }
+          }
+        ]
+      }
+    ]
   }
+
   // 20260812-服务设置页「应用」9 个图标（基础设置/用户/部门/角色/菜单/字典/岗位/参数/分类）
   //   已在 router/routes/builtin.ts 里以 builtin constant route 形式注册，
   //   这里不重复声明，避免和 builtinRoutes 出现重复 name 导致 vue-router 警告。

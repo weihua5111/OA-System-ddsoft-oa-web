@@ -418,8 +418,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // routeName 推导覆盖不到，必须手工登记。key 与 customRoutes 的引用严格一一对应。
   answer_detail: () => import('@/views/_business/answer/detail.vue'),
   'workflow_workflow_ledger_data-view': () => import('@/views/_business/workflow/workflow/ledger/data-view.vue'),
-  workflow_freeflow_applicationAllList: () =>
-    import('@/views/_business/workflow/workflow/freeflow/applicationAllList.vue'),
+  // 20261026-陈伟华：workflow_freeflow_applicationAllList 本文件早段（freeflow 组）已登记，
+  // 此批为补漏扫描产物、重复了同名键（esbuild 报 Duplicate key），删除本条。
   workflow_workflow_taskMini_configure: () => import('@/views/_business/workflow/workflow/taskMini/configure.vue'),
   workflow_workflow_approval_detail: () => import('@/views/_business/workflow/workflow/approval/detail.vue'),
   workflow_workflow_approval_record: () => import('@/views/_business/workflow/workflow/approval/record.vue'),
@@ -428,5 +428,62 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 手工登记的原因与上面一致：transform.ts 的 getViewName() 找不到 view 时会抛错并
   // 丢弃整条路由（表现为 404 且控制台无明显报错）。key 与 customRoutes 的
   // component: 'layout.blank$view.rili-calendar' 严格一一对应。
-  'rili-calendar': () => import('@/views/_business/rili-calendar/index.vue')
+  'rili-calendar': () => import('@/views/_business/rili-calendar/index.vue'),
+
+  // === 20261026-chenweihua：CRM 客户关系管理中台（/cmrs 46 个视图） ===
+  // 必须在此登记：transform.ts 的 getViewName() 在 views[view] 不存在时抛错，
+  // 整条路由会被 catch 后丢弃，结果是路由表里没有该路径 → 404（控制台无报错）。
+  // key 与 customRoutes 的 component: 'view.xxx' 严格一一对应。
+  'cmrs-dashboard': () => import('@/views/cmrs/dashboard/index.vue'),
+  'cmrs-customer-list': () => import('@/views/cmrs/customer/list/index.vue'),
+  'cmrs-customer-public': () => import('@/views/cmrs/customer/public/index.vue'),
+  'cmrs-customer-trash': () => import('@/views/cmrs/customer/trash/index.vue'),
+  'cmrs-customer-filter': () => import('@/views/cmrs/customer/filter/index.vue'),
+  'cmrs-lead-list': () => import('@/views/cmrs/lead/list/index.vue'),
+  'cmrs-lead-public': () => import('@/views/cmrs/lead/public/index.vue'),
+  'cmrs-contact-list': () => import('@/views/cmrs/contact/list/index.vue'),
+  'cmrs-followup-list': () => import('@/views/cmrs/followup/list/index.vue'),
+  'cmrs-customer-detail': () => import('@/views/cmrs/customer/detail/index.vue'),
+  'cmrs-opportunity-list': () => import('@/views/cmrs/opportunity/list/index.vue'),
+  'cmrs-opportunity-detail': () => import('@/views/cmrs/opportunity/detail/index.vue'),
+  // 20261029-chenweihua：原型《产品报价》《确认报价》《选择产品》三张页面
+  'cmrs-opportunity-quote-list': () => import('@/views/cmrs/opportunity/quote/list/index.vue'),
+  'cmrs-opportunity-quote-confirm': () => import('@/views/cmrs/opportunity/quote/confirm/index.vue'),
+  'cmrs-opportunity-quote-select': () => import('@/views/cmrs/opportunity/quote/select/index.vue'),
+  'cmrs-order-list': () => import('@/views/cmrs/order/list/index.vue'),
+  'cmrs-order-detail': () => import('@/views/cmrs/order/detail/index.vue'),
+  'cmrs-finance-payment-plan': () => import('@/views/cmrs/finance/payment-plan/index.vue'),
+  'cmrs-finance-payment': () => import('@/views/cmrs/finance/payment/index.vue'),
+  'cmrs-finance-refund': () => import('@/views/cmrs/finance/refund/index.vue'),
+  'cmrs-finance-invoice': () => import('@/views/cmrs/finance/invoice/index.vue'),
+  'cmrs-finance-expense': () => import('@/views/cmrs/finance/expense/index.vue'),
+  'cmrs-finance-reimbursement': () => import('@/views/cmrs/finance/reimbursement/index.vue'),
+  'cmrs-approval-list': () => import('@/views/cmrs/approval/list/index.vue'),
+  'cmrs-work-order-list': () => import('@/views/cmrs/work-order/list/index.vue'),
+  'cmrs-work-order-detail': () => import('@/views/cmrs/work-order/detail/index.vue'),
+  'cmrs-marketing-target': () => import('@/views/cmrs/marketing/target/index.vue'),
+  'cmrs-marketing-campaign': () => import('@/views/cmrs/marketing/campaign/index.vue'),
+  'cmrs-marketing-competitor': () => import('@/views/cmrs/marketing/competitor/index.vue'),
+  'cmrs-marketing-customer-care': () => import('@/views/cmrs/marketing/customer-care/index.vue'),
+  'cmrs-marketing-sms-task': () => import('@/views/cmrs/marketing/sms-task/index.vue'),
+  'cmrs-marketing-email-task': () => import('@/views/cmrs/marketing/email-task/index.vue'),
+  'cmrs-office-task': () => import('@/views/cmrs/office/task/index.vue'),
+  'cmrs-office-schedule': () => import('@/views/cmrs/office/schedule/index.vue'),
+  'cmrs-office-work-report': () => import('@/views/cmrs/office/work-report/index.vue'),
+  'cmrs-office-attendance': () => import('@/views/cmrs/office/attendance/index.vue'),
+  'cmrs-office-attendance-statistics': () => import('@/views/cmrs/office/attendance-statistics/index.vue'),
+  'cmrs-office-mobile-checkin': () => import('@/views/cmrs/office/mobile-checkin/index.vue'),
+  'cmrs-office-performance': () => import('@/views/cmrs/office/performance/index.vue'),
+  'cmrs-office-commission': () => import('@/views/cmrs/office/commission/index.vue'),
+  'cmrs-office-document': () => import('@/views/cmrs/office/document/index.vue'),
+  'cmrs-record-call': () => import('@/views/cmrs/record/call/index.vue'),
+  'cmrs-record-sms': () => import('@/views/cmrs/record/sms/index.vue'),
+  'cmrs-record-import': () => import('@/views/cmrs/record/import/index.vue'),
+  'cmrs-record-export': () => import('@/views/cmrs/record/export/index.vue'),
+  'cmrs-request-list': () => import('@/views/cmrs/request/list/index.vue'),
+  'cmrs-stat-process': () => import('@/views/cmrs/stat/process/index.vue'),
+  'cmrs-stat-performance': () => import('@/views/cmrs/stat/performance/index.vue'),
+  'cmrs-stat-rank': () => import('@/views/cmrs/stat/rank/index.vue'),
+  'cmrs-stat-customer': () => import('@/views/cmrs/stat/customer/index.vue'),
+  'cmrs-stat-summary': () => import('@/views/cmrs/stat/summary/index.vue'),
 };

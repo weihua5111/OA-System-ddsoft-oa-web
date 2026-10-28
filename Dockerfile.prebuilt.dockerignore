@@ -1,0 +1,59 @@
+# ============================================================
+# Dockerfile.prebuilt 专用的构建上下文排除清单
+#
+# 【为什么要有单独一份】
+#   根目录的 .dockerignore 把 dist/ 排除了 —— 因为多阶段构建（Dockerfile）
+#   是在容器里现场编译，根本不需要本机的 dist。
+#   而 Dockerfile.prebuilt 恰恰**要把本机的 dist 打进镜像**，
+#   所以它需要一份「不排除 dist」的清单。
+#
+#   Docker 的规则：构建时优先使用「与 Dockerfile 同名的 .dockerignore」，
+#   找不到才用根目录的 .dockerignore。
+# ============================================================
+
+# 依赖与中间产物（这两个 Dockerfile 都不需要）
+node_modules
+**/node_modules
+.output
+.vite
+*.tsbuildinfo
+
+# 版本库与 IDE
+.git
+.gitignore
+.idea
+.vscode
+.codegraph
+.cursor
+
+# 本地环境配置（绝不能进镜像：里面有开发用 RSA 私钥和 localhost 地址）
+.env
+.env.local
+.env.*.local
+.env.prod
+
+# 日志与临时文件
+logs
+*.log
+.tmp-tc2.log
+tmp_*
+.work
+.workbuddy
+.i18n-tmp
+.okr-gate
+.dumate
+
+# 测试与报告
+tests
+playwright-report
+coverage
+
+# 文档（镜像里不需要）
+docs
+doc
+*.md
+!README.md
+
+# 其它
+.DS_Store
+Thumbs.db

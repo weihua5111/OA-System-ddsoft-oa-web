@@ -1,0 +1,25 @@
+# ============================================================
+# HTTP → HTTPS 跳转（仅在「容器里检测到 TLS 证书」时才会被启用）
+#
+# 【什么时候会加载这份配置】
+#   由容器入口脚本 deploy/entrypoint.sh 决定：
+#     · 找到证书 → 渲染本文件 + default.conf.template（后者监听 443）
+#     · 找不到证书 → 只渲染 default.conf.template（监听 80，不跳转到任何地方）
+#   所以「没证书用 HTTP、有证书用 HTTPS」是自动的，不需要改任何配置文件。
+#
+# 【为什么需要单独一个 server 块】
+#   443 的那个 server 块（default.conf.template）内容很长，
+#   如果为了跳转再复制一份，会导致以后改 location 要改两处。
+#   这里只写一个「收到任何请求就 301 走」的最小 server 块，正文仍在原来那份里。
+# ============================================================
+
+server {
+    # 80 端口在 HTTPS 模式下只做跳转，不能和 443 的 server 块混在一起。
+    listen 80 default_server;
+    listen [::]:80 default_server;
+
+    server_name _;
+
+    # 保留原始路径与查询串，只把 scheme 换成 https。
+    return 301 https://$host$request_uri;
+}

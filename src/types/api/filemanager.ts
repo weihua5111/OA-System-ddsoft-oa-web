@@ -102,6 +102,26 @@ export interface ShareItem {
   btnDown?: AuthFlag;
   btnEdit?: AuthFlag;
   btnSaveas?: AuthFlag;
+  /**
+   * 20261027-chenweihua：以下字段来自后端 SQL 的真实列名
+   * （FeFileManagerShareMapper.xml 的 selectMyShareList / selectToMeShareList），
+   * 上面那几个驼峰字段在这两个 SQL 里**根本没查出来**（值恒为 undefined）。
+   * 业务侧要显示文件名 / 分享人 / 分享时间，用的是这一组。
+   */
+  /** 文件名（SQL 别名 share_name） */
+  shareName?: string;
+  /** 文件类型（SQL 别名 share_type_icon） */
+  shareTypeIcon?: string;
+  /** 分享范围 */
+  shareRange?: string;
+  /** 分享人姓名（只有「发给我的」这一路有） */
+  fromUserName?: string;
+  /** 分享时间 */
+  createTime?: string;
+  /** 分享人 id */
+  createBy?: string;
+  /** 是否已读（read_flag = '0' 为未读；只有「发给我的」这一路有） */
+  readFlag?: string;
 }
 
 /**

@@ -57,6 +57,15 @@ export interface UseBatchDragReturn {
 export function useBatchDrag(options: UseBatchDragOptions): UseBatchDragReturn {
   const transient = useTransientStore();
 
+  /**
+   * 本批次是否已置顶。
+   * 「选中即置顶」原本挂在 drag-start 上，但 es-drager 的 drag-start 在**按下左键**
+   * 时就触发（哪怕没拖动），于是单击任意节点都会把它抬到最上层——用户表现为
+   * 「右键→排列设好层级，点一下别处层级就被顶掉」。改为延迟到第一次**真实位移**
+   * 才置顶：纯点击不再改写 zIndex，拖动时对象照样浮到最上层（文档 04 §6.4）。
+   */
+  let raisedThisBatch = false;
+
   /** 累计位移 = 主对象当前位置 − 起始位置 */
   function deltaOf(payload: DragPayload): { dx: number; dy: number } | null {
     const start = transient.primaryStart;
@@ -69,8 +78,8 @@ export function useBatchDrag(options: UseBatchDragOptions): UseBatchDragReturn {
     // 拖的对象不在选中集里（例如未选中就直接拖）：退化为只移动它自己
     const ids = selected.includes(node.id) ? selected : [node.id];
 
-    // 选中即置顶：仅在拖拽开始调整，避免每次点选都改写 zIndex 污染历史
-    options.bringToFront(node.id);
+    // 置顶推迟到 onDrag 首次真实位移（见 raisedThisBatch 注释）
+    raisedThisBatch = false;
 
     const members: DragMember[] = [];
     for (const id of ids) {
@@ -89,6 +98,12 @@ export function useBatchDrag(options: UseBatchDragOptions): UseBatchDragReturn {
     if (!transient.isDragging) return;
     const delta = deltaOf(payload);
     if (!delta) return;
+
+    // 第一次出现真实位移才把主对象抬到最上层；纯按下不拖（点击/右键）不会置顶
+    if (!raisedThisBatch && (delta.dx !== 0 || delta.dy !== 0)) {
+      raisedThisBatch = true;
+      options.bringToFront(node.id);
+    }
 
     for (const member of transient.members) {
       if (member.id !== node.id) {

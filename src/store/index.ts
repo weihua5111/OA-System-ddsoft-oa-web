@@ -34,6 +34,9 @@ export { useTabStore } from './modules/tab';
 /** 20261010-chenweihua：OKR 目标管理store（13 个页面共享的周期/团队筛选态） */
 export { useOkrStore } from './modules/okr';
 
+/** 20261026-chenweihua：CRM 客户关系管理 store（约 50 个页面共享的数据范围/关键词/当前客户筛选态） */
+export { useCrmStore } from './modules/cmrs';
+
 /**
  * 20260421-性能优化：懒加载设计器 store 模块（仅在设计器路由首次访问时调用）
  * 内部动态导入避免入口文件同步依赖重磅 design store
