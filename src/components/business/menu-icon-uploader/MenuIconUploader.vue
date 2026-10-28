@@ -148,11 +148,15 @@ const filteredIconifyIcons = computed(() => {
 // ==================== 计算属性 ====================
 
 /** 当前是否有有效图标可预览 */
+// 20261028-陈伟华-按「当前激活的来源 tab」判定，不再按 config.type（props 传入值）判定：
+// switchType 只切本地 tab、不再 emit，二者会出现短暂不一致。
+// 若仍按 config.type 判定，原值是 upload/library 时切到「在线图标」，
+// hasPreview 会因 c.type==='upload' 分支返回旧 url 的 truthy 值，
+// 于是预览区被点亮、里面渲染的却是 <Icon :icon="validIconifyName">（空串）→ 一块空白图标，
+// 用户看到"选了图标却没图"，正是本次投诉的现象之一。
 const hasPreview = computed(() => {
-  const c = config.value;
-  if (c.type === 'upload' || c.type === 'library') return Boolean(c.url);
-  if (c.type === 'iconify') return Boolean(validIconifyName.value);
-  return false;
+  if (activeType.value === 'iconify') return Boolean(validIconifyName.value);
+  return Boolean(config.value.url);
 });
 
 /** 预览 URL（上传/库） */
@@ -196,9 +200,15 @@ function emitUpdate() {
 }
 
 /** 来源类型切换 */
+// 20261028-陈伟华-切 tab 不再 emit：原实现立刻 emitUpdate()，
+// 而 buildConfig() 在新 tab 下取不到任何已配置值（如从 iconify 切到 upload 时
+// validIconifyName 为空），等于把用户已配好的 structureValue 覆盖成空串。
+// 父级 formMenu.structureValue 被清空后 prop 变 falsy → 本组件 watcher 又把
+// activeType 弹回 'upload'，随后 onIconifyInputChange 因 activeType!=='iconify' 直接 return，
+// 再也 emit 不出去 —— 这就是"配了图标保存后图标不见了"的第二条路径。
+// 只有真正产生新值（上传、选库、输入图标名、改颜色、清除）才向父级同步。
 function switchType(type: MenuIconConfig['type']) {
   activeType.value = type;
-  emitUpdate();
 }
 
 /** 本地上传 */

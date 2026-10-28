@@ -263,8 +263,20 @@ function parseIconValue(val: string | undefined): MenuIconConfig | string {
   if (!val) return '';
   if (val.startsWith('iconify://')) {
     const rest = val.slice('iconify://'.length);
-    const [name, color] = rest.split('#');
-    return { type: 'iconify', iconifyName: name, color: color || '#333333' };
+    // 20261028-陈伟华-自定义颜色丢失修复：序列化格式为 name + '#' + color，
+    // 而 color 自身以 '#' 开头（如 #FF0000），落库实为 `mdi:home##FF0000`。
+    // 原实现 rest.split('#') 取第二段得到空串 → 颜色永远回落到默认 #333333。
+    // 只按第一个 '#' 切分：前段是图标名（iconify 名只含 ':' 和 '-'，不含 '#'），
+    // 其余整体当颜色并补齐前导 '#'，同时兼容历史"颜色不带 #"的单井号写法。
+    const sep = rest.indexOf('#');
+    const name = sep === -1 ? rest : rest.slice(0, sep);
+    const rawColor = sep === -1 ? '' : rest.slice(sep + 1);
+    let color = '#333333';
+    // 只对"纯十六进制且不带前导 #"的历史写法补 '#'；
+    // `#RRGGBB`、`#RRGGBBAA`、以及 NColorPicker 开了 alpha 后产出的 `rgba(...)` 一律原样保留，
+    // 否则会被拼成 `#rgba(...)` 这种非法颜色，图标直接不显示。
+    if (rawColor) color = /^[0-9a-f]{3,8}$/i.test(rawColor) ? `#${rawColor}` : rawColor;
+    return { type: 'iconify', iconifyName: name, color };
   }
   if (val.startsWith('library://')) {
     const url = val.slice('library://'.length);
@@ -592,6 +604,15 @@ function unwrapPayload(res: any) {
 function loadDetail() {
   if (!props.menuNodeId) return;
   fetchGetMenu(props.menuNodeId).then((res: any) => {
+    // 20261028-陈伟华-加载失败必须可见：fetchGetMenu 走 createFlatRequest，
+    // HTTP/网络层失败返回 { data: null, error } 且不抛错。原实现完全忽略 error，
+    // 详情加载失败时表单静默停在"全空"状态，用户直接提交就把空值写库覆盖了原有图标/结构
+    // （这正是"保存后图标消失、【结构】回落"的另一条路径）。
+    const err = res && typeof res === 'object' ? res.error : null;
+    if (err) {
+      message.error(`菜单详情加载失败：${err?.response?.data?.msg || err.message || '请稍后重试'}`);
+      return;
+    }
     const data = unwrapPayload(res);
     if (data) {
       Object.assign(formMenu.value, data);
@@ -910,9 +931,23 @@ function hydrateObjectDisplayNames() {
 }
 
 function isApiSuccess(res: any) {
-  // 20260520-陈伟华-菜单管理稳定性：统一兼容旧后端(code='0')与新后端(code=200)成功码
-  const code = res?.code;
-  return code === '0' || code === 0 || code === 200 || code === '200' || code == null;
+  // 20261028-陈伟华-"假成功"根因修复：菜单相关请求全部走 createFlatRequest（flat 模式），
+  // 返回结构是 { data, error, response }，业务码在 res.data.code 而不是 res.code。
+  // 原实现 `code == null` 兜底 → res.code 恒为 undefined → 条件恒真，
+  // 于是 HTTP 层失败（error 有值、请求根本没写进库）也提示"操作成功"，
+  // 用户以为保存了，实际侧栏没图标、再进表单【结构】和图标都"丢失"。
+  // flat 模式下 error 就是唯一的失败判据；只有非 flat 的裸响应才回退看 code，
+  // 且 code 缺失一律按失败处理（宁可误报失败，绝不伪装成功）。
+  if (res && typeof res === 'object' && 'error' in res) return !res.error;
+  const code = res?.code ?? res?.data?.code;
+  return code === '0' || code === 0 || code === 200 || code === '200' || code === '0000';
+}
+
+/** 提取后端/网络层的失败原因，保证提示可直接定位问题 */
+function apiErrorMessage(res: any): string {
+  return (
+    res?.error?.response?.data?.msg || res?.error?.message || res?.data?.msg || res?.msg || res?.message || '保存失败'
+  );
 }
 
 /** 提交表单 */
@@ -937,6 +972,15 @@ async function handleSubmit() {
     return;
   }
 
+  // 20261028-陈伟华-图片/图文结构必须配图：structure=1/2 时侧栏与预览一律用 structureValue
+  // 作为图标（defaultMenu.ts / menuStyle.vue），留空保存只会写出"有结构没图标"的脏数据，
+  // 现象和"配置了图标却不显示"完全一样且更难排查，所以提交前显式拦住。
+  const currentStructure = structureSelectValue.value;
+  if ((currentStructure === 1 || currentStructure === 2) && !String(formMenu.value.structureValue ?? '').trim()) {
+    message.warning('结构为图片/图文时，请先在「结构图片」中配置图标');
+    return;
+  }
+
   // 处理 parentId
   const resolvedParentId = String(formMenu.value.parentId ?? props.parentId ?? '1');
   // 20260816-统一打开方式：openWay 为空时默认"当前窗口"，并同步旧版 urlOpen 保持两字段一致，
@@ -955,6 +999,12 @@ async function handleSubmit() {
   if (props.menuNodeId) {
     postData.id = props.menuNodeId;
   }
+  // 20261028-陈伟华-结构值提交前规范化为 Number：消费端（defaultMenu.ts、menuStyle.vue、本表单）
+  // 一律用严格比较 structure === 1/2 判定图片/图文结构，历史字符串 "2" 会被判成"无结构"→ 侧栏不显示图标。
+  // NSelect 选出来的本就是 Number，这里只兜住"用户没动过下拉框、直接提交库里的旧字符串值"这一种情况。
+  if (postData.structure !== undefined && postData.structure !== null && postData.structure !== '') {
+    postData.structure = Number(postData.structure);
+  }
 
   submitting.value = true;
   try {
@@ -964,7 +1014,7 @@ async function handleSubmit() {
       message.success('操作成功');
       emit('success');
     } else {
-      message.error(res?.msg || res?.message || '保存失败');
+      message.error(apiErrorMessage(res));
     }
   } catch (e: any) {
     message.error(e?.message || '保存失败');
@@ -1729,11 +1779,14 @@ watch(
       <NGrid :cols="1" :y-gap="8">
         <NGi>
           <NFormItem label="结构">
+            <!--
+              20261028-陈伟华-去掉 clearable：清空后 structure=undefined 会连带 watcher 清掉 selectedIcon，
+              而"文字结构(0)"本身就是可选项，用户想改回纯文字直接选「文字」即可，不需要"清空"这个第三态
+            -->
             <NSelect
               :value="structureSelectValue"
               :options="bageTextOptions"
               placeholder="请选择图文结构"
-              clearable
               style="width: 200px"
               @update:value="
                 (v: any) => {
@@ -1759,28 +1812,15 @@ watch(
             </NSpace>
           </NFormItem>
         </NGi>
-        <NGi v-if="structureSelectValue !== 1">
-          <NFormItem label="结构内容">
-            <NInput
-              v-model:value="formMenu.structureValue"
-              type="textarea"
-              placeholder="请输入结构内容（文字/图片URL/图文JSON）"
-              :autosize="{ minRows: 2, maxRows: 6 }"
-              style="width: 600px"
-            />
-          </NFormItem>
-        </NGi>
-        <NGi v-if="structureSelectValue === 2">
-          <NFormItem label="文本内容">
-            <NInput
-              v-model:value="formMenu.name"
-              type="textarea"
-              placeholder="请输入文字内容"
-              :autosize="{ minRows: 2, maxRows: 6 }"
-              style="width: 600px"
-            />
-          </NFormItem>
-        </NGi>
+        <!--
+          20261028-陈伟华-移除「结构内容」文本域与「文本内容」文本域：
+          1) structureValue 在全部消费端（defaultMenu.ts / menuStyle.vue / CommerceMenu.vue /
+             BusinessContainer.ts / 移动端）都只当作"图标或图片值"使用，没有任何地方读它做文本；
+             原先 v-if="structureSelectValue !== 1" 的文本域与「主图」选择器双绑同一个 structureValue，
+             图文(2)下两者互相覆盖 —— 选好的 iconify 图标会以裸串显示在文本域里，用户编辑文本域即清空图标。
+          2)「文本内容」误绑 formMenu.name（菜单名称）：清空它会让提交卡在"请输入菜单名称"直接不发请求，
+             保存看似成功实则零写入；图文结构的文字标签本就是菜单名称，表单上方已有该字段。
+        -->
       </NGrid>
 
       <!-- 自定义右键菜单 -->

@@ -49,8 +49,15 @@ function unwrapPayload(res: any) {
 }
 
 function isApiSuccess(res: any) {
-  const code = res?.code;
-  return code === '0' || code === 0 || code === 200 || code === '200' || code == null;
+  // 20261028-陈伟华-"假成功"修复（与 addChild.vue 同一处缺陷的另两份副本）：
+  // 菜单相关请求走 createFlatRequest（flat 模式），返回结构是 { data, error, response }，
+  // 业务码在 res.data.code 而不是 res.code。原实现 `code == null` 兜底 → res.code 恒为
+  // undefined → 条件恒真，于是 HTTP 层失败（重命名/删除/排序根本没落库）也提示"已更新"。
+  // flat 模式下 error 就是唯一失败判据；只有非 flat 的裸响应才回退看 code，
+  // 且 code 缺失一律按失败处理（宁可误报失败，绝不伪装成功）。
+  if (res && typeof res === 'object' && 'error' in res) return !res.error;
+  const code = res?.code ?? res?.data?.code;
+  return code === '0' || code === 0 || code === 200 || code === '200' || code === '0000';
 }
 
 // 树形数据

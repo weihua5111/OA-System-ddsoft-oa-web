@@ -76,10 +76,13 @@ function resolveMenuIcon(node: MenuItem): AppMenuOption['icon'] {
   if ((structure === 1 || structure === 2) && structureValue) {
     // 20260830-陈伟华-新增：支持 iconify:// 和 library:// 前缀
     if (structureValue.startsWith('iconify://')) {
-      const rest = structureValue.slice('iconify://'.length);
-      const [name, color] = rest.split('#');
-      if (name) {
-        return () => h(SmartIcon, { icon: `iconify://${name}#${color || '#333333'}`, size: menuIconSize });
+      // 20261028-陈伟华-原串透传给 SmartIcon 解析，取消此处 split('#') 重组：
+      // 落库格式实为 `iconify://mdi:home##FF0000`（颜色自带 '#' 形成双井号），
+      // 原实现 rest.split('#') 拿到的 color 恒为空串，既丢失用户自定义颜色，
+      // 又把图标名与默认色重新拼接，等于同一份序列化格式在三处各解析一遍、口径不一致。
+      // 解析规则已在 SmartIcon 内统一修正，此处只保留"空图标名不渲染"的保护。
+      if (structureValue.slice('iconify://'.length).trim()) {
+        return () => h(SmartIcon, { icon: structureValue, size: menuIconSize });
       }
     }
     if (structureValue.startsWith('library://')) {
@@ -107,10 +110,9 @@ function resolveMenuIcon(node: MenuItem): AppMenuOption['icon'] {
   }
   // 20260830-陈伟华-新增：支持 iconify:// 前缀（来自 MenuIconUploader 的 iconify 图标）
   if (iconStr.startsWith('iconify://')) {
-    const rest = iconStr.slice('iconify://'.length);
-    const [name, color] = rest.split('#');
-    if (name) {
-      return () => h(SmartIcon, { icon: `iconify://${name}#${color || '#333333'}`, size: menuIconSize });
+    // 20261028-陈伟华-同上：原串透传 SmartIcon 统一解析，避免 split('#') 丢自定义颜色
+    if (iconStr.slice('iconify://'.length).trim()) {
+      return () => h(SmartIcon, { icon: iconStr, size: menuIconSize });
     }
   }
   // 20260830-陈伟华-新增：支持 library:// 前缀（来自 IconLibrarySelector 的图标库）

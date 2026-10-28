@@ -52,12 +52,24 @@ const resolved = computed(() => {
 
   // 在线图标前缀
   if (s.startsWith('iconify://')) {
-    const rest = s.slice('iconify://'.length);
-    const [name, color] = rest.split('#');
+    const rest = s.slice('iconify://'.length).trim();
+    // 20261028-陈伟华-自定义颜色丢失修复：序列化格式是 `name#color`，
+    // 而 color 自身带前导 '#'（如 #FF0000），落库实为 `mdi:home##FF0000`。
+    // 原实现 rest.split('#') 把颜色切成空串 → 永远回落到默认 #333333。
+    // 只按第一个 '#' 切分（iconify 图标名只含 ':' 和 '-'，不含 '#'），
+    // 其余整体作颜色并补齐前导 '#'，同时兼容历史"颜色不带 #"的单井号写法。
+    const sep = rest.indexOf('#');
+    const name = sep === -1 ? rest : rest.slice(0, sep);
+    const rawColor = sep === -1 ? '' : rest.slice(sep + 1);
+    let color = '#333333';
+    // 只对"纯十六进制且不带前导 #"的历史写法补 '#'；
+    // `#RRGGBB`、`#RRGGBBAA`、以及 NColorPicker 开了 alpha 后产出的 `rgba(...)` 一律原样保留，
+    // 否则会被拼成 `#rgba(...)` 这种非法颜色，图标直接不显示。
+    if (rawColor) color = /^[0-9a-f]{3,8}$/i.test(rawColor) ? `#${rawColor}` : rawColor;
     return {
       type: 'iconify' as const,
-      name: name || '',
-      color: props.inheritColor ? 'currentColor' : color || '#333333'
+      name,
+      color: props.inheritColor ? 'currentColor' : color
     };
   }
 

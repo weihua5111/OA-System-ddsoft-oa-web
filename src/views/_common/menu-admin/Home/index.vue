@@ -135,9 +135,17 @@ function handleMenuTree() {
 }
 
 function isApiSuccess(res: any) {
-  // 20260520-陈伟华-菜单管理稳定性：统一兼容旧后端(code='0')与新后端(code=200)成功码
-  const code = res?.code;
-  return code === '0' || code === 0 || code === 200 || code === '200' || code == null;
+  // 20261028-陈伟华-"假成功"修复（与 addChild.vue 同一处缺陷的另两份副本）：
+  // 菜单相关请求走 createFlatRequest（flat 模式），返回结构是 { data, error, response }，
+  // 业务码在 res.data.code 而不是 res.code。原实现 `code == null` 兜底 → res.code 恒为
+  // undefined → 条件恒真，于是 HTTP 层失败（请求没落库）也提示"操作成功"，
+  // 用户以为删掉了/改好了，实际什么都没发生。
+  // flat 模式下 error 就是唯一失败判据；只有非 flat 的裸响应才回退看 code，
+  // 且 code 缺失一律按失败处理（宁可误报失败，绝不伪装成功）。
+  // 失败详情由请求层 onError 统一 showErrorMsg 弹中文提示，这里的兜底文案无需再解析 error。
+  if (res && typeof res === 'object' && 'error' in res) return !res.error;
+  const code = res?.code ?? res?.data?.code;
+  return code === '0' || code === 0 || code === 200 || code === '200' || code === '0000';
 }
 
 function openNodeMenu(row: MenuType) {
