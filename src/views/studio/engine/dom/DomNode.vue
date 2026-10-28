@@ -622,9 +622,21 @@ function rawText(): string {
 
 /** 节点文案。与 visualStyle 同理写成普通函数，保证改 props.text 后立即反映 */
 function textContent(): string {
-  // 预览 setText 覆写优先
-  const ovText = runtimeOverride()?.text;
-  if (typeof ovText === 'string') return ovText;
+  // 预览 setText 覆写优先。
+  //
+  // 例外：预览态「值型控件」input/textarea/select/date/rate/slider 的 override.text
+  // 存的是用户敲进真控件的值，不是节点文案。这里若照常返回，节点会在
+  // .studio-node__body 里额外长出一个 .studio-node__text span，与输入框成为兄弟；
+  // 而 body 是 flex 行、两个子项都 flex:0 1 auto，于是打字后二者按比例一起收缩 ——
+  // 表现为「输入框宽度塌掉 + 文字跑到框外面」（实测 256px → 124.97px）。
+  // 控件的值另有 liveValue() 读同一个 override.text 渲染进控件内部，文案这边必须跳过。
+  //
+  // checkbox/radio/switch 刻意不在守卫内：它们的覆写是 checked/选中索引而非文案，
+  // 且模板已用 !isCheckControl() 抑制文案 span，保持原行为零变化。20261028-chenweihua
+  if (!isLiveValueControl()) {
+    const ovText = runtimeOverride()?.text;
+    if (typeof ovText === 'string') return ovText;
+  }
   if (props.node.type === 'badge') {
     const variant = readBadgeVariant(nodeVariantSource());
     if (variant === 'dot') return '';
