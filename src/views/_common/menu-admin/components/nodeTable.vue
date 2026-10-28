@@ -17,6 +17,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
+import type { MenuItem } from '@/service/api/system/menu-admin';
 import {
   fetchDeleteMenu,
   fetchGetMenu,
@@ -24,6 +25,8 @@ import {
   fetchSaveMenuNode,
   fetchUpdateSort
 } from '@/service/api/system/menu-admin';
+// 20261028-陈伟华-复用侧栏的图标解析口径，让「编辑节点」树行首也显示菜单图标
+import { resolveMenuIcon } from '../defaultMenu';
 
 const props = defineProps<{
   /** 当前菜单类型ID */
@@ -438,7 +441,16 @@ function renderLabel({ option }: { option: TreeOption }) {
     ]);
   }
 
+  // 20261028-陈伟华-行首渲染菜单图标：直接复用侧栏的 resolveMenuIcon（defaultMenu.ts），
+  // 口径与首页左侧菜单完全一致 —— structure=1/2 且 structureValue 非空时用图标/图片，
+  // 否则回退 icon 字段，未配置则不渲染、不占位。
+  // 此前这里只有纯文字：用户配好图标后必须回首页才能确认是否生效，在本页无从自查，
+  // 也正是「配了图标看不见 → 以为没保存」被反复误判的原因之一。
+  // 图标数据取自 node.data（buildTree 挂的原始行，含 structure/structureValue/icon），无需额外请求。
+  const iconRenderer = resolveMenuIcon((option as any).data as MenuItem);
+
   return h('div', { class: 'node-label-wrap' }, [
+    ...(iconRenderer ? [h('span', { class: 'node-icon' }, iconRenderer() as any)] : []),
     h(
       'span',
       {
@@ -574,13 +586,20 @@ function getUrlOpenLabel(val: string | undefined) {
   return val ? map[val] || val : '-';
 }
 
+/**
+ * 结构字段文案。
+ * 20261028-陈伟华-与表单选项（addChild.vue 的 bageTextOptions）对齐为 文字/图片/图文：
+ * 原写作 0:'无'、2:'图标'，与表单和消费端语义（0=文字、1=图片、2=图文，见 defaultMenu.ts）不一致，
+ * 预览弹窗里看到的「图标」实际是「图文」，排查配置时会被误导。
+ * 后端 ext_data 可能把 structure 序列化成字符串，对象键本就是字符串，索引取值无需转换。
+ */
 function getStructureLabel(val: number | undefined) {
   const map: Record<number, string> = {
-    0: '无',
+    0: '文字',
     1: '图片',
-    2: '图标'
+    2: '图文'
   };
-  return val !== undefined ? map[val] || String(val) : '-';
+  return val !== undefined && val !== null ? map[val] || String(val) : '-';
 }
 </script>
 
@@ -743,6 +762,14 @@ function getStructureLabel(val: number | undefined) {
   display: inline-flex;
   align-items: center;
   min-width: 220px;
+}
+
+/* 行首菜单图标：与文字同高对齐，尺寸由 resolveMenuIcon 按主题 menuIconSize 决定，此处只负责排布 */
+.node-icon {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-right: 6px;
 }
 
 .node-name {

@@ -62,8 +62,12 @@ function normalizeIconUrl(iconPath: string): string {
  * 支持 iconify://name#color 和 library://url 两种前缀格式（MenuIconUploader 生成的标准格式）；
  * 否则按 icon 字段解析本地/Iconify 图标；
  * 未配置图标（空值或 '#'）时返回 undefined，由 NMenu 不渲染图标，避免出现占位图标。
+ *
+ * 20261028-陈伟华-改为 export：菜单管理的「编辑节点」树（nodeTable.vue）也要在行首显示图标，
+ * 直接复用这份解析口径，避免出现第二套 structure/icon 判定逻辑（历史上正是多处各写一遍
+ * 导致「表单能存、侧栏不显示、重进不回显」这类口径不一致的 bug 反复出现）。
  */
-function resolveMenuIcon(node: MenuItem): AppMenuOption['icon'] {
+export function resolveMenuIcon(node: MenuItem): AppMenuOption['icon'] {
   const structure = Number(node?.structure ?? -1);
   const structureValue = String(node?.structureValue ?? '').trim();
 
