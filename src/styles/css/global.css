@@ -626,6 +626,22 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
 }
 
 /*
+ * === 侧栏收起后的选中态 ===
+ * 20261028-chenweihua：
+ * Naive 在折叠态把菜单项图标统一刷成 --n-item-icon-color-collapsed（默认灰色），
+ * 选中项只靠一层很浅的 ::before 背景区分，收起后几乎看不出当前停在哪个菜单。
+ * 这里让折叠态下「选中项」和「子项选中时的父级菜单」的图标恢复选中色，
+ * 与展开态的选中语义保持一致；未配置菜单选中色时回落到 Naive 主题默认值。
+ */
+#__GLOBAL_SIDER_MENU__ .n-menu--collapsed .n-menu-item-content--selected .n-menu-item-content__icon {
+  color: var(--n-item-icon-color-active) !important;
+}
+
+#__GLOBAL_SIDER_MENU__ .n-menu--collapsed .n-menu-item-content--child-active .n-menu-item-content__icon {
+  color: var(--n-item-icon-color-child-active) !important;
+}
+
+/*
  * === 混合布局的一级菜单（.sys-mix-menu-item）===
  * 它是自定义节点而不是 NMenu，Naive 的 --n-* 变量管不到，这里单独按同一套
  * --sys-menu-* 变量着色，保证垂直混合 / 顶栏侧边优先 / 左侧混合顶部优先
