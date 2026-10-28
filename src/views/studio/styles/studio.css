@@ -8158,8 +8158,7 @@ button.studio-dropdown__item {
   line-height: 1.5;
 }
 
-.studio-node__live-control.is-slider,
-.studio-node__live-control.is-rate {
+.studio-node__live-control.is-slider {
   height: 4px;
   padding: 0;
   background: transparent;
@@ -8167,8 +8166,7 @@ button.studio-dropdown__item {
   cursor: pointer;
 }
 
-.studio-node__live-control.is-slider::-webkit-slider-thumb,
-.studio-node__live-control.is-rate::-webkit-slider-thumb {
+.studio-node__live-control.is-slider::-webkit-slider-thumb {
   width: 14px;
   height: 14px;
   background: #2563eb;
@@ -8179,8 +8177,7 @@ button.studio-dropdown__item {
   cursor: pointer;
 }
 
-.studio-node__live-control.is-slider::-moz-range-thumb,
-.studio-node__live-control.is-rate::-moz-range-thumb {
+.studio-node__live-control.is-slider::-moz-range-thumb {
   width: 14px;
   height: 14px;
   background: #2563eb;
@@ -8207,11 +8204,202 @@ button.studio-dropdown__item {
   cursor: pointer;
 }
 
-.studio-node__switch-live {
-  flex: none;
-  width: 32px;
-  height: 18px;
+/* 预览态开关：胶囊形状完全由 .studio-node__switch 那一套提供，这里只做两件事 ——
+   ① 把 pointer-events 覆盖回 auto（基类的 none 是假控件时代防抢画布指针设的），
+   ② 给 focus-within 一个焦点环。 */
+.studio-node__switch--live {
+  pointer-events: auto;
   cursor: pointer;
+}
+
+.studio-node__switch--live:has(.studio-node__switch-input:disabled) {
+  cursor: not-allowed;
+}
+
+.studio-node__switch--live:focus-within {
+  box-shadow: 0 0 0 2px rgb(37 99 235 / 35%);
+}
+
+/* 视觉隐藏但保留可聚焦（Space 切换、读屏可达），display:none 会把 input 从交互里摘掉 */
+.studio-node__switch-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* 预览态评分：星星沿用编辑态配色，button 只把 UA 默认样式抹平 */
+.studio-node__rate--live {
+  height: auto;
+  pointer-events: auto;
+}
+
+.studio-node__rate--live .studio-node__rate-star {
+  padding: 0;
+  font: inherit;
+  line-height: 1;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/*
+ * 未点亮的星才需要 color: inherit，且必须写成 :not(.is-on)。
+ * button 的 UA 样式自带 buttontext 颜色（是指定值、不是继承值），不覆写就吃不到
+ * .studio-node__rate 的灰；但若无条件写 color: inherit，它与 .studio-node__rate-star.is-on
+ * 同为 (0,2,0) 且位置靠后，会把编辑态那条金色规则顶掉 —— 星星点了永远不亮。
+ */
+.studio-node__rate--live .studio-node__rate-star:not(.is-on) {
+  color: inherit;
+}
+
+.studio-node__rate--live .studio-node__rate-star:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.studio-node__rate--live .studio-node__rate-star:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+
+/* 日期区间：起止两个原生控件并排，容器只负责排布，边框由 formControlStyle 画在各自控件上 */
+.studio-node__date-range {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.studio-node__date-range-sep {
+  flex: none;
+  color: #9ca3af;
+}
+
+/* 预览态上传：落区 + 已选清单 + 拒绝原因，三段竖排，清单超高自己滚 */
+.studio-node__upload-live {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: auto;
+}
+
+.studio-node__upload--live {
+  position: relative;
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px dashed rgb(0 0 0 / 15%);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.studio-node__upload--live.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* 透明铺满的原生 file input：整块落区可点，指针归它，视觉归下面的文案 */
+.studio-node__upload-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-size: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.studio-node__upload-input:disabled {
+  cursor: not-allowed;
+}
+
+.studio-node__upload-files {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  font-size: 12px;
+}
+
+.studio-node__upload-file {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.studio-node__upload-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-node__upload-remove {
+  flex: none;
+  padding: 0 2px;
+  font: inherit;
+  line-height: 1;
+  color: #9ca3af;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.studio-node__upload-remove:hover {
+  color: #dc2626;
+}
+
+.studio-node__upload-error {
+  flex: none;
+  margin: 0;
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #dc2626;
+}
+
+/* 预览态穿梭框：行变成按钮，点击即在两栏之间搬运 */
+.studio-node__transfer--live {
+  pointer-events: auto;
+}
+
+/*
+ * 行变成 button 后只需抹掉 UA 自带的两处差异：字体族（UA 用系统 UI 字体）与文字色
+ * （UA 用 buttontext，是指定值、不继承）。刻意不用 `font: inherit` —— 那会连 font-size
+ * 一起继承，把上面 .studio-node__transfer-row 的 12px 顶掉，两态字号就漂了。
+ */
+.studio-node__transfer--live .studio-node__transfer-row {
+  font-family: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.studio-node__transfer--live .studio-node__transfer-row:hover {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.studio-node__transfer--live .studio-node__transfer-row:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 /* ============================================================

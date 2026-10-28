@@ -22,11 +22,13 @@ import { StudioImageUploadFailure, uploadStudioImage } from '../../core/specific
 import {
   AVATAR_SIZE,
   CONTROL_SIZE,
+  DATE_TYPES,
   IMAGE_SLIDE_MAX,
   LINE_STROKE_PRESETS,
   MODAL_WIDTH,
   OPTION_TREE_IMPORT_MAX,
   SELECT_OPTION_MAX,
+  UPLOAD_FORMATS,
   badgeDatasetPatch,
   buttonGhostChrome,
   buttonToneChrome,
@@ -80,6 +82,7 @@ import {
   readConnectorLabel,
   readControlSize,
   readDash,
+  readDateType,
   readDividerDirection,
   readDividerOrientationMargin,
   readDividerPlain,
@@ -152,6 +155,9 @@ import {
   readTagItems,
   readTagMode,
   readTagSize,
+  readUploadFormat,
+  readUploadMaxCount,
+  readUploadMaxSize,
   statusPresetChrome,
   tagPresetChrome
 } from '../../core/specific/read';
@@ -945,6 +951,31 @@ function write(patch: Record<string, unknown>) {
 
 function onSides(event: Event) {
   write({ sides: readSides((event.target as HTMLInputElement).value) });
+}
+
+/**
+ * number 输入框清空时 value 是空串，直接 Number('') 得到 0 —— 那会让「清空」变成「设成下限」。
+ * 转成 undefined 交给各自读取器，落回文档口径的默认值（单文件 50MB / 总数 0=不限）。
+ */
+function numInput(event: Event): number | undefined {
+  const raw = (event.target as HTMLInputElement).value.trim();
+  return raw ? Number(raw) : undefined;
+}
+
+/** 日期类型：面板只存 dateType，预览态据此决定原生控件形态（单值型同名、区间型拆起止）。 */
+function onDateType(event: Event) {
+  write({ dateType: readDateType((event.target as HTMLSelectElement).value) });
+}
+
+/** 上传格式预设。'' = 不限格式（仍排除可执行文件，判定见 core/specific/uploadRules.ts）。 */
+function onUploadFormat(event: Event) {
+  write({ format: readUploadFormat((event.target as HTMLSelectElement).value) });
+}
+
+/** 上传的两个数量限制，钳界口径与预览态共用读取器，避免面板与控件各算一套。 */
+function onUploadLimit(key: 'maxSize' | 'maxCount', event: Event) {
+  const value = numInput(event);
+  write({ [key]: key === 'maxSize' ? readUploadMaxSize(value) : readUploadMaxCount(value) });
 }
 
 function onPoints(event: Event) {
@@ -2896,14 +2927,68 @@ function onCardActionText(index: number, event: Event) {
 
     <template v-if="first.type === 'date'">
       <div class="studio-prop">
+        <span class="studio-prop__label">类型</span>
+        <div class="studio-prop__body">
+          <select class="studio-input" :value="readDateType(propOf(first, 'dateType'))" @change="onDateType">
+            <option v-for="item in DATE_TYPES" :key="item.value" :value="item.value">{{ item.label }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="studio-prop">
         <span class="studio-prop__label">日期</span>
         <div class="studio-prop__body">
           <input
             class="studio-input"
             type="text"
             :value="String(propOf(first, 'value') ?? '')"
+            placeholder="区间型填「开始,结束」"
             @change="write({ value: ($event.target as HTMLInputElement).value })"
           />
+        </div>
+      </div>
+    </template>
+
+    <!--
+ 上传限制：单文件大小 / 附件总数 / 格式预设。20261028-chenweihua
+         三项都只存文档 props，判定与钳界全在 core/specific/{read,uploadRules}.ts，
+         面板不复制任何规则，预览态与导出走同一份口径。 
+-->
+    <template v-if="first.type === 'upload'">
+      <div class="studio-prop">
+        <span class="studio-prop__label">单文件(MB)</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="number"
+            min="1"
+            max="1024"
+            step="1"
+            :value="readUploadMaxSize(propOf(first, 'maxSize'))"
+            @change="onUploadLimit('maxSize', $event)"
+          />
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">附件总数</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="number"
+            min="0"
+            max="100"
+            step="1"
+            :value="readUploadMaxCount(propOf(first, 'maxCount'))"
+            placeholder="0 为不限"
+            @change="onUploadLimit('maxCount', $event)"
+          />
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">格式预设</span>
+        <div class="studio-prop__body">
+          <select class="studio-input" :value="readUploadFormat(propOf(first, 'format'))" @change="onUploadFormat">
+            <option v-for="item in UPLOAD_FORMATS" :key="item.value" :value="item.value">{{ item.label }}</option>
+          </select>
         </div>
       </div>
     </template>

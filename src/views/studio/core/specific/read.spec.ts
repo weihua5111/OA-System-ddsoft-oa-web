@@ -8,12 +8,14 @@ import { shapePathD } from '../shapePath';
 import { commentClipPath, ellipseArcPath, ellipsePath, lineDraw, penSamplePoints, polygonPath, starPath } from './geom';
 import {
   CONTROL_SIZE,
+  DATE_TYPES,
   IMAGE_SLIDE_MAX,
   LINE_STROKE_PRESETS,
   MODAL_WIDTH,
   SWITCH_SIZE,
   TABS_SIZE,
   TAG_SIZE,
+  UPLOAD_FORMATS,
   ancestorClipPath,
   avatarStatusColor,
   badgeCountText,
@@ -34,6 +36,7 @@ import {
   hidesFill,
   hidesRadius,
   imageObjectPosition,
+  isDateRangeType,
   measureCheckGroupBox,
   menuNodesToOptionTree,
   normalizeOptionPayload,
@@ -71,6 +74,8 @@ import {
   readConnectorLabel,
   readControlSize,
   readDash,
+  readDateRangeParts,
+  readDateType,
   readDividerOrientationMargin,
   readDividerPlain,
   readDividerText,
@@ -133,6 +138,9 @@ import {
   readTagItems,
   readTagMode,
   readTagSize,
+  readUploadFormat,
+  readUploadMaxCount,
+  readUploadMaxSize,
   selectDisplayFromProps,
   selectDisplayText,
   statusPresetChrome,
@@ -602,5 +610,82 @@ describe('core/specific optionIconRender 查表缓存', () => {
       (first as { className: string }).className = 'tampered';
     }).toThrow();
     expect(optionIconRender('fa fa-lock').className).toBe('fa fa-lock');
+  });
+});
+
+describe('read · 日期类型（20261028 外观 tab 新增属性）', () => {
+  it('六种类型按面板顺序排，id 与原生 input type 同名', () => {
+    // 单值型 date/time/week 直接就是 <input type> 的取值，这是「少一层映射表」的前提。
+    expect(DATE_TYPES.map(item => item.value)).toEqual([
+      'date',
+      'time',
+      'week',
+      'daterange',
+      'timerange',
+      'datetimerange'
+    ]);
+    expect(DATE_TYPES.map(item => item.label)).toEqual([
+      '选择日期',
+      '选择时间',
+      '选择星期',
+      '日期区间',
+      '时间区间',
+      '日期时间区间'
+    ]);
+  });
+
+  it('缺字段与非法值按「选择日期」，存量文档零迁移', () => {
+    for (const raw of [undefined, null, '', 'nonsense', 42]) {
+      expect(readDateType(raw)).toBe('date');
+    }
+    expect(readDateType('week')).toBe('week');
+  });
+
+  it('区间判定用后缀，三个区间型都命中、三个单值型都不命中', () => {
+    for (const t of ['daterange', 'timerange', 'datetimerange'] as const) {
+      expect(isDateRangeType(t)).toBe(true);
+    }
+    for (const t of ['date', 'time', 'week'] as const) {
+      expect(isDateRangeType(t)).toBe(false);
+    }
+  });
+
+  it('区间值拆起止：原生取值不含逗号，所以分隔无歧义', () => {
+    expect(readDateRangeParts('2026-10-01,2026-10-31')).toEqual(['2026-10-01', '2026-10-31']);
+    // 只填一侧是常见中间态，另一侧必须是空串而不是 undefined，模板取值才不会报错。
+    expect(readDateRangeParts('2026-10-01')).toEqual(['2026-10-01', '']);
+    expect(readDateRangeParts('2026-10-01,')).toEqual(['2026-10-01', '']);
+    expect(readDateRangeParts(',2026-10-31')).toEqual(['', '2026-10-31']);
+    expect(readDateRangeParts('')).toEqual(['', '']);
+    expect(readDateRangeParts(undefined)).toEqual(['', '']);
+    // 只有第一个逗号是分隔符，后面的原样留在结束侧（时间串里可能带空格）。
+    expect(readDateRangeParts('08:00, 18:00')).toEqual(['08:00', '18:00']);
+  });
+});
+
+describe('read · 上传限制（20261028 外观 tab 新增属性）', () => {
+  it('格式预设清单含「不限格式」且排在首位', () => {
+    expect(UPLOAD_FORMATS[0]).toEqual({ value: '', label: '不限格式' });
+    expect(UPLOAD_FORMATS.map(item => item.label)).toEqual(['不限格式', '图片', '文档', '压缩包', '视频', '音频']);
+  });
+
+  it('缺字段与非法值按「不限格式」（即除可执行文件外全放行）', () => {
+    expect(readUploadFormat(undefined)).toBe('');
+    expect(readUploadFormat('image')).toBe('image');
+    expect(readUploadFormat('exe')).toBe('');
+  });
+
+  it('单文件上限默认 50MB，钳在 1–1024', () => {
+    expect(readUploadMaxSize(undefined)).toBe(50);
+    expect(readUploadMaxSize('20')).toBe(20);
+    expect(readUploadMaxSize(0)).toBe(1);
+    expect(readUploadMaxSize(99999)).toBe(1024);
+  });
+
+  it('附件总数默认 0＝不限，钳在 0–100', () => {
+    expect(readUploadMaxCount(undefined)).toBe(0);
+    expect(readUploadMaxCount(5)).toBe(5);
+    expect(readUploadMaxCount(-3)).toBe(0);
+    expect(readUploadMaxCount(1000)).toBe(100);
   });
 });

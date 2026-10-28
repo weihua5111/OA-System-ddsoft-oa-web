@@ -1664,6 +1664,83 @@ export function readPathLabels(value: unknown): string {
   return '';
 }
 
+/**
+ * 日期组件的六种类型。20261028-chenweihua
+ *
+ * 单值型的 id 直接就是原生 `<input type>` 的取值（date/time/week），区间型加 `range` 后缀。
+ * 这样预览态可以少一层映射表 —— 每多一层映射就多一处「面板改了类型、控件没跟着改」的隐患。
+ */
+export type DateType = 'date' | 'time' | 'week' | 'daterange' | 'timerange' | 'datetimerange';
+
+/** 类型清单：面板下拉与读取器共用一份，顺序即下拉顺序。 */
+export const DATE_TYPES: ReadonlyArray<{ value: DateType; label: string }> = [
+  { value: 'date', label: '选择日期' },
+  { value: 'time', label: '选择时间' },
+  { value: 'week', label: '选择星期' },
+  { value: 'daterange', label: '日期区间' },
+  { value: 'timerange', label: '时间区间' },
+  { value: 'datetimerange', label: '日期时间区间' }
+];
+
+/** 日期类型。缺字段与非法值一律按「选择日期」，与存量文档零迁移。 */
+export function readDateType(value: unknown): DateType {
+  return DATE_TYPES.some(item => item.value === value) ? (value as DateType) : 'date';
+}
+
+/**
+ * 是否区间型（要渲染起止两个控件）。
+ * 用后缀判定而不是枚举三个值：新增区间类型时这里不会漏改。
+ */
+export function isDateRangeType(type: DateType): boolean {
+  return type.endsWith('range');
+}
+
+/**
+ * 区间型日期在 override.text / props.value 里的存储口径：`开始,结束`。
+ * date / time / week / datetime-local 的原生取值只含数字、`:` 和 `-`，绝不含逗号，
+ * 所以逗号分隔是无歧义的；空段表示该侧未选。
+ */
+export function readDateRangeParts(value: unknown): [string, string] {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw) return ['', ''];
+  const at = raw.indexOf(',');
+  if (at < 0) return [raw, ''];
+  return [raw.slice(0, at).trim(), raw.slice(at + 1).trim()];
+}
+
+/**
+ * 上传格式预设 id。'' = 不限格式。
+ *
+ * 只存预设 id、不存扩展名串：用户不必关心具体后缀，后端也不会因为文档里写死一堆后缀、
+ * 而在上限清单更新后失配。真正的「允许哪些扩展名」在 core/specific/uploadRules.ts 里统一解析。
+ */
+export type UploadFormat = '' | 'image' | 'document' | 'archive' | 'video' | 'audio';
+
+/** 格式预设清单：面板下拉与读取器共用。 */
+export const UPLOAD_FORMATS: ReadonlyArray<{ value: UploadFormat; label: string }> = [
+  { value: '', label: '不限格式' },
+  { value: 'image', label: '图片' },
+  { value: 'document', label: '文档' },
+  { value: 'archive', label: '压缩包' },
+  { value: 'video', label: '视频' },
+  { value: 'audio', label: '音频' }
+];
+
+/** 上传格式预设。缺字段与非法值按「不限格式」，即全部格式（仍排除可执行文件）。 */
+export function readUploadFormat(value: unknown): UploadFormat {
+  return UPLOAD_FORMATS.some(item => item.value === value) ? (value as UploadFormat) : '';
+}
+
+/** 单个附件大小上限（MB）。默认 50，钳 1–1024。20261028-chenweihua */
+export function readUploadMaxSize(value: unknown): number {
+  return clampInt(value, 50, 1, 1024);
+}
+
+/** 附件总数上限。0 = 不限，钳 0–100。20261028-chenweihua */
+export function readUploadMaxCount(value: unknown): number {
+  return clampInt(value, 0, 0, 100);
+}
+
 /** 时间轴项。20260923-chenweihua */
 export function readTimelineItems(value: unknown): { title: string; time: string }[] {
   if (!Array.isArray(value) || value.length === 0) {

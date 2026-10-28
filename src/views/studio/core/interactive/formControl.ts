@@ -18,20 +18,37 @@ import { readBool, readSingleLine } from '../specific/read';
 
 /** 预览态可交互控件的种类。 */
 export type FormControlKind =
-  'input' | 'textarea' | 'select' | 'checkbox' | 'radio' | 'switch' | 'date' | 'rate' | 'slider';
+  | 'input'
+  | 'textarea'
+  | 'select'
+  | 'checkbox'
+  | 'radio'
+  | 'switch'
+  | 'date'
+  | 'rate'
+  | 'slider'
+  // 20261028-chenweihua：这四类此前只在 capabilities.ts 里声明了 formControl 能力，
+  // 却没有在这里登记 kind —— 结果 isLiveXxx() 查不到控件种类、模板里又没有
+  // `&& !readonly` 守卫，预览态继续渲染成 div+span 静态稿，DOM 上不存在任何可聚焦元素。
+  // 表现就是「点了没反应、也不报错」。登记 kind 是让它们能拿到真控件的前提。
+  | 'cascader'
+  | 'treeSelect'
+  | 'upload'
+  | 'transfer';
 
 export interface FormControlSpec {
   kind: FormControlKind;
   /** 预览态渲染用的真实 HTML 标签。 */
-  tag: 'input' | 'textarea' | 'select';
+  tag: 'input' | 'textarea' | 'select' | 'div';
   /**
    * 运行时值的存储口径：
-   * - `text`：字符串存text（input/textarea/select/date/slider/rate）
-   * - `boolean`：布尔存 checked（checkbox/switch）
+   * - `text`：字符串存 text（input/textarea/select/date/slider/rate/upload/cascader/treeSelect）
+   * - `boolean`：布尔存 checked（switch）
    * - `index`：字符串索引存 text（radio —— 一个节点代表一组单选项，
    *   要表达的是「第几项选中」，与单个布尔不是一回事）
+   * - `list`：多个字符串存 text（checkbox 组、transfer 已选项 —— 一个节点承载多项选中/多项搬运）
    */
-  valueType: 'text' | 'boolean' | 'index';
+  valueType: 'text' | 'boolean' | 'index' | 'list';
 }
 
 /**
@@ -42,13 +59,22 @@ export const FORM_CONTROL_SPECS: Record<FormControlKind, FormControlSpec> = {
   input: { kind: 'input', tag: 'input', valueType: 'text' },
   textarea: { kind: 'textarea', tag: 'textarea', valueType: 'text' },
   select: { kind: 'select', tag: 'select', valueType: 'text' },
-  checkbox: { kind: 'checkbox', tag: 'input', valueType: 'boolean' },
+  // checkbox 一组多个选中，用「选中项下标列表」表达；单个布尔会让点任一项点亮整组。
+  checkbox: { kind: 'checkbox', tag: 'input', valueType: 'list' },
   // radio 一个节点承载一组选项，用索引表达选中项，不能退化成布尔。
   radio: { kind: 'radio', tag: 'input', valueType: 'index' },
   switch: { kind: 'switch', tag: 'input', valueType: 'boolean' },
   date: { kind: 'date', tag: 'input', valueType: 'text' },
-  rate: { kind: 'rate', tag: 'input', valueType: 'text' },
-  slider: { kind: 'slider', tag: 'input', valueType: 'text' }
+  rate: { kind: 'rate', tag: 'div', valueType: 'text' },
+  slider: { kind: 'slider', tag: 'input', valueType: 'text' },
+  // 级联与树选在预览态退化成原生 <select>：层级用缩进/路径前缀表达，
+  // 值走 text（级联存 `省 / 市` 全路径，树选存节点名）。
+  cascader: { kind: 'cascader', tag: 'select', valueType: 'text' },
+  treeSelect: { kind: 'treeSelect', tag: 'select', valueType: 'text' },
+  // upload 用原生 <input type=file> 承载：文件选择器交给操作系统，JS 只管校验与留名。
+  upload: { kind: 'upload', tag: 'input', valueType: 'text' },
+  // transfer 的运行时值 = 右栏（已选）条目，多个用换行连接。
+  transfer: { kind: 'transfer', tag: 'div', valueType: 'list' }
 };
 
 export const CONTROL_KINDS = Object.keys(FORM_CONTROL_SPECS) as FormControlKind[];
@@ -62,7 +88,11 @@ const KIND_BY_NODE_TYPE: Record<string, FormControlKind> = {
   switch: 'switch',
   date: 'date',
   rate: 'rate',
-  slider: 'slider'
+  slider: 'slider',
+  cascader: 'cascader',
+  treeSelect: 'treeSelect',
+  upload: 'upload',
+  transfer: 'transfer'
 };
 
 /**
@@ -136,6 +166,9 @@ export function buildRuntimeTextPatch(
   // 存量脏数据里出现过未登记的类型，直接索引会拿到 undefined 再取 .valueType 崩掉。
   const spec = kind ? FORM_CONTROL_SPECS[kind] : undefined;
   if (!spec) return null;
+  // list 型（多选、穿梭框）一个节点承载多项，单值写进来会把整组点亮。
+  // 走 buildRuntimeIndexPatch，这里一律拒绝 —— 静默接受过是 20261028「点一个选中一片」的成因。
+  if (spec.valueType === 'list') return null;
   if (spec.valueType === 'boolean') {
     const next = value === true;
     if (current?.checked === next) return null;
@@ -145,6 +178,72 @@ export function buildRuntimeTextPatch(
   // 两者共用字段是有意的 —— 同一个节点不会同时是 radio 又是输入框。
   // 多行文本不钳制：textarea 的换行是内容的一部分，单行钳制会吃掉它。
   const next = typeof value === 'string' ? value : String(value);
+  if (current?.text === next) return null;
+  return { text: next };
+}
+
+// ---------- 列表型运行时值（多选框组 / 穿梭框） ----------
+// 编码口径：`override.text` = 选中项在**该控件自有选项数组**里的下标，升序、逗号分隔（`1,3,4`）。
+// 为什么存下标而不是存文本：
+//   1. 选项文本由设计器随时可改，存文本会在改名后丢选中态；下标跟着选项数组走。
+//   2. 表单提交只读 override.text（usePrototypeRuntime 的 validateFormTree），
+//      借用 checked 的单个布尔根本装不下「选中了哪几项」。
+//   3. 下标不含逗号与换行，分隔符无歧义。
+// 空串是合法值（＝一项都没选），因此判定「有没有交互过」必须用 `!== undefined`。
+
+/** 解析下标列表；脏片段直接丢弃，不让一个 NaN 毁掉整组选中态。 */
+function parseIndexList(raw: string): number[] {
+  const out: number[] = [];
+  for (const part of raw.split(',')) {
+    const seg = part.trim();
+    const n = Number(seg);
+    // 空片段必须先挡掉（seg 为空 → 条件短路）：Number('') === 0 是合法整数，
+    // 不挡的话「一项都没选」的空串会被解析成「选中第 0 项」——多选框取消全部选中后又自动亮起第一项。
+    if (seg && Number.isInteger(n) && n >= 0 && !out.includes(n)) out.push(n);
+  }
+  return out.sort((a, b) => a - b);
+}
+
+/**
+ * 列表型控件的选中下标。
+ * override 缺省时用文档态（每行的布尔标志）换算，保证「没点过」时预览与设计稿一致。
+ */
+export function resolveRuntimeIndices(
+  optionCount: number,
+  documentFlags: boolean[],
+  override: NodeRuntimeOverride | undefined
+): number[] {
+  const ov = override?.text;
+  if (ov === undefined) {
+    const out: number[] = [];
+    for (let i = 0; i < optionCount; i += 1) if (documentFlags[i] === true) out.push(i);
+    return out;
+  }
+  // 越界下标（选项被删过）静默剔除，模板上取不到对应行也就不会误亮。
+  return parseIndexList(ov).filter(i => i < optionCount);
+}
+
+/** 取反下标 index，返回新的升序下标数组。 */
+export function toggleRuntimeIndex(selected: number[], index: number): number[] {
+  return selected.includes(index) ? selected.filter(i => i !== index) : [...selected, index].sort((a, b) => a - b);
+}
+
+/** 穿梭框按标签回落成下标：文档 target 里的标签在 source 中逐个匹配，匹配不到的忽略。 */
+export function indicesByLabels(source: string[], labels: string[]): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < source.length; i += 1) if (labels.includes(source[i] as string)) out.push(i);
+  return out;
+}
+
+/** 列表型补丁：下标数组写回 text。未变化返回 null（同 buildRuntimeTextPatch 的省渲染约定）。 */
+export function buildRuntimeIndexPatch(
+  kind: FormControlKind | null,
+  selected: number[],
+  current?: NodeRuntimeOverride
+): Partial<NodeRuntimeOverride> | null {
+  const spec = kind ? FORM_CONTROL_SPECS[kind] : undefined;
+  if (!spec || spec.valueType !== 'list') return null;
+  const next = selected.join(',');
   if (current?.text === next) return null;
   return { text: next };
 }

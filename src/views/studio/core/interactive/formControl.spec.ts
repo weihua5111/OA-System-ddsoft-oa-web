@@ -14,13 +14,17 @@ import { describe, expect, it } from 'vitest';
 import type { NodeRuntimeOverride } from '../event/actions';
 import {
   CONTROL_KINDS,
+  buildRuntimeIndexPatch,
   buildRuntimeTextPatch,
   controlSpec,
   formControlKind,
+  indicesByLabels,
   isFormControlNode,
   resolveRuntimeChecked,
+  resolveRuntimeIndices,
   resolveRuntimeText,
-  resolveRuntimeValue
+  resolveRuntimeValue,
+  toggleRuntimeIndex
 } from './formControl';
 
 describe('formControl · 控件能力声明', () => {
@@ -64,9 +68,32 @@ describe('formControl · 控件能力声明', () => {
     expect(controlSpec('textarea').tag).toBe('textarea');
     expect(controlSpec('select').tag).toBe('select');
     expect(controlSpec('checkbox').tag).toBe('input');
-    expect(controlSpec('checkbox').valueType).toBe('boolean');
+    // checkbox 一个节点承载一组选项，可选中多项，所以是 list 而不是 boolean。
+    // 20261028「多选框点一个会同时选中好几个」的根因正是这里曾用 boolean：
+    // 单布尔装不下「选中了哪几项」，任一项被点亮就等于整组点亮。
+    expect(controlSpec('checkbox').valueType).toBe('list');
     expect(controlSpec('switch').valueType).toBe('boolean');
     expect(controlSpec('input').valueType).toBe('text');
+  });
+
+  it('级联/树选/上传/穿梭框登记了 kind —— 没登记就没有真控件', () => {
+    // 这四类在 capabilities.ts 里早就声明了 formControl 能力，但没进本表；
+    // 结果 isLiveXxx 查不到种类、模板又没 `&& !readonly` 守卫，预览态仍是静态 div：
+    // 表现是「点了没反应、也不报错」。这条断言把「能力声明 = 已登记」钉住。
+    expect(formControlKind('cascader')).toBe('cascader');
+    expect(formControlKind('treeSelect')).toBe('treeSelect');
+    expect(formControlKind('upload')).toBe('upload');
+    expect(formControlKind('transfer')).toBe('transfer');
+  });
+
+  it('级联与树选退化成原生 select，穿梭框与评分用 div 承载', () => {
+    expect(controlSpec('cascader').tag).toBe('select');
+    expect(controlSpec('treeSelect').tag).toBe('select');
+    expect(controlSpec('upload').tag).toBe('input');
+    expect(controlSpec('transfer').tag).toBe('div');
+    expect(controlSpec('transfer').valueType).toBe('list');
+    // rate 是星星按钮组，不是 input[type=range]（range 轨道被 CSS 收成 4px 细线 = 看不见）
+    expect(controlSpec('rate').tag).toBe('div');
   });
 
   it('radio 用索引而不是布尔 —— 一个节点代表一组单选项', () => {
@@ -143,7 +170,14 @@ describe('formControl · 写入 patch（预览零写文档）', () => {
   });
 
   it('布尔控件写 checked 而非 text', () => {
-    expect(buildRuntimeTextPatch('checkbox', true)).toEqual({ checked: true });
+    expect(buildRuntimeTextPatch('switch', true)).toEqual({ checked: true });
+  });
+
+  it('list 型拒绝单值写入：装不下「选了哪几项」就必须显式失败', () => {
+    // 这里返回 null 而不是静默写 checked，是 20261028 多选框 bug 的防回归闸门 ——
+    // 一旦有人把 checkbox 写回 boolean 口径，下面的 resolveRuntimeIndices 用例会连带失效。
+    expect(buildRuntimeTextPatch('checkbox', true)).toBeNull();
+    expect(buildRuntimeTextPatch('transfer', true)).toBeNull();
   });
 
   it('多行文本原样保留换行（不能被单行钳制截断）', () => {
@@ -163,5 +197,38 @@ describe('formControl · 写入 patch（预览零写文档）', () => {
 
   it('值变化时返回 patch', () => {
     expect(buildRuntimeTextPatch('input', 'abcd', { text: 'abc' })).toEqual({ text: 'abcd' });
+  });
+});
+
+describe('formControl · 列表型运行时值（多选框组 / 穿梭框）', () => {
+  it('未交互过时用文档态换算下标，保证没点过的预览与设计稿一致', () => {
+    expect(resolveRuntimeIndices(4, [false, true, false, true], undefined)).toEqual([1, 3]);
+  });
+
+  it('空串是合法值（＝一项都没选），不能回落文档勾选项', () => {
+    // 这条是「取消最后一项后重新点亮」的防回归：用 `|| ` 判空会在这里出错。
+    expect(resolveRuntimeIndices(3, [true, true, false], { text: '' })).toEqual([]);
+  });
+
+  it('override 里的下标乱序、脏片段、越界都要收敛成升序合法集合', () => {
+    // 越界剔除：选项被删过之后残留下标不该误亮别的项。
+    expect(resolveRuntimeIndices(5, [], { text: '3,1,x,,9,-2,3' })).toEqual([1, 3]);
+  });
+
+  it('取反下标保持升序，重复点不产生副作用', () => {
+    expect(toggleRuntimeIndex([0, 2], 1)).toEqual([0, 1, 2]);
+    expect(toggleRuntimeIndex([0, 1, 2], 1)).toEqual([0, 2]);
+  });
+
+  it('列表型写回 text，未变化返回 null', () => {
+    expect(buildRuntimeIndexPatch('checkbox', [1, 3])).toEqual({ text: '1,3' });
+    expect(buildRuntimeIndexPatch('checkbox', [1, 3], { text: '1,3' })).toBeNull();
+    // 非列表型不接受这份口径
+    expect(buildRuntimeIndexPatch('input', [1])).toBeNull();
+  });
+
+  it('穿梭框按标签回落下标：改名后匹配不到的标签被忽略而不是错位', () => {
+    expect(indicesByLabels(['甲', '乙', '丙'], ['乙'])).toEqual([1]);
+    expect(indicesByLabels(['甲', '乙'], ['丁'])).toEqual([]);
   });
 });

@@ -61,6 +61,8 @@ import {
   type SelectOptionItem,
   TABS_SIZE,
   TAG_SIZE,
+  type TreeLabelNode,
+  UPLOAD_FORMATS,
   ancestorClipPath,
   avatarStatusColor,
   badgeCountText,
@@ -68,6 +70,7 @@ import {
   flattenSelectLeaves,
   getSelectOptionAt,
   imageObjectPosition,
+  isDateRangeType,
   optionIconRender,
   parentClipsChildren,
   progressBarColor,
@@ -104,6 +107,8 @@ import {
   readConnectorLabel,
   readControlSize,
   readDash,
+  readDateRangeParts,
+  readDateType,
   readDividerDirection,
   readDividerOrientationMargin,
   readDividerPlain,
@@ -171,14 +176,22 @@ import {
   readTagSize,
   readTimelineItems,
   readTreeLabelNodes,
+  readUploadFormat,
+  readUploadMaxCount,
+  readUploadMaxSize,
   selectDisplayFromProps
 } from '../../core/specific/read';
 import {
+  buildRuntimeIndexPatch,
   buildRuntimeTextPatch,
   formControlKind,
+  indicesByLabels,
   resolveRuntimeChecked,
-  resolveRuntimeText
+  resolveRuntimeIndices,
+  resolveRuntimeText,
+  toggleRuntimeIndex
 } from '../../core/interactive/formControl';
+import { checkUploadFiles, uploadAcceptAttr } from '../../core/specific/uploadRules';
 import { resolveButtonLinkJump } from '../../core/interactive/linkJump';
 import { sanitizeRichTextHtml } from '../../core/sanitizeHtml';
 import { cropToObjectViewBox, readImageCrop } from '../../core/specific/crop';
@@ -1791,7 +1804,22 @@ function isLiveSwitch(): boolean {
 function isLiveValueControl(): boolean {
   if (!props.readonly) return false;
   const t = props.node.type;
-  return t === 'input' || t === 'textarea' || t === 'select' || t === 'date' || t === 'rate' || t === 'slider';
+  // 级联/树选退化成原生 select，上传退化成原生 file input，穿梭框是一组搬运按钮 ——
+  // 它们和输入框一样把值写进 override.text，因此必须进这个集合：
+  // textContent() 靠它判断「override.text 是控件的值、不是节点文案」，
+  // 漏掉的话值会在 .studio-node__body 里多长出一个文案 span，把控件挤窄（20261028 塌缩 bug 同款成因）。
+  return (
+    t === 'input' ||
+    t === 'textarea' ||
+    t === 'select' ||
+    t === 'date' ||
+    t === 'rate' ||
+    t === 'slider' ||
+    t === 'cascader' ||
+    t === 'treeSelect' ||
+    t === 'upload' ||
+    t === 'transfer'
+  );
 }
 
 function liveKind() {
@@ -1867,21 +1895,49 @@ function onLiveInput(event: Event) {
  * radio **必须**读运行时索引，不能直接用 checkItemOn()：后者只读 props.index，
  * 用户点选后 Vue 会按文档值把选中态复位回去，表现为「点一下弹回去，永远选不上」。
  * 索引存text（字符串），与 checkbox 的布尔 checked 分开，避免两种语义混在一个字段。
+ *
+ * checkbox 同理，但它要的是「哪几项」而不是「第几项」——override.checked 只有一个布尔，
+ * 整组共享，点任一项会把所有项一起点亮（20261028 反馈的「多选框点一个选中一片」）。
+ * 因此 checkbox 走 resolveRuntimeIndices：text 里存选中项的下标列表。
  */
 function checkLiveOn(index: number): boolean {
   if (liveKind() === 'radio') {
     const ov = runtimeOverride()?.text;
     return ov !== undefined ? Number(ov) === index : checkItemOn(index);
   }
+  if (liveKind() === 'checkbox') return liveCheckSelected().includes(index);
   return resolveRuntimeChecked(checkItemOn(index), runtimeOverride());
 }
 
+/** checkbox 组的选中下标（文档态回落）。选项数组就是模板里那份 checkOptions()。 */
+function liveCheckSelected(): number[] {
+  const options = checkOptions();
+  return resolveRuntimeIndices(options.length, readCheckboxFlags(props.node.props, options.length), runtimeOverride());
+}
+
 function onLiveCheck(index: number) {
-  if (liveKind() === 'radio') {
+  const kind = liveKind();
+  if (kind === 'radio') {
     writeRuntimeControl(String(index));
     return;
   }
+  if (kind === 'checkbox') {
+    writeRuntimeList(toggleRuntimeIndex(liveCheckSelected(), index));
+    return;
+  }
   writeRuntimeControl(!checkItemOn(index));
+}
+
+/**
+ * 写入列表型运行时值（多选框组、穿梭框），同样**不写文档**、未变化不 bump tick。
+ * 与 writeRuntimeControl 分开是因为补丁构造器不同：列表要按 kind 校验 valueType。
+ */
+function writeRuntimeList(selected: number[]): void {
+  const bridge = protoOverrides?.value;
+  if (!bridge) return;
+  const patch = buildRuntimeIndexPatch(liveKind(), selected, bridge.get(props.node.id));
+  if (!patch) return;
+  bridge.set(props.node.id, patch);
 }
 
 function switchLiveOn(): boolean {
@@ -1899,7 +1955,7 @@ function onLiveSelect(event: Event) {
   onLiveInput(event);
 }
 
-/** 滑块/评分的值：没有运行时值时落在区间中点，避免 range 渲染成空的。 */
+/** 滑块的值：没有运行时值时落在区间中点，避免 range 渲染成空的。 */
 function liveRangeValue(): number {
   const ov = runtimeOverride()?.text;
   const n = Number(ov);
@@ -1908,12 +1964,225 @@ function liveRangeValue(): number {
   return Math.round((min + max) / 2);
 }
 
-/** 评分的默认满格数是 5，不是 100。 */
-function liveRateValue(): number {
+/**
+ * 评分：星星数 + 当前分值。20261028-chenweihua
+ *
+ * 预览态不再用 `type=range` 冒充评分 —— 那会渲染成一条 4px 高的滑杆，
+ * 既不是一排星星也看不出分值（用户反馈的「评分不显示」）。改回星星，
+ * 与编辑态同一份 count/value 口径，只在有 override 时用 override 覆盖分值。
+ */
+function liveRate(): { count: number; value: number } {
+  const count = readRateCount(props.node.props?.count);
   const ov = runtimeOverride()?.text;
+  if (ov === undefined) return { count, value: readRateValue(props.node.props?.value, count) };
   const n = Number(ov);
-  if (ov !== undefined && Number.isFinite(n)) return n;
-  return 3;
+  const value = Number.isFinite(n) ? Math.min(Math.max(Math.round(n), 0), count) : 0;
+  return { count, value };
+}
+
+/** 点第 index 颗星；已是该值再点归零（清空比分值更低好退出）。 */
+function onLiveRate(index: number) {
+  writeRuntimeControl(String(liveRate().value === index ? 0 : index));
+}
+
+// ---------- 预览态日期类型（20261028-chenweihua） ----------
+// 类型来自右栏【外观】tab 的 dateType。单值型的 id 刻意与原生 `<input type>` 同名
+// （date/time/week），少一层映射表；区间型再映射一次（datetimerange → datetime-local）。
+
+/** 当前日期类型（缺省与非法值都按「选择日期」）。 */
+function liveDateType() {
+  return readDateType(props.node.props?.dateType);
+}
+
+/** 是否区间型：渲染起止两个原生控件。 */
+function liveDateIsRange(): boolean {
+  return isDateRangeType(liveDateType());
+}
+
+/** 区间型每一侧的原生 type。 */
+function liveRangePartType(): string {
+  const type = liveDateType();
+  if (type === 'datetimerange') return 'datetime-local';
+  return type === 'timerange' ? 'time' : 'date';
+}
+
+/** 区间值：`开始,结束`（原生取值不含逗号，分隔无歧义）。 */
+function liveDateRange(): [string, string] {
+  const ov = runtimeOverride()?.text;
+  return readDateRangeParts(ov ?? props.node.props?.value);
+}
+
+/**
+ * 改区间的一侧，另一侧原样带上。
+ * 起 > 止时把越界那一侧对齐 —— 原生控件不拦反序输入，留着 start>end 是废区间。
+ */
+function onLiveDateRange(side: 0 | 1, event: Event) {
+  const el = event.target;
+  if (!(el instanceof HTMLInputElement)) return;
+  const [start, end] = liveDateRange();
+  const next: [string, string] = side === 0 ? [el.value, end] : [start, el.value];
+  if (next[0] && next[1] && next[0] > next[1]) next[side === 0 ? 1 : 0] = next[side];
+  writeRuntimeControl(next.join(','));
+}
+
+// ---------- 预览态级联 / 树选择（20261028-chenweihua） ----------
+// 两者在预览态退化成原生 `<select>`：级联把层级摊成 `省 / 市` 全路径，树选用缩进前缀。
+// 自绘下拉面板要额外的浮层、点击外部关闭、键盘导航，在画布这种 transform 缩放容器里
+// 还要处理坐标换算 —— 收益不如直接用原生控件，后者天生可聚焦、可键盘选、由浏览器管浮层。
+
+/** 级联与树选共用的选项树（cascader 存 options，treeSelect 存 treeData）。 */
+function pathOptionTree(): TreeLabelNode[] {
+  return readTreeLabelNodes(props.node.props?.treeData ?? props.node.props?.options);
+}
+
+/** 级联只列叶子（选中叶子才算选完一条路径），值为 ` / ` 连接的全路径，与假控件展示同口径。 */
+function cascaderLeaves(): { value: string; label: string }[] {
+  const out: { value: string; label: string }[] = [];
+  const walk = (nodes: TreeLabelNode[], prefix: string[]) => {
+    for (const n of nodes) {
+      const path = [...prefix, n.label];
+      if (n.children?.length) walk(n.children, path);
+      else out.push({ value: path.join(' / '), label: path.join(' / ') });
+    }
+  };
+  walk(pathOptionTree(), []);
+  return out;
+}
+
+/** 树选列全部节点（中间节点也可选），用不间断空格缩进表达层级。 */
+function treeSelectRows(): { value: string; label: string }[] {
+  const out: { value: string; label: string }[] = [];
+  const walk = (nodes: TreeLabelNode[], depth: number) => {
+    for (const n of nodes) {
+      out.push({ value: n.label, label: `${'\u00A0'.repeat(depth * 2)}${n.label}` });
+      if (n.children?.length) walk(n.children, depth + 1);
+    }
+  };
+  walk(pathOptionTree(), 0);
+  return out;
+}
+
+/** `<select>` 的选项列表：两种控件共用一个分支，差别只在这里分派。 */
+function pathOptions(): { value: string; label: string }[] {
+  return props.node.type === 'cascader' ? cascaderLeaves() : treeSelectRows();
+}
+
+/**
+ * 级联/树选的选中值。
+ * 文档里 cascader 的 value 是路径数组、treeSelect 是单个字符串，
+ * 统一走 readPathLabels 摊成同一个展示串，直接当 `<select>` 的 value。
+ */
+function pathSelectValue(): string {
+  const ov = runtimeOverride()?.text;
+  if (ov !== undefined) return ov;
+  return readPathLabels(props.node.props?.value);
+}
+
+// ---------- 预览态穿梭框（20261028-chenweihua） ----------
+/** 已搬到右栏的条目 = source 里下标在选中集合中的那些；集合为「下标列表」，见 formControl。 */
+function transferSelected(): number[] {
+  const tv = transferView();
+  const ov = runtimeOverride()?.text;
+  if (ov !== undefined) return resolveRuntimeIndices(tv.source.length, [], runtimeOverride());
+  // 没交互过时按文档 target 的标签回落成下标；改名后匹配不到的条目自然消失，符合预期。
+  return indicesByLabels(tv.source, tv.target);
+}
+
+/** 左栏（待选）：source 去掉已搬走的。 */
+function transferLeft(): { index: number; label: string }[] {
+  const selected = transferSelected();
+  return transferView()
+    .source.map((label, index) => ({ index, label }))
+    .filter(item => !selected.includes(item.index));
+}
+
+/** 右栏（已选）。 */
+function transferRight(): { index: number; label: string }[] {
+  const selected = transferSelected();
+  return transferView()
+    .source.map((label, index) => ({ index, label }))
+    .filter(item => selected.includes(item.index));
+}
+
+/** 点一次即搬运：左 → 右加入集合，右 → 左移出集合。 */
+function onLiveTransfer(index: number) {
+  writeRuntimeList(toggleRuntimeIndex(transferSelected(), index));
+}
+
+// ---------- 预览态上传（20261028-chenweihua） ----------
+// 落区上盖一个 opacity:0 的原生 `<input type=file>`：文件对话框交给操作系统，
+// JS 只做「校验 + 留名」。自己画按钮再调 showPicker() 在缩放画布里没有收益，还多一处兼容坑。
+
+/** 已接纳的文件名。存 override.text，**换行**分隔 —— 文件名可以含逗号，不能含换行。 */
+function uploadPicked(): string[] {
+  const ov = runtimeOverride()?.text;
+  if (!ov) return [];
+  return ov.split('\n').filter(Boolean);
+}
+
+/** 单文件上限（MB）。 */
+function uploadMaxSizeMB(): number {
+  return readUploadMaxSize(props.node.props?.maxSize);
+}
+
+/** 附件总数上限，0 = 不限。 */
+function uploadMaxCount(): number {
+  return readUploadMaxCount(props.node.props?.maxCount);
+}
+
+/** 格式预设 id。 */
+function uploadFormat() {
+  return readUploadFormat(props.node.props?.format);
+}
+
+/** `<input accept>`：不限格式时不写该属性，让系统文件框默认展示全部文件。 */
+function uploadAccept(): string | undefined {
+  return uploadAcceptAttr(uploadFormat()) || undefined;
+}
+
+/** 落区下的限制提示，把设计器里配的上限直接摊给用户看，省一次「选了才发现超限」。 */
+function uploadHint(): string {
+  const parts = [`单个 ≤ ${uploadMaxSizeMB()}MB`];
+  if (uploadMaxCount() > 0) parts.push(`最多 ${uploadMaxCount()} 个`);
+  const label = UPLOAD_FORMATS.find(item => item.value === uploadFormat())?.label;
+  if (label && label !== '不限格式') parts.push(`仅${label}`);
+  return parts.join(' · ');
+}
+
+/** 最近一次拒绝原因。组件内瞬态，不进 override —— 它不是表单值，提交时不该带上。 */
+const uploadError = ref('');
+
+function onLiveUpload(event: Event) {
+  const el = event.target;
+  if (!(el instanceof HTMLInputElement)) return;
+  const files = Array.from(el.files ?? []);
+  // 立刻清掉 input 的值：否则再选同一个文件浏览器认为 value 未变、不派发 change。
+  el.value = '';
+  if (!files.length) return;
+  const result = checkUploadFiles(files, {
+    maxSizeMB: uploadMaxSizeMB(),
+    maxCount: uploadMaxCount(),
+    already: uploadPicked().length,
+    format: uploadFormat()
+  });
+  uploadError.value = result.error;
+  if (!result.names.length) return;
+  const bridge = protoOverrides?.value;
+  if (!bridge) return;
+  const patch = buildRuntimeTextPatch(
+    'upload',
+    [...uploadPicked(), ...result.names].join('\n'),
+    bridge.get(props.node.id)
+  );
+  if (patch) bridge.set(props.node.id, patch);
+}
+
+/** 移除某个已选附件（数量上限配死后，没有删除口就是死路）。 */
+function onLiveUploadRemove(index: number) {
+  const names = uploadPicked();
+  if (index < 0 || index >= names.length) return;
+  uploadError.value = '';
+  writeRuntimeControl(names.filter((_, i) => i !== index).join('\n'));
 }
 
 /** 字数统计要跟着运行时值走，否则输入后计数停在文档值上。 */
@@ -2014,9 +2283,12 @@ function switchOn(): boolean {
   return readBool(props.node.props?.checked, false);
 }
 
-function switchBoxStyle(): Record<string, string> {
+/**
+ * 开关外壳尺寸/底色。`on` 默认取文档态，预览态传真值进来 ——
+ * 假控件的几何（宽高等比、滑块位移）只在这里算一次，编辑态与预览态共用同一份形状。
+ */
+function switchBoxStyle(on = switchOn()): Record<string, string> {
   const size = SWITCH_SIZE[readSwitchSize(props.node.props?.size)];
-  const on = switchOn();
   return {
     width: `${size.width}px`,
     height: `${size.height}px`,
@@ -2025,8 +2297,7 @@ function switchBoxStyle(): Record<string, string> {
   };
 }
 
-function switchTrackText(): string {
-  const on = switchOn();
+function switchTrackText(on = switchOn()): string {
   return on ? readSwitchLabel(props.node.props?.checkedText) : readSwitchLabel(props.node.props?.uncheckedText);
 }
 
@@ -3098,12 +3369,15 @@ function onListSubEnter(index: number) {
         <span class="studio-node__date-icon i-lucide-calendar" />
         <span>{{ dateLabel() }}</span>
       </div>
-      <div v-else-if="node.type === 'upload'" class="studio-node__upload">
+      <div v-else-if="node.type === 'upload' && !readonly" class="studio-node__upload">
         <span class="studio-node__upload-icon i-lucide-upload" />
         <strong>{{ uploadView().text }}</strong>
         <span v-if="uploadView().tip" class="studio-node__upload-tip">{{ uploadView().tip }}</span>
       </div>
-      <div v-else-if="node.type === 'cascader' || node.type === 'treeSelect'" class="studio-node__path-select">
+      <div
+        v-else-if="(node.type === 'cascader' || node.type === 'treeSelect') && !readonly"
+        class="studio-node__path-select"
+      >
         <span class="studio-node__path-select-text">{{ pathSelectLabel() }}</span>
         <span class="studio-node__path-select-caret">▾</span>
       </div>
@@ -3127,7 +3401,7 @@ function onListSubEnter(index: number) {
         </div>
       </div>
       <!-- 单次求值，避免同帧多次分配。20260923-chenweihua -->
-      <div v-else-if="node.type === 'transfer'" class="studio-node__transfer">
+      <div v-else-if="node.type === 'transfer' && !readonly" class="studio-node__transfer">
         <template v-for="(tv, tvIdx) in [transferView()]" :key="`T-${tvIdx}`">
           <div class="studio-node__transfer-pane">
             <header>{{ tv.leftTitle }}</header>
@@ -3315,16 +3589,33 @@ function onListSubEnter(index: number) {
           {{ formLabel() }}
           <i v-if="formRequired()" class="studio-node__form-req">*</i>
         </span>
-        <input
-          class="studio-node__switch-live"
-          type="checkbox"
-          role="switch"
-          :checked="switchLiveOn()"
-          :disabled="formDisabled() || formReadonly()"
-          @change="onLiveSwitch"
-          @pointerdown.stop
-          @click.stop
-        />
+        <!--
+          预览态开关：外壳几何直接复用编辑态那一份（switchBoxStyle / __switch-knob 都吃同一个类），
+          避免「编辑态是胶囊、预览态是个方框」这种两态漂移 —— 20261028 反馈的「开关显示不对」
+          根因就是这里原先只挂了一个裸 input，浏览器默认勾选方框和设计的胶囊毫无关系。
+          套 <label> 把视觉隐藏的 checkbox 包住：点击切换、Space 键、focus-within 焦点环
+          全部交给浏览器原生行为，自己不写任何事件逻辑。
+        -->
+        <label
+          class="studio-node__switch studio-node__switch--live"
+          :class="{ 'is-on': switchLiveOn() }"
+          :style="switchBoxStyle(switchLiveOn())"
+        >
+          <input
+            class="studio-node__switch-input"
+            type="checkbox"
+            role="switch"
+            :checked="switchLiveOn()"
+            :disabled="formDisabled() || formReadonly()"
+            @change="onLiveSwitch"
+            @pointerdown.stop
+            @click.stop
+          />
+          <span v-if="switchTrackText(switchLiveOn())" class="studio-node__switch-text">
+            {{ switchTrackText(switchLiveOn()) }}
+          </span>
+          <i class="studio-node__switch-knob" />
+        </label>
       </div>
       <div v-else-if="isLiveValueControl()" class="studio-node__form studio-node__form--live">
         <span v-if="formLabel()" class="studio-node__form-label">
@@ -3371,32 +3662,157 @@ function onListSubEnter(index: number) {
           @pointerdown.stop
           @click.stop
         />
-        <input
-          v-else-if="node.type === 'date'"
-          class="studio-node__live-control"
-          type="date"
+        <!--
+          日期：类型由外观 tab 的 dateType 决定，直接映射成同名原生 input 的 type
+          （date / time / week 三个单值型一字对应，零映射表）。
+          区间型渲染起止两个控件，值合成 `开始,结束` 存 override.text。
+        -->
+        <template v-else-if="node.type === 'date'">
+          <div v-if="liveDateIsRange()" class="studio-node__date-range">
+            <input
+              class="studio-node__live-control"
+              :type="liveRangePartType()"
+              :style="formControlStyle()"
+              :value="liveDateRange()[0]"
+              :disabled="formDisabled()"
+              @input="onLiveDateRange(0, $event)"
+              @change="onLiveDateRange(0, $event)"
+              @pointerdown.stop
+              @click.stop
+            />
+            <span class="studio-node__date-range-sep">~</span>
+            <input
+              class="studio-node__live-control"
+              :type="liveRangePartType()"
+              :style="formControlStyle()"
+              :value="liveDateRange()[1]"
+              :disabled="formDisabled()"
+              @input="onLiveDateRange(1, $event)"
+              @change="onLiveDateRange(1, $event)"
+              @pointerdown.stop
+              @click.stop
+            />
+          </div>
+          <input
+            v-else
+            class="studio-node__live-control"
+            :type="liveDateType()"
+            :style="formControlStyle()"
+            :value="liveValue()"
+            :disabled="formDisabled()"
+            @input="onLiveInput"
+            @change="onLiveInput"
+            @pointerdown.stop
+            @click.stop
+          />
+        </template>
+        <!--
+          评分：渲染成星星按钮组。原先这里塞的是 input[type=range]，
+          而 .is-rate 那条 CSS 把轨道收成 height:4px + 透明背景，
+          视觉上只剩一根几乎看不见的细线 —— 就是「评分在预览页面都不显示」的成因。
+          现在复用编辑态的 __rate-star.is-on 配色，点亮的星再点一次归零（allowClear）。
+        -->
+        <div v-else-if="node.type === 'rate'" class="studio-node__rate studio-node__rate--live">
+          <button
+            v-for="i in liveRate().count"
+            :key="i"
+            class="studio-node__rate-star"
+            :class="{ 'is-on': i <= liveRate().value }"
+            type="button"
+            :disabled="formDisabled() || formReadonly()"
+            :aria-label="`${i} 分`"
+            @click="onLiveRate(i)"
+            @pointerdown.stop
+          >
+            ★
+          </button>
+        </div>
+        <select
+          v-else-if="node.type === 'cascader' || node.type === 'treeSelect'"
+          class="studio-node__live-control is-select"
           :style="formControlStyle()"
-          :value="liveValue()"
+          :value="pathSelectValue()"
           :disabled="formDisabled()"
-          @input="onLiveInput"
           @change="onLiveInput"
           @pointerdown.stop
           @click.stop
-        />
-        <input
-          v-else-if="node.type === 'rate'"
-          class="studio-node__live-control is-rate"
-          type="range"
-          :style="formControlStyle()"
-          :min="liveRange().min || 1"
-          :max="liveRange().max || 5"
-          :step="1"
-          :value="liveRateValue()"
-          :disabled="formDisabled()"
-          @input="onLiveInput"
-          @pointerdown.stop
-          @click.stop
-        />
+        >
+          <option value="" disabled>{{ readSingleLine(node.props?.placeholder, '请选择') }}</option>
+          <option v-for="opt in pathOptions()" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+        </select>
+        <div v-else-if="node.type === 'upload'" class="studio-node__upload-live">
+          <div
+            class="studio-node__upload studio-node__upload--live"
+            :class="{ 'is-disabled': formDisabled() || formReadonly() }"
+          >
+            <span class="studio-node__upload-icon i-lucide-upload" />
+            <strong>{{ uploadView().text }}</strong>
+            <span class="studio-node__upload-tip">{{ uploadHint() }}</span>
+            <!--
+ 落区上盖一层铺满的透明原生 file input：文件对话框交给操作系统，
+                 JS 只做校验与留名，不自己画按钮再调 showPicker()（缩放画布里多一处兼容坑）。 
+-->
+            <input
+              class="studio-node__upload-input"
+              type="file"
+              multiple
+              :accept="uploadAccept()"
+              :disabled="formDisabled() || formReadonly()"
+              @change="onLiveUpload"
+              @pointerdown.stop
+              @click.stop
+            />
+          </div>
+          <ul v-if="uploadPicked().length" class="studio-node__upload-files">
+            <li v-for="(name, i) in uploadPicked()" :key="i" class="studio-node__upload-file">
+              <span class="studio-node__upload-name">{{ name }}</span>
+              <button
+                class="studio-node__upload-remove"
+                type="button"
+                aria-label="移除"
+                @click="onLiveUploadRemove(i)"
+                @pointerdown.stop
+              >
+                ×
+              </button>
+            </li>
+          </ul>
+          <p v-if="uploadError" class="studio-node__upload-error">{{ uploadError }}</p>
+        </div>
+        <div v-else-if="node.type === 'transfer'" class="studio-node__transfer studio-node__transfer--live">
+          <!-- 单次求值，避免同帧多次分配（与假控件分支同一口径）。20261028-chenweihua -->
+          <template v-for="(tv, tvIdx) in [transferView()]" :key="`TL-${tvIdx}`">
+            <div class="studio-node__transfer-pane">
+              <header>{{ tv.leftTitle }}</header>
+              <button
+                v-for="row in transferLeft()"
+                :key="row.index"
+                class="studio-node__transfer-row"
+                type="button"
+                :disabled="formDisabled() || formReadonly()"
+                @click="onLiveTransfer(row.index)"
+                @pointerdown.stop
+              >
+                {{ row.label }}
+              </button>
+            </div>
+            <div class="studio-node__transfer-mid">↔</div>
+            <div class="studio-node__transfer-pane">
+              <header>{{ tv.rightTitle }}</header>
+              <button
+                v-for="row in transferRight()"
+                :key="row.index"
+                class="studio-node__transfer-row"
+                type="button"
+                :disabled="formDisabled() || formReadonly()"
+                @click="onLiveTransfer(row.index)"
+                @pointerdown.stop
+              >
+                {{ row.label }}
+              </button>
+            </div>
+          </template>
+        </div>
         <input
           v-else
           class="studio-node__live-control is-input"
