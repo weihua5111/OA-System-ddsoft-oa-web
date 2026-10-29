@@ -1161,7 +1161,8 @@ export default defineComponent({
         if (!data.activeRule || data.validateForm.api[data.activeRule._fc_id] !== data.activeRule) return;
         methods.handleChange('', field, value, _, fapi);
         data.dragForm.api.refreshValidate();
-        data.dragForm.api.nextTick()()()()()()()()()()()()()()()()()()()(() => {
+        // 校验规则变更后需等拖拽区重新渲染完成，再清除当前激活组件的校验态
+        data.dragForm.api.nextTick(() => {
           data.dragForm.api.clearValidateState(data.activeRule.__fc__.id);
         });
       },
@@ -1438,7 +1439,8 @@ export default defineComponent({
             $required: formData.formCreate$required
           };
           data.dragForm.api.refreshValidate();
-          data.dragForm.api.nextTick()()()()()()()()()()()()()()()()()()()(() => {
+          // 等拖拽区下一帧渲染完成后再清除校验态，避免选中组件时抛出校验红点
+          data.dragForm.api.nextTick(() => {
             data.dragForm.api.clearValidateState(rule.__fc__.id);
           });
         }

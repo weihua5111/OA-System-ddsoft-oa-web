@@ -8,7 +8,17 @@ export default defineConfig(
   // mammoth 等第三方构建产物（单文件最大 3.3 MB，且多为非 *.min.* 命名，逃过了默认的压缩文件
   // 忽略规则）。这些文件不参与编译，让 ESLint 解析它们会占用绝大部分耗时却毫无产出，
   // 因此整目录排除——此前全项目 `eslint .` 长时间无进展即由此引起。
-  { ignores: ['**/public/**'] },
+  //
+  // form-create-src/ 是把 @form-create/designer 内联进仓库的第三方源码（未安装该 npm 包），
+  // 同样必须整目录排除，且这是「防损坏」而非「省耗时」：
+  // vue/valid-next-tick 会把 form-create 自有 API 调用 data.dragForm.api.nextTick(cb)
+  // 误判为「nextTick 被当作函数值使用」，其 autofix 是在调用位置零宽插入 '()'，
+  // eslint --fix 多轮 fix pass 会逐轮累加，产出
+  //   nextTick()()()()()()()()()()(cb)
+  // —— 首个空参调用把 undefined 传进 bus.$once，运行即在浏览器抛出
+  //   TypeError: Cannot set properties of undefined (setting '_once')。
+  // pre-commit 的 lint-staged 会对暂存文件跑 `eslint --fix`，故不排除就会在每次提交时复发。
+  { ignores: ['**/public/**', 'src/views/FormCreate/form-create-src/**'] },
   {
     rules: {
       'vue/multi-word-component-names': [
