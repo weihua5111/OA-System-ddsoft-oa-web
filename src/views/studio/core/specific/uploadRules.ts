@@ -137,6 +137,16 @@ export interface UploadLimits {
 export interface UploadCheckResult {
   /** 通过校验的文件名，顺序与入参一致。 */
   names: string[];
+  /**
+   * 通过校验的文件在**入参数组**里的下标，与 names 一一对应。
+   *
+   * 20261029-chenweihua：调用方（预览态上传）除了文件名还要拿到原始 File 对象 ——
+   * 「点附件下载到本地」必须有 blob 才能造 objectURL。这里只回名字的话，调用方就得
+   * 拿名字再去猜哪些文件过了校验：同名文件、以及「同名不同后缀被拒」都会猜错。
+   * 由校验器顺手带回下标，两边口径天然一致，也不用把 File 塞进这一层（这里只认
+   * UploadFileLike 最小面，保持可单测）。
+   */
+  indexes: number[];
   /** 首个被拒绝的原因；全通过时为空串。 */
   error: string;
 }
@@ -155,6 +165,7 @@ export interface UploadCheckResult {
  */
 export function checkUploadFiles(files: readonly UploadFileLike[], limits: UploadLimits): UploadCheckResult {
   const names: string[] = [];
+  const indexes: number[] = [];
   let error = '';
   // 数量上限是「已有 + 本次接纳」，所以要在循环里累加，而不是循环外一刀切：
   // 前面不合格的文件不该占掉名额。
@@ -163,7 +174,7 @@ export function checkUploadFiles(files: readonly UploadFileLike[], limits: Uploa
   const allow = limits.format ? FORMAT_EXTS[limits.format] : undefined;
   // if/else-if 链即优先级顺序：命中即报错并跳过这个文件，不再往下看后面的规则
   // （一个 300MB 的 exe 只报「可执行文件」，不报「超限」）。
-  for (const file of files) {
+  for (const [index, file] of files.entries()) {
     const ext = fileExt(file.name);
     if (EXECUTABLE_EXTS.has(ext)) error ||= `「${file.name}」是可执行文件，禁止上传`;
     else if (allow && !allow.includes(ext)) error ||= `「${file.name}」不属于${formatName(limits.format)}格式`;
@@ -173,9 +184,10 @@ export function checkUploadFiles(files: readonly UploadFileLike[], limits: Uploa
       // 名额只由「已接纳」的文件占用：被拒的文件不能把后面的文件挤掉。
       count += 1;
       names.push(file.name);
+      indexes.push(index);
     }
   }
-  return { names, error };
+  return { names, indexes, error };
 }
 
 /** 预设 id → 中文名，直接取面板下拉那份清单，避免两处叫法不一致。 */

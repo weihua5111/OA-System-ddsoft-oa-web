@@ -2120,6 +2120,26 @@ function uploadPicked(): string[] {
   return ov.split('\n').filter(Boolean);
 }
 
+/**
+ * 已选附件的原始 File，按下标与 uploadPicked() 的名单一一对应。
+ *
+ * 20261029-chenweihua（用户要求：附件列在【上传】组件下方，点了要能下到本地）：
+ * 预览态没有真上传通道，能把内容还原给用户的只有文件选择框给的那个 File 对象，
+ * 所以这里分两处存 —— 表单值（override.text）只存名字，提交时带得走、也存得进缓存；
+ * blob 留在本组件实例上，只服务于「点名字下载」。切页/组件卸载即随实例释放。
+ * 用普通数组而不是 ref：blob 不参与渲染，包一层响应式只是每次重渲染多拷一遍引用。
+ */
+const uploadFiles: Array<{ name: string; file: File }> = [];
+
+/** 取第 index 条附件的原始 File；名单与 blob 对不上时返回 undefined。 */
+function uploadBlobAt(index: number): File | undefined {
+  const row = uploadFiles[index];
+  // 名字对不上 = 这条名单不是本组件写进去的（动作改了控件文本、预览重置）。
+  // 宁可让这一条点不出东西，也不能把另一个文件当成它下载给用户。
+  if (!row || row.name !== uploadPicked()[index]) return undefined;
+  return row.file;
+}
+
 /** 单文件上限（MB）。 */
 function uploadMaxSizeMB(): number {
   return readUploadMaxSize(props.node.props?.maxSize);
@@ -2174,7 +2194,12 @@ function onLiveUpload(event: Event) {
     [...uploadPicked(), ...result.names].join('\n'),
     bridge.get(props.node.id)
   );
-  if (patch) bridge.set(props.node.id, patch);
+  if (!patch) return;
+  bridge.set(props.node.id, patch);
+  // blob 与名字同批入账，且只在名单真的写进去之后才加：
+  // 校验器回带的 indexes 是**入参 files** 的下标，与 names 一一对应，
+  // 所以这里按下标取到的 File 必然就是 names 里同位置那个，不必再按名字反查（同名会串行）。
+  uploadFiles.push(...result.indexes.map(idx => ({ name: files[idx].name, file: files[idx] })));
 }
 
 /** 移除某个已选附件（数量上限配死后，没有删除口就是死路）。 */
@@ -2182,7 +2207,38 @@ function onLiveUploadRemove(index: number) {
   const names = uploadPicked();
   if (index < 0 || index >= names.length) return;
   uploadError.value = '';
+  // 名单与 blob 同下标，删名字必须同时删 blob，否则后面每条都对不上位。
+  uploadFiles.splice(index, 1);
   writeRuntimeControl(names.filter((_, i) => i !== index).join('\n'));
+}
+
+/** objectURL 回收延迟（一个宏任务足够浏览器把 blob 取走）。 */
+const UPLOAD_URL_REVOKE_MS = 1000;
+
+/**
+ * 点附件名把原文件下载到本地。
+ *
+ * 20261029-chenweihua（用户要求：点了要能下到本地）：预览态不上传服务器，
+ * 内容只在内存里，下载源只能是选文件时拿到的那个 File。
+ * 每次点击**现造** objectURL、派发完立刻安排回收：单个附件上限 50MB，
+ * 提前造好或漏了 revoke，就是按点击次数累积的内存占用（浏览器要到页面卸载才自己放）。
+ * a[download] 带建议文件名；锚点得先挂进文档，Firefox 才认这次程序化点击。
+ */
+function downloadUploadFile(index: number, name: string): void {
+  const file = uploadBlobAt(index);
+  if (!file) {
+    uploadError.value = `「${name}」的原文件已不在本次预览中，重新选择后可下载`;
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = file.name;
+  link.rel = 'noopener';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), UPLOAD_URL_REVOKE_MS);
 }
 
 /** 字数统计要跟着运行时值走，否则输入后计数停在文档值上。 */
@@ -3765,7 +3821,16 @@ function onListSubEnter(index: number) {
           </div>
           <ul v-if="uploadPicked().length" class="studio-node__upload-files">
             <li v-for="(name, i) in uploadPicked()" :key="i" class="studio-node__upload-file">
-              <span class="studio-node__upload-name">{{ name }}</span>
+              <!-- 附件名做成按钮：点一下把原文件存到本地（预览态不上传，blob 只在内存） -->
+              <button
+                class="studio-node__upload-name"
+                type="button"
+                title="下载到本地"
+                @click="downloadUploadFile(i, name)"
+                @pointerdown.stop
+              >
+                {{ name }}
+              </button>
               <button
                 class="studio-node__upload-remove"
                 type="button"

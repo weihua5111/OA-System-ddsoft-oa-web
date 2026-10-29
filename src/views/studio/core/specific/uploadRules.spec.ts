@@ -105,6 +105,25 @@ describe('uploadRules · 文件校验', () => {
     expect(r.names).toEqual(['a.png', 'b.png']);
   });
 
+  /**
+   * 20261029-chenweihua：预览态「点附件下载到本地」要拿回原始 File，只能靠这里带回的下标。
+   * 同名文件必须各占一个下标 —— 用名字反查会把两条 a.png 都指向同一个 blob，
+   * 用户删掉其中一条后，另一条下载到的就是被删的那份。
+   */
+  it('indexes 与 names 一一对应，且同名文件各自独立', () => {
+    const r = pick(
+      [
+        ['evil.exe', 10],
+        ['a.png', 10],
+        ['a.png', 10],
+        ['clip.mp4', 10]
+      ],
+      { format: 'image' }
+    );
+    expect(r.names).toEqual(['a.png', 'a.png']);
+    expect(r.indexes).toEqual([1, 2]);
+  });
+
   it('超出数量上限只拒绝超出的部分，并给出可理解的提示', () => {
     const r = pick(
       [

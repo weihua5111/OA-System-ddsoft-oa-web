@@ -8340,12 +8340,30 @@ button.studio-dropdown__item {
   align-items: center;
 }
 
+/*
+ * 附件名是按钮（点一下下载到本地）。先把 UA 那套按钮样式抹干净，让它看起来仍是原来那行
+ * 文本，只多出「可点」的颜色与 hover 下划线。
+ * 字号走 `font: inherit` 而不是重抄 12px：名单的字号口径统一挂在上面的
+ * .studio-node__upload-files 上，继承就不会两边漂（旁边的 .studio-node__upload-remove
+ * 也是同一写法）。text-align 必须显式写 left —— UA 给 button 的是 center。
+ */
 .studio-node__upload-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: #2563eb;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.studio-node__upload-name:hover {
+  text-decoration: underline;
 }
 
 .studio-node__upload-remove {
