@@ -148,6 +148,18 @@ function scheduleDraftSave() {
 const formId = ref<string>((route.query.formId as string) || (route.query.id as string) || '');
 const formName = ref<string>((route.query.formName as string) || '未命名表单');
 const isSaved = ref(Boolean(formId.value));
+
+/**
+ * 已经同步到服务端的表单名（保存链路上的一次性台账）。
+ *
+ * 20261029-chenweihua-为什么要记这个：`/admin/formDesign/formSave` 的入参只有
+ * `{formId, formName}`，表单名不改时请求体逐字节恒定 ⇒ 5 秒内的第二次保存
+ * 必然命中请求级防重（见 service/request 的 handleRepeatSubmit：url + body 全等
+ * 且间隔 < 5s 即拦），被自己的拦截器吞成「数据正在处理，请勿重复提交」。
+ * 后端该接口并没有标注 @RepeatSubmit，本身可安全重复调用，所以从源头去掉冗余请求：
+ * 只在表单名真的发生变化（或首次落库）时才发这条更新。
+ */
+const savedFormName = ref('');
 const currentVersion = ref(1);
 const versions = ref<{ version: number; createTime?: string }[]>([]);
 const saving = ref(false);
@@ -387,6 +399,9 @@ async function loadFormDetail() {
       tableName.value = flatRes.data.tableName || '';
       formNo.value = flatRes.data.formNo ?? null;
       formName.value = getResponseFormName(flatRes.data);
+      // 详情里拿到的名字就是服务端现状，直接记为「已同步」，
+      // 首次保存不必为它多发一次 formSave（也就不会撞上请求级防重）
+      savedFormName.value = formName.value;
     }
   } catch (error) {
     console.error('加载表单详情失败', error);
@@ -503,15 +518,17 @@ async function handleSaveCommand(command: 'current' | 'newVersion') {
       currentFormIdNum = Number(newFormId);
       formId.value = String(currentFormIdNum);
       isSaved.value = true;
-    } else {
-      // 更新场景：调用旧版 formSave 更新表单基本信息
+      // 名称已随本次创建写入服务端，记为已同步（否则紧随其后的更新分支会为同一个名字再发一次 formSave）
+      savedFormName.value = formName.value;
+    } else if (formName.value !== savedFormName.value) {
+      // 更新场景：表单名真的变化时才同步到 form_design_info，保证列表页与流程表单下拉显示的名称一致。
+      // 名字没变就不发（原因见 savedFormName 的注释）；真要发时显式关掉这条调用的请求级防重——
+      // 它是按 formId 的幂等 upsert，与 saveFormContent 在 api 层 repeatSubmit:false 的口径一致。
       try {
-        await saveFormDesignInfo({
-          formId: formIdNum,
-          formName: formName.value
-        });
+        await saveFormDesignInfo({ formId: formIdNum, formName: formName.value }, { headers: { repeatSubmit: false } });
+        savedFormName.value = formName.value;
       } catch {
-        /* 更新表单基本信息失败时继续保存内容 */
+        // 名称同步失败不阻断内容保存，台账不更新 ⇒ 下次保存会自动再试一次
       }
     }
 

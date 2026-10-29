@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios';
 import { request } from '@/service/request';
 
 const formDesignApiDef = {
@@ -72,8 +73,20 @@ export function formContentView(parameter?: any) {
   return request({ url: formDesignApiDef.formContentViewUrl, method: 'get', params: parameter });
 }
 
-export function saveFormDesignInfo(parameter?: any) {
-  return request({ url: formDesignApiDef.saveFormDesignInfoUrl, method: 'post', data: parameter });
+/**
+ * 保存表单基本信息（POST /admin/formDesign/formSave）。
+ *
+ * 20261029-chenweihua：新增可选 `config` 透传，专门给调用方关掉请求级防重。
+ * 原因：这条调用的入参常常只有 `{formId, formName}`，表单名不改时请求体逐字节恒定，
+ * 会被 `handleRepeatSubmit`（5s 窗口 + url/body 全等）误判成重复提交。而后端该接口
+ * **没有标注 @RepeatSubmit**，本身是按 formId 的幂等 upsert，可安全重复调用
+ * —— 与 `saveFormContent` 在 api 层带 `repeatSubmit: false` 的口径一致。
+ *
+ * ⚠️ 判重开关只认 `config.headers.repeatSubmit`（`handleRepeatSubmit` 读的就是这个字段，
+ *    写在外层 config 上不生效），所以调用方传 `{ headers: { repeatSubmit: false } }`。
+ */
+export function saveFormDesignInfo(parameter?: any, config?: AxiosRequestConfig) {
+  return request({ url: formDesignApiDef.saveFormDesignInfoUrl, method: 'post', data: parameter, ...config });
 }
 
 export function saveFormContentInfo(parameter?: any) {

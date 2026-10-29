@@ -48,6 +48,17 @@ interface HttpErrorLike {
   message?: string;
 }
 
+/**
+ * 请求拦截器主动拒绝时打在 Error 上的标记码（由 handleRepeatSubmit 抛出）。
+ *
+ * 20261029-chenweihua：这类错误「从未离开浏览器」——既没有 HTTP 状态码，也不是网络失败。
+ * 不打标记的话 onError 会把它归进「一个响应都没拿到」那一支，由 describeTransportFailure
+ * 用兜底值拼出 `[request] GET  -> no response ... 后端未返回任何响应`：
+ * 裸 Error 没有 config，方法被兜底成 GET、url 是空串，白白把排障方向带去超时和断网。
+ * 有了这个码就能在描述之前前置分流，输出真实方法、真实接口和真实原因。
+ */
+const REPEAT_SUBMIT_ERROR_CODE = 'ERR_REPEAT_SUBMIT';
+
 /** 是否是需要改写提示的 HTTP 错误（业务码错误走 HTTP 200，不在此列） */
 function isHttpErrorStatus(status: unknown): status is number {
   return typeof status === 'number' && status >= 400;
@@ -220,6 +231,20 @@ const TRANSPORT_HINT: Record<string, string> = {
 };
 
 /**
+ * 前端拦截器主动拒绝（5 秒内重复提交）的诊断文案。
+ *
+ * 关键区别：这类请求从未离开浏览器，也就无所谓「后端未响应」，
+ * 所以单独成句，并把拦截时记下的真实方法/接口原样打出来。
+ */
+function describeBlockedRequest(error: HttpErrorLike): string {
+  const method = error.config?.method?.toUpperCase() || '';
+  const url = error.config?.url || '';
+  // eslint-disable-next-line no-console
+  console.error(`[request] ${method} ${url} -> blocked-by-client (repeat-submit)`, error.message);
+  return `重复提交拦截：${method} ${url} — 同一请求 5 秒内重复发出，前端已拦下，未发送到后端`;
+}
+
+/**
  * 请求「一个响应都没拿到」就失败时的中文诊断文案（超时 / 被 abort / 断网）。
  *
  * 20261020-chenweihua-为什么补这一条：全局 axios 默认 10s 超时
@@ -233,6 +258,14 @@ const TRANSPORT_HINT: Record<string, string> = {
  */
 function describeTransportFailure(error: HttpErrorLike): string {
   const code = error.code || '';
+
+  // 20261029-chenweihua：重复提交是请求拦截器主动拒绝，不能走下面的超时/取消口径，
+  // 否则会被谎报成「后端未返回任何响应」，与「请求根本没发出去」的事实完全相反。
+  // 抽成独立函数是为了不把本已贴着门禁上限（20）的圈复杂度再抬上去。
+  if (code === REPEAT_SUBMIT_ERROR_CODE) {
+    return describeBlockedRequest(error);
+  }
+
   // 老版本 axios 超时不带 code，用英文原文兜一下，避免退化成「请求未完成」
   const isTimeout = code === 'ECONNABORTED' || code === 'ETIMEDOUT' || /timeout/i.test(error.message || '');
   const method = error.config?.method?.toUpperCase() || 'GET';
@@ -667,7 +700,14 @@ function handleRepeatSubmit(config: InternalAxiosRequestConfig) {
         const message = '数据正在处理，请勿重复提交';
         // eslint-disable-next-line no-console
         console.warn(`[${s_url}]: ${message}`);
-        throw new Error(message);
+        // 20261029-chenweihua：这里 throw 的是裸 Error，它绕过了 axios 的适配器、
+        // 既没有 code 也没有 config，于是 onError 把它送进 describeTransportFailure，
+        // 报成 `[request] GET  -> no response ... 后端未返回任何响应`（方法兜底 GET、url 空串），
+        // 与「请求根本没发出去」的事实相反。补上拦截标记和真实方法/接口，让归类和文案都对得上。
+        const repeatError = new Error(message) as Error & Pick<HttpErrorLike, 'code' | 'config'>;
+        repeatError.code = REPEAT_SUBMIT_ERROR_CODE;
+        repeatError.config = { method: config.method, url: config.url };
+        throw repeatError;
       }
       sessionStg.set('sessionObj', requestObj);
     }
