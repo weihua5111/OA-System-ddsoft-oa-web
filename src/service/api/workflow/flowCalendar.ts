@@ -62,11 +62,19 @@ export interface FlowCalendarQuery {
  * 获取日历视图要用的流程实例
  *
  * @description 按时间区间返回与该区间有交集的流程实例（个人可见范围）
+ * @param params 时间区间（闭区间）
+ * @param signal 取消信号：调用方翻月/卸载时丢弃在飞的旧查询用
+ *
+ * 20261029-chenweihua-补 signal：请求层（packages/axios）在未传 signal 时会自己造一个
+ * AbortController 并登记进 abortControllerMap，只有「登出」这类全局动作才会统一取消；
+ * 日历需要的取消粒度是「区间一变就掐上一个请求」，只能由调用方把 signal 传进来。
+ * 传了 signal 后该请求不进 abortControllerMap，正是想要的隔离。
  */
-export function fetchFlowCalendarInstances(params?: FlowCalendarQuery) {
+export function fetchFlowCalendarInstances(params?: FlowCalendarQuery, signal?: AbortSignal) {
   return request<FlowCalendarInstance[]>({
     url: '/workflow/task/calendar',
     method: 'get',
-    params
+    params,
+    signal
   });
 }

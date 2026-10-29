@@ -4,11 +4,12 @@
  * 依赖：@/service/api/workflow/flowCalendar、../utils/flowEvents
  * 被依赖：index.vue（把 events 传给 MonthCalendar / TimeGridCalendar）
  * 约束：
- *  1. 可见范围变化才重新拉取，且用序号丢弃过期响应 —— 用户快速翻月时，
- *     先发的请求可能后到，晚到的旧数据会把新月份的内容覆盖掉；
+ *  1. 可见范围变化才重新拉取，且区间一变立刻 abort 上一个在飞请求（见 load 里的
+ *     controller）—— 既保证旧数据不会覆盖新月份，也避免快速翻月时请求在浏览器
+ *     连接池里排队被 axios 判成超时；组件卸载同样要取消；
  *  2. 后端把所有 Number 序列化成字符串，状态字段必须先归一化成数字再比较。
  */
-import { ref, watch } from 'vue';
+import { onScopeDispose, ref, watch } from 'vue';
 import type { ComputedRef } from 'vue';
 import { fetchFlowCalendarInstances } from '@/service/api/workflow/flowCalendar';
 import type { FlowCalendarInstance } from '@/service/api/workflow/flowCalendar';
@@ -92,22 +93,47 @@ export function useFlowEvents(range: ComputedRef<FlowEventRange>) {
   /** 加载失败时的错误文案 */
   const error = ref('');
 
-  /** 请求序号：只有最后一次发起的请求才允许写回数据 */
-  let requestSeq = 0;
+  /**
+   * 当前在飞请求的取消控制器（null = 没有在飞请求）
+   *
+   * 20261029-chenweihua-修「GET /workflow/task/calendar -> timeout of 10000ms exceeded」：
+   * 原实现只靠请求序号丢弃过期响应，请求本身照样在浏览器里跑完。连点翻月时
+   * 实测同一时刻能攒到 20 个在飞日历请求，而同源 HTTP/1.1 连接上限只有 6 条，
+   * 多出来的全在浏览器连接池里排队 —— 而 axios 的 10s 超时是 XHR 原生计时，
+   * 从 send() 起算、把排队等待也计入，于是队列尾部成批 abort 成 timeout。
+   * 这也解释了「服务端日志里每条日历请求都只要几百毫秒，用户却看到超时」：
+   * 慢的是排队，不是后端，而且被 abort 的请求根本没打到后端。
+   * 现在区间一变（或组件卸载）先 abort 上一个，任意时刻最多 1 个在飞请求。
+   */
+  let controller: AbortController | null = null;
 
   /** 拉取指定区间的流程实例 */
   async function load(target: FlowEventRange) {
-    requestSeq += 1;
-    const seq = requestSeq;
+    // 区间已经变了：上一个请求的结果再回来也没人要么就是脏数据，直接掐掉腾出连接
+    controller?.abort();
+    const own = new AbortController();
+    controller = own;
+
     loading.value = true;
     error.value = '';
     try {
-      const res = await fetchFlowCalendarInstances({
-        startTime: formatRangeTime(target.start),
-        endTime: formatRangeTime(target.end)
-      });
-      // 过期响应直接丢弃：晚到的旧数据会把新月份的内容覆盖掉
-      if (seq !== requestSeq) return;
+      const res = await fetchFlowCalendarInstances(
+        {
+          startTime: formatRangeTime(target.start),
+          endTime: formatRangeTime(target.end)
+        },
+        own.signal
+      );
+      // 已被更新的请求取代（含被自己 abort 的情况）：不写数据、不写错误、不关 loading
+      if (controller !== own) return;
+
+      // 扁平封装（createFlatRequest）把超时/断网这类传输失败收敛成了 { data: null, error } 而非抛异常，
+      // 只看 catch 会把它当成「这个月没有流程」画成空白。这里显式认下来，让 UI 说真话。
+      if (res.error) {
+        error.value = res.error.message || '流程实例加载失败';
+        events.value = [];
+        return;
+      }
 
       const now = new Date();
       // 显式标注 item 类型：request 的扁平封装把 data 收敛成了 any，不标注会报隐式 any
@@ -116,11 +142,12 @@ export function useFlowEvents(range: ComputedRef<FlowEventRange>) {
         .filter((item): item is FlowCalendarEvent => Boolean(item));
       events.value = list;
     } catch (err) {
-      if (seq !== requestSeq) return;
+      if (controller !== own) return;
       error.value = err instanceof Error ? err.message : '流程实例加载失败';
       events.value = [];
     } finally {
-      if (seq === requestSeq) {
+      // 只有「还是当前这次请求」才允许收尾，否则会把新请求的 loading 关掉
+      if (controller === own) {
         loading.value = false;
       }
     }
@@ -138,6 +165,12 @@ export function useFlowEvents(range: ComputedRef<FlowEventRange>) {
     },
     { immediate: true }
   );
+
+  // 组件销毁（路由切走、wecom 待办子 Tab 卸载）时不要在后台留一个没人要结果的请求
+  onScopeDispose(() => {
+    controller?.abort();
+    controller = null;
+  });
 
   return { events, loading, error, refresh };
 }

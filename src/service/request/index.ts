@@ -494,6 +494,13 @@ export const request = createFlatRequest(
     async onError(error, instance) {
       // when the request is fail, you can show error message
 
+      // 20261029-chenweihua：调用方主动取消（AbortController / signal）不是故障，必须最先早退。
+      // 不早退的话，翻月时上一个请求会被 describeTransportFailure 打成
+      // console.error + 「请求已取消：… 后端未返回任何响应」并弹窗，
+      // 一连点就是满屏红字，把真正的超时淹没掉。取消的判定只能看 code：
+      // axios 超时走的是 ECONNABORTED/ETIMEDOUT，与 ERR_CANCELED 不重叠。
+      if (error.code === 'ERR_CANCELED') return undefined;
+
       let message = error.message;
       let backendErrorCode = '';
 
