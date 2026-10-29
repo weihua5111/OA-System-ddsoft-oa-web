@@ -13,6 +13,9 @@ import {
   fetchResetLoginSettings,
   fetchSaveLoginSettings
 } from '@/service/api/system/login-settings';
+// 20261029-chenweihua：请求层已就「连不上后台」弹过一条合并提示，本文件据此不再重复弹。
+// 只引 shared.ts（无 store / 路由表依赖），不会把整站 API 拖进登录页的依赖图。
+import { isBackendUnreachableNoticeActive } from '@/service/request/shared';
 import { applyCustomLoginRoute } from '@/utils/auth/customLoginEntry';
 import { localStorage } from '@/views/design/utils/storage';
 import type { LoginSettings, LoginTemplateConfig, LoginTemplateId, LoginTemplateMeta } from '../types';
@@ -353,13 +356,16 @@ export function useLoginSettings() {
       if (!error && data?.templates) {
         settings.value = mergeWithDefaults(data);
         localStorage.set(STORAGE_KEY, settings.value);
-      } else if (error) {
+      } else if (error && !isBackendUnreachableNoticeActive()) {
         // 20261009-chenweihua：后台连接失败必须让用户知道，否则会误以为看到的就是后台最新配置
+        // 20261029-chenweihua：后端整体不可达时请求层已经弹过一条合并提示，这里再弹就是刷屏
         window.$message?.error('连接后台服务失败，登录页设置加载失败，当前显示本地缓存配置');
       }
     } catch {
       // 20261009-chenweihua：同上，网络异常/超时统一提示，不再静默
-      window.$message?.error('连接后台服务失败，登录页设置加载失败，当前显示本地缓存配置');
+      if (!isBackendUnreachableNoticeActive()) {
+        window.$message?.error('连接后台服务失败，登录页设置加载失败，当前显示本地缓存配置');
+      }
     }
   }
 

@@ -15,7 +15,7 @@ import { ensureSessionToken, wasLastRedeemUnavailable } from '@/utils/auth/token
 import { isLoginLandingPathname } from '@/utils/auth/customLoginEntryCore';
 import { decryptBase64, decryptWithAes, encryptBase64, encryptWithAes, generateAesKey } from '@/utils/crypto';
 import { decrypt, encrypt } from '@/utils/jsencrypt';
-import { getAuthorization, handleExpiredRequest, showErrorMsg } from './shared';
+import { getAuthorization, handleExpiredRequest, showBackendUnreachableOnce, showErrorMsg } from './shared';
 import type { RequestInstanceState } from './type';
 
 const encryptHeader = import.meta.env.VITE_HEADER_FLAG || 'encrypt-key';
@@ -281,6 +281,38 @@ function describeTransportFailure(error: HttpErrorLike): string {
   return `${hint}：${method} ${url} — 后端未返回任何响应（超时中止，或页面刷新/跳转打断在途请求）`;
 }
 
+/**
+ * 「上游不可达」的网关类状态码。
+ *
+ * 20261029-chenweihua：502/503/504 **不是后端应用回的**，而是容器里的 nginx（或任何反代）
+ * 发现上游连不上时自己生成的应答 —— 典型的「后端没启动 / 端口不对」。
+ * 500 刻意不在此列：能回 500 说明后端活着，那是代码问题，提示成「连不上后台」会误导排查方向。
+ */
+const GATEWAY_STATUS = new Set([502, 503, 504]);
+
+/**
+ * 「一个响应都没拿到」的错误码（断网、DNS 解析失败、拒连、超时）。
+ *
+ * ECONNABORTED / ETIMEDOUT 也归进来：nginx 挂着等上游时会把请求吊到 axios 的 10s 超时，
+ * 现象与后端彻底不可达完全一致，对用户而言同样是「连不上」。
+ * ERR_CANCELED 与 ERR_REPEAT_SUBMIT（前端自己拦下）不在其列。
+ */
+const UNREACHABLE_CODES = new Set([
+  'ERR_NETWORK',
+  'ERR_INTERNET_DISCONNECTED',
+  'ERR_NAME_NOT_RESOLVED',
+  'ECONNREFUSED',
+  'ECONNABORTED',
+  'ETIMEDOUT'
+]);
+
+/** 这次失败是不是「连不上后台」（而不是「后台答复说这个请求不合法」） */
+function isBackendUnreachable(error: HttpErrorLike): boolean {
+  const status = error.response?.status;
+  if (typeof status === 'number') return GATEWAY_STATUS.has(status);
+  return UNREACHABLE_CODES.has(error.code || '');
+}
+
 export const request = createFlatRequest(
   {
     baseURL,
@@ -536,14 +568,32 @@ export const request = createFlatRequest(
       // 同样需要窄化：AxiosError.config 的静态类型不含该自定义字段
       const skipGlobal = (error.config as (InternalAxiosRequestConfig & { skipGlobalError?: boolean }) | undefined)
         ?.skipGlobalError;
-      if (!skipGlobal) {
-        showErrorMsg(request.state, message);
-      }
+      if (!skipGlobal) notifyRequestFailure(error, message);
 
       return undefined;
     }
   }
 );
+
+/**
+ * 全局错误提示的分流。
+ *
+ * 20261029-chenweihua：「连不上后台」是一类失败，不是 N 条失败。
+ * 一次登录页加载会并发打 /auth/tenant/list、/system/loginSettings、/auth/code 等十几个请求，
+ * 后端没起来时每条都各自弹一条 `网关不可用（502）：GET xxx — Bad Gateway`，红 toast 叠成一面墙：
+ * 文案是排障用的（用户看不懂 502 与自己的关系），数量又制造出「出了很多事」的错觉。
+ * 这里把这一类合并成一句可读、可执行的提示（30 秒节流）；方法 / 接口 / 状态码 / 响应体
+ * 早已由 describeHttpError、describeTransportFailure 逐条打进控制台，排障信息一条不减。
+ *
+ * 抽成函数（而不是在 onError 里加 if/else）是因为 onError 的圈复杂度已顶到 ESLint 上限 20。
+ */
+function notifyRequestFailure(error: HttpErrorLike, message: string) {
+  if (isBackendUnreachable(error)) {
+    showBackendUnreachableOnce();
+    return;
+  }
+  showErrorMsg(request.state, message);
+}
 
 /**
  * HTTP 401 处理：先用 refresh cookie 静默换一张新令牌并重发原请求，

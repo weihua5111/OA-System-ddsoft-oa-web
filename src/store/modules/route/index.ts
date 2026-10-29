@@ -148,13 +148,39 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
   /** auth routes */
   const authRoutes = shallowRef<ElegantConstRoute[]>([]);
 
+  /**
+   * 后端返回的菜单项是否「可用」。
+   *
+   * 20261029-chenweihua-生产白屏防御：dynamic 模式的路由树完全来自
+   * GET /system/menu/getRouters，后端异常（菜单字段缺失 + Jackson 省掉 null 字段）时
+   * 数组里会混进 path 为 undefined 的项，下面 parseRouter 的 `route.path.startsWith`
+   * 当场抛 `Cannot read properties of undefined`，异常穿透 initAuthRoute → 守卫 catch
+   * → 无限跳登录页，登录页永远渲染不出来。
+   *
+   * 判据刻意只认「path 是不是字符串」而不要求非空：RuoYi 的子菜单 path 允许是空串，
+   * 原逻辑会把它补成 `/父路径/`，属于既有行为，不在本次防御范围内改动。
+   */
+  function isUsableMenuRoute(route: ElegantConstRoute | undefined | null): route is ElegantConstRoute {
+    return Boolean(route) && typeof route.path === 'string';
+  }
+
   function addAuthRoutes(routes: ElegantConstRoute[]) {
     const authRoutesMap = new Map<string, ElegantConstRoute>([]);
 
     routes.forEach(route => {
+      if (!isUsableMenuRoute(route)) {
+        console.warn('[parseRouter] 丢弃缺少 path 的菜单项:', route);
+        return;
+      }
       if (authRouteMode.value === 'dynamic') {
         if (route.path === '/' && route.children?.length) {
-          const child = route.children[0];
+          // 20261029-chenweihua：取第一个「可用」子项（原样取 children[0] 时，脏数据会让
+          // 下面 parseRouter(child) 里的 path 拼接直接抛错，整棵菜单树随之崩掉）。
+          const child = route.children.find(isUsableMenuRoute);
+          if (!child) {
+            console.warn('[parseRouter] 根路径包装项的子菜单全部不可用，丢弃:', route);
+            return;
+          }
           // @ts-expect-error no hidden field
           child.hidden = route.hidden;
           parseRouter(child);
@@ -200,7 +226,15 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
 
   // eslint-disable-next-line complexity
   function parseRouter(route: ElegantConstRoute, parent?: ElegantConstRoute) {
-    route.meta = route.meta ? route.meta : { title: route.name };
+    // 20261029-chenweihua-生产白屏防御：title 参与 i18nKey 判定，必须先保证是字符串。
+    // meta 存在但没有 title（后端菜单名为空 / 字段漏给）时 route.meta.title 是 undefined，
+    // 下面这行直接抛 `Cannot read properties of undefined (reading 'startsWith')`，
+    // 异常穿透 initAuthRoute → 路由守卫 catch → 无限跳登录页（登录页因此永不渲染）。
+    // 回退顺序：title → name → 占位文案，保证菜单总能显示点东西而不是整站崩。
+    route.meta ||= {};
+    if (typeof route.meta.title !== 'string' || !route.meta.title) {
+      route.meta.title = typeof route.name === 'string' && route.name ? route.name : '未命名菜单';
+    }
     if (route.meta.title.startsWith('route.') || route.meta.title.startsWith('menu.')) {
       route.meta.i18nKey = route.meta.title as App.I18n.I18nKey;
     }
@@ -323,6 +357,8 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     // @ts-expect-error no hidden field
     delete route.hidden;
 
+    // 20261029-chenweihua：子菜单同样先滤掉不可用项再递归，避免脏数据把整个父节点带崩。
+    route.children = route.children?.filter(isUsableMenuRoute);
     route.children?.forEach(child => parseRouter(child, route));
   }
 

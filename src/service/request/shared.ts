@@ -102,3 +102,48 @@ export function showErrorMsg(state: RequestInstanceState, message: string) {
     });
   }
 }
+
+/**
+ * 「连不上后台」的统一友好文案。
+ *
+ * 20261029-chenweihua：原先一次登录页加载会并发打 /auth/tenant/list、
+ * /system/loginSettings、/auth/code 等多条请求，后端没起来时每条都各自弹一条
+ * `网关不可用（502）：GET /auth/tenant/list — Bad Gateway`，红 toast 叠成一面墙：
+ * 文字是排障用的（用户看不懂 502 与自己的关系），数量又制造了「出了很多事」的错觉。
+ * 这里把这一类失败合并成一句可执行的提示；方法 / 接口 / 状态码这些排障信息
+ * 早已由 describeHttpError、describeTransportFailure 打进控制台，一条都不会丢。
+ */
+const BACKEND_UNREACHABLE_MSG = '连不上后台服务（网络不通、后端未启动或响应超时），请确认后端服务状态后重试';
+
+/** 提示时长：比默认略长，留出读完「后端没启动」这句话的时间 */
+const UNREACHABLE_TOAST_DURATION = 8000;
+
+/**
+ * 节流窗口：同一个窗口内只提示一次。
+ * 取值要大于「一轮页面加载并发失败」的总耗时（含 10s 超时），否则后到的超时请求
+ * 会在第一条提示之后又补一条，等于没合并。
+ */
+const UNREACHABLE_TOAST_GAP = 30000;
+
+/** 上一次弹出「连不上后台」的时间戳（0 = 从未弹过） */
+let lastUnreachableToastAt = 0;
+
+/** 弹出「连不上后台」提示（节流：30 秒内只弹一条） */
+export function showBackendUnreachableOnce() {
+  const now = Date.now();
+  if (now - lastUnreachableToastAt < UNREACHABLE_TOAST_GAP) return;
+
+  lastUnreachableToastAt = now;
+  window.$message?.warning(BACKEND_UNREACHABLE_MSG, { duration: UNREACHABLE_TOAST_DURATION });
+}
+
+/**
+ * 当前是否正处于「连不上后台」提示周期内。
+ *
+ * 用途：调用方自己那条「加载失败，已用本地缓存」的提示可以省掉 —— 全局那条已经
+ * 说明了同一件事，叠着只会重新变成刷屏。判断依赖 lastUnreachableToastAt，
+ * 而请求层的 onError 一定先于调用方拿到 error 执行，因此这里的时序是可靠的。
+ */
+export function isBackendUnreachableNoticeActive() {
+  return Date.now() - lastUnreachableToastAt < UNREACHABLE_TOAST_GAP;
+}

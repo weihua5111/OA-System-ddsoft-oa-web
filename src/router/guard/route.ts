@@ -765,6 +765,26 @@ function deepLinkRecoveryFailedLocation(router: Router, to: RouteLocationNormali
   return { name: 'login' as RouteKey, replace: true, query: { redirect: to.fullPath } };
 }
 
+/**
+ * 20261029-chenweihua：已登录但 initAuthRoute 抛错后的落地位置（**死循环的直接修复**）。
+ *
+ * 原逻辑无条件返回 {name:'login'}，而「重定向到当前正在导航的目标」并不会终止导航，
+ * vue-router 会带着新 query 再走一遍守卫 —— 于是在 /login 上每轮导航都要重新 await 一次
+ * 必然失败的 initAuthRoute（authRouteInitPromise 在 finally 里被清空，每次导航都会重试）、
+ * 再跳一次 /login，query 里的 redirect 逐轮叠加（实测地址栏长成
+ * /login?pwd-login?redirect=/），登录页永远渲染不出来，控制台刷出上百条同样的红字。
+ *
+ * 修法就一句：目标本身就是登录落地页（内置 /login 族 或 自定义登录入口）时**放行**，
+ * 让用户至少能看见登录页、能重新登录；其余场景保持原行为（跳登录页并带上 redirect）。
+ *
+ * 与 deepLinkRecoveryFailedLocation 同样抽成独立函数：initRoute 的圈复杂度已顶到
+ * ESLint 上限（基线不得再增），这里加一个分支就等于往存量错误上再踩一脚。
+ */
+function loginFallbackLocation(to: RouteLocationNormalized): RouteLocationRaw | null {
+  if (isUnauthedLandingPath(to)) return null;
+  return { name: 'login' as RouteKey, replace: true, query: { redirect: to.fullPath } };
+}
+
 async function initRoute(router: Router, to: RouteLocationNormalized): Promise<RouteLocationRaw | null> {
   const routeStore = useRouteStore();
 
@@ -857,11 +877,7 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
       await ensureAuthRouteInit(routeStore);
     } catch (e) {
       console.error('[initAuthRoute] initAuthRoute 抛错，跳登录页（保留登录态）:', e);
-      return {
-        name: 'login' as RouteKey,
-        replace: true,
-        query: { redirect: to.fullPath }
-      };
+      return loginFallbackLocation(to);
     }
 
     if (isNotFoundRoute && !routeStore.isInitAuthRoute) {
