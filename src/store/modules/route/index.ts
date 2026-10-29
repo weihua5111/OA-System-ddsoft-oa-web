@@ -11,7 +11,7 @@ import { fetchGetAdminUserMenus } from '@/service/api/system/menu';
 import { isNotNull } from '@/utils/common';
 import { isSessionCredentialInvalid } from '@/utils/auth/tokenStore';
 import { SetupStoreId } from '@/enum';
-import { createDynamicRoutes, createStaticRoutes } from '@/router/routes';
+import { createDynamicRoutes, createMenuHiddenRoutes, createStaticRoutes } from '@/router/routes';
 import { views as elegantViews, layouts } from '@/router/elegant/imports';
 import { ROOT_ROUTE, createRootRedirect } from '@/router/routes/builtin';
 import { getRouteName, getRoutePath } from '@/router/elegant/transform';
@@ -218,6 +218,12 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
       if (parent && !route.children?.length && parent.children?.length) {
         return;
       }
+      // 20261030-chenweihua-需求「所有菜单都从接口获取」：dynamic 模式下这批前端页面已被
+      // createDynamicRoutes 打上 meta.hideInMenu（只为「可直达」，不为「显示」）。
+      // 一旦后端有同名菜单，走到这里就会被 set 覆盖成隐藏副本，接口菜单反而从侧边栏消失 ——
+      // 与本需求正好相反，所以同名的情况一律以后端为准，只有「后端没有」的前端页面才登记进来。
+      if (parent) return;
+
       authRoutesMap.set(route.name, route);
     });
 
@@ -446,7 +452,24 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
 
     const staticRoute = createStaticRoutes();
 
-    addConstantRoutes(staticRoute.constantRoutes);
+    // 20261030-chenweihua-需求「所有菜单都从接口获取，不能写死，写死的就不用显示」：
+    // 侧边栏唯一的显示判据是 shared.ts 里 getGlobalMenusByAuthRoutes 的 `!route.meta?.hideInMenu`，
+    // 而 handleConstantAndAuthRoutes 计算菜单时喂的是 constantRoutes + authRoutes 的**全量**合并，
+    // 所以光把 createDynamicRoutes 那批前端页面隐掉还不够 —— 这里的 constantRoutes
+    // 同样是硬编码菜单在生产侧边栏里的来源（customer-portal / app-admin / menu-admin / workai …）。
+    //
+    // 做法仍是「注册但隐藏」而不是「不注册」：这些 constant 页里有免登录入口（图标生成器、
+    // 客户服务工作台、studio 等），登录前就要能直达，砍掉注册等于把它们变回 404。
+    //
+    // 判据用 authRouteMode 而不是无条件执行：本地 pnpm dev 走 static 模式，菜单本来就是前端写死的，
+    // 一旦在这里隐藏就会连带清空开发环境的侧边栏 —— 那属于「不相关的功能」，必须保持原样。
+    // 另外必须走 createMenuHiddenRoutes 的浅拷贝，禁止原地改 meta：createStaticRoutes 与
+    // createDynamicRoutes 共用同一批模块级常量对象引用，原地写会把隐藏效果泄漏到 static 模式。
+    addConstantRoutes(
+      authRouteMode.value === 'dynamic'
+        ? createMenuHiddenRoutes(staticRoute.constantRoutes)
+        : staticRoute.constantRoutes
+    );
 
     // 20260817-性能优化（4-B）：首帧只需登录页/免登录 constant 页可用，
     // 这里只注册常量路由，不再执行 handleConstantAndAuthRoutes 的全量
@@ -742,7 +765,9 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     // 放在 getGlobalMenus 之后执行，此时 menus 已就绪，static/dynamic 两种模式均可复用。
     const firstMenu = findFirstLeafMenu(menus.value);
     if (firstMenu) {
-      handleUpdateRootRouteRedirect(firstMenu.routeKey);
+      // 20261030-一并传 routePath：dynamic 模式下 routeKey 是后端菜单名，
+      // getRoutePath 解析不到时用它兜底，避免根重定向静默失效（登录后 404）。
+      handleUpdateRootRouteRedirect(firstMenu.routeKey, firstMenu.routePath);
     }
   }
 
@@ -787,8 +812,9 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
    * @param redirectKey Redirect route key（支持两种格式）：
    *   - 路由 name：如 'wecom'，走 getRoutePath 转换
    *   - 路由路径：如 '/wecom'，直接用做 redirect（20260811-支持菜单管理 href 字段）
+   * @param fallbackPath 菜单自带的路径（20261030-新增，dynamic 模式兜底用）
    */
-  function handleUpdateRootRouteRedirect(redirectKey: LastLevelRouteKey) {
+  function handleUpdateRootRouteRedirect(redirectKey: LastLevelRouteKey, fallbackPath?: string) {
     let redirect: string | undefined;
 
     // 20260811-支持路径格式（如 /wecom /market/market/hhy/bazaar）
@@ -796,6 +822,19 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
       redirect = redirectKey;
     } else {
       redirect = getRoutePath(redirectKey as LastLevelRouteKey);
+    }
+
+    /**
+     * 20261030-chenweihua-修复「生产登录后 404」的第二环：
+     * getRoutePath 查的是 elegant-router 生成的静态 routeMap，而 dynamic 模式的路由名
+     * 来自后端菜单（system_user / 纯数字随机名等），这些名字不在 routeMap 里 → 返回空 →
+     * 下面 if (redirect) 整块跳过，根路由保持 builtin 的默认重定向、routeHome 也不更新，
+     * 「/ 指向后端第一个菜单」这条 20260811 的设计在生产静默失效。
+     * 这里退回使用 findFirstLeafMenu 一并返回的菜单自身路径：菜单树由已注册的路由生成，
+     * 该路径就是当前用户实际可达的第一个页面，无需再经 routeMap 转换。
+     */
+    if (!redirect && typeof fallbackPath === 'string' && fallbackPath.startsWith('/')) {
+      redirect = fallbackPath;
     }
 
     if (redirect) {

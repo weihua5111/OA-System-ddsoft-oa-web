@@ -317,6 +317,85 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   system_system_temp_migrate_post: () => import('@/views/_common/system/system_temp_migrate/post/index.vue'),
   //   参数设置（原表单管理）：系统参数配置
   system_system_temp_migrate_config: () => import('@/views/_common/system/system_temp_migrate/config/index.vue'),
+  // 20261030-chenweihua-修复生产「租户管理/租户套餐管理」点开 404：
+  //   后端 sys_menu(menu_id=121/122) 的 component 是 RuoYi 原生路径 system/tenant/index、
+  //   system/tenantPackage/index，parseRouter 规范化（去 /index → _转- → /转_ → 驼峰转 kebab → 小写）
+  //   后得到的视图键是 system_tenant / system_tenant-package；
+  //   而本分叉这两个页面实际位于 _common/system/system_temp_migrate/ 下，
+  //   elegant 生成的键是 system_system_temp_migrate_tenant(-package)，
+  //   imports.ts / extendedViews 里都没有短键 → safeGetViewName 三次尝试全部落空 →
+  //   transform 抛 View component "system_tenant" not found → 整条路由被 catch 丢弃 → 404。
+  //   与上方 system_role / system_user 同一类问题，按同一范式只补别名、不复制页面。
+  system_tenant: () => import('@/views/_common/system/system_temp_migrate/tenant/index.vue'),
+  'system_tenant-package': () => import('@/views/_common/system/system_temp_migrate/tenant-package/index.vue'),
+
+  // ==========================================================================
+  // 20261030-chenweihua-生产 dynamic 模式「后端菜单存在但视图找不到」的 20 条别名
+  //
+  // 【为什么需要这一批】与上面 system_tenant 完全同一类问题，只是范围更大：
+  //   sys_menu 里 RuoYi 原生菜单的 component 是后端风格路径（system/menu/index 等），
+  //   parseRouter 规范化链（去 /index → 段内 _ 转 - → / 转 _ → 驼峰转 kebab → 小写，
+  //   见 store/modules/route/index.ts 的 isBackendNonStandard 分支）产出的视图键是
+  //   system_menu / monitor_online 这种「短键」；
+  //   而本分叉把这些页面搬到了 _common/system/system_temp_migrate/、
+  //   _common/monitor/monitor_m/ 等目录下，elegant-router 只按目录结构生成
+  //   system_system_temp_migrate_menu / monitor_monitor_m_online 这种「长键」。
+  //   safeGetViewName 的三次尝试（原样 → _ 转 - → - 转 _）都够不到长键 →
+  //   transform 抛 View component "x" not found → safeTransformRoute catch 后 return []
+  //   ⇒ 整条路由不进路由表 ⇒ 后台点了就 404。
+  //
+  // 【处理方式】只补别名、不搬文件、不改后端菜单数据：与 system_role / system_user /
+  //   system_tenant 既有范式一致，代价最小、回滚最容易。
+  // 【指向原则】优先指向真实对应页面；后端有专用页面但尚未实现（NEmpty 占位）的，
+  //   就指向那个占位页，保持「菜单能进、提示建设中」，不硬塞无关页面。
+  //   menu_id 一并写在每行后面，便于以后核对 sys_menu 数据变化。
+  // ==========================================================================
+
+  // --- system 模块（11 条） ---
+  system_menu: () => import('@/views/_common/system/system_temp_migrate/menu/index.vue'), // 102 菜单管理
+  system_dept: () => import('@/views/_common/system/system_temp_migrate/dept/index.vue'), // 103 部门管理
+  system_post: () => import('@/views/_common/system/system_temp_migrate/post/index.vue'), // 104 岗位管理
+  system_dict: () => import('@/views/_common/system/system_temp_migrate/dict/index.vue'), // 105 字典管理
+  system_config: () => import('@/views/_common/system/system_temp_migrate/config/index.vue'), // 106 参数设置
+  system_notice: () => import('@/views/_common/system/system_temp_migrate/notice/index.vue'), // 107 通知公告
+  system_oss: () => import('@/views/_common/system/system_temp_migrate/oss/index.vue'), // 118 文件管理
+  system_client: () => import('@/views/_common/system/system_temp_migrate/client/index.vue'), // 123 客户端管理
+  // 133 文件配置管理：component=system/oss/config → 规范化 system_oss_config
+  system_oss_config: () => import('@/views/_common/system/system_temp_migrate/oss-config/index.vue'),
+  // 132 字典数据：component=system/dict/data → system_dict_data。
+  //   目录里没有独立页面，只有 dict/modules/data.vue（后端迁过来的占位页，
+  //   defineOptions name 正是 SystemDictData），路由挂在字典管理的子路径上，指向它最贴切。
+  system_dict_data: () => import('@/views/_common/system/system_temp_migrate/dict/modules/data.vue'),
+  // 131 分配角色：component=system/user/authRole（驼峰）→ system_user_auth-role。
+  //   同理指向 user/auth-role.vue 占位页（name=SystemUserAuthRole），
+  //   与既有 system_role_auth_user → 角色页 的「授权子页指向模块页」做法同级。
+  'system_user_auth-role': () => import('@/views/_common/system/system_temp_migrate/user/auth-role.vue'),
+
+  // --- monitor 模块：monitor_m 目录下已有同名页面（6 条） ---
+  monitor_online: () => import('@/views/_common/monitor/monitor_m/online/index.vue'), // 109 在线用户
+  monitor_cache: () => import('@/views/_common/monitor/monitor_m/cache/index.vue'), // 113 缓存监控
+  monitor_operlog: () => import('@/views/_common/monitor/monitor_m/operlog/index.vue'), // 500 操作日志
+  // 501 登录日志：前端没有单独的 logininfor 页面，登录日志整体做在
+  //   monitor_m/online/index.vue 的「登录日志」Tab 里（含解锁/清空/导出，权限位
+  //   monitor:logininfor:* 也在该页），所以这里与 monitor_online 指向同一页面。
+  monitor_logininfor: () => import('@/views/_common/monitor/monitor_m/online/index.vue'),
+  // 117 Admin监控：monitor_m/admin.vue 是后端迁来的专用占位页（name=MonitorAdmin），
+  //   比借用 flowengine-monitor 更贴切。该文件是 monitor_m 下的扁平 .vue，
+  //   当前 imports.ts 里没有对应键，只能在这里手工登记。
+  monitor_admin: () => import('@/views/_common/monitor/monitor_m/admin.vue'),
+  // 120 任务调度中心：monitor_m/snailjob.vue（name=MonitorSnailjob，任务管理+执行日志两 Tab），
+  //   同样是扁平文件、imports.ts 里没有，这里按后端规范化出的短键登记。
+  monitor_snailjob: () => import('@/views/_common/monitor/monitor_m/snailjob.vue'),
+
+  // --- 其余 3 条：模块目录名与后端 component 层级不同 ---
+  demo_tree: () => import('@/views/_common/demo/demo_m/tree/index.vue'), // 1506 测试树表：demo/tree/index
+  tool_gen: () => import('@/views/_business/tool/tool/gen/index.vue'), // 115 代码生成：tool/gen/index
+  // 2073606573050147215 表单物理表管理：component=workflow_admin_form-table-manager，
+  //   规范化时「段内 _ 先转 -」→ workflow-admin-form-table-manager（全连字符）。
+  //   本文件上方已有的 workflow_form-table-manager / workflow_admin_form-table-manager
+  //   都带下划线，safeGetViewName 的三次尝试覆盖不到这个键，故再登记一条连字符形式。
+  'workflow-admin-form-table-manager': () => import('@/views/_business/workflow/workflow/admin/FormTableManager.vue'),
+
   //   分类管理（原在线支付）：应用分类
   'settings_app-classify': () => import('@/views/_business/app-classify/index.vue'),
 
@@ -467,7 +546,16 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'cmrs-marketing-customer-care': () => import('@/views/cmrs/marketing/customer-care/index.vue'),
   'cmrs-marketing-sms-task': () => import('@/views/cmrs/marketing/sms-task/index.vue'),
   'cmrs-marketing-email-task': () => import('@/views/cmrs/marketing/email-task/index.vue'),
+  // 20261029-chenweihua：原型《生日/节假日自动祝福功能设置》《祝福记录》《短信模板》《邮件模板》
+  // 的 1:1 实现（blessing / template 两个目录）。
+  'cmrs-marketing-blessing-birthday': () => import('@/views/cmrs/marketing/blessing/birthday.vue'),
+  'cmrs-marketing-blessing-holiday': () => import('@/views/cmrs/marketing/blessing/holiday.vue'),
+  'cmrs-marketing-blessing-record': () => import('@/views/cmrs/marketing/blessing/record.vue'),
+  'cmrs-marketing-template-sms': () => import('@/views/cmrs/marketing/template/sms.vue'),
+  'cmrs-marketing-template-email': () => import('@/views/cmrs/marketing/template/email.vue'),
   'cmrs-office-task': () => import('@/views/cmrs/office/task/index.vue'),
+  // 20261029-chenweihua：原型《跟进任务》—— 卡片形态的任务列表
+  'cmrs-office-task-followup': () => import('@/views/cmrs/office/task/followup/index.vue'),
   'cmrs-office-schedule': () => import('@/views/cmrs/office/schedule/index.vue'),
   'cmrs-office-work-report': () => import('@/views/cmrs/office/work-report/index.vue'),
   'cmrs-office-attendance': () => import('@/views/cmrs/office/attendance/index.vue'),
@@ -486,4 +574,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'cmrs-stat-rank': () => import('@/views/cmrs/stat/rank/index.vue'),
   'cmrs-stat-customer': () => import('@/views/cmrs/stat/customer/index.vue'),
   'cmrs-stat-summary': () => import('@/views/cmrs/stat/summary/index.vue'),
+  // 20261029-chenweihua：原型《新增客户》《新增商机》两页其实是同一张「目标达成统计」页的两个页签
+  'cmrs-stat-target-achievement': () => import('@/views/cmrs/stat/target-achievement/index.vue')
 };

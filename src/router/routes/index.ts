@@ -4045,6 +4045,18 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
             path: '/cmrs/customer/detail',
             component: 'view.cmrs-customer-detail',
             meta: { title: '客户详情', hideInMenu: true }
+          },
+          {
+            name: 'cmrs_lead_detail',
+            path: '/cmrs/lead/detail',
+            component: 'view.cmrs_lead_detail',
+            meta: { title: '线索详情', hideInMenu: true }
+          },
+          {
+            name: 'cmrs_contact_detail',
+            path: '/cmrs/contact/detail',
+            component: 'view.cmrs_contact_detail',
+            meta: { title: '联系人详情', hideInMenu: true }
           }
         ]
       },
@@ -4147,6 +4159,42 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
             path: '/cmrs/finance/reimbursement',
             component: 'view.cmrs-finance-reimbursement',
             meta: { title: '报销管理' }
+          },
+          {
+            name: 'cmrs_finance_payment-plan_detail',
+            path: '/cmrs/finance/payment-plan/detail',
+            component: 'view.cmrs_finance_payment-plan_detail',
+            meta: { title: '回款计划详情', hideInMenu: true }
+          },
+          {
+            name: 'cmrs_finance_payment_detail',
+            path: '/cmrs/finance/payment/detail',
+            component: 'view.cmrs_finance_payment_detail',
+            meta: { title: '回款详情', hideInMenu: true }
+          },
+          {
+            name: 'cmrs_finance_refund_detail',
+            path: '/cmrs/finance/refund/detail',
+            component: 'view.cmrs_finance_refund_detail',
+            meta: { title: '退款详情', hideInMenu: true }
+          },
+          {
+            name: 'cmrs_finance_invoice_detail',
+            path: '/cmrs/finance/invoice/detail',
+            component: 'view.cmrs_finance_invoice_detail',
+            meta: { title: '发票详情', hideInMenu: true }
+          },
+          {
+            name: 'cmrs_finance_expense_detail',
+            path: '/cmrs/finance/expense/detail',
+            component: 'view.cmrs_finance_expense_detail',
+            meta: { title: '费用详情', hideInMenu: true }
+          },
+          {
+            name: 'cmrs_finance_reimbursement_detail',
+            path: '/cmrs/finance/reimbursement/detail',
+            component: 'view.cmrs_finance_reimbursement_detail',
+            meta: { title: '报销单详情', hideInMenu: true }
           }
         ]
       },
@@ -4222,6 +4270,52 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
             path: '/cmrs/marketing/email-task',
             component: 'view.cmrs-marketing-email-task',
             meta: { title: '邮件群发' }
+          },
+          {
+            name: 'cmrs_marketing_care-setting_birthday',
+            path: '/cmrs/marketing/care-setting/birthday',
+            component: 'view.cmrs_marketing_care-setting_birthday',
+            meta: { title: '生日关怀', hideInMenu: true }
+          },
+          {
+            name: 'cmrs_marketing_care-setting_holiday',
+            path: '/cmrs/marketing/care-setting/holiday',
+            component: 'view.cmrs_marketing_care-setting_holiday',
+            meta: { title: '节日关怀', hideInMenu: true }
+          },
+          {
+            // 20261029-chenweihua：原型《生日自动祝福功能设置》《节假日自动祝福功能设置》《祝福记录》
+            // 《短信模板》《邮件模板》的 1:1 页面。
+            // cmrs 路由一律手写（生成器产出的 crm* 路由会被 filterDoubleCrmRoutes 过滤掉），
+            // view key 走 extended-views.ts 的手写登记。
+            name: 'cmrs_marketing_blessing_birthday',
+            path: '/cmrs/marketing/blessing/birthday',
+            component: 'view.cmrs-marketing-blessing-birthday',
+            meta: { title: '生日自动祝福' }
+          },
+          {
+            name: 'cmrs_marketing_blessing_holiday',
+            path: '/cmrs/marketing/blessing/holiday',
+            component: 'view.cmrs-marketing-blessing-holiday',
+            meta: { title: '节假日自动祝福' }
+          },
+          {
+            name: 'cmrs_marketing_blessing_record',
+            path: '/cmrs/marketing/blessing/record',
+            component: 'view.cmrs-marketing-blessing-record',
+            meta: { title: '祝福记录' }
+          },
+          {
+            name: 'cmrs_marketing_template_sms',
+            path: '/cmrs/marketing/template/sms',
+            component: 'view.cmrs-marketing-template-sms',
+            meta: { title: '短信模板' }
+          },
+          {
+            name: 'cmrs_marketing_template_email',
+            path: '/cmrs/marketing/template/email',
+            component: 'view.cmrs-marketing-template-email',
+            meta: { title: '邮件模板' }
           }
         ]
       },
@@ -4237,16 +4331,40 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
             meta: { title: '任务管理' }
           },
           {
+            // 20261029-chenweihua：原型《跟进任务》—— 卡片形态的任务列表，与《任务管理》分开成页
+            name: 'cmrs_office_task_followup',
+            path: '/cmrs/office/task/followup',
+            component: 'view.cmrs-office-task-followup',
+            meta: { title: '跟进任务' }
+          },
+          {
+            name: 'cmrs_office_task_detail',
+            path: '/cmrs/office/task/detail',
+            component: 'view.cmrs_office_task_detail',
+            meta: { title: '任务详情', hideInMenu: true }
+          },
+          {
             name: 'cmrs_schedule',
             path: '/cmrs/office/schedule',
             component: 'view.cmrs-office-schedule',
             meta: { title: '日程管理' }
           },
           {
+            // 20261029-chenweihua：原型的《报告详情》只有一份实现，统一放在统计域
+            // （/cmrs/stat/report/work-report-detail，版式贴原型：批阅记录是卡片列表）。
+            // 办公域的「工作报告」列表点详情直接跳过去，不再维护第二份。
             name: 'cmrs_work_report',
             path: '/cmrs/office/work-report',
             component: 'view.cmrs-office-work-report',
             meta: { title: '工作报告' }
+          },
+          {
+            // 20261029-chenweihua：旧链接兼容入口 —— 页面本身只做转跳，
+            // 真实实现是 /cmrs/stat/report/work-report-detail。
+            name: 'cmrs_office_work-report_detail',
+            path: '/cmrs/office/work-report/detail',
+            component: 'view.cmrs_office_work-report_detail',
+            meta: { title: '工作报告详情', hideInMenu: true }
           },
           {
             name: 'cmrs_attendance',
@@ -4324,6 +4442,25 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
         ]
       },
       {
+        name: 'cmrs_config',
+        path: '/cmrs/config',
+        meta: { title: '系统配置', icon: 'lucide:settings-2', order: 13 },
+        children: [
+          {
+            name: 'cmrs_config_notice',
+            path: '/cmrs/config/notice',
+            component: 'view.cmrs_config_notice',
+            meta: { title: '系统公告' }
+          },
+          {
+            name: 'cmrs_config_message',
+            path: '/cmrs/config/message',
+            component: 'view.cmrs_config_message',
+            meta: { title: '内部消息' }
+          }
+        ]
+      },
+      {
         name: 'cmrs_stat',
         path: '/cmrs/stat',
         meta: { title: '统计报表', icon: 'lucide:bar-chart-3', order: 11 },
@@ -4357,6 +4494,311 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
             path: '/cmrs/stat/summary',
             component: 'view.cmrs-stat-summary',
             meta: { title: '综合数据统计' }
+          },
+          {
+            // 20261029-chenweihua：原型《新增客户》《新增商机》两页其实是同一张「目标达成统计」页的两个页签
+            name: 'cmrs_stat_target_achievement',
+            path: '/cmrs/stat/target-achievement',
+            component: 'view.cmrs-stat-target-achievement',
+            meta: { title: '目标达成统计' }
+          },
+          {
+            // 20261029-chenweihua：报表域 48 个页面（39 张由 registry 定义表驱动 + 9 张独立实现）。
+            //   视图 key 取自 gen-route 生成的 imports.ts（cmrs_stat_report_<key>），
+            //   因为 filterDoubleCrmRoutes() 会过滤掉所有 name 以 crm 开头的生成路由，只能手写在这里。
+            name: 'cmrs_stat_report',
+            path: '/cmrs/stat/report',
+            meta: { title: '统计报表', icon: 'lucide:file-bar-chart-2', order: 12 },
+            children: [
+              {
+                name: 'cmrs_stat_report_lead-record',
+                path: '/cmrs/stat/report/lead-record',
+                component: 'view.cmrs_stat_report_lead-record',
+                meta: { title: '线索记录报表' }
+              },
+              {
+                name: 'cmrs_stat_report_customer-record',
+                path: '/cmrs/stat/report/customer-record',
+                component: 'view.cmrs_stat_report_customer-record',
+                meta: { title: '客户记录报表' }
+              },
+              {
+                name: 'cmrs_stat_report_opportunity-record',
+                path: '/cmrs/stat/report/opportunity-record',
+                component: 'view.cmrs_stat_report_opportunity-record',
+                meta: { title: '商机记录报表' }
+              },
+              {
+                name: 'cmrs_stat_report_order-record',
+                path: '/cmrs/stat/report/order-record',
+                component: 'view.cmrs_stat_report_order-record',
+                meta: { title: '订单记录报表' }
+              },
+              {
+                name: 'cmrs_stat_report_deal-order',
+                path: '/cmrs/stat/report/deal-order',
+                component: 'view.cmrs_stat_report_deal-order',
+                meta: { title: '成交订单报表' }
+              },
+              {
+                name: 'cmrs_stat_report_deal-order-detail',
+                path: '/cmrs/stat/report/deal-order-detail',
+                component: 'view.cmrs_stat_report_deal-order-detail',
+                meta: { title: '成交订单报表（产品明细）' }
+              },
+              {
+                name: 'cmrs_stat_report_deal-opportunity',
+                path: '/cmrs/stat/report/deal-opportunity',
+                component: 'view.cmrs_stat_report_deal-opportunity',
+                meta: { title: '成交商机报表' }
+              },
+              {
+                name: 'cmrs_stat_report_invoice-record',
+                path: '/cmrs/stat/report/invoice-record',
+                component: 'view.cmrs_stat_report_invoice-record',
+                meta: { title: '开票记录报表' }
+              },
+              {
+                name: 'cmrs_stat_report_payment-record',
+                path: '/cmrs/stat/report/payment-record',
+                component: 'view.cmrs_stat_report_payment-record',
+                meta: { title: '回款记录报表' }
+              },
+              {
+                name: 'cmrs_stat_report_payment-plan-record',
+                path: '/cmrs/stat/report/payment-plan-record',
+                component: 'view.cmrs_stat_report_payment-plan-record',
+                meta: { title: '计划回款报表' }
+              },
+              {
+                name: 'cmrs_stat_report_group-product',
+                path: '/cmrs/stat/report/group-product',
+                component: 'view.cmrs_stat_report_group-product',
+                meta: { title: '按产品汇总' }
+              },
+              {
+                name: 'cmrs_stat_report_group-category',
+                path: '/cmrs/stat/report/group-category',
+                component: 'view.cmrs_stat_report_group-category',
+                meta: { title: '按分类汇总' }
+              },
+              {
+                name: 'cmrs_stat_report_group-time',
+                path: '/cmrs/stat/report/group-time',
+                component: 'view.cmrs_stat_report_group-time',
+                meta: { title: '按时间汇总' }
+              },
+              {
+                name: 'cmrs_stat_report_group-create-by',
+                path: '/cmrs/stat/report/group-create-by',
+                component: 'view.cmrs_stat_report_group-create-by',
+                meta: { title: '按创建人员汇总' }
+              },
+              {
+                name: 'cmrs_stat_report_group-create-time',
+                path: '/cmrs/stat/report/group-create-time',
+                component: 'view.cmrs_stat_report_group-create-time',
+                meta: { title: '按创建时间汇总' }
+              },
+              {
+                name: 'cmrs_stat_report_group-owner',
+                path: '/cmrs/stat/report/group-owner',
+                component: 'view.cmrs_stat_report_group-owner',
+                meta: { title: '按负责人员汇总' }
+              },
+              {
+                name: 'cmrs_stat_report_group-country',
+                path: '/cmrs/stat/report/group-country',
+                component: 'view.cmrs_stat_report_group-country',
+                meta: { title: '按国家分布' }
+              },
+              {
+                name: 'cmrs_stat_report_group-province',
+                path: '/cmrs/stat/report/group-province',
+                component: 'view.cmrs_stat_report_group-province',
+                meta: { title: '按省份分布' }
+              },
+              {
+                name: 'cmrs_stat_report_group-payment-plan',
+                path: '/cmrs/stat/report/group-payment-plan',
+                component: 'view.cmrs_stat_report_group-payment-plan',
+                meta: { title: '回款计划汇总' }
+              },
+              {
+                name: 'cmrs_stat_report_group-deal-opportunity',
+                path: '/cmrs/stat/report/group-deal-opportunity',
+                component: 'view.cmrs_stat_report_group-deal-opportunity',
+                meta: { title: '成交商机汇总' }
+              },
+              {
+                name: 'cmrs_stat_report_dim-city',
+                path: '/cmrs/stat/report/dim-city',
+                component: 'view.cmrs_stat_report_dim-city',
+                meta: { title: '所在城市' }
+              },
+              {
+                name: 'cmrs_stat_report_dim-industry',
+                path: '/cmrs/stat/report/dim-industry',
+                component: 'view.cmrs_stat_report_dim-industry',
+                meta: { title: '所属行业' }
+              },
+              {
+                name: 'cmrs_stat_report_dim-status',
+                path: '/cmrs/stat/report/dim-status',
+                component: 'view.cmrs_stat_report_dim-status',
+                meta: { title: '客户状态' }
+              },
+              {
+                name: 'cmrs_stat_report_dim-level',
+                path: '/cmrs/stat/report/dim-level',
+                component: 'view.cmrs_stat_report_dim-level',
+                meta: { title: '客户星级' }
+              },
+              {
+                name: 'cmrs_stat_report_dim-source',
+                path: '/cmrs/stat/report/dim-source',
+                component: 'view.cmrs_stat_report_dim-source',
+                meta: { title: '客户来源' }
+              },
+              {
+                name: 'cmrs_stat_report_dim-follow-target',
+                path: '/cmrs/stat/report/dim-follow-target',
+                component: 'view.cmrs_stat_report_dim-follow-target',
+                meta: { title: '跟进对象' }
+              },
+              {
+                name: 'cmrs_stat_report_dim-follow-type',
+                path: '/cmrs/stat/report/dim-follow-type',
+                component: 'view.cmrs_stat_report_dim-follow-type',
+                meta: { title: '跟进类型' }
+              },
+              {
+                name: 'cmrs_stat_report_dim-follow-count',
+                path: '/cmrs/stat/report/dim-follow-count',
+                component: 'view.cmrs_stat_report_dim-follow-count',
+                meta: { title: '跟进次数' }
+              },
+              {
+                name: 'cmrs_stat_report_money-deal',
+                path: '/cmrs/stat/report/money-deal',
+                component: 'view.cmrs_stat_report_money-deal',
+                meta: { title: '成交金额' }
+              },
+              {
+                name: 'cmrs_stat_report_money-payment',
+                path: '/cmrs/stat/report/money-payment',
+                component: 'view.cmrs_stat_report_money-payment',
+                meta: { title: '回款金额' }
+              },
+              {
+                name: 'cmrs_stat_report_mass-sms',
+                path: '/cmrs/stat/report/mass-sms',
+                component: 'view.cmrs_stat_report_mass-sms',
+                meta: { title: '短信群发分析' }
+              },
+              {
+                name: 'cmrs_stat_report_mass-email',
+                path: '/cmrs/stat/report/mass-email',
+                component: 'view.cmrs_stat_report_mass-email',
+                meta: { title: '邮件群发分析' }
+              },
+              {
+                name: 'cmrs_stat_report_domain-office',
+                path: '/cmrs/stat/report/domain-office',
+                component: 'view.cmrs_stat_report_domain-office',
+                meta: { title: '办公数据统计' }
+              },
+              {
+                name: 'cmrs_stat_report_domain-work-order',
+                path: '/cmrs/stat/report/domain-work-order',
+                component: 'view.cmrs_stat_report_domain-work-order',
+                meta: { title: '工单数据统计' }
+              },
+              {
+                name: 'cmrs_stat_report_domain-approval',
+                path: '/cmrs/stat/report/domain-approval',
+                component: 'view.cmrs_stat_report_domain-approval',
+                meta: { title: '审批数据统计' }
+              },
+              {
+                name: 'cmrs_stat_report_customer-top10',
+                path: '/cmrs/stat/report/customer-top10',
+                component: 'view.cmrs_stat_report_customer-top10',
+                meta: { title: '客户成交top10' }
+              },
+              {
+                name: 'cmrs_stat_report_customer-contact',
+                path: '/cmrs/stat/report/customer-contact',
+                component: 'view.cmrs_stat_report_customer-contact',
+                meta: { title: '联系数据分析' }
+              },
+              {
+                name: 'cmrs_stat_report_sales-funnel',
+                path: '/cmrs/stat/report/sales-funnel',
+                component: 'view.cmrs_stat_report_sales-funnel',
+                meta: { title: '销售漏斗报表' }
+              },
+              {
+                name: 'cmrs_stat_report_sales-forecast',
+                path: '/cmrs/stat/report/sales-forecast',
+                component: 'view.cmrs_stat_report_sales-forecast',
+                meta: { title: '销售预测报表' }
+              },
+              {
+                name: 'cmrs_stat_report_biz-comprehensive',
+                path: '/cmrs/stat/report/biz-comprehensive',
+                component: 'view.cmrs_stat_report_biz-comprehensive',
+                meta: { title: '业务综合统计' }
+              },
+              {
+                name: 'cmrs_stat_report_biz-growth',
+                path: '/cmrs/stat/report/biz-growth',
+                component: 'view.cmrs_stat_report_biz-growth',
+                meta: { title: '业务增长统计' }
+              },
+              {
+                name: 'cmrs_stat_report_customer-attribute',
+                path: '/cmrs/stat/report/customer-attribute',
+                component: 'view.cmrs_stat_report_customer-attribute',
+                meta: { title: '客户属性分析' }
+              },
+              {
+                name: 'cmrs_stat_report_customer-deal-rate',
+                path: '/cmrs/stat/report/customer-deal-rate',
+                component: 'view.cmrs_stat_report_customer-deal-rate',
+                meta: { title: '客户成交率分析' }
+              },
+              {
+                name: 'cmrs_stat_report_domain-report',
+                path: '/cmrs/stat/report/domain-report',
+                component: 'view.cmrs_stat_report_domain-report',
+                meta: { title: '报告统计' }
+              },
+              {
+                name: 'cmrs_stat_report_money-finance',
+                path: '/cmrs/stat/report/money-finance',
+                component: 'view.cmrs_stat_report_money-finance',
+                meta: { title: '财务数据分析' }
+              },
+              {
+                name: 'cmrs_stat_report_sales-forecast-analysis',
+                path: '/cmrs/stat/report/sales-forecast-analysis',
+                component: 'view.cmrs_stat_report_sales-forecast-analysis',
+                meta: { title: '销售预测分析' }
+              },
+              {
+                name: 'cmrs_stat_report_sales-funnel-analysis',
+                path: '/cmrs/stat/report/sales-funnel-analysis',
+                component: 'view.cmrs_stat_report_sales-funnel-analysis',
+                meta: { title: '销售漏斗分析' }
+              },
+              {
+                name: 'cmrs_stat_report_work-report-detail',
+                path: '/cmrs/stat/report/work-report-detail',
+                component: 'view.cmrs_stat_report_work-report-detail',
+                meta: { title: '报告详情' }
+              }
+            ]
           }
         ]
       }
@@ -4367,6 +4809,36 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
   //   已在 router/routes/builtin.ts 里以 builtin constant route 形式注册，
   //   这里不重复声明，避免和 builtinRoutes 出现重复 name 导致 vue-router 警告。
 ];
+
+/**
+ * 20261030-chenweihua-需求「所有菜单都从接口获取，不能写死；写死的就不用显示了」。
+ *
+ * 把一棵路由（连同全部子孙）复制成「注册但不进侧边栏」的版本：只多写一个 meta.hideInMenu。
+ *
+ * 为什么必须整体浅拷贝、禁止原地改：
+ *   customRoutes / dynamicConstantRoutes 是模块级常量数组，createStaticRoutes()（本地 pnpm dev
+ *   走的静态模式）和 createDynamicRoutes() 共用同一批对象引用。原地 mutate 会把开发期的
+ *   侧边栏一起清空，dev 下点哪都找不到菜单。
+ *
+ * 为什么是「隐藏」而不是「不注册」：
+ *   侧边栏的唯一判据是 shared.ts 里 getGlobalMenusByAuthRoutes 的 `!route.meta?.hideInMenu`；
+ *   但这些前端页面本身仍必须进 vue-router —— 根路由的兜底首页 /wecom/workbench、页面之间的
+ *   router.push、以及后台菜单里直接填的这些路径，靠的都是它们。只注册不显示才既满足
+ *   「菜单完全由接口驱动」，又不会让已在用的页面变成 404。
+ *
+ * 只递归到「有子路由」的分支：叶子没有 children 字段，避免给每条路由都新建一个空数组。
+ */
+export function createMenuHiddenRoutes<T extends { meta?: { hideInMenu?: boolean | null }; children?: T[] }>(
+  routes: T[]
+): T[] {
+  return routes.map(route => {
+    const hidden = { ...route, meta: { ...route.meta, hideInMenu: true } } as T;
+    if (route.children?.length) {
+      hidden.children = createMenuHiddenRoutes(route.children);
+    }
+    return hidden;
+  });
+}
 
 // ============================================================
 /** create routes when the auth route mode is dynamic */
@@ -4383,13 +4855,36 @@ export function createDynamicRoutes() {
     }
   });
 
-  // Dynamic mode: initConstantRoute already merged customRoutes via createStaticRoutes into constantRoutes.
-  // Do not register the same custom route names again from authRoutes (duplicate addRoute / name clash).
-  const filteredAuthRoutes = authRoutes.filter(route => !customRoutes.some(cr => cr.name === route.name));
+  // 20261030-chenweihua-修复「生产登录后 404」：这里原先有一行
+  //   authRoutes.filter(route => !customRoutes.some(cr => cr.name === route.name))
+  // 声称是为了「避免与已注册的 customRoutes 重名重复 addRoute」，但它把 authRoutes 整体清空了：
+  //   上面按 meta.constant 分组后，落进 authRoutes 的项**必然**全部来自 customRoutes
+  //   （或 dynamicConstantRoutes）的非 constant 分支，用 customRoutes 的名字去反过滤
+  //   等价于「删掉所有非 constant 的 customRoutes」——collab-task 全家族、database 全家族、
+  //   onlineform、以及首页 /wecom/workbench 一条都不剩。
+  // 其依据「initConstantRoute 已经把 customRoutes 并进 constantRoutes」只对 meta.constant
+  //   的项成立：initConstantRoute 注册的是 createStaticRoutes().constantRoutes，非 constant
+  //   的 customRoutes 在 dynamic 模式下此前没有任何一处会注册。
+  // 后果链：根路由 / 的默认重定向指向 /wecom/workbench → 该路由在生产不存在 →
+  //   匹配 /:pathMatch(.*)*（not-found）→ 登录成功即 404。
+  //   dev 走 static 模式（initStaticAuthRoute 直接取 createStaticRoutes().authRoutes），
+  //   所以本地连同一后台一切正常，缺陷只在生产复现。
+  // 恢复为分组的原语义：dynamic 模式同样注册非 constant 的 customRoutes，与 static 模式
+  //   的页面清单保持一致。同名去重仍由 addAuthRoutes 的 authRoutesMap（以 name 为 key）
+  //   负责，不会出现重名 addRoute；全项目路由未使用 meta.roles 做静态收敛，
+  //   因此多注册这批前端页面不会引入越权可见入口。
+  //
+  // 20261030-chenweihua-需求「菜单全部由接口驱动」：上面恢复的是「注册」，
+  //   但这一批前端页面不能出现在生产侧边栏里，否则接口菜单和写死的菜单混在一起。
+  //   判据用 env 而不是入参：本函数在两种模式下都会被 addAuthRoutes 调用
+  //   （store/modules/route/index.ts 的合并尾部没有分模式），若不加这道判断，
+  //   本地 static 开发的侧边栏会被一起隐藏掉。生产 .env.prod 是
+  //   VITE_AUTH_ROUTE_MODE=dynamic，本地 .env 是 static，行为各如所愿。
+  const isDynamicMenuMode = import.meta.env.VITE_AUTH_ROUTE_MODE === 'dynamic';
 
   return {
     constantRoutes,
-    authRoutes: filteredAuthRoutes
+    authRoutes: isDynamicMenuMode ? createMenuHiddenRoutes(authRoutes) : authRoutes
   };
 }
 
