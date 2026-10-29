@@ -20,10 +20,15 @@ import { isCollabPageReadonly, markCollabPageReadonly, resetCollabReadonlyPages 
 import { createPage, useDocumentStore } from '../stores';
 import { useOnlineCollab } from './useOnlineCollab';
 
-// 握手票据是网络调用，mock 成固定值，避免测试依赖后端
-vi.mock('@/utils/auth/tokenStore', () => ({
-  issueConnectionTicket: vi.fn(async () => 'ticket-for-test')
-}));
+// 握手票据是网络调用，mock 成固定值，避免测试依赖后端。
+// 必须走 importOriginal 做「局部 mock」：这个模块还导出 getSessionToken，
+// stores/document.ts 建 store 时会调它（auth/shared.ts 的 getToken），整体替换会把
+// 它抹掉，六个用例全部在 setup 阶段抛「No "getSessionToken" export is defined on the mock」。
+// 20261029-chenweihua
+vi.mock('@/utils/auth/tokenStore', async importOriginal => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return { ...actual, issueConnectionTicket: vi.fn(async () => 'ticket-for-test') };
+});
 
 // 偏好读取是 load 的必经路径，mock 掉避免打真实请求
 vi.mock('../repository/remote/studioPreferenceHttp', () => ({

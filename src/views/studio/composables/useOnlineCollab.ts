@@ -254,23 +254,98 @@ function scheduleReplay(pageId: string) {
   replayTimer = window.setTimeout(flushReplay, REPLAY_DEBOUNCE_MS);
 }
 
-/** 窗口到点：逐页整页重放，记下批次 op id 用于防循环 */
-function flushReplay() {
-  replayTimer = 0;
-  const pages = [...replayPages];
-  replayPages.clear();
-  if (pages.length === 0) return;
-  const document = useDocumentStore();
-  for (const pageId of pages) {
-    for (const opId of document.replayCollabPage(pageId)) {
-      replayOpIds.add(opId);
-    }
-  }
+/** 批次 id 名单是定长的：超了就丢最老的，只影响「防拉锯」的判定范围，不影响正确性 */
+function trimReplayIds() {
   while (replayOpIds.size > REPLAY_ID_LIMIT) {
     const oldest = replayOpIds.values().next().value;
     if (!oldest) break;
     replayOpIds.delete(oldest);
   }
+}
+
+/**
+ * 会话层注入的「本机内容比房间新」钩子。
+ *
+ * 20261029-chenweihua（用户报障：改动不报错也不提示，但刷新后就没了；点保存恒判失败）：
+ * 协作连接之前 / 断线期间的编辑进不了 op 通道（socket 未 OPEN 时 send() 直接丢帧），
+ * 只在内存里，会话层因此记了一条脏账。而服务端快照一到就无条件覆盖本机内容 ——
+ * 那次编辑被房间的旧内容抹掉，紧接着点保存，整页重放发上去的正是「已被抹掉的旧内容」，
+ * 服务端压实落的还是旧值：看起来保存成功了，实际改动静默丢失。
+ *
+ * 判据为什么不能只认 dirtyPageIds（实测取证，项目 2108179180050853889）：
+ *   +0ms 微移节点（dirty）→ +480ms 连接前的防抖把整页 PUT 落库（新值进 DB，dirty 当场销账）
+ *   → +2414ms 快照带着房间里的旧值覆盖内存 → 点保存 → flush 要求服务端压实房间内存
+ *   → DB 被旧值写回，新值彻底丢失。
+ * 也就是说「已落库」不等于「房间见过」：HTTP 整页 PUT 绕开房间，房间那份内容就此滞后于 DB。
+ * 所以这份判据覆盖的是「本机内容房间还没见过」，落库成功**不**销账，只有整页重放真正发出去才销。
+ */
+export interface LocalAheadHooks {
+  /** 该页的本机内容是否还没被房间见过：true 时快照以本机为准，不让房间旧内容覆盖 */
+  isAhead: (pageId: string) => boolean;
+  /** 该页的本机内容已整页重放进房间（房间已与本机对齐），会话层据此销账 */
+  onRoomSynced: (pageId: string) => void;
+}
+
+let localAhead: LocalAheadHooks | null = null;
+
+/** 绑定/解绑钩子。传 null 表示会话销毁，恢复「快照一律覆盖」的原行为。 */
+export function bindLocalAheadPages(hooks: LocalAheadHooks | null): void {
+  localAhead = hooks;
+}
+
+/**
+ * 从快照的 pages 里挑出「本机内容比房间新」的页 id（这些页快照落地时以本机为准，不被覆盖）。
+ * 会话层未绑定钩子（预览态 / 会话销毁）时返回空集，行为退回「快照一律覆盖」。
+ */
+function pickLocalAheadPages(pages: unknown[]): Set<string> {
+  const keep = new Set<string>();
+  const judge = localAhead;
+  if (!judge) return keep;
+  for (const item of pages as { id?: unknown }[]) {
+    if (typeof item?.id === 'string' && judge.isAhead(item.id)) keep.add(item.id);
+  }
+  return keep;
+}
+
+/** 整页重放一页并登记批次 op id（供 handleReject 的防拉锯判定），返回是否真的发出去了 */
+function replayOnePage(pageId: string): boolean {
+  const ids = useDocumentStore().replayCollabPage(pageId);
+  for (const opId of ids) replayOpIds.add(opId);
+  trimReplayIds();
+  // 发出去了才算交出去：房间内容已与本机对齐，通知会话层销掉「比房间新」的标记。
+  // 没发出去（页壳未水合 / 连接不可用）时标记必须留着，下一轮快照仍以本机为准。20261029-chenweihua
+  if (ids.length > 0) localAhead?.onRoomSynced(pageId);
+  return ids.length > 0;
+}
+
+/** 窗口到点：逐页整页重放，记下批次 op id 用于防循环 */
+function flushReplay() {
+  replayTimer = 0;
+  const pages = [...replayPages];
+  replayPages.clear();
+  for (const pageId of pages) replayOnePage(pageId);
+}
+
+/**
+ * 立刻（不等 120ms 去抖窗口）把某一页的本机内容整页重放进协作房间。
+ *
+ * 20261029-chenweihua：补的是「协作连接之前 / 断线期间的本机改动无人交账」这条空档。
+ * 那段窗口里 send() 直接丢帧（socket 未 OPEN），改动既没进房间、也没走整页 PUT，
+ * 只在会话层留下一条脏账；而协作态的 saveDirtyPages 早退不碰页内容 —— 这条账就永久悬空，
+ * 显式保存每次都判「当前页面未保存到服务器」，刷新也只是重演同一场竞态。
+ * 整页重放是协作态唯一的合法上行通道（房间内存是权威，没有 revision 那一层，不会撞 409）。
+ *
+ * 为什么必须同步发而不能借用 scheduleReplay：调用方紧接着就要发 flush 帧要求服务端压实，
+ * 重放排在 flush 之后的话，压实落库的是房间里的旧内容，这次保存等于白做。
+ *
+ * @returns 是否发出了重放 op。页壳未水合 / 页已不存在 / 连接不可用时为 false，
+ *          调用方据此保留脏账，绝不假装已交出去。
+ */
+export function replayPageNow(pageId: string): boolean {
+  if (!pageId || !sender || !collabConnected.value) return false;
+  // 排队中的同一页重放已被这次覆盖，留着只会再发一遍同样的整页
+  replayPages.delete(pageId);
+  return replayOnePage(pageId);
 }
 
 /**
@@ -430,7 +505,12 @@ export function useOnlineCollab(projectId: Ref<string>) {
       noteSeq(pid, seq, true);
       const pages = Array.isArray(message.pages) ? message.pages : [];
       if (pages.length > 0) {
-        document.applyCollabSnapshot(pages as never);
+        // 快照落地前先挑出「本机内容比房间新」的页：这些页以本机为准，不让房间旧内容覆盖，
+        // 并且立刻整页重放上行 —— 重放用的是 op 通道（房间内存权威、无 revision 乐观锁），
+        // 既补回了那次编辑，也让房间在下一次快照之前就和这里对齐。20261029-chenweihua
+        const keep = pickLocalAheadPages(pages);
+        document.applyCollabSnapshot(pages as never, keep.size > 0 ? keep : undefined);
+        for (const pageId of keep) scheduleReplay(pageId);
         return;
       }
       if (seq === 0 && document.doc && document.doc.pages.length > 0) {

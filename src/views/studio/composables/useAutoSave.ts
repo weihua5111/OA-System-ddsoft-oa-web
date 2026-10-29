@@ -32,8 +32,15 @@ export interface UseAutoSaveOptions {
 export interface UseAutoSaveReturn {
   /** 标记有改动，安排一次延迟保存（每次编辑都调用它即可） */
   schedule: () => void;
-  /** 立即保存并等待完成（Ctrl+S、路由离开、页面隐藏前调用） */
-  flush: () => Promise<void>;
+  /**
+   * 立即保存并等待完成（Ctrl+S、路由离开、页面隐藏前调用）
+   *
+   * force=true：即使本模块内部没有脏标记也强制跑一轮。
+   * 20261029：显式保存（Ctrl+S / 工具栏保存）必须传 true —— 会话层自己有一套 dirtyPageIds 脏账，
+   * 自动保存的防抖轮可能只消费掉本模块的 dirty 却没把会话层的账销掉，两套账背离时
+   * 无参 flush 会在 `if (!dirty) return` 处空转 resolve，用户按保存什么也没发生。
+   */
+  flush: (force?: boolean) => Promise<void>;
   /** 取消待执行的保存（组件卸载时自动调用） */
   cancel: () => void;
   /** 是否有保存在进行中，供状态栏显示「保存中」 */
@@ -154,8 +161,13 @@ export function useAutoSave(options: UseAutoSaveOptions): UseAutoSaveReturn {
     }
   }
 
-  async function flush(): Promise<void> {
+  async function flush(force = false): Promise<void> {
     cancelTimer();
+    // 强制轮：把脏标记立起来，让下面 startRun() 一定真的执行一次 save，
+    // 而不是在 `if (!dirty) return Promise.resolve()` 处空转。
+    // 只有显式保存会传 force；生命周期钩子（隐藏 / pagehide）沿用无参调用，
+    // 保持「没改动就不发请求」，避免每次切后台都多打一次写接口。
+    if (force) dirty = true;
     // run() 撞上 inFlight 会直接返回，所以这里必须走 startRun()：它把在飞那一轮的 Promise
     // 交出来，await 到的才是「真正落库完成」，而不是一个什么都没做的空轮。
     // 少这一步，flush 会在改动还在飞的时候就 resolve，点预览、刷新前落库都会拿着旧状态继续。

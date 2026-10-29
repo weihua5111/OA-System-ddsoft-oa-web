@@ -3395,9 +3395,16 @@ export const useDocumentStore = defineStore('studio-document', () => {
 
   /**
    * 加入房间时用服务器快照对齐。空快照不覆盖本地。
+   *
    * 20260920-chenweihua
+   * @param keepLocal 「本机还没交账给房间的页」名单：这些页**保留本机内容**，不被快照洗掉。
+   *   为什么需要它 —— 断线期间（socket 未 OPEN，op 帧直接丢弃）的编辑只活在内存里，
+   *   重连时服务端第一件事就是推一份快照下来。若无条件覆盖，那次编辑就被房间里的旧内容抹掉，
+   *   而会话层的脏账仍挂着：用户点保存 → 整页重放发上去的是「已被抹掉的旧内容」→
+   *   服务端内容原样不动、脏账却被销掉，症状是「不报错、不提示，但改动就是没落库」。
+   *   由调用方（useOnlineCollab 的 snapshot 分支）在保住本机内容后整页重放上行，一次收敛差异。
    */
-  function applyCollabSnapshot(pages: StudioPage[]): boolean {
+  function applyCollabSnapshot(pages: StudioPage[], keepLocal?: ReadonlySet<string>): boolean {
     return runCollabRemote(() => {
       const value = doc.value;
       if (!value || pages.length === 0) return false;
@@ -3408,6 +3415,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
       for (const page of [...value.pages]) {
         const next = incoming.get(page.id);
         if (!next) continue;
+        // 本机为准的页：只把这一条快照消费掉（不参与后面的「快照新页搬运/补挂」），内容一行不动
+        if (keepLocal?.has(page.id)) {
+          incoming.delete(page.id);
+          continue;
+        }
         page.components = cloneValue(next.components ?? []);
         normalizeRemoteTableCells(page.components);
         page.comments = cloneValue(next.comments ?? []);

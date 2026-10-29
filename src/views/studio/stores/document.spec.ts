@@ -13,6 +13,7 @@
 import { computed, isReactive } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { setSessionToken } from '@/utils/auth/tokenStore';
 import type { ComponentSchema, StudioDocument, StudioPage } from '../types';
 import { defaultAutoLayout } from '../types/layout';
 import { studioPreferenceHttp } from '../repository/remote/studioPreferenceHttp';
@@ -832,6 +833,30 @@ describe('stores/document', () => {
       expect(store.doc?.pages[1].components).toHaveLength(0);
       expect(history.undoCount).toBe(0);
     });
+
+    /**
+     * 20261029-chenweihua：断线期间的编辑只活在内存里，重连时服务端先推快照。
+     * keepLocal 命中的页必须以本机为准，否则那次编辑被房间旧内容抹掉，
+     * 用户点保存重放上去的是已被抹掉的旧内容 —— 不报错、不提示，改动却静默丢失。
+     */
+    it('applyCollabSnapshot 对 keepLocal 里的页保留本机内容，名单外的页照常对齐', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      const other = createPage('页面 2');
+      store.load({ document: makeDocument([page, other], page.id) });
+      store.addComponent(makeNode('local'));
+
+      const first = store.doc?.pages[0];
+      expect(first).toBeTruthy();
+      if (!first) return;
+      const ok = store.applyCollabSnapshot(
+        [{ ...first, name: '改名', components: [makeNode('remote')] }, other],
+        new Set([first.id])
+      );
+      expect(ok).toBe(true);
+      expect(store.doc?.pages[0].components.map(node => node.id)).toEqual(['local']);
+      expect(store.doc?.pages[1].components).toHaveLength(0);
+    });
   });
 
   describe('表格 setNodeCells / setNodeColWidths（文档 25）', () => {
@@ -1096,15 +1121,22 @@ describe('stores/document', () => {
       } as Record<string, unknown>);
       // 模拟旧版本遗留在本机的副本：它无权决定这次渲染成什么
       localStorage.setItem(lsKey, 'light');
+      // 20261029-chenweihua：本用例恒失败的真实原因是 setup 那道登录门槛 ——
+      // document.ts 只在 `getToken()` 有值时才 loadRemoteTokenMode()（20261013 为避开未登录 401 加的），
+      // 而单测里内存没有 access token，恢复逻辑压根没跑，值自然停在默认 'light'。
+      // 补一张内存令牌把「已登录」这一前提坐实，断言才测到它想测的东西。
+      setSessionToken('token-for-test');
 
       const store = useDocumentStore();
       store.load({ document: makeDocument([createPage('p1')], 'p1') });
-      // loadRemoteTokenMode 是 setup 异步，等微任务落定
-      await Promise.resolve();
-      await Promise.resolve();
+      // loadRemoteTokenMode 是 setup 里 fire-and-forget 的异步，等一个宏任务把微任务队列排空
+      // （await Promise.resolve() 次数依赖具体实现层数，不稳健）
+      await new Promise(resolve => setTimeout(resolve, 0));
 
       expect(store.tokenMode).toBe('dark');
       expect(studioPreferenceHttp.batchSaveUserPreferences).not.toHaveBeenCalled();
+      // 用完即清：别把「已登录」留给后面的用例（它们默认无令牌）
+      setSessionToken(null);
     });
   });
 });

@@ -80,6 +80,27 @@ describe('composables/useAutoSave', () => {
     expect(callsOf()).toBe(0);
   });
 
+  /**
+   * 20261029-chenweihua：force 的钉桩用例。
+   *
+   * 会话层自己维护一套 dirtyPageIds，与这里的 dirty 是两本账；自动保存的防抖轮在协作态
+   * 会被判定「本轮成功」而把 dirty 清掉，会话层那条账却没销。两套账背离时，无参 flush
+   * 直接空转 resolve（上一条用例钉的就是这个行为），用户点保存什么都没发生。
+   * force=true 必须真的跑一轮，并且跑完不留下新脏账（否则每次点保存都多发一次请求）。
+   */
+  it('force=true：无脏标记也发起一轮，且成功后不再追加', async () => {
+    const { autosave, callsOf, release } = createAutoSave(5000);
+    const pending = autosave.flush(true);
+    await new Promise(resolve => setTimeout(resolve, 10));
+    expect(callsOf()).toBe(1);
+
+    release();
+    await pending;
+    // 强制轮干净落库：脏标记应已消费完，后续普通 flush 不该再发
+    await autosave.flush();
+    expect(callsOf()).toBe(1);
+  });
+
   it('在飞期间产生的新改动，flush 会接着落库', async () => {
     // 防抖故意拉长：只有 flush 自己补的那一轮能立刻发出去，重排期那条路在测试窗口内不会到
     const { autosave, callsOf, release } = createAutoSave(5000);

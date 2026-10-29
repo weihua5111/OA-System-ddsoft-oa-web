@@ -26,7 +26,7 @@
  *   7. 20260924-chenweihua（D19.14）：打开只拉当前页详情，其余页壳懒水合；骨架屏替代纯文案。
  */
 
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import type { Ref } from 'vue';
 import { useAuthStore } from '@/store/modules/auth';
 import { isSessionCredentialInvalid } from '@/utils/auth/tokenStore';
@@ -54,7 +54,7 @@ import { createHealStats, serializePageAsync, toDocument } from './documentMappe
 import { useAutoSave } from './useAutoSave';
 import type { UseAutoSaveReturn } from './useAutoSave';
 import { setCollabSelfNameResolver, useCollabSync } from './useCollabSync';
-import { collabConnected, flushCollab, useOnlineCollab } from './useOnlineCollab';
+import { bindLocalAheadPages, collabConnected, flushCollab, replayPageNow, useOnlineCollab } from './useOnlineCollab';
 import { useTabSync } from './useTabSync';
 
 export interface UseDocumentSessionReturn {
@@ -214,6 +214,25 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
   /** 自上次成功保存后被改过的页 id。见文件头约束 1 */
   const dirtyPageIds = new Set<string>();
+  /**
+   * 「本机内容比协作房间新」的页 id —— 房间还没见过这一页的本机内容。
+   *
+   * 20261029-chenweihua（用户报障：改动不报错也不提示，刷新就没了）：
+   * 这条账不能并入 dirtyPageIds，因为**落库成功会销 dirty 账，而房间并不会因此知道**：
+   *   +0ms 协作还没 open（换票 + 握手比首屏水合慢），此时的编辑 → dirty；
+   *   +480ms 防抖在协作连接前走非协作整页 PUT → 新值进 DB、dirty 销账；
+   *   +2414ms 协作快照落地，带的是房间那份旧值（房间建好后不观测 HTTP PUT，已滞后于 DB）
+   *          → 无条件覆盖内存，新值在内存里也没了；
+   *   点保存 → 协作态只发 flush 要求服务端压实房间内存 → DB 被旧值写回，改动彻底丢失。
+   * 于是这份名单交给协作层当判据：快照命中就**保留本机内容**并立刻整页重放上行，把房间拉齐；
+   * 只有重放真正发出去（见 useOnlineCollab 的 replayOnePage）才在这里销账。
+   *
+   * 不变式：`dirtyPageIds ⊆ roomUnsyncedPageIds`（标脏处一并标记未同步；协作态的正常编辑
+   * 走 op 通道上行，房间当场见过，故不进这份名单）。
+   * 取舍：与「他人同时编辑」冲突时本机优先 —— 单机断线重连是本产品的常态，
+   * 静默丢自己的改动比让他人改动被覆盖更不可接受，且房间会立刻被本机整页重放拉齐。
+   */
+  const roomUnsyncedPageIds = new Set<string>();
   /**
    * 已成功落库的页 content 指纹（pageId → contentHash）。P2：内容无净变化就不发 PUT。
    * 只在真实落库成功后才写入 —— 拿未落库的内容短路会漏写。
@@ -422,6 +441,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     // 先清场再取数：加载失败时绝不能残留上一份文档的数据
     documentStore.reset();
     dirtyPageIds.clear();
+    // 换文档：房间那份是随新文档重建的，旧文档的「比房间新」标记一律作废。20261029-chenweihua
+    roomUnsyncedPageIds.clear();
     // 换了文档：旧文档的指纹/差分基线对新文档的页 id 毫无意义。20260929-chenweihua
     savedContentHash.clear();
     // 差分基线随指纹同清：换文档后必须整页 PUT 起手，不能拿旧基线差分。20261006-chenweihua
@@ -659,6 +680,50 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   }
 
   /**
+   * 把「只活在本机内存里」的当前页交给协作房间，并销掉这条本地脏账。
+   *
+   * 20261029-chenweihua（用户报障：点保存恒提示「当前页面未保存到服务器，请重试」，刷新也无效）：
+   * 这条脏账的产生窗口 ——
+   *   ① 文档已加载、可编辑，但协作 WS 尚未 open（换票是一次 HTTP 往返 + 一次 TCP 握手，
+   *      比首屏水合慢）。此时 watch(version) 走的是非协作分支 → dirtyPageIds.add(当前页)；
+   *   ② 断线期间的编辑同理（send() 在 socket 未 OPEN 时直接丢帧，改动进不了房间）。
+   * 而 open 之后一切都变了：saveDirtyPages 协作早退不碰页内容、watch(version) 协作分支只记
+   * pendingSideFlush 不再记 dirtyPageIds、handlePageLeft 协作态直接 return。
+   * 于是这条账**再没有任何路径能销**：hasBlockingLocalDirty() 恒为真 → 显式保存恒判失败 →
+   * 文案落到兜底句「当前页面未保存到服务器」；刷新只是把同一场竞态重演一遍。
+   *
+   * 处置方式是「交账给房间」而不是「补一次整页 PUT」：协作期间房间内存是权威，
+   * PUT 带 revision 乐观锁、房间改动又不回写本机 revision，会把保存变成反复 409
+   * （20261001 就是因此删掉了那条回退路）。整页重放 page.patch 没有版本号那一层，
+   * 与断线前每一次正常编辑的上行形态完全一致 —— 交完账，这页就和普通协作编辑同权，
+   * 落库由服务端压实负责（显式保存会紧跟着要求压实一次）。
+   */
+  function handoffLocalDirtyToRoom(): void {
+    const doc = documentStore.doc;
+    if (!doc) return;
+    const currentId = doc.currentPageId;
+    // 保存只落当前页（用户口径），非当前遗留脏账仍由切页提示承接，这里不越权处理。
+    // 判据取两本账的并集：dirty 是「还没落库」，roomUnsynced 是「房间还没见过」。
+    // 后者即使已被连接前那次整页 PUT 落库、dirty 账销掉，也必须在这里交出去 ——
+    // 不交就轮到紧随其后的 flush 把房间那份旧内容压实进 DB，把刚保存的新值覆盖掉。20261029-chenweihua
+    if (!currentId || (!dirtyPageIds.has(currentId) && !roomUnsyncedPageIds.has(currentId))) return;
+    const page = doc.pages.find(item => item.id === currentId);
+    // 页已删除 / 仍是未水合页壳：无内容可交（整页重放等于用空页覆盖房间）。
+    // 与整页 PUT 路径同一口径直接出队，否则这条死账会永久卡住保存判定。
+    if (!page || page.contentReady === false || (page.deletedAt ?? null) !== null) {
+      dirtyPageIds.delete(currentId);
+      roomUnsyncedPageIds.delete(currentId);
+      return;
+    }
+    // 没发出去就是没交出去：两本账都保留，下一轮（或切回非协作态时走整页 PUT）再试。
+    // 发出去了则 roomUnsynced 由协作层的 onRoomSynced 回调销（replayOnePage 内部），这里不重复记账。
+    if (!replayPageNow(currentId)) return;
+    dirtyPageIds.delete(currentId);
+    // 页级事件/变量独立表不在 op 通道的职责内，补进待刷名单，由 flushSideStoresWhileCollab 落表
+    pendingSideFlush.add(currentId);
+  }
+
+  /**
    * 20261013-chenweihua：persistLibrary 的隔离包装。
    *
    * persistLibrary 在失败时 markLibraryDirty() 后重新抛出，供「本轮就是库要落库」的
@@ -685,7 +750,11 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     // 那条路本身就会和别的会话打架 —— 整页 PUT 带 revision 乐观锁，房间里的改动
     // 又不会同步回本机的 revision，于是 PUT 反复撞 409「该页面已被其他会话修改」，
     // 用户只能靠刷新页面才恢复。现在拒收回退统一走 op 通道整页重放（见 useOnlineCollab）。
+    //
+    // 20261029-chenweihua：早退前必须先把「连接前 / 断线期间记下的本地脏账」交给房间，
+    // 否则这条账在本函数以下的所有分支里都没人认领，显式保存会永久判为失败。
     if (collabConnected.value) {
+      handoffLocalDirtyToRoom();
       await flushSideStoresWhileCollab();
       return undefined;
     }
@@ -715,6 +784,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       // 未水合页壳不可落库（会写成空 content）。20260924-chenweihua
       if (!page || revisions[pageId] === undefined || page.contentReady === false) {
         dirtyPageIds.delete(pageId);
+        // 无内容可交也没法交：这条「比房间新」的账同样出队，否则快照会永久偏向一份不存在的本机内容
+        roomUnsyncedPageIds.delete(pageId);
         return;
       }
       pending.push(page);
@@ -926,6 +997,19 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   // 同机感知；内容不经 BroadcastChannel。20260920-chenweihua
   useCollabSync(projectId);
   useOnlineCollab(projectId);
+  /**
+   * 把「比房间新」的账本交给协作层（判据是谓词，不是 Set 引用）。
+   * 协作层靠它在快照落地时认出「本机内容还没被房间见过的页」，以本机为准不被房间旧内容覆盖，
+   * 并立刻整页重放上行；重放真正发出去后经 `onRoomSynced` 回来销账。
+   * 判据不能直接用 dirtyPageIds：连接前的防抖会走整页 PUT 抢先落库并销掉脏账，
+   * 而 HTTP 通道绕开协作房间，房间内容仍滞后于 DB —— 紧随其后的快照就会把旧内容盖回内存，
+   * 点保存时 flush 压实的是那份旧内容，改动彻底丢失。20261029-chenweihua
+   */
+  bindLocalAheadPages({
+    isAhead: pageId => roomUnsyncedPageIds.has(pageId),
+    onRoomSynced: pageId => roomUnsyncedPageIds.delete(pageId)
+  });
+  onScopeDispose(() => bindLocalAheadPages(null));
 
   /** 本机脏时暂存对端较新消息，落库后再提示。20260923-chenweihua（审计 P1） */
 
@@ -1236,9 +1320,18 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   async function saveOnce(attempt: number): Promise<SaveAttemptOutcome> {
     if (collabConnected.value) {
       try {
+        // 20261029-chenweihua：顺序改成「先本机交账，再要求服务端压实」。
+        // 原顺序是先 flushCollab 后 flush：压实的是房间此刻的内容，而本机在连接建立之前
+        // 攒下的改动根本没上行（那时 op 帧全被丢掉），于是这次压实存的仍是旧内容，
+        // 紧接着的 hasBlockingLocalDirty() 又把这次保存判成失败 —— 用户反复点保存也存不进去。
+        //
+        // force=true 的原因：useAutoSave 内部的 dirty 与会话层的 dirtyPageIds 是两套语义。
+        // 上一轮防抖保存撞上协作早退时，autosave 认为「这轮成功了」把 dirty 置回 false，
+        // 而会话层那条脏账并没销掉。两套账背离后，无参 flush 走到 startRun 就空转返回，
+        // saveDirtyPages 压根不会被调用（L1088 那句「普通 flush 在协作态是空操作」讲的就是它）。
+        // 独立表与项目库、以及底栏「保存中…／已保存」的状态更新也都靠这一轮 autosave。
+        await autosave.flush(true);
         await flushCollab();
-        // 独立表与项目库、以及底栏「保存中…／已保存」的状态更新都靠这一轮 autosave
-        await autosave.flush();
         // 20261013-chenweihua：判定只看「服务端压实有没有真的落库」（即当前页脏标记），
         // 不再用 hasLocalDirty() 把库/背景/遗留非当前脏页一并算作失败。
         if (hasBlockingLocalDirty()) {
@@ -1271,8 +1364,12 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     // 强制真保存：清掉内容指纹短路缓存，保证这次一定把改动推到服务器，
     // 而不是因为「序列化后与上次一致」被静默跳过 —— 那会出现「点了保存什么都没发却提示成功」。
     // 20261006-chenweihua
+    // force=true 同理：显式保存必须真的跑一轮 save。autosave 内部的 dirty 与本会话的
+    // dirtyPageIds 是两套账（例如「放弃修改」回读失败把脏账放回时并不会 schedule 一轮），
+    // 两套账背离时无参 flush 会空转返回，接着就被 hasBlockingLocalDirty() 判成保存失败。
+    // 20261029-chenweihua
     savedContentHash.clear();
-    await autosave.flush();
+    await autosave.flush(true);
     // flush 本身不抛错（定时器调用点要求「发起即忘」），失败信息落在脏标记与 saveErrorText 上
     // 20261009-chenweihua：判定口径改为 hasBlockingLocalDirty（只看当前页 + 库/背景），
     // 不被更早遗留的非当前脏页拖成失败。
@@ -1421,6 +1518,10 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       // 未水合页壳不应进脏队列。20260924-chenweihua
       if (page.contentReady === false) return;
       dirtyPageIds.add(page.id);
+      // 非协作态的改动进不了 op 通道（socket 未 OPEN 时 send() 直接丢帧），房间必然还没见过，
+      // 与脏账同时登记：即便随后被整页 PUT 落库销了脏账，这条「比房间新」的账仍要留着，
+      // 由快照命中时保留本机内容并整页重放来交。20261029-chenweihua
+      roomUnsyncedPageIds.add(page.id);
       autosave.schedule();
     }
   );
@@ -1462,6 +1563,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     // 文档已重载 / 页已被删：脏账随文档作废，直接销掉
     if (!doc || !page || (page.deletedAt ?? null) !== null) {
       dirtyPageIds.delete(pageId);
+      roomUnsyncedPageIds.delete(pageId);
       return;
     }
     const choice = await confirmStudioUnsavedPage({
@@ -1488,6 +1590,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     if (!doc || !page || revision === undefined || page.contentReady === false) {
       // 页没了 / 版本号没了 / 还是页壳：无账可落
       dirtyPageIds.delete(pageId);
+      roomUnsyncedPageIds.delete(pageId);
       return true;
     }
     try {
@@ -1514,6 +1617,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    */
   async function discardPageChanges(pageId: string): Promise<void> {
     dirtyPageIds.delete(pageId);
+    // 用户主动放弃后本机内容就回到服务端基线，不再有「比房间新」的账要护着。20261029-chenweihua
+    roomUnsyncedPageIds.delete(pageId);
     const doc = documentStore.doc;
     if (!doc) return;
     // 排队期间用户可能已切回该页继续编辑：这时不能当着用户的面清他的画布
@@ -1538,6 +1643,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       }
     } catch (error) {
       dirtyPageIds.add(pageId);
+      // 与上面「失败保留脏账」同步维持不变式 dirty ⊆ roomUnsynced。20261029-chenweihua
+      roomUnsyncedPageIds.add(pageId);
       // eslint-disable-next-line no-console
       console.warn('[studio] 放弃未保存修改失败（已保留脏标记，切回该页会再次提示）', pageId, error);
     }
