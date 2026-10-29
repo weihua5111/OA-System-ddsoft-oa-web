@@ -15,7 +15,7 @@ import { createDynamicRoutes, createStaticRoutes } from '@/router/routes';
 import { views as elegantViews, layouts } from '@/router/elegant/imports';
 import { ROOT_ROUTE, createRootRedirect } from '@/router/routes/builtin';
 import { getRouteName, getRoutePath } from '@/router/elegant/transform';
-import { useAuthStore } from '../auth';
+import { isAuthFailure, useAuthStore } from '../auth';
 import { useTabStore } from '../tab';
 import { extendedViews } from './extended-views';
 import {
@@ -684,9 +684,24 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
       // 仅当 findFirstLeafMenu 返回空时（菜单为空），才 fallback 到 routeHome。
 
       setIsInitAuthRoute(true);
-    } else {
-      // if fetch user routes failed, reset store
+    } else if (isAuthFailure(error)) {
+      // 20261029-chenweihua：与 initUserInfo / 请求层同口径 —— 只有服务端明确回了
+      // 401/403（或响应体业务码 401/403）才认定「凭据确实失效」，才清会话。
+      // 这里保留 resetStore 与请求层 handleUnauthorized 的收尾重复一次，属既有行为，
+      // 不改动以免牵动会话清理时序。
       authStore.resetStore();
+    } else {
+      // 20261029-chenweihua-「问不到 ≠ 没登录」：其余失败（后端重启 / 网关 502 /
+      // 网络超时 / DNS 不通）都是「暂时拿不到」，绝不能等同于「登录过期」。
+      //
+      // 原实现是「菜单接口一旦失败就 resetStore」，后果：
+      // 1) 已登录用户被整站踢下线，还得重新输一次密码；
+      // 2) 与请求层刚弹出来的「连不上后台服务」提示互相矛盾（一边说网络不通，一边把人登出）；
+      // 3) 后端重启那几秒恰好打开页面的人被集体登出，而刷新后又自动登录回去。
+      //
+      // 保留登录态时刻意不置 isInitAuthRoute：ensureAuthRouteInit 的 promise 在 finally
+      // 里被清空，下一次导航会自然重试拉菜单，后端一恢复就自愈，无需额外定时器。
+      console.error('[route] 菜单接口暂不可用，保留登录态并在下次导航重试:', error);
     }
   }
 

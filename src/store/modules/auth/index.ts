@@ -93,8 +93,12 @@ function sendUserSettingsOnUnload(payload: { locale: string; themeSettings: stri
  * 刷新一下又自己弹回主页面，用户完全看不懂发生了什么。
  *
  * 判据按可靠性排序：HTTP 状态码（axios 唯一可靠信号）→ 响应体里的业务码。
+ *
+ * 20261029-chenweihua：改为具名导出，供 route store 的 initDynamicAuthRoute 复用同一口径
+ * （菜单接口失败原先无条件 resetStore，后端一抖就全员掉线）。判据必须只有一份，
+ * 否则两处各写各的，迟早又漂移成「问不到 = 没登录」。
  */
-function isAuthFailure(error: unknown): boolean {
+export function isAuthFailure(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
   const err = error as {
     response?: { status?: unknown; data?: { code?: unknown } };
