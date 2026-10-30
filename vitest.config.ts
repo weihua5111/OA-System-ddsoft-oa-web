@@ -3,7 +3,23 @@ import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [
+    vue(),
+    // 20261030-chenweihua：custom-svg-icon 靠构建期虚拟模块 virtual:svg-icons-names 判断「裸名有没有
+    // 对应本地雪碧图」。该模块由 vite-plugin-svg-icons 生成，而单测只挂了 @vitejs/plugin-vue，
+    // 不兜住的话 import 直接解析失败（Failed to resolve import）。这里补一个空实现：
+    // 单测关心的是渲染分支，雪碧图本体由 jsdom 之外的 body 注入，不参与断言。
+    {
+      name: 'stub-svg-icons-names',
+      enforce: 'pre' as const,
+      resolveId(id: string) {
+        return id === 'virtual:svg-icons-names' ? '\0virtual:svg-icons-names' : null;
+      },
+      load(id: string) {
+        return id === '\0virtual:svg-icons-names' ? 'export default []' : null;
+      }
+    }
+  ],
   test: {
     globals: true,
     environment: 'jsdom',

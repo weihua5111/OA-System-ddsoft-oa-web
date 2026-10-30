@@ -345,7 +345,7 @@ onMounted(() => {
     <!-- 页面标题 -->
     <div class="page-header">
       <h1 class="page-title">
-        <NIcon size="24" color="#667eea" aria-hidden="true"><i class="i-ant-design-deploymentunit-outlined" /></NIcon>
+        <NIcon size="24" color="#667eea" aria-hidden="true"><i class="i-ant-design-deployment-unit-outlined" /></NIcon>
         业务配置管理
       </h1>
       <NButton type="primary" @click="handleEdit()">

@@ -186,7 +186,7 @@ onMounted(() => {
 
 <template>
   <div class="gantt-view">
-    <PanelContainer title="甘特图" icon="i-carbon:chart-gantt" @refresh="handleRefresh">
+    <PanelContainer title="甘特图" icon="i-carbon:time-plot" @refresh="handleRefresh">
       <div class="gantt-container">
         <!-- 工具栏 -->
         <div class="gantt-toolbar">

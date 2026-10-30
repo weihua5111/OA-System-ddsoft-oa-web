@@ -127,6 +127,11 @@ declare namespace Env {
     readonly VITE_REMEMBER_ME_AES_KEY?: string;
     /** 是否开启接口加解密（生产开启前必须先完成密钥轮换，详见部署指南第 2 节） */
     readonly VITE_APP_ENCRYPT?: CommonType.YesOrNo;
+    /**
+     * CSP connect-src 第三方 https 域名白名单（空格分隔，构建期消费、不内联进产物）。
+     * 未配置 = 维持 https://* 通配；详见 index.html CSP 注释与 build/plugins/html.ts。
+     */
+    readonly VITE_CSP_CONNECT_EXTRA?: string;
     readonly VITE_HEADER_FLAG?: string;
     /**
      * RSA 公钥：VITE_ 变量会被内联进产物，公钥本身可公开，无需保密
@@ -246,4 +251,19 @@ declare namespace Env {
 
 interface ImportMeta {
   readonly env: Env.ImportMeta;
+}
+
+/**
+ * vite-plugin-svg-icons 的客户端虚拟模块：默认导出全部雪碧图 symbol id。
+ *
+ * id 由 build/plugins/unplugin.ts 的 `symbolId: '${VITE_ICON_LOCAL_PREFIX}-[dir]-[name]'` 生成，
+ * 例如 src/assets/svg-icon/menu/chart.svg → `icon-local-menu-chart`、根目录 no-icon.svg → `icon-local-no-icon`。
+ * dev 与 build 都可用（构建期扫描目录生成，不产生网络请求），custom-svg-icon 组件据此判断「裸名有没有本地 SVG」。
+ *
+ * 这里就地声明而不是 `/// <reference types="vite-plugin-svg-icons/client" />`：该包 2.0.1 的 exports
+ * 只暴露了 `.`，没有 `./client` 子路径，在 moduleResolution 下引用不到 client.d.ts。
+ */
+declare module 'virtual:svg-icons-names' {
+  const iconsNames: string[];
+  export default iconsNames;
 }

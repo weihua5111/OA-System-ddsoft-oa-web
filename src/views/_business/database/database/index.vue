@@ -101,11 +101,14 @@ const typeOptions = Object.entries(DATABASE_TYPE_LABELS).map(([value, label]) =>
 function getTypeIcon(type: DatabaseType | undefined): string {
   const icons: Record<string, string> = {
     mysql: 'i-tabler-brand-mysql',
-    postgresql: 'i-tabler-brand-postgresql',
-    oracle: 'i-tabler-brand-oracle',
-    sqlserver: 'i-tabler-brand-microsoft',
+    // 20261030-chenweihua：tabler 集合里并没有 postgresql/oracle/microsoft 这些品牌图标
+    // （tabler 只保留了 brand-mysql 等极少数），file-type-sqlite 也不存在，
+    // 构建时逐条报 failed to load icon、页面上只剩空白。品牌图标统一改用 simple-icons 集合。
+    postgresql: 'i-simple-icons-postgresql',
+    oracle: 'i-simple-icons-oracle',
+    sqlserver: 'i-simple-icons-microsoft',
     mariadb: 'i-tabler-database',
-    sqlite: 'i-tabler-file-type-sqlite'
+    sqlite: 'i-simple-icons-sqlite'
   };
   return icons[type || ''] || 'i-tabler-database';
 }

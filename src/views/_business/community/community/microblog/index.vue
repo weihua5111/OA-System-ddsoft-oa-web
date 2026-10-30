@@ -8,11 +8,11 @@ import { useRouter } from 'vue-router';
 import { NIcon } from 'naive-ui';
 import type { CommunityWeibo, CommunityWeiboComment } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import PullRefresh from '@/components/common/PullRefresh.vue';
 import CommentList from './components/CommentList.vue';
 import CommentInput from './components/CommentInput.vue';
 
-import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'CommunityMicroblogIndex' });
 
 const router = useRouter();
@@ -453,7 +453,7 @@ onMounted(() => {
               <div class="weibo-footer">
                 <div class="footer-left">
                   <span class="stat-item">
-                    <NIcon aria-hidden="true"><i class="i-icon-park-outline-eye" /></NIcon>
+                    <NIcon aria-hidden="true"><i class="i-icon-park-outline-eyes" /></NIcon>
                     {{ weibo.readCount || 0 }}
                   </span>
                 </div>

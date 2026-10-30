@@ -2521,7 +2521,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     component: 'view.business_business_portfolio',
     meta: {
       title: '业务配置',
-      icon: 'i-ant-design-deploymentunit-outlined',
+      icon: 'i-ant-design-deployment-unit-outlined',
       order: 6,
       keepAlive: true
     }

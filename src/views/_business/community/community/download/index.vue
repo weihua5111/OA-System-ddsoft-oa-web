@@ -198,7 +198,7 @@ const systemRequirements = {
             </h3>
             <ul class="feature-list">
               <li v-for="f in currentPlatform.features" :key="f">
-                <NIcon class="feature-icon" aria-hidden="true"><i class="i-icon-park-outline-check-circle" /></NIcon>
+                <NIcon class="feature-icon" aria-hidden="true"><i class="i-icon-park-outline-check-one" /></NIcon>
                 {{ f }}
               </li>
             </ul>
@@ -212,7 +212,7 @@ const systemRequirements = {
             </h3>
             <ul class="whats-new-list">
               <li v-for="item in currentPlatform.whatsNew" :key="item">
-                <NIcon class="whats-new-icon" aria-hidden="true"><i class="i-icon-park-outline-sparkle" /></NIcon>
+                <NIcon class="whats-new-icon" aria-hidden="true"><i class="i-icon-park-outline-star-one" /></NIcon>
                 {{ item }}
               </li>
             </ul>
@@ -246,7 +246,7 @@ const systemRequirements = {
           <div class="qr-list">
             <div v-for="qr in qrCodeData" :key="qr.label" class="qr-item">
               <div class="qr-placeholder">
-                <NIcon class="qr-icon" aria-hidden="true"><i class="i-icon-park-outline-qr-code" /></NIcon>
+                <NIcon class="qr-icon" aria-hidden="true"><i class="i-mdi-qrcode" /></NIcon>
                 <p>{{ qr.label }}</p>
               </div>
               <p class="qr-label">{{ qr.label }} 扫码下载</p>
@@ -266,7 +266,7 @@ const systemRequirements = {
           <NSpace vertical>
             <NButton block @click="openDownload('#')">
               <template #icon>
-                <NIcon aria-hidden="true"><i class="i-icon-park-outline-cloud-download" /></NIcon>
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-download-one" /></NIcon>
               </template>
               官网下载页
             </NButton>
@@ -278,7 +278,7 @@ const systemRequirements = {
             </NButton>
             <NButton block @click="openDownload('#')">
               <template #icon>
-                <NIcon aria-hidden="true"><i class="i-icon-park-outline-link-circle" /></NIcon>
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-link-one" /></NIcon>
               </template>
               镜像站下载（海外用户）
             </NButton>

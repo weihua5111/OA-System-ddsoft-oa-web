@@ -15,6 +15,10 @@ vi.mock('@iconify/vue', () => ({
   }
 }));
 
+// 裸名 → 本地雪碧图的判定依赖构建期虚拟模块（vitest.config.ts 里有 stub 兜住解析）。
+// 这里给一张可控小表，覆盖「menu 子目录命中」「查不到走占位图」「配了 Iconify 兜底」三个分支。
+vi.mock('virtual:svg-icons-names', () => ({ default: ['icon-local-menu-chart', 'icon-local-no-icon'] }));
+
 describe('SvgIcon', () => {
   let wrapper: VueWrapper<any>;
 
@@ -103,6 +107,34 @@ describe('SvgIcon', () => {
       const renderLocalIcon = vm.renderLocalIcon;
       expect(renderLocalIcon).toBeTruthy();
       expect(wrapper.find('svg').exists()).toBe(true);
+    });
+  });
+
+  describe('后端裸图标名（RuoYi 风格）映射本地雪碧图', () => {
+    it('menu 子目录有同名 SVG 时渲染本地雪碧图', () => {
+      wrapper = createWrapper({ icon: 'chart' });
+      const vm = wrapper.vm as any;
+      expect(vm.renderLocalIcon).toBeTruthy();
+      expect(vm.symbolId).toMatch(/^#.*-menu-chart$/);
+    });
+
+    it('查不到同名 SVG 时落到本地占位图，不给 Iconify 发无效请求', () => {
+      wrapper = createWrapper({ icon: 'tree-table' });
+      const vm = wrapper.vm as any;
+      expect(vm.symbolId).toMatch(/no-icon$/);
+      expect(wrapper.find('.iconify-mock').exists()).toBe(false);
+    });
+
+    it('RuoYi 表示「不配图标」的 # 渲染本地占位图', () => {
+      wrapper = createWrapper({ icon: '#' });
+      expect((wrapper.vm as any).symbolId).toMatch(/no-icon$/);
+    });
+
+    it('配了 Iconify 兜底的裸名转成标准名后交给 Iconify', () => {
+      wrapper = createWrapper({ icon: 'folder' });
+      const vm = wrapper.vm as any;
+      expect(vm.renderLocalIcon).toBeFalsy();
+      expect(wrapper.find('.iconify-mock').text()).toContain('mdi:folder-outline');
     });
   });
 

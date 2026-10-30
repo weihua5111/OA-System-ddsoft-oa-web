@@ -699,7 +699,7 @@ onMounted(() => {
           </NButton>
           <NButton size="small" :disabled="!selectedConnectionId" @click="openImportExport">
             <template #icon>
-              <NIcon aria-hidden="true"><i class="i-material-symbols-import-export" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-swap-vert" /></NIcon>
             </template>
             导入/导出
           </NButton>

@@ -141,7 +141,7 @@ defineExpose({ loadComments });
               @keydown.enter.prevent="$event.currentTarget?.click()"
               @keydown.space.prevent="$event.currentTarget?.click()"
             >
-              <NIcon aria-hidden="true"><i class="i-icon-park-outline-replay-one" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-icon-park-outline-comment-one" /></NIcon>
               回复
             </span>
           </div>

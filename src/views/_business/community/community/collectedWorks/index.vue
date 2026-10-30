@@ -308,7 +308,7 @@ onMounted(() => {
               <!-- 统计 -->
               <div class="work-stats">
                 <span class="stat">
-                  <NIcon aria-hidden="true"><i class="i-icon-park-outline-eye" /></NIcon>
+                  <NIcon aria-hidden="true"><i class="i-icon-park-outline-eyes" /></NIcon>
                   {{ work.viewCount || 0 }}
                 </span>
                 <span class="stat">
@@ -343,7 +343,8 @@ onMounted(() => {
                 @click="handleFavorite(work, $event)"
               >
                 <NIcon aria-hidden="true">
-                  <i :class="work.favorited ? 'i-icon-park-outline-like-fill' : 'i-icon-park-outline-like'" />
+                  <!-- icon-park-outline 集合没有实心收藏图标，改用 mdi 的心形实心/线稿两态表达收藏状态 -->
+                  <i :class="work.favorited ? 'i-mdi-heart' : 'i-mdi-heart-outline'" />
                 </NIcon>
                 {{ work.collectCount || 0 }}
               </NButton>

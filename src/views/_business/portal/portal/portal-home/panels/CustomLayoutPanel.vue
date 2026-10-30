@@ -61,7 +61,7 @@ const componentTypes = [
   { label: '富文本', value: 'richtext', icon: 'i-carbon:text-font' },
   { label: '统计数字', value: 'statistic', icon: 'i-carbon:data-structured' },
   { label: '时钟', value: 'clock', icon: 'i-carbon:time' },
-  { label: '天气', value: 'weather', icon: 'i-carbon:weather' },
+  { label: '天气', value: 'weather', icon: 'i-mdi-weather-partly-cloudy' },
   { label: '日历', value: 'calendar', icon: 'i-carbon:calendar' }
 ];
 

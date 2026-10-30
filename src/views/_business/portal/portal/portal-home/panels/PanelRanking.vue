@@ -195,7 +195,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <PanelContainer title="排行榜" icon="i-carbon-charts" :loading="loading" @refresh="handleRefresh">
+  <PanelContainer title="排行榜" icon="i-carbon-chart-line" :loading="loading" @refresh="handleRefresh">
     <div class="ranking-panel">
       <!-- 切换标签 -->
       <div class="ranking-tabs">

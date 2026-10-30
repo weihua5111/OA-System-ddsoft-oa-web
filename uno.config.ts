@@ -759,6 +759,11 @@ export default defineConfig<Theme>({
         lucide: () => import('@iconify-json/lucide/icons.json').then(m => m.default),
         fluent: () => import('@iconify-json/fluent/icons.json').then(m => m.default),
         tabler: () => import('@iconify-json/tabler/icons.json').then(m => m.default),
+        // 20261030-chenweihua：社区（投票/微博/问答/采集）页面用 i-icon-park-outline-* 类名图标，
+        // 而该集合既没装 @iconify-json 包、也没在这里登记，presetIcons 的 collections 是显式白名单，
+        // 于是整集匹配不到 → 构建时刷出几十条 failed to load icon 告警、图标也不显示。
+        // 注意：注释里不要出现完整的「i-集合-图标」整词，UnoCSS 会把注释当源码扫描并当成类名。
+        'icon-park-outline': () => import('@iconify-json/icon-park-outline/icons.json').then(m => m.default),
         // 本地 SVG 图标集合（从 src/assets/svg-icon 目录加载）
         local: FileSystemIconLoader(path.resolve(process.cwd(), 'src/assets/svg-icon'), svg =>
           svg.replace(/^<svg\s/, '<svg width="1em" height="1em" ')

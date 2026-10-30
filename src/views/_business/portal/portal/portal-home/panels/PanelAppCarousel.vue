@@ -34,7 +34,7 @@ const apps = ref([
   { id: 5, name: '文件管理', icon: 'i-carbon-folder', url: '/filemanager', badge: 2 },
   { id: 6, name: '通知公告', icon: 'i-carbon-notification', url: '/notice', badge: 8 },
   { id: 7, name: '日程安排', icon: 'i-carbon-calendar', url: '/schedule', badge: 0 },
-  { id: 8, name: '通讯录', icon: 'i-carbon-contact', url: '/contacts', badge: 0 }
+  { id: 8, name: '通讯录', icon: 'i-carbon-user-multiple', url: '/contacts', badge: 0 }
 ]);
 
 // 计算列数

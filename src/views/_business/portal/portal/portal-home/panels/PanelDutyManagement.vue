@@ -246,7 +246,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <PanelContainer title="值班管理" icon="i-carbon-schedule" :loading="loading" @refresh="handleRefresh">
+  <PanelContainer title="值班管理" icon="i-carbon-event-schedule" :loading="loading" @refresh="handleRefresh">
     <div class="duty-panel">
       <!-- 筛选和操作栏 -->
       <div class="duty-toolbar">

@@ -150,7 +150,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <PanelContainer title="热点新闻" icon="i-carbon-news" :loading="loading" @refresh="handleRefresh">
+  <PanelContainer title="热点新闻" icon="i-mdi-newspaper" :loading="loading" @refresh="handleRefresh">
     <template #header-actions>
       <NButton quaternary circle size="tiny" @click="goToNews">
         <template #icon>

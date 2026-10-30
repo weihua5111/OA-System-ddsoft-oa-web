@@ -173,7 +173,7 @@ loadData();
       <PullRefresh v-model:refreshing="refreshing" @refresh="handleRefresh">
         <NSpin :show="loading && questionList.length === 0">
           <div v-if="questionList.length === 0 && !loading" class="empty">
-            <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-comment-search" /></NIcon>
+            <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-file-search" /></NIcon>
             <p>暂无问题，试试发起提问吧</p>
             <NButton type="primary" @click="goToAsk">立即提问</NButton>
           </div>
@@ -213,7 +213,7 @@ loadData();
                       {{ item.answerCount || 0 }} 回答
                     </span>
                     <span class="stat">
-                      <NIcon aria-hidden="true"><i class="i-icon-park-outline-eye" /></NIcon>
+                      <NIcon aria-hidden="true"><i class="i-icon-park-outline-eyes" /></NIcon>
                       {{ item.readCount || 0 }} 浏览
                     </span>
                     <span class="stat">

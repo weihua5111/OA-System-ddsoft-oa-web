@@ -135,7 +135,7 @@ function addLog(type: 'info' | 'error' | 'success', content: string) {
           强制重连
         </NButton>
         <NButton size="small" @click="clearQueue">
-          <i class="i-carbon-cleaning mr-1" />
+          <i class="i-carbon-clean mr-1" />
           清空队列
         </NButton>
       </div>

@@ -257,7 +257,7 @@ loadData();
       </div>
       <NButton type="primary" @click="goToCreate">
         <template #icon>
-          <NIcon aria-hidden="true"><i class="i-icon-park-outline-ballot" /></NIcon>
+          <NIcon aria-hidden="true"><i class="i-icon-park-outline-checklist" /></NIcon>
         </template>
         创建投票
       </NButton>
@@ -305,7 +305,7 @@ loadData();
       <PullRefresh v-model:refreshing="refreshing" @refresh="handleRefresh">
         <NSpin :show="loading && voteList.length === 0">
           <div v-if="voteList.length === 0 && !loading" class="empty">
-            <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-ballot" /></NIcon>
+            <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-checklist" /></NIcon>
             <p>暂无投票，试试发起投票吧</p>
             <NButton type="primary" @click="goToCreate">创建投票</NButton>
           </div>

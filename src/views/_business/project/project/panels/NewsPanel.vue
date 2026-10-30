@@ -121,7 +121,7 @@ onMounted(() => {
 <template>
   <PanelContainer
     :title="config.columnTitle || '社区新闻'"
-    icon="i-carbon-news"
+    icon="i-mdi-newspaper"
     :loading="loading"
     @refresh="handleRefresh"
   >

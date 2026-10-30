@@ -104,7 +104,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <PanelContainer title="工作小组" icon="i-carbon-slideshow" :loading="loading" @refresh="handleRefresh">
+  <PanelContainer title="工作小组" icon="i-carbon-group-presentation" :loading="loading" @refresh="handleRefresh">
     <div class="slideshow-panel">
       <NCarousel
         ref="carouselRef"

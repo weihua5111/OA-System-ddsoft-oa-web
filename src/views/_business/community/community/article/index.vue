@@ -194,7 +194,7 @@ loadData();
                   </div>
                   <div class="meta-right">
                     <span class="stat">
-                      <NIcon aria-hidden="true"><i class="i-icon-park-outline-eye" /></NIcon>
+                      <NIcon aria-hidden="true"><i class="i-icon-park-outline-eyes" /></NIcon>
                       {{ item.readCount || 0 }}
                     </span>
                     <span class="stat">
