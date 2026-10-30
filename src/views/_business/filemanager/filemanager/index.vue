@@ -1089,6 +1089,11 @@ const sidebarCounts = ref<Record<string, number>>({});
 // 计数刷新节流：翻页/搜索都会走 loadFileList，没必要每次都打 7 个 COUNT
 let sidebarCountsLoadedAt = 0;
 const SIDEBAR_COUNTS_TTL = 2000;
+/**
+ * 20261030-陈伟华：记录型视图（最近使用/常用/收藏）—— 无分页，一次性返回全部可见记录。
+ * 这三类的侧栏数字必须与列表严格一致，故加载完列表后强制刷新计数（绕过节流）。
+ */
+const RECORD_MENU_KEYS = new Set(['recent', 'common', 'favorite']);
 
 /**
  * 20261026-陈伟华：拉取侧栏计数。
@@ -1247,7 +1252,10 @@ const loadFileList = async () => {
     listLoadingFlag.value = false;
     loading.value = false;
     // 20261026-陈伟华：列表变化（切换入口/上传成功/删除/分享）后同步侧栏数字
-    void loadSidebarCounts();
+    // 20261030-陈伟华：记录视图传 force —— 后端在处理这三个列表时才会把「磁盘上已被手动删除」
+    // 的文件回写 file_exists=0（自愈），本次列表响应之后计数口径才是新的；
+    // 若仍走 2s 节流，同一次访问里数字会停留在旧值，出现「侧栏 5、列表空白」。
+    void loadSidebarCounts(RECORD_MENU_KEYS.has(activeMenu.value));
   }
 };
 

@@ -11,6 +11,9 @@
 import { NButton, NIcon } from 'naive-ui';
 import { CloudUploadOutline, FolderOutline } from '@vicons/ionicons5';
 import { $t } from '@/locales';
+// 20261030-陈伟华：空状态主视觉复用列表同款 Windows 11 风格文件夹图标（type="folder"），
+// 原先用云上传图标，既与「文件夹为空」的语义不符，也和列表里的文件夹图标不一致
+import FileIcons from './FileIcons.vue';
 
 defineProps<{
   /** 是否允许新建/上传（回收站等只读视图禁止引导新建） */
@@ -30,7 +33,7 @@ defineOptions({
 <template>
   <div class="file-empty">
     <div class="empty-art" aria-hidden="true">
-      <NIcon size="64"><CloudUploadOutline /></NIcon>
+      <FileIcons type="folder" :size="64" />
     </div>
     <p class="empty-title">
       {{ allowCreate === false ? $t('filemanager.empty.titleReadOnly') : $t('filemanager.empty.title') }}
@@ -65,9 +68,11 @@ defineOptions({
   color: var(--fm-text-inherit-muted);
 
   .empty-art {
-    color: var(--fm-primary-alt);
-    opacity: 0.85;
+    // 20261030-陈伟华：换成彩色 Windows 11 文件夹后图标自带填充，不再需要 color 继承；
+    // 略微降透明度保持空状态的弱化观感，line-height 归零去掉行内 svg 的基线留白
+    opacity: 0.9;
     margin-bottom: 8px;
+    line-height: 0;
   }
 
   .empty-title {
