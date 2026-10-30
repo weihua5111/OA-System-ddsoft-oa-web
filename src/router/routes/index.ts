@@ -4882,6 +4882,60 @@ export function createDynamicRoutes() {
   //   VITE_AUTH_ROUTE_MODE=dynamic，本地 .env 是 static，行为各如所愿。
   const isDynamicMenuMode = import.meta.env.VITE_AUTH_ROUTE_MODE === 'dynamic';
 
+  /**
+   * 20261030-chenweihua-修复「菜单里配了链接地址，点开却是 404」这一类问题（全量）。
+   *
+   * 【现象与机理】
+   *   菜单管理（OA 老界面风格）把页面地址填在「链接地址 href」里，落库就是
+   *   `sys_menu.path = ''` + `sys_menu.href = '/workflow/workflow/definition'`。
+   *   侧边栏点击链路是认 href 的：defaultMenu.ts 的 getNodeRoutePath() 依次取
+   *   urlCorresponding → path → href，拿到 `/workflow/workflow/definition` 后
+   *   use-default-menu.ts 的 handleMenuSelect() 直接 `router.push(该路径)`。
+   *   但 dynamic 模式的**路由表**只来自 GET /system/menu/getRouters，而后端
+   *   buildMenus() 全程不读 href（SysMenu 实体里压根没有 href 字段，RouterVo 也没有），
+   *   path='' 的菜单只能生成一条空壳路由，真实路径从未进路由表
+   *   → router.push 命中 `/:pathMatch(.*)*`（not-found）→ 404 页。
+   *   filemanager、workflow/definition 等 148 条 href 菜单全部是同一个根因，
+   *   不是个别数据问题；改数据只能一条一条修，且以后新配的菜单照样坏。
+   *
+   * 【修法】把 elegant-router 生成的全量前端路由在 dynamic 模式下也登记进路由表，
+   *   统一打上 meta.hideInMenu（复用上方「只为可直达、不为显示」的既有机制）。
+   *   注册源与 static 模式（本地开发）完全一致——initStaticAuthRoute 走的就是
+   *   createStaticRoutes().authRoutes → addAuthRoutes → handleConstantAndAuthRoutes
+   *   → safeTransformRoutes 这条链，因此生产与本地的路由形状、嵌套层级、layout.base
+   *   承载方式逐条相同，不存在「本地能用生产裸渲染」的第二类差异；本次只是让生产
+   *   也拥有同一份「页面清单」，侧栏仍由接口菜单驱动。
+   *
+   * 【为什么不会污染侧栏 / 覆盖接口菜单】
+   *   1. createMenuHiddenRoutes 递归打 hideInMenu，getGlobalMenusByAuthRoutes 的唯一
+   *      判据就是 `!route.meta?.hideInMenu`，这批路由不会出现在任何布局的侧栏里；
+   *   2. 同名冲突由 store 的 authRoutesMap 以 name 为 key 处理，addAuthRoutes 合并尾部
+   *      明确 `if (parent) return;`（以后端为准），后端菜单优先；
+   *   3. 路径冲突时后端菜单也先注册（addAuthRoutes 先处理接口数据，本批在其后），
+   *      vue-router 同路径按注册顺序取先命中的那条，行为不变。
+   *
+   * 【越权说明】dynamic 模式历来不对这批前端页面做路由级收敛（meta.roles 全项目未使用），
+   *   static 模式更是全量注册；页面可达 ≠ 数据可见，真正的权限边界在后端接口。
+   *   本改动不新增任何侧栏入口，只是让「菜单里已配置的地址」不再 404。
+   *
+   * 【性能】createStaticRoutes() 的结果有模块级缓存 cachedStaticRoutes，此处只多一次
+   *   已缓存数组的遍历 + 一次浅拷贝（与原有 createMenuHiddenRoutes 同量级），
+   *   且仅在 dynamic 模式登录初始化时执行一次。
+   */
+  if (isDynamicMenuMode) {
+    const existedNames = new Set(authRoutes.map(item => item.name));
+    const { authRoutes: staticAuthRoutes } = createStaticRoutes();
+
+    staticAuthRoutes.forEach(route => {
+      const name = String(route.name ?? '');
+      // 无 name 的路由无法参与去重，跳过以免 addRoute 出无名路由
+      // crm 族与 initStaticAuthRoute 的过滤口径保持一致（它们已被置为 constant，这里是双保险）
+      if (!name || name.startsWith('crm') || existedNames.has(name)) return;
+      existedNames.add(name);
+      authRoutes.push(route as ElegantConstRoute);
+    });
+  }
+
   return {
     constantRoutes,
     authRoutes: isDynamicMenuMode ? createMenuHiddenRoutes(authRoutes) : authRoutes
