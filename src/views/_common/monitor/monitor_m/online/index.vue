@@ -11,6 +11,7 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
 import { computed, h, onMounted, onUnmounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import {
   NAlert,
   NButton,
@@ -80,7 +81,15 @@ useDict('sys_common_status');
 useDict('sys_device_type');
 
 // ==================== Tab 切换 ====================
-const activeTab = ref<'online' | 'login'>('online');
+// 20261030-chenweihua-支持「登录日志」菜单直达本项目的第二个页签。
+// 菜单管理里「登录日志」「在线用户」是两个独立菜单项，前端把它们做成了同一页面的两个页签，
+// 因此用 query 区分落地页签：菜单「链接地址」填 /monitor/monitor/m/online?tab=login 即直达登录日志。
+// query 由 router.push(字符串) 解析，不影响路由匹配（匹配的是 path）。
+// 判据只认字面量 'login'：缺省、其它值、以及 ?tab=a&tab=b 这种数组形态一律回落到「在线用户」，
+// 与改动前的默认行为完全一致。两个页签的表格由 useTable 的 immediate（默认 true）在 setup
+// 阶段各自取数，落地哪个页签都已有数据，无需在此额外触发请求。
+const route = useRoute();
+const activeTab = ref<'online' | 'login'>(route.query.tab === 'login' ? 'login' : 'online');
 
 const tabOptions: TabsProps['type'][] = ['line', 'card', 'bar', 'segment'];
 
