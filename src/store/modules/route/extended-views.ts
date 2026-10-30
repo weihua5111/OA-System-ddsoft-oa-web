@@ -399,6 +399,13 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   //   分类管理（原在线支付）：应用分类
   'settings_app-classify': () => import('@/views/_business/app-classify/index.vue'),
 
+  // 20261030-chenweihua-「业务类型管理」页（菜单 href=/app-classify/business-type）：
+  //   BusinessTypePage.vue 是目录下的扁平文件，elegant-router 只扫 index.vue 生成路由，
+  //   所以这个视图从来没进 views 表；customRoutes 里新增的 app-classify-business-type
+  //   路由（src/router/routes/index.ts）引用它，必须在此登记键名，
+  //   否则 safeGetViewName 抛 "View component not found" → 整条路由被 catch 丢弃 → 404。
+  'app-classify-business-type': () => import('@/views/_business/app-classify/BusinessTypePage.vue'),
+
   // === 20260813-招标采购交易平台（/svc/bidding） ===
   bidding: () => import('@/views/_common/bidding/index.vue'),
 

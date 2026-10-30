@@ -999,6 +999,27 @@ const customRoutes: ManualRoute[] = [
       hideInMenu: true
     }
   },
+  // 20261030-chenweihua-修复「业务类型管理」菜单点开 404：
+  //   页面 src/views/_business/app-classify/BusinessTypePage.vue 早就写好了（增删改查齐全，
+  //   接口 fetchGetBusinessTypeList 等也在 @/service/api/app-classify.ts 里），
+  //   中英文标题 route.app-classify-business-type 也都在 locales 里登记过，
+  //   唯独路由一处没登记：elegant-router 只从 index.vue 生成路由，扁平的 BusinessTypePage.vue
+  //   扫不出路由名 → 视图成孤儿，菜单 href '/app-classify/business-type' 无处可去 → 404。
+  //   所以这条不改菜单数据（href 本来就是对的），改前端补登记；视图映射见
+  //   store/modules/route/extended-views.ts 的 'app-classify-business-type'。
+  //   不设 constant：与其他业务页一致，需登录后才可访问。
+  //   不设 hideInMenu：本地 static 模式正常显示；生产 dynamic 模式由
+  //   createDynamicRoutes 的统一兜底（createMenuHiddenRoutes）自动隐藏，侧栏仍归接口菜单。
+  {
+    name: 'app-classify-business-type',
+    path: '/app-classify/business-type',
+    component: 'layout.base$view.app-classify-business-type',
+    meta: {
+      title: '业务类型管理',
+      i18nKey: 'route.app-classify-business-type',
+      icon: 'mdi:tag-multiple-outline'
+    }
+  },
   {
     name: 'route_alias_project_detail',
     path: '/project/detail',
