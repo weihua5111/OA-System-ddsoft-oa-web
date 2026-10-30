@@ -7,6 +7,7 @@ import { type Ref, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { issueConnectionTicket } from '@/utils/auth/tokenStore';
 import { nextId } from '../core/id';
 import {
+  bindCollabClaimSink,
   bindCollabSink,
   bindPresenceSink,
   bindViewSink,
@@ -589,6 +590,21 @@ export function useOnlineCollab(projectId: Ref<string>) {
       showAlignNotice('对方已结束本页编辑，协同编辑已恢复');
       return;
     }
+    if (message.t === 'claimed') {
+      // 抢占成功回执：这一页归我了。clearCollabPageReadonly 里顺带结算在飞标记（按钮退出「抢占中…」）。
+      //
+      // 为什么要补一次整页重放，而不是只放开只读：被顶掉这段时间里这一页仍可能有「已本地应用、
+      // 但从未进过房间」的在飞 op（readonly 分支正是为此清掉 sentIds 的），改动还挂在文档上。
+      // 而 claimed 与服务端广播的 op 同走房间串行队列，回执到达时本机内容已是
+      // 「对方最终态 + 我的失落改动」，整页重放既救回失落改动、也不会覆盖对方已落地的内容。
+      // 口径与 unlocked 分支一致。20261030-chenweihua
+      const pageId = typeof message.pageId === 'string' ? message.pageId : '';
+      if (!pageId) return;
+      clearCollabPageReadonly(pageId);
+      scheduleReplay(pageId);
+      showAlignNotice('已接管本页编辑，对方已转为只读');
+      return;
+    }
     if (message.t === 'readonly') {
       // 本页有人占着，转只读。这里**不能走 handleReject 的整页重放**：只读用户的重放
       // 一样会被服务端拦下，那会变成无限拉锯。正确处理是丢弃在途 op 并提示用户刷新。
@@ -780,6 +796,19 @@ export function useOnlineCollab(projectId: Ref<string>) {
     if (viewTimer) return;
     viewTimer = window.setTimeout(flushView, VIEW_INTERVAL_MS);
   });
+  /**
+   * 抢占发送口：把 claim 帧交出去，并如实告诉调用方有没有真的发出去。
+   *
+   * 不能像 presence / view 那样借用去抖合并窗口 —— 那两个丢一帧无所谓，下一帧就是最新值；
+   * 抢占是一次性动作，socket 未到 OPEN 时 send() 会静默丢帧，那样按钮会卡在「抢占中…」
+   * 等一条永远不会来的回执。所以这里自己判 readyState，发不出去就回 false，让 UI 保持可再点。
+   * 20261030-chenweihua
+   */
+  bindCollabClaimSink(pageId => {
+    if (socket?.readyState !== WebSocket.OPEN) return false;
+    send({ t: 'claim', pageId });
+    return true;
+  });
 
   watch(projectId, pid => void connect(pid), { immediate: true });
 
@@ -790,5 +819,6 @@ export function useOnlineCollab(projectId: Ref<string>) {
     bindCollabSink(null);
     bindPresenceSink(null);
     bindViewSink(null);
+    bindCollabClaimSink(null);
   });
 }

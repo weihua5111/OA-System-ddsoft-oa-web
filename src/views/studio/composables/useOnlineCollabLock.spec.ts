@@ -16,14 +16,21 @@ import { effectScope, nextTick, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentSchema, StudioDocument, StudioPage } from '../types';
-import { isCollabPageReadonly, markCollabPageReadonly, resetCollabReadonlyPages } from '../core/collab/bus';
+import {
+  collabClaimPending,
+  collabReadonlyPages,
+  isCollabPageReadonly,
+  markCollabPageReadonly,
+  requestCollabClaim,
+  resetCollabReadonlyPages
+} from '../core/collab/bus';
 import { createPage, useDocumentStore } from '../stores';
 import { useOnlineCollab } from './useOnlineCollab';
 
 // 握手票据是网络调用，mock 成固定值，避免测试依赖后端。
 // 必须走 importOriginal 做「局部 mock」：这个模块还导出 getSessionToken，
 // stores/document.ts 建 store 时会调它（auth/shared.ts 的 getToken），整体替换会把
-// 它抹掉，六个用例全部在 setup 阶段抛「No "getSessionToken" export is defined on the mock」。
+// 它抹掉，所有用例都会在 setup 阶段抛「No "getSessionToken" export is defined on the mock」。
 // 20261029-chenweihua
 vi.mock('@/utils/auth/tokenStore', async importOriginal => {
   const actual = await importOriginal<Record<string, unknown>>();
@@ -288,6 +295,65 @@ describe('协作只读解除链路', () => {
       expect(isCollabPageReadonly(page.id)).toBe(true);
       socket.push({ t: 'ack', seq: 1, clientOpId });
       expect(isCollabPageReadonly(page.id)).toBe(false);
+    } finally {
+      scope.stop();
+    }
+  });
+
+  /**
+   * 抢占全链路：点按钮 → 发 claim 帧 → 服务端回 claimed → 本页转可写。
+   * 这里要验的是「帧有没有被消费」这一段 —— bus 层的单测覆盖不到 onMessage 分支，
+   * 而漏掉分支的表现是按钮卡在「抢占中…」，用户只能刷新。20261030-chenweihua
+   */
+  it('抢占成功：发出 claim 帧，收到 claimed 后该页转可写并整页重放', async () => {
+    const store = useDocumentStore();
+    const page = createPage('页面 1');
+    page.components = [makeNode('a')];
+    store.load({ document: makeDocument([page], page.id) });
+
+    const { scope, socket } = await connectCollab('p-1');
+    try {
+      socket.push({ t: 'readonly', pageId: page.id, holder: '张三' });
+      expect(isCollabPageReadonly(page.id)).toBe(true);
+      sentFrames.length = 0;
+
+      requestCollabClaim(page.id);
+      expect(sentFrames).toEqual([{ t: 'claim', pageId: page.id }]);
+      expect(collabClaimPending.value[page.id]).toBe(true);
+
+      sentFrames.length = 0;
+      socket.push({ t: 'claimed', pageId: page.id });
+      expect(isCollabPageReadonly(page.id)).toBe(false);
+      expect(collabClaimPending.value[page.id]).toBeUndefined();
+
+      await new Promise(resolve => {
+        setTimeout(resolve, 200);
+      });
+      const replay = sentFrames.filter(frame => frame.t === 'op');
+      expect(replay.length).toBeGreaterThan(0);
+      expect((replay.at(-1)!.op as { kind: string }).kind).toBe('page.patch');
+    } finally {
+      scope.stop();
+    }
+  });
+
+  it('抢占失败：收到 readonly 时保持只读，但必须结算在飞标记', async () => {
+    const store = useDocumentStore();
+    const page = createPage('页面 1');
+    page.components = [makeNode('a')];
+    store.load({ document: makeDocument([page], page.id) });
+
+    const { scope, socket } = await connectCollab('p-1');
+    try {
+      socket.push({ t: 'readonly', pageId: page.id, holder: '张三' });
+      requestCollabClaim(page.id);
+      expect(collabClaimPending.value[page.id]).toBe(true);
+
+      socket.push({ t: 'readonly', pageId: page.id, holder: '李四' });
+      // 页仍是别人的（这次没抢到），但按钮不能永久禁用，用户得能再试一次
+      expect(isCollabPageReadonly(page.id)).toBe(true);
+      expect(collabReadonlyPages.value[page.id]).toBe('李四');
+      expect(collabClaimPending.value[page.id]).toBeUndefined();
     } finally {
       scope.stop();
     }

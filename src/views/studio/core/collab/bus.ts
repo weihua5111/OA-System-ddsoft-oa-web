@@ -10,10 +10,16 @@ import type { CollabOp } from './apply';
 type Sink = (op: CollabOp) => void;
 type PresenceSink = (x: number, y: number) => void;
 type ViewSink = (x: number, y: number, zoom: number, pageId: string) => void;
+/**
+ * 抢占某页编辑权的发送口。返回「这条帧是否真的发出去了」，
+ * requestCollabClaim 据此决定要不要置在飞标记（见那里的注释）。20261030-chenweihua
+ */
+type ClaimSink = (pageId: string) => boolean;
 
 let sink: Sink | null = null;
 let presenceSink: PresenceSink | null = null;
 let viewSink: ViewSink | null = null;
+let claimSink: ClaimSink | null = null;
 let applying = 0;
 let knownSeq = 0;
 
@@ -35,6 +41,11 @@ export function bindPresenceSink(next: PresenceSink | null) {
 
 export function bindViewSink(next: ViewSink | null) {
   viewSink = next;
+}
+
+/** 绑定 / 解绑抢占发送口。传 null 表示连接已销毁，此后 requestCollabClaim 不再受理。 */
+export function bindCollabClaimSink(next: ClaimSink | null) {
+  claimSink = next;
 }
 
 export function setCollabSeq(seq: number, force = false) {
@@ -63,9 +74,51 @@ export function isCollabPageReadonly(pageId: string | undefined | null): boolean
   return Object.hasOwn(collabReadonlyPages.value, pageId);
 }
 
+/**
+ * 抢占请求的在飞状态：pageId → true。
+ *
+ * 唯一用途是让横幅上的按钮在「claim 已发出、claimed / readonly 还没回来」这段时间保持禁用，
+ * 免得用户连点三下往房间里塞三条抢占帧。它不是新的权限判定 —— 能不能写永远只问
+ * collabReadonlyPages（那边才是服务端回执落下来的地方）。
+ * 20261030-chenweihua
+ */
+export const collabClaimPending = ref<Record<string, boolean>>({});
+
+/**
+ * 结算某页的抢占：撤掉在飞标记。
+ *
+ * 收口点只有三个，都是「这次抢占已经有结果」的时刻 —— 只读标记被撤（自己拿到了页 /
+ * 页被释放）、只读标记被置上（没抢到或被别人抢回去）、换项目整体重置。
+ * 不放在这里就会出现「按钮永远转圈」：claim 已经落地，只是没人来收这条尾巴。
+ */
+function settleCollabClaim(pageId: string) {
+  if (!collabClaimPending.value[pageId]) return;
+  const next: Record<string, boolean> = {};
+  for (const key of Object.keys(collabClaimPending.value)) {
+    if (key !== pageId) next[key] = true;
+  }
+  collabClaimPending.value = next;
+}
+
+/**
+ * 请求抢占某页编辑权。
+ *
+ * 已在飞 / 没有连接（claimSink 为 null）时直接返回，不排队也不重试：
+ * 抢占是「用户此刻的决定」，连接恢复后横幅还在，他会再点一次，静默补发反而可能对不上他的意图。
+ * 只有 sink 确认真的把帧写进 socket 才置在飞标记 —— 连接未到 OPEN 时发送口回 false，
+ * 那种情况若也置上，按钮就卡死成「抢占中…」，用户既看不到进展、也没法再试。
+ */
+export function requestCollabClaim(pageId: string) {
+  if (!pageId || !claimSink || collabClaimPending.value[pageId]) return;
+  if (!claimSink(pageId)) return;
+  collabClaimPending.value = { ...collabClaimPending.value, [pageId]: true };
+}
+
 /** 标记该页被占用。 */
 export function markCollabPageReadonly(pageId: string, holder: string) {
   if (!pageId) return;
+  // 收到「这一页归别人」就是抢占的失败回执（自己没抢到，或刚抢到又被抢回去），当场结算
+  settleCollabClaim(pageId);
   collabReadonlyPages.value = { ...collabReadonlyPages.value, [pageId]: holder };
 }
 
@@ -79,6 +132,9 @@ export function markCollabPageReadonly(pageId: string, holder: string) {
  */
 export function clearCollabPageReadonly(pageId: string) {
   if (!pageId) return;
+  // 先结算抢占，再判有没有标记：claim 成功的回执（claimed）走的也是这里，
+  // 而那一刻这一页可能根本没被标过只读（抢占一张空闲页），标记不在不代表这次抢占没结果。
+  settleCollabClaim(pageId);
   const current = collabReadonlyPages.value;
   if (!Object.hasOwn(current, pageId)) return;
   const next: Record<string, string> = {};
@@ -91,6 +147,8 @@ export function clearCollabPageReadonly(pageId: string) {
 /** 换项目时清空全部占用标记，避免上一个项目的标记串到下一个。 */
 export function resetCollabReadonlyPages() {
   collabReadonlyPages.value = {};
+  // 在飞的抢占跟着一起清：新连接上不会再收到旧项目那条 claim 的回执，留着就是永久转圈
+  collabClaimPending.value = {};
 }
 
 export function collabSeq(): number {
