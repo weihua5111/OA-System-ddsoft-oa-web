@@ -170,6 +170,12 @@ const format = computed<ColorFormatId>({
     if (prefs.prefs.colorFormat !== value) prefs.updatePrefs({ colorFormat: value });
   }
 });
+/**
+ * 吸管能力只取决于浏览器环境（window.EyeDropper 是否存在），整页不会变。
+ * 20261030：原来在标题 computed、禁用态、点击守卫三处各调一次，每次重渲染都要探一遍
+ * 全局对象；提到这里取一次即可。
+ */
+const canEyedrop = isEyeDropperSupported();
 const eyedropBusy = ref(false);
 /** 自研取色面板是否展开。20261002-chenweihua */
 const pickerOpen = ref(false);
@@ -215,16 +221,23 @@ const hueCursorStyle = computed(() => ({ left: `${(hsv.value.h / 360) * 100}%` }
 const alphaCursorStyle = computed(() => ({ left: `${effectiveOpacity.value * 100}%` }));
 
 const eyedropTitle = computed(() => {
-  if (!isEyeDropperSupported()) return '当前浏览器不支持吸管取色';
+  if (!canEyedrop) return '当前浏览器不支持吸管取色';
   return eyedropBusy.value ? '取色中…' : '吸管取色';
 });
 
-function swatchBackground() {
+/**
+ * 触发方块 / SV 指针 / 透明条指针的底色。
+ * 20261030 由函数改 computed：这三处在模板里各被读一次（共 3 次），
+ * 而取色面板任何一次无关状态变化（切 Tab、色标选中、取色中）都会重渲染，
+ * 函数版会跟着重算 3 遍 parseColor。改成 computed 后只在
+ * modelValue / opacity 真的变了才重算一次。取值逻辑逐字未变。
+ */
+const swatchBackground = computed(() => {
   const alpha = effectiveOpacity.value;
   const parsed = parseColor(props.modelValue);
   if (!parsed) return props.modelValue;
   return `rgba(${parsed.r}, ${parsed.g}, ${parsed.b}, ${Math.round(alpha * 1000) / 1000})`;
-}
+});
 
 function commit(color: string) {
   if (color === props.modelValue) return;
@@ -382,9 +395,11 @@ function onOpacityInput(event: Event) {
   applyOpacity(Math.min(1, Math.max(0, value)));
 }
 
-function opacityPercent(): number {
-  return Math.round(effectiveOpacity.value * 100);
-}
+/**
+ * 透明度百分比。20261030 由函数改 computed：模板里被读 3 次（滑块 value、
+ * 滑块 title、数字输入 value），拖透明条时每帧都要重渲染，函数版等于每帧算 3 遍。
+ */
+const opacityPercent = computed(() => Math.round(effectiveOpacity.value * 100));
 
 /**
  * 面板内 R/G/B/A 逐通道输入的显示值。
@@ -431,12 +446,11 @@ function cycleFormat() {
   draft.value = '';
 }
 
-function colorText(): string {
-  return draft.value || displayColorText(props.modelValue, format.value);
-}
+/** 色值输入框的显示文本。20261030 由函数改 computed：草稿优先，其余按当前格式格式化。 */
+const colorText = computed(() => draft.value || displayColorText(props.modelValue, format.value));
 
 async function onEyedrop() {
-  if (eyedropBusy.value || !isEyeDropperSupported()) return;
+  if (eyedropBusy.value || !canEyedrop) return;
   eyedropBusy.value = true;
   try {
     const result = await pickScreenColor();
@@ -492,7 +506,7 @@ async function onEyedrop() {
         title="取色面板"
         @click="togglePicker"
       >
-        <span class="studio-color-trigger__fill" :style="{ background: swatchBackground() }" />
+        <span class="studio-color-trigger__fill" :style="{ background: swatchBackground }" />
       </button>
       <div class="studio-prop__body">
         <button
@@ -505,7 +519,7 @@ async function onEyedrop() {
         </button>
         <input
           class="studio-input studio-input--color-fmt"
-          :value="colorText()"
+          :value="colorText"
           spellcheck="false"
           @input="onColorInput"
           @blur="onColorBlur"
@@ -516,7 +530,7 @@ async function onEyedrop() {
           :class="{ 'is-active': eyedropBusy }"
           :aria-pressed="eyedropBusy"
           :title="eyedropTitle"
-          :disabled="!isEyeDropperSupported() || eyedropBusy"
+          :disabled="!canEyedrop || eyedropBusy"
           @click="onEyedrop"
         >
           <span class="i-lucide-pipette" />
@@ -562,7 +576,7 @@ async function onEyedrop() {
       >
         <span class="studio-picker__area-white" />
         <span class="studio-picker__area-black" />
-        <span class="studio-picker__cursor" :style="[svCursorStyle, { background: swatchBackground() }]" />
+        <span class="studio-picker__cursor" :style="[svCursorStyle, { background: swatchBackground }]" />
       </div>
       <div
         class="studio-picker__hue"
@@ -586,7 +600,7 @@ async function onEyedrop() {
           class="studio-picker__alpha-grad"
           :style="{ backgroundImage: `linear-gradient(90deg, transparent, ${hueColor})` }"
         />
-        <span class="studio-picker__cursor" :style="[alphaCursorStyle, { background: swatchBackground() }]" />
+        <span class="studio-picker__cursor" :style="[alphaCursorStyle, { background: swatchBackground }]" />
       </div>
       <!-- R/G/B/A 逐通道输入：面板内直接精确改色，不必回到上方那行。20261002-chenweihua -->
       <div class="studio-picker__channels">
@@ -650,8 +664,8 @@ async function onEyedrop() {
           type="range"
           min="0"
           max="100"
-          :value="opacityPercent()"
-          :title="`透明度 ${opacityPercent()}%`"
+          :value="opacityPercent"
+          :title="`透明度 ${opacityPercent}%`"
           @input="onOpacityInput"
         />
         <input
@@ -659,7 +673,7 @@ async function onEyedrop() {
           type="number"
           min="0"
           max="100"
-          :value="opacityPercent()"
+          :value="opacityPercent"
           title="透明度 %"
           @input="onOpacityInput"
         />

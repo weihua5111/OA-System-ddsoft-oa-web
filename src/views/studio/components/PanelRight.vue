@@ -180,20 +180,40 @@ const DISTRIBUTE_ACTIONS: { axis: DistributeAxis; icon: string; title: string }[
  * 位置受两条规则约束：import/first（须在全部 import 之后）、
  * vue/define-macros-order（须在 defineProps/defineEmits 之后）。
  */
-const StylePanel = defineAsyncComponent(() => import('./panels/StylePanel.vue'));
-const AutoLayoutPanel = defineAsyncComponent(() => import('./panels/AutoLayoutPanel.vue'));
-const ConstraintPanel = defineAsyncComponent(() => import('./panels/ConstraintPanel.vue'));
-const LinkPanel = defineAsyncComponent(() => import('./panels/LinkPanel.vue'));
-const LayoutGridPanel = defineAsyncComponent(() => import('./panels/LayoutGridPanel.vue'));
-const ComponentInspector = defineAsyncComponent(() => import('./panels/ComponentInspector.vue'));
-const ConnectorPanel = defineAsyncComponent(() => import('./panels/ConnectorPanel.vue'));
-const StickySection = defineAsyncComponent(() => import('./panels/StickySection.vue'));
-const TablePanel = defineAsyncComponent(() => import('./panels/TablePanel.vue'));
-const TextPanel = defineAsyncComponent(() => import('./panels/TextPanel.vue'));
-const SpecificPanel = defineAsyncComponent(() => import('./panels/SpecificPanel.vue'));
-const EventPanel = defineAsyncComponent(() => import('./panels/EventPanel.vue'));
-const RuntimeVariablePanel = defineAsyncComponent(() => import('./panels/RuntimeVariablePanel.vue'));
-const DataPanel = defineAsyncComponent(() => import('./panels/DataPanel.vue'));
+/*
+ * 20261030-性能优化：import 工厂先命名，再同时喂给 defineAsyncComponent 与下方的空闲预取。
+ * 命名而不是内联箭头函数，是为了让预取复用「同一个函数引用」，
+ * 而不是复制一份等价清单后随时间漂移（漏登记一个面板，预取就对它白做）。
+ */
+const loadStylePanel = () => import('./panels/StylePanel.vue');
+const loadAutoLayoutPanel = () => import('./panels/AutoLayoutPanel.vue');
+const loadConstraintPanel = () => import('./panels/ConstraintPanel.vue');
+const loadLinkPanel = () => import('./panels/LinkPanel.vue');
+const loadLayoutGridPanel = () => import('./panels/LayoutGridPanel.vue');
+const loadComponentInspector = () => import('./panels/ComponentInspector.vue');
+const loadConnectorPanel = () => import('./panels/ConnectorPanel.vue');
+const loadStickySection = () => import('./panels/StickySection.vue');
+const loadTablePanel = () => import('./panels/TablePanel.vue');
+const loadTextPanel = () => import('./panels/TextPanel.vue');
+const loadSpecificPanel = () => import('./panels/SpecificPanel.vue');
+const loadEventPanel = () => import('./panels/EventPanel.vue');
+const loadRuntimeVariablePanel = () => import('./panels/RuntimeVariablePanel.vue');
+const loadDataPanel = () => import('./panels/DataPanel.vue');
+
+const StylePanel = defineAsyncComponent(loadStylePanel);
+const AutoLayoutPanel = defineAsyncComponent(loadAutoLayoutPanel);
+const ConstraintPanel = defineAsyncComponent(loadConstraintPanel);
+const LinkPanel = defineAsyncComponent(loadLinkPanel);
+const LayoutGridPanel = defineAsyncComponent(loadLayoutGridPanel);
+const ComponentInspector = defineAsyncComponent(loadComponentInspector);
+const ConnectorPanel = defineAsyncComponent(loadConnectorPanel);
+const StickySection = defineAsyncComponent(loadStickySection);
+const TablePanel = defineAsyncComponent(loadTablePanel);
+const TextPanel = defineAsyncComponent(loadTextPanel);
+const SpecificPanel = defineAsyncComponent(loadSpecificPanel);
+const EventPanel = defineAsyncComponent(loadEventPanel);
+const RuntimeVariablePanel = defineAsyncComponent(loadRuntimeVariablePanel);
+const DataPanel = defineAsyncComponent(loadDataPanel);
 
 /**
  * 分组 id → 面板组件（与 core/attributeRegistry.ts 的注册表一一对应）。
@@ -214,6 +234,105 @@ const REGISTRY: Record<AttrSectionId, Component> = {
   link: LinkPanel,
   style: StylePanel
 };
+
+/** 空闲预取清单：与上面 14 个异步组件一一对应（含「事件」页的两个面板）。 */
+const PANEL_LOADERS: (() => Promise<unknown>)[] = [
+  loadStylePanel,
+  loadAutoLayoutPanel,
+  loadConstraintPanel,
+  loadLinkPanel,
+  loadLayoutGridPanel,
+  loadComponentInspector,
+  loadConnectorPanel,
+  loadStickySection,
+  loadTablePanel,
+  loadTextPanel,
+  loadSpecificPanel,
+  loadEventPanel,
+  loadRuntimeVariablePanel,
+  loadDataPanel
+];
+
+/** 预取排期句柄（requestIdleCallback / setTimeout 二选一，取决于浏览器支持） */
+let panelPrefetchHandle: number | null = null;
+let panelPrefetchTimer: ReturnType<typeof setTimeout> | null = null;
+/** 只排期一次：文档就绪后 props.loading 还会因切页等场景翻转，无需重复触发 */
+let panelPrefetchScheduled = false;
+
+/**
+ * 浏览器空闲期把按需面板的 chunk 拉回来并执行。
+ *
+ * 为什么要预取（右栏「加载有点慢」的主因）：这 14 个面板全是动态 import 边，
+ * 而 Vite 的 server.warmup 只沿「静态依赖图」预热，追不到动态边 ——
+ * 于是首次点选对象时才现场转译 SpecificPanel（5700+ 行）连同它的 read/icons 依赖链，
+ * 每个模块一次 HTTP 往返；用户感知就是「点一下，右栏空白一下再突然填上」。
+ * 生产态同理，只是把「转译」换成「下载 + 解析」。
+ *
+ * 为什么等文档就绪、且落在空闲帧：编辑器首屏要同时拉文档与渲染画布，
+ * 挤在同一条时间线上会把首屏拖慢。等 props.loading 落回 false 且主线程空闲再动手，
+ * 成本就从「点选时的等待」挪到了「本来就空着的空闲时间」。
+ *
+ * 为什么复用同一批 loader：Vite/Rollup 按 specifier 记录模块，同一个动态 import
+ * 只有一份 Promise。预取一旦成功，真实选中时异步组件调用的是同一个已 resolve 的结果，
+ * 所以这里不是「多下一遍」，而是「把唯一那一遍提前」。
+ *
+ * 为什么吞掉异常：预取只是锦上添花。某个 chunk 拉不到（弱网、发版后旧 hash 404）
+ * 不该惊动用户；真正用到时异步组件自会重试或报错，行为与改动前完全一致。
+ */
+function prefetchPanels() {
+  for (const load of PANEL_LOADERS) load().catch(() => undefined);
+}
+
+/** 排期一次空闲预取；无 requestIdleCallback 的浏览器退化为 32ms 延时（与 useDocumentSession 的 nextIdle 同策略）。 */
+function schedulePanelPrefetch() {
+  if (panelPrefetchScheduled) return;
+  panelPrefetchScheduled = true;
+  const ric = (globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
+    .requestIdleCallback;
+  if (typeof ric === 'function') {
+    // timeout 兜底：长时间不空闲（例如画布一直在动）也保证最迟 1.5s 后执行
+    panelPrefetchHandle = ric(
+      () => {
+        panelPrefetchHandle = null;
+        prefetchPanels();
+      },
+      { timeout: 1500 }
+    );
+    return;
+  }
+  panelPrefetchTimer = setTimeout(() => {
+    panelPrefetchTimer = null;
+    prefetchPanels();
+  }, 32);
+}
+
+/** 取消尚未执行的排期（预取已发出的模块请求不必回滚，模块缓存对组件卸载无害）。 */
+function cancelPanelPrefetch() {
+  if (panelPrefetchHandle !== null) {
+    const cic = (globalThis as { cancelIdleCallback?: (handle: number) => void }).cancelIdleCallback;
+    if (typeof cic === 'function') cic(panelPrefetchHandle);
+    panelPrefetchHandle = null;
+  }
+  if (panelPrefetchTimer !== null) {
+    clearTimeout(panelPrefetchTimer);
+    panelPrefetchTimer = null;
+  }
+}
+
+/**
+ * 文档就绪 = 首屏关键路径走完，此刻才开始预取。
+ * immediate 是为了覆盖「外壳未传 loading / 挂载时已就绪」这两种初值为 falsy 的情况。
+ */
+watch(
+  () => props.loading,
+  isLoading => {
+    if (!isLoading) schedulePanelPrefetch();
+  },
+  { immediate: true }
+);
+
+// 单独注册一次清理，与上方布尔菜单的 onBeforeUnmount 互不干扰（Vue 允许同名钩子多次注册）。
+onBeforeUnmount(cancelPanelPrefetch);
 
 /**
  * 当前选中集对应的可见分组：由注册表推导，含多选并集 / 多选能力位 / 父容器标记 / 低代码。
@@ -347,61 +466,77 @@ const visibleSections = computed(() =>
           <p v-if="nodeHead" class="studio-panel__node-head" :title="nodeHead">{{ nodeHead }}</p>
           <template v-if="activeTab === 'appearance'">
             <template v-if="selectedCount > 0">
-              <!-- 快速操作栏：锁定 / 隐藏 / 层级 / 排列 -->
+              <!--
+                快速操作栏：锁定 / 隐藏 / 层级 / 排列
+                20261030-布局优化：按钮按功能簇包成 .studio-quick-bar__group。
+                栏本身是 flex-wrap，右栏可拖宽、还会折叠浮动，宽度不固定；
+                原先 14 个按钮 + 2 根分隔条平铺在一行里，换行点会落在按钮之间，
+                分隔条可能被甩到行尾（一根孤零零的竖线）。
+                成组之后换行只发生在簇与簇之间，分隔条改为组的前缘伪元素、
+                跟着自己那一组走，永远不可能单独悬在行首/行尾。按钮顺序与快捷键不变。
+              -->
               <div class="studio-quick-bar">
-                <button
-                  type="button"
-                  class="studio-icon-btn"
-                  :class="[{ 'is-active': allLocked }]"
-                  :title="allLocked ? '解锁 Ctrl+Shift+L' : '锁定 Ctrl+Shift+L'"
-                  @click="emit('setLocked', !allLocked)"
-                >
-                  <span :class="allLocked ? 'i-lucide-lock' : 'i-lucide-lock-open'" />
-                </button>
-                <button
-                  type="button"
-                  class="studio-icon-btn"
-                  :class="[{ 'is-active': allHidden }]"
-                  :title="allHidden ? '显示 Ctrl+Shift+H' : '隐藏 Ctrl+Shift+H'"
-                  @click="emit('setHidden', !allHidden)"
-                >
-                  <span :class="allHidden ? 'i-lucide-eye-off' : 'i-lucide-eye'" />
-                </button>
-                <div class="studio-quick-bar__sep" />
-                <button
-                  v-for="action in LAYER_ACTIONS"
-                  :key="action.value"
-                  type="button"
-                  class="studio-icon-btn"
-                  :title="action.title"
-                  @click="emit('moveLayer', action.value)"
-                >
-                  <span :class="action.icon" />
-                </button>
-                <div class="studio-quick-bar__sep" />
-                <button
-                  v-for="action in ALIGN_ACTIONS"
-                  :key="action.mode"
-                  type="button"
-                  class="studio-icon-btn"
-                  :title="action.title"
-                  @click="emit('align', action.mode)"
-                >
-                  <span :class="action.icon" />
-                </button>
-                <button
-                  v-for="action in DISTRIBUTE_ACTIONS"
-                  :key="action.axis"
-                  type="button"
-                  class="studio-icon-btn"
-                  :title="action.title"
-                  :disabled="selectedCount < 3"
-                  @click="emit('distribute', action.axis)"
-                >
-                  <span :class="action.icon" />
-                </button>
+                <div class="studio-quick-bar__group">
+                  <button
+                    type="button"
+                    class="studio-icon-btn"
+                    :class="[{ 'is-active': allLocked }]"
+                    :title="allLocked ? '解锁 Ctrl+Shift+L' : '锁定 Ctrl+Shift+L'"
+                    @click="emit('setLocked', !allLocked)"
+                  >
+                    <span :class="allLocked ? 'i-lucide-lock' : 'i-lucide-lock-open'" />
+                  </button>
+                  <button
+                    type="button"
+                    class="studio-icon-btn"
+                    :class="[{ 'is-active': allHidden }]"
+                    :title="allHidden ? '显示 Ctrl+Shift+H' : '隐藏 Ctrl+Shift+H'"
+                    @click="emit('setHidden', !allHidden)"
+                  >
+                    <span :class="allHidden ? 'i-lucide-eye-off' : 'i-lucide-eye'" />
+                  </button>
+                </div>
+                <div class="studio-quick-bar__group">
+                  <button
+                    v-for="action in LAYER_ACTIONS"
+                    :key="action.value"
+                    type="button"
+                    class="studio-icon-btn"
+                    :title="action.title"
+                    @click="emit('moveLayer', action.value)"
+                  >
+                    <span :class="action.icon" />
+                  </button>
+                </div>
+                <div class="studio-quick-bar__group">
+                  <button
+                    v-for="action in ALIGN_ACTIONS"
+                    :key="action.mode"
+                    type="button"
+                    class="studio-icon-btn"
+                    :title="action.title"
+                    @click="emit('align', action.mode)"
+                  >
+                    <span :class="action.icon" />
+                  </button>
+                  <button
+                    v-for="action in DISTRIBUTE_ACTIONS"
+                    :key="action.axis"
+                    type="button"
+                    class="studio-icon-btn"
+                    :title="action.title"
+                    :disabled="selectedCount < 3"
+                    @click="emit('distribute', action.axis)"
+                  >
+                    <span :class="action.icon" />
+                  </button>
+                </div>
               </div>
-              <p v-if="selectedCount < 3" class="studio-panel__hint">等距分布需要选中 3 个以上对象。</p>
+              <!--
+                只在「差一个」时提示：选中 2 个对象时两个等距分布按钮正好是刺眼的禁用态，最需要解释；
+                只选 1 个时上面还压着组件头，再跟一句分布门槛就是纯噪音。20261030
+              -->
+              <p v-if="selectedCount === 2" class="studio-panel__hint">等距分布需要选中 3 个以上对象。</p>
               <p v-if="selectedCount >= 2 && !boolEnabled" class="studio-panel__hint">
                 布尔运算需要选中的对象均可转曲（矩形、椭圆、多边形、矢量等）；入口在标题栏。
               </p>

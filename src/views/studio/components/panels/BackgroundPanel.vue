@@ -17,15 +17,24 @@
  *      每次切换都重置成默认值会让用户反复重配。
  */
 
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onMounted, ref, watch } from 'vue';
 import type { CanvasBackground, GradientStop } from '../../types/paint';
 import type { WorkspaceBackgroundScope } from '../../types/schema';
 import { useDocumentStore, usePrefsStore } from '../../stores';
-import GradientEditor from '../commons/GradientEditor.vue';
 import ColorPicker from '../commons/ColorPicker.vue';
 import PanelTitleHint from '../commons/PanelTitleHint.vue';
 
 defineOptions({ name: 'StudioBackgroundPanel' });
+
+/**
+ * 20261030-性能优化：渐变编辑器改按需加载。
+ * 它只服务「线性 / 径向」两个分支，而本面板正是右栏**未选中对象时的默认面板**，
+ * 打开编辑器第一眼就是它 —— 默认背景类型是纯色，渐变编辑器一行都不会渲染。
+ * 原先静态 import 会把它连同 core/gradientPresets.ts 一起拖进首屏关键路径。
+ * 改成异步后与 commons/ColorPicker.vue 里对同一组件的处理保持一致（那里也因循环依赖异步）。
+ * UX 不变：分支由 v-else-if 控制，首次切到渐变时才拉 chunk，之后常驻缓存。
+ */
+const GradientEditor = defineAsyncComponent(() => import('../commons/GradientEditor.vue'));
 
 /** 不用 document 作变量名，避免模板里与原生 document 混淆。20260923-chenweihua */
 const docStore = useDocumentStore();

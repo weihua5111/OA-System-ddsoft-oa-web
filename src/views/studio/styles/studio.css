@@ -3388,21 +3388,40 @@ html.is-resizing-panel .studio-panel {
   background: var(--st-accent-weak);
 }
 
-/* 快速操作栏：紧贴面板顶部，图标排成一行，带分隔线 */
+/* 快速操作栏：紧贴面板顶部，按功能簇成组，簇间一道竖线。
+   20261030：分隔条由「独立元素」改为「组的前缘伪元素」。
+   这条栏是 flex-wrap，右栏又能拖宽 / 浮动，宽度随时变；
+   原先独立的 .studio-quick-bar__sep 是个没有内容的裸 flex item，
+   换行点落在它附近时会被甩成行尾的一根孤线。
+   挂到组上之后分隔条与自己那一簇同进退：换行只发生在簇与簇之间，
+   竖线要么跟着簇出现在行首，要么和簇留在同一行，不会单独悬空。
+   row-gap 从 2px 提到 4px：成组后同一行按钮更密集，两行之间需要多一点呼吸。 */
 .studio-quick-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
+  column-gap: 6px;
+  row-gap: 4px;
   margin-bottom: 12px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--st-border);
 }
 
-.studio-quick-bar__sep {
+/* 一个功能簇：按钮之间仍保持原来的 2px 紧排，不额外加装饰 */
+.studio-quick-bar__group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 只有非首簇带分隔线；::before 是组内的第一个 flex item，故随组一起换行。
+   左右各 6px（column-gap 6 + margin 4 + 组内 gap 2），与原「3px margin + 2px gap」的
+   松紧一致，只是不再可能出现孤线。 */
+.studio-quick-bar__group + .studio-quick-bar__group::before {
+  content: '';
   align-self: stretch;
   width: 1px;
-  margin: 4px 3px;
+  margin: 4px 4px 4px 0;
   background: var(--st-border);
 }
 
