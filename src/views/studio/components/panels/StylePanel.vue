@@ -7,6 +7,10 @@
  * 20260924：几何数值框改 NumberField（scrub + 精确键入，D2.19）。
  * 20260924：面板相对几何/±90°/翻转记 lastTransform（D2.30）。
  * 20261012：分组折叠改为「默认值收起、有值展开」；圆角变量/间距变量同一行（用户紧凑布局要求）。
+ * 20261030：分组顺序改为 填充>外观>描边>尺寸>位置>超链接>效果>混合模式（用户要求）；
+ * 折叠默认值改为静态（仅 填充/外观/描边 展开），并去掉「随选集/版本重置手动态」——
+ * 那正是「点分组标题没反应」的成因，详见下方 `collapsed` 的注释。
+ * 超链接不再由 PanelRight 独立成组挂载，改由 PanelRight 经 `link` 插槽注入到「位置」之后。
  *
  * 依赖：stores/document.ts、stores/selection.ts、core/paint.ts、core/panelMixed.ts、components/commons/*
  * 被依赖：components/PanelRight.vue
@@ -21,7 +25,7 @@
  *   6. 几何：键入 commit 绝对值；scrub/↑↓ 走 adjustNodeField 相对量。
  */
 
-import { computed, ref, watch } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import type { ComponentStyle, Paint, StrokeStyle } from '../../types/paint';
 import type { ComponentType } from '../../types/schema';
 import { isShapePathType } from '../../core/shapePath';
@@ -186,72 +190,39 @@ const view = computed(() => {
 const ids = computed(() => view.value.ids);
 
 /**
- * 属性分组折叠态（20261012 用户要求：默认值分组默认收起，有设置过的分组默认展开）。
+ * 属性分组开合（20261030 用户要求：只有 填充 / 外观 / 描边 默认展开，其余默认收起）。
  *
- * 两层结构：
- *  - `sectionHasValue` 按当前回显值判定每个分组是否「有设置过」；
- *  - `userCollapsed` 记录用户手动点过哪个分组，**手动态优先**，
- *    没点过的分组才按 hasValue 决定开合（默认收起 = !hasValue）。
- * 切选集时清空手动态：否则上一个节点的手动收起会被带到下一个节点上，
- * 而新节点可能完全没设过那些值。
+ * 为什么推翻 20261012 的「按回显值决定默认开合」：
+ *  1. 值驱动让同一个面板在不同节点间忽开忽合，而尺寸（width/height 必有值）
+ *     与位置（元素极少恰好落在 0,0）几乎恒判「有值」，等于这两组永不折叠 ——
+ *     用户要的是稳定、可预期的纵向顺序，不是每次选中重排一次。
+ *  2. 顺带修掉「点标题没反应」的故障。原实现末尾挂着
+ *     `watch(ids, () => (userCollapsed = {}))`，而 `ids` 取的是
+ *     `view.value.ids` —— **每次 `view` 重算都产出一个新数组**，`Object.is`
+ *     必然判定「变了」。文档 version 一升（协作心跳、画布写入都会 `markStruct()`
+ *     → `displayById` 重建 → `view` 重算）这个回调就触发，把手动态整体清空，
+ *     表现为刚点开的分组立刻被抹回默认。
+ *  3. 现在开合是一份纯本地布尔量：不读回显值、不随选集/版本重置，
+ *     `toggleSection` 直接翻转，中间没有任何会被覆盖的计算层。
  *
- * 各分组的「缺省」口径与写入侧保持一致（见本文件头约束 3/4：缺省即无）：
- *  - 位置：left/top/rotate 均为 0；
- *  - 尺寸：宽高正常元素必有值，故默认展开；缺失或为 0 才收起；
- *  - 外观：圆角（四向数组逐角判）非零 / 不透明度非 1 / 绑了圆角变量或间距变量；
- *  - 填充：fill 存在且 type 不是 'none'（「无」即不设 fill）；
- *  - 描边：stroke 存在且宽度 > 0（关闭时宽度归 0）；
- *  - 效果：shadow 数组非空（关闭时清空整组）；
- *  - 混合模式：blendMode 非空串且非 'normal'（「正常」写空串）。
+ * 收起态的分组内容不参与渲染（`v-if`），折叠后省下的是整段表单的 DOM 与副作用。
  */
-const SECTION_KEYS = ['position', 'dimension', 'appearance', 'fill', 'stroke', 'effect', 'blendMode'] as const;
-type SectionKey = (typeof SECTION_KEYS)[number];
+type SectionKey = 'fill' | 'appearance' | 'stroke' | 'dimension' | 'position' | 'effect' | 'blendMode';
 
-const userCollapsed = ref<Partial<Record<SectionKey, boolean>>>({});
-
-/** 圆角任一非零即算有值；四向数组逐角判，全 0 与 undefined 同级 */
-const radiusHasValue = computed(() => {
-  const r = view.value.radius;
-  if (r === undefined) return false;
-  if (Array.isArray(r)) return r.some(v => v > 0);
-  return r > 0;
-});
-
-const sectionHasValue = computed<Record<SectionKey, boolean>>(() => {
-  const v = view.value;
-  const fill = v.fill;
-  const stroke = v.stroke;
-  return {
-    position: v.left !== 0 || v.top !== 0 || v.rotate !== 0,
-    dimension: v.width > 0 || v.height > 0,
-    appearance:
-      radiusHasValue.value ||
-      v.opacity !== 1 ||
-      Boolean(boundToken('radiusTokenId')) ||
-      Boolean(boundToken('spacingTokenId')),
-    fill: fill !== undefined && fill.type !== 'none',
-    stroke: stroke !== undefined && (stroke.width ?? 0) > 0,
-    effect: (v.shadow?.length ?? 0) > 0,
-    blendMode: v.blendMode !== '' && v.blendMode !== 'normal'
-  };
-});
-
-const collapsed = computed<Record<SectionKey, boolean>>(() => {
-  const out = {} as Record<SectionKey, boolean>;
-  for (const key of SECTION_KEYS) {
-    out[key] = userCollapsed.value[key] ?? !sectionHasValue.value[key];
-  }
-  return out;
+/** 默认展开：填充 / 外观 / 描边；默认收起：尺寸 / 位置 / 效果 / 混合模式 */
+const collapsed = reactive<Record<SectionKey, boolean>>({
+  fill: false,
+  appearance: false,
+  stroke: false,
+  dimension: true,
+  position: true,
+  effect: true,
+  blendMode: true
 });
 
 function toggleSection(key: SectionKey) {
-  userCollapsed.value = { ...userCollapsed.value, [key]: !collapsed.value[key] };
+  collapsed[key] = !collapsed[key];
 }
-
-/** 切选集即重置手动态，让新选集按自身值重新决定默认开合 */
-watch(ids, () => {
-  userCollapsed.value = {};
-});
 
 /** 全体选中都该隐藏时才藏。混选里有矩形就仍显示圆角。20260920-chenweihua */
 /** 选中节点（优先 display，实例才能读到覆盖后的 type/props）。20260923-chenweihua */
@@ -538,23 +509,10 @@ function onLineJoin(event: Event) {
 // 圆角 / 透明度 / 阴影 / 混合模式
 // ============================================================
 
-/**
- * 圆角回显。
- * 四角不一致时（数组）取左上角显示 —— 本轮 UI 只提供统一圆角，
- * 分角编辑放到 M7 的布局面板，那里才有位置摆四个输入框。
- */
-const radiusValue = computed(() => {
-  const radius = view.value.radius;
-  if (radius === undefined) return 0;
-  return Array.isArray(radius) ? radius[0] : radius;
-});
-
-function onRadius(event: Event) {
-  const value = Number((event.target as HTMLInputElement).value);
-  if (!Number.isFinite(value) || value < 0) return;
-  if (ids.value.length === 0) return;
-  document.setNodeField(ids.value, { radius: value });
-}
+// 圆角的回显与写入见上方「统一 / 独立四向」那一组（radiusAll / onRadiusAll / onRadiusCorner）。
+// 20261030 删掉这里遗留的 radiusValue / onRadius 单值版：20261012 分组改成值驱动时
+// 只留下引用它们的那个 radiusHasValue 判断，本次折叠态改静态后该判断一并删除，
+// 这两个就成了无人引用的死代码。
 
 const opacityPercent = computed(() => Math.round(view.value.opacity * 100));
 
@@ -654,193 +612,6 @@ function toggleAspectLock() {
 <template>
   <div class="studio-style-panel">
     <p v-if="view.count > 1" class="studio-panel__hint">已选中 {{ view.count }} 个对象，修改将同时应用。</p>
-
-    <!-- ===== 位置 ===== -->
-    <button type="button" class="studio-attr-section__head" @click="toggleSection('position')">
-      <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.position }">
-        <span class="i-lucide-chevron-down" />
-      </span>
-      <span class="studio-attr-section__label">位置</span>
-    </button>
-    <template v-if="!collapsed.position">
-      <div class="studio-prop--duo">
-        <NumberField
-          label="X 轴"
-          :model-value="view.left"
-          :mixed="view.leftMixed"
-          @commit="onPositionCommit('left', $event)"
-          @adjust="onGeomAdjust('left', $event)"
-        />
-        <NumberField
-          label="Y 轴"
-          :model-value="view.top"
-          :mixed="view.topMixed"
-          @commit="onPositionCommit('top', $event)"
-          @adjust="onGeomAdjust('top', $event)"
-        />
-      </div>
-      <div class="studio-prop studio-prop--rotate-row">
-        <NumberField
-          label="旋转"
-          :model-value="view.rotate"
-          :mixed="view.rotateMixed"
-          @commit="onRotateCommit"
-          @adjust="onGeomAdjust('rotate', $event)"
-        />
-        <button type="button" class="studio-icon-btn" title="逆时针旋转 90°" @click="rotateBy(-90)">
-          <span class="i-lucide-rotate-ccw" />
-        </button>
-        <button type="button" class="studio-icon-btn" title="顺时针旋转 90°" @click="rotateBy(90)">
-          <span class="i-lucide-rotate-cw" />
-        </button>
-      </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">翻转</span>
-        <div class="studio-prop__body">
-          <button type="button" class="studio-icon-btn" title="水平翻转" @click="flip('horizontal')">
-            <span class="i-lucide-flip-horizontal-2" />
-          </button>
-          <button type="button" class="studio-icon-btn" title="垂直翻转" @click="flip('vertical')">
-            <span class="i-lucide-flip-vertical-2" />
-          </button>
-        </div>
-      </div>
-    </template>
-
-    <!-- ===== 尺寸 ===== -->
-    <button type="button" class="studio-attr-section__head" @click="toggleSection('dimension')">
-      <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.dimension }">
-        <span class="i-lucide-chevron-down" />
-      </span>
-      <span class="studio-attr-section__label">尺寸</span>
-    </button>
-    <template v-if="!collapsed.dimension">
-      <div class="studio-prop--duo">
-        <NumberField
-          label="宽"
-          :model-value="view.width"
-          :mixed="view.widthMixed"
-          :min="1"
-          @commit="onDimensionCommit('width', $event)"
-          @adjust="onGeomAdjust('width', $event)"
-        />
-        <NumberField
-          label="高"
-          :model-value="view.height"
-          :mixed="view.heightMixed"
-          :min="1"
-          @commit="onDimensionCommit('height', $event)"
-          @adjust="onGeomAdjust('height', $event)"
-        />
-        <button
-          type="button"
-          class="studio-icon-btn studio-field__action"
-          :class="{ 'is-active': view.aspectLock }"
-          :aria-pressed="view.aspectLock"
-          :title="view.aspectLock ? '解除宽高比锁定' : '锁定宽高比'"
-          @click="toggleAspectLock"
-        >
-          <span :class="view.aspectLock ? 'i-lucide-link' : 'i-lucide-unlink'" />
-        </button>
-      </div>
-      <!-- P1-T26-12：仅 Frame / frameBoard 显示设备预设库 -->
-      <FramePresetPicker />
-    </template>
-
-    <!-- ===== 外观 ===== -->
-    <button type="button" class="studio-attr-section__head" @click="toggleSection('appearance')">
-      <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.appearance }">
-        <span class="i-lucide-chevron-down" />
-      </span>
-      <span class="studio-attr-section__label">外观</span>
-    </button>
-    <template v-if="!collapsed.appearance">
-      <div v-if="showRadius" class="studio-prop">
-        <span class="studio-prop__label">圆角</span>
-        <div class="studio-prop__body">
-          <button
-            type="button"
-            class="studio-icon-btn"
-            :class="[{ 'is-active': radiusLinked }]"
-            :aria-pressed="radiusLinked"
-            title="统一/独立圆角"
-            @click="radiusLinked = !radiusLinked"
-          >
-            <span :class="radiusLinked ? 'i-lucide-link' : 'i-lucide-unlink'" />
-          </button>
-          <template v-if="radiusLinked">
-            <input class="studio-range" type="range" min="0" max="200" :value="radiusAll" @input="onRadiusAll" />
-            <input
-              class="studio-input studio-input--num"
-              type="number"
-              min="0"
-              :value="radiusAll"
-              @input="onRadiusAll"
-            />
-          </template>
-          <template v-else>
-            <div class="studio-radius-grid">
-              <input
-                class="studio-input studio-input--num"
-                type="number"
-                min="0"
-                :value="radiusArray[0]"
-                title="左上"
-                @input="onRadiusCorner(0, $event)"
-              />
-              <input
-                class="studio-input studio-input--num"
-                type="number"
-                min="0"
-                :value="radiusArray[1]"
-                title="右上"
-                @input="onRadiusCorner(1, $event)"
-              />
-              <input
-                class="studio-input studio-input--num"
-                type="number"
-                min="0"
-                :value="radiusArray[2]"
-                title="右下"
-                @input="onRadiusCorner(2, $event)"
-              />
-              <input
-                class="studio-input studio-input--num"
-                type="number"
-                min="0"
-                :value="radiusArray[3]"
-                title="左下"
-                @input="onRadiusCorner(3, $event)"
-              />
-            </div>
-          </template>
-        </div>
-      </div>
-      <!-- 20261012 用户要求：圆角变量与间距变量同一行，各占一半宽度 -->
-      <div class="studio-token-pair">
-        <TokenBindField
-          v-if="showRadius"
-          field="radiusTokenId"
-          label="圆角变量"
-          :token-types="['radius', 'number', 'spacing']"
-        />
-        <TokenBindField field="spacingTokenId" label="间距变量" :token-types="['spacing', 'number']" />
-      </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">不透明度</span>
-        <div class="studio-prop__body">
-          <input class="studio-range" type="range" min="0" max="100" :value="opacityPercent" @input="onOpacity" />
-          <input
-            class="studio-input studio-input--num"
-            type="number"
-            min="0"
-            max="100"
-            :value="opacityPercent"
-            @input="onOpacity"
-          />
-        </div>
-      </div>
-    </template>
 
     <!-- ===== 填充 ===== -->
     <template v-if="showFill">
@@ -956,6 +727,101 @@ function toggleAspectLock() {
       </template>
     </template>
 
+    <!-- ===== 外观 ===== -->
+    <button type="button" class="studio-attr-section__head" @click="toggleSection('appearance')">
+      <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.appearance }">
+        <span class="i-lucide-chevron-down" />
+      </span>
+      <span class="studio-attr-section__label">外观</span>
+    </button>
+    <template v-if="!collapsed.appearance">
+      <div v-if="showRadius" class="studio-prop">
+        <span class="studio-prop__label">圆角</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-icon-btn"
+            :class="[{ 'is-active': radiusLinked }]"
+            :aria-pressed="radiusLinked"
+            title="统一/独立圆角"
+            @click="radiusLinked = !radiusLinked"
+          >
+            <span :class="radiusLinked ? 'i-lucide-link' : 'i-lucide-unlink'" />
+          </button>
+          <template v-if="radiusLinked">
+            <input class="studio-range" type="range" min="0" max="200" :value="radiusAll" @input="onRadiusAll" />
+            <input
+              class="studio-input studio-input--num"
+              type="number"
+              min="0"
+              :value="radiusAll"
+              @input="onRadiusAll"
+            />
+          </template>
+          <template v-else>
+            <div class="studio-radius-grid">
+              <input
+                class="studio-input studio-input--num"
+                type="number"
+                min="0"
+                :value="radiusArray[0]"
+                title="左上"
+                @input="onRadiusCorner(0, $event)"
+              />
+              <input
+                class="studio-input studio-input--num"
+                type="number"
+                min="0"
+                :value="radiusArray[1]"
+                title="右上"
+                @input="onRadiusCorner(1, $event)"
+              />
+              <input
+                class="studio-input studio-input--num"
+                type="number"
+                min="0"
+                :value="radiusArray[2]"
+                title="右下"
+                @input="onRadiusCorner(2, $event)"
+              />
+              <input
+                class="studio-input studio-input--num"
+                type="number"
+                min="0"
+                :value="radiusArray[3]"
+                title="左下"
+                @input="onRadiusCorner(3, $event)"
+              />
+            </div>
+          </template>
+        </div>
+      </div>
+      <!-- 20261012 用户要求：圆角变量与间距变量同一行，各占一半宽度 -->
+      <div class="studio-token-pair">
+        <TokenBindField
+          v-if="showRadius"
+          field="radiusTokenId"
+          label="圆角变量"
+          :token-types="['radius', 'number', 'spacing']"
+        />
+        <TokenBindField field="spacingTokenId" label="间距变量" :token-types="['spacing', 'number']" />
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">不透明度</span>
+        <div class="studio-prop__body">
+          <input class="studio-range" type="range" min="0" max="100" :value="opacityPercent" @input="onOpacity" />
+          <input
+            class="studio-input studio-input--num"
+            type="number"
+            min="0"
+            max="100"
+            :value="opacityPercent"
+            @input="onOpacity"
+          />
+        </div>
+      </div>
+    </template>
+
     <!-- ===== 描边 ===== -->
     <button type="button" class="studio-attr-section__head" @click="toggleSection('stroke')">
       <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.stroke }">
@@ -1036,6 +902,101 @@ function toggleAspectLock() {
         />
       </template>
     </template>
+
+    <!-- ===== 尺寸 ===== -->
+    <button type="button" class="studio-attr-section__head" @click="toggleSection('dimension')">
+      <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.dimension }">
+        <span class="i-lucide-chevron-down" />
+      </span>
+      <span class="studio-attr-section__label">尺寸</span>
+    </button>
+    <template v-if="!collapsed.dimension">
+      <div class="studio-prop--duo">
+        <NumberField
+          label="宽"
+          :model-value="view.width"
+          :mixed="view.widthMixed"
+          :min="1"
+          @commit="onDimensionCommit('width', $event)"
+          @adjust="onGeomAdjust('width', $event)"
+        />
+        <NumberField
+          label="高"
+          :model-value="view.height"
+          :mixed="view.heightMixed"
+          :min="1"
+          @commit="onDimensionCommit('height', $event)"
+          @adjust="onGeomAdjust('height', $event)"
+        />
+        <button
+          type="button"
+          class="studio-icon-btn studio-field__action"
+          :class="{ 'is-active': view.aspectLock }"
+          :aria-pressed="view.aspectLock"
+          :title="view.aspectLock ? '解除宽高比锁定' : '锁定宽高比'"
+          @click="toggleAspectLock"
+        >
+          <span :class="view.aspectLock ? 'i-lucide-link' : 'i-lucide-unlink'" />
+        </button>
+      </div>
+      <!-- P1-T26-12：仅 Frame / frameBoard 显示设备预设库 -->
+      <FramePresetPicker />
+    </template>
+
+    <!-- ===== 位置 ===== -->
+    <button type="button" class="studio-attr-section__head" @click="toggleSection('position')">
+      <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.position }">
+        <span class="i-lucide-chevron-down" />
+      </span>
+      <span class="studio-attr-section__label">位置</span>
+    </button>
+    <template v-if="!collapsed.position">
+      <div class="studio-prop--duo">
+        <NumberField
+          label="X 轴"
+          :model-value="view.left"
+          :mixed="view.leftMixed"
+          @commit="onPositionCommit('left', $event)"
+          @adjust="onGeomAdjust('left', $event)"
+        />
+        <NumberField
+          label="Y 轴"
+          :model-value="view.top"
+          :mixed="view.topMixed"
+          @commit="onPositionCommit('top', $event)"
+          @adjust="onGeomAdjust('top', $event)"
+        />
+      </div>
+      <div class="studio-prop studio-prop--rotate-row">
+        <NumberField
+          label="旋转"
+          :model-value="view.rotate"
+          :mixed="view.rotateMixed"
+          @commit="onRotateCommit"
+          @adjust="onGeomAdjust('rotate', $event)"
+        />
+        <button type="button" class="studio-icon-btn" title="逆时针旋转 90°" @click="rotateBy(-90)">
+          <span class="i-lucide-rotate-ccw" />
+        </button>
+        <button type="button" class="studio-icon-btn" title="顺时针旋转 90°" @click="rotateBy(90)">
+          <span class="i-lucide-rotate-cw" />
+        </button>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">翻转</span>
+        <div class="studio-prop__body">
+          <button type="button" class="studio-icon-btn" title="水平翻转" @click="flip('horizontal')">
+            <span class="i-lucide-flip-horizontal-2" />
+          </button>
+          <button type="button" class="studio-icon-btn" title="垂直翻转" @click="flip('vertical')">
+            <span class="i-lucide-flip-vertical-2" />
+          </button>
+        </div>
+      </div>
+    </template>
+
+    <!-- ===== 超链接：由 PanelRight 经 link 插槽注入（位置之后、效果之前）。20261030 ===== -->
+    <slot name="link" />
 
     <!-- ===== 效果（阴影）；便签走 StickySection 三档，此处隐藏细调。20260923-chenweihua ===== -->
     <template v-if="!hideDetailShadow">

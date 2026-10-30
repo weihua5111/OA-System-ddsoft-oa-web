@@ -48,11 +48,13 @@ export interface AttrSectionMeta {
   tier: 'common' | 'specific';
 }
 
-/** 分组 id 全集。与 components/panels/ 下的实际面板文件一一对应 */
+/**
+ * 分组 id 全集。与 components/panels/ 下的实际面板文件一一对应
+ * （唯一例外：`link` 不占独立分组位，见 ATTR_SECTIONS 末尾的说明）。
+ */
 export type AttrSectionId =
   | 'inspector' // ComponentInspector.vue：组件/实例
   | 'specific' // SpecificPanel.vue：类型特有属性（线型/形状参数/进度/表单/卡片/页签等）
-  | 'link' // LinkPanel.vue：元素超链接（任意节点）
   | 'data' // DataPanel.vue：数据源/绑定/条件/校验（低代码）
   | 'text' // TextPanel.vue：文本排版
   | 'connector' // ConnectorPanel.vue：连线 / 画笔（linear）
@@ -61,16 +63,21 @@ export type AttrSectionId =
   | 'autoLayout' // AutoLayoutPanel.vue：容器自动布局
   | 'layoutGrid' // LayoutGridPanel.vue：布局网格 / 基线网格
   | 'constraint' // ConstraintPanel.vue：父容器约束
-  | 'style'; // StylePanel.vue：共用外观（位置/填充/描边/圆角/透明度/混合模式）
+  | 'style'; // StylePanel.vue：共用外观（填充/外观/描边/尺寸/位置/超链接/效果/混合模式）
 
 /**
  * 分组注册表（唯一真源）。
  * 注意：本表只声明「哪些面板存在、各自需要什么能力」，
  * 具体字段的读写仍由各自面板文件负责，二者不重复。
- * order：inspector → specific → data → text → … → style。
+ * order：inspector → specific → data → text → … → style → autoLayout → … → constraint。
  * 20260923-chenweihua：补 sticky（文档 10 §9.1 / T28-07）；layoutGrid（P2-T31-01）；data（P2-T33-01）
  * 20261007-chenweihua：移除 biz 分组。业务组件设置/标题表单项多，交互回归 design 弹窗
  * （BizConfigDialog），不再挤在右栏外观 Tab。
+ * 20261030-chenweihua（用户指定纵向顺序）：
+ *   - `style` 整体提到 `autoLayout` 之前：外观面板（含其内部分组）比容器布局高频。
+ *   - `link` 不再独立成组：超链接由 PanelRight 经 StylePanel 的 `link` 插槽渲染，
+ *     固定落在外观面板的「位置之后、效果之前」。它原本就是空能力（恒显），
+ *     与 `style` 的可见集完全一致，并入后不存在「该显示却没显示」的漏网场景。
  */
 export const ATTR_SECTIONS: readonly AttrSectionMeta[] = [
   { id: 'inspector', title: '组件实例', capabilities: [], order: 10, tier: 'common' },
@@ -80,6 +87,7 @@ export const ATTR_SECTIONS: readonly AttrSectionMeta[] = [
   { id: 'connector', title: '连线', capabilities: ['linear'], order: 40, tier: 'specific' },
   { id: 'sticky', title: '便签', capabilities: ['stickyOwned'], order: 45, tier: 'specific' },
   { id: 'table', title: '表格', capabilities: ['tabular'], order: 50, tier: 'specific' },
+  { id: 'style', title: '外观', capabilities: [], order: 55, tier: 'common' },
   { id: 'autoLayout', title: '自动布局', capabilities: [], order: 60, tier: 'common' },
   {
     id: 'layoutGrid',
@@ -89,10 +97,7 @@ export const ATTR_SECTIONS: readonly AttrSectionMeta[] = [
     tier: 'common',
     collapsedByDefault: true
   },
-  { id: 'constraint', title: '约束', capabilities: [], order: 70, tier: 'common' },
-  // 超链接不限类型，但低频，放在外观之前。 20261005-chenweihua
-  { id: 'link', title: '超链接', capabilities: [], order: 75, tier: 'common' },
-  { id: 'style', title: '外观', capabilities: [], order: 80, tier: 'common' }
+  { id: 'constraint', title: '约束', capabilities: [], order: 70, tier: 'common' }
 ];
 
 /** 注册表索引：id → 元信息。启动构建一次，避免每次遍历 */

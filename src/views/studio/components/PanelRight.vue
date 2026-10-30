@@ -219,6 +219,8 @@ const DataPanel = defineAsyncComponent(loadDataPanel);
  * 分组 id → 面板组件（与 core/attributeRegistry.ts 的注册表一一对应）。
  * 渲染层不做能力判断，只按 sectionsForSelection 的结果映射组件：
  * 「什么类型显示什么面板」的唯一真源在注册表，此处只是装订。
+ * 例外：LinkPanel 不在表内 —— 超链接已不是独立分组，改经 StylePanel 的 `link`
+ * 插槽注入到「位置之后、效果之前」。20261030-chenweihua
  */
 const REGISTRY: Record<AttrSectionId, Component> = {
   inspector: ComponentInspector,
@@ -231,7 +233,6 @@ const REGISTRY: Record<AttrSectionId, Component> = {
   autoLayout: AutoLayoutPanel,
   layoutGrid: LayoutGridPanel,
   constraint: ConstraintPanel,
-  link: LinkPanel,
   style: StylePanel
 };
 
@@ -532,16 +533,21 @@ const visibleSections = computed(() =>
                   </button>
                 </div>
               </div>
-              <!--
-                只在「差一个」时提示：选中 2 个对象时两个等距分布按钮正好是刺眼的禁用态，最需要解释；
-                只选 1 个时上面还压着组件头，再跟一句分布门槛就是纯噪音。20261030
-              -->
-              <p v-if="selectedCount === 2" class="studio-panel__hint">等距分布需要选中 3 个以上对象。</p>
               <p v-if="selectedCount >= 2 && !boolEnabled" class="studio-panel__hint">
                 布尔运算需要选中的对象均可转曲（矩形、椭圆、多边形、矢量等）；入口在标题栏。
               </p>
 
-              <component :is="REGISTRY[section]" v-for="section in visibleSections" :key="section" />
+              <!--
+                `link` 插槽：把超链接面板塞进外观面板内部，落在「位置之后、效果之前」
+                （20261030 用户指定的纵向顺序）。注册表已不再把 link 当独立分组，
+                在这里显式补挂，避免外观 Tab 凭空少一组。
+                其余面板不声明具名插槽，未匹配的插槽内容不会被渲染，无副作用。
+              -->
+              <component :is="REGISTRY[section]" v-for="section in visibleSections" :key="section">
+                <template #link>
+                  <LinkPanel />
+                </template>
+              </component>
             </template>
 
             <template v-else>

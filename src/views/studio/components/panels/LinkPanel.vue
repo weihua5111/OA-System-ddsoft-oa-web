@@ -7,6 +7,12 @@
  *
  * 多选时按第一个节点的配置回显，改动写到全部选中节点（与其他属性面板一致）。
  * 20261005-chenweihua
+ *
+ * 20261030-chenweihua（用户要求）：
+ *   1. 本面板不再由 PanelRight 独立成组挂载，改经 StylePanel 的 `link` 插槽注入到
+ *      「位置之后、效果之前」，与外观各组的纵向顺序对齐；
+ *   2. 标题行改为与其他属性组同款的折叠头，**默认收起**；
+ *   3. 删掉底部说明文字（用户：占空间）。空 URL 即取消链接的行为由占位符表达。
  */
 
 import { computed, ref, watch } from 'vue';
@@ -41,6 +47,13 @@ const linkKey = computed(() => {
 
 /** 面板内正在编辑的值：控件改一下即整份落库，所以它只负责回显，不承担「未提交的配置」 */
 const draft = ref<ElementLink>({ ...ELEMENT_LINK_DEFAULT });
+
+/**
+ * 分组折叠态。**刻意不做「随选区变化重置」**：
+ * 用户要求默认收起，若像旧版 StylePanel 那样用 watch 在选中项变化时清态，
+ * 点标题刚展开就被抹回去，表现就是「点了没反应」。20261030-chenweihua
+ */
+const collapsed = ref(true);
 
 /**
  * 只在「选中项变了」或「链接内容真变了」时重置草稿。
@@ -120,112 +133,123 @@ function onSizeCommit(key: 'windowWidth' | 'windowHeight', event: Event) {
 
 <template>
   <section v-if="ids.length" class="studio-group">
-    <!-- 20261012 用户要求：分组标题「超链接」与 URL 输入同一行，少占一行纵向空间 -->
-    <div class="studio-prop studio-prop--title-inline">
-      <h4 class="studio-group__title">超链接</h4>
-      <div class="studio-prop__body">
-        <input
-          class="studio-input"
-          type="url"
-          placeholder="https://"
-          aria-label="URL"
-          :value="draft.url"
-          @input="onUrlInput"
-          @change="onUrlCommit"
-        />
-      </div>
-    </div>
+    <!--
+      折叠头：与外观各组（填充/外观/描边/尺寸/位置/效果/混合模式）同款，默认收起。
+      20261030-chenweihua 用户要求「超链接也是默认收起不展开」。
+    -->
+    <button type="button" class="studio-attr-section__head" @click="collapsed = !collapsed">
+      <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed }">
+        <span class="i-lucide-chevron-down" />
+      </span>
+      <span class="studio-attr-section__label">超链接</span>
+    </button>
 
-    <div class="studio-prop">
-      <span class="studio-prop__label">打开方式</span>
-      <div class="studio-prop__body">
-        <button
-          type="button"
-          class="studio-chip"
-          :class="{ 'is-active': draft.openType === 'modal' }"
-          :aria-pressed="draft.openType === 'modal'"
-          @click="onOpenType('modal')"
-        >
-          模态弹窗
-        </button>
-        <button
-          type="button"
-          class="studio-chip"
-          :class="{ 'is-active': draft.openType === 'blank' }"
-          :aria-pressed="draft.openType === 'blank'"
-          @click="onOpenType('blank')"
-        >
-          新浏览器窗口
-        </button>
-      </div>
-    </div>
-
-    <template v-if="draft.openType === 'modal'">
+    <template v-if="!collapsed">
+      <!-- URL 行：原「超链接」标题与输入框同行，现标题已由折叠头承担，改成标准属性行 -->
       <div class="studio-prop">
-        <span class="studio-prop__label">窗口大小</span>
+        <span class="studio-prop__label">URL</span>
         <div class="studio-prop__body">
-          <select class="studio-select" :value="draft.windowSizeType" @change="onSizeType">
-            <option value="custom">自定义大小</option>
-            <option value="fullscreen">全屏</option>
-            <option value="small">小窗口 400×300</option>
-            <option value="medium">中窗口 600×450</option>
-            <option value="large">大窗口 800×600</option>
-          </select>
+          <input
+            class="studio-input"
+            type="url"
+            placeholder="https://"
+            aria-label="URL"
+            :value="draft.url"
+            @input="onUrlInput"
+            @change="onUrlCommit"
+          />
         </div>
       </div>
 
-      <!-- 20261012 用户要求：自定义大小的宽/高同一行，label 在上、数值+单位在下 -->
-      <template v-if="draft.windowSizeType === 'custom'">
-        <div class="studio-prop--duo">
-          <div class="studio-field">
-            <span class="studio-prop__label">宽</span>
-            <div class="studio-field__inline">
-              <input
-                class="studio-input"
-                type="number"
-                :min="LINK_SIZE_MIN"
-                :max="LINK_SIZE_MAX"
-                :value="draft.windowWidth"
-                @input="onSizeInput('windowWidth', $event)"
-                @change="onSizeCommit('windowWidth', $event)"
-              />
-              <select
-                class="studio-select studio-link-unit"
-                :value="draft.widthUnit"
-                @change="onUnit('widthUnit', $event)"
-              >
-                <option value="px">px</option>
-                <option value="%">%</option>
-              </select>
-            </div>
-          </div>
-          <div class="studio-field">
-            <span class="studio-prop__label">高</span>
-            <div class="studio-field__inline">
-              <input
-                class="studio-input"
-                type="number"
-                :min="LINK_SIZE_MIN"
-                :max="LINK_SIZE_MAX"
-                :value="draft.windowHeight"
-                @input="onSizeInput('windowHeight', $event)"
-                @change="onSizeCommit('windowHeight', $event)"
-              />
-              <select
-                class="studio-select studio-link-unit"
-                :value="draft.heightUnit"
-                @change="onUnit('heightUnit', $event)"
-              >
-                <option value="px">px</option>
-                <option value="%">%</option>
-              </select>
-            </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">打开方式</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': draft.openType === 'modal' }"
+            :aria-pressed="draft.openType === 'modal'"
+            @click="onOpenType('modal')"
+          >
+            模态弹窗
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': draft.openType === 'blank' }"
+            :aria-pressed="draft.openType === 'blank'"
+            @click="onOpenType('blank')"
+          >
+            新浏览器窗口
+          </button>
+        </div>
+      </div>
+
+      <template v-if="draft.openType === 'modal'">
+        <div class="studio-prop">
+          <span class="studio-prop__label">窗口大小</span>
+          <div class="studio-prop__body">
+            <select class="studio-select" :value="draft.windowSizeType" @change="onSizeType">
+              <option value="custom">自定义大小</option>
+              <option value="fullscreen">全屏</option>
+              <option value="small">小窗口 400×300</option>
+              <option value="medium">中窗口 600×450</option>
+              <option value="large">大窗口 800×600</option>
+            </select>
           </div>
         </div>
+
+        <!-- 20261012 用户要求：自定义大小的宽/高同一行，label 在上、数值+单位在下 -->
+        <template v-if="draft.windowSizeType === 'custom'">
+          <div class="studio-prop--duo">
+            <div class="studio-field">
+              <span class="studio-prop__label">宽</span>
+              <div class="studio-field__inline">
+                <input
+                  class="studio-input"
+                  type="number"
+                  :min="LINK_SIZE_MIN"
+                  :max="LINK_SIZE_MAX"
+                  :value="draft.windowWidth"
+                  @input="onSizeInput('windowWidth', $event)"
+                  @change="onSizeCommit('windowWidth', $event)"
+                />
+                <select
+                  class="studio-select studio-link-unit"
+                  :value="draft.widthUnit"
+                  @change="onUnit('widthUnit', $event)"
+                >
+                  <option value="px">px</option>
+                  <option value="%">%</option>
+                </select>
+              </div>
+            </div>
+            <div class="studio-field">
+              <span class="studio-prop__label">高</span>
+              <div class="studio-field__inline">
+                <input
+                  class="studio-input"
+                  type="number"
+                  :min="LINK_SIZE_MIN"
+                  :max="LINK_SIZE_MAX"
+                  :value="draft.windowHeight"
+                  @input="onSizeInput('windowHeight', $event)"
+                  @change="onSizeCommit('windowHeight', $event)"
+                />
+                <select
+                  class="studio-select studio-link-unit"
+                  :value="draft.heightUnit"
+                  @change="onUnit('heightUnit', $event)"
+                >
+                  <option value="px">px</option>
+                  <option value="%">%</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </template>
       </template>
     </template>
-
-    <p v-if="!draft.url.trim()" class="studio-panel__hint">填了 URL 才会在预览里生效；清空 URL 即取消链接。</p>
   </section>
 </template>
 
@@ -236,22 +260,13 @@ function onSizeCommit(key: 'windowWidth' | 'windowHeight', event: Event) {
   width: 56px;
 }
 
-/* 20261012：分组标题与首个字段同行。标题去掉自成一行时的外边距与分隔线 */
-.studio-prop--title-inline {
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.studio-prop--title-inline .studio-group__title {
-  flex: 0 0 auto;
-  margin: 0;
-  padding-top: 0;
-  border-top: none;
-}
-
-/* 宽/高同行时：数值输入与单位下拉在同一行里 */
+/* 宽/高同行时：数值输入与单位下拉在同一行里。
+   20261030：.studio-field 改成「label 在左、控件在右」的一行布局后，
+   这个包裹层是 .studio-field 的 flex 子项，必须自己占满剩余宽度，
+   否则它按内容收缩、右侧留出一截空白。 */
 .studio-field__inline {
   display: flex;
+  flex: 1 1 auto;
   gap: 4px;
   align-items: center;
   min-width: 0;

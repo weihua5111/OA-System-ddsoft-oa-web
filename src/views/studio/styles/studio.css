@@ -6074,7 +6074,12 @@ textarea.studio-input,
   background-color: var(--st-bg-active);
 }
 
-/* 面板内第一个分组不画分隔线，也不留上间距（否则顶部凭空多一道横线） */
+/* 面板内第一个分组不画分隔线，也不留上间距（否则顶部凭空多一道横线）。
+ * 20261030-chenweihua 说明：新增的三组折叠头 —— 超链接（.studio-group 内）、
+ * 自动布局与尺寸模式（.studio-auto-layout-panel 内）—— **故意不并入**本例外。
+ * 它们都不是外观面板的第一组，上方总有内容，保留分隔线才与同级的
+ * 填充/外观/描边… 各组的观感一致；把它们泛化成 `:first-child` 反而会让
+ * 「位置 → 超链接」之间凭空少一道线。 */
 .studio-panel__content > :first-child.studio-attr-section__head,
 .studio-style-panel > .studio-attr-section__head:first-child {
   margin-top: 0;
@@ -6482,12 +6487,16 @@ textarea.studio-input,
   min-width: 0;
 }
 
-/* Figma 式双列字段（X/Y、宽/高）：label 在上、输入在下，避免两列并排时溢出 */
+/* Figma 式双列字段（X/Y、宽/高）。
+ * 20261030-chenweihua（用户要求「一行布局完，左边文字右边设置框」）：
+ * 每个 .studio-field 内部由「label 在上 + 控件在下」改为同一行，duo 纵向高度减半。
+ * align-items 随之从 end 改 center —— end 是为两行堆叠时把锁比按钮贴底对齐用的，
+ * 现在每列只有一行，居中才能和 26px 的输入框对上。 */
 .studio-prop--duo {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
   gap: 8px;
-  align-items: end;
+  align-items: center;
   /* 20261012-chenweihua（UI 精致化）：6→8px。原 6px 在 300px 面板里两列几乎贴死，
      读起来像「一个大输入框被切成两半」。 */
   margin-bottom: 8px;
@@ -6515,32 +6524,48 @@ textarea.studio-input,
   margin-bottom: 6px;
 }
 
+/* 单个字段：20261030 用户要求改成「文字在左、控件在右」的一行布局（原为 column 堆叠）。
+   gap 4→6px：横向相邻时 4px 会让标签和输入框边框贴在一起。 */
 .studio-field {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
 }
 
 .studio-field .studio-prop__label {
+  /* flex: none = 0 0 auto，标签只占内容宽，剩余宽度全部让给控件 */
   flex: none;
   font-size: var(--st-font-size-xs);
   font-weight: 500;
   color: var(--st-text-3);
   line-height: 1;
-  /* 20261012-chenweihua：堆叠字段（duo 的 X/Y、宽/高）标签在控件上方，
-     右对齐会显得歪，回到左对齐。必须写在 .studio-prop__label 之后才能覆盖。 */
+  /* 20261012-chenweihua：标签在控件左侧/上方都保持左对齐（.studio-prop__label 的
+     右对齐定宽 56px 是给整行属性行用的，半列宽的 duo 里塞不进）。
+     必须写在 .studio-prop__label 之后才能覆盖。 */
   text-align: left;
   letter-spacing: normal;
 }
 
+/* 控件吃掉标签之后的剩余宽度。
+   .studio-input/.studio-select 基础是 width:100%，.studio-input--num 基础是 flex:0 0 60px，
+   两者在横向 flex 里都会让 basis 等于整列宽、把标签挤没，故显式改回 1 1 auto + width:auto。
+   选择器写成三条是为了覆盖两种 DOM 形态：
+     - .studio-field 的直接子级：AutoLayoutPanel 的四向 padding / 尺寸模式下拉、
+       NumberField 的数值框（X、Y、宽、高、旋转）；
+     - .studio-field .studio-input--num：LinkPanel 宽/高那样再包一层 .studio-field__inline
+       的写法，其内部的 flex 由该组件的 scoped 规则负责。 */
+.studio-field > .studio-input,
+.studio-field > .studio-select,
 .studio-field .studio-input--num {
-  flex: none;
-  width: 100%;
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
 }
 
 .studio-field__action {
-  align-self: end;
+  align-self: center;
 }
 
 .studio-prop__label {
