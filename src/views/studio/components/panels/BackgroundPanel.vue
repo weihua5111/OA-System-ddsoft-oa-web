@@ -625,11 +625,14 @@ watch(
       </div>
     </template>
     <!--
-      20261013-chenweihua：吸附网格改默认开后，snapToGuide 与 snapToGrid 的默认值同为 true，
-      而 core/snap.ts 是 `if (gridEnabled) … else if (guideEnabled)`（网格优先）。
-      若两个按钮各自直接绑自己的字段，初始态会**两个同时高亮**，但实际只有网格在生效 ——
-      显示与行为不符，用户会以为参考线也在吸附。故参考线的高亮加上 `&& !snapToGrid`：
-      谁在生效谁亮。toggle 里两处互斥回写已保证运行时不会出现真的双开。
+      参考线的高亮必须带上 `&& !snapToGrid`：core/snap.ts 是 `if (gridEnabled) … else if (guideEnabled)`
+      （网格优先），两个按钮各绑各的字段就会出现「两个都亮但只有网格在生效」的显示与行为不符。
+      谁在生效谁亮。
+      20261013 曾因「网格默认开 + 参考线默认开」而需要这条；20261030 默认值改成
+      guide=true / grid=false（用户要求默认走参考线吸附）后，本条**仍然必要**：
+      面板上的 toggle 与 stores/guides.ts 都做了互斥回写，但 editor/index.vue 的
+      快捷键是 `updatePrefs({ snapToX: !snapToX })` 的单字段翻转，绕过了互斥，
+      运行时仍可能落到「两者皆 true」的状态，此时生效的是网格。
     -->
     <div class="studio-seg">
       <button

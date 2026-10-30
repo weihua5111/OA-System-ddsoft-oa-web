@@ -58,7 +58,7 @@ export interface StudioPrefs {
   gridColor: string;
   /** 是否吸附参考线 */
   snapToGuide: boolean;
-  /** 是否吸附网格。与参考线同时开启时参考线优先，见 core/snap.ts */
+  /** 是否吸附网格。与参考线互斥且**网格优先**（core/snap.ts 的 `if (gridEnabled) … else if (guideEnabled)`） */
   snapToGrid: boolean;
   /**
    * 是否吸附容器布局/基线网格。独立于 snapToGuide；
@@ -127,12 +127,15 @@ export interface PreferenceConflict {
 const DEFAULT_LEFT_FLOAT = defaultLeftFloat();
 
 /**
- * 默认偏好：标尺开、参考线可见、吸附参考线开、吸附网格开（20261013 起）；面板贴边停靠。
+ * 默认偏好：标尺开、参考线可见、吸附参考线开、吸附网格关（20261030 起）；面板贴边停靠。
  *
- * 注意「吸附参考线」与「吸附网格」互斥且网格优先，两者默认值同时为 true 是**合法**的：
- * snapToGrid 默认开即意味着初次进入时 snapToGuide 会被读到 true，
- * 但实际生效的是网格（见 core/snap.ts 与 BackgroundPanel 的 toggle 互斥逻辑）。
- * 保留 snapToGuide=true 是为了让用户「关掉网格」时能把参考线吸附还回来（toggleSnapToGrid 的非对称回写）。
+ * 20261030-chenweihua（用户要求）：把 20261013 的「吸附网格默认开」改回默认关，
+ * 初次进入编辑器生效的是**参考线吸附**（对齐元素边缘/间距，比像素网格更贴合设计动作）。
+ *
+ * 「吸附参考线」与「吸附网格」互斥且网格优先（core/snap.ts 是 `if (gridEnabled) … else if (guideEnabled)`），
+ * 所以这里必须是 guide=true / grid=false 这一组：两者同真是「按钮显示与生效不一致」的旧形态，
+ * 两者同假则等于默认不吸附。grid 关时 guide 保持 true 也让用户「手动开一次网格再关掉」后
+ * 参考线吸附还能回来（toggleSnapToGrid 的非对称回写）。
  */
 export const DEFAULT_PREFS: StudioPrefs = {
   showGrid: false,
@@ -140,11 +143,10 @@ export const DEFAULT_PREFS: StudioPrefs = {
   gridSize: GRID_DEFAULT_SIZE,
   gridColor: '',
   snapToGuide: true,
-  // 20261013-chenweihua：吸附网格改为**默认开**（用户要求）。
-  // 语义边界（勿误读为「强制开」）：这只是首次进入 / 后台尚无该字段时的初始值。
-  // 用户手动关掉后会写回后台用户级偏好，跨页面、跨项目、跨设备持续生效，
-  // 不会被这里改回去 —— 否则用户「关一次」后每次开编辑器都被强按开关，比默认关更糟。
-  snapToGrid: true,
+  // 语义边界（勿误读为「强制关」）：这只是首次进入 / 后台尚无该字段时的初始值。
+  // 用户手动打开网格吸附后会写回后台用户级偏好，跨页面、跨项目、跨设备持续生效，
+  // 不会被这里改回去 —— 否则用户「开一次」后每次开编辑器都被强按回去。
+  snapToGrid: false,
   snapToLayoutGrid: true,
   rulerVisible: true,
   rulerThickness: 20,
@@ -420,6 +422,14 @@ const PREF_KEY_THEME = 'theme';
 /** 后台偏好键：最近使用颜色/命令（20261001 起随主题、prefs 一并后台主存，文档 35 §7.4 新增键） */
 const PREF_KEY_RECENT_COLORS = 'recentColors';
 const PREF_KEY_RECENT_COMMANDS = 'recentCommands';
+/**
+ * 后台偏好键：「吸附默认值」迁移台账（20261030 新增，见 migrateSnapGridDefault）。
+ *
+ * 刻意不是 StudioPrefs 字段：decodeRemotePrefs 的 `key in DEFAULT_PREFS` 过滤让它对
+ * 偏好对象天然不可见，纯粹当台账用；后端 studio_user_preference 是 键 -> JSON 文本
+ * 的通用表（只校验键长不校验键名），加一个键不需要动后端。
+ */
+const PREF_KEY_SNAP_MIGRATED = 'snapGridDefaultV2';
 /** 偏好写后台的防抖时长（毫秒；文档 35 §6.1：500ms 合并多次变更为一次请求） */
 const PREF_SYNC_DEBOUNCE_MS = 500;
 
@@ -491,6 +501,25 @@ function backendAlive(): boolean {
 }
 
 /**
+ * 载荷键是否属于「编辑器偏好整包」域（即会落进 / 清掉 LS_PREFS 的那些键）。
+ *
+ * theme 与两个 recent 桶各有独立的草稿键，迁移台账则根本不是 StudioPrefs 字段：
+ * 三者都不能并入 LS_PREFS —— 那里是 prefs 整包的对账域，混入非字段键会让
+ * 「后台已覆盖哪些 prefs 键」的判定多出一种来源，整包补推/清草稿的语义不再清晰。
+ * 草稿本身要能与 prefs 整包一一对应，落盘前由 readPrefs + sanitizePrefs 过滤，
+ * 台账键即使误入也会在下次读回时被丢掉，那时 LS_PREFS 就与整包不对应了。
+ * 20261030-chenweihua（persistDraft 与 clearDraftKeysFor 共用，避免两处键集走偏）
+ */
+function isPrefsPayloadKey(key: string): boolean {
+  return (
+    key !== PREF_KEY_THEME &&
+    key !== PREF_KEY_RECENT_COLORS &&
+    key !== PREF_KEY_RECENT_COMMANDS &&
+    key !== PREF_KEY_SNAP_MIGRATED
+  );
+}
+
+/**
  * 把一份待发载荷落成 localStorage 草稿（离线 / 后台写失败时的防丢兜底）。
  *
  * theme 键写 LS_THEME，最近使用两键写各自的 LS_RECENT_* 草稿桶，
@@ -509,7 +538,7 @@ function persistDraft(payload: Record<string, unknown>): void {
   const prefsPart: Record<string, unknown> = {};
   let hit = false;
   for (const [key, value] of Object.entries(payload)) {
-    if (key !== PREF_KEY_THEME && key !== PREF_KEY_RECENT_COLORS && key !== PREF_KEY_RECENT_COMMANDS) {
+    if (isPrefsPayloadKey(key)) {
       prefsPart[key] = value;
       hit = true;
     }
@@ -534,12 +563,7 @@ function clearDraftKeysFor(payload: Record<string, unknown>): void {
   if (payload[PREF_KEY_THEME] !== undefined) removeStorage(LS_THEME);
   if (payload[PREF_KEY_RECENT_COLORS] !== undefined) removeStorage(LS_RECENT_COLORS);
   if (payload[PREF_KEY_RECENT_COMMANDS] !== undefined) removeStorage(LS_RECENT_COMMANDS);
-  if (
-    Object.keys(payload).some(
-      key => key !== PREF_KEY_THEME && key !== PREF_KEY_RECENT_COLORS && key !== PREF_KEY_RECENT_COMMANDS
-    )
-  )
-    removeStorage(LS_PREFS);
+  if (Object.keys(payload).some(isPrefsPayloadKey)) removeStorage(LS_PREFS);
 }
 
 let pageHideBound = false;
@@ -623,6 +647,45 @@ function decodeRemotePrefs(remote: Record<string, unknown>, current: StudioPrefs
   if (!hit) return null;
   // 增量合并：本地保留远程没有的字段（这台机器的近期改动），远程字段覆盖为权威值
   return sanitizePrefs({ ...current, ...source });
+}
+
+/**
+ * 一次性迁移：把后台已存的「吸附网格默认开」旧默认值回落成参考线吸附（20261030-chenweihua，用户要求）。
+ *
+ * 为什么只改 DEFAULT_PREFS 不够（这是本次最容易踩空的一处）：
+ * prefs 的 watch 用 `scheduleBackendSave({ ...value })` **整包**上推（见 store 内 watch），
+ * 而后台按 StudioPrefs 字段逐键主存。20261013 起 snapToGrid 的默认值是 true，
+ * 于是任何一次偏好改动都会把 snapToGrid=true 当作「用户显式选择」写进后台；
+ * 此后 decodeRemotePrefs 的增量合并（后台字段覆盖本地）永远把它读回来，
+ * 新默认值对这些账号完全不可见 —— 实测表现就是「改了没生效」。
+ *
+ * 做法：赶在 decodeRemotePrefs 之前**就地改写后台原样**，让正常的采纳流程把新默认落进本机
+ * （本机值恰好已是新默认时不产生任何变更，也不触发多余回写）；同时把纠正后的两个字段与台账键
+ * 写回后台 —— 只写台账不写值的话，后台仍是 true，下次启动照原样读回，迁移等于没做。
+ *
+ * 只迁一次：后台已有台账键即直接返回。用户此后手动打开网格吸附会整包上推 snapToGrid=true，
+ * 若没有这条判断，下次同步会被再次按回 false —— 那就是「开一次网格后每次进编辑器都被强按回去」，
+ * 比默认关更恼人。台账键不是 StudioPrefs 字段，decodeRemotePrefs 的 `key in DEFAULT_PREFS`
+ * 过滤让它对本机偏好对象天然不可见。
+ * 台账键即使「后台一个吸附字段都没有」（新账号）也要照样落：台账的语义是
+ * 「本次迁移只做一次」，若不落，用户此刻手动打开网格推上 snapToGrid=true，
+ * 下次同步就又被当成旧默认清掉 —— 首次显式选择反被误伤。
+ *
+ * 已知边界（可接受，不影响正确性）：本机有草稿而后台一个 prefs 字段都没有时，
+ * sync 会走「整体上推草稿」分支，而 flushPreferencesToBackend 会清掉尚未发出的防抖载荷，
+ * 本次台账写入被丢弃 → 下次启动再迁一次（后台此时已有草稿推上去的 snapToGrid=true，
+ * 走的是普通采纳分支，台账正常写入并收敛）。
+ */
+function migrateSnapGridDefault(remote: Record<string, unknown>): void {
+  if (remote[PREF_KEY_SNAP_MIGRATED] === true) return;
+  // 只改写后台确实存过的键：键都不存在时无需纠正本机值（读回即用新默认），别把它凭空塞进对账域
+  if (typeof remote.snapToGrid === 'boolean') remote.snapToGrid = DEFAULT_PREFS.snapToGrid;
+  if (typeof remote.snapToGuide === 'boolean') remote.snapToGuide = DEFAULT_PREFS.snapToGuide;
+  scheduleBackendSave({
+    [PREF_KEY_SNAP_MIGRATED]: true,
+    snapToGrid: DEFAULT_PREFS.snapToGrid,
+    snapToGuide: DEFAULT_PREFS.snapToGuide
+  });
 }
 
 /**
@@ -864,6 +927,10 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
       window.$message?.error('连接后台服务失败，无法同步编辑器偏好设置，请检查网络后重试');
       return;
     }
+    // 吸附默认值的一次性迁移必须赶在 decodeRemotePrefs 之前：它改写的就是这份后台原样，
+    // 之后本机走的是普通采纳流程（见函数注释）。后台不可达时上面的 catch 已提前 return，
+    // 读不到台账就无法判断「是否已迁过」，贸然按回落会误伤离线期间的用户选择。
+    migrateSnapGridDefault(remote);
     // 最近使用列表先行对账（独立于 theme/prefs 分支）：recent 是低风险使用记录，
     // 冲突直接并集收敛 + 回写，不置起 conflict 框（见 applyRemoteRecentList）。
     // 必须在 theme/prefs 的 return 分支之前执行，否则提前返回会漏掉 recent 合并。
