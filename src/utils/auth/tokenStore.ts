@@ -55,13 +55,25 @@ const LEGACY_SSO_TOKEN = import.meta.env.VITE_AUTH_LEGACY_SSO_TOKEN === 'Y';
  * 有效期，就是为了让「漏判」只发生在这一个方向（宁可多探测、不漏自动续登）；
  * 反方向的「标记残留」由 unauthorized 清标记兜底自愈。
  *
- * 安全：值恒为 '1'，不含任何凭据信息，被 XSS 读到也无价值。刻意**不加 Secure**：
- * 本地 http 开发环境写不进 Secure cookie，而标记本身非敏感，加了只会把方案废掉。
+ * 安全：值恒为 '1'，不含任何凭据信息，被 XSS 读到也无价值。Secure 属性按协议
+ * 门控（见 markerAttrs）：生产 https 下带 Secure，本地 http 开发不带（否则拒存）。
  */
 const SESSION_MARKER_KEY = 'oa_session_marker';
 
 /** 标记有效期：刻意取长（≈400 天），失效方向交给 unauthorized 清标记自愈，见上方注释 */
 const SESSION_MARKER_MAX_AGE = 400 * 24 * 60 * 60;
+
+/**
+ * Secure 属性按协议门控（20261029-安全审计 P3 收口）：
+ * https 页面下补 `Secure`（标记不再可能被明文 HTTP 信道带出）；
+ * 本地 http 开发环境不写 `Secure`——写了浏览器直接拒存，方案在 dev 失效。
+ * 写入与清除必须输出同一串属性，否则「清除」清不掉带 Secure 的同名 cookie
+ * （cookie 的 Secure/SameSite 参与同名判定）。
+ */
+function markerAttrs(): string {
+  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+  return `path=/; SameSite=Lax${secure}`;
+}
 
 /**
  * 读取「这台浏览器是否登过录」的存在性位（jsdom 与真实浏览器的 cookie 串都以「; 」分隔）。
@@ -72,9 +84,9 @@ function hasSessionMarker(): boolean {
   return document.cookie.split('; ').includes(`${SESSION_MARKER_KEY}=1`);
 }
 
-/** 登录态确立时写标记（path=/ 全站可见；值恒为 '1'，非凭据） */
+/** 登录态确立时写标记（属性见 markerAttrs；值恒为 '1'，非凭据） */
 function writeSessionMarker(): void {
-  document.cookie = `${SESSION_MARKER_KEY}=1; path=/; max-age=${SESSION_MARKER_MAX_AGE}; SameSite=Lax`;
+  document.cookie = `${SESSION_MARKER_KEY}=1; ${markerAttrs()}; max-age=${SESSION_MARKER_MAX_AGE}`;
 }
 
 /**
@@ -84,7 +96,7 @@ function writeSessionMarker(): void {
  * max-age=0 处理不确定，双保险不影响真实浏览器（规范：两者同现时 max-age 优先）。
  */
 function removeSessionMarker(): void {
-  document.cookie = `${SESSION_MARKER_KEY}=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+  document.cookie = `${SESSION_MARKER_KEY}=; ${markerAttrs()}; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
 }
 
 export function getSessionToken(): string {
@@ -358,9 +370,16 @@ export async function refreshSessionToken(): Promise<RedeemResult> {
  * 浏览历史、Referer 与网关日志里，等于公开长期凭据。改为先换一张短时效票据，
  * 服务端凭票换回真正的令牌，令牌本身不出现在 URL 上。
  *
- * @returns 票据明文；未登录或换票失败时返回 null
+ * @returns 票据明文 + 后端给出的有效期（秒）；未登录或换票失败时返回 null
+ *
+ * 20261030-陈伟华：新增带 expiresIn 的形态。后端 ConnectionTicketService 的 TTL
+ * 是配置项（`flowengine.auth.connection-ticket-timeout`，20261017 起默认已从 60s
+ * 收到 30s），前端把它硬编码成常量就会漂移 —— IM 侧正是这么坏的：缓存按 60s 认定
+ * 票据有效，实际 30s 就过期，重连时复用了一张死票，WS 握手被拦（HTTP 200）、SSE 401。
+ * 需要缓存票据的调用方改用本函数，直接采用后端返回的时效；其余「取到就用、不缓存」的
+ * 调用方仍走下面的 issueConnectionTicket，签名不变、行为不变。
  */
-export async function issueConnectionTicket(): Promise<string | null> {
+export async function issueConnectionTicketInfo(): Promise<{ ticket: string; expiresIn: number } | null> {
   // 票据必须由已登录会话签发，先确保内存里有可用令牌
   if (!(await ensureSessionToken())) {
     return null;
@@ -371,8 +390,18 @@ export async function issueConnectionTicket(): Promise<string | null> {
     if (error || !data?.ticket) {
       return null;
     }
-    return data.ticket;
+    return { ticket: data.ticket, expiresIn: Number(data.expiresIn) };
   } catch {
     return null;
   }
+}
+
+/**
+ * 换一张长连接票据（WebSocket / SSE 握手用）
+ *
+ * @returns 票据明文；未登录或换票失败时返回 null
+ */
+export async function issueConnectionTicket(): Promise<string | null> {
+  const issued = await issueConnectionTicketInfo();
+  return issued ? issued.ticket : null;
 }

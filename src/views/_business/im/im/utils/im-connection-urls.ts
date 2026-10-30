@@ -3,7 +3,7 @@
  */
 import { detectImDeviceType } from '@/service/api/im-status';
 import { getToken } from '@/store/modules/auth/shared';
-import { issueConnectionTicket } from '@/utils/auth/tokenStore';
+import { issueConnectionTicketInfo } from '@/utils/auth/tokenStore';
 import { getOrCreateImTabInstanceId } from '@/utils/websocket';
 
 /**
@@ -27,9 +27,26 @@ function getImApiBase(): string {
   return String(import.meta.env.VITE_APP_BASE_API || '/dev-api').replace(/\/+$/, '') || '/dev-api';
 }
 
-/** 票据有效期与后端 auth.connection-ticket-timeout 对齐，留 15 秒提前量做续期 */
-const TICKET_TTL_MS = 60000;
-const TICKET_RENEW_MARGIN_MS = 15000;
+/**
+ * 票据有效期：以「后端返回的 expiresIn」为准，这里只留兜底值。
+ *
+ * 20261030-陈伟华修复 WS 握手 200 / SSE 401：后端 ConnectionTicketService 的 TTL
+ * 是配置项（flowengine.auth.connection-ticket-timeout，20261017-R3-007 起默认 30s），
+ * 而这里原先硬编码 60000 + 15s 提前量 ⇒ 票据签发后 30~45s 之间前端仍认定缓存有效并复用，
+ * 实际 Redis 里那张票已经没了。于是断线重连必然拿死票去握手：
+ *   · WS：ImWebSocketServerConfig 的 beforeHandshake 返回 false，Spring 不写状态码直接返回，
+ *         浏览器收到 200 而非 101 ⇒「Unexpected response code: 200」；
+ *   · SSE：HTTP 端点如实回 401。
+ * 连续失败又触发重连风暴，风暴里每次 open 都会 register 同一 deviceId，5 秒内又被前端
+ * 防重复提交拦下 —— 即「数据正在处理，请勿重复提交」。改成读后端时效后三者一起消失。
+ */
+const TICKET_TTL_FALLBACK_MS = 30000;
+
+/**
+ * 提前续期余量：剩余寿命不足 10 秒就换新票，把网络往返时间让出来。
+ * 后端把 TTL 配得比 20s 还小时，这里等价于「每次连接都换新票」，只是多一次换票请求，不会用到死票。
+ */
+const TICKET_RENEW_MARGIN_MS = 10000;
 
 const tokenCache = { value: '', timestamp: 0 };
 
@@ -37,6 +54,7 @@ const tokenCache = { value: '', timestamp: 0 };
  * 握手票据缓存
  *
  * URL 是同步拼的、票据是异步换的，所以改成连接前先预热、拼 URL 时直接读缓存。
+ * expireAt 在预热时按后端给的时效折算，不再假设固定 60 秒。
  */
 const ticketCache = { value: '', expireAt: 0 };
 
@@ -55,13 +73,19 @@ export async function ensureImConnectionTicket(): Promise<string> {
   if (ticketCache.value && Date.now() < ticketCache.expireAt - TICKET_RENEW_MARGIN_MS) {
     return ticketCache.value;
   }
-  const ticket = await issueConnectionTicket();
-  if (!ticket) {
+  const issued = await issueConnectionTicketInfo();
+  if (!issued) {
+    // 换不到新票时把临近过期的旧票一起清掉：走到这里说明旧票剩余寿命已不足余量，
+    // 留着它只会被下一次连接当成有效票复用，把「换票失败」放大成「握手必然失败」
+    ticketCache.value = '';
+    ticketCache.expireAt = 0;
     return '';
   }
-  ticketCache.value = ticket;
-  ticketCache.expireAt = Date.now() + TICKET_TTL_MS;
-  return ticket;
+  const ttlMs =
+    issued.expiresIn > 0 && Number.isFinite(issued.expiresIn) ? issued.expiresIn * 1000 : TICKET_TTL_FALLBACK_MS;
+  ticketCache.value = issued.ticket;
+  ticketCache.expireAt = Date.now() + ttlMs;
+  return issued.ticket;
 }
 
 /** 读取已预热的握手票据；未预热时返回空串 */
