@@ -589,10 +589,6 @@ function navigateSection(section: HallSection) {
   router.push(path);
 }
 
-function goToHome() {
-  navigateSection('home');
-}
-
 function goToHall() {
   navigateSection('personal');
 }
@@ -619,18 +615,38 @@ interface HallNavItem {
   action: () => void;
 }
 
+/**
+ * 20261031-chenweihua-大厅顶部菜单的页内切换。
+ * 之前菜单直接 router.push('/wecom/hall/xxx')，URL 里的 section 一变，
+ * activeSection 就不再是 home，showHallHeader 随之变 false，
+ * 顶部欢迎栏、政府头部和主导航整块消失，视觉上等于打开了一个独立路由页。
+ * 这里只切 currentPage，URL 保持 /wecom/hall，菜单和头部始终留在上方，
+ * 具体内容显示在下方 .hall-content 内。
+ */
+function switchPage(section: HallSection) {
+  // 清掉可能由 URL 深链或旧逻辑留下的区域状态，保证头部重新可见
+  embeddedSection.value = null;
+  embeddedComponent.value = null;
+  currentPage.value = sectionToPage(section);
+  // 切换后内容区回到顶部，避免沿用上一个页面的滚动位置
+  const content = document.querySelector('.hall-content');
+  content?.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 /** 没有绑定菜单或菜单加载失败时继续使用大厅原始默认导航 */
 const defaultNavList: HallNavItem[] = [
-  { key: 'home', name: $t('wecom.navHome'), action: goToHome },
-  { key: 'hall', name: $t('wecom.navPersonalItems'), action: goToHall },
-  { key: 'hall', name: $t('wecom.navLegal'), action: goToHall },
-  { key: 'hall', name: $t('wecom.navDept'), action: goToHall },
-  { key: 'hall', name: $t('wecom.navTheme'), action: goToHall },
-  { key: 'hall', name: $t('wecom.navConsult'), action: goToHall },
-  { key: 'hall', name: $t('wecom.navSupervision'), action: goToHall },
-  { key: 'hall', name: $t('wecom.navGovDisclosure'), action: goToHall },
-  { key: 'center', name: $t('wecom.navMyAffairs'), action: goToCenter },
-  { key: 'hall', name: $t('wecom.navContactUs'), action: goToHall }
+  { key: 'home', name: $t('wecom.navHome'), action: () => switchPage('home') },
+  // 20261031-chenweihua-每项 key 必须唯一：原先 7 个栏目共用 key 'hall'，
+  // 头部导航恢复常驻后，选中其中一个会连带把其它同 key 的栏目一起点亮。
+  { key: 'personal', name: $t('wecom.navPersonalItems'), action: () => switchPage('personal') },
+  { key: 'legal', name: $t('wecom.navLegal'), action: () => switchPage('personal') },
+  { key: 'dept', name: $t('wecom.navDept'), action: () => switchPage('personal') },
+  { key: 'theme', name: $t('wecom.navTheme'), action: () => switchPage('personal') },
+  { key: 'consult', name: $t('wecom.navConsult'), action: () => switchPage('personal') },
+  { key: 'supervision', name: $t('wecom.navSupervision'), action: () => switchPage('personal') },
+  { key: 'gov-disclosure', name: $t('wecom.navGovDisclosure'), action: () => switchPage('personal') },
+  { key: 'my-affairs', name: $t('wecom.navMyAffairs'), action: () => switchPage('mine') },
+  { key: 'contact-us', name: $t('wecom.navContactUs'), action: () => switchPage('personal') }
 ];
 
 const configuredNavList = ref<HallNavItem[]>([]);
@@ -643,27 +659,52 @@ const navList = computed(() => (configuredNavList.value.length ? configuredNavLi
 const activeNavKey = ref('');
 
 /**
- * 从菜单 URL 识别大厅内容类型。实例页面点击这类菜单时保留头部导航，
+ * 从菜单 URL 识别大厅内容类型。点击这类菜单时保留头部导航，
  * 只在 .hall-content 中切换内容；URL 中即使写了其他实例 ID，也归一到当前实例。
  */
 function resolveHallSection(url: string): HallSection | null {
   const match = url.match(/^\/wecom\/hall(?:\/\d+)?\/(home|home-content|personal|mine)(?:[/?#]|$)/);
-  return match ? normalizeSection(match[1]) : null;
+  if (match) return normalizeSection(match[1]);
+  // 20261031-chenweihua-菜单直接绑定大厅根地址（/wecom/hall 或 /wecom/hall/:id）时按首页处理。
+  // 不识别的话会落到下面的站内路径分支，把整个大厅路由组件又渲染进内容区，等同整页打开了独立路由。
+  if (/^\/wecom\/hall(?:\/\d+)?(?:[/?#]|$)/.test(url)) return 'home';
+  return null;
+}
+
+/**
+ * 20261031-chenweihua-把菜单地址归一成站内路径。
+ * 菜单管理里配置的地址经常是带域名的绝对地址（如 http://oa.xxx.gov.cn/personal），
+ * 旧实现只把以 / 开头的地址当站内菜单，绝对地址一律整页跳走，用户看到的就是「单独路由打开了」。
+ * 这里同源绝对地址直接取路径；换域名但路径是大厅栏目（/wecom/hall...）的也按站内处理；
+ * 真正的外部站点原样返回，继续走外链逻辑。
+ */
+function resolveSitePath(rawUrl: string): string {
+  const url = rawUrl.trim();
+  if (!url || url.startsWith('/') || !/^https?:\/\//i.test(url)) return url;
+  try {
+    const parsed = new URL(url);
+    const isSameOrigin = parsed.origin === window.location.origin;
+    if (isSameOrigin || parsed.pathname.startsWith('/wecom/hall')) {
+      return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+  } catch {
+    // 地址不合法时按原值走外链分支
+  }
+  return url;
 }
 
 /** 将菜单管理节点的 URL、打开方式转换为大厅导航动作 */
 function createMenuAction(item: MenuItem) {
   return () => {
-    const url = item.href || item.urlCorresponding || '';
+    const url = resolveSitePath(item.href || item.urlCorresponding || '');
     if (!url) return;
 
+    // 20261031-chenweihua-大厅栏目菜单一律在页内切换，保留顶部导航，内容显示在下方内容区。
+    // 原实现要求 props.instanceId 才走内联，默认大厅（/wecom/hall）会落进下面的站内路径分支，
+    // 把 /wecom/hall/xxx 整个路由组件塞进 .hall-content，视觉上就是「单独路由打开了」。
     const section = resolveHallSection(url);
-    if (props.instanceId && section) {
-      embeddedComponent.value = null;
-      embeddedSection.value = section;
-      currentPage.value = sectionToPage(section);
-      const content = document.querySelector('.hall-content');
-      content?.scrollTo({ top: 0, behavior: 'smooth' });
+    if (section) {
+      switchPage(section);
       return;
     }
 
