@@ -989,6 +989,39 @@ function onPhone() {
                   @keydown.space.prevent="$event.currentTarget?.click()"
                 ></span>
               </div>
+              <!--
+                20261101-chenweihua-在 Banner 右侧叠放一份「资讯信息」卡片，
+                内容与下方双栏区块中的同名卡片保持一致。
+              -->
+              <div class="notice-card banner-side-notice">
+                <div class="section-header">
+                  <h3 class="section-title">{{ contentGroups[2]?.title || $t('wecom.hallGroupInfo') }}</h3>
+                  <span class="section-more">{{ $t('wecom.more') }}</span>
+                </div>
+                <ul class="notice-list">
+                  <li>
+                    <span class="tag new">{{ $t('wecom.hallTagNew') }}</span>
+                    <span class="notice-title">{{ $t('wecom.hallNotice1') }}</span>
+                    <span class="notice-date">08-10</span>
+                  </li>
+                  <li>
+                    <span class="notice-title">{{ $t('wecom.hallNotice2') }}</span>
+                    <span class="notice-date">08-05</span>
+                  </li>
+                  <li>
+                    <span class="notice-title">{{ $t('wecom.hallNotice3') }}</span>
+                    <span class="notice-date">08-01</span>
+                  </li>
+                  <li>
+                    <span class="notice-title">{{ $t('wecom.hallNotice4') }}</span>
+                    <span class="notice-date">07-28</span>
+                  </li>
+                  <li>
+                    <span class="notice-title">{{ $t('wecom.hallNotice5') }}</span>
+                    <span class="notice-date">07-20</span>
+                  </li>
+                </ul>
+              </div>
             </div>
 
             <!--
@@ -2509,6 +2542,32 @@ function onPhone() {
   width: 24px;
   border-radius: 4px;
   background: var(--hall-white);
+}
+
+/* 20261101-chenweihua-Banner 右侧叠放的资讯卡片：固定在右侧，列表超出时内部滚动 */
+.hall-shell .banner-side-notice {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  bottom: 20px;
+  z-index: 4;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.hall-shell .banner-side-notice .notice-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* 窄屏下 Banner 变窄，右侧卡片会压住 Banner 文案，直接隐藏 */
+@media (max-width: 960px) {
+  .hall-shell .banner-side-notice {
+    display: none;
+  }
 }
 
 /* 快速入口侧栏 */
