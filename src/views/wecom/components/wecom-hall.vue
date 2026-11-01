@@ -385,15 +385,9 @@ const entryList = ref([
   }
 ]);
 
-// Banner 右侧快捷入口（6 个，SVG 图标风格与 entry-icon 统一）
-const quickList = ref([
-  { icon: 'user', name: $t('wecom.hallQuickPersonal'), bgColor: '#E8F3FF', color: '#165DFF' },
-  { icon: 'building', name: $t('wecom.hallQuickLegal'), bgColor: '#E8FFFB', color: '#0FC6C2' },
-  { icon: 'file-text', name: $t('wecom.hallQuickAdminLicense'), bgColor: '#FFF7E8', color: '#FF7D00' },
-  { icon: 'briefcase', name: $t('wecom.hallQuickPublicService'), bgColor: '#F3E8FF', color: '#722ED1' },
-  { icon: 'star', name: $t('wecom.hallQuickDeptService'), bgColor: '#FFE8E8', color: '#F53F3F' },
-  { icon: 'credit-card', name: $t('wecom.hallQuickConveniencePay'), bgColor: '#FFFBE8', color: '#FFAA00' }
-]);
+// 20261101-chenweihua-已移除 quickList：Banner 右侧快捷入口现在由配置驱动
+// （showBannerNotice / showBannerApp），这份写死的数据模板从未被引用，
+// 长期触发 no-unused-vars 告警，顺手清掉死代码。
 
 // 主题专区（用 SVG 图标 + 彩色背景风格，与 entry-icon 统一）
 const themeList = ref([
@@ -852,6 +846,11 @@ function onPhone() {
         <div class="top-bar-content container">
           <span>{{ welcomeText }}</span>
           <div class="top-bar-right">
+            <!--
+              20261101-chenweihua-Vue 3 的 key 必须写在 template 上（内部有多段 span），
+              项目里的 vue/no-v-for-template-key 是 Vue 2 遗留规则，与 Vue 3 写法互斥，按惯例禁用本行。
+            -->
+            <!-- eslint-disable-next-line vue/no-v-for-template-key -->
             <template v-for="(link, i) in topBarLinks" :key="i">
               <span
                 v-if="link.url && link.url !== '#'"
