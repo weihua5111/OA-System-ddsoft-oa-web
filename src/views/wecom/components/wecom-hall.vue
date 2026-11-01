@@ -1393,9 +1393,13 @@ function onPhone() {
                   @keydown.enter.prevent="$event.currentTarget?.click()"
                   @keydown.space.prevent="$event.currentTarget?.click()"
                 >
-                  >
-                  <!-- 20260812-用户需求：顶行水平对齐 —— 标题 + 两个 span tag + 按钮组放在同一行 -->
+                  <!--
+                    20261101-chenweihua-原卡片里有一个裸写的 > 文本，独占第一行（截图里框出的“箭头”）。
+                    用户要求它与标题同一行，这里移进 item-top，跟随标题一起横向排布。
+                  -->
                   <div class="item-top">
+                    >
+                    <!-- 20260812-用户需求：顶行水平对齐 —— 标题 + 两个 span tag + 按钮组放在同一行 -->
                     <h4 class="item-title">{{ item.name }}</h4>
                     <span class="item-tag online">{{ $t('wecom.hallItemTagOnline') }}</span>
                     <span class="item-tag star">{{ $t('wecom.hallStarRating') }}</span>
