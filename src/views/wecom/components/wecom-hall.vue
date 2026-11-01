@@ -1781,10 +1781,11 @@ function onPhone() {
                 <div class="my-item-list">
                   <div v-for="i in 4" :key="i" class="my-item">
                     <div class="my-item-head">
-                      <h4 class="my-item-title">{{ $t('wecom.hallMyItemTitle') }}</h4>
+                      <!-- 20261101-chenweihua-状态徽标移到标题左侧 -->
                       <span class="my-item-status" :class="i % 2 === 0 ? 'success' : 'processing'">
                         {{ i % 2 === 0 ? $t('wecom.hallStatusDone') : $t('wecom.hallStatusProcessing') }}
                       </span>
+                      <h4 class="my-item-title">{{ $t('wecom.hallMyItemTitle') }}</h4>
                     </div>
                     <div class="my-item-body">
                       <div class="body-row">
@@ -3976,8 +3977,10 @@ function onPhone() {
 
 .hall-shell .my-item-head {
   display: flex;
-  justify-content: space-between;
+  /* 20261101-chenweihua-状态徽标在标题左侧，整行左对齐 */
+  justify-content: flex-start;
   align-items: center;
+  gap: 10px;
   margin-bottom: 12px;
 }
 
@@ -4006,9 +4009,14 @@ function onPhone() {
 
 .hall-shell .my-item-body {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  /* 20261101-chenweihua-受理编号/申请时间/承办部门/办理形式合并成一行，不换行 */
+  flex-direction: row;
+  align-items: center;
+  gap: 24px;
   margin-bottom: 12px;
+  white-space: nowrap;
+  /* 20261101-chenweihua-背景取页面背景（--hall-bg），不是卡片背景 */
+  background: var(--hall-bg);
 }
 
 .hall-shell .body-row {
@@ -4020,6 +4028,8 @@ function onPhone() {
 
 .hall-shell .my-item-foot {
   display: flex;
+  /* 20261101-chenweihua-按钮组靠卡片右侧 */
+  justify-content: flex-end;
   gap: 12px;
 }
 
