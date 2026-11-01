@@ -75,21 +75,6 @@ const editingNodes = ref<Map<string, { editingName?: boolean }>>(new Map());
 // 编辑中的值
 const editingName = ref('');
 
-function collectExpandedKeys(nodes: TreeOption[]): string[] {
-  const keys: string[] = [];
-  const walk = (list: TreeOption[]) => {
-    list.forEach(node => {
-      const key = String(node.key ?? '');
-      if (key) keys.push(key);
-      if (Array.isArray(node.children) && node.children.length > 0) {
-        walk(node.children as TreeOption[]);
-      }
-    });
-  };
-  walk(nodes);
-  return keys;
-}
-
 /** 加载数据 */
 function loadData() {
   if (!props.idMenu) return;
@@ -97,7 +82,8 @@ function loadData() {
     .then((res: any) => {
       const raw = (res as any)?.data?.menuList ?? (res as any)?.menuList ?? (Array.isArray(res) ? res : []);
       treeData.value = buildTree(raw);
-      expandedKeys.value = collectExpandedKeys(treeData.value);
+      // 20261101-chenweihua-弹窗默认只展示一级菜单，子节点由用户点击展开
+      expandedKeys.value = [];
       emit('menuTree', treeData.value);
     })
     .catch(() => {
