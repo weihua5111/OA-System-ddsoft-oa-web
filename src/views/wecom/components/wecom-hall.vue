@@ -2956,6 +2956,8 @@ function onPhone() {
 
 /* ========== 办事大厅列表页 ========== */
 .hall-shell .page-hall {
+  /* 20261101-chenweihua-个人事项页底色与个人中心一致，取最外层布局底色 */
+  background: rgb(var(--layout-bg-color, 242 242 247));
   padding: 20px 0 40px;
 }
 
