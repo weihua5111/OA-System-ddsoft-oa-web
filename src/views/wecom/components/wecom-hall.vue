@@ -3974,7 +3974,7 @@ function onPhone() {
   background: var(--hall-white);
   border: 1px solid var(--hall-border);
   border-radius: var(--hall-radius-md);
-  padding: 20px;
+  padding: 10px;
   transition: var(--hall-transition);
 }
 
