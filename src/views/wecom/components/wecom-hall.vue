@@ -3965,6 +3965,8 @@ function onPhone() {
 }
 
 .hall-shell .my-item {
+  /* 20261101-chenweihua-卡片背景与最外层页面背景保持一致 */
+  background: var(--hall-bg);
   border: 1px solid var(--hall-border);
   border-radius: var(--hall-radius-md);
   padding: 20px;
@@ -4015,8 +4017,6 @@ function onPhone() {
   gap: 24px;
   margin-bottom: 12px;
   white-space: nowrap;
-  /* 20261101-chenweihua-背景取页面背景（--hall-bg），不是卡片背景 */
-  background: var(--hall-bg);
 }
 
 .hall-shell .body-row {
