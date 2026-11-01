@@ -56,10 +56,17 @@ const props = withDefaults(
     config?: HallConfig;
     /** 实例配置 ID；用于生成 /wecom/hall/:id/:section 子页面地址 */
     instanceId?: string;
+    /**
+     * 20261101-chenweihua：作为设计器画布组件使用时置 true。
+     * 大厅内部的「立即办理 / 我的办事」等跳转只在本组件内切页，
+     * 不改浏览器 URL —— 否则一点就把 studio 预览页换成了大厅路由。
+     */
+    inlineNavigation?: boolean;
   }>(),
   {
     config: undefined,
-    instanceId: ''
+    instanceId: '',
+    inlineNavigation: false
   }
 );
 
@@ -602,6 +609,12 @@ const itemList = ref([
  * 实例页使用 /wecom/hall/:id/home|personal|mine；默认大厅使用 /wecom/hall/home|personal|mine。
  */
 function navigateSection(section: HallSection) {
+  // 20261101-chenweihua：设计器组件（inlineNavigation）只切页不跳路由，
+  // 对齐顶部导航 switchPage 的行为 —— 头部留在上方，内容在 .hall-content 内切换。
+  if (props.inlineNavigation) {
+    switchPage(section);
+    return;
+  }
   const path = props.instanceId ? `/wecom/hall/${props.instanceId}/${section}` : `/wecom/hall/${section}`;
   // 20261101-大厅可能在应用框架里打开（菜单【tab标签页/当前窗口】带 _nav=1）。
   // 页内跳转必须透传该标记：大厅属双模式名单，无 _nav 时 BaseLayout 会切回全屏，

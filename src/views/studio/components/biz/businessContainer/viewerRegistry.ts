@@ -93,7 +93,9 @@ export const viewerRegistry: Record<string, ViewerLoader> = {
   comment: () => import('../comment/CommentViewer.vue'),
 
   /* ---------- 整页 ---------- */
-  loginPage: () => import('../loginPage/LoginPageViewer.vue')
+  loginPage: () => import('../loginPage/LoginPageViewer.vue'),
+  // 20261101-chenweihua：办事平台（/wecom/hall/home 政务办事大厅整页）
+  affairsHall: () => import('../affairsHall/AffairsHallViewer.vue')
 };
 
 /** 已注册的类型集合（用于快速判断） */

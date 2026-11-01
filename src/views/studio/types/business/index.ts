@@ -9,6 +9,7 @@ import type {
   BanShiTongConfig as BanShiTongRenderConfig
 } from './banShiTong';
 import type { LoginPageConfig } from './loginPage';
+import type { AffairsHallConfig } from './affairsHall';
 
 /** 业务内容类型枚举 - 精确对应 design/editor 的 73 个组件 */
 export type BusinessContentType =
@@ -88,7 +89,9 @@ export type BusinessContentType =
   | 'systemApps'
   | 'commonMaterials'
   // 20261008-chenweihua：登录页面（新组件，非 design 迁移项）
-  | 'loginPage';
+  | 'loginPage'
+  // 20261101-chenweihua：办事平台（/wecom/hall/home 整页大厅）
+  | 'affairsHall';
 
 /** 显示模式 */
 export type DisplayMode = 'default' | 'hidden' | 'custom';
@@ -184,6 +187,13 @@ export interface BusinessComponentConfig {
  */
 export type { LoginPageConfig } from './loginPage';
 export { DEFAULT_LOGIN_PAGE_CONFIG } from './loginPage';
+
+/**
+ * 20261101-chenweihua：办事平台配置与默认值同样单独成文件 ——
+ * 素材工厂与 Viewer / 设置面板共用同一份默认值（理由同上）。
+ */
+export type { AffairsHallConfig, AffairsHallContentRow, AffairsHallHeaderLink } from './affairsHall';
+export { DEFAULT_AFFAIRS_HALL_CONFIG } from './affairsHall';
 
 /** 用户信息配置 */
 export interface UserInfoConfig extends BusinessComponentConfig {
@@ -751,4 +761,5 @@ export type BusinessConfig =
   | AffairsPlatformNavConfig
   | AffairsTopicConfig
   | LoginPageConfig
+  | AffairsHallConfig
   | BusinessComponentConfig;

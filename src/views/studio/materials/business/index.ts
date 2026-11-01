@@ -8,7 +8,7 @@
 
 import type { MaterialItem } from '../../types/material';
 import type { ComponentSchema, ComponentType } from '../../types/schema';
-import { DEFAULT_LOGIN_PAGE_CONFIG } from '../../types/business';
+import { DEFAULT_AFFAIRS_HALL_CONFIG, DEFAULT_LOGIN_PAGE_CONFIG } from '../../types/business';
 import { nextId } from '../../core/id';
 
 /** ID 前缀 */
@@ -688,6 +688,17 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     category: 'biz',
     defaultSize: { width: 460, height: 620 },
     config: { ...DEFAULT_LOGIN_PAGE_CONFIG }
+  },
+  // 20261101-chenweihua：办事平台。把 /wecom/hall/home 政务办事大厅整页搬进画布，
+  // 与「办事通」同组展示；默认 1280×800 是按大厅内容区的实际宽度定的，拖进来不用再改尺寸。
+  {
+    key: 'biz.affairsHall',
+    label: '办事平台',
+    icon: 'i-lucide-landmark',
+    type: 'affairsHall',
+    category: 'biz',
+    defaultSize: { width: 1280, height: 800 },
+    config: { ...DEFAULT_AFFAIRS_HALL_CONFIG }
   }
 ];
 

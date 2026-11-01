@@ -14,7 +14,7 @@
   原生控件全部替换为 naive-ui（NRadioGroup/NRadio/NSelect/NInput）。
 -->
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useDocumentStore, useSelectionStore } from '../../stores';
 import type { BusinessComponentConfig, BusinessContentType } from '../../types/business';
 // 2026-10-06 chenweihua-组件专属设置块（单一职责：每个组件一个独立设置块）
@@ -46,6 +46,8 @@ import CarouselPanelConfigBlock from './biz-configs/CarouselPanelConfigBlock.vue
 import MindMapConfigBlock from './biz-configs/MindMapConfigBlock.vue';
 // 20261008-chenweihua：登录页面专属设置块（登录页面设置页全部可配置项的集合）
 import LoginPageConfigBlock from './biz-configs/LoginPageConfigBlock.vue';
+// 20261101-chenweihua：办事平台专属设置块（/wecom/hall/home 大厅的观感与绑定项）
+import AffairsHallConfigBlock from './biz-configs/AffairsHallConfigBlock.vue';
 import './biz-configs/config-block.css';
 
 const document = useDocumentStore();
@@ -150,7 +152,8 @@ const typeLabel = computed(() => {
     systemApps: '系统应用',
     commonMaterials: '常用资料',
     comment: '评论',
-    loginPage: '登录页面'
+    loginPage: '登录页面',
+    affairsHall: '办事平台'
   };
   return map[type] ?? type;
 });
@@ -257,6 +260,10 @@ function patchConfig(patch: Record<string, unknown>) {
     <!-- 20261008-chenweihua：登录页面（品牌区/文案/链接/第三方登录/页脚全量配置） -->
     <template v-else-if="bizType === 'loginPage'">
       <LoginPageConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <!-- 20261101-chenweihua：办事平台（系统名称/主题色/Logo/数据看板/Banner 与菜单绑定） -->
+    <template v-else-if="bizType === 'affairsHall'">
+      <AffairsHallConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
     <!-- 其余业务组件暂无专属设置块，仅展示通用块 -->
   </section>

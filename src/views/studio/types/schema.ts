@@ -220,7 +220,9 @@ export type ComponentType =
   | 'biz-commonMaterials'
   | 'biz-comment'
   // 20261008-chenweihua：登录页面（把系统当前版登录页整体搬进画布，设置项见 LoginPageConfigBlock）
-  | 'biz-loginPage';
+  | 'biz-loginPage'
+  // 20261101-chenweihua：办事平台（把 /wecom/hall/home 政务办事大厅整页搬进画布，设置项见 AffairsHallConfigBlock）
+  | 'biz-affairsHall';
 
 /**
  * 画布节点基类型。

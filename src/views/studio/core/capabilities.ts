@@ -204,7 +204,9 @@ const TYPE_SPECIFIC: Record<ComponentType, readonly CapabilityId[]> = {
   'biz-commonMaterials': ['fillable', 'strokeable', 'effectable', 'interactive'],
   'biz-comment': ['fillable', 'strokeable', 'effectable', 'interactive', 'textual'],
   // 登录页面自带真实登录表单，按表单控件口径给能力（预览态可输入、可提交）
-  'biz-loginPage': ['fillable', 'strokeable', 'effectable', 'interactive', 'formControl']
+  'biz-loginPage': ['fillable', 'strokeable', 'effectable', 'interactive', 'formControl'],
+  // 20261101-chenweihua：办事平台是整页大厅（含搜索框/按钮/链接/图片），按表单控件口径给能力
+  'biz-affairsHall': ['fillable', 'strokeable', 'effectable', 'interactive', 'formControl', 'imageBearing']
 };
 
 /**
