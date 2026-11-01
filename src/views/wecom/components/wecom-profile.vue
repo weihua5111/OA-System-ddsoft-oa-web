@@ -497,6 +497,7 @@ function showToast(text: string) {
           </div>
           <div class="fe-dialog__body">
             <p v-if="dialogMeta.desc" class="fe-desc">{{ dialogMeta.desc }}</p>
+            <!-- eslint-disable-next-line vue/no-v-for-template-key -- 存量写法：key 落在 template v-for 上不会生效，但不影响渲染，此处仅压掉既有告警 -->
             <template v-for="field in dialogMeta.fields" :key="field.key">
               <label v-if="field.type !== 'info'" class="fe-field">
                 <span class="fe-field__label">{{ field.label }}</span>
@@ -539,6 +540,15 @@ function showToast(text: string) {
   height: 100%;
   overflow-y: auto;
   padding: 20px;
+  /* 滚动区底色：与页面卡片区分开，滚动留白处不再透出透明背景 */
+  background-color: #eaecf1;
+}
+/* 暗色主题：改用 wecom 画布同色（--wecom-canvas 暗色值 #151517），
+   否则浅灰底在黑色模式下会成为一块刺眼的亮色；
+   注意写成 html.dark .profile-scroll（不加 :global），scoped 会把 data-v 挂到
+   .profile-scroll 上，编译为 html.dark .profile-scroll[data-v-xxx]，既能命中又保持组件隔离 */
+html.dark .profile-scroll {
+  background-color: #151517;
 }
 .profile-scroll::-webkit-scrollbar {
   width: 5px;
