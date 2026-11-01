@@ -1786,6 +1786,12 @@ function onPhone() {
                         {{ i % 2 === 0 ? $t('wecom.hallStatusDone') : $t('wecom.hallStatusProcessing') }}
                       </span>
                       <h4 class="my-item-title">{{ $t('wecom.hallMyItemTitle') }}</h4>
+                      <!-- 20261101-chenweihua-按钮组不再单独占一行，挪到标题行的最右侧 -->
+                      <div class="my-item-foot">
+                        <button class="btn-text">{{ $t('wecom.viewDetail') }}</button>
+                        <button v-if="i % 2 === 0" class="btn-text">{{ $t('wecom.serviceReview') }}</button>
+                        <button v-else class="btn-text">{{ $t('wecom.hallTrackProgress') }}</button>
+                      </div>
                     </div>
                     <div class="my-item-body">
                       <div class="body-row">
@@ -1796,11 +1802,6 @@ function onPhone() {
                         <span>{{ $t('wecom.hallHostDept', { dept: $t('wecom.hallCurItemDept') }) }}</span>
                         <span>{{ $t('wecom.hallHandleForm', { form: $t('wecom.hallItemTagOnline') }) }}</span>
                       </div>
-                    </div>
-                    <div class="my-item-foot">
-                      <button class="btn-text">{{ $t('wecom.viewDetail') }}</button>
-                      <button v-if="i % 2 === 0" class="btn-text">{{ $t('wecom.serviceReview') }}</button>
-                      <button v-else class="btn-text">{{ $t('wecom.hallTrackProgress') }}</button>
                     </div>
                   </div>
                 </div>
@@ -4032,8 +4033,9 @@ function onPhone() {
 
 .hall-shell .my-item-foot {
   display: flex;
-  /* 20261101-chenweihua-按钮组靠卡片右侧 */
-  justify-content: flex-end;
+  /* 20261101-chenweihua-按钮组在标题行内，用 margin-left:auto 顶到该行最右侧 */
+  margin-left: auto;
+  flex-shrink: 0;
   gap: 12px;
 }
 
