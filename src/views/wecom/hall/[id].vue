@@ -145,7 +145,9 @@ onMounted(loadConfig);
 <style scoped>
 .hall-page-wrapper {
   width: 100%;
-  height: 100vh;
+  /* 20261101-改为 100%：大厅已由 BlankLayout 迁到框架布局（菜单 tab 标签页要在应用框架内打开），
+     100vh 会超出内容区高度并撑出滚动条；100% 在两种模式下都能贴合内容区。 */
+  height: 100%;
   min-height: 0;
   display: flex;
   flex-direction: column;

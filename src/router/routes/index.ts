@@ -449,7 +449,9 @@ const customRoutes: ManualRoute[] = [
   {
     name: 'wecom-hall',
     path: '/wecom/hall/:section(home|home-content|personal|mine)?',
-    component: 'layout.blank$view.wecom_hall',
+    // 20261101-改为框架布局：菜单【tab标签页】要求大厅必须能在顶部多页签标签栏中打开。
+    // 直接访问/大厅内跳转由 dual-mode-routes.ts 的全屏名单兜底，外部用户观感不变。
+    component: 'layout.base$view.wecom_hall',
     meta: {
       title: 'wecom_hall',
       i18nKey: 'route.wecom_hall',
@@ -461,7 +463,8 @@ const customRoutes: ManualRoute[] = [
   {
     name: 'wecom-hall-id',
     path: '/wecom/hall/:id(\\d+)/:section(home|home-content|personal|mine)?',
-    component: 'layout.blank$view.wecom_hall_id',
+    // 20261101-同上：实例页也走框架布局，才能作为标签页打开（直接访问仍然全屏）。
+    component: 'layout.base$view.wecom_hall_id',
     meta: {
       title: 'wecom_hall',
       i18nKey: 'route.wecom_hall',

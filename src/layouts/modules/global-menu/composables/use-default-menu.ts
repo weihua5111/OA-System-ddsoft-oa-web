@@ -20,13 +20,13 @@
 import { computed, effectScope, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import type { RouteKey, RoutePath } from '@elegant-router/types';
-import { isDualModePath } from '@/constants/dual-mode-routes';
+import { DUAL_MODE_ROUTE_NAMES, isDualModePath } from '@/constants/dual-mode-routes';
 import { DEFAULT_MENU_CHANGED_EVENT, fetchGetDefaultMenu } from '@/service/api/system/menu-admin';
 import type { MenuItem } from '@/service/api/system/menu-admin';
 import { useAuthStore } from '@/store/modules/auth';
 import { useRouteStore } from '@/store/modules/route';
 import { getSelectedMenuKeyPathByKey } from '@/store/modules/route/shared';
-import { useRouterPush } from '@/hooks/common/router';
+import { splitRedirectLocation, useRouterPush } from '@/hooks/common/router';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { type AppMenuOption, convertMenuNodesToTree, getNodeClickUrl } from '@/views/_common/menu-admin/defaultMenu';
 
@@ -207,11 +207,12 @@ function ensureStarted() {
 /**
  * 根据 openWay（新版）/ urlOpen + openMode（兼容旧版）决定打开方式。
  *
- * 优先级：openWay（新字段，值固定：self/newPage/tab）> urlOpen > openMode
+ * 优先级：openWay（新字段，addChild.vue 下拉的 7 个取值）> urlOpen > openMode
  *
  * openWay 选项（统一入口，addChild.vue【打开方式】下拉配置）：
  *   'self'=当前窗口、'newPage'=新浏览器窗口、'tab'=tab标签页、
  *   'modalWindow'=弹框、'panel'=面板、'container'=容器、'popupBox'=弹窗通知
+ *   （panel/container/popupBox 当前版本无应用内实现，统一按文档以新窗口兜底）
  *
  * urlOpen 选项（兼容旧版，仅当 openWay 为空时降级）：
  *   '1'=当前窗口、'newPage'=新浏览器窗口、'modalWindow'=弹框、'4'=面板、'5'=容器、'popupBox'=弹窗通知
@@ -231,9 +232,10 @@ function resolveOpenBehavior(node: MenuItem): 'self' | 'popup' | 'newtab' | 'tab
       case 'modalWindow':
         return 'popup';
       case 'panel':
-        return 'panel';
       case 'container':
-        return 'self';
+        // 20261101-面板/容器：当前版本无应用内实现，按文档「以新窗口兜底」统一走 panel 分支
+        // （原 container 映射成 self 会整页 SPA 导航，与"容器"的定义不符）
+        return 'panel';
       case 'popupBox':
         return 'notify';
       default:
@@ -256,7 +258,12 @@ function resolveOpenBehavior(node: MenuItem): 'self' | 'popup' | 'newtab' | 'tab
     case '4':
       return 'panel';
     case '5':
-      return 'self';
+      // 20261101-旧版 5 = 容器（nodeTable 的标签写作"新窗口"），与 container 保持一致
+      return 'panel';
+    case 'tab':
+      // 20261101-旧版可能把 openWay='tab' 同步写成 urlOpen='tab'（见 addChild.vue 的
+      // openWayToLegacyUrlOpen）。原实现落到 default → newtab，会把 tab 打开成新浏览器窗口。
+      return 'tab';
     case 'popupBox':
       return 'notify';
     default:
@@ -276,9 +283,13 @@ function resolvePopupSize(node: MenuItem): { width: number; height: number } {
  *
  * 菜单地址由后台配置，一律走 safeOpenUrl 做协议白名单，
  * 否则配一条 `javascript:` 就能让点击者执行任意脚本。
+ *
+ * @param node 菜单节点（读取 openWay / 弹窗尺寸）
+ * @param urlOverride 调用方已解析好的目标地址（如"仅配置了路由名"时反查出的路径）。
+ *                    不传时回退取节点的 href/url。
  */
-function openByBehavior(node: MenuItem): boolean {
-  const url = getNodeClickUrl(node);
+function openByBehavior(node: MenuItem, urlOverride?: string): boolean {
+  const url = urlOverride || getNodeClickUrl(node);
   if (!url) return false;
   const behavior = resolveOpenBehavior(node);
   switch (behavior) {
@@ -304,8 +315,9 @@ function openByBehavior(node: MenuItem): boolean {
     }
     case 'panel':
     case 'notify':
-      // 暂不支持的面板/通知方式，退化成新窗口，避免点击无响应
-      safeOpenUrl(url, '_blank');
+      // 暂不支持的面板/通知方式，退化成新窗口，避免点击无响应；
+      // 站内路径同样补 _full=1，保证新窗口里只显示业务内容
+      safeOpenUrl(buildNewWindowUrl(url), '_blank');
       return true;
     case 'self':
     default:
@@ -315,27 +327,49 @@ function openByBehavior(node: MenuItem): boolean {
 }
 
 /**
- * 双模式路由（20260816-通用化）：这些路由同时支持"带框架"与"全屏"两种展示。
- * - 从菜单点击（当前窗口 / tab标签页）：路由附加 _nav=1 → BaseLayout 完整框架 + 多页签标签栏
- * - 新浏览器窗口打开 / 直接在浏览器输入 URL：无 _nav → BaseLayout 全屏只显示业务内容
- * 名单统一维护在 src/constants/dual-mode-routes.ts（新增页面只需在该文件追加一条记录）。
+ * 把任意地址归一化成"站内路径"；不是本站地址时返回 undefined。
+ *
+ * 20261101-新增，原因：后台菜单地址常被配成同源绝对地址（`http://localhost:9527/wecom/workbench`），
+ * 旧实现一律当外链处理 → 既无法进应用内标签栏（tab 失效），也加不上 `_full=1`（新窗口仍带框架）。
+ *
+ * 返回值为 `路径?查询#hash`（不含 origin），便于直接交给 vue-router；
+ * 外链、`mailto:`/`tel:` 等非 http(s) 协议一律返回 undefined，由调用方按外链打开。
  */
-function withMenuNavFlag(path: string) {
-  return isDualModePath(path) ? { path, query: { _nav: '1' } } : { path };
+function toSitePath(url: string): string | undefined {
+  const text = String(url ?? '').trim();
+  // `#`（纯锚点）与空串不是可导航的站内路径：否则会被拆成 path='/' 而误跳到首页
+  if (!text || text.startsWith('#')) return undefined;
+
+  // 绝对地址（含 `//host/path` 这种协议相对地址）：只有与当前站点同源才算站内
+  if (/^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(text)) {
+    try {
+      const parsed = new URL(text, window.location.href);
+      if (parsed.origin !== window.location.origin) return undefined;
+      return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    } catch {
+      return undefined;
+    }
+  }
+
+  // 其它带协议的串（mailto:/tel:/javascript: …）不属于站内路径
+  if (/^[a-z][a-z0-9+.-]*:/i.test(text)) return undefined;
+
+  return text.startsWith('/') ? text : `/${text}`;
 }
 
 /**
- * 新浏览器窗口打开时的 URL 加工：站内路径附加 _full=1 全屏标记。
+ * 新浏览器窗口打开时的 URL 加工：站内地址附加 _full=1 全屏标记。
  * BaseLayout 检测到 _full=1 时隐藏系统布局（任意路由通用），保证新窗口只显示业务内容；
- * BlankLayout 路由本身全屏，附加该参数无副作用。
+ * BlankLayout 路由本身全屏，附加该参数无副作用。真外链原样返回。
  */
 function buildNewWindowUrl(url: string): string {
-  if (/^https?:\/\//i.test(url)) return url;
-  const raw = url.startsWith('/') ? url : `/${url}`;
-  const [path, search] = raw.split('?');
-  const params = new URLSearchParams(search ?? '');
-  params.set('_full', '1');
-  return `${window.location.origin + path}?${params.toString()}`;
+  // 20261101-同源绝对地址先转成站内路径，否则下面的外链分支会让 _full=1 永远加不上
+  const sitePath = toSitePath(url);
+  if (!sitePath) return url;
+
+  const { path, query, hash } = splitRedirectLocation(sitePath);
+  const search = new URLSearchParams({ ...query, _full: '1' }).toString();
+  return `${window.location.origin}${path}${search ? `?${search}` : ''}${hash ?? ''}`;
 }
 
 // ============================================================================
@@ -347,7 +381,117 @@ export function useDefaultMenu() {
 
   const router = useRouter();
   const routeStore = useRouteStore();
-  const { routerPushByKeyWithMetaQuery } = useRouterPush();
+  const { routerPushByKey } = useRouterPush();
+
+  /**
+   * 双模式路由（20260816-通用化）：这些路由同时支持"带框架"与"全屏"两种展示。
+   * - 从菜单点击（当前窗口 / tab标签页）：路由附加 _nav=1 → BaseLayout 完整框架 + 多页签标签栏
+   * - 新浏览器窗口打开 / 直接在浏览器输入 URL：无 _nav → BaseLayout 全屏只显示业务内容
+   * 名单统一维护在 src/constants/dual-mode-routes.ts（新增页面只需在该文件追加一条记录）。
+   *
+   * 20261101-判定同时用「路由名」与「路径」：名单里有带动态段的路径（/wecom/hall/:section、
+   * /wecom/hall/:id），菜单配置的完整路径（如 /wecom/hall/personal）按 DUAL_MODE_ROUTE_PATHS
+   * 精确匹配不到，只按路径判定会漏加 _nav，BaseLayout 依名单仍判全屏 → 顶部标签栏不出现。
+   */
+  function withMenuNavFlag(pathOrUrl: string) {
+    // 先拆分内嵌查询串：vue-router 的对象位置只回填 path 字段，
+    // path 里内嵌的 `?search` 会被静默丢弃（见 hooks/common/router.ts 的 splitRedirectLocation 说明）。
+    // 新增参数用展开合并（对象字面量的键不受 no-underscore-dangle / dot-notation 约束）。
+    const { path, query, hash } = splitRedirectLocation(pathOrUrl);
+    const routeName = path ? String(router.resolve(path).name ?? '') : '';
+    const isDualMode = DUAL_MODE_ROUTE_NAMES.has(routeName) || isDualModePath(path);
+    return { path, query: isDualMode ? { ...query, _nav: '1' } : query, hash };
+  }
+
+  /**
+   * 按路由名反查站点路径（不含查询串）；名字不存在或路径含动态段时返回 undefined。
+   *
+   * 20261101-新增：菜单节点可能只配置了"页面"（route_name），没配 href/路径。
+   * 此时「新浏览器窗口/弹框/面板/通知」拿不到任何地址，旧实现会退化成 SPA 导航（打开方式形同失效）。
+   */
+  function getRoutePathByRouteName(name: string): string | undefined {
+    const record = router.getRoutes().find(item => item.name === name);
+    if (!record) return undefined;
+    // 动态段（:id / :pageId 等）无法凭空补参数，返回 undefined 交由其它兜底
+    if (record.path.includes(':')) return undefined;
+    return record.path;
+  }
+
+  /**
+   * 路径是否命中已注册的 vue 路由。
+   * 落到 not-found 视为未命中，避免把不存在的前端路径渲染成 404 页（这类路径应按整页跳转处理）。
+   */
+  function isRegisteredRoute(pathOrUrl: string): boolean {
+    const { path } = splitRedirectLocation(pathOrUrl);
+    if (!path) return false;
+    try {
+      const resolved = router.resolve(path);
+      return resolved.matched.length > 0 && resolved.name !== 'not-found';
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * 按路由名做 SPA 导航（合并路由 meta.query），并对双模式路由补 `_nav=1`。
+   *
+   * 20261101-这就是「同一个【tab标签页】选项，有些菜单生效、有些不生效」的根因修复：
+   * 旧实现按路由名导航时只调 routerPushByKeyWithMetaQuery，**不带 _nav=1**。
+   * 菜单若只配置了"页面"（无 href/路径），且目标是双模式路由（工作台/门户/服务大厅等），
+   * BaseLayout 会把它判成"独立访问页"→ 整页全屏，顶部多页签标签栏整块不渲染；
+   * 同一份配置里配了 href 的菜单走 withMenuNavFlag（补 _nav=1）→ 正常出现在标签栏。
+   *
+   * @returns 是否已发起导航（false 表示路由名不可用，调用方继续走路径兜底）
+   */
+  function pushMenuRouteByName(name: string): boolean {
+    if (!name || !router.hasRoute(name as RouteKey)) return false;
+
+    // 路由自带的固定查询参数（meta.query）：历史上按 name 跳转都会带上，这里保持一致
+    const query: Record<string, string> = {};
+    router
+      .getRoutes()
+      .find(item => item.name === name)
+      ?.meta?.query?.forEach(item => {
+        query[item.key] = item.value;
+      });
+
+    // 双模式路由补 _nav=1（展开合并，避免 `_` 开头键触发 lint 规则）
+    const targetQuery = DUAL_MODE_ROUTE_NAMES.has(name) ? { ...query, _nav: '1' } : query;
+
+    try {
+      routerPushByKey(name as RouteKey, Object.keys(targetQuery).length ? { query: targetQuery } : undefined).catch(
+        () => undefined
+      );
+      return true;
+    } catch {
+      // 动态路由缺参数等定位异常：交给路径兜底，避免点击无响应
+      return false;
+    }
+  }
+
+  /**
+   * 「tab标签页 / 当前窗口」的 SPA 导航，返回是否已发起导航。
+   *
+   * 顺序：
+   *   1. 路由名（唯一能稳定进顶部多页签标签栏的入口，双模式路由会自动补 _nav=1）；
+   *   2. 站内路径：只有命中已注册的 vue 路由才走 SPA，否则返回 false 交给整页兜底
+   *      （避免把不存在的前端路径渲染成 404 页）。含同源绝对地址——不转成路径就会被当外链整页跳转；
+   *   3. 兜底：菜单 key 恰好是路由名（convertMenuNodesToTree 的 key 优先取 routeName）。
+   *
+   * @param clickSitePath 后台配置地址归一化后的站内路径（外链为 undefined）
+   */
+  function navigateSpa(option: DefaultMenuOption | undefined, menuKey: string, clickSitePath?: string): boolean {
+    if (option?.routeName && pushMenuRouteByName(option.routeName)) return true;
+
+    const candidates = [clickSitePath, option?.routePath];
+    const spaPath = candidates.find(candidate => Boolean(candidate) && isRegisteredRoute(candidate as string));
+    if (spaPath) {
+      router.push(withMenuNavFlag(spaPath)).catch(() => undefined);
+      return true;
+    }
+
+    return pushMenuRouteByName(menuKey);
+  }
 
   /**
    * 六种布局唯一的数据源。
@@ -399,80 +543,59 @@ export function useDefaultMenu() {
     const option = passed?._node ? passed : (findMenuByKey(menuKey) ?? passed);
     const node = option?._node;
 
+    // 【静态菜单（权限路由派生）】没有后台节点，key 即路由名：
+    // 同样走 pushMenuRouteByName，双模式路由才会补 _nav=1（否则顶部标签栏不出现）
     if (!node) {
-      routerPushByKeyWithMetaQuery(menuKey as RouteKey);
+      pushMenuRouteByName(menuKey);
       return;
     }
 
     const behavior = resolveOpenBehavior(node);
 
-    // 解析可跳转的地址：优先 href/url，其次内部路由路径（vue 路由）
+    // 后台配置的可点击地址（href/url 优先，其次 urlCorresponding 的站内路径或外链）
     const clickUrl = getNodeClickUrl(node);
-    const internalPath =
-      option?.routePath ||
-      (node?.urlCorresponding && String(node.urlCorresponding).trim().startsWith('/')
-        ? String(node.urlCorresponding).trim()
-        : undefined);
+    /** 同源绝对地址归一化后的站内路径；外链为 undefined */
+    const clickSitePath = clickUrl ? toSitePath(clickUrl) : undefined;
+    /**
+     * 本次点击的目标地址（新窗口/弹框/面板/通知 与整页兜底统一用它）：
+     *   1. 后台配置的 href/url/urlCorresponding；
+     *   2. 节点对应的站内路径（urlCorresponding 以 / 开头 > node.path > node.href）；
+     *   3. 由路由名反查出的路径 —— 菜单只配了"页面"、没配 URL 时唯一可用的地址。
+     */
+    const targetUrl =
+      clickUrl || option?.routePath || (option?.routeName ? getRoutePathByRouteName(option.routeName) : undefined);
 
-    // 【新窗口/弹框/面板/通知】直接打开对应 URL（内部路径或外部链接皆可）
+    // 【新浏览器窗口】window.open 新窗口；站内地址补 _full=1，新窗口内一律只显示业务内容
     if (behavior === 'newtab') {
-      const url = clickUrl || internalPath;
-      if (url) {
-        // 新浏览器窗口：站内路径统一附加 _full=1，BaseLayout 据此隐藏系统布局只显示业务内容；
-        // 双模式路由（工作台等）不带 _nav，新窗口内同样全屏。
-        safeOpenUrl(buildNewWindowUrl(url), '_blank');
+      if (targetUrl) {
+        safeOpenUrl(buildNewWindowUrl(targetUrl), '_blank');
         return;
       }
     }
+
+    // 【弹框/面板/通知】交给 openByBehavior 统一分发；必须终止，否则会再触发一次 SPA 导航（弹窗之外还跳页）
     if (behavior === 'popup' || behavior === 'panel' || behavior === 'notify') {
-      if (clickUrl || internalPath || node?.urlCorresponding) {
-        // 弹框/面板/通知已在此处理，必须终止：继续往下会再触发一次 SPA 导航（新窗口/弹框之外还跳页）
-        openByBehavior(node);
+      if (targetUrl) {
+        openByBehavior(node, targetUrl);
         return;
       }
     }
 
-    // 【tab / self 当前窗口】SPA 内路由导航，不刷新浏览器。
-    // 说明：BaseLayout 路由导航时框架会自动在顶部多页签标签栏（div）中添加标签页，
+    // 【tab标签页 / 当前窗口】SPA 内路由导航，不刷新浏览器。
+    // 说明：导航成功后框架自动在顶部多页签标签栏（div）新增标签页，
     //      因此"tab标签页"与"当前窗口"共用同一条 SPA 导航链，tab 一定在标签栏中打开；
-    //      双模式路由（/wecom/workbench、/service-hall 等，见 DUAL_MODE_NAV_PATHS）从菜单访问时
-    //      自动带 _nav=1 标记 → 完整框架 + 多页签标签栏；其余路由按各自布局正常显示。
-    if (option?.routeName && router.hasRoute(option.routeName)) {
-      // 1. 优先使用路由名（带 meta.query）
-      routerPushByKeyWithMetaQuery(option.routeName as RouteKey);
-      return;
-    }
-    if (option?.routePath) {
-      // 2. 使用内部路由路径（工作台等"双模式"路由从菜单访问时带 _nav 标记，直接输入URL才全屏）
-      const raw = option.routePath.startsWith('/') ? option.routePath : `/${option.routePath}`;
-      router.push(withMenuNavFlag(raw)).catch(() => undefined);
-      return;
-    }
-    if (node?.urlCorresponding) {
-      // 3. 使用菜单对应的路由/链接（工作台菜单访问带 _nav 标记）
-      const path = String(node.urlCorresponding).trim();
-      if (path) {
-        const raw = path.startsWith('/') ? path : `/${path}`;
-        router.push(withMenuNavFlag(raw)).catch(() => undefined);
-        return;
-      }
-    }
-    // 4. 兜底：尝试用菜单 key 作为路由名
-    if (menuKey && router.hasRoute(menuKey as RouteKey)) {
-      routerPushByKeyWithMetaQuery(menuKey as RouteKey);
-      return;
-    }
+    //      双模式路由（/wecom/workbench、/service-hall 等，见 dual-mode-routes.ts）从菜单访问时
+    //      自动带 _nav=1 → 完整框架 + 多页签标签栏；其余路由按各自布局正常显示。
+    if (navigateSpa(option, menuKey, clickSitePath)) return;
 
-    // 【外部链接 / 整页兜底】如果所有内部路由都找不到，按打开方式分发；
-    // self=当前窗口整页跳转、tab=外部链接无法进应用内标签栏退化当前窗口、其他走 openByBehavior。
-    const url = getNodeClickUrl(node) || internalPath;
-    if (url) {
-      // 当前窗口整页跳转（无对应 vue 路由的站内路径也按当前窗口打开）
+    // 【整页兜底】没有可导航的前端路由：self/tab 当前窗口整页打开
+    // （tab 指向外部链接或非 SPA 页面时无法进应用内标签栏，按文档退化为当前窗口）
+    if (targetUrl) {
       if (behavior === 'self' || behavior === 'tab') {
-        safeOpenUrl(url.startsWith('/') ? window.location.origin + url : url, '_self');
+        safeOpenUrl(targetUrl.startsWith('/') ? window.location.origin + targetUrl : targetUrl, '_self');
         return;
       }
-      openByBehavior(node);
+      openByBehavior(node, targetUrl);
       return;
     }
 

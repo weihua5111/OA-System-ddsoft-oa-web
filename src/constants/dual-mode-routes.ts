@@ -25,6 +25,12 @@ export interface DualModeRoute {
 
 export const DUAL_MODE_ROUTES: DualModeRoute[] = [
   { name: 'wecom-workbench', path: '/wecom/workbench' },
+  // 20261101-政务服务大厅（默认大厅与配置实例页）改为框架布局：菜单【tab标签页/当前窗口】
+  // 打开时带 _nav=1 → 应用框架 + 顶部多页签标签栏；地址栏直接访问、大厅内不带 _nav 的跳转
+  // 仍按名单全屏，外部用户的观感与改造前一致。
+  // 实例页路径含动态段（/wecom/hall/:id），按路径精确匹配不到，故下方判定以路由名为准。
+  { name: 'wecom-hall', path: '/wecom/hall' },
+  { name: 'wecom-hall-id', path: '/wecom/hall/:id' },
   { name: 'customer-portal', path: '/customer-portal' },
   { name: 'service-hall', path: '/service-hall' },
   { name: 'service-center', path: '/service-center' },
