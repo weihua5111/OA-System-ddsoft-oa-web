@@ -144,15 +144,24 @@
   min-height: 100vh;
 }
 
+/*
+ * 20261101-chenweihua：预览舞台的溢出策略 —— 画框放不下时**滚动**，而不是把画框压小。
+ * 之前是 overflow:hidden + 画框可收缩，小屏上画框被压到窗口大小、画布被裁掉一圈，
+ * 用户看到的只有画布的一部分。
+ * 滚动条挂在舞台上：整张画布都能滚到，尺寸仍是 100%（不缩放，观感不失真）。
+ */
 .studio-preview-app__stage {
   position: relative;
   flex: 1 1 auto;
   width: 100%;
   min-height: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
+  /*
+   * 20261101-chenweihua：这里刻意**不写** align-items/justify-content 居中。
+   * 溢出时 flex 的 center 对齐会把画框左上角推到滚动原点之外（滚不到，等于裁掉一块），
+   * 居中改由画框自己的 `margin: auto` 完成：有富余空间才均分，没有空间时自动归零。
+   */
+  overflow: auto;
 }
 
 /*
@@ -165,20 +174,37 @@
 .studio-app[data-theme='dark'] .studio-preview-app__stage.studio-canvas {
   background-color: var(--studio-workspace-bg, transparent);
   background-image: none;
+  /*
+   * 20261101-chenweihua：必须用 compound 选择器覆盖 —— `.studio-canvas` 自己也声明了
+   * overflow: hidden 且排在文件后面，同权重下会赢，画布于是又被裁回窗口大小。
+   */
+  overflow: auto;
 }
 
 /* 预览画框：承载 CanvasDom；尺寸由页级 preview 布局决定。20260923-chenweihua */
 .studio-preview-app__frame {
   position: relative;
-  flex: 0 1 auto;
+  /* 不收缩：画框尺寸由页级预览设置决定，窗口再小也不许压小它（压小 = 裁画布） */
+  flex: 0 0 auto;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  /*
+   * auto 外边距负责居中：有富余空间时四边均分 → 居中；
+   * 没有空间（画框比舞台大）时 auto 按 0 处理 → 贴左上排布，舞台可从头滚到尾，
+   * 不会像 justify/align: center 那样把左上角溢出到不可滚区域。20261101-chenweihua
+   */
+  margin: auto;
 }
 
+/*
+ * 全屏布局：画框 = 画布尺寸（由 previewFrameStyle 给成 px）。
+ * 这里绝不能再 `flex: 1 1 auto / align-self: stretch` —— 那会让画框跟着舞台伸缩，
+ * 舞台变小画框就变小，画布于是被裁。20261101-chenweihua
+ */
 .studio-preview-app[data-layout='fullscreen'] .studio-preview-app__frame {
-  flex: 1 1 auto;
-  align-self: stretch;
+  flex: 0 0 auto;
+  align-self: auto;
 }
 
 .studio-preview-app__frame .studio-viewport {
