@@ -2553,7 +2553,7 @@ function onPhone() {
   /* 20261101-chenweihua-轮播图为白色时圆点会与背景同色看不清，这里加半透明深色底 */
   padding: 4px 10px;
   border-radius: 12px;
-  background: rgba(0, 0, 0, 0.25);
+  background: rgba(0, 0, 0, 0.5);
 }
 
 .hall-shell .banner-dots span {
