@@ -13,6 +13,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { type CarouselImage, fetchCarouselById } from '@/service/api/carousel';
 import { type MenuItem, fetchGetMenuByMenuType } from '@/service/api/system/menu-admin';
 import { safeOpenUrl } from '@/utils/safeUrl';
+import hallBanner1 from '@/assets/images/hall-banner-1.jpg';
+import hallBanner2 from '@/assets/images/hall-banner-2.jpg';
+import hallBanner3 from '@/assets/images/hall-banner-3.jpg';
 import { $t } from '@/locales';
 import WecomIcon from './WecomIcon.vue';
 
@@ -202,13 +205,14 @@ function openBannerImage(image: CarouselImage | null) {
 
 /**
  * 20261101-chenweihua-默认轮播图。
- * 大厅未绑定后台轮播（config.bannerCarousel 为空）时使用本地三张 Banner 图，
- * 图片位于 public/images 下，构建后按 /images/xxx.jpg 直接访问。
+ * 大厅未绑定后台轮播（config.bannerCarousel 为空）时使用本地三张 Banner 图。
+ * 走 Vite 静态资源导入而非 public 目录：开发态新加的 public 图片需要重启 dev server，
+ * 而 import 的资源由构建器统一处理并带哈希，开发/生产都能直接生效。
  */
 const DEFAULT_BANNER_IMAGES: CarouselImage[] = [
-  { id: 'hall-banner-1', imageUrl: '/images/hall-banner-1.jpg' },
-  { id: 'hall-banner-2', imageUrl: '/images/hall-banner-2.jpg' },
-  { id: 'hall-banner-3', imageUrl: '/images/hall-banner-3.jpg' }
+  { id: 'hall-banner-1', imageUrl: hallBanner1 },
+  { id: 'hall-banner-2', imageUrl: hallBanner2 },
+  { id: 'hall-banner-3', imageUrl: hallBanner3 }
 ];
 
 /** 默认轮播的切换间隔（毫秒） */
