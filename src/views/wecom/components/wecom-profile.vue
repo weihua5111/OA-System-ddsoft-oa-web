@@ -540,15 +540,13 @@ function showToast(text: string) {
   height: 100%;
   overflow-y: auto;
   padding: 20px;
-  /* 滚动区底色：与页面卡片区分开，滚动留白处不再透出透明背景 */
-  background-color: #eaecf1;
-}
-/* 暗色主题：改用 wecom 画布同色（--wecom-canvas 暗色值 #151517），
-   否则浅灰底在黑色模式下会成为一块刺眼的亮色；
-   注意写成 html.dark .profile-scroll（不加 :global），scoped 会把 data-v 挂到
-   .profile-scroll 上，编译为 html.dark .profile-scroll[data-v-xxx]，既能命中又保持组件隔离 */
-html.dark .profile-scroll {
-  background-color: #151517;
+  /*
+   * 滚动区底色直接跟随 wecom 画布（index.vue 定义在 .wecom-app 上）：
+   * 浅色 #f1f3f7 / 暗色 #151517，随主题自动切换，不需要再写 html.dark 分支。
+   * 之所以用画布色而不是写死的 #eaecf1：内容区是带圆角的卡片，卡片四角的圆弧外
+   * 露出的是画布底色，若两者色值不同，四角就会显出一圈「白角」（之前 #eaecf1 的问题）。
+   */
+  background-color: var(--wecom-canvas);
 }
 .profile-scroll::-webkit-scrollbar {
   width: 5px;
