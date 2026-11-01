@@ -8,7 +8,7 @@
 
 import type { MaterialItem } from '../../types/material';
 import type { ComponentSchema, ComponentType } from '../../types/schema';
-import { DEFAULT_AFFAIRS_HALL_CONFIG, DEFAULT_LOGIN_PAGE_CONFIG } from '../../types/business';
+import { DEFAULT_AFFAIRS_HALL_CONFIG, DEFAULT_APPS_HUB_CONFIG, DEFAULT_LOGIN_PAGE_CONFIG } from '../../types/business';
 import { nextId } from '../../core/id';
 
 /** ID 前缀 */
@@ -699,6 +699,17 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     category: 'biz',
     defaultSize: { width: 1280, height: 800 },
     config: { ...DEFAULT_AFFAIRS_HALL_CONFIG }
+  },
+  // 20261101-chenweihua：综合应用。/wecom 的【应用】模块整块搬进画布（真实组件 wecom-apps），
+  // 默认 1000×720 是按模块自身的容器留白定的，拖进来就能看到完整的三段应用列表。
+  {
+    key: 'biz.appsHub',
+    label: '综合应用',
+    icon: 'i-lucide-layout-grid',
+    type: 'appsHub',
+    category: 'biz',
+    defaultSize: { width: 1000, height: 720 },
+    config: { ...DEFAULT_APPS_HUB_CONFIG }
   }
 ];
 

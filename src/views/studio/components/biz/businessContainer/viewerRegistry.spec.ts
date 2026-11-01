@@ -3,7 +3,7 @@
  * viewerRegistry 单元测试：验证注册表完整性、路径存在性及映射正确性。
  */
 import { describe, expect, it } from 'vitest';
-import { isRegistered, registeredTypes, viewerRegistry } from './viewerRegistry';
+import { isRegistered, viewerRegistry } from './viewerRegistry';
 
 describe('viewerRegistry', () => {
   it('注册表应包含全部迁移组件类型', () => {
@@ -83,7 +83,10 @@ describe('viewerRegistry', () => {
       'commonMaterials',
       'comment',
       // 整页
-      'loginPage'
+      'loginPage',
+      // 20261101-chenweihua：整页迁移类（/wecom/hall/home 大厅、/wecom 应用模块）
+      'affairsHall',
+      'appsHub'
     ];
     for (const t of expected) {
       expect(isRegistered(t), `类型 ${t} 应在注册表中`).toBe(true);

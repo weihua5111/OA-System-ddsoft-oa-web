@@ -10,6 +10,7 @@ import type {
 } from './banShiTong';
 import type { LoginPageConfig } from './loginPage';
 import type { AffairsHallConfig } from './affairsHall';
+import type { AppsHubConfig } from './appsHub';
 
 /** 业务内容类型枚举 - 精确对应 design/editor 的 73 个组件 */
 export type BusinessContentType =
@@ -91,7 +92,9 @@ export type BusinessContentType =
   // 20261008-chenweihua：登录页面（新组件，非 design 迁移项）
   | 'loginPage'
   // 20261101-chenweihua：办事平台（/wecom/hall/home 整页大厅）
-  | 'affairsHall';
+  | 'affairsHall'
+  // 20261101-chenweihua：综合应用（/wecom 的【应用】模块）
+  | 'appsHub';
 
 /** 显示模式 */
 export type DisplayMode = 'default' | 'hidden' | 'custom';
@@ -194,6 +197,10 @@ export { DEFAULT_LOGIN_PAGE_CONFIG } from './loginPage';
  */
 export type { AffairsHallConfig, AffairsHallContentRow, AffairsHallHeaderLink } from './affairsHall';
 export { DEFAULT_AFFAIRS_HALL_CONFIG } from './affairsHall';
+
+/** 20261101-chenweihua：综合应用配置与默认值（同上，素材/Viewer 共用一份） */
+export type { AppsHubConfig } from './appsHub';
+export { DEFAULT_APPS_HUB_CONFIG } from './appsHub';
 
 /** 用户信息配置 */
 export interface UserInfoConfig extends BusinessComponentConfig {
@@ -762,4 +769,5 @@ export type BusinessConfig =
   | AffairsTopicConfig
   | LoginPageConfig
   | AffairsHallConfig
+  | AppsHubConfig
   | BusinessComponentConfig;

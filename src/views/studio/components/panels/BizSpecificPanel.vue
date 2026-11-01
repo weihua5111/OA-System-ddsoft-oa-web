@@ -153,7 +153,8 @@ const typeLabel = computed(() => {
     commonMaterials: '常用资料',
     comment: '评论',
     loginPage: '登录页面',
-    affairsHall: '办事平台'
+    affairsHall: '办事平台',
+    appsHub: '综合应用'
   };
   return map[type] ?? type;
 });
