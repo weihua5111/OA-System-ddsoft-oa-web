@@ -3730,6 +3730,8 @@ function onPhone() {
 
 /* ========== 个人中心页 ========== */
 .hall-shell .page-center {
+  /* 20261101-chenweihua-个人中心整页底色取最外层布局底色（--layout-bg-color，亮色 #f2f2f7） */
+  background: rgb(var(--layout-bg-color, 242 242 247));
   padding: 20px 0 40px;
 }
 
@@ -3965,8 +3967,8 @@ function onPhone() {
 }
 
 .hall-shell .my-item {
-  /* 20261101-chenweihua-卡片背景取最外层布局底色（--layout-bg-color，亮色 #f2f2f7） */
-  background: rgb(var(--layout-bg-color, 242 242 247));
+  /* 20261101-chenweihua-办件卡片保持白色 */
+  background: var(--hall-white);
   border: 1px solid var(--hall-border);
   border-radius: var(--hall-radius-md);
   padding: 20px;
