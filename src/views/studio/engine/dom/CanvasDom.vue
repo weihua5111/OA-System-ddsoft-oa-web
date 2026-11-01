@@ -1924,6 +1924,39 @@ watch(
 // ============================================================
 
 /**
+ * 20261101-chenweihua
+ * 可被滚轮驱动的 overflow 取值。visible/hidden 都不算 —— 内容溢出但滚不了。
+ */
+const WHEEL_SCROLL_OVERFLOW = new Set(['auto', 'scroll', 'overlay']);
+
+/**
+ * 20261101-chenweihua
+ * 预览态滚轮放行判定：落点向上存在「该方向可滚动」的祖先时返回 true，
+ * 把滚轮交还浏览器原生滚动（大厅 .hall-content、办事通 .bst-scroll 等）。
+ *
+ * 只给只读态用：编辑态的滚轮恒为画布缩放/平移，不参与业务组件滚动。
+ * 扫描边界是画布视口本身（它自己 overflow:hidden，永远不该被滚）。
+ */
+function wheelHitsScrollable(event: WheelEvent): boolean {
+  const boundary = viewportEl.value;
+  const target = event.target;
+  if (!boundary || !(target instanceof Element) || !boundary.contains(target)) return false;
+  // 主轴判断：竖直滚动看 overflow-y，横向看 overflow-x（触控板斜滑取绝对值大的一侧）
+  const vertical = Math.abs(event.deltaY) >= Math.abs(event.deltaX);
+  for (let node: Element | null = target; node && node !== boundary; node = node.parentElement) {
+    if (node instanceof HTMLElement) {
+      const overflow = getComputedStyle(node).getPropertyValue(vertical ? 'overflow-y' : 'overflow-x');
+      if (WHEEL_SCROLL_OVERFLOW.has(overflow)) {
+        // 先看有没有滚动余量，再放行：没有余量的层滚不动，仍归画布处理
+        const rest = vertical ? node.scrollHeight - node.clientHeight : node.scrollWidth - node.clientWidth;
+        if (rest > 0) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
  * 滚轮：Ctrl/Cmd 是缩放（以光标为锚点），否则平移。
  *
  * 必须 `passive: false` 才能 preventDefault —— 浏览器的 wheel 默认 passive，
@@ -1932,7 +1965,12 @@ watch(
 function handleWheel(event: WheelEvent) {
   // 预览禁止缩放/平移。20260923-chenweihua
   if (props.readonly) {
-    event.preventDefault();
+    // 20261101-chenweihua：落点在业务组件内部的可滚动层上就交给原生滚动，
+    // 否则这里的 preventDefault 会把整棵列表一起锁死 —— 用户表现为「预览时不能鼠标下拉」。
+    // Ctrl/⌘ 仍一律拦下：预览禁缩放，也不能让浏览器做整页缩放。
+    if (event.ctrlKey || event.metaKey || !wheelHitsScrollable(event)) {
+      event.preventDefault();
+    }
     return;
   }
   event.preventDefault();
