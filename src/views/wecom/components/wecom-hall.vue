@@ -200,13 +200,32 @@ function openBannerImage(image: CarouselImage | null) {
   }
 }
 
+/**
+ * 20261101-chenweihua-默认轮播图。
+ * 大厅未绑定后台轮播（config.bannerCarousel 为空）时使用本地三张 Banner 图，
+ * 图片位于 public/images 下，构建后按 /images/xxx.jpg 直接访问。
+ */
+const DEFAULT_BANNER_IMAGES: CarouselImage[] = [
+  { id: 'hall-banner-1', imageUrl: '/images/hall-banner-1.jpg' },
+  { id: 'hall-banner-2', imageUrl: '/images/hall-banner-2.jpg' },
+  { id: 'hall-banner-3', imageUrl: '/images/hall-banner-3.jpg' }
+];
+
+/** 默认轮播的切换间隔（毫秒） */
+const DEFAULT_BANNER_INTERVAL = 3000;
+
 /** 按编辑器保存的轮播 ID 加载轮播管理详情及图片。 */
 async function loadConfiguredCarousel(carouselId?: string) {
   clearBannerTimer();
   bannerImages.value = [];
   activeBannerIndex.value = 0;
   bannerLoading.value = Boolean(carouselId);
-  if (!carouselId) return;
+  // 未绑定后台轮播时回退到默认三张图并自动轮播
+  if (!carouselId) {
+    bannerImages.value = DEFAULT_BANNER_IMAGES;
+    startBannerTimer(true, DEFAULT_BANNER_INTERVAL);
+    return;
+  }
   try {
     const detail = await fetchCarouselById(carouselId);
     bannerImages.value = (detail.images || [])
