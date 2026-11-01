@@ -3965,8 +3965,8 @@ function onPhone() {
 }
 
 .hall-shell .my-item {
-  /* 20261101-chenweihua-卡片背景与最外层页面背景保持一致 */
-  background: var(--hall-bg);
+  /* 20261101-chenweihua-卡片背景取最外层布局底色（--layout-bg-color，亮色 #f2f2f7） */
+  background: rgb(var(--layout-bg-color, 242 242 247));
   border: 1px solid var(--hall-border);
   border-radius: var(--hall-radius-md);
   padding: 20px;
