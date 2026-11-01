@@ -1975,6 +1975,16 @@ function onPhone() {
   flex: 1;
   min-height: 0;
   width: 100%;
+  /* 20261101-chenweihua：把「响应式断点」的参照物从浏览器窗口换成大厅自身宽度。
+     原因：本大厅被整页复用进综合设计工具的画布（biz-affairsHall），画布节点宽度是固定的，
+     而原先的 @media (max-width) 只看浏览器窗口 —— 窗口一小，固定宽度画布里的统计卡片、
+     宫格、侧栏就跟着变窄/换行，画布内容会随「页面大小」漂移。
+     改成 @container 后：画布内布局只由节点宽度决定，窗口怎么缩放都不变；
+     真实 /wecom/hall/home 页面上大厅宽度≈窗口宽度，断点行为与原来一致，无回归。
+     注意：container-type 会让 .hall-shell 产生 inline-size 尺寸隔离，
+     其宽度必须由外部给定（这里 width:100%，画布由节点盒给定），不影响现有布局。 */
+  container-type: inline-size;
+  container-name: hall;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2603,8 +2613,10 @@ function onPhone() {
   overflow-y: auto;
 }
 
-/* 窄屏下 Banner 变窄，右侧卡片会压住 Banner 文案，直接隐藏 */
-@media (max-width: 960px) {
+/* 窄屏下 Banner 变窄，右侧卡片会压住 Banner 文案，直接隐藏
+   20261101-chenweihua：断点参照 `.hall-shell` 自身宽度（container query），
+   不再是浏览器窗口 —— 画布内节点固定宽度时布局恒定 */
+@container hall (max-width: 960px) {
   .hall-shell .banner-side-notice {
     display: none;
   }
@@ -4181,8 +4193,8 @@ function onPhone() {
   background: color-mix(in srgb, rgb(var(--primary-color)) 6%, var(--mix-base));
 }
 
-/* ========== 响应式 ========== */
-@media (max-width: 1200px) {
+/* ========== 响应式（按大厅自身宽度，见 .hall-shell 的 container-type） ========== */
+@container hall (max-width: 1200px) {
   .hall-shell .header-main {
     flex-wrap: wrap;
     height: auto;
@@ -4272,7 +4284,7 @@ function onPhone() {
   }
 }
 
-@media (max-width: 768px) {
+@container hall (max-width: 768px) {
   .hall-shell .container {
     padding: 0 16px;
   }
