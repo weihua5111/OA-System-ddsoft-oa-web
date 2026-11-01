@@ -4,7 +4,12 @@
  * 展示所有业务应用，支持分类切换和搜索
  */
 import { computed, ref } from 'vue';
+// 20261101-chenweihua：顶部 4 张宣传图卡片使用的图片资源。
+// 全部复用仓库已有素材（大厅 Banner + public 下的轮播图），不新增二进制文件。
 import { useAppStore } from '@/store/modules/app';
+import promoBanner1 from '@/assets/images/hall-banner-1.jpg';
+import promoBanner2 from '@/assets/images/hall-banner-2.jpg';
+import promoBanner3 from '@/assets/images/hall-banner-3.jpg';
 import { $t } from '@/locales';
 import { type WorkbenchCategory, workbenchCategories as _workbenchCategories } from '../data';
 import { localizeDeep } from '../utils/localize';
@@ -13,6 +18,9 @@ import WecomIcon from './WecomIcon.vue';
 const emit = defineEmits<{
   (e: 'open-service', serviceKey: string): void;
 }>();
+
+/** 顶部宣传图：固定 4 张，一行占满（新增/替换只需改这个数组） */
+const promoBanners = [promoBanner1, promoBanner2, promoBanner3, '/png/1.jpg'];
 
 const searchQuery = ref('');
 const activeCategoryId = ref<number | null>(null);
@@ -56,6 +64,13 @@ function openApp(app: { id: number; name: string }) {
 
 <template>
   <div class="wecom-apps">
+    <!-- 顶部宣传图：4 张卡片等宽铺满一行（不随容器宽度加减列，永远 4 列） -->
+    <div class="apps-banners">
+      <div v-for="(img, index) in promoBanners" :key="index" class="banner-card">
+        <img :src="img" alt="" loading="lazy" />
+      </div>
+    </div>
+
     <!-- 顶部搜索栏 -->
     <div class="apps-header">
       <div class="apps-title">
@@ -149,6 +164,43 @@ function openApp(app: { id: number; name: string }) {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+/* ═══ 顶部宣传图（4 张卡片一行铺满） ═══ */
+.apps-banners {
+  /* 永远 4 列等宽：用 1fr 平分，不写 auto-fit/minmax，
+     避免容器变宽变窄时列数变化（画布里节点宽度固定，布局必须恒定） */
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  padding: 16px 20px 0;
+  /* 页面是纵向弹性容器，Banner 区不参与压缩，滚动只发生在下方 .apps-body */
+  flex-shrink: 0;
+}
+
+.banner-card {
+  /* 宽高比固定，卡片高度只跟自身宽度走，图片不会被拉变形 */
+  aspect-ratio: 16 / 6;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--fill-2);
+  border: 1px solid var(--line-color);
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.banner-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.banner-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* cover：任意比例的图都填满卡片，不留白边 */
+  object-fit: cover;
 }
 
 /* ═══ 顶部栏 ═══ */
