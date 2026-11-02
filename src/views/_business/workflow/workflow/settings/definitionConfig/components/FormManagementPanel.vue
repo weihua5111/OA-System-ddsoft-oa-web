@@ -198,6 +198,12 @@ interface Props {
     moreFormPosition?: string;
     formList?: FormListItem[];
     spliceStepList?: any[];
+    /**
+     * 表单模式互斥单选：'custom' = 自定义表单（多表单模式），'one' = 单表单模式。
+     * 与 FormListItem.source 共用同一套语义，不另建第二套状态。
+     * 旧数据没有这个键，缺省时由 effectiveFormSource 按 formList[].source 派生（兼容历史）。
+     */
+    formSource?: 'custom' | 'one';
   };
   shareFormStepList?: Array<{ label: string; value: string; key: string }>;
   formopts?: any[];
@@ -3523,12 +3529,56 @@ const effectivePublicMode = computed(() => props.formConfig.publicMode || []);
 const effectiveFormTitleDisplay = computed(() => props.formConfig.formTitleDisplay || []);
 const effectiveTabPosition = computed(() => props.formConfig.tabPosition || 'top');
 const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPosition || 'formRight');
+
+/**
+ * 表单模式互斥单选的当前值：'custom' = 自定义表单，'one' = 单表单模式。
+ *
+ * 为什么必须兜底：父组件初始化传进来的 formConfig 可能是 `{}`，
+ * withDefaults 只在 prop 为 undefined 时补默认值，补不了对象内部缺失的键
+ * （与上面 effectiveFormDisplay 同因）。
+ * 兜底顺序：显式 formSource > 按已绑定表单的 source 推断 > 'custom'
+ * 这样旧数据（从没写过 formSource）打开后仍显示成它当初实际在用的那一套模式。
+ *
+ * 注意：script setup 的 JS 上下文必须写 props.formConfig.xxx（模板才自动补 props. 前缀）。
+ */
+const effectiveFormSource = computed<'custom' | 'one'>(() => {
+  const declared = props.formConfig.formSource;
+  if (declared === 'custom' || declared === 'one') return declared;
+  const list = (formListData.value && formListData.value.length ? formListData.value : props.formConfig.formList) || [];
+  return list.some((f: FormListItem) => (f.source || 'custom') === 'one') ? 'one' : 'custom';
+});
+
+/**
+ * 切换表单模式后回写父组件持久化。
+ * syncToParent() 内部以 `...props.formConfig` 展开构造新对象，
+ * 因此 formConfig 里新增的 formSource 键会自动随保存链路上报，后端零改动
+ * （整块 formConfig 由前端 JSON.stringify 写入 form_config text 列，后端原样存取）。
+ */
+function setFormSource() {
+  syncToParent();
+}
 </script>
 
 <template>
   <div class="form-management-panel">
     <NScrollbar style="max-height: 85vh">
-      <div style="margin-top: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+      <!--
+        外层用单个 NRadioGroup 纵向排列三块（共享表单块内无单选项，不受影响）。
+        原来三块挤在同一行（flex-wrap: wrap），【自定义表单】与【单表单模式】是二选一的关系
+        却并排显示，容易配错；现在改为：共享表单在上，另两块各自独占一行落到其下方。
+        两个 NRadio 同属这一个 NRadioGroup，天然互斥：选中一个，另一个自动取消。
+        模式值持久化在 formConfig.formSource，同步链路由 syncToParent 的 ...props.formConfig 展开自动带上。
+      -->
+      <NRadioGroup
+        :value="effectiveFormSource"
+        style="margin-top: 15px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px"
+        @update:value="
+          (val: string) => {
+            formConfig.formSource = val;
+            setFormSource();
+          }
+        "
+      >
         <!-- 共享表单 -->
         <div style="display: flex; align-items: center; gap: 8px">
           <span>共享表单</span>
@@ -3544,9 +3594,12 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
           />
         </div>
 
-        <!-- 自定义表单 -->
-        <div style="display: flex; align-items: center; gap: 8px">
-          <span>自定义表单</span>
+        <!-- 自定义表单：与【单表单模式】二选一；未被单选框选中时整块置灰并屏蔽交互（不删数据、不改 formList） -->
+        <div
+          :class="{ 'form-mode-off': effectiveFormSource !== 'custom' }"
+          style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"
+        >
+          <NRadio value="custom">自定义表单</NRadio>
           <NSelect
             placeholder="选择表类型"
             style="width: 100px"
@@ -3602,9 +3655,12 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
           </template>
         </div>
 
-        <!-- 单表单模式 -->
-        <div style="display: flex; align-items: center; gap: 8px">
-          <span>单表单模式</span>
+        <!-- 单表单模式：与【自定义表单】二选一；未被单选框选中时整块置灰并屏蔽交互（不删数据、不改 formList） -->
+        <div
+          :class="{ 'form-mode-off': effectiveFormSource !== 'one' }"
+          style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"
+        >
+          <NRadio value="one">单表单模式</NRadio>
           <NSelect
             placeholder="选择表类型"
             style="width: 100px"
@@ -3654,7 +3710,7 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
             />
           </template>
         </div>
-      </div>
+      </NRadioGroup>
 
       <div style="margin-top: 15px">
         <NForm
@@ -3839,6 +3895,19 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
 <style scoped>
 .form-management-panel {
   padding: 0 8px 16px;
+}
+
+/*
+ * 表单模式互斥单选：未被选中的那一块整体置灰、屏蔽交互。
+ * 关键：只屏蔽「除 NRadio 以外」的直接子元素（NSelect / NInput / NTreeSelect / <a>），
+ * 必须放行 NRadio 本身，否则未选中的块再也点不动，形成死锁。
+ * naive-ui 的 NRadio 根元素是 <label class="n-radio">，且子组件根节点会继承本组件的
+ * scoped 属性，因此 `.form-mode-off > :not(.n-radio)` 能精确命中块内全部可交互控件，
+ * 不依赖内联样式、也不需要在块内再多包一层 div（避免整块重新缩进带来的破坏风险）。
+ */
+.form-mode-off > :not(.n-radio) {
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 :deep(.n-data-table) {
