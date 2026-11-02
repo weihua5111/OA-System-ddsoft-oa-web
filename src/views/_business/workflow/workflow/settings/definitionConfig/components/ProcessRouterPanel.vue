@@ -20,11 +20,11 @@ import {
 } from 'naive-ui';
 import { fetchGetStepSetting as apiFetchGetStepSetting } from '@/service/api/workflow';
 import { getFormFields } from '@/service/api/formDesign/formDesign';
+import { getAuthorization } from '@/service/request/shared';
 import Icon from '@/components/common/Icon.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import StartProcessSet from './StartProcessSet.vue';
 import ContentExpressionModal from './ContentExpressionModal.vue';
-import { getAuthorization } from '@/service/request/shared';
 
 const props = withDefaults(defineProps<Props>(), {
   routerConfig: () => ({}),
@@ -1076,13 +1076,25 @@ watch(
             </div>
 
             <div v-for="(item, index) in routerItem.conditionList" :key="index" class="condition-row">
-              <!-- 步骤选择 -->
+              <!--
+                步骤选择：options 元素结构是 { key, label }（见 ProcessDefSet.mergeStepSources），
+                没有 value 字段。NSelect 用哪个字段当值由 value-field 决定（默认取 'value'）。
+                旧写法误写成 key-field="key"，而 NSelect 并没有 key-field 这个 prop，相当于没传，
+                于是所有选项的值都解析成 undefined，表现为：
+                  1) 选中任意步骤，v-model 只会收到 undefined，changeRouterStep 里 !stepId 直接 return，
+                     后面"选表单 / 选组件"永远加载不出来；
+                  2) naive-ui 内部用 valOptMap.set(option[valueField], option) 缓存"值→选项"，
+                     全部落在同一个 undefined 键上、后遍历的覆盖先遍历的，
+                     所以不管选哪一步，输入框回显都是步骤列表的最后一项「结束事件」。
+                改成 value-field="key" 后：值取步骤 key、显示取 label，回显与联动都正确。
+                本文件另 4 处同构下拉（值1/值2 的步骤、真假分支的下一步骤）已一并修正。
+              -->
               <NSelect
                 v-model:value="item.stepId"
                 placeholder="选择业务步骤"
                 style="width: 100px"
                 :options="item.stepList || props.steps || []"
-                key-field="key"
+                value-field="key"
                 clearable
                 filterable
                 class="mgr10"
@@ -1174,7 +1186,7 @@ watch(
                 placeholder="选择步骤"
                 style="width: 120px"
                 :options="item.stepListOne || props.steps || []"
-                key-field="key"
+                value-field="key"
                 clearable
                 filterable
                 class="mgr10"
@@ -1238,7 +1250,7 @@ watch(
                   placeholder="选择步骤"
                   style="width: 120px; margin-top: 5px"
                   :options="item.stepListTwo || props.steps || []"
-                  key-field="key"
+                  value-field="key"
                   clearable
                   filterable
                   class="mgr10"
@@ -1365,7 +1377,7 @@ watch(
                   placeholder="选择下一步骤"
                   style="width: 250px"
                   :options="nextStepOptions"
-                  key-field="key"
+                  value-field="key"
                   clearable
                   filterable
                   class="mgr10"
@@ -1593,7 +1605,7 @@ watch(
                   placeholder="选择下一步骤"
                   style="width: 250px"
                   :options="nextStepOptions"
-                  key-field="key"
+                  value-field="key"
                   clearable
                   filterable
                   class="mgr10"
