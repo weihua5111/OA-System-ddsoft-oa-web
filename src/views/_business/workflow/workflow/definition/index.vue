@@ -58,16 +58,21 @@ import { useAuth } from '@/hooks/business/auth';
 import Icon from '@/components/common/Icon.vue';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 import { $t } from '@/locales';
-import {
-  DepartmentSelector,
-  type DeptItem,
-  type PositionItem,
-  PositionSelector,
-  type RoleItem,
-  RoleSelector,
-  type UserItem,
-  UserSelector
-} from '@/views/design/components/selectors';
+// 20261102-性能修复：原写法是 `import { DepartmentSelector, ... } from '@/views/design/components/selectors'`
+// （桶文件），改成**逐个直连**组件文件。
+// 【为什么要改】桶文件 src/views/design/components/selectors/index.ts 用的是
+// `export { default as X } from '../X/index.vue'` 再导出形式，dev（原生 ESM）下
+// 只要引入这个桶，它就**全部** 6 个组件都会被真实请求并转译 —— 与本页只用到 4 个无关，
+// 白拉 FormSelector + SelectorDemo（后者还是演示页）。
+// 【为什么不能只删这两行 import】类型 DeptItem/PositionItem/RoleItem/UserItem 只定义在桶里，
+// 所以类型仍从桶导入，但用 `import type` 显式标注：显式 type 导入被 esbuild **整条删除**，
+// 不会留下任何运行时模块请求（本页 tsconfig 只有 isolatedModules，没开 verbatimModuleSyntax，
+// 用 `import type` 而不是行内 `type` 修饰符，是为了不把「是否擦除」寄托在编译器推断上）。
+import DepartmentSelector from '@/views/design/components/DepartmentSelector/index.vue';
+import PositionSelector from '@/views/design/components/PositionSelector/index.vue';
+import RoleSelector from '@/views/design/components/RoleSelector/index.vue';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import type { DeptItem, PositionItem, RoleItem, UserItem } from '@/views/design/components/selectors';
 import ProcessDefAddModal from '../settings/ProcessDefAddModal.vue';
 import GuideConfigView from '../guide-config/index.vue';
 import AuthoritySettingsDrawer from '../settings/permission/index.vue';

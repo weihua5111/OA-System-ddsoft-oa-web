@@ -14,7 +14,10 @@ import { useRoute, useRouter } from 'vue-router';
 import { NButton, NCard, NEmpty, NSpin, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
 import Icon from '@/components/common/Icon.vue';
-import { type DeptItem, type PositionItem, type RoleItem, type UserItem } from '@/views/design/components/selectors';
+// 20261102-性能修复：这里只用类型，改成显式 `import type`（原来是在花括号里逐个标 type）。
+// 显式 type 导入一定被 esbuild 整条删除；而「全部 specifier 都是 inline type」能否被擦除依赖编译器推断，
+// 一旦推断口径变化，这个桶文件就会把 6 个选择器组件（含 element-plus 依赖）拖进本抽屉的运行时请求里。
+import type { DeptItem, PositionItem, RoleItem, UserItem } from '@/views/design/components/selectors';
 
 const props = defineProps<{
   definitionId?: string;

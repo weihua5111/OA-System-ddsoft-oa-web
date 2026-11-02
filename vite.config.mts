@@ -6,11 +6,50 @@ import { URL, fileURLToPath } from 'node:url';
 //   "ESM file cannot be loaded by require" 直接退出。把 vite.config 改为 .mts 后
 //   Vite 走原生 ESM loader，绕开 esbuild 的 CJS 包装，错误消失；构建产物构建逻辑零变化。
 import path from 'node:path';
+// 20261102-新增：枚举 element-plus 按需样式子路径用（见 elementPlusStyleDeps）
+import { existsSync, readdirSync } from 'node:fs';
 import { type Plugin, defineConfig, loadEnv } from 'vite';
 import viteCompression from 'vite-plugin-compression';
 import { transform } from 'esbuild';
 import { setupVitePlugins } from './build/plugins';
 import { createDesignProxy, createViteProxy, getBuildTime } from './build/config';
+
+// 20261102-枚举 element-plus 的全部「按需样式」子路径，供 optimizeDeps.include 使用。
+//
+// 【要解决的问题】unplugin-vue-components 的 ElementPlusResolver 会在 transform 阶段
+// 给模板里裸写的 `<el-xxx>` 注入 `import 'element-plus/es/components/xxx/style/css'`
+// （见 build/plugins/unplugin.ts:81）。依赖扫描器只看源码里的 import 语句，看不到模板，
+// 所以这些子路径全部是运行期才发现的新依赖；Vite 每发现一批就重跑 esbuild 预构建、
+// 改写 .vite/deps 产物名与 ?v= 哈希，并强制整页刷新——刷新掐断在途的动态 import，
+// 表现为「点菜单没反应 / 停在原页 / 偶发 Failed to fetch dynamically imported module」。
+//
+// 【为什么不能用 optimizeDeps.include 的 glob】实测（Vite 7.3.7）
+// include 写成 ['element-plus/es/**/style/css'] 只命中 47 条，而目录里实际有 118 条——
+// Vite 的 include glob 是拿去匹配扫描器已经发现的说明符，不会展开文件系统。
+// 剩下 71 条照样在运行期被发现，整页刷新一点没少，等于没修。
+// 所以这里直接按已安装的真实目录生成完整清单：element-plus 升级增删组件时自动跟随，
+// 不需要人工维护。
+//
+// 【为什么这段注释用行注释而不是 JSDoc】上文要原样写出 glob 字面量，其中的 `**/`
+// 含 `*/`，放在块注释里会提前闭合注释、把后半句当代码解析（esbuild 报
+// Unterminated string literal，整份 vite 配置加载失败）。
+//
+// 【路径为什么这么取】config 文件在项目根，import.meta.url 相对解析即
+// <root>/node_modules/element-plus/...，pnpm 的符号链接由 readdirSync/existsSync 自动穿透。
+//
+// 【失败为什么静默返回空】依赖没装/目录结构变动时，行为退化为「运行期发现」，
+// 也就是改造前的样子；宁可慢，不能让 dev 启动直接崩。
+function elementPlusStyleDeps(): string[] {
+  try {
+    const compsDir = fileURLToPath(new URL('node_modules/element-plus/es/components', import.meta.url));
+    if (!existsSync(compsDir)) return [];
+    return readdirSync(compsDir)
+      .filter(name => existsSync(path.join(compsDir, name, 'style/css.mjs')))
+      .map(name => `element-plus/es/components/${name}/style/css`);
+  } catch {
+    return [];
+  }
+}
 
 /**
  * 20261016-安全修复：生产构建移除调试输出。
@@ -530,7 +569,23 @@ export default defineConfig(configEnv => {
       watch: {
         usePolling: true,
         // 20260913-性能优化：降低轮询间隔，提升HMR响应速度
-        interval: 100
+        interval: 100,
+        // 20261102-性能修复：**只收敛轮询范围，不动 usePolling/interval**（EBUSY 修复保持原样）。
+        // 【问题】usePolling 是按周期 stat 被监视的**每一**个文件，Vite 默认监视整个 root，
+        //   于是这份配置的轮询集里混进了三块与 HMR 完全无关的东西：
+        //     · public/     644 个文件、150.7MB（vendor/pdf/standard_fonts 等，含 EBUSY 的 FoxitDingbats.pfb）
+        //     · node_modules/ pnpm 的 .pnpm 实链，还带着 pdfjs-dist_tmp_* 这类半解压临时目录
+        //     · dist/       上一次构建产物，同样是那份 pfb 的副本
+        //   100ms 一轮 stat 上这些巨型目录 ⇒ CPU 被 watcher 抢走，而 Vite 的 transform
+        //   是单进程串行的 ⇒ 打开一个页面时几百个模块请求排队。实测压测中排在后面的
+        //   模块要等 38~50 秒才拿到响应，这就是「点开页面卡一分钟」的前端侧放大因素。
+        // 【为什么不直接关掉 usePolling】2026-09-12 那次 EBUSY 是原生 watch 撞上被其它进程
+        //   占用的二进制文件；这里改成 ignore 掉那些目录其实已经顺带消除了冲突源，
+        //   但 usePolling 是否可靠还取决于本机/杀软行为，属于与本次目标无关的风险，
+        //   所以保留它，只做范围收敛（interval 100ms 也只作用在 src 这 5071 个文件上，成本可接受）。
+        // 【为什么 ignore public 是安全的】public 下的文件不在模块图里，Vite 不会因它触发 HMR，
+        //   改完靠手动刷新即可，不损失任何能力。
+        ignored: ['**/node_modules/**', '**/dist/**', '**/public/**', '**/.git/**', '**/coverage/**']
       },
       // 20260425-性能优化-warmup：启动时预先打包关键依赖，避免首次请求时的依赖冷启动延迟
       warmup: {
@@ -556,7 +611,14 @@ export default defineConfig(configEnv => {
           // 之前只预热了编辑器，预览入口要靠首访现转译 —— 实测首访要逐条转译 200+ 个
           // studio 模块（含 CanvasDom / DomNode / 事件桥），约 1 秒。两个入口共享
           // CanvasDom 等公共依赖，多预热这一条基本不增加启动开销。
-          './src/views/studio/preview/index.vue'
+          './src/views/studio/preview/index.vue',
+          // 20261102：流程定义页（菜单「流程定义」→ /workflow/workflow/definition）。
+          // 实测它的**静态**依赖闭包有 291 个模块（src 需现转译 206 + 预构建产物 54），
+          // 单是 index.vue 自身一次 transform 就要 2.3s（源码 42KB → 产物 113KB），
+          // dev 下首开的全部耗时都花在「逐个发现并转译」上；warmup 把这条链在
+          // server.listen 期间转完存进模块图，代价只是启动略慢，生产构建不受影响。
+          // 与上方 studio 两个入口同理：菜单点击/深链进来的页面不该让用户付冷启动。
+          './src/views/_business/workflow/workflow/definition/index.vue'
         ]
       }
     },
@@ -572,14 +634,35 @@ export default defineConfig(configEnv => {
         './src/locales/index.ts'
       ],
       include: [
-        // 【2026-08-08 性能优化】Element Plus 从预构建中移除！
-        // 原因：Element Plus 在 main.ts 已改为异步 import，且只有 FormCreate/设计器路由需要。
-        // 把它从 optimizeDeps.include 移除后，Vite 不会预打包它，
-        //   - 登录页/普通业务页面：完全不下载 Element Plus（节省 ~1MB prebundle）
-        //   - 设计器页面：异步 import 时由 esbuild 即时构建，浏览器立即缓存
-        // 注意：移除后首屏要快得多，但用户首次访问设计器页面时会有 200-500ms 延迟
-        //   （这是可以接受的，因为设计器是低频访问页面）
-        // 'element-plus',  // ← 已移除
+        // 【20261102-chenweihua：撤销 2026-08-08 的「Element Plus 移出 include」，恢复显式预构建】
+        // 原注释的理由是「登录页/普通业务页完全不下载 Element Plus（节省 ~1MB prebundle）」，
+        // 这个前提是错的：optimizeDeps.include 只决定**何时打包**，不决定浏览器**是否下载**。
+        // 预构建产物只有被某个模块真正 import 时才会被请求，include 里的包不会增加任何首屏下载量。
+        // 【真实的代价是什么】把 element-plus 排除在 include 之外后，它变成「运行期依赖发现」：
+        //   1. esbuild 重跑预构建会改写 .vite/deps 的产物名与 ?v= 哈希，Vite 随即**强制整页 reload**；
+        //   2. reload 掐断在途的动态 import（表现为「点了菜单没反应 / 停在原页 / 偶发
+        //      Failed to fetch dynamically imported module」），并把路由守卫从头再跑一遍
+        //      （static 模式还要重新 await initUserInfo + 默认菜单），一次点击被放大成整站冷启动。
+        // 【为什么这里的量特别大】element-plus 的按需样式是 `element-plus/es/components/*/style/css`
+        // 这类**子路径**，由 unplugin-vue-components 的 ElementPlusResolver 在 transform 阶段注入
+        // （见 build/plugins/unplugin.ts:81）。依赖扫描器只看源码里的 import 语句，
+        // 模板里裸写的 `<el-xxx>` 它根本看不见 ⇒ 每个新用到的 el 组件都是一次「新发现」
+        // ⇒ 一次重预构建 ⇒ 一次整页刷新，逐个叠加。
+        // 【实测证据】node_modules/.vite/deps/_metadata.json 的 optimized 里存在 element-plus、
+        // element-plus/es、2 个 locale 与 **57 条** element-plus/es/components/*/style/css，
+        // 而 include 中并没有它们 ⇒ 全部由运行期追加。
+        // 【触发页面】业务页并不只有设计器：src/views/_business/workflow/workflow/definition/index.vue
+        // （流程定义）静态引入了 selectors 桶文件，其中 4 个选择器 `import { ElMessage } from 'element-plus'`，
+        // 于是「流程定义」这种普通业务页首开也会撞上重预构建。
+        'element-plus',
+        'element-plus/es',
+        // 按需样式子路径：用 elementPlusStyleDeps() 从已安装目录枚举**全部** 118 条，
+        // 不能用 glob —— glob 只匹配扫描器已发现的说明符，实测仅命中 47 条，
+        // 漏掉的 71 条照样运行期发现 ⇒ 重预构建 ⇒ 整页刷新，等于没修（详见该函数注释）。
+        ...elementPlusStyleDeps(),
+        // locale 同样是子路径导入（src 里 setupI18n 处显式 import），一并前置避免运行期发现
+        'element-plus/dist/locale/zh-cn.mjs',
+        'element-plus/dist/locale/en.mjs',
         '@element-plus/icons-vue',
         // Vue 生态核心
         'vue',
@@ -614,7 +697,7 @@ export default defineConfig(configEnv => {
         //  1) 方案文档建议清单中的 fullcalendar / @smallwei/avue / json-editor-vue 本项目未安装；
         //     @umoteam/editor 现已安装（见 src/views/FormCreate/component/umoEditorBootstrap.ts），写入下方 optimizeDeps.include，
         //     dev 启动阶段完成 esbuild 预打包，杜绝首次访问设计器时临机构建的半截缓存触发 500 (net::ERR_ABORTED)。
-        //  2) Element Plus 维持"不纳入 include"策略（见上方 2026-08-08 注释）；
+        //  2) Element Plus 已于 20261102 恢复纳入 include（见上方撤销说明），P0-B 清单不再需要为它做特殊处理；
         //  3) pdfjs-dist 的 worker 通过 new URL(..., import.meta.url) 资产管道加载，
         //     不走预构建，纳入 include 不影响 worker。
         // 图表
