@@ -175,7 +175,8 @@ const startSseSubscription = stepSse.start;
 const stopSseSubscription = stepSse.stop;
 const isSseDesired = stepSse.isDesired;
 
-/** 保存乐观锁 etag（后端 model 维度，算法 = MAX(update_time)-行数-stepId 摘要）。
+/** 保存乐观锁 etag（后端 model 维度，算法 = MAX(update_time)-行数-全部字段内容摘要，
+ *  2026-11-02 起摘要段覆盖每行所有列而非仅 stepId，故「只改配置值」也会让 etag 变化）。
  * 2026-10-05-chenweihua：
  *  - 初始 '*' 表示无条件写 —— 首次保存、或刚重载完尚无服务端 etag 时使用；
  *  - 每次保存成功后更新为后端返回的 newEtag，供下次保存回传，使 If-Match 真正生效；
