@@ -3656,11 +3656,51 @@ async function handleTabChange(key: string) {
 }
 
 /**
+ * 20261102-chenweihua：懒加载响应列名 → 本函数历史别名 的补齐表。
+ *
+ * 【解决的问题】切 Tab 走 GET /workflow/step/setting/get?tab=xxx，后端
+ * StepSettingQueryApplicationService#projectForTab 只做「清掉其它大列、保留本 Tab 那一列」，
+ * 字段名始终是 StepSettingVO 的列名（formConfig / userConfig / automationConfig / …）。
+ * 而本函数是按旧 tr 的「投影别名」（form / userSet / automation / …）写的，两边不同名 ⇒
+ * `if (data.form)` 永远为假，9 个 Tab 的懒加载拿到响应后一个字段都写不进缓存（静默丢数据）。
+ *
+ * 【为什么现在才暴露】页面进入时的 batch-get 走的是列名，读得对，且加载完会把该 step 的
+ * 13 个 Tab 全部标记为已加载（见 loadConfig 末尾），所以正常情况下不会触发懒加载。
+ * 一旦 batch-get 失败降级（或某 step 未被标记），每次切 Tab 都会命中这条死路径：
+ * 面板按默认值渲染 → 下一次保存把默认值写回库 → 真实配置被覆盖。
+ *
+ * 【为什么不改后端】后端列名是 batch-get 与保存链路共用的对外契约，改名影响面大；
+ * 这里只把缺失的别名用同义列名补上，已有的值一律不覆盖，对现在正常的 3 个 Tab 零影响。
+ */
+const TAB_ALIAS_MAP: Record<string, string> = {
+  form: 'formConfig',
+  userSet: 'userConfig',
+  automation: 'automationConfig',
+  collaboration: 'collaborationConfig',
+  fileSaveObj: 'storageConfig',
+  dataOperation: 'dataOperationConfig',
+  flowSet: 'operationConfig',
+  kanban: 'kanbanConfig',
+  splicing: 'splicingConfig'
+};
+
+/** 浅拷贝补别名，避免污染 tabDataCache 里存的原始响应对象 */
+function fillTabAliases(raw: any) {
+  if (!raw || typeof raw !== 'object') return raw;
+  const miss = Object.keys(TAB_ALIAS_MAP).filter(a => raw[a] == null && raw[TAB_ALIAS_MAP[a]] != null);
+  if (miss.length === 0) return raw;
+  const out: any = { ...raw };
+  for (const a of miss) out[a] = raw[TAB_ALIAS_MAP[a]];
+  return out;
+}
+
+/**
  * 将按 Tab 加载的数据写入对应的配置缓存
  * 将后端返回的分列数据同步到前端各 ref 变量，供模板渲染使用
  */
-function applyTabDataToConfig(stepKey: string, tab: string, data: any) {
-  if (!data || !stepKey) return;
+function applyTabDataToConfig(stepKey: string, tab: string, rawData: any) {
+  if (!rawData || !stepKey) return;
+  const data = fillTabAliases(rawData);
   logSync(`applyTabDataToConfig ENTER (tab=${tab})`, {
     stepKey,
     data_opinion_keys: data.opinion ? Object.keys(data.opinion) : [],
