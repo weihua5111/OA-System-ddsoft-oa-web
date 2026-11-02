@@ -132,12 +132,41 @@ const menuAllList = ref<MenuType[]>([]);
 const menuTreeOptions = ref<any[]>([]);
 const menuTreeExpandedKeys = ref<Array<string | number>>([]);
 
+/**
+ * 顶级菜单的父节点哨兵值。
+ *
+ * 20261102-陈伟华-“设为顶级不生效”根治：
+ * sys_menu.parent_id 历史上并存两种顶级写法（老数据 0、业务菜单套 1），
+ * 前端统一按 1 提交/展示（业务套内 592 条顶级记录都是 1，写 0 会让旧门户/移动端认不出）。
+ * 读取时把 0/null/空 一律归一为 1，写入时也只写 1，避免“回显空白 → 再保存写出 null”的连锁脏数据。
+ */
+const TOP_LEVEL_PARENT_ID = '1';
+
+/** 父节点值归一化：null/空/0/'null' 一律视为顶级，其余原样返回字符串 */
+function normalizeParentId(value: unknown): string {
+  if (value === null || value === undefined) return TOP_LEVEL_PARENT_ID;
+  const text = String(value).trim();
+  if (!text || text === '0' || text === 'null' || text === 'undefined') return TOP_LEVEL_PARENT_ID;
+  return text;
+}
+
+/** 上级菜单变更：清空视为“顶级菜单”，保证下拉与提交值始终有明确语义 */
+// 参数用 any：naive-ui 的 onUpdate:value 声明为交叉类型，收窄会让模板类型检查报不兼容
+function handleParentChange(value: any) {
+  formMenu.value.parentId = normalizeParentId(value);
+}
+
+/** 展开节点回写：原先只传 :expanded-keys 不回写，受控状态锁死，用户点箭头无法展开/收起 */
+function handleExpandedKeysChange(keys: Array<string | number>) {
+  menuTreeExpandedKeys.value = Array.isArray(keys) ? keys : [];
+}
+
 // 20260520-陈伟华-菜单管理100%对齐：弹窗复用时，显式同步当前父节点，保证“新增子节点”提交 parentId 不丢失
 function syncParentForCreate() {
   if (props.menuNodeId) return;
-  const pid = props.parentId != null ? String(props.parentId) : '1';
+  const pid = normalizeParentId(props.parentId);
   formMenu.value.parentId = pid;
-  formMenu.value.parent = { id: pid === '1' ? 1 : pid };
+  formMenu.value.parent = { id: pid === TOP_LEVEL_PARENT_ID ? 1 : pid };
 }
 
 // 预定义颜色
@@ -616,7 +645,7 @@ function loadDetail() {
     const data = unwrapPayload(res);
     if (data) {
       Object.assign(formMenu.value, data);
-      formMenu.value.parentId = String(data?.parentId ?? data?.parent?.id ?? formMenu.value.parentId ?? '1');
+      formMenu.value.parentId = normalizeParentId(data?.parentId ?? data?.parent?.id);
       // 20260816-统一打开方式：openWay 优先；旧节点 openWay 为空时按旧 urlOpen 迁移，保证侧栏点击遵循"打开方式"
       reconcileOpenWay(data);
     }
@@ -982,7 +1011,19 @@ async function handleSubmit() {
   }
 
   // 处理 parentId
-  const resolvedParentId = String(formMenu.value.parentId ?? props.parentId ?? '1');
+  // 20261102-陈伟华-核心修复：原写法 `String(formMenu.value.parentId ?? props.parentId ?? '1')`
+  // 在用户「清空上级菜单」把节点升为顶级时（值为 null）会回退成 props.parentId ——
+  // 也就是编辑时传入的原父级，于是提交的仍是旧父级，保存提示成功、库里 parent_id 一点没变，
+  // 刷新后节点照旧挂在原来的子级下。这正是「设置顶级菜单不生效」的直接原因。
+  // 现在清空/0/null 一律按顶级提交，不再回退到原父级。
+  const resolvedParentId = normalizeParentId(formMenu.value.parentId);
+
+  // 防止把节点挂到自己下面：父节点等于自身会形成环，树里该节点会直接消失（比“没生效”更难排查）
+  if (props.menuNodeId && resolvedParentId === String(props.menuNodeId)) {
+    message.warning('上级菜单不能选择自身');
+    return;
+  }
+
   // 20260816-统一打开方式：openWay 为空时默认"当前窗口"，并同步旧版 urlOpen 保持两字段一致，
   // 避免侧栏点击时旧字段残留值干扰（侧栏 openWay 优先，但旧版门户页面仍读 urlOpen）
   const openWayValue = String(formMenu.value.openWay ?? '').trim() || 'self';
@@ -1033,6 +1074,8 @@ onMounted(() => {
   } else if (props.formData && Object.keys(props.formData).length > 0) {
     // 从外部传入的数据
     Object.assign(formMenu.value, props.formData);
+    // 20261102-陈伟华-外部数据入口同样归一父节点，避免 parentId 为 null/0 时下拉空白、再提交写出脏值
+    formMenu.value.parentId = normalizeParentId(props.formData.parentId ?? props.formData.parent?.id);
     // 处理用户
     if (props.formData.sysMenuTypeUsers) {
       const names: string[] = [];
@@ -1056,10 +1099,10 @@ onMounted(() => {
     formMenu.value.urlOpen = '1'; // 旧版字段同步"当前窗口"，保持两字段一致
     formMenu.value.microscale = '0'; // 默认"不显示"
     formMenu.value.more = '0'; // 默认"否"
-    formMenu.value.parent = { id: props.parentId !== '1' ? props.parentId : 1 };
-    if (props.parentId && String(props.parentId) !== '1') {
-      formMenu.value.parentId = props.parentId;
-    }
+    // 20261102-陈伟华-新增态父节点统一走 normalizeParentId，与编辑态/提交流程同一口径
+    const createParentId = normalizeParentId(props.parentId);
+    formMenu.value.parentId = createParentId;
+    formMenu.value.parent = { id: createParentId === TOP_LEVEL_PARENT_ID ? 1 : createParentId };
     setStructureFileList();
     setSelectedIconFileList();
   }
@@ -1082,9 +1125,9 @@ watch(
   val => {
     // 20260520-陈伟华-菜单管理100%对齐：父节点切换时同步到表单，确保“点 + 新增子节点”真正挂到当前节点下
     if (!props.menuNodeId) {
-      const pid = val != null ? String(val) : '1';
+      const pid = normalizeParentId(val);
       formMenu.value.parentId = pid;
-      formMenu.value.parent = { id: pid === '1' ? 1 : pid };
+      formMenu.value.parent = { id: pid === TOP_LEVEL_PARENT_ID ? 1 : pid };
     }
   }
 );
@@ -1101,6 +1144,9 @@ watch(
   data => {
     if (data && Object.keys(data).length > 0) {
       Object.assign(formMenu.value, data);
+      // 20261102-陈伟华-该 watcher 会把外部数据整体灌回表单，父节点必须同口径归一，
+      // 否则一旦外部重新下发数据，用户刚改的上级菜单会被静默覆盖回原值（“保存后没生效”的另一条路径）
+      formMenu.value.parentId = normalizeParentId(data.parentId ?? data.parent?.id);
       userList.value = [];
       userName.value = '';
       if (data.sysMenuTypeUsers && data.sysMenuTypeUsers.length > 0) {
@@ -1334,16 +1380,25 @@ watch(
       <NGrid :cols="3" :x-gap="16" :y-gap="8">
         <NGi>
           <NFormItem label="上级菜单">
+            <!--
+              20261102-陈伟华-两处修正：
+              1) 清空（clearable）即「顶级菜单」：不再把值写成 null，而是直接落成顶级哨兵值，
+                 避免提交阶段回退成原父级（详见 handleSubmit 注释），也避免清空后下拉显示空白。
+              2) expanded-keys 由单向绑定改为 v-model：原先只传 :expanded-keys 不回写，
+                 受控状态锁死，用户点箭头展开/收起没有任何反应。
+            -->
             <NTreeSelect
-              v-model:value="formMenu.parentId"
+              :value="formMenu.parentId"
               :options="menuTreeOptions"
               :expanded-keys="menuTreeExpandedKeys"
               :default-expand-all="true"
-              placeholder="请选择上级菜单"
+              placeholder="请选择上级菜单（清空即顶级）"
               clearable
               filterable
               show-path
               style="width: 240px"
+              @update:value="handleParentChange"
+              @update:expanded-keys="handleExpandedKeysChange"
             />
           </NFormItem>
         </NGi>
