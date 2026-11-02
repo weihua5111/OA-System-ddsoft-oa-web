@@ -1769,6 +1769,21 @@ initDefaultButtons();
   margin-bottom: 12px;
 }
 
+/*
+ * 卡片内容区与卡片上边线（标题栏/卡片边框）拉开距离。
+ * 本组件 5 个角色卡片（主办人/经办人/临时经办人/被抄送人/指定人员）内的配置条目
+ * 只写了 margin-bottom（10px），没有任何 margin-top，
+ * 于是每个卡片的第一行内容（「待办时：」那一行）会紧贴卡片上边线，视觉上"贴边"。
+ * 这里统一在内容区顶部补 12px 内边距：
+ *  - 用 :deep() 是因为 .n-card-content 属于 naive-ui 的 NCard 内部节点，
+ *    本组件 scoped 属性不会附加到它上面，不加 :deep() 选不中。
+ *  - 只加在内容区、不动 .config-item，是因为一处即可覆盖本组件全部 5 个卡片，
+ *    且不会影响条目之间既有的间距。
+ */
+:deep(.n-card-content) {
+  padding-top: 12px;
+}
+
 .config-item {
   display: flex;
   align-items: flex-start;
