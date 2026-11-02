@@ -210,30 +210,39 @@ function onToggle(key: keyof typeof TOGGLE_REFS, value: boolean) {
     <h4 class="bcfg-block__title">登录页面</h4>
 
     <div class="lpc-grid">
-      <!-- 样式选择放最前：它决定整块观感，先选样式再改文案 -->
-      <div class="bcfg-field bcfg-field--full">
-        <label class="bcfg-label">登录框样式</label>
-        <div class="lpc-styles">
-          <button
-            v-for="opt in STYLE_OPTIONS"
-            :key="opt.value"
-            type="button"
-            class="lpc-style"
-            :class="{ 'is-active': loginStyle === opt.value }"
-            :title="opt.hint"
-            @click="onStyleChange(opt.value)"
-          >
-            <span class="lpc-style__name">{{ opt.label }}</span>
-            <span class="lpc-style__hint">{{ opt.hint }}</span>
-          </button>
+      <!--
+        20261102-chenweihua：样式列表与预览合成一排（左选样式、右看效果）。
+        原先两个字段各自独占一行：样式列只有 220px 宽却占满整行，右侧留下大片空白，
+        预览还被顶到下一行，选完样式要往下滚才能看到效果。
+        这里用 .lpc-top 单独起一层 flex，不再依赖栅格分列 —— 栅格是 auto-fill 等宽列，
+        排不出「固定窄列 + 剩余宽度」这种不等宽的两栏。
+      -->
+      <div class="lpc-top">
+        <!-- 样式选择放最前：它决定整块观感，先选样式再改文案 -->
+        <div class="bcfg-field lpc-styles-field">
+          <label class="bcfg-label">登录框样式</label>
+          <div class="lpc-styles">
+            <button
+              v-for="opt in STYLE_OPTIONS"
+              :key="opt.value"
+              type="button"
+              class="lpc-style"
+              :class="{ 'is-active': loginStyle === opt.value }"
+              :title="opt.hint"
+              @click="onStyleChange(opt.value)"
+            >
+              <span class="lpc-style__name">{{ opt.label }}</span>
+              <span class="lpc-style__hint">{{ opt.hint }}</span>
+            </button>
+          </div>
         </div>
-      </div>
 
-      <!-- 登录样式红框预览：选择样式后在此实时预览登录框效果 -->
-      <div class="bcfg-field bcfg-field--full lpc-preview-field">
-        <label class="bcfg-label">样式预览</label>
-        <div class="lpc-preview">
-          <LoginPageViewer :config="previewConfig" :interactive="false" class="lpc-preview__viewer" />
+        <!-- 登录样式红框预览：选择样式后在此实时预览登录框效果 -->
+        <div class="bcfg-field lpc-preview-field">
+          <label class="bcfg-label">样式预览</label>
+          <div class="lpc-preview">
+            <LoginPageViewer :config="previewConfig" :interactive="false" class="lpc-preview__viewer" />
+          </div>
         </div>
       </div>
 
@@ -540,10 +549,33 @@ function onToggle(key: keyof typeof TOGGLE_REFS, value: boolean) {
   min-width: 0;
 }
 
-/* 样式选择器：7 个卡片一屏排开，选中态用主色描边 */
+/*
+  首行两栏（20261102-chenweihua）：样式列表固定窄列，预览吃满剩余宽度。
+  flex-wrap 是弹窗被压窄（94vw）时的兜底：窄到放不下预览最小宽度就自动回落成上下排。
+  align-items 用 flex-start —— 预览盒是定高 300px，不能跟着 7 个样式的列高被拉伸，
+  否则卡片里的表单项会被拉开变形。
+*/
+.lpc-top {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.lpc-styles-field {
+  flex: 0 0 220px;
+}
+
+.lpc-preview-field {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+/* 样式选择器：窄列里竖排 7 个卡片，选中态用主色描边 */
 .lpc-styles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: 1fr;
   gap: 8px;
 }
 
@@ -616,10 +648,6 @@ function onToggle(key: keyof typeof TOGGLE_REFS, value: boolean) {
 }
 
 /* 红框样式预览区：登录样式选择后在这里实时预览 */
-.lpc-preview-field {
-  grid-column: 1 / -1;
-}
-
 .lpc-preview {
   position: relative;
   height: 300px;
