@@ -5652,8 +5652,14 @@ async function handleSave() {
       return {
         stepId: stepKey,
         stepName: val(step.label),
-        // 保留旧字段名（防止前端其他可能依赖 stepSet 的子组件报错）
-        stepSet: '{}',
+        // 【20261102-chenweihua】删除 stepSet 死键。
+        // 原注释「保留旧字段名（防止前端其他可能依赖 stepSet 的子组件报错）」是误解：
+        // 本对象是 POST /workflow/step/setting/save 的**请求体**，只被后端
+        // StepSettingSaveRequest.StepPayload 反序列化消费（未声明的键被 Jackson 静默丢弃），
+        // 前端组件从不回读它，因此没有任何「依赖 stepSet 的子组件」会被影响。
+        // stepSet 的真正归属是「旧整块 JSON 单列」方案（fe_wf_step_config，已废弃），
+        // legacy 表 fe_wf_step_setting_legacy 没有 step_set 列；
+        // 需要 stepSet 的读取方（useStepFormFieldCascade）走的是 model-steps 接口，与本载荷无关。
 
         // ====== Tab 1 - 意见框（String，未设置 → undefined）======
         opinionName: val(sb.opinionName ?? sb.customOpinionName),
