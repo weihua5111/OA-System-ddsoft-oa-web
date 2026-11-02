@@ -530,17 +530,23 @@ export function fetchPurgeModel(modelId: string | number) {
 /**
  * 更新模型外部使用权限
  *
- * POST /workflow/model/updateModelExternalUse
+ * POST /workflow/model/{id}/external-use?externalUse=0|1
  * 设置模型是否允许外部系统调用
  *
- * @param id 模型ID
+ * 20261102-修复（审计项②）：原 url 写成 `/workflow/model/updateModelExternalUse`
+ * 并以 `modelId` 传参，后端**不存在**该映射（ModelController 只有
+ * `@PostMapping("/{id}/external-use")` + `@RequestParam Integer externalUse`），
+ * 所以这个开关点了必定 404。现在改成路径参数 + 与后端同名的 `externalUse` 查询参数。
+ * 注意：id 走 PathVariable，必须 encodeURIComponent，避免含特殊字符时把路径切碎。
+ *
+ * @param id 模型ID（后端 resolve() 兼容 Long / procdefId / deploymentId）
  * @param externalUse 0=不允许, 1=允许
  */
 export function fetchUpdateExternalUse(id: string, externalUse: number) {
   return request<void>({
-    url: '/workflow/model/updateModelExternalUse',
+    url: `/workflow/model/${encodeURIComponent(String(id))}/external-use`,
     method: 'post',
-    params: { modelId: String(id), externalUse }
+    params: { externalUse }
   });
 }
 
@@ -2110,16 +2116,82 @@ export function fetchInstImage(params: { id: string; stepId?: string }) {
 // 外部使用 API
 // ============================================================
 
-/** 获取外部申请信息 */
+/**
+ * 获取外部申请信息（流程申请步骤 + 首步表单）
+ *
+ * 20261102-修复（审计项③）：原 url `/workflow/external/use/apply` 后端不存在。
+ * 真实映射在 ExternalUseController：
+ *   `@RequestMapping({"/workflow/external", "/workflow/workflow/external"})` + `@GetMapping("/apply")`
+ *   → GET /workflow/external/apply?procId=xxx ，返回 R<ExternalApplyDTO>。
+ * （`/flow/external/use/apply` 是另一套 legacy 控制器，返回 code:"0" 外壳，
+ *   与本项目的 VITE_SERVICE_SUCCESS_CODE=200 不兼容，故不走 legacy。）
+ */
 export function fetchExternalApply(procId: string) {
   return request<ExternalApplyResp>({
-    url: '/workflow/external/use/apply',
+    url: '/workflow/external/apply',
     method: 'get',
     params: { procId }
   });
 }
 
-/** 外部业务查询（通过流水号查询） */
+/**
+ * 生成「外部使用地址」
+ *
+ * 20261102-新增（审计项③）：后端提供专门生成外部访问链接的接口
+ *   GET /workflow/external/link?procId=xxx[&loginName=yyy]
+ * 返回 `{ procId, url, linkUrl, openUrl, enabled, success }`，其中 url 是
+ * **不含 origin 的站内路径**（`/workflow/workflow/external/start?procId=...`）。
+ * 调用方需要自行用 `window.location.origin` 拼成可直接发送给外部系统的完整地址。
+ *
+ * 之前前端是把 `fetchExternalApply` 的返回值读 `applyUrl` 字段——后端
+ * ExternalApplyDTO 里根本没有 applyUrl，所以拿到的一直是空串。
+ *
+ * ⚠️ 20261102-遗留缺口（本批不修，待产品确认后再改）：
+ * 后端返回的 url 指向 `/workflow/workflow/external/start?procId=...`，但前端
+ * **没有这条路由**：elegant 路由里只注册了 `/workflow/workflow/external`
+ * （external/index.vue，外部任务首页），没有 `start` 子路由；能承载「外部发起申请」
+ * 的 external/ApplyForm.vue 同样没有任何路由注册，属于进不去的死页面。
+ * 后果：本接口现在能正常拿到地址、弹窗显示的也是完整可复制的 URL，但外部用户
+ * 真的打开它仍然会落到 404。
+ * 补法（需要先定口径，不是纯技术活）：
+ *   1) 确认外部访问是否要求**免登录**——若免登录，路由必须进 dynamicImportViewRoutes
+ *      之外的免登录白名单，并同步处理后端的 apiKey/签名校验（见 ExternalUseController
+ *      的 `POST /start`，它接收 timestamp/nonce/signature，前端目前完全没有对应实现）；
+ *   2) 再决定给 ApplyForm.vue 注册路由，还是新写一个外部发起页；
+ *   3) 最后把 url 生成规则里的 `/start` 与注册路径对齐。
+ * 在此之前，请勿把本函数的返回地址当作「可直接对外发布」的链接使用。
+ */
+export function fetchExternalLink(procId: string, loginName?: string) {
+  return request<{
+    procId: string;
+    url: string;
+    linkUrl: string;
+    openUrl: string;
+    enabled: boolean;
+    success: boolean;
+  }>({
+    url: '/workflow/external/link',
+    method: 'get',
+    params: { procId, loginName }
+  });
+}
+
+/**
+ * 外部业务查询（通过流水号查询）
+ *
+ * ⚠️ 20261102-遗留缺口（本批不修，与 fetchExternalStart 同一批处理）：
+ * 这里的 url `/workflow/external/use/business/query` 后端**不存在**（会 404）。
+ * ExternalUseController 上的真实映射是 `GET /workflow/external/query`，
+ * 且参数是 `apiKey` + `instId`，不是单个 `sn`。
+ * 之所以本批没有直接改正：
+ *   1. 唯一调用方是 `external/QueryPage.vue`，而该组件**没有任何路由注册**，
+ *      属于进不去的死页面——改签名等于连带改动一份不可达代码，风险收益不划算；
+ *   2. 另一套 legacy 控制器 `GET /flow/external/use/business/query` 路径能对上，
+ *      但它返回 `code:"0"` 外壳，与本项目 `.env` 的
+ *      `VITE_SERVICE_SUCCESS_CODE=200` 不兼容，走 legacy 会被请求层判成业务失败。
+ * 真要启用外部查询时，正确做法是：改成 `(apiKey, instId)` +
+ * `url: '/workflow/external/query'`，并给 QueryPage.vue 补路由与 apiKey 录入。
+ */
 export function fetchExternalQuery(sn: string) {
   return request<ExternalQueryResp>({
     url: '/workflow/external/use/business/query',
@@ -2128,7 +2200,24 @@ export function fetchExternalQuery(sn: string) {
   });
 }
 
-/** 外部启动流程 */
+/**
+ * 外部启动流程
+ *
+ * ⚠️ 20261102-遗留缺口（本批不修，与 fetchExternalQuery 同一批处理）：
+ * 本函数与后端对不上的有**两处**，不只是 url：
+ *   1. url `/workflow/external/use/start` 不存在。后端是
+ *      `POST /workflow/external/submit`（`@RequestBody ExternalStartDTO`）；
+ *      另有 `POST /workflow/external/start`，但那个走的是**查询参数**
+ *      （procId/loginName/apiKey/timestamp/nonce/signature），不是 JSON 体。
+ *   2. 载荷字段名与 ExternalStartDTO 不一致：`definitionId` 应为 `procId`，
+ *      `starterId`/`starterName` 应为 `loginName`，`formData` 后端要的是
+ *      **JSON 字符串**而不是对象；DTO 还另有 businessData / businessType /
+ *      variables / apiKey 等字段没有传。
+ * 不直接改的原因与 fetchExternalQuery 相同：唯一调用方 `external/ApplyForm.vue`
+ * 没有路由注册（不可达死页面），改签名会连带改一份进不去的代码；
+ * 且它属于上面「外部使用地址」缺口的一部分，应当连同外部页、免登录口径、
+ * apiKey 签名一起做，而不是单点改 url。
+ */
 export function fetchExternalStart(data: {
   definitionId: string;
   businessKey?: string;

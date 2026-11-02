@@ -77,7 +77,9 @@ const formData = reactive<WorkNameExpressionDTO>({
 const allSteps = ref<SelectOption[]>([]);
 
 // 步骤设置 - 对应j前端 allStepSeting
-const allStepSeting: Record<string, any> = {};
+// 20261102-修复（审计项⑥）：改成 let，弹窗每次打开时用 `= {}` 整体换新对象来清空缓存
+// （原来的 `xxx.length = 0` 对普通对象是无效写法，且逐键 delete 会触发 no-dynamic-delete 规则）。
+let allStepSeting: Record<string, any> = {};
 
 // 选中的步骤 - 对应j前端 stepVal
 const stepVal = ref<string>('');
@@ -95,7 +97,8 @@ const formFieldList = ref<SelectOption[]>([]);
 const formFieldVal = ref<string>('');
 
 // 所有步骤的表单字段 - 对应j前端 stepAllFormFieldList
-const stepAllFormFieldList: Record<string, SelectOption[]> = {};
+// 20261102-修复（审计项⑥）：同上，用 `= {}` 清空而不是无效的 `.length = 0`
+let stepAllFormFieldList: Record<string, SelectOption[]> = {};
 
 // ==================== 方法 ====================
 
@@ -335,7 +338,15 @@ watch(
       stepVal.value = '';
       formList.value = [];
       formVal.value = '';
-      stepAllFormFieldList.length = 0;
+      // 20261102-修复（审计项⑥）：原写法 `stepAllFormFieldList.length = 0` 是**无效代码**。
+      // stepAllFormFieldList 是普通对象（Record<string, SelectOption[]>）不是数组，
+      // 给它赋 `length` 只是新增了一个无关属性，既不清空已有 key 也不报错，
+      // 于是「步骤 → 表单 → 字段」的级联缓存会**跨流程残留**：
+      // 先看 A 流程再开 B 流程时，选中步骤会命中 A 流程留下的字段列表（数据串台）。
+      // allStepSeting 同样是缓存，且 loadData 里用 Object.assign 增量合并（只增不减），
+      // 所以两个缓存都在这里整体换成空对象。
+      allStepSeting = {};
+      stepAllFormFieldList = {};
       formFieldList.value = [];
       formFieldVal.value = '';
       loadData();

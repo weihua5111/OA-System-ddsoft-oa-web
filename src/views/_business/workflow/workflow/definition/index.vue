@@ -42,7 +42,7 @@ import {
   fetchDeleteModel,
   fetchDeployModel,
   fetchDraftDefinitionList,
-  fetchExternalApply,
+  fetchExternalLink,
   fetchLatestDeployedVersion,
   fetchPublishedDefinitionList,
   fetchPurgeModel,
@@ -174,6 +174,13 @@ const guideConfigDefinitionId = ref<string>('');
 // 对应j前端 workNameExpression 组件
 const workNameExpressionModalVisible = ref(false);
 const workNameExpressionDefinitionId = ref<string>('');
+/**
+ * 20261102-修复（审计项⑥）：步骤设置是 (procId, procVersion, stepId) 三元组隔离的，
+ * WorkNameExpressionModal 内部用 `props.procVersion || 1` 取步骤设置，但本页原先
+ * **没有传 proc-version**，导致弹窗永远按版本 1 去查——非 1 版的流程会取不到表单字段。
+ * 这里记录当前行的流程版本号，随弹窗一起下发。
+ */
+const workNameExpressionProcVersion = ref<number>(1);
 
 // ==================== 权限设置抽屉状态 ====================
 // 对应j前端权限设置抽屉（ProcessAuthoritySet.vue）
@@ -256,7 +263,10 @@ function getMenuOptions(row: FlowDefinition) {
 // ==================== 外部使用地址弹窗状态 ====================
 // 对应j前端 ProcessDefine.vue 中的外部使用地址弹窗
 const externalUseModalVisible = ref(false);
+/** 完整的「外部申请地址」（origin + 后端 /workflow/external/link 返回的站内路径），可直接发给外部系统 */
 const externalUseAddress = ref('');
+/** 完整的「外部查询接口」地址（后端 GET /workflow/external/query，需 apiKey + instId） */
+const externalUseQueryApi = ref('');
 const currentExternalUseRecord = ref<FlowDefinition | null>(null);
 
 // ==================== 表格列定义 ====================
@@ -747,6 +757,9 @@ function handleBpmnEditor(row: FlowDefinition) {
  */
 function handleWorkNameExpression(row: FlowDefinition) {
   workNameExpressionDefinitionId.value = row.id;
+  // 20261102-修复（审计项⑥）：一并下发流程版本号，弹窗内 fetchGetStepSetting 需要
+  // (procId, procVersion, stepId) 三元组才能取到对应版本的步骤设置。
+  workNameExpressionProcVersion.value = Number((row as any).procVersion ?? row.version ?? 1) || 1;
   workNameExpressionModalVisible.value = true;
 }
 
@@ -887,6 +900,15 @@ async function handleUnpublish(row: FlowDefinition) {
   try {
     // 调用状态更新接口，将流程从已发布变为草稿
     await fetchUpdateModelStatus(row.id, 'draft');
+    // 20261102-修复（审计项⑤）：必须清掉该模型的「最新已部署 hash」缓存。
+    // handlePublish 用 `editHash === latestDeployedHash[row.id]` 判断「内容无变化，无需发布」，
+    // 而这个 hash 只在**部署成功**时写入。取消发布并不修改 BPMN 内容，hash 仍然相等，
+    // 于是「取消发布 → 想原样再发布」会被误判成无变化而直接 return，用户只能改内容才能发布。
+    // 取消发布后该版本已经不是「最新已部署版本」，缓存语义失效，必须重置。
+    // 这里写空串而不是 delete 掉 key：读取处（handlePublish）已经有
+    // `latestDeployedHash.value[row.id] &&` 的真值判断，空串等价于「无已部署记录」，
+    // 且避免逐键 delete（O(1)、也不会触发 no-dynamic-delete 规则）。
+    latestDeployedHash.value[row.id] = '';
     message.success('已取消发布并回退为草稿');
     // 刷新列表以显示最新状态
     loadData();
@@ -909,15 +931,41 @@ async function handleToggleExternalUse(row: FlowDefinition) {
   }
 }
 
+/**
+ * 获取「外部使用地址」
+ *
+ * 20261102-修复（审计项③）：原实现有两个确定性错误
+ *   1) 调 `fetchExternalApply`（url `/workflow/external/use/apply`）——该路径后端不存在，必定 404；
+ *   2) 读 `res.data.applyUrl`——后端 ExternalApplyDTO 没有 applyUrl 字段，取到的一直是空串，
+ *      于是弹窗里显示的是 `/flow/external/task?procId=xxx` 这种没有域名的半截地址，
+ *      而模板又在此基础上拼了一次路径，复制出去的外链根本不可用。
+ * 现在改调后端专门的链接生成接口 `GET /workflow/external/link?procId=`，
+ * 它返回的 url 是站内路径，前端用 `window.location.origin` 补成完整可访问地址；
+ * 模板不再自行拼接任何路径，展示什么就复制什么。
+ *
+ * ⚠️ 20261102-遗留缺口（本批不修，详见 fetchExternalLink 的注释）：
+ * 接口和拼接都已改正，但后端给出的路径 `/workflow/workflow/external/start`
+ * 在前端**没有注册对应路由**（只注册了 `/workflow/workflow/external` 首页），
+ * 所以外部用户打开复制出去的地址目前仍会 404。
+ * 是否给外部发起页开放免登录访问属于产品/安全口径问题，不在「修确定性问题」
+ * 这批里做，届时需一并补：外部页路由 + 免登录白名单 + apiKey/签名校验。
+ */
 async function handleGetExternalUseAddress(row: FlowDefinition) {
   if (row.version === 0) {
     message.error('业务未发布，不能获取外部使用地址');
     return;
   }
   try {
-    const res = await fetchExternalApply(row.id);
+    const res = await fetchExternalLink(row.id);
+    // 后端字段冗余（url / linkUrl / openUrl 同值），按优先级取第一个非空的
+    const path = res.data?.url || res.data?.linkUrl || res.data?.openUrl || '';
+    if (!path) {
+      message.error('后端未返回外部使用地址');
+      return;
+    }
     currentExternalUseRecord.value = row;
-    externalUseAddress.value = res.data?.applyUrl || '';
+    externalUseAddress.value = `${window.location.origin}${path}`;
+    externalUseQueryApi.value = `${window.location.origin}/workflow/external/query?apiKey={apiKey}&instId={instId}`;
     externalUseModalVisible.value = true;
   } catch {
     message.error('获取外部使用地址失败');
@@ -1104,18 +1152,19 @@ onMounted(() => {
       @success="handleDefAddSuccess"
     />
 
-    <!-- 外部使用地址弹窗 -->
+    <!--
+      外部使用地址弹窗
+      20261102-修复（审计项③）：externalUseAddress / externalUseQueryApi 已经是
+      「origin + 路径」的完整地址，模板不再拼接 `/flow/external/task?procId=`、
+      `/flow/external/inquire` 这类后端/路由都不存在的路径（展示什么就复制什么）。
+    -->
     <NModal
       v-model:show="externalUseModalVisible"
       preset="dialog"
       title="外部使用地址"
       style="width: 500px"
       positive-text="复制申请地址"
-      @positive-click="
-        copyToClipboard(
-          '申请地址：' + externalUseAddress + '/flow/external/task?procId=' + currentExternalUseRecord?.id
-        )
-      "
+      @positive-click="copyToClipboard('申请地址：' + externalUseAddress)"
     >
       <div class="external-use-info">
         <p class="mb-3">
@@ -1124,13 +1173,11 @@ onMounted(() => {
         </p>
         <p class="mb-3">
           <strong>申请地址：</strong>
-          <span class="text-primary">
-            {{ externalUseAddress }}/flow/external/task?procId={{ currentExternalUseRecord?.id }}
-          </span>
+          <span class="text-primary">{{ externalUseAddress }}</span>
         </p>
         <p class="mb-3">
-          <strong>查询地址：</strong>
-          <span class="text-primary">{{ externalUseAddress }}/flow/external/inquire</span>
+          <strong>查询接口：</strong>
+          <span class="text-primary">{{ externalUseQueryApi }}</span>
         </p>
       </div>
     </NModal>
@@ -1153,6 +1200,7 @@ onMounted(() => {
     <WorkNameExpressionModal
       v-model:visible="workNameExpressionModalVisible"
       :definition-id="workNameExpressionDefinitionId"
+      :proc-version="workNameExpressionProcVersion"
       @success="loadData"
     />
 
