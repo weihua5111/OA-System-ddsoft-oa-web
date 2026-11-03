@@ -166,9 +166,28 @@ function pickCustomLoginEntryForRouter(router: Router): string {
   return route;
 }
 
+/**
+ * 20261102-外部匿名发起页（流程定义勾选「外部使用」后对外发布的新建流程 URL）。
+ *
+ * 只认这一条**精确 path**，不放前缀：
+ *   `/workflow/workflow/external` 是外部任务首页（需要登录），
+ *   放开前缀等于把它一起变成免登录，属于越权面扩大。
+ * 首帧 to.name 可能还是 undefined（builtin 常量路由已注册，但守卫拿到的
+ * 首个导航有时尚未解析完），所以这里按 path 判定，不依赖 name/meta.constant
+ * ——20261002 起 meta.constant 已不再作为免登录依据。
+ *
+ * 页面本身能渲染不代表能提交：真正的准入在后端
+ * ExternalUseController 的 `@SaIgnore` 匿名端点 + ExternalUseService
+ * （流程存在 + fe_wf_model.external_use = 1），未开启时返回业务失败、
+ * 页面显示「链接无效」。前端这一层只解决「不被守卫踢去登录页」。
+ */
+const ANON_EXTERNAL_START_PATH = '/workflow/workflow/external/start';
+
 function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
   const publicFreeAccessNames: RouteKey[] = ['login', '403', '404', '500', 'social-callback'];
   if (publicFreeAccessNames.includes(to.name as RouteKey)) return true;
+
+  if (to.path === ANON_EXTERNAL_START_PATH) return true;
 
   // 20261014-chenweihua：显式敲 /login/<内置样式>（含 /login/fallback）时，即便首帧
   // 动态路由尚未注册、to.name 还是 undefined，也必须认得这是免登录的登录页 ——

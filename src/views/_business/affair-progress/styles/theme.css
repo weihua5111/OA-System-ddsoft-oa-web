@@ -32,6 +32,10 @@
   /* ---------- 底色 ---------- */
   /* 卡片底用系统容器色：浅色下它就是 #fff，与改造前完全一致 */
   --ap-bg-card: rgb(var(--container-bg-color, 255 255 255));
+  /* 外层铺满底色（.ap-card padding:0 后直接承载页面级背景）：
+     取系统 layout 令牌，跟随所有主题预设（亮色/暗色/macOS/editorial 等）自动切换。
+     亮色 macOS 下 fallback 242 242 247 正好 = 原硬写的 #f2f2f7，零视觉回归。 */
+  --ap-bg-layout: rgb(var(--layout-bg-color, 242 242 247));
   --ap-bg-input: #f9fafb; /* 输入框底 */
   --ap-bg-track: #f0f1f4; /* 进度条轨道 */
 

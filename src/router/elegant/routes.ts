@@ -329,1257 +329,6 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
-    name: 'cmrs',
-    path: '/cmrs',
-    component: 'layout.base',
-    meta: {
-      title: 'cmrs',
-      i18nKey: 'route.cmrs'
-    },
-    children: [
-      {
-        name: 'cmrs_approval',
-        path: '/cmrs/approval',
-        meta: {
-          title: 'cmrs_approval',
-          i18nKey: 'route.cmrs_approval'
-        },
-        children: [
-          {
-            name: 'cmrs_approval_list',
-            path: '/cmrs/approval/list',
-            component: 'view.cmrs_approval_list',
-            meta: {
-              title: 'cmrs_approval_list',
-              i18nKey: 'route.cmrs_approval_list'
-            }
-          }
-        ]
-      },
-      {
-        name: 'cmrs_config',
-        path: '/cmrs/config',
-        meta: {
-          title: 'cmrs_config',
-          i18nKey: 'route.cmrs_config'
-        },
-        children: [
-          {
-            name: 'cmrs_config_message',
-            path: '/cmrs/config/message',
-            component: 'view.cmrs_config_message',
-            meta: {
-              title: 'cmrs_config_message',
-              i18nKey: 'route.cmrs_config_message'
-            }
-          },
-          {
-            name: 'cmrs_config_notice',
-            path: '/cmrs/config/notice',
-            component: 'view.cmrs_config_notice',
-            meta: {
-              title: 'cmrs_config_notice',
-              i18nKey: 'route.cmrs_config_notice'
-            }
-          }
-        ]
-      },
-      {
-        name: 'cmrs_contact',
-        path: '/cmrs/contact',
-        meta: {
-          title: 'cmrs_contact',
-          i18nKey: 'route.cmrs_contact'
-        },
-        children: [
-          {
-            name: 'cmrs_contact_detail',
-            path: '/cmrs/contact/detail',
-            component: 'view.cmrs_contact_detail',
-            meta: {
-              title: 'cmrs_contact_detail',
-              i18nKey: 'route.cmrs_contact_detail'
-            }
-          },
-          {
-            name: 'cmrs_contact_list',
-            path: '/cmrs/contact/list',
-            component: 'view.cmrs_contact_list',
-            meta: {
-              title: 'cmrs_contact_list',
-              i18nKey: 'route.cmrs_contact_list'
-            }
-          }
-        ]
-      },
-      {
-        name: 'cmrs_customer',
-        path: '/cmrs/customer',
-        meta: {
-          title: 'cmrs_customer',
-          i18nKey: 'route.cmrs_customer'
-        },
-        children: [
-          {
-            name: 'cmrs_customer_detail',
-            path: '/cmrs/customer/detail',
-            component: 'view.cmrs_customer_detail',
-            meta: {
-              title: 'cmrs_customer_detail',
-              i18nKey: 'route.cmrs_customer_detail'
-            }
-          },
-          {
-            name: 'cmrs_customer_filter',
-            path: '/cmrs/customer/filter',
-            component: 'view.cmrs_customer_filter',
-            meta: {
-              title: 'cmrs_customer_filter',
-              i18nKey: 'route.cmrs_customer_filter'
-            }
-          },
-          {
-            name: 'cmrs_customer_list',
-            path: '/cmrs/customer/list',
-            component: 'view.cmrs_customer_list',
-            meta: {
-              title: 'cmrs_customer_list',
-              i18nKey: 'route.cmrs_customer_list'
-            }
-          },
-          {
-            name: 'cmrs_customer_public',
-            path: '/cmrs/customer/public',
-            component: 'view.cmrs_customer_public',
-            meta: {
-              title: 'cmrs_customer_public',
-              i18nKey: 'route.cmrs_customer_public'
-            }
-          },
-          {
-            name: 'cmrs_customer_trash',
-            path: '/cmrs/customer/trash',
-            component: 'view.cmrs_customer_trash',
-            meta: {
-              title: 'cmrs_customer_trash',
-              i18nKey: 'route.cmrs_customer_trash'
-            }
-          }
-        ]
-      },
-      {
-        name: 'cmrs_dashboard',
-        path: '/cmrs/dashboard',
-        component: 'view.cmrs_dashboard',
-        meta: {
-          title: 'cmrs_dashboard',
-          i18nKey: 'route.cmrs_dashboard'
-        }
-      },
-      {
-        name: 'cmrs_finance',
-        path: '/cmrs/finance',
-        meta: {
-          title: 'cmrs_finance',
-          i18nKey: 'route.cmrs_finance'
-        },
-        children: [
-          {
-            name: 'cmrs_finance_expense',
-            path: '/cmrs/finance/expense',
-            component: 'view.cmrs_finance_expense',
-            meta: {
-              title: 'cmrs_finance_expense',
-              i18nKey: 'route.cmrs_finance_expense'
-            },
-            children: [
-              {
-                name: 'cmrs_finance_expense_detail',
-                path: '/cmrs/finance/expense/detail',
-                component: 'view.cmrs_finance_expense_detail',
-                meta: {
-                  title: 'cmrs_finance_expense_detail',
-                  i18nKey: 'route.cmrs_finance_expense_detail'
-                }
-              }
-            ]
-          },
-          {
-            name: 'cmrs_finance_invoice',
-            path: '/cmrs/finance/invoice',
-            component: 'view.cmrs_finance_invoice',
-            meta: {
-              title: 'cmrs_finance_invoice',
-              i18nKey: 'route.cmrs_finance_invoice'
-            },
-            children: [
-              {
-                name: 'cmrs_finance_invoice_detail',
-                path: '/cmrs/finance/invoice/detail',
-                component: 'view.cmrs_finance_invoice_detail',
-                meta: {
-                  title: 'cmrs_finance_invoice_detail',
-                  i18nKey: 'route.cmrs_finance_invoice_detail'
-                }
-              }
-            ]
-          },
-          {
-            name: 'cmrs_finance_payment',
-            path: '/cmrs/finance/payment',
-            component: 'view.cmrs_finance_payment',
-            meta: {
-              title: 'cmrs_finance_payment',
-              i18nKey: 'route.cmrs_finance_payment'
-            },
-            children: [
-              {
-                name: 'cmrs_finance_payment_detail',
-                path: '/cmrs/finance/payment/detail',
-                component: 'view.cmrs_finance_payment_detail',
-                meta: {
-                  title: 'cmrs_finance_payment_detail',
-                  i18nKey: 'route.cmrs_finance_payment_detail'
-                }
-              },
-              {
-                name: 'cmrs_finance_payment-plan_detail',
-                path: '/cmrs/finance/payment-plan/detail',
-                component: 'view.cmrs_finance_payment-plan_detail',
-                meta: {
-                  title: 'cmrs_finance_payment-plan_detail',
-                  i18nKey: 'route.cmrs_finance_payment-plan_detail'
-                }
-              }
-            ]
-          },
-          {
-            name: 'cmrs_finance_payment-plan',
-            path: '/cmrs/finance/payment-plan',
-            component: 'view.cmrs_finance_payment-plan',
-            meta: {
-              title: 'cmrs_finance_payment-plan',
-              i18nKey: 'route.cmrs_finance_payment-plan'
-            },
-            children: [
-              {
-                name: 'cmrs_finance_payment-plan_detail',
-                path: '/cmrs/finance/payment-plan/detail',
-                component: 'view.cmrs_finance_payment-plan_detail',
-                meta: {
-                  title: 'cmrs_finance_payment-plan_detail',
-                  i18nKey: 'route.cmrs_finance_payment-plan_detail'
-                }
-              }
-            ]
-          },
-          {
-            name: 'cmrs_finance_refund',
-            path: '/cmrs/finance/refund',
-            component: 'view.cmrs_finance_refund',
-            meta: {
-              title: 'cmrs_finance_refund',
-              i18nKey: 'route.cmrs_finance_refund'
-            },
-            children: [
-              {
-                name: 'cmrs_finance_refund_detail',
-                path: '/cmrs/finance/refund/detail',
-                component: 'view.cmrs_finance_refund_detail',
-                meta: {
-                  title: 'cmrs_finance_refund_detail',
-                  i18nKey: 'route.cmrs_finance_refund_detail'
-                }
-              }
-            ]
-          },
-          {
-            name: 'cmrs_finance_reimbursement',
-            path: '/cmrs/finance/reimbursement',
-            component: 'view.cmrs_finance_reimbursement',
-            meta: {
-              title: 'cmrs_finance_reimbursement',
-              i18nKey: 'route.cmrs_finance_reimbursement'
-            },
-            children: [
-              {
-                name: 'cmrs_finance_reimbursement_detail',
-                path: '/cmrs/finance/reimbursement/detail',
-                component: 'view.cmrs_finance_reimbursement_detail',
-                meta: {
-                  title: 'cmrs_finance_reimbursement_detail',
-                  i18nKey: 'route.cmrs_finance_reimbursement_detail'
-                }
-              }
-            ]
-          }
-        ]
-      },
-      {
-        name: 'cmrs_followup',
-        path: '/cmrs/followup',
-        meta: {
-          title: 'cmrs_followup',
-          i18nKey: 'route.cmrs_followup'
-        },
-        children: [
-          {
-            name: 'cmrs_followup_list',
-            path: '/cmrs/followup/list',
-            component: 'view.cmrs_followup_list',
-            meta: {
-              title: 'cmrs_followup_list',
-              i18nKey: 'route.cmrs_followup_list'
-            }
-          }
-        ]
-      },
-      {
-        name: 'cmrs_lead',
-        path: '/cmrs/lead',
-        meta: {
-          title: 'cmrs_lead',
-          i18nKey: 'route.cmrs_lead'
-        },
-        children: [
-          {
-            name: 'cmrs_lead_detail',
-            path: '/cmrs/lead/detail',
-            component: 'view.cmrs_lead_detail',
-            meta: {
-              title: 'cmrs_lead_detail',
-              i18nKey: 'route.cmrs_lead_detail'
-            }
-          },
-          {
-            name: 'cmrs_lead_list',
-            path: '/cmrs/lead/list',
-            component: 'view.cmrs_lead_list',
-            meta: {
-              title: 'cmrs_lead_list',
-              i18nKey: 'route.cmrs_lead_list'
-            }
-          },
-          {
-            name: 'cmrs_lead_public',
-            path: '/cmrs/lead/public',
-            component: 'view.cmrs_lead_public',
-            meta: {
-              title: 'cmrs_lead_public',
-              i18nKey: 'route.cmrs_lead_public'
-            }
-          }
-        ]
-      },
-      {
-        name: 'cmrs_marketing',
-        path: '/cmrs/marketing',
-        meta: {
-          title: 'cmrs_marketing',
-          i18nKey: 'route.cmrs_marketing'
-        },
-        children: [
-          {
-            name: 'cmrs_marketing_campaign',
-            path: '/cmrs/marketing/campaign',
-            component: 'view.cmrs_marketing_campaign',
-            meta: {
-              title: 'cmrs_marketing_campaign',
-              i18nKey: 'route.cmrs_marketing_campaign'
-            }
-          },
-          {
-            name: 'cmrs_marketing_care-setting',
-            path: '/cmrs/marketing/care-setting',
-            meta: {
-              title: 'cmrs_marketing_care-setting',
-              i18nKey: 'route.cmrs_marketing_care-setting'
-            },
-            children: [
-              {
-                name: 'cmrs_marketing_care-setting_birthday',
-                path: '/cmrs/marketing/care-setting/birthday',
-                component: 'view.cmrs_marketing_care-setting_birthday',
-                meta: {
-                  title: 'cmrs_marketing_care-setting_birthday',
-                  i18nKey: 'route.cmrs_marketing_care-setting_birthday'
-                }
-              },
-              {
-                name: 'cmrs_marketing_care-setting_holiday',
-                path: '/cmrs/marketing/care-setting/holiday',
-                component: 'view.cmrs_marketing_care-setting_holiday',
-                meta: {
-                  title: 'cmrs_marketing_care-setting_holiday',
-                  i18nKey: 'route.cmrs_marketing_care-setting_holiday'
-                }
-              }
-            ]
-          },
-          {
-            name: 'cmrs_marketing_competitor',
-            path: '/cmrs/marketing/competitor',
-            component: 'view.cmrs_marketing_competitor',
-            meta: {
-              title: 'cmrs_marketing_competitor',
-              i18nKey: 'route.cmrs_marketing_competitor'
-            }
-          },
-          {
-            name: 'cmrs_marketing_customer-care',
-            path: '/cmrs/marketing/customer-care',
-            component: 'view.cmrs_marketing_customer-care',
-            meta: {
-              title: 'cmrs_marketing_customer-care',
-              i18nKey: 'route.cmrs_marketing_customer-care'
-            }
-          },
-          {
-            name: 'cmrs_marketing_email-task',
-            path: '/cmrs/marketing/email-task',
-            component: 'view.cmrs_marketing_email-task',
-            meta: {
-              title: 'cmrs_marketing_email-task',
-              i18nKey: 'route.cmrs_marketing_email-task'
-            }
-          },
-          {
-            name: 'cmrs_marketing_sms-task',
-            path: '/cmrs/marketing/sms-task',
-            component: 'view.cmrs_marketing_sms-task',
-            meta: {
-              title: 'cmrs_marketing_sms-task',
-              i18nKey: 'route.cmrs_marketing_sms-task'
-            }
-          },
-          {
-            name: 'cmrs_marketing_target',
-            path: '/cmrs/marketing/target',
-            component: 'view.cmrs_marketing_target',
-            meta: {
-              title: 'cmrs_marketing_target',
-              i18nKey: 'route.cmrs_marketing_target'
-            }
-          }
-        ]
-      },
-      {
-        name: 'cmrs_office',
-        path: '/cmrs/office',
-        meta: {
-          title: 'cmrs_office',
-          i18nKey: 'route.cmrs_office'
-        },
-        children: [
-          {
-            name: 'cmrs_office_attendance',
-            path: '/cmrs/office/attendance',
-            component: 'view.cmrs_office_attendance',
-            meta: {
-              title: 'cmrs_office_attendance',
-              i18nKey: 'route.cmrs_office_attendance'
-            }
-          },
-          {
-            name: 'cmrs_office_attendance-statistics',
-            path: '/cmrs/office/attendance-statistics',
-            component: 'view.cmrs_office_attendance-statistics',
-            meta: {
-              title: 'cmrs_office_attendance-statistics',
-              i18nKey: 'route.cmrs_office_attendance-statistics'
-            }
-          },
-          {
-            name: 'cmrs_office_commission',
-            path: '/cmrs/office/commission',
-            component: 'view.cmrs_office_commission',
-            meta: {
-              title: 'cmrs_office_commission',
-              i18nKey: 'route.cmrs_office_commission'
-            }
-          },
-          {
-            name: 'cmrs_office_document',
-            path: '/cmrs/office/document',
-            component: 'view.cmrs_office_document',
-            meta: {
-              title: 'cmrs_office_document',
-              i18nKey: 'route.cmrs_office_document'
-            }
-          },
-          {
-            name: 'cmrs_office_mobile-checkin',
-            path: '/cmrs/office/mobile-checkin',
-            component: 'view.cmrs_office_mobile-checkin',
-            meta: {
-              title: 'cmrs_office_mobile-checkin',
-              i18nKey: 'route.cmrs_office_mobile-checkin'
-            }
-          },
-          {
-            name: 'cmrs_office_performance',
-            path: '/cmrs/office/performance',
-            component: 'view.cmrs_office_performance',
-            meta: {
-              title: 'cmrs_office_performance',
-              i18nKey: 'route.cmrs_office_performance'
-            }
-          },
-          {
-            name: 'cmrs_office_schedule',
-            path: '/cmrs/office/schedule',
-            component: 'view.cmrs_office_schedule',
-            meta: {
-              title: 'cmrs_office_schedule',
-              i18nKey: 'route.cmrs_office_schedule'
-            }
-          },
-          {
-            name: 'cmrs_office_task',
-            path: '/cmrs/office/task',
-            component: 'view.cmrs_office_task',
-            meta: {
-              title: 'cmrs_office_task',
-              i18nKey: 'route.cmrs_office_task'
-            },
-            children: [
-              {
-                name: 'cmrs_office_task_detail',
-                path: '/cmrs/office/task/detail',
-                component: 'view.cmrs_office_task_detail',
-                meta: {
-                  title: 'cmrs_office_task_detail',
-                  i18nKey: 'route.cmrs_office_task_detail'
-                }
-              },
-              {
-                name: 'cmrs_office_task_followup',
-                path: '/cmrs/office/task/followup',
-                component: 'view.cmrs_office_task_followup',
-                meta: {
-                  title: 'cmrs_office_task_followup',
-                  i18nKey: 'route.cmrs_office_task_followup'
-                }
-              }
-            ]
-          },
-          {
-            name: 'cmrs_office_work-report',
-            path: '/cmrs/office/work-report',
-            component: 'view.cmrs_office_work-report',
-            meta: {
-              title: 'cmrs_office_work-report',
-              i18nKey: 'route.cmrs_office_work-report'
-            },
-            children: [
-              {
-                name: 'cmrs_office_work-report_detail',
-                path: '/cmrs/office/work-report/detail',
-                component: 'view.cmrs_office_work-report_detail',
-                meta: {
-                  title: 'cmrs_office_work-report_detail',
-                  i18nKey: 'route.cmrs_office_work-report_detail'
-                }
-              }
-            ]
-          }
-        ]
-      },
-      {
-        name: 'cmrs_opportunity',
-        path: '/cmrs/opportunity',
-        meta: {
-          title: 'cmrs_opportunity',
-          i18nKey: 'route.cmrs_opportunity'
-        },
-        children: [
-          {
-            name: 'cmrs_opportunity_detail',
-            path: '/cmrs/opportunity/detail',
-            component: 'view.cmrs_opportunity_detail',
-            meta: {
-              title: 'cmrs_opportunity_detail',
-              i18nKey: 'route.cmrs_opportunity_detail'
-            }
-          },
-          {
-            name: 'cmrs_opportunity_list',
-            path: '/cmrs/opportunity/list',
-            component: 'view.cmrs_opportunity_list',
-            meta: {
-              title: 'cmrs_opportunity_list',
-              i18nKey: 'route.cmrs_opportunity_list'
-            }
-          },
-          {
-            name: 'cmrs_opportunity_quote',
-            path: '/cmrs/opportunity/quote',
-            meta: {
-              title: 'cmrs_opportunity_quote',
-              i18nKey: 'route.cmrs_opportunity_quote'
-            },
-            children: [
-              {
-                name: 'cmrs_opportunity_quote_confirm',
-                path: '/cmrs/opportunity/quote/confirm',
-                component: 'view.cmrs_opportunity_quote_confirm',
-                meta: {
-                  title: 'cmrs_opportunity_quote_confirm',
-                  i18nKey: 'route.cmrs_opportunity_quote_confirm'
-                }
-              },
-              {
-                name: 'cmrs_opportunity_quote_list',
-                path: '/cmrs/opportunity/quote/list',
-                component: 'view.cmrs_opportunity_quote_list',
-                meta: {
-                  title: 'cmrs_opportunity_quote_list',
-                  i18nKey: 'route.cmrs_opportunity_quote_list'
-                }
-              },
-              {
-                name: 'cmrs_opportunity_quote_select',
-                path: '/cmrs/opportunity/quote/select',
-                component: 'view.cmrs_opportunity_quote_select',
-                meta: {
-                  title: 'cmrs_opportunity_quote_select',
-                  i18nKey: 'route.cmrs_opportunity_quote_select'
-                }
-              }
-            ]
-          }
-        ]
-      },
-      {
-        name: 'cmrs_order',
-        path: '/cmrs/order',
-        meta: {
-          title: 'cmrs_order',
-          i18nKey: 'route.cmrs_order'
-        },
-        children: [
-          {
-            name: 'cmrs_order_detail',
-            path: '/cmrs/order/detail',
-            component: 'view.cmrs_order_detail',
-            meta: {
-              title: 'cmrs_order_detail',
-              i18nKey: 'route.cmrs_order_detail'
-            }
-          },
-          {
-            name: 'cmrs_order_list',
-            path: '/cmrs/order/list',
-            component: 'view.cmrs_order_list',
-            meta: {
-              title: 'cmrs_order_list',
-              i18nKey: 'route.cmrs_order_list'
-            }
-          }
-        ]
-      },
-      {
-        name: 'cmrs_record',
-        path: '/cmrs/record',
-        meta: {
-          title: 'cmrs_record',
-          i18nKey: 'route.cmrs_record'
-        },
-        children: [
-          {
-            name: 'cmrs_record_call',
-            path: '/cmrs/record/call',
-            component: 'view.cmrs_record_call',
-            meta: {
-              title: 'cmrs_record_call',
-              i18nKey: 'route.cmrs_record_call'
-            }
-          },
-          {
-            name: 'cmrs_record_export',
-            path: '/cmrs/record/export',
-            component: 'view.cmrs_record_export',
-            meta: {
-              title: 'cmrs_record_export',
-              i18nKey: 'route.cmrs_record_export'
-            }
-          },
-          {
-            name: 'cmrs_record_import',
-            path: '/cmrs/record/import',
-            component: 'view.cmrs_record_import',
-            meta: {
-              title: 'cmrs_record_import',
-              i18nKey: 'route.cmrs_record_import'
-            }
-          },
-          {
-            name: 'cmrs_record_sms',
-            path: '/cmrs/record/sms',
-            component: 'view.cmrs_record_sms',
-            meta: {
-              title: 'cmrs_record_sms',
-              i18nKey: 'route.cmrs_record_sms'
-            }
-          }
-        ]
-      },
-      {
-        name: 'cmrs_request',
-        path: '/cmrs/request',
-        meta: {
-          title: 'cmrs_request',
-          i18nKey: 'route.cmrs_request'
-        },
-        children: [
-          {
-            name: 'cmrs_request_list',
-            path: '/cmrs/request/list',
-            component: 'view.cmrs_request_list',
-            meta: {
-              title: 'cmrs_request_list',
-              i18nKey: 'route.cmrs_request_list'
-            }
-          }
-        ]
-      },
-      {
-        name: 'cmrs_stat',
-        path: '/cmrs/stat',
-        meta: {
-          title: 'cmrs_stat',
-          i18nKey: 'route.cmrs_stat'
-        },
-        children: [
-          {
-            name: 'cmrs_stat_customer',
-            path: '/cmrs/stat/customer',
-            component: 'view.cmrs_stat_customer',
-            meta: {
-              title: 'cmrs_stat_customer',
-              i18nKey: 'route.cmrs_stat_customer'
-            }
-          },
-          {
-            name: 'cmrs_stat_performance',
-            path: '/cmrs/stat/performance',
-            component: 'view.cmrs_stat_performance',
-            meta: {
-              title: 'cmrs_stat_performance',
-              i18nKey: 'route.cmrs_stat_performance'
-            }
-          },
-          {
-            name: 'cmrs_stat_process',
-            path: '/cmrs/stat/process',
-            component: 'view.cmrs_stat_process',
-            meta: {
-              title: 'cmrs_stat_process',
-              i18nKey: 'route.cmrs_stat_process'
-            }
-          },
-          {
-            name: 'cmrs_stat_rank',
-            path: '/cmrs/stat/rank',
-            component: 'view.cmrs_stat_rank',
-            meta: {
-              title: 'cmrs_stat_rank',
-              i18nKey: 'route.cmrs_stat_rank'
-            }
-          },
-          {
-            name: 'cmrs_stat_report',
-            path: '/cmrs/stat/report',
-            meta: {
-              title: 'cmrs_stat_report',
-              i18nKey: 'route.cmrs_stat_report'
-            },
-            children: [
-              {
-                name: 'cmrs_stat_report_biz-comprehensive',
-                path: '/cmrs/stat/report/biz-comprehensive',
-                component: 'view.cmrs_stat_report_biz-comprehensive',
-                meta: {
-                  title: 'cmrs_stat_report_biz-comprehensive',
-                  i18nKey: 'route.cmrs_stat_report_biz-comprehensive'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_biz-growth',
-                path: '/cmrs/stat/report/biz-growth',
-                component: 'view.cmrs_stat_report_biz-growth',
-                meta: {
-                  title: 'cmrs_stat_report_biz-growth',
-                  i18nKey: 'route.cmrs_stat_report_biz-growth'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_customer-attribute',
-                path: '/cmrs/stat/report/customer-attribute',
-                component: 'view.cmrs_stat_report_customer-attribute',
-                meta: {
-                  title: 'cmrs_stat_report_customer-attribute',
-                  i18nKey: 'route.cmrs_stat_report_customer-attribute'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_customer-contact',
-                path: '/cmrs/stat/report/customer-contact',
-                component: 'view.cmrs_stat_report_customer-contact',
-                meta: {
-                  title: 'cmrs_stat_report_customer-contact',
-                  i18nKey: 'route.cmrs_stat_report_customer-contact'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_customer-deal-rate',
-                path: '/cmrs/stat/report/customer-deal-rate',
-                component: 'view.cmrs_stat_report_customer-deal-rate',
-                meta: {
-                  title: 'cmrs_stat_report_customer-deal-rate',
-                  i18nKey: 'route.cmrs_stat_report_customer-deal-rate'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_customer-record',
-                path: '/cmrs/stat/report/customer-record',
-                component: 'view.cmrs_stat_report_customer-record',
-                meta: {
-                  title: 'cmrs_stat_report_customer-record',
-                  i18nKey: 'route.cmrs_stat_report_customer-record'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_customer-top10',
-                path: '/cmrs/stat/report/customer-top10',
-                component: 'view.cmrs_stat_report_customer-top10',
-                meta: {
-                  title: 'cmrs_stat_report_customer-top10',
-                  i18nKey: 'route.cmrs_stat_report_customer-top10'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_deal-opportunity',
-                path: '/cmrs/stat/report/deal-opportunity',
-                component: 'view.cmrs_stat_report_deal-opportunity',
-                meta: {
-                  title: 'cmrs_stat_report_deal-opportunity',
-                  i18nKey: 'route.cmrs_stat_report_deal-opportunity'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_deal-order',
-                path: '/cmrs/stat/report/deal-order',
-                component: 'view.cmrs_stat_report_deal-order',
-                meta: {
-                  title: 'cmrs_stat_report_deal-order',
-                  i18nKey: 'route.cmrs_stat_report_deal-order'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_deal-order-detail',
-                path: '/cmrs/stat/report/deal-order-detail',
-                component: 'view.cmrs_stat_report_deal-order-detail',
-                meta: {
-                  title: 'cmrs_stat_report_deal-order-detail',
-                  i18nKey: 'route.cmrs_stat_report_deal-order-detail'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_dim-city',
-                path: '/cmrs/stat/report/dim-city',
-                component: 'view.cmrs_stat_report_dim-city',
-                meta: {
-                  title: 'cmrs_stat_report_dim-city',
-                  i18nKey: 'route.cmrs_stat_report_dim-city'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_dim-follow-count',
-                path: '/cmrs/stat/report/dim-follow-count',
-                component: 'view.cmrs_stat_report_dim-follow-count',
-                meta: {
-                  title: 'cmrs_stat_report_dim-follow-count',
-                  i18nKey: 'route.cmrs_stat_report_dim-follow-count'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_dim-follow-target',
-                path: '/cmrs/stat/report/dim-follow-target',
-                component: 'view.cmrs_stat_report_dim-follow-target',
-                meta: {
-                  title: 'cmrs_stat_report_dim-follow-target',
-                  i18nKey: 'route.cmrs_stat_report_dim-follow-target'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_dim-follow-type',
-                path: '/cmrs/stat/report/dim-follow-type',
-                component: 'view.cmrs_stat_report_dim-follow-type',
-                meta: {
-                  title: 'cmrs_stat_report_dim-follow-type',
-                  i18nKey: 'route.cmrs_stat_report_dim-follow-type'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_dim-industry',
-                path: '/cmrs/stat/report/dim-industry',
-                component: 'view.cmrs_stat_report_dim-industry',
-                meta: {
-                  title: 'cmrs_stat_report_dim-industry',
-                  i18nKey: 'route.cmrs_stat_report_dim-industry'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_dim-level',
-                path: '/cmrs/stat/report/dim-level',
-                component: 'view.cmrs_stat_report_dim-level',
-                meta: {
-                  title: 'cmrs_stat_report_dim-level',
-                  i18nKey: 'route.cmrs_stat_report_dim-level'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_dim-source',
-                path: '/cmrs/stat/report/dim-source',
-                component: 'view.cmrs_stat_report_dim-source',
-                meta: {
-                  title: 'cmrs_stat_report_dim-source',
-                  i18nKey: 'route.cmrs_stat_report_dim-source'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_dim-status',
-                path: '/cmrs/stat/report/dim-status',
-                component: 'view.cmrs_stat_report_dim-status',
-                meta: {
-                  title: 'cmrs_stat_report_dim-status',
-                  i18nKey: 'route.cmrs_stat_report_dim-status'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_domain-approval',
-                path: '/cmrs/stat/report/domain-approval',
-                component: 'view.cmrs_stat_report_domain-approval',
-                meta: {
-                  title: 'cmrs_stat_report_domain-approval',
-                  i18nKey: 'route.cmrs_stat_report_domain-approval'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_domain-office',
-                path: '/cmrs/stat/report/domain-office',
-                component: 'view.cmrs_stat_report_domain-office',
-                meta: {
-                  title: 'cmrs_stat_report_domain-office',
-                  i18nKey: 'route.cmrs_stat_report_domain-office'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_domain-report',
-                path: '/cmrs/stat/report/domain-report',
-                component: 'view.cmrs_stat_report_domain-report',
-                meta: {
-                  title: 'cmrs_stat_report_domain-report',
-                  i18nKey: 'route.cmrs_stat_report_domain-report'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_domain-work-order',
-                path: '/cmrs/stat/report/domain-work-order',
-                component: 'view.cmrs_stat_report_domain-work-order',
-                meta: {
-                  title: 'cmrs_stat_report_domain-work-order',
-                  i18nKey: 'route.cmrs_stat_report_domain-work-order'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_group-category',
-                path: '/cmrs/stat/report/group-category',
-                component: 'view.cmrs_stat_report_group-category',
-                meta: {
-                  title: 'cmrs_stat_report_group-category',
-                  i18nKey: 'route.cmrs_stat_report_group-category'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_group-country',
-                path: '/cmrs/stat/report/group-country',
-                component: 'view.cmrs_stat_report_group-country',
-                meta: {
-                  title: 'cmrs_stat_report_group-country',
-                  i18nKey: 'route.cmrs_stat_report_group-country'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_group-create-by',
-                path: '/cmrs/stat/report/group-create-by',
-                component: 'view.cmrs_stat_report_group-create-by',
-                meta: {
-                  title: 'cmrs_stat_report_group-create-by',
-                  i18nKey: 'route.cmrs_stat_report_group-create-by'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_group-create-time',
-                path: '/cmrs/stat/report/group-create-time',
-                component: 'view.cmrs_stat_report_group-create-time',
-                meta: {
-                  title: 'cmrs_stat_report_group-create-time',
-                  i18nKey: 'route.cmrs_stat_report_group-create-time'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_group-deal-opportunity',
-                path: '/cmrs/stat/report/group-deal-opportunity',
-                component: 'view.cmrs_stat_report_group-deal-opportunity',
-                meta: {
-                  title: 'cmrs_stat_report_group-deal-opportunity',
-                  i18nKey: 'route.cmrs_stat_report_group-deal-opportunity'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_group-owner',
-                path: '/cmrs/stat/report/group-owner',
-                component: 'view.cmrs_stat_report_group-owner',
-                meta: {
-                  title: 'cmrs_stat_report_group-owner',
-                  i18nKey: 'route.cmrs_stat_report_group-owner'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_group-payment-plan',
-                path: '/cmrs/stat/report/group-payment-plan',
-                component: 'view.cmrs_stat_report_group-payment-plan',
-                meta: {
-                  title: 'cmrs_stat_report_group-payment-plan',
-                  i18nKey: 'route.cmrs_stat_report_group-payment-plan'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_group-product',
-                path: '/cmrs/stat/report/group-product',
-                component: 'view.cmrs_stat_report_group-product',
-                meta: {
-                  title: 'cmrs_stat_report_group-product',
-                  i18nKey: 'route.cmrs_stat_report_group-product'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_group-province',
-                path: '/cmrs/stat/report/group-province',
-                component: 'view.cmrs_stat_report_group-province',
-                meta: {
-                  title: 'cmrs_stat_report_group-province',
-                  i18nKey: 'route.cmrs_stat_report_group-province'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_group-time',
-                path: '/cmrs/stat/report/group-time',
-                component: 'view.cmrs_stat_report_group-time',
-                meta: {
-                  title: 'cmrs_stat_report_group-time',
-                  i18nKey: 'route.cmrs_stat_report_group-time'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_invoice-record',
-                path: '/cmrs/stat/report/invoice-record',
-                component: 'view.cmrs_stat_report_invoice-record',
-                meta: {
-                  title: 'cmrs_stat_report_invoice-record',
-                  i18nKey: 'route.cmrs_stat_report_invoice-record'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_lead-record',
-                path: '/cmrs/stat/report/lead-record',
-                component: 'view.cmrs_stat_report_lead-record',
-                meta: {
-                  title: 'cmrs_stat_report_lead-record',
-                  i18nKey: 'route.cmrs_stat_report_lead-record'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_mass-email',
-                path: '/cmrs/stat/report/mass-email',
-                component: 'view.cmrs_stat_report_mass-email',
-                meta: {
-                  title: 'cmrs_stat_report_mass-email',
-                  i18nKey: 'route.cmrs_stat_report_mass-email'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_mass-sms',
-                path: '/cmrs/stat/report/mass-sms',
-                component: 'view.cmrs_stat_report_mass-sms',
-                meta: {
-                  title: 'cmrs_stat_report_mass-sms',
-                  i18nKey: 'route.cmrs_stat_report_mass-sms'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_money-deal',
-                path: '/cmrs/stat/report/money-deal',
-                component: 'view.cmrs_stat_report_money-deal',
-                meta: {
-                  title: 'cmrs_stat_report_money-deal',
-                  i18nKey: 'route.cmrs_stat_report_money-deal'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_money-finance',
-                path: '/cmrs/stat/report/money-finance',
-                component: 'view.cmrs_stat_report_money-finance',
-                meta: {
-                  title: 'cmrs_stat_report_money-finance',
-                  i18nKey: 'route.cmrs_stat_report_money-finance'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_money-payment',
-                path: '/cmrs/stat/report/money-payment',
-                component: 'view.cmrs_stat_report_money-payment',
-                meta: {
-                  title: 'cmrs_stat_report_money-payment',
-                  i18nKey: 'route.cmrs_stat_report_money-payment'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_opportunity-record',
-                path: '/cmrs/stat/report/opportunity-record',
-                component: 'view.cmrs_stat_report_opportunity-record',
-                meta: {
-                  title: 'cmrs_stat_report_opportunity-record',
-                  i18nKey: 'route.cmrs_stat_report_opportunity-record'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_order-record',
-                path: '/cmrs/stat/report/order-record',
-                component: 'view.cmrs_stat_report_order-record',
-                meta: {
-                  title: 'cmrs_stat_report_order-record',
-                  i18nKey: 'route.cmrs_stat_report_order-record'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_payment-plan-record',
-                path: '/cmrs/stat/report/payment-plan-record',
-                component: 'view.cmrs_stat_report_payment-plan-record',
-                meta: {
-                  title: 'cmrs_stat_report_payment-plan-record',
-                  i18nKey: 'route.cmrs_stat_report_payment-plan-record'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_payment-record',
-                path: '/cmrs/stat/report/payment-record',
-                component: 'view.cmrs_stat_report_payment-record',
-                meta: {
-                  title: 'cmrs_stat_report_payment-record',
-                  i18nKey: 'route.cmrs_stat_report_payment-record'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_sales-forecast',
-                path: '/cmrs/stat/report/sales-forecast',
-                component: 'view.cmrs_stat_report_sales-forecast',
-                meta: {
-                  title: 'cmrs_stat_report_sales-forecast',
-                  i18nKey: 'route.cmrs_stat_report_sales-forecast'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_sales-forecast-analysis',
-                path: '/cmrs/stat/report/sales-forecast-analysis',
-                component: 'view.cmrs_stat_report_sales-forecast-analysis',
-                meta: {
-                  title: 'cmrs_stat_report_sales-forecast-analysis',
-                  i18nKey: 'route.cmrs_stat_report_sales-forecast-analysis'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_sales-funnel',
-                path: '/cmrs/stat/report/sales-funnel',
-                component: 'view.cmrs_stat_report_sales-funnel',
-                meta: {
-                  title: 'cmrs_stat_report_sales-funnel',
-                  i18nKey: 'route.cmrs_stat_report_sales-funnel'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_sales-funnel-analysis',
-                path: '/cmrs/stat/report/sales-funnel-analysis',
-                component: 'view.cmrs_stat_report_sales-funnel-analysis',
-                meta: {
-                  title: 'cmrs_stat_report_sales-funnel-analysis',
-                  i18nKey: 'route.cmrs_stat_report_sales-funnel-analysis'
-                }
-              },
-              {
-                name: 'cmrs_stat_report_work-report-detail',
-                path: '/cmrs/stat/report/work-report-detail',
-                component: 'view.cmrs_stat_report_work-report-detail',
-                meta: {
-                  title: 'cmrs_stat_report_work-report-detail',
-                  i18nKey: 'route.cmrs_stat_report_work-report-detail'
-                }
-              }
-            ]
-          },
-          {
-            name: 'cmrs_stat_summary',
-            path: '/cmrs/stat/summary',
-            component: 'view.cmrs_stat_summary',
-            meta: {
-              title: 'cmrs_stat_summary',
-              i18nKey: 'route.cmrs_stat_summary'
-            }
-          },
-          {
-            name: 'cmrs_stat_target-achievement',
-            path: '/cmrs/stat/target-achievement',
-            component: 'view.cmrs_stat_target-achievement',
-            meta: {
-              title: 'cmrs_stat_target-achievement',
-              i18nKey: 'route.cmrs_stat_target-achievement'
-            }
-          }
-        ]
-      },
-      {
-        name: 'cmrs_work-order',
-        path: '/cmrs/work-order',
-        meta: {
-          title: 'cmrs_work-order',
-          i18nKey: 'route.cmrs_work-order'
-        },
-        children: [
-          {
-            name: 'cmrs_work-order_detail',
-            path: '/cmrs/work-order/detail',
-            component: 'view.cmrs_work-order_detail',
-            meta: {
-              title: 'cmrs_work-order_detail',
-              i18nKey: 'route.cmrs_work-order_detail'
-            }
-          },
-          {
-            name: 'cmrs_work-order_list',
-            path: '/cmrs/work-order/list',
-            component: 'view.cmrs_work-order_list',
-            meta: {
-              title: 'cmrs_work-order_list',
-              i18nKey: 'route.cmrs_work-order_list'
-            }
-          }
-        ]
-      }
-    ]
-  },
-  {
     name: 'cms',
     path: '/cms',
     component: 'layout.base',
@@ -2473,6 +1222,1277 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'crm_work-order',
           i18nKey: 'route.crm_work-order'
         }
+      }
+    ]
+  },
+  {
+    name: 'crms',
+    path: '/crms',
+    component: 'layout.base',
+    meta: {
+      title: 'crms',
+      i18nKey: 'route.crms'
+    },
+    children: [
+      {
+        name: 'crms_approval',
+        path: '/crms/approval',
+        meta: {
+          title: 'crms_approval',
+          i18nKey: 'route.crms_approval'
+        },
+        children: [
+          {
+            name: 'crms_approval_list',
+            path: '/crms/approval/list',
+            component: 'view.crms_approval_list',
+            meta: {
+              title: 'crms_approval_list',
+              i18nKey: 'route.crms_approval_list'
+            }
+          }
+        ]
+      },
+      {
+        name: 'crms_config',
+        path: '/crms/config',
+        meta: {
+          title: 'crms_config',
+          i18nKey: 'route.crms_config'
+        },
+        children: [
+          {
+            name: 'crms_config_message',
+            path: '/crms/config/message',
+            component: 'view.crms_config_message',
+            meta: {
+              title: 'crms_config_message',
+              i18nKey: 'route.crms_config_message'
+            }
+          },
+          {
+            name: 'crms_config_notice',
+            path: '/crms/config/notice',
+            component: 'view.crms_config_notice',
+            meta: {
+              title: 'crms_config_notice',
+              i18nKey: 'route.crms_config_notice'
+            }
+          }
+        ]
+      },
+      {
+        name: 'crms_contact',
+        path: '/crms/contact',
+        meta: {
+          title: 'crms_contact',
+          i18nKey: 'route.crms_contact'
+        },
+        children: [
+          {
+            name: 'crms_contact_detail',
+            path: '/crms/contact/detail',
+            component: 'view.crms_contact_detail',
+            meta: {
+              title: 'crms_contact_detail',
+              i18nKey: 'route.crms_contact_detail'
+            }
+          },
+          {
+            name: 'crms_contact_list',
+            path: '/crms/contact/list',
+            component: 'view.crms_contact_list',
+            meta: {
+              title: 'crms_contact_list',
+              i18nKey: 'route.crms_contact_list'
+            }
+          }
+        ]
+      },
+      {
+        name: 'crms_customer',
+        path: '/crms/customer',
+        meta: {
+          title: 'crms_customer',
+          i18nKey: 'route.crms_customer'
+        },
+        children: [
+          {
+            name: 'crms_customer_detail',
+            path: '/crms/customer/detail',
+            component: 'view.crms_customer_detail',
+            meta: {
+              title: 'crms_customer_detail',
+              i18nKey: 'route.crms_customer_detail'
+            }
+          },
+          {
+            name: 'crms_customer_filter',
+            path: '/crms/customer/filter',
+            component: 'view.crms_customer_filter',
+            meta: {
+              title: 'crms_customer_filter',
+              i18nKey: 'route.crms_customer_filter'
+            }
+          },
+          {
+            name: 'crms_customer_list',
+            path: '/crms/customer/list',
+            component: 'view.crms_customer_list',
+            meta: {
+              title: 'crms_customer_list',
+              i18nKey: 'route.crms_customer_list'
+            }
+          },
+          {
+            name: 'crms_customer_public',
+            path: '/crms/customer/public',
+            component: 'view.crms_customer_public',
+            meta: {
+              title: 'crms_customer_public',
+              i18nKey: 'route.crms_customer_public'
+            }
+          },
+          {
+            name: 'crms_customer_trash',
+            path: '/crms/customer/trash',
+            component: 'view.crms_customer_trash',
+            meta: {
+              title: 'crms_customer_trash',
+              i18nKey: 'route.crms_customer_trash'
+            }
+          }
+        ]
+      },
+      {
+        name: 'crms_dashboard',
+        path: '/crms/dashboard',
+        component: 'view.crms_dashboard',
+        meta: {
+          title: 'crms_dashboard',
+          i18nKey: 'route.crms_dashboard'
+        }
+      },
+      {
+        name: 'crms_finance',
+        path: '/crms/finance',
+        meta: {
+          title: 'crms_finance',
+          i18nKey: 'route.crms_finance'
+        },
+        children: [
+          {
+            name: 'crms_finance_expense',
+            path: '/crms/finance/expense',
+            component: 'view.crms_finance_expense',
+            meta: {
+              title: 'crms_finance_expense',
+              i18nKey: 'route.crms_finance_expense'
+            },
+            children: [
+              {
+                name: 'crms_finance_expense_detail',
+                path: '/crms/finance/expense/detail',
+                component: 'view.crms_finance_expense_detail',
+                meta: {
+                  title: 'crms_finance_expense_detail',
+                  i18nKey: 'route.crms_finance_expense_detail'
+                }
+              }
+            ]
+          },
+          {
+            name: 'crms_finance_invoice',
+            path: '/crms/finance/invoice',
+            component: 'view.crms_finance_invoice',
+            meta: {
+              title: 'crms_finance_invoice',
+              i18nKey: 'route.crms_finance_invoice'
+            },
+            children: [
+              {
+                name: 'crms_finance_invoice_detail',
+                path: '/crms/finance/invoice/detail',
+                component: 'view.crms_finance_invoice_detail',
+                meta: {
+                  title: 'crms_finance_invoice_detail',
+                  i18nKey: 'route.crms_finance_invoice_detail'
+                }
+              }
+            ]
+          },
+          {
+            name: 'crms_finance_payment',
+            path: '/crms/finance/payment',
+            component: 'view.crms_finance_payment',
+            meta: {
+              title: 'crms_finance_payment',
+              i18nKey: 'route.crms_finance_payment'
+            },
+            children: [
+              {
+                name: 'crms_finance_payment_detail',
+                path: '/crms/finance/payment/detail',
+                component: 'view.crms_finance_payment_detail',
+                meta: {
+                  title: 'crms_finance_payment_detail',
+                  i18nKey: 'route.crms_finance_payment_detail'
+                }
+              },
+              {
+                name: 'crms_finance_payment-plan_detail',
+                path: '/crms/finance/payment-plan/detail',
+                component: 'view.crms_finance_payment-plan_detail',
+                meta: {
+                  title: 'crms_finance_payment-plan_detail',
+                  i18nKey: 'route.crms_finance_payment-plan_detail'
+                }
+              }
+            ]
+          },
+          {
+            name: 'crms_finance_payment-plan',
+            path: '/crms/finance/payment-plan',
+            component: 'view.crms_finance_payment-plan',
+            meta: {
+              title: 'crms_finance_payment-plan',
+              i18nKey: 'route.crms_finance_payment-plan'
+            },
+            children: [
+              {
+                name: 'crms_finance_payment-plan_detail',
+                path: '/crms/finance/payment-plan/detail',
+                component: 'view.crms_finance_payment-plan_detail',
+                meta: {
+                  title: 'crms_finance_payment-plan_detail',
+                  i18nKey: 'route.crms_finance_payment-plan_detail'
+                }
+              }
+            ]
+          },
+          {
+            name: 'crms_finance_refund',
+            path: '/crms/finance/refund',
+            component: 'view.crms_finance_refund',
+            meta: {
+              title: 'crms_finance_refund',
+              i18nKey: 'route.crms_finance_refund'
+            },
+            children: [
+              {
+                name: 'crms_finance_refund_detail',
+                path: '/crms/finance/refund/detail',
+                component: 'view.crms_finance_refund_detail',
+                meta: {
+                  title: 'crms_finance_refund_detail',
+                  i18nKey: 'route.crms_finance_refund_detail'
+                }
+              }
+            ]
+          },
+          {
+            name: 'crms_finance_reimbursement',
+            path: '/crms/finance/reimbursement',
+            component: 'view.crms_finance_reimbursement',
+            meta: {
+              title: 'crms_finance_reimbursement',
+              i18nKey: 'route.crms_finance_reimbursement'
+            },
+            children: [
+              {
+                name: 'crms_finance_reimbursement_detail',
+                path: '/crms/finance/reimbursement/detail',
+                component: 'view.crms_finance_reimbursement_detail',
+                meta: {
+                  title: 'crms_finance_reimbursement_detail',
+                  i18nKey: 'route.crms_finance_reimbursement_detail'
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        name: 'crms_followup',
+        path: '/crms/followup',
+        meta: {
+          title: 'crms_followup',
+          i18nKey: 'route.crms_followup'
+        },
+        children: [
+          {
+            name: 'crms_followup_list',
+            path: '/crms/followup/list',
+            component: 'view.crms_followup_list',
+            meta: {
+              title: 'crms_followup_list',
+              i18nKey: 'route.crms_followup_list'
+            }
+          }
+        ]
+      },
+      {
+        name: 'crms_lead',
+        path: '/crms/lead',
+        meta: {
+          title: 'crms_lead',
+          i18nKey: 'route.crms_lead'
+        },
+        children: [
+          {
+            name: 'crms_lead_detail',
+            path: '/crms/lead/detail',
+            component: 'view.crms_lead_detail',
+            meta: {
+              title: 'crms_lead_detail',
+              i18nKey: 'route.crms_lead_detail'
+            }
+          },
+          {
+            name: 'crms_lead_list',
+            path: '/crms/lead/list',
+            component: 'view.crms_lead_list',
+            meta: {
+              title: 'crms_lead_list',
+              i18nKey: 'route.crms_lead_list'
+            }
+          },
+          {
+            name: 'crms_lead_public',
+            path: '/crms/lead/public',
+            component: 'view.crms_lead_public',
+            meta: {
+              title: 'crms_lead_public',
+              i18nKey: 'route.crms_lead_public'
+            }
+          }
+        ]
+      },
+      {
+        name: 'crms_marketing',
+        path: '/crms/marketing',
+        meta: {
+          title: 'crms_marketing',
+          i18nKey: 'route.crms_marketing'
+        },
+        children: [
+          {
+            name: 'crms_marketing_campaign',
+            path: '/crms/marketing/campaign',
+            component: 'view.crms_marketing_campaign',
+            meta: {
+              title: 'crms_marketing_campaign',
+              i18nKey: 'route.crms_marketing_campaign'
+            },
+            children: [
+              {
+                name: 'crms_marketing_campaign_detail',
+                path: '/crms/marketing/campaign/detail',
+                component: 'view.crms_marketing_campaign_detail',
+                meta: {
+                  title: 'crms_marketing_campaign_detail',
+                  i18nKey: 'route.crms_marketing_campaign_detail'
+                }
+              }
+            ]
+          },
+          {
+            name: 'crms_marketing_care-setting',
+            path: '/crms/marketing/care-setting',
+            meta: {
+              title: 'crms_marketing_care-setting',
+              i18nKey: 'route.crms_marketing_care-setting'
+            },
+            children: [
+              {
+                name: 'crms_marketing_care-setting_birthday',
+                path: '/crms/marketing/care-setting/birthday',
+                component: 'view.crms_marketing_care-setting_birthday',
+                meta: {
+                  title: 'crms_marketing_care-setting_birthday',
+                  i18nKey: 'route.crms_marketing_care-setting_birthday'
+                }
+              },
+              {
+                name: 'crms_marketing_care-setting_holiday',
+                path: '/crms/marketing/care-setting/holiday',
+                component: 'view.crms_marketing_care-setting_holiday',
+                meta: {
+                  title: 'crms_marketing_care-setting_holiday',
+                  i18nKey: 'route.crms_marketing_care-setting_holiday'
+                }
+              }
+            ]
+          },
+          {
+            name: 'crms_marketing_competitor',
+            path: '/crms/marketing/competitor',
+            component: 'view.crms_marketing_competitor',
+            meta: {
+              title: 'crms_marketing_competitor',
+              i18nKey: 'route.crms_marketing_competitor'
+            }
+          },
+          {
+            name: 'crms_marketing_customer-care',
+            path: '/crms/marketing/customer-care',
+            component: 'view.crms_marketing_customer-care',
+            meta: {
+              title: 'crms_marketing_customer-care',
+              i18nKey: 'route.crms_marketing_customer-care'
+            }
+          },
+          {
+            name: 'crms_marketing_email-task',
+            path: '/crms/marketing/email-task',
+            component: 'view.crms_marketing_email-task',
+            meta: {
+              title: 'crms_marketing_email-task',
+              i18nKey: 'route.crms_marketing_email-task'
+            }
+          },
+          {
+            name: 'crms_marketing_sms-task',
+            path: '/crms/marketing/sms-task',
+            component: 'view.crms_marketing_sms-task',
+            meta: {
+              title: 'crms_marketing_sms-task',
+              i18nKey: 'route.crms_marketing_sms-task'
+            }
+          },
+          {
+            name: 'crms_marketing_target',
+            path: '/crms/marketing/target',
+            component: 'view.crms_marketing_target',
+            meta: {
+              title: 'crms_marketing_target',
+              i18nKey: 'route.crms_marketing_target'
+            }
+          }
+        ]
+      },
+      {
+        name: 'crms_office',
+        path: '/crms/office',
+        meta: {
+          title: 'crms_office',
+          i18nKey: 'route.crms_office'
+        },
+        children: [
+          {
+            name: 'crms_office_attendance',
+            path: '/crms/office/attendance',
+            component: 'view.crms_office_attendance',
+            meta: {
+              title: 'crms_office_attendance',
+              i18nKey: 'route.crms_office_attendance'
+            }
+          },
+          {
+            name: 'crms_office_attendance-statistics',
+            path: '/crms/office/attendance-statistics',
+            component: 'view.crms_office_attendance-statistics',
+            meta: {
+              title: 'crms_office_attendance-statistics',
+              i18nKey: 'route.crms_office_attendance-statistics'
+            }
+          },
+          {
+            name: 'crms_office_commission',
+            path: '/crms/office/commission',
+            component: 'view.crms_office_commission',
+            meta: {
+              title: 'crms_office_commission',
+              i18nKey: 'route.crms_office_commission'
+            }
+          },
+          {
+            name: 'crms_office_document',
+            path: '/crms/office/document',
+            component: 'view.crms_office_document',
+            meta: {
+              title: 'crms_office_document',
+              i18nKey: 'route.crms_office_document'
+            }
+          },
+          {
+            name: 'crms_office_mobile-checkin',
+            path: '/crms/office/mobile-checkin',
+            component: 'view.crms_office_mobile-checkin',
+            meta: {
+              title: 'crms_office_mobile-checkin',
+              i18nKey: 'route.crms_office_mobile-checkin'
+            }
+          },
+          {
+            name: 'crms_office_performance',
+            path: '/crms/office/performance',
+            component: 'view.crms_office_performance',
+            meta: {
+              title: 'crms_office_performance',
+              i18nKey: 'route.crms_office_performance'
+            }
+          },
+          {
+            name: 'crms_office_schedule',
+            path: '/crms/office/schedule',
+            component: 'view.crms_office_schedule',
+            meta: {
+              title: 'crms_office_schedule',
+              i18nKey: 'route.crms_office_schedule'
+            }
+          },
+          {
+            name: 'crms_office_task',
+            path: '/crms/office/task',
+            component: 'view.crms_office_task',
+            meta: {
+              title: 'crms_office_task',
+              i18nKey: 'route.crms_office_task'
+            },
+            children: [
+              {
+                name: 'crms_office_task_detail',
+                path: '/crms/office/task/detail',
+                component: 'view.crms_office_task_detail',
+                meta: {
+                  title: 'crms_office_task_detail',
+                  i18nKey: 'route.crms_office_task_detail'
+                }
+              },
+              {
+                name: 'crms_office_task_followup',
+                path: '/crms/office/task/followup',
+                component: 'view.crms_office_task_followup',
+                meta: {
+                  title: 'crms_office_task_followup',
+                  i18nKey: 'route.crms_office_task_followup'
+                }
+              }
+            ]
+          },
+          {
+            name: 'crms_office_work-report',
+            path: '/crms/office/work-report',
+            component: 'view.crms_office_work-report',
+            meta: {
+              title: 'crms_office_work-report',
+              i18nKey: 'route.crms_office_work-report'
+            },
+            children: [
+              {
+                name: 'crms_office_work-report_detail',
+                path: '/crms/office/work-report/detail',
+                component: 'view.crms_office_work-report_detail',
+                meta: {
+                  title: 'crms_office_work-report_detail',
+                  i18nKey: 'route.crms_office_work-report_detail'
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        name: 'crms_opportunity',
+        path: '/crms/opportunity',
+        meta: {
+          title: 'crms_opportunity',
+          i18nKey: 'route.crms_opportunity'
+        },
+        children: [
+          {
+            name: 'crms_opportunity_detail',
+            path: '/crms/opportunity/detail',
+            component: 'view.crms_opportunity_detail',
+            meta: {
+              title: 'crms_opportunity_detail',
+              i18nKey: 'route.crms_opportunity_detail'
+            }
+          },
+          {
+            name: 'crms_opportunity_list',
+            path: '/crms/opportunity/list',
+            component: 'view.crms_opportunity_list',
+            meta: {
+              title: 'crms_opportunity_list',
+              i18nKey: 'route.crms_opportunity_list'
+            }
+          },
+          {
+            name: 'crms_opportunity_quote',
+            path: '/crms/opportunity/quote',
+            meta: {
+              title: 'crms_opportunity_quote',
+              i18nKey: 'route.crms_opportunity_quote'
+            },
+            children: [
+              {
+                name: 'crms_opportunity_quote_confirm',
+                path: '/crms/opportunity/quote/confirm',
+                component: 'view.crms_opportunity_quote_confirm',
+                meta: {
+                  title: 'crms_opportunity_quote_confirm',
+                  i18nKey: 'route.crms_opportunity_quote_confirm'
+                }
+              },
+              {
+                name: 'crms_opportunity_quote_list',
+                path: '/crms/opportunity/quote/list',
+                component: 'view.crms_opportunity_quote_list',
+                meta: {
+                  title: 'crms_opportunity_quote_list',
+                  i18nKey: 'route.crms_opportunity_quote_list'
+                }
+              },
+              {
+                name: 'crms_opportunity_quote_select',
+                path: '/crms/opportunity/quote/select',
+                component: 'view.crms_opportunity_quote_select',
+                meta: {
+                  title: 'crms_opportunity_quote_select',
+                  i18nKey: 'route.crms_opportunity_quote_select'
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        name: 'crms_order',
+        path: '/crms/order',
+        meta: {
+          title: 'crms_order',
+          i18nKey: 'route.crms_order'
+        },
+        children: [
+          {
+            name: 'crms_order_detail',
+            path: '/crms/order/detail',
+            component: 'view.crms_order_detail',
+            meta: {
+              title: 'crms_order_detail',
+              i18nKey: 'route.crms_order_detail'
+            }
+          },
+          {
+            name: 'crms_order_list',
+            path: '/crms/order/list',
+            component: 'view.crms_order_list',
+            meta: {
+              title: 'crms_order_list',
+              i18nKey: 'route.crms_order_list'
+            }
+          }
+        ]
+      },
+      {
+        name: 'crms_record',
+        path: '/crms/record',
+        meta: {
+          title: 'crms_record',
+          i18nKey: 'route.crms_record'
+        },
+        children: [
+          {
+            name: 'crms_record_call',
+            path: '/crms/record/call',
+            component: 'view.crms_record_call',
+            meta: {
+              title: 'crms_record_call',
+              i18nKey: 'route.crms_record_call'
+            }
+          },
+          {
+            name: 'crms_record_export',
+            path: '/crms/record/export',
+            component: 'view.crms_record_export',
+            meta: {
+              title: 'crms_record_export',
+              i18nKey: 'route.crms_record_export'
+            }
+          },
+          {
+            name: 'crms_record_import',
+            path: '/crms/record/import',
+            component: 'view.crms_record_import',
+            meta: {
+              title: 'crms_record_import',
+              i18nKey: 'route.crms_record_import'
+            }
+          },
+          {
+            name: 'crms_record_sms',
+            path: '/crms/record/sms',
+            component: 'view.crms_record_sms',
+            meta: {
+              title: 'crms_record_sms',
+              i18nKey: 'route.crms_record_sms'
+            }
+          }
+        ]
+      },
+      {
+        name: 'crms_request',
+        path: '/crms/request',
+        meta: {
+          title: 'crms_request',
+          i18nKey: 'route.crms_request'
+        },
+        children: [
+          {
+            name: 'crms_request_detail',
+            path: '/crms/request/detail',
+            component: 'view.crms_request_detail',
+            meta: {
+              title: 'crms_request_detail',
+              i18nKey: 'route.crms_request_detail'
+            }
+          },
+          {
+            name: 'crms_request_list',
+            path: '/crms/request/list',
+            component: 'view.crms_request_list',
+            meta: {
+              title: 'crms_request_list',
+              i18nKey: 'route.crms_request_list'
+            }
+          }
+        ]
+      },
+      {
+        name: 'crms_stat',
+        path: '/crms/stat',
+        meta: {
+          title: 'crms_stat',
+          i18nKey: 'route.crms_stat'
+        },
+        children: [
+          {
+            name: 'crms_stat_customer',
+            path: '/crms/stat/customer',
+            component: 'view.crms_stat_customer',
+            meta: {
+              title: 'crms_stat_customer',
+              i18nKey: 'route.crms_stat_customer'
+            }
+          },
+          {
+            name: 'crms_stat_performance',
+            path: '/crms/stat/performance',
+            component: 'view.crms_stat_performance',
+            meta: {
+              title: 'crms_stat_performance',
+              i18nKey: 'route.crms_stat_performance'
+            }
+          },
+          {
+            name: 'crms_stat_process',
+            path: '/crms/stat/process',
+            component: 'view.crms_stat_process',
+            meta: {
+              title: 'crms_stat_process',
+              i18nKey: 'route.crms_stat_process'
+            }
+          },
+          {
+            name: 'crms_stat_rank',
+            path: '/crms/stat/rank',
+            component: 'view.crms_stat_rank',
+            meta: {
+              title: 'crms_stat_rank',
+              i18nKey: 'route.crms_stat_rank'
+            }
+          },
+          {
+            name: 'crms_stat_report',
+            path: '/crms/stat/report',
+            meta: {
+              title: 'crms_stat_report',
+              i18nKey: 'route.crms_stat_report'
+            },
+            children: [
+              {
+                name: 'crms_stat_report_biz-comprehensive',
+                path: '/crms/stat/report/biz-comprehensive',
+                component: 'view.crms_stat_report_biz-comprehensive',
+                meta: {
+                  title: 'crms_stat_report_biz-comprehensive',
+                  i18nKey: 'route.crms_stat_report_biz-comprehensive'
+                }
+              },
+              {
+                name: 'crms_stat_report_biz-growth',
+                path: '/crms/stat/report/biz-growth',
+                component: 'view.crms_stat_report_biz-growth',
+                meta: {
+                  title: 'crms_stat_report_biz-growth',
+                  i18nKey: 'route.crms_stat_report_biz-growth'
+                }
+              },
+              {
+                name: 'crms_stat_report_customer-attribute',
+                path: '/crms/stat/report/customer-attribute',
+                component: 'view.crms_stat_report_customer-attribute',
+                meta: {
+                  title: 'crms_stat_report_customer-attribute',
+                  i18nKey: 'route.crms_stat_report_customer-attribute'
+                }
+              },
+              {
+                name: 'crms_stat_report_customer-contact',
+                path: '/crms/stat/report/customer-contact',
+                component: 'view.crms_stat_report_customer-contact',
+                meta: {
+                  title: 'crms_stat_report_customer-contact',
+                  i18nKey: 'route.crms_stat_report_customer-contact'
+                }
+              },
+              {
+                name: 'crms_stat_report_customer-deal-rate',
+                path: '/crms/stat/report/customer-deal-rate',
+                component: 'view.crms_stat_report_customer-deal-rate',
+                meta: {
+                  title: 'crms_stat_report_customer-deal-rate',
+                  i18nKey: 'route.crms_stat_report_customer-deal-rate'
+                }
+              },
+              {
+                name: 'crms_stat_report_customer-record',
+                path: '/crms/stat/report/customer-record',
+                component: 'view.crms_stat_report_customer-record',
+                meta: {
+                  title: 'crms_stat_report_customer-record',
+                  i18nKey: 'route.crms_stat_report_customer-record'
+                }
+              },
+              {
+                name: 'crms_stat_report_customer-top10',
+                path: '/crms/stat/report/customer-top10',
+                component: 'view.crms_stat_report_customer-top10',
+                meta: {
+                  title: 'crms_stat_report_customer-top10',
+                  i18nKey: 'route.crms_stat_report_customer-top10'
+                }
+              },
+              {
+                name: 'crms_stat_report_deal-opportunity',
+                path: '/crms/stat/report/deal-opportunity',
+                component: 'view.crms_stat_report_deal-opportunity',
+                meta: {
+                  title: 'crms_stat_report_deal-opportunity',
+                  i18nKey: 'route.crms_stat_report_deal-opportunity'
+                }
+              },
+              {
+                name: 'crms_stat_report_deal-order',
+                path: '/crms/stat/report/deal-order',
+                component: 'view.crms_stat_report_deal-order',
+                meta: {
+                  title: 'crms_stat_report_deal-order',
+                  i18nKey: 'route.crms_stat_report_deal-order'
+                }
+              },
+              {
+                name: 'crms_stat_report_deal-order-detail',
+                path: '/crms/stat/report/deal-order-detail',
+                component: 'view.crms_stat_report_deal-order-detail',
+                meta: {
+                  title: 'crms_stat_report_deal-order-detail',
+                  i18nKey: 'route.crms_stat_report_deal-order-detail'
+                }
+              },
+              {
+                name: 'crms_stat_report_dim-city',
+                path: '/crms/stat/report/dim-city',
+                component: 'view.crms_stat_report_dim-city',
+                meta: {
+                  title: 'crms_stat_report_dim-city',
+                  i18nKey: 'route.crms_stat_report_dim-city'
+                }
+              },
+              {
+                name: 'crms_stat_report_dim-follow-count',
+                path: '/crms/stat/report/dim-follow-count',
+                component: 'view.crms_stat_report_dim-follow-count',
+                meta: {
+                  title: 'crms_stat_report_dim-follow-count',
+                  i18nKey: 'route.crms_stat_report_dim-follow-count'
+                }
+              },
+              {
+                name: 'crms_stat_report_dim-follow-target',
+                path: '/crms/stat/report/dim-follow-target',
+                component: 'view.crms_stat_report_dim-follow-target',
+                meta: {
+                  title: 'crms_stat_report_dim-follow-target',
+                  i18nKey: 'route.crms_stat_report_dim-follow-target'
+                }
+              },
+              {
+                name: 'crms_stat_report_dim-follow-type',
+                path: '/crms/stat/report/dim-follow-type',
+                component: 'view.crms_stat_report_dim-follow-type',
+                meta: {
+                  title: 'crms_stat_report_dim-follow-type',
+                  i18nKey: 'route.crms_stat_report_dim-follow-type'
+                }
+              },
+              {
+                name: 'crms_stat_report_dim-industry',
+                path: '/crms/stat/report/dim-industry',
+                component: 'view.crms_stat_report_dim-industry',
+                meta: {
+                  title: 'crms_stat_report_dim-industry',
+                  i18nKey: 'route.crms_stat_report_dim-industry'
+                }
+              },
+              {
+                name: 'crms_stat_report_dim-level',
+                path: '/crms/stat/report/dim-level',
+                component: 'view.crms_stat_report_dim-level',
+                meta: {
+                  title: 'crms_stat_report_dim-level',
+                  i18nKey: 'route.crms_stat_report_dim-level'
+                }
+              },
+              {
+                name: 'crms_stat_report_dim-source',
+                path: '/crms/stat/report/dim-source',
+                component: 'view.crms_stat_report_dim-source',
+                meta: {
+                  title: 'crms_stat_report_dim-source',
+                  i18nKey: 'route.crms_stat_report_dim-source'
+                }
+              },
+              {
+                name: 'crms_stat_report_dim-status',
+                path: '/crms/stat/report/dim-status',
+                component: 'view.crms_stat_report_dim-status',
+                meta: {
+                  title: 'crms_stat_report_dim-status',
+                  i18nKey: 'route.crms_stat_report_dim-status'
+                }
+              },
+              {
+                name: 'crms_stat_report_domain-approval',
+                path: '/crms/stat/report/domain-approval',
+                component: 'view.crms_stat_report_domain-approval',
+                meta: {
+                  title: 'crms_stat_report_domain-approval',
+                  i18nKey: 'route.crms_stat_report_domain-approval'
+                }
+              },
+              {
+                name: 'crms_stat_report_domain-office',
+                path: '/crms/stat/report/domain-office',
+                component: 'view.crms_stat_report_domain-office',
+                meta: {
+                  title: 'crms_stat_report_domain-office',
+                  i18nKey: 'route.crms_stat_report_domain-office'
+                }
+              },
+              {
+                name: 'crms_stat_report_domain-report',
+                path: '/crms/stat/report/domain-report',
+                component: 'view.crms_stat_report_domain-report',
+                meta: {
+                  title: 'crms_stat_report_domain-report',
+                  i18nKey: 'route.crms_stat_report_domain-report'
+                }
+              },
+              {
+                name: 'crms_stat_report_domain-work-order',
+                path: '/crms/stat/report/domain-work-order',
+                component: 'view.crms_stat_report_domain-work-order',
+                meta: {
+                  title: 'crms_stat_report_domain-work-order',
+                  i18nKey: 'route.crms_stat_report_domain-work-order'
+                }
+              },
+              {
+                name: 'crms_stat_report_group-category',
+                path: '/crms/stat/report/group-category',
+                component: 'view.crms_stat_report_group-category',
+                meta: {
+                  title: 'crms_stat_report_group-category',
+                  i18nKey: 'route.crms_stat_report_group-category'
+                }
+              },
+              {
+                name: 'crms_stat_report_group-country',
+                path: '/crms/stat/report/group-country',
+                component: 'view.crms_stat_report_group-country',
+                meta: {
+                  title: 'crms_stat_report_group-country',
+                  i18nKey: 'route.crms_stat_report_group-country'
+                }
+              },
+              {
+                name: 'crms_stat_report_group-create-by',
+                path: '/crms/stat/report/group-create-by',
+                component: 'view.crms_stat_report_group-create-by',
+                meta: {
+                  title: 'crms_stat_report_group-create-by',
+                  i18nKey: 'route.crms_stat_report_group-create-by'
+                }
+              },
+              {
+                name: 'crms_stat_report_group-create-time',
+                path: '/crms/stat/report/group-create-time',
+                component: 'view.crms_stat_report_group-create-time',
+                meta: {
+                  title: 'crms_stat_report_group-create-time',
+                  i18nKey: 'route.crms_stat_report_group-create-time'
+                }
+              },
+              {
+                name: 'crms_stat_report_group-deal-opportunity',
+                path: '/crms/stat/report/group-deal-opportunity',
+                component: 'view.crms_stat_report_group-deal-opportunity',
+                meta: {
+                  title: 'crms_stat_report_group-deal-opportunity',
+                  i18nKey: 'route.crms_stat_report_group-deal-opportunity'
+                }
+              },
+              {
+                name: 'crms_stat_report_group-owner',
+                path: '/crms/stat/report/group-owner',
+                component: 'view.crms_stat_report_group-owner',
+                meta: {
+                  title: 'crms_stat_report_group-owner',
+                  i18nKey: 'route.crms_stat_report_group-owner'
+                }
+              },
+              {
+                name: 'crms_stat_report_group-payment-plan',
+                path: '/crms/stat/report/group-payment-plan',
+                component: 'view.crms_stat_report_group-payment-plan',
+                meta: {
+                  title: 'crms_stat_report_group-payment-plan',
+                  i18nKey: 'route.crms_stat_report_group-payment-plan'
+                }
+              },
+              {
+                name: 'crms_stat_report_group-product',
+                path: '/crms/stat/report/group-product',
+                component: 'view.crms_stat_report_group-product',
+                meta: {
+                  title: 'crms_stat_report_group-product',
+                  i18nKey: 'route.crms_stat_report_group-product'
+                }
+              },
+              {
+                name: 'crms_stat_report_group-province',
+                path: '/crms/stat/report/group-province',
+                component: 'view.crms_stat_report_group-province',
+                meta: {
+                  title: 'crms_stat_report_group-province',
+                  i18nKey: 'route.crms_stat_report_group-province'
+                }
+              },
+              {
+                name: 'crms_stat_report_group-time',
+                path: '/crms/stat/report/group-time',
+                component: 'view.crms_stat_report_group-time',
+                meta: {
+                  title: 'crms_stat_report_group-time',
+                  i18nKey: 'route.crms_stat_report_group-time'
+                }
+              },
+              {
+                name: 'crms_stat_report_invoice-record',
+                path: '/crms/stat/report/invoice-record',
+                component: 'view.crms_stat_report_invoice-record',
+                meta: {
+                  title: 'crms_stat_report_invoice-record',
+                  i18nKey: 'route.crms_stat_report_invoice-record'
+                }
+              },
+              {
+                name: 'crms_stat_report_lead-record',
+                path: '/crms/stat/report/lead-record',
+                component: 'view.crms_stat_report_lead-record',
+                meta: {
+                  title: 'crms_stat_report_lead-record',
+                  i18nKey: 'route.crms_stat_report_lead-record'
+                }
+              },
+              {
+                name: 'crms_stat_report_mass-email',
+                path: '/crms/stat/report/mass-email',
+                component: 'view.crms_stat_report_mass-email',
+                meta: {
+                  title: 'crms_stat_report_mass-email',
+                  i18nKey: 'route.crms_stat_report_mass-email'
+                }
+              },
+              {
+                name: 'crms_stat_report_mass-sms',
+                path: '/crms/stat/report/mass-sms',
+                component: 'view.crms_stat_report_mass-sms',
+                meta: {
+                  title: 'crms_stat_report_mass-sms',
+                  i18nKey: 'route.crms_stat_report_mass-sms'
+                }
+              },
+              {
+                name: 'crms_stat_report_money-deal',
+                path: '/crms/stat/report/money-deal',
+                component: 'view.crms_stat_report_money-deal',
+                meta: {
+                  title: 'crms_stat_report_money-deal',
+                  i18nKey: 'route.crms_stat_report_money-deal'
+                }
+              },
+              {
+                name: 'crms_stat_report_money-finance',
+                path: '/crms/stat/report/money-finance',
+                component: 'view.crms_stat_report_money-finance',
+                meta: {
+                  title: 'crms_stat_report_money-finance',
+                  i18nKey: 'route.crms_stat_report_money-finance'
+                }
+              },
+              {
+                name: 'crms_stat_report_money-payment',
+                path: '/crms/stat/report/money-payment',
+                component: 'view.crms_stat_report_money-payment',
+                meta: {
+                  title: 'crms_stat_report_money-payment',
+                  i18nKey: 'route.crms_stat_report_money-payment'
+                }
+              },
+              {
+                name: 'crms_stat_report_opportunity-record',
+                path: '/crms/stat/report/opportunity-record',
+                component: 'view.crms_stat_report_opportunity-record',
+                meta: {
+                  title: 'crms_stat_report_opportunity-record',
+                  i18nKey: 'route.crms_stat_report_opportunity-record'
+                }
+              },
+              {
+                name: 'crms_stat_report_order-record',
+                path: '/crms/stat/report/order-record',
+                component: 'view.crms_stat_report_order-record',
+                meta: {
+                  title: 'crms_stat_report_order-record',
+                  i18nKey: 'route.crms_stat_report_order-record'
+                }
+              },
+              {
+                name: 'crms_stat_report_payment-plan-record',
+                path: '/crms/stat/report/payment-plan-record',
+                component: 'view.crms_stat_report_payment-plan-record',
+                meta: {
+                  title: 'crms_stat_report_payment-plan-record',
+                  i18nKey: 'route.crms_stat_report_payment-plan-record'
+                }
+              },
+              {
+                name: 'crms_stat_report_payment-record',
+                path: '/crms/stat/report/payment-record',
+                component: 'view.crms_stat_report_payment-record',
+                meta: {
+                  title: 'crms_stat_report_payment-record',
+                  i18nKey: 'route.crms_stat_report_payment-record'
+                }
+              },
+              {
+                name: 'crms_stat_report_sales-forecast',
+                path: '/crms/stat/report/sales-forecast',
+                component: 'view.crms_stat_report_sales-forecast',
+                meta: {
+                  title: 'crms_stat_report_sales-forecast',
+                  i18nKey: 'route.crms_stat_report_sales-forecast'
+                }
+              },
+              {
+                name: 'crms_stat_report_sales-forecast-analysis',
+                path: '/crms/stat/report/sales-forecast-analysis',
+                component: 'view.crms_stat_report_sales-forecast-analysis',
+                meta: {
+                  title: 'crms_stat_report_sales-forecast-analysis',
+                  i18nKey: 'route.crms_stat_report_sales-forecast-analysis'
+                }
+              },
+              {
+                name: 'crms_stat_report_sales-funnel',
+                path: '/crms/stat/report/sales-funnel',
+                component: 'view.crms_stat_report_sales-funnel',
+                meta: {
+                  title: 'crms_stat_report_sales-funnel',
+                  i18nKey: 'route.crms_stat_report_sales-funnel'
+                }
+              },
+              {
+                name: 'crms_stat_report_sales-funnel-analysis',
+                path: '/crms/stat/report/sales-funnel-analysis',
+                component: 'view.crms_stat_report_sales-funnel-analysis',
+                meta: {
+                  title: 'crms_stat_report_sales-funnel-analysis',
+                  i18nKey: 'route.crms_stat_report_sales-funnel-analysis'
+                }
+              },
+              {
+                name: 'crms_stat_report_work-report-detail',
+                path: '/crms/stat/report/work-report-detail',
+                component: 'view.crms_stat_report_work-report-detail',
+                meta: {
+                  title: 'crms_stat_report_work-report-detail',
+                  i18nKey: 'route.crms_stat_report_work-report-detail'
+                }
+              }
+            ]
+          },
+          {
+            name: 'crms_stat_summary',
+            path: '/crms/stat/summary',
+            component: 'view.crms_stat_summary',
+            meta: {
+              title: 'crms_stat_summary',
+              i18nKey: 'route.crms_stat_summary'
+            }
+          },
+          {
+            name: 'crms_stat_target-achievement',
+            path: '/crms/stat/target-achievement',
+            component: 'view.crms_stat_target-achievement',
+            meta: {
+              title: 'crms_stat_target-achievement',
+              i18nKey: 'route.crms_stat_target-achievement'
+            }
+          }
+        ]
+      },
+      {
+        name: 'crms_work-order',
+        path: '/crms/work-order',
+        meta: {
+          title: 'crms_work-order',
+          i18nKey: 'route.crms_work-order'
+        },
+        children: [
+          {
+            name: 'crms_work-order_detail',
+            path: '/crms/work-order/detail',
+            component: 'view.crms_work-order_detail',
+            meta: {
+              title: 'crms_work-order_detail',
+              i18nKey: 'route.crms_work-order_detail'
+            }
+          },
+          {
+            name: 'crms_work-order_list',
+            path: '/crms/work-order/list',
+            component: 'view.crms_work-order_list',
+            meta: {
+              title: 'crms_work-order_list',
+              i18nKey: 'route.crms_work-order_list'
+            }
+          }
+        ]
       }
     ]
   },

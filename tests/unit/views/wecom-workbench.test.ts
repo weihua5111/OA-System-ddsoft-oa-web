@@ -4,16 +4,68 @@
  * 20261013：原「待办数据」独立成卡、日历卡片右侧是「N日事项」面板，
  * 现合并为一张卡：左栏日历（标题/月份导航/筛选/网格/占比饼图），右栏待办列表。
  * 本测试锁定三件事：合并后的结构、日历筛选真的生效、饼图按归属维度出比例。
+ *
+ * 20261029-chenweihua：页面里五组切换器统一改用 naive-ui 的 NTabs（type="line"），
+ * 标签元素从自研的 .xxx-btn 变成框架渲染的 .n-tabs-tab。断言一律写成
+ * 「组名类 + .n-tabs-tab」两段选择器 —— 组名仍然挂在 NTabs 的根节点上，用它限定范围，
+ * 免得误取到同一张卡片里的其它 tabs。
+ * 同时本组件的文案全部走 $t，而测试 app 之前没有安装 i18n：$t 会原样吐出 key
+ * （wecom.statTodo / common.all …），所有中文文案断言都不可能命中（改动前就有 5 条因此常红）。
+ * 这里显式把 zh-CN 语言包装进全局作用域，让文案断言真正生效。
  */
 import { readFileSync } from 'node:fs';
 import { mount } from '@vue/test-utils';
 import { createRouter, createWebHashHistory } from 'vue-router';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@/locales';
 import WecomWorkbench from '@/views/wecom/components/wecom-workbench.vue';
 
 /** 网格布局的定位类只存在于样式表里，jsdom 取不到 scoped 样式，只能回读源码核对 */
 const SFC_PATH = 'D:/dev/oa-web/src/views/wecom/components/wecom-workbench.vue';
+
+const SFC_SRC = readFileSync(SFC_PATH, 'utf8');
+
+/**
+ * 样式不变量只取 <style> 块，并且先去掉块注释：
+ * 模板注释里也会写类名（如「原 .card-header .card-title 灰底轨道」），拿整份文件匹配
+ * 会把注释算成规则；本 SFC 的样式块内没有 // 行注释，去块注释即可。
+ *
+ * 20261029：五组 tabs 与卡片标题的观感规则已抽到 src/styles/css/wecom-tabs.css
+ * （由 SFC 末尾的 <style scoped src> 引入，服务大厅共用同一份），
+ * 因此这里把两份源码拼接后再匹配 —— 断言的仍是「组件实际生效的样式」，只是来源多了一处。
+ */
+const TABS_CSS_PATH = 'D:/dev/oa-web/src/styles/css/wecom-tabs.css';
+
+/** 去块注释（外部 css 里也有大量说明注释，同样不能算成规则） */
+function stripComments(src: string) {
+  return src.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+const STYLE_SRC = `${stripComments(SFC_SRC.slice(SFC_SRC.indexOf('<style')))}
+${stripComments(readFileSync(TABS_CSS_PATH, 'utf8'))}`;
+
+/** 选择器 → 正则片段：转义元字符，空格放宽成 \s+，并锚定行首（本样式块是扁平的零缩进规则，锚行首可以避免 `.a .b` 误配成 `.b`） */
+function selPattern(selector: string) {
+  const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  return `^[ \\t]*${esc}`;
+}
+
+/** 取选择器的规则体（命中不到返回空串，让断言干净地失败而不是抛 undefined） */
+function styleRule(selector: string) {
+  return STYLE_SRC.match(new RegExp(`${selPattern(selector)}\\s*\\{([^}]*)\\}`, 'm'))?.[1] ?? '';
+}
+
+/** 规则体内某个属性的数值（只支持 px，含负值）；缺失返回 NaN，可与具体数值比较而不会假绿 */
+function styleNum(selector: string, prop: string) {
+  const v = styleRule(selector).match(new RegExp(`(?:^|[;\\s])${prop}:\\s*(-?[\\d.]+)px`))?.[1];
+  return Number.parseFloat(v ?? 'NaN');
+}
+
+/** 规则条数：同名规则出现两次就是新旧并存，后一份会静默盖掉前一份（本轮踩过） */
+function ruleCount(selector: string) {
+  return (STYLE_SRC.match(new RegExp(`${selPattern(selector)}\\s*\\{`, 'gm')) ?? []).length;
+}
 
 vi.mock('@/service/api/carousel', () => ({
   fetchCarouselById: vi.fn().mockResolvedValue(null)
@@ -38,10 +90,18 @@ const router = createRouter({
 });
 
 function mountWorkbench() {
-  return mount(WecomWorkbench, { global: { plugins: [router] } });
+  // i18n 作为插件装进测试 app：模板里的 $t 由全局 Composer 提供
+  return mount(WecomWorkbench, { global: { plugins: [router, i18n] } });
 }
 
 describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
+  beforeAll(async () => {
+    // 语言包在生产里是懒加载的（见 src/locales 的 loadLocaleMessages），测试里同步取一次灌进全局作用域
+    const messages = (await import('@/locales/langs/zh-us')).default;
+    i18n.global.setLocaleMessage('zh-CN', messages);
+    i18n.global.locale.value = 'zh-CN';
+  });
+
   beforeEach(() => {
     setActivePinia(createPinia());
   });
@@ -72,7 +132,12 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
 
     const side = wrapper.find('.cal-side');
     expect(side.find('.cal-filter-tabs').exists()).toBe(true);
-    expect(side.findAll('.cal-filter-btn').map(b => b.text().trim())).toEqual(['全部', '本月', '本周', '今天']);
+    expect(side.findAll('.cal-filter-tabs .n-tabs-tab').map(b => b.text().trim())).toEqual([
+      '全部',
+      '本月',
+      '本周',
+      '今天'
+    ]);
     // 不再有一层横跨整卡的 header
     expect(wrapper.find('.cal-todo-header').exists()).toBe(false);
   });
@@ -83,8 +148,11 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
 
     expect(panel.find('.todo-read-tabs').exists()).toBe(true);
     expect(panel.find('.todo-filter-tabs').exists()).toBe(true);
+    // 20261029-chenweihua：一级 tabs 改用框架的 NTabs，标签元素由自研 .todo-read-btn 变成
+    // naive 渲染的 .n-tabs-tab（类名 todo-read-tabs 仍然挂在 NTabs 根上，用它限定范围，
+    // 免得误取到同卡片里其它 tabs）。text() 里带角标数字，按原规则去掉尾部数字。
     expect(
-      panel.findAll('.todo-read-btn').map(b =>
+      panel.findAll('.todo-read-tabs .n-tabs-tab').map(b =>
         b
           .text()
           .replace(/\d+\s*$/, '')
@@ -111,14 +179,14 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     expect(bg).toContain('#3B82F6');
     expect(bg).toContain('#F59E0B');
 
-    // 图例 title 带数量与百分比
+    // 图例 title 带数量与百分比；文案由 wecom.todoItemTip = '{label}：{value}（完成 {percent}%）' 渲染
     const titles = wrapper.findAll('.origin-legend-item').map(el => el.attributes('title'));
-    expect(titles[0]).toBe('我新建：3 项（37.5%）');
-    expect(titles[1]).toBe('我办理：4 项（50%）');
-    expect(titles[2]).toBe('抄送我的：1 项（12.5%）');
+    expect(titles[0]).toBe('我新建：3（完成 37.5%）');
+    expect(titles[1]).toBe('我办理：4（完成 50%）');
+    expect(titles[2]).toBe('抄送我的：1（完成 12.5%）');
 
     // 切到「待阅」列表只剩抄送类，但饼图仍统计三类归属
-    const readBtn = wrapper.findAll('.todo-read-btn').find(b => b.text().includes('待阅'))!;
+    const readBtn = wrapper.findAll('.todo-read-tabs .n-tabs-tab').find(b => b.text().includes('待阅'))!;
     await readBtn.trigger('click');
     await wrapper.vm.$nextTick();
 
@@ -135,7 +203,7 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     const allDots = dots();
     expect(allDots).toBeGreaterThan(0);
 
-    const todayBtn = wrapper.findAll('.cal-filter-btn').find(b => b.text() === '今天')!;
+    const todayBtn = wrapper.findAll('.cal-filter-tabs .n-tabs-tab').find(b => b.text() === '今天')!;
     await todayBtn.trigger('click');
     await wrapper.vm.$nextTick();
 
@@ -167,137 +235,112 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     expect(src).toMatch(/\.workbench-cols,\s*\.wb-col\s*\{\s*display:\s*contents;/);
   });
 
-  it('分类 tab 角标：负位移必须小于容器 padding，否则会被 overflow 裁掉一半', () => {
+  it('五组 tabs 与两张卡片标题共用同一套类名，角标改为行内不被框架裁掉', () => {
     const wrapper = mountWorkbench();
-    const badges = wrapper.findAll('.cat-tab-badge');
-    expect(badges.length).toBeGreaterThan(0);
 
-    // .category-tabs 的 overflow-x:auto 会把 overflow-y 从 visible 计算成 auto（CSS 规范不允许共存），
-    // 容器于是成为裁剪盒；角标是绝对定位负位移，必须被 padding-top / padding-right 完整包住。
-    const src = readFileSync(SFC_PATH, 'utf8');
-    const rule = (cls: string) => {
-      // 注释里也会出现类名，跳过注释块再取规则体
-      const body = src.replace(/\/\*[\s\S]*?\*\//g, '').match(new RegExp(`\\.${cls}\\s*\\{([^}]*)\\}`))?.[1];
-      return body ?? '';
-    };
-    const px = (token: string) => Number.parseFloat(token);
-    const pad = (body: string) => {
-      const v = body
-        .match(/padding:\s*([^;]+);/)?.[1]
-        .trim()
-        .split(/\s+/)
-        .map(px);
-      if (!v?.length) return null;
-      // 20261015-chenweihua：容器内边距改成 1 值简写（padding: 3px），这里先按 CSS 简写规则
-      // 展开成 4 值（1 值=四边同、2 值=上下/左右、3 值=上/左右/下），校验只看 top/right
-      let four = v;
-      if (v.length === 1) four = [v[0], v[0], v[0], v[0]];
-      else if (v.length === 2) four = [v[0], v[1], v[0], v[1]];
-      return four.length === 4 ? { top: four[0], right: four[1] } : null;
-    };
-    const num = (body: string, prop: string) => px(body.match(new RegExp(`${prop}:\\s*(-?[\\d.]+)px`))?.[1] ?? '0');
-
-    const container = pad(rule('category-tabs'));
-    const badge = rule('cat-tab-badge');
-    expect(container).not.toBeNull();
-    expect(badge).toContain('position: absolute');
-
-    // top:-2px 需要 padding-top >= 2；right:-2px 需要 padding-right >= 2
-    expect(-num(badge, 'top')).toBeLessThanOrEqual(container!.top);
-    expect(-num(badge, 'right')).toBeLessThanOrEqual(container!.right);
-  });
-
-  it('分类 tab 灰底高度：与右侧待办面板的分段控制器等高（上下内边距 3px + 按钮 24px = 30px）', () => {
-    const src = readFileSync(SFC_PATH, 'utf8');
-    const rule = (cls: string) =>
-      src.replace(/\/\*[\s\S]*?\*\//g, '').match(new RegExp(`\\.${cls}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
-    const num = (cls: string, prop: string) =>
-      Number.parseFloat(rule(cls).match(new RegExp(`(?:^|[;{\\s])${prop}:\\s*(-?[\\d.]+)px`))?.[1] ?? 'NaN');
-
-    // 20261015-chenweihua：两块分段控制器并排出现，灰底高度必须一致，否则视觉上一高一矮
-    expect(num('category-tabs', 'height')).toBe(num('todo-read-tabs', 'height'));
-    expect(num('cat-tab', 'height')).toBe(num('todo-read-btn', 'height'));
-    // 容器定高必须等于「上下内边距 + 按钮高度」，三者自洽，改一个要同步改另外两个
-    expect(rule('category-tabs')).toContain('box-sizing: border-box');
-    expect(num('category-tabs', 'height')).toBe(num('cat-tab', 'height') + 6);
-  });
-
-  it('通知公告 tab 与右卡标题：并入分段控制器同一套尺寸（灰底 30px、按钮 24px）', () => {
-    const src = readFileSync(SFC_PATH, 'utf8');
-    // 20261015-chenweihua：组合选择器（.card-header .card-title）要原样匹配，故按传入的选择器拼正则
-    const sel = (selector: string) =>
-      src
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .match(new RegExp(`${selector.replace(/\./g, '\\.').replace(/\s+/g, '\\s+')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
-    const num = (body: string, prop: string) =>
-      Number.parseFloat(body.match(new RegExp(`(?:^|[;{\\s])${prop}:\\s*(-?[\\d.]+)px`))?.[1] ?? 'NaN');
-
-    // 通知公告的 tab 组：灰底 30px、按钮 24px，与待办面板的分段控制器逐项等高
-    expect(num(sel('.sh-hero-tabs'), 'height')).toBe(num(sel('.todo-read-tabs'), 'height'));
-    expect(num(sel('.sh-hero-tab'), 'height')).toBe(num(sel('.todo-read-btn'), 'height'));
-    // 常用入口 / 常用资料标题：灰底轨道 30px，与 tab 组同一套尺寸
-    expect(num(sel('.card-header .card-title'), 'height')).toBe(num(sel('.sh-hero-tabs'), 'height'));
-    expect(sel('.card-header .card-title')).toContain('background: var(--fill-2)');
-    expect(sel('.card-header .card-title')).toContain('box-sizing: border-box');
-    // 20261015-chenweihua：标题改成「灰底轨道 + 内层白底胶囊」两层后，内层胶囊必须与
-    // .todo-read-btn 选中态逐项同款（24px 定高、白底、主色文字），否则又和那个按钮长得不一样
-    expect(num(sel('.card-header .card-title-btn'), 'height')).toBe(num(sel('.todo-read-btn'), 'height'));
-    expect(sel('.card-header .card-title-btn')).toContain('background: rgb(var(--container-bg-color))');
-    expect(sel('.card-header .card-title-btn')).toContain('color: rgb(var(--primary-color))');
-
-    // 20261015-chenweihua：内层胶囊的图标规格与分类 tab（.cat-tab）对齐 ——
-    // 「图标到左边的距离」= padding-left 必须一样，角标则挂到胶囊右上角，与 .cat-tab-badge 同款。
-    const padLeft = (body: string) => {
-      const v = body
-        .match(/padding:\s*([^;]+);/)?.[1]
-        .trim()
-        .split(/\s+/)
-        .map(Number.parseFloat);
-      if (!v?.length) return Number.NaN;
-      if (v.length === 1) return v[0];
-      return v.length === 4 ? v[3] : Number.NaN;
-    };
-    // 先把 .cat-tab / .cat-tab-badge 的绝对值钉死，避免两侧都解析失败（NaN === NaN）时假绿
-    expect(padLeft(sel('.cat-tab'))).toBe(10);
-    expect(padLeft(sel('.card-header .card-title-btn'))).toBe(padLeft(sel('.cat-tab')));
-    // 角标要绝对定位才可能落在右上角；-2px 是照抄 .cat-tab-badge 的位移
-    expect(sel('.card-header .card-title-btn')).toContain('position: relative');
-    const corner = (cls: string) => ({
-      top: num(sel(cls), 'top'),
-      right: num(sel(cls), 'right'),
-      height: num(sel(cls), 'height')
-    });
-    expect(corner('.cat-tab-badge')).toEqual({ top: -2, right: -2, height: 16 });
-    for (const cls of ['.quick-total-badge', '.material-total-badge']) {
-      expect(sel(cls)).toContain('position: absolute');
-      expect(corner(cls)).toEqual(corner('.cat-tab-badge'));
+    // 组名（todo-read-tabs / category-tabs …）只承担定位差异，观感全部来自共享类 .wecom-tabs；
+    // 少挂一处就是那一组独自回到框架默认值，五组观感立刻分叉
+    for (const group of ['todo-read-tabs', 'todo-filter-tabs', 'cal-filter-tabs', 'sh-hero-tabs', 'category-tabs']) {
+      expect(wrapper.find(`.${group}.wecom-tabs`).exists(), `${group} 应挂共享类`).toBe(true);
     }
+
+    // 角标从「绝对定位 + 负位移」改成行内跟随文字：naive 的 .n-tabs-nav-scroll-wrapper 是
+    // overflow:hidden，向上溢出 Tab 上沿的角标会被裁掉。这是本轮最容易被人「改回去」的一点，钉死。
+    expect(wrapper.findAll('.wecom-tab-badge').length).toBeGreaterThan(0);
+    const badge = styleRule('.wecom-tab-badge');
+    expect(badge).toContain('display: inline-flex');
+    expect(badge).not.toContain('position: absolute');
+
+    // 通知公告那组的计数原本写成行文式「文字( 数字 )」+ .sh-hero-tab-count，是五组里唯一的例外；
+    // 现在也走共享角标，五组的标签结构统一成「图标 + 文字 + 角标」。
+    expect(wrapper.findAll('.sh-hero-tabs .wecom-tab-badge').length).toBeGreaterThan(0);
+
+    // 两张卡片标题不可点击，不套 NTabs，但复用同一套类（.wecom-tab-label 管排布、.wecom-tab-badge 管角标）
+    const titles = wrapper.findAll('.card-header .card-title-btn');
+    expect(titles).toHaveLength(2);
+    for (const title of titles) {
+      expect(title.classes()).toContain('wecom-tab-label');
+      expect(title.find('.wecom-tab-badge').exists()).toBe(true);
+    }
+  });
+
+  it('旧的自研分段控件样式已全部清除，且不存在同名规则新旧并存', () => {
+    // 原五份「灰底轨道 + 白底胶囊」的类名要么整个消失，要么只剩模板上的组名钩子（容器 class），
+    // 样式规则必须一条不剩：留一份同名规则 = 留一份同优先级覆盖，naive 的观感会被悄悄盖回去
+    // （本轮就出现过 .sh-hero-tabs 新旧两份并存，新写的 margin 被旧份的 height + 灰底吃掉）。
+    for (const dead of [
+      '.cat-tab',
+      '.cat-tab-badge',
+      '.category-tabs',
+      '.todo-tab-btn',
+      '.todo-read-btn',
+      '.cal-filter-btn',
+      '.sh-hero-tab',
+      '.sh-hero-tab-count',
+      '.quick-total-badge',
+      '.material-total-badge',
+      '.card-header .card-title'
+    ]) {
+      expect(styleRule(dead), `${dead} 的规则应已删除`).toBe('');
+    }
+
+    // 每组的容器规则至多一条（只写定位差异）；出现两条就是新旧并存
+    for (const group of [
+      '.wecom-tabs',
+      '.wecom-tab-label',
+      '.wecom-tab-badge',
+      '.todo-read-tabs',
+      '.todo-filter-tabs',
+      '.cal-filter-tabs',
+      '.sh-hero-tabs',
+      '.category-tabs'
+    ]) {
+      expect(ruleCount(group), `${group} 规则应唯一`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('卡片标题用 CSS 复刻「选中态 line tab」，Tab 间距全页压到 14px', () => {
+    // 框架 small 档的四个尺寸：tabFontSizeSmall = 14px、tabPaddingSmallLine = "6px 0"、
+    // .n-tabs-bar 高 2px + 主色 + 贴底。标题不是真 tab（没有对应面板、不可点击），只能用 CSS 逐项对齐，
+    // 少一项就会和紧挨着的 tabs 一眼看出两套规格。下划线写 border-bottom 而不是绝对定位伪元素：
+    // 少一层定位依赖，也不会像原「灰底轨道 + 白底胶囊」那样要维护两层尺寸。
+    const titleSel = '.card-header .card-title-btn';
+    expect(styleRule(titleSel)).toContain('padding: 6px 0');
+    expect(styleRule(titleSel)).toContain('border-bottom: 2px solid rgb(var(--primary-color))');
+    expect(styleRule(titleSel)).toContain('color: rgb(var(--primary-color))');
+    expect(styleNum(titleSel, 'font-size')).toBe(14);
+
+    // 五组 tabs 的间距：line 类型 small 档由 .n-tabs-tab-pad 撑开 --n-tab-gap（默认 36px），太松。
+    // 不直接覆盖 --n-tab-gap —— naive 把主题变量以「内联 style」写在根元素上，子类声明的自定义属性
+    // 优先级更低；改 pad 的 width 是唯一稳的路径，且必须用 :deep 穿透 scoped。
+    expect(styleNum('.wecom-tabs :deep(.n-tabs-tab-pad)', 'width')).toBe(14);
   });
 
   it('待办/待阅/通知三个一级 tab 补图标，图标名与问候卡三块统计一致', () => {
     const wrapper = mountWorkbench();
 
-    // 三个 tab 各带一个图标（14px 线性图标，无图标时会退化成带 ? 的兜底块）
-    const icons = wrapper.findAll('.todo-read-tabs .todo-read-btn .wecom-icon');
+    // 三个 tab 各带一个图标（14px 线性图标，无图标时会退化成带 ? 的兜底块）；
+    // 改用 NTabs 后标签元素是框架的 .n-tabs-tab，图标在默认插槽里，层级多一层但选择器写法不变
+    const icons = wrapper.findAll('.todo-read-tabs .n-tabs-tab .wecom-icon');
     expect(icons).toHaveLength(3);
 
     // 20261015-chenweihua：图标名刻板对齐问候卡「待办/待阅/通知」三块统计，同一概念不出现两个图标
-    const src = readFileSync(SFC_PATH, 'utf8');
     for (const name of ['clipboard-check', 'book-open', 'bell']) {
-      expect(src).toContain(`icon: '${name}'`);
+      expect(SFC_SRC).toContain(`icon: '${name}'`);
     }
 
-    // 20261015-chenweihua：「图标到左边的间距」= 水平内边距，必须与下方分类 tab 的 .cat-tab 整条一样；
-    // 两侧绝对值都钉死（避免两侧都解析失败时假绿），改任一侧都会红
-    const ruleOf = (cls: string) =>
-      src.replace(/\/\*[\s\S]*?\*\//g, '').match(new RegExp(`\\.${cls}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
-    expect(ruleOf('cat-tab')).toContain('padding: 0 14px 0 10px');
-    expect(ruleOf('todo-read-btn')).toContain('padding: 0 14px 0 10px');
+    // 20261029-chenweihua：原来靠「左右内边距」对齐图标与文字的间距（.cat-tab / .todo-read-btn 同为
+    // 0 14px 0 10px），改框架后标签内边距归框架管，这里改成钉住共享排布类的「图标-文字」间距 5px，
+    // 五组 tabs 与两张卡片标题同源，改一处会同时影响全部，比原来逐组比对更严
+    expect(styleNum('.wecom-tab-label', 'gap')).toBe(5);
 
-    // 默认停在「待办」：选中态图标跟随文字转主题色，未选中走 #888（与 .cat-tab 同一套规则）
-    const active = wrapper.findAll('.todo-read-btn').find(b => b.text().includes('待办'))!;
+    // 默认停在「待办」：选中态图标跟随文字转主题色，未选中走 #888。
+    // 用框架的选中态类名判定（而不是按文案 find）：文案走 $t，按位置/状态取更稳
+    const tabs = wrapper.findAll('.todo-read-tabs .n-tabs-tab');
+    const active = tabs.find(t => t.classes().includes('n-tabs-tab--active'))!;
+    const inactive = tabs.find(t => !t.classes().includes('n-tabs-tab--active'))!;
+    expect(active.text()).toContain('待办');
     expect(active.find('.wecom-icon').attributes('style')).toContain('rgb(var(--primary-color))');
-    const inactive = wrapper.findAll('.todo-read-btn').find(b => b.text().includes('待阅'))!;
     expect(inactive.find('.wecom-icon').attributes('style')).toContain('rgb(136, 136, 136)');
   });
 });

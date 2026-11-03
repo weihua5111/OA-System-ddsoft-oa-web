@@ -2,8 +2,8 @@
 import { defineAsyncComponent } from 'vue';
 defineOptions({ name: 'MonitorSnailjob' });
 
-const SnailJobList = defineAsyncComponent(() => import('./components/SnailJobList.vue'));
-const SnailJobLog = defineAsyncComponent(() => import('./components/SnailJobLog.vue'));
+const SnailJobList = defineAsyncComponent(() => import('./snailjob/components/SnailJobList.vue'));
+const SnailJobLog = defineAsyncComponent(() => import('./snailjob/components/SnailJobLog.vue'));
 </script>
 
 <template>

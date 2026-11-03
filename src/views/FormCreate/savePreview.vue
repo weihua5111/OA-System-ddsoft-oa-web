@@ -4366,7 +4366,8 @@ export default {
 </template>
 
 <style lang="scss" scoped>
-@import './index.scss';
+// 20261030-迁移：@import 已被 Dart Sass 弃用（3.0 起移除），改用 @use ... as *，输出 CSS 不变。
+@use './index.scss' as *;
 .drawer-nodata {
   font-size: 38px;
   position: absolute;

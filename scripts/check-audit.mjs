@@ -68,6 +68,11 @@ const EXCEPTIONS = new Map([
     reason: '同 1114937（html-support 子包条目）',
     review: '同 1114937'
   }],
+  ['1243066', {
+    module: 'zod',
+    reason: 'Zod 校验超大受约束集合致内存耗尽 DoS（GHSA-mrhx-c7xc-m3w5，high）。路径 @umoteam/editor>@imgly/background-removal>zod@3.25.76：@imgly 声明 zod@^3 且 3.x 系无回移植修复（补丁仅在 4.6.6+，跨 major 不可 override）；其 z.object 仅校验库自身 removeBackground 的配置入参（publicPath/output/progress），全链无任何用户提交数据进入该 schema，DoS 触发条件（oversized constrained collections）不可达。@umoteam/viewer 的 zod 4.x 路径已由 overrides 钉至 4.6.7',
+    review: '@umoteam/editor 升级并切换到 zod 4.6.6+（或 @imgly 移除 zod 依赖）时移除登记'
+  }],
 ]);
 
 /* ------------------------------------------------------------------ *

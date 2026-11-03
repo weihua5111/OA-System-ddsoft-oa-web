@@ -14,6 +14,7 @@ import { NDescriptions, NDescriptionsItem, NProgress, NSpace, NTag } from 'naive
 import { ensureUserNames, fetchTaskAttachments, fetchTaskDetail, userNameOf } from '@/service/api/collab-task';
 import { fetchObjectives } from '@/service/api/okr';
 import { fetchProjectList } from '@/service/api/project';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import type { Task, TaskAttachment } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 import TaskStatusTag from './TaskStatusTag.vue';
@@ -143,8 +144,9 @@ watch(() => props.task?.id, load, { immediate: true });
       <NTag type="error" :bordered="false">{{ task.blockReason }}</NTag>
     </NDescriptionsItem>
     <NDescriptionsItem label="任务内容" :span="2">
-      <!-- 描述为富文本，含 HTML 标签，须按 HTML 渲染而非纯文本插值 -->
-      <div v-if="hasDescription" v-html="task.description" />
+      <!-- 描述为任务创建者输入的富文本，属不可信 HTML：输出前必须过 sanitizeRichTextHtml（DOMPurify 白名单消毒），否则构成存储型 XSS -->
+      <!-- eslint-disable-next-line vue/no-v-html, v-html-sanitize/require-sanitized-v-html -- 已消毒 -->
+      <div v-if="hasDescription" v-html="sanitizeRichTextHtml(task.description)" />
       <span v-else>暂无描述</span>
     </NDescriptionsItem>
   </NDescriptions>

@@ -2142,9 +2142,11 @@ function onPhone() {
 }
 
 .hall-shell .container {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 20px;
+  /* 20261103-chenweihua-设计稿要求铺满容器，去掉固定 1280px 最大宽度 */
+  width: 100%;
+  margin: 0;
+  /* 20261103-chenweihua-设计稿要求左右铺满，清掉左右内边距 */
+  padding: 0;
 }
 
 .hall-shell ul {
@@ -3070,7 +3072,8 @@ function onPhone() {
 .hall-shell .page-hall {
   /* 20261101-chenweihua-个人事项页底色与个人中心一致，取最外层布局底色 */
   background: rgb(var(--layout-bg-color, 242 242 247));
-  padding: 20px 0 40px;
+  /* 20261103-chenweihua-设计稿要求铺满容器，清掉上下内边距（左右本来就是 0） */
+  padding: 0;
 }
 
 /* 配置菜单内联路由（如 /affair-progress）：动态组件在 .hall-content 中渲染 */
@@ -3684,6 +3687,10 @@ function onPhone() {
   font-size: 18px;
   font-weight: 600;
   margin: 0 auto 12px;
+  /* 20261103-chenweihua-步骤连接线（.step-line）要从数字圆的底下穿过，
+     给 .step-num 建独立层叠上下文盖在上方。 */
+  position: relative;
+  z-index: 1;
 }
 
 .hall-shell .step-content h4 {
@@ -3846,7 +3853,8 @@ function onPhone() {
 .hall-shell .page-center {
   /* 20261101-chenweihua-个人中心整页底色取最外层布局底色（--layout-bg-color，亮色 #f2f2f7） */
   background: rgb(var(--layout-bg-color, 242 242 247));
-  padding: 20px 0 40px;
+  /* 20261103-chenweihua-设计稿要求铺满容器，清掉上下内边距（左右本来就是 0） */
+  padding: 0;
 }
 
 .hall-shell .center-layout {
@@ -4286,7 +4294,8 @@ function onPhone() {
 
 @container hall (max-width: 768px) {
   .hall-shell .container {
-    padding: 0 16px;
+    /* 20261103-chenweihua-与桌面端保持一致，移动端也清左右内边距 */
+    padding: 0;
   }
   .hall-shell .logo-text h1 {
     font-size: 18px;

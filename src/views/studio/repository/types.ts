@@ -254,6 +254,19 @@ export interface StudioPreviewBundle {
 }
 
 /**
+ * 预览保鲜指纹（GET /studio/project/{id}/preview-fingerprint）。
+ * 20261028-chenweihua：浏览器端持久缓存（IndexedDB）的协商依据 ——
+ * 指纹一致 ⇒ 本地缓存的 bundle 就是最新数据，直接渲染；
+ * 不一致 ⇒ 重拉完整 bundle。projectId 与 revision 都按字符串/数字原样透出。
+ */
+export interface StudioPreviewFingerprint {
+  projectId: string;
+  projectRevision: number;
+  /** 32 位 MD5；服务端实时聚合，绝不缓存 */
+  fingerprint: string;
+}
+
+/**
  * Studio 仓储接口
  *
  * 20260916-chenweihua: 抽接口便于单测。
@@ -280,6 +293,12 @@ export interface StudioRepository {
    * （保存时 @CacheEvict 失效），前端始终从后台读最新数据。
    */
   getPreviewBundle(projectId: string): Promise<StudioPreviewBundle>;
+
+  /**
+   * 预览保鲜指纹（20261028-chenweihua）。几百字节，服务端实时聚合不缓存。
+   * 供 previewPersistCache 协商：一致用本地缓存秒开，不一致重拉 bundle。
+   */
+  getPreviewFingerprint(projectId: string): Promise<StudioPreviewFingerprint>;
 
   // ---------- 页面 ----------
   listPages(projectId: string): Promise<StudioPageRecord[]>;

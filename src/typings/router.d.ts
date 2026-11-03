@@ -68,5 +68,28 @@ declare module 'vue-router' {
     fixedIndexInTab?: number | null;
     /** if set query parameters, it will be automatically carried when entering the route */
     query?: { key: string; value: string }[] | null;
+    /**
+     * 办公申请单类型（BP-03）。
+     *
+     * 20261103-chenweihua（BP-03）：原型里五类申请单（请假 / 出差 / 借款 / 请示 / 拜访）
+     * 各是一张**独立页面**，列与表单字段都不一样，但版式相同 ——
+     * 所以实现上是一个组件 + 路由上的类型标记，而不是复制五份组件。
+     *
+     * <p>与 `query.applyType` 的分工：
+     * ① `meta.applyKind` 是**路由自带**的类型（进这个 URL 就一定是这类申请单），
+     *    直接输 URL 也能落到对的类型上；
+     * ② `query.applyType` 是合并页（/crms/request/list）里切页签用的，
+     *    页签切换时改 URL 用的就是它。
+     * 页面解析顺序：meta.applyKind → query.applyType。
+     */
+    applyKind?: string | null;
+    /**
+     * 审批单业务类型（BP-03）。
+     *
+     * 20261103-chenweihua（BP-03）：原型里九张审批列表页（请假 / 出差 / 借款 / 请示 /
+     * 拜访 / 回款 / 退款 / 报销 / 订单）是同一套版式、九套列，各是一张独立页面。
+     * 同样用「一个组件 + 路由上的类型标记」实现，语义同 {@link RouteMeta.applyKind}。
+     */
+    bizType?: string | null;
   }
 }

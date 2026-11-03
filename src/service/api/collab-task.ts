@@ -68,9 +68,99 @@ const USE_MOCK = false;
  * 20261023-chenweihua
  */
 async function request<T = unknown>(config: Parameters<typeof flatRequest>[0]): Promise<T> {
+  assertNoMockId(config);
   const res = await flatRequest(config);
   if (res.error) throw res.error;
   return res.data as T;
+}
+
+/**
+ * 任务接口 URL 中允许出现的静态片段（其余非数字片段一律视为 ID）。
+ * 取自本文件用到的全部 /oa/task/* 模板，新增接口时若引入了新的静态片段，
+ * 需要同步登记，否则该接口会被假 ID 闸门误拦。
+ */
+const TASK_URL_STATIC_SEGMENTS = new Set([
+  'acceptance',
+  'add',
+  'assign',
+  'attachment',
+  'batch',
+  'checklist',
+  'children',
+  'closing',
+  'comment',
+  'convert',
+  'copy',
+  'cost',
+  'create',
+  'delete',
+  'detail',
+  'gantt',
+  'kanban',
+  'like',
+  'list',
+  'log',
+  'no',
+  'notify',
+  'oa',
+  'page',
+  'predecessor',
+  'progress',
+  'read',
+  'record',
+  'recycle',
+  'relation',
+  'report',
+  'resolve',
+  'restore',
+  'revoke',
+  'review',
+  'risk',
+  'share',
+  'stats',
+  'status',
+  'task',
+  'team-summary',
+  'toggle',
+  'tree',
+  'urge',
+  'update',
+  'upload',
+  'view',
+  'worklog'
+]);
+
+/**
+ * 假 ID 闸门：请求既没被 Mock 拦住、又带着演示数据的 ID 时，直接本地失败。
+ *
+ * 为什么放在这一层：模块里近 80 个接口都从这里出去，逐个函数加判断既啰嗦又容易漏；
+ * 而「Mock 列表 → 点开详情 → 请求 t211」这条链路正是后台报错刷屏的来源
+ * （/oa/task/detail/t211、/oa/task/log/task/t211、/oa/task/children/t211…）。
+ * 放在唯一出口后行为也自然：读接口抛错 → realCall 回退 Mock，页面照常显示；
+ * 写接口抛错 → strictCall 上抛，用户看到明确提示，而不是「提示成功但库里没有」。
+ *
+ * 判据是「URL 路径里出现非数字、且不在静态片段白名单里的段」：
+ * Mock 数据集的任务 ID 有两种形态——种子数据的 t1/t211/u1，以及运行时生成的 m1mf3k2j，
+ * 只有按「白名单外非数字」来判才能两种都拦住；后端主键是 bigint，天然只有数字。
+ */
+function assertNoMockId(config: Parameters<typeof flatRequest>[0]): void {
+  const url = String(config.url ?? '');
+  // 只校验任务接口，避免误伤其它地址（如 /admin/userselector/list）
+  if (url.startsWith('/oa/task/')) {
+    const path = url.split('?')[0] || '';
+    const hitMockId = path
+      .split('/')
+      .some(seg => seg !== '' && !/^\d+$/.test(seg) && !TASK_URL_STATIC_SEGMENTS.has(seg));
+    if (hitMockId) throw new Error('该任务来自演示数据集，尚未保存到服务器');
+  }
+  // 写接口的 ID 在 body 里，UUID 之外的假值经 Number() 后会变成 NaN，序列化成 null 打到后端
+  const data = config.data as Record<string, unknown> | undefined;
+  if (data && typeof data === 'object') {
+    const bodyId = data.id ?? data.taskId;
+    if (typeof bodyId === 'number' && Number.isNaN(bodyId)) {
+      throw new TypeError('该任务来自演示数据集，尚未保存到服务器');
+    }
+  }
 }
 
 /* ================= 适配层：后端 VO → 前端模型 ================= */
@@ -237,8 +327,11 @@ function toQuery(query: TaskQuery = {}): Record<string, unknown> {
     pageSize: query.pageSize || 50,
     keyword: query.keyword || undefined,
     projectId: query.projectId || undefined,
-    ownerId: query.assigneeId || undefined,
-    creatorId: query.creatorId || undefined,
+    // ownerId/creatorId 在后端是 Long，只接受数字串。
+    // 旧版本把 Mock 用户（u1..u8）写进过「筛选方案」并持久化在 localStorage，
+    // 这类历史值直接透传会绑定失败（400）；此处统一丢弃，等价于「没选人」。
+    ownerId: numericParam(query.assigneeId),
+    creatorId: numericParam(query.creatorId),
     tag: query.tag || undefined
   };
   if (query.status) q.status = STATUS_ENUM[query.status as string];
@@ -248,6 +341,12 @@ function toQuery(query: TaskQuery = {}): Record<string, unknown> {
     q.dueEnd = query.dateRange[1] ? `${query.dateRange[1]} 23:59:59` : undefined;
   }
   return q;
+}
+
+/** 只放行纯数字 ID（后端 Long 字段），其余一律视为「未填」 */
+function numericParam(v?: string | number | null): string | number | undefined {
+  if (v === null || v === undefined || v === '') return undefined;
+  return /^\d+$/.test(String(v)) ? v : undefined;
 }
 
 /* ================= 用户 ================= */
@@ -298,7 +397,11 @@ export async function fetchUsers(): Promise<ApiResult<UserInfo[]>> {
     userNameCache = new Map(users.filter(u => u.id).map(u => [u.id, u.name]));
     return ok(users);
   }
-  return mockResolve(mock.mockUsers || []);
+  // 拉取失败/为空时返回空列表，不再回退 Mock 用户。
+  // 为什么：Mock 用户 id 是 u1..u8，一旦被选人组件当成候选项，就会以 ownerId=u1
+  // 之类的值发给后端 Long 字段，必然 400（见 GlobalExceptionHandler 报错）。
+  // 空列表只会让「暂时选不了人」，不会产生脏请求。
+  return ok([]);
 }
 
 /* ================= 任务基础（真实后端：/oa/task/page、/oa/task/detail 等） ================= */
@@ -489,7 +592,10 @@ export function updateTask(id: string, patch: TaskInput, reason?: string): Promi
 /** 删除（软删进回收站） */
 export function deleteTask(id: string): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.deleteTask(id), '已删除');
-  return strictCall(request<void>({ url: `/oa/task/delete/${id}`, method: 'delete' }).then(() => true), '已删除');
+  return strictCall(
+    request<void>({ url: `/oa/task/delete/${id}`, method: 'delete' }).then(() => true),
+    '已删除'
+  );
 }
 
 /* ================= 状态 / 进度 / 分配 ================= */
@@ -550,7 +656,10 @@ export function copyTask(id: string): Promise<ApiResult<Task>> {
     const task = mock.copyTask(id);
     return task ? mockResolve(task, '复制成功') : Promise.reject(new Error('任务不存在'));
   }
-  return strictCall(request<number>({ url: `/oa/task/copy/${id}`, method: 'post' }).then(newId => mapTask({ id: newId })), '复制成功');
+  return strictCall(
+    request<number>({ url: `/oa/task/copy/${id}`, method: 'post' }).then(newId => mapTask({ id: newId })),
+    '复制成功'
+  );
 }
 
 /* ================= 多视图（真实后端：/oa/task/view/list|kanban|gantt|tree） ================= */
@@ -816,7 +925,10 @@ export function updateCheckItem(id: string, patch: Partial<CheckItem>): Promise<
 
 export function removeCheckItem(id: string): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.removeCheckItem(id), '已删除');
-  return strictCall(request<void>({ url: `/oa/task/checklist/delete/${id}`, method: 'delete' }).then(() => true), '已删除');
+  return strictCall(
+    request<void>({ url: `/oa/task/checklist/delete/${id}`, method: 'delete' }).then(() => true),
+    '已删除'
+  );
 }
 
 /** 后端 OaTaskCheckRecordVO → 前端 CheckRecord */
@@ -1117,7 +1229,11 @@ export function fetchReports(taskId?: string): Promise<ApiResult<TaskReport[]>> 
  * 原实现发送的 type、title 后端并不存在；写接口改走 strictCall，失败不再伪装成功。
  */
 export function submitReport(input: ReportInput): Promise<ApiResult<TaskReport>> {
-  if (USE_MOCK) return mockResolve(mock.submitReport(input.taskId, { type: input.type || 'DAILY', title: '', content: input.content }), '汇报已提交');
+  if (USE_MOCK)
+    return mockResolve(
+      mock.submitReport(input.taskId, { type: input.type || 'DAILY', title: '', content: input.content }),
+      '汇报已提交'
+    );
   const dto = {
     taskId: Number(input.taskId),
     content: input.content,
@@ -1173,9 +1289,11 @@ export function updateReport(id: string, input: ReportInput): Promise<ApiResult<
 export function reviewReport(id: string, remark: string, approved = true): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.reviewReport(id, remark), '批阅完成');
   return strictCall(
-    request<void>({ url: `/oa/task/report/review/${id}`, method: 'put', data: { reviewComment: remark, approved } }).then(
-      () => true
-    ),
+    request<void>({
+      url: `/oa/task/report/review/${id}`,
+      method: 'put',
+      data: { reviewComment: remark, approved }
+    }).then(() => true),
     '批阅完成'
   );
 }

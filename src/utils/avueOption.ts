@@ -9,14 +9,28 @@
  * 并消除 applyOptionToConfig 与 doImport 两条回填链路对 data/dicData 反向转换不一致的问题。
  */
 
+import { compileWithFallback } from './safeEvaluator';
+
 /** 函数标记键：仅用于序列化协议，正常的 avue option 不会出现该键 */
 const FN_KEY = '__fn__';
 
 /**
- * 将函数体代码字符串还原为函数（与配置器 makeFn 同一信任级：代码由用户配置时编写）
+ * 将函数体代码字符串还原为函数。
+ *
+ * 20261029-安全审计 L-10：求值面从裸 new Function 收口为受限求值引擎
+ * （./safeEvaluator）——绝大多数配置（对行数据做判断/拼装）在解释器内完成，
+ * 全程不触 eval；仅当配置运行期引用白名单外的浏览器能力（如自定义数据源列
+ * 调 fetch）时惰性回退 new Function 并 console.warn 留审计痕迹。
+ * 回退命中清零后即可移除 CSP script-src 的 unsafe-eval。
  * @param body 函数 toString 后的完整函数体字符串
  */
 function reviveFn(body: string): any {
+  const fn = compileWithFallback(body, undefined, `avue 回调 ${body.slice(0, 40)}…`);
+  if (fn) return fn;
+  // 编译期即失败（理论不应发生：body 来自 fn.toString() 必是函数形态；
+  // 动态 import 等转译产物除外）。兜底回退保持原行为，
+  // 不让单条异常配置炸掉整条解析链路。
+  console.warn('[avueOption] 配置函数超出受限求值引擎语法子集，回退 new Function:', body.slice(0, 80));
   let expr = body.trim();
   // 对象方法简写的 toString() 无 function 关键字（如 "rowClassName() {...}"），
   // 补全为函数表达式后再构造，普通函数/箭头函数原样通过

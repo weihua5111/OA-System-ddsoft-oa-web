@@ -35,6 +35,7 @@ import type {
   StudioPageRecord,
   StudioPageSave,
   StudioPreviewBundle,
+  StudioPreviewFingerprint,
   StudioProjectCreate,
   StudioProjectPageResult,
   StudioProjectQuery,
@@ -224,6 +225,26 @@ async function getPreviewBundle(projectId: string): Promise<StudioPreviewBundle>
     pages: normalizeList(raw.pages, normalizePage),
     canvases: normalizeList(raw.canvases, normalizeCanvas),
     folders: normalizeList(raw.folders, normalizeFolder)
+  };
+}
+
+/**
+ * 预览保鲜指纹（20261028-chenweihua）。
+ * 响应必带 no-store（服务端），这里也禁掉 axios 侧缓存头的歧义：指纹每刻都该是权威值。
+ */
+async function getPreviewFingerprint(projectId: string): Promise<StudioPreviewFingerprint> {
+  const pathId = asPathId(projectId, '项目');
+  const raw = await unwrap<Record<string, unknown>>(
+    request({
+      url: `${BASE}/project/${encodeURIComponent(pathId)}/preview-fingerprint`,
+      method: 'get',
+      headers: { 'Cache-Control': 'no-store' }
+    })
+  );
+  return {
+    projectId: String(raw?.projectId ?? pathId),
+    projectRevision: toNumber(raw?.projectRevision, 0),
+    fingerprint: String(raw?.fingerprint ?? '')
   };
 }
 
@@ -547,6 +568,7 @@ export const studioRepository: StudioRepository = {
   deleteProjects,
   toggleProjectStar,
   getPreviewBundle,
+  getPreviewFingerprint,
   listPages,
   getPage,
   createPage,

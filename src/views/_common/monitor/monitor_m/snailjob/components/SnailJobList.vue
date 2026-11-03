@@ -408,7 +408,7 @@ function handleExport() {
     </NCard>
 
     <!-- 任务表单抽屉 -->
-    <NDrawer v-model:show="formDrawerVisible" :width="680" display-style="target">
+    <NDrawer v-model:show="formDrawerVisible" :width="680" display-directive="if">
       <NDrawerContent :title="formJobId ? '编辑任务' : '新增任务'" closable>
         <SnailJobForm :job-id="formJobId" @success="handleFormSuccess" @cancel="closeFormDrawer" />
       </NDrawerContent>

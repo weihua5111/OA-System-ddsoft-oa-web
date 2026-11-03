@@ -34,6 +34,7 @@ import {
   stringifyAvueOption
 } from '@/utils/avueOption';
 import { formatSecurityWarnings, scanAvueOptionJsonSecurity } from '@/utils/avueOptionSecurity';
+import { compileWithFallback } from '@/utils/safeEvaluator';
 import {
   ALIGN_OPTIONS,
   COLUMN_TYPES,
@@ -656,12 +657,19 @@ function batchSetWidth(w: number) {
 
 /**
  * 将代码字符串安全转为函数（统一封装，避免多处 eslint no-new-func 告警）
+ *
+ * 20261029-安全审计 L-10：优先走受限求值引擎（@/utils/safeEvaluator），
+ * 求值全程不触 eval；仅超出子集（运行期引用白名单外能力）时惰性回退
+ * new Function 并 console.warn。编译失败沿用既有返回 undefined 的降级语义。
  * @param args  形参名列表
  * @param code  函数体代码
  * @returns 编译后的函数，若编译失败返回 undefined
  */
 function makeFn(args: string, code: string): any {
   if (!code || !code.trim()) return undefined;
+  const argNames = args.split(',').map(s => s.trim()).filter(Boolean);
+  const fn = compileWithFallback(code, argNames, `配置代码(${args})`);
+  if (fn) return fn;
   try {
     // eslint-disable-next-line no-new-func
     return new Function(...args.split(','), code);

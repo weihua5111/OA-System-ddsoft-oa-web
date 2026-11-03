@@ -22,7 +22,8 @@ export function setupVitePlugins(viteEnv: Env.ImportMeta, buildTime: string) {
     setupElegantRouter(),
     ...setupUnplugin(viteEnv),
     progress(),
-    setupHtmlPlugin(buildTime),
+    // 20261029-安全审计 L-5：透传 CSP connect-src 白名单变量（详见 ./html.ts）
+    setupHtmlPlugin(buildTime, viteEnv.VITE_CSP_CONNECT_EXTRA),
 
     // 20260818-UnoCSS 图标引擎：自动加载 uno.config.ts 配置，提供 'uno.css' 虚拟模块
     UnoCSS(),
@@ -51,12 +52,34 @@ export function setupVitePlugins(viteEnv: Env.ImportMeta, buildTime: string) {
     //   移到仓库根的 build-reports/ 后：报告照样能看（路径见下方注释），
     //   但 dist 里只剩真正要发给浏览器的文件。
     //   看报告：pnpm build 后打开 build-reports/stats.html
-    visualizer({
-      filename: 'build-reports/stats.html',
-      open: false,
-      gzipSize: true,
-      brotliSize: true
-    })
+    //
+    // 20261030-构建提速：分析报告改为**按需生成**（默认关）。
+    //
+    // 【为什么关】用 `node --cpu-prof` 采了整次构建的 CPU 归因（self-time，不是并发
+    //   重叠的插件钩子墙钟时间，后者会把 vite:svg-icons / vite:vue 各虚高到上万秒）：
+    //     rollup-plugin-visualizer 自身 323s —— addLinks 216s + module-mapper 85s
+    //       + generateBundle 22s，占整次构建 CPU 的 21%；
+    //     它为算 gzip/brotli 尺寸把 node:zlib 顶到 78s；
+    //     它把「1.9 万模块 × 1426 chunk」的整张引用图常驻内存，连带 GC 涨到 180s（12%）。
+    //   三项合计约 1/3 的构建耗时，花在这份只有开发会点开的报告上。
+    //
+    // 【默认关的副作用】零。visualizer 是纯只读分析插件（只在 generateBundle 里读
+    //   bundle 再写一个 html，不改写任何 chunk）—— 产物内容、chunk 划分、.gz/.br
+    //   全部不变；CI 侧只校验「dist 里不该有 .stats.html」，不消费报告本身。
+    //
+    // 【怎么看报告】需要时显式开启（沿用本仓库 BUILD_BROTLI 的按需约定）：
+    //   Windows PowerShell： $env:BUILD_ANALYZE='1'; pnpm build
+    //   Linux / CI：        BUILD_ANALYZE=1 pnpm build
+    ...(process.env.BUILD_ANALYZE === '1'
+      ? [
+          visualizer({
+            filename: 'build-reports/stats.html',
+            open: false,
+            gzipSize: true,
+            brotliSize: true
+          })
+        ]
+      : [])
   ];
 
   return plugins;

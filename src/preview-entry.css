@@ -1,0 +1,22 @@
+/**
+ * 预览轻量入口的最小全局样式（20261028-chenweihua）。
+ * 只补两件事，其余外观全部由 studio.css（随 preview 组件自带 import）负责：
+ *   1. reset：浏览器默认 body margin 8px 会把画布顶偏；height 链是 .studio-app
+ *      全屏布局的前提（主应用里这些来自 global.css，轻量入口不背整份 32KB 全局样式）。
+ *   2. 字体栈：主应用由 uno preset 注入，这里给等价回退，避免预览字体观感漂移。
+ */
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

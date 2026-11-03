@@ -8,16 +8,18 @@
  * - 评论可见范围：控制能否查看/发布外部评论；
  * - 文件权限：控制能否查看外部文件。
  *
- * Mock 阶段当前角色取自 CURRENT_USER.role，并提供 setDemoRole 便于无后端演示差异；
- * 对接真实登录态后，仅需将 role 改由后端会话下发即可，判定逻辑不变。
+ * 角色仍保留 setDemoRole 演示开关（后端尚未下发任务侧角色），默认 LEADER；
+ * 但「本人是谁、本部门是哪个」一律取登录态（见 composables/currentUser.ts）。
+ * 原先这两项取自 Mock 用户（id=u1、部门名=研发部），对接真实后端后会让数据范围过滤
+ * 把真实任务全部滤掉（真实 userId 是数字、deptId 也是数字，永远不等于 u1/研发部）。
  */
 import { computed, ref } from 'vue';
 import type { GanttNode, PermAction, Role, RolePerm, Task } from '@/types/api/collab-task';
 import { ROLE_PERM } from '@/types/api/collab-task';
-import { CURRENT_USER } from '@/views/collab-task/mock/store';
+import { getCurrentUserDeptId, getCurrentUserId } from './currentUser';
 
 /** 当前生效角色（全局单例，便于跨组件共享同一判定结果） */
-const roleRef = ref<Role>(CURRENT_USER.role || 'MEMBER');
+const roleRef = ref<Role>('LEADER');
 
 /** 切换演示角色（用于无后端时演示权限差异，真实环境由登录态决定） */
 export function setDemoRole(role: Role) {
@@ -48,16 +50,19 @@ export function usePerms() {
   /**
    * 数据权限：按范围过滤任务（本人 SELF / 本部门 DEPT / 全部 ALL）。
    * 无 deptId 关联的任务，在 DEPT 范围下仅保留本人负责/创建/参与的记录。
+   *
+   * 注意：这里比对的是 deptId（数字串）而不是部门名——任务 VO 上的字段就是 deptId，
+   * 早前拿后端不存在的部门名去比，DEPT 范围下等于「只看自己」，与权限配置不符。
    */
-  const scopeTasks = (tasks: Task[], currentUserId = CURRENT_USER.id, dept = CURRENT_USER.deptName): Task[] => {
+  const scopeTasks = (tasks: Task[], currentUserId = getCurrentUserId(), deptId = getCurrentUserDeptId()): Task[] => {
     if (perm.value.dataScope === 'ALL') return tasks;
-    if (perm.value.dataScope === 'DEPT' && dept) {
+    if (perm.value.dataScope === 'DEPT' && deptId) {
       return tasks.filter(
         t =>
           t.assigneeId === currentUserId ||
           t.creatorId === currentUserId ||
           t.participantIds.includes(currentUserId) ||
-          t.deptId === dept
+          t.deptId === deptId
       );
     }
     return tasks.filter(
@@ -68,17 +73,17 @@ export function usePerms() {
   /** 数据权限（树形版）：按范围过滤甘特/结构图/思维导图的层级树 */
   const scopeGantt = (
     nodes: GanttNode[],
-    currentUserId = CURRENT_USER.id,
-    dept = CURRENT_USER.deptName
+    currentUserId = getCurrentUserId(),
+    deptId = getCurrentUserDeptId()
   ): GanttNode[] => {
     if (perm.value.dataScope === 'ALL') return nodes;
     const keep = (t: Task): boolean => {
-      if (perm.value.dataScope === 'DEPT' && dept) {
+      if (perm.value.dataScope === 'DEPT' && deptId) {
         return (
           t.assigneeId === currentUserId ||
           t.creatorId === currentUserId ||
           t.participantIds.includes(currentUserId) ||
-          t.deptId === dept
+          t.deptId === deptId
         );
       }
       return (
@@ -86,7 +91,7 @@ export function usePerms() {
       );
     };
     return nodes
-      .map(n => ({ ...n, children: n.children?.length ? scopeGantt(n.children, currentUserId, dept) : n.children }))
+      .map(n => ({ ...n, children: n.children?.length ? scopeGantt(n.children, currentUserId, deptId) : n.children }))
       .filter(n => keep(n) || (n.children?.length || 0) > 0);
   };
 

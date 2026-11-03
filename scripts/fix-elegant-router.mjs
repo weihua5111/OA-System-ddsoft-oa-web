@@ -176,7 +176,16 @@ function main() {
   }
 
   // ---------- 2) 回填缺失条目 ----------
-  const restored = [...baselineEntries.keys()].filter(key => !currentEntries.has(key));
+  // 20261029-chenweihua：目标文件已被删除的登记**不要**回填。
+  // 原来这里只看「当前文件里有没有这个 key」，不看它指向的文件还在不在，
+  // 于是删掉页面后每次 gen-route 都会把这行复活 —— 而 import 一个不存在的文件
+  // 会让 vite build 直接失败（transform 阶段报 "Failed to resolve import"）。
+  const restored = [...baselineEntries.keys()].filter(key => {
+    if (currentEntries.has(key)) return false;
+    const importPath = baselineEntries.get(key);
+    if (!importPath) return false;
+    return existsSync(resolveAliasPath(importPath));
+  });
 
   if (restored.length > 0) {
     const lines = restored

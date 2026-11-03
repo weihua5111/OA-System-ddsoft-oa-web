@@ -1,5 +1,10 @@
 /** 工作流定义类型 */
-import type { SysUser } from '@/hooksauffux/sys';
+// 20261030-chenweihua-修正悬空导入：原 `import type { SysUser } from '@/hooksauffux/sys'`
+// 的目标路径不存在（src 下没有 hooksauffux 目录，也没有任何 SysUser 声明），
+// 该类型在全项目里只被下面 authObj 一处使用。因为 import type 在编译期被擦除、
+// rollup 根本不会解析它，所以既不报 dev 也不报 build —— 但 authObj 的类型实际是
+// error type，等于白写。用户信息在本项目已有全局环境类型 Api.System.UserInfo
+// （typings/api/system.api.d.ts，declare namespace Api > namespace System），直接用它。
 
 // ============================================================
 // 流程定义
@@ -1055,7 +1060,7 @@ export interface FlowAuthority {
   /** 授权值（部门时为ID列表） */
   authValue?: string;
   /** 授权对象 */
-  authObj?: SysUser | { id: string; name: string };
+  authObj?: Api.System.UserInfo | { id: string; name: string };
   /** 创建时间 */
   createTime?: string;
 }

@@ -167,6 +167,11 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
 const detailVisible = ref(false);
 const logDetail = ref<TaskExecLog | null>(null);
 
+// 模板第 326 行 NDrawer 的 :width 绑定了这个变量，但原文件从未定义它 —— 渲染时会报
+// "Property 'drawerWidth' was accessed during render but is not defined"，抽屉退化成
+// NDrawer 的默认宽度。写法与同目录 TaskList.vue 保持一致。
+const drawerWidth = computed(() => `${Math.round(window.innerWidth * 0.8)}px`);
+
 async function viewLogDetail(logId: string) {
   try {
     const data = await fetchTaskExecLogDetail(logId);
@@ -323,7 +328,7 @@ function handleExport() {
     </NCard>
 
     <!-- 日志详情抽屉 -->
-    <NDrawer v-model:show="detailVisible" :width="drawerWidth" display-style="target">
+    <NDrawer v-model:show="detailVisible" :width="drawerWidth" display-directive="if">
       <NDrawerContent title="执行日志详情" closable>
         <NScrollbar v-if="logDetail" class="pr-16px">
           <NDescriptions label-placement="left" bordered size="small">

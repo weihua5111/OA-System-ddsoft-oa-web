@@ -5,10 +5,16 @@
  * 已移除栅格拖拽/布局编辑功能（grid-layout-plus），恢复为固定默认页面布局。
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+// 20261029-chenweihua：页面各组 tabs（待办一级/二级、日历筛选、通知公告、应用分类）统一改用框架自带 NTabs。
+// 显式 import 而不是依赖 unplugin-vue-components 自动导入 —— vitest 的配置里只装了
+// @vitejs/plugin-vue，没有自动导入插件，靠全局注册的话单测会解析不到组件。
+import { NTab, NTabs } from 'naive-ui';
 import { Icon } from '@iconify/vue';
+// NTabs 接入的两处通用辅助（下划线首帧兜底 + value 类型收窄），与其余页面共享一份实现
 import { fetchCarouselById } from '@/service/api/carousel';
 import { useAuthStore } from '@/store/modules/auth';
 import { useAppStore } from '@/store/modules/app';
+import { onTabChange, syncTabsBar } from '@/composables/use-line-tabs';
 import { $t } from '@/locales';
 import {
   type TodoItem,
@@ -123,6 +129,8 @@ const displayCategories = computed<WorkbenchCategory[]>(() => {
 });
 
 const activeCategoryId = ref(displayCategories.value[0]?.id ?? workbenchCategories.value[0]?.id ?? 1);
+/** 应用分类 tab 切换（工厂见下方 onTabChange，函数声明已提升，可先于其定义处调用） */
+const onCategoryChange = onTabChange(activeCategoryId);
 
 const activeCategory = computed<WorkbenchCategory | undefined>(() =>
   displayCategories.value.find(c => c.id === activeCategoryId.value)
@@ -162,6 +170,8 @@ const calEvents: CalEvent[] = [
 /* ── 日历筛选（全部 / 本月 / 本周 / 今天）：控制日历格上的事项圆点 ── */
 type CalendarFilter = 'all' | 'month' | 'week' | 'today';
 const calendarFilter = ref<CalendarFilter>('all');
+/** 日历筛选 tab 切换 */
+const onCalFilterChange = onTabChange(calendarFilter);
 const calendarFilterTabs: { key: CalendarFilter; label: string }[] = [
   { key: 'all', label: $t('common.all') },
   { key: 'month', label: $t('wecom.thisMonth') },
@@ -232,6 +242,8 @@ const todoReadFilter = ref<TodoReadFilter>('todo');
 
 /** 二级筛选当前选中数据源 id（'all'=全部聚合） */
 const todoFilter = ref('all');
+/** 二级 tab 切换 */
+const onTodoFilterChange = onTabChange(todoFilter);
 
 /* ── 一级 tab：待办 / 待阅 / 通知 ── */
 /* 20261015-chenweihua：补图标。图标名刻意与顶部问候卡「待办/待阅/通知」三块统计保持一致
@@ -241,6 +253,18 @@ const todoReadTabs = [
   { key: 'read' as TodoReadFilter, label: $t('wecom.statToRead'), icon: 'book-open' },
   { key: 'notify' as TodoReadFilter, label: $t('wecom.statNotice'), icon: 'bell' }
 ];
+
+/**
+ * 全页面 tab 栏（待办一级 / 待办二级 / 日历筛选 / 通知公告 / 系统应用分类）统一改用
+ * naive-ui 的 NTabs（type="line"），下面用到的两个基础设施 —— syncTabsBar（函数式 ref，
+ * 补测首帧下划线）与 onTabChange（value 类型收窄工厂）—— 抽到
+ * @/composables/use-line-tabs.ts 与其余页面共享，原理与注意事项见该文件注释。
+ * 用法：每组 NTabs 写 :ref="syncTabsBar" + :value="state" + @update:value="onXxxChange"，
+ * 其中 onXxxChange = onTabChange(state)，必须紧跟在该 state 声明之后（否则踩 TDZ）。
+ */
+
+/** 一级 tab（待办/待阅/通知）切换 */
+const onReadTabChange = onTabChange(todoReadFilter);
 
 /* ── 二级 tab：由工作台设置的数据源动态生成（恒含「全部」聚合） ── */
 const todoFilterTabs = computed(() => {
@@ -402,6 +426,8 @@ const noticeTabs = [
 
 /** 当前激活的通知 tab */
 const activeNoticeTab = ref<'notice' | 'important'>('notice');
+/** 通知公告 tab 切换 */
+const onNoticeTabChange = onTabChange(activeNoticeTab);
 
 /** 当前 tab 对应的消息列表 */
 const activeNoticeList = computed(() => (activeNoticeTab.value === 'important' ? importantList : noticeList));
@@ -1037,17 +1063,23 @@ function materialNextPage() {
                       {{ $t('wecom.more') }}
                     </button>
                   </div>
-                  <div class="cal-filter-tabs">
-                    <button
-                      v-for="item in calendarFilterTabs"
-                      :key="item.key"
-                      class="cal-filter-btn"
-                      :class="{ active: calendarFilter === item.key }"
-                      @click="calendarFilter = item.key"
-                    >
+                  <!--
+                    日历筛选 tabs（全部 / 本月 / 本周 / 今天）
+                    20261029-chenweihua：与页面其他各组 tab 统一改用 naive-ui NTabs（type="line"）。
+                    纯文字标签（无图标、无角标），不需要 .wecom-tab-label 包层，直接放 NTab 默认插槽。
+                  -->
+                  <NTabs
+                    :ref="syncTabsBar"
+                    :value="calendarFilter"
+                    type="line"
+                    size="small"
+                    class="cal-filter-tabs wecom-tabs"
+                    @update:value="onCalFilterChange"
+                  >
+                    <NTab v-for="item in calendarFilterTabs" :key="item.key" :name="item.key">
                       {{ item.label }}
-                    </button>
-                  </div>
+                    </NTab>
+                  </NTabs>
                   <div class="cal-grid">
                     <div v-for="w in weekDays" :key="w" class="cal-weekday">{{ w }}</div>
                     <template v-for="row in calendarGrid" :key="row[0].day + '_' + row[6].day">
@@ -1106,42 +1138,65 @@ function materialNextPage() {
                 <!-- 右栏：待办（待办/待阅/通知 tabs + 数据源 tabs + 列表） -->
                 <div class="todo-panel">
                   <div class="todo-panel-head">
-                    <!-- 一级 tabs：待办 / 待阅 / 通知（居左） -->
-                    <div class="todo-read-tabs">
-                      <!-- 20261015-chenweihua：补图标；选中态图标随文字一起转主题色，未选中走 #888，与系统应用分类 tab 的配色规则一致 -->
-                      <button
-                        v-for="tab in todoReadTabs"
-                        :key="tab.key"
-                        class="todo-read-btn"
-                        :class="{ active: todoReadFilter === tab.key }"
-                        @click="todoReadFilter = tab.key"
-                      >
-                        <WecomIcon
-                          :name="tab.icon"
-                          :size="14"
-                          :color="todoReadFilter === tab.key ? 'rgb(var(--primary-color))' : '#888'"
-                        />
-                        <span>{{ tab.label }}</span>
-                        <span v-if="todoCountByRead[tab.key] > 0" class="todo-read-badge">
-                          {{ todoCountByRead[tab.key] }}
+                    <!--
+                      一级 tabs：待办 / 待阅 / 通知（居左）
+                      20261029-chenweihua：由自研「灰底轨道 + 白底胶囊」分段控件改为 UI 框架
+                      naive-ui 的 NTabs（type="line"：文字 + 底部滑动下划线），先对比观感。
+                      要点：
+                       1. 只用框架的「Tab 栏」—— 子元素用 NTab 而不是 NTabPane：下方列表由
+                          一级 todoReadFilter 与二级 todoFilter 双维过滤后统一渲染，不属于任何一个
+                          面板，用 NTab 可以连空的 pane 容器都不生成（与 theme-drawer、
+                          IconLibrarySelector 等处的用法一致）。
+                       2. 图标 + 文字 + 角标放 NTab 默认插槽（框架自定义 Tab 标签的标准做法），
+                          统一包一层共享的 .wecom-tab-label 做行内对齐。
+                          选中态图标随文字一起转主题色、未选中走 #888，配色规则保持不变。
+                       3. 角标改为行内排布：naive 的 .n-tabs-nav-scroll-wrapper 是 overflow:hidden，
+                          绝对定位伸出 Tab 上沿的角标会被裁掉（与 /wecom 子 Tab 栏同一个坑）。
+                       4. 用 :value + @update:value 而不是 v-model:value：NTabs 的 value 类型是
+                          string | number，直接双向绑定 Ref<TodoReadFilter> 过不了 vue-tsc 的严格
+                          模板检查，收窄逻辑见 script 里的 onTabChange 工厂。
+                       5. :ref="syncTabsBar" 是所有组共用的下划线首帧兜底，见 script 注释。
+                    -->
+                    <NTabs
+                      :ref="syncTabsBar"
+                      :value="todoReadFilter"
+                      type="line"
+                      size="small"
+                      class="todo-read-tabs wecom-tabs"
+                      @update:value="onReadTabChange"
+                    >
+                      <NTab v-for="tab in todoReadTabs" :key="tab.key" :name="tab.key">
+                        <span class="wecom-tab-label">
+                          <WecomIcon
+                            :name="tab.icon"
+                            :size="14"
+                            :color="todoReadFilter === tab.key ? 'rgb(var(--primary-color))' : '#888'"
+                          />
+                          <span>{{ tab.label }}</span>
+                          <span v-if="todoCountByRead[tab.key] > 0" class="wecom-tab-badge">
+                            {{ todoCountByRead[tab.key] }}
+                          </span>
                         </span>
-                      </button>
-                    </div>
-                    <!-- 二级 tabs：全部 / 人事系统 / ERP / 财务（居右） -->
-                    <div class="todo-filter-tabs">
-                      <button
-                        v-for="tab in todoFilterTabs"
-                        :key="tab.key"
-                        class="todo-tab-btn"
-                        :class="{ active: todoFilter === tab.key }"
-                        @click="todoFilter = tab.key"
-                      >
-                        {{ tab.label }}
-                        <span v-if="todoCountByFilter[tab.key] > 0" class="todo-tab-badge">
-                          {{ todoCountByFilter[tab.key] }}
+                      </NTab>
+                    </NTabs>
+                    <!-- 二级 tabs：全部 / 人事系统 / ERP / 财务（居右，margin-left:auto 见样式） -->
+                    <NTabs
+                      :ref="syncTabsBar"
+                      :value="todoFilter"
+                      type="line"
+                      size="small"
+                      class="todo-filter-tabs wecom-tabs"
+                      @update:value="onTodoFilterChange"
+                    >
+                      <NTab v-for="tab in todoFilterTabs" :key="tab.key" :name="tab.key">
+                        <span class="wecom-tab-label">
+                          <span>{{ tab.label }}</span>
+                          <span v-if="todoCountByFilter[tab.key] > 0" class="wecom-tab-badge">
+                            {{ todoCountByFilter[tab.key] }}
+                          </span>
                         </span>
-                      </button>
-                    </div>
+                      </NTab>
+                    </NTabs>
                   </div>
                   <div class="todo-list">
                     <div
@@ -1233,21 +1288,29 @@ function materialNextPage() {
                 </div>
               </div>
 
-              <!-- 通知公告卡片顶部 tab（通知公告 / 重要信息） -->
-              <div class="sh-hero-tabs">
-                <button
-                  v-for="t in noticeTabs"
-                  :key="t.key"
-                  class="sh-hero-tab"
-                  :class="{ active: activeNoticeTab === t.key }"
-                  @click="activeNoticeTab = t.key"
-                >
-                  <Icon :icon="t.icon" :width="15" aria-hidden="true" />
-                  {{ t.label }}(
-                  <em class="sh-hero-tab-count">{{ t.count }}</em>
-                  )
-                </button>
-              </div>
+              <!--
+                通知公告卡片顶部 tab（通知公告 / 重要信息）
+                20261029-chenweihua：与页面其他各组 tab 统一改用 naive-ui NTabs（type="line"）。
+                计数原来是行文式「文字( 数字 )」+ .sh-hero-tab-count 红色粗体，现改成与其它四组、
+                两张卡片标题同款的行内红色胶囊角标 .wecom-tab-badge —— 五组的标签结构统一成
+                「图标 + 文字 + 角标」，不再有第六种计数写法。
+              -->
+              <NTabs
+                :ref="syncTabsBar"
+                :value="activeNoticeTab"
+                type="line"
+                size="small"
+                class="sh-hero-tabs wecom-tabs"
+                @update:value="onNoticeTabChange"
+              >
+                <NTab v-for="t in noticeTabs" :key="t.key" :name="t.key">
+                  <span class="wecom-tab-label">
+                    <Icon :icon="t.icon" :width="15" aria-hidden="true" />
+                    <span>{{ t.label }}</span>
+                    <span v-if="t.count > 0" class="wecom-tab-badge">{{ t.count }}</span>
+                  </span>
+                </NTab>
+              </NTabs>
               <div class="sh-hero-notice-list">
                 <div
                   v-for="n in activeNoticeList"
@@ -1271,12 +1334,17 @@ function materialNextPage() {
           <div v-if="wbConfig.quickCard" class="wb-card-slot wb-slot-quick">
             <div class="right-card quick-card">
               <div class="card-header">
+                <!--
+                  20261029-chenweihua：卡片标题与各组 tabs 统一观感（主色文字 + 下划线，去掉灰底轨道）。
+                  它本身不是可切换的 tab（没有对应面板），所以不套 NTabs，只复用同一套样式类：
+                  .wecom-tab-label 管图标/文字/角标的行内排布，.wecom-tab-badge 是统一的行内红色角标。
+                -->
                 <div class="card-title">
-                  <span class="card-title-btn">
-                    <!-- 20261015-chenweihua：文字单独包一层 span —— 内层胶囊是 inline-flex，裸文本会变成一个含前后空白的匿名 flex item，间距不好控；cat-tab 也是这个结构 -->
+                  <span class="card-title-btn wecom-tab-label">
+                    <!-- 20261015-chenweihua：文字单独包一层 span —— 内层是 inline-flex，裸文本会变成一个含前后空白的匿名 flex item，间距不好控 -->
                     <WecomIcon name="zap" :size="14" color="rgb(var(--primary-color))" />
                     <span>{{ $t('wecom.commonEntry') }}</span>
-                    <span class="quick-total-badge">{{ visibleQuickApps.length }}</span>
+                    <span class="wecom-tab-badge">{{ visibleQuickApps.length }}</span>
                   </span>
                 </div>
               </div>
@@ -1307,26 +1375,35 @@ function materialNextPage() {
       <!-- ═══ 系统应用（按分类展示；受工作台设置-系统应用控制）位于「常用入口」左侧，与之等高 ═══ -->
       <div v-if="wbConfig.appSection" class="wb-card-slot wb-slot-app">
         <div class="app-section">
-          <div class="category-tabs">
-            <button
-              v-for="cat in displayCategories"
-              :key="cat.id"
-              class="cat-tab"
-              :class="{ active: activeCategoryId === cat.id }"
-              @click="activeCategoryId = cat.id"
-            >
-              <!-- 20261014：分段控制器样式下选中态是「白底+主色文字」，图标同步改主色（原来选中态是实心主色底+白图标）；用 rgb(var(--primary-color)) 而非硬编码，跟随主题色 -->
-              <WecomIcon
-                :name="cat.iconName"
-                :size="14"
-                :color="activeCategoryId === cat.id ? 'rgb(var(--primary-color))' : '#888'"
-              />
-              <span>{{ cat.name }}</span>
-              <span v-if="cat.badge !== undefined && cat.badge !== '' && cat.badge !== 0" class="cat-tab-badge">
-                {{ cat.badge }}
+          <!--
+            系统应用分类 tabs（推荐应用 / 协同办公 / …）
+            20261029-chenweihua：与页面其他各组 tab 统一改用 naive-ui NTabs（type="line"）。
+            选中态文字由框架转主题色，图标跟着转主色、未选中走 #888（沿用 rgb(var(--primary-color))
+            而非硬编码，跟随主题色）；放不下时由框架把横向导航包进可滚动容器（VXScroll）接管，
+            与原来自写 overflow-x:auto 的表现等价，不需要再加 show-scroll-button。
+          -->
+          <NTabs
+            :ref="syncTabsBar"
+            :value="activeCategoryId"
+            type="line"
+            size="small"
+            class="category-tabs wecom-tabs"
+            @update:value="onCategoryChange"
+          >
+            <NTab v-for="cat in displayCategories" :key="cat.id" :name="cat.id">
+              <span class="wecom-tab-label">
+                <WecomIcon
+                  :name="cat.iconName"
+                  :size="14"
+                  :color="activeCategoryId === cat.id ? 'rgb(var(--primary-color))' : '#888'"
+                />
+                <span>{{ cat.name }}</span>
+                <span v-if="cat.badge !== undefined && cat.badge !== '' && cat.badge !== 0" class="wecom-tab-badge">
+                  {{ cat.badge }}
+                </span>
               </span>
-            </button>
-          </div>
+            </NTab>
+          </NTabs>
           <div v-if="activeCategory" class="app-grid">
             <div v-for="app in activeCategory.apps" :key="app.id" class="app-tile">
               <div class="app-tile-icon" :style="{ backgroundColor: app.color }">
@@ -1364,12 +1441,13 @@ function materialNextPage() {
         <div class="material-section">
           <div class="main-card material-card">
             <div class="card-header">
+              <!-- 20261029-chenweihua：与「常用入口」标题、各组 tabs 统一观感，复用 .wecom-tab-label / .wecom-tab-badge -->
               <div class="card-title">
-                <span class="card-title-btn">
+                <span class="card-title-btn wecom-tab-label">
                   <!-- 20261015-chenweihua：原用 folder，它是彩色填充图标（内部写死 #FFC53D，忽略 color prop），与分类 tab 的线性图标不是一套风格；改用同义的线性 folder-open -->
                   <WecomIcon name="folder-open" :size="14" color="rgb(var(--primary-color))" />
                   <span>{{ $t('wecom.commonMaterials') }}</span>
-                  <span class="material-total-badge">{{ visibleMaterialList.length }}</span>
+                  <span class="wecom-tab-badge">{{ visibleMaterialList.length }}</span>
                 </span>
               </div>
               <div class="material-header-right">
@@ -2315,44 +2393,12 @@ function materialNextPage() {
   align-items: center;
   gap: 6px;
 }
-/* 20261015-chenweihua：常用入口 / 常用资料两张右卡的标题不再用 h3 语义标签（模板已改成 div），
- * 做成「灰底轨道 + 内层白底胶囊」两层：外层 .card-title 与右侧待办面板的分段控制器 .todo-read-tabs
- * 逐项对齐（--fill-2 底 + 3px 内边距 + 9px 圆角 + 30px 定高 + border-box、gap 收到 4px），
- * 内层 .card-title-btn 逐项复制选中态的 .todo-read-btn（白底 + 主色文字 + 24px 定高 + 6px 圆角 + 阴影），
- * 于是标题跟那个灰底 div 容器、以及容器里那个选中的 button 长得都一致；
- * 只限 .card-header 内的标题 —— 日历卡标题在 .cal-side-head 里，下面紧跟一条灰底 .cal-filter-tabs，
- * 若也套灰底会和它叠成上下两层灰胶囊，故本次不动。 */
-.card-header .card-title {
-  gap: 4px;
-  background: var(--fill-2);
-  padding: 3px;
-  border-radius: 9px;
-  height: 30px;
-  box-sizing: border-box;
-  flex-shrink: 0;
-}
-/* 20261015-chenweihua：内层胶囊用 span 而不是 button —— 标题不可点击，语义上不该是按钮；
- * 尺寸/配色逐项抄 .todo-read-btn.active（24px 定高 + 6px 圆角 + 白底 + 主色文字 + 0 1px 4px 阴影），
- * 24px + 外层 3px 内边距 = 30px，与 .todo-read-tabs 容器自洽。
- * 水平内边距对齐系统应用分类 tab 的 .cat-tab（0 14px 0 10px）：左侧 10px 让「图标到左边的距离」
- * 和 .cat-tab 的图标一致；右侧 14px 是给右上角角标让位；position: relative 是角标的定位基准
- * （角标改成绝对定位后不再占行内空间，胶囊宽度只由图标 + 文字决定）。 */
-.card-header .card-title-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0 14px 0 10px;
-  height: 24px;
-  box-sizing: border-box;
-  border-radius: 6px;
-  background: rgb(var(--container-bg-color));
-  color: rgb(var(--primary-color));
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.3;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-}
+/* 20261029-chenweihua：常用入口 / 常用资料两张右卡标题的原「灰底轨道 + 白底胶囊」两层分段控制器样式
+ * （外层灰底定高 + 内层白底阴影）随其余四组一起统一到 naive line tab；标题本身不参与切换、不可点击，
+ * 因此不用 NTabs，只用 CSS 把 .card-title-btn 写成「一个选中态的 line tab」的外观。
+ * 该规则与其余观感规则同在 src/styles/css/wecom-tabs.css（本页末尾以 <style scoped src> 引入），
+ * 因此这里不再单独声明。
+ * 外层 .card-title 不再有任何特殊样式，沿用上方基础规则（日历卡的 h3.card-title 与之共用，不能动）。 */
 
 /* ═══ 动态数据（统计卡片行） ═══ */
 .stat-cards-row {
@@ -2484,169 +2530,33 @@ function materialNextPage() {
 
 /* ═══ 日历 ═══ */
 /* 标题行样式在 .cal-side-head（日历 + 月份导航），筛选 tabs 紧随其下 */
-/* ═══ 待办分类切换器 ═══ */
-/* 左侧：一级 tabs（待办/待阅） */
-.todo-read-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  background: var(--fill-2);
-  padding: 3px;
-  border-radius: 9px;
-  height: 30px;
-  box-sizing: border-box;
-  flex-shrink: 0;
-}
-.todo-read-btn {
-  position: relative;
-  /* 20261015-chenweihua：tab 补图标后改成 flex 排布 —— 图标/文字水平居中成一行、间距 5px
-   * （与系统应用分类 tab .cat-tab 的图标-文字间距一致）；角标是绝对定位，不参与间距分配 */
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  /* 20261015-chenweihua：横向内边距整条抄 .cat-tab（0 14px 0 10px）—— 左侧 10px 让「图标到左边的距离」
-   * 和下方分类 tab 的图标一致；右侧 14px 同上，是给右上角的 .todo-read-badge 让位（角标内缘 14px
-   * 正好落在文字右边界，不压字）。上下 2px 改 0 无视觉影响：按钮定高 24px + flex 居中。 */
-  padding: 0 14px 0 10px;
-  font-size: 13px;
-  color: var(--text-2);
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition:
-    transform 0.2s,
-    opacity 0.2s,
-    background-color 0.2s,
-    border-color 0.2s,
-    color 0.2s,
-    box-shadow 0.2s;
-  font-weight: 500;
-  line-height: 1.3;
-  height: 24px;
-  box-sizing: border-box;
-  flex-shrink: 0;
-}
-.todo-read-btn:hover {
-  color: rgb(var(--primary-color));
-}
-.todo-read-btn.active {
-  background: rgb(var(--container-bg-color));
-  color: rgb(var(--primary-color));
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-  font-weight: 600;
-}
-.todo-read-badge {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #fff;
-  background: #ef4444;
-  border-radius: 9px;
-  line-height: 18px;
-  box-sizing: border-box;
+/* ═══ 全页面统一 tabs（naive-ui NTabs，type="line"）═══ */
+/*
+ * 20261029-chenweihua：待办一级（待办/待阅/通知）、待办二级（全部/人事系统/…）、
+ * 日历筛选（全部/本月/本周/今天）、通知公告（通知公告/重要信息）、系统应用分类
+ * —— 这五组切换器原本是五份几乎同构的自研「灰底轨道 + 白底胶囊」分段控件
+ * （每组一份 .xxx-tabs 容器 + .xxx-btn/.active + 角标），现统一改用框架的 NTabs。
+ * 观感规则（.wecom-tabs 的尺寸适配、Tab 间距 14px、.wecom-tab-label 排布、
+ * .wecom-tab-badge 红色角标、卡片标题的选中态 .card-title-btn）已抽到
+ * src/styles/css/wecom-tabs.css，由文件末尾的 <style scoped src> 引入 —— 服务大厅也引
+ * 同一份，改一处两页同步。
+ * 模板里每组的 class 写成「<组名> wecom-tabs」：组名只承担下面这几条定位差异，
+ * 观感全部由共享规则 + 框架默认（small 档）决定，本页不再做任何二次美化。
+ */
+/* 待办头部是 flex 行且 align-items:center，这里要的是垂直居中而不是贴顶，覆盖共享规则的 flex-start */
+.todo-panel-head .wecom-tabs {
+  align-self: center;
 }
 
-/* 右侧：二级 tabs（全部/人事系统/ERP/财务）靠右 */
+/* ── 以下仅是各组的「定位差异」，不含任何观感 ── */
+/* 待办二级 tabs：靠右（原自研容器同款 margin-left:auto，现在挂到 NTabs 根节点上） */
 .todo-filter-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  background: var(--fill-2);
-  padding: 3px;
-  border-radius: 9px;
-  height: 30px;
-  box-sizing: border-box;
-  margin-left: auto; /* 靠右 */
+  margin-left: auto;
 }
-/* 20261013-合并卡片内：二级 tabs 紧跟日历标题，一级 tabs 顶到右侧（日历筛选之前） */
-.todo-tab-btn {
-  position: relative;
-  padding: 2px 10px;
-  font-size: 12px;
-  color: var(--text-2);
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition:
-    transform 0.2s,
-    opacity 0.2s,
-    background-color 0.2s,
-    border-color 0.2s,
-    color 0.2s,
-    box-shadow 0.2s;
-  font-weight: 500;
-  line-height: 1.3;
-  height: 24px;
-  box-sizing: border-box;
-  flex-shrink: 0;
-}
-.todo-tab-btn:hover {
-  color: rgb(var(--primary-color));
-}
-.todo-tab-btn.active {
-  background: rgb(var(--container-bg-color));
-  color: rgb(var(--primary-color));
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-  font-weight: 600;
-}
-.todo-tab-badge {
-  position: absolute;
-  top: -6px;
-  right: -8px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #fff;
-  background: #ef4444;
-  border-radius: 9px;
-  line-height: 18px;
-  text-align: center;
-  box-sizing: border-box;
-}
-.cal-filter-tabs {
-  display: flex;
-  gap: 4px;
-  background: var(--fill-2);
-  padding: 3px;
-  border-radius: 8px;
-  flex-shrink: 0;
-}
-.cal-filter-btn {
-  padding: 4px 10px;
-  font-size: 12px;
-  color: var(--text-2);
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition:
-    transform 0.2s,
-    opacity 0.2s,
-    background-color 0.2s,
-    border-color 0.2s,
-    color 0.2s,
-    box-shadow 0.2s;
-  font-weight: 500;
-}
-.cal-filter-btn:hover {
-  color: rgb(var(--primary-color));
-}
-.cal-filter-btn.active {
-  background: rgb(var(--container-bg-color));
-  color: rgb(var(--primary-color));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+/* 通知公告 tabs：与上方轮播图、下方消息列表保持改造前的分隔距离 */
+.sh-hero-tabs {
+  margin-top: 6px;
+  margin-bottom: 12px;
 }
 .cal-nav {
   display: flex;
@@ -2736,10 +2646,6 @@ function materialNextPage() {
   gap: 10px;
   flex-wrap: wrap;
   row-gap: 6px;
-}
-/* 20261013：一级 tabs（待办/待阅/通知）居左，数据源 tabs 靠右（base 里的 margin-left:auto） */
-.todo-panel-head .todo-read-tabs {
-  margin-left: 0;
 }
 .cal-grid {
   display: grid;
@@ -2855,64 +2761,8 @@ function materialNextPage() {
   margin: 24px 0;
 }
 
-/* ═══ 通知公告（与 /service-hall 卡片一致，去掉「待办消息」tab） ═══ */
-/* 通知公告卡片顶部 tab */
-/* 20261015-chenweihua：由「下划线 tab」改为与待办面板 .todo-read-tabs 相同的分段控制器
- * （灰底胶囊 + 白底选中态），让本页所有 tab 统一成同一套视觉语言；
- * 容器是 .right-card（flex 列容器）的子项，必须 align-self: flex-start，
- * 否则默认 stretch 会被拉成整行灰条。 */
-.sh-hero-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  align-self: flex-start;
-  background: var(--fill-2);
-  padding: 3px;
-  border-radius: 9px;
-  height: 30px;
-  box-sizing: border-box;
-  margin-top: 6px; /* 与上方轮播图分隔 */
-  margin-bottom: 12px; /* 与下方消息列表分隔 */
-}
-.sh-hero-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  /* 20261015-chenweihua：高度定死 24px（与 .todo-read-btn 等高），
-   * 配合容器 3px 内边距使灰底总高恰为 30px */
-  padding: 0 14px;
-  height: 24px;
-  box-sizing: border-box;
-  border: none;
-  background: transparent;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-2);
-  cursor: pointer;
-  transition:
-    transform 0.15s,
-    opacity 0.15s,
-    background-color 0.15s,
-    border-color 0.15s,
-    color 0.15s,
-    box-shadow 0.15s;
-}
-.sh-hero-tab:hover {
-  color: rgb(var(--primary-color));
-}
-.sh-hero-tab.active {
-  background: rgb(var(--container-bg-color));
-  color: rgb(var(--primary-color));
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-  font-weight: 600;
-}
-/* 括号内的数量数字：红色高亮 */
-.sh-hero-tab-count {
-  font-style: normal;
-  font-weight: 700;
-  color: #dc2626;
-}
+/* ═══ 通知公告（与 /service-hall 卡片一致，去掉「待办消息」tab）═══ */
+/* 顶部两枚 tab 的观感见上方共享的 .wecom-tabs；计数用共享的 .wecom-tab-badge，本段只留轮播与列表 */
 
 /* 轮播图（与通知公告同一卡片，整体一体） */
 .sh-carousel {
@@ -3137,27 +2987,6 @@ function materialNextPage() {
   background: #ef4444;
   color: #fff;
 }
-/* 20261015-chenweihua：总数字角标挂到内层胶囊的右上角，尺寸/位移逐项对齐系统应用分类 tab 的
- * .cat-tab-badge（16px 高、10px 字号、-2px/-2px、z-index 抬一层）；
- * -2px 的负位移必须收在外层 .card-title 轨道的 3px 内边距以内，否则会被上层裁剪盒切掉。 */
-.quick-total-badge {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-  border-radius: 8px;
-  background: #ef4444;
-  color: #fff;
-}
 /* 常用应用分页控件（应用较多时显示） */
 .quick-pagination {
   display: flex;
@@ -3199,8 +3028,8 @@ function materialNextPage() {
 
 /* ═══ 系统应用区（位于网格第 3 行左列，与右侧「常用入口」等高） ═══ */
 /* 20261014：原来是透明区块，夹在白色卡片之间显得没底 —— 改为与 .main-card/.right-card
- * 同一套白色卡片外观；分类 tabs 也从「描边胶囊」换成与日历筛选一致的「分段控制器」样式，
- * 使左侧两行（系统应用 / 日历待办）的 tab 视觉语言统一。 */
+ * 同一套白色卡片外观。
+ * 20261029：卡片内的分类 tabs 随全页统一改用 naive-ui NTabs，样式见共享的 .wecom-tabs。 */
 .app-section {
   padding: 16px 18px;
   width: 100%;
@@ -3221,88 +3050,6 @@ function materialNextPage() {
   transform: translateY(-3px);
   border-color: color-mix(in srgb, rgb(var(--primary-color)) 45%, var(--line-color));
   box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0, 0, 0, 0.12));
-}
-
-/* 分类 tabs：对齐 .cal-filter-tabs 的分段控制器，灰底高度与待办面板的 .todo-read-tabs 统一 */
-/* 20261015-chenweihua：原先为了让右上角角标不被裁掉，把上内边距撑到 10px，整块灰底 38px，
- * 比右侧待办面板的分段控制器（30px）高出一截，视觉不齐。现按 .todo-read-tabs 的做法统一：
- * 对称 3px 内边距 + tab 固定 24px + 容器 30px（box-sizing: border-box）。
- * 注意：本容器仍是 overflow-x:auto 的裁剪盒（裁剪边界 = padding box），角标位移必须收在
- * 3px 内边距之内，对应下面 .cat-tab-badge 的 -2px，改 padding 时需同步核对。 */
-.category-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  overflow-x: auto;
-  background: var(--fill-2);
-  padding: 3px;
-  border-radius: 8px;
-  height: 30px;
-  box-sizing: border-box;
-  align-self: flex-start;
-  max-width: 100%;
-}
-.category-tabs::-webkit-scrollbar {
-  display: none;
-}
-.cat-tab {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  /* 20261015-chenweihua：高度定死 24px、去掉上下 padding（靠 flex 居中），
-   * 配合容器 3px 内边距使灰底总高恰为 30px；
-   * 右侧 padding 由 10px 加到 14px，给右上角角标让出位置，避免红色角标压住分类名最后一个字 */
-  padding: 0 14px 0 10px;
-  height: 24px;
-  box-sizing: border-box;
-  border: none;
-  background: transparent;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 12px;
-  color: var(--text-2);
-  white-space: nowrap;
-  transition:
-    transform 0.2s,
-    opacity 0.2s,
-    background-color 0.2s,
-    border-color 0.2s,
-    color 0.2s,
-    box-shadow 0.2s;
-  font-weight: 500;
-}
-.cat-tab:hover {
-  color: rgb(var(--primary-color));
-}
-.cat-tab.active {
-  background: rgb(var(--container-bg-color));
-  color: rgb(var(--primary-color));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  font-weight: 600;
-}
-
-/* 分类 Tab 右上角数字角标 */
-/* 20261015-chenweihua：位移必须收在 .category-tabs 的 3px 内边距以内（裁剪边界 = padding box，
- * 超出部分会被 overflow-x:auto 的裁剪盒切掉），这里取 -2px 留 1px 余量；
- * z-index 保证不被相邻 tab 盖住。 */
-.cat-tab-badge {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  z-index: 1;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-  border-radius: 8px;
-  background: #ef4444;
-  color: #fff;
 }
 
 .app-grid {
@@ -3460,27 +3207,6 @@ function materialNextPage() {
   transform: translateY(-3px);
   border-color: color-mix(in srgb, rgb(var(--primary-color)) 45%, var(--line-color));
   box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0, 0, 0, 0.12));
-}
-/* 总数角标 */
-/* 20261015-chenweihua：与 .quick-total-badge 同款处理 —— 挂内层胶囊右上角，逐项对齐分类 tab 的
- * .cat-tab-badge；负位移同样受外层 .card-title 轨道 3px 内边距约束 */
-.material-total-badge {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-  border-radius: 8px;
-  background: #ef4444;
-  color: #fff;
 }
 /* 头部右侧容器：切换按钮 + 更多 */
 .material-header-right {
@@ -3693,3 +3419,13 @@ function materialNextPage() {
   text-align: center;
 }
 </style>
+
+<!--
+  全站统一的下划线 tab 观感（.wecom-tabs 尺寸适配、Tab 间距 14px、.wecom-tab-label 排布、
+  .wecom-tab-badge 红色角标、不可点击卡片标题的选中态 .card-title-btn）。
+  用 scoped + src 引入：外部文件里的规则经同一个 scoped 变换处理，落到本组件的 data-v 作用域上，
+  :deep() 语义与写在上面的内联 scoped style 完全等价 —— 既不污染全局选择器，
+  也不改变与 naive-ui 运行期注入样式的优先级关系（与改造前逐字节等效），服务大厅引同一份，
+  避免两处各抄一份后走样。
+-->
+<style scoped src="../../../styles/css/wecom-tabs.css"></style>

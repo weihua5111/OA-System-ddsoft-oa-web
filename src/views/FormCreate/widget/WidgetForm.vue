@@ -432,7 +432,9 @@ function applyFieldLabelPosition() {
 </template>
 
 <style lang="scss" scoped>
-@import '../index.scss';
+// 20261030-迁移：@import 已被 Dart Sass 弃用（3.0 起移除），改用 @use ... as *。
+// 语义等价：本文件仍是独立编译入口，index.scss 的 CSS 照旧在此处内联，顺序与作用域不变。
+@use '../index.scss' as *;
 
 .widget-form-item.active {
   outline: 2px solid #409eff;

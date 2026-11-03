@@ -1,12 +1,49 @@
 import process from 'node:process';
 import path from 'node:path';
-import type { PluginOption } from 'vite';
+import type { Plugin, PluginOption } from 'vite';
 import { createSvgIconsPlugin } from 'vite-plugin-svg-icons';
 import Icons from 'unplugin-icons/vite';
 import IconsResolver from 'unplugin-icons/resolver';
 import Components from 'unplugin-vue-components/vite';
 import { ElementPlusResolver, NaiveUiResolver } from 'unplugin-vue-components/resolvers';
 import { FileSystemIconLoader } from 'unplugin-icons/loaders';
+
+/** vite-plugin-svg-icons 仅有的两个虚拟模块，其余 id 一律不该进它的 load 实现 */
+const SVG_ICONS_VIRTUAL_IDS = ['virtual:svg-icons-register', 'virtual:svg-icons-names'];
+
+/**
+ * 20261030-chenweihua-修正 vite-plugin-svg-icons@2.0.1 的 load 钩子（每来一个模块就重拼一遍全量雪碧图）。
+ *
+ * 【现象】pnpm build 十几分钟，进度条长期卡在 82%「Transforms」不动。
+ * 【根因】该插件的 load(id) 没有先判断 id 是不是自己的两个虚拟模块，而是**无条件**先执行
+ *   `await createModuleCode(...)`（fast-glob 同步扫 132 个 SVG + 逐个 svgo/svg-baker +
+ *   拼出整张雪碧图 HTML + 两次全局正则替换），拼完才用 isRegister / isClient 决定返回哪个。
+ *   Rollup 对构建图里的**每一个模块**都会调 load —— 于是这份拼雪碧图的活儿被执行上万遍，
+ *   99.98% 的结果直接被丢弃。插件自带缓存只省掉「重新解析 SVG」，glob、读盘统计、
+ *   字符串拼接与正则替换每遍照做。
+ *   dev 不受影响（load 首行 `if (!isBuild && !ssr) return null` 就返回，虚拟模块走
+ *   configureServer 的中间件），所以只有打包会被拖成十几分钟。
+ * 【耗时实测】插件钩子探针：`vite:svg-icons › load` 单遍 avg ≈ 0.8s、共 19015 次调用。
+ *   注意这类钩子表按「每次调用的墙钟时间」累加，并发重叠会严重高估（同一现象：
+ *   `vite:vue › transform` 累加出 62404s，显然不可能）—— 加守卫后正式构建仍要 914s，
+ *   说明它不在关键路径上，**不是**构建慢的头号原因。真正的归因以 `node --cpu-prof`
+ *   的 self-time 为准，第一名是 rollup-plugin-visualizer（见 ../plugins/index.ts 注释）。
+ *   守卫照样保留：省掉 1.9 万遍雪碧图重拼 = 省 CPU、内存与 GC 压力，且修的是插件真实缺陷。
+ * 【处理】包一层守卫：非上述两个虚拟模块的 id 直接返回 null，交回 Vite 默认加载流程；
+ *   两个虚拟模块仍原样调用插件实现。不改插件源码、不做 pnpm patch，
+ *   升级插件后守卫依旧成立（只依赖公开的虚拟模块名）。
+ * 【副作用】无 —— 雪碧图内容、图标注册、`virtual:svg-icons-names` 导出集均不变。
+ */
+function withSvgIconsLoadGuard(plugin: Plugin): Plugin {
+  const originalLoad = (plugin as { load?: unknown }).load;
+  if (typeof originalLoad !== 'function') return plugin;
+
+  (plugin as { load: unknown }).load = function (this: unknown, id: string, ssr?: boolean) {
+    if (!SVG_ICONS_VIRTUAL_IDS.some(virtualId => id.endsWith(virtualId))) return null;
+    return (originalLoad as (id: string, ssr?: boolean) => unknown).call(this, id, ssr);
+  };
+  return plugin;
+}
 
 export function setupUnplugin(viteEnv: Env.ImportMeta) {
   const { VITE_ICON_PREFIX, VITE_ICON_LOCAL_PREFIX } = viteEnv;
@@ -56,12 +93,14 @@ export function setupUnplugin(viteEnv: Env.ImportMeta) {
       // 20260903-excludeNames 消除组件命名冲突告警
       excludeNames: ['TableRowCheckAlert', 'DebounceButton', 'PdfViewer', 'UserSelector']
     }),
-    createSvgIconsPlugin({
-      iconDirs: [localIconPath],
-      symbolId: `${VITE_ICON_LOCAL_PREFIX}-[dir]-[name]`,
-      inject: 'body-last',
-      customDomId: '__SVG_ICON_LOCAL__'
-    })
+    withSvgIconsLoadGuard(
+      createSvgIconsPlugin({
+        iconDirs: [localIconPath],
+        symbolId: `${VITE_ICON_LOCAL_PREFIX}-[dir]-[name]`,
+        inject: 'body-last',
+        customDomId: '__SVG_ICON_LOCAL__'
+      })
+    )
   ];
 
   return plugins;

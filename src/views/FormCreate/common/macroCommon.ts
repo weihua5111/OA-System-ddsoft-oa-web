@@ -3,15 +3,10 @@
  * 移植自 macroCommon.js (Vue 2)
  */
 
-/**
- * 执行宏函数回调
- */
-export function macroResult(_callBackFun: string): unknown {
-  // 注意：在 Vue 3 中使用 eval 需要谨慎
-  // eslint-disable-next-line no-eval
-  const result = eval(`${_callBackFun}()`);
-  return result;
-}
+// 20261029-安全审计（CSP 收紧联动）：原 macroResult(_callBackFun) 以 eval 执行
+// 宏名字符串，属 L-10 求值面残留。全库检索确认 src 内零调用方（Vue2 移植遗留
+// 死代码），按求值面收口原则直接移除；若未来宏功能复活，应走
+// @/utils/safeEvaluator 的受限求值引擎而非裸 eval。
 
 /**
  * 获取部门列表

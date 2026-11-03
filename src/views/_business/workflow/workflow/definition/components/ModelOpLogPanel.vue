@@ -69,13 +69,27 @@ const pagination = reactive({
   }
 });
 
+// 操作类型下拉筛选项。
+// 2026-11-02：流程定义页做了全量按钮审计，这里补齐后端 getOperationLabel
+// 认得的全部操作码（value 必须与后端码值完全一致，否则筛选不到任何记录）。
 const operationOptions = [
   { label: '全部', value: '' },
+  { label: '新建', value: 'create' },
+  { label: '编辑', value: 'update' },
+  { label: '查看', value: 'view' },
+  { label: '发布', value: 'deploy' },
+  { label: '取消发布', value: 'undeploy' },
   { label: '删除', value: 'delete' },
   { label: '恢复', value: 'restore' },
   { label: '彻底删除', value: 'purge' },
-  { label: '发布', value: 'deploy' },
-  { label: '取消发布', value: 'undeploy' }
+  { label: '步骤设置', value: 'steps' },
+  { label: '引导配置', value: 'guide' },
+  { label: '权限设置', value: 'authority' },
+  { label: '名称表达式', value: 'workName' },
+  { label: '属性设置', value: 'property' },
+  { label: '编号设置', value: 'number' },
+  { label: '画流程图', value: 'bpmnEditor' },
+  { label: '外部使用', value: 'externalUse' }
 ];
 
 const columns: DataTableColumns<ModelOpLogRecord> = [
@@ -102,12 +116,26 @@ const columns: DataTableColumns<ModelOpLogRecord> = [
     key: 'operationLabel',
     width: 100,
     render: row => {
+      // 按中文标签着色（后端 operationLabel 同源）。
+      // 2026-11-02：新增的埋点码统一给颜色，未登记的后端 default 会原样返回英文码，
+      // 这里落到 `|| 'default'` 兜底，标签仍能显示、只是不 Highlight，不会出现空白列。
       const colorMap: Record<string, 'success' | 'warning' | 'error' | 'info' | 'default'> = {
+        新建: 'success',
+        编辑: 'info',
+        查看: 'default',
         删除: 'warning',
         恢复: 'success',
         彻底删除: 'error',
         发布: 'info',
-        取消发布: 'default'
+        取消发布: 'default',
+        步骤设置: 'info',
+        引导配置: 'warning',
+        权限设置: 'warning',
+        名称表达式: 'default',
+        属性设置: 'default',
+        编号设置: 'default',
+        画流程图: 'info',
+        外部使用: 'success'
       };
       return h(NTag, { type: colorMap[row.operationLabel] || 'default', size: 'small' }, () => row.operationLabel);
     }
@@ -252,14 +280,14 @@ onMounted(() => {
 
 <template>
   <div class="h-full flex flex-col gap-3">
-    <!-- 搜索栏 -->
+    <!-- 搜索栏：20261102 改为单行不换行（原 flex-wrap 在窄屏会把按钮挤到第二行） -->
     <NCard :bordered="false" size="small">
-      <div class="flex flex-wrap items-end gap-3">
+      <div class="flex items-end gap-3 whitespace-nowrap">
         <NInput
           v-model:value="searchParams.keyword"
           placeholder="模型名称/Key/操作人"
           clearable
-          style="width: 200px"
+          style="width: 180px"
           @keyup.enter="handleSearch"
         >
           <template #prefix><Icon icon="material-symbols:search" aria-hidden="true" /></template>
@@ -270,7 +298,7 @@ onMounted(() => {
           :options="operationOptions"
           placeholder="操作类型"
           clearable
-          style="width: 140px"
+          style="width: 120px"
         />
 
         <NDatePicker
@@ -278,7 +306,7 @@ onMounted(() => {
           type="datetime"
           placeholder="开始时间"
           clearable
-          style="width: 180px"
+          style="width: 170px"
           value-format="yyyy-MM-dd HH:mm:ss"
         />
         <span style="color: #999; line-height: 34px">至</span>
@@ -287,11 +315,12 @@ onMounted(() => {
           type="datetime"
           placeholder="结束时间"
           clearable
-          style="width: 180px"
+          style="width: 170px"
           value-format="yyyy-MM-dd HH:mm:ss"
         />
 
-        <NSpace>
+        <!-- shrink-0 + wrap=false：按钮组宽度固定，永远排在日期后面，不会被压成两行 -->
+        <NSpace shrink-0 :wrap="false">
           <NButton type="primary" @click="handleSearch">
             <template #icon><Icon icon="material-symbols:search" aria-hidden="true" /></template>
             搜索

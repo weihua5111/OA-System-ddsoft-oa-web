@@ -51,7 +51,7 @@ import {
   fetchUpdateExternalUse,
   fetchUpdateModelStatus
 } from '@/service/api/workflow';
-import { fetchModelDetail } from '@/service/api/workflow/model';
+import { fetchModelDetail, fetchRecordModelOpLog } from '@/service/api/workflow/model';
 import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types';
 import type { DeployResult } from '@/service/api/workflow/model';
 import { useAuth } from '@/hooks/business/auth';
@@ -239,8 +239,9 @@ const moreDropdownLoading = ref(false);
 const moreDropdownRecord = ref<FlowDefinition | null>(null);
 
 // 正常流程的下拉菜单选项
+// 2026-11-02：「新业务图」从本菜单移出，改名「画流程图」直接放在操作列「引导」右侧，
+// 这里不再列该选项（对应的 handleMoreSelect case 也已同步删除）。
 const normalMenuOptions = [
-  { key: 'newBpmnEditor', label: '新业务图' },
   { key: 'authority', label: '权限' },
   { key: 'workName', label: '名称' },
   { key: 'property', label: '属性' },
@@ -356,29 +357,68 @@ function initColumns() {
     {
       title: '外部使用',
       key: 'externalUse',
-      width: 120,
+      // 20261102-120 → 160：勾选后开关下方要多显示一行「新建流程 URL」，
+      // 120px 里一条 URL 只能剩两三个字符，等于没显示；加宽到能看清主体路径。
+      width: 160,
       align: 'center',
       render: row => {
         if (row.isDeleted) return h('span', { style: { color: 'red' } }, '-');
         // 与j前端完全一致：使用 checkbox 形式
-        return h('div', { class: 'flex items-center justify-center' }, [
-          h(NCheckbox, {
-            modelValue: row.externalUse === 1,
-            disabled: row.version === 0,
-            'onUpdate:modelValue': () => handleToggleExternalUse(row)
-          }),
-          row.externalUse === 1
+        // 20261102-改成上下两行：第一行是开关 + 「获取地址」（原有能力不动），
+        // 第二行在勾选后才出现，是外部用户**免登录**直接发起本流程的地址。
+        const enabled = row.externalUse === 1;
+        const url = enabled ? buildExternalStartUrl(row) : '';
+        // 外层用内联样式（不用 scoped class）：表格列的 render 是在 NDataTable 内部
+        // 执行的，本组件 <style scoped> 的 data-v 选择器打不到这些节点，只有内联
+        // 样式和全局工具类可靠生效。
+        return h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' } }, [
+          h('div', { class: 'flex items-center justify-center' }, [
+            h(NCheckbox, {
+              modelValue: enabled,
+              disabled: row.version === 0,
+              'onUpdate:modelValue': () => handleToggleExternalUse(row)
+            }),
+            enabled
+              ? h(
+                  'span',
+                  {
+                    class: 'text-primary cursor-pointer ml-2',
+                    style: { color: 'var(--wfd-primary)' },
+                    onClick: (e: Event) => {
+                      e.stopPropagation();
+                      handleGetExternalUseAddress(row);
+                    }
+                  },
+                  '获取地址'
+                )
+              : null
+          ]),
+          // 新建流程 URL：href 就是完整地址，外部用户新标签打开即可匿名提交。
+          // rel="noopener" 防止外部页拿到 window.opener 反向操控内部系统页面；
+          // 显示文本去掉协议前缀，配合 ellipsis 在窄列里仍能读出主体路径，
+          // title 给完整 URL（hover 见全文，需要复制走「获取地址」弹窗）。
+          enabled
             ? h(
-                'span',
+                'a',
                 {
-                  class: 'text-primary cursor-pointer ml-2',
-                  style: { color: 'var(--wfd-primary)' },
-                  onClick: (e: Event) => {
-                    e.stopPropagation();
-                    handleGetExternalUseAddress(row);
-                  }
+                  href: url,
+                  target: '_blank',
+                  rel: 'noopener',
+                  title: url,
+                  style: {
+                    display: 'block',
+                    maxWidth: '150px',
+                    fontSize: '11px',
+                    lineHeight: '14px',
+                    color: 'var(--wfd-primary)',
+                    textDecoration: 'none',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap'
+                  },
+                  onClick: (e: Event) => e.stopPropagation()
                 },
-                '获取地址'
+                url.replace(/^https?:\/\//, '')
               )
             : null
         ]);
@@ -387,7 +427,9 @@ function initColumns() {
     {
       title: '操作',
       key: 'actions',
-      width: 360,
+      // 2026-11-02 360 → 440：操作列新增「画流程图」一级按钮（约 78px + 间距），
+      // 列宽不够会把「更多」挤到第二行，破坏 fixed-right 列的单行对齐。
+      width: 440,
       fixed: 'right',
       align: 'center',
       render: row => {
@@ -454,6 +496,13 @@ function initColumns() {
             () => '步骤'
           ),
           h(NButton, { size: 'small', type: 'warning', onClick: () => handleGuideConfig(row) }, () => '引导'),
+          // 2026-11-03：新增「办件配置」按钮，放在「引导」之后、「画流程图」之前。
+          // 点击打开 /wecom/hall/personal 配置页（新标签页），definitionId 通过 query 传入。
+          h(NButton, { size: 'small', type: 'success', ghost: true, onClick: () => handleHallConfig(row) }, () => '办件配置'),
+          // 2026-11-02：原「更多 → 新业务图」提升为一级按钮并改名「画流程图」。
+          // 放在「引导」之后、「更多」之前；新标签页打开 BPMN 设计器（见 handleNewBpmnEditor）。
+          // ghost：与同为 info 的「步骤」区分开，避免两个按钮看起来一样。
+          h(NButton, { size: 'small', type: 'info', ghost: true, onClick: () => handleNewBpmnEditor(row) }, () => '画流程图'),
           // 更多下拉菜单（根据状态显示不同选项）
           h(
             NDropdown,
@@ -648,6 +697,71 @@ function handleReset() {
   loadData();
 }
 
+/**
+ * 防重时间窗：与系统既有防重规则保持一致。
+ *
+ * 系统层已有两处防重：
+ * 1) `src/service/request/index.ts` 的 `handleRepeatSubmit`——所有 POST/PUT，
+ *    同一 url + 同一 body 在 5 秒内第二次会被前端直接拦下（报「数据正在处理，请勿重复提交」）；
+ * 2) `src/plugins/axios.ts` 的幂等拦截器（`utils/idempotent.ts`），同样 5 秒缓存。
+ *
+ * 这里刻意复用同一个 5 秒阈值：既不比系统更严（避免同一操作被吞两次），
+ * 也不比系统更松（避免连点绕过全局拦截器后留下重复日志）。
+ */
+const OP_LOG_DEDUPE_MS = 5000;
+
+/** 最近一次上报时间：key = 模型 id + 操作码，value = 时间戳（毫秒） */
+const opLogRecentMap = new Map<string, number>();
+
+/**
+ * 记录本页按钮的操作日志（2026-11-02 全量审计埋点）
+ * <p>
+ * <b>为什么由前端上报</b>：引导 / 画流程图 / 属性 / 权限 / 名称 / 编号 这些按钮
+ * 要么是纯前端交互（只改弹窗可见性），要么只发一次 GET 详情，后端没有任何业务方法
+ * 能被埋点——只有前端知道自己被点了。
+ * <p>
+ * <b>为什么 fire-and-forget（不 await、不提示）</b>：埋点是旁路能力，接口慢或失败
+ * 都不该让按钮转圈、更不该弹错误框打扰用户；请求层返回的 Promise 统一 catch 掉。
+ * 操作人 / IP / 时间全部由服务端取值，前端伪造不了。
+ * <p>
+ * <b>去重说明</b>：删除 / 恢复 / 彻底删除 三个操作后端
+ * {@code FlowModelApplicationService} 已各自 recordOpLog，前端不再重复上报，
+ * 否则日志页会出现同一次操作两条记录。
+ * <p>
+ * <b>防重提交</b>：同一条记录的同一个操作，若在 {@link OP_LOG_DEDUPE_MS} 内被重复触发
+ * （按钮连点 / 手抖双击），只上报第一次，避免日志页出现「同一次点击两条记录」。
+ *
+ * @param row       当前行（取 id / key / name 作为业务标识）
+ * @param operation 操作码，需与后端 getOperationLabel 的分支一致
+ * @param remark    备注（可选）
+ */
+function recordModelOpLog(row: FlowDefinition, operation: string, remark?: string) {
+  const dedupeKey = `${row.id}:${operation}`;
+  const now = Date.now();
+  const lastAt = opLogRecentMap.get(dedupeKey);
+  // 时间窗内视为重复提交，直接丢弃
+  if (lastAt !== undefined && now - lastAt < OP_LOG_DEDUPE_MS) {
+    return;
+  }
+  opLogRecentMap.set(dedupeKey, now);
+  // 顺手清理过期项，避免长时间使用后 Map 无限增长
+  if (opLogRecentMap.size > 100) {
+    opLogRecentMap.forEach((ts, k) => {
+      if (now - ts >= OP_LOG_DEDUPE_MS) opLogRecentMap.delete(k);
+    });
+  }
+
+  fetchRecordModelOpLog({
+    modelId: row.id,
+    modelKey: row.key ?? null,
+    modelName: row.name ?? null,
+    operation,
+    remark: remark ?? null
+  }).catch(() => {
+    // 埋点失败静默忽略：不影响业务操作结果
+  });
+}
+
 function handleCreate() {
   defAddModalMode.value = 'create';
   defAddModalData.value = null;
@@ -685,6 +799,8 @@ async function handleEdit(row: FlowDefinition) {
 
   // 数据加载完成后再显示弹窗
   defAddModalVisible.value = true;
+  // 审计：点击「编辑」即视为一次「查看」流程定义的行为（真正的保存埋点在弹窗内上报 update）
+  recordModelOpLog(row, 'view');
 }
 
 function handleDefAddSuccess() {
@@ -693,6 +809,7 @@ function handleDefAddSuccess() {
 }
 
 async function handleStepSetting(row: FlowDefinition) {
+  recordModelOpLog(row, 'steps');
   // 先获取模型详情以获取 modelKey
   try {
     const res: any = await fetchModelDetail(row.id);
@@ -721,6 +838,7 @@ async function handleStepSetting(row: FlowDefinition) {
 }
 
 async function handlePropertySettings(row: FlowDefinition) {
+  recordModelOpLog(row, 'property');
   // 先获取模型详情以获取 modelKey
   try {
     const res: any = await fetchModelDetail(row.id);
@@ -744,10 +862,26 @@ function handleGuideConfig(row: FlowDefinition) {
   // 打开完整的引导配置弹窗（与j前端/service/service一致）
   guideConfigDefinitionId.value = row.id;
   guideConfigModalVisible.value = true;
+  recordModelOpLog(row, 'guide');
 }
 
 function handleBpmnEditor(row: FlowDefinition) {
   router.push({ path: '/workflow/bpmn-editor', query: { definitionId: row.id, name: row.name } });
+  recordModelOpLog(row, 'bpmnEditor');
+}
+
+/**
+ * 打开办件配置页面（/wecom/hall/personal）
+ * 2026-11-03 新增：流程定义与政务大厅办件详情页的配置入口。
+ * 新标签页打开，definitionId 和 name 通过 query 传入配置页。
+ */
+function handleHallConfig(row: FlowDefinition) {
+  const url = router.resolve({
+    path: '/wecom/hall/personal',
+    query: { definitionId: row.id, name: row.name }
+  });
+  window.open(url.href, '_blank');
+  recordModelOpLog(row, 'hallConfig');
 }
 
 /**
@@ -761,11 +895,13 @@ function handleWorkNameExpression(row: FlowDefinition) {
   // (procId, procVersion, stepId) 三元组才能取到对应版本的步骤设置。
   workNameExpressionProcVersion.value = Number((row as any).procVersion ?? row.version ?? 1) || 1;
   workNameExpressionModalVisible.value = true;
+  recordModelOpLog(row, 'workName');
 }
 
 function handleAuthority(row: FlowDefinition) {
   authorityDefinitionId.value = row.id;
   authorityDrawerVisible.value = true;
+  recordModelOpLog(row, 'authority');
 }
 
 /**
@@ -776,6 +912,7 @@ function handleAuthority(row: FlowDefinition) {
 function handleSetNumber(row: FlowDefinition) {
   setNumberDefinitionId.value = row.id;
   setNumberModalVisible.value = true;
+  recordModelOpLog(row, 'number');
 }
 
 async function handleDelete(row: FlowDefinition) {
@@ -868,6 +1005,7 @@ async function handlePublish(row: FlowDefinition) {
           message.warning(result.message || '流程内容无变化，已跳过部署');
         } else {
           message.success(`发布成功（v${result?.newVersion}）`);
+          recordModelOpLog(row, 'deploy', `发布为 v${result?.newVersion}`);
           // 记录最新部署版本的 hash，下次判断是否需要发布
           const modelDetail: any = await fetchModelDetail(row.id);
           const model = modelDetail?.data ?? modelDetail;
@@ -910,11 +1048,27 @@ async function handleUnpublish(row: FlowDefinition) {
     // 且避免逐键 delete（O(1)、也不会触发 no-dynamic-delete 规则）。
     latestDeployedHash.value[row.id] = '';
     message.success('已取消发布并回退为草稿');
+    recordModelOpLog(row, 'undeploy');
     // 刷新列表以显示最新状态
     loadData();
   } catch (e: any) {
     message.error(e?.msg || e?.message || '取消发布失败');
   }
+}
+
+/**
+ * 20261102-外部「新建流程」地址（开关下方那一行 URL / 「获取地址」弹窗同源）。
+ *
+ * 路径规则与后端 ExternalUseService.generateExternalLink 完全一致：
+ *   `/workflow/workflow/external/start?procId=xxx`
+ * 这条 path 在前端已注册为免登录常量路由（router/routes/builtin.ts），
+ * 外部用户新标签打开即可匿名发起，不需要登录、不需要 apiKey。
+ *
+ * procId 传列表行的 `row.id`（fe_wf_model.id）：后端 resolveProcInfo 先按
+ * Flowable procdef id 精确命中，未命中再按 modelid 取最新版本，两种 id 都认。
+ */
+function buildExternalStartUrl(row: FlowDefinition): string {
+  return `${window.location.origin}/workflow/workflow/external/start?procId=${encodeURIComponent(row.id)}`;
 }
 
 async function handleToggleExternalUse(row: FlowDefinition) {
@@ -925,6 +1079,7 @@ async function handleToggleExternalUse(row: FlowDefinition) {
   try {
     await fetchUpdateExternalUse(row.id, row.externalUse ? 0 : 1);
     message.success('更新成功');
+    recordModelOpLog(row, 'externalUse', row.externalUse ? '关闭外部使用' : '开启外部使用');
     loadData();
   } catch {
     message.error($t('workflow.fail'));
@@ -943,12 +1098,12 @@ async function handleToggleExternalUse(row: FlowDefinition) {
  * 它返回的 url 是站内路径，前端用 `window.location.origin` 补成完整可访问地址；
  * 模板不再自行拼接任何路径，展示什么就复制什么。
  *
- * ⚠️ 20261102-遗留缺口（本批不修，详见 fetchExternalLink 的注释）：
- * 接口和拼接都已改正，但后端给出的路径 `/workflow/workflow/external/start`
- * 在前端**没有注册对应路由**（只注册了 `/workflow/workflow/external` 首页），
- * 所以外部用户打开复制出去的地址目前仍会 404。
- * 是否给外部发起页开放免登录访问属于产品/安全口径问题，不在「修确定性问题」
- * 这批里做，届时需一并补：外部页路由 + 免登录白名单 + apiKey/签名校验。
+ * ✅ 20261102-遗留缺口已闭环：后端给出的 `/workflow/workflow/external/start`
+ * 现在有了真实落地页 —— router/routes/builtin.ts 的 WORKFLOW_EXTERNAL_ANON_START_ROUTE
+ * （视图 external/anon-start.vue），并在路由守卫里按这一条精确 path 免登录放行；
+ * 提交走 ExternalUseController 的 `@SaIgnore` 端点 POST /workflow/external/anon/start，
+ * 准入条件是 fe_wf_model.external_use = 1（与本页开关同源），不需要 apiKey/签名。
+ * 因此本弹窗里展示的地址、以及开关下方那一行 URL，都可以直接对外发布。
  */
 async function handleGetExternalUseAddress(row: FlowDefinition) {
   if (row.version === 0) {
@@ -967,6 +1122,7 @@ async function handleGetExternalUseAddress(row: FlowDefinition) {
     externalUseAddress.value = `${window.location.origin}${path}`;
     externalUseQueryApi.value = `${window.location.origin}/workflow/external/query?apiKey={apiKey}&instId={instId}`;
     externalUseModalVisible.value = true;
+    recordModelOpLog(row, 'externalUse', '获取外部使用地址');
   } catch {
     message.error('获取外部使用地址失败');
   }
@@ -993,9 +1149,6 @@ async function handleMoreSelect(key: string, row: FlowDefinition) {
 
   try {
     switch (key) {
-      case 'newBpmnEditor':
-        await handleNewBpmnEditor(row);
-        break;
       case 'authority':
         handleAuthority(row);
         break;
@@ -1045,12 +1198,13 @@ async function handleMoreSelect(key: string, row: FlowDefinition) {
  * 但 RuoYi-Vue-Plus 后端没有该接口，调用会 404 + NoResourceFoundException。
  * 当前后端已通过 Sa-Token 走统一鉴权（请求 axios 自动带 token），不需要额外认证。
  */
-async function handleNewBpmnEditor(row: FlowDefinition) {
+function handleNewBpmnEditor(row: FlowDefinition) {
   const url = router.resolve({
     path: '/workflow/workflow/bpmn-editor',
     query: { definitionId: row.id, name: row.name }
   });
   window.open(url.href, '_blank');
+  recordModelOpLog(row, 'bpmnEditor');
 }
 
 function handleRefresh() {
@@ -1230,12 +1384,14 @@ onMounted(() => {
     <PositionSelector ref="postSelectorRef" @confirm="handlePostSelectorConfirm" />
     <RoleSelector ref="roleSelectorRef" @confirm="handleRoleSelectorConfirm" />
 
-    <!-- 操作日志弹窗 -->
+    <!-- 操作日志弹窗：display-directive="if" 保证每次打开都重新挂载，
+         从而触发面板 onMounted 里的 loadData()，不会残留上次打开时的空表 -->
     <NModal
       v-model:show="opLogModalVisible"
       preset="dialog"
       title="流程模型操作日志"
       style="width: 90%; max-width: 1200px"
+      display-directive="if"
       :mask-closable="false"
     >
       <ModelOpLogPanel />

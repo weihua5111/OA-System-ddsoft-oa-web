@@ -230,6 +230,22 @@ export function fetchUserGroups(userId: number) {
   });
 }
 
+/**
+ * 管理端：按部门 / 人员查全员考勤汇总
+ *
+ * 20261031-chenweihua：管理端全员查询端点。返回的是**数组**（行直接在 data 里，
+ * 不是分页对象），一行一个人，含当月每天的状态与该人的汇总数字。
+ * 注意：只返回**有打卡 / 缺卡记录**的人，没有记录的人不会出现在结果里，
+ * 页面上要用人员目录补足这些行。
+ */
+export function fetchAttendanceUserSummaries(params: AttendanceUserSummaryQuery) {
+  return request<AttendanceUserSummary[]>({
+    url: '/attendance/admin/userSummaries',
+    method: 'get',
+    params
+  });
+}
+
 /** 获取考勤规则列表 */
 export function fetchRuleList() {
   return request<AttendanceRule[]>({
@@ -477,4 +493,71 @@ export interface AttendanceRule {
   groupId: number;
   enable: string;
   remark: string;
+}
+
+/** 管理端全员考勤汇总的查询参数（都可选，留空表示不限） */
+export interface AttendanceUserSummaryQuery {
+  /** 部门 id，留空查全部部门 */
+  deptId?: string;
+  /** 用户 id，留空查全部人员 */
+  userId?: string;
+  /** 开始日期 yyyy-MM-dd（含） */
+  startDate?: string;
+  /** 结束日期 yyyy-MM-dd（含） */
+  endDate?: string;
+}
+
+/**
+ * 某人某天的考勤记录（全员汇总里的一天）
+ *
+ * 20261031-chenweihua：`days` **只含有打卡或缺卡记录的日子**，
+ * 周末与没有记录的日子根本不会出现在数组里（页面按「查不到就是没有记录」处理）。
+ */
+export interface AttendanceUserDayItem {
+  /** yyyy-MM-dd */
+  checkDate: string;
+  /** 当天整体状态：正常 / 迟到 / 早退 / 异常 */
+  status: string;
+  /** HH:mm:ss，无上班打卡为 null */
+  checkInTime: string | null;
+  /** HH:mm:ss，无下班打卡为 null */
+  checkOutTime: string | null;
+  /** 当天迟到分钟 */
+  lateMinutes: number | null;
+  /** 当天早退分钟 */
+  earlyLeaveMinutes: number | null;
+  /**
+   * 当天是否缺卡。
+   *
+   * 20261031-chenweihua：**null 表示当天没有缺卡记录**（不是 false），
+   * 判断缺卡只能用 `absent === true`，不能拿 null 一律当 false 兜底。
+   */
+  absent: boolean | null;
+}
+
+/**
+ * 管理端全员考勤汇总（一个人一行）
+ *
+ * 20261031-chenweihua：对应 `GET /attendance/admin/userSummaries`，
+ * 数组直接挂在 data 上（不是分页对象）。
+ */
+export interface AttendanceUserSummary {
+  userId: string;
+  userName: string;
+  deptId: string;
+  deptName: string;
+  /** 正常天数（按天去重） */
+  normalDays: number;
+  /** 迟到次数（按天去重） */
+  lateDays: number;
+  /** 早退次数（按天去重） */
+  earlyLeaveDays: number;
+  /** 缺卡天数 */
+  absentDays: number;
+  /** 累计迟到分钟 */
+  totalLateMinutes: number;
+  /** 累计早退分钟 */
+  totalEarlyLeaveMinutes: number;
+  /** 每天一条，只含有打卡或缺卡记录的日子 */
+  days: AttendanceUserDayItem[];
 }

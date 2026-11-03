@@ -2146,20 +2146,16 @@ export function fetchExternalApply(procId: string) {
  * 之前前端是把 `fetchExternalApply` 的返回值读 `applyUrl` 字段——后端
  * ExternalApplyDTO 里根本没有 applyUrl，所以拿到的一直是空串。
  *
- * ⚠️ 20261102-遗留缺口（本批不修，待产品确认后再改）：
- * 后端返回的 url 指向 `/workflow/workflow/external/start?procId=...`，但前端
- * **没有这条路由**：elegant 路由里只注册了 `/workflow/workflow/external`
- * （external/index.vue，外部任务首页），没有 `start` 子路由；能承载「外部发起申请」
- * 的 external/ApplyForm.vue 同样没有任何路由注册，属于进不去的死页面。
- * 后果：本接口现在能正常拿到地址、弹窗显示的也是完整可复制的 URL，但外部用户
- * 真的打开它仍然会落到 404。
- * 补法（需要先定口径，不是纯技术活）：
- *   1) 确认外部访问是否要求**免登录**——若免登录，路由必须进 dynamicImportViewRoutes
- *      之外的免登录白名单，并同步处理后端的 apiKey/签名校验（见 ExternalUseController
- *      的 `POST /start`，它接收 timestamp/nonce/signature，前端目前完全没有对应实现）；
- *   2) 再决定给 ApplyForm.vue 注册路由，还是新写一个外部发起页；
- *   3) 最后把 url 生成规则里的 `/start` 与注册路径对齐。
- * 在此之前，请勿把本函数的返回地址当作「可直接对外发布」的链接使用。
+ * ✅ 20261102-闭环（原「遗留缺口」）：该 url 现在真的能打开并能匿名发起。
+ * 前端已注册常量路由 `/workflow/workflow/external/start`
+ * （router/routes/builtin.ts 的 WORKFLOW_EXTERNAL_ANON_START_ROUTE，
+ * 视图 external/anon-start.vue，layout.blank 无系统框架），并在路由守卫
+ * isPublicFreeAccessPath 里**按这一条精确 path**免登录放行（不放前缀，
+ * 避免 /workflow/workflow/external 外部任务首页被顺带变成免登录）。
+ * 后端侧对应 ExternalUseController 的两个 @SaIgnore 匿名端点（见下方
+ * fetchAnonExternalApply / fetchAnonExternalStart），准入条件是该流程
+ * fe_wf_model.external_use = 1，未开启时返回业务失败、页面显示「链接无效」。
+ * 因此本函数的返回值可以作为「可直接对外发布」的新建流程链接使用。
  */
 export function fetchExternalLink(procId: string, loginName?: string) {
   return request<{
@@ -2173,6 +2169,70 @@ export function fetchExternalLink(procId: string, loginName?: string) {
     url: '/workflow/external/link',
     method: 'get',
     params: { procId, loginName }
+  });
+}
+
+/**
+ * 20261102-新增：外部匿名发起页所需的接口（免登录）。
+ *
+ * 对应后端 ExternalUseController 上两个 `@SaIgnore` 端点：
+ *   GET  /workflow/external/anon/apply?procId=xxx
+ *   POST /workflow/external/anon/start
+ * 免登录靠 sa-token 的注解短路（SaIgnoreHandler → SaRouter.stop() →
+ * StopMatchException 在 SaInterceptor 的 authFunction 之前被捕获），
+ * 而不是往 application.yml security.excludes 加前缀——加前缀会让整条
+ * 全局拦截器对这些路径不执行，其它 /workflow/** 的登录校验一起失效。
+ *
+ * 准入条件全部在服务层校验（deny-by-default）：流程存在 +
+ * fe_wf_model.external_use = 1，否则返回业务失败（code != 200），
+ * 前端据此渲染「链接无效」而不是 500。
+ */
+
+/** 匿名申请步骤响应（后端 ExternalApplyDTO 的字段子集，只取发起页要用的） */
+export interface AnonExternalApplyResp {
+  /** 流程ID（Flowable 定义 id） */
+  procId?: string;
+  /** 流程名称 */
+  procName?: string;
+  /** 第一个步骤ID */
+  firstStepId?: string;
+  /** 第一个步骤名称 */
+  firstStepName?: string;
+}
+
+/** 匿名发起入参：只允许固定三键，后端会整体丢弃 variables/loginName/businessKey */
+export interface AnonExternalStartReq {
+  /** 流程ID（可传 Flowable procdef id，也可传流程定义列表里的模型 id） */
+  procId: string;
+  /** 申请标题（后端必填，截断到 200 字） */
+  title: string;
+  /** 申请人姓名（选填，截断到 64 字） */
+  applicantName?: string;
+  /** 联系电话（选填，截断到 32 字） */
+  applicantPhone?: string;
+}
+
+/** 匿名读取申请步骤（访客打开新建流程 URL 时调用） */
+export function fetchAnonExternalApply(procId: string) {
+  return request<AnonExternalApplyResp>({
+    url: '/workflow/external/anon/apply',
+    method: 'get',
+    params: { procId }
+  });
+}
+
+/** 匿名发起流程，返回 `{ instId, procId, success, message, processInstanceId }` */
+export function fetchAnonExternalStart(data: AnonExternalStartReq) {
+  return request<{
+    instId?: string;
+    procId?: string;
+    success?: boolean;
+    message?: string;
+    processInstanceId?: string;
+  }>({
+    url: '/workflow/external/anon/start',
+    method: 'post',
+    data
   });
 }
 

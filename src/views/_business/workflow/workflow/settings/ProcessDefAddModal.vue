@@ -53,7 +53,9 @@ import {
   fetchDeployModel,
   fetchProcates,
   fetchSaveModel,
-  fetchUpdateModel
+  fetchUpdateModel,
+  // 2026-11-02 全量审计：新建/编辑业务成功后补记一条操作日志
+  fetchRecordModelOpLog
 } from '@/service/api/workflow';
 import { fetchGetDeptTree } from '@/service/api/system';
 // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：统一鉴权
@@ -1023,6 +1025,7 @@ async function saveFormData() {
     if (updateRes?.error) {
       throw new Error(updateRes.error?.response?.data?.msg || updateRes.error?.message || '更新失败');
     }
+    recordOpLog(formData.id, 'update');
     return formData.id;
   }
   const saveRes = await fetchSaveModel(submitData);
@@ -1039,7 +1042,31 @@ async function saveFormData() {
   if (id == null) {
     throw new Error('保存成功但未返回模型ID');
   }
+  recordOpLog(id, 'create');
   return id;
+}
+
+/**
+ * 补记一条流程模型操作日志（新建 / 编辑）。
+ * <p>
+ * 放在 {@code saveFormData} 的两个成功返回点，而不是两个调用方
+ * （handleSubmit / handleSaveAndPublish），这样一次保存只可能写一条日志，
+ * 也不会因为后续「发布」步骤再补一条 create 而重复。
+ * <p>
+ * fire-and-forget：埋点失败（网络/权限）静默忽略，绝不影响已完成的业务保存。
+ *
+ * @param modelId   落库后的 fe_wf_model.id
+ * @param operation 'create' | 'update' | 'deploy'
+ */
+function recordOpLog(modelId: string | number, operation: 'create' | 'update' | 'deploy') {
+  fetchRecordModelOpLog({
+    modelId,
+    modelKey: (props.data as any)?.key ?? null,
+    modelName: formData.name || null,
+    operation
+  }).catch(() => {
+    // 埋点失败静默忽略
+  });
 }
 
 /**
@@ -1073,6 +1100,8 @@ async function handleSaveAndPublish() {
       return;
     }
     message.success('创建并发布成功');
+    // 「保存 + 立即发布」是两步：saveFormData 已记 create/update，这里补记 deploy
+    recordOpLog(savedId, 'deploy');
     emit('success');
     handleClose();
   } catch (e: any) {

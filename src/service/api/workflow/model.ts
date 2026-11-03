@@ -448,3 +448,31 @@ export function fetchSaveModelEditorJson(modelId: string | number, editorJson: F
     data: editorJson
   });
 }
+
+/**
+ * 记录一条流程模型操作日志（流程定义页按钮审计埋点）
+ * <p>
+ * 对应后端 {@code FlowModelController#addOpLog}（{@code POST /flow/model/op-log}）。
+ * <p>
+ * 只需要传业务标识（modelId / modelKey / modelName / operation / remark）：
+ * 操作人、操作 IP、操作时间全部由服务端从登录态和请求上下文取值，前端传了也会被忽略，
+ * 这样审计日志无法被冒名或篡改。
+ * <p>
+ * 使用方式：在业务操作**成功之后** fire-and-forget 调用，
+ * 并挂 {@code .catch(() => {})} 吞掉异常 —— 埋点失败绝不能打扰用户正常操作。
+ *
+ * @param data 日志载荷，operation 为必填操作码（create/update/view/deploy/steps…）
+ */
+export function fetchRecordModelOpLog(data: {
+  modelId?: string | number | null;
+  modelKey?: string | null;
+  modelName?: string | null;
+  operation: string;
+  remark?: string | null;
+}) {
+  return request<void>({
+    url: '/flow/model/op-log',
+    method: 'post',
+    data
+  });
+}

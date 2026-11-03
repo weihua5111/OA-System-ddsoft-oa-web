@@ -18,7 +18,6 @@ import type { DataTableColumns, NTagType } from 'naive-ui';
 import {
   type SnailJobLog,
   type SnailJobLogQuery,
-  fetchBatchDeleteSnailJobLog,
   fetchCleanSnailJobLog,
   fetchDeleteSnailJobLog,
   fetchSnailJobLogDetail,
@@ -187,6 +186,11 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
 const detailVisible = ref(false);
 const logDetail = ref<SnailJobLog | null>(null);
 
+// 模板里 NDrawer 的 :width 绑定的是这个变量。原文件漏了定义，渲染时会报
+// "Property 'drawerWidth' was accessed during render but is not defined"，
+// 抽屉退化成 NDrawer 的默认宽度。写法与同模块 scheduler/TaskList.vue 保持一致。
+const drawerWidth = computed(() => `${Math.round(window.innerWidth * 0.8)}px`);
+
 async function viewLogDetail(logId: number) {
   try {
     const data = await fetchSnailJobLogDetail(logId);
@@ -217,7 +221,9 @@ async function handleBatchDelete() {
     positiveText: '确认删除',
     negativeText: '取消',
     onPositiveClick: async () => {
-      const { error } = await fetchBatchDeleteSnailJobLog(ids as number[]);
+      // fetchDeleteSnailJobLog 本身接收 ids[] 并拼成 DELETE /snailjob/log/1,2,3，
+      // 单条删除与批量删除是同一个后端端点，无需另设 fetchBatchDeleteSnailJobLog。
+      const { error } = await fetchDeleteSnailJobLog(ids as number[]);
       if (error) return;
       message.success($t('common.deleteSuccess'));
       await getData();
@@ -337,7 +343,7 @@ function handleExport() {
     </NCard>
 
     <!-- 日志详情抽屉 -->
-    <NDrawer v-model:show="detailVisible" :width="drawerWidth" display-style="target">
+    <NDrawer v-model:show="detailVisible" :width="drawerWidth" display-directive="if">
       <NDrawerContent title="执行日志详情" closable>
         <NScrollbar v-if="logDetail" class="pr-16px">
           <NDescriptions label-placement="left" bordered size="small">

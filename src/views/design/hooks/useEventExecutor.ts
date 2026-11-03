@@ -4,6 +4,7 @@
  */
 
 import { ref } from 'vue';
+import { compileSafeCondition } from '@/utils/safeEvaluator';
 import type {
   ActionConfig,
   ChangeColorAction,
@@ -243,9 +244,18 @@ const executeApi = async (action: ExecuteApiAction): Promise<{ success: boolean;
     let isSuccess = response.ok;
     if (action.responseHandler?.successCondition) {
       try {
-        // eslint-disable-next-line no-new-func
-        const checkSuccess = new Function('response', `return ${action.responseHandler.successCondition}`);
-        isSuccess = checkSuccess(data);
+        // 20261029-安全审计 L-10：successCondition 是设计器配置的纯表达式
+        // （形如 response.code === 200 && !!response.data），改用受限求值引擎，
+        // 全程不触 eval。求值器拒绝赋值/越界标识符等一切子集外写法——失败即按
+        // 求值异常处理（维持 response.ok），不回退 new Function：条件判断无需
+        // 任意 JS 能力，收口求值面同时解锁 CSP 收紧。
+        const checkSuccess = compileSafeCondition(action.responseHandler.successCondition);
+        if (checkSuccess) isSuccess = Boolean(checkSuccess({ response: data }));
+        else
+          console.error(
+            '[useEventExecutor] successCondition 超出受限求值子集，按失败处理:',
+            action.responseHandler.successCondition
+          );
       } catch (e) {
         console.error('Success condition evaluation failed:', e);
       }

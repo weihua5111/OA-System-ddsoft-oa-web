@@ -1,0 +1,88 @@
+/**
+ * 全站统一的下划线式 tab 观感（naive-ui NTabs，type="line" size="small"）。
+ * 20261029-chenweihua：原先这份规则写在 /wecom/workbench 的 scoped style 里，
+ * 服务大厅（/_business/service-hall）也要统一到同一种 tab，两处各抄一份迟早会漂；
+ * 因此抽成本文件，由使用方以
+ * `<style scoped src="...">` 引入 —— 走 scoped 变换，每个使用方拿到自己的
+ * data-v 作用域，与写在组件内联 scoped style 里完全等价（含 :deep() 语义），
+ * 既不污染全局选择器，也不与 naive 运行期注入的样式比优先级。
+ *
+ * 【只放观感，不放定位】各页面自己的排布差异（靠右对齐、上下外边距、最大宽度、
+ * 与相邻元素的分隔）留在各自 scoped style 里用组名类（.todo-filter-tabs、
+ * .sh-hero-tabs…）声明，本文件一律不管 —— 否则一处调整会牵动全站。
+ *
+ * 【约定】模板里每组 tab 的 class 写成「<组名> wecom-tabs」，标签内容包在
+ * .wecom-tab-label 里，计数一律用行内的 .wecom-tab-badge 红色胶囊角标。
+ * 不可点击的卡片标题（「常用入口」「常用资料」这类）不套 NTabs，用
+ * .card-title-btn + .wecom-tab-label 复现「一个选中态 tab」的外观，见文件末尾。
+ */
+
+/* ── NTabs 根节点：让框架组件嵌进紧凑布局 ── */
+.wecom-tabs {
+  /* naive 的根节点 .n-tabs 是 width:100% 的 flex 列容器，两种父容器下都会出问题：
+   * 1) flex 行父容器里会撑满一行，把靠 margin-left:auto 顶右的另一组挤走；
+   * 2) flex 列父容器（卡片）里会占满整行宽，底部横线拉到卡片右边缘。
+   * 退回「内容宽度 + 贴左」是两种父容器下都成立的最小改动。
+   * flex: 0 0 auto —— 行父容器里不参与挤压（宽度就是内容宽），列父容器里不被压缩高度；
+   * max-width:100% 配合 min-width:0（覆盖 flex 项默认的 min-width:auto 下限）把宽度封顶在
+   * 容器内，超宽时由框架自带的横向滚动 + 左右箭头处理，不再自己写 overflow-x:auto。
+   * 高度、字号、间距全部交给框架 small 档，不钉死。 */
+  width: auto;
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  align-self: flex-start;
+}
+
+/* Tab 间距：line 类型 small 档默认由 .n-tabs-tab-pad 撑开 36px（--n-tab-gap），太松，压到 14px。
+ * 不直接改 --n-tab-gap：naive 把主题变量以「内联 style」写在根元素上，
+ * 子类选择器声明的自定义属性优先级更低；覆盖 pad 的 width 是最短路径。 */
+.wecom-tabs :deep(.n-tabs-tab-pad) {
+  width: 14px;
+}
+
+/* ── Tab 标签内容：图标 + 文字 + 角标横排 ── */
+/* 图标-文字间距 5px（与原自研按钮一致）。框架的 .n-tabs-tab__label 本身已是
+ * flex + align-items:center，这里只管自己这一层的排布。
+ * 文字务必单独包一层 <span>：裸文本会成为含前后空白的匿名 flex item，间距不好控。 */
+.wecom-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* 计数角标（红底白字胶囊）：必须行内跟随文字，不能绝对定位外挂 ——
+ * naive 的 .n-tabs-nav-scroll-wrapper 是 overflow:hidden，向上溢出 Tab 上沿的角标会被裁掉。
+ * 行内后无需再担心被上层裁剪盒切掉，因此尺寸收敛到 16px（与 /wecom 子 Tab 栏的
+ * .chat-sub-badge 一致）：行内排布时角标参与标签的高度分配，18px 贴在 14px 文字旁显笨重。 */
+.wecom-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #fff;
+  background: #ef4444;
+  border-radius: 8px;
+  line-height: 16px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  margin-left: 2px;
+}
+
+/* ── 不可点击的卡片标题：复现「一个选中态 line tab」的外观 ── */
+/* 标题本身不参与切换，因此不套 NTabs，只用 CSS 做出选中态：主色文字 + 2px 主色下划线
+ * + 框架 small 档的字号/内边距（naive tabFontSizeSmall = 14px、tabPaddingSmallLine = "6px 0"、
+ * .n-tabs-bar 高 2px）。下划线用 border-bottom 而不是绝对定位伪元素，少一层定位依赖。
+ * display/align-items/gap 由模板同时挂的 .wecom-tab-label 提供，这里不重复声明。
+ * font-weight 不写死，继承各页基础 .card-title 的 600 —— 它是卡片标题，用框架 tab 的 400
+ * 会削弱标题层级；除此之外观感与各组 NTabs 完全一致。 */
+.card-header .card-title-btn {
+  padding: 6px 0;
+  border-bottom: 2px solid rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
+  font-size: 14px;
+}

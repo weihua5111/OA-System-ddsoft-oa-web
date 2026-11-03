@@ -12,7 +12,7 @@
 #   docker build -f Dockerfile.prebuilt -t oa-web:2.0.0 .
 # ============================================================
 
-FROM nginx:1.27-alpine
+FROM nginx:1.30.6
 
 ENV OA_BACKEND_HOST=host.docker.internal \
     OA_BACKEND_PORT=8083 \

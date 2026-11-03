@@ -19,7 +19,8 @@
  *       本页仅保留快捷入口按钮跳转到该页。
  *
  * 技术栈：Vue3 Composition API + TypeScript + @iconify/vue（图标全部为已验证存在的 mdi 图标）
- *         纯 CSS 布局，无第三方 UI 依赖。
+ *         CSS 布局为主，仅「通知公告」卡片的三栏 tab 使用 naive-ui NTabs（line 档），
+ *         与 /wecom/workbench 等页面共用同一份 tab 观感片段，见文件末尾的 scoped src 引入。
  *
  * ⚠️ 数据说明：本页当前全部为「静态演示数据」，后续对接后台时替换下方数据数组
  *              （categories / services / steps / noticeList / contactChannels ...）
@@ -28,6 +29,8 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Icon } from '@iconify/vue';
+import { NTab, NTabs } from 'naive-ui';
+import { onTabChange, syncTabsBar } from '@/composables/use-line-tabs';
 
 defineOptions({ name: 'ServiceHall' });
 
@@ -81,6 +84,8 @@ const activeCategory = ref('all');
 
 /** 通知公告卡片当前激活的 tab（todo=待办消息 / notice=通知公告 / important=重要信息） */
 const activeNoticeTab = ref<'todo' | 'notice' | 'important'>('todo');
+/** NTabs 的 update:value 回调：把框架的 string|number 收窄回上面的字面量联合类型 */
+const onNoticeTabChange = onTabChange(activeNoticeTab);
 
 /* ==========================================================================
  * 三、静态演示数据（后续对接后台时替换）
@@ -326,7 +331,7 @@ const noticeList = [
 
 /**
  * 通知公告卡片顶部 tab 定义（待办消息 / 通知公告 / 重要信息）
- * count：各 tab 的未读/条目数量，在标题中以红色括号数字展示
+ * count：各 tab 的未读/条目数量，以标签右侧的红色胶囊角标展示（数量为 0 时不显示）
  */
 const noticeTabs = [
   { key: 'todo', label: '待办消息', count: 4, icon: 'mdi:bell-badge-outline' },
@@ -752,21 +757,29 @@ onUnmounted(() => {
               </div>
             </div>
 
-            <!-- 通知公告卡片顶部：三栏 tab（待办消息 / 通知公告 / 重要信息），数量以红色括号数字展示 -->
-            <div class="sh-hero-tabs">
-              <button
-                v-for="t in noticeTabs"
-                :key="t.key"
-                class="sh-hero-tab"
-                :class="{ active: activeNoticeTab === t.key }"
-                @click="activeNoticeTab = t.key"
-              >
-                <Icon :icon="t.icon" :width="15" aria-hidden="true" />
-                {{ t.label }}(
-                <em class="sh-hero-tab-count">{{ t.count }}</em>
-                )
-              </button>
-            </div>
+            <!--
+              通知公告卡片顶部：三栏 tab（待办消息 / 通知公告 / 重要信息）
+              20261029-chenweihua：原来是自研按钮组（.sh-hero-tab + 硬编码 #2563eb），
+              改用 naive-ui NTabs（type="line" size="small"），与 /wecom/workbench 五组 tab
+              共用同一份观感；计数由行文式「文字( 数字 )」改为行内红色胶囊角标 .wecom-tab-badge。
+              标签结构统一为「图标 + 文字 + 角标」，见 composables/use-line-tabs 与 styles/css/wecom-tabs.css。
+            -->
+            <NTabs
+              :ref="syncTabsBar"
+              :value="activeNoticeTab"
+              type="line"
+              size="small"
+              class="sh-hero-tabs wecom-tabs"
+              @update:value="onNoticeTabChange"
+            >
+              <NTab v-for="t in noticeTabs" :key="t.key" :name="t.key">
+                <span class="wecom-tab-label">
+                  <Icon :icon="t.icon" :width="15" aria-hidden="true" />
+                  <span>{{ t.label }}</span>
+                  <span v-if="t.count > 0" class="wecom-tab-badge">{{ t.count }}</span>
+                </span>
+              </NTab>
+            </NTabs>
             <div class="sh-hero-notice-list">
               <div
                 v-for="n in activeNoticeList"
@@ -1429,47 +1442,13 @@ onUnmounted(() => {
   flex-direction: column;
   padding: 18px 20px 12px;
 }
-/* 通知公告卡片顶部三栏 tab（待办消息 / 通知公告 / 重要信息） */
+/* 通知公告三栏 tab：只声明本页的「定位差异」（与上方轮播图、下方消息列表的分隔距离）。
+ * 观感（尺寸适配、tab 间距、标签排布、角标）全部在文件末尾引入的共享片段里，
+ * 底部横线由 naive line 档自带的 nav border 提供，原先手写的 border-bottom /
+ * .sh-hero-tab 及 .sh-hero-tab-count 一并删除。 */
 .sh-hero-tabs {
-  display: flex;
-  gap: 2px;
   margin-top: 6px; /* 与上方轮播图分隔 */
   margin-bottom: 12px; /* 与下方消息列表分隔 */
-  border-bottom: 1px solid #eef0f4;
-}
-.sh-hero-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 8px 14px;
-  border: none;
-  background: transparent;
-  font-size: 13px;
-  font-weight: 600;
-  color: #6b7280;
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px; /* 与 .sh-hero-tabs 的底部边框重叠，形成激活下划线 */
-  transition:
-    transform 0.15s,
-    opacity 0.15s,
-    background-color 0.15s,
-    border-color 0.15s,
-    color 0.15s,
-    box-shadow 0.15s;
-}
-.sh-hero-tab:hover {
-  color: #2563eb;
-}
-.sh-hero-tab.active {
-  color: #2563eb;
-  border-bottom-color: #2563eb;
-}
-/* 括号内的数量数字：红色高亮 */
-.sh-hero-tab-count {
-  font-style: normal;
-  font-weight: 700;
-  color: #dc2626;
 }
 
 /* ============ 轮播图（与通知公告同一卡片，整体一体） ============ */
@@ -2236,3 +2215,12 @@ onUnmounted(() => {
   }
 }
 </style>
+
+<!--
+  全站统一的下划线 tab 观感（.wecom-tabs 尺寸适配、Tab 间距 14px、.wecom-tab-label 排布、
+  .wecom-tab-badge 红色角标）。用 scoped + src 引入：外部文件里的规则经同一个 scoped
+  变换处理，落到本页的 data-v 作用域上，:deep() 语义与写在内联 scoped style 完全等价 ——
+  既不污染全局选择器，也不改变与 naive-ui 运行期注入样式的优先级关系（与改造前等效）。
+  与 /wecom/workbench 等页面共用同一份，避免四处各抄一份后走样。
+-->
+<style scoped src="../../../styles/css/wecom-tabs.css"></style>

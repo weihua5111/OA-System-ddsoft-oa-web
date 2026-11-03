@@ -434,14 +434,14 @@ function handleExport() {
     </NCard>
 
     <!-- 任务表单抽屉 -->
-    <NDrawer v-model:show="formDrawerVisible" :width="drawerWidth" display-style="target">
+    <NDrawer v-model:show="formDrawerVisible" :width="drawerWidth" display-directive="if">
       <NDrawerContent :title="formTaskId ? '编辑任务' : '新增任务'" closable>
         <TaskForm :task-id="formTaskId" @success="handleFormSuccess" @cancel="closeFormDrawer" />
       </NDrawerContent>
     </NDrawer>
 
     <!-- 触发器配置抽屉 -->
-    <NDrawer v-model:show="triggerDrawerVisible" :width="500" display-style="target">
+    <NDrawer v-model:show="triggerDrawerVisible" :width="500" display-directive="if">
       <NDrawerContent title="触发器配置" closable>
         <TaskTrigger :task-id="triggerTaskId" @close="closeTriggerDrawer" />
       </NDrawerContent>

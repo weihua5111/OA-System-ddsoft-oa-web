@@ -68,7 +68,6 @@ const isBarePane = computed(
 const authStore = useAuthStore();
 const route = useRoute();
 const router = useRouter();
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- 存量代码：保留取当前用户 ID 的能力，暂未引用
 const currentUserId = computed(() => (authStore.userInfo.user as any)?.userId?.toString() || '');
 const isEditMode = computed(() => route.path === '/wecom/edit');
 
@@ -148,12 +147,10 @@ function handleOpenService(_serviceKey: string) {
   activeTab.value = 'service';
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- 存量代码：对外暴露的服务入口，暂未引用
 function openService() {
   activeTab.value = 'service';
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- 存量代码：服务编辑入口，暂未引用
 function openServiceEditor() {
   router.push('/wecom/edit');
 }
@@ -161,7 +158,6 @@ function openServiceEditor() {
 // ========== 生命周期 ==========
 
 /** 从路由 / 深链打开指定 IM 会话（通知 / 外链 / 二维码） */
-// eslint-disable-next-line complexity -- 存量代码：深链来源多，拆分会牵动会话打开流程，暂不重构
 async function openSessionFromRoute() {
   const fromQuery = route.query.sessionId
     ? {
@@ -200,7 +196,6 @@ async function openSessionFromRoute() {
         const cached = im.store.getImUserProfileById?.(sessionId) as any;
         name = cached?.name || cached?.nickName || cached?.userName || name;
         if (name === $t('wecom.routeUserFallback', { id: sessionId })) {
-          // eslint-disable-next-line max-depth -- 存量代码：补全用户信息的分支嵌套，拆分会牵动深链流程
           try {
             const { request } = await import('@/service/request');
             const res: any = await request({
@@ -402,13 +397,11 @@ onUnmounted(() => {
    * 改之前侧栏卡片、Tab 栏、内容区用的全是同一个 rgb(var(--container-bg-color))（纯白），
    * 整屏所有层级糊成一片，只剩一条极淡描边能区分 —— 这正是「像原型不像成品」的主因：
    * 卡片没有底色差异，就没有「浮在桌面上」的体积感。
-   * 画布取比卡片深一档的中性灰（大厂 IM 的标准做法：#eaecf1 / 暗色 #151517）。
-   * 20261101：浅色画布由 #f1f3f7 调到 #eaecf1 —— 「我的」页内容区要求用 #eaecf1 的灰底，
-   * 而内容区是圆角卡片，四角圆弧外露的正是这层画布；画布与内容区同色，四角才不会有白边。
+   * 画布取比卡片深一档的中性灰（大厂 IM 的标准做法：#f1f3f7 / 暗色 #151517）。
    * 注意：用户设置了「系统自定义背景」时，global.css 的 html.has-custom-bg .page-root 规则
    * 会用 !important 把这里的底色盖成透明，系统背景照常透出，不需要额外处理。
    */
-  --wecom-canvas: #eaecf1;
+  --wecom-canvas: #f1f3f7;
   width: 100%;
   height: 100vh;
   display: flex;

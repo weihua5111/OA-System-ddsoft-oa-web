@@ -17,7 +17,9 @@ import type { Ref } from 'vue';
 import { toMessage } from '../core/message';
 import { clearTextEditRequest } from '../core/text/intent';
 import { clearPreviewSnapshots } from '../core/previewCache';
+import { readPreviewCache, writePreviewCache } from '../core/previewPersistCache';
 import { studioRepository } from '../repository';
+import type { StudioPreviewBundle } from '../repository/types';
 import {
   useClipboardStore,
   useDocumentStore,
@@ -52,6 +54,8 @@ export function usePreviewSession(projectId: Ref<string>, pageId?: Ref<string>):
   const fromCache = ref(false);
   /** 并发 load 世代号：慢请求不得覆盖新请求。20260923-chenweihua */
   let loadSeq = 0;
+  /** 本次 load 协商到的指纹：拉取成功后按它回写持久缓存（空串=无有效指纹，不写）。20261028-chenweihua */
+  let writeFingerprint = '';
 
   /** 清空编辑态残留，避免同标签从编辑器切入预览时带脏选区/工具。20260923-chenweihua */
   function resetEditingState() {
@@ -92,6 +96,33 @@ export function usePreviewSession(projectId: Ref<string>, pageId?: Ref<string>):
     }
   }
 
+  /**
+   * 指纹协商：返回「可直接渲染的 bundle」或 null（表示需全量拉取）。
+   * 20261028-chenweihua：浏览器端持久缓存 + 指纹协商。
+   * 先打几百字节的指纹接口：与 IndexedDB 缓存条目一致 ⇒ 数据没变过，直接用本地 bundle
+   * （大项目省一次数 MB 下载）；不一致 / 指纹接口失败（离线、未放行等）⇒ 返回 null 全量重拉。
+   * 缓存键含指纹，编辑器保存必然递增被聚合的 revision/update_time，读不到旧数据。
+   * 副作用只有 fromCache 标记与 writeFingerprint（load 用它决定拉取后是否回写缓存）。
+   */
+  async function negotiatePreviewBundle(id: string, seq: number): Promise<StudioPreviewBundle | null> {
+    try {
+      const fp = await studioRepository.getPreviewFingerprint(id);
+      if (seq !== loadSeq) return null;
+      if (!fp.fingerprint) return null;
+      const cached = await readPreviewCache<StudioPreviewBundle>(id, fp.fingerprint);
+      if (seq !== loadSeq) return null;
+      if (cached) {
+        fromCache.value = true;
+        return cached;
+      }
+      writeFingerprint = fp.fingerprint;
+    } catch {
+      if (seq !== loadSeq) return null;
+      // 指纹不可用不阻断预览：退化为「总是全量拉」的原行为
+    }
+    return null;
+  }
+
   async function load(): Promise<void> {
     const seq = ++loadSeq;
     const id = projectId.value;
@@ -109,13 +140,25 @@ export function usePreviewSession(projectId: Ref<string>, pageId?: Ref<string>):
     errorText.value = '';
     noticeText.value = '';
     fromCache.value = false;
+    writeFingerprint = '';
 
     try {
-      // 20261008-chenweihua：预览一律从后台读取，不读 previewCache 本地内存快照。
-      // 缓存统一放在后端 Caffeine（studioPreviewBundle）：编辑保存时 @CacheEvict 主动失效，
-      // 前端不传 If-None-Match 也不做 304 协商，每次进入预览都拿到最新 bundle。
-      const bundle = await studioRepository.getPreviewBundle(id);
+      let bundle = await negotiatePreviewBundle(id, seq);
       if (seq !== loadSeq) return;
+
+      if (!bundle) {
+        // 冷路径：预览一律从后台读取，不读 previewCache 内存快照的旧口径。
+        // 后端 bundle 另有 Redis 缓存（studioPreviewBundle）：保存时 @CacheEvict 主动失效。
+        bundle = await studioRepository.getPreviewBundle(id);
+        if (seq !== loadSeq) return;
+        // 回写持久缓存：仅当本次拿到了有效指纹且缓存未命中（新内容按该指纹建档）；
+        // 指纹不可用时不写 —— 没有可靠的保鲜键，宁可下次全量拉。
+        // 写盘是加速器（模块内部已吞错），不 await、不让它影响本次渲染链路。
+        if (writeFingerprint) {
+          writePreviewCache(id, writeFingerprint, bundle).catch(() => undefined);
+        }
+      }
+
       if (!bundle) {
         errorText.value = '预览包为空';
         return;

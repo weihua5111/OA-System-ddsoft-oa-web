@@ -2084,3 +2084,6 @@ tmp_viewermap.txt
 /.i18n-tmp/verify_sync2.cjs
 /.i18n-tmp/zh_map.json
 /.i18n-tmp/zh_personalSetting.json
+
+# ===== 一次性验证脚手架（截图用，跑完即删，勿入库）=====
+.smoke/

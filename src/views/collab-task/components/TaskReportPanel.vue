@@ -11,9 +11,10 @@
 import { computed, ref, watch } from 'vue';
 import { NButton, NEllipsis, NEmpty, NInput, NModal, NRadio, NRadioGroup, NSpace, NTable, NTag, NText, useMessage } from 'naive-ui';
 import { ensureUserNames, fetchReportStats, fetchReports, reviewReport, userNameOf } from '@/service/api/collab-task';
-import type { MemberReportStat, Task, TaskReport } from '@/types/api/collab-task';
-import { REPORT_TYPE_LABEL } from '@/types/api/collab-task';
 import { useAuthStore } from '@/store/modules/auth';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { REPORT_TYPE_LABEL } from '@/types/api/collab-task';
+import type { MemberReportStat, Task, TaskReport } from '@/types/api/collab-task';
 import ReportFormModal from './ReportFormModal.vue';
 import ClosingReportModal from './ClosingReportModal.vue';
 
@@ -192,7 +193,9 @@ function structText(r: TaskReport): string {
       </NSpace>
 
       <NEllipsis :line-clamp="2" :tooltip="false" style="font-size: 13px">
-        <span v-html="r.content"></span>
+        <!-- 汇报内容为成员提交的富文本，属不可信 HTML：输出前必须过 sanitizeRichTextHtml（DOMPurify 白名单消毒），否则构成存储型 XSS -->
+        <!-- eslint-disable-next-line vue/no-v-html, v-html-sanitize/require-sanitized-v-html -- 已消毒 -->
+        <span v-html="sanitizeRichTextHtml(r.content)"></span>
       </NEllipsis>
       <NText v-if="structText(r)" depth="3" style="display: block; margin-top: 4px; font-size: 12px">
         {{ structText(r) }}

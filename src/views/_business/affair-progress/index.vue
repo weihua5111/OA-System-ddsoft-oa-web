@@ -216,10 +216,13 @@ function handleViewAffair(title: string) {
   width: 100%;
 }
 .ap-card {
-  background: var(--ap-bg-card);
-  border: 1px solid var(--ap-line);
+  /* 20261103-chenweihua-按设计稿：卡片铺满父容器，去掉四周内边距与描边；
+     背景色取页面 layout 令牌（--ap-bg-layout，在 theme.css 里定义），
+     跟随系统浅色 / 暗色主题自动切换，不硬写死。 */
+  background-color: var(--ap-bg-layout);
+  border: none;
   border-radius: 12px;
-  padding: 24px;
+  padding: 0;
   box-shadow: var(--ap-shadow-1);
 }
 

@@ -162,6 +162,45 @@ const WORKFLOW_FORM_DETAIL_ROUTE: ManualRoute = {
 };
 
 // ============================================================
+// 20261102-外部匿名发起页（新建流程 URL 的落地页）
+//
+// 来源：流程定义列表 externalUse 列勾选「外部使用」后，开关下方展示
+//   `${origin}/workflow/workflow/external/start?procId=<模型id>`
+// 这个地址（与后端 ExternalUseService 生成链接的路径规则完全一致），
+// 外部用户点开即匿名发起本流程。
+//
+// 三件事缺一不可，改任何一件都会让它重新变成 404 或被踢到登录页：
+//   1) 必须注册为 builtin 常量路由：vue-router 实例创建即生效，未登录、
+//      后端菜单/动态路由都没加载时也能命中（auth 路由那时还没注册）。
+//   2) name 必须连字符无下划线：transformElegantRoutesToVueRoutes 用
+//      `!name.includes('_')` 判定 singleLevel，只有该分支才会把
+//      component 按 `$` 切成 layout + view；带下划线会把整串当 layout 名，
+//      抛 "Layout component 'blank$view…' not found" → 整条路由被丢弃。
+//   3) view key `workflow_external_anon_start` 必须已在
+//      store/modules/route/extended-views.ts 登记，否则 getViewName 抛错同样丢路由。
+//
+// path 冲突说明：routes/index.ts 里另有一条 auth 子路由
+//   `/workflow/workflow/external/:procId?`（外部任务首页），它会以
+//   procId='start' 匹配同一段 URL。vue-router 的匹配按「静态段优先于动态段」
+//   打分排序，与本条的注册先后无关，因此本条**必定**胜出，无需改那条路由。
+//
+// layout.blank：外部页不带系统侧边栏/顶栏/页签，整页只有发起表单本身。
+// 免登录放行不靠 meta.constant（20261002 起守卫已不再认它），而是在
+// router/guard/route.ts 的 isPublicFreeAccessPath 里按这一条精确 path 放行。
+// ============================================================
+const WORKFLOW_EXTERNAL_ANON_START_ROUTE: ManualRoute = {
+  name: 'workflow-external-anon-start',
+  path: '/workflow/workflow/external/start',
+  component: 'layout.blank$view.workflow_external_anon_start',
+  meta: {
+    title: '新建流程',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
+};
+
+// ============================================================
 // 20260811-企业微信帮助中心 → 视频培训库（独立路由页）
 // 点击 wecom-services.vue 右上角「查看更多」打开。
 //   router.push  → SPA 内部跳转（保留主框架）
@@ -624,6 +663,7 @@ const builtinRoutes: ManualRoute[] = [
   DESIGN_PREVIEW_ROUTE,
   DESIGN_PREVIEW_ID_ROUTE,
   WORKFLOW_FORM_DETAIL_ROUTE,
+  WORKFLOW_EXTERNAL_ANON_START_ROUTE,
   SYSTEM_ROLE_ROUTE,
   SYSTEM_USER_LEVEL_ROUTE,
   SYSTEM_USER_ROUTE,

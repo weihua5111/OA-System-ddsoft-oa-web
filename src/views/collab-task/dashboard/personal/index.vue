@@ -20,7 +20,7 @@ import {
 } from 'naive-ui';
 import { fetchTaskPage } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
-import { CURRENT_USER } from '@/views/collab-task/mock/store';
+import { getCurrentUserId } from '@/views/collab-task/composables/currentUser';
 import type { Task } from '@/types/api/collab-task';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
 import TaskPriorityTag from '@/views/collab-task/components/TaskPriorityTag.vue';
@@ -34,12 +34,15 @@ const tasks = ref<Task[]>([]);
 const detailId = ref('');
 const showDetail = ref(false);
 
+/** 当前登录用户 ID（原先取 Mock 的 u1，后端 ownerId 是 Long，收到 "u1" 直接 400） */
+const me = computed(() => getCurrentUserId());
+
 /** 今天日期 */
 const today = new Date().toISOString().slice(0, 10);
 
 /** 加载我的全部任务（负责人=当前用户） */
 async function load() {
-  const res = await fetchTaskPage({ assigneeId: CURRENT_USER.id, pageSize: 100 });
+  const res = await fetchTaskPage({ assigneeId: me.value, pageSize: 100 });
   tasks.value = res.data.list;
 }
 onMounted(load);
@@ -58,12 +61,12 @@ const overdueList = computed(() =>
   tasks.value.filter(t => t.planEnd && t.planEnd < today && !['DONE', 'CANCELLED', 'VOID', 'PAUSED'].includes(t.status))
 );
 /** 我创建的 */
-const createdList = computed(() => tasks.value.filter(t => t.creatorId === CURRENT_USER.id));
+const createdList = computed(() => tasks.value.filter(t => t.creatorId === me.value));
 /** 我负责的（状态分组） */
 const groupList = computed(() => {
   const groups: Record<string, Task[]> = {};
   ['TODO', 'DOING', 'AUDITING', 'DONE', 'PAUSED'].forEach(
-    s => (groups[s] = tasks.value.filter(t => t.assigneeId === CURRENT_USER.id && t.status === s))
+    s => (groups[s] = tasks.value.filter(t => t.assigneeId === me.value && t.status === s))
   );
   return groups;
 });

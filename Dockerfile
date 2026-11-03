@@ -56,7 +56,7 @@ COPY . .
 RUN pnpm build
 
 # ---------- 阶段二：Nginx 托管产物 ----------
-FROM nginx:1.27-alpine AS runtime
+FROM nginx:1.30.6 AS runtime
 
 # Nginx 配置模板里用到的环境变量的默认值。
 # 有了这行，即使 docker run 时不传环境变量，Nginx 配置也能正常生成（不会因为

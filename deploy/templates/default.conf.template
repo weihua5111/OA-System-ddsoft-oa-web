@@ -295,6 +295,32 @@ server {
         add_header Cache-Control "no-cache";
     }
 
+    # ---------- Studio 预览轻量入口（20261028-chenweihua）----------
+    # 背景：/studio/preview/{projectId}[/{pageId}] 常被单独发给外部用户。
+    # 走主 SPA 的 index.html 时，访客首屏要背整站骨架（3.2MB 路由入口 +
+    # naive-ui 基座 + 667KB 全局 CSS）；pnpm build:preview 产出独立的
+    # preview.html + 精简 chunk（由 scripts/sync-preview-dist.mjs 并入本 dist），
+    # 这里把该路径指到轻量入口。
+    # 【两级回落】try_files 第一项是存在性检查：
+    #   preview.html 在 ⇒ 服务轻量入口；不在 ⇒ 末项内部跳转 /index.html，
+    #   由主应用渲染（功能完好，只是不轻量）——分享链接永不白屏。
+    # 【20261028 决策】轻量入口默认**不启用**（日常发布不跑 build:preview 即可，
+    # 该 location 等价于普通 SPA 回落）；外部分享量大需要抠首屏时再启用。
+    # 口径详见 docs/20261025-Docker打包部署指南.md 第 5.7 节。
+    # 【接口不受影响】页面数据走 /dev-api/ 上游已有 location；与主应用同源，
+    #   HttpOnly refresh cookie 直接共享，登录用户打开分享链接免二次登录。
+    location /studio/preview/ {
+        root /usr/share/nginx/html;
+        # 检查 /preview.html 是否存在：在 ⇒ 直接服务（轻量入口）；
+        # 都不在 ⇒ 内部跳转 /index.html（主 SPA 兜底，永不白屏）
+        try_files /preview.html /index.html;
+        add_header Cache-Control "no-cache";
+    }
+    location = /preview.html {
+        root /usr/share/nginx/html;
+        add_header Cache-Control "no-cache";
+    }
+
     # ---------- SPA 路由回落（必须在最后）----------
     # 访问 /system/user 这类深层链接时，磁盘上没有同名文件，
     # 就回落到 index.html 交给 Vue Router 处理。

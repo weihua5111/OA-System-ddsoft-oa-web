@@ -39,10 +39,19 @@
       unsafe-*、connect-src 域名白名单）应由网关响应头下发，见 docs/安全部署指南.md 第 5 节。
       注意：frame-ancestors 在 meta CSP 中不生效，只能靠网关响应头。
 
-      connect-src / frame-src 暂维持通配的原因（收敛需按部署环境枚举域名）：
-      connect-src 需覆盖 @iconify/vue 的 api.iconify.design 图标接口、天气接口、
-      Teable 生产域名（.env 中为 localhost:3000/3001，生产域名需部署方确认）；
-      frame-src 需覆盖 design 模块用户自行配置的 iframe URL 与 kkFileView 预览服务。
+      connect-src 通配收敛机制（20261029-安全审计 L-5 落地，env 驱动）：
+      下方 content 里的占位符 __CSP_CONNECT_WILDCARD__ 由 build/plugins/html.ts
+      在 dev/构建时按环境变量 VITE_CSP_CONNECT_EXTRA 替换：
+        · 未配置/留空 → 原样替换为 `https://*`（行为与历史一致，零破坏）；
+        · 配置为空格分隔的 https 域名白名单（如 `https://teable.example.com https://api.iconify.design`）
+          → 替换为该白名单，全站产物不再放行任意 https 外联（防数据外带/钓鱼回调）。
+      需要枚举的第三方域名参考：Teable 生产域名（.env 现为 localhost:3000/3001，
+      生产需部署方确认）、@iconify 图标接口（本项目已离线打包，见 src/plugins/iconify.ts，
+      若重新启用在线 API 需补 api.iconify.design）、天气接口（当前留空未用）。
+      同源接口（'self'）、本机开发态（http/ws://localhost、127.0.0.1）、内网
+      192.168.2.20 的放行不受本开关影响——它们本就是显式列出而非靠通配。
+      frame-src 需覆盖 design 模块用户自行配置的 iframe URL 与 kkFileView 预览服务，
+      属业务输入面，通配保留并由部署网关响应头进一步收敛（本次不动）。
 
       20261027-chenweihua：connect-src 补 ws://127.0.0.1:* / wss://127.0.0.1:*。
       原因：vite.config.mts 的 server.host 固定 127.0.0.1（Windows 上 localhost 只绑 ::1），
@@ -54,7 +63,7 @@
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; font-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com https://cdn.calendar.tencent.com; connect-src 'self' http://localhost:* https://* ws://localhost:* wss://localhost:* ws://127.0.0.1:* wss://127.0.0.1:* ws://192.168.2.20:* wss://192.168.2.20:*; frame-src 'self' https://*; worker-src 'self' blob:; object-src 'none'; media-src 'self' data: blob: https://*; manifest-src 'self'; base-uri 'self'; form-action 'self';"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; font-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com https://cdn.calendar.tencent.com; connect-src 'self' http://localhost:* __CSP_CONNECT_WILDCARD__ ws://localhost:* wss://localhost:* ws://127.0.0.1:* wss://127.0.0.1:* ws://192.168.2.20:* wss://192.168.2.20:*; frame-src 'self' https://*; worker-src 'self' blob:; object-src 'none'; media-src 'self' data: blob: https://*; manifest-src 'self'; base-uri 'self'; form-action 'self';"
     />
     <!-- 20260913-性能优化：关键资源提示，提升加载性能 -->
     <meta name="format-detection" content="telephone=no" />
