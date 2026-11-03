@@ -1217,8 +1217,8 @@ function clearIcon(field: string) {
       <div class="config-item">
         <div class="config-item-label">显示功能:</div>
         <div class="config-item-content">
-          <!-- 11 个复选框：用 bo-grid 网格排布，列宽统一，不会出现参差不齐的换行 -->
-          <div class="checkbox-group bo-grid">
+          <!-- 11 个复选框：横向排满一行，宽度不够再自动换行 -->
+          <div class="checkbox-group">
             <NCheckbox
               :checked="basicOptions.showProcessStepChart"
               @update:checked="val => emit('update:basicOptions', { ...basicOptions, showProcessStepChart: val })"
@@ -1912,14 +1912,16 @@ function clearIcon(field: string) {
 }
 
 /*
- * 4) 显示功能：11 个复选框用网格排布。
- *    纯 flex 换行每行列数不固定、右边缘参差不齐；
- *    grid + auto-fill 保证每列等宽、上下对齐。
+ * 4) 复选框组：横向排满一行，放不下才换行。
+ *    之前给"显示功能"用了 grid(auto-fill, minmax(190px, 1fr))，
+ *    但它的父级 .config-item-content 是 flex，grid 容器拿不到确定宽度，
+ *    auto-fill 只能算出 1 列 —— 表现就是"一行一个"。
+ *    这里让它作为 flex 子项吃满剩余宽度（flex:1），内部仍用 .checkbox-group
+ *    自带的 flex-wrap:wrap 自然流式排列。
  */
-.checkbox-group.bo-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 12px;
+.basic-options-panel .checkbox-group {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 /*
