@@ -148,10 +148,14 @@ export interface ConfigState {
  * 后端 fe_wf_hall_config 一行的传输结构
  * 同步自 org.flowengine.workflow.application.definition.dto.FlowHallConfigDTO
  *
- * 与 ConfigState 的差异只有两处，都是有意的：
+ * 与 ConfigState 的差异只有三处，都是有意的：
  * 1. 多一个 definitionId（业务主键，页面模型里不需要）；
  * 2. consultUser 拆成 consultUserId / consultUserName 两个标量 —— 库里是两个非空列，
  *    未绑定存空串，不能传 null（MyBatis-Plus 默认字段策略会跳过 null 列，导致清不掉旧值）。
+ * 3. score 是 number | string：后端全局 Jackson 把所有 Number 一律序列化成字符串
+ *    （flowengine-common-json 的 NumberAsStringSerializer，为防雪花 ID 超 2^53 丢精度），
+ *    实际响应是 "4.9" 而不是 4.9。视图模型 ConfigState.score 必须是 number
+ *    （预览页直接 config.score.toFixed(1)），归一化收在 config.ts 的 fromDTO 里。
  *
  * 列表 / 映射字段仍保留 ConfigState 的具名类型：后端对它们只做 JSONB 整份透传，
  * 前端结构演进不需要改 Java，但类型上没必要退化成 any。
@@ -164,7 +168,8 @@ export interface HallConfigDTO {
   tags: string[];
   /** 对应库列 meta_fields（ConfigState.meta） */
   metaFields: MetaField[];
-  score: number;
+  /** 后端响应为字符串（见文件头第 3 条说明），fromDTO 里 Number() 归一 */
+  score: number | string;
   scoreLabel: string;
   tabs: TabConfig[];
   basicInfo: string;

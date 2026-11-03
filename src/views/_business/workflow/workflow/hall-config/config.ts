@@ -234,12 +234,17 @@ export function fromDTO(dto: HallConfigDTO, fallback: ConfigState): ConfigState 
   return {
     title: dto.title,
     tags: dto.tags,
-    score: dto.score,
+    // score 必须显式转回 number：后端全局 Jackson 把所有 Number 一律序列化成字符串
+    // （见 flowengine-common-json 的 NumberAsStringSerializer，为防雪花 ID 超 2^53 丢精度），
+    // 所以这里拿到的是 "4.9"。视图模型声明的是 number，而预览页直接 config.score.toFixed(1)，
+    // 不归一就会抛 "toFixed is not a function" 把整页打白。
+    score: Number(dto.score) || 0,
     scoreLabel: dto.scoreLabel,
     meta: dto.metaFields,
     tabs: dto.tabs,
     basicInfo: dto.basicInfo,
-    processSteps: dto.processSteps,
+    // index 同理：processSteps 整份存 jsonb，数字在里面也已被写成字符串
+    processSteps: dto.processSteps.map(step => ({ ...step, index: Number(step.index) })),
     materialsTitle: dto.materialsTitle,
     materialHeaders: { ...fallback.materialHeaders, ...dto.materialHeaders },
     materials: dto.materials,
