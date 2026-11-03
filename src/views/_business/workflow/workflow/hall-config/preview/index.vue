@@ -509,12 +509,12 @@ onMounted(async () => {
 .hall-shell .detail-header {
   background: var(--hall-white);
   border-radius: var(--hall-radius-lg);
-  padding: 24px;
+  padding: 16px;
   display: flex;
   justify-content: space-between;
-  gap: 24px;
+  gap: 20px;
   box-shadow: var(--hall-shadow-sm);
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 .hall-shell .detail-header-main {
   flex: 1;
@@ -581,17 +581,18 @@ onMounted(async () => {
   background: linear-gradient(135deg, var(--hall-primary) 0%, var(--hall-primary-light) 100%);
   color: var(--hall-on-accent);
   border-radius: var(--hall-radius-lg);
-  padding: 20px;
+  padding: 12px 16px;
   text-align: center;
 }
 .hall-shell .score-num {
-  font-size: 32px;
+  font-size: 24px;
+  line-height: 1.2;
   font-weight: 700;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 .hall-shell .score-star {
-  font-size: 14px;
-  margin-bottom: 4px;
+  font-size: 12px;
+  margin-bottom: 2px;
 }
 .hall-shell .score-label {
   font-size: 12px;
@@ -639,10 +640,18 @@ onMounted(async () => {
   padding: 24px;
   box-shadow: var(--hall-shadow-sm);
 }
-/* 点击 Tab 定位时预留吸顶 Tab 栏的高度（约 72px），标题不会被挡住 */
+/* 点击 Tab 定位时预留吸顶 Tab 栏的高度（约 72px），标题不会被挡住。
+   区块之间用细分隔线 + 对称留白区分，比整块卡片更轻，也与原详情页风格一致 */
 .hall-shell .content-block {
-  margin-bottom: 24px;
+  padding-bottom: 24px;
   scroll-margin-top: 72px;
+}
+.hall-shell .content-block:last-child {
+  padding-bottom: 0;
+}
+.hall-shell .content-block + .content-block {
+  padding-top: 24px;
+  border-top: 1px solid var(--hall-border);
 }
 .hall-shell .block-title {
   font-size: 18px;

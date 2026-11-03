@@ -12,6 +12,7 @@
  * DUAL_MODE_ROUTE_NAMES 单独判断，无需重复加入本名单。
  */
 export const FULLSCREEN_NO_PADDING_PREFIXES = [
+  '/workflow/workflow/hall-config', // 使用帮助配置 + 预览（复刻大厅详情页，内容需铺满页面宽度）
   '/wecom', // 企业微信主页外壳（不加边距）；/wecom/xxx 业务子页按常规页面处理
   '/home', // 首页外壳
   '/design', // 页面设计器
