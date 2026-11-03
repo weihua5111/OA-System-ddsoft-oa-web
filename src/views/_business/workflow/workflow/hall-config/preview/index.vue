@@ -7,19 +7,20 @@
   数据来源: loadConfig(definitionId) 读取本地缓存（由配置页保存写入）
 
   效果对齐: 与旧版配置页右栏「实时预览（政务大厅办件详情页）」完全一致 ——
-  所有开启的 Tab 区块自上而下依次展示（不做单 Tab 切换），尺寸/间距/配色保持原样。
+  顶部标题栏、所有开启的 Tab 区块自上而下依次展示、尺寸/间距/配色全部照搬旧版 CSS。
 -->
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NSpin, NTag, useMessage } from 'naive-ui';
+import { fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
 // 人员选择器（分享 / 咨询）
-import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import type { UserItem } from '@/views/design/components/selectors';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 // 图标 + 共享配置模型
 import WecomIcon from '@/views/wecom/components/WecomIcon.vue';
-import { type ConfigState, loadConfig, safeDecodeUrlQuery } from '../config';
+import { type ConfigState, configStorageKey, loadConfig, safeDecodeUrlQuery } from '../config';
 
 // ==================== 路由与状态 ====================
 const route = useRoute();
@@ -89,17 +90,60 @@ function applyNow() {
 }
 
 // ==================== 初始化 ====================
-onMounted(() => {
+/** 从 BPMN XML 中提取 userTask 节点（文档顺序即流程顺序） */
+function parseUserTasksFromXml(xml: string): Array<{ id: string; name: string }> {
+  try {
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    return Array.from(doc.getElementsByTagName('userTask')).map(el => ({
+      id: el.getAttribute('id') || '',
+      name: el.getAttribute('name') || ''
+    }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 无本地缓存时，与旧版一致从流程图解析办理流程步骤；
+ * 有缓存则以配置页保存的步骤为准（预览的是已配置内容）。
+ */
+async function loadBpmnStepsIfNoCache() {
+  if (!definitionId.value || !config.value) return;
+  if (localStorage.getItem(configStorageKey(definitionId.value))) return;
+  try {
+    let tasks: Array<{ id: string; name: string }> = [];
+    const cached = await fetchModelSteps(definitionId.value);
+    if (cached && cached.length > 0) {
+      tasks = cached.map((t: { stepId: string; stepName: string }) => ({ id: t.stepId, name: t.stepName }));
+    } else {
+      const xml = await fetchModelXml(definitionId.value);
+      if (xml) tasks = parseUserTasksFromXml(xml);
+    }
+    if (tasks.length > 0 && config.value) {
+      config.value.processSteps = tasks.map((t, i) => ({
+        id: t.id || `bpmn-${i}`,
+        index: i + 1,
+        name: t.name || `步骤 ${i + 1}`,
+        desc: ''
+      }));
+    }
+  } catch {
+    // 拉取失败不阻断预览，保留默认步骤
+  }
+}
+
+onMounted(async () => {
   config.value = loadConfig(definitionId.value, definitionName.value);
   loading.value = false;
+  await loadBpmnStepsIfNoCache();
 });
 </script>
 
 <!-- ============================ 模板 ============================ -->
 <template>
   <div class="hall-preview-page">
-    <!-- 预览提示条 -->
-    <div class="preview-tip">这是预览效果，实际用户看到的就是这个页面</div>
+    <!-- 顶部标题栏：与旧版右栏预览的头部保持一模一样 -->
+    <div class="preview-header">实时预览（政务大厅办件详情页）</div>
 
     <div v-if="loading" class="page-loading">
       <NSpin />
@@ -204,8 +248,8 @@ onMounted(() => {
             </table>
           </div>
 
-          <!-- 办理条件 -->
-          <div v-show="isTabEnabled('conditions') && config.conditionsEnabled" class="content-block">
+          <!-- 办理条件（与旧版一致：挂在「基本信息」Tab 上） -->
+          <div v-show="isTabEnabled('basic') && config.conditionsEnabled" class="content-block">
             <h3 class="block-title">{{ config.conditionsTitle }}</h3>
             <ul class="condition-list">
               <li v-for="c in config.conditions" :key="c.id">{{ c.text || '（未填写）' }}</li>
@@ -305,21 +349,23 @@ onMounted(() => {
 <!-- ============================ 样式 ============================ -->
 <style scoped>
 .hall-preview-page {
-  min-height: 100vh;
+  /* 页面运行在框架布局内容区里，用 100% 而非 100vh，避免撑出多余滚动条 */
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   background: #f2f2f7;
-  padding-bottom: 40px;
 }
 
-/* 顶部提示条 */
-.preview-tip {
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #fffbe6;
-  color: #d46b08;
-  font-size: 12px;
-  border-bottom: 1px solid #ffe58f;
+/* 顶部标题栏：样式与旧版 .preview-header 完全一致 */
+.preview-header {
+  flex: 0 0 auto;
+  background: #fff;
+  border-bottom: 1px solid #e5e5ea;
+  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #86868b;
 }
 
 .page-loading {
@@ -329,6 +375,9 @@ onMounted(() => {
 }
 
 .preview-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   padding: 20px;
 }
 
@@ -422,7 +471,6 @@ onMounted(() => {
   padding: 0 24px;
   background: #fff;
   align-items: center;
-  overflow-x: auto;
 }
 .tab-item {
   padding: 14px 18px;
@@ -431,7 +479,6 @@ onMounted(() => {
   cursor: default;
   border-bottom: 2px solid transparent;
   transition: all 0.15s;
-  white-space: nowrap;
 }
 .tab-item.active {
   color: #165dff;

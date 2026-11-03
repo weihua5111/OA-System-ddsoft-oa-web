@@ -9,7 +9,12 @@
  * 两个页面无需改动。
  */
 
-export type TabKey = 'process' | 'materials' | 'conditions' | 'fee' | 'basis' | 'location' | 'faq';
+/**
+ * 7 个 Tab 的内部 key。
+ * 2026-11-03：与旧版 personal.vue 完全一致 —— 首项是 basic（基本信息），
+ * 「办理条件」区块挂在 basic 这个 Tab 上（旧版就是这么绑的），不单独占一个 Tab。
+ */
+export type TabKey = 'basic' | 'process' | 'materials' | 'fee' | 'basis' | 'location' | 'faq';
 
 /** Tab 配置：顶部文案 + 区块标题 + 是否开启 */
 export interface TabConfig {
@@ -81,8 +86,12 @@ export interface ConfigState {
   footerButtons: FooterButtons;
 }
 
-/** localStorage key 前缀，实际 key = 前缀.definitionId */
-export const STORAGE_KEY_PREFIX = 'workflow.hall-config';
+/**
+ * localStorage key 前缀，实际 key = 前缀.definitionId
+ * 2026-11-03 升到 v2：Tab 键与默认值已改成和旧版一致（basic 首项），
+ * 旧缓存里的 conditions 键会让预览页仍显示旧的 Tab 结构，故换前缀作废旧缓存。
+ */
+export const STORAGE_KEY_PREFIX = 'workflow.hall-config.v2';
 
 /** 申请材料类型下拉选项 */
 export const matTypeOptions = [
@@ -124,7 +133,8 @@ export function createDefaultConfig(definitionName: string): ConfigState {
     score: 4.9,
     scoreLabel: '综合评分',
     meta: [
-      { key: 'dept', label: '承办部门', value: '市人力资源和社会保障局', color: '#1f1f1f', required: true },
+      // 与旧版一致：只有「承诺时限」带红色星号，承办部门不带
+      { key: 'dept', label: '承办部门', value: '市人力资源和社会保障局', color: '#1f1f1f' },
       { key: 'object', label: '服务对象', value: '自然人 / 企业法人', color: '#1f1f1f' },
       { key: 'itemType', label: '办件类型', value: '承诺件', color: '#1f1f1f' },
       { key: 'time', label: '承诺时限', value: '1个工作日', color: '#165DFF', required: true },
@@ -132,9 +142,9 @@ export function createDefaultConfig(definitionName: string): ConfigState {
       { key: 'onSite', label: '到现场次数', value: '0 次', color: '#1f1f1f' }
     ],
     tabs: [
+      { key: 'basic', label: '基本信息', blockTitle: '基本信息', enabled: true },
       { key: 'process', label: '办理流程', blockTitle: '办理流程', enabled: true },
       { key: 'materials', label: '申请材料', blockTitle: '申请材料', enabled: true },
-      { key: 'conditions', label: '办理条件', blockTitle: '办理条件', enabled: true },
       { key: 'fee', label: '收费标准', blockTitle: '收费标准', enabled: true },
       { key: 'basis', label: '设定依据', blockTitle: '设定依据', enabled: true },
       { key: 'location', label: '办理地点', blockTitle: '办理地点', enabled: true },

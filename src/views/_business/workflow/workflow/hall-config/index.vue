@@ -374,8 +374,8 @@ watch(definitionId, () => {
           </div>
         </div>
 
-        <!-- ⑥ 办理条件 -->
-        <div v-show="isTabEnabled('conditions')" class="config-section">
+        <!-- ⑥ 办理条件（与旧版一致：挂在「基本信息」Tab 上，不单独占 Tab） -->
+        <div v-show="isTabEnabled('basic')" class="config-section">
           <h3 class="section-title">
             ⑥ 办理条件
             <NSwitch v-model:value="config.conditionsEnabled" size="small" />
