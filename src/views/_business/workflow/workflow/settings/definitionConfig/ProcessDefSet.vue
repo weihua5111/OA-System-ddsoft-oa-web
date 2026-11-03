@@ -142,6 +142,43 @@ const versionList = ref<Array<{ version: number; procId: string; status: number;
 /** 当前选中的版本（默认最新版本） */
 const selectedVersion = ref<number>(0);
 
+/**
+ * 版本下拉选项 —— 【修复右上角版本框显示成裸数字】
+ *
+ * 原本写在模板里：`:options="versionList.map(v => ({ label: \`V${v.version}\`, value: v.version }))"`。
+ * 两个问题：
+ *  1. 每次 ProcessDefSet 重渲染都会新建一个数组和 N 个对象，naive-ui 的
+ *     `valOptMap = createValOptMap(localOptions, 'value', 'children')` 是依赖
+ *     options 引用的 computed，引用一变就整表重建。本组件 8800+ 行、渲染非常频繁，
+ *     这个开销完全没必要 ⇒ 抽成 computed，只在 versionList 真正变化时重建。
+ *  2. value 直接用后端字段原值。这里统一 `Number(v.version)` 归一化，
+ *     与 `selectedVersion`（始终是 number）同类型 —— naive-ui 用 Map 的严格相等
+ *     做 value→option 匹配，number 与 string 的 9 匹配不上。
+ */
+const versionOptions = computed(() =>
+  versionList.value.map(v => ({ label: `V${Number(v.version)}`, value: Number(v.version) }))
+);
+
+/**
+ * 版本下拉的兜底选项 —— 保证「选中框显示」与「下拉列表显示」格式一致。
+ *
+ * 根因：`selectedVersion` 初始值取自 URL 的 `procVersion`（来源是业务表
+ * fe_wf_proc_info / fe_wf_model 的版本字段），而下拉列表来自 Flowable 的
+ * act_re_procdef.version_，两边历史上并不同步（见后端
+ * ProcessDefinitionApplicationService 的注释）。一旦 URL 版本号在列表里不存在，
+ * naive-ui 找不到匹配 option，就会走默认 fallback ——
+ * 默认实现是 `{ label: String(value), value }`，于是框里显示裸数字 "8"，
+ * 而下拉里全是 "V9" 这种带前缀的形式，两边对不上。
+ *
+ * 传自定义 fallback 后，未匹配值同样按 `V<版本号>` 渲染，显示格式与下拉列表统一。
+ * 纯显示层修正：不改 selectedVersion 的取值、不改任何按版本加载/保存配置的逻辑。
+ * （naive-ui 内部会对返回值强制 `Object.assign(fn(value), { value })`，
+ * 所以这里只需给出 label。）
+ */
+function versionFallbackOption(value: number | string) {
+  return { label: `V${Number(value)}` };
+}
+
 /** 提取 modelKey（从props获取，用于获取版本列表） */
 const modelKey = computed(() => props.modelKey || '');
 
@@ -7697,7 +7734,8 @@ watch(
         <NSelect
           v-if="versionList.length > 0"
           v-model:value="selectedVersion"
-          :options="versionList.map(v => ({ label: `V${v.version}`, value: v.version }))"
+          :options="versionOptions"
+          :fallback-option="versionFallbackOption"
           placeholder="版本"
           style="width: 90px; margin-right: 8px"
           size="small"
