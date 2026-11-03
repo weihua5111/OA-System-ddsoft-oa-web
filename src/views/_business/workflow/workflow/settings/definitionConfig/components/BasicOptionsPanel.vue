@@ -2002,19 +2002,15 @@ function clearIcon(field: string) {
 }
 
 /*
- * 卡片内容区与卡片上边线（标题栏/卡片边框）拉开距离。
- * 面板里所有配置条目只写了 margin-bottom（10px/15px/20px），没有 margin-top，
- * 于是每个卡片的第一行内容会紧贴卡片上边线，视觉上"贴边"。
- * 这里统一在内容区顶部补 12px 内边距：
- *  - 用 :deep() 是因为 .n-card-content 属于 naive-ui 的 NCard 内部节点，
- *    本组件 scoped 属性不会附加到它上面，不加 :deep() 选不中。
- *  - 只加在内容区、不动 .config-item，是因为每个卡片里首个元素的类型不一样
- *    （有的是 NGrid、有的是 .config-item），改内容区 padding 一处即可覆盖本组件全部卡片，
- *    且不会影响条目之间既有的间距。
+ * 卡片标题栏 .n-card-header 与内容区之间的上间距。
+ * 面板里的配置项只写了 margin-bottom、没有 margin-top，
+ * 所以每个卡片的第一行会直接贴住标题栏，这里统一补 12px 内边距。
+ * 注意：naive-ui 实际渲染的类名是 .n-card-content（见 DOM），
+ * 不是 .n-card__content；写错类名这条规则就完全不生效。
+ * 用 .basic-options-panel 前缀 + :deep() 是为了压过页面级样式，
+ * 同时保证只影响本面板的卡片，不波及别的面板。
  */
-/* 注意：naive-ui 的类名是 .n-card__content（双下划线），
-   原来写的 .n-card-content 根本匹配不到任何节点，所以这条间距一直没生效。 */
-:deep(.n-card__content) {
+.basic-options-panel :deep(.n-card-content) {
   padding-top: 12px;
 }
 </style>
