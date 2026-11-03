@@ -31,7 +31,7 @@ import CrmListToolbar from '@/views/crms/components/CrmListToolbar.vue';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
 import CrmCardList from '@/views/crms/components/CrmCardList.vue';
 import CrmImportWizard from '@/views/crms/components/CrmImportWizard.vue';
-import { applyCrmColumnState, crmSelectionColumn, loadCrmColumnState } from '@/views/crms/utils/column';
+import { applyCrmColumnState, crmScrollX, crmSelectionColumn, loadCrmColumnState } from '@/views/crms/utils/column';
 import CrmFollowupFormModal from '@/views/crms/followup/components/CrmFollowupFormModal.vue';
 import { OPPORTUNITY_PERMS } from '@/views/crms/opportunity/perms';
 import { fetchCrmCustomerOptions, fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
@@ -46,7 +46,6 @@ import OpportunityFormModal from './components/OpportunityFormModal.vue';
 import OpportunityTeamModal from './components/OpportunityTeamModal.vue';
 import OpportunityTransferModal from './components/OpportunityTransferModal.vue';
 import {
-  CRM_OPPORTUNITY_SCROLL_X,
   OPPORTUNITY_COLUMN_DEFS,
   OPPORTUNITY_DEFAULT_COLUMN_KEYS,
   OPPORTUNITY_SORT_FIELDS,
@@ -392,7 +391,7 @@ onMounted(() => {
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_OPPORTUNITY_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

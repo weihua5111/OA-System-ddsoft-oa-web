@@ -90,7 +90,7 @@ export function buildCallRecordColumns(options: {
     {
       title: '呼叫对象',
       key: 'bizName',
-      minWidth: 150,
+      width: 150,
       ellipsis: { tooltip: true },
       render: (row: CrmCallRecord) => formatCrmText(row.bizName)
     },
@@ -131,9 +131,6 @@ export const CALL_RECORD_CSV_COLUMNS: CrmExportColumn<CrmCallRecord>[] = [
   { title: '呼叫号码', key: 'calleePhone', get: row => row.calleePhone },
   { title: '通话时长', key: 'duration', get: row => formatCallDuration(row.duration) }
 ];
-
-/** 表格横向滚动宽度：列宽之和的近似值 */
-export const CRM_CALL_RECORD_SCROLL_X = 1160;
 
 /** 列表页用的列 key 清单（列设置面板与导出都从这里推导） */
 export const CALL_RECORD_COLUMN_KEYS = ['callerName', 'callTime', 'direction', 'bizName', 'calleePhone', 'duration'];

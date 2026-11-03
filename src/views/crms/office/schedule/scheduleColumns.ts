@@ -36,7 +36,7 @@ const MORE_ACTIONS: { key: keyof ScheduleActionHandlers; label: string }[] = [
 /** 日程表格列 */
 export function buildScheduleColumns(handlers: ScheduleActionHandlers): DataTableColumns<CrmSchedule> {
   const columns: DataTableColumns<CrmSchedule> = [
-    { title: '标题', key: 'title', minWidth: 200, ellipsis: { tooltip: true }, fixed: 'left' },
+    { title: '标题', key: 'title', width: 200, ellipsis: { tooltip: true }, fixed: 'left' },
     { title: '负责人员', key: 'ownerName', width: 110, render: (row: CrmSchedule) => formatCrmText(row.ownerName) },
     { title: '开始时间', key: 'startTime', width: 160, render: (row: CrmSchedule) => formatCrmDateTime(row.startTime) },
     {
@@ -112,6 +112,3 @@ export function buildScheduleColumns(handlers: ScheduleActionHandlers): DataTabl
 
   return columns;
 }
-
-/** 表格横向滚动宽度 */
-export const CRM_SCHEDULE_SCROLL_X = 1900;

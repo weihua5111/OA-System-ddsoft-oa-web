@@ -46,11 +46,12 @@ import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
 import { useCrmListColumns } from '@/views/crms/utils/list-columns';
 import { MARKETING_PERMS } from '@/views/crms/marketing/perms';
 import { useBlessingAutoSwitches } from '@/views/crms/marketing/blessing/blessingSwitch';
+import { crmScrollX } from '@/views/crms/utils/column';
 import CustomerCareFilterBar from './components/CustomerCareFilterBar.vue';
 import CustomerCareHandleModal from './components/CustomerCareHandleModal.vue';
 import CustomerCareWishFilterBar from './components/CustomerCareWishFilterBar.vue';
-import { CRM_CUSTOMER_CARE_SCROLL_X, buildCustomerCareColumns } from './customerCareColumns';
-import { CRM_CUSTOMER_CARE_WISH_SCROLL_X, buildCustomerCareWishColumns } from './customerCareWishColumns';
+import { buildCustomerCareColumns } from './customerCareColumns';
+import { buildCustomerCareWishColumns } from './customerCareWishColumns';
 import { buildCustomerCareQuery, createCustomerCareFilters, daysUntilBirthday } from './customerCareFilters';
 import type { CustomerCareFilterValue } from './customerCareFilters';
 import {
@@ -434,7 +435,7 @@ onMounted(() => {
       :data="displayRows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="activeTab === 'wish' ? CRM_CUSTOMER_CARE_WISH_SCROLL_X : CRM_CUSTOMER_CARE_SCROLL_X"
+      :scroll-x="crmScrollX(currentColumns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

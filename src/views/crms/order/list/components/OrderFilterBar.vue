@@ -58,7 +58,7 @@ function onDeliveryStatusChange(value: string | null): void {
 </script>
 
 <template>
-  <div class="order-filter">
+  <div class="order-filter crm-filter-row">
     <div class="order-filter__row">
       <NInput
         :value="form.keyword"

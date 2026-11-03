@@ -1,0 +1,227 @@
+/**
+ * CRM 模块视觉基线：设计令牌 + 共享类
+ *
+ * 20261103-chenweihua：CRM 有 75 个页面用 CrmPageShell、30 个用 CrmListToolbar、
+ * 52 个用 CrmListFooter，但**筛选条却有 33 个各自命名的 class**（order-filter /
+ * crm-lead-list__filter / campaign-filter …）—— 同一个模块里翻两页像两个系统。
+ * 这份文件把「表面 / 描边 / 文字 / 圆角 / 阴影 / 间距 / 字号」收敛成 --crm-* 令牌，
+ * 再给出筛选行、工具栏、表格等共享类，让所有页面自动同源。
+ *
+ * 【设计语言沿用仓库已有的方向】
+ * doc/macOS风格UI改造方案.md 已定：靠背景分层不靠边框、0.5px 发丝描边、
+ * 多层柔和投影、小字号、标题负字距。
+ * 但那份方案是**全站 1772 个文件**的改造计划，且其 §7 的 5 项决策尚未拍板，
+ * 所以本次**只在 CRM 模块内落地**，不动全局主题（--primary-color / --n-* 等一律不碰）。
+ *
+ * 【为什么走全局入口而不是页面 scoped】
+ * 令牌里的暗色规则若留在页面 scoped 样式里，会被编译成 html.dark[data-v-xxx]
+ * 而永远不生效；而且共享类要给 30+ 个页面用，必须有一份全局出处。
+ * 入口与 okr-theme.css / rili-calendar/theme.css 同一套路（src/plugins/assets.ts）。
+ */
+
+/* ============================================================
+   一、设计令牌
+   ============================================================ */
+
+:root {
+  /* ---- 表面层级：靠背景差分层，不靠边框 ---- */
+  --crm-surface: rgb(var(--container-bg-color, 255 255 255));
+  --crm-surface-muted: #f5f6f8;
+  --crm-surface-sunken: #eceef1;
+  --crm-surface-hover: rgb(0 0 0 / 4%);
+
+  /* ---- 发丝描边：0.5px 低透明度，只在需要分隔时用 ---- */
+  --crm-hairline: rgb(0 0 0 / 8%);
+  --crm-hairline-strong: rgb(0 0 0 / 14%);
+
+  /* ---- 文字三级 ---- */
+  --crm-text: rgb(var(--base-text-color, 31 31 31));
+  --crm-text-secondary: rgb(0 0 0 / 55%);
+  --crm-text-tertiary: rgb(0 0 0 / 36%);
+
+  /* ---- 圆角 ---- */
+  --crm-radius-card: 12px;
+  --crm-radius-panel: 10px;
+  --crm-radius-control: 6px;
+  --crm-radius-tag: 4px;
+
+  /* ---- 分层阴影 ---- */
+  --crm-shadow-card: 0 0 0 0.5px rgb(0 0 0 / 6%), 0 1px 2px rgb(0 0 0 / 4%), 0 6px 16px rgb(0 0 0 / 4%);
+  --crm-shadow-pop: 0 0 0 0.5px rgb(0 0 0 / 6%), 0 8px 24px rgb(0 0 0 / 10%);
+
+  /* ---- 间距（4px 栅格）---- */
+  --crm-space-page: 20px;
+  --crm-space-section: 16px;
+  --crm-space-gap: 12px;
+  --crm-space-field: 8px;
+  --crm-space-inline: 6px;
+
+  /* ---- 字号：小字号 + 标题负字距 ---- */
+  --crm-font-title-size: 17px;
+  --crm-font-title-line: 24px;
+  --crm-font-title-weight: 600;
+  --crm-font-section-size: 14px;
+  --crm-font-section-line: 20px;
+  --crm-font-section-weight: 600;
+  --crm-font-body-size: 13px;
+  --crm-font-body-line: 20px;
+  --crm-font-caption-size: 12px;
+  --crm-font-caption-line: 18px;
+  --crm-title-tracking: -0.01em;
+
+  /* ---- 控件高度 ---- */
+  --crm-control-height: 32px;
+}
+
+/* 暗色：不是把亮色反转，而是把层级差拉开 */
+html.dark {
+  --crm-surface-muted: rgb(255 255 255 / 6%);
+  --crm-surface-sunken: rgb(255 255 255 / 11%);
+  --crm-surface-hover: rgb(255 255 255 / 8%);
+  --crm-hairline: rgb(255 255 255 / 12%);
+  --crm-hairline-strong: rgb(255 255 255 / 20%);
+  --crm-text-secondary: rgb(255 255 255 / 62%);
+  --crm-text-tertiary: rgb(255 255 255 / 42%);
+  --crm-shadow-card: 0 0 0 0.5px rgb(255 255 255 / 8%), 0 1px 2px rgb(0 0 0 / 26%), 0 6px 16px rgb(0 0 0 / 30%);
+  --crm-shadow-pop: 0 0 0 0.5px rgb(255 255 255 / 8%), 0 8px 24px rgb(0 0 0 / 42%);
+}
+
+/* ============================================================
+   二、共享类
+   ============================================================ */
+
+/**
+ * 筛选行：列表页上方那一排筛选条件。
+ *
+ * 用「淡底圆角面板」把筛选区从页面里分出来 —— 原来筛选控件直接浮在页面背景上，
+ * 与下面的工具栏、表格糊成一片，翻页看不出哪块是筛选。
+ *
+ * 只管**视觉**（底色/内边距/圆角），不管排布（flex / grid / wrap 由各页自己定），
+ * 所以加这个类不会破坏任何页面原有的布局。
+ */
+.crm-filter-row {
+  padding: 10px 12px !important;
+  background: var(--crm-surface-muted) !important;
+  border-radius: var(--crm-radius-panel) !important;
+}
+
+/**
+ * 统计药丸：「已选 3 条 / 共 128 条」这类读数。
+ *
+ * 原来是一段灰色裸文字夹在按钮中间，读不出是状态还是说明。
+ */
+.crm-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--crm-radius-tag);
+  background: var(--crm-surface-sunken);
+  color: var(--crm-text-secondary);
+  font-size: var(--crm-font-caption-size);
+  line-height: var(--crm-font-caption-line);
+  white-space: nowrap;
+}
+
+/**
+ * 工具栏行：筛选面板与表格之间那一排操作按钮。
+ *
+ * 与筛选面板之间留 12px，表格与工具栏之间不发丝线 —— 发丝线是给「同级区块」用的，
+ * 工具栏与表格是操作与内容的关系，用间距分隔更轻。
+ */
+.crm-toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--crm-space-section);
+  flex-wrap: wrap;
+  padding: var(--crm-space-gap) 0;
+}
+
+/**
+ * 工具栏里禁用态按钮不再是一块灰砖。
+ *
+ * 20261103-chenweihua：没勾选行时「转移客户 / 移入公海 / 合并客户 / 批量编辑」
+ * 全是禁用的实心灰按钮，四块灰砖压在工具栏上，比可用的按钮还抢眼。
+ * 改成「透明底 + 发丝描边」：还看得见有这个动作，但一眼就知道点不了。
+ *
+ * 放在全局而不是组件 scoped 里：这些按钮多半由页面通过 #actions 插槽传进来，
+ * 插槽内容拿的是**父组件**的作用域 id，子组件的 scoped 样式选不中它们。
+ */
+.crm-toolbar-row .n-button.n-button--disabled {
+  background-color: transparent;
+  border-color: var(--crm-hairline);
+  color: var(--crm-text-tertiary);
+}
+
+/**
+ * 区块小标题（卡片里的分组标题）。
+ */
+.crm-section-title {
+  margin: 0;
+  color: var(--crm-text);
+  font-size: var(--crm-font-section-size);
+  font-weight: var(--crm-font-section-weight);
+  line-height: var(--crm-font-section-line);
+  letter-spacing: var(--crm-title-tracking);
+}
+
+/**
+ * 区块说明文字。
+ */
+.crm-section-desc {
+  margin: 2px 0 0;
+  color: var(--crm-text-secondary);
+  font-size: var(--crm-font-caption-size);
+  line-height: var(--crm-font-caption-line);
+}
+
+/**
+ * 表格：CRM 列表统一走 NDataTable，这里统一表头与行高。
+ *
+ * 表头用淡底而不是加粗 —— 加粗在中文表头里容易糊成一片，淡底更接近桌面应用。
+ *
+ * 20261103-chenweihua：这里覆盖的是 naive-ui 的 `--n-th-color`，
+ * 而那个变量是**写在表格元素的内联 style 上**的，普通选择器压不过内联；
+ * 所以只能直接给 .n-data-table-th 上色（选择器权重 0,3,0 > naive-ui 的 0,1,0）。
+ */
+.crm-page-shell .n-data-table .n-data-table-th {
+  background: var(--crm-surface-muted);
+  color: var(--crm-text);
+  font-size: var(--crm-font-caption-size);
+  font-weight: var(--crm-font-section-weight);
+  letter-spacing: var(--crm-title-tracking);
+}
+
+.crm-page-shell .n-data-table .n-data-table-td {
+  font-size: var(--crm-font-body-size);
+  color: var(--crm-text);
+}
+
+/**
+ * 图标基线：CRM 里的图标统一 1em，随字号走，不各写各的尺寸。
+ */
+.crm-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  font-size: 16px;
+}
+
+/**
+ * 空态：列表没有数据时的占位。
+ *
+ * 「渐进式呈现」原则：没有内容时不要留一大片空表格骨架。
+ */
+.crm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-space-field);
+  padding: 48px 16px;
+  color: var(--crm-text-tertiary);
+  font-size: var(--crm-font-body-size);
+}

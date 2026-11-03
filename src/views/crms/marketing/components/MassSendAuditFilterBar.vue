@@ -60,7 +60,7 @@ function toRange(value: [string, string] | null): [number, number] | null {
 </script>
 
 <template>
-  <div class="mass-send-audit-filter">
+  <div class="mass-send-audit-filter crm-filter-row">
     <NInput
       :value="props.filters.keyword"
       placeholder="搜索关键词"

@@ -18,6 +18,7 @@ import { CRM_OPPORTUNITY_STAGE_LABEL, CRM_OPPORTUNITY_STATUS_LABEL } from '@/typ
 import { crmLabel } from '@/views/crms/utils/dict';
 import { formatCrmAmount, formatCrmDate, formatCrmDateTime, formatCrmText } from '@/views/crms/utils/format';
 import type { CrmColumnDef } from '@/views/crms/utils/column';
+import { crmActionColumnWidth } from '@/views/crms/utils/column';
 import type { CrmOpportunity } from '@/types/api/crms';
 
 /** 商机行上可触发的动作 */
@@ -80,7 +81,7 @@ export function buildOpportunityColumns(handlers: CrmOpportunityActionHandlers):
     {
       title: '关联客户',
       key: 'customerName',
-      minWidth: 160,
+      width: 160,
       ellipsis: { tooltip: true },
       render: (row: CrmOpportunity) => formatCrmText(row.customerName)
     },
@@ -168,7 +169,7 @@ export function buildOpportunityColumns(handlers: CrmOpportunityActionHandlers):
   columns.push({
     title: '操作',
     key: 'actions',
-    width: specs.length * 60 + 16,
+    width: crmActionColumnWidth(specs.map(spec => spec.label)),
     fixed: 'right',
     render: (row: CrmOpportunity) =>
       h(
@@ -194,9 +195,6 @@ export function buildOpportunityColumns(handlers: CrmOpportunityActionHandlers):
 
   return columns;
 }
-
-/** 商机表格横向滚动宽度 */
-export const CRM_OPPORTUNITY_SCROLL_X = 1800;
 
 /**
  * 商机可选列（列设置面板用；操作列固定显示，不参与配置）。

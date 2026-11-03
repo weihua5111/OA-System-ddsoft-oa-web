@@ -34,7 +34,7 @@ export function buildCompetitorColumns(
     {
       title: '公司名称',
       key: 'competitorName',
-      minWidth: 200,
+      width: 200,
       ellipsis: { tooltip: true },
       render: (row: CrmCompetitor) => formatCrmText(row.competitorName)
     },
@@ -116,6 +116,3 @@ export function buildCompetitorColumns(
 
   return columns;
 }
-
-/** 表格横向滚动宽度：列宽之和的近似值 */
-export const CRM_COMPETITOR_SCROLL_X = 1150;

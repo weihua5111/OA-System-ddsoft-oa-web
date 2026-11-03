@@ -15,6 +15,7 @@ import CrmStatusTag from '@/views/crms/components/CrmStatusTag.vue';
 import { CRM_FINANCE_DOC_STATUS_LABEL } from '@/types/api/crms';
 import { crmLabel } from '@/views/crms/utils/dict';
 import { formatCrmDateTime, formatCrmMoney, formatCrmText } from '@/views/crms/utils/format';
+import { crmActionColumnWidth } from '@/views/crms/utils/column';
 import type { CrmReimbursement } from '@/types/api/crms';
 
 /** 报销单行上可触发的动作 */
@@ -92,7 +93,7 @@ export function buildReimbursementColumns(
     {
       title: '备注信息',
       key: 'remark',
-      minWidth: 160,
+      width: 160,
       ellipsis: { tooltip: true },
       render: (row: CrmReimbursement) => formatCrmText(row.remark)
     },
@@ -115,7 +116,7 @@ export function buildReimbursementColumns(
   columns.push({
     title: '操作',
     key: 'actions',
-    width: specs.length * 56 + 16,
+    width: crmActionColumnWidth(specs.map(spec => spec.label)),
     fixed: 'right',
     render: (row: CrmReimbursement) =>
       h(
@@ -141,9 +142,6 @@ export function buildReimbursementColumns(
 
   return columns;
 }
-
-/** 表格横向滚动宽度 */
-export const CRM_REIMBURSEMENT_SCROLL_X = 1440;
 
 /** 固定列（不参与列设置勾选）：操作列固定显示并排在最后 */
 export const REIMBURSEMENT_FIXED_COLUMN_KEYS = ['actions'];

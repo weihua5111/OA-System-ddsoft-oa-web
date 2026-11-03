@@ -482,7 +482,7 @@ onMounted(() => {
       </div>
 
       <!-- 筛选行 -->
-      <div class="crm-report__filter">
+      <div class="crm-report__filter crm-filter-row">
         <CrmReportFilter
           v-for="(filter, index) in def.filters"
           :key="filterKey(filter, index)"

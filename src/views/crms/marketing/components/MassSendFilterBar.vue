@@ -43,7 +43,7 @@ function patch(partial: Partial<MassSendFilterValue>): void {
 </script>
 
 <template>
-  <div class="mass-send-filter">
+  <div class="mass-send-filter crm-filter-row">
     <div class="mass-send-filter__row">
       <NInput
         :value="props.filters.keyword"

@@ -195,7 +195,6 @@ onMounted(() => {
       :page-size="pageSize"
       :total="total"
       :checked-row-keys="checkedRowKeys"
-      :scroll-x="kind === 'opportunity' ? 1120 : 1180"
       @update:checked-row-keys="v => (checkedRowKeys = v)"
       @update:page="handlePageChange"
       @update:page-size="handlePageSizeChange"

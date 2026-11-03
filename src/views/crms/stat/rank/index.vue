@@ -302,7 +302,7 @@ onMounted(() => {
       </div>
 
       <!-- 筛选行 -->
-      <div class="crm-stat-rank__filter">
+      <div class="crm-stat-rank__filter crm-filter-row">
         <NSelect
           class="crm-stat-rank__field"
           :value="ownerId"

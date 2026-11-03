@@ -14,6 +14,7 @@ import CrmStatusTag from '@/views/crms/components/CrmStatusTag.vue';
 import { CRM_CUSTOMER_SOURCE_LABEL, CRM_LEAD_STATUS_LABEL } from '@/types/api/crms';
 import { formatCrmDateTime, formatCrmNumber, formatCrmText } from '@/views/crms/utils/format';
 import type { CrmColumnDef } from '@/views/crms/utils/column';
+import { crmActionColumnWidth } from '@/views/crms/utils/column';
 import type { CrmLead } from '@/types/api/crms';
 
 /** 线索行上可触发的动作 */
@@ -59,7 +60,7 @@ export function buildLeadColumns(handlers: CrmLeadActionHandlers): DataTableColu
     {
       title: '客户名称',
       key: 'customerName',
-      minWidth: 180,
+      width: 180,
       ellipsis: { tooltip: true },
       fixed: 'left',
       sorter: 'default'
@@ -104,7 +105,7 @@ export function buildLeadColumns(handlers: CrmLeadActionHandlers): DataTableColu
       render: (row: CrmLead) => formatCrmNumber(row.noFollowupDays ?? 0)
     },
     { title: '线索编号', key: 'leadNo', width: 170, render: (row: CrmLead) => formatCrmText(row.leadNo) },
-    { title: '线索名称', key: 'leadName', minWidth: 180, ellipsis: { tooltip: true } },
+    { title: '线索名称', key: 'leadName', width: 180, ellipsis: { tooltip: true } },
     {
       title: '线索来源',
       key: 'source',
@@ -150,7 +151,7 @@ export function buildLeadColumns(handlers: CrmLeadActionHandlers): DataTableColu
   columns.push({
     title: '操作',
     key: 'actions',
-    width: specs.length * 68 + 16,
+    width: crmActionColumnWidth(specs.map(spec => spec.label)),
     fixed: 'right',
     render: (row: CrmLead) =>
       h(
@@ -176,9 +177,6 @@ export function buildLeadColumns(handlers: CrmLeadActionHandlers): DataTableColu
 
   return columns;
 }
-
-/** 线索表格横向滚动宽度 */
-export const CRM_LEAD_SCROLL_X = 2200;
 
 /**
  * 线索的可配置列（列设置面板用；操作列固定显示，不参与配置）。

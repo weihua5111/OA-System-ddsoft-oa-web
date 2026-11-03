@@ -73,21 +73,21 @@ export function buildOpLogColumns(domain: CrmOpLogDomain): DataTableColumns<CrmB
     {
       title: '旧字段值',
       key: 'oldValue',
-      minWidth: 180,
+      width: 180,
       ellipsis: { tooltip: true },
       render: (row: CrmBizChangeLog) => formatCrmText(row.oldValue)
     },
     {
       title: '新字段值',
       key: 'newValue',
-      minWidth: 180,
+      width: 180,
       ellipsis: { tooltip: true },
       render: (row: CrmBizChangeLog) => formatCrmText(row.newValue)
     },
     {
       title: '备注',
       key: 'reason',
-      minWidth: 140,
+      width: 140,
       ellipsis: { tooltip: true },
       render: (row: CrmBizChangeLog) => formatCrmText(row.reason)
     }

@@ -39,8 +39,9 @@ import {
 import type { CrmApprovalFilterDef } from '@/views/crms/components/approval-filters';
 import { useCrmUserOptions } from '@/views/crms/customer/components/useCrmUserOptions';
 import { CRM_APPROVAL_LIST_META, getApprovalListMeta } from '@/views/crms/approval/list/approvalMeta';
-import { CRM_APPROVAL_SCROLL_X, buildApprovalColumns } from '@/views/crms/approval/list/approvalColumns';
+import { buildApprovalColumns } from '@/views/crms/approval/list/approvalColumns';
 import { APPROVAL_PERMS } from '@/views/crms/approval/perms';
+import { crmScrollX } from '@/views/crms/utils/column';
 import type { CrmApproval } from '@/types/api/crms';
 
 defineOptions({ name: 'CrmApprovalList' });
@@ -314,7 +315,7 @@ onMounted(() => {
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_APPROVAL_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

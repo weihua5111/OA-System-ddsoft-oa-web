@@ -59,8 +59,8 @@ import FinanceApproveModal from '@/views/crms/finance/components/FinanceApproveM
 import PaymentFormModal from '@/views/crms/finance/components/PaymentFormModal.vue';
 import { useFinanceApprove } from '@/views/crms/finance/components/useFinanceApprove';
 import type { CrmSortField, CrmSortState } from '@/views/crms/components/CrmSortPopover.vue';
+import { crmScrollX } from '@/views/crms/utils/column';
 import {
-  CRM_PAYMENT_SCROLL_X,
   PAYMENT_COLUMN_DEFS,
   PAYMENT_DEFAULT_COLUMN_KEYS,
   PAYMENT_FIXED_COLUMN_KEYS,
@@ -445,7 +445,7 @@ function handleImport(): void {
 
 <template>
   <CrmPageShell title="回款管理" description="登记客户回款并提交审批，审批通过后金额自动回写回款计划">
-    <div class="crm-finance-payment__filter-row">
+    <div class="crm-finance-payment__filter-row crm-filter-row">
       <NSpace :size="8" align="center" :wrap="true">
         <NInput
           :value="filters.keyword"
@@ -527,7 +527,7 @@ function handleImport(): void {
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_PAYMENT_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

@@ -24,8 +24,8 @@ import { buildMassSendQuery, createMassSendFilters } from '@/views/crms/marketin
 import type { MassSendFilterValue, MassSendPayload, MassSendRow } from '@/views/crms/marketing/massSend';
 import { buildMassSendAuditQuery, createMassSendAuditFilters, filterAuditRowsByApproveTime } from './massSendAudit';
 import type { MassSendAuditFilterValue } from './massSendAudit';
-import { CRM_MASS_SEND_AUDIT_SCROLL_X, buildMassSendAuditColumns } from './massSendAuditColumns';
-import { CRM_MASS_SEND_SCROLL_X, buildMassSendColumns } from './massSendColumns';
+import { buildMassSendAuditColumns } from './massSendAuditColumns';
+import { buildMassSendColumns } from './massSendColumns';
 import type { MassSendChannel, MassSendCreateResult } from './massSendCreate';
 
 /** 群发任务接口（短信 / 邮件两个 CRUD 形状一致） */
@@ -542,9 +542,6 @@ export function useMassSendTaskPage(options: MassSendTaskPageOptions) {
 
   const rowKey = (row: MassSendRow): string => row.id;
 
-  /** 表格横向滚动宽度 */
-  const scrollX = computed(() => (activeTab.value === 'audit' ? CRM_MASS_SEND_AUDIT_SCROLL_X : CRM_MASS_SEND_SCROLL_X));
-
   /**
    * 导出用的查询条件。
    *
@@ -606,7 +603,6 @@ export function useMassSendTaskPage(options: MassSendTaskPageOptions) {
     revokingTask,
     rowKey,
     rows,
-    scrollX,
     submitCreate,
     submitReview,
     submitRevoke,

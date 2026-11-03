@@ -108,6 +108,3 @@ export const PERFORMANCE_EXPORT_COLUMNS = [
   { key: 'salesRank', title: '销量排名' },
   { key: 'paymentRank', title: '回款排名' }
 ];
-
-/** 表格横向滚动宽度 */
-export const CRM_PERFORMANCE_SCROLL_X = 2600;

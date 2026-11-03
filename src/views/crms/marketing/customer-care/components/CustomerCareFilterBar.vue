@@ -51,7 +51,7 @@ function patch(partial: Partial<CustomerCareFilterValue>): void {
 </script>
 
 <template>
-  <div class="customer-care-filter">
+  <div class="customer-care-filter crm-filter-row">
     <div class="customer-care-filter__row">
       <NSelect
         :value="props.filters.birthdayWithinDays"

@@ -14,6 +14,7 @@ import CrmStatusTag from '@/views/crms/components/CrmStatusTag.vue';
 import { CRM_EXPENSE_STATUS_LABEL, CRM_EXPENSE_TYPE_LABEL } from '@/types/api/crms';
 import { crmLabel } from '@/views/crms/utils/dict';
 import { formatCrmDate, formatCrmDateTime, formatCrmMoney, formatCrmText } from '@/views/crms/utils/format';
+import { crmActionColumnWidth } from '@/views/crms/utils/column';
 import type { CrmExpense } from '@/types/api/crms';
 
 /** 费用行上可触发的动作 */
@@ -51,7 +52,7 @@ export function buildExpenseColumns(handlers: ExpenseActionHandlers): DataTableC
     {
       title: '费用名称',
       key: 'expenseName',
-      minWidth: 160,
+      width: 160,
       ellipsis: { tooltip: true },
       // 20261030-chenweihua（BP-11）：后端补了 expense_name 列
       render: (row: CrmExpense) => formatCrmText(row.expenseName)
@@ -59,7 +60,7 @@ export function buildExpenseColumns(handlers: ExpenseActionHandlers): DataTableC
     {
       title: '关联客户',
       key: 'customerName',
-      minWidth: 180,
+      width: 180,
       ellipsis: { tooltip: true },
       render: (row: CrmExpense) => formatCrmText(row.customerName)
     },
@@ -89,7 +90,7 @@ export function buildExpenseColumns(handlers: ExpenseActionHandlers): DataTableC
     {
       title: '关联订单',
       key: 'orderId',
-      minWidth: 160,
+      width: 160,
       ellipsis: { tooltip: true },
       // 20261027-chenweihua：费用实体上只有 order_id，没有 order_no ——
       // 这里显示订单 id（订单标题要按 id 去订单表查，BP 包补）
@@ -98,7 +99,7 @@ export function buildExpenseColumns(handlers: ExpenseActionHandlers): DataTableC
     {
       title: '关联商机',
       key: 'opportunityName',
-      minWidth: 160,
+      width: 160,
       ellipsis: { tooltip: true },
       render: (row: CrmExpense) => formatCrmText(row.opportunityName)
     },
@@ -117,7 +118,7 @@ export function buildExpenseColumns(handlers: ExpenseActionHandlers): DataTableC
     {
       title: '费用描述',
       key: 'description',
-      minWidth: 160,
+      width: 160,
       ellipsis: { tooltip: true },
       // 20261030-chenweihua（BP-11）：后端补了 description 列
       render: (row: CrmExpense) => formatCrmText(row.description)
@@ -134,7 +135,7 @@ export function buildExpenseColumns(handlers: ExpenseActionHandlers): DataTableC
   columns.push({
     title: '操作',
     key: 'actions',
-    width: specs.length * 56 + 16,
+    width: crmActionColumnWidth(specs.map(spec => spec.label)),
     fixed: 'right',
     render: (row: CrmExpense) =>
       h(
@@ -160,9 +161,6 @@ export function buildExpenseColumns(handlers: ExpenseActionHandlers): DataTableC
 
   return columns;
 }
-
-/** 表格横向滚动宽度 */
-export const CRM_EXPENSE_SCROLL_X = 1520;
 
 /** 固定列（不参与列设置勾选）：操作列固定显示并排在最后 */
 export const EXPENSE_FIXED_COLUMN_KEYS = ['actions'];

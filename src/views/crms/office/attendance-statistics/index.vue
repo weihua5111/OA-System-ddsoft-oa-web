@@ -27,6 +27,7 @@ import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
 import { fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
+import { crmScrollX } from '@/views/crms/utils/column';
 
 defineOptions({ name: 'CrmOfficeAttendanceStatistics' });
 
@@ -484,7 +485,7 @@ onMounted(() => {
       :data="rows"
       :loading="loading"
       :row-key="(row: StatsRow) => row.key"
-      :scroll-x="1400"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
     />

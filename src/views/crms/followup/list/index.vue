@@ -222,7 +222,7 @@ onMounted(() => {
 <template>
   <CrmPageShell title="跟进记录" description="按线索 / 客户 / 商机 / 订单回看销售动作的时间线。">
     <!-- 原型的主筛选行 -->
-    <div class="crm-followup-list__filter">
+    <div class="crm-followup-list__filter crm-filter-row">
       <NInput
         class="crm-followup-list__keyword"
         :value="keyword"

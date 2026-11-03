@@ -92,7 +92,7 @@ function fileFormat(url?: string | null): string {
 /** 产品记录列 */
 export function buildProductColumns(): DataTableColumns<CrmProductItem> {
   return [
-    { title: '产品名称', key: 'productName', minWidth: 160 },
+    { title: '产品名称', key: 'productName', width: 160 },
     { title: '产品编号', key: 'productNo', width: 120, render: (row: CrmProductItem) => formatCrmText(row.productNo) },
     {
       title: '标准单价',
@@ -128,7 +128,7 @@ export function buildProductColumns(): DataTableColumns<CrmProductItem> {
     {
       title: '备注',
       key: 'remark',
-      minWidth: 120,
+      width: 120,
       ellipsis: { tooltip: true },
       render: (row: CrmProductItem) => formatCrmText(row.remark)
     },
@@ -147,7 +147,7 @@ export function buildWorkOrderColumns(
     {
       title: '工单标题',
       key: 'title',
-      minWidth: 160,
+      width: 160,
       ellipsis: { tooltip: true },
       render: (row: CrmWorkOrder) =>
         h(NButton, { text: true, type: 'primary', onClick: () => onOpen(row) }, { default: () => row.title })
@@ -228,7 +228,7 @@ export function buildPaymentColumns(
     {
       title: '备注',
       key: 'remark',
-      minWidth: 140,
+      width: 140,
       ellipsis: { tooltip: true },
       render: (row: CrmPayment) => formatCrmText(row.remark)
     },
@@ -386,12 +386,12 @@ export function buildOrderExpenseColumns(handlers: OrderExpenseColumnHandlers): 
 /** 相关附件列 */
 export function buildOrderAttachmentColumns(handlers: OrderAttachmentColumnHandlers): DataTableColumns<CrmAttachment> {
   return [
-    { title: '附件名称', key: 'name', minWidth: 160, ellipsis: { tooltip: true } },
+    { title: '附件名称', key: 'name', width: 160, ellipsis: { tooltip: true } },
     { title: '附件格式', key: 'format', width: 100, render: (row: CrmAttachment) => fileFormat(row.url) },
     { title: '文件大小', key: 'size', width: 100, render: () => '—' },
     { title: '上传时间', key: 'uploadTime', width: 160, render: () => '—' },
     { title: '上传人员', key: 'uploader', width: 110, render: () => '—' },
-    { title: '备注', key: 'remark', minWidth: 120, render: () => '—' },
+    { title: '备注', key: 'remark', width: 120, render: () => '—' },
     {
       title: '操作',
       key: 'actions',
@@ -469,7 +469,7 @@ export function buildOrderActionLogColumns(): DataTableColumns<CrmOrderActionLog
     {
       title: '备注',
       key: 'remark',
-      minWidth: 120,
+      width: 120,
       ellipsis: { tooltip: true },
       render: (row: CrmOrderActionLogRow) => formatCrmText(row.remark)
     }

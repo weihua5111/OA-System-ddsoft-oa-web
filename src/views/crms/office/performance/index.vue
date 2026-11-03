@@ -45,8 +45,8 @@ import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
 import { formatCrmAmount } from '@/views/crms/utils/format';
 import { OFFICE_DATE_PRESET_OPTIONS, resolveOfficeDateRange } from '@/views/crms/office/components/officeDatePreset';
 import type { OfficeDatePresetKey } from '@/views/crms/office/components/officeDatePreset';
+import { crmScrollX } from '@/views/crms/utils/column';
 import {
-  CRM_PERFORMANCE_SCROLL_X,
   PERFORMANCE_COLUMN_DEFS,
   PERFORMANCE_DEFAULT_COLUMN_KEYS,
   PERFORMANCE_EXPORT_COLUMNS,
@@ -591,7 +591,7 @@ onMounted(() => {
       :data="pageRows"
       :loading="loading"
       :row-key="(row: PerformanceRow) => row.key"
-      :scroll-x="CRM_PERFORMANCE_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
     />

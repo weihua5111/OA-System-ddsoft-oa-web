@@ -163,7 +163,7 @@ export function buildActionColumn(
 /** 商机记录列（原型：商机标题 / 预计销售金额 / 预计签单日期 / 销售阶段 / 成交机率 / 商机来源 / 操作） */
 export function buildOpportunityColumns(handlers: CustomerDetailHandlers): DataTableColumns<CrmOpportunity> {
   return [
-    { title: '商机标题', key: 'oppName', minWidth: 200, ellipsis: { tooltip: true } },
+    { title: '商机标题', key: 'oppName', width: 200, ellipsis: { tooltip: true } },
     { title: '预计销售金额', key: 'amount', width: 140, render: (row: CrmOpportunity) => formatCrmMoney(row.amount) },
     {
       title: '预计签单日期',
@@ -196,7 +196,7 @@ export function buildOpportunityColumns(handlers: CustomerDetailHandlers): DataT
 /** 订单记录列（原型：订单标题 / 订单总金额 / 审批状态 / 已回款金额 / 已开票金额 / 创建时间 / 操作） */
 export function buildOrderColumns(handlers: CustomerDetailHandlers): DataTableColumns<CrmOrder> {
   return [
-    { title: '订单标题', key: 'orderName', minWidth: 200, ellipsis: { tooltip: true } },
+    { title: '订单标题', key: 'orderName', width: 200, ellipsis: { tooltip: true } },
     { title: '订单总金额', key: 'amount', width: 140, render: (row: CrmOrder) => formatCrmMoney(row.amount) },
     {
       title: '审批状态',
@@ -220,7 +220,7 @@ export function buildOrderColumns(handlers: CustomerDetailHandlers): DataTableCo
 export function buildTaskColumns(handlers: CustomerDetailHandlers): DataTableColumns<CrmTask> {
   return [
     { title: '开始时间', key: 'startTime', width: 170, render: (row: CrmTask) => formatCrmDateTime(row.startTime) },
-    { title: '任务标题', key: 'title', minWidth: 200, ellipsis: { tooltip: true } },
+    { title: '任务标题', key: 'title', width: 200, ellipsis: { tooltip: true } },
     { title: '负责人员', key: 'ownerName', width: 120, render: (row: CrmTask) => formatCrmText(row.ownerName) },
     {
       title: '任务状态',
@@ -238,7 +238,7 @@ export function buildTaskColumns(handlers: CustomerDetailHandlers): DataTableCol
 export function buildWorkOrderColumns(handlers: CustomerDetailHandlers): DataTableColumns<CrmWorkOrder> {
   return [
     { title: '工单编号', key: 'orderNo', width: 170 },
-    { title: '工单标题', key: 'title', minWidth: 180, ellipsis: { tooltip: true } },
+    { title: '工单标题', key: 'title', width: 180, ellipsis: { tooltip: true } },
     {
       title: '发起人员',
       key: 'creatorName',

@@ -56,7 +56,7 @@ const pageLines = computed(() => {
 });
 
 const columns: DataTableColumns<CrmQuoteLine> = [
-  { title: '产品名称', key: 'productName', minWidth: 160 },
+  { title: '产品名称', key: 'productName', width: 160 },
   { title: '产品编号', key: 'productNo', width: 120, render: row => formatCrmText(row.productNo) },
   {
     title: '标准单价',

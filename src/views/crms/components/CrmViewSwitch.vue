@@ -32,7 +32,7 @@ function setMode(next: CrmViewMode): void {
       @click="setMode('list')"
     >
       <template #icon>
-        <span>☰</span>
+        <i class="i-lucide-list" />
       </template>
     </NButton>
     <NButton
@@ -43,7 +43,7 @@ function setMode(next: CrmViewMode): void {
       @click="setMode('card')"
     >
       <template #icon>
-        <span>▦</span>
+        <i class="i-lucide-layout-grid" />
       </template>
     </NButton>
   </NSpace>

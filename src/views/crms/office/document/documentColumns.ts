@@ -14,6 +14,7 @@ import { h } from 'vue';
 import { NButton, NSpace } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { FileListItem } from '@/types/api/filemanager';
+import { crmActionColumnWidth } from '@/views/crms/utils/column';
 
 /** 文件列表项（我的文档 / 公共文档） */
 export type CrmDocumentRow = FileListItem;
@@ -106,7 +107,7 @@ export function buildDocumentColumns(
     {
       title: '名称',
       key: 'fileName',
-      minWidth: 240,
+      width: 240,
       ellipsis: { tooltip: true },
       render: (row: CrmDocumentRow) => {
         const icon = isFolder(row) ? '📁' : '📄';
@@ -163,7 +164,7 @@ export function buildDocumentColumns(
   columns.push({
     title: '操作',
     key: 'actions',
-    width: specs.length * 60 + 16,
+    width: crmActionColumnWidth(specs.map(spec => spec.label)),
     fixed: 'right',
     render: (row: CrmDocumentRow) =>
       h(
@@ -196,7 +197,7 @@ export function buildSharedDocumentColumns(): DataTableColumns<CrmSharedDocument
     {
       title: '名称',
       key: 'fileName',
-      minWidth: 240,
+      width: 240,
       ellipsis: { tooltip: true },
       render: (row: CrmSharedDocumentRow) => row.fileName
     },

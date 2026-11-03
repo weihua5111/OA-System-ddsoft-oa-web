@@ -35,7 +35,7 @@ function patch(partial: Partial<CompetitorFilterValue>): void {
 </script>
 
 <template>
-  <div class="competitor-filter">
+  <div class="competitor-filter crm-filter-row">
     <div class="competitor-filter__row">
       <NSpace :size="8" align="center" :wrap="true">
         <NInput

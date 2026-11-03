@@ -42,7 +42,8 @@ import {
   resolveScope
 } from '@/views/crms/utils/scope-filter';
 import type { ScopeTabKey } from '@/views/crms/utils/scope-filter';
-import { CRM_IMPORT_RECORD_SCROLL_X, buildImportRecordColumns } from './importColumns';
+import { crmScrollX } from '@/views/crms/utils/column';
+import { buildImportRecordColumns } from './importColumns';
 
 defineOptions({ name: 'CrmImportRecordList' });
 
@@ -216,7 +217,7 @@ onMounted(() => {
       <NTabPane v-for="tab in SCOPE_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
     </NTabs>
 
-    <div class="crm-import-record__filter-row">
+    <div class="crm-import-record__filter-row crm-filter-row">
       <NSpace :size="8" align="center" :wrap="true">
         <NDatePicker
           :formatted-value="filters.dateRange"
@@ -285,7 +286,7 @@ onMounted(() => {
       :data="displayRows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_IMPORT_RECORD_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
     >

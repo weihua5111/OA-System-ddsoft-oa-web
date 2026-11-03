@@ -18,6 +18,7 @@ import CrmStatusTag from '@/views/crms/components/CrmStatusTag.vue';
 import { CRM_WORK_REPORT_TYPE_LABEL } from '@/types/api/crms';
 import { crmLabel } from '@/views/crms/utils/dict';
 import { formatCrmDateTime, formatCrmText } from '@/views/crms/utils/format';
+import { crmActionColumnWidth } from '@/views/crms/utils/column';
 import type { CrmWorkReport } from '@/types/api/crms';
 
 /** 工作报告行上可触发的动作 */
@@ -39,7 +40,7 @@ export function buildWorkReportColumns(handlers: WorkReportActionHandlers): Data
     {
       title: '报告标题',
       key: 'title',
-      minWidth: 220,
+      width: 220,
       ellipsis: { tooltip: true },
       render: (row: CrmWorkReport) => formatCrmText(row.title)
     },
@@ -85,7 +86,7 @@ export function buildWorkReportColumns(handlers: WorkReportActionHandlers): Data
   columns.push({
     title: '操作',
     key: 'actions',
-    width: specs.length * 68 + 16,
+    width: crmActionColumnWidth(specs.map(spec => spec.label)),
     fixed: 'right',
     render: (row: CrmWorkReport) => {
       return h(
@@ -112,9 +113,6 @@ export function buildWorkReportColumns(handlers: WorkReportActionHandlers): Data
 
   return columns;
 }
-
-/** 表格横向滚动宽度 */
-export const CRM_WORK_REPORT_SCROLL_X = 1100;
 
 /** 固定列（不参与列设置勾选）：操作列固定显示并排在最后 */
 export const WORK_REPORT_FIXED_COLUMN_KEYS = ['actions'];

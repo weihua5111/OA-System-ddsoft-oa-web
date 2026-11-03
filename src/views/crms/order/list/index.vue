@@ -33,7 +33,7 @@ import CrmListToolbar from '@/views/crms/components/CrmListToolbar.vue';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
 import CrmCardList from '@/views/crms/components/CrmCardList.vue';
 import CrmImportWizard from '@/views/crms/components/CrmImportWizard.vue';
-import { applyCrmColumnState, crmSelectionColumn, loadCrmColumnState } from '@/views/crms/utils/column';
+import { applyCrmColumnState, crmScrollX, crmSelectionColumn, loadCrmColumnState } from '@/views/crms/utils/column';
 import CrmFollowupFormModal from '@/views/crms/followup/components/CrmFollowupFormModal.vue';
 import { ORDER_PERMS } from '@/views/crms/order/perms';
 import { fetchCrmCustomerOptions, fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
@@ -47,13 +47,7 @@ import type { CrmViewMode } from '@/views/crms/components/CrmViewSwitch.vue';
 import type { CrmOrder } from '@/types/api/crms';
 import OrderFilterBar from './components/OrderFilterBar.vue';
 import OrderFormModal from './components/OrderFormModal.vue';
-import {
-  CRM_ORDER_SCROLL_X,
-  ORDER_COLUMN_DEFS,
-  ORDER_DEFAULT_COLUMN_KEYS,
-  ORDER_SORT_FIELDS,
-  buildOrderColumns
-} from './orderColumns';
+import { ORDER_COLUMN_DEFS, ORDER_DEFAULT_COLUMN_KEYS, ORDER_SORT_FIELDS, buildOrderColumns } from './orderColumns';
 import { ORDER_CATEGORY_OPTIONS, buildOrderQuery, createOrderFilters } from './filters';
 import { useOrderActions } from './useOrderActions';
 import type { OrderCategory, OrderOpportunityOption } from './filters';
@@ -391,7 +385,7 @@ onMounted(() => {
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_ORDER_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

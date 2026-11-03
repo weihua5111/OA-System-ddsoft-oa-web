@@ -235,7 +235,7 @@ onMounted(() => {
       本页从{{ bizName || '关联业务' }}带入，列表已按该业务过滤，新建任务也会自动关联该业务。
     </NAlert>
 
-    <div class="crm-office-task__filter-row">
+    <div class="crm-office-task__filter-row crm-filter-row">
       <NSpace :size="8" align="center" :wrap="true">
         <NSelect
           :value="filters.taskType"

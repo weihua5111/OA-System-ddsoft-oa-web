@@ -124,7 +124,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="crm-filter-bar">
+  <div class="crm-filter-bar crm-filter-row">
     <NInput
       v-if="showKeyword !== false"
       class="crm-filter-bar__keyword"

@@ -49,7 +49,7 @@ export function buildMassSendColumns<T extends MassSendRow>(
     {
       title: labels.content,
       key: 'content',
-      minWidth: 260,
+      width: 260,
       ellipsis: { tooltip: true },
       render: (row: T) => h('span', row.content)
     },
@@ -124,6 +124,3 @@ export function buildMassSendColumns<T extends MassSendRow>(
 
   return columns;
 }
-
-/** 表格横向滚动宽度：列宽之和的近似值 */
-export const CRM_MASS_SEND_SCROLL_X = 1300;

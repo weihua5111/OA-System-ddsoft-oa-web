@@ -45,8 +45,8 @@ import type { InvoiceFilters } from '@/views/crms/finance/components/financeFilt
 import type { FinanceOrderOption } from '@/views/crms/finance/components/financeDict';
 import InvoiceFormModal from '@/views/crms/finance/components/InvoiceFormModal.vue';
 import type { CrmSortField, CrmSortState } from '@/views/crms/components/CrmSortPopover.vue';
+import { crmScrollX } from '@/views/crms/utils/column';
 import {
-  CRM_INVOICE_SCROLL_X,
   INVOICE_COLUMN_DEFS,
   INVOICE_DEFAULT_COLUMN_KEYS,
   INVOICE_FIXED_COLUMN_KEYS,
@@ -483,7 +483,7 @@ function handleImport(): void {
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_INVOICE_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

@@ -13,9 +13,6 @@ import { formatCrmAmount, formatCrmDateTime, formatCrmText } from '@/views/crms/
 import type { CrmApproval } from '@/types/api/crms';
 import type { CrmApprovalListColumn, CrmApprovalListMeta } from './approvalMeta';
 
-/** 横向滚动宽度 */
-export const CRM_APPROVAL_SCROLL_X = 1500;
-
 /** 行内动作 */
 export interface ApprovalColumnActions {
   onDetail: (row: CrmApproval) => void;

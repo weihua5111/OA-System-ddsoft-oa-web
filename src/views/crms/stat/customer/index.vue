@@ -86,7 +86,7 @@ const pageRows = computed(() => rows.value.slice((page.value - 1) * pageSize.val
 
 const columns: DataTableColumns<CrmCustomerStatVO> = [
   { title: '维度', key: 'dimension', width: 130 },
-  { title: '分组', key: 'groupName', minWidth: 160, ellipsis: { tooltip: true } },
+  { title: '分组', key: 'groupName', width: 160, ellipsis: { tooltip: true } },
   { title: '新增数', key: 'newCount', width: 100, align: 'right', render: row => formatCrmNumber(row.newCount) },
   { title: '占比', key: 'newRatio', width: 100, align: 'right', render: row => formatCrmPercent(row.newRatio) },
   {

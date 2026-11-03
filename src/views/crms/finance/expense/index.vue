@@ -61,9 +61,9 @@ import {
 import type { FinanceScopeTabKey } from '@/views/crms/finance/components/financeScope';
 import ExpenseFormModal from '@/views/crms/finance/components/ExpenseFormModal.vue';
 import type { CrmSortField, CrmSortState } from '@/views/crms/components/CrmSortPopover.vue';
+import { crmScrollX } from '@/views/crms/utils/column';
 import ExpenseReimburseModal from './components/ExpenseReimburseModal.vue';
 import {
-  CRM_EXPENSE_SCROLL_X,
   EXPENSE_COLUMN_DEFS,
   EXPENSE_DEFAULT_COLUMN_KEYS,
   EXPENSE_FIXED_COLUMN_KEYS,
@@ -558,7 +558,7 @@ function handleImport(): void {
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_EXPENSE_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

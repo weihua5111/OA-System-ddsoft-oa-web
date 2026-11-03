@@ -71,7 +71,7 @@ const textFields = computed(() => props.fields.filter(field => field.control ===
 </script>
 
 <template>
-  <div class="crm-approval-filter">
+  <div class="crm-approval-filter crm-filter-row">
     <NSpace :size="8" align="center" class="crm-approval-filter__row">
       <NInput
         :value="filters.keyword"

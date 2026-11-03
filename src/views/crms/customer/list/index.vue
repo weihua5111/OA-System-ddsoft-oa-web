@@ -43,7 +43,6 @@ import CrmCustomerBatchModal from '@/views/crms/customer/components/CrmCustomerB
 import CrmCustomerMergeModal from '@/views/crms/customer/components/CrmCustomerMergeModal.vue';
 import CrmFollowupFormModal from '@/views/crms/followup/components/CrmFollowupFormModal.vue';
 import {
-  CRM_CUSTOMER_SCROLL_X,
   CUSTOMER_COLUMN_DEFS,
   CUSTOMER_COLUMN_SETTING_NOTE,
   CUSTOMER_COLUMN_SETTING_TITLE,
@@ -57,7 +56,7 @@ import {
   filterCustomerRowsOnCurrentPage,
   hasCurrentPageOnlyFilter
 } from '@/views/crms/customer/components/customerFilters';
-import { applyCrmColumnState, loadCrmColumnState } from '@/views/crms/utils/column';
+import { applyCrmColumnState, crmScrollX, loadCrmColumnState } from '@/views/crms/utils/column';
 import { useCrmUserOptions } from '@/views/crms/customer/components/useCrmUserOptions';
 import { CUSTOMER_PERMS } from '@/views/crms/customer/perms';
 import type { CrmColumnState } from '@/views/crms/utils/column';
@@ -479,7 +478,7 @@ onMounted(() => {
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_CUSTOMER_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

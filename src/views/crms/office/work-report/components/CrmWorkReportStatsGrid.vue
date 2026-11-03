@@ -23,6 +23,7 @@ import { crmWorkReportApi } from '@/service/api/crms';
 import type { CrmDataScope, CrmWorkReport, CrmWorkReportType } from '@/types/api/crms';
 import { fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
+import { crmScrollX } from '@/views/crms/utils/column';
 
 interface Props {
   /** 当前统计粒度：日报 / 周报 / 月报 */
@@ -360,7 +361,7 @@ onMounted(() => {
       :data="rows"
       :loading="loading"
       :row-key="(row: StatsRow) => row.key"
-      :scroll-x="1340"
+      :scroll-x="crmScrollX(columns)"
       :pagination="false"
     />
 

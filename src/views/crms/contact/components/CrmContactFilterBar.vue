@@ -97,7 +97,7 @@ function onCreateRangeChange(value: [number, number] | null): void {
 </script>
 
 <template>
-  <div class="crm-filter-bar">
+  <div class="crm-filter-bar crm-filter-row">
     <NInput
       class="crm-filter-bar__keyword"
       :value="filters.keyword"

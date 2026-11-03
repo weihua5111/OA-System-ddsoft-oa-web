@@ -14,6 +14,7 @@ import CrmStatusTag from '@/views/crms/components/CrmStatusTag.vue';
 import { CRM_FINANCE_DOC_STATUS_LABEL, CRM_PAYMENT_METHOD_LABEL } from '@/types/api/crms';
 import { crmLabel } from '@/views/crms/utils/dict';
 import { formatCrmDate, formatCrmDateTime, formatCrmMoney, formatCrmText } from '@/views/crms/utils/format';
+import { crmActionColumnWidth } from '@/views/crms/utils/column';
 import type { CrmRefund } from '@/types/api/crms';
 
 /** 退款单行上可触发的动作 */
@@ -59,14 +60,14 @@ export function buildRefundColumns(
     {
       title: '关联客户',
       key: 'customerName',
-      minWidth: 180,
+      width: 180,
       ellipsis: { tooltip: true },
       render: (row: CrmRefund) => formatCrmText(row.customerName)
     },
     {
       title: '关联订单',
       key: 'orderNo',
-      minWidth: 160,
+      width: 160,
       ellipsis: { tooltip: true },
       render: (row: CrmRefund) => {
         if (!row.orderId) return formatCrmText(row.orderNo);
@@ -119,7 +120,7 @@ export function buildRefundColumns(
     {
       title: '退款描述',
       key: 'description',
-      minWidth: 160,
+      width: 160,
       ellipsis: { tooltip: true },
       // 20261030-chenweihua（BP-11）：后端补了 description 列
       render: (row: CrmRefund) => formatCrmText(row.description)
@@ -136,7 +137,7 @@ export function buildRefundColumns(
   columns.push({
     title: '操作',
     key: 'actions',
-    width: specs.length * 56 + 16,
+    width: crmActionColumnWidth(specs.map(spec => spec.label)),
     fixed: 'right',
     render: (row: CrmRefund) =>
       h(
@@ -162,9 +163,6 @@ export function buildRefundColumns(
 
   return columns;
 }
-
-/** 表格横向滚动宽度 */
-export const CRM_REFUND_SCROLL_X = 1520;
 
 /** 固定列（不参与列设置勾选）：操作列固定显示并排在最后 */
 export const REFUND_FIXED_COLUMN_KEYS = ['actions'];

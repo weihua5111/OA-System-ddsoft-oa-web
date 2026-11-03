@@ -41,7 +41,6 @@ import CrmFollowupFormModal from '@/views/crms/followup/components/CrmFollowupFo
 import LeadPublicFilterBar from '@/views/crms/lead/public/components/LeadPublicFilterBar.vue';
 import LeadPublicAdvancedModal from '@/views/crms/lead/public/components/LeadPublicAdvancedModal.vue';
 import {
-  CRM_LEAD_PUBLIC_SCROLL_X,
   LEAD_PUBLIC_COLUMN_DEFS,
   LEAD_PUBLIC_DEFAULT_COLUMN_KEYS,
   LEAD_PUBLIC_SORT_FIELDS,
@@ -60,6 +59,7 @@ import { crmSortQuery } from '@/views/crms/utils/sort';
 import type { CrmExportColumn } from '@/views/crms/utils/export';
 import type { CrmSortState } from '@/views/crms/components/CrmSortPopover.vue';
 import type { LeadPublicAdvancedValue, LeadPublicFilterValue } from '@/views/crms/lead/public/leadPublicFilters';
+import { crmScrollX } from '@/views/crms/utils/column';
 import type { CrmLead, CrmLeadQuery } from '@/types/api/crms';
 
 defineOptions({ name: 'CrmLeadPublic' });
@@ -489,7 +489,7 @@ onMounted(() => {
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_LEAD_PUBLIC_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

@@ -23,6 +23,7 @@ import CrmStatusTag from '@/views/crms/components/CrmStatusTag.vue';
 import { CRM_FINANCE_DOC_STATUS_LABEL, CRM_OVERDUE_STATUS_LABEL, CRM_PAYMENT_METHOD_LABEL } from '@/types/api/crms';
 import { crmLabel } from '@/views/crms/utils/dict';
 import { formatCrmDate, formatCrmDateTime, formatCrmMoney, formatCrmText } from '@/views/crms/utils/format';
+import { crmActionColumnWidth } from '@/views/crms/utils/column';
 import type { CrmPayment } from '@/types/api/crms';
 
 /** 回款单行上可触发的动作 */
@@ -70,7 +71,7 @@ export function buildPaymentColumns(
     {
       title: '关联订单',
       key: 'orderNo',
-      minWidth: 180,
+      width: 180,
       ellipsis: { tooltip: true },
       render: (row: CrmPayment) => {
         if (!row.orderId) return formatCrmText(row.orderNo);
@@ -124,7 +125,7 @@ export function buildPaymentColumns(
     {
       title: '关联客户',
       key: 'customerName',
-      minWidth: 180,
+      width: 180,
       ellipsis: { tooltip: true },
       render: (row: CrmPayment) => formatCrmText(row.customerName)
     },
@@ -154,7 +155,7 @@ export function buildPaymentColumns(
     {
       title: '备注信息',
       key: 'remark',
-      minWidth: 160,
+      width: 160,
       ellipsis: { tooltip: true },
       render: (row: CrmPayment) => formatCrmText(row.remark)
     }
@@ -170,7 +171,7 @@ export function buildPaymentColumns(
   columns.push({
     title: '操作',
     key: 'actions',
-    width: specs.length * 56 + 16,
+    width: crmActionColumnWidth(specs.map(spec => spec.label)),
     fixed: 'right',
     render: (row: CrmPayment) =>
       h(
@@ -196,9 +197,6 @@ export function buildPaymentColumns(
 
   return columns;
 }
-
-/** 表格横向滚动宽度 */
-export const CRM_PAYMENT_SCROLL_X = 1420;
 
 /**
  * 固定列（不参与列设置勾选）。

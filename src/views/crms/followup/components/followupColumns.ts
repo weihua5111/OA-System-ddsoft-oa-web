@@ -9,6 +9,7 @@ import { NButton, NSpace } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { CRM_BIZ_TYPE_LABEL, CRM_FOLLOW_TYPE_LABEL } from '@/types/api/crms';
 import { formatCrmDateTime, formatCrmText } from '@/views/crms/utils/format';
+import { crmActionColumnWidth } from '@/views/crms/utils/column';
 import type { CrmBizType, CrmFollowup } from '@/types/api/crms';
 
 /** 跟进记录行上可触发的动作 */
@@ -28,7 +29,7 @@ export function buildFollowupColumns(handlers: CrmFollowupActionHandlers): DataT
     {
       title: '业务对象',
       key: 'bizName',
-      minWidth: 180,
+      width: 180,
       ellipsis: { tooltip: true },
       render: (row: CrmFollowup) => formatCrmText(row.bizName)
     },
@@ -38,7 +39,7 @@ export function buildFollowupColumns(handlers: CrmFollowupActionHandlers): DataT
       width: 100,
       render: (row: CrmFollowup) => CRM_FOLLOW_TYPE_LABEL[row.followType]
     },
-    { title: '跟进内容', key: 'content', minWidth: 260, ellipsis: { tooltip: true } },
+    { title: '跟进内容', key: 'content', width: 260, ellipsis: { tooltip: true } },
     {
       title: '跟进时间',
       key: 'followTime',
@@ -81,7 +82,7 @@ export function buildFollowupColumns(handlers: CrmFollowupActionHandlers): DataT
   columns.push({
     title: '操作',
     key: 'actions',
-    width: specs.length * 68 + 16,
+    width: crmActionColumnWidth(specs.map(spec => spec.label)),
     fixed: 'right',
     render: (row: CrmFollowup) =>
       h(
@@ -107,9 +108,6 @@ export function buildFollowupColumns(handlers: CrmFollowupActionHandlers): DataT
 
   return columns;
 }
-
-/** 跟进记录列表的横向滚动宽度 */
-export const CRM_FOLLOWUP_SCROLL_X = 1500;
 
 /** 业务类型下拉选项 */
 export const CRM_FOLLOWUP_BIZ_TYPE_OPTIONS = (Object.keys(CRM_BIZ_TYPE_LABEL) as CrmBizType[]).map(value => ({

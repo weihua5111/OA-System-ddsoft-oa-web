@@ -26,6 +26,7 @@ import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
 import { fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
 import { formatCrmAmount, formatCrmNumber } from '@/views/crms/utils/format';
+import { crmScrollX } from '@/views/crms/utils/column';
 
 defineOptions({ name: 'CrmOfficeCommission' });
 
@@ -107,16 +108,16 @@ const amountRuleRows: CommissionRuleRow[] = [
 
 /** 时间规则表的表头（原型：时间 / 提成类型 / 提成比例） */
 const timeRuleColumns: DataTableColumns<CommissionRuleRow> = [
-  { title: '时间', key: 'range', minWidth: 140 },
-  { title: '提成类型', key: 'type', minWidth: 120 },
-  { title: '提成比例', key: 'ratio', minWidth: 110 }
+  { title: '时间', key: 'range', width: 140 },
+  { title: '提成类型', key: 'type', width: 120 },
+  { title: '提成比例', key: 'ratio', width: 110 }
 ];
 
 /** 金额规则表的表头（原型：金额 / 提成类型 / 提成比例） */
 const amountRuleColumns: DataTableColumns<CommissionRuleRow> = [
-  { title: '金额', key: 'range', minWidth: 140 },
-  { title: '提成类型', key: 'type', minWidth: 120 },
-  { title: '提成比例', key: 'ratio', minWidth: 110 }
+  { title: '金额', key: 'range', width: 140 },
+  { title: '提成类型', key: 'type', width: 120 },
+  { title: '提成比例', key: 'ratio', width: 110 }
 ];
 
 /** 脚注（原型原文） */
@@ -454,7 +455,7 @@ onMounted(() => {
       :data="pageRows"
       :loading="loading"
       :row-key="(row: CommissionRow) => row.key"
-      :scroll-x="1000"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
     />

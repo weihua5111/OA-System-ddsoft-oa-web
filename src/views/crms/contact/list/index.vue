@@ -32,7 +32,7 @@ import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListToolbar from '@/views/crms/components/CrmListToolbar.vue';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
 import CrmCardList from '@/views/crms/components/CrmCardList.vue';
-import { applyCrmColumnState, crmSelectionColumn, loadCrmColumnState } from '@/views/crms/utils/column';
+import { applyCrmColumnState, crmScrollX, crmSelectionColumn, loadCrmColumnState } from '@/views/crms/utils/column';
 import CrmContactFilterBar from '@/views/crms/contact/components/CrmContactFilterBar.vue';
 import CrmContactFormModal from '@/views/crms/contact/components/CrmContactFormModal.vue';
 import CrmImportWizard from '@/views/crms/components/CrmImportWizard.vue';
@@ -42,7 +42,6 @@ import {
   CONTACT_DEFAULT_COLUMN_KEYS,
   CONTACT_PROTOTYPE_SAMPLE,
   CONTACT_SORT_FIELDS,
-  CRM_CONTACT_SCROLL_X,
   buildContactColumns
 } from '@/views/crms/contact/components/contactColumns';
 import { createEmptyContactFilters, toContactQuery } from '@/views/crms/contact/components/contactFilters';
@@ -431,7 +430,7 @@ onMounted(() => {
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_CONTACT_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

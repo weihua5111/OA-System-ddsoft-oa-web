@@ -44,7 +44,7 @@ export function buildLeadFollowupColumns(): DataTableColumns<CrmFollowup> {
     {
       title: '跟进内容',
       key: 'content',
-      minWidth: 240,
+      width: 240,
       ellipsis: { tooltip: true }
     },
     {
@@ -74,7 +74,7 @@ export function buildLeadTaskColumns(): DataTableColumns<CrmTask> {
     {
       title: '任务标题',
       key: 'title',
-      minWidth: 200,
+      width: 200,
       ellipsis: { tooltip: true }
     },
     {
@@ -208,7 +208,7 @@ export function buildLeadSmsColumns(handlers: {
     {
       title: '短信内容',
       key: 'content',
-      minWidth: 240,
+      width: 240,
       ellipsis: { tooltip: true },
       render: (row: CrmSmsRecord) => formatCrmText(row.content)
     },
@@ -238,15 +238,3 @@ export function buildLeadSmsColumns(handlers: {
 
   return columns;
 }
-
-/** 跟进记录表格横向滚动宽度 */
-export const CRM_LEAD_FOLLOWUP_SCROLL_X = 900;
-
-/** 任务记录表格横向滚动宽度 */
-export const CRM_LEAD_TASK_SCROLL_X = 800;
-
-/** 通话记录表格横向滚动宽度 */
-export const CRM_LEAD_CALL_SCROLL_X = 1030;
-
-/** 短信记录表格横向滚动宽度 */
-export const CRM_LEAD_SMS_SCROLL_X = 1050;

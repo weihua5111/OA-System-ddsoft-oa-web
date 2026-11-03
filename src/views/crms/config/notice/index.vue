@@ -251,7 +251,7 @@ function handleInvert(): void {
 
 /** 表格列 */
 const columns: DataTableColumns<NoticeRow> = [
-  { title: '公告标题', key: 'noticeTitle', minWidth: 240, ellipsis: { tooltip: true } },
+  { title: '公告标题', key: 'noticeTitle', width: 240, ellipsis: { tooltip: true } },
   { title: '发布人员', key: 'createByName', width: 120, render: row => formatCrmText(row.createByName) },
   { title: '发布时间', key: 'createTime', width: 170, render: row => formatCrmDateTime(row.createTime) },
   { title: '所属栏目', key: 'noticeType', width: 120, render: row => noticeTypeLabel(row.noticeType) },
@@ -309,7 +309,7 @@ onMounted(() => {
     </NAlert>
 
     <template v-else>
-      <div class="crm-notice__filter">
+      <div class="crm-notice__filter crm-filter-row">
         <NInput
           :value="keyword"
           clearable

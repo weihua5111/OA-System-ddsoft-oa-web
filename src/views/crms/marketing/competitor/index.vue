@@ -34,9 +34,10 @@ import { MARKETING_PERMS } from '@/views/crms/marketing/perms';
 import { fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
 import { formatCrmDateTime, formatCrmText } from '@/views/crms/utils/format';
+import { crmScrollX } from '@/views/crms/utils/column';
 import CompetitorFilterBar from './components/CompetitorFilterBar.vue';
 import CompetitorFormModal from './components/CompetitorFormModal.vue';
-import { CRM_COMPETITOR_SCROLL_X, buildCompetitorColumns } from './competitorColumns';
+import { buildCompetitorColumns } from './competitorColumns';
 import { buildCompetitorQuery, createCompetitorFilters } from './competitorFilters';
 import type { CompetitorFilterValue } from './competitorFilters';
 
@@ -354,7 +355,7 @@ onMounted(() => {
       :data="displayRows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_COMPETITOR_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

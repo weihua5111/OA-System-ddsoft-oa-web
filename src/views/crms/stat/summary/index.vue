@@ -68,7 +68,7 @@ const totalCount = computed(() => {
 const columns: DataTableColumns<{ label: string; count: number | null; hint: string }> = [
   { title: '汇总项', key: 'label', width: 160 },
   { title: '数量', key: 'count', width: 120, align: 'right', render: row => formatCrmNumber(row.count) },
-  { title: '统计口径', key: 'hint', minWidth: 260 }
+  { title: '统计口径', key: 'hint', width: 260 }
 ];
 
 const rowKey = (row: { label: string }): string => row.label;

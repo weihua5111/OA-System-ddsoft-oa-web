@@ -14,6 +14,7 @@ import { computed } from 'vue';
 import { NDataTable } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
+import { crmScrollX } from '@/views/crms/utils/column';
 
 interface Props {
   /** 页签小标题（原型每张表左上都有一行标题） */
@@ -34,8 +35,6 @@ interface Props {
   total: number;
   /** 已勾选的主键 */
   checkedRowKeys: string[];
-  /** 横向滚动宽度 */
-  scrollX?: number;
   /** 行主键 */
   rowKey?: (row: any) => string;
 }
@@ -43,7 +42,6 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   loading: false,
   showSelect: true,
-  scrollX: 1000,
   rowKey: (row: any) => String(row?.id ?? '')
 });
 
@@ -95,7 +93,7 @@ function handleCheckedChange(keys: Array<string | number>): void {
       :loading="props.loading"
       :pagination="false"
       :row-key="props.rowKey"
-      :scroll-x="props.scrollX"
+      :scroll-x="crmScrollX(tableColumns)"
       remote
       :checked-row-keys="props.checkedRowKeys"
       @update:checked-row-keys="handleCheckedChange"

@@ -17,9 +17,6 @@ import { formatCrmDateTime, formatCrmText } from '@/views/crms/utils/format';
 import type { CrmApplyColumn, CrmApplyKindMeta, CrmApplyValueFormat } from '@/views/crms/components/approval-fields';
 import type { CrmApproval } from '@/types/api/crms';
 
-/** 横向滚动宽度：列宽合计 + 操作列 */
-export const CRM_REQUEST_SCROLL_X = 1400;
-
 /** 列渲染的回调 */
 export interface RequestColumnActions {
   onDetail: (row: CrmApproval) => void;

@@ -245,7 +245,7 @@ onMounted(() => {
       </NTabs>
 
       <!-- 筛选行：年份 / 选择部门 / 选择人员 / 查询 / 重置 -->
-      <div class="crm-target__filter">
+      <div class="crm-target__filter crm-filter-row">
         <NSelect
           :value="year"
           :options="yearOptions"

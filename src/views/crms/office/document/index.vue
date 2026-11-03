@@ -44,6 +44,7 @@ import {
   isFolder
 } from '@/views/crms/office/document/documentColumns';
 import type { CrmDocumentRow, CrmSharedDocumentRow } from '@/views/crms/office/document/documentColumns';
+import { crmScrollX } from '@/views/crms/utils/column';
 import type { FileListItem, FolderItem, ShareItem } from '@/types/api/filemanager';
 defineOptions({ name: 'CrmOfficeDocument' });
 
@@ -460,7 +461,7 @@ onMounted(() => {
       :data="rows"
       :loading="loading"
       :row-key="(row: CrmDocumentRow) => row.id"
-      :scroll-x="1100"
+      :scroll-x="crmScrollX(documentColumns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as number[])"
@@ -476,7 +477,7 @@ onMounted(() => {
       :data="sharedRows"
       :loading="loading"
       :row-key="(row: CrmSharedDocumentRow) => row.id"
-      :scroll-x="900"
+      :scroll-x="crmScrollX(sharedColumns)"
       remote
       :pagination="false"
     />

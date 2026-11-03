@@ -63,7 +63,7 @@ export function buildCustomerCareColumns(handlers: CrmCustomerCareActionHandlers
     {
       title: '客户名称',
       key: 'customerName',
-      minWidth: 200,
+      width: 200,
       ellipsis: { tooltip: true },
       render: (row: CrmCustomerCare) => formatCrmText(row.customerName)
     },
@@ -168,6 +168,3 @@ function careActionButtons(row: CrmCustomerCare, handlers: CrmCustomerCareAction
   }
   return [];
 }
-
-/** 表格横向滚动宽度：列宽之和的近似值 */
-export const CRM_CUSTOMER_CARE_SCROLL_X = 1080;

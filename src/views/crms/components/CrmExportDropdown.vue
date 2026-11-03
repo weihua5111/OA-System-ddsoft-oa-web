@@ -147,7 +147,7 @@ defineExpose({ open: () => (show.value = true), submit });
   <span class="crm-export-dropdown">
     <NButton v-if="props.trigger === 'button'" :loading="submitting" @click="submit">
       <template #icon>
-        <span>⇩</span>
+        <i class="i-lucide-download" />
       </template>
       {{ props.label }}
     </NButton>

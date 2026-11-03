@@ -21,8 +21,15 @@ import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
 import { fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
 import { useCrmListColumns } from '@/views/crms/utils/list-columns';
-import { CRM_TEMPLATE_LIST_SCROLL_X, buildTemplateListColumns } from '../templateColumns';
-import type { TemplateCategoryRow, TemplateFilterValue, TemplateFormValue, TemplateRow, TemplateType } from '../template';
+import { crmScrollX } from '@/views/crms/utils/column';
+import { buildTemplateListColumns } from '../templateColumns';
+import type {
+  TemplateCategoryRow,
+  TemplateFilterValue,
+  TemplateFormValue,
+  TemplateRow,
+  TemplateType
+} from '../template';
 import { TEMPLATE_PROTOTYPE_SAMPLE, createTemplateFilters, createTemplateFormValue } from '../template';
 import { toCategoryOptions, toCategoryRow, toEmailTemplateRow, toSmsTemplateRow } from '../templateApi';
 import CrmTemplateFilterBar from './CrmTemplateFilterBar.vue';
@@ -366,7 +373,7 @@ onMounted(async () => {
       :loading="loading"
       :pagination="false"
       :row-key="rowKey"
-      :scroll-x="CRM_TEMPLATE_LIST_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"
     >
       <template #empty>

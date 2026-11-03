@@ -20,6 +20,7 @@ import CrmStatusTag from '@/views/crms/components/CrmStatusTag.vue';
 import { CRM_PAYMENT_PLAN_STATUS_LABEL } from '@/types/api/crms';
 import { crmLabel } from '@/views/crms/utils/dict';
 import { formatCrmDate, formatCrmDateTime, formatCrmMoney, formatCrmText } from '@/views/crms/utils/format';
+import { crmActionColumnWidth } from '@/views/crms/utils/column';
 import type { CrmPaymentPlan } from '@/types/api/crms';
 import { paymentPlanPeriodText } from './paymentPlanPeriod';
 
@@ -75,7 +76,7 @@ export function buildPaymentPlanColumns(
     {
       title: '关联订单',
       key: 'orderNo',
-      minWidth: 180,
+      width: 180,
       ellipsis: { tooltip: true },
       render: (row: CrmPaymentPlan) => {
         if (!row.orderId) return formatCrmText(row.orderNo);
@@ -138,7 +139,7 @@ export function buildPaymentPlanColumns(
     {
       title: '关联客户',
       key: 'customerName',
-      minWidth: 180,
+      width: 180,
       ellipsis: { tooltip: true },
       render: (row: CrmPaymentPlan) => formatCrmText(row.customerName)
     },
@@ -189,7 +190,7 @@ export function buildPaymentPlanColumns(
   columns.push({
     title: '操作',
     key: 'actions',
-    width: specs.length * 56 + 16,
+    width: crmActionColumnWidth(specs.map(spec => spec.label)),
     fixed: 'right',
     render: (row: CrmPaymentPlan) =>
       h(
@@ -215,9 +216,6 @@ export function buildPaymentPlanColumns(
 
   return columns;
 }
-
-/** 表格横向滚动宽度 */
-export const CRM_PAYMENT_PLAN_SCROLL_X = 1320;
 
 /** 固定列（不参与列设置勾选）：操作列固定显示并排在最后 */
 export const PAYMENT_PLAN_FIXED_COLUMN_KEYS = ['actions'];

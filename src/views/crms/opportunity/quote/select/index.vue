@@ -116,7 +116,7 @@ const treeSelectedKeys = computed(() => (categoryId.value ? [categoryId.value] :
 /** 产品表列 */
 const columns: DataTableColumns<CrmProduct> = [
   { type: 'selection', width: 40 },
-  { title: '产品名称', key: 'productName', minWidth: 160 },
+  { title: '产品名称', key: 'productName', width: 160 },
   { title: '产品编号', key: 'productNo', width: 140, render: row => row.productNo || '—' },
   {
     title: '标准单价',

@@ -48,9 +48,10 @@ import { useCrmUserOptions } from '@/views/crms/customer/components/useCrmUserOp
 import { REQUEST_PERMS } from '@/views/crms/request/perms';
 import type { CrmApplyKind } from '@/views/crms/components/approval-fields';
 import type { CrmSortField, CrmSortState } from '@/views/crms/components/CrmSortPopover.vue';
+import { crmScrollX } from '@/views/crms/utils/column';
 import type { CrmApproval, CrmApprovalCmd } from '@/types/api/crms';
 import RequestCreateModal from './components/RequestCreateModal.vue';
-import { CRM_REQUEST_SCROLL_X, buildRequestColumns } from './requestColumns';
+import { buildRequestColumns } from './requestColumns';
 
 defineOptions({ name: 'CrmRequestList' });
 
@@ -420,7 +421,7 @@ onMounted(() => {
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_REQUEST_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

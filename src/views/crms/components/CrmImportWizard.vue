@@ -34,6 +34,7 @@ import type { DataTableColumns } from 'naive-ui';
 import { commitCrmImport, fetchCrmImportTemplate, previewCrmImport } from '@/service/api/crms';
 import type { CrmImportError, CrmImportPreview, CrmImportTemplate } from '@/types/api/crms';
 import { exportCrmCsv } from '@/views/crms/utils/export';
+import { crmScrollX } from '@/views/crms/utils/column';
 import {
   CRM_IMPORT_MODULE_NOT_READY,
   CRM_IMPORT_RECORD,
@@ -86,7 +87,7 @@ const currentIndex = computed(() => CRM_IMPORT_STEPS.findIndex(item => item.key 
 /** 预览表格的列 = 后端给的模板表头 */
 const previewColumns = computed<DataTableColumns<string[]>>(() => {
   const headers = template.value?.headers ?? [];
-  return headers.map((title, index) => ({ title, key: String(index), minWidth: 120 }));
+  return headers.map((title, index) => ({ title, key: String(index), width: 120 }));
 });
 
 /** 预览行：后端返回的真实数据 */
@@ -325,7 +326,7 @@ watch(
         :columns="previewColumns"
         :data="previewRows"
         :pagination="false"
-        :scroll-x="1400"
+        :scroll-x="crmScrollX(previewColumns)"
       />
       <NAlert v-if="fatalRows.length" type="warning" :bordered="false" size="small">
         有 {{ fatalRows.length }} 处错误（按行号列出），这些行不会导入；修正后可重新上传。

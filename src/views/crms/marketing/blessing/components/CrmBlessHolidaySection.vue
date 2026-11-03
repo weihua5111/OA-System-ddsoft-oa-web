@@ -86,7 +86,7 @@ const dateText = computed(() => {
 
 /** 表格列 */
 const columns = computed<DataTableColumns<CrmBlessingHoliday>>(() => [
-  { title: '节日名称', key: 'holidayName', minWidth: 140 },
+  { title: '节日名称', key: 'holidayName', width: 140 },
   { title: '日期', key: 'dateText', width: 160 },
   {
     title: '短信祝福',

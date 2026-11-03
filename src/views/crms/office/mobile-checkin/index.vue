@@ -26,6 +26,7 @@ import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
 import { fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
+import { crmScrollX } from '@/views/crms/utils/column';
 
 defineOptions({ name: 'CrmOfficeMobileCheckin' });
 
@@ -94,7 +95,7 @@ const columns = computed<DataTableColumns<AttendanceOutsideRecord>>(() => [
   {
     title: '签到地址',
     key: 'address',
-    minWidth: 240,
+    width: 240,
     ellipsis: { tooltip: true },
     render: (row: AttendanceOutsideRecord) => row.address || row.locationName || '—'
   },
@@ -232,7 +233,7 @@ onMounted(() => {
       :data="rows"
       :loading="loading"
       :row-key="(row: AttendanceOutsideRecord) => row.id"
-      :scroll-x="1200"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
     />

@@ -22,7 +22,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="crm-analysis-filter">
+  <div class="crm-analysis-filter crm-filter-row">
     <slot />
     <NButton type="primary" :loading="props.loading" @click="emit('search')">查询</NButton>
     <NButton @click="emit('reset')">重置</NButton>

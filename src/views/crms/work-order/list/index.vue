@@ -53,12 +53,12 @@ import {
 } from '@/views/crms/work-order/components/workOrderDict';
 import type { WorkOrderContactOption } from '@/views/crms/work-order/components/workOrderDict';
 import WorkOrderAssignModal from '@/views/crms/work-order/components/WorkOrderAssignModal.vue';
+import { crmScrollX } from '@/views/crms/utils/column';
 import { buildWorkOrderQuery, createWorkOrderFilters } from './workOrderFilters';
 import type { WorkOrderFilterValue } from './workOrderFilters';
 import WorkOrderFormModal from './components/WorkOrderFormModal.vue';
 import CrmWorkOrderAdvancedSearchModal from './components/CrmWorkOrderAdvancedSearchModal.vue';
 import {
-  CRM_WORK_ORDER_SCROLL_X,
   WORK_ORDER_COLUMN_DEFS,
   WORK_ORDER_DEFAULT_COLUMN_KEYS,
   WORK_ORDER_FIXED_COLUMN_KEYS,
@@ -456,7 +456,7 @@ onMounted(() => {
       <NTabPane name="cc" tab="抄送给我的" />
     </NTabs>
 
-    <div class="crm-work-order__filter-row">
+    <div class="crm-work-order__filter-row crm-filter-row">
       <NSpace :size="8" align="center" :wrap="true">
         <NInput
           :value="filters.keyword"
@@ -543,7 +543,7 @@ onMounted(() => {
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_WORK_ORDER_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

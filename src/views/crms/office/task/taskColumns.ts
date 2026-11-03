@@ -13,6 +13,7 @@ import { crmLabel } from '@/views/crms/utils/dict';
 import { formatCrmDateTime, formatCrmText } from '@/views/crms/utils/format';
 import type { CrmExportColumn } from '@/views/crms/utils/export';
 import type { CrmColumnDef } from '@/views/crms/utils/column';
+import { crmActionColumnWidth } from '@/views/crms/utils/column';
 import type { CrmTask } from '@/types/api/crms';
 
 /** 任务行上可触发的动作 */
@@ -27,7 +28,7 @@ export interface TaskActionHandlers {
 export function buildTaskColumns(handlers: TaskActionHandlers): DataTableColumns<CrmTask> {
   const columns: DataTableColumns<CrmTask> = [
     { title: '任务编号', key: 'taskNo', width: 170, fixed: 'left' },
-    { title: '任务标题', key: 'title', minWidth: 200, ellipsis: { tooltip: true } },
+    { title: '任务标题', key: 'title', width: 200, ellipsis: { tooltip: true } },
     {
       title: '任务类型',
       key: 'taskType',
@@ -37,7 +38,7 @@ export function buildTaskColumns(handlers: TaskActionHandlers): DataTableColumns
     {
       title: '关联业务',
       key: 'bizName',
-      minWidth: 160,
+      width: 160,
       ellipsis: { tooltip: true },
       render: (row: CrmTask) =>
         row.bizType ? `${crmLabel(CRM_BIZ_TYPE_LABEL, row.bizType)} · ${formatCrmText(row.bizName)}` : '—'
@@ -69,7 +70,7 @@ export function buildTaskColumns(handlers: TaskActionHandlers): DataTableColumns
   columns.push({
     title: '操作',
     key: 'actions',
-    width: specs.length * 68 + 16,
+    width: crmActionColumnWidth(specs.map(spec => spec.label)),
     fixed: 'right',
     render: (row: CrmTask) => {
       // 终态（已完成 / 已取消）不再给流转动作：后端不允许覆盖终态
@@ -104,9 +105,6 @@ export function buildTaskColumns(handlers: TaskActionHandlers): DataTableColumns
 
   return columns;
 }
-
-/** 表格横向滚动宽度 */
-export const CRM_TASK_SCROLL_X = 2000;
 
 /**
  * 任务列表导出列。

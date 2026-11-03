@@ -16,7 +16,13 @@
  * - 「审批时间」筛选：后端群发查询没有这个入参，只对已加载的这一页生效。
  */
 import { computed } from 'vue';
-import { auditCrmEmailTask, crmEmailTaskApi, revokeCrmEmailTask, sendCrmEmailTask, submitCrmEmailTask } from '@/service/api/crms';
+import {
+  auditCrmEmailTask,
+  crmEmailTaskApi,
+  revokeCrmEmailTask,
+  sendCrmEmailTask,
+  submitCrmEmailTask
+} from '@/service/api/crms';
 import { useAuth } from '@/hooks/business/auth';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListToolbar from '@/views/crms/components/CrmListToolbar.vue';
@@ -29,6 +35,7 @@ import MassSendInfoModal from '@/views/crms/marketing/components/MassSendInfoMod
 import MassSendReviewModal from '@/views/crms/marketing/components/MassSendReviewModal.vue';
 import MassSendRevokeModal from '@/views/crms/marketing/components/MassSendRevokeModal.vue';
 import { useMassSendTaskPage } from '@/views/crms/marketing/components/useMassSendTaskPage';
+import { crmScrollX } from '@/views/crms/utils/column';
 
 defineOptions({ name: 'CrmEmailTaskList' });
 
@@ -69,7 +76,6 @@ const {
   revokingTask,
   rowKey,
   rows,
-  scrollX,
   submitCreate,
   submitReview,
   submitRevoke,
@@ -186,7 +192,7 @@ const EXPORT_FILE_NAME = '邮件群发';
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="scrollX"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

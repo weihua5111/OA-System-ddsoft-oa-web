@@ -37,8 +37,9 @@ import ScheduleFormModal from '@/views/crms/office/components/ScheduleFormModal.
 import CrmScheduleCalendar from '@/views/crms/office/schedule/components/CrmScheduleCalendar.vue';
 import CrmScheduleMonthView from '@/views/crms/office/schedule/components/CrmScheduleMonthView.vue';
 import CrmScheduleEventLegend from '@/views/crms/office/schedule/components/CrmScheduleEventLegend.vue';
-import { CRM_SCHEDULE_SCROLL_X, buildScheduleColumns } from '@/views/crms/office/schedule/scheduleColumns';
+import { buildScheduleColumns } from '@/views/crms/office/schedule/scheduleColumns';
 import { OFFICE_PROTO_DAY_LABEL, OFFICE_PROTO_MONTH_LABEL } from '@/views/crms/office/components/officeMonthMarks';
+import { crmScrollX } from '@/views/crms/utils/column';
 import type { CrmSchedule, CrmScheduleCmd } from '@/types/api/crms';
 
 defineOptions({ name: 'CrmOfficeSchedule' });
@@ -507,7 +508,7 @@ onMounted(() => {
           :data="rows"
           :loading="loading"
           :row-key="(row: CrmSchedule) => row.id"
-          :scroll-x="CRM_SCHEDULE_SCROLL_X"
+          :scroll-x="crmScrollX(listColumns)"
           remote
           :pagination="false"
         />

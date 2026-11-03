@@ -16,9 +16,10 @@ import { useMessage } from 'naive-ui';
 import { crmEmailTemplateApi, crmSmsTemplateApi, crmTemplateCategoryApi } from '@/service/api/crms';
 import type { CrmEmailTemplateQuery, CrmSmsTemplateQuery } from '@/types/api/crms';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
+import { crmScrollX } from '@/views/crms/utils/column';
 import type { TemplateCategoryRow, TemplateFormValue, TemplateRow, TemplateType } from '../template';
 import { createTemplateFormValue } from '../template';
-import { CRM_TEMPLATE_SELECT_SCROLL_X, buildTemplateSelectColumns } from '../templateColumns';
+import { buildTemplateSelectColumns } from '../templateColumns';
 import { toCategoryRow, toEmailTemplateRow, toSmsTemplateRow } from '../templateApi';
 import CrmTemplateFormModal from './CrmTemplateFormModal.vue';
 import CrmTemplateCategoryModal from './CrmTemplateCategoryModal.vue';
@@ -200,7 +201,7 @@ watch(
       :loading="loading"
       :pagination="false"
       :row-key="rowKey"
-      :scroll-x="CRM_TEMPLATE_SELECT_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
     >
       <template #empty>
         <NEmpty description="模板库里还没有模板，先点「新建模板」建一条" size="small" />
@@ -212,8 +213,19 @@ watch(
       :page-size="pageSize"
       :item-count="total"
       :show-select="false"
-      @update:page="v => { page = v; loadRows(); }"
-      @update:page-size="v => { pageSize = v; page = 1; loadRows(); }"
+      @update:page="
+        v => {
+          page = v;
+          loadRows();
+        }
+      "
+      @update:page-size="
+        v => {
+          pageSize = v;
+          page = 1;
+          loadRows();
+        }
+      "
     >
       <template #actions>
         <NButton size="small" @click="handleCancel">取消</NButton>

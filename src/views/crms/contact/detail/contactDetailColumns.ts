@@ -45,7 +45,7 @@ export function buildContactOpportunityColumns(handlers: ContactOpportunityHandl
     {
       title: '商机标题',
       key: 'oppName',
-      minWidth: 200,
+      width: 200,
       ellipsis: { tooltip: true }
     },
     {
@@ -177,9 +177,3 @@ export function buildContactRelatedColumns(handlers: ContactRelatedHandlers): Da
 
   return columns;
 }
-
-/** 商机记录表格横向滚动宽度 */
-export const CRM_CONTACT_OPPORTUNITY_SCROLL_X = 960;
-
-/** 相关联系人表格横向滚动宽度 */
-export const CRM_CONTACT_RELATED_SCROLL_X = 850;

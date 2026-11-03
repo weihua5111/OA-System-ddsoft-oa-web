@@ -129,7 +129,7 @@ function removeComment(): void {
 /** 附件列（原型：上传时间 / 附件名称 / 附件格式 / 文件大小 / 上传人员 / 备注信息 / 备注） */
 const attachmentColumns: DataTableColumns<AttachmentRow> = [
   { title: '上传时间', key: 'uploadTime', width: 160 },
-  { title: '附件名称', key: 'fileName', minWidth: 160 },
+  { title: '附件名称', key: 'fileName', width: 160 },
   { title: '附件格式', key: 'fileType', width: 100 },
   { title: '文件大小', key: 'fileSize', width: 110 },
   { title: '上传人员', key: 'uploaderName', width: 110 },

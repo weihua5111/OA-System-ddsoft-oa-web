@@ -17,6 +17,7 @@ import type { DataTableColumns } from 'naive-ui';
 import { CRM_INVOICE_TYPE_LABEL } from '@/types/api/crms';
 import { crmLabel } from '@/views/crms/utils/dict';
 import { formatCrmDate, formatCrmDateTime, formatCrmMoney, formatCrmText } from '@/views/crms/utils/format';
+import { crmActionColumnWidth } from '@/views/crms/utils/column';
 import type { CrmInvoice } from '@/types/api/crms';
 
 /** 发票行上可触发的动作 */
@@ -70,7 +71,7 @@ export function buildInvoiceColumns(
     {
       title: '关联订单',
       key: 'orderNo',
-      minWidth: 180,
+      width: 180,
       ellipsis: { tooltip: true },
       render: (row: CrmInvoice) => {
         if (!row.orderId) return formatCrmText(row.orderNo);
@@ -95,7 +96,7 @@ export function buildInvoiceColumns(
     {
       title: '票据内容',
       key: 'remark',
-      minWidth: 160,
+      width: 160,
       ellipsis: { tooltip: true },
       render: (row: CrmInvoice) => formatCrmText(row.remark)
     },
@@ -118,7 +119,7 @@ export function buildInvoiceColumns(
     {
       title: '关联客户',
       key: 'customerName',
-      minWidth: 180,
+      width: 180,
       ellipsis: { tooltip: true },
       render: (row: CrmInvoice) => formatCrmText(row.customerName)
     },
@@ -145,7 +146,7 @@ export function buildInvoiceColumns(
     {
       title: '备注信息',
       key: 'remarkInfo',
-      minWidth: 160,
+      width: 160,
       ellipsis: { tooltip: true },
       // 20261030-chenweihua（BP-11）：后端补了 remark_info 列，与「票据内容」remark 是两列
       render: (row: CrmInvoice) => formatCrmText(row.remarkInfo)
@@ -162,7 +163,7 @@ export function buildInvoiceColumns(
   columns.push({
     title: '操作',
     key: 'actions',
-    width: specs.length * 56 + 16,
+    width: crmActionColumnWidth(specs.map(spec => spec.label)),
     fixed: 'right',
     render: (row: CrmInvoice) =>
       h(
@@ -188,9 +189,6 @@ export function buildInvoiceColumns(
 
   return columns;
 }
-
-/** 表格横向滚动宽度 */
-export const CRM_INVOICE_SCROLL_X = 1500;
 
 /** 固定列（不参与列设置勾选）：操作列固定显示并排在最后 */
 export const INVOICE_FIXED_COLUMN_KEYS = ['actions'];

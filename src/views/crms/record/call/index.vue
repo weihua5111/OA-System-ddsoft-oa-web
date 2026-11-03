@@ -52,7 +52,8 @@ import {
   resolveScope
 } from '@/views/crms/utils/scope-filter';
 import type { ScopeTabKey } from '@/views/crms/utils/scope-filter';
-import { CALL_RECORD_CSV_COLUMNS, CRM_CALL_RECORD_SCROLL_X, buildCallRecordColumns } from './callColumns';
+import { crmScrollX } from '@/views/crms/utils/column';
+import { CALL_RECORD_CSV_COLUMNS, buildCallRecordColumns } from './callColumns';
 
 defineOptions({ name: 'CrmCallRecordList' });
 
@@ -352,7 +353,7 @@ onMounted(() => {
       <NTabPane v-for="tab in SCOPE_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
     </NTabs>
 
-    <div class="crm-call-record__filter-row">
+    <div class="crm-call-record__filter-row crm-filter-row">
       <NSpace :size="8" align="center" :wrap="true">
         <NInput
           :value="filters.keyword"
@@ -455,7 +456,7 @@ onMounted(() => {
       :data="displayRows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_CALL_RECORD_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

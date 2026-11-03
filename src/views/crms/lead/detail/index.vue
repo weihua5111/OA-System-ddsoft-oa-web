@@ -43,13 +43,10 @@ import CrmFollowupFormModal from '@/views/crms/followup/components/CrmFollowupFo
 import { LEAD_PERMS } from '@/views/crms/lead/perms';
 import { FOLLOWUP_PERMS } from '@/views/crms/followup/perms';
 import { formatCrmDateTime } from '@/views/crms/utils/date-range';
+import { crmScrollX } from '@/views/crms/utils/column';
 import type { CrmBizChangeLog, CrmCallRecord, CrmFollowup, CrmLead, CrmSmsRecord, CrmTask } from '@/types/api/crms';
 import LeadInfoPanel from './components/LeadInfoPanel.vue';
 import {
-  CRM_LEAD_CALL_SCROLL_X,
-  CRM_LEAD_FOLLOWUP_SCROLL_X,
-  CRM_LEAD_SMS_SCROLL_X,
-  CRM_LEAD_TASK_SCROLL_X,
   buildLeadCallColumns,
   buildLeadFollowupColumns,
   buildLeadSmsColumns,
@@ -318,7 +315,7 @@ const opLogColumns = computed(() => buildOpLogColumns('lead'));
 
 /** 附件表格列 */
 const attachmentColumns = computed(() => [
-  { title: '附件名称', key: 'name', minWidth: 200 },
+  { title: '附件名称', key: 'name', width: 200 },
   { title: '附件格式', key: 'format', width: 110, render: (row: { name: string }) => row.name.split('.').pop() ?? '—' },
   { title: '文件大小', key: 'size', width: 110, render: () => '—' },
   { title: '上传时间', key: 'uploadTime', width: 170 },
@@ -402,7 +399,7 @@ onMounted(() => {
           :data="followups"
           :loading="followupLoading"
           :row-key="followupRowKey"
-          :scroll-x="CRM_LEAD_FOLLOWUP_SCROLL_X"
+          :scroll-x="crmScrollX(followupColumns)"
           remote
           :pagination="false"
         >
@@ -420,7 +417,7 @@ onMounted(() => {
           :data="tasks"
           :loading="taskLoading"
           :row-key="taskRowKey"
-          :scroll-x="CRM_LEAD_TASK_SCROLL_X"
+          :scroll-x="crmScrollX(taskColumns)"
           remote
           :pagination="false"
         >
@@ -454,7 +451,7 @@ onMounted(() => {
           :data="callRecords"
           :loading="callLoading"
           :row-key="callRowKey"
-          :scroll-x="CRM_LEAD_CALL_SCROLL_X"
+          :scroll-x="crmScrollX(callColumns)"
           remote
           :pagination="false"
         >
@@ -472,7 +469,7 @@ onMounted(() => {
           :data="smsRecords"
           :loading="smsLoading"
           :row-key="smsRowKey"
-          :scroll-x="CRM_LEAD_SMS_SCROLL_X"
+          :scroll-x="crmScrollX(smsColumns)"
           remote
           :pagination="false"
         >
@@ -505,7 +502,7 @@ onMounted(() => {
           :data="opLogs"
           :loading="opLogLoading"
           :row-key="opLogRowKey"
-          :scroll-x="1100"
+          :scroll-x="crmScrollX(opLogColumns)"
           remote
           :pagination="false"
         >

@@ -29,6 +29,7 @@ import MassSendInfoModal from '@/views/crms/marketing/components/MassSendInfoMod
 import MassSendReviewModal from '@/views/crms/marketing/components/MassSendReviewModal.vue';
 import MassSendRevokeModal from '@/views/crms/marketing/components/MassSendRevokeModal.vue';
 import { useMassSendTaskPage } from '@/views/crms/marketing/components/useMassSendTaskPage';
+import { crmScrollX } from '@/views/crms/utils/column';
 
 defineOptions({ name: 'CrmSmsTaskList' });
 
@@ -69,7 +70,6 @@ const {
   revokingTask,
   rowKey,
   rows,
-  scrollX,
   submitCreate,
   submitReview,
   submitRevoke,
@@ -186,7 +186,7 @@ const EXPORT_FILE_NAME = '短信群发';
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="scrollX"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

@@ -54,8 +54,8 @@ import type { PaymentPlanFilters } from '@/views/crms/finance/components/finance
 import type { FinanceOrderOption } from '@/views/crms/finance/components/financeDict';
 import PaymentPlanFormModal from '@/views/crms/finance/components/PaymentPlanFormModal.vue';
 import type { CrmSortField, CrmSortState } from '@/views/crms/components/CrmSortPopover.vue';
+import { crmScrollX } from '@/views/crms/utils/column';
 import {
-  CRM_PAYMENT_PLAN_SCROLL_X,
   PAYMENT_PLAN_COLUMN_DEFS,
   PAYMENT_PLAN_DEFAULT_COLUMN_KEYS,
   PAYMENT_PLAN_FIXED_COLUMN_KEYS,
@@ -288,7 +288,7 @@ const overdueLoading = ref(false);
 
 const overdueColumns: DataTableColumns<CrmPaymentPlan> = [
   { title: '计划单号', key: 'planNo', width: 160 },
-  { title: '客户名称', key: 'customerName', minWidth: 160 },
+  { title: '客户名称', key: 'customerName', width: 160 },
   {
     title: '未回金额',
     key: 'remain',
@@ -494,7 +494,7 @@ function handleImport(): void {
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_PAYMENT_PLAN_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"
@@ -547,7 +547,7 @@ function handleImport(): void {
         :data="overdueRows"
         :loading="overdueLoading"
         :row-key="rowKey"
-        :scroll-x="800"
+        :scroll-x="crmScrollX(overdueColumns)"
       />
     </NModal>
     <CrmImportWizard

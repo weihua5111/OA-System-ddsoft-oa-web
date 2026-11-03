@@ -170,7 +170,7 @@ function handleInvert(): void {
 
 /** 表格列 */
 const columns: DataTableColumns<SysMessage> = [
-  { title: '消息标题', key: 'content', minWidth: 320, ellipsis: { tooltip: true } },
+  { title: '消息标题', key: 'content', width: 320, ellipsis: { tooltip: true } },
   {
     title: '接收时间',
     key: 'createDate',
@@ -227,7 +227,7 @@ onMounted(() => {
     </NAlert>
 
     <template v-else>
-      <div class="crm-message__filter">
+      <div class="crm-message__filter crm-filter-row">
         <NSelect
           :value="readFlag"
           :options="READ_STATUS_OPTIONS"

@@ -19,6 +19,7 @@ import { workOrderPriorityLabel } from '@/views/crms/work-order/components/workO
 import { CRM_WORK_ORDER_STATUS_LABEL, CRM_WORK_ORDER_TYPE_LABEL } from '@/types/api/crms';
 import { crmLabel } from '@/views/crms/utils/dict';
 import { formatCrmDateTime, formatCrmText } from '@/views/crms/utils/format';
+import { crmActionColumnWidth } from '@/views/crms/utils/column';
 import type { CrmWorkOrder } from '@/types/api/crms';
 
 /** 列定义（列设置面板用） */
@@ -79,7 +80,7 @@ export function buildWorkOrderColumns(
 ): DataTableColumns<CrmWorkOrder> {
   const columns: DataTableColumns<CrmWorkOrder> = [
     { title: '工单编号', key: 'orderNo', width: 170, fixed: 'left' },
-    { title: '工单标题', key: 'title', minWidth: 200, ellipsis: { tooltip: true } },
+    { title: '工单标题', key: 'title', width: 200, ellipsis: { tooltip: true } },
     {
       title: '工单类型',
       key: 'orderType',
@@ -135,7 +136,7 @@ export function buildWorkOrderColumns(
       width: 160,
       render: (row: CrmWorkOrder) => formatCrmDateTime(row.finishTime)
     },
-    { title: '工单内容', key: 'content', minWidth: 220, ellipsis: { tooltip: true } }
+    { title: '工单内容', key: 'content', width: 220, ellipsis: { tooltip: true } }
   ];
 
   const actions: { key: keyof WorkOrderActionHandlers; label: string; type?: 'primary' | 'error' }[] = [
@@ -148,7 +149,7 @@ export function buildWorkOrderColumns(
   columns.push({
     title: '操作',
     key: 'actions',
-    width: specs.length * 68 + 16,
+    width: crmActionColumnWidth(specs.map(spec => spec.label)),
     fixed: 'right',
     render: (row: CrmWorkOrder) => {
       // 20261027-chenweihua：待处理的工单后端不允许删除（还没人处理就删掉，
@@ -179,6 +180,3 @@ export function buildWorkOrderColumns(
 
   return columns;
 }
-
-/** 表格横向滚动宽度 */
-export const CRM_WORK_ORDER_SCROLL_X = 1600;

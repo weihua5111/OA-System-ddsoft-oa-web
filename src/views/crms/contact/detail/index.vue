@@ -41,14 +41,10 @@ import CrmContactFormModal from '@/views/crms/contact/components/CrmContactFormM
 import CrmFollowupFormModal from '@/views/crms/followup/components/CrmFollowupFormModal.vue';
 import { CONTACT_PERMS } from '@/views/crms/contact/perms';
 import { FOLLOWUP_PERMS } from '@/views/crms/followup/perms';
+import { crmScrollX } from '@/views/crms/utils/column';
 import type { CrmBizChangeLog, CrmContact, CrmFollowup, CrmOpportunity, CrmTask } from '@/types/api/crms';
 import ContactInfoPanel from './components/ContactInfoPanel.vue';
-import {
-  CRM_CONTACT_OPPORTUNITY_SCROLL_X,
-  CRM_CONTACT_RELATED_SCROLL_X,
-  buildContactOpportunityColumns,
-  buildContactRelatedColumns
-} from './contactDetailColumns';
+import { buildContactOpportunityColumns, buildContactRelatedColumns } from './contactDetailColumns';
 
 defineOptions({ name: 'CrmContactDetail' });
 
@@ -334,7 +330,7 @@ async function loadTasks(): Promise<void> {
 
 /** 任务列 */
 const taskColumns = computed<DataTableColumns<CrmTask>>(() => [
-  { title: '任务标题', key: 'title', minWidth: 180, ellipsis: { tooltip: true } },
+  { title: '任务标题', key: 'title', width: 180, ellipsis: { tooltip: true } },
   { title: '开始时间', key: 'startTime', width: 170 },
   { title: '负责人员', key: 'ownerName', width: 120 },
   { title: '任务状态', key: 'status', width: 100 },
@@ -437,7 +433,7 @@ onMounted(() => {
           :data="opportunities"
           :loading="opportunityLoading"
           :row-key="opportunityRowKey"
-          :scroll-x="CRM_CONTACT_OPPORTUNITY_SCROLL_X"
+          :scroll-x="crmScrollX(opportunityColumns)"
           remote
           :pagination="false"
         >
@@ -458,7 +454,7 @@ onMounted(() => {
           :data="tasks"
           :loading="taskLoading"
           :row-key="taskRowKey"
-          :scroll-x="900"
+          :scroll-x="crmScrollX(taskColumns)"
           remote
           :pagination="false"
         >
@@ -476,7 +472,7 @@ onMounted(() => {
           :data="relatedContacts"
           :loading="relatedLoading"
           :row-key="relatedRowKey"
-          :scroll-x="CRM_CONTACT_RELATED_SCROLL_X"
+          :scroll-x="crmScrollX(relatedColumns)"
           remote
           :pagination="false"
         >

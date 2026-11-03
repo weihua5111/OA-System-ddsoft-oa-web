@@ -53,8 +53,8 @@ import FinanceApproveModal from '@/views/crms/finance/components/FinanceApproveM
 import RefundFormModal from '@/views/crms/finance/components/RefundFormModal.vue';
 import { useFinanceApprove } from '@/views/crms/finance/components/useFinanceApprove';
 import type { CrmSortField, CrmSortState } from '@/views/crms/components/CrmSortPopover.vue';
+import { crmScrollX } from '@/views/crms/utils/column';
 import {
-  CRM_REFUND_SCROLL_X,
   REFUND_COLUMN_DEFS,
   REFUND_DEFAULT_COLUMN_KEYS,
   REFUND_FIXED_COLUMN_KEYS,
@@ -527,7 +527,7 @@ function handleImport(): void {
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_REFUND_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

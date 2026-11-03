@@ -29,7 +29,7 @@ import {
   formatCrmNumber,
   formatCrmText
 } from '@/views/crms/utils/format';
-import { crmSelectionColumn } from '@/views/crms/utils/column';
+import { crmActionColumnWidth, crmSelectionColumn } from '@/views/crms/utils/column';
 import type { CrmColumnDef } from '@/views/crms/utils/column';
 import type { CrmCustomer } from '@/types/api/crms';
 
@@ -100,7 +100,7 @@ export function buildCustomerColumns(
     {
       title: '客户名称',
       key: 'customerName',
-      minWidth: 200,
+      width: 200,
       ellipsis: { tooltip: true },
       fixed: 'left',
       sorter: 'default'
@@ -304,7 +304,7 @@ export function buildCustomerColumns(
   columns.push({
     title: '操作',
     key: 'actions',
-    width: specs.length * 68 + 16,
+    width: crmActionColumnWidth(specs.map(spec => spec.label)),
     fixed: 'right',
     render: (row: CrmCustomer) =>
       h(
@@ -330,9 +330,6 @@ export function buildCustomerColumns(
 
   return columns;
 }
-
-/** 表格横向滚动宽度 */
-export const CRM_CUSTOMER_SCROLL_X = 2400;
 
 /**
  * 列设置面板的标题与说明（原型《自定义显示列项》）。

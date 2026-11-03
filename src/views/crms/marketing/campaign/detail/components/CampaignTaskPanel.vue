@@ -15,6 +15,7 @@ import { crmTaskApi } from '@/service/api/crms';
 import type { CrmTask } from '@/types/api/crms';
 import { CRM_TASK_STATUS_LABEL } from '@/types/api/crms';
 import { formatCrmDateTime, formatCrmText } from '@/views/crms/utils/format';
+import { crmScrollX } from '@/views/crms/utils/column';
 
 interface Props {
   campaignId: string;
@@ -92,7 +93,7 @@ watch(
           :columns="columns"
           :row-key="rowKey"
           :pagination="false"
-          :scroll-x="760"
+          :scroll-x="crmScrollX(columns)"
           size="small"
         />
         <div v-if="total > pageSize" class="campaign-task__footer">

@@ -31,7 +31,7 @@ import type { CrmCustomerCare } from '@/types/api/crms';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
 import CustomerCareWishFilterBar from '@/views/crms/marketing/customer-care/components/CustomerCareWishFilterBar.vue';
-import { CRM_CUSTOMER_CARE_WISH_SCROLL_X, buildCustomerCareWishColumns } from '@/views/crms/marketing/customer-care/customerCareWishColumns';
+import { buildCustomerCareWishColumns } from '@/views/crms/marketing/customer-care/customerCareWishColumns';
 import {
   buildCustomerCareWishQuery,
   createCustomerCareWishFilters,
@@ -39,6 +39,7 @@ import {
 } from '@/views/crms/marketing/customer-care/customerCareWish';
 import type { CustomerCareWishFilterValue } from '@/views/crms/marketing/customer-care/customerCareWish';
 import { useBlessingAutoSwitches } from '@/views/crms/marketing/blessing/blessingSwitch';
+import { crmScrollX } from '@/views/crms/utils/column';
 
 defineOptions({ name: 'CrmBlessRecordList' });
 
@@ -232,7 +233,7 @@ onMounted(() => {
       :loading="loading"
       :pagination="false"
       :row-key="rowKey"
-      :scroll-x="CRM_CUSTOMER_CARE_WISH_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"
     >
       <template #empty>

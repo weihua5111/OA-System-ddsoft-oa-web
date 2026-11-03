@@ -27,6 +27,7 @@ import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmStatPagination from '@/views/crms/stat/components/CrmStatPagination.vue';
 import CrmWorkReportModal from '@/views/crms/stat/report/components/CrmWorkReportModal.vue';
+import { crmScrollX } from '@/views/crms/utils/column';
 
 /** 报告类型 */
 type ReportType = 'daily' | 'weekly' | 'monthly';
@@ -419,7 +420,7 @@ onMounted(() => {
       :loading="loading"
       :pagination="false"
       :row-key="(row: MatrixRow) => row.key"
-      :scroll-x="1200 + periods.length * 130"
+      :scroll-x="crmScrollX(columns)"
     >
       <template #empty>
         <NEmpty description="该周期没有工作报告" size="small" />

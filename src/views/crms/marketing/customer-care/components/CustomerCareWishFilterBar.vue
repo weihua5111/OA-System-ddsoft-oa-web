@@ -57,7 +57,7 @@ function toRange(value: [string, string] | null): [number, number] | null {
 </script>
 
 <template>
-  <div class="customer-care-wish-filter">
+  <div class="customer-care-wish-filter crm-filter-row">
     <NDatePicker
       type="daterange"
       clearable

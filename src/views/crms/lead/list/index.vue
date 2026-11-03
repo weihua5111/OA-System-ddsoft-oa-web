@@ -28,13 +28,12 @@ import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListToolbar from '@/views/crms/components/CrmListToolbar.vue';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
 import CrmCardList from '@/views/crms/components/CrmCardList.vue';
-import { applyCrmColumnState, crmSelectionColumn, loadCrmColumnState } from '@/views/crms/utils/column';
+import { applyCrmColumnState, crmScrollX, crmSelectionColumn, loadCrmColumnState } from '@/views/crms/utils/column';
 import CrmLeadFormModal from '@/views/crms/lead/components/CrmLeadFormModal.vue';
 import LeadAdvancedModal from '@/views/crms/lead/components/LeadAdvancedModal.vue';
 import CrmImportWizard from '@/views/crms/components/CrmImportWizard.vue';
 import CrmFollowupFormModal from '@/views/crms/followup/components/CrmFollowupFormModal.vue';
 import {
-  CRM_LEAD_SCROLL_X,
   LEAD_COLUMN_DEFS,
   LEAD_DEFAULT_COLUMN_KEYS,
   LEAD_SORT_FIELDS,
@@ -444,7 +443,7 @@ onMounted(() => {
     </NTabs>
 
     <!-- 原型的主筛选行 -->
-    <div class="crm-lead-list__filter">
+    <div class="crm-lead-list__filter crm-filter-row">
       <NInput
         class="crm-lead-list__keyword"
         :value="filters.keyword"
@@ -530,7 +529,7 @@ onMounted(() => {
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_LEAD_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

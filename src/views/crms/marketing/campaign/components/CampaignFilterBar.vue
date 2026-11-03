@@ -39,7 +39,7 @@ function patch(partial: Partial<CampaignFilterValue>): void {
 </script>
 
 <template>
-  <div class="campaign-filter">
+  <div class="campaign-filter crm-filter-row">
     <div class="campaign-filter__row">
       <NSpace :size="8" align="center" :wrap="true">
         <NInput

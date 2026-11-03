@@ -52,7 +52,7 @@ function onStageChange(value: string | null): void {
 </script>
 
 <template>
-  <div class="opportunity-filter">
+  <div class="opportunity-filter crm-filter-row">
     <div class="opportunity-filter__row">
       <NInput
         :value="form.keyword"

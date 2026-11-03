@@ -56,7 +56,7 @@ const sortChoices = computed(() => (props.filter.options ?? []).map(item => ({ l
 </script>
 
 <template>
-  <div class="crm-report-filter">
+  <div class="crm-report-filter crm-filter-row">
     <NSelect
       v-if="props.filter.type === 'user'"
       class="crm-report-filter__field"

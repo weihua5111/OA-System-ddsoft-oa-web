@@ -23,6 +23,7 @@ import PaymentPlanFormModal from '@/views/crms/finance/components/PaymentPlanFor
 import PaymentFormModal from '@/views/crms/finance/components/PaymentFormModal.vue';
 import { CRM_FINANCE_DOC_STATUS_LABEL, CRM_PAYMENT_PLAN_STATUS_LABEL } from '@/types/api/crms';
 import { crmLabel } from '@/views/crms/utils/dict';
+import { crmScrollX } from '@/views/crms/utils/column';
 import {
   formatCrmDate,
   formatCrmDateTime,
@@ -237,7 +238,7 @@ onMounted(() => {
           :data="payments"
           :loading="loading"
           :row-key="row => row.id"
-          :scroll-x="760"
+          :scroll-x="crmScrollX(paymentColumns)"
         >
           <template #empty>
             <NEmpty description="该订单还没有回款记录" size="small" />

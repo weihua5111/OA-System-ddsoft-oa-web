@@ -318,7 +318,7 @@ onMounted(() => {
       {{ JOINED_NOTE }}
     </NAlert>
 
-    <div class="crm-office-followup__filter-row">
+    <div class="crm-office-followup__filter-row crm-filter-row">
       <NSpace :size="8" align="center" :wrap="true">
         <NSelect
           :value="filters.taskType"

@@ -14,6 +14,7 @@ import type { DataTableColumns } from 'naive-ui';
 import { NButton } from 'naive-ui';
 import { crmCompetitorApi } from '@/service/api/crms';
 import { formatCrmText } from '@/views/crms/utils/format';
+import { crmScrollX } from '@/views/crms/utils/column';
 import type { CrmCompetitor } from '@/types/api/crms';
 import CustomerCompetitorDetailModal from './CustomerCompetitorDetailModal.vue';
 import CustomerCompetitorFormModal from './CustomerCompetitorFormModal.vue';
@@ -44,7 +45,7 @@ async function loadData(): Promise<void> {
 }
 
 const columns = computed<DataTableColumns<CrmCompetitor>>(() => [
-  { title: '竞争对手公司名称', key: 'competitorName', minWidth: 200, ellipsis: { tooltip: true } },
+  { title: '竞争对手公司名称', key: 'competitorName', width: 200, ellipsis: { tooltip: true } },
   { title: '所属行业', key: 'industry', width: 140, render: (row: CrmCompetitor) => formatCrmText(row.industry) },
   { title: '企业规模', key: 'scale', width: 120, render: (row: CrmCompetitor) => formatCrmText(row.scale) },
   { title: '所在地区', key: 'city', width: 120, render: (row: CrmCompetitor) => formatCrmText(row.city) },
@@ -96,7 +97,7 @@ onMounted(() => loadData().catch(() => undefined));
       :loading="loading"
       :row-key="rowKey"
       :pagination="false"
-      :scroll-x="820"
+      :scroll-x="crmScrollX(columns)"
     />
     <NText depth="3" class="crm-customer-competitor__note">
       竞争对手表里没有客户维度，这一列列出的是全部竞争对手，不只属于当前客户。

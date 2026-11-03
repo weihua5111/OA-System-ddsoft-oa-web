@@ -69,7 +69,7 @@ const attachments = computed<AttachmentRow[]>(() => {
 });
 
 const columns = computed<DataTableColumns<AttachmentRow>>(() => [
-  { title: '附件名称', key: 'name', minWidth: 220 },
+  { title: '附件名称', key: 'name', width: 220 },
   { title: '附件格式', key: 'format', width: 100 },
   { title: '文件大小', key: 'size', width: 100 },
   { title: '上传时间', key: 'uploadTime', width: 170 },
@@ -157,7 +157,6 @@ function handleBatchRemove(): void {
       :page-size="10"
       :total="attachments.length"
       :checked-row-keys="checkedRowKeys"
-      :scroll-x="1080"
       @update:checked-row-keys="v => (checkedRowKeys = v)"
     >
       <template #toolbar>

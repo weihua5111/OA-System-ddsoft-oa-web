@@ -16,6 +16,7 @@ import { crmCustomerApi, crmLeadApi, crmOpportunityApi } from '@/service/api/crm
 import type { CrmCustomer, CrmLead, CrmOpportunity } from '@/types/api/crms';
 import { CRM_LEAD_STATUS_LABEL, CRM_OPPORTUNITY_STAGE_LABEL } from '@/types/api/crms';
 import { crmLabel } from '@/views/crms/utils/dict';
+import { crmScrollX } from '@/views/crms/utils/column';
 import type { MassSendAddressKind, MassSendPickerRow, MassSendPickerSource, MassSendTarget } from './massSendCreate';
 
 interface Props {
@@ -61,7 +62,7 @@ const addressTitle = computed(() => (props.addressKind === 'phone' ? '接收号�
 const columns = computed<DataTableColumns<MassSendPickerRow>>(() => {
   const titles = columnTitles.value;
   return [
-    { title: titles[0], key: 'name', minWidth: 200, ellipsis: { tooltip: true } },
+    { title: titles[0], key: 'name', width: 200, ellipsis: { tooltip: true } },
     { title: titles[1], key: 'sub', width: 140 },
     { title: titles[2], key: 'extra', width: 140, render: (row: MassSendPickerRow) => row.extra || '—' },
     {
@@ -198,7 +199,7 @@ function handleConfirm(): void {
       :loading="loading"
       :row-key="rowKey"
       :pagination="false"
-      :scroll-x="700"
+      :scroll-x="crmScrollX(columns)"
       @update:checked-row-keys="v => (checkedKeys = v as string[])"
     >
       <template #empty>

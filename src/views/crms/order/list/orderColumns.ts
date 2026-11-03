@@ -90,7 +90,7 @@ export function buildOrderColumns(handlers: CrmOrderActionHandlers): DataTableCo
     {
       title: '订单标题',
       key: 'orderName',
-      minWidth: 160,
+      width: 160,
       render: (row: CrmOrder) =>
         handlers.onDetail
           ? h(
@@ -103,7 +103,7 @@ export function buildOrderColumns(handlers: CrmOrderActionHandlers): DataTableCo
     {
       title: '关联客户',
       key: 'customerName',
-      minWidth: 150,
+      width: 150,
       ellipsis: { tooltip: true },
       render: (row: CrmOrder) => formatCrmText(row.customerName)
     },
@@ -216,9 +216,6 @@ export function buildOrderColumns(handlers: CrmOrderActionHandlers): DataTableCo
 
   return columns;
 }
-
-/** 表格横向滚动宽度 */
-export const CRM_ORDER_SCROLL_X = 1700;
 
 /**
  * 订单可选列（列设置面板用；操作列固定显示，不参与配置）。

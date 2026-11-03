@@ -78,6 +78,3 @@ export function buildExportRecordColumns(options: {
     }
   ];
 }
-
-/** 表格横向滚动宽度：列宽之和的近似值 */
-export const CRM_EXPORT_RECORD_SCROLL_X = 900;

@@ -21,6 +21,7 @@ import CrmStatusTag from '@/views/crms/components/CrmStatusTag.vue';
 import { CRM_CUSTOMER_SOURCE_LABEL, CRM_LEAD_STATUS_LABEL } from '@/types/api/crms';
 import { formatCrmDateTime, formatCrmNumber, formatCrmText } from '@/views/crms/utils/format';
 import type { CrmColumnDef } from '@/views/crms/utils/column';
+import { crmActionColumnWidth } from '@/views/crms/utils/column';
 import type { CrmLead } from '@/types/api/crms';
 
 /** 公共线索行上可触发的动作 */
@@ -52,7 +53,7 @@ export function buildLeadPublicColumns(handlers: CrmLeadPublicActionHandlers): D
     {
       title: '客户名称',
       key: 'customerName',
-      minWidth: 190,
+      width: 190,
       ellipsis: { tooltip: true },
       fixed: 'left',
       sorter: 'default'
@@ -177,7 +178,7 @@ export function buildLeadPublicColumns(handlers: CrmLeadPublicActionHandlers): D
     columns.push({
       title: '操作',
       key: 'actions',
-      width: specs.length * 56 + 16,
+      width: crmActionColumnWidth(specs.map(spec => spec.label)),
       fixed: 'right',
       render: (row: CrmLead) =>
         h(
@@ -204,9 +205,6 @@ export function buildLeadPublicColumns(handlers: CrmLeadPublicActionHandlers): D
 
   return columns;
 }
-
-/** 公共线索表格横向滚动宽度（8 个默认列 + 勾选列） */
-export const CRM_LEAD_PUBLIC_SCROLL_X = 1180;
 
 /**
  * 公共线索的可配置列（列设置面板用；操作列固定显示，不参与配置）。

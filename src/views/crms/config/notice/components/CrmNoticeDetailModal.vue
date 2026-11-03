@@ -28,6 +28,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { formatCrmDateTime, formatCrmText } from '@/views/crms/utils/format';
+import { crmScrollX } from '@/views/crms/utils/column';
 import { CRM_NOTICE_ALL_MEMBER, CRM_NOTICE_VIEW_COUNT_LABEL, CRM_NOTICE_VIEW_RECORD_COLUMNS } from '../noticeTexts';
 
 /** 一行浏览记录 */
@@ -85,9 +86,9 @@ const viewCount = computed(() => viewRecords.value.length);
 
 /** 浏览记录的列 */
 const viewColumns = computed<DataTableColumns<NoticeViewRecord>>(() => [
-  { title: CRM_NOTICE_VIEW_RECORD_COLUMNS[0], key: 'dept', minWidth: 140 },
-  { title: CRM_NOTICE_VIEW_RECORD_COLUMNS[1], key: 'person', minWidth: 140 },
-  { title: CRM_NOTICE_VIEW_RECORD_COLUMNS[2], key: 'time', minWidth: 170 }
+  { title: CRM_NOTICE_VIEW_RECORD_COLUMNS[0], key: 'dept', width: 140 },
+  { title: CRM_NOTICE_VIEW_RECORD_COLUMNS[1], key: 'person', width: 140 },
+  { title: CRM_NOTICE_VIEW_RECORD_COLUMNS[2], key: 'time', width: 170 }
 ]);
 
 /**
@@ -145,7 +146,7 @@ watch(
       :columns="viewColumns"
       :data="viewRecords"
       :pagination="false"
-      :scroll-x="460"
+      :scroll-x="crmScrollX(viewColumns)"
     >
       <template #empty>
         <NEmpty description="暂无浏览记录" size="small" />

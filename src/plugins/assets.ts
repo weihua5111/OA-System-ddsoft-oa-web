@@ -21,3 +21,8 @@ import '../views/_common/svc-login-editor/styles/theme.css';
 // naive-ui 的 --n-* 变量只挂在它自己的组件根节点上，普通 div 取不到，
 // 不换的话暗色里会出现纯白面板与亮白描边。详见 styles/theme.css 头部说明。
 import '../views/_business/filemanager/filemanager/styles/theme.css';
+// 20261103-chenweihua:CRM 模块视觉基线（--crm-* 令牌 + 筛选行/工具栏/表格共享类）。
+// CRM 有 75 个页面用 CrmPageShell、30 个用 CrmListToolbar、52 个用 CrmListFooter，
+// 但筛选条却有 33 个各自命名的 class —— 同一个模块里翻两页像两个系统。
+// 这份令牌走全局入口，理由与上面 okr-theme.css 相同（暗色规则在 scoped 里不生效）。
+import '../views/crms/styles/crm-theme.css';

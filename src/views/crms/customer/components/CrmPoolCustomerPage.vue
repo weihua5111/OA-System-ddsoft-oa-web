@@ -33,7 +33,6 @@ import {
   hasCurrentPageOnlyFilter
 } from '@/views/crms/customer/components/customerFilters';
 import {
-  CRM_CUSTOMER_SCROLL_X,
   CUSTOMER_COLUMN_SETTING_NOTE,
   CUSTOMER_COLUMN_SETTING_TITLE,
   buildPublicCustomerColumns
@@ -49,6 +48,7 @@ import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmImportWizard from '@/views/crms/components/CrmImportWizard.vue';
 import { useCrmListColumns } from '@/views/crms/utils/list-columns';
 import { CUSTOMER_PERMS } from '@/views/crms/customer/perms';
+import { crmScrollX } from '@/views/crms/utils/column';
 import type { CrmCustomer } from '@/types/api/crms';
 
 interface Props {
@@ -385,7 +385,7 @@ onMounted(() => {
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_CUSTOMER_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

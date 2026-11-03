@@ -14,6 +14,7 @@ import { crmCustomerApi } from '@/service/api/crms';
 import { CRM_CUSTOMER_STATUS_LABEL, CRM_CUSTOMER_TYPE_LABEL } from '@/types/api/crms';
 import { crmLabel } from '@/views/crms/utils/dict';
 import { formatCrmText } from '@/views/crms/utils/format';
+import { crmScrollX } from '@/views/crms/utils/column';
 import type { CrmCustomer } from '@/types/api/crms';
 
 interface Props {
@@ -47,7 +48,7 @@ async function loadData(): Promise<void> {
 }
 
 const columns = computed<DataTableColumns<CrmCustomer>>(() => [
-  { title: '客户名称', key: 'customerName', minWidth: 180, ellipsis: { tooltip: true } },
+  { title: '客户名称', key: 'customerName', width: 180, ellipsis: { tooltip: true } },
   {
     title: '客户类型',
     key: 'customerType',
@@ -124,7 +125,7 @@ onMounted(() => loadData().catch(() => undefined));
     :data="rows"
     :loading="loading"
     :row-key="rowKey"
-    :scroll-x="1000"
+    :scroll-x="crmScrollX(columns)"
     remote
     :pagination="pagination"
   />

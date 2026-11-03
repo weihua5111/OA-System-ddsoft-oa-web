@@ -110,7 +110,7 @@ function blockRows(dimension: string): CrmCustomerStatVO[] {
 /** 区块表格列 */
 function blockColumns(withDealAmount: boolean): DataTableColumns<CrmCustomerStatVO> {
   const base: DataTableColumns<CrmCustomerStatVO> = [
-    { title: '名称', key: 'groupName', minWidth: 140, ellipsis: { tooltip: true } },
+    { title: '名称', key: 'groupName', width: 140, ellipsis: { tooltip: true } },
     { title: '新增客户', key: 'newCount', width: 110, align: 'right', render: row => formatCrmNumber(row.newCount) },
     { title: '新增占比', key: 'newRatio', width: 110, align: 'right', render: row => formatCrmPercent(row.newRatio) },
     {

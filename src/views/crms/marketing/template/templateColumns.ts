@@ -49,7 +49,7 @@ export function buildTemplateListColumns(
     {
       title: labels.content,
       key: 'content',
-      minWidth: 260,
+      width: 260,
       ellipsis: { tooltip: true },
       render: (row: TemplateRow) => formatCrmText(row.content)
     }
@@ -59,7 +59,7 @@ export function buildTemplateListColumns(
     columns.push({
       title: labels.body,
       key: 'body',
-      minWidth: 260,
+      width: 260,
       ellipsis: { tooltip: true },
       render: (row: TemplateRow) => formatCrmText(row.body)
     });
@@ -125,7 +125,7 @@ export function buildTemplateSelectColumns(handlers: TemplateSelectActionHandler
     {
       title: '模板模板：',
       key: 'content',
-      minWidth: 300,
+      width: 300,
       ellipsis: { tooltip: true },
       render: (row: TemplateRow) => formatCrmText(row.content)
     },
@@ -164,9 +164,3 @@ export function buildTemplateSelectColumns(handlers: TemplateSelectActionHandler
 
   return columns;
 }
-
-/** 模板列表的横向滚动宽度：列宽之和的近似值 */
-export const CRM_TEMPLATE_LIST_SCROLL_X = 810;
-
-/** 模板库选择面板的横向滚动宽度 */
-export const CRM_TEMPLATE_SELECT_SCROLL_X = 580;

@@ -83,7 +83,7 @@ function campaignRowKey(row: CrmCampaign): string {
  * 列定义不依赖任何响应式状态，所以用普通常量即可，无需 computed 包一层。
  */
 const columns: DataTableColumns<CrmCampaign> = [
-  { title: '活动标题', key: 'campaignName', minWidth: 180, ellipsis: { tooltip: true } },
+  { title: '活动标题', key: 'campaignName', width: 180, ellipsis: { tooltip: true } },
   { title: '开始时间', key: 'startTime', width: 110, render: row => formatCrmDate(row.startTime) },
   { title: '结束时间', key: 'endTime', width: 110, render: row => formatCrmDate(row.endTime) },
   { title: '活动状态', key: 'status', width: 100, render: row => crmLabel(CRM_CAMPAIGN_STATUS_LABEL, row.status) },

@@ -31,7 +31,7 @@ export function buildCampaignColumns(handlers: CrmCampaignActionHandlers): DataT
     {
       title: '活动标题',
       key: 'campaignName',
-      minWidth: 200,
+      width: 200,
       ellipsis: { tooltip: true },
       render: (row: CrmCampaign) => formatCrmText(row.campaignName)
     },
@@ -100,6 +100,3 @@ export function buildCampaignColumns(handlers: CrmCampaignActionHandlers): DataT
 
   return columns;
 }
-
-/** 表格横向滚动宽度：列宽之和的近似值 */
-export const CRM_CAMPAIGN_SCROLL_X = 1270;

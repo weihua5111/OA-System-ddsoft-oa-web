@@ -181,7 +181,6 @@ onMounted(() => loadData().catch(() => undefined));
     :page-size="pageSize"
     :total="total"
     :checked-row-keys="[]"
-    :scroll-x="1230"
     :row-key="rowKey"
     @update:page="handlePageChange"
     @update:page-size="handlePageSizeChange"

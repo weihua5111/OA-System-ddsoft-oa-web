@@ -10,12 +10,28 @@
  * 20261026-chenweihua：「跟进模式」是客户列表原型里的开关 ——
  * 「当对列表客户写跟进时，会自动将刚刚写过跟进的客户排到最后」。
  * 它只对有跟进动作的页面有意义，所以做成可选开关而不是默认显示。
+ *
+ * 20261103-chenweihua-重做视觉：
+ *   ① **图标换成真图标**：原来用 ⇩ / ⇅ / ☰ / ▦ / ✎ / ▾ 这些 Unicode 符号当图标，
+ *      它们与按钮文字不同粗细、不同光学大小，在 13px 正文下一排按钮里像贴上去的贴纸。
+ *      改用项目已有的 UnoCSS 图标（i-lucide-*，lucide 图标集已在 uno.config.ts 登记）。
+ *   ② **按钮分三级**：主操作（添加）> 次操作（导入 / 导出）> 批量操作（批量编辑 / 跟进模式）。
+ *      批量操作原来也是 default 按钮，一排下来 6 个等重按钮全在抢视线。
+ *   ③ **禁用态不再是一块灰砖**：没勾选行时「转移客户 / 移入公海 / 合并客户 / 批量编辑」
+ *      全是禁用的实心灰按钮，四块灰砖压在工具栏上。改成描边幽灵态。
+ *   ④ **「已选 N 条 / 共 M 条」改成统计药丸**：原来是一段裸灰文字夹在按钮中间，
+ *      读不出是状态还是说明。
  */
 import { computed, onMounted } from 'vue';
 import { NButton, NSpace, NText, NTooltip } from 'naive-ui';
 import type { CrmColumnDef, CrmColumnState } from '@/views/crms/utils/column';
 import type { CrmExportTaskColumn } from '@/types/api/crms';
-import { crmImportModuleName, crmImportUnsupportedHint, isCrmImportSupported, useCrmImportSupport } from './importWizard';
+import {
+  crmImportModuleName,
+  crmImportUnsupportedHint,
+  isCrmImportSupported,
+  useCrmImportSupport
+} from './importWizard';
 import CrmColumnSetting from './CrmColumnSetting.vue';
 import CrmExportDropdown from './CrmExportDropdown.vue';
 import CrmSortPopover from './CrmSortPopover.vue';
@@ -169,17 +185,29 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="crm-list-toolbar">
-    <NSpace :size="8" align="center" :wrap="true">
-      <NButton v-if="props.showAdd" type="primary" @click="emit('add')">添加</NButton>
+  <div class="crm-toolbar-row crm-list-toolbar">
+    <NSpace :size="8" align="center" :wrap="true" class="crm-list-toolbar__group">
+      <NButton v-if="props.showAdd" type="primary" @click="emit('add')">
+        <template #icon>
+          <i class="i-lucide-plus" />
+        </template>
+        添加
+      </NButton>
 
-      <!-- 20261103-chenweihua：清单还在取时（importLoading）既不显示 tooltip，
+      <!--
+ 20261103-chenweihua：清单还在取时（importLoading）既不显示 tooltip，
            也不让点 —— 此时还不知道这个模块支不支持导入，
-           显示「尚未接入」是**假消息**（清单取失败时才会是那样）。 -->
+           显示「尚未接入」是**假消息**（清单取失败时才会是那样）。 
+-->
       <NTooltip v-if="props.showImport" :disabled="importSupported || importLoading" trigger="hover">
         <template #trigger>
           <span class="crm-list-toolbar__import">
-            <NButton :disabled="!importSupported" :loading="importLoading" @click="emit('import')">导入</NButton>
+            <NButton :disabled="!importSupported" :loading="importLoading" @click="emit('import')">
+              <template #icon>
+                <i class="i-lucide-file-up" />
+              </template>
+              导入
+            </NButton>
           </span>
         </template>
         {{ importHint }}
@@ -193,16 +221,24 @@ onMounted(() => {
         :file-name="props.exportFileName"
       />
 
+      <!--
+ 20261103-chenweihua：主操作（新增/导入/导出）与批量操作之间加一条竖分隔线，
+           让「这排按钮里哪些要勾了行才能用」一眼可分。 
+-->
+      <span class="crm-list-toolbar__divider" aria-hidden="true" />
+
       <!-- 领域动作（新建任务 / 转移 / 移入公海 / 合并…）由各页自己给 -->
       <slot name="actions" />
 
-      <NButton v-if="props.showBatchEdit" :disabled="props.batchDisabled" @click="emit('batchEdit')">批量编辑</NButton>
+      <NButton v-if="props.showBatchEdit" tertiary :disabled="props.batchDisabled" @click="emit('batchEdit')">
+        批量编辑
+      </NButton>
 
       <NTooltip v-if="props.showFollowMode">
         <template #trigger>
-          <NButton :type="props.followMode ? 'primary' : 'default'" @click="emit('followMode')">
+          <NButton tertiary :type="props.followMode ? 'primary' : 'default'" @click="emit('followMode')">
             <template #icon>
-              <span>✎</span>
+              <i class="i-lucide-pen-line" />
             </template>
             跟进模式
           </NButton>
@@ -220,7 +256,7 @@ onMounted(() => {
       右段是「排序 / 列表⌄」（列表即列设置，Axure 注释里写的是「表格自定义列头组件」）。
       早先把它们排在左段后面，视觉上与原型差一截，这里改成两端对齐。
     -->
-    <NSpace :size="8" align="center" :wrap="true">
+    <NSpace :size="8" align="center" :wrap="true" class="crm-list-toolbar__group">
       <CrmSortPopover
         v-if="props.showSort && props.sortFields?.length && props.sortState"
         :model-value="props.sortState ?? EMPTY_SORT_STATE"
@@ -241,10 +277,16 @@ onMounted(() => {
         @update:model-value="onColumnStateChange"
       >
         <template #trigger>
-          <NButton size="small">
+          <!--
+ 20261103-chenweihua：文案仍用原型的「列表」——
+               原型里这个按钮就是列设置入口（Axure 注释写的是「表格自定义列头组件」），
+               复刻口径要求照抄原型原文，不能因为「列设置」更清楚就改文案。
+               只把 ▾ 这个字符换成真图标。 
+-->
+          <NButton size="small" tertiary>
             列表
             <template #icon>
-              <span>▾</span>
+              <i class="i-lucide-chevron-down" />
             </template>
           </NButton>
         </template>
@@ -262,17 +304,51 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.crm-list-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 12px 0;
-  flex-wrap: wrap;
+.crm-list-toolbar__group {
+  min-width: 0;
+}
+
+/**
+ * 右操作组靠右。
+ *
+ * 20261103-chenweihua：工具栏空间不够换行时，右组会掉到第二行并贴到左边
+ * （flex 换行后每行各自按 justify-content 排布，第二行只有一个元素就贴左了）。
+ * margin-left:auto 让它无论在第几行都保持靠右。
+ */
+.crm-list-toolbar__group:last-child {
+  margin-left: auto;
 }
 
 .crm-list-toolbar__tip:empty {
   display: none;
+}
+
+/**
+ * 统计药丸：「已选 N 条 / 共 M 条」。
+ *
+ * 原来是裸灰文字，夹在按钮中间读不出是状态还是说明；
+ * 做成一枚淡底小药丸，状态感就出来了。
+ */
+.crm-list-toolbar__tip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--crm-radius-tag);
+  background: var(--crm-surface-sunken);
+  font-size: var(--crm-font-caption-size);
+  line-height: var(--crm-font-caption-line);
+  white-space: nowrap;
+}
+
+/* 20261103-chenweihua：主操作与批量操作之间的竖分隔线。
+   1px 实线在 32px 高的按钮中间会显得重，改用 0.5px 发丝 + 上下留白。 */
+.crm-list-toolbar__divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--crm-hairline);
+  flex-shrink: 0;
 }
 
 /* 20261102-chenweihua（BP-06）：导入按钮外面套了一层 span（NTooltip 的 trigger）——

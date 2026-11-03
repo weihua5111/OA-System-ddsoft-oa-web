@@ -29,7 +29,7 @@ export function buildCustomerCareWishColumns(): DataTableColumns<CrmCustomerCare
     {
       title: '客户名称',
       key: 'customerName',
-      minWidth: 180,
+      width: 180,
       ellipsis: { tooltip: true },
       render: (row: CrmCustomerCare) => formatCrmText(row.customerName)
     },
@@ -81,6 +81,3 @@ export function buildCustomerCareWishColumns(): DataTableColumns<CrmCustomerCare
     }
   ];
 }
-
-/** 表格横向滚动宽度：列宽之和的近似值 */
-export const CRM_CUSTOMER_CARE_WISH_SCROLL_X = 990;

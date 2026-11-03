@@ -56,9 +56,9 @@ import {
   OFFICE_WORK_REPORT_TYPE_OPTIONS
 } from '@/views/crms/office/components/officeDict';
 import WorkReportFormModal from '@/views/crms/office/components/WorkReportFormModal.vue';
+import { crmScrollX } from '@/views/crms/utils/column';
 import CrmWorkReportStatsGrid from './components/CrmWorkReportStatsGrid.vue';
 import {
-  CRM_WORK_REPORT_SCROLL_X,
   WORK_REPORT_DEFAULT_COLUMN_KEYS,
   WORK_REPORT_FIXED_COLUMN_KEYS,
   buildWorkReportColumns
@@ -537,7 +537,7 @@ onMounted(() => {
         :data="rows"
         :loading="loading"
         :row-key="rowKey"
-        :scroll-x="CRM_WORK_REPORT_SCROLL_X"
+        :scroll-x="crmScrollX(columns)"
         remote
         :pagination="false"
         @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

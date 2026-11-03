@@ -20,6 +20,7 @@ import { NButton, NSpace, NSwitch, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { crmTemplateCategoryApi } from '@/service/api/crms';
 import { formatCrmDateTime, formatCrmText } from '@/views/crms/utils/format';
+import { crmScrollX } from '@/views/crms/utils/column';
 import type { TemplateCategoryRow, TemplateType } from '../template';
 import { TEMPLATE_CATEGORY_REMARK_MAX_LENGTH } from '../template';
 
@@ -81,7 +82,7 @@ const columns = computed<DataTableColumns<TemplateCategoryRow>>(() => [
   {
     title: '分类名称',
     key: 'name',
-    minWidth: 140
+    width: 140
   },
   {
     title: '模板数量',
@@ -148,7 +149,10 @@ async function toggleEnabled(row: TemplateCategoryRow, value: boolean): Promise<
       enabled: value ? '1' : '0',
       remark: row.remark
     });
-    emit('update:categories', props.categories.map(item => (item.id === row.id ? { ...item, enabled: value } : item)));
+    emit(
+      'update:categories',
+      props.categories.map(item => (item.id === row.id ? { ...item, enabled: value } : item))
+    );
     emit('changed');
   } catch {
     // 请求层已冒泡，这里不动本地状态 —— 开关弹回原值比「界面变了但没存」诚实
@@ -169,7 +173,10 @@ async function removeCategory(row: TemplateCategoryRow): Promise<void> {
   try {
     await crmTemplateCategoryApi.remove(row.id);
     message.success('删除成功');
-    emit('update:categories', props.categories.filter(item => item.id !== row.id));
+    emit(
+      'update:categories',
+      props.categories.filter(item => item.id !== row.id)
+    );
     emit('changed');
   } catch {
     // 分类下还有模板时后端会拒绝，请求层已冒泡
@@ -243,7 +250,7 @@ function handleCancel(): void {
       :data="props.categories"
       :pagination="false"
       :row-key="rowKey"
-      :scroll-x="820"
+      :scroll-x="crmScrollX(columns)"
     />
 
     <NForm v-if="editing === 'new'" label-placement="left" label-width="96" class="crm-template-category__form">

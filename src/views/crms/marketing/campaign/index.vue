@@ -38,10 +38,11 @@ import { useCrmListColumns } from '@/views/crms/utils/list-columns';
 import { MARKETING_PERMS } from '@/views/crms/marketing/perms';
 import { fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
+import { crmScrollX } from '@/views/crms/utils/column';
 import CampaignFilterBar from './components/CampaignFilterBar.vue';
 import CampaignFormModal from './components/CampaignFormModal.vue';
 import CampaignStatusModal from './components/CampaignStatusModal.vue';
-import { CRM_CAMPAIGN_SCROLL_X, buildCampaignColumns } from './campaignColumns';
+import { buildCampaignColumns } from './campaignColumns';
 import { buildCampaignQuery, createCampaignFilters } from './campaignFilters';
 import type { CampaignFilterValue } from './campaignFilters';
 
@@ -352,7 +353,7 @@ onMounted(() => {
       :data="rows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_CAMPAIGN_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

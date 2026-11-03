@@ -164,7 +164,13 @@ function setSort(key: string, order: 'asc' | 'desc'): void {
             </span>
             <span class="crm-column-setting__cell">{{ element.title }}</span>
             <span class="crm-column-setting__cell crm-column-setting__cell--handle">
-              <span class="crm-column-setting__handle" title="拖动调整顺序">⠿</span>
+              <!--
+ 20261103-chenweihua：⠿ 这个 Unicode 拖拽符与相邻文字不对齐，
+                   换成 lucide 的 grip-vertical（六个点的标准拖拽手柄）。 
+-->
+              <span class="crm-column-setting__handle" title="拖动调整顺序">
+                <i class="i-lucide-grip-vertical" />
+              </span>
             </span>
             <span v-if="props.sortable" class="crm-column-setting__cell crm-column-setting__cell--sort">
               <NButton

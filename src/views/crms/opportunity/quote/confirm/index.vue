@@ -68,7 +68,7 @@ function rowKey(row: CrmQuoteLine): string {
 
 const columns: DataTableColumns<CrmQuoteLine> = [
   { type: 'selection', width: 40 },
-  { title: '产品名称', key: 'productName', minWidth: 140 },
+  { title: '产品名称', key: 'productName', width: 140 },
   { title: '产品编号', key: 'productNo', width: 110, render: row => row.productNo || '—' },
   {
     title: '标准单价',

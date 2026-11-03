@@ -38,7 +38,8 @@ import {
   resolveScope
 } from '@/views/crms/utils/scope-filter';
 import type { ScopeTabKey } from '@/views/crms/utils/scope-filter';
-import { CRM_EXPORT_RECORD_SCROLL_X, buildExportRecordColumns } from './exportColumns';
+import { crmScrollX } from '@/views/crms/utils/column';
+import { buildExportRecordColumns } from './exportColumns';
 
 defineOptions({ name: 'CrmExportRecordList' });
 
@@ -290,7 +291,7 @@ onMounted(() => {
       <NTabPane v-for="tab in SCOPE_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
     </NTabs>
 
-    <div class="crm-export-record__filter-row">
+    <div class="crm-export-record__filter-row crm-filter-row">
       <NSpace :size="8" align="center" :wrap="true">
         <NDatePicker
           :formatted-value="filters.dateRange"
@@ -360,7 +361,7 @@ onMounted(() => {
       :data="displayRows"
       :loading="loading"
       :row-key="rowKey"
-      :scroll-x="CRM_EXPORT_RECORD_SCROLL_X"
+      :scroll-x="crmScrollX(columns)"
       remote
       :pagination="false"
       @update:checked-row-keys="v => (checkedRowKeys = v as string[])"

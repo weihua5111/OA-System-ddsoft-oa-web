@@ -60,9 +60,9 @@ function fieldLabel(key: string): string {
   <NPopover trigger="click" placement="bottom-end" :width="220">
     <template #trigger>
       <slot name="trigger">
-        <NButton size="small">
+        <NButton size="small" tertiary>
           <template #icon>
-            <span>⇅</span>
+            <i class="i-lucide-arrow-up-down" />
           </template>
           排序
         </NButton>

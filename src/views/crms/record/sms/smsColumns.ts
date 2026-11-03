@@ -34,7 +34,7 @@ export function buildSmsRecordColumns(options: {
     {
       title: '接收对象',
       key: 'bizName',
-      minWidth: 140,
+      width: 140,
       ellipsis: { tooltip: true },
       render: (row: CrmSmsRecord) => formatCrmText(row.bizName)
     },
@@ -47,7 +47,7 @@ export function buildSmsRecordColumns(options: {
     {
       title: '短信内容',
       key: 'content',
-      minWidth: 260,
+      width: 260,
       ellipsis: { tooltip: true },
       render: (row: CrmSmsRecord) => formatCrmText(row.content)
     },
@@ -72,6 +72,3 @@ export const SMS_RECORD_CSV_COLUMNS: CrmExportColumn<CrmSmsRecord>[] = [
   { title: '接收号码', key: 'receiverPhone', get: row => row.receiverPhone },
   { title: '短信内容', key: 'content', get: row => row.content }
 ];
-
-/** 表格横向滚动宽度：列宽之和的近似值 */
-export const CRM_SMS_RECORD_SCROLL_X = 1100;

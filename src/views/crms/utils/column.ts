@@ -24,6 +24,79 @@ export function crmColumnKey<T>(column: DataTableColumns<T>[number]): string {
   return 'key' in column ? String(column.key) : '';
 }
 
+/**
+ * Naive UI 行勾选列的默认宽度。
+ *
+ * 勾选列的类型里 width 是可选的；不写就会变成「auto 列」，
+ * 在固定表格布局下把剩余宽度独吞（见 {@link crmScrollX}）。
+ */
+const CRM_SELECTION_COLUMN_WIDTH = 48;
+
+/**
+ * 取一列的横向宽度（px）。
+ *
+ * 优先 width，没有就退到 minWidth —— 两者都缺时这列在固定布局下是 auto 列，
+ * 会把表格的剩余宽度全部吃掉，所以算总宽时必须把它算进来。
+ */
+function crmColumnWidth<T>(column: DataTableColumns<T>[number]): number {
+  if ('width' in column) {
+    const parsed = crmParseLength(column.width);
+    if (parsed !== null) return parsed;
+  }
+  if ('minWidth' in column) {
+    const parsed = crmParseLength(column.minWidth);
+    if (parsed !== null) return parsed;
+  }
+  if ('type' in column && column.type === 'selection') return CRM_SELECTION_COLUMN_WIDTH;
+  return 0;
+}
+
+/** 把 '160px' / 160 这类长度解析成数字；解析不出来返回 null */
+function crmParseLength(value: number | string | undefined | null): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value !== 'string') return null;
+  const parsed = Number.parseFloat(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * 按「当前实际显示的列」算表格的横向滚动宽度（scroll-x）。
+ *
+ * 20261103-chenweihua：之前每个列表页把 scroll-x 写死成一个**远大于实际列宽**的总数
+ * （客户 2400、绩效 2600、商机 1800 …）。Naive UI 在 scroll-x 存在时给表格
+ * `min-width: <scroll-x>px` + `table-layout: fixed`；而在固定布局下，
+ * **没写 width 的那一列会被浏览器当成 auto 列，把所有剩余宽度独吞**。
+ *
+ * 实际后果（商机列表实测）：列宽之和被凑成 1800，其中「关联客户」只写了 minWidth，
+ * 于是它吃下 1800 − 1004 = 796px，表格右边真正的「商机阶段 / 报价记录 / 报价总金额 /
+ * 最后跟进 / 未跟进天数」被挤出屏幕 —— 页面上看就是「表格中间一大片空白，
+ * 只剩第一列和最右边的操作列」。
+ *
+ * 宽度必须跟着**实际显示的列**走：用户在「列设置」里勾了可选列，表格就变宽，
+ * scroll-x 也要跟着变，否则多出来的列会被裁掉而且滚不到。
+ *
+ * @param columns 该表格最终生效的列（含勾选列与操作列）
+ */
+export function crmScrollX<T>(columns: DataTableColumns<T> | undefined): number {
+  if (!columns?.length) return 0;
+  return columns.reduce((sum, column) => sum + crmColumnWidth(column), 0);
+}
+
+/**
+ * 行内操作列的宽度。
+ *
+ * 20261103-chenweihua：之前按「按钮个数 × 固定值」估宽（客户列表 7 个按钮 = 7×68+16 = 492px），
+ * 但这些按钮全是纯文字 ——「跟进」两个字宽，「移入公海」四个字宽 ——
+ * 固定值估出来必然偏宽，客户列表的操作列因此占了小半屏，把真正的业务列挤出屏幕。
+ *
+ * 改成按文案长度估，列宽才和内容对得上；
+ * 每个按钮留 16px 余量（文字按钮自身有内边距，估准了也不至于挤在一起）。
+ */
+export function crmActionColumnWidth(labels: string[]): number {
+  const total = labels.reduce((sum, label) => sum + label.length * 14 + 16, 0);
+  return total + 16;
+}
+
 /** 列设置状态：勾选集合 + 完整顺序 */
 export interface CrmColumnState {
   /** 正在显示的列 key */

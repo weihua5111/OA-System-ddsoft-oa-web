@@ -41,6 +41,3 @@ export function buildImportRecordColumns(): DataTableColumns<CrmImportRecord> {
     }
   ];
 }
-
-/** 表格横向滚动宽度：列宽之和的近似值 */
-export const CRM_IMPORT_RECORD_SCROLL_X = 700;
