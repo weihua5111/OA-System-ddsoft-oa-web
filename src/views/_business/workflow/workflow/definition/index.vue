@@ -1285,17 +1285,22 @@ onMounted(() => {
       </template>
       <template #header-extra>
         <NSpace>
-          <NButton type="primary" @click="handleCreate">
-            <template #icon><Icon icon="material-symbols:add" aria-hidden="true" /></template>
-            新建业务
-          </NButton>
-          <NButton type="info" @click="handleRefresh">
+          <!-- 2026-11-03-chenweihua：「新建业务」去掉加号图标，只保留文字（主操作靠文案识别即可）。 -->
+          <NButton type="primary" @click="handleCreate"> 新建业务 </NButton>
+          <!-- 2026-11-03-chenweihua：「刷新」「日志」改为纯图标按钮。
+               circle：Naive UI 会把按钮收成正方形（高度 32px），否则去掉文字后 0 14px 的内边距会留下两侧空白；
+               文字提示改由 title（鼠标悬停）+ aria-label（读屏/键盘）承担，功能与可达性与原来等价。 -->
+          <NButton
+            type="info"
+            circle
+            :title="$t('common.refresh')"
+            :aria-label="$t('common.ariaLabel.refresh')"
+            @click="handleRefresh"
+          >
             <template #icon><Icon icon="material-symbols:refresh" aria-hidden="true" /></template>
-            {{ $t('common.refresh') }}
           </NButton>
-          <NButton type="info" @click="openOpLogModal">
+          <NButton type="info" circle title="日志" aria-label="日志" @click="openOpLogModal">
             <template #icon><Icon icon="material-symbols:history" aria-hidden="true" /></template>
-            日志
           </NButton>
         </NSpace>
       </template>
