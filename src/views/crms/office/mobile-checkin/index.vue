@@ -175,7 +175,9 @@ onMounted(() => {
 <template>
   <CrmPageShell title="移动签到" description="外勤打卡记录：签到时间、签到人与签到地址">
     <NTabs :value="activeTab" type="line" class="crm-mobile-checkin__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in MOBILE_CHECKIN_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
+      <NTabPane v-for="tab in MOBILE_CHECKIN_TABS" :key="tab.key" :name="tab.key">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <NSpace :size="8" align="center" :wrap="true" class="crm-mobile-checkin__filter">

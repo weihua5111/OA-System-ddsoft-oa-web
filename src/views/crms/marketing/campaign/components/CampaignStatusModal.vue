@@ -62,7 +62,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ maxHeight: '85vh' }"
+    :style="{ width: '760px', maxHeight: '85vh' }"
     class="campaign-status"
     :title="campaignName ? `状态流转：${campaignName}` : '状态流转'"
     :bordered="false"
@@ -72,7 +72,7 @@ function handleSubmit(): void {
     <NAlert v-if="!statusOptions.length" type="warning" :bordered="false" size="small">
       当前状态已是终态，没有可流转的目标状态。
     </NAlert>
-    <NForm v-else label-placement="left" label-width="72" size="small">
+    <NForm v-else class="crm-form-grid" label-placement="left" label-width="72" size="small">
       <NFormItem label="目标状态">
         <NSelect
           :value="status"
@@ -96,7 +96,7 @@ function handleSubmit(): void {
 
 <style scoped>
 .campaign-status {
-  width: 440px;
+  width: 760px;
 }
 
 .campaign-status__field {

@@ -110,14 +110,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ maxHeight: '85vh' }"
+    :style="{ width: '1120px', maxHeight: '85vh' }"
     class="competitor-form"
     :title="isEdit ? '编辑竞争对手' : '新增竞争对手'"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="88" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="88" size="small">
       <NFormItem label="名称" required>
         <NInput
           :value="form.competitorName"
@@ -208,7 +208,7 @@ function handleSubmit(): void {
 
 <style scoped>
 .competitor-form {
-  width: 640px;
+  width: 1120px;
 }
 
 .competitor-form__field {

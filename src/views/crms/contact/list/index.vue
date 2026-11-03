@@ -380,7 +380,9 @@ onMounted(() => {
   <CrmPageShell title="联系人列表" description="联系人是客户的门面：手机、微信、职位决定你能不能约到人。">
     <!-- 原型的一层页签 -->
     <NTabs :value="activeTab" type="line" class="crm-contact-list__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in CONTACT_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
+      <NTabPane v-for="tab in CONTACT_TABS" :key="tab.key" :name="tab.key">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <!-- 原型的主筛选行 -->

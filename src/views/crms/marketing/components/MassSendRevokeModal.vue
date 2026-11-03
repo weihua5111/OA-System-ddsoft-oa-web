@@ -60,14 +60,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ maxHeight: '85vh' }"
+    :style="{ width: '760px', maxHeight: '85vh' }"
     class="mass-send-revoke"
     :title="title"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="top" size="small">
+    <NForm class="crm-form-grid" label-placement="top" size="small">
       <NFormItem label="撤销原因">
         <NInput
           :value="reason"
@@ -95,7 +95,7 @@ function handleSubmit(): void {
 
 <style scoped>
 .mass-send-revoke {
-  width: 520px;
+  width: 760px;
 }
 
 .mass-send-revoke__tip {

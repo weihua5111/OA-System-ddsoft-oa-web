@@ -219,14 +219,14 @@ function handleSubmit(submitApproval: boolean): void {
     <NModal
       :show="show"
       preset="card"
-      :style="{ width: '720px', maxHeight: '85vh' }"
+      :style="{ width: '1120px', maxHeight: '85vh' }"
       class="order-form"
       :title="isEdit ? '编辑订单' : '添加订单'"
       :bordered="false"
       :segmented="{ content: true }"
       @update:show="v => (show = v)"
     >
-      <NForm label-placement="left" label-width="120" size="small">
+      <NForm class="crm-form-grid" label-placement="left" label-width="120" size="small">
         <p class="order-form__tip">* 为必填项</p>
 
         <NFormItem label="关联客户" required>

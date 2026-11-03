@@ -439,7 +439,9 @@ onMounted(() => {
   <CrmPageShell title="销售线索" description="线索是客户的前身，转成客户后才能挂商机与订单。">
     <!-- 原型的一层页签 -->
     <NTabs :value="activeTab" type="line" class="crm-lead-list__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in LEAD_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
+      <NTabPane v-for="tab in LEAD_TABS" :key="tab.key" :name="tab.key">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <!-- 原型的主筛选行 -->

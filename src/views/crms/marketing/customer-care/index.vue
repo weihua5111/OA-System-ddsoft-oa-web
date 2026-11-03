@@ -357,7 +357,9 @@ onMounted(() => {
   <CrmPageShell title="客户关怀" description="生日与节假日关怀的处理记录">
     <div class="crm-customer-care__head">
       <NTabs :value="activeTab" type="line" class="crm-customer-care__tabs" @update:value="handleTabChange">
-        <NTabPane v-for="tab in CARE_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
+        <NTabPane v-for="tab in CARE_TABS" :key="tab.key" :name="tab.key">
+          <template #tab>{{ tab.label }}</template>
+        </NTabPane>
       </NTabs>
 
       <NSpace :size="8" align="center" class="crm-customer-care__switches">

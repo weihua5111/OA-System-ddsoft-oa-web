@@ -450,10 +450,18 @@ onMounted(() => {
   <CrmPageShell title="工单管理" description="客户问题与售后请求的处理台；分配与完结都要求工单处于待处理状态">
     <!-- 原型的一层页签：全部工单 / 我发起的 / 我处理的 / 抄送给我的 -->
     <NTabs :value="activeTab" type="line" class="crm-work-order__tabs" @update:value="handleTabChange">
-      <NTabPane name="all" tab="全部工单" />
-      <NTabPane name="created" tab="我发起的" />
-      <NTabPane name="handled" tab="我处理的" />
-      <NTabPane name="cc" tab="抄送给我的" />
+      <NTabPane name="all">
+        <template #tab>全部工单</template>
+      </NTabPane>
+      <NTabPane name="created">
+        <template #tab>我发起的</template>
+      </NTabPane>
+      <NTabPane name="handled">
+        <template #tab>我处理的</template>
+      </NTabPane>
+      <NTabPane name="cc">
+        <template #tab>抄送给我的</template>
+      </NTabPane>
     </NTabs>
 
     <div class="crm-work-order__filter-row crm-filter-row">

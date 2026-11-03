@@ -350,7 +350,9 @@ onMounted(() => {
   <CrmPageShell title="通话记录" description="呼入呼出的通话明细与接通情况，只读">
     <!-- 原型的一层页签：全部记录 / 我的记录 / 下属记录 -->
     <NTabs :value="activeTab" type="line" class="crm-call-record__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in SCOPE_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
+      <NTabPane v-for="tab in SCOPE_TABS" :key="tab.key" :name="tab.key">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <div class="crm-call-record__filter-row crm-filter-row">

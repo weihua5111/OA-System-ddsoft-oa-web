@@ -284,7 +284,9 @@ onMounted(() => {
       class="crm-approval-list__tabs"
       @update:value="handleBizTypeChange"
     >
-      <NTabPane v-for="item in CRM_APPROVAL_LIST_META" :key="item.bizType" :name="item.bizType" :tab="item.label" />
+      <NTabPane v-for="item in CRM_APPROVAL_LIST_META" :key="item.bizType" :name="item.bizType">
+        <template #tab>{{ item.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <CrmApprovalFilterBar

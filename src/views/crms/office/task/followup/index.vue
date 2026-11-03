@@ -308,10 +308,18 @@ onMounted(() => {
   <CrmPageShell title="跟进任务" description="客户的跟进待办在这里统一跟踪">
     <!-- 原型的一层页签：全部任务 / 我发起的 / 我负责的 / 我参与的 -->
     <NTabs :value="activeTab" type="line" class="crm-office-followup__tabs" @update:value="handleTabChange">
-      <NTabPane name="all" tab="全部任务" />
-      <NTabPane name="created" tab="我发起的" />
-      <NTabPane name="owned" tab="我负责的" />
-      <NTabPane name="joined" tab="我参与的" />
+      <NTabPane name="all">
+        <template #tab>全部任务</template>
+      </NTabPane>
+      <NTabPane name="created">
+        <template #tab>我发起的</template>
+      </NTabPane>
+      <NTabPane name="owned">
+        <template #tab>我负责的</template>
+      </NTabPane>
+      <NTabPane name="joined">
+        <template #tab>我参与的</template>
+      </NTabPane>
     </NTabs>
 
     <NAlert v-if="activeTab === 'joined'" type="info" :bordered="false" size="small" class="crm-office-followup__tip">

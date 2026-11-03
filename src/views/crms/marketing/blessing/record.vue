@@ -200,7 +200,9 @@ onMounted(() => {
   <CrmPageShell title="祝福记录" description="自动祝福的发送记录与开关">
     <div class="crm-bless-record__head">
       <NTabs :value="activeTab" type="line" class="crm-bless-record__tabs" @update:value="handleTabChange">
-        <NTabPane v-for="tab in TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
+        <NTabPane v-for="tab in TABS" :key="tab.key" :name="tab.key">
+          <template #tab>{{ tab.label }}</template>
+        </NTabPane>
       </NTabs>
 
       <NSpace :size="8" align="center" class="crm-bless-record__switches">

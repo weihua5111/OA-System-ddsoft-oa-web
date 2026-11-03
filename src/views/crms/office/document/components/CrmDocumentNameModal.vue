@@ -63,13 +63,13 @@ function handleConfirm(): void {
   <NModal
     :show="props.show"
     preset="card"
-    :style="{ maxHeight: '85vh' }"
+    :style="{ width: '760px', maxHeight: '85vh' }"
     class="crm-document-name"
     :title="props.title"
     :bordered="false"
     @update:show="v => emit('update:show', v)"
   >
-    <NForm label-placement="left" label-width="72" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="72" size="small">
       <NFormItem label="新名称：">
         <NSpace :size="6" align="center">
           <NInput
@@ -96,7 +96,7 @@ function handleConfirm(): void {
 
 <style scoped>
 .crm-document-name {
-  width: 420px;
+  width: 760px;
 }
 
 .crm-document-name__suffix {

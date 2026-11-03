@@ -53,14 +53,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ width: '480px', maxHeight: '85vh' }"
+    :style="{ width: '960px', maxHeight: '85vh' }"
     title="分配工单"
     class="work-order-assign"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="88" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="88" size="small">
       <NFormItem label="备注信息">
         <NInput
           :value="remark"

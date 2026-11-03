@@ -143,14 +143,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ width: '560px', maxHeight: '85vh' }"
+    :style="{ width: '1120px', maxHeight: '85vh' }"
     class="office-schedule-form"
     :title="isEdit ? '编辑日程' : '新增日程'"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="104" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="104" size="small">
       <NFormItem label="日程标题：" required>
         <NInput :value="form.title" placeholder="请输入日程标题" @update:value="v => (form.title = v)" />
       </NFormItem>

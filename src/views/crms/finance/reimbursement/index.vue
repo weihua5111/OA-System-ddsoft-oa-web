@@ -447,7 +447,9 @@ function handleImport(): void {
   <CrmPageShell title="全部报销单" description="报销单提交审批后，通过时自动把关联费用置为已报销">
     <!-- 原型的一层页签 -->
     <NTabs :value="activeTab" type="line" class="crm-finance-reimbursement__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in scopeTabs" :key="tab.value" :name="tab.value" :tab="tab.label" />
+      <NTabPane v-for="tab in scopeTabs" :key="tab.value" :name="tab.value">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <NSpace :size="8" align="center" :wrap="true" class="crm-finance-reimbursement__filter">

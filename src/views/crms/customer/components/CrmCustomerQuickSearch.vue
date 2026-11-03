@@ -158,11 +158,11 @@ function handleTop(item: CrmCustomerQuickSearchItem): void {
     <NModal
       :show="createShow"
       preset="card"
-      style="width: 420px; max-height: 85vh"
+      style="width: 760px; max-height: 85vh"
       :title="CRM_CUSTOMER_QUICK_SEARCH.createTitle"
       @update:show="v => (createShow = v)"
     >
-      <NForm label-placement="left" label-width="96" size="small">
+      <NForm class="crm-form-grid" label-placement="left" label-width="96" size="small">
         <NFormItem :label="CRM_CUSTOMER_QUICK_SEARCH.nameLabel" required>
           <NInput
             :value="name"

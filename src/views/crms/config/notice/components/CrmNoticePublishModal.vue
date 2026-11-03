@@ -144,13 +144,13 @@ watch(
   <NModal
     :show="props.show"
     preset="card"
-    :style="{ width: '560px', maxHeight: '85vh' }"
+    :style="{ width: '1080px', maxHeight: '85vh' }"
     title="发布公告"
     class="crm-notice-publish"
     :mask-closable="false"
     @update:show="v => emit('update:show', v)"
   >
-    <NForm label-placement="left" label-width="96" size="small" :show-feedback="false">
+    <NForm class="crm-form-grid" label-placement="left" label-width="96" size="small" :show-feedback="false">
       <NFormItem label="选择栏目：">
         <NSelect
           :value="form.column"

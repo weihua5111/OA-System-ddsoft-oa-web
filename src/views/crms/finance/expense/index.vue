@@ -470,7 +470,9 @@ function handleImport(): void {
   <CrmPageShell title="费用管理" description="登记业务发生的费用，并挂到报销单上走报销流程">
     <!-- 原型的一层页签 -->
     <NTabs :value="activeTab" type="line" class="crm-finance-expense__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in scopeTabs" :key="tab.value" :name="tab.value" :tab="tab.label" />
+      <NTabPane v-for="tab in scopeTabs" :key="tab.value" :name="tab.value">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <NSpace :size="8" align="center" :wrap="true" class="crm-finance-expense__filter">

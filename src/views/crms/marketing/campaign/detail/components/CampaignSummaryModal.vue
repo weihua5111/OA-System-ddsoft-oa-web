@@ -77,14 +77,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ width: '720px', maxHeight: '85vh' }"
+    :style="{ width: '960px', maxHeight: '85vh' }"
     class="campaign-summary-modal"
     title="活动总结"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="96" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="96" size="small">
       <NFormItem label="实际成本" required>
         <NInputNumber
           :value="form.actualCost"

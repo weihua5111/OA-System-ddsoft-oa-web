@@ -348,7 +348,9 @@ onMounted(() => {
 <template>
   <CrmPageShell title="短信记录" description="短信发送的明细与发送状态，只读">
     <NTabs :value="activeTab" type="line" class="crm-sms-record__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in SCOPE_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
+      <NTabPane v-for="tab in SCOPE_TABS" :key="tab.key" :name="tab.key">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <div class="crm-sms-record__filter-row crm-filter-row">

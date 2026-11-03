@@ -312,11 +312,11 @@ async function handleSubmit(): Promise<void> {
     preset="card"
     :show="show"
     :mask-closable="false"
-    style="width: 760px; max-height: 85vh"
+    style="width: 1120px; max-height: 85vh"
     :title="title"
     @update:show="emit('update:show', $event)"
   >
-    <NForm label-placement="left" label-width="120" size="small" :show-feedback="false">
+    <NForm class="crm-form-grid" label-placement="left" label-width="120" size="small" :show-feedback="false">
       <p class="crm-lead-form__tip">* 为必填项</p>
 
       <NFormItem label="客户名称" required>

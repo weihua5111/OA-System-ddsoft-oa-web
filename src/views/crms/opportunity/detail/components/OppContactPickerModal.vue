@@ -78,13 +78,13 @@ watch(
   <NModal
     :show="props.show"
     preset="card"
-    :style="{ width: '480px', maxHeight: '85vh' }"
+    :style="{ width: '760px', maxHeight: '85vh' }"
     title="添加联系人"
     class="crm-opp-contact-picker"
     :mask-closable="false"
     @update:show="v => emit('update:show', v)"
   >
-    <NForm label-placement="left" label-width="96" size="small" :show-feedback="false">
+    <NForm class="crm-form-grid" label-placement="left" label-width="96" size="small" :show-feedback="false">
       <NFormItem label="选择联系人：" required>
         <NSelect
           :value="contactId"

@@ -346,14 +346,14 @@ onMounted(() => loadRows().catch(() => undefined));
     <NModal
       :show="formShow"
       preset="card"
-      :style="{ maxHeight: '85vh' }"
+      :style="{ width: '960px', maxHeight: '85vh' }"
       class="crm-bless-holiday__modal"
       :title="editingRow ? '编辑节假日' : '新增节假日'"
       :bordered="false"
       :segmented="{ content: true }"
       @update:show="formShow = $event"
     >
-      <NForm label-placement="left" label-width="96">
+      <NForm class="crm-form-grid" label-placement="left" label-width="96">
         <NFormItem label="节日名称：" required>
           <NInput :value="formName" placeholder="请输入节日名称" @update:value="v => (formName = v ?? '')" />
         </NFormItem>
@@ -458,7 +458,7 @@ onMounted(() => loadRows().catch(() => undefined));
 }
 
 .crm-bless-holiday__modal {
-  width: 620px;
+  width: 960px;
 }
 
 .crm-bless-holiday__date {

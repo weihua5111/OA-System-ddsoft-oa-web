@@ -214,7 +214,9 @@ onMounted(() => {
 <template>
   <CrmPageShell title="导入记录" description="各模块数据导入任务的流水，只读">
     <NTabs :value="activeTab" type="line" class="crm-import-record__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in SCOPE_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
+      <NTabPane v-for="tab in SCOPE_TABS" :key="tab.key" :name="tab.key">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <div class="crm-import-record__filter-row crm-filter-row">

@@ -41,14 +41,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ width: '520px', maxHeight: '85vh' }"
+    :style="{ width: '760px', maxHeight: '85vh' }"
     class="expense-reimburse"
     title="关联报销单"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="96" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="96" size="small">
       <NFormItem label="报销单" required>
         <NSelect
           :value="reimbursementId"

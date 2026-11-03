@@ -375,7 +375,9 @@ onMounted(() => {
       class="crm-request__tabs"
       @update:value="handleTabChange"
     >
-      <NTabPane v-for="item in CRM_APPLY_KIND_META" :key="item.kind" :name="item.kind" :tab="item.label" />
+      <NTabPane v-for="item in CRM_APPLY_KIND_META" :key="item.kind" :name="item.kind">
+        <template #tab>{{ item.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <CrmApprovalFilterBar

@@ -106,14 +106,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ maxHeight: '85vh' }"
+    :style="{ width: '960px', maxHeight: '85vh' }"
     class="mass-send-form"
     :title="isEdit ? '编辑群发任务' : '新增群发任务'"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="88" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="88" size="small">
       <NFormItem label="任务名称" required>
         <NInput
           :value="form.taskName"
@@ -172,7 +172,7 @@ function handleSubmit(): void {
 
 <style scoped>
 .mass-send-form {
-  width: 620px;
+  width: 960px;
 }
 
 .mass-send-form__field {

@@ -377,7 +377,9 @@ onMounted(() => {
 <template>
   <CrmPageShell title="业绩提成" description="按人查看成交、回款与提成合计">
     <NTabs :value="activeTab" type="line" class="crm-office-commission__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in COMMISSION_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
+      <NTabPane v-for="tab in COMMISSION_TABS" :key="tab.key" :name="tab.key">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <NSpace :size="8" align="center" :wrap="true" class="crm-office-commission__filter">

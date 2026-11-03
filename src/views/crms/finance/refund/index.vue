@@ -443,7 +443,9 @@ function handleImport(): void {
   <CrmPageShell title="退款管理" description="登记给客户的退款并提交审批，审批通过后回写对应回款金额">
     <!-- 原型的一层页签 -->
     <NTabs :value="activeTab" type="line" class="crm-finance-refund__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in scopeTabs" :key="tab.value" :name="tab.value" :tab="tab.label" />
+      <NTabPane v-for="tab in scopeTabs" :key="tab.value" :name="tab.value">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <NSpace :size="8" align="center" :wrap="true" class="crm-finance-refund__filter">

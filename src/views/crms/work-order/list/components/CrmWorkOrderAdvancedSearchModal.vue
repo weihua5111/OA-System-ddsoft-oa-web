@@ -70,12 +70,12 @@ function handleReset(): void {
   <NModal
     :show="props.show"
     preset="card"
-    :style="{ width: '560px', maxHeight: '85vh' }"
+    :style="{ width: '1120px', maxHeight: '85vh' }"
     title="高级搜索"
     class="crm-work-order-advanced"
     @update:show="v => emit('update:show', v)"
   >
-    <NForm label-placement="left" label-width="112" :show-feedback="false">
+    <NForm class="crm-form-grid" label-placement="left" label-width="112" :show-feedback="false">
       <NFormItem label="搜索关键词">
         <NInput
           :value="draft.keyword"

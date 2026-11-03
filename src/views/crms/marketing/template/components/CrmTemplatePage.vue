@@ -332,7 +332,9 @@ onMounted(async () => {
 <template>
   <CrmPageShell :title="pageTitle" :description="pageDescription">
     <NTabs :value="activeTab" type="line" class="crm-template__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
+      <NTabPane v-for="tab in TABS" :key="tab.key" :name="tab.key">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <CrmTemplateFilterBar

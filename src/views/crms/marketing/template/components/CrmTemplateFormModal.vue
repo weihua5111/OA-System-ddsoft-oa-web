@@ -123,14 +123,14 @@ function handleSubmit(): void {
   <NModal
     :show="props.show"
     preset="card"
-    :style="{ maxHeight: '85vh' }"
+    :style="{ width: '1080px', maxHeight: '85vh' }"
     class="crm-template-form"
     :title="MODAL_TITLE"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="emit('update:show', $event)"
   >
-    <NForm label-placement="top">
+    <NForm class="crm-form-grid" label-placement="top">
       <template v-if="props.type === 'sms'">
         <NFormItem :label="CONTENT_LABEL" required>
           <NInput
@@ -201,7 +201,7 @@ function handleSubmit(): void {
 
 <style scoped>
 .crm-template-form {
-  width: 640px;
+  width: 1080px;
 }
 
 .crm-template-form__counter {

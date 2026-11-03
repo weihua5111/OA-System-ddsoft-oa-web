@@ -442,7 +442,9 @@ onMounted(() => {
   <CrmPageShell title="工作报告" description="日报、周报、月报在这里提交，主管阅批后状态变为已批阅">
     <!-- 原型的一层页签：提交给我的 / 我提交的 / 下属提交的 / 报告统计 -->
     <NTabs :value="activeTab" type="line" class="crm-office-work-report__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in WORK_REPORT_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
+      <NTabPane v-for="tab in WORK_REPORT_TABS" :key="tab.key" :name="tab.key">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <template v-if="activeTab !== 'stats'">

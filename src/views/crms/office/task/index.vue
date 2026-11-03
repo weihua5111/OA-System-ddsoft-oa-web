@@ -224,11 +224,21 @@ onMounted(() => {
   <CrmPageShell title="任务管理" description="跨线索、客户、商机的待办统一在这里跟踪">
     <!-- 原型的一层页签：全部任务 / 我发起的 / 我负责的 / 我参与的 / 下属负责的 -->
     <NTabs :value="activeTab" type="line" class="crm-office-task__tabs" @update:value="handleTabChange">
-      <NTabPane name="all" tab="全部任务" />
-      <NTabPane name="created" tab="我发起的" />
-      <NTabPane name="owned" tab="我负责的" />
-      <NTabPane name="joined" tab="我参与的" />
-      <NTabPane name="subordinate" tab="下属负责的" />
+      <NTabPane name="all">
+        <template #tab>全部任务</template>
+      </NTabPane>
+      <NTabPane name="created">
+        <template #tab>我发起的</template>
+      </NTabPane>
+      <NTabPane name="owned">
+        <template #tab>我负责的</template>
+      </NTabPane>
+      <NTabPane name="joined">
+        <template #tab>我参与的</template>
+      </NTabPane>
+      <NTabPane name="subordinate">
+        <template #tab>下属负责的</template>
+      </NTabPane>
     </NTabs>
 
     <NAlert v-if="bizType && bizId" type="info" :bordered="false" size="small" class="crm-office-task__tip">

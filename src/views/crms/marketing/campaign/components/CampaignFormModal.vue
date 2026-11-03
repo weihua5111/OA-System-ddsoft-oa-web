@@ -139,14 +139,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ maxHeight: '85vh' }"
+    :style="{ width: '1120px', maxHeight: '85vh' }"
     class="campaign-form"
     :title="isEdit ? '编辑营销活动' : '添加活动'"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="88" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="88" size="small">
       <NFormItem label="活动标题：" required>
         <NInput
           :value="form.campaignName"
@@ -263,7 +263,7 @@ function handleSubmit(): void {
 
 <style scoped>
 .campaign-form {
-  width: 640px;
+  width: 1120px;
 }
 
 .campaign-form__field {

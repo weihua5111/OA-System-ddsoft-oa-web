@@ -44,14 +44,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ width: '480px', maxHeight: '85vh' }"
+    :style="{ width: '760px', maxHeight: '85vh' }"
     class="opportunity-transfer"
     title="转移商机"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="80" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="80" size="small">
       <NFormItem label="新负责人" required>
         <NSelect
           :value="ownerId"

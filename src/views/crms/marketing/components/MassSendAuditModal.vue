@@ -56,14 +56,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ maxHeight: '85vh' }"
+    :style="{ width: '760px', maxHeight: '85vh' }"
     class="mass-send-audit"
     :title="isEdit ? `审核群发任务「${taskName}」` : '审核群发任务'"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="72" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="72" size="small">
       <NFormItem label="审核结果">
         <NRadioGroup :value="pass" @update:value="v => (pass = v)">
           <NRadioButton :value="true">通过</NRadioButton>
@@ -91,6 +91,6 @@ function handleSubmit(): void {
 
 <style scoped>
 .mass-send-audit {
-  width: 480px;
+  width: 760px;
 }
 </style>

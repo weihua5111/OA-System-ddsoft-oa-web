@@ -126,7 +126,7 @@ watch(
   <NModal
     :show="props.show"
     preset="card"
-    :style="{ maxHeight: '85vh' }"
+    :style="{ width: '760px', maxHeight: '85vh' }"
     class="crm-document-share"
     title="共享文件"
     :bordered="false"
@@ -134,7 +134,7 @@ watch(
   >
     <NSpace vertical :size="12">
       <NText depth="3">已选择 {{ props.fileIds.length }} 个文件</NText>
-      <NForm label-placement="left" label-width="72" size="small">
+      <NForm class="crm-form-grid" label-placement="left" label-width="72" size="small">
         <NFormItem label="共享给：">
           <NRadioGroup :value="range" @update:value="v => (range = v as ShareRange)">
             <NSpace :size="16">
@@ -173,6 +173,6 @@ watch(
 
 <style scoped>
 .crm-document-share {
-  width: 520px;
+  width: 760px;
 }
 </style>

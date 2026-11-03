@@ -147,12 +147,12 @@ function handleSubmit(): void {
     :show="show"
     preset="card"
     class="crm-request-create"
-    :style="{ width: '640px', maxHeight: '85vh' }"
+    :style="{ width: '760px', maxHeight: '85vh' }"
     @update:show="v => emit('update:show', v)"
   >
     <template #header>发起申请审批</template>
 
-    <NForm label-placement="left" label-width="96" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="96" size="small">
       <NFormItem v-for="field in meta.formFields" :key="field.key" :label="field.label" :required="field.required">
         <NSelect
           v-if="field.control === 'select'"
@@ -240,7 +240,7 @@ function handleSubmit(): void {
 
 <style scoped>
 .crm-request-create {
-  width: 640px;
+  width: 760px;
 }
 
 .crm-request-create__tip {

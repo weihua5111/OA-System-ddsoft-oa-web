@@ -154,7 +154,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ maxHeight: '85vh' }"
+    :style="{ width: '1120px', maxHeight: '85vh' }"
     class="customer-care-handle"
     :title="care?.customerName ? `处理关怀：${care.customerName}` : '处理关怀'"
     :bordered="false"
@@ -164,7 +164,7 @@ function handleSubmit(): void {
     <NAlert v-if="!statusOptions.length" type="warning" :bordered="false" size="small">
       当前状态已是终态，没有可变更的处理结果。
     </NAlert>
-    <NForm v-else label-placement="left" label-width="72" size="small">
+    <NForm v-else class="crm-form-grid" label-placement="left" label-width="72" size="small">
       <NFormItem label="处理时间：">
         <NInput
           :value="handleTime"
@@ -279,7 +279,7 @@ function handleSubmit(): void {
 
 <style scoped>
 .customer-care-handle {
-  width: 520px;
+  width: 1120px;
 }
 
 .customer-care-handle__field {

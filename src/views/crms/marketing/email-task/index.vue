@@ -113,7 +113,9 @@ const EXPORT_FILE_NAME = '邮件群发';
 <template>
   <CrmPageShell title="邮件群发" description="按客户或联系人批量发邮件，任务需审核通过后才进入发送">
     <NTabs :value="activeTab" type="line" class="crm-email-task__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in tabs" :key="tab.key" :name="tab.key" :tab="tab.label" />
+      <NTabPane v-for="tab in tabs" :key="tab.key" :name="tab.key">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <MassSendAuditFilterBar

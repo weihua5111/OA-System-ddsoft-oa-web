@@ -334,7 +334,9 @@ onMounted(() => {
   <CrmPageShell title="全部商机" description="从初步接洽到赢单转订单的全流程跟进。">
     <!-- 原型的一层页签 -->
     <NTabs :value="activeTab" type="line" class="crm-opportunity-list__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="item in categoryOptions" :key="item.value" :name="item.value" :tab="item.label" />
+      <NTabPane v-for="item in categoryOptions" :key="item.value" :name="item.value">
+        <template #tab>{{ item.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <OpportunityFilterBar

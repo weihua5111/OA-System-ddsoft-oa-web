@@ -330,7 +330,9 @@ onMounted(() => {
   <CrmPageShell title="全部订单" description="订单提交审批后由审批管理页流转，审批结果自动回写订单状态。">
     <!-- 原型的一层页签 -->
     <NTabs :value="activeTab" type="line" class="crm-order-list__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="item in categoryOptions" :key="item.value" :name="item.value" :tab="item.label" />
+      <NTabPane v-for="item in categoryOptions" :key="item.value" :name="item.value">
+        <template #tab>{{ item.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <OrderFilterBar

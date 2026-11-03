@@ -241,7 +241,9 @@ onMounted(() => {
     <template v-else>
       <!-- 页签行：原型五个页签，切页签即切指标 -->
       <NTabs :value="activeTab" type="line" class="crm-target__tabs" @update:value="handleTabChange">
-        <NTabPane v-for="tab in TARGET_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
+        <NTabPane v-for="tab in TARGET_TABS" :key="tab.key" :name="tab.key">
+          <template #tab>{{ tab.label }}</template>
+        </NTabPane>
       </NTabs>
 
       <!-- 筛选行：年份 / 选择部门 / 选择人员 / 查询 / 重置 -->

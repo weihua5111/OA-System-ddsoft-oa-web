@@ -139,7 +139,7 @@ function handleSubmit(): void {
   <NModal
     :show="props.show"
     preset="card"
-    :style="{ width: '640px', maxHeight: '85vh' }"
+    :style="{ width: '760px', maxHeight: '85vh' }"
     class="order-field-modal"
     :title="props.spec?.title"
     :bordered="false"
@@ -150,7 +150,7 @@ function handleSubmit(): void {
       <span class="order-field-modal__desc">{{ props.spec.description }}</span>
     </template>
 
-    <NForm label-placement="left" label-width="96" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="96" size="small">
       <NFormItem v-for="field in fields" :key="field.key" :label="field.label" :required="field.required">
         <div class="order-field-modal__control">
           <NInput

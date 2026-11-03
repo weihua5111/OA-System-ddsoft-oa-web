@@ -515,7 +515,9 @@ onMounted(() => {
 <template>
   <CrmPageShell title="员工绩效" description="按人查看新增、成交、金额与排名等绩效指标">
     <NTabs :value="activeTab" type="line" class="crm-office-performance__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in PERFORMANCE_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
+      <NTabPane v-for="tab in PERFORMANCE_TABS" :key="tab.key" :name="tab.key">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <NSpace :size="8" align="center" :wrap="true" class="crm-office-performance__filter">

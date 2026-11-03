@@ -144,13 +144,13 @@ watch(
   <NModal
     :show="show"
     preset="card"
-    style="width: 720px; max-height: 85vh"
+    style="width: 1120px; max-height: 85vh"
     title="添加对手"
     :mask-closable="false"
     @update:show="v => emit('update:show', v)"
   >
     <NAlert type="info" :bordered="false" size="small" class="crm-competitor-form__tip">* 为必填项</NAlert>
-    <NForm label-placement="left" label-width="110" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="110" size="small">
       <NFormItem label="竞争能力：" required>
         <NSelect :value="form.competition" :options="COMPETITION_OPTIONS" @update:value="v => (form.competition = v)" />
         <NText depth="3" class="crm-competitor-form__hint">后端暂无「竞争能力」字段，提交时随备注一起保存</NText>

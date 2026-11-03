@@ -193,12 +193,12 @@ watch(
   <NModal
     :show="show"
     preset="card"
-    style="width: 620px; max-height: 85vh"
+    style="width: 1120px; max-height: 85vh"
     :title="title"
     :mask-closable="false"
     @update:show="v => emit('update:show', v)"
   >
-    <NForm label-placement="left" label-width="100" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="100" size="small">
       <template v-if="kind === 'invoice'">
         <NFormItem label="开票日期：" required>
           <NDatePicker

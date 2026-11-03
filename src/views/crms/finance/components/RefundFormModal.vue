@@ -109,14 +109,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ width: '640px', maxHeight: '85vh' }"
+    :style="{ width: '1080px', maxHeight: '85vh' }"
     class="finance-form"
     :title="isEdit ? '编辑退款单' : '新增退款单'"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="96" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="96" size="small">
       <NFormItem label="退款单号" required>
         <NInput :value="form.refundNo" placeholder="如 REF-2026-001" @update:value="v => (form.refundNo = v)" />
       </NFormItem>

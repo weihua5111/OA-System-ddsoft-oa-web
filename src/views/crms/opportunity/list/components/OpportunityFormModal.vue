@@ -303,14 +303,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ width: '720px', maxHeight: '85vh' }"
+    :style="{ width: '1120px', maxHeight: '85vh' }"
     class="opportunity-form"
     :title="isEdit ? '编辑商机' : '添加商机'"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="120" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="120" size="small">
       <p class="opportunity-form__tip">* 为必填项</p>
 
       <NFormItem label="商机标题：" required>

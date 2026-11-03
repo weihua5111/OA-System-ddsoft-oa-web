@@ -40,14 +40,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ width: '480px', maxHeight: '85vh' }"
+    :style="{ width: '760px', maxHeight: '85vh' }"
     class="finance-approve"
     :title="result === 'approved' ? '审批通过' : result === 'rejected' ? '审批否决' : '驳回审批'"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="80" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="80" size="small">
       <NFormItem label="审批意见" required>
         <NInput
           :value="remark"

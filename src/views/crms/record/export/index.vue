@@ -288,7 +288,9 @@ onMounted(() => {
 <template>
   <CrmPageShell title="导出记录" description="各模块导出任务的结果与文件下载，只读">
     <NTabs :value="activeTab" type="line" class="crm-export-record__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in SCOPE_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
+      <NTabPane v-for="tab in SCOPE_TABS" :key="tab.key" :name="tab.key">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <div class="crm-export-record__filter-row crm-filter-row">

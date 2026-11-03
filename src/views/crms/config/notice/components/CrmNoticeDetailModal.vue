@@ -137,8 +137,12 @@ watch(
     </NDescriptions>
 
     <NTabs :value="tab" type="line" class="crm-notice-detail__tabs" @update:value="v => (tab = v)">
-      <NTabPane name="unread" tab="未浏览名单" />
-      <NTabPane name="view-record" tab="浏览记录" />
+      <NTabPane name="unread">
+        <template #tab>未浏览名单</template>
+      </NTabPane>
+      <NTabPane name="view-record">
+        <template #tab>浏览记录</template>
+      </NTabPane>
     </NTabs>
 
     <NDataTable

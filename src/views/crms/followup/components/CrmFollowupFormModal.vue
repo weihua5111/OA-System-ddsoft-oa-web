@@ -100,11 +100,11 @@ async function handleSubmit(): Promise<void> {
     preset="card"
     :show="show"
     :mask-closable="false"
-    style="width: 560px; max-height: 85vh"
+    style="width: 1080px; max-height: 85vh"
     title="写新跟进"
     @update:show="emit('update:show', $event)"
   >
-    <NForm label-placement="top" :show-feedback="false">
+    <NForm class="crm-form-grid" label-placement="top" :show-feedback="false">
       <NFormItem label="跟进对象">
         <NInput :value="`${CRM_BIZ_TYPE_LABEL[bizType]} · ${bizName || bizId}`" readonly />
       </NFormItem>

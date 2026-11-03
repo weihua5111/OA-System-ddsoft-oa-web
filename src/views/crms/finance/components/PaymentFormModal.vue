@@ -133,14 +133,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ width: '640px', maxHeight: '85vh' }"
+    :style="{ width: '1120px', maxHeight: '85vh' }"
     class="finance-form"
     :title="isEdit ? '编辑回款单' : '添加回款单'"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="96" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="96" size="small">
       <NFormItem label="回款单号：" required>
         <NInput :value="form.paymentNo" placeholder="如 PAY-2026-001" @update:value="v => (form.paymentNo = v)" />
       </NFormItem>

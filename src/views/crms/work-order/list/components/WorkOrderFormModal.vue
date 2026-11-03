@@ -123,14 +123,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ width: '640px', maxHeight: '85vh' }"
+    :style="{ width: '1080px', maxHeight: '85vh' }"
     class="work-order-form"
     :title="isEdit ? '编辑工单' : '新增工单'"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="96" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="96" size="small">
       <NFormItem label="工单标题" required>
         <NInput :value="form.title" placeholder="一句话说清要处理什么" @update:value="v => (form.title = v)" />
       </NFormItem>

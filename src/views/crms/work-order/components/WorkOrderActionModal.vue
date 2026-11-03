@@ -55,14 +55,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ width: '480px', maxHeight: '85vh' }"
+    :style="{ width: '760px', maxHeight: '85vh' }"
     class="work-order-action"
     :title="mode === 'finish' ? '完结工单' : '退回工单'"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="88" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="88" size="small">
       <NFormItem :label="mode === 'finish' ? '处理结果' : '退回原因：'" required>
         <NInput
           :value="content"

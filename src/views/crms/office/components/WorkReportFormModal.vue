@@ -149,14 +149,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ width: '640px', maxHeight: '85vh' }"
+    :style="{ width: '1120px', maxHeight: '85vh' }"
     class="office-work-report-form"
     :title="isEdit ? '编辑工作报告' : '新增工作报告'"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="96" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="96" size="small">
       <NFormItem label="报告标题" required>
         <NInput :value="form.title" placeholder="如 9 月第 3 周工作周报" @update:value="v => (form.title = v)" />
       </NFormItem>

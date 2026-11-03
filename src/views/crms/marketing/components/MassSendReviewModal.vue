@@ -71,7 +71,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ maxHeight: '85vh' }"
+    :style="{ width: '960px', maxHeight: '85vh' }"
     class="mass-send-review"
     :title="title"
     :bordered="false"
@@ -80,7 +80,7 @@ function handleSubmit(): void {
   >
     <div class="mass-send-review__section-title">审核处理</div>
 
-    <NForm label-placement="left" label-width="88" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="88" size="small">
       <NFormItem label="通知人员：">
         <NSelect
           :value="notifyIds"
@@ -129,7 +129,7 @@ function handleSubmit(): void {
 
 <style scoped>
 .mass-send-review {
-  width: 560px;
+  width: 960px;
 }
 
 .mass-send-review__section-title {

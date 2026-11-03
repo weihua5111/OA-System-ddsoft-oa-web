@@ -56,12 +56,12 @@ watch(
   <NModal
     :show="show"
     preset="card"
-    style="width: 520px; max-height: 85vh"
+    style="width: 760px; max-height: 85vh"
     title="上传附件"
     :mask-closable="false"
     @update:show="v => emit('update:show', v)"
   >
-    <NForm label-placement="left" label-width="90" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="90" size="small">
       <NFormItem label="选择附件：" required>
         <NUpload :default-upload="false" :max="1" @change="handleFileChange">
           <NButton size="small">选择附件</NButton>

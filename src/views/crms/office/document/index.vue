@@ -356,7 +356,9 @@ onMounted(() => {
 <template>
   <CrmPageShell title="文档管理" description="我的文档、共享文档与公共文档">
     <NTabs :value="activeTab" type="line" class="crm-office-document__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in DOCUMENT_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
+      <NTabPane v-for="tab in DOCUMENT_TABS" :key="tab.key" :name="tab.key">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <NAlert type="info" :bordered="false" size="small" class="crm-office-document__tip">

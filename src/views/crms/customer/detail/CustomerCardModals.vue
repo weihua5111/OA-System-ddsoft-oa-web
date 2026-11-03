@@ -179,12 +179,12 @@ watch(
     <NModal
       :show="props.showTransfer"
       preset="card"
-      style="width: 520px; max-height: 85vh"
+      style="width: 960px; max-height: 85vh"
       title="转移客户"
       :mask-closable="false"
       @update:show="v => emit('update:showTransfer', v)"
     >
-      <NForm label-placement="left" label-width="100" size="small">
+      <NForm class="crm-form-grid" label-placement="left" label-width="100" size="small">
         <NFormItem label="客户名称：">
           <NInput :value="formatCrmText(props.customer?.customerName)" readonly />
         </NFormItem>
@@ -234,12 +234,12 @@ watch(
     <NModal
       :show="props.showPublic"
       preset="card"
-      style="width: 520px; max-height: 85vh"
+      style="width: 760px; max-height: 85vh"
       title="移入公海"
       :mask-closable="false"
       @update:show="v => emit('update:showPublic', v)"
     >
-      <NForm label-placement="left" label-width="100" size="small">
+      <NForm class="crm-form-grid" label-placement="left" label-width="100" size="small">
         <NFormItem label="备注信息：">
           <NInput
             :value="publicRemark"
@@ -267,12 +267,12 @@ watch(
     <NModal
       :show="props.showTeam"
       preset="card"
-      style="width: 520px; max-height: 85vh"
+      style="width: 760px; max-height: 85vh"
       title="添加协作"
       :mask-closable="false"
       @update:show="v => emit('update:showTeam', v)"
     >
-      <NForm label-placement="left" label-width="100" size="small">
+      <NForm class="crm-form-grid" label-placement="left" label-width="100" size="small">
         <NFormItem label="选择类型：" required>
           <NRadioGroup :value="teamForm.mode" @update:value="v => (teamForm.mode = v as 'add')">
             <NSpace>

@@ -416,7 +416,9 @@ onMounted(() => {
   <CrmPageShell title="客户列表" description="线索转为客户后，跟进、商机、订单都挂在客户下面。">
     <!-- 原型的一层页签 -->
     <NTabs :value="activeTab" type="line" class="crm-customer-list__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in CUSTOMER_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
+      <NTabPane v-for="tab in CUSTOMER_TABS" :key="tab.key" :name="tab.key">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
     </NTabs>
 
     <CrmCustomerFilterBar

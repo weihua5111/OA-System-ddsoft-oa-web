@@ -346,12 +346,12 @@ watch(
     <NModal
       :show="voidShow"
       preset="card"
-      style="width: 460px; max-height: 85vh"
+      style="width: 760px; max-height: 85vh"
       title="作废活动"
       :mask-closable="false"
       @update:show="v => (voidShow = v)"
     >
-      <NForm label-placement="left" label-width="90" size="small">
+      <NForm class="crm-form-grid" label-placement="left" label-width="90" size="small">
         <NFormItem label="作废原因">
           <NInput
             :value="voidReason"
@@ -377,12 +377,12 @@ watch(
     <NModal
       :show="summaryShow"
       preset="card"
-      style="width: 520px; max-height: 85vh"
+      style="width: 960px; max-height: 85vh"
       title="活动总结"
       :mask-closable="false"
       @update:show="v => (summaryShow = v)"
     >
-      <NForm label-placement="left" label-width="100" size="small">
+      <NForm class="crm-form-grid" label-placement="left" label-width="100" size="small">
         <NFormItem label="总结描述：" required>
           <NInput
             :value="summaryForm.content"

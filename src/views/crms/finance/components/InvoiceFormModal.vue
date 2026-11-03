@@ -128,14 +128,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ width: '640px', maxHeight: '85vh' }"
+    :style="{ width: '1120px', maxHeight: '85vh' }"
     class="finance-form"
     :title="isEdit ? '编辑发票' : '新增发票'"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="96" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="96" size="small">
       <NFormItem label="发票号码" required>
         <NInput :value="form.invoiceNo" placeholder="如 INV-2026-001" @update:value="v => (form.invoiceNo = v)" />
       </NFormItem>

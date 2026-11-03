@@ -182,14 +182,14 @@ function handleClose(): void {
   <NModal
     :show="props.show"
     preset="card"
-    :style="{ maxHeight: '85vh' }"
+    :style="{ width: '1080px', maxHeight: '85vh' }"
     title="写工作报告"
     class="crm-work-report-modal"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="(v: boolean) => emit('update:show', v)"
   >
-    <NForm label-placement="left" label-width="96" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="96" size="small">
       <NFormItem label="报告类型：">
         <NSelect :value="form.reportType" :options="TYPE_OPTIONS" @update:value="(v: string) => handleTypeChange(v)" />
       </NFormItem>
@@ -317,7 +317,7 @@ function handleClose(): void {
 
 <style scoped>
 .crm-work-report-modal {
-  width: 640px;
+  width: 1080px;
 }
 
 .crm-work-report-modal__field {

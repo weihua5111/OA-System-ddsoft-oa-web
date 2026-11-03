@@ -93,7 +93,7 @@ watch(
   <NModal
     :show="show"
     preset="card"
-    :style="{ maxHeight: '85vh' }"
+    :style="{ width: '760px', maxHeight: '85vh' }"
     class="crm-document-move"
     title="移动文件"
     :bordered="false"
@@ -101,7 +101,7 @@ watch(
   >
     <NSpace vertical :size="12">
       <NText depth="3">已选择 {{ props.fileIds.length }} 个文件</NText>
-      <NForm label-placement="left" label-width="72" size="small">
+      <NForm class="crm-form-grid" label-placement="left" label-width="72" size="small">
         <NFormItem label="移动到：">
           <NSelect
             :value="targetId"
@@ -124,6 +124,6 @@ watch(
 
 <style scoped>
 .crm-document-move {
-  width: 480px;
+  width: 760px;
 }
 </style>

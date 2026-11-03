@@ -138,12 +138,12 @@ watch(
   <NModal
     :show="show"
     preset="card"
-    style="width: 680px; max-height: 85vh"
+    style="width: 1120px; max-height: 85vh"
     :title="modalTitle"
     :mask-closable="false"
     @update:show="v => emit('update:show', v)"
   >
-    <NForm label-placement="left" label-width="110" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="110" size="small">
       <NFormItem label="工单标题：" required>
         <NInput :value="form.title" placeholder="填写标题" @update:value="v => (form.title = v)" />
       </NFormItem>

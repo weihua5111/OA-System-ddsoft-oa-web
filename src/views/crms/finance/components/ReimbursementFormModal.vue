@@ -91,14 +91,14 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
-    :style="{ width: '640px', maxHeight: '85vh' }"
+    :style="{ width: '1080px', maxHeight: '85vh' }"
     class="finance-form"
     :title="isEdit ? '编辑报销单' : '添加报销单'"
     :bordered="false"
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm label-placement="left" label-width="96" size="small">
+    <NForm class="crm-form-grid" label-placement="left" label-width="96" size="small">
       <h4 class="finance-form__group">报销信息</h4>
       <NFormItem label="报销单号：" required>
         <NInput

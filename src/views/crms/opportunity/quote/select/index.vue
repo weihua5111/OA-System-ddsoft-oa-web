@@ -342,14 +342,14 @@ onMounted(() => {
     <NModal
       :show="createShow"
       preset="card"
-      :style="{ width: '520px', maxHeight: '85vh' }"
+      :style="{ width: '1080px', maxHeight: '85vh' }"
       title="新增产品"
       class="crm-quote-select__create"
       :bordered="false"
       :segmented="{ content: true }"
       @update:show="v => (createShow = v)"
     >
-      <NForm label-placement="left" :label-width="90">
+      <NForm class="crm-form-grid" label-placement="left" :label-width="90">
         <NFormItem label="产品名称" required>
           <NInput
             :value="createForm.productName"

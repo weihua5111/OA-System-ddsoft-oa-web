@@ -379,8 +379,12 @@ onMounted(() => {
 
     <!-- 原型的顶部页签：提交给我的 / 我提交的 / 我下属的 / 报告统计（本页选中） -->
     <NTabs type="line" value="stat" class="crm-report-stat__tabs" @update:value="handleTopTabChange">
-      <NTabPane v-for="tab in TOP_TABS" :key="tab.key" :name="tab.key" :tab="tab.label" />
-      <NTabPane name="stat" tab="报告统计" />
+      <NTabPane v-for="tab in TOP_TABS" :key="tab.key" :name="tab.key">
+        <template #tab>{{ tab.label }}</template>
+      </NTabPane>
+      <NTabPane name="stat">
+        <template #tab>报告统计</template>
+      </NTabPane>
     </NTabs>
 
     <!-- 报告类型切换 + 周期导航（周期标题居中，翻页按钮在最右，与原型一致） -->

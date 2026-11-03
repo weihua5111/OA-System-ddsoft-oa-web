@@ -56,6 +56,10 @@
   --crm-space-field: 8px;
   --crm-space-inline: 6px;
 
+  /* ---- 表单栅格：列间距 / 行间距 ---- */
+  --crm-form-column-gap: 20px;
+  --crm-form-row-gap: 14px;
+
   /* ---- 字号：小字号 + 标题负字距 ---- */
   --crm-font-title-size: 17px;
   --crm-font-title-line: 24px;
@@ -265,4 +269,83 @@ html.dark {
 .n-modal-container .n-card.n-modal > .n-card__content-scrollbar {
   flex: 1 1 auto;
   min-height: 0;
+}
+
+/* ============================================================
+   四、表单栅格
+   ============================================================ */
+
+/**
+ * 表单至少两列 + 字段之间有行距。
+ *
+ * 20261103-chenweihua：naive-ui 的 `.n-form` 本身既不是 grid 也不是 flex，
+ * `.n-form-item` 也没有 margin-bottom ⇒
+ * ① 字段永远一行一列，弹框再宽也只能竖着排；
+ * ② 字段上下紧贴，读起来像一张挤扁的表。
+ * 这里把 NForm 变成两列栅格并给出行距；
+ * 长文本、提示条、分隔线这类非字段节点自动占满整行。
+ *
+ * 用 class 而不是改 NForm 的 props：67 个表单弹框一次生效，
+ * 不用逐个改模板；字段跨列与否由内容自动判断 + 显式 class 兜底。
+ */
+.crm-form-grid,
+.crm-form-grid .n-tab-pane {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--crm-form-column-gap);
+  row-gap: var(--crm-form-row-gap);
+  align-items: start;
+}
+
+/* 栅格里的字段不再叠加 naive 的默认块级间距（行距已由 row-gap 负责） */
+.n-modal-container .crm-form-grid > .n-form-item,
+.n-modal-container .crm-form-grid .n-tab-pane > .n-form-item {
+  margin-bottom: 0;
+}
+
+/* 非字段节点（提示条 / 分隔线 / 嵌套栅格 / 表格）占满整行 */
+.crm-form-grid > *:not(.n-form-item),
+.crm-form-grid .n-tab-pane > *:not(.n-form-item) {
+  grid-column: 1 / -1;
+}
+
+/* 长文本字段占满整行 —— 备注、描述、原因这类本来就要整行 */
+.crm-form-grid > .n-form-item:has(textarea),
+.crm-form-grid .n-tab-pane > .n-form-item:has(textarea) {
+  grid-column: 1 / -1;
+}
+
+/* 需要显式占满整行的字段（省市区、日期区间等多控件组合） */
+.crm-form-grid > .n-form-item.crm-form-item--full,
+.crm-form-grid .n-tab-pane > .n-form-item.crm-form-item--full {
+  grid-column: 1 / -1;
+}
+
+/* 字段数很少的弹框用单列，避免半边空着 */
+.crm-form-grid--single,
+.crm-form-grid--single .n-tab-pane {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 弹框被压窄时退回单列 */
+@media (max-width: 780px) {
+  .crm-form-grid,
+  .crm-form-grid .n-tab-pane {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/**
+ * 栅格里的字段标签：窄列里不要换行，也不要被挤成两行。
+ */
+.crm-form-grid > .n-form-item > .n-form-item-label,
+.crm-form-grid .n-tab-pane > .n-form-item > .n-form-item-label {
+  white-space: nowrap;
+}
+
+/**
+ * 表单里的必填星号：naive 默认放在标签前，和中文冒号叠在一起很挤。
+ */
+.crm-form-grid .n-form-item-label__asterisk {
+  margin-right: 2px;
 }

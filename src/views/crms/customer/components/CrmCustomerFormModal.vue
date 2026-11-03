@@ -385,11 +385,11 @@ async function handleSubmit(keepCreating: boolean): Promise<void> {
     preset="card"
     :show="show"
     :mask-closable="false"
-    style="width: 860px; max-height: 85vh"
+    style="width: 1120px; max-height: 85vh"
     :title="props.customer?.id ? '编辑客户' : '创建客户'"
     @update:show="emit('update:show', $event)"
   >
-    <NForm label-placement="left" label-width="120" size="small" :show-feedback="false">
+    <NForm class="crm-form-grid" label-placement="left" label-width="120" size="small" :show-feedback="false">
       <p class="crm-customer-form__tip">* 为必填项</p>
 
       <NTabs :value="activeTab" type="line" class="crm-customer-form__tabs" @update:value="v => (activeTab = v)">

@@ -208,14 +208,14 @@ watch(
   <NModal
     :show="props.show"
     preset="card"
-    :style="{ maxHeight: '85vh' }"
+    :style="{ width: '760px', maxHeight: '85vh' }"
     class="crm-document-upload"
     title="文件上传"
     :bordered="false"
     @update:show="v => emit('update:show', v)"
   >
     <NSpace vertical :size="12">
-      <NForm label-placement="left" label-width="72" size="small">
+      <NForm class="crm-form-grid" label-placement="left" label-width="72" size="small">
         <NFormItem label="上传到：">
           <NSelect
             :value="targetId"
@@ -280,7 +280,7 @@ watch(
 
 <style scoped>
 .crm-document-upload {
-  width: 620px;
+  width: 760px;
 }
 
 .crm-document-upload__drop {

@@ -229,7 +229,7 @@ function handleCancel(): void {
   <NModal
     :show="props.show"
     preset="card"
-    :style="{ maxHeight: '85vh' }"
+    :style="{ width: '960px', maxHeight: '85vh' }"
     class="crm-template-category"
     title="分类管理"
     :bordered="false"
@@ -254,7 +254,12 @@ function handleCancel(): void {
       :scroll-x="crmScrollX(columns)"
     />
 
-    <NForm v-if="editing === 'new'" label-placement="left" label-width="96" class="crm-template-category__form">
+    <NForm
+      v-if="editing === 'new'"
+      label-placement="left"
+      label-width="96"
+      class="crm-template-category__form crm-form-grid"
+    >
       <NFormItem label="分类名称：" required>
         <NInput :value="formName" placeholder="请输入分类名称" @update:value="v => (formName = v ?? '')" />
       </NFormItem>
@@ -289,7 +294,7 @@ function handleCancel(): void {
 
 <style scoped>
 .crm-template-category {
-  width: 860px;
+  width: 960px;
 }
 
 .crm-template-category__head {
