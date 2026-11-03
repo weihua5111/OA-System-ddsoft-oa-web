@@ -39,9 +39,6 @@ const activeTab = ref('');
 /** 开启的 Tab（导航栏按顺序展示） */
 const enabledTabs = computed(() => config.value?.tabs.filter(t => t.enabled) ?? []);
 
-/** 被关闭的 Tab 数量（导航右侧提示） */
-const disabledTabCount = computed(() => config.value?.tabs.filter(t => !t.enabled).length ?? 0);
-
 /** 按 TabKey 取区块标题 */
 function tabTitle(key: string): string {
   return config.value?.tabs.find(t => t.key === key)?.blockTitle ?? '';
@@ -177,9 +174,12 @@ onMounted(async () => {
           <!-- 详情头部 -->
           <div class="detail-header">
             <div class="detail-header-main">
-              <h2 class="detail-title">{{ config.title }}</h2>
-              <div class="detail-tags">
-                <span v-for="(t, i) in config.tags" :key="i" class="detail-tag">{{ t }}</span>
+              <!-- 标题与标签同一行 -->
+              <div class="detail-title-row">
+                <h2 class="detail-title">{{ config.title }}</h2>
+                <div class="detail-tags">
+                  <span v-for="(t, i) in config.tags" :key="i" class="detail-tag">{{ t }}</span>
+                </div>
               </div>
               <div class="detail-meta">
                 <div v-for="m in config.meta" :key="m.key" class="meta-item">
@@ -197,6 +197,22 @@ onMounted(async () => {
                 <div class="score-star">⭐⭐⭐⭐⭐</div>
                 <div class="score-label">{{ config.scoreLabel }}</div>
               </div>
+              <!-- 评分框正下方：分享/咨询一行各半，立即在线办理独占一行 -->
+              <div class="quick-actions">
+                <div class="quick-actions-row">
+                  <button class="btn-icon quick-half" @click="openShare">
+                    <WecomIcon name="send" :size="16" color="currentColor" />
+                    {{ config.footerButtons.share.label }}
+                  </button>
+                  <button class="btn-icon quick-half" @click="openConsult">
+                    <WecomIcon name="message" :size="16" color="currentColor" />
+                    {{ config.footerButtons.consult.label }}
+                  </button>
+                </div>
+                <button class="btn-primary-lg quick-apply" @click="applyNow">
+                  {{ config.footerButtons.apply.label }}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -211,24 +227,6 @@ onMounted(async () => {
             >
               {{ tab.label }}
             </div>
-            <div v-if="disabledTabCount" class="tabs-disabled-hint">（已关闭 {{ disabledTabCount }} 个 Tab）</div>
-          </div>
-
-          <!-- Tab 下方快捷按钮（同底部操作栏）：分享/咨询一行各半，立即在线办理独占一行 -->
-          <div class="quick-actions">
-            <div class="quick-actions-row">
-              <button class="btn-icon quick-half" @click="openShare">
-                <WecomIcon name="send" :size="16" color="currentColor" />
-                {{ config.footerButtons.share.label }}
-              </button>
-              <button class="btn-icon quick-half" @click="openConsult">
-                <WecomIcon name="message" :size="16" color="currentColor" />
-                {{ config.footerButtons.consult.label }}
-              </button>
-            </div>
-            <button class="btn-primary-lg quick-apply" @click="applyNow">
-              {{ config.footerButtons.apply.label }}
-            </button>
           </div>
 
           <!-- 详情内容：所有开启的区块自上而下依次展示 -->
@@ -411,6 +409,8 @@ onMounted(async () => {
 .hall-shell {
   --hall-primary: rgb(var(--primary-color, 22 93 255));
   --hall-primary-dark: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 80%, #000000);
+  /* 主题色浅色变体：评分框渐变末端（亮色偏白、暗色偏深），全部由系统主题色派生 */
+  --hall-primary-light: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 65%, var(--hall-white));
   --hall-primary-soft: rgb(var(--primary-color, 22 93 255) / 10%);
   --hall-danger: #f53f3f;
   --hall-warning: #ff7d00;
@@ -519,16 +519,24 @@ onMounted(async () => {
 .hall-shell .detail-header-main {
   flex: 1;
 }
+/* 标题与标签同一行：标签跟在标题右侧，空间不足才换行 */
+.hall-shell .detail-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
 .hall-shell .detail-title {
   font-size: 24px;
   font-weight: 600;
   color: var(--hall-text-1);
-  margin-bottom: 16px;
+  margin: 0;
 }
 .hall-shell .detail-tags {
   display: flex;
   gap: 8px;
-  margin-bottom: 20px;
+  margin: 0;
 }
 .hall-shell .detail-tag {
   padding: 4px 12px;
@@ -564,13 +572,13 @@ onMounted(async () => {
   margin-right: 2px;
 }
 .hall-shell .detail-header-side {
-  width: 180px;
+  width: 200px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 .hall-shell .score-box {
-  background: linear-gradient(135deg, #165dff 0%, #4080ff 100%);
+  background: linear-gradient(135deg, var(--hall-primary) 0%, var(--hall-primary-light) 100%);
   color: var(--hall-on-accent);
   border-radius: var(--hall-radius-lg);
   padding: 20px;
@@ -623,13 +631,6 @@ onMounted(async () => {
   width: 100%;
   height: 2px;
   background: var(--hall-primary);
-}
-.hall-shell .tabs-disabled-hint {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--hall-text-3);
-  display: flex;
-  align-items: center;
 }
 
 .hall-shell .detail-content {
@@ -761,7 +762,7 @@ onMounted(async () => {
 }
 .hall-shell .tag-condition {
   color: var(--hall-primary);
-  background: #e8f3ff;
+  background: var(--hall-primary-soft);
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 13px;
@@ -865,7 +866,7 @@ onMounted(async () => {
   background: var(--hall-white);
 }
 .hall-shell .btn-outline-lg:hover {
-  background: #f0f7ff;
+  background: var(--hall-primary-soft);
 }
 .hall-shell .btn-primary-lg {
   background: var(--hall-primary);
@@ -880,28 +881,27 @@ onMounted(async () => {
   background: var(--hall-primary-dark);
 }
 
-/* Tab 栏下方快捷按钮：白底卡片，两行——分享/咨询并排 + 立即在线办理整行 */
+/* 评分框下方快捷按钮：分享/咨询并排一行，立即在线办理独占一行 */
 .hall-shell .quick-actions {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px 20px;
-  margin-bottom: 20px;
-  background: var(--hall-white);
-  border-radius: var(--hall-radius-lg);
-  box-shadow: var(--hall-shadow-sm);
+  gap: 8px;
 }
 .hall-shell .quick-actions-row {
   display: flex;
-  gap: 12px;
+  gap: 8px;
 }
-/* 分享 / 咨询各占一半宽度，文字与图标居中 */
+/* 分享 / 咨询各占一半宽度，文字与图标居中，内边距收窄以适配 200px 右栏 */
 .hall-shell .quick-half {
   flex: 1;
   justify-content: center;
+  padding: 8px 6px;
+  font-size: 13px;
 }
-/* 立即在线办理独占一行 */
+/* 立即在线办理整行，字号略小于底部主按钮 */
 .hall-shell .quick-apply {
   width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
 }
 </style>
