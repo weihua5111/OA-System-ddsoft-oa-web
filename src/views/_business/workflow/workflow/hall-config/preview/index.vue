@@ -214,6 +214,23 @@ onMounted(async () => {
             <div v-if="disabledTabCount" class="tabs-disabled-hint">（已关闭 {{ disabledTabCount }} 个 Tab）</div>
           </div>
 
+          <!-- Tab 下方快捷按钮（同底部操作栏）：分享/咨询一行各半，立即在线办理独占一行 -->
+          <div class="quick-actions">
+            <div class="quick-actions-row">
+              <button class="btn-icon quick-half" @click="openShare">
+                <WecomIcon name="send" :size="16" color="currentColor" />
+                {{ config.footerButtons.share.label }}
+              </button>
+              <button class="btn-icon quick-half" @click="openConsult">
+                <WecomIcon name="message" :size="16" color="currentColor" />
+                {{ config.footerButtons.consult.label }}
+              </button>
+            </div>
+            <button class="btn-primary-lg quick-apply" @click="applyNow">
+              {{ config.footerButtons.apply.label }}
+            </button>
+          </div>
+
           <!-- 详情内容：所有开启的区块自上而下依次展示 -->
           <div class="detail-content">
             <!-- 基本信息（富文本） -->
@@ -230,7 +247,7 @@ onMounted(async () => {
                   <div class="step-num">{{ step.index }}</div>
                   <div class="step-content">
                     <h4>{{ step.name || `步骤 ${step.index}` }}</h4>
-                    <p>{{ step.desc || '（请填写步骤说明）' }}</p>
+                    <p v-if="step.desc">{{ step.desc }}</p>
                   </div>
                   <div v-if="i < config.processSteps.length - 1" class="step-line"></div>
                 </div>
@@ -247,12 +264,12 @@ onMounted(async () => {
               <table class="material-table">
                 <thead>
                   <tr>
-                    <th width="60">序号</th>
-                    <th>材料名称</th>
-                    <th width="100">类型</th>
-                    <th width="80">份数</th>
-                    <th width="100">必要性</th>
-                    <th width="120">操作</th>
+                    <th width="60">{{ config.materialHeaders.index }}</th>
+                    <th>{{ config.materialHeaders.name }}</th>
+                    <th width="100">{{ config.materialHeaders.type }}</th>
+                    <th width="80">{{ config.materialHeaders.copies }}</th>
+                    <th width="100">{{ config.materialHeaders.necessity }}</th>
+                    <th width="120">{{ config.materialHeaders.action }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -276,7 +293,7 @@ onMounted(async () => {
                       <span v-else-if="m.necessity === 'optional'" class="tag-optional">容缺</span>
                       <span v-else class="tag-condition">条件必交</span>
                     </td>
-                    <td><a href="javascript:;" class="table-link">在线填写/模板下载</a></td>
+                    <td><a href="javascript:;" class="table-link">查看</a></td>
                   </tr>
                   <tr v-if="config.materials.length === 0">
                     <td colspan="6" class="empty-row">暂无材料</td>
@@ -749,6 +766,13 @@ onMounted(async () => {
   border-radius: 4px;
   font-size: 13px;
 }
+/* 必要性标签一律单行显示，不因列宽变窄折行 */
+.hall-shell .tag-required,
+.hall-shell .tag-optional,
+.hall-shell .tag-condition {
+  white-space: nowrap;
+  display: inline-block;
+}
 .hall-shell .table-link {
   color: var(--hall-primary);
   text-decoration: none;
@@ -854,5 +878,30 @@ onMounted(async () => {
 }
 .hall-shell .btn-primary-lg:hover {
   background: var(--hall-primary-dark);
+}
+
+/* Tab 栏下方快捷按钮：白底卡片，两行——分享/咨询并排 + 立即在线办理整行 */
+.hall-shell .quick-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  background: var(--hall-white);
+  border-radius: var(--hall-radius-lg);
+  box-shadow: var(--hall-shadow-sm);
+}
+.hall-shell .quick-actions-row {
+  display: flex;
+  gap: 12px;
+}
+/* 分享 / 咨询各占一半宽度，文字与图标居中 */
+.hall-shell .quick-half {
+  flex: 1;
+  justify-content: center;
+}
+/* 立即在线办理独占一行 */
+.hall-shell .quick-apply {
+  width: 100%;
 }
 </style>

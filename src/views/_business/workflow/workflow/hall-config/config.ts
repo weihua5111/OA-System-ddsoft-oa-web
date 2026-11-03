@@ -43,6 +43,16 @@ export interface ProcessStep {
 
 export type MaterialNecessity = 'required' | 'optional' | 'conditional';
 
+/** 申请材料表头文字（6 列，可在配置页逐列修改） */
+export interface MaterialHeaders {
+  index: string;
+  name: string;
+  type: string;
+  copies: string;
+  necessity: string;
+  action: string;
+}
+
 /** 申请材料行 */
 export interface MaterialRow {
   id: string;
@@ -95,6 +105,7 @@ export interface ConfigState {
   processSteps: ProcessStep[];
   materialsTitle: string;
   materialsEnabled: boolean;
+  materialHeaders: MaterialHeaders;
   materials: MaterialRow[];
   conditionsTitle: string;
   conditionsEnabled: boolean;
@@ -185,6 +196,14 @@ export function createDefaultConfig(definitionName: string): ConfigState {
     ],
     materialsTitle: '申请材料',
     materialsEnabled: true,
+    materialHeaders: {
+      index: '序号',
+      name: '材料名称',
+      type: '类型',
+      copies: '份数',
+      necessity: '必要性',
+      action: '操作'
+    },
     materials: [
       { id: 'm1', name: '社会保险参保登记表', type: '电子表单', copies: '1 份', necessity: 'required' },
       { id: 'm2', name: '申请人身份证件', type: '电子证照', copies: '1 份', necessity: 'required' },

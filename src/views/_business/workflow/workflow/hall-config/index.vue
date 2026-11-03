@@ -236,6 +236,15 @@ function isTabEnabled(key: TabKey) {
   return config.value.tabs.find(t => t.key === key)?.enabled ?? false;
 }
 
+/**
+ * 这些 Tab 的区块标题由各自章节里的「区块标题」输入维护（⑥⑧⑨⑩），
+ * ③ 不再重复渲染输入框，避免同一标题两处可改、改一处另一处不同步。
+ */
+const tabsWithOwnTitle: TabKey[] = ['materials', 'fee', 'basis', 'location'];
+function tabHasOwnTitle(key: TabKey): boolean {
+  return tabsWithOwnTitle.includes(key);
+}
+
 /** 设定依据链接方式选项（附件 / URL 二选一） */
 const basisTypeOptions: Array<{ label: string; value: BasisLinkType }> = [
   { label: 'URL', value: 'url' },
@@ -343,6 +352,7 @@ watch(definitionId, () => {
             <NSwitch v-model:value="tab.enabled" size="small" />
             <span class="tab-key">{{ tab.label }}</span>
             <NInput
+              v-if="!tabHasOwnTitle(tab.key)"
               v-model:value="tab.blockTitle"
               size="small"
               class="tab-title-input"
@@ -403,6 +413,18 @@ watch(definitionId, () => {
           <div class="form-row">
             <label class="form-label">区块标题</label>
             <NInput v-model:value="config.materialsTitle" placeholder="申请材料" />
+          </div>
+          <!-- 表头文字：6 列逐列可改，预览表格同步 -->
+          <div class="form-row">
+            <label class="form-label">表头文字</label>
+            <div class="header-inputs">
+              <NInput v-model:value="config.materialHeaders.index" size="small" class="header-input" />
+              <NInput v-model:value="config.materialHeaders.name" size="small" class="header-input" />
+              <NInput v-model:value="config.materialHeaders.type" size="small" class="header-input" />
+              <NInput v-model:value="config.materialHeaders.copies" size="small" class="header-input" />
+              <NInput v-model:value="config.materialHeaders.necessity" size="small" class="header-input" />
+              <NInput v-model:value="config.materialHeaders.action" size="small" class="header-input" />
+            </div>
           </div>
           <div v-show="config.materialsEnabled" class="materials-editor">
             <div class="materials-header">
@@ -853,6 +875,16 @@ watch(definitionId, () => {
 .attach-btn:hover {
   background: #eef4ff;
   border-color: #165dff;
+}
+
+/* 表头文字：6 个输入框等宽一行排开（窄屏自动压缩，min-width 0 防溢出） */
+.header-inputs {
+  display: flex;
+  gap: 6px;
+}
+.header-input {
+  flex: 1;
+  min-width: 0;
 }
 
 /* ========== ⑥ 办理条件 ========== */
