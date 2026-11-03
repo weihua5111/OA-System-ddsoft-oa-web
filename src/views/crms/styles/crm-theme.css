@@ -110,6 +110,74 @@ html.dark {
 }
 
 /**
+ * 面板卡：页面里的一块独立内容区。
+ *
+ * 20261103-chenweihua：工作台要拼「指标卡 / 漏斗卡 / 待办卡 / 快捷入口卡」，
+ * 每张卡各写一遍背景/圆角/阴影，就会出现「这张卡有圆角那张没有」的拼装感。
+ * 这里给一份全局的面板卡外观，页面直接挂这个类。
+ *
+ * 也被 CrmPageShell 的内容面板复用 —— 卡片外观只有一处出处，
+ * 改一次颜色/圆角，列表页和工作台一起变。
+ *
+ * 【刻意不写 min-height: 0】
+ * 面板是页面里的 flex 子项，min-height:0 会让它被压缩到比内容还矮，
+ * 内容随即溢出并**盖在下一张卡上**（实测：工作台的「运营汇总」压在「快捷入口」上）。
+ * 面板按内容高度走，多出来的页面高度交给布局的滚动容器。
+ */
+.crm-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-gap);
+  padding: var(--crm-space-page);
+  background: var(--crm-surface);
+  border-radius: var(--crm-radius-card);
+  box-shadow: var(--crm-shadow-card);
+}
+
+/**
+ * 纯导航页签条：去掉空面板的内边距。
+ *
+ * 20261103-chenweihua：CRM 的列表页把 NTabs 当「视图切换器」用 ——
+ * 页签在 NTabs 里，页面内容写在 NTabs 外面，于是每个 NTabPane 的内容区是空的。
+ * 而 naive-ui 给 .n-tab-pane 加上 12px 上内边距（--n-pane-padding-top，
+ * 见 naive-ui/es/tabs/src/styles/_common.mjs 的 panePaddingMedium: "12px 0 0 0"），
+ * 一条页签条下面凭空多出 12px 死空白，
+ * 正是「标题与搜索/筛选区之间那一大块空白」的一部分。
+ *
+ * 用 :has(> *) 精确判定「面板里没有元素内容」：
+ * - 纯导航页签（内容在 NTabs 外面）→ 命中，去掉上下 padding；
+ * - 详情页那种「内容就在面板里」的页签（客户详情 16 个面板、订单详情 11 个）→ 不命中，padding 照旧。
+ *
+ * 两个坑：
+ * ① naive 只在 animated=true 时才给面板套 .n-tabs-pane-wrapper
+ *    （见 Tabs.mjs 的 showPane && animated 三元），
+ *    默认不套 ⇒ 选择器不能依赖 wrapper，否则一条都匹配不上；
+ * ② 选择器要压过 naive 的 `.n-tabs--top .n-tab-pane`（权重 0,2,0）：
+ *    naive 的样式是 css-render 运行时注入 <style>，比静态 CSS 包**晚**进 head，
+ *    同权重时后到的 naive 会赢 ⇒ 这里必须给到 0,4,0 才稳。
+ */
+.crm-page-shell .crm-page-shell__panel .n-tabs .n-tab-pane:not(:has(> *)) {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/**
+ * 页签条的下边距归零。
+ *
+ * 20261103-chenweihua：33 个页面各自给页签条写了 `margin-bottom: 12px`
+ * （还有 8px / 4px 三处），用来把页签和下面的筛选条隔开。
+ * 现在内容面板是 flex 布局、块之间本来就有 12px 的 gap，
+ * 再叠一层 margin 就成了 24px —— 同一个模块里翻两页，页签到内容的距离还不一样。
+ *
+ * 统一由面板的 gap 负责间距，页签自己的 margin 归零；
+ * 权重 0,3,0 > 页面 scoped 的 `.crm-xxx__tabs[data-v-x]`（0,2,0），不需要 !important。
+ * 弹框里的页签不在 .crm-page-shell__panel 内，各页自定义的值原样保留。
+ */
+.crm-page-shell .crm-page-shell__panel .n-tabs {
+  margin-bottom: 0;
+}
+
+/**
  * 统计药丸：「已选 3 条 / 共 128 条」这类读数。
  *
  * 原来是一段灰色裸文字夹在按钮中间，读不出是状态还是说明。

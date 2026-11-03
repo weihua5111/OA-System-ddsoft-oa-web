@@ -4,6 +4,11 @@
  *
  * 20261026-chenweihua：工作台的卡片比统计页多一条左侧色带 ——
  * 两类页面长得太像时，用户会以为点错了页面；色带是最轻的区分手段。
+ *
+ * 20261103-chenweihua：卡片底色改成 --crm-surface-muted、发丝描边 + 圆角，
+ * 与工作台其它面板卡（.crm-panel）同一套令牌 ——
+ * 原来这张卡只有 1px 通用灰描边、没有底色，
+ * 压在白底面板上像一张没做完的草稿纸。
  */
 interface Props {
   /** 指标名 */
@@ -30,9 +35,10 @@ defineProps<Props>();
 <style scoped>
 .dashboard-metric {
   padding: 12px 14px;
-  border: 1px solid var(--n-border-color, rgba(128, 128, 128, 0.16));
-  border-left: 3px solid rgba(128, 128, 128, 0.35);
-  border-radius: 8px;
+  border: 1px solid var(--crm-hairline);
+  border-left: 3px solid var(--crm-hairline-strong);
+  border-radius: var(--crm-radius-panel);
+  background: var(--crm-surface-muted);
 }
 
 .dashboard-metric--primary {
@@ -53,21 +59,24 @@ defineProps<Props>();
 
 .dashboard-metric__label {
   margin: 0;
-  font-size: 12px;
-  opacity: 0.65;
+  color: var(--crm-text-secondary);
+  font-size: var(--crm-font-caption-size);
+  line-height: var(--crm-font-caption-line);
 }
 
 .dashboard-metric__value {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
+  color: var(--crm-text);
   font-size: 22px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 28px;
   font-variant-numeric: tabular-nums;
 }
 
 .dashboard-metric__hint {
-  margin: 4px 0 0;
-  font-size: 12px;
-  opacity: 0.55;
+  margin: 2px 0 0;
+  color: var(--crm-text-tertiary);
+  font-size: var(--crm-font-caption-size);
+  line-height: var(--crm-font-caption-line);
 }
 </style>
