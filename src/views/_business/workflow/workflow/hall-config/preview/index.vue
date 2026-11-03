@@ -13,11 +13,11 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { NSpin, useMessage } from 'naive-ui';
 import { fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
-// 人员选择器（分享 / 咨询）
+// 人员选择器（仅分享用，多选）
 import type { UserItem } from '@/views/design/components/selectors';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 // 图标 + 共享配置模型
@@ -26,6 +26,7 @@ import { type ConfigState, configStorageKey, loadConfig, safeDecodeUrlQuery } fr
 
 // ==================== 路由与状态 ====================
 const route = useRoute();
+const router = useRouter();
 const message = useMessage();
 
 const definitionId = computed(() => String(route.query.definitionId ?? ''));
@@ -72,30 +73,30 @@ function toggleFav() {
   }
 }
 
-// 分享 / 咨询：复用项目设计器的人员选择器（多选/单选由 selectorLimit 控制）
+// 分享：复用项目设计器的人员选择器（多选）
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
-/** 当前选人用途：分享允许多选，咨询单选负责人 */
-const selectorMode = ref<'share' | 'consult'>('share');
-const selectorLimit = computed(() => (selectorMode.value === 'consult' ? 1 : 20));
 
 function openShare() {
-  selectorMode.value = 'share';
   userSelectorRef.value?.show([]);
 }
 
-function openConsult() {
-  selectorMode.value = 'consult';
-  userSelectorRef.value?.show([]);
-}
-
-/** 选人确认：按用途分流（后端消息/IM 接口就绪后替换为真实调用） */
+/** 选人确认（后端消息/IM 接口就绪后替换为真实调用） */
 function onUserConfirm(users: UserItem[]) {
-  if (selectorMode.value === 'share') {
-    message.success(`已分享给 ${users.map(u => u.name).join('、')}（内部消息通知）`);
+  message.success(`已分享给 ${users.map(u => u.name).join('、')}（内部消息通知）`);
+}
+
+/**
+ * 咨询：直接与配置页绑定的咨询人聊天，不弹人员选择器。
+ * 走 IM 深链 /wecom?sessionId={用户id}&type=friend —— 路由守卫归一化后，
+ * wecom 页面按 id 匹配已有会话，无会话则 clickChat 自动创建并选中单聊。
+ */
+function openConsult() {
+  const user = config.value?.consultUser;
+  if (!user?.id) {
+    message.warning('尚未配置咨询人员，请在「使用帮助配置」页绑定');
     return;
   }
-  const user = users[0];
-  if (user) message.success(`已发起与 ${user.name} 的咨询对话`);
+  router.push({ path: '/wecom', query: { sessionId: user.id, type: 'friend' } });
 }
 
 /** 立即在线办理：发起流程实例（后端 startInstance 接口就绪后替换） */
@@ -353,18 +354,11 @@ onMounted(async () => {
             <!-- 常见问题 -->
             <div v-show="isTabEnabled('faq')" id="block-faq" class="content-block">
               <h3 class="block-title">{{ tabTitle('faq') }}</h3>
+              <!-- 问答内容来自配置页「常见问题」章节，逐条渲染 -->
               <div class="faq-list">
-                <div class="faq-item">
-                  <div class="faq-q">Q：灵活就业人员如何缴纳基本养老保险？</div>
-                  <div class="faq-a">A：可通过本大厅在线申请，也可携带身份证到社保经办机构办理。</div>
-                </div>
-                <div class="faq-item">
-                  <div class="faq-q">Q：办理后多久可以在社保系统查询到缴费记录？</div>
-                  <div class="faq-a">A：正常情况下 3 个工作日内可查询。银行代扣的建议 7 个工作日后查询。</div>
-                </div>
-                <div class="faq-item">
-                  <div class="faq-q">Q：是否可以为他人代办？</div>
-                  <div class="faq-a">A：可以。需提供双方身份证原件及授权委托书（扫描件）。</div>
+                <div v-for="f in config.faqs" :key="f.id" class="faq-item">
+                  <div class="faq-q">Q：{{ f.q }}</div>
+                  <div class="faq-a">A：{{ f.a }}</div>
                 </div>
               </div>
             </div>
@@ -397,8 +391,8 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- 人员选择器（分享多选 / 咨询单选） -->
-    <UserSelector ref="userSelectorRef" :limit="selectorLimit" @confirm="onUserConfirm" />
+    <!-- 人员选择器（仅分享，多选） -->
+    <UserSelector ref="userSelectorRef" :limit="20" @confirm="onUserConfirm" />
   </div>
 </template>
 

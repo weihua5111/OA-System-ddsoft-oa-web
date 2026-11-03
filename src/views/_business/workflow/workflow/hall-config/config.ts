@@ -83,6 +83,22 @@ export interface BasisRow {
   url?: string;
 }
 
+/**
+ * 咨询绑定人员：配置页用 UserSelector 单选绑定，
+ * 预览页点「咨询」直接通过 IM 深链（/wecom?sessionId=id&type=friend）与该用户开聊。
+ */
+export interface ConsultUser {
+  id: string;
+  name: string;
+}
+
+/** 常见问题行（问题 + 答案，预览页 FAQ 区块逐条渲染） */
+export interface FaqRow {
+  id: string;
+  q: string;
+  a: string;
+}
+
 /** 底部 5 个操作按钮的文案 */
 export interface FooterButtons {
   fav: { label: string };
@@ -119,6 +135,10 @@ export interface ConfigState {
   /** 办理地点：标题 + 条目（维护方式同办理条件） */
   locationTitle: string;
   locations: ConditionRow[];
+  /** 常见问题：问答行列表（区块标题走 tabs 里 faq 的 blockTitle） */
+  faqs: FaqRow[];
+  /** 咨询按钮绑定的联系人（null = 未配置，预览页点咨询会提示） */
+  consultUser: ConsultUser | null;
   footerButtons: FooterButtons;
 }
 
@@ -248,6 +268,25 @@ export function createDefaultConfig(definitionName: string): ConfigState {
       { id: 'l3', text: '联系电话：010-12345678' },
       { id: 'l4', text: '交通指引：地铁 1 号线 XX 站 B 出口步行 300 米' }
     ],
+    faqs: [
+      {
+        id: 'q1',
+        q: '灵活就业人员如何缴纳基本养老保险？',
+        a: '可通过本大厅在线申请，也可携带身份证到社保经办机构办理。'
+      },
+      {
+        id: 'q2',
+        q: '办理后多久可以在社保系统查询到缴费记录？',
+        a: '正常情况下 3 个工作日内可查询。银行代扣的建议 7 个工作日后查询。'
+      },
+      {
+        id: 'q3',
+        q: '是否可以为他人代办？',
+        a: '可以。需提供双方身份证原件及授权委托书（扫描件）。'
+      }
+    ],
+    // 咨询绑定人员默认为空，由配置页「选择人员」绑定后保存生效
+    consultUser: null,
     footerButtons: {
       fav: { label: '收藏' },
       share: { label: '分享' },

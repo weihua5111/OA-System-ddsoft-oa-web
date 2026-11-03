@@ -17,7 +17,8 @@
     ⑧ 收费标准：标题 + 动态行（维护方式同办理条件）
     ⑨ 设定依据：标题 + 动态行（名称 + 附件/URL 二选一）
     ⑩ 办理地点：标题 + 动态行（维护方式同办理条件）
-    ⑪ 底部 5 个操作按钮文案
+    ⑪ 常见问题：动态问答行（问题 + 答案）
+    ⑫ 底部 5 个操作按钮文案 + 咨询按钮绑定人员（UserSelector 单选）
 
   右上角「预览」按钮：先保存，再新窗口打开 /workflow/workflow/hall-config/preview 查看效果。
 -->
@@ -28,6 +29,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { NButton, NColorPicker, NInput, NInputNumber, NPopconfirm, NSelect, NSwitch, useMessage } from 'naive-ui';
 import { fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+// 人员选择器（绑定咨询人，单选）
+import type { UserItem } from '@/views/design/components/selectors';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import {
   type BasisLinkType,
   type ConfigState,
@@ -205,6 +209,36 @@ function removeLocation(id: string) {
   if (i >= 0) config.value.locations.splice(i, 1);
 }
 
+// ==================== 常见问题编辑 ====================
+function addFaq() {
+  config.value.faqs.push({ id: `q-${Date.now()}`, q: '', a: '' });
+}
+
+function removeFaq(id: string) {
+  const i = config.value.faqs.findIndex(f => f.id === id);
+  if (i >= 0) config.value.faqs.splice(i, 1);
+}
+
+// ==================== 咨询绑定人员 ====================
+/** 咨询人选择器（单选）：选中结果写入 config.consultUser，随「保存配置」落盘 */
+const consultSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+
+function openConsultSelector() {
+  // 已绑定则回显当前人员，方便换人
+  const preselected = config.value.consultUser ? [config.value.consultUser as unknown as UserItem] : [];
+  consultSelectorRef.value?.show(preselected);
+}
+
+function onConsultUserConfirm(users: UserItem[]) {
+  const u = users[0];
+  config.value.consultUser = u ? { id: String(u.id), name: u.name } : null;
+  message.success(config.value.consultUser ? `已绑定咨询人「${u.name}」，点击「保存配置」生效` : '已清除咨询人');
+}
+
+function clearConsultUser() {
+  config.value.consultUser = null;
+}
+
 // ==================== 设定依据编辑（名称 + 附件/URL 二选一） ====================
 function addBasis() {
   config.value.basisRows.push({ id: `b-${Date.now()}`, name: '', linkType: 'url', url: '' });
@@ -376,28 +410,31 @@ watch(definitionId, () => {
               从流程图重新解析
             </NButton>
           </h3>
-          <div v-for="step in config.processSteps" :key="step.id" class="step-card">
-            <div class="step-card-head">
-              <span class="step-index">#{{ step.index }}</span>
-              <div class="step-actions">
-                <button class="mini-btn" title="上移" @click="moveStep(step.id, -1)">↑</button>
-                <button class="mini-btn" title="下移" @click="moveStep(step.id, +1)">↓</button>
-                <NPopconfirm @positive-click="removeStep(step.id)">
-                  <template #trigger>
-                    <button class="mini-btn danger" title="删除">✕</button>
-                  </template>
-                  确定删除该步骤吗？
-                </NPopconfirm>
+          <!-- 一行三列网格排布步骤卡片，减少纵向占用 -->
+          <div class="steps-grid">
+            <div v-for="step in config.processSteps" :key="step.id" class="step-card">
+              <div class="step-card-head">
+                <span class="step-index">#{{ step.index }}</span>
+                <div class="step-actions">
+                  <button class="mini-btn" title="上移" @click="moveStep(step.id, -1)">↑</button>
+                  <button class="mini-btn" title="下移" @click="moveStep(step.id, +1)">↓</button>
+                  <NPopconfirm @positive-click="removeStep(step.id)">
+                    <template #trigger>
+                      <button class="mini-btn danger" title="删除">✕</button>
+                    </template>
+                    确定删除该步骤吗？
+                  </NPopconfirm>
+                </div>
               </div>
-            </div>
-            <div class="step-card-body">
-              <div class="form-row inline">
-                <label class="form-label">步骤名</label>
-                <NInput v-model:value="step.name" />
-              </div>
-              <div class="form-row inline">
-                <label class="form-label">说明</label>
-                <NInput v-model:value="step.desc" type="textarea" :autosize="{ minRows: 1, maxRows: 3 }" />
+              <div class="step-card-body">
+                <div class="form-row inline">
+                  <label class="form-label">名称</label>
+                  <NInput v-model:value="step.name" />
+                </div>
+                <div class="form-row inline">
+                  <label class="form-label">说明</label>
+                  <NInput v-model:value="step.desc" type="textarea" :autosize="{ minRows: 1, maxRows: 3 }" />
+                </div>
               </div>
             </div>
           </div>
@@ -536,9 +573,32 @@ watch(definitionId, () => {
           <button class="add-row-btn" @click="addLocation">+ 新增一条</button>
         </div>
 
-        <!-- ⑪ 底部按钮文案 -->
+        <!-- ⑪ 常见问题（问答动态行，预览页 FAQ 区块逐条渲染） -->
+        <div v-show="isTabEnabled('faq')" class="config-section">
+          <h3 class="section-title">⑪ 常见问题</h3>
+          <div v-for="(f, i) in config.faqs" :key="f.id" class="faq-row">
+            <div class="condition-row">
+              <span class="condition-idx">Q{{ i + 1 }}</span>
+              <NInput v-model:value="f.q" size="small" placeholder="问题" />
+              <button class="mini-btn danger" @click="removeFaq(f.id)">删除</button>
+            </div>
+            <div class="form-row inline">
+              <label class="form-label">答案</label>
+              <NInput
+                v-model:value="f.a"
+                size="small"
+                type="textarea"
+                :autosize="{ minRows: 1, maxRows: 3 }"
+                placeholder="答案"
+              />
+            </div>
+          </div>
+          <button class="add-row-btn" @click="addFaq">+ 新增问题</button>
+        </div>
+
+        <!-- ⑫ 底部按钮文案 + 咨询绑定人员 -->
         <div class="config-section">
-          <h3 class="section-title">⑪ 底部操作按钮文案</h3>
+          <h3 class="section-title">⑫ 底部操作按钮文案</h3>
           <div class="footer-btn-row">
             <label class="form-label">收藏</label>
             <NInput v-model:value="config.footerButtons.fav.label" />
@@ -550,6 +610,16 @@ watch(definitionId, () => {
           <div class="footer-btn-row">
             <label class="form-label">咨询</label>
             <NInput v-model:value="config.footerButtons.consult.label" />
+            <!-- 绑定咨询人：预览页点「咨询」直接与该用户聊天（未绑定则提示） -->
+            <div class="consult-user">
+              <span class="consult-user-name" :class="{ empty: !config.consultUser }">
+                {{ config.consultUser ? `咨询人：${config.consultUser.name}` : '未绑定咨询人' }}
+              </span>
+              <button class="mini-btn" @click="openConsultSelector">
+                {{ config.consultUser ? '换人' : '选择人员' }}
+              </button>
+              <button v-if="config.consultUser" class="mini-btn danger" @click="clearConsultUser">清除</button>
+            </div>
           </div>
           <div class="footer-btn-row">
             <label class="form-label">查看办事指南</label>
@@ -562,6 +632,9 @@ watch(definitionId, () => {
         </div>
       </div>
     </div>
+
+    <!-- 咨询人选择器（limit=1 单选） -->
+    <UserSelector ref="consultSelectorRef" :limit="1" @confirm="onConsultUserConfirm" />
   </div>
 </template>
 
@@ -754,11 +827,30 @@ watch(definitionId, () => {
 }
 
 /* ========== ④ 步骤卡片 ========== */
+/* 一行三列：窄屏（<1100px）自动降为一行两列，卡片不出现横向溢出 */
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+@media (max-width: 1100px) {
+  .steps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* 三列下卡片内标签缩短，给输入框留更多宽度 */
+.steps-grid .form-row.inline .form-label {
+  flex: 0 0 40px;
+}
 .step-card {
   border: 1px solid #e5e5ea;
   border-radius: 8px;
   overflow: hidden;
   margin-bottom: 10px;
+}
+.steps-grid .step-card {
+  margin-bottom: 0;
 }
 .step-card-head {
   display: flex;
@@ -932,6 +1024,36 @@ watch(definitionId, () => {
 }
 .footer-btn-row .form-label {
   flex: 0 0 96px;
+  margin-bottom: 0;
+}
+
+/* 咨询绑定人员：文案输入框右侧的选人区（名称 + 选择/清除按钮） */
+.consult-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.consult-user-name {
+  font-size: 12px;
+  color: #1f1f1f;
+  white-space: nowrap;
+}
+.consult-user-name.empty {
+  color: #86868b;
+}
+
+/* ========== ⑪ 常见问题 ========== */
+.faq-row {
+  border: 1px solid #f2f2f7;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+.faq-row .condition-row {
+  margin-bottom: 6px;
+}
+.faq-row .form-row.inline {
   margin-bottom: 0;
 }
 </style>
