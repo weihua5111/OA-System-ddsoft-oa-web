@@ -303,6 +303,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ width: '720px', maxHeight: '85vh' }"
     class="opportunity-form"
     :title="isEdit ? '编辑商机' : '添加商机'"
     :bordered="false"

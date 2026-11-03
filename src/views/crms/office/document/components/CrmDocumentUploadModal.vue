@@ -208,6 +208,7 @@ watch(
   <NModal
     :show="props.show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="crm-document-upload"
     title="文件上传"
     :bordered="false"

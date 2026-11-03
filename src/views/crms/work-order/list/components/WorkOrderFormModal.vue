@@ -123,6 +123,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ width: '640px', maxHeight: '85vh' }"
     class="work-order-form"
     :title="isEdit ? '编辑工单' : '新增工单'"
     :bordered="false"

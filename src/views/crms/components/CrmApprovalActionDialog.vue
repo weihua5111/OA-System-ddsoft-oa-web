@@ -125,7 +125,7 @@ function handleConfirm(): void {
     preset="card"
     :title="title"
     class="crm-approval-action"
-    :style="{ width: '520px' }"
+    :style="{ width: '520px', maxHeight: '85vh' }"
     @update:show="v => emit('update:show', v)"
   >
     <NSpace vertical :size="12">

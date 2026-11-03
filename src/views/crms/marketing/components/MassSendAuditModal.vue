@@ -56,6 +56,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="mass-send-audit"
     :title="isEdit ? `审核群发任务「${taskName}」` : '审核群发任务'"
     :bordered="false"

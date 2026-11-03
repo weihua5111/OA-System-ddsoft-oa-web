@@ -219,6 +219,7 @@ function handleSubmit(submitApproval: boolean): void {
     <NModal
       :show="show"
       preset="card"
+      :style="{ width: '720px', maxHeight: '85vh' }"
       class="order-form"
       :title="isEdit ? '编辑订单' : '添加订单'"
       :bordered="false"

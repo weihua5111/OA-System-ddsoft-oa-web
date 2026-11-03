@@ -85,7 +85,7 @@ function handleComment(): void {
   <NModal
     :show="show"
     preset="card"
-    style="width: 820px"
+    style="width: 820px; max-height: 85vh"
     title="资料详情"
     :mask-closable="false"
     @update:show="v => emit('update:show', v)"

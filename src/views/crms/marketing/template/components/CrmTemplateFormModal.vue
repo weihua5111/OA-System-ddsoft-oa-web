@@ -123,6 +123,7 @@ function handleSubmit(): void {
   <NModal
     :show="props.show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="crm-template-form"
     :title="MODAL_TITLE"
     :bordered="false"

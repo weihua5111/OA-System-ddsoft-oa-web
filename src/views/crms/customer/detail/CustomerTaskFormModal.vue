@@ -146,7 +146,7 @@ watch(
   <NModal
     :show="show"
     preset="card"
-    style="width: 640px"
+    style="width: 640px; max-height: 85vh"
     title="新建任务"
     :mask-closable="false"
     @update:show="v => emit('update:show', v)"

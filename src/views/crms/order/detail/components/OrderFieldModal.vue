@@ -139,6 +139,7 @@ function handleSubmit(): void {
   <NModal
     :show="props.show"
     preset="card"
+    :style="{ width: '640px', maxHeight: '85vh' }"
     class="order-field-modal"
     :title="props.spec?.title"
     :bordered="false"

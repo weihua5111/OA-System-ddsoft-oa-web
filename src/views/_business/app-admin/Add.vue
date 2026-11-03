@@ -305,6 +305,7 @@ watch(
 
 <template>
   <NModal
+    preset="card"
     :show="visible"
     :mask-closable="false"
     :closable="true"

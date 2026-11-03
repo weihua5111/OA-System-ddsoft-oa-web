@@ -96,7 +96,7 @@ function handleRemove(): void {
   <NModal
     :show="show"
     preset="card"
-    style="width: 680px"
+    style="width: 680px; max-height: 85vh"
     :title="title"
     :mask-closable="false"
     @update:show="v => emit('update:show', v)"

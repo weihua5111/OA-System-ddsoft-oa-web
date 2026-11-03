@@ -93,6 +93,7 @@ watch(
   <NModal
     :show="show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="crm-document-move"
     title="移动文件"
     :bordered="false"

@@ -79,6 +79,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ width: '640px', maxHeight: '85vh' }"
     class="opportunity-product"
     :title="props.title"
     :bordered="false"

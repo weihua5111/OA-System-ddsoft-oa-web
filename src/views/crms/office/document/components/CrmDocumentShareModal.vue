@@ -126,6 +126,7 @@ watch(
   <NModal
     :show="props.show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="crm-document-share"
     title="共享文件"
     :bordered="false"

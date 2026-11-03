@@ -91,6 +91,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ width: '640px', maxHeight: '85vh' }"
     class="finance-form"
     :title="isEdit ? '编辑报销单' : '添加报销单'"
     :bordered="false"

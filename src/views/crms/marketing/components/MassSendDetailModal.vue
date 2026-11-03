@@ -33,7 +33,7 @@ const emit = defineEmits<{
     :show="props.show"
     preset="card"
     title="群发任务详情"
-    style="width: 620px"
+    style="width: 620px; max-height: 85vh"
     @update:show="v => emit('update:show', v)"
   >
     <NDescriptions v-if="props.task" label-placement="left" :column="2" size="small" bordered>

@@ -44,6 +44,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ width: '480px', maxHeight: '85vh' }"
     class="work-order-transfer"
     title="转办工单"
     :bordered="false"

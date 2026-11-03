@@ -309,9 +309,10 @@ async function handleSubmit(): Promise<void> {
 
 <template>
   <NModal
+    preset="card"
     :show="show"
     :mask-closable="false"
-    style="width: 760px"
+    style="width: 760px; max-height: 85vh"
     :title="title"
     @update:show="emit('update:show', $event)"
   >

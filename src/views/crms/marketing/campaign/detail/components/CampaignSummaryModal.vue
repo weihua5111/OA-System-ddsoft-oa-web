@@ -77,6 +77,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ width: '720px', maxHeight: '85vh' }"
     class="campaign-summary-modal"
     title="活动总结"
     :bordered="false"

@@ -63,6 +63,7 @@ const BODY_TIP = '后端群发任务目前只保存了邮件标题，没有单�
   <NModal
     :show="show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="mass-send-info"
     title="群发详情"
     :bordered="false"
@@ -106,7 +107,13 @@ const BODY_TIP = '后端群发任务目前只保存了邮件标题，没有单�
       </NDescriptions>
     </div>
 
-    <NModal :show="bodyShow" preset="card" style="width: 560px" title="邮件正文" @update:show="v => (bodyShow = v)">
+    <NModal
+      :show="bodyShow"
+      preset="card"
+      style="width: 560px; max-height: 85vh"
+      title="邮件正文"
+      @update:show="v => (bodyShow = v)"
+    >
       <NAlert type="warning" :bordered="false" size="small">
         {{ BODY_TIP }}
       </NAlert>

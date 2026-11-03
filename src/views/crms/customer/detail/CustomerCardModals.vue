@@ -179,7 +179,7 @@ watch(
     <NModal
       :show="props.showTransfer"
       preset="card"
-      style="width: 520px"
+      style="width: 520px; max-height: 85vh"
       title="转移客户"
       :mask-closable="false"
       @update:show="v => emit('update:showTransfer', v)"
@@ -234,7 +234,7 @@ watch(
     <NModal
       :show="props.showPublic"
       preset="card"
-      style="width: 520px"
+      style="width: 520px; max-height: 85vh"
       title="移入公海"
       :mask-closable="false"
       @update:show="v => emit('update:showPublic', v)"
@@ -267,7 +267,7 @@ watch(
     <NModal
       :show="props.showTeam"
       preset="card"
-      style="width: 520px"
+      style="width: 520px; max-height: 85vh"
       title="添加协作"
       :mask-closable="false"
       @update:show="v => emit('update:showTeam', v)"

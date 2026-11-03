@@ -173,6 +173,7 @@ function handleConfirm(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="mass-send-picker"
     :title="props.title"
     :bordered="false"

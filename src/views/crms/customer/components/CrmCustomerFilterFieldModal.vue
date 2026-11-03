@@ -68,7 +68,7 @@ function handleConfirm(): void {
   <NModal
     :show="props.show"
     preset="card"
-    style="width: 460px"
+    style="width: 460px; max-height: 85vh"
     :title="CRM_CUSTOMER_FILTER_FIELD_TITLE"
     @update:show="v => emit('update:show', v)"
   >

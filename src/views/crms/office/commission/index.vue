@@ -472,6 +472,7 @@ onMounted(() => {
     <NModal
       :show="ruleShow"
       preset="card"
+      :style="{ width: '640px', maxHeight: '85vh' }"
       class="crm-office-commission__rule"
       title="提成规则说明"
       :bordered="false"

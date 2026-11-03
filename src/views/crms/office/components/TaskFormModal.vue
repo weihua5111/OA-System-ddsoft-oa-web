@@ -114,6 +114,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ width: '640px', maxHeight: '85vh' }"
     class="office-task-form"
     :title="isEdit ? '编辑任务' : '新增任务'"
     :bordered="false"

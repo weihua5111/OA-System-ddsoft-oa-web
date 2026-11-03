@@ -56,7 +56,7 @@ watch(
   <NModal
     :show="show"
     preset="card"
-    style="width: 520px"
+    style="width: 520px; max-height: 85vh"
     title="上传附件"
     :mask-closable="false"
     @update:show="v => emit('update:show', v)"

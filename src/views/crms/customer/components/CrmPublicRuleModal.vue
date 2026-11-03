@@ -41,7 +41,7 @@ const rules = computed(() =>
   <NModal
     :show="props.show"
     preset="card"
-    style="width: 520px"
+    style="width: 520px; max-height: 85vh"
     title="公海规则说明"
     :bordered="false"
     @update:show="(v: boolean) => emit('update:show', v)"

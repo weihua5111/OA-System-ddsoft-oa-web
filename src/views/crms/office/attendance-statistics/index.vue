@@ -512,6 +512,7 @@ onMounted(() => {
     <NModal
       :show="panelShow"
       preset="card"
+      :style="{ width: '760px', maxHeight: '85vh' }"
       class="crm-attendance-statistics__panel"
       :title="panelTitle"
       :bordered="false"

@@ -16,7 +16,12 @@
  * 后端 LeadQuery 也认这两个入参了（原先禁用就是因为表里没有这两列）。
  */
 import { NDatePicker, NInput, NSelect } from 'naive-ui';
-import { CRM_CUSTOMER_SOURCE_LABEL, CRM_HONORIFIC_LABEL, CRM_LEAD_ROLE_LABEL, CRM_LEAD_STATUS_LABEL } from '@/types/api/crms';
+import {
+  CRM_CUSTOMER_SOURCE_LABEL,
+  CRM_HONORIFIC_LABEL,
+  CRM_LEAD_ROLE_LABEL,
+  CRM_LEAD_STATUS_LABEL
+} from '@/types/api/crms';
 import { buildCrmOptions } from '@/views/crms/utils/dict';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
 import type { CrmCustomerSource, CrmLeadStatus } from '@/types/api/crms';
@@ -84,6 +89,7 @@ function toRange(value: [string, string] | null): [number, number] | null {
   <NModal
     :show="props.show"
     preset="card"
+    :style="{ width: '560px', maxHeight: '85vh' }"
     class="crm-lead__advanced"
     title="高级搜索"
     :bordered="false"

@@ -116,6 +116,7 @@ watch(
   <NModal
     :show="props.show"
     preset="card"
+    :style="{ width: '720px', maxHeight: '85vh' }"
     title="公告详情"
     class="crm-notice-detail"
     @update:show="v => emit('update:show', v)"

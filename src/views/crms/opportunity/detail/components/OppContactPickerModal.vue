@@ -78,6 +78,7 @@ watch(
   <NModal
     :show="props.show"
     preset="card"
+    :style="{ width: '480px', maxHeight: '85vh' }"
     title="添加联系人"
     class="crm-opp-contact-picker"
     :mask-closable="false"

@@ -154,6 +154,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="customer-care-handle"
     :title="care?.customerName ? `处理关怀：${care.customerName}` : '处理关怀'"
     :bordered="false"

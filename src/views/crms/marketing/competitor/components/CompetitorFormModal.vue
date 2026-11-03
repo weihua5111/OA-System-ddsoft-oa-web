@@ -110,6 +110,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="competitor-form"
     :title="isEdit ? '编辑竞争对手' : '新增竞争对手'"
     :bordered="false"

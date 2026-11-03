@@ -41,6 +41,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ width: '520px', maxHeight: '85vh' }"
     class="expense-reimburse"
     title="关联报销单"
     :bordered="false"

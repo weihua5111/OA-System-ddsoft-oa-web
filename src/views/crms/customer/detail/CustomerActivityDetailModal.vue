@@ -248,7 +248,7 @@ watch(
   <NModal
     :show="props.show"
     preset="card"
-    style="width: 900px"
+    style="width: 900px; max-height: 85vh"
     title="活动详情"
     :mask-closable="false"
     @update:show="v => emit('update:show', v)"
@@ -346,7 +346,7 @@ watch(
     <NModal
       :show="voidShow"
       preset="card"
-      style="width: 460px"
+      style="width: 460px; max-height: 85vh"
       title="作废活动"
       :mask-closable="false"
       @update:show="v => (voidShow = v)"
@@ -377,7 +377,7 @@ watch(
     <NModal
       :show="summaryShow"
       preset="card"
-      style="width: 520px"
+      style="width: 520px; max-height: 85vh"
       title="活动总结"
       :mask-closable="false"
       @update:show="v => (summaryShow = v)"

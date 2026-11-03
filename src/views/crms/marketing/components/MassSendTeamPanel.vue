@@ -78,7 +78,13 @@ watch(selectedIds, value => emit('change', value.length));
       {{ TEAM_TIP }}
     </NAlert>
 
-    <NModal :show="show" preset="card" style="width: 520px" title="添加团队成员" @update:show="v => (show = v)">
+    <NModal
+      :show="show"
+      preset="card"
+      style="width: 520px; max-height: 85vh"
+      title="添加团队成员"
+      @update:show="v => (show = v)"
+    >
       <NSelect
         :value="selectedIds"
         :options="options"

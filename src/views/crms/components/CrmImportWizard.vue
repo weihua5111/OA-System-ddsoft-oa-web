@@ -260,9 +260,10 @@ watch(
 
 <template>
   <NModal
+    preset="card"
     :show="props.show"
     :mask-closable="false"
-    style="width: 760px"
+    style="width: 760px; max-height: 85vh"
     :title="props.title"
     @update:show="v => emit('update:show', v)"
   >

@@ -55,6 +55,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ width: '480px', maxHeight: '85vh' }"
     class="crm-team"
     :title="props.title"
     :bordered="false"

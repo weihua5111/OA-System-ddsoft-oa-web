@@ -139,6 +139,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="campaign-form"
     :title="isEdit ? '编辑营销活动' : '添加活动'"
     :bordered="false"

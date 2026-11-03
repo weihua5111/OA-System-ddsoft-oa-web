@@ -182,6 +182,7 @@ function handleClose(): void {
   <NModal
     :show="props.show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     title="写工作报告"
     class="crm-work-report-modal"
     :bordered="false"

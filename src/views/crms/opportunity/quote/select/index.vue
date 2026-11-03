@@ -342,6 +342,7 @@ onMounted(() => {
     <NModal
       :show="createShow"
       preset="card"
+      :style="{ width: '520px', maxHeight: '85vh' }"
       title="新增产品"
       class="crm-quote-select__create"
       :bordered="false"

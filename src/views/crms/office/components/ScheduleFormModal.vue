@@ -143,6 +143,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ width: '560px', maxHeight: '85vh' }"
     class="office-schedule-form"
     :title="isEdit ? '编辑日程' : '新增日程'"
     :bordered="false"

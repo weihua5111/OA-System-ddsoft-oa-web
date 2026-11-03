@@ -382,9 +382,10 @@ async function handleSubmit(keepCreating: boolean): Promise<void> {
 
 <template>
   <NModal
+    preset="card"
     :show="show"
     :mask-closable="false"
-    style="width: 860px"
+    style="width: 860px; max-height: 85vh"
     :title="props.customer?.id ? '编辑客户' : '创建客户'"
     @update:show="emit('update:show', $event)"
   >

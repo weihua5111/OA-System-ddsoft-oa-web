@@ -42,6 +42,7 @@ const title = computed(() => `评论(${props.count})`);
   <NModal
     :show="props.show"
     preset="card"
+    :style="{ width: '520px', maxHeight: '85vh' }"
     class="order-comment"
     :title="title"
     :bordered="false"

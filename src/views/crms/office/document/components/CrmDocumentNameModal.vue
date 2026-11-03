@@ -63,6 +63,7 @@ function handleConfirm(): void {
   <NModal
     :show="props.show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="crm-document-name"
     :title="props.title"
     :bordered="false"

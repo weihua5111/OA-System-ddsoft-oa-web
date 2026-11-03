@@ -71,6 +71,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="mass-send-review"
     :title="title"
     :bordered="false"

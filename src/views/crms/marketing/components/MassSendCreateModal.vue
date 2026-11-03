@@ -171,6 +171,7 @@ function handleSubmit(submitForAudit: boolean): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="mass-send-create"
     :title="channelText.title"
     :bordered="false"

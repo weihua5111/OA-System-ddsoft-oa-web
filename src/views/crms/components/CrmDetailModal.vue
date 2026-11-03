@@ -35,7 +35,7 @@ const emit = defineEmits<{
     :show="props.show"
     preset="card"
     :title="props.title"
-    style="width: 640px"
+    style="width: 640px; max-height: 85vh"
     @update:show="v => emit('update:show', v)"
   >
     <NDescriptions label-placement="left" :column="2" size="small" bordered>

@@ -149,6 +149,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ width: '640px', maxHeight: '85vh' }"
     class="office-work-report-form"
     :title="isEdit ? '编辑工作报告' : '新增工作报告'"
     :bordered="false"

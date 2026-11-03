@@ -175,6 +175,7 @@ watch(
   <NModal
     :show="props.show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="crm-template-select"
     :title="PANEL_TITLE"
     :bordered="false"

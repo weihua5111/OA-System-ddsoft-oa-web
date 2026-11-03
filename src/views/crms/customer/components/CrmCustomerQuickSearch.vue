@@ -112,7 +112,7 @@ function handleTop(item: CrmCustomerQuickSearchItem): void {
   <NModal
     :show="props.show"
     preset="card"
-    style="width: 460px"
+    style="width: 460px; max-height: 85vh"
     :title="CRM_CUSTOMER_QUICK_SEARCH.panelTitle"
     @update:show="v => emit('update:show', v)"
   >
@@ -158,7 +158,7 @@ function handleTop(item: CrmCustomerQuickSearchItem): void {
     <NModal
       :show="createShow"
       preset="card"
-      style="width: 420px"
+      style="width: 420px; max-height: 85vh"
       :title="CRM_CUSTOMER_QUICK_SEARCH.createTitle"
       @update:show="v => (createShow = v)"
     >

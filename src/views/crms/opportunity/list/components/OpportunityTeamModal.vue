@@ -49,6 +49,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ width: '480px', maxHeight: '85vh' }"
     class="opportunity-team"
     title="添加协作人"
     :bordered="false"

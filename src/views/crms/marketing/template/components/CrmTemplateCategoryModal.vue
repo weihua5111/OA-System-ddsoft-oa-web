@@ -229,6 +229,7 @@ function handleCancel(): void {
   <NModal
     :show="props.show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="crm-template-category"
     title="分类管理"
     :bordered="false"

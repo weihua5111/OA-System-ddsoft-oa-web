@@ -337,6 +337,7 @@ onMounted(() => {
     <NModal
       :show="showRemove"
       preset="card"
+      :style="{ maxHeight: '85vh' }"
       title="删除报告"
       class="crm-report-detail__modal crm-report-detail__modal--narrow"
       @update:show="(v: boolean) => (showRemove = v)"

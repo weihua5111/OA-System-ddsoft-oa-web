@@ -103,6 +103,7 @@ function handleSubmit(): void {
   <NModal
     :show="props.show"
     preset="card"
+    :style="{ width: '640px', maxHeight: '85vh' }"
     class="order-payment-plan"
     :title="props.mode === 'generate' ? '生成回款计划' : '回款计划'"
     :bordered="false"

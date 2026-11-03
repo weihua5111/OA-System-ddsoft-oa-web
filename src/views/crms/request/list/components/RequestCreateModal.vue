@@ -147,7 +147,7 @@ function handleSubmit(): void {
     :show="show"
     preset="card"
     class="crm-request-create"
-    :style="{ width: '640px' }"
+    :style="{ width: '640px', maxHeight: '85vh' }"
     @update:show="v => emit('update:show', v)"
   >
     <template #header>发起申请审批</template>

@@ -138,7 +138,7 @@ watch(
   <NModal
     :show="show"
     preset="card"
-    style="width: 680px"
+    style="width: 680px; max-height: 85vh"
     :title="modalTitle"
     :mask-closable="false"
     @update:show="v => emit('update:show', v)"

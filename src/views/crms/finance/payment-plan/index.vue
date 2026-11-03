@@ -536,6 +536,7 @@ function handleImport(): void {
     <NModal
       :show="overdueShow"
       preset="card"
+      :style="{ width: '720px', maxHeight: '85vh' }"
       title="逾期计划"
       class="crm-finance-plan__overdue"
       @update:show="v => (overdueShow = v)"

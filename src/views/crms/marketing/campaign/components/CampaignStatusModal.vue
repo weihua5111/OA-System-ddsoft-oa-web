@@ -62,6 +62,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="campaign-status"
     :title="campaignName ? `状态流转：${campaignName}` : '状态流转'"
     :bordered="false"

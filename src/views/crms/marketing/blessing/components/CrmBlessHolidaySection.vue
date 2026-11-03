@@ -346,6 +346,7 @@ onMounted(() => loadRows().catch(() => undefined));
     <NModal
       :show="formShow"
       preset="card"
+      :style="{ maxHeight: '85vh' }"
       class="crm-bless-holiday__modal"
       :title="editingRow ? '编辑节假日' : '新增节假日'"
       :bordered="false"

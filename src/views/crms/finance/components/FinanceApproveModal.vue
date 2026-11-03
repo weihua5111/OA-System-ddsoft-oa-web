@@ -40,6 +40,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ width: '480px', maxHeight: '85vh' }"
     class="finance-approve"
     :title="result === 'approved' ? '审批通过' : result === 'rejected' ? '审批否决' : '驳回审批'"
     :bordered="false"

@@ -55,6 +55,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ width: '480px', maxHeight: '85vh' }"
     class="work-order-action"
     :title="mode === 'finish' ? '完结工单' : '退回工单'"
     :bordered="false"

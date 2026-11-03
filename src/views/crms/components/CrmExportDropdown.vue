@@ -155,7 +155,7 @@ defineExpose({ open: () => (show.value = true), submit });
     <NModal
       :show="show"
       preset="card"
-      style="width: 420px"
+      style="width: 420px; max-height: 85vh"
       title="导出处理中"
       :mask-closable="false"
       :close-on-esc="false"

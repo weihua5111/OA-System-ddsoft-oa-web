@@ -72,6 +72,7 @@ function handleReset(): void {
   <NModal
     :show="props.show"
     preset="card"
+    :style="{ width: '560px', maxHeight: '85vh' }"
     title="高级搜索"
     class="crm-finance-advanced"
     @update:show="v => emit('update:show', v)"

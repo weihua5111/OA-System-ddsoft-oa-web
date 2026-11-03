@@ -144,6 +144,7 @@ watch(
   <NModal
     :show="props.show"
     preset="card"
+    :style="{ width: '560px', maxHeight: '85vh' }"
     title="发布公告"
     class="crm-notice-publish"
     :mask-closable="false"

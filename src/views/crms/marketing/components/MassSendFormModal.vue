@@ -106,6 +106,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ maxHeight: '85vh' }"
     class="mass-send-form"
     :title="isEdit ? '编辑群发任务' : '新增群发任务'"
     :bordered="false"

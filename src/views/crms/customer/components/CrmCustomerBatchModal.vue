@@ -108,9 +108,10 @@ async function handleSubmit(): Promise<void> {
 
 <template>
   <NModal
+    preset="card"
     :show="props.show"
     :mask-closable="false"
-    style="width: 640px"
+    style="width: 640px; max-height: 85vh"
     title="批量编辑"
     @update:show="emit('update:show', $event)"
   >

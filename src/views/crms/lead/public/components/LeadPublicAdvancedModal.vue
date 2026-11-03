@@ -89,6 +89,7 @@ function toRange(value: [string, string] | null): [number, number] | null {
   <NModal
     :show="props.show"
     preset="card"
+    :style="{ width: '560px', maxHeight: '85vh' }"
     class="crm-lead-public__advanced"
     title="高级搜索"
     :bordered="false"

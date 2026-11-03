@@ -44,6 +44,7 @@ function handleSubmit(): void {
   <NModal
     :show="show"
     preset="card"
+    :style="{ width: '480px', maxHeight: '85vh' }"
     class="opportunity-transfer"
     title="转移商机"
     :bordered="false"

@@ -144,7 +144,7 @@ watch(
   <NModal
     :show="show"
     preset="card"
-    style="width: 720px"
+    style="width: 720px; max-height: 85vh"
     title="添加对手"
     :mask-closable="false"
     @update:show="v => emit('update:show', v)"

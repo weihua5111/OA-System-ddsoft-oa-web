@@ -393,6 +393,7 @@ onMounted(() => {
     <NModal
       :show="detailRow !== null"
       preset="card"
+      :style="{ width: '640px', maxHeight: '85vh' }"
       class="crm-followup-list__detail"
       title="跟进详情"
       :bordered="false"
