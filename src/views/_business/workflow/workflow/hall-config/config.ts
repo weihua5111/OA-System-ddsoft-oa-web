@@ -120,7 +120,6 @@ export interface ConfigState {
   basicInfo: string;
   processSteps: ProcessStep[];
   materialsTitle: string;
-  materialsEnabled: boolean;
   materialHeaders: MaterialHeaders;
   materials: MaterialRow[];
   conditionsTitle: string;
@@ -215,7 +214,6 @@ export function createDefaultConfig(definitionName: string): ConfigState {
       { id: 's4', index: 4, name: '出证送达', desc: '办理完成后电子证照自动下发，纸质证照可邮寄' }
     ],
     materialsTitle: '申请材料',
-    materialsEnabled: true,
     materialHeaders: {
       index: '序号',
       name: '材料名称',

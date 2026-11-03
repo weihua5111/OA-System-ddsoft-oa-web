@@ -254,11 +254,7 @@ onMounted(async () => {
             </div>
 
             <!-- 申请材料 -->
-            <div
-              v-show="isTabEnabled('materials') && config.materialsEnabled"
-              id="block-materials"
-              class="content-block"
-            >
+            <div v-show="isTabEnabled('materials')" id="block-materials" class="content-block">
               <h3 class="block-title">{{ config.materialsTitle }}</h3>
               <table class="material-table">
                 <thead>

@@ -12,7 +12,7 @@
     ③ Tab 开关：7 个 Tab 开关 + 每个的区块标题可改
     ④ 基本信息：富文本编辑器（Tiptap）
     ⑤ 办理流程步骤：从 BPMN 自动解析 → 可增/删/改序/改名称/改说明
-    ⑥ 申请材料：标题 + 开关 + 动态行（材料名/类型/份数/必要性/附件）
+    ⑥ 申请材料：标题 + 开关（与 ③ 的「申请材料」Tab 开关同一个状态，两处同开同关）+ 动态行（材料名/类型/份数/必要性/附件）
     ⑦ 办理条件：标题 + 开关 + 动态行
     ⑧ 收费标准：标题 + 动态行（维护方式同办理条件）
     ⑨ 设定依据：标题 + 动态行（名称 + 附件/URL 二选一）
@@ -271,6 +271,19 @@ function isTabEnabled(key: TabKey) {
 }
 
 /**
+ * 「申请材料」的开关有两处入口：③ Tab 开关列表 + ⑥ 章节标题。
+ * 两处读写同一个 tabs.materials.enabled（原独立的 materialsEnabled 字段已删除），
+ * 因此两个开关天然同开同关，不会出现「③ 关了 ⑥ 还开着」的分叉状态。
+ */
+const materialsEnabled = computed<boolean>({
+  get: () => isTabEnabled('materials'),
+  set: (v: boolean) => {
+    const tab = config.value.tabs.find(t => t.key === 'materials');
+    if (tab) tab.enabled = v;
+  }
+});
+
+/**
  * 这些 Tab 的区块标题由各自章节里的「区块标题」输入维护（⑥⑧⑨⑩），
  * ③ 不再重复渲染输入框，避免同一标题两处可改、改一处另一处不同步。
  */
@@ -331,7 +344,7 @@ watch(definitionId, () => {
       </div>
     </div>
 
-    <!-- 配置主体：单列，居中，最大 900px -->
+    <!-- 配置主体：单列，宽度铺满内容区 -->
     <div class="page-body">
       <div class="config-wrap">
         <!-- ① 基本字段 -->
@@ -442,10 +455,17 @@ watch(definitionId, () => {
         </div>
 
         <!-- ⑥ 申请材料 -->
-        <div v-show="isTabEnabled('materials')" class="config-section">
+        <!--
+          这里不再用 isTabEnabled('materials') 隐藏整节：
+          ⑥ 的开关与 ③ 的 Tab 开关是同一个状态，若整节跟着隐藏，
+          用户在 ⑥ 上关掉开关后连开关本身也会消失，只能滚回 ③ 才能重开。
+          保持章节常驻、只隐藏下方表格编辑器（见下方 v-show），与 ⑦ 的交互一致。
+        -->
+        <div class="config-section">
           <h3 class="section-title">
             ⑥ 申请材料
-            <NSwitch v-model:value="config.materialsEnabled" size="small" />
+            <!-- 与 ③「申请材料」Tab 开关同一个状态，两处一起开/关 -->
+            <NSwitch v-model:value="materialsEnabled" size="small" />
           </h3>
           <div class="form-row">
             <label class="form-label">区块标题</label>
@@ -463,7 +483,7 @@ watch(definitionId, () => {
               <NInput v-model:value="config.materialHeaders.action" size="small" class="header-input" />
             </div>
           </div>
-          <div v-show="config.materialsEnabled" class="materials-editor">
+          <div v-show="materialsEnabled" class="materials-editor">
             <div class="materials-header">
               <span class="col col-idx">#</span>
               <span class="col col-name">材料名称</span>
@@ -707,9 +727,8 @@ watch(definitionId, () => {
   overflow-y: auto;
   padding: 20px 16px 40px;
 }
+/* 宽度铺满内容区（原 max-width: 900px 居中，两侧留白过多） */
 .config-wrap {
-  max-width: 900px;
-  margin: 0 auto;
   background: #fff;
   border-radius: 12px;
   border: 1px solid #e5e5ea;
@@ -882,6 +901,9 @@ watch(definitionId, () => {
   font-size: 12px;
   cursor: pointer;
   color: #1f1f1f;
+  /* 所在行是 flex 且输入框 width:100%，不锁死宽度会让「删除」两字竖排成两行 */
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 .mini-btn:hover {
   background: #f2f2f7;
