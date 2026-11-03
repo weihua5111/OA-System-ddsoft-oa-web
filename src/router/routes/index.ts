@@ -463,7 +463,10 @@ const customRoutes: ManualRoute[] = [
       title: '使用帮助配置',
       icon: 'material-symbols:help-outline',
       hideInMenu: true,
-      keepAlive: false
+      keepAlive: false,
+      // 20261104-chenweihua：这两页已在 FULLSCREEN_NO_PADDING_PREFIXES 名单里（全屏模式贴边），
+      // 补上页面级声明让框架 Tab 模式同样贴边，两种打开方式观感一致。
+      noPadding: true
     }
   },
   {
@@ -474,7 +477,8 @@ const customRoutes: ManualRoute[] = [
       title: '使用帮助预览',
       icon: 'material-symbols:preview',
       hideInMenu: true,
-      keepAlive: false
+      keepAlive: false,
+      noPadding: true
     }
   },
   {

@@ -91,5 +91,16 @@ declare module 'vue-router' {
      * 同样用「一个组件 + 路由上的类型标记」实现，语义同 {@link RouteMeta.applyKind}。
      */
     bizType?: string | null;
+    /**
+     * 是否取消布局为内容区注入的统一 16px 边距（页面贴边铺满整个内容区）。
+     *
+     * 20261104-chenweihua：间距从 20260902 起改由 page-host 容器（GlobalContent 的 p-16px）注入，
+     * 页面自己写 padding:0 无效。「全屏模式（新窗口/直接访问）」下有一套
+     * FULLSCREEN_NO_PADDING_PREFIXES 名单可以豁免，但框架（顶部 Tab 标签页）模式下
+     * GlobalContent 用的是默认 show-padding=true，名单不参与判断，于是同一个页面
+     * 在新窗口里贴边、在标签页里左右各空 16px，观感不一致。
+     * 该标记是对**所有布局模式**生效的页面级声明：为 true 时两种模式都贴边铺满。
+     */
+    noPadding?: boolean | null;
   }
 }

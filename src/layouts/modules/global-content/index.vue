@@ -60,9 +60,15 @@ const isStandaloneVisualPage = computed(() =>
  * 或 scoped 写了 padding:0，导致 class 透传丢失或被覆盖，统一 16px 间距对这些页面失效
  * （典型：/portal/portal/carousel、/wecom/edit、/icon-generator）。
  * 把 padding 上移到 page-host 后，无论页面根元素是什么都能稳定拿到四周统一间距。
+ *
+ * 20261104-chenweihua-间距增加「页面级豁免」：meta.noPadding 为 true 的页面不注入间距。
+ * 原有的 FULLSCREEN_NO_PADDING_PREFIXES 名单只作用于全屏模式（base-layout / blank-layout
+ * 在调用处算好 show-padding 传进来），框架 Tab 模式下走的是 <GlobalContent /> 默认值 true，
+ * 于是同一页面在新窗口贴边、在标签页里左右各空 16px。改成在此统一收口：
+ * props.showPadding 是布局模式给的开关，meta.noPadding 是页面自己的声明，两者都允许才加间距。
  */
 const hostClass = computed(() => ({
-  'p-16px': props.showPadding,
+  'p-16px': props.showPadding && !route.meta.noPadding,
   'footer-var': footerVar
 }));
 
