@@ -1825,6 +1825,1019 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
 export const LOGIN_MODULE_PATTERN =
   'pwd-login|code-login|register|reset-pwd|bind-wechat|sso-pwd-login|fallback|system|default|feishu|modern|darktech|minimal|gradient';
 
+/**
+ * 20261103-chenweihua-CRM 路由（/crms/**）单独成块。
+ *
+ * 【为什么要单独拎出来】
+ *   这批路由原先登记在 dynamicConstantRoutes 里，但 **pnpm dev 走的是 static 模式**
+ *   （VITE_AUTH_ROUTE_MODE=static），static 模式的组装函数 createStaticRoutes()
+ *   只拼 [...customRoutes, ...crmEnabledRoutes]：
+ *     · customRoutes 里没有 CRM；
+ *     · crmEnabledRoutes 来自「生成路由」，而生成路由里的 crms_* 被
+ *       filterDoubleCrmRoutes（判据 name.startsWith('crm')）整体剔除
+ *       ⇒ addConstantToCrmRoutes 作用在空集上，是一段死代码。
+ *   ⇒ static 模式可注册的 /crms 路径 = 0 ⇒ /crms/dashboard、/crms/customer 等
+ *     全部 404（地址栏直接敲也一样，不是只菜单点不到）。
+ *
+ *   dynamic 模式同样注册不到：CRM 根带 meta.constant: true，被归进 createDynamicRoutes()
+ *   返回的 constantRoutes，而调用方（store/modules/route/index.ts:209-211）只消费
+ *   .authRoutes ⇒ 那份 constantRoutes 被整份丢弃。
+ *
+ * 【现在的做法】
+ *   路由定义只保留这一份，createStaticRoutes() 与 createDynamicRoutes() 两处组装
+ *   都显式拼上它，不会再漏。CRM 根路由 /crms 带 meta.constant: true，
+ *   因此它进 constantRoutes，由 initConstantRoute() 注册 —— 两种模式都走
+ *   createStaticRoutes()，所以两种模式都能进路由表；
+ *   同时它不在 .authRoutes 里，不会与 dynamic 模式重复注册。
+ *
+ * 【与本仓两处同类处置一致】
+ *   20261102 的 /oa/task 家族、2026-11-03 的 workflow_hall_config 都是同一病因，
+ *   处置办法同样是移到两种模式都取得到的地方。
+ */
+const crmRoutes: AnyElegantRoute[] = [
+  // ============================================================
+  // 20261026-chenweihua：CRM 客户关系管理中台（/crms 十一组 46 页）
+  //
+  // 数据策略：全部对接真实后端 /crm/**，无 mock 兜底 ——
+  //   静默回退假数据会掩盖真实鉴权/接口错误，联调时无法定位。
+  //
+  // 🔴 视图必须在 src/store/modules/route/extended-views.ts 同步登记，
+  //    否则 transform.ts 的 getViewName() 抛错 → 整条路由被丢弃 → 静默 404（控制台无报错）。
+  // 🔴🔴 子路由 name 必须含下划线（crms_customer_list 而非 crms-customer-list）：
+  //    transform.ts 的 isFirstLevelRoute 判据是 !name.includes('_')，
+  //    name 不含下划线的子路由会被误判成顶层单级路由 → 把 'view.xxx'
+  //    当 layout 名去 layouts 里找 → 找不到 → throw → 被 catch 丢弃 → 整组页面全 404。
+  //    注意区分：只有「路由 name」用下划线；component key 用连字符。
+  // ============================================================
+  {
+    name: 'crms',
+    path: '/crms',
+    component: 'layout.base',
+    redirect: '/crms/dashboard',
+    meta: {
+      title: 'CRM 客户关系管理',
+      icon: 'lucide:users-round',
+      order: 61,
+      constant: true
+    },
+    children: [
+      {
+        name: 'crms_dashboard',
+        path: '/crms/dashboard',
+        component: 'view.crms-dashboard',
+        meta: { title: '工作台', icon: 'lucide:layout-dashboard', order: 1 }
+      },
+      {
+        name: 'crms_customer',
+        path: '/crms/customer',
+        meta: { title: '客户管理', icon: 'lucide:users', order: 2 },
+        children: [
+          {
+            name: 'crms_customer_list',
+            path: '/crms/customer/list',
+            component: 'view.crms-customer-list',
+            meta: { title: '客户列表' }
+          },
+          {
+            name: 'crms_customer_public',
+            path: '/crms/customer/public',
+            component: 'view.crms-customer-public',
+            meta: { title: '公海客户' }
+          },
+          {
+            name: 'crms_customer_trash',
+            path: '/crms/customer/trash',
+            component: 'view.crms-customer-trash',
+            meta: { title: '垃圾客户' }
+          },
+          {
+            name: 'crms_customer_filter',
+            path: '/crms/customer/filter',
+            component: 'view.crms-customer-filter',
+            meta: { title: '客户筛选' }
+          },
+          {
+            name: 'crms_lead_list',
+            path: '/crms/lead/list',
+            component: 'view.crms-lead-list',
+            meta: { title: '销售线索' }
+          },
+          {
+            name: 'crms_lead_public',
+            path: '/crms/lead/public',
+            component: 'view.crms-lead-public',
+            meta: { title: '公共线索' }
+          },
+          {
+            name: 'crms_contact_list',
+            path: '/crms/contact/list',
+            component: 'view.crms-contact-list',
+            meta: { title: '联系人列表' }
+          },
+          {
+            name: 'crms_followup_list',
+            path: '/crms/followup/list',
+            component: 'view.crms-followup-list',
+            meta: { title: '跟进记录' }
+          },
+          {
+            name: 'crms_customer_detail',
+            path: '/crms/customer/detail',
+            component: 'view.crms-customer-detail',
+            meta: { title: '客户详情', hideInMenu: true }
+          },
+          {
+            name: 'crms_lead_detail',
+            path: '/crms/lead/detail',
+            component: 'view.crms_lead_detail',
+            meta: { title: '线索详情', hideInMenu: true }
+          },
+          {
+            name: 'crms_contact_detail',
+            path: '/crms/contact/detail',
+            component: 'view.crms_contact_detail',
+            meta: { title: '联系人详情', hideInMenu: true }
+          }
+        ]
+      },
+      {
+        name: 'crms_opportunity',
+        path: '/crms/opportunity',
+        meta: { title: '商机管理', icon: 'lucide:trending-up', order: 3 },
+        children: [
+          {
+            name: 'crms_opportunity_list',
+            path: '/crms/opportunity/list',
+            component: 'view.crms-opportunity-list',
+            meta: { title: '商机管理' }
+          },
+          {
+            name: 'crms_opportunity_detail',
+            path: '/crms/opportunity/detail',
+            component: 'view.crms-opportunity-detail',
+            meta: { title: '商机详情', hideInMenu: true }
+          },
+          {
+            // 20261029-chenweihua：原型《产品报价》—— 商机产品记录的只读表
+            name: 'crms_opportunity_quote_list',
+            path: '/crms/opportunity/quote/list',
+            component: 'view.crms-opportunity-quote-list',
+            meta: { title: '产品报价', hideInMenu: true }
+          },
+          {
+            // 20261029-chenweihua：原型《确认报价》—— 编辑报价表
+            name: 'crms_opportunity_quote_confirm',
+            path: '/crms/opportunity/quote/confirm',
+            component: 'view.crms-opportunity-quote-confirm',
+            meta: { title: '确认报价', hideInMenu: true }
+          },
+          {
+            // 20261029-chenweihua：原型《选择产品》—— 报价页「重新添加」的目标页
+            name: 'crms_opportunity_quote_select',
+            path: '/crms/opportunity/quote/select',
+            component: 'view.crms-opportunity-quote-select',
+            meta: { title: '选择产品', hideInMenu: true }
+          }
+        ]
+      },
+      {
+        name: 'crms_order',
+        path: '/crms/order',
+        meta: { title: '订单管理', icon: 'lucide:shopping-cart', order: 4 },
+        children: [
+          {
+            name: 'crms_order_list',
+            path: '/crms/order/list',
+            component: 'view.crms-order-list',
+            meta: { title: '订单管理' }
+          },
+          {
+            name: 'crms_order_detail',
+            path: '/crms/order/detail',
+            component: 'view.crms-order-detail',
+            meta: { title: '订单详情', hideInMenu: true }
+          }
+        ]
+      },
+      {
+        name: 'crms_finance',
+        path: '/crms/finance',
+        meta: { title: '财务管理', icon: 'lucide:wallet', order: 5 },
+        children: [
+          {
+            name: 'crms_payment_plan',
+            path: '/crms/finance/payment-plan',
+            component: 'view.crms-finance-payment-plan',
+            meta: { title: '回款计划' }
+          },
+          {
+            name: 'crms_payment',
+            path: '/crms/finance/payment',
+            component: 'view.crms-finance-payment',
+            meta: { title: '回款管理' }
+          },
+          {
+            name: 'crms_refund',
+            path: '/crms/finance/refund',
+            component: 'view.crms-finance-refund',
+            meta: { title: '退款管理' }
+          },
+          {
+            name: 'crms_invoice',
+            path: '/crms/finance/invoice',
+            component: 'view.crms-finance-invoice',
+            meta: { title: '发票管理' }
+          },
+          {
+            name: 'crms_expense',
+            path: '/crms/finance/expense',
+            component: 'view.crms-finance-expense',
+            meta: { title: '费用管理' }
+          },
+          {
+            name: 'crms_reimbursement',
+            path: '/crms/finance/reimbursement',
+            component: 'view.crms-finance-reimbursement',
+            meta: { title: '报销管理' }
+          },
+          {
+            name: 'crms_finance_payment-plan_detail',
+            path: '/crms/finance/payment-plan/detail',
+            component: 'view.crms_finance_payment-plan_detail',
+            meta: { title: '回款计划详情', hideInMenu: true }
+          },
+          {
+            name: 'crms_finance_payment_detail',
+            path: '/crms/finance/payment/detail',
+            component: 'view.crms_finance_payment_detail',
+            meta: { title: '回款详情', hideInMenu: true }
+          },
+          {
+            name: 'crms_finance_refund_detail',
+            path: '/crms/finance/refund/detail',
+            component: 'view.crms_finance_refund_detail',
+            meta: { title: '退款详情', hideInMenu: true }
+          },
+          {
+            name: 'crms_finance_invoice_detail',
+            path: '/crms/finance/invoice/detail',
+            component: 'view.crms_finance_invoice_detail',
+            meta: { title: '发票详情', hideInMenu: true }
+          },
+          {
+            name: 'crms_finance_expense_detail',
+            path: '/crms/finance/expense/detail',
+            component: 'view.crms_finance_expense_detail',
+            meta: { title: '费用详情', hideInMenu: true }
+          },
+          {
+            name: 'crms_finance_reimbursement_detail',
+            path: '/crms/finance/reimbursement/detail',
+            component: 'view.crms_finance_reimbursement_detail',
+            meta: { title: '报销单详情', hideInMenu: true }
+          }
+        ]
+      },
+      {
+        name: 'crms_approval',
+        path: '/crms/approval',
+        meta: { title: '审批管理', icon: 'lucide:stamp', order: 6 },
+        children: [
+          {
+            // 20261103-chenweihua（BP-03）：九张审批列表页合并成的「全部类型」入口。
+            // 菜单里放的是下面 9 张独立页，这里保留路由是为了老链接还能打开。
+            name: 'crms_approval_list',
+            path: '/crms/approval/list',
+            component: 'view.crms-approval-list',
+            meta: { title: '审批管理', hideInMenu: true }
+          },
+          {
+            // 20261103-chenweihua（BP-03）：原型《请假审批》——
+            // 九张审批页版式相同、列不同，所以共用一个组件，靠 meta.bizType 定位列。
+            name: 'crms_approval_leave',
+            path: '/crms/approval/leave',
+            component: 'view.crms-approval-list',
+            meta: { title: '请假审批', bizType: 'leave' }
+          },
+          {
+            name: 'crms_approval_travel',
+            path: '/crms/approval/travel',
+            component: 'view.crms-approval-list',
+            meta: { title: '出差审批', bizType: 'travel' }
+          },
+          {
+            name: 'crms_approval_loan',
+            path: '/crms/approval/loan',
+            component: 'view.crms-approval-list',
+            meta: { title: '借款审批', bizType: 'loan' }
+          },
+          {
+            name: 'crms_approval_request',
+            path: '/crms/approval/request',
+            component: 'view.crms-approval-list',
+            meta: { title: '请示审批', bizType: 'request' }
+          },
+          {
+            name: 'crms_approval_visit',
+            path: '/crms/approval/visit',
+            component: 'view.crms-approval-list',
+            meta: { title: '拜访审批', bizType: 'visit' }
+          },
+          {
+            name: 'crms_approval_payment',
+            path: '/crms/approval/payment',
+            component: 'view.crms-approval-list',
+            meta: { title: '回款审批', bizType: 'payment' }
+          },
+          {
+            name: 'crms_approval_refund',
+            path: '/crms/approval/refund',
+            component: 'view.crms-approval-list',
+            meta: { title: '退款审批', bizType: 'refund' }
+          },
+          {
+            name: 'crms_approval_reimbursement',
+            path: '/crms/approval/reimbursement',
+            component: 'view.crms-approval-list',
+            meta: { title: '报销审批', bizType: 'reimbursement' }
+          },
+          {
+            name: 'crms_approval_order',
+            path: '/crms/approval/order',
+            component: 'view.crms-approval-list',
+            meta: { title: '订单审批', bizType: 'order' }
+          }
+        ]
+      },
+      {
+        name: 'crms_work_order',
+        path: '/crms/work-order',
+        meta: { title: '工单管理', icon: 'lucide:wrench', order: 7 },
+        children: [
+          {
+            name: 'crms_work_order_list',
+            path: '/crms/work-order/list',
+            component: 'view.crms-work-order-list',
+            meta: { title: '工单管理' }
+          },
+          {
+            name: 'crms_work_order_detail',
+            path: '/crms/work-order/detail',
+            component: 'view.crms-work-order-detail',
+            meta: { title: '工单详情', hideInMenu: true }
+          }
+        ]
+      },
+      {
+        name: 'crms_marketing',
+        path: '/crms/marketing',
+        meta: { title: '营销工具', icon: 'lucide:megaphone', order: 8 },
+        children: [
+          {
+            name: 'crms_target',
+            path: '/crms/marketing/target',
+            component: 'view.crms-marketing-target',
+            meta: { title: '业绩目标' }
+          },
+          {
+            name: 'crms_campaign',
+            path: '/crms/marketing/campaign',
+            component: 'view.crms-marketing-campaign',
+            meta: { title: '营销活动' }
+          },
+          {
+            // 20261030-chenweihua：原型《活动详情》—— 8 个页签 + 活动日志发布，
+            // 弹窗装不下，补整页；query 带 id 进入，不进侧边栏。
+            name: 'crms_marketing_campaign_detail',
+            path: '/crms/marketing/campaign/detail',
+            component: 'view.crms-marketing-campaign-detail',
+            meta: { title: '活动详情', hideInMenu: true }
+          },
+          {
+            name: 'crms_competitor',
+            path: '/crms/marketing/competitor',
+            component: 'view.crms-marketing-competitor',
+            meta: { title: '竞争对手' }
+          },
+          {
+            name: 'crms_customer_care',
+            path: '/crms/marketing/customer-care',
+            component: 'view.crms-marketing-customer-care',
+            meta: { title: '客户关怀' }
+          },
+          {
+            name: 'crms_sms_task',
+            path: '/crms/marketing/sms-task',
+            component: 'view.crms-marketing-sms-task',
+            meta: { title: '短信群发' }
+          },
+          {
+            name: 'crms_email_task',
+            path: '/crms/marketing/email-task',
+            component: 'view.crms-marketing-email-task',
+            meta: { title: '邮件群发' }
+          },
+          {
+            name: 'crms_marketing_care-setting_birthday',
+            path: '/crms/marketing/care-setting/birthday',
+            component: 'view.crms_marketing_care-setting_birthday',
+            meta: { title: '生日关怀', hideInMenu: true }
+          },
+          {
+            name: 'crms_marketing_care-setting_holiday',
+            path: '/crms/marketing/care-setting/holiday',
+            component: 'view.crms_marketing_care-setting_holiday',
+            meta: { title: '节日关怀', hideInMenu: true }
+          },
+          {
+            // 20261029-chenweihua：原型《生日自动祝福功能设置》《节假日自动祝福功能设置》《祝福记录》
+            // 《短信模板》《邮件模板》的 1:1 页面。
+            // crms 路由一律手写（生成器产出的 crm* 路由会被 filterDoubleCrmRoutes 过滤掉），
+            // view key 走 extended-views.ts 的手写登记。
+            name: 'crms_marketing_blessing_birthday',
+            path: '/crms/marketing/blessing/birthday',
+            component: 'view.crms-marketing-blessing-birthday',
+            meta: { title: '生日自动祝福' }
+          },
+          {
+            name: 'crms_marketing_blessing_holiday',
+            path: '/crms/marketing/blessing/holiday',
+            component: 'view.crms-marketing-blessing-holiday',
+            meta: { title: '节假日自动祝福' }
+          },
+          {
+            name: 'crms_marketing_blessing_record',
+            path: '/crms/marketing/blessing/record',
+            component: 'view.crms-marketing-blessing-record',
+            meta: { title: '祝福记录' }
+          },
+          {
+            name: 'crms_marketing_template_sms',
+            path: '/crms/marketing/template/sms',
+            component: 'view.crms-marketing-template-sms',
+            meta: { title: '短信模板' }
+          },
+          {
+            name: 'crms_marketing_template_email',
+            path: '/crms/marketing/template/email',
+            component: 'view.crms-marketing-template-email',
+            meta: { title: '邮件模板' }
+          }
+        ]
+      },
+      {
+        name: 'crms_office',
+        path: '/crms/office',
+        meta: { title: '办公管理', icon: 'lucide:briefcase', order: 9 },
+        children: [
+          {
+            name: 'crms_task',
+            path: '/crms/office/task',
+            component: 'view.crms-office-task',
+            meta: { title: '任务管理' }
+          },
+          {
+            // 20261029-chenweihua：原型《跟进任务》—— 卡片形态的任务列表，与《任务管理》分开成页
+            name: 'crms_office_task_followup',
+            path: '/crms/office/task/followup',
+            component: 'view.crms-office-task-followup',
+            meta: { title: '跟进任务' }
+          },
+          {
+            name: 'crms_office_task_detail',
+            path: '/crms/office/task/detail',
+            component: 'view.crms_office_task_detail',
+            meta: { title: '任务详情', hideInMenu: true }
+          },
+          {
+            name: 'crms_schedule',
+            path: '/crms/office/schedule',
+            component: 'view.crms-office-schedule',
+            meta: { title: '日程管理' }
+          },
+          {
+            // 20261029-chenweihua：原型的《报告详情》只有一份实现，统一放在统计域
+            // （/crms/stat/report/work-report-detail，版式贴原型：批阅记录是卡片列表）。
+            // 办公域的「工作报告」列表点详情直接跳过去，不再维护第二份。
+            name: 'crms_work_report',
+            path: '/crms/office/work-report',
+            component: 'view.crms-office-work-report',
+            meta: { title: '工作报告' }
+          },
+          {
+            // 20261029-chenweihua：旧链接兼容入口 —— 页面本身只做转跳，
+            // 真实实现是 /crms/stat/report/work-report-detail。
+            name: 'crms_office_work-report_detail',
+            path: '/crms/office/work-report/detail',
+            component: 'view.crms_office_work-report_detail',
+            meta: { title: '工作报告详情', hideInMenu: true }
+          },
+          {
+            name: 'crms_attendance',
+            path: '/crms/office/attendance',
+            component: 'view.crms-office-attendance',
+            meta: { title: '考勤日历' }
+          },
+          {
+            name: 'crms_attendance_statistics',
+            path: '/crms/office/attendance-statistics',
+            component: 'view.crms-office-attendance-statistics',
+            meta: { title: '考勤统计' }
+          },
+          {
+            name: 'crms_mobile_checkin',
+            path: '/crms/office/mobile-checkin',
+            component: 'view.crms-office-mobile-checkin',
+            meta: { title: '移动签到' }
+          },
+          {
+            name: 'crms_performance',
+            path: '/crms/office/performance',
+            component: 'view.crms-office-performance',
+            meta: { title: '员工绩效' }
+          },
+          {
+            name: 'crms_commission',
+            path: '/crms/office/commission',
+            component: 'view.crms-office-commission',
+            meta: { title: '业绩提成' }
+          },
+          {
+            name: 'crms_document',
+            path: '/crms/office/document',
+            component: 'view.crms-office-document',
+            meta: { title: '文档管理' }
+          },
+          {
+            name: 'crms_call_record',
+            path: '/crms/record/call',
+            component: 'view.crms-record-call',
+            meta: { title: '通话记录' }
+          },
+          {
+            name: 'crms_sms_record',
+            path: '/crms/record/sms',
+            component: 'view.crms-record-sms',
+            meta: { title: '短信记录' }
+          },
+          {
+            name: 'crms_import_record',
+            path: '/crms/record/import',
+            component: 'view.crms-record-import',
+            meta: { title: '导入记录' }
+          },
+          {
+            name: 'crms_export_record',
+            path: '/crms/record/export',
+            component: 'view.crms-record-export',
+            meta: { title: '导出记录' }
+          }
+        ]
+      },
+      {
+        name: 'crms_request',
+        path: '/crms/request',
+        meta: { title: '办工申请', icon: 'lucide:file-plus', order: 10 },
+        children: [
+          {
+            // 20261103-chenweihua（BP-03）：五张申请单页合并成的「全部类型」入口。
+            // 菜单里放的是下面 5 张独立页，这里保留路由是为了老链接还能打开。
+            name: 'crms_request_list',
+            path: '/crms/request/list',
+            component: 'view.crms-request-list',
+            meta: { title: '办工申请', hideInMenu: true }
+          },
+          {
+            // 20261103-chenweihua（BP-03）：原型《请假申请》——
+            // 五张申请单页版式相同、列与表单不同，所以共用一个组件，靠 meta.applyKind 定位。
+            name: 'crms_request_leave',
+            path: '/crms/request/leave',
+            component: 'view.crms-request-list',
+            meta: { title: '请假申请', applyKind: 'leave' }
+          },
+          {
+            name: 'crms_request_travel',
+            path: '/crms/request/travel',
+            component: 'view.crms-request-list',
+            meta: { title: '出差申请', applyKind: 'travel' }
+          },
+          {
+            name: 'crms_request_loan',
+            path: '/crms/request/loan',
+            component: 'view.crms-request-list',
+            meta: { title: '借款申请', applyKind: 'loan' }
+          },
+          {
+            name: 'crms_request_instruct',
+            path: '/crms/request/instruct',
+            component: 'view.crms-request-list',
+            meta: { title: '工作请示', applyKind: 'instruct' }
+          },
+          {
+            name: 'crms_request_visit',
+            path: '/crms/request/visit',
+            component: 'view.crms-request-list',
+            meta: { title: '客户拜访', applyKind: 'visit' }
+          },
+          {
+            // 20261103-chenweihua（BP-03）：原型里五类申请单各有「待审批 / 已通过」两张详情页，
+            // 共 10 张 —— 状态是单据自己的属性，不是路由属性，所以每类只要一条详情路由。
+            name: 'crms_request_detail_leave',
+            path: '/crms/request/detail/leave',
+            component: 'view.crms-request-detail',
+            meta: { title: '请假申请详情', applyKind: 'leave', hideInMenu: true }
+          },
+          {
+            name: 'crms_request_detail_travel',
+            path: '/crms/request/detail/travel',
+            component: 'view.crms-request-detail',
+            meta: { title: '出差申请详情', applyKind: 'travel', hideInMenu: true }
+          },
+          {
+            name: 'crms_request_detail_loan',
+            path: '/crms/request/detail/loan',
+            component: 'view.crms-request-detail',
+            meta: { title: '借款申请详情', applyKind: 'loan', hideInMenu: true }
+          },
+          {
+            name: 'crms_request_detail_instruct',
+            path: '/crms/request/detail/instruct',
+            component: 'view.crms-request-detail',
+            meta: { title: '工作请示详情', applyKind: 'instruct', hideInMenu: true }
+          },
+          {
+            name: 'crms_request_detail_visit',
+            path: '/crms/request/detail/visit',
+            component: 'view.crms-request-detail',
+            meta: { title: '客户拜访详情', applyKind: 'visit', hideInMenu: true }
+          }
+        ]
+      },
+      {
+        name: 'crms_config',
+        path: '/crms/config',
+        meta: { title: '系统配置', icon: 'lucide:settings-2', order: 13 },
+        children: [
+          {
+            name: 'crms_config_notice',
+            path: '/crms/config/notice',
+            component: 'view.crms_config_notice',
+            meta: { title: '系统公告' }
+          },
+          {
+            name: 'crms_config_message',
+            path: '/crms/config/message',
+            component: 'view.crms_config_message',
+            meta: { title: '内部消息' }
+          }
+        ]
+      },
+      {
+        name: 'crms_stat',
+        path: '/crms/stat',
+        meta: { title: '统计报表', icon: 'lucide:bar-chart-3', order: 11 },
+        children: [
+          {
+            name: 'crms_stat_process',
+            path: '/crms/stat/process',
+            component: 'view.crms-stat-process',
+            meta: { title: '销售过程统计' }
+          },
+          {
+            name: 'crms_stat_performance',
+            path: '/crms/stat/performance',
+            component: 'view.crms-stat-performance',
+            meta: { title: '销售业绩统计' }
+          },
+          {
+            name: 'crms_stat_rank',
+            path: '/crms/stat/rank',
+            component: 'view.crms-stat-rank',
+            meta: { title: '销售排名统计' }
+          },
+          {
+            name: 'crms_stat_customer',
+            path: '/crms/stat/customer',
+            component: 'view.crms-stat-customer',
+            meta: { title: '客户数据分析' }
+          },
+          {
+            name: 'crms_stat_summary',
+            path: '/crms/stat/summary',
+            component: 'view.crms-stat-summary',
+            meta: { title: '综合数据统计' }
+          },
+          {
+            // 20261029-chenweihua：原型《新增客户》《新增商机》两页其实是同一张「目标达成统计」页的两个页签
+            name: 'crms_stat_target_achievement',
+            path: '/crms/stat/target-achievement',
+            component: 'view.crms-stat-target-achievement',
+            meta: { title: '目标达成统计' }
+          },
+          {
+            // 20261029-chenweihua：报表域 48 个页面（39 张由 registry 定义表驱动 + 9 张独立实现）。
+            //   视图 key 取自 gen-route 生成的 imports.ts（crms_stat_report_<key>），
+            //   因为 filterDoubleCrmRoutes() 会过滤掉所有 name 以 crm 开头的生成路由，只能手写在这里。
+            name: 'crms_stat_report',
+            path: '/crms/stat/report',
+            meta: { title: '统计报表', icon: 'lucide:file-bar-chart-2', order: 12 },
+            children: [
+              {
+                name: 'crms_stat_report_lead-record',
+                path: '/crms/stat/report/lead-record',
+                component: 'view.crms_stat_report_lead-record',
+                meta: { title: '线索记录报表' }
+              },
+              {
+                name: 'crms_stat_report_customer-record',
+                path: '/crms/stat/report/customer-record',
+                component: 'view.crms_stat_report_customer-record',
+                meta: { title: '客户记录报表' }
+              },
+              {
+                name: 'crms_stat_report_opportunity-record',
+                path: '/crms/stat/report/opportunity-record',
+                component: 'view.crms_stat_report_opportunity-record',
+                meta: { title: '商机记录报表' }
+              },
+              {
+                name: 'crms_stat_report_order-record',
+                path: '/crms/stat/report/order-record',
+                component: 'view.crms_stat_report_order-record',
+                meta: { title: '订单记录报表' }
+              },
+              {
+                name: 'crms_stat_report_deal-order',
+                path: '/crms/stat/report/deal-order',
+                component: 'view.crms_stat_report_deal-order',
+                meta: { title: '成交订单报表' }
+              },
+              {
+                name: 'crms_stat_report_deal-order-detail',
+                path: '/crms/stat/report/deal-order-detail',
+                component: 'view.crms_stat_report_deal-order-detail',
+                meta: { title: '成交订单报表（产品明细）' }
+              },
+              {
+                name: 'crms_stat_report_deal-opportunity',
+                path: '/crms/stat/report/deal-opportunity',
+                component: 'view.crms_stat_report_deal-opportunity',
+                meta: { title: '成交商机报表' }
+              },
+              {
+                name: 'crms_stat_report_invoice-record',
+                path: '/crms/stat/report/invoice-record',
+                component: 'view.crms_stat_report_invoice-record',
+                meta: { title: '开票记录报表' }
+              },
+              {
+                name: 'crms_stat_report_payment-record',
+                path: '/crms/stat/report/payment-record',
+                component: 'view.crms_stat_report_payment-record',
+                meta: { title: '回款记录报表' }
+              },
+              {
+                name: 'crms_stat_report_payment-plan-record',
+                path: '/crms/stat/report/payment-plan-record',
+                component: 'view.crms_stat_report_payment-plan-record',
+                meta: { title: '计划回款报表' }
+              },
+              {
+                name: 'crms_stat_report_group-product',
+                path: '/crms/stat/report/group-product',
+                component: 'view.crms_stat_report_group-product',
+                meta: { title: '按产品汇总' }
+              },
+              {
+                name: 'crms_stat_report_group-category',
+                path: '/crms/stat/report/group-category',
+                component: 'view.crms_stat_report_group-category',
+                meta: { title: '按分类汇总' }
+              },
+              {
+                name: 'crms_stat_report_group-time',
+                path: '/crms/stat/report/group-time',
+                component: 'view.crms_stat_report_group-time',
+                meta: { title: '按时间汇总' }
+              },
+              {
+                name: 'crms_stat_report_group-create-by',
+                path: '/crms/stat/report/group-create-by',
+                component: 'view.crms_stat_report_group-create-by',
+                meta: { title: '按创建人员汇总' }
+              },
+              {
+                name: 'crms_stat_report_group-create-time',
+                path: '/crms/stat/report/group-create-time',
+                component: 'view.crms_stat_report_group-create-time',
+                meta: { title: '按创建时间汇总' }
+              },
+              {
+                name: 'crms_stat_report_group-owner',
+                path: '/crms/stat/report/group-owner',
+                component: 'view.crms_stat_report_group-owner',
+                meta: { title: '按负责人员汇总' }
+              },
+              {
+                name: 'crms_stat_report_group-country',
+                path: '/crms/stat/report/group-country',
+                component: 'view.crms_stat_report_group-country',
+                meta: { title: '按国家分布' }
+              },
+              {
+                name: 'crms_stat_report_group-province',
+                path: '/crms/stat/report/group-province',
+                component: 'view.crms_stat_report_group-province',
+                meta: { title: '按省份分布' }
+              },
+              {
+                name: 'crms_stat_report_group-payment-plan',
+                path: '/crms/stat/report/group-payment-plan',
+                component: 'view.crms_stat_report_group-payment-plan',
+                meta: { title: '回款计划汇总' }
+              },
+              {
+                name: 'crms_stat_report_group-deal-opportunity',
+                path: '/crms/stat/report/group-deal-opportunity',
+                component: 'view.crms_stat_report_group-deal-opportunity',
+                meta: { title: '成交商机汇总' }
+              },
+              {
+                name: 'crms_stat_report_dim-city',
+                path: '/crms/stat/report/dim-city',
+                component: 'view.crms_stat_report_dim-city',
+                meta: { title: '所在城市' }
+              },
+              {
+                name: 'crms_stat_report_dim-industry',
+                path: '/crms/stat/report/dim-industry',
+                component: 'view.crms_stat_report_dim-industry',
+                meta: { title: '所属行业' }
+              },
+              {
+                name: 'crms_stat_report_dim-status',
+                path: '/crms/stat/report/dim-status',
+                component: 'view.crms_stat_report_dim-status',
+                meta: { title: '客户状态' }
+              },
+              {
+                name: 'crms_stat_report_dim-level',
+                path: '/crms/stat/report/dim-level',
+                component: 'view.crms_stat_report_dim-level',
+                meta: { title: '客户星级' }
+              },
+              {
+                name: 'crms_stat_report_dim-source',
+                path: '/crms/stat/report/dim-source',
+                component: 'view.crms_stat_report_dim-source',
+                meta: { title: '客户来源' }
+              },
+              {
+                name: 'crms_stat_report_dim-follow-target',
+                path: '/crms/stat/report/dim-follow-target',
+                component: 'view.crms_stat_report_dim-follow-target',
+                meta: { title: '跟进对象' }
+              },
+              {
+                name: 'crms_stat_report_dim-follow-type',
+                path: '/crms/stat/report/dim-follow-type',
+                component: 'view.crms_stat_report_dim-follow-type',
+                meta: { title: '跟进类型' }
+              },
+              {
+                name: 'crms_stat_report_dim-follow-count',
+                path: '/crms/stat/report/dim-follow-count',
+                component: 'view.crms_stat_report_dim-follow-count',
+                meta: { title: '跟进次数' }
+              },
+              {
+                name: 'crms_stat_report_money-deal',
+                path: '/crms/stat/report/money-deal',
+                component: 'view.crms_stat_report_money-deal',
+                meta: { title: '成交金额' }
+              },
+              {
+                name: 'crms_stat_report_money-payment',
+                path: '/crms/stat/report/money-payment',
+                component: 'view.crms_stat_report_money-payment',
+                meta: { title: '回款金额' }
+              },
+              {
+                name: 'crms_stat_report_mass-sms',
+                path: '/crms/stat/report/mass-sms',
+                component: 'view.crms_stat_report_mass-sms',
+                meta: { title: '短信群发分析' }
+              },
+              {
+                name: 'crms_stat_report_mass-email',
+                path: '/crms/stat/report/mass-email',
+                component: 'view.crms_stat_report_mass-email',
+                meta: { title: '邮件群发分析' }
+              },
+              {
+                name: 'crms_stat_report_domain-office',
+                path: '/crms/stat/report/domain-office',
+                component: 'view.crms_stat_report_domain-office',
+                meta: { title: '办公数据统计' }
+              },
+              {
+                name: 'crms_stat_report_domain-work-order',
+                path: '/crms/stat/report/domain-work-order',
+                component: 'view.crms_stat_report_domain-work-order',
+                meta: { title: '工单数据统计' }
+              },
+              {
+                name: 'crms_stat_report_domain-approval',
+                path: '/crms/stat/report/domain-approval',
+                component: 'view.crms_stat_report_domain-approval',
+                meta: { title: '审批数据统计' }
+              },
+              {
+                name: 'crms_stat_report_customer-top10',
+                path: '/crms/stat/report/customer-top10',
+                component: 'view.crms_stat_report_customer-top10',
+                meta: { title: '客户成交top10' }
+              },
+              {
+                name: 'crms_stat_report_customer-contact',
+                path: '/crms/stat/report/customer-contact',
+                component: 'view.crms_stat_report_customer-contact',
+                meta: { title: '联系数据分析' }
+              },
+              {
+                name: 'crms_stat_report_sales-funnel',
+                path: '/crms/stat/report/sales-funnel',
+                component: 'view.crms_stat_report_sales-funnel',
+                meta: { title: '销售漏斗报表' }
+              },
+              {
+                name: 'crms_stat_report_sales-forecast',
+                path: '/crms/stat/report/sales-forecast',
+                component: 'view.crms_stat_report_sales-forecast',
+                meta: { title: '销售预测报表' }
+              },
+              {
+                name: 'crms_stat_report_biz-comprehensive',
+                path: '/crms/stat/report/biz-comprehensive',
+                component: 'view.crms_stat_report_biz-comprehensive',
+                meta: { title: '业务综合统计' }
+              },
+              {
+                name: 'crms_stat_report_biz-growth',
+                path: '/crms/stat/report/biz-growth',
+                component: 'view.crms_stat_report_biz-growth',
+                meta: { title: '业务增长统计' }
+              },
+              {
+                name: 'crms_stat_report_customer-attribute',
+                path: '/crms/stat/report/customer-attribute',
+                component: 'view.crms_stat_report_customer-attribute',
+                meta: { title: '客户属性分析' }
+              },
+              {
+                name: 'crms_stat_report_customer-deal-rate',
+                path: '/crms/stat/report/customer-deal-rate',
+                component: 'view.crms_stat_report_customer-deal-rate',
+                meta: { title: '客户成交率分析' }
+              },
+              {
+                name: 'crms_stat_report_domain-report',
+                path: '/crms/stat/report/domain-report',
+                component: 'view.crms_stat_report_domain-report',
+                meta: { title: '报告统计' }
+              },
+              {
+                name: 'crms_stat_report_money-finance',
+                path: '/crms/stat/report/money-finance',
+                component: 'view.crms_stat_report_money-finance',
+                meta: { title: '财务数据分析' }
+              },
+              {
+                name: 'crms_stat_report_sales-forecast-analysis',
+                path: '/crms/stat/report/sales-forecast-analysis',
+                component: 'view.crms_stat_report_sales-forecast-analysis',
+                meta: { title: '销售预测分析' }
+              },
+              {
+                name: 'crms_stat_report_sales-funnel-analysis',
+                path: '/crms/stat/report/sales-funnel-analysis',
+                component: 'view.crms_stat_report_sales-funnel-analysis',
+                meta: { title: '销售漏斗分析' }
+              },
+              {
+                name: 'crms_stat_report_work-report-detail',
+                path: '/crms/stat/report/work-report-detail',
+                component: 'view.crms_stat_report_work-report-detail',
+                meta: { title: '报告详情' }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+];
+
 /** create routes when the auth route mode is static */
 export function createStaticRoutes() {
   if (cachedStaticRoutes) {
@@ -1961,7 +2974,7 @@ export function createStaticRoutes() {
 
   const crmEnabledRoutes = addConstantToCrmRoutes([...routesWithoutCrm]);
 
-  [...customRoutes, ...crmEnabledRoutes].forEach(item => {
+  [...customRoutes, ...crmRoutes, ...crmEnabledRoutes].forEach(item => {
     if (item.meta?.constant) {
       constantRoutes.push(item);
     } else {
@@ -4027,989 +5040,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
       activePath: '/info/system',
       keepAlive: true
     }
-  },
-  // ============================================================
-  // 20261026-chenweihua：CRM 客户关系管理中台（/crms 十一组 46 页）
-  //
-  // 数据策略：全部对接真实后端 /crm/**，无 mock 兜底 ——
-  //   静默回退假数据会掩盖真实鉴权/接口错误，联调时无法定位。
-  //
-  // 🔴 视图必须在 src/store/modules/route/extended-views.ts 同步登记，
-  //    否则 transform.ts 的 getViewName() 抛错 → 整条路由被丢弃 → 静默 404（控制台无报错）。
-  // 🔴🔴 子路由 name 必须含下划线（crms_customer_list 而非 crms-customer-list）：
-  //    transform.ts 的 isFirstLevelRoute 判据是 !name.includes('_')，
-  //    name 不含下划线的子路由会被误判成顶层单级路由 → 把 'view.xxx'
-  //    当 layout 名去 layouts 里找 → 找不到 → throw → 被 catch 丢弃 → 整组页面全 404。
-  //    注意区分：只有「路由 name」用下划线；component key 用连字符。
-  // ============================================================
-  {
-    name: 'crms',
-    path: '/crms',
-    component: 'layout.base',
-    redirect: '/crms/dashboard',
-    meta: {
-      title: 'CRM 客户关系管理',
-      icon: 'lucide:users-round',
-      order: 61,
-      constant: true
-    },
-    children: [
-      {
-        name: 'crms_dashboard',
-        path: '/crms/dashboard',
-        component: 'view.crms-dashboard',
-        meta: { title: '工作台', icon: 'lucide:layout-dashboard', order: 1 }
-      },
-      {
-        name: 'crms_customer',
-        path: '/crms/customer',
-        meta: { title: '客户管理', icon: 'lucide:users', order: 2 },
-        children: [
-          {
-            name: 'crms_customer_list',
-            path: '/crms/customer/list',
-            component: 'view.crms-customer-list',
-            meta: { title: '客户列表' }
-          },
-          {
-            name: 'crms_customer_public',
-            path: '/crms/customer/public',
-            component: 'view.crms-customer-public',
-            meta: { title: '公海客户' }
-          },
-          {
-            name: 'crms_customer_trash',
-            path: '/crms/customer/trash',
-            component: 'view.crms-customer-trash',
-            meta: { title: '垃圾客户' }
-          },
-          {
-            name: 'crms_customer_filter',
-            path: '/crms/customer/filter',
-            component: 'view.crms-customer-filter',
-            meta: { title: '客户筛选' }
-          },
-          {
-            name: 'crms_lead_list',
-            path: '/crms/lead/list',
-            component: 'view.crms-lead-list',
-            meta: { title: '销售线索' }
-          },
-          {
-            name: 'crms_lead_public',
-            path: '/crms/lead/public',
-            component: 'view.crms-lead-public',
-            meta: { title: '公共线索' }
-          },
-          {
-            name: 'crms_contact_list',
-            path: '/crms/contact/list',
-            component: 'view.crms-contact-list',
-            meta: { title: '联系人列表' }
-          },
-          {
-            name: 'crms_followup_list',
-            path: '/crms/followup/list',
-            component: 'view.crms-followup-list',
-            meta: { title: '跟进记录' }
-          },
-          {
-            name: 'crms_customer_detail',
-            path: '/crms/customer/detail',
-            component: 'view.crms-customer-detail',
-            meta: { title: '客户详情', hideInMenu: true }
-          },
-          {
-            name: 'crms_lead_detail',
-            path: '/crms/lead/detail',
-            component: 'view.crms_lead_detail',
-            meta: { title: '线索详情', hideInMenu: true }
-          },
-          {
-            name: 'crms_contact_detail',
-            path: '/crms/contact/detail',
-            component: 'view.crms_contact_detail',
-            meta: { title: '联系人详情', hideInMenu: true }
-          }
-        ]
-      },
-      {
-        name: 'crms_opportunity',
-        path: '/crms/opportunity',
-        meta: { title: '商机管理', icon: 'lucide:trending-up', order: 3 },
-        children: [
-          {
-            name: 'crms_opportunity_list',
-            path: '/crms/opportunity/list',
-            component: 'view.crms-opportunity-list',
-            meta: { title: '商机管理' }
-          },
-          {
-            name: 'crms_opportunity_detail',
-            path: '/crms/opportunity/detail',
-            component: 'view.crms-opportunity-detail',
-            meta: { title: '商机详情', hideInMenu: true }
-          },
-          {
-            // 20261029-chenweihua：原型《产品报价》—— 商机产品记录的只读表
-            name: 'crms_opportunity_quote_list',
-            path: '/crms/opportunity/quote/list',
-            component: 'view.crms-opportunity-quote-list',
-            meta: { title: '产品报价', hideInMenu: true }
-          },
-          {
-            // 20261029-chenweihua：原型《确认报价》—— 编辑报价表
-            name: 'crms_opportunity_quote_confirm',
-            path: '/crms/opportunity/quote/confirm',
-            component: 'view.crms-opportunity-quote-confirm',
-            meta: { title: '确认报价', hideInMenu: true }
-          },
-          {
-            // 20261029-chenweihua：原型《选择产品》—— 报价页「重新添加」的目标页
-            name: 'crms_opportunity_quote_select',
-            path: '/crms/opportunity/quote/select',
-            component: 'view.crms-opportunity-quote-select',
-            meta: { title: '选择产品', hideInMenu: true }
-          }
-        ]
-      },
-      {
-        name: 'crms_order',
-        path: '/crms/order',
-        meta: { title: '订单管理', icon: 'lucide:shopping-cart', order: 4 },
-        children: [
-          {
-            name: 'crms_order_list',
-            path: '/crms/order/list',
-            component: 'view.crms-order-list',
-            meta: { title: '订单管理' }
-          },
-          {
-            name: 'crms_order_detail',
-            path: '/crms/order/detail',
-            component: 'view.crms-order-detail',
-            meta: { title: '订单详情', hideInMenu: true }
-          }
-        ]
-      },
-      {
-        name: 'crms_finance',
-        path: '/crms/finance',
-        meta: { title: '财务管理', icon: 'lucide:wallet', order: 5 },
-        children: [
-          {
-            name: 'crms_payment_plan',
-            path: '/crms/finance/payment-plan',
-            component: 'view.crms-finance-payment-plan',
-            meta: { title: '回款计划' }
-          },
-          {
-            name: 'crms_payment',
-            path: '/crms/finance/payment',
-            component: 'view.crms-finance-payment',
-            meta: { title: '回款管理' }
-          },
-          {
-            name: 'crms_refund',
-            path: '/crms/finance/refund',
-            component: 'view.crms-finance-refund',
-            meta: { title: '退款管理' }
-          },
-          {
-            name: 'crms_invoice',
-            path: '/crms/finance/invoice',
-            component: 'view.crms-finance-invoice',
-            meta: { title: '发票管理' }
-          },
-          {
-            name: 'crms_expense',
-            path: '/crms/finance/expense',
-            component: 'view.crms-finance-expense',
-            meta: { title: '费用管理' }
-          },
-          {
-            name: 'crms_reimbursement',
-            path: '/crms/finance/reimbursement',
-            component: 'view.crms-finance-reimbursement',
-            meta: { title: '报销管理' }
-          },
-          {
-            name: 'crms_finance_payment-plan_detail',
-            path: '/crms/finance/payment-plan/detail',
-            component: 'view.crms_finance_payment-plan_detail',
-            meta: { title: '回款计划详情', hideInMenu: true }
-          },
-          {
-            name: 'crms_finance_payment_detail',
-            path: '/crms/finance/payment/detail',
-            component: 'view.crms_finance_payment_detail',
-            meta: { title: '回款详情', hideInMenu: true }
-          },
-          {
-            name: 'crms_finance_refund_detail',
-            path: '/crms/finance/refund/detail',
-            component: 'view.crms_finance_refund_detail',
-            meta: { title: '退款详情', hideInMenu: true }
-          },
-          {
-            name: 'crms_finance_invoice_detail',
-            path: '/crms/finance/invoice/detail',
-            component: 'view.crms_finance_invoice_detail',
-            meta: { title: '发票详情', hideInMenu: true }
-          },
-          {
-            name: 'crms_finance_expense_detail',
-            path: '/crms/finance/expense/detail',
-            component: 'view.crms_finance_expense_detail',
-            meta: { title: '费用详情', hideInMenu: true }
-          },
-          {
-            name: 'crms_finance_reimbursement_detail',
-            path: '/crms/finance/reimbursement/detail',
-            component: 'view.crms_finance_reimbursement_detail',
-            meta: { title: '报销单详情', hideInMenu: true }
-          }
-        ]
-      },
-      {
-        name: 'crms_approval',
-        path: '/crms/approval',
-        meta: { title: '审批管理', icon: 'lucide:stamp', order: 6 },
-        children: [
-          {
-            // 20261103-chenweihua（BP-03）：九张审批列表页合并成的「全部类型」入口。
-            // 菜单里放的是下面 9 张独立页，这里保留路由是为了老链接还能打开。
-            name: 'crms_approval_list',
-            path: '/crms/approval/list',
-            component: 'view.crms-approval-list',
-            meta: { title: '审批管理', hideInMenu: true }
-          },
-          {
-            // 20261103-chenweihua（BP-03）：原型《请假审批》——
-            // 九张审批页版式相同、列不同，所以共用一个组件，靠 meta.bizType 定位列。
-            name: 'crms_approval_leave',
-            path: '/crms/approval/leave',
-            component: 'view.crms-approval-list',
-            meta: { title: '请假审批', bizType: 'leave' }
-          },
-          {
-            name: 'crms_approval_travel',
-            path: '/crms/approval/travel',
-            component: 'view.crms-approval-list',
-            meta: { title: '出差审批', bizType: 'travel' }
-          },
-          {
-            name: 'crms_approval_loan',
-            path: '/crms/approval/loan',
-            component: 'view.crms-approval-list',
-            meta: { title: '借款审批', bizType: 'loan' }
-          },
-          {
-            name: 'crms_approval_request',
-            path: '/crms/approval/request',
-            component: 'view.crms-approval-list',
-            meta: { title: '请示审批', bizType: 'request' }
-          },
-          {
-            name: 'crms_approval_visit',
-            path: '/crms/approval/visit',
-            component: 'view.crms-approval-list',
-            meta: { title: '拜访审批', bizType: 'visit' }
-          },
-          {
-            name: 'crms_approval_payment',
-            path: '/crms/approval/payment',
-            component: 'view.crms-approval-list',
-            meta: { title: '回款审批', bizType: 'payment' }
-          },
-          {
-            name: 'crms_approval_refund',
-            path: '/crms/approval/refund',
-            component: 'view.crms-approval-list',
-            meta: { title: '退款审批', bizType: 'refund' }
-          },
-          {
-            name: 'crms_approval_reimbursement',
-            path: '/crms/approval/reimbursement',
-            component: 'view.crms-approval-list',
-            meta: { title: '报销审批', bizType: 'reimbursement' }
-          },
-          {
-            name: 'crms_approval_order',
-            path: '/crms/approval/order',
-            component: 'view.crms-approval-list',
-            meta: { title: '订单审批', bizType: 'order' }
-          }
-        ]
-      },
-      {
-        name: 'crms_work_order',
-        path: '/crms/work-order',
-        meta: { title: '工单管理', icon: 'lucide:wrench', order: 7 },
-        children: [
-          {
-            name: 'crms_work_order_list',
-            path: '/crms/work-order/list',
-            component: 'view.crms-work-order-list',
-            meta: { title: '工单管理' }
-          },
-          {
-            name: 'crms_work_order_detail',
-            path: '/crms/work-order/detail',
-            component: 'view.crms-work-order-detail',
-            meta: { title: '工单详情', hideInMenu: true }
-          }
-        ]
-      },
-      {
-        name: 'crms_marketing',
-        path: '/crms/marketing',
-        meta: { title: '营销工具', icon: 'lucide:megaphone', order: 8 },
-        children: [
-          {
-            name: 'crms_target',
-            path: '/crms/marketing/target',
-            component: 'view.crms-marketing-target',
-            meta: { title: '业绩目标' }
-          },
-          {
-            name: 'crms_campaign',
-            path: '/crms/marketing/campaign',
-            component: 'view.crms-marketing-campaign',
-            meta: { title: '营销活动' }
-          },
-          {
-            // 20261030-chenweihua：原型《活动详情》—— 8 个页签 + 活动日志发布，
-            // 弹窗装不下，补整页；query 带 id 进入，不进侧边栏。
-            name: 'crms_marketing_campaign_detail',
-            path: '/crms/marketing/campaign/detail',
-            component: 'view.crms-marketing-campaign-detail',
-            meta: { title: '活动详情', hideInMenu: true }
-          },
-          {
-            name: 'crms_competitor',
-            path: '/crms/marketing/competitor',
-            component: 'view.crms-marketing-competitor',
-            meta: { title: '竞争对手' }
-          },
-          {
-            name: 'crms_customer_care',
-            path: '/crms/marketing/customer-care',
-            component: 'view.crms-marketing-customer-care',
-            meta: { title: '客户关怀' }
-          },
-          {
-            name: 'crms_sms_task',
-            path: '/crms/marketing/sms-task',
-            component: 'view.crms-marketing-sms-task',
-            meta: { title: '短信群发' }
-          },
-          {
-            name: 'crms_email_task',
-            path: '/crms/marketing/email-task',
-            component: 'view.crms-marketing-email-task',
-            meta: { title: '邮件群发' }
-          },
-          {
-            name: 'crms_marketing_care-setting_birthday',
-            path: '/crms/marketing/care-setting/birthday',
-            component: 'view.crms_marketing_care-setting_birthday',
-            meta: { title: '生日关怀', hideInMenu: true }
-          },
-          {
-            name: 'crms_marketing_care-setting_holiday',
-            path: '/crms/marketing/care-setting/holiday',
-            component: 'view.crms_marketing_care-setting_holiday',
-            meta: { title: '节日关怀', hideInMenu: true }
-          },
-          {
-            // 20261029-chenweihua：原型《生日自动祝福功能设置》《节假日自动祝福功能设置》《祝福记录》
-            // 《短信模板》《邮件模板》的 1:1 页面。
-            // crms 路由一律手写（生成器产出的 crm* 路由会被 filterDoubleCrmRoutes 过滤掉），
-            // view key 走 extended-views.ts 的手写登记。
-            name: 'crms_marketing_blessing_birthday',
-            path: '/crms/marketing/blessing/birthday',
-            component: 'view.crms-marketing-blessing-birthday',
-            meta: { title: '生日自动祝福' }
-          },
-          {
-            name: 'crms_marketing_blessing_holiday',
-            path: '/crms/marketing/blessing/holiday',
-            component: 'view.crms-marketing-blessing-holiday',
-            meta: { title: '节假日自动祝福' }
-          },
-          {
-            name: 'crms_marketing_blessing_record',
-            path: '/crms/marketing/blessing/record',
-            component: 'view.crms-marketing-blessing-record',
-            meta: { title: '祝福记录' }
-          },
-          {
-            name: 'crms_marketing_template_sms',
-            path: '/crms/marketing/template/sms',
-            component: 'view.crms-marketing-template-sms',
-            meta: { title: '短信模板' }
-          },
-          {
-            name: 'crms_marketing_template_email',
-            path: '/crms/marketing/template/email',
-            component: 'view.crms-marketing-template-email',
-            meta: { title: '邮件模板' }
-          }
-        ]
-      },
-      {
-        name: 'crms_office',
-        path: '/crms/office',
-        meta: { title: '办公管理', icon: 'lucide:briefcase', order: 9 },
-        children: [
-          {
-            name: 'crms_task',
-            path: '/crms/office/task',
-            component: 'view.crms-office-task',
-            meta: { title: '任务管理' }
-          },
-          {
-            // 20261029-chenweihua：原型《跟进任务》—— 卡片形态的任务列表，与《任务管理》分开成页
-            name: 'crms_office_task_followup',
-            path: '/crms/office/task/followup',
-            component: 'view.crms-office-task-followup',
-            meta: { title: '跟进任务' }
-          },
-          {
-            name: 'crms_office_task_detail',
-            path: '/crms/office/task/detail',
-            component: 'view.crms_office_task_detail',
-            meta: { title: '任务详情', hideInMenu: true }
-          },
-          {
-            name: 'crms_schedule',
-            path: '/crms/office/schedule',
-            component: 'view.crms-office-schedule',
-            meta: { title: '日程管理' }
-          },
-          {
-            // 20261029-chenweihua：原型的《报告详情》只有一份实现，统一放在统计域
-            // （/crms/stat/report/work-report-detail，版式贴原型：批阅记录是卡片列表）。
-            // 办公域的「工作报告」列表点详情直接跳过去，不再维护第二份。
-            name: 'crms_work_report',
-            path: '/crms/office/work-report',
-            component: 'view.crms-office-work-report',
-            meta: { title: '工作报告' }
-          },
-          {
-            // 20261029-chenweihua：旧链接兼容入口 —— 页面本身只做转跳，
-            // 真实实现是 /crms/stat/report/work-report-detail。
-            name: 'crms_office_work-report_detail',
-            path: '/crms/office/work-report/detail',
-            component: 'view.crms_office_work-report_detail',
-            meta: { title: '工作报告详情', hideInMenu: true }
-          },
-          {
-            name: 'crms_attendance',
-            path: '/crms/office/attendance',
-            component: 'view.crms-office-attendance',
-            meta: { title: '考勤日历' }
-          },
-          {
-            name: 'crms_attendance_statistics',
-            path: '/crms/office/attendance-statistics',
-            component: 'view.crms-office-attendance-statistics',
-            meta: { title: '考勤统计' }
-          },
-          {
-            name: 'crms_mobile_checkin',
-            path: '/crms/office/mobile-checkin',
-            component: 'view.crms-office-mobile-checkin',
-            meta: { title: '移动签到' }
-          },
-          {
-            name: 'crms_performance',
-            path: '/crms/office/performance',
-            component: 'view.crms-office-performance',
-            meta: { title: '员工绩效' }
-          },
-          {
-            name: 'crms_commission',
-            path: '/crms/office/commission',
-            component: 'view.crms-office-commission',
-            meta: { title: '业绩提成' }
-          },
-          {
-            name: 'crms_document',
-            path: '/crms/office/document',
-            component: 'view.crms-office-document',
-            meta: { title: '文档管理' }
-          },
-          {
-            name: 'crms_call_record',
-            path: '/crms/record/call',
-            component: 'view.crms-record-call',
-            meta: { title: '通话记录' }
-          },
-          {
-            name: 'crms_sms_record',
-            path: '/crms/record/sms',
-            component: 'view.crms-record-sms',
-            meta: { title: '短信记录' }
-          },
-          {
-            name: 'crms_import_record',
-            path: '/crms/record/import',
-            component: 'view.crms-record-import',
-            meta: { title: '导入记录' }
-          },
-          {
-            name: 'crms_export_record',
-            path: '/crms/record/export',
-            component: 'view.crms-record-export',
-            meta: { title: '导出记录' }
-          }
-        ]
-      },
-      {
-        name: 'crms_request',
-        path: '/crms/request',
-        meta: { title: '办工申请', icon: 'lucide:file-plus', order: 10 },
-        children: [
-          {
-            // 20261103-chenweihua（BP-03）：五张申请单页合并成的「全部类型」入口。
-            // 菜单里放的是下面 5 张独立页，这里保留路由是为了老链接还能打开。
-            name: 'crms_request_list',
-            path: '/crms/request/list',
-            component: 'view.crms-request-list',
-            meta: { title: '办工申请', hideInMenu: true }
-          },
-          {
-            // 20261103-chenweihua（BP-03）：原型《请假申请》——
-            // 五张申请单页版式相同、列与表单不同，所以共用一个组件，靠 meta.applyKind 定位。
-            name: 'crms_request_leave',
-            path: '/crms/request/leave',
-            component: 'view.crms-request-list',
-            meta: { title: '请假申请', applyKind: 'leave' }
-          },
-          {
-            name: 'crms_request_travel',
-            path: '/crms/request/travel',
-            component: 'view.crms-request-list',
-            meta: { title: '出差申请', applyKind: 'travel' }
-          },
-          {
-            name: 'crms_request_loan',
-            path: '/crms/request/loan',
-            component: 'view.crms-request-list',
-            meta: { title: '借款申请', applyKind: 'loan' }
-          },
-          {
-            name: 'crms_request_instruct',
-            path: '/crms/request/instruct',
-            component: 'view.crms-request-list',
-            meta: { title: '工作请示', applyKind: 'instruct' }
-          },
-          {
-            name: 'crms_request_visit',
-            path: '/crms/request/visit',
-            component: 'view.crms-request-list',
-            meta: { title: '客户拜访', applyKind: 'visit' }
-          },
-          {
-            // 20261103-chenweihua（BP-03）：原型里五类申请单各有「待审批 / 已通过」两张详情页，
-            // 共 10 张 —— 状态是单据自己的属性，不是路由属性，所以每类只要一条详情路由。
-            name: 'crms_request_detail_leave',
-            path: '/crms/request/detail/leave',
-            component: 'view.crms-request-detail',
-            meta: { title: '请假申请详情', applyKind: 'leave', hideInMenu: true }
-          },
-          {
-            name: 'crms_request_detail_travel',
-            path: '/crms/request/detail/travel',
-            component: 'view.crms-request-detail',
-            meta: { title: '出差申请详情', applyKind: 'travel', hideInMenu: true }
-          },
-          {
-            name: 'crms_request_detail_loan',
-            path: '/crms/request/detail/loan',
-            component: 'view.crms-request-detail',
-            meta: { title: '借款申请详情', applyKind: 'loan', hideInMenu: true }
-          },
-          {
-            name: 'crms_request_detail_instruct',
-            path: '/crms/request/detail/instruct',
-            component: 'view.crms-request-detail',
-            meta: { title: '工作请示详情', applyKind: 'instruct', hideInMenu: true }
-          },
-          {
-            name: 'crms_request_detail_visit',
-            path: '/crms/request/detail/visit',
-            component: 'view.crms-request-detail',
-            meta: { title: '客户拜访详情', applyKind: 'visit', hideInMenu: true }
-          }
-        ]
-      },
-      {
-        name: 'crms_config',
-        path: '/crms/config',
-        meta: { title: '系统配置', icon: 'lucide:settings-2', order: 13 },
-        children: [
-          {
-            name: 'crms_config_notice',
-            path: '/crms/config/notice',
-            component: 'view.crms_config_notice',
-            meta: { title: '系统公告' }
-          },
-          {
-            name: 'crms_config_message',
-            path: '/crms/config/message',
-            component: 'view.crms_config_message',
-            meta: { title: '内部消息' }
-          }
-        ]
-      },
-      {
-        name: 'crms_stat',
-        path: '/crms/stat',
-        meta: { title: '统计报表', icon: 'lucide:bar-chart-3', order: 11 },
-        children: [
-          {
-            name: 'crms_stat_process',
-            path: '/crms/stat/process',
-            component: 'view.crms-stat-process',
-            meta: { title: '销售过程统计' }
-          },
-          {
-            name: 'crms_stat_performance',
-            path: '/crms/stat/performance',
-            component: 'view.crms-stat-performance',
-            meta: { title: '销售业绩统计' }
-          },
-          {
-            name: 'crms_stat_rank',
-            path: '/crms/stat/rank',
-            component: 'view.crms-stat-rank',
-            meta: { title: '销售排名统计' }
-          },
-          {
-            name: 'crms_stat_customer',
-            path: '/crms/stat/customer',
-            component: 'view.crms-stat-customer',
-            meta: { title: '客户数据分析' }
-          },
-          {
-            name: 'crms_stat_summary',
-            path: '/crms/stat/summary',
-            component: 'view.crms-stat-summary',
-            meta: { title: '综合数据统计' }
-          },
-          {
-            // 20261029-chenweihua：原型《新增客户》《新增商机》两页其实是同一张「目标达成统计」页的两个页签
-            name: 'crms_stat_target_achievement',
-            path: '/crms/stat/target-achievement',
-            component: 'view.crms-stat-target-achievement',
-            meta: { title: '目标达成统计' }
-          },
-          {
-            // 20261029-chenweihua：报表域 48 个页面（39 张由 registry 定义表驱动 + 9 张独立实现）。
-            //   视图 key 取自 gen-route 生成的 imports.ts（crms_stat_report_<key>），
-            //   因为 filterDoubleCrmRoutes() 会过滤掉所有 name 以 crm 开头的生成路由，只能手写在这里。
-            name: 'crms_stat_report',
-            path: '/crms/stat/report',
-            meta: { title: '统计报表', icon: 'lucide:file-bar-chart-2', order: 12 },
-            children: [
-              {
-                name: 'crms_stat_report_lead-record',
-                path: '/crms/stat/report/lead-record',
-                component: 'view.crms_stat_report_lead-record',
-                meta: { title: '线索记录报表' }
-              },
-              {
-                name: 'crms_stat_report_customer-record',
-                path: '/crms/stat/report/customer-record',
-                component: 'view.crms_stat_report_customer-record',
-                meta: { title: '客户记录报表' }
-              },
-              {
-                name: 'crms_stat_report_opportunity-record',
-                path: '/crms/stat/report/opportunity-record',
-                component: 'view.crms_stat_report_opportunity-record',
-                meta: { title: '商机记录报表' }
-              },
-              {
-                name: 'crms_stat_report_order-record',
-                path: '/crms/stat/report/order-record',
-                component: 'view.crms_stat_report_order-record',
-                meta: { title: '订单记录报表' }
-              },
-              {
-                name: 'crms_stat_report_deal-order',
-                path: '/crms/stat/report/deal-order',
-                component: 'view.crms_stat_report_deal-order',
-                meta: { title: '成交订单报表' }
-              },
-              {
-                name: 'crms_stat_report_deal-order-detail',
-                path: '/crms/stat/report/deal-order-detail',
-                component: 'view.crms_stat_report_deal-order-detail',
-                meta: { title: '成交订单报表（产品明细）' }
-              },
-              {
-                name: 'crms_stat_report_deal-opportunity',
-                path: '/crms/stat/report/deal-opportunity',
-                component: 'view.crms_stat_report_deal-opportunity',
-                meta: { title: '成交商机报表' }
-              },
-              {
-                name: 'crms_stat_report_invoice-record',
-                path: '/crms/stat/report/invoice-record',
-                component: 'view.crms_stat_report_invoice-record',
-                meta: { title: '开票记录报表' }
-              },
-              {
-                name: 'crms_stat_report_payment-record',
-                path: '/crms/stat/report/payment-record',
-                component: 'view.crms_stat_report_payment-record',
-                meta: { title: '回款记录报表' }
-              },
-              {
-                name: 'crms_stat_report_payment-plan-record',
-                path: '/crms/stat/report/payment-plan-record',
-                component: 'view.crms_stat_report_payment-plan-record',
-                meta: { title: '计划回款报表' }
-              },
-              {
-                name: 'crms_stat_report_group-product',
-                path: '/crms/stat/report/group-product',
-                component: 'view.crms_stat_report_group-product',
-                meta: { title: '按产品汇总' }
-              },
-              {
-                name: 'crms_stat_report_group-category',
-                path: '/crms/stat/report/group-category',
-                component: 'view.crms_stat_report_group-category',
-                meta: { title: '按分类汇总' }
-              },
-              {
-                name: 'crms_stat_report_group-time',
-                path: '/crms/stat/report/group-time',
-                component: 'view.crms_stat_report_group-time',
-                meta: { title: '按时间汇总' }
-              },
-              {
-                name: 'crms_stat_report_group-create-by',
-                path: '/crms/stat/report/group-create-by',
-                component: 'view.crms_stat_report_group-create-by',
-                meta: { title: '按创建人员汇总' }
-              },
-              {
-                name: 'crms_stat_report_group-create-time',
-                path: '/crms/stat/report/group-create-time',
-                component: 'view.crms_stat_report_group-create-time',
-                meta: { title: '按创建时间汇总' }
-              },
-              {
-                name: 'crms_stat_report_group-owner',
-                path: '/crms/stat/report/group-owner',
-                component: 'view.crms_stat_report_group-owner',
-                meta: { title: '按负责人员汇总' }
-              },
-              {
-                name: 'crms_stat_report_group-country',
-                path: '/crms/stat/report/group-country',
-                component: 'view.crms_stat_report_group-country',
-                meta: { title: '按国家分布' }
-              },
-              {
-                name: 'crms_stat_report_group-province',
-                path: '/crms/stat/report/group-province',
-                component: 'view.crms_stat_report_group-province',
-                meta: { title: '按省份分布' }
-              },
-              {
-                name: 'crms_stat_report_group-payment-plan',
-                path: '/crms/stat/report/group-payment-plan',
-                component: 'view.crms_stat_report_group-payment-plan',
-                meta: { title: '回款计划汇总' }
-              },
-              {
-                name: 'crms_stat_report_group-deal-opportunity',
-                path: '/crms/stat/report/group-deal-opportunity',
-                component: 'view.crms_stat_report_group-deal-opportunity',
-                meta: { title: '成交商机汇总' }
-              },
-              {
-                name: 'crms_stat_report_dim-city',
-                path: '/crms/stat/report/dim-city',
-                component: 'view.crms_stat_report_dim-city',
-                meta: { title: '所在城市' }
-              },
-              {
-                name: 'crms_stat_report_dim-industry',
-                path: '/crms/stat/report/dim-industry',
-                component: 'view.crms_stat_report_dim-industry',
-                meta: { title: '所属行业' }
-              },
-              {
-                name: 'crms_stat_report_dim-status',
-                path: '/crms/stat/report/dim-status',
-                component: 'view.crms_stat_report_dim-status',
-                meta: { title: '客户状态' }
-              },
-              {
-                name: 'crms_stat_report_dim-level',
-                path: '/crms/stat/report/dim-level',
-                component: 'view.crms_stat_report_dim-level',
-                meta: { title: '客户星级' }
-              },
-              {
-                name: 'crms_stat_report_dim-source',
-                path: '/crms/stat/report/dim-source',
-                component: 'view.crms_stat_report_dim-source',
-                meta: { title: '客户来源' }
-              },
-              {
-                name: 'crms_stat_report_dim-follow-target',
-                path: '/crms/stat/report/dim-follow-target',
-                component: 'view.crms_stat_report_dim-follow-target',
-                meta: { title: '跟进对象' }
-              },
-              {
-                name: 'crms_stat_report_dim-follow-type',
-                path: '/crms/stat/report/dim-follow-type',
-                component: 'view.crms_stat_report_dim-follow-type',
-                meta: { title: '跟进类型' }
-              },
-              {
-                name: 'crms_stat_report_dim-follow-count',
-                path: '/crms/stat/report/dim-follow-count',
-                component: 'view.crms_stat_report_dim-follow-count',
-                meta: { title: '跟进次数' }
-              },
-              {
-                name: 'crms_stat_report_money-deal',
-                path: '/crms/stat/report/money-deal',
-                component: 'view.crms_stat_report_money-deal',
-                meta: { title: '成交金额' }
-              },
-              {
-                name: 'crms_stat_report_money-payment',
-                path: '/crms/stat/report/money-payment',
-                component: 'view.crms_stat_report_money-payment',
-                meta: { title: '回款金额' }
-              },
-              {
-                name: 'crms_stat_report_mass-sms',
-                path: '/crms/stat/report/mass-sms',
-                component: 'view.crms_stat_report_mass-sms',
-                meta: { title: '短信群发分析' }
-              },
-              {
-                name: 'crms_stat_report_mass-email',
-                path: '/crms/stat/report/mass-email',
-                component: 'view.crms_stat_report_mass-email',
-                meta: { title: '邮件群发分析' }
-              },
-              {
-                name: 'crms_stat_report_domain-office',
-                path: '/crms/stat/report/domain-office',
-                component: 'view.crms_stat_report_domain-office',
-                meta: { title: '办公数据统计' }
-              },
-              {
-                name: 'crms_stat_report_domain-work-order',
-                path: '/crms/stat/report/domain-work-order',
-                component: 'view.crms_stat_report_domain-work-order',
-                meta: { title: '工单数据统计' }
-              },
-              {
-                name: 'crms_stat_report_domain-approval',
-                path: '/crms/stat/report/domain-approval',
-                component: 'view.crms_stat_report_domain-approval',
-                meta: { title: '审批数据统计' }
-              },
-              {
-                name: 'crms_stat_report_customer-top10',
-                path: '/crms/stat/report/customer-top10',
-                component: 'view.crms_stat_report_customer-top10',
-                meta: { title: '客户成交top10' }
-              },
-              {
-                name: 'crms_stat_report_customer-contact',
-                path: '/crms/stat/report/customer-contact',
-                component: 'view.crms_stat_report_customer-contact',
-                meta: { title: '联系数据分析' }
-              },
-              {
-                name: 'crms_stat_report_sales-funnel',
-                path: '/crms/stat/report/sales-funnel',
-                component: 'view.crms_stat_report_sales-funnel',
-                meta: { title: '销售漏斗报表' }
-              },
-              {
-                name: 'crms_stat_report_sales-forecast',
-                path: '/crms/stat/report/sales-forecast',
-                component: 'view.crms_stat_report_sales-forecast',
-                meta: { title: '销售预测报表' }
-              },
-              {
-                name: 'crms_stat_report_biz-comprehensive',
-                path: '/crms/stat/report/biz-comprehensive',
-                component: 'view.crms_stat_report_biz-comprehensive',
-                meta: { title: '业务综合统计' }
-              },
-              {
-                name: 'crms_stat_report_biz-growth',
-                path: '/crms/stat/report/biz-growth',
-                component: 'view.crms_stat_report_biz-growth',
-                meta: { title: '业务增长统计' }
-              },
-              {
-                name: 'crms_stat_report_customer-attribute',
-                path: '/crms/stat/report/customer-attribute',
-                component: 'view.crms_stat_report_customer-attribute',
-                meta: { title: '客户属性分析' }
-              },
-              {
-                name: 'crms_stat_report_customer-deal-rate',
-                path: '/crms/stat/report/customer-deal-rate',
-                component: 'view.crms_stat_report_customer-deal-rate',
-                meta: { title: '客户成交率分析' }
-              },
-              {
-                name: 'crms_stat_report_domain-report',
-                path: '/crms/stat/report/domain-report',
-                component: 'view.crms_stat_report_domain-report',
-                meta: { title: '报告统计' }
-              },
-              {
-                name: 'crms_stat_report_money-finance',
-                path: '/crms/stat/report/money-finance',
-                component: 'view.crms_stat_report_money-finance',
-                meta: { title: '财务数据分析' }
-              },
-              {
-                name: 'crms_stat_report_sales-forecast-analysis',
-                path: '/crms/stat/report/sales-forecast-analysis',
-                component: 'view.crms_stat_report_sales-forecast-analysis',
-                meta: { title: '销售预测分析' }
-              },
-              {
-                name: 'crms_stat_report_sales-funnel-analysis',
-                path: '/crms/stat/report/sales-funnel-analysis',
-                component: 'view.crms_stat_report_sales-funnel-analysis',
-                meta: { title: '销售漏斗分析' }
-              },
-              {
-                name: 'crms_stat_report_work-report-detail',
-                path: '/crms/stat/report/work-report-detail',
-                component: 'view.crms_stat_report_work-report-detail',
-                meta: { title: '报告详情' }
-              }
-            ]
-          }
-        ]
-      }
-    ]
   }
-
   // 20260812-服务设置页「应用」9 个图标（基础设置/用户/部门/角色/菜单/字典/岗位/参数/分类）
   //   已在 router/routes/builtin.ts 里以 builtin constant route 形式注册，
   //   这里不重复声明，避免和 builtinRoutes 出现重复 name 导致 vue-router 警告。
@@ -5052,7 +5083,7 @@ export function createDynamicRoutes() {
 
   const authRoutes: ElegantConstRoute[] = [];
 
-  [...customRoutes, ...dynamicConstantRoutes].forEach(item => {
+  [...customRoutes, ...crmRoutes, ...dynamicConstantRoutes].forEach(item => {
     if (item.meta?.constant) {
       constantRoutes.push(item);
     } else {
