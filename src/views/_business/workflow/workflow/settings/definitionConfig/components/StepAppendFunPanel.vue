@@ -409,10 +409,20 @@ const buttonOptions = computed(() => {
 
 /** 公开步骤列表 */
 const publicAttStepList = computed(() => {
-  if (props.publicAttStepList && props.publicAttStepList.length > 0) {
-    return props.publicAttStepList;
-  }
-  return props.steps.map(s => ({ key: s.key, label: s.label }));
+  const raw: any[] =
+    props.publicAttStepList && props.publicAttStepList.length > 0
+      ? props.publicAttStepList
+      : props.steps.map(s => ({ key: s.key, label: s.label }));
+  //
+  // 【修复：步骤下拉不管选哪个都显示"结束"】
+  // NSelect 取值字段是 valueField（默认 'value'），而步骤数据只有 { key, label }。
+  // 缺少 value ⇒ 每个选项的 value 都是 undefined，
+  // naive-ui 内部用 `valOptMap.set(option[valueField], option)` 建索引，
+  // 全部落到同一个 undefined 键上、后遍历的覆盖先遍历的，
+  // 于是回显永远是列表最后一项（步骤列表最后一个就是"结束"）。
+  // 这里统一补 value = key（同时保留 key，兼容其它按 key 判断的逻辑）。
+  //
+  return raw.map((it: any) => ({ ...it, value: it.value ?? it.key }));
 });
 
 // ==================== 方法 ====================
