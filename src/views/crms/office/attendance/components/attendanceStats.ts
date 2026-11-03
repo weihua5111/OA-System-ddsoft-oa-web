@@ -41,8 +41,14 @@ export function attendanceWorkHours(records: AttendanceMonthRecord[]): number {
   return Math.round((total / 60) * 10) / 10;
 }
 
-/** 累计分钟 → 小时（整小时不带小数） */
+/**
+ * 累计分钟 → 小时（整小时不带小数）。
+ *
+ * 20261104-chenweihua：null / undefined 是**缺数**（这个数根本没算出来）⇒ 显示「—」；
+ * 0 是「查过但没有」⇒ 显示「0」。两者混成一个会让「缺数」看起来像「没迟到」。
+ */
 export function attendanceMinutesToHours(minutes: number | undefined | null): string {
-  if (!minutes) return '0';
+  if (minutes === null || minutes === undefined) return '—';
+  if (minutes === 0) return '0';
   return String(Math.round((minutes / 60) * 10) / 10);
 }

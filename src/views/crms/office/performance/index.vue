@@ -101,6 +101,13 @@ const currentDeptId = computed(() => {
 
 const loading = ref(false);
 const rows = ref<PerformanceRow[]>([]);
+/**
+ * 取不到的补充列（考勤 / 提成）。
+ *
+ * 20261104-chenweihua：这两列来自另外两个端点，取不到时它们显示「—」，
+ * 其余 18 列照常显示 —— 页面要**说清楚哪两列缺了**，否则用户会以为那就是 0。
+ */
+const missingColumns = ref<string[]>([]);
 const userOptions = ref<CrmPickerOption[]>([]);
 const page = ref(1);
 const pageSize = ref(10);
@@ -168,8 +175,13 @@ function deptNameOf(item: CrmEmployeePerformanceVO): string {
  *
  * 20261031-chenweihua（BP-05 收尾）：提成端点的行粒度是「人 × 月」，
  * 这一页要的是「这个人这段时间一共提了多少」⇒ 按 ownerId 求和。
+ *
+ * 20261104-chenweihua：入参 null 表示**这个端点没取到**（不是「查过但没有」），
+ * 此时返回 null，页面按「缺数」显示「—」。
+ * 不能返回空 Map —— 空 Map 会让「查过但该人没有提成」也变成 null，两种口径混成一个。
  */
-function commissionByOwner(list: CrmCommissionVO[]): Map<string, number> {
+function commissionByOwner(list: CrmCommissionVO[] | null): Map<string, number> | null {
+  if (!list) return null;
   const map = new Map<string, number>();
   list.forEach(item => {
     const current = map.get(item.ownerId) ?? 0;
@@ -183,8 +195,11 @@ function commissionByOwner(list: CrmCommissionVO[]): Map<string, number> {
  *
  * 20261031-chenweihua（BP-05 收尾）：考勤数据在宿主 attendance 模块，
  * 那边按天给记录，这里数天数。
+ *
+ * 20261104-chenweihua：与提成同理，入参 null = 端点没取到 ⇒ 返回 null（页面显示「—」）。
  */
-function checkinByOwner(list: AttendanceUserSummary[]): Map<string, number> {
+function checkinByOwner(list: AttendanceUserSummary[] | null): Map<string, number> | null {
+  if (!list) return null;
   const map = new Map<string, number>();
   list.forEach(item => {
     map.set(String(item.userId), (item.days ?? []).length);
@@ -195,8 +210,8 @@ function checkinByOwner(list: AttendanceUserSummary[]): Map<string, number> {
 /** 后端行 → 页面行 */
 function toRows(
   list: CrmEmployeePerformanceVO[],
-  commissions: Map<string, number>,
-  checkins: Map<string, number>
+  commissions: Map<string, number> | null,
+  checkins: Map<string, number> | null
 ): PerformanceRow[] {
   return list.map(item => ({
     key: item.ownerId,
@@ -208,7 +223,7 @@ function toRows(
     dealCustomer: nullable(item.dealCustomerCount),
     conversionRate: nullable(item.conversionRate),
     contactRecord: nullable(item.contactRecordCount),
-    checkinRecord: checkins.get(item.ownerId) ?? 0,
+    checkinRecord: checkins === null ? null : (checkins.get(item.ownerId) ?? 0),
     newOpportunity: nullable(item.newOpportunityCount),
     newLead: nullable(item.newLeadCount),
     newOrder: nullable(item.newOrderCount),
@@ -219,7 +234,7 @@ function toRows(
     refundAmount: nullable(item.refundAmount),
     invoiceAmount: nullable(item.invoiceAmount),
     expenseAmount: nullable(item.expenseAmount),
-    commissionAmount: commissions.get(item.ownerId) ?? 0,
+    commissionAmount: commissions === null ? null : (commissions.get(item.ownerId) ?? 0),
     salesRank: nullable(item.salesRank),
     paymentRank: nullable(item.paymentRank)
   }));
@@ -441,7 +456,13 @@ async function loadData(): Promise<void> {
     // 「签到记录」与「提成金额」两列来自另外两个端点 ——
     // 考勤数据在宿主 attendance 模块，提成按人×月由提成端点给出，
     // 这两件事在 CRM 域的绩效端点里算不出来（跨模块）。
-    const [data, commissions, attendance] = await Promise.all([
+    //
+    // 20261104-chenweihua：改用 allSettled —— 三个端点是「主数据 + 两列补充」的关系，
+    // 原来用 Promise.all，只要考勤或提成任意一个失败，三个一起 reject，
+    // 于是 **18 列真实数据被两列补充数据一起带走**，页面整张表空掉；
+    // 而这里的 catch 是静默的（保留原数据），控制台与接口日志都看不出发生了什么。
+    // 现在：主端点失败才算整页失败；补充端点失败只让对应两列显示「—」。
+    const [perfResult, commissionResult, attendanceResult] = await Promise.allSettled([
       fetchCrmEmployeePerformance({
         dateStart,
         dateEnd,
@@ -461,7 +482,15 @@ async function loadData(): Promise<void> {
         userId: filters.value.userId || undefined
       })
     ]);
-    rows.value = toRows(data ?? [], commissionByOwner(commissions ?? []), checkinByOwner(attendance ?? []));
+    // 主端点失败 ⇒ 整页没有数据可言，交给外层 catch 走原有的「保留原数据」路径。
+    if (perfResult.status === 'rejected') throw perfResult.reason;
+    const commissions = commissionResult.status === 'fulfilled' ? commissionResult.value : null;
+    const attendance = attendanceResult.status === 'fulfilled' ? attendanceResult.value : null;
+    missingColumns.value = [
+      commissionResult.status === 'rejected' ? '提成金额' : null,
+      attendanceResult.status === 'rejected' ? '签到记录' : null
+    ].filter((item): item is string => item !== null);
+    rows.value = toRows(perfResult.value ?? [], commissionByOwner(commissions), checkinByOwner(attendance));
     page.value = 1;
   } catch {
     // 20261027-chenweihua：请求层已冒泡，这里保留原数据不塞空数组。
@@ -561,9 +590,20 @@ onMounted(() => {
     </NSpace>
 
     <NAlert type="warning" :bordered="false" size="small" class="crm-office-performance__tip">
-      后端没有「员工绩效」聚合端点，本页用销售排名的三个维度（成交额 / 订单数 / 新增客户数）拼出 **姓名 / 所属部门 /
-      新增客户 / 成交订单 / 成交金额 / 销量排名** 六项真实数据； 其余指标列保留列位但显示「—」（随 BP
-      包补绩效聚合接口后自动回填）。 「下属绩效」当前与「我的绩效」同口径（后端无部门树端口）。
+      本页数据来自后端专用的员工绩效端点：姓名 / 所属部门 / 新增客户 / 成交客户 / 转化率 / 联系记录 / 新增商机 /
+      新增线索 / 新增订单 / 成交订单 / 成交金额 / 销量排名 等都是真实数据。
+      「签到记录」取自宿主考勤模块的「全员考勤汇总」， 「提成金额」按人汇总业绩提成 ——
+      这两列来自另外两个端点，缺数时显示「—」（不是 0）。 「下属绩效」按当前登录人所在部门收敛。
+    </NAlert>
+
+    <NAlert
+      v-if="missingColumns.length"
+      type="error"
+      :bordered="false"
+      size="small"
+      class="crm-office-performance__tip"
+    >
+      {{ missingColumns.join(' / ') }}暂时取不到，对应列显示「—」，其余列不受影响。请稍后重试。
     </NAlert>
 
     <CrmListToolbar

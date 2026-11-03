@@ -3,7 +3,27 @@
  * @author chenweihua
  * @version 1.0.0
  */
-import { request } from '@/service/request';
+import { request as flatRequest } from '@/service/request';
+
+/**
+ * 解包后的请求函数。
+ *
+ * 20261104-chenweihua：`request` 由 createFlatRequest 创建，成功与失败都 resolve 成
+ * `{ data, error, response }` 包装对象（业务 code 非 0/200 才 re-throw）。
+ * 本模块原先直接把包装对象当业务数据返回，而各处 TS 签名却写的是 `request<T>`（承诺返回 T）——
+ * **类型与运行时不一致**，于是：
+ *   · CRM「员工绩效」页拿到的是 `{data: [...]}` 而不是数组，
+ *     `checkinByOwner` 里 `list.forEach` 抛 TypeError；
+ *   · 该页的 catch 是静默的（保留原数据），于是表格恒为「无数据」，
+ *     控制台与接口日志都看不出异常（后端明明返回了 7 行）。
+ *   · 同源的「考勤统计」「移动打卡」「考勤日历」与宿主考勤几个页一起中招。
+ * 现在与 crms.ts 一致：error 非空即抛出，成功只返回内层 data。
+ */
+async function request<T = unknown>(config: Parameters<typeof flatRequest>[0]): Promise<T> {
+  const res = await flatRequest(config);
+  if (res.error) throw res.error;
+  return res.data as T;
+}
 
 // ==================== 打卡签到 API ====================
 
@@ -15,7 +35,7 @@ export function fetchCheckIn(data: {
   truthLng?: number;
   truthLat?: number;
 }) {
-  return request<void>({
+  return request<undefined>({
     url: '/attendance/checkIn',
     method: 'post',
     data
@@ -30,7 +50,7 @@ export function fetchCheckOut(data: {
   truthLng?: number;
   truthLat?: number;
 }) {
-  return request<void>({
+  return request<undefined>({
     url: '/attendance/checkOut',
     method: 'post',
     data
@@ -48,7 +68,7 @@ export function fetchOutsideCheckIn(data: {
   latitude: number;
   remark?: string;
 }) {
-  return request<void>({
+  return request<undefined>({
     url: '/attendance/outsideCheckIn',
     method: 'post',
     data
@@ -138,7 +158,7 @@ function toLocationDto(data: Record<string, any>) {
 
 /** 创建考勤地点 */
 export function fetchCreateLocation(data: Record<string, any>) {
-  return request<void>({
+  return request<undefined>({
     url: '/attendance/admin/location',
     method: 'post',
     data: toLocationDto(data)
@@ -147,7 +167,7 @@ export function fetchCreateLocation(data: Record<string, any>) {
 
 /** 更新考勤地点 */
 export function fetchUpdateLocation(data: Record<string, any>) {
-  return request<void>({
+  return request<undefined>({
     url: '/attendance/admin/location',
     method: 'put',
     data: toLocationDto(data)
@@ -156,7 +176,7 @@ export function fetchUpdateLocation(data: Record<string, any>) {
 
 /** 删除考勤地点 */
 export function fetchDeleteLocation(id: number) {
-  return request<void>({
+  return request<undefined>({
     url: `/attendance/admin/location/${id}`,
     method: 'delete'
   });
@@ -198,7 +218,7 @@ function toGroupDto(data: Record<string, any>) {
 
 /** 创建考勤组 */
 export function fetchCreateGroup(data: Record<string, any>) {
-  return request<void>({
+  return request<undefined>({
     url: '/attendance/admin/group',
     method: 'post',
     data: toGroupDto(data)
@@ -207,7 +227,7 @@ export function fetchCreateGroup(data: Record<string, any>) {
 
 /** 更新考勤组 */
 export function fetchUpdateGroup(data: Record<string, any>) {
-  return request<void>({
+  return request<undefined>({
     url: '/attendance/admin/group',
     method: 'put',
     data: toGroupDto(data)
@@ -216,7 +236,7 @@ export function fetchUpdateGroup(data: Record<string, any>) {
 
 /** 删除考勤组 */
 export function fetchDeleteGroup(id: number) {
-  return request<void>({
+  return request<undefined>({
     url: `/attendance/admin/group/${id}`,
     method: 'delete'
   });
@@ -294,7 +314,7 @@ function toRuleDto(data: Record<string, any>) {
 
 /** 创建考勤规则 */
 export function fetchCreateRule(data: Record<string, any>) {
-  return request<void>({
+  return request<undefined>({
     url: '/attendance/admin/rule',
     method: 'post',
     data: toRuleDto(data)
@@ -303,7 +323,7 @@ export function fetchCreateRule(data: Record<string, any>) {
 
 /** 更新考勤规则 */
 export function fetchUpdateRule(data: Record<string, any>) {
-  return request<void>({
+  return request<undefined>({
     url: '/attendance/admin/rule',
     method: 'put',
     data: toRuleDto(data)
@@ -312,7 +332,7 @@ export function fetchUpdateRule(data: Record<string, any>) {
 
 /** 删除考勤规则 */
 export function fetchDeleteRule(id: number) {
-  return request<void>({
+  return request<undefined>({
     url: `/attendance/admin/rule/${id}`,
     method: 'delete'
   });
@@ -425,32 +445,36 @@ export interface AttendanceOutsideRecord {
  * `AttendanceStatisticsResponseDTO`，字段是 shouldAttendDays / normalDays /
  * lateDays / earlyLeaveDays / absentDays / totalLateMinutes …，
  * 早前端写的那套 totalWorkDays / normalRate 是对不上的，这里按后端字段对齐。
+ *
+ * 20261104-chenweihua：后端这些字段全是 `Integer`（可空），
+ * 且出差 / 外勤 / 请假三项**服务层没有算**，实际返回 null ⇒ 这里如实声明成可空。
+ * 声明成不可空会让「null 天」直接拼进页面文案（请假日历页曾显示「请假: null天」）。
  */
 export interface AttendanceStatistics {
   userId: number;
   userName: string;
   /** 应到天数 */
-  shouldAttendDays: number;
+  shouldAttendDays: number | null;
   /** 实到天数 */
-  actualAttendDays: number;
+  actualAttendDays: number | null;
   /** 正常天数 */
-  normalDays: number;
+  normalDays: number | null;
   /** 迟到天数 */
-  lateDays: number;
+  lateDays: number | null;
   /** 早退天数 */
-  earlyLeaveDays: number;
+  earlyLeaveDays: number | null;
   /** 缺勤天数 */
-  absentDays: number;
+  absentDays: number | null;
   /** 迟到总时长（分钟） */
-  totalLateMinutes: number;
+  totalLateMinutes: number | null;
   /** 早退总时长（分钟） */
-  totalEarlyLeaveMinutes: number;
+  totalEarlyLeaveMinutes: number | null;
   /** 出差天数 */
-  businessTripDays: number;
+  businessTripDays: number | null;
   /** 外勤天数 */
-  outsideDays: number;
+  outsideDays: number | null;
   /** 请假天数 */
-  leaveDays: number;
+  leaveDays: number | null;
   /** 旧版前端字段（后端不再返回，保留声明避免旧页面报错） */
   totalWorkDays?: number;
   actualWorkDays?: number;

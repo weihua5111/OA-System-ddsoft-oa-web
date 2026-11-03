@@ -45,17 +45,29 @@ const PROTO_BASELINE_BAR =
 const PROTO_BASELINE_PANEL =
   '正常 12天 / 请假 1天 / 出差 1天 / 缺卡 2次 / 迟到 1次(累计1小时) / 早退 1次(累计3小时) / 工作时长 120小时 / 平均每天 8小时';
 
+/**
+ * 计数文案。
+ *
+ * 20261104-chenweihua：null = 缺数（后端这个数没算出来）⇒ 显示「—」；
+ * 0 = 查过但确实是 0 ⇒ 显示「0天」。
+ * 直接把值拼进模板会渲染成「请假: null天」—— 用户会以为这是 0。
+ */
+function countText(value: number | null | undefined, unit: string): string {
+  if (value === null || value === undefined) return '—';
+  return `${value}${unit}`;
+}
+
 /** 汇总条的前六项（带 ● 分隔） */
 const barItems = computed(() => {
   const stats = props.stats;
   if (!stats) return [];
   return [
-    { label: '正常', value: `${stats.normalDays}天` },
-    { label: '请假', value: `${stats.leaveDays}天` },
-    { label: '出差', value: `${stats.businessTripDays}天` },
-    { label: '迟到', value: `${stats.lateDays}次` },
-    { label: '早退', value: `${stats.earlyLeaveDays}次` },
-    { label: '缺卡', value: `${stats.absentDays}次` }
+    { label: '正常', value: countText(stats.normalDays, '天') },
+    { label: '请假', value: countText(stats.leaveDays, '天') },
+    { label: '出差', value: countText(stats.businessTripDays, '天') },
+    { label: '迟到', value: countText(stats.lateDays, '次') },
+    { label: '早退', value: countText(stats.earlyLeaveDays, '次') },
+    { label: '缺卡', value: countText(stats.absentDays, '次') }
   ];
 });
 
@@ -80,14 +92,17 @@ const panelItems = computed(() => {
   const work = props.workHours === null ? '—' : `${props.workHours}小时`;
   const average = props.workHours === null || !attend ? '—' : `${Math.round((props.workHours / attend) * 10) / 10}小时`;
   return [
-    { label: '正常', value: `${stats.normalDays}天` },
-    { label: '请假', value: `${stats.leaveDays}天` },
-    { label: '出差', value: `${stats.businessTripDays}天` },
-    { label: '缺卡', value: `${stats.absentDays}次` },
-    { label: '迟到', value: `${stats.lateDays}次(累计${attendanceMinutesToHours(stats.totalLateMinutes)}小时)` },
+    { label: '正常', value: countText(stats.normalDays, '天') },
+    { label: '请假', value: countText(stats.leaveDays, '天') },
+    { label: '出差', value: countText(stats.businessTripDays, '天') },
+    { label: '缺卡', value: countText(stats.absentDays, '次') },
+    {
+      label: '迟到',
+      value: `${countText(stats.lateDays, '次')}(累计${attendanceMinutesToHours(stats.totalLateMinutes)}小时)`
+    },
     {
       label: '早退',
-      value: `${stats.earlyLeaveDays}次(累计${attendanceMinutesToHours(stats.totalEarlyLeaveMinutes)}小时)`
+      value: `${countText(stats.earlyLeaveDays, '次')}(累计${attendanceMinutesToHours(stats.totalEarlyLeaveMinutes)}小时)`
     },
     { label: '工作时长', value: work },
     { label: '平均每天', value: average }
