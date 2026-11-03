@@ -66,6 +66,28 @@ export function setupUnplugin(viteEnv: Env.ImportMeta) {
     }),
     Components({
       dts: 'src/typings/components.d.ts',
+      // 20261103-chenweihua-把 dts 固定成「只增不减」，消除 dev 与 build 两种跑法互相改写同一个被跟踪文件的口径冲突。
+      //
+      // 【现象】同一个受 git 跟踪的 src/typings/components.d.ts，两种跑法下内容完全不同：
+      //   pnpm build 跑完 = 147 个组件（naive-ui / element-plus 的大头全没了）
+      //   pnpm dev   跑完 = 217 个组件（dev 实际访问过的页面用到什么就多出什么）
+      //   两者互相覆盖 ⇒ 跑一次 build 就把工作区改脏，跑一次 dev 又改回来；
+      //   fresh clone 的 typecheck 基线也跟着漂移（11290 vs 11280 条既有错误，差的是全局组件声明）。
+      //
+      // 【根因】unplugin-vue-components 的 dts 内容是「按当前进程 transform 过的文件」重算的，
+      //   而两种跑法对「保留还是裁剪已有内容」用了两套相反的规则：
+      //     build（不启 dev server）走 constructor 的 _removeUnused = (syncMode !== 'append') ⇒ 裁剪；
+      //     dev（configureServer → setupViteServer）走 _removeUnused = (syncMode === 'overwrite') ⇒ 合并。
+      //   谁最后跑谁说了算，文件就在两种内容之间来回跳。
+      //
+      // 【处理】syncMode: 'append' ⇒ _removeUnused 恒为 false，dev 与 build 都只做「按名合并」，
+      //   文件单调增长、永不裁剪。提交一份「全量超集」之后，任何跑法都不会再改写它，
+      //   工作区保持干净，fresh clone 的 typecheck 基线也与本地一致。
+      //
+      // 【代价】被删掉的组件声明会留在文件里（只增不减）。dts 是全局组件声明表，
+      //   多余的一条声明不会产生类型错误，只是噪音；相比「跑一次 build 就丢掉一半声明」，
+      //   这个代价小得多。
+      syncMode: 'append',
       types: [{ from: 'vue-router', names: ['RouterLink', 'RouterView'] }],
       resolvers: [
         NaiveUiResolver(),
