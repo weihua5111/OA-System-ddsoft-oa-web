@@ -1955,9 +1955,15 @@ function clearIcon(field: string) {
 .config-row--nowrap {
   flex-wrap: nowrap;
 }
+/*
+ * 步骤多选不要再 flex:1 撑满整行。
+ * 撑满后选项框右侧会留一大片空白，把"在线编辑/仅阅读/仅下载"和增删图标推到最右边，
+ * 看起来就是"步骤框和复选框之间隔得老远"。
+ * 改为按内容宽度显示（最小 180px），所有控件紧挨着排在左侧。
+ */
 .config-row--nowrap .config-row__step-select {
-  flex: 1 1 auto;
-  min-width: 200px;
+  flex: 0 0 auto;
+  min-width: 180px;
 }
 .config-row--nowrap :deep(.n-checkbox),
 .config-row--nowrap svg[theme='twoTone'] {
