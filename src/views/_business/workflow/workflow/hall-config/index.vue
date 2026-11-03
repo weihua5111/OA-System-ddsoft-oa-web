@@ -28,6 +28,8 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NColorPicker, NInput, NInputNumber, NPopconfirm, NSelect, NSwitch, useMessage } from 'naive-ui';
 import { fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
+// 统一附件上传（《20260812-统一附件上传使用指南》）
+import { uploadFile } from '@/service/api/system/personal-setting';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 // 人员选择器（绑定咨询人，单选）
 import type { UserItem } from '@/views/design/components/selectors';
@@ -201,10 +203,50 @@ function removeMaterial(id: string) {
   if (i >= 0) config.value.materials.splice(i, 1);
 }
 
-/** 附件上传占位：后端上传接口就绪后替换为真实上传 */
-function uploadAttachment(row: { attachment?: string }) {
-  row.attachment ||= 'uploaded://sample.pdf';
-  message.success('附件已上传');
+// ==================== 附件上传（申请材料 / 设定依据共用） ====================
+/** 模块标识：文件落在 {basePath}/workflow/yyyy-MM/ 下，与工作流其它附件同目录 */
+const ATTACHMENT_MODULE = 'workflow';
+
+/**
+ * 唤起系统文件选择框。
+ * 动态建一个 input 而不是给每行塞隐藏节点：附件行可增删、可排序，
+ * 隐藏节点要么跟着行一起渲染、要么靠 ref 数组对齐下标，都比一次性 input 复杂。
+ * 用户取消时走 cancel 事件回落 null，调用方直接返回，不留「已上传」的假提示。
+ */
+function pickFile(): Promise<File | null> {
+  return new Promise(resolve => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.addEventListener('change', () => resolve(input.files?.[0] ?? null), { once: true });
+    input.addEventListener('cancel', () => resolve(null), { once: true });
+    input.click();
+  });
+}
+
+/**
+ * 选择并上传附件，成功后把 fileHref 写回所在行。
+ *
+ * 行里只存后端返回的相对路径（如 workflow/2026-11/xx.pdf），不存绝对 URL ——
+ * 换域名、换环境、走 nginx 前缀时配置内容都不用重写，
+ * 与仓库里 login-settings / 文章编辑器等场景的用法保持一致。
+ */
+async function uploadAttachment(row: { attachment?: string }) {
+  const file = await pickFile();
+  if (!file) return;
+  try {
+    const uploaded = await uploadFile(file, ATTACHMENT_MODULE);
+    const fileInfo = Array.isArray(uploaded) ? uploaded[0] : uploaded;
+    const href = fileInfo?.fileHref || '';
+    if (!href) {
+      message.error('上传失败：后端未返回文件路径');
+      return;
+    }
+    row.attachment = href;
+    message.success(`附件已上传：${fileInfo?.fileName ?? file.name}`);
+  } catch {
+    // 体积超限、类型不允许等原因已由请求层统一弹窗，这里只保证按钮状态不被误标成已上传
+    message.error('附件上传失败，请重试');
+  }
 }
 
 // ==================== 办理条件编辑 ====================
@@ -284,12 +326,6 @@ function changeBasisType(row: { linkType: BasisLinkType; attachment?: string; ur
   row.linkType = type;
   if (type === 'attachment') row.url = undefined;
   else row.attachment = undefined;
-}
-
-/** 设定依据附件上传占位（后端上传接口就绪后替换为真实上传） */
-function uploadBasisAttachment(row: { attachment?: string }) {
-  row.attachment ||= 'uploaded://basis.pdf';
-  message.success('附件已上传');
 }
 
 // ==================== Tab 开关辅助 ====================
@@ -612,7 +648,7 @@ watch(definitionId, () => {
               @update:value="v => changeBasisType(b, v as BasisLinkType)"
             />
             <div class="basis-source">
-              <button v-if="b.linkType === 'attachment'" class="attach-btn" @click="uploadBasisAttachment(b)">
+              <button v-if="b.linkType === 'attachment'" class="attach-btn" @click="uploadAttachment(b)">
                 {{ b.attachment ? '已上传' : '上传附件' }}
               </button>
               <NInput v-else v-model:value="b.url" size="small" placeholder="https://..." />

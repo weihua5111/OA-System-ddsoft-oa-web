@@ -18,6 +18,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { NSpin, useMessage } from 'naive-ui';
 import { fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+// 全站统一文件预览入口（图片 → open-file-viewer → Flyfish → kkFileView → 下载降级）
+import { openFilePreview } from '@/components/file-viewer';
 // 人员选择器（仅分享用，多选）
 import type { UserItem } from '@/views/design/components/selectors';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
@@ -105,10 +107,26 @@ function applyNow() {
   message.success(`正在为您发起「${config.value?.title ?? ''}」流程实例...`);
 }
 
-/** 设定依据链接 / 附件（后端文件服务就绪后替换为真实打开） */
-function openBasisLink(url?: string) {
+/**
+ * 打开附件或外部链接（申请材料附件、设定依据的 URL / 附件共用）。
+ *
+ * 附件行里存的是统一上传接口返回的相对路径（如 workflow/2026-11/xx.pdf），
+ * 必须交给全站入口 openFilePreview，不能自己拼 URL 后 window.open：
+ * ① 路径归一化（补前导斜杠、剥掉误加的 /dev-api 等代理前缀）收在 resolvePreviewFileUrl 里，
+ *    少做一次归一就会被当成 SPA 路由而 404；
+ * ② 开发环境靠 vite 的静态模块代理放行「末段带扩展名」的请求，生产同源直接命中后端映射，
+ *    两种环境都由入口内部处理，页面不感知；
+ * ③ 图片/pdf/office 走在线预览，超过 VITE_FILE_PREVIEW_MAX_MB 自动降级为下载，
+ *    预览宿主已按路由白名单（/workflow 前缀）自动挂载，本页无需放 FilePreviewHost。
+ * 带协议头的（设定依据 URL 类型指向法规网站等）仍是新标签打开，不套预览弹层。
+ */
+function openAttachment(url?: string) {
   if (!url) return;
-  message.success(`打开链接：${url}`);
+  if (/^https?:\/\//i.test(url)) {
+    window.open(url, '_blank', 'noopener');
+    return;
+  }
+  openFilePreview({ fileHref: url });
 }
 
 // ==================== 初始化 ====================
@@ -279,7 +297,7 @@ onMounted(async () => {
                         v-if="m.attachment"
                         href="javascript:;"
                         class="table-link"
-                        @click="message.success('打开附件: ' + m.attachment)"
+                        @click="openAttachment(m.attachment)"
                       >
                         {{ m.name || '（未填写）' }}
                       </a>
@@ -292,7 +310,18 @@ onMounted(async () => {
                       <span v-else-if="m.necessity === 'optional'" class="tag-optional">容缺</span>
                       <span v-else class="tag-condition">条件必交</span>
                     </td>
-                    <td><a href="javascript:;" class="table-link">查看</a></td>
+                    <td>
+                      <!-- 无附件时不给可点的「查看」：点了没反应比直接显示占位符更容易被当成页面坏了 -->
+                      <a
+                        v-if="m.attachment"
+                        href="javascript:;"
+                        class="table-link"
+                        @click="openAttachment(m.attachment)"
+                      >
+                        查看
+                      </a>
+                      <span v-else>—</span>
+                    </td>
                   </tr>
                   <tr v-if="config.materials.length === 0">
                     <td colspan="6" class="empty-row">暂无材料</td>
@@ -326,7 +355,7 @@ onMounted(async () => {
                     v-if="b.linkType === 'url' && b.url"
                     href="javascript:;"
                     class="table-link"
-                    @click="openBasisLink(b.url)"
+                    @click="openAttachment(b.url)"
                   >
                     {{ b.name || '（未填写）' }}
                   </a>
@@ -335,7 +364,7 @@ onMounted(async () => {
                     v-if="b.linkType === 'attachment' && b.attachment"
                     href="javascript:;"
                     class="table-link"
-                    @click="openBasisLink(b.attachment)"
+                    @click="openAttachment(b.attachment)"
                   >
                     （查看附件）
                   </a>
