@@ -16,6 +16,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NSpin, useMessage } from 'naive-ui';
 import { fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 // 人员选择器（分享 / 咨询）
 import type { UserItem } from '@/views/design/components/selectors';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
@@ -32,6 +33,8 @@ const definitionName = computed(() => safeDecodeUrlQuery(route.query.name));
 
 const config = ref<ConfigState | null>(null);
 const loading = ref(true);
+/** 当前高亮的 Tab（点击定位后切换） */
+const activeTab = ref('');
 
 /** 开启的 Tab（导航栏按顺序展示） */
 const enabledTabs = computed(() => config.value?.tabs.filter(t => t.enabled) ?? []);
@@ -47,6 +50,16 @@ function tabTitle(key: string): string {
 /** Tab 是否开启（控制区块显示） */
 function isTabEnabled(key: string): boolean {
   return config.value?.tabs.find(t => t.key === key)?.enabled ?? false;
+}
+
+/**
+ * 点击 Tab 定位到对应的区块标题。
+ * 区块带 scroll-margin-top，滚动后不会被吸顶的 Tab 栏遮挡。
+ */
+function scrollToBlock(key: string) {
+  activeTab.value = key;
+  const el = document.getElementById(`block-${key}`);
+  el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ==================== 底部 5 按钮 ====================
@@ -91,6 +104,12 @@ function onUserConfirm(users: UserItem[]) {
 /** 立即在线办理：发起流程实例（后端 startInstance 接口就绪后替换） */
 function applyNow() {
   message.success(`正在为您发起「${config.value?.title ?? ''}」流程实例...`);
+}
+
+/** 设定依据链接 / 附件（后端文件服务就绪后替换为真实打开） */
+function openBasisLink(url?: string) {
+  if (!url) return;
+  message.success(`打开链接：${url}`);
 }
 
 // ==================== 初始化 ====================
@@ -138,6 +157,7 @@ async function loadBpmnStepsIfNoCache() {
 
 onMounted(async () => {
   config.value = loadConfig(definitionId.value, definitionName.value);
+  activeTab.value = config.value.tabs.find(t => t.enabled)?.key ?? '';
   loading.value = false;
   await loadBpmnStepsIfNoCache();
 });
@@ -180,9 +200,15 @@ onMounted(async () => {
             </div>
           </div>
 
-          <!-- Tab 导航（只渲染开启的，首项高亮） -->
+          <!-- Tab 导航（只渲染开启的；点击定位到下方对应区块） -->
           <div class="detail-tabs">
-            <div v-for="(tab, i) in enabledTabs" :key="tab.key" class="tab-item" :class="{ active: i === 0 }">
+            <div
+              v-for="tab in enabledTabs"
+              :key="tab.key"
+              class="tab-item"
+              :class="{ active: tab.key === activeTab }"
+              @click="scrollToBlock(tab.key)"
+            >
               {{ tab.label }}
             </div>
             <div v-if="disabledTabCount" class="tabs-disabled-hint">（已关闭 {{ disabledTabCount }} 个 Tab）</div>
@@ -190,8 +216,14 @@ onMounted(async () => {
 
           <!-- 详情内容：所有开启的区块自上而下依次展示 -->
           <div class="detail-content">
+            <!-- 基本信息（富文本） -->
+            <div v-show="isTabEnabled('basic')" id="block-basic" class="content-block">
+              <h3 class="block-title">{{ tabTitle('basic') }}</h3>
+              <div class="basic-html" v-html="sanitizeRichTextHtml(config.basicInfo || '（未填写）')"></div>
+            </div>
+
             <!-- 办理流程（横向步骤条） -->
-            <div v-show="isTabEnabled('process')" class="content-block">
+            <div v-show="isTabEnabled('process')" id="block-process" class="content-block">
               <h3 class="block-title">{{ tabTitle('process') }}</h3>
               <div class="flow-steps">
                 <div v-for="(step, i) in config.processSteps" :key="step.id" class="step-item">
@@ -206,7 +238,11 @@ onMounted(async () => {
             </div>
 
             <!-- 申请材料 -->
-            <div v-show="isTabEnabled('materials') && config.materialsEnabled" class="content-block">
+            <div
+              v-show="isTabEnabled('materials') && config.materialsEnabled"
+              id="block-materials"
+              class="content-block"
+            >
               <h3 class="block-title">{{ config.materialsTitle }}</h3>
               <table class="material-table">
                 <thead>
@@ -250,7 +286,7 @@ onMounted(async () => {
             </div>
 
             <!-- 办理条件（与旧版一致：挂在「基本信息」Tab 上） -->
-            <div v-show="isTabEnabled('basic') && config.conditionsEnabled" class="content-block">
+            <div v-show="isTabEnabled('basic') && config.conditionsEnabled" id="block-conditions" class="content-block">
               <h3 class="block-title">{{ config.conditionsTitle }}</h3>
               <ul class="condition-list">
                 <li v-for="c in config.conditions" :key="c.id">{{ c.text || '（未填写）' }}</li>
@@ -258,34 +294,49 @@ onMounted(async () => {
             </div>
 
             <!-- 收费标准 -->
-            <div v-show="isTabEnabled('fee')" class="content-block">
-              <h3 class="block-title">{{ tabTitle('fee') }}</h3>
-              <p class="static-text">本事项不收取任何费用。</p>
+            <div v-show="isTabEnabled('fee')" id="block-fee" class="content-block">
+              <h3 class="block-title">{{ config.feeTitle }}</h3>
+              <ul class="condition-list">
+                <li v-for="f in config.fees" :key="f.id">{{ f.text || '（未填写）' }}</li>
+              </ul>
             </div>
 
-            <!-- 设定依据 -->
-            <div v-show="isTabEnabled('basis')" class="content-block">
-              <h3 class="block-title">{{ tabTitle('basis') }}</h3>
+            <!-- 设定依据（名称 + 附件/URL 二选一） -->
+            <div v-show="isTabEnabled('basis')" id="block-basis" class="content-block">
+              <h3 class="block-title">{{ config.basisTitle }}</h3>
               <ul class="condition-list">
-                <li>《中华人民共和国社会保险法》（中华人民共和国主席令第三十五号）</li>
-                <li>《社会保险登记管理暂行办法》（劳动和社会保障部令第 1 号）</li>
-                <li>《关于印发〈社会保险登记管理暂行办法〉的通知》（劳社部发〔1999〕3 号）</li>
+                <li v-for="b in config.basisRows" :key="b.id">
+                  <a
+                    v-if="b.linkType === 'url' && b.url"
+                    href="javascript:;"
+                    class="table-link"
+                    @click="openBasisLink(b.url)"
+                  >
+                    {{ b.name || '（未填写）' }}
+                  </a>
+                  <span v-else>{{ b.name || '（未填写）' }}</span>
+                  <a
+                    v-if="b.linkType === 'attachment' && b.attachment"
+                    href="javascript:;"
+                    class="table-link"
+                    @click="openBasisLink(b.attachment)"
+                  >
+                    （查看附件）
+                  </a>
+                </li>
               </ul>
             </div>
 
             <!-- 办理地点 -->
-            <div v-show="isTabEnabled('location')" class="content-block">
-              <h3 class="block-title">{{ tabTitle('location') }}</h3>
+            <div v-show="isTabEnabled('location')" id="block-location" class="content-block">
+              <h3 class="block-title">{{ config.locationTitle }}</h3>
               <ul class="condition-list">
-                <li>办理地点：政务服务中心 3 楼人力资源和社会保障窗口</li>
-                <li>工作时间：工作日 09:00 – 17:00（中午 12:00 – 13:30 休息）</li>
-                <li>联系电话：010-12345678</li>
-                <li>交通指引：地铁 1 号线 XX 站 B 出口步行 300 米</li>
+                <li v-for="l in config.locations" :key="l.id">{{ l.text || '（未填写）' }}</li>
               </ul>
             </div>
 
             <!-- 常见问题 -->
-            <div v-show="isTabEnabled('faq')" class="content-block">
+            <div v-show="isTabEnabled('faq')" id="block-faq" class="content-block">
               <h3 class="block-title">{{ tabTitle('faq') }}</h3>
               <div class="faq-list">
                 <div class="faq-item">
@@ -411,6 +462,8 @@ onMounted(async () => {
   padding: 0;
 }
 
+/* 元素重置：与 wecom-hall.vue 同款，注意所有实体样式都要带 .hall-shell 前缀，
+   否则会被 (0,1,1) 的重置规则压掉（按钮变透明的根因） */
 .hall-shell ul {
   list-style: none;
 }
@@ -432,11 +485,11 @@ onMounted(async () => {
 }
 
 /* ========== 事项详情页（与 wecom-hall.vue 的 .page-detail 段 1:1） ========== */
-.page-detail {
+.hall-shell .page-detail {
   padding: 20px 0 40px;
 }
 
-.detail-header {
+.hall-shell .detail-header {
   background: var(--hall-white);
   border-radius: var(--hall-radius-lg);
   padding: 24px;
@@ -446,81 +499,85 @@ onMounted(async () => {
   box-shadow: var(--hall-shadow-sm);
   margin-bottom: 20px;
 }
-.detail-header-main {
+.hall-shell .detail-header-main {
   flex: 1;
 }
-.detail-title {
+.hall-shell .detail-title {
   font-size: 24px;
   font-weight: 600;
   color: var(--hall-text-1);
   margin-bottom: 16px;
 }
-.detail-tags {
+.hall-shell .detail-tags {
   display: flex;
   gap: 8px;
   margin-bottom: 20px;
 }
-.detail-tag {
+.hall-shell .detail-tag {
   padding: 4px 12px;
   border-radius: 4px;
   font-size: 13px;
   background: var(--hall-primary-soft);
   color: var(--hall-primary);
 }
-.detail-meta {
+.hall-shell .detail-meta {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
 }
-.meta-item {
+.hall-shell .meta-item {
   background: #f8f9fa;
   padding: 12px 16px;
   border-radius: var(--hall-radius-md);
 }
-.meta-label {
+.hall-shell .meta-label {
   display: block;
   font-size: 12px;
   color: var(--hall-text-3);
   margin-bottom: 4px;
 }
-.meta-value {
+.hall-shell .meta-value {
   display: block;
   font-size: 14px;
   color: var(--hall-text-1);
   font-weight: 500;
 }
-.required-star {
+.hall-shell .required-star {
   color: var(--hall-danger);
   margin-right: 2px;
 }
-.detail-header-side {
+.hall-shell .detail-header-side {
   width: 180px;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
-.score-box {
+.hall-shell .score-box {
   background: linear-gradient(135deg, #165dff 0%, #4080ff 100%);
   color: var(--hall-on-accent);
   border-radius: var(--hall-radius-lg);
   padding: 20px;
   text-align: center;
 }
-.score-num {
+.hall-shell .score-num {
   font-size: 32px;
   font-weight: 700;
   margin-bottom: 4px;
 }
-.score-star {
+.hall-shell .score-star {
   font-size: 14px;
   margin-bottom: 4px;
 }
-.score-label {
+.hall-shell .score-label {
   font-size: 12px;
   opacity: 0.9;
 }
 
-.detail-tabs {
+/* Tab 栏：吸顶固定，滚动时始终贴在内容区顶部 */
+.hall-shell .detail-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   background: var(--hall-white);
   border-radius: var(--hall-radius-lg);
   padding: 0 20px;
@@ -529,19 +586,19 @@ onMounted(async () => {
   box-shadow: var(--hall-shadow-sm);
   margin-bottom: 20px;
 }
-.tab-item {
+.hall-shell .tab-item {
   padding: 16px 0;
   font-size: 14px;
   color: var(--hall-text-2);
-  cursor: default;
+  cursor: pointer;
   position: relative;
   transition: var(--hall-transition);
 }
-.tab-item.active {
+.hall-shell .tab-item.active {
   color: var(--hall-primary);
   font-weight: 500;
 }
-.tab-item.active::after {
+.hall-shell .tab-item.active::after {
   content: '';
   position: absolute;
   bottom: 0;
@@ -550,7 +607,7 @@ onMounted(async () => {
   height: 2px;
   background: var(--hall-primary);
 }
-.tabs-disabled-hint {
+.hall-shell .tabs-disabled-hint {
   margin-left: auto;
   font-size: 12px;
   color: var(--hall-text-3);
@@ -558,16 +615,18 @@ onMounted(async () => {
   align-items: center;
 }
 
-.detail-content {
+.hall-shell .detail-content {
   background: var(--hall-white);
   border-radius: var(--hall-radius-lg);
   padding: 24px;
   box-shadow: var(--hall-shadow-sm);
 }
-.content-block {
+/* 点击 Tab 定位时预留吸顶 Tab 栏的高度（约 72px），标题不会被挡住 */
+.hall-shell .content-block {
   margin-bottom: 24px;
+  scroll-margin-top: 72px;
 }
-.block-title {
+.hall-shell .block-title {
   font-size: 18px;
   font-weight: 600;
   color: var(--hall-text-1);
@@ -576,19 +635,41 @@ onMounted(async () => {
   border-left: 4px solid var(--hall-primary);
 }
 
+/* 基本信息富文本 */
+.hall-shell .basic-html {
+  font-size: 14px;
+  color: var(--hall-text-2);
+  line-height: 1.8;
+}
+.hall-shell .basic-html :deep(p) {
+  margin: 0 0 8px 0;
+}
+.hall-shell .basic-html :deep(img) {
+  max-width: 100%;
+}
+.hall-shell .basic-html :deep(table) {
+  width: 100%;
+  border-collapse: collapse;
+}
+.hall-shell .basic-html :deep(th),
+.hall-shell .basic-html :deep(td) {
+  border: 1px solid var(--hall-border);
+  padding: 8px 12px;
+}
+
 /* 办理流程：横向步骤条 */
-.flow-steps {
+.hall-shell .flow-steps {
   display: flex;
   justify-content: space-between;
   gap: 16px;
   padding: 20px 0;
 }
-.step-item {
+.hall-shell .step-item {
   flex: 1;
   text-align: center;
   position: relative;
 }
-.step-num {
+.hall-shell .step-num {
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -603,18 +684,18 @@ onMounted(async () => {
   position: relative;
   z-index: 1;
 }
-.step-content h4 {
+.hall-shell .step-content h4 {
   font-size: 15px;
   font-weight: 500;
   margin-bottom: 8px;
   color: var(--hall-text-1);
 }
-.step-content p {
+.hall-shell .step-content p {
   font-size: 13px;
   color: var(--hall-text-3);
   line-height: 1.6;
 }
-.step-line {
+.hall-shell .step-line {
   position: absolute;
   top: 20px;
   left: 50%;
@@ -623,36 +704,36 @@ onMounted(async () => {
   background: var(--hall-border);
   z-index: 0;
 }
-.step-item:last-child .step-line {
+.hall-shell .step-item:last-child .step-line {
   display: none;
 }
 
 /* 申请材料表 */
-.material-table {
+.hall-shell .material-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;
 }
-.material-table th,
-.material-table td {
+.hall-shell .material-table th,
+.hall-shell .material-table td {
   border: 1px solid var(--hall-border);
   padding: 12px 16px;
   text-align: left;
 }
-.material-table th {
+.hall-shell .material-table th {
   background: #f8f9fa;
   color: var(--hall-text-2);
   font-weight: 500;
   white-space: nowrap;
 }
-.tag-required {
+.hall-shell .tag-required {
   color: var(--hall-danger);
   background: #fff5f5;
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 13px;
 }
-.tag-optional {
+.hall-shell .tag-optional {
   color: var(--hall-warning);
   background: #fff7e8;
   padding: 2px 8px;
@@ -661,28 +742,28 @@ onMounted(async () => {
   white-space: nowrap;
   display: inline-block;
 }
-.tag-condition {
+.hall-shell .tag-condition {
   color: var(--hall-primary);
   background: #e8f3ff;
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 13px;
 }
-.table-link {
+.hall-shell .table-link {
   color: var(--hall-primary);
   text-decoration: none;
 }
-.table-link:hover {
+.hall-shell .table-link:hover {
   text-decoration: underline;
 }
-.empty-row {
+.hall-shell .empty-row {
   text-align: center;
   color: var(--hall-text-3);
   padding: 24px !important;
 }
 
-/* 办理条件 / 设定依据 / 办理地点 */
-.condition-list {
+/* 办理条件 / 收费标准 / 设定依据 / 办理地点 */
+.hall-shell .condition-list {
   padding-left: 20px;
   line-height: 1.8;
   font-size: 14px;
@@ -693,51 +774,43 @@ onMounted(async () => {
   margin-bottom: 8px;
 }
 
-/* 收费标准 */
-.static-text {
-  margin: 0;
-  line-height: 1.8;
-  font-size: 14px;
-  color: var(--hall-text-2);
-}
-
 /* 常见问题 */
-.faq-list {
+.hall-shell .faq-list {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
-.faq-item {
+.hall-shell .faq-item {
   padding: 12px 16px;
   background: #f8f9fa;
   border-radius: var(--hall-radius-md);
   border-left: 3px solid var(--hall-primary);
 }
-.faq-q {
+.hall-shell .faq-q {
   font-size: 14px;
   font-weight: 500;
   color: var(--hall-text-1);
   margin-bottom: 4px;
 }
-.faq-a {
+.hall-shell .faq-a {
   font-size: 13px;
   color: var(--hall-text-3);
   line-height: 1.6;
 }
 
 /* 底部操作栏 */
-.detail-footer-bar {
+.hall-shell .detail-footer-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding-top: 20px;
   border-top: 1px solid var(--hall-border);
 }
-.footer-bar-left {
+.hall-shell .footer-bar-left {
   display: flex;
   gap: 16px;
 }
-.btn-icon {
+.hall-shell .btn-icon {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -749,15 +822,15 @@ onMounted(async () => {
   cursor: pointer;
   transition: var(--hall-transition);
 }
-.btn-icon:hover {
+.hall-shell .btn-icon:hover {
   border-color: var(--hall-primary);
   color: var(--hall-primary);
 }
-.footer-bar-right {
+.hall-shell .footer-bar-right {
   display: flex;
   gap: 12px;
 }
-.btn-outline-lg {
+.hall-shell .btn-outline-lg {
   border: 1px solid var(--hall-primary);
   color: var(--hall-primary);
   padding: 12px 24px;
@@ -767,10 +840,10 @@ onMounted(async () => {
   transition: var(--hall-transition);
   background: var(--hall-white);
 }
-.btn-outline-lg:hover {
+.hall-shell .btn-outline-lg:hover {
   background: #f0f7ff;
 }
-.btn-primary-lg {
+.hall-shell .btn-primary-lg {
   background: var(--hall-primary);
   color: var(--hall-on-accent);
   padding: 12px 24px;
@@ -779,7 +852,7 @@ onMounted(async () => {
   font-weight: 500;
   transition: var(--hall-transition);
 }
-.btn-primary-lg:hover {
+.hall-shell .btn-primary-lg:hover {
   background: var(--hall-primary-dark);
 }
 </style>

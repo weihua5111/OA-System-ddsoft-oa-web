@@ -10,10 +10,14 @@
     ① 基本字段：标题 / 标签（每行一个）/ 综合评分 / 评分标签
     ② Meta 字段：6 项逐项配置（标签 + 值 + 颜色 + 必填星号）
     ③ Tab 开关：7 个 Tab 开关 + 每个的区块标题可改
-    ④ 办理流程步骤：从 BPMN 自动解析 → 可增/删/改序/改名称/改说明
-    ⑤ 申请材料：标题 + 开关 + 动态行（材料名/类型/份数/必要性/附件）
-    ⑥ 办理条件：标题 + 开关 + 动态行
-    ⑦ 底部 5 个操作按钮文案
+    ④ 基本信息：富文本编辑器（Tiptap）
+    ⑤ 办理流程步骤：从 BPMN 自动解析 → 可增/删/改序/改名称/改说明
+    ⑥ 申请材料：标题 + 开关 + 动态行（材料名/类型/份数/必要性/附件）
+    ⑦ 办理条件：标题 + 开关 + 动态行
+    ⑧ 收费标准：标题 + 动态行（维护方式同办理条件）
+    ⑨ 设定依据：标题 + 动态行（名称 + 附件/URL 二选一）
+    ⑩ 办理地点：标题 + 动态行（维护方式同办理条件）
+    ⑪ 底部 5 个操作按钮文案
 
   右上角「预览」按钮：先保存，再新窗口打开 /workflow/workflow/hall-config/preview 查看效果。
 -->
@@ -23,7 +27,9 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NColorPicker, NInput, NInputNumber, NPopconfirm, NSelect, NSwitch, useMessage } from 'naive-ui';
 import { fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
+import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import {
+  type BasisLinkType,
   type ConfigState,
   type TabKey,
   createDefaultConfig,
@@ -180,10 +186,61 @@ function removeCondition(id: string) {
   if (i >= 0) config.value.conditions.splice(i, 1);
 }
 
+// ==================== 收费标准 / 办理地点编辑（与办理条件同构） ====================
+function addFee() {
+  config.value.fees.push({ id: `f-${Date.now()}`, text: '' });
+}
+
+function removeFee(id: string) {
+  const i = config.value.fees.findIndex(f => f.id === id);
+  if (i >= 0) config.value.fees.splice(i, 1);
+}
+
+function addLocation() {
+  config.value.locations.push({ id: `l-${Date.now()}`, text: '' });
+}
+
+function removeLocation(id: string) {
+  const i = config.value.locations.findIndex(l => l.id === id);
+  if (i >= 0) config.value.locations.splice(i, 1);
+}
+
+// ==================== 设定依据编辑（名称 + 附件/URL 二选一） ====================
+function addBasis() {
+  config.value.basisRows.push({ id: `b-${Date.now()}`, name: '', linkType: 'url', url: '' });
+}
+
+function removeBasis(id: string) {
+  const i = config.value.basisRows.findIndex(b => b.id === id);
+  if (i >= 0) config.value.basisRows.splice(i, 1);
+}
+
+/**
+ * 切换链接方式：附件 / URL 只能二选一，
+ * 切换时清空另一种，避免同一行同时带两种来源。
+ */
+function changeBasisType(row: { linkType: BasisLinkType; attachment?: string; url?: string }, type: BasisLinkType) {
+  row.linkType = type;
+  if (type === 'attachment') row.url = undefined;
+  else row.attachment = undefined;
+}
+
+/** 设定依据附件上传占位（后端上传接口就绪后替换为真实上传） */
+function uploadBasisAttachment(row: { attachment?: string }) {
+  row.attachment ||= 'uploaded://basis.pdf';
+  message.success('附件已上传');
+}
+
 // ==================== Tab 开关辅助 ====================
 function isTabEnabled(key: TabKey) {
   return config.value.tabs.find(t => t.key === key)?.enabled ?? false;
 }
+
+/** 设定依据链接方式选项（附件 / URL 二选一） */
+const basisTypeOptions: Array<{ label: string; value: BasisLinkType }> = [
+  { label: 'URL', value: 'url' },
+  { label: '附件', value: 'attachment' }
+];
 
 // ==================== 标签编辑（数组 ⇄ 多行文本） ====================
 /** 标签用多行文本编辑，这里转成 computed 双向绑定，避免在模板里反复 split/join */
@@ -295,10 +352,16 @@ watch(definitionId, () => {
           </div>
         </div>
 
-        <!-- ④ 办理流程步骤 -->
+        <!-- ④ 基本信息（富文本） -->
+        <div v-show="isTabEnabled('basic')" class="config-section">
+          <h3 class="section-title">④ 基本信息（富文本）</h3>
+          <RichTextEditor v-model="config.basicInfo" :height="220" placeholder="请输入事项基本信息..." />
+        </div>
+
+        <!-- ⑤ 办理流程步骤 -->
         <div v-show="isTabEnabled('process')" class="config-section">
           <h3 class="section-title">
-            ④ 办理流程步骤
+            ⑤ 办理流程步骤
             <NButton size="tiny" type="info" ghost :loading="loadingBpmn" @click="loadBpmnSteps">
               从流程图重新解析
             </NButton>
@@ -331,10 +394,10 @@ watch(definitionId, () => {
           <button class="add-row-btn" @click="addStep">+ 新增步骤</button>
         </div>
 
-        <!-- ⑤ 申请材料 -->
+        <!-- ⑥ 申请材料 -->
         <div v-show="isTabEnabled('materials')" class="config-section">
           <h3 class="section-title">
-            ⑤ 申请材料
+            ⑥ 申请材料
             <NSwitch v-model:value="config.materialsEnabled" size="small" />
           </h3>
           <div class="form-row">
@@ -374,10 +437,10 @@ watch(definitionId, () => {
           </div>
         </div>
 
-        <!-- ⑥ 办理条件（与旧版一致：挂在「基本信息」Tab 上，不单独占 Tab） -->
+        <!-- ⑦ 办理条件（与旧版一致：挂在「基本信息」Tab 上，不单独占 Tab） -->
         <div v-show="isTabEnabled('basic')" class="config-section">
           <h3 class="section-title">
-            ⑥ 办理条件
+            ⑦ 办理条件
             <NSwitch v-model:value="config.conditionsEnabled" size="small" />
           </h3>
           <div class="form-row">
@@ -394,9 +457,66 @@ watch(definitionId, () => {
           </div>
         </div>
 
-        <!-- ⑦ 底部按钮文案 -->
+        <!-- ⑧ 收费标准（维护方式同办理条件） -->
+        <div v-show="isTabEnabled('fee')" class="config-section">
+          <h3 class="section-title">⑧ 收费标准</h3>
+          <div class="form-row">
+            <label class="form-label">区块标题</label>
+            <NInput v-model:value="config.feeTitle" placeholder="收费标准" />
+          </div>
+          <div v-for="(f, i) in config.fees" :key="f.id" class="condition-row">
+            <span class="condition-idx">{{ i + 1 }}.</span>
+            <NInput v-model:value="f.text" size="small" placeholder="如：本事项不收取任何费用。" />
+            <button class="mini-btn danger" @click="removeFee(f.id)">删除</button>
+          </div>
+          <button class="add-row-btn" @click="addFee">+ 新增一条</button>
+        </div>
+
+        <!-- ⑨ 设定依据（名称 + 附件/URL 二选一） -->
+        <div v-show="isTabEnabled('basis')" class="config-section">
+          <h3 class="section-title">⑨ 设定依据</h3>
+          <div class="form-row">
+            <label class="form-label">区块标题</label>
+            <NInput v-model:value="config.basisTitle" placeholder="设定依据" />
+          </div>
+          <div v-for="b in config.basisRows" :key="b.id" class="basis-row">
+            <NInput v-model:value="b.name" size="small" class="basis-name" placeholder="依据名称" />
+            <NSelect
+              :value="b.linkType"
+              size="small"
+              class="basis-type"
+              :options="basisTypeOptions"
+              @update:value="v => changeBasisType(b, v as BasisLinkType)"
+            />
+            <div class="basis-source">
+              <button v-if="b.linkType === 'attachment'" class="attach-btn" @click="uploadBasisAttachment(b)">
+                {{ b.attachment ? '已上传' : '上传附件' }}
+              </button>
+              <NInput v-else v-model:value="b.url" size="small" placeholder="https://..." />
+            </div>
+            <button class="mini-btn danger" @click="removeBasis(b.id)">删除</button>
+          </div>
+          <button class="add-row-btn" @click="addBasis">+ 新增一条</button>
+        </div>
+
+        <!-- ⑩ 办理地点（维护方式同办理条件） -->
+        <div v-show="isTabEnabled('location')" class="config-section">
+          <h3 class="section-title">⑩ 办理地点</h3>
+          <div class="form-row">
+            <label class="form-label">区块标题</label>
+            <NInput v-model:value="config.locationTitle" placeholder="办理地点" />
+          </div>
+          <div v-for="(l, i) in config.locations" :key="l.id" class="condition-row">
+            <span class="condition-idx">{{ i + 1 }}.</span>
+            <NInput v-model:value="l.text" size="small" placeholder="如：办理地点 / 工作时间 / 联系电话" />
+            <button class="mini-btn danger" @click="removeLocation(l.id)">删除</button>
+          </div>
+          <button class="add-row-btn" @click="addLocation">+ 新增一条</button>
+        </div>
+
+        <!-- ⑪ 底部按钮文案 -->
         <div class="config-section">
-          <h3 class="section-title">⑦ 底部操作按钮文案</h3>
+          <h3 class="section-title">⑪ 底部操作按钮文案</h3>
           <div class="footer-btn-row">
             <label class="form-label">收藏</label>
             <NInput v-model:value="config.footerButtons.fav.label" />
@@ -746,6 +866,29 @@ watch(definitionId, () => {
   flex: 0 0 24px;
   font-size: 12px;
   color: #86868b;
+}
+
+/* ========== ⑨ 设定依据 ========== */
+.basis-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.basis-name {
+  flex: 1;
+  min-width: 0;
+}
+.basis-type {
+  flex: 0 0 96px;
+}
+.basis-source {
+  flex: 0 0 200px;
+  display: flex;
+  align-items: center;
+}
+.basis-source .attach-btn {
+  width: 100%;
 }
 
 /* ========== ⑦ 底部按钮 ========== */

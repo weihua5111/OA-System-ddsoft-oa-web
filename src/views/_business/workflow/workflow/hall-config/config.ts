@@ -53,10 +53,24 @@ export interface MaterialRow {
   attachment?: string;
 }
 
-/** 办理条件行 */
+/** 办理条件行（收费标准 / 办理地点复用同一结构） */
 export interface ConditionRow {
   id: string;
   text: string;
+}
+
+/** 设定依据行的链接方式：附件文件 或 外部 URL（二选一） */
+export type BasisLinkType = 'attachment' | 'url';
+
+/** 设定依据行：名称 + 附件/URL（二选一） */
+export interface BasisRow {
+  id: string;
+  name: string;
+  linkType: BasisLinkType;
+  /** 附件地址（linkType = attachment 时生效） */
+  attachment?: string;
+  /** 外部链接（linkType = url 时生效） */
+  url?: string;
 }
 
 /** 底部 5 个操作按钮的文案 */
@@ -76,6 +90,8 @@ export interface ConfigState {
   scoreLabel: string;
   meta: MetaField[];
   tabs: TabConfig[];
+  /** 基本信息（富文本 HTML，渲染在「基本信息」区块里） */
+  basicInfo: string;
   processSteps: ProcessStep[];
   materialsTitle: string;
   materialsEnabled: boolean;
@@ -83,6 +99,15 @@ export interface ConfigState {
   conditionsTitle: string;
   conditionsEnabled: boolean;
   conditions: ConditionRow[];
+  /** 收费标准：标题 + 条目（维护方式同办理条件） */
+  feeTitle: string;
+  fees: ConditionRow[];
+  /** 设定依据：标题 + 行（名称 + 附件/URL） */
+  basisTitle: string;
+  basisRows: BasisRow[];
+  /** 办理地点：标题 + 条目（维护方式同办理条件） */
+  locationTitle: string;
+  locations: ConditionRow[];
   footerButtons: FooterButtons;
 }
 
@@ -150,6 +175,8 @@ export function createDefaultConfig(definitionName: string): ConfigState {
       { key: 'location', label: '办理地点', blockTitle: '办理地点', enabled: true },
       { key: 'faq', label: '常见问题', blockTitle: '常见问题', enabled: true }
     ],
+    basicInfo:
+      '<p>本事项适用于企业职工基本养老保险参保登记。用人单位应当自用工之日起 30 日内为职工申请办理社会保险登记，灵活就业人员可自行申请。</p><p>办理时限：材料齐全且符合法定形式的，即时受理，1 个工作日内办结。</p>',
     processSteps: [
       { id: 's1', index: 1, name: '在线申请', desc: '用户登录平台，填写申请信息并上传电子材料' },
       { id: 's2', index: 2, name: '受理审核', desc: '工作人员对申请材料进行审查，确认是否齐全合规' },
@@ -171,6 +198,36 @@ export function createDefaultConfig(definitionName: string): ConfigState {
       { id: 'c2', text: '与用人单位签订劳动合同或存在事实劳动关系' },
       { id: 'c3', text: '用人单位已依法办理社会保险登记' },
       { id: 'c4', text: '材料齐全且符合法定形式' }
+    ],
+    feeTitle: '收费标准',
+    fees: [{ id: 'f1', text: '本事项不收取任何费用。' }],
+    basisTitle: '设定依据',
+    basisRows: [
+      {
+        id: 'b1',
+        name: '《中华人民共和国社会保险法》（中华人民共和国主席令第三十五号）',
+        linkType: 'url',
+        url: ''
+      },
+      {
+        id: 'b2',
+        name: '《社会保险登记管理暂行办法》（劳动和社会保障部令第 1 号）',
+        linkType: 'url',
+        url: ''
+      },
+      {
+        id: 'b3',
+        name: '《关于印发〈社会保险登记管理暂行办法〉的通知》（劳社部发〔1999〕3 号）',
+        linkType: 'url',
+        url: ''
+      }
+    ],
+    locationTitle: '办理地点',
+    locations: [
+      { id: 'l1', text: '办理地点：政务服务中心 3 楼人力资源和社会保障窗口' },
+      { id: 'l2', text: '工作时间：工作日 09:00 – 17:00（中午 12:00 – 13:30 休息）' },
+      { id: 'l3', text: '联系电话：010-12345678' },
+      { id: 'l4', text: '交通指引：地铁 1 号线 XX 站 B 出口步行 300 米' }
     ],
     footerButtons: {
       fav: { label: '收藏' },
