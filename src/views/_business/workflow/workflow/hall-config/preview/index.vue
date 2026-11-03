@@ -5,7 +5,9 @@
   打开方式: /workflow/workflow/hall-config 配置页右上角「预览」按钮 → 新窗口打开
 
   数据来源: loadConfig(definitionId) 读取本地缓存（由配置页保存写入）
-  页面内容: 与政务大厅办件详情页一致的完整外观 + 底部 5 个操作按钮交互
+
+  效果对齐: 与旧版配置页右栏「实时预览（政务大厅办件详情页）」完全一致 ——
+  所有开启的 Tab 区块自上而下依次展示（不做单 Tab 切换），尺寸/间距/配色保持原样。
 -->
 
 <script setup lang="ts">
@@ -29,15 +31,17 @@ const definitionName = computed(() => safeDecodeUrlQuery(route.query.name));
 const config = ref<ConfigState | null>(null);
 const loading = ref(true);
 
-/** 当前激活的 Tab（默认第一个开启的 Tab） */
-const activeTab = ref<string>('');
-
-/** 仅开启的 Tab，供导航与内容区使用 */
+/** 开启的 Tab（导航栏按顺序展示） */
 const enabledTabs = computed(() => config.value?.tabs.filter(t => t.enabled) ?? []);
 
-/** 按 TabKey 取区块标题，避免模板里重复 find */
-function blockTitle(key: string): string {
+/** 按 TabKey 取区块标题 */
+function tabTitle(key: string): string {
   return config.value?.tabs.find(t => t.key === key)?.blockTitle ?? '';
+}
+
+/** Tab 是否开启（控制区块显示） */
+function isTabEnabled(key: string): boolean {
+  return config.value?.tabs.find(t => t.key === key)?.enabled ?? false;
 }
 
 // ==================== 底部 5 按钮 ====================
@@ -87,7 +91,6 @@ function applyNow() {
 // ==================== 初始化 ====================
 onMounted(() => {
   config.value = loadConfig(definitionId.value, definitionName.value);
-  activeTab.value = enabledTabs.value[0]?.key ?? '';
   loading.value = false;
 });
 </script>
@@ -96,206 +99,200 @@ onMounted(() => {
 <template>
   <div class="hall-preview-page">
     <!-- 预览提示条 -->
-    <div class="preview-tip">
-      <span>这是预览效果，实际用户看到的就是这个页面</span>
-    </div>
+    <div class="preview-tip">这是预览效果，实际用户看到的就是这个页面</div>
 
     <div v-if="loading" class="page-loading">
       <NSpin />
     </div>
 
-    <div v-else-if="config" class="page-body">
-      <!-- 详情头部 -->
-      <div class="detail-header">
-        <div class="detail-header-main">
-          <h1 class="detail-title">{{ config.title }}</h1>
-          <div class="detail-tags">
-            <NTag v-for="(tag, i) in config.tags" :key="i" type="info" round size="small">
-              {{ tag }}
-            </NTag>
-          </div>
-          <div class="detail-meta">
-            <div v-for="m in config.meta" :key="m.key" class="meta-item">
-              <span class="meta-label">
-                <span v-if="m.required" class="required-star">*</span>
-                {{ m.label }}
-              </span>
-              <span class="meta-value" :style="{ color: m.color }">{{ m.value }}</span>
+    <div v-else-if="config" class="preview-body">
+      <div class="preview-detail">
+        <!-- 详情头部 -->
+        <div class="detail-header">
+          <div class="detail-header-main">
+            <h2 class="detail-title">{{ config.title }}</h2>
+            <div class="detail-tags">
+              <NTag v-for="(t, i) in config.tags" :key="i" type="info" round size="small">{{ t }}</NTag>
             </div>
-          </div>
-        </div>
-        <div class="detail-header-side">
-          <div class="score-box">
-            <div class="score-num">{{ config.score.toFixed(1) }}</div>
-            <div class="score-star">⭐⭐⭐⭐⭐</div>
-            <div class="score-label">{{ config.scoreLabel }}</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tab 导航 -->
-      <div class="detail-tabs">
-        <div
-          v-for="tab in enabledTabs"
-          :key="tab.key"
-          class="tab-item"
-          :class="{ active: activeTab === tab.key }"
-          @click="activeTab = tab.key"
-        >
-          {{ tab.label }}
-        </div>
-      </div>
-
-      <!-- Tab 内容：只渲染当前激活的 Tab -->
-      <div class="detail-content">
-        <!-- 办理流程 -->
-        <div v-if="activeTab === 'process'" class="content-block">
-          <h3 class="block-title">{{ blockTitle('process') }}</h3>
-          <div class="flow-steps">
-            <div v-for="(step, i) in config.processSteps" :key="step.id" class="step-item">
-              <div class="step-num">{{ step.index }}</div>
-              <div class="step-content">
-                <h4>{{ step.name || `步骤 ${step.index}` }}</h4>
-                <p v-if="step.desc">{{ step.desc }}</p>
+            <div class="detail-meta">
+              <div v-for="m in config.meta" :key="m.key" class="meta-item">
+                <span class="meta-label">
+                  <span v-if="m.required" class="required-star">*</span>
+                  {{ m.label }}
+                </span>
+                <span class="meta-value" :style="{ color: m.color }">{{ m.value }}</span>
               </div>
-              <div v-if="i < config.processSteps.length - 1" class="step-line"></div>
             </div>
-            <div v-if="config.processSteps.length === 0" class="empty-row">暂无流程步骤</div>
           </div>
-        </div>
-
-        <!-- 申请材料 -->
-        <div v-if="activeTab === 'materials' && config.materialsEnabled" class="content-block">
-          <h3 class="block-title">{{ config.materialsTitle }}</h3>
-          <table class="material-table">
-            <thead>
-              <tr>
-                <th width="60">#</th>
-                <th>材料名称</th>
-                <th width="100">类型</th>
-                <th width="80">份数</th>
-                <th width="100">必要性</th>
-                <th width="140">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(m, i) in config.materials" :key="m.id">
-                <td>{{ i + 1 }}</td>
-                <td>
-                  <a
-                    v-if="m.attachment"
-                    href="javascript:;"
-                    class="table-link"
-                    @click="message.success('打开附件: ' + m.attachment)"
-                  >
-                    {{ m.name || '（未填写）' }}
-                  </a>
-                  <span v-else>{{ m.name || '（未填写）' }}</span>
-                </td>
-                <td>{{ m.type }}</td>
-                <td>{{ m.copies }}</td>
-                <td>
-                  <span v-if="m.necessity === 'required'" class="tag-required">必需</span>
-                  <span v-else-if="m.necessity === 'optional'" class="tag-optional">容缺</span>
-                  <span v-else class="tag-condition">条件必交</span>
-                </td>
-                <td><a href="javascript:;" class="table-link">在线填写/模板下载</a></td>
-              </tr>
-              <tr v-if="config.materials.length === 0">
-                <td colspan="6" class="empty-row">暂无材料</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- 办理条件 -->
-        <div v-if="activeTab === 'conditions' && config.conditionsEnabled" class="content-block">
-          <h3 class="block-title">{{ config.conditionsTitle }}</h3>
-          <ul class="condition-list">
-            <li v-for="c in config.conditions" :key="c.id">{{ c.text || '（未填写）' }}</li>
-          </ul>
-        </div>
-
-        <!-- 收费标准（静态） -->
-        <div v-if="activeTab === 'fee'" class="content-block">
-          <h3 class="block-title">{{ blockTitle('fee') }}</h3>
-          <p class="static-text">本事项不收取任何费用。</p>
-        </div>
-
-        <!-- 设定依据（静态） -->
-        <div v-if="activeTab === 'basis'" class="content-block">
-          <h3 class="block-title">{{ blockTitle('basis') }}</h3>
-          <ul class="basis-list">
-            <li>《中华人民共和国社会保险法》（中华人民共和国主席令第三十五号）</li>
-            <li>《社会保险登记管理暂行办法》（劳动和社会保障部令第 1 号）</li>
-            <li>《关于印发〈社会保险登记管理暂行办法〉的通知》（劳社部发〔1999〕3 号）</li>
-          </ul>
-        </div>
-
-        <!-- 办理地点（静态） -->
-        <div v-if="activeTab === 'location'" class="content-block">
-          <h3 class="block-title">{{ blockTitle('location') }}</h3>
-          <div class="location-info">
-            <div>
-              <strong>办理地点：</strong>
-              政务服务中心 3 楼人力资源和社会保障窗口
-            </div>
-            <div>
-              <strong>工作时间：</strong>
-              工作日 09:00 – 17:00（中午 12:00 – 13:30 休息）
-            </div>
-            <div>
-              <strong>联系电话：</strong>
-              010-12345678
-            </div>
-            <div>
-              <strong>交通指引：</strong>
-              地铁 1 号线 XX 站 B 出口步行 300 米
+          <div class="detail-header-side">
+            <div class="score-box">
+              <div class="score-num">{{ config.score.toFixed(1) }}</div>
+              <div class="score-star">⭐⭐⭐⭐⭐</div>
+              <div class="score-label">{{ config.scoreLabel }}</div>
             </div>
           </div>
         </div>
 
-        <!-- 常见问题（静态） -->
-        <div v-if="activeTab === 'faq'" class="content-block">
-          <h3 class="block-title">{{ blockTitle('faq') }}</h3>
-          <div class="faq-list">
-            <div class="faq-item">
-              <div class="faq-q">Q：灵活就业人员如何缴纳基本养老保险？</div>
-              <div class="faq-a">A：可通过本大厅在线申请，也可携带身份证到社保经办机构办理。</div>
+        <!-- Tab 导航（只渲染开启的） -->
+        <div class="detail-tabs">
+          <div v-for="(tab, i) in enabledTabs" :key="tab.key" class="tab-item" :class="{ active: i === 0 }">
+            {{ tab.label }}
+          </div>
+          <div v-if="config.tabs.filter(t => !t.enabled).length" class="tabs-disabled-hint">
+            （已关闭 {{ config.tabs.filter(t => !t.enabled).length }} 个 Tab）
+          </div>
+        </div>
+
+        <!-- 详情内容：所有开启的区块自上而下依次展示 -->
+        <div class="detail-content">
+          <!-- 办理流程 -->
+          <div v-show="isTabEnabled('process')" class="content-block">
+            <h3 class="block-title">{{ tabTitle('process') }}</h3>
+            <div class="flow-steps">
+              <div v-for="(step, i) in config.processSteps" :key="step.id" class="step-item">
+                <div class="step-num">{{ step.index }}</div>
+                <div class="step-content">
+                  <h4>{{ step.name || `步骤 ${step.index}` }}</h4>
+                  <p>{{ step.desc || '（请填写步骤说明）' }}</p>
+                </div>
+                <div v-if="i < config.processSteps.length - 1" class="step-line"></div>
+              </div>
             </div>
-            <div class="faq-item">
-              <div class="faq-q">Q：办理后多久可以在社保系统查询到缴费记录？</div>
-              <div class="faq-a">A：正常情况下 3 个工作日内可查询。银行代扣的建议 7 个工作日后查询。</div>
+          </div>
+
+          <!-- 申请材料 -->
+          <div v-show="isTabEnabled('materials') && config.materialsEnabled" class="content-block">
+            <h3 class="block-title">{{ config.materialsTitle }}</h3>
+            <table class="material-table">
+              <thead>
+                <tr>
+                  <th width="60">#</th>
+                  <th>材料名称</th>
+                  <th width="100">类型</th>
+                  <th width="80">份数</th>
+                  <th width="100">必要性</th>
+                  <th width="140">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(m, i) in config.materials" :key="m.id">
+                  <td>{{ i + 1 }}</td>
+                  <td>
+                    <a
+                      v-if="m.attachment"
+                      href="javascript:;"
+                      class="table-link"
+                      @click="message.success('打开附件: ' + m.attachment)"
+                    >
+                      {{ m.name || '（未填写）' }}
+                    </a>
+                    <span v-else>{{ m.name || '（未填写）' }}</span>
+                  </td>
+                  <td>{{ m.type }}</td>
+                  <td>{{ m.copies }}</td>
+                  <td>
+                    <span v-if="m.necessity === 'required'" class="tag-required">必需</span>
+                    <span v-else-if="m.necessity === 'optional'" class="tag-optional">容缺</span>
+                    <span v-else class="tag-condition">条件必交</span>
+                  </td>
+                  <td><a href="javascript:;" class="table-link">在线填写/模板下载</a></td>
+                </tr>
+                <tr v-if="config.materials.length === 0">
+                  <td colspan="6" class="empty-row">暂无材料</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 办理条件 -->
+          <div v-show="isTabEnabled('conditions') && config.conditionsEnabled" class="content-block">
+            <h3 class="block-title">{{ config.conditionsTitle }}</h3>
+            <ul class="condition-list">
+              <li v-for="c in config.conditions" :key="c.id">{{ c.text || '（未填写）' }}</li>
+            </ul>
+          </div>
+
+          <!-- 收费标准（静态） -->
+          <div v-show="isTabEnabled('fee')" class="content-block">
+            <h3 class="block-title">{{ tabTitle('fee') }}</h3>
+            <p class="static-text">本事项不收取任何费用。</p>
+          </div>
+
+          <!-- 设定依据（静态） -->
+          <div v-show="isTabEnabled('basis')" class="content-block">
+            <h3 class="block-title">{{ tabTitle('basis') }}</h3>
+            <ul class="basis-list">
+              <li>《中华人民共和国社会保险法》（中华人民共和国主席令第三十五号）</li>
+              <li>《社会保险登记管理暂行办法》（劳动和社会保障部令第 1 号）</li>
+              <li>《关于印发〈社会保险登记管理暂行办法〉的通知》（劳社部发〔1999〕3 号）</li>
+            </ul>
+          </div>
+
+          <!-- 办理地点（静态） -->
+          <div v-show="isTabEnabled('location')" class="content-block">
+            <h3 class="block-title">{{ tabTitle('location') }}</h3>
+            <div class="location-info">
+              <div>
+                <strong>办理地点：</strong>
+                政务服务中心 3 楼人力资源和社会保障窗口
+              </div>
+              <div>
+                <strong>工作时间：</strong>
+                工作日 09:00 – 17:00（中午 12:00 – 13:30 休息）
+              </div>
+              <div>
+                <strong>联系电话：</strong>
+                010-12345678
+              </div>
+              <div>
+                <strong>交通指引：</strong>
+                地铁 1 号线 XX 站 B 出口步行 300 米
+              </div>
             </div>
-            <div class="faq-item">
-              <div class="faq-q">Q：是否可以为他人代办？</div>
-              <div class="faq-a">A：可以。需提供双方身份证原件及授权委托书（扫描件）。</div>
+          </div>
+
+          <!-- 常见问题（静态） -->
+          <div v-show="isTabEnabled('faq')" class="content-block">
+            <h3 class="block-title">{{ tabTitle('faq') }}</h3>
+            <div class="faq-list">
+              <div class="faq-item">
+                <div class="faq-q">Q：灵活就业人员如何缴纳基本养老保险？</div>
+                <div class="faq-a">A：可通过本大厅在线申请，也可携带身份证到社保经办机构办理。</div>
+              </div>
+              <div class="faq-item">
+                <div class="faq-q">Q：办理后多久可以在社保系统查询到缴费记录？</div>
+                <div class="faq-a">A：正常情况下 3 个工作日内可查询。银行代扣的建议 7 个工作日后查询。</div>
+              </div>
+              <div class="faq-item">
+                <div class="faq-q">Q：是否可以为他人代办？</div>
+                <div class="faq-a">A：可以。需提供双方身份证原件及授权委托书（扫描件）。</div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- 底部操作栏 -->
-      <div class="detail-footer-bar">
-        <div class="footer-bar-left">
-          <button class="btn-icon" @click="toggleFav">
-            <WecomIcon name="star" :size="16" color="currentColor" />
-            {{ config.footerButtons.fav.label }}
-          </button>
-          <button class="btn-icon" @click="openShare">
-            <WecomIcon name="send" :size="16" color="currentColor" />
-            {{ config.footerButtons.share.label }}
-          </button>
-          <button class="btn-icon" @click="openConsult">
-            <WecomIcon name="message" :size="16" color="currentColor" />
-            {{ config.footerButtons.consult.label }}
-          </button>
-        </div>
-        <div class="footer-bar-right">
-          <button class="btn-outline-lg">{{ config.footerButtons.viewGuide.label }}</button>
-          <button class="btn-primary-lg" @click="applyNow">
-            {{ config.footerButtons.apply.label }}
-          </button>
+        <!-- 底部操作栏 -->
+        <div class="detail-footer-bar">
+          <div class="footer-bar-left">
+            <button class="btn-icon" @click="toggleFav">
+              <WecomIcon name="star" :size="16" color="currentColor" />
+              {{ config.footerButtons.fav.label }}
+            </button>
+            <button class="btn-icon" @click="openShare">
+              <WecomIcon name="send" :size="16" color="currentColor" />
+              {{ config.footerButtons.share.label }}
+            </button>
+            <button class="btn-icon" @click="openConsult">
+              <WecomIcon name="message" :size="16" color="currentColor" />
+              {{ config.footerButtons.consult.label }}
+            </button>
+          </div>
+          <div class="footer-bar-right">
+            <button class="btn-outline-lg">{{ config.footerButtons.viewGuide.label }}</button>
+            <button class="btn-primary-lg" @click="applyNow">
+              {{ config.footerButtons.apply.label }}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -331,28 +328,29 @@ onMounted(() => {
   padding: 80px 0;
 }
 
-.page-body {
+.preview-body {
+  padding: 20px;
+}
+
+/* 与旧版右栏预览 1:1 对齐的详情页容器 */
+.preview-detail {
   max-width: 1100px;
-  margin: 24px auto 0;
+  margin: 0 auto;
   background: #fff;
   border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 0 0 1px #e5e5ea;
+  border: 1px solid #e5e5ea;
 }
 
 /* ========== 详情头部 ========== */
 .detail-header {
-  padding: 28px;
+  padding: 24px;
   display: flex;
   gap: 24px;
   background: linear-gradient(135deg, #fafbff 0%, #ffffff 100%);
 }
 .detail-header-main {
   flex: 1;
-  min-width: 0;
-}
-.detail-header-side {
-  flex: 0 0 auto;
 }
 .detail-title {
   font-size: 22px;
@@ -375,11 +373,10 @@ onMounted(() => {
   display: flex;
   gap: 8px;
   font-size: 13px;
-  line-height: 1.8;
 }
 .meta-label {
   color: #86868b;
-  flex: 0 0 76px;
+  flex: 0 0 72px;
 }
 .meta-value {
   color: #1f1f1f;
@@ -388,16 +385,23 @@ onMounted(() => {
   color: #f53f3f;
   margin-right: 2px;
 }
+.detail-header-side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
 .score-box {
-  width: 110px;
+  width: 120px;
   text-align: center;
-  padding: 14px 12px;
+  padding: 16px;
   background: #fff;
   border-radius: 10px;
   border: 1px solid #e5e5ea;
 }
 .score-num {
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 700;
   color: #fa8c16;
 }
@@ -413,17 +417,20 @@ onMounted(() => {
 /* ========== Tab 导航 ========== */
 .detail-tabs {
   display: flex;
+  gap: 0;
   border-bottom: 1px solid #e5e5ea;
-  padding: 0 28px;
+  padding: 0 24px;
   background: #fff;
+  align-items: center;
   overflow-x: auto;
 }
 .tab-item {
   padding: 14px 18px;
   font-size: 14px;
   color: #86868b;
-  cursor: pointer;
+  cursor: default;
   border-bottom: 2px solid transparent;
+  transition: all 0.15s;
   white-space: nowrap;
 }
 .tab-item.active {
@@ -431,13 +438,22 @@ onMounted(() => {
   border-bottom-color: #165dff;
   font-weight: 600;
 }
+.tabs-disabled-hint {
+  font-size: 11px;
+  color: #c7c7cc;
+  margin-left: auto;
+  white-space: nowrap;
+}
 
 /* ========== Tab 内容 ========== */
 .detail-content {
-  padding: 24px 28px;
+  padding: 24px;
 }
 .content-block {
-  min-height: 120px;
+  margin-bottom: 28px;
+}
+.content-block:last-child {
+  margin-bottom: 0;
 }
 .block-title {
   font-size: 15px;
@@ -457,7 +473,7 @@ onMounted(() => {
   display: flex;
   gap: 14px;
   position: relative;
-  padding-bottom: 24px;
+  padding-bottom: 20px;
 }
 .step-item:last-child {
   padding-bottom: 0;
@@ -486,8 +502,8 @@ onMounted(() => {
 .step-content p {
   margin: 0;
   font-size: 13px;
-  color: #4b5563;
-  line-height: 1.7;
+  color: #6b7280;
+  line-height: 1.6;
 }
 .step-line {
   position: absolute;
@@ -522,12 +538,6 @@ onMounted(() => {
 .material-table tr:hover td {
   background: #fafafa;
 }
-.empty-row {
-  text-align: center;
-  color: #86868b;
-  padding: 24px !important;
-  font-size: 13px;
-}
 .tag-required {
   display: inline-block;
   padding: 2px 8px;
@@ -555,13 +565,18 @@ onMounted(() => {
 .table-link {
   color: #165dff;
   text-decoration: none;
-  cursor: pointer;
 }
 .table-link:hover {
   text-decoration: underline;
 }
+.empty-row {
+  text-align: center;
+  color: #86868b;
+  padding: 24px !important;
+  font-size: 13px;
+}
 
-/* ========== 其它静态内容 ========== */
+/* ========== 办理条件 / 设定依据 / 办理地点 / 常见问题 ========== */
 .condition-list,
 .basis-list {
   margin: 0;
@@ -612,7 +627,7 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 28px;
+  padding: 16px 24px;
   background: #fafafa;
   border-top: 1px solid #e5e5ea;
   gap: 16px;
@@ -656,7 +671,7 @@ onMounted(() => {
   background: #eef4ff;
 }
 .btn-primary-lg {
-  padding: 10px 28px;
+  padding: 10px 24px;
   border: none;
   background: #165dff;
   color: #fff;

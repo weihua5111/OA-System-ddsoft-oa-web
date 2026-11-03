@@ -270,7 +270,7 @@ watch(definitionId, () => {
             <div class="meta-col"><NInput v-model:value="m.label" size="small" placeholder="标签" /></div>
             <div class="meta-col wide"><NInput v-model:value="m.value" size="small" placeholder="值" /></div>
             <div class="meta-col color-col">
-              <NColorPicker v-model:value="m.color" :modes="['hex']" size="small" />
+              <NColorPicker v-model:value="m.color" :modes="['hex']" size="small" style="width: 100%" />
             </div>
             <label class="meta-check">
               <input v-model="m.required" type="checkbox" />
@@ -561,7 +561,7 @@ watch(definitionId, () => {
 .meta-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   margin-bottom: 8px;
 }
 .meta-col {
@@ -571,17 +571,28 @@ watch(definitionId, () => {
 .meta-col.wide {
   flex: 1;
 }
+/* 颜色选择器固定宽度，与「必填」勾选框之间留 12px 间距，避免误点 */
 .meta-col.color-col {
-  flex: 0 0 auto;
+  flex: 0 0 104px;
 }
 .meta-check {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 5px;
+  flex: 0 0 76px;
+  padding: 3px 8px;
   font-size: 12px;
   color: #86868b;
-  flex: 0 0 auto;
+  background: #fff;
+  border: 1px solid #e5e5ea;
+  border-radius: 6px;
   cursor: pointer;
+  user-select: none;
+}
+.meta-check:hover {
+  border-color: #165dff;
+  color: #165dff;
 }
 
 /* ========== ③ Tab 开关 ========== */
