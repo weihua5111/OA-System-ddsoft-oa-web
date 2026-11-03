@@ -4,7 +4,8 @@
   访问路径: /workflow/workflow/hall-config/preview?definitionId=xxx&name=xxx
   打开方式: /workflow/workflow/hall-config 配置页右上角「预览」按钮 → 新窗口打开
 
-  数据来源: loadConfig(definitionId) 读取本地缓存（由配置页保存写入）
+  数据来源: loadConfig(definitionId) 读取后端 fe_wf_hall_config（由配置页保存写入），
+  后端没有该流程的配置行时用默认数据，并从流程图实时解析办理步骤。
 
   效果对齐: 1:1 复刻「政务大厅办件详情页」——
   样式全部照搬 src/views/wecom/components/wecom-hall.vue 的 .page-detail 段落
@@ -22,7 +23,7 @@ import type { UserItem } from '@/views/design/components/selectors';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 // 图标 + 共享配置模型
 import WecomIcon from '@/views/wecom/components/WecomIcon.vue';
-import { type ConfigState, configStorageKey, loadConfig, safeDecodeUrlQuery } from '../config';
+import { type ConfigState, loadConfig, safeDecodeUrlQuery } from '../config';
 
 // ==================== 路由与状态 ====================
 const route = useRoute();
@@ -125,12 +126,14 @@ function parseUserTasksFromXml(xml: string): Array<{ id: string; name: string }>
 }
 
 /**
- * 无本地缓存时，与真实详情页一致从流程图解析办理流程步骤；
- * 有缓存则以配置页保存的步骤为准（预览的是已配置内容）。
+ * 后端没有配置行时，与真实详情页一致从流程图解析办理流程步骤；
+ * 有配置行则以配置页保存的步骤为准（预览的是用户已配置的内容）。
+ *
+ * 判据改用 loadConfig 返回的 saved：存储已从 localStorage 迁到后端，
+ * 「用户配过没有」的唯一可信来源是 fe_wf_hall_config 里有没有这一行。
  */
-async function loadBpmnStepsIfNoCache() {
-  if (!definitionId.value || !config.value) return;
-  if (localStorage.getItem(configStorageKey(definitionId.value))) return;
+async function loadBpmnStepsIfUnsaved(hasSavedConfig: boolean) {
+  if (hasSavedConfig || !definitionId.value || !config.value) return;
   try {
     let tasks: Array<{ id: string; name: string }> = [];
     const cached = await fetchModelSteps(definitionId.value);
@@ -154,10 +157,11 @@ async function loadBpmnStepsIfNoCache() {
 }
 
 onMounted(async () => {
-  config.value = loadConfig(definitionId.value, definitionName.value);
+  const loaded = await loadConfig(definitionId.value, definitionName.value);
+  config.value = loaded.config;
   activeTab.value = config.value.tabs.find(t => t.enabled)?.key ?? '';
   loading.value = false;
-  await loadBpmnStepsIfNoCache();
+  await loadBpmnStepsIfUnsaved(loaded.saved);
 });
 </script>
 

@@ -1,152 +1,43 @@
 /**
  * 使用帮助配置（/workflow/hall-config）与预览页（/workflow/hall-config/preview）共用的
- * 数据模型 + 默认值 + 本地存储读写。
+ * 数据模型 + 默认值 + 后端读写。
  *
  * 注意：这是独立页面，与政务大厅路由 /wecom/hall/* 完全解耦，
  * 不改动大厅的 personal / mine 等既有页面。
  *
- * 后端接口就绪后，只需替换 loadConfig / saveConfig 两个函数的实现（改成读写 API），
- * 两个页面无需改动。
+ * 20261104-chenweihua：存储从 localStorage 迁到后端
+ * （/workflow/definition/hall/config，表 fe_wf_hall_config）。
+ * 语义：本文件 createDefaultConfig 的返回值就是「默认数据」，
+ * 后端有该流程的配置行时逐字段覆盖默认值（以用户配置为主），无行则整体用默认数据。
+ * 页面只依赖 loadConfig / saveConfig / resetConfig 三个函数，读写实现换掉而调用点无需改结构。
+ *
+ * 依赖：@/types/api/workflow-hall-config（数据模型与 DTO）、@/service/api/workflow/hallConfig
+ * 被依赖：hall-config/index.vue、hall-config/preview/index.vue
  */
+import { deleteHallConfig, fetchHallConfig, saveHallConfig } from '@/service/api/workflow/hallConfig';
+import type { ConfigState, HallConfigDTO, MaterialNecessity } from '@/types/api/workflow-hall-config';
 
 /**
- * 7 个 Tab 的内部 key。
- * 2026-11-03：与旧版 personal.vue 完全一致 —— 首项是 basic（基本信息），
- * 「办理条件」区块挂在 basic 这个 Tab 上（旧版就是这么绑的），不单独占一个 Tab。
+ * 数据模型（TabKey / ConfigState 及其子结构）定义在 @/types/api/workflow-hall-config，
+ * 这里整组转发出去：index.vue、preview/index.vue 一直是从 ./config 取这些类型的，
+ * 类型上移后页面侧一行都不用改。
  */
-export type TabKey = 'basic' | 'process' | 'materials' | 'fee' | 'basis' | 'location' | 'faq';
-
-/** Tab 配置：顶部文案 + 区块标题 + 是否开启 */
-export interface TabConfig {
-  key: TabKey;
-  label: string;
-  blockTitle: string;
-  enabled: boolean;
-}
-
-/** 详情页 Meta 字段：标签文案 + 值 + 颜色（可勾选必填星号） */
-export interface MetaField {
-  key: string;
-  label: string;
-  value: string;
-  color: string;
-  required?: boolean;
-}
-
-/** 办理流程步骤（序号 + 步骤名 + 说明） */
-export interface ProcessStep {
-  id: string;
-  index: number;
-  name: string;
-  desc: string;
-}
-
-export type MaterialNecessity = 'required' | 'optional' | 'conditional';
-
-/** 申请材料表头文字（6 列，可在配置页逐列修改） */
-export interface MaterialHeaders {
-  index: string;
-  name: string;
-  type: string;
-  copies: string;
-  necessity: string;
-  action: string;
-}
-
-/** 申请材料行 */
-export interface MaterialRow {
-  id: string;
-  name: string;
-  type: string;
-  copies: string;
-  necessity: MaterialNecessity;
-  attachment?: string;
-}
-
-/** 办理条件行（收费标准 / 办理地点复用同一结构） */
-export interface ConditionRow {
-  id: string;
-  text: string;
-}
-
-/** 设定依据行的链接方式：附件文件 或 外部 URL（二选一） */
-export type BasisLinkType = 'attachment' | 'url';
-
-/** 设定依据行：名称 + 附件/URL（二选一） */
-export interface BasisRow {
-  id: string;
-  name: string;
-  linkType: BasisLinkType;
-  /** 附件地址（linkType = attachment 时生效） */
-  attachment?: string;
-  /** 外部链接（linkType = url 时生效） */
-  url?: string;
-}
-
-/**
- * 咨询绑定人员：配置页用 UserSelector 单选绑定，
- * 预览页点「咨询」直接通过 IM 深链（/wecom?sessionId=id&type=friend）与该用户开聊。
- */
-export interface ConsultUser {
-  id: string;
-  name: string;
-}
-
-/** 常见问题行（问题 + 答案，预览页 FAQ 区块逐条渲染） */
-export interface FaqRow {
-  id: string;
-  q: string;
-  a: string;
-}
-
-/** 底部 5 个操作按钮的文案 */
-export interface FooterButtons {
-  fav: { label: string };
-  share: { label: string };
-  consult: { label: string };
-  viewGuide: { label: string };
-  apply: { label: string };
-}
-
-/** 全量配置（配置页保存 / 预览页读取的统一结构） */
-export interface ConfigState {
-  title: string;
-  tags: string[];
-  score: number;
-  scoreLabel: string;
-  meta: MetaField[];
-  tabs: TabConfig[];
-  /** 基本信息（富文本 HTML，渲染在「基本信息」区块里） */
-  basicInfo: string;
-  processSteps: ProcessStep[];
-  materialsTitle: string;
-  materialHeaders: MaterialHeaders;
-  materials: MaterialRow[];
-  conditionsTitle: string;
-  conditionsEnabled: boolean;
-  conditions: ConditionRow[];
-  /** 收费标准：标题 + 条目（维护方式同办理条件） */
-  feeTitle: string;
-  fees: ConditionRow[];
-  /** 设定依据：标题 + 行（名称 + 附件/URL） */
-  basisTitle: string;
-  basisRows: BasisRow[];
-  /** 办理地点：标题 + 条目（维护方式同办理条件） */
-  locationTitle: string;
-  locations: ConditionRow[];
-  /** 常见问题：问答行列表（区块标题走 tabs 里 faq 的 blockTitle） */
-  faqs: FaqRow[];
-  /** 咨询按钮绑定的联系人（null = 未配置，预览页点咨询会提示） */
-  consultUser: ConsultUser | null;
-  footerButtons: FooterButtons;
-}
-
-/**
- * localStorage key 前缀，实际 key = 前缀.definitionId
- * 2026-11-03 升到 v2：Tab 键与默认值已改成和旧版一致（basic 首项），
- * 旧缓存里的 conditions 键会让预览页仍显示旧的 Tab 结构，故换前缀作废旧缓存。
- */
-export const STORAGE_KEY_PREFIX = 'workflow.hall-config.v2';
+export type {
+  BasisLinkType,
+  BasisRow,
+  ConditionRow,
+  ConfigState,
+  ConsultUser,
+  FaqRow,
+  FooterButtons,
+  MaterialHeaders,
+  MaterialNecessity,
+  MaterialRow,
+  MetaField,
+  ProcessStep,
+  TabConfig,
+  TabKey
+} from '@/types/api/workflow-hall-config';
 
 /** 申请材料类型下拉选项 */
 export const matTypeOptions = [
@@ -164,11 +55,6 @@ export const necessityOptions: Array<{ label: string; value: MaterialNecessity }
   { label: '容缺', value: 'optional' },
   { label: '条件必交', value: 'conditional' }
 ];
-
-/** 由 definitionId 生成存储 key（空 id 用 default） */
-export function configStorageKey(definitionId: string): string {
-  return `${STORAGE_KEY_PREFIX}.${definitionId || 'default'}`;
-}
 
 /** 安全解码 URL query（中文已解码时 decodeURIComponent 会抛错，兜底返回原值） */
 export function safeDecodeUrlQuery(value: unknown): string {
@@ -296,22 +182,125 @@ export function createDefaultConfig(definitionName: string): ConfigState {
 }
 
 /**
- * 读取配置：优先本地缓存，无缓存或解析失败时用默认值。
- * 用浅合并兜底，避免旧版本缓存缺字段导致预览页取到 undefined。
+ * 视图模型 → 后端 DTO（字段名逐一对应）。
+ *
+ * 页面上的咨询人是「有 / 无」两态，库里拆成 id + name 两个标量列，未绑定写空串而不是 null：
+ * 所有业务列都是 NOT NULL，而 MyBatis-Plus 默认字段策略会跳过值为 null 的列 ——
+ * 传 null 等于「这一列不更新」，用户点了清除却清不掉旧值，必须显式写空串。
  */
-export function loadConfig(definitionId: string, definitionName: string): ConfigState {
-  const fallback = createDefaultConfig(definitionName);
-  try {
-    const raw = localStorage.getItem(configStorageKey(definitionId));
-    if (!raw) return fallback;
-    const cached = JSON.parse(raw) as Partial<ConfigState>;
-    return { ...fallback, ...cached };
-  } catch {
-    return fallback;
-  }
+export function toDTO(definitionId: string, config: ConfigState): HallConfigDTO {
+  return {
+    definitionId,
+    title: config.title,
+    tags: config.tags,
+    metaFields: config.meta,
+    score: config.score,
+    scoreLabel: config.scoreLabel,
+    tabs: config.tabs,
+    basicInfo: config.basicInfo,
+    processSteps: config.processSteps,
+    materialsTitle: config.materialsTitle,
+    materialHeaders: config.materialHeaders,
+    materials: config.materials,
+    conditionsTitle: config.conditionsTitle,
+    conditionsEnabled: config.conditionsEnabled,
+    conditions: config.conditions,
+    feeTitle: config.feeTitle,
+    fees: config.fees,
+    basisTitle: config.basisTitle,
+    basisRows: config.basisRows,
+    locationTitle: config.locationTitle,
+    locations: config.locations,
+    faqs: config.faqs,
+    footerButtons: config.footerButtons,
+    consultUserId: config.consultUser?.id ?? '',
+    consultUserName: config.consultUser?.name ?? ''
+  };
 }
 
-/** 保存配置到本地缓存（后端接口就绪后替换为 API 调用） */
-export function saveConfig(definitionId: string, config: ConfigState): void {
-  localStorage.setItem(configStorageKey(definitionId), JSON.stringify(config));
+/**
+ * 后端 DTO → 视图模型。
+ *
+ * 除两个固定形状的对象列外，其余一律直接取后端值、不做 { ...默认, ...远端 } 浅合并：
+ * 浅合并下新增字段漏映射不会报错，页面静默显示默认值而库存的是用户填的内容，最难排查。
+ * 这里显式列全所有字段，将来 ConfigState 加字段会在这段直接编译不过。
+ *
+ * materialHeaders / footerButtons 是唯一例外：它们是「键固定的映射」，
+ * 后端按 JSONB 整份存取，老数据里没有新加的键时取到 undefined 会直接渲染出空表头、
+ * 甚至读 .label 报错，所以在这两列按默认表头/默认文案逐键补齐。
+ */
+export function fromDTO(dto: HallConfigDTO, fallback: ConfigState): ConfigState {
+  const consultUserId = dto.consultUserId || '';
+  return {
+    title: dto.title,
+    tags: dto.tags,
+    score: dto.score,
+    scoreLabel: dto.scoreLabel,
+    meta: dto.metaFields,
+    tabs: dto.tabs,
+    basicInfo: dto.basicInfo,
+    processSteps: dto.processSteps,
+    materialsTitle: dto.materialsTitle,
+    materialHeaders: { ...fallback.materialHeaders, ...dto.materialHeaders },
+    materials: dto.materials,
+    conditionsTitle: dto.conditionsTitle,
+    conditionsEnabled: dto.conditionsEnabled,
+    conditions: dto.conditions,
+    feeTitle: dto.feeTitle,
+    fees: dto.fees,
+    basisTitle: dto.basisTitle,
+    basisRows: dto.basisRows,
+    locationTitle: dto.locationTitle,
+    locations: dto.locations,
+    faqs: dto.faqs,
+    consultUser: consultUserId ? { id: consultUserId, name: dto.consultUserName || '' } : null,
+    footerButtons: { ...fallback.footerButtons, ...dto.footerButtons }
+  };
+}
+
+/** loadConfig 的结果 */
+export interface HallConfigLoadResult {
+  /** 最终生效的视图模型（用户配置覆盖默认数据后的结果） */
+  config: ConfigState;
+  /**
+   * 后端是否已有该流程的配置行。
+   * 预览页据此决定要不要用后端数据覆盖从 BPMN 解析出的办理流程步骤：
+   * false 表示用户还没配过，步骤应当实时取自流程图。
+   */
+  saved: boolean;
+}
+
+/**
+ * 读取配置：后端有用户配置就以用户配置为主，否则整体用 createDefaultConfig 的默认数据。
+ *
+ * 请求失败与「未配置」走同一条回落路径（错误提示已由请求层统一弹出），
+ * 且 saved 记为 false —— 预览页会继续从 BPMN 解析步骤，用户看到的仍是真实流程。
+ * definitionId 为空（直接进配置页、没带流程参数）时不发请求，避免后端校验报错。
+ */
+export async function loadConfig(definitionId: string, definitionName: string): Promise<HallConfigLoadResult> {
+  const fallback = createDefaultConfig(definitionName);
+  if (!definitionId) return { config: fallback, saved: false };
+  const dto = await fetchHallConfig(definitionId);
+  if (!dto) return { config: fallback, saved: false };
+  return { config: fromDTO(dto, fallback), saved: true };
+}
+
+/**
+ * 保存配置到后端（整份覆盖，重复保存幂等）。
+ * @returns 是否保存成功；false 时调用方不要把提示写成「已保存」
+ */
+export async function saveConfig(definitionId: string, config: ConfigState): Promise<boolean> {
+  if (!definitionId) return false;
+  return saveHallConfig(toDTO(definitionId, config));
+}
+
+/**
+ * 重置：删除后端那一行配置，页面回到 createDefaultConfig 的默认数据。
+ *
+ * 不写成「把默认值保存进去」：那样会凭空生成一条用户从没配过的记录，
+ * 之后预览页就不敢再用 BPMN 实时解析步骤了（saved 恒为 true）。
+ */
+export async function resetConfig(definitionId: string): Promise<boolean> {
+  if (!definitionId) return false;
+  return deleteHallConfig(definitionId);
 }

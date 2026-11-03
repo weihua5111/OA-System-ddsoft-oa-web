@@ -40,6 +40,7 @@ import {
   loadConfig,
   matTypeOptions,
   necessityOptions,
+  resetConfig,
   safeDecodeUrlQuery,
   saveConfig
 } from './config';
@@ -52,25 +53,51 @@ const message = useMessage();
 const definitionId = computed(() => String(route.query.definitionId ?? ''));
 const definitionName = computed(() => safeDecodeUrlQuery(route.query.name));
 
-/** 当前配置（响应式，所有表单双向绑定到它） */
+/** 当前配置（响应式，所有表单双向绑定到它）；初值为默认数据，初始化时被后端已保存的配置覆盖 */
 const config = ref<ConfigState>(createDefaultConfig(definitionName.value));
+/**
+ * 后端 fe_wf_hall_config 里是否已有该流程的配置行。
+ * 两个用途：顶栏标明当前看到的是「默认数据」还是「已保存配置」；
+ * 以及决定要不要用流程图步骤覆盖 processSteps（已保存的配置不允许被覆盖）。
+ */
+const saved = ref(false);
+/** 存 / 删请求进行中，用来禁用按钮避免重复提交 */
+const submitting = ref(false);
 const loadingBpmn = ref(false);
 
 // ==================== 保存 / 重置 / 预览 ====================
-function handleSave(showTip = true) {
-  saveConfig(definitionId.value, config.value);
+async function handleSave(showTip = true) {
+  if (submitting.value) return;
+  submitting.value = true;
+  // 失败不再额外弹提示：请求层已统一弹出后端返回的 msg，这里重复弹会变成两条同款提示
+  const ok = await saveConfig(definitionId.value, config.value);
+  submitting.value = false;
+  if (!ok) return;
+  saved.value = true;
   if (showTip) message.success('已保存');
 }
 
-function handleReset() {
+/**
+ * 重置 = 删掉后端那一行配置，页面回落到 config.ts 里的默认数据。
+ * 删除失败时保持界面不动：若先把表单刷成默认值、库里却仍是旧配置，
+ * 用户再点保存就会把「他以为已经丢掉的旧内容」重新写回去。
+ */
+async function handleReset() {
+  if (submitting.value) return;
+  submitting.value = true;
+  const ok = await resetConfig(definitionId.value);
+  submitting.value = false;
+  if (!ok) return;
   config.value = createDefaultConfig(definitionName.value);
-  saveConfig(definitionId.value, config.value);
+  saved.value = false;
   message.success('已重置为默认配置');
 }
 
 /** 预览：先落盘再新窗口打开预览页，保证预览看到的是最新配置 */
-function handlePreview() {
-  handleSave(false);
+async function handlePreview() {
+  // 必须 await：预览页是新标签页、自己去后端读配置，
+  // 不写完就打开会读到上一次保存的内容（改为后端存取前是同步写 localStorage，无此问题）
+  await handleSave(false);
   const url = router.resolve({
     path: '/workflow/workflow/hall-config/preview',
     query: { definitionId: definitionId.value, name: definitionName.value }
@@ -311,14 +338,27 @@ const tagsText = computed({
 });
 
 // ==================== 初始化 ====================
+/**
+ * 读后端配置 → 覆盖默认数据 → 未配置过时再补流程图步骤。
+ *
+ * 顺序不能颠倒：loadBpmnSteps 是整段替换 processSteps 的，
+ * 用户已经存过配置时先跑它，会把手改过的步骤名/说明抹掉，
+ * 且下一次保存会把抹掉的内容写回库里（改为后端存取前是本地缓存，同样有这个问题）。
+ */
+async function initConfig() {
+  const loaded = await loadConfig(definitionId.value, definitionName.value);
+  config.value = loaded.config;
+  saved.value = loaded.saved;
+  if (!loaded.saved) await loadBpmnSteps();
+}
+
 onMounted(() => {
-  config.value = loadConfig(definitionId.value, definitionName.value);
-  loadBpmnSteps();
+  initConfig();
 });
 
 // definitionId 变化时重新加载（同一页面切换流程定义）
 watch(definitionId, () => {
-  config.value = loadConfig(definitionId.value, definitionName.value);
+  initConfig();
 });
 </script>
 
@@ -331,16 +371,20 @@ watch(definitionId, () => {
         <button class="back-btn" @click="router.back()">← 返回</button>
         <h2 class="page-title">使用帮助配置 · {{ definitionName }}</h2>
         <span class="page-sub">definitionId: {{ definitionId }}</span>
+        <!-- 标明当前表单内容来自哪里：默认数据还没落库，改完必须保存才会成为用户配置 -->
+        <span class="data-state" :class="saved ? 'is-saved' : 'is-default'">
+          {{ saved ? '已保存配置' : '默认数据（未保存）' }}
+        </span>
       </div>
       <div class="toolbar-right">
         <NPopconfirm @positive-click="handleReset">
           <template #trigger>
-            <NButton size="small">重置</NButton>
+            <NButton size="small" :disabled="submitting || !saved">重置</NButton>
           </template>
-          确定重置为默认配置吗？当前配置会被覆盖。
+          确定重置为默认配置吗？当前配置会被删除。
         </NPopconfirm>
-        <NButton size="small" type="info" ghost @click="handlePreview">预览</NButton>
-        <NButton size="small" type="primary" @click="handleSave()">保存配置</NButton>
+        <NButton size="small" type="info" ghost :loading="submitting" @click="handlePreview">预览</NButton>
+        <NButton size="small" type="primary" :loading="submitting" @click="handleSave()">保存配置</NButton>
       </div>
     </div>
 
@@ -718,6 +762,28 @@ watch(definitionId, () => {
   color: #86868b;
   font-family: monospace;
   white-space: nowrap;
+}
+
+/* 配置来源标记：主题色描边 = 已落库的用户配置，灰底 = 还在默认数据阶段。
+   用全站 --primary-color（RGB 三元组，需 rgb() 包一层），跟预览页 .hall-primary 同源，
+   换主题色时这里自动跟着变，不写死色值。 */
+.data-state {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.data-state.is-saved {
+  color: rgb(var(--primary-color, 22 93 255));
+  border: 1px solid rgb(var(--primary-color, 22 93 255));
+  background: #fff;
+}
+.data-state.is-default {
+  color: #86868b;
+  border: 1px solid #d1d1d6;
+  background: #f2f2f7;
 }
 
 /* ========== 配置主体 ========== */
