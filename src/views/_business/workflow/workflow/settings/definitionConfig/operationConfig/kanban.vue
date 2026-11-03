@@ -21,7 +21,9 @@ import DepartmentSelector from '@/views/design/components/DepartmentSelector/ind
 import UploadControl from '../components/UploadControl.vue';
 import AuthoritySet from '../components/AuthoritySet.vue';
 import DatabaseConnectionConfig from '../components/DatabaseConnectionConfig.vue';
-import lightUp from './lightUp.vue';
+// 【修复控制台 "Failed to resolve component: LightUp"】模板里用的是 <LightUp />，
+// Vue 解析组件时按标识符精确匹配，小驼峰导入名 lightUp 解析不到，必须与模板同名。
+import LightUp from './lightUp.vue';
 
 // Props
 const props = defineProps<{

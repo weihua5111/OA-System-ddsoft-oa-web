@@ -20,10 +20,14 @@ import RoleSelector from '@/views/_business/workflow/workflow/settings/legacyCon
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DepartmentSelector from '@/views/design/components/DepartmentSelector/index.vue';
 import { getModelStepsTo } from '@/api-legacy/flow';
-import flowModal from '../components/flowModal.vue';
+// 【修复控制台 "Failed to resolve component: FlowModal"】模板用 <FlowModal />，
+// 导入名必须与模板标签一致（小驼峰 flowModal 解析不到 PascalCase 标签）。
+import FlowModal from '../components/flowModal.vue';
 import { operators } from '../common/dict';
 import { deepCloneOr } from '../common/deepClone';
-import selectStep from './selectStep.vue';
+// 【修复控制台 "Failed to resolve component: SelectStep"】模板里用的是 <SelectStep />，
+// Vue 解析组件时按标识符精确匹配，小驼峰导入名 selectStep 解析不到，必须与模板同名。
+import SelectStep from './selectStep.vue';
 
 const props = withDefaults(defineProps<Props>(), {
   stepList: () => [],
