@@ -1054,273 +1054,273 @@ function clearIcon(field: string) {
   <div class="basic-options-panel">
     <!-- 意见框配置 -->
     <NCard title="意见框配置" class="config-group-card">
-      <NGrid :x-gap="24" :cols="2">
-        <NGi>
-          <!-- 意见框自定义 -->
-          <div class="config-item">
-            <div class="config-item-label">意见框自定义:</div>
-            <div class="config-item-content">
-              <div class="input-group">
-                <NInput
-                  style="width: 160px"
-                  placeholder="输入自定义名称"
-                  :value="opinionConfig.customOpinionName"
-                  @update:value="val => onOpinionFieldChangeFromPanel('customOpinionName', val)"
-                />
-                <NInput
-                  style="width: 160px"
-                  placeholder="提示文字"
-                  :value="opinionConfig.opinionTip"
-                  @update:value="val => onOpinionFieldChangeFromPanel('opinionTip', val)"
-                />
-              </div>
-            </div>
+      <!--
+        整卡改为单列逐行排列（原来的 NGrid 两列只给内容区留下约 330px，
+        任何一行超过 3 个控件就必须折行，这正是「一行变两行 / 对齐不齐」的根因）。
+        单列后内容区宽度约 700~900px，除「显示功能」这种 11 个复选框的长列表外，
+        每一行都能完整放在一条水平线上。
+      -->
+      <!-- 意见框自定义 -->
+      <div class="config-item">
+        <div class="config-item-label">意见框自定义:</div>
+        <div class="config-item-content">
+          <div class="input-group">
+            <NInput
+              style="width: 160px"
+              placeholder="输入自定义名称"
+              :value="opinionConfig.customOpinionName"
+              @update:value="val => onOpinionFieldChangeFromPanel('customOpinionName', val)"
+            />
+            <NInput
+              style="width: 160px"
+              placeholder="提示文字"
+              :value="opinionConfig.opinionTip"
+              @update:value="val => onOpinionFieldChangeFromPanel('opinionTip', val)"
+            />
           </div>
+        </div>
+      </div>
 
-          <!-- 显示选项 -->
-          <div class="config-item">
-            <div class="config-item-label">显示选项:</div>
-            <div class="config-item-content">
-              <!--
+      <!-- 显示选项 -->
+      <div class="config-item">
+        <div class="config-item-label">显示选项:</div>
+        <div class="config-item-content">
+          <!--
                 三个 checkbox + 评价器名称 NInput 同一行显示，不要换行。
                 NInput 宽度缩到 140px，配合 checkbox-group--nowrap 的 flex 行内布局。
               -->
-              <div class="checkbox-group checkbox-group--nowrap">
-                <NCheckbox
-                  :checked="basicOptions.showQuick"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showQuick: val })"
-                >
-                  显示快捷意见
-                </NCheckbox>
-                <NCheckbox
-                  :checked="basicOptions.showAgree"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showAgree: val })"
-                >
-                  显示同意不同意
-                </NCheckbox>
-                <NCheckbox
-                  :checked="basicOptions.showEvaluate"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showEvaluate: val })"
-                >
-                  显示评价器
-                </NCheckbox>
-                <NInput
-                  style="width: 140px; flex-shrink: 0"
-                  placeholder="评价器名称"
-                  :value="opinionConfig.evaluateName"
-                  @update:value="val => onOpinionFieldChangeFromPanel('evaluateName', val)"
-                />
-              </div>
-            </div>
+          <div class="checkbox-group checkbox-group--nowrap">
+            <NCheckbox
+              :checked="basicOptions.showQuick"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, showQuick: val })"
+            >
+              显示快捷意见
+            </NCheckbox>
+            <NCheckbox
+              :checked="basicOptions.showAgree"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, showAgree: val })"
+            >
+              显示同意不同意
+            </NCheckbox>
+            <NCheckbox
+              :checked="basicOptions.showEvaluate"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, showEvaluate: val })"
+            >
+              显示评价器
+            </NCheckbox>
+            <NInput
+              style="width: 140px; flex-shrink: 0"
+              placeholder="评价器名称"
+              :value="opinionConfig.evaluateName"
+              @update:value="val => onOpinionFieldChangeFromPanel('evaluateName', val)"
+            />
           </div>
+        </div>
+      </div>
 
-          <!-- 反馈时间 -->
-          <div class="config-item">
-            <div class="config-item-label">反馈时间:</div>
-            <div class="config-item-content">
-              <div class="checkbox-group">
-                <NCheckbox
-                  :checked="basicOptions.showFeedbackTime"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showFeedbackTime: val })"
-                >
-                  显示下次反馈时间
-                </NCheckbox>
-                <NInput
-                  style="width: 160px"
-                  placeholder="反馈文案"
-                  :value="opinionConfig.feedbackCopywriting"
-                  @update:value="val => onOpinionFieldChangeFromPanel('feedbackCopywriting', val)"
-                />
-              </div>
-            </div>
+      <!-- 反馈时间 -->
+      <div class="config-item">
+        <div class="config-item-label">反馈时间:</div>
+        <div class="config-item-content">
+          <div class="checkbox-group">
+            <NCheckbox
+              :checked="basicOptions.showFeedbackTime"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, showFeedbackTime: val })"
+            >
+              显示下次反馈时间
+            </NCheckbox>
+            <NInput
+              style="width: 160px"
+              placeholder="反馈文案"
+              :value="opinionConfig.feedbackCopywriting"
+              @update:value="val => onOpinionFieldChangeFromPanel('feedbackCopywriting', val)"
+            />
           </div>
+        </div>
+      </div>
 
-          <!-- 通知设置 -->
-          <div class="config-item">
-            <div class="config-item-label">通知设置:</div>
-            <div class="config-item-content">
-              <div class="checkbox-group">
-                <NCheckbox
-                  :checked="basicOptions.enableNotice"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, enableNotice: val })"
-                >
-                  启用通知
-                </NCheckbox>
-                <NInput
-                  style="width: 160px"
-                  placeholder="提前通知时间"
-                  :value="opinionConfig.noticeTime"
-                  @update:value="val => onOpinionFieldChangeFromPanel('noticeTime', val)"
-                />
-                <a>通知表达式</a>
-                <div class="user-selector-item">
-                  <NTag
-                    v-if="autoUserList.length > 0"
-                    closable
-                    style="margin-right: 4px"
-                    @close="emit('update:autoUserList', [])"
-                  >
-                    {{ autoUserList.map(u => u.name).join('、') }}
-                  </NTag>
-                  <NButton size="small" @click="openUserSelector('autoUser')">
-                    <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
-                    自动@人员
-                  </NButton>
-                </div>
-                <div class="user-selector-item">
-                  <NTag
-                    v-if="timeOutFeedbackUserList.length > 0"
-                    closable
-                    style="margin-right: 4px"
-                    @close="emit('update:timeOutFeedbackUserList', [])"
-                  >
-                    {{ timeOutFeedbackUserList.map(u => u.name).join('、') }}
-                  </NTag>
-                  <NButton size="small" @click="openUserSelector('timeOutFeedbackUser')">
-                    <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
-                    超时抄送人
-                  </NButton>
-                </div>
-                <a>超时通知抄送人表达式</a>
-              </div>
+      <!-- 通知设置 -->
+      <div class="config-item">
+        <div class="config-item-label">通知设置:</div>
+        <div class="config-item-content">
+          <div class="checkbox-group">
+            <NCheckbox
+              :checked="basicOptions.enableNotice"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, enableNotice: val })"
+            >
+              启用通知
+            </NCheckbox>
+            <NInput
+              style="width: 160px"
+              placeholder="提前通知时间"
+              :value="opinionConfig.noticeTime"
+              @update:value="val => onOpinionFieldChangeFromPanel('noticeTime', val)"
+            />
+            <a>通知表达式</a>
+            <div class="user-selector-item">
+              <NTag
+                v-if="autoUserList.length > 0"
+                closable
+                style="margin-right: 4px"
+                @close="emit('update:autoUserList', [])"
+              >
+                {{ autoUserList.map(u => u.name).join('、') }}
+              </NTag>
+              <NButton size="small" @click="openUserSelector('autoUser')">
+                <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
+                自动@人员
+              </NButton>
             </div>
+            <div class="user-selector-item">
+              <NTag
+                v-if="timeOutFeedbackUserList.length > 0"
+                closable
+                style="margin-right: 4px"
+                @close="emit('update:timeOutFeedbackUserList', [])"
+              >
+                {{ timeOutFeedbackUserList.map(u => u.name).join('、') }}
+              </NTag>
+              <NButton size="small" @click="openUserSelector('timeOutFeedbackUser')">
+                <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
+                超时抄送人
+              </NButton>
+            </div>
+            <a>超时通知抄送人表达式</a>
           </div>
+        </div>
+      </div>
 
-          <!-- 自定义标签 -->
-          <div class="config-item">
-            <div class="config-item-label">自定义标签:</div>
-            <div class="config-item-content">
-              <div class="checkbox-group">
-                <NCheckbox
-                  :checked="basicOptions.showCustomLabel"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showCustomLabel: val })"
-                >
-                  显示自定标签
-                </NCheckbox>
-                <NSelect
-                  placeholder="请选择"
-                  allow-clear
-                  style="width: 200px"
-                  :value="menuTypeId"
-                  to="body"
-                  :options="menuList.map(item => ({ label: item.name, value: item.id }))"
-                  @update:value="val => emit('update:menuTypeId', val)"
-                />
-              </div>
-            </div>
+      <!-- 自定义标签 -->
+      <div class="config-item">
+        <div class="config-item-label">自定义标签:</div>
+        <div class="config-item-content">
+          <div class="checkbox-group">
+            <NCheckbox
+              :checked="basicOptions.showCustomLabel"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, showCustomLabel: val })"
+            >
+              显示自定标签
+            </NCheckbox>
+            <NSelect
+              placeholder="请选择"
+              allow-clear
+              style="width: 200px"
+              :value="menuTypeId"
+              to="body"
+              :options="menuList.map(item => ({ label: item.name, value: item.id }))"
+              @update:value="val => emit('update:menuTypeId', val)"
+            />
           </div>
-        </NGi>
+        </div>
+      </div>
+      <!-- 显示功能 -->
+      <div class="config-item">
+        <div class="config-item-label">显示功能:</div>
+        <div class="config-item-content">
+          <!-- 11 个复选框：用 bo-grid 网格排布，列宽统一，不会出现参差不齐的换行 -->
+          <div class="checkbox-group bo-grid">
+            <NCheckbox
+              :checked="basicOptions.showProcessStepChart"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, showProcessStepChart: val })"
+            >
+              业务步骤图对本步骤可见
+            </NCheckbox>
+            <NCheckbox
+              :checked="basicOptions.showPublicAtt"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, showPublicAtt: val })"
+            >
+              显示公共附件
+            </NCheckbox>
+            <NCheckbox
+              :checked="basicOptions.showOpinionEdit"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, showOpinionEdit: val })"
+            >
+              显示意见编辑区
+            </NCheckbox>
+            <NCheckbox
+              :checked="basicOptions.backUpOpinionAbled"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, backUpOpinionAbled: val })"
+            >
+              允许后补意见
+            </NCheckbox>
+            <NCheckbox
+              :checked="basicOptions.showRelatedData"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, showRelatedData: val })"
+            >
+              显示相关数据
+            </NCheckbox>
+            <NCheckbox
+              :checked="basicOptions.showAutographPhoto"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, showAutographPhoto: val })"
+            >
+              显示意见签名
+            </NCheckbox>
+            <NCheckbox
+              :checked="basicOptions.showStartTime"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, showStartTime: val })"
+            >
+              显示开始时间
+            </NCheckbox>
+            <NCheckbox
+              :checked="basicOptions.showConsumeTime"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, showConsumeTime: val })"
+            >
+              显示消耗时间
+            </NCheckbox>
+            <NCheckbox
+              :checked="basicOptions.showEditDelOption"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, showEditDelOption: val })"
+            >
+              允许编辑删除意见
+            </NCheckbox>
+            <NCheckbox
+              :checked="basicOptions.opinionPosition"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, opinionPosition: val })"
+            >
+              意见在提交
+            </NCheckbox>
+            <NCheckbox
+              :checked="basicOptions.userSelectInDetail"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, userSelectInDetail: val })"
+            >
+              选择人员在详情
+            </NCheckbox>
+          </div>
+        </div>
+      </div>
 
-        <NGi>
-          <!-- 显示功能 -->
-          <div class="config-item">
-            <div class="config-item-label">显示功能:</div>
-            <div class="config-item-content">
-              <div class="checkbox-group">
-                <NCheckbox
-                  :checked="basicOptions.showProcessStepChart"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showProcessStepChart: val })"
-                >
-                  业务步骤图对本步骤可见
-                </NCheckbox>
-                <NCheckbox
-                  :checked="basicOptions.showPublicAtt"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showPublicAtt: val })"
-                >
-                  显示公共附件
-                </NCheckbox>
-                <NCheckbox
-                  :checked="basicOptions.showOpinionEdit"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showOpinionEdit: val })"
-                >
-                  显示意见编辑区
-                </NCheckbox>
-                <NCheckbox
-                  :checked="basicOptions.backUpOpinionAbled"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, backUpOpinionAbled: val })"
-                >
-                  允许后补意见
-                </NCheckbox>
-                <NCheckbox
-                  :checked="basicOptions.showRelatedData"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showRelatedData: val })"
-                >
-                  显示相关数据
-                </NCheckbox>
-                <NCheckbox
-                  :checked="basicOptions.showAutographPhoto"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showAutographPhoto: val })"
-                >
-                  显示意见签名
-                </NCheckbox>
-                <NCheckbox
-                  :checked="basicOptions.showStartTime"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showStartTime: val })"
-                >
-                  显示开始时间
-                </NCheckbox>
-                <NCheckbox
-                  :checked="basicOptions.showConsumeTime"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showConsumeTime: val })"
-                >
-                  显示消耗时间
-                </NCheckbox>
-                <NCheckbox
-                  :checked="basicOptions.showEditDelOption"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showEditDelOption: val })"
-                >
-                  允许编辑删除意见
-                </NCheckbox>
-                <NCheckbox
-                  :checked="basicOptions.opinionPosition"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, opinionPosition: val })"
-                >
-                  意见在提交
-                </NCheckbox>
-                <NCheckbox
-                  :checked="basicOptions.userSelectInDetail"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, userSelectInDetail: val })"
-                >
-                  选择人员在详情
-                </NCheckbox>
-              </div>
-            </div>
+      <!-- 必填设置 -->
+      <div class="config-item">
+        <div class="config-item-label">必填设置:</div>
+        <div class="config-item-content">
+          <div class="checkbox-group">
+            <NCheckbox
+              :checked="basicOptions.requiredOption"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, requiredOption: val })"
+            >
+              同意不同意必选
+            </NCheckbox>
+            <NCheckbox
+              :checked="basicOptions.requiredOpinion"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, requiredOpinion: val })"
+            >
+              意见框必填
+            </NCheckbox>
+            <NCheckbox
+              :checked="basicOptions.agreeRequired"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, agreeRequired: val })"
+            >
+              同意必填
+            </NCheckbox>
+            <NCheckbox
+              :checked="basicOptions.disagreeRequired"
+              @update:checked="val => emit('update:basicOptions', { ...basicOptions, disagreeRequired: val })"
+            >
+              不同意必填
+            </NCheckbox>
           </div>
-
-          <!-- 必填设置 -->
-          <div class="config-item">
-            <div class="config-item-label">必填设置:</div>
-            <div class="config-item-content">
-              <div class="checkbox-group">
-                <NCheckbox
-                  :checked="basicOptions.requiredOption"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, requiredOption: val })"
-                >
-                  同意不同意必选
-                </NCheckbox>
-                <NCheckbox
-                  :checked="basicOptions.requiredOpinion"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, requiredOpinion: val })"
-                >
-                  意见框必填
-                </NCheckbox>
-                <NCheckbox
-                  :checked="basicOptions.agreeRequired"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, agreeRequired: val })"
-                >
-                  同意必填
-                </NCheckbox>
-                <NCheckbox
-                  :checked="basicOptions.disagreeRequired"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, disagreeRequired: val })"
-                >
-                  不同意必填
-                </NCheckbox>
-              </div>
-            </div>
-          </div>
-        </NGi>
-      </NGrid>
+        </div>
+      </div>
     </NCard>
 
     <!-- 样式设置 -->
@@ -1453,49 +1453,44 @@ function clearIcon(field: string) {
 
     <!-- 限时设置 -->
     <NCard title="限时设置" class="config-group-card">
-      <NGrid :x-gap="16" :cols="24">
-        <NGi :span="12">
-          <div class="config-item">
-            <div class="config-item-label">本步骤限办时间:</div>
-            <div class="config-item-content">
-              <div class="input-group">
-                <NInputNumber :min="0" :value="Number(limitTime)" @update:value="setLimitTime" />
-                <span>小时</span>
-              </div>
-              <span class="config-tip">按完整小时算，如：1小时，2小时等。设置0小时表示不限时</span>
-            </div>
+      <!--
+ 限时设置整卡也改为单列：原来 12/24 的半列只有约 330px 内容区，
+           「超时提醒」这一行有 3 个数字框 + 3 段说明文字，必然折成两行 
+-->
+      <div class="config-item">
+        <div class="config-item-label">本步骤限办时间:</div>
+        <div class="config-item-content">
+          <div class="input-group">
+            <NInputNumber :min="0" :value="Number(limitTime)" @update:value="setLimitTime" />
+            <span>小时</span>
           </div>
-        </NGi>
-        <NGi :span="12">
-          <div class="config-item">
-            <div class="config-item-label">限时起算方式:</div>
-            <div class="config-item-content">
-              <NRadioGroup :value="limitTimeCalMode" @update:value="setLimitTimeCalMode">
-                <NRadio value="submitTime">按上一步转交时间起算</NRadio>
-                <NRadio value="receiveTime">按接收时间起算</NRadio>
-              </NRadioGroup>
-            </div>
+          <span class="config-tip">按完整小时算，如：1小时，2小时等。设置0小时表示不限时</span>
+        </div>
+      </div>
+      <div class="config-item">
+        <div class="config-item-label">限时起算方式:</div>
+        <div class="config-item-content">
+          <NRadioGroup :value="limitTimeCalMode" @update:value="setLimitTimeCalMode">
+            <NRadio value="submitTime">按上一步转交时间起算</NRadio>
+            <NRadio value="receiveTime">按接收时间起算</NRadio>
+          </NRadioGroup>
+        </div>
+      </div>
+      <div class="config-item">
+        <div class="config-item-label">超时提醒:</div>
+        <div class="config-item-content">
+          <div class="input-group">
+            <span>超时前</span>
+            <NInputNumber :min="0" :value="Number(reminderTime)" @update:value="setReminderTime" />
+            <span>分钟开始提醒，共提醒</span>
+            <NInputNumber :min="0" :value="Number(reminderNumber)" @update:value="setReminderNumber" />
+            <span>次，间隔提醒时间</span>
+            <NInputNumber :min="0" :value="Number(reminderInterval)" @update:value="setReminderInterval" />
+            <span>分钟</span>
           </div>
-        </NGi>
-        <NGi :span="12">
-          <div class="config-item">
-            <div class="config-item-label">超时提醒:</div>
-            <div class="config-item-content">
-              <div class="input-group">
-                <span>超时前</span>
-                <NInputNumber :min="0" :value="Number(reminderTime)" @update:value="setReminderTime" />
-                <span>分钟开始提醒，共提醒</span>
-                <NInputNumber :min="0" :value="Number(reminderNumber)" @update:value="setReminderNumber" />
-                <span>次，间隔提醒时间</span>
-                <NInputNumber :min="0" :value="Number(reminderInterval)" @update:value="setReminderInterval" />
-                <span>分钟</span>
-              </div>
-            </div>
-          </div>
-        </NGi>
-      </NGrid>
-
-      <div class="config-item" style="margin-top: 10px">
+        </div>
+      </div>
+      <div class="config-item">
         <div class="config-item-label">超时后提醒人员:</div>
         <div class="config-item-content">
           <div class="checkbox-group checkbox-group--nowrap">
@@ -1565,7 +1560,7 @@ function clearIcon(field: string) {
         </div>
       </div>
 
-      <div class="config-item" style="margin-top: 10px">
+      <div class="config-item">
         <div class="config-item-label">周排除日期:</div>
         <div class="config-item-content">
           <NCheckboxGroup :value="weekDayExclude" @update:value="setWeekDayExclude">
@@ -1583,59 +1578,58 @@ function clearIcon(field: string) {
 
     <!-- 公共附件权限 -->
     <NCard title="公共附件权限" class="config-group-card">
-      <NGrid :x-gap="16" :cols="24">
-        <NGi :span="8">
-          <div class="config-item">
-            <div class="config-item-label">本步骤成员交叉权限:</div>
-            <div class="config-item-content">
-              <div class="checkbox-group">
-                <NCheckbox v-model:checked="userCrossEdit">在线编辑</NCheckbox>
-                <NCheckbox v-model:checked="userCrossRead">仅阅读</NCheckbox>
-                <NCheckbox v-model:checked="userCrossDownload">仅下载</NCheckbox>
-              </div>
-            </div>
+      <!--
+ 公共附件权限整卡改为单列：原来 8/24 的三分之一列只有约 300px 内容区，
+           「临时经办人」一行 4 个复选框放不下，会被 overflow:hidden 裁掉，
+           看起来就像"没有选项"。单列后每行都在一条水平线上。 
+-->
+      <div class="config-item">
+        <div class="config-item-label">本步骤成员交叉权限:</div>
+        <div class="config-item-content">
+          <div class="checkbox-group">
+            <NCheckbox v-model:checked="userCrossEdit">在线编辑</NCheckbox>
+            <NCheckbox v-model:checked="userCrossRead">仅阅读</NCheckbox>
+            <NCheckbox v-model:checked="userCrossDownload">仅下载</NCheckbox>
           </div>
+        </div>
+      </div>
 
-          <div class="config-item" style="margin-top: 10px">
-            <div class="config-item-label">抄送人:</div>
-            <div class="config-item-content">
-              <div class="checkbox-group">
-                <NCheckbox v-model:checked="ccUserEdit">在线编辑</NCheckbox>
-                <NCheckbox v-model:checked="ccUserRead">仅阅读</NCheckbox>
-                <NCheckbox v-model:checked="ccUserDownload">仅下载</NCheckbox>
-              </div>
-            </div>
+      <div class="config-item">
+        <div class="config-item-label">抄送人:</div>
+        <div class="config-item-content">
+          <div class="checkbox-group">
+            <NCheckbox v-model:checked="ccUserEdit">在线编辑</NCheckbox>
+            <NCheckbox v-model:checked="ccUserRead">仅阅读</NCheckbox>
+            <NCheckbox v-model:checked="ccUserDownload">仅下载</NCheckbox>
           </div>
-        </NGi>
-        <NGi :span="8">
-          <div class="config-item">
-            <div class="config-item-label">临时经办人:</div>
-            <div class="config-item-content">
-              <template v-for="(item, index) in tempSignUserList" :key="index">
-                <!--
+        </div>
+      </div>
+      <div class="config-item">
+        <div class="config-item-label">临时经办人:</div>
+        <div class="config-item-content">
+          <template v-for="(item, index) in tempSignUserList" :key="index">
+            <!--
                   每行是"待办时 / 已办时"的启用开关 + 三个权限位，一行显示不换行。
                   用 .checkbox-group 覆盖全局 wrap，改为 nowrap，
                   让 1 个启用 checkbox + 3 个权限 checkbox 始终处在同一条基线上。
                 -->
-                <div style="margin-bottom: 10px">
-                  <div class="checkbox-group checkbox-group--nowrap">
-                    <NCheckbox v-model:checked="tempSignUserValue[index]">
-                      <template v-if="item.type == 'do'">待办时</template>
-                      <template v-else-if="item.type == 'done'">已办时</template>
-                      <template v-else>{{ item.type || '启用' }}</template>
-                    </NCheckbox>
-                    <NCheckbox v-model:checked="tempSignUserEdit[index]">在线编辑</NCheckbox>
-                    <NCheckbox v-model:checked="tempSignUserRead[index]">仅阅读</NCheckbox>
-                    <NCheckbox v-model:checked="tempSignUserDownload[index]">仅下载</NCheckbox>
-                  </div>
-                </div>
-              </template>
+            <!-- bo-line：让每一行"待办时/已办时"独占一行，行距由父级 gap 统一控制 -->
+            <div class="bo-line">
+              <div class="checkbox-group checkbox-group--nowrap">
+                <NCheckbox v-model:checked="tempSignUserValue[index]">
+                  <template v-if="item.type == 'do'">待办时</template>
+                  <template v-else-if="item.type == 'done'">已办时</template>
+                  <template v-else>{{ item.type || '启用' }}</template>
+                </NCheckbox>
+                <NCheckbox v-model:checked="tempSignUserEdit[index]">在线编辑</NCheckbox>
+                <NCheckbox v-model:checked="tempSignUserRead[index]">仅阅读</NCheckbox>
+                <NCheckbox v-model:checked="tempSignUserDownload[index]">仅下载</NCheckbox>
+              </div>
             </div>
-          </div>
-        </NGi>
-      </NGrid>
-
-      <div class="config-item" style="margin-top: 10px">
+          </template>
+        </div>
+      </div>
+      <div class="config-item">
         <div class="config-item-label">其它步骤权限:</div>
         <div class="config-item-content">
           <!--
@@ -1651,7 +1645,7 @@ function clearIcon(field: string) {
                  StepMultiSelect 用 flex:1 吃剩余宽度，
                  权限 checkbox 与增删图标用 flex-shrink:0 保持原尺寸。
 -->
-            <div class="config-row config-row--nowrap" style="margin-bottom: 10px">
+            <div class="config-row config-row--nowrap">
               <StepMultiSelect
                 class="config-row__step-select"
                 placeholder="请选择步骤"
@@ -1692,11 +1686,11 @@ function clearIcon(field: string) {
         </div>
       </div>
 
-      <div class="config-item" style="margin-top: 10px">
+      <div class="config-item">
         <div class="config-item-label">效率规则:</div>
         <div class="config-item-content">
           <template v-for="(item, index) in stepOpinionEfficiency" :key="index">
-            <div class="input-group" style="margin-bottom: 15px">
+            <div class="input-group bo-line">
               <span>当办理耗时</span>
               <NSelect
                 style="width: 120px"
@@ -1759,7 +1753,12 @@ function clearIcon(field: string) {
       <div class="config-item">
         <div class="config-item-label">图标类型:</div>
         <div class="config-item-content">
+          <!--
+ bo-radios：naive 的 NRadioGroup 默认不是 flex，两个选项间距不固定、
+               基线也不稳，这里强制 flex + 16px 间距，和左侧标签同一水平中线 
+-->
           <NRadioGroup
+            class="bo-radios"
             :value="stepIconList.iconType"
             @update:value="val => emit('update:stepIconList', { ...stepIconList, iconType: val })"
           >
@@ -1769,7 +1768,7 @@ function clearIcon(field: string) {
         </div>
       </div>
 
-      <div v-show="stepIconList.iconType == 2" class="config-item" style="margin-top: 20px">
+      <div v-show="stepIconList.iconType == 2" class="config-item">
         <div class="config-item-label">自定义图标:</div>
         <div class="config-item-content">
           <div class="input-group">
@@ -1868,12 +1867,82 @@ function clearIcon(field: string) {
 </template>
 
 <style scoped>
+/* ==================== 行布局统一（本面板专用） ==================== */
+/*
+ * 1) 行距统一：父级 ProcessDefSet 给 .config-item 是 margin-bottom:16px，
+ *    而本模板里还散落着 inline 的 margin-top:10px/20px，
+ *    造成"同列上下间距忽大忽小"。这里统一成 12px。
+ */
+.basic-options-panel :deep(.config-item) {
+  margin-bottom: 12px;
+  align-items: center;
+  /* 父级是 overflow:hidden，会把 NSelect / StepMultiSelect 的弹层裁掉 */
+  overflow: visible;
+}
+.basic-options-panel :deep(.config-item:last-child) {
+  margin-bottom: 0;
+}
+
+/*
+ * 2) 标签：父级给 .config-item-label 加了 padding-top:4px，
+ *    单行布局下会把文字往下推 4px，视觉上就是"标签没和右侧控件对齐"。
+ *    去掉后配合 align-items:center 才真正垂直居中。
+ */
+.basic-options-panel :deep(.config-item-label) {
+  padding-top: 0;
+}
+
+/*
+ * 3) 内容区：子元素垂直居中、间距统一 12px，并放开 overflow 防止弹层被裁。
+ */
+.basic-options-panel :deep(.config-item-content) {
+  align-items: center;
+  gap: 12px;
+  overflow: visible;
+}
+
+/*
+ * 3.1) 需要独占一整行的子行（临时经办人的待办时/已办时、效率规则的每条规则）。
+ *      父级 .config-item-content 是 flex-wrap + gap，子项默认按内容宽度并排，
+ *      加 flex:0 0 100% 后每项占满一行，行与行之间的距离自动等于 gap（12px），
+ *      不用再写 inline 的 margin-bottom。
+ */
+.bo-line {
+  flex: 0 0 100%;
+}
+
+/*
+ * 4) 显示功能：11 个复选框用网格排布。
+ *    纯 flex 换行每行列数不固定、右边缘参差不齐；
+ *    grid + auto-fill 保证每列等宽、上下对齐。
+ */
+.checkbox-group.bo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+/*
+ * 5) 图标类型单选：naive 的 NRadioGroup 根节点默认不是 flex，
+ *    两个选项之间没有固定间距，和左侧标签的基线也对不齐。
+ */
+.bo-radios {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.bo-radios :deep(.n-radio) {
+  margin-right: 0;
+}
+
 /* 其它步骤权限行：步骤多选 + 四个权限复选框 + 增减图标，宽度不足时换行 */
 .config-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+  /* 每一条"其它步骤权限"独占一整行，行距由 .config-item-content 的 gap 统一控制 */
+  flex: 0 0 100%;
 }
 
 /*
@@ -1941,7 +2010,9 @@ function clearIcon(field: string) {
  *    （有的是 NGrid、有的是 .config-item），改内容区 padding 一处即可覆盖本组件全部卡片，
  *    且不会影响条目之间既有的间距。
  */
-:deep(.n-card-content) {
+/* 注意：naive-ui 的类名是 .n-card__content（双下划线），
+   原来写的 .n-card-content 根本匹配不到任何节点，所以这条间距一直没生效。 */
+:deep(.n-card__content) {
   padding-top: 12px;
 }
 </style>
