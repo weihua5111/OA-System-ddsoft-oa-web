@@ -323,6 +323,9 @@ async function getFormFieldData(formIdParam: string | undefined, formVersionPara
       const list = rst.data || [];
       processFormFields.value = list.map((f: any) => ({
         key: f.fieldId,
+        // 补 value：NSelect 取值字段是 valueField（默认 'value'），只写 key 会让所有选项
+        // 取值都是 undefined、naive-ui 的 valOptMap 互相覆盖，表现为"选哪项都回显最后一项"。
+        value: f.fieldId,
         label: f.fieldName
       }));
     } else {
@@ -359,7 +362,9 @@ async function getTargetExcelName() {
       fileName.value = `${data.name || ''}.${fileId}`;
       const sheetListArr = data.sheetList;
       if (Array.isArray(sheetListArr) && sheetListArr.length > 0) {
-        sheetList.value = sheetListArr.map((name: string) => ({ key: name, label: name }));
+        // 补 value：NSelect 取值字段是 valueField（默认 'value'），只写 key 会让所有选项
+        // 取值都是 undefined、naive-ui 的 valOptMap 互相覆盖，表现为"选哪项都回显最后一项"。
+        sheetList.value = sheetListArr.map((name: string) => ({ key: name, value: name, label: name }));
       } else {
         sheetList.value = [];
       }
@@ -395,7 +400,9 @@ async function getFilterExcelName(index: number) {
       filter.fileName = `${data.name || ''}.${fileId}`;
       const sheetListArr = data.sheetList;
       if (Array.isArray(sheetListArr) && sheetListArr.length > 0) {
-        filter.sheetList = sheetListArr.map((name: string) => ({ key: name, label: name }));
+        // 补 value：NSelect 取值字段是 valueField（默认 'value'），只写 key 会让所有选项
+        // 取值都是 undefined、naive-ui 的 valOptMap 互相覆盖，表现为"选哪项都回显最后一项"。
+        filter.sheetList = sheetListArr.map((name: string) => ({ key: name, value: name, label: name }));
       } else {
         filter.sheetList = [];
       }

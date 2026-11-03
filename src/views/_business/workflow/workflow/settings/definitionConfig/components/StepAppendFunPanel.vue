@@ -74,8 +74,8 @@ interface AppendButton {
   stepId?: string;
   stepFormId?: string;
   stepFormFieldId?: string;
-  formList?: { key: string; label: string }[];
-  formFieldList?: { key: string; label: string }[];
+  formList?: { key: string; value?: string; label: string }[];
+  formFieldList?: { key: string; value?: string; label: string }[];
   operator?: string;
   valType?: string;
   fixedValOne?: string;
@@ -85,13 +85,13 @@ interface AppendButton {
   stepIdOne?: string;
   formIdOne?: string;
   formFieldIdOne?: string;
-  formOneList?: { key: string; label: string }[];
-  formFieldOneList?: { key: string; label: string }[];
+  formOneList?: { key: string; value?: string; label: string }[];
+  formFieldOneList?: { key: string; value?: string; label: string }[];
   stepIdTwo?: string;
   formIdTwo?: string;
   formFieldIdTwo?: string;
-  formTwoList?: { key: string; label: string }[];
-  formFieldTwoList?: { key: string; label: string }[];
+  formTwoList?: { key: string; value?: string; label: string }[];
+  formFieldTwoList?: { key: string; value?: string; label: string }[];
   // 执行SQL相关字段
   executeSql?: string;
   sqlDataSource?: string;
@@ -534,9 +534,13 @@ async function changeStepAppendFunStep(type: string, stepId: string, index: numb
   }
 
   if (defaultFormObj !== undefined && defaultFormObj.length > 0) {
+    // 【修复下拉回显 Bug】这里剥离 fields 后直接作为 NSelect 的 :options（模板
+    // item.formList / formOneList / formTwoList）。表单数据源只有 { key, label }，
+    // 缺 value ⇒ 所有选项取值都是 undefined、naive-ui 的 valOptMap 互相覆盖，
+    // 表现为"选哪项都回显成最后一项"。统一补 value = key（保留 key 兼容既有按 key 的逻辑）。
     const defaultFormList = JSON.parse(JSON.stringify(defaultFormObj)).map((form: any) => {
       const { fields, ...rest } = form;
-      return rest;
+      return { ...rest, value: rest.value ?? rest.key };
     });
 
     if (level === 1) {
@@ -575,7 +579,13 @@ async function changeStepAppendFunForm(type: string, stepId: string, formId: str
   }
 
   if (formItem && formItem.fields) {
-    const tempFields = formItem.fields.map((f: any) => ({ key: f.key, label: f.label }));
+    // 【修复下拉回显 Bug】字段列表同样直接喂给 NSelect（item.formFieldList 等），
+    // 缺 value 会让所有选项取值都是 undefined ⇒ 回显恒为最后一项。补 value = key。
+    const tempFields = formItem.fields.map((f: any) => ({
+      key: f.key,
+      value: f.value ?? f.key,
+      label: f.label
+    }));
     if (level === 1) {
       item.formFieldList = tempFields;
     } else if (level === 2) {

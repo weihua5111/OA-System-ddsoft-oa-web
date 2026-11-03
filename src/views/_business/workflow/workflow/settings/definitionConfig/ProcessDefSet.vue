@@ -6401,6 +6401,17 @@ async function loadConfig() {
         const labelText = normalizeStepLabel(s) || sid;
         return {
           key: sid,
+          // 【修复同类下拉回显 Bug：全目录统一在数据源头补 value】
+          // NSelect 的取值字段是 valueField（默认 'value'），而步骤对象历史上只有
+          // { key, label }。缺 value ⇒ 所有选项的取值都是 undefined，
+          // naive-ui 内部 `valOptMap.set(option[valueField], option)` 全部落在同一个
+          // undefined 键上、后者覆盖前者 ⇒ 无论选哪一项，回显恒为列表最后一项
+          // （步骤列表最后一项就是"结束"）。
+          // 这里在唯一的 steps 构建点补 value = key，
+          // 一处修好即可覆盖所有直接把 steps / publicAttStepList 当作 :options 的子面板
+          // （ButtonConfigPanel、FormManagementPanel、kanban、splicing、operationConfig、
+          //  AttachStorageConfig、LedgerConfig 等），且保留 key 字段不影响既有按 key 判断的逻辑。
+          value: sid,
           label: labelText,
           // 【对齐UserConfigPanel内置兜底需要】保留modelId/procId
           modelId: props.modelId,

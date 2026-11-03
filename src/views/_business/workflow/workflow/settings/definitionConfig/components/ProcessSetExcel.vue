@@ -213,9 +213,12 @@ function show(
       if (formItem.defaultForm) {
         const fields = formItem.fields || [];
         for (const field of fields) {
-          formFieldList.value.push({ label: field.fieldName, key: field.fieldId });
+          // 补 value：NSelect 取值字段是 valueField（默认 'value'），只写 key 会让
+          // 所有选项取值都是 undefined、naive-ui 的 valOptMap 互相覆盖，
+          // 表现为"选哪项都回显成最后一项"。保留 key 兼容既有按 key 的逻辑。
+          formFieldList.value.push({ label: field.fieldName, key: field.fieldId, value: field.fieldId });
         }
-        formList.value.push({ label: formItem.formName, key: formItem.formId });
+        formList.value.push({ label: formItem.formName, key: formItem.formId, value: formItem.formId });
       }
     }
   }
@@ -361,7 +364,7 @@ function changeRouterStep(stepId: string, idx: number) {
     processDeSet.value.filterParam[idx].filterStepFormVersion = formItem.formVersion;
 
     const fields = formItem.fields || [];
-    formFieldList.value = fields.map((f: any) => ({ label: f.fieldName, key: f.fieldId }));
+    formFieldList.value = fields.map((f: any) => ({ label: f.fieldName, key: f.fieldId, value: f.fieldId }));
 
     if (processDeSet.value.filterParam[idx].filterStepFormField === '') {
       if (fields.length > 0) {

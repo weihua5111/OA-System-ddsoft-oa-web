@@ -2945,7 +2945,11 @@ function getStepList() {
   const steps: any[] = [];
   if (props.stepList) {
     for (const step of props.stepList) {
-      steps.push({ value: step.stepId, label: step.stepName });
+      // 【修复】父组件 ProcessDefSet 传入的 steps 形状是 { key, value, label }，
+      // 这里原来只读 stepId / stepName，取到的都是 undefined ——
+      // 结果是"选择业务数据所在步骤"下拉整列选项值为空，选中后仍回显成最后一项。
+      // 同时兼容旧的 { stepId, stepName } 形状。
+      steps.push({ value: step.value ?? step.stepId ?? step.key, label: step.label ?? step.stepName });
     }
   }
   return steps;

@@ -167,7 +167,20 @@ const dataSourceOptions = [
   { label: '固定值', value: 'fixed' }
 ];
 
-const cycleList = [
+/**
+ * 【修复下拉回显 Bug 的统一工具】把 { key, label } 选项补成 { key, value, label }。
+ *
+ * NSelect 的取值字段是 valueField（默认 'value'），而本组件的字典与"表单/字段"选项列表
+ * 历史上只有 { key, label }。缺 value ⇒ 每个选项的取值都是 undefined，
+ * naive-ui 内部 `valOptMap.set(option[valueField], option)` 全部落在同一个 undefined 键上、
+ * 后遍历的覆盖先遍历的，于是"不管选哪一项，回显都是列表最后一项"。
+ * 这里补 value =（已有的 value ?? key），同时保留 key 以兼容组件内按 key 查找与落库的既有逻辑。
+ */
+function withValue<T extends Record<string, any>>(list: T[]) {
+  return (list || []).map((it: any) => ({ ...it, value: it.value ?? it.key }));
+}
+
+const cycleList = withValue([
   { key: 'all', label: '全部' },
   { key: 'year', label: '本年' },
   { key: 'season', label: '本季' },
@@ -177,9 +190,9 @@ const cycleList = [
   { key: 'threeYear', label: '近3年' },
   { key: 'fourYear', label: '近4年' },
   { key: 'fiveYear', label: '近5年' }
-];
+]);
 
-const rangeList = [
+const rangeList = withValue([
   { key: 'all', label: '全部' },
   { key: 'user', label: '本人' },
   { key: 'dept', label: '本部门' },
@@ -187,21 +200,21 @@ const rangeList = [
   { key: 'appointUser', label: '指定人' },
   { key: 'appointDept', label: '指定部门' },
   { key: 'appointRole', label: '指定角色' }
-];
+]);
 
-const statisticsTypeList = [
+const statisticsTypeList = withValue([
   { key: 'Sum', label: '求和' },
   { key: 'maximum', label: '最大' },
   { key: 'minimum', label: '最小' },
   { key: 'average', label: '平均' },
   { key: 'newest', label: '最新' }
-];
+]);
 
-const subsectionList = [
+const subsectionList = withValue([
   { key: 'left', label: '左边' },
   { key: 'center', label: '中间' },
   { key: 'right', label: '右边' }
-];
+]);
 
 const predefineColorsclone = [
   '#ff4500',
@@ -220,12 +233,12 @@ const predefineColorsclone = [
 ];
 
 const sheetIdx = ref(0);
-const styleList = [
+const styleList = withValue([
   { key: '1', label: '样式1' },
   { key: '2', label: '样式2' }
-];
+]);
 
-const combinationList = [
+const combinationList = withValue([
   { key: '1', label: '1' },
   { key: '2', label: '2' },
   { key: '3', label: '3' },
@@ -233,9 +246,9 @@ const combinationList = [
   { key: '5', label: '5' },
   { key: '6', label: '6' },
   { key: '7', label: '7' }
-];
+]);
 
-const chartList = [
+const chartList = withValue([
   { key: '1', label: '横向进度' },
   { key: 'radar', label: '雷达' },
   { key: 'line', label: '折线图' },
@@ -246,13 +259,13 @@ const chartList = [
   { key: '11', label: '折柱混合' },
   { key: 'pieHuan', label: '圆角环形图' },
   { key: 'gauge', label: '仪表盘' }
-];
+]);
 
-const trendList = [
+const trendList = withValue([
   { key: '1', label: '同比' },
   { key: '2', label: '环比' },
   { key: '3', label: '变化趋势' }
-];
+]);
 
 // Refs
 const inputRef = ref<any>(null);
@@ -535,7 +548,13 @@ function onChangeForm(formKey: string, index: number) {
     syncToParent();
     return;
   }
-  stat.formFieldList = (target.fields || []).map((fd: any) => ({ label: fd.fieldName, key: fd.fieldId }));
+  // 补 value：NSelect 取值字段是 'value'，只有 key 会让所有选项取值都是 undefined，
+  // naive-ui 的 valOptMap 互相覆盖，表现为"选哪项都回显成最后一项"。
+  stat.formFieldList = (target.fields || []).map((fd: any) => ({
+    label: fd.fieldName,
+    key: fd.fieldId,
+    value: fd.fieldId
+  }));
   if (stat.formFieldList.length > 0) stat.formFieldId = stat.formFieldList[0].key;
   syncToParent();
 }
@@ -573,16 +592,22 @@ function changeUserStep(stepId: string, index: number) {
 
   // 所有有效表单都进下拉
   const validArr = formArr.filter(f => f && f.formId);
-  stat.formList = validArr.map(f => ({
-    label: f.formName || `${f.formId}#${f.formVersion}`,
-    key: `${f.formId}.${f.formVersion}`
-  }));
+  stat.formList = withValue(
+    validArr.map(f => ({
+      label: f.formName || `${f.formId}#${f.formVersion}`,
+      key: `${f.formId}.${f.formVersion}`
+    }))
+  );
 
   // 默认表单：先 defaultForm=true，再退回第一个
   const def = validArr.find(f => f.defaultForm) || validArr[0];
   if (def) {
     stat.formId = `${def.formId}.${def.formVersion}`;
-    stat.formFieldList = (def.fields || []).map((fd: any) => ({ label: fd.fieldName, key: fd.fieldId }));
+    stat.formFieldList = (def.fields || []).map((fd: any) => ({
+      label: fd.fieldName,
+      key: fd.fieldId,
+      value: fd.fieldId
+    }));
     if (stat.formFieldList.length > 0) stat.formFieldId = stat.formFieldList[0].key;
   }
   syncToParent();

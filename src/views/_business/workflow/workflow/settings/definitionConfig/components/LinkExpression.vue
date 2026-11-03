@@ -91,16 +91,18 @@ async function loadSteps() {
   try {
     const rst: any = await getModelSteps(processId.value);
     if (rst && (rst.code === 0 || rst.success) && Array.isArray(rst.data?.steps)) {
-      allSteps.value = rst.data.steps.map((s: any) => ({
-        key: s.stepId ?? s.stepid,
-        label: s.stepName ?? s.stepname ?? s.stepId ?? s.stepid
-      }));
+      allSteps.value = rst.data.steps.map((s: any) => {
+        const key = s.stepId ?? s.stepid;
+        // value = key：NSelect 默认取值字段是 'value'，只有 key 会让所有选项取值
+        // 变成 undefined，导致"选任何一项都回显成最后一项（结束）"。
+        return { key, value: key, label: s.stepName ?? s.stepname ?? s.stepId ?? s.stepid };
+      });
     } else if (Array.isArray(rst?.data)) {
       // 兜底：有时 data 直接是数组
-      allSteps.value = rst.data.map((s: any) => ({
-        key: s.stepId ?? s.stepid,
-        label: s.stepName ?? s.stepname ?? s.stepId ?? s.stepid
-      }));
+      allSteps.value = rst.data.map((s: any) => {
+        const key = s.stepId ?? s.stepid;
+        return { key, value: key, label: s.stepName ?? s.stepname ?? s.stepId ?? s.stepid };
+      });
     }
   } catch (e) {
     console.error('[LinkExpression] loadSteps 失败', e);
@@ -163,20 +165,23 @@ async function selectStep() {
   const target = normalized.find(f => f.fields.length > 0) || normalized[0];
 
   if (target) {
-    formList.value = normalized.map(f => ({ key: f.value, label: f.label }));
+    // 统一补 value：normalizeFormList 产出的是 { value, label }，
+    // 这里转成 { key, value, label }，既兼容按 key 查找的既有代码，
+    // 又能让 NSelect 用默认的 valueField='value' 正确取值。
+    formList.value = normalized.map(f => ({ key: f.value, value: f.value, label: f.label }));
     // 当前默认 form 用作字段展示
     const targetValue = `${target.formId}#${target.formVersion}`;
     formVal.value = targetValue;
 
     if (target.fields.length > 0) {
-      const fieldOpts = target.fields.map(f => ({ key: f.value, label: f.label }));
+      const fieldOpts = target.fields.map(f => ({ key: f.value, value: f.value, label: f.label }));
       formFieldList.value = fieldOpts;
       stepAllFormFieldList.value[targetValue] = fieldOpts;
     } else if (target.formId) {
       // 兜底：fields 为空时主动拉
       const list = await loadFormFieldsForForm(String(processId.value), target.formId);
       if (list.length) {
-        const fieldOpts = list.map(f => ({ key: f.value, label: f.label }));
+        const fieldOpts = list.map(f => ({ key: f.value, value: f.value, label: f.label }));
         formFieldList.value = fieldOpts;
         stepAllFormFieldList.value[targetValue] = fieldOpts;
       }
@@ -201,7 +206,10 @@ async function selectForm() {
   if (!formId) return;
   const list = await loadFormFieldsForForm(String(processId.value), formId);
   if (list.length) {
-    const fieldOpts = list.map(f => ({ label: f.label, value: f.value }));
+    // 与 selectStep() 保持同一形状 { key, value, label }：
+    // generateExpression() 里用 `find(f => f.key === formFieldVal.value)` 取字段，
+    // 只写 value 会让该查找恒为 undefined、表达式拼接丢字段。
+    const fieldOpts = list.map(f => ({ key: f.value, value: f.value, label: f.label }));
     stepAllFormFieldList.value[formVal.value] = fieldOpts;
     formFieldList.value = fieldOpts;
   }

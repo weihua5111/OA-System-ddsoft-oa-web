@@ -430,7 +430,6 @@ const changeFlowModel = (index: number) => {
  * 【对齐旧tr: setFlowModal方法】
  */
 const setFlowModal = (value: any[]) => {
-
   if (value && value.length > 0) {
     const flowData = value[0];
 
@@ -475,7 +474,6 @@ const getStepList = async (modelid: string, index: number) => {
     return;
   }
 
-
   try {
     const res = await getModelStepsTo(modelid);
 
@@ -489,7 +487,6 @@ const getStepList = async (modelid: string, index: number) => {
           value: step.id || step.stepId || step.value,
           ...step // 保留原始数据
         }));
-
 
         localSplicingSet.value[index].stepOneList = stepOptions;
 
@@ -539,12 +536,13 @@ const getProcessFormList = (value: any, index: number) => {
     }
     if (Array.isArray(formArr) && formArr.length > 0) {
       // 【修复】展示所有表单（原代码仅过滤 defaultForm=true）
+      // 同时补 value：NSelect 取值字段是 'value'，只有 key 会导致回显恒为最后一项。
       const formList: any[] = formArr
         .filter((f: any) => f && f.formId != null && f.formId !== '')
-        .map((f: any) => ({
-          label: f.formName,
-          key: `${f.formId}.${f.formVersion}`
-        }));
+        .map((f: any) => {
+          const key = `${f.formId}.${f.formVersion}`;
+          return { label: f.formName, key, value: key };
+        });
       localSplicingSet.value[index].formOneList = formList;
 
       // 取第一个表单加载字段
@@ -553,10 +551,14 @@ const getProcessFormList = (value: any, index: number) => {
         const key = `${firstForm.formId}.${firstForm.formVersion}`;
         localSplicingSet.value[index].formIdOne = key;
         const fields = Array.isArray(firstForm.fields) ? firstForm.fields : [];
-        localSplicingSet.value[index].formFieldOneList = fields.map((f: any) => ({
-          label: f.fieldName || f.name || String(f.fieldId ?? f.id ?? ''),
-          key: f.fieldId ?? f.id ?? ''
-        }));
+        localSplicingSet.value[index].formFieldOneList = fields.map((f: any) => {
+          const fk = f.fieldId ?? f.id ?? '';
+          return {
+            label: f.fieldName || f.name || String(fk),
+            key: fk,
+            value: fk
+          };
+        });
         if (!localSplicingSet.value[index].formFieldIdOne && fields[0]) {
           localSplicingSet.value[index].formFieldIdOne = fields[0].fieldId ?? fields[0].id;
         }
@@ -583,6 +585,9 @@ const getProcessFormFieldList = async (formId: string, index: number) => {
     if (data && data.length > 0) {
       for (const i in data) {
         data[i].key = data[i].fieldId;
+        // NSelect 取值字段是 'value'，缺它会让所有选项取值都是 undefined、
+        // naive-ui 的 valOptMap 互相覆盖，表现为"选哪项都回显成最后一项"。
+        data[i].value = data[i].fieldId;
         data[i].label = data[i].fieldName;
       }
       localSplicingSet.value[index].formFieldOneList = data;
@@ -632,7 +637,14 @@ const getPositionList = () => {
         positionList.value = [];
         const data = res.data;
         for (const i in data) {
-          const obj = { key: data[i].value, label: data[i].name, name: data[i].name };
+          // 补 value：NSelect 默认取值字段是 'value'，只有 key 会让所有选项取值都是
+          // undefined、naive-ui 的 valOptMap 互相覆盖，表现为"选哪项都回显最后一项"。
+          const obj = {
+            key: data[i].value,
+            value: data[i].value,
+            label: data[i].name,
+            name: data[i].name
+          };
           positionList.value.push(obj);
         }
       }

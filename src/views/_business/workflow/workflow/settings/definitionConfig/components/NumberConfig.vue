@@ -78,16 +78,16 @@ const formFieldVal = ref('');
 
 /** 步骤列表 */
 const allSteps = ref<StepInfo[]>([
-  { key: 'step1', label: '开始' },
-  { key: 'step2', label: '部门审批' },
-  { key: 'step3', label: '领导审批' }
+  { key: 'step1', value: 'step1', label: '开始' },
+  { key: 'step2', value: 'step2', label: '部门审批' },
+  { key: 'step3', value: 'step3', label: '领导审批' }
 ]);
 
 /** 表单列表 */
-const formList = ref<Array<{ key: string; label: string }>>([]);
+const formList = ref<Array<{ key: string; value: string; label: string }>>([]);
 
 /** 表单字段列表 */
-const formFieldList = ref<Array<{ key: string; label: string }>>([]);
+const formFieldList = ref<Array<{ key: string; value: string; label: string }>>([]);
 
 /** 表达式变量列表 */
 const expressionVariables = [
@@ -149,10 +149,12 @@ async function onStepChange(value: string) {
     // 调用API获取步骤对应的表单列表
     const forms = await fetchStepFormList(props.modelId || props.flowId || '', value);
     if (forms && Array.isArray(forms)) {
-      formList.value = forms.map((f: any) => ({
-        key: f.formId || f.id,
-        label: f.formName || f.name
-      }));
+      // NSelect 取值为 valueField='value'，同时 generateExpression 按 key 查字段，
+      // 因此 { key, value, label } 三个字段都要给全。
+      formList.value = forms.map((f: any) => {
+        const key = f.formId || f.id;
+        return { key, value: key, label: f.formName || f.name };
+      });
     } else {
       formList.value = [];
     }
@@ -174,10 +176,12 @@ async function onFormChange(value: string) {
     // 调用API获取表单字段列表
     const fields = await fetchFormFieldList(value);
     if (fields && Array.isArray(fields)) {
-      formFieldList.value = fields.map((f: any) => ({
-        value: f.fieldId || f.id || f.fieldName,
-        label: f.fieldLabel || f.fieldName || f.label
-      }));
+      // generateExpression() 用 `find(f => f.key === formFieldVal.value)` 取字段，
+      // 必须同时给出 key 与 value，否则下拉选不中、表达式也拼不出。
+      formFieldList.value = fields.map((f: any) => {
+        const key = f.fieldId || f.id || f.fieldName;
+        return { key, value: key, label: f.fieldLabel || f.fieldName || f.label };
+      });
     } else {
       formFieldList.value = [];
     }

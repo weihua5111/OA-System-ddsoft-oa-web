@@ -13,11 +13,23 @@ defineOptions({ name: 'SelectStep' });
 interface FormItem {
   label: string;
   key: string;
+  /**
+   * NSelect 取值字段（= key）。
+   * 缺 value 时所有选项取值都是 undefined，naive-ui 的 valOptMap 互相覆盖，
+   * 表现为"选哪项都回显成最后一项"。
+   */
+  value: string;
 }
 
 interface FormFieldItem {
   label: string;
   key: string;
+  /**
+   * NSelect 取值字段（= key）。
+   * 缺 value 时所有选项取值都是 undefined，naive-ui 的 valOptMap 互相覆盖，
+   * 表现为"选哪项都回显成最后一项"。
+   */
+  value: string;
 }
 
 interface ListItem {
@@ -84,10 +96,10 @@ function changeStep(stepId: string, index: number) {
   // 把所有表单都给到下拉，但默认选中 defaultForm=true 的那一个（只填对应表单里的字段）
   const formList: FormItem[] = formArr
     .filter((f: any) => f && f.formId != null && f.formId !== '')
-    .map((f: any) => ({
-      label: f.formName || `${f.formId}#${f.formVersion}`,
-      key: `${f.formId}.${f.formVersion}`
-    }));
+    .map((f: any) => {
+      const key = `${f.formId}.${f.formVersion}`;
+      return { label: f.formName || key, key, value: key };
+    });
 
   row.formList = formList;
 
@@ -96,7 +108,7 @@ function changeStep(stepId: string, index: number) {
   if (def) {
     row.formId = `${def.formId}.${def.formVersion}`;
     const fields: any[] = def.fields || [];
-    row.formFieldList = fields.map((fd: any) => ({ label: fd.fieldName, key: fd.fieldId }));
+    row.formFieldList = fields.map((fd: any) => ({ label: fd.fieldName, key: fd.fieldId, value: fd.fieldId }));
     if (row.formFieldList.length > 0 && !row.formFieldId) row.formFieldId = row.formFieldList[0].key;
   }
 }
@@ -128,7 +140,7 @@ function changeForm(formKey: string, index: number) {
   );
   if (!target) return;
   const fields: any[] = target.fields || [];
-  row.formFieldList = fields.map((fd: any) => ({ label: fd.fieldName, key: fd.fieldId }));
+  row.formFieldList = fields.map((fd: any) => ({ label: fd.fieldName, key: fd.fieldId, value: fd.fieldId }));
   if (row.formFieldList.length > 0) row.formFieldId = row.formFieldList[0].key;
 }
 

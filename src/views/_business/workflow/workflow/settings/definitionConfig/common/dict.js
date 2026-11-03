@@ -112,6 +112,15 @@ export const formopts = [
 ];
 
 // 操作运算符
+//
+// 【修复下拉回显 Bug】原本只有 { key, label }。NSelect 的取值字段是 valueField
+// （默认 'value'），缺 value ⇒ 所有选项取值都是 undefined，naive-ui 内部
+// `valOptMap.set(option[valueField], option)` 全部落在同一个 undefined 键上、
+// 后者覆盖前者 ⇒ 表现为"无论选哪一项都回显成列表最后一项"。
+// 统一补 value = key：既保留按 key 取值的既有逻辑（operators.find(o => o.key === x)），
+// 又让字典可直接作为 :options 使用。
+// 注意：本文件是 `import '../common/dict'` 的实际解析目标（Vite 默认扩展名顺序中
+// .js 先于 .ts，同名 dict.ts 被本文件屏蔽），修改必须落在 .js 上才会生效。
 export const operators = [
   { key: 'GT', label: '大于' },
   { key: 'GE', label: '大于等于' },
@@ -120,7 +129,7 @@ export const operators = [
   { key: 'EQ', label: '等于' },
   { key: 'NE', label: '不等于' },
   { key: 'BETWEEN', label: '介于' }
-];
+].map(it => ({ ...it, value: it.key }));
 
 // 值类型
 export const valueTypes = [

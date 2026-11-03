@@ -80,13 +80,18 @@ const dataSourceOptions = computed(() => {
   }));
 });
 
+/**
+ * 【修复下拉回显 Bug】NSelect 取值字段是 valueField（默认 'value'），
+ * 只写 { key, label } 会让所有选项取值都是 undefined、naive-ui 的 valOptMap 互相覆盖，
+ * 表现为"选哪项都回显成最后一项"。这里补 value = key，同时保留 key 兼容既有按 key 的逻辑。
+ */
 const statisticsTypeList = [
   { key: 'Sum', label: '求和' },
   { key: 'maximum', label: '最大' },
   { key: 'minimum', label: '最小' },
   { key: 'average', label: '平均' },
   { key: 'newest', label: '最新' }
-];
+].map(it => ({ ...it, value: it.key }));
 
 const lightWarningList = ref<any[]>([]);
 const processList = ref<any[]>([]);

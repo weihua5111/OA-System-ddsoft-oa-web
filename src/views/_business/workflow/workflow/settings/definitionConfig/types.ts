@@ -7,6 +7,12 @@
 /** 步骤信息 */
 export interface StepInfo {
   key: string;
+  /**
+   * NSelect 取值字段（= key）。
+   * 步骤对象历史上只有 { key, label }，直接喂给 NSelect 会因缺 value
+   * 导致"选任何一项都回显成列表最后一项"。ProcessDefSet 构建 steps 时统一补上。
+   */
+  value?: string;
   label: string;
   icon?: string;
   iconType?: number;
