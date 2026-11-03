@@ -988,6 +988,8 @@ const routeMap: RouteMap = {
   "workflow_workflow_favorite": "/workflow/workflow/favorite",
   "workflow_workflow_freeflow": "/workflow/workflow/freeflow",
   "workflow_workflow_guide-config": "/workflow/workflow/guide-config",
+  "workflow_workflow_hall-config": "/workflow/workflow/hall-config",
+  "workflow_workflow_hall-config_preview": "/workflow/workflow/hall-config/preview",
   "workflow_workflow_mine": "/workflow/workflow/mine",
   "workflow_workflow_monitor": "/workflow/workflow/monitor",
   "workflow_workflow_notification": "/workflow/workflow/notification",

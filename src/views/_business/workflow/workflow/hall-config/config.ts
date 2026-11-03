@@ -1,0 +1,194 @@
+/**
+ * 使用帮助配置（/workflow/hall-config）与预览页（/workflow/hall-config/preview）共用的
+ * 数据模型 + 默认值 + 本地存储读写。
+ *
+ * 注意：这是独立页面，与政务大厅路由 /wecom/hall/* 完全解耦，
+ * 不改动大厅的 personal / mine 等既有页面。
+ *
+ * 后端接口就绪后，只需替换 loadConfig / saveConfig 两个函数的实现（改成读写 API），
+ * 两个页面无需改动。
+ */
+
+export type TabKey = 'process' | 'materials' | 'conditions' | 'fee' | 'basis' | 'location' | 'faq';
+
+/** Tab 配置：顶部文案 + 区块标题 + 是否开启 */
+export interface TabConfig {
+  key: TabKey;
+  label: string;
+  blockTitle: string;
+  enabled: boolean;
+}
+
+/** 详情页 Meta 字段：标签文案 + 值 + 颜色（可勾选必填星号） */
+export interface MetaField {
+  key: string;
+  label: string;
+  value: string;
+  color: string;
+  required?: boolean;
+}
+
+/** 办理流程步骤（序号 + 步骤名 + 说明） */
+export interface ProcessStep {
+  id: string;
+  index: number;
+  name: string;
+  desc: string;
+}
+
+export type MaterialNecessity = 'required' | 'optional' | 'conditional';
+
+/** 申请材料行 */
+export interface MaterialRow {
+  id: string;
+  name: string;
+  type: string;
+  copies: string;
+  necessity: MaterialNecessity;
+  attachment?: string;
+}
+
+/** 办理条件行 */
+export interface ConditionRow {
+  id: string;
+  text: string;
+}
+
+/** 底部 5 个操作按钮的文案 */
+export interface FooterButtons {
+  fav: { label: string };
+  share: { label: string };
+  consult: { label: string };
+  viewGuide: { label: string };
+  apply: { label: string };
+}
+
+/** 全量配置（配置页保存 / 预览页读取的统一结构） */
+export interface ConfigState {
+  title: string;
+  tags: string[];
+  score: number;
+  scoreLabel: string;
+  meta: MetaField[];
+  tabs: TabConfig[];
+  processSteps: ProcessStep[];
+  materialsTitle: string;
+  materialsEnabled: boolean;
+  materials: MaterialRow[];
+  conditionsTitle: string;
+  conditionsEnabled: boolean;
+  conditions: ConditionRow[];
+  footerButtons: FooterButtons;
+}
+
+/** localStorage key 前缀，实际 key = 前缀.definitionId */
+export const STORAGE_KEY_PREFIX = 'workflow.hall-config';
+
+/** 申请材料类型下拉选项 */
+export const matTypeOptions = [
+  { label: '电子表单', value: '电子表单' },
+  { label: '电子证照', value: '电子证照' },
+  { label: '扫描件', value: '扫描件' },
+  { label: '纸质材料', value: '纸质材料' },
+  { label: '图片', value: '图片' },
+  { label: '其他', value: '其他' }
+];
+
+/** 材料必要性下拉选项（value 收敛为 MaterialNecessity，避免 NSelect 类型推导冲突） */
+export const necessityOptions: Array<{ label: string; value: MaterialNecessity }> = [
+  { label: '必需', value: 'required' },
+  { label: '容缺', value: 'optional' },
+  { label: '条件必交', value: 'conditional' }
+];
+
+/** 由 definitionId 生成存储 key（空 id 用 default） */
+export function configStorageKey(definitionId: string): string {
+  return `${STORAGE_KEY_PREFIX}.${definitionId || 'default'}`;
+}
+
+/** 安全解码 URL query（中文已解码时 decodeURIComponent 会抛错，兜底返回原值） */
+export function safeDecodeUrlQuery(value: unknown): string {
+  const str = String(value ?? '');
+  try {
+    return decodeURIComponent(str);
+  } catch {
+    return str;
+  }
+}
+
+/** 默认配置：首次进入或本地无缓存时使用 */
+export function createDefaultConfig(definitionName: string): ConfigState {
+  return {
+    title: definitionName || '企业职工基本养老保险参保登记',
+    tags: ['行政许可', '全程网办', '最多跑一次', '即办件'],
+    score: 4.9,
+    scoreLabel: '综合评分',
+    meta: [
+      { key: 'dept', label: '承办部门', value: '市人力资源和社会保障局', color: '#1f1f1f', required: true },
+      { key: 'object', label: '服务对象', value: '自然人 / 企业法人', color: '#1f1f1f' },
+      { key: 'itemType', label: '办件类型', value: '承诺件', color: '#1f1f1f' },
+      { key: 'time', label: '承诺时限', value: '1个工作日', color: '#165DFF', required: true },
+      { key: 'form', label: '办理形式', value: '网上办理 / 窗口办理', color: '#1f1f1f' },
+      { key: 'onSite', label: '到现场次数', value: '0 次', color: '#1f1f1f' }
+    ],
+    tabs: [
+      { key: 'process', label: '办理流程', blockTitle: '办理流程', enabled: true },
+      { key: 'materials', label: '申请材料', blockTitle: '申请材料', enabled: true },
+      { key: 'conditions', label: '办理条件', blockTitle: '办理条件', enabled: true },
+      { key: 'fee', label: '收费标准', blockTitle: '收费标准', enabled: true },
+      { key: 'basis', label: '设定依据', blockTitle: '设定依据', enabled: true },
+      { key: 'location', label: '办理地点', blockTitle: '办理地点', enabled: true },
+      { key: 'faq', label: '常见问题', blockTitle: '常见问题', enabled: true }
+    ],
+    processSteps: [
+      { id: 's1', index: 1, name: '在线申请', desc: '用户登录平台，填写申请信息并上传电子材料' },
+      { id: 's2', index: 2, name: '受理审核', desc: '工作人员对申请材料进行审查，确认是否齐全合规' },
+      { id: 's3', index: 3, name: '后台办理', desc: '转入后台流程审批，需通过所有审批节点' },
+      { id: 's4', index: 4, name: '出证送达', desc: '办理完成后电子证照自动下发，纸质证照可邮寄' }
+    ],
+    materialsTitle: '申请材料',
+    materialsEnabled: true,
+    materials: [
+      { id: 'm1', name: '社会保险参保登记表', type: '电子表单', copies: '1 份', necessity: 'required' },
+      { id: 'm2', name: '申请人身份证件', type: '电子证照', copies: '1 份', necessity: 'required' },
+      { id: 'm3', name: '近期免冠一寸照片', type: '扫描件', copies: '1 份', necessity: 'optional' },
+      { id: 'm4', name: '委托代办授权书', type: '扫描件', copies: '1 份', necessity: 'conditional' }
+    ],
+    conditionsTitle: '办理条件',
+    conditionsEnabled: true,
+    conditions: [
+      { id: 'c1', text: '申请人已年满 16 周岁（灵活就业人员不受此限）' },
+      { id: 'c2', text: '与用人单位签订劳动合同或存在事实劳动关系' },
+      { id: 'c3', text: '用人单位已依法办理社会保险登记' },
+      { id: 'c4', text: '材料齐全且符合法定形式' }
+    ],
+    footerButtons: {
+      fav: { label: '收藏' },
+      share: { label: '分享' },
+      consult: { label: '咨询' },
+      viewGuide: { label: '查看办事指南' },
+      apply: { label: '立即在线办理' }
+    }
+  };
+}
+
+/**
+ * 读取配置：优先本地缓存，无缓存或解析失败时用默认值。
+ * 用浅合并兜底，避免旧版本缓存缺字段导致预览页取到 undefined。
+ */
+export function loadConfig(definitionId: string, definitionName: string): ConfigState {
+  const fallback = createDefaultConfig(definitionName);
+  try {
+    const raw = localStorage.getItem(configStorageKey(definitionId));
+    if (!raw) return fallback;
+    const cached = JSON.parse(raw) as Partial<ConfigState>;
+    return { ...fallback, ...cached };
+  } catch {
+    return fallback;
+  }
+}
+
+/** 保存配置到本地缓存（后端接口就绪后替换为 API 调用） */
+export function saveConfig(definitionId: string, config: ConfigState): void {
+  localStorage.setItem(configStorageKey(definitionId), JSON.stringify(config));
+}

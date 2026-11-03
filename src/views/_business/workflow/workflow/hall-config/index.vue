@@ -1,0 +1,751 @@
+<!--
+  使用帮助配置页（纯配置，无实时预览）
+
+  访问路径: /workflow/workflow/hall-config?definitionId=xxx&name=xxx
+  来源入口: /workflow/workflow/definition 列表页 → 「使用帮助」按钮
+
+  这是独立页面，不依赖也不修改政务大厅的 /wecom/hall/* 路由与页面。
+
+  配置项:
+    ① 基本字段：标题 / 标签（每行一个）/ 综合评分 / 评分标签
+    ② Meta 字段：6 项逐项配置（标签 + 值 + 颜色 + 必填星号）
+    ③ Tab 开关：7 个 Tab 开关 + 每个的区块标题可改
+    ④ 办理流程步骤：从 BPMN 自动解析 → 可增/删/改序/改名称/改说明
+    ⑤ 申请材料：标题 + 开关 + 动态行（材料名/类型/份数/必要性/附件）
+    ⑥ 办理条件：标题 + 开关 + 动态行
+    ⑦ 底部 5 个操作按钮文案
+
+  右上角「预览」按钮：先保存，再新窗口打开 /workflow/workflow/hall-config/preview 查看效果。
+-->
+
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { NButton, NColorPicker, NInput, NInputNumber, NPopconfirm, NSelect, NSwitch, useMessage } from 'naive-ui';
+import { fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
+import {
+  type ConfigState,
+  type TabKey,
+  createDefaultConfig,
+  loadConfig,
+  matTypeOptions,
+  necessityOptions,
+  safeDecodeUrlQuery,
+  saveConfig
+} from './config';
+
+// ==================== 路由与状态 ====================
+const route = useRoute();
+const router = useRouter();
+const message = useMessage();
+
+const definitionId = computed(() => String(route.query.definitionId ?? ''));
+const definitionName = computed(() => safeDecodeUrlQuery(route.query.name));
+
+/** 当前配置（响应式，所有表单双向绑定到它） */
+const config = ref<ConfigState>(createDefaultConfig(definitionName.value));
+const loadingBpmn = ref(false);
+
+// ==================== 保存 / 重置 / 预览 ====================
+function handleSave(showTip = true) {
+  saveConfig(definitionId.value, config.value);
+  if (showTip) message.success('已保存');
+}
+
+function handleReset() {
+  config.value = createDefaultConfig(definitionName.value);
+  saveConfig(definitionId.value, config.value);
+  message.success('已重置为默认配置');
+}
+
+/** 预览：先落盘再新窗口打开预览页，保证预览看到的是最新配置 */
+function handlePreview() {
+  handleSave(false);
+  const url = router.resolve({
+    path: '/workflow/workflow/hall-config/preview',
+    query: { definitionId: definitionId.value, name: definitionName.value }
+  });
+  window.open(url.href, '_blank');
+}
+
+// ==================== BPMN 步骤解析 ====================
+/** 从 BPMN XML 中提取 userTask 节点（文档顺序即流程顺序） */
+function parseUserTasksFromXml(xml: string): Array<{ id: string; name: string }> {
+  try {
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    return Array.from(doc.getElementsByTagName('userTask')).map(el => ({
+      id: el.getAttribute('id') || '',
+      name: el.getAttribute('name') || ''
+    }));
+  } catch {
+    return [];
+  }
+}
+
+/** 拉取 BPMN 步骤：优先后端缓存，降级解析 XML */
+async function loadBpmnSteps() {
+  if (!definitionId.value) return;
+  loadingBpmn.value = true;
+  try {
+    let tasks: Array<{ id: string; name: string }> = [];
+    const cached = await fetchModelSteps(definitionId.value);
+    if (cached && cached.length > 0) {
+      // 后端缓存字段为 stepId/stepName，统一映射成 id/name
+      tasks = cached.map((t: { stepId: string; stepName: string }) => ({ id: t.stepId, name: t.stepName }));
+    } else {
+      const xml = await fetchModelXml(definitionId.value);
+      if (xml) tasks = parseUserTasksFromXml(xml);
+    }
+    if (tasks.length > 0) {
+      config.value.processSteps = tasks.map((t, i) => ({
+        id: t.id || `bpmn-${i}`,
+        index: i + 1,
+        name: t.name || `步骤 ${i + 1}`,
+        desc: ''
+      }));
+      message.success(`已从流程图解析 ${tasks.length} 个步骤`);
+    }
+  } catch {
+    // 拉取失败不阻断配置：保留原有步骤，用户可手动编辑
+    message.warning('流程图步骤加载失败，可手动编辑');
+  } finally {
+    loadingBpmn.value = false;
+  }
+}
+
+// ==================== 流程步骤编辑 ====================
+/** 重排序号：按当前顺序重新编号 1..n */
+function reindexSteps() {
+  config.value.processSteps.forEach((s, i) => {
+    s.index = i + 1;
+  });
+}
+
+function addStep() {
+  config.value.processSteps.push({
+    id: `new-${Date.now()}`,
+    index: config.value.processSteps.length + 1,
+    name: '新步骤',
+    desc: ''
+  });
+  reindexSteps();
+}
+
+function removeStep(id: string) {
+  const i = config.value.processSteps.findIndex(s => s.id === id);
+  if (i < 0) return;
+  config.value.processSteps.splice(i, 1);
+  reindexSteps();
+}
+
+/** 上移 / 下移（dir = -1 / +1） */
+function moveStep(id: string, dir: -1 | 1) {
+  const list = config.value.processSteps;
+  const i = list.findIndex(s => s.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  reindexSteps();
+}
+
+// ==================== 申请材料编辑 ====================
+function addMaterial() {
+  config.value.materials.push({
+    id: `m-${Date.now()}`,
+    name: '',
+    type: '电子表单',
+    copies: '1 份',
+    necessity: 'required'
+  });
+}
+
+function removeMaterial(id: string) {
+  const i = config.value.materials.findIndex(m => m.id === id);
+  if (i >= 0) config.value.materials.splice(i, 1);
+}
+
+/** 附件上传占位：后端上传接口就绪后替换为真实上传 */
+function uploadAttachment(row: { attachment?: string }) {
+  row.attachment ||= 'uploaded://sample.pdf';
+  message.success('附件已上传');
+}
+
+// ==================== 办理条件编辑 ====================
+function addCondition() {
+  config.value.conditions.push({ id: `c-${Date.now()}`, text: '' });
+}
+
+function removeCondition(id: string) {
+  const i = config.value.conditions.findIndex(c => c.id === id);
+  if (i >= 0) config.value.conditions.splice(i, 1);
+}
+
+// ==================== Tab 开关辅助 ====================
+function isTabEnabled(key: TabKey) {
+  return config.value.tabs.find(t => t.key === key)?.enabled ?? false;
+}
+
+// ==================== 标签编辑（数组 ⇄ 多行文本） ====================
+/** 标签用多行文本编辑，这里转成 computed 双向绑定，避免在模板里反复 split/join */
+const tagsText = computed({
+  get: () => config.value.tags.join('\n'),
+  set: (v: string) => {
+    config.value.tags = v
+      .split('\n')
+      .map(t => t.trim())
+      .filter(Boolean);
+  }
+});
+
+// ==================== 初始化 ====================
+onMounted(() => {
+  config.value = loadConfig(definitionId.value, definitionName.value);
+  loadBpmnSteps();
+});
+
+// definitionId 变化时重新加载（同一页面切换流程定义）
+watch(definitionId, () => {
+  config.value = loadConfig(definitionId.value, definitionName.value);
+});
+</script>
+
+<!-- ============================ 模板 ============================ -->
+<template>
+  <div class="hall-cfg-page">
+    <!-- 顶部工具栏 -->
+    <div class="page-toolbar">
+      <div class="toolbar-left">
+        <button class="back-btn" @click="router.back()">← 返回</button>
+        <h2 class="page-title">使用帮助配置 · {{ definitionName }}</h2>
+        <span class="page-sub">definitionId: {{ definitionId }}</span>
+      </div>
+      <div class="toolbar-right">
+        <NPopconfirm @positive-click="handleReset">
+          <template #trigger>
+            <NButton size="small">重置</NButton>
+          </template>
+          确定重置为默认配置吗？当前配置会被覆盖。
+        </NPopconfirm>
+        <NButton size="small" type="info" ghost @click="handlePreview">预览</NButton>
+        <NButton size="small" type="primary" @click="handleSave()">保存配置</NButton>
+      </div>
+    </div>
+
+    <!-- 配置主体：单列，居中，最大 900px -->
+    <div class="page-body">
+      <div class="config-wrap">
+        <!-- ① 基本字段 -->
+        <div class="config-section">
+          <h3 class="section-title">① 基本字段</h3>
+          <div class="form-row">
+            <label class="form-label">页面标题</label>
+            <NInput v-model:value="config.title" placeholder="办件名称" />
+          </div>
+          <div class="form-row">
+            <label class="form-label">标签（每行一个）</label>
+            <NInput
+              v-model:value="tagsText"
+              type="textarea"
+              :autosize="{ minRows: 2, maxRows: 4 }"
+              placeholder="行政许可&#10;全程网办&#10;最多跑一次"
+            />
+            <div class="hint">每行一个标签，预览页渲染为标签气泡</div>
+          </div>
+          <div class="form-row two-col">
+            <div>
+              <label class="form-label">综合评分（0–5）</label>
+              <NInputNumber v-model:value="config.score" :min="0" :max="5" :step="0.1" />
+            </div>
+            <div>
+              <label class="form-label">评分标签</label>
+              <NInput v-model:value="config.scoreLabel" placeholder="综合评分" />
+            </div>
+          </div>
+        </div>
+
+        <!-- ② Meta 字段 -->
+        <div class="config-section">
+          <h3 class="section-title">② 详情字段（标签 + 值 + 颜色）</h3>
+          <div v-for="m in config.meta" :key="m.key" class="meta-row">
+            <div class="meta-col"><NInput v-model:value="m.label" size="small" placeholder="标签" /></div>
+            <div class="meta-col wide"><NInput v-model:value="m.value" size="small" placeholder="值" /></div>
+            <div class="meta-col color-col">
+              <NColorPicker v-model:value="m.color" :modes="['hex']" size="small" />
+            </div>
+            <label class="meta-check">
+              <input v-model="m.required" type="checkbox" />
+              必填
+            </label>
+          </div>
+        </div>
+
+        <!-- ③ Tab 开关 -->
+        <div class="config-section">
+          <h3 class="section-title">③ Tab 开关</h3>
+          <div v-for="tab in config.tabs" :key="tab.key" class="tab-switch-row">
+            <NSwitch v-model:value="tab.enabled" size="small" />
+            <span class="tab-key">{{ tab.label }}</span>
+            <NInput
+              v-model:value="tab.blockTitle"
+              size="small"
+              class="tab-title-input"
+              :disabled="!tab.enabled"
+              placeholder="区块标题"
+            />
+          </div>
+        </div>
+
+        <!-- ④ 办理流程步骤 -->
+        <div v-show="isTabEnabled('process')" class="config-section">
+          <h3 class="section-title">
+            ④ 办理流程步骤
+            <NButton size="tiny" type="info" ghost :loading="loadingBpmn" @click="loadBpmnSteps">
+              从流程图重新解析
+            </NButton>
+          </h3>
+          <div v-for="step in config.processSteps" :key="step.id" class="step-card">
+            <div class="step-card-head">
+              <span class="step-index">#{{ step.index }}</span>
+              <div class="step-actions">
+                <button class="mini-btn" title="上移" @click="moveStep(step.id, -1)">↑</button>
+                <button class="mini-btn" title="下移" @click="moveStep(step.id, +1)">↓</button>
+                <NPopconfirm @positive-click="removeStep(step.id)">
+                  <template #trigger>
+                    <button class="mini-btn danger" title="删除">✕</button>
+                  </template>
+                  确定删除该步骤吗？
+                </NPopconfirm>
+              </div>
+            </div>
+            <div class="step-card-body">
+              <div class="form-row inline">
+                <label class="form-label">步骤名</label>
+                <NInput v-model:value="step.name" />
+              </div>
+              <div class="form-row inline">
+                <label class="form-label">说明</label>
+                <NInput v-model:value="step.desc" type="textarea" :autosize="{ minRows: 1, maxRows: 3 }" />
+              </div>
+            </div>
+          </div>
+          <button class="add-row-btn" @click="addStep">+ 新增步骤</button>
+        </div>
+
+        <!-- ⑤ 申请材料 -->
+        <div v-show="isTabEnabled('materials')" class="config-section">
+          <h3 class="section-title">
+            ⑤ 申请材料
+            <NSwitch v-model:value="config.materialsEnabled" size="small" />
+          </h3>
+          <div class="form-row">
+            <label class="form-label">区块标题</label>
+            <NInput v-model:value="config.materialsTitle" placeholder="申请材料" />
+          </div>
+          <div v-show="config.materialsEnabled" class="materials-editor">
+            <div class="materials-header">
+              <span class="col col-idx">#</span>
+              <span class="col col-name">材料名称</span>
+              <span class="col col-type">类型</span>
+              <span class="col col-copies">份数</span>
+              <span class="col col-necessity">必要性</span>
+              <span class="col col-attach">附件</span>
+              <span class="col col-ops">操作</span>
+            </div>
+            <div v-for="(m, i) in config.materials" :key="m.id" class="materials-row">
+              <span class="col col-idx">{{ i + 1 }}</span>
+              <span class="col col-name"><NInput v-model:value="m.name" size="small" /></span>
+              <span class="col col-type">
+                <NSelect v-model:value="m.type" size="small" :options="matTypeOptions" />
+              </span>
+              <span class="col col-copies"><NInput v-model:value="m.copies" size="small" /></span>
+              <span class="col col-necessity">
+                <NSelect v-model:value="m.necessity" size="small" :options="necessityOptions" />
+              </span>
+              <span class="col col-attach">
+                <button class="attach-btn" @click="uploadAttachment(m)">
+                  {{ m.attachment ? '已上传' : '上传' }}
+                </button>
+              </span>
+              <span class="col col-ops">
+                <button class="mini-btn danger" @click="removeMaterial(m.id)">删除</button>
+              </span>
+            </div>
+            <button class="add-row-btn" @click="addMaterial">+ 新增材料行</button>
+          </div>
+        </div>
+
+        <!-- ⑥ 办理条件 -->
+        <div v-show="isTabEnabled('conditions')" class="config-section">
+          <h3 class="section-title">
+            ⑥ 办理条件
+            <NSwitch v-model:value="config.conditionsEnabled" size="small" />
+          </h3>
+          <div class="form-row">
+            <label class="form-label">区块标题</label>
+            <NInput v-model:value="config.conditionsTitle" placeholder="办理条件" />
+          </div>
+          <div v-show="config.conditionsEnabled">
+            <div v-for="(c, i) in config.conditions" :key="c.id" class="condition-row">
+              <span class="condition-idx">{{ i + 1 }}.</span>
+              <NInput v-model:value="c.text" size="small" />
+              <button class="mini-btn danger" @click="removeCondition(c.id)">删除</button>
+            </div>
+            <button class="add-row-btn" @click="addCondition">+ 新增一条</button>
+          </div>
+        </div>
+
+        <!-- ⑦ 底部按钮文案 -->
+        <div class="config-section">
+          <h3 class="section-title">⑦ 底部操作按钮文案</h3>
+          <div class="footer-btn-row">
+            <label class="form-label">收藏</label>
+            <NInput v-model:value="config.footerButtons.fav.label" />
+          </div>
+          <div class="footer-btn-row">
+            <label class="form-label">分享</label>
+            <NInput v-model:value="config.footerButtons.share.label" />
+          </div>
+          <div class="footer-btn-row">
+            <label class="form-label">咨询</label>
+            <NInput v-model:value="config.footerButtons.consult.label" />
+          </div>
+          <div class="footer-btn-row">
+            <label class="form-label">查看办事指南</label>
+            <NInput v-model:value="config.footerButtons.viewGuide.label" />
+          </div>
+          <div class="footer-btn-row">
+            <label class="form-label">立即在线办理</label>
+            <NInput v-model:value="config.footerButtons.apply.label" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- ============================ 样式 ============================ -->
+<style scoped>
+.hall-cfg-page {
+  /* 页面运行在框架布局内容区里，用 100% 而非 100vh，避免撑出多余滚动条 */
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f2f2f7;
+}
+
+/* ========== 顶部工具栏 ========== */
+.page-toolbar {
+  flex: 0 0 auto;
+  height: 56px;
+  background: #fff;
+  border-bottom: 1px solid #e5e5ea;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.back-btn {
+  padding: 4px 12px;
+  border: 1px solid #d1d1d6;
+  background: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #1f1f1f;
+}
+.back-btn:hover {
+  background: #f2f2f7;
+}
+.page-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.page-sub {
+  font-size: 12px;
+  color: #86868b;
+  font-family: monospace;
+  white-space: nowrap;
+}
+
+/* ========== 配置主体 ========== */
+.page-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 16px 40px;
+}
+.config-wrap {
+  max-width: 900px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #e5e5ea;
+  padding: 20px 24px;
+}
+
+.config-section {
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px dashed #e5e5ea;
+}
+.config-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f1f1f;
+  margin: 0 0 14px 0;
+}
+
+.form-row {
+  margin-bottom: 12px;
+}
+.form-row:last-child {
+  margin-bottom: 0;
+}
+.form-row.two-col {
+  display: flex;
+  gap: 16px;
+}
+.form-row.two-col > div {
+  flex: 1;
+  min-width: 0;
+}
+.form-row.inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.form-row.inline .form-label {
+  flex: 0 0 64px;
+  margin-bottom: 0;
+}
+.form-label {
+  display: block;
+  font-size: 12px;
+  color: #86868b;
+  margin-bottom: 5px;
+}
+.hint {
+  font-size: 11px;
+  color: #86868b;
+  margin-top: 4px;
+}
+
+/* ========== ② Meta 字段 ========== */
+.meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.meta-col {
+  flex: 0 0 150px;
+  min-width: 0;
+}
+.meta-col.wide {
+  flex: 1;
+}
+.meta-col.color-col {
+  flex: 0 0 auto;
+}
+.meta-check {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #86868b;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+/* ========== ③ Tab 开关 ========== */
+.tab-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.tab-key {
+  flex: 0 0 80px;
+  font-size: 13px;
+  color: #1f1f1f;
+}
+.tab-title-input {
+  flex: 1;
+}
+
+/* ========== ④ 步骤卡片 ========== */
+.step-card {
+  border: 1px solid #e5e5ea;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.step-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 12px;
+  background: #f7f8fa;
+  border-bottom: 1px solid #e5e5ea;
+}
+.step-index {
+  font-weight: 600;
+  font-size: 12px;
+  color: #165dff;
+}
+.step-actions {
+  display: flex;
+  gap: 4px;
+}
+.step-card-body {
+  padding: 10px 12px;
+}
+
+/* ========== 通用小按钮 ========== */
+.mini-btn {
+  padding: 2px 8px;
+  border: 1px solid #d1d1d6;
+  background: #fff;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  color: #1f1f1f;
+}
+.mini-btn:hover {
+  background: #f2f2f7;
+}
+.mini-btn.danger {
+  color: #f53f3f;
+  border-color: #f53f3f;
+}
+.mini-btn.danger:hover {
+  background: #fff1f0;
+}
+
+.add-row-btn {
+  width: 100%;
+  padding: 8px;
+  border: 1px dashed #d1d1d6;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  color: #165dff;
+  margin-top: 4px;
+}
+.add-row-btn:hover {
+  background: #eef4ff;
+}
+
+/* ========== ⑤ 申请材料 ========== */
+.materials-editor {
+  margin-top: 12px;
+}
+.materials-header,
+.materials-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+}
+.materials-header {
+  font-weight: 600;
+  color: #86868b;
+  padding: 4px 0;
+}
+.materials-row {
+  padding: 6px 0;
+  border-top: 1px solid #f2f2f7;
+}
+.col {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.col-idx {
+  flex: 0 0 28px;
+  color: #86868b;
+}
+.col-name {
+  flex: 1;
+}
+.col-type {
+  flex: 0 0 110px;
+}
+.col-copies {
+  flex: 0 0 80px;
+}
+.col-necessity {
+  flex: 0 0 110px;
+}
+.col-attach {
+  flex: 0 0 76px;
+}
+.col-ops {
+  flex: 0 0 52px;
+}
+.attach-btn {
+  padding: 3px 8px;
+  border: 1px solid #d1d1d6;
+  background: #fff;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.attach-btn:hover {
+  background: #eef4ff;
+  border-color: #165dff;
+}
+
+/* ========== ⑥ 办理条件 ========== */
+.condition-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.condition-idx {
+  flex: 0 0 24px;
+  font-size: 12px;
+  color: #86868b;
+}
+
+/* ========== ⑦ 底部按钮 ========== */
+.footer-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.footer-btn-row .form-label {
+  flex: 0 0 96px;
+  margin-bottom: 0;
+}
+</style>

@@ -5333,6 +5333,26 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           },
           {
+            name: 'workflow_workflow_hall-config',
+            path: '/workflow/workflow/hall-config',
+            component: 'view.workflow_workflow_hall-config',
+            meta: {
+              title: 'workflow_workflow_hall-config',
+              i18nKey: 'route.workflow_workflow_hall-config'
+            },
+            children: [
+              {
+                name: 'workflow_workflow_hall-config_preview',
+                path: '/workflow/workflow/hall-config/preview',
+                component: 'view.workflow_workflow_hall-config_preview',
+                meta: {
+                  title: 'workflow_workflow_hall-config_preview',
+                  i18nKey: 'route.workflow_workflow_hall-config_preview'
+                }
+              }
+            ]
+          },
+          {
             name: 'workflow_workflow_mine',
             path: '/workflow/workflow/mine',
             component: 'view.workflow_workflow_mine',

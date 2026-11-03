@@ -74,7 +74,9 @@ import RoleSelector from '@/views/design/components/RoleSelector/index.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import type { DeptItem, PositionItem, RoleItem, UserItem } from '@/views/design/components/selectors';
 import ProcessDefAddModal from '../settings/ProcessDefAddModal.vue';
-import GuideConfigView from '../guide-config/index.vue';
+// 2026-11-03：「引导」功能与「使用帮助」（独立配置页 /workflow/workflow/hall-config）功能重复，
+// 暂时注释掉 GuideConfigView 引用，待后续决定是否合并或彻底移除。
+// import GuideConfigView from '../guide-config/index.vue';
 import AuthoritySettingsDrawer from '../settings/permission/index.vue';
 import SetNumberModal from './components/SetNumberModal.vue';
 import WorkNameExpressionModal from './components/WorkNameExpressionModal.vue';
@@ -165,10 +167,10 @@ const defAddModalData = ref<any>(null);
 const setNumberModalVisible = ref(false);
 const setNumberDefinitionId = ref<string>('');
 
-// ==================== 引导配置弹窗状态 ====================
+// ==================== 引导配置弹窗状态（已注释：与「使用帮助」功能重复） ====================
 // 使用完整的 guide-config/index.vue 组件
-const guideConfigModalVisible = ref(false);
-const guideConfigDefinitionId = ref<string>('');
+// const guideConfigModalVisible = ref(false);
+// const guideConfigDefinitionId = ref<string>('');
 
 // ==================== 工作名称表达式弹窗状态 ====================
 // 对应j前端 workNameExpression 组件
@@ -495,14 +497,22 @@ function initColumns() {
             { size: 'small', type: 'info', disabled: isDraft, onClick: () => handleStepSetting(row) },
             () => '步骤'
           ),
-          h(NButton, { size: 'small', type: 'warning', onClick: () => handleGuideConfig(row) }, () => '引导'),
-          // 2026-11-03：新增「办件配置」按钮，放在「引导」之后、「画流程图」之前。
-          // 点击打开 /wecom/hall/personal 配置页（新标签页），definitionId 通过 query 传入。
-          h(NButton, { size: 'small', type: 'success', ghost: true, onClick: () => handleHallConfig(row) }, () => '办件配置'),
+          // 2026-11-03：「引导」按钮暂时注释，与「使用帮助」（独立配置页 /workflow/workflow/hall-config）功能重复。
+          // h(NButton, { size: 'small', type: 'warning', onClick: () => handleGuideConfig(row) }, () => '引导'),
+          // 2026-11-03：「使用帮助」按钮（配置页面入口），替代原「引导」功能。
+          h(
+            NButton,
+            { size: 'small', type: 'success', ghost: true, onClick: () => handleHallConfig(row) },
+            () => '使用帮助'
+          ),
           // 2026-11-02：原「更多 → 新业务图」提升为一级按钮并改名「画流程图」。
           // 放在「引导」之后、「更多」之前；新标签页打开 BPMN 设计器（见 handleNewBpmnEditor）。
           // ghost：与同为 info 的「步骤」区分开，避免两个按钮看起来一样。
-          h(NButton, { size: 'small', type: 'info', ghost: true, onClick: () => handleNewBpmnEditor(row) }, () => '画流程图'),
+          h(
+            NButton,
+            { size: 'small', type: 'info', ghost: true, onClick: () => handleNewBpmnEditor(row) },
+            () => '画流程图'
+          ),
           // 更多下拉菜单（根据状态显示不同选项）
           h(
             NDropdown,
@@ -858,12 +868,13 @@ async function handlePropertySettings(row: FlowDefinition) {
   }
 }
 
-function handleGuideConfig(row: FlowDefinition) {
-  // 打开完整的引导配置弹窗（与j前端/service/service一致）
-  guideConfigDefinitionId.value = row.id;
-  guideConfigModalVisible.value = true;
-  recordModelOpLog(row, 'guide');
-}
+// 2026-11-03：handleGuideConfig 暂时注释，与 handleHallConfig（使用帮助配置页）功能重复。
+// function handleGuideConfig(row: FlowDefinition) {
+//   // 打开完整的引导配置弹窗（与j前端/service/service一致）
+//   guideConfigDefinitionId.value = row.id;
+//   guideConfigModalVisible.value = true;
+//   recordModelOpLog(row, 'guide');
+// }
 
 function handleBpmnEditor(row: FlowDefinition) {
   router.push({ path: '/workflow/bpmn-editor', query: { definitionId: row.id, name: row.name } });
@@ -871,13 +882,13 @@ function handleBpmnEditor(row: FlowDefinition) {
 }
 
 /**
- * 打开办件配置页面（/wecom/hall/personal）
+ * 打开「使用帮助」配置页（独立页面 /workflow/workflow/hall-config）
  * 2026-11-03 新增：流程定义与政务大厅办件详情页的配置入口。
  * 新标签页打开，definitionId 和 name 通过 query 传入配置页。
  */
 function handleHallConfig(row: FlowDefinition) {
   const url = router.resolve({
-    path: '/wecom/hall/personal',
+    path: '/workflow/workflow/hall-config',
     query: { definitionId: row.id, name: row.name }
   });
   window.open(url.href, '_blank');
@@ -1343,12 +1354,14 @@ onMounted(() => {
       @success="loadData"
     />
 
-    <!-- 引导配置弹窗 - 使用完整的 guide-config/index.vue -->
+    <!-- 2026-11-03：引导配置弹窗暂时注释，与「使用帮助」（独立配置页 /workflow/workflow/hall-config）功能重复。 -->
+    <!--
     <GuideConfigView
       v-model:visible="guideConfigModalVisible"
       :definition-id="guideConfigDefinitionId"
       @saved="loadData"
     />
+    -->
 
     <!-- 工作名称表达式弹窗 - 对应j前端 workNameExpression.vue -->
     <WorkNameExpressionModal
@@ -1384,8 +1397,10 @@ onMounted(() => {
     <PositionSelector ref="postSelectorRef" @confirm="handlePostSelectorConfirm" />
     <RoleSelector ref="roleSelectorRef" @confirm="handleRoleSelectorConfirm" />
 
-    <!-- 操作日志弹窗：display-directive="if" 保证每次打开都重新挂载，
-         从而触发面板 onMounted 里的 loadData()，不会残留上次打开时的空表 -->
+    <!--
+ 操作日志弹窗：display-directive="if" 保证每次打开都重新挂载，
+         从而触发面板 onMounted 里的 loadData()，不会残留上次打开时的空表 
+-->
     <NModal
       v-model:show="opLogModalVisible"
       preset="dialog"

@@ -446,6 +446,37 @@ const customRoutes: ManualRoute[] = [
       keepAlive: false
     }
   },
+  // ============================================================
+  // 使用帮助配置（政务大厅办件详情页的配置入口）
+  //
+  // 2026-11-03：这两页是独立页面，不再与 /wecom/hall/personal 耦合。
+  // 只能从流程定义列表的「使用帮助」按钮进入（新标签页），故 hideInMenu。
+  // 手写登记在 customRoutes 而不是 dynamicConstantRoutes：后者只在 dynamic 模式生效，
+  // 本地 dev（VITE_AUTH_ROUTE_MODE=static）会拿不到路由；生成器同名前缀版已在
+  // CUSTOM_ROUTE_OVERRIDE_PREFIXES 中排除，避免同路径两条路由争抢。
+  // ============================================================
+  {
+    name: 'workflow_hall_config',
+    path: '/workflow/workflow/hall-config',
+    component: 'layout.base$view.workflow_workflow_hall-config',
+    meta: {
+      title: '使用帮助配置',
+      icon: 'material-symbols:help-outline',
+      hideInMenu: true,
+      keepAlive: false
+    }
+  },
+  {
+    name: 'workflow_hall_config_preview',
+    path: '/workflow/workflow/hall-config/preview',
+    component: 'layout.base$view.workflow_workflow_hall-config_preview',
+    meta: {
+      title: '使用帮助预览',
+      icon: 'material-symbols:preview',
+      hideInMenu: true,
+      keepAlive: false
+    }
+  },
   {
     name: 'wecom-hall',
     path: '/wecom/hall/:section(home|home-content|personal|mine)?',
@@ -1768,7 +1799,15 @@ let cachedStaticRoutes: { constantRoutes: AnyElegantRoute[]; authRoutes: AnyEleg
  *   结构性地补不出来」（详见 customRoutes 里 database 段的长注释）。
  *   但后果一样：自动版若进 authRoutes，就会在 routesMap 里覆盖掉手写版。
  */
-const CUSTOM_ROUTE_OVERRIDE_PREFIXES = ['studio', 'okr', 'database'] as const;
+const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
+  'studio',
+  'okr',
+  'database',
+  // 2026-11-03：使用帮助配置页 / 预览页。自动生成版不带 hideInMenu，会出现在侧边栏；
+  // 手写版在 dynamicConstantRoutes 中注册（hideInMenu + 同一路径），故前缀整体排掉生成版。
+  // 前缀匹配同时覆盖 hall-config 与其子路由 hall-config_preview。
+  'workflow_workflow_hall-config'
+] as const;
 
 /**
  * 登录页 module 段允许的取值（唯一权威）。

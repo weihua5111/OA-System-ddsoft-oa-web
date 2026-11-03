@@ -1,0 +1,672 @@
+<!--
+  使用帮助预览页（纯展示，无配置项）
+
+  访问路径: /workflow/workflow/hall-config/preview?definitionId=xxx&name=xxx
+  打开方式: /workflow/workflow/hall-config 配置页右上角「预览」按钮 → 新窗口打开
+
+  数据来源: loadConfig(definitionId) 读取本地缓存（由配置页保存写入）
+  页面内容: 与政务大厅办件详情页一致的完整外观 + 底部 5 个操作按钮交互
+-->
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
+import { NSpin, NTag, useMessage } from 'naive-ui';
+// 人员选择器（分享 / 咨询）
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import type { UserItem } from '@/views/design/components/selectors';
+// 图标 + 共享配置模型
+import WecomIcon from '@/views/wecom/components/WecomIcon.vue';
+import { type ConfigState, loadConfig, safeDecodeUrlQuery } from '../config';
+
+// ==================== 路由与状态 ====================
+const route = useRoute();
+const message = useMessage();
+
+const definitionId = computed(() => String(route.query.definitionId ?? ''));
+const definitionName = computed(() => safeDecodeUrlQuery(route.query.name));
+
+const config = ref<ConfigState | null>(null);
+const loading = ref(true);
+
+/** 当前激活的 Tab（默认第一个开启的 Tab） */
+const activeTab = ref<string>('');
+
+/** 仅开启的 Tab，供导航与内容区使用 */
+const enabledTabs = computed(() => config.value?.tabs.filter(t => t.enabled) ?? []);
+
+/** 按 TabKey 取区块标题，避免模板里重复 find */
+function blockTitle(key: string): string {
+  return config.value?.tabs.find(t => t.key === key)?.blockTitle ?? '';
+}
+
+// ==================== 底部 5 按钮 ====================
+/** 收藏：本地缓存切换（后端收藏表就绪后替换为 API） */
+function toggleFav() {
+  const key = `workflow.hall-config.fav.${definitionId.value}`;
+  if (localStorage.getItem(key)) {
+    localStorage.removeItem(key);
+    message.success('已取消收藏');
+  } else {
+    localStorage.setItem(key, JSON.stringify({ title: config.value?.title, time: Date.now() }));
+    message.success('已收藏');
+  }
+}
+
+// 分享 / 咨询：复用项目设计器的人员选择器（多选/单选由 selectorLimit 控制）
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+/** 当前选人用途：分享允许多选，咨询单选负责人 */
+const selectorMode = ref<'share' | 'consult'>('share');
+const selectorLimit = computed(() => (selectorMode.value === 'consult' ? 1 : 20));
+
+function openShare() {
+  selectorMode.value = 'share';
+  userSelectorRef.value?.show([]);
+}
+
+function openConsult() {
+  selectorMode.value = 'consult';
+  userSelectorRef.value?.show([]);
+}
+
+/** 选人确认：按用途分流（后端消息/IM 接口就绪后替换为真实调用） */
+function onUserConfirm(users: UserItem[]) {
+  if (selectorMode.value === 'share') {
+    message.success(`已分享给 ${users.map(u => u.name).join('、')}（内部消息通知）`);
+    return;
+  }
+  const user = users[0];
+  if (user) message.success(`已发起与 ${user.name} 的咨询对话`);
+}
+
+/** 立即在线办理：发起流程实例（后端 startInstance 接口就绪后替换） */
+function applyNow() {
+  message.success(`正在为您发起「${config.value?.title ?? ''}」流程实例...`);
+}
+
+// ==================== 初始化 ====================
+onMounted(() => {
+  config.value = loadConfig(definitionId.value, definitionName.value);
+  activeTab.value = enabledTabs.value[0]?.key ?? '';
+  loading.value = false;
+});
+</script>
+
+<!-- ============================ 模板 ============================ -->
+<template>
+  <div class="hall-preview-page">
+    <!-- 预览提示条 -->
+    <div class="preview-tip">
+      <span>这是预览效果，实际用户看到的就是这个页面</span>
+    </div>
+
+    <div v-if="loading" class="page-loading">
+      <NSpin />
+    </div>
+
+    <div v-else-if="config" class="page-body">
+      <!-- 详情头部 -->
+      <div class="detail-header">
+        <div class="detail-header-main">
+          <h1 class="detail-title">{{ config.title }}</h1>
+          <div class="detail-tags">
+            <NTag v-for="(tag, i) in config.tags" :key="i" type="info" round size="small">
+              {{ tag }}
+            </NTag>
+          </div>
+          <div class="detail-meta">
+            <div v-for="m in config.meta" :key="m.key" class="meta-item">
+              <span class="meta-label">
+                <span v-if="m.required" class="required-star">*</span>
+                {{ m.label }}
+              </span>
+              <span class="meta-value" :style="{ color: m.color }">{{ m.value }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="detail-header-side">
+          <div class="score-box">
+            <div class="score-num">{{ config.score.toFixed(1) }}</div>
+            <div class="score-star">⭐⭐⭐⭐⭐</div>
+            <div class="score-label">{{ config.scoreLabel }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 导航 -->
+      <div class="detail-tabs">
+        <div
+          v-for="tab in enabledTabs"
+          :key="tab.key"
+          class="tab-item"
+          :class="{ active: activeTab === tab.key }"
+          @click="activeTab = tab.key"
+        >
+          {{ tab.label }}
+        </div>
+      </div>
+
+      <!-- Tab 内容：只渲染当前激活的 Tab -->
+      <div class="detail-content">
+        <!-- 办理流程 -->
+        <div v-if="activeTab === 'process'" class="content-block">
+          <h3 class="block-title">{{ blockTitle('process') }}</h3>
+          <div class="flow-steps">
+            <div v-for="(step, i) in config.processSteps" :key="step.id" class="step-item">
+              <div class="step-num">{{ step.index }}</div>
+              <div class="step-content">
+                <h4>{{ step.name || `步骤 ${step.index}` }}</h4>
+                <p v-if="step.desc">{{ step.desc }}</p>
+              </div>
+              <div v-if="i < config.processSteps.length - 1" class="step-line"></div>
+            </div>
+            <div v-if="config.processSteps.length === 0" class="empty-row">暂无流程步骤</div>
+          </div>
+        </div>
+
+        <!-- 申请材料 -->
+        <div v-if="activeTab === 'materials' && config.materialsEnabled" class="content-block">
+          <h3 class="block-title">{{ config.materialsTitle }}</h3>
+          <table class="material-table">
+            <thead>
+              <tr>
+                <th width="60">#</th>
+                <th>材料名称</th>
+                <th width="100">类型</th>
+                <th width="80">份数</th>
+                <th width="100">必要性</th>
+                <th width="140">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(m, i) in config.materials" :key="m.id">
+                <td>{{ i + 1 }}</td>
+                <td>
+                  <a
+                    v-if="m.attachment"
+                    href="javascript:;"
+                    class="table-link"
+                    @click="message.success('打开附件: ' + m.attachment)"
+                  >
+                    {{ m.name || '（未填写）' }}
+                  </a>
+                  <span v-else>{{ m.name || '（未填写）' }}</span>
+                </td>
+                <td>{{ m.type }}</td>
+                <td>{{ m.copies }}</td>
+                <td>
+                  <span v-if="m.necessity === 'required'" class="tag-required">必需</span>
+                  <span v-else-if="m.necessity === 'optional'" class="tag-optional">容缺</span>
+                  <span v-else class="tag-condition">条件必交</span>
+                </td>
+                <td><a href="javascript:;" class="table-link">在线填写/模板下载</a></td>
+              </tr>
+              <tr v-if="config.materials.length === 0">
+                <td colspan="6" class="empty-row">暂无材料</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 办理条件 -->
+        <div v-if="activeTab === 'conditions' && config.conditionsEnabled" class="content-block">
+          <h3 class="block-title">{{ config.conditionsTitle }}</h3>
+          <ul class="condition-list">
+            <li v-for="c in config.conditions" :key="c.id">{{ c.text || '（未填写）' }}</li>
+          </ul>
+        </div>
+
+        <!-- 收费标准（静态） -->
+        <div v-if="activeTab === 'fee'" class="content-block">
+          <h3 class="block-title">{{ blockTitle('fee') }}</h3>
+          <p class="static-text">本事项不收取任何费用。</p>
+        </div>
+
+        <!-- 设定依据（静态） -->
+        <div v-if="activeTab === 'basis'" class="content-block">
+          <h3 class="block-title">{{ blockTitle('basis') }}</h3>
+          <ul class="basis-list">
+            <li>《中华人民共和国社会保险法》（中华人民共和国主席令第三十五号）</li>
+            <li>《社会保险登记管理暂行办法》（劳动和社会保障部令第 1 号）</li>
+            <li>《关于印发〈社会保险登记管理暂行办法〉的通知》（劳社部发〔1999〕3 号）</li>
+          </ul>
+        </div>
+
+        <!-- 办理地点（静态） -->
+        <div v-if="activeTab === 'location'" class="content-block">
+          <h3 class="block-title">{{ blockTitle('location') }}</h3>
+          <div class="location-info">
+            <div>
+              <strong>办理地点：</strong>
+              政务服务中心 3 楼人力资源和社会保障窗口
+            </div>
+            <div>
+              <strong>工作时间：</strong>
+              工作日 09:00 – 17:00（中午 12:00 – 13:30 休息）
+            </div>
+            <div>
+              <strong>联系电话：</strong>
+              010-12345678
+            </div>
+            <div>
+              <strong>交通指引：</strong>
+              地铁 1 号线 XX 站 B 出口步行 300 米
+            </div>
+          </div>
+        </div>
+
+        <!-- 常见问题（静态） -->
+        <div v-if="activeTab === 'faq'" class="content-block">
+          <h3 class="block-title">{{ blockTitle('faq') }}</h3>
+          <div class="faq-list">
+            <div class="faq-item">
+              <div class="faq-q">Q：灵活就业人员如何缴纳基本养老保险？</div>
+              <div class="faq-a">A：可通过本大厅在线申请，也可携带身份证到社保经办机构办理。</div>
+            </div>
+            <div class="faq-item">
+              <div class="faq-q">Q：办理后多久可以在社保系统查询到缴费记录？</div>
+              <div class="faq-a">A：正常情况下 3 个工作日内可查询。银行代扣的建议 7 个工作日后查询。</div>
+            </div>
+            <div class="faq-item">
+              <div class="faq-q">Q：是否可以为他人代办？</div>
+              <div class="faq-a">A：可以。需提供双方身份证原件及授权委托书（扫描件）。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部操作栏 -->
+      <div class="detail-footer-bar">
+        <div class="footer-bar-left">
+          <button class="btn-icon" @click="toggleFav">
+            <WecomIcon name="star" :size="16" color="currentColor" />
+            {{ config.footerButtons.fav.label }}
+          </button>
+          <button class="btn-icon" @click="openShare">
+            <WecomIcon name="send" :size="16" color="currentColor" />
+            {{ config.footerButtons.share.label }}
+          </button>
+          <button class="btn-icon" @click="openConsult">
+            <WecomIcon name="message" :size="16" color="currentColor" />
+            {{ config.footerButtons.consult.label }}
+          </button>
+        </div>
+        <div class="footer-bar-right">
+          <button class="btn-outline-lg">{{ config.footerButtons.viewGuide.label }}</button>
+          <button class="btn-primary-lg" @click="applyNow">
+            {{ config.footerButtons.apply.label }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 人员选择器（分享多选 / 咨询单选） -->
+    <UserSelector ref="userSelectorRef" :limit="selectorLimit" @confirm="onUserConfirm" />
+  </div>
+</template>
+
+<!-- ============================ 样式 ============================ -->
+<style scoped>
+.hall-preview-page {
+  min-height: 100vh;
+  background: #f2f2f7;
+  padding-bottom: 40px;
+}
+
+/* 顶部提示条 */
+.preview-tip {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fffbe6;
+  color: #d46b08;
+  font-size: 12px;
+  border-bottom: 1px solid #ffe58f;
+}
+
+.page-loading {
+  display: flex;
+  justify-content: center;
+  padding: 80px 0;
+}
+
+.page-body {
+  max-width: 1100px;
+  margin: 24px auto 0;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px #e5e5ea;
+}
+
+/* ========== 详情头部 ========== */
+.detail-header {
+  padding: 28px;
+  display: flex;
+  gap: 24px;
+  background: linear-gradient(135deg, #fafbff 0%, #ffffff 100%);
+}
+.detail-header-main {
+  flex: 1;
+  min-width: 0;
+}
+.detail-header-side {
+  flex: 0 0 auto;
+}
+.detail-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0 0 12px 0;
+  color: #1f1f1f;
+}
+.detail-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.detail-meta {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px 24px;
+}
+.meta-item {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.meta-label {
+  color: #86868b;
+  flex: 0 0 76px;
+}
+.meta-value {
+  color: #1f1f1f;
+}
+.required-star {
+  color: #f53f3f;
+  margin-right: 2px;
+}
+.score-box {
+  width: 110px;
+  text-align: center;
+  padding: 14px 12px;
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid #e5e5ea;
+}
+.score-num {
+  font-size: 26px;
+  font-weight: 700;
+  color: #fa8c16;
+}
+.score-star {
+  font-size: 14px;
+  margin: 4px 0;
+}
+.score-label {
+  font-size: 12px;
+  color: #86868b;
+}
+
+/* ========== Tab 导航 ========== */
+.detail-tabs {
+  display: flex;
+  border-bottom: 1px solid #e5e5ea;
+  padding: 0 28px;
+  background: #fff;
+  overflow-x: auto;
+}
+.tab-item {
+  padding: 14px 18px;
+  font-size: 14px;
+  color: #86868b;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.tab-item.active {
+  color: #165dff;
+  border-bottom-color: #165dff;
+  font-weight: 600;
+}
+
+/* ========== Tab 内容 ========== */
+.detail-content {
+  padding: 24px 28px;
+}
+.content-block {
+  min-height: 120px;
+}
+.block-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1f1f1f;
+  margin: 0 0 16px 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f2f2f7;
+}
+
+/* ========== 办理流程 ========== */
+.flow-steps {
+  display: flex;
+  flex-direction: column;
+}
+.step-item {
+  display: flex;
+  gap: 14px;
+  position: relative;
+  padding-bottom: 24px;
+}
+.step-item:last-child {
+  padding-bottom: 0;
+}
+.step-num {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #165dff;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  position: relative;
+  z-index: 1;
+}
+.step-content h4 {
+  margin: 0 0 4px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f1f1f;
+}
+.step-content p {
+  margin: 0;
+  font-size: 13px;
+  color: #4b5563;
+  line-height: 1.7;
+}
+.step-line {
+  position: absolute;
+  left: 17px;
+  top: 40px;
+  bottom: -2px;
+  width: 2px;
+  background: #e5e5ea;
+  z-index: 0;
+}
+
+/* ========== 申请材料表 ========== */
+.material-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.material-table th {
+  background: #f2f2f7;
+  padding: 10px 12px;
+  text-align: left;
+  font-weight: 600;
+  color: #1f1f1f;
+  font-size: 12px;
+  border-bottom: 1px solid #e5e5ea;
+}
+.material-table td {
+  padding: 12px;
+  border-bottom: 1px solid #f2f2f7;
+  color: #4b5563;
+}
+.material-table tr:hover td {
+  background: #fafafa;
+}
+.empty-row {
+  text-align: center;
+  color: #86868b;
+  padding: 24px !important;
+  font-size: 13px;
+}
+.tag-required {
+  display: inline-block;
+  padding: 2px 8px;
+  background: #fff1f0;
+  color: #f53f3f;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.tag-optional {
+  display: inline-block;
+  padding: 2px 8px;
+  background: #e6f7ff;
+  color: #165dff;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.tag-condition {
+  display: inline-block;
+  padding: 2px 8px;
+  background: #fffbe6;
+  color: #d46b08;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.table-link {
+  color: #165dff;
+  text-decoration: none;
+  cursor: pointer;
+}
+.table-link:hover {
+  text-decoration: underline;
+}
+
+/* ========== 其它静态内容 ========== */
+.condition-list,
+.basis-list {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 2;
+  font-size: 13px;
+  color: #4b5563;
+}
+.location-info {
+  font-size: 13px;
+  color: #4b5563;
+  line-height: 2;
+}
+.location-info strong {
+  color: #1f1f1f;
+}
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.faq-item {
+  padding: 12px 14px;
+  background: #fafafa;
+  border-radius: 8px;
+  border-left: 3px solid #165dff;
+}
+.faq-q {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f1f1f;
+  margin-bottom: 4px;
+}
+.faq-a {
+  font-size: 13px;
+  color: #4b5563;
+  line-height: 1.6;
+}
+.static-text {
+  font-size: 13px;
+  color: #4b5563;
+  line-height: 1.8;
+  margin: 0;
+}
+
+/* ========== 底部操作栏 ========== */
+.detail-footer-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 28px;
+  background: #fafafa;
+  border-top: 1px solid #e5e5ea;
+  gap: 16px;
+}
+.footer-bar-left {
+  display: flex;
+  gap: 12px;
+}
+.footer-bar-right {
+  display: flex;
+  gap: 10px;
+}
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid #e5e5ea;
+  background: #fff;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #1f1f1f;
+  transition: all 0.15s;
+}
+.btn-icon:hover {
+  border-color: #165dff;
+  color: #165dff;
+  background: #eef4ff;
+}
+.btn-outline-lg {
+  padding: 10px 20px;
+  border: 1px solid #165dff;
+  background: #fff;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #165dff;
+}
+.btn-outline-lg:hover {
+  background: #eef4ff;
+}
+.btn-primary-lg {
+  padding: 10px 28px;
+  border: none;
+  background: #165dff;
+  color: #fff;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(22, 93, 255, 0.2);
+}
+.btn-primary-lg:hover {
+  background: #0e4ad9;
+}
+</style>
