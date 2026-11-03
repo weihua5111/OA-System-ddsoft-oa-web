@@ -125,6 +125,7 @@ import { fetchGetUserList as fetchUserList } from '@/service/api/system/user';
 import { uploadFile as uploadUnifiedFile } from '@/service/api/system/personal-setting';
 import { useThemeStore } from '@/store/modules/theme';
 import { useAuthStore } from '@/store/modules/auth';
+import { useSubmitGuard } from '@/composables/useSubmitGuard';
 import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 import { openFilePreview } from '@/components/file-viewer';
@@ -479,6 +480,19 @@ const contextMenuRef = ref<HTMLElement | null>(null);
 const blankMenuVisible = ref(false);
 const blankMenuX = ref(0);
 const blankMenuY = ref(0);
+
+/**
+ * 20261104-chenweihua：文件管理写操作的「按钮级」防重复提交。
+ *
+ * 为什么不用请求层判重：全局拦截器只比对 url + 请求体，而本模块的写接口几乎都把
+ * 参数放在 query 上（folder/create?folderName=xxx、file/rename?oldName=&newName=…），
+ * 请求体是空的，于是 5 秒内连着做两次同类操作（先建 A 再建 B、连续重命名两个文件）
+ * 第二次会被前端自己拦下，用户只看到一条无谓的报错。真正需要防的只有「上一条请求
+ * 还没回来又点了一次确定」，所以用共用的 useSubmitGuard 做页面级在途互斥。
+ *
+ * 用法：写操作的处理器一律用 guard() 包一层，submitting 绑到对应确定按钮的 loading。
+ */
+const { submitting, guard } = useSubmitGuard();
 
 // 对话框
 const createFolderDialogVisible = ref(false);
@@ -1627,7 +1641,7 @@ const handleCreateOffice = (type: string) => {
 // 在本仓并不存在，落库的空白文件不可信）。创建成功后**自动打开**：打开仍统一走
 // openFilePreview → 级联弹窗按后端 /office/route 决定 OnlyOffice / mini-office ——
 // 新建即编辑（对齐 WPS/腾讯文档行为），且引擎选择不在此处写死。
-const confirmCreateOffice = async () => {
+const confirmCreateOffice = guard(async () => {
   if (!officeForm.fileName.trim()) {
     message.warning($t('filemanager.office.enterFileName'));
     return;
@@ -1655,9 +1669,9 @@ const confirmCreateOffice = async () => {
   } catch (error: any) {
     message.error(error?.message || error?.msg || $t('filemanager.office.createFailed'));
   }
-};
+});
 
-const confirmCreateFolder = async () => {
+const confirmCreateFolder = guard(async () => {
   try {
     // ✅ 20260910-陈伟华：P0迁移：使用新版API createFolder
     await createFolder(newFolderName.value, currentParentId.value || undefined);
@@ -1671,7 +1685,7 @@ const confirmCreateFolder = async () => {
       })
     );
   }
-};
+});
 
 const beforeUpload = (file: File) => {
   const maxSize = 10 * 1024 * 1024 * 1024; // 10GB - 支持大文件上传
@@ -2054,7 +2068,7 @@ const handleShowShareToUser = (file: any) => {
 
 // ✅ 20260604-新增：确认分享给用户（共享功能）
 // 被共享人有和新建人一样的功能，只有新建人才能共享
-const confirmShareToUser = async () => {
+const confirmShareToUser = guard(async () => {
   if (shareToUserForm.users.length === 0) {
     message.warning($t('filemanager.share.selectUser'));
     return;
@@ -2073,9 +2087,9 @@ const confirmShareToUser = async () => {
   } catch (error: any) {
     message.error(error.message || $t('filemanager.share.toUserFailed'));
   }
-};
+});
 
-const confirmShare = async () => {
+const confirmShare = guard(async () => {
   try {
     await fileShareCreate({
       fileId: shareFile.value.id,
@@ -2092,7 +2106,7 @@ const confirmShare = async () => {
   } catch (error: any) {
     message.error(error.message || $t('filemanager.share.createFailed'));
   }
-};
+});
 
 // ✅ 20260604-新增：复制文件
 const handleCopy = (file: any) => {
@@ -2207,7 +2221,7 @@ const handleRename = (file: any) => {
   hideContextMenu();
 };
 
-const confirmRename = async () => {
+const confirmRename = guard(async () => {
   try {
     // ✅ 20260910-陈伟华：P0迁移：使用新版API renameFile
     await renameFile(contextMenuFile.value.id, newFileName.value);
@@ -2217,7 +2231,7 @@ const confirmRename = async () => {
   } catch (error: any) {
     message.error(error.message || $t('filemanager.rename.failed'));
   }
-};
+});
 
 const handleMove = async (file: any) => {
   contextMenuFile.value = file;
@@ -2252,7 +2266,7 @@ const resolveTargetIds = () => {
   return contextMenuFile.value?.id != null ? [contextMenuFile.value.id] : [];
 };
 
-const confirmMove = async () => {
+const confirmMove = guard(async () => {
   const ids = resolveTargetIds();
   if (ids.length === 0) return;
   try {
@@ -2266,10 +2280,10 @@ const confirmMove = async () => {
   } catch (error: any) {
     message.error(error.message || $t('filemanager.move.failed'));
   }
-};
+});
 
 // ✅ 20260604-新增：复制确认
-const confirmCopy = async () => {
+const confirmCopy = guard(async () => {
   const ids = resolveTargetIds();
   if (ids.length === 0) return;
   try {
@@ -2284,7 +2298,7 @@ const confirmCopy = async () => {
   } catch (error: any) {
     message.error(error.message || $t('filemanager.copy.failed'));
   }
-};
+});
 
 /**
  * 批量操作：选中多项后由命令栏右侧的批量操作条触发。
@@ -2431,7 +2445,7 @@ const handleBatchShare = () => {
   shareToUserDialogVisible.value = true;
 };
 
-const handleBatchDelete = async () => {
+const handleBatchDelete = guard(async () => {
   const ids = checkedList.value.map(file => file.id);
   if (ids.length === 0) return;
   try {
@@ -2443,7 +2457,7 @@ const handleBatchDelete = async () => {
   } catch (error: any) {
     message.error(error.message || $t('common.deleteFailed'));
   }
-};
+});
 
 const handleFavorite = async (file: any) => {
   try {
@@ -3317,7 +3331,9 @@ const getFileTypeName = (type: string) => {
           />
           <template #action>
             <NButton @click="createFolderDialogVisible = false">{{ $t('common.cancel') }}</NButton>
-            <NButton type="primary" @click="confirmCreateFolder">{{ $t('common.confirm') }}</NButton>
+            <NButton type="primary" :loading="submitting" @click="confirmCreateFolder">
+              {{ $t('common.confirm') }}
+            </NButton>
           </template>
         </NModal>
 
@@ -3333,7 +3349,9 @@ const getFileTypeName = (type: string) => {
           </NForm>
           <template #action>
             <NButton @click="createOfficeDialogVisible = false">{{ $t('common.cancel') }}</NButton>
-            <NButton type="primary" @click="confirmCreateOffice">{{ $t('filemanager.office.create') }}</NButton>
+            <NButton type="primary" :loading="submitting" @click="confirmCreateOffice">
+              {{ $t('filemanager.office.create') }}
+            </NButton>
           </template>
         </NModal>
 
@@ -3342,7 +3360,9 @@ const getFileTypeName = (type: string) => {
           <NInput v-model:value="newFileName" :placeholder="$t('filemanager.rename.placeholder')" />
           <template #action>
             <NButton @click="renameDialogVisible = false">{{ $t('common.cancel') }}</NButton>
-            <NButton type="primary" @click="confirmRename">{{ $t('common.confirm') }}</NButton>
+            <NButton type="primary" :loading="submitting" @click="confirmRename">
+              {{ $t('common.confirm') }}
+            </NButton>
           </template>
         </NModal>
 
@@ -3379,7 +3399,9 @@ const getFileTypeName = (type: string) => {
           />
           <template #action>
             <NButton @click="moveDialogVisible = false">{{ $t('common.cancel') }}</NButton>
-            <NButton type="primary" @click="confirmMove">{{ $t('common.confirm') }}</NButton>
+            <NButton type="primary" :loading="submitting" @click="confirmMove">
+              {{ $t('common.confirm') }}
+            </NButton>
           </template>
         </NModal>
 
@@ -3400,7 +3422,9 @@ const getFileTypeName = (type: string) => {
           />
           <template #action>
             <NButton @click="copyDialogVisible = false">{{ $t('common.cancel') }}</NButton>
-            <NButton type="primary" @click="confirmCopy">{{ $t('common.confirm') }}</NButton>
+            <NButton type="primary" :loading="submitting" @click="confirmCopy">
+              {{ $t('common.confirm') }}
+            </NButton>
           </template>
         </NModal>
 
@@ -3444,7 +3468,9 @@ const getFileTypeName = (type: string) => {
           </NForm>
           <template #action>
             <NButton @click="shareDialogVisible = false">{{ $t('common.cancel') }}</NButton>
-            <NButton type="primary" @click="confirmShare">{{ $t('filemanager.share.confirmShare') }}</NButton>
+            <NButton type="primary" :loading="submitting" @click="confirmShare">
+              {{ $t('filemanager.share.confirmShare') }}
+            </NButton>
           </template>
         </NModal>
 
@@ -3476,7 +3502,9 @@ const getFileTypeName = (type: string) => {
           </NForm>
           <template #action>
             <NButton @click="shareToUserDialogVisible = false">{{ $t('common.cancel') }}</NButton>
-            <NButton type="primary" @click="confirmShareToUser">{{ $t('filemanager.share.confirmShare') }}</NButton>
+            <NButton type="primary" :loading="submitting" @click="confirmShareToUser">
+              {{ $t('filemanager.share.confirmShare') }}
+            </NButton>
           </template>
         </NModal>
 

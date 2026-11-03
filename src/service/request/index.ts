@@ -6,7 +6,7 @@ import { BACKEND_ERROR_CODE, createAxiosConfig, createFlatRequest } from '@sa/ax
 // 225 个模块 / 4.03MB（占 45%）。需要清会话时改为按路径动态引入（见下方三处），
 // 那时应用早已加载完毕，模块已在内存，取用没有额外等待。
 import { getToken } from '@/store/modules/auth/shared';
-import { localStg, sessionStg } from '@/utils/storage';
+import { localStg } from '@/utils/storage';
 import { getServiceBaseURL } from '@/utils/service';
 import { getLoginUser } from '@/utils/sso';
 import { ensureSessionToken, wasLastRedeemUnavailable } from '@/utils/auth/tokenStore';
@@ -47,17 +47,6 @@ interface HttpErrorLike {
   code?: string;
   message?: string;
 }
-
-/**
- * 请求拦截器主动拒绝时打在 Error 上的标记码（由 handleRepeatSubmit 抛出）。
- *
- * 20261029-chenweihua：这类错误「从未离开浏览器」——既没有 HTTP 状态码，也不是网络失败。
- * 不打标记的话 onError 会把它归进「一个响应都没拿到」那一支，由 describeTransportFailure
- * 用兜底值拼出 `[request] GET  -> no response ... 后端未返回任何响应`：
- * 裸 Error 没有 config，方法被兜底成 GET、url 是空串，白白把排障方向带去超时和断网。
- * 有了这个码就能在描述之前前置分流，输出真实方法、真实接口和真实原因。
- */
-const REPEAT_SUBMIT_ERROR_CODE = 'ERR_REPEAT_SUBMIT';
 
 /** 是否是需要改写提示的 HTTP 错误（业务码错误走 HTTP 200，不在此列） */
 function isHttpErrorStatus(status: unknown): status is number {
@@ -231,20 +220,6 @@ const TRANSPORT_HINT: Record<string, string> = {
 };
 
 /**
- * 前端拦截器主动拒绝（5 秒内重复提交）的诊断文案。
- *
- * 关键区别：这类请求从未离开浏览器，也就无所谓「后端未响应」，
- * 所以单独成句，并把拦截时记下的真实方法/接口原样打出来。
- */
-function describeBlockedRequest(error: HttpErrorLike): string {
-  const method = error.config?.method?.toUpperCase() || '';
-  const url = error.config?.url || '';
-  // eslint-disable-next-line no-console
-  console.error(`[request] ${method} ${url} -> blocked-by-client (repeat-submit)`, error.message);
-  return `重复提交拦截：${method} ${url} — 同一请求 5 秒内重复发出，前端已拦下，未发送到后端`;
-}
-
-/**
  * 请求「一个响应都没拿到」就失败时的中文诊断文案（超时 / 被 abort / 断网）。
  *
  * 20261020-chenweihua-为什么补这一条：全局 axios 默认 10s 超时
@@ -258,13 +233,6 @@ function describeBlockedRequest(error: HttpErrorLike): string {
  */
 function describeTransportFailure(error: HttpErrorLike): string {
   const code = error.code || '';
-
-  // 20261029-chenweihua：重复提交是请求拦截器主动拒绝，不能走下面的超时/取消口径，
-  // 否则会被谎报成「后端未返回任何响应」，与「请求根本没发出去」的事实完全相反。
-  // 抽成独立函数是为了不把本已贴着门禁上限（20）的圈复杂度再抬上去。
-  if (code === REPEAT_SUBMIT_ERROR_CODE) {
-    return describeBlockedRequest(error);
-  }
 
   // 老版本 axios 超时不带 code，用英文原文兜一下，避免退化成「请求未完成」
   const isTimeout = code === 'ECONNABORTED' || code === 'ETIMEDOUT' || /timeout/i.test(error.message || '');
@@ -295,7 +263,7 @@ const GATEWAY_STATUS = new Set([502, 503, 504]);
  *
  * ECONNABORTED / ETIMEDOUT 也归进来：nginx 挂着等上游时会把请求吊到 axios 的 10s 超时，
  * 现象与后端彻底不可达完全一致，对用户而言同样是「连不上」。
- * ERR_CANCELED 与 ERR_REPEAT_SUBMIT（前端自己拦下）不在其列。
+ * ERR_CANCELED（调用方主动取消）不在其列。
  */
 const UNREACHABLE_CODES = new Set([
   'ERR_NETWORK',
@@ -407,8 +375,6 @@ export const request = createFlatRequest(
       } catch {
         // 登录态不可用（未登录请求 / localStorage 被禁用）时不送该头，后端按 SYSTEM 处理
       }
-
-      handleRepeatSubmit(config);
 
       handleEncrypt(config);
 
@@ -690,85 +656,6 @@ async function handleUnauthorized(
  */
 function isSessionUnconfirmed(): boolean {
   return wasLastRedeemUnavailable();
-}
-
-/**
- * 不参与前端防重复提交拦截的接口
- *
- * 20261005-修复登录页无限自刷：令牌内存化后每次刷新页面都要靠 POST /auth/refresh 换令牌，
- * 而它是无请求体的凭据接口，天然「url 相同 + data 相同」，必然命中下面的 5 秒去重窗口。
- * 结果就是冷启动续期被自己的拦截器吞掉（redeem 收不到令牌 → 后续请求 401 → 硬刷登录页 →
- * 5 秒内再次续期又被吞），刷新循环因此停不下来。凭据续期类接口不属于「提交数据」，
- * 由后端按 cookie 轮换做幂等，前端不拦。
- *
- * 20261012-chenweihua-新增 /workflow/step/setting/batch-get：
- * 该接口是**批量查询**（HTTP 200 + emptyStepIds 表达「未配置」，不是错误），
- * 但因入参是数组而只能用 POST。页面打开时 loadConfig 会连续发两次：
- * ①缓存路径 fetchModelSteps 回退后重取 ②版本自愈校正（refreshLatestProcVersionFromFlowable
- * 发现本地 0 < Flowable 1 后自动 +1 并重载）。两次入参完全一致 ⇒ 命中 5 秒窗口
- * ⇒ 第 ② 次被自己的拦截器吞掉，表现为「打开页面就报数据正在处理，请勿重复提交」，
- * 而此时根本没有任何人提交数据。**只读接口不参与「防重复提交」**，
- * 与后端 @RepeatSubmit 的语义边界保持一致（该注解也只标在写接口上）。
- */
-const REPEAT_SUBMIT_EXEMPT_URLS = [
-  '/auth/refresh',
-  '/auth/connection-ticket',
-  '/workflow/step/setting/batch-get',
-  // 【20261013-chenweihua】定时提交规则：后端 saveOrUpdate 是按 definitionId 的
-  // 「查→有则更新无则新增」幂等 upsert，重复提交不会产生副作用；且前端
-  // StartEventBasicPanel 的 emitUpdate() 在任何字段改动（包括切 tab 触发的
-  // computed setter 回流）时都会调一次保存，url+data 天然完全相同、
-  // 间隔 <5s ⇒ 被自己的拦截器吞掉，表现为「无人提交却提示重复提交」。
-  // 与后端语义一致：该接口也没标 @RepeatSubmit。
-  '/workflow/timing-submit-rule'
-];
-
-function handleRepeatSubmit(config: InternalAxiosRequestConfig) {
-  // 是否需要防止数据重复提交（兼容 boolean/string/number 传值）
-  const repeatSubmitHeader = config.headers?.repeatSubmit as boolean | string | number | undefined;
-  const isRepeatSubmitDisabled =
-    repeatSubmitHeader === false ||
-    repeatSubmitHeader === 'false' ||
-    repeatSubmitHeader === 0 ||
-    repeatSubmitHeader === '0';
-
-  if (!isRepeatSubmitDisabled && (config.method === 'post' || config.method === 'put')) {
-    const url = config.url || '';
-    if (REPEAT_SUBMIT_EXEMPT_URLS.some(exempt => url.includes(exempt))) {
-      return;
-    }
-
-    const requestObj = {
-      url: config.url!,
-      data: typeof config.data === 'object' ? JSON.stringify(config.data) : config.data,
-      time: new Date().getTime()
-    };
-    const sessionObj = sessionStg.get('sessionObj');
-    if (!sessionObj) {
-      sessionStg.set('sessionObj', requestObj);
-    } else {
-      const s_url = sessionObj.url; // 请求地址
-      const s_data = sessionObj.data; // 请求数据
-      const s_time = sessionObj.time; // 请求时间
-      // 20260901-与后端幂等窗口期对齐：后端 RepeatSubmitAspect 用 SETNX 占位 5 秒，
-      // 前端 500ms 阈值太短，刷新等场景两次请求间隔约 1s 会漏拦，故同步调整为 5 秒。
-      const interval = 5000; // 间隔时间(ms)，小于此时间视为重复提交
-      if (s_data === requestObj.data && requestObj.time - s_time < interval && s_url === requestObj.url) {
-        const message = '数据正在处理，请勿重复提交';
-        // eslint-disable-next-line no-console
-        console.warn(`[${s_url}]: ${message}`);
-        // 20261029-chenweihua：这里 throw 的是裸 Error，它绕过了 axios 的适配器、
-        // 既没有 code 也没有 config，于是 onError 把它送进 describeTransportFailure，
-        // 报成 `[request] GET  -> no response ... 后端未返回任何响应`（方法兜底 GET、url 空串），
-        // 与「请求根本没发出去」的事实相反。补上拦截标记和真实方法/接口，让归类和文案都对得上。
-        const repeatError = new Error(message) as Error & Pick<HttpErrorLike, 'code' | 'config'>;
-        repeatError.code = REPEAT_SUBMIT_ERROR_CODE;
-        repeatError.config = { method: config.method, url: config.url };
-        throw repeatError;
-      }
-      sessionStg.set('sessionObj', requestObj);
-    }
-  }
 }
 
 /**
