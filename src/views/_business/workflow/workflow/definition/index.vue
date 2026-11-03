@@ -1239,7 +1239,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <TableSiderLayout :sider-title="$t('workflow.processCategory')">
+  <!-- 2026-11-03-chenweihua：左侧分类树的分类名都是 4~5 字短词，组件默认的 260px 明显偏宽、
+       挤占了右侧流程表格的横向空间，这里收窄到 200px（仅影响本页，其它页面沿用默认值）。 -->
+  <TableSiderLayout :sider-title="$t('workflow.processCategory')" :sider-width="200">
     <!-- 左侧分类树 -->
     <template #sider>
       <NSpin :show="treeLoading">
