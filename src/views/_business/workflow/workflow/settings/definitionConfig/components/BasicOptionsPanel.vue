@@ -467,6 +467,23 @@ const tempSignUserEdit = ref<boolean[]>([]);
 const tempSignUserRead = ref<boolean[]>([]);
 const tempSignUserDownload = ref<boolean[]>([]);
 
+/**
+ * 给模板 v-for 用的临时经办人列表：
+ * 和 syncTempSignUserArrays 里的兜底一致，
+ * 保证哪怕 props.publicAtt.tempSignUser 缺失或是空数组，
+ * 模板也能至少渲染出"待办时 / 已办时"两行开关。
+ */
+const tempSignUserList = computed<any[]>(() => {
+  const list = props.publicAtt?.tempSignUser;
+  if (!Array.isArray(list) || list.length === 0) {
+    return [
+      { type: 'do', value: false, attFun: { edit: false, read: false, download: false } },
+      { type: 'done', value: false, attFun: { edit: false, read: false, download: false } }
+    ];
+  }
+  return list;
+});
+
 // 【诊断】监听 props.basicOptions 变化，仅在调试开启时输出
 // 调试入口：window.__STEP_SYNC_DEBUG__ = true; location.reload();
 function dbgOn(): boolean {
@@ -486,7 +503,21 @@ watch(
 );
 
 function syncTempSignUserArrays() {
-  const list = props.publicAtt?.tempSignUser || [];
+  //
+  // 兜底：若 props.publicAtt.tempSignUser 缺失或是空数组，
+  //       默认补两条（待办时 do / 已办时 done），和 withDefaults 里的初始形状一致。
+  //       否则模板 v-for 会渲染零项，用户看到"临时经办人"那一格完全是空的。
+  //       原因：withDefaults 只在 prop 本身 undefined 时生效，
+  //             但 ProcessDefSet 传给本组件的 publicAtt 是克隆后的对象，
+  //             某些老数据里 tempSignUser 本来就是 []，withDefaults 不会介入。
+  //
+  let list: any[] = props.publicAtt?.tempSignUser;
+  if (!Array.isArray(list) || list.length === 0) {
+    list = [
+      { type: 'do', value: false, attFun: { edit: false, read: false, download: false } },
+      { type: 'done', value: false, attFun: { edit: false, read: false, download: false } }
+    ];
+  }
   tempSignUserValue.value = list.map((it: any) => Boolean(it?.value));
   tempSignUserEdit.value = list.map((it: any) => Boolean(it?.attFun?.edit));
   tempSignUserRead.value = list.map((it: any) => Boolean(it?.attFun?.read));
@@ -1050,7 +1081,11 @@ function clearIcon(field: string) {
           <div class="config-item">
             <div class="config-item-label">显示选项:</div>
             <div class="config-item-content">
-              <div class="checkbox-group">
+              <!--
+                三个 checkbox + 评价器名称 NInput 同一行显示，不要换行。
+                NInput 宽度缩到 140px，配合 checkbox-group--nowrap 的 flex 行内布局。
+              -->
+              <div class="checkbox-group checkbox-group--nowrap">
                 <NCheckbox
                   :checked="basicOptions.showQuick"
                   @update:checked="val => emit('update:basicOptions', { ...basicOptions, showQuick: val })"
@@ -1070,7 +1105,7 @@ function clearIcon(field: string) {
                   显示评价器
                 </NCheckbox>
                 <NInput
-                  style="width: 160px"
+                  style="width: 140px; flex-shrink: 0"
                   placeholder="评价器名称"
                   :value="opinionConfig.evaluateName"
                   @update:value="val => onOpinionFieldChangeFromPanel('evaluateName', val)"
@@ -1463,7 +1498,7 @@ function clearIcon(field: string) {
       <div class="config-item" style="margin-top: 10px">
         <div class="config-item-label">超时后提醒人员:</div>
         <div class="config-item-content">
-          <div class="checkbox-group">
+          <div class="checkbox-group checkbox-group--nowrap">
             <NCheckbox :checked="nextStepUser" @update:checked="val => emit('update:nextStepUser', val)">
               下一步办理人
             </NCheckbox>
@@ -1474,7 +1509,12 @@ function clearIcon(field: string) {
               发起人
             </NCheckbox>
           </div>
-          <div style="margin-top: 10px">
+          <!--
+            "指定步骤办理人" 行：NCheckbox + 多选 NSelect。
+            父 flex 保证基线对齐；NSelect 用 flex:1 吃剩余宽度（不再写死 65%），
+            这样无论父容器多宽，输入框都能撑满到"指定步骤"的右边。
+          -->
+          <div class="alarm-sub-row">
             <NCheckbox :checked="assignStepUser" @update:checked="val => emit('update:assignStepUser', val)">
               指定步骤办理人
             </NCheckbox>
@@ -1486,7 +1526,7 @@ function clearIcon(field: string) {
               label-in-value
               mode="multiple"
               placeholder="请选择指定步骤"
-              style="width: 65%; margin-left: 10px"
+              class="alarm-sub-row__step-select"
               :value="assignStepUserModel"
               :options="stepOptions"
               @update:value="
@@ -1500,9 +1540,14 @@ function clearIcon(field: string) {
               "
             />
           </div>
-          <div style="margin-top: 10px">
+          <!--
+            "指定人" 行：NCheckbox + 标签 + "选择人员" 按钮。
+            和上一行用同一条基线（父 flex align-items:center），
+            避免按钮因 NCheckbox 的基线对齐显得"偏高"。
+          -->
+          <div class="alarm-sub-row">
             <NCheckbox :checked="assignUser" @update:checked="val => emit('update:assignUser', val)">指定人</NCheckbox>
-            <div class="user-selector-item" style="display: inline-flex; align-items: center; margin-left: 10px">
+            <div class="user-selector-item alarm-sub-row__selector">
               <NTag
                 v-if="assignUserList.length > 0"
                 closable
@@ -1566,12 +1611,18 @@ function clearIcon(field: string) {
           <div class="config-item">
             <div class="config-item-label">临时经办人:</div>
             <div class="config-item-content">
-              <template v-for="(item, index) in publicAtt?.tempSignUser" :key="index">
+              <template v-for="(item, index) in tempSignUserList" :key="index">
+                <!--
+                  每行是"待办时 / 已办时"的启用开关 + 三个权限位，一行显示不换行。
+                  用 .checkbox-group 覆盖全局 wrap，改为 nowrap，
+                  让 1 个启用 checkbox + 3 个权限 checkbox 始终处在同一条基线上。
+                -->
                 <div style="margin-bottom: 10px">
-                  <div class="checkbox-group">
+                  <div class="checkbox-group checkbox-group--nowrap">
                     <NCheckbox v-model:checked="tempSignUserValue[index]">
                       <template v-if="item.type == 'do'">待办时</template>
-                      <template v-if="item.type == 'done'">已办时</template>
+                      <template v-else-if="item.type == 'done'">已办时</template>
+                      <template v-else>{{ item.type || '启用' }}</template>
                     </NCheckbox>
                     <NCheckbox v-model:checked="tempSignUserEdit[index]">在线编辑</NCheckbox>
                     <NCheckbox v-model:checked="tempSignUserRead[index]">仅阅读</NCheckbox>
@@ -1596,11 +1647,13 @@ function clearIcon(field: string) {
           <template v-for="(item, index) in publicAtt?.otherStep" :key="index">
             <!--
  其他步骤权限一行：步骤多选 + 启用/编辑/阅读/下载 四个权限复选框 + 增删图标。
-                 flex-wrap 让 8 列宽容器放不下时换行显示。 
+                 统一在一条水平基线上显示，不再因空间不足换行。
+                 StepMultiSelect 用 flex:1 吃剩余宽度，
+                 权限 checkbox 与增删图标用 flex-shrink:0 保持原尺寸。
 -->
-            <div class="config-row" style="margin-bottom: 10px">
+            <div class="config-row config-row--nowrap" style="margin-bottom: 10px">
               <StepMultiSelect
-                style="min-width: 240px"
+                class="config-row__step-select"
                 placeholder="请选择步骤"
                 :options="stepOptions"
                 :value="otherStepStepIds[index] || []"
@@ -1821,6 +1874,60 @@ function clearIcon(field: string) {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+
+/*
+ * 一行显示不换行（给需要强制水平排列的 config-row 用）。
+ * 覆盖 flex-wrap: nowrap，让所有子元素（StepMultiSelect + 权限 checkbox + 增删图标）
+ * 始终处在同一条基线上，避免因 8 列卡片空间不够被折成两行。
+ */
+.config-row--nowrap {
+  flex-wrap: nowrap;
+}
+.config-row--nowrap .config-row__step-select {
+  flex: 1 1 auto;
+  min-width: 200px;
+}
+.config-row--nowrap :deep(.n-checkbox),
+.config-row--nowrap svg[theme='twoTone'] {
+  flex-shrink: 0;
+}
+
+/*
+ * 子模块水平对齐工具：
+ * 全局 .checkbox-group 是 flex + flex-wrap: wrap + gap，
+ * 这里覆盖为 nowrap 让特定行强制一行、基线对齐。
+ * 典型用途：显示选项行（3 checkbox + NInput）、
+ *          超时后提醒人员的"下一步/全部/发起人"三选、
+ *          临时经办人每行的启用 + 三个权限。
+ */
+.checkbox-group.checkbox-group--nowrap {
+  flex-wrap: nowrap;
+}
+
+/*
+ * "超时后提醒人员" 卡片的两条子行（指定步骤办理人 / 指定人）。
+ * flex + align-items:center 保证 NCheckbox 和右边输入/按钮处于同一条水平基线，
+ * 解决"选择人员按钮偏高"的视觉问题；子项用 margin-top 拉开与上一行的间距，
+ * 不再用 inline style 统一写在 scoped 里。
+ */
+.alarm-sub-row {
+  display: flex;
+  align-items: center;
+  margin-top: 10px;
+  gap: 10px;
+}
+.alarm-sub-row__step-select {
+  flex: 1 1 auto;
+  min-width: 180px;
+  /* 去掉原来 65% 的 width，让它吃父容器剩余宽度，父变宽变窄都自适应 */
+  width: auto !important;
+  margin-left: 0 !important;
+}
+.alarm-sub-row__selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 /*
