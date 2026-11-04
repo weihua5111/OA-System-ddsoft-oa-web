@@ -6042,6 +6042,16 @@ async function handleSave() {
       currentEtag.value = payload.newEtag;
     }
 
+    // 20261104 性能：把本次写入后的服务端最大 update_time 记为新的变更检测基准。
+    // 后端保存成功会在 AFTER_COMMIT 广播 SSE change（面向所有订阅端，含本端），
+    // 若基准不前进，本端 SSE/30s 轮询会判定"有远端更新"→ 立即整页重新拉配置并重建
+    // 全部 Tab 的响应式数据，表现为"点保存后卡一下"。
+    // latestUpdatedAt 与 /last-updated、batch-get.latestUpdatedAt 同口径（整版本聚合），可安全互用。
+    const savedLatestUpdatedAt = Number(payload?.latestUpdatedAt);
+    if (Number.isFinite(savedLatestUpdatedAt) && savedLatestUpdatedAt > 0) {
+      lastLoadedUpdateTime.value = savedLatestUpdatedAt;
+    }
+
     message.success(`成功保存 ${savedCount} 个步骤`);
     emit('success');
 
@@ -6399,9 +6409,24 @@ async function loadConfig() {
 
   try {
     let data: any = null;
+    /**
+     * batch-get 一并返回的服务端最新 update_time（毫秒，整版本口径）。
+     * 命中时末尾就不再单独请求 /last-updated —— 两者口径完全相等（见
+     * StepSettingQueryApplicationService#getBatch 的注释），少一次串行 RTT。
+     */
+    let batchLatestUpdatedAt = 0;
+
+    // 路径 A（BPMN 解析，名字最完整）与路径 B（definition/list 兜底，补充缓存步骤）
+    // 互不依赖，原先各自 await 是串行两次往返；并行发出可省掉一个 RTT。
+    // 用 allSettled 而非 all：单路失败不影响另一路，与原先两个独立 try/catch 语义一致。
+    const [primarySettled, cachedSettled] = await Promise.allSettled([
+      fetchGetModelSteps(props.modelId),
+      fetchModelSteps(props.modelId)
+    ]);
+
     // 路径 A：从 BPMN 解析 —— 名字最完整，作为首选
-    try {
-      const result: any = await fetchGetModelSteps(props.modelId);
+    if (primarySettled.status === 'fulfilled') {
+      const result: any = primarySettled.value;
       // ⚠️ request() 的 transform 对「有 code 字段的 R 响应」已经解包过一层
       //    （return response.data.data），所以这里拿到的就是 {steps, stepSets} 本体。
       //    再取一次 .data 会拿到 undefined，导致本路径静默失效、退回下面名字是 ID 的兜底路径。
@@ -6410,18 +6435,14 @@ async function loadConfig() {
       if (raw?.steps && Array.isArray(raw.steps) && raw.steps.length > 0) {
         data = raw;
       }
-    } catch {
-      // 主路径失败，回退到 definition/list
     }
 
     // 路径 B：definition/list —— 兜底，名字已由后端用 BPMN + model_step_json 回填
-    try {
-      const cached = await fetchModelSteps(props.modelId);
+    if (cachedSettled.status === 'fulfilled') {
+      const cached = cachedSettled.value;
       if (cached && Array.isArray(cached) && cached.length > 0) {
         data = mergeStepSources(data, cached, props.modelId);
       }
-    } catch {
-      // 兜底路径失败，保留路径 A 的结果
     }
 
     if (data && data.steps && data.steps.length > 0) {
@@ -6481,6 +6502,8 @@ async function loadConfig() {
           // 20260805-fix：传入当前选择的版本号，按版本加载配置
           const batchResult = await fetchBatchGetStepSettings(props.modelId, allStepIds, selectedVersion.value);
           const batchData = (batchResult as any)?.data;
+          // 记录 batch-get 自带的最新 update_time，末尾据此跳过多余的 /last-updated 请求
+          batchLatestUpdatedAt = Number((batchData as any)?.latestUpdatedAt) || 0;
 
           if (batchData?.items && Array.isArray(batchData.items)) {
             for (const item of batchData.items) {
@@ -7235,12 +7258,18 @@ async function loadConfig() {
 
     // 【跨设备同步】记录本次加载到的服务器最新 update_time，作为后续轮询对比基准
     // 2026-10-05-chenweihua：与 checkRemoteUpdate 同口径传版本号，避免跨版本时间戳抬高基准。
-    try {
-      const tsRes = await fetchStepSettingLastUpdated(props.modelId, selectedVersion.value || props.procVersion);
-      const ts = (tsRes as any)?.data?.lastUpdated ?? 0;
-      lastLoadedUpdateTime.value = ts;
-    } catch (e) {
-      // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+    // 20261104 性能：batch-get 已返回同口径的 latestUpdatedAt（整版本聚合，与原接口恒等），
+    // 命中时直接复用，省掉一次串行请求；batch-get 失败（回退 stepSets 路径）时才回源查询。
+    if (batchLatestUpdatedAt > 0) {
+      lastLoadedUpdateTime.value = batchLatestUpdatedAt;
+    } else {
+      try {
+        const tsRes = await fetchStepSettingLastUpdated(props.modelId, selectedVersion.value || props.procVersion);
+        const ts = (tsRes as any)?.data?.lastUpdated ?? 0;
+        lastLoadedUpdateTime.value = ts;
+      } catch (e) {
+        // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
+      }
     }
   } catch (error) {
     console.error('加载配置失败:', error);
@@ -7452,13 +7481,20 @@ async function loadFormOptions() {
 /** 监听modelId变化，加载版本列表和配置数据（页面模式） */
 watch(
   () => props.modelId,
-  val => {
-    if (val) {
-      loadVersionList();
+  async val => {
+    if (!val) return;
+    const versionBefore = selectedVersion.value;
+    // 20261104 性能：先等版本列表就绪，再决定要不要显式 loadConfig。
+    // 旧实现同时调用 loadVersionList() 与 loadConfig()，此刻 selectedVersion 仍是 0，
+    // 会先用"无版本"完整拉取并渲染一轮配置；版本号到位后 watch(selectedVersion) 再拉一轮，
+    // 首屏请求数、响应式重建次数都直接翻倍（这就是"打开/刷新要等很久"的主因）。
+    // 现在：版本号变化 → 由 watch(selectedVersion) 触发一次；未变化 → 这里兜底触发一次。
+    await loadVersionList();
+    if (selectedVersion.value === versionBefore) {
       loadConfig();
-      // 切换流程定义时，重连 SSE 订阅新 modelId
-      startSseSubscription();
     }
+    // 版本号确定后再建 SSE 订阅：旧实现先用 selectedVersion=0 订阅一次，随后又重建一次（两次换票）
+    startSseSubscription();
   },
   { immediate: true }
 );
