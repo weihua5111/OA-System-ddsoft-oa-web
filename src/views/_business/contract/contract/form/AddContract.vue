@@ -332,25 +332,31 @@ onMounted(() => {
         </div>
       </NCard>
 
-      <!-- 表单内容（2026-11-04 chenweihua：新建页不再分 tab，各区块以分隔线标题纵向平铺） -->
-      <NCard :bordered="false" class="form-card">
-        <div class="form-body">
-          <!-- 基础信息 -->
+      <!-- 表单内容（2026-11-04 chenweihua：新建页不再分 tab，基础信息/参与方/计划/提醒各一张卡片纵向平铺） -->
+      <div class="form-body">
+        <!-- 基础信息 -->
+        <div class="section-card">
           <div class="section-heading">基础信息</div>
           <BasicInfoForm v-model="formData" :project-list="projectList" />
 
           <!-- 合同附件（2026-11-04 chenweihua：附件不再需要单独标题，去掉分隔线标题） -->
           <AttachmentUpload v-model="formData" />
+        </div>
 
-          <!-- 参与方 -->
+        <!-- 参与方 -->
+        <div class="section-card">
           <div class="section-heading">参与方</div>
           <ParticipantForm v-model="formData" />
+        </div>
 
-          <!-- 付款/收款计划（标题随付款类型联动） -->
+        <!-- 付款/收款计划（标题随付款类型联动） -->
+        <div class="section-card">
           <div class="section-heading">{{ planTypeLabel }}计划</div>
           <PaymentPlanForm v-model="formData" />
+        </div>
 
-          <!-- 提醒设置 -->
+        <!-- 提醒设置 -->
+        <div class="section-card">
           <div class="section-heading">提醒设置</div>
           <div class="reminder-section">
             <div class="section-header">
@@ -441,7 +447,7 @@ onMounted(() => {
             </template>
           </div>
         </div>
-      </NCard>
+      </div>
     </NSpin>
   </div>
 </template>
@@ -488,18 +494,31 @@ onMounted(() => {
   color: #333;
 }
 
-.form-card {
-  border-radius: 8px;
+/* 2026-11-04 chenweihua：区块各自成卡片后留白由卡片负责，form-body 只负责卡片间距 */
+.form-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-/* 2026-11-04 chenweihua：表单卡片内容区去掉内边距（取消 tab 后由 form-body 统一控制留白） */
-.form-card :deep(.n-card-content) {
+/* 2026-11-04 chenweihua：区块卡片——浅描边 + 圆角，在纯白页面底色下靠边框区分层次 */
+.section-card {
+  padding: 10px 16px 14px;
+  background-color: #ffffff;
+  border: 1px solid #ebedf0;
+  border-radius: 10px;
+}
+
+/*
+  区块卡片内嵌的子卡片（附件、收付款计划、参与方人员）只作为分组容器，
+  去掉其自身内边距，避免与区块卡片的留白叠加成双重间距
+*/
+.section-card :deep(.n-card) {
   padding: 0;
 }
 
-/* 2026-11-04 chenweihua：平铺区块统一内边距，上下收紧以缩小表单整体间距 */
-.form-body {
-  padding: 8px 16px;
+.section-card :deep(.n-card-content) {
+  padding: 0;
 }
 
 /* 2026-11-04 chenweihua：基础信息内部的空分隔线仅做视觉分组，margin 收紧为 8px */
@@ -516,7 +535,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 16px 0 8px;
+  margin: 0 0 10px;
   font-size: 15px;
   font-weight: 600;
   line-height: 24px;
@@ -532,21 +551,12 @@ onMounted(() => {
   background-color: #007aff;
 }
 
-/* 首个区块标题上方已有 form-body 内边距，无需再留 margin */
-.form-body > .section-heading:first-child {
-  margin-top: 0;
-}
-
-.reminder-section {
-  padding: 8px 0;
-}
-
 .section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
   border-bottom: 1px solid #f0f0f0;
 }
 

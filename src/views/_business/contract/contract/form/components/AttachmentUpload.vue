@@ -295,12 +295,13 @@ function getFileSizeDisplay(fileName?: string): string {
 </template>
 
 <style scoped>
+/* 2026-11-04 chenweihua：卡片布局下只保留与上方表单的少量间隔，上传区自身内边距同步收紧 */
 .attachment-upload {
-  padding: 8px 0;
+  padding: 8px 0 0;
 }
 
 .upload-area {
-  padding: 32px 0;
+  padding: 20px 0;
   text-align: center;
 }
 

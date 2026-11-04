@@ -339,6 +339,7 @@ const totalAmount = computed(() => {
         </NButton>
       </div>
 
+      <!-- 2026-11-04 chenweihua：卡片布局下表格自带空态，去掉表格下方重复的空态块，提示文案并入表格 #empty 插槽 -->
       <NDataTable
         :columns="columns"
         :data="paymentPlanList"
@@ -346,9 +347,11 @@ const totalAmount = computed(() => {
         size="small"
         :row-key="(row: PaymentPlanItem, index: number) => index"
         striped
-      />
-
-      <NEmpty v-if="paymentPlanList.length === 0" :description="`暂无${typeLabel}计划，点击上方按钮添加`" />
+      >
+        <template #empty>
+          <NEmpty :description="`暂无${typeLabel}计划，点击右上方按钮添加`" />
+        </template>
+      </NDataTable>
     </NCard>
 
     <!-- 编辑弹窗 -->
@@ -433,8 +436,9 @@ const totalAmount = computed(() => {
 </template>
 
 <style scoped>
+/* 2026-11-04 chenweihua：区块改为卡片布局后留白由卡片负责，去掉组件自身上下内边距 */
 .payment-plan-form {
-  padding: 8px 0;
+  padding: 0;
 }
 
 .plan-summary {

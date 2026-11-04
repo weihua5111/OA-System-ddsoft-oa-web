@@ -264,8 +264,9 @@ function handleDeleteCC(index: number) {
 </template>
 
 <style scoped>
+/* 2026-11-04 chenweihua：区块改为卡片布局后留白由卡片负责，去掉组件自身上下内边距 */
 .participant-form {
-  padding: 8px 0;
+  padding: 0;
 }
 
 .user-list {
