@@ -5,7 +5,7 @@
  * 提供合同负责人、成员和抄送人的选择管理
  */
 import { computed, ref } from 'vue';
-import { NAvatar, NButton, NCard, NEmpty, NGi, NGrid, NIcon, NPopconfirm, NText } from 'naive-ui';
+import { NAvatar, NButton, NCard, NGi, NGrid, NIcon, NPopconfirm, NText } from 'naive-ui';
 // 2026-11-04 chenweihua：选择/删除按钮图标未引入导致 NIcon 渲染为空 <i>，SVG 不显示
 import { AddOutline, TrashOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
@@ -170,7 +170,7 @@ function handleDeleteCC(index: number) {
               </div>
               <NPopconfirm @positive-click="handleDeletePrincipal(index)">
                 <template #trigger>
-                  <NButton size="tiny" text type="error">
+                  <NButton class="user-del-btn" size="tiny" text type="error">
                     <template #icon>
                       <NIcon :component="TrashOutline" aria-hidden="true" />
                     </template>
@@ -207,7 +207,7 @@ function handleDeleteCC(index: number) {
               </div>
               <NPopconfirm @positive-click="handleDeleteMember(index)">
                 <template #trigger>
-                  <NButton size="tiny" text type="error">
+                  <NButton class="user-del-btn" size="tiny" text type="error">
                     <template #icon>
                       <NIcon :component="TrashOutline" aria-hidden="true" />
                     </template>
@@ -244,7 +244,7 @@ function handleDeleteCC(index: number) {
               </div>
               <NPopconfirm @positive-click="handleDeleteCC(index)">
                 <template #trigger>
-                  <NButton size="tiny" text type="error">
+                  <NButton class="user-del-btn" size="tiny" text type="error">
                     <template #icon>
                       <NIcon :component="TrashOutline" aria-hidden="true" />
                     </template>
@@ -283,7 +283,7 @@ function handleDeleteCC(index: number) {
 .user-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   padding: 8px 0;
   border-bottom: 1px solid #f0f0f0;
 }
@@ -292,13 +292,29 @@ function handleDeleteCC(index: number) {
   border-bottom: none;
 }
 
+/* 2026-11-04 chenweihua：不再让姓名容器撑满剩余宽度，删除按钮紧跟名字而非贴到行尾 */
 .user-info {
-  flex: 1;
+  min-width: 0;
 }
 
 .user-name {
   font-size: 14px;
   font-weight: 500;
   color: #333;
+}
+
+/*
+  2026-11-04 chenweihua：删除按钮默认隐藏，鼠标移入人员行才显示；
+  用 opacity 而非 display，保留按钮占位，避免 hover 时姓名左右跳动
+*/
+.user-del-btn {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.user-item:hover .user-del-btn {
+  opacity: 1;
+  pointer-events: auto;
 }
 </style>

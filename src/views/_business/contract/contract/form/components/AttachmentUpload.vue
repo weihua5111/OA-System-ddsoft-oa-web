@@ -8,7 +8,6 @@ import { computed, ref } from 'vue';
 import {
   NButton,
   NCard,
-  NEmpty,
   NIcon,
   NList,
   NListItem,
@@ -287,9 +286,6 @@ function getFileSizeDisplay(fileName?: string): string {
           </div>
         </div>
       </div>
-
-      <!-- 空状态 -->
-      <NEmpty v-if="fileList.length === 0 && uploadingFiles.length === 0" description="暂无附件" />
     </NCard>
   </div>
 </template>

@@ -11,7 +11,6 @@ import {
   NCard,
   NDataTable,
   NDatePicker,
-  NEmpty,
   NForm,
   NFormItem,
   NIcon,
@@ -339,7 +338,7 @@ const totalAmount = computed(() => {
         </NButton>
       </div>
 
-      <!-- 2026-11-04 chenweihua：卡片布局下表格自带空态，去掉表格下方重复的空态块，提示文案并入表格 #empty 插槽 -->
+      <!-- 2026-11-04 chenweihua：表格自带「无数据」空态已足够，去掉自定义 NEmpty，避免两个空态重复 -->
       <NDataTable
         :columns="columns"
         :data="paymentPlanList"
@@ -347,11 +346,7 @@ const totalAmount = computed(() => {
         size="small"
         :row-key="(row: PaymentPlanItem, index: number) => index"
         striped
-      >
-        <template #empty>
-          <NEmpty :description="`暂无${typeLabel}计划，点击右上方按钮添加`" />
-        </template>
-      </NDataTable>
+      />
     </NCard>
 
     <!-- 编辑弹窗 -->

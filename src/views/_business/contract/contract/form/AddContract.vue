@@ -456,8 +456,9 @@ onMounted(() => {
 .add-contract-page {
   padding: 16px;
   min-height: 100%;
-  /* 2026-11-04 chenweihua：页面底色改为纯白（弹窗内全屏展示时与遮罩区分更清晰） */
-  background-color: #ffffff;
+  /* 2026-11-04 chenweihua：底色改用系统主题背景变量（亮色 #F2F2F7、暗色自动跟随），
+     白色区块卡片在其上层次更清晰 */
+  background-color: rgb(var(--layout-bg-color));
 }
 
 .toolbar-card {
@@ -501,12 +502,12 @@ onMounted(() => {
   gap: 12px;
 }
 
-/* 2026-11-04 chenweihua：区块卡片——浅描边 + 圆角，在纯白页面底色下靠边框区分层次 */
+/* 2026-11-04 chenweihua：区块卡片——白底 + 圆角 + 极浅投影，在系统灰底上形成清晰层次 */
 .section-card {
   padding: 10px 16px 14px;
   background-color: #ffffff;
-  border: 1px solid #ebedf0;
   border-radius: 10px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
 }
 
 /*
