@@ -6,10 +6,12 @@ import type { DataTableColumns } from 'naive-ui';
 import dayjs from 'dayjs';
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
+  type BusinessType,
   fetchBatchDeleteAppClassifies,
   fetchDeleteAppClassify,
   fetchExportClassifyConfig,
   fetchGetAppClassifyList,
+  fetchGetBusinessTypeList,
   fetchUpdateAppClassifySort,
   fetchUpdateAppClassifyStatus
 } from '@/service/api/app-classify';
@@ -97,6 +99,21 @@ function handleSearchChange() {
 
 /** 初始加载 */
 fetchClassifyList();
+
+/** 20261104-chenweihua：业务类型 编码→名称，列表「业务类型」列用它把 form 这类编码显示成中文 */
+const businessTypeNames = ref<Record<string, string>>({});
+
+/** 20261104-chenweihua：加载业务类型字典，只取一次，名称不随分类列表刷新而变化 */
+async function loadBusinessTypeNames() {
+  const { data } = await fetchGetBusinessTypeList();
+  const names: Record<string, string> = {};
+  (data || []).forEach((item: BusinessType) => {
+    if (item.code) names[item.code] = item.name || item.code;
+  });
+  businessTypeNames.value = names;
+}
+
+loadBusinessTypeNames();
 
 /** 新增分类 */
 function handleAdd() {
@@ -331,7 +348,8 @@ function renderActions(row: Api.AppClassify, index: number, parentSiblings?: Api
     );
   }
 
-  return h('div', { class: 'flex-center gap-4px' }, buttons);
+  // 20261104-chenweihua：按钮之间留 16px、整组左右各留 8px，避免文字贴在一起、贴着单元格边线
+  return h('div', { class: 'flex-center gap-16px px-8px' }, buttons);
 }
 
 /** 列配置 */
@@ -354,7 +372,9 @@ const columns: DataTableColumns<Api.AppClassify> = [
     title: tr('业务类型', 'Business Type'),
     key: 'businessType',
     width: 120,
-    ellipsis: { tooltip: true }
+    ellipsis: { tooltip: true },
+    // 20261104-chenweihua：库里存的是编码（如 form），这里显示对应中文名；字典里没有该编码时回落原值，避免显示空白
+    render: (row: Api.AppClassify) => businessTypeNames.value[row.businessType ?? ''] || row.businessType || '-'
   },
   {
     title: tr('分类编码', 'Code'),
@@ -392,7 +412,8 @@ const columns: DataTableColumns<Api.AppClassify> = [
   {
     title: $t('common.action'),
     key: 'actions',
-    width: 200,
+    // 20261104-chenweihua：5 个按钮文字约 154px + 4 个 16px 间距 + 左右 8px 内边距 ≈ 234px，272 留余量保证不折行
+    width: 272,
     align: 'center',
     fixed: 'right',
     render: (row: Api.AppClassify, index: number) => renderActions(row, index, treeData.value)
