@@ -18,6 +18,12 @@ defineProps<{
   title: string;
   /** 提交中：禁用全部操作，避免重复提交产生两条记录 */
   submitting?: boolean;
+  /**
+   * 外壳形态，缺省 drawer（保持 cycle / key-result / 复盘三处原样）。
+   * 20261104-chenweihua 新增 modal：新建目标这类「一屏填完」的短表单用居中弹框更合适，
+   * 侧滑抽屉适合需要边看列表边录的场景，两种形态共用同一套提交/取消行为。
+   */
+  mode?: 'drawer' | 'modal';
 }>();
 
 const emit = defineEmits<{
@@ -32,7 +38,31 @@ function close(): void {
 
 <template>
   <div class="okr-write-drawer">
-    <NDrawer :show="show" :width="480" @update:show="emit('update:show', $event)">
+    <!--
+      20261104-chenweihua 弹框形态：
+      卡片式 NModal 自带标题栏与右上角关闭，和 NDrawerContent 的 closable 行为对齐；
+      表单内容套一层 __body，字段超出视口时只在弹框内滚动，避免整页被撑高。
+    -->
+    <NModal
+      v-if="mode === 'modal'"
+      :show="show"
+      preset="card"
+      :title="title"
+      :style="{ width: '560px', maxWidth: '92vw' }"
+      @update:show="emit('update:show', $event)"
+    >
+      <div class="okr-write-drawer__body">
+        <slot />
+      </div>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton :disabled="submitting" @click="close">取消</NButton>
+          <NButton type="primary" :loading="submitting" @click="emit('submit')">提交</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+
+    <NDrawer v-else :show="show" :width="480" @update:show="emit('update:show', $event)">
       <NDrawerContent :title="title" closable>
         <slot />
         <template #footer>
@@ -49,5 +79,11 @@ function close(): void {
 <style scoped>
 .okr-write-drawer {
   font-family: var(--okr-font-family);
+}
+
+/* 只在弹框形态下生效：抽屉的内容区由 NDrawerContent 自己管滚动 */
+.okr-write-drawer__body {
+  max-height: 62vh;
+  overflow-y: auto;
 }
 </style>

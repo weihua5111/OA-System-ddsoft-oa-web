@@ -299,14 +299,20 @@ function handleSelect(node: OkrObjectiveNode): void {
       />
     </SectionCard>
 
+    <!--
+      20261104-chenweihua mode="modal"：新建目标是一次性填完的短表单，
+      侧滑抽屉会挡住左侧的对齐树/列表，用户没法边看边填；居中弹框聚焦填写本身更合适。
+      周期 / KR / 复盘三处仍走缺省的 drawer，不随本次改动。
+    -->
     <OkrWriteDrawer
       :show="showCreate"
+      mode="modal"
       title="新建目标"
       :submitting="submitting"
       @update:show="showCreate = $event"
       @submit="submitCreate"
     >
-      <NForm label-placement="top" :show-feedback="false">
+      <NForm class="okr-page__write-form" label-placement="top" :show-feedback="false">
         <NFormItem label="目标标题" :rule="titleRules">
           <NInput
             :value="form.title"
@@ -418,6 +424,19 @@ function handleSelect(node: OkrObjectiveNode): void {
 
 .okr-page__field {
   width: 100%;
+}
+
+/*
+ * 20261104-chenweihua 新建目标表单的纵向间距
+ * :show-feedback="false" 关掉了 Naive UI 的校验反馈区，而默认那点字段间距正是由这块
+ * 固定高度的反馈区撑出来的 —— 实测关掉后 9 个 NFormItem 相邻间隙全是 0px、上下贴死。
+ * 这里用 flex gap 把节奏显式补回来，比 margin-bottom 少一条 last-child 归零规则。
+ * class 挂在 NForm 根节点上，只作用于本表单：周期 / KR / 复盘三处抽屉里的写法不变。
+ */
+.okr-page__write-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-gap);
 }
 
 .okr-page__stats {
