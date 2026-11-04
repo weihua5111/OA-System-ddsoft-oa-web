@@ -13,7 +13,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
-import { batchOperation, fetchGetAllRoleList, getFileInfo, operation } from '@/service/api/filemanager';
+import { batchOperation, getFileInfo, operation } from '@/service/api/filemanager';
 import { fetchGetAllRoleList as fetchRoles } from '@/service/api/system/role';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
