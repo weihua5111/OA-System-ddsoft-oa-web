@@ -92,12 +92,33 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
       if (!route.name.includes('_')) {
         vueRoute.children = childRoutes;
       } else {
-        vueRoutes.push(...childRoutes);
+        // 20261104-chenweihua：非首层路由（name 带 '_'）按 elegant 约定要把子路由提到顶层，
+        // 但顶层注册要求 path 以 '/' 开头。
+        // 路由数据里这类父路由（如 oa_contract，path '/oa/contract'）的子路由写的是相对路径
+        // （'home' / 'list' / 'detail/:id'），直接提到顶层会抛
+        // 「Route paths should start with a "/"」——
+        // 而这个异常发生在 addRoutesToVueRouter 的 forEach 里，会把它之后的所有路由一并中断，
+        // 表现为**全新浏览器首屏整页空白**（老浏览器因为标签页没重载而完全看不出来）。
+        // 这里把父路径补到相对子路径前面，语义与「本来就在父路径下」一致。
+        vueRoutes.push(...childRoutes.map(child => withParentPath(child, route.path)));
       }
     }
 
     vueRoutes.unshift(vueRoute);
     return vueRoutes;
+  }
+
+  /**
+   * 顶层注册要求 path 以 '/' 开头：相对路径补上父路径，已经是绝对路径的原样返回。
+   *
+   * 20261104-chenweihua：只对「本来就会抛异常」的相对路径生效 ——
+   * 现在能正常注册的路由（绝对路径 / 嵌套子路由）行为完全不变。
+   */
+  function withParentPath(child: RouteRecordRaw, parentPath: string): RouteRecordRaw {
+    const childPath = child.path ?? '';
+    if (!childPath || childPath.startsWith('/')) return child;
+    const base = parentPath.endsWith('/') ? parentPath.slice(0, -1) : parentPath;
+    return { ...child, path: `${base}/${childPath}` };
   }
 
   function safeGetViewName(component: string) {
@@ -792,8 +813,17 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
           children: route.children?.map(c => ({ n: c.name, p: c.path }))
         });
       }
-      const removeFn = getVueRouter().addRoute(route);
-      addRemoveRouteFn(removeFn);
+      // 20261104-chenweihua：单条坏路由不能带走整张路由表。
+      // addRoute 抛异常时 forEach 会中断，它之后的路由一条都注册不上，
+      // 表现为首屏整页空白（登录页本身也在路由表里），
+      // 而且控制台只有一条看不出「后面还有多少条没注册」的报错。
+      // 这里改成逐条兜底：跳过这一条并记日志，其余路由照常注册。
+      try {
+        const removeFn = getVueRouter().addRoute(route);
+        addRemoveRouteFn(removeFn);
+      } catch (error) {
+        console.error(`[route] 路由注册失败，已跳过（name=${route.name ?? '-'} path=${route.path}）:`, error);
+      }
     });
   }
 
