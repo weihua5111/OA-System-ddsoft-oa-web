@@ -1550,45 +1550,10 @@ function applyOptionToConfig(opt: Record<string, any>) {
 }
 
 // ===================== 标签页 =====================
-// 全局配置标签页 — 覆盖 Option 全部官方配置项（globalTab 已在绑定/迁移 watch 之前声明）
-const GLOBAL_TABS = [
-  '基础',
-  '表格外观',
-  '序号列',
-  '选择框',
-  '展开行',
-  '操作栏',
-  '功能按钮',
-  '排序合计',
-  '树形卡片',
-  '弹窗表单',
-  '搜索配置',
-  '全局对齐',
-  '默认排序',
-  '样式类名',
-  '回调方法',
-  '导出打印',
-  '按钮文案',
-  '全局字典',
-  '数据绑定',
-  '字段迁移'
-];
+// 20261104-chenweihua：页签条与内容块统一交给模板里的 ElTabs/ElTabPane 渲染，
+// 标签名即 pane 的 name，顺序以模板为准，故删除原先供 v-for 用的 GLOBAL_TABS / COLUMN_TABS 数组。
+// globalTab / columnTab 存的就是 pane 的 name（中文标签文本），取值不变、切换逻辑不变。
 const columnTab = ref('基础');
-// 列配置标签页 — 覆盖 Column 全部官方配置项
-const COLUMN_TABS = [
-  '基础',
-  '搜索',
-  '表单显隐',
-  '字典',
-  '数字日期',
-  '上传文本',
-  '提示',
-  '格式化',
-  '样式类名',
-  '插槽',
-  '高级',
-  '字典高级'
-];
 </script>
 
 <template>
@@ -1605,47 +1570,57 @@ const COLUMN_TABS = [
           选定表单或流程步骤即自动把字段铺进「列配置」并按设计器属性填好「列详情」
         -->
         <div class="cfg-bind">
-          <select v-model="binding.bindType" class="cfg-input" @change="onBindTypeChange">
-            <option v-for="o in BIND_TYPES" :key="o.value" :value="o.value">{{ o.label }}</option>
-          </select>
-          <select v-if="binding.bindType === 'form'" v-model="binding.formId" class="cfg-input" @change="onFormChange">
-            <option value="">请选择表单</option>
-            <option v-for="o in formOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
-          </select>
+          <ElSelect v-model="binding.bindType" class="cfg-input" @change="onBindTypeChange">
+            <ElOption v-for="o in BIND_TYPES" :key="o.value" :value="o.value" :label="o.label" />
+          </ElSelect>
+          <ElSelect
+            v-if="binding.bindType === 'form'"
+            v-model="binding.formId"
+            class="cfg-input"
+            @change="onFormChange"
+          >
+            <ElOption value="" label="请选择表单" />
+            <ElOption v-for="o in formOptions" :key="o.value" :value="o.value" :label="o.label" />
+          </ElSelect>
           <template v-if="binding.bindType === 'flow_step'">
-            <select v-model="binding.flowId" class="cfg-input" @change="onFlowChange">
-              <option value="">请选择流程</option>
-              <option v-for="o in flowOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
-            </select>
-            <select v-model="binding.stepKey" class="cfg-input" :disabled="!stepOptions.length" @change="onStepChange">
-              <option value="">请选择步骤</option>
-              <option v-for="o in stepOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
-            </select>
+            <ElSelect v-model="binding.flowId" class="cfg-input" @change="onFlowChange">
+              <ElOption value="" label="请选择流程" />
+              <ElOption v-for="o in flowOptions" :key="o.value" :value="o.value" :label="o.label" />
+            </ElSelect>
+            <ElSelect
+              v-model="binding.stepKey"
+              class="cfg-input"
+              :disabled="!stepOptions.length"
+              @change="onStepChange"
+            >
+              <ElOption value="" label="请选择步骤" />
+              <ElOption v-for="o in stepOptions" :key="o.value" :value="o.value" :label="o.label" />
+            </ElSelect>
             <!-- 一个步骤可能挂多张表单，单张时置灰只作展示 -->
-            <select
+            <ElSelect
               v-if="stepFormOptions.length"
               v-model="binding.formId"
               class="cfg-input"
               :disabled="stepFormOptions.length < 2"
               @change="onFormChange"
             >
-              <option v-for="o in stepFormOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
-            </select>
+              <ElOption v-for="o in stepFormOptions" :key="o.value" :value="o.value" :label="o.label" />
+            </ElSelect>
           </template>
         </div>
       </div>
       <!-- 右侧：输入框 + 操作按钮（始终靠右，输入框与按钮之间有统一间距） -->
       <div class="cfg-header-right">
         <div class="cfg-header-inputs">
-          <input v-model="saveName" type="text" placeholder="配置名称 *" class="cfg-input" />
-          <input v-model="saveDesc" type="text" placeholder="配置描述" class="cfg-input" />
-          <button class="cfg-btn cfg-btn-primary" :disabled="saving" @click="saveConfig">
+          <ElInput v-model="saveName" placeholder="配置名称 *" class="cfg-input" />
+          <ElInput v-model="saveDesc" placeholder="配置描述" class="cfg-input" />
+          <ElButton type="primary" size="small" :disabled="saving" @click="saveConfig">
             {{ saving ? '保存中...' : configId ? '保存配置' : '保存到后端' }}
-          </button>
+          </ElButton>
         </div>
         <div class="cfg-header-actions">
-          <button class="cfg-btn" @click="showImport = true">导入 JSON</button>
-          <button class="cfg-btn" @click="copyCode">{{ copied ? '已复制!' : '复制 option 代码' }}</button>
+          <ElButton size="small" @click="showImport = true">导入 JSON</ElButton>
+          <ElButton size="small" @click="copyCode">{{ copied ? '已复制!' : '复制 option 代码' }}</ElButton>
         </div>
       </div>
     </div>
@@ -1654,723 +1629,618 @@ const COLUMN_TABS = [
       <!-- 左栏 -->
       <div class="cfg-left">
         <div class="panel">
-          <div class="panel-tabs">
-            <button
-              v-for="tab in GLOBAL_TABS"
-              :key="tab"
-              class="tab-btn"
-              :class="{ active: globalTab === tab }"
-              @click="globalTab = tab"
-            >
-              {{ tab }}
-            </button>
-          </div>
+          <!-- 20261104-chenweihua：全局配置页签条与内容块合并为 el-tabs，原 v-if 内容块搬入同名 el-tab-pane -->
           <div class="panel-body">
-            <!-- 基础 -->
-            <template v-if="globalTab === '基础'">
-              <div class="cfg-row">
-                <label>尺寸</label>
-                <select v-model="globalConfig.size">
-                  <option v-for="o in SIZE_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-              <div class="cfg-row">
-                <label>表格标题</label>
-                <input v-model="globalConfig.title" type="text" />
-              </div>
-            </template>
-            <!-- 表格外观 -->
-            <template v-else-if="globalTab === '表格外观'">
-              <div class="cfg-row">
-                <label>表格高度</label>
-                <input v-model="globalConfig.height" type="text" placeholder="如 auto 或 400" />
-              </div>
-              <div class="cfg-row">
-                <label>最大高度</label>
-                <input v-model.number="globalConfig.maxHeight" type="number" />
-              </div>
-              <div class="cfg-row">
-                <label>行数据 Key</label>
-                <input v-model="globalConfig.rowKey" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>空数据文本</label>
-                <input v-model="globalConfig.emptyText" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>高度补偿(calcHeight)</label>
-                <input v-model.number="globalConfig.calcHeight" type="number" />
-              </div>
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="globalConfig.stripe" type="checkbox" />
-                  斑马纹
-                </label>
-                <label>
-                  <input v-model="globalConfig.border" type="checkbox" />
-                  纵向边框
-                </label>
-                <label>
-                  <input v-model="globalConfig.fit" type="checkbox" />
-                  列宽自撑开
-                </label>
-                <label>
-                  <input v-model="globalConfig.showHeader" type="checkbox" />
-                  显示表头
-                </label>
-                <label>
-                  <input v-model="globalConfig.header" type="checkbox" />
-                  隐藏头部操作
-                </label>
-                <label>
-                  <input v-model="globalConfig.highlightCurrentRow" type="checkbox" />
-                  高亮当前行
-                </label>
-                <label>
-                  <input v-model="globalConfig.showOverflowTooltip" type="checkbox" />
-                  内容过长提示
-                </label>
-                <label>
-                  <input v-model="globalConfig.virtualize" type="checkbox" />
-                  虚拟滚动
-                </label>
-              </div>
-            </template>
-            <!-- 序号列 -->
-            <template v-else-if="globalTab === '序号列'">
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="globalConfig.index" type="checkbox" />
-                  显示序号列
-                </label>
-              </div>
-              <div class="cfg-row">
-                <label>序号列宽度</label>
-                <input v-model.number="globalConfig.indexWidth" type="number" />
-              </div>
-              <div class="cfg-row">
-                <label>序号列冻结</label>
-                <select v-model="globalConfig.indexFixed">
-                  <option :value="true">冻结</option>
-                  <option :value="false">不冻结</option>
-                </select>
-              </div>
-              <div class="cfg-row">
-                <label>序号列标题</label>
-                <input v-model="globalConfig.indexLabel" type="text" />
-              </div>
-            </template>
-            <!-- 选择框 -->
-            <template v-else-if="globalTab === '选择框'">
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="globalConfig.selection" type="checkbox" />
-                  显示选择框
-                </label>
-              </div>
-              <div class="cfg-row">
-                <label>选择框宽度</label>
-                <input v-model.number="globalConfig.selectionWidth" type="number" />
-              </div>
-              <div class="cfg-row">
-                <label>选择框冻结</label>
-                <select v-model="globalConfig.selectionFixed">
-                  <option :value="true">冻结</option>
-                  <option :value="false">不冻结</option>
-                </select>
-              </div>
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="globalConfig.reserveSelection" type="checkbox" />
-                  保留选中
-                </label>
-              </div>
-            </template>
-            <!-- 展开行 -->
-            <template v-else-if="globalTab === '展开行'">
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="globalConfig.expand" type="checkbox" />
-                  展开行
-                </label>
-              </div>
-              <div class="cfg-row">
-                <label>展开列宽度</label>
-                <input v-model.number="globalConfig.expandWidth" type="number" />
-              </div>
-              <div class="cfg-row">
-                <label>展开列冻结</label>
-                <select v-model="globalConfig.expandFixed">
-                  <option :value="true">冻结</option>
-                  <option :value="false">不冻结</option>
-                </select>
-              </div>
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="globalConfig.defaultExpandAll" type="checkbox" />
-                  默认全展开
-                </label>
-              </div>
-            </template>
-            <!-- 操作栏 -->
-            <template v-else-if="globalTab === '操作栏'">
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="globalConfig.menu" type="checkbox" />
-                  显示操作栏
-                </label>
-              </div>
-              <div class="cfg-row">
-                <label>操作栏宽度</label>
-                <input v-model.number="globalConfig.menuWidth" type="number" />
-              </div>
-              <div class="cfg-row">
-                <label>操作栏标题</label>
-                <input v-model="globalConfig.menuTitle" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>操作列冻结</label>
-                <select v-model="globalConfig.menuFixed">
-                  <option :value="false">不冻结</option>
-                  <option :value="true">冻结</option>
-                  <option value="left">左冻结</option>
-                  <option value="right">右冻结</option>
-                </select>
-              </div>
-              <div class="cfg-row">
-                <label>按钮样式</label>
-                <select v-model="globalConfig.menuType">
-                  <option v-for="o in MENU_TYPE_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-              <div class="cfg-row">
-                <label>按钮对齐</label>
-                <select v-model="globalConfig.menuAlign">
-                  <option v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-              <div class="cfg-row">
-                <label>表头对齐</label>
-                <select v-model="globalConfig.menuHeaderAlign">
-                  <option v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-            </template>
-            <!-- 功能按钮 -->
-            <template v-else-if="globalTab === '功能按钮'">
-              <div class="cfg-row">
-                <label>新增按钮文案</label>
-                <input v-model="globalConfig.addBtnText" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>编辑按钮文案</label>
-                <input v-model="globalConfig.editBtnText" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>删除按钮文案</label>
-                <input v-model="globalConfig.delBtnText" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>查看按钮文案</label>
-                <input v-model="globalConfig.viewBtnText" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>新增按钮图标</label>
-                <input v-model="globalConfig.addBtnIcon" type="text" placeholder="如 el-icon-plus" />
-              </div>
-              <div class="cfg-row">
-                <label>编辑按钮图标</label>
-                <input v-model="globalConfig.editBtnIcon" type="text" placeholder="如 el-icon-edit" />
-              </div>
-              <div class="cfg-row">
-                <label>删除按钮图标</label>
-                <input v-model="globalConfig.delBtnIcon" type="text" placeholder="如 el-icon-delete" />
-              </div>
-              <div class="cfg-row">
-                <label>查看按钮图标</label>
-                <input v-model="globalConfig.viewBtnIcon" type="text" placeholder="如 el-icon-view" />
-              </div>
-              <div class="cfg-row">
-                <label>搜索按钮文案</label>
-                <input v-model="globalConfig.searchBtnText" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>清空按钮文案</label>
-                <input v-model="globalConfig.emptyBtnText" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>弹窗确定文案</label>
-                <input v-model="globalConfig.submitText" type="text" />
-              </div>
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="globalConfig.addBtn" type="checkbox" />
-                  新增
-                </label>
-                <label>
-                  <input v-model="globalConfig.editBtn" type="checkbox" />
-                  编辑
-                </label>
-                <label>
-                  <input v-model="globalConfig.delBtn" type="checkbox" />
-                  删除
-                </label>
-                <label>
-                  <input v-model="globalConfig.viewBtn" type="checkbox" />
-                  查看
-                </label>
-                <label>
-                  <input v-model="globalConfig.updateBtn" type="checkbox" />
-                  弹窗修改
-                </label>
-                <label>
-                  <input v-model="globalConfig.saveBtn" type="checkbox" />
-                  弹窗保存
-                </label>
-                <label>
-                  <input v-model="globalConfig.cancelBtn" type="checkbox" />
-                  弹窗取消
-                </label>
-                <label>
-                  <input v-model="globalConfig.searchBtn" type="checkbox" />
-                  搜索
-                </label>
-                <label>
-                  <input v-model="globalConfig.refreshBtn" type="checkbox" />
-                  刷新
-                </label>
-                <label>
-                  <input v-model="globalConfig.columnBtn" type="checkbox" />
-                  列显隐
-                </label>
-                <label>
-                  <input v-model="globalConfig.filterBtn" type="checkbox" />
-                  过滤
-                </label>
-                <label>
-                  <input v-model="globalConfig.gridBtn" type="checkbox" />
-                  卡片切换
-                </label>
-                <label>
-                  <input v-model="globalConfig.dateBtn" type="checkbox" />
-                  日期
-                </label>
-                <label>
-                  <input v-model="globalConfig.addRowBtn" type="checkbox" />
-                  行新增
-                </label>
-                <label>
-                  <input v-model="globalConfig.showColumnBtn" type="checkbox" />
-                  列状态保存
-                </label>
-                <label>
-                  <input v-model="globalConfig.emptyBtn" type="checkbox" />
-                  清空
-                </label>
-              </div>
-            </template>
-            <!-- 排序合计 -->
-            <template v-else-if="globalTab === '排序合计'">
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="globalConfig.showSummary" type="checkbox" />
-                  表尾合计行
-                </label>
-                <label>
-                  <input v-model="globalConfig.sortable" type="checkbox" />
-                  全局列排序
-                </label>
-                <label>
-                  <input v-model="globalConfig.columnSort" type="checkbox" />
-                  列拖拽排序
-                </label>
-                <label>
-                  <input v-model="globalConfig.columnState" type="checkbox" />
-                  列状态持久化
-                </label>
-              </div>
-              <div class="cfg-row">
-                <label>列状态 Key</label>
-                <input v-model="globalConfig.columnStateKey" type="text" placeholder="如 avue_column_state" />
-              </div>
-            </template>
-            <!-- 树形卡片 -->
-            <template v-else-if="globalTab === '树形卡片'">
-              <div class="cfg-row">
-                <label>卡片栅格</label>
-                <input v-model.number="globalConfig.gridSpan" type="number" />
-              </div>
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="globalConfig.lazy" type="checkbox" />
-                  懒加载子节点
-                </label>
-                <label>
-                  <input v-model="globalConfig.grid" type="checkbox" />
-                  卡片模式
-                </label>
-              </div>
-              <div class="cfg-row">
-                <label>父级节点 Key</label>
-                <input v-model="globalConfig.rowParentKey" type="text" placeholder="如 parentId" />
-              </div>
-              <div class="cfg-row">
-                <label>卡片高度</label>
-                <input v-model.number="globalConfig.gridHeight" type="number" placeholder="0 为自适应" />
-              </div>
-              <div class="cfg-row">
-                <label>卡片背景</label>
-                <input v-model="globalConfig.gridBackground" type="text" placeholder="如 #f5f5f5" />
-              </div>
-            </template>
-            <!-- 弹窗表单 -->
-            <template v-else-if="globalTab === '弹窗表单'">
-              <div class="cfg-row">
-                <label>弹窗类型</label>
-                <select v-model="globalConfig.dialogType">
-                  <option v-for="o in DIALOG_TYPE_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-              <div class="cfg-row">
-                <label>弹窗宽度</label>
-                <input v-model="globalConfig.dialogWidth" type="text" placeholder="如 50%" />
-              </div>
-              <div class="cfg-row">
-                <label>弹窗顶部距离</label>
-                <input v-model="globalConfig.dialogTop" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>表单宽度</label>
-                <input v-model="globalConfig.formWidth" type="text" placeholder="如 600px" />
-              </div>
-              <div class="cfg-row">
-                <label>标签宽度</label>
-                <input v-model.number="globalConfig.labelWidth" type="number" />
-              </div>
-              <div class="cfg-row">
-                <label>标签位置</label>
-                <select v-model="globalConfig.labelPosition">
-                  <option v-for="o in LABEL_POSITION_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-              <div class="cfg-row">
-                <label>表单项间距</label>
-                <input v-model.number="globalConfig.gutter" type="number" />
-              </div>
-              <div class="cfg-row">
-                <label>按钮位置</label>
-                <select v-model="globalConfig.menuPosition">
-                  <option value="left">左对齐</option>
-                  <option value="center">居中</option>
-                  <option value="right">右对齐</option>
-                </select>
-              </div>
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="globalConfig.dialogDrag" type="checkbox" />
-                  弹窗可拖拽
-                </label>
-                <label>
-                  <input v-model="globalConfig.dialogClickModal" type="checkbox" />
-                  点击遮罩关闭
-                </label>
-                <label>
-                  <input v-model="globalConfig.dialogFullscreen" type="checkbox" />
-                  弹窗全屏
-                </label>
-              </div>
-            </template>
-            <!-- 搜索配置 -->
-            <template v-else-if="globalTab === '搜索配置'">
-              <div class="cfg-row">
-                <label>搜索项栅列</label>
-                <input v-model.number="globalConfig.searchSpan" type="number" />
-              </div>
-              <div class="cfg-row">
-                <label>搜索项间距</label>
-                <input v-model.number="globalConfig.searchGutter" type="number" />
-              </div>
-              <div class="cfg-row">
-                <label>搜索标签宽度</label>
-                <input v-model.number="globalConfig.searchLabelWidth" type="number" />
-              </div>
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="globalConfig.searchIcon" type="checkbox" />
-                  搜索图标
-                </label>
-              </div>
-            </template>
-
-            <!-- ===== 全局对齐：统一设置列内容和表头对齐方式 ===== -->
-            <template v-else-if="globalTab === '全局对齐'">
-              <div class="cfg-row">
-                <label>全局列对齐 (align)</label>
-                <select v-model="globalConfig.align">
-                  <option value="">默认</option>
-                  <option v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-              <div class="cfg-row">
-                <label>全局表头对齐 (headerAlign)</label>
-                <select v-model="globalConfig.headerAlign">
-                  <option value="">默认</option>
-                  <option v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-            </template>
-
-            <!-- ===== 默认排序：表格加载时的默认排序列与方向 ===== -->
-            <template v-else-if="globalTab === '默认排序'">
-              <div class="cfg-row">
-                <label>排序列名 (defaultSort.prop)</label>
-                <input v-model="globalConfig.defaultSortProp" type="text" placeholder="如 createTime" />
-              </div>
-              <div class="cfg-row">
-                <label>排序方向 (defaultSort.order)</label>
-                <select v-model="globalConfig.defaultSortOrder">
-                  <option value="ascending">升序</option>
-                  <option value="descending">降序</option>
-                </select>
-              </div>
-            </template>
-
-            <!-- ===== 样式类名：通过代码自定义行/单元格样式 ===== -->
-            <template v-else-if="globalTab === '样式类名'">
-              <div class="cfg-row">
-                <label>行类名函数 (rowClassName)</label>
-                <textarea
-                  v-model.lazy="globalConfig.rowClassNameCode"
-                  rows="3"
-                  placeholder="return rowIndex % 2 === 0 ? 'row-even' : 'row-odd';"
-                ></textarea>
-              </div>
-              <div class="cfg-row">
-                <label>单元格类名函数 (cellClassName)</label>
-                <textarea
-                  v-model.lazy="globalConfig.cellClassNameCode"
-                  rows="3"
-                  placeholder="return column.property === 'status' ? 'cell-status' : '';"
-                ></textarea>
-              </div>
-              <div class="cfg-row">
-                <label>表头行类名 (headerRowClassName)</label>
-                <input v-model="globalConfig.headerRowClassName" type="text" />
-              </div>
-            </template>
-
-            <!-- ===== 回调方法：弹窗打开/关闭前、合并行/列、合计行计算 ===== -->
-            <template v-else-if="globalTab === '回调方法'">
-              <div class="cfg-row">
-                <label>弹窗打开前 (beforeOpen)</label>
-                <textarea
-                  v-model.lazy="globalConfig.beforeOpenCode"
-                  rows="3"
-                  placeholder="done(); // 调用 done() 继续打开弹窗"
-                ></textarea>
-              </div>
-              <div class="cfg-row">
-                <label>弹窗关闭前 (beforeClose)</label>
-                <textarea
-                  v-model.lazy="globalConfig.beforeCloseCode"
-                  rows="3"
-                  placeholder="done(); // 调用 done() 继续关闭弹窗"
-                ></textarea>
-              </div>
-              <div class="cfg-row">
-                <label>合并行/列方法 (spanMethod)</label>
-                <textarea
-                  v-model.lazy="globalConfig.spanMethodCode"
-                  rows="3"
-                  placeholder="const { rowIndex, columnIndex } = param;"
-                ></textarea>
-              </div>
-              <div class="cfg-row">
-                <label>合计行计算 (summaryMethod)</label>
-                <textarea
-                  v-model.lazy="globalConfig.summaryMethodCode"
-                  rows="3"
-                  placeholder="const { columns, data } = param;"
-                ></textarea>
-              </div>
-            </template>
-
-            <!-- ===== 导出打印：打印按钮、Excel 导出、水印配置 ===== -->
-            <template v-else-if="globalTab === '导出打印'">
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="globalConfig.printBtn" type="checkbox" />
-                  打印按钮
-                </label>
-                <label>
-                  <input v-model="globalConfig.excelBtn" type="checkbox" />
-                  Excel 导出按钮
-                </label>
-              </div>
-              <div class="cfg-row">
-                <label>水印文字 (canvasOption.text)</label>
-                <input v-model="globalConfig.canvasText" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>水印透明度 (0-1)</label>
-                <input v-model.number="globalConfig.canvasOpacity" type="number" step="0.1" min="0" max="1" />
-              </div>
-            </template>
-
-            <!-- ===== 按钮文案：弹窗保存/修改/取消按钮的自定义文字 ===== -->
-            <template v-else-if="globalTab === '按钮文案'">
-              <div class="cfg-row">
-                <label>保存按钮文案 (saveBtnText)</label>
-                <input v-model="globalConfig.saveBtnText" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>修改按钮文案 (updateBtnText)</label>
-                <input v-model="globalConfig.updateBtnText" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>取消按钮文案 (cancelBtnText)</label>
-                <input v-model="globalConfig.cancelBtnText" type="text" />
-              </div>
-            </template>
-
-            <!-- ===== 全局字典：配置全局通用字典数据 ===== -->
-            <template v-else-if="globalTab === '全局字典'">
-              <div class="cfg-row">
-                <label>全局字典数据 (JSON 格式)</label>
-                <textarea
-                  v-model="globalConfig.globalDicData"
-                  rows="8"
-                  placeholder='{"sex": [{"label":"男","value":0},{"label":"女","value":1}]}'
-                ></textarea>
-              </div>
-            </template>
-
-            <!-- 数据绑定：表格 ↔ 表单 / 流程步骤表单 -->
-            <template v-else-if="globalTab === '数据绑定'">
-              <div class="cfg-row">
-                <!-- 20261104-chenweihua：来源绑定（模式 / 表单 / 流程 / 步骤）已统一到页面顶部下拉，此处不再重复 -->
-                <span class="cfg-meta">列来源：{{ BIND_TYPES.find(o => o.value === binding.bindType)?.label }}</span>
-              </div>
-
-              <div class="cfg-row">
-                <label>新建行为</label>
-                <select v-model="binding.addBehavior">
-                  <option v-for="o in ADD_BEHAVIORS" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-
-              <template v-if="binding.addBehavior === 'process'">
+            <ElTabs v-model="globalTab" class="panel-tabs">
+              <!-- 基础 -->
+              <ElTabPane label="基础" name="基础" lazy>
                 <div class="cfg-row">
-                  <label>选择流程 (procKey)</label>
-                  <select v-model="binding.procKey">
-                    <option v-for="o in processOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
-                  </select>
+                  <label>尺寸</label>
+                  <ElSelect v-model="globalConfig.size">
+                    <ElOption v-for="o in SIZE_OPTIONS" :key="o.value" :value="o.value" :label="o.label" />
+                  </ElSelect>
                 </div>
                 <div class="cfg-row">
-                  <label>实例列（流程状态 / 处理人等）</label>
-                  <div class="checkbox-list">
-                    <label v-for="c in instanceColumnOptions" :key="c.prop" class="chk">
-                      <input v-model="binding.instanceColumns" type="checkbox" :value="c.prop" />
-                      {{ c.label }} ({{ c.prop }})
-                    </label>
+                  <label>表格标题</label>
+                  <ElInput v-model="globalConfig.title" />
+                </div>
+              </ElTabPane>
+              <!-- 表格外观 -->
+              <ElTabPane label="表格外观" name="表格外观" lazy>
+                <div class="cfg-row">
+                  <label>表格高度</label>
+                  <ElInput v-model="globalConfig.height" placeholder="如 auto 或 400" />
+                </div>
+                <div class="cfg-row">
+                  <label>最大高度</label>
+                  <ElInputNumber v-model="globalConfig.maxHeight" size="small" controls-position="right" />
+                </div>
+                <div class="cfg-row">
+                  <label>行数据 Key</label>
+                  <ElInput v-model="globalConfig.rowKey" />
+                </div>
+                <div class="cfg-row">
+                  <label>空数据文本</label>
+                  <ElInput v-model="globalConfig.emptyText" />
+                </div>
+                <div class="cfg-row">
+                  <label>高度补偿(calcHeight)</label>
+                  <ElInputNumber v-model="globalConfig.calcHeight" size="small" controls-position="right" />
+                </div>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="globalConfig.stripe">斑马纹</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.border">纵向边框</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.fit">列宽自撑开</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.showHeader">显示表头</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.header">隐藏头部操作</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.highlightCurrentRow">高亮当前行</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.showOverflowTooltip">内容过长提示</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.virtualize">虚拟滚动</ElCheckbox>
+                </div>
+              </ElTabPane>
+              <!-- 序号列 -->
+              <ElTabPane label="序号列" name="序号列" lazy>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="globalConfig.index">显示序号列</ElCheckbox>
+                </div>
+                <div class="cfg-row">
+                  <label>序号列宽度</label>
+                  <ElInputNumber v-model="globalConfig.indexWidth" size="small" controls-position="right" />
+                </div>
+                <div class="cfg-row">
+                  <label>序号列冻结</label>
+                  <ElSelect v-model="globalConfig.indexFixed">
+                    <ElOption :value="true" label="冻结" />
+                    <ElOption :value="false" label="不冻结" />
+                  </ElSelect>
+                </div>
+                <div class="cfg-row">
+                  <label>序号列标题</label>
+                  <ElInput v-model="globalConfig.indexLabel" />
+                </div>
+              </ElTabPane>
+              <!-- 选择框 -->
+              <ElTabPane label="选择框" name="选择框" lazy>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="globalConfig.selection">显示选择框</ElCheckbox>
+                </div>
+                <div class="cfg-row">
+                  <label>选择框宽度</label>
+                  <ElInputNumber v-model="globalConfig.selectionWidth" size="small" controls-position="right" />
+                </div>
+                <div class="cfg-row">
+                  <label>选择框冻结</label>
+                  <ElSelect v-model="globalConfig.selectionFixed">
+                    <ElOption :value="true" label="冻结" />
+                    <ElOption :value="false" label="不冻结" />
+                  </ElSelect>
+                </div>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="globalConfig.reserveSelection">保留选中</ElCheckbox>
+                </div>
+              </ElTabPane>
+              <!-- 展开行 -->
+              <ElTabPane label="展开行" name="展开行" lazy>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="globalConfig.expand">展开行</ElCheckbox>
+                </div>
+                <div class="cfg-row">
+                  <label>展开列宽度</label>
+                  <ElInputNumber v-model="globalConfig.expandWidth" size="small" controls-position="right" />
+                </div>
+                <div class="cfg-row">
+                  <label>展开列冻结</label>
+                  <ElSelect v-model="globalConfig.expandFixed">
+                    <ElOption :value="true" label="冻结" />
+                    <ElOption :value="false" label="不冻结" />
+                  </ElSelect>
+                </div>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="globalConfig.defaultExpandAll">默认全展开</ElCheckbox>
+                </div>
+              </ElTabPane>
+              <!-- 操作栏 -->
+              <ElTabPane label="操作栏" name="操作栏" lazy>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="globalConfig.menu">显示操作栏</ElCheckbox>
+                </div>
+                <div class="cfg-row">
+                  <label>操作栏宽度</label>
+                  <ElInputNumber v-model="globalConfig.menuWidth" size="small" controls-position="right" />
+                </div>
+                <div class="cfg-row">
+                  <label>操作栏标题</label>
+                  <ElInput v-model="globalConfig.menuTitle" />
+                </div>
+                <div class="cfg-row">
+                  <label>操作列冻结</label>
+                  <ElSelect v-model="globalConfig.menuFixed">
+                    <ElOption :value="false" label="不冻结" />
+                    <ElOption :value="true" label="冻结" />
+                    <ElOption value="left" label="左冻结" />
+                    <ElOption value="right" label="右冻结" />
+                  </ElSelect>
+                </div>
+                <div class="cfg-row">
+                  <label>按钮样式</label>
+                  <ElSelect v-model="globalConfig.menuType">
+                    <ElOption v-for="o in MENU_TYPE_OPTIONS" :key="o.value" :value="o.value" :label="o.label" />
+                  </ElSelect>
+                </div>
+                <div class="cfg-row">
+                  <label>按钮对齐</label>
+                  <ElSelect v-model="globalConfig.menuAlign">
+                    <ElOption v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value" :label="o.label" />
+                  </ElSelect>
+                </div>
+                <div class="cfg-row">
+                  <label>表头对齐</label>
+                  <ElSelect v-model="globalConfig.menuHeaderAlign">
+                    <ElOption v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value" :label="o.label" />
+                  </ElSelect>
+                </div>
+              </ElTabPane>
+              <!-- 功能按钮 -->
+              <ElTabPane label="功能按钮" name="功能按钮" lazy>
+                <div class="cfg-row">
+                  <label>新增按钮文案</label>
+                  <ElInput v-model="globalConfig.addBtnText" />
+                </div>
+                <div class="cfg-row">
+                  <label>编辑按钮文案</label>
+                  <ElInput v-model="globalConfig.editBtnText" />
+                </div>
+                <div class="cfg-row">
+                  <label>删除按钮文案</label>
+                  <ElInput v-model="globalConfig.delBtnText" />
+                </div>
+                <div class="cfg-row">
+                  <label>查看按钮文案</label>
+                  <ElInput v-model="globalConfig.viewBtnText" />
+                </div>
+                <div class="cfg-row">
+                  <label>新增按钮图标</label>
+                  <ElInput v-model="globalConfig.addBtnIcon" placeholder="如 el-icon-plus" />
+                </div>
+                <div class="cfg-row">
+                  <label>编辑按钮图标</label>
+                  <ElInput v-model="globalConfig.editBtnIcon" placeholder="如 el-icon-edit" />
+                </div>
+                <div class="cfg-row">
+                  <label>删除按钮图标</label>
+                  <ElInput v-model="globalConfig.delBtnIcon" placeholder="如 el-icon-delete" />
+                </div>
+                <div class="cfg-row">
+                  <label>查看按钮图标</label>
+                  <ElInput v-model="globalConfig.viewBtnIcon" placeholder="如 el-icon-view" />
+                </div>
+                <div class="cfg-row">
+                  <label>搜索按钮文案</label>
+                  <ElInput v-model="globalConfig.searchBtnText" />
+                </div>
+                <div class="cfg-row">
+                  <label>清空按钮文案</label>
+                  <ElInput v-model="globalConfig.emptyBtnText" />
+                </div>
+                <div class="cfg-row">
+                  <label>弹窗确定文案</label>
+                  <ElInput v-model="globalConfig.submitText" />
+                </div>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="globalConfig.addBtn">新增</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.editBtn">编辑</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.delBtn">删除</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.viewBtn">查看</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.updateBtn">弹窗修改</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.saveBtn">弹窗保存</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.cancelBtn">弹窗取消</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.searchBtn">搜索</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.refreshBtn">刷新</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.columnBtn">列显隐</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.filterBtn">过滤</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.gridBtn">卡片切换</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.dateBtn">日期</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.addRowBtn">行新增</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.showColumnBtn">列状态保存</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.emptyBtn">清空</ElCheckbox>
+                </div>
+              </ElTabPane>
+              <!-- 排序合计 -->
+              <ElTabPane label="排序合计" name="排序合计" lazy>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="globalConfig.showSummary">表尾合计行</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.sortable">全局列排序</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.columnSort">列拖拽排序</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.columnState">列状态持久化</ElCheckbox>
+                </div>
+                <div class="cfg-row">
+                  <label>列状态 Key</label>
+                  <ElInput v-model="globalConfig.columnStateKey" placeholder="如 avue_column_state" />
+                </div>
+              </ElTabPane>
+              <!-- 树形卡片 -->
+              <ElTabPane label="树形卡片" name="树形卡片" lazy>
+                <div class="cfg-row">
+                  <label>卡片栅格</label>
+                  <ElInputNumber v-model="globalConfig.gridSpan" size="small" controls-position="right" />
+                </div>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="globalConfig.lazy">懒加载子节点</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.grid">卡片模式</ElCheckbox>
+                </div>
+                <div class="cfg-row">
+                  <label>父级节点 Key</label>
+                  <ElInput v-model="globalConfig.rowParentKey" placeholder="如 parentId" />
+                </div>
+                <div class="cfg-row">
+                  <label>卡片高度</label>
+                  <ElInputNumber
+                    v-model="globalConfig.gridHeight"
+                    size="small"
+                    controls-position="right"
+                    placeholder="0 为自适应"
+                  />
+                </div>
+                <div class="cfg-row">
+                  <label>卡片背景</label>
+                  <ElInput v-model="globalConfig.gridBackground" placeholder="如 #f5f5f5" />
+                </div>
+              </ElTabPane>
+              <!-- 弹窗表单 -->
+              <ElTabPane label="弹窗表单" name="弹窗表单" lazy>
+                <div class="cfg-row">
+                  <label>弹窗类型</label>
+                  <ElSelect v-model="globalConfig.dialogType">
+                    <ElOption v-for="o in DIALOG_TYPE_OPTIONS" :key="o.value" :value="o.value" :label="o.label" />
+                  </ElSelect>
+                </div>
+                <div class="cfg-row">
+                  <label>弹窗宽度</label>
+                  <ElInput v-model="globalConfig.dialogWidth" placeholder="如 50%" />
+                </div>
+                <div class="cfg-row">
+                  <label>弹窗顶部距离</label>
+                  <ElInput v-model="globalConfig.dialogTop" />
+                </div>
+                <div class="cfg-row">
+                  <label>表单宽度</label>
+                  <ElInput v-model="globalConfig.formWidth" placeholder="如 600px" />
+                </div>
+                <div class="cfg-row">
+                  <label>标签宽度</label>
+                  <ElInputNumber v-model="globalConfig.labelWidth" size="small" controls-position="right" />
+                </div>
+                <div class="cfg-row">
+                  <label>标签位置</label>
+                  <ElSelect v-model="globalConfig.labelPosition">
+                    <ElOption v-for="o in LABEL_POSITION_OPTIONS" :key="o.value" :value="o.value" :label="o.label" />
+                  </ElSelect>
+                </div>
+                <div class="cfg-row">
+                  <label>表单项间距</label>
+                  <ElInputNumber v-model="globalConfig.gutter" size="small" controls-position="right" />
+                </div>
+                <div class="cfg-row">
+                  <label>按钮位置</label>
+                  <ElSelect v-model="globalConfig.menuPosition">
+                    <ElOption value="left" label="左对齐" />
+                    <ElOption value="center" label="居中" />
+                    <ElOption value="right" label="右对齐" />
+                  </ElSelect>
+                </div>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="globalConfig.dialogDrag">弹窗可拖拽</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.dialogClickModal">点击遮罩关闭</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.dialogFullscreen">弹窗全屏</ElCheckbox>
+                </div>
+              </ElTabPane>
+              <!-- 搜索配置 -->
+              <ElTabPane label="搜索配置" name="搜索配置" lazy>
+                <div class="cfg-row">
+                  <label>搜索项栅列</label>
+                  <ElInputNumber v-model="globalConfig.searchSpan" size="small" controls-position="right" />
+                </div>
+                <div class="cfg-row">
+                  <label>搜索项间距</label>
+                  <ElInputNumber v-model="globalConfig.searchGutter" size="small" controls-position="right" />
+                </div>
+                <div class="cfg-row">
+                  <label>搜索标签宽度</label>
+                  <ElInputNumber v-model="globalConfig.searchLabelWidth" size="small" controls-position="right" />
+                </div>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="globalConfig.searchIcon">搜索图标</ElCheckbox>
+                </div>
+              </ElTabPane>
+
+              <!-- ===== 全局对齐：统一设置列内容和表头对齐方式 ===== -->
+              <ElTabPane label="全局对齐" name="全局对齐" lazy>
+                <div class="cfg-row">
+                  <label>全局列对齐 (align)</label>
+                  <ElSelect v-model="globalConfig.align">
+                    <ElOption value="" label="默认" />
+                    <ElOption v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value" :label="o.label" />
+                  </ElSelect>
+                </div>
+                <div class="cfg-row">
+                  <label>全局表头对齐 (headerAlign)</label>
+                  <ElSelect v-model="globalConfig.headerAlign">
+                    <ElOption value="" label="默认" />
+                    <ElOption v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value" :label="o.label" />
+                  </ElSelect>
+                </div>
+              </ElTabPane>
+
+              <!-- ===== 默认排序：表格加载时的默认排序列与方向 ===== -->
+              <ElTabPane label="默认排序" name="默认排序" lazy>
+                <div class="cfg-row">
+                  <label>排序列名 (defaultSort.prop)</label>
+                  <ElInput v-model="globalConfig.defaultSortProp" placeholder="如 createTime" />
+                </div>
+                <div class="cfg-row">
+                  <label>排序方向 (defaultSort.order)</label>
+                  <ElSelect v-model="globalConfig.defaultSortOrder">
+                    <ElOption value="ascending" label="升序" />
+                    <ElOption value="descending" label="降序" />
+                  </ElSelect>
+                </div>
+              </ElTabPane>
+
+              <!-- ===== 样式类名：通过代码自定义行/单元格样式 ===== -->
+              <ElTabPane label="样式类名" name="样式类名" lazy>
+                <div class="cfg-row">
+                  <label>行类名函数 (rowClassName)</label>
+                  <ElInput
+                    v-model="globalConfig.rowClassNameCode"
+                    type="textarea"
+                    :rows="3"
+                    placeholder="return rowIndex % 2 === 0 ? 'row-even' : 'row-odd';"
+                  />
+                </div>
+                <div class="cfg-row">
+                  <label>单元格类名函数 (cellClassName)</label>
+                  <ElInput
+                    v-model="globalConfig.cellClassNameCode"
+                    type="textarea"
+                    :rows="3"
+                    placeholder="return column.property === 'status' ? 'cell-status' : '';"
+                  />
+                </div>
+                <div class="cfg-row">
+                  <label>表头行类名 (headerRowClassName)</label>
+                  <ElInput v-model="globalConfig.headerRowClassName" />
+                </div>
+              </ElTabPane>
+
+              <!-- ===== 回调方法：弹窗打开/关闭前、合并行/列、合计行计算 ===== -->
+              <ElTabPane label="回调方法" name="回调方法" lazy>
+                <div class="cfg-row">
+                  <label>弹窗打开前 (beforeOpen)</label>
+                  <ElInput
+                    v-model="globalConfig.beforeOpenCode"
+                    type="textarea"
+                    :rows="3"
+                    placeholder="done(); // 调用 done() 继续打开弹窗"
+                  />
+                </div>
+                <div class="cfg-row">
+                  <label>弹窗关闭前 (beforeClose)</label>
+                  <ElInput
+                    v-model="globalConfig.beforeCloseCode"
+                    type="textarea"
+                    :rows="3"
+                    placeholder="done(); // 调用 done() 继续关闭弹窗"
+                  />
+                </div>
+                <div class="cfg-row">
+                  <label>合并行/列方法 (spanMethod)</label>
+                  <ElInput
+                    v-model="globalConfig.spanMethodCode"
+                    type="textarea"
+                    :rows="3"
+                    placeholder="const { rowIndex, columnIndex } = param;"
+                  />
+                </div>
+                <div class="cfg-row">
+                  <label>合计行计算 (summaryMethod)</label>
+                  <ElInput
+                    v-model="globalConfig.summaryMethodCode"
+                    type="textarea"
+                    :rows="3"
+                    placeholder="const { columns, data } = param;"
+                  />
+                </div>
+              </ElTabPane>
+
+              <!-- ===== 导出打印：打印按钮、Excel 导出、水印配置 ===== -->
+              <ElTabPane label="导出打印" name="导出打印" lazy>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="globalConfig.printBtn">打印按钮</ElCheckbox>
+                  <ElCheckbox v-model="globalConfig.excelBtn">Excel 导出按钮</ElCheckbox>
+                </div>
+                <div class="cfg-row">
+                  <label>水印文字 (canvasOption.text)</label>
+                  <ElInput v-model="globalConfig.canvasText" />
+                </div>
+                <div class="cfg-row">
+                  <label>水印透明度 (0-1)</label>
+                  <ElInputNumber
+                    v-model="globalConfig.canvasOpacity"
+                    size="small"
+                    controls-position="right"
+                    :step="0.1"
+                    :min="0"
+                    :max="1"
+                  />
+                </div>
+              </ElTabPane>
+
+              <!-- ===== 按钮文案：弹窗保存/修改/取消按钮的自定义文字 ===== -->
+              <ElTabPane label="按钮文案" name="按钮文案" lazy>
+                <div class="cfg-row">
+                  <label>保存按钮文案 (saveBtnText)</label>
+                  <ElInput v-model="globalConfig.saveBtnText" />
+                </div>
+                <div class="cfg-row">
+                  <label>修改按钮文案 (updateBtnText)</label>
+                  <ElInput v-model="globalConfig.updateBtnText" />
+                </div>
+                <div class="cfg-row">
+                  <label>取消按钮文案 (cancelBtnText)</label>
+                  <ElInput v-model="globalConfig.cancelBtnText" />
+                </div>
+              </ElTabPane>
+
+              <!-- ===== 全局字典：配置全局通用字典数据 ===== -->
+              <ElTabPane label="全局字典" name="全局字典" lazy>
+                <div class="cfg-row">
+                  <label>全局字典数据 (JSON 格式)</label>
+                  <ElInput
+                    v-model="globalConfig.globalDicData"
+                    type="textarea"
+                    :rows="8"
+                    placeholder='{"sex": [{"label":"男","value":0},{"label":"女","value":1}]}'
+                  />
+                </div>
+              </ElTabPane>
+
+              <!-- 数据绑定：表格 ↔ 表单 / 流程步骤表单 -->
+              <ElTabPane label="数据绑定" name="数据绑定" lazy>
+                <div class="cfg-row">
+                  <!-- 20261104-chenweihua：来源绑定（模式 / 表单 / 流程 / 步骤）已统一到页面顶部下拉，此处不再重复 -->
+                  <span class="cfg-meta">列来源：{{ BIND_TYPES.find(o => o.value === binding.bindType)?.label }}</span>
+                </div>
+
+                <div class="cfg-row">
+                  <label>新建行为</label>
+                  <ElSelect v-model="binding.addBehavior">
+                    <ElOption v-for="o in ADD_BEHAVIORS" :key="o.value" :value="o.value" :label="o.label" />
+                  </ElSelect>
+                </div>
+
+                <template v-if="binding.addBehavior === 'process'">
+                  <div class="cfg-row">
+                    <label>选择流程 (procKey)</label>
+                    <ElSelect v-model="binding.procKey">
+                      <ElOption v-for="o in processOptions" :key="o.value" :value="o.value" :label="o.label" />
+                    </ElSelect>
                   </div>
+                  <div class="cfg-row">
+                    <label>实例列（流程状态 / 处理人等）</label>
+                    <ElCheckboxGroup v-model="binding.instanceColumns" class="cfg-checks">
+                      <ElCheckbox v-for="c in instanceColumnOptions" :key="c.prop" :value="c.prop">
+                        {{ c.label }} ({{ c.prop }})
+                      </ElCheckbox>
+                    </ElCheckboxGroup>
+                  </div>
+                </template>
+
+                <div class="cfg-row">
+                  <label>行权限范围</label>
+                  <ElSelect v-model="binding.rowScope">
+                    <ElOption v-for="o in ROW_SCOPES" :key="o.value" :value="o.value" :label="o.label" />
+                  </ElSelect>
                 </div>
-              </template>
 
-              <div class="cfg-row">
-                <label>行权限范围</label>
-                <select v-model="binding.rowScope">
-                  <option v-for="o in ROW_SCOPES" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-
-              <hr class="cfg-divider" />
-              <div class="cfg-row">
-                <button class="cfg-btn cfg-btn-primary" :disabled="bindingSaving" @click="saveBinding">
-                  {{ bindingSaving ? '保存中...' : '保存绑定' }}
-                </button>
-              </div>
-              <p class="cfg-tip">
-                绑定决定数据来源与新建行为；来源字段通过「导入字段」加入列配置后，需点右上角「保存配置」落盘。
-              </p>
-            </template>
-
-            <!-- 字段迁移（G1）：已发布表单改名/删字段/改类型的三步修复 -->
-            <template v-else-if="globalTab === '字段迁移'">
-              <div class="cfg-row">
-                <label>迁移目标表单</label>
-                <input :value="migrationTargetKey || '未绑定常规表单'" type="text" readonly />
-              </div>
-              <div class="cfg-row">
-                <button class="cfg-btn cfg-btn-primary" :disabled="migrationBusy" @click="runMigrationPlan">
-                  {{ migrationBusy ? '处理中...' : '检测漂移并生成计划' }}
-                </button>
-              </div>
-
-              <template v-if="migrationPlans.length > 0">
                 <hr class="cfg-divider" />
                 <div class="cfg-row">
-                  <label>待执行计划（{{ migrationPlans.length }} 项）</label>
+                  <ElButton type="primary" size="small" :disabled="bindingSaving" @click="saveBinding">
+                    {{ bindingSaving ? '保存中...' : '保存绑定' }}
+                  </ElButton>
                 </div>
-                <div v-for="p in migrationPlans" :key="p.id" class="column-item">
+                <p class="cfg-tip">
+                  绑定决定数据来源与新建行为；来源字段通过「导入字段」加入列配置后，需点右上角「保存配置」落盘。
+                </p>
+              </ElTabPane>
+
+              <!-- 字段迁移（G1）：已发布表单改名/删字段/改类型的三步修复 -->
+              <ElTabPane label="字段迁移" name="字段迁移" lazy>
+                <div class="cfg-row">
+                  <label>迁移目标表单</label>
+                  <ElInput :model-value="migrationTargetKey || '未绑定常规表单'" readonly />
+                </div>
+                <div class="cfg-row">
+                  <ElButton type="primary" size="small" :disabled="migrationBusy" @click="runMigrationPlan">
+                    {{ migrationBusy ? '处理中...' : '检测漂移并生成计划' }}
+                  </ElButton>
+                </div>
+
+                <template v-if="migrationPlans.length > 0">
+                  <hr class="cfg-divider" />
+                  <div class="cfg-row">
+                    <label>待执行计划（{{ migrationPlans.length }} 项）</label>
+                  </div>
+                  <div v-for="p in migrationPlans" :key="p.id" class="column-item">
+                    <span class="col-label">
+                      {{ MIGRATION_KIND_LABELS[p.changeKind] || p.changeKind }}： {{ p.oldField }}
+                      <template v-if="p.newField">→ {{ p.newField }}</template>
+                      <template v-if="p.changeKind === 'type'">（{{ p.oldType }} → {{ p.newType }}）</template>
+                    </span>
+                    <span class="col-actions">
+                      <ElButton
+                        type="primary"
+                        size="small"
+                        :disabled="migrationBusy"
+                        @click.stop="runMigrationExecute(p)"
+                      >
+                        执行
+                      </ElButton>
+                    </span>
+                  </div>
+                </template>
+
+                <hr class="cfg-divider" />
+                <div class="cfg-row"><label>迁移历史</label></div>
+                <div v-if="migrationHistory.length === 0" class="cfg-row">
+                  <span class="cfg-tip">暂无迁移记录</span>
+                </div>
+                <div v-for="h in migrationHistory" :key="h.id" class="column-item">
                   <span class="col-label">
-                    {{ MIGRATION_KIND_LABELS[p.changeKind] || p.changeKind }}： {{ p.oldField }}
-                    <template v-if="p.newField">→ {{ p.newField }}</template>
-                    <template v-if="p.changeKind === 'type'">（{{ p.oldType }} → {{ p.newType }}）</template>
+                    {{ MIGRATION_KIND_LABELS[h.changeKind] || h.changeKind }}： {{ h.oldField }}
+                    <template v-if="h.newField">→ {{ h.newField }}</template>
+                    ｜{{ MIGRATION_STATUS_LABELS[h.status] || h.status }}
                   </span>
                   <span class="col-actions">
-                    <button
-                      class="cfg-btn cfg-btn-sm cfg-btn-primary"
+                    <ElButton
+                      v-if="h.status === 'done'"
+                      type="danger"
+                      plain
+                      size="small"
                       :disabled="migrationBusy"
-                      @click.stop="runMigrationExecute(p)"
+                      @click.stop="runMigrationRollback(h)"
                     >
-                      执行
-                    </button>
+                      回滚
+                    </ElButton>
                   </span>
                 </div>
-              </template>
-
-              <hr class="cfg-divider" />
-              <div class="cfg-row"><label>迁移历史</label></div>
-              <div v-if="migrationHistory.length === 0" class="cfg-row"><span class="cfg-tip">暂无迁移记录</span></div>
-              <div v-for="h in migrationHistory" :key="h.id" class="column-item">
-                <span class="col-label">
-                  {{ MIGRATION_KIND_LABELS[h.changeKind] || h.changeKind }}： {{ h.oldField }}
-                  <template v-if="h.newField">→ {{ h.newField }}</template>
-                  ｜{{ MIGRATION_STATUS_LABELS[h.status] || h.status }}
-                </span>
-                <span class="col-actions">
-                  <button
-                    v-if="h.status === 'done'"
-                    class="cfg-btn cfg-btn-sm cfg-btn-danger"
-                    :disabled="migrationBusy"
-                    @click.stop="runMigrationRollback(h)"
-                  >
-                    回滚
-                  </button>
-                </span>
-              </div>
-              <p class="cfg-tip">
-                改名/删字段的旧列只归档不删除（列名 _arc_
-                前缀），数据保留可回滚；执行与回滚均为单事务原子，失败自动整体回退。
-              </p>
-            </template>
+                <p class="cfg-tip">
+                  改名/删字段的旧列只归档不删除（列名 _arc_
+                  前缀），数据保留可回滚；执行与回滚均为单事务原子，失败自动整体回退。
+                </p>
+              </ElTabPane>
+            </ElTabs>
           </div>
         </div>
 
         <div class="panel">
           <div class="panel-title">
             <span>列配置</span>
-            <button class="cfg-btn cfg-btn-sm cfg-btn-primary" @click="addColumn">+ 添加列</button>
+            <ElButton type="primary" size="small" @click="addColumn">+ 添加列</ElButton>
           </div>
           <div v-if="selectedIdxs.size > 0" class="batch-bar">
             <span class="batch-count">已选 {{ selectedIdxs.size }} 列</span>
-            <button class="cfg-btn cfg-btn-sm" @click="batchSetSearch(true)">批量开搜索</button>
-            <button class="cfg-btn cfg-btn-sm" @click="batchSetSearch(false)">批量关搜索</button>
-            <input v-model.number="batchWidth" class="batch-w" type="number" placeholder="宽" />
-            <button class="cfg-btn cfg-btn-sm" @click="batchSetWidth(batchWidth)">设宽</button>
-            <button class="cfg-btn cfg-btn-sm cfg-btn-danger" @click="batchRemoveColumns">批量删除</button>
-            <button class="cfg-btn cfg-btn-sm" @click="clearColumnSelect">取消</button>
+            <ElButton size="small" @click="batchSetSearch(true)">批量开搜索</ElButton>
+            <ElButton size="small" @click="batchSetSearch(false)">批量关搜索</ElButton>
+            <ElInput
+              class="batch-w"
+              type="number"
+              placeholder="宽"
+              :model-value="String(batchWidth)"
+              @update:model-value="batchWidth = Number($event)"
+            />
+            <ElButton size="small" @click="batchSetWidth(batchWidth)">设宽</ElButton>
+            <ElButton type="danger" plain size="small" @click="batchRemoveColumns">批量删除</ElButton>
+            <ElButton size="small" @click="clearColumnSelect">取消</ElButton>
           </div>
           <div class="column-list">
             <div
@@ -2380,25 +2250,26 @@ const COLUMN_TABS = [
               :class="{ active: selectedIndex === idx, 'col-selected': selectedIdxs.has(idx) }"
               @click="selectedIndex = idx"
             >
-              <input
+              <!--
+                20261104-chenweihua：勾选改由 change 触发——el-checkbox 根节点是 label，
+                点标签空白处浏览器会再向内部 input 派发一次 click，若用 @click 会翻两次等于没选中；
+                click 只保留 .stop，避免冒泡到 .column-item 把「选中该列」一起触发。
+              -->
+              <ElCheckbox
                 class="col-check"
-                type="checkbox"
-                :checked="selectedIdxs.has(idx)"
-                @click.stop="toggleColumnSelect(idx)"
+                :model-value="selectedIdxs.has(idx)"
+                @click.stop
+                @change="toggleColumnSelect(idx)"
               />
               <span class="col-idx">{{ idx + 1 }}</span>
               <span class="col-label">{{ col.label }}</span>
               <span class="col-type">{{ COLUMN_TYPES.find(t => t.value === col.type)?.label || col.type }}</span>
               <span class="col-actions">
-                <button class="cfg-btn cfg-btn-sm" :disabled="idx === 0" @click.stop="moveColumn(idx, -1)">↑</button>
-                <button
-                  class="cfg-btn cfg-btn-sm"
-                  :disabled="idx === columns.length - 1"
-                  @click.stop="moveColumn(idx, 1)"
-                >
+                <ElButton size="small" :disabled="idx === 0" @click.stop="moveColumn(idx, -1)">↑</ElButton>
+                <ElButton size="small" :disabled="idx === columns.length - 1" @click.stop="moveColumn(idx, 1)">
                   ↓
-                </button>
-                <button class="cfg-btn cfg-btn-sm cfg-btn-danger" @click.stop="removeColumn(idx)">×</button>
+                </ElButton>
+                <ElButton type="danger" plain size="small" @click.stop="removeColumn(idx)">×</ElButton>
               </span>
             </div>
           </div>
@@ -2410,638 +2281,574 @@ const COLUMN_TABS = [
         <div class="panel">
           <div class="panel-title">列详情 - {{ columns[selectedIndex]?.label || '无' }}</div>
           <div v-if="columns[selectedIndex]" class="panel-body">
-            <div class="panel-tabs">
-              <button
-                v-for="tab in COLUMN_TABS"
-                :key="tab"
-                class="tab-btn"
-                :class="{ active: columnTab === tab }"
-                @click="columnTab = tab"
-              >
-                {{ tab }}
-              </button>
-            </div>
-
-            <!-- 基础 -->
-            <template v-if="columnTab === '基础'">
-              <div class="cfg-row">
-                <label>列标题 (label)</label>
-                <input v-model="columns[selectedIndex].label" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>字段名 (prop)</label>
-                <input v-model="columns[selectedIndex].prop" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>类型 (type)</label>
-                <select v-model="columns[selectedIndex].type">
-                  <option v-for="o in COLUMN_TYPES" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-              <div class="cfg-row">
-                <label>列宽 (width)</label>
-                <input v-model="columns[selectedIndex].width" type="text" placeholder="如 180" />
-              </div>
-              <div class="cfg-row">
-                <label>最小宽度 (minWidth)</label>
-                <input v-model="columns[selectedIndex].minWidth" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>列冻结 (fixed)</label>
-                <select v-model="columns[selectedIndex].fixed">
-                  <option v-for="o in FIXED_OPTIONS" :key="String(o.value)" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-              <div class="cfg-row">
-                <label>对齐 (align)</label>
-                <select v-model="columns[selectedIndex].align">
-                  <option v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-              <div class="cfg-row">
-                <label>表头对齐</label>
-                <select v-model="columns[selectedIndex].headerAlign">
-                  <option value="">默认</option>
-                  <option v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-              <div class="cfg-row">
-                <label>表单跨度 (span)</label>
-                <input v-model.number="columns[selectedIndex].span" type="number" min="1" max="24" />
-              </div>
-              <div class="cfg-row">
-                <label>默认值 (value)</label>
-                <input v-model="columns[selectedIndex].value" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>占位文本</label>
-                <input v-model="columns[selectedIndex].placeholder" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>起始占位符</label>
-                <input v-model="columns[selectedIndex].startPlaceholder" type="text" placeholder="范围选择时" />
-              </div>
-              <div class="cfg-row">
-                <label>结束占位符</label>
-                <input v-model="columns[selectedIndex].endPlaceholder" type="text" placeholder="范围选择时" />
-              </div>
-              <div class="cfg-row">
-                <label>最大输入长度</label>
-                <input v-model.number="columns[selectedIndex].maxlength" type="number" />
-              </div>
-              <div class="cfg-row">
-                <label>最小输入长度</label>
-                <input v-model.number="columns[selectedIndex].minlength" type="number" />
-              </div>
-              <div class="cfg-row">
-                <label>正则校验 (pattern)</label>
-                <input v-model="columns[selectedIndex].pattern" type="text" placeholder="如 ^1[3-9]\\d{9}$" />
-              </div>
-              <div class="cfg-row">
-                <label>分组名</label>
-                <input v-model="columns[selectedIndex].group" type="text" placeholder="同名列在表单内归为一组" />
-              </div>
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="columns[selectedIndex].resizable" type="checkbox" />
-                  可拖动宽度
-                </label>
-                <div class="cfg-row cfg-mt">
-                  <label>排序 (sortable)</label>
-                  <select v-model="columns[selectedIndex].sortable">
-                    <option v-for="o in SORTABLE_OPTIONS" :key="String(o.value)" :value="o.value">{{ o.label }}</option>
-                  </select>
-                </div>
-                <label>
-                  <input v-model="columns[selectedIndex].overHidden" type="checkbox" />
-                  超长提示
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].ellipsis" type="checkbox" />
-                  超长省略号
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].required" type="checkbox" />
-                  必填
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].hide" type="checkbox" />
-                  表格隐藏
-                </label>
-              </div>
-            </template>
-
-            <!-- 搜索 -->
-            <template v-if="columnTab === '搜索'">
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="columns[selectedIndex].search" type="checkbox" />
-                  是否为搜索项
-                </label>
-              </div>
-              <div class="cfg-row">
-                <label>搜索初始值</label>
-                <input v-model="columns[selectedIndex].searchValue" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>搜索占位文本</label>
-                <input v-model="columns[selectedIndex].searchPlaceholder" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>搜索项栅列</label>
-                <input v-model.number="columns[selectedIndex].searchSpan" type="number" />
-              </div>
-              <div class="cfg-row">
-                <label>搜索标签宽度</label>
-                <input v-model.number="columns[selectedIndex].searchLabelWidth" type="number" />
-              </div>
-              <div class="cfg-row">
-                <label>搜索标签位置</label>
-                <select v-model="columns[selectedIndex].searchLabelPosition">
-                  <option value="">默认</option>
-                  <option v-for="o in LABEL_POSITION_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="columns[selectedIndex].searchRange" type="checkbox" />
-                  范围搜索
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].searchClearable" type="checkbox" />
-                  可清除
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].searchMultiple" type="checkbox" />
-                  多选
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].searchTags" type="checkbox" />
-                  标签模式
-                </label>
-              </div>
-              <!-- 搜索排序：控制搜索项在搜索栏中的排列顺序 -->
-              <div class="cfg-row">
-                <label>搜索排序 (searchOrder)</label>
-                <input v-model.number="columns[selectedIndex].searchOrder" type="number" />
-              </div>
-              <!-- 搜索类型：覆盖搜索时的组件类型，如 select 改为 input -->
-              <div class="cfg-row">
-                <label>搜索类型 (searchType)</label>
-                <select v-model="columns[selectedIndex].searchType">
-                  <option value="">默认</option>
-                  <option v-for="o in SEARCH_TYPE_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-            </template>
-
-            <!-- 表单显隐 -->
-            <template v-if="columnTab === '表单显隐'">
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="columns[selectedIndex].display" type="checkbox" />
-                  弹窗显示
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].addDisplay" type="checkbox" />
-                  新增时显示
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].editDisplay" type="checkbox" />
-                  编辑时显示
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].viewDisplay" type="checkbox" />
-                  查看时显示
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].disabled" type="checkbox" />
-                  禁用
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].addDisabled" type="checkbox" />
-                  新增时禁用
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].editDisabled" type="checkbox" />
-                  编辑时禁用
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].viewDisabled" type="checkbox" />
-                  查看时禁用
-                </label>
-              </div>
-            </template>
-
-            <!-- 字典 -->
-            <template v-if="columnTab === '字典'">
-              <div class="cfg-row">
-                <label>字典数据 (每行一个，格式: 标签,值)</label>
-                <textarea
-                  v-model="columns[selectedIndex].dicData"
-                  rows="5"
-                  placeholder="管理员,admin&#10;普通用户,user"
-                ></textarea>
-              </div>
-              <!-- 20261003-chenweihua：结构化编辑字典项，改的就是上面的 dicData 文本 -->
-              <div class="cfg-row">
-                <label>字典项（结构化编辑）</label>
-                <div class="dic-rows">
-                  <div v-for="(row, idx) in dicRows" :key="idx" class="dic-row">
-                    <input
-                      :value="row.label"
-                      type="text"
-                      placeholder="标签"
-                      @input="updateDicRow(idx, 'label', ($event.target as HTMLInputElement).value)"
-                    />
-                    <input
-                      :value="row.value"
-                      type="text"
-                      placeholder="值"
-                      @input="updateDicRow(idx, 'value', ($event.target as HTMLInputElement).value)"
-                    />
-                    <button class="cfg-btn cfg-btn-sm cfg-btn-danger" @click="removeDicRow(idx)">×</button>
-                  </div>
-                  <button class="cfg-btn cfg-btn-sm cfg-btn-primary" @click="addDicRow">+ 添加字典项</button>
-                </div>
-              </div>
-              <div class="cfg-row">
-                <label>字典请求方式</label>
-                <select v-model="columns[selectedIndex].dicMethod">
-                  <option value="">不请求</option>
-                  <option value="get">GET</option>
-                  <option value="post">POST</option>
-                </select>
-              </div>
-              <div class="cfg-row">
-                <label>字典接口 URL</label>
-                <input v-model="columns[selectedIndex].dicUrl" type="text" />
-              </div>
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="columns[selectedIndex].dicFlag" type="checkbox" />
-                  打开表单时重新请求
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].filterable" type="checkbox" />
-                  可筛选
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].multiple" type="checkbox" />
-                  多选
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].allowCreate" type="checkbox" />
-                  允许创建
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].defaultFirstOption" type="checkbox" />
-                  首选项默认选中
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].checkStrictly" type="checkbox" />
-                  父子不关联
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].accordion" type="checkbox" />
-                  手风琴模式
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].showAllLevels" type="checkbox" />
-                  显示全部级别
-                </label>
-              </div>
-              <div class="cfg-row">
-                <label>展开触发方式</label>
-                <select v-model="columns[selectedIndex].expandTrigger">
-                  <option value="">默认</option>
-                  <option value="hover">悬停</option>
-                  <option value="click">点击</option>
-                </select>
-              </div>
-              <div class="cfg-row">
-                <label>分隔符</label>
-                <input v-model="columns[selectedIndex].separator" type="text" />
-              </div>
-              <!-- 以下为选择类组件通用属性 -->
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="columns[selectedIndex].clearable" type="checkbox" />
-                  可清空
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].collapseTags" type="checkbox" />
-                  折叠标签
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].emitPath" type="checkbox" />
-                  返回完整路径(级联)
-                </label>
-              </div>
-            </template>
-
-            <!-- 数字日期 -->
-            <template v-if="columnTab === '数字日期'">
-              <template v-if="NUMBER_TYPES.includes(columns[selectedIndex].type)">
+            <!-- 20261104-chenweihua：列详情页签条与内容块合并为 el-tabs，原 v-if 内容块搬入同名 el-tab-pane -->
+            <ElTabs v-model="columnTab" class="panel-tabs">
+              <!-- 基础 -->
+              <ElTabPane label="基础" name="基础" lazy>
                 <div class="cfg-row">
-                  <label>最小值</label>
-                  <input v-model.number="columns[selectedIndex].min" type="number" />
+                  <label>列标题 (label)</label>
+                  <ElInput v-model="columns[selectedIndex].label" />
                 </div>
                 <div class="cfg-row">
-                  <label>最大值</label>
-                  <input v-model.number="columns[selectedIndex].max" type="number" />
+                  <label>字段名 (prop)</label>
+                  <ElInput v-model="columns[selectedIndex].prop" />
                 </div>
                 <div class="cfg-row">
-                  <label>步长</label>
-                  <input v-model.number="columns[selectedIndex].step" type="number" />
+                  <label>类型 (type)</label>
+                  <ElSelect v-model="columns[selectedIndex].type">
+                    <ElOption v-for="o in COLUMN_TYPES" :key="o.value" :value="o.value" :label="o.label" />
+                  </ElSelect>
                 </div>
                 <div class="cfg-row">
-                  <label>精度</label>
-                  <input v-model.number="columns[selectedIndex].precision" type="number" />
+                  <label>列宽 (width)</label>
+                  <ElInput v-model="columns[selectedIndex].width" placeholder="如 180" />
+                </div>
+                <div class="cfg-row">
+                  <label>最小宽度 (minWidth)</label>
+                  <ElInput v-model="columns[selectedIndex].minWidth" />
+                </div>
+                <div class="cfg-row">
+                  <label>列冻结 (fixed)</label>
+                  <ElSelect v-model="columns[selectedIndex].fixed">
+                    <ElOption v-for="o in FIXED_OPTIONS" :key="String(o.value)" :value="o.value" :label="o.label" />
+                  </ElSelect>
+                </div>
+                <div class="cfg-row">
+                  <label>对齐 (align)</label>
+                  <ElSelect v-model="columns[selectedIndex].align">
+                    <ElOption v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value" :label="o.label" />
+                  </ElSelect>
+                </div>
+                <div class="cfg-row">
+                  <label>表头对齐</label>
+                  <ElSelect v-model="columns[selectedIndex].headerAlign">
+                    <ElOption value="" label="默认" />
+                    <ElOption v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value" :label="o.label" />
+                  </ElSelect>
+                </div>
+                <div class="cfg-row">
+                  <label>表单跨度 (span)</label>
+                  <ElInputNumber
+                    v-model="columns[selectedIndex].span"
+                    size="small"
+                    controls-position="right"
+                    :min="1"
+                    :max="24"
+                  />
+                </div>
+                <div class="cfg-row">
+                  <label>默认值 (value)</label>
+                  <ElInput v-model="columns[selectedIndex].value" />
+                </div>
+                <div class="cfg-row">
+                  <label>占位文本</label>
+                  <ElInput v-model="columns[selectedIndex].placeholder" />
+                </div>
+                <div class="cfg-row">
+                  <label>起始占位符</label>
+                  <ElInput v-model="columns[selectedIndex].startPlaceholder" placeholder="范围选择时" />
+                </div>
+                <div class="cfg-row">
+                  <label>结束占位符</label>
+                  <ElInput v-model="columns[selectedIndex].endPlaceholder" placeholder="范围选择时" />
+                </div>
+                <div class="cfg-row">
+                  <label>最大输入长度</label>
+                  <ElInputNumber v-model="columns[selectedIndex].maxlength" size="small" controls-position="right" />
+                </div>
+                <div class="cfg-row">
+                  <label>最小输入长度</label>
+                  <ElInputNumber v-model="columns[selectedIndex].minlength" size="small" controls-position="right" />
+                </div>
+                <div class="cfg-row">
+                  <label>正则校验 (pattern)</label>
+                  <ElInput v-model="columns[selectedIndex].pattern" placeholder="如 ^1[3-9]\\d{9}$" />
+                </div>
+                <div class="cfg-row">
+                  <label>分组名</label>
+                  <ElInput v-model="columns[selectedIndex].group" placeholder="同名列在表单内归为一组" />
                 </div>
                 <div class="cfg-checks">
-                  <label>
-                    <input v-model="columns[selectedIndex].controls" type="checkbox" />
-                    显示控制按钮
-                  </label>
+                  <ElCheckbox v-model="columns[selectedIndex].resizable">可拖动宽度</ElCheckbox>
+                  <div class="cfg-row cfg-mt">
+                    <label>排序 (sortable)</label>
+                    <ElSelect v-model="columns[selectedIndex].sortable">
+                      <ElOption
+                        v-for="o in SORTABLE_OPTIONS"
+                        :key="String(o.value)"
+                        :value="o.value"
+                        :label="o.label"
+                      />
+                    </ElSelect>
+                  </div>
+                  <ElCheckbox v-model="columns[selectedIndex].overHidden">超长提示</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].ellipsis">超长省略号</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].required">必填</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].hide">表格隐藏</ElCheckbox>
                 </div>
-                <!-- 控制按钮位置：right 为只在右侧显示，默认两侧 -->
-                <div class="cfg-row">
-                  <label>控制按钮位置</label>
-                  <select v-model="columns[selectedIndex].controlsPosition">
-                    <option value="">两侧(默认)</option>
-                    <option v-for="o in CONTROLS_POSITION_OPTIONS" :key="o.value" :value="o.value">
-                      {{ o.label }}
-                    </option>
-                  </select>
-                </div>
-              </template>
-              <template v-if="DATE_TYPES.includes(columns[selectedIndex].type)">
-                <div class="cfg-row">
-                  <label>显示格式 (format)</label>
-                  <input v-model="columns[selectedIndex].format" type="text" placeholder="如 yyyy-MM-dd" />
-                </div>
-                <div class="cfg-row">
-                  <label>值格式 (valueFormat)</label>
-                  <input v-model="columns[selectedIndex].valueFormat" type="text" placeholder="如 yyyy-MM-dd" />
-                </div>
-              </template>
-              <template v-if="columns[selectedIndex].type === 'switch'">
-                <div class="cfg-row">
-                  <label>开启文字</label>
-                  <input v-model="columns[selectedIndex].activeText" type="text" />
-                </div>
-                <div class="cfg-row">
-                  <label>关闭文字</label>
-                  <input v-model="columns[selectedIndex].inactiveText" type="text" />
-                </div>
-                <div class="cfg-row">
-                  <label>开启值</label>
-                  <input v-model.number="columns[selectedIndex].activeValue" type="number" />
-                </div>
-                <div class="cfg-row">
-                  <label>关闭值</label>
-                  <input v-model.number="columns[selectedIndex].inactiveValue" type="number" />
-                </div>
-              </template>
-              <p
-                v-if="
-                  !NUMBER_TYPES.includes(columns[selectedIndex].type) &&
-                  !DATE_TYPES.includes(columns[selectedIndex].type) &&
-                  columns[selectedIndex].type !== 'switch'
-                "
-                class="empty-tip"
-              >
-                当前列类型无数字/日期配置项
-              </p>
-            </template>
+              </ElTabPane>
 
-            <!-- 上传文本 -->
-            <template v-if="columnTab === '上传文本'">
-              <template v-if="UPLOAD_TYPES.includes(columns[selectedIndex].type)">
-                <div class="cfg-row">
-                  <label>接受的文件类型</label>
-                  <input v-model="columns[selectedIndex].accept" type="text" placeholder="如 image/png" />
+              <!-- 搜索 -->
+              <ElTabPane label="搜索" name="搜索" lazy>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="columns[selectedIndex].search">是否为搜索项</ElCheckbox>
                 </div>
                 <div class="cfg-row">
-                  <label>文件大小限制(MB)</label>
-                  <input v-model.number="columns[selectedIndex].fileSize" type="number" />
+                  <label>搜索初始值</label>
+                  <ElInput v-model="columns[selectedIndex].searchValue" />
                 </div>
                 <div class="cfg-row">
-                  <label>上传数量限制</label>
-                  <input v-model.number="columns[selectedIndex].limit" type="number" />
+                  <label>搜索占位文本</label>
+                  <ElInput v-model="columns[selectedIndex].searchPlaceholder" />
                 </div>
                 <div class="cfg-row">
-                  <label>文件类型限制</label>
-                  <input v-model="columns[selectedIndex].fileType" type="text" placeholder="如 png,jpg" />
+                  <label>搜索项栅列</label>
+                  <ElInputNumber v-model="columns[selectedIndex].searchSpan" size="small" controls-position="right" />
                 </div>
                 <div class="cfg-row">
-                  <label>上传地址</label>
-                  <input v-model="columns[selectedIndex].action" type="text" />
+                  <label>搜索标签宽度</label>
+                  <ElInputNumber
+                    v-model="columns[selectedIndex].searchLabelWidth"
+                    size="small"
+                    controls-position="right"
+                  />
                 </div>
                 <div class="cfg-row">
-                  <label>列表展示类型</label>
-                  <select v-model="columns[selectedIndex].listType">
-                    <option value="">默认</option>
-                    <option value="picture-card">卡片图片</option>
-                    <option value="picture">图片列表</option>
-                    <option value="text">文件列表</option>
-                  </select>
+                  <label>搜索标签位置</label>
+                  <ElSelect v-model="columns[selectedIndex].searchLabelPosition">
+                    <ElOption value="" label="默认" />
+                    <ElOption v-for="o in LABEL_POSITION_OPTIONS" :key="o.value" :value="o.value" :label="o.label" />
+                  </ElSelect>
+                </div>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="columns[selectedIndex].searchRange">范围搜索</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].searchClearable">可清除</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].searchMultiple">多选</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].searchTags">标签模式</ElCheckbox>
+                </div>
+                <!-- 搜索排序：控制搜索项在搜索栏中的排列顺序 -->
+                <div class="cfg-row">
+                  <label>搜索排序 (searchOrder)</label>
+                  <ElInputNumber v-model="columns[selectedIndex].searchOrder" size="small" controls-position="right" />
+                </div>
+                <!-- 搜索类型：覆盖搜索时的组件类型，如 select 改为 input -->
+                <div class="cfg-row">
+                  <label>搜索类型 (searchType)</label>
+                  <ElSelect v-model="columns[selectedIndex].searchType">
+                    <ElOption value="" label="默认" />
+                    <ElOption v-for="o in SEARCH_TYPE_OPTIONS" :key="o.value" :value="o.value" :label="o.label" />
+                  </ElSelect>
+                </div>
+              </ElTabPane>
+
+              <!-- 表单显隐 -->
+              <ElTabPane label="表单显隐" name="表单显隐" lazy>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="columns[selectedIndex].display">弹窗显示</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].addDisplay">新增时显示</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].editDisplay">编辑时显示</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].viewDisplay">查看时显示</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].disabled">禁用</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].addDisabled">新增时禁用</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].editDisabled">编辑时禁用</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].viewDisabled">查看时禁用</ElCheckbox>
+                </div>
+              </ElTabPane>
+
+              <!-- 字典 -->
+              <ElTabPane label="字典" name="字典" lazy>
+                <div class="cfg-row">
+                  <label>字典数据 (每行一个，格式: 标签,值)</label>
+                  <ElInput
+                    v-model="columns[selectedIndex].dicData"
+                    type="textarea"
+                    :rows="5"
+                    placeholder="管理员,admin&#10;普通用户,user"
+                  />
+                </div>
+                <!-- 20261003-chenweihua：结构化编辑字典项，改的就是上面的 dicData 文本 -->
+                <div class="cfg-row">
+                  <label>字典项（结构化编辑）</label>
+                  <div class="dic-rows">
+                    <div v-for="(row, idx) in dicRows" :key="idx" class="dic-row">
+                      <ElInput
+                        :model-value="row.label"
+                        placeholder="标签"
+                        @update:model-value="updateDicRow(idx, 'label', $event)"
+                      />
+                      <ElInput
+                        :model-value="row.value"
+                        placeholder="值"
+                        @update:model-value="updateDicRow(idx, 'value', $event)"
+                      />
+                      <ElButton type="danger" plain size="small" @click="removeDicRow(idx)">×</ElButton>
+                    </div>
+                    <ElButton type="primary" size="small" @click="addDicRow">+ 添加字典项</ElButton>
+                  </div>
                 </div>
                 <div class="cfg-row">
-                  <label>上传请求头 (headers, JSON)</label>
-                  <textarea
-                    v-model="columns[selectedIndex].headers"
-                    rows="2"
+                  <label>字典请求方式</label>
+                  <ElSelect v-model="columns[selectedIndex].dicMethod">
+                    <ElOption value="" label="不请求" />
+                    <ElOption value="get" label="GET" />
+                    <ElOption value="post" label="POST" />
+                  </ElSelect>
+                </div>
+                <div class="cfg-row">
+                  <label>字典接口 URL</label>
+                  <ElInput v-model="columns[selectedIndex].dicUrl" />
+                </div>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="columns[selectedIndex].dicFlag">打开表单时重新请求</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].filterable">可筛选</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].multiple">多选</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].allowCreate">允许创建</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].defaultFirstOption">首选项默认选中</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].checkStrictly">父子不关联</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].accordion">手风琴模式</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].showAllLevels">显示全部级别</ElCheckbox>
+                </div>
+                <div class="cfg-row">
+                  <label>展开触发方式</label>
+                  <ElSelect v-model="columns[selectedIndex].expandTrigger">
+                    <ElOption value="" label="默认" />
+                    <ElOption value="hover" label="悬停" />
+                    <ElOption value="click" label="点击" />
+                  </ElSelect>
+                </div>
+                <div class="cfg-row">
+                  <label>分隔符</label>
+                  <ElInput v-model="columns[selectedIndex].separator" />
+                </div>
+                <!-- 以下为选择类组件通用属性 -->
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="columns[selectedIndex].clearable">可清空</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].collapseTags">折叠标签</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].emitPath">返回完整路径(级联)</ElCheckbox>
+                </div>
+              </ElTabPane>
+
+              <!-- 数字日期 -->
+              <ElTabPane label="数字日期" name="数字日期" lazy>
+                <template v-if="NUMBER_TYPES.includes(columns[selectedIndex].type)">
+                  <div class="cfg-row">
+                    <label>最小值</label>
+                    <ElInputNumber v-model="columns[selectedIndex].min" size="small" controls-position="right" />
+                  </div>
+                  <div class="cfg-row">
+                    <label>最大值</label>
+                    <ElInputNumber v-model="columns[selectedIndex].max" size="small" controls-position="right" />
+                  </div>
+                  <div class="cfg-row">
+                    <label>步长</label>
+                    <ElInputNumber v-model="columns[selectedIndex].step" size="small" controls-position="right" />
+                  </div>
+                  <div class="cfg-row">
+                    <label>精度</label>
+                    <ElInputNumber v-model="columns[selectedIndex].precision" size="small" controls-position="right" />
+                  </div>
+                  <div class="cfg-checks">
+                    <ElCheckbox v-model="columns[selectedIndex].controls">显示控制按钮</ElCheckbox>
+                  </div>
+                  <!-- 控制按钮位置：right 为只在右侧显示，默认两侧 -->
+                  <div class="cfg-row">
+                    <label>控制按钮位置</label>
+                    <ElSelect v-model="columns[selectedIndex].controlsPosition">
+                      <ElOption value="" label="两侧(默认)" />
+                      <ElOption
+                        v-for="o in CONTROLS_POSITION_OPTIONS"
+                        :key="o.value"
+                        :value="o.value"
+                        :label="o.label"
+                      />
+                    </ElSelect>
+                  </div>
+                </template>
+                <template v-if="DATE_TYPES.includes(columns[selectedIndex].type)">
+                  <div class="cfg-row">
+                    <label>显示格式 (format)</label>
+                    <ElInput v-model="columns[selectedIndex].format" placeholder="如 yyyy-MM-dd" />
+                  </div>
+                  <div class="cfg-row">
+                    <label>值格式 (valueFormat)</label>
+                    <ElInput v-model="columns[selectedIndex].valueFormat" placeholder="如 yyyy-MM-dd" />
+                  </div>
+                </template>
+                <template v-if="columns[selectedIndex].type === 'switch'">
+                  <div class="cfg-row">
+                    <label>开启文字</label>
+                    <ElInput v-model="columns[selectedIndex].activeText" />
+                  </div>
+                  <div class="cfg-row">
+                    <label>关闭文字</label>
+                    <ElInput v-model="columns[selectedIndex].inactiveText" />
+                  </div>
+                  <div class="cfg-row">
+                    <label>开启值</label>
+                    <ElInputNumber
+                      v-model="columns[selectedIndex].activeValue"
+                      size="small"
+                      controls-position="right"
+                    />
+                  </div>
+                  <div class="cfg-row">
+                    <label>关闭值</label>
+                    <ElInputNumber
+                      v-model="columns[selectedIndex].inactiveValue"
+                      size="small"
+                      controls-position="right"
+                    />
+                  </div>
+                </template>
+                <p
+                  v-if="
+                    !NUMBER_TYPES.includes(columns[selectedIndex].type) &&
+                    !DATE_TYPES.includes(columns[selectedIndex].type) &&
+                    columns[selectedIndex].type !== 'switch'
+                  "
+                  class="empty-tip"
+                >
+                  当前列类型无数字/日期配置项
+                </p>
+              </ElTabPane>
+
+              <!-- 上传文本 -->
+              <ElTabPane label="上传文本" name="上传文本" lazy>
+                <template v-if="UPLOAD_TYPES.includes(columns[selectedIndex].type)">
+                  <div class="cfg-row">
+                    <label>接受的文件类型</label>
+                    <ElInput v-model="columns[selectedIndex].accept" placeholder="如 image/png" />
+                  </div>
+                  <div class="cfg-row">
+                    <label>文件大小限制(MB)</label>
+                    <ElInputNumber v-model="columns[selectedIndex].fileSize" size="small" controls-position="right" />
+                  </div>
+                  <div class="cfg-row">
+                    <label>上传数量限制</label>
+                    <ElInputNumber v-model="columns[selectedIndex].limit" size="small" controls-position="right" />
+                  </div>
+                  <div class="cfg-row">
+                    <label>文件类型限制</label>
+                    <ElInput v-model="columns[selectedIndex].fileType" placeholder="如 png,jpg" />
+                  </div>
+                  <div class="cfg-row">
+                    <label>上传地址</label>
+                    <ElInput v-model="columns[selectedIndex].action" />
+                  </div>
+                  <div class="cfg-row">
+                    <label>列表展示类型</label>
+                    <ElSelect v-model="columns[selectedIndex].listType">
+                      <ElOption value="" label="默认" />
+                      <ElOption value="picture-card" label="卡片图片" />
+                      <ElOption value="picture" label="图片列表" />
+                      <ElOption value="text" label="文件列表" />
+                    </ElSelect>
+                  </div>
+                  <div class="cfg-row">
+                    <label>上传请求头 (headers, JSON)</label>
+                    <ElInput
+                      v-model="columns[selectedIndex].headers"
+                      type="textarea"
+                      :rows="2"
+                      placeholder='{"Authorization":"Bearer xxx"}'
+                    />
+                  </div>
+                  <div class="cfg-row">
+                    <label>上传附加数据 (data, JSON)</label>
+                    <ElInput
+                      v-model="columns[selectedIndex].uploadData"
+                      type="textarea"
+                      :rows="2"
+                      placeholder='{"key":"value"}'
+                    />
+                  </div>
+                  <!-- OSS 配置：阿里云/七牛云/自建 OSS，JSON 格式 -->
+                  <div class="cfg-row">
+                    <label>OSS 配置 (oss, JSON)</label>
+                    <ElInput
+                      v-model="columns[selectedIndex].oss"
+                      type="textarea"
+                      :rows="3"
+                      placeholder='{"region":"oss-cn-hangzhou","bucket":"xxx"}'
+                    />
+                  </div>
+                  <div class="cfg-row">
+                    <label>七牛云配置 (qiniu, JSON)</label>
+                    <ElInput
+                      v-model="columns[selectedIndex].qiniu"
+                      type="textarea"
+                      :rows="3"
+                      placeholder='{"AK":"xxx","SK":"xxx","bucket":"xxx"}'
+                    />
+                  </div>
+                  <div class="cfg-row">
+                    <label>阿里云配置 (ali, JSON)</label>
+                    <ElInput
+                      v-model="columns[selectedIndex].ali"
+                      type="textarea"
+                      :rows="3"
+                      placeholder='{"region":"oss-cn-hangzhou","bucket":"xxx","endpoint":"xxx"}'
+                    />
+                  </div>
+                </template>
+                <template v-if="columns[selectedIndex].type === 'textarea'">
+                  <div class="cfg-row">
+                    <label>最小行数</label>
+                    <ElInputNumber v-model="columns[selectedIndex].minRows" size="small" controls-position="right" />
+                  </div>
+                  <div class="cfg-row">
+                    <label>最大行数</label>
+                    <ElInputNumber v-model="columns[selectedIndex].maxRows" size="small" controls-position="right" />
+                  </div>
+                </template>
+                <p
+                  v-if="
+                    !UPLOAD_TYPES.includes(columns[selectedIndex].type) && columns[selectedIndex].type !== 'textarea'
+                  "
+                  class="empty-tip"
+                >
+                  当前列类型无上传/文本域配置项
+                </p>
+              </ElTabPane>
+
+              <!-- 提示 -->
+              <ElTabPane label="提示" name="提示" lazy>
+                <div class="cfg-row">
+                  <label>提示文字</label>
+                  <ElInput v-model="columns[selectedIndex].tip" />
+                </div>
+                <div class="cfg-row">
+                  <label>提示位置</label>
+                  <ElSelect v-model="columns[selectedIndex].tipPlacement">
+                    <ElOption v-for="o in TIP_PLACEMENT_OPTIONS" :key="o.value" :value="o.value" :label="o.label" />
+                  </ElSelect>
+                </div>
+              </ElTabPane>
+
+              <!-- ===== 格式化：自定义单元格显示内容和条件显示 ===== -->
+              <ElTabPane label="格式化" name="格式化" lazy>
+                <!-- formatter：格式化单元格值，参数为 row, column, cellValue, index -->
+                <div class="cfg-row">
+                  <label>格式化函数 (formatter)</label>
+                  <ElInput
+                    v-model="columns[selectedIndex].formatterCode"
+                    type="textarea"
+                    :rows="4"
+                    placeholder="return cellValue;"
+                  />
+                </div>
+                <!-- displayAs：条件控制单元格是否显示 -->
+                <div class="cfg-row">
+                  <label>条件显示函数 (displayAs)</label>
+                  <ElInput
+                    v-model="columns[selectedIndex].displayAsCode"
+                    type="textarea"
+                    :rows="4"
+                    placeholder="return true;"
+                  />
+                </div>
+                <!-- html：是否以 HTML 方式渲染单元格内容 -->
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="columns[selectedIndex].html">渲染 HTML</ElCheckbox>
+                </div>
+              </ElTabPane>
+
+              <!-- ===== 样式类名：列级别的行/单元格/标签样式 ===== -->
+              <ElTabPane label="样式类名" name="样式类名" lazy>
+                <div class="cfg-row">
+                  <label>列类名 (className)</label>
+                  <ElInput v-model="columns[selectedIndex].className" />
+                </div>
+                <div class="cfg-row">
+                  <label>标签类名 (labelClassName)</label>
+                  <ElInput v-model="columns[selectedIndex].labelClassName" />
+                </div>
+                <div class="cfg-row">
+                  <label>单元格类名 (cellClassName)</label>
+                  <ElInput v-model="columns[selectedIndex].cellClassName" />
+                </div>
+              </ElTabPane>
+
+              <!-- ===== 插槽：自定义列的表格/表单/搜索区域渲染 ===== -->
+              <ElTabPane label="插槽" name="插槽" lazy>
+                <div class="cfg-row">
+                  <label>表格插槽名 (slot)</label>
+                  <ElInput v-model="columns[selectedIndex].slot" placeholder="如 statusSlot" />
+                </div>
+                <div class="cfg-checks">
+                  <ElCheckbox v-model="columns[selectedIndex].formslot">表单插槽 (formslot)</ElCheckbox>
+                  <ElCheckbox v-model="columns[selectedIndex].searchSlot">搜索插槽 (searchSlot)</ElCheckbox>
+                </div>
+              </ElTabPane>
+
+              <!-- ===== 高级：原生属性绑定和校验规则代码 ===== -->
+              <ElTabPane label="高级" name="高级" lazy>
+                <!-- bind：直接绑定到 Element Plus 组件的原生属性，JSON 格式 -->
+                <div class="cfg-row">
+                  <label>原生属性绑定 (bind, JSON)</label>
+                  <ElInput
+                    v-model="columns[selectedIndex].bind"
+                    type="textarea"
+                    :rows="3"
+                    placeholder='{"autocomplete":"off"}'
+                  />
+                </div>
+                <!-- rulesCode：自定义校验规则代码，返回 rules 数组 -->
+                <div class="cfg-row">
+                  <label>校验规则代码 (rules)</label>
+                  <ElInput
+                    v-model="columns[selectedIndex].rulesCode"
+                    type="textarea"
+                    :rows="5"
+                    placeholder="return [{ required: true, message: '必填', trigger: 'blur' }];"
+                  />
+                </div>
+              </ElTabPane>
+
+              <!-- ===== 字典高级：props 映射、请求参数、请求头、格式化 ===== -->
+              <ElTabPane label="字典高级" name="字典高级" lazy>
+                <!-- props：字典数据的 label/value 映射，JSON 格式 -->
+                <div class="cfg-row">
+                  <label>字段映射 (props, JSON)</label>
+                  <ElInput
+                    v-model="columns[selectedIndex].dicProps"
+                    type="textarea"
+                    :rows="3"
+                    placeholder='{"label":"name","value":"id"}'
+                  />
+                </div>
+                <!-- dicQuery：字典请求的额外参数，JSON 格式 -->
+                <div class="cfg-row">
+                  <label>请求参数 (dicQuery, JSON)</label>
+                  <ElInput
+                    v-model="columns[selectedIndex].dicQuery"
+                    type="textarea"
+                    :rows="3"
+                    placeholder='{"type":"user"}'
+                  />
+                </div>
+                <!-- dicHeaders：字典请求的自定义请求头，JSON 格式 -->
+                <div class="cfg-row">
+                  <label>请求头 (dicHeaders, JSON)</label>
+                  <ElInput
+                    v-model="columns[selectedIndex].dicHeaders"
+                    type="textarea"
+                    :rows="3"
                     placeholder='{"Authorization":"Bearer xxx"}'
-                  ></textarea>
+                  />
                 </div>
+                <!-- dicFormatter：字典响应数据的自定义处理函数 -->
                 <div class="cfg-row">
-                  <label>上传附加数据 (data, JSON)</label>
-                  <textarea
-                    v-model="columns[selectedIndex].uploadData"
-                    rows="2"
-                    placeholder='{"key":"value"}'
-                  ></textarea>
+                  <label>响应格式化 (dicFormatter)</label>
+                  <ElInput
+                    v-model="columns[selectedIndex].dicFormatterCode"
+                    type="textarea"
+                    :rows="4"
+                    placeholder="return res.data;"
+                  />
                 </div>
-                <!-- OSS 配置：阿里云/七牛云/自建 OSS，JSON 格式 -->
-                <div class="cfg-row">
-                  <label>OSS 配置 (oss, JSON)</label>
-                  <textarea
-                    v-model="columns[selectedIndex].oss"
-                    rows="3"
-                    placeholder='{"region":"oss-cn-hangzhou","bucket":"xxx"}'
-                  ></textarea>
-                </div>
-                <div class="cfg-row">
-                  <label>七牛云配置 (qiniu, JSON)</label>
-                  <textarea
-                    v-model="columns[selectedIndex].qiniu"
-                    rows="3"
-                    placeholder='{"AK":"xxx","SK":"xxx","bucket":"xxx"}'
-                  ></textarea>
-                </div>
-                <div class="cfg-row">
-                  <label>阿里云配置 (ali, JSON)</label>
-                  <textarea
-                    v-model="columns[selectedIndex].ali"
-                    rows="3"
-                    placeholder='{"region":"oss-cn-hangzhou","bucket":"xxx","endpoint":"xxx"}'
-                  ></textarea>
-                </div>
-              </template>
-              <template v-if="columns[selectedIndex].type === 'textarea'">
-                <div class="cfg-row">
-                  <label>最小行数</label>
-                  <input v-model.number="columns[selectedIndex].minRows" type="number" />
-                </div>
-                <div class="cfg-row">
-                  <label>最大行数</label>
-                  <input v-model.number="columns[selectedIndex].maxRows" type="number" />
-                </div>
-              </template>
-              <p
-                v-if="!UPLOAD_TYPES.includes(columns[selectedIndex].type) && columns[selectedIndex].type !== 'textarea'"
-                class="empty-tip"
-              >
-                当前列类型无上传/文本域配置项
-              </p>
-            </template>
-
-            <!-- 提示 -->
-            <template v-if="columnTab === '提示'">
-              <div class="cfg-row">
-                <label>提示文字</label>
-                <input v-model="columns[selectedIndex].tip" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>提示位置</label>
-                <select v-model="columns[selectedIndex].tipPlacement">
-                  <option v-for="o in TIP_PLACEMENT_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
-              </div>
-            </template>
-
-            <!-- ===== 格式化：自定义单元格显示内容和条件显示 ===== -->
-            <template v-if="columnTab === '格式化'">
-              <!-- formatter：格式化单元格值，参数为 row, column, cellValue, index -->
-              <div class="cfg-row">
-                <label>格式化函数 (formatter)</label>
-                <textarea
-                  v-model.lazy="columns[selectedIndex].formatterCode"
-                  rows="4"
-                  placeholder="return cellValue;"
-                ></textarea>
-              </div>
-              <!-- displayAs：条件控制单元格是否显示 -->
-              <div class="cfg-row">
-                <label>条件显示函数 (displayAs)</label>
-                <textarea
-                  v-model.lazy="columns[selectedIndex].displayAsCode"
-                  rows="4"
-                  placeholder="return true;"
-                ></textarea>
-              </div>
-              <!-- html：是否以 HTML 方式渲染单元格内容 -->
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="columns[selectedIndex].html" type="checkbox" />
-                  渲染 HTML
-                </label>
-              </div>
-            </template>
-
-            <!-- ===== 样式类名：列级别的行/单元格/标签样式 ===== -->
-            <template v-if="columnTab === '样式类名'">
-              <div class="cfg-row">
-                <label>列类名 (className)</label>
-                <input v-model="columns[selectedIndex].className" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>标签类名 (labelClassName)</label>
-                <input v-model="columns[selectedIndex].labelClassName" type="text" />
-              </div>
-              <div class="cfg-row">
-                <label>单元格类名 (cellClassName)</label>
-                <input v-model="columns[selectedIndex].cellClassName" type="text" />
-              </div>
-            </template>
-
-            <!-- ===== 插槽：自定义列的表格/表单/搜索区域渲染 ===== -->
-            <template v-if="columnTab === '插槽'">
-              <div class="cfg-row">
-                <label>表格插槽名 (slot)</label>
-                <input v-model="columns[selectedIndex].slot" type="text" placeholder="如 statusSlot" />
-              </div>
-              <div class="cfg-checks">
-                <label>
-                  <input v-model="columns[selectedIndex].formslot" type="checkbox" />
-                  表单插槽 (formslot)
-                </label>
-                <label>
-                  <input v-model="columns[selectedIndex].searchSlot" type="checkbox" />
-                  搜索插槽 (searchSlot)
-                </label>
-              </div>
-            </template>
-
-            <!-- ===== 高级：原生属性绑定和校验规则代码 ===== -->
-            <template v-if="columnTab === '高级'">
-              <!-- bind：直接绑定到 Element Plus 组件的原生属性，JSON 格式 -->
-              <div class="cfg-row">
-                <label>原生属性绑定 (bind, JSON)</label>
-                <textarea
-                  v-model="columns[selectedIndex].bind"
-                  rows="3"
-                  placeholder='{"autocomplete":"off"}'
-                ></textarea>
-              </div>
-              <!-- rulesCode：自定义校验规则代码，返回 rules 数组 -->
-              <div class="cfg-row">
-                <label>校验规则代码 (rules)</label>
-                <textarea
-                  v-model.lazy="columns[selectedIndex].rulesCode"
-                  rows="5"
-                  placeholder="return [{ required: true, message: '必填', trigger: 'blur' }];"
-                ></textarea>
-              </div>
-            </template>
-
-            <!-- ===== 字典高级：props 映射、请求参数、请求头、格式化 ===== -->
-            <template v-if="columnTab === '字典高级'">
-              <!-- props：字典数据的 label/value 映射，JSON 格式 -->
-              <div class="cfg-row">
-                <label>字段映射 (props, JSON)</label>
-                <textarea
-                  v-model="columns[selectedIndex].dicProps"
-                  rows="3"
-                  placeholder='{"label":"name","value":"id"}'
-                ></textarea>
-              </div>
-              <!-- dicQuery：字典请求的额外参数，JSON 格式 -->
-              <div class="cfg-row">
-                <label>请求参数 (dicQuery, JSON)</label>
-                <textarea v-model="columns[selectedIndex].dicQuery" rows="3" placeholder='{"type":"user"}'></textarea>
-              </div>
-              <!-- dicHeaders：字典请求的自定义请求头，JSON 格式 -->
-              <div class="cfg-row">
-                <label>请求头 (dicHeaders, JSON)</label>
-                <textarea
-                  v-model="columns[selectedIndex].dicHeaders"
-                  rows="3"
-                  placeholder='{"Authorization":"Bearer xxx"}'
-                ></textarea>
-              </div>
-              <!-- dicFormatter：字典响应数据的自定义处理函数 -->
-              <div class="cfg-row">
-                <label>响应格式化 (dicFormatter)</label>
-                <textarea
-                  v-model.lazy="columns[selectedIndex].dicFormatterCode"
-                  rows="4"
-                  placeholder="return res.data;"
-                ></textarea>
-              </div>
-            </template>
+              </ElTabPane>
+            </ElTabs>
           </div>
           <div v-else class="panel-body"><p class="empty-tip">请添加或选择一个列</p></div>
         </div>
@@ -3071,7 +2878,7 @@ const COLUMN_TABS = [
         <div class="panel panel-code">
           <div class="panel-title">
             <span>生成代码 (option)</span>
-            <button class="cfg-btn cfg-btn-sm" @click="copyCode">{{ copied ? '已复制!' : '复制' }}</button>
+            <ElButton size="small" @click="copyCode">{{ copied ? '已复制!' : '复制' }}</ElButton>
           </div>
           <div class="panel-body code-wrap">
             <pre class="code-block"><code>{{ generatedCode }}</code></pre>
@@ -3083,10 +2890,10 @@ const COLUMN_TABS = [
     <div v-if="showImport" class="import-overlay" @click.self="showImport = false">
       <div class="import-dialog">
         <h4>导入 option JSON</h4>
-        <textarea v-model="importText" rows="15" placeholder="粘贴 option JSON"></textarea>
+        <ElInput v-model="importText" type="textarea" :rows="15" placeholder="粘贴 option JSON" />
         <div class="import-actions">
-          <button class="cfg-btn" @click="showImport = false">取消</button>
-          <button class="cfg-btn cfg-btn-primary" @click="doImport">导入</button>
+          <ElButton size="small" @click="showImport = false">取消</ElButton>
+          <ElButton type="primary" size="small" @click="doImport">导入</ElButton>
         </div>
       </div>
     </div>
@@ -3126,10 +2933,8 @@ const COLUMN_TABS = [
   min-width: 0;
 }
 .cfg-bind .cfg-input {
-  width: auto;
-  max-width: 160px;
-  padding: 3px 6px;
-  font-size: 12px;
+  --el-input-width: 130px;
+  --el-select-width: 130px;
 }
 .cfg-header .cfg-meta {
   font-size: 14px;
@@ -3162,23 +2967,15 @@ const COLUMN_TABS = [
   gap: 8px;
   align-items: center;
 }
-/* 配置名称/描述输入框统一样式 */
+/*
+ * 20261104-chenweihua：配置名称/描述输入框只保留宽度，边框、字号、聚焦态均由 Element Plus 提供。
+ * 宽度通过 EP 自带的 --el-input-width / --el-select-width 变量下发：组件根节点的
+ * width 本身就是 width: var(--el-input-width)，走变量既不用和组件规则比权重，
+ * 也不受「组件 CSS 与本页 scoped CSS 谁后注入」的影响。
+ */
 .cfg-input {
-  width: 160px;
-  padding: 6px 10px;
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
-  font-size: 13px;
-  outline: none;
-  transition: border-color 0.2s;
-  box-sizing: border-box;
-}
-.cfg-input:focus {
-  border-color: #409eff;
-  box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.1);
-}
-.cfg-input::placeholder {
-  color: #c0c4cc;
+  --el-input-width: 160px;
+  --el-select-width: 160px;
 }
 .cfg-body {
   flex: 1;
@@ -3223,29 +3020,19 @@ const COLUMN_TABS = [
   align-items: center;
   flex-shrink: 0;
 }
-.panel-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  padding: 8px 8px 0;
-  border-bottom: 1px solid #ebeef5;
+/* 20261104-chenweihua：页签条改用 el-tabs，原 .tab-btn 手写样式已无引用，以下仅做紧凑化覆盖 */
+.panel-tabs :deep(.el-tabs__header) {
+  margin: 0 0 8px;
 }
-.tab-btn {
-  padding: 4px 10px;
-  border: none;
-  background: none;
+.panel-tabs :deep(.el-tabs__nav-wrap::after) {
+  height: 1px;
+  background-color: #ebeef5;
+}
+.panel-tabs :deep(.el-tabs__item) {
+  height: 26px;
+  line-height: 26px;
+  padding: 0 8px;
   font-size: 12px;
-  cursor: pointer;
-  border-radius: 4px 4px 0 0;
-  color: #606266;
-  transition: all 0.2s;
-}
-.tab-btn:hover {
-  background: #f5f7fa;
-}
-.tab-btn.active {
-  background: #409eff;
-  color: #fff;
 }
 .panel-body {
   padding: 12px 14px;
@@ -3264,24 +3051,23 @@ const COLUMN_TABS = [
   color: #606266;
   font-weight: 500;
 }
-.cfg-row input,
-.cfg-row select,
-.cfg-row textarea {
-  padding: 6px 8px;
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
-  font-size: 13px;
-  outline: none;
-  transition: border-color 0.2s;
+/* 20261104-chenweihua：el-input / el-textarea / el-select 宽度本就是 100%，无需覆盖；
+   只有 el-input-number 自带 150px 定宽，必须显式拉满一行 */
+.cfg-row .el-input-number {
+  width: 100%;
 }
-.cfg-row input:focus,
-.cfg-row select:focus,
-.cfg-row textarea:focus {
-  border-color: #409eff;
+.cfg-row :deep(.el-textarea__inner) {
+  font-family: 'Courier New', monospace;
 }
-.cfg-row textarea {
-  font-family: monospace;
-  resize: vertical;
+/* 20261104-chenweihua：字典项结构化编辑行，el-input 默认占满宽度，需显式横向排布，否则标签/值各占一整行 */
+.dic-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.dic-row .el-input {
+  flex: 1;
+  min-width: 0;
 }
 .cfg-checks {
   display: flex;
@@ -3289,18 +3075,19 @@ const COLUMN_TABS = [
   gap: 6px 12px;
   margin-top: 4px;
 }
-.cfg-checks label {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  cursor: pointer;
-  color: #606266;
+/*
+ * 20261104-chenweihua：配置面板内复选框统一 12px 字号（EP 默认 14px）——用组件自带的
+ * --el-checkbox-font-size 变量在两个面板上一次性下发，比逐个 :deep 覆盖更省，
+ * 也不会波及右侧预览区里的 avue 表格复选框。
+ */
+.cfg-left,
+.cfg-center {
+  --el-checkbox-font-size: 12px;
 }
-.cfg-checks input[type='checkbox'] {
-  width: 14px;
-  height: 14px;
-  cursor: pointer;
+/* el-checkbox 默认 30px 右间距、32px 行高与本面板的紧凑排版不符，一并压掉 */
+.cfg-checks .el-checkbox {
+  margin-right: 0;
+  height: auto;
 }
 .column-list {
   padding: 6px;
@@ -3355,12 +3142,12 @@ const COLUMN_TABS = [
   display: flex;
   gap: 2px;
 }
+/* 20261104-chenweihua：勾选框换成 el-checkbox（自带 14px 方框），只需保留排布约束并压掉默认 30px 右间距 */
 .col-check {
-  width: 14px;
-  height: 14px;
-  cursor: pointer;
   flex-shrink: 0;
   align-self: center;
+  margin-right: 0;
+  height: auto;
 }
 .column-item.col-selected {
   background: #fdf6ec;
@@ -3381,50 +3168,17 @@ const COLUMN_TABS = [
   color: #606266;
   margin-right: 2px;
 }
+/* 20261104-chenweihua：批量宽度输入框换成 el-input，边框/内边距交给组件，只定宽（同 .cfg-input，走变量下发） */
 .batch-w {
-  width: 56px;
-  padding: 3px 6px;
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
-  font-size: 12px;
+  --el-input-width: 90px;
 }
 .empty-tip {
+  margin: 0;
   color: #999;
   text-align: center;
   padding: 40px 0;
 }
-.cfg-btn {
-  padding: 4px 12px;
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
-  background: #fff;
-  font-size: 12px;
-  cursor: pointer;
-  transition: all 0.2s;
-  color: #606266;
-}
-.cfg-btn:hover {
-  border-color: #409eff;
-  color: #409eff;
-}
-.cfg-btn-sm {
-  padding: 2px 6px;
-  font-size: 11px;
-}
-.cfg-btn-primary {
-  background: #409eff;
-  border-color: #409eff;
-  color: #fff;
-}
-.cfg-btn-primary:hover {
-  background: #66b1ff;
-  border-color: #66b1ff;
-  color: #fff;
-}
-.cfg-btn-danger:hover {
-  border-color: #f56c6c;
-  color: #f56c6c;
-}
+/* 20261104-chenweihua：原 .cfg-btn / .cfg-btn-sm / -primary / -danger 系列已全量换成 el-button，模板零引用，规则删除 */
 .panel-preview {
   flex: 1;
   overflow: hidden;
@@ -3472,14 +3226,12 @@ const COLUMN_TABS = [
   margin: 0 0 12px;
   font-size: 16px;
 }
-.import-dialog textarea {
+/* 20261104-chenweihua：导入文本域改为 el-input[textarea]——宽度作用于组件根节点，等宽字体下沉到内层 */
+.import-dialog .el-textarea {
   width: 100%;
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
-  padding: 8px;
-  font-size: 13px;
-  font-family: monospace;
-  resize: vertical;
+}
+.import-dialog :deep(.el-textarea__inner) {
+  font-family: 'Courier New', monospace;
 }
 .import-actions {
   display: flex;
