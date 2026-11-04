@@ -803,30 +803,35 @@ function getStructureLabel(val: number | undefined) {
   border-top: 1px dashed var(--n-border-color);
 }
 
-.node-label-wrap {
+/* 20261104-chenweihua-以下三个类由 renderLabel 里的 h() 生成，创建时机在 NTree 的渲染作用域，
+ * 拿不到本组件的 data-v 属性，写成普通类选择器会被 scoped 编译成 `.x[data-v-xxx]` 而永不命中
+ * （实测 display 仍是 inline、margin-right 仍是 0，图标按 baseline 对齐整体偏上 2.8px）。
+ * 必须走 :deep()，编译成 `[data-v-xxx] .x`，靠组件根节点 .node-table 的 scope 属性命中。 */
+:deep(.node-label-wrap) {
   display: inline-flex;
   align-items: center;
   min-width: 220px;
-  /* 20261104-chenweihua-统一行高，图标与节点名称共用同一条水平中线，避免图标偏上/偏下 */
+  /* 统一行高，图标与节点名称共用同一条水平中线，避免图标偏上/偏下 */
   line-height: 20px;
 }
 
 /* 行首菜单图标：与文字同高对齐，尺寸由 resolveMenuIcon 按主题 menuIconSize 决定，此处只负责排布 */
-.node-icon {
+:deep(.node-icon) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
   height: 20px;
+  /* 图标容器不参与基线对齐，SVG 才不会因 baseline 回退到盒底而整体上抬 */
   line-height: 0;
   margin-right: 6px;
 }
 
-.node-name {
+:deep(.node-name) {
   cursor: pointer;
   color: var(--n-text-color);
   line-height: 20px;
-  /* 20261104-chenweihua-文字按行高盒子垂直居中，与图标高度盒子对齐 */
+  /* 文字按行高盒子垂直居中，与图标高度盒子对齐 */
   display: inline-flex;
   align-items: center;
 }
