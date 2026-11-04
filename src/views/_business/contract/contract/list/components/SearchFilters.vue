@@ -5,19 +5,8 @@
  * 提供合同列表的搜索和筛选功能
  */
 import { computed, ref } from 'vue';
-import {
-  NButton,
-  NCollapse,
-  NCollapseItem,
-  NDatePicker,
-  NForm,
-  NFormItem,
-  NGi,
-  NGrid,
-  NInput,
-  NSelect,
-  NSpace
-} from 'naive-ui';
+// 2026-11-04 chenweihua：去掉 NForm/NGrid 栅格布局，改为内联定宽控件，放进列表工具栏后不再撑满整行
+import { NButton, NDatePicker, NInput, NSelect, NSpace } from 'naive-ui';
 import type { ContractQuery, ContractType, PaymentType } from '../../types';
 
 interface Props {
@@ -135,80 +124,95 @@ function toggleAdvanced() {
 
 <template>
   <div class="search-filters">
-    <NForm :inline="true" :show-feedback="false">
-      <NGrid :cols="4" :x-gap="12" :y-gap="12">
-        <NGi>
-          <NFormItem label="合同名称" :show-label="false">
-            <NInput v-model:value="searchKeyword" placeholder="请输入合同名称" clearable @keyup.enter="handleSearch" />
-          </NFormItem>
-        </NGi>
+    <!-- 2026-11-04 chenweihua：控件使用固定窄宽度，容器自动换行，避免搜索框过宽 -->
+    <NSpace wrap :size="[8, 8]" align="center">
+      <NInput
+        v-model:value="searchKeyword"
+        class="filter-input"
+        placeholder="请输入合同名称"
+        clearable
+        @keyup.enter="handleSearch"
+      />
 
-        <NGi>
-          <NFormItem label="合同类型" :show-label="false">
-            <NSelect v-model:value="contractType" :options="contractTypeOptions" placeholder="合同类型" clearable />
-          </NFormItem>
-        </NGi>
+      <NSelect
+        v-model:value="contractType"
+        class="filter-select"
+        :options="contractTypeOptions"
+        placeholder="合同类型"
+        clearable
+      />
 
-        <NGi>
-          <NFormItem label="付款类型" :show-label="false">
-            <NSelect v-model:value="paymentType" :options="paymentTypeOptions" placeholder="付款类型" clearable />
-          </NFormItem>
-        </NGi>
+      <NSelect
+        v-model:value="paymentType"
+        class="filter-select"
+        :options="paymentTypeOptions"
+        placeholder="付款类型"
+        clearable
+      />
 
-        <NGi>
-          <NFormItem label="合同状态" :show-label="false">
-            <NSelect v-model:value="statusFilter" :options="statusOptions" placeholder="合同状态" clearable />
-          </NFormItem>
-        </NGi>
+      <NSelect
+        v-model:value="statusFilter"
+        class="filter-select"
+        :options="statusOptions"
+        placeholder="合同状态"
+        clearable
+      />
 
-        <!-- 高级搜索区域 -->
-        <NGi v-if="advanced">
-          <NFormItem label="签订时间" :show-label="false">
-            <NDatePicker v-model:value="signDateRange" type="daterange" clearable style="width: 100%" />
-          </NFormItem>
-        </NGi>
+      <!-- 高级搜索区域 -->
+      <NDatePicker v-if="advanced" v-model:value="signDateRange" class="filter-date" type="daterange" clearable />
 
-        <NGi v-if="advanced">
-          <NFormItem label="负责人" :show-label="false">
-            <NInput v-model:value="advancedParams.principalName" placeholder="负责人姓名" clearable />
-          </NFormItem>
-        </NGi>
+      <NInput
+        v-if="advanced"
+        v-model:value="advancedParams.principalName"
+        class="filter-input"
+        placeholder="负责人姓名"
+        clearable
+      />
 
-        <NGi v-if="advanced">
-          <NFormItem label="负责人部门" :show-label="false">
-            <NInput v-model:value="advancedParams.principalOffice" placeholder="部门名称" clearable />
-          </NFormItem>
-        </NGi>
+      <NInput
+        v-if="advanced"
+        v-model:value="advancedParams.principalOffice"
+        class="filter-input"
+        placeholder="负责人部门"
+        clearable
+      />
 
-        <NGi v-if="advanced">
-          <NFormItem label="负责人岗位" :show-label="false">
-            <NInput v-model:value="advancedParams.principalPost" placeholder="岗位名称" clearable />
-          </NFormItem>
-        </NGi>
+      <NInput
+        v-if="advanced"
+        v-model:value="advancedParams.principalPost"
+        class="filter-input"
+        placeholder="负责人岗位"
+        clearable
+      />
 
-        <!-- 操作按钮 -->
-        <NGi>
-          <NSpace>
-            <NButton type="primary" @click="handleSearch">搜索</NButton>
-            <NButton @click="handleReset">重置</NButton>
-            <NButton text type="primary" @click="toggleAdvanced">
-              {{ advanced ? '收起' : '展开' }}
-            </NButton>
-          </NSpace>
-        </NGi>
-      </NGrid>
-    </NForm>
+      <!-- 操作按钮 -->
+      <NSpace :size="8">
+        <NButton type="primary" @click="handleSearch">搜索</NButton>
+        <NButton @click="handleReset">重置</NButton>
+        <NButton text type="primary" @click="toggleAdvanced">
+          {{ advanced ? '收起' : '展开' }}
+        </NButton>
+      </NSpace>
+    </NSpace>
   </div>
 </template>
 
 <style scoped>
+/* 2026-11-04 chenweihua：作为工具栏的一部分，不再单独占一块卡片区域 */
 .search-filters {
-  padding: 16px;
-  background: rgb(var(--container-bg-color));
-  border-radius: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
-:deep(.n-form-item) {
-  margin-bottom: 0;
+.filter-input {
+  width: 160px;
+}
+
+.filter-select {
+  width: 112px;
+}
+
+.filter-date {
+  width: 230px;
 }
 </style>

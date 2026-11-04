@@ -5,6 +5,8 @@
  * 提供合同的批量操作功能
  */
 import { NButton, NIcon, NPopconfirm, NSpace, useMessage } from 'naive-ui';
+// 2026-11-04 chenweihua：图标组件未引入会导致 NIcon 渲染空 <i>，这里补上取消/删除图标
+import { CloseOutline, TrashOutline } from '@vicons/ionicons5';
 import type { ContractDetail } from '../../types';
 
 interface Props {

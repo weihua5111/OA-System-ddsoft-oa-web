@@ -25,6 +25,8 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, RowKey } from 'naive-ui';
+// 2026-11-04 chenweihua：工具栏按钮图标未引入导致 NIcon 渲染为空 <i>，SVG 不显示
+import { AddOutline, CloudUploadOutline, DownloadOutline, RefreshOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import type { ContractDetail, ContractQuery, ContractStatusItem } from '../types';
 import { batchDeleteContract, deleteContract, fetchContractList, fetchContractStatusList } from '../api';
@@ -141,7 +143,9 @@ async function handleRefresh() {
 
 /** 新建合同 */
 function goToAddContract() {
-  router.push({ name: 'addcontract', query: { type: 'add' } });
+  // 2026-11-04 chenweihua：原来跳转的 addcontract 路由已不存在，router.push 会抛
+  // "No match for {name:'addcontract'}"，改为已注册的 oa_contract_add
+  router.push({ name: 'oa_contract_add', query: { type: 'add' } });
 }
 
 /** 查看合同详情 */
@@ -151,7 +155,8 @@ function goToContractDetail(contract: ContractDetail) {
 
 /** 编辑合同 */
 function goToEditContract(contract: ContractDetail) {
-  router.push({ name: 'addcontract', query: { id: contract.id, type: 'edit' } });
+  // 2026-11-04 chenweihua：addcontract 已废弃，统一走 oa_contract_add（编辑态由 query.type 区分）
+  router.push({ name: 'oa_contract_add', query: { id: contract.id, type: 'edit' } });
 }
 
 /** 删除合同 */
@@ -271,11 +276,12 @@ onMounted(async () => {
         </NGrid>
       </NCard>
 
-      <!-- 操作栏 -->
+      <!-- 操作栏：左侧标题 + 搜索筛选，右侧操作按钮（2026-11-04 chenweihua 调整布局） -->
       <NCard :bordered="false" class="toolbar-card">
         <div class="toolbar">
           <div class="toolbar-left">
-            <!-- 搜索筛选组件 -->
+            <span class="toolbar-title">合同管理</span>
+            <SearchFilters :query-params="queryParams" @search="handleSearch" @reset="handleReset" />
           </div>
           <div class="toolbar-right">
             <NButton @click="handleRefresh">
@@ -292,7 +298,7 @@ onMounted(async () => {
             </NButton>
             <NButton type="info">
               <template #icon>
-                <NIcon :component="UploadOutline" aria-hidden="true" />
+                <NIcon :component="CloudUploadOutline" aria-hidden="true" />
               </template>
               导入
             </NButton>
@@ -305,9 +311,6 @@ onMounted(async () => {
           </div>
         </div>
       </NCard>
-
-      <!-- 搜索筛选 -->
-      <SearchFilters :query-params="queryParams" @search="handleSearch" @reset="handleReset" />
 
       <!-- 批量操作栏 -->
       <BatchActions
@@ -420,6 +423,23 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+/* 2026-11-04 chenweihua：标题固定宽度，搜索区占满剩余空间并可换行，按钮组不被挤压 */
+.toolbar-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.toolbar-title {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.toolbar-right {
+  flex-shrink: 0;
 }
 
 .content-card {
