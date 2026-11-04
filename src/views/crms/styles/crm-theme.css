@@ -178,6 +178,26 @@ html.dark {
 }
 
 /**
+ * 详情页顶部的概览卡：按内容高度走，不吃页面剩余高度。
+ *
+ * 20261104-chenweihua：全局 global.css 里 20260902 加的
+ *   `.page-host > div > div > div > .n-card { flex: 1 }`（页面级主卡片撑满剩余高度）
+ * 会**顺带命中页面级面板卡里面的嵌套卡片** ——
+ * 层级正好是 `.page-host > .crm-page-shell > .n-card(面板卡) > .n-card-content > .n-card(概览卡)`，
+ * 于是客户详情页顶部的概览卡被拉高到面板剩余高度，
+ * 页签（下面的表格）被顶到卡片下面，卡片与页签之间凭空多出几百像素空白。
+ *
+ * 页面级主卡片该撑满（那是 global.css 的本意），**嵌套的概览卡该按内容收缩**：
+ * 空白应该留在页签表格的下方，而不是把上面的概览卡撑大。
+ *
+ * 权重 0,4,0 > global.css 那条的 0,2,3（class 4 个 > 2 个，压过它的 3 个 div 类型选择器）。
+ * 只认 .crm-detail-header-card，统计页那种「唯一一张内容卡撑满面板」的布局原样保留。
+ */
+.crm-page-shell--card .crm-page-shell__panel > .n-card-content > .crm-detail-header-card {
+  flex: 0 1 auto;
+}
+
+/**
  * 统计药丸：「已选 3 条 / 共 128 条」这类读数。
  *
  * 原来是一段灰色裸文字夹在按钮中间，读不出是状态还是说明。

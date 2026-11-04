@@ -351,8 +351,13 @@ onMounted(() => {
       <NButton size="small" @click="router.push('/crms/lead/list')">返回列表</NButton>
     </template>
 
-    <!-- 原型的线索卡片 -->
-    <NCard class="crm-lead-detail__card" size="small">
+    <!--
+      原型的线索卡片
+      20261104-chenweihua：crm-detail-header-card 让这张概览卡按内容高度走，
+      不被 global.css 的 `.page-host > div > div > div > .n-card { flex:1 }` 撑高
+      （否则卡片被拉高，页签表格被顶下去，中间凭空一大块空白）。
+    -->
+    <NCard class="crm-lead-detail__card crm-detail-header-card" size="small">
       <div class="crm-lead-detail__head">
         <div class="crm-lead-detail__identity">
           <h3 class="crm-lead-detail__name">{{ lead?.customerName || lead?.leadName || '—' }}</h3>
