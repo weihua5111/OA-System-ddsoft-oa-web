@@ -59,6 +59,12 @@ const paymentPlanList = computed({
   }
 });
 
+/**
+ * 计划类型文案（2026-11-04 chenweihua：paymentType '2'=付款，默认 '1'=收款；
+ * 卡片标题、表格列名、状态标签、编辑弹窗文案均随付款类型联动）
+ */
+const typeLabel = computed(() => (props.modelValue.paymentType === '2' ? '付款' : '收款'));
+
 /** 编辑弹窗显示状态 */
 const editModalVisible = ref(false);
 
@@ -97,8 +103,8 @@ const settlementMethodOptions = [
   { label: '按进度结算', value: '按进度结算' }
 ];
 
-/** 表格列定义 */
-const columns: DataTableColumns<PaymentPlanItem> = [
+/** 表格列定义（随付款类型联动，typeLabel 变化时自动重算） */
+const columns = computed<DataTableColumns<PaymentPlanItem>>(() => [
   {
     title: '批次',
     key: 'sequenceNo',
@@ -106,7 +112,7 @@ const columns: DataTableColumns<PaymentPlanItem> = [
     align: 'center'
   },
   {
-    title: '付款比例(%)',
+    title: `${typeLabel.value}比例(%)`,
     key: 'ratio',
     width: 100,
     align: 'right',
@@ -115,7 +121,7 @@ const columns: DataTableColumns<PaymentPlanItem> = [
     }
   },
   {
-    title: '付款金额',
+    title: `${typeLabel.value}金额`,
     key: 'amount',
     width: 120,
     align: 'right',
@@ -124,13 +130,13 @@ const columns: DataTableColumns<PaymentPlanItem> = [
     }
   },
   {
-    title: '付款条件',
+    title: `${typeLabel.value}条件`,
     key: 'condition',
     width: 150,
     ellipsis: { tooltip: true }
   },
   {
-    title: '付款方式',
+    title: `${typeLabel.value}方式`,
     key: 'paymentMethod',
     width: 100,
     ellipsis: { tooltip: true }
@@ -162,14 +168,14 @@ const columns: DataTableColumns<PaymentPlanItem> = [
     }
   },
   {
-    title: '付款状态',
+    title: `${typeLabel.value}状态`,
     key: 'status',
     width: 90,
     align: 'center',
     render(row) {
       const statusMap: Record<string, { label: string; type: 'default' | 'success' | 'warning' | 'error' }> = {
-        '0': { label: '待付款', type: 'warning' },
-        '1': { label: '已付款', type: 'success' },
+        '0': { label: `待${typeLabel.value}`, type: 'warning' },
+        '1': { label: `已${typeLabel.value}`, type: 'success' },
         '2': { label: '已逾期', type: 'error' }
       };
       const status = statusMap[row.status || '0'] || statusMap['0'];
@@ -220,7 +226,7 @@ const columns: DataTableColumns<PaymentPlanItem> = [
       );
     }
   }
-];
+]);
 
 /** 总批次 */
 const totalBatches = computed(() => paymentPlanList.value.length);
@@ -315,7 +321,7 @@ const totalAmount = computed(() => {
 
 <template>
   <div class="payment-plan-form">
-    <NCard :bordered="false" title="付款计划" size="small">
+    <NCard :bordered="false" :title="`${typeLabel}计划`" size="small">
       <template #header-extra>
         <NButton size="small" type="primary" @click="handleAdd">
           <template #icon>
@@ -340,14 +346,14 @@ const totalAmount = computed(() => {
         striped
       />
 
-      <NEmpty v-if="paymentPlanList.length === 0" description="暂无付款计划，点击上方按钮添加" />
+      <NEmpty v-if="paymentPlanList.length === 0" :description="`暂无${typeLabel}计划，点击上方按钮添加`" />
     </NCard>
 
     <!-- 编辑弹窗 -->
     <NModal
       v-model:show="editModalVisible"
       preset="card"
-      :title="editingIndex !== null ? '编辑付款计划' : '添加付款计划'"
+      :title="editingIndex !== null ? `编辑${typeLabel}计划` : `添加${typeLabel}计划`"
       style="width: 600px"
     >
       <NForm label-placement="left" label-width="100">
@@ -355,23 +361,23 @@ const totalAmount = computed(() => {
           <NInputNumber v-model:value="editForm.sequenceNo" :min="1" :precision="0" style="width: 100%" />
         </NFormItem>
 
-        <NFormItem label="付款比例(%)">
+        <NFormItem :label="`${typeLabel}比例(%)`">
           <NInputNumber v-model:value="editForm.ratio" :min="0" :max="100" :precision="2" style="width: 100%">
             <template #suffix>%</template>
           </NInputNumber>
         </NFormItem>
 
-        <NFormItem label="付款金额">
+        <NFormItem :label="`${typeLabel}金额`">
           <NInputNumber v-model:value="editForm.amount" :min="0" :precision="2" style="width: 100%">
             <template #suffix>元</template>
           </NInputNumber>
         </NFormItem>
 
-        <NFormItem label="付款条件">
-          <NInput v-model:value="editForm.condition" placeholder="请输入付款条件" />
+        <NFormItem :label="`${typeLabel}条件`">
+          <NInput v-model:value="editForm.condition" :placeholder="`请输入${typeLabel}条件`" />
         </NFormItem>
 
-        <NFormItem label="付款方式">
+        <NFormItem :label="`${typeLabel}方式`">
           <NSelect
             v-model:value="editForm.paymentMethod"
             :options="paymentMethodOptions"

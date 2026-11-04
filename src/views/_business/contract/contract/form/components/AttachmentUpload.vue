@@ -210,11 +210,8 @@ function getFileSizeDisplay(fileName?: string): string {
 
 <template>
   <div class="attachment-upload">
-    <NCard :bordered="false" title="合同附件" size="small">
-      <template #header-extra>
-        <NTag v-if="fileList.length > 0" type="info" size="small">{{ fileList.length }} 个附件</NTag>
-      </template>
-
+    <!-- 2026-11-04 chenweihua：附件不再需要单独标题，移除卡片标题与头部个数标签 -->
+    <NCard :bordered="false" size="small">
       <!-- 上传区域 -->
       <NUpload
         ref="uploadRef"

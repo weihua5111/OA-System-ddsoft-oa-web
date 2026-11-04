@@ -137,7 +137,11 @@ function handleQualityStartDateChange(value: number | null) {
 </script>
 
 <template>
-  <div class="basic-info-form">
+  <!--
+    2026-11-04 chenweihua：根节点由 div 改为 NForm，label 与输入框从上下结构改为左右结构；
+    show-feedback=false 去掉表单项底部校验占位，顺带收紧纵向间距
+  -->
+  <NForm class="basic-info-form" label-placement="left" :label-width="80" :show-feedback="false">
     <NGrid :cols="3" :x-gap="16" :y-gap="12">
       <NGi>
         <NFormItem label="合同标题" required>
@@ -309,7 +313,7 @@ function handleQualityStartDateChange(value: number | null) {
         </NFormItem>
       </NGi>
     </NGrid>
-  </div>
+  </NForm>
 </template>
 
 <style scoped>

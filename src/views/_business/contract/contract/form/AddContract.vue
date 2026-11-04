@@ -94,6 +94,12 @@ const reminderEnabled = computed({
   }
 });
 
+/**
+ * 计划类型文案（2026-11-04 chenweihua：paymentType '2'=付款，默认 '1'=收款；
+ * 分隔线标题与付款计划区块文案保持一致）
+ */
+const planTypeLabel = computed(() => (formData.value.paymentType === '2' ? '付款' : '收款'));
+
 /** 提醒频次选项 */
 const remindNumTypeOptions = [
   { label: '仅一次', value: '1' },
@@ -346,16 +352,15 @@ onMounted(() => {
           <NDivider title-placement="left">基础信息</NDivider>
           <BasicInfoForm v-model="formData" :project-list="projectList" />
 
-          <!-- 合同附件（紧跟基础信息主要内容下方，不再单独占 tab） -->
-          <NDivider title-placement="left">合同附件</NDivider>
+          <!-- 合同附件（2026-11-04 chenweihua：附件不再需要单独标题，去掉分隔线标题） -->
           <AttachmentUpload v-model="formData" />
 
           <!-- 参与方 -->
           <NDivider title-placement="left">参与方</NDivider>
           <ParticipantForm v-model="formData" />
 
-          <!-- 付款计划 -->
-          <NDivider title-placement="left">付款计划</NDivider>
+          <!-- 付款/收款计划（标题随付款类型联动） -->
+          <NDivider title-placement="left">{{ planTypeLabel }}计划</NDivider>
           <PaymentPlanForm v-model="formData" />
 
           <!-- 提醒设置 -->
@@ -505,9 +510,14 @@ onMounted(() => {
   padding: 0;
 }
 
-/* 2026-11-04 chenweihua：平铺区块的统一内边距 */
+/* 2026-11-04 chenweihua：平铺区块统一内边距，上下收紧以缩小表单整体间距 */
 .form-body {
-  padding: 16px;
+  padding: 8px 16px;
+}
+
+/* 2026-11-04 chenweihua：naive-ui 分隔线默认上下 margin 24px 偏大，统一收紧为 12px */
+.form-body :deep(.n-divider) {
+  margin: 12px 0;
 }
 
 .reminder-section {

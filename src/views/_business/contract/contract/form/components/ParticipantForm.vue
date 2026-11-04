@@ -9,15 +9,18 @@ import { NAvatar, NButton, NCard, NEmpty, NGi, NGrid, NIcon, NPopconfirm, NText 
 // 2026-11-04 chenweihua：选择/删除按钮图标未引入导致 NIcon 渲染为空 <i>，SVG 不显示
 import { AddOutline, TrashOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
+// 2026-11-04 chenweihua：photo 为空的用户按性别取项目统一默认头像，避免出现空白圆形
+import { getDefaultAvatarBySex } from '@/utils/avatar';
 // 2026-11-04 chenweihua：人员选择改用项目标准组件 UserSelector（文档中 UserSelectorModal 已于 20261015 移除）
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import type { ContractFormData } from '../../types';
 
-/** UserSelector confirm 回调项（组件内部 UserItem 未导出，按所需字段声明最小结构类型） */
+/** UserSelector confirm 回调项（组件内部 UserItem 未导出，按所需字段声明最小结构类型；sex 用于默认头像兜底） */
 interface SelectedUser {
   id: string | number;
   name: string;
   photo?: string;
+  sex?: string | number;
 }
 
 interface Props {
@@ -93,7 +96,8 @@ function openUserSelector(type: 'principal' | 'member' | 'cc') {
 
 /** 人员选择确认：负责人取第一位，成员/抄送整体覆盖 */
 function handleUserConfirm(users: SelectedUser[]) {
-  const members = users.map(u => ({ id: u.id, name: u.name, photo: u.photo }));
+  // 2026-11-04 chenweihua：后端 photo 常为空，确认时即按性别落默认头像 URL，避免列表渲染空白圆
+  const members = users.map(u => ({ id: u.id, name: u.name, photo: u.photo || getDefaultAvatarBySex(u) }));
 
   if (currentSelectType.value === 'principal') {
     principalList.value = members.slice(0, 1);
@@ -104,9 +108,17 @@ function handleUserConfirm(users: SelectedUser[]) {
   }
 }
 
-/** 获取头像URL */
+/**
+ * 获取头像URL
+ *
+ * 2026-11-04 chenweihua：统一项目头像约定——
+ * photo 为空回退性别默认图；已是完整 URL（http/data/打包资源 /src//assets/）直接用；
+ * 服务端相对路径需拼 /api 前缀（此前未拼导致图片 404 显示空白）。
+ */
 function getAvatarUrl(photo?: string): string {
-  return photo || '/image/touxiang.svg';
+  if (!photo) return getDefaultAvatarBySex({});
+  if (/^(https?:|data:|\/src\/|\/assets\/)/.test(photo)) return photo;
+  return `/api${photo}`;
 }
 
 /** 删除负责人 */
