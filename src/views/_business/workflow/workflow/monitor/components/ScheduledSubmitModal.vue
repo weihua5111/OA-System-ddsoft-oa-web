@@ -41,6 +41,7 @@ import { AddOutline } from '@vicons/ionicons5';
 // ==================== 监听 ====================
 
 /** 监听显示状态变化 */
+import { useSubmitGuard } from '@/composables/useSubmitGuard';
 import { getLocale } from '@/utils/format';
 
 const props = defineProps<Props>();
@@ -135,6 +136,37 @@ const rules: Record<string, FormItemRule[]> = {
   executeTime: [{ required: true, type: 'number', message: '请选择执行时间', trigger: 'blur' }]
 };
 
+/**
+ * 20261104-chenweihua：写操作「按钮级」在途互斥。
+ * 请求层的防重复提交拦截已整体删除（只比对 url + 请求体，误伤参数挂在 query 上的写接口），
+ * 这里补回点击这一层：上一条「立即执行 / 取消定时任务」还没回来就再点，直接忽略，
+ * submitting 同时绑到对应按钮的 loading 上给出反馈。声明放在表格列之前，列渲染要用。
+ */
+const { submitting: executeSubmitting, guard: guardExecuteNow } = useSubmitGuard();
+const { submitting: cancelSubmitting, guard: guardCancelTask } = useSubmitGuard();
+
+/** 取消任务 */
+const handleCancelTask = guardCancelTask(async (task: ScheduledTask) => {
+  try {
+    await emit('cancel-task', task.id);
+    message.success('定时任务已取消');
+    loadTaskList();
+  } catch (error: any) {
+    message.error(error.message || '取消失败');
+  }
+});
+
+/** 立即执行 */
+const handleExecuteNow = guardExecuteNow(async (task: ScheduledTask) => {
+  try {
+    await emit('execute-now', task.id);
+    message.success('任务已开始执行');
+    loadTaskList();
+  } catch (error: any) {
+    message.error(error.message || '执行失败');
+  }
+});
+
 /** 表格列定义 */
 const columns = computed<DataTableColumns<ScheduledTask>>(() => [
   {
@@ -189,6 +221,7 @@ const columns = computed<DataTableColumns<ScheduledTask>>(() => [
             {
               size: 'small',
               type: 'primary',
+              loading: executeSubmitting.value,
               onClick: () => handleExecuteNow(row)
             },
             {
@@ -203,7 +236,12 @@ const columns = computed<DataTableColumns<ScheduledTask>>(() => [
               onPositiveClick: () => handleCancelTask(row)
             },
             {
-              trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '取消' }),
+              trigger: () =>
+                h(
+                  NButton,
+                  { size: 'small', type: 'error', loading: cancelSubmitting.value },
+                  { default: () => '取消' }
+                ),
               default: () => '确认取消该定时任务？'
             }
           )
@@ -261,6 +299,9 @@ async function loadTaskList() {
 
 /** 创建定时任务 */
 async function handleCreateTask() {
+  // 20261104-chenweihua：请求层判重已删除，创建定时任务连点会排下两条任务，
+  // 复用既有的 submitting 做在途互斥（确定按钮已绑 :loading，finally 里复位）。
+  if (submitting.value) return;
   try {
     await formRef.value?.validate();
   } catch {
@@ -277,28 +318,6 @@ async function handleCreateTask() {
     message.error(error.message || '创建失败');
   } finally {
     submitting.value = false;
-  }
-}
-
-/** 取消任务 */
-async function handleCancelTask(task: ScheduledTask) {
-  try {
-    await emit('cancel-task', task.id);
-    message.success('定时任务已取消');
-    loadTaskList();
-  } catch (error: any) {
-    message.error(error.message || '取消失败');
-  }
-}
-
-/** 立即执行 */
-async function handleExecuteNow(task: ScheduledTask) {
-  try {
-    await emit('execute-now', task.id);
-    message.success('任务已开始执行');
-    loadTaskList();
-  } catch (error: any) {
-    message.error(error.message || '执行失败');
   }
 }
 

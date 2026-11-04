@@ -1557,6 +1557,12 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     if (!opts.silent) message.warning('只读或挂起状态不可暂存');
     return;
   }
+  // 20261104-chenweihua：请求层的全局判重已删除（它只比对 url + 请求体，误伤参数挂在 query 上的写接口），
+  // 防重下移到点击这一层：上一条暂存还在途（含提交/退回等共用 dataLoading 的动作）就再点，直接忽略。
+  if (dataLoading.value) {
+    if (!opts.silent) message.warning('正在处理中，请稍候');
+    return;
+  }
   dataLoading.value = true;
   try {
     if (!opts.silent) message.info('正在保存草稿...');
@@ -1957,6 +1963,13 @@ async function submitstp(isRuleJump: boolean) {
   // 如果没有 taskId，无法提交
   if (!taskId.value) {
     message.error('任务ID为空，无法提交');
+    return;
+  }
+
+  // 20261104-chenweihua：请求层判重已删除，连点"提交/自由提交"会打出两条重复流转，
+  // 这里用页面共用的 dataLoading 做在途互斥（与本文件退回、挂起等按钮同一套写法）。
+  if (dataLoading.value) {
+    message.warning('正在处理中，请稍候');
     return;
   }
 
@@ -2638,6 +2651,13 @@ async function onStepSelectorOk(payload: {
   // 校验必要参数
   if (!taskId.value) {
     message.error('任务ID为空，无法提交');
+    return;
+  }
+
+  // 20261104-chenweihua：步骤选择器"确定"连点（或回车 + 点击各触发一次）会重复流转，
+  // 请求层已不再判重，这里按同页共用的 dataLoading 做在途互斥。
+  if (dataLoading.value) {
+    message.warning('正在处理中，请稍候');
     return;
   }
 

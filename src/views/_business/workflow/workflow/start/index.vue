@@ -565,6 +565,9 @@ function handleStartFlow(flow: FlowDefinition) {
  * @description 点击"在线办理"且未启用引导时直接调用发起接口，标题默认使用流程名称
  */
 async function handleDirectStart(flow: FlowDefinition) {
+  // 20261104-chenweihua：请求层的判重已删除（它只比 url+请求体，误伤了参数在 query 上的正常连续操作），
+  // 防重下沉到这里：上一条发起还没回来就再点，直接忽略，按钮已有 loading 反馈。
+  if (directStartLoading.value) return;
   directStartLoading.value = true;
   try {
     const res = await fetchStartProcess({
@@ -601,6 +604,9 @@ async function handleDirectStart(flow: FlowDefinition) {
 
 /** 发起流程 */
 async function handleConfirmStart() {
+  // 20261104-chenweihua：发起弹窗「确定」连点会创建两条重复工单，请求层已不再判重，
+  // 这里用既有的 startLoading 做在途互斥（finally 复位，失败也不会卡住按钮）。
+  if (startLoading.value) return;
   if (!startForm.title.trim()) {
     message.warning('请输入业务标题');
     return;

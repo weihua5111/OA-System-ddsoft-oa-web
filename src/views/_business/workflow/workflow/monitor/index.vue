@@ -68,6 +68,7 @@ import {
   fetchRestartProcessInst
 } from '@/service/api/workflow';
 import type { FlowCategory } from '@/service/api/workflow/types';
+import { useSubmitGuard } from '@/composables/useSubmitGuard';
 import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 import UserSelector from '../components/UserSelector.vue';
@@ -201,6 +202,122 @@ const tempRecObj = ref<FlowInstanceItem | null>(null);
 // 用户选择器引用
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
+/**
+ * 20261104-chenweihua：写操作「按钮级」在途互斥。
+ *
+ * 请求层的防重复提交拦截已整体删除（它只比对 url + 请求体，参数挂在 query 上的写接口
+ * 请求体恒为空，正常连续操作也会被误拦），这里补回真正有意义的那一层：同一个动作上一条
+ * 请求还没回来就再点，直接忽略，并把 submitting 绑到对应按钮的 loading 上。
+ * 按动作各开一份，避免「终止 A 的同时没法挂起 B」这类误伤；声明放在表格列之前，
+ * 列渲染里要用到 submitting 与下面这些受保护的处理器。
+ */
+const { submitting: transferSubmitting, guard: guardTransfer } = useSubmitGuard();
+const { submitting: stopSubmitting, guard: guardStop } = useSubmitGuard();
+const { submitting: restartSubmitting, guard: guardRestart } = useSubmitGuard();
+const { submitting: restoreSubmitting, guard: guardRestore } = useSubmitGuard();
+const { guard: guardDelete } = useSubmitGuard();
+const { guard: guardDeleteThorough } = useSubmitGuard();
+const { guard: guardSuspend } = useSubmitGuard();
+const { guard: guardTempSign } = useSubmitGuard();
+
+/** 确认转交 */
+const confirmTransfer = guardTransfer(async (targetUserId: string) => {
+  if (!tempRecObj.value) return;
+  try {
+    await fetchTransferInstUser({
+      instId: tempRecObj.value.instid,
+      stepId: tempRecObj.value.stepid,
+      targetUserId
+    });
+    message.success('转交成功');
+    loadData();
+  } catch {
+    message.error('转交失败');
+  }
+});
+
+/** 终止流程 */
+const handleStop = guardStop(async (row: FlowInstanceItem) => {
+  try {
+    await fetchStopProcessInst({ instId: row.instid, stepId: row.stepid });
+    message.success('终止成功');
+    loadData();
+  } catch {
+    message.error($t('workflow.fail'));
+  }
+});
+
+/** 20260718-新增：恢复已终止流程 */
+const handleRestart = guardRestart(async (row: FlowInstanceItem) => {
+  try {
+    await fetchRestartProcessInst({ instId: row.instid });
+    message.success('恢复成功');
+    loadData();
+  } catch {
+    message.error($t('workflow.fail'));
+  }
+});
+
+/** 删除流程 */
+const handleDelete = guardDelete(async (row: FlowInstanceItem) => {
+  try {
+    await fetchDeleteProcessInst({ instId: row.instid });
+    message.success('删除成功');
+    loadData();
+  } catch {
+    message.error($t('workflow.fail'));
+  }
+});
+
+/** 恢复流程 */
+const handleRestore = guardRestore(async (row: FlowInstanceItem) => {
+  try {
+    await fetchRestoreProcessInst({ instId: row.instid });
+    message.success('恢复成功');
+    loadData();
+  } catch {
+    message.error($t('workflow.fail'));
+  }
+});
+
+/** 彻底删除：确认框确定按钮返回受保护的 Promise，naive-ui 自带 loading，在途重复点击由 guard 忽略 */
+const submitDeleteThorough = guardDeleteThorough(async (instId?: string) => {
+  try {
+    await fetchDeleteLogic({ instId });
+    message.success('删除成功');
+    loadData();
+  } catch {
+    message.error($t('workflow.fail'));
+  }
+});
+
+/** 挂起/取消挂起 */
+const handleSuspend = guardSuspend(async (row: FlowInstanceItem) => {
+  try {
+    await fetchProcessInstHoldUp({ instId: row.instid, stepId: row.stepid });
+    message.success(row.holdUpStatus === 1 ? '取消挂起成功' : '挂起成功');
+    loadData();
+  } catch {
+    message.error($t('workflow.fail'));
+  }
+});
+
+/** 确认增加临时经办人 */
+const confirmAddTempSignUser = guardTempSign(async (targetUserId: string) => {
+  if (!tempRecObj.value) return;
+  try {
+    await fetchAddTempSignUser({
+      instId: tempRecObj.value.instid || '',
+      stepId: tempRecObj.value.stepid || '',
+      userId: targetUserId
+    });
+    message.success('增加临时经办人成功');
+    loadData();
+  } catch {
+    message.error('增加临时经办人失败');
+  }
+});
+
 // ==================== 表格列定义 ====================
 const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
   {
@@ -329,6 +446,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
             NButton,
             {
               size: 'small',
+              loading: transferSubmitting.value,
               onClick: () => handleTransfer(row)
             },
             () => '转交'
@@ -345,7 +463,8 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
               onPositiveClick: () => handleStop(row)
             },
             {
-              trigger: () => h(NButton, { size: 'small', type: 'warning' }, () => '终止'),
+              trigger: () =>
+                h(NButton, { size: 'small', type: 'warning', loading: stopSubmitting.value }, () => '终止'),
               default: () => '确认要终止该业务实例吗？'
             }
           )
@@ -361,7 +480,8 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
               onPositiveClick: () => handleRestart(row)
             },
             {
-              trigger: () => h(NButton, { size: 'small', type: 'success' }, () => '恢复'),
+              trigger: () =>
+                h(NButton, { size: 'small', type: 'success', loading: restartSubmitting.value }, () => '恢复'),
               default: () => '确认恢复该已终止的流程实例？'
             }
           )
@@ -377,7 +497,8 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
               onPositiveClick: () => handleRestore(row)
             },
             {
-              trigger: () => h(NButton, { size: 'small', type: 'success' }, () => '恢复'),
+              trigger: () =>
+                h(NButton, { size: 'small', type: 'success', loading: restoreSubmitting.value }, () => '恢复'),
               default: () => '确认恢复该流程实例？'
             }
           )
@@ -538,66 +659,6 @@ function handleTransfer(row: FlowInstanceItem) {
   });
 }
 
-/** 确认转交 */
-async function confirmTransfer(targetUserId: string) {
-  if (!tempRecObj.value) return;
-  try {
-    await fetchTransferInstUser({
-      instId: tempRecObj.value.instid,
-      stepId: tempRecObj.value.stepid,
-      targetUserId
-    });
-    message.success('转交成功');
-    loadData();
-  } catch {
-    message.error('转交失败');
-  }
-}
-
-/** 终止流程 */
-async function handleStop(row: FlowInstanceItem) {
-  try {
-    await fetchStopProcessInst({ instId: row.instid, stepId: row.stepid });
-    message.success('终止成功');
-    loadData();
-  } catch {
-    message.error($t('workflow.fail'));
-  }
-}
-
-/** 20260718-新增：恢复已终止流程 */
-async function handleRestart(row: FlowInstanceItem) {
-  try {
-    await fetchRestartProcessInst({ instId: row.instid });
-    message.success('恢复成功');
-    loadData();
-  } catch {
-    message.error($t('workflow.fail'));
-  }
-}
-
-/** 删除流程 */
-async function handleDelete(row: FlowInstanceItem) {
-  try {
-    await fetchDeleteProcessInst({ instId: row.instid });
-    message.success('删除成功');
-    loadData();
-  } catch {
-    message.error($t('workflow.fail'));
-  }
-}
-
-/** 恢复流程 */
-async function handleRestore(row: FlowInstanceItem) {
-  try {
-    await fetchRestoreProcessInst({ instId: row.instid });
-    message.success('恢复成功');
-    loadData();
-  } catch {
-    message.error($t('workflow.fail'));
-  }
-}
-
 /** 彻底删除 */
 function handleDeleteThorough(row: FlowInstanceItem) {
   dialog.warning({
@@ -605,27 +666,8 @@ function handleDeleteThorough(row: FlowInstanceItem) {
     content: '删除后数据将彻底不可恢复，将永久删除。确认是否删除？',
     positiveText: '确定',
     negativeText: '取消',
-    async onPositiveClick() {
-      try {
-        await fetchDeleteLogic({ instId: row.instid });
-        message.success('删除成功');
-        loadData();
-      } catch {
-        message.error($t('workflow.fail'));
-      }
-    }
+    onPositiveClick: () => submitDeleteThorough(row.instid)
   });
-}
-
-/** 挂起/取消挂起 */
-async function handleSuspend(row: FlowInstanceItem) {
-  try {
-    await fetchProcessInstHoldUp({ instId: row.instid, stepId: row.stepid });
-    message.success(row.holdUpStatus === 1 ? '取消挂起成功' : '挂起成功');
-    loadData();
-  } catch {
-    message.error($t('workflow.fail'));
-  }
 }
 
 /** 增加临时经办人 */
@@ -637,22 +679,6 @@ function handleAddTempSignUser(row: FlowInstanceItem) {
       confirmAddTempSignUser(userId);
     }
   });
-}
-
-/** 确认增加临时经办人 */
-async function confirmAddTempSignUser(targetUserId: string) {
-  if (!tempRecObj.value) return;
-  try {
-    await fetchAddTempSignUser({
-      instId: tempRecObj.value.instid || '',
-      stepId: tempRecObj.value.stepid || '',
-      userId: targetUserId
-    });
-    message.success('增加临时经办人成功');
-    loadData();
-  } catch {
-    message.error('增加临时经办人失败');
-  }
 }
 
 /** 下拉菜单操作 */

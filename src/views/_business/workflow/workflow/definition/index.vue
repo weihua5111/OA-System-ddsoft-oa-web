@@ -54,6 +54,7 @@ import {
 import { fetchModelDetail, fetchRecordModelOpLog } from '@/service/api/workflow/model';
 import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types';
 import type { DeployResult } from '@/service/api/workflow/model';
+import { useSubmitGuard } from '@/composables/useSubmitGuard';
 import { useAuth } from '@/hooks/business/auth';
 import Icon from '@/components/common/Icon.vue';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
@@ -94,6 +95,22 @@ const { hasRole } = useAuth();
 // ==================== 状态 ====================
 const loading = ref(false);
 const treeLoading = ref(false);
+
+/**
+ * 20261104-chenweihua-写操作防重复提交：
+ * 请求层的全局判重已经删掉（它只比对 url + 请求体，参数放在 query 上的写接口请求体恒空，
+ * 于是把「5 秒内先恢复 A 再恢复 B」这种正常连续操作也拦成一条莫名其妙的报错，
+ * 反过来又拦不住间隔超过 5 秒的真实双击），防重下沉到用户点击的这一层：
+ * 同类写操作在途时第二次直接忽略，同时把 submitting 绑到对应确认按钮的 loading 上。
+ * 一个入口一份，并且必须**解构**出 ref 再绑定（模板/渲染函数只对 setup 顶层绑定自动解包，
+ * 写成 obj.submitting 会把 Ref 对象当布尔值，按钮会永久转圈）。
+ */
+const { submitting: restoreSubmitting, guard: guardRestore } = useSubmitGuard();
+const { submitting: purgeSubmitting, guard: guardPurge } = useSubmitGuard();
+// guardDeploy 的按钮态直接写在自己的弹窗实例 loading 上（见 handlePublish），这里不再取 submitting
+const { guard: guardDeploy } = useSubmitGuard();
+const { submitting: undeploySubmitting, guard: guardUndeploy } = useSubmitGuard();
+const { submitting: externalUseSubmitting, guard: guardExternalUse } = useSubmitGuard();
 
 const tableData = ref<FlowDefinition[]>([]);
 const pagination = reactive({
@@ -377,7 +394,9 @@ function initColumns() {
           h('div', { class: 'flex items-center justify-center' }, [
             h(NCheckbox, {
               modelValue: enabled,
-              disabled: row.version === 0,
+              // 20261104-chenweihua：NCheckbox 没有 loading，切换在途时置灰，避免看起来能连点
+              disabled: row.version === 0 || externalUseSubmitting.value,
+              // eslint-disable-next-line @typescript-eslint/no-use-before-define -- const 定义在列渲染之后，点击时才执行
               'onUpdate:modelValue': () => handleToggleExternalUse(row)
             }),
             enabled
@@ -444,6 +463,9 @@ function initColumns() {
             h(
               NPopconfirm,
               {
+                // 20261104-chenweihua：恢复在途时确认按钮转圈（NButton 的 loading 同时会吞掉点击）
+                positiveButtonProps: { loading: restoreSubmitting.value },
+                // eslint-disable-next-line @typescript-eslint/no-use-before-define -- const 定义在列渲染之后，点击时才执行
                 onPositiveClick: () => handleRestore(row)
               },
               {
@@ -455,6 +477,9 @@ function initColumns() {
               ? h(
                   NPopconfirm,
                   {
+                    // 20261104-chenweihua：彻底删除在途时确认按钮转圈
+                    positiveButtonProps: { loading: purgeSubmitting.value },
+                    // eslint-disable-next-line @typescript-eslint/no-use-before-define -- const 定义在列渲染之后，点击时才执行
                     onPositiveClick: () => handlePurge(row)
                   },
                   {
@@ -483,6 +508,9 @@ function initColumns() {
             : h(
                 NPopconfirm,
                 {
+                  // 20261104-chenweihua：取消发布在途时确认按钮转圈
+                  positiveButtonProps: { loading: undeploySubmitting.value },
+                  // eslint-disable-next-line @typescript-eslint/no-use-before-define -- const 定义在列渲染之后，点击时才执行
                   onPositiveClick: () => handleUnpublish(row)
                 },
                 {
@@ -523,10 +551,16 @@ function initColumns() {
             },
             {
               default: () =>
-                h(NButton, { size: 'small', type: 'default' }, () => [
-                  '更多',
-                  h(Icon, { icon: 'material-symbols:keyboard-arrow-down', class: 'ml-1' })
-                ])
+                h(
+                  NButton,
+                  {
+                    size: 'small',
+                    type: 'default',
+                    // 20261104-chenweihua：删除/恢复/彻底删除走这个下拉，在途时本行按钮转圈并吃掉点击
+                    loading: moreDropdownLoading.value && moreDropdownRecord.value === row
+                  },
+                  () => ['更多', h(Icon, { icon: 'material-symbols:keyboard-arrow-down', class: 'ml-1' })]
+                )
             }
           )
         ]);
@@ -936,7 +970,9 @@ async function handleDelete(row: FlowDefinition) {
   }
 }
 
-async function handleRestore(row: FlowDefinition) {
+// 20261104-chenweihua：guardRestore 包一层做在途互斥（复位在 guard 内部的 finally），
+// 恢复请求还没回来时再点确认直接被忽略，确认按钮同时显示 loading。
+const handleRestore = guardRestore(async (row: FlowDefinition) => {
   try {
     await fetchRestoreModel(row.id);
     message.success('恢复成功');
@@ -944,13 +980,14 @@ async function handleRestore(row: FlowDefinition) {
   } catch (err) {
     message.error(getErrorMessage(err, $t('workflow.fail')));
   }
-}
+});
 
 /**
  * 彻底删除模型（物理删除，列表立即消失）
  * 与列表走同源后端（flowsvc/oa_modelinfo），无需先软删除
  */
-async function handlePurge(row: FlowDefinition) {
+// 20261104-chenweihua：彻底删除是不可逆写操作，用 guardPurge 保证同一时刻只有一个在途。
+const handlePurge = guardPurge(async (row: FlowDefinition) => {
   if (!hasRole('superadmin') && !hasRole('admin')) {
     message.error('只有管理员才能执行彻底删除');
     return;
@@ -962,7 +999,7 @@ async function handlePurge(row: FlowDefinition) {
   } catch (err) {
     message.error(getErrorMessage(err, $t('workflow.fail')));
   }
-}
+});
 
 /**
  * 发布流程模型（草稿 -> 已发布）
@@ -997,7 +1034,12 @@ async function handlePublish(row: FlowDefinition) {
     // 查 hash 失败不阻塞发布
   }
 
-  dialog.warning({
+  // 20261104-chenweihua：发布（部署）会创建新版本，连点两次会并发部署出两个版本，
+  // 所以 onPositiveClick 用 guardDeploy 做在途互斥；naive-ui 的 dialog 在 onPositiveClick
+  // 返回 Promise 时会等 Promise 结束才关窗，实例上的 loading 又是正文字按钮唯一的
+  // loading 来源（positiveButtonProps 只在创建时求值、不响应），所以这里手动把
+  // publishDialog.loading 置真，让按钮转圈并吃掉重复点击。
+  const publishDialog = dialog.warning({
     title: '确认发布',
     content: () =>
       h('div', {}, [
@@ -1007,28 +1049,30 @@ async function handlePublish(row: FlowDefinition) {
       ]),
     positiveText: '确认发布',
     negativeText: '取消',
-    onPositiveClick: async () => {
-      try {
-        const res: any = await fetchDeployModel(row.id);
-        const result: DeployResult = res?.data ?? res;
+    onPositiveClick: () =>
+      guardDeploy(async () => {
+        publishDialog.loading = true;
+        try {
+          const res: any = await fetchDeployModel(row.id);
+          const result: DeployResult = res?.data ?? res;
 
-        if (result?.skipped) {
-          message.warning(result.message || '流程内容无变化，已跳过部署');
-        } else {
-          message.success(`发布成功（v${result?.newVersion}）`);
-          recordModelOpLog(row, 'deploy', `发布为 v${result?.newVersion}`);
-          // 记录最新部署版本的 hash，下次判断是否需要发布
-          const modelDetail: any = await fetchModelDetail(row.id);
-          const model = modelDetail?.data ?? modelDetail;
-          if (model?.bpmnXmlHash) {
-            latestDeployedHash.value[row.id] = model.bpmnXmlHash;
+          if (result?.skipped) {
+            message.warning(result.message || '流程内容无变化，已跳过部署');
+          } else {
+            message.success(`发布成功（v${result?.newVersion}）`);
+            recordModelOpLog(row, 'deploy', `发布为 v${result?.newVersion}`);
+            // 记录最新部署版本的 hash，下次判断是否需要发布
+            const modelDetail: any = await fetchModelDetail(row.id);
+            const model = modelDetail?.data ?? modelDetail;
+            if (model?.bpmnXmlHash) {
+              latestDeployedHash.value[row.id] = model.bpmnXmlHash;
+            }
+            loadData();
           }
-          loadData();
+        } catch (e: any) {
+          message.error(e?.msg || e?.message || '发布失败');
         }
-      } catch (e: any) {
-        message.error(e?.msg || e?.message || '发布失败');
-      }
-    }
+      })
   });
 }
 
@@ -1045,7 +1089,9 @@ async function handlePublish(row: FlowDefinition) {
  *
  * @param row 流程定义行数据
  */
-async function handleUnpublish(row: FlowDefinition) {
+// 20261104-chenweihua：guardUndeploy 做在途互斥（复位在 guard 内部的 finally），
+// 取消发布的请求还没回来时再点确认直接被忽略，确认按钮同时显示 loading。
+const handleUnpublish = guardUndeploy(async (row: FlowDefinition) => {
   try {
     // 调用状态更新接口，将流程从已发布变为草稿
     await fetchUpdateModelStatus(row.id, 'draft');
@@ -1065,7 +1111,7 @@ async function handleUnpublish(row: FlowDefinition) {
   } catch (e: any) {
     message.error(e?.msg || e?.message || '取消发布失败');
   }
-}
+});
 
 /**
  * 20261102-外部「新建流程」地址（开关下方那一行 URL / 「获取地址」弹窗同源）。
@@ -1082,7 +1128,9 @@ function buildExternalStartUrl(row: FlowDefinition): string {
   return `${window.location.origin}/workflow/workflow/external/start?procId=${encodeURIComponent(row.id)}`;
 }
 
-async function handleToggleExternalUse(row: FlowDefinition) {
+// 20261104-chenweihua：切换「外部使用」是写操作，用 guardExternalUse 保证同一时刻只有一个在途。
+// NCheckbox 没有 loading 属性，开关状态又靠 loadData 回填，所以这里只做入口互斥、不做按钮态。
+const handleToggleExternalUse = guardExternalUse(async (row: FlowDefinition) => {
   if (row.version === 0) {
     message.error('业务未发布，不能设置外部使用');
     return;
@@ -1095,7 +1143,7 @@ async function handleToggleExternalUse(row: FlowDefinition) {
   } catch {
     message.error($t('workflow.fail'));
   }
-}
+});
 
 /**
  * 获取「外部使用地址」
@@ -1155,6 +1203,9 @@ function copyToClipboard(text: string) {
  * 对应j前端下拉菜单项的处理
  */
 async function handleMoreSelect(key: string, row: FlowDefinition) {
+  // 20261104-chenweihua：删除/恢复/彻底删除都从这里进，上一单还没跑完就忽略本次点击
+  // （moreDropdownLoading 已在下方 finally 复位，不会把下拉永久卡住）。
+  if (moreDropdownLoading.value) return;
   moreDropdownRecord.value = row;
   moreDropdownLoading.value = true;
 
@@ -1239,8 +1290,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <!-- 2026-11-03-chenweihua：左侧分类树的分类名都是 4~5 字短词，组件默认的 260px 明显偏宽、
-       挤占了右侧流程表格的横向空间，这里收窄到 200px（仅影响本页，其它页面沿用默认值）。 -->
+  <!--
+ 2026-11-03-chenweihua：左侧分类树的分类名都是 4~5 字短词，组件默认的 260px 明显偏宽、
+       挤占了右侧流程表格的横向空间，这里收窄到 200px（仅影响本页，其它页面沿用默认值）。 
+-->
   <TableSiderLayout :sider-title="$t('workflow.processCategory')" :sider-width="200">
     <!-- 左侧分类树 -->
     <template #sider>
@@ -1286,10 +1339,12 @@ onMounted(() => {
       <template #header-extra>
         <NSpace>
           <!-- 2026-11-03-chenweihua：「新建业务」去掉加号图标，只保留文字（主操作靠文案识别即可）。 -->
-          <NButton type="primary" @click="handleCreate"> 新建业务 </NButton>
-          <!-- 2026-11-03-chenweihua：「刷新」「日志」改为纯图标按钮。
+          <NButton type="primary" @click="handleCreate">新建业务</NButton>
+          <!--
+ 2026-11-03-chenweihua：「刷新」「日志」改为纯图标按钮。
                circle：Naive UI 会把按钮收成正方形（高度 32px），否则去掉文字后 0 14px 的内边距会留下两侧空白；
-               文字提示改由 title（鼠标悬停）+ aria-label（读屏/键盘）承担，功能与可达性与原来等价。 -->
+               文字提示改由 title（鼠标悬停）+ aria-label（读屏/键盘）承担，功能与可达性与原来等价。 
+-->
           <NButton
             type="info"
             circle
