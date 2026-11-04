@@ -6,20 +6,7 @@
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NButton,
-  NCard,
-  NDivider,
-  NGi,
-  NGrid,
-  NIcon,
-  NInputNumber,
-  NSelect,
-  NSpace,
-  NSpin,
-  NSwitch,
-  useMessage
-} from 'naive-ui';
+import { NButton, NCard, NGi, NGrid, NIcon, NInputNumber, NSelect, NSpace, NSpin, NSwitch, useMessage } from 'naive-ui';
 // 2026-11-04 chenweihua：返回/保存按钮图标未引入导致 NIcon 渲染为空 <i>，SVG 不显示
 import { ArrowBackOutline, SaveOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
@@ -349,22 +336,22 @@ onMounted(() => {
       <NCard :bordered="false" class="form-card">
         <div class="form-body">
           <!-- 基础信息 -->
-          <NDivider title-placement="left">基础信息</NDivider>
+          <div class="section-heading">基础信息</div>
           <BasicInfoForm v-model="formData" :project-list="projectList" />
 
           <!-- 合同附件（2026-11-04 chenweihua：附件不再需要单独标题，去掉分隔线标题） -->
           <AttachmentUpload v-model="formData" />
 
           <!-- 参与方 -->
-          <NDivider title-placement="left">参与方</NDivider>
+          <div class="section-heading">参与方</div>
           <ParticipantForm v-model="formData" />
 
           <!-- 付款/收款计划（标题随付款类型联动） -->
-          <NDivider title-placement="left">{{ planTypeLabel }}计划</NDivider>
+          <div class="section-heading">{{ planTypeLabel }}计划</div>
           <PaymentPlanForm v-model="formData" />
 
           <!-- 提醒设置 -->
-          <NDivider title-placement="left">提醒设置</NDivider>
+          <div class="section-heading">提醒设置</div>
           <div class="reminder-section">
             <div class="section-header">
               <span class="section-title">启用提醒</span>
@@ -515,13 +502,43 @@ onMounted(() => {
   padding: 8px 16px;
 }
 
-/* 2026-11-04 chenweihua：naive-ui 分隔线默认上下 margin 24px 偏大，统一收紧为 12px */
+/* 2026-11-04 chenweihua：基础信息内部的空分隔线仅做视觉分组，margin 收紧为 8px */
 .form-body :deep(.n-divider) {
-  margin: 12px 0;
+  margin: 8px 0;
+}
+
+/*
+  2026-11-04 chenweihua：区块标题由 NDivider 改为「色条 + 文字」轻量样式，
+  NDivider 默认行高加 24px 上下 margin 单个标题要占 50px+，改为 15px 加粗文字
+  前置 4px 蓝色圆角色条，整体高度压到 24px 左右
+*/
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 24px;
+  color: #1f2225;
+}
+
+.section-heading::before {
+  content: '';
+  flex: none;
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background-color: #007aff;
+}
+
+/* 首个区块标题上方已有 form-body 内边距，无需再留 margin */
+.form-body > .section-heading:first-child {
+  margin-top: 0;
 }
 
 .reminder-section {
-  padding: 16px 0;
+  padding: 8px 0;
 }
 
 .section-header {

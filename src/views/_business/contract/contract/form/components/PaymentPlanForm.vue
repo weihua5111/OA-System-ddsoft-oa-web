@@ -321,20 +321,22 @@ const totalAmount = computed(() => {
 
 <template>
   <div class="payment-plan-form">
-    <NCard :bordered="false" :title="`${typeLabel}计划`" size="small">
-      <template #header-extra>
-        <NButton size="small" type="primary" @click="handleAdd">
+    <!-- 2026-11-04 chenweihua：区块标题已由父组件以轻量样式呈现，卡片不再重复显示标题 -->
+    <NCard :bordered="false" size="small">
+      <!--
+        naive-ui 在没有 title/header 时不渲染卡片头部，header-extra 插槽会一并失效，
+        故「添加计划」按钮移入汇总行右侧，同时少一行头部高度
+      -->
+      <div class="plan-summary">
+        <NTag type="info" size="small">总批次：{{ totalBatches }}</NTag>
+        <NTag type="warning" size="small">总比例：{{ totalRatio }}%</NTag>
+        <NTag type="success" size="small">总金额：￥{{ formatNumber(totalAmount) }}</NTag>
+        <NButton class="plan-add-btn" size="small" type="primary" @click="handleAdd">
           <template #icon>
             <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           添加计划
         </NButton>
-      </template>
-
-      <div class="plan-summary">
-        <NTag type="info" size="small">总批次：{{ totalBatches }}</NTag>
-        <NTag type="warning" size="small">总比例：{{ totalRatio }}%</NTag>
-        <NTag type="success" size="small">总金额：￥{{ formatNumber(totalAmount) }}</NTag>
       </div>
 
       <NDataTable
@@ -437,10 +439,16 @@ const totalAmount = computed(() => {
 
 .plan-summary {
   display: flex;
+  align-items: center;
   gap: 12px;
-  margin-bottom: 12px;
-  padding: 12px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
   background: #f9f9f9;
   border-radius: 8px;
+}
+
+/* 2026-11-04 chenweihua：无卡片标题后按钮靠在汇总行右端，替代原 header-extra 位置 */
+.plan-add-btn {
+  margin-left: auto;
 }
 </style>
