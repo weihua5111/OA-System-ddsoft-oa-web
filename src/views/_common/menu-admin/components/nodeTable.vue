@@ -3,19 +3,7 @@
  * 节点树表格
  */
 import { computed, h, ref, watch } from 'vue';
-import {
-  NButton,
-  NCard,
-  NDescriptions,
-  NDescriptionsItem,
-  NIcon,
-  NInput,
-  NModal,
-  NPopconfirm,
-  NSpin,
-  NTree,
-  useMessage
-} from 'naive-ui';
+import { NButton, NCard, NIcon, NInput, NPopconfirm, NTree, useMessage } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
 import type { MenuItem } from '@/service/api/system/menu-admin';
 import {
@@ -401,11 +389,6 @@ function saveSort(node: TreeOption) {
   cancelEdit(node.key as string);
 }
 
-// 预览相关
-const previewVisible = ref(false);
-const previewLoading = ref(false);
-const previewData = ref<any>(null);
-
 /**
  * 预览节点：20261104-chenweihua-不再弹「菜单预览」框，拉取最新节点配置后直接执行与「跳转」相同的打开逻辑。
  * 仍走 fetchGetMenu 而不是用树节点自带的 data，是为了拿到后端最新的 href 配置，与原弹窗内「跳转」行为一致。
@@ -418,25 +401,6 @@ function handlePreview(node: TreeOption) {
     .catch(() => {
       message.error('获取数据失败');
     });
-}
-
-function closePreview() {
-  previewVisible.value = false;
-  previewData.value = null;
-}
-
-function handleOpenLink() {
-  if (!previewData.value) return;
-  const url = previewData.value.href || previewData.value.path || previewData.value.url || '';
-  if (url) {
-    if (url.startsWith('http')) {
-      window.open(url, '_blank');
-    } else {
-      window.open(url, '_blank');
-    }
-  } else {
-    message.warning('无效路径地址');
-  }
 }
 
 /** 渲染标签 */
@@ -591,50 +555,6 @@ function openNodeLink(data: any) {
   }
 }
 
-function getUrlTypeLabel(type: string | undefined) {
-  const map: Record<string, string> = {
-    '1': 'URL路径',
-    '2': '页面',
-    '3': '组件',
-    '4': '弹窗',
-    '5': '抽屉',
-    '6': '应用',
-    '7': '事件',
-    '8': '流程',
-    '9': '分组',
-    '10': '系统',
-    '11': '视频号'
-  };
-  return type ? map[type] || type : '-';
-}
-
-function getUrlOpenLabel(val: string | undefined) {
-  const map: Record<string, string> = {
-    '1': '当前页面',
-    newPage: '新窗口页面',
-    modalWindow: '弹窗',
-    '4': '抽屉',
-    '5': '新窗口',
-    popupBox: '气泡通知'
-  };
-  return val ? map[val] || val : '-';
-}
-
-/**
- * 结构字段文案。
- * 20261028-陈伟华-与表单选项（addChild.vue 的 bageTextOptions）对齐为 文字/图片/图文：
- * 原写作 0:'无'、2:'图标'，与表单和消费端语义（0=文字、1=图片、2=图文，见 defaultMenu.ts）不一致，
- * 预览弹窗里看到的「图标」实际是「图文」，排查配置时会被误导。
- * 后端 ext_data 可能把 structure 序列化成字符串，对象键本就是字符串，索引取值无需转换。
- */
-function getStructureLabel(val: number | undefined) {
-  const map: Record<number, string> = {
-    0: '文字',
-    1: '图片',
-    2: '图文'
-  };
-  return val !== undefined && val !== null ? map[val] || String(val) : '-';
-}
 </script>
 
 <template>
@@ -650,96 +570,6 @@ function getStructureLabel(val: number | undefined) {
     <div v-if="displayTree.length === 0" class="empty-tip">
       {{ searchKeyword ? '未找到匹配的节点' : '暂无节点，可点击上方"新建节点"按钮新增' }}
     </div>
-
-    <!-- 预览弹窗 -->
-    <NModal
-      v-model:show="previewVisible"
-      preset="card"
-      title="菜单预览"
-      :style="{ width: '900px' }"
-      :mask-closable="false"
-    >
-      <NSpin :show="previewLoading">
-        <NDescriptions v-if="previewData" :column="2" bordered size="small">
-          <NDescriptionsItem label="菜单名称">
-            {{ previewData.name || '-' }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="排序">
-            {{ previewData.sort ?? previewData.orderNum ?? 0 }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="是否显示">
-            {{ previewData.isShow === 1 ? '是' : '否' }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="请求类型">
-            {{
-              previewData.reqType === '0'
-                ? 'GET'
-                : previewData.reqType === '1'
-                  ? 'POST'
-                  : previewData.reqType === '2'
-                    ? '文件认证'
-                    : '-'
-            }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="副名称1" :span="2">
-            {{ previewData.subNameOne || '-' }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="副名称2" :span="2">
-            {{ previewData.subNameTwo || '-' }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="副名称3" :span="2">
-            {{ previewData.subNameThree || '-' }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="菜单类型">
-            {{ getUrlTypeLabel(previewData.urlType) }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="打开方式">
-            {{ getUrlOpenLabel(previewData.urlOpen) }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="链接地址" :span="2">
-            {{ previewData.href || '-' }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="新窗口菜单类型">
-            {{ getUrlTypeLabel(previewData.linkType) }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="新窗口是否显示">
-            {{ previewData.showLink === 1 ? '是' : '否' }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="新窗口链接地址" :span="2">
-            {{ previewData.linkHref || '-' }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="微应用">
-            {{ previewData.microscale === '1' ? '显示' : '不显示' }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="微应用链接">
-            {{ previewData.microscaleUrl || '-' }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="更多">
-            {{ previewData.more === '1' ? '是' : '否' }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="推广">
-            {{ previewData.showLighting === '1' ? '热' : previewData.showLighting === '2' ? 'NEW热' : '-' }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="结构">
-            {{ getStructureLabel(previewData.structure) }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="结构参数" :span="2">
-            {{ previewData.structureValue || '-' }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="路径地址" :span="2">
-            <NInput v-if="previewData.href" readonly :value="previewData.href" />
-            <span v-else>-</span>
-          </NDescriptionsItem>
-        </NDescriptions>
-        <div v-else style="text-align: center; padding: 20px; color: #999">加载中...</div>
-      </NSpin>
-      <template #footer>
-        <NSpace justify="end">
-          <NButton v-if="previewData?.href" type="primary" @click="handleOpenLink">跳转</NButton>
-          <NButton @click="closePreview">关闭</NButton>
-        </NSpace>
-      </template>
-    </NModal>
   </div>
 </template>
 
