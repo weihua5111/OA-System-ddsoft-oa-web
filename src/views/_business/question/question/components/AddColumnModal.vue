@@ -7,14 +7,16 @@ import {
   NFormItem,
   NGi,
   NGrid,
-  NIcon,
   NInput,
   NInputNumber,
   NModal,
   NSelect,
   useMessage
 } from 'naive-ui';
-import { saveColumn } from '../api';
+import { SvgIcon } from '@/components/common';
+import UserSelector from '@/components/UserSelector.vue';
+import { MODULE_OPTIONS, saveColumn } from '../api';
+import type { KnowledgeUserType } from '../api';
 
 const props = defineProps<{
   show: boolean;
@@ -28,25 +30,22 @@ const emit = defineEmits<{
 
 const message = useMessage();
 const formRef = ref();
+const userSelectorRef = ref();
 
 const formData = ref({
-  id: '',
+  id: '' as number | string,
   name: '',
-  moduleId: null as number | null,
-  moduleName: '',
-  sort: 0,
-  userList: [] as any[]
+  // 20261104-chenweihua：库中 module_id 是字符串，选项值与表单值统一按字符串处理
+  moduleId: null as string | null,
+  sort: 0
 });
-
-const moduleOptions = [
-  { label: '知识库', value: 1 },
-  { label: '问答', value: 2 },
-  { label: '视频', value: 3 }
-];
 
 const releaseList = ref<any[]>([]);
 const viewList = ref<any[]>([]);
 const managerList = ref<any[]>([]);
+
+/** 当前正在添加人员的权限类型：1-可发布 2-可查看 3-管理人员 */
+const currentUserType = ref(1);
 
 const rules = {
   name: { required: true, message: '请输入栏目名称', trigger: 'blur' },
@@ -73,79 +72,86 @@ const initEditData = () => {
   formData.value = {
     id: data.id,
     name: data.name,
-    moduleId: data.moduleId,
-    moduleName: data.moduleName,
-    sort: data.sort,
-    userList: data.userList || []
+    moduleId: data.moduleId ? String(data.moduleId) : null,
+    sort: data.sort ?? 0
   };
-  releaseList.value = data.userList?.filter((u: any) => u.type === 1).map((u: any) => u.user) || [];
-  viewList.value = data.userList?.filter((u: any) => u.type === 2).map((u: any) => u.user) || [];
-  managerList.value = data.userList?.filter((u: any) => u.type === 3).map((u: any) => u.user) || [];
+  releaseList.value = pickUsers(data.userList, 1);
+  viewList.value = pickUsers(data.userList, 2);
+  managerList.value = pickUsers(data.userList, 3);
 };
 
+/** 后端人员权限 → 弹窗内的用户对象 */
+function pickUsers(userList: any[] | undefined, type: number) {
+  return (userList ?? [])
+    .filter((item: any) => item.type === type)
+    .map((item: any) => ({ id: item.user?.id ?? item.userId, name: item.user?.name ?? item.userName }));
+}
+
 const resetForm = () => {
-  formData.value = {
-    id: '',
-    name: '',
-    moduleId: null,
-    moduleName: '',
-    sort: 0,
-    userList: []
-  };
+  formData.value = { id: '', name: '', moduleId: null, sort: 0 };
   releaseList.value = [];
   viewList.value = [];
   managerList.value = [];
 };
 
+/** 打开用户选择器，已选人员回显，确认后整体覆盖当前权限类型的人员列表 */
 const openUserSelector = (type: number) => {
-  // TODO: 调用用户选择器组件
-  const mockUser = {
-    id: Date.now(),
-    name: `用户${Date.now()}`,
-    photo: ''
-  };
-  if (type === 1) {
-    releaseList.value.push(mockUser);
-  } else if (type === 2) {
-    viewList.value.push(mockUser);
-  } else if (type === 3) {
-    managerList.value.push(mockUser);
-  }
+  currentUserType.value = type;
+  userSelectorRef.value?.show(listOfType(type));
+};
+
+function listOfType(type: number) {
+  if (type === 1) return releaseList.value;
+  if (type === 2) return viewList.value;
+  return managerList.value;
+}
+
+function setListOfType(type: number, users: any[]) {
+  const list = users.map(user => ({ id: user.id, name: user.name, photo: user.photo }));
+  if (type === 1) releaseList.value = list;
+  else if (type === 2) viewList.value = list;
+  else managerList.value = list;
+}
+
+const handleUserConfirm = (users: any[]) => {
+  setListOfType(currentUserType.value, users || []);
 };
 
 const handleSubmit = async () => {
   try {
     await formRef.value?.validate();
-
-    const userList: any[] = [];
-    releaseList.value.forEach(user => {
-      userList.push({ userId: user.id, type: 1 });
-    });
-    viewList.value.forEach(user => {
-      userList.push({ userId: user.id, type: 2 });
-    });
-    managerList.value.forEach(user => {
-      userList.push({ userId: user.id, type: 3 });
-    });
-
-    const submitData = {
-      ...formData.value,
-      userList,
-      moduleName: moduleOptions.find(m => m.value === formData.value.moduleId)?.label || ''
-    };
-
-    const res = await saveColumn(submitData);
-    if (res.code === 0) {
-      message.success('保存成功');
-      emit('success');
-      handleClose();
-    } else {
-      message.error(res.message || '保存失败');
-    }
-  } catch (error) {
-    // 验证失败
+  } catch {
+    return;
   }
+
+  const users: any[] = [
+    ...toPayload(releaseList.value, 1),
+    ...toPayload(viewList.value, 2),
+    ...toPayload(managerList.value, 3)
+  ];
+
+  const { error } = await saveColumn({
+    id: formData.value.id || null,
+    moduleId: String(formData.value.moduleId ?? ''),
+    name: formData.value.name,
+    sort: formData.value.sort,
+    managerAuth: '',
+    users
+  });
+
+  if (error) {
+    message.error('保存失败');
+    return;
+  }
+  message.success('保存成功');
+  emit('success');
+  handleClose();
 };
+
+/** 弹窗内用户对象 → 后端人员权限入参 */
+function toPayload(list: any[], type: KnowledgeUserType) {
+  return list.map(user => ({ userId: String(user.id), userName: user.name, type }));
+}
 
 const handleClose = () => {
   emit('update:show', false);
@@ -153,98 +159,103 @@ const handleClose = () => {
 </script>
 
 <template>
-  <NModal
-    :show="show"
-    preset="card"
-    :title="isEdit ? '修改栏目' : '新建栏目'"
-    class="w-auto"
-    :style="{ maxWidth: '900px' }"
-    :mask-closable="false"
-    @update:show="handleClose"
-  >
-    <NForm ref="formRef" :model="formData" :rules="rules" label-placement="top">
-      <NGrid :cols="2" :x-gap="24">
-        <NGi>
-          <NFormItem label="栏目名称" path="name">
-            <NInput v-model:value="formData.name" placeholder="请输入栏目名称" />
-          </NFormItem>
-        </NGi>
-        <NGi>
-          <NFormItem label="所属模块" path="moduleId">
-            <NSelect v-model:value="formData.moduleId" :options="moduleOptions" placeholder="请选择模块" />
-          </NFormItem>
-        </NGi>
-      </NGrid>
+  <div>
+    <NModal
+      :show="show"
+      preset="card"
+      :title="isEdit ? '修改栏目' : '新建栏目'"
+      class="w-auto"
+      :style="{ maxWidth: '900px' }"
+      :mask-closable="false"
+      @update:show="handleClose"
+    >
+      <NForm ref="formRef" :model="formData" :rules="rules" label-placement="top">
+        <NGrid :cols="2" :x-gap="24">
+          <NGi>
+            <NFormItem label="栏目名称" path="name">
+              <NInput v-model:value="formData.name" placeholder="请输入栏目名称" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="所属模块" path="moduleId">
+              <NSelect v-model:value="formData.moduleId" :options="MODULE_OPTIONS" placeholder="请选择模块" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
 
-      <NFormItem label="可发布人员">
-        <div class="user-list">
-          <div v-for="user in releaseList" :key="user.id" class="user-item">
-            <NAvatar :size="48" :src="user.photo" />
-            <span>{{ user.name }}</span>
+        <NFormItem label="可发布人员">
+          <div class="user-list">
+            <div v-for="user in releaseList" :key="user.id" class="user-item">
+              <NAvatar :size="48" :src="user.photo">{{ user.name?.charAt(0) }}</NAvatar>
+              <span>{{ user.name }}</span>
+            </div>
+            <div
+              class="add-user-btn"
+              role="button"
+              tabindex="0"
+              @click="openUserSelector(1)"
+              @keydown.enter.prevent="openUserSelector(1)"
+              @keydown.space.prevent="openUserSelector(1)"
+            >
+              <SvgIcon icon="material-symbols:add" class="text-24px" />
+            </div>
           </div>
-          <div
-            class="add-user-btn"
-            role="button"
-            tabindex="0"
-            @click="openUserSelector(1)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
-          >
-            <NIcon size="24" aria-hidden="true"><AddIcon /></NIcon>
+        </NFormItem>
+
+        <NFormItem label="可查看人员">
+          <div class="user-list">
+            <div v-for="user in viewList" :key="user.id" class="user-item">
+              <NAvatar :size="48" :src="user.photo">{{ user.name?.charAt(0) }}</NAvatar>
+              <span>{{ user.name }}</span>
+            </div>
+            <div
+              class="add-user-btn"
+              role="button"
+              tabindex="0"
+              @click="openUserSelector(2)"
+              @keydown.enter.prevent="openUserSelector(2)"
+              @keydown.space.prevent="openUserSelector(2)"
+            >
+              <SvgIcon icon="material-symbols:add" class="text-24px" />
+            </div>
           </div>
+        </NFormItem>
+
+        <NFormItem label="管理人员">
+          <div class="user-list">
+            <div v-for="user in managerList" :key="user.id" class="user-item">
+              <NAvatar :size="48" :src="user.photo">{{ user.name?.charAt(0) }}</NAvatar>
+              <span>{{ user.name }}</span>
+            </div>
+            <div
+              class="add-user-btn"
+              role="button"
+              tabindex="0"
+              @click="openUserSelector(3)"
+              @keydown.enter.prevent="openUserSelector(3)"
+              @keydown.space.prevent="openUserSelector(3)"
+            >
+              <SvgIcon icon="material-symbols:add" class="text-24px" />
+            </div>
+          </div>
+        </NFormItem>
+
+        <NFormItem label="排序" path="sort">
+          <NInputNumber v-model:value="formData.sort" :min="0" placeholder="请输入排序号" class="w-full" />
+        </NFormItem>
+      </NForm>
+
+      <template #footer>
+        <div class="modal-footer">
+          <NButton @click="handleClose">取消</NButton>
+          <NButton type="primary" @click="handleSubmit">确定</NButton>
         </div>
-      </NFormItem>
+      </template>
+    </NModal>
 
-      <NFormItem label="可查看人员">
-        <div class="user-list">
-          <div v-for="user in viewList" :key="user.id" class="user-item">
-            <NAvatar :size="48" :src="user.photo" />
-            <span>{{ user.name }}</span>
-          </div>
-          <div
-            class="add-user-btn"
-            role="button"
-            tabindex="0"
-            @click="openUserSelector(2)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
-          >
-            <NIcon size="24" aria-hidden="true"><AddIcon /></NIcon>
-          </div>
-        </div>
-      </NFormItem>
-
-      <NFormItem label="管理人员">
-        <div class="user-list">
-          <div v-for="user in managerList" :key="user.id" class="user-item">
-            <NAvatar :size="48" :src="user.photo" />
-            <span>{{ user.name }}</span>
-          </div>
-          <div
-            class="add-user-btn"
-            role="button"
-            tabindex="0"
-            @click="openUserSelector(3)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
-          >
-            <NIcon size="24" aria-hidden="true"><AddIcon /></NIcon>
-          </div>
-        </div>
-      </NFormItem>
-
-      <NFormItem label="排序" path="sort">
-        <NInputNumber v-model:value="formData.sort" :min="0" placeholder="请输入排序号" />
-      </NFormItem>
-    </NForm>
-
-    <template #footer>
-      <div class="modal-footer">
-        <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" @click="handleSubmit">确定</NButton>
-      </div>
-    </template>
-  </NModal>
+    <!-- 嵌在本弹窗内打开，层级需高于外层 NModal（naive 默认 2000 起） -->
+    <UserSelector ref="userSelectorRef" :z-index="3000" @confirm="handleUserConfirm" />
+  </div>
 </template>
 
 <style scoped>

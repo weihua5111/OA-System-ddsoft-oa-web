@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { h, onMounted, reactive, ref } from 'vue';
+import { h, onMounted, ref } from 'vue';
 import { NButton, NDataTable, useDialog, useMessage } from 'naive-ui';
 import { SvgIcon } from '@/components/common';
-import { delColumn, getListColumn } from '../api';
+import { delColumn, getListColumn, moduleNameOf } from '../api';
+import type { KnowledgeColumn } from '../api';
 import AddColumnModal from './AddColumnModal.vue';
 
 const emit = defineEmits<{
@@ -14,11 +15,12 @@ const dialog = useDialog();
 const loading = ref(false);
 const showModal = ref(false);
 const currentEdit = ref<any>(null);
-const tableData = ref([]);
+const tableData = ref<KnowledgeColumn[]>([]);
 
 const columns = [
   { title: '栏目名称', key: 'name' },
-  { title: '模块', key: 'moduleName' },
+  // 20261104-chenweihua：后端只存 module_id，模块名统一由前端字典换算
+  { title: '模块', key: 'moduleId', render: (row: any) => moduleNameOf(row.moduleId) },
   {
     title: '可发布权限人员',
     key: 'releaseUsers',
@@ -60,7 +62,8 @@ const columns = [
     title: 'PC链接',
     key: 'pcLink',
     render: (row: any) => {
-      if (row.moduleId === 1) {
+      // 20261104-chenweihua：moduleId 后端按字符串返回，比较前先归一化，避免类型不一致导致链接列恒为 '-'
+      if (String(row.moduleId) === '1') {
         return `/DiszBodyPath?columnId=${row.id}`;
       }
       return '-';
@@ -70,7 +73,8 @@ const columns = [
     title: '手机链接',
     key: 'mobileLink',
     render: (row: any) => {
-      if (row.moduleId === 1) {
+      // 20261104-chenweihua：moduleId 后端按字符串返回，比较前先归一化，避免类型不一致导致链接列恒为 '-'
+      if (String(row.moduleId) === '1') {
         return `/#/InformationHomeArticle/${row.name}`;
       }
       return '-';
@@ -106,22 +110,14 @@ const columns = [
   }
 ];
 
-const pagination = reactive({
-  page: 1,
+// 20261104-chenweihua：接口一次性返回全量，不传 page，翻页由 NDataTable 内部维护；
+// 原来的 onUpdate / onUpdatePageSize 不是 naive-ui 的分页回调名，翻页不会触发
+const pagination = {
   pageSize: 10,
   pageSizes: [10, 20, 30, 40],
   showSizePicker: true,
-  showQuickJumper: true,
-  onUpdate: (page: number) => {
-    pagination.page = page;
-    loadData();
-  },
-  onUpdatePageSize: (size: number) => {
-    pagination.pageSize = size;
-    pagination.page = 1;
-    loadData();
-  }
-});
+  showQuickJumper: true
+};
 
 onMounted(() => {
   loadData();
@@ -129,19 +125,13 @@ onMounted(() => {
 
 const loadData = async () => {
   loading.value = true;
-  try {
-    const res = await getListColumn({
-      pageNo: pagination.page,
-      pageSize: pagination.pageSize
-    });
-    if (res.code === 0) {
-      tableData.value = res.data || [];
-    }
-  } catch (error) {
+  const { data, error } = await getListColumn();
+  loading.value = false;
+  if (error) {
     message.error('加载数据失败');
-  } finally {
-    loading.value = false;
+    return;
   }
+  tableData.value = data || [];
 };
 
 const handleAdd = () => {
@@ -161,18 +151,14 @@ const handleDelete = (id: string) => {
     positiveText: '确定',
     negativeText: '取消',
     onPositiveClick: async () => {
-      try {
-        const res = await delColumn({ id });
-        if (res.code === 0) {
-          message.success('删除成功');
-          loadData();
-          emit('refresh');
-        } else {
-          message.error(res.message || '删除失败');
-        }
-      } catch (error) {
+      const { error } = await delColumn({ id });
+      if (error) {
         message.error('删除失败');
+        return;
       }
+      message.success('删除成功');
+      loadData();
+      emit('refresh');
     }
   });
 };

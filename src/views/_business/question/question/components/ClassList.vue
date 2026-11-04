@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NIcon, NTag, useDialog, useMessage } from 'naive-ui';
-import { delClass, getListClass } from '../api';
+import { h, onMounted, ref } from 'vue';
+import { NButton, NDataTable, useDialog, useMessage } from 'naive-ui';
+import { SvgIcon } from '@/components/common';
+import { delClass, getListClass, moduleNameOf } from '../api';
+import type { KnowledgeClass } from '../api';
 import AddClassModal from './AddClassModal.vue';
 
 const emit = defineEmits<{
@@ -12,11 +14,12 @@ const message = useMessage();
 const loading = ref(false);
 const showModal = ref(false);
 const currentEdit = ref<any>(null);
-const tableData = ref([]);
+const tableData = ref<KnowledgeClass[]>([]);
 
 const columns = [
   { title: '栏目名称', key: 'columnName' },
-  { title: '模块', key: 'moduleName' },
+  // 20261104-chenweihua：后端只存 module_id，模块名统一由前端字典换算
+  { title: '模块', key: 'moduleId', render: (row: any) => moduleNameOf(row.moduleId) },
   { title: '类型名称', key: 'name' },
   {
     title: '可发布权限人员',
@@ -94,22 +97,14 @@ const columns = [
   }
 ];
 
-const pagination = reactive({
-  page: 1,
+// 20261104-chenweihua：接口一次性返回全量，这里不传 page，翻页/改每页条数由 NDataTable 内部维护；
+// 原来写的 onUpdate / onUpdatePageSize 不是 naive-ui 的分页回调名，翻页时根本不会触发
+const pagination = {
   pageSize: 20,
   pageSizes: [20, 30, 40],
   showSizePicker: true,
-  showQuickJumper: true,
-  onUpdate: (page: number) => {
-    pagination.page = page;
-    loadData();
-  },
-  onUpdatePageSize: (size: number) => {
-    pagination.pageSize = size;
-    pagination.page = 1;
-    loadData();
-  }
-});
+  showQuickJumper: true
+};
 
 const dialog = useDialog();
 
@@ -119,19 +114,15 @@ onMounted(() => {
 
 const loadData = async () => {
   loading.value = true;
-  try {
-    const res = await getListClass({
-      pageNo: pagination.page,
-      pageSize: pagination.pageSize
-    });
-    if (res.code === 0) {
-      tableData.value = res.data || [];
-    }
-  } catch (error) {
+  // 20261104-chenweihua：flat request 返回 { data, error }，一次取全量，
+  // 分页交给 NDataTable 在本地切片（栏目/分类是配置数据，量级很小）
+  const { data, error } = await getListClass();
+  loading.value = false;
+  if (error) {
     message.error('加载数据失败');
-  } finally {
-    loading.value = false;
+    return;
   }
+  tableData.value = data || [];
 };
 
 const handleAdd = () => {
@@ -151,18 +142,14 @@ const handleDelete = (id: string) => {
     positiveText: '确定',
     negativeText: '取消',
     onPositiveClick: async () => {
-      try {
-        const res = await delClass({ id });
-        if (res.code === 0) {
-          message.success('删除成功');
-          loadData();
-          emit('refresh');
-        } else {
-          message.error(res.message || '删除失败');
-        }
-      } catch (error) {
+      const { error } = await delClass({ id });
+      if (error) {
         message.error('删除失败');
+        return;
       }
+      message.success('删除成功');
+      loadData();
+      emit('refresh');
     }
   });
 };
@@ -186,7 +173,7 @@ const handleSuccess = () => {
     <div class="toolbar">
       <NButton type="primary" @click="handleAdd">
         <template #icon>
-          <NIcon aria-hidden="true"><AddIcon /></NIcon>
+          <SvgIcon icon="material-symbols:add" />
         </template>
         新建类型
       </NButton>
