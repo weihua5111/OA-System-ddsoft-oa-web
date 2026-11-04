@@ -1573,27 +1573,31 @@ const columnTab = ref('基础');
           <ElSelect v-model="binding.bindType" class="cfg-input" @change="onBindTypeChange">
             <ElOption v-for="o in BIND_TYPES" :key="o.value" :value="o.value" :label="o.label" />
           </ElSelect>
+          <!--
+            20261104-chenweihua：占位提示改用 ElSelect 的 placeholder，并删掉 value="" 那条选项。
+            原生 select 只能拿第一个 option 当占位符，EP 有独立属性；留着它「请选择表单」会变成
+            可点选的一项，选中即把已选表单清空，且下拉里永远多一条无意义条目。
+          -->
           <ElSelect
             v-if="binding.bindType === 'form'"
             v-model="binding.formId"
             class="cfg-input"
+            placeholder="请选择表单"
             @change="onFormChange"
           >
-            <ElOption value="" label="请选择表单" />
             <ElOption v-for="o in formOptions" :key="o.value" :value="o.value" :label="o.label" />
           </ElSelect>
           <template v-if="binding.bindType === 'flow_step'">
-            <ElSelect v-model="binding.flowId" class="cfg-input" @change="onFlowChange">
-              <ElOption value="" label="请选择流程" />
+            <ElSelect v-model="binding.flowId" class="cfg-input" placeholder="请选择流程" @change="onFlowChange">
               <ElOption v-for="o in flowOptions" :key="o.value" :value="o.value" :label="o.label" />
             </ElSelect>
             <ElSelect
               v-model="binding.stepKey"
               class="cfg-input"
+              placeholder="请选择步骤"
               :disabled="!stepOptions.length"
               @change="onStepChange"
             >
-              <ElOption value="" label="请选择步骤" />
               <ElOption v-for="o in stepOptions" :key="o.value" :value="o.value" :label="o.label" />
             </ElSelect>
             <!-- 一个步骤可能挂多张表单，单张时置灰只作展示 -->
@@ -3024,6 +3028,28 @@ const columnTab = ref('基础');
 .panel-tabs :deep(.el-tabs__header) {
   margin: 0 0 8px;
 }
+/*
+ * 20261104-chenweihua：页签条改为整行折行。
+ * EP 默认 .el-tabs__nav 是 float:left + white-space:nowrap 的单行条，装不下时靠 nav-wrap
+ * 的 is-scrollable（左右箭头 + 行内 translateX 平移）横向滚动。本页左栏 20 个、中栏 12 个
+ * 页签，面板只有两三百像素宽，排在后面的页签看不见也点不到。
+ * 这里让 nav 变成块级 flex 并允许换行：nav 宽度即容器宽度，EP 量出来不再溢出，
+ * is-scrollable 与 translateX 自然不会出现，箭头也就无需额外处理。
+ */
+.panel-tabs :deep(.el-tabs__nav) {
+  float: none;
+  flex-wrap: wrap;
+  white-space: normal;
+  gap: 2px;
+}
+/*
+ * 折行后不能用 EP 的下划线指示器：.el-tabs__active-bar 是绝对定位在 nav-wrap 的 bottom:0，
+ * 多行时它只会贴在最后一行下面，第一行的选中页签看起来像没选中。
+ * 故隐去下划线，改成选中项自身的高亮底块（行位置无关，始终正确）。
+ */
+.panel-tabs :deep(.el-tabs__active-bar) {
+  display: none;
+}
 .panel-tabs :deep(.el-tabs__nav-wrap::after) {
   height: 1px;
   background-color: #ebeef5;
@@ -3033,6 +3059,10 @@ const columnTab = ref('基础');
   line-height: 26px;
   padding: 0 8px;
   font-size: 12px;
+  border-radius: 3px;
+}
+.panel-tabs :deep(.el-tabs__item.is-active) {
+  background-color: var(--el-color-primary-light-9);
 }
 .panel-body {
   padding: 12px 14px;
