@@ -861,9 +861,9 @@ onMounted(() => {
   padding: 16px 24px;
 }
 
-/* 20261104-chenweihua-折叠标题含展开箭头右移缩进，与内容区24px左内边距对齐，不再贴卡片左缘 */
+/* 20261104-chenweihua-折叠标题含展开箭头右移缩进对齐内容区，并加上下间距避免文字贴行顶行底 */
 .section-collapse :deep(.n-collapse-item__header-main) {
-  padding-left: 24px;
+  padding: 6px 0 6px 24px;
 }
 
 .cover-tip {
