@@ -129,6 +129,8 @@ const nodeVisible = ref(false);
 const nodeConfirmLoading = ref(false);
 const nodeMenuTypeId = ref<string | number>('');
 const nodeRefreshToken = ref(0);
+// 20261104-chenweihua-节点菜单搜索关键词：仅对当前弹窗内的节点树生效，关闭/重开弹窗时清空
+const nodeKeyword = ref('');
 
 function handleMenuTree() {
   // 20260520-陈伟华-稳定性：占位回调使用稳定函数引用，避免模板内每次渲染创建新函数
@@ -153,6 +155,8 @@ function openNodeMenu(row: MenuType) {
   nodeMenuTypeId.value = selectedId;
   currentMenuTypeId.value = selectedId;
   nodeRefreshToken.value++;
+  // 20261104-chenweihua-每次打开都重置搜索词，避免上一次的过滤结果带到别的菜单套
+  nodeKeyword.value = '';
   nodeVisible.value = true;
 }
 
@@ -490,12 +494,22 @@ onMounted(() => {
       <template #header>
         <div class="node-modal-header">
           <span>节点菜单</span>
-          <NButton type="primary" size="small" @click="openAddChild">
-            <template #icon>
-              <NIcon aria-hidden="true"><AddOutline /></NIcon>
-            </template>
-            新增节点
-          </NButton>
+          <div class="node-modal-tools">
+            <NButton type="primary" size="small" @click="openAddChild">
+              <template #icon>
+                <NIcon aria-hidden="true"><AddOutline /></NIcon>
+              </template>
+              新增节点
+            </NButton>
+            <!-- 20261104-chenweihua-节点搜索：按节点名称过滤下方节点树，命中项自动展开定位 -->
+            <NInput
+              v-model:value="nodeKeyword"
+              size="small"
+              clearable
+              placeholder="搜索节点名称"
+              class="node-modal-search"
+            />
+          </div>
         </div>
       </template>
       <div class="node-modal-body">
@@ -503,6 +517,7 @@ onMounted(() => {
           <NodeTable
             :id-menu="String(nodeMenuTypeId)"
             :refresh-token="nodeRefreshToken"
+            :keyword="nodeKeyword"
             @append="handleChildAdd"
             @node-table="openEditChild"
             @menu-tree="handleMenuTree"
@@ -557,11 +572,22 @@ onMounted(() => {
 }
 
 .node-modal-header {
-  width: 27%;
+  /* 20261104-chenweihua-标题占满可用头部宽度，搜索框才能落在「新增节点」右侧 */
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.node-modal-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.node-modal-search {
+  width: 200px;
 }
 
 .node-table-wrap {

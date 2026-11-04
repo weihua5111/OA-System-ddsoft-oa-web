@@ -2,7 +2,7 @@
 /**
  * 节点树表格
  */
-import { h, ref, watch } from 'vue';
+import { computed, h, ref, watch } from 'vue';
 import {
   NButton,
   NCard,
@@ -33,6 +33,8 @@ const props = defineProps<{
   idMenu?: string | number;
   /** 外部刷新新节点标识 */
   refreshToken?: number | string;
+  /** 20261104-chenweihua-节点名称搜索关键词，为空时展示完整节点树 */
+  keyword?: string;
 }>();
 
 const emit = defineEmits<{
@@ -69,6 +71,52 @@ const treeData = ref<TreeOption[]>([]);
 // 展开的节点
 const expandedKeys = ref<string[]>([]);
 
+// ==================== 节点名称搜索 ====================
+// 20261104-chenweihua-弹窗头部搜索框只过滤展示数据，不改动 treeData 原始数据，
+// 清空关键词即可恢复完整树，避免搜索状态下误删/误改节点。
+
+/** 规范化后的搜索词（小写、去首尾空格） */
+const searchKeyword = computed(() => String(props.keyword ?? '').trim().toLowerCase());
+
+/**
+ * 递归过滤树：自身命中则整枝保留（保留原有子节点作为上下文），
+ * 仅子孙命中则保留当前节点并挂上过滤后的子节点，保证能顺着父级找到命中的深层节点。
+ */
+function filterTree(nodes: TreeOption[], kw: string): TreeOption[] {
+  const result: TreeOption[] = [];
+  nodes.forEach(node => {
+    if (String(node.label ?? '').toLowerCase().includes(kw)) {
+      result.push({ ...node });
+      return;
+    }
+    const children = Array.isArray(node.children) ? filterTree(node.children as TreeOption[], kw) : [];
+    if (children.length > 0) result.push({ ...node, children });
+  });
+  return result;
+}
+
+/** 收集过滤结果里所有可展开节点的 key，搜索时全部展开，命中项无需再手动点开 */
+function collectExpandableKeys(nodes: TreeOption[]): string[] {
+  const keys: string[] = [];
+  nodes.forEach(node => {
+    if (Array.isArray(node.children) && node.children.length > 0) {
+      keys.push(String(node.key));
+      keys.push(...collectExpandableKeys(node.children as TreeOption[]));
+    }
+  });
+  return keys;
+}
+
+/** 实际渲染的树数据（无关键词时直接用原始树） */
+const displayTree = computed<TreeOption[]>(() =>
+  searchKeyword.value ? filterTree(treeData.value, searchKeyword.value) : treeData.value
+);
+
+/** 关键词变化时同步展开状态：搜索态展开全部，退出搜索态恢复默认收起 */
+watch(searchKeyword, () => {
+  expandedKeys.value = searchKeyword.value ? collectExpandableKeys(displayTree.value) : [];
+});
+
 // 编辑状态
 const editingNodes = ref<Map<string, { editingName?: boolean }>>(new Map());
 
@@ -83,7 +131,8 @@ function loadData() {
       const raw = (res as any)?.data?.menuList ?? (res as any)?.menuList ?? (Array.isArray(res) ? res : []);
       treeData.value = buildTree(raw);
       // 20261101-chenweihua-弹窗默认只展示一级菜单，子节点由用户点击展开
-      expandedKeys.value = [];
+      // 20261104-chenweihua-搜索态下重新加载（如新增/改名后）继续保持展开命中链，否则恢复默认收起
+      expandedKeys.value = searchKeyword.value ? collectExpandableKeys(displayTree.value) : [];
       emit('menuTree', treeData.value);
     })
     .catch(() => {
@@ -593,13 +642,15 @@ function getStructureLabel(val: number | undefined) {
   <div class="node-table">
     <NTree
       v-model:expanded-keys="expandedKeys"
-      :data="treeData"
+      :data="displayTree"
       block-line
       :render-label="renderLabel"
       :render-suffix="renderSuffix"
       expand-on-click
     />
-    <div v-if="treeData.length === 0" class="empty-tip">暂无节点，可点击上方"新建节点"按钮新增</div>
+    <div v-if="displayTree.length === 0" class="empty-tip">
+      {{ searchKeyword ? '未找到匹配的节点' : '暂无节点，可点击上方"新建节点"按钮新增' }}
+    </div>
 
     <!-- 预览弹窗 -->
     <NModal
@@ -748,13 +799,18 @@ function getStructureLabel(val: number | undefined) {
   display: inline-flex;
   align-items: center;
   min-width: 220px;
+  /* 20261104-chenweihua-统一行高，图标与节点名称共用同一条水平中线，避免图标偏上/偏下 */
+  line-height: 20px;
 }
 
 /* 行首菜单图标：与文字同高对齐，尺寸由 resolveMenuIcon 按主题 menuIconSize 决定，此处只负责排布 */
 .node-icon {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   flex: none;
+  height: 20px;
+  line-height: 0;
   margin-right: 6px;
 }
 
@@ -762,6 +818,9 @@ function getStructureLabel(val: number | undefined) {
   cursor: pointer;
   color: var(--n-text-color);
   line-height: 20px;
+  /* 20261104-chenweihua-文字按行高盒子垂直居中，与图标高度盒子对齐 */
+  display: inline-flex;
+  align-items: center;
 }
 
 .empty-tip {
