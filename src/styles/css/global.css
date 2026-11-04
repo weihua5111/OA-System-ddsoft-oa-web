@@ -456,6 +456,22 @@ html.has-custom-bg
   overflow: hidden !important;
 }
 
+/* C) 「搜索卡 + 列表卡」列表页里的搜索卡：不参与 B) 的撑满
+   触发：/system/role、/system/notice、/system/oss、/demo/demo 等 13 个列表页，
+         页面根下并列两张 NCard（搜索卡、列表卡），B) 的 flex:1 对两者同时生效，
+         结果各占一半高度（实测搜索卡 447px，而折叠后的搜索内容只需 ~56px）。
+   策略：卡片后面紧跟同级卡片 → 前面这张一定是搜索/工具条卡，按内容收缩；
+         列表卡是同级里最后一张 .n-card，继续由 B) 拿走全部剩余高度。
+         单卡片页面、以及卡片后面跟的是非卡片元素的页面，选择器不命中，行为不变。
+   权重：本条 (0,3,1) 高于 B) 的 (0,2,1)，且声明位置在后，可稳定覆盖。 */
+.page-host > .n-card:has(+ .n-card),
+.page-host > div > .n-card:has(+ .n-card),
+.page-host > section > .n-card:has(+ .n-card),
+.page-host > div > div > .n-card:has(+ .n-card),
+.page-host > div > div > div > .n-card:has(+ .n-card) {
+  flex: 0 0 auto;
+}
+
 /* ---------------------------------------------------------------------------
    20260902-Tab 背景固定使用主题容器色，避免在自定义背景页面上透明
    触发：页面级容器透明后，NTabs 默认继承透明背景，会透出系统渐变背景。

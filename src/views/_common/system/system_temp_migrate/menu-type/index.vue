@@ -339,7 +339,7 @@ getTableData();
 <template>
   <div class="h-full flex-col-stretch gap-12px overflow-hidden">
     <!-- 搜索区域 -->
-    <NCard :bordered="false" size="small" class="search-card">
+    <NCard :bordered="false" size="small">
       <NFlex :wrap="false" :size="12">
         <NInput
           v-model:value="searchParams.name"
@@ -422,15 +422,6 @@ getTableData();
 </template>
 
 <style scoped lang="scss">
-/* 20261104-chenweihua：global.css 的「页面级主卡片」规则把 page-host 下 1~3 层的 .n-card 一律 flex:1，
-   目的是让表格卡自适应剩余高度，但本页搜索卡也是页面根的直接子级，
-   被同一条规则撑到几百 px，输入框只占其中 32px。
-   搜索卡改回按内容收缩，剩余高度全部让给下面的表格卡。
-   权重：全局那条是 .page-host > div > .n-card（0,2,1），这里 .n-card.search-card 叠加 scoped 属性选择器为 0,3,0，可稳定覆盖。 */
-.n-card.search-card {
-  flex: 0 1 auto;
-}
-
 .card-wrapper {
   flex: 1;
   min-height: 0;
