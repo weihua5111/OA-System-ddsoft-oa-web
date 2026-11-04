@@ -859,37 +859,18 @@ export function sendCrmEmailTask(id: string) {
  * 20261102-chenweihua：短信与邮件的分类在同一张表里，用 categoryType 区分 ——
  * 所以列表接口要带 categoryType，否则两个渠道的分类会混在一张表里。
  *
- * 20261104-chenweihua：**不**用 createCrudApi 展开。
- * 后端 TemplateCategoryController 只有 4 个端点（list / POST / POST update / POST remove），
- * 没有 GET /page，也没有 GET /{id} —— 分类是一份要整份加载的小集合，前端一直只用 list。
- * createCrudApi 会照例生成 page 与 detail 两个方法，指向后端不存在的路径：
- * 现在没人调，但一旦有人调就是 HTTP 200 + 业务 404，问题还很难定位。
- * 这里改成显式声明真实存在的四个方法，接口面与后端一一对应。
+ * 20261104-chenweihua：page / detail 两个端点此前后端没实现（契约 §4.9.2 写了但漏了），
+ * 后端补齐后这里恢复 createCrudApi 展开，接口面与后端一一对应。
  */
 export const crmTemplateCategoryApi = {
-  /** 分类列表（分类管理面板 / 模板库下拉用） */
+  ...createCrudApi<CrmTemplateCategory, CrmTemplateCategoryQuery, CrmTemplateCategoryCmd>('template-category'),
+  /** 分类列表（分类管理面板用） */
   list: (params?: CrmTemplateCategoryQuery) =>
     request<CrmTemplateCategory[]>({
       url: '/crm/template-category/list',
       method: 'get',
       params: (params ?? {}) as Record<string, unknown>
-    }),
-  /** 新增，返回新 id（字符串） */
-  create: (body: CrmTemplateCategoryCmd) =>
-    request<string>({
-      url: '/crm/template-category',
-      method: 'post',
-      data: normalizeBody(body, 'template-category')
-    }),
-  /** 修改 */
-  update: (body: CrmTemplateCategoryCmd) =>
-    request<undefined>({
-      url: '/crm/template-category/update',
-      method: 'post',
-      data: normalizeBody(body, 'template-category')
-    }),
-  /** 删除（逻辑删除） */
-  remove: (id: string) => request<undefined>({ url: `/crm/template-category/${id}/remove`, method: 'post' })
+    })
 };
 
 /** 短信模板接口 */
