@@ -386,7 +386,9 @@ async function loadBinding() {
 onMounted(async () => {
   await ensureElementPlusReady();
   ready.value = true;
-  const cid = route.query.configId as string;
+  // 20261104-chenweihua：配置 id 兼容两种传法——
+  // /avuetable/crud?configId=xxx（查询参数，菜单入口）与 /avue-config/preview/:id（路由参数，预览页复用本组件）
+  const cid = String(route.query.configId || route.params.id || '');
   if (!cid) {
     errorMsg.value = '缺少 configId 参数';
     message.error(errorMsg.value);

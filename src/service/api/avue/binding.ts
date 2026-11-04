@@ -69,8 +69,9 @@ export function fetchInstanceColumns() {
 /** 绑定配置视图（与后端 AvueBindingVO 对应） */
 export interface AvueBindingVO {
   configId?: string;
-  /** none / form / flow_step */
+  /** none=自定义 / form=自定表单 / flow_step=流程表单 */
   bindType: string;
+  /** 表单设计器的表单 ID（配置器顶部下拉的选择值，落库时换算成 formKey=fd_{formId}） */
   formId?: string;
   formKey?: string;
   formVersion?: number;

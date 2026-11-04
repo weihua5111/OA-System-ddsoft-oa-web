@@ -25,8 +25,10 @@ import {
   fetchMigrationPlan,
   fetchMigrationRollback
 } from '@/service/api/avue/migration';
-import { getFormDesignList } from '@/service/api/formDesign/formDesign';
-import { fetchGetModelList } from '@/service/api/flow';
+// 20261104-chenweihua：绑定模式需要表单设计器列表 + 设计器原始 JSON（解析 rule[] 富化列属性）
+import { getFormContent, getFormDesignList } from '@/service/api/formDesign/formDesign';
+// 20261104-chenweihua：流程下拉改用「已发布流程定义」——步骤表按 definition_id 存，模型 id 查不到步骤
+import { fetchPublishedDefinitionList } from '@/service/api/workflow';
 import {
   parseAvueOption,
   runtimeColumnToEditor,
@@ -78,7 +80,7 @@ onMounted(async () => {
 // ===================== 共享状态（须先于下方引用它的逻辑声明） =====================
 /**
  * 20261022-mavis：configId / columns 会被「数据绑定」区的 loadBinding、saveBinding、
- * importFieldsFromSource 直接引用。二者原先分别声明在后面的「后端保存/加载」与「列配置」分段，
+ * 绑定同步逻辑直接引用。二者原先分别声明在后面的「后端保存/加载」与「列配置」分段，
  * 文本上晚于引用处，触发 @typescript-eslint/no-use-before-define；
  * 而顶层 watch/computed 会立即求值参数，const 晚声明会直接 TDZ 崩页面。
  * 故统一上提到此处——仅调整声明位置，取值与逻辑完全不变。
@@ -115,10 +117,13 @@ const columns = ref<any[]>([
 // 20261003-chenweihua：绑定决定"数据从哪来、新建走哪种行为"，来源字段可一键导入为列配置。
 // 绑定存 fe_avue_binding，列配置存 option，二者解耦、分别保存——不耦合、不自动触发对方落盘。
 
+// 20261104-chenweihua：绑定模式即页面顶部下拉的三项，与后端 bindType 取值一一对应。
+// 「自定义」= 不绑定来源，列全部手工添加；「自定表单」= 取表单设计器（/formdesign）的表单；
+// 「流程表单」= 取流程（定义 → 步骤 → 步骤绑定的表单）。后两者选定即自动铺开字段为列。
 const BIND_TYPES = [
-  { label: '不绑定（仅临时字段）', value: 'none' },
-  { label: '常规表单', value: 'form' },
-  { label: '流程步骤表单', value: 'flow_step' }
+  { label: '自定义', value: 'none' },
+  { label: '自定表单', value: 'form' },
+  { label: '流程表单', value: 'flow_step' }
 ];
 const ADD_BEHAVIORS = [
   { label: '直接增删改查 (crud)', value: 'crud' },
@@ -157,43 +162,344 @@ function extractList(resp: any): any[] {
   return [];
 }
 
-// 已发布表单下拉（form_design：form_id 即表单 key，form_name 为显示名）
+// 表单设计器下拉（value = formId，与后端 formKey 的换算只走 formIdOf / formKeyOf 两个函数）
 async function loadFormOptions() {
   const resp: any = await getFormDesignList({ pageSize: 200 });
-  formOptions.value = extractList(resp).map((f: any) => ({
-    label: f.formName || f.form_name,
-    value: String(f.formId ?? f.form_id)
-  }));
+  formOptions.value = extractList(resp)
+    .map((f: any) => ({
+      label: String(f.formName || f.form_name || ''),
+      value: String(f.formId ?? f.form_id ?? '')
+    }))
+    .filter(o => o.value);
 }
 
-// 流程模型下拉（fe_wf_model：id 用于步骤来源，modelKey 用于发起流程）
+/** 表单 key 约定 fd_{formId}：不符合约定的历史 key 解析不出 formId，返回空串 */
+function formIdOf(formKey?: string): string {
+  return formKey && formKey.startsWith('fd_') ? formKey.slice(3) : '';
+}
+
+function formKeyOf(formId?: string): string {
+  return formId ? `fd_${formId}` : '';
+}
+
+// 流程定义下拉（20261104-chenweihua：改用已发布定义列表，id 才是 fe_wf_step_definition.definition_id，
+// 原先取 fe_wf_model.id 会查不到步骤）；key 同时供「新建行为=发起流程」使用
 async function loadFlowOptions() {
-  const resp: any = await fetchGetModelList({ pageSize: 200 });
+  const resp: any = await fetchPublishedDefinitionList({ pageSize: 200 });
   const list = extractList(resp);
-  flowOptions.value = list.map((m: any) => ({ label: m.name || m.modelName, value: String(m.id) }));
-  processOptions.value = list.map((m: any) => ({
-    label: m.name || m.modelName,
-    value: String(m.modelKey ?? m.id)
-  }));
+  flowOptions.value = list.map((d: any) => ({ label: String(d.name || d.key || ''), value: String(d.id) }));
+  processOptions.value = list.map((d: any) => ({ label: String(d.name || d.key || ''), value: String(d.key ?? d.id) }));
 }
 
-// 步骤下拉（definition_id = 流程 model id）
+/** stepKey → 该步骤绑定的表单 key 列表（流程表单模式第三级下拉的数据源） */
+const stepFormKeys = ref<Record<string, string[]>>({});
+
+// 步骤下拉：一个 stepKey 可能绑定多张表单，故步骤名去重、表单 key 归组
 async function loadStepOptions(flowId: string) {
   stepOptions.value = [];
+  stepFormKeys.value = {};
   if (!flowId) return;
   const { data, error } = await fetchMetaSteps(flowId);
-  if (!error && data) {
-    stepOptions.value = (data as any[]).map((s: any) => ({
-      label: s.stepName || s.name || s.stepKey,
-      value: String(s.stepKey)
-    }));
-  }
+  if (error || !data) return;
+  const names = new Map<string, string>();
+  const forms = new Map<string, string[]>();
+  (data as any[]).forEach((s: any) => {
+    const key = String(s.stepKey ?? s.step_key ?? '');
+    if (!key) return;
+    if (!names.has(key)) names.set(key, String(s.stepName ?? s.step_name ?? s.name ?? key));
+    const formKey = String(s.formKey ?? s.form_key ?? '');
+    if (!formKey) return;
+    const arr = forms.get(key) ?? [];
+    if (!arr.includes(formKey)) arr.push(formKey);
+    forms.set(key, arr);
+  });
+  stepOptions.value = [...names].map(([value, label]) => ({ label, value }));
+  stepFormKeys.value = Object.fromEntries(forms);
 }
+
+/** 当前所选步骤绑定的表单（多表单时可切换，label 尽量用表单名，取不到就退回 key） */
+const stepFormOptions = computed(() =>
+  (stepFormKeys.value[binding.value.stepKey || ''] || [])
+    .map(key => ({
+      label: formOptions.value.find(o => o.value === formIdOf(key))?.label || key,
+      value: formIdOf(key)
+    }))
+    .filter(o => o.value)
+);
 
 // 实例列候选（流程状态 / 当前处理人等，仅 process 行为用）
 async function loadInstanceColumns() {
   const { data } = await fetchInstanceColumns();
   if (data) instanceColumnOptions.value = data;
+}
+
+// ===================== 表单设计器字段 → 列属性映射 =====================
+// 20261104-chenweihua：/avue/meta/fields 只给 prop / label / columnType / required，
+// 字典项、占位符、输入长度、提示等富属性只存在于设计器 JSON（form-create v4 的 rule[]）里，
+// 故前端再解析一次做富化；解析不出（未发布 / 结构异常）就静默降级，字段照常铺开。
+
+/**
+ * 设计器组件 type → avue column type
+ *
+ * 20261104-chenweihua：键名一律取设计器源码里真实的 type
+ * （src/views/FormCreate/form-create-src/config/rule/*.js 的 const name），
+ * 例如日期是 datePicker、时间选择范围是 timeRange、富文本是 fcEditor/umoEditor，
+ * 之前只写了 avue 侧的名字，导致这些控件的列落回默认类型、字典也没带过来。
+ * avue 已有的名字（date/datetime/…）保留为恒等映射，供 props.type 二次判定复用。
+ */
+const FC_TYPE_TO_AVUE: Record<string, string> = {
+  // —— 文本类
+  input: 'input',
+  textarea: 'textarea',
+  password: 'password',
+  number: 'number',
+  inputNumber: 'number',
+  // —— 选择类
+  select: 'select',
+  selectHeader: 'select',
+  elSelect: 'select',
+  radio: 'radio',
+  radios: 'radio',
+  checkbox: 'checkbox',
+  switch: 'switch',
+  cascader: 'cascader',
+  tree: 'tree',
+  elTreeSelect: 'selectTree',
+  elTree: 'selectTree',
+  elTransfer: 'select',
+  rate: 'rate',
+  slider: 'slider',
+  color: 'color',
+  colorPicker: 'color',
+  // —— 日期时间类（细分看 props.type）
+  date: 'date',
+  datePicker: 'date',
+  datetime: 'datetime',
+  daterange: 'daterange',
+  dateRange: 'daterange',
+  datetimerange: 'datetimerange',
+  time: 'time',
+  timePicker: 'time',
+  timerange: 'timerange',
+  timeRange: 'timerange',
+  // —— 上传 / 富文本
+  upload: 'upload',
+  uploadFile: 'uploadFile',
+  uploadImg: 'uploadImg',
+  elImage: 'upload',
+  signaturePad: 'input',
+  frame: 'ueditor',
+  fcEditor: 'ueditor',
+  umoEditor: 'ueditor',
+  tyeditor: 'ueditor',
+  richTextEditor: 'ueditor',
+  tiptap: 'ueditor',
+  ueditor: 'ueditor',
+  // —— 容器
+  array: 'array',
+  subForm: 'array',
+  tableForm: 'array',
+  dynamic: 'dynamic'
+};
+
+/**
+ * 这些控件把真正的列类型藏在 props.type 里，需二次判定：
+ * input（textarea/password/number）、datePicker（date/datetime/daterange/datetimerange）、
+ * timePicker（time/timerange）。
+ */
+const SUB_TYPE_HOSTS = new Set(['input', 'datePicker', 'timePicker']);
+
+/** 列类型；设计器里认不出的类型返回空串，交由后端 columnType 兜底，不硬套成输入框 */
+function toColumnType(fcType: string, props: Record<string, any>): string {
+  const direct = FC_TYPE_TO_AVUE[fcType] ?? '';
+  const sub = String(props.type || '');
+  if (SUB_TYPE_HOSTS.has(fcType) && FC_TYPE_TO_AVUE[sub]) return FC_TYPE_TO_AVUE[sub];
+  return direct;
+}
+
+/** 设计器解析出的列属性补丁（只包含配置器认识的键） */
+interface ColumnPatch {
+  label: string;
+  prop: string;
+  type: string;
+  required: boolean;
+  dicData?: string;
+  placeholder?: string;
+  maxlength?: number;
+  minlength?: number;
+  multiple?: boolean;
+  tip?: string;
+}
+
+/** form-create 的 options（数组或 {key:[…]}）→ 配置器字典文本：每行「标签,值」 */
+function toDicText(options: any): string {
+  let list: any[] = [];
+  if (Array.isArray(options)) list = options;
+  else if (Array.isArray(options?.key)) list = options.key;
+  return list
+    .filter((o: any) => o && (o.label !== undefined || o.value !== undefined))
+    .map((o: any) => `${o.label ?? o.value},${o.value ?? o.label}`)
+    .join('\n');
+}
+
+/** 单个规则节点 → 列属性补丁 */
+function ruleToPatch(node: any, field: string): ColumnPatch {
+  const props = node.props || {};
+  const patch: ColumnPatch = {
+    prop: field,
+    label: (typeof node.title === 'string' && node.title.trim()) || field,
+    type: toColumnType(String(node.type || 'input'), props),
+    required:
+      Boolean(node.$required) || (Array.isArray(node.validate) && node.validate.some((v: any) => v?.required === true))
+  };
+  if (typeof props.placeholder === 'string' && props.placeholder) patch.placeholder = props.placeholder;
+  if (props.maxlength) patch.maxlength = Number(props.maxlength) || 0;
+  if (props.minlength) patch.minlength = Number(props.minlength) || 0;
+  if (props.multiple) patch.multiple = true;
+  // 设计器的选项在 rule 根层（node.options）；个别组件放在 props 里，两种都认
+  const dic = toDicText(node.options ?? props.options);
+  if (dic) patch.dicData = dic;
+  if (typeof node.info === 'string' && node.info.trim()) patch.tip = node.info.trim();
+  return patch;
+}
+
+/** 设计器内容 JSON → 「prop → 补丁」；rule 是嵌套树（分组 / 子表单 / 数组容器都带 children），必须递归 */
+function parseDesignerPatches(content: any): Map<string, ColumnPatch> {
+  const patches = new Map<string, ColumnPatch>();
+  let rules: any[] = [];
+  try {
+    let parsed = typeof content === 'string' ? JSON.parse(content) : content;
+    // 兼容后端的两种返回形态：data 直接是 formContent 字符串，或被包成 {formContent|content}
+    if (parsed && !Array.isArray(parsed) && !parsed.rule) {
+      const inner = parsed.formContent ?? parsed.content;
+      if (inner) parsed = typeof inner === 'string' ? JSON.parse(inner) : inner;
+    }
+    rules = Array.isArray(parsed) ? parsed : (parsed?.rule ?? []);
+  } catch {
+    return patches;
+  }
+  const walk = (list: any[]) => {
+    if (!Array.isArray(list)) return;
+    list.forEach((node: any) => {
+      if (!node || typeof node !== 'object') return;
+      const field = typeof node.field === 'string' ? node.field.trim() : '';
+      if (field && !patches.has(field)) patches.set(field, ruleToPatch(node, field));
+      if (Array.isArray(node.children)) walk(node.children);
+      if (Array.isArray(node.list)) walk(node.list);
+    });
+  };
+  walk(rules);
+  return patches;
+}
+
+/** 同一张表单的设计器 JSON 在一次编辑会话里只拉一次 */
+const designerPatchCache = new Map<string, Map<string, ColumnPatch>>();
+
+async function loadDesignerPatches(formKey: string): Promise<Map<string, ColumnPatch>> {
+  const cached = designerPatchCache.get(formKey);
+  if (cached) return cached;
+  const formId = formIdOf(formKey);
+  if (!formId) return new Map<string, ColumnPatch>();
+  // version 不传 → 后端取最新一版；失败时打一条 warning，避免「字典没带过来」这类
+  // 表现无从排查（列照常铺开，只是缺富属性，静默降级是刻意的，但不能完全没有痕迹）
+  const { data, error } = await getFormContent({ formId });
+  const patches = parseDesignerPatches(data);
+  if (!patches.size) {
+    // eslint-disable-next-line no-console
+    console.warn('[avue-config] 表单设计器 JSON 未解析出字段属性，列富化降级', { formId, error });
+  }
+  // 只缓存解析成功的结果：接口偶发失败不应把空补丁钉在会话缓存里，换表单重选还能再取
+  if (patches.size) designerPatchCache.set(formKey, patches);
+  return patches;
+}
+
+/** prop → 上次同步期望写入的属性值，用于分辨「同步写入」与「用户在列详情里手工调整」 */
+const lastSyncedValues = new Map<string, Record<string, any>>();
+
+/**
+ * 来源字段铺进列配置——增量合并
+ *
+ * authoritative=true（用户显式选了表单/步骤）：已有同 prop 列的来源属性直接按来源覆盖；
+ * authoritative=false（首屏按已存绑定回填）：只有该属性仍是新建列默认值、
+ *   或仍等于上次同步写入的值才覆盖，其余一律视为手工调整予以保留。
+ * 新字段一律追加到列末尾，不删除既有列。
+ */
+function mergeFieldsToColumns(fields: AvueFieldVO[], patches: Map<string, ColumnPatch>, authoritative: boolean) {
+  const defaults = createDefaultColumn(1) as Record<string, any>;
+  // prop → 列下标（同 prop 重复时以首个为准，避免同步写串列）
+  const rowOf = new Map<string, number>();
+  columns.value.forEach((c: any, i: number) => {
+    if (!rowOf.has(c.prop)) rowOf.set(c.prop, i);
+  });
+  let added = 0;
+  fields.forEach(f => {
+    if (!f.prop) return;
+    const patch: Record<string, any> = { ...patches.get(f.prop) };
+    patch.prop ||= f.prop;
+    patch.label ||= f.label || f.prop;
+    patch.type ||= f.columnType || 'input';
+    patch.required ??= Boolean(f.required);
+    if (f.visible === false) patch.hide = true;
+    if (f.editable === false) patch.disabled = true;
+
+    const at = rowOf.get(f.prop);
+    if (at === undefined) {
+      const col = createDefaultColumn(columns.value.length + 1) as Record<string, any>;
+      Object.assign(col, patch);
+      columns.value.push(col);
+      rowOf.set(f.prop, columns.value.length - 1);
+      added += 1;
+    } else {
+      const col = columns.value[at] as Record<string, any>;
+      const synced = lastSyncedValues.get(f.prop);
+      Object.keys(patch).forEach(key => {
+        const overwritable = synced ? col[key] === synced[key] : authoritative || col[key] === defaults[key];
+        if (overwritable) col[key] = patch[key];
+      });
+    }
+    lastSyncedValues.set(f.prop, patch);
+  });
+  return added;
+}
+
+/** 绑定是否已具备解析来源字段的条件（自定义永远不解析；历史数据只有非 fd_ formKey 时也照样解析） */
+function canResolveFields(b: AvueBindingVO): boolean {
+  if (b.bindType === 'none') return false;
+  if (b.bindType === 'form') return Boolean(b.formId || b.formKey);
+  return Boolean(b.flowId && b.stepKey);
+}
+
+/** 字段清单的解析来源参数：自定表单按 formKey，流程表单按 flowId + stepKey */
+function fieldsParams(b: AvueBindingVO) {
+  if (b.bindType === 'form') return { formKey: b.formKey };
+  return { source: 'flow_step', flowId: b.flowId, stepKey: b.stepKey };
+}
+
+/**
+ * 按当前绑定模式把来源字段铺到列配置（只改内存列配置，需点「保存配置」落盘）
+ *
+ * 「自定义」不动列；字段清单以后端解析为准（含步骤字段权限、流程实例列），
+ * 列属性再用前端解析的设计器 rule[] 富化。
+ */
+async function syncFieldsFromBinding(authoritative: boolean) {
+  const b = binding.value;
+  if (!canResolveFields(b)) return;
+  // formKey 一律由用户选择的 formId 换算；formId 被清空时同步清掉旧的 fd_ key，
+  // 避免残留上一步骤/表单的 key 让字段解析和列富化取错来源（不符合 fd_ 约定的历史 key 原样保留）
+  if (b.formId) b.formKey = formKeyOf(b.formId);
+  else if (formIdOf(b.formKey)) b.formKey = undefined;
+  const { data, error } = await fetchMetaFields(fieldsParams(b));
+  // 被动同步（打开页面按已存绑定回填）只在实际新增列时提示，避免每次进入都弹提示打扰；
+  // 显式选择表单/步骤时来源无字段必须告知用户
+  if (error || !data || data.length === 0) {
+    if (authoritative) message.warning(error?.message || '该来源没有可用字段');
+    return;
+  }
+  const patches = await loadDesignerPatches(b.formKey || '');
+  const added = mergeFieldsToColumns(data, patches, authoritative);
+  if (authoritative || added > 0) {
+    message.success(`已同步 ${data.length} 个字段到列配置${added ? `，新增 ${added} 列` : ''}`);
+  }
 }
 
 // 加载当前配置已有的绑定
@@ -206,7 +512,7 @@ async function loadBinding() {
       addBehavior: data.addBehavior || 'crud',
       rowScope: data.rowScope || 'self',
       instanceColumns: data.instanceColumns || [],
-      formId: data.formId,
+      formId: data.formId || formIdOf(data.formKey),
       formKey: data.formKey,
       formVersion: data.formVersion,
       flowId: data.flowId,
@@ -215,74 +521,53 @@ async function loadBinding() {
     };
     if (binding.value.bindType === 'flow_step' && binding.value.flowId) {
       await loadStepOptions(binding.value.flowId);
+      // 老数据只存了 formKey（未存 formId），按步骤绑定的首张表单补齐
+      if (!binding.value.formId) {
+        binding.value.formId = formIdOf((stepFormKeys.value[binding.value.stepKey || ''] || [])[0]);
+      }
     }
   }
 }
 
-// 进入数据绑定页签时懒加载一次
+// 加载三个下拉数据源 + 已有绑定，并按绑定铺一次列，全页只跑一次
 async function ensureBindingLoaded() {
   if (bindingLoaded.value) return;
   await Promise.all([loadFormOptions(), loadFlowOptions(), loadInstanceColumns()]);
   await loadBinding();
   bindingLoaded.value = true;
+  await syncFieldsFromBinding(false);
 }
 
-// 来源切换时清空依赖字段
-function onBindTypeChange() {
+// 模式切换：清空下游选择（「自定义」模式下列配置完全由用户手工维护，不做任何同步）
+async function onBindTypeChange() {
+  // 新建配置没有走后端加载，首次切模式时补拉一次下拉数据源
+  await ensureBindingLoaded();
   binding.value.formId = undefined;
   binding.value.formKey = undefined;
   binding.value.flowId = undefined;
   binding.value.stepKey = undefined;
   stepOptions.value = [];
+  stepFormKeys.value = {};
 }
 
-// 流程切换 → 重新加载步骤
+// 表单选择变化：换算并记住 formKey，随即铺开该表单字段（显式选择 → 允许覆盖旧属性）
+async function onFormChange() {
+  binding.value.formKey = formKeyOf(binding.value.formId);
+  await syncFieldsFromBinding(true);
+}
+
+// 流程切换 → 清空并重新加载步骤
 async function onFlowChange() {
   binding.value.stepKey = undefined;
+  binding.value.formId = undefined;
   await loadStepOptions(binding.value.flowId || '');
 }
 
-// 从来源导入字段为 avue 列（不落盘，提示用户点保存配置）
-async function importFieldsFromSource() {
-  const b = binding.value;
-  const params: Record<string, any> = {};
-  if (b.bindType === 'form') {
-    if (!b.formKey) {
-      message.warning('请先选择绑定的常规表单');
-      return;
-    }
-    params.formKey = b.formKey;
-  } else if (b.bindType === 'flow_step') {
-    if (!b.flowId || !b.stepKey) {
-      message.warning('请先选择流程与步骤');
-      return;
-    }
-    params.source = 'flow_step';
-    params.flowId = b.flowId;
-    params.stepKey = b.stepKey;
-  } else {
-    message.warning('请先选择绑定来源');
-    return;
-  }
-  const { data, error } = await fetchMetaFields(params);
-  if (error || !data || data.length === 0) {
-    message.warning(error?.message || '该来源没有可用字段');
-    return;
-  }
-  // 去重：已存在同 prop 的列不重复导入
-  const existProps = new Set(columns.value.map(c => c.prop));
-  let added = 0;
-  data.forEach((f: AvueFieldVO) => {
-    if (existProps.has(f.prop)) return;
-    const col = createDefaultColumn(columns.value.length + 1);
-    col.label = f.label;
-    col.prop = f.prop;
-    col.type = f.columnType || 'input';
-    col.required = Boolean(f.required);
-    columns.value.push(col);
-    added += 1;
-  });
-  message.success(`已导入 ${added} 个字段到列配置，请点击右上角「保存配置」生效`);
+// 步骤切换 → 自动带上该步骤绑定的首张表单，随即铺开字段
+async function onStepChange() {
+  const keys = stepFormKeys.value[binding.value.stepKey || ''] || [];
+  binding.value.formId = formIdOf(keys[0]);
+  await onFormChange();
 }
 
 // 保存绑定（存 fe_avue_binding）
@@ -590,7 +875,7 @@ const globalConfig = ref({
 });
 
 // ===================== 列配置 =====================
-// 注：columns 已上提到「共享状态」区声明（须先于数据绑定区的 importFieldsFromSource 引用）
+// 注：columns 已上提到「共享状态」区声明（须先于数据绑定区的字段同步逻辑引用）
 const selectedIndex = ref(0);
 
 function addColumn() {
@@ -667,7 +952,10 @@ function batchSetWidth(w: number) {
  */
 function makeFn(args: string, code: string): any {
   if (!code || !code.trim()) return undefined;
-  const argNames = args.split(',').map(s => s.trim()).filter(Boolean);
+  const argNames = args
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
   const fn = compileWithFallback(code, argNames, `配置代码(${args})`);
   if (fn) return fn;
   try {
@@ -1236,6 +1524,8 @@ async function loadConfigFromBackend(id: string | number) {
   } catch {
     message.error('配置 JSON 解析失败');
   }
+  // 20261104-chenweihua：配置回填完成后立即按已存绑定铺列——顶部模式下拉要一进页面就是准的
+  await ensureBindingLoaded();
 }
 
 /**
@@ -1304,13 +1594,45 @@ const COLUMN_TABS = [
 <template>
   <div v-if="ready" class="avue-config-root avue-crud-container">
     <div class="cfg-header">
-      <!-- 左侧：标题 + 配置名（始终靠左） -->
+      <!-- 左侧：配置名 + 列来源模式（始终靠左） -->
       <div class="cfg-header-left">
-        <h3>Avue CRUD 可视化配置器{{ configId ? ' (编辑中 #' + configId + ')' : '' }}</h3>
         <span v-if="saveName" class="cfg-meta">
           <strong>{{ saveName }}</strong>
           <span v-if="saveDesc" class="cfg-meta-desc">{{ saveDesc }}</span>
         </span>
+        <!--
+          20261104-chenweihua：列来源的唯一入口——自定义（手工加列）/ 自定表单 / 流程表单，
+          选定表单或流程步骤即自动把字段铺进「列配置」并按设计器属性填好「列详情」
+        -->
+        <div class="cfg-bind">
+          <select v-model="binding.bindType" class="cfg-input" @change="onBindTypeChange">
+            <option v-for="o in BIND_TYPES" :key="o.value" :value="o.value">{{ o.label }}</option>
+          </select>
+          <select v-if="binding.bindType === 'form'" v-model="binding.formId" class="cfg-input" @change="onFormChange">
+            <option value="">请选择表单</option>
+            <option v-for="o in formOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+          </select>
+          <template v-if="binding.bindType === 'flow_step'">
+            <select v-model="binding.flowId" class="cfg-input" @change="onFlowChange">
+              <option value="">请选择流程</option>
+              <option v-for="o in flowOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+            </select>
+            <select v-model="binding.stepKey" class="cfg-input" :disabled="!stepOptions.length" @change="onStepChange">
+              <option value="">请选择步骤</option>
+              <option v-for="o in stepOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+            </select>
+            <!-- 一个步骤可能挂多张表单，单张时置灰只作展示 -->
+            <select
+              v-if="stepFormOptions.length"
+              v-model="binding.formId"
+              class="cfg-input"
+              :disabled="stepFormOptions.length < 2"
+              @change="onFormChange"
+            >
+              <option v-for="o in stepFormOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+            </select>
+          </template>
+        </div>
       </div>
       <!-- 右侧：输入框 + 操作按钮（始终靠右，输入框与按钮之间有统一间距） -->
       <div class="cfg-header-right">
@@ -1926,41 +2248,9 @@ const COLUMN_TABS = [
             <!-- 数据绑定：表格 ↔ 表单 / 流程步骤表单 -->
             <template v-else-if="globalTab === '数据绑定'">
               <div class="cfg-row">
-                <label>数据来源</label>
-                <select v-model="binding.bindType" @change="onBindTypeChange">
-                  <option v-for="o in BIND_TYPES" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
+                <!-- 20261104-chenweihua：来源绑定（模式 / 表单 / 流程 / 步骤）已统一到页面顶部下拉，此处不再重复 -->
+                <span class="cfg-meta">列来源：{{ BIND_TYPES.find(o => o.value === binding.bindType)?.label }}</span>
               </div>
-
-              <template v-if="binding.bindType === 'form'">
-                <div class="cfg-row">
-                  <label>选择表单</label>
-                  <select v-model="binding.formKey">
-                    <option v-for="o in formOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
-                  </select>
-                </div>
-              </template>
-
-              <template v-if="binding.bindType === 'flow_step'">
-                <div class="cfg-row">
-                  <label>选择流程</label>
-                  <select v-model="binding.flowId" @change="onFlowChange">
-                    <option v-for="o in flowOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
-                  </select>
-                </div>
-                <div class="cfg-row">
-                  <label>选择步骤</label>
-                  <select v-model="binding.stepKey">
-                    <option v-for="o in stepOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
-                  </select>
-                </div>
-              </template>
-
-              <div class="cfg-row">
-                <button class="cfg-btn cfg-btn-primary" @click="importFieldsFromSource">从来源导入字段为列</button>
-              </div>
-
-              <hr class="cfg-divider" />
 
               <div class="cfg-row">
                 <label>新建行为</label>
@@ -2820,19 +3110,26 @@ const COLUMN_TABS = [
   align-items: center;
   flex-shrink: 0;
 }
-/* 左侧区域：标题 + 配置名信息，始终靠左 */
+/* 左侧区域：配置名信息 + 列来源下拉，始终靠左 */
 .cfg-header-left {
   display: flex;
   align-items: center;
   gap: 12px;
-  flex-shrink: 0;
+  flex-shrink: 1; /* 20261104-chenweihua：流程表单模式最多四个下拉并列，允许收缩以免把右侧按钮挤出屏幕 */
   min-width: 0; /* 允许内容收缩，避免撑开 */
 }
-.cfg-header h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  white-space: nowrap; /* 标题不换行 */
+/* 20261104-chenweihua：列来源模式下拉组（配置名右侧），窄一点避免挤压右侧操作区 */
+.cfg-bind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.cfg-bind .cfg-input {
+  width: auto;
+  max-width: 160px;
+  padding: 3px 6px;
+  font-size: 12px;
 }
 .cfg-header .cfg-meta {
   font-size: 14px;
