@@ -6,7 +6,6 @@
  * 约束：发布人由后端 LoginHelper 自动取，前端不传；必填 articleTitle + articleContent
  */
 import { computed, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
 import {
   NButton,
   NCard,
@@ -18,7 +17,6 @@ import {
   NFormItem,
   NGrid,
   NGridItem,
-  NIcon,
   NInput,
   NModal,
   NRadio,
@@ -44,7 +42,7 @@ import { DeptSelectorModal, RoleSelectorModal } from '@/components/selector';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 
 /** 全屏模态窗口组件：v-model:visible 控制显隐，@success 提交成功回调 */
-const props = defineProps<{
+defineProps<{
   visible: boolean;
 }>();
 
@@ -55,7 +53,6 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'InfoNewsPublish' });
 
-const router = useRouter();
 const message = useMessage();
 
 /** 20261104-chenweihua-权限门控：仅 admin/superadmin 可「直接发布」，其余账号强制「待审核」（单选禁用实现） */
@@ -63,9 +60,9 @@ const auth = useAuth();
 const authStore = useAuthStore();
 const isAdmin = computed(() => auth.hasRole(['admin', 'superadmin']));
 
-/** 栏目树（一级栏目作为新闻类型） */
+/** 栏目下拉选项（一级栏目） */
 const columnOptions = ref<{ label: string; value: string }[]>([]);
-/** 分类选项（二级，跟随栏目联动） */
+/** 分类原始列表（新闻类型的级联数据源，按所选栏目过滤） */
 const classOptions = ref<InfoClass[]>([]);
 
 /** 表单数据（字段名与后端 InfoArticleSaveDTO 1:1 对齐） */
@@ -223,13 +220,21 @@ async function loadClasses() {
   }
 }
 
-/** 分类下拉（根据选中栏目过滤） */
+/** 分类下拉（根据选中栏目过滤，作为「新闻类型」选项） */
 const filteredClassOptions = computed(() => {
   if (!form.value.columnId) return [];
   return (classOptions.value || [])
     .filter(c => c.columnId === form.value.columnId)
     .map(c => ({ label: c.name || c.title || '', value: c.id }));
 });
+
+/** 20261104-chenweihua-切换栏目时清空新闻类型，防止跨栏目的分类ID残留 */
+watch(
+  () => form.value.columnId,
+  () => {
+    form.value.classId = undefined;
+  }
+);
 
 /** 封面图上传 */
 async function handleCoverUpload({ file }: { file: UploadFileInfo }) {
@@ -398,19 +403,19 @@ onMounted(() => {
                 <NInput v-model:value="form.articleTitle" placeholder="请输入新闻标题" maxlength="200" show-count />
               </NFormItem>
             </NGridItem>
-            <!-- 新闻类型（栏目） -->
+            <!-- 栏目（20261104-chenweihua-新增一级栏目下拉，新闻类型随其级联） -->
             <NGridItem :span="8">
-              <NFormItem label="新闻类型" required>
+              <NFormItem label="栏目" required>
                 <NSelect v-model:value="form.columnId" :options="columnOptions" placeholder="请选择栏目" clearable />
               </NFormItem>
             </NGridItem>
-            <!-- 分类 -->
+            <!-- 新闻类型（20261104-chenweihua-选栏目下分类，与原"分类"项同字段 classId，已合并避免重复绑定） -->
             <NGridItem :span="8">
-              <NFormItem label="分类">
+              <NFormItem label="新闻类型">
                 <NSelect
                   v-model:value="form.classId"
                   :options="filteredClassOptions"
-                  placeholder="请选择分类"
+                  placeholder="请选择新闻类型"
                   clearable
                 />
               </NFormItem>
@@ -545,6 +550,7 @@ onMounted(() => {
                   :show-alpha="false"
                   :swatches="['#FF3B30', '#34C759', '#007AFF', '#FFCC00', '#FF9500']"
                   placeholder="默认颜色"
+                  style="width: 160px"
                   @update:value="onColorChange"
                 />
               </NFormItem>
@@ -853,6 +859,11 @@ onMounted(() => {
 /* 20261104-chenweihua-修正类名：折叠内容真实DOM为 content-inner，旧选择器从未命中导致无内边距 */
 .section-collapse :deep(.n-collapse-item__content-inner) {
   padding: 16px 24px;
+}
+
+/* 20261104-chenweihua-折叠标题含展开箭头右移缩进，与内容区24px左内边距对齐，不再贴卡片左缘 */
+.section-collapse :deep(.n-collapse-item__header-main) {
+  padding-left: 24px;
 }
 
 .cover-tip {
