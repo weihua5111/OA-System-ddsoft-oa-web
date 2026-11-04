@@ -22,6 +22,8 @@ import {
   NTabs,
   useMessage
 } from 'naive-ui';
+// 2026-11-04 chenweihua：返回/保存按钮图标未引入导致 NIcon 渲染为空 <i>，SVG 不显示
+import { ArrowBackOutline, SaveOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
 import type { ContractDetail, ContractFile, ContractFormData, ContractMember } from '../types';
 import { fetchContractDetail, fetchContractNo, fetchProjectList, fetchSimpleContractList, saveContract } from '../api';
@@ -466,11 +468,18 @@ onMounted(() => {
 .add-contract-page {
   padding: 16px;
   min-height: 100%;
+  /* 2026-11-04 chenweihua：页面底色改为纯白（弹窗内全屏展示时与遮罩区分更清晰） */
+  background-color: #ffffff;
 }
 
 .toolbar-card {
   margin-bottom: 16px;
   border-radius: 8px;
+}
+
+/* 2026-11-04 chenweihua：顶部操作栏内容区加浅灰底，与表单区拉开层次 */
+.toolbar-card :deep(.n-card-content) {
+  background-color: #f7f7f7;
 }
 
 .toolbar {
@@ -499,6 +508,11 @@ onMounted(() => {
 
 .form-card {
   border-radius: 8px;
+}
+
+/* 2026-11-04 chenweihua：表单卡片内容区去掉内边距，让页签贴边铺满 */
+.form-card :deep(.n-card-content) {
+  padding: 0;
 }
 
 .reminder-section {

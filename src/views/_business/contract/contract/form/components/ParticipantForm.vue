@@ -5,9 +5,20 @@
  * 提供合同负责人、成员和抄送人的选择管理
  */
 import { computed, ref } from 'vue';
-import { NAvatar, NButton, NCard, NEmpty, NGi, NGrid, NIcon, NPopconfirm, NSpace, NTag, NText } from 'naive-ui';
+import { NAvatar, NButton, NCard, NEmpty, NGi, NGrid, NIcon, NPopconfirm, NText } from 'naive-ui';
+// 2026-11-04 chenweihua：选择/删除按钮图标未引入导致 NIcon 渲染为空 <i>，SVG 不显示
+import { AddOutline, TrashOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
+// 2026-11-04 chenweihua：人员选择改用项目标准组件 UserSelector（文档中 UserSelectorModal 已于 20261015 移除）
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import type { ContractFormData } from '../../types';
+
+/** UserSelector confirm 回调项（组件内部 UserItem 未导出，按所需字段声明最小结构类型） */
+interface SelectedUser {
+  id: string | number;
+  name: string;
+  photo?: string;
+}
 
 interface Props {
   /** 表单数据 */
@@ -58,72 +69,39 @@ const ccPersonnel = computed({
 /** 当前选择类型 */
 const currentSelectType = ref<'principal' | 'member' | 'cc'>('principal');
 
-/** 模拟用户选择器弹窗 */
-const userSelectorVisible = ref(false);
+/** 人员选择器组件实例（2026-11-04 chenweihua：通过 ref.show 打开、@confirm 回填） */
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
-/** 模拟用户列表 */
-const mockUserList = ref([
-  { id: '1', name: '张三', photo: '/image/touxiang.svg', dept: '技术部', post: '经理' },
-  { id: '2', name: '李四', photo: '/image/touxiang.svg', dept: '市场部', post: '主管' },
-  { id: '3', name: '王五', photo: '/image/touxiang.svg', dept: '财务部', post: '会计' },
-  { id: '4', name: '赵六', photo: '/image/touxiang.svg', dept: '人事部', post: '专员' },
-  { id: '5', name: '孙七', photo: '/image/touxiang.svg', dept: '技术部', post: '工程师' }
-]);
+/** 负责人限选 1 人，成员/抄送不限数量（limit=0 表示不限） */
+const selectorLimit = computed(() => (currentSelectType.value === 'principal' ? 1 : 0));
 
-/** 已选择的用户 */
-const selectedUsers = ref<Array<{ id: string; name: string; photo?: string }>>([]);
-
-/** 打开用户选择器 */
+/** 打开人员选择器，并回显当前已选人员 */
 function openUserSelector(type: 'principal' | 'member' | 'cc') {
   currentSelectType.value = type;
 
-  // 根据类型初始化已选用户
+  let current: Array<{ id: string | number; name: string; photo?: string }> = [];
   if (type === 'principal') {
-    selectedUsers.value = [...principalList.value];
+    current = principalList.value;
   } else if (type === 'member') {
-    selectedUsers.value = [...contractMember.value];
+    current = contractMember.value;
   } else {
-    selectedUsers.value = [...ccPersonnel.value];
+    current = ccPersonnel.value;
   }
 
-  userSelectorVisible.value = true;
+  userSelectorRef.value?.show(current.map(u => ({ id: String(u.id), name: u.name, photo: u.photo || '' })));
 }
 
-/** 确认选择用户 */
-function handleConfirmSelect() {
+/** 人员选择确认：负责人取第一位，成员/抄送整体覆盖 */
+function handleUserConfirm(users: SelectedUser[]) {
+  const members = users.map(u => ({ id: u.id, name: u.name, photo: u.photo }));
+
   if (currentSelectType.value === 'principal') {
-    principalList.value = [...selectedUsers.value];
+    principalList.value = members.slice(0, 1);
   } else if (currentSelectType.value === 'member') {
-    contractMember.value = [...selectedUsers.value];
+    contractMember.value = members;
   } else {
-    ccPersonnel.value = [...selectedUsers.value];
+    ccPersonnel.value = members;
   }
-
-  userSelectorVisible.value = false;
-}
-
-/** 取消选择 */
-function handleCancelSelect() {
-  userSelectorVisible.value = false;
-}
-
-/** 添加用户到选择列表 */
-function handleAddUser(user: (typeof mockUserList.value)[0]) {
-  if (currentSelectType.value === 'principal') {
-    // 负责人只能选一个
-    selectedUsers.value = [user];
-  } else {
-    // 检查是否已存在
-    const exists = selectedUsers.value.some(u => u.id === user.id);
-    if (!exists) {
-      selectedUsers.value.push(user);
-    }
-  }
-}
-
-/** 从选择列表移除用户 */
-function handleRemoveUser(index: number) {
-  selectedUsers.value.splice(index, 1);
 }
 
 /** 获取头像URL */
@@ -150,11 +128,6 @@ function handleDeleteCC(index: number) {
   const list = [...ccPersonnel.value];
   list.splice(index, 1);
   ccPersonnel.value = list;
-}
-
-/** 检查用户是否已选 */
-function isUserSelected(userId: string): boolean {
-  return selectedUsers.value.some(u => u.id === userId);
 }
 </script>
 
@@ -273,74 +246,8 @@ function isUserSelected(userId: string): boolean {
       </NGi>
     </NGrid>
 
-    <!-- 用户选择器弹窗（模拟） -->
-    <NCard
-      v-model:show="userSelectorVisible"
-      title="选择用户"
-      :bordered="false"
-      class="user-selector-modal"
-      :segmented="{ content: true, footer: true }"
-    >
-      <template #header-extra>
-        <NTag v-if="currentSelectType === 'principal'" type="warning" size="small">负责人（单选）</NTag>
-        <NTag v-else type="info" size="small">成员/抄送人（多选）</NTag>
-      </template>
-
-      <div class="selector-content">
-        <!-- 已选用户 -->
-        <div class="selected-users">
-          <div class="section-title">已选用户</div>
-          <div v-if="selectedUsers.length === 0" class="empty-selected">
-            <NText depth="3">请从右侧选择用户</NText>
-          </div>
-          <div v-else class="selected-list">
-            <div v-for="(user, index) in selectedUsers" :key="user.id" class="selected-item">
-              <NAvatar :size="32" round :src="getAvatarUrl(user.photo)" />
-              <span class="selected-name">{{ user.name }}</span>
-              <NButton size="tiny" text @click="handleRemoveUser(index)">
-                <template #icon>
-                  <NIcon :component="TrashOutline" aria-hidden="true" />
-                </template>
-              </NButton>
-            </div>
-          </div>
-        </div>
-
-        <!-- 可选用户列表 -->
-        <div class="available-users">
-          <div class="section-title">可选用户</div>
-          <div class="user-grid">
-            <div
-              v-for="user in mockUserList"
-              :key="user.id"
-              class="user-card"
-              :class="{ selected: isUserSelected(user.id) }"
-              role="button"
-              tabindex="0"
-              @click="handleAddUser(user)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
-            >
-              <NAvatar :size="48" round :src="getAvatarUrl(user.photo)" />
-              <div class="user-card-info">
-                <div class="user-card-name">{{ user.name }}</div>
-                <div class="user-card-dept">{{ user.dept }} / {{ user.post }}</div>
-              </div>
-              <NTag v-if="isUserSelected(user.id)" type="success" size="tiny" round>已选</NTag>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <template #footer>
-        <div class="selector-footer">
-          <NSpace justify="end">
-            <NButton @click="handleCancelSelect">取消</NButton>
-            <NButton type="primary" @click="handleConfirmSelect">确定</NButton>
-          </NSpace>
-        </div>
-      </template>
-    </NCard>
+    <!-- 人员选择器（2026-11-04 chenweihua：项目标准组件，z-index 高于全屏合同弹窗保证叠放正确） -->
+    <UserSelector ref="userSelectorRef" :limit="selectorLimit" :z-index="2000" @confirm="handleUserConfirm" />
   </div>
 </template>
 
@@ -380,113 +287,5 @@ function isUserSelected(userId: string): boolean {
   font-size: 14px;
   font-weight: 500;
   color: #333;
-}
-
-.user-selector-modal {
-  max-width: 800px;
-}
-
-.selector-content {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 16px;
-  min-height: 300px;
-}
-
-.section-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: #666;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.selected-users {
-  padding-right: 16px;
-  border-right: 1px solid #f0f0f0;
-}
-
-.empty-selected {
-  padding: 24px 0;
-  text-align: center;
-}
-
-.selected-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.selected-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
-  background: var(--hover-bg-color);
-  border-radius: 8px;
-}
-
-.selected-name {
-  flex: 1;
-  font-size: 13px;
-}
-
-.available-users {
-  overflow-y: auto;
-}
-
-.user-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
-
-.user-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: var(--hover-bg-color);
-  border: 1px solid #f0f0f0;
-  border-radius: 8px;
-  cursor: pointer;
-  transition:
-    transform 0.2s,
-    opacity 0.2s,
-    background-color 0.2s,
-    border-color 0.2s,
-    color 0.2s,
-    box-shadow 0.2s;
-}
-
-.user-card:hover {
-  border-color: #0088fe;
-  background: #f0f7ff;
-}
-
-.user-card.selected {
-  border-color: #67c23a;
-  background: #f0f9eb;
-}
-
-.user-card-info {
-  flex: 1;
-}
-
-.user-card-name {
-  font-size: 14px;
-  font-weight: 500;
-  color: #333;
-}
-
-.user-card-dept {
-  font-size: 12px;
-  color: #999;
-  margin-top: 2px;
-}
-
-.selector-footer {
-  padding-top: 12px;
 }
 </style>

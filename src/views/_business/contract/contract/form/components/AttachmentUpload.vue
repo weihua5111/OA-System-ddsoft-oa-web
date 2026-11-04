@@ -21,6 +21,8 @@ import {
   useMessage
 } from 'naive-ui';
 import type { UploadFileInfo, UploadInst } from 'naive-ui';
+// 2026-11-04 chenweihua：上传/预览/下载/删除等按钮图标未引入导致 NIcon 渲染为空 <i>，SVG 不显示
+import { CloudUploadOutline, DocumentOutline, DownloadOutline, EyeOutline, TrashOutline } from '@vicons/ionicons5';
 import { openFilePreview } from '@/components/file-viewer';
 import type { ContractFile, ContractFormData } from '../../types';
 import { deleteContractFile, uploadContractFile } from '../../api';

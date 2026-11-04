@@ -25,6 +25,8 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+// 2026-11-04 chenweihua：新增按钮图标未引入导致 NIcon 渲染为空 <i>，SVG 不显示
+import { AddOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import type { ContractFormData, PaymentPlanItem } from '../../types';
 
