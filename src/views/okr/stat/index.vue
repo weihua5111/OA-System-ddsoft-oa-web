@@ -192,8 +192,19 @@ const teamKrBars = computed(() =>
       </div>
     </section>
 
-    <div class="okr-page__grid">
-      <SectionCard :title="`六维达成雷达 · ${activeSeriesName}`" subtitle="外圈为目标值参考位" :loading="radarLoading">
+    <!--
+      20261104-chenweihua 布局重排：
+      雷达卡由「与达成分布同处一行」改为跨两行，右列依次堆叠「达成分布」+「目标达成排行」。
+      卡片边缘靠网格拉伸对齐，雷达卡高度自然等于右列两卡之和 + 行间距，无需写死 height；
+      原来雷达下方那一整块留白（达成分布比雷达矮很多）随之消失。
+    -->
+    <div class="okr-page__grid okr-page__grid--radar">
+      <SectionCard
+        :title="`六维达成雷达 · ${activeSeriesName}`"
+        subtitle="外圈为目标值参考位"
+        :loading="radarLoading"
+        class="okr-page__radar"
+      >
         <OkrRadarChart
           v-if="radar && activeSeries"
           :dimensions="radar.dimensions"
@@ -209,28 +220,6 @@ const teamKrBars = computed(() =>
         <div class="okr-page__ring">
           <ProgressRing :value="avgAchievement" :size="120" label="平均达成" />
         </div>
-      </SectionCard>
-    </div>
-
-    <div class="okr-page__grid">
-      <SectionCard title="维度差距" subtitle="实际值 - 目标值，升序排列（最需改进在前）">
-        <ul class="okr-page__gaps">
-          <li v-for="item in dimensionGaps" :key="item.label" class="okr-page__gap">
-            <span class="okr-page__gap-label">{{ item.label }}</span>
-            <div class="okr-page__gap-track">
-              <div
-                class="okr-page__gap-fill"
-                :style="{
-                  width: `${Math.min(Math.abs(item.gap), 100)}%`,
-                  background: item.gap >= 0 ? 'var(--okr-success)' : 'var(--okr-danger)'
-                }"
-              />
-            </div>
-            <span class="okr-page__gap-value" :class="item.gap >= 0 ? 'okr-page__up' : 'okr-page__down'">
-              {{ item.gap > 0 ? '+' : '' }}{{ item.gap }}
-            </span>
-          </li>
-        </ul>
       </SectionCard>
 
       <SectionCard title="目标达成排行" subtitle="按目标级加权得分（前端算，不落库）" :loading="krLoading">
@@ -281,6 +270,26 @@ const teamKrBars = computed(() =>
         </div>
       </div>
       <NEmpty v-else-if="!drillLoading" description="暂无下钻数据" size="small" />
+    </SectionCard>
+
+    <SectionCard title="维度差距" subtitle="实际值 - 目标值，升序排列（最需改进在前）">
+      <ul class="okr-page__gaps">
+        <li v-for="item in dimensionGaps" :key="item.label" class="okr-page__gap">
+          <span class="okr-page__gap-label">{{ item.label }}</span>
+          <div class="okr-page__gap-track">
+            <div
+              class="okr-page__gap-fill"
+              :style="{
+                width: `${Math.min(Math.abs(item.gap), 100)}%`,
+                background: item.gap >= 0 ? 'var(--okr-success)' : 'var(--okr-danger)'
+              }"
+            />
+          </div>
+          <span class="okr-page__gap-value" :class="item.gap >= 0 ? 'okr-page__up' : 'okr-page__down'">
+            {{ item.gap > 0 ? '+' : '' }}{{ item.gap }}
+          </span>
+        </li>
+      </ul>
     </SectionCard>
 
     <SectionCard title="各团队 KR 数量" subtitle="迷你柱图（手写 SVG）">
@@ -368,6 +377,41 @@ const teamKrBars = computed(() =>
   grid-template-columns: 3fr 2fr;
   gap: var(--okr-space-gap);
   align-items: start;
+}
+
+/*
+ * 20261104-chenweihua 雷达卡与右列两卡等高：
+ * - 网格改成两行，雷达卡占据左列两行（grid-row: span 2），右列由「达成分布」+「目标达成排行」顺排；
+ * - align-items: stretch 让雷达卡被拉伸到两行之和，高度完全由右列内容决定，这里不写死 height；
+ * - SectionCard 根节点转为纵向 flex，body 才能吃掉拉伸出来的多余高度，图垂直居中后
+ *   余量均匀分在上下，卡片底边与右列第二张卡齐平。
+ */
+.okr-page__grid--radar {
+  grid-template-rows: auto auto;
+  align-items: stretch;
+}
+
+.okr-page__grid--radar > .okr-page__radar {
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.okr-page__radar :deep(.okr-section-card__body) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 雷达 svg 是 width:100%，:size 只定义 viewBox 坐标系 —— 左列一宽图就被等比拉高，
+   这正是原卡过高的根因。给图一个宽度上限，高度随 viewBox 同步收敛：
+   520 是让「图 + 标题栏 + 内边距 + 图例」≈ 右列两卡之和的取值，
+   两侧都不再被对方撑出多余空白。 */
+.okr-page__radar :deep(.okr-radar) {
+  width: 100%;
+  max-width: 520px;
 }
 
 .okr-page__ring {
