@@ -169,7 +169,7 @@ function emitUpdate(config: Partial<StartEventConfig>) {
   // 【20261013-chenweihua】只在**定时提交配置真的变了**时才发保存请求。
   // 原来无论改的是 conditionSubmit / eventSubmit / apiSubmit 还是 timingSubmit，
   // 都无条件调 handleSaveTimingSubmit()，而它的 url+data 完全相同、间隔 <5s，
-  // 必然撞上防重复提交拦截（后端 saveOrUpdate 是幂等 upsert，重复存没有意义，只是噪音）。
+  // 必然撞上防重提交（后端 saveOrUpdate 是幂等 upsert，重复存没有意义，只是噪音）。
   if (config.timingSubmit) {
     handleSaveTimingSubmit();
   }
@@ -970,6 +970,7 @@ const methodOptions = [
 .config-item {
   display: flex;
   align-items: flex-start;
+  margin-top: 8px;
   margin-bottom: 12px;
 }
 
