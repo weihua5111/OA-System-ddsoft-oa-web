@@ -190,8 +190,9 @@ async function loadFlowOptions() {
   flowOptions.value = list.map((d: any) => ({
     label: String(d.name || d.key || ''),
     value: String(d.id),
-    // 流程定义 key：流程表单的 procKey 直接取这里，不再另设一个下拉二次选择
-    procKey: String(d.key ?? d.id)
+    // 流程定义 key：流程表单的 procKey 直接取这里，不再另设一个下拉二次选择。
+    // 用 || 而非 ??：后端偶发返回空串 key 时也要退化成 definitionId，与上面 label 的取值口径一致
+    procKey: String(d.key || d.id)
   }));
   processOptions.value = list.map((d: any) => ({ label: String(d.name || d.key || ''), value: String(d.key ?? d.id) }));
 }
