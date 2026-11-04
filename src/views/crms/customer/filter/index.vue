@@ -443,7 +443,10 @@ async function submitTeam(team: CrmTeamMember[]): Promise<void> {
   const target = teamingCustomer.value;
   if (!target) return;
   try {
-    await crmCustomerApi.update({ id: target.id, team });
+    // 20261104-chenweihua：后端客户 update 必须带 customerName（要校验唯一性并写回该列），
+    // 只传 id + team 会被判「客户名称不能为空」。
+    // team 由 api 层按后端 CustomerCmd.team（String 列）序列化，这里仍按数组传。
+    await crmCustomerApi.update({ id: target.id, customerName: target.customerName, team });
     message.success('协作人已更新');
     teamShow.value = false;
     afterWrite();

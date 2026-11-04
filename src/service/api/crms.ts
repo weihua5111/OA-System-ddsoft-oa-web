@@ -15,6 +15,7 @@ import type {
   CrmApprovalActionCmd,
   CrmApprovalCmd,
   CrmApprovalQuery,
+  CrmAttachment,
   CrmBizChangeLog,
   CrmBizComprehensiveVO,
   CrmBizGrowthVO,
@@ -134,6 +135,7 @@ import type {
   CrmTask,
   CrmTaskCmd,
   CrmTaskQuery,
+  CrmTeamMember,
   CrmTemplateCategory,
   CrmTemplateCategoryCmd,
   CrmTemplateCategoryQuery,
@@ -231,15 +233,56 @@ function normalizeValue(key: string, value: unknown): unknown {
   return value;
 }
 
+/**
+ * 资源级的入参归一表。
+ *
+ * 20261104-chenweihua：同一个字段名在不同资源下的后端类型并不一样，
+ * 所以归一只能按资源写，不能做全局规则：
+ *  - `customer.team` 后端是 `CustomerCmd.team`（String 列，库里存 jsonb 文本）⇒ 传数组会反序列化失败，
+ *    后端回 HTTP 200 + 业务 code 400「请求参数格式错误」；
+ *  - `opportunity.team` / `order.team` 后端是 `Object`（jsonb）⇒ 必须传数组，序列化反而会坏。
+ */
+const BODY_NORMALIZERS: Record<string, (body: Record<string, unknown>) => void> = {
+  customer: body => {
+    if (Array.isArray(body.team)) body.team = JSON.stringify(body.team);
+  },
+  followup: body => {
+    if (Array.isArray(body.attachments)) body.attachments = JSON.stringify(body.attachments);
+  }
+};
+
 /** 浅层归一请求体：只处理顶层字段，嵌套结构（products/team 等）本身不含日期 */
-function normalizeBody(body: unknown): unknown {
+function normalizeBody(body: unknown, res?: string): unknown {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
   const source = body as Record<string, unknown>;
   const result: Record<string, unknown> = {};
   Object.keys(source).forEach(key => {
     result[key] = normalizeValue(key, source[key]);
   });
+  if (res) BODY_NORMALIZERS[res]?.(result);
   return result;
+}
+
+/**
+ * 把后端 jsonb 文本列还原成前端数组。
+ *
+ * 20261104-chenweihua：后端领域实体按规范用 String 承接 jsonb，
+ * 对外形状由契约 §2.1 规定为数组 / 对象。
+ * 后端 `FeCrmCustomer.team` / `FeCrmFollowup.attachments` 曾漏挂 `JsonbTextSerializer`，
+ * 出参是一段带引号的 JSON 文本 —— 前端拿到 `"[{\"userId\":\"1\"}]"` 再 `.map()` 就抛
+ * 「map is not a function」，客户详情概况面板整块渲染失败且控制台零业务报错。
+ *
+ * <p>这里做防御性还原：后端补上序列化器后这里直接原样返回数组，两种形态都吃得下。
+ */
+function parseJsonTextArray<T>(value: unknown): T[] {
+  if (Array.isArray(value)) return value as T[];
+  if (typeof value !== 'string' || !value.trim()) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 /* ============================ 通用 CRUD 工厂 ============================ */
@@ -259,28 +302,37 @@ function normalizeBody(body: unknown): unknown {
  * （interface 没有隐式索引签名），27 个资源的 Query 全部会报
  * 「does not satisfy the constraint 'Record<string, unknown>'」。
  */
-function createCrudApi<T, Q extends object, C extends object>(res: string) {
+function createCrudApi<T, Q extends object, C extends object>(res: string, mapItem?: (item: T) => T) {
   return {
     /** 分页列表 */
-    page: (params?: Q) =>
-      request<CrmPageResult<T>>({
+    page: async (params?: Q) => {
+      const data = await request<CrmPageResult<T>>({
         url: `/crm/${res}/page`,
         method: 'get',
         params: (params ?? {}) as Record<string, unknown>
-      }),
+      });
+      if (!mapItem || !data) return data;
+      return { ...data, rows: data.rows.map(mapItem) };
+    },
     /** 全量列表（下拉选择用） */
-    list: (params?: Q) =>
-      request<T[]>({
+    list: async (params?: Q) => {
+      const data = await request<T[]>({
         url: `/crm/${res}/list`,
         method: 'get',
         params: (params ?? {}) as Record<string, unknown>
-      }),
+      });
+      return mapItem && data ? data.map(mapItem) : data;
+    },
     /** 详情 */
-    detail: (id: string) => request<T>({ url: `/crm/${res}/${id}`, method: 'get' }),
+    detail: async (id: string) => {
+      const data = await request<T>({ url: `/crm/${res}/${id}`, method: 'get' });
+      return mapItem && data ? mapItem(data) : data;
+    },
     /** 新增，返回新 id（字符串） */
-    create: (body: C) => request<string>({ url: `/crm/${res}`, method: 'post', data: normalizeBody(body) }),
+    create: (body: C) => request<string>({ url: `/crm/${res}`, method: 'post', data: normalizeBody(body, res) }),
     /** 修改 */
-    update: (body: C) => request<undefined>({ url: `/crm/${res}/update`, method: 'post', data: normalizeBody(body) }),
+    update: (body: C) =>
+      request<undefined>({ url: `/crm/${res}/update`, method: 'post', data: normalizeBody(body, res) }),
     /** 删除（逻辑删除） */
     remove: (id: string) => request<undefined>({ url: `/crm/${res}/${id}/remove`, method: 'post' })
   };
@@ -355,7 +407,19 @@ export function unfinishCrmTask(id: string, result?: string) {
 
 /* ============================ 客户域 ============================ */
 
-export const crmCustomerApi = createCrudApi<CrmCustomer, CrmCustomerQuery, CrmCustomerCmd>('customer');
+/**
+ * 客户的协作人还原成数组。
+ *
+ * 20261104-chenweihua：后端 `FeCrmCustomer.team` 是 String 列（jsonb 文本），
+ * 契约对外形状是数组；后端漏挂 `JsonbTextSerializer` 时出参是一段带引号的 JSON 文本，
+ * 前端 `customer.team.map(...)` 会抛「map is not a function」。
+ */
+function mapCustomerTeam(customer: CrmCustomer): CrmCustomer {
+  if (!customer) return customer;
+  return { ...customer, team: parseJsonTextArray<CrmTeamMember>(customer.team) };
+}
+
+export const crmCustomerApi = createCrudApi<CrmCustomer, CrmCustomerQuery, CrmCustomerCmd>('customer', mapCustomerTeam);
 
 /** 客户转移 */
 export function transferCrmCustomer(id: string, body: CrmCustomerTransferCmd) {
@@ -491,7 +555,21 @@ export function trashCrmCustomer(id: string, reason?: string) {
   return request<undefined>({ url: `/crm/customer/${id}/trash`, method: 'post', data: { reason } });
 }
 
-export const crmFollowupApi = createCrudApi<CrmFollowup, CrmFollowupQuery, CrmFollowupCmd>('followup');
+/**
+ * 跟进记录的附件还原成数组。
+ *
+ * 20261104-chenweihua：同 `mapCustomerTeam` —— 后端 `FeCrmFollowup.attachments` 是
+ * String 列（jsonb 文本），契约对外形状是数组。
+ */
+function mapFollowupAttachments(followup: CrmFollowup): CrmFollowup {
+  if (!followup) return followup;
+  return { ...followup, attachments: parseJsonTextArray<CrmAttachment>(followup.attachments) };
+}
+
+export const crmFollowupApi = createCrudApi<CrmFollowup, CrmFollowupQuery, CrmFollowupCmd>(
+  'followup',
+  mapFollowupAttachments
+);
 
 /* ============================ 商机 / 订单 / 审批 ============================ */
 
