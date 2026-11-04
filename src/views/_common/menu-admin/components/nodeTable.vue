@@ -76,7 +76,11 @@ const expandedKeys = ref<string[]>([]);
 // 清空关键词即可恢复完整树，避免搜索状态下误删/误改节点。
 
 /** 规范化后的搜索词（小写、去首尾空格） */
-const searchKeyword = computed(() => String(props.keyword ?? '').trim().toLowerCase());
+const searchKeyword = computed(() =>
+  String(props.keyword ?? '')
+    .trim()
+    .toLowerCase()
+);
 
 /**
  * 递归过滤树：自身命中则整枝保留（保留原有子节点作为上下文），
@@ -85,7 +89,11 @@ const searchKeyword = computed(() => String(props.keyword ?? '').trim().toLowerC
 function filterTree(nodes: TreeOption[], kw: string): TreeOption[] {
   const result: TreeOption[] = [];
   nodes.forEach(node => {
-    if (String(node.label ?? '').toLowerCase().includes(kw)) {
+    if (
+      String(node.label ?? '')
+        .toLowerCase()
+        .includes(kw)
+    ) {
       result.push({ ...node });
       return;
     }
