@@ -3,7 +3,7 @@
  * 节点树表格
  */
 import { computed, h, ref, watch } from 'vue';
-import { NButton, NCard, NIcon, NInput, NPopconfirm, NTree, useMessage } from 'naive-ui';
+import { NButton, NInput, NPopconfirm, NTree, useMessage } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
 import type { MenuItem } from '@/service/api/system/menu-admin';
 import {
@@ -664,12 +664,15 @@ function openNodeLink(data: any) {
   font-size: 13px;
 }
 
-.inline-edit {
+/* 20261104-chenweihua-同类失效样式修复：该类同样出自 renderLabel 里的 h()，拿不到 scoped 属性，
+ * 必须走 :deep()，理由见上方 .node-label-wrap 处的注释。 */
+:deep(.inline-edit) {
   display: inline-flex;
   align-items: center;
 }
 
-.node-actions {
+/* 同上：renderSuffix 里的 h() 产物，普通类选择器永不命中，操作区此前一直是默认 block 布局 */
+:deep(.node-actions) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
