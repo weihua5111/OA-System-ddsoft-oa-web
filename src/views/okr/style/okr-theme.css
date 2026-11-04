@@ -7,7 +7,13 @@
 
 :root {
   /* 中性色 */
-  --okr-bg: #f7f8fa;
+  /*
+   * 20261104-chenweihua 删除 --okr-bg（原 #f7f8fa）：
+   * 13 个 OKR 页面曾用它铺页面底色，等于把系统主题的背景色写死成一份浅色，
+   * 暗色主题与「自定义背景图」设置都会被这层实色底盖住。
+   * 现页面根不再自设 background，底色统一由框架的 bg-layout（--layout-bg-color）提供，
+   * 该变量已无任何引用，故一并移除，避免后来人误以为 OKR 有自己的页面底色。
+   */
   --okr-surface: #ffffff;
   --okr-surface-muted: #f2f4f7;
   --okr-border: #e4e7ec;

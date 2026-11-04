@@ -315,13 +315,19 @@ const teamKrBars = computed(() =>
 </template>
 
 <style scoped>
+/*
+ * 20261104-chenweihua 页面底色交给系统：
+ * 原先这里写死 background: var(--okr-bg)（#f7f8fa），会盖住框架给页面根的
+ * bg-layout（--layout-bg-color）——浅色下只是色差极小的两档灰，暗色主题下
+ * 整页仍是亮灰，属于实色底漏色。删掉这一行后页面根自身不再有底色，
+ * 浅色/暗色/用户自定义背景全部由系统统一提供，卡片层次靠 --okr-surface 白底维持。
+ */
 .okr-page {
   display: flex;
   flex-direction: column;
   gap: var(--okr-space-gap);
   padding: var(--okr-space-page);
   font-family: var(--okr-font-family);
-  background: var(--okr-bg);
   min-height: 100%;
 }
 

@@ -368,7 +368,6 @@ function teamOfObjective(objectiveId: string): string {
   gap: var(--okr-space-gap);
   padding: var(--okr-space-page);
   font-family: var(--okr-font-family);
-  background: var(--okr-bg);
   min-height: 100%;
 }
 
