@@ -406,26 +406,17 @@ const previewVisible = ref(false);
 const previewLoading = ref(false);
 const previewData = ref<any>(null);
 
+/**
+ * 预览节点：20261104-chenweihua-不再弹「菜单预览」框，拉取最新节点配置后直接执行与「跳转」相同的打开逻辑。
+ * 仍走 fetchGetMenu 而不是用树节点自带的 data，是为了拿到后端最新的 href 配置，与原弹窗内「跳转」行为一致。
+ */
 function handlePreview(node: TreeOption) {
-  previewVisible.value = true;
-  previewLoading.value = true;
-  previewData.value = null;
   fetchGetMenu(node.key as string)
     .then((res: any) => {
-      const data = res?.data || res;
-      if (data) {
-        // 兼容 orderNum 与 sort 字段名
-        if (data.orderNum != null && data.sort == null) {
-          data.sort = data.orderNum;
-        }
-      }
-      previewData.value = data;
+      openNodeLink(res?.data || res);
     })
     .catch(() => {
       message.error('获取数据失败');
-    })
-    .finally(() => {
-      previewLoading.value = false;
     });
 }
 
