@@ -236,8 +236,9 @@ onMounted(async () => {
 <template>
   <div class="contract-list-page">
     <NSpin :show="loading">
-      <!-- 状态统计卡片 -->
-      <NCard :bordered="false" class="status-card">
+      <!-- 状态统计卡片：接口无数据时不渲染，避免空卡片外壳占位 -->
+      <!-- 2026-11-04 chenweihua -->
+      <NCard v-if="statusList.length > 0" :bordered="false" class="status-card">
         <NGrid :cols="5" :x-gap="12" :y-gap="12">
           <NGi v-for="item in statusList" :key="item.id">
             <div
