@@ -93,14 +93,35 @@ function updateForm(key: string, value: any) {
   });
 }
 
-/** 合同日期范围变化 */
+/** 格式化时间戳为本地 YYYY-MM-DD（toISOString 按 UTC 输出会偏移一天，故手动取本地年月日） */
+function formatDate(ts: number): string {
+  const d = new Date(ts);
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${month}-${day}`;
+}
+
+/**
+ * 合同日期范围变化：写入起止时间并自动计算合同期限（含首尾的天数）
+ * 2026-11-04 chenweihua：原实现连续两次 updateForm，第二次 emit 时子组件 props
+ * 尚未刷新，会丢失第一次写入的 startTime；故三个字段合并为一次 emit 更新
+ */
 function handleDateRangeChange(value: [number, number] | null) {
   if (value) {
-    updateForm('startTime', new Date(value[0]).toISOString().split('T')[0]);
-    updateForm('endTime', new Date(value[1]).toISOString().split('T')[0]);
+    const days = Math.round((value[1] - value[0]) / 86400000) + 1;
+    emit('update:modelValue', {
+      ...props.modelValue,
+      startTime: formatDate(value[0]),
+      endTime: formatDate(value[1]),
+      autoTime: `${days}天`
+    });
   } else {
-    updateForm('startTime', undefined);
-    updateForm('endTime', undefined);
+    emit('update:modelValue', {
+      ...props.modelValue,
+      startTime: undefined,
+      endTime: undefined,
+      autoTime: undefined
+    });
   }
 }
 
@@ -112,23 +133,6 @@ function handleSignDateChange(value: number | null) {
 /** 质保开始日期变化 */
 function handleQualityStartDateChange(value: number | null) {
   updateForm('qualityStartDate', value ? new Date(value).toISOString().split('T')[0] : undefined);
-}
-
-/** 计算合同期限 */
-function calculateDuration() {
-  if (props.modelValue.startTime && props.modelValue.endTime) {
-    const start = new Date(props.modelValue.startTime);
-    const end = new Date(props.modelValue.endTime);
-    const diffTime = Math.abs(end.getTime() - start.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    const years = Math.floor(diffDays / 365);
-    const months = Math.floor((diffDays % 365) / 30);
-    const days = diffDays % 30;
-    const duration = `${years}年${months}月${days}天`;
-    updateForm('autoTime', duration);
-    return duration;
-  }
-  return '';
 }
 </script>
 
@@ -172,7 +176,8 @@ function calculateDuration() {
 
       <NGi>
         <NFormItem label="合同期限">
-          <NInput :value="modelValue.autoTime" placeholder="自动计算" readonly />
+          <!-- 2026-11-04 chenweihua：naive-ui 将 value=undefined 视为非受控而保留旧显示，清空日期时需用 null 才能清掉输入框 -->
+          <NInput :value="modelValue.autoTime || null" placeholder="自动计算" readonly />
         </NFormItem>
       </NGi>
 

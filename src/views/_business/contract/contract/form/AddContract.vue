@@ -18,8 +18,6 @@ import {
   NSpace,
   NSpin,
   NSwitch,
-  NTabPane,
-  NTabs,
   useMessage
 } from 'naive-ui';
 // 2026-11-04 chenweihua：返回/保存按钮图标未引入导致 NIcon 渲染为空 <i>，SVG 不显示
@@ -29,6 +27,15 @@ import type { ContractDetail, ContractFile, ContractFormData, ContractMember } f
 import { fetchContractDetail, fetchContractNo, fetchProjectList, fetchSimpleContractList, saveContract } from '../api';
 import { AttachmentUpload, BasicInfoForm, ParticipantForm, PaymentPlanForm } from './components';
 
+const props = withDefaults(defineProps<Props>(), {
+  contractId: '',
+  embedded: false
+});
+/** 组件事件：嵌入式模式下通知父组件关闭弹窗 */
+const emit = defineEmits<{
+  (e: 'success'): void;
+  (e: 'cancel'): void;
+}>();
 const route = useRoute();
 const router = useRouter();
 const message = useMessage();
@@ -45,17 +52,6 @@ interface Props {
   /** 是否嵌入式（模态）模式，为 true 时返回/保存成功不跳转路由 */
   embedded?: boolean;
 }
-const props = withDefaults(defineProps<Props>(), {
-  contractId: '',
-  embedded: false
-});
-
-/** 组件事件：嵌入式模式下通知父组件关闭弹窗 */
-const emit = defineEmits<{
-  (e: 'success'): void;
-  (e: 'cancel'): void;
-}>();
-
 /** 合同ID：优先取属性，独立页面访问时从路由 query 读取 */
 const contractId = computed(() => props.contractId || (route.query.id as string | undefined));
 
@@ -67,9 +63,6 @@ const loading = ref(false);
 
 /** 保存状态 */
 const saving = ref(false);
-
-/** 当前Tab */
-const currentTab = ref('basic');
 
 /** 表单数据 */
 const formData = ref<ContractFormData>({
@@ -260,7 +253,9 @@ async function handleSave() {
         userId: m.id,
         type: '1' as const
       })),
-      subclassList: selectedSubContracts.value.map(id => ({ contractId: id })),
+      subclassList: selectedSubContracts.value.map(id => ({
+        contractId: id
+      })),
       related: JSON.stringify(relatedList.value)
     };
 
@@ -344,121 +339,116 @@ onMounted(() => {
         </div>
       </NCard>
 
-      <!-- 表单内容 -->
+      <!-- 表单内容（2026-11-04 chenweihua：新建页不再分 tab，各区块以分隔线标题纵向平铺） -->
       <NCard :bordered="false" class="form-card">
-        <NTabs v-model:value="currentTab" type="line" animated>
+        <div class="form-body">
           <!-- 基础信息 -->
-          <NTabPane name="basic" tab="基础信息">
-            <BasicInfoForm v-model="formData" :project-list="projectList" />
-          </NTabPane>
+          <NDivider title-placement="left">基础信息</NDivider>
+          <BasicInfoForm v-model="formData" :project-list="projectList" />
+
+          <!-- 合同附件（紧跟基础信息主要内容下方，不再单独占 tab） -->
+          <NDivider title-placement="left">合同附件</NDivider>
+          <AttachmentUpload v-model="formData" />
 
           <!-- 参与方 -->
-          <NTabPane name="participant" tab="参与方">
-            <ParticipantForm v-model="formData" />
-          </NTabPane>
+          <NDivider title-placement="left">参与方</NDivider>
+          <ParticipantForm v-model="formData" />
 
           <!-- 付款计划 -->
-          <NTabPane name="payment" tab="付款计划">
-            <PaymentPlanForm v-model="formData" />
-          </NTabPane>
-
-          <!-- 附件 -->
-          <NTabPane name="attachment" tab="附件">
-            <AttachmentUpload v-model="formData" />
-          </NTabPane>
+          <NDivider title-placement="left">付款计划</NDivider>
+          <PaymentPlanForm v-model="formData" />
 
           <!-- 提醒设置 -->
-          <NTabPane name="reminder" tab="提醒设置">
-            <div class="reminder-section">
-              <div class="section-header">
-                <span class="section-title">提醒设置</span>
-                <NSwitch v-model:value="reminderEnabled" />
-              </div>
-
-              <template v-if="reminderEnabled">
-                <NGrid :cols="3" :x-gap="16" :y-gap="12">
-                  <NGi>
-                    <div class="reminder-item">
-                      <div class="item-label">到期前提醒</div>
-                      <div class="item-content">
-                        <span>提前</span>
-                        <NInputNumber
-                          v-model:value="formData.beforeDay"
-                          :min="1"
-                          :max="365"
-                          size="small"
-                          style="width: 80px; margin: 0 8px"
-                        />
-                        <span>天</span>
-                      </div>
-                    </div>
-                  </NGi>
-
-                  <NGi>
-                    <div class="reminder-item">
-                      <div class="item-label">提醒人员</div>
-                      <NSelect
-                        v-model:value="formData.beforeCautionMember"
-                        :options="reminderMemberOptions"
-                        placeholder="请选择"
-                        size="small"
-                        style="width: 100%"
-                      />
-                    </div>
-                  </NGi>
-
-                  <NGi>
-                    <div class="reminder-item">
-                      <div class="item-label">提醒频次</div>
-                      <NSelect
-                        v-model:value="formData.beforeNum"
-                        :options="remindNumTypeOptions"
-                        placeholder="请选择"
-                        size="small"
-                        style="width: 100%"
-                      />
-                    </div>
-                  </NGi>
-
-                  <NGi>
-                    <div class="reminder-item">
-                      <div class="item-label">超期提醒</div>
-                      <NSwitch v-model:value="formData.out" />
-                    </div>
-                  </NGi>
-
-                  <NGi>
-                    <div class="reminder-item">
-                      <div class="item-label">超期提醒人员</div>
-                      <NSelect
-                        v-model:value="formData.outCautionMember"
-                        :options="reminderMemberOptions"
-                        placeholder="请选择"
-                        size="small"
-                        style="width: 100%"
-                      />
-                    </div>
-                  </NGi>
-
-                  <NGi>
-                    <div class="reminder-item">
-                      <div class="item-label">质保期</div>
-                      <NSpace>
-                        <NInputNumber v-model:value="formData.qualityCount" :min="0" size="small" style="width: 80px" />
-                        <NSelect
-                          v-model:value="formData.qualityUnit"
-                          :options="qualityUnitOptions"
-                          size="small"
-                          style="width: 80px"
-                        />
-                      </NSpace>
-                    </div>
-                  </NGi>
-                </NGrid>
-              </template>
+          <NDivider title-placement="left">提醒设置</NDivider>
+          <div class="reminder-section">
+            <div class="section-header">
+              <span class="section-title">启用提醒</span>
+              <NSwitch v-model:value="reminderEnabled" />
             </div>
-          </NTabPane>
-        </NTabs>
+
+            <template v-if="reminderEnabled">
+              <NGrid :cols="3" :x-gap="16" :y-gap="12">
+                <NGi>
+                  <div class="reminder-item">
+                    <div class="item-label">到期前提醒</div>
+                    <div class="item-content">
+                      <span>提前</span>
+                      <NInputNumber
+                        v-model:value="formData.beforeDay"
+                        :min="1"
+                        :max="365"
+                        size="small"
+                        style="width: 80px; margin: 0 8px"
+                      />
+                      <span>天</span>
+                    </div>
+                  </div>
+                </NGi>
+
+                <NGi>
+                  <div class="reminder-item">
+                    <div class="item-label">提醒人员</div>
+                    <NSelect
+                      v-model:value="formData.beforeCautionMember"
+                      :options="reminderMemberOptions"
+                      placeholder="请选择"
+                      size="small"
+                      style="width: 100%"
+                    />
+                  </div>
+                </NGi>
+
+                <NGi>
+                  <div class="reminder-item">
+                    <div class="item-label">提醒频次</div>
+                    <NSelect
+                      v-model:value="formData.beforeNum"
+                      :options="remindNumTypeOptions"
+                      placeholder="请选择"
+                      size="small"
+                      style="width: 100%"
+                    />
+                  </div>
+                </NGi>
+
+                <NGi>
+                  <div class="reminder-item">
+                    <div class="item-label">超期提醒</div>
+                    <NSwitch v-model:value="formData.out" />
+                  </div>
+                </NGi>
+
+                <NGi>
+                  <div class="reminder-item">
+                    <div class="item-label">超期提醒人员</div>
+                    <NSelect
+                      v-model:value="formData.outCautionMember"
+                      :options="reminderMemberOptions"
+                      placeholder="请选择"
+                      size="small"
+                      style="width: 100%"
+                    />
+                  </div>
+                </NGi>
+
+                <NGi>
+                  <div class="reminder-item">
+                    <div class="item-label">质保期</div>
+                    <NSpace>
+                      <NInputNumber v-model:value="formData.qualityCount" :min="0" size="small" style="width: 80px" />
+                      <NSelect
+                        v-model:value="formData.qualityUnit"
+                        :options="qualityUnitOptions"
+                        size="small"
+                        style="width: 80px"
+                      />
+                    </NSpace>
+                  </div>
+                </NGi>
+              </NGrid>
+            </template>
+          </div>
+        </div>
       </NCard>
     </NSpin>
   </div>
@@ -510,9 +500,14 @@ onMounted(() => {
   border-radius: 8px;
 }
 
-/* 2026-11-04 chenweihua：表单卡片内容区去掉内边距，让页签贴边铺满 */
+/* 2026-11-04 chenweihua：表单卡片内容区去掉内边距（取消 tab 后由 form-body 统一控制留白） */
 .form-card :deep(.n-card-content) {
   padding: 0;
+}
+
+/* 2026-11-04 chenweihua：平铺区块的统一内边距 */
+.form-body {
+  padding: 16px;
 }
 
 .reminder-section {
@@ -553,9 +548,5 @@ onMounted(() => {
 
 :deep(.n-card) {
   border-radius: 8px;
-}
-
-:deep(.n-tabs-tab) {
-  font-size: 14px;
 }
 </style>
