@@ -185,8 +185,8 @@ function toggleAdvanced() {
         clearable
       />
 
-      <!-- 操作按钮 -->
-      <NSpace :size="8">
+      <!-- 操作按钮：align="center" 保证文字按钮与普通按钮垂直居中（2026-11-04 chenweihua） -->
+      <NSpace :size="8" align="center">
         <NButton type="primary" @click="handleSearch">搜索</NButton>
         <NButton @click="handleReset">重置</NButton>
         <NButton text type="primary" @click="toggleAdvanced">

@@ -18,6 +18,7 @@ import {
   NGi,
   NGrid,
   NIcon,
+  NModal,
   NPagination,
   NProgress,
   NSpace,
@@ -31,6 +32,7 @@ import { getLocale } from '@/utils/format';
 import type { ContractDetail, ContractQuery, ContractStatusItem } from '../types';
 import { batchDeleteContract, deleteContract, fetchContractList, fetchContractStatusList } from '../api';
 import { mapBackendToContractDetail } from '../types';
+import AddContract from '../form/AddContract.vue';
 import { BatchActions, ContractTable, SearchFilters } from './components';
 
 function formatNumber(value: number | undefined | null): string {
@@ -141,11 +143,19 @@ async function handleRefresh() {
   message.success('刷新成功');
 }
 
+/** 新建合同弹窗显隐（2026-11-04 chenweihua：新建改为全屏模态窗口，不再跳转新页面） */
+const showAddModal = ref(false);
+
 /** 新建合同 */
 function goToAddContract() {
-  // 2026-11-04 chenweihua：原来跳转的 addcontract 路由已不存在，router.push 会抛
-  // "No match for {name:'addcontract'}"，改为已注册的 oa_contract_add
-  router.push({ name: 'oa_contract_add', query: { type: 'add' } });
+  // 2026-11-04 chenweihua：原跳转 addcontract 路由已不存在会抛 "No match"，改为在全屏弹窗内新建
+  showAddModal.value = true;
+}
+
+/** 新建合同保存成功：关闭弹窗并刷新列表与状态统计 */
+function handleAddContractSuccess() {
+  showAddModal.value = false;
+  Promise.all([loadContractList(), loadStatusList()]);
 }
 
 /** 查看合同详情 */
@@ -350,6 +360,13 @@ onMounted(async () => {
         </div>
       </NCard>
     </NSpin>
+
+    <!-- 新建合同全屏弹窗（2026-11-04 chenweihua：不再跳转新页面） -->
+    <NModal v-model:show="showAddModal" :mask-closable="false">
+      <div class="add-contract-modal__body">
+        <AddContract embedded @success="handleAddContractSuccess" @cancel="showAddModal = false" />
+      </div>
+    </NModal>
   </div>
 </template>
 
@@ -357,6 +374,16 @@ onMounted(async () => {
 .contract-list-page {
   padding: 16px;
   min-height: 100%;
+}
+
+/* 2026-11-04 chenweihua：全屏弹窗内容区撑满视口并独立滚动
+   （NModal 渲染在 body 下，scoped 样式仅命中本组件模板内的这个 div，
+     故全屏尺寸直接写在该 div 上，而非 NModal 根节点） */
+.add-contract-modal__body {
+  width: 100vw;
+  height: 100vh;
+  overflow: auto;
+  background: #f7f9fa;
 }
 
 .status-card {

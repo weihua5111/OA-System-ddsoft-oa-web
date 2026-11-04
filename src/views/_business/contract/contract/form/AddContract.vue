@@ -32,14 +32,33 @@ const router = useRouter();
 const message = useMessage();
 const authStore = useAuthStore();
 
-/** 页面标题 */
-const pageTitle = computed(() => {
-  const type = route.query.type as string;
-  return type === 'edit' ? '编辑合同' : '新建合同';
+/**
+ * 组件属性（2026-11-04 chenweihua）
+ * 列表页以全屏模态方式嵌入本组件时传入 contractId/embedded；
+ * 独立页面访问时不传，保持原有的路由 query 读取逻辑。
+ */
+interface Props {
+  /** 编辑的合同 ID，嵌入式模式下由父组件传入 */
+  contractId?: string;
+  /** 是否嵌入式（模态）模式，为 true 时返回/保存成功不跳转路由 */
+  embedded?: boolean;
+}
+const props = withDefaults(defineProps<Props>(), {
+  contractId: '',
+  embedded: false
 });
 
-/** 合同ID */
-const contractId = computed(() => route.query.id as string | undefined);
+/** 组件事件：嵌入式模式下通知父组件关闭弹窗 */
+const emit = defineEmits<{
+  (e: 'success'): void;
+  (e: 'cancel'): void;
+}>();
+
+/** 合同ID：优先取属性，独立页面访问时从路由 query 读取 */
+const contractId = computed(() => props.contractId || (route.query.id as string | undefined));
+
+/** 页面标题：有合同 ID 时为编辑，否则为新建 */
+const pageTitle = computed(() => (contractId.value ? '编辑合同' : '新建合同'));
 
 /** 加载状态 */
 const loading = ref(false);
@@ -207,9 +226,14 @@ async function loadContractDetail() {
   }
 }
 
-/** 返回列表 */
+/** 返回列表 / 关闭弹窗 */
 function goBack() {
-  router.push({ name: 'contractlist' });
+  // 2026-11-04 chenweihua：嵌入式（全屏弹窗）模式下交给父组件关闭，不再跳路由
+  if (props.embedded) {
+    emit('cancel');
+    return;
+  }
+  router.push({ name: 'oa_contract_list' });
 }
 
 /** 保存合同 */
@@ -247,7 +271,12 @@ async function handleSave() {
 
     if (res?.code === '0' || res?.code === 0) {
       message.success('保存成功');
-      router.push({ name: 'contractlist' });
+      // 2026-11-04 chenweihua：嵌入式模式通知父组件关闭弹窗，独立页面模式返回合同列表
+      if (props.embedded) {
+        emit('success');
+      } else {
+        router.push({ name: 'oa_contract_list' });
+      }
     } else {
       message.error(res.message || '保存失败');
     }
@@ -273,7 +302,8 @@ function handleRemoveRelated(index: number) {
 watch(
   () => route.query,
   () => {
-    if (route.name === 'addcontract') {
+    // 2026-11-04 chenweihua：addcontract 路由已移除，独立页面统一使用 oa_contract_add
+    if (route.name === 'oa_contract_add') {
       initForm();
     }
   },
