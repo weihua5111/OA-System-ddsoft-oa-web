@@ -19,7 +19,7 @@ import {
   NUploadDragger,
   useMessage
 } from 'naive-ui';
-import type { UploadFileInfo, UploadInst } from 'naive-ui';
+import type { UploadCustomRequestOptions, UploadInst } from 'naive-ui';
 // 2026-11-04 chenweihua：上传/预览/下载/删除等按钮图标未引入导致 NIcon 渲染为空 <i>，SVG 不显示
 import { CloudUploadOutline, DocumentOutline, DownloadOutline, EyeOutline, TrashOutline } from '@vicons/ionicons5';
 import { openFilePreview } from '@/components/file-viewer';
@@ -56,56 +56,61 @@ const fileList = computed({
   }
 });
 
-/** 上传请求头 */
-const headers = {
-  // 根据实际情况设置 token
-};
+/**
+ * 处理文件上传（NUpload 的 custom-request）
+ *
+ * 20261104-chenweihua 为什么必须换成 custom-request：
+ * 1. 原来走 action="/api/fe/FileUploadServer/uploadFile"，新后端没有这个端点，必 404；
+ * 2. 回调挂在 @change 上，第一个参数是 { file: UploadFileInfo, fileList }，
+ *    代码却按 { file: File } 取值，等于把 UploadFileInfo 整个对象塞进 FormData，
+ *    后端收到的 file 是空的——就算端点存在也传不上去。
+ * custom-request 才给得到真正的 File（options.file.file），并且复用 api 层统一携带的登录态请求头。
+ * 上传成功不落库：附件行随合同一起保存，所以这里不伪造 id——
+ * 伪造的 id 会让「删除」去打一条根本不存在的 sys_contract_file 记录。
+ */
+async function handleUpload(options: UploadCustomRequestOptions) {
+  const { file, onFinish, onError } = options;
+  const raw = file.file;
+  if (!raw) {
+    onError();
+    return;
+  }
 
-/** 上传目录 */
-const uploadDir = 'contract';
+  uploadingFiles.value.push({ name: raw.name, percent: 0 });
 
-/** 处理文件上传 */
-async function handleUpload(options: { file: File; fileList: UploadFileInfo[] }) {
-  const { file } = options;
-
-  // 添加到上传中列表
-  const uploadItem = { name: file.name, percent: 0 };
-  uploadingFiles.value.push(uploadItem);
-
+  let uploaded = false;
   try {
-    const res = await uploadContractFile(file);
-
+    const res = await uploadContractFile(raw);
     if (res?.code === '0' || res?.code === 0) {
-      // 上传成功
-      const fileItem: ContractFile = {
-        id: Date.now().toString(),
-        fileName: res.data.name,
-        filePath: res.data.relativeUrl,
-        url: res.data.url,
-        status: 'done'
-      };
-
-      fileList.value = [...fileList.value, fileItem];
-      message.success(`${file.name} 上传成功`);
-
-      // 从上传中列表移除
-      const index = uploadingFiles.value.findIndex(f => f.name === file.name);
-      if (index > -1) {
-        uploadingFiles.value.splice(index, 1);
-      }
+      uploaded = true;
+      fileList.value = [
+        ...fileList.value,
+        {
+          fileName: res.data.name,
+          filePath: res.data.relativeUrl,
+          url: res.data.url,
+          status: 'done'
+        }
+      ];
+      message.success(`${raw.name} 上传成功`);
     } else {
-      message.error(`${file.name} 上传失败`);
-      throw new Error(res.message);
+      message.error(res?.message || `${raw.name} 上传失败`);
     }
   } catch (error) {
     console.error('上传失败:', error);
-    message.error(`${file.name} 上传失败`);
+    message.error(`${raw.name} 上传失败`);
+  }
 
-    // 从上传中列表移除
-    const index = uploadingFiles.value.findIndex(f => f.name === file.name);
-    if (index > -1) {
-      uploadingFiles.value.splice(index, 1);
-    }
+  // 成败都要摘掉这条「上传中」记录，否则进度条会一直挂在列表里
+  const index = uploadingFiles.value.findIndex(f => f.name === raw.name);
+  if (index > -1) {
+    uploadingFiles.value.splice(index, 1);
+  }
+
+  if (uploaded) {
+    onFinish();
+  } else {
+    onError();
   }
 }
 
@@ -143,7 +148,9 @@ function handlePreview(file: any) {
 
 /** 下载附件 */
 function handleDownload(file: ContractFile) {
-  const filePath = file.filePath || '';
+  // 已入库的附件由后端返回，只有 url 没有 filePath，两者都要认
+  const filePath = file.filePath || file.url || '';
+  if (!filePath) return;
   const fileName = file.fileName || '下载文件';
 
   const link = document.createElement('a');
@@ -212,16 +219,7 @@ function getFileSizeDisplay(fileName?: string): string {
     <!-- 2026-11-04 chenweihua：附件不再需要单独标题，移除卡片标题与头部个数标签 -->
     <NCard :bordered="false" size="small">
       <!-- 上传区域 -->
-      <NUpload
-        ref="uploadRef"
-        :headers="headers"
-        :data="{ direName: uploadDir }"
-        action="/api/fe/FileUploadServer/uploadFile"
-        :show-file-list="false"
-        :multiple="true"
-        accept="*"
-        @change="handleUpload"
-      >
+      <NUpload ref="uploadRef" :custom-request="handleUpload" :show-file-list="false" :multiple="true" accept="*">
         <NUploadDragger>
           <div class="upload-area">
             <NIcon :component="CloudUploadOutline" :size="48" depth="3" aria-hidden="true" />

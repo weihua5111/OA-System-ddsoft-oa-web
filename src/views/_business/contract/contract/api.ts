@@ -5,7 +5,7 @@
  * 对接新后端: /system/contract (FlowEngine RuoYi-Vue-Plus-5.X)
  * @author chenweihua - 20260413 对接新后端
  */
-import { request } from '@/service/request';
+import { request as rawRequest } from '@/service/request';
 import type { ApiResult, PageResult } from '@/types/api/project';
 import type {
   ChangeDiff,
@@ -28,7 +28,83 @@ import type {
   WorkOrderItem,
   YearContractData
 } from './types';
-import { mapBackendToContractDetail } from './types';
+
+/* ======================================================================
+ * 响应信封适配（本文件唯一适配点，合同各页面 51 处判定零改动）
+ *
+ * 20261104-chenweihua 为什么必须有这一层：
+ * 本项目 @/service/request 基于 @sa/axios 的 createFlatRequest，await 之后拿到的是
+ * { data, error, response }，其中 data 已被 transform 脱掉 R 的外壳（等于 R.data 本身），
+ * 业务失败走 error。而合同页面统一按老约定写：
+ *   if (res?.code === '0' || res?.code === 0) { 用 res.data }
+ * 扁平返回上没有 code，这个条件恒为 false —— 列表永远空、保存永远提示失败，
+ * 看上去像「后端没做好」，实际是判定口径不匹配。
+ *
+ * 在这一处补回 { code, message, data } 信封，比逐页改 51 处判定可靠得多：
+ * 漏改任意一处就是一个静默的空列表；本文件后续新增接口也自动继承同一口径。
+ * 刻意保持函数名仍叫 request，让下面所有既有调用点原样穿过这层，不做无谓的批量改名。
+ * ==================================================================== */
+
+/** 与原生 request 完全一致的入参类型，不在本文件重复声明一遍 axios 配置 */
+type RequestConfig = Parameters<typeof rawRequest>[0];
+
+/** createFlatRequest 的返回形状 */
+interface FlatResponse {
+  data?: unknown;
+  error?: { message?: string } | undefined;
+  response?: { data?: { message?: string } } | undefined;
+}
+
+/** 失败码：只需与成功码 '0' 不同，页面拿它走 else 分支并弹 message */
+const FAIL_CODE = '-1';
+
+/** 从各种错误形状里取一句人能看懂的话，页面直接 res.message 弹提示 */
+function pickMessage(error?: { message?: string }, response?: { data?: { message?: string } }): string {
+  return error?.message || response?.data?.message || '请求失败';
+}
+
+/**
+ * 统一请求：成功 code='0'，失败 code='-1' 且 message 可读。
+ * 对外不抛异常——合同的每个调用点都读 res.code，抛出去只会把「后端 500」
+ * 变成页面里未捕获的 rejection。
+ */
+async function request<T = unknown>(config: RequestConfig): Promise<ApiResult<T>> {
+  let flat: FlatResponse | undefined;
+  try {
+    flat = (await rawRequest(config)) as FlatResponse;
+  } catch (e) {
+    return { code: FAIL_CODE, message: pickMessage(e as { message?: string }), data: null as unknown as T };
+  }
+  if (flat?.error) {
+    return { code: FAIL_CODE, message: pickMessage(flat.error, flat.response), data: null as unknown as T };
+  }
+  return { code: '0', message: '操作成功', data: flat?.data as T };
+}
+
+/**
+ * 分页负载归一。
+ * 后端 PageResult 是 { list, total, pageNo, pageSize }，历史约定是 { rows, total }，
+ * 下拉用的简单列表则直接要数组。三种形状在这里收敛成数组，页面只认自己的类型。
+ */
+function toRows(payload: unknown): ContractDetail[] {
+  if (Array.isArray(payload)) return payload as ContractDetail[];
+  const obj = payload as { list?: ContractDetail[]; rows?: ContractDetail[] } | undefined;
+  return obj?.list ?? obj?.rows ?? [];
+}
+
+/** 分页信息补全：后端字段是 pageNo，前端 PageResult 声明的是 page */
+function toPageResult(payload: unknown): PageResult<ContractDetail> {
+  const obj = payload as
+    | { list?: ContractDetail[]; rows?: ContractDetail[]; total?: number; pageNo?: number; pageSize?: number }
+    | undefined;
+  const list = obj?.list ?? obj?.rows ?? [];
+  return {
+    list,
+    total: Number(obj?.total ?? list.length),
+    page: Number(obj?.pageNo ?? 1),
+    pageSize: Number(obj?.pageSize ?? list.length)
+  };
+}
 
 // API基础路径 - 对接新后端 /system/contract
 const BASE_URL = '/system/contract';
@@ -37,10 +113,14 @@ const BASE_URL = '/system/contract';
 
 /**
  * 获取合同列表（分页）
- * 新后端返回分页对象 { rows: [], total: number }
+ * 20261104-chenweihua 后端分页对象是 { list, total, pageNo, pageSize }，历史写法是 { rows, total }，
+ * 本函数的调用方（列表页、合同选择器）一律按数组使用；在这里收敛成数组，
+ * 页面就不用再判一次 rows/list —— 之前正是这一处判漏了，列表才永远为空。
  */
-export function fetchContractList(params: ContractQuery): Promise<ApiResult<ContractDetail[]>> {
-  return request({
+export async function fetchContractList(params: ContractQuery): Promise<ApiResult<ContractDetail[]>> {
+  // 20261104-chenweihua 泛型必须写死：request<unknown> 时失败分支原样返回的 res 是
+  // ApiResult<unknown>，与声明的返回类型不兼容（vue-tsc TS2322）。
+  const res = await request<ContractDetail[]>({
     url: `${BASE_URL}/list`,
     method: 'get',
     params: {
@@ -49,13 +129,15 @@ export function fetchContractList(params: ContractQuery): Promise<ApiResult<Cont
       pageSize: params.pageSize
     }
   });
+  return res.code === FAIL_CODE ? res : { ...res, data: toRows(res.data) };
 }
 
 /**
  * 获取合同列表（带分页信息）
+ * 需要 total 渲染分页器的调用方用这个，分页字段一并归一到前端的 page 命名。
  */
-export function fetchContractListWithPage(params: ContractQuery): Promise<ApiResult<PageResult<ContractDetail>>> {
-  return request({
+export async function fetchContractListWithPage(params: ContractQuery): Promise<ApiResult<PageResult<ContractDetail>>> {
+  const res = await request<PageResult<ContractDetail>>({
     url: `${BASE_URL}/list`,
     method: 'get',
     params: {
@@ -64,6 +146,7 @@ export function fetchContractListWithPage(params: ContractQuery): Promise<ApiRes
       pageSize: params.pageSize
     }
   });
+  return res.code === FAIL_CODE ? res : { ...res, data: toPageResult(res.data) };
 }
 
 /**
@@ -297,12 +380,46 @@ export function fetchProjectList(): Promise<ApiResult<Array<{ id: string; name: 
 
 /**
  * 获取合同列表（简单列表，用于下拉选择）
+ * 走的是分页接口，返回体是 { list, total, pageNo, pageSize }，
+ * 下拉只认数组，这里归一后返回——直接把分页对象丢给 select 的 options 会当场报错。
  */
-export function fetchSimpleContractList(): Promise<ApiResult<ContractDetail[]>> {
-  return request({
+export async function fetchSimpleContractList(): Promise<ApiResult<ContractDetail[]>> {
+  const res = await request<ContractDetail[]>({
     url: `${BASE_URL}/list`,
     method: 'get',
-    params: { pageSize: 100 }
+    params: { pageNum: 1, pageSize: 100 }
+  });
+  return res.code === FAIL_CODE ? res : { ...res, data: toRows(res.data) };
+}
+
+/** ========== 合同导入导出接口 ========== */
+
+/**
+ * 导出与模板的地址以常量导出，而不是包一层函数：
+ * 全站 Excel 下载统一用 useDownload().download()（src/hooks/business/download.ts），
+ * 它自己发请求、自己处理 blob / 文件名 / 加载态 / 错误提示，本层的 request 反而拿不到响应头。
+ * 后端对应 @PostMapping + 表单参数，与该 hook 的发送方式一致。
+ */
+export const CONTRACT_EXPORT_URL = `${BASE_URL}/export`;
+export const CONTRACT_IMPORT_TEMPLATE_URL = `${BASE_URL}/importTemplate`;
+
+/**
+ * 导入合同（POST /system/contract/importData）
+ * 后端同步解析并整批落库，返回一句结果文案（成功 x 条，失败 y 条 + 明细），前端原样展示。
+ * updateSupport=true 时合同编号已存在则覆盖更新，false 则该行报错。
+ */
+export function importContractData(file: File, updateSupport = false): Promise<ApiResult<string>> {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('updateSupport', String(updateSupport));
+
+  return request({
+    url: `${BASE_URL}/importData`,
+    method: 'post',
+    data: formData,
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
   });
 }
 

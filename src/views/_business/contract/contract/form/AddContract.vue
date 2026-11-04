@@ -235,9 +235,14 @@ async function handleSave() {
 
   try {
     // 构建提交数据
+    const principal = formData.value.principalList?.[0];
     const submitData: any = {
       ...formData.value,
-      principal: formData.value.principalList?.[0]?.id,
+      // 负责人三列是库里的冗余展示列，表单只维护 principalList：
+      // 不从这里展开的话，新建的合同在列表页「负责人」一栏永远是空的。
+      principal: principal?.id,
+      principalName: principal?.name,
+      principalImage: principal?.photo,
       contractMember: formData.value.contractMember?.map(m => ({
         userId: m.id,
         type: '0' as const
@@ -351,19 +356,29 @@ onMounted(() => {
 
         <!-- 付款/收款计划（标题随付款类型联动） -->
         <div class="section-card">
-          <div class="section-heading">{{ planTypeLabel }}计划</div>
-          <PaymentPlanForm v-model="formData" />
+          <!--
+            20261104-chenweihua 标题改由 title 插槽交给子组件的汇总行渲染，
+            「收款计划」与「总批次/总比例/总金额」并到同一行，卡片顶部少一行高度。
+            具名插槽内容在父作用域编译，自带父组件的 scope 属性，.section-heading 样式照常生效。
+          -->
+          <PaymentPlanForm v-model="formData">
+            <template #title>
+              <div class="section-heading">{{ planTypeLabel }}计划</div>
+            </template>
+          </PaymentPlanForm>
         </div>
 
         <!-- 提醒设置 -->
         <div class="section-card">
-          <div class="section-heading">提醒设置</div>
-          <div class="reminder-section">
+          <!-- 20261104-chenweihua 区块标题与「启用提醒」开关同行，省掉标题独占的一行 -->
+          <div class="head-row">
+            <div class="section-heading">提醒设置</div>
             <div class="section-header">
               <span class="section-title">启用提醒</span>
               <NSwitch v-model:value="reminderEnabled" />
             </div>
-
+          </div>
+          <div class="reminder-section">
             <template v-if="reminderEnabled">
               <NGrid :cols="3" :x-gap="16" :y-gap="12">
                 <NGi>
@@ -550,6 +565,32 @@ onMounted(() => {
   height: 14px;
   border-radius: 2px;
   background-color: #007aff;
+}
+
+/*
+  20261104-chenweihua 标题行：区块标题与右侧操作/开关并到同一行。
+  标题自带 10px 下边距、.section-header 也自带 10px 下边距，放进同一行会叠加出双倍留白，
+  故由本行统一接管下边距，行内元素的下边距清零。
+*/
+.head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.head-row > * {
+  margin-bottom: 0;
+}
+
+/*
+  20261104-chenweihua 收款计划标题通过 title 插槽渲染进了子组件的汇总行，
+  汇总行自己有高度与留白，标题的 10px 下边距在这里是多余的。
+  后代选择器只有最后一个复合选择器带 scope 属性，父组件仍能命中插槽内容。
+*/
+.plan-summary .section-heading {
+  margin-bottom: 0;
 }
 
 .section-header {

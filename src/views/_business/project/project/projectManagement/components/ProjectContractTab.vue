@@ -21,7 +21,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, RowKey } from 'naive-ui';
 import { getLocale } from '@/utils/format';
-import { fetchContractList } from '@/views/_business/contract/contract/api';
+import { fetchContractListWithPage } from '@/views/_business/contract/contract/api';
 import { CONTRACT_STATUS_MAP, CONTRACT_TYPE_MAP, type ContractDetail } from '@/views/_business/contract/contract/types';
 import { mapBackendToContractDetail } from '@/views/_business/contract/contract/types';
 
@@ -234,26 +234,18 @@ async function loadContractList() {
   loading.value = true;
 
   try {
-    const res = await fetchContractList({
+    const res = await fetchContractListWithPage({
       belongProject: String(props.projectId),
       pageNum: pagination.value.pageNo,
       pageSize: pagination.value.pageSize
     });
 
     if (res?.code === '0' || res?.code === 0) {
-      const data = res.data as unknown as
-        { rows?: Record<string, unknown>[]; total?: number } | Record<string, unknown>[];
-
-      if (Array.isArray(data)) {
-        contractList.value = data.map((row: Record<string, unknown>) => mapBackendToContractDetail(row));
-        total.value = contractList.value.length;
-      } else if (data && 'rows' in data) {
-        contractList.value = (data.rows || []).map((row: Record<string, unknown>) => mapBackendToContractDetail(row));
-        total.value = data.total || 0;
-      } else {
-        contractList.value = [];
-        total.value = 0;
-      }
+      // 20261104-chenweihua 后端负载已在 api.ts 归一成 {list,total,page,pageSize}：
+      // 此处不能再拿当前页条数当总数，否则超过一页的合同翻不出来。
+      const rows = (res.data?.list ?? []) as unknown as Record<string, unknown>[];
+      contractList.value = rows.map(row => mapBackendToContractDetail(row));
+      total.value = Number(res.data?.total) || 0;
 
       // 计算统计数据
       calculateStatistics();

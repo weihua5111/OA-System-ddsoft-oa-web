@@ -33,13 +33,9 @@ import type { DataTableColumns, PaginationProps } from 'naive-ui';
 import { CashOutline } from '@vicons/ionicons5';
 import { fetchContractStatistics } from '@/service/api/contract';
 import { getLocale } from '@/utils/format';
-import {
-  type CrmContract,
-  type CrmContractStatus,
-  CrmContractStatusColors,
-  CrmContractStatusLabels, CrmContractQuery, CrmContractStatistics 
-} from '../../contract/types';
-import { fetchContractList } from '../../../_business/contract/contract/api';
+import type { CrmContract, CrmContractQuery, CrmContractStatistics, CrmContractStatus } from '../../contract/types';
+import { CrmContractStatusColors, CrmContractStatusLabels } from '../../contract/types';
+import { fetchContractListWithPage } from '../../../_business/contract/contract/api';
 </script>
 
 <script lang="ts">
@@ -133,10 +129,14 @@ async function loadContractList() {
       pageSize: pagination.value.pageSize,
       customerId: props.customerId
     };
-    const res = await fetchContractList(queryParams);
-    if (res?.data) {
-      contractList.value = res.data.rows || [];
-      total.value = res.data.total || 0;
+    const res = await fetchContractListWithPage(queryParams);
+    if (res?.code === '0' && res.data) {
+      // 20261104-chenweihua 合同列表接口的负载已在 api.ts 归一为 {list,total,...}，
+      // 这里原来读的 rows/total 是 CRM 假数据接口的形状，换成真实接口后恒为 undefined。
+      // 注意：后端 SysContractQuery 没有「客户」维度（库里也无 customer_id 关联列），
+      // 所以 customerId 目前只是被忽略，展示的是全部合同；要按客户过滤需先补关联字段。
+      contractList.value = res.data.list as unknown as CrmContract[];
+      total.value = res.data.total;
     }
   } catch (error) {
     console.error('加载合同列表失败:', error);

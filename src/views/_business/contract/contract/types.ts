@@ -317,8 +317,12 @@ export interface ContractQuery {
   principalPost?: string;
   /** 付款类型 */
   paymentType?: PaymentType;
+  /** 所属项目ID - 后端字段 belongProject（项目详情页合同 Tab 用它隔离数据） */
+  belongProject?: string;
   /** 页码 */
   pageNum?: number;
+  /** 页码别名：历史页面按 pageNo 传，api.ts 统一归一到后端的 pageNum */
+  pageNo?: number;
   /** 每页数量 */
   pageSize?: number;
 }
@@ -511,6 +515,12 @@ export interface ContractFormData {
   verification?: string;
   /** 合同选项卡设置 */
   tabSet?: string[];
+  /**
+   * 自动计算时间（合同期限，仅由起止日期算出的展示值，不落库）。
+   * 20261104-chenweihua BasicInfoForm 选完日期范围会写它、模板也要读它，
+   * 缺这一条时 vue-tsc 报 TS2353/TS2339：ContractFormData 上不存在 autoTime。
+   */
+  autoTime?: string;
 }
 
 /**

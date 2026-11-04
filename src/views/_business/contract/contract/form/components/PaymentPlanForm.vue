@@ -327,6 +327,11 @@ const totalAmount = computed(() => {
         故「添加计划」按钮移入汇总行右侧，同时少一行头部高度
       -->
       <div class="plan-summary">
+        <!--
+          20261104-chenweihua title 插槽：父组件把「收款/付款计划」标题放到汇总行左侧，
+          标题与统计标签同行，省掉标题独占的一行。不传该插槽则本行只剩统计，兼容其它调用方。
+        -->
+        <slot name="title" />
         <NTag type="info" size="small">总批次：{{ totalBatches }}</NTag>
         <NTag type="warning" size="small">总比例：{{ totalRatio }}%</NTag>
         <NTag type="success" size="small">总金额：￥{{ formatNumber(totalAmount) }}</NTag>

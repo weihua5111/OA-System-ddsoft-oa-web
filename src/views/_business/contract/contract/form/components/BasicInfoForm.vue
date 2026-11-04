@@ -127,12 +127,12 @@ function handleDateRangeChange(value: [number, number] | null) {
 
 /** 签署日期变化 */
 function handleSignDateChange(value: number | null) {
-  updateForm('signTime', value ? new Date(value).toISOString().split('T')[0] : undefined);
+  updateForm('signTime', value ? formatDate(value) : undefined);
 }
 
 /** 质保开始日期变化 */
 function handleQualityStartDateChange(value: number | null) {
-  updateForm('qualityStartDate', value ? new Date(value).toISOString().split('T')[0] : undefined);
+  updateForm('qualityStartDate', value ? formatDate(value) : undefined);
 }
 </script>
 

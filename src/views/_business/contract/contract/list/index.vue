@@ -14,6 +14,7 @@ import {
   NButton,
   NCard,
   NDataTable,
+  NDropdown,
   NEmpty,
   NGi,
   NGrid,
@@ -28,10 +29,18 @@ import {
 import type { DataTableColumns, RowKey } from 'naive-ui';
 // 2026-11-04 chenweihua：工具栏按钮图标未引入导致 NIcon 渲染为空 <i>，SVG 不显示
 import { AddOutline, CloudUploadOutline, DownloadOutline, RefreshOutline } from '@vicons/ionicons5';
+import { useDownload } from '@/hooks/business/download';
 import { getLocale } from '@/utils/format';
 import type { ContractDetail, ContractQuery, ContractStatusItem } from '../types';
-import { batchDeleteContract, deleteContract, fetchContractList, fetchContractStatusList } from '../api';
-import { mapBackendToContractDetail } from '../types';
+import {
+  CONTRACT_EXPORT_URL,
+  CONTRACT_IMPORT_TEMPLATE_URL,
+  batchDeleteContract,
+  deleteContract,
+  fetchContractListWithPage,
+  fetchContractStatusList,
+  importContractData
+} from '../api';
 import AddContract from '../form/AddContract.vue';
 import { BatchActions, ContractTable, SearchFilters } from './components';
 
@@ -42,6 +51,8 @@ function formatNumber(value: number | undefined | null): string {
 
 const router = useRouter();
 const message = useMessage();
+/** 全站统一的文件下载 hook：负责 blob 落地、文件名、加载态与失败提示 */
+const { download } = useDownload();
 
 /** 加载状态 */
 const loading = ref(false);
@@ -76,26 +87,31 @@ const selectedRows = ref<ContractDetail[]>([]);
 /** 状态颜色映射 */
 const statusColors = ['#00a744', '#00a744', '#00a744', '#ff0000', '#ff8000'];
 
-/** 加载合同列表 */
+/**
+ * 加载合同列表
+ *
+ * 20261104-chenweihua 改用 fetchContractListWithPage：分页器的 total 必须是后端总行数，
+ * 原写法把当页条数当总数（total = 当前数组长度），第 2 页起就翻不过去；
+ * 返回值已由 api 层归一成 { list, total, page, pageSize }，页面直接取用。
+ * 行数据不再过 mapBackendToContractDetail：新后端 /list 出参字段名与本页表格列名
+ * 逐一对应（name / principalName / status / contractMoney…），那个映射函数服务于
+ * 另一套 contractNo / contractName / amount 命名的旧接口，套上去反而把子表字段全丢掉。
+ */
 async function loadContractList() {
   loading.value = true;
 
   try {
-    const res = await fetchContractList(queryParams.value);
+    const res = await fetchContractListWithPage(queryParams.value);
     if (res?.code === '0' || res?.code === 0) {
-      // 新后端 /system/contract 返回分页格式 { rows: [], total: number }
-      const data = res.data as unknown as
-        { rows?: Record<string, unknown>[]; total?: number } | Record<string, unknown>[];
-      if (Array.isArray(data)) {
-        contractList.value = (data as Record<string, unknown>[]).map(row => mapBackendToContractDetail(row));
-        total.value = contractList.value.length;
-      } else if (data && 'rows' in data) {
-        contractList.value = (data.rows || []).map((row: Record<string, unknown>) => mapBackendToContractDetail(row));
-        total.value = data.total || 0;
-      } else {
-        contractList.value = [];
-        total.value = 0;
-      }
+      contractList.value = res.data?.list || [];
+      // 后端全局把数字序列化成字符串（防雪花ID丢精度），total 到手是 "27"，
+      // 必须显式转数字：NPagination 拿字符串去做 Math.ceil 虽然也能算，
+      // 但 total 还会流到「共 x 条」文案与状态判断里，转一次才不会有隐性拼接。
+      total.value = Number(res.data?.total) || 0;
+    } else {
+      message.error(res?.message || '加载合同列表失败');
+      contractList.value = [];
+      total.value = 0;
     }
   } catch (error) {
     console.error('加载合同列表失败:', error);
@@ -145,6 +161,21 @@ async function handleRefresh() {
 
 /** 新建合同弹窗显隐（2026-11-04 chenweihua：新建改为全屏模态窗口，不再跳转新页面） */
 const showAddModal = ref(false);
+
+/**
+ * 导入下拉的两项（20261104-chenweihua）：下载模板与选文件是两个动作，
+ * 合进一个「导入」按钮既省一个工具栏位，也避免用户在没模板时直接传一份列不对的表。
+ */
+const importOptions = [
+  { label: '下载导入模板', key: 'template' },
+  { label: '选择 Excel 文件导入', key: 'file' }
+];
+
+/** 隐藏的 file input：导入只有一个 xlsx，用不上 NUpload 的文件列表与并发管理 */
+const importInputRef = ref<HTMLInputElement | null>(null);
+
+/** 导入进行中：后端同步解析并整批落库，期间置 loading 防止重复提交同一份表 */
+const importing = ref(false);
 
 /** 新建合同 */
 function goToAddContract() {
@@ -202,9 +233,54 @@ async function handleBatchDelete() {
   }
 }
 
-/** 批量导出 */
+/**
+ * 导出（20261104-chenweihua 接入后端 /system/contract/export）
+ * 勾选了就只导选中行，未勾选按当前筛选条件导全部——与用户在表格里看到的口径一致。
+ * contractIds 会被序列化成 contractIds[0]=1&contractIds[1]=2，Spring 按下标绑定到 List<Long>。
+ * 导出是 POST + 表单参数，对应后端 @PostMapping；文件名优先取响应头 Download-Filename，
+ * 这里的「合同数据.xlsx」只是兜底。
+ */
 function handleBatchExport() {
-  message.success(`已选择 ${selectedRowKeys.value.length} 条合同数据，准备导出`);
+  const params: Record<string, unknown> = { ...queryParams.value };
+  if (selectedRowKeys.value.length > 0) {
+    params.contractIds = selectedRowKeys.value;
+  }
+  download(CONTRACT_EXPORT_URL, params, '合同数据.xlsx');
+}
+
+/** 导入下拉：模板走下载，选文件走隐藏的 file input */
+function handleImportSelect(key: string | number) {
+  if (key === 'template') {
+    download(CONTRACT_IMPORT_TEMPLATE_URL, {}, '合同导入模板.xlsx');
+    return;
+  }
+  importInputRef.value?.click();
+}
+
+/**
+ * 选中文件后上传导入。
+ * input.value 必须清空：否则用户改完 Excel 再选同一个文件，浏览器认为值没变，change 不再触发。
+ * 后端同步解析并整批落库，成功返回一句结果文案；失败文案是「第x行：原因」的列表，
+ * 默认 3 秒的 toast 读不完，这里放宽到 12 秒。
+ */
+async function handleImportFileChange(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+
+  importing.value = true;
+  try {
+    const res = await importContractData(file);
+    if (res?.code === '0' || res?.code === 0) {
+      message.success(res.data || '导入完成');
+      await Promise.all([loadContractList(), loadStatusList()]);
+    } else {
+      message.error(res?.message || '导入失败', { duration: 12000 });
+    }
+  } finally {
+    importing.value = false;
+  }
 }
 
 /** 取消选择 */
@@ -306,12 +382,22 @@ onMounted(async () => {
               </template>
               导出
             </NButton>
-            <NButton type="info">
-              <template #icon>
-                <NIcon :component="CloudUploadOutline" aria-hidden="true" />
-              </template>
-              导入
-            </NButton>
+            <NDropdown trigger="click" :options="importOptions" @select="handleImportSelect">
+              <NButton type="info" :loading="importing">
+                <template #icon>
+                  <NIcon :component="CloudUploadOutline" aria-hidden="true" />
+                </template>
+                导入
+              </NButton>
+            </NDropdown>
+            <!-- 导入用的隐藏文件选择框，由「导入」下拉的「选择 Excel 文件导入」触发 -->
+            <input
+              ref="importInputRef"
+              type="file"
+              accept=".xlsx,.xls"
+              class="import-file-input"
+              @change="handleImportFileChange"
+            />
             <NButton type="primary" @click="goToAddContract">
               <template #icon>
                 <NIcon :component="AddOutline" aria-hidden="true" />
@@ -467,6 +553,11 @@ onMounted(async () => {
 
 .toolbar-right {
   flex-shrink: 0;
+}
+
+/* 导入用的 file input 只负责弹系统选择框，不参与布局 */
+.import-file-input {
+  display: none;
 }
 
 .content-card {
