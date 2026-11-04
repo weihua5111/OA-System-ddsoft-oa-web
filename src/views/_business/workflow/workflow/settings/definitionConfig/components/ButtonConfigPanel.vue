@@ -14,8 +14,7 @@
  *
  * UI 框架从 antd-vue2 迁移到 Naive UI，界面、交互、数据流 100% 对齐旧tr。
  */
-import { defineOptions } from 'vue';
-import { ref } from 'vue';
+import { defineOptions, ref, watch } from 'vue';
 import {
   NButton,
   NCard,
@@ -753,6 +752,63 @@ function initDefaultButtons() {
 // 【对齐旧tr】: 与 initStepFunConfig + setFunConfigDefaultValue 等效，保证界面有按钮可配置
 // 仅在数组为空时初始化，避免覆盖从后端加载的已有数据
 initDefaultButtons();
+
+/** 五个按钮角色的键名（与 getDefaultButtonConfig / initDefaultButtons 保持一致） */
+const BUTTON_ROLE_KEYS = ['sponsor', 'signUser', 'tempSignUser', 'ccSignUser', 'assignUser'];
+/** 自定义按钮列表键 */
+const BUTTON_LIST_KEYS = ['sponsorBtnList', 'signBtnList', 'tempSignBtnList', 'ccSignBtnList', 'assignBtnList'];
+/** 操作按钮列表键 */
+const ACTION_LIST_KEYS = [
+  'sponsorActionList',
+  'signActionList',
+  'tempSignActionList',
+  'ccSignActionList',
+  'assignActionList'
+];
+
+/**
+ * 判断一份按钮配置是否属于「这一步还没配置过」。
+ *
+ * 两种形态都算未配置：
+ * 1) 角色结构缺失 —— 父组件绑的是 buttonConfigs[stepKey] || {}，切到尚未加载完的步骤时
+ *    传进来的就是裸 {}，v-for 拿不到任何列表；
+ * 2) 结构齐全但所有按钮位全空 —— fe_wf_step_setting_legacy.button_config 的存量值是 '{}'，
+ *    batch-get 原样返回空对象，父组件 loadSubPanelConfigs 只补出 do/done 均为空数组的角色骨架。
+ *
+ * 只要任一角色勾过按钮、或有自定义/操作按钮，就认为用户配置过，绝不覆盖。
+ */
+function isUnconfiguredButtonConfig(cfg: any): boolean {
+  if (!cfg || typeof cfg !== 'object') return false;
+  for (const roleKey of BUTTON_ROLE_KEYS) {
+    const role = cfg[roleKey];
+    if (!role || !Array.isArray(role.do) || !Array.isArray(role.done)) return true;
+  }
+  const hasAnyButton =
+    BUTTON_ROLE_KEYS.some(r => cfg[r].do.length > 0 || cfg[r].done.length > 0) ||
+    BUTTON_LIST_KEYS.some(k => cfg[k]?.length > 0) ||
+    ACTION_LIST_KEYS.some(k => cfg[k]?.length > 0);
+  return !hasAnyButton;
+}
+
+/**
+ * 20261104 修复【按钮配置】切换步骤后面板变成空壳（step 配置为空）。
+ *
+ * 现象：步骤 Tab 停在「按钮配置」不动，直接切顶部步骤 Tab，面板只剩 5 张卡片的标题，
+ * 一个按钮项都渲染不出来（实测 [role=checkbox] 从 194 掉到 0），再点一次「按钮配置」才恢复。
+ * 根因：默认按钮只在 setup 里补了一次，而切步骤并不会重新挂载本组件 ——
+ * props.buttonFunctionConfig 被换成另一个步骤的空配置后，initDefaultButtons 不会再执行，
+ * v-for 遍历空数组就渲染出「只有标题、没有按钮」的空壳。
+ *
+ * 这里在配置对象被换掉时补跑一次默认值，并只在「未配置过」时动手，
+ * 因此本组件 emit 后父组件回写同一份数据时（此时按钮列表已非空）不会再次进入，
+ * 不存在 emit -> watch -> emit 的循环；用户已勾选的配置也不会被抢掉。
+ */
+watch(
+  () => props.buttonFunctionConfig,
+  cfg => {
+    if (isUnconfiguredButtonConfig(cfg)) initDefaultButtons();
+  }
+);
 </script>
 
 <template>

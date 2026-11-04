@@ -295,6 +295,10 @@ function handleClearAuth(type: number) {
 
 // ✅ 20260604-100%对齐：确认授权（使用旧系统API结构）
 async function handleConfirm() {
+  // 20261104-chenweihua：请求层的重复提交拦截已整体删除（本模块写接口参数在 query 上、请求体恒为空，误伤严重），
+  // 防重下沉到点击这一层：submitLoading 在途时忽略重复点击。Tab7 的批量授权提交只从本入口进来，一并覆盖；
+  // submitLoading 在 finally 复位，接口失败不会把「确定」按钮永久卡在 loading。
+  if (submitLoading.value) return;
   submitLoading.value = true;
   try {
     const fileName = props.fileHref || props.fileName || '';

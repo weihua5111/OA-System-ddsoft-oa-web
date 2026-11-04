@@ -40,6 +40,7 @@ import {
 } from '@/service/api/file-library';
 // 20261025-chenweihua：Excel 预览改走全站统一入口（原 window.open('/file/pdfDetail?...') 是死链）。
 import { fetchAddLogByFileId } from '@/service/api/file';
+import { useSubmitGuard } from '@/composables/useSubmitGuard';
 import { openFilePreview } from '@/components/file-viewer';
 import { $t } from '@/locales';
 import FileSelector from '@/views/_business/file-library/file-library/selector/FileSelector.vue';
@@ -127,8 +128,25 @@ function clearSelection() {
   selectedExistingKeys.value = [];
 }
 
+/**
+ * 20261104-chenweihua：本组件写操作的「按钮级」防重复提交。
+ *
+ * 为什么在这里做：请求层那个「url + 请求体相同即拦下」的判重已整体删除（参数放 query 的写接口
+ * 请求体恒为空，正常连续操作会被误拦），防重只能下沉到点击这一层。下面一个提交入口一份在途互斥，
+ * 互斥只包住确认后真正发出的请求（打开确认框不是写操作），状态绑到对应按钮 loading。
+ */
+const { submitting: deletingRecordSubmitting, guard: guardDeletingRecord } = useSubmitGuard();
+const { submitting: regeneratingSubmitting, guard: guardRegenerating } = useSubmitGuard();
+const { submitting: batchDeletingSubmitting, guard: guardBatchDeleting } = useSubmitGuard();
+const { submitting: batchRegeneratingSubmitting, guard: guardBatchRegenerating } = useSubmitGuard();
+const { submitting: batchRebuildingSubmitting, guard: guardBatchRebuilding } = useSubmitGuard();
+const { submitting: forceRebuildMissingSubmitting, guard: guardForceRebuildMissing } = useSubmitGuard();
+const { submitting: forceRebuildExistingSubmitting, guard: guardForceRebuildExisting } = useSubmitGuard();
+
 // 检查完整性
 async function checkIntegrity() {
+  // 20261104-chenweihua：请求层判重已删除，这里复用已有的 loading 做入口互斥（finally 复位，失败不卡按钮）
+  if (loading.value) return;
   loading.value = true;
   try {
     const res = await fetchCheckFileIntegrity({
@@ -199,7 +217,8 @@ async function deleteFile(fileId: string | number) {
     content: $t('filemanager.integrity.confirmDeleteContent'),
     positiveText: $t('common.confirm'),
     negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
+    // 20261104-chenweihua：互斥只包住确认后真正发出的删除请求
+    onPositiveClick: guardDeletingRecord(async () => {
       try {
         await fetchBatchDeleteMissingFiles([fileId]);
         message.success($t('common.deleteSuccess'));
@@ -208,7 +227,7 @@ async function deleteFile(fileId: string | number) {
       } catch (error: any) {
         message.error(error?.message || $t('common.deleteFailed'));
       }
-    }
+    })
   });
 }
 
@@ -219,7 +238,8 @@ async function regenerateFile(fileId: string | number) {
     content: $t('filemanager.integrity.confirmRegenerateContent'),
     positiveText: $t('common.confirm'),
     negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
+    // 20261104-chenweihua：同上，避免重建请求在途时重复提交
+    onPositiveClick: guardRegenerating(async () => {
       try {
         await fetchRegenerateFile(fileId);
         message.success($t('filemanager.integrity.regenerateSuccess'));
@@ -227,7 +247,7 @@ async function regenerateFile(fileId: string | number) {
       } catch (error: any) {
         message.error(error?.message || $t('filemanager.integrity.regenerateFailed'));
       }
-    }
+    })
   });
 }
 
@@ -243,7 +263,8 @@ async function batchDeleteSelected() {
     content: $t('filemanager.integrity.batchDeleteContent', { n: selectedMissingKeys.value.length }),
     positiveText: $t('common.confirm'),
     negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
+    // 20261104-chenweihua：批量删除在途时忽略重复提交
+    onPositiveClick: guardBatchDeleting(async () => {
       try {
         const res = await fetchBatchDeleteMissingFiles(selectedMissingKeys.value);
         message.success(
@@ -256,7 +277,7 @@ async function batchDeleteSelected() {
       } catch (error: any) {
         message.error(error?.message || $t('common.deleteFailed'));
       }
-    }
+    })
   });
 }
 
@@ -272,13 +293,14 @@ async function batchRegenerateSelected() {
     content: $t('filemanager.integrity.batchRegenerateContent', { n: selectedMissingKeys.value.length }),
     positiveText: $t('common.confirm'),
     negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
+    // 20261104-chenweihua：批量任务是逐个发请求的长任务，在途时忽略重复提交
+    onPositiveClick: guardBatchRegenerating(async () => {
       await processBatch(
         selectedMissingKeys.value,
         fetchRebuildHistoricalData,
         'filemanager.integrity.actionRegenerate'
       );
-    }
+    })
   });
 }
 
@@ -294,9 +316,10 @@ async function batchRebuildHistoricalSelected() {
     content: $t('filemanager.integrity.batchRebuildContent', { n: selectedMissingKeys.value.length }),
     positiveText: $t('common.confirm'),
     negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
+    // 20261104-chenweihua：同上，批量重建在途时忽略重复提交
+    onPositiveClick: guardBatchRebuilding(async () => {
       await processBatch(selectedMissingKeys.value, fetchRebuildHistoricalData, 'filemanager.integrity.actionRebuild');
-    }
+    })
   });
 }
 
@@ -315,9 +338,10 @@ async function batchForceRebuildHistoricalSelected() {
     content: $t('filemanager.integrity.forceRebuildContent', { n: selectedFiles.length }),
     positiveText: $t('common.confirm'),
     negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
+    // 20261104-chenweihua：强制重建（建空白文件 + 重建历史数据）在途时忽略重复提交
+    onPositiveClick: guardForceRebuildMissing(async () => {
       await doForceRebuildHistoricalFiles(selectedFiles);
-    }
+    })
   });
 }
 
@@ -583,9 +607,10 @@ async function batchForceRebuildExistingSelected() {
     content: $t('filemanager.integrity.forceRebuildExistingContent', { n: selectedFiles.length }),
     positiveText: $t('filemanager.integrity.confirmForceRebuild'),
     negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
+    // 20261104-chenweihua：存在文件的强制重建在途时忽略重复提交
+    onPositiveClick: guardForceRebuildExisting(async () => {
       await doForceRebuildExistingFiles(selectedFiles);
-    }
+    })
   });
 }
 
@@ -856,6 +881,7 @@ async function downloadFile() {
               size="small"
               type="error"
               :disabled="selectedMissingKeys.length === 0"
+              :loading="batchDeletingSubmitting"
               @click="batchDeleteSelected"
             >
               {{ $t('filemanager.integrity.batchDeleteRecords') }}
@@ -864,17 +890,24 @@ async function downloadFile() {
               size="small"
               type="warning"
               :disabled="selectedMissingKeys.length === 0"
+              :loading="batchRegeneratingSubmitting"
               @click="batchRegenerateSelected"
             >
               {{ $t('filemanager.integrity.batchRegenerate') }}
             </NButton>
-            <NButton size="small" :disabled="selectedMissingKeys.length === 0" @click="batchRebuildHistoricalSelected">
+            <NButton
+              size="small"
+              :disabled="selectedMissingKeys.length === 0"
+              :loading="batchRebuildingSubmitting"
+              @click="batchRebuildHistoricalSelected"
+            >
               {{ $t('filemanager.integrity.batchRebuildHistorical') }}
             </NButton>
             <NButton
               size="small"
               type="error"
               :disabled="selectedMissingKeys.length === 0"
+              :loading="forceRebuildMissingSubmitting"
               @click="batchForceRebuildHistoricalSelected"
             >
               {{ $t('filemanager.integrity.forceBatchRebuild') }}
@@ -903,8 +936,16 @@ async function downloadFile() {
           </template>
           <template #action="{ row }">
             <NSpace>
-              <NButton size="small" type="error" @click="deleteFile(row.id)">{{ $t('common.delete') }}</NButton>
-              <NButton v-if="row.canRegenerate" size="small" type="warning" @click="regenerateFile(row.id)">
+              <NButton size="small" type="error" :loading="deletingRecordSubmitting" @click="deleteFile(row.id)">
+                {{ $t('common.delete') }}
+              </NButton>
+              <NButton
+                v-if="row.canRegenerate"
+                size="small"
+                type="warning"
+                :loading="regeneratingSubmitting"
+                @click="regenerateFile(row.id)"
+              >
                 {{ $t('filemanager.integrity.regenerate') }}
               </NButton>
             </NSpace>
@@ -924,6 +965,7 @@ async function downloadFile() {
               size="small"
               type="error"
               :disabled="!hasSelectedExisting"
+              :loading="forceRebuildExistingSubmitting"
               @click="batchForceRebuildExistingSelected"
             >
               {{ $t('filemanager.integrity.batchForceRebuildHistorical') }}

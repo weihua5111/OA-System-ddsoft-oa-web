@@ -494,6 +494,12 @@ const blankMenuY = ref(0);
  */
 const { submitting, guard } = useSubmitGuard();
 
+// 20261104-chenweihua：回收站三个写入口各自一份在途互斥（请求层的重复提交判重已整体删除，只能在点击这一层拦）。
+// 右键菜单项是 div、清空回收站由 CommandBar emit 上来，都没有可绑 loading 的 NButton，所以只做入口互斥。
+const { guard: guardRestore } = useSubmitGuard();
+const { guard: guardPermanentDelete } = useSubmitGuard();
+const { guard: guardClearRecycle } = useSubmitGuard();
+
 // 对话框
 const createFolderDialogVisible = ref(false);
 const newFolderName = ref('');
@@ -2538,7 +2544,7 @@ const handleDelete = async (file: any) => {
   hideContextMenu();
 };
 
-const handleRestore = async (file: any) => {
+const handleRestore = guardRestore(async (file: any) => {
   try {
     // ✅ 20260910-陈伟华：P0迁移：使用新版API restoreFromRecycle
     let ids: number[] = [];
@@ -2557,7 +2563,7 @@ const handleRestore = async (file: any) => {
     message.error(error.message || $t('filemanager.recycle.restoreFailed'));
   }
   hideContextMenu();
-};
+});
 
 const handlePermanentDelete = async (file: any) => {
   // ✅ 20260604-100%对齐：批量删除支持
@@ -2575,7 +2581,8 @@ const handlePermanentDelete = async (file: any) => {
     content: $t('filemanager.dialog.permanentDeleteContent', { n: ids.length }),
     positiveText: $t('common.confirm'),
     negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
+    // 20261104-chenweihua：互斥只包住确认后真正发出的彻底删除请求（打开确认框不是写操作）
+    onPositiveClick: guardPermanentDelete(async () => {
       try {
         // ✅ 20260910-陈伟华：P0迁移：使用新版API permanentDelete
         await permanentDelete(ids);
@@ -2584,7 +2591,7 @@ const handlePermanentDelete = async (file: any) => {
       } catch (error: any) {
         message.error(error.message || $t('common.deleteFailed'));
       }
-    }
+    })
   });
   hideContextMenu();
 };
@@ -2597,7 +2604,8 @@ const handleClearRecycle = () => {
     content: $t('filemanager.dialog.permanentDeleteContent', { n: fileList.value.length }),
     positiveText: $t('common.confirm'),
     negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
+    // 20261104-chenweihua：清空回收站是一次性批量删除，确认后在途时忽略重复提交
+    onPositiveClick: guardClearRecycle(async () => {
       // ✅ 20260910-陈伟华：P0迁移：使用新版API permanentDelete
       // 清空所有回收站文件
       const allRecycleIds = fileList.value.map(f => f.id);
@@ -2610,7 +2618,7 @@ const handleClearRecycle = () => {
           message.error(error.message || $t('filemanager.recycle.clearFailed'));
         }
       }
-    }
+    })
   });
 };
 

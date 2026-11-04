@@ -3,6 +3,7 @@ import { computed, h, onMounted, ref } from 'vue';
 import { useDialog, useMessage } from 'naive-ui';
 import { Document, Folder, Loading, MoreFilled, Plus, Search, UploadFilled } from '@element-plus/icons-vue';
 import * as libraryApi from '@/service/api/filemanager';
+import { useSubmitGuard } from '@/composables/useSubmitGuard';
 import { formatSize } from '@/utils/format-size';
 import { openFilePreview } from '@/components/file-viewer';
 import { $t } from '@/locales';
@@ -61,6 +62,24 @@ const columnForm = ref({
 const integrityResult = ref<any>(null);
 const checking = ref(false);
 
+/**
+ * 20261104-chenweihua：文库写操作的「按钮级」防重复提交。
+ *
+ * 为什么在这里做：请求层那个「url + 请求体相同即拦下」的判重已整体删除（本模块写接口
+ * 参数都在 query 上，请求体恒为空，正常连续操作也会被误拦），防重只能下沉到点击这一层。
+ * 一个提交入口一份在途互斥：请求在途时同类操作直接忽略，同时把状态绑到按钮 loading。
+ * 注意必须解构出 ref —— 模板只对 setup 顶层绑定做自动解包，写成 obj.submitting 会永久转圈。
+ */
+const { submitting: savingLibrarySubmitting, guard: guardSavingLibrary } = useSubmitGuard();
+const { guard: guardDeletingLibrary } = useSubmitGuard();
+const { submitting: savingColumnSubmitting, guard: guardSavingColumn } = useSubmitGuard();
+const { submitting: deletingColumnSubmitting, guard: guardDeletingColumn } = useSubmitGuard();
+const { submitting: deletingFileSubmitting, guard: guardDeletingFile } = useSubmitGuard();
+const { submitting: addingAuthSubmitting, guard: guardAddingAuth } = useSubmitGuard();
+const { submitting: removingAuthSubmitting, guard: guardRemovingAuth } = useSubmitGuard();
+const { submitting: deletingMissingSubmitting, guard: guardDeletingMissing } = useSubmitGuard();
+const { submitting: cleaningOrphanedSubmitting, guard: guardCleaningOrphaned } = useSubmitGuard();
+
 const drawerWidth = computed(() => {
   return window.innerWidth * 0.85;
 });
@@ -101,7 +120,12 @@ const columnTableColumns = computed(() => [
         ),
         h(
           'n-button',
-          { size: 'small', type: 'error', onClick: () => deleteColumn(row) },
+          {
+            size: 'small',
+            type: 'error',
+            loading: deletingColumnSubmitting.value,
+            onClick: () => deleteColumn(row)
+          },
           { default: () => $t('common.delete') }
         )
       ];
@@ -132,7 +156,12 @@ const authTableColumns = computed(() => [
     render(row: any) {
       return h(
         'n-button',
-        { size: 'small', type: 'error', onClick: () => removeLibraryAuth(row) },
+        {
+          size: 'small',
+          type: 'error',
+          loading: removingAuthSubmitting.value,
+          onClick: () => removeLibraryAuth(row)
+        },
         { default: () => $t('filemanager.library.remove') }
       );
     }
@@ -170,7 +199,12 @@ const fileTableColumns = computed(() => [
         ),
         h(
           'n-button',
-          { size: 'small', type: 'error', onClick: () => handleDeleteFile(row) },
+          {
+            size: 'small',
+            type: 'error',
+            loading: deletingFileSubmitting.value,
+            onClick: () => handleDeleteFile(row)
+          },
           { default: () => $t('common.delete') }
         )
       ];
@@ -208,7 +242,7 @@ const loadLibraryList = async () => {
 };
 
 // 保存文库
-const handleSaveLibrary = async () => {
+const handleSaveLibrary = guardSavingLibrary(async () => {
   if (!libraryForm.value.fileName) {
     message.warning($t('filemanager.library.enterLibraryName'));
     return;
@@ -243,7 +277,7 @@ const handleSaveLibrary = async () => {
   } catch (error: any) {
     message.error($t('filemanager.library.operateFailed', { reason: error.message }));
   }
-};
+});
 
 const editLibrary = async (lib: any) => {
   editingLibrary.value = lib;
@@ -261,7 +295,8 @@ const deleteLibrary = async (lib: any) => {
     content: $t('filemanager.library.deleteConfirm', { name: lib.fileName }),
     positiveText: $t('common.confirm'),
     negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
+    // 20261104-chenweihua：互斥加在确认后的真正提交上（打开确认框本身不是写操作）
+    onPositiveClick: guardDeletingLibrary(async () => {
       try {
         const res = await libraryApi.librarySettingDelete({ haoFileManagerId: lib.id });
         if (res.code === 200) {
@@ -273,7 +308,7 @@ const deleteLibrary = async (lib: any) => {
       } catch (error: any) {
         message.error($t('filemanager.library.deleteFailedWithReason', { reason: error.message }));
       }
-    }
+    })
   });
 };
 
@@ -321,7 +356,7 @@ const manageColumns = async (lib: any) => {
   }
 };
 
-const handleSaveColumn = async () => {
+const handleSaveColumn = guardSavingColumn(async () => {
   if (!columnForm.value.fileName) {
     message.warning($t('filemanager.library.enterColumnName'));
     return;
@@ -353,7 +388,7 @@ const handleSaveColumn = async () => {
   } catch (error: any) {
     message.error($t('filemanager.library.operateFailed', { reason: error.message }));
   }
-};
+});
 
 const editColumn = (col: any) => {
   editingColumn.value = col;
@@ -367,7 +402,8 @@ const deleteColumn = async (col: any) => {
     content: $t('filemanager.library.deleteColumnConfirm', { name: col.fileName }),
     positiveText: $t('common.confirm'),
     negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
+    // 20261104-chenweihua：互斥加在确认后的真正提交上（打开确认框本身不是写操作）
+    onPositiveClick: guardDeletingColumn(async () => {
       try {
         const res = await libraryApi.columnDelete({ columnId: col.id });
         if (res.code === 200) {
@@ -379,11 +415,14 @@ const deleteColumn = async (col: any) => {
       } catch (error: any) {
         message.error($t('filemanager.library.deleteFailedWithReason', { reason: error.message }));
       }
-    }
+    })
   });
 };
 
 const handleCheckAll = async () => {
+  // 20261104-chenweihua：请求层判重已删除，这里复用已有的 checking 做入口互斥；
+  // checking 在 finally 复位，检查失败也不会把按钮永久卡在 loading。
+  if (checking.value) return;
   checking.value = true;
   integrityResult.value = null;
 
@@ -415,7 +454,8 @@ const handleDeleteMissing = async () => {
     content: $t('filemanager.library.deleteMissingConfirm', { n: missingIds.length }),
     positiveText: $t('common.confirm'),
     negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
+    // 20261104-chenweihua：同上，互斥只包住确认后真正发出的删除请求
+    onPositiveClick: guardDeletingMissing(async () => {
       try {
         const res = await libraryApi.integrityDeleteMissing({ fileIds: missingIds });
         if (res.code === 200) {
@@ -427,11 +467,11 @@ const handleDeleteMissing = async () => {
       } catch (error: any) {
         message.error($t('filemanager.library.deleteFailedWithReason', { reason: error.message }));
       }
-    }
+    })
   });
 };
 
-const handleCleanOrphaned = async () => {
+const handleCleanOrphaned = guardCleaningOrphaned(async () => {
   try {
     const res = await libraryApi.integrityCleanOrphaned({ days: 30 });
     if (res.code === 200) {
@@ -442,7 +482,7 @@ const handleCleanOrphaned = async () => {
   } catch (error: any) {
     message.error($t('filemanager.library.cleanFailedWithReason', { reason: error.message }));
   }
-};
+});
 
 // 文库文件上传
 const handleBeforeUpload = (file: any) => {
@@ -531,7 +571,8 @@ const handleDeleteFile = async (file: any) => {
     content: $t('filemanager.library.deleteFileConfirm', { name: file.fileName }),
     positiveText: $t('common.confirm'),
     negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
+    // 20261104-chenweihua：互斥加在确认后的真正提交上（打开确认框本身不是写操作）
+    onPositiveClick: guardDeletingFile(async () => {
       try {
         const res = await libraryApi.libraryFileDelete({ fileIds: [file.id] });
         if (res.code === 200) {
@@ -548,7 +589,7 @@ const handleDeleteFile = async (file: any) => {
       } catch (error: any) {
         message.error($t('filemanager.library.deleteFailedWithReason', { reason: error.message }));
       }
-    }
+    })
   });
 };
 
@@ -569,7 +610,7 @@ const showLibraryAuth = async (lib: any) => {
   }
 };
 
-const handleAddLibraryAuth = async () => {
+const handleAddLibraryAuth = guardAddingAuth(async () => {
   if (!selectedLibrary.value?.id) {
     message.warning($t('filemanager.library.selectLibraryFirst'));
     return;
@@ -602,7 +643,7 @@ const handleAddLibraryAuth = async () => {
   } catch (error: any) {
     message.error($t('filemanager.library.authSetFailedWithReason', { reason: error.message }));
   }
-};
+});
 
 const removeLibraryAuth = async (auth: any) => {
   dialog.warning({
@@ -610,7 +651,8 @@ const removeLibraryAuth = async (auth: any) => {
     content: $t('filemanager.library.removeAuthConfirm'),
     positiveText: $t('common.confirm'),
     negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
+    // 20261104-chenweihua：互斥加在确认后的真正提交上（撤销授权同样是写操作）
+    onPositiveClick: guardRemovingAuth(async () => {
       try {
         const res = await libraryApi.libraryAuthBatchGrant({
           libraryId: selectedLibrary.value.id,
@@ -628,7 +670,7 @@ const removeLibraryAuth = async (auth: any) => {
       } catch (error: any) {
         message.error($t('filemanager.library.authRemoveFailedWithReason', { reason: error.message }));
       }
-    }
+    })
   });
 };
 
@@ -717,7 +759,9 @@ onMounted(() => {
       </NForm>
       <template #action>
         <NButton @click="showCreateDialog = false">{{ $t('common.cancel') }}</NButton>
-        <NButton type="primary" @click="handleSaveLibrary">{{ $t('common.confirm') }}</NButton>
+        <NButton type="primary" :loading="savingLibrarySubmitting" @click="handleSaveLibrary">
+          {{ $t('common.confirm') }}
+        </NButton>
       </template>
     </NModal>
 
@@ -750,7 +794,9 @@ onMounted(() => {
         </NForm>
         <template #action>
           <NButton @click="showColumnCreate = false">{{ $t('common.cancel') }}</NButton>
-          <NButton type="primary" @click="handleSaveColumn">{{ $t('common.confirm') }}</NButton>
+          <NButton type="primary" :loading="savingColumnSubmitting" @click="handleSaveColumn">
+            {{ $t('common.confirm') }}
+          </NButton>
         </template>
       </NModal>
     </NModal>
@@ -802,7 +848,9 @@ onMounted(() => {
       </NForm>
       <template #action>
         <NButton @click="showAddAuthDialog = false">{{ $t('common.cancel') }}</NButton>
-        <NButton type="primary" @click="handleAddLibraryAuth">{{ $t('common.confirm') }}</NButton>
+        <NButton type="primary" :loading="addingAuthSubmitting" @click="handleAddLibraryAuth">
+          {{ $t('common.confirm') }}
+        </NButton>
       </template>
     </NModal>
 
@@ -814,8 +862,12 @@ onMounted(() => {
       style="width: 600px"
     >
       <div class="integrity-toolbar">
-        <NButton type="primary" @click="handleCheckAll">{{ $t('filemanager.integrity.checkAllFiles') }}</NButton>
-        <NButton @click="handleCleanOrphaned">{{ $t('filemanager.integrity.cleanOrphaned') }}</NButton>
+        <NButton type="primary" :loading="checking" @click="handleCheckAll">
+          {{ $t('filemanager.integrity.checkAllFiles') }}
+        </NButton>
+        <NButton :loading="cleaningOrphanedSubmitting" @click="handleCleanOrphaned">
+          {{ $t('filemanager.integrity.cleanOrphaned') }}
+        </NButton>
       </div>
 
       <!--
@@ -848,7 +900,7 @@ onMounted(() => {
 
         <div v-if="integrityResult.missingFiles?.length > 0" class="missing-files">
           <h4>{{ $t('filemanager.integrity.missingFilesList') }}</h4>
-          <NButton type="error" size="small" @click="handleDeleteMissing">
+          <NButton type="error" size="small" :loading="deletingMissingSubmitting" @click="handleDeleteMissing">
             {{ $t('filemanager.integrity.batchDeleteRecords') }}
           </NButton>
           <ul>
