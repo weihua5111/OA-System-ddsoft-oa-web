@@ -143,7 +143,7 @@ const binding = ref<AvueBindingVO>({
   instanceColumns: []
 });
 const formOptions = ref<{ label: string; value: string }[]>([]);
-const flowOptions = ref<{ label: string; value: string }[]>([]);
+const flowOptions = ref<{ label: string; value: string; procKey: string }[]>([]);
 const processOptions = ref<{ label: string; value: string }[]>([]);
 const stepOptions = ref<{ label: string; value: string }[]>([]);
 const instanceColumnOptions = ref<AvueFieldVO[]>([]);
@@ -187,7 +187,12 @@ function formKeyOf(formId?: string): string {
 async function loadFlowOptions() {
   const resp: any = await fetchPublishedDefinitionList({ pageSize: 200 });
   const list = extractList(resp);
-  flowOptions.value = list.map((d: any) => ({ label: String(d.name || d.key || ''), value: String(d.id) }));
+  flowOptions.value = list.map((d: any) => ({
+    label: String(d.name || d.key || ''),
+    value: String(d.id),
+    // 流程定义 key：流程表单的 procKey 直接取这里，不再另设一个下拉二次选择
+    procKey: String(d.key ?? d.id)
+  }));
   processOptions.value = list.map((d: any) => ({ label: String(d.name || d.key || ''), value: String(d.key ?? d.id) }));
 }
 
@@ -548,6 +553,12 @@ async function onBindTypeChange() {
   binding.value.stepKey = undefined;
   stepOptions.value = [];
   stepFormKeys.value = {};
+  // 20261104-chenweihua：切换模式必须连带重置新建行为与 procKey。
+  // 流程表单隐含「发起流程」（后端 validate 里是同一条不变量），切进来就直接置 process；
+  // 切走则回落普通新增并清掉 procKey——留着上一个流程的 key 属脏配置，
+  // 保存时后端按新来源重新裁定，界面上重新选一次即可。
+  binding.value.addBehavior = binding.value.bindType === 'flow_step' ? 'process' : 'crud';
+  binding.value.procKey = undefined;
 }
 
 // 表单选择变化：换算并记住 formKey，随即铺开该表单字段（显式选择 → 允许覆盖旧属性）
@@ -560,6 +571,12 @@ async function onFormChange() {
 async function onFlowChange() {
   binding.value.stepKey = undefined;
   binding.value.formId = undefined;
+  // 20261104-chenweihua：流程表单下 procKey 由顶部这个流程自动带入（保存以后端按 flowId 反查为准），
+  // 这里同步只为「数据绑定」页签立刻显示正确的发起流程，不必再去下面二次选择
+  if (binding.value.bindType === 'flow_step') {
+    binding.value.addBehavior = 'process';
+    binding.value.procKey = flowOptions.value.find(o => o.value === binding.value.flowId)?.procKey;
+  }
   await loadStepOptions(binding.value.flowId || '');
 }
 
@@ -2117,13 +2134,21 @@ const columnTab = ref('基础');
 
                 <div class="cfg-row">
                   <label>新建行为</label>
-                  <ElSelect v-model="binding.addBehavior">
+                  <!--
+                    20261104-chenweihua：流程表单锁定为「发起流程」。
+                    以前新建行为与列来源是两条互不关联的轴，能存出「列取自步骤表单、点新增却直接写业务表」
+                    这种不自洽配置；后端 validate 已把这条规则做成不变量，这里同步锁定避免界面上
+                    选出一个必然被服务端改写的值。
+                  -->
+                  <ElSelect v-model="binding.addBehavior" :disabled="binding.bindType === 'flow_step'">
                     <ElOption v-for="o in ADD_BEHAVIORS" :key="o.value" :value="o.value" :label="o.label" />
                   </ElSelect>
+                  <span v-if="binding.bindType === 'flow_step'" class="cfg-meta">流程表单固定发起流程</span>
                 </div>
 
                 <template v-if="binding.addBehavior === 'process'">
-                  <div class="cfg-row">
+                  <!-- procKey 在流程表单下由顶部流程自动带入，只有自定表单才需要单独指定发起哪个流程 -->
+                  <div v-if="binding.bindType !== 'flow_step'" class="cfg-row">
                     <label>选择流程 (procKey)</label>
                     <ElSelect v-model="binding.procKey">
                       <ElOption v-for="o in processOptions" :key="o.value" :value="o.value" :label="o.label" />
