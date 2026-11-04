@@ -249,8 +249,14 @@ function handleAuthUser(row: Api.System.Role) {
 
 <template>
   <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
-    <RoleSearch v-model:model="searchParams" @search="getDataByPage" />
-    <NCard title="角色列表" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+    <!-- 20261104-chenweihua：搜索从表格上方独立大卡片改为嵌入本卡片头部，页面不再出现 RoleSearch 兄弟节点 -->
+    <NCard :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+      <template #header>
+        <div class="min-w-0 flex flex-wrap items-center gap-x-12px gap-y-8px">
+          <span class="whitespace-nowrap text-16px font-medium">角色列表</span>
+          <RoleSearch v-model:model="searchParams" @search="getDataByPage" />
+        </div>
+      </template>
       <template #header-extra>
         <TableHeaderOperation
           v-model:columns="columnChecks"

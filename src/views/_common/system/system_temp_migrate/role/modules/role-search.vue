@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, toRaw } from 'vue';
 import { jsonClone } from '@sa/utils';
-import { useNaiveForm } from '@/hooks/common/form';
 import { useDict } from '@/hooks/business/dict';
 import { $t } from '@/locales';
 
@@ -15,15 +14,16 @@ interface Emits {
   (e: 'search'): void;
 }
 
-const { formRef, validate, restoreValidation } = useNaiveForm();
-
-const dateRangeCreateTime = ref<[string, string] | null>(null);
-
 const model = defineModel<Api.System.RoleSearchParams>('model', { required: true });
 
-const defaultModel = jsonClone(toRaw(model.value));
-
+// 状态字典：与列表列展示同一份 sys_normal_disable
 const { options: sysNormalDisableOptions } = useDict('sys_normal_disable', false);
+
+// 创建时间区间只用于回显控件，实际条件仍写入 model.params.beginTime / endTime
+const dateRangeCreateTime = ref<[string, string] | null>(null);
+
+// 重置基准：进入页面时的初始条件快照
+const defaultModel = jsonClone(toRaw(model.value));
 
 function onDateRangeCreateTimeUpdate(value: [string, string] | null) {
   const params = model.value.params!;
@@ -35,75 +35,78 @@ function onDateRangeCreateTimeUpdate(value: [string, string] | null) {
   }
 }
 
-function resetModel() {
+function reset() {
   dateRangeCreateTime.value = null;
   Object.assign(model.value, defaultModel);
-}
-
-async function reset() {
-  await restoreValidation();
-  resetModel();
   emit('search');
 }
 
-async function search() {
-  await validate();
+function search() {
   emit('search');
 }
 </script>
 
+<!--
+  20261104-chenweihua：参考 /system/post，把角色搜索从表格上方独立大卡片
+  （NCard + NCollapse + NForm 三行栅格）改为嵌入列表卡片头部的一行紧凑筛选条。
+  去掉折叠层后字段语义交由 placeholder 承担，控件统一 medium(32px)；
+  对外接口（v-model:model / @search）保持不变，index.vue 无需感知内部结构。
+-->
 <template>
-  <NCard :bordered="false" size="small" class="card-wrapper">
-    <NCollapse>
-      <NCollapseItem :title="$t('common.search')" name="user-search">
-        <NForm ref="formRef" :model="model" label-placement="left" :label-width="80">
-          <NGrid responsive="screen" item-responsive>
-            <NFormItemGi span="24 s:12 m:6" label="角色名称" path="roleName" class="pr-24px">
-              <NInput v-model:value="model.roleName" placeholder="请输入角色名称" />
-            </NFormItemGi>
-            <NFormItemGi span="24 s:12 m:6" label="权限字符" path="roleKey" class="pr-24px">
-              <NInput v-model:value="model.roleKey" placeholder="请输入权限字符" />
-            </NFormItemGi>
-            <NFormItemGi span="24 s:12 m:6" label="角色状态" path="status" class="pr-24px">
-              <NSelect
-                v-model:value="model.status"
-                placeholder="请选择角色状态"
-                :options="sysNormalDisableOptions"
-                clearable
-              />
-            </NFormItemGi>
-            <NFormItemGi span="24 s:12 m:6" label="创建时间" path="createTime" class="pr-24px">
-              <NDatePicker
-                v-model:formatted-value="dateRangeCreateTime"
-                update-value-on-close
-                class="w-full"
-                type="daterange"
-                value-format="yyyy-MM-dd"
-                clearable
-                @update:formatted-value="onDateRangeCreateTimeUpdate"
-              />
-            </NFormItemGi>
-            <NFormItemGi span="24" class="pr-24px">
-              <NSpace class="w-full" justify="end">
-                <NButton @click="reset">
-                  <template #icon>
-                    <NIcon aria-hidden="true"><i class="i-ic-round-refresh" /></NIcon>
-                  </template>
-                  {{ $t('common.reset') }}
-                </NButton>
-                <NButton type="primary" ghost @click="search">
-                  <template #icon>
-                    <NIcon aria-hidden="true"><i class="i-ic-round-search" /></NIcon>
-                  </template>
-                  {{ $t('common.search') }}
-                </NButton>
-              </NSpace>
-            </NFormItemGi>
-          </NGrid>
-        </NForm>
-      </NCollapseItem>
-    </NCollapse>
-  </NCard>
+  <div class="filter-row">
+    <NInput
+      v-model:value="model.roleName"
+      placeholder="角色名称"
+      clearable
+      style="width: 140px"
+      @keyup.enter="search"
+    />
+    <NInput
+      v-model:value="model.roleKey"
+      placeholder="权限字符"
+      clearable
+      style="width: 140px"
+      @keyup.enter="search"
+    />
+    <NSelect
+      v-model:value="model.status"
+      placeholder="角色状态"
+      clearable
+      :options="sysNormalDisableOptions"
+      style="width: 120px"
+    />
+    <NDatePicker
+      v-model:formatted-value="dateRangeCreateTime"
+      update-value-on-close
+      type="daterange"
+      value-format="yyyy-MM-dd"
+      clearable
+      style="width: 240px"
+      @update:formatted-value="onDateRangeCreateTimeUpdate"
+    />
+    <NButton type="primary" @click="search">
+      <template #icon>
+        <NIcon aria-hidden="true"><i class="i-ic-round-search" /></NIcon>
+      </template>
+      {{ $t('common.search') }}
+    </NButton>
+    <NButton @click="reset">
+      <template #icon>
+        <NIcon aria-hidden="true"><i class="i-ic-round-refresh" /></NIcon>
+      </template>
+      {{ $t('common.reset') }}
+    </NButton>
+  </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.filter-row > * {
+  flex: none;
+}
+</style>
