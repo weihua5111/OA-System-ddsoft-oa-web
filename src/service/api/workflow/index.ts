@@ -4385,20 +4385,25 @@ export function fetchSaveWorkNameExpressionV2(data: WorkNameExpressionDTO) {
  * 获取流程步骤列表（用于表达式配置）
  * @description 获取流程的所有步骤，用于工作名称表达式配置
  * 对应j前端 workNameExpression.vue 的 getModelSteps 方法
+ * @param modelId 模型 ID
+ * @param includeStepSets 是否同时返回每个步骤的完整配置快照（默认 true）。
+ *   步骤配置页已通过 batch-get 拿到配置，传 false 可去掉这份重复数据。
  */
-export function fetchGetModelSteps(modelId: string) {
+export function fetchGetModelSteps(modelId: string, includeStepSets = true) {
   return request<{
     steps: Array<{
       key: string;
       label: string;
     }>;
-    stepSets: Array<{
+    /** includeStepSets=false 时后端不返回该字段 */
+    stepSets?: Array<{
       stepId: string;
       stepSet: string;
     }>;
   }>({
     url: `/workflow/model/steps/${modelId}`,
-    method: 'get'
+    method: 'get',
+    params: { includeStepSets }
   });
 }
 

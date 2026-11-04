@@ -6420,7 +6420,10 @@ async function loadConfig() {
     // 互不依赖，原先各自 await 是串行两次往返；并行发出可省掉一个 RTT。
     // 用 allSettled 而非 all：单路失败不影响另一路，与原先两个独立 try/catch 语义一致。
     const [primarySettled, cachedSettled] = await Promise.allSettled([
-      fetchGetModelSteps(props.modelId),
+      // 20261104 性能：本页配置已由 batch-get 提供，不再要 getModelSteps 的 stepSets 快照，
+      // 后端据此跳过 legacy 全量查询与逐步 JSON 序列化，返回体也不再重复携带同一份配置。
+      // 其他页面（WorkNameExpressionModal / SetNumberModal 等）仍用默认 true，行为不变。
+      fetchGetModelSteps(props.modelId, false),
       fetchModelSteps(props.modelId)
     ]);
 
@@ -6447,11 +6450,18 @@ async function loadConfig() {
 
     if (data && data.steps && data.steps.length > 0) {
       // 使用后端返回的步骤数据
+      /**
+       * 20261104 性能：本页不再请求 getModelSteps 的 stepSets（配置由 batch-get 提供，内容重复）。
+       * 只保留"真正带配置"的快照条目（非 "{}"）作为兜底：
+       * mergeStepSources 会为路径 B 独有的步骤生成 stepSet='{}' 的占位项，
+       * 若照旧无条件应用，会把前面 batch-get 写入的配置重置成默认值。
+       */
+      const realStepSets: any[] = Array.isArray((data as any).stepSets)
+        ? (data as any).stepSets.filter((s: any) => s?.stepId && typeof s.stepSet === 'string' && s.stepSet !== '{}')
+        : [];
       const stepSetMap: Record<string, any> = {};
-      if (Array.isArray((data as any).stepSets)) {
-        for (const s of (data as any).stepSets) {
-          if (s && s.stepId) stepSetMap[String(s.stepId)] = s.stepSet || '{}';
-        }
+      for (const s of realStepSets) {
+        stepSetMap[String(s.stepId)] = s.stepSet;
       }
       const mappedSteps = data.steps.map((s: any) => {
         const sid = String(s.key || s.stepId || s.id || '');
@@ -6474,7 +6484,9 @@ async function loadConfig() {
           // 【对齐UserConfigPanel内置兜底需要】保留modelId/procId
           modelId: props.modelId,
           procId: props.modelId,
-          // 把 stepSet 直接带下来，子组件零网络读取
+          // 把可用的 stepSet 快照带下来，子组件可零网络读取；
+          // 本页不再拉取 stepSets 后通常为 '{}'，子组件（UserConfigPanel / ProcessRouterPanel 等）
+          // 均已有各自的分层兜底（props → 单步接口 → 本接口）会按需回源，功能不受影响。
           stepSet: stepSetMap[sid] || '{}'
         };
       });
@@ -6957,8 +6969,9 @@ async function loadConfig() {
 
       // 处理 stepSets 数据（每个步骤的详细配置）
       // 【关键】将后端返回的每步骤配置加载到 allFlowNodeData（与旧tr对齐）
-      if (data.stepSets) {
-        for (const stepSet of data.stepSets) {
+      // 20261104：只处理真正带配置的快照（realStepSets），空占位项不再覆盖 batch-get 结果
+      if (realStepSets.length > 0) {
+        for (const stepSet of realStepSets) {
           const stepId = stepSet.stepId;
           if (!stepId) {
             continue;
@@ -7229,7 +7242,7 @@ async function loadConfig() {
 
         // 懒加载优化：如果 stepSets 已有数据（从 model_step_json 缓存加载），标记 basic 为已加载
         // 这样 handleTabChange('basic') 会直接使用缓存，不发网络请求
-        if (data.stepSets && data.stepSets.length > 0) {
+        if (realStepSets.length > 0) {
           tabLoadedCache.value[`${firstStep}:basic`] = true;
         }
 
