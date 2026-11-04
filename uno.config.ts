@@ -1,6 +1,7 @@
 import path from 'node:path';
 import process from 'node:process';
 import { defineConfig } from '@unocss/vite';
+import { symbols } from '@unocss/core';
 import transformerDirectives from '@unocss/transformer-directives';
 import transformerVariantGroup from '@unocss/transformer-variant-group';
 import presetWind3 from '@unocss/preset-wind3';
@@ -710,6 +711,23 @@ export default defineConfig<Theme>({
   // macOS layered shadows — the 0.5px hairline spread gives edges definition
   // without a visible border. This is the signature of the Apple look.
   rules: [
+    /**
+     * 20261104 chenweihua
+     * 修复 NInput 上的宽度工具类失效：Naive 注入的是 .n-input:not(.n-input--autosize){width:100%}，
+     * :not() 内的类同样计权重，所以它是 (0,2,0)，而 UnoCSS 生成的 .w-200px 只有 (0,1,0)，
+     * 结果全项目写在 NInput 根元素上的 w-NNNpx 一律被顶掉、输入框撑满父容器（menu-type 搜索框实测 1172px）。
+     * 这里接管 w-NNNpx 这个原子：原选择器 .w-NNNpx 原样保留（其它元素行为完全不变），
+     * 额外并集一条带 .n-input 前缀的复合选择器，权重 (0,3,0) 稳压 Naive，并沿用它的 autosize 排除条件。
+     * 注：CSS 取不到别的规则里的声明值，只能靠选择器提权，没法在 global.css 里单独兜住。
+     */
+    [
+      /^w-(\d+)px$/,
+      ([, d]) => ({
+        width: `${d}px`,
+        [symbols.selector]: (selector: string) =>
+          `${selector},.n-input${selector}:not(.n-input--autosize)`
+      })
+    ],
     ['mac-shadow-card', { 'box-shadow': '0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.06)' }],
     ['mac-shadow-pop', { 'box-shadow': '0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.1)' }],
     [
