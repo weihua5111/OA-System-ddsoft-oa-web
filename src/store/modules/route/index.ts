@@ -822,7 +822,9 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
         const removeFn = getVueRouter().addRoute(route);
         addRemoveRouteFn(removeFn);
       } catch (error) {
-        console.error(`[route] 路由注册失败，已跳过（name=${route.name ?? '-'} path=${route.path}）:`, error);
+        // 20261104-chenweihua：route.name 的类型是 string | symbol，直接插进模板串会报
+        // TS2731（symbol 隐式转 string 运行时可能失败），统一转成字符串再拼。
+        console.error(`[route] 路由注册失败，已跳过（name=${String(route.name ?? '-')} path=${route.path}）:`, error);
       }
     });
   }
