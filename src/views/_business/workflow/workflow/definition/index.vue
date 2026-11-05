@@ -97,7 +97,7 @@ const loading = ref(false);
 const treeLoading = ref(false);
 
 /**
- * 20261104-chenweihua-写操作防重复提交：
+ * 20261104-chenweihua-写操作防重提交：
  * 请求层的全局判重已经删掉（它只比对 url + 请求体，参数放在 query 上的写接口请求体恒空，
  * 于是把「5 秒内先恢复 A 再恢复 B」这种正常连续操作也拦成一条莫名其妙的报错，
  * 反过来又拦不住间隔超过 5 秒的真实双击），防重下沉到用户点击的这一层：
@@ -744,13 +744,14 @@ function handleReset() {
 /**
  * 防重时间窗：与系统既有防重规则保持一致。
  *
- * 系统层已有两处防重：
- * 1) `src/service/request/index.ts` 的 `handleRepeatSubmit`——所有 POST/PUT，
- *    同一 url + 同一 body 在 5 秒内第二次会被前端直接拦下（报「数据正在处理，请勿重复提交」）；
- * 2) `src/plugins/axios.ts` 的幂等拦截器（`utils/idempotent.ts`），同样 5 秒缓存。
+ * 系统层现存两处防重：
+ * 1) `src/plugins/axios.ts` 的幂等拦截器（`utils/idempotent.ts`），POST/PUT/PATCH 同一
+ *    url + 同一 body 在 5 秒内第二次直接复用上次结果，不再真的发出去；
+ * 2) `src/composables/useSubmitGuard.ts` 的按钮级防重提交（20261104 起，请求层的全局
+ *    判重已删除，防重下沉到点击这一层）。
  *
  * 这里刻意复用同一个 5 秒阈值：既不比系统更严（避免同一操作被吞两次），
- * 也不比系统更松（避免连点绕过全局拦截器后留下重复日志）。
+ * 也不比系统更松（避免连点绕过全局防重后留下重复日志）。
  */
 const OP_LOG_DEDUPE_MS = 5000;
 

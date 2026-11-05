@@ -14,7 +14,9 @@
  * <p><b>默认 8 列</b>：客户名称 / 联系人姓名 / 手机号码 / 归属人员 / 线索状态 / 最后跟进 / 未跟进天数 / 操作。
  *
  * <p><b>行内动作</b>：跟进 / 编辑 / 置顶 / 删除。
- * 「置顶」后端没有对应字段，所以这一行是 跟进 / 编辑 / 删除。
+ *
+ * 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶」接上真接口，
+ * 行内顺序按原型是 跟进 / 编辑 / 置顶 / 删除。
  *
  * 「高级搜索」面板里的扩展条件（尊称 / 角色 / 分类 / 修改时间…）本轮未接后端。
  */
@@ -24,6 +26,8 @@ import { useDialog, useMessage } from 'naive-ui';
 import { convertCrmLead, crmLeadApi } from '@/service/api/crms';
 import { useCrmStore } from '@/store/modules/crms';
 import { useAuth } from '@/hooks/business/auth';
+import { useCrmTop } from '@/views/crms/utils/top';
+import { useCrmBatchRemove } from '@/views/crms/utils/batch-remove';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListToolbar from '@/views/crms/components/CrmListToolbar.vue';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
@@ -357,6 +361,14 @@ function handleRemove(row: CrmLead): void {
   });
 }
 
+/**
+ * 置顶动作（BP-14）。
+ *
+ * 20261105-chenweihua：行内「置顶」按钮与底栏「置顶记录」是同一个动作，
+ * 逻辑放在 {@link useCrmTop} 里共用。
+ */
+const topActions = useCrmTop({ domain: 'lead', label: '线索', onWrite: () => store.bump() });
+
 const baseColumns = computed(() =>
   buildLeadColumns({
     onConvert: hasAuth(LEAD_PERMS.convert.code)
@@ -369,7 +381,8 @@ const baseColumns = computed(() =>
     onCall: row => handleCall(row),
     onSms: row => goSms(row),
     onEdit: hasAuth(LEAD_PERMS.edit.code) ? row => openEdit(row) : undefined,
-    onRemove: hasAuth(LEAD_PERMS.remove.code) ? row => handleRemove(row) : undefined
+    onRemove: hasAuth(LEAD_PERMS.remove.code) ? row => handleRemove(row) : undefined,
+    onToggleTop: hasAuth(LEAD_PERMS.edit.code) ? row => topActions.toggleTop(row) : undefined
   })
 );
 
@@ -413,6 +426,38 @@ function handleSelectAll(): void {
 function handleInvert(): void {
   const selected = new Set(checkedRowKeys.value);
   checkedRowKeys.value = rows.value.filter(row => !selected.has(row.id)).map(row => row.id);
+}
+
+/**
+ * 底栏「更多操作⌄」（BP-14）。
+ *
+ * 20261105-chenweihua：原型的底栏下拉是「置顶记录 / 删除记录」两项，
+ * 此前这一页没有底栏下拉 —— 现在补上，两项都是对勾选行生效的批量动作。
+ */
+const moreOptions = computed(() => {
+  const options: { label: string; key: string }[] = [];
+  if (hasAuth(LEAD_PERMS.edit.code)) options.push({ label: '置顶记录', key: 'top' });
+  if (hasAuth(LEAD_PERMS.remove.code)) options.push({ label: '删除记录', key: 'remove' });
+  return options;
+});
+
+/** 批量删除勾选行 */
+const batchRemove = useCrmBatchRemove({
+  domain: 'lead',
+  label: '线索',
+  removeOne: id => crmLeadApi.remove(id),
+  onWrite: () => {
+    checkedRowKeys.value = [];
+    store.bump();
+  }
+});
+
+function handleMoreSelect(key: string): void {
+  if (key === 'top') {
+    topActions.topSelected(checkedRowKeys.value);
+    return;
+  }
+  batchRemove.removeSelected(checkedRowKeys.value);
 }
 
 watch(
@@ -567,7 +612,13 @@ onMounted(() => {
       @update:page-size="handlePageSizeChange"
       @select-all="handleSelectAll"
       @invert="handleInvert"
-    />
+    >
+      <template #actions>
+        <NDropdown :options="moreOptions" trigger="click" @select="handleMoreSelect">
+          <NButton size="small">更多操作 ▾</NButton>
+        </NDropdown>
+      </template>
+    </CrmListFooter>
 
     <CrmLeadFormModal :show="formShow" :lead="editingLead" @update:show="v => (formShow = v)" @saved="store.bump()" />
     <CrmFollowupFormModal

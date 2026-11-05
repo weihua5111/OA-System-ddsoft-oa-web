@@ -798,8 +798,13 @@ export interface TaskItem {
   status: TaskStatus;
   /** 优先级 */
   priority: TaskPriority;
-  /** 负责人ID */
-  assigneeId?: number;
+  /**
+   * 负责人ID
+   * 20261105-chenweihua 后端 assigneeId 是 Long，Jackson 全局把 Long 序列化成字符串，
+   * 所以运行时拿到的其实是 '1282359019545343551' 这种雪花串；用 number | string 如实标注，
+   * 前端严禁再 Number() 它（19 位会丢精度）。人员选择器回填的是 string，直接透传即可。
+   */
+  assigneeId?: number | string;
   /** 负责人名称 */
   assigneeName?: string;
   /** 负责人头像 */
@@ -994,17 +999,22 @@ export type ChangeStatus = 'draft' | 'pending' | 'approved' | 'rejected';
 
 /**
  * 变更项目
+ *
+ * 20261105-chenweihua 按后端实体 SysContractChange 的真实列补全（原先缺 applicantId 与审批四列，
+ * 界面拿不到审批人、也没法在整行覆盖时把申请人原样带回）。
+ * 可空列一律标成 `T | null` 而不是只写 `?:`：后端这些列真会返回 JSON null，
+ * 而「编辑=整行覆盖」时我们必须把 null 显式写回报文，只标 optional 会让 TS 拒绝传 null。
  */
 export interface ChangeItem {
-  /** 变更ID */
+  /** 变更ID（雪花，字符串透传，严禁 Number()） */
   id: string;
   /** 合同ID */
   contractId?: string;
-  /** 变更单号 */
+  /** 变更单号：新增时服务端生成 BG+日期+序号，编辑时必须原样带回 */
   changeNo: string;
   /** 变更类型 */
   changeType: ChangeType;
-  /** 变更类型名称 */
+  /** 变更类型名称：后端 decorateChange 现算的派生列，不入库、提交不用带 */
   changeTypeName: string;
   /** 变更标题 */
   title: string;
@@ -1012,20 +1022,30 @@ export interface ChangeItem {
   content: string;
   /** 变更原因 */
   reason: string;
-  /** 原值 */
-  originalValue?: string;
-  /** 新值 */
-  newValue?: string;
-  /** 金额变更 */
-  amountChange?: number;
+  /** 变更前的值 */
+  originalValue?: string | null;
+  /** 变更后的值 */
+  newValue?: string | null;
+  /** 金额变更（BigDecimal 下发为字符串，api 层已转 number；负数=减额） */
+  amountChange?: number | null;
   /** 状态 */
   status: ChangeStatus;
-  /** 状态名称 */
+  /** 状态名称：后端派生列，同上 */
   statusName: string;
+  /** 申请人ID：登录用户，新增时服务端写入；编辑必须带回，否则整行覆盖清列 */
+  applicantId?: string | null;
   /** 申请人名称 */
-  applicantName?: string;
-  /** 申请时间 */
-  applyTime?: string;
+  applicantName?: string | null;
+  /** 申请时间：LocalDateTime 串 'yyyy-MM-dd HH:mm:ss'，草稿态为 null，提交审批时服务端写入 */
+  applyTime?: string | null;
+  /** 审批人ID：仅 /change/{id}/approve 写，保存接口不碰 */
+  approverId?: string | null;
+  /** 审批人名称 */
+  approverName?: string | null;
+  /** 审批时间：LocalDateTime 串，未审批为 null */
+  approveTime?: string | null;
+  /** 审批意见 */
+  approveComment?: string | null;
 }
 
 /**

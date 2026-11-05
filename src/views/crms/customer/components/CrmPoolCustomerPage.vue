@@ -15,6 +15,9 @@
  * 20261027-chenweihua：「置顶」后端没有对应字段（库里只有 is_key 重点客户），
  * 与客户列表一致，本轮不做，列在已知差距里。
  *
+ * 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶」接上真接口，
+ * 行内顺序按原型是 跟进 / 编辑 / 置顶 / 删除。
+ *
  * 20261103-chenweihua（BP-10）：垃圾客户页此前取的是**全量客户**并挂了一条告警
  * （库里没有「垃圾客户」标记）。后端补了 is_trash 标记后，
  * 本页真的只列垃圾客户，告警撤掉。
@@ -26,6 +29,8 @@ import type { DataTableColumns } from 'naive-ui';
 import { claimCrmCustomer, crmCustomerApi, moveCrmCustomerToPublic } from '@/service/api/crms';
 import { useCrmStore } from '@/store/modules/crms';
 import { useAuth } from '@/hooks/business/auth';
+import { useCrmTop } from '@/views/crms/utils/top';
+import { useCrmBatchRemove } from '@/views/crms/utils/batch-remove';
 import {
   buildCustomerQuery,
   createEmptyCustomerFilters,
@@ -264,12 +269,21 @@ function handleRemove(row: CrmCustomer): void {
   });
 }
 
+/**
+ * 置顶动作（BP-14）。
+ *
+ * 20261105-chenweihua：行内「置顶」按钮与底栏「置顶记录」是同一个动作，
+ * 逻辑放在 {@link useCrmTop} 里共用。
+ */
+const topActions = useCrmTop({ domain: 'customer', label: '客户', onWrite: afterWrite });
+
 const baseColumns = computed(() =>
   buildPublicCustomerColumns({
     onDetail: row => router.push({ path: '/crms/customer/detail', query: { id: row.id } }),
     onEdit: hasAuth(CUSTOMER_PERMS.edit.code) ? row => openEdit(row) : undefined,
     onRemove: hasAuth(CUSTOMER_PERMS.remove.code) ? row => handleRemove(row) : undefined,
     onTransfer: hasAuth(CUSTOMER_PERMS.transfer.code) ? () => openTransferSelected() : undefined,
+    onToggleTop: hasAuth(CUSTOMER_PERMS.edit.code) ? row => topActions.toggleTop(row) : undefined,
     onFollowup: hasAuth(CUSTOMER_PERMS.edit.code) ? row => openFollowup(row) : undefined
   })
 );
@@ -315,6 +329,36 @@ function handleSelectAll(): void {
 function handleInvert(): void {
   const selected = new Set(checkedRowKeys.value);
   checkedRowKeys.value = rows.value.filter(row => !selected.has(row.id)).map(row => row.id);
+}
+
+/**
+ * 底栏「更多操作⌄」（BP-14）。
+ *
+ * 20261105-chenweihua：原型的底栏下拉是「置顶记录 / 删除记录」两项
+ * （Axure 注释写明「至少需选择1条数据」）。这一页此前没有底栏下拉 —— 现在补上。
+ */
+const moreOptions = computed(() => {
+  const options: { label: string; key: string }[] = [];
+  if (hasAuth(CUSTOMER_PERMS.edit.code)) options.push({ label: '置顶记录', key: 'top' });
+  if (hasAuth(CUSTOMER_PERMS.remove.code)) options.push({ label: '删除记录', key: 'remove' });
+  return options;
+});
+
+/** 批量删除勾选行 */
+const batchRemove = useCrmBatchRemove({
+  domain: 'customer',
+  label: '客户',
+  removeOne: id => crmCustomerApi.remove(id),
+  onWrite: afterWrite
+});
+
+function handleMoreSelect(key: string): void {
+  if (key === 'top') {
+    // 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶记录」接上真接口。
+    topActions.topSelected(checkedRowKeys.value);
+    return;
+  }
+  batchRemove.removeSelected(checkedRowKeys.value);
 }
 
 watch(
@@ -400,7 +444,13 @@ onMounted(() => {
       @update:page-size="handlePageSizeChange"
       @select-all="handleSelectAll"
       @invert="handleInvert"
-    />
+    >
+      <template #actions>
+        <NDropdown :options="moreOptions" trigger="click" @select="handleMoreSelect">
+          <NButton size="small">更多操作 ▾</NButton>
+        </NDropdown>
+      </template>
+    </CrmListFooter>
 
     <CrmCustomerTransferModal
       :show="transferShow"

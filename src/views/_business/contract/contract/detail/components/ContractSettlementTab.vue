@@ -5,11 +5,16 @@
  * 功能说明：
  * 1. 结算统计展示
  * 2. 结算申请
- * 3. 结算审核
- * 4. 结算记录列表
- * 5. 结算详情查看
+ * 3. 结算记录列表
+ * 4. 结算详情查看
+ *
+ * 20261104-chenweihua 数据来源切换说明：
+ * 列表、统计、新增、删除、提交审批全部直连 /system/contract/settlement 真实接口，
+ * 组件内不再保留写死数据、setTimeout 假延迟、自造 st_1 主键，也不再按可见行 reduce 自算统计
+ * （前端 reduce 只覆盖当前页，与服务端「已结算=已通过/已完成、待结算=草稿/待审」的口径必然对不上）。
+ * 后端未提供结算审批接口（api.ts 只有 submitSettlement），故本组件不提供「审核」入口，避免假按钮。
  */
-import { computed, h, ref } from 'vue';
+import { computed, h, ref, watch } from 'vue';
 import {
   NButton,
   NCard,
@@ -42,81 +47,182 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { getLocale } from '@/utils/format';
+// 20261104-chenweihua 改用后端接口的真实返回类型 ContractSettlementItem / ContractSettlementStats；
+// SettlementItem 仅用于给详情抽屉的可选展示块（附件、审批节点、关联信息）取字段定义，不再作为数据来源类型。
 import type {
-  ApprovalNode,
+  ContractSettlementItem,
+  ContractSettlementStats,
   PaymentPlanItem,
   SettlementFormData,
-  SettlementItem,
-  SettlementStats,
-  SettlementStatus,
-  SettlementType
+  SettlementItem
 } from '../../types';
 import { SETTLEMENT_METHOD_OPTIONS, SETTLEMENT_STATUS_MAP, SETTLEMENT_TYPE_MAP } from '../../types';
+// 20261104-chenweihua 真实结算接口（api.ts 未提供结算审批接口，故此处只到 submitSettlement 为止）
+import {
+  deleteSettlement,
+  fetchSettlementList,
+  fetchSettlementStats,
+  saveSettlement,
+  submitSettlement
+} from '../../api';
 
 const props = withDefaults(defineProps<Props>(), {
-  list: () => [],
-  stats: () => ({
-    totalAmount: 0,
-    settledAmount: 0,
-    pendingAmount: 0,
-    unsettledAmount: 0,
-    settlementCount: 0
-  }),
   paymentPlans: () => [],
-  loading: false,
   canApply: true
 });
 
-const emit = defineEmits<{
-  (e: 'apply', data: SettlementFormData): void;
-  (e: 'approve', item: SettlementItem): void;
-  (e: 'recall', item: SettlementItem): void;
-  (e: 'refresh'): void;
-}>();
+/**
+ * 20261104-chenweihua 统计兜底形状：四个金额与后端 stats 接口字段一一对应，
+ * 仅在 contractId 为空时用于清空展示，不参与任何计算。
+ */
+const EMPTY_STATS: ContractSettlementStats = {
+  totalAmount: 0,
+  settledAmount: 0,
+  pendingAmount: 0,
+  unsettledAmount: 0
+};
 
-function formatNumber(value: number | undefined | null): string {
-  if (value === undefined || value === null) return '-';
-  return value.toLocaleString(getLocale());
-}
+/**
+ * 20261104-chenweihua 表格与详情抽屉的行类型 = 后端下发字段 + 详情抽屉既有展示块的可选扩展。
+ * 后端 ContractSettlementItem 不含备注/附件/审批节点/关联付款计划/关联发票，
+ * 模板这几块保留但按 types.ts 既有定义声明为可选：字段缺失即整块隐藏，不参与金额计算。
+ */
+type SettlementRow = ContractSettlementItem &
+  Pick<SettlementItem, 'remark'> &
+  Partial<Pick<SettlementItem, 'attachments' | 'approvalNodes' | 'relatedPaymentPlanId' | 'relatedInvoiceId'>>;
+
+/**
+ * 20261104-chenweihua 新增结算的提交体：
+ * id（后端雪花ID）、statusName（后端派生的状态中文名）、settlementNo（后端生成的 JS+日期+序号）、
+ * applicantName（后端按登录态写入）一律不由前端提交。
+ * 尤其不能给 id 传空串——后端多半按「id 非空」判定走更新分支，故这里让字段整体不出现在请求体里，
+ * 调用 saveSettlement 时按接口签名收窄一次断言即可，不做任何自编主键/单号。
+ */
+type SettlementSaveBody = Omit<ContractSettlementItem, 'id' | 'statusName' | 'settlementNo' | 'applicantName'> &
+  Pick<SettlementItem, 'remark' | 'relatedPaymentPlanId' | 'relatedInvoiceId'>;
 
 interface Props {
   /** 合同ID */
   contractId: string;
   /** 合同总金额 */
   contractAmount: number;
-  /** 结算列表 */
-  list: SettlementItem[];
-  /** 结算统计 */
-  stats: SettlementStats;
   /** 付款计划列表（用于关联） */
   paymentPlans?: PaymentPlanItem[];
-  /** 加载状态 */
-  loading?: boolean;
   /** 是否可申请结算 */
   canApply?: boolean;
 }
 
+// 20261104-chenweihua 删除 apply/approve/recall/refresh 四个 emit：
+// 结算的增删改查与刷新全部在本组件内直连接口完成，父组件 detail/index.vue 只传 contractId，
+// 原来靠 emit 把动作抛给父级「假装处理」，是这条链路一直拿不到真实数据的根因。
+
+function formatNumber(value: number | undefined | null): string {
+  if (value === undefined || value === null) return '-';
+  return value.toLocaleString(getLocale());
+}
+
 const message = useMessage();
+
+/** 结算列表：来自 fetchSettlementList，组件内自持，不再由父级透传假数据 */
+const list = ref<SettlementRow[]>([]);
+
+/** 结算统计：来自 fetchSettlementStats，四个数全部由服务端算好 */
+const stats = ref<ContractSettlementStats>({ ...EMPTY_STATS });
+
+/** 列表请求加载态 */
+const listLoading = ref(false);
+
+/** 统计请求加载态 */
+const statsLoading = ref(false);
+
+/** 模板既有的 loading：两个请求任一在途即为真，保证列表与统计都有加载反馈 */
+const loading = computed(() => listLoading.value || statsLoading.value);
 
 // 计算属性 - 替换模板中的toFixed方法调用
 const settlementPercentDisplay = computed(() => `${statsComputed.value.settlementPercent.toFixed(1)}%`);
 
-/** 结算统计计算 */
+/**
+ * 结算统计展示值
+ * 20261104-chenweihua 四个金额一律直取后端 stats 接口返回值，
+ * 原先这里用 totalAmount - settledAmount - pendingAmount 反推未结金额（还夹了 Math.max 兜底），
+ * 等于用前端口径覆盖服务端口径，已连同列表 reduce 的算法一起删除；
+ * 仅保留 settlementPercent 一个纯展示用比例（settled/total，两个数都来自服务端）。
+ */
 const statsComputed = computed(() => {
-  const { totalAmount, settledAmount, pendingAmount } = props.stats;
-  const unsettledAmount = totalAmount - settledAmount - pendingAmount;
-  const settlementPercent = totalAmount > 0 ? (settledAmount / totalAmount) * 100 : 0;
+  const { totalAmount, settledAmount, pendingAmount, unsettledAmount } = stats.value;
   return {
     totalAmount,
     settledAmount,
     pendingAmount,
-    unsettledAmount: Math.max(0, unsettledAmount),
-    settlementPercent
+    unsettledAmount,
+    settlementPercent: totalAmount > 0 ? (settledAmount / totalAmount) * 100 : 0
   };
 });
 
+/**
+ * 20261104-chenweihua 拉列表。
+ * 成功判据是 res.code === '0'（ApiResult 信封由 api.ts 统一补齐），失败弹后端 message。
+ * 所有 id 运行时都是字符串（雪花ID），不做 Number() 转换、不用数组下标当 key。
+ */
+async function loadList(): Promise<void> {
+  if (!props.contractId) return;
+
+  listLoading.value = true;
+  try {
+    const res = await fetchSettlementList(props.contractId);
+    if (res.code === '0') {
+      list.value = res.data;
+    } else {
+      list.value = [];
+      message.error(res.message || '获取结算列表失败');
+    }
+  } finally {
+    listLoading.value = false;
+  }
+}
+
+/** 20261104-chenweihua 拉统计：口径（已结算=已通过/已完成，待结算=草稿/待审）只在服务端一处定义 */
+async function loadStats(): Promise<void> {
+  if (!props.contractId) return;
+
+  statsLoading.value = true;
+  try {
+    const res = await fetchSettlementStats(props.contractId);
+    if (res.code === '0') {
+      stats.value = res.data;
+    } else {
+      stats.value = { ...EMPTY_STATS };
+      message.error(res.message || '获取结算统计失败');
+    }
+  } finally {
+    statsLoading.value = false;
+  }
+}
+
+/** 20261104-chenweihua 列表与统计并发重拉：首次加载、手动刷新、任一写操作成功后共用同一入口，两处数据同源同刻 */
+function loadAll(): Promise<unknown[]> {
+  return Promise.all([loadList(), loadStats()]);
+}
+
+/**
+ * 20261104-chenweihua 挂载即拉、contractId 变化即重拉、为空不发请求（并清掉上一个合同的数据）。
+ * immediate 覆盖首次挂载，省掉再写一个 onMounted 重复判空。
+ */
+watch(
+  () => props.contractId,
+  id => {
+    if (!id) {
+      list.value = [];
+      stats.value = { ...EMPTY_STATS };
+      return;
+    }
+    void loadAll();
+  },
+  { immediate: true }
+);
+
 /** 表格列定义 */
-const columns: DataTableColumns<SettlementItem> = [
+const columns: DataTableColumns<SettlementRow> = [
   {
     title: '结算编号',
     key: 'settlementNo',
@@ -174,6 +280,8 @@ const columns: DataTableColumns<SettlementItem> = [
     width: 90,
     align: 'center',
     render(row) {
+      // 20261104-chenweihua 状态文案直接用后端下发的派生字段 statusName，
+      // 本地 SETTLEMENT_STATUS_MAP 只用来取标签颜色并兜底（后端万一没给中文名）。
       const statusInfo = SETTLEMENT_STATUS_MAP[row.status] || SETTLEMENT_STATUS_MAP.draft;
       return h(
         NTag,
@@ -182,7 +290,7 @@ const columns: DataTableColumns<SettlementItem> = [
           size: 'small',
           round: true
         },
-        { default: () => statusInfo.label }
+        { default: () => row.statusName || statusInfo.label }
       );
     }
   },
@@ -222,8 +330,13 @@ const columns: DataTableColumns<SettlementItem> = [
         )
       );
 
-      // 审核（仅待审核状态）
-      if (row.status === 'pending') {
+      // 20261104-chenweihua 移除「审核」入口：api.ts 未提供结算审批接口（只有 submitSettlement），
+      // 原按钮只 emit('approve') 给父组件、父组件无人处理，是点了没反应的假交互，故按现有能力只保留「提交」。
+      // 同理移除原「撤回」：后端没有撤回接口，草稿可编辑期直接删除即可。
+
+      // 提交（仅草稿：draft -> pending 必须走 submitSettlement 专用接口，
+      // 绝不用 saveSettlement 改 status 假装状态流转）
+      if (row.status === 'draft') {
         actions.push(
           h(
             NButton,
@@ -231,24 +344,24 @@ const columns: DataTableColumns<SettlementItem> = [
               size: 'small',
               type: 'success',
               text: true,
-              onClick: () => handleApprove(row)
+              onClick: () => handleSubmit(row)
             },
-            { default: () => '审核' }
+            { default: () => '提交' }
           )
         );
       }
 
-      // 撤回（仅草稿状态）
+      // 删除（仅草稿状态，真实调用 deleteSettlement）
       if (row.status === 'draft') {
         actions.push(
           h(
             NPopconfirm,
             {
-              onPositiveClick: () => handleRecall(row)
+              onPositiveClick: () => handleDelete(row)
             },
             {
-              trigger: () => h(NButton, { size: 'small', type: 'warning', text: true }, { default: () => '撤回' }),
-              default: () => '确定撤回该结算申请？'
+              trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+              default: () => '确定删除该结算单？'
             }
           )
         );
@@ -262,7 +375,7 @@ const columns: DataTableColumns<SettlementItem> = [
 /** 详情抽屉 */
 const detailDrawerVisible = ref(false);
 const detailDrawerLoading = ref(false);
-const currentSettlement = ref<SettlementItem | null>(null);
+const currentSettlement = ref<SettlementRow | null>(null);
 
 /** 申请表单抽屉 */
 const applyDrawerVisible = ref(false);
@@ -328,7 +441,7 @@ const taxAmount = computed(() => {
 });
 
 /** 打开详情抽屉 */
-function openDetailDrawer(item: SettlementItem) {
+function openDetailDrawer(item: SettlementRow) {
   currentSettlement.value = item;
   detailDrawerVisible.value = true;
 }
@@ -361,35 +474,111 @@ function closeApplyDrawer() {
   applyDrawerVisible.value = false;
 }
 
-/** 提交申请 */
+/**
+ * 20261104-chenweihua 毫秒时间戳 -> 后端严格解析的 'yyyy-MM-dd'。
+ * 必须手动取本地时区的年/月/日拼串：toISOString() 按 UTC 输出，东八区会整体偏一天，
+ * 且带 T/Z 的格式后端日期解析器直接 400。
+ * （反向回填控件用 new Date(后端串.replace(/-/g, '/')).getTime()，避免 Safari/IE 解析失败，
+ * 本组件当前只有新增、没有编辑回填，故暂不需要。）
+ */
+function toYmd(ts: number): string {
+  const d = new Date(ts);
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${month}-${day}`;
+}
+
+/**
+ * 提交结算申请（真实调用 saveSettlement）
+ * 20261104-chenweihua 提交体只带后端认识的字段：
+ * - 不提交 id / settlementNo / statusName / applicantName，全部由后端生成或派生；
+ * - 新增固定 status = 'draft'，后续 draft -> pending 走 submitSettlement 专用接口；
+ * - settlementDate 控件里是毫秒时间戳，提交前转成 'yyyy-MM-dd'；
+ * - taxAmount 后端不重算，按 金额 × 税率 提交并收敛到两位小数（与 BigDecimal scale 对齐）。
+ */
 async function handleSubmitApply() {
+  if (!props.contractId) {
+    message.warning('缺少合同ID');
+    return;
+  }
+
+  const dateTs = applyFormData.value.settlementDate;
+  if (!dateTs) {
+    message.warning('请选择结算日期');
+    return;
+  }
+
+  const body: SettlementSaveBody = {
+    contractId: props.contractId,
+    settlementType: applyFormData.value.settlementType,
+    amount: applyFormData.value.amount ?? 0,
+    taxRate: applyFormData.value.taxRate ?? 0,
+    taxAmount: Math.round(taxAmount.value * 100) / 100,
+    settlementDate: toYmd(dateTs),
+    settlementMethod: applyFormData.value.settlementMethod ?? '',
+    basis: applyFormData.value.basis ?? '',
+    remark: applyFormData.value.remark ?? '',
+    relatedPaymentPlanId: applyFormData.value.relatedPaymentPlanId,
+    relatedInvoiceId: applyFormData.value.relatedInvoiceId,
+    status: 'draft'
+  };
+
   applyFormLoading.value = true;
 
   try {
-    // 模拟提交
-    emit('apply', applyFormData.value);
-    message.success('结算申请提交成功');
-    closeApplyDrawer();
-  } catch (error) {
-    message.error('提交失败');
+    // SettlementSaveBody 刻意不含后端生成字段，调用处按接口签名收窄一次断言
+    const res = await saveSettlement(body as ContractSettlementItem);
+    if (res.code === '0') {
+      message.success('结算申请提交成功');
+      closeApplyDrawer();
+      await loadAll();
+    } else {
+      message.error(res.message || '提交失败');
+    }
   } finally {
     applyFormLoading.value = false;
   }
 }
 
-/** 处理审核 */
-function handleApprove(item: SettlementItem) {
-  emit('approve', item);
+/**
+ * 提交审批（草稿 -> 待审批）
+ * 20261104-chenweihua 走 submitSettlement 专用接口，由服务端校验状态并流转，
+ * 不用 saveSettlement 改 status 假装流转；id 全程按字符串传递。
+ */
+async function handleSubmit(row: SettlementRow) {
+  listLoading.value = true;
+  try {
+    const res = await submitSettlement(row.id);
+    if (res.code === '0') {
+      message.success('已提交审批');
+      await loadAll();
+    } else {
+      message.error(res.message || '提交审批失败');
+    }
+  } finally {
+    listLoading.value = false;
+  }
 }
 
-/** 处理撤回 */
-function handleRecall(item: SettlementItem) {
-  emit('recall', item);
+/** 删除结算单（真实调用 deleteSettlement，成功后列表与统计一起重拉） */
+async function handleDelete(row: SettlementRow) {
+  listLoading.value = true;
+  try {
+    const res = await deleteSettlement(row.id);
+    if (res.code === '0') {
+      message.success('删除成功');
+      await loadAll();
+    } else {
+      message.error(res.message || '删除失败');
+    }
+  } finally {
+    listLoading.value = false;
+  }
 }
 
-/** 刷新数据 */
+/** 刷新数据：20261104-chenweihua 直连接口重拉列表与统计，不再只 emit 一个无人处理的事件 */
 function handleRefresh() {
-  emit('refresh');
+  return loadAll();
 }
 
 /** 格式化金额 */
@@ -493,7 +682,7 @@ function formatAmount(value: number | undefined): string {
           :columns="columns"
           :data="list"
           :pagination="false"
-          :row-key="(row: SettlementItem) => row.id"
+          :row-key="(row: SettlementRow) => row.id"
           striped
           size="small"
         />
@@ -546,7 +735,8 @@ function formatAmount(value: number | undefined): string {
             </NDescriptionsItem>
             <NDescriptionsItem label="状态">
               <NTag :type="SETTLEMENT_STATUS_MAP[currentSettlement.status]?.type" size="small" round>
-                {{ SETTLEMENT_STATUS_MAP[currentSettlement.status]?.label || '-' }}
+                <!-- 20261104-chenweihua 状态文案优先用后端派生的 statusName，本地字典仅兜底 -->
+                {{ currentSettlement.statusName || SETTLEMENT_STATUS_MAP[currentSettlement.status]?.label || '-' }}
               </NTag>
             </NDescriptionsItem>
             <NDescriptionsItem label="申请人">
@@ -629,18 +819,11 @@ function formatAmount(value: number | undefined): string {
         <template #footer>
           <NSpace justify="end">
             <NButton @click="closeDetailDrawer">关闭</NButton>
-            <NButton
-              v-if="currentSettlement?.status === 'pending'"
-              type="success"
-              @click="
-                () => {
-                  handleApprove(currentSettlement!);
-                  closeDetailDrawer();
-                }
-              "
-            >
-              审核
-            </NButton>
+            <!--
+              20261104-chenweihua 原「审核」按钮已移除：api.ts 未提供结算审批接口，
+              该按钮只 emit('approve') 且父组件无人处理，属于点了没反应的假入口；
+              状态流转入口只保留列表行的「提交」（走 submitSettlement 专用接口）。
+            -->
           </NSpace>
         </template>
       </NDrawerContent>

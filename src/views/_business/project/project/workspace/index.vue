@@ -42,6 +42,13 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import {
+  CheckmarkCircleOutline,
+  DocumentTextOutline,
+  EllipsisHorizontalOutline,
+  FolderOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 
 // 引入API服务
 import { fetchTaskList } from '@/service/api/project';

@@ -26,6 +26,13 @@ export interface CrmOpportunityActionHandlers {
   onDetail?: (row: CrmOpportunity) => void;
   onEdit?: (row: CrmOpportunity) => void;
   onRemove?: (row: CrmOpportunity) => void;
+  /**
+   * 置顶 / 取消置顶。
+   *
+   * 20261105-chenweihua（BP-14）：原型行内第四个按钮就是「置顶」，
+   * 后端补了 is_top 标记列（迁移 V20261105_01）—— 这里接真接口。
+   */
+  onToggleTop?: (row: CrmOpportunity) => void;
   onTransfer?: (row: CrmOpportunity) => void;
   onTeam?: (row: CrmOpportunity) => void;
   onProduct?: (row: CrmOpportunity) => void;
@@ -40,17 +47,23 @@ interface ActionSpec {
   key: keyof CrmOpportunityActionHandlers;
   label: string;
   type?: 'primary' | 'error';
+  /** 文案随行状态变化时用它（如「置顶 / 取消置顶」） */
+  dynamicLabel?: (row: CrmOpportunity) => string;
 }
 
 /**
- * 行内动作顺序 = 原型的「跟进 / 编辑 / 删除」。
+ * 行内动作顺序 = 原型的「跟进 / 编辑 / 置顶 / 删除」。
  *
  * 20261027-chenweihua：转移商机 / 添加协作 / 转为订单等动作在原型的**工具栏**上，
  * 不在行内；行内只留原型明确列出的三个。
+ *
+ * 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶」接上真接口，
+ * 位置按原型放在「编辑」与「删除」之间 —— 原型的行内顺序是 跟进 / 编辑 / 置顶 / 删除。
  */
 const ACTION_SPECS: ActionSpec[] = [
   { key: 'onFollowup', label: '跟进', type: 'primary' },
   { key: 'onEdit', label: '编辑' },
+  { key: 'onToggleTop', label: '置顶', dynamicLabel: row => (row.isTop ? '取消置顶' : '置顶') },
   { key: 'onRemove', label: '删除', type: 'error' },
   { key: 'onDetail', label: '详情' },
   { key: 'onTransfer', label: '转移商机' },
@@ -186,7 +199,7 @@ export function buildOpportunityColumns(handlers: CrmOpportunityActionHandlers):
                   type: spec.type ?? 'default',
                   onClick: () => handlers[spec.key]?.(row)
                 },
-                { default: () => spec.label }
+                { default: () => (spec.dynamicLabel ? spec.dynamicLabel(row) : spec.label) }
               )
             )
         }

@@ -472,6 +472,26 @@ html.has-custom-bg
   flex: 0 0 auto;
 }
 
+/* D) 列表卡片「内容区第一行是筛选条」的布局（需卡片显式加 .list-card 才生效）
+   触发：统一后的搜索栏形态——头部只放标题+操作按钮（恒定一行），筛选条 .filter-row
+         落在卡片内容区第一行，其后是表格。
+   问题：内容区默认是块级容器，表格上的 h-full 会解析成「内容区全高」，
+         于是「筛选条(44) + 表格(100%)」总高超出内容区，被卡片 overflow:hidden 裁掉。
+   策略：内容区改为纵向 flex —— 筛选条不参与伸缩，其余子项 min-height:0 允许收缩，
+         表格因此恰好拿到「内容区高度 - 筛选条高度」，全项目各页头部/筛选行高度一致。 */
+.n-card.list-card > .n-card__content {
+  display: flex;
+  flex-direction: column;
+}
+
+.n-card.list-card > .n-card__content > .filter-row {
+  flex: none;
+}
+
+.n-card.list-card > .n-card__content > :not(.filter-row) {
+  min-height: 0;
+}
+
 /* ---------------------------------------------------------------------------
    20260902-Tab 背景固定使用主题容器色，避免在自定义背景页面上透明
    触发：页面级容器透明后，NTabs 默认继承透明背景，会透出系统渐变背景。

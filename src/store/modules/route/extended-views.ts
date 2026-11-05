@@ -471,6 +471,14 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   info_article_detail: () => import('@/views/info/article/detail/index.vue'),
   info_article_editor: () => import('@/views/info/article/editor/index.vue'),
   info_special_detail: () => import('@/views/info/special/detail/index.vue'),
+  // 20261104-信息平台新版页面（按设计稿实现，静态数据）
+  info_portal: () => import('@/views/info/portal/index.vue'),
+  info_news_list: () => import('@/views/info/news/list.vue'),
+  info_news_detail: () => import('@/views/info/news/detail.vue'),
+  info_news_audit: () => import('@/views/info/news/audit.vue'),
+  info_news_stat: () => import('@/views/info/news/stat.vue'),
+  info_news_publish: () => import('@/views/info/news/publish.vue'),
+  info_system_config: () => import('@/views/info/system/config.vue'),
 
   // === 20260825-项目详情V2（全功能模块：26个标签页） ===
   project_detail_v2: () => import('@/views/_business/project/project/detail-v2/index.vue'),

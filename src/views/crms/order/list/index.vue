@@ -14,8 +14,11 @@
  *
  * <p><b>默认 8 列</b>：订单编号 / 订单标题 / 关联客户 / 审批状态 / 订单总金额 / 已回款金额 / 已开票金额 / 操作。
  *
- * <p><b>行内动作</b>：跟进 / 编辑 / 删除（原型另有「置顶」，后端无字段，不做）。
+ * <p><b>行内动作</b>：跟进 / 编辑 / 置顶 / 删除。
  * 编辑 / 删除 / 提交审批 / 撤销审批 仍按订单状态机给 —— 状态机的口径在详情页与列表页必须一致。
+ *
+ * 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶」接上真接口。
+ * 置顶与审批状态无关（终态单据也能置顶），所以它不进状态机，固定排在「跟进」之后。
  *
  * <p><b>已知差距</b>：
  * ① 「已回款金额 / 已开票金额」已由后端按回款单 / 发票单汇总（BP-09）；
@@ -28,6 +31,8 @@ import { useMessage } from 'naive-ui';
 import { crmOpportunityApi, crmOrderApi } from '@/service/api/crms';
 import { useCrmStore } from '@/store/modules/crms';
 import { useAuth } from '@/hooks/business/auth';
+import { useCrmTop } from '@/views/crms/utils/top';
+import { useCrmBatchRemove } from '@/views/crms/utils/batch-remove';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListToolbar from '@/views/crms/components/CrmListToolbar.vue';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
@@ -96,6 +101,22 @@ function afterWrite(): void {
 }
 
 const actions = useOrderActions({ userOptions, onWrite: afterWrite });
+
+/**
+ * 置顶动作（BP-14）。
+ *
+ * 20261105-chenweihua：行内「置顶」按钮与底栏「置顶记录」是同一个动作，
+ * 逻辑放在 {@link useCrmTop} 里共用。
+ */
+const topActions = useCrmTop({ domain: 'order', label: '订单', onWrite: afterWrite });
+
+/** 批量删除勾选行 */
+const batchRemove = useCrmBatchRemove({
+  domain: 'order',
+  label: '订单',
+  removeOne: id => crmOrderApi.remove(id),
+  onWrite: afterWrite
+});
 
 async function loadData(): Promise<void> {
   loading.value = true;
@@ -257,6 +278,29 @@ function handleMore(key: string): void {
   actions.handleRevoke(row).catch(() => undefined);
 }
 
+/**
+ * 底栏「更多操作⌄」（BP-14）。
+ *
+ * 20261105-chenweihua：原型的底栏下拉是「置顶记录 / 删除记录」两项
+ * （Axure 注释写明「至少需选择1条数据」），与工具栏那个「更多操作」是两个不同的下拉。
+ * 这一页此前只有工具栏的下拉 —— 现在把底栏这个补上。
+ */
+const footerMoreOptions = computed(() => {
+  const options: { label: string; key: string }[] = [];
+  if (hasAuth(ORDER_PERMS.edit.code)) options.push({ label: '置顶记录', key: 'top' });
+  if (hasAuth(ORDER_PERMS.remove.code)) options.push({ label: '删除记录', key: 'remove' });
+  return options;
+});
+
+function handleFooterMore(key: string): void {
+  if (key === 'top') {
+    // 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶记录」接上真接口。
+    topActions.topSelected(checkedRowKeys.value);
+    return;
+  }
+  batchRemove.removeSelected(checkedRowKeys.value);
+}
+
 /** 行内动作：跟进 + 状态机给的编辑/删除/提交/撤销 */
 const baseColumns = computed(() =>
   buildOrderColumns({
@@ -264,6 +308,7 @@ const baseColumns = computed(() =>
     onFollowup: hasAuth(ORDER_PERMS.followupAdd.code) ? row => actions.openFollowup(row) : undefined,
     onEdit: hasAuth(ORDER_PERMS.edit.code) ? row => actions.openEdit(row) : undefined,
     onRemove: hasAuth(ORDER_PERMS.remove.code) ? row => actions.handleRemove(row) : undefined,
+    onToggleTop: hasAuth(ORDER_PERMS.edit.code) ? row => topActions.toggleTop(row) : undefined,
     onSubmit: hasAuth(ORDER_PERMS.submit.code)
       ? row => {
           actions.handleSubmit(row).catch(() => undefined);
@@ -421,7 +466,13 @@ onMounted(() => {
       @update:page-size="handlePageSizeChange"
       @select-all="handleSelectAll"
       @invert="handleInvert"
-    />
+    >
+      <template #actions>
+        <NDropdown :options="footerMoreOptions" trigger="click" @select="handleFooterMore">
+          <NButton size="small">更多操作 ▾</NButton>
+        </NDropdown>
+      </template>
+    </CrmListFooter>
 
     <OrderFormModal
       :show="actions.formShow.value"

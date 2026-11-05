@@ -38,7 +38,7 @@ function getImApiBase(): string {
  *         浏览器收到 200 而非 101 ⇒「Unexpected response code: 200」；
  *   · SSE：HTTP 端点如实回 401。
  * 连续失败又触发重连风暴，风暴里每次 open 都会 register 同一 deviceId，5 秒内又被前端
- * 防重复提交拦下 —— 即「数据正在处理，请勿重复提交」。改成读后端时效后三者一起消失。
+ * 防重提交拦下 —— 即「数据正在处理，请勿重复提交」。改成读后端时效后三者一起消失。
  */
 const TICKET_TTL_FALLBACK_MS = 30000;
 

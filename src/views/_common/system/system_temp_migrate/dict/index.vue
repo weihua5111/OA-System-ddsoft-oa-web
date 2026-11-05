@@ -250,7 +250,7 @@ function renderLabel({ option }: { option: TreeOption }) {
     <NTooltip placement="left">
       {{
         trigger: () => (
-          <div class="w-200px flex gap-6px overflow-hidden text-ellipsis whitespace-nowrap">
+          <div class="flex gap-6px overflow-hidden text-ellipsis whitespace-nowrap w-200px">
             <span>{option.dictName}</span>
             <span class="text-12px text-gray-500">( {option.dictType} )</span>
           </div>
@@ -397,14 +397,10 @@ const tableTitle = computed(() => {
     </template>
     <div class="h-full flex-col-stretch gap-12px overflow-hidden lt-sm:overflow-auto">
       <TableRowCheckAlert v-model:checked-row-keys="checkedRowKeys" />
-      <!-- 20261016-chenweihua：参考 /system/role，搜索从表格上方独立大卡片迁入列表卡片 #header，
-           与「字典类型标题」同一行；tableTitle 是返回 VNode 的 computed，用 component :is 渲染 -->
-      <NCard :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+      <!-- 20261104-chenweihua：筛选条移入卡片内容区第一行，头部只留 tableTitle（computed VNode，用 component :is 渲染） -->
+      <NCard :bordered="false" size="small" class="list-card card-wrapper sm:flex-1-hidden">
         <template #header>
-          <div class="min-w-0 flex flex-nowrap items-center gap-x-12px">
-            <div class="dict-title-slot"><component :is="tableTitle" /></div>
-            <DictDataSearch v-model:model="searchParams" @reset="handleResetSearch" @search="getDataByPage" />
-          </div>
+          <div class="dict-title-slot"><component :is="tableTitle" /></div>
         </template>
         <template #header-extra>
           <TableHeaderOperation
@@ -430,6 +426,7 @@ const tableTitle = computed(() => {
             </template>
           </TableHeaderOperation>
         </template>
+        <DictDataSearch v-model:model="searchParams" @reset="handleResetSearch" @search="getDataByPage" />
         <NDataTable
           v-model:checked-row-keys="checkedRowKeys"
           :columns="columns"

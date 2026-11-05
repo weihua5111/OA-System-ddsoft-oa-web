@@ -645,6 +645,7 @@ function loadDetail() {
     const data = unwrapPayload(res);
     if (data) {
       Object.assign(formMenu.value, data);
+      formMenu.value.sort = Number(data?.sort ?? 0);
       formMenu.value.parentId = normalizeParentId(data?.parentId ?? data?.parent?.id);
       // 20260816-统一打开方式：openWay 优先；旧节点 openWay 为空时按旧 urlOpen 迁移，保证侧栏点击遵循"打开方式"
       reconcileOpenWay(data);
@@ -1144,6 +1145,7 @@ watch(
   data => {
     if (data && Object.keys(data).length > 0) {
       Object.assign(formMenu.value, data);
+      formMenu.value.sort = Number(data?.sort ?? 0);
       // 20261102-陈伟华-该 watcher 会把外部数据整体灌回表单，父节点必须同口径归一，
       // 否则一旦外部重新下发数据，用户刚改的上级菜单会被静默覆盖回原值（“保存后没生效”的另一条路径）
       formMenu.value.parentId = normalizeParentId(data.parentId ?? data.parent?.id);

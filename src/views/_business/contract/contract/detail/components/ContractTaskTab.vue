@@ -1,6 +1,31 @@
-/** * 合同任务管理Tab组件 * * 展示合同关联的任务列表，支持新建、编辑、评论和甘特图视图 */
 <script setup lang="ts">
-import { computed, h, ref } from 'vue';
+/**
+ * 合同任务管理Tab组件
+ *
+ * 20261105-chenweihua 去 mock、接真实接口（/system/contract/task 与 /task/{taskId}/comment）。
+ * 下面每一条都是打后端实测钉死的约束，改代码前先看，别凭直觉回退成 mock 时代的写法：
+ *  1) 数据自持：列表由本组件用 fetchTaskList(contractId) 拉取，不再接收父层的 taskList prop，
+ *     也不再 emit create/update/delete/addComment。父层原来的处理函数只往内存数组里 push/splice，
+ *     刷新即全丢；它自造的 task_x 主键拿去调后端必然 404。
+ *  2) 整行覆盖语义：POST /task 带 id 即 updateById 全列覆盖，请求体里没出现的列会被写成 NULL
+ *     （实测 description / assigneeName / dueDate 被抹平、progress 归 0、completedDate 丢失）。
+ *     所以「编辑」必须把该行所有列回填后再提交；只改状态走 PUT /task/{id}/status，它只动状态列。
+ *  3) 日期：startDate / dueDate / completedDate 后端是 LocalDate，只认 'yyyy-MM-dd'。
+ *     提交 toISOString() 产出的 2026-11-04T00:00:00.000Z 会被直接判 400，故禁用，统一手工补零。
+ *  4) status 白名单只有 pending / processing / completed / cancelled，越界值后端报错；
+ *     置 completed 时服务端强制 progress=100 并补 completedDate，前端不要自己算也不必回传。
+ *  5) 文案：任务实体没有任何 *Name 派生列（工单、变更才有 typeName/statusName），
+ *     状态与优先级文案只能本地映射。
+ *  6) 评论：列表接口已批量带回 commentCount（仅用于显示条数），正文要点开详情再
+ *     GET /task/{taskId}/comment。评论人由服务端按登录态写入，前端传的 userId/userName 不采信；
+ *     后端没有删除评论的接口，所以界面不提供删评论入口。
+ *  7) 负责人：改用项目标准人员选择器 UserSelector（与合同表单 ParticipantForm 同一套），
+ *     不再用写死的 mock 用户。返回的 userId 是雪花字符串，全程按字符串透传，严禁 Number()（19 位丢精度）。
+ *  8) 分页：/task/{contractId} 没有分页参数，一次返回该合同全部任务，只能本地切片。
+ *     原来在 computed 里写 pagination.total 属于「计算属性带副作用」，现已拆成纯切片 + filteredTotal；
+ *     NPagination 也没有 total 这个 prop（只有 itemCount / pageCount），原来传 total 是无效的。
+ */
+import { computed, h, ref, watch } from 'vue';
 import {
   NAvatar,
   NButton,
@@ -20,55 +45,78 @@ import {
   NInput,
   NInputNumber,
   NPagination,
+  NPopconfirm,
   NPopover,
   NProgress,
   NSelect,
   NSpace,
   NTag,
-  NText
+  NText,
+  useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import {
+  AddOutline,
+  AlertCircleOutline,
+  BarChartOutline,
+  ChatbubbleOutline,
+  CheckmarkCircleOutline,
+  CreateOutline,
+  ListOutline,
+  TimeOutline,
+  TrashOutline
+} from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import type { TaskComment, TaskItem, TaskPriority, TaskStatus } from '../../types';
+import { addTaskComment, deleteTask, fetchTaskCommentList, fetchTaskList, saveTask, updateTaskStatus } from '../../api';
+
+/** ========== 类型定义 ========== */
 
 /**
- * 任务表单数据
+ * UserSelector confirm 回调项
+ * 20261105-chenweihua 该组件是 <script setup>，内部的 UserItem 并没有 export，
+ * 所以不能 `import type { SelectedUser } from '.../UserSelector/index.vue'`（编译期直接 TS2614）。
+ * 这里与合同表单 ParticipantForm 一样，按本组件用到的字段声明最小结构类型。
+ * 注意字段名是 id / name / photo / dept，不是接口里常见的 userId / nickName / avatar；
+ * 按后端字段名取值会静默拿到 undefined，负责人就成了「undefined」。
  */
-export interface TaskFormData {
-  id?: string;
-  title: string;
-  description?: string;
-  assigneeId?: number;
-  assigneeName?: string;
-  assigneeAvatar?: string;
-  startDate?: number;
-  dueDate?: number;
-  priority: TaskPriority;
-  progress: number;
+interface SelectedUser {
+  id: string | number;
+  name: string;
+  photo?: string;
+  dept?: string;
+}
+
+/** ========== Props ========== */
+
+interface Props {
+  /** 合同ID：详情路由 query.id 传入，是列表的唯一查询条件 */
+  contractId: string;
+  /**
+   * 是否可编辑（新建/编辑/删除/改状态）
+   * 20261105-chenweihua 默认值由 false 改为 true：父层现在通过通用 <component :is>
+   * 只传 contract-id，不再显式传 editable，留 false 会让「新建任务」永远点不到。
+   */
+  editable?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  taskList: () => [],
-  editable: false
+  editable: true
 });
-
-const emit = defineEmits<{
-  (e: 'refresh'): void;
-  (e: 'create', data: Partial<TaskFormData>): void;
-  (e: 'update', data: TaskItem): void;
-  (e: 'delete', id: string): void;
-  (e: 'addComment', taskId: string, content: string): void;
-}>();
 
 /** ========== 常量定义 ========== */
 
-/** 任务状态映射 */
+/** 无头像时的占位图，与合同成员、工单保持同一张 */
+const DEFAULT_AVATAR = '/image/touxiang.svg';
+
+/** 任务状态映射（后端不下发 statusName，文案与配色都在这里） */
 const TASK_STATUS_MAP: Record<
   TaskStatus,
   { label: string; type: 'default' | 'success' | 'warning' | 'error' | 'info'; color: string }
 > = {
   pending: { label: '待处理', type: 'default', color: '#909399' },
-  processing: { label: '进行中', type: 'primary', color: '#0088fe' },
+  processing: { label: '进行中', type: 'info', color: '#0088fe' },
   completed: { label: '已完成', type: 'success', color: '#67c23a' },
   cancelled: { label: '已取消', type: 'error', color: '#f56c6c' }
 };
@@ -84,30 +132,83 @@ const TASK_PRIORITY_MAP: Record<
   urgent: { label: '紧急', type: 'error', color: '#f56c6c' }
 };
 
-/** ========== Props & Emits ========== */
+/** 表格内快速改状态的下拉选项，顺序即白名单顺序 */
+const STATUS_OPTIONS = (Object.keys(TASK_STATUS_MAP) as TaskStatus[]).map(status => ({
+  label: TASK_STATUS_MAP[status].label,
+  value: status
+}));
 
-interface Props {
-  /** 合同ID */
+/** ========== 表单模型 ========== */
+
+/** 新建/编辑抽屉的表单：日期存 NDatePicker 的毫秒时间戳，提交前才转成后端要的 'yyyy-MM-dd' */
+interface TaskFormData {
+  title: string;
+  description: string;
+  priority: TaskPriority;
+  progress: number;
+  assigneeId: string | null;
+  assigneeName: string;
+  assigneeAvatar: string;
+  startDate: number | null;
+  dueDate: number | null;
+}
+
+/** 空表单，新建与「编辑」共用一个初始化口，避免两处字面量各写各的 */
+function emptyForm(): TaskFormData {
+  return {
+    title: '',
+    description: '',
+    priority: 'medium',
+    progress: 0,
+    assigneeId: null,
+    assigneeName: '',
+    assigneeAvatar: '',
+    startDate: null,
+    dueDate: null
+  };
+}
+
+/**
+ * 提交给后端的任务整行
+ * 20261105-chenweihua 字段必须齐：POST /task 带 id 是全列覆盖，缺列即清列（见文件头第 2 条）。
+ * 可空字段一律给 null 而不是 undefined，让「清空描述」这种操作能真正落库。
+ */
+interface TaskPayload {
+  id?: string;
   contractId: string;
-  /** 任务列表 */
-  taskList?: TaskItem[];
-  /** 是否可编辑 */
-  editable?: boolean;
+  title: string;
+  description: string | null;
+  status: TaskStatus;
+  priority: TaskPriority;
+  assigneeId: string | null;
+  assigneeName: string | null;
+  assigneeAvatar: string | null;
+  startDate: string | null;
+  dueDate: string | null;
+  progress: number;
+  completedDate: string | null;
 }
 
 /** ========== 状态 ========== */
 
+const message = useMessage();
+
 /** 当前视图模式 */
 const viewMode = ref<'list' | 'gantt'>('list');
 
-/** 任务列表数据 */
-const taskData = ref<TaskItem[]>(props.taskList);
+/** 任务列表：唯一数据源是 fetchTaskList */
+const taskData = ref<TaskItem[]>([]);
 
-/** 分页状态 */
+/** 列表加载态，驱动表格 loading */
+const loading = ref(false);
+
+/** 正在改状态的行ID：让该行下拉在请求期间置灰，防止连点提交两个状态 */
+const statusUpdatingId = ref('');
+
+/** 分页状态（total 不再放这里，改由 filteredTotal 计算，见文件头第 8 条） */
 const pagination = ref({
   page: 1,
-  pageSize: 10,
-  total: 0
+  pageSize: 10
 });
 
 /** 筛选状态 */
@@ -124,47 +225,19 @@ const detailDrawerVisible = ref(false);
 const detailTask = ref<TaskItem | null>(null);
 const taskComments = ref<TaskComment[]>([]);
 const newComment = ref('');
+const commentSubmitting = ref(false);
 
 /** 表单数据 */
-const formData = ref<TaskFormData>({
-  title: '',
-  description: '',
-  priority: 'medium',
-  progress: 0
-});
+const formData = ref<TaskFormData>(emptyForm());
 
-/** 模拟用户列表 */
-const mockUserList = ref([
-  { id: 1, name: '张三', photo: '/image/touxiang.svg' },
-  { id: 2, name: '李四', photo: '/image/touxiang.svg' },
-  { id: 3, name: '王五', photo: '/image/touxiang.svg' }
-]);
-
-/** 模拟评论数据 */
-const mockComments = [
-  {
-    id: 'c1',
-    taskId: 't1',
-    content: '任务已开始，准备材料中',
-    userId: 1,
-    userName: '张三',
-    createTime: '2026-04-20 10:30'
-  },
-  {
-    id: 'c2',
-    taskId: 't1',
-    content: '进度正常，预计本周完成',
-    userId: 2,
-    userName: '李四',
-    createTime: '2026-04-21 14:20'
-  }
-] satisfies TaskComment[];
+/** 人员选择器：limit=1，负责人只选一个 */
+const assigneeSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
 /** ========== 计算属性 ========== */
 
-/** 过滤后的任务列表 */
+/** 过滤后的任务列表（甘特图和分页都以它为准） */
 const filteredTaskList = computed(() => {
-  let list = [...taskData.value];
+  let list = taskData.value;
   if (filterStatus.value !== 'all') {
     list = list.filter(t => t.status === filterStatus.value);
   }
@@ -174,24 +247,23 @@ const filteredTaskList = computed(() => {
   return list;
 });
 
-/** 分页后的任务列表 */
+/** 筛选后的总条数 */
+const filteredTotal = computed(() => filteredTaskList.value.length);
+
+/** 当前页要渲染的行：纯切片，不再有写 pagination 的副作用 */
 const paginatedTaskList = computed(() => {
   const start = (pagination.value.page - 1) * pagination.value.pageSize;
-  const end = start + pagination.value.pageSize;
-  pagination.value.total = filteredTaskList.value.length;
-  return filteredTaskList.value.slice(start, end);
+  return filteredTaskList.value.slice(start, start + pagination.value.pageSize);
 });
 
 /** 任务统计 */
 const taskStats = computed(() => {
   const list = taskData.value;
-  const now = new Date().toISOString().split('T')[0];
   return {
     total: list.length,
     processing: list.filter(t => t.status === 'processing').length,
     completed: list.filter(t => t.status === 'completed').length,
-    overdue: list.filter(t => t.dueDate && t.dueDate < now && t.status !== 'completed' && t.status !== 'cancelled')
-      .length
+    overdue: list.filter(t => isOverdue(t)).length
   };
 });
 
@@ -203,13 +275,31 @@ const ganttDateRange = computed(() => {
   return { start: startOfMonth, end: endOfMonth };
 });
 
-/** 负责人选项 */
-const assigneeOptions = computed(() =>
-  mockUserList.value.map(u => ({
-    label: u.name,
-    value: u.id
-  }))
-);
+/** ========== 日期工具 ========== */
+
+/**
+ * 毫秒时间戳 -> 后端要的 'yyyy-MM-dd'
+ * 20261105-chenweihua 用本地时间取年月日并补零，不能用 toISOString()：
+ * 那是 UTC，东八区 0 点到 8 点之间会少一天，且带 Z 后缀会被后端判 400。
+ */
+function toBackendDate(ts: number): string {
+  const d = new Date(ts);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** 'yyyy-MM-dd' -> 本地零点时间戳，供 NDatePicker 回填；空值或脏值返回 null */
+function dateStrToTs(s?: string | null): number | null {
+  if (!s) return null;
+  const [y, m, d] = s.slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d).getTime();
+}
+
+/** 今天的 'yyyy-MM-dd'，逾期判断用 */
+function todayStr(): string {
+  return toBackendDate(Date.now());
+}
 
 /** ========== 方法 ========== */
 
@@ -223,119 +313,229 @@ function getPriorityConfig(priority: TaskPriority) {
   return TASK_PRIORITY_MAP[priority] || TASK_PRIORITY_MAP.medium;
 }
 
-/** 获取头像URL */
-function getAvatarUrl(image?: string): string {
-  return image || '/image/touxiang.svg';
+/** 甘特图条形的配色，与状态标签同源 */
+function getTaskColor(status: TaskStatus): string {
+  return getStatusConfig(status).color;
 }
 
-/** 判断是否逾期 */
+/** 获取头像URL */
+function getAvatarUrl(image?: string): string {
+  return image || DEFAULT_AVATAR;
+}
+
+/** 判断是否逾期：无截止日、已完成、已取消都不算逾期 */
 function isOverdue(task: TaskItem): boolean {
   if (!task.dueDate || task.status === 'completed' || task.status === 'cancelled') {
     return false;
   }
-  const now = new Date().toISOString().split('T')[0];
-  return task.dueDate < now;
+  // 'yyyy-MM-dd' 是定长补零格式，字符串比较即日期比较，不必再 new Date() 走时区
+  return task.dueDate < todayStr();
 }
+
+/**
+ * 拉任务列表。
+ * contractId 为空就不发请求，否则会打到 /task/undefined 这种必然失败的接口。
+ * api.ts 的 request 已把异常收敛成 { code: '-1' }，永不 reject，所以这里只 try/finally 收尾 loading。
+ */
+async function loadTaskList(): Promise<void> {
+  const contractId = props.contractId;
+  if (!contractId) {
+    taskData.value = [];
+    return;
+  }
+  loading.value = true;
+  try {
+    const res = await fetchTaskList(contractId);
+    // 请求返回时合同已经切走：这批行不属于当前合同，直接丢弃，不覆盖界面
+    if (props.contractId !== contractId) return;
+    if (res.code === '0') {
+      taskData.value = res.data ?? [];
+      // 删除或筛完以后当前页可能越界，回到第一页，避免「有数据却是空表」
+      if ((pagination.value.page - 1) * pagination.value.pageSize >= filteredTotal.value) {
+        pagination.value.page = 1;
+      }
+      // 抽屉里挂着的是行的旧引用，重新拉取后必须指向新对象，
+      // 否则详情显示的是改前的状态、编辑又会拿旧值去整行覆盖
+      detailTask.value = rebind(detailTask.value);
+      editingTask.value = rebind(editingTask.value);
+    } else {
+      message.error(res.message);
+    }
+  } finally {
+    loading.value = false;
+  }
+}
+
+/** 在最新列表里找到同一 id 的行；找不到（已被删除）返回 null */
+function rebind(row: TaskItem | null): TaskItem | null {
+  if (!row) return null;
+  return taskData.value.find(t => t.id === row.id) ?? null;
+}
+
+// 20261105-chenweihua immediate：挂载即拉一次，contractId 变化自动重拉，
+// 一个触发口 cover「挂载」和「切换合同」两种时机，不再另写 onMounted。
+watch(
+  () => props.contractId,
+  () => void loadTaskList(),
+  { immediate: true }
+);
+
+// 筛选条件一变就回到第一页，否则会停在一个已经不存在的页码上显示空表
+watch([filterStatus, filterPriority], () => {
+  pagination.value.page = 1;
+});
 
 /** 打开新建抽屉 */
 function openCreateDrawer() {
   drawerTitle.value = '新建任务';
   editingTask.value = null;
-  formData.value = {
-    title: '',
-    description: '',
-    priority: 'medium',
-    progress: 0
-  };
+  formData.value = emptyForm();
   drawerVisible.value = true;
 }
 
-/** 打开编辑抽屉 */
+/** 打开编辑抽屉：把后端行回填成表单形态（日期串 -> 时间戳，雪花ID -> 字符串） */
 function openEditDrawer(task: TaskItem) {
   drawerTitle.value = '编辑任务';
   editingTask.value = task;
   formData.value = {
-    id: task.id,
-    title: task.title,
-    description: task.description,
-    assigneeId: task.assigneeId,
-    assigneeName: task.assigneeName,
-    assigneeAvatar: task.assigneeAvatar,
-    startDate: task.startDate ? new Date(task.startDate).getTime() : undefined,
-    dueDate: task.dueDate ? new Date(task.dueDate).getTime() : undefined,
-    priority: task.priority,
-    progress: task.progress || 0
+    title: task.title ?? '',
+    description: task.description ?? '',
+    priority: task.priority ?? 'medium',
+    progress: task.progress ?? 0,
+    assigneeId: task.assigneeId == null ? null : String(task.assigneeId),
+    assigneeName: task.assigneeName ?? '',
+    assigneeAvatar: task.assigneeAvatar ?? '',
+    startDate: dateStrToTs(task.startDate),
+    dueDate: dateStrToTs(task.dueDate)
   };
   drawerVisible.value = true;
 }
 
-/** 打开详情抽屉 */
+/** 打开详情抽屉，并按需拉评论 */
 function openDetailDrawer(task: TaskItem) {
   detailTask.value = task;
-  taskComments.value = mockComments.filter(c => c.taskId === task.id);
-  if (taskComments.value.length === 0) {
-    taskComments.value = [...mockComments];
-  }
+  taskComments.value = [];
   newComment.value = '';
   detailDrawerVisible.value = true;
+  void loadTaskComments(task.id);
 }
 
-/** 保存任务 */
-function handleSaveTask() {
-  if (!formData.value.title.trim()) {
-    return;
-  }
-
-  const selectedUser = mockUserList.value.find(u => u.id === formData.value.assigneeId);
-
-  if (editingTask.value) {
-    const updated: TaskItem = {
-      ...editingTask.value,
-      title: formData.value.title,
-      description: formData.value.description,
-      priority: formData.value.priority,
-      progress: formData.value.progress,
-      assigneeId: formData.value.assigneeId,
-      assigneeName: selectedUser?.name || formData.value.assigneeName,
-      assigneeAvatar: selectedUser?.photo || formData.value.assigneeAvatar,
-      startDate: formData.value.startDate ? new Date(formData.value.startDate).toISOString().split('T')[0] : undefined,
-      dueDate: formData.value.dueDate ? new Date(formData.value.dueDate).toISOString().split('T')[0] : undefined
-    };
-    emit('update', updated);
+/**
+ * 拉某条任务的评论。
+ * 详情抽屉里可以连续点开不同任务，await 之后必须再核对一次 id，
+ * 否则慢的那次响应会把评论灌到当前正在看的任务上。
+ */
+async function loadTaskComments(taskId: string): Promise<void> {
+  const res = await fetchTaskCommentList(taskId);
+  if (detailTask.value?.id !== taskId) return;
+  if (res.code === '0') {
+    taskComments.value = res.data ?? [];
   } else {
-    const newTask: Partial<TaskFormData> = {
-      title: formData.value.title,
-      description: formData.value.description,
-      priority: formData.value.priority,
-      progress: formData.value.progress,
-      assigneeId: formData.value.assigneeId,
-      assigneeName: selectedUser?.name,
-      assigneeAvatar: selectedUser?.photo,
-      startDate: formData.value.startDate
-        ? (new Date(formData.value.startDate).toISOString().split('T')[0] as unknown as number)
-        : undefined,
-      dueDate: formData.value.dueDate
-        ? (new Date(formData.value.dueDate).toISOString().split('T')[0] as unknown as number)
-        : undefined
-    };
-    emit('create', newTask);
+    message.error(res.message);
   }
-
-  drawerVisible.value = false;
 }
 
-/** 删除任务 */
-function handleDeleteTask(task: TaskItem) {
-  emit('delete', task.id);
+/** 组装提交报文：编辑以原行为底，新建以空行为底，表单字段覆盖上去 */
+function buildTaskPayload(): TaskPayload {
+  const base = editingTask.value;
+  const form = formData.value;
+  return {
+    id: base?.id,
+    contractId: props.contractId,
+    title: form.title.trim(),
+    description: form.description.trim() || null,
+    // 状态不在表单里改（走表格下拉），编辑时原样带回，否则整行覆盖会把状态打回 pending
+    status: base?.status ?? 'pending',
+    priority: form.priority,
+    assigneeId: form.assigneeId,
+    assigneeName: form.assigneeName || null,
+    assigneeAvatar: form.assigneeAvatar || null,
+    startDate: form.startDate != null ? toBackendDate(form.startDate) : null,
+    dueDate: form.dueDate != null ? toBackendDate(form.dueDate) : null,
+    progress: form.progress,
+    // completedDate 由后端在置 completed 时写入，编辑其它字段时必须原样带回，否则会被覆盖成 NULL
+    completedDate: base?.completedDate ?? null
+  };
 }
 
-/** 添加评论 */
-function handleAddComment() {
-  if (!newComment.value.trim() || !detailTask.value) {
+/** 保存任务（新建/编辑） */
+async function handleSaveTask() {
+  if (!props.contractId) {
+    message.error('缺少合同ID');
     return;
   }
-  emit('addComment', detailTask.value.id, newComment.value);
-  newComment.value = '';
+  if (!formData.value.title.trim()) {
+    message.warning('请输入任务标题');
+    return;
+  }
+  const isEdit = Boolean(editingTask.value);
+  const res = await saveTask(buildTaskPayload() as unknown as TaskItem);
+  if (res.code === '0') {
+    drawerVisible.value = false;
+    message.success(isEdit ? '保存成功' : '创建成功');
+    await loadTaskList();
+  } else {
+    message.error(res.message);
+  }
+}
+
+/**
+ * 表格内快速改状态：走 PUT /task/{id}/status。
+ * 20261105-chenweihua 不要改用 saveTask：那是整行覆盖，这里手上只有列表行，
+ * 一旦漏带列就等于清空（文件头第 2 条）。改完重拉列表，让服务端的
+ * progress=100 / completedDate 这些联动值以接口为准，不在本地猜。
+ */
+async function handleStatusChange(task: TaskItem, status: TaskStatus): Promise<void> {
+  if (status === task.status || statusUpdatingId.value) return;
+  statusUpdatingId.value = task.id;
+  try {
+    const res = await updateTaskStatus(task.id, status);
+    if (res.code === '0') {
+      message.success('状态已更新');
+      await loadTaskList();
+    } else {
+      message.error(res.message);
+    }
+  } finally {
+    statusUpdatingId.value = '';
+  }
+}
+
+/** 删除任务：成功后重拉列表，不本地 splice 假删 */
+async function handleDeleteTask(task: TaskItem) {
+  const res = await deleteTask(task.id);
+  if (res.code === '0') {
+    message.success('删除成功');
+    detailDrawerVisible.value = false;
+    drawerVisible.value = false;
+    detailTask.value = null;
+    editingTask.value = null;
+    taskComments.value = [];
+    await loadTaskList();
+  } else {
+    message.error(res.message);
+  }
+}
+
+/** 发布评论：只提交正文，评论人由服务端按登录态写入 */
+async function handleAddComment() {
+  const task = detailTask.value;
+  const content = newComment.value.trim();
+  if (!task || !content || commentSubmitting.value) return;
+  commentSubmitting.value = true;
+  try {
+    const res = await addTaskComment({ taskId: task.id, content });
+    if (res.code === '0') {
+      newComment.value = '';
+      await loadTaskComments(task.id);
+      // 列表上的评论数也是服务端算的，加完重拉一次，数字才对得上
+      await loadTaskList();
+    } else {
+      message.error(res.message);
+    }
+  } finally {
+    commentSubmitting.value = false;
+  }
 }
 
 /** 切换优先级 */
@@ -343,9 +543,36 @@ function handlePriorityChange(priority: TaskPriority) {
   formData.value.priority = priority;
 }
 
-/** 分页变化 */
-function handlePageChange(page: number) {
-  pagination.value.page = page;
+/**
+ * 打开人员选择器，把当前负责人回填成已选状态。
+ *
+ * 20261105-chenweihua show() 的入参是 UserItem[]（至少要有 id + name），不是 id 数组：
+ * 原来传 [assigneeId] 只在运行时被 normalizeUser 兜住（user.name 取不到 → undefined），
+ * 弹窗里已选人员的姓名是空的，vue-tsc 也直接报 TS2345。这里显式带上姓名，
+ * 选择器内部的「已选」列表才有可读的展示。
+ */
+function handleOpenAssignee() {
+  const id = formData.value.assigneeId;
+  assigneeSelectorRef.value?.show(id ? [{ id, name: formData.value.assigneeName ?? '' }] : []);
+}
+
+/** 人员选择器确认：limit=1，取第一个；清空后重新选择等于替换 */
+function handleAssigneeConfirm(users: SelectedUser[]) {
+  const user = users[0];
+  if (!user) {
+    handleClearAssignee();
+    return;
+  }
+  formData.value.assigneeId = String(user.id);
+  formData.value.assigneeName = user.name || '';
+  formData.value.assigneeAvatar = user.photo || '';
+}
+
+/** 清除负责人（后端允许 assigneeId 为空，表示任务尚未分派） */
+function handleClearAssignee() {
+  formData.value.assigneeId = null;
+  formData.value.assigneeName = '';
+  formData.value.assigneeAvatar = '';
 }
 
 /** ========== 表格列定义 ========== */
@@ -375,19 +602,22 @@ const columns: DataTableColumns<TaskItem> = [
   {
     title: '状态',
     key: 'status',
-    width: 100,
+    width: 110,
     align: 'center',
     render(row) {
       const config = getStatusConfig(row.status);
-      return h(
-        NTag,
-        {
-          type: config.type,
-          size: 'small',
-          round: true
-        },
-        { default: () => config.label }
-      );
+      if (!props.editable) {
+        return h(NTag, { type: config.type, size: 'small', round: true }, { default: () => config.label });
+      }
+      // 快速改状态：整行覆盖有风险，所以这里只调 PUT /task/{id}/status（见 handleStatusChange 注释）
+      return h(NSelect, {
+        value: row.status,
+        size: 'small',
+        options: STATUS_OPTIONS,
+        loading: statusUpdatingId.value === row.id,
+        disabled: statusUpdatingId.value === row.id,
+        'onUpdate:value': (v: TaskStatus) => void handleStatusChange(row, v)
+      });
     }
   },
   {
@@ -520,15 +750,14 @@ const columns: DataTableColumns<TaskItem> = [
               },
               { default: () => '编辑' }
             ),
+            // 20261105-chenweihua 删除加二次确认：原实现一点就删，任务连评论一起没（后端是级联删）
             h(
-              NButton,
+              NPopconfirm,
+              { onPositiveClick: () => handleDeleteTask(row) },
               {
-                size: 'small',
-                type: 'error',
-                text: true,
-                onClick: () => handleDeleteTask(row)
-              },
-              { default: () => '删除' }
+                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                default: () => '删除后评论一并清除，确定删除该任务？'
+              }
             )
           ]
         }
@@ -542,29 +771,29 @@ const columns: DataTableColumns<TaskItem> = [
 /** 计算任务在甘特图中的位置 */
 function getGanttBarStyle(task: TaskItem) {
   const range = ganttDateRange.value;
-  const totalDays = (range.end - range.start) / (1000 * 60 * 60 * 24);
+  const span = range.end - range.start;
 
   let startPos = 0;
   let width = 100;
 
   if (task.startDate) {
-    const start = new Date(task.startDate).getTime();
+    const start = new Date(`${task.startDate}T00:00:00`).getTime();
     if (start >= range.start) {
-      startPos = ((start - range.start) / (range.end - range.start)) * 100;
+      startPos = ((start - range.start) / span) * 100;
     }
   }
 
   if (task.dueDate) {
-    const end = new Date(task.dueDate).getTime();
+    const end = new Date(`${task.dueDate}T00:00:00`).getTime();
     if (end <= range.end) {
-      width = ((end - range.start) / (range.end - range.start)) * 100 - startPos;
+      width = ((end - range.start) / span) * 100 - startPos;
     }
   }
 
   return {
     left: `${startPos}%`,
     width: `${Math.max(width, 5)}%`,
-    backgroundColor: getStatusConfig(task.status).color
+    backgroundColor: getTaskColor(task.status)
   };
 }
 </script>
@@ -681,12 +910,13 @@ function getGanttBarStyle(task: TaskItem) {
         :columns="columns"
         :data="paginatedTaskList"
         :pagination="false"
+        :loading="loading"
         :row-key="(row: TaskItem) => row.id"
         size="small"
         striped
       />
 
-      <div v-if="paginatedTaskList.length === 0" class="empty-container">
+      <div v-if="!loading && paginatedTaskList.length === 0" class="empty-container">
         <NEmpty description="暂无任务数据">
           <template #icon>
             <NIcon :component="CreateOutline" size="48" aria-hidden="true" />
@@ -697,15 +927,15 @@ function getGanttBarStyle(task: TaskItem) {
         </NEmpty>
       </div>
 
-      <!-- 分页 -->
-      <div v-if="pagination.total > pagination.pageSize" class="pagination-wrapper">
+      <!-- 分页：后端一次返回全部任务，这里本地切片翻页 -->
+      <div v-if="filteredTotal > pagination.pageSize" class="pagination-wrapper">
         <NPagination
           v-model:page="pagination.page"
-          :page-size="pagination.pageSize"
-          :total="pagination.total"
+          v-model:page-size="pagination.pageSize"
+          :item-count="filteredTotal"
           :page-sizes="[10, 20, 50]"
+          show-size-picker
           show-quick-jumper
-          @update:page="handlePageChange"
         />
       </div>
     </NCard>
@@ -793,12 +1023,21 @@ function getGanttBarStyle(task: TaskItem) {
           </NFormItem>
 
           <NFormItem label="负责人" path="assigneeId">
-            <NSelect
-              v-model:value="formData.assigneeId"
-              :options="assigneeOptions"
-              placeholder="选择负责人"
-              clearable
-            />
+            <!--
+ 20261105-chenweihua 换成项目标准人员选择器（与合同表单 ParticipantForm 同一套）。
+                 原来的 NSelect 选项来自写死的 mock 用户，选出来的 id 对不上真实 sys_user，落库即脏数据。 
+-->
+            <NSpace align="center">
+              <template v-if="formData.assigneeName">
+                <NAvatar :size="24" round :src="getAvatarUrl(formData.assigneeAvatar)" />
+                <NText>{{ formData.assigneeName }}</NText>
+              </template>
+              <NText v-else depth="3">未指定</NText>
+              <NButton size="small" @click="handleOpenAssignee">选择</NButton>
+              <NButton v-if="formData.assigneeName" size="small" text type="error" @click="handleClearAssignee">
+                清除
+              </NButton>
+            </NSpace>
           </NFormItem>
 
           <NGrid :cols="2" :x-gap="12">
@@ -929,7 +1168,13 @@ function getGanttBarStyle(task: TaskItem) {
             <!-- 添加评论 -->
             <div class="add-comment">
               <NInput v-model:value="newComment" type="textarea" placeholder="添加评论..." :rows="2" />
-              <NButton type="primary" size="small" :disabled="!newComment.trim()" @click="handleAddComment">
+              <NButton
+                type="primary"
+                size="small"
+                :loading="commentSubmitting"
+                :disabled="!newComment.trim()"
+                @click="handleAddComment"
+              >
                 发布评论
               </NButton>
             </div>
@@ -938,12 +1183,18 @@ function getGanttBarStyle(task: TaskItem) {
 
         <template #footer>
           <NSpace justify="space-between">
-            <NButton v-if="editable" type="error" @click="handleDeleteTask(detailTask!)">
-              <template #icon>
-                <NIcon :component="TrashOutline" aria-hidden="true" />
+            <!-- 20261105-chenweihua 删除加二次确认：后端删任务会级联删掉它的全部评论，误点不可恢复 -->
+            <NPopconfirm v-if="editable" @positive-click="handleDeleteTask(detailTask!)">
+              <template #trigger>
+                <NButton type="error">
+                  <template #icon>
+                    <NIcon :component="TrashOutline" aria-hidden="true" />
+                  </template>
+                  删除任务
+                </NButton>
               </template>
-              删除任务
-            </NButton>
+              删除后该任务的评论一并清除，确定删除？
+            </NPopconfirm>
             <div v-else />
             <NButton v-if="editable" type="primary" @click="openEditDrawer(detailTask!)">
               <template #icon>
@@ -955,6 +1206,14 @@ function getGanttBarStyle(task: TaskItem) {
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!--
+      人员选择器：放在抽屉之外，两个抽屉共用同一个实例。
+      UserSelector 内部是 NModal，嵌进 NDrawerContent 会形成遮罩套遮罩，关闭时焦点与滚动锁互相打架。
+      20261105-chenweihua z-index 抬到 2000：它是从编辑抽屉里唤起的，
+      不给高于 NDrawer 的层级就会被抽屉盖住（与 ParticipantForm 同一处理）。
+    -->
+    <UserSelector ref="assigneeSelectorRef" :limit="1" :z-index="2000" @confirm="handleAssigneeConfirm" />
   </div>
 </template>
 

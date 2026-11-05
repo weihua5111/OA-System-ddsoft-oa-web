@@ -5,12 +5,12 @@
  * 20261010-chenweihua:
  * - 「待打卡/ 已打卡」由当前周期 currentWeek 与 checkins 现算，不落一个checkedIn 字段 ——
  *   否则第7 周一到来所有历史记录都得重写；
- * - 提交后只往前端本地数组插一条（团队决策 #4），并自动选中下一个 KR 提升连续效率；
  * - 🔴 打卡是 currentValue 的**唯一**写入入口，表单里不接受任何来自任务进度的回填。
+ * 20261104-chenweihua:打卡提交从本地 state 改为真实调 createCheckin 接口，成功后 store.bump() 刷新。
  */
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { fetchCheckins, fetchCycles, fetchKeyResults } from '@/service/api/okr';
+import { createCheckin, fetchCheckins, fetchCycles, fetchKeyResults } from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import OkrTitleLink from '@/views/okr/components/OkrTitleLink.vue';
@@ -22,6 +22,7 @@ import { calcProgress } from '@/views/okr/utils/score';
 import { CONFIDENCE_OPTIONS, confidenceLabel } from '@/views/okr/utils/confidence';
 import { formatDateTime, formatMetricValue, formatWeek } from '@/views/okr/utils/format';
 import { buildSparklinePoints } from '@/views/okr/utils/geometry';
+import { notifyError, notifySuccess } from '@/views/okr/utils/notify';
 import { CONFIDENCE_COLOR, CONFIDENCE_LABEL, KR_TYPE_LABEL } from '@/types/api/okr';
 import type { Confidence, OkrCheckin, OkrKeyResult } from '@/types/api/okr';
 
@@ -36,14 +37,9 @@ const currentCycle = computed(() => (cycles.value ?? []).find(c => c.id === stor
 const currentWeek = computed(() => currentCycle.value?.currentWeek ?? 1);
 const weekLabel = computed(() => formatWeek(currentCycle.value?.name ?? '', currentWeek.value));
 
-/** 🔴 本次会话内新提交的打卡（演示态，不落库） */
-const localCheckins = ref<OkrCheckin[]>([]);
-
-/** 历史 + 本地草稿合并，按周次倒序 */
+/** 20261104-chenweihua:打卡记录全部来自接口，不再维护本地草稿数组 */
 const allCheckins = computed(() =>
-  [...localCheckins.value, ...(history.value ?? [])].sort(
-    (a, b) => b.week - a.week || b.createTime.localeCompare(a.createTime)
-  )
+  [...(history.value ?? [])].sort((a, b) => b.week - a.week || b.createTime.localeCompare(a.createTime))
 );
 
 /** 本周已打卡的 KR ID 集合 */
@@ -159,11 +155,12 @@ function daysSinceCheckin(krId: string): number | null {
 /** 上次打卡摘要（选中 KR） */
 const lastCheckin = computed(() => allCheckins.value.find(c => c.keyResultId === selectedKr.value?.id) ?? null);
 
-/* ---------- 打卡表单（本地提交） ---------- */
+/* ---------- 打卡表单（真实提交） ---------- */
 
 const formValue = ref<number | null>(null);
 const formConfidence = ref<Confidence>('MEDIUM');
 const formNote = ref('');
+const submitting = ref(false);
 
 function selectKr(kr: OkrKeyResult): void {
   selectedId.value = kr.id;
@@ -171,47 +168,54 @@ function selectKr(kr: OkrKeyResult): void {
   formNote.value = '';
 }
 
-function submit(): void {
+/** 20261104-chenweihua:提交打卡改为调 createCheckin 接口，成功后 bump 刷新 */
+async function submit(): Promise<void> {
   const kr = selectedKr.value;
-  if (!kr || formValue.value === null) return;
-  localCheckins.value = [
-    {
-      id: `local-checkin-${kr.id}-${currentWeek.value}`,
+  if (!kr || formValue.value === null || submitting.value) return;
+  submitting.value = true;
+  try {
+    await createCheckin({
       keyResultId: kr.id,
-      cycleId: kr.cycleId,
       week: currentWeek.value,
       currentValue: formValue.value,
       confidence: formConfidence.value,
-      progressNote: formNote.value || undefined,
-      reporterName: kr.ownerName,
-      createTime: new Date().toISOString()
-    },
-    ...localCheckins.value
-  ];
-  formNote.value = '';
-  // 自动选中下一个待打卡项，提交动作不中断
-  const rest = pendingKrs.value.filter(item => item.id !== kr.id);
-  selectedId.value = rest[0]?.id ?? '';
+      progressNote: formNote.value || undefined
+    });
+    notifySuccess('打卡已提交');
+    formNote.value = '';
+    store.bump();
+    // 自动选中下一个待打卡项，提交动作不中断
+    const rest = pendingKrs.value.filter(item => item.id !== kr.id);
+    selectedId.value = rest[0]?.id ?? '';
+  } catch (error) {
+    notifyError(error);
+  } finally {
+    submitting.value = false;
+  }
 }
 
-/** 🔴 演示便利：把剩余待打卡 KR 的信心度置为 MEDIUM 并补一条打卡 */
-function fillAllDemo(): void {
+/** 20261104-chenweihua:一键全部打卡改为逐 KR 调 createCheckin，不再写本地数组 */
+async function fillAllDemo(): Promise<void> {
   const rest = pendingKrs.value.filter(kr => kr.id !== selectedKr.value?.id);
-  rest.forEach(kr => {
-    localCheckins.value = [
-      ...localCheckins.value,
-      {
-        id: `local-checkin-${kr.id}-${currentWeek.value}`,
+  if (!rest.length) return;
+  submitting.value = true;
+  try {
+    for (const kr of rest) {
+      await createCheckin({
         keyResultId: kr.id,
-        cycleId: kr.cycleId,
         week: currentWeek.value,
         currentValue: kr.currentValue,
         confidence: 'MEDIUM',
-        reporterName: kr.ownerName,
-        createTime: new Date().toISOString()
-      }
-    ];
-  });
+        progressNote: undefined
+      });
+    }
+    notifySuccess(`已批量打卡 ${rest.length} 个 KR`);
+    store.bump();
+  } catch (error) {
+    notifyError(error);
+  } finally {
+    submitting.value = false;
+  }
 }
 
 function valueDelta(record: OkrCheckin): string {
@@ -245,16 +249,10 @@ function confidenceText(confidence: string): string {
     <header class="okr-page__header">
       <div>
         <h1 class="okr-page__title">每周打卡</h1>
-        <p class="okr-page__desc">
-          {{ weekLabel }} · 我的待打卡 {{ pendingKrs.length }} 项 ·
-          <span class="okr-page__demo">演示便利：一键全部打卡</span>
-        </p>
+        <p class="okr-page__desc">{{ weekLabel }} · 我的待打卡 {{ pendingKrs.length }} 项</p>
       </div>
       <NSpace align="center">
-        <NButton size="small" @click="fillAllDemo">
-          一键全部打卡
-          <small class="okr-page__demo-tag">演示</small>
-        </NButton>
+        <NButton size="small" :loading="submitting" @click="fillAllDemo">一键全部打卡</NButton>
         <NButton size="small" type="primary" @click="router.push('/okr/checkin/calendar')">查看打卡日历</NButton>
       </NSpace>
     </header>
@@ -410,7 +408,9 @@ function confidenceText(confidence: string): string {
 
             <NSpace justify="end">
               <NButton size="small" @click="formNote = ''">取消</NButton>
-              <NButton size="small" type="primary" :disabled="formValue === null" @click="submit">提交打卡</NButton>
+              <NButton size="small" type="primary" :disabled="formValue === null" :loading="submitting" @click="submit">
+                提交打卡
+              </NButton>
             </NSpace>
           </NSpace>
         </template>

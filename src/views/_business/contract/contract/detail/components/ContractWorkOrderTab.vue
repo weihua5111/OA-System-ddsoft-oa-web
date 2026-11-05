@@ -3,14 +3,21 @@
  * 合同工单管理 Tab 组件
  *
  * 功能说明：
- * 1. 工单列表 - 分页展示关联工单
+ * 1. 工单列表 - 按 contractId 向后端拉取，前端分页展示
  * 2. 新建工单 - 抽屉表单：类型、描述、优先级、期望处理时间
- * 3. 工单处理 - 接单、处理中、已完成、已关闭
- * 4. 工单评论 - 评论列表
- * 5. 满意度评价 - 星级评分 + 评价内容
- * 6. SLA超时预警 - 超时标签高亮
+ * 3. 工单处理 - 接单、完成、关闭、删除（后端无独立的状态接口，状态变更走整行覆盖）
+ * 4. 满意度评价 - 星级评分 + 评价内容
+ * 5. SLA超时预警 - 超时标签高亮（用后端下发的 slaOverdue）
+ *
+ * 20261104-chenweihua 数据源改造说明：
+ * 本组件原先的工单与评论都是写死在组件里的假数据，动作按钮只 emit 给父组件；
+ * 而父组件 detail/index.vue 是以 <component :is> 动态渲染、只传 contract-id，
+ * 这些事件根本没有绑定，所以「接单/完成/关闭/评价/提交工单」点了没有任何真实效果。
+ * 现在四个动作全部直接调用 ../api.ts 的工单接口（列表/保存/删除/评价），
+ * 数据由组件自己按 props.contractId 拉取，父组件无需任何改动。
+ * 工单评论后端未提供资源（api.ts 未声明、库里无对应表），评论区块整体不再渲染。
  */
-import { computed, h, ref } from 'vue';
+import { computed, h, ref, watch } from 'vue';
 import {
   NAlert,
   NAvatar,
@@ -27,8 +34,6 @@ import {
   NFormItem,
   NIcon,
   NInput,
-  NInputGroup,
-  NInputGroupLabel,
   NPagination,
   NPopconfirm,
   NRate,
@@ -40,30 +45,27 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import type {
-  WorkOrderComment,
-  WorkOrderFormData,
-  WorkOrderItem,
-  WorkOrderPriority,
-  WorkOrderStatus
-} from '../../types';
+// 20261104-chenweihua 图标必须显式 import：渲染函数里的 PersonOutline / AlertCircleOutline /
+// ChatbubbleOutline 是模块作用域的裸标识符，项目没有全局注册 ionicons5，缺 import 就是
+// ReferenceError（整张表渲染不出来），模板里的 :component="Xxx" 同理只会拿到 undefined。
+import {
+  AddOutline,
+  AlertCircleOutline,
+  ChatbubbleOutline,
+  CheckmarkCircleOutline,
+  CloseCircleOutline,
+  DocumentTextOutline,
+  PersonOutline,
+  StarOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
+import type { WorkOrderFormData, WorkOrderItem, WorkOrderPriority, WorkOrderStatus } from '../../types';
 import { WORK_ORDER_PRIORITY_MAP, WORK_ORDER_STATUS_MAP, WORK_ORDER_TYPE_OPTIONS } from '../../types';
+import { deleteWorkOrder, evaluateWorkOrder, fetchWorkOrderList, saveWorkOrder } from '../../api';
 
 const props = withDefaults(defineProps<Props>(), {
-  list: () => [],
-  loading: false,
-  total: 0,
   canCreate: true
 });
-
-const emit = defineEmits<{
-  (e: 'reload'): void;
-  (e: 'create', data: WorkOrderFormData): void;
-  (e: 'process', item: WorkOrderItem, action: 'accept' | 'handle' | 'complete' | 'close'): void;
-  (e: 'comment', workOrderId: string, content: string): void;
-  (e: 'rate', workOrderId: string, score: number, comment?: string): void;
-  (e: 'view', item: WorkOrderItem): void;
-}>();
 
 /** ========== 优先级选项 ========== */
 
@@ -78,17 +80,11 @@ const PRIORITY_OPTIONS: Array<{
   { label: '紧急', value: 'urgent', type: 'error' }
 ];
 
-/** ========== Props & Emits ========== */
+/** ========== Props ========== */
 
 interface Props {
-  /** 合同ID */
+  /** 合同ID：列表的唯一查询条件，父组件由 route.query.id 传入 */
   contractId: string;
-  /** 工单列表数据 */
-  list: WorkOrderItem[];
-  /** 加载状态 */
-  loading?: boolean;
-  /** 总数 */
-  total?: number;
   /** 是否可新建工单 */
   canCreate?: boolean;
 }
@@ -97,17 +93,22 @@ interface Props {
 
 const message = useMessage();
 
+/**
+ * 20261104-chenweihua 工单列表：唯一数据源是 fetchWorkOrderList，
+ * 组件内不再保留任何写死的工单，也不再生成 wo_x 这种自造 id
+ * （后端主键是雪花ID且运行时为字符串，本地造出来的 id 拿去删/评必然 404）。
+ */
+const workOrderList = ref<WorkOrderItem[]>([]);
+
+/** 列表加载态，驱动模板里的 NSpin */
+const loading = ref(false);
+
 /** 抽屉状态 */
 const drawerVisible = ref(false);
 const drawerTitle = ref('新建工单');
 
 /** 当前查看/处理的工单 */
 const currentWorkOrder = ref<WorkOrderItem | null>(null);
-
-/** 评论列表 */
-const commentList = ref<WorkOrderComment[]>([]);
-const commentLoading = ref(false);
-const newComment = ref('');
 
 /** 评价弹窗 */
 const rateDrawerVisible = ref(false);
@@ -135,21 +136,33 @@ const pageSize = ref(10);
 /** 状态筛选 */
 const statusFilter = ref<WorkOrderStatus | 'all'>('all');
 
-/** 筛选后的列表 */
-const filteredList = computed(() => {
+/** 按状态筛选后的全量行（分页与总数都以它为准） */
+const statusFilteredList = computed(() => {
   if (statusFilter.value === 'all') {
-    return props.list;
+    return workOrderList.value;
   }
-  return props.list.filter(item => item.status === statusFilter.value);
+  return workOrderList.value.filter(item => item.status === statusFilter.value);
 });
+
+/**
+ * 20261104-chenweihua 当前页要渲染的行。工单列表接口一次返回该合同的全部工单
+ * （后端 /workOrder/{contractId} 没有分页参数），分页只能在本地切，
+ * 否则翻页控件会变成点了没反应的摆设。模板仍用 filteredList 这个名字，渲染结构不动。
+ */
+const filteredList = computed(() =>
+  statusFilteredList.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value)
+);
+
+/** 分页总数：原来自 props.total，现在取本地筛选后的条数 */
+const total = computed(() => statusFilteredList.value.length);
 
 /** 统计数据 */
 const statistics = computed(() => {
-  const total = props.list.length;
-  const processing = props.list.filter(item => ['assigned', 'processing'].includes(item.status)).length;
-  const completed = props.list.filter(item => item.status === 'completed').length;
-  const closed = props.list.filter(item => ['closed', 'cancelled'].includes(item.status)).length;
-  return { total, processing, completed, closed };
+  const count = workOrderList.value.length;
+  const processing = workOrderList.value.filter(item => ['assigned', 'processing'].includes(item.status)).length;
+  const completed = workOrderList.value.filter(item => item.status === 'completed').length;
+  const closed = workOrderList.value.filter(item => ['closed', 'cancelled'].includes(item.status)).length;
+  return { total: count, processing, completed, closed };
 });
 
 /** ========== 表格列定义 ========== */
@@ -182,6 +195,7 @@ const columns: DataTableColumns<WorkOrderItem> = [
     width: 100,
     align: 'center',
     render(row) {
+      // 20261104-chenweihua 文案直接用后端算好的 statusName，本地 map 只负责标签配色，不再前端翻译
       const status = WORK_ORDER_STATUS_MAP[row.status];
       return h(
         NTag,
@@ -191,7 +205,7 @@ const columns: DataTableColumns<WorkOrderItem> = [
           round: true,
           bordered: false
         },
-        { default: () => status.label }
+        { default: () => row.statusName }
       );
     }
   },
@@ -201,6 +215,7 @@ const columns: DataTableColumns<WorkOrderItem> = [
     width: 80,
     align: 'center',
     render(row) {
+      // 20261104-chenweihua 同上：优先级名称由后端下发，本地 map 只给颜色
       const priority = WORK_ORDER_PRIORITY_MAP[row.priority];
       return h(
         NTag,
@@ -210,7 +225,7 @@ const columns: DataTableColumns<WorkOrderItem> = [
           round: true,
           bordered: false
         },
-        { default: () => priority.label }
+        { default: () => row.priorityName }
       );
     }
   },
@@ -349,7 +364,9 @@ const columns: DataTableColumns<WorkOrderItem> = [
               );
             }
 
-            if (row.status === 'completed' && !row.satisfactionScore) {
+            // 20261104-chenweihua 「未评价」是 undefined、「0 分」是 0，两者都必须能进评价入口，
+            // 所以判 == null，不能再用 !row.satisfactionScore（那样 0 分会被当成没评价）。
+            if (row.status === 'completed' && row.satisfactionScore == null) {
               actions.push(
                 h(
                   NButton,
@@ -379,6 +396,21 @@ const columns: DataTableColumns<WorkOrderItem> = [
               );
             }
 
+            // 20261104-chenweihua 删除入口对接 deleteWorkOrder（原来只有 emit，父组件没绑定等于没功能）；
+            // 走二次确认，删除成功后由 loadWorkOrders 重新拉列表，不在本地 splice 假删
+            actions.push(
+              h(
+                NPopconfirm,
+                {
+                  onPositiveClick: () => handleDelete(row)
+                },
+                {
+                  trigger: () => h(NButton, { size: 'small', text: true }, { default: () => '删除' }),
+                  default: () => '删除后不可恢复，确定删除该工单？'
+                }
+              )
+            );
+
             return actions;
           }
         }
@@ -388,6 +420,59 @@ const columns: DataTableColumns<WorkOrderItem> = [
 ];
 
 /** ========== 方法 ========== */
+
+/**
+ * 20261104-chenweihua 毫秒时间戳 -> 后端要求的 'yyyy-MM-dd HH:mm:ss'。
+ * 必须是这个格式：后端 LocalDateTime 走严格解析，
+ * 直接提交 NDatePicker 给的 number（时间戳）或 toISOString() 产出的
+ * '2026-11-04T06:00:00.000Z'（UTC 偏移 + Z 后缀）都会 400。
+ * 这里取本地时间手工补零，不引 dayjs，避免为一个格式化再动全局配置。
+ */
+function toBackendTime(ts: number): string {
+  const d = new Date(ts);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(
+    d.getSeconds()
+  )}`;
+}
+
+/**
+ * 20261104-chenweihua 拉工单列表。
+ * contractId 为空（详情路由没带上 id）就不发请求，直接空列表，
+ * 否则会打到 /workOrder/undefined 这种必然失败的接口。
+ * api.ts 的 request 已经把异常收敛成 { code: '-1', message }，永不 reject，
+ * 所以这里只 try/finally 收尾 loading，不再叠一层 catch。
+ */
+async function loadWorkOrders(): Promise<void> {
+  const contractId = props.contractId;
+  if (!contractId) {
+    workOrderList.value = [];
+    return;
+  }
+  loading.value = true;
+  try {
+    const res = await fetchWorkOrderList(contractId);
+    // 请求返回时合同已经切走：这批行不属于当前合同，丢掉，不覆盖界面
+    if (props.contractId !== contractId) return;
+    if (res.code === '0') {
+      workOrderList.value = res.data;
+      // 删除或改完状态后当前页可能越界，回到第一页，避免出现「有数据却是空表」
+      if ((page.value - 1) * pageSize.value >= statusFilteredList.value.length) page.value = 1;
+    } else {
+      message.error(res.message);
+    }
+  } finally {
+    loading.value = false;
+  }
+}
+
+// 20261104-chenweihua immediate：挂载即拉一次，contractId 变化时自动重拉，
+// 一个触发口 cover「挂载」和「切换合同」两种时机，不再额外写 onMounted。
+watch(
+  () => props.contractId,
+  () => void loadWorkOrders(),
+  { immediate: true }
+);
 
 /** 打开新建工单抽屉 */
 function handleOpenCreate() {
@@ -403,17 +488,52 @@ function handleOpenCreate() {
   drawerVisible.value = true;
 }
 
-/** 查看工单详情 */
+/** 查看工单详情（纯本地取当前行渲染抽屉，详情接口后端未提供，列表已带回全部字段） */
 function handleViewDetail(item: WorkOrderItem) {
   currentWorkOrder.value = item;
   drawerTitle.value = '工单详情';
-  loadComments(item.id);
   drawerVisible.value = true;
 }
 
-/** 工单处理 */
-function handleProcess(item: WorkOrderItem, action: 'accept' | 'handle' | 'complete' | 'close') {
-  emit('process', item, action);
+/**
+ * 20261104-chenweihua 动作 -> 目标状态。
+ * 后端没有单独的改状态接口，改状态就是 saveWorkOrder 整行覆盖，
+ * 因此提交时必须把这一行其余字段原样带上（漏传即等于把该字段清掉），
+ * id 也用原值，主键由后端生成这点只对「新增」成立。
+ * status 只允许 created/assigned/processing/completed/closed/cancelled，越界值后端会直接报错。
+ */
+const PROCESS_TARGET_STATUS: Record<'accept' | 'handle' | 'complete' | 'close', WorkOrderStatus> = {
+  accept: 'processing',
+  handle: 'processing',
+  complete: 'completed',
+  close: 'closed'
+};
+
+/** 工单处理：接单 / 完成 / 关闭 */
+async function handleProcess(item: WorkOrderItem, action: 'accept' | 'handle' | 'complete' | 'close'): Promise<void> {
+  const res = await saveWorkOrder({
+    ...item,
+    status: PROCESS_TARGET_STATUS[action],
+    // 完成时补完成时间，同样是 'yyyy-MM-dd HH:mm:ss'；其余动作保持后端原值
+    completeTime: action === 'complete' ? toBackendTime(Date.now()) : item.completeTime
+  });
+  if (res.code === '0') {
+    message.success('操作成功');
+    await loadWorkOrders();
+  } else {
+    message.error(res.message);
+  }
+}
+
+/** 删除工单：成功后重新拉列表，不本地删除 */
+async function handleDelete(item: WorkOrderItem): Promise<void> {
+  const res = await deleteWorkOrder(item.id);
+  if (res.code === '0') {
+    message.success('删除成功');
+    await loadWorkOrders();
+  } else {
+    message.error(res.message);
+  }
 }
 
 /** 打开评价抽屉 */
@@ -424,70 +544,68 @@ function handleOpenRate(item: WorkOrderItem) {
   rateDrawerVisible.value = true;
 }
 
-/** 提交评价 */
-function handleSubmitRate() {
-  if (!currentWorkOrder.value) return;
-  emit('rate', currentWorkOrder.value.id, rateScore.value, rateComment.value);
-  rateDrawerVisible.value = false;
-  message.success('评价成功');
-}
-
-/** 加载评论 */
-async function loadComments(workOrderId: string) {
-  commentLoading.value = true;
-  try {
-    // TODO: 调用API获取评论列表
-    // const res = await fetchWorkOrderComments(workOrderId);
-    // commentList.value = res.data || [];
-    commentList.value = [
-      {
-        id: '1',
-        workOrderId,
-        content: '工单已收到，正在处理中。',
-        userId: 1,
-        userName: '张三',
-        userAvatar: '',
-        createTime: '2026-04-25 10:30:00'
-      },
-      {
-        id: '2',
-        workOrderId,
-        content: '问题已定位，预计今天内解决。',
-        userId: 2,
-        userName: '李四',
-        userAvatar: '',
-        createTime: '2026-04-25 11:00:00'
-      }
-    ];
-  } catch {
-    message.error('加载评论失败');
-  } finally {
-    commentLoading.value = false;
+/** 提交满意度评价：id 用后端下发的雪花ID字符串，不做任何 Number() 转换 */
+async function handleSubmitRate(): Promise<void> {
+  const item = currentWorkOrder.value;
+  if (!item) return;
+  const res = await evaluateWorkOrder(item.id, rateScore.value, rateComment.value.trim());
+  if (res.code === '0') {
+    rateDrawerVisible.value = false;
+    message.success('评价成功');
+    await loadWorkOrders();
+  } else {
+    message.error(res.message);
   }
 }
 
-/** 提交评论 */
-function handleSubmitComment() {
-  if (!currentWorkOrder.value || !newComment.value.trim()) return;
-  emit('comment', currentWorkOrder.value.id, newComment.value.trim());
-  newComment.value = '';
-  loadComments(currentWorkOrder.value.id);
-}
-
-/** 提交新建工单 */
-function handleSubmitForm() {
-  formRef.value?.validate((errors: unknown) => {
-    if (errors) return;
-    emit('create', { ...formData.value });
+/**
+ * 20261104-chenweihua 提交新建工单。
+ * 新增不带 id（主键由后端生成），必须带 contractId，否则后端报「缺少合同ID」；
+ * expectTime 由时间戳转成后端格式；status 用合法初值 created，其余字段（处理人、
+ * 完成时间、满意度等）交给后端，前端不自造。
+ * 成功后重新拉列表取回真实 id，绝不本地 push 一个自造对象。
+ */
+async function submitWorkOrder(): Promise<void> {
+  const payload = {
+    contractId: props.contractId,
+    title: formData.value.title.trim(),
+    type: formData.value.type,
+    description: formData.value.description,
+    priority: formData.value.priority,
+    status: 'created' as WorkOrderStatus,
+    expectTime: formData.value.expectTime ? toBackendTime(formData.value.expectTime) : undefined
+  };
+  const res = await saveWorkOrder(payload as WorkOrderItem);
+  if (res.code === '0') {
     drawerVisible.value = false;
     message.success('工单创建成功');
+    await loadWorkOrders();
+  } else {
+    message.error(res.message);
+  }
+}
+
+/** 提交新建工单（先过表单校验） */
+function handleSubmitForm(): void {
+  formRef.value?.validate(async (errors: unknown) => {
+    if (errors) return;
+    if (!props.contractId) {
+      message.error('缺少合同ID');
+      return;
+    }
+    await submitWorkOrder();
   });
 }
 
-/** 分页变化 */
+/** 页码变化：本地切片，无需请求后端 */
 function handlePageChange(newPage: number) {
   page.value = newPage;
-  emit('reload');
+}
+
+/** 每页条数变化：回到第一页，避免停在一个已经不存在的页码 */
+function handlePageSizeChange(size: number) {
+  pageSize.value = size;
+  page.value = 1;
 }
 
 /** 状态筛选变化 */
@@ -584,16 +702,20 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
       <NEmpty v-if="filteredList.length === 0 && !loading" description="暂无工单数据" />
 
       <!-- 分页 -->
+      <!--
+ 20261105-chenweihua 修复：NPagination 没有 total 这个 prop（只有 itemCount / pageCount），
+           原来传 :total 是无效属性，分页永远只有 1 页，第 2 页之后的工单在界面上翻不出来 
+-->
       <div v-if="filteredList.length > 0" class="pagination-wrapper">
         <NPagination
           v-model:page="page"
           :page-size="pageSize"
           :page-sizes="[10, 20, 50]"
-          :total="total"
+          :item-count="total"
           show-quick-jumper
           show-size-picker
           @update:page="handlePageChange"
-          @update:page-size="emit('reload')"
+          @update:page-size="handlePageSizeChange"
         />
       </div>
     </NSpin>
@@ -708,8 +830,11 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
             {{ currentWorkOrder.description || '暂无描述' }}
           </div>
 
-          <!-- 满意度评价 -->
-          <template v-if="currentWorkOrder.satisfactionScore">
+          <!--
+ 满意度评价：后端没评价时 satisfactionScore 是 undefined，0 分是 0，
+               用 != null 判定，0 分的评价内容才不会整块消失 
+-->
+          <template v-if="currentWorkOrder.satisfactionScore != null">
             <NDivider>满意度评价</NDivider>
             <div class="satisfaction-info">
               <NRate :value="currentWorkOrder.satisfactionScore" readonly />
@@ -719,44 +844,13 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
             </div>
           </template>
 
-          <!-- 评论列表 -->
-          <NDivider>
-            <NSpace align="center">
-              <NIcon :component="ChatbubbleOutline" aria-hidden="true" />
-              <span>评论 ({{ commentList.length }})</span>
-            </NSpace>
-          </NDivider>
-
-          <NSpin :show="commentLoading">
-            <div class="comment-list">
-              <div v-for="comment in commentList" :key="comment.id" class="comment-item">
-                <NAvatar :size="32" round src="{comment.userAvatar}">
-                  {{ comment.userName?.charAt(0) }}
-                </NAvatar>
-                <div class="comment-content">
-                  <div class="comment-header">
-                    <span class="comment-user">{{ comment.userName }}</span>
-                    <span class="comment-time">{{ comment.createTime }}</span>
-                  </div>
-                  <div class="comment-text">{{ comment.content }}</div>
-                </div>
-              </div>
-
-              <NEmpty v-if="commentList.length === 0" description="暂无评论" size="small" />
-            </div>
-          </NSpin>
-
-          <!-- 发表评论 -->
-          <div class="comment-input">
-            <NInputGroup>
-              <NInput v-model:value="newComment" placeholder="输入评论内容..." @keydown.enter="handleSubmitComment" />
-              <NButton type="primary" @click="handleSubmitComment">
-                <template #icon>
-                  <NIcon :component="SendOutline" aria-hidden="true" />
-                </template>
-              </NButton>
-            </NInputGroup>
-          </div>
+          <!--
+ 20261104-chenweihua 工单评论后端未提供（api.ts 没有工单评论接口、库里也没有对应表），
+               故隐藏评论列表与新增评论入口，避免出现「写完刷新即丢失」的假象。
+               原先这里渲染的是组件内写死的两条假评论（张三/李四），已连同 loadComments、
+               handleSubmitComment 一起删除；不要改成借道任务评论接口（fetchTaskCommentList /
+               addTaskComment）凑数，那是 task 的资源，工单 id 传进去只会写出一批脏数据。 
+-->
         </template>
       </NDrawerContent>
     </NDrawer>
@@ -936,48 +1030,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
   line-height: 1.6;
 }
 
-.comment-list {
-  max-height: 300px;
-  overflow-y: auto;
-}
-
-.comment-item {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.comment-content {
-  flex: 1;
-}
-
-.comment-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.comment-user {
-  font-weight: 500;
-  color: #333;
-  font-size: 14px;
-}
-
-.comment-time {
-  font-size: 12px;
-  color: #999;
-}
-
-.comment-text {
-  color: #666;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.comment-input {
-  margin-top: 16px;
-}
+/* 20261104-chenweihua 评论区块（.comment-* 一组样式）随工单评论一并删除：后端无该资源，模板已不再渲染 */
 
 .rate-form {
   padding: 16px 0;

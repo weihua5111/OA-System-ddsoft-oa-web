@@ -432,12 +432,16 @@ onMounted(async () => {
         <NEmpty v-if="!loading && contractList.length === 0" description="暂无合同数据" />
 
         <!-- 分页 -->
+        <!--
+ 20261105-chenweihua 修复：NPagination 没有 total 这个 prop（只有 itemCount / pageCount），
+             原来传 :total 是无效属性，分页只显示 1 页，第二页以后的合同翻不出来 
+-->
         <div v-if="total > 0" class="pagination-wrapper">
           <NPagination
             v-model:page="pagination.pageNo"
             :page-size="pagination.pageSize"
             :page-sizes="[10, 20, 30, 50]"
-            :total="total"
+            :item-count="total"
             show-size-picker
             show-quick-jumper
             @update:page="handlePageChange"

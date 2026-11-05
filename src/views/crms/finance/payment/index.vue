@@ -35,6 +35,7 @@ import { approveCrmPayment, crmOrderApi, crmPaymentApi, submitCrmPayment } from 
 import { useCrmStore } from '@/store/modules/crms';
 import { useAuth } from '@/hooks/business/auth';
 import { crmSortQuery } from '@/views/crms/utils/sort';
+import { useCrmTop } from '@/views/crms/utils/top';
 import { financeScopeWithoutTabs } from '@/views/crms/finance/components/financeScope';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListToolbar from '@/views/crms/components/CrmListToolbar.vue';
@@ -238,12 +239,19 @@ function handleRemove(row: CrmPayment): void {
 
 /* ---------------- 更多操作（勾选行生效） ---------------- */
 
+/**
+ * 置顶动作（BP-14）。
+ *
+ * 20261105-chenweihua：底栏「置顶记录」与行内「置顶」是同一个动作，
+ * 逻辑放在 {@link useCrmTop} 里共用。
+ */
+const topActions = useCrmTop({ domain: 'payment', label: '回款单', onWrite: () => store.bump() });
+
 const moreOptions = computed(() => {
   const options: { label: string; key: string }[] = [];
   // 20261027-chenweihua：原型底栏「更多操作⌄」的下拉项是「置顶记录 / 删除记录」。
-  // 「置顶记录」后端没有置顶字段（BP 包补），这里保留项但明确写明未接入，
-  // 免得用户点了没反应以为是坏了。
-  options.push({ label: '置顶记录（后端暂未接入）', key: 'top' });
+  // 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶记录」接上真接口。
+  if (hasAuth(PAYMENT_PERMS.edit.code)) options.push({ label: '置顶记录', key: 'top' });
   if (hasAuth(PAYMENT_PERMS.remove.code)) options.push({ label: '删除记录', key: 'remove' });
   if (hasAuth(PAYMENT_PERMS.submit.code)) options.push({ label: '提交审批', key: 'submit' });
   if (hasAuth(PAYMENT_PERMS.approve.code)) {
@@ -338,7 +346,8 @@ async function handleRemoveSelected(): Promise<void> {
 
 function handleMoreSelect(key: string): void {
   if (key === 'top') {
-    message.info('置顶记录后端暂未接入（随 BP 包补齐），当前不可用');
+    // 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶记录」接上真接口。
+    topActions.topSelected(checkedRowKeys.value);
     return;
   }
   if (key === 'remove') {

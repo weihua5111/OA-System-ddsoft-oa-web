@@ -270,23 +270,10 @@ async function handleStatusChange(
 
 <template>
   <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
-    <NCard :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
-      <!--
- 20261015：搜索筛选行移入卡片头部左侧（原先是表格上方一张独立的筛选卡片），
-           标题在最左，筛选行紧随其后；右侧 #header-extra 仍是操作按钮组。 
--->
-      <template #header>
-        <!--
- 标题、筛选控件、搜索按钮、右侧操作按钮组强制同一行：
-             外层不换行(flex-nowrap)，min-w-0 允许筛选区在空间不足时收缩而不把 extra 挤下去 
--->
-        <div class="min-w-0 flex flex-nowrap items-center gap-x-12px">
-          <span class="whitespace-nowrap text-16px font-medium">角色列表</span>
-          <RoleFilters v-model="searchParams" @search="getDataByPage" @reset="getDataByPage" />
-        </div>
-      </template>
+    <!-- 20261104-chenweihua：搜索栏统一形态——卡片头部只放标题+操作按钮，筛选条作为卡片内容区第一行 -->
+    <NCard title="角色列表" :bordered="false" size="small" class="list-card card-wrapper sm:flex-1-hidden">
       <template #header-extra>
-        <!-- 本卡片头部场景：右侧操作按钮组禁止内部折行，保证与标题/筛选/搜索同一行 -->
+        <!-- 本卡片头部场景：右侧操作按钮组禁止内部折行，保证头部恒为一行 -->
         <div class="header-ops-nowrap">
           <TableHeaderOperation
             v-model:columns="columnChecks"
@@ -303,6 +290,7 @@ async function handleStatusChange(
         </div>
       </template>
 
+      <RoleFilters v-model="searchParams" @search="getDataByPage" @reset="getDataByPage" />
       <NDataTable
         v-model:checked-row-keys="checkedRowKeys"
         :columns="columns"

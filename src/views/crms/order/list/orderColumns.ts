@@ -27,6 +27,13 @@ export interface CrmOrderActionHandlers {
   onSubmit?: (row: CrmOrder) => void;
   onRevoke?: (row: CrmOrder) => void;
   onFollowup?: (row: CrmOrder) => void;
+  /**
+   * 置顶 / 取消置顶。
+   *
+   * 20261105-chenweihua（BP-14）：原型行内第四个按钮就是「置顶」，
+   * 后端补了 is_top 标记列（迁移 V20261105_01）—— 这里接真接口。
+   */
+  onToggleTop?: (row: CrmOrder) => void;
 }
 
 /** 动作 key */
@@ -59,7 +66,10 @@ const ACTION_LABELS: Record<CrmOrderActionKey, string> = {
   onRemove: '删除',
   onSubmit: '提交审批',
   onRevoke: '撤销审批',
-  onFollowup: '跟进'
+  onFollowup: '跟进',
+  // 20261105-chenweihua（BP-14）：置顶的文案随行状态变（置顶 / 取消置顶），
+  // 这里的静态文案只是兜底 —— 渲染时用 row.isTop 覆盖。
+  onToggleTop: '置顶'
 };
 
 /** 订单表格列；传入的动作决定「操作」列出现哪些按钮 */
@@ -182,6 +192,7 @@ export function buildOrderColumns(handlers: CrmOrderActionHandlers): DataTableCo
     render: (row: CrmOrder) => {
       const keys = orderActionKeys(row.orderStatus).filter(key => handlers[key]);
       const followup = handlers.onFollowup;
+      const toggleTop = handlers.onToggleTop;
       return h(
         NSpace,
         { size: 'small', wrap: false },
@@ -193,6 +204,17 @@ export function buildOrderColumns(handlers: CrmOrderActionHandlers): DataTableCo
                     NButton,
                     { size: 'tiny', text: true, type: 'primary', onClick: () => followup(row) },
                     { default: () => ACTION_LABELS.onFollowup }
+                  )
+                ]
+              : []),
+            // 20261105-chenweihua（BP-14）：置顶与审批状态无关（终态单据也能置顶），
+            // 所以它不进 orderActionKeys 的状态机，而是固定排在「跟进」之后。
+            ...(toggleTop
+              ? [
+                  h(
+                    NButton,
+                    { size: 'tiny', text: true, onClick: () => toggleTop(row) },
+                    { default: () => (row.isTop ? '取消置顶' : '置顶') }
                   )
                 ]
               : []),

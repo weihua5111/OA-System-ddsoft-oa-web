@@ -15,7 +15,10 @@
  *
  * <p><b>默认 8 列</b>：商机标题 / 关联客户 / 商机阶段 / 报价记录 / 报价总金额 / 最后跟进 / 未跟进天数 / 操作。
  *
- * <p><b>行内动作</b>：跟进 / 编辑 / 删除（原型就这三个；「置顶」后端无字段，不做）。
+ * <p><b>行内动作</b>：跟进 / 编辑 / 置顶 / 删除。
+ *
+ * 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶」接上真接口，
+ * 行内顺序按原型是 跟进 / 编辑 / 置顶 / 删除。
  *
  * 「商机来源 / 商机分类 / 商机类型 / 最后跟进 / 下次跟进」的列与筛选位已随 BP-09 落库，
  * 但历史商机没有这些值（迁移只加列、不回填），
@@ -26,6 +29,8 @@ import { useMessage } from 'naive-ui';
 import { crmOpportunityApi } from '@/service/api/crms';
 import { useCrmStore } from '@/store/modules/crms';
 import { useAuth } from '@/hooks/business/auth';
+import { useCrmTop } from '@/views/crms/utils/top';
+import { useCrmBatchRemove } from '@/views/crms/utils/batch-remove';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListToolbar from '@/views/crms/components/CrmListToolbar.vue';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
@@ -247,11 +252,31 @@ const importShow = ref(false);
  * 20261027-chenweihua：转移商机 / 添加协作 / 转为订单等在原型的工具栏上，
  * 不占行内位置 —— 行内按钮一多，表格就要横向滚动才能看全。
  */
+/**
+ * 置顶动作（BP-14）。
+ *
+ * 20261105-chenweihua：行内「置顶」按钮与底栏「置顶记录」是同一个动作，
+ * 逻辑放在 {@link useCrmTop} 里共用。
+ */
+const topActions = useCrmTop({ domain: 'opportunity', label: '商机', onWrite: () => store.bump() });
+
+/** 批量删除勾选行 */
+const batchRemove = useCrmBatchRemove({
+  domain: 'opportunity',
+  label: '商机',
+  removeOne: id => crmOpportunityApi.remove(id),
+  onWrite: () => {
+    checkedRowKeys.value = [];
+    store.bump();
+  }
+});
+
 const baseColumns = computed(() =>
   buildOpportunityColumns({
     onFollowup: hasAuth(OPPORTUNITY_PERMS.followupAdd.code) ? row => actions.openFollowup(row) : undefined,
     onEdit: hasAuth(OPPORTUNITY_PERMS.edit.code) ? row => actions.openEdit(row) : undefined,
-    onRemove: hasAuth(OPPORTUNITY_PERMS.remove.code) ? row => actions.handleRemove(row) : undefined
+    onRemove: hasAuth(OPPORTUNITY_PERMS.remove.code) ? row => actions.handleRemove(row) : undefined,
+    onToggleTop: hasAuth(OPPORTUNITY_PERMS.edit.code) ? row => topActions.toggleTop(row) : undefined
   })
 );
 
@@ -307,6 +332,29 @@ function handleMore(key: string): void {
     return;
   }
   actions.openProduct(row);
+}
+
+/**
+ * 底栏「更多操作⌄」（BP-14）。
+ *
+ * 20261105-chenweihua：原型的底栏下拉是「置顶记录 / 删除记录」两项
+ * （Axure 注释写明「至少需选择1条数据」），与工具栏那个「更多操作」是两个不同的下拉。
+ * 这一页此前只有工具栏的下拉 —— 现在把底栏这个补上。
+ */
+const footerMoreOptions = computed(() => {
+  const options: { label: string; key: string }[] = [];
+  if (hasAuth(OPPORTUNITY_PERMS.edit.code)) options.push({ label: '置顶记录', key: 'top' });
+  if (hasAuth(OPPORTUNITY_PERMS.remove.code)) options.push({ label: '删除记录', key: 'remove' });
+  return options;
+});
+
+function handleFooterMore(key: string): void {
+  if (key === 'top') {
+    // 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶记录」接上真接口。
+    topActions.topSelected(checkedRowKeys.value);
+    return;
+  }
+  batchRemove.removeSelected(checkedRowKeys.value);
 }
 
 const rowKey = (row: CrmOpportunity): string => row.id;
@@ -427,7 +475,13 @@ onMounted(() => {
       @update:page-size="handlePageSizeChange"
       @select-all="handleSelectAll"
       @invert="handleInvert"
-    />
+    >
+      <template #actions>
+        <NDropdown :options="footerMoreOptions" trigger="click" @select="handleFooterMore">
+          <NButton size="small">更多操作 ▾</NButton>
+        </NDropdown>
+      </template>
+    </CrmListFooter>
 
     <OpportunityFormModal
       :show="actions.formShow.value"

@@ -64,9 +64,10 @@ function search() {
 /* 单行筛选条：垂直居中、固定间距；控件不被 flex 收缩以免 placeholder 截断 */
 .filter-row {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-bottom: 12px;
 }
 .filter-row > * {
   flex: none;

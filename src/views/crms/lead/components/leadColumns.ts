@@ -26,6 +26,13 @@ export interface CrmLeadActionHandlers {
   onSms?: (row: CrmLead) => void;
   onEdit?: (row: CrmLead) => void;
   onRemove?: (row: CrmLead) => void;
+  /**
+   * 置顶 / 取消置顶。
+   *
+   * 20261105-chenweihua（BP-14）：原型行内第四个按钮就是「置顶」，
+   * 后端补了 is_top 标记列（迁移 V20261105_01）—— 这里接真接口。
+   */
+  onToggleTop?: (row: CrmLead) => void;
   onClaim?: (row: CrmLead) => void;
   onTransfer?: (row: CrmLead) => void;
 }
@@ -34,6 +41,8 @@ interface ActionSpec {
   key: keyof CrmLeadActionHandlers;
   label: string;
   type?: 'primary' | 'error' | 'warning';
+  /** 文案随行状态变化时用它（如「置顶 / 取消置顶」） */
+  dynamicLabel?: (row: CrmLead) => string;
 }
 
 /**
@@ -42,10 +51,14 @@ interface ActionSpec {
  * 20261026-chenweihua：「置顶」后端没有对应字段（库里只有线索状态与星级），
  * 所以这一行是 跟进 / 编辑 / 删除 —— 不给一个点了没反应的死按钮。
  * 「转为客户 / 新建任务 / 拨打 / 短信」是原型工具栏上的动作，挪到工具栏与更多操作里。
+ *
+ * 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶」接上真接口，
+ * 位置按原型放在「编辑」与「删除」之间 —— 原型的行内顺序是 跟进 / 编辑 / 置顶 / 删除。
  */
 const ACTION_SPECS: ActionSpec[] = [
   { key: 'onFollowup', label: '跟进', type: 'primary' },
   { key: 'onEdit', label: '编辑' },
+  { key: 'onToggleTop', label: '置顶', dynamicLabel: row => (row.isTop ? '取消置顶' : '置顶') },
   { key: 'onRemove', label: '删除', type: 'error' },
   { key: 'onConvert', label: '转为客户', type: 'primary' },
   { key: 'onTask', label: '新建任务' },
@@ -168,7 +181,7 @@ export function buildLeadColumns(handlers: CrmLeadActionHandlers): DataTableColu
                   type: spec.type ?? 'default',
                   onClick: () => handlers[spec.key]?.(row)
                 },
-                { default: () => spec.label }
+                { default: () => (spec.dynamicLabel ? spec.dynamicLabel(row) : spec.label) }
               )
             )
         }

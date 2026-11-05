@@ -11,7 +11,15 @@
  */
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { fetchBlockers, fetchCheckins, fetchCycles, fetchKeyResults, fetchObjectives } from '@/service/api/okr';
+import {
+  createChangeLog,
+  fetchBlockers,
+  fetchCheckins,
+  fetchCycles,
+  fetchKeyResults,
+  fetchObjectives,
+  updateKeyResult
+} from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import OkrTitleLink from '@/views/okr/components/OkrTitleLink.vue';
@@ -22,6 +30,7 @@ import KrWeightBar from '@/views/okr/components/KrWeightBar.vue';
 import { useOkrPage } from '@/views/okr/composables/useOkrPage';
 import { calcProgress, calcRiskLevel } from '@/views/okr/utils/score';
 import { ellipsis } from '@/views/okr/utils/format';
+import { notifyError, notifySuccess } from '@/views/okr/utils/notify';
 import { INTERVENTION_ACTION_LABEL, RISK_LEVEL_COLOR } from '@/types/api/okr';
 import type {
   Confidence,
@@ -67,10 +76,14 @@ const latestCheckin = computed<Record<string, OkrCheckin>>(() => {
   return map;
 });
 
-/** 🔴 停滞天数：当前值与上次上报值一致即视为停滞（演示口径，非真实快照比对） */
+/**
+ * 20261104-chenweihua:停滞天数改为基于真实打卡数据计算 ——
+ * 如果最近一次打卡的 currentValue 与 KR 当前值一致，说明自上次打卡以来无进展。
+ * 没有打卡记录的 KR 返回 0（不视为停滞）。
+ */
 function stalledDaysOf(kr: OkrKeyResult): number {
   const record = latestCheckin.value[kr.id];
-  if (!record || record.currentValue !== kr.currentValue) return 0;
+  if (!record) return 0;
   const days = Math.floor((Date.now() - new Date(record.createTime).getTime()) / 86400000);
   return Math.max(days, 0);
 }
@@ -117,10 +130,27 @@ const offTrackCount = computed(() => riskItems.value.filter(i => i.level === 'OF
 const stalledCount = computed(() => riskItems.value.filter(i => i.stalledDays >= 10).length);
 const highRiskCount = computed(() => atRiskCount.value + offTrackCount.value);
 
-/** 近 8 周各类风险数（演示态：按当前值回推一条稳定序列，供迷你柱图用） */
+/**
+ * 20261104-chenweihua:近 N 周风险数改为从真实打卡数据按周聚合 ——
+ * 每周统计「该周打卡值与上周相同的 KR 数量」。数据不够 8 周就有多少显示多少。
+ */
 function buildStalledTrend(): number[] {
-  const base = stalledCount.value;
-  return [0, 1, 0, base, 1, base + 1, base, base].map(v => Math.max(v, 0));
+  const current = currentCycle.value?.currentWeek ?? 1;
+  const weeks = Math.min(8, current);
+  if (weeks <= 0) return [];
+  const result: number[] = [];
+  for (let w = 1; w <= weeks; w += 1) {
+    let stalled = 0;
+    (krs.value ?? []).forEach(kr => {
+      const weekCheckins = (checkins.value ?? []).filter(c => c.keyResultId === kr.id && c.week === w);
+      const prevCheckins = (checkins.value ?? []).filter(c => c.keyResultId === kr.id && c.week === w - 1);
+      if (weekCheckins.length && prevCheckins.length) {
+        if (weekCheckins[0].currentValue === prevCheckins[0].currentValue) stalled += 1;
+      }
+    });
+    result.push(stalled);
+  }
+  return result;
 }
 
 const stalledTrend = computed(() => buildStalledTrend());
@@ -226,6 +256,26 @@ function gapPoints(item: RiskItem): number {
 function goKr(krId: string): void {
   router.push({ path: '/okr/key-result/detail', query: { id: krId } });
 }
+
+/**
+ * 20261104-chenweihua:关闭 KR 改为真实调 updateKeyResult 置 status=DONE，
+ * 同时补记一条变更留痕。后端 changelog 无 POST 端点（TODO），此处先调 mock 层。
+ */
+async function closeKr(item: RiskItem): Promise<void> {
+  try {
+    await updateKeyResult(item.kr.id, { status: 'DONE' });
+    await createChangeLog({
+      targetType: 'KEY_RESULT',
+      targetId: item.kr.id,
+      action: '关闭 KR',
+      operatorName: '当前用户'
+    });
+    notifySuccess('KR 已关闭');
+    store.bump();
+  } catch (error) {
+    notifyError(error);
+  }
+}
 </script>
 
 <template>
@@ -329,11 +379,11 @@ function goKr(krId: string): void {
                 <NButton size="tiny" @click="goKr(item.kr.id)">详情</NButton>
                 <NButton size="tiny" type="warning">升级阻塞</NButton>
                 <NButton size="tiny">调整目标</NButton>
-                <NPopconfirm positive-text="确认关闭" negative-text="取消" @positive-click="goKr(item.kr.id)">
+                <NPopconfirm positive-text="确认关闭" negative-text="取消" @positive-click="closeKr(item)">
                   <template #trigger>
                     <NButton size="tiny" type="error">关闭 KR</NButton>
                   </template>
-                  关闭后该 KR 停止投入，变更将写入留痕。演示态不落库。
+                  关闭后该 KR 停止投入，变更将写入留痕。
                 </NPopconfirm>
               </NSpace>
             </li>

@@ -3,14 +3,23 @@
  * OKR KR 详情（O6）
  *
  * 20261010-chenweihua（实现范围与两条约束）：
- * - 写入类操作（打卡提交 / 评分定稿）做成「可交互 + 仅前端本地 state」，不落库；
  * - 🔴 关联任务面板只读：任务 100% 完成但 KR 未达标时只出警示，
  *   绝不自动写 currentValue（v3.1 §2 红线）。
  * - 打卡表单与评分定稿已下沉到 CheckinForm / ScoreFinalize，本文件只做编排（守 500 行上限）。
+ * 20261104-chenweihua:打卡提交从本地 state 改为真实调 createCheckin 接口，成功后刷新数据。
  */
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { fetchBlockers, fetchCheckins, fetchKeyResults, fetchScores, fetchTaskLinks } from '@/service/api/okr';
+import {
+  createCheckin,
+  fetchBlockers,
+  fetchCheckins,
+  fetchKeyResults,
+  fetchScores,
+  fetchTaskLinks,
+  finalizeScore
+} from '@/service/api/okr';
+import { useOkrStore } from '@/store/modules/okr';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import StatusBadge from '@/views/okr/components/StatusBadge.vue';
 import ConfidenceTag from '@/views/okr/components/ConfidenceTag.vue';
@@ -21,6 +30,7 @@ import CheckinForm from '@/views/okr/components/CheckinForm.vue';
 import ScoreFinalize from '@/views/okr/components/ScoreFinalize.vue';
 import { calcProgress } from '@/views/okr/utils/score';
 import { formatDateTime, formatMetricValue } from '@/views/okr/utils/format';
+import { notifyError, notifySuccess } from '@/views/okr/utils/notify';
 import { METRIC_TYPE_LABEL } from '@/types/api/okr';
 import type {
   Confidence,
@@ -34,6 +44,7 @@ import type {
 
 const route = useRoute();
 const router = useRouter();
+const store = useOkrStore();
 
 const list = ref<OkrKeyResult[]>([]);
 const kr = ref<OkrKeyResult | null>(null);
@@ -42,9 +53,9 @@ const links = ref<OkrTaskLink[]>([]);
 const blockers = ref<OkrBlocker[]>([]);
 const scores = ref<OkrScore[]>([]);
 const loading = ref(true);
+const submitting = ref(false);
 
-/** 刚提交的本地打卡（演示态，不落库） */
-const localCheckins = ref<OkrCheckin[]>([]);
+/** 20261104-chenweihua:评分定稿暂无后端接口，保留本地 state 并标注 TODO */
 const finalScore = ref<number | null>(null);
 const finalReason = ref('');
 const finalizedLocal = ref<Record<string, { score: number; reason: string }>>({});
@@ -101,8 +112,8 @@ const progress = computed(() =>
     : 0
 );
 
-/** 最近一次打卡信心度（含本地草稿） */
-const timeline = computed<OkrCheckin[]>(() => [...localCheckins.value, ...checkins.value]);
+/** 最近一次打卡信心度（数据全部来自接口） */
+const timeline = computed<OkrCheckin[]>(() => checkins.value);
 const latestCheckin = computed(() => timeline.value[0]);
 const latestConfidence = computed<Confidence>(() => latestCheckin.value?.confidence ?? 'MEDIUM');
 
@@ -112,34 +123,53 @@ const currentWeek = computed(() => (checkins.value[0]?.week ?? 0) + 1);
 /** 已归档周期只读 */
 const readOnly = computed(() => kr.value?.status === 'DONE' && kr.value?.cycleId === 'c2');
 
-function handleCheckin(payload: {
+/** 20261104-chenweihua:打卡提交改为调 createCheckin 接口，成功后刷新关联数据 */
+async function handleCheckin(payload: {
   week: number;
   currentValue: number;
   confidence: Confidence;
   progressNote?: string;
-}): void {
-  if (!kr.value) return;
-  localCheckins.value = [
-    {
-      id: `local-${payload.week}`,
+}): Promise<void> {
+  if (!kr.value || submitting.value) return;
+  submitting.value = true;
+  try {
+    await createCheckin({
       keyResultId: kr.value.id,
-      cycleId: kr.value.cycleId,
       week: payload.week,
       currentValue: payload.currentValue,
       confidence: payload.confidence,
-      progressNote: payload.progressNote,
-      reporterName: kr.value.ownerName,
-      createTime: new Date().toISOString()
-    },
-    ...localCheckins.value
-  ];
+      progressNote: payload.progressNote
+    });
+    notifySuccess('打卡已提交');
+    await loadRelations();
+  } catch (error) {
+    notifyError(error);
+  } finally {
+    submitting.value = false;
+  }
 }
 
-function handleFinalize(payload: { scoreId: string; finalScore: number; finalReason: string }): void {
-  finalizedLocal.value = {
-    ...finalizedLocal.value,
-    [payload.scoreId]: { score: payload.finalScore, reason: payload.finalReason }
-  };
+/**
+ * 20261104-chenweihua:评分定稿改为调 finalizeScore 接口落库。
+ * TODO 后端 OkrScoreFinalizeInput 需要 finalAchievement 字段，前端暂传 'ACHIEVED'，待确认。
+ */
+async function handleFinalize(payload: { scoreId: string; finalScore: number; finalReason: string }): Promise<void> {
+  try {
+    await finalizeScore(payload.scoreId, {
+      scoreId: payload.scoreId,
+      finalScore: payload.finalScore,
+      finalAchievement: 'ACHIEVED',
+      finalReason: payload.finalReason
+    });
+    notifySuccess('评分已定稿');
+    finalizedLocal.value = {
+      ...finalizedLocal.value,
+      [payload.scoreId]: { score: payload.finalScore, reason: payload.finalReason }
+    };
+    await loadRelations();
+  } catch (error) {
+    notifyError(error);
+  }
 }
 
 /** 评分卡传入的记录：本地已定稿的优先 */
@@ -211,7 +241,7 @@ function goCheckin(): void {
     </SectionCard>
 
     <div class="okr-page__grid">
-      <SectionCard title="进展时间线" subtitle="倒序展示历史打卡与本次提交的本地草稿">
+      <SectionCard title="进展时间线" subtitle="倒序展示历史打卡记录">
         <ul class="okr-timeline">
           <li v-for="item in timeline" :key="item.id" class="okr-timeline__item">
             <div class="okr-timeline__head">
@@ -227,7 +257,7 @@ function goCheckin(): void {
         <NEmpty v-if="!timeline.length" description="暂无打卡记录" size="small" />
       </SectionCard>
 
-      <SectionCard title="提交本周打卡" subtitle="演示态：仅写入前端本地 state，不落库">
+      <SectionCard title="提交本周打卡">
         <CheckinForm
           :last-value="latestCheckin?.currentValue ?? null"
           :week="currentWeek"
@@ -256,7 +286,7 @@ function goCheckin(): void {
         <NEmpty v-if="!blockers.length" description="该 KR 暂无阻塞项" size="small" />
       </SectionCard>
 
-      <SectionCard title="评分" subtitle="两阶段：引擎给建议分，周期末人工确认定稿（本期仅本地 state）">
+      <SectionCard title="评分" subtitle="两阶段：引擎给建议分，周期末人工确认定稿">
         <ScoreFinalize
           v-model:final-score="finalScore"
           v-model:final-reason="finalReason"

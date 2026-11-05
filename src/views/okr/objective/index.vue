@@ -9,7 +9,14 @@ import { useRouter } from 'vue-router';
 // 20261010-chenweihua:NButton 在 render 函数里以 h() 调用，模板自动按需导入管不到，
 // 故此处显式 import；模板里直接写的 N* 组件仍不手动 import。
 import { NButton } from 'naive-ui';
-import { createObjective, fetchCycles, fetchKeyResults, fetchObjectiveTree, fetchObjectives } from '@/service/api/okr';
+import {
+  createObjective,
+  fetchCycles,
+  fetchKeyResults,
+  fetchObjectiveTree,
+  fetchObjectives,
+  updateObjective
+} from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
 import { notifyError, notifySuccess, notifyWarn } from '@/views/okr/utils/notify';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
@@ -18,10 +25,19 @@ import StatusBadge from '@/views/okr/components/StatusBadge.vue';
 import AlignmentTree from '@/views/okr/components/AlignmentTree.vue';
 import KrWeightBar from '@/views/okr/components/KrWeightBar.vue';
 import OkrWriteDrawer from '@/views/okr/components/OkrWriteDrawer.vue';
+import PageHeader from '@/views/okr/components/PageHeader.vue';
+import EmptyState from '@/views/okr/components/EmptyState.vue';
+import ObjectiveCard from '@/views/okr/components/ObjectiveCard.vue';
 import { useOkrPage } from '@/views/okr/composables/useOkrPage';
 import { calcObjectiveScore } from '@/views/okr/utils/score';
 import { OBJECTIVE_LEVEL_LABEL } from '@/types/api/okr';
-import type { OkrKeyResult, OkrObjective, OkrObjectiveCreateInput, OkrObjectiveNode } from '@/types/api/okr';
+import type {
+  OkrKeyResult,
+  OkrObjective,
+  OkrObjectiveCreateInput,
+  OkrObjectiveNode,
+  OkrObjectiveUpdateInput
+} from '@/types/api/okr';
 
 const router = useRouter();
 const store = useOkrStore();
@@ -247,19 +263,44 @@ const columns = computed(() => [
 function handleSelect(node: OkrObjectiveNode): void {
   goDetail(node.id);
 }
+
+/**
+ * 20261104-chenweihua:三视图切换（列表/树形/卡片），页面级 UI 状态不进 store ——
+ * 只影响本页展示形态，切路由后回来重置为默认列表视图即可，不需要跨页面记忆。
+ */
+type ViewMode = 'list' | 'tree' | 'card';
+const viewMode = ref<ViewMode>('list');
+
+/**
+ * 20261104-chenweihua:解除对齐 = 把节点 parentId 置空。
+ * 对齐树组件只 emit 事件、不自己调接口，由页面层决定写操作后 bump 刷新树。
+ * parentId 在类型上是 string | undefined，解除对齐传 null 需显式断言 ——
+ * mock 层按「清空 parentId」语义处理，接后端后由 PUT /okr/objective/{id} 落库。
+ */
+async function handleUnlink(node: OkrObjectiveNode): Promise<void> {
+  try {
+    await updateObjective(node.id, { parentId: null } as unknown as OkrObjectiveUpdateInput);
+    notifySuccess('已解除对齐');
+    store.bump();
+  } catch (error) {
+    notifyError(error);
+  }
+}
+
+/** 20261104-chenweihua:添加下级 = 打开新建弹窗并预填 parentId 为当前节点 */
+function handleAddChild(node: OkrObjectiveNode): void {
+  openCreate();
+  form.parentId = node.id;
+}
 </script>
 
 <template>
   <div class="okr-page">
-    <header class="okr-page__header">
-      <div>
-        <h1 class="okr-page__title">目标管理</h1>
-        <p class="okr-page__desc">
-          共 {{ totalObjectives }} 个目标 · 公司级 {{ levelCounts.COMPANY ?? 0 }} / 部门级 {{ levelCounts.DEPT ?? 0 }} /
-          团队级 {{ levelCounts.TEAM ?? 0 }}
-        </p>
-      </div>
-      <NSpace>
+    <PageHeader
+      title="目标管理"
+      :description="`共 ${totalObjectives} 个目标 · 公司级 ${levelCounts.COMPANY ?? 0} / 部门级 ${levelCounts.DEPT ?? 0} / 团队级 ${levelCounts.TEAM ?? 0}`"
+    >
+      <NSpace align="center">
         <NInput
           class="okr-page__search"
           :value="store.keyword"
@@ -267,9 +308,15 @@ function handleSelect(node: OkrObjectiveNode): void {
           clearable
           @update:value="store.setKeyword"
         />
+        <!-- 20261104-chenweihua:视图切换用 NRadioGroup 按钮组，与 Naive UI 风格一致 -->
+        <NRadioGroup v-model:value="viewMode" size="small">
+          <NRadioButton value="list">列表</NRadioButton>
+          <NRadioButton value="tree">树形</NRadioButton>
+          <NRadioButton value="card">卡片</NRadioButton>
+        </NRadioGroup>
         <NButton type="primary" @click="openCreate">+ 新建目标</NButton>
       </NSpace>
-    </header>
+    </PageHeader>
 
     <section class="okr-page__stats">
       <StatCard label="目标总数" :value="String(totalObjectives)" />
@@ -278,18 +325,32 @@ function handleSelect(node: OkrObjectiveNode): void {
       <StatCard label="叶子节点数" :value="String(orphanCount)" hint="无下级目标，需关注是否孤立" />
     </section>
 
-    <SectionCard title="组织对齐树" subtitle="公司 → 部门 → 团队，描边颜色代表达成度" :loading="treeLoading">
+    <!-- 20261104-chenweihua:三视图互斥，每次只渲染一个 SectionCard -->
+    <SectionCard
+      v-if="viewMode === 'tree'"
+      title="组织对齐树"
+      subtitle="公司 → 部门 → 团队，描边颜色代表达成度"
+      :loading="treeLoading"
+    >
       <AlignmentTree
         v-if="tree"
         :nodes="tree"
         :krs-by-objective="krsByObjective"
         :on-select="handleSelect"
         :max-level="3"
+        :readonly="false"
+        @unlink="handleUnlink"
+        @add-child="handleAddChild"
       />
-      <NEmpty v-else-if="!treeLoading" description="暂无对齐数据" size="small" />
+      <EmptyState v-else-if="!treeLoading" description="暂无对齐数据" />
     </SectionCard>
 
-    <SectionCard title="目标列表" subtitle="汇总分由前端加权计算，不落库" :loading="loading">
+    <SectionCard
+      v-else-if="viewMode === 'list'"
+      title="目标列表"
+      subtitle="汇总分由前端加权计算，不落库"
+      :loading="loading"
+    >
       <NDataTable
         size="small"
         :bordered="false"
@@ -297,6 +358,20 @@ function handleSelect(node: OkrObjectiveNode): void {
         :data="teamObjectives.map(i => i.objective)"
         :row-props="(row: OkrObjective) => ({ style: 'cursor: pointer', onClick: () => goDetail(row.id) })"
       />
+    </SectionCard>
+
+    <SectionCard v-else title="目标卡片" subtitle="点击卡片查看详情" :loading="loading">
+      <NGrid :cols="3" responsive="screen" :x-gap="16" :y-gap="16">
+        <ObjectiveCard
+          v-for="item in teamObjectives"
+          :key="item.objective.id"
+          :objective="item.objective"
+          :kr-count="item.krCount"
+          :score="item.score"
+          @click="goDetail"
+        />
+      </NGrid>
+      <EmptyState v-if="!loading && teamObjectives.length === 0" description="暂无目标" />
     </SectionCard>
 
     <!--
@@ -396,26 +471,6 @@ function handleSelect(node: OkrObjectiveNode): void {
   padding: var(--okr-space-page);
   font-family: var(--okr-font-family);
   min-height: 100%;
-}
-
-.okr-page__header {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--okr-space-gap);
-}
-
-.okr-page__title {
-  margin: 0;
-  font-size: var(--okr-font-page-title-size);
-  line-height: var(--okr-font-page-title-line);
-  font-weight: var(--okr-font-page-title-weight);
-  color: var(--okr-text);
-}
-
-.okr-page__desc {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--okr-text-tertiary);
 }
 
 .okr-page__search {

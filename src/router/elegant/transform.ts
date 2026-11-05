@@ -748,6 +748,7 @@ const routeMap: RouteMap = {
   "info_article_detail": "/info/article/detail",
   "info_article_editor": "/info/article/editor",
   "info_my": "/info/my",
+  "info_portal": "/info/portal",
   "info_special": "/info/special",
   "info_special_detail": "/info/special/detail",
   "info_system": "/info/system",

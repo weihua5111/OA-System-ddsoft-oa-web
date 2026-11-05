@@ -338,6 +338,27 @@ function createCrudApi<T, Q extends object, C extends object>(res: string, mapIt
   };
 }
 
+/* ============================ 置顶 / 取消置顶（BP-14） ============================ */
+
+/**
+ * 置顶 / 取消置顶（BP-14）。
+ *
+ * 20261105-chenweihua：原型 9 个列表页的行内都有「置顶」按钮、底栏「更多操作⌄」里都有
+ * 「置顶记录」，两处是**同一个动作**：改记录上的 is_top 标记，置顶的记录在列表里排最前。
+ *
+ * <p>端点形状统一为 `POST /crm/{domain}/top`，body `{ ids: [], top: boolean }` ——
+ * 行内动作传单元素集合即可，同一个端点覆盖行内与批量两种场景，
+ * 权限复用各域的 edit 位（置顶只是列表位置的快捷标记，不是独立业务动作）。
+ *
+ * <p>口径说明：置顶是**全局标记**（与 is_key 重点客户同性质），不是「个人置顶」——
+ * 个人置顶需要「置顶记录表 + 列表排序用 EXISTS 子查询」，与 CRM 域「零裸 SQL / 零 XML」
+ * 的硬约束冲突；标志位列可以直接用 LambdaQueryWrapper 排序。
+ * 口径写在迁移 V20261105_01__crm_top_flag.sql 的注释里，将来可升级为个人置顶。
+ */
+export function setCrmTop(domain: string, ids: string[], top: boolean) {
+  return request<number>({ url: `/crm/${domain}/top`, method: 'post', data: { ids, top } });
+}
+
 /* ============================ 单据详情（BP-04） ============================ */
 
 /**

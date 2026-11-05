@@ -27,7 +27,8 @@ import {
   useMessage
 } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-import { saveInfoArticlePublish } from '@/service/api/info/article';
+import { fetchInfoArticleDetail, saveInfoArticlePublish } from '@/service/api/info/article';
+import { fetchInfoSystemConfig } from '@/service/api/info/system';
 import { fetchInfoClassOptions, fetchInfoColumnTree } from '@/service/api/info/column';
 import type { InfoArticleSave, InfoClass } from '@/service/api/info/types';
 import { uploadFile } from '@/service/api/system/personal-setting';
@@ -42,8 +43,9 @@ import { DeptSelectorModal, RoleSelectorModal } from '@/components/selector';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 
 /** 全屏模态窗口组件：v-model:visible 控制显隐，@success 提交成功回调 */
-defineProps<{
+const props = defineProps<{
   visible: boolean;
+  articleId?: string | number | null;
 }>();
 
 const emit = defineEmits<{
@@ -207,8 +209,41 @@ async function loadPositions() {
 
 async function loadColumns() {
   try {
+    // 先读取后台配置
+    const res = await fetchInfoSystemConfig();
+    const configData = (res as any)?.data ?? {};
+    if (configData.publish_config) {
+      const config = JSON.parse(configData.publish_config);
+      // 根据配置生成栏目下拉选项
+      columnOptions.value = config.map((item: any) => ({ label: item.columnName, value: item.columnId }));
+      // 获取所有分类列表，用于查找子栏目名称
+      const classRes: any = await fetchInfoClassOptions();
+      const allClasses = Array.isArray(classRes) ? classRes : (classRes as any)?.data || [];
+      // 根据配置生成分类选项（子栏目）
+      const classes: InfoClass[] = [];
+      config.forEach((item: any) => {
+        item.subIds?.forEach((subId: any) => {
+          // 查找子栏目名称
+          const sub = allClasses.find((c: any) => String(c.id) === String(subId));
+          classes.push({ id: subId, columnId: item.columnId, name: sub?.name || sub?.title || '' } as any);
+        });
+      });
+      classOptions.value = classes;
+      return;
+    }
+  } catch {
+    // 配置读取失败，回退到默认接口
+  }
+  // 默认：从栏目树接口读取
+  try {
     const columns = await fetchInfoColumnTree();
     columnOptions.value = (columns || []).map(c => ({ label: c.name || c.title || '', value: c.id }));
+    // 同时加载分类选项
+    try {
+      classOptions.value = await fetchInfoClassOptions();
+    } catch {
+      classOptions.value = [];
+    }
   } catch {}
 }
 
@@ -293,6 +328,36 @@ function onColorChange(v: string | null) {
   form.value.color = v || '';
 }
 
+/** 20261104-chenweihua-活动时间用独立 ref 绑时间戳：NDatePicker 的 value 只接受 number/null，
+ *  直接绑后端字符串字段（初始值 ''）会使其内部解析异常、整个组件渲染空白；提交前再转字符串 */
+const activityStartTs = ref<number | null>(null);
+const activityEndTs = ref<number | null>(null);
+const activityJoinDeadlineTs = ref<number | null>(null);
+
+/** 时间戳转后端要求的 'YYYY-MM-DD HH:mm:ss' 字符串，空值返回空串 */
+function tsToStr(ts: number | null): string {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/** 20261104-chenweihua-视频封面图上传：与新闻封面同一附件通道，fileHref 写入 videoCover */
+async function handleVideoCoverUpload({ file }: { file: UploadFileInfo }) {
+  const rawFile = file.file as File;
+  if (!rawFile) return;
+  try {
+    const uploaded = await uploadFile(rawFile, 'filemanager');
+    const info = Array.isArray(uploaded) ? uploaded[0] : uploaded;
+    if (info?.fileHref) {
+      form.value.videoCover = info.fileHref;
+      message.success('视频封面图上传成功');
+    }
+  } catch {
+    message.error('视频封面图上传失败');
+  }
+}
+
 /** 提交：发布 */
 async function handlePublish() {
   if (!form.value.articleTitle?.trim()) {
@@ -304,6 +369,9 @@ async function handlePublish() {
     return;
   }
   form.value.articleContent = content.value;
+  form.value.activityStart = tsToStr(activityStartTs.value);
+  form.value.activityEnd = tsToStr(activityEndTs.value);
+  form.value.activityJoinDeadline = tsToStr(activityJoinDeadlineTs.value);
   try {
     await saveInfoArticlePublish(form.value);
     message.success('发布成功');
@@ -355,6 +423,9 @@ function handleReset() {
     uploadWorksFlag: '0'
   };
   content.value = '';
+  activityStartTs.value = null;
+  activityEndTs.value = null;
+  activityJoinDeadlineTs.value = null;
   selectedUsers.value = [];
   selectedAuditUsers.value = [];
   selectedDepts.value = [];
@@ -368,16 +439,44 @@ function handlePreview() {
   showPreview.value = true;
 }
 
-function handleAIGenerate() {
-  message.info('AI 生成功能开发中');
-}
-
 onMounted(() => {
   loadColumns();
-  loadClasses();
   loadPositions();
   loadCarousels();
 });
+
+/** 监听 visible，打开弹框时如果有 articleId 就加载原数据 */
+watch(
+  () => props.visible,
+  async val => {
+    if (val && props.articleId) {
+      await loadArticleDetail(props.articleId);
+    }
+  }
+);
+
+/** 加载文章详情（编辑模式） */
+async function loadArticleDetail(id: string | number) {
+  try {
+    const res: any = await fetchInfoArticleDetail(String(id));
+    const data = res?.data || res;
+    if (data) {
+      form.value = {
+        ...form.value,
+        articleTitle: data.articleTitle || '',
+        articleContent: data.articleContent || '',
+        columnId: data.columnId,
+        classId: data.classId,
+        image: data.image || '',
+        summary: data.summary || '',
+        topFlag: data.topFlag || '0',
+        status: data.status || '0'
+      };
+    }
+  } catch (e) {
+    console.error('加载文章详情失败', e);
+  }
+}
 </script>
 
 <template>
@@ -398,14 +497,14 @@ onMounted(() => {
         <NForm label-placement="left" label-width="110" size="medium" :show-feedback="false">
           <NGrid :cols="24" :x-gap="20" :y-gap="16" responsive="screen">
             <!-- 新闻标题 -->
-            <NGridItem :span="16">
+            <NGridItem :span="8">
               <NFormItem label="新闻标题" required>
                 <NInput v-model:value="form.articleTitle" placeholder="请输入新闻标题" maxlength="200" show-count />
               </NFormItem>
             </NGridItem>
             <!-- 栏目（20261104-chenweihua-新增一级栏目下拉，新闻类型随其级联） -->
             <NGridItem :span="8">
-              <NFormItem label="栏目" required>
+              <NFormItem label="栏目">
                 <NSelect v-model:value="form.columnId" :options="columnOptions" placeholder="请选择栏目" clearable />
               </NFormItem>
             </NGridItem>
@@ -504,7 +603,7 @@ onMounted(() => {
             </NGridItem>
 
             <!-- 描述/摘要 -->
-            <NGridItem :span="12">
+            <NGridItem :span="8">
               <NFormItem label="描述/摘要">
                 <NInput
                   v-model:value="form.description"
@@ -599,7 +698,7 @@ onMounted(() => {
                 </NRadioGroup>
               </NFormItem>
             </NGridItem>
-            <NGridItem v-if="form.needAudit === '1'" :span="16">
+            <NGridItem v-if="form.needAudit === '1'" :span="8">
               <NFormItem label="审核人员">
                 <div class="scope-item">
                   <NButton size="small" @click="auditUserSelectorRef?.show(selectedAuditUsers)">
@@ -676,7 +775,10 @@ onMounted(() => {
               </NGridItem>
               <NGridItem :span="8">
                 <NFormItem label="视频封面图">
-                  <NInput v-model:value="form.videoCover" placeholder="封面图URL" />
+                  <NUpload :custom-request="handleVideoCoverUpload" :show-file-list="false" accept="image/*">
+                    <NButton>上传封面图</NButton>
+                  </NUpload>
+                  <div v-if="form.videoCover" class="cover-tip">已上传封面图</div>
                 </NFormItem>
               </NGridItem>
               <NGridItem :span="8">
@@ -720,7 +822,7 @@ onMounted(() => {
               <NGridItem :span="8">
                 <NFormItem label="活动开始时间">
                   <NDatePicker
-                    v-model:value="form.activityStart"
+                    v-model:value="activityStartTs"
                     type="datetime"
                     placeholder="选择时间"
                     style="width: 100%"
@@ -730,7 +832,7 @@ onMounted(() => {
               <NGridItem :span="8">
                 <NFormItem label="活动结束时间">
                   <NDatePicker
-                    v-model:value="form.activityEnd"
+                    v-model:value="activityEndTs"
                     type="datetime"
                     placeholder="选择时间"
                     style="width: 100%"
@@ -750,7 +852,7 @@ onMounted(() => {
               <NGridItem :span="8">
                 <NFormItem label="报名截止时间">
                   <NDatePicker
-                    v-model:value="form.activityJoinDeadline"
+                    v-model:value="activityJoinDeadlineTs"
                     type="datetime"
                     placeholder="选择时间"
                     style="width: 100%"
@@ -781,7 +883,6 @@ onMounted(() => {
 
       <!-- 底部操作栏（20261104-chenweihua-原顶部按钮下移至内容区下方，操作项保持不变） -->
       <div class="publish-footer">
-        <NButton type="primary" ghost @click="handleAIGenerate">AI生成</NButton>
         <NButton @click="handleReset">重置</NButton>
         <NButton @click="handlePreview">预览</NButton>
         <NButton @click="handleSaveDraft">暂存</NButton>

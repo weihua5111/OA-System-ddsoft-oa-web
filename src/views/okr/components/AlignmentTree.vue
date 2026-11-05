@@ -23,9 +23,29 @@ const props = withDefaults(
     heatmap?: boolean;
     /** 展开到第几层，根为 1 */
     maxLevel?: number;
+    /**
+     * 20261104-chenweihua:只读模式默认 true，保持原有行为不变；
+     * 父组件传 false 时节点侧出现「解除对齐 / 添加下级」操作按钮，
+     * 按钮只 emit 事件、不自己调接口，由父组件决定写操作。
+     */
+    readonly?: boolean;
   }>(),
-  { krsByObjective: () => ({}), onSelect: undefined, heatmap: true, maxLevel: 3 }
+  { krsByObjective: () => ({}), onSelect: undefined, heatmap: true, maxLevel: 3, readonly: true }
 );
+
+/**
+ * 20261104-chenweihua:unlink / addChild 只负责通知父组件，组件本身不持有写接口。
+ * 解除对齐后调 updateObjective 把 parentId 置空；添加下级后由父组件开新建弹窗预填 parentId。
+ */
+const emit = defineEmits<{
+  (e: 'unlink', node: OkrObjectiveNode): void;
+  (e: 'addChild', node: OkrObjectiveNode): void;
+}>();
+
+/** 操作按钮点击时阻止冒泡，避免触发整行的 onSelect 跳详情 */
+function stopPropagation(event: MouseEvent): void {
+  event.stopPropagation();
+}
 
 /**
  * 节点达成度：0-100，由其下 KR 现算（不在数据里存，避免与 KR 列表漂移）
@@ -94,6 +114,11 @@ const flatNodes = computed(() => {
             show-value
             :color="heatmap ? heatColor(item.node) : 'var(--okr-primary)'"
           />
+          <!-- 20261104-chenweihua:readonly=false 时才出现操作按钮；stopPropagation 防止点击触发整行跳详情 -->
+          <div v-if="!readonly" class="okr-alignment-tree__actions" @click="stopPropagation">
+            <NButton size="tiny" quaternary @click="emit('unlink', item.node)">解除对齐</NButton>
+            <NButton size="tiny" quaternary type="primary" @click="emit('addChild', item.node)">添加下级</NButton>
+          </div>
         </div>
       </div>
     </div>
@@ -186,5 +211,14 @@ const flatNodes = computed(() => {
   align-items: center;
   gap: var(--okr-space-field);
   flex-shrink: 0;
+}
+
+.okr-alignment-tree__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--okr-space-inline);
+  margin-left: var(--okr-space-field);
+  padding-left: var(--okr-space-field);
+  border-left: 1px solid var(--okr-border);
 }
 </style>

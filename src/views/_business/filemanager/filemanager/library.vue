@@ -63,7 +63,7 @@ const integrityResult = ref<any>(null);
 const checking = ref(false);
 
 /**
- * 20261104-chenweihua：文库写操作的「按钮级」防重复提交。
+ * 20261104-chenweihua：文库写操作的「按钮级」防重提交。
  *
  * 为什么在这里做：请求层那个「url + 请求体相同即拦下」的判重已整体删除（本模块写接口
  * 参数都在 query 上，请求体恒为空，正常连续操作也会被误拦），防重只能下沉到点击这一层。

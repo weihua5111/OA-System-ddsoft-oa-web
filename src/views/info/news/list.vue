@@ -3,10 +3,12 @@
  * 信息平台 - 信息列表页（用户视角）
  * 设计：顶部状态 tab（全部/未阅/已阅/收藏/过期）+ 搜索 + 新闻表格
  */
-import { h, ref } from 'vue';
+import { h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NAvatar, NButton, NIcon, NInput, NRadio, NRadioGroup, NTable, NTag } from 'naive-ui';
+import { NAvatar, NButton, NDataTable, NIcon, NInput, NModal, NRadio, NRadioGroup, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { fetchInfoArticlePage } from '@/service/api/info/article';
+import type { InfoArticle } from '@/service/api/info/types';
 import InfoNewsPublish from './publish.vue';
 </script>
 
@@ -14,9 +16,26 @@ import InfoNewsPublish from './publish.vue';
 defineOptions({ name: 'InfoNewsList' });
 
 const router = useRouter();
+const message = useMessage();
 
 /** 新建信息模态窗口 */
 const showPublish = ref(false);
+/** 编辑的文章 ID（null 表示新建） */
+const editArticleId = ref<string | number | null>(null);
+
+/** 审核弹框 */
+const showAuditModal = ref(false);
+const auditRow = ref<InfoArticle | null>(null);
+const auditResult = ref<'approved' | 'rejected'>('approved');
+const auditReason = ref('');
+
+/** 删除确认弹框 */
+const showDeleteModal = ref(false);
+const deleteRow = ref<InfoArticle | null>(null);
+
+/** 日志弹框 */
+const showLogModal = ref(false);
+const logRow = ref<InfoArticle | null>(null);
 
 /** 状态 tab */
 const activeTab = ref('all');
@@ -31,196 +50,219 @@ const tabOptions = [
 /** 搜索关键字 */
 const keyword = ref('');
 
-/** 静态数据 */
-interface NewsRow {
-  id: number;
-  title: string;
-  type: string;
-  publishTime: string;
-  status: 'unread' | 'read';
-  publisher: string;
-  publisherAvatar: string;
-  org: string;
+/** 列表数据（20261104-chenweihua 接入真实分页接口 /fe/info-c/article/page） */
+const loading = ref(false);
+const tableData = ref<InfoArticle[]>([]);
+const total = ref(0);
+const pageNo = ref(1);
+const pageSize = ref(10);
+
+/** 后端 audit_status 存储值 → 标签展示（manage 视角可见全部状态） */
+const AUDIT_STATUS_MAP: Record<string, { text: string; type: 'error' | 'success' | 'warning' }> = {
+  '0': { text: '待审核', type: 'error' },
+  '1': { text: '已通过', type: 'success' },
+  '2': { text: '已拒绝', type: 'warning' }
+};
+
+/** 拉取当前页数据；后端 Long 统一序列化为字符串（防精度丢失），total 需显式转数值 */
+async function loadList() {
+  loading.value = true;
+  try {
+    const res = await fetchInfoArticlePage({
+      queryType: 'manage',
+      keyword: keyword.value || undefined,
+      pageNo: pageNo.value,
+      pageSize: pageSize.value
+    });
+    tableData.value = res?.data?.list ?? [];
+    total.value = Number(res?.data?.total) || 0;
+  } catch {
+    tableData.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
 }
 
-const tableData = ref<NewsRow[]>([
-  {
-    id: 1,
-    title: '集团以科技之力，赋能未来社会发展',
-    type: '营销新闻',
-    publishTime: '2026-03-29',
-    status: 'unread',
-    publisher: '刘秀敏',
-    publisherAvatar: '女',
-    org: '科技集团'
-  },
-  {
-    id: 2,
-    title: '创新引擎轰鸣，驱动科技强国建设',
-    type: '营销新闻',
-    publishTime: '2026-03-28',
-    status: 'unread',
-    publisher: '刘晞',
-    publisherAvatar: '女',
-    org: '科技集团'
-  },
-  {
-    id: 3,
-    title: '探索科技前沿，铸就行业典范',
-    type: '营销新闻',
-    publishTime: '2026-03-28',
-    status: 'read',
-    publisher: '刘秀明',
-    publisherAvatar: '男',
-    org: '科技集团'
-  },
-  {
-    id: 4,
-    title: '集团科技全球自动驾驶总部项目签约',
-    type: '战略新闻',
-    publishTime: '2026-03-26',
-    status: 'unread',
-    publisher: '刘秀敏',
-    publisherAvatar: '女',
-    org: '科技集团'
-  },
-  {
-    id: 5,
-    title: '牵手能建数字科技集团，共筑压缩空气储能基地',
-    type: '营销新闻',
-    publishTime: '2026-03-25',
-    status: 'read',
-    publisher: '华鑫',
-    publisherAvatar: '女',
-    org: '科技集团'
-  },
-  {
-    id: 6,
-    title: '科技大学与信息技术集团签约，深化校企合作',
-    type: '战略新闻',
-    publishTime: '2026-03-25',
-    status: 'read',
-    publisher: '胡斐',
-    publisherAvatar: '女',
-    org: '科技集团'
-  },
-  {
-    id: 7,
-    title: '高新区与云签约，打造数字文化产业基地中原总部',
-    type: '营销新闻',
-    publishTime: '2026-03-24',
-    status: 'unread',
-    publisher: '王心彤',
-    publisherAvatar: '女',
-    org: '科技集团'
-  },
-  {
-    id: 8,
-    title: '科技集团于珠海航展签约 50 余项目，金额近 500 亿',
-    type: '营销新闻',
-    publishTime: '2026-03-23',
-    status: 'read',
-    publisher: '张德民',
-    publisherAvatar: '男',
-    org: '科技集团'
-  },
-  {
-    id: 9,
-    title: '云尚科技公司荣登 AI 大模型产业应用创新榜单',
-    type: '研发新闻',
-    publishTime: '2026-03-23',
-    status: 'read',
-    publisher: '郝仁',
-    publisherAvatar: '男',
-    org: '科技集团'
-  },
-  {
-    id: 10,
-    title: '云翔科技发布"3+1"AI 战略，推两大创新产品',
-    type: '研发新闻',
-    publishTime: '2026-03-20',
-    status: 'read',
-    publisher: '赵晞',
-    publisherAvatar: '女',
-    org: '科技集团'
-  }
-]);
+onMounted(loadList);
 
-/** 表格列 */
-const columns: DataTableColumns<NewsRow> = [
+/** 表格列（字段与后端 InfoArticleVO 对齐；栏目/类型名由后端 lookupColumnName/lookupClassName 回填） */
+const columns: DataTableColumns<InfoArticle> = [
   { type: 'selection', width: 40 },
   {
     title: '新闻标题',
-    key: 'title',
-    minWidth: 280,
-    ellipsis: { tooltip: true }
+    key: 'articleTitle',
+    minWidth: 260,
+    ellipsis: { tooltip: true },
+    render: row => [
+      row.topFlag === '1'
+        ? h(
+            NTag,
+            {
+              key: 'top',
+              size: 'tiny',
+              type: 'error',
+              bordered: false,
+              style: 'margin-right:6px;vertical-align:middle'
+            },
+            () => '置顶'
+          )
+        : null,
+      row.articleTitle ?? ''
+    ]
   },
-  { title: '新闻类型', key: 'type', width: 120 },
+  { title: '栏目', key: 'columnName', width: 110, render: row => row.columnName ?? '-' },
+  { title: '新闻类型', key: 'className', width: 110, render: row => row.className ?? '-' },
   {
     title: '发布时间',
-    key: 'publishTime',
-    width: 130,
+    key: 'createTime',
+    width: 150,
     render: row => [
       h(NIcon, { key: 'icon', size: 14, style: 'margin-right:6px;vertical-align:middle' }, () =>
         h('i', { class: 'i-ant-design-calendar-outlined' })
       ),
-      row.publishTime
+      row.createTime || row.publishTime || row.updateTime || '-'
     ]
   },
   {
     title: '状态',
-    key: 'status',
+    key: 'auditStatus',
     width: 90,
-    render: row =>
-      h(
-        NTag,
-        {
-          size: 'small',
-          bordered: false,
-          type: row.status === 'unread' ? 'error' : 'info'
-        },
-        () => (row.status === 'unread' ? '未阅' : '已阅')
-      )
+    render: row => {
+      const s = AUDIT_STATUS_MAP[row.auditStatus ?? ''] ?? { text: '未知', type: 'warning' as const };
+      return h(NTag, { size: 'small', bordered: false, type: s.type }, () => s.text);
+    }
   },
   {
     title: '发布人',
-    key: 'publisher',
-    width: 120,
-    render: row =>
-      h('div', { style: 'display:flex;align-items:center;gap:8px' }, [
-        h(NAvatar, { size: 24, round: true, style: 'background:#8a8f99' }, () => row.publisherAvatar),
-        row.publisher
-      ])
+    key: 'createByName',
+    width: 160,
+    render: row => {
+      const name = row.createByName || row.userName || '-';
+      return h('div', { style: 'display:flex;align-items:center;gap:8px;white-space:nowrap' }, [
+        h(NAvatar, { size: 24, round: true, style: 'background:#007AFF;flex-shrink:0' }, () => name.charAt(0)),
+        h('span', { style: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px' }, name)
+      ]);
+    }
   },
-  { title: '所属组织', key: 'org', width: 120 },
+  { title: '阅读', key: 'readCount', width: 70, render: row => String(row.readCount ?? 0) },
   {
-    title: '阅读情况',
+    title: '操作',
     key: 'action',
-    width: 100,
-    render: row => h('a', { style: 'color:#1890ff;cursor:pointer', onClick: () => goDetail(row.id) }, '查看')
+    width: 260,
+    fixed: 'right',
+    render: row => {
+      const links = [];
+      // 查看
+      links.push(
+        h('a', { style: 'color:#1890ff;cursor:pointer;margin-right:8px', onClick: () => goDetail(row.id) }, '查看')
+      );
+      // 编辑
+      links.push(
+        h('a', { style: 'color:#1890ff;cursor:pointer;margin-right:8px', onClick: () => handleEdit(row) }, '编辑')
+      );
+      // 审核（待审核状态才显示）
+      if (row.auditStatus === 'pending' || row.auditStatus === '0') {
+        links.push(
+          h('a', { style: 'color:#faad14;cursor:pointer;margin-right:8px', onClick: () => handleAudit(row) }, '审核')
+        );
+      }
+      // 删除
+      links.push(
+        h('a', { style: 'color:#ff4d4f;cursor:pointer;margin-right:8px', onClick: () => handleDelete(row) }, '删除')
+      );
+      // 日志
+      links.push(h('a', { style: 'color:#1890ff;cursor:pointer', onClick: () => handleLog(row) }, '日志'));
+      return h('span', { style: 'white-space:nowrap' }, links);
+    }
   }
 ];
 
 /** 跳转详情 */
-function goDetail(id: number) {
+function goDetail(id: string) {
   router.push(`/info/news/detail/${id}`);
+}
+
+/** 编辑（打开全屏模态窗口） */
+function handleEdit(row: InfoArticle) {
+  editArticleId.value = row.id;
+  showPublish.value = true;
+}
+
+/** 审核（弹出 NModal 弹框） */
+function handleAudit(row: InfoArticle) {
+  auditRow.value = row;
+  auditResult.value = 'approved';
+  auditReason.value = '';
+  showAuditModal.value = true;
+}
+
+/** 提交审核 */
+function submitAudit() {
+  if (!auditResult.value) {
+    message.warning('请选择审核结果');
+    return;
+  }
+  if (!auditReason.value.trim()) {
+    message.warning('请输入审核理由');
+    return;
+  }
+  // TODO: 调用后端审核接口
+  console.log('提交审核：', auditRow.value?.id, auditResult.value, auditReason.value);
+  showAuditModal.value = false;
+  message.success('审核提交成功');
+}
+
+/** 删除（弹出确认框） */
+function handleDelete(row: InfoArticle) {
+  deleteRow.value = row;
+  showDeleteModal.value = true;
+}
+
+/** 确认删除 */
+function confirmDelete() {
+  // TODO: 调用后端删除接口
+  console.log('删除文章：', deleteRow.value?.id);
+  showDeleteModal.value = false;
+  window.alert('删除成功（待实现）');
+}
+
+/** 日志（弹出对话框） */
+function handleLog(row: InfoArticle) {
+  logRow.value = row;
+  showLogModal.value = true;
 }
 
 /** 新建信息（打开全屏模态窗口） */
 function goPublish() {
+  editArticleId.value = null;
   showPublish.value = true;
 }
 
-/** 重置 */
+/** 重置筛选并重新查询 */
 function handleReset() {
   keyword.value = '';
   activeTab.value = 'all';
+  handleSearch();
 }
 
-/** 查询（静态数据，仅前端过滤） */
+/** 查询：回到第一页调分页接口（新建成功回调同样走这里，保证新文章立即可见） */
 function handleSearch() {
-  // TODO: 对接后端后改为 API 调用
-  console.log('搜索', keyword.value, activeTab.value);
+  pageNo.value = 1;
+  loadList();
+}
+
+/** 翻页 */
+function handlePageChange(page: number) {
+  pageNo.value = page;
+  loadList();
+}
+
+/** 切换每页条数 */
+function handlePageSizeChange(size: number) {
+  pageSize.value = size;
+  pageNo.value = 1;
+  loadList();
 }
 </script>
 
@@ -249,12 +291,89 @@ function handleSearch() {
       </div>
     </div>
 
-    <!-- 新闻表格 -->
-    <NTable :columns="columns" :data="tableData" :bordered="false" striped size="large" class="news-table" />
-  </div>
+    <!-- 新闻表格（remote：翻页由后端分页接口驱动，避免前端全量排序分页） -->
+    <NDataTable
+      :columns="columns"
+      :data="tableData"
+      :row-key="row => row.id"
+      :loading="loading"
+      :bordered="false"
+      :single-line="false"
+      striped
+      size="large"
+      remote
+      class="news-table"
+      :pagination="{
+        page: pageNo,
+        pageSize,
+        itemCount: total,
+        showSizePicker: true,
+        pageSizes: [10, 20, 50]
+      }"
+      @update:page="handlePageChange"
+      @update:page-size="handlePageSizeChange"
+    />
 
-  <!-- 新建信息全屏模态窗口 -->
-  <InfoNewsPublish v-model:visible="showPublish" @success="handleSearch" />
+    <!-- 新建/编辑信息全屏模态窗口 -->
+    <InfoNewsPublish v-model:visible="showPublish" :article-id="editArticleId" @success="handleSearch" />
+
+    <!-- 审核弹框 -->
+    <NModal v-model:show="showAuditModal" title="审核文章" preset="card" style="width: 500px">
+      <div style="margin-bottom: 16px">
+        <strong>文章标题：</strong>
+        {{ auditRow?.articleTitle }}
+      </div>
+      <div style="margin-bottom: 16px">
+        <strong>
+          审核结果：
+          <span style="color: #ff4d4f">*</span>
+        </strong>
+        <NRadioGroup v-model:value="auditResult" style="margin-left: 8px">
+          <NRadio value="approved">通过</NRadio>
+          <NRadio value="rejected" style="margin-left: 16px">不通过</NRadio>
+        </NRadioGroup>
+      </div>
+      <div style="margin-bottom: 16px">
+        <strong>
+          审核理由：
+          <span style="color: #ff4d4f">*</span>
+        </strong>
+        <NInput
+          v-model:value="auditReason"
+          type="textarea"
+          placeholder="请输入审核理由（必填）"
+          :rows="3"
+          style="margin-top: 8px"
+        />
+      </div>
+      <template #footer>
+        <div style="text-align: right">
+          <NButton style="margin-right: 8px" @click="showAuditModal = false">取消</NButton>
+          <NButton type="primary" @click="submitAudit">提交</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 删除确认弹框 -->
+    <NModal v-model:show="showDeleteModal" title="确认删除" preset="dialog" style="width: 400px">
+      <div>确定要删除文章「{{ deleteRow?.articleTitle }}」吗？</div>
+      <template #action>
+        <NButton style="margin-right: 8px" @click="showDeleteModal = false">取消</NButton>
+        <NButton type="error" @click="confirmDelete">确认删除</NButton>
+      </template>
+    </NModal>
+
+    <!-- 日志弹框 -->
+    <NModal v-model:show="showLogModal" title="操作日志" preset="card" style="width: 600px">
+      <div style="margin-bottom: 16px">
+        <strong>文章：</strong>
+        {{ logRow?.articleTitle }}
+      </div>
+      <div style="color: #999; text-align: center; padding: 40px">
+        暂无日志数据（待实现：新建/编辑/查看/审计/删除记录）
+      </div>
+    </NModal>
+  </div>
 </template>
 
 <style scoped>

@@ -4,8 +4,8 @@
  *
  * 20261010-chenweihua:
  * - 两阶段定稿（v3.1 §M6）：引擎给建议分，人工给最终分 + 理由；
- * - 🔴 调整分值必须填理由（不足 4 字即禁用提交），否则「扣分无依据」无从追溯；
- * - 本期定稿仅写前端本地 state，不落库。
+ * - 🔴 调整分值必须填理由（不足 4 字即禁用提交），否则「扣分无依据」无从追溯。
+ * 20261104-chenweihua:定稿 emit 给父组件，由父组件调 finalizeScore 接口落库。
  */
 import { computed } from 'vue';
 import { formatPercent } from '@/views/okr/utils/format';

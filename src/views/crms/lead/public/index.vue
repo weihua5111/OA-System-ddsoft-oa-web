@@ -13,8 +13,10 @@
  *
  * <p><b>默认 8 列</b>：客户名称 / 联系人姓名 / 手机号码 / 前归属人 / 下次跟进 / 最后跟进 / 未跟进天数 / 操作。
  *
- * <p><b>行内动作</b>：跟进 / 编辑 / 删除。
- * 原型还有「置顶」，但线索表没有置顶字段，给一个点了没反应的死按钮不如不给。
+ * <p><b>行内动作</b>：跟进 / 编辑 / 置顶 / 删除。
+ *
+ * 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶」接上真接口，
+ * 行内顺序按原型是 跟进 / 编辑 / 置顶 / 删除。
  *
  * <p><b>底栏</b>：全选 / 反选 / 更多操作⌄（置顶记录 / 删除记录）+ 分页器。
  *
@@ -28,6 +30,7 @@ import { useDialog, useMessage } from 'naive-ui';
 import { claimCrmLead, convertCrmLead, crmLeadApi } from '@/service/api/crms';
 import { useCrmStore } from '@/store/modules/crms';
 import { useAuth } from '@/hooks/business/auth';
+import { useCrmTop } from '@/views/crms/utils/top';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListToolbar from '@/views/crms/components/CrmListToolbar.vue';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
@@ -131,11 +134,20 @@ async function loadData(): Promise<void> {
 
 /* ---------------- 列 ---------------- */
 
+/**
+ * 置顶动作（BP-14）。
+ *
+ * 20261105-chenweihua：行内「置顶」按钮与底栏「置顶记录」是同一个动作，
+ * 逻辑放在 {@link useCrmTop} 里共用。
+ */
+const topActions = useCrmTop({ domain: 'lead', label: '线索', onWrite: () => store.bump() });
+
 const baseColumns = computed(() =>
   buildLeadPublicColumns({
     onFollowup: hasAuth(FOLLOWUP_PERMS.add.code) ? row => openFollowup(row) : undefined,
     onEdit: hasAuth(LEAD_PERMS.edit.code) ? row => openEdit(row) : undefined,
-    onRemove: hasAuth(LEAD_PERMS.remove.code) ? row => handleRemove(row) : undefined
+    onRemove: hasAuth(LEAD_PERMS.remove.code) ? row => handleRemove(row) : undefined,
+    onToggleTop: hasAuth(LEAD_PERMS.edit.code) ? row => topActions.toggleTop(row) : undefined
   })
 );
 
@@ -345,15 +357,14 @@ function handleSmsSelect(key: string): void {
 const moreOptions = computed(() => {
   const options: { label: string; key: string }[] = [];
   if (hasAuth(LEAD_PERMS.remove.code)) options.push({ label: '删除记录', key: 'remove' });
-  // 20261028-chenweihua：「置顶记录」后端没有置顶字段，菜单项保留但点下去会说明原因，
-  // 而不是给一个点了没反应的按钮。
-  options.push({ label: '置顶记录', key: 'top' });
+  // 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶记录」接上真接口。
+  if (hasAuth(LEAD_PERMS.edit.code)) options.push({ label: '置顶记录', key: 'top' });
   return options;
 });
 
 function handleMoreSelect(key: string): void {
   if (key === 'top') {
-    message.info('线索表没有置顶字段，置顶能力后端尚未接入');
+    topActions.topSelected(checkedRowKeys.value);
     return;
   }
   if (key === 'remove') {

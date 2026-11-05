@@ -111,7 +111,7 @@ interface FlowDefinitionExtra {
 const activeTab = ref<string>('recent');
 const loading = ref(false);
 const treeLoading = ref(false);
-// 20260719-正在收藏中的流程ID集合，用于防止快速重复点击触发重复提交拦截
+// 20260719-正在收藏中的流程ID集合，用于防止快速重复点击触发防重提交误拦
 const favoritingIds = ref<Set<string>>(new Set());
 
 // 流程列表

@@ -106,6 +106,106 @@ function toPageResult(payload: unknown): PageResult<ContractDetail> {
   };
 }
 
+/* ======================================================================
+ * 数值归一（六组子资源的每个读接口都要过一遍）
+ *
+ * 20261104-chenweihua 后端为防雪花ID丢精度，全局把 Number 序列化成字符串
+ * （JacksonConfig 的 Number→String 序列化器 + application.yml 的 write-numbers-as-strings），
+ * 于是 amount / taxRate / progress 这些字段到前端是 "113000.00" 这样的字符串。
+ * 类型声明却写着 number，TS 不会报错，运行时后果有三个，全是静默的：
+ *   1) reduce 求和变成字符串拼接：0 + "113000.00" + "5600.00" => "0113000.005600.00"，
+ *      统计卡显示一个不可能的数；
+ *   2) amount.toLocaleString() 走的是 String.prototype 版本，千分位与两位小数一起消失；
+ *   3) 与数字做大小比较时走隐式转换，遇到空串得 NaN，进度条与百分比直接空白。
+ * 因此在这一层把「参与计算的量」还原成 number；ID 一律保持字符串（那正是防精度的部分），
+ * 日期后端已按 yyyy-MM-dd[ HH:mm:ss] 出串，与类型声明一致，不动。
+ * ==================================================================== */
+
+/** 没值时的兜底：空串、null、undefined、非数字都按 0，绝不让 NaN 顺着 reduce 污染整列合计 */
+function num(v: unknown): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** 可空数值：字段本身没传就保持 undefined，别让「未填写」显示成 0 元 */
+function numOpt(v: unknown): number | undefined {
+  return v === null || v === undefined || v === '' ? undefined : num(v);
+}
+
+/** 发票：税率/金额/税额参与统计汇总，必须是 number */
+function toInvoice(raw: InvoiceItem): InvoiceItem {
+  return { ...raw, taxRate: num(raw.taxRate), amount: num(raw.amount), taxAmount: num(raw.taxAmount) };
+}
+
+/** 任务：进度驱动进度条、评论数驱动徽标 */
+function toTask(raw: TaskItem): TaskItem {
+  return { ...raw, progress: num(raw.progress), commentCount: num(raw.commentCount) };
+}
+
+/** 付款计划：批次与比例在表格渲染时参与计算 */
+function toPlan(raw: PaymentPlanItem): PaymentPlanItem {
+  return {
+    ...raw,
+    batchNo: numOpt(raw.batchNo),
+    sequenceNo: numOpt(raw.sequenceNo),
+    ratio: numOpt(raw.ratio),
+    amount: numOpt(raw.amount)
+  };
+}
+
+/** 工单：满意度评分驱动星级组件 */
+function toWorkOrder(raw: WorkOrderItem): WorkOrderItem {
+  return { ...raw, satisfactionScore: numOpt(raw.satisfactionScore) };
+}
+
+/** 变更：金额变更参与「变更后金额」预览 */
+function toChange(raw: ChangeItem): ChangeItem {
+  return { ...raw, amountChange: numOpt(raw.amountChange) };
+}
+
+/** 结算：三个数值一起进结算进度计算 */
+function toSettlement(raw: ContractSettlementItem): ContractSettlementItem {
+  return {
+    ...raw,
+    amount: num(raw.amount),
+    taxAmount: numOpt(raw.taxAmount),
+    taxRate: numOpt(raw.taxRate)
+  };
+}
+
+/** 收付款记录：金额参与收付统计 */
+function toPaymentRecord(raw: PaymentRecord): PaymentRecord {
+  return { ...raw, amount: num(raw.amount) };
+}
+
+/** 结算统计四数：后端是 Java record，四个 BigDecimal 全部成串 */
+function toSettlementStats(raw: unknown): ContractSettlementStats {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  return {
+    totalAmount: num(o.totalAmount),
+    settledAmount: num(o.settledAmount),
+    pendingAmount: num(o.pendingAmount),
+    unsettledAmount: num(o.unsettledAmount)
+  };
+}
+
+/**
+ * 列表读接口统一收尾：失败原样返回让页面弹 message，成功时逐行还原数值。
+ * 收敛成一处，是为了不让「忘记 map」这种遗漏分散到 10 个函数里各自发生。
+ */
+async function getList<T>(config: RequestConfig, normalize: (row: T) => T): Promise<ApiResult<T[]>> {
+  const res = await request<T[]>(config);
+  if (res.code === FAIL_CODE) return res;
+  return { ...res, data: ((res.data as T[] | undefined) ?? []).map(normalize) };
+}
+
+/** 单条读接口统一收尾 */
+async function getOne<T>(config: RequestConfig, normalize: (raw: unknown) => T): Promise<ApiResult<T>> {
+  const res = await request<T>(config);
+  if (res.code === FAIL_CODE) return res;
+  return { ...res, data: normalize(res.data) };
+}
+
 // API基础路径 - 对接新后端 /system/contract
 const BASE_URL = '/system/contract';
 
@@ -262,10 +362,7 @@ export function fetchContractStatusList(): Promise<ApiResult<ContractStatusItem[
  * 获取付款计划列表
  */
 export function fetchPaymentPlanList(contractId: string): Promise<ApiResult<PaymentPlanItem[]>> {
-  return request({
-    url: `${BASE_URL}/paymentPlan/${contractId}`,
-    method: 'get'
-  });
+  return getList<PaymentPlanItem>({ url: `${BASE_URL}/paymentPlan/${contractId}`, method: 'get' }, toPlan);
 }
 
 /**
@@ -295,10 +392,7 @@ export function deletePaymentPlan(id: string): Promise<ApiResult<void>> {
  * 获取付款记录列表
  */
 export function fetchPaymentRecordList(contractId: string): Promise<ApiResult<PaymentRecord[]>> {
-  return request({
-    url: `${BASE_URL}/paymentRecord/${contractId}`,
-    method: 'get'
-  });
+  return getList<PaymentRecord>({ url: `${BASE_URL}/paymentRecord/${contractId}`, method: 'get' }, toPaymentRecord);
 }
 
 /**
@@ -429,10 +523,7 @@ export function importContractData(file: File, updateSupport = false): Promise<A
  * 获取发票列表
  */
 export function fetchInvoiceList(contractId: string): Promise<ApiResult<InvoiceItem[]>> {
-  return request({
-    url: `${BASE_URL}/invoice/${contractId}`,
-    method: 'get'
-  });
+  return getList<InvoiceItem>({ url: `${BASE_URL}/invoice/${contractId}`, method: 'get' }, toInvoice);
 }
 
 /**
@@ -462,10 +553,7 @@ export function deleteInvoice(id: string): Promise<ApiResult<void>> {
  * 获取任务列表
  */
 export function fetchTaskList(contractId: string): Promise<ApiResult<TaskItem[]>> {
-  return request({
-    url: `${BASE_URL}/task/${contractId}`,
-    method: 'get'
-  });
+  return getList<TaskItem>({ url: `${BASE_URL}/task/${contractId}`, method: 'get' }, toTask);
 }
 
 /**
@@ -512,8 +600,12 @@ export function fetchTaskCommentList(taskId: string): Promise<ApiResult<TaskComm
 
 /**
  * 添加任务评论
+ *
+ * 20261105-chenweihua 入参收窄成 { taskId, content }：后端只取正文，
+ * 评论人 userId/userName 一律由登录态覆盖（实测前端传「冒名者」会被忽略），
+ * id/createTime 也是服务端生成。原先标成完整 TaskComment 会逼调用方造假数据才过编译。
  */
-export function addTaskComment(data: TaskComment): Promise<ApiResult<void>> {
+export function addTaskComment(data: Pick<TaskComment, 'taskId' | 'content'>): Promise<ApiResult<void>> {
   return request({
     url: `${BASE_URL}/task/${data.taskId}/comment`,
     method: 'post',
@@ -527,10 +619,7 @@ export function addTaskComment(data: TaskComment): Promise<ApiResult<void>> {
  * 获取工单列表
  */
 export function fetchWorkOrderList(contractId: string): Promise<ApiResult<WorkOrderItem[]>> {
-  return request({
-    url: `${BASE_URL}/workOrder/${contractId}`,
-    method: 'get'
-  });
+  return getList<WorkOrderItem>({ url: `${BASE_URL}/workOrder/${contractId}`, method: 'get' }, toWorkOrder);
 }
 
 /**
@@ -571,26 +660,38 @@ export function evaluateWorkOrder(id: string, score: number, comment: string): P
  * 获取变更列表
  */
 export function fetchChangeList(contractId: string): Promise<ApiResult<ChangeItem[]>> {
-  return request({
-    url: `${BASE_URL}/change/${contractId}`,
-    method: 'get'
-  });
+  return getList<ChangeItem>({ url: `${BASE_URL}/change/${contractId}`, method: 'get' }, toChange);
 }
 
 /**
  * 获取变更详情
  */
 export function fetchChangeDetail(id: string): Promise<ApiResult<ChangeItem & { diffList: ChangeDiff[] }>> {
-  return request({
-    url: `${BASE_URL}/change/detail/${id}`,
-    method: 'get'
-  });
+  return getOne<ChangeItem & { diffList: ChangeDiff[] }>(
+    { url: `${BASE_URL}/change/detail/${id}`, method: 'get' },
+    raw => {
+      const o = (raw ?? {}) as ChangeItem & { diffList?: ChangeDiff[] };
+      // 后端未产生差异行时给空数组，页面直接 v-for，不必每处再判一次 undefined
+      return { ...toChange(o), diffList: Array.isArray(o.diffList) ? o.diffList : [] };
+    }
+  );
 }
 
 /**
  * 保存变更
+ *
+ * 20261104-chenweihua diffList 随主行一并提交（后端整表覆盖差异子行）：
+ * 不传 = 本次不动差异；传空数组 = 清空差异。类型上标成可选，正是为了区分这两种。
+ * 20261105-chenweihua 入参去掉 changeTypeName / statusName 并让 id 可选：
+ * 这俩是后端 decorateChange 现算的派生列（实体上 @TableField(exist = false)），传了也不入库，
+ * 留在类型里只会逼调用方造假数据才过编译；id 由服务端生成，新建时本就没有。
  */
-export function saveChange(data: ChangeItem): Promise<ApiResult<void>> {
+export function saveChange(
+  data: Omit<ChangeItem, 'id' | 'changeTypeName' | 'statusName'> & {
+    id?: string;
+    diffList?: ChangeDiff[];
+  }
+): Promise<ApiResult<void>> {
   return request({
     url: `${BASE_URL}/change`,
     method: 'post',
@@ -635,20 +736,17 @@ export function approveChange(id: string, approved: boolean, comment: string): P
  * 获取结算列表
  */
 export function fetchSettlementList(contractId: string): Promise<ApiResult<ContractSettlementItem[]>> {
-  return request({
-    url: `${BASE_URL}/settlement/${contractId}`,
-    method: 'get'
-  });
+  return getList<ContractSettlementItem>({ url: `${BASE_URL}/settlement/${contractId}`, method: 'get' }, toSettlement);
 }
 
 /**
  * 获取结算统计数据
  */
 export function fetchSettlementStats(contractId: string): Promise<ApiResult<ContractSettlementStats>> {
-  return request({
-    url: `${BASE_URL}/settlement/${contractId}/stats`,
-    method: 'get'
-  });
+  return getOne<ContractSettlementStats>(
+    { url: `${BASE_URL}/settlement/${contractId}/stats`, method: 'get' },
+    toSettlementStats
+  );
 }
 
 /**

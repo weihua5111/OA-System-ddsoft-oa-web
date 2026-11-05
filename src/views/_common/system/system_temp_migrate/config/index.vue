@@ -189,14 +189,13 @@ async function handleRefreshCache() {
 
 <template>
   <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
-    <NCard :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
-      <!-- 20261016：搜索嵌入卡片头部一行，参考 /system/role；右侧仍为操作按钮组 -->
-      <template #header>
-        <div class="min-w-0 flex flex-wrap items-center gap-x-12px gap-y-8px">
-          <span class="whitespace-nowrap text-16px font-medium">{{ $t('page.system.config.title') }}</span>
-          <ConfigSearch v-model:model="searchParams" @search="getDataByPage" />
-        </div>
-      </template>
+    <!-- 20261104-chenweihua：搜索栏统一形态——卡片头部只放标题+操作按钮，筛选条作为卡片内容区第一行 -->
+    <NCard
+      :title="$t('page.system.config.title')"
+      :bordered="false"
+      size="small"
+      class="list-card card-wrapper sm:flex-1-hidden"
+    >
       <template #header-extra>
         <TableHeaderOperation
           v-model:columns="columnChecks"
@@ -220,6 +219,7 @@ async function handleRefreshCache() {
           </template>
         </TableHeaderOperation>
       </template>
+      <ConfigSearch v-model:model="searchParams" @search="getDataByPage" />
       <NDataTable
         v-model:checked-row-keys="checkedRowKeys"
         :columns="columns"

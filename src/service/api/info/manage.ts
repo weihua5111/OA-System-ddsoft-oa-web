@@ -57,3 +57,15 @@ export function saveInfoBanner(id: string, flag: string) {
     params: { flag }
   });
 }
+
+/** 统计数据（栏目分布、近7天趋势、热门排行） */
+export function fetchInfoStat() {
+  return request<{
+    columnData: { name: string; value: number }[];
+    trendData: { date: string; value: number }[];
+    topLike: { id: string; title: string; likeCount: number; readCount: number }[];
+  }>({
+    url: '/fe/info-c/manage/stat',
+    method: 'get'
+  });
+}

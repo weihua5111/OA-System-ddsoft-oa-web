@@ -3059,6 +3059,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'info_portal',
+        path: '/info/portal',
+        component: 'view.info_portal',
+        meta: {
+          title: 'info_portal',
+          i18nKey: 'route.info_portal'
+        }
+      },
+      {
         name: 'info_special',
         path: '/info/special',
         component: 'view.info_special',

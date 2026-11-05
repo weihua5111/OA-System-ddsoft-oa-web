@@ -479,6 +479,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   info_article_editor: () => import("@/views/info/article/editor/index.vue"),
   info_article: () => import("@/views/info/article/index.vue"),
   info_my: () => import("@/views/info/my/index.vue"),
+  info_portal: () => import("@/views/info/portal/index.vue"),
   info_special_detail: () => import("@/views/info/special/detail/index.vue"),
   info_special: () => import("@/views/info/special/index.vue"),
   info_system: () => import("@/views/info/system/index.vue"),

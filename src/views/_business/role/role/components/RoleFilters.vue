@@ -125,12 +125,13 @@ function handleReset() {
 </template>
 
 <style scoped>
-/* 单行筛选条：不换行、垂直居中、固定间距；控件本身高度一致(32px)，无需再做基线补偿 */
+/* 单行筛选条：垂直居中、固定间距；控件本身高度一致(32px)，无需再做基线补偿 */
 .filter-row {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-bottom: 12px;
 }
 /* 控件为固定宽度，禁止 flex 收缩，避免挤压后 placeholder 截断 */
 .filter-row > * {

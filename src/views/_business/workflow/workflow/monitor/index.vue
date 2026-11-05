@@ -205,7 +205,7 @@ const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 /**
  * 20261104-chenweihua：写操作「按钮级」在途互斥。
  *
- * 请求层的防重复提交拦截已整体删除（它只比对 url + 请求体，参数挂在 query 上的写接口
+ * 请求层的防重提交已整体删除（它只比对 url + 请求体，参数挂在 query 上的写接口
  * 请求体恒为空，正常连续操作也会被误拦），这里补回真正有意义的那一层：同一个动作上一条
  * 请求还没回来就再点，直接忽略，并把 submitting 绑到对应按钮的 loading 上。
  * 按动作各开一份，避免「终止 A 的同时没法挂起 B」这类误伤；声明放在表格列之前，

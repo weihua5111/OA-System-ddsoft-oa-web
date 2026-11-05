@@ -115,13 +115,18 @@ const avgBias = computed(() => {
   return Math.abs(bias);
 });
 
-/** 近 4 个周期均分（演示态：由当前分回推一条稳定的序列） */
+/**
+ * 20261104-chenweihua:近 N 周期均分 —— 无历史周期数据时返回空数组，
+ * 模板 v-if 隐藏迷你图，不再回推假数据。
+ */
 const trendSeries = computed(() => {
-  const current = deptAvg.value;
-  return [Math.max(current - 12, 0), Math.max(current - 5, 0), Math.min(current + 3, 100), current];
+  // 暂无跨周期历史数据接口，等后端补 /okr/score/trend 后接入
+  return [] as number[];
 });
 
-const trendBars = computed(() => buildMiniBars({ data: trendSeries.value, width: 120, height: 32, gap: 6 }));
+const trendBars = computed(() =>
+  trendSeries.value.length ? buildMiniBars({ data: trendSeries.value, width: 120, height: 32, gap: 6 }) : []
+);
 
 /* ---------- 目标分组 ---------- */
 
@@ -290,7 +295,7 @@ function achievementColorOf(score: number): string {
       <StatCard label="已评分数" :value="String(finalizedCount)" accent="var(--okr-success)" />
       <div class="okr-page__trend">
         <StatCard label="本部门平均分" :value="deptAvg.toFixed(1)" />
-        <svg class="okr-page__trend-chart" viewBox="0 0 120 32" preserveAspectRatio="none">
+        <svg v-if="trendBars.length" class="okr-page__trend-chart" viewBox="0 0 120 32" preserveAspectRatio="none">
           <rect
             v-for="(bar, index) in trendBars"
             :key="index"

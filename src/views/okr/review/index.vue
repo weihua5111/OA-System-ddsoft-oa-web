@@ -45,7 +45,10 @@ const currentReviews = computed(() => (reviews.value ?? []).filter(r => r.cycleI
 /** 上一周期复盘（复制上季的来源） */
 const previousReviews = computed(() => (reviews.value ?? []).filter(r => r.cycleId !== store.cycleId));
 
-/** 🔴 团队决策 #5：点击「复制上季」在本地生成一份预填草稿卡，不落库 */
+/**
+ * 20261104-chenweihua:「复制上季」保留本地预填草稿 UX（不调接口拉取），
+ * 用户确认后通过 createReview 落库。草稿本身不写库，仅作编辑辅助。
+ */
 const draft = ref<OkrReview | null>(null);
 
 function copyPrevious(review: OkrReview): void {
@@ -194,7 +197,6 @@ interface LibraryItem {
   summary: string;
   source: string;
   tags: string[];
-  citedCount: number;
 }
 
 /** 把所有周期的 learnContent 拆成经验条目 */
@@ -212,9 +214,7 @@ const library = computed<LibraryItem[]>(() => {
         id: `${review.id}-learn-${index}`,
         summary: ellipsis(text, 80),
         source: `${cycleNames[review.cycleId] ?? review.cycleId} · ${objectiveTitle(review.objectiveId)}`,
-        tags,
-        // 被引用次数无真实数据，按条目序号给一个稳定的演示值
-        citedCount: index + 1
+        tags
       };
     });
   });
@@ -269,7 +269,7 @@ function teamOfObjective(objectiveId: string): string {
           </div>
         </SectionCard>
 
-        <SectionCard v-if="draft" title="草稿（复制上季生成）" subtitle="演示态：内容已按上季复盘预填，未落库">
+        <SectionCard v-if="draft" title="草稿（复制上季生成）" subtitle="内容已按上季复盘预填，确认后保存到当前周期">
           <OkrQuadCard :review="draft" :editable="true" @discard="discardDraft" />
         </SectionCard>
 
@@ -308,7 +308,7 @@ function teamOfObjective(objectiveId: string): string {
               >
                 复制上季复盘
               </NButton>
-              <span class="okr-page__hint">复制后在本地生成预填草稿，不写库</span>
+              <span class="okr-page__hint">复制后生成预填草稿，确认后保存到当前周期</span>
             </NSpace>
           </template>
         </SectionCard>
@@ -338,7 +338,7 @@ function teamOfObjective(objectiveId: string): string {
           <ul v-if="filteredLibrary.length" class="okr-page__lib">
             <li v-for="item in filteredLibrary" :key="item.id" class="okr-page__lib-item">
               <p class="okr-page__lib-summary">{{ item.summary }}</p>
-              <p class="okr-page__lib-source">{{ item.source }} · 被引用 {{ item.citedCount }} 次</p>
+              <p class="okr-page__lib-source">{{ item.source }}</p>
               <NSpace :size="4">
                 <NTag v-for="tag in item.tags" :key="tag" size="tiny" :bordered="false">{{ tag }}</NTag>
               </NSpace>

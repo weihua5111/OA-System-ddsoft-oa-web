@@ -175,6 +175,14 @@ export interface CrmCustomerBase {
   team: CrmTeamMember[];
   isPublic: boolean;
   isKey: boolean;
+  /**
+   * 是否置顶。
+   *
+   * 20261105-chenweihua（BP-14）：原型《客户列表》行内与底栏都有「置顶」，
+   * 后端补了 is_top 标记列（迁移 V20261105_01）——
+   * 置顶的记录在列表里排最前（与 is_key 重点客户同性质的全局标志位，不是「个人置顶」）。
+   */
+  isTop?: boolean | null;
   protectFlag: boolean;
   protectExpireDate?: string | null;
   /**
@@ -314,6 +322,14 @@ export interface CrmLeadBase {
   ownerName?: string | null;
   deptId?: string | null;
   isPublic: boolean;
+  /**
+   * 是否置顶。
+   *
+   * 20261105-chenweihua（BP-14）：原型《销售线索》《公共线索》行内与底栏都有「置顶」，
+   * 后端补了 is_top 标记列（迁移 V20261105_01）——
+   * 置顶的记录在列表里排最前（与 is_key 重点客户同性质的全局标志位，不是「个人置顶」）。
+   */
+  isTop?: boolean | null;
   convertedCustomerId?: string | null;
   convertTime?: string | null;
   followupCount: number;
@@ -756,6 +772,14 @@ export interface CrmOpportunityBase {
   noFollowupDays?: number | null;
   /** 下次跟进时间（原型高级搜索面板） */
   nextFollowupTime?: string | null;
+  /**
+   * 是否置顶。
+   *
+   * 20261105-chenweihua（BP-14）：原型《全部商机》行内与底栏都有「置顶」，
+   * 后端补了 is_top 标记列（迁移 V20261105_01）——
+   * 置顶的记录在列表里排最前（与 is_key 重点客户同性质的全局标志位，不是「个人置顶」）。
+   */
+  isTop?: boolean | null;
 }
 
 export interface CrmOpportunity extends CrmOpportunityBase, CrmAuditFields {
@@ -831,6 +855,14 @@ export interface CrmOrderBase {
    * 20261027-chenweihua：同上，按 fe_crm_invoice 汇总。
    */
   invoicedAmount?: number | null;
+  /**
+   * 是否置顶。
+   *
+   * 20261105-chenweihua（BP-14）：原型《全部订单》行内与底栏都有「置顶」，
+   * 后端补了 is_top 标记列（迁移 V20261105_01）——
+   * 置顶的记录在列表里排最前（与 is_key 重点客户同性质的全局标志位，不是「个人置顶」）。
+   */
+  isTop?: boolean | null;
 }
 
 export interface CrmOrder extends CrmOrderBase, CrmAuditFields {
@@ -1153,6 +1185,14 @@ export interface CrmPaymentBase {
   overdue?: CrmOverdueStatus | null;
   /** 逾期天数（20261030-chenweihua（BP-11）：派生值，未逾期时是 0） */
   overdueDays?: number | null;
+  /**
+   * 是否置顶。
+   *
+   * 20261105-chenweihua（BP-14）：原型《回款管理》底栏「更多操作⌄」里有「置顶记录」，
+   * 后端补了 is_top 标记列（迁移 V20261105_01）——
+   * 置顶的记录在列表里排最前（与 is_key 重点客户同性质的全局标志位，不是「个人置顶」）。
+   */
+  isTop?: boolean | null;
 }
 
 export interface CrmPayment extends CrmPaymentBase, CrmAuditFields {

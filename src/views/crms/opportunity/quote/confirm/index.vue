@@ -26,6 +26,7 @@ import { NButton, NInput, NInputNumber, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { crmOpportunityApi } from '@/service/api/crms';
 import { useCrmQuoteStore } from '@/store/modules/crms-quote';
+import { useCrmTop } from '@/views/crms/utils/top';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
 import { formatCrmAmount } from '@/views/crms/utils/format';
@@ -50,6 +51,18 @@ const checkedKeys = ref<string[]>([]);
 const orderDiscount = ref<number>(0);
 
 const opportunityId = computed(() => String(route.query.id ?? route.query.oppId ?? ''));
+
+/**
+ * 置顶动作（BP-14）。
+ *
+ * 20261105-chenweihua：报价没有独立表（挂在商机的 products jsonb 上），
+ * 所以「置顶记录」走商机域 —— 把这条报价所属的商机置顶。
+ */
+const topActions = useCrmTop({
+  domain: 'opportunity',
+  label: '商机',
+  onWrite: () => loadDetail().catch(() => undefined)
+});
 
 /** 报价行：编辑缓冲在 store 里（提交前不落库） */
 const lines = computed<CrmQuoteLine[]>(() => (quoteStore.belongsTo(opportunityId.value) ? quoteStore.lines : []));
@@ -220,8 +233,9 @@ function handleMoreAction(key: string): void {
     removeChecked();
     return;
   }
-  // 20261029-chenweihua：报价没有置顶字段（后端未接入，进度总表 BP-10），点了如实说明。
-  message.info('报价暂不支持置顶（后端没有置顶字段，进度总表 BP-10）');
+  // 20261105-chenweihua（BP-14）：报价没有独立表（挂在商机的 products jsonb 上），
+  // 所以「置顶记录」走商机域 —— 把这条报价所属的商机置顶。
+  topActions.topSelected(opportunityId.value ? [opportunityId.value] : []);
 }
 
 /** 整单折扣变更 */

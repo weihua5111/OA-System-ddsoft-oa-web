@@ -602,6 +602,7 @@ declare module "@elegant-router/types" {
     "info_article_detail": "/info/article/detail";
     "info_article_editor": "/info/article/editor";
     "info_my": "/info/my";
+    "info_portal": "/info/portal";
     "info_special": "/info/special";
     "info_special_detail": "/info/special/detail";
     "info_system": "/info/system";
@@ -1790,6 +1791,7 @@ declare module "@elegant-router/types" {
     | "info_article_editor"
     | "info_article"
     | "info_my"
+    | "info_portal"
     | "info_special_detail"
     | "info_special"
     | "info_system"

@@ -32,18 +32,33 @@ export interface CrmLeadPublicActionHandlers {
   onEdit?: (row: CrmLead) => void;
   /** 删除 */
   onRemove?: (row: CrmLead) => void;
+  /**
+   * 置顶 / 取消置顶。
+   *
+   * 20261105-chenweihua（BP-14）：原型行内第四个按钮就是「置顶」，
+   * 后端补了 is_top 标记列（迁移 V20261105_01）—— 这里接真接口。
+   */
+  onToggleTop?: (row: CrmLead) => void;
 }
 
 interface ActionSpec {
   key: keyof CrmLeadPublicActionHandlers;
   label: string;
   type?: 'primary' | 'error' | 'warning';
+  /** 文案随行状态变化时用它（如「置顶 / 取消置顶」） */
+  dynamicLabel?: (row: CrmLead) => string;
 }
 
-/** 行内动作顺序 = 原型的「跟进 / 编辑 / 删除」（「置顶」后端无字段，去掉） */
+/**
+ * 行内动作顺序 = 原型的「跟进 / 编辑 / 置顶 / 删除」。
+ *
+ * 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶」接上真接口，
+ * 位置按原型放在「编辑」与「删除」之间 —— 原型的行内顺序是 跟进 / 编辑 / 置顶 / 删除。
+ */
 const ACTION_SPECS: ActionSpec[] = [
   { key: 'onFollowup', label: '跟进', type: 'primary' },
   { key: 'onEdit', label: '编辑' },
+  { key: 'onToggleTop', label: '置顶', dynamicLabel: row => (row.isTop ? '取消置顶' : '置顶') },
   { key: 'onRemove', label: '删除', type: 'error' }
 ];
 
@@ -195,7 +210,7 @@ export function buildLeadPublicColumns(handlers: CrmLeadPublicActionHandlers): D
                     type: spec.type ?? 'default',
                     onClick: () => handlers[spec.key]?.(row)
                   },
-                  { default: () => spec.label }
+                  { default: () => (spec.dynamicLabel ? spec.dynamicLabel(row) : spec.label) }
                 )
               )
           }

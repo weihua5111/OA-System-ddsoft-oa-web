@@ -21,6 +21,9 @@
  * 「置顶」后端没有对应字段（库里只有 is_key 重点客户），
  * 所以这一行只有 跟进 / 编辑 / 删除 —— 不给一个点了没反应的死按钮。
  *
+ * 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶」接上真接口，
+ * 行内顺序按原型是 跟进 / 编辑 / 置顶 / 删除。
+ *
  * 「高级筛选」里的「首字母筛选 / 下次跟进时间 / 保护到期时间」等高级条件本轮未接后端。
  */
 import { computed, onMounted, ref, watch } from 'vue';
@@ -31,6 +34,8 @@ import { useCrmStore } from '@/store/modules/crms';
 import type { CrmScope } from '@/store/modules/crms';
 import { useAuth } from '@/hooks/business/auth';
 import { crmSortQuery } from '@/views/crms/utils/sort';
+import { useCrmTop } from '@/views/crms/utils/top';
+import { useCrmBatchRemove } from '@/views/crms/utils/batch-remove';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmImportWizard from '@/views/crms/components/CrmImportWizard.vue';
 import CrmListToolbar from '@/views/crms/components/CrmListToolbar.vue';
@@ -41,6 +46,7 @@ import CrmCustomerFormModal from '@/views/crms/customer/components/CrmCustomerFo
 import CrmCustomerTransferModal from '@/views/crms/customer/components/CrmCustomerTransferModal.vue';
 import CrmCustomerBatchModal from '@/views/crms/customer/components/CrmCustomerBatchModal.vue';
 import CrmCustomerMergeModal from '@/views/crms/customer/components/CrmCustomerMergeModal.vue';
+import CrmTeamModal from '@/views/crms/components/CrmTeamModal.vue';
 import CrmFollowupFormModal from '@/views/crms/followup/components/CrmFollowupFormModal.vue';
 import {
   CUSTOMER_COLUMN_DEFS,
@@ -62,7 +68,7 @@ import { CUSTOMER_PERMS } from '@/views/crms/customer/perms';
 import type { CrmColumnState } from '@/views/crms/utils/column';
 import type { CrmSortState } from '@/views/crms/components/CrmSortPopover.vue';
 import type { CrmViewMode } from '@/views/crms/components/CrmViewSwitch.vue';
-import type { CrmCustomer } from '@/types/api/crms';
+import type { CrmCustomer, CrmTeamMember } from '@/types/api/crms';
 import type { CrmCustomerCategory } from '@/views/crms/customer/components/customerFilters';
 
 defineOptions({ name: 'CrmCustomerList' });
@@ -111,6 +117,9 @@ const batchShow = ref(false);
 const mergeShow = ref(false);
 const followupShow = ref(false);
 const followupTarget = ref<CrmCustomer | null>(null);
+/** 协作人弹窗（底栏「添加协作」） */
+const teamShow = ref(false);
+const teamingCustomer = ref<CrmCustomer | null>(null);
 /** 批量导入向导 */
 const importShow = ref(false);
 
@@ -326,6 +335,14 @@ const createByNames = computed(() => {
   return map;
 });
 
+/**
+ * 置顶动作（BP-14）。
+ *
+ * 20261105-chenweihua：行内「置顶」按钮与底栏「置顶记录」是同一个动作，
+ * 逻辑放在 {@link useCrmTop} 里共用，各域只传域名与刷新回调。
+ */
+const topActions = useCrmTop({ domain: 'customer', label: '客户', onWrite: afterWrite });
+
 const columns = computed(() =>
   applyCrmColumnState(
     buildCustomerColumns(
@@ -340,6 +357,7 @@ const columns = computed(() =>
               handleToggleKey(row).catch(() => undefined);
             }
           : undefined,
+        onToggleTop: hasAuth(CUSTOMER_PERMS.edit.code) ? row => topActions.toggleTop(row) : undefined,
         onFollowup: hasAuth(CUSTOMER_PERMS.edit.code) ? row => openFollowup(row) : undefined
       },
       createByNames.value
@@ -367,6 +385,9 @@ const exportColumns = computed(() => {
 /** 待合并的客户：合并弹窗要的是客户对象，不是 id */
 const mergeCandidates = computed(() => rows.value.filter(row => checkedRowKeys.value.includes(row.id)));
 
+/** 勾选的客户对象（底栏批量动作按 id 找记录） */
+const checkedCustomers = computed(() => rows.value.filter(row => checkedRowKeys.value.includes(row.id)));
+
 const rowKey = (row: CrmCustomer): string => row.id;
 
 function handlePageChange(next: number): void {
@@ -389,6 +410,86 @@ function handleSelectAll(): void {
 function handleInvert(): void {
   const selected = new Set(checkedRowKeys.value);
   checkedRowKeys.value = rows.value.filter(row => !selected.has(row.id)).map(row => row.id);
+}
+
+/**
+ * 底栏「更多操作⌄」（BP-14）。
+ *
+ * 20261105-chenweihua：原型的底栏下拉是「添加协作 / 重点关注 / 置顶记录 / 删除记录」四项
+ * （Axure 注释写明「至少需选择1条数据」）。这一页此前没有底栏下拉 ——
+ * 现在补上，四项都是对勾选行生效的批量动作。
+ */
+const moreOptions = computed(() => {
+  const options: { label: string; key: string }[] = [];
+  options.push({ label: '添加协作', key: 'collaborate' });
+  if (hasAuth(CUSTOMER_PERMS.edit.code)) options.push({ label: '重点关注', key: 'key' });
+  if (hasAuth(CUSTOMER_PERMS.edit.code)) options.push({ label: '置顶记录', key: 'top' });
+  if (hasAuth(CUSTOMER_PERMS.remove.code)) options.push({ label: '删除记录', key: 'remove' });
+  return options;
+});
+
+/** 批量删除勾选行 */
+const batchRemove = useCrmBatchRemove({
+  domain: 'customer',
+  label: '客户',
+  removeOne: id => crmCustomerApi.remove(id),
+  onWrite: afterWrite
+});
+
+/** 底栏「重点关注」：把勾选的客户设为重点 */
+async function setSelectedAsKey(): Promise<void> {
+  const targets = checkedCustomers.value;
+  try {
+    await targets.reduce<Promise<void>>(
+      (chain, target) =>
+        chain.then(async () => {
+          await setCrmCustomerKey(target.id, true);
+        }),
+      Promise.resolve()
+    );
+    message.success(`已把 ${targets.length} 个客户设为重点客户`);
+    afterWrite();
+  } catch {
+    // 20261029-chenweihua：请求层已冒泡。
+  }
+}
+
+function handleMoreSelect(key: string): void {
+  if (!checkedRowKeys.value.length) {
+    message.warning('至少需选择1条数据');
+    return;
+  }
+  if (key === 'collaborate') {
+    teamingCustomer.value = checkedCustomers.value[0] ?? null;
+    teamShow.value = true;
+    return;
+  }
+  if (key === 'key') {
+    setSelectedAsKey().catch(() => undefined);
+    return;
+  }
+  if (key === 'top') {
+    // 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶记录」接上真接口。
+    topActions.topSelected(checkedRowKeys.value);
+    return;
+  }
+  batchRemove.removeSelected(checkedRowKeys.value);
+}
+
+/** 底栏「添加协作」提交：协作人整体回写客户的 team */
+async function submitTeam(team: CrmTeamMember[]): Promise<void> {
+  const target = teamingCustomer.value;
+  if (!target) return;
+  try {
+    // 20261104-chenweihua：后端客户 update 必须带 customerName（要校验唯一性并写回该列），
+    // 只传 id + team 会被判「客户名称不能为空」。
+    await crmCustomerApi.update({ id: target.id, customerName: target.customerName, team });
+    message.success('协作人已更新');
+    teamShow.value = false;
+    afterWrite();
+  } catch {
+    // 20261029-chenweihua：请求层已冒泡。
+  }
 }
 
 watch(
@@ -515,7 +616,13 @@ onMounted(() => {
       @update:page-size="handlePageSizeChange"
       @select-all="handleSelectAll"
       @invert="handleInvert"
-    />
+    >
+      <template #actions>
+        <NDropdown :options="moreOptions" trigger="click" @select="handleMoreSelect">
+          <NButton size="small">更多操作 ▾</NButton>
+        </NDropdown>
+      </template>
+    </CrmListFooter>
 
     <CrmCustomerFormModal
       :show="formShow"
@@ -550,6 +657,14 @@ onMounted(() => {
       :biz-name="followupTarget?.customerName"
       @update:show="v => (followupShow = v)"
       @saved="afterWrite"
+    />
+    <CrmTeamModal
+      :show="teamShow"
+      :team="teamingCustomer?.team ?? []"
+      :user-options="userOptions.options.value"
+      :submitting="loading"
+      @update:show="v => (teamShow = v)"
+      @submit="submitTeam"
     />
   </CrmPageShell>
 </template>

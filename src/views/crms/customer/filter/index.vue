@@ -62,6 +62,7 @@ import { applyCrmColumnState, crmScrollX, loadCrmColumnState } from '@/views/crm
 import { useCrmUserOptions } from '@/views/crms/customer/components/useCrmUserOptions';
 import { CUSTOMER_PERMS } from '@/views/crms/customer/perms';
 import { crmSortQuery } from '@/views/crms/utils/sort';
+import { useCrmTop } from '@/views/crms/utils/top';
 import type { CrmColumnState } from '@/views/crms/utils/column';
 import type { CrmCustomerFilters } from '@/views/crms/customer/components/customerFilters';
 import type { CrmSortState } from '@/views/crms/components/CrmSortPopover.vue';
@@ -233,6 +234,14 @@ function afterWrite(): void {
   loadData().catch(() => undefined);
 }
 
+/**
+ * 置顶动作（BP-14）。
+ *
+ * 20261105-chenweihua：行内「置顶」按钮与底栏「置顶记录」是同一个动作，
+ * 逻辑放在 {@link useCrmTop} 里共用。
+ */
+const topActions = useCrmTop({ domain: 'customer', label: '客户', onWrite: afterWrite });
+
 function openCreate(): void {
   editingCustomer.value = null;
   formShow.value = true;
@@ -387,8 +396,8 @@ function handleMoreAction(key: string): void {
     return;
   }
   if (key === 'top') {
-    // 20261029-chenweihua：客户表没有置顶字段（库里只有 is_key 重点客户），如实说明。
-    message.info('客户暂不支持置顶（后端没有置顶字段，进度总表 BP-10）');
+    // 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶记录」接上真接口。
+    topActions.topSelected(checkedRowKeys.value);
     return;
   }
   removeSelected();
@@ -471,7 +480,8 @@ const columns = computed(() =>
               })
               .catch(() => undefined);
           }
-        : undefined
+        : undefined,
+      onToggleTop: hasAuth(CUSTOMER_PERMS.edit.code) ? row => topActions.toggleTop(row) : undefined
     }),
     columnState.value,
     // 操作列固定显示：它是这一页的落点，藏起来用户会以为页面坏了

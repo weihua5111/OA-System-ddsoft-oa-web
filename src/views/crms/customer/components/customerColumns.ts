@@ -42,6 +42,13 @@ export interface CrmCustomerActionHandlers {
   onToPublic?: (row: CrmCustomer) => void;
   onClaim?: (row: CrmCustomer) => void;
   onToggleKey?: (row: CrmCustomer) => void;
+  /**
+   * 置顶 / 取消置顶。
+   *
+   * 20261105-chenweihua（BP-14）：原型行内第四个按钮就是「置顶」，
+   * 后端补了 is_top 标记列（迁移 V20261105_01）—— 这里接真接口。
+   */
+  onToggleTop?: (row: CrmCustomer) => void;
   onMerge?: (row: CrmCustomer) => void;
   onSms?: (row: CrmCustomer) => void;
   onTask?: (row: CrmCustomer) => void;
@@ -61,10 +68,14 @@ interface ActionSpec {
  *
  * 20261026-chenweihua：原型的行内是「跟进 / 编辑 / 置顶 / 删除」，
  * 「置顶」后端没有对应字段（库里只有 is_key 重点客户），这一项本轮不做。
+ *
+ * 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶」接上真接口，
+ * 位置按原型放在「编辑」与「删除」之间 —— 原型的行内顺序是 跟进 / 编辑 / 置顶 / 删除。
  */
 const ACTION_SPECS: ActionSpec[] = [
   { key: 'onFollowup', label: '跟进', type: 'primary' },
   { key: 'onEdit', label: '编辑' },
+  { key: 'onToggleTop', label: '置顶', dynamicLabel: row => (row.isTop ? '取消置顶' : '置顶') },
   { key: 'onRemove', label: '删除', type: 'error' },
   { key: 'onDetail', label: '详情', type: 'primary' },
   { key: 'onTransfer', label: '转移' },

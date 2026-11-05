@@ -99,7 +99,7 @@ function goKr(): void {
   router.push('/okr/key-result/detail');
 }
 
-/** 周期下拉选项：由 mock 数据现算，不写死在下拉里 */
+/** 20261104-chenweihua:周期下拉选项由 fetchCycles() 接口数据现算，不写死在下拉里 */
 const cycleOptions = computed(() =>
   (cycles.value ?? []).map(c => ({ label: `${c.name}（${CYCLE_STATUS_LABEL[c.status]}）`, value: c.id }))
 );

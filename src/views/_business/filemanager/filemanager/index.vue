@@ -482,7 +482,7 @@ const blankMenuX = ref(0);
 const blankMenuY = ref(0);
 
 /**
- * 20261104-chenweihua：文件管理写操作的「按钮级」防重复提交。
+ * 20261104-chenweihua：文件管理写操作的「按钮级」防重提交。
  *
  * 为什么不用请求层判重：全局拦截器只比对 url + 请求体，而本模块的写接口几乎都把
  * 参数放在 query 上（folder/create?folderName=xxx、file/rename?oldName=&newName=…），
@@ -494,7 +494,7 @@ const blankMenuY = ref(0);
  */
 const { submitting, guard } = useSubmitGuard();
 
-// 20261104-chenweihua：回收站三个写入口各自一份在途互斥（请求层的重复提交判重已整体删除，只能在点击这一层拦）。
+// 20261104-chenweihua：回收站三个写入口各自一份在途互斥（请求层的防重提交已整体删除，只能在点击这一层拦）。
 // 右键菜单项是 div、清空回收站由 CommandBar emit 上来，都没有可绑 loading 的 NButton，所以只做入口互斥。
 const { guard: guardRestore } = useSubmitGuard();
 const { guard: guardPermanentDelete } = useSubmitGuard();

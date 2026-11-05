@@ -5,6 +5,13 @@
  */
 import { onMounted, onUnmounted, ref } from 'vue';
 import { NButton, NCard, NDataTable, NGi, NGrid, NIcon, NProgress, NStatistic, NTag, useMessage } from 'naive-ui';
+import {
+  CheckmarkCircleOutline,
+  DocumentTextOutline,
+  EllipsisHorizontalOutline,
+  FolderOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import PanelContainer from '../components/PanelContainer.vue';
 
 // 工作台统计数据卡片

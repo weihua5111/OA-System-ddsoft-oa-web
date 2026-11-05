@@ -82,6 +82,7 @@ function search() {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-bottom: 12px;
 }
 .filter-row > * {
   flex: none;

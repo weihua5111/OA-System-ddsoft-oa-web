@@ -1541,87 +1541,86 @@ const customRoutes: ManualRoute[] = [
       title: 'OKR 目标管理',
       i18nKey: 'route.okr',
       icon: 'lucide:target',
-      order: 60,
-      constant: true
+      order: 60
     },
     children: [
       {
         name: 'okr_dashboard',
         path: '/okr/dashboard',
         component: 'view.okr-dashboard',
-        meta: { title: 'OKR 总览看板', i18nKey: 'route.okr-dashboard', icon: 'lucide:layout-dashboard', constant: true }
+        meta: { title: 'OKR 总览看板', i18nKey: 'route.okr-dashboard', icon: 'lucide:layout-dashboard' }
       },
       {
         name: 'okr_cycle',
         path: '/okr/cycle',
         component: 'view.okr-cycle',
-        meta: { title: '周期管理', i18nKey: 'route.okr-cycle', icon: 'lucide:calendar-range', constant: true }
+        meta: { title: '周期管理', i18nKey: 'route.okr-cycle', icon: 'lucide:calendar-range' }
       },
       {
         name: 'okr_objective',
         path: '/okr/objective',
         component: 'view.okr-objective',
-        meta: { title: '目标管理', i18nKey: 'route.okr-objective', icon: 'lucide:goal', constant: true }
+        meta: { title: '目标管理', i18nKey: 'route.okr-objective', icon: 'lucide:goal' }
       },
       {
         name: 'okr_objective_detail',
         path: '/okr/objective/detail',
         component: 'view.okr-objective-detail',
-        meta: { title: '目标详情', i18nKey: 'route.okr-objective-detail', icon: 'lucide:goal', constant: true }
+        meta: { title: '目标详情', i18nKey: 'route.okr-objective-detail', icon: 'lucide:goal' }
       },
       {
         name: 'okr_key_result',
         path: '/okr/key-result',
         component: 'view.okr-key-result',
-        meta: { title: '关键结果', i18nKey: 'route.okr-key-result', icon: 'lucide:list-checks', constant: true }
+        meta: { title: '关键结果', i18nKey: 'route.okr-key-result', icon: 'lucide:list-checks' }
       },
       {
         name: 'okr_key_result_detail',
         path: '/okr/key-result/detail',
         component: 'view.okr-key-result-detail',
-        meta: { title: 'KR 详情', i18nKey: 'route.okr-key-result-detail', icon: 'lucide:list-checks', constant: true }
+        meta: { title: 'KR 详情', i18nKey: 'route.okr-key-result-detail', icon: 'lucide:list-checks' }
       },
       {
         name: 'okr_checkin',
         path: '/okr/checkin',
         component: 'view.okr-checkin',
-        meta: { title: '进度跟踪', i18nKey: 'route.okr-checkin', icon: 'lucide:pen-line', constant: true }
+        meta: { title: '进度跟踪', i18nKey: 'route.okr-checkin', icon: 'lucide:pen-line' }
       },
       {
         name: 'okr_checkin_calendar',
         path: '/okr/checkin/calendar',
         component: 'view.okr-checkin-calendar',
-        meta: { title: '打卡日历', i18nKey: 'route.okr-checkin-calendar', icon: 'lucide:calendar-days', constant: true }
+        meta: { title: '打卡日历', i18nKey: 'route.okr-checkin-calendar', icon: 'lucide:calendar-days' }
       },
       {
         name: 'okr_review',
         path: '/okr/review',
         component: 'view.okr-review',
-        meta: { title: '复盘沉淀', i18nKey: 'route.okr-review', icon: 'lucide:book-open-check', constant: true }
+        meta: { title: '复盘沉淀', i18nKey: 'route.okr-review', icon: 'lucide:book-open-check' }
       },
       {
         name: 'okr_score',
         path: '/okr/score',
         component: 'view.okr-score',
-        meta: { title: '评分结算', i18nKey: 'route.okr-score', icon: 'lucide:scale', constant: true }
+        meta: { title: '评分结算', i18nKey: 'route.okr-score', icon: 'lucide:scale' }
       },
       {
         name: 'okr_change',
         path: '/okr/change',
         component: 'view.okr-change',
-        meta: { title: '变更记录', i18nKey: 'route.okr-change', icon: 'lucide:history', constant: true }
+        meta: { title: '变更记录', i18nKey: 'route.okr-change', icon: 'lucide:history' }
       },
       {
         name: 'okr_risk',
         path: '/okr/risk',
         component: 'view.okr-risk',
-        meta: { title: '风险看板', i18nKey: 'route.okr-risk', icon: 'lucide:triangle-alert', constant: true }
+        meta: { title: '风险看板', i18nKey: 'route.okr-risk', icon: 'lucide:triangle-alert' }
       },
       {
         name: 'okr_stat',
         path: '/okr/stat',
         component: 'view.okr-stat',
-        meta: { title: '统计可视化', i18nKey: 'route.okr-stat', icon: 'lucide:chart-radar', constant: true }
+        meta: { title: '统计可视化', i18nKey: 'route.okr-stat', icon: 'lucide:chart-radar' }
       }
     ]
   },
@@ -1773,6 +1772,95 @@ const customRoutes: ManualRoute[] = [
         }
       }
     ]
+  },
+  // ========== 20261104-信息文章平台新版页面（6 个） ==========
+  {
+    name: 'info_portal',
+    path: '/info/portal',
+    component: 'layout.base$view.info_portal',
+    meta: {
+      title: '信息首页',
+      i18nKey: 'route.info_portal',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/system',
+      keepAlive: true
+    }
+  },
+  {
+    name: 'info_news_list',
+    path: '/info/news/list',
+    component: 'layout.base$view.info_news_list',
+    meta: {
+      title: '信息列表',
+      i18nKey: 'route.info_news_list',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/system',
+      keepAlive: true
+    }
+  },
+  {
+    name: 'info_news_detail',
+    path: '/info/news/detail/:id',
+    component: 'layout.base$view.info_news_detail',
+    props: true,
+    meta: {
+      title: '信息详情',
+      i18nKey: 'route.info_news_detail',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/news/list',
+      keepAlive: true
+    }
+  },
+  {
+    name: 'info_news_audit',
+    path: '/info/news/audit',
+    component: 'layout.base$view.info_news_audit',
+    meta: {
+      title: '信息审核',
+      i18nKey: 'route.info_news_audit',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/system'
+    }
+  },
+  {
+    name: 'info_news_stat',
+    path: '/info/news/stat',
+    component: 'layout.base$view.info_news_stat',
+    meta: {
+      title: '信息统计',
+      i18nKey: 'route.info_news_stat',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/system'
+    }
+  },
+  {
+    name: 'info_news_publish',
+    path: '/info/news/publish',
+    component: 'layout.base$view.info_news_publish',
+    meta: {
+      title: '新建新闻',
+      i18nKey: 'route.info_news_publish',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/news/list'
+    }
+  },
+  {
+    name: 'info_system_config',
+    path: '/info/system/config',
+    component: 'layout.base$view.info_system_config',
+    meta: {
+      title: '信息配置',
+      i18nKey: 'route.info_system_config',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/system'
+    }
   }
 ];
 

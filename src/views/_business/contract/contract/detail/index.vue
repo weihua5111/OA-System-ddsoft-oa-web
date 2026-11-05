@@ -9,7 +9,7 @@
  * 4. 快捷操作
  */
 import type { defineAsyncComponent } from 'vue';
-import { computed, h, onMounted, ref, watch } from 'vue';
+import { computed, h, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   NAlert,
@@ -30,15 +30,13 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
-import { getLocale } from '@/utils/format';
 import type {
   ContractDetail,
   ContractStatus,
   ContractType,
   PaymentPlanItem,
   PaymentRecord,
-  PaymentType,
-  TaskItem
+  PaymentType
 } from '../types';
 // 20260825-修复：fetchContractDetail 实际定义在同级 api.ts（types.ts 仅有类型与 mapBackendToContractDetail）
 import { fetchContractDetail } from '../api';
@@ -178,9 +176,6 @@ const paymentPlanList = ref<PaymentPlanItem[]>([]);
 /** 付款记录列表 */
 const paymentRecordList = ref<PaymentRecord[]>([]);
 
-/** 任务列表 */
-const taskList = ref<TaskItem[]>([]);
-
 /** 当前Tab */
 const currentTab = ref('basic');
 
@@ -266,7 +261,6 @@ async function loadContractDetail(): Promise<void> {
 async function handleRefresh(): Promise<void> {
   await loadContractDetail();
   await loadPaymentData();
-  await loadTaskData();
   message.success('刷新成功');
 }
 
@@ -292,107 +286,6 @@ async function loadPaymentData(): Promise<void> {
   }
 }
 
-/** 加载任务数据（模拟） */
-async function loadTaskData(): Promise<void> {
-  // TODO: 接入实际API
-  // 模拟数据
-  taskList.value = [
-    {
-      id: 't1',
-      contractId: contractId.value,
-      title: '合同文件整理归档',
-      description: '整理合同相关文件并进行电子归档',
-      status: 'processing',
-      priority: 'high',
-      assigneeId: 1,
-      assigneeName: '张三',
-      assigneeAvatar: '/image/touxiang.svg',
-      startDate: '2026-04-01',
-      dueDate: '2026-04-30',
-      progress: 60,
-      commentCount: 2,
-      createTime: '2026-04-01 10:00'
-    },
-    {
-      id: 't2',
-      contractId: contractId.value,
-      title: '合同条款审核',
-      description: '法务部门审核合同条款',
-      status: 'completed',
-      priority: 'urgent',
-      assigneeId: 2,
-      assigneeName: '李四',
-      assigneeAvatar: '/image/touxiang.svg',
-      startDate: '2026-04-05',
-      dueDate: '2026-04-10',
-      completedDate: '2026-04-09',
-      progress: 100,
-      commentCount: 1,
-      createTime: '2026-04-05 09:00'
-    },
-    {
-      id: 't3',
-      contractId: contractId.value,
-      title: '对方资质审查',
-      description: '审核合作方资质和信用状况',
-      status: 'pending',
-      priority: 'medium',
-      assigneeId: 3,
-      assigneeName: '王五',
-      assigneeAvatar: '/image/touxiang.svg',
-      startDate: '2026-04-15',
-      dueDate: '2026-04-25',
-      progress: 0,
-      commentCount: 0,
-      createTime: '2026-04-14 14:30'
-    }
-  ];
-}
-
-/** 创建任务 */
-function handleCreateTask(data: unknown): void {
-  const newTask: TaskItem = {
-    id: `t${Date.now()}`,
-    contractId: contractId.value,
-    title: (data as { title: string }).title,
-    description: (data as { description?: string }).description,
-    status: 'pending',
-    priority: ((data as { priority?: string }).priority as TaskItem['priority']) || 'medium',
-    progress: 0,
-    commentCount: 0,
-    createTime: new Date().toLocaleString(getLocale())
-  };
-  taskList.value.unshift(newTask);
-  message.success('任务创建成功');
-}
-
-/** 更新任务 */
-function handleUpdateTask(data: TaskItem): void {
-  const index = taskList.value.findIndex(t => t.id === data.id);
-  if (index !== -1) {
-    taskList.value[index] = { ...taskList.value[index], ...data };
-    message.success('任务更新成功');
-  }
-}
-
-/** 删除任务 */
-function handleDeleteTask(id: string): void {
-  const index = taskList.value.findIndex(t => t.id === id);
-  if (index !== -1) {
-    taskList.value.splice(index, 1);
-    message.success('任务已删除');
-  }
-}
-
-/** 添加评论 */
-function handleAddComment(taskId: string, content: string): void {
-  const task = taskList.value.find(t => t.id === taskId);
-  if (task) {
-    task.commentCount = (task.commentCount || 0) + 1;
-    message.success('评论已添加');
-  }
-}
-
 /** 返回列表 */
 function goBack(): void {
   router.push({ name: 'contract_contract_list' });
@@ -408,25 +301,19 @@ function handleComplete(): void {
   message.success('合同已完成');
 }
 
-/** 监听路由参数变化 */
+/**
+ * 监听路由参数变化
+ * 20261105-chenweihua immediate 会让 setup 阶段就发一轮请求，原来紧跟其后的 onMounted 又原样调了
+ * 一遍同样的三个接口，等于每次进详情页都白打两份。这里只保留 watch 这一个触发口。
+ */
 watch(
   contractId,
   () => {
     loadContractDetail();
     loadPaymentData();
-    loadTaskData();
   },
   { immediate: true }
 );
-
-/** 组件挂载时加载数据 */
-onMounted(() => {
-  if (contractId.value) {
-    loadContractDetail();
-    loadPaymentData();
-    loadTaskData();
-  }
-});
 </script>
 
 <template>
@@ -610,19 +497,13 @@ onMounted(() => {
                     :payment-record-list="paymentRecordList"
                     @refresh="loadPaymentData"
                   />
-                  <!-- 合同任务Tab使用实际组件 -->
-                  <ContractTaskTab
-                    v-else-if="tab.key === 'task'"
-                    :contract-id="contractId"
-                    :task-list="taskList"
-                    :editable="true"
-                    @refresh="loadTaskData"
-                    @create="handleCreateTask"
-                    @update="handleUpdateTask"
-                    @delete="handleDeleteTask"
-                    @add-comment="handleAddComment"
-                  />
                   <!-- 其他Tab使用动态组件或占位 -->
+                  <!--
+ 20261105-chenweihua 原来这里为「合同任务」单独写了一个显式分支，
+                       把 taskList（父层内存副本）和 create/update/delete/addComment 四个事件传下去，
+                       父层的处理函数只往数组里 push/splice，刷新即丢。现在任务 Tab 自己对接后端接口，
+                       只需要 contract-id / contract-data，落进下面通用分支即可，特例删掉。 
+-->
                   <component
                     :is="tab.component"
                     v-else-if="tab.component"

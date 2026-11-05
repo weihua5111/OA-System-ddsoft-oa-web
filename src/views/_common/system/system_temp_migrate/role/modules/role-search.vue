@@ -47,8 +47,9 @@ function search() {
 </script>
 
 <!--
-  20261104-chenweihua：参考 /system/post，把角色搜索从表格上方独立大卡片
-  （NCard + NCollapse + NForm 三行栅格）改为嵌入列表卡片头部的一行紧凑筛选条。
+  20261104-chenweihua：把角色搜索从表格上方独立大卡片
+  （NCard + NCollapse + NForm 三行栅格）改为一行紧凑筛选条，
+  由 index.vue 放在列表卡片内容区的第一行（卡片头部只留标题 + 操作按钮）。
   去掉折叠层后字段语义交由 placeholder 承担，控件统一 medium(32px)；
   对外接口（v-model:model / @search）保持不变，index.vue 无需感知内部结构。
 -->
@@ -61,13 +62,7 @@ function search() {
       style="width: 140px"
       @keyup.enter="search"
     />
-    <NInput
-      v-model:value="model.roleKey"
-      placeholder="权限字符"
-      clearable
-      style="width: 140px"
-      @keyup.enter="search"
-    />
+    <NInput v-model:value="model.roleKey" placeholder="权限字符" clearable style="width: 140px" @keyup.enter="search" />
     <NSelect
       v-model:value="model.status"
       placeholder="角色状态"
@@ -105,6 +100,8 @@ function search() {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  /* 20261104-chenweihua：与下方表格固定 12px 间距，使各列表页筛选行高度一致 */
+  margin-bottom: 12px;
 }
 .filter-row > * {
   flex: none;
