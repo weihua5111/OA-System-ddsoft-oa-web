@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue';
+import { computed } from 'vue';
 import type { FileIconType } from './fileIconType';
 
 /**
@@ -7,9 +7,8 @@ import type { FileIconType } from './fileIconType';
  *
  * 统一约定（保证整套图标协调、任意尺寸都清晰）：
  * 1. 网格：viewBox 0 0 24 24，圆角只用 Fluent 的 2 与 3.25，内容留白 2；
- * 2. 文件夹：三层叠出 Win11 资源管理器图标的样子 —— 琥珀色背板（含左上提耳）
- *    勾外轮廓 → 中间一条白纸边 → 前袋用"顶部浅黄 → 底部金黄"的对角渐变，
- *    三层都压同一圈深琥珀描边，保证 16px 下前后袋也分得开；
+ * 2. 文件夹：扁平两档黄 —— 背板（含左上提耳）用较深的琥珀黄，前袋用较亮的黄，
+ *    中间夹一条白纸边分层；不用渐变、不用描边，只靠色阶本身把前后袋分开；
  * 3. 其余类型一律是"一张纸"：白色纸面 + 同色系浅折角，纸面上的强调内容只随类型换色/换形，
  *    因此 pdf/word/excel/ppt/text/媒体/压缩包看起来是同一套；
  * 4. 办公文档用品牌色底条 + 白字（小尺寸时靠色块识别，大尺寸时字样清晰）；
@@ -49,38 +48,22 @@ const FOLD_GRAY = '#DDE1E7';
 /** 把 24 网格的 Fluent 图形等比缩小放进纸面下半部（居中于 12,16.3，约占纸面 55%） */
 const GLYPH_AT = 'translate(12 16.3) scale(0.55) translate(-12 -12)';
 
-/* ---------------------------- 文件夹（Win11 黄） ---------------------------- */
+/* ---------------------------- 文件夹（Windows 11 黄） ---------------------------- */
 
 /**
- * 背板：Fluent folder-24-filled 的完整外轮廓（左上提耳 + 主体），画成一整块实心。
- * 上一版用的是官方带内孔的路径，左侧 y=8~9.5 之间是镂空的，
- * 前袋一往下移就会露出透明缺口，所以这里改成单圈轮廓自己填色。
+ * 背板：简洁的文件夹形状
  */
-const FOLDER_BACK =
-  'M2 6.25A3.25 3.25 0 0 1 5.25 3h2.879a2.25 2.25 0 0 1 1.59.659L11.25 5.5h7.5A3.25 3.25 0 0 1 22 8.75v9A3.25 3.25 0 0 1 18.75 21H5.25A3.25 3.25 0 0 1 2 17.75z';
-/** 夹在背板与前袋之间的白纸：左右各内缩 1.5，顶部 1.5 圆角，只露出上面一条白边 */
-const FOLDER_PAPER = 'M5 7.5h14a1.5 1.5 0 0 1 1.5 1.5V18H3.5V9A1.5 1.5 0 0 1 5 7.5z';
-/** 前袋：上沿压到 y=9.5（白纸因此露出 2 单位），顶部 2 圆角、底部 3.25 圆角 */
-const FOLDER_FRONT =
-  'M4 9.5h16a2 2 0 0 1 2 2v6.25A3.25 3.25 0 0 1 18.75 21H5.25A3.25 3.25 0 0 1 2 17.75V11.5a2 2 0 0 1 2-2z';
-/** Fluent folder-open-24-filled 轮廓：后壁 + 斜向前袋 */
-const OPEN_BACK =
-  'M5.25 3A3.25 3.25 0 0 0 2 6.25v8.912l2.045-3.541a4.25 4.25 0 0 1 3.68-2.125H20V8.75a3.25 3.25 0 0 0-3.25-3.25h-5.19L9.72 3.659A2.25 2.25 0 0 0 8.129 3z';
-const OPEN_FRONT =
-  'M7.725 10.996h13.02c1.732 0 2.814 1.875 1.948 3.375l-3.036 5.258a2.75 2.75 0 0 1-2.382 1.375H4.255c-1.731 0-2.814-1.875-1.948-3.375l3.037-5.258a2.75 2.75 0 0 1 2.381-1.375';
-/** 背板/提耳：比前袋略深的琥珀黄，负责勾出文件夹外轮廓 */
-const FOLDER_DARK = '#F5B331';
-/** 前袋渐变：左上浅黄 → 右下金黄（Win11 文件夹的高光方向） */
-const FOLDER_LIGHT = '#FFEFB4';
-const FOLDER_DEEP = '#F9C645';
-/** 描边：比渐变最深处再压一档，16px 下也能把背板和前袋分开 */
-const FOLDER_EDGE = '#E5A02A';
-
-/**
- * 渐变 id 必须每个实例唯一：同页有几十个 FileIcons，
- * 重复 id 会让所有图标都去引用文档里第一个 defs，其中一个被卸载时行为不可控。
- */
-const gradId = `folder-grad-${useId()}`;
+const FOLDER_BACK = 'M2 6a2 2 0 0 1 2-2h4l2 2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z';
+/** 前袋：上沿压到 y=9 */
+const FOLDER_FRONT = 'M2 9h20v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z';
+/** 打开的文件夹背板 */
+const OPEN_BACK = 'M2 6a2 2 0 0 1 2-2h4l2 2h10a2 2 0 0 1 2 2v2H4a2 2 0 0 1-2-2z';
+/** 打开的文件夹前袋 */
+const OPEN_FRONT = 'M4 10h16l-2 8H6z';
+/** 背板：Windows 11 深琥珀黄 */
+const FOLDER_DARK = '#F0A62A';
+/** 前袋：Windows 11 浅琥珀黄 */
+const FOLDER_LIGHT = '#FFC93C';
 
 /* -------------------------------- 类型配置 -------------------------------- */
 
@@ -130,23 +113,10 @@ const isOpenFolder = computed(() => props.type === 'folder-open');
     xmlns="http://www.w3.org/2000/svg"
     :class="iconClass"
   >
-    <!-- 文件夹：背板 → 白纸边 → 渐变前袋，三层叠出 Win11 资源管理器的造型 -->
+    <!-- 文件夹：背板 → 前袋，两色平涂 -->
     <g v-if="isFolder || isOpenFolder">
-      <defs>
-        <linearGradient :id="gradId" x1="0" y1="0" x2="0.5" y2="1">
-          <stop offset="0" :stop-color="FOLDER_LIGHT" />
-          <stop offset="1" :stop-color="FOLDER_DEEP" />
-        </linearGradient>
-      </defs>
-      <path :d="isOpenFolder ? OPEN_BACK : FOLDER_BACK" :fill="FOLDER_DARK" :stroke="FOLDER_EDGE" stroke-width="0.5" />
-      <!-- 打开的文件夹没有夹纸，只有闭合态才画这条白边 -->
-      <path v-if="!isOpenFolder" :d="FOLDER_PAPER" fill="#FFFFFF" />
-      <path
-        :d="isOpenFolder ? OPEN_FRONT : FOLDER_FRONT"
-        :fill="`url(#${gradId})`"
-        :stroke="FOLDER_EDGE"
-        stroke-width="0.5"
-      />
+      <path :d="isOpenFolder ? OPEN_BACK : FOLDER_BACK" :fill="FOLDER_DARK" />
+      <path :d="isOpenFolder ? OPEN_FRONT : FOLDER_FRONT" :fill="FOLDER_LIGHT" />
     </g>
 
     <!-- pdf / word / excel / ppt：纸张 + 折角 + 品牌色底条白字 -->
