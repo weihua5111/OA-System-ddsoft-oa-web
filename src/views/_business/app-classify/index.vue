@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { h, ref, shallowRef } from 'vue';
+import { h, reactive, ref, shallowRef } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
 import { NAlert, NButton, NCard, NEmpty, NInput, NModal, NPopconfirm, NSpace, NSwitch, NTooltip } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -57,6 +57,30 @@ const expandedRowKeys = ref<CommonType.IdType[]>([]);
 /** 批量选择 */
 const batchSelectedRows = ref<Api.AppClassify[]>([]);
 const batchModalVisible = ref(false);
+
+/**
+ * 20261105-chenweihua：分页改成受控对象。
+ * 原先写死 `:pagination="{ pageSize: 100 }"`，既没有页码条也没有每页条数下拉，
+ * 十几条数据全挤在一页里，看起来就是「分页不生效」。
+ * 注意：树形表格的分页只作用于顶级行，子节点跟随父节点所在页，不会出现父子分家。
+ */
+const pagination = reactive({
+  page: 1,
+  pageSize: 10,
+  showSizePicker: true,
+  pageSizes: [10, 20, 50, 100]
+});
+
+/** 切换页码 */
+function handlePageChange(page: number) {
+  pagination.page = page;
+}
+
+/** 切换每页条数：回到第 1 页，避免落在一个不存在的页码上 */
+function handlePageSizeChange(pageSize: number) {
+  pagination.pageSize = pageSize;
+  pagination.page = 1;
+}
 
 /** 获取分类列表 */
 async function fetchClassifyList() {
@@ -123,6 +147,8 @@ const debouncedSearch = useDebounceFn(() => {
 
 /** 搜索变化 */
 function handleSearchChange() {
+  // 20261105-chenweihua：搜索结果条数会变，回到第 1 页，否则可能停在一个空页上
+  pagination.page = 1;
   debouncedSearch();
 }
 
@@ -209,11 +235,13 @@ async function handleMoveDown(row: Api.AppClassify, index: number, siblings: Api
 /** 重置 */
 function reset() {
   searchName.value = undefined;
+  pagination.page = 1;
   fetchClassifyList();
 }
 
 /** 弹窗提交后刷新 */
 function handleSubmitted() {
+  pagination.page = 1;
   fetchClassifyList();
 }
 
@@ -494,13 +522,15 @@ const rowKey = (row: Api.AppClassify) => row.id as string;
         :data="treeData"
         :loading="loading"
         :flex-height="!appStore.isMobile"
-        :pagination="{ pageSize: 100 }"
+        :pagination="pagination"
         :row-key="rowKey"
         :expanded-row-keys="expandedRowKeys"
         :default-expand-all="false"
         size="small"
         class="sm:h-full"
         scroll-x="1200"
+        @update:page="handlePageChange"
+        @update:page-size="handlePageSizeChange"
         @update:expanded-row-keys="handleExpandedRowKeysChange"
       />
     </NCard>

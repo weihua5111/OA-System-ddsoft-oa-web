@@ -22,7 +22,9 @@ export interface AppClassifyOperateParams {
   sort: number;
   status: number;
   remark?: string;
-  parentId?: number;
+  // 20261105-chenweihua：id/parentId 是雪花 ID（后端 ToStringSerializer 序列化成字符串），
+  // 前端只能用字符串承载，Number() 会丢精度导致父级挂错。
+  parentId?: number | string;
 }
 
 /** 应用分类数据模型 */
@@ -45,13 +47,22 @@ export interface AppClassify {
   children?: AppClassify[];
 }
 
-/** 分类应用关联模型 */
+/**
+ * 分类应用关联模型
+ * 20261105-chenweihua：后端 GET /sys/appClassify/{id}/apps 实际返回 AppEntity 列表
+ * （含 icon/backgroundColor/url 等展示字段），此处补齐可选字段，工作台按此渲染应用卡片。
+ */
 export interface ClassifyAppLink {
   id?: number;
-  classifyId: number;
-  appId: number;
+  classifyId?: number;
+  appId?: number;
   appName?: string;
   appIcon?: string;
+  icon?: string;
+  backgroundColor?: string;
+  description?: string;
+  url?: string;
+  routePath?: string;
   sort: number;
   createTime?: string;
 }
