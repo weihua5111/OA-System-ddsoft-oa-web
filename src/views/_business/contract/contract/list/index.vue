@@ -126,7 +126,15 @@ async function loadStatusList() {
   try {
     const res = await fetchContractStatusList();
     if (res?.code === '0' || res?.code === 0) {
-      statusList.value = res.data || [];
+      // 20261105-chenweihua 后端把 percent 以 "0.0" 这类字符串返回（DECIMAL 直出），而
+      // ContractStatusItem.percent 声明的是 number，NProgress 的 percentage 也要求 Number。
+      // 不在此收口的话每个状态卡片每次渲染都会报「Invalid prop: type check failed for
+      // prop "percentage"」，且百分比进度条按字符串比较算不出宽度。这里在边界处转成数字，
+      // 空值/非数字一律按 0 处理，避免 NaN 把进度条渲染成空白。
+      statusList.value = (res.data || []).map(item => ({
+        ...item,
+        percent: Number(item.percent) || 0
+      }));
     }
   } catch (error) {
     console.error('加载状态统计失败:', error);

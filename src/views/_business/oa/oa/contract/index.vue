@@ -13,20 +13,20 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  NCard,
-  NTabs,
-  NTabPane,
-  NIcon,
-  NButton,
   NBadge,
-  useMessage,
-  useDialog,
-  NSpin,
-  NGrid,
+  NButton,
+  NCard,
+  NEmpty,
   NGi,
+  NGrid,
+  NIcon,
+  NSpin,
   NStatistic,
+  NTabPane,
+  NTabs,
   NTag,
-  NEmpty
+  useDialog,
+  useMessage
 } from 'naive-ui';
 import {
   AddOutline,
@@ -204,8 +204,10 @@ function handleTabChange(tab: string) {
 
   // 根据Tab更新路由
   switch (tab) {
+    // 20261105-chenweihua 父路由 name 已由 'oa_contract' 改为 'oa-contract'（连字符），
+    // 这里直接指向真正承载首页的子路由，不依赖父级 redirect。
     case 'home':
-      router.replace({ name: 'oa_contract', query: {} });
+      router.replace({ name: 'oa_contract_home', query: {} });
       break;
     case 'list':
       router.replace({ name: 'oa_contract_list', query: {} });
@@ -221,7 +223,7 @@ function handleTabChange(tab: string) {
  */
 function handleGoHome() {
   activeTab.value = 'home';
-  router.replace({ name: 'oa_contract' });
+  router.replace({ name: 'oa_contract_home' });
 }
 
 /**
@@ -317,7 +319,9 @@ function handleStatCardClick(stat: (typeof statCardList.value)[0]) {
 watch(
   () => route.name,
   name => {
-    if (name === 'oa_contract') {
+    // 20261105-chenweihua 访问 /oa/contract 会被父级 redirect 解析到 home，
+    // 此时 route.name 是子路由名 oa_contract_home，不再是父级名。
+    if (name === 'oa-contract' || name === 'oa_contract_home') {
       activeTab.value = 'home';
     } else if (name === 'oa_contract_list') {
       activeTab.value = 'list';

@@ -46,8 +46,19 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
-import { getLocale } from '@/utils/format';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+import {
+  AddOutline,
+  AlertCircleOutline,
+  CheckmarkCircleOutline,
+  CloudUploadOutline,
+  PauseOutline,
+  PlayOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import { getAuthorization } from '@/service/request/shared';
+import { getLocale } from '@/utils/format';
 
 // ==================== 类型定义 ====================
 
@@ -170,6 +181,16 @@ interface DeliverableFormData {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  // 20261105-chenweihua 补 executionProgress 默认值：父层从未传这个对象，而 computed 里
+  // EXECUTION_STATUS_MAP[props.executionProgress.status]、模板里 executionProgress.completedMilestones
+  // 都是直接取属性， undefined 会在 render 阶段抛 TypeError。显式标注返回类型是为了让
+  // status 的字面量不被 TS 拓宽成 string（否则与 ExecutionStatus 联合类型不兼容）。
+  executionProgress: (): ExecutionProgress => ({
+    totalMilestones: 0,
+    completedMilestones: 0,
+    overallProgress: 0,
+    status: 'not_started'
+  }),
   milestones: () => [],
   issues: () => [],
   deliverables: () => [],
@@ -247,21 +268,28 @@ const DELIVERABLE_STATUS_MAP: Record<
 
 // ==================== Props & Emits ====================
 
+// 20261105-chenweihua 以下六个 prop 由「必填」改为「可选」，消除控制台
+// [Vue warn]: Missing required prop 存量告警（联调实测：合同详情 26 个 Tab 遍历共 28 条）。
+// 根因：detail/index.vue 用通用 <component :is> 渲染所有 Tab，只透传 contractId，这些字段父层永远不传。
+// Vue 报警的判据是 required && isAbsent —— 只看「属性有没有被传入」，不看值
+// （取证 node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:5247），
+// 所以 withDefaults 里的默认值压不掉这条告警，只能把声明改成可选。
+// 列表类默认值原本就有 => 取值与改前一致；executionProgress 是本次新增默认对象（详见上方注释）。
 interface Props {
   /** 合同ID */
   contractId: string;
-  /** 执行进度数据 */
-  executionProgress: ExecutionProgress;
-  /** 里程碑列表 */
-  milestones: Milestone[];
-  /** 执行问题列表 */
-  issues: ExecutionIssue[];
-  /** 成果物列表 */
-  deliverables: Deliverable[];
-  /** 验收节点列表 */
-  acceptanceNodes: AcceptanceNode[];
-  /** 变更记录列表 */
-  changes: ExecutionChange[];
+  /** 执行进度数据（父层未传，默认「未开始、进度 0」） */
+  executionProgress?: ExecutionProgress;
+  /** 里程碑列表（父层未传，默认空列表） */
+  milestones?: Milestone[];
+  /** 执行问题列表（父层未传，默认空列表） */
+  issues?: ExecutionIssue[];
+  /** 成果物列表（父层未传，默认空列表） */
+  deliverables?: Deliverable[];
+  /** 验收节点列表（父层未传，默认空列表） */
+  acceptanceNodes?: AcceptanceNode[];
+  /** 变更记录列表（父层未传，默认空列表） */
+  changes?: ExecutionChange[];
   /** 是否可编辑 */
   editable?: boolean;
   /** 加载状态 */
@@ -986,11 +1014,11 @@ function formatDate(dateStr: string | undefined): string {
             <template #icon>
               <NIcon
                 :component="
-                  status.status === 'executing'
+                  executionProgress.status === 'executing'
                     ? PlayOutline
-                    : status.status === 'paused'
+                    : executionProgress.status === 'paused'
                       ? PauseOutline
-                      : status.status === 'completed'
+                      : executionProgress.status === 'completed'
                         ? CheckmarkCircleOutline
                         : TimeOutline
                 "

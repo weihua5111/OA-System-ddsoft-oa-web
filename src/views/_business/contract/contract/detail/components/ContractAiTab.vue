@@ -13,6 +13,8 @@
  * 8. 对话历史 - 对话记录保存和管理
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
+// 20261105-chenweihua 脚本里 icon: DocumentTextOutline 未导入会直接抛 ReferenceError（模板里的
+// 同类写法只会「图标不显示」，脚本里是真报错），补齐导入。
 import {
   NAlert,
   NAvatar,
@@ -36,6 +38,24 @@ import {
   NTooltip,
   useMessage
 } from 'naive-ui';
+import {
+  AddOutline,
+  AlertCircleOutline,
+  BookOutline,
+  ChatbubblesOutline,
+  CheckmarkCircleOutline,
+  ChevronForwardOutline,
+  CopyOutline,
+  DocumentTextOutline,
+  PauseOutline,
+  SearchOutline,
+  SendOutline,
+  ShieldOutline,
+  SparklesOutline,
+  TimeOutline,
+  TrashOutline,
+  WarningOutline
+} from '@vicons/ionicons5';
 
 // ==================== 类型定义 ====================
 

@@ -39,6 +39,10 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, SelectOption } from 'naive-ui';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+// TruckOutline 在 @vicons/ionicons5 中不存在，改用图标 CarOutline
+import { AddOutline, AlertCircleOutline, CarOutline, DocumentTextOutline, RefreshOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
 const props = withDefaults(defineProps<Props>(), {
@@ -223,17 +227,24 @@ const ISSUE_STATUS_MAP: Record<string, { label: string; type: 'default' | 'info'
 
 // ==================== Props & Emits ====================
 
+// 20261105-chenweihua planList/recordList/issueList/stats 由「必填」改为「可选」，消除控制台
+// [Vue warn]: Missing required prop 存量告警（联调实测：合同详情 26 个 Tab 遍历共 28 条）。
+// 根因：detail/index.vue 用通用 <component :is> 渲染所有 Tab，只透传 contractId，这些字段父层永远不传。
+// Vue 报警的判据是 required && isAbsent —— 只看「属性有没有被传入」，不看值
+// （取证 node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:5247），
+// 所以下方 withDefaults 已经给了默认值也压不掉这条告警，只能把声明改成可选。
+// 默认值一个都不动 => 未传时的取值与改前完全一致，渲染行为零变化。
 interface Props {
   /** 合同ID */
   contractId: string;
-  /** 供货计划列表 */
-  planList: SupplyPlan[];
-  /** 供货记录列表 */
-  recordList: SupplyRecord[];
-  /** 质量问题列表 */
-  issueList: QualityIssue[];
-  /** 供货统计 */
-  stats: SupplyStats;
+  /** 供货计划列表（父层未传，默认空列表） */
+  planList?: SupplyPlan[];
+  /** 供货记录列表（父层未传，默认空列表） */
+  recordList?: SupplyRecord[];
+  /** 质量问题列表（父层未传，默认空列表） */
+  issueList?: QualityIssue[];
+  /** 供货统计（父层未传，默认计数全 0、合格率 100） */
+  stats?: SupplyStats;
   /** 是否可编辑 */
   editable?: boolean;
   /** 加载状态 */
@@ -245,7 +256,11 @@ interface Props {
 const message = useMessage();
 
 // 计算属性 - 替换模板中的toFixed方法调用
-const qualifiedRateDisplay = computed(() => `${stats.value.qualifiedRate.toFixed(1)}%`);
+// 20261105-chenweihua 修正笔误：脚本里只有 props（defineProps 的返回值），没有名为 stats 的独立 ref，
+// 写成 stats.value 编译期不报错，运行时才抛 ReferenceError: stats is not defined，
+// 而这个 computed 被模板 L899 的「合格率」引用，等于整个「合同供货」Tab 一渲染就崩。
+// props.stats 有默认对象（见上方 withDefaults），qualifiedRate 恒为 number，可直接 toFixed。
+const qualifiedRateDisplay = computed(() => `${props.stats.qualifiedRate.toFixed(1)}%`);
 const activeTab = ref('plan');
 
 /** 新建计划抽屉 */
@@ -876,7 +891,7 @@ function handleRefresh() {
         <NCard size="small" :bordered="false" class="stat-card stat-card--pending">
           <NStatistic label="Pending Qty" :value="stats.pendingQuantity">
             <template #prefix>
-              <NIcon :component="TruckOutline" :size="20" aria-hidden="true" />
+              <NIcon :component="CarOutline" :size="20" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -955,7 +970,7 @@ function handleRefresh() {
           />
           <NEmpty v-if="filteredPlanList.length === 0" description="No supply plans" class="empty-state">
             <template #icon>
-              <NIcon :component="TruckOutline" :size="48" aria-hidden="true" />
+              <NIcon :component="CarOutline" :size="48" aria-hidden="true" />
             </template>
             <template #extra>
               <NButton v-if="editable" type="primary" size="small" @click="openPlanDrawer">Create First Plan</NButton>

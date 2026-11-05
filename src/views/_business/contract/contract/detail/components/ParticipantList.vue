@@ -6,6 +6,9 @@
  */
 import { h } from 'vue';
 import { NAvatar, NCard, NDivider, NEmpty, NIcon, NPopover, NTag } from 'naive-ui';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+import { PersonOutline } from '@vicons/ionicons5';
 import type { ContractMember } from '../../types';
 
 interface Props {
@@ -54,7 +57,15 @@ function getAvatarUrl(image?: string): string {
         </div>
         <div class="participant-avatars">
           <NPopover v-for="item in principalList" :key="item.userId" trigger="hover">
-            <NAvatar :size="40" round :src="getAvatarUrl(item.userImage)" />
+            <!--
+ 20261105-chenweihua 触发元素必须放进 #trigger：原先头像和浮层内容一起平铺在默认插槽，
+                 NPopover 取不到 trigger，渲染即抛 [naive/getFirstSlotVNode]: slot[trigger] is empty，
+                 并连带抛 [vueuc/follower]: slot[default] should have exactly one child，弹层也出不来。
+                 下面「参与人 / 抄送人」两组是同一段代码的复制，修法一致。 
+-->
+            <template #trigger>
+              <NAvatar :size="40" round :src="getAvatarUrl(item.userImage)" />
+            </template>
             <div class="user-info-card">
               <div class="user-name">{{ item.userName || '-' }}</div>
               <div class="user-role">负责人</div>
@@ -72,7 +83,10 @@ function getAvatarUrl(image?: string): string {
         </div>
         <div class="participant-avatars">
           <NPopover v-for="item in memberList" :key="item.userId" trigger="hover">
-            <NAvatar :size="40" round :src="getAvatarUrl(item.userImage)" />
+            <!-- 20261105-chenweihua 触发元素放进 #trigger，原因见「负责人」处注释 -->
+            <template #trigger>
+              <NAvatar :size="40" round :src="getAvatarUrl(item.userImage)" />
+            </template>
             <div class="user-info-card">
               <div class="user-name">{{ item.userName || '-' }}</div>
               <div class="user-role">参与人</div>
@@ -90,7 +104,10 @@ function getAvatarUrl(image?: string): string {
         </div>
         <div class="participant-avatars">
           <NPopover v-for="item in ccList" :key="item.userId" trigger="hover">
-            <NAvatar :size="40" round :src="getAvatarUrl(item.userImage)" />
+            <!-- 20261105-chenweihua 触发元素放进 #trigger，原因见「负责人」处注释 -->
+            <template #trigger>
+              <NAvatar :size="40" round :src="getAvatarUrl(item.userImage)" />
+            </template>
             <div class="user-info-card">
               <div class="user-name">{{ item.userName || '-' }}</div>
               <div class="user-role">抄送人</div>

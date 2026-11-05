@@ -12,7 +12,10 @@
  * 7. 自定义报表 - 字段筛选、图表类型选择
  * 8. 报表导出 - Excel、PDF
  */
-import { computed, reactive, ref } from 'vue';
+// 20261105-chenweihua 补 h：L270 的「评分条」列 render 用了 h(NProgress, ...)，但本文件原先没从 vue
+// 导入 h。列 render 是在表格渲染时才执行，编译期不报错，运行时直接抛 ReferenceError: h is not defined，
+// 整个「合同报表」Tab 崩掉（联调实测 console error 复现）。
+import { computed, h, reactive, ref } from 'vue';
 import {
   NButton,
   NCard,

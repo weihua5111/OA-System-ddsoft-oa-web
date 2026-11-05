@@ -7,6 +7,9 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NSpin, NTabPane, NTabs, useMessage } from 'naive-ui';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+import { AlertOutline, CalendarOutline, DocumentTextOutline, RefreshOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import type { ContractDetail, PaymentPlanItem, PaymentRecord } from '../types';
 import { fetchContractDashboard, fetchContractList, fetchPaymentPlanList, fetchPaymentRecordList } from '../api';
@@ -123,9 +126,9 @@ async function handleRefresh() {
   message.success('刷新成功');
 }
 
-/** 查看合同详情 */
+/** 查看合同详情（20261105-chenweihua：'contractdetail' 路由名不存在，改走已注册的 oa_contract_detail） */
 function goToContractDetail(contract: ContractDetail) {
-  router.push({ name: 'contractdetail', query: { id: contract.id } });
+  router.push({ name: 'oa_contract_detail', params: { id: String(contract.id) } });
 }
 
 /** 刷新付款计划 */
@@ -236,7 +239,7 @@ onMounted(async () => {
         <NGi :span="1">
           <NCard :bordered="false" title="合同列表" class="contract-list-card">
             <template #header-extra>
-              <NButton size="tiny" text type="primary" @click="router.push({ name: 'addcontract' })">新建</NButton>
+              <NButton size="tiny" text type="primary" @click="router.push({ name: 'oa_contract_add' })">新建</NButton>
             </template>
 
             <div class="contract-list">

@@ -46,6 +46,15 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+import {
+  AddOutline,
+  ArrowUndoOutline,
+  CheckmarkCircleOutline,
+  ReceiptOutline,
+  RefreshOutline
+} from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 // 20261104-chenweihua 改用后端接口的真实返回类型 ContractSettlementItem / ContractSettlementStats；
 // SettlementItem 仅用于给详情抽屉的可选展示块（附件、审批节点、关联信息）取字段定义，不再作为数据来源类型。
@@ -101,11 +110,20 @@ type SettlementRow = ContractSettlementItem &
 type SettlementSaveBody = Omit<ContractSettlementItem, 'id' | 'statusName' | 'settlementNo' | 'applicantName'> &
   Pick<SettlementItem, 'remark' | 'relatedPaymentPlanId' | 'relatedInvoiceId'>;
 
+// 20261105-chenweihua contractAmount 由「必填」改为「可选」，消除控制台
+// [Vue warn]: Missing required prop 存量告警（联调实测：合同详情 26 个 Tab 遍历共 28 条）。
+// 根因：detail/index.vue 用通用 <component :is> 渲染所有 Tab，只透传 contractId，本字段父层永远不传。
+// Vue 报警的判据是 required && isAbsent —— 只看「属性有没有被传入」，不看值
+// （取证 node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:5247），改可选是唯一干净的修法。
+// 本字段全文只有一处用法（结算金额输入框的 :max）：不传时 NInputNumber 的 max 为 undefined，
+// 即「不限上限」，与改前实际运行结果一致，行为零变化。
+// 注意：不要在 detail/index.vue 的通用分支里补 :contract-amount —— 该分支服务所有 Tab，
+// 多数 Tab 没声明这个 prop，会原样落到组件根元素变成多余的 attribute。
 interface Props {
   /** 合同ID */
   contractId: string;
-  /** 合同总金额 */
-  contractAmount: number;
+  /** 合同总金额（父层未传，仅用作结算金额上限） */
+  contractAmount?: number;
   /** 付款计划列表（用于关联） */
   paymentPlans?: PaymentPlanItem[];
   /** 是否可申请结算 */

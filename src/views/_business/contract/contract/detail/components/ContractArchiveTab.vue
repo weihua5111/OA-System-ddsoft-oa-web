@@ -43,6 +43,24 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+import {
+  AlertCircleOutline,
+  ArchiveOutline,
+  BookOutline,
+  CheckmarkCircleOutline,
+  CloudUploadOutline,
+  CreateOutline,
+  DocumentAttachOutline,
+  DocumentTextOutline,
+  EyeOutline,
+  LocationOutline,
+  PersonOutline,
+  PricetagsOutline,
+  SearchOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 
 // ==================== Type Definitions ====================
 
@@ -653,9 +671,18 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                 <NDivider>Tags</NDivider>
                 <NSpace :size="8">
                   <NTooltip v-for="tag in archiveInfo.tags" :key="tag">
-                    <NTag type="info" size="small" closable @close="handleRemoveTag(tag)">
-                      {{ tag }}
-                    </NTag>
+                    <!--
+ 20261105-chenweihua 触发元素必须放进 #trigger：原先 NTag 和提示文案平铺在默认插槽，
+                         NTooltip 取不到 trigger，每渲染一个标签就抛一条
+                         [naive/getFirstSlotVNode]: slot[trigger] is empty，并连带抛
+                         [vueuc/follower]: slot[default] should have exactly one child，提示也弹不出来。
+                         本文件的借阅日期（L719）、当前标签（L973）是同一种写法，修法一致。 
+-->
+                    <template #trigger>
+                      <NTag type="info" size="small" closable @close="handleRemoveTag(tag)">
+                        {{ tag }}
+                      </NTag>
+                    </template>
                     Click to remove
                   </NTooltip>
                   <NButton v-if="editable" text type="primary" size="small" @click="openTagManagement">
@@ -699,7 +726,10 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                         <NSpace :size="16">
                           <span class="borrow-label">{{ borrow.borrower }}</span>
                           <NTooltip>
-                            <span class="borrow-date">Due: {{ borrow.dueDate?.substring(0, 10) }}</span>
+                            <!-- 20261105-chenweihua 触发元素放进 #trigger，原因见 Tags 处注释 -->
+                            <template #trigger>
+                              <span class="borrow-date">Due: {{ borrow.dueDate?.substring(0, 10) }}</span>
+                            </template>
                             Borrow date: {{ borrow.borrowDate?.substring(0, 10) }}
                           </NTooltip>
                         </NSpace>
@@ -953,9 +983,12 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
           <div class="tags-label">Current Tags:</div>
           <NSpace v-if="currentTags.length > 0" :size="8">
             <NTooltip v-for="tag in currentTags" :key="tag">
-              <NTag type="info" closable @close="handleRemoveTag(tag)">
-                {{ tag }}
-              </NTag>
+              <!-- 20261105-chenweihua 触发元素放进 #trigger，原因见 Tags 处注释 -->
+              <template #trigger>
+                <NTag type="info" closable @close="handleRemoveTag(tag)">
+                  {{ tag }}
+                </NTag>
+              </template>
               Click to remove
             </NTooltip>
           </NSpace>

@@ -25,7 +25,20 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+import {
+  ArrowForwardOutline,
+  BusinessOutline,
+  CallOutline,
+  CheckmarkCircleOutline,
+  CopyOutline,
+  DocumentTextOutline,
+  PersonOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import type {
   ContractDetail,
   ContractMember,
@@ -36,7 +49,6 @@ import type {
 } from '../../types';
 import { CONTRACT_MEMBER_TYPE_MAP, CONTRACT_STATUS_MAP, CONTRACT_TYPE_MAP, PAYMENT_TYPE_MAP } from '../../types';
 
-import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 interface Props {
   /** 合同详情数据 */
   data: ContractDetail;
@@ -221,10 +233,18 @@ function goToProject(projectId: string | number | undefined) {
   router.push({ name: 'projectdetails', query: { projectId: String(projectId) } });
 }
 
-/** 跳转子合同详情 */
+/**
+ * 跳转子合同详情
+ *
+ * 20261105-chenweihua 修两处：
+ *   1) 'contractdetail' 这个路由名全项目都不存在，点击直接失配；
+ *   2) 就算名字对，详情页取的是 query.id（现兼容 params.id），这里传的却是 contractId，
+ *      参数名不一致会让目标页 contractId 恒空、显示「缺少合同ID」。
+ * oa_contract_detail 的 path 是 'detail/:id'，所以用 params 传，语义最贴合。
+ */
 function goToSubContract(contractId: string | number | undefined) {
   if (!contractId) return;
-  router.push({ name: 'contractdetail', query: { contractId: String(contractId) } });
+  router.push({ name: 'oa_contract_detail', params: { id: String(contractId) } });
 }
 
 /** 是否显示甲方联系人信息 */
@@ -394,7 +414,15 @@ const hasPartyBContact = computed(() => {
                 <div class="member-group">
                   <div class="member-avatars">
                     <NPopover v-for="member in participants" :key="member.userId" trigger="hover" placement="bottom">
-                      <NAvatar :size="32" round :src="getAvatarUrl(member)" />
+                      <!--
+ 20261105-chenweihua 触发元素必须放进 #trigger：原先头像和人员卡片一起平铺在默认插槽，
+                           NPopover 取不到 trigger，渲染即抛 [naive/getFirstSlotVNode]: slot[trigger] is empty，
+                           并连带抛 [vueuc/follower]: slot[default] should have exactly one child。
+                           本夹具合同参与人为空所以没暴露，一旦有参与人就会刷屏。抄送人处同理。 
+-->
+                      <template #trigger>
+                        <NAvatar :size="32" round :src="getAvatarUrl(member)" />
+                      </template>
                       <div class="user-popover">
                         <div class="user-name">{{ member.userName || member.name }}</div>
                         <div class="user-role">{{ getMemberTypeConfig(member.type).label }}</div>
@@ -413,7 +441,10 @@ const hasPartyBContact = computed(() => {
                 <div class="member-group">
                   <div class="member-avatars">
                     <NPopover v-for="member in ccPersonnel" :key="member.userId" trigger="hover" placement="bottom">
-                      <NAvatar :size="32" round :src="getAvatarUrl(member)" />
+                      <!-- 20261105-chenweihua 触发元素放进 #trigger，原因见「参与人」处注释 -->
+                      <template #trigger>
+                        <NAvatar :size="32" round :src="getAvatarUrl(member)" />
+                      </template>
                       <div class="user-popover">
                         <div class="user-name">{{ member.userName || member.name }}</div>
                         <div class="user-role">抄送人</div>

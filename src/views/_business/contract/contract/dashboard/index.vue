@@ -27,6 +27,9 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+import { DocumentTextOutline, RefreshOutline } from '@vicons/ionicons5';
 import type {
   ContractDashboardStatistics,
   ContractDetail,
@@ -181,9 +184,9 @@ function goToContractDetail(contract: ContractDetail) {
   router.push({ name: 'contract_contract_detail', query: { id: contract.id } });
 }
 
-/** 跳转新建合同 */
+/** 跳转新建合同（20261105-chenweihua：'addcontract' 路由名不存在，改走已注册的 oa_contract_add） */
 function goToAddContract() {
-  router.push({ name: 'addcontract', query: { type: 'add' } });
+  router.push({ name: 'oa_contract_add', query: { type: 'add' } });
 }
 
 onMounted(() => {

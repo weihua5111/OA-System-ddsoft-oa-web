@@ -44,6 +44,23 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+// StampOutline 在 @vicons/ionicons5 中不存在，改用图标 RibbonOutline
+import {
+  AddOutline,
+  AlertCircleOutline,
+  BusinessOutline,
+  CheckmarkCircleOutline,
+  CreateOutline,
+  DocumentTextOutline,
+  DownloadOutline,
+  EyeOutline,
+  PersonOutline,
+  RemoveOutline,
+  RibbonOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 
 // ==================== 类型定义 ====================
 
@@ -333,7 +350,7 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
         NSpace,
         { align: 'center', size: 4 },
         {
-          default: () => [h(NIcon, { component: StampOutline, size: 14 }), h('span', null, row.stampName)]
+          default: () => [h(NIcon, { component: RibbonOutline, size: 14 }), h('span', null, row.stampName)]
         }
       );
     }
@@ -482,7 +499,7 @@ const recordColumns = computed<DataTableColumns<StampRecord>>(() => [
         NSpace,
         { align: 'center', size: 4 },
         {
-          default: () => [h(NIcon, { component: StampOutline, size: 14 }), h('span', null, row.stampName)]
+          default: () => [h(NIcon, { component: RibbonOutline, size: 14 }), h('span', null, row.stampName)]
         }
       );
     }
@@ -734,7 +751,7 @@ function exportAllRecords() {
         <NCard :bordered="false" class="stat-card stat-card--total">
           <div class="stat-content">
             <div class="stat-icon">
-              <NIcon :component="StampOutline" :size="32" aria-hidden="true" />
+              <NIcon :component="RibbonOutline" :size="32" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">
@@ -799,7 +816,7 @@ function exportAllRecords() {
         <NTabPane name="stamps" tab="Stamps">
           <template #tab>
             <NSpace align="center" :size="4">
-              <NIcon :component="StampOutline" :size="16" aria-hidden="true" />
+              <NIcon :component="RibbonOutline" :size="16" aria-hidden="true" />
               <span>Stamps</span>
               <NTag v-if="stampList.length > 0" size="small" round type="info">
                 {{ stampList.length }}
@@ -854,12 +871,12 @@ function exportAllRecords() {
                         >
                           <template #placeholder>
                             <div class="stamp-placeholder">
-                              <NIcon :component="StampOutline" :size="32" aria-hidden="true" />
+                              <NIcon :component="RibbonOutline" :size="32" aria-hidden="true" />
                             </div>
                           </template>
                         </NImage>
                         <div v-else class="stamp-placeholder">
-                          <NIcon :component="StampOutline" :size="32" aria-hidden="true" />
+                          <NIcon :component="RibbonOutline" :size="32" aria-hidden="true" />
                         </div>
                         <div class="stamp-status-dot" :style="{ backgroundColor: getStampStatusColor(stamp.status) }" />
                       </div>
@@ -1118,12 +1135,12 @@ function exportAllRecords() {
             >
               <template #placeholder>
                 <div class="stamp-placeholder large">
-                  <NIcon :component="StampOutline" :size="48" aria-hidden="true" />
+                  <NIcon :component="RibbonOutline" :size="48" aria-hidden="true" />
                 </div>
               </template>
             </NImage>
             <div v-else class="stamp-placeholder large">
-              <NIcon :component="StampOutline" :size="48" aria-hidden="true" />
+              <NIcon :component="RibbonOutline" :size="48" aria-hidden="true" />
             </div>
           </div>
 

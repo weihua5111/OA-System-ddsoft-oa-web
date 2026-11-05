@@ -27,6 +27,9 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+import { AddOutline, RefreshOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import type { PaymentPlanItem } from '../../types';
 import { deletePaymentPlan, fetchPaymentPlanList, savePaymentPlan } from '../../api';

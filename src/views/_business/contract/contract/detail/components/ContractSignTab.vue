@@ -41,6 +41,24 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+// PenOutline 在 @vicons/ionicons5 中不存在，改用图标 PencilOutline
+import {
+  AddOutline,
+  AlertCircleOutline,
+  ArrowForwardOutline,
+  CellularOutline,
+  CheckmarkCircleOutline,
+  CloudUploadOutline,
+  DocumentTextOutline,
+  PencilOutline,
+  PersonOutline,
+  RefreshOutline,
+  ShieldOutline,
+  StopCircleOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 
 // ==================== Types ====================
 
@@ -153,7 +171,7 @@ const STATUS_MAP: Record<
   { label: string; type: 'default' | 'info' | 'success' | 'error' | 'warning'; icon: unknown }
 > = {
   pending: { label: 'Pending', type: 'default', icon: TimeOutline },
-  current: { label: 'Current', type: 'info', icon: PenOutline },
+  current: { label: 'Current', type: 'info', icon: PencilOutline },
   signed: { label: 'Signed', type: 'success', icon: CheckmarkCircleOutline },
   rejected: { label: 'Rejected', type: 'error', icon: StopCircleOutline },
   expired: { label: 'Expired', type: 'warning', icon: AlertCircleOutline }
@@ -191,7 +209,11 @@ const ACTION_MAP: Record<
 
 interface Props {
   /** Contract ID */
-  contractId: number;
+  // 20261105-chenweihua 类型由 number 改为 string：detail/index.vue 传的是路由参数
+  // route.params.id（字符串雪花 ID，如 2118021826160349185），声明成 number 每次渲染都会抛
+  // [Vue warn] Invalid prop: type check failed for prop "contractId"。
+  // 另外雪花 ID 超出 JS 安全整数范围，转成 number 会丢精度，全模块统一按 string 传递。
+  contractId: string;
   /** Signing Status */
   signingStatus?: SigningStatus;
   /** Signatory List */
@@ -622,7 +644,7 @@ function moveSignatoryDown(index: number) {
       <div class="status-overview">
         <div class="status-left">
           <div class="status-icon" :class="`status-icon--${props.signingStatus}`">
-            <NIcon :component="PenOutline" :size="32" aria-hidden="true" />
+            <NIcon :component="PencilOutline" :size="32" aria-hidden="true" />
           </div>
           <div class="status-info">
             <div class="status-title">
@@ -901,7 +923,7 @@ function moveSignatoryDown(index: number) {
         <NTabPane name="config" tab="Configuration">
           <template #tab>
             <NSpace align="center" :size="4">
-              <NIcon :component="shieldOutline" :size="16" aria-hidden="true" />
+              <NIcon :component="ShieldOutline" :size="16" aria-hidden="true" />
               <span>Configuration</span>
             </NSpace>
           </template>

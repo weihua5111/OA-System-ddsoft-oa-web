@@ -7,6 +7,9 @@
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NCard, NGi, NGrid, NIcon, NResult, NTag } from 'naive-ui';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+import { AddOutline, CalendarOutline, DocumentTextOutline, ListOutline, StatsChartOutline } from '@vicons/ionicons5';
 
 const route = useRoute();
 const router = useRouter();
@@ -38,7 +41,9 @@ const quickEntries = [
     icon: AddOutline,
     color: '#e6a23c',
     bgColor: '#fdf6ec',
-    routeName: 'addcontract'
+    // 20261105-chenweihua：原值 'addcontract' 从未在路由表里存在过（点了没反应 + 控制台报
+    // 「No match for named route」），统一指向 customRoutes 里已注册的 oa_contract_add。
+    routeName: 'oa_contract_add'
   },
   {
     key: 'plan',

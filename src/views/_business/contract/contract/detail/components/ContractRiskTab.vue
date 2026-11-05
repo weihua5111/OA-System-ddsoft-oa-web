@@ -38,6 +38,17 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, SelectBaseOption, SelectOption } from 'naive-ui';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+import {
+  AddOutline,
+  AlertCircleOutline,
+  CheckmarkCircleOutline,
+  RefreshOutline,
+  TimeOutline,
+  TrendingUpOutline,
+  WarningOutline
+} from '@vicons/ionicons5';
 
 // ==================== 类型定义 ====================
 
@@ -195,17 +206,24 @@ const LEVEL_OPTIONS: SelectOption[] = [
 
 // ==================== Props & Emits ====================
 
+// 20261105-chenweihua list/stats/distribution/trend 由「必填」改为「可选」，消除控制台
+// [Vue warn]: Missing required prop 存量告警（联调实测：合同详情 26 个 Tab 遍历共 28 条）。
+// 根因：detail/index.vue 用通用 <component :is> 渲染所有 Tab，只透传 contractId，这些字段父层永远不传。
+// Vue 报警的判据是 required && isAbsent —— 只看「属性有没有被传入」，不看值
+// （取证 node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:5247），
+// 所以下方 withDefaults 已经给了默认值也压不掉这条告警，只能把声明改成可选。
+// 默认值一个都不动 => 未传时的取值与改前完全一致，渲染行为零变化。
 interface Props {
   /** 合同ID */
   contractId: string;
-  /** 风险列表 */
-  list: RiskItem[];
-  /** 风险统计 */
-  stats: RiskStats;
-  /** 风险分布 */
-  distribution: RiskDistributionItem[];
-  /** 风险趋势 */
-  trend: RiskTrendItem[];
+  /** 风险列表（父层未传，默认空列表） */
+  list?: RiskItem[];
+  /** 风险统计（父层未传，默认全 0） */
+  stats?: RiskStats;
+  /** 风险分布（父层未传，默认空列表） */
+  distribution?: RiskDistributionItem[];
+  /** 风险趋势（父层未传，默认空列表） */
+  trend?: RiskTrendItem[];
   /** 加载状态 */
   loading?: boolean;
   /** 是否可添加风险 */

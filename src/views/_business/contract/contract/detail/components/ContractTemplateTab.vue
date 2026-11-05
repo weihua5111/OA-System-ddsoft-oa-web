@@ -13,6 +13,8 @@
  * 8. 一键生成 - 基于范本快速创建合同
  */
 import { computed, h, ref } from 'vue';
+// 20261105-chenweihua 同 ContractLifecycleTab：h(NIcon, { component: DocumentTextOutline })
+// 是脚本层引用，未导入即 ReferenceError。
 import {
   NBadge,
   NButton,
@@ -41,7 +43,21 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, SelectOption } from 'naive-ui';
-
+import {
+  AddOutline,
+  ChevronForwardOutline,
+  CopyOutline,
+  CreateOutline,
+  DocumentTextOutline,
+  DownloadOutline,
+  EyeOutline,
+  FolderOutline,
+  PricetagsOutline,
+  RefreshOutline,
+  RocketOutline,
+  SearchOutline,
+  StatsChartOutline
+} from '@vicons/ionicons5';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 /** ========== 类型定义 ========== */
 
@@ -405,14 +421,16 @@ const columns: DataTableColumns<ContractTemplate> = [
     width: 90,
     align: 'center',
     render(row) {
-      return h(
-        NTooltip,
-        null,
-        {
-          default: () => (row.lastUseTime ? `最后使用: ${row.lastUseTime.substring(0, 10)}` : '从未使用')
-        },
-        h('span', { style: { cursor: 'pointer', color: row.useCount > 0 ? '#0088fe' : '#999' } }, row.useCount)
-      );
+      // 20261105-chenweihua NTooltip 必须用 { trigger, default } 两个「函数插槽」：
+      // 原先把触发元素作为 h() 的第 4 个参数传入，而 h 只有 (type, props, children) 三个业务参数，
+      // 第 4 个参数会被当成 patchFlag，于是触发元素被整体丢弃、只剩 default。
+      // 后果是控制台每行报一次 [Vue warn] Non-function value encountered for default slot
+      // （联调实测：合同范本库表格 6 行共 6 条），且 tooltip 永远弹不出来。
+      return h(NTooltip, null, {
+        trigger: () =>
+          h('span', { style: { cursor: 'pointer', color: row.useCount > 0 ? '#0088fe' : '#999' } }, row.useCount),
+        default: () => (row.lastUseTime ? `最后使用: ${row.lastUseTime.substring(0, 10)}` : '从未使用')
+      });
     }
   },
   {
@@ -1218,7 +1236,10 @@ loadData();
                 </div>
 
                 <NScrollbar>
-                  <div class="preview-content" v-html="sanitizeRichTextHtml(renderedContent.replace(/\n/g, '<br>'))"></div>
+                  <div
+                    class="preview-content"
+                    v-html="sanitizeRichTextHtml(renderedContent.replace(/\n/g, '<br>'))"
+                  ></div>
                 </NScrollbar>
               </div>
             </template>

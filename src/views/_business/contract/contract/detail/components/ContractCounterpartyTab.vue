@@ -34,6 +34,25 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, SelectBaseOption } from 'naive-ui';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+import {
+  BusinessOutline,
+  CallOutline,
+  CardOutline,
+  CheckmarkCircleOutline,
+  LocationOutline,
+  MailOutline,
+  PersonOutline,
+  RefreshOutline,
+  RibbonOutline,
+  StarOutline,
+  ThumbsDownOutline,
+  ThumbsUpOutline,
+  TimeOutline,
+  TrendingUpOutline,
+  WarningOutline
+} from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
 // ==================== 类型定义 ====================
@@ -222,21 +241,28 @@ const QUALIFICATION_STATUS_MAP: Record<
 
 // ==================== Props & Emits ====================
 
+// 20261105-chenweihua 以下六个 prop 由「必填」改为「可选」，消除控制台
+// [Vue warn]: Missing required prop 存量告警（联调实测：合同详情 26 个 Tab 遍历共 28 条）。
+// 根因：detail/index.vue 用通用 <component :is> 渲染所有 Tab，只透传 contractId，这些字段父层永远不传。
+// Vue 报警的判据是 required && isAbsent —— 只看「属性有没有被传入」，不看值
+// （取证 node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:5247），
+// 所以下方 withDefaults 已经给了默认值也压不掉这条告警，只能把声明改成可选。
+// 默认值一个都不动 => 未传时的取值与改前完全一致，渲染行为零变化。
 interface Props {
   /** 合同ID */
   contractId: string;
-  /** 相对方信息 */
-  counterparty: Counterparty | null;
-  /** 合作记录列表 */
-  cooperationRecords: CooperationRecord[];
-  /** 合作统计 */
-  cooperationStats: CooperationStats;
-  /** 信用记录列表 */
-  creditRecords: CreditRecord[];
-  /** 风险事件列表 */
-  riskEvents: RiskEvent[];
-  /** 评价记录列表 */
-  evaluationRecords: EvaluationRecord[];
+  /** 相对方信息（父层未传，默认 null，模板已有空值分支） */
+  counterparty?: Counterparty | null;
+  /** 合作记录列表（父层未传，默认空列表） */
+  cooperationRecords?: CooperationRecord[];
+  /** 合作统计（父层未传，默认全 0） */
+  cooperationStats?: CooperationStats;
+  /** 信用记录列表（父层未传，默认空列表） */
+  creditRecords?: CreditRecord[];
+  /** 风险事件列表（父层未传，默认空列表） */
+  riskEvents?: RiskEvent[];
+  /** 评价记录列表（父层未传，默认空列表） */
+  evaluationRecords?: EvaluationRecord[];
   /** 加载状态 */
   loading?: boolean;
   /** 是否可编辑 */

@@ -30,6 +30,21 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+import {
+  AddOutline,
+  ArrowBackOutline,
+  CardOutline,
+  CashOutline,
+  CheckmarkCircleOutline,
+  CreateOutline,
+  DocumentTextOutline,
+  PersonOutline,
+  ReceiptOutline,
+  RefreshOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import type {
   ContractDetail,
   ContractStatus,
@@ -161,8 +176,16 @@ const route = useRoute();
 const router = useRouter();
 const message = useMessage();
 
-/** 合同ID */
-const contractId = computed(() => route.query.id as string);
+/**
+ * 合同ID
+ *
+ * 20261105-chenweihua 要兼容两种传参，缺一都进不了详情：
+ *   - contract_contract_detail（elegant 自动生成，path 里没有 :id）→ id 走 query
+ *   - oa_contract_detail（customRoutes 手工注册，path 是 'detail/:id'）→ id 走 params
+ * 之前只读 query，从 /oa/contract/detail/xxx 进来时 contractId 恒为 undefined，
+ * 页面直接落到「缺少合同ID，请从合同列表进入」的空态。
+ */
+const contractId = computed(() => (route.params.id ?? route.query.id) as string);
 
 /** 合同详情数据 */
 const contractDetail = ref<ContractDetail | null>(null);
@@ -291,9 +314,9 @@ function goBack(): void {
   router.push({ name: 'contract_contract_list' });
 }
 
-/** 编辑合同 */
+/** 编辑合同（20261105-chenweihua：'addcontract' 从未在路由表里存在过，点击必失败；统一走已注册的 oa_contract_add，编辑态由 query.type 区分） */
 function goToEdit(): void {
-  router.push({ name: 'addcontract', query: { id: contractId.value, type: 'edit' } });
+  router.push({ name: 'oa_contract_add', query: { id: contractId.value, type: 'edit' } });
 }
 
 /** 完成合同 */
@@ -337,8 +360,13 @@ watch(
         </NEmpty>
       </div>
 
-      <!-- 合同内容 -->
-      <div v-else class="contract-content">
+      <!--
+ 合同内容
+           20261105-chenweihua 原来这里是 v-else，等于「合同详情还没数据、只是 loading=true」时也照样
+           往下渲染，各 Tab 组件在数据为 null 的首帧集体抛 TypeError（基本信息/收付款等十余条）。
+           改成 v-else-if="contractDetail"：数据到达前只留 NSpin 的转圈，不再拿 null 去渲染子组件。 
+-->
+      <div v-else-if="contractDetail" class="contract-content">
         <!-- 顶部操作栏 -->
         <NCard :bordered="false" class="toolbar-card">
           <div class="toolbar">
@@ -497,6 +525,15 @@ watch(
                     :payment-record-list="paymentRecordList"
                     @refresh="loadPaymentData"
                   />
+                  <!--
+                    20261105-chenweihua 基本信息 Tab 必须单独一条分支：BasicInfo 的 prop 名是 data，
+                    而下面通用分支传的是 contract-data，名字对不上时它收到的是 undefined，
+                    组件一渲染就抛「Cannot read properties of undefined (reading 'no')」（实测详情页
+                    连报 no / partyA / content / belongProject / createBy 五条），基本信息整块空白。
+                    {} 兜底只是为满足 ContractDetail 的非空类型，真正渲染时机由外层
+                    v-else-if="contractDetail" 保证。
+                  -->
+                  <BasicInfo v-else-if="tab.key === 'basic'" :data="contractDetail || ({} as ContractDetail)" />
                   <!-- 其他Tab使用动态组件或占位 -->
                   <!--
  20261105-chenweihua 原来这里为「合同任务」单独写了一个显式分支，

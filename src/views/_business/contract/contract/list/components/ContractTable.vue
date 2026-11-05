@@ -18,15 +18,26 @@ interface Props {
   loading?: boolean;
   /** 已选择的行 */
   selectedRowKeys?: RowKey[];
-  /** 行唯一键 */
-  rowKey?: string;
+  /**
+   * 行唯一键取值函数
+   *
+   * 20261105-chenweihua 这里原先是 `rowKey?: string`（默认 'id'）直接绑给
+   * NDataTable 的 :row-key，而 naive-ui 该 prop 声明的是 Function，于是控制台每次渲染都报
+   * 「Invalid prop: type check failed for prop "rowKey". Expected Function, got String」，
+   * 更要紧的是 row-key 取不到值时表格会退化成用「行下标」当 key：勾选后翻页/刷新列表，
+   * checked-row-keys 与行数据的对应关系会错位，批量删除就可能删错合同。
+   * 改成函数形式后与仓库内其它表格（如 app-admin/List.vue）的写法一致。
+   */
+  rowKey?: (row: ContractDetail) => RowKey;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   data: () => [],
   loading: false,
   selectedRowKeys: () => [],
-  rowKey: 'id'
+  // 函数类型的 prop，Vue 的 withDefaults 会把默认值原样传入（不会当工厂函数调用）；
+  // 这里必须显式标注参数类型，withDefaults 的默认值对象不做上下文推断，否则 TS7006 隐式 any。
+  rowKey: (row: ContractDetail) => row.id
 });
 
 const emit = defineEmits<{

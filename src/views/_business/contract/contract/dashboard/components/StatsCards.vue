@@ -6,6 +6,16 @@
  */
 import { computed } from 'vue';
 import { NCard, NGi, NGrid, NIcon, NProgress, useMessage } from 'naive-ui';
+// 20261105-chenweihua 下方卡片的 icon: DocumentTextOutline 写在 <script setup> 里（不是模板），
+// 未导入就是真 ReferenceError 而非「图标不显示」，computed 一求值整个统计卡组件直接崩掉。
+import {
+  AlertCircleOutline,
+  ArchiveOutline,
+  CopyOutline,
+  DocumentTextOutline,
+  PeopleOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 
 interface Props {
   /** 我新建的合同数 */

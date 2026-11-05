@@ -51,9 +51,14 @@ const displayIndicators = computed(() => {
     <NGrid :cols="3" :x-gap="16" :y-gap="16">
       <NGi v-for="item in displayIndicators" :key="item.id">
         <div class="indicator-item">
+          <!--
+ 20261105-chenweihua 后端把 num 以 "0.0" 字符串直出，而 NProgress 的 percentage 要求
+               Number：不转换则每个指标每次渲染都报 Invalid prop，环形进度也算不出角度。
+               只转绑定值，下方 {{ item.num }}% 的展示保持原样，避免动到无关文案。 
+-->
           <NProgress
             type="circle"
-            :percentage="item.num"
+            :percentage="Number(item.num) || 0"
             :color="getIndicatorColor(item.name)"
             rail-color="#f0f0f0"
             :stroke-width="8"

@@ -10,6 +10,8 @@
  * 5. 文档汇聚 - 该阶段相关的所有文档
  */
 import { computed, h, ref } from 'vue';
+// 20261105-chenweihua 本文件用 h(NIcon, { component: DocumentTextOutline }) 手工建 VNode，
+// 属于脚本层引用，未导入即 ReferenceError，不是「图标不显示」那么简单。
 import {
   NAlert,
   NBadge,
@@ -38,6 +40,21 @@ import {
   NTooltip,
   useMessage
 } from 'naive-ui';
+import {
+  AlertCircleOutline,
+  ArchiveOutline,
+  AttachOutline,
+  CashOutline,
+  CheckmarkCircleOutline,
+  ChevronForwardOutline,
+  CloudDownloadOutline,
+  CreateOutline,
+  DocumentTextOutline,
+  EyeOutline,
+  TimeOutline,
+  TrendingUpOutline,
+  WarningOutline
+} from '@vicons/ionicons5';
 
 // ==================== 类型定义 ====================
 
@@ -427,23 +444,26 @@ function renderTimelineEvent(event: LifecycleEvent) {
           metaChildren.push(h('span', { class: 'event-operator' }, `操作人: ${event.operator}`));
         }
         if ((event.documents?.length ?? 0) > 0) {
+          // 20261105-chenweihua NTooltip 的两个插槽必须叫 trigger / default 且都写成函数：
+          // 原先写的 { tooltip: ... } 不是 NTooltip 的插槽名，触发元素又被当成 h() 的第 4 个参数
+          // （h 只有 type/props/children 三个业务参数，第 4 个是 patchFlag）而被丢弃，
+          // 结果 trigger 插槽为空 —— 联调实测每渲染一次抛一条
+          // [naive/getFirstSlotVNode]: slot[trigger] is empty，并连带抛
+          // [vueuc/follower]: slot[default] should have exactly one child，tooltip 也完全不显示。
           metaChildren.push(
-            h(
-              NTooltip,
-              null,
-              {
-                tooltip: () => event.documents?.map(d => d.name).join(', ')
-              },
-              h(
-                NButton,
-                {
-                  text: true,
-                  size: 'small',
-                  onClick: () => handleViewEventDetail(event)
-                },
-                () => [h(NIcon, { component: AttachOutline }), h('span', {}, `(${event.documents?.length})`)]
-              )
-            )
+            h(NTooltip, null, {
+              trigger: () =>
+                h(
+                  NButton,
+                  {
+                    text: true,
+                    size: 'small',
+                    onClick: () => handleViewEventDetail(event)
+                  },
+                  () => [h(NIcon, { component: AttachOutline }), h('span', {}, `(${event.documents?.length})`)]
+                ),
+              default: () => event.documents?.map(d => d.name).join(', ')
+            })
           );
         }
         return metaChildren;
@@ -502,40 +522,35 @@ function renderDocumentCard(doc: DocumentInfo) {
   // 操作按钮
   children.push(
     h(NSpace, { size: 4, class: 'document-actions' }, () => [
-      h(
-        NTooltip,
-        null,
-        {
-          tooltip: '预览'
-        },
-        h(
-          NButton,
-          {
-            size: 'tiny',
-            circle: true,
-            quaternary: true,
-            onClick: () => handleViewDocument(doc)
-          },
-          () => h(NIcon, { component: EyeOutline })
-        )
-      ),
-      h(
-        NTooltip,
-        null,
-        {
-          tooltip: '下载'
-        },
-        h(
-          NButton,
-          {
-            size: 'tiny',
-            circle: true,
-            quaternary: true,
-            onClick: () => handleDownloadDocument(doc)
-          },
-          () => h(NIcon, { component: CloudDownloadOutline })
-        )
-      )
+      // 20261105-chenweihua 同上：改成 { trigger, default } 两个函数插槽，原先 tooltip 名写错 + 触发元素丢失
+      h(NTooltip, null, {
+        trigger: () =>
+          h(
+            NButton,
+            {
+              size: 'tiny',
+              circle: true,
+              quaternary: true,
+              onClick: () => handleViewDocument(doc)
+            },
+            () => h(NIcon, { component: EyeOutline })
+          ),
+        default: () => '预览'
+      }),
+      h(NTooltip, null, {
+        trigger: () =>
+          h(
+            NButton,
+            {
+              size: 'tiny',
+              circle: true,
+              quaternary: true,
+              onClick: () => handleDownloadDocument(doc)
+            },
+            () => h(NIcon, { component: CloudDownloadOutline })
+          ),
+        default: () => '下载'
+      })
     ])
   );
 
@@ -602,7 +617,14 @@ const formatPercent = (value: number) => {
             }"
           >
             <NTooltip>
-              <NIcon :component="stage.icon" aria-hidden="true" />
+              <!--
+ 20261105-chenweihua 触发元素必须放进 #trigger：原先图标和浮层内容平铺在默认插槽里，
+                   NTooltip 取不到 trigger，每渲染一个阶段节点就抛一条 slot[trigger] is empty
+                   （联调实测「全生命周期」Tab 共 5 条），且 tooltip 完全弹不出来。 
+-->
+              <template #trigger>
+                <NIcon :component="stage.icon" aria-hidden="true" />
+              </template>
               <div>
                 <div>{{ stage.name }}</div>
                 <div v-if="getStageData(stage.code)" class="tooltip-status">

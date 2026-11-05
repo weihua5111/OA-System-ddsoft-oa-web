@@ -6,6 +6,9 @@
  */
 import { h } from 'vue';
 import { NButton, NCard, NEmpty, NIcon, NSpace, NTag } from 'naive-ui';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+import { DocumentOutline, DownloadOutline, EyeOutline, TrashOutline } from '@vicons/ionicons5';
 import type { ContractFile } from '../../types';
 
 interface Props {

@@ -1861,6 +1861,101 @@ const customRoutes: ManualRoute[] = [
       hideInMenu: true,
       activePath: '/info/system'
     }
+  },
+
+  // ==================== OA合同管理模块 ====================
+  // 20261105-chenweihua：本块原先登记在 dynamicConstantRoutes 里，那是个死容器——
+  // 全文件只有 createDynamicRoutes() 会读它，而 meta.constant 的项又被归到它返回的
+  // constantRoutes 上，调用方（store/modules/route/index.ts）只消费 .authRoutes，
+  // 所以 /oa/contract/* 在 static、dynamic 两种模式下都没进过路由表，访问即 404。
+  // 接口菜单 sys_menu 里「合同工作台 / 合同管理」两条的 href 正好指向
+  // /oa/contract/home 与 /oa/contract/list，因此线上表现是「点了菜单白屏/404」。
+  // 与 /oa/task 同因同修（见上方 OA 任务管理模块的注释），移到 customRoutes 走
+  // createStaticRoutes 的 constant 分支正常注册。
+  //
+  // 🔴 父路由 name 由 'oa_contract' 改成了 'oa-contract'（连字符、无下划线）：
+  //    transform.ts 的 isFirstLevelRoute 用 `!name.includes('_')` 判一级路由，带下划线的
+  //    父级会把子路由「拆平」到顶层注册，而这里的子路由 path 是相对写法（'home'/'list'/
+  //    'detail/:id'），顶层注册相对 path 会让 vue-router 抛
+  //    「Route paths should start with a "/"」—— 而且该异常发生在 addRoutesToVueRouter 的
+  //    forEach 里，会连带中断它之后的所有路由注册，表现为首屏整页空白。
+  //    改成连字符后子路由正常嵌套在 layout.base 下（否则连后台框架都套不上）。
+  //    5 个子路由 name 保持 oa_contract_* 不动：它们已在 elegant-router.d.ts 的
+  //    RouteKey 联合里，且被 _business/oa/oa/contract 旧页面与合同模块大量引用。
+  {
+    name: 'oa-contract',
+    path: '/oa/contract',
+    component: 'layout.base',
+    redirect: '/oa/contract/home',
+    meta: {
+      title: '合同管理',
+      i18nKey: 'route.oa_contract',
+      icon: 'i-ant-design-file-text-outlined',
+      order: 7,
+      constant: true
+    },
+    children: [
+      {
+        name: 'oa_contract_home',
+        path: 'home',
+        component: 'view.contract_index',
+        meta: {
+          title: '合同首页',
+          i18nKey: 'route.oa_contract_home',
+          icon: 'i-ant-design-home-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'oa_contract_list',
+        path: 'list',
+        component: 'view.contract_list_index',
+        meta: {
+          title: '合同列表',
+          i18nKey: 'route.oa_contract_list',
+          icon: 'i-ant-design-ordered-list-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'oa_contract_detail',
+        path: 'detail/:id',
+        component: 'view.contract_detail_index',
+        props: true,
+        meta: {
+          title: '合同详情',
+          i18nKey: 'route.oa_contract_detail',
+          icon: 'i-ant-design-info-circle-outlined',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'oa_contract_add',
+        path: 'add',
+        component: 'view.contract_form_AddContract',
+        meta: {
+          title: '新建合同',
+          i18nKey: 'route.oa_contract_add',
+          icon: 'i-ant-design-plus-circle-outlined',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'oa_contract_plan',
+        path: 'plan/:id',
+        component: 'view.contract_plan_index',
+        props: true,
+        meta: {
+          title: '合同计划',
+          i18nKey: 'route.oa_contract_plan',
+          icon: 'i-ant-design-calendar-outlined',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      }
+    ]
   }
 ];
 
@@ -4447,82 +4542,10 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     }
   },
 
-  // ==================== OA合同管理模块 ====================
-  {
-    name: 'oa_contract',
-    path: '/oa/contract',
-    component: 'layout.base',
-    redirect: '/oa/contract/home',
-    meta: {
-      title: '合同管理',
-      i18nKey: 'route.oa_contract',
-      icon: 'i-ant-design-file-text-outlined',
-      order: 7,
-      constant: true
-    },
-    children: [
-      {
-        name: 'oa_contract_home',
-        path: 'home',
-        component: 'view.contract_index',
-        meta: {
-          title: '合同首页',
-          i18nKey: 'route.oa_contract_home',
-          icon: 'i-ant-design-home-outlined',
-          keepAlive: true
-        }
-      },
-      {
-        name: 'oa_contract_list',
-        path: 'list',
-        component: 'view.contract_list_index',
-        meta: {
-          title: '合同列表',
-          i18nKey: 'route.oa_contract_list',
-          icon: 'i-ant-design-ordered-list-outlined',
-          keepAlive: true
-        }
-      },
-      {
-        name: 'oa_contract_detail',
-        path: 'detail/:id',
-        component: 'view.contract_detail_index',
-        props: true,
-        meta: {
-          title: '合同详情',
-          i18nKey: 'route.oa_contract_detail',
-          icon: 'i-ant-design-info-circle-outlined',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      },
-      {
-        name: 'oa_contract_add',
-        path: 'add',
-        component: 'view.contract_form_AddContract',
-        meta: {
-          title: '新建合同',
-          i18nKey: 'route.oa_contract_add',
-          icon: 'i-ant-design-plus-circle-outlined',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      },
-      {
-        name: 'oa_contract_plan',
-        path: 'plan/:id',
-        component: 'view.contract_plan_index',
-        props: true,
-        meta: {
-          title: '合同计划',
-          i18nKey: 'route.oa_contract_plan',
-          icon: 'i-ant-design-calendar-outlined',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      }
-    ]
-  },
+  // ============================================================
+  // OA合同管理模块（20261105-chenweihua：本块已整体移到 customRoutes 末尾，
+  //   原因见那里面的注释。放在 dynamicConstantRoutes 里等于没注册，访问 /oa/contract/* 直接 404。）
+  // ============================================================
 
   // ============================================================
   // 商品管理模块

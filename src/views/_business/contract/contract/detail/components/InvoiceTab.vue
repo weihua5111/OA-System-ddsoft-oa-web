@@ -34,6 +34,9 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+// 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
+// ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
+import { AddOutline, AlertCircleOutline, CreateOutline, ReceiptOutline, TimeOutline } from '@vicons/ionicons5';
 import { useI18n } from 'vue-i18n';
 import { getLocale } from '@/utils/format';
 // 20261104-chenweihua 改为真实接口：本组件此前在本文件内自写了 fetchInvoiceList / saveInvoice /
@@ -614,7 +617,14 @@ watch(() => props.contractId, loadInvoiceList, { immediate: true });
     <div class="mb-4 flex items-center justify-between">
       <NSpace>
         <NPopover trigger="hover">
-          <NButton size="small">Filter</NButton>
+          <!--
+ 20261105-chenweihua 触发元素必须放进 #trigger 具名插槽：原先和浮层内容一起平铺在默认插槽里，
+               NPopover 取不到 trigger，每次渲染抛 [naive/getFirstSlotVNode]: slot[trigger] is empty，
+               并连带抛 [vueuc/follower]: slot[default] should have exactly one child（联调实测各 12 条）。 
+-->
+          <template #trigger>
+            <NButton size="small">Filter</NButton>
+          </template>
           <NSpace vertical>
             <NButton
               size="small"
