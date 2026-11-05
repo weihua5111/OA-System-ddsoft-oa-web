@@ -12,6 +12,10 @@
  * 同时本组件的文案全部走 $t，而测试 app 之前没有安装 i18n：$t 会原样吐出 key
  * （wecom.statTodo / common.all …），所有中文文案断言都不可能命中（改动前就有 5 条因此常红）。
  * 这里显式把 zh-CN 语言包装进全局作用域，让文案断言真正生效。
+ *
+ * 20261105-chenweihua：工作台五项需求落地后，动态区块（信息栏目/常用应用/系统应用/常用资料/
+ * 待办三个一级 tab/轮播）全部改成接口取数，测试必须按各自的返回契约 mock 掉，
+ * 否则 jsdom 会真发 XHR（ERR_NETWORK）且时序不定；桩数据的内容即断言里的条数与文案。
  */
 import { readFileSync } from 'node:fs';
 import { flushPromises, mount } from '@vue/test-utils';
@@ -128,6 +132,126 @@ vi.mock('@/service/api/filemanager', () => ({
   })
 }));
 
+// 20261105-chenweihua（需求④）：待办卡三个一级 tab 不再是演示数据，直接复用审批中心
+// /workflow/workflow/approval 同名 tab 的接口，故这里必须补两条 mock —— 否则 jsdom 会真发 XHR（ERR_NETWORK）。
+//   · fetchTodoList / fetchDoneList / fetchCCList 内部已 `.then(res => rows.map(adaptTaskToApproval))`，
+//     resolve 出来就是「行数组」而不是 { data, error }，桩数据按这个契约给；
+//   · fetchApprovalCounts 仍走 request 包装器，resolve 的是 { data, error }，字段名与审批页 tab 角标一致。
+// 桩数据条数即列表条数：待办 6（含 1 条缺 definitionId 的脏数据，验证不可点）、已办 3、抄送 1。
+vi.mock('@/service/api/workflow/tableFlowData', () => ({
+  fetchTodoList: vi.fn().mockResolvedValue([
+    {
+      id: 't1',
+      businessTitle: '采购申请单审批 - 云服务器续费',
+      starterName: '张伟',
+      createTime: '2026-11-05 09:00:00',
+      urgency: 'urgent',
+      instanceId: 'i1',
+      definitionId: 'd1',
+      stepId: 's1',
+      taskId: 'k1'
+    },
+    {
+      id: 't2',
+      businessTitle: '差旅报销审批 - 上海出差费用',
+      starterName: '李娜',
+      createTime: '2026-11-05 08:30:00',
+      urgency: 'very_urgent',
+      instanceId: 'i2',
+      definitionId: 'd2',
+      stepId: 's2',
+      taskId: 'k2'
+    },
+    // 标题/来源的兜底链：businessTitle 缺 → title，starterName 缺 → starter
+    {
+      id: 't3',
+      title: 'Q3产品规划报告提交',
+      starter: '陈晨',
+      createTime: '2026-11-04 18:00:00',
+      instanceId: 'i3',
+      definitionId: 'd3'
+    },
+    // definitionName 是最后一级兜底（两者都缺才显 '-'）
+    {
+      id: 't4',
+      definitionName: 'IT资源申请 - 测试服务器',
+      userName: '周杰',
+      createTime: '2026-11-03 10:00:00',
+      instanceId: 'i4',
+      definitionId: 'd4'
+    },
+    {
+      id: 't5',
+      businessTitle: '加班申请审批 - 周末系统上线',
+      starterName: '王强',
+      createTime: '2026-11-02 10:00:00',
+      instanceId: 'i5',
+      definitionId: 'd5'
+    },
+    // 脏数据：缺 definitionId → canOpen=false，标题不该带可点的 role=button
+    {
+      id: 't6',
+      businessTitle: '缺少流程定义的脏数据',
+      starterName: '未知',
+      createTime: '2026-11-01 10:00:00',
+      instanceId: 'i6'
+    }
+  ]),
+  fetchDoneList: vi.fn().mockResolvedValue([
+    {
+      id: 'h1',
+      businessTitle: '合同用章审批 - 已办结',
+      starterName: '赵敏',
+      createTime: '2026-11-05 09:30:00',
+      instanceId: 'p1',
+      definitionId: 'q1',
+      stepId: 'r1',
+      taskId: 'u1'
+    },
+    {
+      id: 'h2',
+      businessTitle: '请假审批 - 已办结',
+      starterName: '孙丽',
+      createTime: '2026-11-04 15:00:00',
+      instanceId: 'p2',
+      definitionId: 'q2',
+      stepId: 'r2',
+      taskId: 'u2'
+    },
+    {
+      id: 'h3',
+      businessTitle: '报销审批 - 已办结',
+      starterName: '周平',
+      createTime: '2026-11-03 11:00:00',
+      instanceId: 'p3',
+      definitionId: 'q3',
+      stepId: 'r3',
+      taskId: 'u3'
+    }
+  ]),
+  fetchCCList: vi.fn().mockResolvedValue([
+    {
+      id: 'c1',
+      businessTitle: '市场推广方案（抄送）',
+      starterName: '吴昊',
+      createTime: '2026-11-05 07:00:00',
+      instanceId: 'p4',
+      definitionId: 'q4',
+      stepId: 'r4',
+      taskId: 'u4'
+    }
+  ])
+}));
+
+// 只覆盖 fetchApprovalCounts，其余导出保留原实现（该 index 还 re-export 了 tableFlowData 的其它接口）
+vi.mock('@/service/api/workflow', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/service/api/workflow')>()),
+  fetchApprovalCounts: vi.fn().mockResolvedValue({
+    data: { todoCount: 6, doneCount: 3, ccCount: 1 },
+    error: null
+  })
+}));
+
 // 天气走外部接口，测试里直接置空，避免挂起
 vi.mock('@/views/wecom/utils/weather', () => ({
   fetchWeatherMeta: vi.fn().mockResolvedValue(null),
@@ -157,8 +281,12 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     setActivePinia(createPinia());
   });
 
-  it('合并为一张卡：左栏日历（含饼图）、右栏待办列表', () => {
+  it('合并为一张卡：左栏日历（含饼图）、右栏待办列表', async () => {
     const wrapper = mountWorkbench();
+    // 20261105-chenweihua：待办列表改走审批接口（异步），必须等 onMounted 的配置加载 +
+    // loadFlowTodos 都落定后再断言条数
+    await flushPromises();
+    await wrapper.vm.$nextTick();
 
     expect(wrapper.findAll('.calendar-todo-card')).toHaveLength(1);
     // 旧的两块独立卡片已经不存在
@@ -174,7 +302,7 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
 
     const panel = body.find('.todo-panel');
     expect(panel.exists()).toBe(true);
-    // 默认停在「待办」＝ approval + task，共 6 条
+    // 默认停在「待办」＝审批中心【待我办理】，条数即桩数据 6 条
     expect(panel.findAll('.todo-item')).toHaveLength(6);
   });
 
@@ -193,7 +321,7 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     expect(wrapper.find('.cal-todo-header').exists()).toBe(false);
   });
 
-  it('待办的两个 tab 组都在右栏，且「待办/待阅/通知」居左、数据源 tabs 居右', () => {
+  it('待办的两个 tab 组都在右栏，且「待办/已办/抄送」居左、数据源 tabs 居右', () => {
     const wrapper = mountWorkbench();
     const panel = wrapper.find('.todo-panel');
 
@@ -202,6 +330,8 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     // 20261029-chenweihua：一级 tabs 改用框架的 NTabs，标签元素由自研 .todo-read-btn 变成
     // naive 渲染的 .n-tabs-tab（类名 todo-read-tabs 仍然挂在 NTabs 根上，用它限定范围，
     // 免得误取到同卡片里其它 tabs）。text() 里带角标数字，按原规则去掉尾部数字。
+    // 20261105-chenweihua（需求④）：第二/第三个 tab 由「待阅/通知」改为「已办/抄送」，
+    // 与审批中心的【我已办理】【抄送我的】一一对应（内部 key 仍是 read/notify，只换展示文案）。
     expect(
       panel.findAll('.todo-read-tabs .n-tabs-tab').map(b =>
         b
@@ -209,15 +339,17 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
           .replace(/\d+\s*$/, '')
           .trim()
       )
-    ).toEqual(['待办', '待阅', '通知']);
+    ).toEqual(['待办', '已办', '抄送']);
 
     // DOM 顺序：一级 tabs 先出现（居左），数据源 tabs 在后（靠右 margin-left:auto）
     const head = panel.find('.todo-panel-head').html();
     expect(head.indexOf('todo-read-tabs')).toBeLessThan(head.indexOf('todo-filter-tabs'));
   });
 
-  it('饼图按 我新建/我办理/抄送我的 三类给出比例，且不随「待办/待阅/通知」切换而消失', async () => {
+  it('饼图按 我新建/我办理/抄送我的 三类给出比例，且不随「待办/已办/抄送」切换而消失', async () => {
     const wrapper = mountWorkbench();
+    await flushPromises();
+    await wrapper.vm.$nextTick();
 
     const legend = wrapper.findAll('.origin-legend-item').map(el => el.text().trim());
     expect(legend).toEqual(['我新建', '我办理', '抄送我的']);
@@ -236,12 +368,13 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     expect(titles[1]).toBe('我办理：4（完成 50%）');
     expect(titles[2]).toBe('抄送我的：1（完成 12.5%）');
 
-    // 切到「待阅」列表只剩抄送类，但饼图仍统计三类归属
-    const readBtn = wrapper.findAll('.todo-read-tabs .n-tabs-tab').find(b => b.text().includes('待阅'))!;
-    await readBtn.trigger('click');
+    // 切到「已办」（审批中心【我已办理】的桩数据 3 条），列表换一批行，但饼图仍统计三类归属
+    const doneBtn = wrapper.findAll('.todo-read-tabs .n-tabs-tab').find(b => b.text().includes('已办'))!;
+    await doneBtn.trigger('click');
+    await flushPromises();
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.findAll('.todo-item')).toHaveLength(1);
+    expect(wrapper.findAll('.todo-item')).toHaveLength(3);
     const bg2 = wrapper.find('.origin-chart-pie').attributes('style') ?? '';
     expect(bg2).toContain('#07c160');
     expect(bg2).toContain('#3B82F6');
@@ -371,7 +504,7 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     expect(styleNum('.wecom-tabs :deep(.n-tabs-tab-pad)', 'width')).toBe(14);
   });
 
-  it('待办/待阅/通知三个一级 tab 补图标，图标名与问候卡三块统计一致', () => {
+  it('三个一级 tab 补图标，图标名沿用问候卡三块统计（同一概念不出现两个图标）', () => {
     const wrapper = mountWorkbench();
 
     // 三个 tab 各带一个图标（14px 线性图标，无图标时会退化成带 ? 的兜底块）；
@@ -397,5 +530,41 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     expect(active.text()).toContain('待办');
     expect(active.find('.wecom-icon').attributes('style')).toContain('rgb(var(--primary-color))');
     expect(inactive.find('.wecom-icon').attributes('style')).toContain('rgb(136, 136, 136)');
+  });
+
+  it('点标题等价于审批页行内按钮：待办＝办理（无 view=true）、已办/抄送＝查看（view=true）', async () => {
+    // jsdom 的 window.open 是「未实现」存根（会打印 Not implemented），换成 spy 才能拿到 URL
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const wrapper = mountWorkbench();
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+
+    const items = wrapper.findAll('.todo-item');
+    expect(items).toHaveLength(6);
+    // 桩数据里最后一条缺 definitionId → canOpen=false，标题既不该可点也不该触发跳转
+    expect(items[5].find('.todo-title').attributes('role')).toBeUndefined();
+    expect(items[0].find('.todo-title').attributes('role')).toBe('button');
+
+    await items[0].find('.todo-title').trigger('click');
+    expect(openSpy).toHaveBeenCalledTimes(1);
+    const todoUrl = String(openSpy.mock.calls[0][0]);
+    expect(todoUrl).toContain('/workflow/form-detail/i1/d1?');
+    expect(todoUrl).toContain('instanceId=i1');
+    expect(todoUrl).toContain('taskId=k1');
+    expect(todoUrl).not.toContain('view=true');
+
+    // 切到「抄送」（对应审批中心【抄送我的】）→ 同一行的打开规则变成只读查看态
+    const ccBtn = wrapper.findAll('.todo-read-tabs .n-tabs-tab').find(b => b.text().includes('抄送'))!;
+    await ccBtn.trigger('click');
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.findAll('.todo-item')).toHaveLength(1);
+    await wrapper.find('.todo-item .todo-title').trigger('click');
+    const ccUrl = String(openSpy.mock.calls[1][0]);
+    expect(ccUrl).toContain('/workflow/form-detail/p4/q4?');
+    expect(ccUrl).toContain('view=true');
+
+    openSpy.mockRestore();
   });
 });
