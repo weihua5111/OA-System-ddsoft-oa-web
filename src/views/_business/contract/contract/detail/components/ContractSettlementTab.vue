@@ -961,16 +961,32 @@ function formatAmount(value: number | undefined): string {
   margin-bottom: 16px;
 }
 
+/*
+ * 需求9：四张统计卡等高。
+ * 高度差只来自内容——只有「已结金额」那张多了一条结算进度条 + 百分比，其余三张只到金额行。
+ * 而 NGrid 的默认 align-items 是 stretch，每个 NGi 早就被拉到了整行最高格的行高，
+ * 只是 NCard 自己没有高度约束，仍按内容高度停着，所以补齐 height: 100% 就够了：
+ * 拉伸后的网格项对百分比子元素而言是确定高度，四张卡因此统一到同一高度，无需写死任何 min-height。
+ */
 .stat-card {
   position: relative;
   overflow: hidden;
+  height: 100%;
 }
 
-.stat-card :deep(.n-card__content) {
+/*
+ * 同时修正一处一直失效的选择器：naive-ui v2 内容容器的真实类名是 .n-card-content
+ * （详情页实测 DOM 为 <div class="n-card-content" role="none">），原来写的 .n-card__content
+ * 匹配不到任何节点，等于「左侧内容 + 右侧图标」的 flex 排版从未生效、图标被挤到文字下面。
+ * 本条也不再加 padding: 16px——卡片内边距由 NCard 自身的 --n-padding-* 变量提供，
+ * 这里再补一层 padding 会变成双倍内边距。
+ */
+.stat-card :deep(.n-card-content) {
   display: flex;
+  flex: 1;
   justify-content: space-between;
   align-items: center;
-  padding: 16px;
+  gap: 12px;
 }
 
 .stat-content {
