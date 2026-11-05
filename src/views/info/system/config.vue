@@ -8,8 +8,8 @@
 -->
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { NButton, NCard, NCheckbox, NTag, useMessage } from 'naive-ui';
-import { fetchGetAppClassifyList } from '@/service/api/app-classify';
+import { NButton, NCard, NCheckbox, useMessage } from 'naive-ui';
+import { fetchGetAllAppClassifyList } from '@/service/api/app-classify';
 import { fetchInfoSystemConfig, saveInfoSystemConfig } from '@/service/api/info/system';
 
 interface ClassifyTreeNode {
@@ -40,33 +40,34 @@ const publishConfig = ref<ConfigItem[]>([]);
 async function loadClassifyTree() {
   loading.value = true;
   try {
-    const { data, error } = await fetchGetAppClassifyList({});
+    // 20261105 chenweihua：改用不分页的 GET 接口取全量分类。
+    // 原先的 POST /list 是分页接口（默认只回第 1 页 10 条），分类总数一多，
+    // 「信息」栏目就会因为落到第 2 页而整块丢失（父级缺失时子级还会被顶成一级栏目）。
+    const { data, error } = await fetchGetAllAppClassifyList();
     if (error) {
       message.error('加载分类树失败');
       return;
     }
-    const list = Array.isArray(data) ? data : data && data.list ? data.list : data.rows || [];
-    console.log('分类列表原始数据：', list);
-    // 先过滤出一级栏目（businessType 为 'info'）
-    const rootList = (list as any[]).filter(
-      (item: any) => item.businessType === 'info' || item.businessType === '信息'
+    const list: any[] = Array.isArray(data) ? data : [];
+    // id -> 记录：向上追溯父级时直接命中，省掉循环里的 find（原先每层都要 O(n) 扫描，整体 O(n²)）
+    const byId = new Map<string, any>();
+    list.forEach((item: any) => byId.set(String(item.id), item));
+    // 一级栏目（业务类型为 'info'）的 id 集合
+    const rootIds = new Set(
+      list
+        .filter((item: any) => item.businessType === 'info' || item.businessType === '信息')
+        .map((item: any) => String(item.id))
     );
-    // 获取所有一级栏目的 ID
-    const rootIds = rootList.map((item: any) => String(item.id));
-    // 把所有属于这些一级栏目的子栏目也包含进来（包括二级、三级等）
-    const allList = (list as any[]).filter((item: any) => {
-      // 是一级栏目本身
-      if (rootIds.includes(String(item.id))) return true;
-      // 是子栏目（通过 parentId 向上追溯到一级栏目）
+    // 保留一级栏目，以及沿 parentId 链能追溯到一级栏目的所有子孙栏目
+    const allList = list.filter((item: any) => {
+      if (rootIds.has(String(item.id))) return true;
       let parentId = item.parentId;
       while (parentId) {
-        if (rootIds.includes(String(parentId))) return true;
-        const parent = (list as any[]).find((p: any) => String(p.id) === String(parentId));
-        parentId = parent?.parentId;
+        if (rootIds.has(String(parentId))) return true;
+        parentId = byId.get(String(parentId))?.parentId;
       }
       return false;
     });
-    console.log('过滤后所有分类：', allList);
     // 转换成树结构（一级栏目 + 子栏目）
     const tree: ClassifyTreeNode[] = [];
     const map: Record<string, ClassifyTreeNode> = {};
@@ -82,7 +83,7 @@ async function loadClassifyTree() {
       }
     });
     classifyTree.value = tree;
-  } catch (e) {
+  } catch {
     message.error('加载分类树失败');
   } finally {
     loading.value = false;
@@ -115,7 +116,7 @@ async function saveConfig(type: 'home' | 'publish') {
   try {
     await saveInfoSystemConfig(key, JSON.stringify(config), remark);
     message.success(type === 'home' ? '首页配置已保存' : '发布配置已保存');
-  } catch (e) {
+  } catch {
     message.error('保存失败');
   } finally {
     savingRef.value = false;
@@ -173,127 +174,128 @@ onMounted(() => {
       <p style="margin: 0; color: #666; font-size: 14px">配置信息首页显示的栏目和新建文章可选的栏目</p>
     </div>
 
-    <!-- 区块1：配置首页显示的栏目 -->
-    <NCard title="信息首页栏目配置" style="margin-bottom: 20px" size="small">
-      <template #header-extra>
-        <NButton type="primary" size="small" :loading="savingHome" @click="saveConfig('home')">保存配置</NButton>
-      </template>
+    <!-- 两张配置卡一行两列并列（20261105 chenweihua） -->
+    <div class="info-config__cards">
+      <!-- 区块1：配置首页显示的栏目 -->
+      <NCard title="信息首页栏目配置" size="small">
+        <template #header-extra>
+          <NButton type="primary" size="small" :loading="savingHome" @click="saveConfig('home')">保存配置</NButton>
+        </template>
 
-      <div v-if="classifyTree.length === 0 && !loading" style="color: #999; text-align: center; padding: 40px">
-        暂无分类数据（请先在【应用分类】中添加业务类型为【信息】的分类）
-      </div>
-
-      <div
-        v-for="column in classifyTree"
-        :key="column.id"
-        style="margin-bottom: 12px; padding: 12px; border: 1px solid #e8e8e8; border-radius: 6px"
-      >
-        <!-- 栏目行 -->
-        <div style="display: flex; align-items: center; margin-bottom: 8px">
-          <NCheckbox
-            :checked="isColumnSelected('home', column.id)"
-            @update:checked="toggleColumn('home', column.id, column.name)"
-          >
-            <span style="font-weight: 600">{{ column.name }}</span>
-          </NCheckbox>
+        <div v-if="classifyTree.length === 0 && !loading" style="color: #999; text-align: center; padding: 40px">
+          暂无分类数据（请先在【应用分类】中添加业务类型为【信息】的分类）
         </div>
 
-        <!-- 子栏目行（递归显示所有级别） -->
-        <div v-if="isColumnSelected('home', column.id)" style="padding-left: 32px">
-          <template v-for="sub in column.children ?? []" :key="sub.id">
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
-              <NTag
-                :type="isSubColumnSelected('home', column.id, sub.id) ? 'primary' : 'default'"
-                checkable
-                :checked="isSubColumnSelected('home', column.id, sub.id)"
-                style="cursor: pointer"
-                @update:checked="toggleSubColumn('home', column.id, sub.id)"
-              >
-                {{ sub.name }}
-              </NTag>
+        <div
+          v-for="column in classifyTree"
+          :key="column.id"
+          style="margin-bottom: 12px; padding: 12px; border: 1px solid #e8e8e8; border-radius: 6px"
+        >
+          <!-- 栏目行 -->
+          <div style="display: flex; align-items: center; margin-bottom: 8px">
+            <NCheckbox
+              :checked="isColumnSelected('home', column.id)"
+              @update:checked="toggleColumn('home', column.id, column.name)"
+            >
+              <span style="font-weight: 600">{{ column.name }}</span>
+            </NCheckbox>
+          </div>
+
+          <!-- 子栏目行（所有级别）：一律用复选框打勾，与一级栏目交互一致（20261105 chenweihua） -->
+          <div v-if="isColumnSelected('home', column.id)" style="padding-left: 32px">
+            <div v-for="sub in column.children ?? []" :key="sub.id">
+              <div style="display: flex; align-items: center; margin-bottom: 6px">
+                <NCheckbox
+                  :checked="isSubColumnSelected('home', column.id, sub.id)"
+                  @update:checked="toggleSubColumn('home', column.id, sub.id)"
+                >
+                  {{ sub.name }}
+                </NCheckbox>
+              </div>
+              <!-- 三级子栏目：比二级再缩进 32px，逐层对齐成树 -->
+              <div v-if="sub.children && sub.children.length > 0" style="padding-left: 32px">
+                <div
+                  v-for="sub2 in sub.children"
+                  :key="sub2.id"
+                  style="display: flex; align-items: center; margin-bottom: 6px"
+                >
+                  <NCheckbox
+                    :checked="isSubColumnSelected('home', column.id, sub2.id)"
+                    @update:checked="toggleSubColumn('home', column.id, sub2.id)"
+                  >
+                    {{ sub2.name }}
+                  </NCheckbox>
+                </div>
+              </div>
             </div>
-            <!-- 三级子栏目 -->
-            <div v-if="sub.children && sub.children.length > 0" style="padding-left: 32px; margin-bottom: 6px">
-              <NTag
-                v-for="sub2 in sub.children"
-                :key="sub2.id"
-                :type="isSubColumnSelected('home', column.id, sub2.id) ? 'primary' : 'default'"
-                checkable
-                :checked="isSubColumnSelected('home', column.id, sub2.id)"
-                style="cursor: pointer; margin-right: 8px"
-                @update:checked="toggleSubColumn('home', column.id, sub2.id)"
-              >
-                {{ sub2.name }}
-              </NTag>
-            </div>
-          </template>
-          <span v-if="!column.children || column.children.length === 0" style="color: #999; font-size: 12px">
-            （无子栏目）
-          </span>
+            <span v-if="!column.children || column.children.length === 0" style="color: #999; font-size: 12px">
+              （无子栏目）
+            </span>
+          </div>
         </div>
-      </div>
-    </NCard>
+      </NCard>
 
-    <!-- 区块2：配置新建文章可选的栏目 -->
-    <NCard title="新建文章栏目配置" size="small">
-      <template #header-extra>
-        <NButton type="primary" size="small" :loading="savingPublish" @click="saveConfig('publish')">保存配置</NButton>
-      </template>
+      <!-- 区块2：配置新建文章可选的栏目 -->
+      <NCard title="新建文章栏目配置" size="small">
+        <template #header-extra>
+          <NButton type="primary" size="small" :loading="savingPublish" @click="saveConfig('publish')">
+            保存配置
+          </NButton>
+        </template>
 
-      <div v-if="classifyTree.length === 0 && !loading" style="color: #999; text-align: center; padding: 40px">
-        暂无分类数据
-      </div>
-
-      <div
-        v-for="column in classifyTree"
-        :key="column.id"
-        style="margin-bottom: 12px; padding: 12px; border: 1px solid #e8e8e8; border-radius: 6px"
-      >
-        <!-- 栏目行 -->
-        <div style="display: flex; align-items: center; margin-bottom: 8px">
-          <NCheckbox
-            :checked="isColumnSelected('publish', column.id)"
-            @update:checked="toggleColumn('publish', column.id, column.name)"
-          >
-            <span style="font-weight: 600">{{ column.name }}</span>
-          </NCheckbox>
+        <div v-if="classifyTree.length === 0 && !loading" style="color: #999; text-align: center; padding: 40px">
+          暂无分类数据
         </div>
 
-        <!-- 子栏目行（递归显示所有级别） -->
-        <div v-if="isColumnSelected('publish', column.id)" style="padding-left: 32px">
-          <template v-for="sub in column.children ?? []" :key="sub.id">
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
-              <NTag
-                :type="isSubColumnSelected('publish', column.id, sub.id) ? 'primary' : 'default'"
-                checkable
-                :checked="isSubColumnSelected('publish', column.id, sub.id)"
-                style="cursor: pointer"
-                @update:checked="toggleSubColumn('publish', column.id, sub.id)"
-              >
-                {{ sub.name }}
-              </NTag>
+        <div
+          v-for="column in classifyTree"
+          :key="column.id"
+          style="margin-bottom: 12px; padding: 12px; border: 1px solid #e8e8e8; border-radius: 6px"
+        >
+          <!-- 栏目行 -->
+          <div style="display: flex; align-items: center; margin-bottom: 8px">
+            <NCheckbox
+              :checked="isColumnSelected('publish', column.id)"
+              @update:checked="toggleColumn('publish', column.id, column.name)"
+            >
+              <span style="font-weight: 600">{{ column.name }}</span>
+            </NCheckbox>
+          </div>
+
+          <!-- 子栏目行（递归显示所有级别）：与区块1 一致，用复选框打勾（20261105 chenweihua） -->
+          <div v-if="isColumnSelected('publish', column.id)" style="padding-left: 32px">
+            <div v-for="sub in column.children ?? []" :key="sub.id">
+              <div style="display: flex; align-items: center; margin-bottom: 6px">
+                <NCheckbox
+                  :checked="isSubColumnSelected('publish', column.id, sub.id)"
+                  @update:checked="toggleSubColumn('publish', column.id, sub.id)"
+                >
+                  {{ sub.name }}
+                </NCheckbox>
+              </div>
+              <!-- 三级子栏目：比二级再缩进 32px，逐层对齐成树 -->
+              <div v-if="sub.children && sub.children.length > 0" style="padding-left: 32px">
+                <div
+                  v-for="sub2 in sub.children"
+                  :key="sub2.id"
+                  style="display: flex; align-items: center; margin-bottom: 6px"
+                >
+                  <NCheckbox
+                    :checked="isSubColumnSelected('publish', column.id, sub2.id)"
+                    @update:checked="toggleSubColumn('publish', column.id, sub2.id)"
+                  >
+                    {{ sub2.name }}
+                  </NCheckbox>
+                </div>
+              </div>
             </div>
-            <!-- 三级子栏目 -->
-            <div v-if="sub.children && sub.children.length > 0" style="padding-left: 32px; margin-bottom: 6px">
-              <NTag
-                v-for="sub2 in sub.children"
-                :key="sub2.id"
-                :type="isSubColumnSelected('publish', column.id, sub2.id) ? 'primary' : 'default'"
-                checkable
-                :checked="isSubColumnSelected('publish', column.id, sub2.id)"
-                style="cursor: pointer; margin-right: 8px"
-                @update:checked="toggleSubColumn('publish', column.id, sub2.id)"
-              >
-                {{ sub2.name }}
-              </NTag>
-            </div>
-          </template>
-          <span v-if="!column.children || column.children.length === 0" style="color: #999; font-size: 12px">
-            （无子栏目）
-          </span>
+            <span v-if="!column.children || column.children.length === 0" style="color: #999; font-size: 12px">
+              （无子栏目）
+            </span>
+          </div>
         </div>
-      </div>
-    </NCard>
+      </NCard>
+    </div>
   </div>
 </template>
 
@@ -301,5 +303,23 @@ onMounted(() => {
 .info-config {
   background: #fff;
   min-height: 100%;
+  /* 20261105 chenweihua：必须显式给宽。页面根自带 inline「margin: 0 auto」，
+     而 global.css 把 page-host 的直接子元素设成了纵向 flex，交叉轴上 margin:auto
+     会让 flex 子项放弃 stretch，宽度退化成 fit-content —— 两张卡因此被压到 226px。
+     给回 100% 后，max-width: 1200px + margin auto 的「居中且不超宽」意图不变。 */
+  width: 100%;
+}
+
+/* 20261105 chenweihua：两张配置改为一行两列。
+   两个区块配置的是同一棵栏目树，并排后可直接对照勾选，页面也不用纵向拖两屏。
+   这里用 grid 而不是 flex：global.css 的「页面级主卡片」规则会给同级卡片下发
+   flex:1 / flex:0 0 auto（本意是给纵向「搜索卡+列表卡」分配高度），flex 布局下这些
+   声明会落到宽度轴上跟页面样式抢宽度；grid 轨道只认 grid-template-columns，
+   两张卡必然等宽，互不影响。 */
+.info-config__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* minmax(0,…) 允许收缩，长栏目名不撑破列宽 */
+  gap: 20px;
+  align-items: start; /* 卡片按自身内容取高，避免被容器高度压缩后 overflow:hidden 裁掉行 */
 }
 </style>

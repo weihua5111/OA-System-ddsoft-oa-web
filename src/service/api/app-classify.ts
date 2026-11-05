@@ -104,6 +104,18 @@ export function fetchGetAppClassifyList(params?: AppClassifyListParams) {
   });
 }
 
+/**
+ * 获取全部应用分类（平铺列表，不分页）
+ * 20261105 chenweihua：POST /list 是 RuoYi 风格分页接口（只回第 1 页 10 条），
+ * 需要全量分类树时必须用这个 GET 接口，否则数据多的时候栏目会莫名缺失。
+ */
+export function fetchGetAllAppClassifyList() {
+  return request<AppClassify[]>({
+    url: '/sys/appClassify/list',
+    method: 'get'
+  });
+}
+
 /** 获取所有应用分类（树形结构） */
 export function fetchGetAllAppClassifies() {
   return request<ClassifyTreeNode[]>({
@@ -312,7 +324,8 @@ export function fetchCreateBusinessType(data: BusinessTypeOperateParams) {
 
 /** 更新业务类型 */
 export function fetchUpdateBusinessType(id: number, data: BusinessTypeOperateParams) {
-  return request<void>({
+  // 20261105：后端 R<Void> 无返回数据，泛型写 null（void 不是合法的类型实参，ESLint 会报 error）
+  return request<null>({
     url: `/hhy/business-type/${id}`,
     method: 'put',
     data
@@ -321,7 +334,7 @@ export function fetchUpdateBusinessType(id: number, data: BusinessTypeOperatePar
 
 /** 删除业务类型 */
 export function fetchDeleteBusinessType(id: number) {
-  return request<void>({
+  return request<null>({
     url: `/hhy/business-type/${id}`,
     method: 'delete'
   });

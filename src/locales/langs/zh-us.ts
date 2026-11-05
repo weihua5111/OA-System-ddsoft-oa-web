@@ -1071,6 +1071,13 @@ const local: App.I18n.Schema = {
     info_special: '专题',
     info_special_detail: '专题详情',
     info_system: '信息系统',
+    info_portal: '信息首页',
+    info_news_list: '信息列表',
+    info_news_detail: '信息详情',
+    info_news_audit: '信息审核',
+    info_news_stat: '信息统计',
+    info_news_publish: '新建信息',
+    info_system_config: '信息配置',
     info_video: '视频',
     'project_project_detail-v2': '项目详情V2',
     // 20260916-chenweihua：Studio 综合设计工具（全屏独立页，仅用于浏览器标题栏与页签）
