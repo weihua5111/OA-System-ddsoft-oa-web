@@ -21,7 +21,7 @@ import {
   NIcon,
   NInput,
   NInputNumber,
-  NP,
+  // 20261105-chenweihua 需求6：删掉全文未被使用的 NP
   NPopconfirm,
   NPopover,
   NRadioButton,
@@ -36,8 +36,12 @@ import {
 import type { DataTableColumns } from 'naive-ui';
 // 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
 // ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
-import { AddOutline, AlertCircleOutline, CreateOutline, ReceiptOutline, TimeOutline } from '@vicons/ionicons5';
-import { useI18n } from 'vue-i18n';
+// 20261105-chenweihua 需求6：同步去掉 TimeOutline / AlertCircleOutline —— 它们只出现在统计卡的
+// <template #icon> 里，而 NStatistic 根本没有 icon 插槽（源码只认 default/label/prefix/suffix），
+// 那段模板一个字都没渲染出来，等高改造要动统计卡，顺带把这两个不存在的图标声明一起清掉。
+import { AddOutline, CreateOutline, ReceiptOutline } from '@vicons/ionicons5';
+// 20261105-chenweihua 需求6：删掉 useI18n —— 本组件文案是硬编码中文，t() 全文一次都没调用过，
+// 留着只会让人误以为这里走了语言包（真要走 i18n 时再引入，不在本次范围内）。
 import { getLocale } from '@/utils/format';
 // 20261104-chenweihua 改为真实接口：本组件此前在本文件内自写了 fetchInvoiceList / saveInvoice /
 // deleteInvoice 三个同名 mock 函数（setTimeout 假延迟 + 写死四行数据 + inv_/temp_ 自造主键），
@@ -108,16 +112,24 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
 
-// ============ I18n ============
-
-const { t } = useI18n();
-
 // ============ 状态 ============
 
 const message = useMessage();
 
-/** 发票列表 */
+/** 发票列表（后端返回的全量，统计卡始终按它计算，不受筛选影响） */
 const invoiceList = ref<InvoiceItem[]>([]);
+
+/**
+ * 列表的方向筛选条件（20261105-chenweihua 需求6）
+ *
+ * 为什么新增这个 ref 而不是复用 formData.type：
+ * 原先浮层里点「仅开票」是把 formData.type 改掉再调 loadInvoiceList()，但
+ * fetchInvoiceList(contractId) 的签名只吃 contractId，后端也不认 type 参数，
+ * 于是筛选点了毫无反应（假筛选），还顺带把新增表单的默认方向给污染了。
+ * 这里独立一份筛选态：'all' 是「全部」这一档（对应旧代码 formData.type = undefined! 的语义，
+ * undefined 在联合类型上本就是靠 ! 硬压过去的，本地比较时 undefined 与 '' 还容易混）。
+ */
+const invoiceFilterType = ref<InvoiceCategory | 'all'>('all');
 
 /** 加载状态 */
 const loading = ref(false);
@@ -156,19 +168,29 @@ const formData = ref<InvoiceFormData>({
   remark: ''
 });
 
-/** 表单校验 */
+/**
+ * 表单校验
+ *
+ * 20261105-chenweihua 需求6：message 全部中文化。required/type/trigger 一字未动——
+ * trigger 决定 naive 何时重算校验，改了就会让「填完不blur就不报错」这类既有行为漂移。
+ */
 const formRules = {
-  title: { required: true, message: 'Please enter invoice title', trigger: 'blur' },
-  amount: { required: true, type: 'number', message: 'Please enter amount', trigger: 'blur' },
-  invoiceNo: { required: true, message: 'Please enter invoice number', trigger: 'blur' }
+  title: { required: true, message: '请输入发票抬头', trigger: 'blur' },
+  amount: { required: true, type: 'number', message: '请输入发票金额', trigger: 'blur' },
+  invoiceNo: { required: true, message: '请输入发票号码', trigger: 'blur' }
 };
 
 // ============ 选项配置 ============
 
-/** 发票类型选项 */
+/**
+ * 发票种类选项
+ *
+ * 20261105-chenweihua 需求6：只把 label 换成中文，value 仍是后端存的 special / normal 英文码，
+ * 提交链路（formData.invoiceType -> payload.invoiceType）完全不变，改 value 就是打接口。
+ */
 const invoiceTypeOptions = [
-  { label: 'Special Invoice', value: 'special' },
-  { label: 'Regular Invoice', value: 'normal' }
+  { label: '增值税专用发票', value: 'special' },
+  { label: '增值税普通发票', value: 'normal' }
 ];
 
 /** 税率选项 */
@@ -183,7 +205,15 @@ const taxRateOptions = [
 
 // ============ 计算属性 ============
 
-/** 统计卡片数据 */
+/**
+ * 统计卡片数据
+ *
+ * 20261105-chenweihua 需求6：口径按 invoiceList（后端返回的全量），不按筛选后的列表——
+ * 统计卡是「这张合同一共开了多少、收了多少」，跟着筛选跳动会让用户以为数据变了。
+ * 数据来源核查（需求6第5点）：api.ts 里发票只有 fetchInvoiceList / saveInvoice / deleteInvoice 三个函数，
+ * GET /system/contract/invoice/{contractId} 返回的是明细数组，没有任何聚合字段（对比结算是有
+ * /settlement/{contractId}/stats 的），所以开票总额/已收票/待认证/已红冲四个数全部由前端累加得出。
+ */
 const invoiceStats = computed<InvoiceStats>(() => {
   const issued = invoiceList.value.filter(item => item.type === 'issue');
   const received = invoiceList.value.filter(item => item.type === 'receive');
@@ -197,6 +227,27 @@ const invoiceStats = computed<InvoiceStats>(() => {
     redFlushCount: invoiceList.value.filter(item => item.redFlushed).length
   };
 });
+
+/**
+ * 表格实际渲染的数据：对已加载列表做本地过滤（20261105-chenweihua 需求6）
+ *
+ * 后端 /system/contract/invoice/{contractId} 只有路径参数、没有查询条件，接口不支持按方向筛，
+ * 所以「塞参数重请求」这条路本来就走不通；列表是全量返回、分页也在前端做，
+ * 在同一份数据上做一遍 filter 是零成本且行为一致的方案。'all' 直接复用原数组，不再拷贝一次。
+ */
+const filteredInvoiceList = computed<InvoiceItem[]>(() => {
+  if (invoiceFilterType.value === 'all') return invoiceList.value;
+  return invoiceList.value.filter(item => item.type === invoiceFilterType.value);
+});
+
+/** 当前筛选条件的中文名，直接回显在触发按钮上，省掉「点了不知道生效没」的困惑 */
+const invoiceFilterLabel = computed(() => {
+  const map: Record<InvoiceCategory | 'all', string> = { all: '全部', issue: '仅开票', receive: '仅收票' };
+  return map[invoiceFilterType.value];
+});
+
+/** 空态文案：列表本来就没数据 vs 有数据但被筛没了，是两件不同的事，提示必须区分 */
+const emptyDescription = computed(() => (invoiceList.value.length === 0 ? '暂无发票' : '没有符合筛选条件的发票'));
 
 // ============ 日期格式转换 ============
 
@@ -229,9 +280,15 @@ function dateStrToTs(s: string | null | undefined): number | null {
 
 // ============ 表格列定义 ============
 
+/**
+ * 20261105-chenweihua 需求6：列头与单元格枚举全部中文化。
+ * 只改 title / NTag 的显示文字；key（后端字段名）与用来判断的 row.type、row.invoiceType、
+ * row.certifyStatus、row.status 等英文码一个没动，比较分支照旧按英文码走。
+ * 列宽保留原值：中文列头比英文短，只会出现富余，不会出现截断。
+ */
 const columns = computed<DataTableColumns<InvoiceItem>>(() => [
   {
-    title: 'Type',
+    title: '发票方向',
     key: 'type',
     width: 90,
     align: 'center',
@@ -244,12 +301,12 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
           size: 'small',
           round: true
         },
-        { default: () => (isIssue ? 'Issue' : 'Receive') }
+        { default: () => (isIssue ? '开票' : '收票') }
       );
     }
   },
   {
-    title: 'Category',
+    title: '发票种类',
     key: 'invoiceType',
     width: 100,
     align: 'center',
@@ -261,18 +318,18 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
           size: 'small',
           bordered: false
         },
-        { default: () => (row.invoiceType === 'special' ? 'Special' : 'Regular') }
+        { default: () => (row.invoiceType === 'special' ? '专票' : '普票') }
       );
     }
   },
   {
-    title: 'Invoice Title',
+    title: '发票抬头',
     key: 'title',
     width: 180,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Tax Rate',
+    title: '税率',
     key: 'taxRate',
     width: 90,
     align: 'right',
@@ -281,7 +338,7 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
     }
   },
   {
-    title: 'Amount',
+    title: '金额',
     key: 'amount',
     width: 120,
     align: 'right',
@@ -290,7 +347,7 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
     }
   },
   {
-    title: 'Tax Amount',
+    title: '税额',
     key: 'taxAmount',
     width: 100,
     align: 'right',
@@ -299,13 +356,13 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
     }
   },
   {
-    title: 'Invoice No.',
+    title: '发票号码',
     key: 'invoiceNo',
     width: 130,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Invoice Date',
+    title: '发票日期',
     key: 'invoiceDate',
     width: 110,
     render(row) {
@@ -313,18 +370,19 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
     }
   },
   {
-    title: 'Certify Status',
+    title: '认证状态',
     key: 'certifyStatus',
     width: 110,
     align: 'center',
     render(row) {
+      // 键仍是后端英文码 pending/certified/rejected，只换 label；type（NTag 颜色）不动
       const statusMap: Record<
         InvoiceCertifyStatus,
         { label: string; type: 'default' | 'success' | 'warning' | 'error' }
       > = {
-        pending: { label: 'Pending', type: 'warning' },
-        certified: { label: 'Certified', type: 'success' },
-        rejected: { label: 'Rejected', type: 'error' }
+        pending: { label: '待认证', type: 'warning' },
+        certified: { label: '已认证', type: 'success' },
+        rejected: { label: '认证未通过', type: 'error' }
       };
       const status = statusMap[row.certifyStatus] || statusMap.pending;
       return h(
@@ -339,7 +397,7 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
     }
   },
   {
-    title: 'Red Flush',
+    title: '红冲',
     key: 'redFlushed',
     width: 90,
     align: 'center',
@@ -352,12 +410,12 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
           size: 'small',
           round: true
         },
-        { default: () => 'Yes' }
+        { default: () => '已红冲' }
       );
     }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 100,
     align: 'center',
@@ -369,12 +427,12 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
           size: 'small',
           bordered: false
         },
-        { default: () => (row.status === 'completed' ? 'Completed' : 'Pending') }
+        { default: () => (row.status === 'completed' ? '已完成' : '未完成') }
       );
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 140,
     fixed: 'right',
@@ -392,7 +450,7 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
                 text: true,
                 onClick: () => handleEdit(row)
               },
-              { default: () => 'Edit' }
+              { default: () => '编辑' }
             ),
             h(
               NPopconfirm,
@@ -400,8 +458,8 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
                 onPositiveClick: () => handleDelete(row)
               },
               {
-                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => 'Delete' }),
-                default: () => 'Confirm delete?'
+                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                default: () => `确定删除发票「${row.invoiceNo || row.title}」吗？删除后不可恢复。`
               }
             )
           ]
@@ -448,13 +506,28 @@ async function loadInvoiceList() {
   }
 }
 
+/**
+ * 切换方向筛选（20261105-chenweihua 需求6：修「假筛选」）
+ *
+ * 原先三颗按钮的 @click 是 `formData.type = 'issue'; loadInvoiceList()`：
+ * fetchInvoiceList 的入参只有 contractId，type 传不进去，请求回来还是全量，看着就是点了没反应；
+ * 同时它还把新增表单的默认方向改了（下次打开抽屉方向被预选成上一次筛的那档）。
+ * 改成只写本地筛选态并回到第一页——分页是前端分页，不回到第 1 页会出现
+ * 「筛完只剩 2 条却停在第 5 页」的空表格。
+ */
+function setInvoiceFilter(type: InvoiceCategory | 'all') {
+  invoiceFilterType.value = type;
+  pagination.value.page = 1;
+}
+
 /** 打开新增抽屉 */
 function handleAdd() {
   isEdit.value = false;
   // 20261104-chenweihua 新增没有主键，也不存在「上一行原始数据」，留底必须清空，
   // 否则会把上一次编辑行的认证状态/红冲标记写进新发票。
   editingInvoice.value = null;
-  drawerTitle.value = 'Add Invoice';
+  // 20261105-chenweihua 需求6：抽屉标题中文化
+  drawerTitle.value = '新增发票';
   formData.value = {
     type: 'issue',
     invoiceType: 'normal',
@@ -478,7 +551,8 @@ defineExpose({ handleAdd });
 function handleEdit(row: InvoiceItem) {
   isEdit.value = true;
   editingInvoice.value = row;
-  drawerTitle.value = 'Edit Invoice';
+  // 20261105-chenweihua 需求6：抽屉标题中文化（handleAdd 同名改动，两档标题成对维护）
+  drawerTitle.value = '编辑发票';
   formData.value = {
     // 20261104-chenweihua id 是后端雪花ID，全程按字符串传递，不做 Number()（会丢精度）
     id: row.id,
@@ -501,7 +575,8 @@ async function handleDelete(row: InvoiceItem) {
     message.error(res.message);
     return;
   }
-  message.success('Invoice deleted successfully');
+  // 20261105-chenweihua 需求6：提示语中文化（失败分支弹的是后端 message，本就是中文，不动）
+  message.success('发票删除成功');
   // 20261104-chenweihua 删完重新拉列表，不在本地 splice：后端是逻辑删除（@TableLogic del_flag），
   // 本地删一条会让「已删除」与表格行数短暂不一致，统计卡也会跟着算歪。
   await loadInvoiceList();
@@ -546,7 +621,8 @@ async function handleSubmit() {
     message.error(res.message);
     return;
   }
-  message.success(isEdit.value ? 'Invoice updated successfully' : 'Invoice added successfully');
+  // 20261105-chenweihua 需求6：提示语中文化；isEdit 判定与后端整行覆盖语义无关，保持原样
+  message.success(isEdit.value ? '发票修改成功' : '发票新增成功');
   drawerVisible.value = false;
   // 20261104-chenweihua 新增的主键只有后端知道，成功必须重新拉列表，不能本地 push 自造对象
   await loadInvoiceList();
@@ -579,40 +655,48 @@ watch(() => props.contractId, loadInvoiceList, { immediate: true });
 
 <template>
   <div class="invoice-tab">
-    <!-- Statistics Cards -->
-    <NGrid :cols="4" :x-gap="16" :y-gap="16" class="mb-4">
+    <!--
+ 20261105-chenweihua 需求6：四张统计卡全部中文化 + 等高。
+ 等高的做法（不靠编数据）：四张卡一律走「label + value + suffix」同一结构，suffix 一律是张数/单位，
+ 再由下面的 CSS 把 suffix 从内联 span 变成独立一行。原先只有前两张带 suffix，后两张天然少一行内容，
+ 高度差就是这么来的；而 suffix 内联时会不会折行完全取决于数字位数和卡片宽度，高度不可控。
+ 待认证 / 已红冲 两张卡原本的 <template #icon> 已删：NStatistic 压根没有 icon 插槽（源码只认
+ default/label/prefix/suffix），那段模板从未渲染出任何东西；配套的 .text-warning / .text-error
+ 引用的 --n-warning-color / --n-error-color 在 NIcon、NCard 的主题变量上也不存在，等于双重死代码。
+-->
+    <NGrid :cols="4" :x-gap="16" :y-gap="16" class="invoice-stats mb-4">
       <NGi>
         <NCard size="small" hoverable>
-          <NStatistic label="Issued Total" :value="invoiceStats.issuedTotal">
+          <NStatistic label="开票金额" :value="invoiceStats.issuedTotal">
             <template #suffix>
-              <NText depth="3">/ {{ invoiceStats.issuedCount }} invoices</NText>
+              <NText depth="3">{{ invoiceStats.issuedCount }} 张</NText>
             </template>
           </NStatistic>
         </NCard>
       </NGi>
       <NGi>
         <NCard size="small" hoverable>
-          <NStatistic label="Received Total" :value="invoiceStats.receivedTotal">
+          <NStatistic label="收票金额" :value="invoiceStats.receivedTotal">
             <template #suffix>
-              <NText depth="3">/ {{ invoiceStats.receivedCount }} invoices</NText>
+              <NText depth="3">{{ invoiceStats.receivedCount }} 张</NText>
             </template>
           </NStatistic>
         </NCard>
       </NGi>
       <NGi>
         <NCard size="small" hoverable>
-          <NStatistic label="Pending Certify" :value="invoiceStats.pendingCertifyCount">
-            <template #icon>
-              <NIcon :component="TimeOutline" class="text-warning" aria-hidden="true" />
+          <NStatistic label="待认证" :value="invoiceStats.pendingCertifyCount">
+            <template #suffix>
+              <NText depth="3">张</NText>
             </template>
           </NStatistic>
         </NCard>
       </NGi>
       <NGi>
         <NCard size="small" hoverable>
-          <NStatistic label="Red Flushed" :value="invoiceStats.redFlushCount">
-            <template #icon>
-              <NIcon :component="AlertCircleOutline" class="text-error" aria-hidden="true" />
+          <NStatistic label="已红冲" :value="invoiceStats.redFlushCount">
+            <template #suffix>
+              <NText depth="3">张</NText>
             </template>
           </NStatistic>
         </NCard>
@@ -629,37 +713,35 @@ watch(() => props.contractId, loadInvoiceList, { immediate: true });
                并连带抛 [vueuc/follower]: slot[default] should have exactly one child（联调实测各 12 条）。 
 -->
           <template #trigger>
-            <NButton size="small">Filter</NButton>
+            <NButton size="small">筛选：{{ invoiceFilterLabel }}</NButton>
           </template>
+          <!--
+ 20261105-chenweihua 需求6：三颗按钮改调 setInvoiceFilter 做本地过滤。
+ 原来写的是 formData.type = 'issue' 再 loadInvoiceList()：接口只吃 contractId，type 传不进去，
+ 点了等于重新拉一遍全量（假筛选），还顺手把新增表单的默认方向给污染了。
+ 现在筛选态与表单态彻底分开，当前生效的那一档用实心色标出来，用户一眼能看出筛了什么。
+-->
           <NSpace vertical>
             <NButton
               size="small"
-              type="info"
-              @click="
-                formData.type = 'issue';
-                loadInvoiceList();
-              "
+              :type="invoiceFilterType === 'issue' ? 'info' : 'default'"
+              @click="setInvoiceFilter('issue')"
             >
-              Issued Only
+              仅开票
             </NButton>
             <NButton
               size="small"
-              type="success"
-              @click="
-                formData.type = 'receive';
-                loadInvoiceList();
-              "
+              :type="invoiceFilterType === 'receive' ? 'success' : 'default'"
+              @click="setInvoiceFilter('receive')"
             >
-              Received Only
+              仅收票
             </NButton>
             <NButton
               size="small"
-              @click="
-                formData.type = undefined!;
-                loadInvoiceList();
-              "
+              :type="invoiceFilterType === 'all' ? 'primary' : 'default'"
+              @click="setInvoiceFilter('all')"
             >
-              All
+              全部
             </NButton>
           </NSpace>
         </NPopover>
@@ -669,7 +751,8 @@ watch(() => props.contractId, loadInvoiceList, { immediate: true });
         <template #icon>
           <NIcon :component="AddOutline" aria-hidden="true" />
         </template>
-        Add Invoice
+        <!-- 20261105-chenweihua 需求6：按钮文案中文化；handleAdd 方法名不能改，父页面快捷操作按它调 -->
+        新增发票
       </NButton>
     </div>
 
@@ -677,7 +760,7 @@ watch(() => props.contractId, loadInvoiceList, { immediate: true });
     <NCard :bordered="false" size="small">
       <NDataTable
         :columns="columns"
-        :data="invoiceList"
+        :data="filteredInvoiceList"
         :loading="loading"
         :pagination="{
           page: pagination.page,
@@ -693,7 +776,11 @@ watch(() => props.contractId, loadInvoiceList, { immediate: true });
         @update:page-size="handlePageSizeChange"
       />
 
-      <NEmpty v-if="!loading && invoiceList.length === 0" description="No invoices" class="mt-4" />
+      <!--
+ 20261105-chenweihua 需求6：空态中文化，并把判定改成筛后的列表——
+ 只看 invoiceList 的话，「有数据但被筛空」时表格是空的却又不给空态，用户以为页面坏了。
+-->
+      <NEmpty v-if="!loading && filteredInvoiceList.length === 0" :description="emptyDescription" class="mt-4" />
     </NCard>
 
     <!-- Add/Edit Drawer -->
@@ -702,7 +789,7 @@ watch(() => props.contractId, loadInvoiceList, { immediate: true });
         <template #header>
           <NSpace vertical :size="0">
             <NText strong>{{ drawerTitle }}</NText>
-            <NText depth="3" style="font-size: 12px">Contract ID: {{ contractId }}</NText>
+            <NText depth="3" style="font-size: 12px">合同编号：{{ contractId }}</NText>
           </NSpace>
         </template>
 
@@ -713,52 +800,53 @@ watch(() => props.contractId, loadInvoiceList, { immediate: true });
           label-placement="top"
           require-mark-placement="right-hanging"
         >
-          <!-- Invoice Category -->
-          <NFormItem label="Invoice Category">
+          <!--
+ 20261105-chenweihua 需求6：抽屉表单全部字段标签/占位文案中文化。
+ label 只影响显示；path（校验字段名）、v-model 绑定的 formData 属性、radio 的 value="issue|receive"
+ 都是与后端对齐的契约，一律没动，提交出去的还是原来那套英文码。
+-->
+          <!-- 发票方向 -->
+          <NFormItem label="发票方向">
             <NRadioGroup v-model:value="formData.type" name="invoiceCategory">
               <NRadioButton value="issue">
                 <NSpace align="center" :size="4">
                   <NIcon :component="CreateOutline" aria-hidden="true" />
-                  <span>Issue Invoice</span>
+                  <span>开出发票</span>
                 </NSpace>
               </NRadioButton>
               <NRadioButton value="receive">
                 <NSpace align="center" :size="4">
                   <NIcon :component="ReceiptOutline" aria-hidden="true" />
-                  <span>Receive Invoice</span>
+                  <span>收到发票</span>
                 </NSpace>
               </NRadioButton>
             </NRadioGroup>
           </NFormItem>
 
-          <!-- Invoice Type -->
-          <NFormItem label="Invoice Type">
-            <NSelect
-              v-model:value="formData.invoiceType"
-              :options="invoiceTypeOptions"
-              placeholder="Select invoice type"
-            />
+          <!-- 发票种类 -->
+          <NFormItem label="发票种类">
+            <NSelect v-model:value="formData.invoiceType" :options="invoiceTypeOptions" placeholder="请选择发票种类" />
           </NFormItem>
 
-          <!-- Invoice Title -->
-          <NFormItem label="Invoice Title" path="title">
-            <NInput v-model:value="formData.title" placeholder="Enter invoice title" maxlength="200" show-count />
+          <!-- 发票抬头 -->
+          <NFormItem label="发票抬头" path="title">
+            <NInput v-model:value="formData.title" placeholder="请输入发票抬头" maxlength="200" show-count />
           </NFormItem>
 
-          <!-- Tax Rate & Amount -->
+          <!-- 税率与金额 -->
           <NGrid :cols="2" :x-gap="12">
             <NGi>
-              <NFormItem label="Tax Rate" path="taxRate">
-                <NSelect v-model:value="formData.taxRate" :options="taxRateOptions" placeholder="Select tax rate" />
+              <NFormItem label="税率" path="taxRate">
+                <NSelect v-model:value="formData.taxRate" :options="taxRateOptions" placeholder="请选择税率" />
               </NFormItem>
             </NGi>
             <NGi>
-              <NFormItem label="Amount (Tax Included)" path="amount">
+              <NFormItem label="金额（含税）" path="amount">
                 <NInputNumber
                   v-model:value="formData.amount"
                   :min="0"
                   :precision="2"
-                  placeholder="Enter amount"
+                  placeholder="请输入发票金额"
                   style="width: 100%"
                 >
                   <template #suffix>¥</template>
@@ -767,8 +855,8 @@ watch(() => props.contractId, loadInvoiceList, { immediate: true });
             </NGi>
           </NGrid>
 
-          <!-- Calculated Tax Amount -->
-          <NFormItem label="Calculated Tax Amount">
+          <!-- 按「价税合计拆税」实时算出的税额，只读展示 -->
+          <NFormItem label="税额（自动计算）">
             <NInput :value="`¥${calculatedTaxAmount.toLocaleString(getLocale())}`" disabled>
               <template #suffix>¥</template>
             </NInput>
@@ -776,28 +864,28 @@ watch(() => props.contractId, loadInvoiceList, { immediate: true });
 
           <NDivider />
 
-          <!-- Invoice Number -->
-          <NFormItem label="Invoice Number" path="invoiceNo">
-            <NInput v-model:value="formData.invoiceNo" placeholder="Enter invoice number" maxlength="50" />
+          <!-- 发票号码 -->
+          <NFormItem label="发票号码" path="invoiceNo">
+            <NInput v-model:value="formData.invoiceNo" placeholder="请输入发票号码" maxlength="50" />
           </NFormItem>
 
-          <!-- Invoice Date -->
-          <NFormItem label="Invoice Date">
+          <!-- 发票日期：绑定值仍是 NDatePicker 的毫秒时间戳，提交前由 tsToDateStr 转 yyyy-MM-dd -->
+          <NFormItem label="发票日期">
             <NDatePicker
               v-model:value="formData.invoiceDate"
               type="date"
               style="width: 100%"
-              placeholder="Select date"
+              placeholder="请选择发票日期"
               clearable
             />
           </NFormItem>
 
-          <!-- Remark -->
-          <NFormItem label="Remark">
+          <!-- 备注 -->
+          <NFormItem label="备注">
             <NInput
               v-model:value="formData.remark"
               type="textarea"
-              placeholder="Enter remark"
+              placeholder="请输入备注"
               :rows="3"
               maxlength="500"
               show-count
@@ -807,8 +895,8 @@ watch(() => props.contractId, loadInvoiceList, { immediate: true });
 
         <template #footer>
           <NSpace justify="end">
-            <NButton @click="drawerVisible = false">Cancel</NButton>
-            <NButton type="primary" @click="handleSubmit">Submit</NButton>
+            <NButton @click="drawerVisible = false">取消</NButton>
+            <NButton type="primary" @click="handleSubmit">保存</NButton>
           </NSpace>
         </template>
       </NDrawerContent>
@@ -850,12 +938,23 @@ watch(() => props.contractId, loadInvoiceList, { immediate: true });
   align-items: center;
 }
 
-.text-warning {
-  color: var(--n-warning-color);
-}
-
-.text-error {
-  color: var(--n-error-color);
+/*
+ 20261105-chenweihua 需求6：四张统计卡等高。
+ NStatistic 的 suffix 默认是与数值同排的内联 span——带不带 suffix、suffix 会不会被窄卡片挤到
+ 折行，都直接改变卡片高度，所以「两张带两张不带」才会一高一矮。这里统一把 suffix 变成独立一行
+ 并锁死行高，四张卡的内容结构一律是 标签 / 数值 / 张数，高度必然相等，不需要靠编数据去凑。
+ 末行的 overflow 三件套是兜底：万一极窄视口下数值加单位超宽，宁可省略号也不让文字溢出卡片。
+ 原先的 .text-warning / .text-error 一并删除：它们只服务那段从未渲染的 #icon 模板，
+ 且引用的 --n-warning-color / --n-error-color 在 NIcon、NCard 的主题变量里并不存在，本就是空规则。
+*/
+.invoice-stats :deep(.n-statistic-value__suffix) {
+  display: block;
+  margin: 2px 0 0;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 :deep(.n-card-header) {
