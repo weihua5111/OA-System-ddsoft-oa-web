@@ -14,7 +14,7 @@
  * 这里显式把 zh-CN 语言包装进全局作用域，让文案断言真正生效。
  */
 import { readFileSync } from 'node:fs';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createRouter, createWebHashHistory } from 'vue-router';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -71,10 +71,61 @@ vi.mock('@/service/api/carousel', () => ({
   fetchCarouselById: vi.fn().mockResolvedValue(null)
 }));
 
+// 20261105-chenweihua：工作台配置里勾选了动态数据源 id（信息栏目/首页应用分类/常用资料），
+// 保证「角标计数」等结构断言在新数据链路下依然有可渲染的内容
 vi.mock('@/service/api/system/user-config', () => ({
   ConfigType: { WORKBENCH: 'workbench' },
-  fetchUserConfig: vi.fn().mockResolvedValue(null),
+  fetchUserConfig: vi.fn().mockResolvedValue(
+    JSON.stringify({
+      noticeColumns: ['101'],
+      quickApps: ['101'],
+      appCategoryIds: ['101'],
+      materials: ['folder:9', 'file:11']
+    })
+  ),
   saveUserConfig: vi.fn().mockResolvedValue(undefined)
+}));
+
+// 20261105-chenweihua：信息栏目/常用应用/系统应用/常用资料改接口动态取数后，组件挂载会经
+// request 包装器真实发 XHR（jsdom 下连接拒绝、stderr 噪音且时序不定）。这里按包装器的
+// { data, error } 返回契约 mock 掉三个新依赖，让动态区块的渲染完全可控。
+vi.mock('@/service/api/app-classify', () => ({
+  fetchGetAllAppClassifyList: vi.fn().mockResolvedValue({
+    data: [{ id: 101, name: '公司公告', businessType: '1', status: 1 }],
+    error: null
+  }),
+  fetchGetClassifyApps: vi.fn().mockResolvedValue({
+    data: [{ id: 1, appName: '考勤', backgroundColor: '#07c160', icon: 'grid' }],
+    error: null
+  })
+}));
+
+vi.mock('@/service/api/info/article', () => ({
+  fetchInfoArticlePage: vi.fn().mockResolvedValue({
+    data: {
+      list: [{ id: '1', articleTitle: '放假通知', columnName: '公司公告', createTime: '2026-11-05 10:00:00' }],
+      total: 3,
+      pageNo: 1,
+      pageSize: 8
+    },
+    error: null
+  })
+}));
+
+vi.mock('@/service/api/filemanager', () => ({
+  fileFolders: vi.fn().mockResolvedValue({
+    data: [{ id: 9, fileName: '共享资料', fileParentId: null, fileFloor: 1, fileType: 'folder' }],
+    error: null
+  }),
+  fileList: vi.fn().mockResolvedValue({
+    data: {
+      list: [{ id: 11, fileName: '制度汇编.pdf', fileType: 'file', fileSuffix: 'pdf', fileSize: 2048 }],
+      total: 1,
+      pageNo: 1,
+      pageSize: 500
+    },
+    error: null
+  })
 }));
 
 // 天气走外部接口，测试里直接置空，避免挂起
@@ -235,8 +286,12 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     expect(src).toMatch(/\.workbench-cols,\s*\.wb-col\s*\{\s*display:\s*contents;/);
   });
 
-  it('五组 tabs 与两张卡片标题共用同一套类名，角标改为行内不被框架裁掉', () => {
+  it('五组 tabs 与两张卡片标题共用同一套类名，角标改为行内不被框架裁掉', async () => {
     const wrapper = mountWorkbench();
+    // 20261105-chenweihua：通知公告那组 tabs 已改接口动态取数，需等 onMounted 的
+    // 配置加载 + 栏目文章拉取完成（mock 均为 Promise.resolve，flushPromises 一次即可）
+    await flushPromises();
+    await wrapper.vm.$nextTick();
 
     // 组名（todo-read-tabs / category-tabs …）只承担定位差异，观感全部来自共享类 .wecom-tabs；
     // 少挂一处就是那一组独自回到框架默认值，五组观感立刻分叉

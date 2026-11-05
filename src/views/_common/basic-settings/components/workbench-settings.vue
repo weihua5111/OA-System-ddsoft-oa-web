@@ -17,11 +17,24 @@ import {
   NSelect,
   NSwitch,
   NUpload,
+  // 20261105-chenweihua：naive-ui 包根只导出 SelectGroupOption（SelectMixedOption 是内部联合类型未导出），
+  // 常用资料下拉是「文件夹/文件」两个分组，直接按分组选项类型承载即可
+  type SelectGroupOption,
   type UploadFileInfo,
   useMessage
 } from 'naive-ui';
 import { uploadFile } from '@/service/api/system/personal-setting';
 import { fetchActiveCarousels } from '@/service/api/carousel';
+// 20261105-chenweihua：request 包装器对 data 推断为 any，接口返回需显式断言为契约类型，
+// 否则下游 lambda 参数会触发 TS7006（隐式 any）
+import {
+  type AppClassify,
+  type BusinessType,
+  fetchGetAllAppClassifyList,
+  fetchGetBusinessTypeList
+} from '@/service/api/app-classify';
+import { fileFolders, fileList } from '@/service/api/filemanager';
+import type { FileListItem, FolderItem } from '@/types/api/filemanager';
 import {
   type CardBackground,
   type WorkbenchCardConfig,
@@ -29,7 +42,6 @@ import {
   initWorkbenchConfig,
   setWorkbenchCardConfig
 } from '@/views/wecom/components/workbench-config';
-import { materialList, quickAppList, workbenchCategories } from '@/views/wecom/data';
 
 const message = useMessage();
 
@@ -64,33 +76,123 @@ const rows: {
   { key: 'statCards', label: '动态数据', desc: '待办/已办/抄送/消息 动态统计数据' },
   // 20261013：工作台页已把「日历事项」与「待办数据」合并成一张卡，设置页同步只留一个开关
   { key: 'todoCalendarCard', label: '日历待办', desc: '月度日历与日程安排 + 待办/待阅/通知列表与占比图' },
-  { key: 'noticeCard', label: '信息栏目', desc: '通知公告 + 重要信息' },
-  { key: 'quickCard', label: '常用应用', desc: '常用功能快捷入口' },
-  { key: 'appSection', label: '系统应用', desc: '按分类展示的系统应用区' },
-  { key: 'materialCard', label: '常用资料', desc: '常用文件与资料' }
+  { key: 'noticeCard', label: '信息栏目', desc: '业务类型=信息 的应用分类' },
+  { key: 'quickCard', label: '常用应用', desc: '业务类型=首页应用 的应用分类' },
+  { key: 'appSection', label: '系统应用', desc: '业务类型=首页应用 的应用分类' },
+  { key: 'materialCard', label: '常用资料', desc: '文件系统所选的文件夹/文件' }
 ];
 
 /** 轮播图下拉选项（数据来自 /portal/portal/carousel 列播轮列表，仅取启用状态） */
 const carouselOptions = ref<{ label: string; value: string | number }[]>([]);
 const carouselLoading = ref(false);
 
-/** 信息栏目下拉选项（静态数据，后续对接后台通知栏目接口） */
-const noticeColumnOptions: { label: string; value: string }[] = [
-  { label: '通知公告', value: 'notice' },
-  { label: '重要信息', value: 'important' }
-];
+// ══════════════════════════════════════════════════════════════
+// 20261105-chenweihua：信息栏目/常用应用/系统应用/常用资料 下拉改为接口动态取数
+//   · 信息栏目     ← app-classify 业务类型=信息 的分类
+//   · 常用应用/系统应用 ← app-classify 业务类型=首页应用 的分类（多选，绑定分类）
+//   · 常用资料     ← 文件系统（fe/file-manager）的文件夹与文件
+// ══════════════════════════════════════════════════════════════
 
-/** 常用应用下拉选项（静态数据） */
-const quickAppOptions: { label: string; value: number }[] = quickAppList.map(a => ({ label: a.name, value: a.id }));
+/** 下拉通用选项类型（value 统一 String，兼容后端 Long id 精度问题） */
+type IdOption = { label: string; value: string };
 
-/** 系统应用分类下拉选项（来自工作台应用分类静态数据） */
-const categoryOptions: { label: string; value: number }[] = workbenchCategories.map(c => ({
-  label: c.name,
-  value: c.id
-}));
+/** 信息栏目下拉选项（业务类型=信息 的应用分类） */
+const noticeColumnOptions = ref<IdOption[]>([]);
+/** 常用应用/系统应用共用的下拉选项（业务类型=首页应用 的应用分类） */
+const homeAppCategoryOptions = ref<IdOption[]>([]);
+/** 分类下拉加载中（信息栏目与首页应用分类共用一次全量分类请求） */
+const classifyLoading = ref(false);
 
-/** 常用资料下拉选项（文件夹 + 文件的静态数据） */
-const materialOptions: { label: string; value: number }[] = materialList.map(m => ({ label: m.name, value: m.id }));
+/** 常用资料下拉选项（分组：文件夹 / 文件；value 格式 folder:<id> / file:<id>） */
+const materialOptions = ref<SelectGroupOption[]>([]);
+const materialLoading = ref(false);
+
+/**
+ * 业务类型名称 → code 映射
+ * 分类表 businessType 字段存的是业务类型 code，历史数据可能直接存名称，匹配时二者都兼容
+ */
+const businessCodeMap = ref<Record<string, string>>({});
+
+/** 加载业务类型字典（信息/首页应用 的 code 需在此解析，【首页应用】是运行期新增类型，code 不可写死） */
+async function loadBusinessTypes() {
+  const { data, error } = await fetchGetBusinessTypeList();
+  if (error) {
+    message.error('加载业务类型列表失败');
+    return;
+  }
+  const map: Record<string, string> = {};
+  ((data || []) as BusinessType[]).forEach(bt => {
+    if (bt?.name) map[bt.name] = String(bt.code ?? '');
+  });
+  businessCodeMap.value = map;
+}
+
+/** 判断分类是否属于指定业务类型（同时兼容存 code 与存名称两种历史写法） */
+function matchBusinessType(businessType: unknown, name: string): boolean {
+  const v = String(businessType ?? '');
+  if (!v) return false;
+  return v === name || v === businessCodeMap.value[name];
+}
+
+/** 加载信息栏目 + 首页应用分类下拉（一次 GET 全量分类，本地按业务类型过滤，避免两次请求） */
+async function loadClassifyOptions() {
+  classifyLoading.value = true;
+  try {
+    if (!Object.keys(businessCodeMap.value).length) await loadBusinessTypes();
+    const { data, error } = await fetchGetAllAppClassifyList();
+    if (error) {
+      message.error('加载应用分类列表失败');
+      return;
+    }
+    // 仅取启用分类（status 缺省视为启用），按 sort 升序
+    const enabled = ((data || []) as AppClassify[]).filter(c => c && c.status !== 0);
+    const toOption = (c: (typeof enabled)[number]): IdOption => ({
+      label: c.name || String(c.id),
+      value: String(c.id)
+    });
+    noticeColumnOptions.value = enabled
+      .filter(c => matchBusinessType(c.businessType, '信息'))
+      .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
+      .map(toOption);
+    homeAppCategoryOptions.value = enabled
+      .filter(c => matchBusinessType(c.businessType, '首页应用'))
+      .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
+      .map(toOption);
+  } catch (err) {
+    console.error(err);
+    message.error('加载应用分类列表失败');
+  } finally {
+    classifyLoading.value = false;
+  }
+}
+
+/** 加载常用资料下拉：文件夹取 fileFolders()，文件取 fileList() 首页大分页，过滤掉 folder/dir 类型 */
+async function loadMaterialOptions() {
+  materialLoading.value = true;
+  try {
+    const [folderRes, fileRes] = await Promise.all([fileFolders(), fileList({ pageNo: 1, pageSize: 500 })]);
+    if (folderRes.error && fileRes.error) {
+      message.error('加载文件列表失败');
+      return;
+    }
+    const folderOpts: IdOption[] = ((folderRes.data || []) as FolderItem[]).map(f => ({
+      label: f.fileName,
+      value: `folder:${f.id}`
+    }));
+    const fileOpts: IdOption[] = ((fileRes.data?.list || []) as FileListItem[])
+      .filter(f => f && f.fileType !== 'folder' && f.fileType !== 'dir')
+      .map(f => ({ label: f.fileName, value: `file:${f.id}` }));
+    materialOptions.value = [
+      { type: 'group', label: '文件夹', key: 'g-folder', children: folderOpts },
+      { type: 'group', label: '文件', key: 'g-file', children: fileOpts }
+    ];
+  } catch (err) {
+    console.error(err);
+    message.error('加载文件列表失败');
+  } finally {
+    materialLoading.value = false;
+  }
+}
 
 async function loadCarousels() {
   carouselLoading.value = true;
@@ -188,11 +290,13 @@ async function onBgUpload({ file }: { file: UploadFileInfo }) {
   }
 }
 
-/** 挂载时从后端加载配置并加载轮播图列表 */
+/** 挂载时从后端加载配置，并行加载轮播图/应用分类/文件系统下拉数据 */
 onMounted(async () => {
   const loaded = await initWorkbenchConfig();
   Object.assign(config, loaded);
   loadCarousels();
+  loadClassifyOptions();
+  loadMaterialOptions();
 });
 </script>
 
@@ -268,6 +372,7 @@ onMounted(async () => {
                   class="wb-column-select"
                   :value="config.noticeColumns ?? []"
                   :options="noticeColumnOptions"
+                  :loading="classifyLoading"
                   placeholder="选择展示的信息栏目（可多选）"
                   multiple
                   clearable
@@ -281,36 +386,38 @@ onMounted(async () => {
               <NButton size="small" @click="showStatSourceDialog = true">管理数据来源</NButton>
               <span class="wb-extend-hint">配置各系统待办数据来源，驱动待办列表的二级筛选与计数</span>
             </template>
-            <!-- 常用应用行：选择展示的快捷应用（可多选搜索） -->
+            <!-- 常用应用行：选择展示的应用分类（业务类型=首页应用，可多选），工作台按分类展示应用 -->
             <template v-else-if="row.key === 'quickCard'">
               <div class="wb-app-extend">
                 <NSelect
                   :value="config.quickApps ?? []"
-                  :options="quickAppOptions"
-                  placeholder="选择展示的常用应用（可多选）"
+                  :options="homeAppCategoryOptions"
+                  :loading="classifyLoading"
+                  placeholder="选择展示的应用分类（可多选）"
                   multiple
                   clearable
                   filterable
                   class="wb-wide-select"
-                  @update:value="v => (config.quickApps = (v as number[]) ?? [])"
+                  @update:value="v => (config.quickApps = (v as string[]) ?? [])"
                 />
-                <span class="wb-extend-hint">应用较多时工作台将分页显示</span>
+                <span class="wb-extend-hint">标题=应用分类，卡内展示该分类下的应用</span>
               </div>
             </template>
-            <!-- 系统应用行：选择展示的应用分类（可多选，选后只显示所选分类应用） -->
+            <!-- 系统应用行：选择展示的应用分类（业务类型=首页应用，可多选） -->
             <template v-else-if="row.key === 'appSection'">
               <div class="wb-app-extend">
                 <NSelect
                   :value="config.appCategoryIds ?? []"
-                  :options="categoryOptions"
-                  placeholder="选择展示的应用分类（可多选，不选默认展示全部分类）"
+                  :options="homeAppCategoryOptions"
+                  :loading="classifyLoading"
+                  placeholder="选择展示的应用分类（可多选）"
                   multiple
                   clearable
                   filterable
                   class="wb-wide-select"
-                  @update:value="v => (config.appCategoryIds = (v as number[]) ?? [])"
+                  @update:value="v => (config.appCategoryIds = (v as string[]) ?? [])"
                 />
-                <span class="wb-extend-hint">选择后工作台仅展示所选分类的应用</span>
+                <span class="wb-extend-hint">工作台按所选分类展示标题与应用</span>
               </div>
             </template>
             <!-- 常用资料行：选择展示的文件夹/文件（可多选搜索）+ 默认布局 -->
@@ -319,12 +426,13 @@ onMounted(async () => {
                 <NSelect
                   :value="config.materials ?? []"
                   :options="materialOptions"
+                  :loading="materialLoading"
                   placeholder="选择展示的常用资料（文件夹/文件，可多选）"
                   multiple
                   clearable
                   filterable
                   class="wb-wide-select"
-                  @update:value="v => (config.materials = (v as number[]) ?? [])"
+                  @update:value="v => (config.materials = (v as string[]) ?? [])"
                 />
                 <!-- 默认布局独占第二行，占满整行宽度 -->
                 <div class="wb-extend-inline">

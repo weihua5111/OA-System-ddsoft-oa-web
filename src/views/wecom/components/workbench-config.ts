@@ -5,7 +5,6 @@
  * 字段缺失/解析失败时回退默认值，保证旧数据与异常数据兼容。
  */
 import { ConfigType, fetchUserConfig, saveUserConfig } from '@/service/api/system/user-config';
-import { materialList, quickAppList, workbenchCategories } from '../data';
 
 /** 数据源认证方式 */
 export type StatAuthType = 'none' | 'token' | 'apikey';
@@ -66,10 +65,17 @@ export interface WorkbenchCardConfig {
   whiteBannerColor?: string;
   statSources?: StatSource[];
   noticeCarouselId?: string | number | null;
+  /**
+   * 信息栏目 id 列表（app-classify 中业务类型=信息 的分类 id）
+   * 20261105-chenweihua：改从应用分类接口取数，id 为后端 Long，前端统一 String 归一化存储
+   */
   noticeColumns?: string[];
-  quickApps?: number[];
-  appCategoryIds?: number[];
-  materials?: number[];
+  /** 常用应用分类 id 列表（app-classify 中业务类型=首页应用 的分类，支持多选） */
+  quickApps?: string[];
+  /** 系统应用分类 id 列表（app-classify 中业务类型=首页应用 的分类，支持多选） */
+  appCategoryIds?: string[];
+  /** 常用资料标识列表，格式：folder:<文件夹id> / file:<文件id>（来自文件系统） */
+  materials?: string[];
   materialView: 'list' | 'grid';
   cardLayout?: CardLayoutItem[];
   gridRowHeight?: number;
@@ -84,11 +90,6 @@ export interface WorkbenchCardConfig {
   /** @deprecated 同上，已并入 `todoCalendarCard` */
   calendarCard?: boolean;
 }
-
-const DEFAULT_NOTICE_COLUMNS: string[] = ['notice', 'important'];
-const DEFAULT_QUICK_APPS: number[] = quickAppList.map(a => a.id);
-const DEFAULT_MATERIALS: number[] = materialList.map(m => m.id);
-const VALID_CATEGORY_IDS: number[] = workbenchCategories.map(c => c.id);
 
 export const CARD_GRID_COLS = 12;
 export const GRID_DEFAULT_ROW_HEIGHT = 24;
@@ -134,10 +135,11 @@ const DEFAULT_CONFIG: WorkbenchCardConfig = {
   whiteBannerColor: '#FFFFFF',
   statSources: DEFAULT_STAT_SOURCES.map(s => ({ ...s })),
   noticeCarouselId: null,
-  noticeColumns: [...DEFAULT_NOTICE_COLUMNS],
-  quickApps: [...DEFAULT_QUICK_APPS],
+  // 20261105-chenweihua：栏目/应用分类/资料均改接口动态取数，默认不选中任何项
+  noticeColumns: [],
+  quickApps: [],
   appCategoryIds: [],
-  materials: [...DEFAULT_MATERIALS],
+  materials: [],
   materialView: 'list',
   cardLayout: [],
   gridRowHeight: GRID_DEFAULT_ROW_HEIGHT,
@@ -164,19 +166,14 @@ function buildStatSources(raw: unknown): StatSource[] {
     .filter(s => s.id && s.name);
 }
 
-function buildIdSelection(raw: unknown, validIds: number[], fallback: number[]): number[] {
-  if (!Array.isArray(raw) || raw.length === 0) return [...fallback];
-  const selected = raw.map(v => Number(v)).filter(v => validIds.includes(v));
-  return selected.length ? selected : [...fallback];
-}
-
-function buildCategorySelection(raw: unknown, legacy: unknown): number[] {
-  if (Array.isArray(raw) && raw.length > 0) {
-    const selected = raw.map(v => Number(v)).filter(id => VALID_CATEGORY_IDS.includes(id));
-    if (selected.length) return selected;
-  }
-  const single = Number(legacy);
-  return VALID_CATEGORY_IDS.includes(single) ? [single] : [];
+/**
+ * id 列表归一化：统一转字符串，兼容历史数字 id（后端 Long 精度问题要求前端以 String 比较）
+ * 20261105-chenweihua：栏目/应用分类/资料改为动态数据源后，不再做静态 id 白名单校验，
+ * 无效 id 由渲染侧按「查不到数据则不显示」自然过滤。
+ */
+function toStringIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(v => v !== null && v !== undefined && v !== '').map(v => String(v));
 }
 
 function buildCardLayout(raw: unknown): CardLayoutItem[] {
@@ -265,10 +262,10 @@ function parseConfig(raw: Record<string, any>): WorkbenchCardConfig {
     whiteBannerColor: typeof raw.whiteBannerColor === 'string' ? raw.whiteBannerColor : '#FFFFFF',
     statSources: buildStatSources(raw.statSources),
     noticeCarouselId: raw.noticeCarouselId ?? null,
-    noticeColumns: Array.isArray(raw.noticeColumns) ? raw.noticeColumns : [...DEFAULT_NOTICE_COLUMNS],
-    quickApps: buildIdSelection(raw.quickApps, DEFAULT_QUICK_APPS, DEFAULT_QUICK_APPS),
-    appCategoryIds: buildCategorySelection(raw.appCategoryIds, raw.appCategoryId),
-    materials: buildIdSelection(raw.materials, DEFAULT_MATERIALS, DEFAULT_MATERIALS),
+    noticeColumns: toStringIds(raw.noticeColumns),
+    quickApps: toStringIds(raw.quickApps),
+    appCategoryIds: toStringIds(raw.appCategoryIds),
+    materials: toStringIds(raw.materials),
     materialView: raw.materialView === 'grid' ? 'grid' : 'list',
     cardLayout: buildCardLayout(raw.cardLayout),
     gridRowHeight: normalizeGridRowHeight(raw.gridRowHeight),

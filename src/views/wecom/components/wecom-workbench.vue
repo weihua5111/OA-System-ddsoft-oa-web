@@ -4,7 +4,7 @@
  * 默认静态两栏布局：左侧动态数据/待办/日历，右侧信息栏目/常用入口；下方系统应用、常用资料整宽展示。
  * 已移除栅格拖拽/布局编辑功能（grid-layout-plus），恢复为固定默认页面布局。
  */
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 // 20261029-chenweihua：页面各组 tabs（待办一级/二级、日历筛选、通知公告、应用分类）统一改用框架自带 NTabs。
 // 显式 import 而不是依赖 unplugin-vue-components 自动导入 —— vitest 的配置里只装了
 // @vitejs/plugin-vue，没有自动导入插件，靠全局注册的话单测会解析不到组件。
@@ -12,19 +12,23 @@ import { NTab, NTabs } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 // NTabs 接入的两处通用辅助（下划线首帧兜底 + value 类型收窄），与其余页面共享一份实现
 import { fetchCarouselById } from '@/service/api/carousel';
+// 20261105-chenweihua：信息栏目/常用应用/系统应用/常用资料 由静态演示数据改为接口动态取数；
+// request 包装器对 data 推断为 any，接口返回需显式标注契约类型，否则 lambda 参数触发 TS7006（隐式 any）
+import {
+  type AppClassify,
+  type ClassifyAppLink,
+  fetchGetAllAppClassifyList,
+  fetchGetClassifyApps
+} from '@/service/api/app-classify';
+import { fetchInfoArticlePage } from '@/service/api/info/article';
+import type { InfoArticle } from '@/service/api/info/types';
+import { fileFolders, fileList } from '@/service/api/filemanager';
 import { useAuthStore } from '@/store/modules/auth';
 import { useAppStore } from '@/store/modules/app';
 import { onTabChange, syncTabsBar } from '@/composables/use-line-tabs';
+import type { FileListItem, FolderItem } from '@/types/api/filemanager';
 import { $t } from '@/locales';
-import {
-  type TodoItem,
-  type TodoOrigin,
-  type WorkbenchCategory,
-  materialList as _materialList,
-  quickAppList as _quickAppList,
-  todoList as _todoList,
-  workbenchCategories as _workbenchCategories
-} from '../data';
+import { type TodoItem, type TodoOrigin, todoList as _todoList } from '../data';
 import { localizeDeep } from '../utils/localize';
 import { type WeatherMeta, fetchWeatherMeta, formatToday } from '../utils/weather';
 import WecomIcon from './WecomIcon.vue';
@@ -40,10 +44,7 @@ const appStore = useAppStore();
 const lang = computed<'zh' | 'en'>(() => (appStore.locale === 'en-US' ? 'en' : 'zh'));
 
 /** 本地化后的静态数据（语言对 → 当前语言字符串，语言切换即时生效） */
-const materialList = computed(() => localizeDeep(_materialList, lang.value));
-const quickAppList = computed(() => localizeDeep(_quickAppList, lang.value));
 const todoList = computed(() => localizeDeep(_todoList, lang.value));
-const workbenchCategories = computed(() => localizeDeep(_workbenchCategories, lang.value));
 
 /** 将 #hex 颜色转为 "r g b"（供覆盖 --primary-color，保持渐变/阴影使用 rgb(var(--primary-color)) 逻辑）；非 hex 返回空串 */
 function hexToRgbTriple(color: string | undefined): string {
@@ -121,18 +122,52 @@ function formatTimeText(d = new Date()): string {
 let clockTimer: ReturnType<typeof setInterval> | null = null;
 const weatherMeta = ref<WeatherMeta | null>(null);
 
-/** 系统应用展示的分类：配置了 appCategoryIds 则只展示所选分类，否则（空数组）展示全部分类 */
-const displayCategories = computed<WorkbenchCategory[]>(() => {
-  const ids = wbConfig.value.appCategoryIds || [];
-  if (!ids.length) return workbenchCategories.value;
-  return workbenchCategories.value.filter(c => ids.includes(c.id));
-});
+/**
+ * 20261105-chenweihua：系统应用/常用应用改为接口驱动。
+ * 数据链路：工作台设置勾选「业务类型=首页应用」的分类 id → 本组件按 id 拉取
+ * GET /sys/appClassify/list 恢复分类名（标题）+ GET /sys/appClassify/{id}/apps 拉取分类下应用。
+ * categoryAppsMap 为 id→应用列表缓存，常用应用与系统应用共用（同一 id 只请求一次）。
+ */
+/** 应用统一展示模型（后端 AppEntity 字段 → 卡片模板字段） */
+interface AppView {
+  id: string;
+  name: string;
+  desc: string;
+  /** 背景色（接口 backgroundColor，空则模板走默认色） */
+  color: string;
+  /** 图标地址（上传的图片 URL 时走 <img>；空则走 iconName） */
+  icon: string;
+  /** 本地图标名（无图片地址时兜底） */
+  iconName: string;
+  isNew?: boolean;
+  badge?: string;
+}
+/** 系统应用分类视图模型（tab 标题=分类名，badge=分类下应用数） */
+interface CategoryView {
+  id: string;
+  name: string;
+  iconName: string;
+  badge: number;
+  apps: AppView[];
+}
+/** 全部分类 id→名称（挂载时 GET 全量分类表建立，供栏目 tab / 分类标题回显） */
+const categoryNameMap = ref<Record<string, string>>({});
+/** 分类 id→分类下应用（动态区块加载时按所选 id 拉取） */
+const categoryAppsMap = ref<Record<string, AppView[]>>({});
 
-const activeCategoryId = ref(displayCategories.value[0]?.id ?? workbenchCategories.value[0]?.id ?? 1);
-/** 应用分类 tab 切换（工厂见下方 onTabChange，函数声明已提升，可先于其定义处调用） */
+/** 系统应用展示的分类：按【工作台设置-系统应用】所选 id 顺序渲染 */
+const displayCategories = computed<CategoryView[]>(() =>
+  (wbConfig.value.appCategoryIds || []).map(id => {
+    const apps = categoryAppsMap.value[id] || [];
+    return { id, name: categoryNameMap.value[id] || id, iconName: 'grid', badge: apps.length, apps };
+  })
+);
+
+const activeCategoryId = ref<string>('');
+/** 应用分类 tab 切换（工厂见 @/composables/use-line-tabs） */
 const onCategoryChange = onTabChange(activeCategoryId);
 
-const activeCategory = computed<WorkbenchCategory | undefined>(() =>
+const activeCategory = computed<CategoryView | undefined>(() =>
   displayCategories.value.find(c => c.id === activeCategoryId.value)
 );
 
@@ -400,37 +435,61 @@ function openRiliCalendar() {
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
-/* ── 通知公告（与 /service-hall 卡片一致，去掉「待办消息」tab） ── */
-/** 通知公告列表 */
-const noticeList = [
-  { type: $t('wecom.noticeTypeNotice'), text: $t('wecom.wbNotice1Text'), date: '2026-08-14' },
-  { type: $t('wecom.noticeTypeUpdate'), text: $t('wecom.wbNotice2Text'), date: '2026-08-12' },
-  { type: $t('wecom.noticeTypeNotice'), text: $t('wecom.wbNotice3Text'), date: '2026-08-11' },
-  { type: $t('wecom.noticeTypeAnnounce'), text: $t('wecom.wbNotice4Text'), date: '2026-08-08' },
-  { type: $t('wecom.noticeTypeUpdate'), text: $t('wecom.wbNotice5Text'), date: '2026-08-05' }
-];
+/* ── 信息栏目（工作台设置勾选的「业务类型=信息」分类；tab=分类名，列表=分类下文章） ──
+ * 20261105-chenweihua：原「通知公告/重要信息」静态演示列表改为 /fe/info-c/article/page 动态取数，
+ * tab 的 key 即应用分类 id（Long → String 归一化），badge 为该栏目已发布文章总数。 */
+/** 信息栏目 tab（key=分类 id，label=分类名，count=文章总数） */
+const noticeColumnTabs = ref<{ key: string; label: string; count: number }[]>([]);
+/** 当前激活的信息栏目 tab（分类 id 字符串，空串=未配置栏目） */
+const activeNoticeTab = ref<string>('');
+/** 栏目 tab 切换（仅切 key，文章由 watch 统一加载，避免重复请求） */
+const onNoticeTabChange = (key: string) => {
+  activeNoticeTab.value = key;
+};
 
-/** 重要信息列表（高优先级通知） */
-const importantList = [
-  { type: $t('wecom.noticeTypeImportant'), text: $t('wecom.wbImportant1Text'), date: '2026-08-14' },
-  { type: $t('wecom.noticeTypeImportant'), text: $t('wecom.wbImportant2Text'), date: '2026-08-11' },
-  { type: $t('wecom.noticeTypeImportant'), text: $t('wecom.wbImportant3Text'), date: '2026-08-09' },
-  { type: $t('wecom.noticeTypeImportant'), text: $t('wecom.wbImportant4Text'), date: '2026-08-06' }
-];
+/** 栏目文章行（type=栏目名/来源，text=标题，date=发布日期） */
+interface NoticeRow {
+  id: string;
+  type: string;
+  text: string;
+  date: string;
+}
 
-/** 通知公告卡片顶部 tab（保留「通知公告 / 重要信息」，去掉「待办消息」） */
-const noticeTabs = [
-  { key: 'notice', label: $t('wecom.tabNotice'), count: 5, icon: 'mdi:bullhorn-outline' },
-  { key: 'important', label: $t('wecom.tabImportant'), count: 4, icon: 'mdi:star-outline' }
-] as const;
+/** 当前栏目文章列表（最多展示 8 条） */
+const activeNoticeList = ref<NoticeRow[]>([]);
 
-/** 当前激活的通知 tab */
-const activeNoticeTab = ref<'notice' | 'important'>('notice');
-/** 通知公告 tab 切换 */
-const onNoticeTabChange = onTabChange(activeNoticeTab);
+/**
+ * 加载当前激活栏目的文章，并同步该栏目 badge 总数
+ * 文章模型无独立发布时间字段，日期取 createTime（YYYY-MM-DD）
+ */
+async function loadNoticeArticles() {
+  const col = noticeColumnTabs.value.find(t => t.key === activeNoticeTab.value);
+  if (!col) {
+    activeNoticeList.value = [];
+    return;
+  }
+  try {
+    const { data, error } = await fetchInfoArticlePage({
+      queryType: 'portal',
+      columnId: col.key,
+      pageNo: 1,
+      pageSize: 8
+    });
+    if (error) return;
+    activeNoticeList.value = ((data?.list || []) as InfoArticle[]).map(a => ({
+      id: String(a.id),
+      type: a.columnName || col.label,
+      text: a.articleTitle || '',
+      date: (a.createTime || '').slice(0, 10)
+    }));
+    col.count = data?.total ?? 0;
+  } catch (err) {
+    console.error('[Workbench] 信息栏目文章加载失败:', err);
+  }
+}
 
-/** 当前 tab 对应的消息列表 */
-const activeNoticeList = computed(() => (activeNoticeTab.value === 'important' ? importantList : noticeList));
+// 切换栏目即重新拉取该栏目文章
+watch(activeNoticeTab, loadNoticeArticles);
 
 /** 通知公告卡片顶部轮播 slide（绑定轮播图时用 img 图片；未绑定时用 bg 渐变 + 文案） */
 type NoticeSlide = {
@@ -628,14 +687,89 @@ function nextCarousel() {
   carouselIndex.value = (carouselIndex.value + 1) % carouselSlides.value.length;
 }
 
+/**
+ * 后端 AppEntity（GET /sys/appClassify/{id}/apps 实际返回）→ 卡片展示模型
+ * 图标既可能是上传的图片地址（走 <img>），也可能是本地图标名（走 WecomIcon），模板按 isImgIcon 分流
+ */
+function toAppView(a: ClassifyAppLink, index: number): AppView {
+  return {
+    id: String(a.id ?? `${a.appName ?? 'app'}-${index}`),
+    name: a.appName || '',
+    desc: a.description || '',
+    color: a.backgroundColor || '',
+    icon: a.icon || a.appIcon || '',
+    iconName: a.icon && !isImgIcon(a.icon) ? a.icon : 'grid'
+  };
+}
+
+/** 图标是否为图片地址（http(s)://、站内绝对路径、data:image） */
+function isImgIcon(icon?: string): boolean {
+  return Boolean(icon) && /^(https?:\/\/|\/|data:image)/.test(icon);
+}
+
+/**
+ * 20261105-chenweihua：统一加载四个动态区块（依赖 wbConfig 已从后端加载完成）：
+ * 1. GET 全量应用分类 → id→分类名映射（栏目 tab / 应用分类标题回显）
+ * 2. 常用应用 + 系统应用勾选的分类 → 并行拉取各分类下应用（id 去重，同一分类只请求一次）
+ * 3. 信息栏目勾选的分类 → 生成 tabs 并加载默认栏目文章
+ * 4. 常用资料勾选项 → 文件系统回查文件夹/文件信息（loadMaterials）
+ */
+async function loadDynamicSections() {
+  const cfg = wbConfig.value;
+  // 1. 分类名称映射
+  try {
+    const { data, error } = await fetchGetAllAppClassifyList();
+    if (!error && data) {
+      const map: Record<string, string> = {};
+      (data as AppClassify[]).forEach(c => {
+        map[String(c.id)] = c.name || String(c.id);
+      });
+      categoryNameMap.value = map;
+    }
+  } catch (err) {
+    console.error('[Workbench] 应用分类名称加载失败:', err);
+  }
+
+  // 2. 常用应用与系统应用共用分类：并集去重后逐个拉应用
+  const catIds = Array.from(new Set([...(cfg.quickApps || []), ...(cfg.appCategoryIds || [])]));
+  const results = await Promise.all(
+    catIds.map(async id => {
+      try {
+        const { data } = await fetchGetClassifyApps(id);
+        return { id, apps: ((data || []) as ClassifyAppLink[]).filter(a => a && a.appName).map(toAppView) };
+      } catch {
+        return { id, apps: [] as AppView[] };
+      }
+    })
+  );
+  const appsMap: Record<string, AppView[]> = {};
+  results.forEach(r => {
+    appsMap[r.id] = r.apps;
+  });
+  categoryAppsMap.value = appsMap;
+  // 系统应用默认激活第一个已选分类
+  const appIds = cfg.appCategoryIds || [];
+  if (!appIds.includes(activeCategoryId.value)) activeCategoryId.value = appIds[0] ?? '';
+
+  // 3. 信息栏目 tabs（watch(activeNoticeTab) 不会在“值未变化”时触发，故首栏文章手动加载一次）
+  const colIds = cfg.noticeColumns || [];
+  noticeColumnTabs.value = colIds.map(id => ({ key: id, label: categoryNameMap.value[id] || id, count: 0 }));
+  if (!colIds.includes(activeNoticeTab.value)) activeNoticeTab.value = colIds[0] ?? '';
+  loadNoticeArticles();
+
+  // 4. 常用资料
+  loadMaterials();
+}
+
 onMounted(() => {
   // 20260910-问候副标题时钟：每秒刷新时分秒
   clockTimer = setInterval(() => {
     nowTimeText.value = formatTimeText();
   }, 1000);
-  // 从后端加载工作台配置
+  // 从后端加载工作台配置，配置就绪后再拉取信息栏目/应用分类/常用资料等动态数据
   initWorkbenchConfig().then(config => {
     wbConfig.value = config;
+    loadDynamicSections();
   });
   // 通知轮播：4 秒自动切换
   startNoticeCarousel();
@@ -682,15 +816,20 @@ const typeLabels: Record<string, string> = {
 type TodoTypeColor = Record<string, string>;
 const todoTypeColors: TodoTypeColor = { approval: '#07c160', task: '#3B82F6', notice: '#F59E0B', cc: '#8B5CF6' };
 
-/* ── 常用应用（快捷入口）：按配置过滤，应用较多时分页显示 ── */
+/* ── 常用应用：勾选分类下所有应用的扁平列表（20261105-chenweihua 接口化），应用较多时分页显示 ── */
 /** 每页显示的快捷应用数 */
 const quickPageSize = 6;
 /** 当前页码（从 1 开始） */
 const quickCurrentPage = ref(1);
-/** 按配置过滤后的快捷应用（默认全选） */
+/** 卡片标题：只选 1 个分类时标题显示该分类名，多选/未选显示「常用入口」 */
+const quickCardTitle = computed(() => {
+  const ids = wbConfig.value.quickApps || [];
+  return ids.length === 1 ? categoryNameMap.value[ids[0]] || $t('wecom.commonEntry') : $t('wecom.commonEntry');
+});
+/** 勾选分类（业务类型=首页应用）下的应用汇总 */
 const visibleQuickApps = computed(() => {
   const ids = wbConfig.value.quickApps || [];
-  return quickAppList.value.filter(a => ids.includes(a.id));
+  return ids.flatMap(id => categoryAppsMap.value[id] || []);
 });
 /** 总页数 */
 const quickTotalPages = computed(() => Math.max(1, Math.ceil(visibleQuickApps.value.length / quickPageSize)));
@@ -711,21 +850,92 @@ function quickNextPage() {
 /* ── 常用资料 ── */
 /** 资料视图模式：list=列表（默认）, grid=宫格；初始读取【工作台设置】中的默认布局配置 */
 const materialViewMode = ref<'list' | 'grid'>(wbConfig.value.materialView || 'list');
-/** 资料类型中文标签 */
+/** 资料展示行模型（由文件系统 FileListItem 映射而来） */
+interface MaterialRow {
+  id: string;
+  name: string;
+  /** 类型中文标签（已含 folder→文件夹 等映射，模板直接展示） */
+  type: string;
+  size: string;
+  modifiedTime: string;
+  color: string;
+  iconName: string;
+}
+
+/** 资料类型中文标签（后端 fileSuffix 归一化后查表，未知后缀直接显示大写后缀名） */
 const materialTypeLabels: Record<string, string> = {
   folder: $t('wecom.typeFolder'),
   html: 'HTML',
   css: 'CSS',
-  config: $t('wecom.typeConfig'),
   doc: $t('wecom.typeWord'),
-  docx: $t('wecom.typeWord')
+  docx: $t('wecom.typeWord'),
+  xls: 'EXCEL',
+  xlsx: 'EXCEL',
+  pdf: 'PDF'
 };
 
-/** 按配置过滤后的资料列表（默认全选，可只选文件夹/文件） */
-const visibleMaterialList = computed(() => {
-  const ids = wbConfig.value.materials || [];
-  return ids.length ? materialList.value.filter(m => ids.includes(m.id)) : materialList.value;
-});
+/** 资料类型对应图标与颜色（未知类型走通用 file-text 灰色） */
+const MATERIAL_ICON: Record<string, { icon: string; color: string }> = {
+  folder: { icon: 'folder', color: '#07c160' },
+  html: { icon: 'code', color: '#e34c26' },
+  css: { icon: 'code', color: '#2f74c0' },
+  doc: { icon: 'file-text', color: '#2b579a' },
+  docx: { icon: 'file-text', color: '#2b579a' },
+  xls: { icon: 'table', color: '#217346' },
+  xlsx: { icon: 'table', color: '#217346' },
+  pdf: { icon: 'file-text', color: '#d7191c' }
+};
+
+/** 文件大小（字节）→ 展示文本；未知/文件夹显示占位 */
+function formatFileSize(bytes?: number | null): string {
+  if (!bytes || bytes <= 0) return '--';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** FileListItem → 资料展示行（folder:<id>/file:<id> 复合 key 与配置存储格式一致） */
+function toMaterialRow(item: FileListItem, key: string): MaterialRow {
+  const ext = item.fileType === 'folder' ? 'folder' : (item.fileSuffix || '').toLowerCase().replace(/^\./, '');
+  const label = materialTypeLabels[ext] || (ext ? ext.toUpperCase() : 'FILE');
+  const visual = MATERIAL_ICON[ext] || { icon: 'file-text', color: '#909399' };
+  return {
+    id: key,
+    name: item.fileName || '',
+    type: label,
+    size: ext === 'folder' ? '--' : formatFileSize(item.fileSize),
+    modifiedTime: item.updateTime || item.createTime || '',
+    color: visual.color,
+    iconName: visual.icon
+  };
+}
+
+/** 资料列表（异步从文件系统解析配置勾选的 folder:<id>/file:<id>，加载前/失败为空列表） */
+const visibleMaterialList = ref<MaterialRow[]>([]);
+
+/**
+ * 20261105-chenweihua：按配置解析常用资料。
+ * 勾选值形如 folder:<id> / file:<id>，需在文件系统里回查名称等信息；
+ * 文件清单取第一页大分页（工作台展示上限极低，超出的旧配置项自然回查不到、不渲染）。
+ */
+async function loadMaterials() {
+  const keys = wbConfig.value.materials || [];
+  if (!keys.length) {
+    visibleMaterialList.value = [];
+    return;
+  }
+  try {
+    const [folderRes, fileRes] = await Promise.all([fileFolders(), fileList({ pageNo: 1, pageSize: 500 })]);
+    const byKey = new Map<string, FileListItem>();
+    ((folderRes.data || []) as FolderItem[]).forEach(f => byKey.set(`folder:${f.id}`, f as FileListItem));
+    ((fileRes.data?.list || []) as FileListItem[]).forEach(f => {
+      if (f.fileType !== 'folder' && f.fileType !== 'dir') byKey.set(`file:${f.id}`, f);
+    });
+    visibleMaterialList.value = keys.filter(k => byKey.has(k)).map(k => toMaterialRow(byKey.get(k)!, k));
+  } catch (err) {
+    console.error('[Workbench] 常用资料加载失败:', err);
+  }
+}
 
 /** 分页：每页显示条数 */
 const materialPageSize = 7;
@@ -1303,9 +1513,10 @@ function materialNextPage() {
                 class="sh-hero-tabs wecom-tabs"
                 @update:value="onNoticeTabChange"
               >
-                <NTab v-for="t in noticeTabs" :key="t.key" :name="t.key">
+                <NTab v-for="t in noticeColumnTabs" :key="t.key" :name="t.key">
                   <span class="wecom-tab-label">
-                    <Icon :icon="t.icon" :width="15" aria-hidden="true" />
+                    <!-- 20261105：栏目为动态分类，无独立图标配置，统一用文章图标 -->
+                    <Icon icon="mdi:file-text-outline" :width="15" aria-hidden="true" />
                     <span>{{ t.label }}</span>
                     <span v-if="t.count > 0" class="wecom-tab-badge">{{ t.count }}</span>
                   </span>
@@ -1343,15 +1554,17 @@ function materialNextPage() {
                   <span class="card-title-btn wecom-tab-label">
                     <!-- 20261015-chenweihua：文字单独包一层 span —— 内层是 inline-flex，裸文本会变成一个含前后空白的匿名 flex item，间距不好控 -->
                     <WecomIcon name="zap" :size="14" color="rgb(var(--primary-color))" />
-                    <span>{{ $t('wecom.commonEntry') }}</span>
+                    <span>{{ quickCardTitle }}</span>
                     <span class="wecom-tab-badge">{{ visibleQuickApps.length }}</span>
                   </span>
                 </div>
               </div>
               <div class="quick-grid">
                 <div v-for="q in pagedQuickApps" :key="q.id" class="quick-item">
-                  <div class="quick-icon-wrap" :style="{ backgroundColor: q.color }">
-                    <WecomIcon :name="q.iconName" :size="18" color="#fff" />
+                  <div class="quick-icon-wrap" :style="{ backgroundColor: q.color || '#07c160' }">
+                    <!-- 接口应用图标：图片地址走 <img>，否则按本地图标名渲染 -->
+                    <img v-if="isImgIcon(q.icon)" :src="q.icon" class="quick-icon-img" :alt="q.name" />
+                    <WecomIcon v-else :name="q.iconName" :size="18" color="#fff" />
                     <span v-if="q.badge" class="quick-icon-badge">{{ q.badge }}</span>
                   </div>
                   <span>{{ q.name }}</span>
@@ -1398,7 +1611,8 @@ function materialNextPage() {
                   :color="activeCategoryId === cat.id ? 'rgb(var(--primary-color))' : '#888'"
                 />
                 <span>{{ cat.name }}</span>
-                <span v-if="cat.badge !== undefined && cat.badge !== '' && cat.badge !== 0" class="wecom-tab-badge">
+                <!-- 20261105-chenweihua：badge 现为分类下应用数（number），动态数据不再有 '99+' 字符串，直接按 >0 显示 -->
+                <span v-if="cat.badge > 0" class="wecom-tab-badge">
                   {{ cat.badge }}
                 </span>
               </span>
@@ -1406,8 +1620,10 @@ function materialNextPage() {
           </NTabs>
           <div v-if="activeCategory" class="app-grid">
             <div v-for="app in activeCategory.apps" :key="app.id" class="app-tile">
-              <div class="app-tile-icon" :style="{ backgroundColor: app.color }">
-                <WecomIcon :name="app.iconName || 'grid'" :size="22" color="#fff" />
+              <div class="app-tile-icon" :style="{ backgroundColor: app.color || '#07c160' }">
+                <!-- 接口应用图标：图片地址走 <img>，否则按本地图标名渲染 -->
+                <img v-if="isImgIcon(app.icon)" :src="app.icon" class="app-tile-img" :alt="app.name" />
+                <WecomIcon v-else :name="app.iconName || 'grid'" :size="22" color="#fff" />
                 <span v-if="app.isNew" class="app-tile-new">NEW</span>
                 <span v-if="app.badge" class="app-tile-badge" :class="{ 'is-text': isNaN(Number(app.badge)) }">
                   {{ app.badge }}
@@ -1490,7 +1706,8 @@ function materialNextPage() {
                   <WecomIcon :name="item.iconName" :size="18" :color="item.color" />
                 </div>
                 <span class="material-list-name">{{ item.name }}</span>
-                <span class="material-list-type">{{ materialTypeLabels[item.type] }}</span>
+                <!-- 20261105：type 已在 toMaterialRow 中转成展示标签（文件夹/HTML/EXCEL…），不再二次查表 -->
+                <span class="material-list-type">{{ item.type }}</span>
                 <span class="material-list-size">{{ item.size || '—' }}</span>
                 <span class="material-list-time">{{ item.modifiedTime || '—' }}</span>
               </div>
@@ -2970,6 +3187,13 @@ function materialNextPage() {
   align-items: center;
   justify-content: center;
 }
+/* 20261105：接口应用图标为图片地址时按 <img> 渲染（尺寸对齐 WecomIcon 18px） */
+.quick-icon-img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  border-radius: 4px;
+}
 .quick-icon-badge {
   position: absolute;
   top: -4px;
@@ -3096,6 +3320,13 @@ function materialNextPage() {
 }
 .app-tile:hover .app-tile-icon {
   transform: scale(1.08);
+}
+/* 20261105：接口应用图标为图片地址时按 <img> 渲染（尺寸对齐 WecomIcon 22px） */
+.app-tile-img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  border-radius: 4px;
 }
 .app-tile-new {
   position: absolute;
