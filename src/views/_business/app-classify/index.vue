@@ -10,7 +10,7 @@ import {
   fetchBatchDeleteAppClassifies,
   fetchDeleteAppClassify,
   fetchExportClassifyConfig,
-  fetchGetAppClassifyList,
+  fetchGetAllAppClassifyList,
   fetchGetBusinessTypeList,
   fetchUpdateAppClassifySort,
   fetchUpdateAppClassifyStatus
@@ -61,12 +61,16 @@ const batchModalVisible = ref(false);
 /** 获取分类列表 */
 async function fetchClassifyList() {
   startLoading();
-  const { data, error } = await fetchGetAppClassifyList({ name: searchName.value });
+  // 20261105-chenweihua：改用不分页的 GET 接口取全量分类。
+  // 原先的 POST /list 是分页接口（后端默认 pageSize=10），只会返回第 1 页，
+  // 分类超过 10 条时其余数据根本看不到；而且父级一旦落到第 2 页，
+  // 子级就会因为找不到父节点被顶成一级栏目，树结构直接错乱。
+  const { data, error } = await fetchGetAllAppClassifyList();
   if (error) {
     endLoading();
     return;
   }
-  const list = Array.isArray(data) ? data : data && data.list ? data.list : data.rows || [];
+  const list = Array.isArray(data) ? data : [];
 
   const normalizedList = list.map((item: Record<string, unknown>) => ({
     ...item,
@@ -76,12 +80,37 @@ async function fetchClassifyList() {
     status: Number(item.status) || 0
   }));
 
+  // 20261105-chenweihua：GET 全量接口不支持条件查询，搜索改成本地过滤。
+  // 必须把命中节点的祖先一并保留，否则过滤后子节点会失去父级、被当成根节点展示。
+  const keyword = (searchName.value ?? '').trim().toLowerCase();
+  let filterList = normalizedList;
+  if (keyword) {
+    // id -> parentId（空串代表没有父级）
+    const parentMap = new Map<string, string>();
+    const keepIds = new Set<string>();
+    normalizedList.forEach(item => {
+      const id = item.id || '';
+      if (!id) return;
+      parentMap.set(id, item.parentId || '');
+      const name = String(item.name ?? '').toLowerCase();
+      if (name.includes(keyword)) keepIds.add(id);
+    });
+    // 从命中节点沿 parentId 向上补齐祖先，保证结果仍是一棵完整的子树
+    keepIds.forEach(id => {
+      let parentId = parentMap.get(id);
+      while (parentId && !keepIds.has(parentId)) {
+        keepIds.add(parentId);
+        parentId = parentMap.get(parentId);
+      }
+    });
+    filterList = normalizedList.filter(item => item.id && keepIds.has(item.id));
+  }
+
   // 转换为树结构
-  const { tree } = handleTree(normalizedList, { idField: 'id', pidField: 'parentId' });
+  const { tree } = handleTree(filterList, { idField: 'id', pidField: 'parentId' });
   treeData.value = tree as Api.AppClassify[];
 
   // 默认全部折叠（不展开）
-  const allIds = normalizedList.map((item: Api.AppClassify) => item.id);
   expandedRowKeys.value = [];
 
   endLoading();
@@ -348,8 +377,14 @@ function renderActions(row: Api.AppClassify, index: number, parentSiblings?: Api
     );
   }
 
-  // 20261104-chenweihua：按钮之间留 16px、整组左右各留 8px，避免文字贴在一起、贴着单元格边线
-  return h('div', { class: 'flex-center gap-16px px-8px' }, buttons);
+  // 20261105-chenweihua：操作列改用内联样式排布。原先的 `flex-center gap-16px` 工具类在
+  // 固定右列（.n-data-table-td--fixed-right）里会被浏览器算成 table-cell，flex 和 gap 全部失效，
+  // 导致按钮文字挤在一起；内联样式优先级最高，能确保横向间距稳定生效。
+  return h(
+    'div',
+    { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', padding: '0 8px' } },
+    buttons
+  );
 }
 
 /** 列配置 */
@@ -412,7 +447,7 @@ const columns: DataTableColumns<Api.AppClassify> = [
   {
     title: $t('common.action'),
     key: 'actions',
-    // 20261104-chenweihua：5 个按钮文字约 154px + 4 个 16px 间距 + 左右 8px 内边距 ≈ 234px，272 留余量保证不折行
+    // 20261105-chenweihua：5 个按钮文字约 154px + 4 个 24px 间距 + 左右 8px 内边距 ≈ 266px，272 留余量保证不折行
     width: 272,
     align: 'center',
     fixed: 'right',
