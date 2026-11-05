@@ -286,10 +286,10 @@ async function handleRefresh() {
   emit('refresh');
 }
 
-/** 新建合同 */
+/** 新建合同（20261105-chenweihua：'addcontract' 从未在路由表里存在过，点击必失败并抛 No match for，统一走已注册的 oa_contract_add） */
 function goToAddContract() {
   router.push({
-    name: 'addcontract',
+    name: 'oa_contract_add',
     query: { type: 'add', projectId: props.projectId }
   });
 }
@@ -302,10 +302,10 @@ function goToContractDetail(contract: ContractDetail) {
   });
 }
 
-/** 编辑合同 */
+/** 编辑合同（20261105-chenweihua：同上，编辑态由 query.type 区分） */
 function goToEditContract(contract: ContractDetail) {
   router.push({
-    name: 'addcontract',
+    name: 'oa_contract_add',
     query: { id: contract.id, type: 'edit' }
   });
 }

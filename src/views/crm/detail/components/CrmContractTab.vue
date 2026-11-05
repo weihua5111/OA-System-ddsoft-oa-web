@@ -177,10 +177,10 @@ async function handlePageSizeChange(pageSize: number) {
   await loadContractList();
 }
 
-/** 新建合同 */
+/** 新建合同（20261105-chenweihua：'addcontract' 从未在路由表里存在过，点击必失败并抛 No match for，统一走已注册的 oa_contract_add） */
 function handleCreateContract() {
   router.push({
-    name: 'addcontract',
+    name: 'oa_contract_add',
     query: { type: 'add', customerId: props.customerId, customerName: props.customerName }
   });
 }
@@ -193,10 +193,10 @@ function handleViewContract(contract: CrmContract) {
   });
 }
 
-/** 编辑合同 */
+/** 编辑合同（20261105-chenweihua：同上，编辑态由 query.type 区分） */
 function handleEditContract(contract: CrmContract) {
   router.push({
-    name: 'addcontract',
+    name: 'oa_contract_add',
     query: { id: contract.id, type: 'edit' }
   });
 }
