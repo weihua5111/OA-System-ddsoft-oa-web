@@ -467,6 +467,13 @@ function openAddRecordDrawer(): void {
   drawerVisible.value = true;
 }
 
+/**
+ * 暴露给父层（详情页顶部「快捷操作」下拉，需求4）
+ * <script setup> 默认全封闭，父层拿不到任何内部方法，必须显式 defineExpose；
+ * 只暴露这一个开抽屉的入口，其余增删改仍是组件内部的事。
+ */
+defineExpose({ openAddRecordDrawer });
+
 /** 编辑付款计划 */
 function handleEditPlan(row: PaymentPlanItem): void {
   editingId.value = row.id ?? null;

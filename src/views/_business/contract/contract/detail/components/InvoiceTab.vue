@@ -468,6 +468,12 @@ function handleAdd() {
   drawerVisible.value = true;
 }
 
+/**
+ * 暴露给父层（详情页顶部「快捷操作」下拉，需求4）
+ * <script setup> 默认全封闭，父层拿不到任何内部方法，必须显式 defineExpose。
+ */
+defineExpose({ handleAdd });
+
 /** 打开编辑抽屉 */
 function handleEdit(row: InvoiceItem) {
   isEdit.value = true;

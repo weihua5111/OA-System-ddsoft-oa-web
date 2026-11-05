@@ -393,6 +393,12 @@ function openCreateDrawer() {
   drawerVisible.value = true;
 }
 
+/**
+ * 暴露给父层（详情页顶部「快捷操作」下拉，需求4）
+ * <script setup> 默认全封闭，父层拿不到任何内部方法，必须显式 defineExpose。
+ */
+defineExpose({ openCreateDrawer });
+
 /** 打开编辑抽屉：把后端行回填成表单形态（日期串 -> 时间戳，雪花ID -> 字符串） */
 function openEditDrawer(task: TaskItem) {
   drawerTitle.value = '编辑任务';

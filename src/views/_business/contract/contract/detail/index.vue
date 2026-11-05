@@ -3,13 +3,13 @@
  * 合同详情页面
  *
  * 功能说明：
- * 1. 合同概览信息展示
- * 2. 多Tab页签展示（26个Tab）
- * 3. 收付款统计概览
- * 4. 快捷操作
+ * 1. 合同概览信息展示（需求2：顶部全宽「合同基本信息」卡内嵌 BasicInfo，是本页唯一的信息出口，
+ *    原先折叠卡自写的标题/日期/负责人/甲乙方/金额摘要与右侧「收付款统计」卡是同一批数据的重复拷贝，已删）
+ * 2. 多Tab页签展示（25个Tab，需求3：scrollable，页签超出宽度时出现左右箭头）
+ * 3. 快捷操作（需求4：并入顶部操作栏的下拉，动作直接切到对应页签并打开其新增抽屉）
  */
 import type { defineAsyncComponent } from 'vue';
-import { computed, h, ref, watch } from 'vue';
+import { computed, h, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   NAlert,
@@ -17,7 +17,7 @@ import {
   NCard,
   NCollapse,
   NCollapseItem,
-  NDivider,
+  NDropdown,
   NEmpty,
   NGi,
   NGrid,
@@ -32,19 +32,10 @@ import {
 } from 'naive-ui';
 // 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
 // ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
-import {
-  AddOutline,
-  ArrowBackOutline,
-  CardOutline,
-  CashOutline,
-  CheckmarkCircleOutline,
-  CreateOutline,
-  DocumentTextOutline,
-  PersonOutline,
-  ReceiptOutline,
-  RefreshOutline,
-  TimeOutline
-} from '@vicons/ionicons5';
+// 20261105-chenweihua 需求4把右侧「快捷操作」卡的 5 个按钮改成顶部下拉菜单（纯 label，不带图标），
+// 右侧「收付款统计」卡与折叠卡里重复的 meta 行一并删除，故 Time/Person/DocumentText/Add/Cash/
+// Card/Receipt 七个图标在本文件已无引用，留导入会被 no-unused-vars 判死，直接摘掉。
+import { ArrowBackOutline, CheckmarkCircleOutline, CreateOutline, RefreshOutline } from '@vicons/ionicons5';
 import type {
   ContractDetail,
   ContractStatus,
@@ -98,12 +89,9 @@ interface TabConfig {
   component?: ReturnType<typeof defineAsyncComponent>;
 }
 
-interface StatisticsData {
-  totalAmount: number;
-  receivedAmount: number;
-  paidAmount: number;
-  pendingAmount: number;
-}
+// 20261105-chenweihua 需求2：原 StatisticsData / statistics / formatMoney 这一组「金额摘要」
+// 只服务于折叠卡的 contract-amount-summary 与右侧「收付款统计」卡，两块都已在需求2/需求4中删除，
+// 金额口径统一由 BasicInfo 的 amount-section 与收付款 Tab 的统计卡承担，故这里不再保留第三份计算。
 
 interface RecentActivity {
   id: string;
@@ -114,9 +102,15 @@ interface RecentActivity {
 
 // ==================== 常量定义 ====================
 
-/** 26个Tab配置 */
+/**
+ * 25个Tab配置
+ *
+ * 20261105-chenweihua 需求2「三者合并信息去重」：基本信息不再占一个 Tab。
+ * BasicInfo 已整体内嵌进页面顶部的全宽「合同基本信息」折叠卡，与折叠卡原先自写的
+ * 标题/日期/负责人/甲乙方/金额摘要、右侧「收付款统计」卡是同一批信息的三份拷贝，
+ * 现在只留 BasicInfo 这一份出口；Tab 里再放一次就成了同页两处重复，故删掉 basic 项。
+ */
 const TAB_LIST = [
-  { key: 'basic', label: '基本信息', component: BasicInfo },
   { key: 'payment', label: '收付款', component: PaymentTab },
   { key: 'invoice', label: '发票管理', component: InvoiceTab },
   { key: 'task', label: '合同任务', component: ContractTaskTab },
@@ -199,24 +193,17 @@ const paymentPlanList = ref<PaymentPlanItem[]>([]);
 /** 付款记录列表 */
 const paymentRecordList = ref<PaymentRecord[]>([]);
 
-/** 当前Tab */
-const currentTab = ref('basic');
+/**
+ * 当前Tab
+ *
+ * 20261105-chenweihua 需求2把基本信息从 Tab 里摘掉了（基本信息已整体进顶部折叠卡），
+ * 默认值必须同步改掉：ref('basic') 指向一个不存在的页签名，NTabs 没有匹配 pane，
+ * 首屏内容区会是一片空白。收付款是这页信息密度最高、最常被点的页签，定为默认。
+ */
+const currentTab = ref('payment');
 
 /** 合同基础信息折叠状态 */
 const basicInfoCollapsed = ref(false);
-
-/** 统计数据 */
-const statistics = computed<StatisticsData>(() => {
-  const amount = contractDetail.value?.contractMoney ?? contractDetail.value?.amount ?? 0;
-  const received = contractDetail.value?.gathering ?? contractDetail.value?.receivedAmount ?? 0;
-  const paid = contractDetail.value?.payment ?? contractDetail.value?.paidAmount ?? 0;
-  return {
-    totalAmount: amount,
-    receivedAmount: received,
-    paidAmount: paid,
-    pendingAmount: amount - received - paid
-  };
-});
 
 /** 最近动态（占位数据） */
 const recentActivities = ref<RecentActivity[]>([
@@ -247,13 +234,54 @@ function getPaymentTypeText(paymentType?: PaymentType): string {
   return paymentType ? (PAYMENT_TYPE_MAP[paymentType]?.label ?? '收款') : '收款';
 }
 
-/** 格式化金额 */
-function formatMoney(amount: number): string {
-  return new Intl.NumberFormat('zh-CN', {
-    style: 'currency',
-    currency: 'CNY',
-    minimumFractionDigits: 2
-  }).format(amount);
+/**
+ * 各 Tab 组件通过 defineExpose 暴露的新增入口
+ *
+ * 20261105-chenweihua 这里只声明本文件真正会调用的方法名，且全部标成可选：
+ * 组件实例是 defineExpose 的代理，方法名对不上时宁可什么都不做，也不能抛 TypeError。
+ */
+interface TabCreateHandle {
+  openCreateDrawer?: () => void;
+  openAddRecordDrawer?: () => void;
+  handleAdd?: () => void;
+}
+
+/**
+ * 快捷操作（需求4）
+ *
+ * 原来这 5 个按钮在右侧「快捷操作」卡里竖排堆着，而且一个 @click 都没绑，是纯装饰的死按钮。
+ * 现在并入顶部操作栏收成一条下拉：既省出横向空间，也让每一项都真正生效——
+ * 先把 currentTab 切到目标页签，等 NTabPane 挂载后再调子组件暴露的新增入口。
+ *
+ * 没有放「上传附件」：ContractFiles.vue 不接 contractId、也没有上传能力（附件列表靠父层传 list），
+ * 本页没有可落地的入口，硬做成按钮就是一个点了没反应的假功能，等有附件上传接口后再补。
+ */
+const QUICK_ACTIONS: { key: string; label: string; open: keyof TabCreateHandle }[] = [
+  { key: 'task', label: '新建任务', open: 'openCreateDrawer' },
+  { key: 'payment', label: '添加收付款记录', open: 'openAddRecordDrawer' },
+  { key: 'invoice', label: '添加发票', open: 'handleAdd' }
+];
+
+/** 已挂载 Tab 组件的实例，按 tab.key 存；组件卸载时由函数 ref 置回 null */
+const tabRefs = ref<Record<string, TabCreateHandle | null>>({});
+
+/** 模板函数 ref：v-for 里的 <component> 拿不到静态 ref 名，只能按 key 手工收集 */
+function setTabRef(key: string, el: unknown): void {
+  tabRefs.value[key] = (el as TabCreateHandle | null) ?? null;
+}
+
+/**
+ * 执行快捷操作
+ *
+ * 必须先切页签再 nextTick：NTabs 的 pane 默认 display-directive="if"，
+ * 非激活页签的组件根本没挂载，此刻 tabRefs 里还是 null。
+ * 全程可选链兜底，对应组件没暴露入口时退化成「只切页签」，不会抛错。
+ */
+function handleQuickAction(key: string): void {
+  const action = QUICK_ACTIONS.find(item => item.key === key);
+  if (!action) return;
+  currentTab.value = key;
+  nextTick(() => tabRefs.value[key]?.[action.open]?.());
 }
 
 /** 加载合同详情 */
@@ -378,11 +406,18 @@ watch(
                 返回
               </NButton>
               <span class="contract-id">合同编号：{{ contractDetail?.no || contractDetail?.contractNo || '-' }}</span>
-              <NTag v-if="contractDetail?.status" :type="getStatusType(contractDetail?.status)" round>
+              <!--
+                需求1：三个标签统一成同一种外观（round + small）。
+                原来「履行中」走 NTag 自带的 :type 配色、没有 size，是 28px 的圆角标签；
+                「正式合同」「收款」是 22px 方角、靠内联 background/color 上色，三者高矮圆角全不一致，
+                排在一行很割裂。现在统一 round size="small"，各自的色值仍由映射表下发。
+              -->
+              <NTag v-if="contractDetail?.status" :type="getStatusType(contractDetail?.status)" round size="small">
                 {{ getStatusText(contractDetail?.status) }}
               </NTag>
               <NTag
                 v-if="contractDetail?.type"
+                round
                 size="small"
                 :style="{
                   backgroundColor: TYPE_MAP[contractDetail.type]?.color + '20',
@@ -393,6 +428,7 @@ watch(
               </NTag>
               <NTag
                 v-if="contractDetail?.paymentType"
+                round
                 size="small"
                 :style="{
                   backgroundColor: PAYMENT_TYPE_MAP[contractDetail.paymentType]?.color + '20',
@@ -405,6 +441,14 @@ watch(
 
             <div class="toolbar-right">
               <NSpace>
+                <!--
+                  需求4：原右侧「快捷操作」卡里竖排的按钮全部迁到顶部操作栏，收成一条下拉，
+                  最终顺序为 快捷操作 | 刷新 | 完成 | 编辑 —— 新增类入口放最左（频次最高、
+                  和右侧原有按钮等价），刷新/完成/编辑这类页面级操作靠右，读序上也符合「先录入后处理」。
+                -->
+                <NDropdown trigger="click" :options="QUICK_ACTIONS" @select="handleQuickAction">
+                  <NButton size="small">快捷操作</NButton>
+                </NDropdown>
                 <NButton size="small" @click="handleRefresh">
                   <template #icon>
                     <NIcon :component="RefreshOutline" aria-hidden="true" />
@@ -429,111 +473,57 @@ watch(
         </NCard>
 
         <!-- 主要内容区 -->
-        <NGrid :cols="3" :x-gap="16" :y-gap="16">
-          <!-- 左侧：合同信息和Tab页签 -->
+        <!--
+          合同基本信息（需求2「三者合并信息去重」后的唯一出口）
+          20261105-chenweihua 两处改动：
+          1) 整张卡提到 NGrid 之外做全宽。BasicInfo 内部本身就是 3 列网格（左 span=2 主信息 +
+             右 span=1 的参与方/合同内容/关联信息/元数据四张小卡），再套进外层 NGrid 的 span=2
+             就只剩 2/3 宽，右边那一列会被挤得换行错位。
+          2) 卡体只留一个 <BasicInfo>。原先这里自写的合同标题、签署/开始/结束三组日期、负责人与
+             部门、甲乙方、四项金额摘要，和 BasicInfo 的内容是同一批数据；右侧「收付款统计」卡是
+             第三份拷贝（正是需求里选中的那三处 div）。三份合一，重复字段不再自写。
+        -->
+        <NCard :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <span>合同基本信息</span>
+              <NButton text size="small" @click="basicInfoCollapsed = !basicInfoCollapsed">
+                {{ basicInfoCollapsed ? '展开' : '收起' }}
+              </NButton>
+            </div>
+          </template>
+
+          <NCollapseTransition :show="!basicInfoCollapsed">
+            <!--
+              BasicInfo 的 prop 名是 data（不是 contract-data）：名字对不上时它收到的是 undefined，
+              组件一渲染就抛「Cannot read properties of undefined (reading 'no')」（实测详情页
+              连报 no / partyA / content / belongProject / createBy 五条），基本信息整块空白。
+              {} 兜底只是为满足 ContractDetail 的非空类型，真正渲染时机由外层
+              v-else-if="contractDetail" 保证。
+            -->
+            <BasicInfo :data="contractDetail || ({} as ContractDetail)" />
+          </NCollapseTransition>
+        </NCard>
+
+        <!--
+          Tab 区与右侧动态：基本信息卡已抽到全宽，这里只剩「左侧页签 + 右侧最近动态」两列。
+          需求2 去重后右列的「收付款统计」「快捷操作」两张卡也已删除。
+        -->
+        <NGrid :cols="3" :x-gap="16" :y-gap="16" style="margin-top: 16px">
           <NGi :span="2">
-            <!-- 合同基本信息 -->
-            <NCard :bordered="false">
-              <template #header>
-                <div class="card-header">
-                  <span>合同基本信息</span>
-                  <NButton text size="small" @click="basicInfoCollapsed = !basicInfoCollapsed">
-                    {{ basicInfoCollapsed ? '展开' : '收起' }}
-                  </NButton>
-                </div>
-              </template>
-
-              <NCollapseTransition :show="!basicInfoCollapsed">
-                <div class="contract-header" :style="{ borderLeftColor: '#0088fe' }">
-                  <h2 class="contract-title">
-                    {{ contractDetail?.name || contractDetail?.contractName || '-' }}
-                  </h2>
-                </div>
-
-                <div class="contract-meta">
-                  <div class="meta-item">
-                    <NIcon :component="TimeOutline" aria-hidden="true" />
-                    <span>
-                      签署日期：{{
-                        contractDetail?.signTime?.substring(0, 10) ||
-                        contractDetail?.signingDate?.substring(0, 10) ||
-                        '-'
-                      }}
-                    </span>
-                    <span class="meta-separator">|</span>
-                    <span>
-                      开始：{{
-                        contractDetail?.startTime?.substring(0, 10) ||
-                        contractDetail?.startDate?.substring(0, 10) ||
-                        '-'
-                      }}
-                    </span>
-                    <span class="meta-separator">|</span>
-                    <span>
-                      结束：{{
-                        contractDetail?.endTime?.substring(0, 10) || contractDetail?.endDate?.substring(0, 10) || '-'
-                      }}
-                    </span>
-                  </div>
-                  <div class="meta-item">
-                    <NIcon :component="PersonOutline" aria-hidden="true" />
-                    <span>负责人：{{ contractDetail?.principalName || '-' }}</span>
-                    <span class="meta-separator">|</span>
-                    <span>部门：{{ contractDetail?.deptName || '-' }}</span>
-                  </div>
-                  <div class="meta-item">
-                    <NIcon :component="DocumentTextOutline" aria-hidden="true" />
-                    <span>甲方：{{ contractDetail?.partyA || '-' }}</span>
-                    <span class="meta-separator">|</span>
-                    <span>乙方：{{ contractDetail?.partyB || '-' }}</span>
-                  </div>
-                </div>
-
-                <NDivider />
-
-                <!-- 合同金额摘要 -->
-                <div class="contract-amount-summary">
-                  <div class="amount-item">
-                    <span class="amount-label">合同金额</span>
-                    <span class="amount-value primary">{{ formatMoney(statistics.totalAmount) }}</span>
-                  </div>
-                  <div class="amount-item">
-                    <span class="amount-label">已收款</span>
-                    <span class="amount-value success">{{ formatMoney(statistics.receivedAmount) }}</span>
-                  </div>
-                  <div class="amount-item">
-                    <span class="amount-label">已付款</span>
-                    <span class="amount-value info">{{ formatMoney(statistics.paidAmount) }}</span>
-                  </div>
-                  <div class="amount-item">
-                    <span class="amount-label">待收/付</span>
-                    <span class="amount-value warning">{{ formatMoney(statistics.pendingAmount) }}</span>
-                  </div>
-                </div>
-              </NCollapseTransition>
-            </NCard>
-
             <!-- Tab页签区 -->
-            <NCard :bordered="false" style="margin-top: 16px">
-              <NTabs v-model:value="currentTab" type="line" :tabs-padding="8" animated>
+            <NCard :bordered="false">
+              <NTabs v-model:value="currentTab" type="line" :tabs-padding="8" scrollable animated>
                 <NTabPane v-for="tab in TAB_LIST" :key="tab.key" :name="tab.key" :tab="tab.label">
                   <!-- 收付款Tab使用实际组件 -->
                   <PaymentTab
                     v-if="tab.key === 'payment'"
+                    :ref="el => setTabRef(tab.key, el)"
                     :contract-data="contractDetail"
                     :payment-plan-list="paymentPlanList"
                     :payment-record-list="paymentRecordList"
                     @refresh="loadPaymentData"
                   />
-                  <!--
-                    20261105-chenweihua 基本信息 Tab 必须单独一条分支：BasicInfo 的 prop 名是 data，
-                    而下面通用分支传的是 contract-data，名字对不上时它收到的是 undefined，
-                    组件一渲染就抛「Cannot read properties of undefined (reading 'no')」（实测详情页
-                    连报 no / partyA / content / belongProject / createBy 五条），基本信息整块空白。
-                    {} 兜底只是为满足 ContractDetail 的非空类型，真正渲染时机由外层
-                    v-else-if="contractDetail" 保证。
-                  -->
-                  <BasicInfo v-else-if="tab.key === 'basic'" :data="contractDetail || ({} as ContractDetail)" />
                   <!-- 其他Tab使用动态组件或占位 -->
                   <!--
  20261105-chenweihua 原来这里为「合同任务」单独写了一个显式分支，
@@ -544,6 +534,7 @@ watch(
                   <component
                     :is="tab.component"
                     v-else-if="tab.component"
+                    :ref="el => setTabRef(tab.key, el)"
                     :contract-id="contractId"
                     :contract-data="contractDetail"
                   />
@@ -553,87 +544,9 @@ watch(
             </NCard>
           </NGi>
 
-          <!-- 右侧：统计和操作 -->
+          <!-- 右侧：最近动态（需求2/4：原「收付款统计」「快捷操作」两卡已分别并入基本信息卡与顶部下拉） -->
           <NGi>
-            <!-- 统计数据概览 -->
-            <NCard title="收付款统计" :bordered="false">
-              <div class="statistics-section">
-                <div class="stat-item">
-                  <div class="stat-label">合同总金额</div>
-                  <div class="stat-value primary">{{ formatMoney(statistics.totalAmount) }}</div>
-                </div>
-                <NDivider />
-                <div class="stat-item">
-                  <div class="stat-label">已收款金额</div>
-                  <div class="stat-value success">{{ formatMoney(statistics.receivedAmount) }}</div>
-                </div>
-                <NDivider />
-                <div class="stat-item">
-                  <div class="stat-label">已付款金额</div>
-                  <div class="stat-value info">{{ formatMoney(statistics.paidAmount) }}</div>
-                </div>
-                <NDivider />
-                <div class="stat-item">
-                  <div class="stat-label">待收/付金额</div>
-                  <div class="stat-value warning">{{ formatMoney(statistics.pendingAmount) }}</div>
-                </div>
-                <NDivider />
-                <div class="stat-item">
-                  <div class="stat-label">收款进度</div>
-                  <div class="progress-wrapper">
-                    <NProgress
-                      type="line"
-                      :percentage="
-                        statistics.totalAmount > 0
-                          ? Math.round((statistics.receivedAmount / statistics.totalAmount) * 100)
-                          : 0
-                      "
-                      indicator-text-color="#67c23a"
-                      fill-color="#67c23a"
-                    />
-                  </div>
-                </div>
-              </div>
-            </NCard>
-
-            <!-- 快捷操作 -->
-            <NCard title="快捷操作" :bordered="false" style="margin-top: 16px">
-              <div class="quick-actions">
-                <NButton block style="margin-bottom: 8px">
-                  <template #icon>
-                    <NIcon :component="AddOutline" aria-hidden="true" />
-                  </template>
-                  新建任务
-                </NButton>
-                <NButton block style="margin-bottom: 8px">
-                  <template #icon>
-                    <NIcon :component="CashOutline" aria-hidden="true" />
-                  </template>
-                  添加收款记录
-                </NButton>
-                <NButton block style="margin-bottom: 8px">
-                  <template #icon>
-                    <NIcon :component="CardOutline" aria-hidden="true" />
-                  </template>
-                  添加付款记录
-                </NButton>
-                <NButton block style="margin-bottom: 8px">
-                  <template #icon>
-                    <NIcon :component="ReceiptOutline" aria-hidden="true" />
-                  </template>
-                  添加发票
-                </NButton>
-                <NButton block>
-                  <template #icon>
-                    <NIcon :component="DocumentTextOutline" aria-hidden="true" />
-                  </template>
-                  上传附件
-                </NButton>
-              </div>
-            </NCard>
-
-            <!-- 最近动态 -->
-            <NCard title="最近动态" :bordered="false" style="margin-top: 16px">
+            <NCard title="最近动态" :bordered="false">
               <template #extra>
                 <NButton text type="primary" size="tiny">查看全部</NButton>
               </template>
@@ -714,128 +627,15 @@ watch(
   width: 100%;
 }
 
-.contract-header {
-  padding-left: 12px;
-  border-left: 4px solid;
-  margin-bottom: 16px;
-}
-
-.contract-title {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  color: #333;
-}
-
-.contract-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.meta-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: #666;
-}
-
-.meta-separator {
-  color: #e8e8e8;
-}
-
-.contract-amount-summary {
-  display: flex;
-  justify-content: space-between;
-  padding: 16px;
-  background: var(--hover-bg-color);
-  border-radius: 8px;
-}
-
-.amount-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.amount-label {
-  font-size: 12px;
-  color: #999;
-}
-
-.amount-value {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.amount-value.primary {
-  color: #333;
-}
-
-.amount-value.success {
-  color: #67c23a;
-}
-
-.amount-value.info {
-  color: #0088fe;
-}
-
-.amount-value.warning {
-  color: #e6a23c;
-}
-
-.statistics-section {
-  display: flex;
-  flex-direction: column;
-}
-
-.stat-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 0;
-}
-
-.stat-label {
-  font-size: 13px;
-  color: #666;
-}
-
-.stat-value {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.stat-value.primary {
-  color: #333;
-}
-
-.stat-value.success {
-  color: #67c23a;
-}
-
-.stat-value.info {
-  color: #0088fe;
-}
-
-.stat-value.warning {
-  color: #e6a23c;
-}
-
-.progress-wrapper {
-  flex: 1;
-  margin-left: 16px;
-  max-width: 120px;
-}
-
-.quick-actions {
-  display: flex;
-  flex-direction: column;
-}
-
+/*
+ * 20261105-chenweihua 需求2/4 一并删除的失效样式：
+ * .contract-header/.contract-title/.contract-meta/.meta-item/.meta-separator/
+ * .contract-amount-summary 及 .amount-* —— 折叠卡里自写的标题、meta 行、金额摘要已整体交给
+ * BasicInfo（样式在 BasicInfo.vue 内 scoped 定义）；
+ * .statistics-section / .stat-item / .stat-label / .stat-value / .progress-wrapper —— 右侧「收付款统计」卡已删；
+ * .quick-actions —— 右侧「快捷操作」卡已改成顶部 NDropdown。
+ * 这些选择器在本文件模板中已无任何命中节点，留着就是死代码。
+ */
 .recent-activities {
   display: flex;
   flex-direction: column;
