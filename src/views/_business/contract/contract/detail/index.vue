@@ -202,8 +202,26 @@ const paymentRecordList = ref<PaymentRecord[]>([]);
  */
 const currentTab = ref('payment');
 
-/** 合同基础信息折叠状态 */
-const basicInfoCollapsed = ref(false);
+/**
+ * 需求11：元数据（创建人 / 创建时间 / 创建部门 / 采购来源）。
+ * 原来这四条是 BasicInfo.vue 右下角一张独立的「元数据」卡，现按要求挪到顶部
+ * 「合同编号」的右边，用文字键值对直接展示，BasicInfo 里那张卡随之删除（数据不丢，只是换位置）。
+ * 只放有值的项：创建部门/采购来源为空时整项不渲染，沿用原卡 v-if 的口径，避免出现「创建部门：」空标签。
+ * 注意 createDate 是映射层（types.ts mapBackendToContractDetail）承接后端 createTime 的唯一字段，
+ * ContractDetail 类型上并没有 createTime，原卡里 `data.createDate || data.createTime` 的后半段是存量类型错误，这里不再沿用。
+ */
+const metaPairs = computed(() => {
+  const d = contractDetail.value;
+  if (!d) {
+    return [];
+  }
+  return [
+    { label: '创建人', value: d.createBy },
+    { label: '创建时间', value: d.createDate ? d.createDate.substring(0, 10) : '' },
+    { label: '创建部门', value: d.deptName },
+    { label: '采购来源', value: d.purchase }
+  ].filter(item => Boolean(item.value));
+});
 
 /** 最近动态（占位数据） */
 const recentActivities = ref<RecentActivity[]>([
@@ -405,7 +423,14 @@ watch(
                 </template>
                 返回
               </NButton>
+              <!-- 需求11：合同名称挪到「合同编号」左侧，顶部一行即「名称 + 编号 + 元数据」的身份信息。 -->
+              <span class="contract-name">{{ contractDetail?.name || contractDetail?.contractName || '-' }}</span>
               <span class="contract-id">合同编号：{{ contractDetail?.no || contractDetail?.contractNo || '-' }}</span>
+              <!-- 需求11：元数据渲染在「合同编号」右侧，取数与空值过滤见 script 里的 metaPairs。 -->
+              <span v-for="item in metaPairs" :key="item.label" class="meta-pair">
+                <span class="meta-pair-label">{{ item.label }}：</span>
+                <span class="meta-pair-value">{{ item.value }}</span>
+              </span>
               <!--
                 需求1：三个标签统一成同一种外观（round + small）。
                 原来「履行中」走 NTag 自带的 :type 配色、没有 size，是 28px 的圆角标签；
@@ -483,26 +508,20 @@ watch(
              部门、甲乙方、四项金额摘要，和 BasicInfo 的内容是同一批数据；右侧「收付款统计」卡是
              第三份拷贝（正是需求里选中的那三处 div）。三份合一，重复字段不再自写。
         -->
+        <!--
+          需求12：删除「合同基本信息」这张标题行。它原本还自带一个「收起/展开」按钮，
+          标题没了、按钮就没有作用对象，故连同 basicInfoCollapsed 状态、NCollapseTransition
+          外壳和 .card-header 样式一起清掉，卡内只剩 BasicInfo 一个子组件。
+        -->
         <NCard :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <span>合同基本信息</span>
-              <NButton text size="small" @click="basicInfoCollapsed = !basicInfoCollapsed">
-                {{ basicInfoCollapsed ? '展开' : '收起' }}
-              </NButton>
-            </div>
-          </template>
-
-          <NCollapseTransition :show="!basicInfoCollapsed">
-            <!--
-              BasicInfo 的 prop 名是 data（不是 contract-data）：名字对不上时它收到的是 undefined，
-              组件一渲染就抛「Cannot read properties of undefined (reading 'no')」（实测详情页
-              连报 no / partyA / content / belongProject / createBy 五条），基本信息整块空白。
-              {} 兜底只是为满足 ContractDetail 的非空类型，真正渲染时机由外层
-              v-else-if="contractDetail" 保证。
-            -->
-            <BasicInfo :data="contractDetail || ({} as ContractDetail)" />
-          </NCollapseTransition>
+          <!--
+            BasicInfo 的 prop 名是 data（不是 contract-data）：名字对不上时它收到的是 undefined，
+            组件一渲染就抛「Cannot read properties of undefined (reading 'no')」（实测详情页
+            连报 no / partyA / content / belongProject / createBy 五条），基本信息整块空白。
+            {} 兜底只是为满足 ContractDetail 的非空类型，真正渲染时机由外层
+            v-else-if="contractDetail" 保证。
+          -->
+          <BasicInfo :data="contractDetail || ({} as ContractDetail)" />
         </NCard>
 
         <!--
@@ -598,8 +617,17 @@ watch(
 
 .toolbar-left {
   display: flex;
+  /* 需求11 后这一行多了「合同名称」和四条元数据，窄屏必须允许换行，否则右侧按钮组会被挤出可视区 */
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+
+/* 需求11：合同名称是这一行的主语，字号/字重高于编号与元数据，形成「名称 > 编号 > 元数据」的层级 */
+.contract-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1f2225;
 }
 
 .toolbar-right {
@@ -612,6 +640,20 @@ watch(
   color: #666;
 }
 
+/* 需求11：顶部元数据文字键值对，沿用原「元数据」卡的弱化配色（标签浅灰、值中灰），13px 与编号同基准 */
+.meta-pair {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.meta-pair-label {
+  color: #999;
+}
+
+.meta-pair-value {
+  color: #666;
+}
+
 .contract-content {
   /* 内容区 */
 }
@@ -620,18 +662,12 @@ watch(
   border-radius: 8px;
 }
 
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-}
-
 /*
  * 20261105-chenweihua 需求2/4 一并删除的失效样式：
  * .contract-header/.contract-title/.contract-meta/.meta-item/.meta-separator/
  * .contract-amount-summary 及 .amount-* —— 折叠卡里自写的标题、meta 行、金额摘要已整体交给
  * BasicInfo（样式在 BasicInfo.vue 内 scoped 定义）；
+ * 需求12 又删除了 .card-header ——「合同基本信息」标题行连同「收起/展开」按钮整体去掉后该选择器不再有命中节点。
  * .statistics-section / .stat-item / .stat-label / .stat-value / .progress-wrapper —— 右侧「收付款统计」卡已删；
  * .quick-actions —— 右侧「快捷操作」卡已改成顶部 NDropdown。
  * 这些选择器在本文件模板中已无任何命中节点，留着就是死代码。

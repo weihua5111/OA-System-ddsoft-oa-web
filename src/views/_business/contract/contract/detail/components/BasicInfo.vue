@@ -34,8 +34,7 @@ import {
   CheckmarkCircleOutline,
   CopyOutline,
   DocumentTextOutline,
-  PersonOutline,
-  TimeOutline
+  PersonOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
@@ -196,6 +195,19 @@ const warrantyText = computed(() => {
   return `${props.data.qualityCount}${unitMap[props.data.qualityUnit || '1'] || '天'}`;
 });
 
+/**
+ * 需求14：日期键值对（签订/生效/到期/质保）。
+ * 取值口径与改前的 .date-grid 四块完全一致，只是渲染形态由「图标底色块」变成「文字键值对」，
+ * 位置也从独立的一节挪到「合同编号」这一行的右侧，故这里只做取数，不加任何新逻辑。
+ * 必须排在 warrantyText 之后：本数组在 computed 里读 warrantyText.value。
+ */
+const datePairs = computed(() => [
+  { label: '签订日期', value: formatDate(props.data.signTime || props.data.signingDate) },
+  { label: '生效日期', value: formatDate(props.data.startTime || props.data.startDate) },
+  { label: '到期日期', value: formatDate(props.data.endTime || props.data.endDate) },
+  { label: '质保期', value: warrantyText.value }
+]);
+
 /** 质保开始时间 */
 const warrantyStartDate = computed(() => {
   if (!props.data.qualityStartDate) {
@@ -284,6 +296,19 @@ const hasPartyBContact = computed(() => {
                   </template>
                   {{ copySuccess ? '已复制' : '复制合同编号' }}
                 </NTooltip>
+
+                <!--
+                  需求14：签订/生效/到期/质保四个日期，原来是带图标底色块的 2×2 网格，
+                  改成纯文字键值对横向排在「合同编号」这一行的右边。
+                  用 v-for 而不是四段重复标签：四项结构完全一致，只有 label/value 两列，
+                  数组一处定义（见 script 里的 datePairs），以后增删字段只动数据不动模板。
+                -->
+                <div class="date-pairs">
+                  <span v-for="item in datePairs" :key="item.label" class="date-pair">
+                    <span class="date-pair-label">{{ item.label }}：</span>
+                    <span class="date-pair-value">{{ item.value }}</span>
+                  </span>
+                </div>
               </div>
               <h2 class="contract-title">{{ data.name || data.contractName || '-' }}</h2>
               <div class="contract-tags">
@@ -311,72 +336,31 @@ const hasPartyBContact = computed(() => {
                 </div>
               </div>
 
-              <div class="amount-stats">
-                <div class="amount-stat-item">
-                  <div class="stat-label">
-                    {{ data.paymentType === '2' ? '已收金额' : '已付金额' }}
-                  </div>
-                  <div class="stat-value success">
-                    ￥{{ formatMoney(data.paymentType === '2' ? data.gathering : data.payment) }}
-                  </div>
+              <!--
+                需求13：一行三个金额卡。原来「已付/待付」被包在 .amount-stats 里竖排成一列，
+                和左侧「合同总金额」拼起来一行只有两块；现在三块都是 .amount-section（3 列等宽网格）
+                的直接子项，包裹层删掉——同一网格下的三个格子不需要再多一层盒模型。
+              -->
+              <div class="amount-stat-item">
+                <div class="stat-label">
+                  {{ data.paymentType === '2' ? '已收金额' : '已付金额' }}
                 </div>
-                <div class="amount-stat-item">
-                  <div class="stat-label">
-                    {{ data.paymentType === '2' ? '待收金额' : '待付金额' }}
-                  </div>
-                  <div class="stat-value warning">
-                    ￥{{
-                      formatMoney(
-                        data.paymentType === '2'
-                          ? (data.contractMoney || data.amount || 0) - (data.gathering || 0)
-                          : (data.contractMoney || data.amount || 0) - (data.payment || 0)
-                      )
-                    }}
-                  </div>
+                <div class="stat-value success">
+                  ￥{{ formatMoney(data.paymentType === '2' ? data.gathering : data.payment) }}
                 </div>
               </div>
-            </div>
-
-            <NDivider />
-
-            <!-- 日期信息区 -->
-            <div class="date-section">
-              <div class="date-grid">
-                <div class="date-item">
-                  <div class="date-icon">
-                    <NIcon :component="TimeOutline" aria-hidden="true" />
-                  </div>
-                  <div class="date-content">
-                    <div class="date-label">签订日期</div>
-                    <div class="date-value">{{ formatDate(data.signTime || data.signingDate) }}</div>
-                  </div>
+              <div class="amount-stat-item">
+                <div class="stat-label">
+                  {{ data.paymentType === '2' ? '待收金额' : '待付金额' }}
                 </div>
-                <div class="date-item">
-                  <div class="date-icon">
-                    <NIcon :component="TimeOutline" aria-hidden="true" />
-                  </div>
-                  <div class="date-content">
-                    <div class="date-label">生效日期</div>
-                    <div class="date-value">{{ formatDate(data.startTime || data.startDate) }}</div>
-                  </div>
-                </div>
-                <div class="date-item">
-                  <div class="date-icon">
-                    <NIcon :component="TimeOutline" aria-hidden="true" />
-                  </div>
-                  <div class="date-content">
-                    <div class="date-label">到期日期</div>
-                    <div class="date-value">{{ formatDate(data.endTime || data.endDate) }}</div>
-                  </div>
-                </div>
-                <div class="date-item">
-                  <div class="date-icon warning">
-                    <NIcon :component="TimeOutline" aria-hidden="true" />
-                  </div>
-                  <div class="date-content">
-                    <div class="date-label">质保期</div>
-                    <div class="date-value">{{ warrantyText }}</div>
-                  </div>
+                <div class="stat-value warning">
+                  ￥{{
+                    formatMoney(
+                      data.paymentType === '2'
+                        ? (data.contractMoney || data.amount || 0) - (data.gathering || 0)
+                        : (data.contractMoney || data.amount || 0) - (data.payment || 0)
+                    )
+                  }}
                 </div>
               </div>
             </div>
@@ -625,28 +609,6 @@ const hasPartyBContact = computed(() => {
               </div>
             </div>
           </NCard>
-
-          <!-- 元数据信息 -->
-          <NCard title="元数据" :bordered="false" class="info-card meta-card" style="margin-top: 16px">
-            <div class="meta-grid">
-              <div class="meta-item">
-                <span class="meta-label">创建人：</span>
-                <span class="meta-value">{{ data.createBy || '-' }}</span>
-              </div>
-              <div class="meta-item">
-                <span class="meta-label">创建时间：</span>
-                <span class="meta-value">{{ formatDate(data.createDate || data.createTime) }}</span>
-              </div>
-              <div v-if="data.deptName" class="meta-item">
-                <span class="meta-label">创建部门：</span>
-                <span class="meta-value">{{ data.deptName }}</span>
-              </div>
-              <div v-if="data.purchase" class="meta-item">
-                <span class="meta-label">采购来源：</span>
-                <span class="meta-value">{{ data.purchase }}</span>
-              </div>
-            </div>
-          </NCard>
         </NGi>
       </NGrid>
     </div>
@@ -675,6 +637,7 @@ const hasPartyBContact = computed(() => {
 
 .contract-no-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
@@ -718,15 +681,17 @@ const hasPartyBContact = computed(() => {
   flex-wrap: wrap;
 }
 
-/* 金额区域 */
+/* 金额区域：需求13 —— 合同总金额 / 已付(收) / 待付(收) 三块等宽并排。
+   用 grid 而不是 flex：三列宽度由 grid-template-columns 一次定死，
+   少一张卡时也不会把剩下的卡拉宽变形，等宽等高都由网格天然保证。 */
 .amount-section {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   align-items: stretch;
 }
 
 .amount-card {
-  flex: 1;
   padding: 16px;
   border-radius: 8px;
   background: linear-gradient(135deg, #0088fe 0%, #0055cc 100%);
@@ -759,16 +724,9 @@ const hasPartyBContact = computed(() => {
   font-family: 'DIN Alternate', 'Helvetica Neue', Arial, sans-serif;
 }
 
-.amount-stats {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 12px;
-}
-
+/* 需求13：原 .amount-stats 包裹层已删（两块不再竖排），三格直接同层并排，内边距与总金额卡对齐 */
 .amount-stat-item {
-  padding: 12px;
+  padding: 16px;
   background: #f9f9f9;
   border-radius: 8px;
 }
@@ -792,54 +750,29 @@ const hasPartyBContact = computed(() => {
   color: #e6a23c;
 }
 
-/* 日期区域 */
-.date-section {
-  padding: 8px 0;
-}
-
-.date-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
-
-.date-item {
+/* 需求14：日期由独立一节（带图标底色块的 2×2 网格）改成文字键值对，挂在「合同编号」行右侧。
+   .date-pairs 自身用 flex 横向排 4 项；左内边距 + 分隔线把它与编号/复制按钮在视觉上分组，
+   窄容器下整行 flex-wrap 换行，4 项也一起换行，不会挤压编号。 */
+.date-pairs {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: var(--hover-bg-color);
-  border-radius: 8px;
+  gap: 4px 16px;
+  margin-left: 8px;
+  padding-left: 16px;
+  border-left: 1px solid #eee;
 }
 
-.date-icon {
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #e6f7ff;
-  color: #0088fe;
-  border-radius: 8px;
+.date-pair {
+  font-size: 13px;
+  white-space: nowrap;
 }
 
-.date-icon.warning {
-  background: #fff7e6;
-  color: #e6a23c;
+.date-pair-label {
+  color: #666;
 }
 
-.date-content {
-  flex: 1;
-}
-
-.date-label {
-  font-size: 12px;
-  color: #999;
-  margin-bottom: 2px;
-}
-
-.date-value {
-  font-size: 14px;
+.date-pair-value {
   color: #333;
   font-weight: 500;
 }
@@ -1054,44 +987,9 @@ const hasPartyBContact = computed(() => {
   gap: 8px;
 }
 
-/* 元数据区域 */
-.meta-card {
-  background: var(--hover-bg-color);
-}
-
-.meta-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.meta-item {
-  display: flex;
-  font-size: 12px;
-}
-
-.meta-label {
-  color: #999;
-  min-width: 70px;
-}
-
-.meta-value {
-  color: #666;
-}
-
-/* 响应式布局 */
-@media (max-width: 1200px) {
+/* 响应式布局：容器不足 900px 时三块金额卡改为纵向堆叠，保证金额文本不被压缩 */
+@media (max-width: 900px) {
   .amount-section {
-    flex-direction: column;
-  }
-
-  .date-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 768px) {
-  .date-grid {
     grid-template-columns: 1fr;
   }
 }
