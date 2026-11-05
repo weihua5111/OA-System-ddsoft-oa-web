@@ -24,9 +24,15 @@
  *  8) 分页：/task/{contractId} 没有分页参数，一次返回该合同全部任务，只能本地切片。
  *     原来在 computed 里写 pagination.total 属于「计算属性带副作用」，现已拆成纯切片 + filteredTotal；
  *     NPagination 也没有 total 这个 prop（只有 itemCount / pageCount），原来传 total 是无效的。
+ *  9) 需求7「超时」：超时不是后端状态，是 dueDate + status 现算出来的展示态，只在渲染层加标签，
+ *     绝不回写后端；状态仍然只用 pending / processing / completed / cancelled 四个白名单值。
+ *     本仓库检索下来没有「可指定接收人的站内信发送接口」（/admin/oanotice/* 只有查询与已读、
+ *     /system/contract/* 没有提醒端点），所以「提醒合同负责人」落成页内常驻提醒 + 一条真实落库的
+ *     汇报评论，不做点了没动静的假按钮。
  */
 import { computed, h, ref, watch } from 'vue';
 import {
+  NAlert,
   NAvatar,
   NButton,
   NButtonGroup,
@@ -68,7 +74,7 @@ import {
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import type { TaskComment, TaskItem, TaskPriority, TaskStatus } from '../../types';
+import type { ContractDetail, TaskComment, TaskItem, TaskPriority, TaskStatus } from '../../types';
 import { addTaskComment, deleteTask, fetchTaskCommentList, fetchTaskList, saveTask, updateTaskStatus } from '../../api';
 
 /** ========== 类型定义 ========== */
@@ -99,10 +105,18 @@ interface Props {
    * 只传 contract-id，不再显式传 editable，留 false 会让「新建任务」永远点不到。
    */
   editable?: boolean;
+  /**
+   * 合同详情（父页通用分支 index.vue 已把 contractDetail 传给所有页签，这里只需声明接收）
+   * 20261105-chenweihua 需求7：超时提醒的文案要写「请合同负责人 X 跟进」，
+   * 而任务接口只带任务自己的 assignee，拿不到合同层面的负责人，必须靠这份详情数据。
+   * 父页详情是异步加载的，加载中会先传 null，所以类型如实标可空，取值处再兜底。
+   */
+  contractData?: ContractDetail | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  editable: true
+  editable: true,
+  contractData: null
 });
 
 /** ========== 常量定义 ========== */
@@ -227,6 +241,16 @@ const taskComments = ref<TaskComment[]>([]);
 const newComment = ref('');
 const commentSubmitting = ref(false);
 
+/**
+ * 负责人汇报（20261105-chenweihua 需求7）
+ * reportSubmitting 与表格里的 statusUpdatingId 是同一个防连点思路，只是这里是「一条任务的两个动作」
+ * 共用一个闸门，比按行记 id 更简单，也不会和表格快速改状态互相踩。
+ */
+const reportSubmitting = ref(false);
+/** 未完成汇报的原因输入；展开与否单独用 reportFormVisible，避免点「未按时完成」就直接写库 */
+const overdueReason = ref('');
+const reportFormVisible = ref(false);
+
 /** 表单数据 */
 const formData = ref<TaskFormData>(emptyForm());
 
@@ -263,8 +287,30 @@ const taskStats = computed(() => {
     total: list.length,
     processing: list.filter(t => t.status === 'processing').length,
     completed: list.filter(t => t.status === 'completed').length,
+    // 需求7：超时口径就是派生的 isOverdue（未完成、未取消且已过截止日），
+    // 与列表标签、顶部提醒同源于一个函数，三处不会出现「数字对不上标签」。
     overdue: list.filter(t => isOverdue(t)).length
   };
+});
+
+/**
+ * 合同负责人姓名（20261105-chenweihua 需求7）
+ * 任务接口只带任务自己的 assigneeName，合同层面的负责人只能从父页传下来的 contractData 取
+ * （字段是 principalName，与合同表单同一个来源）。详情没加载完或后端没给这个字段时兜底 '-'，
+ * 宁可显示占位符也不编一个名字出来。
+ */
+const contractPrincipalName = computed(() => props.contractData?.principalName?.trim() || '-');
+
+/**
+ * 详情里的「汇报」入口是否展示（需求7）
+ * completed / cancelled 已是终态，再给一个「汇报完成」按钮只会把已定型的任务又盖一次，所以直接隐藏。
+ * 权限沿用本页既有约定 props.editable：不额外做「必须是任务负责人本人」的判断——
+ * 本组件没有登录态用户ID可比对，硬加判断只会让按钮永远点不出来。
+ */
+const canReportTask = computed(() => {
+  const task = detailTask.value;
+  if (!task) return false;
+  return props.editable && (task.status === 'pending' || task.status === 'processing');
 });
 
 /** 甘特图时间范围（本月） */
@@ -330,6 +376,19 @@ function isOverdue(task: TaskItem): boolean {
   }
   // 'yyyy-MM-dd' 是定长补零格式，字符串比较即日期比较，不必再 new Date() 走时区
   return task.dueDate < todayStr();
+}
+
+/**
+ * 超时天数（20261105-chenweihua 需求7）
+ * 提醒文案要写清「已经拖了几天」，只给一个截止日期让合同负责人自己心算不友好。
+ * 两个日期都先归一到本地零点再相减，避免 dueDate 带时间部分时算出 0.6 天这种数；
+ * 结果再 Math.max(...,1) 夹一次：isOverdue 为真时至少是 1 天，不会输出 0 天这种自相矛盾的文案。
+ */
+function overdueDays(task: TaskItem): number {
+  const due = dateStrToTs(task.dueDate);
+  const today = dateStrToTs(todayStr());
+  if (due === null || today === null) return 0;
+  return Math.max(Math.floor((today - due) / 86400000), 1);
 }
 
 /**
@@ -422,6 +481,10 @@ function openDetailDrawer(task: TaskItem) {
   detailTask.value = task;
   taskComments.value = [];
   newComment.value = '';
+  // 需求7：汇报表单是任务级的临时状态，切到另一条任务必须清干净，
+  // 否则上一条填的原因会带进这一条的汇报评论里（评论没有删除接口，写错就撤不回来）。
+  overdueReason.value = '';
+  reportFormVisible.value = false;
   detailDrawerVisible.value = true;
   void loadTaskComments(task.id);
 }
@@ -542,6 +605,83 @@ async function handleAddComment() {
   } finally {
     commentSubmitting.value = false;
   }
+}
+
+/**
+ * 负责人汇报「已完成」（20261105-chenweihua 需求7）
+ * 走已有的 PUT /task/{id}/status + completed：这条接口只动状态列，服务端会连带把 progress 置 100、
+ * 补 completedDate。绝不能用 saveTask 整行覆盖（手上只有详情行，漏列即清列，见文件头第 2 条），
+ * 也不能自造 overdue / reported 这类状态——后端白名单只有 pending/processing/completed/cancelled。
+ */
+async function handleReportComplete(): Promise<void> {
+  const task = detailTask.value;
+  if (!task || reportSubmitting.value) return;
+  reportSubmitting.value = true;
+  try {
+    const res = await updateTaskStatus(task.id, 'completed');
+    if (res.code === '0') {
+      message.success('已汇报：任务完成');
+      // 联动值（progress / completedDate）以服务端为准，改完重拉；
+      // loadTaskList 内部会把 detailTask 重新指向新对象，抽屉里的状态标签同步刷新
+      await loadTaskList();
+    } else {
+      message.error(res.message);
+    }
+  } finally {
+    reportSubmitting.value = false;
+  }
+}
+
+/**
+ * 负责人汇报「未按时完成」（需求7）
+ * 后端没有「汇报」这张表，也没有可指定接收人的站内信接口，所以把汇报落成一条真实评论：
+ * 评论是唯一能持久化「谁在什么时候说了没做完、为什么没做完」的通道，合同负责人打开任务就能看到。
+ * 提交顺序是先写评论、后推进状态：评论失败就整体不成立（宁可状态不动，也不能出现
+ * 「状态变了却查不到汇报记录」的对不上账）；评论成功而状态推进失败时单独告警，如实说明。
+ */
+async function handleReportIncomplete(): Promise<void> {
+  const task = detailTask.value;
+  const reason = overdueReason.value.trim();
+  if (!task || reportSubmitting.value) return;
+  if (!reason) {
+    message.warning('请填写未完成原因');
+    return;
+  }
+  reportSubmitting.value = true;
+  try {
+    const overdueTip = isOverdue(task) ? `，已超时 ${overdueDays(task)} 天` : '';
+    const content = [
+      `负责人汇报：未按时完成（截止时间 ${task.dueDate || '未设置'}${overdueTip}）`,
+      `未完成原因：${reason}`,
+      `请合同负责人 ${contractPrincipalName.value} 及时跟进。`
+    ].join('\n');
+    const res = await addTaskComment({ taskId: task.id, content });
+    if (res.code !== '0') {
+      message.error(res.message);
+      return;
+    }
+    // 报「没做完」本身就是任务在推进的信号，所以只在 pending 时顺带推进成 processing；
+    // 已经是 processing 就不多打一次无意义的 PUT，completed / cancelled 走不到这里（入口已隐藏）。
+    let advanced = true;
+    if (task.status === 'pending') {
+      const statusRes = await updateTaskStatus(task.id, 'processing');
+      advanced = statusRes.code === '0';
+      if (!advanced) message.warning(`汇报已记录，但状态推进失败：${statusRes.message}`);
+    }
+    if (advanced) message.success('汇报已提交');
+    overdueReason.value = '';
+    reportFormVisible.value = false;
+    await loadTaskComments(task.id);
+    await loadTaskList();
+  } finally {
+    reportSubmitting.value = false;
+  }
+}
+
+/** 收起未完成汇报表单并丢弃已填原因：评论一旦提交就删不掉，所以给「取消」但不给「撤回」 */
+function handleCancelReport(): void {
+  overdueReason.value = '';
+  reportFormVisible.value = false;
 }
 
 /** 切换优先级 */
@@ -685,15 +825,17 @@ const columns: DataTableColumns<TaskItem> = [
       if (!row.dueDate) {
         return h(NText, { depth: 3 }, { default: () => '-' });
       }
-      const overdue = isOverdue(row);
-      return h(
-        NText,
-        {
-          class: overdue ? 'overdue-text' : '',
-          style: overdue ? { color: '#f56c6c' } : {}
-        },
-        { default: () => row.dueDate }
-      );
+      if (!isOverdue(row)) {
+        return h(NText, {}, { default: () => row.dueDate });
+      }
+      // 20261105-chenweihua 需求7：超时标签挂在截止日期下面——日期和「超时」是同一个事实的两种呈现，
+      // 分开放会让用户以为标签是另一个字段。这里刻意用内联样式而不只是 class：
+      // 表格单元格由子组件 NDataTable 渲染，scoped 样式不一定贴得到这些 vnode（沿用原来日期飘红的写法）。
+      // 「超时」只在渲染层算，不写回后端（状态白名单里没有这个值）。
+      return h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' } }, [
+        h(NText, { class: 'overdue-text', style: { color: '#f56c6c' } }, { default: () => row.dueDate }),
+        h(NTag, { type: 'error', size: 'small', round: true }, { default: () => '超时' })
+      ]);
     }
   },
   {
@@ -847,12 +989,25 @@ function getGanttBarStyle(task: TaskItem) {
             <NIcon :component="AlertCircleOutline" size="24" :color="taskStats.overdue > 0 ? '#f56c6c' : '#909399'" />
             <div class="stat-info">
               <div class="stat-value">{{ taskStats.overdue }}</div>
-              <div class="stat-label">已逾期</div>
+              <!-- 20261105-chenweihua 需求7：口径不变（仍是派生的 isOverdue 计数），只把文案统一成「超时」，与列表标签、顶部提醒同一说法 -->
+              <div class="stat-label">超时未完成</div>
             </div>
           </div>
         </NCard>
       </NGi>
     </NGrid>
+
+    <!--
+      20261105-chenweihua 需求7「提醒合同负责人」
+      本仓库没有可指定接收人的站内信/待办发送接口（/admin/oanotice/* 只有列表与已读，
+      /system/contract/* 也没有提醒端点），所以这里不做「点了没动静的假按钮」，
+      把提醒落成页内常驻可见的告警：谁在看这个页签，谁就能看到有几条超时、该找谁跟进。
+      要真正推送到合同负责人的消息中心，需要后端补一个「按 userId 发送站内信/待办」的接口。
+    -->
+    <NAlert v-if="taskStats.overdue > 0" type="error" show-icon class="overdue-alert">
+      {{ taskStats.overdue }} 项任务已超时未完成，请合同负责人 {{ contractPrincipalName }} 及时跟进。
+      打开任务详情即可由负责人汇报完成情况。
+    </NAlert>
 
     <!-- 操作栏 -->
     <div class="task-toolbar">
@@ -1106,7 +1261,8 @@ function getGanttBarStyle(task: TaskItem) {
               <NTag :type="getPriorityConfig(detailTask.priority).type" round>
                 {{ getPriorityConfig(detailTask.priority).label }}优先级
               </NTag>
-              <NTag v-if="isOverdue(detailTask)" type="error" round>已逾期</NTag>
+              <!-- 20261105-chenweihua 需求7：与列表标签统一叫「超时」，同样由 isOverdue 派生，不是后端状态 -->
+              <NTag v-if="isOverdue(detailTask)" type="error" size="small" round>超时</NTag>
             </NSpace>
           </div>
 
@@ -1144,6 +1300,64 @@ function getGanttBarStyle(task: TaskItem) {
             <div v-if="detailTask.description" class="info-row">
               <span class="info-label">任务描述：</span>
               <div class="info-description">{{ detailTask.description }}</div>
+            </div>
+          </div>
+
+          <!--
+            20261105-chenweihua 需求7：负责人汇报入口（任务负责人在这里回报到底完没完成）
+            汇报完成  -> PUT /task/{id}/status 置 completed，progress / completedDate 由服务端联动；
+            未按时完成 -> 走评论接口真实落库一条汇报（含原因），并在 pending 时顺带推进成 processing。
+            两个动作都只用后端状态白名单里的值；终态任务不显示这个入口（见 canReportTask）。
+          -->
+          <div v-if="canReportTask" class="report-section">
+            <div class="report-header">
+              <NText strong>负责人汇报</NText>
+              <NText v-if="isOverdue(detailTask)" class="overdue-text">
+                已超时 {{ overdueDays(detailTask) }} 天，请尽快给出结论
+              </NText>
+            </div>
+
+            <NSpace align="center">
+              <NButton
+                type="success"
+                size="small"
+                :loading="reportSubmitting"
+                :disabled="reportSubmitting"
+                @click="handleReportComplete"
+              >
+                <template #icon>
+                  <NIcon :component="CheckmarkCircleOutline" aria-hidden="true" />
+                </template>
+                汇报完成
+              </NButton>
+              <!-- 点「未按时完成」只展开原因输入，不直接写库：评论没有删除接口，必须先让人确认内容 -->
+              <NButton v-if="!reportFormVisible" type="warning" size="small" @click="reportFormVisible = true">
+                未按时完成
+              </NButton>
+            </NSpace>
+
+            <div v-if="reportFormVisible" class="report-form">
+              <NInput
+                v-model:value="overdueReason"
+                type="textarea"
+                placeholder="填写未完成原因，汇报会作为评论记录在该任务下"
+                :rows="2"
+                maxlength="200"
+                show-count
+              />
+              <!-- 这里用普通 div 排两个按钮，不用 NSpace：NSpace 是子组件，scoped 样式贴不到它内部的包裹层 -->
+              <div class="report-actions">
+                <NButton size="small" :disabled="reportSubmitting" @click="handleCancelReport">取消</NButton>
+                <NButton
+                  type="primary"
+                  size="small"
+                  :loading="reportSubmitting"
+                  :disabled="!overdueReason.trim()"
+                  @click="handleReportIncomplete"
+                >
+                  提交汇报
+                </NButton>
+              </div>
             </div>
           </div>
 
@@ -1264,6 +1478,11 @@ function getGanttBarStyle(task: TaskItem) {
   font-size: 12px;
   color: #666;
   margin-top: 2px;
+}
+
+/* 需求7：超时提醒条——后端暂无推送接口，页内常驻提醒是它现在的落点 */
+.overdue-alert {
+  margin-bottom: 16px;
 }
 
 /* 操作栏 */
@@ -1459,6 +1678,36 @@ function getGanttBarStyle(task: TaskItem) {
 .overdue-text {
   color: #f56c6c !important;
   font-weight: 500;
+}
+
+/* 需求7：负责人汇报区，紧贴任务信息下面，让「看任务」和「报进度」在同一个视线里 */
+.report-section {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  background: var(--hover-bg-color);
+}
+
+.report-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.report-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.report-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 /* 评论区域 */
