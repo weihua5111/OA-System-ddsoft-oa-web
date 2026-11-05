@@ -532,7 +532,7 @@ const local: App.I18n.Schema = {
     'ai-project': 'AI项目',
     // 20260901-补齐 avue 配置相关路由的 zh 文案，避免面包屑显示 route.xxx
     'avue-config': 'Avue 配置',
-    'avue-config-list': 'Avue 配置列表',
+    'avue-config-list': '配置列表',
     'avue-config-preview': 'Avue 配置预览',
     'avuetable-crud': '数据表格（运行时）',
     'avue-demo': 'Avue 演示',
@@ -770,7 +770,7 @@ const local: App.I18n.Schema = {
     filemanager_filemanager: '文件管理器',
     // 20260901-补齐 avue 配置相关路由的中文文案，避免中文下面包屑显示原始 key
     'avue-config': 'Avue 配置',
-    'avue-config-list': 'Avue 配置列表',
+    'avue-config-list': '配置列表',
     'avue-config-preview': 'Avue 配置预览',
     'avuetable-crud': '数据表格（运行时）',
     'avue-demo': 'Avue 演示',

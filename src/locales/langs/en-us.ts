@@ -787,7 +787,7 @@ const local: App.I18n.Schema = {
     'form-template_form-template': 'Form Template',
     // 20260901-补齐 avue 路由的英文文案，避免英文下面包屑显示原始 key
     'avue-config': 'Avue Config',
-    'avue-config-list': 'Avue Config List',
+    'avue-config-list': 'Config List',
     'avue-config-preview': 'Avue Config Preview',
     'avue-demo': 'Avue Demo',
     // 20260901-补齐文件管理路由英文文案

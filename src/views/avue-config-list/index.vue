@@ -85,7 +85,6 @@ async function loadData() {
       tableData.value = Array.isArray(payload) ? payload : [];
       total.value = tableData.value.length;
     }
-
   } catch (e: any) {
     clearTimeout(timeoutId);
     clearTimeout(safetyTimer);
@@ -219,7 +218,7 @@ onActivated(() => {
 
 <template>
   <div class="avue-config-list">
-    <NCard title="Avue CRUD 配置管理" :bordered="false" class="list-card">
+    <NCard title="CRUD 配置管理" :bordered="false" class="list-card">
       <!-- 搜索栏 + 操作按钮 -->
       <template #header-extra>
         <NSpace>
