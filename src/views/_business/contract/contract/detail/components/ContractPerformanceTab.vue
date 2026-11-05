@@ -166,18 +166,18 @@ const emit = defineEmits<{
 
 /** Milestone Status Map */
 const MILESTONE_STATUS_MAP: Record<MilestoneStatus, { label: string; color: string; bgColor: string }> = {
-  pending: { label: 'Pending', color: '#909399', bgColor: 'rgba(144, 147, 153, 0.1)' },
-  in_progress: { label: 'In Progress', color: '#0088fe', bgColor: 'rgba(0, 136, 254, 0.1)' },
-  completed: { label: 'Completed', color: '#67c23a', bgColor: 'rgba(103, 194, 58, 0.1)' },
-  overdue: { label: 'Overdue', color: '#f56c6c', bgColor: 'rgba(245, 108, 108, 0.1)' }
+  pending: { label: '待开始', color: '#909399', bgColor: 'rgba(144, 147, 153, 0.1)' },
+  in_progress: { label: '进行中', color: '#0088fe', bgColor: 'rgba(0, 136, 254, 0.1)' },
+  completed: { label: '已完成', color: '#67c23a', bgColor: 'rgba(103, 194, 58, 0.1)' },
+  overdue: { label: '已逾期', color: '#f56c6c', bgColor: 'rgba(245, 108, 108, 0.1)' }
 };
 
 /** Record Type Map */
 const RECORD_TYPE_MAP: Record<RecordType, { label: string; color: string }> = {
-  progress: { label: 'Progress', color: '#0088fe' },
-  evaluation: { label: 'Evaluation', color: '#e6a23c' },
-  issue: { label: 'Issue', color: '#f56c6c' },
-  milestone: { label: 'Milestone', color: '#67c23a' }
+  progress: { label: '进度', color: '#0088fe' },
+  evaluation: { label: '评价', color: '#e6a23c' },
+  issue: { label: '问题', color: '#f56c6c' },
+  milestone: { label: '里程碑', color: '#67c23a' }
 };
 
 /** Acceptance Status Map */
@@ -185,10 +185,10 @@ const ACCEPTANCE_STATUS_MAP: Record<
   AcceptanceItem['status'],
   { label: string; type: 'default' | 'success' | 'error' | 'warning' }
 > = {
-  pending: { label: 'Pending', type: 'warning' },
-  passed: { label: 'Passed', type: 'success' },
-  failed: { label: 'Failed', type: 'error' },
-  not_applicable: { label: 'N/A', type: 'default' }
+  pending: { label: '待验收', type: 'warning' },
+  passed: { label: '已通过', type: 'success' },
+  failed: { label: '未通过', type: 'error' },
+  not_applicable: { label: '不适用', type: 'default' }
 };
 
 // ==================== Props & Emits ====================
@@ -320,13 +320,13 @@ const radarData = computed(() => {
 
 const milestoneColumns = computed<DataTableColumns<Milestone>>(() => [
   {
-    title: 'Milestone',
+    title: '里程碑',
     key: 'name',
     width: 200,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Plan Date',
+    title: '计划日期',
     key: 'planDate',
     width: 120,
     render(row) {
@@ -334,7 +334,7 @@ const milestoneColumns = computed<DataTableColumns<Milestone>>(() => [
     }
   },
   {
-    title: 'Actual Date',
+    title: '实际日期',
     key: 'actualDate',
     width: 120,
     render(row) {
@@ -342,7 +342,7 @@ const milestoneColumns = computed<DataTableColumns<Milestone>>(() => [
     }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 110,
     align: 'center',
@@ -360,7 +360,7 @@ const milestoneColumns = computed<DataTableColumns<Milestone>>(() => [
     }
   },
   {
-    title: 'Progress',
+    title: '进度',
     key: 'progress',
     width: 150,
     render(row) {
@@ -375,7 +375,7 @@ const milestoneColumns = computed<DataTableColumns<Milestone>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 120,
     fixed: 'right',
@@ -394,7 +394,7 @@ const milestoneColumns = computed<DataTableColumns<Milestone>>(() => [
                 onClick: () => handleViewMilestone(row)
               },
               {
-                default: () => 'View'
+                default: () => '查看'
               }
             )
           ]
@@ -406,19 +406,19 @@ const milestoneColumns = computed<DataTableColumns<Milestone>>(() => [
 
 const acceptanceColumns = computed<DataTableColumns<AcceptanceItem>>(() => [
   {
-    title: 'Item',
+    title: '验收项',
     key: 'name',
     width: 200,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Standard',
+    title: '验收标准',
     key: 'standard',
     width: 250,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 100,
     align: 'center',
@@ -435,7 +435,7 @@ const acceptanceColumns = computed<DataTableColumns<AcceptanceItem>>(() => [
     }
   },
   {
-    title: 'Result',
+    title: '验收结果',
     key: 'result',
     width: 150,
     ellipsis: { tooltip: true },
@@ -444,7 +444,7 @@ const acceptanceColumns = computed<DataTableColumns<AcceptanceItem>>(() => [
     }
   },
   {
-    title: 'Check Time',
+    title: '检查时间',
     key: 'checkTime',
     width: 140,
     render(row) {
@@ -484,18 +484,18 @@ function getWarrantyStatus() {
   const { isExpired, daysRemaining, reminderLevel } = props.warranty;
 
   if (isExpired) {
-    return { type: 'error', message: 'Warranty has expired' };
+    return { type: 'error', message: '质保期已到期' };
   }
 
   if (reminderLevel === 'critical') {
-    return { type: 'error', message: `Warranty expires in ${daysRemaining} days - CRITICAL` };
+    return { type: 'error', message: `质保期即将到期，剩余 ${daysRemaining} 天（紧急）` };
   }
 
   if (reminderLevel === 'warning') {
-    return { type: 'warning', message: `Warranty expires in ${daysRemaining} days` };
+    return { type: 'warning', message: `质保期剩余 ${daysRemaining} 天` };
   }
 
-  return { type: 'info', message: `${daysRemaining} days remaining` };
+  return { type: 'info', message: `质保期剩余 ${daysRemaining} 天` };
 }
 
 /** Get KPI color */
@@ -531,9 +531,9 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
     <NGrid :cols="5" :x-gap="16" :y-gap="16" class="stats-grid">
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--total">
-          <NStatistic label="Total Milestones">
+          <NStatistic label="里程碑总数">
             <template #suffix>
-              <span class="stat-suffix">items</span>
+              <span class="stat-suffix">个</span>
             </template>
           </NStatistic>
           <div class="stat-value">
@@ -543,7 +543,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--completed">
-          <NStatistic label="Completed">
+          <NStatistic label="已完成">
             <template #prefix>
               <NIcon :component="CheckmarkCircleOutline" :size="18" aria-hidden="true" />
             </template>
@@ -555,7 +555,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--progress">
-          <NStatistic label="In Progress">
+          <NStatistic label="进行中">
             <template #prefix>
               <NIcon :component="TimeOutline" :size="18" aria-hidden="true" />
             </template>
@@ -567,7 +567,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--overdue">
-          <NStatistic label="Overdue">
+          <NStatistic label="已逾期">
             <template #prefix>
               <NIcon :component="AlertCircleOutline" :size="18" aria-hidden="true" />
             </template>
@@ -579,7 +579,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--quality">
-          <NStatistic label="Overall Progress">
+          <NStatistic label="总体进度">
             <template #suffix>
               <span class="stat-suffix">%</span>
             </template>
@@ -590,17 +590,15 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
     </NGrid>
 
     <!-- Gantt Chart Section -->
-    <NCard title="Performance Timeline" :bordered="false" class="gantt-card">
+    <NCard title="履约时间轴" :bordered="false" class="gantt-card">
       <template #header-extra>
         <NSpace>
-          <NTag v-if="stats.qualityScore > 0" type="success" size="small">
-            Quality Score: {{ qualityScoreDisplay }}
-          </NTag>
+          <NTag v-if="stats.qualityScore > 0" type="success" size="small">质量评分：{{ qualityScoreDisplay }}</NTag>
           <NButton v-if="editable" type="primary" size="small" @click="handleAddMilestone">
             <template #icon>
               <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
-            Add Milestone
+            添加里程碑
           </NButton>
         </NSpace>
       </template>
@@ -610,7 +608,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
         <!-- Timeline Header -->
         <div class="gantt-header">
           <div class="gantt-labels">
-            <div class="gantt-label gantt-label--header">Milestone</div>
+            <div class="gantt-label gantt-label--header">里程碑</div>
             <div v-for="m in milestones" :key="m.id" class="gantt-label">
               {{ m.name }}
             </div>
@@ -670,34 +668,34 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
         <div class="gantt-legend">
           <div class="legend-item">
             <span class="legend-color legend-color--completed" />
-            <span>Completed</span>
+            <span>已完成</span>
           </div>
           <div class="legend-item">
             <span class="legend-color legend-color--in_progress" />
-            <span>In Progress</span>
+            <span>进行中</span>
           </div>
           <div class="legend-item">
             <span class="legend-color legend-color--pending" />
-            <span>Pending</span>
+            <span>待开始</span>
           </div>
           <div class="legend-item">
             <span class="legend-color legend-color--overdue" />
-            <span>Overdue</span>
+            <span>已逾期</span>
           </div>
         </div>
       </div>
 
-      <NEmpty v-if="milestones.length === 0" description="No milestones configured" />
+      <NEmpty v-if="milestones.length === 0" description="尚未配置里程碑" />
     </NCard>
 
     <!-- Detail Tabs -->
     <NCard :bordered="false" class="detail-card">
       <NTabs v-model:value="activeTab" type="line" animated>
         <!-- Performance Records Tab -->
-        <NTabPane name="records" tab="Performance Records">
+        <NTabPane name="records" tab="履约记录">
           <div class="records-container">
             <div class="records-header">
-              <NAlert type="info" :show-icon="false" :bordered="false">Total {{ records.length }} records</NAlert>
+              <NAlert type="info" :show-icon="false" :bordered="false">共 {{ records.length }} 条记录</NAlert>
             </div>
 
             <NTimeline v-if="records.length > 0" class="records-timeline">
@@ -731,35 +729,35 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
               </NTimelineItem>
             </NTimeline>
 
-            <NEmpty v-else description="No performance records" />
+            <NEmpty v-else description="暂无履约记录" />
           </div>
         </NTabPane>
 
         <!-- Evaluation Tab -->
-        <NTabPane name="evaluation" tab="Evaluation">
+        <NTabPane name="evaluation" tab="履约评价">
           <div class="evaluation-container">
             <!-- Latest Evaluation Summary -->
-            <NCard v-if="latestEvaluation" title="Latest Evaluation" :bordered="false" class="evaluation-summary">
+            <NCard v-if="latestEvaluation" title="最近评价" :bordered="false" class="evaluation-summary">
               <NGrid :cols="3" :x-gap="24" :y-gap="16">
                 <NGi>
                   <div class="eval-score">
                     <span class="eval-score__value">{{ latestEvaluation.totalScore }}</span>
                     <span class="eval-score__max">/{{ latestEvaluation.maxScore }}</span>
                   </div>
-                  <div class="eval-label">Total Score</div>
+                  <div class="eval-label">总分</div>
                 </NGi>
                 <NGi>
                   <div class="eval-score">
                     <span class="eval-score__value">{{ achievementRateDisplay }}</span>
                     <span class="eval-score__max">%</span>
                   </div>
-                  <div class="eval-label">Achievement Rate</div>
+                  <div class="eval-label">达成率</div>
                 </NGi>
                 <NGi>
                   <div class="eval-score">
                     <span class="eval-score__value">{{ latestEvaluation.evaluator }}</span>
                   </div>
-                  <div class="eval-label">Evaluator</div>
+                  <div class="eval-label">评价人</div>
                 </NGi>
               </NGrid>
 
@@ -782,27 +780,32 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
               </div>
 
               <div v-if="latestEvaluation.comment" class="eval-comment">
-                <strong>Comment:</strong>
+                <strong>评价意见：</strong>
                 {{ latestEvaluation.comment }}
               </div>
             </NCard>
 
-            <NEmpty v-else description="No evaluation records" />
+            <NEmpty v-else description="暂无评价记录" />
 
             <!-- Evaluation History -->
-            <NCard title="Evaluation History" :bordered="false" class="eval-history">
+            <NCard title="评价历史" :bordered="false" class="eval-history">
               <NDataTable
                 :columns="[
-                  { title: 'Evaluator', key: 'evaluator', width: 120 },
-                  { title: 'Time', key: 'evaluateTime', width: 160, render: row => row.evaluateTime.substring(0, 16) },
+                  { title: '评价人', key: 'evaluator', width: 120 },
                   {
-                    title: 'Total Score',
+                    title: '评价时间',
+                    key: 'evaluateTime',
+                    width: 160,
+                    render: row => row.evaluateTime.substring(0, 16)
+                  },
+                  {
+                    title: '总分',
                     key: 'totalScore',
                     width: 120,
                     render: row => `${row.totalScore}/${row.maxScore}`
                   },
                   {
-                    title: 'Rate',
+                    title: '达成率',
                     key: 'rate',
                     width: 150,
                     render: row =>
@@ -813,7 +816,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
                         showIndicator: false
                       })
                   },
-                  { title: 'Comment', key: 'comment', ellipsis: { tooltip: true } }
+                  { title: '评价意见', key: 'comment', ellipsis: { tooltip: true } }
                 ]"
                 :data="evaluations"
                 :pagination="false"
@@ -823,21 +826,19 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
             </NCard>
 
             <div class="eval-actions">
-              <NButton v-if="editable" type="primary" @click="showEvaluationModal = true">New Evaluation</NButton>
+              <NButton v-if="editable" type="primary" @click="showEvaluationModal = true">新增评价</NButton>
             </div>
           </div>
         </NTabPane>
 
         <!-- Acceptance Tab -->
-        <NTabPane name="acceptance" tab="Acceptance">
+        <NTabPane name="acceptance" tab="验收管理">
           <div class="acceptance-container">
             <div class="acceptance-header">
               <NAlert type="info" :show-icon="false" :bordered="false">
-                {{ passedAcceptanceCount }}/{{ acceptances.length }} items passed
+                已通过 {{ passedAcceptanceCount }}/{{ acceptances.length }} 项
               </NAlert>
-              <NButton v-if="editable" type="primary" size="small" @click="emit('applyAcceptance')">
-                Apply for Acceptance
-              </NButton>
+              <NButton v-if="editable" type="primary" size="small" @click="emit('applyAcceptance')">申请验收</NButton>
             </div>
 
             <NDataTable
@@ -849,12 +850,12 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
               :scroll-x="800"
             />
 
-            <NEmpty v-if="acceptances.length === 0" description="No acceptance items configured" />
+            <NEmpty v-if="acceptances.length === 0" description="尚未配置验收项" />
           </div>
         </NTabPane>
 
         <!-- Warranty Tab -->
-        <NTabPane name="warranty" tab="Warranty">
+        <NTabPane name="warranty" tab="质保管理">
           <div class="warranty-container">
             <NCard v-if="warranty" :bordered="false">
               <NAlert
@@ -869,10 +870,10 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
               <NGrid :cols="2" :x-gap="24" :y-gap="16">
                 <NGi>
                   <NDescriptions label-placement="top" :column="1">
-                    <NDescriptionsItem label="Warranty Start Date">
+                    <NDescriptionsItem label="质保开始日期">
                       {{ formatDate(warranty.startDate) }}
                     </NDescriptionsItem>
-                    <NDescriptionsItem label="Warranty End Date">
+                    <NDescriptionsItem label="质保结束日期">
                       {{ formatDate(warranty.endDate) }}
                     </NDescriptionsItem>
                   </NDescriptions>
@@ -881,7 +882,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
                   <div class="warranty-status">
                     <div class="warranty-days">
                       <span class="warranty-days__value">{{ warranty.isExpired ? 0 : warranty.daysRemaining }}</span>
-                      <span class="warranty-days__label">days {{ warranty.isExpired ? 'expired' : 'remaining' }}</span>
+                      <span class="warranty-days__label">{{ warranty.isExpired ? '天（已过期）' : '天（剩余）' }}</span>
                     </div>
                     <NProgress
                       type="line"
@@ -895,16 +896,16 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
               </NGrid>
 
               <div class="warranty-actions">
-                <NButton v-if="editable" type="warning" @click="emit('extendWarranty')">Extend Warranty</NButton>
+                <NButton v-if="editable" type="warning" @click="emit('extendWarranty')">延长质保</NButton>
               </div>
             </NCard>
 
-            <NEmpty v-else description="No warranty information" />
+            <NEmpty v-else description="暂无质保信息" />
           </div>
         </NTabPane>
 
         <!-- KPI Tab -->
-        <NTabPane name="kpi" tab="KPI Achievement">
+        <NTabPane name="kpi" tab="KPI 达成">
           <div class="kpi-container">
             <NGrid :cols="3" :x-gap="16" :y-gap="16">
               <NGi v-for="kpi in kpis" :key="kpi.label">
@@ -937,7 +938,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
               </NGi>
             </NGrid>
 
-            <NEmpty v-if="kpis.length === 0" description="No KPI data configured" />
+            <NEmpty v-if="kpis.length === 0" description="尚未配置 KPI 指标" />
           </div>
         </NTabPane>
       </NTabs>

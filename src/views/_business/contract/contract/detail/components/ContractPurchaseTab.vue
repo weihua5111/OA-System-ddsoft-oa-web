@@ -208,13 +208,13 @@ const PURCHASE_STATUS_MAP: Record<
   PurchaseStatus,
   { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
 > = {
-  draft: { label: 'Draft', type: 'default' },
-  pending: { label: 'Pending Approval', type: 'warning' },
-  approved: { label: 'Approved', type: 'success' },
-  rejected: { label: 'Rejected', type: 'error' },
-  ordered: { label: 'Ordered', type: 'info' },
-  delivered: { label: 'Delivered', type: 'info' },
-  warehoused: { label: 'Warehoused', type: 'success' }
+  draft: { label: '草稿', type: 'default' },
+  pending: { label: '待审批', type: 'warning' },
+  approved: { label: '已审批', type: 'success' },
+  rejected: { label: '已驳回', type: 'error' },
+  ordered: { label: '已下单', type: 'info' },
+  delivered: { label: '已交付', type: 'info' },
+  warehoused: { label: '已入库', type: 'success' }
 };
 
 /** Quality check status mapping */
@@ -222,18 +222,18 @@ const QUALITY_STATUS_MAP: Record<
   QualityCheckStatus,
   { label: string; type: 'default' | 'warning' | 'success' | 'error' }
 > = {
-  pending: { label: 'Pending', type: 'warning' },
-  passed: { label: 'Passed', type: 'success' },
-  rejected: { label: 'Rejected', type: 'error' }
+  pending: { label: '待检', type: 'warning' },
+  passed: { label: '合格', type: 'success' },
+  rejected: { label: '不合格', type: 'error' }
 };
 
 /** Unit options */
 const UNIT_OPTIONS: SelectOption[] = [
-  { label: 'Pcs', value: 'pcs' },
-  { label: 'Kg', value: 'kg' },
-  { label: 'Box', value: 'box' },
-  { label: 'Set', value: 'set' },
-  { label: 'Ton', value: 'ton' }
+  { label: '件', value: 'pcs' },
+  { label: '千克', value: 'kg' },
+  { label: '箱', value: 'box' },
+  { label: '套', value: 'set' },
+  { label: '吨', value: 'ton' }
 ];
 
 // ==================== Props & Emits ====================
@@ -289,7 +289,7 @@ const storageDrawerVisible = ref(false);
 const supplierDrawerVisible = ref(false);
 
 /** Drawer titles */
-const drawerTitle = ref('New Purchase Application');
+const drawerTitle = ref('新建采购申请');
 
 /** Current editing items */
 const currentApply = ref<PurchaseApply | null>(null);
@@ -339,10 +339,10 @@ const storageForm = reactive<StorageFormData>({
 
 /** Form validation rules */
 const applyFormRules: Record<string, FormItemRule[]> = {
-  content: [{ required: true, message: 'Please enter purchase content', trigger: 'blur' }],
-  supplierId: [{ required: true, message: 'Please select supplier', trigger: 'change' }],
-  quantity: [{ required: true, type: 'number', message: 'Please enter quantity', trigger: 'blur' }],
-  expectDate: [{ required: true, type: 'number', message: 'Please select expected date', trigger: 'change' }]
+  content: [{ required: true, message: '请输入采购内容', trigger: 'blur' }],
+  supplierId: [{ required: true, message: '请选择供应商', trigger: 'change' }],
+  quantity: [{ required: true, type: 'number', message: '请输入数量', trigger: 'blur' }],
+  expectDate: [{ required: true, type: 'number', message: '请选择期望交付日期', trigger: 'change' }]
 };
 
 /** Supplier options */
@@ -370,25 +370,25 @@ const statusFilterOptions = computed<SelectOption[]>(() => {
 /** Application table columns */
 const applyColumns = computed<DataTableColumns<PurchaseApply>>(() => [
   {
-    title: 'Apply No.',
+    title: '申请单号',
     key: 'applyNo',
     width: 140,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Content',
+    title: '采购内容',
     key: 'content',
     width: 200,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Supplier',
+    title: '供应商',
     key: 'supplier',
     width: 150,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Quantity',
+    title: '数量',
     key: 'quantity',
     width: 100,
     align: 'right',
@@ -397,7 +397,7 @@ const applyColumns = computed<DataTableColumns<PurchaseApply>>(() => [
     }
   },
   {
-    title: 'Amount',
+    title: '金额',
     key: 'amount',
     width: 120,
     align: 'right',
@@ -406,7 +406,7 @@ const applyColumns = computed<DataTableColumns<PurchaseApply>>(() => [
     }
   },
   {
-    title: 'Expected Date',
+    title: '期望日期',
     key: 'expectDate',
     width: 120,
     render(row) {
@@ -414,7 +414,7 @@ const applyColumns = computed<DataTableColumns<PurchaseApply>>(() => [
     }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 120,
     align: 'center',
@@ -432,7 +432,7 @@ const applyColumns = computed<DataTableColumns<PurchaseApply>>(() => [
     }
   },
   {
-    title: 'Applicant',
+    title: '申请人',
     key: 'applicantName',
     width: 100,
     ellipsis: { tooltip: true },
@@ -441,7 +441,7 @@ const applyColumns = computed<DataTableColumns<PurchaseApply>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 180,
     fixed: 'right',
@@ -456,7 +456,7 @@ const applyColumns = computed<DataTableColumns<PurchaseApply>>(() => [
             onClick: () => handleViewApply(row)
           },
           {
-            default: () => 'View'
+            default: () => '查看'
           }
         )
       ];
@@ -472,7 +472,7 @@ const applyColumns = computed<DataTableColumns<PurchaseApply>>(() => [
               onClick: () => handleSubmitApproval(row)
             },
             {
-              default: () => 'Submit',
+              default: () => '提交',
               icon: () => h(NIcon, { component: SendOutline, size: 14 })
             }
           )
@@ -490,7 +490,7 @@ const applyColumns = computed<DataTableColumns<PurchaseApply>>(() => [
               onClick: () => handleCreateOrder(row)
             },
             {
-              default: () => 'Order'
+              default: () => '下单'
             }
           )
         );
@@ -504,31 +504,31 @@ const applyColumns = computed<DataTableColumns<PurchaseApply>>(() => [
 /** Order table columns */
 const orderColumns = computed<DataTableColumns<PurchaseOrder>>(() => [
   {
-    title: 'Order No.',
+    title: '订单号',
     key: 'orderNo',
     width: 140,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Apply No.',
+    title: '申请单号',
     key: 'applyNo',
     width: 140,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Supplier',
+    title: '供应商',
     key: 'supplier',
     width: 150,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Content',
+    title: '采购内容',
     key: 'content',
     width: 180,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Amount',
+    title: '金额',
     key: 'amount',
     width: 120,
     align: 'right',
@@ -537,7 +537,7 @@ const orderColumns = computed<DataTableColumns<PurchaseOrder>>(() => [
     }
   },
   {
-    title: 'Expected Delivery',
+    title: '预计交付日期',
     key: 'expectedDeliveryDate',
     width: 120,
     render(row) {
@@ -545,7 +545,7 @@ const orderColumns = computed<DataTableColumns<PurchaseOrder>>(() => [
     }
   },
   {
-    title: 'Quality Check',
+    title: '质检结果',
     key: 'qualityCheck',
     width: 100,
     align: 'center',
@@ -563,7 +563,7 @@ const orderColumns = computed<DataTableColumns<PurchaseOrder>>(() => [
     }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 120,
     align: 'center',
@@ -581,7 +581,7 @@ const orderColumns = computed<DataTableColumns<PurchaseOrder>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 160,
     fixed: 'right',
@@ -596,7 +596,7 @@ const orderColumns = computed<DataTableColumns<PurchaseOrder>>(() => [
             onClick: () => handleViewOrder(row)
           },
           {
-            default: () => 'View'
+            default: () => '查看'
           }
         )
       ];
@@ -612,7 +612,7 @@ const orderColumns = computed<DataTableColumns<PurchaseOrder>>(() => [
               onClick: () => handleConfirmDelivery(row)
             },
             {
-              default: () => 'Deliver'
+              default: () => '确认交付'
             }
           )
         );
@@ -626,37 +626,37 @@ const orderColumns = computed<DataTableColumns<PurchaseOrder>>(() => [
 /** Acceptance table columns */
 const acceptanceColumns = computed<DataTableColumns<DeliveryAcceptance>>(() => [
   {
-    title: 'Acceptance No.',
+    title: '验收单号',
     key: 'acceptanceNo',
     width: 140,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Order No.',
+    title: '订单号',
     key: 'orderNo',
     width: 140,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Supplier',
+    title: '供应商',
     key: 'supplier',
     width: 150,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Content',
+    title: '采购内容',
     key: 'content',
     width: 180,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Expected Qty',
+    title: '应到数量',
     key: 'expectedQuantity',
     width: 100,
     align: 'right'
   },
   {
-    title: 'Actual Qty',
+    title: '实到数量',
     key: 'actualQuantity',
     width: 100,
     align: 'right',
@@ -665,7 +665,7 @@ const acceptanceColumns = computed<DataTableColumns<DeliveryAcceptance>>(() => [
     }
   },
   {
-    title: 'Accepted Qty',
+    title: '验收数量',
     key: 'acceptedQuantity',
     width: 100,
     align: 'right',
@@ -674,7 +674,7 @@ const acceptanceColumns = computed<DataTableColumns<DeliveryAcceptance>>(() => [
     }
   },
   {
-    title: 'Rejected Qty',
+    title: '拒收数量',
     key: 'rejectedQuantity',
     width: 100,
     align: 'right',
@@ -683,7 +683,7 @@ const acceptanceColumns = computed<DataTableColumns<DeliveryAcceptance>>(() => [
     }
   },
   {
-    title: 'Quality',
+    title: '质检结果',
     key: 'qualityCheck',
     width: 100,
     align: 'center',
@@ -701,7 +701,7 @@ const acceptanceColumns = computed<DataTableColumns<DeliveryAcceptance>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 160,
     fixed: 'right',
@@ -716,7 +716,7 @@ const acceptanceColumns = computed<DataTableColumns<DeliveryAcceptance>>(() => [
             onClick: () => handleViewAcceptance(row)
           },
           {
-            default: () => 'View'
+            default: () => '查看'
           }
         )
       ];
@@ -732,7 +732,7 @@ const acceptanceColumns = computed<DataTableColumns<DeliveryAcceptance>>(() => [
               onClick: () => handleStorage(row)
             },
             {
-              default: () => 'Storage'
+              default: () => '入库'
             }
           )
         );
@@ -746,37 +746,37 @@ const acceptanceColumns = computed<DataTableColumns<DeliveryAcceptance>>(() => [
 /** Storage table columns */
 const storageColumns = computed<DataTableColumns<PurchaseStorage>>(() => [
   {
-    title: 'Storage No.',
+    title: '入库单号',
     key: 'storageNo',
     width: 140,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Order No.',
+    title: '订单号',
     key: 'orderNo',
     width: 140,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Acceptance No.',
+    title: '验收单号',
     key: 'acceptanceNo',
     width: 140,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Content',
+    title: '采购内容',
     key: 'content',
     width: 180,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Warehouse',
+    title: '仓库',
     key: 'warehouse',
     width: 120,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Quantity',
+    title: '数量',
     key: 'storageQuantity',
     width: 100,
     align: 'right',
@@ -785,7 +785,7 @@ const storageColumns = computed<DataTableColumns<PurchaseStorage>>(() => [
     }
   },
   {
-    title: 'Storage Date',
+    title: '入库日期',
     key: 'storageDate',
     width: 120,
     render(row) {
@@ -793,13 +793,13 @@ const storageColumns = computed<DataTableColumns<PurchaseStorage>>(() => [
     }
   },
   {
-    title: 'Stored By',
+    title: '入库人',
     key: 'storageBy',
     width: 100,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 120,
     fixed: 'right',
@@ -813,7 +813,7 @@ const storageColumns = computed<DataTableColumns<PurchaseStorage>>(() => [
           onClick: () => handleViewStorage(row)
         },
         {
-          default: () => 'View'
+          default: () => '查看'
         }
       );
     }
@@ -823,37 +823,37 @@ const storageColumns = computed<DataTableColumns<PurchaseStorage>>(() => [
 /** Supplier table columns */
 const supplierColumns = computed<DataTableColumns<Supplier>>(() => [
   {
-    title: 'Supplier Code',
+    title: '供应商编码',
     key: 'code',
     width: 120,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Supplier Name',
+    title: '供应商名称',
     key: 'name',
     width: 180,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Contact',
+    title: '联系人',
     key: 'contact',
     width: 100,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Phone',
+    title: '联系电话',
     key: 'phone',
     width: 130,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Address',
+    title: '地址',
     key: 'address',
     width: 200,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 100,
     align: 'center',
@@ -865,12 +865,12 @@ const supplierColumns = computed<DataTableColumns<Supplier>>(() => [
           size: 'small',
           round: true
         },
-        { default: () => (row.status === 'active' ? 'Active' : 'Inactive') }
+        { default: () => (row.status === 'active' ? '启用' : '停用') }
       );
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 120,
     fixed: 'right',
@@ -888,7 +888,7 @@ const supplierColumns = computed<DataTableColumns<Supplier>>(() => [
                 text: true,
                 onClick: () => handleViewSupplier(row)
               },
-              { default: () => 'View' }
+              { default: () => '查看' }
             ),
             h(
               NButton,
@@ -898,7 +898,7 @@ const supplierColumns = computed<DataTableColumns<Supplier>>(() => [
                 text: true,
                 onClick: () => handleSelectSupplier(row)
               },
-              { default: () => 'Select' }
+              { default: () => '选择' }
             )
           ]
         }
@@ -912,7 +912,7 @@ const supplierColumns = computed<DataTableColumns<Supplier>>(() => [
 /** Open new purchase application drawer */
 function openApplyDrawer() {
   resetApplyForm();
-  drawerTitle.value = 'New Purchase Application';
+  drawerTitle.value = '新建采购申请';
   applyDrawerVisible.value = true;
 }
 
@@ -940,13 +940,13 @@ function handleSupplierChange(value: string) {
 function handleApplySubmit() {
   applyFormRef.value?.validate((errors: unknown) => {
     if (errors) {
-      message.error('Please fill in all required fields');
+      message.error('请完整填写必填项');
       return;
     }
 
     emit('apply', { ...applyForm });
     applyDrawerVisible.value = false;
-    message.success('Purchase application submitted successfully');
+    message.success('采购申请提交成功');
     resetApplyForm();
   });
 }
@@ -1012,7 +1012,7 @@ function handleSelectSupplier(item: Supplier) {
   applyForm.supplierId = item.id;
   applyForm.supplierName = item.name;
   supplierDrawerVisible.value = false;
-  message.success(`Selected supplier: ${item.name}`);
+  message.success(`已选择供应商：${item.name}`);
 }
 
 /** Open supplier management */
@@ -1059,7 +1059,7 @@ function handleStorageSubmit() {
     };
     emit('storage', storageData);
     storageDrawerVisible.value = false;
-    message.success('Storage registration completed');
+    message.success('入库登记完成');
     resetStorageForm();
   }
 }
@@ -1071,7 +1071,7 @@ function handleStorageSubmit() {
     <NGrid :cols="4" :x-gap="16" :y-gap="16" class="stats-grid">
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--draft">
-          <NStatistic label="Draft" :value="statistics.draftCount">
+          <NStatistic label="草稿" :value="statistics.draftCount">
             <template #prefix>
               <NIcon :component="DocumentTextOutline" :size="20" aria-hidden="true" />
             </template>
@@ -1080,7 +1080,7 @@ function handleStorageSubmit() {
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--pending">
-          <NStatistic label="Pending Approval" :value="statistics.pendingCount">
+          <NStatistic label="待审批" :value="statistics.pendingCount">
             <template #prefix>
               <NIcon :component="SendOutline" :size="20" aria-hidden="true" />
             </template>
@@ -1089,7 +1089,7 @@ function handleStorageSubmit() {
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--ordered">
-          <NStatistic label="Ordered" :value="statistics.orderedCount">
+          <NStatistic label="已下单" :value="statistics.orderedCount">
             <template #prefix>
               <NIcon :component="CartOutline" :size="20" aria-hidden="true" />
             </template>
@@ -1098,7 +1098,7 @@ function handleStorageSubmit() {
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--warehoused">
-          <NStatistic label="Warehoused" :value="statistics.warehousedCount">
+          <NStatistic label="已入库" :value="statistics.warehousedCount">
             <template #prefix>
               <NIcon :component="CubeOutline" :size="20" aria-hidden="true" />
             </template>
@@ -1111,7 +1111,7 @@ function handleStorageSubmit() {
     <div class="action-bar">
       <div class="action-bar__left">
         <NAlert type="info" :show-icon="false" :bordered="false">
-          Total {{ applyList.length }} applications | Orders: {{ orderList.length }} | Storage: {{ storageList.length }}
+          共 {{ applyList.length }} 条申请 ｜ 订单 {{ orderList.length }} 条 ｜ 入库 {{ storageList.length }} 条
         </NAlert>
       </div>
       <div class="action-bar__right">
@@ -1120,13 +1120,13 @@ function handleStorageSubmit() {
             <template #icon>
               <NIcon :component="BusinessOutline" aria-hidden="true" />
             </template>
-            Suppliers
+            供应商管理
           </NButton>
           <NButton v-if="canInitiate" type="primary" @click="openApplyDrawer">
             <template #icon>
               <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
-            New Purchase
+            新建采购
           </NButton>
         </NSpace>
       </div>
@@ -1136,7 +1136,7 @@ function handleStorageSubmit() {
     <NCard :bordered="false" class="tabs-card">
       <NTabs v-model:value="activeTab" type="line" animated>
         <!-- Purchase Application Tab -->
-        <NTabPane name="apply" tab="Purchase Application">
+        <NTabPane name="apply" tab="采购申请">
           <NDataTable
             :columns="applyColumns"
             :data="applyList"
@@ -1147,20 +1147,18 @@ function handleStorageSubmit() {
             :scroll-x="1200"
           />
 
-          <NEmpty v-if="applyList.length === 0" description="No purchase applications" class="empty-state">
+          <NEmpty v-if="applyList.length === 0" description="暂无采购申请" class="empty-state">
             <template #icon>
               <NIcon :component="CartOutline" :size="48" aria-hidden="true" />
             </template>
             <template #extra>
-              <NButton v-if="canInitiate" type="primary" size="small" @click="openApplyDrawer">
-                Create First Application
-              </NButton>
+              <NButton v-if="canInitiate" type="primary" size="small" @click="openApplyDrawer">创建第一条申请</NButton>
             </template>
           </NEmpty>
         </NTabPane>
 
         <!-- Purchase Order Tab -->
-        <NTabPane name="order" tab="Purchase Order">
+        <NTabPane name="order" tab="采购订单">
           <NDataTable
             :columns="orderColumns"
             :data="orderList"
@@ -1171,7 +1169,7 @@ function handleStorageSubmit() {
             :scroll-x="1400"
           />
 
-          <NEmpty v-if="orderList.length === 0" description="No purchase orders" class="empty-state">
+          <NEmpty v-if="orderList.length === 0" description="暂无采购订单" class="empty-state">
             <template #icon>
               <NIcon :component="DocumentTextOutline" :size="48" aria-hidden="true" />
             </template>
@@ -1179,7 +1177,7 @@ function handleStorageSubmit() {
         </NTabPane>
 
         <!-- Delivery Acceptance Tab -->
-        <NTabPane name="acceptance" tab="Delivery Acceptance">
+        <NTabPane name="acceptance" tab="交付验收">
           <NDataTable
             :columns="acceptanceColumns"
             :data="acceptanceList"
@@ -1190,7 +1188,7 @@ function handleStorageSubmit() {
             :scroll-x="1500"
           />
 
-          <NEmpty v-if="acceptanceList.length === 0" description="No acceptance records" class="empty-state">
+          <NEmpty v-if="acceptanceList.length === 0" description="暂无验收记录" class="empty-state">
             <template #icon>
               <NIcon :component="CheckmarkCircleOutline" :size="48" aria-hidden="true" />
             </template>
@@ -1198,7 +1196,7 @@ function handleStorageSubmit() {
         </NTabPane>
 
         <!-- Purchase Storage Tab -->
-        <NTabPane name="storage" tab="Purchase Storage">
+        <NTabPane name="storage" tab="采购入库">
           <NDataTable
             :columns="storageColumns"
             :data="storageList"
@@ -1209,7 +1207,7 @@ function handleStorageSubmit() {
             :scroll-x="1300"
           />
 
-          <NEmpty v-if="storageList.length === 0" description="No storage records" class="empty-state">
+          <NEmpty v-if="storageList.length === 0" description="暂无入库记录" class="empty-state">
             <template #icon>
               <NIcon :component="CubeOutline" :size="48" aria-hidden="true" />
             </template>
@@ -1234,22 +1232,22 @@ function handleStorageSubmit() {
           label-placement="top"
           require-mark-placement="right-hanging"
         >
-          <NFormItem label="Purchase Content" path="content">
+          <NFormItem label="采购内容" path="content">
             <NInput
               v-model:value="applyForm.content"
               type="textarea"
-              placeholder="Please describe the purchase content"
+              placeholder="请描述采购内容"
               :rows="3"
               maxlength="500"
               show-count
             />
           </NFormItem>
 
-          <NFormItem label="Supplier" path="supplierId">
+          <NFormItem label="供应商" path="supplierId">
             <NSelect
               v-model:value="applyForm.supplierId"
               :options="supplierOptions"
-              placeholder="Please select supplier"
+              placeholder="请选择供应商"
               filterable
               @update:value="handleSupplierChange"
             />
@@ -1257,12 +1255,12 @@ function handleStorageSubmit() {
 
           <NGrid :cols="2" :x-gap="16">
             <NGi>
-              <NFormItem label="Quantity" path="quantity">
+              <NFormItem label="数量" path="quantity">
                 <NInputNumber
                   v-model:value="applyForm.quantity"
                   :min="1"
                   :precision="0"
-                  placeholder="Enter quantity"
+                  placeholder="请输入数量"
                   style="width: 100%"
                 />
               </NFormItem>

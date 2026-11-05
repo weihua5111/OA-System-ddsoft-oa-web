@@ -177,32 +177,32 @@ const ACCEPTANCE_RESULT_MAP: Record<
   AcceptanceResult,
   { label: string; type: 'success' | 'error' | 'warning'; color: string }
 > = {
-  qualified: { label: 'Qualified', type: 'success', color: '#67c23a' },
-  unqualified: { label: 'Unqualified', type: 'error', color: '#f56c6c' },
-  pending: { label: 'Pending', type: 'warning', color: '#e6a23c' }
+  qualified: { label: '验收合格', type: 'success', color: '#67c23a' },
+  unqualified: { label: '验收不合格', type: 'error', color: '#f56c6c' },
+  pending: { label: '待验收', type: 'warning', color: '#e6a23c' }
 };
 
 /** Audit Status Map */
 const AUDIT_STATUS_MAP: Record<AuditStatus, { label: string; type: 'default' | 'success' | 'error' | 'warning' }> = {
-  pending: { label: 'Pending Review', type: 'warning' },
-  approved: { label: 'Approved', type: 'success' },
-  rejected: { label: 'Rejected', type: 'error' }
+  pending: { label: '待审核', type: 'warning' },
+  approved: { label: '已通过', type: 'success' },
+  rejected: { label: '已驳回', type: 'error' }
 };
 
 /** Experience Type Map */
 const EXPERIENCE_TYPE_MAP = {
-  best_practice: { label: 'Best Practice', color: '#67c23a', icon: 'checkmark' },
-  lesson_learned: { label: 'Lesson Learned', color: '#f56c6c', icon: 'close' }
+  best_practice: { label: '最佳实践', color: '#67c23a', icon: 'checkmark' },
+  lesson_learned: { label: '经验教训', color: '#f56c6c', icon: 'close' }
 };
 
 /** Renewal Status Map */
 const RENEWAL_STATUS_MAP: Record<
-  RenewanceReminder['status'],
+  RenewalReminder['status'],
   { label: string; type: 'default' | 'success' | 'error' | 'warning' }
 > = {
-  pending: { label: 'Awaiting Renewal', type: 'warning' },
-  renewed: { label: 'Renewed', type: 'success' },
-  expired: { label: 'Expired', type: 'error' }
+  pending: { label: '待续签', type: 'warning' },
+  renewed: { label: '已续签', type: 'success' },
+  expired: { label: '已到期', type: 'error' }
 };
 
 // ==================== Props & Emits ====================
@@ -260,9 +260,7 @@ const experienceForm = reactive({
 
 /** Evaluation Rules */
 const evaluationRules = {
-  overallScore: [
-    { required: true, type: 'number', min: 1, message: 'Please rate overall satisfaction', trigger: 'blur' }
-  ]
+  overallScore: [{ required: true, type: 'number', min: 1, message: '请为整体满意度评分', trigger: 'blur' }]
 };
 
 // ==================== Computed Properties ====================
@@ -353,13 +351,13 @@ const daysUntilExpiry = computed(() => {
 /** Evaluation Table Columns */
 const evaluationColumns = computed<DataTableColumns<SatisfactionEvaluation>>(() => [
   {
-    title: 'Evaluator',
+    title: '评价人',
     key: 'evaluator',
     width: 120,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Overall Score',
+    title: '综合评分',
     key: 'overallScore',
     width: 150,
     render(row) {
@@ -371,7 +369,7 @@ const evaluationColumns = computed<DataTableColumns<SatisfactionEvaluation>>(() 
     }
   },
   {
-    title: 'Quality',
+    title: '质量',
     key: 'qualityScore',
     width: 80,
     align: 'center',
@@ -380,7 +378,7 @@ const evaluationColumns = computed<DataTableColumns<SatisfactionEvaluation>>(() 
     }
   },
   {
-    title: 'Delivery',
+    title: '交付',
     key: 'deliveryScore',
     width: 80,
     align: 'center',
@@ -389,7 +387,7 @@ const evaluationColumns = computed<DataTableColumns<SatisfactionEvaluation>>(() 
     }
   },
   {
-    title: 'Service',
+    title: '服务',
     key: 'serviceScore',
     width: 80,
     align: 'center',
@@ -398,7 +396,7 @@ const evaluationColumns = computed<DataTableColumns<SatisfactionEvaluation>>(() 
     }
   },
   {
-    title: 'Comment',
+    title: '评价内容',
     key: 'comment',
     ellipsis: { tooltip: true },
     render(row) {
@@ -406,7 +404,7 @@ const evaluationColumns = computed<DataTableColumns<SatisfactionEvaluation>>(() 
     }
   },
   {
-    title: 'Date',
+    title: '评价时间',
     key: 'createTime',
     width: 140,
     render(row) {
@@ -418,13 +416,13 @@ const evaluationColumns = computed<DataTableColumns<SatisfactionEvaluation>>(() 
 /** Audit Records Columns */
 const auditRecordColumns = computed<DataTableColumns<AuditRecord>>(() => [
   {
-    title: 'Auditor',
+    title: '审核人',
     key: 'auditor',
     width: 120,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Audit Time',
+    title: '审核时间',
     key: 'auditTime',
     width: 160,
     render(row) {
@@ -432,7 +430,7 @@ const auditRecordColumns = computed<DataTableColumns<AuditRecord>>(() => [
     }
   },
   {
-    title: 'Status',
+    title: '审核状态',
     key: 'status',
     width: 120,
     align: 'center',
@@ -442,7 +440,7 @@ const auditRecordColumns = computed<DataTableColumns<AuditRecord>>(() => [
     }
   },
   {
-    title: 'Comment',
+    title: '审核意见',
     key: 'comment',
     ellipsis: { tooltip: true },
     render(row) {
@@ -454,7 +452,7 @@ const auditRecordColumns = computed<DataTableColumns<AuditRecord>>(() => [
 /** Experience Columns */
 const experienceColumns = computed<DataTableColumns<ExperienceRecord>>(() => [
   {
-    title: 'Type',
+    title: '类型',
     key: 'type',
     width: 130,
     render(row) {
@@ -471,24 +469,24 @@ const experienceColumns = computed<DataTableColumns<ExperienceRecord>>(() => [
     }
   },
   {
-    title: 'Title',
+    title: '标题',
     key: 'title',
     width: 200,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Content',
+    title: '内容',
     key: 'content',
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Creator',
+    title: '创建人',
     key: 'creator',
     width: 100,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Date',
+    title: '日期',
     key: 'createTime',
     width: 120,
     render(row) {
@@ -496,7 +494,7 @@ const experienceColumns = computed<DataTableColumns<ExperienceRecord>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 100,
     fixed: 'right',
@@ -515,7 +513,7 @@ const experienceColumns = computed<DataTableColumns<ExperienceRecord>>(() => [
                 onClick: () => handleDeleteExperience(row.id)
               },
               {
-                default: () => 'Delete',
+                default: () => '删除',
                 icon: () => h(NIcon, { component: TrashOutline, size: 14 })
               }
             )
@@ -531,7 +529,7 @@ const experienceColumns = computed<DataTableColumns<ExperienceRecord>>(() => [
 /** Generate Acceptance Report */
 function handleGenerateReport() {
   emit('generateReport');
-  message.success('Report generation started');
+  message.success('开始生成验收报告');
 }
 
 /** View Report Details */
@@ -553,12 +551,12 @@ function openEvaluationDrawer() {
 function handleSubmitEvaluation() {
   evaluationFormRef.value?.validate((errors: unknown) => {
     if (errors) {
-      message.error('Please complete all required fields');
+      message.error('请完整填写必填项');
       return;
     }
     emit('evaluate', { ...evaluationForm });
     evaluationDrawerVisible.value = false;
-    message.success('Evaluation submitted successfully');
+    message.success('评价提交成功');
   });
 }
 
@@ -576,46 +574,46 @@ function openExperienceDrawer(type: 'best_practice' | 'lesson_learned') {
 function handleSubmitExperience() {
   experienceFormRef.value?.validate((errors: unknown) => {
     if (errors) {
-      message.error('Please complete all required fields');
+      message.error('请完整填写必填项');
       return;
     }
     emit('addExperience', { ...experienceForm });
     experienceDrawerVisible.value = false;
-    message.success('Experience record added successfully');
+    message.success('经验记录添加成功');
   });
 }
 
 /** Delete Experience */
 function handleDeleteExperience(id: string) {
   emit('deleteExperience', id);
-  message.success('Experience record deleted');
+  message.success('经验记录已删除');
 }
 
 /** Export Ledger */
 function handleExportLedger(format: 'excel' | 'pdf' | 'csv') {
   emit('exportLedger', format);
-  message.success(`Exporting ledger as ${format.toUpperCase()}...`);
+  message.success(`正在导出 ${format.toUpperCase()} 格式台账...`);
 }
 
 /** Toggle Reminder */
 function handleToggleReminder(enabled: boolean) {
   emit('toggleReminder', enabled);
-  message.success(`Reminder ${enabled ? 'enabled' : 'disabled'}`);
+  message.success(`提醒已${enabled ? '开启' : '关闭'}`);
 }
 
 /** Handle Renewal */
 function handleRenew() {
   emit('renew', props.contractId);
-  message.success('Renewal process initiated');
+  message.success('续签流程已发起');
 }
 
 /** Calculate Days Until Expiry Text */
 function getExpiryText(): string {
   if (daysUntilExpiry.value === null) return '';
-  if (daysUntilExpiry.value < 0) return `Expired ${Math.abs(daysUntilExpiry.value)} days ago`;
-  if (daysUntilExpiry.value === 0) return 'Expires today';
-  if (daysUntilExpiry.value <= 30) return `Expires in ${daysUntilExpiry.value} days`;
-  return `Expires in ${daysUntilExpiry.value} days`;
+  if (daysUntilExpiry.value < 0) return `已到期 ${Math.abs(daysUntilExpiry.value)} 天`;
+  if (daysUntilExpiry.value === 0) return '今日到期';
+  if (daysUntilExpiry.value <= 30) return `${daysUntilExpiry.value} 天后到期`;
+  return `${daysUntilExpiry.value} 天后到期`;
 }
 
 /** Get Expiry Alert Type */
@@ -633,7 +631,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
     <NGrid :cols="4" :x-gap="16" :y-gap="16" class="stats-grid">
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card">
-          <NStatistic label="Acceptance Result">
+          <NStatistic label="验收结果">
             <template #default>
               <NSpace align="center" :size="8">
                 <NIcon
@@ -658,13 +656,13 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card">
-          <NStatistic label="Settlement Status">
+          <NStatistic label="结算状态">
             <template #default>
               <NSpace align="center" :size="8">
                 <NTag :type="AUDIT_STATUS_MAP[summaryStats.auditStatus].type" size="small" round>
                   {{ AUDIT_STATUS_MAP[summaryStats.auditStatus].label }}
                 </NTag>
-                <NText depth="3">{{ settlementSummary.paymentRate }}% Paid</NText>
+                <NText depth="3">已支付 {{ settlementSummary.paymentRate }}%</NText>
               </NSpace>
             </template>
           </NStatistic>
@@ -672,7 +670,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card">
-          <NStatistic label="Avg. Satisfaction">
+          <NStatistic label="平均满意度">
             <template #default>
               <NSpace align="center" :size="8">
                 <NRate :value="summaryStats.avgScore" readonly size="small" />
@@ -684,7 +682,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card">
-          <NStatistic label="Renewal Status">
+          <NStatistic label="续签状态">
             <template #default>
               <NSpace align="center" :size="8">
                 <NTag :type="RENEWAL_STATUS_MAP[summaryStats.renewalStatus].type" size="small" round>
@@ -710,7 +708,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
       <template v-if="daysUntilExpiry <= 30" #icon>
         <NIcon :component="TimeOutline" :size="20" aria-hidden="true" />
       </template>
-      <template #header>Renewal Reminder</template>
+      <template #header>续签提醒</template>
       {{ getExpiryText() }}
       <template v-if="editable">
         <NButton
@@ -720,9 +718,9 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
           style="margin-left: 16px"
           @click="handleToggleReminder(true)"
         >
-          Enable Reminder
+          开启提醒
         </NButton>
-        <NButton v-else type="warning" size="small" style="margin-left: 16px" @click="handleRenew">Renew Now</NButton>
+        <NButton v-else type="warning" size="small" style="margin-left: 16px" @click="handleRenew">立即续签</NButton>
       </template>
     </NAlert>
 
@@ -730,60 +728,60 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
     <NCard :bordered="false" style="margin-top: 16px">
       <NTabs v-model:value="activeTab" type="line" animated>
         <!-- Acceptance Report Tab -->
-        <NTabPane name="acceptance" tab="Acceptance Report">
+        <NTabPane name="acceptance" tab="验收报告">
           <div class="tab-content">
             <div class="content-header">
-              <NText depth="3">Acceptance Report Management</NText>
+              <NText depth="3">验收报告管理</NText>
               <NButton v-if="editable" type="primary" @click="handleGenerateReport">
                 <template #icon>
                   <NIcon :component="DocumentTextOutline" aria-hidden="true" />
                 </template>
-                Generate Report
+                生成报告
               </NButton>
             </div>
 
-            <NEmpty v-if="!acceptanceReport" description="No acceptance report generated yet">
+            <NEmpty v-if="!acceptanceReport" description="尚未生成验收报告">
               <template #extra>
-                <NButton type="primary" @click="handleGenerateReport">Generate First Report</NButton>
+                <NButton type="primary" @click="handleGenerateReport">生成第一份报告</NButton>
               </template>
             </NEmpty>
 
             <div v-else class="report-container">
               <NDescriptions :column="2" label-placement="left" bordered size="small">
-                <NDescriptionsItem label="Report No.">
+                <NDescriptionsItem label="报告编号">
                   {{ acceptanceReport.reportNo }}
                 </NDescriptionsItem>
-                <NDescriptionsItem label="Acceptance Date">
+                <NDescriptionsItem label="验收日期">
                   {{ acceptanceReport.acceptanceDate }}
                 </NDescriptionsItem>
-                <NDescriptionsItem label="Result">
+                <NDescriptionsItem label="验收结果">
                   <NTag :type="ACCEPTANCE_RESULT_MAP[acceptanceReport.acceptanceResult].type" round>
                     {{ ACCEPTANCE_RESULT_MAP[acceptanceReport.acceptanceResult].label }}
                   </NTag>
                 </NDescriptionsItem>
-                <NDescriptionsItem label="Signer">
+                <NDescriptionsItem label="签署人">
                   {{ acceptanceReport.signer }}
                 </NDescriptionsItem>
-                <NDescriptionsItem label="Conclusion" :span="2">
+                <NDescriptionsItem label="验收结论" :span="2">
                   {{ acceptanceReport.conclusion || '-' }}
                 </NDescriptionsItem>
               </NDescriptions>
 
               <NDivider />
-              <NText depth="3" style="margin-bottom: 12px; display: block">Attachments</NText>
+              <NText depth="3" style="margin-bottom: 12px; display: block">附件</NText>
               <NSpace v-if="acceptanceReport.attachments?.length">
                 <NTag v-for="att in acceptanceReport.attachments" :key="att.url" closable>
                   {{ att.name }}
                 </NTag>
               </NSpace>
-              <NEmpty v-else description="No attachments" size="small" />
+              <NEmpty v-else description="暂无附件" size="small" />
 
               <div class="report-actions">
                 <NButton @click="handleViewReport">
                   <template #icon>
                     <NIcon :component="EyeOutline" aria-hidden="true" />
                   </template>
-                  View Full Report
+                  查看完整报告
                 </NButton>
               </div>
             </div>
@@ -791,15 +789,15 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
         </NTabPane>
 
         <!-- Settlement Summary Tab -->
-        <NTabPane name="settlement" tab="Settlement Summary">
+        <NTabPane name="settlement" tab="结算汇总">
           <div class="tab-content">
             <div class="content-header">
-              <NText depth="3">Final Settlement & Audit</NText>
+              <NText depth="3">最终结算与审核</NText>
             </div>
 
-            <NEmpty v-if="!settlement" description="No settlement data available">
+            <NEmpty v-if="!settlement" description="暂无结算数据">
               <template #extra>
-                <NText depth="3">Settlement will be available after contract execution</NText>
+                <NText depth="3">合同执行完成后生成结算数据</NText>
               </template>
             </NEmpty>
 
@@ -807,7 +805,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
               <NGrid :cols="3" :x-gap="16" :y-gap="16" style="margin-bottom: 16px">
                 <NGi>
                   <NCard size="small" class="settlement-card">
-                    <NStatistic label="Total Amount">
+                    <NStatistic label="结算总额">
                       <template #prefix>¥</template>
                       {{ formatNumber(settlement.totalAmount) }}
                     </NStatistic>
@@ -815,7 +813,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
                 </NGi>
                 <NGi>
                   <NCard size="small" class="settlement-card settlement-card--paid">
-                    <NStatistic label="Paid Amount">
+                    <NStatistic label="已付金额">
                       <template #prefix>¥</template>
                       {{ formatNumber(settlement.paidAmount) }}
                     </NStatistic>
@@ -823,7 +821,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
                 </NGi>
                 <NGi>
                   <NCard size="small" class="settlement-card settlement-card--pending">
-                    <NStatistic label="Pending Amount">
+                    <NStatistic label="待付金额">
                       <template #prefix>¥</template>
                       {{ formatNumber(settlement.pendingAmount) }}
                     </NStatistic>
@@ -840,13 +838,13 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
                 status="success"
                 :show-indicator="true"
               >
-                <template #default>Payment Progress: {{ settlementSummary.paymentRate }}%</template>
+                <template #default>支付进度：{{ settlementSummary.paymentRate }}%</template>
               </NProgress>
 
               <NDivider />
 
               <div class="audit-section">
-                <NText depth="3" style="margin-bottom: 12px; display: block">Audit Records</NText>
+                <NText depth="3" style="margin-bottom: 12px; display: block">审核记录</NText>
                 <NDataTable
                   :columns="auditRecordColumns"
                   :data="settlement.auditRecords || []"
@@ -854,32 +852,32 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
                   size="small"
                   striped
                 />
-                <NEmpty v-if="!settlement.auditRecords?.length" description="No audit records" size="small" />
+                <NEmpty v-if="!settlement.auditRecords?.length" description="暂无审核记录" size="small" />
               </div>
 
               <NAlert v-if="settlement.auditComment" type="info" :bordered="false" style="margin-top: 16px">
-                Latest Audit Comment: {{ settlement.auditComment }}
+                最新审核意见：{{ settlement.auditComment }}
               </NAlert>
             </div>
           </div>
         </NTabPane>
 
         <!-- Contract Evaluation Tab -->
-        <NTabPane name="evaluation" tab="Contract Evaluation">
+        <NTabPane name="evaluation" tab="合同评价">
           <div class="tab-content">
             <div class="content-header">
-              <NText depth="3">Satisfaction Evaluation</NText>
+              <NText depth="3">满意度评价</NText>
               <NButton v-if="editable" type="primary" @click="openEvaluationDrawer">
                 <template #icon>
                   <NIcon :component="StarOutline" aria-hidden="true" />
                 </template>
-                Add Evaluation
+                新增评价
               </NButton>
             </div>
 
-            <NEmpty v-if="!evaluations.length" description="No evaluations yet">
+            <NEmpty v-if="!evaluations.length" description="暂无评价记录">
               <template #extra>
-                <NButton type="primary" @click="openEvaluationDrawer">Add First Evaluation</NButton>
+                <NButton type="primary" @click="openEvaluationDrawer">添加首条评价</NButton>
               </template>
             </NEmpty>
 
@@ -896,32 +894,32 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
         </NTabPane>
 
         <!-- Data Analysis Tab -->
-        <NTabPane name="analysis" tab="Data Analysis">
+        <NTabPane name="analysis" tab="数据分析">
           <div class="tab-content">
             <div class="content-header">
-              <NText depth="3">Performance Analysis & Statistics</NText>
+              <NText depth="3">履约表现分析与统计</NText>
             </div>
 
-            <NEmpty v-if="!performanceAnalysis" description="No analysis data available">
+            <NEmpty v-if="!performanceAnalysis" description="暂无分析数据">
               <template #extra>
-                <NText depth="3">Analysis will be available after contract execution</NText>
+                <NText depth="3">合同执行完成后生成分析数据</NText>
               </template>
             </NEmpty>
 
             <div v-else class="analysis-container">
               <NGrid :cols="2" :x-gap="24" :y-gap="16">
                 <NGi>
-                  <NCard title="Duration Analysis" :bordered="false">
+                  <NCard title="工期分析" :bordered="false">
                     <NGrid :cols="2" :x-gap="16">
                       <NGi>
-                        <NStatistic label="Planned Duration">
-                          <template #suffix>days</template>
+                        <NStatistic label="计划工期">
+                          <template #suffix>天</template>
                           {{ performanceAnalysis.plannedDuration }}
                         </NStatistic>
                       </NGi>
                       <NGi>
-                        <NStatistic label="Actual Duration">
-                          <template #suffix>days</template>
+                        <NStatistic label="实际工期">
+                          <template #suffix>天</template>
                           {{ performanceAnalysis.actualDuration }}
                         </NStatistic>
                       </NGi>
@@ -936,23 +934,23 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
                       style="margin-top: 16px"
                     />
                     <NText depth="3" style="margin-top: 8px; display: block">
-                      Deviation: {{ performanceSummary.durationDeviation >= 0 ? '+' : ''
+                      偏差：{{ performanceSummary.durationDeviation >= 0 ? '+' : ''
                       }}{{ performanceSummary.durationDeviation }}%
                     </NText>
                   </NCard>
                 </NGi>
 
                 <NGi>
-                  <NCard title="Cost Analysis" :bordered="false">
+                  <NCard title="成本分析" :bordered="false">
                     <NGrid :cols="2" :x-gap="16">
                       <NGi>
-                        <NStatistic label="Planned Cost">
+                        <NStatistic label="计划成本">
                           <template #prefix>¥</template>
                           {{ formatNumber(performanceAnalysis.plannedCost) }}
                         </NStatistic>
                       </NGi>
                       <NGi>
-                        <NStatistic label="Actual Cost">
+                        <NStatistic label="实际成本">
                           <template #prefix>¥</template>
                           {{ formatNumber(performanceAnalysis.actualCost) }}
                         </NStatistic>
@@ -968,7 +966,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
                       style="margin-top: 16px"
                     />
                     <NText depth="3" style="margin-top: 8px; display: block">
-                      Deviation: {{ performanceSummary.costDeviation >= 0 ? '+' : ''
+                      偏差：{{ performanceSummary.costDeviation >= 0 ? '+' : ''
                       }}{{ performanceSummary.costDeviation }}%
                     </NText>
                   </NCard>

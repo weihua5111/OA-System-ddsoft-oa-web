@@ -21,14 +21,24 @@ import {
   NIcon,
   NModal,
   NPagination,
-  NProgress,
   NSpace,
   NSpin,
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, RowKey } from 'naive-ui';
 // 2026-11-04 chenweihua：工具栏按钮图标未引入导致 NIcon 渲染为空 <i>，SVG 不显示
-import { AddOutline, CloudUploadOutline, DownloadOutline, RefreshOutline } from '@vicons/ionicons5';
+import {
+  AddOutline,
+  AlertCircleOutline,
+  ArchiveOutline,
+  CheckmarkCircleOutline,
+  CloudUploadOutline,
+  DocumentTextOutline,
+  DownloadOutline,
+  RefreshOutline,
+  SyncOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import { useDownload } from '@/hooks/business/download';
 import { getLocale } from '@/utils/format';
 import type { ContractDetail, ContractQuery, ContractStatusItem } from '../types';
@@ -87,6 +97,16 @@ const selectedRows = ref<ContractDetail[]>([]);
 /** 状态颜色映射 */
 const statusColors = ['#00a744', '#00a744', '#00a744', '#ff0000', '#ff8000'];
 
+/** 状态卡片图标+配色映射（20261105-chenweihua 参考 dashboard StatsCards 样式） */
+const statusIconMap: Record<number, { icon: any; color: string; bgColor: string }> = {
+  1: { icon: DocumentTextOutline, color: '#0088fe', bgColor: '#e6f7ff' },
+  2: { icon: SyncOutline, color: '#00a744', bgColor: '#f6ffed' },
+  3: { icon: AlertCircleOutline, color: '#f5222d', bgColor: '#fff1f0' },
+  4: { icon: TimeOutline, color: '#fa8c16', bgColor: '#fff7e6' },
+  5: { icon: CheckmarkCircleOutline, color: '#13c2c2', bgColor: '#e6fffb' },
+  6: { icon: ArchiveOutline, color: '#8e8e93', bgColor: '#f5f5f5' }
+};
+
 /**
  * 加载合同列表
  *
@@ -131,10 +151,12 @@ async function loadStatusList() {
       // 不在此收口的话每个状态卡片每次渲染都会报「Invalid prop: type check failed for
       // prop "percentage"」，且百分比进度条按字符串比较算不出宽度。这里在边界处转成数字，
       // 空值/非数字一律按 0 处理，避免 NaN 把进度条渲染成空白。
-      statusList.value = (res.data || []).map(item => ({
-        ...item,
-        percent: Number(item.percent) || 0
-      }));
+      statusList.value = (res.data || [])
+        .filter(item => item.name !== '草稿') // 20261105-chenweihua 草稿状态不展示卡片
+        .map(item => ({
+          ...item,
+          percent: Number(item.percent) || 0
+        }));
     }
   } catch (error) {
     console.error('加载状态统计失败:', error);
@@ -335,40 +357,31 @@ onMounted(async () => {
 <template>
   <div class="contract-list-page">
     <NSpin :show="loading">
-      <!-- 状态统计卡片：接口无数据时不渲染，避免空卡片外壳占位 -->
-      <!-- 2026-11-04 chenweihua -->
-      <NCard v-if="statusList.length > 0" :bordered="false" class="status-card">
+      <!-- 状态统计卡片：参考 dashboard StatsCards 样式（20261105-chenweihua） -->
+      <div v-if="statusList.length > 0" class="status-cards">
         <NGrid :cols="5" :x-gap="12" :y-gap="12">
           <NGi v-for="item in statusList" :key="item.id">
-            <div
-              class="status-item"
-              :style="{ borderColor: statusColors[item.id - 1] || '#00a744' }"
-              role="button"
-              tabindex="0"
-              @click="handleStatusCardClick(String(item.id))"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
-            >
-              <div class="status-left">
-                <NProgress
-                  type="circle"
-                  :percentage="item.percent"
-                  :color="statusColors[item.id - 1] || '#00a744'"
-                  rail-color="#f0f0f0"
-                  :stroke-width="10"
-                  :size="60"
-                />
-              </div>
-              <div class="status-right">
-                <div class="status-money" :style="{ color: statusColors[item.id - 1] || '#00a744' }">
-                  ￥{{ formatNumber(item.num) }}
+            <NCard :bordered="false" hoverable class="stat-card" @click="handleStatusCardClick(String(item.id))">
+              <div class="stat-content">
+                <div class="stat-icon" :style="{ background: statusIconMap[item.id]?.bgColor || '#f5f5f5' }">
+                  <NIcon
+                    :component="statusIconMap[item.id]?.icon || DocumentTextOutline"
+                    :size="24"
+                    :color="statusIconMap[item.id]?.color || '#8e8e93'"
+                    aria-hidden="true"
+                  />
                 </div>
-                <div class="status-name">{{ item.name }}</div>
+                <div class="stat-info">
+                  <div class="stat-value" :style="{ color: statusIconMap[item.id]?.color || '#8e8e93' }">
+                    ￥{{ formatNumber(item.num) }}
+                  </div>
+                  <div class="stat-label">{{ item.name }}</div>
+                </div>
               </div>
-            </div>
+            </NCard>
           </NGi>
         </NGrid>
-      </NCard>
+      </div>
 
       <!-- 操作栏：左侧标题 + 搜索筛选，右侧操作按钮（2026-11-04 chenweihua 调整布局） -->
       <NCard :bordered="false" class="toolbar-card">
@@ -484,17 +497,11 @@ onMounted(async () => {
   background: #f7f9fa;
 }
 
-.status-card {
+.status-cards {
   margin-bottom: 16px;
-  border-radius: 8px;
 }
 
-.status-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid;
+.stat-card {
   border-radius: 8px;
   cursor: pointer;
   transition:
@@ -506,25 +513,42 @@ onMounted(async () => {
     box-shadow 0.3s;
 }
 
-.status-item:hover {
+.stat-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
-.status-left {
+.stat-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
-.status-right {
+.stat-info {
   flex: 1;
+  min-width: 0;
 }
 
-.status-money {
-  font-size: 18px;
-  font-weight: 700;
+.stat-value {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.status-name {
+.stat-label {
   font-size: 13px;
   color: #666;
   margin-top: 4px;

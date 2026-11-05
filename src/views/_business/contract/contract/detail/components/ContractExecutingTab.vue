@@ -224,10 +224,10 @@ const EXECUTION_STATUS_MAP: Record<
   ExecutionStatus,
   { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error'; color: string }
 > = {
-  not_started: { label: 'Not Started', type: 'default', color: '#909399' },
-  executing: { label: 'Executing', type: 'info', color: '#0088fe' },
-  paused: { label: 'Paused', type: 'warning', color: '#e6a23c' },
-  completed: { label: 'Completed', type: 'success', color: '#67c23a' }
+  not_started: { label: '未开始', type: 'default', color: '#909399' },
+  executing: { label: '执行中', type: 'info', color: '#0088fe' },
+  paused: { label: '已暂停', type: 'warning', color: '#e6a23c' },
+  completed: { label: '已完成', type: 'success', color: '#67c23a' }
 };
 
 /** 里程碑状态映射 */
@@ -235,24 +235,24 @@ const MILESTONE_STATUS_MAP: Record<
   MilestoneStatus,
   { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
 > = {
-  pending: { label: 'Pending', type: 'default' },
-  in_progress: { label: 'In Progress', type: 'info' },
-  completed: { label: 'Completed', type: 'success' },
-  overdue: { label: 'Overdue', type: 'error' }
+  pending: { label: '待开始', type: 'default' },
+  in_progress: { label: '进行中', type: 'info' },
+  completed: { label: '已完成', type: 'success' },
+  overdue: { label: '已逾期', type: 'error' }
 };
 
 /** 问题优先级映射 */
 const ISSUE_PRIORITY_MAP: Record<IssuePriority, { label: string; type: 'info' | 'warning' | 'error' }> = {
-  low: { label: 'Low', type: 'info' },
-  medium: { label: 'Medium', type: 'warning' },
-  high: { label: 'High', type: 'error' }
+  low: { label: '低', type: 'info' },
+  medium: { label: '中', type: 'warning' },
+  high: { label: '高', type: 'error' }
 };
 
 /** 问题状态映射 */
 const ISSUE_STATUS_MAP: Record<IssueStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' }> = {
-  open: { label: 'Open', type: 'default' },
-  handling: { label: 'Handling', type: 'warning' },
-  resolved: { label: 'Resolved', type: 'success' }
+  open: { label: '待处理', type: 'default' },
+  handling: { label: '处理中', type: 'warning' },
+  resolved: { label: '已解决', type: 'success' }
 };
 
 /** 成果物状态映射 */
@@ -260,10 +260,10 @@ const DELIVERABLE_STATUS_MAP: Record<
   DeliverableStatus,
   { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
 > = {
-  pending: { label: 'Pending', type: 'default' },
-  submitted: { label: 'Submitted', type: 'info' },
-  approved: { label: 'Approved', type: 'success' },
-  rejected: { label: 'Rejected', type: 'error' }
+  pending: { label: '待提交', type: 'default' },
+  submitted: { label: '已提交', type: 'info' },
+  approved: { label: '已审批', type: 'success' },
+  rejected: { label: '已驳回', type: 'error' }
 };
 
 // ==================== Props & Emits ====================
@@ -344,29 +344,29 @@ const currentDeliverable = ref<Deliverable | null>(null);
 
 /** 里程碑表单验证规则 */
 const milestoneFormRules: Record<string, FormItemRule[]> = {
-  name: [{ required: true, message: 'Please enter milestone name', trigger: 'blur' }],
-  planStartDate: [{ required: true, type: 'number', message: 'Please select plan start date', trigger: 'change' }],
-  planEndDate: [{ required: true, type: 'number', message: 'Please select plan end date', trigger: 'change' }]
+  name: [{ required: true, message: '请输入里程碑名称', trigger: 'blur' }],
+  planStartDate: [{ required: true, type: 'number', message: '请选择计划开始日期', trigger: 'change' }],
+  planEndDate: [{ required: true, type: 'number', message: '请选择计划结束日期', trigger: 'change' }]
 };
 
 /** 问题表单验证规则 */
 const issueFormRules: Record<string, FormItemRule[]> = {
-  title: [{ required: true, message: 'Please enter issue title', trigger: 'blur' }],
-  description: [{ required: true, message: 'Please enter issue description', trigger: 'blur' }],
-  priority: [{ required: true, type: 'number', message: 'Please select priority', trigger: 'change' }]
+  title: [{ required: true, message: '请输入问题标题', trigger: 'blur' }],
+  description: [{ required: true, message: '请输入问题描述', trigger: 'blur' }],
+  priority: [{ required: true, type: 'number', message: '请选择优先级', trigger: 'change' }]
 };
 
 /** 成果物表单验证规则 */
 const deliverableFormRules: Record<string, FormItemRule[]> = {
-  name: [{ required: true, message: 'Please enter deliverable name', trigger: 'blur' }],
-  milestoneId: [{ required: true, type: 'number', message: 'Please select related milestone', trigger: 'change' }]
+  name: [{ required: true, message: '请输入成果物名称', trigger: 'blur' }],
+  milestoneId: [{ required: true, type: 'number', message: '请选择关联里程碑', trigger: 'change' }]
 };
 
 /** 优先级选项 */
 const priorityOptions: SelectOption[] = [
-  { label: 'Low', value: 'low' },
-  { label: 'Medium', value: 'medium' },
-  { label: 'High', value: 'high' }
+  { label: '低', value: 'low' },
+  { label: '中', value: 'medium' },
+  { label: '高', value: 'high' }
 ];
 
 // ==================== 计算属性 ====================
@@ -387,13 +387,13 @@ const openIssueCount = computed(() => props.issues.filter(i => i.status === 'ope
 /** 里程碑表格列 */
 const milestoneColumns: DataTableColumns<Milestone> = [
   {
-    title: 'Milestone Name',
+    title: '里程碑名称',
     key: 'name',
     width: 200,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Plan Period',
+    title: '计划周期',
     key: 'planPeriod',
     width: 200,
     render(row) {
@@ -401,7 +401,7 @@ const milestoneColumns: DataTableColumns<Milestone> = [
     }
   },
   {
-    title: 'Actual Period',
+    title: '实际周期',
     key: 'actualPeriod',
     width: 200,
     render(row) {
@@ -412,7 +412,7 @@ const milestoneColumns: DataTableColumns<Milestone> = [
     }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 100,
     align: 'center',
@@ -523,7 +523,7 @@ const issueColumns: DataTableColumns<ExecutionIssue> = [
     }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 100,
     align: 'center',
@@ -608,7 +608,7 @@ const deliverableColumns: DataTableColumns<Deliverable> = [
     }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 100,
     align: 'center',
@@ -711,7 +711,7 @@ const changeColumns: DataTableColumns<ExecutionChange> = [
     }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 100,
     align: 'center',
@@ -785,7 +785,7 @@ const acceptanceColumns: DataTableColumns<AcceptanceNode> = [
     }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 100,
     align: 'center',

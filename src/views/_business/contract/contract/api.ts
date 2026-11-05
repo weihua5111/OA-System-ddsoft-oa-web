@@ -26,6 +26,7 @@ import type {
   TaskComment,
   TaskItem,
   WorkOrderItem,
+  WorkOrderReplyItem,
   YearContractData
 } from './types';
 
@@ -651,6 +652,41 @@ export function evaluateWorkOrder(id: string, score: number, comment: string): P
     url: `${BASE_URL}/workOrder/${id}/evaluate`,
     method: 'post',
     data: { score, comment }
+  });
+}
+
+/** ========== 工单回复接口（处理进展时间轴） ========== */
+
+/**
+ * 获取某工单的全部回复
+ *
+ * 20261105-chenweihua 需求「工单任何人都可以一直回复、回复是时间轴的方式显示」。
+ * 后端按 create_time 正序下发（最早的在最上面），这里不再排序，也不套 toXxx：
+ * 时间轴只读展示，没有参与数值计算的字段，同 fetchTaskCommentList 的口径。
+ * 接口只验登录，不需要 oa:contract:* 权限，任何账号都能读。
+ */
+export function fetchWorkOrderReplies(workOrderId: string): Promise<ApiResult<WorkOrderReplyItem[]>> {
+  return request({
+    url: `${BASE_URL}/workOrder/${workOrderId}/replies`,
+    method: 'get'
+  });
+}
+
+/**
+ * 追加工单回复
+ *
+ * 入参收窄成 { workOrderId, content }（同 addTaskComment）：后端只取正文，
+ * id 由雪花生成、contractId 从工单反查、回复人与时间一律服务端写入，
+ * 标成完整 WorkOrderReplyItem 反而会逼调用方造假数据才过编译。
+ *
+ * 必须走这个专用接口，不能拿 saveWorkOrder 冒充：本模块的 POST 是整行覆盖语义，
+ * 用整单覆盖去追加一条回复会把工单没带上的列写成 NULL，而且工单表里根本没有回复正文。
+ */
+export function addWorkOrderReply(data: Pick<WorkOrderReplyItem, 'workOrderId' | 'content'>): Promise<ApiResult<void>> {
+  return request({
+    url: `${BASE_URL}/workOrder/${data.workOrderId}/reply`,
+    method: 'post',
+    data
   });
 }
 

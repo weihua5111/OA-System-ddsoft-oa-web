@@ -8,6 +8,8 @@
  * 3. 工单处理 - 接单、完成、关闭、删除（后端无独立的状态接口，状态变更走整行覆盖）
  * 4. 满意度评价 - 星级评分 + 评价内容
  * 5. SLA超时预警 - 超时标签高亮（用后端下发的 slaOverdue）
+ * 6. 处理进展时间轴 - 任何人都能反复回复，NTimeline 按时间正序展示
+ * 7. 是否完成 - 详情抽屉头部给出「已完成 / 未完成 / 已终止」标识
  *
  * 20261104-chenweihua 数据源改造说明：
  * 本组件原先的工单与评论都是写死在组件里的假数据，动作按钮只 emit 给父组件；
@@ -16,6 +18,12 @@
  * 现在四个动作全部直接调用 ../api.ts 的工单接口（列表/保存/删除/评价），
  * 数据由组件自己按 props.contractId 拉取，父组件无需任何改动。
  * 工单评论后端未提供资源（api.ts 未声明、库里无对应表），评论区块整体不再渲染。
+ *
+ * 20261105-chenweihua 需求「合同工单任何人都可以一直回复工单、回复是时间轴的方式显示，
+ * 工单要有状态是否完成」：后端补了 sys_contract_work_order_reply 表与
+ * GET /workOrder/{id}/replies、POST /workOrder/{id}/reply 两个只验登录的接口，
+ * 上面那句「评论区块不再渲染」已作废 —— 详情抽屉里的「处理进展」时间轴就是它，
+ * 表格里那个恒为 0 的「评论」列则不是（它取的是工单行上的 commentCount，后端没有下发）。
  */
 import { computed, h, ref, watch } from 'vue';
 import {
@@ -42,6 +50,8 @@ import {
   NSpin,
   NTag,
   NText,
+  NTimeline,
+  NTimelineItem,
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -59,9 +69,22 @@ import {
   StarOutline,
   TimeOutline
 } from '@vicons/ionicons5';
-import type { WorkOrderFormData, WorkOrderItem, WorkOrderPriority, WorkOrderStatus } from '../../types';
+import type {
+  WorkOrderFormData,
+  WorkOrderItem,
+  WorkOrderPriority,
+  WorkOrderReplyItem,
+  WorkOrderStatus
+} from '../../types';
 import { WORK_ORDER_PRIORITY_MAP, WORK_ORDER_STATUS_MAP, WORK_ORDER_TYPE_OPTIONS } from '../../types';
-import { deleteWorkOrder, evaluateWorkOrder, fetchWorkOrderList, saveWorkOrder } from '../../api';
+import {
+  addWorkOrderReply,
+  deleteWorkOrder,
+  evaluateWorkOrder,
+  fetchWorkOrderList,
+  fetchWorkOrderReplies,
+  saveWorkOrder
+} from '../../api';
 
 const props = withDefaults(defineProps<Props>(), {
   canCreate: true
@@ -114,6 +137,40 @@ const currentWorkOrder = ref<WorkOrderItem | null>(null);
 const rateDrawerVisible = ref(false);
 const rateScore = ref(5);
 const rateComment = ref('');
+
+/** ========== 工单回复（处理进展时间轴） ========== */
+
+/**
+ * 20261105-chenweihua 需求「合同工单任何人都可以一直回复工单」：
+ * 这组状态刻意不与 canCreate 发生关系——新建工单才需要编辑权，回复只是留痕，
+ * 后端两个接口也只验登录。所以这里不判权限、不限条数、也不限「只能回一次」。
+ */
+
+/** 当前工单的回复列表，服务端已按 create_time 正序下发（最早的在最上面），前端不再排序 */
+const replyList = ref<WorkOrderReplyItem[]>([]);
+
+/** 时间轴加载中 */
+const replyLoading = ref(false);
+
+/** 回复草稿 */
+const replyDraft = ref('');
+
+/** 提交中：既驱动按钮 loading，也顺带挡住连点写出的重复回复 */
+const replySubmitting = ref(false);
+
+/**
+ * 「是否完成」标识：只把后端已有的 status 归成三档展示，不新增状态码、不改枚举值。
+ * 分档口径与统计卡一模一样（completed=已完成、closed/cancelled=已关闭、其余=处理中），
+ * 这里只是把同一份判断在详情头部说清楚，避免出现第二套真相。
+ * 细粒度状态文案仍用后端下发的 statusName、配色仍用 WORK_ORDER_STATUS_MAP。
+ */
+const completionMark = computed<{ label: string; type: 'success' | 'warning' | 'default' } | null>(() => {
+  const status = currentWorkOrder.value?.status;
+  if (!status) return null;
+  if (status === 'completed') return { label: '已完成', type: 'success' };
+  if (status === 'closed' || status === 'cancelled') return { label: '已终止', type: 'default' };
+  return { label: '未完成', type: 'warning' };
+});
 
 /** 表单数据 */
 const formData = ref<WorkOrderFormData>({
@@ -493,6 +550,64 @@ function handleViewDetail(item: WorkOrderItem) {
   currentWorkOrder.value = item;
   drawerTitle.value = '工单详情';
   drawerVisible.value = true;
+  // 打开详情就拉处理进展。不 await：抽屉要先弹出来，时间轴自己有 loading，
+  // await 会让点击到抽屉出现之间空出一段没有任何反馈的等待
+  void loadWorkOrderReplies(item.id);
+}
+
+/**
+ * 20261105-chenweihua 拉某工单的回复时间轴（正序，最早的在最上面）。
+ *
+ * workOrderId 全程按字符串透传：主键是雪花ID，运行时是 19 位数字，
+ * 一旦 Number() 就会在第 17 位起丢精度，丢完再拿去查就是「回复明明写了却查不到」
+ * 这种最难复现的 bug，所以这里不做任何数值化。
+ */
+async function loadWorkOrderReplies(workOrderId: string): Promise<void> {
+  // 先清空：否则从别的工单切过来时，会先闪一下上一张工单的进展
+  replyList.value = [];
+  replyLoading.value = true;
+  try {
+    const res = await fetchWorkOrderReplies(workOrderId);
+    // 请求返回时用户已经切看别的工单：这批回复不属于当前工单，丢掉，不覆盖界面
+    if (currentWorkOrder.value?.id !== workOrderId) return;
+    if (res.code === '0') {
+      replyList.value = res.data ?? [];
+    } else {
+      message.error(res.message);
+    }
+  } finally {
+    replyLoading.value = false;
+  }
+}
+
+/**
+ * 提交回复。这里不做任何权限判断：后端两个接口只验登录，需求就是「任何人都可以一直回复」。
+ *
+ * 成功后重拉时间轴，而不是本地 push 一条自造对象——作者、时间、id 全由服务端写入，
+ * 本地拼出来的那份和接口真实返回的不是一回事，下次刷新就会露馅。
+ * 失败时保留草稿，不让用户把刚写的内容重打一遍。
+ */
+async function handleSubmitReply(): Promise<void> {
+  const item = currentWorkOrder.value;
+  if (!item) return;
+  const content = replyDraft.value.trim();
+  if (!content) {
+    message.warning('请输入回复内容');
+    return;
+  }
+  replySubmitting.value = true;
+  try {
+    const res = await addWorkOrderReply({ workOrderId: item.id, content });
+    if (res.code === '0') {
+      replyDraft.value = '';
+      message.success('回复成功');
+      await loadWorkOrderReplies(item.id);
+    } else {
+      message.error(res.message);
+    }
+  } finally {
+    replySubmitting.value = false;
+  }
 }
 
 /**
@@ -779,6 +894,22 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
 
         <!-- 工单详情 -->
         <template v-else>
+          <!--
+ 20261105-chenweihua「工单要有状态是否完成」：抽屉头部一眼给出结论。
+               左边是「已完成 / 未完成 / 已终止」三档判断，右边仍原样展示后端下发的
+               statusName，配色也仍取 WORK_ORDER_STATUS_MAP——细粒度状态的唯一真相还是那一份，
+               这里只是替读者把「到底完没完成」算清楚，不新增状态码、不改枚举值。 
+-->
+          <div class="detail-header">
+            <NTag v-if="completionMark" :type="completionMark.type" size="large" round>
+              {{ completionMark.label }}
+            </NTag>
+            <NTag :type="WORK_ORDER_STATUS_MAP[currentWorkOrder.status].type" size="large">
+              {{ currentWorkOrder.statusName }}
+            </NTag>
+            <NText depth="3" class="detail-header-no">工单号 {{ currentWorkOrder.id }}</NText>
+          </div>
+
           <NAlert v-if="currentWorkOrder.slaOverdue" type="error" class="sla-alert">
             <template #icon>
               <NIcon :component="AlertCircleOutline" aria-hidden="true" />
@@ -828,6 +959,56 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
           <NDivider>工单描述</NDivider>
           <div class="detail-description">
             {{ currentWorkOrder.description || '暂无描述' }}
+          </div>
+
+          <!--
+            20261105-chenweihua「工单任何人都可以一直回复、回复是时间轴的方式显示」：
+            处理进展用 NTimeline 而不是表格——需求要的是「这张单子一路怎么处理的」，
+            表格是把记录当台账，时间轴才是把记录当过程；条目按服务端正序直接铺，
+            最早的在最上面，读的人顺着往下就能看到当前进展。
+            输入框常驻在时间轴下方，任何人都能提交，不判 canCreate、也不判是不是处理人。
+          -->
+          <NDivider>处理进展</NDivider>
+          <NSpin :show="replyLoading">
+            <div class="reply-timeline">
+              <NTimeline v-if="replyList.length">
+                <NTimelineItem v-for="reply in replyList" :key="reply.id" color="#2080f0" :time="reply.createTime">
+                  <div class="reply-item">
+                    <div class="reply-item-head">
+                      <NAvatar v-if="reply.userAvatar" :src="reply.userAvatar" :size="22" round />
+                      <NIcon v-else :component="PersonOutline" :size="18" aria-hidden="true" />
+                      <NText strong class="reply-item-name">{{ reply.userName || '匿名' }}</NText>
+                    </div>
+                    <div class="reply-item-content">{{ reply.content }}</div>
+                  </div>
+                </NTimelineItem>
+              </NTimeline>
+              <NEmpty v-else-if="!replyLoading" description="还没有处理进展，可在下方补充第一条回复" size="small" />
+            </div>
+          </NSpin>
+
+          <div class="reply-editor">
+            <NInput
+              v-model:value="replyDraft"
+              type="textarea"
+              :autosize="{ minRows: 3, maxRows: 6 }"
+              maxlength="1000"
+              show-count
+              placeholder="填写本次处理进展，任何人都可以回复"
+            />
+            <NSpace justify="end" class="reply-editor-actions">
+              <NButton
+                type="primary"
+                :loading="replySubmitting"
+                :disabled="!replyDraft.trim()"
+                @click="handleSubmitReply"
+              >
+                <template #icon>
+                  <NIcon :component="ChatbubbleOutline" aria-hidden="true" />
+                </template>
+                提交回复
+              </NButton>
+            </NSpace>
           </div>
 
           <!--
@@ -1013,6 +1194,58 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
   color: #666;
   line-height: 1.6;
   white-space: pre-wrap;
+}
+
+/*
+ * 20261105-chenweihua 详情抽屉头部「是否完成」一行：
+ * 三档结论与后端状态标签并排，工单号用 margin-left:auto 推到最右弱化成辅助信息。
+ */
+.detail-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.detail-header-no {
+  margin-left: auto;
+  font-size: 12px;
+}
+
+/*
+ * 回复时间轴容器给最小高度：空态也要占位，否则第一次拉到数据时
+ * 下方的输入框会被突然撑开的内容顶得跳一下。
+ */
+.reply-timeline {
+  min-height: 56px;
+  padding: 4px 8px 0;
+}
+
+.reply-item-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.reply-item-name {
+  font-size: 13px;
+}
+
+/* 处理进展常是分点写的，white-space: pre-wrap 才保得住换行；长句靠 break-word 折行 */
+.reply-item-content {
+  color: #666;
+  line-height: 1.6;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.reply-editor {
+  margin-top: 12px;
+}
+
+.reply-editor-actions {
+  margin-top: 8px;
 }
 
 .satisfaction-info {

@@ -14,7 +14,6 @@ import {
   NButton,
   NCard,
   NDataTable,
-  NEmpty,
   NGi,
   NGrid,
   NIcon,
@@ -208,11 +207,82 @@ onMounted(() => {
         @card-click="handleCardClick"
       />
 
-      <!-- 主要内容区 -->
-      <NGrid :cols="3" :x-gap="16" :y-gap="16" style="margin-bottom: 16px">
-        <!-- 左侧：收付款统计 -->
-        <NGi :span="1">
-          <NCard :bordered="false" class="price-card">
+      <!-- 主要内容区：待办合同列表占满整行 -->
+      <NGrid :cols="1" :x-gap="16" :y-gap="16" style="margin-bottom: 16px">
+        <!-- 待办合同列表 -->
+        <NGi>
+          <NCard :bordered="false" class="todo-card">
+            <template #header>
+              <div class="todo-header">
+                <NTabs type="line" :tabs-padding="10" class="todo-tabs">
+                  <NTabPane name="todo" tab="待办合同">
+                    <template #tab>
+                      <span class="tab-with-badge">
+                        待办合同
+                        <NTag size="tiny" type="error" round>{{ dashboardStats?.canyu || 0 }}</NTag>
+                      </span>
+                    </template>
+                  </NTabPane>
+                  <NTabPane name="processing" tab="履约中合同">
+                    <template #tab>
+                      <span class="tab-with-badge">
+                        履约中合同
+                        <NTag size="tiny" type="warning" round>{{ dashboardStats?.expiringSoon || 0 }}</NTag>
+                      </span>
+                    </template>
+                  </NTabPane>
+                  <NTabPane name="expiring" tab="即将过期">
+                    <template #tab>
+                      <span class="tab-with-badge">
+                        即将过期
+                        <NTag size="tiny" type="info" round>{{ dashboardStats?.expiringSoon || 0 }}</NTag>
+                      </span>
+                    </template>
+                  </NTabPane>
+                  <NTabPane name="risk" tab="风险合同">
+                    <template #tab>
+                      <span class="tab-with-badge">
+                        风险合同
+                        <NTag size="tiny" type="error" round>{{ dashboardStats?.atRisk || 0 }}</NTag>
+                      </span>
+                    </template>
+                  </NTabPane>
+                </NTabs>
+                <NSpace :size="8">
+                  <NButton type="primary" size="small" @click="goToAddContract">
+                    <template #icon>
+                      <NIcon :component="DocumentTextOutline" aria-hidden="true" />
+                    </template>
+                    新建合同
+                  </NButton>
+                  <NButton size="small" @click="handleRefresh">
+                    <template #icon>
+                      <NIcon :component="RefreshOutline" aria-hidden="true" />
+                    </template>
+                    刷新
+                  </NButton>
+                </NSpace>
+              </div>
+            </template>
+
+            <NDataTable
+              :columns="columns"
+              :data="todoContractList"
+              :pagination="false"
+              :loading="loading"
+              size="small"
+              :row-key="(row: ContractDetail) => row.id"
+              @row-click="goToContractDetail"
+            />
+          </NCard>
+        </NGi>
+      </NGrid>
+
+      <!-- 底部图表区：收付款统计 + 年度合同量 + 健康度指标 三列并排 -->
+      <NGrid :cols="3" :x-gap="16" :y-gap="16" :responsive="false" item-responsive style="margin-bottom: 16px">
+        <!-- 收付款统计 -->
+        <NGi>
+          <NCard :bordered="false" class="bottom-card price-card">
             <template #header>
               <div class="card-header">
                 <span>收付款统计</span>
@@ -251,86 +321,12 @@ onMounted(() => {
                 </div>
               </div>
             </div>
-
-            <template #footer>
-              <div class="card-footer-actions">
-                <NButton type="primary" size="small" @click="goToAddContract">
-                  <template #icon>
-                    <NIcon :component="DocumentTextOutline" aria-hidden="true" />
-                  </template>
-                  新建合同
-                </NButton>
-                <NButton size="small" @click="handleRefresh">
-                  <template #icon>
-                    <NIcon :component="RefreshOutline" aria-hidden="true" />
-                  </template>
-                  刷新
-                </NButton>
-              </div>
-            </template>
           </NCard>
         </NGi>
 
-        <!-- 中间：待办合同列表 -->
-        <NGi :span="2">
-          <NCard :bordered="false" class="todo-card">
-            <template #header>
-              <NTabs type="line" :tabs-padding="10">
-                <NTabPane name="todo" tab="待办合同">
-                  <template #tab>
-                    <span class="tab-with-badge">
-                      待办合同
-                      <NTag size="tiny" type="error" round>{{ dashboardStats?.canyu || 0 }}</NTag>
-                    </span>
-                  </template>
-                </NTabPane>
-                <NTabPane name="processing" tab="履约中合同">
-                  <template #tab>
-                    <span class="tab-with-badge">
-                      履约中合同
-                      <NTag size="tiny" type="warning" round>{{ dashboardStats?.expiringSoon || 0 }}</NTag>
-                    </span>
-                  </template>
-                </NTabPane>
-                <NTabPane name="expiring" tab="即将过期">
-                  <template #tab>
-                    <span class="tab-with-badge">
-                      即将过期
-                      <NTag size="tiny" type="info" round>{{ dashboardStats?.expiringSoon || 0 }}</NTag>
-                    </span>
-                  </template>
-                </NTabPane>
-                <NTabPane name="risk" tab="风险合同">
-                  <template #tab>
-                    <span class="tab-with-badge">
-                      风险合同
-                      <NTag size="tiny" type="error" round>{{ dashboardStats?.atRisk || 0 }}</NTag>
-                    </span>
-                  </template>
-                </NTabPane>
-              </NTabs>
-            </template>
-
-            <NDataTable
-              :columns="columns"
-              :data="todoContractList"
-              :pagination="false"
-              :loading="loading"
-              size="small"
-              :row-key="(row: ContractDetail) => row.id"
-              @row-click="goToContractDetail"
-            />
-
-            <NEmpty v-if="!loading && todoContractList.length === 0" description="暂无数据" size="small" />
-          </NCard>
-        </NGi>
-      </NGrid>
-
-      <!-- 底部图表区 -->
-      <NGrid :cols="2" :x-gap="16" :y-gap="16">
         <!-- 年度合同量图表 -->
         <NGi>
-          <NCard :bordered="false" title="年度合同量">
+          <NCard :bordered="false" class="bottom-card" title="年度合同量">
             <template #header-extra>
               <NSelect
                 v-model:value="currentYear"
@@ -346,7 +342,7 @@ onMounted(() => {
 
         <!-- 健康度指标 -->
         <NGi>
-          <NCard :bordered="false" title="合同健康度指标">
+          <NCard :bordered="false" class="bottom-card" title="合同健康度指标">
             <template #header-extra>
               <NSelect
                 v-model:value="currentYear"
@@ -423,8 +419,40 @@ onMounted(() => {
   gap: 6px;
 }
 
+/* 待办卡片 header：tabs 左 + 按钮右（20261105-chenweihua） */
+.todo-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 4px 0;
+}
+
+.todo-tabs {
+  flex: 1;
+}
+
+/* tabs 去掉下边框线（20261105-chenweihua） */
+.todo-tabs :deep(.n-tabs-nav) {
+  border-bottom: none;
+}
+
 .todo-card {
   min-height: 300px;
+}
+
+/* 底部三个卡片等高 + 高度压缩（20261105-chenweihua） */
+.bottom-card {
+  height: 260px;
+  display: flex;
+  flex-direction: column;
+}
+
+.bottom-card :deep(.n-card__content) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 :deep(.n-card) {

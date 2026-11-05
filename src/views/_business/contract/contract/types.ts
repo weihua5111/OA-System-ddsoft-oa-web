@@ -980,6 +980,33 @@ export interface WorkOrderFormData {
   expectTime?: number;
 }
 
+/**
+ * 工单回复（详情页「处理进展」时间轴上的一条）
+ *
+ * 20261105-chenweihua 对应后端实体 SysContractWorkOrderReply。
+ * 只有新增与查询两个接口：回复是留痕，不提供编辑/删除，所以这里没有 updateTime。
+ * 后端两个接口只验登录（不挂 oa:contract:* 权限码），任何账号都能读能写，
+ * 因此这个类型不预设任何权限前提。
+ */
+export interface WorkOrderReplyItem {
+  /** 回复ID（雪花，字符串透传，严禁 Number()） */
+  id: string;
+  /** 所属工单ID（雪花，同样按字符串处理） */
+  workOrderId: string;
+  /** 冗余合同ID：只服务于后端删合同时的级联清理，前端不参与任何计算 */
+  contractId?: string;
+  /** 回复正文 */
+  content: string;
+  /** 回复人ID：服务端按登录态写入，前端传了也不采信，故只做展示/取头像用 */
+  userId?: string;
+  /** 回复人姓名（入库快照，不 join 用户表，用户改名也不影响历史留痕） */
+  userName?: string;
+  /** 回复人头像（同为快照） */
+  userAvatar?: string;
+  /** 回复时间：后端已按它正序返回（最早的在最上面），前端不再排序 */
+  createTime: string;
+}
+
 /** ========== 工单常量导出 ========== */
 // 注：WORK_ORDER_STATUS_MAP / WORK_ORDER_PRIORITY_MAP / WORK_ORDER_TYPE_OPTIONS
 //     已在文件上半部分（约 836-1000 行）定义一次，此处不再重复导出，避免编译错误。
