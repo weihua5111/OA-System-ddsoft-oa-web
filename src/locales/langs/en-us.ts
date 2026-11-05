@@ -2926,7 +2926,7 @@ const local: App.I18n.Schema = {
         text23: 'No.',
         text24: 'Department',
         text25: 'Business Category',
-        text26: 'Description',
+        text26: 'Description'
       },
       addressConfig: {
         defaultPermission: 'Default Permission',
@@ -2936,7 +2936,7 @@ const local: App.I18n.Schema = {
         viewCompanyOnly: 'View Only This Company',
         viewDeptOnly: 'View Only This Department',
         viewSettings: 'View Setting',
-        selectPerson: 'Select Person',
+        selectPerson: 'Select Person'
       },
       appBusiness: {
         addBusiness: 'Add Business',
@@ -2972,7 +2972,7 @@ const local: App.I18n.Schema = {
         systemBackend: 'System Backend',
         tabIcon: 'Tab Icon',
         tabName: 'Tab Name',
-        tabUrl: 'Tab URL',
+        tabUrl: 'Tab URL'
       },
       appPage: {
         carousel: 'Carousel',
@@ -2980,7 +2980,7 @@ const local: App.I18n.Schema = {
         search: 'Search',
         tip: 'tip',
         title: 'Title',
-        userInfo: 'User Info',
+        userInfo: 'User Info'
       },
       basics: {
         accountName: 'Account Name',
@@ -3045,7 +3045,7 @@ const local: App.I18n.Schema = {
         zfbPayType: 'Alipay Pay Type',
         zfbPrivateKey: 'Alipay Private Key',
         zfbPublicKey: 'Alipay Public Key',
-        zfbReturnUrl: 'Alipay Callback Address',
+        zfbReturnUrl: 'Alipay Callback Address'
       },
       business: {
         addressPermission: 'Contacts Permission',
@@ -3077,7 +3077,7 @@ const local: App.I18n.Schema = {
         wageMaintain: 'wage maintain',
         wageMonitor: 'wage monitor',
         text1: 'Salary Module',
-        text2: 'Salary Maintenance Staff',
+        text2: 'Salary Maintenance Staff'
       },
       carousel: {
         appConfig: 'App Config',
@@ -3116,7 +3116,7 @@ const local: App.I18n.Schema = {
         subtitlePlaceholder: 'subtitle Placeholder',
         titleColor: 'Title Color',
         titleFontSize: 'Title font Size',
-        titlePosition: 'Title Location',
+        titlePosition: 'Title Location'
       },
       clock: {
         afterMinutes: 'after Summary',
@@ -3132,7 +3132,7 @@ const local: App.I18n.Schema = {
         pcUsers: 'PC users',
         remindSetting: 'remind Setting',
         scope: 'scope',
-        users: 'users',
+        users: 'users'
       },
       demo: {
         addUser: 'Add User',
@@ -3144,7 +3144,7 @@ const local: App.I18n.Schema = {
         name: 'Name',
         password: 'Password',
         userList: 'User List',
-        userName: 'User Name',
+        userName: 'User Name'
       },
       device: {
         desktopLimit: 'desktop Limit',
@@ -3158,7 +3158,7 @@ const local: App.I18n.Schema = {
         pcTip: 'PC tip',
         selectRoles: 'Select roles',
         text1: 'PC Usage Limit',
-        text2: 'Save',
+        text2: 'Save'
       },
       faApp: {
         appName: 'App Name',
@@ -3198,7 +3198,7 @@ const local: App.I18n.Schema = {
         text23: 'Click to add folder config',
         text24: 'Select Right-click Menu:',
         text25: 'Click to add right-click menu config',
-        text26: 'Save',
+        text26: 'Save'
       },
       flowSetting: {
         actions: 'Action',
@@ -3305,7 +3305,7 @@ const local: App.I18n.Schema = {
         text45: 'Confirm Delete',
         text46: 'Are you sure you want to delete this schedule?',
         text47: 'Confirm Delete',
-        text48: 'Are you sure you want to delete this schedule?',
+        text48: 'Are you sure you want to delete this schedule?'
       },
       im: {
         basicConfig: 'basic Config',
@@ -3371,7 +3371,7 @@ const local: App.I18n.Schema = {
         text45: 'Deletable',
         text46: 'Save',
         text47: 'Prologue',
-        text48: 'Add',
+        text48: 'Add'
       },
       interface: {
         content: 'Content',
@@ -3386,7 +3386,7 @@ const local: App.I18n.Schema = {
         tip: 'tip',
         title: 'Title',
         type: 'Type',
-        urlPlaceholder: 'Link Placeholder',
+        urlPlaceholder: 'Link Placeholder'
       },
       login: {
         background: 'background',
@@ -3422,7 +3422,7 @@ const local: App.I18n.Schema = {
         textColor: 'Text Color',
         title: 'Title',
         titlePlaceholder: 'Title Placeholder',
-        text1: 'Change background image (size: 1920*1080)',
+        text1: 'Change background image (size: 1920*1080)'
       },
       majorApp: {
         appSelection: 'App Selection',
@@ -3446,7 +3446,7 @@ const local: App.I18n.Schema = {
         title: 'Title',
         titleColor: 'Title Color',
         titleFontSize: 'Title Font Size',
-        titlePlaceholder: 'Title Placeholder',
+        titlePlaceholder: 'Title Placeholder'
       },
       marketConfig: {
         appCarousel1: 'App carousel1',
@@ -3484,7 +3484,7 @@ const local: App.I18n.Schema = {
         sort: 'Sort',
         systemColumn: 'System column',
         systemConfig: 'System Config',
-        title: 'Title',
+        title: 'Title'
       },
       menu: {
         addBusiness: 'Add Business',
@@ -3506,7 +3506,7 @@ const local: App.I18n.Schema = {
         system: 'System',
         systemBackend: 'System Backend',
         taskSetting: 'Task Setting',
-        url: 'Link',
+        url: 'Link'
       },
       menuTab: {
         background: 'background',
@@ -3533,7 +3533,7 @@ const local: App.I18n.Schema = {
         title: 'Title',
         titleColor: 'Title Color',
         titleFontSize: 'Title Font Size',
-        titlePlaceholder: 'Title Placeholder',
+        titlePlaceholder: 'Title Placeholder'
       },
       mobile: {
         iconFile: 'Icon File',
@@ -3543,7 +3543,7 @@ const local: App.I18n.Schema = {
         tabBarTip: 'Tab bar tip',
         tabName: 'Tab Name',
         urlPlaceholder: 'Link Placeholder',
-        webTitle: 'Web Title',
+        webTitle: 'Web Title'
       },
       notification: {
         emailInterval: 'Email interval',
@@ -3563,7 +3563,7 @@ const local: App.I18n.Schema = {
         silenceHours: 'silence hours',
         silenceHoursPlaceholder: 'silence hours Placeholder',
         smsPhones: 'SMS phones',
-        smsPhonesPlaceholder: 'SMS phones Placeholder',
+        smsPhonesPlaceholder: 'SMS phones Placeholder'
       },
       pcConfig: {
         activeColor: 'active Color',
@@ -3603,7 +3603,7 @@ const local: App.I18n.Schema = {
         toolbarSetting: 'toolbar Setting',
         topMenuWidth: 'top Menu Width',
         whitelist: 'whitelist',
-        whitelistPlaceholder: 'whitelist Placeholder',
+        whitelistPlaceholder: 'whitelist Placeholder'
       },
       process: {
         appid: 'appid',
@@ -3685,7 +3685,7 @@ const local: App.I18n.Schema = {
         text50: 'Storage Path 1:',
         text51: 'Storage Path 2:',
         text52: 'Storage Path 3:',
-        text53: 'Save',
+        text53: 'Save'
       },
       project: {
         ccPerson: 'cc person',
@@ -3717,7 +3717,7 @@ const local: App.I18n.Schema = {
         taskFormFields: 'Task Form fields',
         taskType: 'Task Type',
         urgency: 'urgency',
-        workHours: 'work hours',
+        workHours: 'work hours'
       },
       quicklyApp: {
         icon: 'Icon',
@@ -3736,7 +3736,7 @@ const local: App.I18n.Schema = {
         tip: 'tip',
         title: 'Title',
         type: 'Type',
-        url: 'URL',
+        url: 'URL'
       },
       style: {
         addSkin: 'Add skin',
@@ -3800,7 +3800,7 @@ const local: App.I18n.Schema = {
         text25: 'Align Left',
         text26: 'Align Right',
         text27: 'Left Margin',
-        text28: 'Right Margin',
+        text28: 'Right Margin'
       },
       system: {
         appLogo: 'App logo',
@@ -3841,7 +3841,7 @@ const local: App.I18n.Schema = {
         text8: 'Once per person',
         text9: 'Twice per person',
         text10: 'Can',
-        text11: 'Cannot',
+        text11: 'Cannot'
       },
       systemBackend: {
         androidDownloadUrl: 'android Download Link',
@@ -3879,7 +3879,7 @@ const local: App.I18n.Schema = {
         versionCode: 'Version Code',
         versionName: 'Version Name',
         versionNamePlaceholder: 'Version Name Placeholder',
-        versionPlaceholder: 'Version Placeholder',
+        versionPlaceholder: 'Version Placeholder'
       },
       taskSetting: {
         dateType: 'Date Type',
@@ -3892,14 +3892,14 @@ const local: App.I18n.Schema = {
         timePlanning: 'Time planning',
         userPlanning: 'User planning',
         userPlanningTip: 'User planning tip',
-        week: 'week',
+        week: 'week'
       },
       url: {
         perviewPort: 'perview port',
         perviewUrl: 'perview Link',
         plugInPort: 'plug in port',
         plugInUrl: 'plug in Link',
-        title: 'Title',
+        title: 'Title'
       },
       chatLog: {
         log: 'Log',
@@ -3907,7 +3907,7 @@ const local: App.I18n.Schema = {
         text2: 'Time',
         text3: 'Input Content',
         text4: 'Response Content',
-        text5: 'Selected Content',
+        text5: 'Selected Content'
       },
       departmentSetting: {
         title: 'Department Config',
@@ -3925,7 +3925,7 @@ const local: App.I18n.Schema = {
         confirmDeleteConfig: 'Are you sure to delete this configuration?',
         pleaseSelectDefaultDept: 'Please Select Default Department',
         pleaseSelectDept: 'Please Select Department',
-        deleted: 'Deleted',
+        deleted: 'Deleted'
       },
       prologue: {
         text1: 'Prologue / Chat Reply Settings',
@@ -3939,7 +3939,7 @@ const local: App.I18n.Schema = {
         text9: 'New account within N days',
         text10: 'Nth conversation',
         text11: 'Each time',
-        text12: 'Delete?',
+        text12: 'Delete?'
       },
       appClassify: {
         text1: 'App Category',
@@ -3979,7 +3979,7 @@ const local: App.I18n.Schema = {
         text35: 'Bottom Right',
         text36: 'Page A',
         text37: 'Page B',
-        text38: 'Page C',
+        text38: 'Page C'
       },
       chatReply: {
         text1: 'New',
@@ -3994,7 +3994,7 @@ const local: App.I18n.Schema = {
         text10: 'Like',
         text11: 'Dislike',
         text12: 'Priority',
-        text13: 'Delete?',
+        text13: 'Delete?'
       },
       serviceConfig: {
         text1: 'Business Config Service',
@@ -4006,7 +4006,7 @@ const local: App.I18n.Schema = {
         text7: 'Deleted Successfully',
         text8: 'Image cannot exceed 250KB',
         text9: 'Deleted Successfully',
-        text10: 'Delete?',
+        text10: 'Delete?'
       },
       resContent: {
         text1: 'Set Response Content',
@@ -4020,7 +4020,7 @@ const local: App.I18n.Schema = {
         text9: 'Data Selection',
         text10: 'Select Flow',
         text11: 'Cancel',
-        text12: 'OK',
+        text12: 'OK'
       },
       helperConfig: {
         text1: 'Assistant Config',
@@ -4037,13 +4037,13 @@ const local: App.I18n.Schema = {
         text12: 'Upload Failed',
         text13: 'Color',
         text14: 'Department',
-        text15: 'Delete?',
+        text15: 'Delete?'
       },
       articleSelector: {
         title: 'Select Article',
         searchPlaceholder: 'Search article title...',
-        empty: 'No Articles',
-      },
+        empty: 'No Articles'
+      }
     }
   },
   default: {
@@ -5060,11 +5060,17 @@ const local: App.I18n.Schema = {
     carouselImg: 'Carousel Image',
     commonEntry: 'Common Entries',
     commonMaterials: 'Common Materials',
+    /** 20261105-工作台常用资料条目点击提示：文件夹进下一级、文件直接预览（与文件系统行为一致） */
+    materialOpenFolder: 'Open',
+    materialPreview: 'Preview',
     listView: 'List View',
     gridView: 'Grid View',
     statTodo: 'To-dos',
     statToRead: 'To Read',
     statNotice: 'Notices',
+    /** 20261105-工作台待办卡一级 tab：对齐审批中心的【我已办理】/【抄送我的】 */
+    statDone: 'Done',
+    statCc: 'CC',
     statMeeting: 'Meetings',
     statMessage: 'Messages',
     hallWelcome: 'Welcome to the Gov Service Hall',
@@ -5425,15 +5431,6 @@ const local: App.I18n.Schema = {
     wbImportant2Text: 'Platform Maintenance Upgrade on 08-20 23:00-24:00',
     wbImportant3Text: 'Service Hotline Updated to 400-800-1234',
     wbImportant4Text: 'Data Query Permission Rules Updated',
-    wbSlide1Tag: 'Services',
-    wbSlide1Title: 'Online Service Hall Fully Upgraded',
-    wbSlide1Sub: 'Contracts, reconciliation, orders, after-sales and more — all handled in one place',
-    wbSlide2Tag: 'Service',
-    wbSlide2Title: 'Supplier Reconciliation Cycle Adjusted',
-    wbSlide2Sub: 'From September 2026 the reconciliation cycle changes from monthly to biweekly — please plan ahead',
-    wbSlide3Tag: 'Announcement',
-    wbSlide3Title: 'System Upgrade & Maintenance Notice',
-    wbSlide3Sub: 'The platform will be upgraded on 08-20 23:00-24:00; the impact is brief',
     wbHotSearch1: 'Hydrogen Energy',
     wbHotSearch2: 'Energy Storage',
     wbHotSearch3: 'PV Modules',

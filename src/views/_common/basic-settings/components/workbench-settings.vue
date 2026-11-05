@@ -16,10 +16,11 @@ import {
   NRadioGroup,
   NSelect,
   NSwitch,
-  NUpload,
-  // 20261105-chenweihua：naive-ui 包根只导出 SelectGroupOption（SelectMixedOption 是内部联合类型未导出），
-  // 常用资料下拉是「文件夹/文件」两个分组，直接按分组选项类型承载即可
-  type SelectGroupOption,
+  // 20261105-chenweihua：应用分类与文件系统文件夹都存在「父级—子级—子子级」的层级，
+  // 原 NSelect 平铺下拉无法表达层级，改用框架的 NTreeSelect（树形下拉）。
+  // 两者共用同一份 TreeOption 数据模型（key/label/children/disabled/isLeaf），直接按它承载即可。
+  NTreeSelect,
+  type TreeOption,
   type UploadFileInfo,
   useMessage
 } from 'naive-ui';
@@ -75,7 +76,7 @@ const rows: {
   { key: 'banner', label: '纯色横幅', desc: '工作台顶部纯色横幅问候卡' },
   { key: 'statCards', label: '动态数据', desc: '待办/已办/抄送/消息 动态统计数据' },
   // 20261013：工作台页已把「日历事项」与「待办数据」合并成一张卡，设置页同步只留一个开关
-  { key: 'todoCalendarCard', label: '日历待办', desc: '月度日历与日程安排 + 待办/待阅/通知列表与占比图' },
+  { key: 'todoCalendarCard', label: '日历待办', desc: '月度日历与日程安排 + 待办/已办/抄送列表与占比图' },
   { key: 'noticeCard', label: '信息栏目', desc: '业务类型=信息 的应用分类' },
   { key: 'quickCard', label: '常用应用', desc: '业务类型=首页应用 的应用分类' },
   { key: 'appSection', label: '系统应用', desc: '业务类型=首页应用 的应用分类' },
@@ -93,18 +94,19 @@ const carouselLoading = ref(false);
 //   · 常用资料     ← 文件系统（fe/file-manager）的文件夹与文件
 // ══════════════════════════════════════════════════════════════
 
-/** 下拉通用选项类型（value 统一 String，兼容后端 Long id 精度问题） */
-type IdOption = { label: string; value: string };
+// 20261105-chenweihua：四个下拉统一改为树形选择。
+// 节点 key 全部用 String(id)：id 是后端雪花 ID（ToStringSerializer 序列化成字符串），
+// Number() 会丢精度，且工作台侧存储的就是字符串 id，两侧口径必须一致。
 
-/** 信息栏目下拉选项（业务类型=信息 的应用分类） */
-const noticeColumnOptions = ref<IdOption[]>([]);
-/** 常用应用/系统应用共用的下拉选项（业务类型=首页应用 的应用分类） */
-const homeAppCategoryOptions = ref<IdOption[]>([]);
+/** 信息栏目分类树（业务类型=信息，含子分类层级） */
+const noticeColumnTree = ref<TreeOption[]>([]);
+/** 常用应用/系统应用共用的分类树（业务类型=首页应用，含子分类层级） */
+const homeAppCategoryTree = ref<TreeOption[]>([]);
 /** 分类下拉加载中（信息栏目与首页应用分类共用一次全量分类请求） */
 const classifyLoading = ref(false);
 
-/** 常用资料下拉选项（分组：文件夹 / 文件；value 格式 folder:<id> / file:<id>） */
-const materialOptions = ref<SelectGroupOption[]>([]);
+/** 常用资料目录树（文件系统文件夹层级 + 各层级下的文件；key 格式 folder:<id> / file:<id>） */
+const materialTree = ref<TreeOption[]>([]);
 const materialLoading = ref(false);
 
 /**
@@ -134,7 +136,87 @@ function matchBusinessType(businessType: unknown, name: string): boolean {
   return v === name || v === businessCodeMap.value[name];
 }
 
-/** 加载信息栏目 + 首页应用分类下拉（一次 GET 全量分类，本地按业务类型过滤，避免两次请求） */
+/** 分类节点的公共形状：后端既可能返回嵌套 children，也可能返回平铺 parentId，两者都要能吃下 */
+interface ClassifyNode {
+  id: number | string;
+  parentId?: number | string | null;
+  name?: string;
+  businessType?: string;
+  status?: number;
+  sort?: number;
+  children?: ClassifyNode[];
+}
+
+/**
+ * 后端 id → 树节点 key（字符串）
+ * id 是雪花 ID，后端用 ToStringSerializer 序列化成字符串，这里不能再 Number()（会丢精度）；
+ * null / undefined 统一收敛成空串，由调用方决定「跳过」还是「按根级处理」。
+ */
+function keyOf(id: unknown): string {
+  const s = String(id ?? '');
+  return s === 'undefined' || s === 'null' ? '' : s;
+}
+
+/**
+ * 分类列表 → 树形下拉数据（按业务类型裁剪）
+ *
+ * 规则：
+ * 1. 先把「嵌套 children」与「平铺 parentId」两种返回形态统一摊平成 id→节点、parentId→子节点集，
+ *    保证无论后端怎么给都能还原出完整层级；
+ * 2. 业务类型判定沿层级向下继承：父级命中则该分支整体可选（子分类通常不再单独标业务类型）；
+ *    父级未命中但子孙命中时，父级仍出现在树里，但置 disabled 只作层级容器；
+ * 3. 禁用分类（status=0）整支剔除；同级按 sort 升序。
+ */
+function buildClassifyTree(raw: ClassifyNode[], businessName: string): TreeOption[] {
+  const nodeMap = new Map<string, ClassifyNode>();
+  const collect = (list: ClassifyNode[]) => {
+    list.forEach(n => {
+      if (!n) return;
+      const key = keyOf(n.id);
+      if (!key) return;
+      if (!nodeMap.has(key)) nodeMap.set(key, n);
+      if (Array.isArray(n.children) && n.children.length) collect(n.children);
+    });
+  };
+  collect(raw);
+
+  const childMap = new Map<string, ClassifyNode[]>();
+  const roots: ClassifyNode[] = [];
+  nodeMap.forEach(n => {
+    const pk = String(n.parentId ?? '');
+    // parentId 为空/0 或指向不存在的节点（数据被删）时按根处理，避免整支丢失
+    if (!pk || pk === '0' || !nodeMap.has(pk)) roots.push(n);
+    else {
+      const arr = childMap.get(pk);
+      if (arr) arr.push(n);
+      else childMap.set(pk, [n]);
+    }
+  });
+
+  const bySort = (a: ClassifyNode, b: ClassifyNode) => (a.sort ?? 0) - (b.sort ?? 0);
+  const walk = (node: ClassifyNode, inherited: boolean): TreeOption | null => {
+    if (node.status === 0) return null;
+    const key = String(node.id);
+    const selectable = inherited || matchBusinessType(node.businessType, businessName);
+    const kids = (childMap.get(key) || [])
+      .slice()
+      .sort(bySort)
+      .map(c => walk(c, selectable));
+    const children = kids.filter((x): x is TreeOption => x !== null);
+    if (!selectable && !children.length) return null;
+    const opt: TreeOption = { key, label: node.name || key, disabled: !selectable };
+    if (children.length) opt.children = children;
+    return opt;
+  };
+
+  return roots
+    .slice()
+    .sort(bySort)
+    .map(r => walk(r, false))
+    .filter((x): x is TreeOption => x !== null);
+}
+
+/** 加载信息栏目 + 首页应用分类树（一次 GET 全量分类，本地按业务类型裁两棵树，避免两次请求） */
 async function loadClassifyOptions() {
   classifyLoading.value = true;
   try {
@@ -144,20 +226,9 @@ async function loadClassifyOptions() {
       message.error('加载应用分类列表失败');
       return;
     }
-    // 仅取启用分类（status 缺省视为启用），按 sort 升序
-    const enabled = ((data || []) as AppClassify[]).filter(c => c && c.status !== 0);
-    const toOption = (c: (typeof enabled)[number]): IdOption => ({
-      label: c.name || String(c.id),
-      value: String(c.id)
-    });
-    noticeColumnOptions.value = enabled
-      .filter(c => matchBusinessType(c.businessType, '信息'))
-      .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
-      .map(toOption);
-    homeAppCategoryOptions.value = enabled
-      .filter(c => matchBusinessType(c.businessType, '首页应用'))
-      .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
-      .map(toOption);
+    const raw = (data || []) as AppClassify[];
+    noticeColumnTree.value = buildClassifyTree(raw, '信息');
+    homeAppCategoryTree.value = buildClassifyTree(raw, '首页应用');
   } catch (err) {
     console.error(err);
     message.error('加载应用分类列表失败');
@@ -166,7 +237,55 @@ async function loadClassifyOptions() {
   }
 }
 
-/** 加载常用资料下拉：文件夹取 fileFolders()，文件取 fileList() 首页大分页，过滤掉 folder/dir 类型 */
+/**
+ * 文件系统数据 → 常用资料树
+ * fileFolders() 返回的是全量扁平文件夹（带 fileParentId，无 children），文件按 fileParentId 挂到对应文件夹下；
+ * 父级文件夹不存在的（孤儿数据/根目录）一律提升到根，保证任何层级都能被选到。
+ * key 前缀 folder: / file: 与工作台的存储格式一致；文件为叶子，文件夹即使当前无子级也可展开（后续新增自动生效）。
+ */
+function buildMaterialTree(folders: FolderItem[], files: FileListItem[]): TreeOption[] {
+  const fNode = (f: FolderItem): TreeOption => ({ key: `folder:${f.id}`, label: f.fileName, children: [] });
+  const nodeMap = new Map<string, TreeOption>();
+  folders.forEach(f => {
+    const id = keyOf(f?.id);
+    if (!id) return;
+    nodeMap.set(`folder:${id}`, fNode(f));
+  });
+
+  const roots: TreeOption[] = [];
+  /** 把节点挂到父文件夹，父级缺失则挂到根 */
+  const attach = (parentKey: string, node: TreeOption) => {
+    const parent = parentKey ? nodeMap.get(parentKey) : undefined;
+    if (parent) (parent.children as TreeOption[]).push(node);
+    else roots.push(node);
+  };
+  folders.forEach(f => {
+    const id = keyOf(f?.id);
+    if (!id) return;
+    const parentId = keyOf(f.fileParentId);
+    // 自环防御：parentId 指到自己会让节点从根消失
+    attach(parentId && parentId !== id ? `folder:${parentId}` : '', nodeMap.get(`folder:${id}`)!);
+  });
+  files.forEach(f => {
+    const id = keyOf(f?.id);
+    if (!id) return;
+    const parentId = keyOf(f.fileParentId);
+    attach(parentId ? `folder:${parentId}` : '', { key: `file:${id}`, label: f.fileName, isLeaf: true });
+  });
+
+  /** 去掉空 children：留着空数组 naive 会渲染出一个点不动的展开箭头 */
+  const trim = (list: TreeOption[]) => {
+    list.forEach(n => {
+      const kids = n.children;
+      if (kids && kids.length) trim(kids);
+      else if (kids) delete n.children;
+    });
+  };
+  trim(roots);
+  return roots;
+}
+
+/** 加载常用资料树：文件夹取 fileFolders()，文件取 fileList()（不传 fileParentId=全层级），过滤掉 folder/dir 行 */
 async function loadMaterialOptions() {
   materialLoading.value = true;
   try {
@@ -175,17 +294,10 @@ async function loadMaterialOptions() {
       message.error('加载文件列表失败');
       return;
     }
-    const folderOpts: IdOption[] = ((folderRes.data || []) as FolderItem[]).map(f => ({
-      label: f.fileName,
-      value: `folder:${f.id}`
-    }));
-    const fileOpts: IdOption[] = ((fileRes.data?.list || []) as FileListItem[])
-      .filter(f => f && f.fileType !== 'folder' && f.fileType !== 'dir')
-      .map(f => ({ label: f.fileName, value: `file:${f.id}` }));
-    materialOptions.value = [
-      { type: 'group', label: '文件夹', key: 'g-folder', children: folderOpts },
-      { type: 'group', label: '文件', key: 'g-file', children: fileOpts }
-    ];
+    materialTree.value = buildMaterialTree(
+      (folderRes.data || []) as FolderItem[],
+      ((fileRes.data?.list || []) as FileListItem[]).filter(f => f && f.fileType !== 'folder' && f.fileType !== 'dir')
+    );
   } catch (err) {
     console.error(err);
     message.error('加载文件列表失败');
@@ -368,17 +480,20 @@ onMounted(async () => {
                   filterable
                   @update:value="v => (config.noticeCarouselId = (v as string | number | null) ?? null)"
                 />
-                <NSelect
+                <!-- 20261105-chenweihua：栏目可能是「父栏目 + 子栏目」，改树形多选 -->
+                <NTreeSelect
                   class="wb-column-select"
                   :value="config.noticeColumns ?? []"
-                  :options="noticeColumnOptions"
+                  :data="noticeColumnTree"
                   :loading="classifyLoading"
                   placeholder="选择展示的信息栏目（可多选）"
                   multiple
+                  checkable
+                  :cascade="false"
                   clearable
                   filterable
-                  @update:value="v => (config.noticeColumns = (v as string[]) ?? [])"
-                ></NSelect>
+                  @update:value="v => (config.noticeColumns = (v ?? []) as string[])"
+                />
               </div>
             </template>
             <!-- 日历待办行：数据来源配置入口（驱动待办列表二级筛选 tab 与占比图） -->
@@ -389,16 +504,18 @@ onMounted(async () => {
             <!-- 常用应用行：选择展示的应用分类（业务类型=首页应用，可多选），工作台按分类展示应用 -->
             <template v-else-if="row.key === 'quickCard'">
               <div class="wb-app-extend">
-                <NSelect
+                <NTreeSelect
                   :value="config.quickApps ?? []"
-                  :options="homeAppCategoryOptions"
+                  :data="homeAppCategoryTree"
                   :loading="classifyLoading"
-                  placeholder="选择展示的应用分类（可多选）"
+                  placeholder="选择展示的应用分类（可多选，支持子分类）"
                   multiple
+                  checkable
+                  :cascade="false"
                   clearable
                   filterable
                   class="wb-wide-select"
-                  @update:value="v => (config.quickApps = (v as string[]) ?? [])"
+                  @update:value="v => (config.quickApps = (v ?? []) as string[])"
                 />
                 <span class="wb-extend-hint">标题=应用分类，卡内展示该分类下的应用</span>
               </div>
@@ -406,16 +523,18 @@ onMounted(async () => {
             <!-- 系统应用行：选择展示的应用分类（业务类型=首页应用，可多选） -->
             <template v-else-if="row.key === 'appSection'">
               <div class="wb-app-extend">
-                <NSelect
+                <NTreeSelect
                   :value="config.appCategoryIds ?? []"
-                  :options="homeAppCategoryOptions"
+                  :data="homeAppCategoryTree"
                   :loading="classifyLoading"
-                  placeholder="选择展示的应用分类（可多选）"
+                  placeholder="选择展示的应用分类（可多选，支持子分类）"
                   multiple
+                  checkable
+                  :cascade="false"
                   clearable
                   filterable
                   class="wb-wide-select"
-                  @update:value="v => (config.appCategoryIds = (v as string[]) ?? [])"
+                  @update:value="v => (config.appCategoryIds = (v ?? []) as string[])"
                 />
                 <span class="wb-extend-hint">工作台按所选分类展示标题与应用</span>
               </div>
@@ -423,16 +542,18 @@ onMounted(async () => {
             <!-- 常用资料行：选择展示的文件夹/文件（可多选搜索）+ 默认布局 -->
             <template v-else-if="row.key === 'materialCard'">
               <div class="wb-material-extend">
-                <NSelect
+                <NTreeSelect
                   :value="config.materials ?? []"
-                  :options="materialOptions"
+                  :data="materialTree"
                   :loading="materialLoading"
-                  placeholder="选择展示的常用资料（文件夹/文件，可多选）"
+                  placeholder="选择展示的常用资料（文件夹/文件，可多选，支持子文件夹）"
                   multiple
+                  checkable
+                  :cascade="false"
                   clearable
                   filterable
                   class="wb-wide-select"
-                  @update:value="v => (config.materials = (v as string[]) ?? [])"
+                  @update:value="v => (config.materials = (v ?? []) as string[])"
                 />
                 <!-- 默认布局独占第二行，占满整行宽度 -->
                 <div class="wb-extend-inline">

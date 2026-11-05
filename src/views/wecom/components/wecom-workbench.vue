@@ -5,10 +5,11 @@
  * 已移除栅格拖拽/布局编辑功能（grid-layout-plus），恢复为固定默认页面布局。
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NTab, NTabs } from 'naive-ui';
+import dayjs from 'dayjs';
 // 20261029-chenweihua：页面各组 tabs（待办一级/二级、日历筛选、通知公告、应用分类）统一改用框架自带 NTabs。
 // 显式 import 而不是依赖 unplugin-vue-components 自动导入 —— vitest 的配置里只装了
 // @vitejs/plugin-vue，没有自动导入插件，靠全局注册的话单测会解析不到组件。
-import { NTab, NTabs } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 // NTabs 接入的两处通用辅助（下划线首帧兜底 + value 类型收窄），与其余页面共享一份实现
 import { fetchCarouselById } from '@/service/api/carousel';
@@ -22,10 +23,23 @@ import {
 } from '@/service/api/app-classify';
 import { fetchInfoArticlePage } from '@/service/api/info/article';
 import type { InfoArticle } from '@/service/api/info/types';
-import { fileFolders, fileList } from '@/service/api/filemanager';
+import { fileChildren, fileFolders, fileList } from '@/service/api/filemanager';
+// 20261105-chenweihua：待办/已办/抄送三个一级 tab 不再是演示数据，直接复用 /workflow/workflow/approval
+// 同名 tab 的取数接口与跳转规则，保证工作台与审批中心看到的永远是同一批任务。
+import { type FlowApprovalData, fetchCCList, fetchDoneList, fetchTodoList } from '@/service/api/workflow/tableFlowData';
+import { fetchApprovalCounts } from '@/service/api/workflow';
 import { useAuthStore } from '@/store/modules/auth';
 import { useAppStore } from '@/store/modules/app';
 import { onTabChange, syncTabsBar } from '@/composables/use-line-tabs';
+// 20261105-chenweihua：常用资料与文件系统统一 —— 文件夹可点进去、文件可点开预览，
+// 图标直接复用文件管理页的 FileIcons（彩色填充的 Win11 风格），不再自绘一套线性图标；
+// openFilePreview 也是文件系统那一个入口，预览能力（Office/图片/视频/下载兜底）完全一致。
+import FileIcons from '@/views/_business/filemanager/filemanager/components/FileIcons.vue';
+import {
+  type FileIconType,
+  normalizeFileIcon
+} from '@/views/_business/filemanager/filemanager/components/fileIconType';
+import { openFilePreview } from '@/components/file-viewer';
 import type { FileListItem, FolderItem } from '@/types/api/filemanager';
 import { $t } from '@/locales';
 import { type TodoItem, type TodoOrigin, todoList as _todoList } from '../data';
@@ -280,13 +294,16 @@ const todoFilter = ref('all');
 /** 二级 tab 切换 */
 const onTodoFilterChange = onTabChange(todoFilter);
 
-/* ── 一级 tab：待办 / 待阅 / 通知 ── */
+/* ── 一级 tab：待办 / 已办 / 抄送 ── */
 /* 20261015-chenweihua：补图标。图标名刻意与顶部问候卡「待办/待阅/通知」三块统计保持一致
- * （clipboard-check / book-open / bell）—— 同一个概念在同一页面用同一个图标，避免语义分裂。 */
+ * （clipboard-check / book-open / bell）—— 同一个概念在同一页面用同一个图标，避免语义分裂。
+ * 20261105-chenweihua：文案与语义改为对齐审批中心的三个 tab —— 待办=【待我办理】、
+ * 已办=【我已办理】、抄送=【抄送我的】。内部 key 仍沿用 'read'/'notify'（改 key 会牵动
+ * 顶部统计、占比饼图等演示口径，按需求不动），只换展示文案与取数来源。 */
 const todoReadTabs = [
   { key: 'todo' as TodoReadFilter, label: $t('wecom.statTodo'), icon: 'clipboard-check' },
-  { key: 'read' as TodoReadFilter, label: $t('wecom.statToRead'), icon: 'book-open' },
-  { key: 'notify' as TodoReadFilter, label: $t('wecom.statNotice'), icon: 'bell' }
+  { key: 'read' as TodoReadFilter, label: $t('wecom.statDone'), icon: 'book-open' },
+  { key: 'notify' as TodoReadFilter, label: $t('wecom.statCc'), icon: 'bell' }
 ];
 
 /**
@@ -322,12 +339,8 @@ function sourceFilterRule(key: string, list: TodoItem[]) {
   return [];
 }
 
-const todoCountByRead = computed(() => ({
-  todo: todoList.value.filter(t => ['approval', 'task'].includes(t.type)).length,
-  read: todoList.value.filter(t => ['cc'].includes(t.type)).length,
-  notify: todoList.value.filter(t => ['notice'].includes(t.type)).length
-}));
-
+// 20261105-chenweihua：原 todoCountByRead（按演示数据算一级 tab 角标）已删 ——
+// 一级 tab 角标改取 /workflow/task/counts，见下方 flowTabCounts。
 const todoCountByFilter = computed(() => {
   const counts: Record<string, number> = { all: filteredByRead.value.length };
   for (const tab of todoFilterTabs.value) {
@@ -352,6 +365,143 @@ const filteredByRead = computed(() => {
 
 /* 再按 数据源 过滤（复用 sourceFilterRule，保证与筛选 tab 计数一致） */
 const filteredTodoList = computed(() => sourceFilterRule(todoFilter.value, filteredByRead.value));
+
+/* ────────────────────────────────────────────────────────────────────────────
+ * 20261105-chenweihua：待办卡列表接流程审批真实数据（不再是演示数据）
+ * 一级 tab 与 /workflow/workflow/approval 的三个 tab 一一对应，走同一批接口：
+ *   待办 →【待我办理】fetchTodoList  点标题 = 审批页的「办理」按钮（只读参数 view 不带）
+ *   已办 →【我已办理】fetchDoneList  点标题 = 审批页的「查看」按钮（带 view=true）
+ *   抄送 →【抄送我的】fetchCCList    同「查看」，只读
+ * 二级数据源 tabs（全部/人事系统/ERP/财务）按要求仍为演示数据，不参与本列表的过滤。
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+/** 列表行视图模型：审批行 → 工作台一行的 4 列（类型点 / 标题 / 来源 / 时间） */
+interface FlowTodoRow {
+  id: string;
+  title: string;
+  from: string;
+  time: string;
+  /** 紧急程度为「紧急 / 非常紧急」时显示红「紧急」标签（与审批页 urgency 同口径） */
+  urgent: boolean;
+  /** 行首类型点颜色，按一级 tab 固定（办理绿 / 办结蓝 / 抄送紫） */
+  color: string;
+  /** instanceId 或 definitionId 缺失的脏数据不可点，否则会打开空白的 form-detail */
+  canOpen: boolean;
+  /** 原行数据，点击时按审批页 handleView 的字段口径拼跳转 URL */
+  raw: FlowApprovalData;
+}
+
+/** 一级 tab → 取数接口（无关键词，pageSize/ userId 由 tableFlowData 内部 buildTaskQuery 统一带上） */
+const FLOW_TAB_FETCHER: Record<TodoReadFilter, () => Promise<FlowApprovalData[]>> = {
+  todo: () => fetchTodoList(),
+  read: () => fetchDoneList(),
+  notify: () => fetchCCList()
+};
+
+/** 一级 tab → /workflow/task/counts 的角标字段（与审批页 tab 角标同源同字段） */
+const FLOW_TAB_COUNT_KEY: Record<TodoReadFilter, 'todoCount' | 'doneCount' | 'ccCount'> = {
+  todo: 'todoCount',
+  read: 'doneCount',
+  notify: 'ccCount'
+};
+
+/** 一级 tab → 行首类型点颜色 */
+const FLOW_TAB_DOT: Record<TodoReadFilter, string> = {
+  todo: '#07c160',
+  read: '#3B82F6',
+  notify: '#8B5CF6'
+};
+
+/**
+ * 时间列：当天只显「HH:mm」，当年显「MM-DD HH:mm」，跨年显完整日期。
+ * 用 dayjs 而非 new Date —— 后端返回的是 "yyyy-MM-dd HH:mm:ss"，Safari 直接解析会得到 Invalid Date。
+ */
+function formatFlowTime(raw?: string): string {
+  if (!raw) return '';
+  const d = dayjs(raw);
+  if (!d.isValid()) return '';
+  const now = dayjs();
+  if (d.isSame(now, 'day')) return d.format('HH:mm');
+  return d.format(d.isSame(now, 'year') ? 'MM-DD HH:mm' : 'YYYY-MM-DD');
+}
+
+/** 审批行 → 工作台行（标题/来源的兜底链与审批页「业务标题」「申请人」两列保持一致） */
+function toFlowTodoRow(t: FlowApprovalData, tab: TodoReadFilter): FlowTodoRow {
+  const instanceId = t.instanceId || t.dataId || '';
+  return {
+    id: t.id || `${instanceId}_${t.definitionId ?? ''}`,
+    title: t.businessTitle || t.title || t.definitionName || '-',
+    from: t.starterName || t.starter || t.userName || '',
+    time: formatFlowTime(t.createTime),
+    urgent: t.urgency === 'urgent' || t.urgency === 'very_urgent',
+    color: FLOW_TAB_DOT[tab],
+    canOpen: Boolean(instanceId) && Boolean(t.definitionId),
+    raw: t
+  };
+}
+
+/**
+ * 三个 tab 的行数据一次性全量拉、按 tab 分桶缓存：
+ * 切 tab 只换「读哪个桶」，不再发请求，反复切换零延迟；每条请求写自己的桶，
+ * 天然没有「慢响应覆盖新 tab 列表」的竞态，故无需额外的请求序号比对。
+ */
+const flowRowsCache = ref<Partial<Record<TodoReadFilter, FlowTodoRow[]>>>({});
+/** 当前一级 tab 的列表（唯一渲染源） */
+const flowTodoList = computed(() => flowRowsCache.value[todoReadFilter.value] || []);
+/** 一级 tab 角标数量（来自 /workflow/task/counts，与审批页一致） */
+const flowTabCounts = ref<Record<TodoReadFilter, number>>({ todo: 0, read: 0, notify: 0 });
+
+async function loadFlowTodos(tab: TodoReadFilter) {
+  if (flowRowsCache.value[tab]) return;
+  try {
+    const list = await FLOW_TAB_FETCHER[tab]();
+    flowRowsCache.value = { ...flowRowsCache.value, [tab]: list.map(t => toFlowTodoRow(t, tab)) };
+  } catch (err) {
+    console.error('[Workbench] 流程任务加载失败:', err);
+  }
+}
+
+/** 一次请求拿齐三个角标（counts 接口本身就聚合了全部 tab，不必按 tab 发三次） */
+async function loadFlowTabCounts() {
+  const userId = authStore.userInfo?.user?.userId;
+  try {
+    const { data, error } = await fetchApprovalCounts(userId ? String(userId) : undefined);
+    if (error || !data) return;
+    flowTabCounts.value = {
+      todo: Number(data[FLOW_TAB_COUNT_KEY.todo]) || 0,
+      read: Number(data[FLOW_TAB_COUNT_KEY.read]) || 0,
+      notify: Number(data[FLOW_TAB_COUNT_KEY.notify]) || 0
+    };
+  } catch (err) {
+    console.error('[Workbench] 流程任务角标加载失败:', err);
+  }
+}
+
+/** 首次切到某个一级 tab 时才拉该 tab 的数据（已缓存则直接命中） */
+watch(todoReadFilter, tab => loadFlowTodos(tab));
+
+/**
+ * 点标题 = 审批页对应 tab 的行内按钮。
+ * URL 拼接规则与 approval/index.vue 的 handleView 完全一致：form-detail/{instanceId}/{definitionId}
+ * + instanceId/procId/stepId/taskId 四个 query；只有【待我办理】是可办理态（不带 view=true），
+ * 已办、抄送都以只读查看态打开。
+ */
+function openFlowDetail(row: FlowTodoRow) {
+  if (!row.canOpen) return;
+  const instanceId = row.raw.instanceId || row.raw.dataId;
+  const definitionId = row.raw.definitionId || '';
+  const query = new URLSearchParams({
+    instanceId,
+    procId: definitionId,
+    stepId: row.raw.stepId || '',
+    taskId: row.raw.taskId || ''
+  });
+  if (todoReadFilter.value !== 'todo') query.set('view', 'true');
+  window.open(
+    `${window.location.origin}/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}?${query}`,
+    '_blank'
+  );
+}
 
 /* ──────────── 待办占比饼图（日历卡片下方）：我新建 / 我办理 / 抄送我的 ──────────── */
 
@@ -491,44 +641,25 @@ async function loadNoticeArticles() {
 // 切换栏目即重新拉取该栏目文章
 watch(activeNoticeTab, loadNoticeArticles);
 
-/** 通知公告卡片顶部轮播 slide（绑定轮播图时用 img 图片；未绑定时用 bg 渐变 + 文案） */
+/**
+ * 通知公告卡片顶部轮播 slide
+ * 20261105-chenweihua：数据全部来自【工作台设置-信息栏目】绑定的轮播图
+ * （/portal/portal/carousel 的图片明细），删除原三帧「渐变底 + 静态文案」演示数据。
+ * 未绑定 / 绑定的轮播没有图片 → noticeSlides 为空数组，模板整块轮播不渲染。
+ */
 type NoticeSlide = {
-  /** 绑定轮播图的图片地址（有值时按图片平铺渲染） */
-  img?: string;
-  /** 渐变背景（默认静态轮播使用） */
-  bg?: string;
-  /** 轮播文案标识 */
-  tag?: string;
-  /** 轮播文案标题 */
-  title?: string;
-  /** 轮播文案副标题 */
-  sub?: string;
+  /** 轮播图片地址（必填，无地址的明细项在取数时已过滤） */
+  img: string;
+  /** 图片跳转链接（轮播明细的 linkUrl，为空则图片不可点） */
+  link?: string;
+  /** 打开方式：'new' 新窗口，其余（'current'）当前窗口 —— 与 /portal/portal/carousel 配置口径一致 */
+  openMode?: string;
+  /** 图片说明（仅当该明细勾选「显示说明」且有说明文字时有值，叠加显示在图片底部） */
+  text?: string;
 };
 
-/** 默认静态渐变轮播（未绑定轮播图时展示） */
-const DEFAULT_NOTICE_SLIDES: NoticeSlide[] = [
-  {
-    tag: $t('wecom.wbSlide1Tag'),
-    title: $t('wecom.wbSlide1Title'),
-    sub: $t('wecom.wbSlide1Sub'),
-    bg: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 70%, #1e40af 100%)'
-  },
-  {
-    tag: $t('wecom.wbSlide2Tag'),
-    title: $t('wecom.wbSlide2Title'),
-    sub: $t('wecom.wbSlide2Sub'),
-    bg: 'linear-gradient(135deg, #059669 0%, #047857 70%, #065f46 100%)'
-  },
-  {
-    tag: $t('wecom.wbSlide3Tag'),
-    title: $t('wecom.wbSlide3Title'),
-    sub: $t('wecom.wbSlide3Sub'),
-    bg: 'linear-gradient(135deg, #d97706 0%, #b45309 70%, #92400e 100%)'
-  }
-];
-
-/** 信息栏目卡片顶部轮播（默认静态渐变，可被绑定的轮播图覆盖） */
-const noticeSlides = ref<NoticeSlide[]>([...DEFAULT_NOTICE_SLIDES]);
+/** 信息栏目卡片顶部轮播（空数组 = 不显示轮播） */
+const noticeSlides = ref<NoticeSlide[]>([]);
 
 /** 通知轮播当前索引 */
 const noticeCarouselIndex = ref(0);
@@ -539,7 +670,9 @@ const NOTICE_CAROUSEL_INTERVAL = 4000;
 
 /** 通知轮播切换：跳转到第 i 张（支持首尾循环） */
 function noticeCarouselGo(i: number) {
+  // 20261105-chenweihua：轮播可能一帧都没有（未绑定轮播图），len=0 时取模会得到 NaN，必须先短路
   const len = noticeSlides.value.length;
+  if (!len) return;
   noticeCarouselIndex.value = ((i % len) + len) % len;
 }
 /** 通知轮播上一张 */
@@ -553,6 +686,8 @@ function noticeCarouselNext() {
 /** 启动/重置通知轮播自动播放 */
 function startNoticeCarousel() {
   stopNoticeCarousel();
+  // 单帧（或未绑定）无需定时轮播，省掉一个空转的 interval
+  if (noticeSlides.value.length < 2) return;
   noticeCarouselTimer = setInterval(() => noticeCarouselNext(), NOTICE_CAROUSEL_INTERVAL);
 }
 /** 停止通知轮播自动播放（鼠标移入卡片时暂停） */
@@ -564,8 +699,12 @@ function stopNoticeCarousel() {
 }
 
 /* ── 搜索轮播卡片 ── */
-/** 轮播背景图列表（加载失败的张由 <img> 的 @error 实时剔除，不再全量预检） */
-const carouselSlides = ref([
+/**
+ * 轮播背景图列表（加载失败的张由 <img> 的 @error 实时剔除，不再全量预检）
+ * 20261105-chenweihua：显式标注类型 —— 绑定轮播（后端 CarouselImage）的 id 可能是字符串主键，
+ * 而默认静态图的 id 是数字，不写类型的话推断成 `{id:number}[]`，赋值真实轮播时报 TS2322。
+ */
+const carouselSlides = ref<{ id: number | string; img: string }[]>([
   { id: 1, img: '/png/1.jpg' },
   { id: 2, img: '/png/2.png' },
   { id: 3, img: '/png/3.png' }
@@ -662,20 +801,41 @@ async function loadBoundCarouselSlides() {
 
 /**
  * 加载信息栏目卡片绑定的轮播图（来自 /portal/portal/carousel）。
- * 有绑定则用所选轮播图图片覆盖默认渐变轮播；未绑定或加载失败时保持默认渐变轮播。
+ * 有绑定且该轮播有图片 → 渲染图片轮播；未绑定 / 无图片 / 拉取失败 → 帧列表为空，整块轮播不显示。
  */
 async function loadBoundNoticeCarouselSlides() {
-  if (!wbConfig.value.noticeCard || !wbConfig.value.noticeCarouselId) return;
-  try {
-    const detail = await fetchCarouselById(wbConfig.value.noticeCarouselId);
-    const images = (detail?.images || []).filter(img => img?.imageUrl);
-    if (images.length) {
-      noticeSlides.value = images.map(img => ({ img: normalizeImg(img.imageUrl) }));
-      noticeCarouselIndex.value = 0;
-    }
-  } catch (error) {
-    console.error('加载信息栏目绑定轮播图失败，使用默认静态轮播', error);
+  // 20261105-chenweihua：卡片关闭或未绑定轮播图 → 帧列表清空，模板不再渲染轮播块
+  // （原先未绑定时保留三帧静态渐变演示数据，现按要求彻底移除）
+  const id = wbConfig.value.noticeCard ? wbConfig.value.noticeCarouselId : '';
+  if (!id) {
+    noticeSlides.value = [];
+    return;
   }
+  try {
+    const detail = await fetchCarouselById(id);
+    // 只保留有图片地址的明细，按后端返回顺序（已按 sortOrder 排好）轮播
+    const images = (detail?.images || []).filter(img => img?.imageUrl);
+    noticeSlides.value = images.map(img => ({
+      img: normalizeImg(img.imageUrl ?? ''),
+      link: img.linkUrl || undefined,
+      openMode: img.openMode,
+      text: img.showDescription && img.description ? img.description : undefined
+    }));
+    noticeCarouselIndex.value = 0;
+  } catch (error) {
+    console.error('加载信息栏目绑定轮播图失败，轮播不显示', error);
+    noticeSlides.value = [];
+  }
+}
+
+/**
+ * 点击轮播帧跳转（20261105-chenweihua）：与 /portal/portal/carousel 预览、服务大厅横幅同一口径 ——
+ * 配了链接就按「打开方式」跳（new=新窗口 / 其余=当前窗口），没配链接则图片不可点（不再弹演示提示）。
+ */
+function openNoticeSlide(slide: NoticeSlide) {
+  if (!slide.link) return;
+  if (slide.openMode === 'new') window.open(slide.link, '_blank', 'noopener,noreferrer');
+  else window.location.href = slide.link;
 }
 
 /** 上一张 */
@@ -759,6 +919,18 @@ async function loadDynamicSections() {
 
   // 4. 常用资料
   loadMaterials();
+
+  // 5. 20261105-chenweihua：信息栏目轮播必须在 wbConfig 就绪后取（noticeCarouselId 来自后端配置），
+  //    取到帧之后再启动自动播放；未绑定/无图片时帧列表为空，模板整块轮播不渲染
+  await loadBoundNoticeCarouselSlides();
+  startNoticeCarousel();
+
+  // 6. 20261105-chenweihua：待办卡的流程任务与角标 —— 卡片没配置显示就不发请求。
+  //    两个接口互不依赖，并发拉；各自内部已捕获异常，此处不 await，不阻塞其它卡片首屏。
+  if (cfg.todoCalendarCard) {
+    loadFlowTabCounts();
+    loadFlowTodos(todoReadFilter.value);
+  }
 }
 
 onMounted(() => {
@@ -771,8 +943,6 @@ onMounted(() => {
     wbConfig.value = config;
     loadDynamicSections();
   });
-  // 通知轮播：4 秒自动切换
-  startNoticeCarousel();
   // 搜索轮播：5 秒自动切换（首图就绪前暂停，避免慢网络下切换落到还没下载的张上）
   carouselTimer = setInterval(() => {
     if (!carouselRevealed.value || carouselSlides.value.length < 2) return;
@@ -780,8 +950,6 @@ onMounted(() => {
   }, 5000);
   // 轮播横幅：若已绑定轮播图则优先加载其图片（无绑定则直接用默认静态图）
   loadBoundCarouselSlides();
-  // 信息栏目：若已绑定轮播图则用所选轮播图覆盖默认渐变轮播
-  loadBoundNoticeCarouselSlides();
   // 加载搜索历史
   loadSearchHistory();
   // 天气/定位为外部接口，失败静默降级（weatherMeta 保持 null，对应 UI 自动隐藏）
@@ -813,8 +981,8 @@ const typeLabels: Record<string, string> = {
   notice: $t('wecom.typeNotice'),
   cc: $t('wecom.typeCc')
 };
-type TodoTypeColor = Record<string, string>;
-const todoTypeColors: TodoTypeColor = { approval: '#07c160', task: '#3B82F6', notice: '#F59E0B', cc: '#8B5CF6' };
+// 20261105-chenweihua：原 todoTypeColors（演示数据按 type 取行首点颜色）已删 ——
+// 待办列表换成流程真实数据后，类型点颜色由一级 tab 决定，见上方 FLOW_TAB_DOT。
 
 /* ── 常用应用：勾选分类下所有应用的扁平列表（20261105-chenweihua 接口化），应用较多时分页显示 ── */
 /** 每页显示的快捷应用数 */
@@ -850,16 +1018,28 @@ function quickNextPage() {
 /* ── 常用资料 ── */
 /** 资料视图模式：list=列表（默认）, grid=宫格；初始读取【工作台设置】中的默认布局配置 */
 const materialViewMode = ref<'list' | 'grid'>(wbConfig.value.materialView || 'list');
-/** 资料展示行模型（由文件系统 FileListItem 映射而来） */
+
+/**
+ * 资料展示行模型（由文件系统 FileListItem 映射而来）
+ * 20261105-chenweihua：为「点击可钻取/可预览」补齐 fileId、isFolder、iconType 与原始项 ——
+ * 工作台不再自己画一套线性图标，而是与文件系统共用 FileIcons，观感与行为都对齐文件管理页。
+ */
 interface MaterialRow {
+  /** 列表 key：配置项 folder:<id>/file:<id>，文件夹内子项 child:<id>（同层 id 唯一即可） */
   id: string;
+  /** 文件系统主键（Number 化后用于 fileChildren / openFilePreview） */
+  fileId: number;
   name: string;
   /** 类型中文标签（已含 folder→文件夹 等映射，模板直接展示） */
   type: string;
   size: string;
   modifiedTime: string;
-  color: string;
-  iconName: string;
+  /** 文件夹（含文库栏目 dir）：点击进入；文件：点击预览 */
+  isFolder: boolean;
+  /** 传给 FileIcons 的图标类型，与文件系统同一套归一化规则 */
+  iconType: FileIconType;
+  /** 原始项：预览要用的 fileHref / fileSize 都在上面 */
+  raw: FileListItem;
 }
 
 /** 资料类型中文标签（后端 fileSuffix 归一化后查表，未知后缀直接显示大写后缀名） */
@@ -874,17 +1054,64 @@ const materialTypeLabels: Record<string, string> = {
   pdf: 'PDF'
 };
 
-/** 资料类型对应图标与颜色（未知类型走通用 file-text 灰色） */
-const MATERIAL_ICON: Record<string, { icon: string; color: string }> = {
-  folder: { icon: 'folder', color: '#07c160' },
-  html: { icon: 'code', color: '#e34c26' },
-  css: { icon: 'code', color: '#2f74c0' },
-  doc: { icon: 'file-text', color: '#2b579a' },
-  docx: { icon: 'file-text', color: '#2b579a' },
-  xls: { icon: 'table', color: '#217346' },
-  xlsx: { icon: 'table', color: '#217346' },
-  pdf: { icon: 'file-text', color: '#d7191c' }
+/**
+ * 后缀 → FileIcons 图标类型。
+ * 20261105-chenweihua：后端的 fileType 不一定等于 FileIconKey（历史数据可能是后缀、也可能为空），
+ * 先按 fileType 走 normalizeFileIcon，落不到具体类型再按后缀推断，与文件选择器 FileSelector 的判定口径一致。
+ */
+const SUFFIX_ICON: Record<string, FileIconType> = {
+  jpg: 'image',
+  jpeg: 'image',
+  png: 'image',
+  gif: 'image',
+  webp: 'image',
+  bmp: 'image',
+  svg: 'image',
+  mp4: 'video',
+  avi: 'video',
+  mov: 'video',
+  mkv: 'video',
+  mp3: 'audio',
+  wav: 'audio',
+  flac: 'audio',
+  m4a: 'audio',
+  pdf: 'pdf',
+  doc: 'word',
+  docx: 'word',
+  rtf: 'word',
+  xls: 'excel',
+  xlsx: 'excel',
+  csv: 'excel',
+  ppt: 'ppt',
+  pptx: 'ppt',
+  txt: 'text',
+  md: 'text',
+  log: 'text',
+  zip: 'zip',
+  rar: 'zip',
+  '7z': 'zip',
+  tar: 'zip',
+  gz: 'zip'
 };
+
+/** 取小写、去前置点号的后缀 */
+function fileSuffixOf(item: FileListItem): string {
+  return (item.fileSuffix || '').toLowerCase().replace(/^\./, '');
+}
+
+/** 文件夹（含文库栏目）判定：配置 key 前缀优先，其次后端 fileType */
+function isFolderItem(item: FileListItem, key: string): boolean {
+  return key.startsWith('folder:') || item.fileType === 'folder' || item.fileType === 'dir';
+}
+
+/** 图标类型：文件夹恒 folder；文件先按 fileType 归一化，落不到再按后缀推断 */
+function resolveMaterialIcon(item: FileListItem, folder: boolean): FileIconType {
+  if (folder) return 'folder';
+  const byType = normalizeFileIcon(item.fileType ?? '');
+  // normalizeFileIcon 未命中统一回落 'file'，此时才有必要再查后缀表
+  if (byType !== 'file') return byType;
+  return SUFFIX_ICON[fileSuffixOf(item)] ?? 'file';
+}
 
 /** 文件大小（字节）→ 展示文本；未知/文件夹显示占位 */
 function formatFileSize(bytes?: number | null): string {
@@ -896,22 +1123,57 @@ function formatFileSize(bytes?: number | null): string {
 
 /** FileListItem → 资料展示行（folder:<id>/file:<id> 复合 key 与配置存储格式一致） */
 function toMaterialRow(item: FileListItem, key: string): MaterialRow {
-  const ext = item.fileType === 'folder' ? 'folder' : (item.fileSuffix || '').toLowerCase().replace(/^\./, '');
-  const label = materialTypeLabels[ext] || (ext ? ext.toUpperCase() : 'FILE');
-  const visual = MATERIAL_ICON[ext] || { icon: 'file-text', color: '#909399' };
+  const folder = isFolderItem(item, key);
+  const ext = folder ? 'folder' : fileSuffixOf(item);
   return {
     id: key,
+    fileId: Number(item.id),
     name: item.fileName || '',
-    type: label,
-    size: ext === 'folder' ? '--' : formatFileSize(item.fileSize),
+    type: materialTypeLabels[ext] || (ext ? ext.toUpperCase() : 'FILE'),
+    size: folder ? '--' : formatFileSize(item.fileSize),
     modifiedTime: item.updateTime || item.createTime || '',
-    color: visual.color,
-    iconName: visual.icon
+    isFolder: folder,
+    iconType: resolveMaterialIcon(item, folder),
+    raw: item
   };
 }
 
 /** 资料列表（异步从文件系统解析配置勾选的 folder:<id>/file:<id>，加载前/失败为空列表） */
 const visibleMaterialList = ref<MaterialRow[]>([]);
+
+/** 单次从文件系统取条目的上限（配置回查与目录钻取共用；工作台卡片一屏最多 7 条，取满即前端分页） */
+const MATERIAL_CHILD_PAGE_SIZE = 200;
+
+/**
+ * 20261105-chenweihua：目录钻取栈 —— 空数组表示在「配置勾选的资料」这一层，
+ * 非空表示已进入文件夹，栈顶缓存该层条目（回跳直接复用，不重复请求文件系统）。
+ * 面包屑「常用资料」固定为第 0 层，点击即清空栈。
+ */
+interface MaterialCrumb {
+  id: number;
+  name: string;
+  rows: MaterialRow[];
+}
+const materialCrumbs = ref<MaterialCrumb[]>([]);
+/** 钻取请求进行中：防连点重复进同一目录 */
+const materialLoading = ref(false);
+/** 当前层数据源：钻取中取栈顶目录，否则取配置解析出的资料列表 */
+const materialSource = computed<MaterialRow[]>(() => {
+  const stack = materialCrumbs.value;
+  return stack.length ? stack[stack.length - 1].rows : visibleMaterialList.value;
+});
+
+/** 分页：每页显示条数 */
+const materialPageSize = 7;
+/** 当前页码（从 1 开始） */
+const materialCurrentPage = ref(1);
+/** 总页数 */
+const materialTotalPages = computed(() => Math.max(1, Math.ceil(materialSource.value.length / materialPageSize)));
+/** 当前页显示的资料项 */
+const pagedMaterialList = computed(() => {
+  const start = (materialCurrentPage.value - 1) * materialPageSize;
+  return materialSource.value.slice(start, start + materialPageSize);
+});
 
 /**
  * 20261105-chenweihua：按配置解析常用资料。
@@ -920,12 +1182,18 @@ const visibleMaterialList = ref<MaterialRow[]>([]);
  */
 async function loadMaterials() {
   const keys = wbConfig.value.materials || [];
+  // 配置变更即退出钻取中的目录，回到「常用资料」这一层
+  materialCrumbs.value = [];
+  materialCurrentPage.value = 1;
   if (!keys.length) {
     visibleMaterialList.value = [];
     return;
   }
   try {
-    const [folderRes, fileRes] = await Promise.all([fileFolders(), fileList({ pageNo: 1, pageSize: 500 })]);
+    const [folderRes, fileRes] = await Promise.all([
+      fileFolders(),
+      fileList({ pageNo: 1, pageSize: MATERIAL_CHILD_PAGE_SIZE })
+    ]);
     const byKey = new Map<string, FileListItem>();
     ((folderRes.data || []) as FolderItem[]).forEach(f => byKey.set(`folder:${f.id}`, f as FileListItem));
     ((fileRes.data?.list || []) as FileListItem[]).forEach(f => {
@@ -937,17 +1205,43 @@ async function loadMaterials() {
   }
 }
 
-/** 分页：每页显示条数 */
-const materialPageSize = 7;
-/** 当前页码（从 1 开始） */
-const materialCurrentPage = ref(1);
-/** 总页数 */
-const materialTotalPages = computed(() => Math.max(1, Math.ceil(visibleMaterialList.value.length / materialPageSize)));
-/** 当前页显示的资料项 */
-const pagedMaterialList = computed(() => {
-  const start = (materialCurrentPage.value - 1) * materialPageSize;
-  return visibleMaterialList.value.slice(start, start + materialPageSize);
-});
+/** 进入文件夹（fileChildren 与文件管理页同一接口，一页取满目录内全部条目再前端分页） */
+async function enterMaterialFolder(row: MaterialRow) {
+  if (materialLoading.value) return;
+  materialLoading.value = true;
+  try {
+    const { data } = await fileChildren(row.fileId, '0', 1, MATERIAL_CHILD_PAGE_SIZE);
+    const rows = ((data?.list || []) as FileListItem[]).map(f => toMaterialRow(f, `child:${f.id}`));
+    materialCrumbs.value = [...materialCrumbs.value, { id: row.fileId, name: row.name, rows }];
+    materialCurrentPage.value = 1;
+  } catch (err) {
+    console.error('[Workbench] 资料目录加载失败:', err);
+  } finally {
+    materialLoading.value = false;
+  }
+}
+
+/** 资料条点击：文件夹→进入下一级，文件→与文件系统同款预览（openFilePreview） */
+function openMaterial(row: MaterialRow) {
+  if (row.isFolder) {
+    enterMaterialFolder(row);
+    return;
+  }
+  openFilePreview({
+    fileId: row.fileId,
+    fileName: row.name,
+    fileHref: row.raw.fileHref || '',
+    fileSize: row.raw.fileSize ?? null
+  });
+}
+
+/** 面包屑跳转：index=-1 回到「常用资料」配置层，否则截断到第 index 层 */
+function goMaterialCrumb(index: number) {
+  // 末级就是当前所在目录，模板上虽仍可点，这里短路掉，避免重复拉同一级数据
+  if (index >= materialCrumbs.value.length - 1) return;
+  materialCrumbs.value = index < 0 ? [] : materialCrumbs.value.slice(0, index + 1);
+  materialCurrentPage.value = 1;
+}
 /** 上一页 */
 function materialPrevPage() {
   if (materialCurrentPage.value > 1) materialCurrentPage.value--;
@@ -1383,8 +1677,9 @@ function materialNextPage() {
                             :color="todoReadFilter === tab.key ? 'rgb(var(--primary-color))' : '#888'"
                           />
                           <span>{{ tab.label }}</span>
-                          <span v-if="todoCountByRead[tab.key] > 0" class="wecom-tab-badge">
-                            {{ todoCountByRead[tab.key] }}
+                          <!-- 20261105-chenweihua：角标改取 /workflow/task/counts（与审批页 tab 角标同源），不再用演示数据 -->
+                          <span v-if="flowTabCounts[tab.key] > 0" class="wecom-tab-badge">
+                            {{ flowTabCounts[tab.key] }}
                           </span>
                         </span>
                       </NTab>
@@ -1408,20 +1703,31 @@ function materialNextPage() {
                       </NTab>
                     </NTabs>
                   </div>
+                  <!--
+                    20261105-chenweihua：列表改为流程审批真实数据（flowTodoList），
+                    数据源就是当前一级 tab 对应的审批接口，二级数据源 tabs 仍是演示数据、不过滤本列表。
+                    点标题 = 审批页该 tab 的行内按钮（待办→办理，已办/抄送→查看），
+                    因此标题单独承担点击，整行不做 click（避免与将来在行内加操作按钮冲突）。
+                  -->
                   <div class="todo-list">
-                    <div
-                      v-for="item in filteredTodoList"
-                      :key="item.id"
-                      class="todo-item"
-                      :class="{ urgent: item.urgent }"
-                    >
-                      <span class="todo-type-dot" :style="{ backgroundColor: todoTypeColors[item.type] }"></span>
-                      <span class="todo-title">{{ item.title }}</span>
+                    <div v-for="item in flowTodoList" :key="item.id" class="todo-item" :class="{ urgent: item.urgent }">
+                      <span class="todo-type-dot" :style="{ backgroundColor: item.color }"></span>
+                      <span
+                        class="todo-title"
+                        :class="{ 'is-link': item.canOpen }"
+                        :role="item.canOpen ? 'button' : undefined"
+                        :tabindex="item.canOpen ? 0 : undefined"
+                        @click="openFlowDetail(item)"
+                        @keydown.enter.prevent="openFlowDetail(item)"
+                        @keydown.space.prevent="openFlowDetail(item)"
+                      >
+                        {{ item.title }}
+                      </span>
                       <span class="todo-from">{{ item.from }}</span>
                       <span class="todo-time">{{ item.time }}</span>
                       <span v-if="item.urgent" class="urgent-tag">{{ $t('wecom.urgentTag') }}</span>
                     </div>
-                    <p v-if="!filteredTodoList.length" class="todo-empty">{{ $t('wecom.noTodos') }}</p>
+                    <p v-if="!flowTodoList.length" class="todo-empty">{{ $t('common.noData') }}</p>
                   </div>
                 </div>
               </div>
@@ -1433,41 +1739,38 @@ function materialNextPage() {
           <!-- 信息栏目（通知公告，与 /service-hall 卡片一致，去掉「待办消息」tab） -->
           <div v-if="wbConfig.noticeCard" class="wb-card-slot wb-slot-notice">
             <div class="right-card notice-card" @mouseenter="stopNoticeCarousel" @mouseleave="startNoticeCarousel">
-              <!-- 轮播图 -->
-              <div class="sh-carousel">
+              <!--
+                20261105-chenweihua：轮播只渲染【工作台设置-信息栏目】绑定的轮播图，
+                未绑定 / 该轮播无图片 / 接口失败 → noticeSlides 为空，整块轮播不渲染
+                （原先无条件渲染三帧静态渐变文案，已按要求删除）。
+                只有一帧时左右箭头与指示点都没有意义，一并隐藏。
+              -->
+              <div v-if="noticeSlides.length" class="sh-carousel">
                 <div class="sh-carousel-viewport">
                   <div class="sh-carousel-track" :style="{ transform: `translateX(-${noticeCarouselIndex * 100}%)` }">
                     <div
-                      v-for="(slide, i) in noticeSlides"
-                      :key="i"
+                      v-for="slide in noticeSlides"
+                      :key="slide.img"
                       class="sh-carousel-slide"
-                      :style="
-                        slide.img
-                          ? {
-                              backgroundImage: `url(${slide.img})`,
-                              backgroundSize: 'cover',
-                              backgroundPosition: 'center'
-                            }
-                          : { background: slide.bg }
-                      "
-                      role="button"
-                      tabindex="0"
-                      @click="
-                        window.$message?.info?.(
-                          $t('wecom.demoDetailPending', { name: slide.tag || slide.title || $t('wecom.carouselImg') })
-                        )
-                      "
+                      :class="{ 'is-link': slide.link }"
+                      :style="{
+                        backgroundImage: `url(${slide.img})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center'
+                      }"
+                      :role="slide.link ? 'button' : undefined"
+                      :tabindex="slide.link ? 0 : undefined"
+                      @click="openNoticeSlide(slide)"
                       @keydown.enter.prevent="$event.currentTarget?.click()"
                       @keydown.space.prevent="$event.currentTarget?.click()"
                     >
-                      <div v-if="slide.title" class="sh-carousel-slide-text">
-                        <span class="sh-carousel-slide-tag">{{ slide.tag }}</span>
-                        <h4 class="sh-carousel-slide-title">{{ slide.title }}</h4>
-                        <p class="sh-carousel-slide-sub">{{ slide.sub }}</p>
+                      <div v-if="slide.text" class="sh-carousel-slide-text">
+                        <p class="sh-carousel-slide-sub">{{ slide.text }}</p>
                       </div>
                     </div>
                   </div>
                   <button
+                    v-if="noticeSlides.length > 1"
                     class="sh-carousel-arrow sh-carousel-prev"
                     :title="$t('wecom.prevSlide')"
                     @click.stop="noticeCarouselPrev"
@@ -1475,6 +1778,7 @@ function materialNextPage() {
                     <Icon icon="mdi:chevron-left" :width="18" aria-hidden="true" />
                   </button>
                   <button
+                    v-if="noticeSlides.length > 1"
                     class="sh-carousel-arrow sh-carousel-next"
                     :title="$t('wecom.nextSlide')"
                     @click.stop="noticeCarouselNext"
@@ -1482,10 +1786,10 @@ function materialNextPage() {
                     <Icon icon="mdi:chevron-right" :width="18" aria-hidden="true" />
                   </button>
                   <!-- 指示点：覆盖在轮播图 slide 底部中央 -->
-                  <div class="sh-carousel-dots">
+                  <div v-if="noticeSlides.length > 1" class="sh-carousel-dots">
                     <span
                       v-for="(s, i) in noticeSlides"
-                      :key="i"
+                      :key="s.img"
                       class="sh-carousel-dot"
                       :class="{ active: i === noticeCarouselIndex }"
                       role="button"
@@ -1699,11 +2003,50 @@ function materialNextPage() {
               </div>
             </div>
 
+            <!--
+              20261105-chenweihua：目录面包屑 —— 只有钻进文件夹后才出现。
+              第 0 级固定是「常用资料」本身（对应配置勾选的资料），点它即退出钻取回到该层；
+              末级是当前目录，渲染成纯文本不可点（点了没意义）。
+            -->
+            <div v-if="materialCrumbs.length" class="material-breadcrumb">
+              <span class="material-crumb" role="button" tabindex="0" @click="goMaterialCrumb(-1)">
+                <WecomIcon name="chevron-left" :size="12" color="#999" />
+                {{ $t('wecom.commonMaterials') }}
+              </span>
+              <span v-for="(crumb, i) in materialCrumbs" :key="crumb.id" class="material-crumb-group">
+                <span class="material-crumb-sep">/</span>
+                <span
+                  class="material-crumb"
+                  :class="{ 'is-current': i === materialCrumbs.length - 1 }"
+                  :role="i === materialCrumbs.length - 1 ? undefined : 'button'"
+                  :tabindex="i === materialCrumbs.length - 1 ? undefined : 0"
+                  @click="goMaterialCrumb(i)"
+                >
+                  {{ crumb.name }}
+                </span>
+              </span>
+            </div>
+
             <!-- ── 列表视图（默认，分页） ── -->
             <div v-if="materialViewMode === 'list'" class="material-list">
-              <div v-for="item in pagedMaterialList" :key="item.id" class="material-list-item">
-                <div class="material-list-icon" :style="{ backgroundColor: item.color + '14' }">
-                  <WecomIcon :name="item.iconName" :size="18" :color="item.color" />
+              <!--
+                20261105-chenweihua：整行可点，行为与文件系统一致 —— 文件夹进入下一级、文件直接预览；
+                图标改用 FileIcons（文件管理页同一套彩色图标），尺寸与文件列表行的 20~24 观感对齐。
+                钻取请求进行中（materialLoading）用 tabindex=-1 跳过键盘触发，避免连点重复入栈。
+              -->
+              <div
+                v-for="item in pagedMaterialList"
+                :key="item.id"
+                class="material-list-item"
+                role="button"
+                :tabindex="materialLoading ? -1 : 0"
+                :title="item.isFolder ? $t('wecom.materialOpenFolder') : $t('wecom.materialPreview')"
+                @click="openMaterial(item)"
+                @keydown.enter.prevent="openMaterial(item)"
+                @keydown.space.prevent="openMaterial(item)"
+              >
+                <div class="material-list-icon">
+                  <FileIcons :type="item.iconType" :size="24" />
                 </div>
                 <span class="material-list-name">{{ item.name }}</span>
                 <!-- 20261105：type 已在 toMaterialRow 中转成展示标签（文件夹/HTML/EXCEL…），不再二次查表 -->
@@ -1715,16 +2058,31 @@ function materialNextPage() {
 
             <!-- ── 宫格视图（分页） ── -->
             <div v-else class="material-grid">
-              <div v-for="item in pagedMaterialList" :key="item.id" class="material-grid-item">
+              <div
+                v-for="item in pagedMaterialList"
+                :key="item.id"
+                class="material-grid-item"
+                role="button"
+                :tabindex="materialLoading ? -1 : 0"
+                :title="item.isFolder ? $t('wecom.materialOpenFolder') : $t('wecom.materialPreview')"
+                @click="openMaterial(item)"
+                @keydown.enter.prevent="openMaterial(item)"
+                @keydown.space.prevent="openMaterial(item)"
+              >
                 <div class="material-grid-icon">
-                  <WecomIcon :name="item.iconName" :size="28" :color="item.color" />
+                  <FileIcons :type="item.iconType" :size="32" />
                 </div>
                 <span class="material-grid-name">{{ item.name }}</span>
               </div>
             </div>
 
-            <!-- 分页控件（总条数超过每页条数时显示） -->
-            <div v-if="visibleMaterialList.length > materialPageSize" class="material-pagination">
+            <!-- 空目录/空资料提示：钻取进没有子项的文件夹、或配置项已失效时给出反馈，不渲染空白卡片体 -->
+            <p v-if="!pagedMaterialList.length" class="material-empty">
+              {{ materialLoading ? $t('common.loading') : $t('common.noData') }}
+            </p>
+
+            <!-- 分页控件（当前层总条数超过每页条数时显示） -->
+            <div v-if="materialSource.length > materialPageSize" class="material-pagination">
               <button class="material-page-btn" :disabled="materialCurrentPage === 1" @click="materialPrevPage">
                 <WecomIcon name="chevron-left" :size="14" color="#666" />
               </button>
@@ -2512,6 +2870,11 @@ function materialNextPage() {
   grid-template-columns: minmax(0, 1fr) 380px;
   gap: 16px;
   align-items: stretch;
+  /* 20261105-chenweihua 需求②：卡片固定高度（只要设置里开着就恒定占位，与内容多少无关）。
+     同行两张卡共用一个变量，天然等高；行4 单卡整宽。 */
+  --wb-h-row2: 400px; /* 日历待办 / 通知公告 */
+  --wb-h-row3: 300px; /* 系统应用 / 常用入口 */
+  --wb-h-row4: 340px; /* 常用资料 */
 }
 /* 20261022-chenweihua：关闭「动态数据」卡后，网格第 1 行成为空轨道（高度 0），
    但 row-gap 依旧会在它与第 2 行之间插入 16px，导致首张卡片与上方横幅的间距变成 32px。
@@ -2530,22 +2893,30 @@ function materialNextPage() {
 }
 .wb-slot-calendar {
   grid-area: 2 / 1 / 3 / 2;
+  height: var(--wb-h-row2);
 }
 .wb-slot-notice {
   grid-area: 2 / 2 / 3 / 3;
+  height: var(--wb-h-row2);
 }
 .wb-slot-app {
   grid-area: 3 / 1 / 4 / 2;
+  height: var(--wb-h-row3);
 }
 .wb-slot-quick {
   grid-area: 3 / 2 / 4 / 3;
+  height: var(--wb-h-row3);
 }
 .wb-slot-material {
   grid-area: 4 / 1 / 5 / -1;
+  height: var(--wb-h-row4);
 }
 /* 卡片槽位撑满所在网格单元，卡片本体再撑满槽位（保证同行卡片等高） */
 .wb-card-slot {
   min-width: 0;
+  /* 20261105-chenweihua：网格项的自动最小尺寸（min-height:auto）默认按内容撑开，
+     不显式归零的话长列表会把上面写死的 height 顶穿，固定高度就失效了。 */
+  min-height: 0;
   display: flex;
 }
 .wb-card-slot > .main-card,
@@ -2554,6 +2925,35 @@ function materialNextPage() {
 .wb-card-slot > .material-section {
   flex: 1;
   min-width: 0;
+}
+/* 固定高度下卡片本体裁掉溢出（滚动交给卡内各内容区，见下方 .todo-list 等）。
+   overflow 加在卡片上而不是槽位上 —— 槽位若裁切，卡片 hover 的 translateY(-3px) 上浮会被削掉。 */
+.wb-slot-calendar > .main-card,
+.wb-slot-notice > .right-card,
+.wb-slot-app > .app-section,
+.wb-slot-quick > .right-card {
+  min-height: 0;
+  overflow: hidden;
+}
+/* 常用资料多一层透明容器 .material-section（自带 12px 下内边距），改成 flex 让内层白卡撑满 */
+.wb-slot-material > .material-section {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.wb-slot-material .material-card {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+/* 卡片内「不该滚动」的块一律禁止被压缩：各组 tab、通知轮播图、日历标题行、
+   待办 tab 行、资料面包屑 —— 否则固定高度下它们会先被 flex 挤扁，滚动区反而拿不到剩余空间。 */
+.wb-card-slot .wecom-tabs,
+.wb-slot-notice .sh-carousel,
+.cal-side-head,
+.todo-panel-head,
+.material-breadcrumb {
+  flex-shrink: 0;
 }
 
 /* 卡片基础样式：统一内边距（使标题与内容自带间距，不与容器贴合） */
@@ -2597,6 +2997,8 @@ function materialNextPage() {
 
 .card-header {
   display: flex;
+  /* 20261105 需求②：卡片固定高度后，标题行不参与压缩，只有内容区滚动 */
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
@@ -2694,7 +3096,9 @@ function materialNextPage() {
   gap: 2px;
   flex: 1;
   min-width: 0;
+  min-height: 0;
   align-content: start;
+  overflow-y: auto;
 }
 .todo-item {
   display: flex;
@@ -2724,6 +3128,17 @@ function materialNextPage() {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* 20261105-chenweihua：标题 = 审批页该 tab 的「办理 / 查看」入口。
+ * 只有字段齐全（canOpen）才挂 is-link：手型 + 悬停主色 + 键盘可触发；
+ * 脏数据渲染成纯文本，不会出现「看着能点、点了没反应」。
+ * min-width:0 让 flex:1 的标题在长文本下能真正收缩出省略号。 */
+.todo-title.is-link {
+  min-width: 0;
+  cursor: pointer;
+}
+.todo-title.is-link:hover {
+  color: rgb(var(--primary-color));
 }
 .todo-from {
   font-size: 11px;
@@ -2838,6 +3253,9 @@ function materialNextPage() {
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+  /* 20261105 需求②：卡片改成固定高度后，日历+饼图这一栏放不下就自身滚动 */
+  min-height: 0;
+  overflow-y: auto;
 }
 /* 标题行：日历图标 + 月份导航 + 更多，强制单行不换行（放不下已去掉「日历」文字，见模板） */
 .cal-side-head {
@@ -2856,6 +3274,9 @@ function materialNextPage() {
   gap: 10px;
   padding-left: 16px;
   border-left: 1px solid var(--line-color);
+  /* 20261105 需求②：一级/二级 tabs 固定在顶部，列表区自己滚动 */
+  min-height: 0;
+  overflow: hidden;
 }
 .todo-panel-head {
   display: flex;
@@ -3007,31 +3428,21 @@ function materialNextPage() {
   height: 100%;
   display: flex;
   align-items: flex-end;
-  cursor: pointer;
   overflow: hidden;
 }
-/* 文字信息（白字 + 渐变阴影保证可读性） */
+/* 20261105-chenweihua：轮播图全部来自后台配置，只有配了跳转链接的帧才可点，
+   因此手型光标从「所有帧」收窄到 .is-link，避免不可点的图片给出可点错觉 */
+.sh-carousel-slide.is-link {
+  cursor: pointer;
+}
+/* 图片说明（白字）：轮播底图是任意外部图片，压一层底部渐变保证可读 */
 .sh-carousel-slide-text {
   position: relative;
   z-index: 2;
-  padding: 16px 18px;
+  width: 100%;
+  padding: 24px 18px 12px;
   color: #fff;
-}
-.sh-carousel-slide-tag {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  margin-bottom: 8px;
-}
-.sh-carousel-slide-title {
-  font-size: 17px;
-  font-weight: 800;
-  margin: 0 0 4px;
-  line-height: 1.3;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.45));
 }
 .sh-carousel-slide-sub {
   font-size: 12px;
@@ -3102,12 +3513,15 @@ function materialNextPage() {
   background: #2563eb;
 }
 
-/* 通知公告列表（位于轮播图下方）：固定高度，容纳最多 5 条 */
+/* 通知公告列表（位于轮播图下方）：占满卡片剩余高度，超出滚动 */
 .sh-hero-notice-list {
   display: flex;
   flex-direction: column;
-  height: 210px;
-  overflow: hidden;
+  /* 20261105 需求②：原来是写死的 210px，卡片固定高度后改为「吃掉剩余空间 + 内部滚动」，
+     轮播图和 tab 高度不变，列表随卡片高度自适应。 */
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 .sh-notice-item {
   display: flex;
@@ -3152,6 +3566,11 @@ function materialNextPage() {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
+  /* 20261105 需求②：卡片固定高度，宫格放不下时纵向滚动（align-content:start 防止行被拉伸居中） */
+  flex: 1;
+  min-height: 0;
+  align-content: start;
+  overflow-y: auto;
 }
 .quick-item {
   display: flex;
@@ -3214,6 +3633,7 @@ function materialNextPage() {
 /* 常用应用分页控件（应用较多时显示） */
 .quick-pagination {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: 10px;
@@ -3280,6 +3700,11 @@ function materialNextPage() {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 10px;
+  /* 20261105 需求②：卡片固定高度，分类下应用较多时只在本区域内滚动，分类 tab 保持不动 */
+  flex: 1;
+  min-height: 0;
+  align-content: start;
+  overflow-y: auto;
 }
 .app-tile {
   position: relative;
@@ -3496,6 +3921,10 @@ function materialNextPage() {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  /* 20261105 需求②：卡片固定高度，列表占满剩余空间并自身滚动，分页条始终贴在底部 */
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 .material-list-item {
   display: flex;
@@ -3541,6 +3970,47 @@ function materialNextPage() {
   justify-content: center;
   flex-shrink: 0;
 }
+/*
+  20261105-chenweihua：资料卡目录面包屑 + 空态。
+  面包屑只在钻进文件夹后出现：可点项主色+手型，末级 .is-current 用正文色、不可点（就是当前目录）。
+  .material-empty 覆盖「配置项已失效」与「空文件夹」两种空列表，避免卡片体直接空白没有反馈。
+*/
+.material-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 6px 10px 0;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.material-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.material-crumb:hover {
+  color: rgb(var(--primary-color));
+}
+.material-crumb.is-current {
+  color: var(--text-1);
+  cursor: default;
+}
+/* 分隔符与其后的层级名成组出现（v-for 只能给一个元素加 key），排布与单独书写一致 */
+.material-crumb-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.material-empty {
+  padding: 16px 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-3);
+}
 .material-list-name {
   flex: 1;
   min-width: 0;
@@ -3578,6 +4048,11 @@ function materialNextPage() {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 6px;
+  /* 20261105 需求②：同 .material-list —— 占满剩余高度，条目多时本区域滚动 */
+  flex: 1;
+  min-height: 0;
+  align-content: start;
+  overflow-y: auto;
 }
 .material-grid-item {
   display: flex;
@@ -3612,6 +4087,7 @@ function materialNextPage() {
 /* ── 分页控件 ── */
 .material-pagination {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: 12px;
