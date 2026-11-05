@@ -13,7 +13,9 @@ import {
 } from '@/service/api/app-classify';
 import { useAppStore } from '@/store/modules/app';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
-import IconSelector from '@/components/selector/IconSelector.vue';
+// 20261105-chenweihua-分类图标与菜单图标共用同一套选择器和编码规则（本地上传 / 图标库 / 在线图标）
+import MenuIconUploader, { type MenuIconConfig } from '@/components/business/menu-icon-uploader/MenuIconUploader.vue';
+import { iconConfigToString, parseIconValue } from '@/components/business/menu-icon-uploader/icon-value';
 import BusinessTypeSelector from '@/views/_business/hhy/hhy/centre/components/BusinessTypeSelector.vue';
 import { $t } from '@/locales';
 
@@ -79,36 +81,18 @@ const rules: Record<RuleKey, App.Global.FormRule> = {
   name: createRequiredRule(tr('分类名称', 'Name'))
 };
 
-/** 预设图标列表 */
-const iconList = [
-  'material-symbols:folder-outline',
-  'material-symbols:star-outline',
-  'material-symbols:apps',
-  'material-symbols:dashboard-outline',
-  'material-symbols:settings-outline',
-  'material-symbols:person-outline',
-  'material-symbols:description-outline',
-  'material-symbols:work-outline',
-  'material-symbols:calendar-today-outline',
-  'material-symbols:notifications-outline',
-  'material-symbols:chat-bubble-outline',
-  'material-symbols:mail-outline',
-  'material-symbols:cloud-outline',
-  'material-symbols:storage-outline',
-  'material-symbols:build-outline',
-  'material-symbols:inventory-2-outline',
-  'material-symbols:home-outline',
-  'material-symbols:business-outline',
-  'material-symbols:analytics-outline',
-  'material-symbols:support-outline',
-  'material-symbols:security-outline',
-  'material-symbols:palette-outline',
-  'material-symbols:schedule-outline',
-  'material-symbols:task-outline'
-];
-
-const selectedIcon = ref('');
-const iconSelectorVisible = ref(false);
+/**
+ * 20261105-chenweihua-分类图标的双向适配：落库仍是单个字符串列 sys_app_classify.icon（varchar 255），
+ * 而 MenuIconUploader 用对象模型，故此处按菜单同款编码互转：
+ *   本地上传 → 裸路径（/upload/xxx.png）  图标库 → library://xxx  在线图标 → iconify://name#color
+ * 清空图标时得到空串，工作台据此判断「未配置图标 → 不渲染也不占位」。
+ */
+const iconConfig = computed<MenuIconConfig | string>({
+  get: () => parseIconValue(model.value.icon),
+  set: val => {
+    model.value.icon = iconConfigToString(val);
+  }
+});
 
 /** 业务类型选项 */
 const businessTypeOptions = ref<{ label: string; value: string }[]>([]);
@@ -159,17 +143,6 @@ async function loadBusinessTypes() {
   }
 }
 
-function selectIcon(icon: string) {
-  selectedIcon.value = icon;
-  model.value.icon = icon;
-}
-
-function handleIconConfirm(icon: { image: string }) {
-  selectedIcon.value = icon.image;
-  model.value.icon = icon.image;
-  iconSelectorVisible.value = false;
-}
-
 async function loadData() {
   // 优先使用 editingData（直接从列表传入，避免大数字精度丢失）
   if (props.editingData) {
@@ -188,7 +161,6 @@ async function loadData() {
       type: (data as any).type || '',
       businessType: (data as any).businessType || ''
     });
-    selectedIcon.value = data.icon || '';
     return;
   }
 
@@ -213,7 +185,6 @@ async function loadData() {
           type: (data as any).type || '',
           businessType: (data as any).businessType || ''
         });
-        selectedIcon.value = data.icon || '';
       }
     } finally {
       loading.value = false;
@@ -256,7 +227,6 @@ async function syncGroupMembers() {
 
 async function handleUpdateModelWhenEdit() {
   model.value = createDefaultModel();
-  selectedIcon.value = '';
   businessTypes.value = [];
   groupMembers.value = {};
   if (props.editingId) {
@@ -451,6 +421,11 @@ onMounted(() => {
             />
           </NFormItem>
 
+          <!-- 20261105：分类图标复用菜单管理「节点菜单」的同一套选择器，编码后存 sys_app_classify.icon -->
+          <NFormItem :label="tr('分类图标', 'Icon')">
+            <MenuIconUploader v-model="iconConfig" :label="tr('分类图标', 'Icon')" />
+          </NFormItem>
+
           <NFormItem :label="tr('分类名称', 'Name')" path="name">
             <NInput v-model:value="model.name" :placeholder="tr('请输入分类名称', 'Please enter classify name')" />
           </NFormItem>
@@ -505,80 +480,5 @@ onMounted(() => {
     </NDrawerContent>
   </NDrawer>
 
-  <IconSelector
-    v-model:visible="iconSelectorVisible"
-    @confirm="handleIconConfirm"
-    @cancel="iconSelectorVisible = false"
-  />
-
   <BusinessTypeSelector v-model:visible="businessTypeDrawerVisible" />
 </template>
-
-<style scoped lang="scss">
-.icon-selector {
-  width: 100%;
-
-  .icon-preview {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 60px;
-    border: 1px dashed var(--n-border-color);
-    border-radius: 4px;
-    margin-bottom: 12px;
-    background: var(--n-color);
-    cursor: pointer;
-    transition:
-      transform 0.2s,
-      opacity 0.2s,
-      background-color 0.2s,
-      border-color 0.2s,
-      color 0.2s,
-      box-shadow 0.2s;
-
-    &:hover {
-      border-color: var(--n-primary-color);
-    }
-  }
-
-  .icon-list {
-    display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    gap: 8px;
-    margin-bottom: 12px;
-
-    .icon-item {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 36px;
-      border: 1px solid var(--n-border-color);
-      border-radius: 4px;
-      cursor: pointer;
-      transition:
-        transform 0.2s,
-        opacity 0.2s,
-        background-color 0.2s,
-        border-color 0.2s,
-        color 0.2s,
-        box-shadow 0.2s;
-
-      &:hover {
-        border-color: var(--n-primary-color);
-        background: var(--n-primary-color-hover);
-      }
-
-      &.active {
-        border-color: var(--n-primary-color);
-        background: var(--n-primary-color-suppl);
-        color: var(--n-primary-color);
-      }
-    }
-  }
-
-  .icon-actions {
-    display: flex;
-    justify-content: flex-end;
-  }
-}
-</style>

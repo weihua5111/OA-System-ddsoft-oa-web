@@ -42,6 +42,9 @@ import {
 import { openFilePreview } from '@/components/file-viewer';
 import type { FileListItem, FolderItem } from '@/types/api/filemanager';
 import { $t } from '@/locales';
+// 20261105-chenweihua：分类图标与菜单图标同源（在线图标/图标库/本地上传三选一），
+// 用 SmartIcon 统一渲染 sys_app_classify.icon 里的编码值
+import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 import { type TodoItem, type TodoOrigin, todoList as _todoList } from '../data';
 import { localizeDeep } from '../utils/localize';
 import { type WeatherMeta, fetchWeatherMeta, formatToday } from '../utils/weather';
@@ -160,12 +163,15 @@ interface AppView {
 interface CategoryView {
   id: string;
   name: string;
-  iconName: string;
+  /** 分类图标编码（iconify:// / library:// / 图片路径；空串=未配置，tab 左侧不渲染也不占位） */
+  icon: string;
   badge: number;
   apps: AppView[];
 }
 /** 全部分类 id→名称（挂载时 GET 全量分类表建立，供栏目 tab / 分类标题回显） */
 const categoryNameMap = ref<Record<string, string>>({});
+/** 全部分类 id→分类图标（与 categoryNameMap 同源，取 sys_app_classify.icon） */
+const categoryIconMap = ref<Record<string, string>>({});
 /** 分类 id→分类下应用（动态区块加载时按所选 id 拉取） */
 const categoryAppsMap = ref<Record<string, AppView[]>>({});
 
@@ -173,7 +179,13 @@ const categoryAppsMap = ref<Record<string, AppView[]>>({});
 const displayCategories = computed<CategoryView[]>(() =>
   (wbConfig.value.appCategoryIds || []).map(id => {
     const apps = categoryAppsMap.value[id] || [];
-    return { id, name: categoryNameMap.value[id] || id, iconName: 'grid', badge: apps.length, apps };
+    return {
+      id,
+      name: categoryNameMap.value[id] || id,
+      icon: categoryIconMap.value[id] || '',
+      badge: apps.length,
+      apps
+    };
   })
 );
 
@@ -588,8 +600,8 @@ function openRiliCalendar() {
 /* ── 信息栏目（工作台设置勾选的「业务类型=信息」分类；tab=分类名，列表=分类下文章） ──
  * 20261105-chenweihua：原「通知公告/重要信息」静态演示列表改为 /fe/info-c/article/page 动态取数，
  * tab 的 key 即应用分类 id（Long → String 归一化），badge 为该栏目已发布文章总数。 */
-/** 信息栏目 tab（key=分类 id，label=分类名，count=文章总数） */
-const noticeColumnTabs = ref<{ key: string; label: string; count: number }[]>([]);
+/** 信息栏目 tab（key=分类 id，label=分类名，count=文章总数，icon=分类图标编码） */
+const noticeColumnTabs = ref<{ key: string; label: string; count: number; icon: string }[]>([]);
 /** 当前激活的信息栏目 tab（分类 id 字符串，空串=未配置栏目） */
 const activeNoticeTab = ref<string>('');
 /** 栏目 tab 切换（仅切 key，文章由 watch 统一加载，避免重复请求） */
@@ -876,15 +888,18 @@ function isImgIcon(icon?: string): boolean {
  */
 async function loadDynamicSections() {
   const cfg = wbConfig.value;
-  // 1. 分类名称映射
+  // 1. 分类名称 + 分类图标映射（图标在【应用分类-新增/编辑分类】配置，三种来源统一编码成单个字符串）
   try {
     const { data, error } = await fetchGetAllAppClassifyList();
     if (!error && data) {
       const map: Record<string, string> = {};
+      const iconMap: Record<string, string> = {};
       (data as AppClassify[]).forEach(c => {
         map[String(c.id)] = c.name || String(c.id);
+        iconMap[String(c.id)] = c.icon || '';
       });
       categoryNameMap.value = map;
+      categoryIconMap.value = iconMap;
     }
   } catch (err) {
     console.error('[Workbench] 应用分类名称加载失败:', err);
@@ -913,7 +928,12 @@ async function loadDynamicSections() {
 
   // 3. 信息栏目 tabs（watch(activeNoticeTab) 不会在“值未变化”时触发，故首栏文章手动加载一次）
   const colIds = cfg.noticeColumns || [];
-  noticeColumnTabs.value = colIds.map(id => ({ key: id, label: categoryNameMap.value[id] || id, count: 0 }));
+  noticeColumnTabs.value = colIds.map(id => ({
+    key: id,
+    label: categoryNameMap.value[id] || id,
+    icon: categoryIconMap.value[id] || '',
+    count: 0
+  }));
   if (!colIds.includes(activeNoticeTab.value)) activeNoticeTab.value = colIds[0] ?? '';
   loadNoticeArticles();
 
@@ -1819,8 +1839,8 @@ function materialNextPage() {
               >
                 <NTab v-for="t in noticeColumnTabs" :key="t.key" :name="t.key">
                   <span class="wecom-tab-label">
-                    <!-- 20261105：栏目为动态分类，无独立图标配置，统一用文章图标 -->
-                    <Icon icon="mdi:file-text-outline" :width="15" aria-hidden="true" />
+                    <!-- 20261105：栏目图标改用【应用分类】配置的分类图标；未配置则整段不渲染、不占位 -->
+                    <SmartIcon v-if="t.icon" :icon="t.icon" :size="15" inherit-color />
                     <span>{{ t.label }}</span>
                     <span v-if="t.count > 0" class="wecom-tab-badge">{{ t.count }}</span>
                   </span>
@@ -1909,11 +1929,8 @@ function materialNextPage() {
           >
             <NTab v-for="cat in displayCategories" :key="cat.id" :name="cat.id">
               <span class="wecom-tab-label">
-                <WecomIcon
-                  :name="cat.iconName"
-                  :size="14"
-                  :color="activeCategoryId === cat.id ? 'rgb(var(--primary-color))' : '#888'"
-                />
+                <!-- 20261105-chenweihua：分类图标取【应用分类】里配置的 icon，未配置时不渲染、不占位 -->
+                <SmartIcon v-if="cat.icon" :icon="cat.icon" :size="14" inherit-color />
                 <span>{{ cat.name }}</span>
                 <!-- 20261105-chenweihua：badge 现为分类下应用数（number），动态数据不再有 '99+' 字符串，直接按 >0 显示 -->
                 <span v-if="cat.badge > 0" class="wecom-tab-badge">

@@ -79,6 +79,18 @@ const resolved = computed(() => {
     return { type: 'img' as const, url: normalizeUrl(url) };
   }
 
+  // 20261105-chenweihua-兼容历史「裸 iconify 图标名」：早期数据（如 sys_app_classify.icon 里的
+  // mdi:cart、material-symbols:approval）没写 iconify:// 前缀，落到下面的"普通路径"分支会被
+  // 当成图片地址渲染成 <img src="/mdi:cart">（裂图）。判定极严格：整串只能是「图标集前缀:图标名」，
+  // 字符集不含 '/'、'.'，因此 /upload/a.png、https://…、grid 这类值一律走原分支，行为不变。
+  if (/^[a-z][a-z0-9-]*:[a-z0-9][a-z0-9-]*$/.test(s)) {
+    return {
+      type: 'iconify' as const,
+      name: s,
+      color: props.inheritColor ? 'currentColor' : '#333333'
+    };
+  }
+
   // 普通路径
   return { type: 'img' as const, url: normalizeUrl(s) };
 });

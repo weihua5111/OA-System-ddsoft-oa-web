@@ -8,6 +8,8 @@ import { useAppStore } from '@/store/modules/app';
 import { useDict } from '@/hooks/business/dict';
 import { $t } from '@/locales';
 import SvgIcon from '@/components/custom/svg-icon.vue';
+// 20261105-chenweihua：分类图标改为三来源统一编码，详情页与列表/工作台用同一个渲染器
+import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 import DictTag from '@/components/custom/dict-tag.vue';
 
 defineOptions({
@@ -99,7 +101,7 @@ onMounted(() => {
           >
             <NDescriptionsItem :label="tr('分类名称', 'Name')">
               <div class="flex items-center gap-8px">
-                <SvgIcon v-if="classifyData.icon" :icon="classifyData.icon" class="text-20px" />
+                <SmartIcon v-if="classifyData.icon" :icon="classifyData.icon" :size="20" />
                 <span>{{ classifyData.name }}</span>
               </div>
             </NDescriptionsItem>
@@ -138,20 +140,20 @@ onMounted(() => {
           <NDescriptions label-placement="left" size="small" bordered :column="appStore.isMobile ? 1 : 3">
             <NDescriptionsItem :label="tr('分类图标', 'Icon')">
               <div class="flex items-center gap-8px">
-                <SvgIcon v-if="classifyData.icon" :icon="classifyData.icon" class="text-24px" />
+                <SmartIcon v-if="classifyData.icon" :icon="classifyData.icon" :size="24" />
                 <span class="text-gray-500">{{ classifyData.icon || '-' }}</span>
               </div>
             </NDescriptionsItem>
             <NDescriptionsItem :label="tr('主色', 'Color')">
               <div class="flex items-center gap-8px">
-                <div class="h-20px w-20px rounded" :style="{ backgroundColor: classifyData.color || '#333333' }" />
+                <div class="h-20px rounded w-20px" :style="{ backgroundColor: classifyData.color || '#333333' }" />
                 <span>{{ classifyData.color || '#333333' }}</span>
               </div>
             </NDescriptionsItem>
             <NDescriptionsItem :label="tr('背景色', 'Background Color')">
               <div class="flex items-center gap-8px">
                 <div
-                  class="h-20px w-20px border border-gray-300 rounded"
+                  class="h-20px border border-gray-300 rounded w-20px"
                   :style="{ backgroundColor: classifyData.backgroundColor || '#ffffff' }"
                 />
                 <span>{{ classifyData.backgroundColor || '#ffffff' }}</span>
@@ -166,7 +168,7 @@ onMounted(() => {
           </template>
           <div class="preview-area">
             <div class="preview-item" :style="previewStyle">
-              <SvgIcon v-if="classifyData.icon" :icon="classifyData.icon" class="mb-8px text-32px" />
+              <SmartIcon v-if="classifyData.icon" :icon="classifyData.icon" :size="32" class="mb-8px" />
               <span class="text-18px font-semibold">{{ classifyData.name }}</span>
             </div>
           </div>

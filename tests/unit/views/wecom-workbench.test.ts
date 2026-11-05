@@ -81,9 +81,11 @@ vi.mock('@/service/api/system/user-config', () => ({
   ConfigType: { WORKBENCH: 'workbench' },
   fetchUserConfig: vi.fn().mockResolvedValue(
     JSON.stringify({
-      noticeColumns: ['101'],
+      // 20261105-chenweihua：101 配了分类图标、102 未配（icon 空串），两组 tabs 各出两个标签，
+      // 用于同时验证「渲染配置的图标」与「未配置则图标不渲染也不占位」
+      noticeColumns: ['101', '102'],
       quickApps: ['101'],
-      appCategoryIds: ['101'],
+      appCategoryIds: ['101', '102'],
       materials: ['folder:9', 'file:11']
     })
   ),
@@ -94,8 +96,13 @@ vi.mock('@/service/api/system/user-config', () => ({
 // request 包装器真实发 XHR（jsdom 下连接拒绝、stderr 噪音且时序不定）。这里按包装器的
 // { data, error } 返回契约 mock 掉三个新依赖，让动态区块的渲染完全可控。
 vi.mock('@/service/api/app-classify', () => ({
+  // icon 用「本地上传」形态的裸路径：SmartIcon 对图片类图标渲染 <img>，在 jsdom 里是同步可断言的；
+  // 在线图标（iconify://）依赖 @iconify/vue 发网络请求取图标数据，jsdom 下产不出 <svg>，故桩数据不用它
   fetchGetAllAppClassifyList: vi.fn().mockResolvedValue({
-    data: [{ id: 101, name: '公司公告', businessType: '1', status: 1 }],
+    data: [
+      { id: 101, name: '公司公告', businessType: '1', status: 1, icon: '/upload/2026/11/05/classify-101.png' },
+      { id: 102, name: '重要信息', businessType: '2', status: 1, icon: '' }
+    ],
     error: null
   }),
   fetchGetClassifyApps: vi.fn().mockResolvedValue({
@@ -566,5 +573,34 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     expect(ccUrl).toContain('view=true');
 
     openSpy.mockRestore();
+  });
+
+  it('分类 tab 左侧图标取【应用分类】配置的 icon，未配置则不渲染也不占位', async () => {
+    const wrapper = mountWorkbench();
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+
+    /** 按标签文案取某一组里的 tab（分类名来自全量分类接口桩数据） */
+    const tabByLabel = (group: string, label: string) =>
+      wrapper.findAll(`.${group} .n-tabs-tab`).find(t => t.text().includes(label))!;
+
+    // 信息栏目（通知公告卡）与系统应用分类是两处消费方，必须用同一份分类图标
+    for (const group of ['sh-hero-tabs', 'category-tabs']) {
+      // 配置了图标：裸路径由 SmartIcon 判成图片，渲染 <img>，src 即落库值
+      const withIcon = tabByLabel(group, '公司公告');
+      const img = withIcon.find('img');
+      expect(img.exists(), `${group} 应渲染分类图标`).toBe(true);
+      expect(img.attributes('src')).toBe('/upload/2026/11/05/classify-101.png');
+
+      // 未配置图标：由调用方 v-if 兜住 —— SmartIcon 自身在无图标时会输出灰底占位块（撑出 gap 空位），
+      // 所以这里同时钉死「没有 img/svg」和「没有 .no-icon-placeholder」
+      const withoutIcon = tabByLabel(group, '重要信息');
+      expect(withoutIcon.find('img').exists()).toBe(false);
+      expect(withoutIcon.find('svg').exists()).toBe(false);
+      expect(withoutIcon.find('.no-icon-placeholder').exists()).toBe(false);
+    }
+
+    // 栏目 tab 上原先写死的文章图标已彻底移除（同一概念只允许配置的分类图标）
+    expect(SFC_SRC).not.toContain('mdi:file-text-outline');
   });
 });

@@ -21,6 +21,9 @@ import { useAuth } from '@/hooks/business/auth';
 import { handleTree } from '@/utils/common';
 import { $t } from '@/locales';
 import SvgIcon from '@/components/custom/svg-icon.vue';
+// 20261105-chenweihua：分类图标支持「本地上传/图标库/在线图标」三来源（单字段编码），
+// SvgIcon 只认 iconify 图标名，图片类图标会显示成空白，列表统一改用 SmartIcon 渲染
+import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 import DictTag from '@/components/custom/dict-tag.vue';
 import ClassifyForm from './components/ClassifyForm.vue';
 import AppLink from './components/AppLink.vue';
@@ -282,7 +285,7 @@ async function handleBatchDelete() {
 /** 渲染图标列 */
 function renderIcon(row: Api.AppClassify) {
   if (!row.icon) return '-';
-  return h(SvgIcon, { icon: row.icon, class: 'text-20px' });
+  return h(SmartIcon, { icon: row.icon, size: 20 });
 }
 
 /** 渲染排序列 */

@@ -40,6 +40,8 @@ import { uploadFile } from '@/service/api/system/personal-setting';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 // 20260830-陈伟华-新增菜单图标选择器（本地上传/图标库/在线图标三合一）
 import MenuIconUploader, { type MenuIconConfig } from '@/components/business/menu-icon-uploader/MenuIconUploader.vue';
+// 20261105-chenweihua-图标单字段编解码抽为公共模块（菜单与应用分类共用同一套编码规则）
+import { iconConfigToString, parseIconValue } from '@/components/business/menu-icon-uploader/icon-value';
 
 const props = defineProps<{
   /** 父级菜单类型ID */
@@ -269,51 +271,8 @@ async function handleSelectedIconUpload({ file }: { file: UploadFileInfo }) {
 }
 
 // 20260830-陈伟华-菜单图标选择器适配层
-// 将 MenuIconConfig 对象与字符串字段互相转换，保持后端零改动
-// 序列化约定：
-//   upload  → 直接存 url（向后兼容旧数据）
-//   library → library://url
-//   iconify → iconify://name#color
-function iconConfigToString(config: MenuIconConfig | string): string {
-  if (typeof config === 'string') return config;
-  switch (config.type) {
-    case 'upload':
-      return config.url || '';
-    case 'library':
-      return config.url ? `library://${config.url}` : '';
-    case 'iconify':
-      return config.iconifyName ? `iconify://${config.iconifyName}#${config.color || ''}` : '';
-    default:
-      return '';
-  }
-}
-
-function parseIconValue(val: string | undefined): MenuIconConfig | string {
-  if (!val) return '';
-  if (val.startsWith('iconify://')) {
-    const rest = val.slice('iconify://'.length);
-    // 20261028-陈伟华-自定义颜色丢失修复：序列化格式为 name + '#' + color，
-    // 而 color 自身以 '#' 开头（如 #FF0000），落库实为 `mdi:home##FF0000`。
-    // 原实现 rest.split('#') 取第二段得到空串 → 颜色永远回落到默认 #333333。
-    // 只按第一个 '#' 切分：前段是图标名（iconify 名只含 ':' 和 '-'，不含 '#'），
-    // 其余整体当颜色并补齐前导 '#'，同时兼容历史"颜色不带 #"的单井号写法。
-    const sep = rest.indexOf('#');
-    const name = sep === -1 ? rest : rest.slice(0, sep);
-    const rawColor = sep === -1 ? '' : rest.slice(sep + 1);
-    let color = '#333333';
-    // 只对"纯十六进制且不带前导 #"的历史写法补 '#'；
-    // `#RRGGBB`、`#RRGGBBAA`、以及 NColorPicker 开了 alpha 后产出的 `rgba(...)` 一律原样保留，
-    // 否则会被拼成 `#rgba(...)` 这种非法颜色，图标直接不显示。
-    if (rawColor) color = /^[0-9a-f]{3,8}$/i.test(rawColor) ? `#${rawColor}` : rawColor;
-    return { type: 'iconify', iconifyName: name, color };
-  }
-  if (val.startsWith('library://')) {
-    const url = val.slice('library://'.length);
-    return { type: 'library', url };
-  }
-  // 普通路径 → 原样返回，MenuIconUploader 内部自动识别为 upload
-  return val;
-}
+// 字符串 ↔ MenuIconConfig 的编解码已抽到 menu-icon-uploader/icon-value.ts（应用分类表单共用），
+// 序列化约定：upload→裸 url（向后兼容旧数据）/ library→library://url / iconify→iconify://name#color
 
 /** 结构图片图标配置（字符串 ↔ MenuIconConfig 双向适配） */
 const structureIconConfig = computed<MenuIconConfig | string>({
