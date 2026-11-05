@@ -2,7 +2,9 @@
 /**
  * 合同收付款Tab组件
  *
- * 整合付款计划、付款记录和收付款统计三个Tab
+ * 20261105-chenweihua 需求5：收起「收付款统计」子页签——统计卡片和「计划 vs 实际对比」
+ * 现在常驻在「收付款管理」卡片的上方，不再是需要多点一次才能看到的第三个页签。
+ * 因此本组件只剩两个子页签：付款计划、付款记录。
  */
 import { computed, h, ref } from 'vue';
 import {
@@ -24,7 +26,6 @@ import {
   NProgress,
   NSelect,
   NSpace,
-  NStatistic,
   NTabPane,
   NTabs,
   NTag,
@@ -84,8 +85,8 @@ const PAYMENT_METHOD_OPTIONS: SelectOption[] = [
 
 const message = useMessage();
 
-/** 当前Tab */
-const currentTab = ref<'plan' | 'record' | 'statistics'>('plan');
+/** 当前Tab（需求5 后只剩计划/记录两个子页签，统计已外提为常驻区） */
+const currentTab = ref<'plan' | 'record'>('plan');
 
 /** 抽屉状态 */
 const drawerVisible = ref(false);
@@ -161,12 +162,6 @@ const overdueAmount = computed(() => {
 const receivedProgress = computed(() => {
   if (totalAmount.value <= 0) return 0;
   return Math.round((receivedAmount.value / totalAmount.value) * 100);
-});
-
-/** 付款进度百分比 */
-const paidProgress = computed(() => {
-  if (totalAmount.value <= 0) return 0;
-  return Math.round((paidAmount.value / totalAmount.value) * 100);
 });
 
 /** 计划vs实际对比数据 */
@@ -608,6 +603,123 @@ const formatDiff = (diff: number) => {
 </script>
 
 <template>
+  <!--
+    需求5（20261105-chenweihua）：统计卡片与「计划 vs 实际对比」外提到「收付款管理」卡片上方常驻，
+    不再是藏在第三个子页签里。组件因此是多根节点（fragment）：父层只传 props 和已声明的 refresh 事件，
+    没有 class/style 之类的透传属性，不存在「attrs 无法自动继承」的告警，模板 ref 拿 expose 也不受影响。
+  -->
+  <NGrid :cols="4" :x-gap="16" :y-gap="16">
+    <NGi>
+      <NCard size="small" class="stat-card">
+        <div class="stat-content">
+          <div class="stat-icon primary">
+            <NIcon :component="CashOutline" :size="24" aria-hidden="true" />
+          </div>
+          <div class="stat-info">
+            <div class="stat-label">应收金额</div>
+            <div class="stat-value primary">{{ formatMoney(totalAmount) }}</div>
+          </div>
+        </div>
+      </NCard>
+    </NGi>
+
+    <NGi>
+      <NCard size="small" class="stat-card">
+        <div class="stat-content">
+          <div class="stat-icon success">
+            <NIcon :component="CashOutline" :size="24" aria-hidden="true" />
+          </div>
+          <div class="stat-info">
+            <div class="stat-label">已收金额</div>
+            <div class="stat-value success">{{ formatMoney(receivedAmount) }}</div>
+            <NProgress
+              type="line"
+              :percentage="receivedProgress"
+              :show-indicator="false"
+              :height="6"
+              fill-color="#67c23a"
+              style="margin-top: 4px"
+            />
+          </div>
+        </div>
+      </NCard>
+    </NGi>
+
+    <NGi>
+      <NCard size="small" class="stat-card">
+        <div class="stat-content">
+          <div class="stat-icon warning">
+            <NIcon :component="TimeOutline" :size="24" aria-hidden="true" />
+          </div>
+          <div class="stat-info">
+            <div class="stat-label">待收金额</div>
+            <div class="stat-value warning">{{ formatMoney(pendingAmount) }}</div>
+          </div>
+        </div>
+      </NCard>
+    </NGi>
+
+    <NGi>
+      <NCard size="small" class="stat-card" :class="{ 'overdue-card': overdueAmount > 0 }">
+        <div class="stat-content">
+          <div class="stat-icon error">
+            <NIcon :component="AlertCircleOutline" :size="24" aria-hidden="true" />
+          </div>
+          <div class="stat-info">
+            <div class="stat-label">已逾期金额</div>
+            <div class="stat-value error">{{ formatMoney(overdueAmount) }}</div>
+          </div>
+        </div>
+      </NCard>
+    </NGi>
+  </NGrid>
+
+  <!-- 计划vs实际对比 -->
+  <div class="comparison-section">
+    <div class="section-title">计划 vs 实际对比</div>
+
+    <div v-if="planVsActualList.length > 0" class="comparison-list">
+      <div v-for="item in planVsActualList" :key="item.id" class="comparison-item">
+        <div class="comparison-header">
+          <span class="batch-label">第 {{ item.sequenceNo }} 批次</span>
+          <NTag :type="item.status === '1' ? 'success' : item.status === '2' ? 'error' : 'warning'" size="small" round>
+            {{ item.status === '1' ? '已完成' : item.status === '2' ? '已逾期' : '待付款' }}
+          </NTag>
+        </div>
+
+        <div class="comparison-amounts">
+          <div class="amount-item">
+            <span class="amount-label">计划金额</span>
+            <span class="amount-value">{{ formatMoney(item.planAmount) }}</span>
+          </div>
+          <div class="amount-item">
+            <span class="amount-label">已付金额</span>
+            <span class="amount-value success">{{ formatMoney(item.actualAmount) }}</span>
+          </div>
+          <div class="amount-item">
+            <span class="amount-label">差额</span>
+            <span class="amount-value" :class="[item.diff > 0 ? 'warning' : 'success']">
+              {{ item.diff > 0 ? '-' : '+' }}{{ formatDiff(item.diff) }}
+            </span>
+          </div>
+        </div>
+
+        <div class="comparison-progress">
+          <NProgress
+            type="line"
+            :percentage="Math.min(item.progress, 100)"
+            indicator-text-color="#67c23a"
+            fill-color="#67c23a"
+            :height="8"
+          />
+          <span class="progress-text">{{ item.progress }}%</span>
+        </div>
+      </div>
+    </div>
+
+    <NEmpty v-else description="暂无计划数据" size="small" />
+  </div>
+
   <NCard title="收付款管理" :bordered="false" size="small">
     <NTabs v-model:value="currentTab" type="card" animated>
       <!-- 付款计划 Tab -->
@@ -654,126 +766,6 @@ const formatDiff = (diff: number) => {
         />
 
         <NEmpty v-if="!paymentRecordList?.length" description="暂无付款记录" size="small" style="margin-top: 16px" />
-      </NTabPane>
-
-      <!-- 收付款统计 Tab -->
-      <NTabPane name="statistics" tab="收付款统计">
-        <!-- 统计卡片 -->
-        <NGrid :cols="4" :x-gap="16" :y-gap="16">
-          <NGi>
-            <NCard size="small" class="stat-card">
-              <div class="stat-content">
-                <div class="stat-icon primary">
-                  <NIcon :component="CashOutline" :size="24" aria-hidden="true" />
-                </div>
-                <div class="stat-info">
-                  <div class="stat-label">应收金额</div>
-                  <div class="stat-value primary">{{ formatMoney(totalAmount) }}</div>
-                </div>
-              </div>
-            </NCard>
-          </NGi>
-
-          <NGi>
-            <NCard size="small" class="stat-card">
-              <div class="stat-content">
-                <div class="stat-icon success">
-                  <NIcon :component="CashOutline" :size="24" aria-hidden="true" />
-                </div>
-                <div class="stat-info">
-                  <div class="stat-label">已收金额</div>
-                  <div class="stat-value success">{{ formatMoney(receivedAmount) }}</div>
-                  <NProgress
-                    type="line"
-                    :percentage="receivedProgress"
-                    :show-indicator="false"
-                    :height="6"
-                    fill-color="#67c23a"
-                    style="margin-top: 4px"
-                  />
-                </div>
-              </div>
-            </NCard>
-          </NGi>
-
-          <NGi>
-            <NCard size="small" class="stat-card">
-              <div class="stat-content">
-                <div class="stat-icon warning">
-                  <NIcon :component="TimeOutline" :size="24" aria-hidden="true" />
-                </div>
-                <div class="stat-info">
-                  <div class="stat-label">待收金额</div>
-                  <div class="stat-value warning">{{ formatMoney(pendingAmount) }}</div>
-                </div>
-              </div>
-            </NCard>
-          </NGi>
-
-          <NGi>
-            <NCard size="small" class="stat-card" :class="{ 'overdue-card': overdueAmount > 0 }">
-              <div class="stat-content">
-                <div class="stat-icon error">
-                  <NIcon :component="AlertCircleOutline" :size="24" aria-hidden="true" />
-                </div>
-                <div class="stat-info">
-                  <div class="stat-label">已逾期金额</div>
-                  <div class="stat-value error">{{ formatMoney(overdueAmount) }}</div>
-                </div>
-              </div>
-            </NCard>
-          </NGi>
-        </NGrid>
-
-        <!-- 计划vs实际对比 -->
-        <div class="comparison-section">
-          <div class="section-title">计划 vs 实际对比</div>
-
-          <div v-if="planVsActualList.length > 0" class="comparison-list">
-            <div v-for="item in planVsActualList" :key="item.id" class="comparison-item">
-              <div class="comparison-header">
-                <span class="batch-label">第 {{ item.sequenceNo }} 批次</span>
-                <NTag
-                  :type="item.status === '1' ? 'success' : item.status === '2' ? 'error' : 'warning'"
-                  size="small"
-                  round
-                >
-                  {{ item.status === '1' ? '已完成' : item.status === '2' ? '已逾期' : '待付款' }}
-                </NTag>
-              </div>
-
-              <div class="comparison-amounts">
-                <div class="amount-item">
-                  <span class="amount-label">计划金额</span>
-                  <span class="amount-value">{{ formatMoney(item.planAmount) }}</span>
-                </div>
-                <div class="amount-item">
-                  <span class="amount-label">已付金额</span>
-                  <span class="amount-value success">{{ formatMoney(item.actualAmount) }}</span>
-                </div>
-                <div class="amount-item">
-                  <span class="amount-label">差额</span>
-                  <span class="amount-value" :class="[item.diff > 0 ? 'warning' : 'success']">
-                    {{ item.diff > 0 ? '-' : '+' }}{{ formatDiff(item.diff) }}
-                  </span>
-                </div>
-              </div>
-
-              <div class="comparison-progress">
-                <NProgress
-                  type="line"
-                  :percentage="Math.min(item.progress, 100)"
-                  indicator-text-color="#67c23a"
-                  fill-color="#67c23a"
-                  :height="8"
-                />
-                <span class="progress-text">{{ item.progress }}%</span>
-              </div>
-            </div>
-          </div>
-
-          <NEmpty v-else description="暂无计划数据" size="small" />
-        </div>
       </NTabPane>
     </NTabs>
 
@@ -1004,8 +996,13 @@ const formatDiff = (diff: number) => {
   color: #f56c6c;
 }
 
+/*
+ * 需求5：这块从「收付款统计」子页签里外提到了统计网格与「收付款管理」卡片之间，
+ * 原本只有 margin-top（它在页签内是首个元素，下方不需要留白），现在上下都得有间距，
+ * 否则「计划 vs 实际对比」的列表会贴死在下一张卡片上。
+ */
 .comparison-section {
-  margin-top: 24px;
+  margin: 16px 0;
 }
 
 .section-title {
