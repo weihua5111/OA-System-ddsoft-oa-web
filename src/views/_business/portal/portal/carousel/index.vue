@@ -425,8 +425,8 @@ function resetConfigDrag() {
 </script>
 
 <template>
-  <NDialogProvider>
-    <div class="carousel-page">
+  <div class="carousel-page">
+    <NDialogProvider>
       <div class="page-content">
         <NCard class="carousel-list h-full" :bordered="false" content-style="padding: 0; height: 100%;">
           <div class="list-header">
@@ -531,10 +531,17 @@ function resetConfigDrag() {
             </NRadioGroup>
           </NFormItem>
           <NFormItem :label="$t('portal.carousel.playSettingsLabel')">
-            <NSpace align="center" :size="20">
+            <NSpace align="center" :size="12" style="flex-wrap: nowrap">
               <NSpace v-if="config.styleId === '2' || config.styleId === '4'" align="center">
                 <span>{{ $t('portal.carousel.gridColumns') }}</span>
-                <NInputNumber v-model:value="config.gridColumns" :min="1" :max="10" size="small" />
+                <NInputNumber
+                  v-model:value="config.gridColumns"
+                  :min="1"
+                  :max="10"
+                  size="small"
+                  style="width: 80px"
+                  :show-button="false"
+                />
               </NSpace>
               <NSpace align="center">
                 <span>{{ $t('portal.carousel.autoPlay') }}</span>
@@ -542,7 +549,14 @@ function resetConfigDrag() {
               </NSpace>
               <NSpace align="center">
                 <span>{{ $t('portal.carousel.displayTime') }}</span>
-                <NInputNumber v-model:value="config.playSettings.displayTime" :min="1" :max="10" size="small" />
+                <NInputNumber
+                  v-model:value="config.playSettings.displayTime"
+                  :min="1"
+                  :max="10"
+                  size="small"
+                  style="width: 70px"
+                  :show-button="false"
+                />
               </NSpace>
               <NSpace align="center">
                 <span>{{ $t('portal.carousel.transitionSpeed') }}</span>
@@ -552,6 +566,8 @@ function resetConfigDrag() {
                   :max="3"
                   :step="0.1"
                   size="small"
+                  style="width: 70px"
+                  :show-button="false"
                 />
               </NSpace>
             </NSpace>
@@ -579,13 +595,6 @@ function resetConfigDrag() {
                     <span v-else>{{ $t('portal.carousel.noImage') }}</span>
                   </div>
                   <div class="image-controls">
-                    <NUpload
-                      :show-file-list="false"
-                      accept="image/jpeg,image/jpg,image/png,image/gif"
-                      :custom-request="options => replaceImage(options, item)"
-                    >
-                      <NButton size="small" type="primary">{{ $t('portal.carousel.uploadImage') }}</NButton>
-                    </NUpload>
                     <NInput
                       v-model:value="item.url"
                       :placeholder="$t('portal.carousel.imageUrlPlaceholder')"
@@ -596,7 +605,14 @@ function resetConfigDrag() {
                       :placeholder="$t('portal.carousel.imageDescPlaceholder')"
                       size="small"
                     />
-                    <NSpace align="center">
+                    <NSpace align="center" :size="12">
+                      <NUpload
+                        :show-file-list="false"
+                        accept="image/jpeg,image/jpg,image/png,image/gif"
+                        :custom-request="options => replaceImage(options, item)"
+                      >
+                        <NButton size="tiny" type="primary">{{ $t('portal.carousel.uploadImage') }}</NButton>
+                      </NUpload>
                       <NCheckbox v-model:checked="item.showDescription">
                         {{ $t('portal.carousel.showDescription') }}
                       </NCheckbox>
@@ -614,8 +630,8 @@ function resetConfigDrag() {
                         size="small"
                         style="width: 120px"
                       />
+                      <NButton type="error" size="tiny" @click="removeImage(index)">{{ $t('common.delete') }}</NButton>
                     </NSpace>
-                    <NButton type="error" size="small" @click="removeImage(index)">{{ $t('common.delete') }}</NButton>
                   </div>
                 </div>
               </div>
@@ -658,8 +674,8 @@ function resetConfigDrag() {
       >
         <div class="preview-dialog"><NImage :src="previewImageUrl" /></div>
       </NModal>
-    </div>
-  </NDialogProvider>
+    </NDialogProvider>
+  </div>
 </template>
 
 <style scoped>

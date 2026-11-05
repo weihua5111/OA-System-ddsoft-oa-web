@@ -8,7 +8,7 @@
  *   - 详情页：详情头部 + 6 个 Tab + 4 步流程图 + 申请材料表 + 办理条件 + 底部操作栏
  *   - 个人中心页：用户卡 + 3 组菜单 + 数据概览（4 卡）+ 办件列表
  */
-import { type Component, computed, onBeforeUnmount, ref, watch } from 'vue';
+import { type Component, computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { type CarouselImage, fetchCarouselById } from '@/service/api/carousel';
 import { type MenuItem, fetchGetMenuByMenuType } from '@/service/api/system/menu-admin';
@@ -837,6 +837,67 @@ function handleNav(item: HallNavItem) {
   item.action();
 }
 
+// ==================== 主导航单行横向翻页 ====================
+const navContentRef = ref<HTMLElement | null>(null);
+const navListRef = ref<HTMLElement | null>(null);
+const navHasOverflow = ref(false);
+const canNavScrollLeft = ref(false);
+const canNavScrollRight = ref(false);
+let navResizeObserver: ResizeObserver | null = null;
+let observedNavEl: HTMLElement | null = null;
+
+/** 菜单项可压缩到的最窄宽度，必须与 .nav-item 的 min-width 一致 */
+const NAV_ITEM_MIN_WIDTH = 120;
+
+/** 头部可能被隐藏后重建，尺寸监听要跟着换到新节点上 */
+function ensureNavObserver(el: HTMLElement) {
+  if (observedNavEl === el && navResizeObserver) return;
+  navResizeObserver?.disconnect();
+  navResizeObserver = null;
+  observedNavEl = el;
+  if (typeof ResizeObserver !== 'undefined') {
+    navResizeObserver = new ResizeObserver(updateNavArrows);
+    navResizeObserver.observe(el);
+  }
+}
+
+/**
+ * 菜单整体放得下时连箭头都不渲染：用「菜单数 × 最小宽度」对比导航行的可用宽度。
+ * 不能用 scrollWidth 判断——箭头本身占 72px，会反过来把菜单挤出可视区造成自证溢出；
+ * 浏览器对小数宽度的取整也会产生 1~2px 的假溢出，故留 2px 容差。
+ */
+function updateNavArrows() {
+  const list = navListRef.value;
+  const wrap = navContentRef.value;
+  if (!list || !wrap) return;
+  ensureNavObserver(list);
+  const style = getComputedStyle(wrap);
+  const available =
+    wrap.clientWidth - Number.parseFloat(style.paddingLeft || '0') - Number.parseFloat(style.paddingRight || '0');
+  navHasOverflow.value = list.children.length * NAV_ITEM_MIN_WIDTH > available + 2;
+  const maxScroll = list.scrollWidth - list.clientWidth;
+  canNavScrollLeft.value = navHasOverflow.value && list.scrollLeft > 1;
+  canNavScrollRight.value = navHasOverflow.value && list.scrollLeft < maxScroll - 1;
+}
+
+/** 一次翻约一屏；direction 为 1 向后、-1 向前 */
+function scrollNav(direction: 1 | -1) {
+  const el = navListRef.value;
+  if (!el) return;
+  el.scrollBy({ left: direction * Math.max(el.clientWidth * 0.8, 140), behavior: 'smooth' });
+}
+
+onMounted(() => nextTick(updateNavArrows));
+
+// 配置菜单异步加载、头部显隐切换都会改变可滚动范围，等 DOM 更新后重算
+watch([navList, showHallHeader], () => nextTick(updateNavArrows));
+
+onBeforeUnmount(() => {
+  navResizeObserver?.disconnect();
+  navResizeObserver = null;
+  observedNavEl = null;
+});
+
 /** 打开外部链接（供模板中“更多”按钮调用） */
 function openLink(url?: string) {
   if (url) safeOpenUrl(url, '_blank');
@@ -966,22 +1027,46 @@ function onPhone() {
         </div>
       </div>
 
-      <!-- 主导航（10 个栏目） -->
+      <!-- 主导航：菜单始终单行，放不下时才出现左右箭头翻页 -->
       <header class="main-nav">
-        <div class="nav-content container">
-          <div
-            v-for="item in navList"
-            :key="item.key"
-            class="nav-item"
-            :class="{ active: item.key === activeNavKey }"
-            role="button"
-            tabindex="0"
-            @click="handleNav(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+        <div ref="navContentRef" class="nav-content container">
+          <button
+            v-if="navHasOverflow"
+            class="nav-arrow"
+            :class="{ 'is-hidden': !canNavScrollLeft }"
+            type="button"
+            title="上一组菜单"
+            aria-label="上一组菜单"
+            @click="scrollNav(-1)"
           >
-            {{ item.name }}
+            <WecomIcon name="chevron-left" :size="18" />
+          </button>
+          <div ref="navListRef" class="nav-list" @scroll.passive="updateNavArrows">
+            <div
+              v-for="item in navList"
+              :key="item.key"
+              class="nav-item"
+              :class="{ active: item.key === activeNavKey }"
+              role="button"
+              tabindex="0"
+              @click="handleNav(item)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              {{ item.name }}
+            </div>
           </div>
+          <button
+            v-if="navHasOverflow"
+            class="nav-arrow"
+            :class="{ 'is-hidden': !canNavScrollRight }"
+            type="button"
+            title="下一组菜单"
+            aria-label="下一组菜单"
+            @click="scrollNav(1)"
+          >
+            <WecomIcon name="chevron-right" :size="18" />
+          </button>
         </div>
       </header>
     </template>
@@ -2128,7 +2213,9 @@ function onPhone() {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  background: var(--hall-bg);
+  /* 内容区不铺自己的灰底，透出页面根上的系统背景（默认 bg-layout，自定义渐变/图片时由 page-root 让位）；
+     白卡片仍用 --hall-white，保持「系统背景 + 白卡片」的层次 */
+  background: transparent;
 }
 .hall-shell .hall-content::-webkit-scrollbar {
   width: 6px;
@@ -2142,11 +2229,13 @@ function onPhone() {
 }
 
 .hall-shell .container {
-  /* 20261103-chenweihua-设计稿要求铺满容器，去掉固定 1280px 最大宽度 */
+  /* 主体内容限宽并水平居中：全宽的头部条保持不变，内容列两侧露出系统页面背景；
+     box-sizing 必须带，否则 100% 宽叠加左右内边距会横向溢出 */
   width: 100%;
-  margin: 0;
-  /* 20261103-chenweihua-设计稿要求左右铺满，清掉左右内边距 */
-  padding: 0;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 20px;
+  box-sizing: border-box;
 }
 
 .hall-shell ul {
@@ -2383,9 +2472,48 @@ function onPhone() {
   justify-content: flex-start;
 }
 
+/* 菜单视口：隐藏原生横向滚动条，改由两侧箭头翻页 */
+.hall-shell .nav-list {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+.hall-shell .nav-list::-webkit-scrollbar {
+  display: none;
+}
+
+/* 只有确实放不下菜单时才渲染箭头；翻到尽头用 visibility 隐藏并保留占位，避免菜单宽度跳动 */
+.hall-shell .nav-arrow {
+  flex: 0 0 36px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--hall-on-accent);
+  background: rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition: var(--hall-transition);
+}
+.hall-shell .nav-arrow:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+.hall-shell .nav-arrow.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .hall-shell .nav-item {
-  flex: 0 0 140px;
-  width: 140px;
+  /* 宽屏下允许适度收窄让全部菜单一屏放下（此时不出现箭头）；菜单少时仍保持 140px 不拉伸 */
+  flex: 0 1 140px;
+  width: auto;
+  min-width: 120px;
   height: 100%;
   display: flex;
   align-items: center;
@@ -2478,10 +2606,17 @@ function onPhone() {
   background: #f0f7ff;
 }
 
+/* 首页顶部留白统一由 .page-home 提供，避免与 Banner 内边距叠加；
+   Banner 隐藏或滚动到上方时也不会再出现一大片空白 */
+.hall-shell .page-home {
+  padding: 20px 0 40px;
+}
+
 /* ========== 首页 Banner ========== */
 .hall-shell .banner-section {
-  padding: 20px 0;
-  background: var(--hall-white);
+  padding: 0;
+  /* 整行白底会让内容列两侧出现一条与页面背景不同的色带，改由页面根的系统背景承接 */
+  background: transparent;
 }
 
 .hall-shell .banner-wrap {
@@ -2676,6 +2811,11 @@ function onPhone() {
 /* 数据统计看板 */
 .hall-shell .stats-section {
   margin-top: 20px;
+}
+
+/* Banner 未渲染时看板是首页第一个元素，去掉上外边距，顶部留白只保留 .page-home 的固定 20px */
+.hall-shell .page-home > .stats-section:first-child {
+  margin-top: 0;
 }
 
 .hall-shell .stats-wrap {
@@ -3070,10 +3210,10 @@ function onPhone() {
 
 /* ========== 办事大厅列表页 ========== */
 .hall-shell .page-hall {
-  /* 20261101-chenweihua-个人事项页底色与个人中心一致，取最外层布局底色 */
-  background: rgb(var(--layout-bg-color, 242 242 247));
-  /* 20261103-chenweihua-设计稿要求铺满容器，清掉上下内边距（左右本来就是 0） */
-  padding: 0;
+  /* 底色统一交给页面根的系统背景，避免自定义渐变/图片被这里的实色盖住 */
+  background: transparent;
+  /* 顶部留白让白卡片与蓝色主导航之间透出一段系统背景，取值与首页 Banner、详情页保持一致 */
+  padding: 20px 0 40px;
 }
 
 /* 配置菜单内联路由（如 /affair-progress）：动态组件在 .hall-content 中渲染 */
@@ -3851,10 +3991,10 @@ function onPhone() {
 
 /* ========== 个人中心页 ========== */
 .hall-shell .page-center {
-  /* 20261101-chenweihua-个人中心整页底色取最外层布局底色（--layout-bg-color，亮色 #f2f2f7） */
-  background: rgb(var(--layout-bg-color, 242 242 247));
-  /* 20261103-chenweihua-设计稿要求铺满容器，清掉上下内边距（左右本来就是 0） */
-  padding: 0;
+  /* 同 page-hall：底色跟随系统背景，只保留卡片自身白底 */
+  background: transparent;
+  /* 与列表页一致，避免个人中心卡片贴住主导航 */
+  padding: 20px 0 40px;
 }
 
 .hall-shell .center-layout {
@@ -4206,21 +4346,15 @@ function onPhone() {
   .hall-shell .header-main {
     flex-wrap: wrap;
     height: auto;
-    padding: 20px 0;
+    /* 左右内边距与 .container 对齐，换行布局下头部内容不贴边 */
+    padding: 20px;
   }
   .hall-shell .header-search-wrap {
     order: 3;
     width: 100%;
     max-width: 100%;
   }
-  .hall-shell .nav-content {
-    flex-wrap: wrap;
-    height: auto;
-  }
-  .hall-shell .nav-item {
-    flex: none;
-    padding: 12px 16px;
-  }
+  /* 主导航在任何宽度下都保持单行，超出部分由箭头翻页，不再换行成第二行 */
   .hall-shell .banner-wrap {
     flex-direction: column;
   }
@@ -4294,8 +4428,8 @@ function onPhone() {
 
 @container hall (max-width: 768px) {
   .hall-shell .container {
-    /* 20261103-chenweihua-与桌面端保持一致，移动端也清左右内边距 */
-    padding: 0;
+    /* 窄屏保留少量左右内边距，避免居中后的内容列贴住屏幕边缘 */
+    padding: 0 12px;
   }
   .hall-shell .logo-text h1 {
     font-size: 18px;
