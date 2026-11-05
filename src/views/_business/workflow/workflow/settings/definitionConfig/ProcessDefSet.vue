@@ -408,6 +408,38 @@ const dataLoadComplete = ref(false);
  */
 const tabLoadedCache = ref<Record<string, boolean>>({});
 
+/**
+ * 20261105-chenweihua：Tab 标记清单收在一处，避免「已配置」与「未配置」两条路径口径漂移。
+ * 新增 Tab 时只需补这里，否则该 Tab 在空态步骤上会退回单条懒加载并触发 404。
+ */
+const STEP_TAB_KEYS = [
+  'basic',
+  'opinion',
+  'visibility',
+  'timelimit',
+  'efficiency',
+  'publicAtt',
+  'icon',
+  'buttonConfiguration',
+  'participant',
+  'form',
+  'processRouters',
+  'stepAppendFun',
+  'sign',
+  'fileSave',
+  'dataOperation',
+  'ledgerConfig',
+  'operationConfig',
+  'kanbanConfig',
+  'splicingSet'
+] as const;
+
+function markStepTabsLoaded(stepId: string) {
+  for (const tab of STEP_TAB_KEYS) {
+    tabLoadedCache.value[`${stepId}:${tab}`] = true;
+  }
+}
+
 /** 当前正在加载的 Tab（防止并发重复请求） */
 const loadingTab = ref<string | null>(null);
 
@@ -1127,6 +1159,21 @@ const signOpinionMaskFlag = ref(false);
 
 /** 所有步骤的完整配置数据（对齐tr: allFlowNodeData） - 【核心联动数据结构】 */
 const allFlowNodeData = ref<Record<string, any>>({});
+
+/**
+ * 20261105-chenweihua：与 items 同口径处理未配置步骤，避免它们退回单条懒加载。
+ * 独立成函数而非塞进 loadConfig 的深层循环，是为了不继续放大该文件既有的 max-depth 违规。
+ */
+function markEmptyStepsAsLoaded(stepIds: unknown[]) {
+  const validIds = stepIds.filter((id): id is string => typeof id === 'string' && id.length > 0);
+  for (const stepId of validIds) {
+    if (!allFlowNodeData.value[stepId]) {
+      allFlowNodeData.value[stepId] = { id: stepId };
+    }
+    markStepTabsLoaded(stepId);
+    initStepTabCachesWithDefaults(stepId);
+  }
+}
 
 /** 上一次选中的步骤ID（用于切换时保存数据） */
 const prevStepKey = ref<string>('');
@@ -6920,27 +6967,8 @@ async function loadConfig() {
                 if (item.splicing) node.splicingSet = item.splicing;
               }
 
-              // 标记所有 Tab 已加载（修复后批量预加载全量配置，无需懒加载）
-              tabLoadedCache.value[`${stepId}:basic`] = true;
-              tabLoadedCache.value[`${stepId}:opinion`] = true;
-              tabLoadedCache.value[`${stepId}:visibility`] = true;
-              tabLoadedCache.value[`${stepId}:timelimit`] = true;
-              tabLoadedCache.value[`${stepId}:efficiency`] = true;
-              tabLoadedCache.value[`${stepId}:publicAtt`] = true;
-              tabLoadedCache.value[`${stepId}:icon`] = true;
-              // 【关键修复】13 个 Tab 全部标记为已加载，避免用户切换 Tab 时再发请求覆盖掉已加载的正确数据
-              tabLoadedCache.value[`${stepId}:buttonConfiguration`] = true;
-              tabLoadedCache.value[`${stepId}:participant`] = true;
-              tabLoadedCache.value[`${stepId}:form`] = true;
-              tabLoadedCache.value[`${stepId}:processRouters`] = true;
-              tabLoadedCache.value[`${stepId}:stepAppendFun`] = true;
-              tabLoadedCache.value[`${stepId}:sign`] = true;
-              tabLoadedCache.value[`${stepId}:fileSave`] = true;
-              tabLoadedCache.value[`${stepId}:dataOperation`] = true;
-              tabLoadedCache.value[`${stepId}:ledgerConfig`] = true;
-              tabLoadedCache.value[`${stepId}:operationConfig`] = true;
-              tabLoadedCache.value[`${stepId}:kanbanConfig`] = true;
-              tabLoadedCache.value[`${stepId}:splicingSet`] = true;
+              // 标记所有 Tab 已加载（批量预加载全量配置，无需懒加载）
+              markStepTabsLoaded(stepId);
 
               // 【20260804 修复-5】为所有 Tab cache 写入默认占位值
               // 旧逻辑：依赖用户访问 Tab 时子组件 emit update 事件来初始化 cache，
@@ -6961,6 +6989,16 @@ async function loadConfig() {
               stepIds: Object.keys(basicOptionsMap.value)
             });
             reloadCurFlowNodeData();
+          }
+
+          // 20261105-chenweihua：batch-get 用 emptyStepIds 表达「该步骤从未配置」，后端
+          // insertOne 也约定空配置不落库，这是正常空态而非错误。此前只遍历 items，
+          // 未配置步骤没有任何 Tab 标记，用户一切 Tab 就走单条 get；后端按「行不存在」
+          // 返回 404，编辑器弹错且 Tab 空白。此处与 items 同口径补齐标记与默认缓存，
+          // 让空态步骤按默认值渲染，保存时由后端决定是否落库。
+          const emptyStepIds = batchData?.emptyStepIds;
+          if (Array.isArray(emptyStepIds)) {
+            markEmptyStepsAsLoaded(emptyStepIds);
           }
         } catch (e) {
           console.warn('[loadConfig] 批量加载配置失败，回退到 stepSets:', e);
