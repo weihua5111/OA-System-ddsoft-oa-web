@@ -68,15 +68,34 @@ const submitting = ref(false);
 const loadingBpmn = ref(false);
 
 // ==================== 保存 / 重置 / 预览 ====================
-async function handleSave(showTip = true) {
-  if (submitting.value) return;
+async function handleSave(showTip = true): Promise<boolean> {
+  if (submitting.value) return false;
   submitting.value = true;
   // 失败不再额外弹提示：请求层已统一弹出后端返回的 msg，这里重复弹会变成两条同款提示
   const ok = await saveConfig(definitionId.value, config.value);
   submitting.value = false;
-  if (!ok) return;
+  if (!ok) return false;
   saved.value = true;
   if (showTip) message.success('已保存');
+  return true;
+}
+
+/**
+ * 「启用帮助」是功能开关，打开即落盘，不等「保存配置」按钮：
+ * 管理员开完通常立刻去发起页验证，若还要求手动保存，很容易被当成开关没生效。
+ * 整份保存会把表单里其它编辑一并写入，语义与点「保存配置」一致；
+ * 失败时把开关回滚，避免界面显示已启用、库里仍是关闭状态。
+ */
+async function onHelpEnabledChange(value: boolean) {
+  if (submitting.value) return;
+  const previous = config.value.helpEnabled;
+  config.value.helpEnabled = value;
+  const ok = await handleSave(false);
+  if (!ok) {
+    config.value.helpEnabled = previous;
+    return;
+  }
+  message.success(value ? '已启用使用帮助：在线办理将先进入帮助页' : '已关闭使用帮助：在线办理将直接发起流程');
 }
 
 /**
@@ -102,7 +121,8 @@ async function handlePreview() {
   await handleSave(false);
   const url = router.resolve({
     path: '/workflow/workflow/hall-config/preview',
-    query: { definitionId: definitionId.value, name: definitionName.value }
+    // 显式全屏标记：预览页要铺满屏幕宽度，不带后台框架
+    query: { definitionId: definitionId.value, name: definitionName.value, _full: '1' }
   });
   window.open(url.href, '_blank');
 }
@@ -413,6 +433,15 @@ watch(definitionId, () => {
         </span>
       </div>
       <div class="toolbar-right">
+        <label class="help-switch" title="开启后，发起页点「在线办理」先进入使用帮助页">
+          <NSwitch
+            :value="config.helpEnabled"
+            :disabled="submitting"
+            size="small"
+            @update:value="onHelpEnabledChange"
+          />
+          <span>启用帮助</span>
+        </label>
         <NPopconfirm @positive-click="handleReset">
           <template #trigger>
             <NButton size="small" :disabled="submitting || !saved">重置</NButton>
@@ -772,6 +801,18 @@ watch(definitionId, () => {
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
+}
+/* 开关与右侧按钮组同一行，文案不因工具栏收窄而折行 */
+.help-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+  font-size: 13px;
+  color: #1f1f1f;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
 }
 .back-btn {
   padding: 4px 12px;

@@ -9,7 +9,7 @@
  * （/workflow/definition/hall/config，表 fe_wf_hall_config）。
  * 语义：本文件 createDefaultConfig 的返回值就是「默认数据」，
  * 后端有该流程的配置行时逐字段覆盖默认值（以用户配置为主），无行则整体用默认数据。
- * 页面只依赖 loadConfig / saveConfig / resetConfig 三个函数，读写实现换掉而调用点无需改结构。
+ * 页面依赖 loadConfig / saveConfig / resetConfig / isHelpEnabled 四个函数，读写实现换掉而调用点无需改结构。
  *
  * 依赖：@/types/api/workflow-hall-config（数据模型与 DTO）、@/service/api/workflow/hallConfig
  * 被依赖：hall-config/index.vue、hall-config/preview/index.vue
@@ -171,6 +171,8 @@ export function createDefaultConfig(definitionName: string): ConfigState {
     ],
     // 咨询绑定人员默认为空，由配置页「选择人员」绑定后保存生效
     consultUser: null,
+    // 默认不启用：没配过使用帮助的流程，点「在线办理」仍按原逻辑直接发起
+    helpEnabled: false,
     footerButtons: {
       fav: { label: '收藏' },
       share: { label: '分享' },
@@ -212,7 +214,8 @@ export function toDTO(definitionId: string, config: ConfigState): HallConfigDTO 
     locationTitle: config.locationTitle,
     locations: config.locations,
     faqs: config.faqs,
-    footerButtons: config.footerButtons,
+    // 启用开关随底部按钮配置一起进 JSONB 透传列，后端无需新增字段
+    footerButtons: { ...config.footerButtons, helpEnabled: config.helpEnabled },
     consultUserId: config.consultUser?.id ?? '',
     consultUserName: config.consultUser?.name ?? ''
   };
@@ -259,6 +262,8 @@ export function fromDTO(dto: HallConfigDTO, fallback: ConfigState): ConfigState 
     locations: dto.locations,
     faqs: dto.faqs,
     consultUser: consultUserId ? { id: consultUserId, name: dto.consultUserName || '' } : null,
+    // 老配置行没有这个键时按「未启用」回落，避免历史数据被误判成已开启引导
+    helpEnabled: Boolean(dto.footerButtons?.helpEnabled ?? fallback.helpEnabled),
     footerButtons: { ...fallback.footerButtons, ...dto.footerButtons }
   };
 }
@@ -288,6 +293,20 @@ export async function loadConfig(definitionId: string, definitionName: string): 
   const dto = await fetchHallConfig(definitionId);
   if (!dto) return { config: fallback, saved: false };
   return { config: fromDTO(dto, fallback), saved: true };
+}
+
+/**
+ * 只读取「是否启用使用帮助」开关，供发起页拦截「在线办理」用。
+ *
+ * 不走 loadConfig：那个函数会构造整份默认配置并牵扯步骤判定，
+ * 而发起页只需要一个布尔值，每次点击都重建一屏数据没有意义。
+ * 没配过、或请求失败一律返回 false —— 保持原来的直接发起行为，
+ * 不能因为配置服务抖动就把所有人的发起入口堵死。
+ */
+export async function isHelpEnabled(definitionId: string): Promise<boolean> {
+  if (!definitionId) return false;
+  const dto = await fetchHallConfig(definitionId);
+  return Boolean(dto?.footerButtons?.helpEnabled);
 }
 
 /**

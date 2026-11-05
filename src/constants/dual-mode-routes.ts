@@ -37,6 +37,10 @@ export const DUAL_MODE_ROUTES: DualModeRoute[] = [
   { name: 'service-items', path: '/service-items' },
   { name: 'affair-progress', path: '/affair-progress' },
   { name: 'form-market_form-market', path: '/form-market/form-market' },
+  // 使用帮助预览页：从发起页「在线办理」跳过来属于应用内导航，不进名单就会套上
+  // 后台左侧菜单 + 顶部标签栏，内容区被挤窄、无法铺满屏幕宽度。按独立访问页处理后，
+  // 直接访问、配置页预览按钮新窗口、发起页跳转三种进入方式都是全屏铺满。
+  { name: 'workflow_hall_config_preview', path: '/workflow/workflow/hall-config/preview' },
   // 20260817-WorkAi 企业级办公 Agent 平台（双模式：菜单带导航 / 直接访问全屏）
   { name: 'workai', path: '/workai' }
 ];

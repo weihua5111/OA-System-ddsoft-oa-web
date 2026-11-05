@@ -17,6 +17,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NSpin, useMessage } from 'naive-ui';
 import { fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
+import { fetchStartProcess } from '@/service/api/workflow';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 // 全站统一文件预览入口（图片 → open-file-viewer → Flyfish → kkFileView → 下载降级）
 import { openFilePreview } from '@/components/file-viewer';
@@ -102,9 +103,45 @@ function openConsult() {
   router.push({ path: '/wecom', query: { sessionId: user.id, type: 'friend' } });
 }
 
-/** 立即在线办理：发起流程实例（后端 startInstance 接口就绪后替换） */
-function applyNow() {
-  message.success(`正在为您发起「${config.value?.title ?? ''}」流程实例...`);
+/** 提交中：评分框下方与底部两个「立即在线办理」入口共用一个在途标记，避免连点建出两条工单 */
+const applying = ref(false);
+
+/**
+ * 立即在线办理：真正新建流程实例。
+ *
+ * 配置页开启「启用帮助」后，发起页的「在线办理」只负责把人送到本页，
+ * 这里就是唯一真正的发起入口，不能只弹一句提示。参数与发起页 handleDirectStart 保持一致：
+ * procId 用 URL 上的 definitionId（与流程定义列表 row.id 同一套），标题用流程名，
+ * 成功后同样新开页进入办理详情，保留当前帮助页上下文。
+ */
+async function applyNow() {
+  if (applying.value || !definitionId.value) return;
+  applying.value = true;
+  try {
+    const res = await fetchStartProcess({
+      procId: definitionId.value,
+      title: definitionName.value || config.value?.title || '',
+      urgency: 'general'
+    });
+    if (!res.data?.instId) {
+      message.error('流程发起失败，请重试');
+      return;
+    }
+    const instanceId = res.data.instId;
+    const procId = res.data.procId || definitionId.value;
+    message.success('流程已发起');
+    window.open(
+      `/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(procId)}` +
+        `?instanceId=${encodeURIComponent(instanceId)}` +
+        `&procId=${encodeURIComponent(procId)}` +
+        `&stepId=&taskId=&view=true`,
+      '_blank'
+    );
+  } catch {
+    message.error('流程发起失败，请重试');
+  } finally {
+    applying.value = false;
+  }
 }
 
 /**
@@ -232,7 +269,7 @@ onMounted(async () => {
                     {{ config.footerButtons.consult.label }}
                   </button>
                 </div>
-                <button class="btn-primary-lg quick-apply" @click="applyNow">
+                <button class="btn-primary-lg quick-apply" :disabled="applying" @click="applyNow">
                   {{ config.footerButtons.apply.label }}
                 </button>
               </div>
@@ -410,7 +447,7 @@ onMounted(async () => {
               </div>
               <div class="footer-bar-right">
                 <button class="btn-outline-lg">{{ config.footerButtons.viewGuide.label }}</button>
-                <button class="btn-primary-lg" @click="applyNow">
+                <button class="btn-primary-lg" :disabled="applying" @click="applyNow">
                   {{ config.footerButtons.apply.label }}
                 </button>
               </div>
@@ -452,10 +489,12 @@ onMounted(async () => {
     background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
     color 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* 撑满内容区，内部 .hall-content 唯一滚动容器 */
+  /* 撑满内容区，内部 .hall-content 唯一滚动容器；不限宽才能左右铺满屏幕 */
   height: 100%;
   min-height: 0;
   width: 100%;
+  max-width: none;
+  margin: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -496,10 +535,13 @@ onMounted(async () => {
   background: transparent;
 }
 
+/* 预览页铺满屏幕宽度：不留左右内边距、不限宽、不居中 */
 .container {
   width: 100%;
+  max-width: none;
   margin: 0;
   padding: 0;
+  box-sizing: border-box;
 }
 
 /* 元素重置：与 wecom-hall.vue 同款，注意所有实体样式都要带 .hall-shell 前缀，
@@ -911,6 +953,11 @@ onMounted(async () => {
 }
 .hall-shell .btn-primary-lg:hover {
   background: var(--hall-primary-dark);
+}
+/* 发起在途时两个入口一起禁用，避免连点建出两条工单 */
+.hall-shell .btn-primary-lg:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* 评分框下方快捷按钮：分享/咨询并排一行，立即在线办理独占一行 */

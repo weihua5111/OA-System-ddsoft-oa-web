@@ -57,6 +57,7 @@ import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types'
 import { getSessionToken } from '@/utils/auth/tokenStore';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { getServiceBaseURL } from '@/utils/service';
+import { isHelpEnabled } from '@/views/_business/workflow/workflow/hall-config/config';
 import Icon from '@/components/common/Icon.vue';
 import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
@@ -548,8 +549,31 @@ function handleSearch() {
   loadFlowList();
 }
 
-/** 打开发起弹窗 */
-function handleStartFlow(flow: FlowDefinition) {
+/**
+ * 点击「在线办理」：
+ * 流程开启了「使用帮助」时先进入帮助详情页，真正新建流程交给详情页的「立即在线办理」；
+ * 未开启（含配置服务不可用）保持原逻辑：启用引导走引导页，否则直接调用发起接口。
+ */
+async function handleStartFlow(flow: FlowDefinition) {
+  if (directStartLoading.value) return;
+  // 查开关期间给按钮 loading，同时避免连点发出多次查询
+  directStartLoading.value = true;
+  let helpEnabled = false;
+  try {
+    helpEnabled = await isHelpEnabled(String(flow.id ?? ''));
+  } catch {
+    helpEnabled = false;
+  } finally {
+    directStartLoading.value = false;
+  }
+  if (helpEnabled) {
+    router.push({
+      path: '/workflow/workflow/hall-config/preview',
+      // 站内跳转也要显式全屏，否则会被当成应用内导航套上后台框架、内容区无法铺满
+      query: { definitionId: String(flow.id ?? ''), name: flow.name ?? '', _full: '1' }
+    });
+    return;
+  }
   // 引导发起状态：1=启用引导，跳转到引导页；0=不启用直接发起
   const bootCreateStatus = (flow as any).bootCreateStatus;
   if (Number(bootCreateStatus) === 1) {

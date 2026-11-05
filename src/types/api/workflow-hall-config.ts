@@ -109,6 +109,14 @@ export interface FooterButtons {
   consult: { label: string };
   viewGuide: { label: string };
   apply: { label: string };
+  /**
+   * 是否启用「使用帮助」引导（配置页右上角开关），决定「在线办理」从哪里进入流程。
+   *
+   * 落在这里而不是新增独立列：footer_buttons 后端按 JSONB 整份透传（Map<String,Object>），
+   * 前端加键不需要改 Java DTO / PO / DDL；这也是领域模型注释里预留的扩展方式。
+   * 页面侧仍统一通过 ConfigState.helpEnabled 读写，避免各处直接摸这个存储细节。
+   */
+  helpEnabled?: boolean;
 }
 
 /** 全量配置（配置页保存 / 预览页读取的统一结构） */
@@ -141,6 +149,11 @@ export interface ConfigState {
   faqs: FaqRow[];
   /** 咨询按钮绑定的联系人（null = 未配置，预览页点咨询会提示） */
   consultUser: ConsultUser | null;
+  /**
+   * 是否启用「使用帮助」引导。开启后发起页点「在线办理」先进入帮助详情页，
+   * 由详情页的「立即在线办理」真正发起流程；关闭则沿用原来的直接发起。
+   */
+  helpEnabled: boolean;
   footerButtons: FooterButtons;
 }
 
@@ -148,11 +161,13 @@ export interface ConfigState {
  * 后端 fe_wf_hall_config 一行的传输结构
  * 同步自 org.flowengine.workflow.application.definition.dto.FlowHallConfigDTO
  *
- * 与 ConfigState 的差异只有三处，都是有意的：
+ * 与 ConfigState 的差异只有四处，都是有意的：
  * 1. 多一个 definitionId（业务主键，页面模型里不需要）；
  * 2. consultUser 拆成 consultUserId / consultUserName 两个标量 —— 库里是两个非空列，
  *    未绑定存空串，不能传 null（MyBatis-Plus 默认字段策略会跳过 null 列，导致清不掉旧值）。
- * 3. score 是 number | string：后端全局 Jackson 把所有 Number 一律序列化成字符串
+ * 3. helpEnabled 不单独出列，随 footerButtons 这个 JSONB 映射一起透传
+ *    （后端 FlowHallConfigDTO.footerButtons 是 Map<String,Object>，加键无需改 Java 与建表）；
+ * 4. score 是 number | string：后端全局 Jackson 把所有 Number 一律序列化成字符串
  *    （flowengine-common-json 的 NumberAsStringSerializer，为防雪花 ID 超 2^53 丢精度），
  *    实际响应是 "4.9" 而不是 4.9。视图模型 ConfigState.score 必须是 number
  *    （预览页直接 config.score.toFixed(1)），归一化收在 config.ts 的 fromDTO 里。
