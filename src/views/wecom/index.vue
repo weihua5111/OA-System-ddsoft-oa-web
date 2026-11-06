@@ -11,6 +11,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 // 20261022-chenweihua：NTabs 实例类型，仅用于首帧后同步选中下划线位置（见 subTabsRef）
 import type { TabsInst } from 'naive-ui';
+import { fetchApprovalCounts } from '@/service/api/workflow';
 import { useAuthStore } from '@/store/modules/auth';
 import { $t } from '@/locales';
 import SvgIcon from '@/components/custom/svg-icon.vue';
@@ -19,7 +20,6 @@ import { sensitiveWordFilter } from '@/views/_business/im/im/utils/sensitive-wor
 import { fetchSensitiveWordConfig } from '@/views/_business/im/im/api';
 import RiliCalendar from '@/views/_business/rili-calendar/index.vue';
 import { useWecomIm } from './composables/useWecomIm';
-import { todoList } from './data';
 import WecomSideNav from './components/wecom-side-nav.vue';
 import WecomIcon from './components/WecomIcon.vue';
 import WecomChat from './components/wecom-chat.vue';
@@ -79,11 +79,22 @@ const totalUnread = computed(() => im.totalUnread.value);
 
 /**
  * 子 Tab 角标数据（与 unread-num / todo-tab-badge 风格一致）
- * 20261022-chenweihua：原「待办」子页的 localTodoList（带本地勾选态 _done）已随静态页删除，
- * 「待办 tab」与「工作台 tab」的角标统一取共享静态数据 todoList 的条数——
- * 与删除前「一条都没勾掉」时的数值完全一致，避免改动后角标凭空变化。
+ * 20261106-T6：原取 data.ts 静态 todoList 条数（假数据），改为 /workflow/task/counts
+ * 的「待我办理」真实数（与 /wecom/workbench 待办卡一级 tab 角标同源同字段）。
+ * 待办 tab 与工作台 tab 角标共用本值，与改造前「两个 tab 显示同一个数」的行为保持一致。
  */
-const todoCount = computed(() => todoList.length);
+const todoCount = ref(0);
+
+/** 加载待办角标数；接口失败保持 0（不渲染角标），绝不回填演示数 */
+async function loadTodoCount() {
+  if (!authStore.isLogin) return;
+  try {
+    const { data, error } = await fetchApprovalCounts(currentUserId.value || undefined);
+    if (!error && data) todoCount.value = Number(data.todoCount) || 0;
+  } catch (e) {
+    console.warn('[wecom] 待办角标加载失败:', e);
+  }
+}
 
 // ========== 事件处理 ==========
 
@@ -225,6 +236,7 @@ async function openSessionFromRoute() {
 onMounted(async () => {
   await im.initialize();
   await openSessionFromRoute();
+  loadTodoCount();
 
   // 20260912-新增：加载敏感词配置（仅在已登录时加载，避免未登录场景触发 401）
   if (authStore.isLogin) {

@@ -2,28 +2,29 @@
 /**
  * 20261021-chenweihua-腾讯日历「日程管理」复刻页：左侧栏「日历管理」区块
  *
- * 依赖：@/components/custom/svg-icon.vue、../constants、../types
+ * 依赖：@/components/custom/svg-icon.vue、../types
  * 被依赖：components/CalendarSidebar.vue
  * 约束：DOM 层级与 class 命名与参考页保持一一对应，样式按参考页原值 1:1 移植。
- *      从 CalendarSidebar 拆出，因侧栏整体超过编码规范的新增 .vue 500 行上限
+ *      从 CalendarSidebar 拆出，因侧栏整体超过编码规范的新增 .vue 500 行上限；
+ *      20261106 起订阅状态上移到页面层（它同时驱动主视图的来源过滤），本组件只渲染 + 回抛点击。
  */
-import { ref } from 'vue';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import { $t } from '@/locales';
-import { CALENDAR_SUBSCRIPTIONS } from '../constants';
 import type { CalendarSubscription } from '../types';
 
-defineOptions({ name: 'RiliCalendarManager' });
-
-/** 日历订阅项（本地状态，勾选即隐藏色块） */
-const subscriptions = ref<CalendarSubscription[]>(CALENDAR_SUBSCRIPTIONS.map(item => ({ ...item })));
-
-function toggleSubscription(id: string) {
-  const target = subscriptions.value.find(item => item.id === id);
-  if (target) {
-    target.enabled = !target.enabled;
-  }
+interface Props {
+  /** 订阅项（个人日程 / 流程实例 / 节假日） */
+  sources: CalendarSubscription[];
 }
+
+defineProps<Props>();
+
+const emit = defineEmits<{
+  /** 切换某个来源的可见性 */
+  toggle: [id: string];
+}>();
+
+defineOptions({ name: 'RiliCalendarManager' });
 
 /**
  * 勾选框的颜色绑定
@@ -44,22 +45,28 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
         {{ $t('calendar.calendarManage') }}
         <SvgIcon icon="mdi:chevron-down" class="iconfont icon-small icon-shanjiantou-xia" />
       </div>
-      <div class="popup-manager-header-btn">
+      <div class="popup-manager-header-btn is-disabled" :title="$t('calendar.newCalendarUnsupported')">
+        <!--
+          「新建日历」在参考页里是入口，但本系统的日历来源由后端聚合（个人日程 / 流程实例 / 节假日），
+          不支持用户自定义日历。做成禁用态而不是隐藏：保留参考页的布局节奏，
+          悬停提示说明为什么点不了，避免用户以为是按钮坏了。
+        -->
         <SvgIcon icon="carbon:add" class="iconfont icon-tianjia" />
-        {{ $t('calendar.newCalendar') }}
+        <span>{{ $t('calendar.newCalendar') }}</span>
       </div>
     </div>
     <div class="popup-manager-zone">
       <div class="calendar-manager-list-zone">
         <div class="calendar-manager-dtl">{{ $t('calendar.personalCalendar') }}</div>
         <div class="calendar-manager-list">
-          <div v-for="item in subscriptions" :key="item.id" class="calendar-manager-zone">
+          <div v-for="item in sources" :key="item.id" class="calendar-manager-zone">
             <div class="calendar-checkbox-item">
               <div
                 class="calendar-checkbox"
                 :class="{ selected: item.enabled }"
                 :style="checkboxStyle(item)"
-                @click="toggleSubscription(item.id)"
+                :title="item.enabled ? $t('calendar.sourceHide') : $t('calendar.sourceShow')"
+                @click="emit('toggle', item.id)"
               >
                 <SvgIcon v-if="item.enabled" icon="carbon:checkmark" class="iconfont" />
               </div>
@@ -151,6 +158,12 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
 .popup-manager-header-btn .icon-tianjia {
   font-size: 16px;
   margin-right: 4px;
+}
+
+/* 禁用态：整组置灰 + 禁用光标，保留位置与布局节奏（见模板里的注释） */
+.popup-manager-header-btn.is-disabled {
+  color: var(--rili-text-3);
+  cursor: not-allowed;
 }
 
 .popup-manager-zone {

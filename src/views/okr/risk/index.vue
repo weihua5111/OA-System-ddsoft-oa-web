@@ -2,532 +2,342 @@
 /**
  * OKR 风险看板 + 中期干预（O12）
  *
- * 20261010-chenweihua:
- * - 风险状态由 calcRiskLevel(kr信号) 前端推导，**不落库**：它是达成率/信心度/阻塞的
- *   聚合结果，落库就会与源数据失配（v3.1 §M5「由前端推导，非填报值」）；
- * - 「维持现状」选项按PRD 要求**禁用**且不给理由 —— 避免无效复盘，
- *   必须三选一，这是整套干预机制有效的前提；
- * - 决策只写本地 state（团队决策 #4），提交后该行折叠为只读并可「修改决策」。
+ * 20261106-chenweihua：整页重写，旧版有四类问题（每一条都对着后端源码核过）：
+ * 1. 🔴 「风险等级」是前端发明的第四套状态：`calcRiskLevel(...)` 把达成率/信心度/停滞天数
+ *    聚合成 `ON_TRACK|AT_RISK|OFF_TRACK` 并画成卡片左边框色。后端既没有这一列也没有这个接口；
+ *    真实可依赖的只有两套档位：KR 上的 `confidence`（负责人自报，打卡写入）
+ *    与干预扫描里的 `health`（系统算，`HealthChecker`）。聚合推导一并删掉——
+ *    界面不能承诺数据层没有的东西。
+ * 2. 🔴 干预决策写在组件 `ref` 里，刷新即丢，还能「修改决策」。真实接口是
+ *    `POST /okr/intervention/decide/{krId}?type=&reason=`，且后端**拒绝覆盖**已决策的 KR。
+ *    现在决策交给 `OkrInterventionPanel`，提交前二次确认，界面上不再有「修改决策」入口。
+ * 3. 🔴 三个死按钮（「+ 登记风险」「升级阻塞」「调整目标」）没有任何 handler；
+ *    「关闭 KR」调的 `createChangeLog` 后端没有 POST 端点，`status:'DONE'` 也不是后端取值
+ *    （真实是 `abandoned`）。登记阻塞的真实入口在 KR 详情页的阻塞面板，
+ *    本页改为指向它，不再做第二个录入表单。
+ * 4. 大写枚举全部换成后端小写值：`RESOLVED` → `resolved`、`MEDIUM` → 信心度三档。
+ *    旧代码的比对恒为 false，「未解决阻塞」数永远是全量、「停滞」判定永远不成立。
+ *
+ * 权限提醒（契约 D2/Q2）：`okr:intervention:*` 两个权限码不在种子数据里，
+ * 非超管调用扫描/决策接口会 403。这不是前端能修的，页面把后端错误原文显示出来。
  */
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  createChangeLog,
-  fetchBlockers,
-  fetchCheckins,
-  fetchCycles,
+  decideIntervention,
+  fetchInterventionDecisions,
   fetchKeyResults,
   fetchObjectives,
-  updateKeyResult
+  fetchOpenBlockers,
+  fetchTeams,
+  scanInterventions
 } from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
-import SectionCard from '@/views/okr/components/SectionCard.vue';
-import OkrTitleLink from '@/views/okr/components/OkrTitleLink.vue';
-import StatCard from '@/views/okr/components/StatCard.vue';
-import RiskTag from '@/views/okr/components/RiskTag.vue';
 import ConfidenceTag from '@/views/okr/components/ConfidenceTag.vue';
+import EmptyState from '@/views/okr/components/EmptyState.vue';
 import KrWeightBar from '@/views/okr/components/KrWeightBar.vue';
+import OkrInterventionPanel from '@/views/okr/components/OkrInterventionPanel.vue';
+import OkrScopeSelect from '@/views/okr/components/OkrScopeSelect.vue';
+import OkrTitleLink from '@/views/okr/components/OkrTitleLink.vue';
+import PageHeader from '@/views/okr/components/PageHeader.vue';
+import PageToolbar from '@/views/okr/components/PageToolbar.vue';
+import SectionCard from '@/views/okr/components/SectionCard.vue';
+import StatCard from '@/views/okr/components/StatCard.vue';
+import StatusBadge from '@/views/okr/components/StatusBadge.vue';
 import { useOkrPage } from '@/views/okr/composables/useOkrPage';
-import { calcProgress, calcRiskLevel } from '@/views/okr/utils/score';
-import { ellipsis } from '@/views/okr/utils/format';
-import { notifyError, notifySuccess } from '@/views/okr/utils/notify';
-import { INTERVENTION_ACTION_LABEL, RISK_LEVEL_COLOR } from '@/types/api/okr';
-import type {
-  Confidence,
-  InterventionAction,
-  OkrBlocker,
-  OkrCheckin,
-  OkrCycle,
-  OkrKeyResult,
-  OkrObjective
-} from '@/types/api/okr';
+import { PLACEHOLDER, ellipsis, formatDate } from '@/views/okr/utils/format';
+import { notifyError } from '@/views/okr/utils/notify';
+import { BLOCKER_SEVERITY_LABEL } from '@/types/api/okr';
+import type { BlockerSeverity, Confidence, InterventionType, OkrBlocker, OkrKeyResult } from '@/types/api/okr';
 
 const router = useRouter();
 const store = useOkrStore();
 
-const { data: krs } = useOkrPage(fetchKeyResults);
+const { data: krs, loading: krsLoading } = useOkrPage(fetchKeyResults);
 const { data: objectives } = useOkrPage(fetchObjectives);
-const { data: checkins } = useOkrPage(fetchCheckins);
-const { data: blockers } = useOkrPage(fetchBlockers);
-const { data: cycles } = useOkrPage(() => fetchCycles());
+const { data: blockers, loading: blockersLoading } = useOkrPage(() =>
+  fetchOpenBlockers(store.cycleId, store.deptId || undefined)
+);
+const { data: teams } = useOkrPage(() => fetchTeams());
 
-const tab = ref<'list' | 'intervention'>('list');
+/** 干预清单与决策：后端只认 cycleId，部门范围不参与（权限不足时 error 里就是 403 原文） */
+const { data: scanItems, loading: scanLoading, error: scanError } = useOkrPage(() => scanInterventions(store.cycleId));
+const { data: decisions } = useOkrPage(() => fetchInterventionDecisions(store.cycleId));
 
-/* ---------- 信号推导 ---------- */
+const tab = ref<'risk' | 'intervention' | 'blocker'>('risk');
 
-const currentCycle = computed<OkrCycle | undefined>(() => (cycles.value ?? []).find(c => c.id === store.cycleId));
+function setTab(value: string | number): void {
+  tab.value = value === 'intervention' || value === 'blocker' ? value : 'risk';
+}
 
-/** 周期时间进度（0-1）= 已过周数 / 总周数 */
-const timeProgress = computed(() => {
-  const cycle = currentCycle.value;
-  if (!cycle || cycle.weekCount === 0) return 0;
-  return Math.min(cycle.currentWeek / cycle.weekCount, 1);
+/* ---------- 字典与范围 ---------- */
+
+const objectiveById = computed(() => {
+  const map = new Map<string, string>();
+  (objectives.value ?? []).forEach(item => map.set(item.id, item.title));
+  return map;
 });
 
-/** KR ID → 最近一次打卡（按时间倒序取首条），信心度与停滞天数都从这里来 */
-const latestCheckin = computed<Record<string, OkrCheckin>>(() => {
-  const map: Record<string, OkrCheckin> = {};
-  (checkins.value ?? [])
-    .slice()
-    .sort((a, b) => b.createTime.localeCompare(a.createTime))
-    .forEach(item => {
-      if (!map[item.keyResultId]) map[item.keyResultId] = item;
-    });
+const deptByObjective = computed(() => {
+  const map = new Map<string, string>();
+  (objectives.value ?? []).forEach(item => {
+    if (item.deptId) map.set(item.id, item.deptId);
+  });
   return map;
 });
 
 /**
- * 20261104-chenweihua:停滞天数改为基于真实打卡数据计算 ——
- * 如果最近一次打卡的 currentValue 与 KR 当前值一致，说明自上次打卡以来无进展。
- * 没有打卡记录的 KR 返回 0（不视为停滞）。
+ * 🔴 后端 `/okr/keyResult/page` 不收 deptId（只有 /goal/page、/blocker/open、/stat/* 收），
+ * 而风险清单要跟着范围切换走。这里复刻后端同一条口径而不是另发明一套分组：
+ * KR 自身部门为空时回退所属目标部门（见 `MidTermInterventionService.isKeyResultVisible`）。
  */
-function stalledDaysOf(kr: OkrKeyResult): number {
-  const record = latestCheckin.value[kr.id];
-  if (!record) return 0;
-  const days = Math.floor((Date.now() - new Date(record.createTime).getTime()) / 86400000);
-  return Math.max(days, 0);
-}
-
-function openBlockerCountOf(krId: string): number {
-  return (blockers.value ?? []).filter((b: OkrBlocker) => b.keyResultId === krId && b.status !== 'RESOLVED').length;
-}
-
-interface RiskItem {
-  kr: OkrKeyResult;
-  progress: number;
-  confidence: Confidence;
-  stalledDays: number;
-  openBlockers: number;
-  level: 'ON_TRACK' | 'AT_RISK' | 'OFF_TRACK';
-}
-
-const riskItems = computed<RiskItem[]>(() =>
-  (krs.value ?? [])
-    .filter(kr => kr.cycleId === store.cycleId)
-    .map(kr => {
-      const progress = calcProgress({
-        start: kr.startValue,
-        target: kr.targetValue,
-        current: kr.currentValue,
-        direction: kr.direction
-      });
-      const confidence = latestCheckin.value[kr.id]?.confidence ?? 'MEDIUM';
-      const stalledDays = stalledDaysOf(kr);
-      const openBlockers = openBlockerCountOf(kr.id);
-      const level = calcRiskLevel({
-        progress,
-        timeProgress: timeProgress.value,
-        confidence,
-        stalledDays,
-        openBlockerCount: openBlockers
-      });
-      return { kr, progress, confidence, stalledDays, openBlockers, level };
-    })
-);
-
-const atRiskCount = computed(() => riskItems.value.filter(i => i.level === 'AT_RISK').length);
-const offTrackCount = computed(() => riskItems.value.filter(i => i.level === 'OFF_TRACK').length);
-const stalledCount = computed(() => riskItems.value.filter(i => i.stalledDays >= 10).length);
-const highRiskCount = computed(() => atRiskCount.value + offTrackCount.value);
-
-/**
- * 20261104-chenweihua:近 N 周风险数改为从真实打卡数据按周聚合 ——
- * 每周统计「该周打卡值与上周相同的 KR 数量」。数据不够 8 周就有多少显示多少。
- */
-function buildStalledTrend(): number[] {
-  const current = currentCycle.value?.currentWeek ?? 1;
-  const weeks = Math.min(8, current);
-  if (weeks <= 0) return [];
-  const result: number[] = [];
-  for (let w = 1; w <= weeks; w += 1) {
-    let stalled = 0;
-    (krs.value ?? []).forEach(kr => {
-      const weekCheckins = (checkins.value ?? []).filter(c => c.keyResultId === kr.id && c.week === w);
-      const prevCheckins = (checkins.value ?? []).filter(c => c.keyResultId === kr.id && c.week === w - 1);
-      if (weekCheckins.length && prevCheckins.length) {
-        if (weekCheckins[0].currentValue === prevCheckins[0].currentValue) stalled += 1;
-      }
-    });
-    result.push(stalled);
-  }
-  return result;
-}
-
-const stalledTrend = computed(() => buildStalledTrend());
-
-/* ---------- 风险清单筛选 ---------- */
-
-const keyword = ref('');
-const levelFilter = ref<string>('ALL');
-const onlyStalled = ref(false);
-
-const visibleRisks = computed(() => {
-  const kw = keyword.value.trim();
-  return (
-    riskItems.value
-      .filter(item => {
-        if (levelFilter.value !== 'ALL' && item.level !== levelFilter.value) return false;
-        if (onlyStalled.value && item.stalledDays < 10) return false;
-        if (!kw) return true;
-        return item.kr.title.includes(kw) || item.kr.ownerName.includes(kw);
-      })
-      // 排序：OFF_TRACK > 停滞天数 > AT_RISK，高危置顶
-      .sort((a, b) => {
-        if (a.level !== b.level) return levelWeight(b.level) - levelWeight(a.level);
-        return b.stalledDays - a.stalledDays;
-      })
-  );
-});
-
-function levelWeight(level: string): number {
-  if (level === 'OFF_TRACK') return 3;
-  if (level === 'AT_RISK') return 2;
-  return 1;
+function effectiveDeptId(kr: OkrKeyResult): string {
+  if (kr.deptId) return kr.deptId;
+  return deptByObjective.value.get(kr.objectiveId) ?? '';
 }
 
 function objectiveTitle(objectiveId: string): string {
-  return (objectives.value ?? []).find((o: OkrObjective) => o.id === objectiveId)?.title ?? objectiveId;
+  return objectiveById.value.get(objectiveId) ?? objectiveId;
 }
 
-function blockersOf(krId: string): OkrBlocker[] {
-  return (blockers.value ?? []).filter((b: OkrBlocker) => b.keyResultId === krId && b.status !== 'RESOLVED');
+function krTitle(keyResultId: string): string {
+  return (krs.value ?? []).find(kr => kr.id === keyResultId)?.title ?? `KR ${keyResultId}`;
 }
 
-/* ---------- 中期干预 ---------- */
+/* ---------- 风险清单（KR × 自报信心度 × 未闭环阻塞） ---------- */
 
-/**
- * 🔴 入列判定：时间进度 ≥ 50% 且完成进度 < 50%（PRD §3.10Tab2）
- * 用 0.5这个常量而不是「时间进度的一半」，因为规则原文是固定 50% 阈值。
- */
-const interventionCandidates = computed(() =>
-  riskItems.value.filter(item => timeProgress.value >= 0.5 && item.progress < 0.5)
+/** 已放弃的 KR 不进风险清单：与统计口径一致，否则本页的「风险数」和统计页对不上 */
+const scopedKrs = computed(() =>
+  (krs.value ?? []).filter(kr => kr.status !== 'abandoned' && (!store.deptId || effectiveDeptId(kr) === store.deptId))
 );
 
-/** 🔴 本地决策记录：krId → { action, reason, operator } */
-const decisions = ref<Record<string, { action: InterventionAction; reason: string; operator: string }>>({});
+const SEVERITY_ORDER: Confidence[] = ['off_track', 'at_risk', 'on_track'];
 
-const decidedCount = computed(() => Object.keys(decisions.value).length);
-
-/** 三选一（v3.1 §M5 强制），「维持现状」按PRD 明确禁用 */
-const INTERVENTION_OPTIONS: { value: InterventionAction; label: string; desc: string }[] = [
-  { value: 'ADJUST', label: '调整目标', desc: '修正或拆解目标，重新校准目标值' },
-  { value: 'ESCALATE', label: '升级阻塞', desc: '上报并请求资源 / 跨团队协调' },
-  { value: 'ABANDON', label: '正式关闭', desc: '判定无法达成，停止投入并记录原因' }
-];
-
-const draftAction = ref<Record<string, InterventionAction | null>>({});
-const draftReason = ref<Record<string, string>>({});
-
-/** 说明最少 10 字（PRD 要求），未达标不解锁提交 */
-function canSubmit(krId: string): boolean {
-  const action = draftAction.value[krId];
-  const reason = draftReason.value[krId] ?? '';
-  if (!action) return false;
-  if (decisions.value[krId]) return false;
-  return reason.trim().length >= 10;
+function severityWeight(confidence: Confidence | null): number {
+  const index = confidence ? SEVERITY_ORDER.indexOf(confidence) : -1;
+  // 自报信心度为空 = 本周期还没打过卡，比「已偏航」更需要被看到，排最前
+  return confidence && index >= 0 ? index + 1 : 0;
 }
 
-function submitDecision(krId: string): void {
-  const action = draftAction.value[krId];
-  if (!action || !canSubmit(krId)) return;
-  decisions.value = {
-    ...decisions.value,
-    [krId]: { action, reason: draftReason.value[krId].trim(), operator: '当前用户' }
-  };
+const blockersByKr = computed(() => {
+  const map = new Map<string, OkrBlocker[]>();
+  (blockers.value ?? []).forEach(blocker => {
+    const list = map.get(blocker.keyResultId);
+    if (list) list.push(blocker);
+    else map.set(blocker.keyResultId, [blocker]);
+  });
+  return map;
+});
+
+const riskRows = computed(() =>
+  scopedKrs.value
+    .map(kr => ({ kr, openBlockers: blockersByKr.value.get(kr.id) ?? [] }))
+    .sort((a, b) => {
+      const weight = severityWeight(a.kr.confidence) - severityWeight(b.kr.confidence);
+      if (weight !== 0) return weight;
+      return b.openBlockers.length - a.openBlockers.length;
+    })
+);
+
+const atRiskCount = computed(() => scopedKrs.value.filter(kr => kr.confidence === 'at_risk').length);
+const offTrackCount = computed(() => scopedKrs.value.filter(kr => kr.confidence === 'off_track').length);
+const uncheckedCount = computed(() => scopedKrs.value.filter(kr => !kr.confidence).length);
+
+/* ---------- 阻塞看板 ---------- */
+
+/** 后端 `BlockerApplicationService.SEVERITIES` 白名单的展示顺序（不是枚举类，没有天然序） */
+const SEVERITY_WEIGHT: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
+
+function severityRank(blocker: OkrBlocker): number {
+  return SEVERITY_WEIGHT[blocker.severity ?? ''] ?? 4;
 }
 
-/**
- * 撤回决策
- * 20261010-chenweihua:用 rest 解构重建对象而不是 delete ——
- * 动态 delete 在 Vue3 的 ref 里会丢响应式追踪，且 eslint no-dynamic-delete 也会拦。
- */
-function clearDecision(krId: string): void {
-  const { [krId]: _removed, ...rest } = decisions.value;
-  decisions.value = rest;
-  draftAction.value = { ...draftAction.value, [krId]: null };
-  draftReason.value = { ...draftReason.value, [krId]: '' };
+const blockerRows = computed(() =>
+  (blockers.value ?? [])
+    .slice()
+    .sort((a, b) => severityRank(a) - severityRank(b) || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'))
+);
+
+const overdueCount = computed(() => {
+  const today = new Date().toISOString().slice(0, 10);
+  return (blockers.value ?? []).filter(blocker => blocker.dueDate !== null && blocker.dueDate < today).length;
+});
+
+function severityLabel(severity: string | null): string {
+  if (!severity) return '未填严重程度';
+  return BLOCKER_SEVERITY_LABEL[severity as BlockerSeverity] ?? severity;
 }
 
-/** 时间进度与完成进度的落后百分点（正数代表落后） */
-function gapPoints(item: RiskItem): number {
-  return (timeProgress.value - item.progress) * 100;
+/** 风险清单里的阻塞只做一句话摘要，明细与处理都在阻塞看板/KR 详情页 */
+function blockerBrief(list: OkrBlocker[]): string {
+  return list.map(blocker => `${severityLabel(blocker.severity)}·${ellipsis(blocker.title, 20)}`).join('；');
 }
 
-function goKr(krId: string): void {
-  router.push({ path: '/okr/key-result/detail', query: { id: krId } });
+function goKr(keyResultId: string): void {
+  router.push({ path: '/okr/key-result/detail', query: { id: keyResultId } });
 }
 
-/**
- * 20261104-chenweihua:关闭 KR 改为真实调 updateKeyResult 置 status=DONE，
- * 同时补记一条变更留痕。后端 changelog 无 POST 端点（TODO），此处先调 mock 层。
- */
-async function closeKr(item: RiskItem): Promise<void> {
+/* ---------- 干预决策（本页唯一的写操作） ---------- */
+
+const pendingId = ref('');
+
+async function decide(payload: { keyResultId: string; type: InterventionType; reason: string }): Promise<void> {
+  if (pendingId.value) return;
+  pendingId.value = payload.keyResultId;
   try {
-    await updateKeyResult(item.kr.id, { status: 'DONE' });
-    await createChangeLog({
-      targetType: 'KEY_RESULT',
-      targetId: item.kr.id,
-      action: '关闭 KR',
-      operatorName: '当前用户'
-    });
-    notifySuccess('KR 已关闭');
-    store.bump();
+    await decideIntervention(payload.keyResultId, payload.type, payload.reason);
+    store.notifyWritten(`「${krTitle(payload.keyResultId)}」的干预决策已记录`);
   } catch (error) {
     notifyError(error);
+  } finally {
+    pendingId.value = '';
   }
 }
 </script>
 
 <template>
   <div class="okr-page">
-    <header class="okr-page__header">
-      <div>
-        <h1 class="okr-page__title">风险看板</h1>
-        <p class="okr-page__desc">
-          风险状态由达成率、信心度、停滞天数与未解决阻塞聚合推导，不落库 ·
-          {{ currentCycle?.name ?? '当前周期' }} 时间进度 {{ (timeProgress * 100).toFixed(0) }}%
-        </p>
-      </div>
-      <NButton size="small" type="primary">+ 登记风险</NButton>
-    </header>
+    <PageHeader
+      title="风险看板"
+      description="风险信号只有两个真实来源：负责人自报的信心度（打卡写入）与后端健康检查的档位"
+    >
+      <PageToolbar>
+        <OkrScopeSelect :teams="teams ?? []" />
+      </PageToolbar>
+    </PageHeader>
 
-    <NTabs v-model:value="tab" type="line" size="small">
-      <NTabPane name="list" :tab="`风险清单（${highRiskCount}）`">
+    <NAlert v-if="scanError" type="warning" :bordered="false" title="干预接口不可用">
+      {{ scanError }}
+      <span v-if="scanError.includes('403')">
+        契约 D2：okr:intervention:list 与 okr:intervention:edit 两个权限码未进种子数据，非超管必然 403。
+      </span>
+    </NAlert>
+
+    <NTabs :value="tab" type="line" size="small" @update:value="setTab">
+      <NTabPane name="risk" tab="风险清单">
         <section class="okr-page__stats">
-          <StatCard label="存在风险" :value="String(atRiskCount)" accent="var(--okr-warning)" :trend="stalledTrend" />
-          <StatCard label="已偏离" :value="String(offTrackCount)" accent="var(--okr-danger)" />
-          <StatCard label="停滞（≥10 天）" :value="String(stalledCount)" accent="var(--okr-text-tertiary)" />
-          <StatCard label="高危合计" :value="String(highRiskCount)" hint="AT_RISK + OFF_TRACK" />
+          <StatCard
+            label="有风险"
+            :value="String(atRiskCount)"
+            hint="信心度自报为「有风险」"
+            accent="var(--okr-warning)"
+          />
+          <StatCard
+            label="已偏航"
+            :value="String(offTrackCount)"
+            hint="信心度自报为「已偏航」"
+            accent="var(--okr-danger)"
+          />
+          <StatCard label="未填信心度" :value="String(uncheckedCount)" hint="本周期还没打过卡的 KR" />
+          <StatCard label="未闭环阻塞" :value="String(blockerRows.length)" hint="状态为未解决或处理中" />
         </section>
 
-        <SectionCard title="筛选" subtitle="OFF_TRACK 置顶，其次按停滞天数">
-          <NSpace :size="8">
-            <NInput
-              v-model:value="keyword"
-              size="small"
-              class="okr-page__search"
-              placeholder="搜索 KR / 负责人"
-              clearable
-            />
-            <NSelect
-              v-model:value="levelFilter"
-              size="small"
-              class="okr-page__select"
-              :options="[
-                { label: '全部风险状态', value: 'ALL' },
-                { label: '进展正常', value: 'ON_TRACK' },
-                { label: '存在风险', value: 'AT_RISK' },
-                { label: '已偏离', value: 'OFF_TRACK' }
-              ]"
-            />
-            <NSwitch v-model:value="onlyStalled">
-              <template #checked>仅看停滞</template>
-              <template #unchecked>仅看停滞</template>
-            </NSwitch>
-          </NSpace>
-        </SectionCard>
-
-        <SectionCard title="风险列表" :subtitle="`共 ${visibleRisks.length} 条`" :loading="!krs">
-          <ul v-if="visibleRisks.length" class="okr-page__risks">
-            <li
-              v-for="item in visibleRisks"
-              :key="item.kr.id"
-              class="okr-page__risk"
-              :style="{ borderLeftColor: RISK_LEVEL_COLOR[item.level] }"
-            >
+        <SectionCard
+          :title="`风险清单（${riskRows.length} 条 KR）`"
+          subtitle="按信心度严重度排序；已放弃的 KR 不列"
+          :loading="krsLoading"
+        >
+          <ul v-if="riskRows.length" class="okr-page__risks">
+            <li v-for="row in riskRows" :key="row.kr.id" class="okr-page__risk">
               <div class="okr-page__risk-main">
                 <p class="okr-page__risk-head">
-                  <RiskTag :level="item.level" size="tiny" :stalled="item.stalledDays >= 10 ? item.stalledDays : 0" />
-                  <OkrTitleLink :id="item.kr.id" :label="item.kr.title" type="kr" link-class="okr-page__risk-title" />
+                  <ConfidenceTag :confidence="row.kr.confidence ?? ''" size="tiny" :show-hint="false" />
+                  <OkrTitleLink :id="row.kr.id" :label="row.kr.title" type="kr" link-class="okr-page__risk-title" />
                 </p>
                 <p class="okr-page__risk-meta">
                   所属目标
                   <OkrTitleLink
-                    :id="item.kr.objectiveId"
-                    :label="objectiveTitle(item.kr.objectiveId)"
+                    :id="row.kr.objectiveId"
+                    :label="objectiveTitle(row.kr.objectiveId)"
                     link-class="okr-page__risk-meta-link"
                   />
-                  · {{ item.kr.ownerName }} · 指标类型
-                  {{ item.kr.metricType }}
+                  · 负责人 {{ row.kr.ownerName || PLACEHOLDER }} · 进度 {{ row.kr.progress }}%
                 </p>
                 <KrWeightBar
-                  :weight="item.kr.weight"
-                  :achievement="item.progress * 100"
-                  :start-value="item.kr.startValue"
-                  :target-value="item.kr.targetValue"
-                  :current-value="item.kr.currentValue"
-                  :direction="item.kr.direction"
+                  :weight="row.kr.weight"
+                  :achievement="row.kr.progress"
+                  :start-value="row.kr.startValue"
+                  :target-value="row.kr.targetValue"
+                  :current-value="row.kr.currentValue"
+                  :direction="row.kr.direction"
                   compact
                 />
-                <NSpace :size="6" align="center">
-                  <ConfidenceTag :confidence="item.confidence" size="tiny" :show-hint="false" />
-                  <span v-if="item.stalledDays >= 10" class="okr-page__risk-signal">
-                    已停滞 {{ item.stalledDays }} 天
-                  </span>
-                  <span v-if="item.progress * 100 < timeProgress * 100" class="okr-page__risk-signal">
-                    进度落后 {{ gapPoints(item).toFixed(0) }} 个百分点
-                  </span>
-                  <span v-if="item.openBlockers > 0" class="okr-page__risk-signal">
-                    存在{{ item.openBlockers }} 个未解决阻塞
-                  </span>
-                </NSpace>
-                <p v-if="blockersOf(item.kr.id).length" class="okr-page__risk-blocker">
-                  阻塞摘要：{{ ellipsis(blockersOf(item.kr.id)[0].description, 50) }}
+                <p v-if="row.openBlockers.length" class="okr-page__risk-blocker">
+                  未闭环阻塞 {{ row.openBlockers.length }} 个：{{ blockerBrief(row.openBlockers) }}
                 </p>
               </div>
-              <NSpace vertical :size="6" align="end">
-                <NButton size="tiny" @click="goKr(item.kr.id)">详情</NButton>
-                <NButton size="tiny" type="warning">升级阻塞</NButton>
-                <NButton size="tiny">调整目标</NButton>
-                <NPopconfirm positive-text="确认关闭" negative-text="取消" @positive-click="closeKr(item)">
-                  <template #trigger>
-                    <NButton size="tiny" type="error">关闭 KR</NButton>
-                  </template>
-                  关闭后该 KR 停止投入，变更将写入留痕。
-                </NPopconfirm>
-              </NSpace>
+              <NButton size="tiny" @click="goKr(row.kr.id)">详情与阻塞处理</NButton>
             </li>
           </ul>
-          <NAlert v-else-if="krs" type="success" :bordered="false">当前没有风险 KR 🎉</NAlert>
-          <NEmpty v-else description="暂无数据" size="small" />
+          <EmptyState v-else-if="!krsLoading" size="small" description="当前范围内没有进行中的 KR" />
         </SectionCard>
       </NTabPane>
 
-      <NTabPane name="intervention" :tab="`中期干预（${decidedCount}/${interventionCandidates.length}）`">
-        <SectionCard title="周期过半检查规则" subtitle="时间进度 ≥ 50% 时，完成进度 < 50% 的 KR 自动进入本清单">
-          <div class="okr-page__rule-box">
-            <p class="okr-page__rule-text">
-              必须做出三选一决策并填写说明，未决 KR 将计入部门干预记录。 「维持现状」在本系统中被禁用 ——
-              为避免无效复盘，没有决策等于没有复盘。
-            </p>
-            <span class="okr-page__rule-count">
-              本周已决策 {{ decidedCount }} / 共 {{ interventionCandidates.length }}
-            </span>
-          </div>
-        </SectionCard>
+      <NTabPane name="intervention" tab="中期干预">
+        <div class="okr-page__pane">
+          <NAlert v-if="!store.cycleId" type="info" :bordered="false">当前周期未解析出来，干预清单无法取数。</NAlert>
+          <OkrInterventionPanel
+            v-else
+            :items="scanItems ?? []"
+            :decisions="decisions ?? []"
+            :loading="scanLoading"
+            :pending-id="pendingId"
+            :title-of="krTitle"
+            @decide="decide"
+          />
+        </div>
+      </NTabPane>
+
+      <NTabPane name="blocker" tab="阻塞看板">
+        <section class="okr-page__stats">
+          <StatCard label="未闭环阻塞" :value="String(blockerRows.length)" />
+          <StatCard
+            label="紧急"
+            :value="String(blockerRows.filter(row => row.severity === 'critical').length)"
+            accent="var(--okr-danger)"
+          />
+          <StatCard
+            label="已升级"
+            :value="String(blockerRows.filter(row => row.escalated === '1').length)"
+            hint="升级痕迹是独立标记列，不是第五个状态"
+          />
+          <StatCard label="已过截止日" :value="String(overdueCount)" accent="var(--okr-warning)" />
+        </section>
 
         <SectionCard
-          v-for="item in interventionCandidates"
-          :key="item.kr.id"
-          :title="item.kr.title"
-          :subtitle="`${objectiveTitle(item.kr.objectiveId)} · ${item.kr.ownerName}`"
+          title="未闭环阻塞"
+          subtitle="本页只读：转处理中 / 升级 / 解决 / 关闭都在 KR 详情页的阻塞面板里做"
+          :loading="blockersLoading"
         >
-          <template #extra>
-            <NSpace align="center">
-              <!--
- 卡片标题本身是纯文本（SectionCard 的 title 是 string），
-                   这里额外给出可点入口，保证这一处的 KR 标题同样能进详情 
--->
-              <OkrTitleLink :id="item.kr.id" label="查看 KR 详情 →" type="kr" link-class="okr-page__card-title-link" />
-              <NTag v-if="!decisions[item.kr.id]" size="small" type="error" :bordered="false">未决策</NTag>
-              <NTag v-else size="small" type="success" :bordered="false">已决策</NTag>
-            </NSpace>
-          </template>
-
-          <div class="okr-page__bars">
-            <div class="okr-page__bar">
-              <div class="okr-page__bar-head">
-                <span>时间进度</span>
-                <span>{{ (timeProgress * 100).toFixed(0) }}%</span>
-              </div>
-              <div class="okr-page__bar-track">
-                <div class="okr-page__bar-fill okr-page__bar-fill--time" :style="{ width: `${timeProgress * 100}%` }" />
-              </div>
-            </div>
-            <div class="okr-page__bar">
-              <div class="okr-page__bar-head">
-                <span>完成进度</span>
-                <span>{{ (item.progress * 100).toFixed(0) }}%</span>
-              </div>
-              <div class="okr-page__bar-track">
-                <div
-                  class="okr-page__bar-fill okr-page__bar-fill--danger"
-                  :style="{ width: `${item.progress * 100}%` }"
-                />
-              </div>
-            </div>
-            <span class="okr-page__gap">-{{ gapPoints(item).toFixed(0) }}%落后</span>
-          </div>
-
-          <NSpace :size="6" align="center" class="okr-page__signals">
-            <RiskTag :level="item.level" size="tiny" :stalled="item.stalledDays >= 10 ? item.stalledDays : 0" />
-            <ConfidenceTag :confidence="item.confidence" size="tiny" :show-hint="false" />
-            <span v-if="item.openBlockers > 0" class="okr-page__risk-signal">
-              存在 {{ item.openBlockers }} 个未解决阻塞
-            </span>
-          </NSpace>
-
-          <NDivider />
-
-          <template v-if="decisions[item.kr.id]">
-            <NAlert type="success" :bordered="false">
-              决策：{{ INTERVENTION_ACTION_LABEL[decisions[item.kr.id].action] }} ·
-              {{ decisions[item.kr.id].reason }} （{{ decisions[item.kr.id].operator }}）
-            </NAlert>
-            <NSpace class="okr-page__decision-actions">
-              <NButton size="tiny" @click="clearDecision(item.kr.id)">修改决策</NButton>
-            </NSpace>
-          </template>
-
-          <template v-else>
-            <p class="okr-page__decision-label">决策（必填，三选一）</p>
-            <NRadioGroup
-              :value="draftAction[item.kr.id] ?? null"
-              @update:value="(v: InterventionAction) => (draftAction = { ...draftAction, [item.kr.id]: v })"
-            >
-              <div class="okr-page__options">
-                <label
-                  v-for="option in INTERVENTION_OPTIONS"
-                  :key="option.value"
-                  class="okr-page__option"
-                  :class="{ 'okr-page__option--active': draftAction[item.kr.id] === option.value }"
-                >
-                  <input
-                    type="radio"
-                    :value="option.value"
-                    :checked="draftAction[item.kr.id] === option.value"
-                    @change="draftAction = { ...draftAction, [item.kr.id]: option.value }"
+          <ul v-if="blockerRows.length" class="okr-page__blockers">
+            <li v-for="blocker in blockerRows" :key="blocker.id" class="okr-page__blocker-row">
+              <div class="okr-page__blocker-main">
+                <p class="okr-page__blocker-head">
+                  <span class="okr-page__blocker-severity">{{ severityLabel(blocker.severity) }}</span>
+                  <StatusBadge :status="blocker.status" size="tiny" />
+                  <NTag v-if="blocker.escalated === '1'" size="small" type="warning" :bordered="false">已升级</NTag>
+                  <strong class="okr-page__blocker-title">{{ blocker.title }}</strong>
+                </p>
+                <p class="okr-page__blocker-meta">
+                  KR
+                  <OkrTitleLink
+                    :id="blocker.keyResultId"
+                    :label="krTitle(blocker.keyResultId)"
+                    type="kr"
+                    link-class="okr-page__risk-meta-link"
                   />
-                  <span class="okr-page__option-label">{{ option.label }}</span>
-                  <span class="okr-page__option-desc">{{ option.desc }}</span>
-                </label>
-                <label class="okr-page__option okr-page__option--disabled">
-                  <input type="radio" disabled />
-                  <span class="okr-page__option-label">维持现状</span>
-                  <NTooltip trigger="hover">
-                    <template #trigger>
-                      <span class="okr-page__option-desc">为避免无效复盘，本系统不提供「维持现状」选项</span>
-                    </template>
-                  </NTooltip>
-                </label>
+                  · 负责人 {{ blocker.ownerName || PLACEHOLDER }} · 截止
+                  {{ blocker.dueDate ? formatDate(blocker.dueDate) : PLACEHOLDER }}
+                </p>
+                <p v-if="blocker.description" class="okr-page__blocker-desc">
+                  {{ ellipsis(blocker.description, 80) }}
+                </p>
               </div>
-            </NRadioGroup>
-
-            <div class="okr-page__reason">
-              <NInput
-                :value="draftReason[item.kr.id] ?? ''"
-                type="textarea"
-                :rows="3"
-                placeholder="决策说明（*，最少 10 字）"
-                @update:value="(v: string) => (draftReason = { ...draftReason, [item.kr.id]: v })"
-              />
-              <span class="okr-page__counter">{{ (draftReason[item.kr.id] ?? '').trim().length }} / 10</span>
-            </div>
-
-            <NSpace justify="end">
-              <NButton
-                size="small"
-                type="primary"
-                :disabled="!canSubmit(item.kr.id)"
-                @click="submitDecision(item.kr.id)"
-              >
-                提交决策
-              </NButton>
-            </NSpace>
-          </template>
+              <NButton size="tiny" @click="goKr(blocker.keyResultId)">去处理</NButton>
+            </li>
+          </ul>
+          <EmptyState v-else-if="!blockersLoading" size="small" description="当前范围没有未闭环的阻塞" />
         </SectionCard>
-
-        <NEmpty v-if="!interventionCandidates.length" description="当前没有需要干预的 KR" size="small" />
       </NTabPane>
     </NTabs>
   </div>

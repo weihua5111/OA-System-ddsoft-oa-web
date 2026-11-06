@@ -95,7 +95,7 @@ const selectedPersons = computed<CrmPickerOption[]>(() =>
  * 后端 owner_id 是单值，多选时只能退回「前端过滤当前页」，
  * 各域各写一遍必然出现「这一页筛了、翻页就没了」的差异。
  */
-const personPlan = computed(() => resolvePerson(selectedPersons.value, true));
+const personPlan = computed(() => resolvePerson(selectedPersons.value));
 
 /** 多选降级时只对已加载的这一页过滤 */
 const displayRows = computed(() =>

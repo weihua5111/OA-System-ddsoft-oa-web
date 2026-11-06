@@ -29,12 +29,8 @@ export function getSessionList() {
 
 // 历史消息统一走 fetchChatHistoryCompat（已迁移到 GET /fe/im/message/history），故删除该重复包装函数。
 
-/**
- * 发送消息
- * V2：POST /fe/im/message/send
- * 字段：{fromId,toUserId,content,contentType,type,clientMsgId|cid,msgId,replyMsgId,replyContent,replyInfo,fileName,fileSize,fileUrl}
- */
-export function sendMsg(data: {
+/** 发送消息载荷（后端 SendMessageCommand 的 camelCase 镜像） */
+export interface SendMsgPayload {
   content: string;
   contentType?: string;
   toUserId?: string;
@@ -52,7 +48,31 @@ export function sendMsg(data: {
   fileUrl?: string;
   /** 语音/视频时长（秒） */
   duration?: number;
-}) {
+  /** 被@的用户 ID 列表（仅群聊有效，后端会过滤非群成员） */
+  atUserIds?: string[];
+  /** @所有人（仅群主/管理员可用，否则后端返回业务失败） */
+  atAll?: boolean;
+}
+
+/**
+ * 附件 / 时长 / 提及这类可选字段「有值才发」。
+ * 尤其 atUserIds：空数组发出去会让后端把「没有提及」当成一次提及解析。
+ */
+function appendOptionalSendFields(body: Record<string, any>, data: SendMsgPayload) {
+  if (data.fileName) body.fileName = data.fileName;
+  if (data.fileSize !== undefined) body.fileSize = data.fileSize;
+  if (data.fileUrl) body.fileUrl = data.fileUrl;
+  if (Number(data.duration) > 0) body.duration = Number(data.duration);
+  if (data.atUserIds?.length) body.atUserIds = data.atUserIds;
+  if (data.atAll === true) body.atAll = true;
+}
+
+/**
+ * 发送消息
+ * V2：POST /fe/im/message/send
+ * 字段：{fromId,toUserId,content,contentType,type,clientMsgId|cid,msgId,replyMsgId,replyContent,replyInfo,fileName,fileSize,fileUrl}
+ */
+export function sendMsg(data: SendMsgPayload) {
   const replyMsgId = data.replyMsgId || data.replyInfo?.msgId || data.replyInfo?.cid || undefined;
   const replyContent = data.replyContent || data.replyInfo?.content || undefined;
   const body: Record<string, any> = {
@@ -67,10 +87,7 @@ export function sendMsg(data: {
     replyContent,
     replyInfo: data.replyInfo
   };
-  if (data.fileName) body.fileName = data.fileName;
-  if (data.fileSize !== undefined) body.fileSize = data.fileSize;
-  if (data.fileUrl) body.fileUrl = data.fileUrl;
-  if (data.duration != null && Number(data.duration) > 0) body.duration = Number(data.duration);
+  appendOptionalSendFields(body, data);
 
   return request({
     url: '/fe/im/message/send',

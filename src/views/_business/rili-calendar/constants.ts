@@ -93,3 +93,45 @@ export const CREATE_MENU_ITEMS: CreateMenuItem[] = [
   { key: 'project', labelKey: 'calendar.createProject', icon: 'carbon:folder', path: '/project' },
   { key: 'flow', labelKey: 'calendar.createFlow', icon: 'ion:git-branch-outline', path: '/workflow/start' }
 ];
+
+/**
+ * 日历订阅（左侧「日历管理」的勾选项）
+ *
+ * id 与「视图过滤维度」一一对应：personal / flow / holiday。
+ * 与旧版静态三项（个人 / 协作 / OA系统）的区别：每一项都真实控制一类内容，
+ * 勾选即从视图里移除该来源，不存在勾了没反应的装饰项。
+ */
+export const CALENDAR_SOURCE_OPTIONS: CalendarSubscription[] = [
+  { id: 'personal', nameKey: 'calendar.subPersonal', color: '#0E62FF', enabled: true },
+  { id: 'flow', nameKey: 'calendar.subFlow', color: '#00B996', enabled: true },
+  { id: 'holiday', nameKey: 'calendar.subHoliday', color: '#FF434D', enabled: true }
+];
+
+/** 日程类型选项（label 在组件里按当前语言取，避免模块加载时锁死语言） */
+export const EVENT_TYPE_OPTION_KEYS = [
+  { value: 'personal', labelKey: 'calendar.typePersonal' },
+  { value: 'meeting', labelKey: 'calendar.typeMeeting' },
+  { value: 'task', labelKey: 'calendar.typeTask' },
+  { value: 'birthday', labelKey: 'calendar.typeBirthday' },
+  { value: 'holiday', labelKey: 'calendar.typeHoliday' }
+] as const;
+
+/** 重复规则选项 */
+export const RECURRENCE_OPTION_KEYS = [
+  { value: 'NONE', labelKey: 'calendar.recurNone' },
+  { value: 'DAILY', labelKey: 'calendar.recurDaily' },
+  { value: 'WEEKLY', labelKey: 'calendar.recurWeekly' },
+  { value: 'MONTHLY', labelKey: 'calendar.recurMonthly' },
+  { value: 'YEARLY', labelKey: 'calendar.recurYearly' }
+] as const;
+
+/** 提醒选项（分钟） */
+export const REMIND_OPTION_KEYS = [
+  { value: null, labelKey: 'calendar.remindNone' },
+  { value: 0, labelKey: 'calendar.remindAtTime' },
+  { value: 5, labelKey: 'calendar.remind5' },
+  { value: 15, labelKey: 'calendar.remind15' },
+  { value: 30, labelKey: 'calendar.remind30' },
+  { value: 60, labelKey: 'calendar.remind60' },
+  { value: 1440, labelKey: 'calendar.remind1Day' }
+] as const;

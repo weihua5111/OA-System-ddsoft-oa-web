@@ -2114,12 +2114,20 @@ const confirmShareToUser = guard(async () => {
   }
 });
 
+// 20261106-后端 FeFileAuthShareService#parseDateTime 只认 'yyyy-MM-dd HH:mm:ss'，
+// 传 toISOString()（2026-11-13T05:59:12.010Z）会抛 DateTimeParseException，创建分享直接 500。
+const formatShareExpireTime = (date: Date | null) => {
+  if (!date) return undefined;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+};
+
 const confirmShare = guard(async () => {
   try {
     await fileShareCreate({
       fileId: shareFile.value.id,
       shareType: shareForm.shareType,
-      expireTime: shareForm.expireTime?.toISOString(),
+      expireTime: formatShareExpireTime(shareForm.expireTime),
       password: shareForm.password,
       btnDown: shareForm.btnDown,
       btnEdit: shareForm.btnEdit

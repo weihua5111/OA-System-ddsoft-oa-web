@@ -6,7 +6,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NEmpty, NSpin } from 'naive-ui';
+import { NButton, NEmpty, NSpin, useMessage } from 'naive-ui';
 import { fetchInfoSpecialDetail } from '@/service/api/info/special';
 import { fetchInfoArticlePage } from '@/service/api/info/article';
 import type { InfoArticle, InfoSpecial } from '@/service/api/info/types';
@@ -17,6 +17,7 @@ defineOptions({ name: 'InfoSpecialDetail' });
 
 const route = useRoute();
 const router = useRouter();
+const message = useMessage();
 const specialId = computed(() => String(route.params.id || ''));
 
 const special = ref<InfoSpecial | null>(null);
@@ -39,7 +40,7 @@ async function loadSpecial() {
     special.value = (await fetchInfoSpecialDetail(specialId.value)).data;
   } catch (error) {
     console.error('专题加载失败', error);
-    window.$message.error('专题加载失败');
+    message.error('专题加载失败');
   } finally {
     loading.value = false;
   }
@@ -60,7 +61,7 @@ async function loadArticles(reset = false) {
     total.value = Number(data?.total) || 0;
   } catch (error) {
     console.error('专题文章加载失败', error);
-    window.$message.error('文章加载失败');
+    message.error('文章加载失败');
   } finally {
     listLoading.value = false;
   }

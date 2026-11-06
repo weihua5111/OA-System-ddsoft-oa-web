@@ -88,6 +88,9 @@ const chartOption = computed(() =>
   )
 );
 
+/** 空态遮罩：有数据行就必须撤掉 —— 遮罩是无条件渲染的，写死文案会让真数据显示成「暂无数据」 */
+const chartEmpty = computed(() => (rows.value.length ? '' : '暂无数据'));
+
 /** 取数 */
 async function loadData(): Promise<void> {
   loading.value = true;
@@ -164,7 +167,7 @@ onMounted(() => {
       <template #header>
         <span class="crm-deal-rate__chart-title">成交率分布</span>
       </template>
-      <CrmStatChart :option="chartOption" height="520px" empty="暂无数据" />
+      <CrmStatChart :option="chartOption" height="520px" :empty="chartEmpty" />
     </NCard>
 
     <NAlert type="info" :bordered="false" class="crm-deal-rate__notice">

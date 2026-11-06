@@ -17,10 +17,10 @@ function getBaseURL(): string {
  */
 export function stripHtml(html?: string | null, maxLen = 200): string {
   if (!html) return '';
-  // 浏览器环境用 DOM 解析，避免正则误伤；仅取 textContent 天然去标签
-  const div = document.createElement('div');
-  div.innerHTML = html;
-  const text = (div.textContent || '').replace(/\s+/g, ' ').trim();
+  // 使用 DOMParser 解析：仅取 textContent 天然去标签，且不执行脚本/不加载图片资源，
+  // 规避 innerHTML 赋值触发 img onerror 等 DOM XSS 残余（FE-05）
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const text = (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
   return text.length > maxLen ? `${text.slice(0, maxLen)}...` : text;
 }
 
@@ -50,12 +50,62 @@ export function resolveMediaUrl(url?: string | null): string {
   return `${base}/${url}`;
 }
 
-/** 审核状态元信息（tag 类型 + 文案，与旧系统 audit_status 对齐） */
+/**
+ * 审核状态元信息（tag 类型 + 文案）
+ *
+ * 键域取后端的字典值 0/1/2（InfoArticleServiceImpl#AUDIT_APPROVED 与旧系统 audit_status 一致），
+ * 不是 pending/approved/rejected —— 按后者匹配时这张表永远命中不了，界面上全是「未知」。
+ */
 export function auditStatusMeta(status?: string): { type: 'success' | 'warning' | 'error' | 'default'; text: string } {
   const map: Record<string, { type: 'success' | 'warning' | 'error' | 'default'; text: string }> = {
-    pending: { type: 'warning', text: '待审核' },
-    approved: { type: 'success', text: '已通过' },
-    rejected: { type: 'error', text: '已拒绝' }
+    '0': { type: 'warning', text: '待审核' },
+    '1': { type: 'success', text: '已通过' },
+    '2': { type: 'error', text: '已拒绝' }
   };
-  return map[status || ''] || { type: 'default', text: '未知' };
+  const hit = map[status || ''];
+  // 字典外的值原样显示，不写「未知」这类占位词：库里出现字典外的状态是数据问题，界面上要能看见它
+  return hit || { type: 'default', text: status || '' };
+}
+
+/**
+ * 键盘激活 role="button" 的非按钮元素（文章卡片、栏目项、公告条目）。
+ * Enter 与 Space 都转发成一次 click；currentTarget 在模板里是 EventTarget，需要显式收窄。
+ */
+export function activateByKeyboard(e: Event) {
+  (e.currentTarget as HTMLElement).click();
+}
+
+/**
+ * 把平铺请求的两条失败通道归一成一条。
+ *
+ * 本仓改造过的 createFlatRequest（packages/axios/src/index.ts:201-209）：
+ * - 业务失败（HTTP 200 但 code 非成功）会被 **re-throw**；
+ * - 传输失败（断网 / 超时 / 取消）才返回 `{ data: null, error }`。
+ *
+ * 只判 `if (error)` 的写法对业务失败是死分支：异常直接穿到调用方，界面既没提示、状态也停在
+ * 上一次的数据上；写操作更糟 —— 会一路走到 message.success，把后端的拒绝答复报成「操作成功」。
+ * 归一后调用方只剩一条 `if (!result.ok)`。
+ * 提示层：请求层已经统一弹过一次全局 toast（onError → notifyRequestFailure），只读类失败靠它就够；
+ * 写操作要不要再补一条带业务名的本地提示，由调用方按场景定。
+ */
+export async function settleRequest<T>(
+  run: () => Promise<{ data: T | null; error: unknown }>
+): Promise<{ ok: true; data: T | null } | { ok: false; error: unknown }> {
+  try {
+    const { data, error } = await run();
+    return error ? { ok: false, error } : { ok: true, data };
+  } catch (error) {
+    return { ok: false, error };
+  }
+}
+
+/**
+ * 失败后的可读文案。
+ *
+ * 业务失败拿到的是 AxiosError，真正的说明在它 `response.data.msg` 里，`error.message` 只有
+ * 「the backend request error」；传输失败反过来只有 message。两支都要试，最后才落到兜底文案。
+ */
+export function requestErrorText(error: unknown, fallback: string): string {
+  const e = error as { message?: string; response?: { data?: { msg?: string } } } | null;
+  return e?.response?.data?.msg || e?.message || fallback;
 }

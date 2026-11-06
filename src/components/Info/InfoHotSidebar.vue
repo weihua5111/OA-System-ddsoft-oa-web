@@ -5,7 +5,7 @@
  */
 import { useRouter } from 'vue-router';
 import type { InfoArticle } from '@/service/api/info/types';
-import { stripHtml } from '@/utils/info';
+import { activateByKeyboard, stripHtml } from '@/utils/info';
 
 const props = defineProps<Props>();
 
@@ -21,7 +21,7 @@ const router = useRouter();
 
 /** 跳转文章详情 */
 function goDetail(id: string) {
-  router.push(`/info/article/detail/${id}`);
+  router.push(`/info/news/detail/${id}`);
 }
 
 /** 前三名高亮样式 */
@@ -44,8 +44,8 @@ function rankClass(index: number) {
         role="button"
         tabindex="0"
         @click="goDetail(item.id)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="activateByKeyboard($event)"
+        @keydown.space.prevent="activateByKeyboard($event)"
       >
         <span class="hot-rank" :class="rankClass(index)">{{ index + 1 }}</span>
         <div class="hot-info">

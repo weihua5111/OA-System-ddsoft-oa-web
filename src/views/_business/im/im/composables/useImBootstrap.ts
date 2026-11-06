@@ -15,6 +15,7 @@ import {
   ensureImTabLeadership,
   removeConnectionListener
 } from '@/views/_business/im/im/composables/useImWebSocket';
+import { startImUnreadBadge, stopImUnreadBadge } from '@/views/_business/im/im/utils/im-browser-notification';
 
 let bootstrapped = false;
 let bootstrapping: Promise<void> | null = null;
@@ -57,13 +58,8 @@ export async function bootstrapImRuntime(): Promise<void> {
       console.warn('[useImBootstrap] IM 连接失败:', e);
     }
 
-    // 未读 IM 桌面通知权限（拒绝也不影响应用内弹窗）
-    try {
-      const { requestNotificationPermission } = await import('@/views/_business/im/im/composables/useImWebSocket');
-      requestNotificationPermission();
-    } catch {
-      /* ignore */
-    }
+    // 标题与 favicon 未读徽标（全局跟随 store.totalUnread，免打扰会话照样计未读）
+    startImUnreadBadge();
 
     bootstrapped = true;
   })().finally(() => {
@@ -76,6 +72,7 @@ export async function bootstrapImRuntime(): Promise<void> {
 /** 测试或登出时可重置（一般不必调用） */
 export function resetImBootstrap() {
   removeConnectionListener(onWsStateChange);
+  stopImUnreadBadge();
   bootstrapped = false;
   bootstrapping = null;
 }

@@ -12,8 +12,9 @@
  *
  * ⚠️ 浮动 IM 和 /wecom 共享同一个 Pinia Store 实例 → 未读数 / 在线状态 / 会话列表自动同步
  */
-import { type Ref, computed, onUnmounted, ref, watch } from 'vue';
+import { computed, onUnmounted, ref } from 'vue';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { extractList } from '@/utils/response';
 import {
   addConnectionListener,
   connect,
@@ -21,6 +22,8 @@ import {
   ensureImTabLeadership,
   removeConnectionListener
 } from '@/views/_business/im/im/composables/useImWebSocket';
+import { draftPreview, readDraft } from '@/views/_business/im/im/utils/im-draft';
+import { getCurrentUserId } from '@/views/_business/im/im/utils/user-cache';
 import type { ChatItem, MessageItem } from '../data';
 import { getAvatarColor } from '../utils/avatarColor';
 
@@ -50,6 +53,59 @@ export interface WecomCurrentUser {
   avatarColor: string;
 }
 
+/**
+ * 20261106-chenweihua：会话列表在 /wecom 还要额外渲染两个本机/派生状态，
+ * 它们不属于后端会话模型，故在这里扩展而不改 data.ts 的公共 ChatItem：
+ *   - mentionUnread：im_session.mention_unread（D2，与 unread 各自独立）
+ *   - draftText：本机未发送草稿的单行预览（D8，草稿不落服务端）
+ */
+export type WecomChatItem = ChatItem & {
+  mentionUnread: number;
+  draftText: string;
+};
+
+/**
+ * 会话列表里最后一条消息的占位文案。
+ * 后端 contentType 大小写混用（TEXT/text、WITHDRAW/withdraw），统一转大写后查表。
+ */
+const LAST_MESSAGE_PLACEHOLDER: Record<string, string> = {
+  IMAGE: '[图片]',
+  FILE: '[文件]',
+  VOICE: '[语音]',
+  VIDEO: '[视频]',
+  MERGE_FORWARD: '[合并转发]',
+  // 20261027-修复：撤回消息的会话列表预览显示占位文案而非被撤回的原文
+  WITHDRAW: '[撤回消息]'
+};
+
+function lastMessagePreview(lastMsg: any): string {
+  const contentType = String(lastMsg?.contentType || lastMsg?.type || 'TEXT').toUpperCase();
+  return LAST_MESSAGE_PLACEHOLDER[contentType] ?? String(lastMsg?.content || '');
+}
+
+function sessionNameOf(session: any): string {
+  return String(session.name || session.toUserName || session.username || '未知');
+}
+
+function sessionAvatarOf(session: any, nameStr: string): string {
+  return String(session.avatar || session.toUserPhoto || nameStr.charAt(0) || '?');
+}
+
+function sessionTypeOf(session: any): 'group' | 'single' {
+  return session.type === 'group' || session.sessionType === 'group' ? 'group' : 'single';
+}
+
+/** 群人数：无成员数字段时返回 undefined，让列表按「未提供」渲染而不是显示 0 */
+function sessionMembersOf(session: any): number | undefined {
+  const count = Number(session.memberCount || session.groupUserCount || 0);
+  return count > 0 ? count : undefined;
+}
+
+function sessionOnlineStatusOf(session: any): string | undefined {
+  if (session.onlineStatus) return String(session.onlineStatus);
+  return session.userState ? 'online' : undefined;
+}
+
 export function useWecomIm() {
   // ═══════════════════════════════════════════════
   // 复用共享 Store（浮动 IM 同一个实例）
@@ -72,34 +128,34 @@ export function useWecomIm() {
   // 计算属性：Store → ChatItem 格式转换
   // ═══════════════════════════════════════════════
 
+  /**
+   * 会话对应的本机草稿。
+   * SendBox 落盘用的键是 store.selectMsgIndex，而它在不同入口下可能是 sessionId、
+   * 也可能是对端 ID / 记录主键，所以这里按同一组候选键找，避免列表标记与实际恢复的草稿对不上。
+   */
+  function readSessionDraft(session: any) {
+    const userId = String(currentUser.value.id || getCurrentUserId() || '');
+    if (!userId) return null;
+    const keys = [
+      session.sessionId,
+      session.msgSessionId,
+      session.chatSessionId,
+      session.toUserId,
+      session.targetUserId,
+      session.id
+    ].filter((key: any) => key !== undefined && key !== null && key !== '');
+    for (const key of keys) {
+      const draft = readDraft(userId, String(key));
+      if (draft?.text) return draft;
+    }
+    return null;
+  }
+
   /** 将 Store 的 messageList 项转为 /wecom 的 ChatItem */
-  function sessionToChatItem(session: any): ChatItem {
+  function sessionToChatItem(session: any): WecomChatItem {
     const msgArr = session.message || [];
     const lastMsg = msgArr.length > 0 ? msgArr[msgArr.length - 1] : null;
-
-    // 提取最后一条消息的文本（兼容多种字段名）
-    let lastMessage = '';
-    if (lastMsg) {
-      const contentType = lastMsg.contentType || lastMsg.type || 'TEXT';
-      if (contentType === 'TEXT' || contentType === 'text') {
-        lastMessage = lastMsg.content || '';
-      } else if (contentType === 'IMAGE' || contentType === 'image') {
-        lastMessage = '[图片]';
-      } else if (contentType === 'FILE' || contentType === 'file') {
-        lastMessage = '[文件]';
-      } else if (contentType === 'VOICE' || contentType === 'voice') {
-        lastMessage = '[语音]';
-      } else if (contentType === 'VIDEO' || contentType === 'video') {
-        lastMessage = '[视频]';
-      } else if (contentType === 'MERGE_FORWARD' || contentType === 'merge_forward') {
-        lastMessage = '[合并转发]';
-      } else if (contentType === 'withdraw' || contentType === 'WITHDRAW') {
-        // 20261027-修复：撤回消息的会话列表预览应显示占位文案而非被撤回的原文
-        lastMessage = '[撤回消息]';
-      } else {
-        lastMessage = lastMsg.content || '';
-      }
-    }
+    const lastMessage = lastMsg ? lastMessagePreview(lastMsg) : '';
 
     // 头像颜色：与 wecom-contact.vue 共享同一个 getAvatarColor，
     // 保证"通讯录里看到的人 / 聊天列表里看到的人 / 群聊列表里看到的群"颜色完全一致。
@@ -110,19 +166,22 @@ export function useWecomIm() {
       // 导致 `selectChat(NaN)` 时无法匹配 store.messageList 中的会话（点击聊天不切换）。
       // 改为使用统一 session_id（与 systemDesign.ts 中 getMessageSessionId 保持一致）。
       id: getSessionKey(session),
-      name: session.name || session.toUserName || session.username || '未知',
-      avatar: session.avatar || session.toUserPhoto || nameStr?.charAt(0) || '?',
+      name: sessionNameOf(session),
+      avatar: sessionAvatarOf(session, nameStr),
       avatarColor: getAvatarColor(nameStr),
-      type: session.type === 'group' || session.sessionType === 'group' ? 'group' : 'single',
+      type: sessionTypeOf(session),
       lastMessage,
       lastTime: formatRelativeTime(session.lastChatTime || session.updateTime),
       unread: Number(session.badge || session.unRead || 0),
+      // D2：「有人@我」与未读数各自独立，@过但未读的消息不会互相顶掉
+      mentionUnread: Number(session.mentionUnread || 0),
+      draftText: draftPreview(readSessionDraft(session)),
       pinned: Boolean(session.top || session.isTop),
       muted: Boolean(session.notDisturb || session.isDisturb),
-      members: session.memberCount || session.groupUserCount || undefined,
-      onlineStatus: session.onlineStatus || (session.userState ? 'online' : undefined),
-      messages: (msgArr || []).map((m: any) => storeMessageToMessageItem(m))
-    } as ChatItem;
+      members: sessionMembersOf(session),
+      onlineStatus: sessionOnlineStatusOf(session),
+      messages: msgArr.map((m: any) => storeMessageToMessageItem(m))
+    } as WecomChatItem;
   }
 
   /** 将 Store 消息转为 /wecom 的 MessageItem */
@@ -143,7 +202,7 @@ export function useWecomIm() {
   }
 
   /** 会话列表（ChatItem 格式） */
-  const chatList = computed<ChatItem[]>(() => {
+  const chatList = computed<WecomChatItem[]>(() => {
     return store.messageList.map(sessionToChatItem);
   });
 
@@ -246,13 +305,7 @@ export function useWecomIm() {
       // 2. 加载会话列表（调用 Store 原有 action，会同时写入 store.messageList）
       const { getMsgList } = await import('@/service/api/im-api');
       const msgRes: any = await getMsgList();
-      const sessions = Array.isArray(msgRes?.data)
-        ? msgRes.data
-        : Array.isArray(msgRes?.data?.list)
-          ? msgRes.data.list
-          : Array.isArray(msgRes)
-            ? msgRes
-            : [];
+      const sessions = extractList(msgRes);
       store.setMessageList(sessions);
 
       // 始终从服务端合并历史（多浏览器互发后刷新必须看到对方内容，不能信本地缓存）
@@ -262,7 +315,7 @@ export function useWecomIm() {
       // 3. 加载群聊列表
       const { getGroupChatList } = await import('@/service/api/im-api');
       const groupRes: any = await getGroupChatList();
-      const groups = Array.isArray(groupRes?.data) ? groupRes.data : Array.isArray(groupRes) ? groupRes : [];
+      const groups = extractList(groupRes);
       store.setGroupChatList(groups);
 
       // 4. 加载用户映射（头像/性别）
@@ -334,7 +387,15 @@ export function useWecomIm() {
    * 20260808-新增：发送消息（转发到 store.sendMessageAction）。
    * 修复 wecom-chat 发送消息无响应的 bug。
    */
-  async function sendMessage(params: { content: string; contentType?: string; file?: File; replyInfo?: any }) {
+  async function sendMessage(params: {
+    content: string;
+    contentType?: string;
+    file?: File;
+    replyInfo?: any;
+    /** 20261106-新增：@提及（仅群聊） */
+    atUserIds?: string[];
+    atAll?: boolean;
+  }) {
     if (!store.selectMsgIndex) {
       throw new Error('请先选择会话');
     }
@@ -342,7 +403,9 @@ export function useWecomIm() {
       content: params.content,
       contentType: params.contentType || 'TEXT',
       file: params.file,
-      replyInfo: params.replyInfo
+      replyInfo: params.replyInfo,
+      atUserIds: params.atUserIds,
+      atAll: params.atAll
     });
   }
 

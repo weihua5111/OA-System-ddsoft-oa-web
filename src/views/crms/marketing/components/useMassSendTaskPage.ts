@@ -19,6 +19,7 @@ import type { CrmCustomer, CrmMassSendStatus, CrmSmsTaskQuery } from '@/types/ap
 import { useCrmListColumns } from '@/views/crms/utils/list-columns';
 import type { CrmColumnState } from '@/views/crms/utils/column';
 import { fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
+import { crmScopeWithoutTabs } from '@/views/crms/utils/crm-scope';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
 import { buildMassSendQuery, createMassSendFilters } from '@/views/crms/marketing/massSend';
 import type { MassSendFilterValue, MassSendPayload, MassSendRow } from '@/views/crms/marketing/massSend';
@@ -74,8 +75,18 @@ export function useMassSendTaskPage(options: MassSendTaskPageOptions) {
   const router = useRouter();
   const message = useMessage();
   const dialog = useDialog();
-  const { hasAuth } = useAuth();
+  const { hasAuth, hasRole } = useAuth();
   const store = useCrmStore();
+
+  /**
+   * 群发记录档的数据范围（契约 §2.2）。
+   *
+   * 20261106-chenweihua（审计 C-2）：后端群发任务按 creator_id（谁发起的群发）收敛，
+   * 不发 scope 就落到默认口径「我的」—— 管理员进来只看到自己发起的那两条，
+   * 会以为群发任务被删了。审核档不受影响：后端见到 auditStatus 就豁免收敛，
+   * 审核人看的是别人提交的队列。
+   */
+  const recordScope = crmScopeWithoutTabs(hasRole(['superadmin', 'admin']));
 
   const rows = ref<MassSendRow[]>([]);
   const total = ref(0);
@@ -126,6 +137,7 @@ export function useMassSendTaskPage(options: MassSendTaskPageOptions) {
         return;
       }
       const query = buildMassSendQuery(filters.value, page.value, pageSize.value);
+      query.scope = recordScope;
       const res = await options.api.page(query);
       rows.value = res.rows;
       total.value = res.total;
@@ -545,12 +557,17 @@ export function useMassSendTaskPage(options: MassSendTaskPageOptions) {
   /**
    * 导出用的查询条件。
    *
-   * 20261030-chenweihua：工具栏的导出按这个范围跑批，筛选态对象本身是 interface
-   * （没有隐式索引签名），要摊成 Record 才传得进去。
+   * 20261106-chenweihua（审计 C-2）：这里送的是**后端 Query 的字段名**，不再是筛选态对象 ——
+   * 服务端 CrmExportQueryMapper 按「键名 = Query 属性名」反射映射，
+   * 键名对不上的（submitDateRange / senderIds）会被静默忽略，
+   * 于是「列表筛过了、导出的文件没筛」，与导出端口自己写的「导出范围必须与列表一致」相反。
+   * 所以直接把 loadData 用的那份查询条件摊平送过去，两边共用同一个构造口。
    */
   const exportQuery = computed<Record<string, unknown>>(() => {
-    if (activeTab.value === 'audit') return { ...auditFilters.value };
-    return { ...filters.value };
+    if (activeTab.value === 'audit') {
+      return { ...buildMassSendAuditQuery(auditFilters.value, 1, 1) };
+    }
+    return { ...buildMassSendQuery(filters.value, 1, 1), scope: recordScope };
   });
 
   watch(

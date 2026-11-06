@@ -252,6 +252,8 @@ export interface InfoArticleQuery {
   classId?: string;
   /** 作者用户ID */
   userId?: string;
+  /** 发布人姓名（模糊，管理端筛选用；后端 join sys_user.nick_name，与列表列同源） */
+  userName?: string;
   /** 审核状态 */
   auditStatus?: string;
   /** 置顶标志 */
@@ -522,12 +524,16 @@ export interface InfoNotice {
   sourceUserName?: string;
   /** 接收用户ID（空=全员公告） */
   targetUserId?: string;
+  /** 接收用户姓名（仅管理端列表下发；全员公告为空） */
+  targetUserName?: string;
   /** 跳转链接 */
   url?: string;
-  /** 是否已读：0未读 1已读 */
+  /** 当前用户是否已读：0未读 1已读（全员公告按人已读判定；管理端列表对全员公告不下发） */
   isRead?: string;
-  /** 已读时间 */
+  /** 当前用户已读时间 */
   readTime?: string;
+  /** 已读人数（仅管理端列表对全员公告下发） */
+  readCount?: number;
   /** 创建时间 */
   createTime?: string;
 }

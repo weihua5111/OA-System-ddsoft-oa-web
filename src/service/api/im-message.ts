@@ -5,47 +5,10 @@
 import { request } from '@/service/request';
 
 /**
- * 发送消息
- * V2：POST /fe/im/message/send
+ * 发送消息请走 `@/service/api/im-api` 的 sendMsg；原样透传载荷用下面的 sendMessageBody。
+ * （本文件曾有一份重复的 sendMsg：两份字段集不同、只有 im-api 版被 store 引用，
+ * 结果「在另一侧加字段」会静默不生效，故删除其中一份。）
  */
-export function sendMsg(data: {
-  content: string;
-  contentType?: string;
-  toUserId?: string;
-  type?: string;
-  msgId?: string;
-  file?: File;
-  replyInfo?: any;
-  replyMsgId?: string;
-  replyContent?: string;
-  fileName?: string;
-  fileSize?: number;
-  fileUrl?: string;
-  /** 语音/视频时长（秒） */
-  duration?: number;
-}) {
-  const replyMsgId = data.replyMsgId || data.replyInfo?.msgId || data.replyInfo?.cid || undefined;
-  const replyContent = data.replyContent || data.replyInfo?.content || undefined;
-  return request<any>({
-    url: '/fe/im/message/send',
-    method: 'post',
-    data: {
-      toUserId: data.toUserId,
-      content: data.content,
-      contentType: data.contentType || 'TEXT',
-      type: data.type || 'friend',
-      clientMsgId: data.msgId,
-      msgId: data.msgId,
-      replyMsgId,
-      replyContent,
-      replyInfo: data.replyInfo,
-      fileName: data.fileName,
-      fileSize: data.fileSize,
-      fileUrl: data.fileUrl,
-      duration: data.duration != null && Number(data.duration) > 0 ? Number(data.duration) : undefined
-    }
-  });
-}
 
 /** 透传发送载荷（views / flush 队列等原样提交） */
 export function sendMessageBody(data: Record<string, unknown>) {
@@ -79,6 +42,55 @@ export function markAsRead(params: { fromUserId: string; type?: string }) {
     url: '/fe/im/message/read',
     method: 'post',
     params: { fromUserId: params.fromUserId, type: params.type || 'friend' }
+  });
+}
+
+/**
+ * 「提及我的消息」分页
+ * V2：GET /fe/im/message/mention/list?onlyUnread&page&pageSize
+ * 返回 MessageMentionPageDTO：{ totalCount, page, pageSize, onlyUnread,
+ *   results:[{mentionId, mentionType, readState, mentionTime, sessionId, groupId, chatType, message}] }
+ * sessionId/groupId/chatType 是会话定位三件套：群消息的 message.toUserId 恒为空（群 ID 落不进 bigint 列），
+ * 点一条「@我」要跳回它所在的会话只能靠这三个字段。
+ */
+export function getMentionList(params: { onlyUnread?: boolean; page?: number; pageSize?: number } = {}) {
+  return request<any>({
+    url: '/fe/im/message/mention/list',
+    method: 'get',
+    params: {
+      onlyUnread: params.onlyUnread === true,
+      page: params.page || 1,
+      pageSize: params.pageSize || 20
+    }
+  });
+}
+
+/**
+ * 清零某会话的「有人@我」未读
+ * V2：POST /fe/im/message/mention/read?toUserId&type（后端 @RequestParam，幂等）
+ */
+export function readMention(params: { toUserId: string; type?: string }) {
+  return request<any>({
+    url: '/fe/im/message/mention/read',
+    method: 'post',
+    params: { toUserId: params.toUserId, type: params.type || 'friend' }
+  });
+}
+
+/**
+ * 删除单条消息
+ * V2：DELETE /fe/im/message/delete?msgId
+ *
+ * 语义（20261106 按后端实现核实，前端文案必须与此一致）：
+ * im_message 是「一条消息一行」，后端 deleteById 走 MyBatis-Plus 的 del_flag 逻辑删除，
+ * 因此删除对**收发双方同时生效**且没有恢复接口 —— 不是"只从我这边隐藏"。
+ * 权限：发送者、接收者、群成员可删（Controller 注释写的"仅发送者"与实现不符）。
+ */
+export function deleteImMessage(msgId: string) {
+  return request<any>({
+    url: '/fe/im/message/delete',
+    method: 'delete',
+    params: { msgId }
   });
 }
 

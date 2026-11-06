@@ -1,138 +1,234 @@
 <script setup lang="ts">
 /**
- * OKR · 复盘表单（新建 / 编辑草稿共用）
+ * OKR · 复盘表单（新建草稿 / 编辑草稿 / 沿用上季要点共用）
  *
- * 20261010-chenweihua:
- * - 抽成独立组件的首要原因是**行数门禁**：review/index.vue 原本已 504 行（超限），
- *   再把四象限表单内联进去只会更糟，故表单整体外置，页面只留一个挂载点；
- * - 四象限（Keep / Improve / Learn / 下季怎么改）是复盘的固定骨架，
- *   「复制上季」与「新建」两条路径的差别只在于内容是否预填，
- *   所以两者共用本组件，用 initial 传入预填值即可，不必写两套。
+ * 20261106-chenweihua：字段逐列对齐 `fe_okr_review` 与 `FeOkrReview`，四处纠正——
+ * 1. 🔴 四个维度列是 `good_points` / `bad_points` / `learnings` / `next_actions`。
+ *    旧组件只有三个，且属性名叫 keepContent/improveContent/learnContent —— 后端实体里没有
+ *    这三个属性，Jackson 直接忽略，于是「下季怎么改」整列永远为空，
+ *    而那一列是复盘里唯一面向下一周期的动作项。
+ * 2. 🔴 关联目标改回可空：`objective_id` 没有 NOT NULL 约束。旧组件把它当必填并写下
+ *    「复盘须挂在目标上」，等于关掉了周期级复盘（整支队伍一季的复盘）的录入口。
+ * 3. 补 title / summary / ownerId / deptId：`title` 是 NOT NULL，
+ *    旧表单没有标题输入框，保存必然报「复盘标题不能为空」；
+ *    `owner_id` 决定 `@Translation` 回填的 ownerName 与署名归属，
+ *    后端 saveDraft 新建分支**不会**自己填负责人，不传就是 null。
+ * 4. 「保存草稿」与「提交」分开：后端只在 `/review/submit` 校验四维齐全，
+ *    前端提前拦一道并显示缺哪几维，省一次必然报错的往返。
  */
-import { reactive, watch } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import OkrWriteDrawer from '@/views/okr/components/OkrWriteDrawer.vue';
-import type { OkrObjective, OkrReview } from '@/types/api/okr';
+import type { OkrObjective, OkrReviewInput } from '@/types/api/okr';
+import type { OkrUserOption } from '@/views/okr/composables/useOkrUserOptions';
 
 const props = defineProps<{
   show: boolean;
   submitting: boolean;
-  /** 可选复盘的目标（已过滤出可复盘的那些） */
+  /** 可关联的目标（已由页面按当前周期过滤） */
   objectives: OkrObjective[];
-  /** 预填草稿；为空表示「新建」而非「编辑」 */
-  draft?: OkrReview | null;
-  /** 🔴 当前周期名，只读展示，避免用户把复盘挂到别的周期 */
+  /** 负责人下拉：value 是真实 userId，deptId 随负责人派生 */
+  userOptions: OkrUserOption[];
+  /**
+   * 表单初值。
+   * 带 id → 编辑既有草稿；不带 id → 新建（「沿用上季」走的就是这一支：只预填文本维度，
+   * 标题与负责人一律留空，因为那是本季必须重新决策的东西）。
+   */
+  initial?: OkrReviewInput | null;
+  cycleId: string;
   cycleName: string;
 }>();
 
 const emit = defineEmits<{
   (e: 'update:show', value: boolean): void;
-  (
-    e: 'submit',
-    payload: {
-      objectiveId: string;
-      keepContent: string;
-      improveContent: string;
-      learnContent: string;
-    }
-  ): void;
+  (e: 'saveDraft', payload: OkrReviewInput): void;
+  (e: 'submit', payload: OkrReviewInput): void;
 }>();
 
+/**
+ * 四象限的列名与文案。
+ * key 就是后端实体属性名 —— 用它当数组驱动表单，字段名写错会在类型层就红，
+ * 而不是像旧版那样静默丢掉一整列。
+ */
+const DIMENSIONS: { key: 'goodPoints' | 'badPoints' | 'learnings' | 'nextActions'; label: string; hint: string }[] = [
+  { key: 'goodPoints', label: '做得好（Keep）', hint: '本期哪些目标达成了，凭什么说达成了' },
+  { key: 'badPoints', label: '不足（Improve）', hint: '未达成项及其根因，不写借口' },
+  { key: 'learnings', label: '学到的（Learn）', hint: '可沉淀给别的团队复用的经验' },
+  { key: 'nextActions', label: '下季度改进动作（Next）', hint: '下一周期要落地的具体动作' }
+];
+
 const form = reactive({
+  title: '',
   objectiveId: '',
-  keepContent: '',
-  improveContent: '',
-  learnContent: '',
-  nextContent: ''
+  ownerId: '',
+  summary: '',
+  goodPoints: '',
+  badPoints: '',
+  learnings: '',
+  nextActions: ''
 });
 
-function seedFrom(input: OkrReview | null | undefined, fallbackObjectiveId: string): void {
-  form.objectiveId = input?.objectiveId ?? fallbackObjectiveId;
-  form.keepContent = input?.keepContent ?? '';
-  form.improveContent = input?.improveContent ?? '';
-  form.learnContent = input?.learnContent ?? '';
-  form.nextContent = '';
+/** 编辑既有草稿时才带 id；「沿用上季」的初值没有 id，落库即为新行 */
+const editingId = computed(() => props.initial?.id ?? '');
+
+function seedFrom(input: OkrReviewInput | null | undefined): void {
+  form.title = input?.title ?? '';
+  form.objectiveId = input?.objectiveId ?? '';
+  form.ownerId = input?.ownerId ?? '';
+  form.summary = input?.summary ?? '';
+  form.goodPoints = input?.goodPoints ?? '';
+  form.badPoints = input?.badPoints ?? '';
+  form.learnings = input?.learnings ?? '';
+  form.nextActions = input?.nextActions ?? '';
 }
 
 /**
- * 20261010-chenweihua:用 watch 而不是只在 setup 里 seed 一次——
- * 「复制上季」是先点按钮生成 draft、再点「新建」打开抽屉，
- * 两次的 draft 值不同且组件不会重建，只seed 一次会让第二次打开时残留上一次的预填内容。
+ * 用 watch 而不是只在 setup 里 seed 一次：
+ * 「沿用上季」→「新建」→「编辑另一篇」是三条不同初值，组件不会重建，
+ * 只 seed 一次会让第二次打开时残留上一次的内容。
  */
 watch(
-  () => [props.draft, props.show],
+  () => [props.initial, props.show],
   () => {
-    if (props.show) seedFrom(props.draft, props.objectives[0]?.id ?? '');
+    if (props.show) seedFrom(props.initial);
   },
   { immediate: true }
 );
 
+const objectiveOptions = computed(() => props.objectives.map(o => ({ label: o.title, value: o.id })));
+
+/** 归属部门随负责人派生：后端只有 dept_id 列，没有「部门」下拉可独立决策 */
+const derivedDeptName = computed(() => {
+  const owner = props.userOptions.find(option => option.value === form.ownerId);
+  return owner?.deptName ?? '';
+});
+
+const missingDims = computed(() => DIMENSIONS.filter(dim => !form[dim.key].trim()).map(dim => dim.label));
+
+/** 草稿也要有标题：`fe_okr_review.title` 是 NOT NULL，空标题后端必然拒绝 */
+const canDraft = computed(() => form.title.trim() !== '');
+const canSubmit = computed(() => canDraft.value && missingDims.value.length === 0);
+
+function buildPayload(): OkrReviewInput {
+  const owner = props.userOptions.find(option => option.value === form.ownerId);
+  const text = (value: string) => (value.trim() === '' ? undefined : value.trim());
+  return {
+    ...(editingId.value ? { id: editingId.value } : {}),
+    cycleId: props.cycleId,
+    title: form.title.trim(),
+    objectiveId: text(form.objectiveId),
+    ownerId: text(form.ownerId),
+    // 部门只在能确证时写：选了负责人就取他所在的部门，否则留空而不是猜
+    deptId: owner?.deptId ?? undefined,
+    summary: text(form.summary),
+    goodPoints: text(form.goodPoints),
+    badPoints: text(form.badPoints),
+    learnings: text(form.learnings),
+    nextActions: text(form.nextActions)
+  };
+}
+
+function saveDraft(): void {
+  if (!canDraft.value) return;
+  emit('saveDraft', buildPayload());
+}
+
 function submit(): void {
-  if (!form.objectiveId) return;
-  emit('submit', {
-    objectiveId: form.objectiveId,
-    keepContent: form.keepContent.trim(),
-    improveContent: form.improveContent.trim(),
-    learnContent: form.learnContent.trim()
-  });
+  if (!canSubmit.value) return;
+  emit('submit', buildPayload());
 }
 </script>
 
 <template>
   <OkrWriteDrawer
     :show="show"
-    :title="draft ? '编辑复盘草稿' : '新建复盘'"
+    :title="editingId ? '编辑复盘草稿' : '新建复盘'"
     :submitting="submitting"
     @update:show="emit('update:show', $event)"
-    @submit="submit"
   >
     <NForm label-placement="top" :show-feedback="false">
+      <NFormItem label="复盘标题（必填）">
+        <NInput
+          :value="form.title"
+          placeholder="如「2027 Q1 增长线季度复盘」"
+          maxlength="500"
+          @update:value="form.title = $event"
+        />
+      </NFormItem>
       <NFormItem :label="`所属周期：${cycleName}（只读）`">
         <NInput :value="cycleName" disabled />
       </NFormItem>
-      <NFormItem label="关联目标">
+      <NFormItem label="关联目标（可空）">
         <NSelect
           :value="form.objectiveId"
-          :options="objectives.map(o => ({ label: o.title, value: o.id }))"
-          placeholder="复盘须挂在一个具体目标上"
-          @update:value="(v: string) => (form.objectiveId = v)"
+          :options="objectiveOptions"
+          clearable
+          placeholder="不选即周期级复盘，整支队伍一季的复盘"
+          @update:value="form.objectiveId = $event || ''"
         />
       </NFormItem>
-      <NFormItem label="做成了什么（Keep）">
+      <NFormItem label="负责人（可空）">
+        <NSelect
+          :value="form.ownerId"
+          :options="userOptions"
+          clearable
+          filterable
+          placeholder="复盘署名，姓名与归属部门由此人派生"
+          @update:value="form.ownerId = $event || ''"
+        />
+      </NFormItem>
+      <NFormItem label=" ">
+        <span class="okr-review-form__hint">
+          {{
+            derivedDeptName
+              ? `归属部门随负责人：${derivedDeptName}`
+              : '未选负责人时归属部门留空——学习库与部门筛选都会因此查不到这篇复盘'
+          }}
+        </span>
+      </NFormItem>
+      <NFormItem label="概览">
         <NInput
-          :value="form.keepContent"
+          :value="form.summary"
+          type="textarea"
+          :rows="2"
+          placeholder="一句话说清这一季做成什么样"
+          @update:value="form.summary = $event"
+        />
+      </NFormItem>
+      <NFormItem v-for="dim in DIMENSIONS" :key="dim.key" :label="dim.label">
+        <NInput
+          :value="form[dim.key]"
           type="textarea"
           :rows="3"
-          placeholder="本期哪些目标达成了，为什么"
-          @update:value="form.keepContent = $event"
+          :placeholder="dim.hint"
+          @update:value="form[dim.key] = $event"
         />
       </NFormItem>
-      <NFormItem label="没做成什么（Improve）">
-        <NInput
-          :value="form.improveContent"
-          type="textarea"
-          :rows="3"
-          placeholder="未达成项及根因"
-          @update:value="form.improveContent = $event"
-        />
-      </NFormItem>
-      <NFormItem label="学到了什么（Learn）">
-        <NInput
-          :value="form.learnContent"
-          type="textarea"
-          :rows="3"
-          placeholder="可沉淀进跨周期经验库的内容"
-          @update:value="form.learnContent = $event"
-        />
-      </NFormItem>
-      <NFormItem label="下季怎么改（Next）">
-        <NInput :value="form.nextContent" type="textarea" :rows="3" @update:value="form.nextContent = $event" />
+      <NFormItem label=" ">
+        <span v-if="missingDims.length" class="okr-review-form__warn">
+          提交前还差：{{ missingDims.join('、') }}。后端只在提交时校验四维齐全，草稿可以先存着继续写。
+        </span>
+        <span v-else class="okr-review-form__hint">四个维度都已填写，可以提交。</span>
       </NFormItem>
     </NForm>
+
+    <template #footer>
+      <NSpace justify="end">
+        <NButton :disabled="submitting" @click="emit('update:show', false)">取消</NButton>
+        <NButton :disabled="!canDraft || submitting" :loading="submitting" @click="saveDraft">保存草稿</NButton>
+        <NButton type="primary" :disabled="!canSubmit" @click="submit">提交</NButton>
+      </NSpace>
+    </template>
   </OkrWriteDrawer>
 </template>
 
 <style scoped>
-.okr-review-form {
-  font-family: var(--okr-font-family);
+.okr-review-form__hint {
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-review-form__warn {
+  font-size: 12px;
+  color: var(--okr-warning);
 }
 </style>

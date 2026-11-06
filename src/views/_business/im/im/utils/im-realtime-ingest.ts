@@ -11,6 +11,7 @@ import {
   normalizeImMessage
 } from '@/views/_business/im/im/utils/message-normalize';
 import { canAcceptMessage, markMessageAccepted } from '@/views/_business/im/im/utils/im-message-dedupe';
+import { notifyIncomingMessage } from '@/views/_business/im/im/utils/im-browser-notification';
 import { showImMessagePopup } from '@/views/_business/im/im/utils/im-notification-popup';
 
 const IM_INGEST_DEBUG = import.meta.env.DEV && localStorage.getItem('imWsDebug') === '1';
@@ -101,6 +102,15 @@ export function ingestRealtimeChatMessage(
       chatType,
       fromName,
       preview
+    });
+    // 页面不可见时应用内弹窗没人看见 —— 由系统通知 + 提示音接手（模块内部自己判可见性）
+    notifyIncomingMessage({
+      sessionId,
+      chatType,
+      fromName,
+      preview,
+      muted,
+      mention: msgObj.mentionMe === true
     });
   }
 

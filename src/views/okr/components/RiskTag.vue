@@ -1,21 +1,24 @@
 <script setup lang="ts">
 /**
- * OKR 风险状态标签（三档，前端推导）
+ * OKR 风险状态标签（三档）
  *
- * 20261010-chenweihua:与 ConfidenceTag 严格分开 ——
- * Confidence 是 owner 自报的四档信心度，RiskLevel 是系统按达成率/阻塞/停滞聚合出的信号，
- * 两者语义不同不可互相替代（架构设计 §4 已裁定）。
+ * 20261106-chenweihua：档位词表换成后端 `HealthCheckEnum`（`healthy | attention | critical`）。
+ * 旧的 `RiskLevel`（ON_TRACK/AT_RISK/OFF_TRACK 大写同义词）后端不存在；
+ * 干预扫描 `GET /okr/intervention/scan` 返回的就是每条 KR 的 `health`，前端只做展示。
+ *
+ * 与 ConfidenceTag 严格分开：信心度是 owner 打卡自报的 `confidence`，
+ * 健康档是系统按达成率/阻塞/停滞聚合出的 `health`，两者语义不同不可互相替代（架构设计 §4 已裁定）。
  * stalled 副标做成灰色而非风险色：停滞本身不是新风险，它只是「信号陈旧」的证据。
  */
 import { computed } from 'vue';
-import { RISK_LEVEL_COLOR, RISK_LEVEL_LABEL } from '@/types/api/okr';
+import { HEALTH_CHECK_COLOR, HEALTH_CHECK_LABEL } from '@/types/api/okr';
 import { OKR_FALLBACK_COLOR } from '@/views/okr/tokens';
-import type { RiskLevel } from '@/types/api/okr';
+import type { HealthCheck } from '@/types/api/okr';
 
 const props = withDefaults(
   defineProps<{
-    /** 风险档位 */
-    level: RiskLevel | string;
+    /** 健康档位（后端 `health` 列） */
+    level: HealthCheck | string;
     /** 标签尺寸 */
     size?: 'tiny' | 'small' | 'medium';
     /** 停滞天数；>0 时叠加灰色「停滞 N 天」副标 */
@@ -27,8 +30,8 @@ const props = withDefaults(
 /** 未知档位回退中性色，避免新枚举上线时前端渲染成白底白字 */
 const FALLBACK_COLOR = OKR_FALLBACK_COLOR;
 
-const label = computed(() => RISK_LEVEL_LABEL[props.level as RiskLevel] ?? props.level);
-const color = computed(() => RISK_LEVEL_COLOR[props.level as RiskLevel] ?? FALLBACK_COLOR);
+const label = computed(() => HEALTH_CHECK_LABEL[props.level as HealthCheck] ?? props.level);
+const color = computed(() => HEALTH_CHECK_COLOR[props.level as HealthCheck] ?? FALLBACK_COLOR);
 </script>
 
 <template>

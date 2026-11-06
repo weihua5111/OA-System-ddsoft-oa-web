@@ -940,15 +940,8 @@ export function applyRealtimeMessage(data: unknown) {
   handleMessage(data);
 }
 
-// ========== 通知权限 ==========
-
-export function requestNotificationPermission() {
-  if ('Notification' in window && Notification.permission === 'default') {
-    Notification.requestPermission();
-  }
-}
-
 // ========== 导出 ==========
+// 系统通知权限不在这里申请：见 im-browser-notification.ts，只在「首次收到消息」时才弹横幅。
 
 export default {
   connect,
@@ -960,7 +953,6 @@ export default {
   checkBackendAvailable,
   addConnectionListener,
   removeConnectionListener,
-  requestNotificationPermission,
   getCurrentStrategy,
   getNetworkQuality,
   switchStrategy,

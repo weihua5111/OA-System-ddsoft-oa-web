@@ -36,6 +36,7 @@ import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmExportDropdown from '@/views/crms/components/CrmExportDropdown.vue';
 import { fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
+import { crmScopeWithoutTabs } from '@/views/crms/utils/crm-scope';
 import type { CrmBizType, CrmTask, CrmTaskCmd, CrmTaskStatus, CrmTaskType } from '@/types/api/crms';
 import { TASK_PERMS } from '@/views/crms/office/perms';
 import { OFFICE_TASK_STATUS_OPTIONS, OFFICE_TASK_TYPE_OPTIONS } from '@/views/crms/office/components/officeDict';
@@ -47,7 +48,7 @@ defineOptions({ name: 'CrmOfficeTask' });
 const route = useRoute();
 const router = useRouter();
 const message = useMessage();
-const { hasAuth } = useAuth();
+const { hasAuth, hasRole } = useAuth();
 const store = useCrmStore();
 const authStore = useAuthStore();
 
@@ -72,6 +73,16 @@ const currentUserId = computed(() => {
   const userId = authStore.userInfo.user?.userId;
   return userId === undefined || userId === null ? '' : String(userId);
 });
+
+/**
+ * 「全部任务」档的数据范围（契约 §2.2）。
+ *
+ * 20261106-chenweihua：此前这一页不发 scope，后端默认口径把「全部」收成「我的」，
+ * 管理员进来会以为任务列表少了大半。
+ * 「我发起的 / 我负责的」两档把人选写在 creatorId / ownerId 上，
+ * 后端按「显式条件优先」处理，那种情况下 scope 不参与收敛。
+ */
+const taskScope = computed(() => crmScopeWithoutTabs(hasRole(['superadmin', 'admin'])));
 
 /** 允许的业务类型（与契约 §3.3 的 CrmBizType 一致） */
 const BIZ_TYPES: CrmBizType[] = ['lead', 'customer', 'opportunity', 'order'];
@@ -109,7 +120,8 @@ async function loadData(): Promise<void> {
       dateStart: filters.value.dateRange ? filters.value.dateRange[0] : undefined,
       dateEnd: filters.value.dateRange ? filters.value.dateRange[1] : undefined,
       bizType: bizType.value ?? undefined,
-      bizId: bizId.value ?? undefined
+      bizId: bizId.value ?? undefined,
+      scope: taskScope.value
     };
     // 20261027-chenweihua：页签落到具体的人员条件上 ——
     // 后端没有「任务分类」入参，但 creatorId / ownerId 有，语义等价。
@@ -206,7 +218,8 @@ const exportQuery = computed<Record<string, unknown>>(() => ({
   status: filters.value.status ?? undefined,
   taskType: filters.value.taskType ?? undefined,
   ownerId: filters.value.ownerId ?? undefined,
-  creatorId: filters.value.creatorId ?? undefined
+  creatorId: filters.value.creatorId ?? undefined,
+  scope: taskScope.value
 }));
 
 watch(

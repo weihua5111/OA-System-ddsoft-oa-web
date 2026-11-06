@@ -2,170 +2,214 @@
 /**
  * OKR 目标详情（O4）
  *
- * 20261010-chenweihua:
- * - 目标级汇总分用 calcObjectiveScore(krs) 前端加权，不落库（v3.1 §M6）；
- * - 无 ?id= 直达时兜底到「第一个有 KR 的目标」并 router.replace 补齐 URL，
- *   保证首屏不空、刷新与分享链接可复现（对接后端后应改为「查不到就跳列表 + toast」）。
+ * 20261106-chenweihua：接线真实接口，四处纠正：
+ * 1. 🔴 取数改按 id 单查（`fetchObjectiveById` + `fetchKeyResultsByObjective`）。
+ *    旧写法先把**全部周期**的目标与 KR 拉回前端再 find，
+ *    数据量涨上去之后详情页就是全仓最慢的一页，而且筛选口径与列表页不一致。
+ * 2. 🔴 无 id / id 查不到 → 提示后回列表，不再「兜底到第一个有 KR 的目标」并改写 URL。
+ *    那是 mock 时代为了首屏不空的取巧：接了真接口，兜底出来的详情**是另一条目标的数据**，
+ *    用户分享的链接会看到与作者不同的内容，比空白页更糟。
+ * 3. 目标实体没有 objectiveLevel：层级是服务端按 parentId 算出的数字 `level`，
+ *    类型列是 `objectiveType`（与 KR 同一套 committed/aspirational 码）。
+ * 4. 状态兜底码统一小写（后端枚举是小写，旧代码写 'DRAFT' 会命中不到色表）。
  */
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { fetchKeyResults, fetchKeyResultsByObjective, fetchObjectives } from '@/service/api/okr';
+import { fetchKeyResultsByObjective, fetchObjectiveById } from '@/service/api/okr';
+import { useOkrStore } from '@/store/modules/okr';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import StatusBadge from '@/views/okr/components/StatusBadge.vue';
 import ProgressRing from '@/views/okr/components/ProgressRing.vue';
 import KrTable from '@/views/okr/components/KrTable.vue';
-import { calcObjectiveScore } from '@/views/okr/utils/score';
-import { formatDate, formatWeight } from '@/views/okr/utils/format';
-import { KR_TYPE_LABEL, METRIC_TYPE_LABEL, OBJECTIVE_LEVEL_LABEL } from '@/types/api/okr';
-import type { KrType, MetricType, OkrKeyResult, OkrObjective } from '@/types/api/okr';
+import EmptyState from '@/views/okr/components/EmptyState.vue';
+import { calcObjectiveScore, scoreLevelOf } from '@/views/okr/utils/score';
+import { TOP_PARENT_ID } from '@/views/okr/utils/tree';
+import {
+  PLACEHOLDER,
+  formatDate,
+  formatMetricValue,
+  formatValueRange,
+  formatWeight,
+  scoreLevelColor
+} from '@/views/okr/utils/format';
+import { notifyWarn } from '@/views/okr/utils/notify';
+import { KR_TYPE_LABEL, METRIC_TYPE_LABEL, OBJECTIVE_STATUS_LABEL } from '@/types/api/okr';
+import type { OkrKeyResult, OkrObjective } from '@/types/api/okr';
 
 const route = useRoute();
 const router = useRouter();
+const store = useOkrStore();
 
-const objectives = ref<OkrObjective[]>([]);
-/** 全量 KR：仅用于判断「哪个目标值得作为无参兜底」，渲染仍走 krs（按目标取的那份） */
-const allKrs = ref<OkrKeyResult[]>([]);
+const objective = ref<OkrObjective | null>(null);
 const krs = ref<OkrKeyResult[]>([]);
+/** 上级目标（面包屑用）；顶层或父不可见时为 null */
+const parent = ref<OkrObjective | null>(null);
 const loading = ref(true);
-const krLoading = ref(true);
+const krLoading = ref(false);
+const error = ref('');
 
-/** objectiveId → KR 列表 */
-const krsByObjective = computed<Record<string, OkrKeyResult[]>>(() => {
-  const map: Record<string, OkrKeyResult[]> = {};
-  allKrs.value.forEach(kr => {
-    if (!map[kr.objectiveId]) map[kr.objectiveId] = [];
-    map[kr.objectiveId].push(kr);
-  });
-  return map;
-});
-
-/** URL 上的 id（未带参数时为空串，表示「尚未决定」） */
 const queryId = computed(() => {
   const raw = route.query.id;
   const id = Array.isArray(raw) ? raw[0] : raw;
   return typeof id === 'string' ? id : '';
 });
 
-/** 第一个有 KR 的目标 ID；一条 KR 都没有时回落到首个目标（至少不空路由） */
-const firstKrObjectiveId = computed(() => {
-  const list = objectives.value;
-  if (!list.length) return '';
-  const withKr = list.find(o => (krsByObjective.value[o.id] ?? []).length > 0);
-  return (withKr ?? list[0]).id;
-});
-
-/**
- * 实际生效的目标 ID：URL 优先，否则兜底到「第一个有 KR 的目标」。
- *
- * 20261010-chenweihua:🔴 兜底**不能**是「列表第一条」——
- * 目标列表里 o1/o2/o3 是尚未拆解 KR 的顶层目标（列表页照样要展示它们），
- * 取第一条必然落到一个 0 个 KR 的目标上，详情页首屏就是空的。
- */
-const currentId = computed(() => queryId.value || firstKrObjectiveId.value);
-
-/** 当前展示的目标对象：URL id 优先，兜底同currentId；找不到时用列表首条避免空白页头 */
-const current = computed(() => objectives.value.find(o => o.id === currentId.value) ?? objectives.value[0] ?? null);
-
-async function loadKrs(): Promise<void> {
-  const id = currentId.value;
-  if (!id) return;
-  krLoading.value = true;
-  krs.value = (await fetchKeyResultsByObjective(id)).data;
-  krLoading.value = false;
+/** 顶层判定：后端顶层的 parentId 是 '0'，不是 null 也不是空串 */
+function isTop(parentId: string | null | undefined): boolean {
+  return !parentId || parentId === TOP_PARENT_ID;
 }
 
-/**
- * 初始化：目标与全量 KR 一起取，缺一不可——
- * 没有全量 KR 就判断不出哪个目标「有 KR」，无参兜底会退回第一条（空）。
- * 用 catch 显式吞掉异常而不是 void 消警告。
- */
-async function bootstrap(): Promise<void> {
+async function load(): Promise<void> {
+  const id = queryId.value;
+  if (!id) {
+    notifyWarn('未指定目标，已返回目标列表');
+    await router.replace('/okr/objective');
+    return;
+  }
   loading.value = true;
-  objectives.value = (await fetchObjectives()).data;
-  allKrs.value = (await fetchKeyResults()).data;
-  loading.value = false;
-
-  await loadKrs();
-  syncUrl();
+  error.value = '';
+  try {
+    const res = await fetchObjectiveById(id);
+    objective.value = res.data ?? null;
+    if (!objective.value) {
+      error.value = '目标不存在或已删除';
+      return;
+    }
+    krLoading.value = true;
+    krs.value = (await fetchKeyResultsByObjective(id)).data ?? [];
+    // 父目标单独取一次：只为面包屑，取不到（无权限/已删）不影响本页主体
+    if (isTop(objective.value.parentId)) {
+      parent.value = null;
+    } else {
+      parent.value = (await fetchObjectiveById(objective.value.parentId)).data ?? null;
+    }
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '目标加载失败';
+    objective.value = null;
+  } finally {
+    loading.value = false;
+    krLoading.value = false;
+  }
 }
 
-bootstrap().catch(() => undefined);
+onMounted(load);
+// 列表页/详情页任一写操作后重取（store.notifyWritten 里已 bump）
+watch(() => store.version, load);
 
-/**
- * 把兜底选中的 id 写回 URL，让刷新与分享都能落到同一个目标。
- *
- * 20261010-chenweihua:用 replace 而非 push —— 直达链接进详情页不该在历史栈里
- * 留一条「无参 → 有参」的假记录，用户按返回会回到同一个页面，看着像 bug。
- */
-function syncUrl(): void {
-  const id = currentId.value;
-  if (!id || queryId.value === id) return;
-  router.replace({ path: '/okr/objective/detail', query: { ...route.query, id } });
-}
+/** 加权汇总分（0-1）；null = 该目标下没有可评分的 KR */
+const score = computed(() => calcObjectiveScore(krs.value));
 
-// URL 上的 id 真的变了（从列表点进来 / 手动改地址栏）才重新取 KR，
-// 兜底选值不走这里，否则会和 bootstrap 里的 syncUrl 形成回环。
-watch(queryId, () => {
-  if (queryId.value) loadKrs().catch(() => undefined);
-});
+const scorePercent = computed(() => (score.value === null ? 0 : score.value * 100));
 
-/** 加权汇总分（0-100）：Σ(KR 达成度 × KR 权重) */
-const score = computed(() => calcObjectiveScore(krs.value) * 100);
+const scoreText = computed(() => (score.value === null ? PLACEHOLDER : `${Math.round(score.value * 100)}%`));
+
+const scoreColor = computed(() => scoreLevelColor(scoreLevelOf(score.value)));
 
 function goKr(kr: OkrKeyResult): void {
   router.push({ path: '/okr/key-result/detail', query: { id: kr.id } });
 }
+
+function goParent(): void {
+  if (parent.value) router.push({ path: '/okr/objective/detail', query: { id: parent.value.id } });
+}
+
+/** 枚举列在后端可为 null，缺失时显示占位符而不是 undefined */
+function metricLabel(kr: OkrKeyResult): string {
+  return kr.metricType ? METRIC_TYPE_LABEL[kr.metricType] : PLACEHOLDER;
+}
+
+function krTypeLabel(kr: OkrKeyResult): string {
+  return kr.krType ? KR_TYPE_LABEL[kr.krType] : PLACEHOLDER;
+}
+
+/** 目标类型列可为 null（后端未填），缺失时不显示该徽章，见模板上的 v-if */
+const objectiveTypeLabel = computed(() => {
+  const type = objective.value?.objectiveType;
+  return type ? KR_TYPE_LABEL[type] : PLACEHOLDER;
+});
 </script>
 
 <template>
   <div class="okr-page">
+    <p v-if="error" class="okr-page__error">{{ error }}</p>
+
     <SectionCard :loading="loading">
-      <div class="okr-detail__head">
-        <div class="okr-detail__main">
-          <div class="okr-detail__badges">
-            <StatusBadge :status="current?.status ?? 'DRAFT'" />
-            <span class="okr-detail__tag">{{ OBJECTIVE_LEVEL_LABEL[current?.objectiveLevel ?? 'TEAM'] }}</span>
-            <span class="okr-detail__tag">权重 {{ formatWeight(current?.weight ?? 0) }}</span>
-            <span v-if="current?.projectNo" class="okr-detail__tag">项目 {{ current.projectNo }}</span>
+      <template v-if="objective">
+        <nav class="okr-detail__crumb" aria-label="上级目标">
+          <NButton v-if="parent" text size="tiny" type="primary" @click="goParent">
+            {{ parent.title }}
+          </NButton>
+          <span v-else-if="!isTop(objective.parentId)" class="okr-detail__crumb-muted">上级目标不可见</span>
+          <span v-else class="okr-detail__crumb-muted">顶层目标</span>
+        </nav>
+
+        <div class="okr-detail__head">
+          <div class="okr-detail__main">
+            <div class="okr-detail__badges">
+              <StatusBadge :status="objective.status" />
+              <span class="okr-detail__tag">{{ OBJECTIVE_STATUS_LABEL[objective.status] }}</span>
+              <span class="okr-detail__tag">第 {{ objective.level }} 级</span>
+              <span v-if="objective.objectiveType" class="okr-detail__tag">
+                {{ objectiveTypeLabel }}
+              </span>
+              <span class="okr-detail__tag">权重 {{ formatWeight(objective.weight) }}</span>
+              <span v-if="objective.projectNo" class="okr-detail__tag">项目 {{ objective.projectNo }}</span>
+            </div>
+            <h1 class="okr-detail__title">{{ objective.title }}</h1>
+            <p v-if="objective.description" class="okr-detail__desc">{{ objective.description }}</p>
+            <p class="okr-detail__meta">
+              负责人 {{ objective.ownerName || PLACEHOLDER }} · 目标编号 {{ objective.objectiveNo || PLACEHOLDER }} ·
+              创建 {{ formatDate(objective.createTime) }} · 更新 {{ formatDate(objective.updateTime) }}
+            </p>
+            <NAlert v-if="objective.abandonReason" type="warning" :bordered="false">
+              放弃原因：{{ objective.abandonReason }}
+            </NAlert>
           </div>
-          <h1 class="okr-detail__title">{{ current?.title ?? '目标详情' }}</h1>
-          <p class="okr-detail__desc">{{ current?.description }}</p>
-          <p class="okr-detail__meta">
-            负责人 {{ current?.ownerName }} · 创建 {{ formatDate(current?.createTime) }} · 更新
-            {{ formatDate(current?.updateTime) }}
-          </p>
-          <NAlert v-if="current?.abandonReason" type="warning" :bordered="false">
-            暂停 / 放弃原因：{{ current.abandonReason }}
-          </NAlert>
+          <div class="okr-detail__side">
+            <ProgressRing
+              :value="scorePercent"
+              :size="96"
+              :value-text="scoreText"
+              :color="scoreColor"
+              label="加权汇总分"
+            />
+            <NSpace>
+              <NButton
+                size="small"
+                @click="router.push({ path: '/okr/checkin', query: { objectiveId: objective.id } })"
+              >
+                去打卡
+              </NButton>
+              <NButton size="small" @click="router.back()">返回</NButton>
+            </NSpace>
+          </div>
         </div>
-        <div class="okr-detail__side">
-          <ProgressRing :value="score" :size="96" label="加权汇总分" />
-          <NSpace>
-            <NButton size="small" @click="router.push('/okr/checkin')">去打卡</NButton>
-            <NButton size="small" @click="router.back()">返回</NButton>
-          </NSpace>
-        </div>
-      </div>
+      </template>
+      <EmptyState v-else-if="!loading" description="目标不存在或已删除" />
     </SectionCard>
 
-    <SectionCard title="关键结果（KR）" subtitle="汇总分 = Σ(KR 达成度 × KR 权重)，前端计算不落库" :loading="krLoading">
-      <KrTable :rows="krs" :on-row-click="goKr" />
+    <SectionCard title="关键结果（KR）" subtitle="汇总分 = Σ(KR 得分 × KR 权重)，前端计算不落库" :loading="krLoading">
+      <KrTable v-if="krs.length" :rows="krs" :on-row-click="goKr" />
+      <EmptyState v-else description="该目标下暂无 KR" />
       <template #extra>
         <NButton size="small" @click="router.push('/okr/key-result')">查看全部 KR</NButton>
       </template>
     </SectionCard>
 
     <SectionCard title="KR 指标口径" subtitle="对照检查指标是否可衡量（承诺型必须达成，挑战型允许不达成）">
-      <div class="okr-detail__metrics">
+      <div v-if="krs.length" class="okr-detail__metrics">
         <div v-for="kr in krs" :key="kr.id" class="okr-detail__metric" @click="goKr(kr)">
           <span class="okr-detail__metric-title">{{ kr.title }}</span>
           <span class="okr-detail__metric-meta">
-            {{ METRIC_TYPE_LABEL[kr.metricType as MetricType] }} · {{ KR_TYPE_LABEL[kr.krType as KrType] }} · 权重
-            {{ kr.weight }}%
+            {{ metricLabel(kr) }} · {{ krTypeLabel(kr) }} · 权重 {{ formatWeight(kr.weight) }}
+          </span>
+          <span class="okr-detail__metric-range">
+            {{ formatValueRange(kr.startValue, kr.targetValue, kr.unit) }} · 当前
+            {{ formatMetricValue(kr.currentValue, kr.unit) }}
           </span>
         </div>
-        <NEmpty v-if="!krs.length && !krLoading" description="该目标下暂无 KR" size="small" />
       </div>
+      <EmptyState v-else description="该目标下暂无 KR" />
     </SectionCard>
   </div>
 </template>
@@ -178,6 +222,23 @@ function goKr(kr: OkrKeyResult): void {
   padding: var(--okr-space-page);
   font-family: var(--okr-font-family);
   min-height: 100%;
+}
+
+.okr-page__error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--okr-danger);
+}
+
+.okr-detail__crumb {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--okr-space-field);
+}
+
+.okr-detail__crumb-muted {
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
 }
 
 .okr-detail__head {
@@ -269,5 +330,11 @@ function goKr(kr: OkrKeyResult): void {
 .okr-detail__metric-meta {
   font-size: 12px;
   color: var(--okr-text-tertiary);
+}
+
+.okr-detail__metric-range {
+  font-size: 12px;
+  color: var(--okr-text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 </style>

@@ -1,0 +1,171 @@
+/**
+ * OKR 变更记录页样式
+ *
+ * 20261106-chenweihua:与其余 OKR 页面同一套 token 变量，色值一律走 var(--okr-*)，
+ * 页面里不出现裸 hex（暗色主题时只改 token 就能整体跟随）。
+ */
+.okr-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-gap);
+  padding: var(--okr-space-page);
+  font-family: var(--okr-font-family);
+  min-height: 100%;
+}
+
+.okr-page__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--okr-space-gap);
+}
+
+.okr-page__title {
+  margin: 0;
+  font-size: var(--okr-font-page-title-size);
+  line-height: var(--okr-font-page-title-line);
+  font-weight: var(--okr-font-page-title-weight);
+  color: var(--okr-text);
+}
+
+.okr-page__desc {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--okr-space-gap);
+}
+
+.okr-page__select {
+  width: 160px;
+}
+
+.okr-page__search {
+  width: 260px;
+}
+
+.okr-page__timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.okr-page__log {
+  display: flex;
+  gap: 12px;
+}
+
+.okr-page__log-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 6px;
+  flex: none;
+}
+
+.okr-page__log-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.okr-page__log-head {
+  display: flex;
+  align-items: center;
+  gap: var(--okr-space-field);
+  margin: 0;
+}
+
+.okr-page__log-action {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--okr-text);
+}
+
+.okr-page__log-entity {
+  font-size: 13px;
+  color: var(--okr-text-secondary);
+}
+
+.okr-page__log-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.okr-page__log-diff-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--okr-space-field);
+  font-size: 13px;
+}
+
+.okr-page__log-key {
+  min-width: 96px;
+  color: var(--okr-text-tertiary);
+  font-size: 12px;
+}
+
+.okr-page__before {
+  color: var(--okr-text-tertiary);
+  text-decoration: line-through;
+}
+
+.okr-page__arrow {
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__after {
+  color: var(--okr-text);
+  font-weight: 500;
+}
+
+.okr-page__log-more {
+  align-self: flex-start;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__log-meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__log-reason {
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  background: var(--okr-surface-muted);
+  border-radius: var(--okr-radius-control);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--okr-text-secondary);
+}
+
+.okr-page__cell-diff div {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--okr-text-secondary);
+}
+
+.okr-page__cell-reason {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--okr-text-secondary);
+  max-height: 36px;
+  overflow: hidden;
+}
+
+.okr-page__notes {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--okr-text-secondary);
+}

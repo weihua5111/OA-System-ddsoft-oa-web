@@ -1,11 +1,10 @@
 /**
- * 20261026-chenweihua-流程实例在日历上的「按天切片」工具
+ * 20261026-chenweihua-流程实例在日历上的时间模型
  *
  * 依赖：无（纯计算）
- * 被依赖：composables/useFlowEvents.ts、components/MonthCalendar.vue、components/TimeGridCalendar.vue
+ * 被依赖：composables/useFlowEvents.ts、utils/calendarItems.ts（按天切片在那里统做）
  * 约束：
- *  1. 一个流程实例在日历上是一条从「新建时间」跨到「审核结束时间」的连续色条，
- *     跨天时必须按天切开，否则月视图的格子与周视图的时间轴都对不上；
+ *  1. 一个流程实例在日历上是一条从「新建时间」跨到「审核结束时间」的连续色条；
  *  2. 所有时间都在本地时区计算，不做 UTC 换算（后端给的就是本地时间字符串）。
  */
 
@@ -48,20 +47,6 @@ export interface FlowCalendarEvent {
   procKey: string;
 }
 
-/** 某个流程实例在某一天上的片段（跨天事件被切开后的一段） */
-export interface FlowDaySegment {
-  /** 所属流程实例 */
-  event: FlowCalendarEvent;
-  /** 在这一天的起始分钟（0~1440） */
-  startMinute: number;
-  /** 在这一天的结束分钟（0~1440） */
-  endMinute: number;
-  /** 是否事件的第一天（决定要不要显示起始时间与标题） */
-  isFirstDay: boolean;
-  /** 是否事件的最后一天 */
-  isLastDay: boolean;
-}
-
 /** 一天的分钟数 */
 const MINUTES_PER_DAY = 24 * 60;
 
@@ -75,65 +60,6 @@ export function toLocalIso(date: Date): string {
 /** 取某天的零点 */
 export function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-/**
- * 把流程实例按天切开，返回「日期 → 该天的片段列表」
- *
- * @param events 流程实例列表
- * @returns key 是本地 ISO 日期串（yyyy-MM-dd）
- */
-export function buildDaySegments(events: FlowCalendarEvent[]): Map<string, FlowDaySegment[]> {
-  const result = new Map<string, FlowDaySegment[]>();
-  if (!events.length) return result;
-
-  for (const event of events) {
-    const start = event.start;
-    // 结束早于开始（脏数据）时按开始时刻收口，避免出现负时长的条
-    const end = event.effectiveEnd.getTime() < start.getTime() ? start : event.effectiveEnd;
-
-    const firstDay = startOfDay(start);
-    const lastDay = startOfDay(end);
-    // 防御：事件跨度异常大时最多切 400 天，避免一条脏数据把日历拖死
-    const maxDays = 400;
-    let dayCursor = new Date(firstDay);
-    let dayIndex = 0;
-
-    while (dayCursor.getTime() <= lastDay.getTime() && dayIndex < maxDays) {
-      const dayEnd = new Date(dayCursor.getFullYear(), dayCursor.getMonth(), dayCursor.getDate() + 1);
-      const sliceStart = start.getTime() > dayCursor.getTime() ? start : dayCursor;
-      const sliceEnd = end.getTime() < dayEnd.getTime() ? end : dayEnd;
-
-      const startMinute = Math.max(0, Math.round((sliceStart.getTime() - dayCursor.getTime()) / 60000));
-      // 结束正好落在零点时算满一整天（1440），否则会被算成 0 分钟、片段高度归零
-      const rawEndMinute = Math.round((sliceEnd.getTime() - dayCursor.getTime()) / 60000);
-      const endMinute = rawEndMinute <= 0 ? MINUTES_PER_DAY : Math.min(MINUTES_PER_DAY, rawEndMinute);
-
-      const iso = toLocalIso(dayCursor);
-      const segment: FlowDaySegment = {
-        event,
-        startMinute,
-        endMinute,
-        isFirstDay: dayCursor.getTime() === firstDay.getTime(),
-        isLastDay: dayCursor.getTime() === lastDay.getTime()
-      };
-      const bucket = result.get(iso);
-      if (bucket) {
-        bucket.push(segment);
-      } else {
-        result.set(iso, [segment]);
-      }
-
-      dayCursor = dayEnd;
-      dayIndex += 1;
-    }
-  }
-
-  // 同一天内按开始时间排序，先开始的排前面
-  for (const segments of result.values()) {
-    segments.sort((a, b) => a.startMinute - b.startMinute);
-  }
-  return result;
 }
 
 /**

@@ -47,6 +47,7 @@ import { useCrmListColumns } from '@/views/crms/utils/list-columns';
 import { MARKETING_PERMS } from '@/views/crms/marketing/perms';
 import { useBlessingAutoSwitches } from '@/views/crms/marketing/blessing/blessingSwitch';
 import { crmScrollX } from '@/views/crms/utils/column';
+import { crmScopeWithoutTabs } from '@/views/crms/utils/crm-scope';
 import CustomerCareFilterBar from './components/CustomerCareFilterBar.vue';
 import CustomerCareHandleModal from './components/CustomerCareHandleModal.vue';
 import CustomerCareWishFilterBar from './components/CustomerCareWishFilterBar.vue';
@@ -79,8 +80,11 @@ const CARE_SETTING_ROUTES: Record<'birthday' | 'holiday', string> = {
 
 const router = useRouter();
 const message = useMessage();
-const { hasAuth } = useAuth();
+const { hasAuth, hasRole } = useAuth();
 const store = useCrmStore();
+
+/** 数据范围口径：管理员看全部关怀，其余只看自己名下客户的（关怀的归属冗余自客户） */
+const careScope = computed(() => crmScopeWithoutTabs(hasRole(['superadmin', 'admin'])));
 
 const activeTab = ref<CareTabKey>('birthday');
 const rows = ref<CrmCustomerCare[]>([]);
@@ -107,12 +111,14 @@ async function loadData(): Promise<void> {
   try {
     if (activeTab.value === 'wish') {
       const query = buildCustomerCareWishQuery(wishFilters.value, page.value, pageSize.value);
+      query.scope = careScope.value;
       const res = await crmCustomerCareApi.page(query);
       rows.value = res.rows;
       total.value = res.total;
       return;
     }
     const query = buildCustomerCareQuery(filters.value, page.value, pageSize.value);
+    query.scope = careScope.value;
     // 客户生日查询档只看生日类关怀 —— 页签本身就是这个口径
     query.careType = 'birthday';
     const res = await crmCustomerCareApi.page(query);

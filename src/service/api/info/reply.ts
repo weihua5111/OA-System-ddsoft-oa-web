@@ -73,3 +73,12 @@ export function saveInfoReplyElite(id: string, flag: string) {
     params: { flag }
   });
 }
+
+/** 采纳/取消采纳回复（flag: 1采纳 0取消；仅文章作者本人或管理员可操作，后端已校验） */
+export function saveInfoReplyAccept(id: string, flag: string) {
+  return request<void>({
+    url: `/fe/info-c/reply/accept/${id}`,
+    method: 'post',
+    params: { flag }
+  });
+}

@@ -52,6 +52,7 @@ import type {
   CrmCustomerStatVO,
   CrmCustomerTransferCmd,
   CrmDashboardVO,
+  CrmDataScope,
   CrmDealRateVO,
   CrmDocDetail,
   CrmEmailTask,
@@ -646,9 +647,19 @@ export function revokeCrmApproval(id: string) {
 
 export const crmPaymentPlanApi = createCrudApi<CrmPaymentPlan, CrmPaymentPlanQuery, CrmPaymentPlanCmd>('payment-plan');
 
-/** 逾期回款计划 */
-export function fetchOverdueCrmPaymentPlans() {
-  return request<CrmPaymentPlan[]>({ url: '/crm/payment-plan/overdue', method: 'get' });
+/**
+ * 逾期回款计划。
+ *
+ * 20261106-chenweihua（审计 B5）：带上数据范围口径。逾期视图与列表视图是同一份资源，
+ * 契约 §2.2 要求所有列表接口都接受 `scope`；不带就是「后端按全量、页面按我的」，
+ * 同一页两个数字对不上。
+ */
+export function fetchOverdueCrmPaymentPlans(scope?: CrmDataScope) {
+  return request<CrmPaymentPlan[]>({
+    url: '/crm/payment-plan/overdue',
+    method: 'get',
+    params: scope ? { scope } : undefined
+  });
 }
 
 export const crmPaymentApi = createCrudApi<CrmPayment, CrmPaymentQuery, CrmPaymentCmd>('payment');

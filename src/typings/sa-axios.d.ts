@@ -7,10 +7,24 @@
  *   "Property 'get' does not exist" 类型报错（oa-web 交接清单 P5）。
  *   此处声明与运行时实现保持一致的签名，仅补类型、不改运行时行为。
  */
-import type { CustomAxiosRequestConfig, FlatResponseData, MappedType, ResponseType } from '@sa/axios';
+import type {
+  CustomAxiosRequestConfig,
+  FlatResponseData,
+  MappedType,
+  RequestInstanceCommon,
+  ResponseType
+} from '@sa/axios';
 
 declare module '@sa/axios' {
-  interface FlatRequestInstance<ResponseData, ApiData, _State extends Record<string, unknown>> {
+  // 类型参数名与继承子句都必须与 packages/axios/src/type.ts 的原声明逐字一致（含 State）：
+  // 这里原先写成 _State，TS2428「All declarations must have identical type parameters」
+  // 在 skipLibCheck 下被静默吞掉，代价是整个 FlatRequestInstance 退化成 any ——
+  // 全项目 request<T>() 的 data 由此失去类型，平铺取值的字段名写错也不会报错。
+  interface FlatRequestInstance<
+    ResponseData,
+    ApiData,
+    State extends Record<string, unknown>
+  > extends RequestInstanceCommon<State> {
     /** HTTP GET 快捷方法 */
     get: <T extends ApiData = ApiData, R extends ResponseType = 'json'>(
       url: string,

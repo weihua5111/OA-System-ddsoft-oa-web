@@ -15,27 +15,31 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { $t } from '@/locales';
 import type { CalendarCell } from '../types';
-import { buildDaySegments, formatMinute } from '../utils/flowEvents';
-import type { FlowCalendarEvent, FlowDaySegment } from '../utils/flowEvents';
+import { buildItemSegments, layoutSegments } from '../utils/calendarItems';
+import type { CalendarItem, LaidOutSegment } from '../utils/calendarItems';
+import { formatMinute } from '../utils/flowEvents';
 
 interface Props {
   /** 日期列：日视图 1 格、周视图 7 格 */
   days: CalendarCell[];
   /** 当前选中的日期（ISO） */
   selectedIso: string;
-  /** 日历上的流程实例（色块） */
-  events?: FlowCalendarEvent[];
+  /** 日历上的统一条目（流程实例 + 个人日程） */
+  items?: CalendarItem[];
+  /** 是否显示休 / 班角标（左侧「节假日」订阅开关） */
+  showDuty?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  events: () => []
+  items: () => [],
+  showDuty: true
 });
 
 const emit = defineEmits<{
   /** 点击某一天的日期数字 */
   selectDate: [iso: string];
-  /** 点击某个流程实例 */
-  selectEvent: [event: FlowCalendarEvent];
+  /** 点击某个条目 */
+  selectItem: [item: CalendarItem];
 }>();
 
 defineOptions({ name: 'RiliCalendarTimeGrid' });
@@ -111,31 +115,55 @@ const dutyClass = (duty: string) => (duty === '休' ? 'on' : 'off');
 const dutyText = (duty: string) => (duty === '休' ? $t('calendar.dutyRest') : $t('calendar.dutyWork'));
 
 /**
- * 流程实例按天切片后的结果：日期 → 该天的片段
+ * 统一条目按天切片后的结果：日期 → 该天的片段
  *
- * 时间轴视图里一个色块的高度 = 该实例在这一天占据的时长，
- * 所以跨天实例在每个涉及的日子各画一段。
+ * 时间轴视图里一个色块的高度 = 该条目在这一天占据的时长，
+ * 所以跨天条目在每个涉及的日子各画一段；全天条目放到表头的全天区。
  */
-const segmentsByDay = computed(() => buildDaySegments(props.events));
+const segmentsByDay = computed(() => buildItemSegments(props.items));
 
-/** 某一列上的流程片段 */
-function segmentsOf(iso: string): FlowDaySegment[] {
-  return segmentsByDay.value.get(iso) ?? [];
+/** 某一列上的分时段片段（不含全天，已按重叠关系分列） */
+function timedSegmentsOf(iso: string): LaidOutSegment[] {
+  return layoutSegments((segmentsByDay.value.get(iso) ?? []).filter(segment => !segment.item.allDay));
 }
 
 /**
- * 色块的纵向位置与高度（百分比）
+ * 某一列上的全天条目
  *
- * 时间轴整列是 24 小时，所以「一天内的分钟数 ÷ 1440 × 100%」就是色块的位置。
+ * 跨天全天日程在覆盖到的每一天都显示，否则第 2 天起的列看起来是空的，
+ * 读者会误判那天没有任何安排。
  */
-function segmentStyle(segment: FlowDaySegment): { top: string; height: string } {
+function allDayItemsOf(iso: string): CalendarItem[] {
+  return (segmentsByDay.value.get(iso) ?? []).filter(segment => segment.item.allDay).map(segment => segment.item);
+}
+
+/**
+ * 色块的纵向位置、高度与横向列宽（百分比）
+ *
+ * 时间轴整列是 24 小时，所以「一天内的分钟数 ÷ 1440 × 100%」就是色块的位置；
+ * 横向按 layoutSegments 的 col/cols 等分，重叠日程并排而不是互相盖住。
+ */
+function segmentStyle(segment: LaidOutSegment): {
+  top: string;
+  height: string;
+  left: string;
+  width: string;
+  '--item-color': string;
+} {
   const top = (segment.startMinute / (24 * 60)) * 100;
   const height = ((segment.endMinute - segment.startMinute) / (24 * 60)) * 100;
-  return { top: `${top}%`, height: `${height}%` };
+  const width = 100 / Math.max(1, segment.cols);
+  return {
+    top: `${top}%`,
+    height: `${height}%`,
+    left: `calc(${width * segment.col}% + 1px)`,
+    width: `calc(${width}% - 3px)`,
+    '--item-color': segment.item.color
+  };
 }
 
 /** 色块上的时间文案 */
-function segmentTime(segment: FlowDaySegment): string {
+function segmentTime(segment: CalendarItemSegment): string {
   return `${formatMinute(segment.startMinute)} - ${formatMinute(segment.endMinute)}`;
 }
 
@@ -198,7 +226,7 @@ onUnmounted(() => {
             <div class="weekday-nums day-header">
               <div class="big-calendar-day-num">
                 <span :class="dayNumClass(head)">{{ dayNumText(head) }}</span>
-                <div v-if="head.duty" class="duty" :class="dutyClass(head.duty)">
+                <div v-if="head.duty && showDuty" class="duty" :class="dutyClass(head.duty)">
                   <span class="duty-text">{{ dutyText(head.duty) }}</span>
                 </div>
               </div>
@@ -213,7 +241,21 @@ onUnmounted(() => {
               :key="head.iso"
               class="weekday-nums-zone alldays-num"
               :class="{ 'is-today': head.isToday }"
-            />
+              @click="emit('selectDate', head.iso)"
+            >
+              <!-- 全天条目：整格高度的短条，表达「这一天有全天日程」 -->
+              <div
+                v-for="item in allDayItemsOf(head.iso)"
+                :key="item.key"
+                class="allday-chip"
+                :class="item.source"
+                :style="{ '--item-color': item.color }"
+                :title="item.title"
+                @click.stop="emit('selectItem', item)"
+              >
+                {{ item.title }}
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -262,19 +304,19 @@ onUnmounted(() => {
               </div>
             </div>
             <!--
-              流程实例色块：按「实例新建时间 → 审核结束时间」在时间轴上定位。
-              进行中的实例没有结束时间，后端返回 null，这里按「延伸到当前时刻」画（effectiveEnd）。
+              统一条目色块：按「开始时间 → 结束时间」在时间轴上定位。
+              进行中的流程没有结束时间，后端返回 null，这里按「延伸到当前时刻」画（effectiveEnd）。
             -->
             <div
-              v-for="segment in segmentsOf(head.iso)"
-              :key="segment.event.instId"
+              v-for="segment in timedSegmentsOf(head.iso)"
+              :key="segment.item.key"
               class="flow-block"
-              :class="segment.event.state"
+              :class="[segment.item.source, segment.item.state]"
               :style="segmentStyle(segment)"
-              :title="`${segment.event.title} ${segmentTime(segment)}`"
-              @click.stop="emit('selectEvent', segment.event)"
+              :title="`${segment.item.title} ${segmentTime(segment)}`"
+              @click.stop="emit('selectItem', segment.item)"
             >
-              <span class="flow-block-title">{{ segment.event.title }}</span>
+              <span class="flow-block-title">{{ segment.item.title }}</span>
               <span class="flow-block-time">{{ segmentTime(segment) }}</span>
             </div>
           </div>
@@ -521,8 +563,6 @@ onUnmounted(() => {
 .flow-block {
   box-sizing: border-box;
   position: absolute;
-  left: 2px;
-  right: 2px;
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -550,6 +590,31 @@ onUnmounted(() => {
   border-left-color: var(--rili-flow-done);
   background-color: var(--rili-flow-done-bg);
   color: var(--rili-flow-done-text);
+}
+
+/* 个人日程：颜色来自日程自身（类型色或用户自选色） */
+.flow-block.personal {
+  border-left-color: var(--item-color);
+  background-color: color-mix(in srgb, var(--item-color) 14%, transparent);
+  color: var(--rili-text-1);
+}
+
+/* 全天条目：表头全天区里的短条 */
+.allday-chip {
+  box-sizing: border-box;
+  margin: 2px 4px 0;
+  padding: 0 4px;
+  height: 18px;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--rili-text-1);
+  cursor: pointer;
+  border-left: 3px solid var(--item-color);
+  border-radius: 2px;
+  background-color: color-mix(in srgb, var(--item-color) 12%, transparent);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .flow-block-title {

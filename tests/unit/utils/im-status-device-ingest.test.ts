@@ -2,6 +2,7 @@
  * P1-1 边界：user_status / device_kick 入站
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { IM_TAB_INSTANCE_STORAGE_KEY } from '@/utils/websocket';
 import { dispatchRealtimePayload, handleDeviceKick } from '@/views/_business/im/im/utils/im-realtime-ingest';
 
 const updateTypingStatus = vi.fn();
@@ -39,7 +40,9 @@ describe('P1-1 status/device ingest boundaries', () => {
     updateUserOnlineStatus.mockClear();
     updateUserPresenceStatus.mockClear();
     disconnect.mockClear();
-    localStorage.setItem('im_client_instance_id', 'local-dev');
+    // 本端实例 ID 的介质是 sessionStorage（写入方 utils/websocket.ts#getOrCreateImTabInstanceId），
+    // 与 handleDeviceKick 的读取口径保持一致
+    sessionStorage.setItem(IM_TAB_INSTANCE_STORAGE_KEY, 'local-dev');
   });
 
   it('user_status 更新 presence 与 online', () => {

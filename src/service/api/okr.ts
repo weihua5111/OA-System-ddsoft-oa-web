@@ -1,544 +1,836 @@
 /**
- * OKR 目标管理系统 - 前端唯一数据出口
+ * OKR 目标管理系统 —— 前端唯一数据出口（真实接口）
  *
- * 20261010-chenweihua（关键取舍，与 collab-task 刻意不同）：
- * - collab-task 的 realCall() 会catch 全部异常静默回退 Mock，v3.1 §5.4 明确禁止 ——
- *   静默兜底会掩盖真实的鉴权/接口错误，联调时难以定位。OKR 宁可显式抛错，也不给假数据；
- * - 对接后端时**只改本文件**：USE_MOCK 置 false，并把对应 mockXxx() 换成 request()，
- *   页面 / types / utils / components / store 均零改动。
+ * 20261106-chenweihua：数据层整体重写，对齐**后端真实契约**。此前本文件挂在
+ * `@/views/okr/mock/service` 上，页面看到的形状由 mock 自造，与后端从未对过账；
+ * mock 层已删除，本文件是唯一出口。
+ *
+ * 三条不可违背的规则（依据见 `@/types/api/okr` 头部）：
+ *
+ * 1. **路径、方法、参数名逐条来自后端 Controller**，每个函数上方注释里写的就是那行端点；
+ *    后端没有的端点不写，也不用「前端拼一个近似路径」来凑。
+ * 2. **后端所有数字以字符串下发**（application.yml `write-numbers-as-strings: true`），
+ *    由本层唯一的 `castNumeric` 归一；ID 一律保持字符串 ——
+ *    19 位雪花 ID 过 `Number()` 会丢精度，那是数据错误，不是风格问题。
+ * 3. **请求失败一律抛出**，不回退假数据。页面拿到异常就是异常。
+ *
+ * 出参归一：后端 `R` 的外壳字段是 `msg`，前端的 `ApiResult` 用 `message`，
+ * 转换只发生在本层（`toApiResult`）。
  */
 import { request } from '@/service/request';
-import * as mock from '@/views/okr/mock/service';
 import type {
-  AchievementDistribution,
   ApiResult,
+  ChangeTargetType,
   Confidence,
+  InterventionType,
+  OkrAlignmentNode,
   OkrBlocker,
   OkrBlockerInput,
+  OkrCalendarCell,
+  OkrChainView,
   OkrChangeLog,
   OkrChangeLogInput,
   OkrCheckin,
   OkrCheckinInput,
   OkrCycle,
-  OkrCycleCreateInput,
-  OkrCycleUpdateInput,
-  OkrDashboardSummary,
+  OkrCycleCmd,
+  OkrDistribution,
+  OkrInterventionDecision,
+  OkrInterventionItem,
   OkrKeyResult,
-  OkrKeyResultCreateInput,
-  OkrKeyResultUpdateInput,
+  OkrKeyResultCmd,
+  OkrLastCycleCarry,
+  OkrLinkProfile,
+  OkrLinkSuggestion,
   OkrObjective,
-  OkrObjectiveCreateInput,
-  OkrObjectiveNode,
-  OkrObjectiveUpdateInput,
-  OkrOrgDrillNode,
+  OkrObjectiveCmd,
+  OkrProjectBrief,
+  OkrQualityData,
   OkrQuery,
   OkrRadarData,
   OkrReview,
-  OkrReviewCreateInput,
-  OkrReviewUpdateInput,
+  OkrReviewInput,
   OkrScore,
-  OkrScoreFinalizeInput,
-  OkrScoreSheet,
+  OkrScoreSheetRow,
+  OkrSummary,
+  OkrTaskBrief,
+  OkrTaskCreateCmd,
   OkrTaskLink,
+  OkrTaskLinkInput,
   OkrTeam,
   PageResult
 } from '@/types/api/okr';
 
-/**
- * 是否强制走 Mock。
- *
- * 20261104-chenweihua:切真实接口。Mock 模式保留，调试时改回 true 即可。
- * 对接后端后路由已移除 constant: true，需正常登录才能访问 OKR 模块。
- */
-const USE_MOCK = false;
+/* ==================== 请求底座 ==================== */
 
-/**
- * 🔴 寻址参数：列表查询条件 + 可选的实体 ID。
- *
- * 20261010-chenweihua:在 OkrQuery 上并入可选 id，而不是把它塞进 OkrQuery ——
- * OkrQuery 是「列表筛选条件」的业务语义（周期/团队/状态/关键词），
- * 实体 ID 不属于筛选条件；用交叉类型表达超集，既让 write 接口能传 id，
- * 又不会让读接口的调用点误以为可以拿 id 当筛选条件用。
- */
-type OkrPathParams = OkrQuery & { id?: string };
+type HttpMethod = 'GET' | 'POST';
 
-/**
- * 未来真实请求用的最小配置形状（避免为了一个类型去动@sa/axios 的全局声明）
- *
- * 20261010-chenweihua:params 用索引签名而不是 `Record<string, unknown>`——
- * OkrQuery 是 interface（没有隐式索引签名），整体赋给 Record<string, unknown> 会报 TS2322。
- * 🔴 data 是写接口的请求体形状：不能用 `AxiosError`/`AxiosRequestConfig` 之类的
- * 外部类型做形参 —— 本仓同时装了axios 1.13.2 与 1.18.1，两份 .d.ts 的同名类型
- * 来自不同包，用错版本会直接 TS2345。故这里只声明自己真正用到的三个字段。
- */
 interface OkrRequestConfig {
   url: string;
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE';
-  params?: { [key: string]: unknown };
-  /** 写接口的请求体 */
+  method: HttpMethod;
+  /** URL query：过滤条件以及后端 `@RequestParam` 那部分 */
+  params?: Record<string, unknown>;
+  /** 请求体：后端 `@RequestBody` 那部分 */
   data?: unknown;
 }
 
-/** Mock 直通（mock 层已返回 ApiResult，此处仅统一出口签名） */
-function fromMock<T>(p: Promise<ApiResult<T>>): Promise<ApiResult<T>> {
-  return p;
-}
+/**
+ * 后端 `write-numbers-as-strings` 打开后**所有**数值都以字符串下发，
+ * 这里声明本模块语义上确实是数字、需要归一的字段名。
+ *
+ * 🔴 刻意不含任何 `*Id` / `*No` / `*Flag` / 文本列：ID 转 `Number` 会丢精度，
+ * `char(1)` 标记列必须保持 `'0' | '1'`。
+ *
+ * `status` 在名单里，但只有任务域的 status 真是整数码；目标 / KR / 周期 / 阻塞 /
+ * 复盘的 status 是枚举名（`active`、`open`、`draft`…），靠下面的形状判据原样穿过。
+ */
+const NUMERIC_FIELDS: ReadonlySet<string> = new Set([
+  'total',
+  'pageNum',
+  'pageSize',
+  'weekCount',
+  'level',
+  'avgProgress',
+  'progress',
+  'weight',
+  'startValue',
+  'targetValue',
+  'currentValue',
+  'score',
+  'sortOrder',
+  'cycleWeek',
+  'suggestScore',
+  'finalScore',
+  'effectiveScore',
+  'weightShare',
+  'expectedProgress',
+  'actualProgress',
+  'avgScore',
+  'priority',
+  'budget',
+  'status',
+  'objectiveCount',
+  'krCount',
+  'keyResultCount',
+  'openBlockerCount',
+  'onTrackCount',
+  'atRiskCount',
+  'offTrackCount',
+  'reviewCount',
+  'totalCount',
+  'finishedCount',
+  'overdueCount',
+  'supportCount',
+  'milestoneCount',
+  'reachedMilestoneCount',
+  'overdueMilestoneCount'
+]);
+
+/** 纯数字字面量（含小数与负数）。后端 BigDecimal / Integer 下发的就是这种文本 */
+const NUMERIC_TEXT = /^-?\d+(\.\d+)?$/;
 
 /**
- * 空结果占位：mock 层尚未实现的写入函数先用它兜底，
- * 切真实接口后自动走后端，mock 模式下返回空数据不报错。
- */
-function emptyResult<T>(): Promise<ApiResult<T>> {
-  return Promise.resolve({ code: 200, message: 'success', data: null as unknown as T });
-}
-
-/**
- * transform 之后，返回值是否仍带 `code` 字段（即 R 外壳尚未被剥掉）。
+ * 递归把 `NUMERIC_FIELDS` 命中的字符串值转成 number。
  *
- * 20261010-chenweihua:这是判定「要不要重新包装」的唯一依据。
- * service/request/index.ts 的 transform 会剥掉普通 R<T> 与 RuoYi 分页的外壳，
- * 但 `data` 为 null、响应体带 rows、以及带 code 的其它响应会**原样**返回整个外壳。
- * 注意「无 code 字段」那种情况 transform 也会裸返回，但那时它已经**不是**外壳了，
- * 故这里只认 code 字段，不靠猜。
- */
-function looksLikeEnvelope(value: unknown): value is ApiResult<unknown> {
-  return typeof value === 'object' && value !== null && 'code' in value;
-}
-
-/**
- * 真实请求包装：显式抛错，不静默兜底（v3.1 §5.4）。
+ * 双重判据（字段在名单内 **且** 值本身是数字字面量）意味着：名单里多写一个名字
+ * 不会把字符串字段改坏，少写一个只会让该字段停在字符串上、由类型检查与页面暴露。
  *
- * 20261010-chenweihua:🔴 本函数原先把 request() 的data 直接当 ApiResult<T> 返回，是错的 ——
- * `request` 是 createFlatRequest，其 transform 已经把后端 R 外壳剥掉了：
- *   · 普通 R<T>          → 返回 T 本身（不再是 {code,msg,data}）
- *   · RuoYi 分页{total}  → 返回 {total,list}
- *   · data 为 null       → 返回整个 R 外壳（保留 code/msg）
- *   · 响应无 code 字段    → 裸返回整个响应体
- * 四种形态并存，若按固定形状解包，切真实接口后所有页面都会拿到 undefined（全线空白）。
- *
- * 故这里**按形态重新包装**成ApiResult<T>：让真实路径与 mock 路径的返回形状完全一致，
- * 13 个页面与 useOkrPage 零改动，也不用给后端定死分页/无返回体接口的出参形状。
+ * @param keep 本次调用要豁免的字段名（如项目简报的 `status` 是字符串编码）
  */
-export async function fromReal<T>(config: OkrRequestConfig): Promise<ApiResult<T>> {
-  const { data, error } = await request<unknown>(config);
-  // 两条错误路径都要覆盖：HTTP/网络错误走 {error}，业务码失败(code∉{0,200})在
-  // createFlatRequest 里被 re-throw（见 packages/axios/src/index.ts），
-  // 因此上面的 await 已经把它抛出去了，这里只需处理 {error} 这一支。
-  if (error) throw new Error(`[OKR] ${config.url} 请求失败：${error.message}`);
-
-  // transform 少数分支会**原样**返回 R 外壳（带 code），需按外壳里的实际载荷还原：
-  //   · 带 rows  → 列表接口的载荷在 rows 上（外壳没有 data，直接透传会让 res.data 为 undefined）
-  //   · 只有 code/msg（data 为 null）→ 载荷就是 null，表示该接口无返回体
-  if (looksLikeEnvelope(data)) {
-    const envelope = data as ApiResult<unknown> & { rows?: unknown };
-    return {
-      code: envelope.code,
-      message: envelope.message,
-      data: ('rows' in envelope ? envelope.rows : envelope.data) as T
-    };
+function castNumeric(value: unknown, keep?: ReadonlySet<string>): unknown {
+  if (Array.isArray(value)) {
+    return value.map(item => castNumeric(item, keep));
   }
-  return { code: 200, message: 'success', data: data as T };
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
+  const out: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+    const coercible = !keep?.has(key) && NUMERIC_FIELDS.has(key) && typeof item === 'string' && NUMERIC_TEXT.test(item);
+    out[key] = coercible ? Number(item) : castNumeric(item, keep);
+  }
+  return out;
+}
+
+/** `Map<K, Number>` 出参：键本来就是字符串，值同样是数字字符串 */
+function castNumberMap(value: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (value && typeof value === 'object') {
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      if (typeof item === 'string' || typeof item === 'number') {
+        const raw = String(item);
+        if (NUMERIC_TEXT.test(raw)) out[key] = Number(raw);
+      }
+    }
+  }
+  return out;
 }
 
 /**
- * 统一出口：本期恒走 Mock；USE_MOCK=false 后自动切真实
+ * 只保留有值的查询参数。
  *
- * 20261010-chenweihua:method/params 收成单个 options 对象，一是别把 max-params 顶穿，
- * 二是调用处的真实意图（筛选条件）不该被位置参数拆散——`call('/okr/score/sheet', fn, { params: query })`
- * 里那个 'GET' 纯属占位，读者得数着位置才知道 query 传给了谁。
- *
- * 🔴 写接口扩展（20261010）：新增 body 形参，路径参数（id）仍走 params ——
- * 后端 `/okr/objective/{id}` 的 id 既能作路径段也能作 query，两种后端写法都能接。
- * body 独立于 params 是因为语义不同：params 是筛选/寻址条件（进 URL），
- * body 是待写入的实体（进请求体）；混在一起会让「哪些字段会出现在浏览器地址栏」
- * 这件安全相关的事失去判断依据。
- * OkrPathParams 只多一个可选 id，是 OkrQuery 的超集，不影响既有 23 个 fetch* 调用点。
+ * axios 会丢掉 `undefined`，但 `''` 会拼成 `?deptId=`；后端
+ * `@RequestParam(required = false) Long deptId` 收到空串在类型转换期就报错，
+ * 所以空串必须在出门前剔除 —— 这不是防御，是后端的真实约束。
  */
-function call<T>(
-  url: string,
-  mockFn: () => Promise<ApiResult<T>>,
-  options: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; params?: OkrPathParams; body?: unknown } = {}
-): Promise<ApiResult<T>> {
-  const { method = 'GET', params, body } = options;
-  // 🔴 query 必须透传给真实请求。此前 call() 完全不接收查询参数，
-  // 导致切真实接口后 cycleId/teamId/keyword 永远发不出去，页面只能看到全量数据。
-  // 展开成索引签名再传：OkrQuery 是 interface，整体赋给 Record<string,unknown> 会报 TS2322
-  return USE_MOCK ? fromMock(mockFn()) : fromReal<T>({ url, method, params: { ...params }, data: body });
+function toParams(query?: object): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!query) return out;
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== '') out[key] = value;
+  }
+  return out;
 }
 
-/* ==================== 团队 / 周期 ==================== */
+/**
+ * 把 transform 之后的载荷还原成 `ApiResult<T>`。
+ *
+ * `service/request` 的 transform 对后端 `R` 有四种走向，本层只需区分两种：
+ * - `R<PageResultVO>` → 已被剥成 `{total, rows, pageNum, pageSize}`；
+ * - `R<List>` / `R<Long>` / `R<String>` / `R<Map>` → 已被剥成载荷本身；
+ * - `R<Void>`（data 为 null，update / remove / decide 一类）→ transform **原样返回整个外壳**，
+ *   外壳字段是 `code` / `msg` / `data`，这里把 `msg` 归一为 `message`。
+ *
+ * 🔴 业务码非 0 的失败在 `createFlatRequest` 里已被抛出，走不到这里；
+ * 这里不做兜底，也不返回假数据。
+ */
+function toApiResult<T>(payload: unknown): ApiResult<T> {
+  if (payload && typeof payload === 'object' && 'code' in payload && 'msg' in payload) {
+    const envelope = payload as { code: number; msg?: string; rows?: unknown; data?: unknown };
+    const data = ('rows' in envelope ? envelope.rows : envelope.data) as T;
+    return { code: envelope.code, message: envelope.msg ?? '', data };
+  }
+  return { code: 200, message: 'success', data: payload as T };
+}
 
-// 20261104-chenweihua:TODO 后端无 TeamController，团队列表待补
+async function call<T>(config: OkrRequestConfig, keep?: ReadonlySet<string>): Promise<ApiResult<T>> {
+  const { data, error } = await request<unknown>(config);
+  if (error) throw new Error(`[OKR] ${config.method} ${config.url} 请求失败：${error.message}`);
+  return toApiResult<T>(castNumeric(data, keep));
+}
+
+function get<T>(url: string, params?: Record<string, unknown>, keep?: ReadonlySet<string>) {
+  return call<T>({ url, method: 'GET', params }, keep);
+}
+
+function post<T>(url: string, options: { params?: Record<string, unknown>; data?: unknown } = {}) {
+  return call<T>({ url, method: 'POST', params: options.params, data: options.data });
+}
+
+/**
+ * 列表语义端点的统一取数。
+ *
+ * 后端对目标 / KR / 打卡 / 评分 / 留痕 / 复盘只给了分页端点，而页面的「列表」要一次拿全，
+ * 故固定取一大页并把 `rows` 摊平，让页面按列表消费；真正的分页表格另有 `fetch*Page`。
+ *
+ * 🔴 20261106-chenweihua：`res.data` 有两种真实形态，只按其中一种取会静默返回空列表：
+ * - `R<PageResultVO>` 被 transform 剥成 `{total, rows}` —— 在这里再取 `.rows`；
+ * - MyBatis-Plus `TableDataInfo`（`{code, msg, rows, total}`）没有 `data` 字段，
+ *   `toApiResult` 已经把 `rows` 摊进 `data`，这里拿到的**就是数组本身**。
+ * 早期版本只写 `res.data.rows ?? []`，第二种形态下 `Array.rows === undefined`
+ * ⇒ 页面永远显示「暂无数据」而接口 200，正是最难查的假成功，由
+ * `apiEnvelope.spec.ts` 的 rows 摊平用例钉住。
+ */
+async function listAll<T>(
+  query: OkrQuery | undefined,
+  fetchPage: (q?: OkrQuery) => Promise<ApiResult<PageResult<T> | T[]>>
+): Promise<ApiResult<T[]>> {
+  const res = await fetchPage({ pageSize: 500, ...query });
+  const payload = res.data;
+  const rows = Array.isArray(payload) ? payload : payload?.rows;
+  return { ...res, data: rows ?? [] };
+}
+
+/** 项目网关：`status` / `statusLabel` 是项目域自定义的字符串编码，不做数值归一 */
+const KEEP_PROJECT_STRINGS: ReadonlySet<string> = new Set(['status']);
+
+/* ==================== 团队（sys_dept 真实部门名） ==================== */
+
+/** `GET /okr/team/list` → `List<TeamOption>` */
 export function fetchTeams(): Promise<ApiResult<OkrTeam[]>> {
-  return call('/okr/team/list', () => mock.fetchTeams());
+  return get<OkrTeam[]>('/okr/team/list');
 }
 
-export function fetchCycles(query?: OkrQuery): Promise<ApiResult<OkrCycle[]>> {
-  return call('/okr/cycle/list', () => mock.fetchCycles(query), { params: query });
+/* ==================== 周期 CycleController ==================== */
+
+/** `GET /okr/cycle/page`（pageNum, pageSize, status, keyword） */
+export function fetchCyclePage(query?: OkrQuery): Promise<ApiResult<PageResult<OkrCycle>>> {
+  return get<PageResult<OkrCycle>>('/okr/cycle/page', toParams(query));
 }
 
+/** `GET /okr/cycle/list` → 全量周期（下拉用，后端无入参） */
+export function fetchCycles(): Promise<ApiResult<OkrCycle[]>> {
+  return get<OkrCycle[]>('/okr/cycle/list');
+}
+
+/** `GET /okr/cycle/current` → `is_current='1'` 的那条；没有则后端返回 null */
+export function fetchCurrentCycle(): Promise<ApiResult<OkrCycle | null>> {
+  return get<OkrCycle | null>('/okr/cycle/current');
+}
+
+/** `GET /okr/cycle/{id}` */
 export function fetchCycleById(id: string): Promise<ApiResult<OkrCycle>> {
-  return call(`/okr/cycle/${id}`, () => mock.fetchCycleById(id));
+  return get<OkrCycle>(`/okr/cycle/${id}`);
 }
 
-/* ==================== 目标 ==================== */
-
-// 20261104-chenweihua:前端 /okr/objective/list → 后端 /okr/goal/page（分页端点）
-export function fetchObjectives(query?: OkrQuery): Promise<ApiResult<OkrObjective[]>> {
-  return call('/okr/goal/page', () => mock.fetchObjectives(query), { params: query });
+/** `POST /okr/cycle`（body=`CycleCmd`）→ 新建后的主键 */
+export function createCycle(cmd: OkrCycleCmd): Promise<ApiResult<string>> {
+  return post<string>('/okr/cycle', { data: cmd });
 }
 
-// 20261104-chenweihua:前端 /okr/objective/tree → 后端 /okr/goal/tree
-export function fetchObjectiveTree(query?: OkrQuery): Promise<ApiResult<OkrObjectiveNode[]>> {
-  return call('/okr/goal/tree', () => mock.fetchObjectiveTree(query), { params: query });
-}
-
-// 20261104-chenweihua:前端 /okr/objective/{id} → 后端 /okr/goal/{id}
-export function fetchObjectiveById(id: string): Promise<ApiResult<OkrObjective>> {
-  return call(`/okr/goal/${id}`, () => mock.fetchObjectiveById(id));
-}
-
-/* ==================== KR ==================== */
-
-// 20261104-chenweihua:前端 /okr/key-result/list → 后端 /okr/keyResult/page（分页）
-export function fetchKeyResults(query?: OkrQuery): Promise<ApiResult<OkrKeyResult[]>> {
-  return call('/okr/keyResult/page', () => mock.fetchKeyResults(query), { params: query });
-}
-
-// 20261104-chenweihua:前端 /okr/key-result/by-objective/{id} → 后端 /okr/keyResult/list?objectiveId=
-export function fetchKeyResultsByObjective(objectiveId: string): Promise<ApiResult<OkrKeyResult[]>> {
-  return call('/okr/keyResult/list', () => mock.fetchKeyResultsByObjective(objectiveId), {
-    params: { id: objectiveId, objectiveId } as OkrPathParams
-  });
-}
-
-// 20261104-chenweihua:前端 /okr/key-result/{id} → 后端 /okr/keyResult/{id}
-export function fetchKeyResultById(id: string): Promise<ApiResult<OkrKeyResult>> {
-  return call(`/okr/keyResult/${id}`, () => mock.fetchKeyResultById(id));
-}
-
-export function fetchKeyResultPage(query: OkrQuery): Promise<ApiResult<PageResult<OkrKeyResult>>> {
-  return call('/okr/keyResult/page', () => mock.fetchKeyResultPage(query), { params: query });
-}
-
-/* ==================== 打卡 ==================== */
-
-// 20261104-chenweihua:前端 /okr/checkin/list → 后端 /okr/checkin/page
-export function fetchCheckins(query?: OkrQuery): Promise<ApiResult<OkrCheckin[]>> {
-  return call('/okr/checkin/page', () => mock.fetchCheckins(query), { params: query });
-}
-
-// 20261104-chenweihua:后端日历端点按 keyResultId 取单 KR，前端日历页按 cycleId 看全周期；
-// 用 page 接口按 cycleId 筛选取列表，前端日历组件自行聚合渲染。
-export function fetchCheckinCalendar(cycleId: string): Promise<ApiResult<OkrCheckin[]>> {
-  return call('/okr/checkin/page', () => mock.fetchCheckinCalendar(cycleId), {
-    params: { cycleId } as OkrPathParams
-  });
-}
-
-/* ==================== 阻塞 ==================== */
-
-// 20261104-chenweihua:前端 /okr/blocker/list → 后端 /okr/blocker/open（风险看板，按 cycleId+deptId）
-export function fetchBlockers(query?: OkrQuery): Promise<ApiResult<OkrBlocker[]>> {
-  return call('/okr/blocker/open', () => mock.fetchBlockers(query), { params: query });
-}
-
-/* ==================== 评分 ==================== */
-
-export function fetchScores(query?: OkrQuery): Promise<ApiResult<OkrScore[]>> {
-  return call('/okr/score/list', () => mock.fetchScores(query), { params: query });
+/** `POST /okr/cycle/update`（body=`CycleCmd`，`id` 必填） */
+export function updateCycle(cmd: OkrCycleCmd): Promise<ApiResult<null>> {
+  return post<null>('/okr/cycle/update', { data: cmd });
 }
 
 /**
- * 周期评分表（后端已 join 好 KR 标题/权重，前端不再自己拼对象）
+ * `POST /okr/cycle/{id}/status?status=`
  *
- * 🔴 cycleId 必须参与过滤：评分表是「某一个周期的评分清单」，混周期数据在业务上就是错的。
- * 缺省取当前执行中的周期；显式切到已归档周期时照样能取到该周期的历史定稿记录。
- * 返回容器带 cycleId/cycleName，页面据此告知用户在看哪个周期（不靠本地 store 反推）。
+ * 🔴 后端状态机**单向逐级**（draft→active→scoring→archived），跳步与回退直接报错；
+ * `archived` 后整条周期只读，其它写接口一律拒绝。
  */
-export function fetchScoreSheet(query?: OkrQuery): Promise<ApiResult<OkrScoreSheet>> {
-  return call('/okr/score/sheet', () => mock.fetchScoreSheet(query), { params: query });
+export function changeCycleStatus(id: string, status: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/cycle/${id}/status`, { params: { status } });
 }
 
-/* ==================== 变更 / 复盘 ==================== */
-
-// 20261104-chenweihua:前端 /okr/change-log/list → 后端 /okr/changelog/page
-export function fetchChangeLogs(query?: OkrQuery): Promise<ApiResult<OkrChangeLog[]>> {
-  return call('/okr/changelog/page', () => mock.fetchChangeLogs(query), { params: query });
+/** `POST /okr/cycle/{id}/current` —— 全表至多一条当前周期，后端负责把旧的置 '0' */
+export function setCurrentCycle(id: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/cycle/${id}/current`);
 }
 
-// 20261104-chenweihua:后端 /okr/review/cycle/{cycleId} 用路径参数，从 query 取 cycleId 拼路径。
-export function fetchReviews(query?: OkrQuery): Promise<ApiResult<OkrReview[]>> {
-  const cycleId = query?.cycleId ?? '';
-  return call(`/okr/review/cycle/${cycleId}`, () => mock.fetchReviews(query), { params: query });
-}
-
-/* ==================== 任务关联（M11，只读） ==================== */
-
-// 20261104-chenweihua:前端 /okr/link/task-list → 后端 /okr/link/tasks/{keyResultId}
-export function fetchTaskLinks(keyResultId: string): Promise<ApiResult<OkrTaskLink[]>> {
-  return call(`/okr/link/tasks/${keyResultId}`, () => mock.fetchTaskLinks(keyResultId));
-}
-
-/** 全量任务关联（看板汇总用） */
-// 20261104-chenweihua:后端 TaskLinkController /keyResults 端点返回所有有任务关联的 KR 概览。
-export function fetchAllTaskLinks(): Promise<ApiResult<OkrTaskLink[]>> {
-  return call('/okr/link/keyResults', () => mock.fetchAllTaskLinks());
-}
-
-/* ==================== 统计（M8） ==================== */
-
-export function fetchRadarData(query?: OkrQuery): Promise<ApiResult<OkrRadarData>> {
-  return call('/okr/stat/radar', () => mock.fetchRadarData(query), { params: query });
-}
-
-// 20261104-chenweihua:前端 /okr/stat/achievement → 后端 /okr/stat/distribution
-export function fetchAchievementDistribution(query?: OkrQuery): Promise<ApiResult<AchievementDistribution[]>> {
-  return call('/okr/stat/distribution', () => mock.fetchAchievementDistribution(query), { params: query });
-}
-
-// 20261104-chenweihua:后端 StatController 已补 /summary 汇总端点（objectiveCount/krCount/三档信心度计数/avgScore）
-export function fetchDashboardSummary(query?: OkrQuery): Promise<ApiResult<OkrDashboardSummary>> {
-  return call('/okr/stat/summary', () => mock.fetchDashboardSummary(query), { params: query });
-}
-
-// 20261104-chenweihua:后端 /okr/stat/alignmentTree 即组织对齐树，前端 org-drill 语义对齐此端点。
-export function fetchOrgDrill(query?: OkrQuery): Promise<ApiResult<OkrOrgDrillNode>> {
-  return call('/okr/stat/alignmentTree', () => mock.fetchOrgDrill(query), { params: query });
-}
-
-/* ==================== 写入（CRUD） ==================== */
-
-/**
- * 🔴 写函数统一契约（20261010）
- *
- * - 与 fetch* 完全同构：都返回 ApiResult<T>，USE_MOCK 翻 false 即切真实接口，页面零改动；
- * - 20261104-chenweihua:后端写接口统一用 POST（create=POST /xxx，update=POST /xxx/update，remove=POST /xxx/{id}/remove），
- *   不再用 PUT/DELETE。后端 ObjectiveCmd 等命令对象自带 id 字段，故 update 走 body 而非路径参数。
- * - 删除类接口统一返回 ApiResult<null>：删除不需要载荷，但保持 ApiResult 外壳，
- *   页面才能用同一套「code 判成功」的写法，不必为删除单开一个分支。
- */
-
-// 20261104-chenweihua:前端 POST /okr/objective → 后端 POST /okr/goal
-export function createObjective(input: OkrObjectiveCreateInput): Promise<ApiResult<OkrObjective>> {
-  return call('/okr/goal', () => mock.createObjective(input), { method: 'POST', body: input });
-}
-
-// 20261104-chenweihua:前端 PUT /okr/objective/{id} → 后端 POST /okr/goal/update（body 带 id）
-export function updateObjective(id: string, input: OkrObjectiveUpdateInput): Promise<ApiResult<OkrObjective>> {
-  return call('/okr/goal/update', () => mock.updateObjective(id, input), {
-    method: 'POST',
-    params: { id },
-    body: { ...input, id }
-  });
-}
-
-// 20261104-chenweihua:前端 DELETE /okr/objective/{id} → 后端 POST /okr/goal/{id}/remove
-export function removeObjective(id: string, reason?: string): Promise<ApiResult<null>> {
-  return call(`/okr/goal/${id}/remove`, () => mock.removeObjective(id, reason), {
-    method: 'POST',
-    params: { id },
-    body: { reason }
-  });
-}
-
-// 20261104-chenweihua:前端 POST /okr/key-result → 后端 POST /okr/keyResult
-export function createKeyResult(input: OkrKeyResultCreateInput): Promise<ApiResult<OkrKeyResult>> {
-  return call('/okr/keyResult', () => mock.createKeyResult(input), { method: 'POST', body: input });
-}
-
-// 20261104-chenweihua:前端 PUT /okr/key-result/{id} → 后端 POST /okr/keyResult/update
-export function updateKeyResult(id: string, input: OkrKeyResultUpdateInput): Promise<ApiResult<OkrKeyResult>> {
-  return call('/okr/keyResult/update', () => mock.updateKeyResult(id, input), {
-    method: 'POST',
-    params: { id },
-    body: { ...input, id }
-  });
-}
-
-// 20261104-chenweihua:前端 DELETE /okr/key-result/{id} → 后端 POST /okr/keyResult/{id}/remove
-export function removeKeyResult(id: string, reason?: string): Promise<ApiResult<null>> {
-  return call(`/okr/keyResult/${id}/remove`, () => mock.removeKeyResult(id, reason), {
-    method: 'POST',
-    params: { id },
-    body: { reason }
-  });
-}
-
-export function createCycle(input: OkrCycleCreateInput): Promise<ApiResult<OkrCycle>> {
-  return call('/okr/cycle', () => mock.createCycle(input), { method: 'POST', body: input });
-}
-
-// 20261104-chenweihua:前端 PUT /okr/cycle/{id} → 后端 POST /okr/cycle/update
-export function updateCycle(id: string, input: OkrCycleUpdateInput): Promise<ApiResult<OkrCycle>> {
-  return call('/okr/cycle/update', () => mock.updateCycle(id, input), {
-    method: 'POST',
-    params: { id },
-    body: { ...input, id }
-  });
-}
-
-// 20261104-chenweihua:前端 POST /okr/review → 后端 POST /okr/review/draft（草稿保存）
-export function createReview(input: OkrReviewCreateInput): Promise<ApiResult<OkrReview>> {
-  return call('/okr/review/draft', () => mock.createReview(input), { method: 'POST', body: input });
-}
-
-// 20261104-chenweihua:后端复盘更新走 POST /okr/review/draft（草稿保存），body 带 id。
-export function updateReview(id: string, input: OkrReviewUpdateInput): Promise<ApiResult<OkrReview>> {
-  return call('/okr/review/draft', () => mock.updateReview(id, input), {
-    method: 'POST',
-    params: { id },
-    body: { ...input, id }
-  });
-}
-
-// 20261104-chenweihua:后端 ChangeLogController 已补 POST / 手动补记留痕端点（业务自动写入 + 前端手动补记两条路径并存）
-export function createChangeLog(input: OkrChangeLogInput): Promise<ApiResult<OkrChangeLog>> {
-  return call('/okr/changelog', () => mock.createChangeLog(input), { method: 'POST', body: input });
-}
-
-/* ==================== 打卡写入（20261104-chenweihua） ==================== */
-
-// 20261104-chenweihua:新建打卡记录。
-export function createCheckin(input: OkrCheckinInput): Promise<ApiResult<OkrCheckin>> {
-  return call('/okr/checkin', () => emptyResult<OkrCheckin>(), { method: 'POST', body: input });
-}
-
-// 20261104-chenweihua:更新打卡数值与信心度。
-export function updateCheckinValue(
-  id: string,
-  currentValue: number,
-  confidence: Confidence
-): Promise<ApiResult<OkrCheckin>> {
-  return call(`/okr/checkin/${id}/value`, () => emptyResult<OkrCheckin>(), {
-    method: 'POST',
-    params: { id },
-    body: { currentValue, confidence }
-  });
-}
-
-// 20261104-chenweihua:更新打卡描述文字。
-export function updateCheckinNarrative(id: string, progressNote: string): Promise<ApiResult<OkrCheckin>> {
-  return call(`/okr/checkin/${id}/narrative`, () => emptyResult<OkrCheckin>(), {
-    method: 'POST',
-    params: { id },
-    body: { progressNote }
-  });
-}
-
-// 20261104-chenweihua:删除打卡记录。
-export function removeCheckin(id: string): Promise<ApiResult<null>> {
-  return call(`/okr/checkin/${id}/remove`, () => emptyResult<null>(), {
-    method: 'POST',
-    params: { id }
-  });
-}
-
-/* ==================== 阻塞项写入（20261104-chenweihua） ==================== */
-
-// 20261104-chenweihua:新建阻塞项。
-export function createBlocker(input: OkrBlockerInput): Promise<ApiResult<OkrBlocker>> {
-  return call('/okr/blocker', () => emptyResult<OkrBlocker>(), { method: 'POST', body: input });
-}
-
-// 20261104-chenweihua:解决阻塞项。
-export function resolveBlocker(id: string): Promise<ApiResult<OkrBlocker>> {
-  return call(`/okr/blocker/${id}/resolve`, () => emptyResult<OkrBlocker>(), {
-    method: 'POST',
-    params: { id }
-  });
-}
-
-// 20261104-chenweihua:关闭阻塞项。
-export function closeBlocker(id: string): Promise<ApiResult<OkrBlocker>> {
-  return call(`/okr/blocker/${id}/close`, () => emptyResult<OkrBlocker>(), {
-    method: 'POST',
-    params: { id }
-  });
-}
-
-// 20261104-chenweihua:删除阻塞项。
-export function removeBlocker(id: string): Promise<ApiResult<null>> {
-  return call(`/okr/blocker/${id}/remove`, () => emptyResult<null>(), {
-    method: 'POST',
-    params: { id }
-  });
-}
-
-/* ==================== 评分写入（20261104-chenweihua） ==================== */
-
-// 20261104-chenweihua:保存 KR 评分。
-export function saveScore(
-  keyResultId: string,
-  input: { score: number; confidence: Confidence }
-): Promise<ApiResult<OkrScore>> {
-  return call(`/okr/score/save/${keyResultId}`, () => emptyResult<OkrScore>(), {
-    method: 'POST',
-    params: { keyResultId },
-    body: input
-  });
-}
-
-// 20261104-chenweihua:定稿评分。
-export function finalizeScore(id: string, input: OkrScoreFinalizeInput): Promise<ApiResult<OkrScore>> {
-  return call(`/okr/score/${id}/finalize`, () => emptyResult<OkrScore>(), {
-    method: 'POST',
-    params: { id },
-    body: input
-  });
-}
-
-// 20261104-chenweihua:锁定评分（不可再改）。
-export function lockScore(id: string): Promise<ApiResult<null>> {
-  return call(`/okr/score/${id}/lock`, () => emptyResult<null>(), {
-    method: 'POST',
-    params: { id }
-  });
-}
-
-/* ==================== 复盘操作（20261104-chenweihua） ==================== */
-
-// 20261104-chenweihua:提交复盘（正式发布）。
-export function submitReview(id: string): Promise<ApiResult<OkrReview>> {
-  return call('/okr/review/submit', () => emptyResult<OkrReview>(), {
-    method: 'POST',
-    params: { id },
-    body: { id }
-  });
-}
-
-// 20261104-chenweihua:分享复盘。
-export function shareReview(id: string): Promise<ApiResult<null>> {
-  return call(`/okr/review/${id}/share`, () => emptyResult<null>(), {
-    method: 'POST',
-    params: { id }
-  });
-}
-
-// 20261104-chenweihua:删除复盘。
-export function removeReview(id: string): Promise<ApiResult<null>> {
-  return call(`/okr/review/${id}/remove`, () => emptyResult<null>(), {
-    method: 'POST',
-    params: { id }
-  });
-}
-
-/* ==================== 周期删除（20261104-chenweihua） ==================== */
-
-// 20261104-chenweihua:删除周期。
+/** `POST /okr/cycle/{id}/remove` */
 export function removeCycle(id: string): Promise<ApiResult<null>> {
-  return call(`/okr/cycle/${id}/remove`, () => emptyResult<null>(), {
-    method: 'POST',
-    params: { id }
-  });
+  return post<null>(`/okr/cycle/${id}/remove`);
+}
+
+/* ==================== 目标 ObjectiveController（/okr/goal） ==================== */
+
+/** `GET /okr/goal/page`（pageNum, pageSize, cycleId, ownerId, deptId, status, keyword） */
+export function fetchObjectivePage(query?: OkrQuery): Promise<ApiResult<PageResult<OkrObjective>>> {
+  return get<PageResult<OkrObjective>>('/okr/goal/page', toParams(query));
+}
+
+/** 目标列表：见 `listAll` 的说明 */
+export function fetchObjectives(query?: OkrQuery): Promise<ApiResult<OkrObjective[]>> {
+  return listAll(query, fetchObjectivePage);
 }
 
 /**
- * 目标下 KR 权重合计（表单实时提示「合计应为 100%」用）
+ * `GET /okr/goal/tree?cycleId=` → `List<FeOkrObjective>`
  *
- * 20261010-chenweihua:单独导出而不让页面自己算 —— 页面手上的 KR 列表是筛选后的
- * （可能只含当前周期），拿它算合计会漏掉其它周期的 KR，得出偏小的错误权重和。
+ * 🔴 后端返回的是**平铺数组**，父子关系在 `parentId` 上（顶层为 `'0'`），
+ * 树要前端按 parentId 组装 —— 这个端点没有 `children` 字段，别指望它。
+ * 需要后端装配好的树请用 `fetchAlignmentTree`。
  */
-export function objectiveKeyResultWeight(objectiveId: string): number {
-  return mock.objectiveKeyResultWeight(objectiveId);
+export function fetchObjectiveTree(cycleId: string): Promise<ApiResult<OkrObjective[]>> {
+  return get<OkrObjective[]>('/okr/goal/tree', { cycleId });
+}
+
+/** `GET /okr/goal/{id}` */
+export function fetchObjectiveById(id: string): Promise<ApiResult<OkrObjective>> {
+  return get<OkrObjective>(`/okr/goal/${id}`);
+}
+
+/** `GET /okr/goal/{id}/progress` → 0-100 整数（后端现算，不落库） */
+export function fetchObjectiveProgress(id: string): Promise<ApiResult<number>> {
+  return get<number>(`/okr/goal/${id}/progress`);
+}
+
+/** `GET /okr/goal/count-advice?cycleId=&ownerId=` → 目标数量建议文案 */
+export function fetchObjectiveCountAdvice(cycleId: string, ownerId: string): Promise<ApiResult<string>> {
+  return get<string>('/okr/goal/count-advice', { cycleId, ownerId });
+}
+
+/** `POST /okr/goal`（body=`ObjectiveCmd`）→ 新建主键 */
+export function createObjective(cmd: OkrObjectiveCmd): Promise<ApiResult<string>> {
+  return post<string>('/okr/goal', { data: cmd });
+}
+
+/**
+ * `POST /okr/goal/update`（body=`ObjectiveCmd`，`id` 必填）
+ *
+ * 🔴 **整行覆盖**，不是 PATCH：后端 `update()` 是「查出 exist → 逐字段 set → 落库」，
+ * cmd 里没带的字段会被 set 成 null。所以编辑表单必须回填全部可编辑字段再提交，
+ * 只传改动过的字段等于把别的字段清空。
+ *
+ * 🔴 `parentId` / `cycleId` / `level` / `status` 不在 update 的覆盖范围内（改了也不生效）：
+ * 换父走 `updateObjectiveParent`，状态走 `abandonObjective`，周期归属不允许变更。
+ */
+export function updateObjective(cmd: OkrObjectiveCmd): Promise<ApiResult<null>> {
+  return post<null>('/okr/goal/update', { data: cmd });
+}
+
+/**
+ * `POST /okr/goal/{id}/parent?parentId=` —— 修改对齐（换父目标）。
+ *
+ * 20261106-chenweihua：这是对齐树「解除对齐 / 改对齐」唯一的落库入口。
+ * `parentId` 不传或传 `'0'` = 解除对齐（变顶层）。
+ * 后端会连带重算整棵子树的 `level`、按新同级校验权重合计，并拦下跨周期与成环；
+ * 这三条都会以业务异常返回，前端不要自己预校验成一套平行规则。
+ */
+export function updateObjectiveParent(id: string, parentId?: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/goal/${id}/parent`, { params: toParams({ parentId }) });
+}
+
+/** `POST /okr/goal/{id}/abandon?reason=` —— 原因必填，后端会写留痕 */
+export function abandonObjective(id: string, reason: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/goal/${id}/abandon`, { params: { reason } });
+}
+
+/** `POST /okr/goal/{id}/remove` */
+export function removeObjective(id: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/goal/${id}/remove`);
+}
+
+/* ==================== 关键结果 KeyResultController ==================== */
+
+/** `GET /okr/keyResult/page`（pageNum, pageSize, cycleId, objectiveId, ownerId, status, keyword） */
+export function fetchKeyResultPage(query?: OkrQuery): Promise<ApiResult<PageResult<OkrKeyResult>>> {
+  return get<PageResult<OkrKeyResult>>('/okr/keyResult/page', toParams(query));
+}
+
+/** KR 列表：见 `listAll` 的说明 */
+export function fetchKeyResults(query?: OkrQuery): Promise<ApiResult<OkrKeyResult[]>> {
+  return listAll(query, fetchKeyResultPage);
+}
+
+/** `GET /okr/keyResult/list?objectiveId=` */
+export function fetchKeyResultsByObjective(objectiveId: string): Promise<ApiResult<OkrKeyResult[]>> {
+  return get<OkrKeyResult[]>('/okr/keyResult/list', { objectiveId });
+}
+
+/** `GET /okr/keyResult/{id}` */
+export function fetchKeyResultById(id: string): Promise<ApiResult<OkrKeyResult>> {
+  return get<OkrKeyResult>(`/okr/keyResult/${id}`);
+}
+
+/** `POST /okr/keyResult`（body=`KeyResultCmd`）→ 新建主键 */
+export function createKeyResult(cmd: OkrKeyResultCmd): Promise<ApiResult<string>> {
+  return post<string>('/okr/keyResult', { data: cmd });
+}
+
+/**
+ * `POST /okr/keyResult/update`（body=`KeyResultCmd`，`id` 必填）
+ *
+ * 🔴 `KeyResultCmd` 里没有 `currentValue` / `progress` / `score` —— 后端刻意不让
+ * 「改 KR」顺带改进度。推进度只有打卡一个入口（`createCheckin`）。
+ */
+export function updateKeyResult(cmd: OkrKeyResultCmd): Promise<ApiResult<null>> {
+  return post<null>('/okr/keyResult/update', { data: cmd });
+}
+
+/** `POST /okr/keyResult/{id}/remove` */
+export function removeKeyResult(id: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/keyResult/${id}/remove`);
+}
+
+/* ==================== 打卡 CheckinController ==================== */
+
+/** `GET /okr/checkin/page`（pageNum, pageSize, cycleId, keyResultId, ownerId） */
+export function fetchCheckinPage(query?: OkrQuery): Promise<ApiResult<PageResult<OkrCheckin>>> {
+  return get<PageResult<OkrCheckin>>('/okr/checkin/page', toParams(query));
+}
+
+/** 打卡列表：见 `listAll` 的说明 */
+export function fetchCheckins(query?: OkrQuery): Promise<ApiResult<OkrCheckin[]>> {
+  return listAll(query, fetchCheckinPage);
+}
+
+/** `GET /okr/checkin/history/{keyResultId}` —— 单 KR 的全部打卡 */
+export function fetchCheckinHistory(keyResultId: string): Promise<ApiResult<OkrCheckin[]>> {
+  return get<OkrCheckin[]>(`/okr/checkin/history/${keyResultId}`);
+}
+
+/**
+ * `GET /okr/checkin/calendar/{keyResultId}?weekFrom=&weekTo=`
+ *
+ * 后端按**周期周次**补齐空格（`checked=false` 的格子照样返回），
+ * 前端直接按格渲染，不需要自己算哪几周没打卡。
+ */
+export function fetchCheckinCalendar(
+  keyResultId: string,
+  weekFrom?: number,
+  weekTo?: number
+): Promise<ApiResult<OkrCalendarCell[]>> {
+  return get<OkrCalendarCell[]>(`/okr/checkin/calendar/${keyResultId}`, toParams({ weekFrom, weekTo }));
+}
+
+/** `GET /okr/checkin/confidence/{keyResultId}` → 最近一次打卡的信心度 code；没打过卡后端给 null */
+export function fetchLatestConfidence(keyResultId: string): Promise<ApiResult<Confidence | null>> {
+  return get<Confidence | null>(`/okr/checkin/confidence/${keyResultId}`);
+}
+
+/**
+ * `POST /okr/checkin`（body=`FeOkrCheckin`）→ 打卡并**联动**重算 KR 进度。
+ *
+ * 🔴 这是唯一的进度写入口。objectiveId / cycleId / ownerId 由后端按 keyResultId
+ * 反查补全，前端只填 keyResultId / cycleWeek / currentValue / confidence / progressDesc / blockerFlag。
+ */
+export function createCheckin(input: OkrCheckinInput): Promise<ApiResult<string>> {
+  return post<string>('/okr/checkin', { data: input });
+}
+
+/** `POST /okr/checkin/{id}/value?currentValue=` —— 只改数值，不动信心度 */
+export function updateCheckinValue(id: string, currentValue: number): Promise<ApiResult<null>> {
+  return post<null>(`/okr/checkin/${id}/value`, { params: { currentValue } });
+}
+
+/** `POST /okr/checkin/{id}/narrative?confidence=&progressDesc=` —— 两项均可选 */
+export function updateCheckinNarrative(
+  id: string,
+  confidence?: Confidence,
+  progressDesc?: string
+): Promise<ApiResult<null>> {
+  return post<null>(`/okr/checkin/${id}/narrative`, { params: toParams({ confidence, progressDesc }) });
+}
+
+/** `POST /okr/checkin/{id}/remove` */
+export function removeCheckin(id: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/checkin/${id}/remove`);
+}
+
+/* ==================== 阻塞 BlockerController ==================== */
+
+/** `GET /okr/blocker/list/{keyResultId}` —— 含已解决 / 已关闭，KR 详情页用 */
+export function fetchBlockersByKr(keyResultId: string): Promise<ApiResult<OkrBlocker[]>> {
+  return get<OkrBlocker[]>(`/okr/blocker/list/${keyResultId}`);
+}
+
+/** `GET /okr/blocker/open?cycleId=&deptId=` —— 风险看板用，只回未闭环的 */
+export function fetchOpenBlockers(cycleId: string, deptId?: string): Promise<ApiResult<OkrBlocker[]>> {
+  return get<OkrBlocker[]>('/okr/blocker/open', toParams({ cycleId, deptId }));
+}
+
+/** `POST /okr/blocker`（body=`FeOkrBlocker`）→ 新建主键 */
+export function createBlocker(input: OkrBlockerInput): Promise<ApiResult<string>> {
+  return post<string>('/okr/blocker', { data: input });
+}
+
+/** `POST /okr/blocker/{id}/resolving` */
+export function markBlockerResolving(id: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/blocker/${id}/resolving`);
+}
+
+/** `POST /okr/blocker/{id}/escalate?escalateTo=` —— 升级到人，`escalated` 置 '1' */
+export function escalateBlocker(id: string, escalateTo: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/blocker/${id}/escalate`, { params: { escalateTo } });
+}
+
+/** `POST /okr/blocker/{id}/escalate/withdraw` */
+export function withdrawBlockerEscalation(id: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/blocker/${id}/escalate/withdraw`);
+}
+
+/** `POST /okr/blocker/{id}/resolve?resolveDesc=` —— 解决说明必填 */
+export function resolveBlocker(id: string, resolveDesc: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/blocker/${id}/resolve`, { params: { resolveDesc } });
+}
+
+/** `POST /okr/blocker/{id}/close?reason=` */
+export function closeBlocker(id: string, reason: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/blocker/${id}/close`, { params: { reason } });
+}
+
+/** `POST /okr/blocker/{id}/remove` */
+export function removeBlocker(id: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/blocker/${id}/remove`);
+}
+
+/* ==================== 评分 ScoreController ==================== */
+
+/** `GET /okr/score/page`（pageNum, pageSize, cycleId, targetType, deptId） */
+export function fetchScorePage(query?: OkrQuery): Promise<ApiResult<PageResult<OkrScore>>> {
+  return get<PageResult<OkrScore>>('/okr/score/page', toParams(query));
+}
+
+/** 评分列表：见 `listAll` 的说明 */
+export function fetchScores(query?: OkrQuery): Promise<ApiResult<OkrScore[]>> {
+  return listAll(query, fetchScorePage);
+}
+
+/** `GET /okr/score/list?cycleId=` */
+export function fetchScoresByCycle(cycleId: string): Promise<ApiResult<OkrScore[]>> {
+  return get<OkrScore[]>('/okr/score/list', { cycleId });
+}
+
+/**
+ * `GET /okr/score/sheet?cycleId=` → 后端 join 好的**扁平行**。
+ *
+ * 🔴 行里没有 `weightedScore`（那是 Java 侧方法，不进 JSON），需要时按
+ * `effectiveScore × weightShare` 现算；`title / ownerId / deptId` 已在行上，
+ * 前端不要再为了拿标题去反查 KR 列表。
+ */
+export function fetchScoreSheet(cycleId: string): Promise<ApiResult<OkrScoreSheetRow[]>> {
+  return get<OkrScoreSheetRow[]>('/okr/score/sheet', { cycleId });
+}
+
+/** `GET /okr/score/objectiveSummary?cycleId=` → `Map<objectiveId, 加权得分>` */
+export async function fetchObjectiveScoreSummary(cycleId: string): Promise<ApiResult<Record<string, number>>> {
+  const res = await get<Record<string, unknown>>('/okr/score/objectiveSummary', { cycleId });
+  return { ...res, data: castNumberMap(res.data) };
+}
+
+/** `GET /okr/score/keyResult/{keyResultId}` → 该 KR 已有评分；没有则后端返回 null */
+export function fetchScoreByKr(keyResultId: string): Promise<ApiResult<OkrScore | null>> {
+  return get<OkrScore | null>(`/okr/score/keyResult/${keyResultId}`);
+}
+
+/** `GET /okr/score/suggest/{keyResultId}` → 引擎**现算**的建议分（不落库） */
+export function suggestScore(keyResultId: string): Promise<ApiResult<OkrScore>> {
+  return get<OkrScore>(`/okr/score/suggest/${keyResultId}`);
+}
+
+/** `POST /okr/score/save/{keyResultId}` → 采纳建议分并落库，返回评分行主键 */
+export function saveSuggestedScore(keyResultId: string): Promise<ApiResult<string>> {
+  return post<string>(`/okr/score/save/${keyResultId}`);
+}
+
+/**
+ * `POST /okr/score/{id}/finalize?finalScore=&adjustReason=`
+ *
+ * 后端 `finalScore` 为 `BigDecimal`，取值 0-1；`adjustReason` 选填，
+ * 但人工分与建议分不一致时应当填 —— 留痕与复盘追溯靠它。
+ */
+export function finalizeScore(id: string, finalScore: number, adjustReason?: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/score/${id}/finalize`, { params: { finalScore, adjustReason } });
+}
+
+/** `POST /okr/score/{id}/lock` —— 锁定后不可再改 */
+export function lockScore(id: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/score/${id}/lock`);
+}
+
+/* ==================== 留痕 ChangeLogController ==================== */
+
+/** `GET /okr/changelog/page`（pageNum, pageSize, cycleId, targetType, targetId, action） */
+export function fetchChangeLogPage(query?: OkrQuery): Promise<ApiResult<PageResult<OkrChangeLog>>> {
+  return get<PageResult<OkrChangeLog>>('/okr/changelog/page', toParams(query));
+}
+
+/** 留痕列表：见 `listAll` 的说明 */
+export function fetchChangeLogs(query?: OkrQuery): Promise<ApiResult<OkrChangeLog[]>> {
+  return listAll(query, fetchChangeLogPage);
+}
+
+/** `GET /okr/changelog/history?targetType=&targetId=` */
+export function fetchChangeLogHistory(
+  targetType: ChangeTargetType,
+  targetId: string
+): Promise<ApiResult<OkrChangeLog[]>> {
+  return get<OkrChangeLog[]>('/okr/changelog/history', { targetType, targetId });
+}
+
+/** `GET /okr/changelog/cycle/{cycleId}` */
+export function fetchChangeLogsByCycle(cycleId: string): Promise<ApiResult<OkrChangeLog[]>> {
+  return get<OkrChangeLog[]>(`/okr/changelog/cycle/${cycleId}`);
+}
+
+/** `POST /okr/changelog`（body=`ChangeLogCmd`）—— 人工补记；业务变更由后端自动写 */
+export function createChangeLog(input: OkrChangeLogInput): Promise<ApiResult<OkrChangeLog>> {
+  return post<OkrChangeLog>('/okr/changelog', { data: input });
+}
+
+/* ==================== 复盘 ReviewController ==================== */
+
+/** `GET /okr/review/page`（pageNum, pageSize, cycleId, deptId, status） */
+export function fetchReviewPage(query?: OkrQuery): Promise<ApiResult<PageResult<OkrReview>>> {
+  return get<PageResult<OkrReview>>('/okr/review/page', toParams(query));
+}
+
+/** 复盘列表（按 `query.cycleId` 等过滤）：见 `listAll` 的说明 */
+export function fetchReviews(query?: OkrQuery): Promise<ApiResult<OkrReview[]>> {
+  return listAll(query, fetchReviewPage);
+}
+
+/** `GET /okr/review/library?limit=` —— 只召回 `is_shared='1'` 的已提交复盘 */
+export function fetchReviewLibrary(limit = 20): Promise<ApiResult<OkrReview[]>> {
+  return get<OkrReview[]>('/okr/review/library', { limit });
+}
+
+/** `GET /okr/review/library/search?keyword=&dimension=&limit=` */
+export function searchReviewLibrary(keyword?: string, dimension?: string, limit = 20): Promise<ApiResult<OkrReview[]>> {
+  return get<OkrReview[]>('/okr/review/library/search', toParams({ keyword, dimension, limit }));
+}
+
+/** `GET /okr/review/carry/{fromCycleId}` → 上一周期复盘摘要（新建周期时的「承接」提示） */
+export function fetchLastCycleCarry(fromCycleId: string): Promise<ApiResult<OkrLastCycleCarry>> {
+  return get<OkrLastCycleCarry>(`/okr/review/carry/${fromCycleId}`);
+}
+
+/** `GET /okr/review/cycle/{cycleId}` */
+export function fetchReviewsByCycle(cycleId: string): Promise<ApiResult<OkrReview[]>> {
+  return get<OkrReview[]>(`/okr/review/cycle/${cycleId}`);
+}
+
+/** `GET /okr/review/{id}` */
+export function fetchReviewById(id: string): Promise<ApiResult<OkrReview>> {
+  return get<OkrReview>(`/okr/review/${id}`);
+}
+
+/** `POST /okr/review/draft`（body=`FeOkrReview`）→ 主键；body 带 id 即更新草稿 */
+export function saveReviewDraft(input: OkrReviewInput): Promise<ApiResult<string>> {
+  return post<string>('/okr/review/draft', { data: input });
+}
+
+/** `POST /okr/review/submit`（body=`FeOkrReview`）→ 提交后状态转 `submitted` */
+export function submitReview(input: OkrReviewInput): Promise<ApiResult<string>> {
+  return post<string>('/okr/review/submit', { data: input });
+}
+
+/** `POST /okr/review/{id}/share?shared=` —— 是否进学习库；后端这个入参是真 boolean */
+export function shareReview(id: string, shared = true): Promise<ApiResult<null>> {
+  return post<null>(`/okr/review/${id}/share`, { params: { shared } });
+}
+
+/** `POST /okr/review/{id}/remove` */
+export function removeReview(id: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/review/${id}/remove`);
+}
+
+/* ==================== 中期干预 InterventionController ==================== */
+
+/** `GET /okr/intervention/scan?cycleId=&cycleWeek=` —— 落后于预期进度的 KR 清单 */
+export function scanInterventions(cycleId: string, cycleWeek?: number): Promise<ApiResult<OkrInterventionItem[]>> {
+  return get<OkrInterventionItem[]>('/okr/intervention/scan', toParams({ cycleId, cycleWeek }));
+}
+
+/** `GET /okr/intervention/decision/{keyResultId}` → 该 KR 最近一次决策；没有则 null */
+export function fetchInterventionDecision(keyResultId: string): Promise<ApiResult<OkrInterventionDecision | null>> {
+  return get<OkrInterventionDecision | null>(`/okr/intervention/decision/${keyResultId}`);
+}
+
+/** `GET /okr/intervention/decisions?cycleId=` */
+export function fetchInterventionDecisions(cycleId: string): Promise<ApiResult<OkrInterventionDecision[]>> {
+  return get<OkrInterventionDecision[]>('/okr/intervention/decisions', { cycleId });
+}
+
+/** `POST /okr/intervention/decide/{keyResultId}?type=&reason=` —— 两项均必填 */
+export function decideIntervention(
+  keyResultId: string,
+  type: InterventionType,
+  reason: string
+): Promise<ApiResult<null>> {
+  return post<null>(`/okr/intervention/decide/${keyResultId}`, { params: { type, reason } });
+}
+
+/* ==================== 任务关联 TaskLinkController（M11） ==================== */
+
+/** `GET /okr/link/tasks/{keyResultId}` → 任务域只读视图，🔴 OKR 永不回写任务 */
+export function fetchLinkedTasks(keyResultId: string): Promise<ApiResult<OkrTaskBrief[]>> {
+  return get<OkrTaskBrief[]>(`/okr/link/tasks/${keyResultId}`);
+}
+
+/**
+ * `GET /okr/link/signal/{keyResultId}` → `[关联任务总数, 已完成数]`
+ *
+ * 🔴 契约 §9.1 F15：后端 `countTaskSignal` 返回的是裸 `int[]`，**没有名字**且只有两项，
+ * 第三个「逾期数」不在这个端点里（它在 `/link/suggestion` 与 `/link/profile` 的结构化出参里）。
+ * 旧注释写成 `[关联数, 已完成数, 逾期数]`，按三位解构会把 `undefined` 当成逾期数。
+ */
+export function fetchTaskSignal(keyResultId: string): Promise<ApiResult<number[]>> {
+  return get<number[]>(`/okr/link/signal/${keyResultId}`);
+}
+
+/** `GET /okr/link/suggestion/{keyResultId}` */
+export function fetchLinkSuggestion(keyResultId: string): Promise<ApiResult<OkrLinkSuggestion>> {
+  return get<OkrLinkSuggestion>(`/okr/link/suggestion/${keyResultId}`);
+}
+
+/** `GET /okr/link/profile/{keyResultId}` */
+export function fetchLinkProfile(keyResultId: string): Promise<ApiResult<OkrLinkProfile>> {
+  return get<OkrLinkProfile>(`/okr/link/profile/${keyResultId}`);
+}
+
+/** `GET /okr/link/keyResults?taskId=` */
+export function fetchTaskLinksByTask(taskId: string): Promise<ApiResult<OkrTaskLink[]>> {
+  return get<OkrTaskLink[]>('/okr/link/keyResults', { taskId });
+}
+
+/** `POST /okr/link`（body=`FeOkrTaskLink`）→ 关联行主键 */
+export function linkTask(input: OkrTaskLinkInput): Promise<ApiResult<string>> {
+  return post<string>('/okr/link', { data: input });
+}
+
+/** `POST /okr/link/batch?keyResultId=`（body=`List<Long> taskIds`） */
+export function linkTaskBatch(keyResultId: string, taskIds: string[]): Promise<ApiResult<string[]>> {
+  return post<string[]>('/okr/link/batch', { params: { keyResultId }, data: taskIds });
+}
+
+/** `POST /okr/link/unlink?keyResultId=&taskId=` —— 只删关联行，不删任务 */
+export function unlinkTask(keyResultId: string, taskId: string): Promise<ApiResult<null>> {
+  return post<null>('/okr/link/unlink', { params: { keyResultId, taskId } });
+}
+
+/** `POST /okr/link/decompose?keyResultId=`（body=`List<OkrTaskCreateCmd>`）→ 新建任务主键 */
+export function decomposeTasks(keyResultId: string, cmds: OkrTaskCreateCmd[]): Promise<ApiResult<string[]>> {
+  return post<string[]>('/okr/link/decompose', { params: { keyResultId }, data: cmds });
+}
+
+/** `POST /okr/link/linkChecked?keyResultId=&taskId=&taskCycleId=` —— 周期不一致时后端拒绝 */
+export function linkTaskChecked(keyResultId: string, taskId: string, taskCycleId?: string): Promise<ApiResult<string>> {
+  return post<string>('/okr/link/linkChecked', { params: toParams({ keyResultId, taskId, taskCycleId }) });
+}
+
+/* ==================== 统计 StatController ==================== */
+
+/** `GET /okr/stat/radar?cycleId=&deptId=` → 5 维比率（0-1，无数据的维度为 null） */
+export async function fetchRadarData(cycleId: string, deptId?: string): Promise<ApiResult<OkrRadarData>> {
+  const res = await get<OkrRadarData>('/okr/stat/radar', toParams({ cycleId, deptId }));
+  return { ...res, data: { ...res.data, dimensions: castNumberMap(res.data.dimensions) } };
+}
+
+/** `GET /okr/stat/distribution?cycleId=&deptId=` → `Map<scoreLevel, 数量>` */
+export async function fetchDistribution(cycleId: string, deptId?: string): Promise<ApiResult<OkrDistribution>> {
+  const res = await get<Record<string, unknown>>('/okr/stat/distribution', toParams({ cycleId, deptId }));
+  return { ...res, data: castNumberMap(res.data) };
+}
+
+/** `GET /okr/stat/quality?cycleId=&deptId=` */
+export async function fetchQualityData(cycleId: string, deptId?: string): Promise<ApiResult<OkrQualityData>> {
+  const res = await get<OkrQualityData>('/okr/stat/quality', toParams({ cycleId, deptId }));
+  return { ...res, data: { ...res.data, confidenceDistribution: castNumberMap(res.data.confidenceDistribution) } };
+}
+
+/** `GET /okr/stat/alignmentTree?cycleId=` → 后端已装配 `children` */
+export function fetchAlignmentTree(cycleId: string): Promise<ApiResult<OkrAlignmentNode[]>> {
+  return get<OkrAlignmentNode[]>('/okr/stat/alignmentTree', { cycleId });
+}
+
+/** `GET /okr/stat/summary?cycleId=&deptId=` */
+export function fetchSummary(cycleId: string, deptId?: string): Promise<ApiResult<OkrSummary>> {
+  return get<OkrSummary>('/okr/stat/summary', toParams({ cycleId, deptId }));
+}
+
+/** `GET /okr/stat/export?cycleId=&deptId=` → 后端拼好的导出行 */
+export function exportStat(cycleId: string, deptId?: string): Promise<ApiResult<Record<string, unknown>[]>> {
+  return get<Record<string, unknown>[]>('/okr/stat/export', toParams({ cycleId, deptId }));
+}
+
+/* ==================== 链路视图 ChainController ==================== */
+
+/** `GET /okr/chain/keyResult/{keyResultId}` → KR → 任务 → 项目 单链 */
+export function fetchChainByKr(keyResultId: string): Promise<ApiResult<OkrChainView>> {
+  return get<OkrChainView>(`/okr/chain/keyResult/${keyResultId}`);
+}
+
+/** `GET /okr/chain/objective/{objectiveId}` → 该目标下每条 KR 的链 */
+export function fetchChainByObjective(objectiveId: string): Promise<ApiResult<OkrChainView[]>> {
+  return get<OkrChainView[]>(`/okr/chain/objective/${objectiveId}`);
+}
+
+/* ==================== 项目网关 ProjectGatewayController ==================== */
+
+/** `GET /okr/project/selectable?keyword=&limit=` */
+export function fetchSelectableProjects(keyword?: string, limit?: number): Promise<ApiResult<OkrProjectBrief[]>> {
+  return get<OkrProjectBrief[]>('/okr/project/selectable', toParams({ keyword, limit }), KEEP_PROJECT_STRINGS);
+}
+
+/** `GET /okr/project/briefs?projectIds=` → `Map<projectId, 简报>` */
+export async function fetchProjectBriefs(projectIds: string[]): Promise<ApiResult<Record<string, OkrProjectBrief>>> {
+  const res = await get<Record<string, OkrProjectBrief>>(
+    '/okr/project/briefs',
+    { projectIds: projectIds.join(',') },
+    KEEP_PROJECT_STRINGS
+  );
+  return { ...res, data: res.data ?? {} };
 }

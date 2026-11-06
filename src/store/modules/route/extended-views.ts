@@ -477,6 +477,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   info_news_stat: () => import('@/views/info/news/stat.vue'),
   info_news_publish: () => import('@/views/info/news/publish.vue'),
   info_system_config: () => import('@/views/info/system/config.vue'),
+  // 20261106：公告管理页（manage/notice/page 与 notice/delete 接口此前的唯一消费方缺失）
+  info_system_notice: () => import('@/views/info/system/notice.vue'),
   // 20261106：专题管理页（special.ts 的 page/detail/save/delete/status 接口此前的唯一消费方缺失）
   info_special_manage: () => import('@/views/info/special/manage.vue'),
 

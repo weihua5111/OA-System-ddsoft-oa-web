@@ -26,7 +26,6 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useDialog, useMessage } from 'naive-ui';
 import { cancelCrmSchedule, crmScheduleApi } from '@/service/api/crms';
 import { useCrmStore } from '@/store/modules/crms';
-import { useAuthStore } from '@/store/modules/auth';
 import { useAuth } from '@/hooks/business/auth';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
@@ -40,7 +39,7 @@ import CrmScheduleEventLegend from '@/views/crms/office/schedule/components/CrmS
 import { buildScheduleColumns } from '@/views/crms/office/schedule/scheduleColumns';
 import { OFFICE_PROTO_DAY_LABEL, OFFICE_PROTO_MONTH_LABEL } from '@/views/crms/office/components/officeMonthMarks';
 import { crmScrollX } from '@/views/crms/utils/column';
-import type { CrmSchedule, CrmScheduleCmd } from '@/types/api/crms';
+import type { CrmDataScope, CrmSchedule, CrmScheduleCmd } from '@/types/api/crms';
 
 defineOptions({ name: 'CrmOfficeSchedule' });
 
@@ -48,7 +47,6 @@ const message = useMessage();
 const dialog = useDialog();
 const { hasAuth } = useAuth();
 const store = useCrmStore();
-const authStore = useAuthStore();
 
 /** 视图模式：日历 / 列表 */
 const viewMode = ref<'calendar' | 'list'>('calendar');
@@ -90,11 +88,6 @@ const LIST_SCOPE_OPTIONS = [
 /** 原型《列表模式》的「紧要程度」下拉选项（后端暂无该列，BP 包） */
 const PRIORITY_OPTIONS = ['全部', '高', '普通', '低'].map(item => ({ label: item, value: item }));
 
-const currentUserId = computed(() => {
-  const userId = authStore.userInfo.user?.userId;
-  return userId === undefined || userId === null ? '' : String(userId);
-});
-
 /* ---------------- 取数 ---------------- */
 
 function formatDate(date: Date): string {
@@ -124,18 +117,18 @@ const dateRange = computed(() => {
   return [formatDate(start), formatDate(end)];
 });
 
-/** 范围对应的 ownerId（我的 = 当前用户；其余暂不收敛） */
-const ownerIdFilter = computed(() => {
-  if (scopeMode.value === 'mine') return currentUserId.value || undefined;
-  return undefined;
-});
+/**
+ * 日历模式的范围 → 契约 scope（§2.2）。
+ *
+ * 20261106-chenweihua：此前是前端自己填 ownerId（「我的」填当前用户，其余不填），
+ * 而后端把「不填」当默认口径「我的」—— 于是「下属 / 全部」两档切了等于没切。
+ * 现在把档位原样交给后端算口径，非超管传 all 由后端降级为 mine。
+ */
+const calendarScope = computed<CrmDataScope>(() => scopeMode.value);
 
-/** 列表模式范围对应的 ownerId */
-const listOwnerId = computed(() => {
-  if (listScope.value === 'mine') return currentUserId.value || undefined;
-  if (listScope.value === 'member') return listMemberId.value ?? undefined;
-  return undefined;
-});
+/** 列表模式：「指定成员」是显式条件（后端按「显式条件优先」不再叠加收敛），其余三档走 scope */
+const listOwnerId = computed(() => (listScope.value === 'member' ? (listMemberId.value ?? undefined) : undefined));
+const listScopeQuery = computed<CrmDataScope>(() => (listScope.value === 'member' ? 'mine' : listScope.value));
 
 async function loadCalendar(): Promise<void> {
   loading.value = true;
@@ -143,7 +136,7 @@ async function loadCalendar(): Promise<void> {
     const list = await crmScheduleApi.list({
       dateStart: dateRange.value[0],
       dateEnd: dateRange.value[1],
-      ownerId: ownerIdFilter.value
+      scope: calendarScope.value
     });
     schedules.value = list;
   } catch {
@@ -162,7 +155,8 @@ async function loadList(): Promise<void> {
       keyword: listFilters.value.keyword.trim() || undefined,
       dateStart: listFilters.value.dateRange ? listFilters.value.dateRange[0] : undefined,
       dateEnd: listFilters.value.dateRange ? listFilters.value.dateRange[1] : undefined,
-      ownerId: listOwnerId.value
+      ownerId: listOwnerId.value,
+      scope: listScopeQuery.value
     });
     rows.value = res.rows;
     total.value = res.total;

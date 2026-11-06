@@ -14,27 +14,31 @@
 import { computed } from 'vue';
 import { $t } from '@/locales';
 import type { CalendarCell } from '../types';
-import { buildDaySegments, formatMinute } from '../utils/flowEvents';
-import type { FlowCalendarEvent, FlowDaySegment } from '../utils/flowEvents';
+import { buildItemSegments } from '../utils/calendarItems';
+import type { CalendarItem, CalendarItemSegment } from '../utils/calendarItems';
+import { formatMinute } from '../utils/flowEvents';
 
 interface Props {
   /** 42 格日历数据 */
   cells: CalendarCell[];
   /** 当前选中的日期（ISO） */
   selectedIso: string;
-  /** 日历上的流程实例（色条） */
-  events?: FlowCalendarEvent[];
+  /** 日历上的统一条目（流程实例 + 个人日程） */
+  items?: CalendarItem[];
+  /** 是否显示休 / 班角标（左侧「节假日」订阅开关） */
+  showDuty?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  events: () => []
+  items: () => [],
+  showDuty: true
 });
 
 const emit = defineEmits<{
   /** 点击某一天 */
   selectDate: [iso: string];
-  /** 点击某个流程实例 */
-  selectEvent: [event: FlowCalendarEvent];
+  /** 点击某个条目 */
+  selectItem: [item: CalendarItem];
 }>();
 
 defineOptions({ name: 'RiliCalendarMonthView' });
@@ -55,25 +59,31 @@ const weekHeaders = [
 ];
 
 /**
- * 流程实例按天切片后的结果：日期 → 该天的片段
+ * 统一条目按天切片后的结果：日期 → 该天的片段
  *
- * 跨天的实例会被切开：起始当天显示「时间 + 标题」，中间与结束当天只显示延续条。
+ * 跨天条目会被切开：起始当天显示「时间 + 标题」，中间与结束当天只显示延续条。
  */
-const segmentsByDay = computed(() => buildDaySegments(props.events));
+const segmentsByDay = computed(() => buildItemSegments(props.items));
 
-/** 某一天上的流程片段 */
-function segmentsOf(iso: string): FlowDaySegment[] {
+/** 某一天上的片段 */
+function segmentsOf(iso: string): CalendarItemSegment[] {
   return segmentsByDay.value.get(iso) ?? [];
 }
 
-/** 片段的起始时刻文案（只有第一天显示时间） */
-function segmentTime(segment: FlowDaySegment): string {
+/** 片段的起始时刻文案（只有第一天且非全天时显示时间） */
+function segmentTime(segment: CalendarItemSegment): string {
+  if (segment.item.allDay) return $t('calendar.allDay');
   return segment.isFirstDay ? formatMinute(segment.startMinute) : '';
 }
 
-/** 片段的标题（跨天时只在该实例的第一天显示，后续天显示空标题的延续条） */
-function segmentTitle(segment: FlowDaySegment): string {
-  return segment.isFirstDay ? segment.event.title : '';
+/** 片段的标题（跨天时只在该条目的第一天显示，后续天显示空标题的延续条） */
+function segmentTitle(segment: CalendarItemSegment): string {
+  return segment.isFirstDay ? segment.item.title : '';
+}
+
+/** 条目的颜色变量（个人日程取自身颜色，流程按状态语义色） */
+function segmentStyle(segment: CalendarItemSegment) {
+  return { '--item-color': segment.item.color };
 }
 
 /**
@@ -121,7 +131,7 @@ function dutyClass(cell: CalendarCell) {
           <div class="day-header">
             <div class="big-calendar-day-num">
               <span :class="dayNumClass(cell)">{{ dayNumText(cell) }}</span>
-              <div v-if="cell.duty" class="duty" :class="dutyClass(cell)">
+              <div v-if="cell.duty && showDuty" class="duty" :class="dutyClass(cell)">
                 <span class="duty-text">{{ dutyText(cell.duty) }}</span>
               </div>
             </div>
@@ -129,16 +139,17 @@ function dutyClass(cell: CalendarCell) {
           </div>
           <div :id="`months-${cell.iso}`" class="schedule-list">
             <!--
-              流程实例色条：跨天实例在每一天各一段，起始当天显示「时间 + 标题」，
+              统一条目色条：跨天条目在每一天各一段，起始当天显示「时间 + 标题」，
               后续天只显示延续条（标题留空），这样一眼能看出「这件事还没结束」。
             -->
             <div
               v-for="segment in segmentsOf(cell.iso)"
-              :key="segment.event.instId"
+              :key="segment.item.key"
               class="flow-chip"
-              :class="[segment.event.state, { 'is-continuation': !segment.isFirstDay }]"
-              :title="segment.event.title"
-              @click.stop="emit('selectEvent', segment.event)"
+              :class="[segment.item.source, segment.item.state, { 'is-continuation': !segment.isFirstDay }]"
+              :style="segmentStyle(segment)"
+              :title="segment.item.title"
+              @click.stop="emit('selectItem', segment.item)"
             >
               <span v-if="segmentTime(segment)" class="flow-chip-time">{{ segmentTime(segment) }}</span>
               <span class="flow-chip-title">{{ segmentTitle(segment) }}</span>
@@ -328,6 +339,13 @@ function dutyClass(cell: CalendarCell) {
   border-left-color: var(--rili-flow-done);
   background-color: var(--rili-flow-done-bg);
   color: var(--rili-flow-done-text);
+}
+
+/* 个人日程：颜色来自日程自身（类型色或用户自选色） */
+.flow-chip.personal {
+  border-left-color: var(--item-color);
+  background-color: color-mix(in srgb, var(--item-color) 12%, transparent);
+  color: var(--rili-text-1);
 }
 
 /* 跨天实例的后续天：只剩一条延续带，标题留空 */

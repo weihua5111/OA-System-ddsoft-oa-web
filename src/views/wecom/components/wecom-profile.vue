@@ -9,12 +9,9 @@
  */
 import { computed, ref, watch } from 'vue';
 import { useUserStore } from '@/store';
-import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { getLoginUser } from '@/utils/sso';
 import { $t } from '@/locales';
-import { currentUser as _currentUser } from '../data';
-import { localizeDeep } from '../utils/localize';
 import WecomImStats from './wecom-im-stats.vue';
 
 const { hasAuth, hasRole } = useAuth();
@@ -52,14 +49,29 @@ const isAvatarImg = computed(() => Boolean(avatar.value));
 const avatarChar = computed(() => displayName.value.charAt(0) || 'U');
 /** 注册时间（演示数据） */
 const registerTime = '2021-06-30';
-const appStore = useAppStore();
-/** 当前界面语言：data.ts 的 {zh,en} 语言对按它取值，保证演示数据跟随 UI 语言 */
-const lang = computed<'zh' | 'en'>(() => (appStore.locale === 'en-US' ? 'en' : 'zh'));
-/** 本地化后的当前用户演示数据（语言对 → 当前语言字符串） */
-const currentUser = computed(() => localizeDeep(_currentUser, lang.value));
 
-/** 手机号码：优先取真实手机号（RuoYi/SSO 兼容），回退占位数据 */
-const phone = computed(() => current.value.phonenumber || current.value.phone || currentUser.value.phone);
+/**
+ * 20261106-T6：以下档案字段全部改为当前登录用户真实来源（getInfo 的 Api.System.User + SSO 合并对象）。
+ * 后端契约中没有的字段（岗位/企业名）一律显示空 → 模板以 '—' 呈现缺省，
+ * 不再回填 data.ts 的演示值，也不新增假字段链。
+ */
+/** 部门：RuoYi SysUserVo.deptName */
+const deptName = computed(() => current.value.deptName || '');
+/** 岗位：getInfo 契约（Api.System.User）无此字段，仅当 SSO 侧带出时显示 */
+const postName = computed(() => current.value.postName || '');
+/** 企业名：当前登录契约未返回企业名字段，仅当 SSO 侧带出时显示 */
+const companyName = computed(() => current.value.companyName || '');
+/** 底部版本号文案：有企业名才拼「· 企业名」，缺省不显悬空分隔符 */
+const versionLabel = computed(() =>
+  companyName.value
+    ? $t('wecom.aboutVersion', { ver: 'v4.1.30', company: companyName.value })
+    : $t('wecom.aboutVersionNoCompany', { ver: 'v4.1.30' })
+);
+
+/** 手机号码：真实手机号（RuoYi/SSO 兼容），无则空 */
+const phone = computed(() => current.value.phonenumber || current.value.phone || '');
+/** 邮箱：真实邮箱，无则空 */
+const email = computed(() => current.value.email || '');
 
 /** 当前激活的 Tab：基础信息 / 安全设置 / 实名认证 / IM状态（运维） */
 const activeTab = ref<'basic' | 'security' | 'verify' | 'im'>('basic');
@@ -91,8 +103,8 @@ const basicSections = {
   ],
   employment: [
     { label: $t('wecom.fieldEmpNo'), value: 'EMP-0092' },
-    { label: $t('wecom.dept'), value: currentUser.value.dept },
-    { label: $t('wecom.position'), value: currentUser.value.position },
+    { label: $t('wecom.dept'), value: deptName.value },
+    { label: $t('wecom.position'), value: postName.value },
     { label: $t('wecom.fieldLevel'), value: 'P7' },
     { label: $t('wecom.fieldEmpStatus'), value: $t('wecom.profileValEmployed') },
     { label: $t('wecom.fieldWorkType'), value: $t('wecom.profileValFulltime') },
@@ -105,7 +117,7 @@ const basicSections = {
   ],
   contact: [
     { label: $t('wecom.mobile'), value: phone.value },
-    { label: $t('wecom.email'), value: current.value.email || currentUser.value.email },
+    { label: $t('wecom.email'), value: email.value },
     { label: $t('wecom.fieldWechat'), value: 'linxiaoming88' },
     { label: $t('wecom.fieldQQ'), value: '8888888' },
     { label: $t('wecom.fieldCurrentAddr'), value: $t('wecom.profileValAddr') },
@@ -118,12 +130,12 @@ const securitySections = [
   { label: $t('wecom.fieldLoginPwd'), value: $t('wecom.profileValPwdSet'), dialog: 'changePassword' },
   { label: $t('wecom.fieldSecurity'), value: $t('wecom.profileValSecBound'), dialog: 'resetSecurity' },
   { label: $t('wecom.fieldSecPhone'), value: phone.value, dialog: 'secPhone' },
-  { label: $t('wecom.fieldSecEmail'), value: current.value.email || currentUser.value.email, dialog: 'secEmail' }
+  { label: $t('wecom.fieldSecEmail'), value: email.value, dialog: 'secEmail' }
 ];
 
 /** 实名认证：企业认证信息 */
 const verifySections = [
-  { label: $t('wecom.fieldCompanyName'), value: currentUser.value.companyName || $t('wecom.profileValCompany') },
+  { label: $t('wecom.fieldCompanyName'), value: companyName.value },
   { label: $t('wecom.fieldCreditCode'), value: '91***1234' },
   { label: $t('wecom.fieldVerifyStatus'), value: $t('wecom.profileValVerified') },
   { label: $t('wecom.fieldVerifyTime'), value: '2023-05-11' }
@@ -474,7 +486,7 @@ function showToast(text: string) {
         </div>
 
         <p class="version-info">
-          {{ $t('wecom.aboutVersion', { ver: 'v4.1.30', company: currentUser.company }) }}
+          {{ versionLabel }}
         </p>
       </div>
     </div>

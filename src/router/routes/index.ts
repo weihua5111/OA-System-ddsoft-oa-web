@@ -1863,6 +1863,20 @@ const customRoutes: ManualRoute[] = [
       activePath: '/info/system'
     }
   },
+  // 公告管理：/fe/info-c/manage/notice/{page,delete} 与公告发布接口的消费页，
+  // 全员公告的已读人数、个人消息的已读状态都在这一页对账。
+  {
+    name: 'info_system_notice',
+    path: '/info/system/notice',
+    component: 'layout.base$view.info_system_notice',
+    meta: {
+      title: '公告管理',
+      i18nKey: 'route.info_system_notice',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/system'
+    }
+  },
   // 专题管理：/info/special 只做浏览，专题的新建/编辑/启停/删除需要独立入口
   // （special.ts 的 page/detail/save/delete/status 五个接口此前没有任何页面消费）。
   {

@@ -4,12 +4,12 @@
  * 对齐旧系统 DiszArticleBox.vue 的4种布局模式（右图/三图/大图/无图）
  * 按 coverType 字段自动选择布局；卡片内点赞（stop propagation）
  */
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import type { InfoArticle } from '@/service/api/info/types';
 import { saveInfoLike } from '@/service/api/info/interaction';
 import { safeOpenUrl } from '@/utils/safeUrl';
-import { formatTime, resolveMediaUrl, stripHtml } from '@/utils/info';
+import { activateByKeyboard, formatTime, resolveMediaUrl, settleRequest, stripHtml } from '@/utils/info';
 
 const props = defineProps<Props>();
 
@@ -25,16 +25,26 @@ interface Props {
 
 const router = useRouter();
 
-/** 本地点赞状态（兼容列表不返回 likeFlag 的情况） */
-const liked = ref(props.article.likeFlag === '1');
-const likeCount = ref(props.article.likeCount ?? 0);
+/** 点赞状态与计数：本地可改，父级刷新后必须回到后端下发的值 */
+const liked = ref(false);
+const likeCount = ref(0);
+
+function syncFromArticle(article: InfoArticle) {
+  liked.value = article.likeFlag === '1';
+  // 后端全局 Jackson 开了 write-numbers-as-strings，计数下发的是字符串；
+  // 直接塞进数值 ref 再 += 1 会变成字符串拼接（"5" + 1 = "51"）
+  likeCount.value = Number(article.likeCount) || 0;
+}
+
+// 列表按 id 复用卡片时 props.article 会整体换成新对象，只在初始化取值会让下一篇文章沿用上一片的点赞态
+watch(() => props.article, syncFromArticle, { immediate: true });
 
 /** 从富文本中提取图片地址（三图布局用） */
 function extractImages(html?: string, max = 3): string[] {
   if (!html) return [];
-  const div = document.createElement('div');
-  div.innerHTML = html;
-  const imgs = div.querySelectorAll('img');
+  // 用 DOMParser 而不是 innerHTML：正文是用户产出物，解析进当前文档会带上活体节点
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const imgs = doc.querySelectorAll('img');
   return Array.from(imgs)
     .slice(0, max)
     .map(img => resolveMediaUrl(img.getAttribute('src') || ''))
@@ -95,14 +105,11 @@ function goDetail() {
 /** 卡片内点赞（阻止冒泡） */
 async function handleLike(e: Event) {
   e.stopPropagation();
-  try {
-    const { data: result } = await saveInfoLike(String(props.article.id));
-    liked.value = result === 1;
-    likeCount.value += result === 1 ? 1 : -1;
-    if (likeCount.value < 0) likeCount.value = 0;
-  } catch {
-    window.$message?.error('操作失败');
-  }
+  const result = await settleRequest(() => saveInfoLike(String(props.article.id)));
+  if (!result.ok) return; // 失败时全局 toast 已经弹出，本地状态必须停在原值
+  const on = Number(result.data) === 1;
+  liked.value = on;
+  likeCount.value = Math.max(0, likeCount.value + (on ? 1 : -1));
 }
 </script>
 
@@ -112,8 +119,8 @@ async function handleLike(e: Event) {
     role="button"
     tabindex="0"
     @click="goDetail"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="activateByKeyboard"
+    @keydown.space.prevent="activateByKeyboard"
   >
     <!-- 右图布局：左文右图 -->
     <div v-if="layout === 'right' && coverImage" class="layout-right">
@@ -128,7 +135,9 @@ async function handleLike(e: Event) {
         </div>
         <p class="article-summary">{{ stripHtml(article.articleContent, 120) }}</p>
         <div class="card-footer">
-          <span class="author">{{ article.createByName || article.userName || '匿名' }}</span>
+          <span v-if="article.createByName || article.userName" class="author">
+            {{ article.createByName || article.userName }}
+          </span>
           <span class="meta">{{ formatTime(article.createTime) }}</span>
           <span v-if="article.columnName" class="meta">{{ article.columnName }}</span>
           <span class="stats">
@@ -142,8 +151,8 @@ async function handleLike(e: Event) {
               role="button"
               tabindex="0"
               @click="handleLike"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="activateByKeyboard"
+              @keydown.space.prevent="activateByKeyboard"
             >
               <i :class="liked ? 'i-ant-design-heart-fill' : 'i-ant-design-heart-outlined'" />
               {{ likeCount }}
@@ -174,7 +183,9 @@ async function handleLike(e: Event) {
         </div>
       </div>
       <div class="card-footer">
-        <span class="author">{{ article.createByName || article.userName || '匿名' }}</span>
+        <span v-if="article.createByName || article.userName" class="author">
+          {{ article.createByName || article.userName }}
+        </span>
         <span class="meta">{{ formatTime(article.createTime) }}</span>
         <span v-if="article.columnName" class="meta">{{ article.columnName }}</span>
         <span class="stats">
@@ -188,8 +199,8 @@ async function handleLike(e: Event) {
             role="button"
             tabindex="0"
             @click="handleLike"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="activateByKeyboard"
+            @keydown.space.prevent="activateByKeyboard"
           >
             <i :class="liked ? 'i-ant-design-heart-fill' : 'i-ant-design-heart-outlined'" />
             {{ likeCount }}
@@ -214,7 +225,9 @@ async function handleLike(e: Event) {
         <img :src="coverImage" alt="" loading="lazy" />
       </div>
       <div class="card-footer">
-        <span class="author">{{ article.createByName || article.userName || '匿名' }}</span>
+        <span v-if="article.createByName || article.userName" class="author">
+          {{ article.createByName || article.userName }}
+        </span>
         <span class="meta">{{ formatTime(article.createTime) }}</span>
         <span v-if="article.columnName" class="meta">{{ article.columnName }}</span>
         <span class="stats">
@@ -228,8 +241,8 @@ async function handleLike(e: Event) {
             role="button"
             tabindex="0"
             @click="handleLike"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="activateByKeyboard"
+            @keydown.space.prevent="activateByKeyboard"
           >
             <i :class="liked ? 'i-ant-design-heart-fill' : 'i-ant-design-heart-outlined'" />
             {{ likeCount }}
@@ -252,7 +265,9 @@ async function handleLike(e: Event) {
       </div>
       <p class="article-summary">{{ stripHtml(article.articleContent, 120) }}</p>
       <div class="card-footer">
-        <span class="author">{{ article.createByName || article.userName || '匿名' }}</span>
+        <span v-if="article.createByName || article.userName" class="author">
+          {{ article.createByName || article.userName }}
+        </span>
         <span class="meta">{{ formatTime(article.createTime) }}</span>
         <span v-if="article.columnName" class="meta">{{ article.columnName }}</span>
         <span class="stats">
@@ -266,8 +281,8 @@ async function handleLike(e: Event) {
             role="button"
             tabindex="0"
             @click="handleLike"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="activateByKeyboard"
+            @keydown.space.prevent="activateByKeyboard"
           >
             <i :class="liked ? 'i-ant-design-heart-fill' : 'i-ant-design-heart-outlined'" />
             {{ likeCount }}

@@ -161,16 +161,16 @@ const ARCHIVE_STATUS_MAP: Record<
   ArchiveStatus,
   { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
 > = {
-  not_archived: { label: 'Not Archived', type: 'default' },
-  pending: { label: 'Pending', type: 'warning' },
-  archived: { label: 'Archived', type: 'success' }
+  not_archived: { label: '未归档', type: 'default' },
+  pending: { label: '待归档', type: 'warning' },
+  archived: { label: '已归档', type: 'success' }
 };
 
 /** Archive type mapping */
 const ARCHIVE_TYPE_MAP: Record<ArchiveType, { label: string; color: string }> = {
-  electronic: { label: 'Electronic', color: '#0088fe' },
-  physical: { label: 'Physical', color: '#67c23a' },
-  both: { label: 'Both', color: '#e6a23c' }
+  electronic: { label: '电子', color: '#0088fe' },
+  physical: { label: '纸质', color: '#67c23a' },
+  both: { label: '电子+纸质', color: '#e6a23c' }
 };
 
 /** Borrow status mapping */
@@ -178,9 +178,9 @@ const BORROW_STATUS_MAP: Record<
   BorrowStatus,
   { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
 > = {
-  borrowed: { label: 'Borrowed', type: 'warning' },
-  returned: { label: 'Returned', type: 'success' },
-  overdue: { label: 'Overdue', type: 'error' }
+  borrowed: { label: '借用中', type: 'warning' },
+  returned: { label: '已归还', type: 'success' },
+  overdue: { label: '已逾期', type: 'error' }
 };
 
 /** Approval status mapping */
@@ -188,9 +188,9 @@ const APPROVE_STATUS_MAP: Record<
   ApproveStatus,
   { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
 > = {
-  pending: { label: 'Pending', type: 'warning' },
-  approved: { label: 'Approved', type: 'success' },
-  rejected: { label: 'Rejected', type: 'error' }
+  pending: { label: '待审批', type: 'warning' },
+  approved: { label: '已通过', type: 'success' },
+  rejected: { label: '已驳回', type: 'error' }
 };
 
 /** Tag color options */
@@ -258,11 +258,11 @@ const currentTags = ref<string[]>(props.archiveInfo?.tags || []);
 
 /** Form validation rules */
 const borrowFormRules: Record<string, FormItemRule[]> = {
-  borrowReason: [{ required: true, message: 'Please enter borrow reason', trigger: 'blur' }],
-  dueDate: [{ required: true, type: 'number', message: 'Please select due date', trigger: 'change' }],
+  borrowReason: [{ required: true, message: '请输入借用事由', trigger: 'blur' }],
+  dueDate: [{ required: true, type: 'number', message: '请选择应归还日期', trigger: 'change' }],
   contactPhone: [
-    { required: true, message: 'Please enter contact phone', trigger: 'blur' },
-    { pattern: /^1[3-9]\d{9}$/, message: 'Invalid phone format', trigger: 'blur' }
+    { required: true, message: '请输入联系电话', trigger: 'blur' },
+    { pattern: /^1[3-9]\d{9}$/, message: '手机号格式不正确', trigger: 'blur' }
   ]
 };
 
@@ -284,19 +284,19 @@ const returnedBorrows = computed(() => props.borrowRecords.filter(r => r.status 
 /** Borrow records columns */
 const borrowColumns = computed<DataTableColumns<BorrowRecord>>(() => [
   {
-    title: 'Borrow No.',
+    title: '借用单号',
     key: 'borrowNo',
     width: 150,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Borrower',
+    title: '借用人',
     key: 'borrower',
     width: 100,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Borrow Date',
+    title: '借用日期',
     key: 'borrowDate',
     width: 140,
     render(row) {
@@ -304,7 +304,7 @@ const borrowColumns = computed<DataTableColumns<BorrowRecord>>(() => [
     }
   },
   {
-    title: 'Due Date',
+    title: '应归还日期',
     key: 'dueDate',
     width: 140,
     render(row) {
@@ -312,7 +312,7 @@ const borrowColumns = computed<DataTableColumns<BorrowRecord>>(() => [
     }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 100,
     align: 'center',
@@ -330,7 +330,7 @@ const borrowColumns = computed<DataTableColumns<BorrowRecord>>(() => [
     }
   },
   {
-    title: 'Approval',
+    title: '审批状态',
     key: 'approveStatus',
     width: 100,
     align: 'center',
@@ -348,7 +348,7 @@ const borrowColumns = computed<DataTableColumns<BorrowRecord>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 180,
     fixed: 'right',
@@ -363,7 +363,7 @@ const borrowColumns = computed<DataTableColumns<BorrowRecord>>(() => [
             onClick: () => handleViewBorrow(row)
           },
           {
-            default: () => 'View'
+            default: () => '查看'
           }
         )
       ];
@@ -379,7 +379,7 @@ const borrowColumns = computed<DataTableColumns<BorrowRecord>>(() => [
               onClick: () => handleReturn(row)
             },
             {
-              default: () => 'Return'
+              default: () => '归还'
             }
           )
         );
@@ -418,7 +418,7 @@ function handleSubmitBorrow() {
 
     emit('applyBorrow', { ...borrowFormData });
     borrowDrawerVisible.value = false;
-    message.success('Borrow application submitted successfully');
+    message.success('借用申请提交成功');
     resetBorrowForm();
   });
 }
@@ -462,12 +462,12 @@ function openTagManagement() {
 /** Add tag */
 function handleAddTag() {
   if (!tagFormData.name.trim()) {
-    message.warning('Please enter tag name');
+    message.warning('请输入标签名称');
     return;
   }
   if (!currentTags.value.includes(tagFormData.name)) {
     currentTags.value.push(tagFormData.name);
-    message.success('Tag added successfully');
+    message.success('标签添加成功');
   }
   tagFormData.name = '';
 }
@@ -477,7 +477,7 @@ function handleRemoveTag(tag: string) {
   const index = currentTags.value.indexOf(tag);
   if (index > -1) {
     currentTags.value.splice(index, 1);
-    message.success('Tag removed');
+    message.success('标签已移除');
   }
 }
 
@@ -500,7 +500,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
     <NGrid :cols="6" :x-gap="12" :y-gap="12" class="stats-grid">
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--total">
-          <NStatistic label="Total Archives">
+          <NStatistic label="归档总数">
             <template #prefix>
               <NIcon :component="ArchiveOutline" :size="18" aria-hidden="true" />
             </template>
@@ -512,7 +512,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--electronic">
-          <NStatistic label="Electronic">
+          <NStatistic label="电子档案">
             <template #prefix>
               <NIcon :component="CloudUploadOutline" :size="18" aria-hidden="true" />
             </template>
@@ -524,7 +524,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--physical">
-          <NStatistic label="Physical">
+          <NStatistic label="纸质档案">
             <template #prefix>
               <NIcon :component="DocumentTextOutline" :size="18" aria-hidden="true" />
             </template>
@@ -536,7 +536,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--pending">
-          <NStatistic label="Pending">
+          <NStatistic label="待归档">
             <template #prefix>
               <NIcon :component="TimeOutline" :size="18" aria-hidden="true" />
             </template>
@@ -548,7 +548,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--borrowing">
-          <NStatistic label="Borrowing">
+          <NStatistic label="借用中">
             <template #prefix>
               <NIcon :component="BookOutline" :size="18" aria-hidden="true" />
             </template>
@@ -560,7 +560,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--overdue">
-          <NStatistic label="Overdue">
+          <NStatistic label="已逾期">
             <template #prefix>
               <NIcon :component="AlertCircleOutline" :size="18" aria-hidden="true" />
             </template>
@@ -576,7 +576,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
     <div class="tabs-container">
       <NTabs v-model:value="activeTab" type="line" animated>
         <!-- Archive Information Tab -->
-        <NTabPane name="archive-info" tab="Archive Information">
+        <NTabPane name="archive-info" tab="归档信息">
           <NCard :bordered="false" class="content-card">
             <template #header-extra>
               <NSpace>
@@ -589,7 +589,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                   <template #icon>
                     <NIcon :component="EyeOutline" aria-hidden="true" />
                   </template>
-                  View Archive
+                  查看档案
                 </NButton>
                 <NButton
                   v-if="archiveInfo?.archiveStatus === 'archived' && archiveInfo?.electronicFileId"
@@ -600,7 +600,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                   <template #icon>
                     <NIcon :component="DocumentAttachOutline" aria-hidden="true" />
                   </template>
-                  Download
+                  下载
                 </NButton>
                 <NButton
                   v-if="editable && archiveInfo?.archiveStatus !== 'archived'"
@@ -611,23 +611,23 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                   <template #icon>
                     <NIcon :component="ArchiveOutline" aria-hidden="true" />
                   </template>
-                  Apply Archive
+                  申请归档
                 </NButton>
               </NSpace>
             </template>
 
             <div v-if="archiveInfo" class="archive-detail">
               <NDescriptions :column="2" label-placement="left" bordered size="small">
-                <NDescriptionsItem label="Archive No.">
+                <NDescriptionsItem label="档案编号">
                   <NTag type="info" size="small">{{ archiveInfo.archiveNo }}</NTag>
                 </NDescriptionsItem>
-                <NDescriptionsItem label="Archive Status">
+                <NDescriptionsItem label="归档状态">
                   <NBadge
                     :type="getStatusBadgeType(archiveInfo.archiveStatus)"
                     :value="ARCHIVE_STATUS_MAP[archiveInfo.archiveStatus].label"
                   />
                 </NDescriptionsItem>
-                <NDescriptionsItem label="Archive Type">
+                <NDescriptionsItem label="归档方式">
                   <NTag
                     :color="{
                       color: ARCHIVE_TYPE_MAP[archiveInfo.archiveType].color + '20',
@@ -638,22 +638,22 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                     {{ ARCHIVE_TYPE_MAP[archiveInfo.archiveType].label }}
                   </NTag>
                 </NDescriptionsItem>
-                <NDescriptionsItem label="Archive Date">
+                <NDescriptionsItem label="归档日期">
                   {{ archiveInfo.archiveDate ? archiveInfo.archiveDate.substring(0, 10) : '-' }}
                 </NDescriptionsItem>
-                <NDescriptionsItem label="Archivist">
+                <NDescriptionsItem label="归档人">
                   <NSpace :size="4">
                     <NIcon :component="PersonOutline" :size="14" aria-hidden="true" />
                     <span>{{ archiveInfo.archivePerson }}</span>
                   </NSpace>
                 </NDescriptionsItem>
-                <NDescriptionsItem label="Location">
+                <NDescriptionsItem label="存放位置">
                   <NSpace :size="4">
                     <NIcon :component="LocationOutline" :size="14" aria-hidden="true" />
                     <span>{{ archiveInfo.archiveLocation || '-' }}</span>
                   </NSpace>
                 </NDescriptionsItem>
-                <NDescriptionsItem label="Electronic Path" :span="2">
+                <NDescriptionsItem label="电子档案路径" :span="2">
                   <NInput v-if="archiveInfo.electronicPath" :value="archiveInfo.electronicPath" readonly size="small">
                     <template #prefix>
                       <NIcon :component="CloudUploadOutline" aria-hidden="true" />
@@ -661,14 +661,14 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                   </NInput>
                   <span v-else>-</span>
                 </NDescriptionsItem>
-                <NDescriptionsItem label="Remark" :span="2">
+                <NDescriptionsItem label="备注" :span="2">
                   {{ archiveInfo.remark || '-' }}
                 </NDescriptionsItem>
               </NDescriptions>
 
               <!-- Tags Section -->
               <div v-if="archiveInfo.tags && archiveInfo.tags.length > 0" class="tags-section">
-                <NDivider>Tags</NDivider>
+                <NDivider>标签</NDivider>
                 <NSpace :size="8">
                   <NTooltip v-for="tag in archiveInfo.tags" :key="tag">
                     <!--
@@ -683,24 +683,24 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                         {{ tag }}
                       </NTag>
                     </template>
-                    Click to remove
+                    点击移除
                   </NTooltip>
                   <NButton v-if="editable" text type="primary" size="small" @click="openTagManagement">
                     <template #icon>
                       <NIcon :component="PricetagsOutline" :size="14" aria-hidden="true" />
                     </template>
-                    Manage Tags
+                    管理标签
                   </NButton>
                 </NSpace>
               </div>
             </div>
 
-            <NEmpty v-else description="No archive information" />
+            <NEmpty v-else description="暂无档案信息" />
           </NCard>
         </NTabPane>
 
         <!-- Borrow Application Tab -->
-        <NTabPane name="borrow-apply" tab="Borrow Application">
+        <NTabPane name="borrow-apply" tab="借用申请">
           <NCard :bordered="false" class="content-card">
             <template #header-extra>
               <NButton
@@ -711,14 +711,14 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                 <template #icon>
                   <NIcon :component="BookOutline" aria-hidden="true" />
                 </template>
-                Apply Borrow
+                借用申请
               </NButton>
             </template>
 
             <!-- Current Borrowing Info -->
             <div v-if="activeBorrows.length > 0" class="active-borrows">
               <NAlert type="warning" :bordered="false" show-icon>
-                <template #header>Currently {{ activeBorrows.length }} active borrow(s)</template>
+                <template #header>当前有 {{ activeBorrows.length }} 条借用记录</template>
                 <template #default>
                   <NSpace vertical :size="12">
                     <div v-for="borrow in activeBorrows" :key="borrow.id" class="borrow-item">
@@ -728,9 +728,9 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                           <NTooltip>
                             <!-- 20261105-chenweihua 触发元素放进 #trigger，原因见 Tags 处注释 -->
                             <template #trigger>
-                              <span class="borrow-date">Due: {{ borrow.dueDate?.substring(0, 10) }}</span>
+                              <span class="borrow-date">应归还：{{ borrow.dueDate?.substring(0, 10) }}</span>
                             </template>
-                            Borrow date: {{ borrow.borrowDate?.substring(0, 10) }}
+                            借用日期：{{ borrow.borrowDate?.substring(0, 10) }}
                           </NTooltip>
                         </NSpace>
                         <NSpace :size="8">
@@ -738,7 +738,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                             {{ BORROW_STATUS_MAP[borrow.status].label }}
                           </NTag>
                           <NButton v-if="editable" type="success" size="small" @click="handleReturn(borrow)">
-                            Return
+                            归还
                           </NButton>
                         </NSpace>
                       </NSpace>
@@ -752,13 +752,13 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
             <!-- Borrow Application Form Info -->
             <div class="apply-info">
               <NAlert type="info" :bordered="false">
-                <template #header>How to Apply for Borrow</template>
+                <template #header>借用办理流程</template>
                 <template #default>
                   <ul class="info-list">
-                    <li>Select the archive materials you need to borrow</li>
-                    <li>Fill in the borrow reason and expected return date</li>
-                    <li>Submit the application for approval</li>
-                    <li>Pick up the materials after approval</li>
+                    <li>选择需要借用的档案材料</li>
+                    <li>填写借用事由与预计归还日期</li>
+                    <li>提交申请等待审批</li>
+                    <li>审批通过后领取档案材料</li>
                   </ul>
                 </template>
               </NAlert>
@@ -767,10 +767,10 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
         </NTabPane>
 
         <!-- Borrow Records Tab -->
-        <NTabPane name="borrow-records" tab="Borrow Records">
+        <NTabPane name="borrow-records" tab="借用记录">
           <NCard :bordered="false" class="content-card">
             <template #header-extra>
-              <NTag type="info" size="small">Total {{ borrowRecords.length }} records</NTag>
+              <NTag type="info" size="small">共 {{ borrowRecords.length }} 条记录</NTag>
             </template>
 
             <NDataTable
@@ -783,19 +783,19 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
               :scroll-x="1000"
             />
 
-            <NEmpty v-if="borrowRecords.length === 0" description="No borrow records" />
+            <NEmpty v-if="borrowRecords.length === 0" description="暂无借用记录" />
           </NCard>
         </NTabPane>
 
         <!-- Electronic Archive Tab -->
-        <NTabPane name="electronic-archive" tab="Electronic Archive">
+        <NTabPane name="electronic-archive" tab="电子档案">
           <NCard :bordered="false" class="content-card">
             <template #header-extra>
               <NButton v-if="archiveInfo?.electronicFileId" type="default" size="small" @click="handleDownloadFile">
                 <template #icon>
                   <NIcon :component="DocumentAttachOutline" aria-hidden="true" />
                 </template>
-                Download PDF
+                下载 PDF
               </NButton>
             </template>
 
@@ -808,50 +808,50 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                   </NInputGroupLabel>
                   <NInput
                     v-model:value="searchKeyword"
-                    placeholder="Search in electronic archive..."
+                    placeholder="在电子档案中搜索..."
                     clearable
                     @keyup.enter="handleSearch"
                   />
-                  <NButton type="primary" @click="handleSearch">Search</NButton>
+                  <NButton type="primary" @click="handleSearch">搜索</NButton>
                 </NInputGroup>
               </div>
 
               <!-- Electronic Archive Preview -->
               <div v-if="archiveInfo?.electronicFileId" class="preview-section">
-                <NCard title="Electronic Archive Preview" size="small" :bordered="false">
+                <NCard title="电子档案预览" size="small" :bordered="false">
                   <template #header-extra>
                     <NTag type="success" size="small">
                       <template #icon>
                         <NIcon :component="CheckmarkCircleOutline" :size="14" aria-hidden="true" />
                       </template>
-                      Available
+                      可用
                     </NTag>
                   </template>
                   <div class="preview-placeholder">
                     <NIcon :component="DocumentTextOutline" :size="64" aria-hidden="true" />
-                    <p>Electronic archive PDF preview</p>
-                    <p class="preview-hint">Click download to view full document</p>
+                    <p>电子档案 PDF 预览</p>
+                    <p class="preview-hint">点击下载查看完整文档</p>
                   </div>
                 </NCard>
               </div>
 
               <!-- Metadata Section -->
               <div v-if="archiveInfo" class="metadata-section">
-                <NCard title="Archive Metadata" size="small" :bordered="false">
+                <NCard title="档案元数据" size="small" :bordered="false">
                   <NDescriptions :column="2" label-placement="left" size="small">
-                    <NDescriptionsItem label="File ID">
+                    <NDescriptionsItem label="文件编号">
                       {{ archiveInfo.electronicFileId || '-' }}
                     </NDescriptionsItem>
-                    <NDescriptionsItem label="File Size">-</NDescriptionsItem>
-                    <NDescriptionsItem label="Pages">-</NDescriptionsItem>
-                    <NDescriptionsItem label="Last Modified">
+                    <NDescriptionsItem label="文件大小">-</NDescriptionsItem>
+                    <NDescriptionsItem label="页数">-</NDescriptionsItem>
+                    <NDescriptionsItem label="最后修改时间">
                       {{ archiveInfo.archiveDate?.substring(0, 10) || '-' }}
                     </NDescriptionsItem>
                   </NDescriptions>
                 </NCard>
               </div>
 
-              <NEmpty v-if="!archiveInfo?.electronicFileId" description="No electronic archive available" />
+              <NEmpty v-if="!archiveInfo?.electronicFileId" description="暂无电子档案" />
             </div>
           </NCard>
         </NTabPane>
@@ -860,11 +860,11 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
 
     <!-- Borrow Drawer -->
     <NDrawer v-model:show="borrowDrawerVisible" :width="480" @close="handleCloseBorrowDrawer">
-      <NDrawerContent title="Apply for Borrow" closable>
+      <NDrawerContent title="借用申请" closable>
         <template #header>
           <div class="drawer-header">
             <NIcon :component="BookOutline" :size="20" aria-hidden="true" />
-            <span style="margin-left: 8px">Apply for Borrow</span>
+            <span style="margin-left: 8px">借用申请</span>
           </div>
         </template>
 
@@ -875,35 +875,35 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
           label-placement="top"
           require-mark-placement="right-hanging"
         >
-          <NFormItem label="Borrow Reason" path="borrowReason">
+          <NFormItem label="借用事由" path="borrowReason">
             <NInput
               v-model:value="borrowFormData.borrowReason"
               type="textarea"
-              placeholder="Please explain the reason for borrowing this archive"
+              placeholder="请说明借用该档案的原因"
               :rows="4"
               maxlength="500"
               show-count
             />
           </NFormItem>
 
-          <NFormItem label="Expected Return Date" path="dueDate">
+          <NFormItem label="预计归还日期" path="dueDate">
             <NDatePicker
               v-model:value="borrowFormData.dueDate"
               type="date"
               :is-date-disabled="(ts: number) => ts < dueDateRange[0] || ts > dueDateRange[1]"
               :formatted-value="borrowFormData.dueDate"
-              placeholder="Select return date (7-30 days from now)"
+              placeholder="请选择归还日期（7-30 天内）"
               style="width: 100%"
             />
             <template #feedback>
-              <span style="font-size: 12px; color: #909399">Borrow period should be between 7 and 30 days</span>
+              <span style="font-size: 12px; color: #909399">借用期限应为 7 至 30 天</span>
             </template>
           </NFormItem>
 
-          <NFormItem label="Contact Phone" path="contactPhone">
+          <NFormItem label="联系电话" path="contactPhone">
             <NInput
               v-model:value="borrowFormData.contactPhone"
-              placeholder="Please enter your contact phone number"
+              placeholder="请输入联系电话"
               maxlength="11"
             >
               <template #prefix>
@@ -912,11 +912,11 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
             </NInput>
           </NFormItem>
 
-          <NFormItem label="Remark">
+          <NFormItem label="备注">
             <NInput
               v-model:value="borrowFormData.remark"
               type="textarea"
-              placeholder="Additional remarks (optional)"
+              placeholder="补充说明（选填）"
               :rows="3"
               maxlength="200"
               show-count
@@ -927,8 +927,8 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
         <template #footer>
           <div class="drawer-footer">
             <NSpace justify="end">
-              <NButton @click="handleCloseBorrowDrawer">Cancel</NButton>
-              <NButton type="primary" @click="handleSubmitBorrow">Submit</NButton>
+              <NButton @click="handleCloseBorrowDrawer">取消</NButton>
+              <NButton type="primary" @click="handleSubmitBorrow">提交</NButton>
             </NSpace>
           </div>
         </template>
@@ -936,17 +936,17 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
     </NDrawer>
 
     <!-- Tag Management Modal -->
-    <NModal v-model:show="tagModalVisible" preset="card" title="Manage Tags" style="width: 480px" :bordered="false">
+    <NModal v-model:show="tagModalVisible" preset="card" title="标签管理" style="width: 480px" :bordered="false">
       <div class="tag-management">
         <NForm :model="tagFormData" label-placement="top">
           <NGrid :cols="3" :x-gap="12">
             <NGi :span="2">
-              <NFormItem label="Tag Name">
-                <NInput v-model:value="tagFormData.name" placeholder="Enter tag name" />
+              <NFormItem label="标签名称">
+                <NInput v-model:value="tagFormData.name" placeholder="请输入标签名称" />
               </NFormItem>
             </NGi>
             <NGi>
-              <NFormItem label="Color">
+              <NFormItem label="颜色">
                 <NSelect
                   v-model:value="tagFormData.color"
                   :options="TAG_COLORS.map(c => ({ label: '', value: c }))"
@@ -966,21 +966,21 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
               </NFormItem>
             </NGi>
           </NGrid>
-          <NFormItem label="Description">
-            <NInput v-model:value="tagFormData.description" placeholder="Tag description (optional)" />
+          <NFormItem label="描述">
+            <NInput v-model:value="tagFormData.description" placeholder="标签描述（选填）" />
           </NFormItem>
           <NButton type="primary" size="small" @click="handleAddTag">
             <template #icon>
               <NIcon :component="CreateOutline" aria-hidden="true" />
             </template>
-            Add Tag
+            添加标签
           </NButton>
         </NForm>
 
         <NDivider />
 
         <div class="current-tags">
-          <div class="tags-label">Current Tags:</div>
+          <div class="tags-label">当前标签：</div>
           <NSpace v-if="currentTags.length > 0" :size="8">
             <NTooltip v-for="tag in currentTags" :key="tag">
               <!-- 20261105-chenweihua 触发元素放进 #trigger，原因见 Tags 处注释 -->
@@ -989,16 +989,16 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                   {{ tag }}
                 </NTag>
               </template>
-              Click to remove
+              点击移除
             </NTooltip>
           </NSpace>
-          <NEmpty v-else description="No tags added" size="small" />
+          <NEmpty v-else description="暂无标签" size="small" />
         </div>
       </div>
 
       <template #footer>
         <NSpace justify="end">
-          <NButton @click="tagModalVisible = false">Close</NButton>
+          <NButton @click="tagModalVisible = false">关闭</NButton>
           <NButton
             type="primary"
             @click="
@@ -1006,7 +1006,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
               tagModalVisible = false;
             "
           >
-            Save
+            保存
           </NButton>
         </NSpace>
       </template>

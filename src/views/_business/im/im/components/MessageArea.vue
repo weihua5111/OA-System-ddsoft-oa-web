@@ -6,12 +6,13 @@
  * @author chenweihua
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { NButton, NImage, NImagePreview, NModal, NPopover, NScrollbar, NSpace, NTag } from 'naive-ui';
+import { NButton, NImage, NImagePreview, NModal, NScrollbar, NSpace, useDialog } from 'naive-ui';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getLocale } from '@/utils/format';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
 import { openFilePreview } from '@/components/file-viewer';
 import type { Message } from '../types/im';
+import { useImGroupRole } from '../composables/useImGroupRole';
 import { resolveImStaticUrl } from '../utils/media-url';
 import { looksLikeDurationOnly, sortImMessagesChronological } from '../utils/message-normalize';
 import { messageFromId, messageKey } from '../utils/im-ids';
@@ -46,6 +47,7 @@ const previewImages = ref<string[]>([]);
 const previewIndex = ref(0);
 
 const systemDesignStore = useSystemDesignStore();
+const dialog = useDialog();
 
 const currentSessionId = computed(() => systemDesignStore.selectMsgIndex || null);
 const currentSessionType = computed(() => systemDesignStore.selectMsgType || 'friend');
@@ -84,6 +86,9 @@ const messages = computed(() => {
 
 const currentUserId = computed(() => getCurrentUserId());
 const typingHint = computed(() => systemDesignStore.currentTypingHint || '');
+
+/** 群内我的角色（与 SendBox 的「@所有人」同一判定）：群主/管理员可代撤回他人消息 */
+const { isGroupManager } = useImGroupRole(() => currentSessionType.value === 'group');
 
 const FRONT_DEFAULT_AVATAR_MARKERS = ['im-avatar-male.svg', 'im-avatar-female.svg', 'soybean.jpg'];
 
@@ -416,6 +421,16 @@ function isMine(msg: any): boolean {
   }
   const fromId = messageFromId(msg);
   return fromId === currentUserId.value;
+}
+
+/**
+ * 撤回入口是否可见：自己的消息，或（群聊中）群主/管理员代撤回他人消息。
+ * 权限口径以后端 ImMessageWithdrawService.hasWithdrawPermission 为准，这里只决定入口显示；
+ * 时间窗口后端同样会校验，超窗点下去会收到失败提示。
+ */
+function canWithdrawMessage(msg: any): boolean {
+  if (isMine(msg)) return true;
+  return currentSessionType.value === 'group' && isGroupManager.value;
 }
 
 function getContentType(msg: any): string {
@@ -939,6 +954,34 @@ function handleRecall(msg: Message) {
   emit('recall', msg);
 }
 
+/**
+ * 删除单条消息。
+ * 后端 DELETE /fe/im/message/delete 走的是 im_message 单行 del_flag 逻辑删除（一条消息只有一行，收发双方共用），
+ * 所以删除对**双方同时生效**且没有恢复入口 —— 文案必须说清这点，不能写成「仅对自己可见的隐藏」。
+ */
+function handleDelete(msg: Message) {
+  const msgId = messageKey(msg);
+  if (!msgId) {
+    window.$message?.warning('这条消息还没有服务端 ID，无法删除');
+    return;
+  }
+  dialog.warning({
+    title: '删除消息',
+    content: '删除后这条消息对收发双方都不再可见，且无法恢复。确定删除吗？',
+    positiveText: '确定删除',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        await systemDesignStore.removeMessageById(msgId);
+        window.$message?.success('消息已删除');
+      } catch (error) {
+        console.error('删除消息失败:', error);
+        window.$message?.error('删除失败，请稍后重试');
+      }
+    }
+  });
+}
+
 function handleForward(msg: Message) {
   emit('forward', msg);
 }
@@ -1416,7 +1459,7 @@ onMounted(() => {
         取消收藏
       </div>
       <div
-        v-if="isMine(contextMenuMessage!)"
+        v-if="canWithdrawMessage(contextMenuMessage!)"
         class="context-menu-item"
         role="button"
         tabindex="0"
@@ -1428,6 +1471,19 @@ onMounted(() => {
         @keydown.space.prevent="$event.currentTarget?.click()"
       >
         撤回
+      </div>
+      <div
+        class="context-menu-item danger"
+        role="button"
+        tabindex="0"
+        @click="
+          handleDelete(contextMenuMessage!);
+          closeContextMenu();
+        "
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        删除
       </div>
     </div>
 
@@ -1581,6 +1637,15 @@ onMounted(() => {
 
 .context-menu-item:hover {
   background: var(--hover-bg-color);
+}
+
+/* 与 SessionList 的上下文菜单同一套危险操作口径 */
+.context-menu-item.danger {
+  color: #ff4d4f;
+}
+
+.context-menu-item.danger:hover {
+  background: #fff1f0;
 }
 
 .multi-select-toolbar {

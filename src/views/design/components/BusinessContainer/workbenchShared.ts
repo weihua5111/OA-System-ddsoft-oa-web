@@ -1,12 +1,13 @@
 /**
  * 工作台卡片业务组件 - 共享配置助手
  * 提供默认配置、静态下拉选项与轮播图列表加载逻辑，供 8 个卡片 Config 组件复用。
- * 数据源与 /wecom/workbench 工作台保持一致，避免重复定义。
+ * 下拉选项与默认值来自编辑器预览专用静态目录（./workbenchDemoData），与用户可见业务页面无关。
  */
 import { ref } from 'vue';
 import { fetchActiveCarousels } from '@/service/api/carousel';
-import { materialList, quickAppList, workbenchCategories } from '@/views/wecom/data';
+// 20261106-chenweihua（T6）：预览静态目录迁出 wecom/data.ts，见 ./workbenchDemoData
 import type { WorkbenchComponentConfig } from '@/views/design/types/businessContainer';
+import { materialList, quickAppList, workbenchCategories } from './workbenchDemoData';
 
 /** 信息栏目展示的栏目下拉选项 */
 export const noticeColumnOptions: { label: string; value: string }[] = [

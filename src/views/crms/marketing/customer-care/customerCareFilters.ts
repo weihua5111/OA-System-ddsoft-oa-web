@@ -42,7 +42,14 @@ export function createCustomerCareFilters(): CustomerCareFilterValue {
   };
 }
 
-/** 由筛选态拼出后端查询对象 */
+/**
+ * 由筛选态拼出后端查询对象。
+ *
+ * <p>20261106-chenweihua（审计 C-2）：关怀表本轮补了 owner_id / dept_id（冗余自客户），
+ * 不发 scope 后端就按默认口径收敛到「我的」，管理员进来会以为关怀提醒全没了。
+ * 这里不内置 scope（与 campaign / 群发同一做法：由调用方赋 `query.scope`），
+ * 因为筛选态里没有角色信息，硬塞会让构造器多出一个只有口径用途的参数。
+ */
 export function buildCustomerCareQuery(
   filters: CustomerCareFilterValue,
   pageNum: number,

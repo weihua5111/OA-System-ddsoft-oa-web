@@ -6,16 +6,17 @@
  */
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NEmpty, NSpin, NTabPane, NTabs, NTag } from 'naive-ui';
+import { NButton, NEmpty, NSpin, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import { deleteInfoArticle, fetchInfoMyArticles } from '@/service/api/info/article';
 import { fetchInfoCollections } from '@/service/api/info/interaction';
 import type { InfoArticle } from '@/service/api/info/types';
-import { auditStatusMeta } from '@/utils/info';
+import { auditStatusMeta, requestErrorText, settleRequest } from '@/utils/info';
 import InfoArticleCard from '@/components/Info/InfoArticleCard.vue';
 
 defineOptions({ name: 'InfoMy' });
 
 const router = useRouter();
+const message = useMessage();
 
 /** 当前 tab：my=我的文章 collect=我的收藏 */
 const activeTab = ref('my');
@@ -45,7 +46,7 @@ async function loadMy(reset = false) {
     myTotal.value = Number(data?.total) || 0;
   } catch (error) {
     console.error('我的文章加载失败', error);
-    window.$message.error('加载失败');
+    message.error('加载失败');
   } finally {
     myLoading.value = false;
   }
@@ -62,7 +63,7 @@ async function loadCollect(reset = false) {
     collectTotal.value = Number(data?.total) || 0;
   } catch (error) {
     console.error('收藏加载失败', error);
-    window.$message.error('加载失败');
+    message.error('加载失败');
   } finally {
     collectLoading.value = false;
   }
@@ -93,13 +94,13 @@ function handleLoadMore() {
 
 /** 删除我的文章 */
 async function handleDelete(id: string) {
-  try {
-    await deleteInfoArticle(id);
-    window.$message.success('删除成功');
-    loadMy(true);
-  } catch {
-    window.$message.error('删除失败');
+  const result = await settleRequest(() => deleteInfoArticle(id));
+  if (!result.ok) {
+    message.error(requestErrorText(result.error, '删除失败'));
+    return;
   }
+  message.success('删除成功');
+  loadMy(true);
 }
 
 /** 编辑跳转 */

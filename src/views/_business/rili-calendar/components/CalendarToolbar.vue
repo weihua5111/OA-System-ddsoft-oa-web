@@ -5,17 +5,17 @@
  * 依赖：@/components/custom/svg-icon.vue、./CalendarSearchBar.vue、../types
  * 被依赖：index.vue
  * 约束：
- *  1. 标题、翻页按钮、「今天」按钮、视图切换（日/周/月）都在这里；
+ *  1. 标题、翻页按钮、「今天」按钮、视图切换（日/周/月/列表）都在这里；
  *     左侧栏的收起 / 展开切换按钮也放在标题左侧（按钮在工具栏、状态在页面层）；
- *     检索区（关键词 + 人员/部门 + 业务数据）在行最右侧，状态自理、与本组件解耦；
+ *     检索区（关键词 + 人员 + 分类）在行最右侧，条件由页面层持有、经本组件透传；
  *  2. class 命名沿用参考页的 .big-calendar-header / .calendar-month-header 体系；
  *  3. 参考页的「周 / 月」分段控件是静态的（切不动），本页把它做成真正可切换的，
- *     并按使用习惯补上「日」视图 —— 三种视图共用同一套工具栏。
+ *     并按使用习惯补上「日」「列表」视图 —— 四种视图共用同一套工具栏。
  */
 import { nextTick, onBeforeUnmount, ref } from 'vue';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import { $t } from '@/locales';
-import type { CalendarViewMode } from '../types';
+import type { CalendarPersonFilter, CalendarViewMode } from '../types';
 import CalendarSearchBar from './CalendarSearchBar.vue';
 
 interface Props {
@@ -27,6 +27,12 @@ interface Props {
   viewMode: CalendarViewMode;
   /** 左侧栏是否已收起（只决定切换按钮的图标方向与展开态，收起本身由页面层实现） */
   sidebarCollapsed: boolean;
+  /** 检索关键词 */
+  keyword: string;
+  /** 检索人员 */
+  persons: CalendarPersonFilter[];
+  /** 检索分类 */
+  categories: string[];
 }
 
 const props = defineProps<Props>();
@@ -40,22 +46,32 @@ const emit = defineEmits<{
   changeMode: [mode: CalendarViewMode];
   /** 收起 / 展开左侧栏 */
   toggleSidebar: [];
+  /** 检索关键词变化 */
+  'update:keyword': [value: string];
+  /** 检索人员变化 */
+  'update:persons': [value: CalendarPersonFilter[]];
+  /** 检索分类变化 */
+  'update:categories': [value: string[]];
+  /** 新建日程 */
+  createEvent: [];
 }>();
 
 defineOptions({ name: 'RiliCalendarToolbar' });
 
-/** 视图切换项：日 / 周 / 月（由细到粗） */
+/** 视图切换项：日 / 周 / 月 / 列表（由细到粗，列表用于按天扫读） */
 const VIEW_OPTIONS: { mode: CalendarViewMode; label: string }[] = [
   { mode: 'day', label: $t('calendar.viewDay') },
   { mode: 'week', label: $t('calendar.viewWeek') },
-  { mode: 'month', label: $t('calendar.viewMonth') }
+  { mode: 'month', label: $t('calendar.viewMonth') },
+  { mode: 'agenda', label: $t('calendar.viewAgenda') }
 ];
 
 /** 每个视图模式对应的快捷键（显示在 title 提示里，让快捷键可被发现） */
 const VIEW_SHORTCUT: Record<CalendarViewMode, string> = {
   day: 'D',
   week: 'W',
-  month: 'M'
+  month: 'M',
+  agenda: 'L'
 };
 
 /**
@@ -162,9 +178,25 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- 行最右侧：关键词 + 人员/部门联动选择 + 业务数据多选 -->
+    <!-- 行最右侧：新建日程 + 关键词 + 人员/分类筛选 -->
     <div class="big-calendar-header-right">
-      <CalendarSearchBar />
+      <button
+        type="button"
+        class="calendar-create-btn"
+        :title="$t('calendar.createEvent')"
+        @click="emit('createEvent')"
+      >
+        <SvgIcon icon="carbon:add" class="iconfont" />
+        <span>{{ $t('calendar.createEvent') }}</span>
+      </button>
+      <CalendarSearchBar
+        :keyword="keyword"
+        :persons="persons"
+        :categories="categories"
+        @update:keyword="emit('update:keyword', $event)"
+        @update:persons="emit('update:persons', $event)"
+        @update:categories="emit('update:categories', $event)"
+      />
     </div>
   </div>
 </template>
@@ -206,8 +238,50 @@ onBeforeUnmount(() => {
   position: relative;
   display: flex;
   align-items: center;
+  gap: 8px;
   min-width: 0;
   padding-left: 16px;
+}
+
+/*
+ * 新建日程：工具栏里唯一的主色实心按钮，位置固定在检索区左侧。
+ *
+ * 高度对齐检索区控件（34px）：一行里三种控件（按钮 / 输入框 / 选择框）同高才不像拼出来的。
+ * hover / active 只改底色深浅，不改边框宽度 —— 边框是布局属性，改它会让整行控件位移。
+ */
+.calendar-create-btn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--rili-on-primary);
+  cursor: pointer;
+  background-color: var(--rili-primary-solid);
+  border: none;
+  border-radius: 6px;
+  box-sizing: border-box;
+  appearance: none;
+}
+
+.calendar-create-btn:hover {
+  background-color: var(--rili-primary-hover);
+}
+
+.calendar-create-btn:active {
+  background-color: var(--rili-primary-active);
+}
+
+.calendar-create-btn:focus-visible {
+  outline: 1px solid var(--rili-primary);
+  outline-offset: 2px;
+}
+
+.calendar-create-btn .iconfont {
+  font-size: 16px;
 }
 
 .big-calendar-header-right::before {

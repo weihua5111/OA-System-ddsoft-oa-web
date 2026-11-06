@@ -2,300 +2,373 @@
 /**
  * OKR KR 详情（O6）
  *
- * 20261010-chenweihua（实现范围与两条约束）：
- * - 🔴 关联任务面板只读：任务 100% 完成但 KR 未达标时只出警示，
- *   绝不自动写 currentValue（v3.1 §2 红线）。
- * - 打卡表单与评分定稿已下沉到 CheckinForm / ScoreFinalize，本文件只做编排（守 500 行上限）。
- * 20261104-chenweihua:打卡提交从本地 state 改为真实调 createCheckin 接口，成功后刷新数据。
+ * 20261106-chenweihua：接线真实契约，七处纠正
+ * 1. 🔴 取数按 id 单查（`fetchKeyResultById` / `fetchCheckinHistory` / `fetchChainByKr` /
+ *    `fetchBlockersByKr` / `fetchScoreByKr`）。旧写法把全部 KR、全部打卡、全部阻塞、全部评分
+ *    拉回前端再 filter —— 数据量一涨，详情页就是全仓最慢的一页，且口径与列表页不一致。
+ * 2. 🔴 无 id 提示后回列表，不再兜底到「列表第一条」。接了真接口，兜底展示的是**另一条 KR** 的数据。
+ * 3. 🔴 只读判据换成后端真实的那一条：`assertCycleWritable` 只拦 `cycle.status === 'archived'`。
+ *    旧的 `kr.status === 'DONE' && kr.cycleId === 'c2'` 是 mock 时代写死的常量，
+ *    真环境里既锁不住已归档周期，又会把没归档的 KR 误锁。
+ * 4. 字段名与入参对齐后端：`cycleWeek`（不是 week）、`progressDesc`（不是 progressNote）、
+ *    `adjustReason`（不是 finalReason）；`finalizeScore` 是 (id, finalScore, adjustReason) 三参。
+ *    旧代码传的 `finalAchievement` 后端没有这一列。
+ * 5. 阻塞从只读列表换成 `KrBlockerPanel`：后端 6 个阻塞写接口此前在前端**零调用方**，整个能力不可达。
+ * 6. 表单下沉 `KrFormDrawer`、头部下沉 `KrDetailHeader`，与列表页共用同一套校验与展示口径。
+ * 7. 🔴 打卡周次走 `clampedCycleWeek`：后端对超出 `[1, weekCount]` 的周次直接报「打卡周次超出周期范围」。
  */
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
+  closeBlocker,
+  createBlocker,
   createCheckin,
-  fetchBlockers,
-  fetchCheckins,
-  fetchKeyResults,
-  fetchScores,
-  fetchTaskLinks,
-  finalizeScore
+  escalateBlocker,
+  fetchBlockersByKr,
+  fetchChainByKr,
+  fetchCheckinHistory,
+  fetchCycleById,
+  fetchKeyResultById,
+  fetchLinkSuggestion,
+  fetchObjectiveById,
+  fetchScoreByKr,
+  finalizeScore,
+  markBlockerResolving,
+  removeBlocker,
+  removeKeyResult,
+  resolveBlocker,
+  saveSuggestedScore,
+  updateKeyResult,
+  withdrawBlockerEscalation
 } from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
-import StatusBadge from '@/views/okr/components/StatusBadge.vue';
-import ConfidenceTag from '@/views/okr/components/ConfidenceTag.vue';
-import ProgressRing from '@/views/okr/components/ProgressRing.vue';
-import KrWeightBar from '@/views/okr/components/KrWeightBar.vue';
-import KrTaskPanel from '@/views/okr/components/KrTaskPanel.vue';
+import EmptyState from '@/views/okr/components/EmptyState.vue';
 import CheckinForm from '@/views/okr/components/CheckinForm.vue';
+import KrBlockerPanel from '@/views/okr/components/KrBlockerPanel.vue';
+import KrDetailHeader from '@/views/okr/components/KrDetailHeader.vue';
+import KrFormDrawer from '@/views/okr/components/KrFormDrawer.vue';
+import KrTaskPanel from '@/views/okr/components/KrTaskPanel.vue';
 import ScoreFinalize from '@/views/okr/components/ScoreFinalize.vue';
-import { calcProgress } from '@/views/okr/utils/score';
-import { formatDateTime, formatMetricValue } from '@/views/okr/utils/format';
-import { notifyError, notifySuccess } from '@/views/okr/utils/notify';
-import { METRIC_TYPE_LABEL } from '@/types/api/okr';
+import { clampedCycleWeek } from '@/views/okr/utils/cycle';
+import { PLACEHOLDER, formatConfidence, formatDate, formatMetricValue } from '@/views/okr/utils/format';
+import { notifyError, notifyWarn } from '@/views/okr/utils/notify';
 import type {
-  Confidence,
-  MetricType,
+  ApiResult,
   OkrBlocker,
+  OkrBlockerActionPayload,
+  OkrBlockerInput,
+  OkrChainTask,
   OkrCheckin,
+  OkrCheckinInput,
+  OkrCycle,
   OkrKeyResult,
-  OkrScore,
-  OkrTaskLink
+  OkrKeyResultCmd,
+  OkrLinkSuggestion,
+  OkrObjective,
+  OkrScore
 } from '@/types/api/okr';
 
 const route = useRoute();
 const router = useRouter();
 const store = useOkrStore();
 
-const list = ref<OkrKeyResult[]>([]);
 const kr = ref<OkrKeyResult | null>(null);
+const objective = ref<OkrObjective | null>(null);
+const cycle = ref<OkrCycle | null>(null);
 const checkins = ref<OkrCheckin[]>([]);
-const links = ref<OkrTaskLink[]>([]);
+const tasks = ref<OkrChainTask[]>([]);
+const suggestion = ref<OkrLinkSuggestion | null>(null);
 const blockers = ref<OkrBlocker[]>([]);
-const scores = ref<OkrScore[]>([]);
+const score = ref<OkrScore | null>(null);
+
 const loading = ref(true);
 const submitting = ref(false);
+const showEdit = ref(false);
+const pendingBlockerId = ref<string | null>(null);
+const error = ref('');
+const checkinAnchor = ref<HTMLElement | null>(null);
 
-/** 20261104-chenweihua:评分定稿暂无后端接口，保留本地 state 并标注 TODO */
-const finalScore = ref<number | null>(null);
-const finalReason = ref('');
-const finalizedLocal = ref<Record<string, { score: number; reason: string }>>({});
-
-const krId = computed(() => {
+const queryId = computed(() => {
   const raw = route.query.id;
   const id = Array.isArray(raw) ? raw[0] : raw;
-  if (typeof id === 'string' && id) return id;
-  return list.value[0]?.id ?? '';
+  return typeof id === 'string' ? id : '';
 });
-
-async function loadKr(): Promise<void> {
-  loading.value = true;
-  list.value = (await fetchKeyResults()).data;
-  kr.value = list.value.find(k => k.id === krId.value) ?? list.value[0] ?? null;
-  loading.value = false;
-}
-
-async function loadRelations(): Promise<void> {
-  const target = kr.value;
-  if (!target) return;
-  const [checkinRes, linkRes, blockerRes, scoreRes] = await Promise.all([
-    fetchCheckins({ cycleId: target.cycleId }),
-    fetchTaskLinks(target.id),
-    fetchBlockers(),
-    fetchScores()
-  ]);
-  checkins.value = checkinRes.data.filter(c => c.keyResultId === target.id).sort((a, b) => b.week - a.week);
-  links.value = linkRes.data;
-  blockers.value = blockerRes.data.filter(b => b.keyResultId === target.id);
-  scores.value = scoreRes.data.filter(s => s.keyResultId === target.id);
-}
 
 /**
- * 挂载即取数，切id 重取关联数据
- * 20261010-chenweihua:用 then 链而非 void 运算符 ——
- * void 表达式在这里没有任何语义价值，只为消警告，反而让「这里有意忽略返回值」变模糊。
+ * 上下文接口（所属目标、所属周期）取不到只降级显示，不该让整页报错：
+ * KR 本身已经拿到，目标只用于面包屑，周期只用于周次文案与只读判据。
  */
-loadKr()
-  .then(loadRelations)
-  .catch(() => undefined);
-watch(krId, () => {
-  loadRelations().catch(() => undefined);
-});
+async function quiet<T>(task: Promise<ApiResult<T>>): Promise<T | null> {
+  try {
+    return (await task).data;
+  } catch {
+    return null;
+  }
+}
 
-const progress = computed(() =>
-  kr.value
-    ? calcProgress({
-        start: kr.value.startValue,
-        target: kr.value.targetValue,
-        current: kr.value.currentValue,
-        direction: kr.value.direction
-      })
-    : 0
-);
+async function loadRelations(target: OkrKeyResult): Promise<void> {
+  const [objectiveRes, cycleRes, checkinRes, chainRes, suggestionRes, blockerRes, scoreRes] = await Promise.all([
+    quiet(fetchObjectiveById(target.objectiveId)),
+    quiet(fetchCycleById(target.cycleId)),
+    fetchCheckinHistory(target.id),
+    fetchChainByKr(target.id),
+    fetchLinkSuggestion(target.id),
+    fetchBlockersByKr(target.id),
+    fetchScoreByKr(target.id)
+  ]);
+  objective.value = objectiveRes;
+  cycle.value = cycleRes;
+  // 倒序时间线：周次为主序，同一周内按落库时间倒序
+  checkins.value = (checkinRes.data ?? []).sort(
+    (a, b) => b.cycleWeek - a.cycleWeek || b.createTime.localeCompare(a.createTime)
+  );
+  tasks.value = chainRes.data?.tasks ?? [];
+  suggestion.value = suggestionRes.data ?? null;
+  blockers.value = blockerRes.data ?? [];
+  score.value = scoreRes.data ?? null;
+}
 
-/** 最近一次打卡信心度（数据全部来自接口） */
-const timeline = computed<OkrCheckin[]>(() => checkins.value);
-const latestCheckin = computed(() => timeline.value[0]);
-const latestConfidence = computed<Confidence>(() => latestCheckin.value?.confidence ?? 'MEDIUM');
+async function load(): Promise<void> {
+  const id = queryId.value;
+  if (!id) {
+    notifyWarn('未指定 KR，已返回关键结果列表');
+    await router.replace('/okr/key-result');
+    return;
+  }
+  loading.value = true;
+  error.value = '';
+  try {
+    const res = await fetchKeyResultById(id);
+    kr.value = res.data ?? null;
+    if (!kr.value) {
+      error.value = 'KR 不存在或已删除';
+      return;
+    }
+    await loadRelations(kr.value);
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'KR 加载失败';
+    kr.value = null;
+  } finally {
+    loading.value = false;
+  }
+}
 
-/** 当前周次：历史最大周次 + 1 */
-const currentWeek = computed(() => (checkins.value[0]?.week ?? 0) + 1);
+onMounted(load);
+// 本页与列表页的任一写操作后重取（store.notifyWritten 里已 bump）
+watch(() => store.version, load);
 
-/** 已归档周期只读 */
-const readOnly = computed(() => kr.value?.status === 'DONE' && kr.value?.cycleId === 'c2');
+/* ---------- 展示派生 ---------- */
 
-/** 20261104-chenweihua:打卡提交改为调 createCheckin 接口，成功后刷新关联数据 */
-async function handleCheckin(payload: {
-  week: number;
-  currentValue: number;
-  confidence: Confidence;
-  progressNote?: string;
-}): Promise<void> {
-  if (!kr.value || submitting.value) return;
+/** 提交打卡用的周次，与头部展示同源 */
+const weekInfo = computed(() => (cycle.value === null ? null : clampedCycleWeek(cycle.value)));
+
+const cycleWeek = computed(() => weekInfo.value?.cycleWeek ?? 1);
+
+/** 后端唯一的写保护：所属周期已归档（scoring 状态照样能打卡，不自创规则） */
+const readOnly = computed(() => cycle.value?.status === 'archived');
+
+const latestCheckin = computed(() => checkins.value[0] ?? null);
+
+/** 编辑抽屉里的「所属目标」只读展示用；后端 update 不覆盖 objectiveId，故不给下拉 */
+const editObjectiveOptions = computed(() => (objective.value === null ? [] : [objective.value]));
+
+/* ---------- 写操作 ---------- */
+
+/** 写操作的唯一出口：串行化提交，成功走 notifyWritten（弹提示 + bump 版本触发重取） */
+async function runWrite(task: () => Promise<unknown>, message: string): Promise<boolean> {
+  if (submitting.value) return false;
   submitting.value = true;
   try {
-    await createCheckin({
-      keyResultId: kr.value.id,
-      week: payload.week,
-      currentValue: payload.currentValue,
-      confidence: payload.confidence,
-      progressNote: payload.progressNote
-    });
-    notifySuccess('打卡已提交');
-    await loadRelations();
-  } catch (error) {
-    notifyError(error);
+    await task();
+    store.notifyWritten(message);
+    return true;
+  } catch (err) {
+    notifyError(err);
+    return false;
   } finally {
     submitting.value = false;
   }
 }
 
+async function submitEdit(payload: OkrKeyResultCmd): Promise<void> {
+  const ok = await runWrite(() => updateKeyResult(payload), 'KR 已更新');
+  if (ok) showEdit.value = false;
+}
+
+async function dropKr(): Promise<void> {
+  const target = kr.value;
+  if (!target) return;
+  const ok = await runWrite(() => removeKeyResult(target.id), 'KR 已删除');
+  if (ok) await router.replace('/okr/key-result');
+}
+
+async function handleCheckin(payload: OkrCheckinInput): Promise<void> {
+  await runWrite(() => createCheckin(payload), '打卡已提交');
+}
+
+async function handleFinalize(payload: { scoreId: string; finalScore: number; adjustReason: string }): Promise<void> {
+  const ok = await runWrite(
+    () => finalizeScore(payload.scoreId, payload.finalScore, payload.adjustReason || undefined),
+    '评分已定稿'
+  );
+  if (ok && kr.value) score.value = (await fetchScoreByKr(kr.value.id)).data ?? null;
+}
+
 /**
- * 20261104-chenweihua:评分定稿改为调 finalizeScore 接口落库。
- * TODO 后端 OkrScoreFinalizeInput 需要 finalAchievement 字段，前端暂传 'ACHIEVED'，待确认。
+ * 未评分的 KR 没有 fe_okr_score 行，而 finalize 只能改已存在的行 ——
+ * 先让引擎把建议分落库，评分卡才有可定稿的对象。
  */
-async function handleFinalize(payload: { scoreId: string; finalScore: number; finalReason: string }): Promise<void> {
+async function adoptSuggestion(): Promise<void> {
+  const target = kr.value;
+  if (!target) return;
+  const ok = await runWrite(() => saveSuggestedScore(target.id), '引擎建议分已落库');
+  if (ok) score.value = (await fetchScoreByKr(target.id)).data ?? null;
+}
+
+async function handleBlockerCreate(input: OkrBlockerInput): Promise<void> {
+  await runWrite(() => createBlocker(input), '阻塞已登记');
+}
+
+/** 六个阻塞写动作表驱动派发：新增动作只加一行，不在模板里堆分支 */
+const blockerRunners: Record<
+  OkrBlockerActionPayload['action'],
+  { run: (payload: OkrBlockerActionPayload) => Promise<unknown>; message: string }
+> = {
+  resolving: { run: p => markBlockerResolving(p.id), message: '阻塞已标记处理中' },
+  resolve: { run: p => resolveBlocker(p.id, p.value ?? ''), message: '阻塞已解决' },
+  escalate: { run: p => escalateBlocker(p.id, p.value ?? ''), message: '阻塞已升级' },
+  withdraw: { run: p => withdrawBlockerEscalation(p.id), message: '升级已撤回' },
+  close: { run: p => closeBlocker(p.id, p.value ?? ''), message: '阻塞已关闭' },
+  remove: { run: p => removeBlocker(p.id), message: '阻塞已删除' }
+};
+
+async function handleBlockerAction(payload: OkrBlockerActionPayload): Promise<void> {
+  const runner = blockerRunners[payload.action];
+  pendingBlockerId.value = payload.id;
   try {
-    await finalizeScore(payload.scoreId, {
-      scoreId: payload.scoreId,
-      finalScore: payload.finalScore,
-      finalAchievement: 'ACHIEVED',
-      finalReason: payload.finalReason
-    });
-    notifySuccess('评分已定稿');
-    finalizedLocal.value = {
-      ...finalizedLocal.value,
-      [payload.scoreId]: { score: payload.finalScore, reason: payload.finalReason }
-    };
-    await loadRelations();
-  } catch (error) {
-    notifyError(error);
+    await runWrite(() => runner.run(payload), runner.message);
+  } finally {
+    pendingBlockerId.value = null;
   }
 }
 
-/** 评分卡传入的记录：本地已定稿的优先 */
-const displayedScore = computed(() => {
-  const target = scores.value[0];
-  if (!target) return null;
-  const local = finalizedLocal.value[target.id];
-  if (!local) return target;
-  return { ...target, finalScore: local.score, finalReason: local.reason };
-});
+function goObjective(): void {
+  const target = kr.value;
+  if (!target) return;
+  router.push({ path: '/okr/objective/detail', query: { id: target.objectiveId } });
+}
 
-function goCheckin(): void {
-  router.push('/okr/checkin');
+/** 「去更新指标值」落在本页的打卡表单上，不做跳转 —— 打卡是 KR 当前值唯一的写入口 */
+function goCheckinForm(): void {
+  checkinAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 </script>
 
 <template>
   <div class="okr-page">
     <SectionCard :loading="loading">
-      <div class="okr-kr-detail__head">
-        <div class="okr-kr-detail__main">
-          <div class="okr-kr-detail__badges">
-            <StatusBadge :status="kr?.status ?? 'DRAFT'" />
-            <span class="okr-kr-detail__tag">{{ METRIC_TYPE_LABEL[(kr?.metricType ?? 'NUMBER') as MetricType] }}</span>
-            <span class="okr-kr-detail__tag">{{ kr?.direction === 'DOWN' ? '越小越好' : '越大越好' }}</span>
-          </div>
-          <h1 class="okr-kr-detail__title">{{ kr?.title ?? 'KR 详情' }}</h1>
-          <div class="okr-kr-detail__metrics">
-            <div class="okr-kr-detail__metric">
-              <span class="okr-kr-detail__metric-label">基线值</span>
-              <span class="okr-kr-detail__metric-value">
-                {{ formatMetricValue(kr?.startValue ?? 0, kr?.metricType ?? 'NUMBER') }}
-              </span>
-            </div>
-            <div class="okr-kr-detail__metric">
-              <span class="okr-kr-detail__metric-label">目标值</span>
-              <span class="okr-kr-detail__metric-value">
-                {{ formatMetricValue(kr?.targetValue ?? 0, kr?.metricType ?? 'NUMBER') }}
-              </span>
-            </div>
-            <div class="okr-kr-detail__metric">
-              <span class="okr-kr-detail__metric-label">当前值（仅打卡写入）</span>
-              <span class="okr-kr-detail__metric-value okr-kr-detail__metric-value--current">
-                {{ formatMetricValue(kr?.currentValue ?? 0, kr?.metricType ?? 'NUMBER') }}
-              </span>
-            </div>
-            <ProgressRing :value="progress * 100" :size="72" :stroke-width="7" />
-          </div>
-          <KrWeightBar
-            v-if="kr"
-            class="okr-kr-detail__weight"
-            :weight="kr.weight"
-            :achievement="progress * 100"
-            :start-value="kr.startValue"
-            :target-value="kr.targetValue"
-            :current-value="kr.currentValue"
-            :direction="kr.direction"
-          />
-        </div>
-        <div class="okr-kr-detail__side">
-          <ConfidenceTag :confidence="latestConfidence" size="medium" />
-          <NButton type="primary" :disabled="readOnly" @click="goCheckin">本周打卡</NButton>
-        </div>
-      </div>
+      <p v-if="error" class="okr-page__error">{{ error }}</p>
+      <KrDetailHeader
+        v-if="kr"
+        :kr="kr"
+        :objective="objective"
+        :cycle="cycle"
+        :latest-checkin="latestCheckin"
+        :task-count="tasks.length"
+        :read-only="readOnly"
+        :submitting="submitting"
+        @edit="showEdit = true"
+        @remove="dropKr"
+        @goObjective="goObjective"
+        @back="router.back()"
+      />
+      <EmptyState v-else-if="!loading && !error" description="未选择 KR" />
     </SectionCard>
 
     <SectionCard title="关联任务" subtitle="🔴 任务进度为只读快照，任务完成不会自动写入 KR 指标">
-      <KrTaskPanel v-if="kr" :links="links" :kr="kr" :loading="loading" :on-update-metric="goCheckin" />
+      <KrTaskPanel
+        v-if="kr"
+        :tasks="tasks"
+        :kr="kr"
+        :suggestion="suggestion"
+        :loading="loading"
+        :on-update-metric="goCheckinForm"
+      />
     </SectionCard>
 
     <div class="okr-page__grid">
-      <SectionCard title="进展时间线" subtitle="倒序展示历史打卡记录">
-        <ul class="okr-timeline">
-          <li v-for="item in timeline" :key="item.id" class="okr-timeline__item">
+      <SectionCard title="进展时间线" subtitle="按周次倒序展示历史打卡">
+        <ul v-if="checkins.length" class="okr-timeline">
+          <li v-for="item in checkins" :key="item.id" class="okr-timeline__item">
             <div class="okr-timeline__head">
-              <span class="okr-timeline__week">第 {{ item.week }} 周</span>
-              <span class="okr-timeline__time">{{ formatDateTime(item.createTime) }}</span>
-              <ConfidenceTag :confidence="item.confidence" size="tiny" :show-hint="false" />
+              <span class="okr-timeline__week">第 {{ item.cycleWeek }} 周</span>
+              <span>{{ formatDate(item.checkinDate) }}</span>
+              <em v-if="item.blockerFlag === '1'" class="okr-timeline__blocker">本次登记阻塞</em>
             </div>
-            <p class="okr-timeline__value">上报指标值 {{ item.currentValue }}</p>
-            <p class="okr-timeline__note">{{ item.progressNote || '（未填写进展描述）' }}</p>
-            <span class="okr-timeline__reporter">填报人 {{ item.reporterName }}</span>
+            <p class="okr-timeline__value">
+              上报 {{ formatMetricValue(item.currentValue, kr?.unit) }} · 信心度
+              {{ formatConfidence(item.confidence) }}
+            </p>
+            <p class="okr-timeline__note">{{ item.progressDesc || PLACEHOLDER }}</p>
+            <span class="okr-timeline__reporter">填报人 {{ item.ownerName || PLACEHOLDER }}</span>
           </li>
         </ul>
-        <NEmpty v-if="!timeline.length" description="暂无打卡记录" size="small" />
+        <EmptyState v-else description="暂无打卡记录" size="small" />
       </SectionCard>
 
-      <SectionCard title="提交本周打卡">
-        <CheckinForm
-          :last-value="latestCheckin?.currentValue ?? null"
-          :week="currentWeek"
-          :disabled="readOnly"
-          @submit="handleCheckin"
-        />
+      <SectionCard title="提交本周打卡" subtitle="🔴 KR 当前值只能由打卡写入">
+        <div ref="checkinAnchor">
+          <CheckinForm
+            v-if="kr"
+            :key-result-id="kr.id"
+            :cycle-week="cycleWeek"
+            :last-value="latestCheckin?.currentValue ?? null"
+            :disabled="readOnly || submitting"
+            @submit="handleCheckin"
+          />
+          <EmptyState v-else description="暂无可打卡的 KR" size="small" />
+        </div>
       </SectionCard>
     </div>
 
     <div class="okr-page__grid">
       <SectionCard title="阻塞项" subtitle="阻塞解决不等于 KR 达成，仍需更新指标值">
-        <ul class="okr-blockers">
-          <li v-for="item in blockers" :key="item.id" class="okr-blockers__item">
-            <StatusBadge :status="item.status" size="tiny" />
-            <div class="okr-blockers__main">
-              <p class="okr-blockers__desc">{{ item.description }}</p>
-              <p class="okr-blockers__meta">
-                提出人 {{ item.reporterName }} · {{ formatDateTime(item.createTime) }}
-                <em v-if="item.escalated" class="okr-blockers__escalated">已升级</em>
-              </p>
-              <p v-if="item.impact" class="okr-blockers__impact">影响：{{ item.impact }}</p>
-              <p v-if="item.resolveNote" class="okr-blockers__resolve">解决记录：{{ item.resolveNote }}</p>
-            </div>
-          </li>
-        </ul>
-        <NEmpty v-if="!blockers.length" description="该 KR 暂无阻塞项" size="small" />
-      </SectionCard>
-
-      <SectionCard title="评分" subtitle="两阶段：引擎给建议分，周期末人工确认定稿">
-        <ScoreFinalize
-          v-model:final-score="finalScore"
-          v-model:final-reason="finalReason"
-          :score="displayedScore"
+        <KrBlockerPanel
+          v-if="kr"
+          :blockers="blockers"
+          :key-result-id="kr.id"
           :read-only="readOnly"
-          @finalize="handleFinalize"
+          :loading="loading"
+          :pending-id="pendingBlockerId"
+          @create="handleBlockerCreate"
+          @action="handleBlockerAction"
         />
       </SectionCard>
+
+      <SectionCard title="评分" subtitle="两阶段：引擎给建议分，人工给最终分并填理由">
+        <ScoreFinalize v-if="kr" :score="score" :read-only="readOnly" @finalize="handleFinalize" />
+        <NButton
+          v-if="kr && !score && !readOnly"
+          size="small"
+          :loading="submitting"
+          class="okr-page__adopt"
+          @click="adoptSuggestion"
+        >
+          落库引擎建议分
+        </NButton>
+      </SectionCard>
     </div>
+
+    <KrFormDrawer
+      :show="showEdit"
+      title="编辑 KR"
+      :submitting="submitting"
+      :kr="kr"
+      :attachable-objectives="editObjectiveOptions"
+      @update:show="showEdit = $event"
+      @submit="submitEdit"
+    />
   </div>
 </template>
 
@@ -316,82 +389,14 @@ function goCheckin(): void {
   align-items: start;
 }
 
-.okr-kr-detail__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--okr-space-section);
-}
-
-.okr-kr-detail__main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--okr-space-field);
-  min-width: 0;
-}
-
-.okr-kr-detail__badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--okr-space-field);
-}
-
-.okr-kr-detail__tag {
-  padding: 2px 8px;
-  border-radius: var(--okr-radius-badge);
-  background: var(--okr-surface-muted);
+.okr-page__error {
+  margin: 0 0 var(--okr-space-field);
   font-size: 12px;
-  color: var(--okr-text-secondary);
+  color: var(--okr-danger);
 }
 
-.okr-kr-detail__title {
-  margin: 0;
-  font-size: var(--okr-font-page-title-size);
-  line-height: var(--okr-font-page-title-line);
-  font-weight: var(--okr-font-page-title-weight);
-  color: var(--okr-text);
-}
-
-.okr-kr-detail__metrics {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--okr-space-section);
-}
-
-.okr-kr-detail__metric {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.okr-kr-detail__metric-label {
-  font-size: 12px;
-  color: var(--okr-text-tertiary);
-}
-
-.okr-kr-detail__metric-value {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--okr-text);
-  font-variant-numeric: tabular-nums;
-}
-
-.okr-kr-detail__metric-value--current {
-  color: var(--okr-primary);
-}
-
-.okr-kr-detail__weight {
-  max-width: 420px;
-}
-
-.okr-kr-detail__side {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--okr-space-field);
-  flex-shrink: 0;
+.okr-page__adopt {
+  margin-top: var(--okr-space-field);
 }
 
 .okr-timeline {
@@ -435,6 +440,11 @@ function goCheckin(): void {
   color: var(--okr-text);
 }
 
+.okr-timeline__blocker {
+  font-style: normal;
+  color: var(--okr-warning);
+}
+
 .okr-timeline__value {
   margin: 0;
   font-size: 14px;
@@ -453,49 +463,5 @@ function goCheckin(): void {
 .okr-timeline__reporter {
   font-size: 11px;
   color: var(--okr-text-tertiary);
-}
-
-.okr-blockers {
-  display: flex;
-  flex-direction: column;
-  gap: var(--okr-space-field);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.okr-blockers__item {
-  display: flex;
-  gap: var(--okr-space-field);
-  padding: 12px var(--okr-space-gap);
-  border: 1px solid var(--okr-border);
-  border-radius: var(--okr-radius-control);
-}
-
-.okr-blockers__main {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.okr-blockers__desc {
-  margin: 0;
-  font-size: 13px;
-  color: var(--okr-text);
-}
-
-.okr-blockers__meta,
-.okr-blockers__impact,
-.okr-blockers__resolve {
-  margin: 0;
-  font-size: 12px;
-  color: var(--okr-text-tertiary);
-}
-
-.okr-blockers__escalated {
-  margin-left: var(--okr-space-field);
-  font-style: normal;
-  color: var(--okr-danger);
 }
 </style>

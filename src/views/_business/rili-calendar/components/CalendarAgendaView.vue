@@ -1,0 +1,347 @@
+<script setup lang="ts">
+/**
+ * 20261106-chenweihua-日历「日程列表」视图
+ *
+ * 依赖：../utils/calendarItems（CalendarItem / groupItemsByDay）、../constants、@/locales
+ * 被依赖：views/_business/rili-calendar/index.vue
+ * 约束：
+ *  1. 列表视图按「天」分组，组头显示日期 + 星期 + 条数；空组不渲染；
+ *  2. 个人日程点击进入编辑，流程实例点击由页面层决定跳转，组件只抛 selectItem；
+ *  3. 当天没有任何条目时给空态 + 新建入口，不留白屏。
+ */
+import { computed } from 'vue';
+import SvgIcon from '@/components/custom/svg-icon.vue';
+import { $t } from '@/locales';
+import emptyLogoUrl from '../assets/web-empty.png';
+import { EVENT_TYPE_NAMES, groupItemsByDay } from '../utils/calendarItems';
+import type { CalendarItem } from '../utils/calendarItems';
+import { MONTH_KEYS, WEEK_LABELS_FULL_KEYS } from '../constants';
+
+interface Props {
+  /** 当前可见范围内的条目 */
+  items: CalendarItem[];
+  /** 选中日期（高亮当天分组） */
+  selectedIso?: string;
+  /** 是否加载中 */
+  loading?: boolean;
+  /** 加载失败文案 */
+  error?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  selectedIso: '',
+  loading: false,
+  error: ''
+});
+
+const emit = defineEmits<{
+  /** 点击某个条目 */
+  selectItem: [item: CalendarItem];
+  /** 点击「新建日程」 */
+  create: [];
+  /** 点击某个日期分组 */
+  selectDate: [iso: string];
+}>();
+
+defineOptions({ name: 'RiliCalendarAgendaView' });
+
+/** 按天分组后的渲染数据 */
+const groups = computed(() => groupItemsByDay(props.items));
+
+/** 组头文案：11月6日 周四 */
+function dayLabel(date: Date): string {
+  return `${$t('calendar.monthDay', { month: $t(MONTH_KEYS[date.getMonth()]), day: date.getDate() })} ${$t(
+    WEEK_LABELS_FULL_KEYS[date.getDay()]
+  )}`;
+}
+
+/** 组头是否今天 */
+function isToday(date: Date): boolean {
+  const now = new Date();
+  return (
+    date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate()
+  );
+}
+
+/** 时间文案：全天 / 09:00 */
+function timeLabel(item: CalendarItem): string {
+  if (item.allDay) return $t('calendar.allDay');
+  const pad = (n: number) => `${n}`.padStart(2, '0');
+  return `${pad(item.start.getHours())}:${pad(item.start.getMinutes())}`;
+}
+
+/** 结束时间文案（同一天才显示 end，否则只显示 start） */
+function endLabel(item: CalendarItem): string {
+  if (item.allDay || !item.end) return '';
+  const pad = (n: number) => `${n}`.padStart(2, '0');
+  const sameDay =
+    item.end.getFullYear() === item.start.getFullYear() &&
+    item.end.getMonth() === item.start.getMonth() &&
+    item.end.getDate() === item.start.getDate();
+  return sameDay ? `${pad(item.end.getHours())}:${pad(item.end.getMinutes())}` : '';
+}
+
+/** 条目副标题：类型 · 地点 · 重复 */
+function metaLabel(item: CalendarItem): string {
+  const parts: string[] = [];
+  if (item.source === 'flow') {
+    if (item.location) parts.push(item.location);
+  } else {
+    parts.push(item.personal?.eventTypeName || EVENT_TYPE_NAMES[item.eventType || 'personal'] || '');
+    if (item.location) parts.push(item.location);
+  }
+  if (item.recurrenceRule && item.recurrenceRule !== 'NONE') parts.push($t('calendar.recurring'));
+  return parts.filter(Boolean).join(' · ');
+}
+
+/** 条目主题色（行内样式变量） */
+function itemStyle(item: CalendarItem) {
+  return { '--item-color': item.color };
+}
+</script>
+
+<template>
+  <div class="calendar-agenda">
+    <div v-if="loading" class="calendar-agenda-state">{{ $t('calendar.loading') }}</div>
+    <div v-else-if="error && !groups.length" class="calendar-agenda-state error">{{ error }}</div>
+    <div v-else>
+      <!-- 只有一个数据源失败时列表仍然可用：给提示条而不是把已加载的数据整片换掉 -->
+      <div v-if="error" class="calendar-agenda-warn">{{ error }}</div>
+
+      <div v-if="!groups.length" class="calendar-agenda-empty">
+        <img class="logo" :src="emptyLogoUrl" alt="" />
+        <div class="text">{{ $t('calendar.noSchedule') }}</div>
+        <button type="button" class="calendar-agenda-create" @click="emit('create')">
+          <SvgIcon icon="carbon:add" class="icon" />
+          {{ $t('calendar.addSchedule') }}
+        </button>
+      </div>
+
+      <div v-else class="calendar-agenda-list">
+        <section
+          v-for="group in groups"
+          :key="group.iso"
+          class="calendar-agenda-group"
+          :class="{ selected: group.iso === selectedIso }"
+        >
+          <header class="calendar-agenda-header" @click="emit('selectDate', group.iso)">
+            <span class="calendar-agenda-day">{{ dayLabel(group.date) }}</span>
+            <span v-if="isToday(group.date)" class="calendar-agenda-today">{{ $t('calendar.today') }}</span>
+            <span class="calendar-agenda-count">{{ group.items.length }}</span>
+          </header>
+          <div class="calendar-agenda-items">
+            <div
+              v-for="item in group.items"
+              :key="item.key"
+              class="calendar-agenda-item"
+              :class="{ flow: item.source === 'flow' }"
+              :style="itemStyle(item)"
+              @click="emit('selectItem', item)"
+            >
+              <div class="calendar-agenda-time">
+                <span class="start">{{ timeLabel(item) }}</span>
+                <span v-if="endLabel(item)" class="end">{{ endLabel(item) }}</span>
+              </div>
+              <span class="calendar-agenda-bar" />
+              <div class="calendar-agenda-body">
+                <div class="calendar-agenda-title">{{ item.title }}</div>
+                <div v-if="metaLabel(item)" class="calendar-agenda-meta">{{ metaLabel(item) }}</div>
+              </div>
+              <SvgIcon
+                v-if="item.recurrenceRule && item.recurrenceRule !== 'NONE'"
+                icon="mdi:repeat"
+                class="calendar-agenda-repeat"
+              />
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.calendar-agenda {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 24px 48px;
+  background: var(--rili-bg-page);
+}
+
+.calendar-agenda-state {
+  padding: 64px 0;
+  color: var(--rili-text-3);
+  text-align: center;
+}
+
+.calendar-agenda-state.error {
+  color: var(--rili-badge-work);
+}
+
+.calendar-agenda-warn {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--rili-flow-warning-text, #b45309);
+  background: var(--rili-flow-warning-bg, #fff7ed);
+  border-radius: 4px;
+}
+
+.calendar-agenda-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 360px;
+  gap: 8px;
+}
+
+.calendar-agenda-empty .logo {
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+  opacity: 0.92;
+}
+
+.calendar-agenda-empty .text {
+  font-size: 14px;
+  color: var(--rili-text-3);
+}
+
+.calendar-agenda-create {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 6px 14px;
+  font-size: 14px;
+  color: var(--rili-primary);
+  cursor: pointer;
+  background: var(--rili-primary-tint);
+  border: none;
+  border-radius: 3px;
+}
+
+.calendar-agenda-create .icon {
+  font-size: 16px;
+}
+
+.calendar-agenda-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.calendar-agenda-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  cursor: pointer;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--rili-bg-page);
+}
+
+.calendar-agenda-day {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--rili-text-1);
+}
+
+.calendar-agenda-today {
+  padding: 1px 6px;
+  font-size: 12px;
+  color: #fff;
+  background: var(--rili-primary-solid);
+  border-radius: 2px;
+}
+
+.calendar-agenda-count {
+  font-size: 12px;
+  color: var(--rili-text-3);
+}
+
+.calendar-agenda-group.selected .calendar-agenda-day {
+  color: var(--rili-primary-hover);
+}
+
+.calendar-agenda-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.calendar-agenda-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  cursor: pointer;
+  background: var(--rili-bg-elevated);
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
+}
+
+.calendar-agenda-item:hover {
+  background: var(--rili-bg-cell-hover);
+}
+
+.calendar-agenda-time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  width: 84px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-agenda-time .start {
+  font-size: 13px;
+  color: var(--rili-text-1);
+}
+
+.calendar-agenda-time .end {
+  font-size: 11px;
+  color: var(--rili-text-3);
+}
+
+.calendar-agenda-bar {
+  width: 3px;
+  align-self: stretch;
+  flex-shrink: 0;
+  background: var(--item-color);
+  border-radius: 2px;
+}
+
+.calendar-agenda-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.calendar-agenda-title {
+  font-size: 14px;
+  color: var(--rili-text-1);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.calendar-agenda-meta {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--rili-text-3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.calendar-agenda-repeat {
+  font-size: 16px;
+  color: var(--rili-text-3);
+  flex-shrink: 0;
+}
+</style>

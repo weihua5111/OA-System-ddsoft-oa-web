@@ -140,8 +140,10 @@ export function useImSecurity() {
    */
   async function getPeerPublicKey(userId: string): Promise<string | null> {
     try {
-      const keyInfo = await imCloudSyncApi.getPublicKey(userId);
-      return keyInfo?.publicKey || null;
+      // request 是 createFlatRequest，结果在 { data, error } 的 data 里；
+      // 直接取 keyInfo.publicKey 永远是 undefined，对方公钥读不到，E2E 会话密钥也就从未真正建立
+      const res = await imCloudSyncApi.getPublicKey(userId);
+      return res?.data?.publicKey || null;
     } catch (error) {
       console.error('[IM Security] Get peer public key failed:', error);
       return null;
@@ -344,8 +346,8 @@ export function useImSecurity() {
           lastMsgId
         });
 
-        // 转换为Message格式
-        return response.downloadMessages.map(msg => ({
+        // 转换为Message格式（同上：结果在 flat request 的 data 里，缺失时按空列表处理）
+        return (response?.data?.downloadMessages ?? []).map(msg => ({
           msgId: msg.msgId,
           fromId: msg.fromId,
           fromName: '',
@@ -454,6 +456,7 @@ export function useImSecurity() {
     disableEncryption,
 
     // 同步方法
+    initDeviceId,
     initCloudSync,
     enableCloudSync,
     disableCloudSync,

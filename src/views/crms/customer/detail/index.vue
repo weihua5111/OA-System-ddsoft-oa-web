@@ -26,7 +26,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useDialog, useMessage } from 'naive-ui';
-import { crmCustomerApi, crmFollowupApi, setCrmCustomerKey, trashCrmCustomer } from '@/service/api/crms';
+import { crmCustomerApi, setCrmCustomerKey, trashCrmCustomer } from '@/service/api/crms';
 import { useCrmStore } from '@/store/modules/crms';
 import { useAuth } from '@/hooks/business/auth';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
@@ -36,6 +36,7 @@ import { FOLLOWUP_PERMS } from '@/views/crms/followup/perms';
 import { fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
 import type { CrmCustomer, CrmFollowup } from '@/types/api/crms';
+import { fetchCustomerFollowups } from './useCrmCustomerRelated';
 import CustomerActivityDetailModal from './CustomerActivityDetailModal.vue';
 import CustomerDetailTabs from './CustomerDetailTabs.vue';
 import CustomerCardModals from './CustomerCardModals.vue';
@@ -106,13 +107,8 @@ async function loadFollowups(force = false): Promise<void> {
   if (!customerId.value || (followupLoaded.value && !force)) return;
   followupLoading.value = true;
   try {
-    const res = await crmFollowupApi.page({
-      bizType: 'customer',
-      bizId: customerId.value,
-      pageNum: 1,
-      pageSize: 50
-    });
-    followups.value = res.rows;
+    // 与概览面板/动态时间线共用一次查询；写操作后 force=true 一定重新打
+    followups.value = await fetchCustomerFollowups(customerId.value, force);
     followupLoaded.value = true;
   } catch {
     // 20261027-chenweihua：请求层已把失败冒到全局提示；这里保留原列表不塞空数组。

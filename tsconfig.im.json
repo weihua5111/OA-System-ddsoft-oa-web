@@ -1,0 +1,44 @@
+// IM 模块（浮动 IM + /wecom）的「作用域」类型检查配置。
+//
+// 为什么不直接用根 tsconfig.json：
+//   根配置 include 全仓，`vue-tsc -p tsconfig.json` 需要 24GB 以上堆（package.json 的
+//   typecheck 脚本就是 --max-old-space-size=24576），而全仓有约 1.2 万条存量类型错误，
+//   8GB 堆会直接 OOM。本模块的改动只想确认「有没有引入新错误」。
+//
+// 用法：
+//   NODE_OPTIONS=--max-old-space-size=10240 npx vue-tsc --noEmit --skipLibCheck -p tsconfig.im.json > tsc-im.log 2>&1
+//   判据不是退出码（vue-tsc 会连带检查被 import 的共享代码，退出码恒为 2），也不是"改动文件名有没有命中"，
+//   而是**把报错行号与 `git diff -U0 HEAD` 的新增行区间求交集**，交集为空才算不是本次引入：
+//     node .work/tsc-im-attribution.cjs   （交付任务书 §10.6 记录了这条脚本与实测结果）
+//   其余路径的输出是仓库存量错误，与本模块无关，只用作「总量有没有变差」的背景基线（实测 8306 条）。
+//
+// 【20261106 更正】原先这里写"include 刻意不含 .vue，组件由 eslint + 浏览器实测覆盖"——**两句都不成立**：
+//   1) `tests/unit/im/**/*.test.ts` 里 mount 了 SendBox / MentionListPanel 等组件，于是 .vue 被 import 图
+//      **整片带进 program**（实测该配置的输出里有 953 个 .vue 文件在报错），所以 .vue 其实是被检查的；
+//   2) ESLint 抓不到"用了没 import 的名字"（本仓 TS 项目关 `no-undef`），这类缺陷只有类型检查能发现 ——
+//      本次就是它抓到 `SendBox.vue` 用了 `DRAFT_DEBOUNCE_MS` 却没 import（草稿因此整条不落盘）。
+//   结论：不要为了"作用域小"而把 .vue 从覆盖里排掉，也不要把 ESLint 当成语法/引用完整性的兜底。
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["vite/client", "node", "unplugin-icons/types/vue", "naive-ui/volar", "vitest/globals"]
+  },
+  "include": [
+    "src/typings/**/*.d.ts",
+    "src/service/api/im-*.ts",
+    "src/store/modules/app.ts",
+    "src/store/modules/auth.ts",
+    "src/store/modules/systemDesign.ts",
+    "src/utils/sanitizeHtml.ts",
+    "src/utils/response.ts",
+    "src/views/_business/im/im/utils/*.ts",
+    "src/views/_business/im/im/composables/useImBootstrap.ts",
+    "src/views/wecom/api/index.ts",
+    "src/views/wecom/composables/useWecomIm.ts",
+    "src/views/wecom/data.ts",
+    "src/views/wecom/utils/avatarColor.ts",
+    "tests/unit/im/**/*.ts"
+  ]
+}

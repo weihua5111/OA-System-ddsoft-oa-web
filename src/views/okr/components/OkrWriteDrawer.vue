@@ -39,6 +39,11 @@ function close(): void {
 <template>
   <div class="okr-write-drawer">
     <!--
+      20261106-chenweihua:页脚补了一个可选具名插槽。复盘是「保存草稿」+「提交」两个动作，
+      默认的单个提交按钮装不下第二种意图；用插槽覆盖而不是加 props，
+      是为了让 cycle / key-result 这些单动作表单完全不受影响（不传即用默认页脚）。
+    -->
+    <!--
       20261104-chenweihua 弹框形态：
       卡片式 NModal 自带标题栏与右上角关闭，和 NDrawerContent 的 closable 行为对齐；
       表单内容套一层 __body，字段超出视口时只在弹框内滚动，避免整页被撑高。
@@ -55,10 +60,12 @@ function close(): void {
         <slot />
       </div>
       <template #footer>
-        <NSpace justify="end">
-          <NButton :disabled="submitting" @click="close">取消</NButton>
-          <NButton type="primary" :loading="submitting" @click="emit('submit')">提交</NButton>
-        </NSpace>
+        <slot name="footer">
+          <NSpace justify="end">
+            <NButton :disabled="submitting" @click="close">取消</NButton>
+            <NButton type="primary" :loading="submitting" @click="emit('submit')">提交</NButton>
+          </NSpace>
+        </slot>
       </template>
     </NModal>
 
@@ -66,10 +73,12 @@ function close(): void {
       <NDrawerContent :title="title" closable>
         <slot />
         <template #footer>
-          <NSpace justify="end">
-            <NButton :disabled="submitting" @click="close">取消</NButton>
-            <NButton type="primary" :loading="submitting" @click="emit('submit')">提交</NButton>
-          </NSpace>
+          <slot name="footer">
+            <NSpace justify="end">
+              <NButton :disabled="submitting" @click="close">取消</NButton>
+              <NButton type="primary" :loading="submitting" @click="emit('submit')">提交</NButton>
+            </NSpace>
+          </slot>
         </template>
       </NDrawerContent>
     </NDrawer>

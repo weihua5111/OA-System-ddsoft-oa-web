@@ -1,0 +1,26 @@
+/**
+ * 未读文章标题前的「new」标记。
+ * 20261106-chenweihua：工作台通知公告卡片、/info/portal 卡片、/info/portal/column 列表
+ * 三处都要同一个标记，观感规则集中在本文件，由各使用方以
+ * `<style scoped src="...">` 引入 —— 走 scoped 变换，每个使用方拿到自己的 data-v 作用域，
+ * 既不污染全局选择器，也避免三处各抄一份后走样（同 wecom-tabs.css 的做法）。
+ *
+ * 【只管观感，不管定位】各页面自己的排布（是否 flex、间距、省略号）留在各自 scoped style 里，
+ * 本文件一律不管。标记的显隐由使用方按 readFlag 决定：未读才渲染，已读不渲染。
+ *
+ * 【与 .wecom-tab-badge 的分工】那颗红色胶囊角标表示「未读条数」（挂在栏目 tab / 卡片标题上），
+ * 本标记表示「这一条文章没读过」，两者语义不同，不能互相替代。
+ */
+.unread-new-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 15px;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 15px;
+  color: #fff;
+  background: #ef4444;
+  border-radius: 3px;
+}

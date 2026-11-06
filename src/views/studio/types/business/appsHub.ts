@@ -3,7 +3,7 @@
  * 综合应用（biz-appsHub）配置类型与默认值。
  *
  * 事实源：`src/views/wecom/components/wecom-apps.vue`（/wecom 的【应用】模块）。
- * 该组件自身的展示内容来自 `views/wecom/data.ts` 的演示数据与后台语言包，
+ * 20261106-chenweihua（T6）：wecom-apps.vue 已改接真实接口（sys/appClassify），不再依赖演示数据。
  * 没有任何页面级配置项，所以这里只保留 `type`：拖进画布即渲染真实模块。
  *
  * ⚠️ 将来若给它加设置项，务必在这里补字段并在 ConfigBlock 里回显，

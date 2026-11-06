@@ -6,15 +6,16 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NEmpty, NSpin, NTag } from 'naive-ui';
+import { NButton, NEmpty, NSpin, NTag, useMessage } from 'naive-ui';
 import { fetchInfoSpecialList } from '@/service/api/info/special';
 import type { InfoSpecial } from '@/service/api/info/types';
 import { useAuth } from '@/hooks/business/auth';
-import { resolveMediaUrl } from '@/utils/info';
+import { activateByKeyboard, resolveMediaUrl } from '@/utils/info';
 
 defineOptions({ name: 'InfoSpecialList' });
 
 const router = useRouter();
+const message = useMessage();
 const auth = useAuth();
 
 /** 维护入口与后端 InfoSpecialController 的管理员口径一致；userInfo 是异步装载的，必须用 computed */
@@ -33,7 +34,7 @@ onMounted(async () => {
     list.value = (await fetchInfoSpecialList()).data || [];
   } catch (error) {
     console.error('专题列表加载失败', error);
-    window.$message.error('专题加载失败');
+    message.error('专题加载失败');
   } finally {
     loading.value = false;
   }
@@ -60,8 +61,8 @@ onMounted(async () => {
           role="button"
           tabindex="0"
           @click="router.push(`/info/special/detail/${item.id}`)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="activateByKeyboard($event)"
+          @keydown.space.prevent="activateByKeyboard($event)"
         >
           <div
             class="special-cover"

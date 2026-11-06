@@ -44,7 +44,32 @@ export interface ImRealtimePayload {
   isWithdraw?: string | number | boolean;
   messageId?: string;
   fromUserId?: string;
+  /** 20261106-新增：被@用户 ID 列表（群聊） */
+  atUserIds?: unknown;
+  /** 是否@所有人 */
+  atAll?: unknown;
   [key: string]: unknown;
+}
+
+/**
+ * 20261106-chenweihua：解析提及字段。后端 DTO 是 string[] + boolean，
+ * 但历史接口/旧缓存里可能是逗号串或 '1'/'0'，这里统一收口成一个口径，渲染层不再各自猜。
+ */
+export function resolveMentionFields(payload: ImRealtimePayload): { atUserIds: string[]; atAll: boolean } {
+  const raw = payload.atUserIds;
+  let atUserIds: string[] = [];
+  if (Array.isArray(raw)) {
+    atUserIds = raw.map(item => asString(item)).filter(Boolean);
+  } else {
+    const text = asString(raw);
+    if (text)
+      atUserIds = text
+        .split(',')
+        .map(item => item.trim())
+        .filter(Boolean);
+  }
+  const atAll = payload.atAll === true || asString(payload.atAll) === '1' || asString(payload.atAll) === 'true';
+  return { atUserIds, atAll };
 }
 
 function resolveReplyInfo(payload: ImRealtimePayload, withdrawn: boolean): Message['replyInfo'] | undefined {
@@ -237,6 +262,7 @@ export function normalizeImMessage(
   const isMedia = MEDIA_TYPES.has(contentType);
   // 媒体消息只用结构化 URL；拒绝 LayIM 包装串回落到 content
   const displayContent = isMedia ? mediaUrl : rawContent;
+  const { atUserIds, atAll } = resolveMentionFields(payload);
 
   const message: Message = {
     msgId,
@@ -255,7 +281,13 @@ export function normalizeImMessage(
     isWithdraw: withdrawn ? '1' : '0',
     mine,
     status: 'ok',
-    replyInfo: resolveReplyInfo(payload, withdrawn)
+    replyInfo: resolveReplyInfo(payload, withdrawn),
+    // 20261106-新增：@提及。撤回后不保留提及语义（内容已被「[撤回消息]」替换，@ 高亮会指向不存在的文本）
+    atUserIds: withdrawn ? [] : atUserIds,
+    atAll: !withdrawn && atAll,
+    // D3：mentionMe 由前端现算——推送体是构建一次群发给全体成员的，服务端不知道当前收件人是谁
+    mentionMe:
+      !withdrawn && !mine && options.chatType === 'group' && (atAll || atUserIds.includes(options.currentUserId))
   };
 
   if (mediaUrl) {

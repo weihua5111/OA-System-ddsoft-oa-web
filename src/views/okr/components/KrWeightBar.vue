@@ -3,25 +3,36 @@
  * OKR KR 权重 + 达成进度条
  * 20261010-chenweihua:条上标出 start / target 两个绝对位置点，
  * 让「基线→目标→当前」的三点关系一眼可见，这是 KR 讨论时最常被追问的信息。
+ *
+ * 20261106-chenweihua：接线后端契约改两处 ——
+ * 1. 语义色改用与评分页同一档口径（`scoreLevelOf` + `SCORE_LEVEL_COLOR`）。
+ *    旧的 `ACHIEVEMENT_COLOR[calcAchievement()]` 三档是 mock 时代自定的，后端没有对应枚举，
+ *    同一进度在进度条上绿、在评分页蓝，是「同一事实两种颜色」。
+ * 2. `direction` 取后端小写码 `increase | decrease`（旧的大写 UP/DOWN 后端不认）。
  */
 import { computed } from 'vue';
-import { ACHIEVEMENT_COLOR } from '@/types/api/okr';
-import { calcAchievement, calcProgress } from '@/views/okr/utils/score';
+import { PLACEHOLDER, scoreLevelColor } from '@/views/okr/utils/format';
+import { calcProgressPercent, scoreLevelOf } from '@/views/okr/utils/score';
+import type { KrDirection } from '@/types/api/okr';
 
 const props = withDefaults(
   defineProps<{
     /** KR 权重 0-100 */
     weight?: number;
-    /** 当前达成度 0-100 */
-    achievement?: number;
+    /** 当前达成度 0-100；🔴 null = 算不出（无可评分 KR 或未传），显示 -- 而不是伪造成 0% */
+    achievement?: number | null;
     /** 期初基线值，用于在条上标 start 起点 */
     startValue?: number;
     /** 目标值，用于在条上标 target 终点 */
     targetValue?: number;
     /** 当前值，用于在条上标当前位置 */
     currentValue?: number;
-    /** 指标方向：DOWN 型基线在右、目标在左，标记需反向摆放 */
-    direction?: 'UP' | 'DOWN';
+    /**
+     * 指标方向：decrease 型基线在右、目标在左，标记需反向摆放。
+     * 🔴 允许 null —— `OkrKeyResult.direction` 是可空列（历史数据未填），
+     * 表格直接透传现值，不能强迫每个调用点都先兜成 increase。
+     */
+    direction?: KrDirection | null;
     /** 紧凑模式（表格内嵌） */
     compact?: boolean;
     /** 条宽 */
@@ -29,23 +40,29 @@ const props = withDefaults(
   }>(),
   {
     weight: 0,
-    achievement: 0,
+    achievement: null,
     startValue: 0,
     targetValue: 0,
     currentValue: 0,
-    direction: 'UP',
+    direction: 'increase',
     compact: false,
     width: '100%'
   }
 );
 
-/** 达成度 → 语义色；用 calcAchievement 派生保证三档口径全站一致 */
-const barColor = computed(() => {
-  const progress = props.achievement / 100;
-  return ACHIEVEMENT_COLOR[calcAchievement(progress)];
+/** 达成度 → 语义色，与评分页档位同源；null 走 scoreLevelColor 的空档灰，不猜颜色 */
+const barColor = computed(() =>
+  scoreLevelColor(scoreLevelOf(props.achievement === null ? null : props.achievement / 100))
+);
+
+/** 无数据时条子画空（0%），而不是画一根 0% 的红条——后者看着像「已评分且为零」 */
+const clamped = computed(() => {
+  if (props.achievement === null) return 0;
+  return Math.min(Math.max(props.achievement, 0), 100);
 });
 
-const clamped = computed(() => Math.min(Math.max(props.achievement, 0), 100));
+/** 达成度读数：null 显示 --，与评分页、详情页的空值口径一致 */
+const achievementText = computed(() => (props.achievement === null ? PLACEHOLDER : `${props.achievement.toFixed(1)}%`));
 
 /** 三个标记点：起点永远在 0%，终点 100%，当前位置按达成度 */
 const markers = computed(() => {
@@ -53,18 +70,12 @@ const markers = computed(() => {
   if (props.currentValue !== props.startValue) {
     list.push({
       key: 'current',
-      left: Math.min(
-        Math.max(
-          calcProgress({
-            start: props.startValue,
-            target: props.targetValue,
-            current: props.currentValue,
-            direction: props.direction
-          }) * 100,
-          0
-        ),
-        100
-      )
+      left: calcProgressPercent({
+        start: props.startValue,
+        target: props.targetValue,
+        current: props.currentValue,
+        direction: props.direction
+      })
     });
   }
   list.push({ key: 'target', left: 100 });
@@ -76,7 +87,7 @@ const markers = computed(() => {
   <div class="okr-kr-weight-bar" :class="{ 'okr-kr-weight-bar--compact': compact }" :style="{ width }">
     <div class="okr-kr-weight-bar__meta">
       <span class="okr-kr-weight-bar__weight">权重 {{ weight }}%</span>
-      <span class="okr-kr-weight-bar__value">{{ achievement.toFixed(1) }}%</span>
+      <span class="okr-kr-weight-bar__value">{{ achievementText }}</span>
     </div>
     <div class="okr-kr-weight-bar__track">
       <div class="okr-kr-weight-bar__fill" :style="{ width: `${clamped}%`, background: barColor }" />

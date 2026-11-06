@@ -56,9 +56,7 @@ export default {
     if (content) {
       content.removeEventListener('scroll', this.handleScroll);
     }
-    // 清理全局方法
-    delete window._fd_copyCode;
-    delete window._fd_importCode;
+    // FE-07：MarkdownRenderer 复制/导入已改为事件委托、不再挂载 window._fd_* 全局方法，此处无需清理
   },
 
   updated() {

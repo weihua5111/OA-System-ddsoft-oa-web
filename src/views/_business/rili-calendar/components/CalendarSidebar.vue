@@ -3,21 +3,22 @@
  * 20261021-chenweihua-腾讯日历「日程管理」复刻页：左侧栏
  *
  * 依赖：@/components/custom/svg-icon.vue、@vueuse/core、./CreateMenu.vue、
- *      ./MiniCalendar.vue、./SidebarCalendarManager.vue、../types
+ *      ./MiniCalendar.vue、./SidebarCalendarManager.vue、./SidebarDayAgenda.vue、../types
  * 被依赖：index.vue
  * 约束：DOM 层级与 class 命名与参考页保持一一对应，样式按参考页原值 1:1 移植，
  *      只把 iconfont 字形换成离线图标包里的 Iconify 图标。
- *      迷你日历与日历管理已拆为独立组件，避免本文件超过规范的新增 .vue 500 行上限
+ *      迷你日历、日历管理、选中日日程均已拆为独立组件，避免本文件超过规范的新增 .vue 500 行上限
  */
 import { ref } from 'vue';
 import { onClickOutside, useEventListener } from '@vueuse/core';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import { $t } from '@/locales';
-import emptyLogoUrl from '../assets/web-empty.png';
-import type { CalendarCell, CreateMenuItem } from '../types';
+import type { CalendarCell, CalendarSubscription, CreateMenuItem } from '../types';
+import type { CalendarItem } from '../utils/calendarItems';
 import CreateMenu from './CreateMenu.vue';
 import MiniCalendar from './MiniCalendar.vue';
 import SidebarCalendarManager from './SidebarCalendarManager.vue';
+import SidebarDayAgenda from './SidebarDayAgenda.vue';
 
 interface Props {
   /** 42 格日历数据 */
@@ -37,9 +38,20 @@ interface Props {
    * 放在本组件内部的话按钮就得跨组件回传状态。
    */
   collapsed: boolean;
+  /** 选中日的条目（页面层已按来源 / 关键词 / 分类过滤） */
+  dayItems: CalendarItem[];
+  /** 选中日条目是否加载中 */
+  dayLoading?: boolean;
+  /** 选中日条目加载失败文案 */
+  dayError?: string;
+  /** 日历来源订阅状态（个人日程 / 流程实例 / 节假日） */
+  sources: CalendarSubscription[];
 }
 
-defineProps<Props>();
+withDefaults(defineProps<Props>(), {
+  dayLoading: false,
+  dayError: ''
+});
 
 const emit = defineEmits<{
   /** 上一期 / 下一期（周期由主视图模式决定） */
@@ -48,6 +60,12 @@ const emit = defineEmits<{
   selectDate: [iso: string];
   /** 点击左上角「创建」菜单项 */
   create: [item: CreateMenuItem];
+  /** 点击选中日的某个条目 */
+  selectItem: [item: CalendarItem];
+  /** 新建日程（侧栏日程列表的 + 按钮、空态按钮） */
+  createEvent: [];
+  /** 切换某个日历来源的可见性 */
+  toggleSource: [id: string];
 }>();
 
 defineOptions({ name: 'RiliCalendarSidebar' });
@@ -143,17 +161,18 @@ function handleCreate(item: CreateMenuItem) {
       </button>
     </div>
 
-    <!-- 选中日的日程列表 -->
-    <div class="event-list-mode">
-      <div class="date-title">{{ selectedDateLabel }}</div>
-      <div class="empty">
-        <img class="logo" :src="emptyLogoUrl" alt="" />
-        <div class="text-title">{{ $t('calendar.noSchedule') }}</div>
-      </div>
-    </div>
+    <!-- 选中日的日程列表（空态 / 加载 / 失败都在组件内部呈现） -->
+    <SidebarDayAgenda
+      :date-label="selectedDateLabel"
+      :items="dayItems"
+      :loading="dayLoading"
+      :error="dayError"
+      @select-item="emit('selectItem', $event)"
+      @create="emit('createEvent')"
+    />
 
-    <!-- 日历管理 -->
-    <SidebarCalendarManager />
+    <!-- 日历管理：勾选即从视图里移除该来源 -->
+    <SidebarCalendarManager :sources="sources" @toggle="emit('toggleSource', $event)" />
   </div>
 </template>
 
@@ -340,76 +359,5 @@ function handleCreate(item: CreateMenuItem) {
 
 .sideBar_mini-toggle:active {
   color: var(--rili-primary-active);
-}
-
-.event-list-mode {
-  padding: 16px 8px 32px 16px;
-  overflow-y: auto;
-  flex: 1;
-}
-
-.event-list-mode .empty {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex: auto;
-  position: relative;
-}
-
-.event-list-mode .empty .logo {
-  /* 104px 的插画在 240px 侧栏里过于抢眼，收到 88px 并轻微降透明度，
-     让「当前暂无日程」这句文案成为焦点 */
-  width: 88px;
-  height: 88px;
-  object-fit: contain;
-  opacity: 0.92;
-}
-
-/*
- * 插画在暗色主题下的处理。
- *
- * 插画是「白 + 浅蓝」的线稿（透明底），直接放到深色面板上会是一团刺眼的白。
- * 降亮度而不是反相：反相会把白色线条变成纯黑 —— 深底上等于消失；
- * 降亮度只把白压成浅灰、浅蓝压成灰蓝，线条层次还在。
- *
- * 选择器为什么这样写：Vue 编译 scoped 样式时，:global() 是「整条选择器替换」而不是「局部去 scoped」
- * —— 写成 :global(html.dark) .event-list-mode .empty .logo，编译产物只剩 html.dark，
- * 后半段被整段丢弃，于是 filter 会被加到 <html> 上，整个页面（包括别的模块）一起被压暗。
- * 直接写 html.dark .event-list-mode .empty .logo 才是对的：scoped 只把 data-v-xxx 挂到最后一个
- * 复合选择器（.logo）上，html.dark 保持原样，规则精确命中本页插画。
- */
-html.dark .event-list-mode .empty .logo {
-  filter: brightness(0.62) saturate(0.9);
-  opacity: 0.85;
-}
-
-.event-list-mode .empty .text-title {
-  font-family:
-    PingFang SC,
-    'Microsoft YaHei',
-    sans-serif;
-  font-size: 14px;
-  color: var(--rili-text-3);
-  letter-spacing: 0;
-  text-align: center;
-  line-height: 22px;
-  margin-top: 8.78px;
-}
-
-.event-list-mode .date-title {
-  font-family:
-    PingFangSC-Medium,
-    PingFang SC,
-    'Microsoft YaHei',
-    sans-serif;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--rili-text-1);
-  letter-spacing: 0;
-  line-height: 16px;
-  transition: opacity 0.3s;
-  margin-bottom: 16px;
 }
 </style>

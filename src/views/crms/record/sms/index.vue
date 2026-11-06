@@ -25,7 +25,6 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useDialog, useMessage } from 'naive-ui';
 import { crmSmsRecordApi } from '@/service/api/crms';
 import { useCrmStore } from '@/store/modules/crms';
-import { useAuthStore } from '@/store/modules/auth';
 import { useAuth } from '@/hooks/business/auth';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListToolbar from '@/views/crms/components/CrmListToolbar.vue';
@@ -42,9 +41,8 @@ import { RECORD_PERMS } from '@/views/crms/record/perms';
 import {
   SCOPE_TABS,
   filterRowsByPersonName,
-  filterRowsByScope,
   resolvePerson,
-  resolveScope
+  scopeTabToDataScope
 } from '@/views/crms/utils/scope-filter';
 import type { ScopeTabKey } from '@/views/crms/utils/scope-filter';
 import { crmScrollX } from '@/views/crms/utils/column';
@@ -55,7 +53,6 @@ defineOptions({ name: 'CrmSmsRecordList' });
 const store = useCrmStore();
 const message = useMessage();
 const dialog = useDialog();
-const authStore = useAuthStore();
 const { hasAuth } = useAuth();
 
 const rows = ref<CrmSmsRecord[]>([]);
@@ -85,18 +82,6 @@ const advanced = ref({
 const bizTypeOptions = buildCrmOptions(CRM_BIZ_TYPE_LABEL);
 const statusOptions = buildCrmOptions(CRM_SMS_SEND_STATUS_LABEL);
 
-/** 当前登录人 id */
-const currentUserId = computed(() => {
-  const userId = authStore.userInfo.user?.userId;
-  return userId === undefined || userId === null ? '' : String(userId);
-});
-
-/** 当前登录人部门 id（人员目录里反查；登录态里没有部门字段） */
-const currentDeptId = computed(() => {
-  const me = userOptions.value.find(item => item.value === currentUserId.value);
-  return me?.deptId ?? '';
-});
-
 /** 已选人员（多选） */
 const selectedPersons = computed<CrmPickerOption[]>(() =>
   filters.value.personIds
@@ -104,33 +89,24 @@ const selectedPersons = computed<CrmPickerOption[]>(() =>
     .filter((item): item is CrmPickerOption => Boolean(item))
 );
 
-/** 页签取数口径（短信记录有 creator_id，后端能精确过滤） */
-const scopePlan = computed(() =>
-  resolveScope(activeTab.value, {
-    currentUserId: currentUserId.value,
-    currentDeptId: currentDeptId.value,
-    supportsCreatorId: true
-  })
-);
-
 /** 人员多选取数口径 */
-const personPlan = computed(() => resolvePerson(selectedPersons.value, true));
+const personPlan = computed(() => resolvePerson(selectedPersons.value));
 
 /** 组装查询条件 */
 function buildQuery(): CrmSmsRecordQuery {
   const query: CrmSmsRecordQuery = {
     pageNum: page.value,
     pageSize: pageSize.value,
+    // 20261106-chenweihua（审计 C-2）：页签翻成契约里的 scope，由后端按登录人算口径
+    // （短信记录的归属列是 creator_id）；「发送人员」单选时以用户选的人为准。
+    scope: scopeTabToDataScope(activeTab.value),
     keyword: filters.value.keyword.trim() || undefined,
     bizType: advanced.value.bizType ?? undefined,
     status: advanced.value.status ?? undefined,
     dateStart: filters.value.dateRange ? filters.value.dateRange[0] : undefined,
     dateEnd: filters.value.dateRange ? filters.value.dateRange[1] : undefined
   };
-  // 页签口径优先；用户显式选了人时以用户选的为准
-  const creatorId = personPlan.value.creatorId ?? scopePlan.value.creatorId;
-  if (creatorId) query.creatorId = creatorId;
-  if (scopePlan.value.deptId) query.deptId = scopePlan.value.deptId;
+  if (personPlan.value.creatorId) query.creatorId = personPlan.value.creatorId;
   return query;
 }
 
@@ -138,11 +114,11 @@ function buildQuery(): CrmSmsRecordQuery {
 const exportQuery = computed<Record<string, unknown>>(() => {
   const query = buildQuery();
   return {
+    scope: query.scope,
     keyword: query.keyword,
     bizType: query.bizType,
     status: query.status,
     creatorId: query.creatorId,
-    deptId: query.deptId,
     dateStart: query.dateStart,
     dateEnd: query.dateEnd
   };
@@ -170,20 +146,13 @@ async function loadOptions(): Promise<void> {
   }
 }
 
-/** 表格真正展示的行（多选人员时后端表达不了，落在前端） */
+/** 表格真正展示的行（页签口径在后端；这里只剩后端表达不了的两项） */
 const displayRows = computed<CrmSmsRecord[]>(() => {
   let list = rows.value;
   // 20261030-chenweihua：「内容关键词」后端没有入参，只对已加载的这一页生效
   const contentKeyword = filters.value.contentKeyword.trim();
   if (contentKeyword) {
     list = list.filter(row => (row.content ?? '').includes(contentKeyword));
-  }
-  if (scopePlan.value.clientOnly) {
-    list = filterRowsByScope(list, activeTab.value, {
-      getters: { userId: row => row.creatorId, deptId: row => row.deptId },
-      currentUserId: currentUserId.value,
-      currentDeptId: currentDeptId.value
-    });
   }
   if (personPlan.value.clientNames.length) {
     list = filterRowsByPersonName(list, personPlan.value.clientNames, row => row.creatorName);
@@ -421,9 +390,6 @@ onMounted(() => {
       </NPopover>
     </div>
 
-    <NAlert v-if="scopePlan.note" type="warning" :bordered="false" size="small" class="crm-sms-record__tip">
-      {{ scopePlan.note }}
-    </NAlert>
     <NAlert v-if="personPlan.note" type="warning" :bordered="false" size="small" class="crm-sms-record__tip">
       {{ personPlan.note }}
     </NAlert>

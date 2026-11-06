@@ -62,11 +62,26 @@ export default {
   },
 
   mounted() {
-    // 将方法绑定到全局，供HTML中的onclick使用
-    window._fd_copyCode = this.copyCode;
-    window._fd_importCode = this.importCode;
+    // FE-07：交互由事件委托处理（见 handleCodeActionClick），不再暴露全局函数
+    this.$el.addEventListener('click', this.handleCodeActionClick);
+  },
+  beforeDestroy() {
+    this.$el.removeEventListener('click', this.handleCodeActionClick);
   },
   methods: {
+    // FE-07：代码块复制/导入统一走事件委托，按钮仅带 data-copy / data-import 标记
+    handleCodeActionClick(event) {
+      const item = event.target.closest('.code-action-item');
+      if (!item || !this.$el.contains(item)) return;
+      const container = item.closest('.code-block-container');
+      const blockId = container ? container.getAttribute('data-block-id') : null;
+      if (!blockId) return;
+      if (item.hasAttribute('data-copy')) {
+        this.copyCode(blockId);
+      } else if (item.hasAttribute('data-import')) {
+        this.importCode(blockId);
+      }
+    },
     // 后处理HTML，添加复制功能
     postprocessHtml(html) {
       // 为代码块添加复制按钮和语言显示
@@ -83,13 +98,13 @@ export default {
                         <div class="code-block-header">
                             <span class="code-language">${language}</span>
                             <div class="code-block-actions">
-                                <div class="code-action-item" onclick="_fd_copyCode('${blockId}')">
+                                <div class="code-action-item" data-copy>
                                     <i class="fc-icon icon-group"></i>
                                     <span class="code-action-text">${this.t('props.copy')}</span>
                                 </div>
                                 ${
                                   language === 'fcRule'
-                                    ? `<div class="code-action-item is-primary" onclick="_fd_importCode('${blockId}')">
+                                    ? `<div class="code-action-item is-primary" data-import>
                                     <i class="fc-icon icon-upload"></i>
                                     <span class="code-action-text">${this.t('props.import')}</span>
                                 </div>`
@@ -123,7 +138,7 @@ export default {
 
     // 复制代码
     copyCode(blockId) {
-      const container = document.querySelector(`[data-block-id="${blockId}"]`);
+      const container = this.$el.querySelector(`[data-block-id="${blockId}"]`);
       if (container) {
         const codeElement = container.querySelector('code');
         if (codeElement) {
@@ -134,7 +149,7 @@ export default {
 
     // 导入数据
     importCode(blockId) {
-      const container = document.querySelector(`[data-block-id="${blockId}"]`);
+      const container = this.$el.querySelector(`[data-block-id="${blockId}"]`);
       if (container) {
         const codeElement = container.querySelector('code');
         if (codeElement) {
@@ -180,11 +195,11 @@ export default {
                     <div class="code-block-header">
                         <span class="code-language">DIFF</span>
                             <div class="code-block-actions">
-                                <div class="code-action-item" onclick="_fd_copyCode('${blockId}')">
+                                <div class="code-action-item" data-copy>
                                     <i class="fc-icon icon-group"></i>
                                     <span class="code-action-text">${this.t('props.copy')}</span>
                                 </div>
-                                <div class="code-action-item is-primary" onclick="_fd_importCode('${blockId}')">
+                                <div class="code-action-item is-primary" data-import>
                                     <i class="fc-icon icon-upload"></i>
                                     <span class="code-action-text">${this.t('props.import')}</span>
                                 </div>

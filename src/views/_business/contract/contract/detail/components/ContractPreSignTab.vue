@@ -224,11 +224,11 @@ const INTENT_STATUS_MAP: Record<
   IntentStatus,
   { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
 > = {
-  draft: { label: 'Draft', type: 'default' },
-  pending: { label: 'Pending Approval', type: 'warning' },
-  approved: { label: 'Approved', type: 'success' },
-  rejected: { label: 'Rejected', type: 'error' },
-  signed: { label: 'Signed', type: 'info' }
+  draft: { label: '草稿', type: 'default' },
+  pending: { label: '待审批', type: 'warning' },
+  approved: { label: '已审批', type: 'success' },
+  rejected: { label: '已驳回', type: 'error' },
+  signed: { label: '已签署', type: 'info' }
 };
 
 /** 审批状态映射 */
@@ -236,24 +236,24 @@ const APPROVAL_STATUS_MAP: Record<
   string,
   { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
 > = {
-  pending: { label: 'Pending', type: 'warning' },
-  approved: { label: 'Approved', type: 'success' },
-  rejected: { label: 'Rejected', type: 'error' }
+  pending: { label: '待审批', type: 'warning' },
+  approved: { label: '已审批', type: 'success' },
+  rejected: { label: '已驳回', type: 'error' }
 };
 
 /** 风险等级映射 */
 const RISK_LEVEL_MAP: Record<string, { label: string; type: 'success' | 'warning' | 'error' }> = {
-  low: { label: 'Low', type: 'success' },
-  medium: { label: 'Medium', type: 'warning' },
-  high: { label: 'High', type: 'error' }
+  low: { label: '低', type: 'success' },
+  medium: { label: '中', type: 'warning' },
+  high: { label: '高', type: 'error' }
 };
 
 /** 阶段进度 */
 const STAGE_PROGRESS = [
-  { key: 'intent', label: 'Letter of Intent' },
-  { key: 'negotiation', label: 'Negotiation' },
-  { key: 'approval', label: 'Pre-approval' },
-  { key: 'sign', label: 'Contract Signing' }
+  { key: 'intent', label: '意向书' },
+  { key: 'negotiation', label: '谈判' },
+  { key: 'approval', label: '审批前置' },
+  { key: 'sign', label: '合同签订' }
 ];
 
 // ==================== Props & Emits ====================
@@ -290,7 +290,7 @@ const activeTab = ref<string>('intent');
 
 /** 意向书抽屉 */
 const intentDrawerVisible = ref(false);
-const intentDrawerTitle = ref('New Letter of Intent');
+const intentDrawerTitle = ref('新建意向书');
 const intentFormRef = ref();
 const intentFormData = reactive<IntentFormData>({
   title: '',
@@ -305,15 +305,15 @@ const intentFormData = reactive<IntentFormData>({
 
 /** 意向书表单验证规则 */
 const intentFormRules: Record<string, FormItemRule[]> = {
-  title: [{ required: true, message: 'Please enter title', trigger: 'blur' }],
-  partyA: [{ required: true, message: 'Please enter Party A', trigger: 'blur' }],
-  partyB: [{ required: true, message: 'Please enter Party B', trigger: 'blur' }],
-  content: [{ required: true, message: 'Please enter content', trigger: 'blur' }]
+  title: [{ required: true, message: '请填写标题', trigger: 'blur' }],
+  partyA: [{ required: true, message: '请填写甲方', trigger: 'blur' }],
+  partyB: [{ required: true, message: '请填写乙方', trigger: 'blur' }],
+  content: [{ required: true, message: '请填写内容', trigger: 'blur' }]
 };
 
 /** 谈判记录抽屉 */
 const negotiationDrawerVisible = ref(false);
-const negotiationDrawerTitle = ref('New Negotiation Record');
+const negotiationDrawerTitle = ref('新建谈判记录');
 const negotiationFormRef = ref();
 const negotiationFormData = reactive<NegotiationFormData>({
   title: '',
@@ -326,8 +326,8 @@ const negotiationFormData = reactive<NegotiationFormData>({
 
 /** 谈判记录表单验证规则 */
 const negotiationFormRules: Record<string, FormItemRule[]> = {
-  title: [{ required: true, message: 'Please enter title', trigger: 'blur' }],
-  negotiationDate: [{ required: true, type: 'number', message: 'Please select date', trigger: 'change' }]
+  title: [{ required: true, message: '请填写标题', trigger: 'blur' }],
+  negotiationDate: [{ required: true, type: 'number', message: '请选择日期', trigger: 'change' }]
 };
 
 /** 成本测算抽屉 */
@@ -349,31 +349,31 @@ const detailData = ref<Record<string, unknown>>({});
 /** 意向书列表表格列 */
 const intentColumns = computed<DataTableColumns<IntentLetter>>(() => [
   {
-    title: 'Intent No.',
+    title: '意向书编号',
     key: 'intentNo',
     width: 140,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Title',
+    title: '标题',
     key: 'title',
     width: 200,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Party A',
+    title: '甲方',
     key: 'partyA',
     width: 150,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Party B',
+    title: '乙方',
     key: 'partyB',
     width: 150,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Amount',
+    title: '金额',
     key: 'amount',
     width: 120,
     align: 'right',
@@ -382,7 +382,7 @@ const intentColumns = computed<DataTableColumns<IntentLetter>>(() => [
     }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 120,
     align: 'center',
@@ -392,7 +392,7 @@ const intentColumns = computed<DataTableColumns<IntentLetter>>(() => [
     }
   },
   {
-    title: 'Create Time',
+    title: '创建时间',
     key: 'createTime',
     width: 140,
     render(row) {
@@ -400,7 +400,7 @@ const intentColumns = computed<DataTableColumns<IntentLetter>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 160,
     fixed: 'right',
@@ -415,7 +415,7 @@ const intentColumns = computed<DataTableColumns<IntentLetter>>(() => [
             onClick: () => handleViewIntent(row)
           },
           {
-            default: () => 'View',
+            default: () => '查看',
             icon: () => h(NIcon, { component: EyeOutline, size: 14 })
           }
         )
@@ -432,7 +432,7 @@ const intentColumns = computed<DataTableColumns<IntentLetter>>(() => [
               onClick: () => handleSubmitIntent(row)
             },
             {
-              default: () => 'Submit',
+              default: () => '提交',
               icon: () => h(NIcon, { component: CheckmarkCircleOutline, size: 14 })
             }
           )
@@ -447,13 +447,13 @@ const intentColumns = computed<DataTableColumns<IntentLetter>>(() => [
 /** 谈判记录表格列 */
 const negotiationColumns = computed<DataTableColumns<NegotiationRecord>>(() => [
   {
-    title: 'Title',
+    title: '标题',
     key: 'title',
     width: 200,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Date',
+    title: '日期',
     key: 'negotiationDate',
     width: 120,
     render(row) {
@@ -461,7 +461,7 @@ const negotiationColumns = computed<DataTableColumns<NegotiationRecord>>(() => [
     }
   },
   {
-    title: 'Participants',
+    title: '参与方',
     key: 'participants',
     width: 180,
     ellipsis: { tooltip: true },
@@ -470,7 +470,7 @@ const negotiationColumns = computed<DataTableColumns<NegotiationRecord>>(() => [
     }
   },
   {
-    title: 'Key Points',
+    title: '关键要点',
     key: 'keyPoints',
     width: 250,
     ellipsis: { tooltip: true },
@@ -479,7 +479,7 @@ const negotiationColumns = computed<DataTableColumns<NegotiationRecord>>(() => [
     }
   },
   {
-    title: 'Conclusion',
+    title: '结论',
     key: 'conclusion',
     width: 150,
     ellipsis: { tooltip: true },
@@ -488,7 +488,7 @@ const negotiationColumns = computed<DataTableColumns<NegotiationRecord>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 120,
     fixed: 'right',
@@ -502,7 +502,7 @@ const negotiationColumns = computed<DataTableColumns<NegotiationRecord>>(() => [
           onClick: () => handleViewNegotiation(row)
         },
         {
-          default: () => 'View',
+          default: () => '查看',
           icon: () => h(NIcon, { component: EyeOutline, size: 14 })
         }
       );
@@ -513,13 +513,13 @@ const negotiationColumns = computed<DataTableColumns<NegotiationRecord>>(() => [
 /** 条款审查表格列 */
 const clauseColumns = computed<DataTableColumns<ClauseReview>>(() => [
   {
-    title: 'Clause Title',
+    title: '条款标题',
     key: 'clauseTitle',
     width: 180,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Risk Level',
+    title: '风险等级',
     key: 'riskLevel',
     width: 100,
     align: 'center',
@@ -529,13 +529,13 @@ const clauseColumns = computed<DataTableColumns<ClauseReview>>(() => [
     }
   },
   {
-    title: 'Review Comment',
+    title: '审核意见',
     key: 'reviewComment',
     width: 250,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Reviewer',
+    title: '审核人',
     key: 'reviewer',
     width: 100,
     render(row) {
@@ -543,7 +543,7 @@ const clauseColumns = computed<DataTableColumns<ClauseReview>>(() => [
     }
   },
   {
-    title: 'Review Time',
+    title: '审核时间',
     key: 'reviewTime',
     width: 140,
     render(row) {
@@ -555,19 +555,19 @@ const clauseColumns = computed<DataTableColumns<ClauseReview>>(() => [
 /** 法务审核表格列 */
 const legalColumns = computed<DataTableColumns<LegalReview>>(() => [
   {
-    title: 'Review Type',
+    title: '审核类型',
     key: 'reviewType',
     width: 120,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Opinion',
+    title: '意见',
     key: 'opinion',
     width: 200,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 100,
     align: 'center',
@@ -577,7 +577,7 @@ const legalColumns = computed<DataTableColumns<LegalReview>>(() => [
     }
   },
   {
-    title: 'Reviewer',
+    title: '审核人',
     key: 'reviewer',
     width: 100,
     render(row) {
@@ -585,7 +585,7 @@ const legalColumns = computed<DataTableColumns<LegalReview>>(() => [
     }
   },
   {
-    title: 'Review Time',
+    title: '审核时间',
     key: 'reviewTime',
     width: 140,
     render(row) {
@@ -597,31 +597,31 @@ const legalColumns = computed<DataTableColumns<LegalReview>>(() => [
 /** 模板引用表格列 */
 const templateColumns = computed<DataTableColumns<TemplateReference>>(() => [
   {
-    title: 'Template Name',
+    title: '范本名称',
     key: 'templateName',
     width: 180,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Template No.',
+    title: '范本编号',
     key: 'templateNo',
     width: 120,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Source',
+    title: '来源',
     key: 'source',
     width: 120,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Clause Content',
+    title: '条款内容',
     key: 'clauseContent',
     width: 300,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Create Time',
+    title: '创建时间',
     key: 'createTime',
     width: 140,
     render(row) {
@@ -654,7 +654,7 @@ const profitRateComputed = computed(() => {
 /** 打开新建意向书抽屉 */
 function openIntentDrawer() {
   resetIntentForm();
-  intentDrawerTitle.value = 'New Letter of Intent';
+  intentDrawerTitle.value = '新建意向书';
   intentDrawerVisible.value = true;
 }
 
@@ -674,13 +674,13 @@ function resetIntentForm() {
 function handleSubmitIntentForm() {
   intentFormRef.value?.validate((errors: unknown) => {
     if (errors) {
-      message.error('Please fill in all required fields');
+      message.error('请填写所有必填项');
       return;
     }
 
     emit('createIntent', { ...intentFormData });
     intentDrawerVisible.value = false;
-    message.success('Letter of intent created successfully');
+    message.success('意向书创建成功');
     resetIntentForm();
   });
 }
@@ -693,7 +693,7 @@ function handleSubmitIntent(item: IntentLetter) {
 /** 查看意向书详情 */
 function handleViewIntent(item: IntentLetter) {
   detailType.value = 'intent';
-  detailDrawerTitle.value = `Intent Letter: ${item.intentNo}`;
+  detailDrawerTitle.value = `意向书：${item.intentNo}`;
   detailData.value = item;
   detailDrawerVisible.value = true;
 }
@@ -701,7 +701,7 @@ function handleViewIntent(item: IntentLetter) {
 /** 打开新建谈判记录抽屉 */
 function openNegotiationDrawer() {
   resetNegotiationForm();
-  negotiationDrawerTitle.value = 'New Negotiation Record';
+  negotiationDrawerTitle.value = '新建谈判记录';
   negotiationDrawerVisible.value = true;
 }
 
@@ -719,7 +719,7 @@ function resetNegotiationForm() {
 function handleSubmitNegotiationForm() {
   negotiationFormRef.value?.validate((errors: unknown) => {
     if (errors) {
-      message.error('Please fill in all required fields');
+      message.error('请填写所有必填项');
       return;
     }
 
@@ -731,7 +731,7 @@ function handleSubmitNegotiationForm() {
 
     emit('createNegotiation', data);
     negotiationDrawerVisible.value = false;
-    message.success('Negotiation record created successfully');
+    message.success('谈判记录创建成功');
     resetNegotiationForm();
   });
 }
@@ -739,7 +739,7 @@ function handleSubmitNegotiationForm() {
 /** 查看谈判记录详情 */
 function handleViewNegotiation(item: NegotiationRecord) {
   detailType.value = 'negotiation';
-  detailDrawerTitle.value = `Negotiation Record: ${item.title}`;
+  detailDrawerTitle.value = `谈判记录：${item.title}`;
   detailData.value = item;
   detailDrawerVisible.value = true;
 }
@@ -747,7 +747,7 @@ function handleViewNegotiation(item: NegotiationRecord) {
 /** 添加成本项 */
 function handleAddCostItem() {
   if (!costFormData.itemName || costFormData.amount <= 0) {
-    message.warning('Please enter cost item name and amount');
+    message.warning('请填写成本项名称和金额');
     return;
   }
 
@@ -755,7 +755,7 @@ function handleAddCostItem() {
   costFormData.itemName = '';
   costFormData.amount = 0;
   costFormData.remark = '';
-  message.success('Cost item added');
+  message.success('成本项已添加');
 }
 
 /** 删除成本项 */
@@ -771,7 +771,7 @@ function openCostDrawer() {
 /** 查看条款审查详情 */
 function handleViewClause(item: ClauseReview) {
   detailType.value = 'clause';
-  detailDrawerTitle.value = `Clause Review: ${item.clauseTitle}`;
+  detailDrawerTitle.value = `条款审查：${item.clauseTitle}`;
   detailData.value = item;
   detailDrawerVisible.value = true;
 }
@@ -779,7 +779,7 @@ function handleViewClause(item: ClauseReview) {
 /** 查看法务审核详情 */
 function handleViewLegal(item: LegalReview) {
   detailType.value = 'legal';
-  detailDrawerTitle.value = `Legal Review: ${item.reviewType}`;
+  detailDrawerTitle.value = `法务审核：${item.reviewType}`;
   detailData.value = item;
   detailDrawerVisible.value = true;
 }
@@ -787,7 +787,7 @@ function handleViewLegal(item: LegalReview) {
 /** 查看模板详情 */
 function handleViewTemplate(item: TemplateReference) {
   detailType.value = 'template';
-  detailDrawerTitle.value = `Template: ${item.templateName}`;
+  detailDrawerTitle.value = `范本：${item.templateName}`;
   detailData.value = item;
   detailDrawerVisible.value = true;
 }
@@ -823,13 +823,13 @@ function handleCloseNegotiationDrawer() {
     <NCard :bordered="false" class="main-card">
       <NTabs v-model:value="activeTab" type="line" animated>
         <!-- Intent Letter Tab -->
-        <NTabPane name="intent" tab="Letter of Intent">
+        <NTabPane name="intent" tab="意向书">
           <div class="tab-content">
             <!-- Action Bar -->
             <div class="action-bar">
               <div class="action-bar__left">
                 <NAlert type="info" :show-icon="false" :bordered="false">
-                  {{ intentLetters.length }} Letter(s) of Intent
+                  {{ intentLetters.length }} 份意向书
                 </NAlert>
               </div>
               <div class="action-bar__right">
@@ -837,7 +837,7 @@ function handleCloseNegotiationDrawer() {
                   <template #icon>
                     <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
-                  New Intent
+                  新建意向书
                 </NButton>
               </div>
             </div>
@@ -853,13 +853,13 @@ function handleCloseNegotiationDrawer() {
               :scroll-x="1200"
             />
 
-            <NEmpty v-if="intentLetters.length === 0" description="No Letter of Intent" class="empty-state">
+            <NEmpty v-if="intentLetters.length === 0" description="暂无意向书" class="empty-state">
               <template #icon>
                 <NIcon :component="DocumentTextOutline" :size="48" aria-hidden="true" />
               </template>
               <template #extra>
                 <NButton v-if="editable" type="primary" size="small" @click="openIntentDrawer">
-                  Create First Intent
+                  新建第一份意向书
                 </NButton>
               </template>
             </NEmpty>
@@ -867,13 +867,13 @@ function handleCloseNegotiationDrawer() {
         </NTabPane>
 
         <!-- Negotiation Records Tab -->
-        <NTabPane name="negotiation" tab="Negotiation Records">
+        <NTabPane name="negotiation" tab="谈判记录">
           <div class="tab-content">
             <!-- Action Bar -->
             <div class="action-bar">
               <div class="action-bar__left">
                 <NAlert type="info" :show-icon="false" :bordered="false">
-                  {{ negotiationRecords.length }} Negotiation Record(s)
+                  {{ negotiationRecords.length }} 条谈判记录
                 </NAlert>
               </div>
               <div class="action-bar__right">
@@ -881,7 +881,7 @@ function handleCloseNegotiationDrawer() {
                   <template #icon>
                     <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
-                  New Record
+                  新建记录
                 </NButton>
               </div>
             </div>
@@ -897,13 +897,13 @@ function handleCloseNegotiationDrawer() {
               :scroll-x="1200"
             />
 
-            <NEmpty v-if="negotiationRecords.length === 0" description="No Negotiation Records" class="empty-state">
+            <NEmpty v-if="negotiationRecords.length === 0" description="暂无谈判记录" class="empty-state">
               <template #icon>
                 <NIcon :component="CreateOutline" :size="48" aria-hidden="true" />
               </template>
               <template #extra>
                 <NButton v-if="editable" type="primary" size="small" @click="openNegotiationDrawer">
-                  Create First Record
+                  新建第一条记录
                 </NButton>
               </template>
             </NEmpty>
@@ -911,10 +911,10 @@ function handleCloseNegotiationDrawer() {
         </NTabPane>
 
         <!-- Pre-Approval Tab -->
-        <NTabPane name="approval" tab="Pre-Approval">
+        <NTabPane name="approval" tab="审批前置">
           <div class="tab-content">
             <!-- Approval Flow -->
-            <NCard title="Approval Flow" :bordered="false" class="flow-card">
+            <NCard title="审批流程" :bordered="false" class="flow-card">
               <NTimeline>
                 <NTimelineItem
                   v-for="approval in sortedApprovals"
@@ -923,7 +923,7 @@ function handleCloseNegotiationDrawer() {
                     approval.status === 'approved' ? 'success' : approval.status === 'rejected' ? 'error' : 'warning'
                   "
                   :title="approval.stage"
-                  :content="`Approver: ${approval.approver}`"
+                  :content="`审批人：${approval.approver}`"
                 >
                   <template #icon>
                     <NIcon
@@ -952,19 +952,19 @@ function handleCloseNegotiationDrawer() {
                 </NTimelineItem>
               </NTimeline>
 
-              <NEmpty v-if="sortedApprovals.length === 0" description="No approval records" />
+              <NEmpty v-if="sortedApprovals.length === 0" description="暂无审批记录" />
             </NCard>
           </div>
         </NTabPane>
 
         <!-- Cost Estimation Tab -->
-        <NTabPane name="cost" tab="Cost Estimation">
+        <NTabPane name="cost" tab="成本测算">
           <div class="tab-content">
             <!-- Cost Summary -->
             <NGrid :cols="3" :x-gap="16" :y-gap="16" class="cost-summary">
               <NGi>
                 <NCard size="small" :bordered="false" class="stat-card stat-card--cost">
-                  <NStatistic label="Total Cost">
+                  <NStatistic label="总成本">
                     <template #prefix>¥</template>
                     {{ formatNumber(costTotal) }}
                   </NStatistic>
@@ -972,7 +972,7 @@ function handleCloseNegotiationDrawer() {
               </NGi>
               <NGi>
                 <NCard size="small" :bordered="false" class="stat-card stat-card--profit">
-                  <NStatistic label="Expected Profit">
+                  <NStatistic label="预期利润">
                     <template #prefix>¥</template>
                     {{ formatNumber(costEstimation.expectedProfit) }}
                   </NStatistic>
@@ -980,7 +980,7 @@ function handleCloseNegotiationDrawer() {
               </NGi>
               <NGi>
                 <NCard size="small" :bordered="false" class="stat-card stat-card--rate">
-                  <NStatistic label="Profit Rate">
+                  <NStatistic label="利润率">
                     <template #suffix>%</template>
                     {{ profitRateComputed }}
                   </NStatistic>
@@ -989,29 +989,29 @@ function handleCloseNegotiationDrawer() {
             </NGrid>
 
             <!-- Cost Items -->
-            <NCard title="Cost Items" :bordered="false" class="cost-items-card">
+            <NCard title="成本明细" :bordered="false" class="cost-items-card">
               <template #header-extra>
                 <NButton v-if="editable" type="primary" size="small" @click="openCostDrawer">
                   <template #icon>
                     <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
-                  Add Item
+                  添加明细
                 </NButton>
               </template>
 
               <NDataTable
                 :columns="[
-                  { title: 'Item Name', key: 'itemName', width: 200 },
+                  { title: '项目名称', key: 'itemName', width: 200 },
                   {
-                    title: 'Amount',
+                    title: '金额',
                     key: 'amount',
                     width: 150,
                     align: 'right',
                     render: row => `¥${row.amount.toLocaleString(getLocale())}`
                   },
-                  { title: 'Remark', key: 'remark', ellipsis: { tooltip: true } },
+                  { title: '备注', key: 'remark', ellipsis: { tooltip: true } },
                   {
-                    title: 'Actions',
+                    title: '操作',
                     key: 'actions',
                     width: 100,
                     render(row: CostItem) {
@@ -1023,8 +1023,8 @@ function handleCloseNegotiationDrawer() {
                         },
                         {
                           trigger: () =>
-                            h(NButton, { size: 'small', type: 'error', text: true }, { default: () => 'Delete' }),
-                          default: () => 'Confirm delete?'
+                            h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                          default: () => '确认删除？'
                         }
                       );
                     }
@@ -1037,13 +1037,13 @@ function handleCloseNegotiationDrawer() {
                 striped
               />
 
-              <NEmpty v-if="costEstimation.items.length === 0" description="No cost items" />
+              <NEmpty v-if="costEstimation.items.length === 0" description="暂无成本明细" />
             </NCard>
           </div>
         </NTabPane>
 
         <!-- Clause Review Tab -->
-        <NTabPane name="clause" tab="Clause Review">
+        <NTabPane name="clause" tab="条款审查">
           <div class="tab-content">
             <NDataTable
               :columns="clauseColumns"
@@ -1056,12 +1056,12 @@ function handleCloseNegotiationDrawer() {
               @row-click="(row: ClauseReview) => handleViewClause(row)"
             />
 
-            <NEmpty v-if="clauseReviews.length === 0" description="No clause reviews" />
+            <NEmpty v-if="clauseReviews.length === 0" description="暂无条款审查记录" />
           </div>
         </NTabPane>
 
         <!-- Legal Review Tab -->
-        <NTabPane name="legal" tab="Legal Review">
+        <NTabPane name="legal" tab="法务审核">
           <div class="tab-content">
             <NDataTable
               :columns="legalColumns"
@@ -1074,12 +1074,12 @@ function handleCloseNegotiationDrawer() {
               @row-click="(row: LegalReview) => handleViewLegal(row)"
             />
 
-            <NEmpty v-if="legalReviews.length === 0" description="No legal reviews" />
+            <NEmpty v-if="legalReviews.length === 0" description="暂无法务审核记录" />
           </div>
         </NTabPane>
 
         <!-- Template Reference Tab -->
-        <NTabPane name="template" tab="Template Reference">
+        <NTabPane name="template" tab="范本引用">
           <div class="tab-content">
             <NDataTable
               :columns="templateColumns"
@@ -1092,7 +1092,7 @@ function handleCloseNegotiationDrawer() {
               @row-click="(row: TemplateReference) => handleViewTemplate(row)"
             />
 
-            <NEmpty v-if="templateReferences.length === 0" description="No template references" />
+            <NEmpty v-if="templateReferences.length === 0" description="暂无范本引用" />
           </div>
         </NTabPane>
       </NTabs>
@@ -1114,40 +1114,40 @@ function handleCloseNegotiationDrawer() {
           label-placement="top"
           require-mark-placement="right-hanging"
         >
-          <NFormItem label="Title" path="title">
-            <NInput v-model:value="intentFormData.title" placeholder="Please enter title" maxlength="100" show-count />
+          <NFormItem label="标题" path="title">
+            <NInput v-model:value="intentFormData.title" placeholder="请输入标题" maxlength="100" show-count />
           </NFormItem>
 
           <NGrid :cols="2" :x-gap="16">
             <NGi>
-              <NFormItem label="Party A" path="partyA">
-                <NInput v-model:value="intentFormData.partyA" placeholder="Please enter Party A" />
+              <NFormItem label="甲方" path="partyA">
+                <NInput v-model:value="intentFormData.partyA" placeholder="请输入甲方" />
               </NFormItem>
             </NGi>
             <NGi>
-              <NFormItem label="Party B" path="partyB">
-                <NInput v-model:value="intentFormData.partyB" placeholder="Please enter Party B" />
+              <NFormItem label="乙方" path="partyB">
+                <NInput v-model:value="intentFormData.partyB" placeholder="请输入乙方" />
               </NFormItem>
             </NGi>
           </NGrid>
 
-          <NFormItem label="Amount">
+          <NFormItem label="金额">
             <NInputNumber
               v-model:value="intentFormData.amount"
               :min="0"
               :precision="2"
-              placeholder="Please enter amount"
+              placeholder="请输入金额"
               style="width: 100%"
             >
               <template #prefix>¥</template>
             </NInputNumber>
           </NFormItem>
 
-          <NFormItem label="Content" path="content">
+          <NFormItem label="内容" path="content">
             <NInput
               v-model:value="intentFormData.content"
               type="textarea"
-              placeholder="Please enter content"
+              placeholder="请输入内容"
               :rows="4"
               maxlength="2000"
               show-count
@@ -1156,24 +1156,24 @@ function handleCloseNegotiationDrawer() {
 
           <NGrid :cols="2" :x-gap="16">
             <NGi>
-              <NFormItem label="Sign Date">
+              <NFormItem label="签署日期">
                 <NDatePicker v-model:value="intentFormData.signDate" type="date" style="width: 100%" clearable />
               </NFormItem>
             </NGi>
             <NGi>
-              <NFormItem label="Expire Date">
+              <NFormItem label="到期日期">
                 <NDatePicker v-model:value="intentFormData.expireDate" type="date" style="width: 100%" clearable />
               </NFormItem>
             </NGi>
           </NGrid>
 
-          <NFormItem label="Attachments">
+          <NFormItem label="附件">
             <NUpload
               action="/api/upload"
               :headers="{ Authorization: getAuthorization() || '' }"
               @change="handleIntentUploadChange"
             >
-              <NButton>Upload Files</NButton>
+              <NButton>上传文件</NButton>
             </NUpload>
           </NFormItem>
         </NForm>
@@ -1181,8 +1181,8 @@ function handleCloseNegotiationDrawer() {
         <template #footer>
           <div class="drawer-footer">
             <NSpace justify="end">
-              <NButton @click="handleCloseIntentDrawer">Cancel</NButton>
-              <NButton type="primary" @click="handleSubmitIntentForm">Submit</NButton>
+              <NButton @click="handleCloseIntentDrawer">取消</NButton>
+              <NButton type="primary" @click="handleSubmitIntentForm">提交</NButton>
             </NSpace>
           </div>
         </template>
@@ -1205,16 +1205,16 @@ function handleCloseNegotiationDrawer() {
           label-placement="top"
           require-mark-placement="right-hanging"
         >
-          <NFormItem label="Title" path="title">
+          <NFormItem label="标题" path="title">
             <NInput
               v-model:value="negotiationFormData.title"
-              placeholder="Please enter title"
+              placeholder="请输入标题"
               maxlength="100"
               show-count
             />
           </NFormItem>
 
-          <NFormItem label="Negotiation Date" path="negotiationDate">
+          <NFormItem label="谈判日期" path="negotiationDate">
             <NDatePicker
               v-model:value="negotiationFormData.negotiationDate"
               type="date"
@@ -1223,38 +1223,38 @@ function handleCloseNegotiationDrawer() {
             />
           </NFormItem>
 
-          <NFormItem label="Participants">
+          <NFormItem label="参与人">
             <NInput
               v-model:value="negotiationFormData.participants"
               type="textarea"
-              placeholder="Please enter participant names (one per line)"
+              placeholder="请输入参与人姓名（每行一个）"
               :rows="2"
             />
           </NFormItem>
 
-          <NFormItem label="Key Points">
+          <NFormItem label="要点">
             <NInput
               v-model:value="negotiationFormData.keyPoints"
               type="textarea"
-              placeholder="Please enter key negotiation points"
+              placeholder="请输入谈判要点"
               :rows="3"
             />
           </NFormItem>
 
-          <NFormItem label="Conclusion">
+          <NFormItem label="结论">
             <NInput
               v-model:value="negotiationFormData.conclusion"
               type="textarea"
-              placeholder="Please enter negotiation conclusion"
+              placeholder="请输入谈判结论"
               :rows="2"
             />
           </NFormItem>
 
-          <NFormItem label="Next Step">
+          <NFormItem label="下一步">
             <NInput
               v-model:value="negotiationFormData.nextStep"
               type="textarea"
-              placeholder="Please enter next step"
+              placeholder="请输入下一步计划"
               :rows="2"
             />
           </NFormItem>
@@ -1263,8 +1263,8 @@ function handleCloseNegotiationDrawer() {
         <template #footer>
           <div class="drawer-footer">
             <NSpace justify="end">
-              <NButton @click="handleCloseNegotiationDrawer">Cancel</NButton>
-              <NButton type="primary" @click="handleSubmitNegotiationForm">Submit</NButton>
+              <NButton @click="handleCloseNegotiationDrawer">取消</NButton>
+              <NButton type="primary" @click="handleSubmitNegotiationForm">提交</NButton>
             </NSpace>
           </div>
         </template>
@@ -1273,33 +1273,33 @@ function handleCloseNegotiationDrawer() {
 
     <!-- Cost Item Drawer -->
     <NDrawer v-model:show="costDrawerVisible" :width="400" placement="right">
-      <NDrawerContent title="Add Cost Item" closable>
+      <NDrawerContent title="添加成本项" closable>
         <NForm :model="costFormData" label-placement="top">
-          <NFormItem label="Item Name">
-            <NInput v-model:value="costFormData.itemName" placeholder="Please enter item name" />
+          <NFormItem label="项目名称">
+            <NInput v-model:value="costFormData.itemName" placeholder="请输入项目名称" />
           </NFormItem>
 
-          <NFormItem label="Amount">
+          <NFormItem label="金额">
             <NInputNumber
               v-model:value="costFormData.amount"
               :min="0"
               :precision="2"
-              placeholder="Please enter amount"
+              placeholder="请输入金额"
               style="width: 100%"
             >
               <template #prefix>¥</template>
             </NInputNumber>
           </NFormItem>
 
-          <NFormItem label="Remark">
-            <NInput v-model:value="costFormData.remark" type="textarea" placeholder="Please enter remark" :rows="2" />
+          <NFormItem label="备注">
+            <NInput v-model:value="costFormData.remark" type="textarea" placeholder="请输入备注" :rows="2" />
           </NFormItem>
         </NForm>
 
         <template #footer>
           <NSpace justify="end">
-            <NButton @click="costDrawerVisible = false">Cancel</NButton>
-            <NButton type="primary" @click="handleAddCostItem">Add</NButton>
+            <NButton @click="costDrawerVisible = false">取消</NButton>
+            <NButton type="primary" @click="handleAddCostItem">添加</NButton>
           </NSpace>
         </template>
       </NDrawerContent>
@@ -1311,24 +1311,24 @@ function handleCloseNegotiationDrawer() {
         <!-- Intent Detail -->
         <template v-if="detailType === 'intent'">
           <NDescriptions :column="1" label-placement="left" bordered>
-            <NDescriptionsItem label="Intent No.">{{ (detailData as IntentLetter).intentNo }}</NDescriptionsItem>
-            <NDescriptionsItem label="Title">{{ (detailData as IntentLetter).title }}</NDescriptionsItem>
-            <NDescriptionsItem label="Party A">{{ (detailData as IntentLetter).partyA }}</NDescriptionsItem>
-            <NDescriptionsItem label="Party B">{{ (detailData as IntentLetter).partyB }}</NDescriptionsItem>
-            <NDescriptionsItem label="Amount">
+            <NDescriptionsItem label="意向书编号">{{ (detailData as IntentLetter).intentNo }}</NDescriptionsItem>
+            <NDescriptionsItem label="标题">{{ (detailData as IntentLetter).title }}</NDescriptionsItem>
+            <NDescriptionsItem label="甲方">{{ (detailData as IntentLetter).partyA }}</NDescriptionsItem>
+            <NDescriptionsItem label="乙方">{{ (detailData as IntentLetter).partyB }}</NDescriptionsItem>
+            <NDescriptionsItem label="金额">
               {{ (detailData as IntentLetter).amount ? `¥${formatNumber((detailData as IntentLetter).amount!)}` : '-' }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="Status">
+            <NDescriptionsItem label="状态">
               <NTag :type="INTENT_STATUS_MAP[(detailData as IntentLetter).status].type" round>
                 {{ INTENT_STATUS_MAP[(detailData as IntentLetter).status].label }}
               </NTag>
             </NDescriptionsItem>
-            <NDescriptionsItem label="Content">{{ (detailData as IntentLetter).content }}</NDescriptionsItem>
-            <NDescriptionsItem label="Sign Date">{{ (detailData as IntentLetter).signDate || '-' }}</NDescriptionsItem>
-            <NDescriptionsItem label="Expire Date">
+            <NDescriptionsItem label="内容">{{ (detailData as IntentLetter).content }}</NDescriptionsItem>
+            <NDescriptionsItem label="签署日期">{{ (detailData as IntentLetter).signDate || '-' }}</NDescriptionsItem>
+            <NDescriptionsItem label="到期日期">
               {{ (detailData as IntentLetter).expireDate || '-' }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="Create Time">
+            <NDescriptionsItem label="创建时间">
               {{ (detailData as IntentLetter).createTime || '-' }}
             </NDescriptionsItem>
           </NDescriptions>
@@ -1337,20 +1337,20 @@ function handleCloseNegotiationDrawer() {
         <!-- Negotiation Detail -->
         <template v-if="detailType === 'negotiation'">
           <NDescriptions :column="1" label-placement="left" bordered>
-            <NDescriptionsItem label="Title">{{ (detailData as NegotiationRecord).title }}</NDescriptionsItem>
-            <NDescriptionsItem label="Date">{{ (detailData as NegotiationRecord).negotiationDate }}</NDescriptionsItem>
-            <NDescriptionsItem label="Participants">
+            <NDescriptionsItem label="标题">{{ (detailData as NegotiationRecord).title }}</NDescriptionsItem>
+            <NDescriptionsItem label="日期">{{ (detailData as NegotiationRecord).negotiationDate }}</NDescriptionsItem>
+            <NDescriptionsItem label="参与人">
               {{ (detailData as NegotiationRecord).participants.join(', ') }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="Key Points">
+            <NDescriptionsItem label="要点">
               <ul style="margin: 0; padding-left: 20px">
                 <li v-for="(point, index) in (detailData as NegotiationRecord).keyPoints" :key="index">{{ point }}</li>
               </ul>
             </NDescriptionsItem>
-            <NDescriptionsItem label="Conclusion">
+            <NDescriptionsItem label="结论">
               {{ (detailData as NegotiationRecord).conclusion || '-' }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="Next Step">
+            <NDescriptionsItem label="下一步">
               {{ (detailData as NegotiationRecord).nextStep || '-' }}
             </NDescriptionsItem>
           </NDescriptions>
@@ -1359,20 +1359,20 @@ function handleCloseNegotiationDrawer() {
         <!-- Clause Review Detail -->
         <template v-if="detailType === 'clause'">
           <NDescriptions :column="1" label-placement="left" bordered>
-            <NDescriptionsItem label="Clause Title">{{ (detailData as ClauseReview).clauseTitle }}</NDescriptionsItem>
-            <NDescriptionsItem label="Risk Level">
+            <NDescriptionsItem label="条款标题">{{ (detailData as ClauseReview).clauseTitle }}</NDescriptionsItem>
+            <NDescriptionsItem label="风险等级">
               <NTag :type="RISK_LEVEL_MAP[(detailData as ClauseReview).riskLevel].type">
                 {{ RISK_LEVEL_MAP[(detailData as ClauseReview).riskLevel].label }}
               </NTag>
             </NDescriptionsItem>
-            <NDescriptionsItem label="Clause Content">
+            <NDescriptionsItem label="条款内容">
               {{ (detailData as ClauseReview).clauseContent }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="Review Comment">
+            <NDescriptionsItem label="审查意见">
               {{ (detailData as ClauseReview).reviewComment }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="Reviewer">{{ (detailData as ClauseReview).reviewer }}</NDescriptionsItem>
-            <NDescriptionsItem label="Review Time">
+            <NDescriptionsItem label="审查人">{{ (detailData as ClauseReview).reviewer }}</NDescriptionsItem>
+            <NDescriptionsItem label="审查时间">
               {{ (detailData as ClauseReview).reviewTime || '-' }}
             </NDescriptionsItem>
           </NDescriptions>
@@ -1381,14 +1381,14 @@ function handleCloseNegotiationDrawer() {
         <!-- Legal Review Detail -->
         <template v-if="detailType === 'legal'">
           <NDescriptions :column="1" label-placement="left" bordered>
-            <NDescriptionsItem label="Review Type">{{ (detailData as LegalReview).reviewType }}</NDescriptionsItem>
-            <NDescriptionsItem label="Opinion">{{ (detailData as LegalReview).opinion }}</NDescriptionsItem>
-            <NDescriptionsItem label="Status">
+            <NDescriptionsItem label="审查类型">{{ (detailData as LegalReview).reviewType }}</NDescriptionsItem>
+            <NDescriptionsItem label="意见">{{ (detailData as LegalReview).opinion }}</NDescriptionsItem>
+            <NDescriptionsItem label="状态">
               <NTag :type="APPROVAL_STATUS_MAP[(detailData as LegalReview).status].type" round>
                 {{ APPROVAL_STATUS_MAP[(detailData as LegalReview).status].label }}
               </NTag>
             </NDescriptionsItem>
-            <NDescriptionsItem label="Risk Points">
+            <NDescriptionsItem label="风险点">
               <ul style="margin: 0; padding-left: 20px">
                 <li v-for="(point, index) in (detailData as LegalReview).riskPoints" :key="index">{{ point }}</li>
               </ul>
@@ -1400,8 +1400,8 @@ function handleCloseNegotiationDrawer() {
                 </li>
               </ul>
             </NDescriptionsItem>
-            <NDescriptionsItem label="Reviewer">{{ (detailData as LegalReview).reviewer }}</NDescriptionsItem>
-            <NDescriptionsItem label="Review Time">
+            <NDescriptionsItem label="审查人">{{ (detailData as LegalReview).reviewer }}</NDescriptionsItem>
+            <NDescriptionsItem label="审查时间">
               {{ (detailData as LegalReview).reviewTime || '-' }}
             </NDescriptionsItem>
           </NDescriptions>
@@ -1417,10 +1417,10 @@ function handleCloseNegotiationDrawer() {
               {{ (detailData as TemplateReference).templateNo }}
             </NDescriptionsItem>
             <NDescriptionsItem label="Source">{{ (detailData as TemplateReference).source }}</NDescriptionsItem>
-            <NDescriptionsItem label="Clause Content">
+            <NDescriptionsItem label="条款内容">
               {{ (detailData as TemplateReference).clauseContent }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="Create Time">
+            <NDescriptionsItem label="创建时间">
               {{ (detailData as TemplateReference).createTime || '-' }}
             </NDescriptionsItem>
           </NDescriptions>

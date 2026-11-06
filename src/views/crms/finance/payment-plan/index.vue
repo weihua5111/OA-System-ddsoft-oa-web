@@ -310,7 +310,7 @@ async function openOverdue(): Promise<void> {
   overdueShow.value = true;
   overdueLoading.value = true;
   try {
-    overdueRows.value = await fetchOverdueCrmPaymentPlans();
+    overdueRows.value = await fetchOverdueCrmPaymentPlans(financeScopeWithoutTabs(isSuper));
   } catch {
     // 20261026-chenweihua：请求层已冒泡，弹窗保持打开以便用户重试。
   } finally {

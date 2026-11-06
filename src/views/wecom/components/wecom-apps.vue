@@ -2,17 +2,23 @@
 /**
  * 企业微信 - 应用页面
  * 展示所有业务应用，支持分类切换和搜索
+ * 20261106-T6：分类与应用全部来自后端接口（GET /sys/appClassify 全量分类 +
+ * GET /sys/appClassify/{id}/apps），与工作台「系统应用」卡同一数据源，不再用 data.ts 演示数据。
  */
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 // 20261101-chenweihua：顶部 4 张宣传图卡片使用的图片资源。
 // 全部复用仓库已有素材（大厅 Banner + public 下的轮播图），不新增二进制文件。
-import { useAppStore } from '@/store/modules/app';
+import {
+  type AppClassify,
+  type ClassifyAppLink,
+  fetchGetAllAppClassifyList,
+  fetchGetClassifyApps
+} from '@/service/api/app-classify';
 import promoBanner1 from '@/assets/images/hall-banner-1.jpg';
 import promoBanner2 from '@/assets/images/hall-banner-2.jpg';
 import promoBanner3 from '@/assets/images/hall-banner-3.jpg';
+import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 import { $t } from '@/locales';
-import { type WorkbenchCategory, workbenchCategories as _workbenchCategories } from '../data';
-import { localizeDeep } from '../utils/localize';
 import WecomIcon from './WecomIcon.vue';
 
 const emit = defineEmits<{
@@ -23,23 +29,79 @@ const emit = defineEmits<{
 const promoBanners = [promoBanner1, promoBanner2, promoBanner3, '/png/1.jpg'];
 
 const searchQuery = ref('');
-const activeCategoryId = ref<number | null>(null);
+const activeCategoryId = ref<string | null>(null);
 
-const appStore = useAppStore();
-/** 当前界面语言：data.ts 的 {zh,en} 语言对按它取值，保证演示数据跟随 UI 语言 */
-const lang = computed<'zh' | 'en'>(() => (appStore.locale === 'en-US' ? 'en' : 'zh'));
+/** 应用统一展示模型（后端 AppEntity 字段 → 卡片模板字段，与工作台同一口径） */
+interface AppView {
+  id: string;
+  name: string;
+  desc: string;
+  color: string;
+  icon: string;
+  iconName: string;
+}
+/** 分类视图模型（标题=分类名，icon=分类配置的图标编码） */
+interface CategoryView {
+  id: string;
+  name: string;
+  icon: string;
+  apps: AppView[];
+}
 
-/** 本地化后的分类数据（语言对 → 当前语言字符串，语言切换即时生效） */
-const workbenchCategories = computed(() => localizeDeep(_workbenchCategories, lang.value));
+const categories = ref<CategoryView[]>([]);
+
+/** 图标是否为图片地址（http(s)://、站内绝对路径、data:image）——与工作台同规则 */
+function isImgIcon(icon?: string): boolean {
+  return typeof icon === 'string' && /^(https?:\/\/|\/|data:image)/.test(icon);
+}
+
+/** 后端 AppEntity → 卡片展示模型 */
+function toAppView(a: ClassifyAppLink, index: number): AppView {
+  return {
+    id: String(a.id ?? `${a.appName ?? 'app'}-${index}`),
+    name: a.appName || '',
+    desc: a.description || '',
+    color: a.backgroundColor || '',
+    icon: a.icon || a.appIcon || '',
+    iconName: a.icon && !isImgIcon(a.icon) ? a.icon : 'grid'
+  };
+}
+
+/** 加载全量分类，再并发拉各分类下应用；单个分类失败只置空该分类，不回填演示数据 */
+async function loadCategories() {
+  try {
+    const { data, error } = await fetchGetAllAppClassifyList();
+    if (error || !data) return;
+    const cats: CategoryView[] = (data as AppClassify[]).map(c => ({
+      id: String(c.id),
+      name: c.name || String(c.id),
+      icon: c.icon || '',
+      apps: []
+    }));
+    const results = await Promise.all(
+      cats.map(async c => {
+        try {
+          const { data: apps } = await fetchGetClassifyApps(c.id);
+          return ((apps || []) as ClassifyAppLink[]).filter(a => a && a.appName).map(toAppView);
+        } catch {
+          return [] as AppView[];
+        }
+      })
+    );
+    categories.value = cats.map((c, i) => ({ ...c, apps: results[i] }));
+  } catch (err) {
+    console.error('[WecomApps] 应用分类加载失败:', err);
+  }
+}
+
+onMounted(loadCategories);
 
 const filteredCategories = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
-  if (!q) {
-    return activeCategoryId.value === null
-      ? workbenchCategories.value
-      : workbenchCategories.value.filter(c => c.id === activeCategoryId.value);
-  }
-  return workbenchCategories.value
+  const base =
+    activeCategoryId.value === null ? categories.value : categories.value.filter(c => c.id === activeCategoryId.value);
+  if (!q) return base;
+  return base
     .map(cat => ({
       ...cat,
       apps: cat.apps.filter(
@@ -49,14 +111,14 @@ const filteredCategories = computed(() => {
     .filter(cat => cat.apps.length > 0);
 });
 
-const allAppCount = computed(() => workbenchCategories.value.reduce((sum, c) => sum + c.apps.length, 0));
+const allAppCount = computed(() => categories.value.reduce((sum, c) => sum + c.apps.length, 0));
 
-function selectCategory(id: number | null) {
+function selectCategory(id: string | null) {
   activeCategoryId.value = activeCategoryId.value === id ? null : id;
 }
 
 /** 点击应用 → 切换到服务 Tab 并打开对应服务面板 */
-function openApp(app: { id: number; name: string }) {
+function openApp(app: AppView) {
   // 当前阶段：所有应用点开都进入"腾讯频道代理设置"演示页
   emit('open-service', `${app.id}-${app.name}`);
 }
@@ -91,52 +153,50 @@ function openApp(app: { id: number; name: string }) {
         {{ $t('common.all') }}
       </button>
       <button
-        v-for="cat in workbenchCategories"
+        v-for="cat in categories"
         :key="cat.id"
         class="cat-pill"
         :class="{ active: activeCategoryId === cat.id }"
         @click="selectCategory(cat.id)"
       >
-        <WecomIcon :name="cat.iconName" :size="12" :color="activeCategoryId === cat.id ? '#fff' : '#888'" />
+        <!-- 分类图标取【应用分类】配置的 icon（编码值），未配置时不渲染、不占位 -->
+        <SmartIcon v-if="cat.icon" :icon="cat.icon" :size="12" inherit-color />
         <span>{{ cat.name }}</span>
       </button>
     </div>
 
     <!-- 应用列表 -->
     <div class="apps-body">
-      <template v-for="cat in filteredCategories" :key="cat.id">
-        <div class="apps-section">
-          <div class="section-title">
-            <WecomIcon :name="cat.iconName" :size="14" color="rgb(var(--primary-color))" />
-            <span>{{ cat.name }}</span>
-            <span class="section-count">{{ $t('wecom.appCount', { n: cat.apps.length }) }}</span>
-          </div>
-          <div class="apps-grid">
-            <div
-              v-for="app in cat.apps"
-              :key="app.id"
-              class="app-tile"
-              role="button"
-              tabindex="0"
-              @click="openApp(app)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
-            >
-              <div class="app-tile-icon" :style="{ backgroundColor: app.color }">
-                <WecomIcon :name="app.iconName || 'grid'" :size="22" color="#fff" />
-                <span v-if="app.isNew" class="app-tile-new">NEW</span>
-                <span v-if="app.badge" class="app-tile-badge" :class="{ 'is-text': isNaN(Number(app.badge)) }">
-                  {{ app.badge }}
-                </span>
-              </div>
-              <div class="app-tile-info">
-                <span class="app-tile-name">{{ app.name }}</span>
-                <span v-if="app.desc" class="app-tile-desc">{{ app.desc }}</span>
-              </div>
+      <div v-for="cat in filteredCategories" :key="cat.id" class="apps-section">
+        <div class="section-title">
+          <SmartIcon v-if="cat.icon" :icon="cat.icon" :size="14" inherit-color />
+          <WecomIcon v-else name="grid" :size="14" color="rgb(var(--primary-color))" />
+          <span>{{ cat.name }}</span>
+          <span class="section-count">{{ $t('wecom.appCount', { n: cat.apps.length }) }}</span>
+        </div>
+        <div class="apps-grid">
+          <div
+            v-for="app in cat.apps"
+            :key="app.id"
+            class="app-tile"
+            role="button"
+            tabindex="0"
+            @click="openApp(app)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div class="app-tile-icon" :style="{ backgroundColor: app.color || '#07c160' }">
+              <!-- 接口应用图标：图片地址走 <img>，否则按本地图标名渲染（与工作台同规则） -->
+              <img v-if="isImgIcon(app.icon)" :src="app.icon" class="app-tile-img" :alt="app.name" />
+              <WecomIcon v-else :name="app.iconName || 'grid'" :size="22" color="#fff" />
+            </div>
+            <div class="app-tile-info">
+              <span class="app-tile-name">{{ app.name }}</span>
+              <span v-if="app.desc" class="app-tile-desc">{{ app.desc }}</span>
             </div>
           </div>
         </div>
-      </template>
+      </div>
 
       <!-- 空状态 -->
       <div v-if="filteredCategories.length === 0" class="apps-empty">
@@ -425,41 +485,11 @@ function openApp(app: { id: number; name: string }) {
   flex-shrink: 0;
 }
 
-.app-tile-new {
-  position: absolute;
-  top: -4px;
-  right: -6px;
-  font-size: 9px;
-  font-weight: 700;
-  color: #ff4d4f;
-  background: rgb(var(--container-bg-color));
-  padding: 1px 4px;
+.app-tile-img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
   border-radius: 4px;
-  border: 1px solid #ff4d4f;
-  line-height: 1.3;
-}
-
-.app-tile-badge {
-  position: absolute;
-  top: -4px;
-  right: -6px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #ff4d4f;
-  color: #fff;
-  font-size: 9px;
-  font-weight: 700;
-  border-radius: 9px;
-  line-height: 1;
-}
-
-.app-tile-badge.is-text {
-  background: rgb(var(--primary-color));
-  padding: 0 5px;
 }
 
 .app-tile-info {

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { ElSegmented } from 'element-plus';
-import { todoList } from '@/views/wecom/data';
+// 20261106-chenweihua（T6）：编辑器预览静态目录，见 ../workbenchDemoData
 import type { WorkbenchComponentConfig } from '@/views/design/types/businessContainer';
+import { todoList } from '../workbenchDemoData';
 
 // 纯展示组件：tabs 与列表使用静态演示数据，仅渲染外观
 const props = defineProps<{ config?: WorkbenchComponentConfig }>();

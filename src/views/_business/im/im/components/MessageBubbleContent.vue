@@ -3,11 +3,14 @@
  * IM 气泡正文（文本/图/文件/语音/视频/合并转发 + 回复引用）
  * 从 MessageArea 抽出，便于后续 VirtualMessageList slot 复用。
  */
+import { watch } from 'vue';
 import { NImage } from 'naive-ui';
 import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { openFilePreview } from '@/components/file-viewer';
 import type { Message } from '../types/im';
 import { resolveImStaticUrl } from '../utils/media-url';
+import { ensureRosterForMentions, highlightMentions } from '../utils/im-mention';
+import { getCurrentUserId } from '../utils/user-cache';
 import { looksLikeDurationOnly } from '../utils/message-normalize';
 import LocationMessage from './LocationMessage.vue';
 import VideoMessage from './VideoMessage.vue';
@@ -137,10 +140,41 @@ const gifEmojiMap: Record<string, string> = {
 
 // 消息正文来自对端，v-html 直出等同把脚本执行权交给发送方；
 // 先转义再替换表情标记——标记本身是纯文本 emoji，转义不影响匹配
-function renderTextContent(content: string): string {
+// 提及高亮排在转义之后：姓名同样按转义后的形态匹配，A&B 这类名字也不会漏匹配或注入
+function renderTextContent(content: string, msg?: any): string {
   if (!content) return '';
-  return escapeHtml(content).replace(/\[emoji\]([^[]*)\[\/emoji\]/g, (_m, key) => gifEmojiMap[key] || `[E${key}]`);
+  const escaped = escapeHtml(content).replace(
+    /\[emoji\]([^[]*)\[\/emoji\]/g,
+    (_m, key) => gifEmojiMap[key] || `[E${key}]`
+  );
+  if (!msg) return escaped;
+  return highlightMentions(escaped, {
+    groupId: getGroupIdOfMessage(msg),
+    atUserIds: msg.atUserIds,
+    atAll: msg.atAll,
+    selfId: getCurrentUserId(),
+    atAllHitsSelf: msg.mentionMe === true
+  });
 }
+
+/**
+ * 提及名单的查询键：群会话的 peerId 即群 ID（normalize 把 toUserId/msgSourceId 都写成对端 ID）。
+ * 私聊按 D6 根本不携带 atUserIds/atAll，因此不需要在此判会话类型——
+ * 没有提及字段时 highlightMentions 会原样返回。
+ */
+function getGroupIdOfMessage(msg: any): string {
+  return String(msg?.toUserId || msg?.msgSourceId || '');
+}
+
+// 名册是异步的：本条消息带提及且该群名册还没拉起来时补拉一次，
+// 拉到后 rosterByGroup 变化会触发气泡重渲染（此前按纯文本显示，不猜名字）。
+watch(
+  () => props.msg,
+  msg => {
+    ensureRosterForMentions(getGroupIdOfMessage(msg), msg?.atUserIds, msg?.atAll);
+  },
+  { immediate: true }
+);
 
 function getContentType(msg: any): string {
   const raw = msg.contentType ?? msg.mtype ?? msg.type ?? msg.msgType ?? 'TEXT';
@@ -485,7 +519,7 @@ function openMerge(payload: any) {
     v-else-if="getContentType(msg) === 'TEXT'"
     class="text-content"
     :class="{ 'mine-text': isMine }"
-    v-html="sanitizeRichTextHtml(renderTextContent(getMessageText(msg)))"
+    v-html="sanitizeRichTextHtml(renderTextContent(getMessageText(msg), msg))"
   />
   <div v-else-if="getContentType(msg) === 'IMAGE'" class="image-content">
     <NImage

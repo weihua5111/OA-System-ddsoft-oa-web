@@ -9,10 +9,10 @@ import type { PropType } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NDataTable, NTag } from 'naive-ui';
 import { KR_TYPE_LABEL, METRIC_TYPE_LABEL } from '@/types/api/okr';
-import { calcProgress } from '@/views/okr/utils/score';
-import { formatMetricValue } from '@/views/okr/utils/format';
+import { krProgressPercent } from '@/views/okr/utils/score';
+import { PLACEHOLDER, enumLabel, formatMetricValue } from '@/views/okr/utils/format';
 import { confidenceColor, confidenceLabel } from '@/views/okr/utils/confidence';
-import type { Confidence, KrType, MetricType, OkrKeyResult } from '@/types/api/okr';
+import type { Confidence, OkrKeyResult } from '@/types/api/okr';
 import StatusBadge from './StatusBadge.vue';
 import KrWeightBar from './KrWeightBar.vue';
 
@@ -26,21 +26,14 @@ const props = withDefaults(
     onRowClick?: (kr: OkrKeyResult) => void;
     /** 是否显示信心度列 */
     showConfidence?: boolean;
-    /** 信心度取值函数（KR 本身无信心度字段，需由打卡记录派生） */
-    confidenceOf?: (kr: OkrKeyResult) => Confidence;
+    /** 信心度取值函数（KR 本身无信心度字段，由打卡记录派生；未打卡返回 undefined） */
+    confidenceOf?: (kr: OkrKeyResult) => Confidence | undefined;
   }>(),
   { loading: false, onRowClick: undefined, showConfidence: false, confidenceOf: undefined }
 );
 
 function percent(kr: OkrKeyResult): number {
-  return (
-    calcProgress({
-      start: kr.startValue,
-      target: kr.targetValue,
-      current: kr.currentValue,
-      direction: kr.direction
-    }) * 100
-  );
+  return krProgressPercent(kr);
 }
 
 /**
@@ -72,17 +65,13 @@ const columns = computed<DataTableColumns<OkrKeyResult>>(() => {
       width: 190,
       render: row =>
         h('span', { class: 'okr-kr-table__metric' }, [
-          h(
-            NTag,
-            { size: 'small', bordered: false },
-            { default: () => METRIC_TYPE_LABEL[row.metricType as MetricType] }
-          ),
+          h(NTag, { size: 'small', bordered: false }, { default: () => enumLabel(METRIC_TYPE_LABEL, row.metricType) }),
           h('span', { class: 'okr-kr-table__numbers' }, [
-            `${formatMetricValue(row.currentValue, row.metricType)} / ${formatMetricValue(row.targetValue, row.metricType)}`
+            `${formatMetricValue(row.currentValue, row.unit)} / ${formatMetricValue(row.targetValue, row.unit)}`
           ])
         ])
     },
-    { title: '类型', key: 'krType', width: 90, render: row => KR_TYPE_LABEL[row.krType as KrType] },
+    { title: '类型', key: 'krType', width: 90, render: row => enumLabel(KR_TYPE_LABEL, row.krType) },
     {
       title: '权重 / 进度',
       key: 'progress',
@@ -98,7 +87,7 @@ const columns = computed<DataTableColumns<OkrKeyResult>>(() => {
           compact: true
         })
     },
-    { title: '负责人', key: 'ownerName', width: 90 },
+    { title: '负责人', key: 'ownerName', width: 90, render: row => row.ownerName ?? PLACEHOLDER },
     { title: '状态', key: 'status', width: 100, render: row => h(StatusBadge, { status: row.status, size: 'tiny' }) }
   ];
 

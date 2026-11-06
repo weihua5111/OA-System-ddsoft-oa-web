@@ -1,48 +1,54 @@
 <script setup lang="ts">
 /**
  * OKR 关键结果管理（O5）
- * 20261010-chenweihua:KR 的信心度不在 KR 表里，而在打卡记录里，
- * 故这里由 fetchCheckins 现算「每个 KR 最近一次打卡的信心度」，不额外造字段。
+ *
+ * 20261106-chenweihua：接线真实契约，四处纠正
+ * 1. 🔴 枚举全部换成后端小写码：`metricType` 是 `numeric|percent|milestone|boolean`
+ *    （旧表单默认值 `'NUMBER'` 后端不认，保存后读回来是 null，界面就变成空白指标类型）；
+ *    `krType` 是 `committed|aspirational`，`direction` 是 `increase|decrease|maintain`。
+ * 2. 负责人改成 `/admin/userselector/list` 的真实 userId：`KeyResultCmd.ownerId` 是 Long，
+ *    填姓名会直接 400；旧代码还把同一个姓名同时塞进 ownerId 和 ownerName。
+ * 3. 入参类型换成 `OkrKeyResultCmd`（与后端 `KeyResultCmd` 逐字段对齐），
+ *    旧的 `dimensionKey` 后端没有这一列，传过去会被整体忽略。
+ * 4. 「已超越 KR」换成后端真实存在的档位口径：分布接口只有
+ *    `excellent/good/poor/unscored` 四桶，评分时分数被夹在 0-1，
+ *    达成度永远看不到 >100%，原来那张卡片统计的是一条不可能出现的状态。
+ *
+ * 信心度不在 KR 表里而在打卡记录里，故由 `fetchCheckins` 现算「每个 KR 最近一次打卡」，
+ * 不额外造字段；没打过卡的 KR 显示「未打卡」而不是猜一个中间档。
+ * 编辑与删除放在 KR 详情页（单条记录的动作跟着记录走），本页只做列表与新建。
  */
-import { computed, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { createKeyResult, fetchCheckins, fetchKeyResults, fetchObjectives } from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import StatCard from '@/views/okr/components/StatCard.vue';
 import KrTable from '@/views/okr/components/KrTable.vue';
-import ConfidenceTag from '@/views/okr/components/ConfidenceTag.vue';
-import OkrWriteDrawer from '@/views/okr/components/OkrWriteDrawer.vue';
+import KrFormDrawer from '@/views/okr/components/KrFormDrawer.vue';
+import EmptyState from '@/views/okr/components/EmptyState.vue';
 import { useOkrPage } from '@/views/okr/composables/useOkrPage';
-import { calcAchievement, calcProgress } from '@/views/okr/utils/score';
-import { isRiskConfidence } from '@/views/okr/utils/confidence';
-import { formatRatio } from '@/views/okr/utils/format';
-import { notifyError, notifySuccess, notifyWarn } from '@/views/okr/utils/notify';
+import { calcScore, scoreLevelOf } from '@/views/okr/utils/score';
+import { CONFIDENCE_OPTIONS, confidenceColor, confidenceLabel, isRiskConfidence } from '@/views/okr/utils/confidence';
+import { formatWeight } from '@/views/okr/utils/format';
+import { notifyError } from '@/views/okr/utils/notify';
 import { KR_TYPE_LABEL, METRIC_TYPE_LABEL } from '@/types/api/okr';
-import type {
-  Confidence,
-  KrType,
-  MetricType,
-  OkrCheckin,
-  OkrKeyResult,
-  OkrKeyResultCreateInput
-} from '@/types/api/okr';
+import type { Confidence, KrType, MetricType, OkrCheckin, OkrKeyResult, OkrKeyResultCmd } from '@/types/api/okr';
 
 const router = useRouter();
 const store = useOkrStore();
 
-const { data: krs, loading } = useOkrPage(fetchKeyResults);
+const { data: krs, loading, error } = useOkrPage(fetchKeyResults);
 const { data: checkins } = useOkrPage(fetchCheckins);
 const { data: objectives } = useOkrPage(fetchObjectives);
-
 /* ---------- 新建 KR ---------- */
 
 const showCreate = ref(false);
 const submitting = ref(false);
 
-/** 只有执行中的目标能挂新 KR：DRAFT 可挂，ACTIVE 可挂，ABANDONED/DONE 已定格不再加指标 */
+/** 只有草稿与执行中的目标能挂新 KR：completed/abandoned 已定格，再加指标没有意义 */
 const attachableObjectives = computed(() =>
-  (objectives.value ?? []).filter(o => o.status === 'DRAFT' || o.status === 'ACTIVE')
+  (objectives.value ?? []).filter(o => o.status === 'draft' || o.status === 'active')
 );
 
 const metricOptions = (Object.keys(METRIC_TYPE_LABEL) as MetricType[]).map(t => ({
@@ -52,90 +58,20 @@ const metricOptions = (Object.keys(METRIC_TYPE_LABEL) as MetricType[]).map(t => 
 
 const krTypeOptions = (Object.keys(KR_TYPE_LABEL) as KrType[]).map(t => ({ label: KR_TYPE_LABEL[t], value: t }));
 
-const form = reactive({
-  title: '',
-  objectiveId: null as string | null,
-  metricType: 'NUMBER' as MetricType,
-  krType: 'COMMITTED' as KrType,
-  direction: 'UP' as 'UP' | 'DOWN',
-  startValue: 0,
-  targetValue: 0,
-  weight: 0,
-  ownerName: '',
-  dimensionKey: 'delivery'
-});
-
-/**
- * NInputNumber 被清空时 emit 的是 null，而表单字段声明为 number。
- * 🔴 这里统一兜底成 0 而不是把字段改成 number | null：
- * 字段一旦变成可空，下游的 directionHint 比较、payload 构造就都要处理 null，
- * 而 0 恰好是这些数值字段的合法缺省（基线 0、权重 0），语义上也说得通。
- */
-function numOrZero(value: number | null): number {
-  return value ?? 0;
-}
-
-/**
- * 🔴 方向与目标值的组合校验放在前端做，而不是等接口报错：
- * UP 配 target <= start 时达成度分母非正，算出来的达成度是个负数，
- * 页面看起来仍像一个正常数值，不会立刻暴露，但数据已经错了。
- */
-const directionHint = computed(() => {
-  const { direction, startValue, targetValue } = form;
-  if (direction === 'UP' && targetValue <= startValue) return '目标值必须大于基线值';
-  if (direction === 'DOWN' && targetValue >= startValue) return '目标值必须小于基线值';
-  return '';
-});
-
-function openCreate(): void {
-  form.title = '';
-  form.objectiveId = null;
-  form.metricType = 'NUMBER';
-  form.krType = 'COMMITTED';
-  form.direction = 'UP';
-  form.startValue = 0;
-  form.targetValue = 0;
-  form.weight = 0;
-  form.ownerName = '';
-  form.dimensionKey = 'delivery';
-  showCreate.value = true;
-}
-
-async function submitCreate(): Promise<void> {
-  if (!form.title.trim() || !form.ownerName.trim() || !form.objectiveId) {
-    notifyWarn('请先补全 KR 标题、所属目标与负责人');
-    return;
-  }
-  if (directionHint.value) {
-    notifyWarn(directionHint.value);
-    return;
-  }
+async function submitCreate(payload: OkrKeyResultCmd): Promise<void> {
   submitting.value = true;
   try {
-    const payload: OkrKeyResultCreateInput = {
-      title: form.title.trim(),
-      objectiveId: form.objectiveId,
-      metricType: form.metricType,
-      krType: form.krType,
-      direction: form.direction,
-      startValue: form.startValue,
-      targetValue: form.targetValue,
-      weight: form.weight,
-      ownerId: form.ownerName.trim(),
-      ownerName: form.ownerName.trim(),
-      dimensionKey: form.dimensionKey
-    };
     await createKeyResult(payload);
     showCreate.value = false;
-    notifySuccess('KR 已创建');
-    // 🔴 必须 bump：不 bump 时新 KR 不会出现在列表，用户看到的就是「提交成功但没反应」
-    store.bump();
-  } catch (error) {
-    notifyError(error);
+    store.notifyWritten('KR 已创建');
+  } catch (err) {
+    notifyError(err);
   } finally {
     submitting.value = false;
   }
 }
+
+/* ---------- 展示派生 ---------- */
 
 /** KR ID → 最近一次打卡（按 createTime 倒序取首条） */
 const latestCheckin = computed<Record<string, OkrCheckin>>(() => {
@@ -149,38 +85,66 @@ const latestCheckin = computed<Record<string, OkrCheckin>>(() => {
   return map;
 });
 
-function confidenceOf(kr: OkrKeyResult): Confidence {
-  return latestCheckin.value[kr.id]?.confidence ?? 'MEDIUM';
+/** 未打卡返回 undefined：表格列显示「未打卡」，而不是替用户猜一个中间档 */
+function confidenceOf(kr: OkrKeyResult): Confidence | undefined {
+  return latestCheckin.value[kr.id]?.confidence;
 }
 
-function percent(kr: OkrKeyResult): number {
-  return (
-    calcProgress({
-      start: kr.startValue,
-      target: kr.targetValue,
-      current: kr.currentValue,
-      direction: kr.direction
-    }) * 100
-  );
+/** 建议分优先取后端 `score` 列，没有才按三值现算（与评分页同一口径） */
+function scoreOf(kr: OkrKeyResult): number | null {
+  if (kr.score !== null) return kr.score;
+  return calcScore({
+    start: kr.startValue,
+    target: kr.targetValue,
+    current: kr.currentValue,
+    direction: kr.direction
+  });
 }
 
-const total = computed(() => krs.value?.length ?? 0);
-const committedCount = computed(() => (krs.value ?? []).filter(k => k.krType === 'COMMITTED').length);
-const exceededCount = computed(
-  () => (krs.value ?? []).filter(k => calcAchievement(percent(k) / 100) === 'EXCEEDED').length
+const rows = computed(() => krs.value ?? []);
+
+const total = computed(() => rows.value.length);
+const committedCount = computed(() => rows.value.filter(k => k.krType === 'committed').length);
+/** 后端 `excellent` 档（建议分 ≥0.7）：与统计页 distribution 的第一桶同源 */
+const excellentCount = computed(() => rows.value.filter(k => scoreLevelOf(scoreOf(k)) === 'excellent').length);
+const riskCount = computed(() => rows.value.filter(k => isRiskConfidence(confidenceOf(k) ?? '')).length);
+
+const confidenceCounts = computed(() =>
+  CONFIDENCE_OPTIONS.map(level => ({
+    level,
+    count: rows.value.filter(kr => confidenceOf(kr) === level).length
+  }))
 );
-const riskCount = computed(() => (krs.value ?? []).filter(k => isRiskConfidence(confidenceOf(k))).length);
 
-/** 🔴 任务全完成但 KR 未达标：只看打卡与 KR 本身即可判定（任务维度在 KR 详情页展示） */
-const weightSum = computed(() => (krs.value ?? []).reduce((sum, k) => sum + k.weight, 0));
+/**
+ * 单目标内的 KR 权重合计。
+ * 后端评分时按权重和归一化，所以「不等于 100」不会报错也不会算错总分，
+ * 但它会让单条 KR 的实际占比偏离填写值 —— 因此逐目标列出合计供人核对，不写成错误。
+ */
+const weightByObjective = computed(() => {
+  const sums: Record<string, number> = {};
+  rows.value.forEach(kr => {
+    sums[kr.objectiveId] = (sums[kr.objectiveId] ?? 0) + (Number(kr.weight) || 0);
+  });
+  return Object.entries(sums)
+    .map(([objectiveId, weight]) => ({
+      objectiveId,
+      title: objectives.value?.find(o => o.id === objectiveId)?.title ?? objectiveId,
+      weight
+    }))
+    .sort((a, b) => b.weight - a.weight);
+});
 
 /** 指标类型筛选：走本地 ref，不污染跨页共享的 keyword */
 const metricType = ref<MetricType | null>(null);
 
+function setMetricTypeFilter(value: MetricType | null): void {
+  metricType.value = value;
+}
+
 const visibleKrs = computed(() => {
-  const list = krs.value ?? [];
-  if (!metricType.value) return list;
-  return list.filter(kr => kr.metricType === metricType.value);
+  if (!metricType.value) return rows.value;
+  return rows.value.filter(kr => kr.metricType === metricType.value);
 });
 
 function goDetail(kr: OkrKeyResult): void {
@@ -197,7 +161,9 @@ function handleSearch(value: string): void {
     <header class="okr-page__header">
       <div>
         <h1 class="okr-page__title">关键结果</h1>
-        <p class="okr-page__desc">共 {{ total }} 个 KR · 承诺型 {{ committedCount }} 个 · 权重合计 {{ weightSum }}%</p>
+        <p class="okr-page__desc">
+          共 {{ total }} 个 KR · 承诺型 {{ committedCount }} 个 · 达标 {{ excellentCount }} 个
+        </p>
       </div>
       <NSpace>
         <NInput
@@ -212,35 +178,45 @@ function handleSearch(value: string): void {
           :value="metricType"
           clearable
           placeholder="按指标类型筛选"
-          :options="
-            (Object.keys(METRIC_TYPE_LABEL) as MetricType[]).map(k => ({ label: METRIC_TYPE_LABEL[k], value: k }))
-          "
-          @update:value="(v: MetricType | null) => (metricType = v)"
+          :options="metricOptions"
+          @update:value="setMetricTypeFilter"
         />
-        <NButton type="primary" @click="openCreate">+ 新建 KR</NButton>
+        <NButton type="primary" @click="showCreate = true">+ 新建 KR</NButton>
       </NSpace>
     </header>
+
+    <p v-if="error" class="okr-page__error">{{ error }}</p>
 
     <section class="okr-page__stats">
       <StatCard label="KR 总数" :value="String(total)" />
       <StatCard label="承诺型 KR" :value="String(committedCount)" hint="必须达成，未达成需解释" />
-      <StatCard label="已超越 KR" :value="String(exceededCount)" hint="达成度 ≥ 100%" />
-      <StatCard label="需关注 KR" :value="String(riskCount)" accent="var(--okr-warning)" hint="信心度低或有风险" />
+      <StatCard label="达标 KR" :value="String(excellentCount)" hint="建议分 ≥ 0.7，与统计页档位同源" />
+      <StatCard
+        label="需关注 KR"
+        :value="String(riskCount)"
+        accent="var(--okr-warning)"
+        hint="最近一次打卡为有风险或已偏航"
+      />
     </section>
 
     <SectionCard title="KR 列表" subtitle="信心度取自最近一次打卡，仅用于风险识别，不参与评分" :loading="loading">
-      <KrTable :rows="visibleKrs" :on-row-click="goDetail" :show-confidence="true" :confidence-of="confidenceOf" />
+      <KrTable
+        v-if="visibleKrs.length"
+        :rows="visibleKrs"
+        :on-row-click="goDetail"
+        :show-confidence="true"
+        :confidence-of="confidenceOf"
+      />
+      <EmptyState v-else description="当前筛选条件下没有 KR" />
     </SectionCard>
 
     <SectionCard title="信心度分布" subtitle="🔴 信心度不参与评分，仅用于风险识别与干预触发">
       <div class="okr-page__confidences">
-        <ConfidenceTag
-          v-for="level in ['HIGH', 'MEDIUM', 'LOW', 'AT_RISK'] as Confidence[]"
-          :key="level"
-          :confidence="level"
-          :show-hint="false"
-        />
-        <span class="okr-page__confidences-text">低信心与有风险共{{ riskCount }} 个，已同步到风险看板</span>
+        <span v-for="item in confidenceCounts" :key="item.level" class="okr-page__confidence">
+          <i :style="{ background: confidenceColor(item.level) }" />
+          {{ confidenceLabel(item.level) }} {{ item.count }} 个
+        </span>
+        <span class="okr-page__confidences-text">需关注共 {{ riskCount }} 个，已同步到风险看板</span>
       </div>
       <template #footer>
         <span>
@@ -249,88 +225,32 @@ function handleSearch(value: string): void {
       </template>
     </SectionCard>
 
-    <SectionCard title="权重校验" subtitle="同一目标下 KR 权重之和应为 100%">
-      <p class="okr-page__weight">
-        当前周期 {{ total }} 个 KR 权重合计
-        <strong>{{ formatRatio(weightSum, 100) }}</strong>
-        （跨目标累加，仅作参考；单目标内的权重和由目标详情页校验）
-      </p>
+    <SectionCard title="权重校验" subtitle="评分按权重和归一化，此处按目标逐条列出合计供核对">
+      <ul v-if="weightByObjective.length" class="okr-page__weights">
+        <li v-for="item in weightByObjective" :key="item.objectiveId" class="okr-page__weight-row">
+          <span class="okr-page__weight-title">{{ item.title }}</span>
+          <span class="okr-page__weight-sum" :class="{ 'okr-page__weight-sum--off': item.weight !== 100 }">
+            {{ formatWeight(item.weight) }}
+          </span>
+        </li>
+      </ul>
+      <EmptyState v-else description="当前周期还没有 KR" />
       <p class="okr-page__weight-type">
         类型分布：
-        <span v-for="t in ['COMMITTED', 'ASPIRATIONAL'] as KrType[]" :key="t">
-          {{ KR_TYPE_LABEL[t] }}
-          {{ t === 'COMMITTED' ? committedCount : total - committedCount }} 个 ·
+        <span v-for="item in krTypeOptions" :key="item.value">
+          {{ item.label }} {{ rows.filter(kr => kr.krType === item.value).length }} 个 ·
         </span>
       </p>
     </SectionCard>
 
-    <OkrWriteDrawer
+    <KrFormDrawer
       :show="showCreate"
       title="新建 KR"
       :submitting="submitting"
+      :attachable-objectives="attachableObjectives"
       @update:show="showCreate = $event"
       @submit="submitCreate"
-    >
-      <NForm label-placement="top" :show-feedback="false">
-        <NFormItem label="KR 标题">
-          <NInput
-            :value="form.title"
-            placeholder="一句话可衡量，如「注册漏斗流失率降到 13%」"
-            @update:value="form.title = $event"
-          />
-        </NFormItem>
-        <NFormItem label="所属目标">
-          <NSelect
-            :value="form.objectiveId"
-            :options="attachableObjectives.map(o => ({ label: o.title, value: o.id }))"
-            placeholder="仅可选执行中的目标"
-            @update:value="form.objectiveId = $event"
-          />
-        </NFormItem>
-        <NFormItem label="指标类型">
-          <NSelect :value="form.metricType" :options="metricOptions" @update:value="form.metricType = $event" />
-        </NFormItem>
-        <NFormItem label="KR 类型">
-          <NSelect :value="form.krType" :options="krTypeOptions" @update:value="form.krType = $event" />
-        </NFormItem>
-        <NFormItem label="指标方向">
-          <NRadioGroup :value="form.direction" @update:value="form.direction = $event">
-            <NRadioButton value="UP">越大越好</NRadioButton>
-            <NRadioButton value="DOWN">越小越好</NRadioButton>
-          </NRadioGroup>
-        </NFormItem>
-        <NFormItem label="基线值">
-          <NInputNumber
-            :value="form.startValue"
-            class="okr-page__field"
-            @update:value="form.startValue = numOrZero($event)"
-          />
-        </NFormItem>
-        <NFormItem label="目标值">
-          <NInputNumber
-            :value="form.targetValue"
-            class="okr-page__field"
-            @update:value="form.targetValue = numOrZero($event)"
-          />
-        </NFormItem>
-        <NFormItem v-if="directionHint" label=" ">
-          <span class="okr-page__warn">{{ directionHint }}</span>
-        </NFormItem>
-        <NFormItem label="权重（0-100）">
-          <NInputNumber
-            :value="form.weight"
-            :min="0"
-            :max="100"
-            :step="5"
-            class="okr-page__field"
-            @update:value="form.weight = numOrZero($event)"
-          />
-        </NFormItem>
-        <NFormItem label="负责人">
-          <NInput :value="form.ownerName" placeholder="唯一负责人" @update:value="form.ownerName = $event" />
-        </NFormItem>
-      </NForm>
-    </OkrWriteDrawer>
+    />
   </div>
 </template>
 
@@ -364,22 +284,18 @@ function handleSearch(value: string): void {
   color: var(--okr-text-tertiary);
 }
 
+.okr-page__error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--okr-danger);
+}
+
 .okr-page__search {
   width: 240px;
 }
 
 .okr-page__type {
   width: 180px;
-}
-
-.okr-page__field {
-  width: 100%;
-}
-
-/* 🔴 方向与目标值组合非法时的就地提示：颜色走语义 token，不硬编码 hex */
-.okr-page__warn {
-  font-size: 12px;
-  color: var(--okr-warning);
 }
 
 .okr-page__stats {
@@ -395,15 +311,57 @@ function handleSearch(value: string): void {
   gap: var(--okr-space-gap);
 }
 
-.okr-page__confidences-text {
+.okr-page__confidence {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--okr-space-inline);
   font-size: 13px;
   color: var(--okr-text-secondary);
 }
 
-.okr-page__weight {
+.okr-page__confidence i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.okr-page__confidences-text {
+  font-size: 13px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__weights {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-field);
   margin: 0;
-  font-size: 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.okr-page__weight-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--okr-space-gap);
+  font-size: 13px;
   color: var(--okr-text-secondary);
+}
+
+.okr-page__weight-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.okr-page__weight-sum {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.okr-page__weight-sum--off {
+  color: var(--okr-warning);
 }
 
 .okr-page__weight-type {

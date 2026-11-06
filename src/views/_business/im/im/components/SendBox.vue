@@ -28,13 +28,33 @@ import CarbonIcon from '@/components/icon/CarbonIcon.vue';
 import { useScreenCapture } from '../composables/useScreenCapture';
 import { useRecorder } from '../composables/useRecorder';
 import { useImTyping } from '../composables/useImTyping';
+import { useImGroupRole } from '../composables/useImGroupRole';
 import type { Message, MessageContentType } from '../types/im';
 import { stringifyImLocationPayload } from '../utils/message-normalize';
 import { sensitiveWordFilter } from '../utils/sensitive-word-filter';
+import { DRAFT_DEBOUNCE_MS, type ImDraft, clearDraft, hydrateDrafts, readDraft, writeDraft } from '../utils/im-draft';
+import { AT_ALL_NAME, AT_ALL_UID, type ImMentionMember, loadRoster } from '../utils/im-mention';
 // IM模块样式 - 与j前端 content.vue 100% 对齐
 import '../styles/im-module.scss';
 import { getCurrentUserId, getCurrentUserName, getCurrentUserPhoto } from '../utils/user-cache';
 import EmojiPicker from './EmojiPicker.vue';
+
+/**
+ * 20261106-chenweihua：发送事件载荷。
+ * 原来是 5 个位置参数（content, contentType, file, replyInfo, mention），
+ * 加到第 5 个已经撞上 eslint max-params，也让调用方按下标猜语义；改成一个对象，
+ * 新增字段（如 @提及）不再破坏签名。
+ */
+interface SendBoxSendPayload {
+  content: string;
+  contentType: MessageContentType;
+  file?: File;
+  replyInfo?: Message['replyInfo'];
+  /** 被@的用户 ID 列表（仅群聊文本消息有值，来源是输入框里的 chip） */
+  atUserIds?: string[];
+  /** 是否@所有人 */
+  atAll?: boolean;
+}
 
 const props = withDefaults(defineProps<Props>(), {
   disabled: false,
@@ -42,11 +62,11 @@ const props = withDefaults(defineProps<Props>(), {
   sessionType: 'friend',
   sending: false
 });
+
 const emit = defineEmits<{
-  (e: 'send', content: string, contentType: MessageContentType, file?: File, replyInfo?: Message['replyInfo']): void;
+  (e: 'send', payload: SendBoxSendPayload): void;
   (e: 'cancel-reply'): void;
   (e: 'show-history'): void;
-  (e: 'open-search'): void;
 }>();
 const message = useMessage();
 const dialog = useDialog();
@@ -226,9 +246,11 @@ async function sendText() {
     : undefined;
 
   isSending.value = true;
+  // 20261106-新增：必须在清空 DOM 之前读 chip，atUserIds 与文本同源，删除 chip 即不再提及
+  const mention = collectMentions();
   try {
     stopTyping();
-    emit('send', processedContent, 'TEXT', undefined, replyInfo);
+    emit('send', { content: processedContent, contentType: 'TEXT', replyInfo, ...mention });
     // 清空输入
     inputText.value = '';
     hasGifEmoji.value = false;
@@ -236,6 +258,9 @@ async function sendText() {
       textarea.innerHTML = '';
     }
     replyMessage.value = null;
+    closeMentionPanel();
+    // 发送成功即进入「已发出」态，草稿同步删除（D9）
+    dropDraft();
   } finally {
     // 800ms 防抖
     setTimeout(() => {
@@ -398,6 +423,9 @@ function toggleEmojiMode() {
 
 /** 处理键盘事件 */
 function handleKeydown(e: KeyboardEvent) {
+  // 20261106-新增：@面板优先接管按键，否则回车会直接发出「@张三」这种半截提及
+  if (handleMentionKeydown(e)) return;
+
   // ESC 关闭表情
   if (e.key === 'Escape') {
     emojiVisible.value = false;
@@ -458,7 +486,7 @@ async function uploadImage(file: File | UploadFileInfo) {
   }
 
   // 发送图片消息（通过 emit 通知父组件处理上传）
-  emit('send', '', 'IMAGE', actualFile);
+  emit('send', { content: '', contentType: 'IMAGE', file: actualFile });
 }
 
 /** 上传并发送文件 */
@@ -473,7 +501,7 @@ async function uploadFileMessage(file: File | UploadFileInfo) {
   }
 
   // 发送文件消息
-  emit('send', '', 'FILE', actualFile);
+  emit('send', { content: '', contentType: 'FILE', file: actualFile });
 }
 
 /** 处理视频上传 */
@@ -504,7 +532,7 @@ async function uploadVideo(file: File | UploadFileInfo) {
   }
 
   // 发送视频消息
-  emit('send', '', 'VIDEO', actualFile);
+  emit('send', { content: '', contentType: 'VIDEO', file: actualFile });
 }
 
 // ========== 粘贴处理 ==========
@@ -559,6 +587,9 @@ function clearInput() {
     textareaRef.value.innerHTML = '';
   }
   replyMessage.value = null;
+  closeMentionPanel();
+  // 手动清空 = 草稿也没了（验收要求 localStorage 无残留）
+  dropDraft();
   stopTyping();
   textareaRef.value?.focus();
 }
@@ -581,6 +612,9 @@ onMounted(() => {
   if (savedType) {
     sendType.value = [savedType];
   }
+  // 20261106-新增：恢复本地草稿（F5 后仍在），并回填当前会话的草稿
+  hydrateDrafts(draftUserId());
+  restoreCurrentSessionDraft();
   // 自动聚焦
   nextTick(() => {
     textareaRef.value?.focus();
@@ -590,6 +624,8 @@ onMounted(() => {
 /** 组件卸载时清理 */
 onUnmounted(() => {
   cleanupTyping();
+  // 离开页面（切路由/关面板）时把最后不到 400ms 的输入冲入草稿，不能丢
+  flushDraft();
 });
 
 /** 监听 disabled 变化 */
@@ -673,6 +709,10 @@ function handleInputChange(e: Event) {
   // 获取纯文本内容（用于 canSend 检查和发送）
   inputText.value = target.innerText || target.textContent || '';
 
+  // 20261106-新增：会话草稿（D9 防抖）+ @提及面板触发
+  scheduleDraftSave();
+  syncMentionTrigger();
+
   // 触发正在输入状态
   if (inputText.value.trim().length > 0) {
     startTyping();
@@ -726,7 +766,7 @@ async function handleVoiceRecord() {
         return;
       }
       // 发送语音消息
-      emit('send', String(result.duration), 'VOICE', result.file);
+      emit('send', { content: String(result.duration), contentType: 'VOICE', file: result.file });
       message.success('语音已发送');
     } catch (error) {
       console.error('发送语音失败:', error);
@@ -809,7 +849,7 @@ function sendScreenshot() {
     .then(res => res.blob())
     .then(blob => {
       const file = new File([blob], `screenshot_${Date.now()}.png`, { type: 'image/png' });
-      emit('send', '', 'IMAGE', file);
+      emit('send', { content: '', contentType: 'IMAGE', file });
       message.success('截图已发送');
     });
 
@@ -879,7 +919,7 @@ function handleLocation() {
                 contentType: replyMessage.value.contentType || 'TEXT'
               }
             : undefined;
-          emit('send', content, 'LOCATION' as MessageContentType, undefined, replyInfo as any);
+          emit('send', { content, contentType: 'LOCATION' as MessageContentType, replyInfo: replyInfo as any });
           cancelReply();
         }
       });
@@ -913,14 +953,19 @@ function handleRelatedData() {
   message.warning('相关数据功能开发中');
 }
 
-/** 清空聊天记录 */
+/**
+ * 清空聊天记录。
+ * 后端 POST /fe/im/message/clear 20261106 起改为「按查看者盖时间水印」：
+ * 只让水印之前的消息对**自己**不再可见，消息行保留，同会话其他人（含对端）视图不受影响。
+ * 文案必须与这个口径一致，不能写成「对收发双方都不再可见」。
+ */
 function handleClearHistory() {
   const sessionId = systemDesignStore.selectMsgIndex;
   if (!sessionId) return;
 
   dialog.warning({
     title: '清空聊天记录',
-    content: '确定要清空当前会话的所有消息吗？此操作不可恢复。',
+    content: '清空后本会话的历史消息只对你自己不再可见（其他成员与对端不受影响），新消息照常接收。确定清空吗？',
     positiveText: '确定清空',
     negativeText: '取消',
     onPositiveClick: async () => {
@@ -961,50 +1006,385 @@ async function handleToggleSessionTop() {
   }
 }
 
-// ========== @成员功能 - 20250515-陈伟华-新增 ==========
+// ========== @成员功能 - 20250515-陈伟华-新增；20261106-chenweihua 补全为真实提及（T3） ==========
 
-/** 插入 @成员 到输入框 */
-function insertMention(mentionText: string) {
-  const textarea = textareaRef.value;
-  if (!textarea) return;
+/** 提及候选人（来自 GET /fe/im/group/members，名册与气泡高亮共用 utils/im-mention） */
+type MentionCandidate = ImMentionMember;
 
-  // 聚焦输入框
-  textarea.focus();
+/** 面板最多展示候选人，避免长群刷屏 */
+const MENTION_PANEL_LIMIT = 8;
 
-  // 在当前光标位置插入 @成员文本
+const mentionVisible = ref(false);
+const mentionKeyword = ref('');
+const mentionCandidates = ref<MentionCandidate[]>([]);
+/** 键盘上下键的当前选中项，-1 表示未选中任何项 */
+const mentionActiveIndex = ref(-1);
+/** 本次 @token 在纯文本中的起点；选中候选人时据此把「@关键字」整段替换成 chip */
+let mentionTokenStart = -1;
+let mentionLoading = false;
+
+/** 只有群聊才允许 @（D6：私聊忽略提及，前端直接不弹面板） */
+const isGroupSession = computed(() => props.sessionType === 'group');
+
+/**
+ * 当前群 ID 与我在群里的角色（与 MessageArea 的「代撤回」共用一套判定，见 composables/useImGroupRole）。
+ */
+const { currentGroupId, myPosition } = useImGroupRole(() => props.sessionType === 'group');
+
+const canMentionAllOption = computed(() => myPosition.value === '1' || myPosition.value === '2');
+
+/** 取元素内光标相对于纯文本的偏移（chip 是独立节点，其文本同样计入，口径与 textContent 一致）。 */
+function getCaretTextOffset(root: HTMLElement): number | null {
   const selection = window.getSelection();
-  if (selection && selection.rangeCount > 0) {
-    const range = selection.getRangeAt(0);
+  if (!selection || selection.rangeCount === 0) return null;
+  const range = selection.getRangeAt(0);
+  if (!root.contains(range.endContainer)) return null;
+  const preRange = range.cloneRange();
+  preRange.selectNodeContents(root);
+  preRange.setEnd(range.endContainer, range.endOffset);
+  return preRange.toString().length;
+}
 
-    // 如果光标在 textarea 内
-    if (textarea.contains(range.commonAncestorContainer)) {
-      // 删除当前选中内容
-      range.deleteContents();
-
-      // 插入 @成员文本
-      const textNode = document.createTextNode(mentionText);
-      range.insertNode(textNode);
-
-      // 移动光标到插入文本后面
-      range.setStartAfter(textNode);
-      range.setEndAfter(textNode);
-      selection.removeAllRanges();
-      selection.addRange(range);
-    } else {
-      // 如果光标不在 textarea 内，直接追加到末尾
-      textarea.appendChild(document.createTextNode(mentionText));
+/** 按 textContent 偏移构造 Range（用于删除「@关键字」整段，兼容跨文本节点）。 */
+function buildRangeByOffsets(root: HTMLElement, start: number, end: number): Range | null {
+  if (end <= start) return null;
+  const range = document.createRange();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let consumed = 0;
+  let startNode: Node | null = null;
+  let startOffset = 0;
+  let endNode: Node | null = null;
+  let endOffset = 0;
+  let node = walker.nextNode();
+  while (node) {
+    const len = node.textContent?.length ?? 0;
+    if (!startNode && consumed + len >= start) {
+      startNode = node;
+      startOffset = start - consumed;
     }
-  } else {
-    // 没有选区，直接追加到末尾
-    textarea.appendChild(document.createTextNode(mentionText));
+    if (startNode && consumed + len >= end) {
+      endNode = node;
+      endOffset = end - consumed;
+      break;
+    }
+    consumed += len;
+    node = walker.nextNode();
+  }
+  if (!startNode || !endNode) return null;
+  try {
+    range.setStart(startNode, startOffset);
+    range.setEnd(endNode, endOffset);
+  } catch {
+    return null;
+  }
+  return range;
+}
+
+function closeMentionPanel() {
+  mentionVisible.value = false;
+  mentionKeyword.value = '';
+  mentionCandidates.value = [];
+  mentionActiveIndex.value = -1;
+  mentionTokenStart = -1;
+}
+
+/** 拉群成员（名册缓存在 utils/im-mention，含自己，@面板再排掉自己）。
+ *  拉不到就返回空数组、面板不弹——不能让用户在一份不确定的名单里挑人。 */
+async function ensureGroupMembers(): Promise<MentionCandidate[]> {
+  const groupId = currentGroupId.value;
+  if (!groupId) return [];
+  if (mentionLoading) return [];
+  mentionLoading = true;
+  try {
+    const members = await loadRoster(groupId);
+    return members.filter(m => String(m.userId) !== String(currentUser.value.id));
+  } finally {
+    mentionLoading = false;
+  }
+}
+
+function filterMentionCandidates(members: MentionCandidate[], keyword: string): MentionCandidate[] {
+  const kw = keyword.trim().toLowerCase();
+  const matched = kw ? members.filter(m => m.userName.toLowerCase().includes(kw) || m.userId.includes(kw)) : members;
+  return matched.slice(0, MENTION_PANEL_LIMIT);
+}
+
+/**
+ * 输入变化后判断是否处于「@xxx」token 中。
+ * 判定口径：光标前最近的 '@'，其之前必须是行首或分隔符，且 '@' 与光标之间没有空白——
+ * 这样 "a@b"（邮箱）、"@ 空格后继续输入" 都不会误触发。
+ * chip 的文本是独立节点，光标紧贴 chip 时 textContent 里出现的是 "@张三"，
+ * 但那时 token 内含空白/后续字符，同样不会命中，不需要特判。
+ */
+async function syncMentionTrigger() {
+  const root = textareaRef.value;
+  if (!root || !isGroupSession.value || !currentGroupId.value) {
+    closeMentionPanel();
+    return;
+  }
+  const caret = getCaretTextOffset(root);
+  if (caret === null) {
+    closeMentionPanel();
+    return;
+  }
+  const before = (root.textContent || '').slice(0, caret);
+  const atIndex = before.lastIndexOf('@');
+  if (atIndex < 0) {
+    if (mentionVisible.value) closeMentionPanel();
+    return;
+  }
+  const keyword = before.slice(atIndex + 1);
+  if (/[\s@]/.test(keyword)) {
+    if (mentionVisible.value) closeMentionPanel();
+    return;
+  }
+  const prevChar = atIndex === 0 ? '' : before.charAt(atIndex - 1);
+  if (prevChar && !/[\s(（[【,，:：;；。!！?？、]/.test(prevChar)) {
+    if (mentionVisible.value) closeMentionPanel();
+    return;
   }
 
-  // 更新 inputText
-  inputText.value = textarea.innerText || '';
-
-  // 触发输入事件
-  handleInputChange(new Event('input'));
+  const members = await ensureGroupMembers();
+  if (!members.length && !canMentionAllOption.value) {
+    closeMentionPanel();
+    return;
+  }
+  mentionTokenStart = atIndex;
+  mentionKeyword.value = keyword;
+  mentionCandidates.value = filterMentionCandidates(members, keyword);
+  mentionActiveIndex.value = mentionCandidates.value.length > 0 ? 0 : -1;
+  mentionVisible.value = true;
 }
+
+/** 面板条目：@所有人（有权限时排最前）+ 命中的群成员 */
+const mentionPanelItems = computed(() => {
+  const items: MentionCandidate[] = [];
+  if (canMentionAllOption.value && (AT_ALL_NAME.includes(mentionKeyword.value.trim()) || !mentionKeyword.value)) {
+    items.push({ userId: AT_ALL_UID, userName: AT_ALL_NAME });
+  }
+  items.push(...mentionCandidates.value);
+  return items;
+});
+
+/**
+ * @面板打开时接管按键（方向键选、回车确认、Esc 关闭），返回是否已消费该按键。
+ * 回车在这里必须抢在「回车发送」之前，否则会把「@张三」这种半截提及直接发出去。
+ */
+function handleMentionKeydown(e: KeyboardEvent): boolean {
+  if (!mentionVisible.value || mentionPanelItems.value.length === 0) return false;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const size = mentionPanelItems.value.length;
+    const step = e.key === 'ArrowDown' ? 1 : -1;
+    mentionActiveIndex.value = (mentionActiveIndex.value + step + size) % size;
+    return true;
+  }
+  if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault();
+    const picked = mentionPanelItems.value[mentionActiveIndex.value] || mentionPanelItems.value[0];
+    pickMention(picked);
+    return true;
+  }
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    closeMentionPanel();
+    return true;
+  }
+  return false;
+}
+
+/**
+ * 选中候选人：把「@关键字」整段换成不可编辑的 chip。
+ * 用 chip 而不是纯文本，是为了让「@张三」在删除时是一个整体（退格/选区删除都不会留下半截 @ 文本），
+ * 发送时 atUserIds 直接由 DOM 上的 chip 读出——文本和 ID 天然一致，不需要维护第二份状态。
+ */
+function pickMention(candidate: MentionCandidate) {
+  const root = textareaRef.value;
+  if (!root || mentionTokenStart < 0) return;
+  const caret = getCaretTextOffset(root);
+  if (caret === null || caret < mentionTokenStart) return;
+
+  root.focus();
+  const range = buildRangeByOffsets(root, mentionTokenStart, caret);
+  if (!range) {
+    closeMentionPanel();
+    return;
+  }
+  range.deleteContents();
+
+  const chip = document.createElement('span');
+  chip.className = 'mention-chip';
+  chip.contentEditable = 'false';
+  chip.dataset.uid = candidate.userId;
+  chip.textContent = `@${candidate.userName}`;
+
+  const space = document.createTextNode(' ');
+  range.insertNode(chip);
+  chip.after(space);
+
+  const selection = window.getSelection();
+  if (selection) {
+    const caretRange = document.createRange();
+    caretRange.setStartAfter(space);
+    caretRange.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(caretRange);
+  }
+
+  closeMentionPanel();
+  // innerText 保留 Shift+Enter 换行产生的 \n（textContent 会把多行拼成一行）；
+  // 无布局时 innerText 为空串，按输入框既有读法（见 handleInputChange）退到 textContent
+  // eslint-disable-next-line unicorn/prefer-dom-node-text-content
+  inputText.value = root.innerText || root.textContent || '';
+  scheduleDraftSave();
+}
+
+/** chip 上的展示名（@所有人用固定名），草稿按名字回定位提及片段 */
+function mentionNameOfDom(uid: string): string {
+  if (uid === AT_ALL_UID) return AT_ALL_NAME;
+  const chip = textareaRef.value?.querySelector<HTMLElement>(`.mention-chip[data-uid="${CSS.escape(uid)}"]`);
+  return String(chip?.textContent || '').replace(/^@/, '');
+}
+
+/** 从 DOM 读取本次要发送的提及（顺序即文本出现顺序，去重） */
+function collectMentions(): { atUserIds: string[]; atAll: boolean } {
+  const atUserIds: string[] = [];
+  let atAll = false;
+  const chips = textareaRef.value?.querySelectorAll<HTMLElement>('.mention-chip') || [];
+  chips.forEach(chip => {
+    const uid = chip.dataset.uid || '';
+    if (!uid) return;
+    if (uid === AT_ALL_UID) {
+      atAll = true;
+      return;
+    }
+    if (!atUserIds.includes(uid)) atUserIds.push(uid);
+  });
+  return { atUserIds, atAll };
+}
+
+// ========== 会话草稿（T4 / D8、D9） ==========
+
+/** 草稿写入防抖句柄 */
+let draftTimer: number | null = null;
+
+function draftUserId(): string {
+  // 草稿按用户隔离：换账号不能读到上一个人的半截话
+  return String(currentUser.value.id || getCurrentUserId() || '');
+}
+
+/** D9：输入停止 400ms 后落盘；空文本等于删除草稿 */
+function scheduleDraftSave() {
+  if (draftTimer) window.clearTimeout(draftTimer);
+  draftTimer = window.setTimeout(() => {
+    draftTimer = null;
+    flushDraft();
+  }, DRAFT_DEBOUNCE_MS);
+}
+
+/** 立即落盘（切会话、组件卸载、发送前都要先冲一次，否则会丢最后 400ms 的输入） */
+function flushDraft() {
+  if (draftTimer) {
+    window.clearTimeout(draftTimer);
+    draftTimer = null;
+  }
+  const userId = draftUserId();
+  const sessionId = String(systemDesignStore.selectMsgIndex || '');
+  if (!userId || !sessionId || sessionId === '99999ID') return;
+  const { atUserIds, atAll } = collectMentions();
+  const mentions = atUserIds.map(uid => ({ uid, name: mentionNameOfDom(uid) })).filter(item => Boolean(item.name));
+  if (atAll) mentions.push({ uid: AT_ALL_UID, name: AT_ALL_NAME });
+  writeDraft(userId, sessionId, { text: inputText.value || '', mentions });
+}
+
+function dropDraft() {
+  if (draftTimer) {
+    window.clearTimeout(draftTimer);
+    draftTimer = null;
+  }
+  const userId = draftUserId();
+  const sessionId = String(systemDesignStore.selectMsgIndex || '');
+  if (!userId || !sessionId || sessionId === '99999ID') return;
+  clearDraft(userId, sessionId);
+}
+
+/** 把当前会话的草稿回填到输入框（挂载时、切换会话时共用） */
+function restoreCurrentSessionDraft() {
+  const userId = draftUserId();
+  const sessionId = String(systemDesignStore.selectMsgIndex || '');
+  if (!userId || !sessionId || sessionId === '99999ID') return;
+  const draft = readDraft(userId, sessionId);
+  if (!draft?.text) return;
+  inputText.value = draft.text;
+  nextTick(() => {
+    const textarea = textareaRef.value;
+    if (textarea) renderDraftIntoInput(textarea, draft);
+  });
+}
+
+/**
+ * 草稿 → 输入框 DOM：文本照搬，提及按名字回定位并重建为 chip。
+ * 重建后发送时的 atUserIds 仍然来自 DOM，与看到的文本一致（T3 验收口径）。
+ */
+function renderDraftIntoInput(root: HTMLElement, draft: ImDraft) {
+  root.innerHTML = '';
+  const pending = [...(draft.mentions || [])];
+  let cursor = 0;
+  while (cursor < draft.text.length) {
+    let hitIndex = -1;
+    let hitAt = -1;
+    let hitLength = 0;
+    for (let i = 0; i < pending.length; i += 1) {
+      const token = `@${pending[i].name}`;
+      const at = draft.text.indexOf(token, cursor);
+      if (at >= 0 && (hitAt < 0 || at < hitAt)) {
+        hitAt = at;
+        hitIndex = i;
+        hitLength = token.length;
+      }
+    }
+    if (hitAt < 0) {
+      root.appendChild(document.createTextNode(draft.text.slice(cursor)));
+      break;
+    }
+    if (hitAt > cursor) {
+      root.appendChild(document.createTextNode(draft.text.slice(cursor, hitAt)));
+    }
+    const mention = pending[hitIndex];
+    const chip = document.createElement('span');
+    chip.className = 'mention-chip';
+    chip.contentEditable = 'false';
+    chip.dataset.uid = mention.uid;
+    chip.textContent = `@${mention.name}`;
+    root.appendChild(chip);
+    cursor = hitAt + hitLength;
+    pending.splice(hitIndex, 1);
+  }
+}
+
+/** 输入框清空（含 chip），并回到该会话的草稿内容 */
+function resetInputDom() {
+  const textarea = textareaRef.value;
+  if (textarea) textarea.innerHTML = '';
+  inputText.value = '';
+  hasGifEmoji.value = false;
+  closeMentionPanel();
+}
+
+/**
+ * 切换会话：先把上一个会话的输入存成草稿，再清空输入框、回填新会话草稿。
+ * 这里必须同步 flush 上一个会话——原实现切会话时输入框内容直接留着，
+ * 既没进新会话的草稿，也会把上一个群的 @chip 带进新会话发出去。
+ */
+watch(
+  () => systemDesignStore.selectMsgIndex,
+  (next, prev) => {
+    if (next === prev) return;
+    flushDraft();
+    resetInputDom();
+    restoreCurrentSessionDraft();
+  }
+);
 </script>
 
 <template>
@@ -1272,6 +1652,26 @@ function insertMention(mentionText: string) {
           @keydown.space.prevent="$event.currentTarget?.click()"
           v-html="sanitizeRichTextHtml(tip.msg)"
         />
+      </div>
+
+      <!-- @成员选择面板（仅群聊；20261106-chenweihua 补全 T3） -->
+      <div v-if="mentionVisible && mentionPanelItems.length > 0" class="mention-panel">
+        <div
+          v-for="(item, index) in mentionPanelItems"
+          :key="item.userId"
+          class="mention-item"
+          :class="{ 'is-active': index === mentionActiveIndex }"
+          role="button"
+          tabindex="0"
+          @mousedown.prevent="pickMention(item)"
+          @keydown.enter.prevent="pickMention(item)"
+        >
+          <img v-if="item.userAvatar" :src="item.userAvatar" class="mention-avatar" alt="" />
+          <span v-else class="mention-avatar mention-avatar-fallback">{{ item.userName.slice(0, 1) }}</span>
+          <span class="mention-name">{{ item.userName }}</span>
+          <span v-if="item.userId === AT_ALL_UID" class="mention-tag">仅群主/管理员可用</span>
+        </div>
+        <div class="mention-hint">↑ ↓ 选择 · Enter 确认 · Esc 关闭</div>
       </div>
     </div>
 
@@ -1551,6 +1951,87 @@ function insertMention(mentionText: string) {
   cursor: not-allowed;
   opacity: 0.6;
   background: var(--hover-bg-color);
+}
+
+/*
+ * @提及 chip：DOM 是运行时创建的，拿不到 scoped 的 data-v 属性，
+ * 所以必须用 :deep 从有作用域的父节点往下命中（写成 .mention-chip 会完全不生效）。
+ */
+.input-area :deep(.mention-chip) {
+  display: inline-block;
+  padding: 0 6px;
+  margin: 0 2px;
+  border-radius: 4px;
+  background: rgb(24 144 255 / 12%);
+  color: #1890ff;
+  font-weight: 500;
+  line-height: 1.5;
+  user-select: none;
+}
+
+.mention-panel {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  width: 260px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 6px 0;
+  border: 1px solid var(--border-color, #e5e6eb);
+  border-radius: 8px;
+  background: var(--card-color, #fff);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 12%);
+}
+
+.mention-item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.mention-item.is-active,
+.mention-item:hover {
+  background: var(--hover-bg-color, #f3f4f6);
+}
+
+.mention-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.mention-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--hover-bg-color, #f3f4f6);
+  color: var(--text-color-2, #666);
+  font-size: 12px;
+}
+
+.mention-name {
+  overflow: hidden;
+  color: var(--text-color-1, #333);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mention-tag {
+  margin-left: auto;
+  color: var(--text-color-3, #999);
+  font-size: 12px;
+}
+
+.mention-hint {
+  padding: 4px 12px;
+  border-top: 1px solid var(--border-color, #e5e6eb);
+  color: var(--text-color-3, #999);
+  font-size: 12px;
 }
 
 /* 发送栏 */

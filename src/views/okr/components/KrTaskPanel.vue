@@ -6,51 +6,58 @@
  * 任务进度是来自任务域的**只读快照**，OKR 永不回写 KR.currentValue 或评分。
  * 因此当「任务全部完成但 KR 未达标」时，本组件只出警示 + 「去更新指标值」按钮，
  * 由人确认后再走打卡流程，绝不在此处自动改分。
+ *
+ * 20261106-chenweihua：数据形状换成后端真实视图 ——
+ * 1. 行数据用 `OkrChainTask`（`GET /okr/chain/kr/{id}` 的 tasks），
+ *    旧的 `OkrTaskLink.taskTitle/taskProgress` 字段后端根本不存在（关联表只有 linkType）。
+ * 2. 红线判定优先用后端 `LinkSuggestion.suggestUpdate`：它已把「全完成 / 里程碑全达成」
+ *    算好，前端重复算只会和后端对不上；只有页面没传 suggestion 时才本地兜底算一次。
+ * 3. `linkType` 是小写码 `support | milestone`（旧代码比 'MILESTONE' 恒为 false）。
  */
 import { computed } from 'vue';
 import { NAlert, NButton, NEmpty } from 'naive-ui';
-import { calcProgress, isTaskDoneButKrUnmet } from '@/views/okr/utils/score';
-import { formatMetricValue } from '@/views/okr/utils/format';
-import type { OkrKeyResult, OkrTaskLink } from '@/types/api/okr';
+import { isTaskDoneButKrUnmet, krProgressPercent } from '@/views/okr/utils/score';
+import { PLACEHOLDER, formatMetricValue } from '@/views/okr/utils/format';
+import { TASK_LINK_TYPE_LABEL } from '@/types/api/okr';
+import type { OkrChainTask, OkrKeyResult, OkrLinkSuggestion } from '@/types/api/okr';
 import ProgressRing from './ProgressRing.vue';
 
 const props = withDefaults(
   defineProps<{
-    /** 关联任务列表（只读快照） */
-    links: OkrTaskLink[];
+    /** 关联任务只读快照（来自链路视图） */
+    tasks: OkrChainTask[];
     /** 所属 KR，用于判断是否已达标 */
     kr: OkrKeyResult;
+    /** 后端算好的关联信号；为 null 表示页面没取到，此时本地兜底判定 */
+    suggestion?: OkrLinkSuggestion | null;
     /** 是否加载中 */
     loading?: boolean;
     /** 「去更新指标值」回调（通常跳打卡页） */
     onUpdateMetric?: () => void;
   }>(),
-  { loading: false, onUpdateMetric: undefined }
+  { suggestion: null, loading: false, onUpdateMetric: undefined }
 );
 
-const krProgress = computed(() =>
-  calcProgress({
-    start: props.kr.startValue,
-    target: props.kr.targetValue,
-    current: props.kr.currentValue,
-    direction: props.kr.direction
-  })
-);
+/** KR 达成进度 0-100：后端已算好，前端不再由 start/target/current 反推 */
+const krProgress = computed(() => krProgressPercent(props.kr));
 
 /** 🔴 红线判定：任务全完成但 KR 未达标 */
-const needMetricUpdate = computed(() =>
-  isTaskDoneButKrUnmet({
-    taskProgressList: props.links.map(l => l.taskProgress),
+const needMetricUpdate = computed(() => {
+  if (props.suggestion) return props.suggestion.suggestUpdate;
+  return isTaskDoneButKrUnmet({
+    taskProgressList: props.tasks.map(t => t.progress),
     krProgress: krProgress.value
-  })
-);
-
-const avgTaskProgress = computed(() => {
-  if (props.links.length === 0) return 0;
-  return props.links.reduce((sum, l) => sum + l.taskProgress, 0) / props.links.length;
+  });
 });
 
-const doneCount = computed(() => props.links.filter(l => l.taskProgress >= 100).length);
+const avgTaskProgress = computed(() => {
+  if (props.tasks.length === 0) return 0;
+  return props.tasks.reduce((sum, t) => sum + t.progress, 0) / props.tasks.length;
+});
+
+const doneCount = computed(() => props.tasks.filter(t => t.finished || t.progress >= 100).length);
+
+const overdueCount = computed(() => props.tasks.filter(t => t.overdue).length);
 </script>
 
 <template>
@@ -61,9 +68,9 @@ const doneCount = computed(() => props.links.filter(l => l.taskProgress >= 100).
         <div class="okr-kr-task-panel__alert-body">
           <p class="okr-kr-task-panel__alert-title">任务完成不等于 KR 达成</p>
           <p class="okr-kr-task-panel__alert-desc">
-            该 KR 关联的 {{ links.length }} 个任务已全部完成（{{ doneCount }}/{{ links.length }}）， 但当前指标值仍为
-            {{ formatMetricValue(kr.currentValue, kr.metricType) }}，未达到目标
-            {{ formatMetricValue(kr.targetValue, kr.metricType) }}（达成 {{ (krProgress * 100).toFixed(1) }}%）。
+            该 KR 关联的 {{ tasks.length }} 个任务已全部完成（{{ doneCount }}/{{ tasks.length }}），但当前指标值仍为
+            {{ formatMetricValue(kr.currentValue, kr.unit) }}，未达到目标
+            {{ formatMetricValue(kr.targetValue, kr.unit) }}（达成 {{ krProgress }}%）。
             请更新当前指标值，或说明任务完成但指标未达成的原因。
           </p>
           <NButton size="small" type="primary" ghost @click="onUpdateMetric?.()">去更新指标值</NButton>
@@ -75,26 +82,28 @@ const doneCount = computed(() => props.links.filter(l => l.taskProgress >= 100).
           :value="avgTaskProgress"
           :size="72"
           :stroke-width="7"
-          :value-text="`${doneCount}/${links.length}`"
+          :value-text="`${doneCount}/${tasks.length}`"
           label="任务完成"
         />
         <p class="okr-kr-task-panel__summary-text">
-          关联任务 {{ links.length }} 个，已完成 {{ doneCount }} 个，任务平均进度 {{ avgTaskProgress.toFixed(0) }}%。
+          关联任务 {{ tasks.length }} 个，已完成 {{ doneCount }} 个，逾期 {{ overdueCount }} 个，任务平均进度
+          {{ avgTaskProgress.toFixed(0) }}%。
           <span class="okr-kr-task-panel__readonly">任务进度为只读快照，不会自动写入 KR 指标。</span>
         </p>
       </div>
 
-      <NEmpty v-if="!links.length" description="该 KR 暂未关联任务" size="small" />
+      <NEmpty v-if="!tasks.length" description="该 KR 暂未关联任务" size="small" />
       <ul v-else class="okr-kr-task-panel__list">
-        <li v-for="link in links" :key="link.id" class="okr-kr-task-panel__item">
+        <li v-for="task in tasks" :key="task.taskId" class="okr-kr-task-panel__item">
           <div class="okr-kr-task-panel__item-main">
-            <span class="okr-kr-task-panel__item-title">{{ link.taskTitle }}</span>
+            <span class="okr-kr-task-panel__item-title">{{ task.title }}</span>
             <span class="okr-kr-task-panel__item-meta">
-              {{ link.taskNo }} · {{ link.linkType === 'MILESTONE' ? '里程碑' : '支撑' }}
-              <em v-if="link.taskOverdue" class="okr-kr-task-panel__overdue">已逾期</em>
+              {{ task.taskNo || PLACEHOLDER }} ·
+              {{ task.linkType ? TASK_LINK_TYPE_LABEL[task.linkType] : '未标类型' }}
+              <em v-if="task.overdue" class="okr-kr-task-panel__overdue">已逾期</em>
             </span>
           </div>
-          <span class="okr-kr-task-panel__item-progress">{{ link.taskProgress }}%</span>
+          <span class="okr-kr-task-panel__item-progress">{{ task.progress }}%</span>
         </li>
       </ul>
     </template>

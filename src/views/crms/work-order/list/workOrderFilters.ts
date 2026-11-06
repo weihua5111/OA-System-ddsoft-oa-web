@@ -12,6 +12,7 @@
  * 哪些条件暂时不生效，在 {@link WORK_ORDER_UNSUPPORTED_FILTERS} 里列明。
  */
 import type { CrmPriority, CrmWorkOrderQuery, CrmWorkOrderStatus, CrmWorkOrderType } from '@/types/api/crms';
+import { crmScopeWithoutTabs } from '@/views/crms/utils/crm-scope';
 
 /** 工单分类（对应页签 / 高级搜索的「工单分类」） */
 export type WorkOrderCategory = 'all' | 'created' | 'handled' | 'cc';
@@ -81,9 +82,11 @@ export interface WorkOrderPageInput {
   pageSize: number;
 }
 
-/** 当前登录人 id（页签「我发起的 / 我处理的」要用） */
+/** 当前登录人（页签「我发起的 / 我处理的」与数据范围口径要用） */
 export interface WorkOrderViewer {
   userId: string;
+  /** 是否超管 / 管理员：决定「全部工单」这一档拿到的是 all 还是 mine */
+  isSuperAdmin: boolean;
 }
 
 /**
@@ -91,7 +94,8 @@ export interface WorkOrderViewer {
  *
  * @param filters 当前筛选态
  * @param page 分页参数
- * @param viewer 当前登录人（用于把「我发起的 / 我处理的」翻成 creatorId / handlerId）
+ * @param viewer 当前登录人（用于把「我发起的 / 我处理的」翻成 creatorId / handlerId，
+ *               以及决定「全部工单」的数据范围）
  */
 export function buildWorkOrderQuery(
   filters: WorkOrderFilterValue,
@@ -101,6 +105,10 @@ export function buildWorkOrderQuery(
   const query: CrmWorkOrderQuery = {
     pageNum: page.pageNum,
     pageSize: page.pageSize,
+    // 20261106-chenweihua（审计 C-2）：工单的归属有两个列（发起 / 处理），
+    // 口径由后端按登录人算（creator_id 或 handler_id 命中即可见）；
+    // 下面任一页签/筛选点名了某个人时，后端按「显式条件优先」放行收敛。
+    scope: crmScopeWithoutTabs(viewer?.isSuperAdmin ?? false),
     keyword: filters.keyword.trim() || undefined
   };
   if (filters.status) query.status = filters.status;

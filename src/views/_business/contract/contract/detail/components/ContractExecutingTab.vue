@@ -422,7 +422,7 @@ const milestoneColumns: DataTableColumns<Milestone> = [
     }
   },
   {
-    title: 'Progress',
+    title: '进度',
     key: 'progress',
     width: 150,
     render(row) {
@@ -436,7 +436,7 @@ const milestoneColumns: DataTableColumns<Milestone> = [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 180,
     fixed: 'right',
@@ -453,7 +453,7 @@ const milestoneColumns: DataTableColumns<Milestone> = [
               text: true,
               onClick: () => openMilestoneDrawer(row)
             },
-            { default: () => 'Edit' }
+            { default: () => '编辑' }
           )
         );
 
@@ -466,7 +466,7 @@ const milestoneColumns: DataTableColumns<Milestone> = [
               text: true,
               onClick: () => handleUpdateProgress(row)
             },
-            { default: () => 'Progress' }
+            { default: () => '进度' }
           )
         );
 
@@ -478,8 +478,8 @@ const milestoneColumns: DataTableColumns<Milestone> = [
                 onPositiveClick: () => handleDeleteMilestone(row.id)
               },
               {
-                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => 'Delete' }),
-                default: () => 'Confirm delete this milestone?'
+                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                default: () => '确认删除该里程碑？'
               }
             )
           );
@@ -495,7 +495,7 @@ const milestoneColumns: DataTableColumns<Milestone> = [
             text: true,
             onClick: () => emit('viewMilestone', row)
           },
-          { default: () => 'View' }
+          { default: () => '查看' }
         )
       );
 
@@ -507,13 +507,13 @@ const milestoneColumns: DataTableColumns<Milestone> = [
 /** 问题表格列 */
 const issueColumns: DataTableColumns<ExecutionIssue> = [
   {
-    title: 'Title',
+    title: '标题',
     key: 'title',
     width: 200,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Priority',
+    title: '优先级',
     key: 'priority',
     width: 100,
     align: 'center',
@@ -533,7 +533,7 @@ const issueColumns: DataTableColumns<ExecutionIssue> = [
     }
   },
   {
-    title: 'Assignee',
+    title: '处理人',
     key: 'assigneeName',
     width: 120,
     ellipsis: { tooltip: true },
@@ -542,7 +542,7 @@ const issueColumns: DataTableColumns<ExecutionIssue> = [
     }
   },
   {
-    title: 'Create Time',
+    title: '创建时间',
     key: 'createTime',
     width: 160,
     render(row) {
@@ -550,7 +550,7 @@ const issueColumns: DataTableColumns<ExecutionIssue> = [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 200,
     fixed: 'right',
@@ -566,7 +566,7 @@ const issueColumns: DataTableColumns<ExecutionIssue> = [
             text: true,
             onClick: () => openIssueDetail(row)
           },
-          { default: () => 'View' }
+          { default: () => '查看' }
         )
       );
 
@@ -580,7 +580,7 @@ const issueColumns: DataTableColumns<ExecutionIssue> = [
               text: true,
               onClick: () => handleResolveIssue(row.id)
             },
-            { default: () => 'Resolve' }
+            { default: () => '解决' }
           )
         );
       }
@@ -593,13 +593,13 @@ const issueColumns: DataTableColumns<ExecutionIssue> = [
 /** 成果物表格列 */
 const deliverableColumns: DataTableColumns<Deliverable> = [
   {
-    title: 'Name',
+    title: '名称',
     key: 'name',
     width: 180,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Milestone',
+    title: '里程碑',
     key: 'milestoneName',
     width: 150,
     ellipsis: { tooltip: true },
@@ -618,7 +618,7 @@ const deliverableColumns: DataTableColumns<Deliverable> = [
     }
   },
   {
-    title: 'Submitter',
+    title: '提交人',
     key: 'submitterName',
     width: 120,
     ellipsis: { tooltip: true },
@@ -627,7 +627,7 @@ const deliverableColumns: DataTableColumns<Deliverable> = [
     }
   },
   {
-    title: 'Submit Time',
+    title: '提交时间',
     key: 'submitTime',
     width: 160,
     render(row) {
@@ -635,7 +635,7 @@ const deliverableColumns: DataTableColumns<Deliverable> = [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 200,
     fixed: 'right',
@@ -651,7 +651,7 @@ const deliverableColumns: DataTableColumns<Deliverable> = [
             text: true,
             onClick: () => openDeliverableDetail(row)
           },
-          { default: () => 'View' }
+          { default: () => '查看' }
         )
       );
 
@@ -665,7 +665,7 @@ const deliverableColumns: DataTableColumns<Deliverable> = [
               text: true,
               onClick: () => handleApproveDeliverable(row.id)
             },
-            { default: () => 'Approve' }
+            { default: () => '通过' }
           )
         );
 
@@ -678,7 +678,7 @@ const deliverableColumns: DataTableColumns<Deliverable> = [
               text: true,
               onClick: () => handleRejectDeliverable(row.id)
             },
-            { default: () => 'Reject' }
+            { default: () => '驳回' }
           )
         );
       }
@@ -691,19 +691,19 @@ const deliverableColumns: DataTableColumns<Deliverable> = [
 /** 变更记录表格列 */
 const changeColumns: DataTableColumns<ExecutionChange> = [
   {
-    title: 'Change No.',
+    title: '变更编号',
     key: 'changeNo',
     width: 160,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Title',
+    title: '标题',
     key: 'title',
     width: 200,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Change Type',
+    title: '变更类型',
     key: 'changeType',
     width: 120,
     render(row) {
@@ -717,11 +717,13 @@ const changeColumns: DataTableColumns<ExecutionChange> = [
     align: 'center',
     render(row) {
       const type = row.status === 'approved' ? 'success' : row.status === 'rejected' ? 'error' : 'warning';
-      return h(NTag, { type, size: 'small', round: true }, { default: () => row.status });
+      return h(NTag, { type, size: 'small', round: true }, {
+        default: () => (row.status === 'approved' ? '已通过' : row.status === 'rejected' ? '已驳回' : '待审批')
+      });
     }
   },
   {
-    title: 'Apply Time',
+    title: '申请时间',
     key: 'applyTime',
     width: 160,
     render(row) {
@@ -729,7 +731,7 @@ const changeColumns: DataTableColumns<ExecutionChange> = [
     }
   },
   {
-    title: 'Amount Change',
+    title: '金额变动',
     key: 'amountChange',
     width: 130,
     align: 'right',
@@ -750,13 +752,13 @@ const changeColumns: DataTableColumns<ExecutionChange> = [
 /** 验收节点表格列 */
 const acceptanceColumns: DataTableColumns<AcceptanceNode> = [
   {
-    title: 'Name',
+    title: '名称',
     key: 'name',
     width: 180,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Type',
+    title: '类型',
     key: 'type',
     width: 100,
     align: 'center',
@@ -764,12 +766,12 @@ const acceptanceColumns: DataTableColumns<AcceptanceNode> = [
       return h(
         NTag,
         { type: row.type === 'final' ? 'warning' : 'info', size: 'small' },
-        { default: () => (row.type === 'final' ? 'Final' : 'Interim') }
+        { default: () => (row.type === 'final' ? '最终验收' : '阶段验收') }
       );
     }
   },
   {
-    title: 'Plan Date',
+    title: '计划日期',
     key: 'planDate',
     width: 120,
     render(row) {
@@ -777,7 +779,7 @@ const acceptanceColumns: DataTableColumns<AcceptanceNode> = [
     }
   },
   {
-    title: 'Actual Date',
+    title: '实际日期',
     key: 'actualDate',
     width: 120,
     render(row) {
@@ -801,13 +803,13 @@ const acceptanceColumns: DataTableColumns<AcceptanceNode> = [
 /** 暂停执行 */
 function handlePause() {
   dialog.warning({
-    title: 'Pause Execution',
-    content: 'Are you sure to pause the contract execution?',
-    positiveText: 'Confirm',
-    negativeText: 'Cancel',
+    title: '暂停执行',
+    content: '确认暂停合同执行？',
+    positiveText: '确定',
+    negativeText: '取消',
     onPositiveClick: () => {
       emit('pause');
-      message.success('Execution paused');
+      message.success('已暂停执行');
     }
   });
 }
@@ -815,13 +817,13 @@ function handlePause() {
 /** 恢复执行 */
 function handleResume() {
   dialog.info({
-    title: 'Resume Execution',
-    content: 'Are you sure to resume the contract execution?',
-    positiveText: 'Confirm',
-    negativeText: 'Cancel',
+    title: '恢复执行',
+    content: '确认恢复合同执行？',
+    positiveText: '确定',
+    negativeText: '取消',
     onPositiveClick: () => {
       emit('resume');
-      message.success('Execution resumed');
+      message.success('已恢复执行');
     }
   });
 }
@@ -855,10 +857,10 @@ function handleSubmitMilestone() {
 
     if (editingMilestone.value) {
       emit('editMilestone', { id: editingMilestone.value.id, ...milestoneFormData.value });
-      message.success('Milestone updated');
+      message.success('里程碑已更新');
     } else {
       emit('addMilestone', milestoneFormData.value);
-      message.success('Milestone added');
+      message.success('里程碑已新增');
     }
     milestoneDrawerVisible.value = false;
   });
@@ -867,17 +869,17 @@ function handleSubmitMilestone() {
 /** 删除里程碑 */
 function handleDeleteMilestone(id: string) {
   emit('deleteMilestone', id);
-  message.success('Milestone deleted');
+  message.success('里程碑已删除');
 }
 
 /** 更新里程碑进度 */
 function handleUpdateProgress(item: Milestone) {
   dialog.create({
-    title: 'Update Progress',
+    title: '更新进度',
     content: () =>
       h('div', [
-        h('p', `Milestone: ${item.name}`),
-        h('p', { style: { marginTop: '12px' } }, 'Current Progress: '),
+        h('p', `里程碑：${item.name}`),
+        h('p', { style: { marginTop: '12px' } }, '当前进度：'),
         h(NProgress, {
           type: 'line',
           percentage: item.progress,
@@ -885,11 +887,11 @@ function handleUpdateProgress(item: Milestone) {
           style: { marginTop: '8px' }
         })
       ]),
-    positiveText: 'Mark Complete',
-    negativeText: 'Cancel',
+    positiveText: '标记完成',
+    negativeText: '取消',
     onPositiveClick: () => {
       emit('updateMilestoneProgress', item.id, 100);
-      message.success('Milestone marked as completed');
+      message.success('里程碑已标记为完成');
     }
   });
 }
@@ -910,7 +912,7 @@ function handleSubmitIssue() {
     if (errors) return;
 
     emit('addIssue', issueFormData.value);
-    message.success('Issue added');
+    message.success('问题已登记');
     issueDrawerVisible.value = false;
   });
 }
@@ -924,13 +926,13 @@ function openIssueDetail(item: ExecutionIssue) {
 /** 解决问题 */
 function handleResolveIssue(id: string) {
   dialog.success({
-    title: 'Resolve Issue',
-    content: 'Mark this issue as resolved?',
-    positiveText: 'Confirm',
-    negativeText: 'Cancel',
+    title: '解决问题',
+    content: '确认将该问题标记为已解决？',
+    positiveText: '确定',
+    negativeText: '取消',
     onPositiveClick: () => {
       emit('resolveIssue', id);
-      message.success('Issue resolved');
+      message.success('问题已解决');
     }
   });
 }
@@ -952,7 +954,7 @@ function handleSubmitDeliverable() {
     if (errors) return;
 
     emit('submitDeliverable', deliverableFormData.value);
-    message.success('Deliverable submitted');
+    message.success('交付物已提交');
     deliverableDrawerVisible.value = false;
   });
 }
@@ -966,13 +968,13 @@ function openDeliverableDetail(item: Deliverable) {
 /** 审批成果物 */
 function handleApproveDeliverable(id: string) {
   dialog.success({
-    title: 'Approve Deliverable',
-    content: 'Approve this deliverable?',
-    positiveText: 'Confirm',
-    negativeText: 'Cancel',
+    title: '通过交付物',
+    content: '确认通过该交付物？',
+    positiveText: '确定',
+    negativeText: '取消',
     onPositiveClick: () => {
       emit('approveDeliverable', id);
-      message.success('Deliverable approved');
+      message.success('交付物已通过');
     }
   });
 }
@@ -980,13 +982,13 @@ function handleApproveDeliverable(id: string) {
 /** 驳回成果物 */
 function handleRejectDeliverable(id: string) {
   dialog.warning({
-    title: 'Reject Deliverable',
-    content: 'Reject this deliverable?',
-    positiveText: 'Confirm',
-    negativeText: 'Cancel',
+    title: '驳回交付物',
+    content: '确认驳回该交付物？',
+    positiveText: '确定',
+    negativeText: '取消',
     onPositiveClick: () => {
       emit('rejectDeliverable', id);
-      message.warning('Deliverable rejected');
+      message.warning('交付物已驳回');
     }
   });
 }
@@ -1009,7 +1011,7 @@ function formatDate(dateStr: string | undefined): string {
     <NCard :bordered="false" class="status-card">
       <div class="status-header">
         <div class="status-info">
-          <div class="status-label">Execution Status</div>
+          <div class="status-label">执行状态</div>
           <NTag :type="statusInfo.type" size="large" round>
             <template #icon>
               <NIcon
@@ -1031,13 +1033,13 @@ function formatDate(dateStr: string | undefined): string {
 
         <div class="status-stats">
           <div class="stat-item">
-            <span class="stat-label">Milestones</span>
+            <span class="stat-label">里程碑</span>
             <span class="stat-value">
               {{ executionProgress.completedMilestones }}/{{ executionProgress.totalMilestones }}
             </span>
           </div>
           <div class="stat-item">
-            <span class="stat-label">Period</span>
+            <span class="stat-label">执行周期</span>
             <span class="stat-value">
               {{ executionProgress.startDate ? formatDate(executionProgress.startDate) : '-' }}
               ~
@@ -1048,7 +1050,7 @@ function formatDate(dateStr: string | undefined): string {
 
         <div class="status-progress">
           <div class="progress-label">
-            <span>Overall Progress</span>
+            <span>总体进度</span>
             <span class="progress-value">{{ progressPercent }}%</span>
           </div>
           <NProgress
@@ -1068,13 +1070,13 @@ function formatDate(dateStr: string | undefined): string {
             <template #icon>
               <NIcon :component="PauseOutline" aria-hidden="true" />
             </template>
-            Pause
+            暂停
           </NButton>
           <NButton v-if="executionProgress.status === 'paused'" type="info" @click="handleResume">
             <template #icon>
               <NIcon :component="PlayOutline" aria-hidden="true" />
             </template>
-            Resume
+            恢复
           </NButton>
         </div>
       </div>
@@ -1084,10 +1086,10 @@ function formatDate(dateStr: string | undefined): string {
     <NCard :bordered="false" class="tabs-card">
       <NTabs v-model:value="activeTab" type="line" animated>
         <!-- Progress Tab -->
-        <NTabPane name="progress" tab="Progress">
+        <NTabPane name="progress" tab="进度">
           <div class="tab-content">
             <!-- Timeline -->
-            <NCard title="Execution Timeline" :bordered="false" size="small">
+            <NCard title="执行时间线" :bordered="false" size="small">
               <NTimeline v-if="milestones.length > 0">
                 <NTimelineItem
                   v-for="item in milestones"
@@ -1115,30 +1117,30 @@ function formatDate(dateStr: string | undefined): string {
                   </div>
                 </NTimelineItem>
               </NTimeline>
-              <NEmpty v-else description="No milestones" />
+              <NEmpty v-else description="暂无里程碑" />
             </NCard>
 
             <!-- Gantt Chart Placeholder -->
-            <NCard title="Gantt Chart" :bordered="false" size="small" class="gantt-card">
+            <NCard title="甘特图" :bordered="false" size="small" class="gantt-card">
               <div class="gantt-placeholder">
                 <NIcon :component="TimeOutline" :size="48" aria-hidden="true" />
-                <NText depth="3">Gantt chart visualization</NText>
-                <NText depth="3" style="font-size: 12px">{{ milestones.length }} milestones</NText>
+                <NText depth="3">甘特图可视化</NText>
+                <NText depth="3" style="font-size: 12px">共 {{ milestones.length }} 个里程碑</NText>
               </div>
             </NCard>
           </div>
         </NTabPane>
 
         <!-- Milestones Tab -->
-        <NTabPane name="milestones" tab="Milestones">
+        <NTabPane name="milestones" tab="里程碑">
           <div class="tab-content">
             <div class="action-bar">
-              <NText depth="3">Total {{ milestones.length }} milestones</NText>
+              <NText depth="3">共 {{ milestones.length }} 个里程碑</NText>
               <NButton v-if="editable" type="primary" size="small" @click="openMilestoneDrawer()">
                 <template #icon>
                   <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
-                Add Milestone
+                新增里程碑
               </NButton>
             </div>
 
@@ -1154,10 +1156,10 @@ function formatDate(dateStr: string | undefined): string {
         </NTabPane>
 
         <!-- Changes Tab -->
-        <NTabPane name="changes" tab="Changes">
+        <NTabPane name="changes" tab="变更记录">
           <div class="tab-content">
             <NAlert v-if="changes.length > 0" type="info" :bordered="false" style="margin-bottom: 16px">
-              {{ changes.length }} change records during execution
+              执行期间共 {{ changes.length }} 条变更记录
             </NAlert>
 
             <NDataTable
@@ -1169,25 +1171,25 @@ function formatDate(dateStr: string | undefined): string {
               striped
             />
 
-            <NEmpty v-if="changes.length === 0" description="No change records during execution" />
+            <NEmpty v-if="changes.length === 0" description="执行期间暂无变更记录" />
           </div>
         </NTabPane>
 
         <!-- Issues Tab -->
-        <NTabPane name="issues" tab="Issues">
+        <NTabPane name="issues" tab="问题">
           <div class="tab-content">
             <div class="action-bar">
               <NText depth="3">
-                Total {{ issues.length }} issues
+                共 {{ issues.length }} 个问题
                 <NTag v-if="openIssueCount > 0" type="error" size="small" round style="margin-left: 8px">
-                  {{ openIssueCount }} Open
+                  {{ openIssueCount }} 个待处理
                 </NTag>
               </NText>
               <NButton v-if="editable" type="primary" size="small" @click="openIssueDrawer()">
                 <template #icon>
                   <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
-                Report Issue
+                登记问题
               </NButton>
             </div>
 
@@ -1203,15 +1205,15 @@ function formatDate(dateStr: string | undefined): string {
         </NTabPane>
 
         <!-- Deliverables Tab -->
-        <NTabPane name="deliverables" tab="Deliverables">
+        <NTabPane name="deliverables" tab="交付物">
           <div class="tab-content">
             <div class="action-bar">
-              <NText depth="3">Total {{ deliverables.length }} deliverables</NText>
+              <NText depth="3">共 {{ deliverables.length }} 个交付物</NText>
               <NButton v-if="editable" type="primary" size="small" @click="openDeliverableDrawer()">
                 <template #icon>
                   <NIcon :component="CloudUploadOutline" aria-hidden="true" />
                 </template>
-                Submit Deliverable
+                提交交付物
               </NButton>
             </div>
 
@@ -1227,7 +1229,7 @@ function formatDate(dateStr: string | undefined): string {
         </NTabPane>
 
         <!-- Acceptance Tab -->
-        <NTabPane name="acceptance" tab="Acceptance">
+        <NTabPane name="acceptance" tab="验收">
           <div class="tab-content">
             <NDataTable
               :columns="acceptanceColumns"
@@ -1238,7 +1240,7 @@ function formatDate(dateStr: string | undefined): string {
               striped
             />
 
-            <NEmpty v-if="acceptanceNodes.length === 0" description="No acceptance nodes" />
+            <NEmpty v-if="acceptanceNodes.length === 0" description="暂无验收节点" />
           </div>
         </NTabPane>
       </NTabs>
@@ -1246,7 +1248,7 @@ function formatDate(dateStr: string | undefined): string {
 
     <!-- Milestone Drawer -->
     <NDrawer v-model:show="milestoneDrawerVisible" :width="480" placement="right">
-      <NDrawerContent :title="editingMilestone ? 'Edit Milestone' : 'Add Milestone'" closable>
+      <NDrawerContent :title="editingMilestone ? '编辑里程碑' : '新增里程碑'" closable>
         <NForm
           ref="milestoneFormRef"
           :model="milestoneFormData"
@@ -1254,35 +1256,35 @@ function formatDate(dateStr: string | undefined): string {
           label-placement="left"
           label-width="120"
         >
-          <NFormItem label="Milestone Name" path="name">
-            <NInput v-model:value="milestoneFormData.name" placeholder="Enter milestone name" />
+          <NFormItem label="里程碑名称" path="name">
+            <NInput v-model:value="milestoneFormData.name" placeholder="请输入里程碑名称" />
           </NFormItem>
 
-          <NFormItem label="Plan Start Date" path="planStartDate">
+          <NFormItem label="计划开始日期" path="planStartDate">
             <NDatePicker
               v-model:value="milestoneFormData.planStartDate"
               type="date"
-              placeholder="Select start date"
+              placeholder="请选择开始日期"
               style="width: 100%"
               clearable
             />
           </NFormItem>
 
-          <NFormItem label="Plan End Date" path="planEndDate">
+          <NFormItem label="计划结束日期" path="planEndDate">
             <NDatePicker
               v-model:value="milestoneFormData.planEndDate"
               type="date"
-              placeholder="Select end date"
+              placeholder="请选择结束日期"
               style="width: 100%"
               clearable
             />
           </NFormItem>
 
-          <NFormItem label="Description">
+          <NFormItem label="描述">
             <NInput
               v-model:value="milestoneFormData.description"
               type="textarea"
-              placeholder="Enter description"
+              placeholder="请输入描述"
               :rows="4"
             />
           </NFormItem>
@@ -1290,8 +1292,8 @@ function formatDate(dateStr: string | undefined): string {
 
         <template #footer>
           <NSpace justify="end">
-            <NButton @click="milestoneDrawerVisible = false">Cancel</NButton>
-            <NButton type="primary" @click="handleSubmitMilestone">Submit</NButton>
+            <NButton @click="milestoneDrawerVisible = false">取消</NButton>
+            <NButton type="primary" @click="handleSubmitMilestone">提交</NButton>
           </NSpace>
         </template>
       </NDrawerContent>
@@ -1299,7 +1301,7 @@ function formatDate(dateStr: string | undefined): string {
 
     <!-- Issue Drawer -->
     <NDrawer v-model:show="issueDrawerVisible" :width="480" placement="right">
-      <NDrawerContent title="Report Issue" closable>
+      <NDrawerContent title="登记问题" closable>
         <NForm
           ref="issueFormRef"
           :model="issueFormData"
@@ -1307,24 +1309,24 @@ function formatDate(dateStr: string | undefined): string {
           label-placement="left"
           label-width="100"
         >
-          <NFormItem label="Title" path="title">
-            <NInput v-model:value="issueFormData.title" placeholder="Enter issue title" />
+          <NFormItem label="标题" path="title">
+            <NInput v-model:value="issueFormData.title" placeholder="请输入问题标题" />
           </NFormItem>
 
-          <NFormItem label="Priority" path="priority">
+          <NFormItem label="优先级" path="priority">
             <NSelect
               v-model:value="issueFormData.priority"
               :options="priorityOptions"
-              placeholder="Select priority"
+              placeholder="请选择优先级"
               style="width: 100%"
             />
           </NFormItem>
 
-          <NFormItem label="Description" path="description">
+          <NFormItem label="描述" path="description">
             <NInput
               v-model:value="issueFormData.description"
               type="textarea"
-              placeholder="Describe the issue in detail"
+              placeholder="请详细描述问题"
               :rows="5"
             />
           </NFormItem>
@@ -1332,40 +1334,40 @@ function formatDate(dateStr: string | undefined): string {
 
         <template #footer>
           <NSpace justify="end">
-            <NButton @click="issueDrawerVisible = false">Cancel</NButton>
-            <NButton type="primary" @click="handleSubmitIssue">Submit</NButton>
+            <NButton @click="issueDrawerVisible = false">取消</NButton>
+            <NButton type="primary" @click="handleSubmitIssue">提交</NButton>
           </NSpace>
         </template>
       </NDrawerContent>
     </NDrawer>
 
     <!-- Issue Detail Modal -->
-    <NModal v-model:show="issueDetailVisible" preset="card" title="Issue Details" :style="{ width: '560px' }">
+    <NModal v-model:show="issueDetailVisible" preset="card" title="问题详情" :style="{ width: '560px' }">
       <NDescriptions v-if="currentIssue" label-placement="left" bordered size="small">
-        <NDescriptionsItem label="Title">{{ currentIssue.title }}</NDescriptionsItem>
-        <NDescriptionsItem label="Priority">
+        <NDescriptionsItem label="标题">{{ currentIssue.title }}</NDescriptionsItem>
+        <NDescriptionsItem label="优先级">
           <NTag :type="ISSUE_PRIORITY_MAP[currentIssue.priority].type" size="small">
             {{ ISSUE_PRIORITY_MAP[currentIssue.priority].label }}
           </NTag>
         </NDescriptionsItem>
-        <NDescriptionsItem label="Status">
+        <NDescriptionsItem label="状态">
           <NTag :type="ISSUE_STATUS_MAP[currentIssue.status].type" size="small" round>
             {{ ISSUE_STATUS_MAP[currentIssue.status].label }}
           </NTag>
         </NDescriptionsItem>
-        <NDescriptionsItem label="Assignee">{{ currentIssue.assigneeName || '-' }}</NDescriptionsItem>
-        <NDescriptionsItem label="Create Time">
+        <NDescriptionsItem label="处理人">{{ currentIssue.assigneeName || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="创建时间">
           {{ currentIssue.createTime?.substring(0, 19).replace('T', ' ') || '-' }}
         </NDescriptionsItem>
-        <NDescriptionsItem label="Resolve Time">
+        <NDescriptionsItem label="解决时间">
           {{ currentIssue.resolveTime?.substring(0, 19).replace('T', ' ') || '-' }}
         </NDescriptionsItem>
-        <NDescriptionsItem label="Description" :span="2">{{ currentIssue.description }}</NDescriptionsItem>
+        <NDescriptionsItem label="描述" :span="2">{{ currentIssue.description }}</NDescriptionsItem>
       </NDescriptions>
 
       <template #footer>
         <NSpace justify="end">
-          <NButton @click="issueDetailVisible = false">Close</NButton>
+          <NButton @click="issueDetailVisible = false">关闭</NButton>
           <NButton
             v-if="editable && currentIssue?.status !== 'resolved'"
             type="success"
@@ -1374,7 +1376,7 @@ function formatDate(dateStr: string | undefined): string {
               issueDetailVisible = false;
             "
           >
-            Mark Resolved
+            标记已解决
           </NButton>
         </NSpace>
       </template>
@@ -1382,7 +1384,7 @@ function formatDate(dateStr: string | undefined): string {
 
     <!-- Deliverable Drawer -->
     <NDrawer v-model:show="deliverableDrawerVisible" :width="480" placement="right">
-      <NDrawerContent title="Submit Deliverable" closable>
+      <NDrawerContent title="提交交付物" closable>
         <NForm
           ref="deliverableFormRef"
           :model="deliverableFormData"
@@ -1390,30 +1392,30 @@ function formatDate(dateStr: string | undefined): string {
           label-placement="left"
           label-width="120"
         >
-          <NFormItem label="Name" path="name">
-            <NInput v-model:value="deliverableFormData.name" placeholder="Enter deliverable name" />
+          <NFormItem label="名称" path="name">
+            <NInput v-model:value="deliverableFormData.name" placeholder="请输入交付物名称" />
           </NFormItem>
 
-          <NFormItem label="Related Milestone" path="milestoneId">
+          <NFormItem label="关联里程碑" path="milestoneId">
             <NSelect
               v-model:value="deliverableFormData.milestoneId"
               :options="milestones.map(m => ({ label: m.name, value: m.id }))"
-              placeholder="Select milestone"
+              placeholder="请选择里程碑"
               style="width: 100%"
               clearable
             />
           </NFormItem>
 
-          <NFormItem label="Description">
+          <NFormItem label="描述">
             <NInput
               v-model:value="deliverableFormData.description"
               type="textarea"
-              placeholder="Describe the deliverable"
+              placeholder="请描述交付物"
               :rows="4"
             />
           </NFormItem>
 
-          <NFormItem label="Attachments">
+          <NFormItem label="附件">
             <NUpload
               action="/api/upload"
               :headers="{ Authorization: getAuthorization() || '' }"
@@ -1423,7 +1425,7 @@ function formatDate(dateStr: string | undefined): string {
                 <template #icon>
                   <NIcon :component="CloudUploadOutline" aria-hidden="true" />
                 </template>
-                Upload Files
+                上传文件
               </NButton>
             </NUpload>
           </NFormItem>
@@ -1431,8 +1433,8 @@ function formatDate(dateStr: string | undefined): string {
 
         <template #footer>
           <NSpace justify="end">
-            <NButton @click="deliverableDrawerVisible = false">Cancel</NButton>
-            <NButton type="primary" @click="handleSubmitDeliverable">Submit</NButton>
+            <NButton @click="deliverableDrawerVisible = false">取消</NButton>
+            <NButton type="primary" @click="handleSubmitDeliverable">提交</NButton>
           </NSpace>
         </template>
       </NDrawerContent>
@@ -1442,31 +1444,31 @@ function formatDate(dateStr: string | undefined): string {
     <NModal
       v-model:show="deliverableDetailVisible"
       preset="card"
-      title="Deliverable Details"
+      title="交付物详情"
       :style="{ width: '560px' }"
     >
       <NDescriptions v-if="currentDeliverable" label-placement="left" bordered size="small">
-        <NDescriptionsItem label="Name">{{ currentDeliverable.name }}</NDescriptionsItem>
-        <NDescriptionsItem label="Milestone">{{ currentDeliverable.milestoneName || '-' }}</NDescriptionsItem>
-        <NDescriptionsItem label="Status">
+        <NDescriptionsItem label="名称">{{ currentDeliverable.name }}</NDescriptionsItem>
+        <NDescriptionsItem label="里程碑">{{ currentDeliverable.milestoneName || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="状态">
           <NTag :type="DELIVERABLE_STATUS_MAP[currentDeliverable.status].type" size="small" round>
             {{ DELIVERABLE_STATUS_MAP[currentDeliverable.status].label }}
           </NTag>
         </NDescriptionsItem>
-        <NDescriptionsItem label="Submitter">{{ currentDeliverable.submitterName || '-' }}</NDescriptionsItem>
-        <NDescriptionsItem label="Submit Time">
+        <NDescriptionsItem label="提交人">{{ currentDeliverable.submitterName || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="提交时间">
           {{ currentDeliverable.submitTime?.substring(0, 19).replace('T', ' ') || '-' }}
         </NDescriptionsItem>
-        <NDescriptionsItem label="Approver">{{ currentDeliverable.approverName || '-' }}</NDescriptionsItem>
-        <NDescriptionsItem label="Approve Time">
+        <NDescriptionsItem label="审批人">{{ currentDeliverable.approverName || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="审批时间">
           {{ currentDeliverable.approveTime?.substring(0, 19).replace('T', ' ') || '-' }}
         </NDescriptionsItem>
-        <NDescriptionsItem label="Description" :span="2">{{ currentDeliverable.description || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="描述" :span="2">{{ currentDeliverable.description || '-' }}</NDescriptionsItem>
       </NDescriptions>
 
       <template #footer>
         <NSpace justify="end">
-          <NButton @click="deliverableDetailVisible = false">Close</NButton>
+          <NButton @click="deliverableDetailVisible = false">关闭</NButton>
           <template v-if="editable && currentDeliverable?.status === 'submitted'">
             <NButton
               type="error"
@@ -1475,7 +1477,7 @@ function formatDate(dateStr: string | undefined): string {
                 deliverableDetailVisible = false;
               "
             >
-              Reject
+              驳回
             </NButton>
             <NButton
               type="success"
@@ -1484,7 +1486,7 @@ function formatDate(dateStr: string | undefined): string {
                 deliverableDetailVisible = false;
               "
             >
-              Approve
+              通过
             </NButton>
           </template>
         </NSpace>

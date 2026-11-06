@@ -98,11 +98,14 @@ const executeOpenUrl = (action: OpenUrlAction) => {
           width: ${action.modalConfig?.sizeType === 'fullscreen' ? '100%' : `${action.modalConfig?.width || 800}${action.modalConfig?.widthUnit || 'px'}`};
           height: ${action.modalConfig?.sizeType === 'fullscreen' ? '100%' : `${action.modalConfig?.height || 600}${action.modalConfig?.heightUnit || 'px'}`};
         ">
-          <div class="event-modal-close" onclick="this.closest('.event-modal-overlay').remove()">脑</div>
+          <div class="event-modal-close">脑</div>
           <iframe src="${url}" style="width: 100%; height: 100%; border: none;"></iframe>
         </div>
       `;
       document.body.appendChild(modal);
+
+      // 关闭按钮事件绑定（FE-07：消除内联 onclick 依赖，为 CSP 收紧消障）
+      modal.querySelector('.event-modal-close')?.addEventListener('click', () => modal.remove());
 
       // 添加样式
       if (!document.getElementById('event-modal-styles')) {

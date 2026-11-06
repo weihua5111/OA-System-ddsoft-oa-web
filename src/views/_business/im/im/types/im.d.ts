@@ -152,6 +152,15 @@ export interface Message extends MessageBase {
   contenturl?: string;
   /** 消息内容（数组格式，用于某些消息类型） */
   contentArr?: MessageContentItem[];
+  /** 20261106-新增：被@的用户 ID 列表（仅群聊消息有值） */
+  atUserIds?: string[];
+  /** 是否@所有人 */
+  atAll?: boolean;
+  /**
+   * 「@到了我」——前端按 D3 用本人 ID 现算，后端推送体不带这个字段：
+   * 同一条消息的 payload 是构建一次后群发给全体成员的，服务端无法知道当前收件人是谁。
+   */
+  mentionMe?: boolean;
 }
 
 /** 回复信息 */
@@ -298,6 +307,11 @@ export interface Session {
   avatar?: string;
   /** 角标数 */
   badge?: number;
+  /**
+   * 20261106-新增：本会话内「提及我且未读」的条数，服务端 `im_session.mention_unread` 透传。
+   * 与 unRead/badge 相互独立：普通未读清零不影响它，进入会话才由 /mention/read 清零。
+   */
+  mentionUnread?: number;
   /** URL类型 */
   urlType?: number;
   /** URL内容 */

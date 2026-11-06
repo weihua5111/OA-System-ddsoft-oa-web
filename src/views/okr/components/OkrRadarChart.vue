@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * OKR 雷达图（手写 SVG，多团队多系列叠加）
+ * OKR 雷达图（手写 SVG）
  *
  * 20261010-chenweihua（关键取舍）：
  * - 零依赖手写，不用 ECharts/d3 —— 雷达图只需 cos/sin，引入几何库不划算；
@@ -10,6 +10,16 @@
  *   就少一处内存泄漏与抖动的来源；
  * - 不使用 <foreignObject>（内嵌 HTML 在部分浏览器/导出场景渲染异常），
  *   轴标签一律 <text> + text-anchor 控制对齐。
+ *
+ * 20261106-chenweihua：入参类型从 mock 时代的 `OkrDimension / RadarSeries / RadarSeriesPoint`
+ * 换成组件自己的视图模型，理由有三：
+ * 1. 那三个类型在后端契约里不存在（数据层重写后已从 `@/types/api/okr` 删除，本组件因此编译不过）；
+ * 2. 后端 `GET /okr/stat/radar` 只给**一组** 0-1 的比率，没有「目标值 vs 实际值」双系列，
+ *    旧的 `point.target` 是 mock 编出来的，界面上那条「外圈为目标值参考位」是句假话；
+ * 3. 无数据的维度后端返回 null（`StatAggregator.ratio/weightedAverage` 刻意不返回 0）。
+ *    旧实现 `?? 0` 把它画成 0 分，等于把「还不知道」渲染成「一分都没拿到」——
+ *    现在 null 单独走「无数据」分支：顶点落圆心、tooltip 明写无数据。
+ * 本组件不认后端字段，数值单位与 `max` 一致，由页面负责换算。
  */
 import { computed } from 'vue';
 import {
@@ -20,14 +30,25 @@ import {
   buildRingRatios
 } from '@/views/okr/utils/geometry';
 import { OKR_PALETTE } from '@/views/okr/tokens';
-import type { OkrDimension, RadarSeries, RadarSeriesPoint } from '@/types/api/okr';
+
+/** 一条轴（维度）的定义，顺序即绘制顺序 */
+export interface RadarAxis {
+  key: string;
+  label: string;
+}
+
+/** 一个系列：与 axes 同序的取值，null 表示该维度后端无数据 */
+export interface RadarSeriesItem {
+  name: string;
+  values: Array<number | null>;
+}
 
 const props = withDefaults(
   defineProps<{
-    /** 维度定义，顺序即绘制顺序，至少 3 个 */
-    dimensions: OkrDimension[];
-    /** 各团队系列，可多组叠加 */
-    series: RadarSeries[];
+    /** 轴定义，顺序即绘制顺序，至少 3 条 */
+    axes: RadarAxis[];
+    /** 系列，可多组叠加；后端目前只提供单系列 */
+    series: RadarSeriesItem[];
     /** 数值上限，外圈对应值 */
     max?: number;
     /** 网格环层数 */
@@ -38,17 +59,15 @@ const props = withDefaults(
     colors?: string[];
     /** 单系列是否填充半透明面 */
     fill?: boolean;
-    /** hover 顶点时回调，用于联动外部明细表 */
-    onPointHover?: (payload: { seriesIndex: number; point: RadarSeriesPoint } | null) => void;
   }>(),
-  { max: 100, rings: 4, size: 320, colors: () => [], fill: true, onPointHover: undefined }
+  { max: 100, rings: 4, size: 320, colors: () => [], fill: true }
 );
 
 const center = computed(() => props.size / 2);
 /** 外圈半径留 18% 给轴标签，避免标签被裁切 */
 const radius = computed(() => props.size * 0.32);
 
-const count = computed(() => props.dimensions.length);
+const count = computed(() => props.axes.length);
 const ratios = computed(() => buildRingRatios(props.rings));
 const gridPaths = computed(() =>
   ratios.value.map(ratio =>
@@ -65,16 +84,16 @@ const axes = computed(() =>
   })
 );
 
-/** 单系列的顶点集：value/max 归一化后交给 geometry 计算坐标 */
-function seriesPoints(item: RadarSeries) {
+/** 单系列的顶点集：value/max 归一化后交给 geometry 计算坐标；null 落在圆心 */
+function seriesPoints(item: RadarSeriesItem) {
   return buildRegularPolygonPoints({
     cx: center.value,
     cy: center.value,
     radius: radius.value,
     count: count.value
   }).map((point, index) => {
-    const raw = item.points[index]?.actual ?? 0;
-    const ratio = Math.min(Math.max(raw / props.max, 0), 1);
+    const raw = item.values[index];
+    const ratio = raw === null || raw === undefined ? 0 : Math.min(Math.max(raw / props.max, 0), 1);
     return {
       x: center.value + (point.x - center.value) * ratio,
       y: center.value + (point.y - center.value) * ratio,
@@ -83,7 +102,7 @@ function seriesPoints(item: RadarSeries) {
   });
 }
 
-/** 每个系列渲染一份：多边形 + 顶点圆点 + hover 热区 */
+/** 每个系列渲染一份：多边形 + 顶点（含「有无数据」两种 tooltip 文案） */
 const rendered = computed(() =>
   props.series.map((item, seriesIndex) => {
     const points = seriesPoints(item);
@@ -94,11 +113,17 @@ const rendered = computed(() =>
       name: item.name,
       color,
       path: buildPolygonPath(points),
-      vertices: points.map((point, index) => ({
-        cx: point.x,
-        cy: point.y,
-        point: item.points[index]
-      }))
+      vertices: points.map((point, index) => {
+        const value = item.values[index];
+        return {
+          cx: point.x,
+          cy: point.y,
+          tip:
+            value === null || value === undefined
+              ? `${props.axes[index]?.label ?? ''}：无数据`
+              : `${props.axes[index]?.label ?? ''}：${value.toFixed(1)}`
+        };
+      })
     };
   })
 );
@@ -108,8 +133,7 @@ const labels = computed(() =>
   axes.value.label.map((point, index) => ({
     x: point.x,
     y: point.y,
-    text: props.dimensions[index]?.label ?? '',
-    description: props.dimensions[index]?.description ?? ''
+    text: props.axes[index]?.label ?? ''
   }))
 );
 
@@ -120,14 +144,6 @@ const ticks = computed(() =>
     text: `${Math.round(ratio * props.max)}`
   }))
 );
-
-function handleEnter(seriesIndex: number, point?: RadarSeriesPoint): void {
-  if (point) props.onPointHover?.({ seriesIndex, point });
-}
-
-function handleLeave(): void {
-  props.onPointHover?.(null);
-}
 </script>
 
 <template>
@@ -137,8 +153,7 @@ function handleLeave(): void {
       :viewBox="`0 0 ${size} ${size}`"
       preserveAspectRatio="xMidYMid meet"
       role="img"
-      aria-label="OKR 六维雷达图"
-      @mouseleave="handleLeave"
+      aria-label="OKR 五维统计雷达图"
     >
       <!-- 网格环：实线，最外层略重 -->
       <path
@@ -176,8 +191,8 @@ function handleLeave(): void {
         :fill-opacity="fill ? 0.12 : 0"
       />
 
-      <!-- 顶点圆点 + hover 热区 -->
-      <g v-for="(item, seriesIndex) in rendered" :key="`vertex-group-${item.name}`">
+      <!-- 顶点圆点：tooltip 区分「有值」与「无数据」，不把 null 画成 0 -->
+      <g v-for="item in rendered" :key="`vertex-group-${item.name}`">
         <circle
           v-for="(vertex, index) in item.vertices"
           :key="`vertex-${item.name}-${index}`"
@@ -187,20 +202,8 @@ function handleLeave(): void {
           r="3.5"
           :stroke="item.color"
         >
-          <title v-if="vertex.point">
-            {{ vertex.point.label }} 目标 {{ vertex.point.target }} / 实际 {{ vertex.point.actual }}
-          </title>
+          <title>{{ vertex.tip }}</title>
         </circle>
-        <circle
-          v-for="(vertex, index) in item.vertices"
-          :key="`hit-${item.name}-${index}`"
-          class="okr-radar__hit"
-          :cx="vertex.cx"
-          :cy="vertex.cy"
-          r="10"
-          fill="transparent"
-          @mouseenter="handleEnter(seriesIndex, rendered[seriesIndex].vertices[index].point)"
-        />
       </g>
 
       <!-- 轴标签 -->
@@ -267,10 +270,6 @@ function handleLeave(): void {
 .okr-radar__vertex {
   fill: var(--okr-surface);
   stroke-width: 2;
-}
-
-.okr-radar__hit {
-  cursor: pointer;
 }
 
 .okr-radar__legend {

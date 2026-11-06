@@ -1,0 +1,189 @@
+/*
+ * OKR 统计分析页样式
+ *
+ * 20261106-chenweihua：随页面重建外置（编码规范：页面样式不写在 SFC 里）。
+ * 底色一条规矩要留住：这里**不给 .okr-page 设 background**。旧版写死 `var(--okr-bg)`（#f7f8fa）
+ * 会盖住框架给页面根的 bg-layout——浅色下只是极小的色差，暗色主题下整页仍是亮灰，属实色底漏色。
+ * 页面底色由系统统一提供，卡片层次靠 --okr-surface 白底维持。
+ */
+.okr-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-gap);
+  padding: var(--okr-space-page);
+  font-family: var(--okr-font-family);
+  min-height: 100%;
+}
+
+.okr-page__error-line {
+  margin: 0;
+  font-size: 12px;
+}
+
+.okr-page__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--okr-space-gap);
+}
+
+.okr-page__grid {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: var(--okr-space-gap);
+  align-items: start;
+}
+
+/*
+ * 雷达卡与右列两卡等高（沿用 20261104 的结论，两处都不能丢）：
+ * - 网格改成两行，雷达卡占据左列两行（grid-row: span 2），右列由「达成分布」+「信心度分布」顺排；
+ * - align-items: stretch 让雷达卡被拉伸到两行之和，高度完全由右列内容决定，这里不写死 height；
+ * - SectionCard 根节点转为纵向 flex，body 才能吃掉拉伸出来的多余高度。
+ */
+.okr-page__grid--radar {
+  grid-template-rows: auto auto;
+  align-items: stretch;
+}
+
+.okr-page__grid--radar > .okr-page__radar {
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.okr-page__radar :deep(.okr-section-card__body) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/*
+ * 雷达 svg 是 width:100%，:size 只定义 viewBox 坐标系 —— 左列一宽图就被等比拉高，
+ * 这正是原卡过高的根因。给图一个宽度上限，高度随 viewBox 同步收敛，
+ * 让「图 + 五维明细 + 样本量说明」之和≈右列两卡之和。
+ */
+.okr-page__radar :deep(.okr-radar) {
+  width: 100%;
+  max-width: 520px;
+}
+
+.okr-page__radar-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-field);
+  width: 100%;
+}
+
+.okr-page__dims {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--okr-space-field);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.okr-page__dim {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--okr-space-inline);
+  padding: 6px 10px;
+  border: 1px solid var(--okr-border);
+  border-radius: var(--okr-radius-control);
+  background: var(--okr-surface-muted);
+}
+
+.okr-page__dim-label {
+  font-size: 12px;
+  color: var(--okr-text-secondary);
+}
+
+.okr-page__dim-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--okr-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.okr-page__note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__quality {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.okr-page__quality-row {
+  display: grid;
+  grid-template-columns: 1fr 48px 64px;
+  align-items: center;
+  gap: var(--okr-space-field);
+  font-size: 13px;
+}
+
+.okr-page__quality-label {
+  color: var(--okr-text-secondary);
+}
+
+.okr-page__quality-count {
+  text-align: right;
+  font-weight: 600;
+  color: var(--okr-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.okr-page__quality-share {
+  text-align: right;
+  color: var(--okr-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.okr-page__tree {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.okr-page__tree-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 110px 110px;
+  align-items: center;
+  gap: var(--okr-space-field);
+  padding: 8px 10px;
+  border: 1px solid var(--okr-border);
+  border-radius: var(--okr-radius-control);
+  background: var(--okr-surface);
+}
+
+.okr-page__tree-title {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--okr-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.okr-page__tree-meta {
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__tree-value {
+  font-size: 12px;
+  text-align: right;
+  color: var(--okr-text-secondary);
+  font-variant-numeric: tabular-nums;
+}

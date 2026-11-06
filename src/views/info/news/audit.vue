@@ -1,18 +1,31 @@
 <script setup lang="ts">
 /**
  * 信息平台 - 信息审核页（管理员视角）
- * 设计：搜索（新闻标题）+ 表格（审核中/已发布状态）+ 操作（审核/驳回）+ 分页
+ * 设计：搜索（标题/发布人/栏目/类型）+ 表格（审核中/已通过）+ 操作（审核/驳回）+ 分页
  * 对接：GET /fe/info-c/article/page?queryType=manage&auditStatus=0/1
  *      POST /fe/info-c/manage/audit
  */
-import { h, onMounted, ref } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NAvatar, NButton, NDataTable, NIcon, NInput, NModal, NRadio, NRadioGroup, NTag, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+import {
+  NAvatar,
+  NButton,
+  NDataTable,
+  NIcon,
+  NInput,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, SelectOption } from 'naive-ui';
 import { fetchInfoArticlePage } from '@/service/api/info/article';
 import { fetchInfoPendingCount, saveInfoAudit } from '@/service/api/info/manage';
-import type { InfoArticle } from '@/service/api/info/types';
-import { formatTime } from '@/utils/info';
+import type { InfoArticle, InfoColumn } from '@/service/api/info/types';
+import { flattenColumnClasses, loadPublishableColumns } from '@/service/api/info/publishColumns';
+import { formatTime, requestErrorText, settleRequest } from '@/utils/info';
 
 // 组件名与路由名保持一致：KeepAlive 的 include 按路由名收集，名字对不上就缓存不到
 // eslint-disable-next-line vue/component-definition-name-casing -- 刻意用路由名（info_news_audit），不能用 PascalCase
@@ -21,12 +34,25 @@ defineOptions({ name: 'info_news_audit' });
 const router = useRouter();
 const message = useMessage();
 
-/** 搜索条件 */
+/** 搜索条件（键名与后端 InfoArticleQueryDTO 一致，避免发送时再做一次映射） */
 const query = ref({
   title: '',
-  publisher: '',
-  newsType: null as string | null
+  userName: '',
+  columnId: null as string | null,
+  classId: null as string | null
 });
+
+/** 栏目/类型下拉数据：口径同样是【新建文章栏目配置】，与发布页共用一棵树 */
+const columnTree = ref<InfoColumn[]>([]);
+const columnOptions = computed<SelectOption[]>(() =>
+  columnTree.value.map(col => ({ label: col.name || String(col.id), value: String(col.id) }))
+);
+/** 类型随栏目联动：没选栏目时列出全部栏目下的类型，选了栏目只列它自己的 */
+const classOptions = computed<SelectOption[]>(() =>
+  flattenColumnClasses(columnTree.value)
+    .filter(cls => !query.value.columnId || String(cls.columnId) === query.value.columnId)
+    .map(cls => ({ label: cls.name || String(cls.id), value: String(cls.id) }))
+);
 
 /** 当前 tab */
 const activeTab = ref('auditing');
@@ -35,10 +61,10 @@ const activeTab = ref('auditing');
 const pendingCount = ref(0);
 
 async function loadPendingCount() {
-  const { data, error } = await fetchInfoPendingCount();
-  if (error) return;
+  const result = await settleRequest(() => fetchInfoPendingCount());
+  if (!result.ok) return;
   // 后端全局 Jackson 以字符串下发数值，直接相加会变成字符串拼接
-  pendingCount.value = Number(data?.pendingArticle ?? 0) || 0;
+  pendingCount.value = Number(result.data?.pendingArticle ?? 0) || 0;
 }
 
 /** 审核状态：后端 audit_status 为 0待审 1通过 2拒绝，与门户口径一致 */
@@ -74,6 +100,9 @@ async function loadTable() {
     const { data, error } = await fetchInfoArticlePage({
       queryType: 'manage',
       keyword: query.value.title || undefined,
+      userName: query.value.userName || undefined,
+      columnId: query.value.columnId || undefined,
+      classId: query.value.classId || undefined,
       auditStatus: activeTab.value === 'auditing' ? '0' : '1',
       pageNo: page.value,
       pageSize: pageSize.value
@@ -91,7 +120,8 @@ async function loadTable() {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  columnTree.value = await loadPublishableColumns();
   loadTable();
   loadPendingCount();
 });
@@ -137,6 +167,14 @@ const columns: DataTableColumns<InfoArticle> = [
     }
   },
   {
+    title: '发布人部门',
+    key: 'deptName',
+    width: 140,
+    // 部门取自后端 selectArticlePage 的 sys_user → sys_dept join（文章表本身不存部门），查不到就留空
+    ellipsis: { tooltip: true },
+    render: row => row.deptName || ''
+  },
+  {
     title: '操作',
     key: 'action',
     width: 130,
@@ -166,20 +204,23 @@ function openAudit(row: InfoArticle, result: '1' | '2') {
 
 /** 提交审核（审核通过后文章才会进入门户口径，首页/门户才能看到） */
 async function submitAudit() {
-  if (!auditRow.value) return;
+  const row = auditRow.value;
+  if (!row) return;
   if (!auditReason.value.trim()) {
     message.warning('请输入审核意见');
     return;
   }
-  // request 封装不抛业务异常，失败是通过返回值里的 error 下发的；
-  // 只看 catch 会让「无权限/后端拒绝」也弹成「审核通过」。
-  const { error } = await saveInfoAudit({
-    id: auditRow.value.id,
-    auditStatus: auditResult.value,
-    auditRemark: auditReason.value.trim()
-  });
-  if (error) {
-    message.error(error.message || '审核提交失败');
+  // 失败有两通道：业务失败（无权限/后端拒绝）从封装里 re-throw，传输失败才返回 error。
+  // 只读一条的话，「后端答复了但答复是拒绝」会一路走到下面的 message.success，弹成「审核通过」。
+  const result = await settleRequest(() =>
+    saveInfoAudit({
+      id: row.id,
+      auditStatus: auditResult.value,
+      auditRemark: auditReason.value.trim()
+    })
+  );
+  if (!result.ok) {
+    message.error(requestErrorText(result.error, '审核提交失败'));
     return;
   }
   message.success(auditResult.value === '1' ? '审核通过' : '已驳回');
@@ -189,9 +230,20 @@ async function submitAudit() {
 
 /** 重置 */
 function handleReset() {
-  query.value = { title: '', publisher: '', newsType: null };
+  query.value = { title: '', userName: '', columnId: null, classId: null };
   page.value = 1;
   loadTable();
+}
+
+/** 换栏目时清掉不属于新栏目的类型，避免留下一条「栏目=A 类型=B」的空条件 */
+function handleColumnChange(value: string | null) {
+  query.value.columnId = value;
+  if (value && query.value.classId) {
+    const stillValid = flattenColumnClasses(columnTree.value).some(
+      cls => String(cls.id) === query.value.classId && String(cls.columnId) === value
+    );
+    if (!stillValid) query.value.classId = null;
+  }
 }
 
 /** 查询 */
@@ -231,14 +283,35 @@ function handleTabChange(value: string | number | null) {
       </NRadioGroup>
       <div class="filter-item">
         <span class="filter-label">新闻标题</span>
-        <NInput v-model:value="query.title" placeholder="请输入" style="width: 200px" clearable />
+        <NInput v-model:value="query.title" placeholder="请输入" class="filter-input" clearable />
       </div>
       <div class="filter-item">
         <span class="filter-label">发布人</span>
-        <NInput v-model:value="query.publisher" placeholder="请输入" style="width: 200px" clearable />
+        <NInput v-model:value="query.userName" placeholder="请输入" class="filter-select" clearable />
+      </div>
+      <div class="filter-item">
+        <span class="filter-label">栏目</span>
+        <NSelect
+          :value="query.columnId"
+          :options="columnOptions"
+          placeholder="全部栏目"
+          clearable
+          class="filter-select"
+          @update:value="handleColumnChange"
+        />
+      </div>
+      <div class="filter-item">
+        <span class="filter-label">新闻类型</span>
+        <NSelect
+          :value="query.classId"
+          :options="classOptions"
+          placeholder="全部类型"
+          clearable
+          class="filter-select"
+          @update:value="(v: string | null) => (query.classId = v)"
+        />
       </div>
       <div class="filter-actions">
-        <NButton quaternary>展开</NButton>
         <NButton @click="handleReset">重置</NButton>
         <NButton type="primary" @click="handleSearch">查询</NButton>
       </div>
@@ -332,6 +405,14 @@ function handleTabChange(value: string | number | null) {
   margin-left: auto;
   display: flex;
   gap: 8px;
+}
+
+.filter-input {
+  width: 200px;
+}
+
+.filter-select {
+  width: 160px;
 }
 
 .tab-group {

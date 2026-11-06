@@ -1,0 +1,117 @@
+/**
+ * OKR 复盘沉淀页样式
+ *
+ * 20261106-chenweihua：从 index.vue 的内联 <style> 挪到外部文件（与其余 6 个页面同一约定），
+ * 并把学习库的样式随组件一起搬进 OkrLibraryPanel.vue —— 页面里不再留一份用不上的 .okr-page__lib-*。
+ * 色值一律走 var(--okr-*)，暗色主题只改 token 就能整体跟随。
+ */
+.okr-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-gap);
+  padding: var(--okr-space-page);
+  font-family: var(--okr-font-family);
+  min-height: 100%;
+}
+
+.okr-page__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--okr-space-gap);
+}
+
+.okr-page__title {
+  margin: 0;
+  font-size: var(--okr-font-page-title-size);
+  line-height: var(--okr-font-page-title-line);
+  font-weight: var(--okr-font-page-title-weight);
+  color: var(--okr-text);
+}
+
+.okr-page__desc {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--okr-space-gap);
+}
+
+/* 周期复览：三个数字卡一行，亮点/遗憾卡单独占满下一行
+ * （OkrExtremeCard 内部本身是两列，挤在 1/4 宽里标题会被截成两个字） */
+.okr-page__overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--okr-space-gap);
+}
+
+.okr-page__overview-extremes {
+  grid-column: 1 / -1;
+}
+
+/* 上一周期复盘：只预览「不足 / 改进」两维 + 一个沿用按钮 */
+.okr-page__prev {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--okr-space-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.okr-page__prev-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px var(--okr-space-gap);
+  border: 1px solid var(--okr-border);
+  border-radius: var(--okr-radius-control);
+  background: var(--okr-surface);
+}
+
+.okr-page__prev-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--okr-text);
+}
+
+.okr-page__prev-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--okr-text-secondary);
+}
+
+.okr-page__hint {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--okr-text-tertiary);
+}
+
+/* 卡片元信息里的「关联目标详情」：做成描边小按钮，与纯文本提示区分开 */
+.okr-page__tag-link {
+  font-size: 12px;
+  padding: 0 6px;
+  border: 1px solid var(--okr-border);
+  border-radius: var(--okr-radius-control);
+}
+
+/**
+ * tabpane 内的 SectionCard 间距。
+ * .okr-page 的 gap 只作用于「直接子元素」，而卡片都在 NTabs 的 NTabPane 里
+ * （.n-tab-pane 是 naive-ui 的普通 div，不是 flex 容器）⇒ 卡片之间零间距、糊成一片。
+ * 必须用 :deep()：scoped 只给选择器链的**最后一段**加 data-v 属性，
+ * 而 .n-tab-pane 是子组件内部元素、拿不到本页的 scope id ——
+ * 写成 `.okr-page .n-tab-pane` 会得到一条永不命中的死规则。
+ */
+.okr-page :deep(.n-tab-pane) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-gap);
+}

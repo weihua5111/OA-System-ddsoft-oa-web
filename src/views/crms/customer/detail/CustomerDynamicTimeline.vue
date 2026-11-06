@@ -18,13 +18,7 @@
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  crmContactApi,
-  crmFollowupApi,
-  crmOpportunityApi,
-  crmOrderApi,
-  getCrmCustomerChanges
-} from '@/service/api/crms';
+import { crmOpportunityApi, crmOrderApi, getCrmCustomerChanges } from '@/service/api/crms';
 import { CRM_CHANGE_TYPE_LABEL, CRM_CUSTOMER_FIELD_LABEL, CRM_FOLLOW_TYPE_LABEL } from '@/types/api/crms';
 import { formatCrmDateTime, formatCrmText } from '@/views/crms/utils/format';
 import { crmLabel } from '@/views/crms/utils/dict';
@@ -36,6 +30,7 @@ import type {
   CrmOpportunity,
   CrmOrder
 } from '@/types/api/crms';
+import { fetchCustomerContacts, fetchCustomerFollowups } from './useCrmCustomerRelated';
 
 interface Props {
   /** 客户 id */
@@ -89,17 +84,19 @@ async function loadData(): Promise<void> {
   if (!props.customerId) return;
   loading.value = true;
   try {
-    const [followupRes, oppRes, orderRes, contactRes, changeRes] = await Promise.all([
-      crmFollowupApi.page({ bizType: 'customer', bizId: props.customerId, pageNum: 1, pageSize: 50 }),
+    // 跟进与联系人走详情页共享取数：概览面板同一次挂载里要的是同一份 50 行，
+    // 各打各的就是 20261106 普查里这两条 ×2 的来源
+    const [followupRows, oppRes, orderRes, contactRows, changeRes] = await Promise.all([
+      fetchCustomerFollowups(props.customerId),
       crmOpportunityApi.page({ customerId: props.customerId, pageNum: 1, pageSize: 50 }),
       crmOrderApi.page({ customerId: props.customerId, pageNum: 1, pageSize: 50 }),
-      crmContactApi.page({ customerId: props.customerId, pageNum: 1, pageSize: 50 }),
+      fetchCustomerContacts(props.customerId),
       getCrmCustomerChanges(props.customerId, { pageNum: 1, pageSize: 50 })
     ]);
-    followups.value = followupRes.rows;
+    followups.value = followupRows;
     opportunities.value = oppRes.rows;
     orders.value = orderRes.rows;
-    contacts.value = contactRes.rows;
+    contacts.value = contactRows;
     changes.value = changeRes.rows;
   } catch {
     // 20261029-chenweihua：请求层已冒泡，这里保留原数据不塞空数组。

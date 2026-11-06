@@ -6,8 +6,8 @@
  * 约束：字段命名与参考页 DOM 的 class 语义保持一一对应，便于逐像素比对
  */
 
-/** 右侧主视图模式：日 / 周 / 月 */
-export type CalendarViewMode = 'day' | 'week' | 'month';
+/** 右侧主视图模式：日 / 周 / 月 / 日程列表 */
+export type CalendarViewMode = 'day' | 'week' | 'month' | 'agenda';
 
 /** 法定节假日角标：休 / 班 / 无 */
 export type DutyMark = '' | '休' | '班';
@@ -50,6 +50,17 @@ export interface CalendarSubscription {
   color: string;
   /** 是否勾选 */
   enabled: boolean;
+}
+
+/**
+ * 检索区已选人员
+ *
+ * id 用于匹配个人日程的创建者（createBy 存的是用户 id），
+ * name 用于匹配流程实例的发起人 / 当前处理人（日历接口只返回姓名字符串）。
+ */
+export interface CalendarPersonFilter {
+  id: string;
+  name: string;
 }
 
 /** 左上角「创建」下拉菜单项的语义分类 */

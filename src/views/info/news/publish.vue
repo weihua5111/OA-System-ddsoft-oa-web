@@ -43,6 +43,7 @@ import { fetchAllCarousels } from '@/service/api/carousel';
 import type { CarouselDetail } from '@/service/api/carousel';
 import { useAuthStore } from '@/store/modules/auth';
 import { useAuth } from '@/hooks/business/auth';
+import { requestErrorText, settleRequest } from '@/utils/info';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import type { DeptItem, RoleItem } from '@/components/selector';
@@ -111,6 +112,8 @@ const message = useMessage();
 const auth = useAuth();
 const authStore = useAuthStore();
 const isAdmin = computed(() => auth.hasRole(['admin', 'superadmin']));
+/** 预览里的发布人：后端 publish 取的就是 LoginHelper.getNickName()，这里用同一个来源 */
+const publisherName = computed(() => authStore.userInfo.user?.nickName || '');
 
 /** 栏目下拉选项（一级栏目） */
 const columnOptions = ref<{ label: string; value: string }[]>([]);
@@ -493,6 +496,11 @@ async function handlePublish() {
     message.warning('请输入新闻内容');
     return;
   }
+  // 栏目必填：配置外的 column_id 在门户导航/栏目角标/统计三处都匹配不上，文章等于发布即失踪
+  if (!form.value.columnId) {
+    message.warning('请选择发布栏目');
+    return;
+  }
   form.value.articleContent = content.value;
   form.value.tags = toTagsJson(tagNames.value);
   form.value.beginDate = tsToStr(beginDateTs.value);
@@ -507,8 +515,8 @@ async function handlePublish() {
   }
   try {
     const res = submitId ? await saveInfoArticleUpdate(form.value) : await saveInfoArticlePublish(form.value);
-    // 业务失败（如「仅作者本人可编辑该文章」）走的是 code!=200 的扁平 error，不抛异常；
-    // 全局拦截器已把后端原文提示出来，这里只负责不再叠加一条成功提示
+    // 业务失败（如「仅作者本人可编辑该文章」）是 code!=200，本仓封装会把它 re-throw，
+    // 由下面的 catch 兜住；传输失败才走 res.error。两条通道都不能落到 message.success。
     if (res?.error) return;
     message.success(submitId ? '保存成功' : '发布成功');
     handleReset();
@@ -565,9 +573,9 @@ watch(
 
 /**
  * 后端全局把数字序列化成字符串（JacksonConfig 的 NumberAsStringSerializer），
- * 而 NInputNumber 的 value 只认 number|null，直接塞字符串会显示成空。
+ * 而 NInputNumber 的 value 只认数字（空值用 undefined 表示），直接塞字符串会显示成空。
  */
-function toNum(value: unknown, fallback: number | null = null): number | null {
+function toNum(value: unknown, fallback?: number): number | undefined {
   if (value === null || value === undefined || value === '') return fallback;
   const n = Number(value);
   return Number.isNaN(n) ? fallback : n;
@@ -636,11 +644,12 @@ async function restoreScopeLabels(data: any) {
       const map = new Map<string, any>((roles || []).map((r: any) => [String(r.roleId ?? r.id), r]));
       selectedRoles.value = roleIds.map(id => {
         const r = map.get(id);
-        return { id, roleId: Number(id), roleName: r?.roleName || r?.name || id } as RoleItem;
+        // 查不到名称时退化成 ID 本身，配合下面的提示说明原因，不能让标签显示成空白
+        return { id: Number(id), roleId: Number(id), roleName: r?.roleName || r?.name || id };
       });
-    } catch (e) {
-      console.error('回显可见角色失败', e);
-      selectedRoles.value = roleIds.map(id => ({ id, roleId: Number(id), roleName: id }) as RoleItem);
+    } catch (error) {
+      message.error(requestErrorText(error, '可见角色名称加载失败，暂以角色 ID 显示'));
+      selectedRoles.value = roleIds.map(id => ({ id: Number(id), roleId: Number(id), roleName: id }));
     }
   } else {
     selectedRoles.value = [];
@@ -654,9 +663,14 @@ async function restoreScopeLabels(data: any) {
  */
 async function loadArticleDetail(id: string | number) {
   try {
-    const res: any = await fetchInfoArticleDetail(String(id));
-    const data = res?.data || res;
-    if (!data) return;
+    const result = await settleRequest(() => fetchInfoArticleDetail(String(id)));
+    // 失败/空返回都不能继续回填：以前的 `res?.data || res` 在失败时会拿到响应包装对象，
+    // 把五十多个字段全刷成默认值，用户点保存等于用空表单覆盖掉那篇文章。
+    const data: any = result.ok ? result.data : null;
+    if (!data) {
+      message.error(result.ok ? '文章详情为空，已停止回填' : requestErrorText(result.error, '文章详情加载失败'));
+      return;
+    }
     echoing = true;
     form.value = {
       ...form.value,
@@ -758,8 +772,8 @@ async function loadArticleDetail(id: string | number) {
             </NGridItem>
             <!-- 栏目（20261104-chenweihua-新增一级栏目下拉，新闻类型随其级联） -->
             <NGridItem :span="8">
-              <NFormItem label="栏目">
-                <NSelect v-model:value="form.columnId" :options="columnOptions" placeholder="请选择栏目" clearable />
+              <NFormItem label="栏目" required>
+                <NSelect v-model:value="form.columnId" :options="columnOptions" placeholder="请选择栏目" />
               </NFormItem>
             </NGridItem>
             <!-- 新闻类型（20261104-chenweihua-选栏目下分类，与原"分类"项同字段 classId，已合并避免重复绑定） -->
@@ -1197,7 +1211,7 @@ async function loadArticleDetail(id: string | number) {
         <div class="preview-content">
           <div class="preview-title">{{ form.articleTitle || '（未填写标题）' }}</div>
           <div class="preview-meta">
-            <span>发布人：当前用户</span>
+            <span v-if="publisherName">发布人：{{ publisherName }}</span>
             <span v-if="form.description" class="preview-desc">{{ form.description }}</span>
           </div>
           <div v-if="content" class="preview-body" v-html="sanitizeRichTextHtml(content)" />

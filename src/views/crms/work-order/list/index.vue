@@ -84,7 +84,7 @@ const WORK_ORDER_SORT_FIELDS: CrmSortField[] = [
 const router = useRouter();
 const message = useMessage();
 const dialog = useDialog();
-const { hasAuth } = useAuth();
+const { hasAuth, hasRole } = useAuth();
 const store = useCrmStore();
 const authStore = useAuthStore();
 
@@ -109,6 +109,12 @@ const currentUserId = computed(() => {
   const userId = authStore.userInfo.user?.userId;
   return userId === undefined || userId === null ? '' : String(userId);
 });
+
+/** 查询构造器要的现状：我是谁（页签「我发起的/我处理的」）+ 我是不是管理员（数据范围口径） */
+const viewer = computed(() => ({
+  userId: currentUserId.value,
+  isSuperAdmin: hasRole(['superadmin', 'admin'])
+}));
 
 /** 部门下拉：从人员目录去重生成（不写死选项） */
 const deptOptions = computed(() => {
@@ -136,11 +142,7 @@ async function loadData(): Promise<void> {
   loading.value = true;
   try {
     const res = await crmWorkOrderApi.page({
-      ...buildWorkOrderQuery(
-        filters.value,
-        { pageNum: page.value, pageSize: pageSize.value },
-        { userId: currentUserId.value }
-      ),
+      ...buildWorkOrderQuery(filters.value, { pageNum: page.value, pageSize: pageSize.value }, viewer.value),
       ...crmSortQuery(sortState.value)
     });
     rows.value = res.rows;
@@ -425,7 +427,7 @@ const rowKey = (row: CrmWorkOrder): string => row.id;
 
 /** 导出用的查询条件 */
 const exportQuery = computed<Record<string, unknown>>(() => ({
-  ...buildWorkOrderQuery(filters.value, { pageNum: 1, pageSize: 10 }, { userId: currentUserId.value })
+  ...buildWorkOrderQuery(filters.value, { pageNum: 1, pageSize: 10 }, viewer.value)
 }));
 
 watch(

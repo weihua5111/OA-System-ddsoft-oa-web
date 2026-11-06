@@ -101,6 +101,9 @@ const chartOption = computed(() =>
   )
 );
 
+/** 空态遮罩：有数据行就必须撤掉 —— 遮罩是无条件渲染的，写死文案会让真数据显示成「暂无数据」 */
+const chartEmpty = computed(() => (rows.value.length ? '' : '暂无数据'));
+
 /** 时间戳 → yyyy-MM-dd */
 function toDateText(timestamp: number): string {
   const date = new Date(timestamp);
@@ -192,7 +195,7 @@ onMounted(() => {
       <template #header>
         <span class="crm-biz-comprehensive__chart-title">{{ metricLabel }}趋势</span>
       </template>
-      <CrmStatChart :option="chartOption" height="520px" empty="暂无数据" />
+      <CrmStatChart :option="chartOption" height="520px" :empty="chartEmpty" />
     </NCard>
   </CrmPageShell>
 </template>

@@ -19,7 +19,6 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useDialog, useMessage } from 'naive-ui';
 import { crmExportRecordApi } from '@/service/api/crms';
 import { useCrmStore } from '@/store/modules/crms';
-import { useAuthStore } from '@/store/modules/auth';
 import { useAuth } from '@/hooks/business/auth';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
@@ -33,9 +32,8 @@ import { RECORD_PERMS } from '@/views/crms/record/perms';
 import {
   SCOPE_TABS,
   filterRowsByPersonName,
-  filterRowsByScope,
   resolvePerson,
-  resolveScope
+  scopeTabToDataScope
 } from '@/views/crms/utils/scope-filter';
 import type { ScopeTabKey } from '@/views/crms/utils/scope-filter';
 import { crmScrollX } from '@/views/crms/utils/column';
@@ -46,7 +44,6 @@ defineOptions({ name: 'CrmExportRecordList' });
 const store = useCrmStore();
 const message = useMessage();
 const dialog = useDialog();
-const authStore = useAuthStore();
 const { hasAuth } = useAuth();
 
 const rows = ref<CrmExportRecord[]>([]);
@@ -73,18 +70,6 @@ const advanced = ref({
 
 const statusOptions = buildCrmOptions(CRM_RECORD_STATUS_LABEL);
 
-/** 当前登录人 id */
-const currentUserId = computed(() => {
-  const userId = authStore.userInfo.user?.userId;
-  return userId === undefined || userId === null ? '' : String(userId);
-});
-
-/** 当前登录人部门 id（人员目录里反查；登录态里没有部门字段） */
-const currentDeptId = computed(() => {
-  const me = userOptions.value.find(item => item.value === currentUserId.value);
-  return me?.deptId ?? '';
-});
-
 /** 已选人员（多选） */
 const selectedPersons = computed<CrmPickerOption[]>(() =>
   filters.value.personIds
@@ -92,31 +77,23 @@ const selectedPersons = computed<CrmPickerOption[]>(() =>
     .filter((item): item is CrmPickerOption => Boolean(item))
 );
 
-/** 页签取数口径（导出记录有 creator_id，后端能精确过滤） */
-const scopePlan = computed(() =>
-  resolveScope(activeTab.value, {
-    currentUserId: currentUserId.value,
-    currentDeptId: currentDeptId.value,
-    supportsCreatorId: true
-  })
-);
-
 /** 人员多选取数口径 */
-const personPlan = computed(() => resolvePerson(selectedPersons.value, true));
+const personPlan = computed(() => resolvePerson(selectedPersons.value));
 
 /** 组装查询条件 */
 function buildQuery(): CrmExportRecordQuery {
   const query: CrmExportRecordQuery = {
     pageNum: page.value,
     pageSize: pageSize.value,
+    // 20261106-chenweihua（审计 C-2）：页签翻成契约里的 scope，由后端按登录人算口径
+    // （导出记录的归属列是 creator_id）；「操作人员」单选时以用户选的人为准。
+    scope: scopeTabToDataScope(activeTab.value),
     module: advanced.value.module ?? undefined,
     status: advanced.value.status ?? undefined,
     dateStart: filters.value.dateRange ? filters.value.dateRange[0] : undefined,
     dateEnd: filters.value.dateRange ? filters.value.dateRange[1] : undefined
   };
-  const creatorId = personPlan.value.creatorId ?? scopePlan.value.creatorId;
-  if (creatorId) query.creatorId = creatorId;
-  if (scopePlan.value.deptId) query.deptId = scopePlan.value.deptId;
+  if (personPlan.value.creatorId) query.creatorId = personPlan.value.creatorId;
   return query;
 }
 
@@ -142,20 +119,12 @@ async function loadOptions(): Promise<void> {
   }
 }
 
-/** 表格真正展示的行（多选人员时后端表达不了，落在前端） */
+/** 表格真正展示的行（页签口径在后端；这里只剩「操作人员」多选时后端表达不了的那一段） */
 const displayRows = computed<CrmExportRecord[]>(() => {
-  let list = rows.value;
-  if (scopePlan.value.clientOnly) {
-    list = filterRowsByScope(list, activeTab.value, {
-      getters: { userId: row => row.creatorId, deptId: row => row.deptId },
-      currentUserId: currentUserId.value,
-      currentDeptId: currentDeptId.value
-    });
-  }
   if (personPlan.value.clientNames.length) {
-    list = filterRowsByPersonName(list, personPlan.value.clientNames, row => row.creatorName);
+    return filterRowsByPersonName(rows.value, personPlan.value.clientNames, row => row.creatorName);
   }
-  return list;
+  return rows.value;
 });
 
 function handleSearch(): void {
@@ -344,9 +313,6 @@ onMounted(() => {
       </NPopover>
     </div>
 
-    <NAlert v-if="scopePlan.note" type="warning" :bordered="false" size="small" class="crm-export-record__tip">
-      {{ scopePlan.note }}
-    </NAlert>
     <NAlert v-if="personPlan.note" type="warning" :bordered="false" size="small" class="crm-export-record__tip">
       {{ personPlan.note }}
     </NAlert>

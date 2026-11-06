@@ -183,8 +183,3 @@ export function formatRangeTime(date: Date): string {
     `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
   );
 }
-
-/** 供其它组件复用的：把区间写进查询参数 */
-export function toQueryRange(range: FlowEventRange): { startTime: string; endTime: string } {
-  return { startTime: formatRangeTime(range.start), endTime: formatRangeTime(range.end) };
-}

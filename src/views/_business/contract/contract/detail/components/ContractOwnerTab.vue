@@ -178,23 +178,23 @@ const emit = defineEmits<{
 
 /** 变更类型映射 */
 const CHANGE_TYPE_MAP: Record<string, { label: string; color: string }> = {
-  assign: { label: 'Assign', color: '#0088fe' },
-  transfer: { label: 'Transfer', color: '#e6a23c' },
-  remove: { label: 'Remove', color: '#f56c6c' }
+  assign: { label: '指派', color: '#0088fe' },
+  transfer: { label: '移交', color: '#e6a23c' },
+  remove: { label: '移除', color: '#f56c6c' }
 };
 
 /** 权限类型映射 */
 const PERMISSION_TYPE_MAP: Record<PermissionType, { label: string; key: string }> = {
-  view: { label: 'View', key: 'view' },
-  edit: { label: 'Edit', key: 'edit' },
-  approve: { label: 'Approve', key: 'approve' },
-  delete: { label: 'Delete', key: 'delete' }
+  view: { label: '查看', key: 'view' },
+  edit: { label: '编辑', key: 'edit' },
+  approve: { label: '审批', key: 'approve' },
+  delete: { label: '删除', key: 'delete' }
 };
 
 /** 交接状态映射 */
 const HANDOVER_STATUS_MAP: Record<string, { label: string; type: 'warning' | 'success' }> = {
-  pending: { label: 'Pending', type: 'warning' },
-  confirmed: { label: 'Confirmed', type: 'success' }
+  pending: { label: '待确认', type: 'warning' },
+  confirmed: { label: '已确认', type: 'success' }
 };
 
 // ==================== Props & Emits ====================
@@ -228,11 +228,11 @@ const currentTab = ref<string>('history');
 
 /** 变更抽屉显示状态 */
 const changeDrawerVisible = ref(false);
-const changeDrawerTitle = ref('Owner Change');
+const changeDrawerTitle = ref('负责人变更');
 
 /** 交接抽屉显示状态 */
 const handoverDrawerVisible = ref(false);
-const handoverDrawerTitle = ref('Create Handover');
+const handoverDrawerTitle = ref('新增交接');
 
 /** 表单引用 */
 const changeFormRef = ref();
@@ -257,13 +257,13 @@ const handoverFormData = reactive<HandoverFormData>({
 
 /** 表单验证规则 */
 const changeFormRules: Record<string, FormItemRule[]> = {
-  newOwnerId: [{ required: true, message: 'Please select new owner', trigger: 'change' }],
-  changeReason: [{ required: true, message: 'Please enter change reason', trigger: 'blur' }],
-  effectiveDate: [{ required: true, message: 'Please select effective date', trigger: 'change' }]
+  newOwnerId: [{ required: true, message: '请选择新负责人', trigger: 'change' }],
+  changeReason: [{ required: true, message: '请输入变更原因', trigger: 'blur' }],
+  effectiveDate: [{ required: true, message: '请选择生效日期', trigger: 'change' }]
 };
 
 const handoverFormRules: Record<string, FormItemRule[]> = {
-  content: [{ required: true, message: 'Please enter handover content', trigger: 'blur' }]
+  content: [{ required: true, message: '请输入交接内容', trigger: 'blur' }]
 };
 
 /** 用户选择弹窗 */
@@ -287,7 +287,7 @@ const timelineData = computed(() => {
 /** 权限表格列定义 */
 const permissionColumns = computed<DataTableColumns<OwnerPermission>>(() => [
   {
-    title: 'User',
+    title: '用户',
     key: 'userName',
     width: 180,
     render(row) {
@@ -306,13 +306,13 @@ const permissionColumns = computed<DataTableColumns<OwnerPermission>>(() => [
     }
   },
   {
-    title: 'Department',
+    title: '部门',
     key: 'department',
     width: 120,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'View',
+    title: '查看',
     key: 'view',
     width: 80,
     align: 'center',
@@ -325,7 +325,7 @@ const permissionColumns = computed<DataTableColumns<OwnerPermission>>(() => [
     }
   },
   {
-    title: 'Edit',
+    title: '编辑',
     key: 'edit',
     width: 80,
     align: 'center',
@@ -338,7 +338,7 @@ const permissionColumns = computed<DataTableColumns<OwnerPermission>>(() => [
     }
   },
   {
-    title: 'Approve',
+    title: '审批',
     key: 'approve',
     width: 90,
     align: 'center',
@@ -351,7 +351,7 @@ const permissionColumns = computed<DataTableColumns<OwnerPermission>>(() => [
     }
   },
   {
-    title: 'Delete',
+    title: '删除',
     key: 'delete',
     width: 80,
     align: 'center',
@@ -364,7 +364,7 @@ const permissionColumns = computed<DataTableColumns<OwnerPermission>>(() => [
     }
   },
   {
-    title: 'Create Time',
+    title: '创建时间',
     key: 'createTime',
     width: 140,
     render(row) {
@@ -376,7 +376,7 @@ const permissionColumns = computed<DataTableColumns<OwnerPermission>>(() => [
 /** 交接记录表格列定义 */
 const handoverColumns = computed<DataTableColumns<HandoverRecord>>(() => [
   {
-    title: 'From Owner',
+    title: '原负责人',
     key: 'fromOwner',
     width: 120,
     render(row) {
@@ -391,7 +391,7 @@ const handoverColumns = computed<DataTableColumns<HandoverRecord>>(() => [
     }
   },
   {
-    title: 'To Owner',
+    title: '新负责人',
     key: 'toOwner',
     width: 120,
     render(row) {
@@ -402,7 +402,7 @@ const handoverColumns = computed<DataTableColumns<HandoverRecord>>(() => [
     }
   },
   {
-    title: 'Content',
+    title: '内容',
     key: 'content',
     ellipsis: { tooltip: true },
     render(row) {
@@ -414,7 +414,7 @@ const handoverColumns = computed<DataTableColumns<HandoverRecord>>(() => [
     }
   },
   {
-    title: 'Date',
+    title: '日期',
     key: 'handoverDate',
     width: 140,
     render(row) {
@@ -422,7 +422,7 @@ const handoverColumns = computed<DataTableColumns<HandoverRecord>>(() => [
     }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 100,
     align: 'center',
@@ -440,7 +440,7 @@ const handoverColumns = computed<DataTableColumns<HandoverRecord>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 120,
     fixed: 'right',
@@ -456,7 +456,7 @@ const handoverColumns = computed<DataTableColumns<HandoverRecord>>(() => [
               text: true,
               onClick: () => handleConfirmHandover(row)
             },
-            { default: () => 'Confirm' }
+            { default: () => '确认' }
           )
         );
       }
@@ -467,8 +467,8 @@ const handoverColumns = computed<DataTableColumns<HandoverRecord>>(() => [
 
 /** 变更类型选项 */
 const changeTypeOptions = computed<SelectOption[]>(() => [
-  { label: 'New Assign', value: 'assign' },
-  { label: 'Transfer', value: 'transfer' }
+  { label: '新增分配', value: 'assign' },
+  { label: '移交', value: 'transfer' }
 ]);
 
 // ==================== 方法 ====================
@@ -476,7 +476,7 @@ const changeTypeOptions = computed<SelectOption[]>(() => [
 /** 打开变更抽屉 */
 function openChangeDrawer() {
   resetChangeForm();
-  changeDrawerTitle.value = 'Owner Change';
+  changeDrawerTitle.value = '负责人变更';
   changeDrawerVisible.value = true;
 }
 
@@ -493,7 +493,7 @@ function resetChangeForm() {
 /** 打开交接抽屉 */
 function openHandoverDrawer() {
   resetHandoverForm();
-  handoverDrawerTitle.value = 'Create Handover';
+  handoverDrawerTitle.value = '新增交接';
   handoverDrawerVisible.value = true;
 }
 
@@ -520,13 +520,13 @@ function handlePermissionChange(permission: OwnerPermission, type: PermissionTyp
 function handleSubmitChange() {
   changeFormRef.value?.validate((errors: unknown) => {
     if (errors) {
-      message.error('Please fill in all required fields');
+      message.error('请填写所有必填项');
       return;
     }
 
     emit('change-owner', { ...changeFormData });
     changeDrawerVisible.value = false;
-    message.success('Owner change submitted successfully');
+    message.success('负责人变更已提交');
     resetChangeForm();
   });
 }
@@ -535,13 +535,13 @@ function handleSubmitChange() {
 function handleSubmitHandover() {
   handoverFormRef.value?.validate((errors: unknown) => {
     if (errors) {
-      message.error('Please fill in all required fields');
+      message.error('请填写所有必填项');
       return;
     }
 
     emit('create-handover', { ...handoverFormData });
     handoverDrawerVisible.value = false;
-    message.success('Handover created successfully');
+    message.success('交接记录已创建');
     resetHandoverForm();
   });
 }
@@ -613,7 +613,7 @@ function handleSelectUser() {
           </div>
           <div v-if="currentOwner.startDate" class="owner-dates">
             <NIcon :component="TimeOutline" :size="14" aria-hidden="true" />
-            Start Date: {{ currentOwner.startDate }}
+            开始日期：{{ currentOwner.startDate }}
           </div>
         </div>
         <div v-if="editable" class="owner-actions">
@@ -621,7 +621,7 @@ function handleSelectUser() {
             <template #icon>
               <NIcon :component="PersonAddOutline" aria-hidden="true" />
             </template>
-            Change Owner
+            变更负责人
           </NButton>
         </div>
       </div>
@@ -631,11 +631,11 @@ function handleSelectUser() {
     <NCard :bordered="false" class="tabs-card">
       <NTabs v-model:value="currentTab" type="line" animated>
         <!-- History Tab -->
-        <NTabPane name="history" tab="History">
+        <NTabPane name="history" tab="变更历史">
           <template #tab>
             <NSpace align="center" :size="4">
               <NIcon :component="TimeOutline" :size="16" aria-hidden="true" />
-              <span>History</span>
+              <span>变更历史</span>
               <NTag v-if="historyList.length > 0" size="small" round type="info">
                 {{ historyList.length }}
               </NTag>
@@ -643,10 +643,10 @@ function handleSelectUser() {
           </template>
 
           <div class="tab-content">
-            <NEmpty v-if="historyList.length === 0" description="No owner change history">
+            <NEmpty v-if="historyList.length === 0" description="暂无负责人变更历史">
               <template #extra>
                 <NButton v-if="editable" type="primary" size="small" @click="openChangeDrawer">
-                  First Assignment
+                  首次分配
                 </NButton>
               </template>
             </NEmpty>
@@ -673,18 +673,18 @@ function handleSelectUser() {
                 </template>
                 <div class="timeline-content">
                   <p v-if="item.changeReason" class="timeline-reason">
-                    <strong>Reason:</strong>
+                    <strong>变更原因：</strong>
                     {{ item.changeReason }}
                   </p>
                   <p v-if="item.handoverNote" class="timeline-handover">
-                    <strong>Handover:</strong>
+                    <strong>交接内容：</strong>
                     {{ item.handoverNote }}
                   </p>
                   <p class="timeline-dates">
                     {{ item.startDate }}
                     <template v-if="item.endDate">- {{ item.endDate }}</template>
                   </p>
-                  <p v-if="item.operatorName" class="timeline-operator">Operator: {{ item.operatorName }}</p>
+                  <p v-if="item.operatorName" class="timeline-operator">经办人：{{ item.operatorName }}</p>
                 </div>
               </NTimelineItem>
             </NTimeline>
@@ -692,11 +692,11 @@ function handleSelectUser() {
         </NTabPane>
 
         <!-- Permissions Tab -->
-        <NTabPane name="permissions" tab="Permissions">
+        <NTabPane name="permissions" tab="权限">
           <template #tab>
             <NSpace align="center" :size="4">
               <NIcon :component="ShieldOutline" :size="16" aria-hidden="true" />
-              <span>Permissions</span>
+              <span>权限</span>
               <NTag v-if="permissionList.length > 0" size="small" round type="info">
                 {{ permissionList.length }}
               </NTag>
@@ -707,7 +707,7 @@ function handleSelectUser() {
             <div class="action-bar">
               <div class="action-bar__left">
                 <NAlert type="info" :show-icon="false" :bordered="false">
-                  {{ permissionList.length }} users with permissions
+                  共 {{ permissionList.length }} 位授权用户
                 </NAlert>
               </div>
               <div v-if="editable" class="action-bar__right">
@@ -715,7 +715,7 @@ function handleSelectUser() {
                   <template #icon>
                     <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
-                  Add User
+                  添加用户
                 </NButton>
               </div>
             </div>
@@ -730,20 +730,20 @@ function handleSelectUser() {
               :scroll-x="800"
             />
 
-            <NEmpty v-if="permissionList.length === 0" description="No users with permissions" class="empty-state">
+            <NEmpty v-if="permissionList.length === 0" description="暂无授权用户" class="empty-state">
               <template #extra>
-                <NButton v-if="editable" type="primary" size="small" @click="handleSelectUser">Add First User</NButton>
+                <NButton v-if="editable" type="primary" size="small" @click="handleSelectUser">添加首个用户</NButton>
               </template>
             </NEmpty>
           </div>
         </NTabPane>
 
         <!-- Handover Tab -->
-        <NTabPane name="handover" tab="Handover">
+        <NTabPane name="handover" tab="交接记录">
           <template #tab>
             <NSpace align="center" :size="4">
               <NIcon :component="DocumentTextOutline" :size="16" aria-hidden="true" />
-              <span>Handover</span>
+              <span>交接记录</span>
               <NTag v-if="handoverList.length > 0" size="small" round type="warning">
                 {{ pendingHandoverCount || '' }}
               </NTag>
@@ -754,7 +754,7 @@ function handleSelectUser() {
             <div class="action-bar">
               <div class="action-bar__left">
                 <NAlert type="info" :show-icon="false" :bordered="false">
-                  {{ handoverList.length }} handover records
+                  共 {{ handoverList.length }} 条交接记录
                 </NAlert>
               </div>
               <div v-if="editable" class="action-bar__right">
@@ -762,7 +762,7 @@ function handleSelectUser() {
                   <template #icon>
                     <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
-                  New Handover
+                  新增交接
                 </NButton>
               </div>
             </div>
@@ -777,7 +777,7 @@ function handleSelectUser() {
               :scroll-x="900"
             />
 
-            <NEmpty v-if="handoverList.length === 0" description="No handover records" class="empty-state">
+            <NEmpty v-if="handoverList.length === 0" description="暂无交接记录" class="empty-state">
               <template #extra>
                 <NButton v-if="editable" type="primary" size="small" @click="openHandoverDrawer">
                   Create First Handover

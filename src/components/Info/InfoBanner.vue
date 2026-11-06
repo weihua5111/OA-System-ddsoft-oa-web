@@ -5,9 +5,9 @@
  */
 import { useRouter } from 'vue-router';
 import type { InfoArticle } from '@/service/api/info/types';
-import { stripHtml } from '@/utils/info';
+import { activateByKeyboard, resolveMediaUrl, stripHtml } from '@/utils/info';
 
-const props = defineProps<Props>();
+defineProps<Props>();
 
 defineOptions({ name: 'InfoBanner' });
 
@@ -21,13 +21,18 @@ const router = useRouter();
 
 /** 跳转文章详情 */
 function goDetail(id: string) {
-  router.push(`/info/article/detail/${id}`);
+  router.push(`/info/news/detail/${id}`);
 }
 
-/** 取卡片背景：文章无封面字段，统一用渐变底色 + 置顶色点缀 */
+/** 取卡片背景：文章配了封面图就铺封面图，没配才用渐变底色（下方 .banner-mask 负责压暗保证标题可读） */
 function cardStyle(item: InfoArticle) {
-  void item;
-  return { background: 'linear-gradient(135deg, #2b5de9, #7b68ee)' };
+  const cover = resolveMediaUrl(item.image);
+  if (!cover) return { background: 'linear-gradient(135deg, #2b5de9, #7b68ee)' };
+  return {
+    backgroundImage: `url(${cover})`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center'
+  };
 }
 </script>
 
@@ -41,8 +46,8 @@ function cardStyle(item: InfoArticle) {
       role="button"
       tabindex="0"
       @click="goDetail(item.id)"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="activateByKeyboard($event)"
+      @keydown.space.prevent="activateByKeyboard($event)"
     >
       <div class="banner-mask" />
       <div class="banner-content">

@@ -27,7 +27,7 @@ import { formatCrmAmount, formatCrmNumber, formatCrmPercent } from '@/views/crms
 import { formatCrmDateOnly } from '@/views/crms/utils/date-range';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmAnalysisFilterBar from '@/views/crms/stat/components/CrmAnalysisFilterBar.vue';
-import CrmEChart from '@/views/crms/stat/components/CrmEChart.vue';
+import CrmStatChart from '@/views/crms/stat/components/CrmStatChart.vue';
 import {
   CRM_STAT_DEFAULT_GRANULARITY,
   CRM_STAT_GRANULARITY_OPTIONS,
@@ -105,6 +105,16 @@ const rowsByDimension = ref<Record<string, CrmCustomerStatVO[]>>({});
 /** 取某个维度的数据 */
 function blockRows(dimension: string): CrmCustomerStatVO[] {
   return rowsByDimension.value[dimension] ?? [];
+}
+
+/**
+ * 某个维度区块的空态文案。
+ *
+ * 20261106-chenweihua：遮罩在 CrmStatChart 里是「传了文案就无条件显示」，
+ * 判空必须留在知道数据的调用方 —— 这里按维度判，某一块没数据只遮那一块。
+ */
+function blockChartEmpty(dimension: string): string {
+  return blockRows(dimension).length ? '' : '暂无数据';
 }
 
 /** 区块表格列 */
@@ -254,7 +264,7 @@ onMounted(() => {
 
       <div class="crm-attribute__block-body">
         <div class="crm-attribute__chart">
-          <CrmEChart :option="blockChartOption(block)" height="320px" />
+          <CrmStatChart :option="blockChartOption(block)" height="320px" :empty="blockChartEmpty(block.dimension)" />
         </div>
         <div class="crm-attribute__table">
           <NDataTable

@@ -2,237 +2,293 @@
 /**
  * OKR 复盘沉淀（O9）
  *
- * 20261010-chenweihua:
- * - 四象限（Keep / Improve / Learn / 下季怎么改）是复盘的固定骨架，
- *   四块等高卡靠 grid 实现，不引任何图表/布局库；
- * - 「复制上季」（团队决策 #5）在本页生成本地预填草稿卡，不调接口；
- * - 经验库（Tab2）从所有周期的 learnContent 派生 —— 跨周期可检索的学习库
- *   本质就是复盘「学到了什么」的聚合，单独建表会与复盘内容双写失配。
+ * 20261106-chenweihua：接线真实复盘接口，六处口径纠正——
+ * 1. 🔴 字段改名：`keepContent/improveContent/learnContent` 在后端实体里不存在，
+ *    真实列是 `good_points / bad_points / learnings / next_actions`（契约 §4.8 F17）。
+ *    旧页面读的三个键全是 undefined，四象限因此永远显示「（空）」，
+ *    而「下季怎么改」那一维在旧表单里根本没有输入框。
+ * 2. 🔴 写接口换真实端点：旧页面调的 `createReview` 不存在（整页编译不过）。
+ *    现在是 draft / submit / share / remove 四个，草稿与提交分开，
+ *    后端只在 submit 校验四维齐全。
+ * 3. 🔴 删掉假数据源：`teamNameMap`（写死 3 个团队名）、周期名映射 `{c1:'2026 Q3'…}`、
+ *    以及关键词→标签的 `LIBRARY_TAGS`/`TAG_RULES` 自制分类器。
+ *    经验库改用后端真实能力：`GET /okr/review/library/search`，按维度检索、跨周期召回。
+ * 4. 状态码改后端小写值（`draft|submitted`、`completed|abandoned`）。旧代码比对
+ *    `'DONE'`/`'ABANDONED'` 恒为 false ⇒ 「关闭目标」永远 0，已放弃的目标也排除不掉；
+ *    卡头还硬写 `StatusBadge status="DONE"`，把每篇复盘都标成「已完成」。
+ * 5. 🔴 删「超额目标」统计卡：`ProgressCalculator.calcPercent` 把进度夹在 0-100，
+ *    后端不存在「超额」这个可观测状态，留着就是界面承诺了数据里没有的东西。
+ *    达成度也不再前端现算，直接读 `kr.progress`。
+ * 6. 关联目标改回可空（`objective_id` 无 NOT NULL 约束），周期级复盘由此有了入口。
+ *
+ * 已提交的复盘不提供「编辑」：后端 `saveDraft` 明确拒绝已提交记录，
+ * 而 `/review/submit` 重复提交会按 body 里的 `isShared`（前端不传即为 null→'0'）覆盖，
+ * 静默把已分享的复盘撤出学习库。宁可少一个入口，也不做一个会丢数据的按钮。
  */
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref, watch, watchEffect } from 'vue';
 import { useRouter } from 'vue-router';
-import { createReview, fetchKeyResults, fetchObjectives, fetchReviews } from '@/service/api/okr';
+import {
+  fetchCycles,
+  fetchKeyResults,
+  fetchObjectives,
+  fetchReviews,
+  fetchReviewsByCycle,
+  removeReview,
+  saveReviewDraft,
+  shareReview,
+  submitReview
+} from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
-import SectionCard from '@/views/okr/components/SectionCard.vue';
-import OkrTitleLink from '@/views/okr/components/OkrTitleLink.vue';
-import StatCard from '@/views/okr/components/StatCard.vue';
-import StatusBadge from '@/views/okr/components/StatusBadge.vue';
-import OkrReviewForm from '@/views/okr/components/OkrReviewForm.vue';
-import OkrQuadCard from '@/views/okr/components/OkrQuadCard.vue';
+import EmptyState from '@/views/okr/components/EmptyState.vue';
 import OkrExtremeCard from '@/views/okr/components/OkrExtremeCard.vue';
+import OkrLibraryPanel from '@/views/okr/components/OkrLibraryPanel.vue';
+import OkrQuadCard from '@/views/okr/components/OkrQuadCard.vue';
+import OkrReviewForm from '@/views/okr/components/OkrReviewForm.vue';
+import OkrTitleLink from '@/views/okr/components/OkrTitleLink.vue';
+import SectionCard from '@/views/okr/components/SectionCard.vue';
+import StatCard from '@/views/okr/components/StatCard.vue';
 import { useOkrPage } from '@/views/okr/composables/useOkrPage';
-import { calcAchievement, calcProgress } from '@/views/okr/utils/score';
-import { ellipsis, formatDate } from '@/views/okr/utils/format';
+import { useOkrUserOptions } from '@/views/okr/composables/useOkrUserOptions';
+import { calcWeightedProgress, krProgressPercent } from '@/views/okr/utils/score';
+import { PLACEHOLDER, ellipsis, formatDateTime } from '@/views/okr/utils/format';
 import { notifyError, notifySuccess, notifyWarn } from '@/views/okr/utils/notify';
-import { OKR_SEMANTIC } from '@/views/okr/tokens';
-import type { OkrKeyResult, OkrObjective, OkrReview } from '@/types/api/okr';
+import { REVIEW_STATUS_LABEL } from '@/types/api/okr';
+import type { OkrCycle, OkrKeyResult, OkrReview, OkrReviewInput } from '@/types/api/okr';
 
 const router = useRouter();
 const store = useOkrStore();
 
-const { data: reviews } = useOkrPage(fetchReviews);
+// 🔴 复盘/目标/KR 都按 store.query 过滤（当前周期 + 部门 + 关键词），页面不再自己筛 cycleId：
+// 服务端过滤与其余 12 个页面同一口径，本地再 filter 一次只会造成「筛选条变了但列表没变」
+const { data: reviews, loading, error } = useOkrPage(fetchReviews);
 const { data: objectives } = useOkrPage(fetchObjectives);
 const { data: krs } = useOkrPage(fetchKeyResults);
+// 周期取全量：本页要按起止日期找「上一周期」，带上 cycleId 就永远只剩当前周期
+const { data: cycles } = useOkrPage(() => fetchCycles());
+
+const users = useOkrUserOptions();
+onMounted(users.load);
+watchEffect(() => {
+  if (users.failed.value) notifyError(new Error('负责人列表加载失败，请检查权限或稍后重试'));
+});
 
 const tab = ref<'current' | 'library'>('current');
 
-/** 团队名（objectives 里带 teamId，mock 有 teamName 辅助但页面统一走 teamId→名称映射） */
-const teamNameMap: Record<string, string> = { t1: '产品团队', t2: '技术团队', t3: '设计团队' };
+/** NTabs 抛出的 value 比这里的两个字面量宽，收回来避免模板类型报错 */
+function setTab(value: string | number): void {
+  tab.value = value === 'library' ? 'library' : 'current';
+}
 
-/** 当前周期复盘 */
-const currentReviews = computed(() => (reviews.value ?? []).filter(r => r.cycleId === store.cycleId));
+/* ---------- 字典 ---------- */
 
-/** 上一周期复盘（复制上季的来源） */
-const previousReviews = computed(() => (reviews.value ?? []).filter(r => r.cycleId !== store.cycleId));
+const currentCycle = computed<OkrCycle | null>(() => (cycles.value ?? []).find(c => c.id === store.cycleId) ?? null);
 
-/**
- * 20261104-chenweihua:「复制上季」保留本地预填草稿 UX（不调接口拉取），
- * 用户确认后通过 createReview 落库。草稿本身不写库，仅作编辑辅助。
- */
-const draft = ref<OkrReview | null>(null);
+const cycleNameById = computed(() => {
+  const map = new Map<string, string>();
+  (cycles.value ?? []).forEach(c => map.set(c.id, c.cycleName));
+  return map;
+});
 
-function copyPrevious(review: OkrReview): void {
-  draft.value = {
-    id: `local-review-${review.id}`,
-    cycleId: store.cycleId,
-    objectiveId: review.objectiveId,
-    keepContent: review.keepContent,
-    improveContent: review.improveContent,
-    learnContent: review.learnContent,
-    authorName: '当前用户',
-    createTime: new Date().toISOString(),
-    updateTime: new Date().toISOString()
+const objectiveTitleById = computed(() => {
+  const map = new Map<string, string>();
+  (objectives.value ?? []).forEach(o => map.set(o.id, o.title));
+  return map;
+});
+
+function cycleNameOf(cycleId: string): string {
+  return cycleNameById.value.get(cycleId) ?? cycleId;
+}
+
+/** 关联目标为空是合法状态（周期级复盘），此时给明确文案而不是把 id 当标题显示 */
+function objectiveLabel(review: OkrReview): string {
+  if (!review.objectiveId) return '周期级复盘（不挂在单个目标上）';
+  return objectiveTitleById.value.get(review.objectiveId) ?? `目标 ${review.objectiveId}`;
+}
+
+/* ---------- 本季复盘 ---------- */
+
+const currentReviews = computed(() => reviews.value ?? []);
+const submittedCount = computed(() => currentReviews.value.filter(r => r.status === 'submitted').length);
+const draftCount = computed(() => currentReviews.value.filter(r => r.status === 'draft').length);
+const sharedCount = computed(() => currentReviews.value.filter(r => r.isShared === '1').length);
+
+/** 周期平均完成率：每条 KR 的 progress 由后端算好，这里只做加权聚合 */
+const avgProgress = computed(() => calcWeightedProgress(krs.value ?? []));
+
+function progressOf(kr: OkrKeyResult): number {
+  return krProgressPercent(kr);
+}
+
+/** 最大亮点 / 最大遗憾：遗憾只在还没收口的 KR 里找，已完成与已放弃的不算遗憾 */
+const highlight = computed<OkrKeyResult | null>(() => {
+  const list = krs.value ?? [];
+  return list.length ? list.slice().sort((a, b) => progressOf(b) - progressOf(a))[0] : null;
+});
+const regret = computed<OkrKeyResult | null>(() => {
+  const open = (krs.value ?? []).filter(kr => kr.status !== 'completed' && kr.status !== 'abandoned');
+  return open.length ? open.slice().sort((a, b) => progressOf(a) - progressOf(b))[0] : null;
+});
+
+/* ---------- 新建 / 编辑 ---------- */
+
+const showWrite = ref(false);
+const submitting = ref(false);
+/** 表单初值：带 id 是编辑草稿，不带 id 是新建或「沿用上季」 */
+const formInitial = ref<OkrReviewInput | null>(null);
+
+function reviewToInput(review: OkrReview): OkrReviewInput {
+  return {
+    id: review.id,
+    cycleId: review.cycleId,
+    objectiveId: review.objectiveId ?? undefined,
+    deptId: review.deptId ?? undefined,
+    ownerId: review.ownerId ?? undefined,
+    title: review.title,
+    summary: review.summary ?? undefined,
+    goodPoints: review.goodPoints ?? undefined,
+    badPoints: review.badPoints ?? undefined,
+    learnings: review.learnings ?? undefined,
+    nextActions: review.nextActions ?? undefined
   };
 }
 
-/**
- * 放弃草稿。
- *
- * 20261010-chenweihua:只清 draft，不碰 showCreate —— 放弃草稿与关闭新建弹窗是两个独立意图，
- * 捆在一起会让用户想关弹窗时草稿也被清掉；且本函数定义在 showCreate 之前会踩 TDZ。
- */
-function discardDraft(): void {
-  draft.value = null;
+/** 复盘必须落在一个具体周期上：`cycle_id` 是 NOT NULL，周期没解析出来就先别开弹窗 */
+function requireCycle(): boolean {
+  if (store.cycleId) return true;
+  notifyWarn('当前周期尚未确定，请先在周期管理里设定当前周期');
+  return false;
 }
 
-/* ---------- 新建复盘 ---------- */
+function openCreate(): void {
+  if (!requireCycle()) return;
+  formInitial.value = null;
+  showWrite.value = true;
+}
 
-const showCreate = ref(false);
-const submitting = ref(false);
+function openEdit(review: OkrReview): void {
+  formInitial.value = reviewToInput(review);
+  showWrite.value = true;
+}
 
-/** 可复盘的目标：排除已放弃的（放弃的目标不再进入复盘视野） */
-const reviewableObjectives = computed(() =>
-  (objectives.value ?? []).filter(o => o.cycleId === store.cycleId && o.status !== 'ABANDONED')
-);
-
-const currentCycleName = computed(() => {
-  const names: Record<string, string> = { c1: '2026 Q3', c2: '2026 Q2', c3: '2026 Q4' };
-  return names[store.cycleId] ?? store.cycleId;
-});
-
-/**
- * 🔴 复盘须挂在一个目标上：四象限复盘讨论的是「这个目标为什么达成/没达成」，
- * 没有目标锚点的复盘无法归因，也无法在跨周期对比时定位到具体的事。
- */
-async function submitCreate(payload: {
-  objectiveId: string;
-  keepContent: string;
-  improveContent: string;
-  learnContent: string;
-}): Promise<void> {
-  if (!payload.objectiveId) {
-    notifyWarn('请先选择复盘关联的目标');
-    return;
-  }
-  const keepText = payload.keepContent.trim();
-  const improveText = payload.improveContent.trim();
-  const learnText = payload.learnContent.trim();
-  if (!keepText && !improveText && !learnText) {
-    notifyWarn('四象限至少填写一项，否则复盘没有内容');
-    return;
-  }
+async function onSaveDraft(payload: OkrReviewInput): Promise<void> {
   submitting.value = true;
   try {
-    await createReview({
-      cycleId: store.cycleId,
-      objectiveId: payload.objectiveId,
-      keepContent: keepText || undefined,
-      improveContent: improveText || undefined,
-      learnContent: learnText || undefined,
-      authorName: '当前用户'
-    });
-    showCreate.value = false;
-    // 草稿已转正，丢弃本地副本，否则同一份内容会以「草稿 + 正式」两条并存
-    draft.value = null;
-    notifySuccess('复盘已保存');
-    // 🔴 必须 bump：不 bump 时本季复盘列表与经验库都不会刷新
-    store.bump();
-  } catch (error) {
-    notifyError(error);
+    await saveReviewDraft(payload);
+    showWrite.value = false;
+    store.notifyWritten('复盘草稿已保存');
+  } catch (err) {
+    notifyError(err);
   } finally {
     submitting.value = false;
   }
 }
 
-/** 目标 ID → 目标标题 */
-function objectiveTitle(objectiveId: string): string {
-  return (objectives.value ?? []).find(o => o.id === objectiveId)?.title ?? objectiveId;
+async function onSubmitReview(payload: OkrReviewInput): Promise<void> {
+  submitting.value = true;
+  try {
+    await submitReview(payload);
+    showWrite.value = false;
+    // 提交默认不入学习库：共享是显式决策，不该由提交动作顺带完成
+    store.notifyWritten('复盘已提交（未进入学习库，需在卡片点「分享到学习库」）');
+  } catch (err) {
+    notifyError(err);
+  } finally {
+    submitting.value = false;
+  }
 }
 
-function percent(kr: OkrKeyResult): number {
-  return (
-    calcProgress({
-      start: kr.startValue,
-      target: kr.targetValue,
-      current: kr.currentValue,
-      direction: kr.direction
-    }) * 100
+/* ---------- 单条操作 ---------- */
+
+const acting = ref('');
+
+async function runAction(id: string, action: () => Promise<unknown>, message: string): Promise<void> {
+  if (acting.value) return;
+  acting.value = id;
+  try {
+    await action();
+    store.notifyWritten(message);
+  } catch (err) {
+    notifyError(err);
+  } finally {
+    acting.value = '';
+  }
+}
+
+async function toggleShare(review: OkrReview): Promise<void> {
+  const next = review.isShared !== '1';
+  await runAction(
+    review.id,
+    () => shareReview(review.id, next),
+    next ? `「${review.title}」已分享到学习库` : `「${review.title}」已从学习库撤下`
   );
 }
 
-/* ---------- 周期复览 ---------- */
-
-const cycleKrs = computed(() => (krs.value ?? []).filter(kr => kr.cycleId === store.cycleId));
-const avgRate = computed(() => {
-  if (!cycleKrs.value.length) return 0;
-  return cycleKrs.value.reduce((sum, kr) => sum + percent(kr), 0) / cycleKrs.value.length;
-});
-const exceededCount = computed(
-  () => cycleKrs.value.filter(kr => calcAchievement(percent(kr) / 100) === 'EXCEEDED').length
-);
-const closedCount = computed(
-  () => (objectives.value ?? []).filter(o => o.cycleId === store.cycleId && o.status === 'DONE').length
-);
-/** 最大亮点：得分最高的 KR */
-const highlight = computed(() =>
-  cycleKrs.value.length ? cycleKrs.value.slice().sort((a, b) => percent(b) - percent(a))[0] : null
-);
-/** 最大遗憾：达成度最低且未完成的 KR */
-const regret = computed(() => {
-  const unfinished = cycleKrs.value.filter(kr => kr.status !== 'DONE');
-  return unfinished.length ? unfinished.slice().sort((a, b) => percent(a) - percent(b))[0] : null;
-});
-
-/* ---------- 经验库 ---------- */
-
-const libraryKeyword = ref('');
-const libraryTag = ref<string>('全部');
-
-/** 经验标签池（与 PRD §7 一致；来源是 learnContent 的关键词归类） */
-const LIBRARY_TAGS = ['目标设定', '外部依赖', '数据治理', '流程规范', '技术债', '协作沟通', '度量体系'];
-
-/** 关键词 → 标签的粗映射：命中即打标，避免为演示数据另建标签表 */
-const TAG_RULES: Record<string, string[]> = {
-  目标设定: ['目标值', '挑战值', '承诺值', '设定'],
-  外部依赖: ['依赖', '上游', '资源', '外部团队', '协调'],
-  数据治理: ['埋点', '口径', '数据', '归因'],
-  流程规范: ['机制', '流程', '规范', '评审'],
-  技术债: ['流水线', '分层', '自动化', '技术债'],
-  协作沟通: ['协同', '沟通', '返工', '跨团队'],
-  度量体系: ['度量', '指标', '监控', '告警']
-};
-
-interface LibraryItem {
-  id: string;
-  summary: string;
-  source: string;
-  tags: string[];
+async function dropReview(review: OkrReview): Promise<void> {
+  await runAction(review.id, () => removeReview(review.id), `复盘「${review.title}」已删除`);
 }
 
-/** 把所有周期的 learnContent 拆成经验条目 */
-const library = computed<LibraryItem[]>(() => {
-  const cycleNames: Record<string, string> = { c1: '2026 Q3', c2: '2026 Q2', c3: '2026 Q4' };
-  return (reviews.value ?? []).flatMap(review => {
-    const content = review.learnContent ?? '';
-    const items = content
-      .split(/[；;]/)
-      .map(part => part.replace(/^[①-⑨\d]+[.、]?\s*/, '').trim())
-      .filter(part => part.length > 6);
-    return items.map((text, index) => {
-      const tags = LIBRARY_TAGS.filter(tag => (TAG_RULES[tag] ?? []).some(word => text.includes(word)));
-      return {
-        id: `${review.id}-learn-${index}`,
-        summary: ellipsis(text, 80),
-        source: `${cycleNames[review.cycleId] ?? review.cycleId} · ${objectiveTitle(review.objectiveId)}`,
-        tags
-      };
-    });
-  });
+/* ---------- 上一周期（沿用上季） ---------- */
+
+/** 上一周期 = 结束日期早于当前周期开始日期的那些里最晚的一个 */
+const prevCycle = computed<OkrCycle | null>(() => {
+  const cur = currentCycle.value;
+  if (!cur) return null;
+  const earlier = (cycles.value ?? []).filter(c => c.id !== cur.id && c.endDate < cur.startDate);
+  return earlier.length ? earlier.slice().sort((a, b) => b.endDate.localeCompare(a.endDate))[0] : null;
 });
 
-const filteredLibrary = computed(() => {
-  const keyword = libraryKeyword.value.trim();
-  return library.value.filter(item => {
-    if (libraryTag.value !== '全部' && !item.tags.includes(libraryTag.value)) return false;
-    if (!keyword) return true;
-    return item.summary.includes(keyword) || item.source.includes(keyword);
-  });
-});
+/** 只取已提交的：草稿是没想清楚的东西，不该成为下一季的参考 */
+const prevReviews = ref<OkrReview[]>([]);
+const prevLoading = ref(false);
+const prevError = ref('');
 
-/** 团队名（复盘挂目标，目标挂团队） */
-function teamOfObjective(objectiveId: string): string {
-  const objective = (objectives.value ?? []).find((o: OkrObjective) => o.id === objectiveId);
-  return objective ? (teamNameMap[objective.teamId] ?? objective.teamId) : '--';
+async function loadPrevReviews(): Promise<void> {
+  const cycle = prevCycle.value;
+  if (!cycle) {
+    prevReviews.value = [];
+    prevError.value = '';
+    return;
+  }
+  prevLoading.value = true;
+  prevError.value = '';
+  try {
+    const res = await fetchReviewsByCycle(cycle.id);
+    prevReviews.value = (res.data ?? []).filter(r => r.status === 'submitted');
+  } catch (err) {
+    prevReviews.value = [];
+    prevError.value = err instanceof Error ? err.message : '上一周期复盘加载失败';
+  } finally {
+    prevLoading.value = false;
+  }
+}
+watch(prevCycle, loadPrevReviews);
+
+/**
+ * 「沿用上季」只带文本四维，不带标题/负责人，更不带任何指标数值。
+ * 标题留空是刻意的：本季要复盘什么得由人重新决策，复制一个同名标题只会得到两条分不清的记录。
+ */
+function carryIntoDraft(review: OkrReview): void {
+  if (!requireCycle()) return;
+  formInitial.value = {
+    cycleId: store.cycleId,
+    title: '',
+    summary: review.summary ?? undefined,
+    goodPoints: review.goodPoints ?? undefined,
+    badPoints: review.badPoints ?? undefined,
+    learnings: review.learnings ?? undefined,
+    nextActions: review.nextActions ?? undefined
+  };
+  showWrite.value = true;
+  notifySuccess(`已带入「${cycleNameOf(review.cycleId)}」的四维内容，标题与负责人需重新确认`);
+}
+
+/* ---------- 展示辅助 ---------- */
+
+/** 上一周期列表只预览「不足 / 改进」两维，其余维度在卡片与学习库里看全文 */
+type ReviewDimensionKey = 'goodPoints' | 'badPoints' | 'learnings' | 'nextActions';
+
+function dimensionText(review: OkrReview, key: ReviewDimensionKey): string {
+  return review[key]?.trim() ?? '';
 }
 </script>
 
@@ -241,224 +297,134 @@ function teamOfObjective(objectiveId: string): string {
     <header class="okr-page__header">
       <div>
         <h1 class="okr-page__title">复盘沉淀</h1>
-        <p class="okr-page__desc">季度复盘与跨周期经验共享 · 当前周期共 {{ currentReviews.length }} 篇复盘</p>
+        <p class="okr-page__desc">
+          {{ currentCycle ? currentCycle.cycleName : '当前周期未确定' }} · 四维复盘提交并分享后可跨周期检索
+        </p>
       </div>
       <NSpace>
         <NButton size="small" type="primary" @click="router.push('/okr/objective')">去执行</NButton>
-        <NButton size="small" @click="showCreate = true">+ 新建复盘</NButton>
+        <NButton size="small" @click="openCreate">+ 新建复盘</NButton>
       </NSpace>
     </header>
 
-    <NTabs :value="tab" type="line" size="small" @update:value="tab = $event">
+    <NAlert v-if="error" type="error" title="复盘加载失败">{{ error }}</NAlert>
+
+    <section class="okr-page__stats">
+      <StatCard label="本季复盘" :value="String(currentReviews.length)" hint="随周期/部门筛选口径变化" />
+      <StatCard label="已提交" :value="String(submittedCount)" hint="提交后不可退回草稿" />
+      <StatCard label="草稿" :value="String(draftCount)" hint="四维齐全才能提交" />
+      <StatCard label="已入学习库" :value="String(sharedCount)" hint="仅已提交且显式分享的复盘" />
+    </section>
+
+    <NTabs :value="tab" type="line" size="small" @update:value="setTab">
       <NTabPane name="current" tab="本季复盘">
-        <SectionCard title="周期复览" subtitle="目标总数 / 平均完成率 / 超额目标 / 关闭目标 / 最大亮点与遗憾">
+        <SectionCard title="周期复览" subtitle="达成度直接读后端算好的 KR progress，前端不再推算">
           <div class="okr-page__overview">
             <StatCard
-              label="目标总数"
-              :value="String((objectives ?? []).filter(o => o.cycleId === store.cycleId).length)"
+              label="平均完成率"
+              :value="avgProgress === null ? PLACEHOLDER : `${avgProgress}%`"
+              hint="按 KR 权重加权"
             />
-            <StatCard label="平均完成率" :value="`${avgRate.toFixed(1)}%`" />
-            <StatCard label="超额目标" :value="String(exceededCount)" :accent="OKR_SEMANTIC.success" />
-            <StatCard label="关闭目标" :value="String(closedCount)" />
+            <StatCard label="目标总数" :value="String((objectives ?? []).length)" />
+            <StatCard label="KR 总数" :value="String((krs ?? []).length)" />
             <OkrExtremeCard
+              class="okr-page__overview-extremes"
               :highlight="highlight"
               :regret="regret"
-              :highlight-percent="highlight ? percent(highlight) : null"
-              :regret-percent="regret ? percent(regret) : null"
+              :highlight-percent="highlight ? progressOf(highlight) : null"
+              :regret-percent="regret ? progressOf(regret) : null"
             />
           </div>
         </SectionCard>
 
-        <SectionCard v-if="draft" title="草稿（复制上季生成）" subtitle="内容已按上季复盘预填，确认后保存到当前周期">
-          <OkrQuadCard :review="draft" :editable="true" @discard="discardDraft" />
+        <SectionCard
+          v-if="prevCycle"
+          :title="`上一周期复盘（${prevCycle.cycleName}）`"
+          subtitle="只作参考：带入的是四维文本，标题与负责人需重新确认，指标一律不带"
+          :loading="prevLoading"
+        >
+          <NAlert v-if="prevError" type="error" title="上一周期复盘加载失败">{{ prevError }}</NAlert>
+          <ul v-else-if="prevReviews.length" class="okr-page__prev">
+            <li v-for="item in prevReviews" :key="item.id" class="okr-page__prev-item">
+              <p class="okr-page__prev-title">{{ item.title }}</p>
+              <p class="okr-page__prev-text">
+                不足：{{ ellipsis(dimensionText(item, 'badPoints') || PLACEHOLDER, 90) }}
+              </p>
+              <p class="okr-page__prev-text">
+                改进：{{ ellipsis(dimensionText(item, 'nextActions') || PLACEHOLDER, 90) }}
+              </p>
+              <NButton size="tiny" type="primary" ghost @click="carryIntoDraft(item)">沿用到本季</NButton>
+            </li>
+          </ul>
+          <EmptyState v-else description="上一周期没有已提交的复盘，本季可直接开始复盘" size="small" />
         </SectionCard>
 
         <SectionCard
           v-for="review in currentReviews"
           :key="review.id"
-          :title="objectiveTitle(review.objectiveId)"
-          :subtitle="`${teamOfObjective(review.objectiveId)} · ${review.authorName} · 更新于 ${formatDate(review.updateTime)}`"
+          :title="review.title"
+          :subtitle="`${objectiveLabel(review)} · ${review.ownerName || PLACEHOLDER} · 更新于 ${formatDateTime(review.updateTime)}`"
+          :loading="loading"
         >
           <template #extra>
-            <NSpace align="center">
-              <!-- 卡片 title 是纯字符串，此处补一个可点入口指向该目标详情 -->
-              <OkrTitleLink
-                :id="review.objectiveId"
-                :label="`${objectiveTitle(review.objectiveId)} · 详情`"
-                link-class="okr-page__card-title-link"
-              />
-              <StatusBadge status="DONE" size="tiny" />
+            <NSpace align="center" :size="8">
+              <NTag size="small" :bordered="false">{{ REVIEW_STATUS_LABEL[review.status] ?? review.status }}</NTag>
+              <NTag v-if="review.isShared === '1'" size="small" type="success" :bordered="false">已入学习库</NTag>
             </NSpace>
           </template>
           <OkrQuadCard :review="review" />
           <template #footer>
             <NSpace align="center" :size="8">
               <OkrTitleLink
+                v-if="review.objectiveId"
                 :id="review.objectiveId"
-                :label="objectiveTitle(review.objectiveId)"
+                label="关联目标详情"
                 link-class="okr-page__tag-link"
               />
-              <NButton
-                v-for="prev in previousReviews"
-                :key="prev.id"
-                size="tiny"
-                text
-                type="primary"
-                @click="copyPrevious(prev)"
-              >
-                复制上季复盘
+              <NButton v-if="review.status === 'draft'" size="tiny" @click="openEdit(review)">编辑</NButton>
+              <NButton v-else size="tiny" :loading="acting === review.id" @click="toggleShare(review)">
+                {{ review.isShared === '1' ? '从学习库撤下' : '分享到学习库' }}
               </NButton>
-              <span class="okr-page__hint">复制后生成预填草稿，确认后保存到当前周期</span>
+              <span class="okr-page__hint">
+                {{
+                  review.status === 'draft'
+                    ? '草稿四维不全也能保存，提交时才校验四个维度。'
+                    : '已提交的内容不提供编辑入口：后端会拒绝把已提交复盘改回草稿。'
+                }}
+              </span>
+              <NPopconfirm @positive-click="dropReview(review)">
+                <template #trigger>
+                  <NButton size="tiny" type="error" ghost :loading="acting === review.id">删除</NButton>
+                </template>
+                <template v-if="review.isShared === '1'">
+                  这篇复盘已共享到学习库，其他团队可能正在引用它。删除为逻辑删除，确认继续？
+                </template>
+                <template v-else>删除后不再出现在复盘列表与学习库召回中。确认删除「{{ review.title }}」？</template>
+              </NPopconfirm>
             </NSpace>
           </template>
         </SectionCard>
+        <EmptyState v-if="!currentReviews.length && !loading" description="本周期还没有复盘" />
       </NTabPane>
 
-      <NTabPane name="library" tab="经验库">
-        <SectionCard title="跨周期经验库" subtitle="来源于各周期复盘的「学到了什么」，支持关键词与标签检索">
-          <template #extra>
-            <NSpace :size="8">
-              <NInput
-                :value="libraryKeyword"
-                size="small"
-                placeholder="搜索经验"
-                clearable
-                class="okr-page__lib-search"
-                @update:value="libraryKeyword = $event"
-              />
-              <NSelect
-                :value="libraryTag"
-                size="small"
-                class="okr-page__lib-tag"
-                :options="['全部', ...LIBRARY_TAGS].map(t => ({ label: t, value: t }))"
-                @update:value="libraryTag = $event"
-              />
-            </NSpace>
-          </template>
-          <ul v-if="filteredLibrary.length" class="okr-page__lib">
-            <li v-for="item in filteredLibrary" :key="item.id" class="okr-page__lib-item">
-              <p class="okr-page__lib-summary">{{ item.summary }}</p>
-              <p class="okr-page__lib-source">{{ item.source }}</p>
-              <NSpace :size="4">
-                <NTag v-for="tag in item.tags" :key="tag" size="tiny" :bordered="false">{{ tag }}</NTag>
-              </NSpace>
-            </li>
-          </ul>
-          <NEmpty v-else description="没有匹配的经验条目" size="small" />
-        </SectionCard>
+      <NTabPane name="library" tab="学习库">
+        <OkrLibraryPanel :cycles="cycles ?? []" :objectives="objectives ?? []" :active="tab === 'library'" />
       </NTabPane>
     </NTabs>
 
     <OkrReviewForm
-      :show="showCreate"
+      :show="showWrite"
       :submitting="submitting"
-      :objectives="reviewableObjectives"
-      :draft="draft"
-      :cycle-name="currentCycleName"
-      @update:show="showCreate = $event"
-      @submit="submitCreate"
+      :objectives="objectives ?? []"
+      :user-options="users.options.value"
+      :initial="formInitial"
+      :cycle-id="store.cycleId"
+      :cycle-name="currentCycle?.cycleName ?? store.cycleId"
+      @update:show="showWrite = $event"
+      @save-draft="onSaveDraft"
+      @submit="onSubmitReview"
     />
   </div>
 </template>
 
-<style scoped>
-.okr-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--okr-space-gap);
-  padding: var(--okr-space-page);
-  font-family: var(--okr-font-family);
-  min-height: 100%;
-}
-
-.okr-page__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--okr-space-gap);
-}
-
-.okr-page__title {
-  margin: 0;
-  font-size: var(--okr-font-page-title-size);
-  line-height: var(--okr-font-page-title-line);
-  font-weight: var(--okr-font-page-title-weight);
-  color: var(--okr-text);
-}
-
-.okr-page__desc {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--okr-text-tertiary);
-}
-
-.okr-page__overview {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--okr-space-gap);
-}
-
-/* 20261010-chenweihua：tabpane 内的 SectionCard 间距
- * .okr-page 的 gap 只作用于「直接子元素」，而所有 SectionCard 都在 NTabs 的
- * NTabPane 内部（.n-tab-pane 是普通 div，不是 flex 容器）⇒ 卡片之间零间距、糊成一片。
- * naive-ui 已验证的 DOM 层级：.n-tabs > .n-tab-pane-wrapper > .n-tab-pane > slot。
- * 这里只给 pane 本身补 flex column + gap，不动 okr-page 的 gap，避免双重间距。 */
-.okr-page :deep(.n-tab-pane) {
-  display: flex;
-  flex-direction: column;
-  gap: var(--okr-space-gap);
-}
-
-.okr-page__hint {
-  font-size: 12px;
-  color: var(--okr-text-tertiary);
-}
-
-.okr-page__lib-search {
-  width: 200px;
-}
-
-.okr-page__lib-tag {
-  width: 140px;
-}
-
-.okr-page__lib {
-  display: flex;
-  flex-direction: column;
-  gap: var(--okr-space-field);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.okr-page__lib-item {
-  padding: 12px var(--okr-space-gap);
-  border: 1px solid var(--okr-border);
-  border-radius: var(--okr-radius-control);
-}
-
-.okr-page__lib-summary {
-  margin: 0 0 4px;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--okr-text);
-}
-
-.okr-page__lib-source {
-  margin: 0 0 6px;
-  font-size: 12px;
-  color: var(--okr-text-tertiary);
-}
-
-/* OKR 标题跳转链接的排版微调（20261010-chenweihua） */
-.okr-page__card-title-link {
-  font-size: 12px;
-  white-space: nowrap;
-}
-.okr-page__tag-link {
-  font-size: 12px;
-  padding: 0 6px;
-  border: 1px solid var(--okr-border);
-  border-radius: var(--okr-radius-control);
-}
-</style>
+<style scoped src="./styles/index.css"></style>

@@ -288,8 +288,10 @@ onMounted(() => {
                 <span v-if="!article.readFlag" class="unread-new-tag">new</span>
                 <div class="article-title" v-html="sanitizeRichTextHtml(titleHtml(article))" />
                 <div class="article-meta">
-                  <span>{{ article.userName || article.createByName || '匿名' }}</span>
-                  <span class="meta-sep">|</span>
+                  <template v-if="article.userName || article.createByName">
+                    <span>{{ article.userName || article.createByName }}</span>
+                    <span class="meta-sep">|</span>
+                  </template>
                   <span>{{ article.createTime }}</span>
                 </div>
               </div>

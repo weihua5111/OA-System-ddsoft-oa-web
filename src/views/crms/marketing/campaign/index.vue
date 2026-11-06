@@ -39,6 +39,7 @@ import { MARKETING_PERMS } from '@/views/crms/marketing/perms';
 import { fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
 import { crmScrollX } from '@/views/crms/utils/column';
+import { crmScopeWithoutTabs } from '@/views/crms/utils/crm-scope';
 import CampaignFilterBar from './components/CampaignFilterBar.vue';
 import CampaignFormModal from './components/CampaignFormModal.vue';
 import CampaignStatusModal from './components/CampaignStatusModal.vue';
@@ -63,8 +64,15 @@ const CAMPAIGN_TYPE_OPTIONS = [
 const message = useMessage();
 const dialog = useDialog();
 const router = useRouter();
-const { hasAuth } = useAuth();
+const { hasAuth, hasRole } = useAuth();
 const store = useCrmStore();
+
+/**
+ * 本页没有「我的 / 下属 / 全部」页签（原型 §12.1 只给了活动列表），
+ * 口径仍要显式传给后端：不传 scope 后端按「我的」收敛，管理员会只看到自己名下那几行活动。
+ */
+const isSuper = hasRole(['superadmin', 'admin']);
+const listScope = crmScopeWithoutTabs(isSuper);
 
 const rows = ref<CrmCampaign[]>([]);
 const total = ref(0);
@@ -78,7 +86,10 @@ const userOptions = ref<CrmPickerOption[]>([]);
 async function loadData(): Promise<void> {
   loading.value = true;
   try {
-    const res = await crmCampaignApi.page(buildCampaignQuery(filters.value, page.value, pageSize.value));
+    const res = await crmCampaignApi.page({
+      ...buildCampaignQuery(filters.value, page.value, pageSize.value),
+      scope: listScope
+    });
     rows.value = res.rows;
     total.value = res.total;
   } catch {
@@ -327,7 +338,7 @@ onMounted(() => {
       module="campaign"
       list="list"
       :column-state="columnState"
-      :query="filters"
+      :query="{ ...filters, scope: listScope }"
       :export-columns="exportColumns"
       export-file-name="营销活动"
       :column-defs="columnDefs"

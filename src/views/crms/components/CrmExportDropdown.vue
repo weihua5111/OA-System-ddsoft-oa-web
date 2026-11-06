@@ -11,7 +11,7 @@
  * 因为导出要真跑一次后端任务，点了「导出」用户得知道「已经提交了、在生成中」，
  * 所以这里用弹窗而不是下拉菜单承载进度。
  */
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { NButton, NModal, NProgress, NSpace, NText } from 'naive-ui';
 import { crmExportApi } from '@/service/api/crms';
 import type { CrmExportTask, CrmExportTaskColumn } from '@/types/api/crms';
@@ -135,6 +135,9 @@ function download(): void {
 watch(show, value => {
   if (!value) stopPolling();
 });
+
+// 弹窗没关就切走页面时，watch 不会触发 ⇒ 秒级轮询会一直跑在已卸载的组件上
+onBeforeUnmount(stopPolling);
 
 defineExpose({ open: () => (show.value = true), submit });
 </script>

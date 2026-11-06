@@ -15,6 +15,7 @@
  */
 import type { CrmScope } from '@/store/modules/crms';
 import type { CrmDataScope } from '@/types/api/crms';
+import { crmScopeWithoutTabs } from '@/views/crms/utils/crm-scope';
 
 /** 页签取值 */
 export type FinanceScopeTabKey = 'mine' | 'all' | 'subordinate';
@@ -90,7 +91,9 @@ export function financeScopeQuery(tab: FinanceScopeTabKey): CrmDataScope {
  * - 其他人取「我的」—— 与 CRM 其余域的默认口径一致。
  */
 export function financeScopeWithoutTabs(isSuper: boolean): CrmDataScope {
-  return isSuper ? 'all' : 'mine';
+  // 20261106-chenweihua：口径本体已抽到 utils/crm-scope（营销、办公域的无页签列表要用同一套），
+  // 这里保留函数名是因为四个财务页面都在调它，改动面留在最小一侧。
+  return crmScopeWithoutTabs(isSuper);
 }
 
 /** 「下属」口径的说明文案（页面口径卡里引用，保证三个页面说法一致） */

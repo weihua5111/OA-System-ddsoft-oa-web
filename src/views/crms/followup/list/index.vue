@@ -33,6 +33,7 @@ import { CRM_BIZ_TYPE_LABEL, CRM_FOLLOW_TYPE_LABEL } from '@/types/api/crms';
 import { buildCrmOptions } from '@/views/crms/utils/dict';
 import { formatCrmDateTime, formatCrmText } from '@/views/crms/utils/format';
 import { formatCrmDateOnly } from '@/views/crms/utils/date-range';
+import { crmScopeWithoutTabs } from '@/views/crms/utils/crm-scope';
 import { FOLLOWUP_PERMS } from '@/views/crms/followup/perms';
 import type { CrmBizType, CrmFollowType, CrmFollowup, CrmFollowupQuery } from '@/types/api/crms';
 
@@ -41,7 +42,11 @@ defineOptions({ name: 'CrmFollowupList' });
 const route = useRoute();
 const message = useMessage();
 const store = useCrmStore();
-const { hasAuth } = useAuth();
+const { hasAuth, hasRole } = useAuth();
+// 20261106-chenweihua（审计 C-1f）：本页没有「我的/下属」页签，口径按角色取默认档；
+// 跟进记录的归属列是 creator_id，后端已接上数据范围收敛，这里必须把 scope 发出去，
+// 否则超管进来只会看到自己录的那几条，会以为数据丢了。
+const listScope = crmScopeWithoutTabs(hasRole(['superadmin', 'admin']));
 const userOptions = useCrmUserOptions();
 
 const rows = ref<CrmFollowup[]>([]);
@@ -77,7 +82,7 @@ const exportColumns = computed(() => [
 ]);
 
 function buildFollowupQuery(): CrmFollowupQuery {
-  const query: CrmFollowupQuery = {};
+  const query: CrmFollowupQuery = { scope: listScope };
   if (keyword.value.trim()) query.keyword = keyword.value.trim();
   if (bizType.value) query.bizType = bizType.value as CrmBizType;
   if (followType.value) query.followType = followType.value as CrmFollowType;

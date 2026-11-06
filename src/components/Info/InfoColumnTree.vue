@@ -5,9 +5,10 @@
  * 选中后向上 emit，父页面根据 columnId/classId 过滤文章列表
  * 对齐旧系统 DiszLeftMenu.vue：每个栏目/分类带未读/总数角标
  */
-import { onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { InfoClassCount, InfoColumn, InfoColumnCount } from '@/service/api/info/types';
 import { fetchInfoClassCounts, fetchInfoColumnCounts } from '@/service/api/info/interaction';
+import { activateByKeyboard, settleRequest } from '@/utils/info';
 
 const props = defineProps<Props>();
 
@@ -31,21 +32,29 @@ interface Props {
   videoFlag?: boolean;
 }
 
-/** 栏目角标数据 Map<columnId, {total, unRead}> */
+/** 栏目角标数据 Map<columnId, {counts, unRead}> */
 const columnCountsMap = ref<Map<string, InfoColumnCount>>(new Map());
-/** 分类角标数据 Map<classId, {total, unRead}> */
+/** 分类角标数据 Map<classId, {counts, unRead}> */
 const classCountsMap = ref<Map<string, InfoClassCount>>(new Map());
+
+// 后端全局 Jackson 开了 write-numbers-as-strings，counts/unRead 下发的是字符串：
+// 直接 `if (!c.counts)` 时 '0' 是真值，会画出「0/0」这种无意义角标
+function toCount(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** 角标口径由布尔 prop 换成后端要的 '1'（只此一个取值；不限时不发参数） */
+const videoFlagParam = computed(() => (props.videoFlag ? '1' : undefined));
 
 /** 拉取栏目角标（延迟加载，对齐旧系统 500ms 延迟避免阻塞首屏） */
 async function loadColumnCounts() {
   if (!props.columns.length) return;
   const ids = props.columns.map(c => String(c.id));
-  try {
-    const { data } = await fetchInfoColumnCounts(ids.join(','), props.videoFlag);
-    columnCountsMap.value = new Map((data || []).map(item => [String(item.columnId), item]));
-  } catch {
-    // 角标加载失败不影响正常导航
-  }
+  const result = await settleRequest(() => fetchInfoColumnCounts(ids.join(','), videoFlagParam.value));
+  // 失败保留上一次角标：角标是辅助信息，宁可停在旧值也不能画成「这个栏目下没文章了」
+  if (!result.ok) return;
+  columnCountsMap.value = new Map((result.data || []).map((item: InfoColumnCount) => [String(item.columnId), item]));
 }
 
 /** 拉取分类角标 */
@@ -55,12 +64,9 @@ async function loadClassCounts() {
     (col.classList || []).forEach(cls => classIds.push(String(cls.id)));
   });
   if (!classIds.length) return;
-  try {
-    const { data } = await fetchInfoClassCounts(classIds.join(','), props.videoFlag);
-    classCountsMap.value = new Map((data || []).map(item => [String(item.classId), item]));
-  } catch {
-    // 角标加载失败不影响正常导航
-  }
+  const result = await settleRequest(() => fetchInfoClassCounts(classIds.join(','), videoFlagParam.value));
+  if (!result.ok) return;
+  classCountsMap.value = new Map((result.data || []).map((item: InfoClassCount) => [String(item.classId), item]));
 }
 
 /** 加载所有角标 */
@@ -72,15 +78,21 @@ function loadCounts() {
 /** 获取栏目角标文字 */
 function getColumnBadge(colId: string): string {
   const c = columnCountsMap.value.get(colId);
-  if (!c || !c.total) return '';
-  return c.unRead ? `${c.unRead}/${c.total}` : `${c.total}`;
+  if (!c) return '';
+  const total = toCount(c.counts);
+  if (!total) return '';
+  const unread = toCount(c.unRead);
+  return unread ? `${unread}/${total}` : `${total}`;
 }
 
 /** 获取分类角标文字 */
 function getClassBadge(classId: string): string {
   const c = classCountsMap.value.get(classId);
-  if (!c || !c.total) return '';
-  return c.unRead ? `${c.unRead}/${c.total}` : `${c.total}`;
+  if (!c) return '';
+  const total = toCount(c.counts);
+  if (!total) return '';
+  const unread = toCount(c.unRead);
+  return unread ? `${unread}/${total}` : `${total}`;
 }
 
 /** 选中栏目（点击「全部」清空栏目与分类） */
@@ -96,8 +108,13 @@ function selectClass(columnId: string, classId: string) {
 }
 
 /** 首屏延迟加载角标（避免抢夺文章列表请求） */
+let delayTimer: ReturnType<typeof setTimeout> | null = null;
 onMounted(() => {
-  setTimeout(loadCounts, 500);
+  delayTimer = setTimeout(loadCounts, 500);
+});
+
+onBeforeUnmount(() => {
+  if (delayTimer) clearTimeout(delayTimer);
 });
 
 /** 栏目数据变化时重新加载角标 */
@@ -118,8 +135,8 @@ watch(
       role="button"
       tabindex="0"
       @click="selectColumn()"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="activateByKeyboard"
+      @keydown.space.prevent="activateByKeyboard"
     >
       <span class="tree-item-label">全部文章</span>
     </div>
@@ -130,8 +147,8 @@ watch(
         role="button"
         tabindex="0"
         @click="selectColumn(String(col.id))"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="activateByKeyboard"
+        @keydown.space.prevent="activateByKeyboard"
       >
         <span class="tree-item-label">{{ col.name || '未命名栏目' }}</span>
         <span v-if="getColumnBadge(String(col.id))" class="tree-badge">{{ getColumnBadge(String(col.id)) }}</span>
@@ -144,8 +161,8 @@ watch(
         role="button"
         tabindex="0"
         @click="selectClass(String(col.id), String(cls.id))"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="activateByKeyboard"
+        @keydown.space.prevent="activateByKeyboard"
       >
         <span class="tree-class-dot" />
         <span class="tree-item-label">{{ cls.name || '未命名分类' }}</span>

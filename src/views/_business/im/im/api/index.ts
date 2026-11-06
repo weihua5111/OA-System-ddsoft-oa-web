@@ -73,8 +73,9 @@ import type {
   SysMessage
 } from '../types/im.d.ts';
 
+// 20261106-chenweihua：sendMsg 已从 im-message.ts 移除（去重复实现），
+// 权威实现统一在 `@/service/api/im-api.ts`，这里改从该模块转出，保持本文件对外 API 不变
 export {
-  sendMsg,
   sendMessageBody,
   recallMessage,
   markAsRead,
@@ -90,6 +91,7 @@ export {
 } from '@/service/api/im-message';
 
 export {
+  sendMsg,
   getMsgList,
   getSessionList,
   getGroupChatList,

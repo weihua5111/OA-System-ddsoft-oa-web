@@ -11,7 +11,7 @@ import { computed, ref, shallowRef, watch } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
 import { NButton, NEmpty, NInput, NModal, NPagination, NSelect, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import { fetchInfoArticlePage } from '@/service/api/info/article';
-import { fetchInfoColumnTree } from '@/service/api/info/column';
+import { loadPublishableColumns } from '@/service/api/info/publishColumns';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -71,30 +71,14 @@ watch(
   { immediate: true, deep: true }
 );
 
-/** 拉栏目下拉 */
+/** 拉栏目下拉（栏目口径 = 信息系统配置【新建文章栏目配置】，与发布页同一套） */
 async function loadColumns() {
   try {
-    const res = await fetchInfoColumnTree();
-    const list = (res as any)?.data?.list || (res as any)?.data || [];
-    columnOptions.value = flattenColumn(list);
+    const columns = await loadPublishableColumns();
+    columnOptions.value = columns.map(column => ({ label: column.name, value: String(column.id) }));
   } catch {
-    // 静默失败，不影响选择器使用
+    columnOptions.value = [];
   }
-}
-
-function flattenColumn(list: any[], depth = 0): Array<{ label: string; value: string }> {
-  const out: Array<{ label: string; value: string }> = [];
-  for (const c of list) {
-    if (c.id === undefined || c.id === null) continue;
-    out.push({
-      label: '─'.repeat(depth) + (c.name || c.columnName || `栏目${c.id}`),
-      value: String(c.id)
-    });
-    if (Array.isArray(c.children) && c.children.length) {
-      out.push(...flattenColumn(c.children, depth + 1));
-    }
-  }
-  return out;
 }
 
 /** 拉文章分页 */

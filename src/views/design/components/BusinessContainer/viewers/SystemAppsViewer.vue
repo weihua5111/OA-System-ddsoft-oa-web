@@ -2,8 +2,9 @@
 import { computed, ref } from 'vue';
 import { ElSegmented } from 'element-plus';
 import WecomIcon from '@/views/wecom/components/WecomIcon.vue';
-import { workbenchCategories } from '@/views/wecom/data';
+// 20261106-chenweihua（T6）：编辑器预览静态目录，见 ../workbenchDemoData
 import type { WorkbenchComponentConfig } from '@/views/design/types/businessContainer';
+import { workbenchCategories } from '../workbenchDemoData';
 
 // 纯展示组件：分类与应用静态渲染，仅按配置过滤分类
 const props = defineProps<{ config?: WorkbenchComponentConfig }>();

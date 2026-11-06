@@ -3,7 +3,7 @@
  * 信息平台 - 信息列表页（用户视角）
  * 设计：顶部状态 tab（全部/未阅/已阅/收藏/过期）+ 搜索 + 新闻表格
  */
-import { h, onActivated, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, h, onActivated, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   NAvatar,
@@ -40,8 +40,13 @@ import type {
   InfoArticleRead,
   InfoBatchResult
 } from '@/service/api/info/types';
-import { formatTime } from '@/utils/info';
-import InfoNewsPublish from './publish.vue';
+import { useAuthStore } from '@/store/modules/auth';
+import { useAuth } from '@/hooks/business/auth';
+import { formatTime, requestErrorText, settleRequest } from '@/utils/info';
+
+// 发布表单（含富文本编辑器 + 人员/附件选择器）是本页最重的一块，改成按需加载：
+// 直接 import 会让「打开列表页」连带把编辑器整个依赖图拉下来，只有点新建/编辑时才需要
+const InfoNewsPublish = defineAsyncComponent(() => import('./publish.vue'));
 
 // 组件名与路由名保持一致：KeepAlive 的 include 按路由名收集，名字对不上就缓存不到，
 // 每次切回这个标签页都要重新拉一遍接口（表现为「点开很慢」）
@@ -51,8 +56,25 @@ defineOptions({ name: 'info_news_list' });
 const router = useRouter();
 const message = useMessage();
 
+/**
+ * 操作列门控，口径与后端一一对应，避免出现「点了才弹 403/无权限」：
+ * - 审核 / 置顶加精轮播 / 批量：InfoManageController 全部走 isAdminOperator()
+ * - 编辑 / 单条删除：InfoArticleServiceImpl 只认作者本人
+ * - 日志 / 阅读明细：assertTraceViewer 认作者本人或内容管理员
+ */
+const auth = useAuth();
+const authStore = useAuthStore();
+const isAdmin = computed(() => auth.hasRole(['admin', 'superadmin']));
+const myUserId = computed(() => String(authStore.userInfo.user?.userId ?? ''));
+/** 是否本文作者（后端 info_article.user_id 存的是字符串，这里同样按字符串比） */
+function isMyArticle(row: InfoArticle) {
+  return Boolean(myUserId.value) && String(row.userId ?? '') === myUserId.value;
+}
+
 /** 新建信息模态窗口 */
 const showPublish = ref(false);
+/** 发布表单是否已经实例化：首次点开才挂载，之后保持挂载以保留关闭动画 */
+const publishMounted = ref(false);
 /** 编辑的文章 ID（null 表示新建） */
 const editArticleId = ref<string | number | null>(null);
 
@@ -259,12 +281,27 @@ const columns: DataTableColumns<InfoArticle> = [
     }
   },
   {
+    title: '发布人部门',
+    key: 'deptName',
+    width: 140,
+    // 部门取自后端 selectArticlePage 的 sys_user → sys_dept join（文章表本身不存部门），查不到就留空
+    ellipsis: { tooltip: true },
+    render: row => row.deptName || ''
+  },
+  {
     title: '阅读',
     key: 'readCount',
     width: 70,
-    // 点击打开阅读明细（谁在什么时间读过），阅读数由详情页上报 interact/read 真实累计
+    // 点击打开阅读明细（谁在什么时间读过），阅读数由详情页上报 interact/read 真实累计；
+    // 明细本身受后端 assertTraceViewer 保护，无权限时只留数字、不给可点的入口
     render: row =>
-      h('a', { style: 'color:#1890ff;cursor:pointer', onClick: () => handleReaders(row) }, String(row.readCount ?? 0))
+      isAdmin.value || isMyArticle(row)
+        ? h(
+            'a',
+            { style: 'color:#1890ff;cursor:pointer', onClick: () => handleReaders(row) },
+            String(row.readCount ?? 0)
+          )
+        : String(row.readCount ?? 0)
   },
   {
     title: '操作',
@@ -277,37 +314,45 @@ const columns: DataTableColumns<InfoArticle> = [
       links.push(
         h('a', { style: 'color:#1890ff;cursor:pointer;margin-right:8px', onClick: () => goDetail(row.id) }, '查看')
       );
-      // 编辑
-      links.push(
-        h('a', { style: 'color:#1890ff;cursor:pointer;margin-right:8px', onClick: () => handleEdit(row) }, '编辑')
-      );
-      // 审核（待审核状态才显示）
-      if (row.auditStatus === 'pending' || row.auditStatus === '0') {
+      // 编辑（后端只认作者本人，非作者显示出来也只会得到一句「仅作者本人可编辑」）
+      if (isMyArticle(row)) {
+        links.push(
+          h('a', { style: 'color:#1890ff;cursor:pointer;margin-right:8px', onClick: () => handleEdit(row) }, '编辑')
+        );
+      }
+      // 审核（管理员 + 待审核状态才显示）
+      if (isAdmin.value && (row.auditStatus === 'pending' || row.auditStatus === '0')) {
         links.push(
           h('a', { style: 'color:#faad14;cursor:pointer;margin-right:8px', onClick: () => handleAudit(row) }, '审核')
         );
       }
-      // 删除
-      links.push(
-        h('a', { style: 'color:#ff4d4f;cursor:pointer;margin-right:8px', onClick: () => handleDelete(row) }, '删除')
-      );
-      // 日志
-      links.push(h('a', { style: 'color:#1890ff;cursor:pointer', onClick: () => handleLog(row) }, '日志'));
-      // 更多：置顶/加精/轮播开关
-      links.push(
-        h(
-          NDropdown,
-          {
-            key: 'more',
-            trigger: 'click',
-            options: moreOptions(row),
-            onSelect: (key: string) => handleMoreSelect(key, row)
-          },
-          {
-            default: () => h('a', { style: 'color:#1890ff;cursor:pointer;margin-left:8px' }, '更多')
-          }
-        )
-      );
+      // 删除（同样只认作者本人；管理员的批量删除走顶部按钮）
+      if (isMyArticle(row)) {
+        links.push(
+          h('a', { style: 'color:#ff4d4f;cursor:pointer;margin-right:8px', onClick: () => handleDelete(row) }, '删除')
+        );
+      }
+      // 日志（作者本人或管理员，与后端 assertTraceViewer 同口径）
+      if (isAdmin.value || isMyArticle(row)) {
+        links.push(h('a', { style: 'color:#1890ff;cursor:pointer', onClick: () => handleLog(row) }, '日志'));
+      }
+      // 更多：置顶/加精/轮播开关（管理员专属）
+      if (isAdmin.value) {
+        links.push(
+          h(
+            NDropdown,
+            {
+              key: 'more',
+              trigger: 'click',
+              options: moreOptions(row),
+              onSelect: (key: string) => handleMoreSelect(key, row)
+            },
+            {
+              default: () => h('a', { style: 'color:#1890ff;cursor:pointer;margin-left:8px' }, '更多')
+            }
+          )
+        );
+      }
       return h('span', { style: 'white-space:nowrap' }, links);
     }
   }
@@ -321,6 +366,7 @@ function goDetail(id: string) {
 /** 编辑（打开全屏模态窗口） */
 function handleEdit(row: InfoArticle) {
   editArticleId.value = row.id;
+  publishMounted.value = true;
   showPublish.value = true;
 }
 
@@ -334,7 +380,8 @@ function handleAudit(row: InfoArticle) {
 
 /** 提交审核（审核通过后文章才会进入门户口径，首页/门户才能看到） */
 async function submitAudit() {
-  if (!auditRow.value) return;
+  const row = auditRow.value;
+  if (!row) return;
   if (!auditResult.value) {
     message.warning('请选择审核结果');
     return;
@@ -343,18 +390,22 @@ async function submitAudit() {
     message.warning('请输入审核理由');
     return;
   }
-  try {
-    await saveInfoAudit({
-      id: auditRow.value.id,
+  // 失败有两通道：业务失败（无权限/后端拒绝）从请求封装里 re-throw，传输失败才落到返回值的 error。
+  // 只读一条的话，「后端答复了但答复是拒绝」会一路走到下面的 message.success，凭空骗用户一次。
+  const result = await settleRequest(() =>
+    saveInfoAudit({
+      id: row.id,
       auditStatus: auditResult.value,
       auditRemark: auditReason.value.trim()
-    });
-    message.success('审核提交成功');
-    showAuditModal.value = false;
-    handleSearch();
-  } catch {
-    message.error('审核提交失败');
+    })
+  );
+  if (!result.ok) {
+    message.error(requestErrorText(result.error, '审核提交失败'));
+    return;
   }
+  message.success('审核提交成功');
+  showAuditModal.value = false;
+  handleSearch();
 }
 
 /** 删除（弹出确认框） */
@@ -365,15 +416,16 @@ function handleDelete(row: InfoArticle) {
 
 /** 确认删除 */
 async function confirmDelete() {
-  if (!deleteRow.value) return;
-  try {
-    await deleteInfoArticle(deleteRow.value.id);
-    message.success('删除成功');
-    showDeleteModal.value = false;
-    handleSearch();
-  } catch {
-    message.error('删除失败');
+  const row = deleteRow.value;
+  if (!row) return;
+  const result = await settleRequest(() => deleteInfoArticle(row.id));
+  if (!result.ok) {
+    message.error(requestErrorText(result.error, '删除失败'));
+    return;
   }
+  message.success('删除成功');
+  showDeleteModal.value = false;
+  handleSearch();
 }
 
 /** 日志：打开弹框并按文章ID拉取真实操作记录 */
@@ -419,6 +471,7 @@ async function handleReaders(row: InfoArticle) {
 /** 新建信息（打开全屏模态窗口） */
 function goPublish() {
   editArticleId.value = null;
+  publishMounted.value = true;
   showPublish.value = true;
 }
 
@@ -493,16 +546,18 @@ async function submitBatchAudit() {
     message.warning('请输入审核理由');
     return;
   }
-  const { data, error } = await saveInfoBatchAudit({
-    ids: checkedIds(),
-    auditStatus: batchAuditResult.value,
-    auditRemark: batchAuditReason.value.trim()
-  });
-  if (error) {
-    message.error(error.message || '批量审核失败');
+  const result = await settleRequest(() =>
+    saveInfoBatchAudit({
+      ids: checkedIds(),
+      auditStatus: batchAuditResult.value,
+      auditRemark: batchAuditReason.value.trim()
+    })
+  );
+  if (!result.ok) {
+    message.error(requestErrorText(result.error, '批量审核失败'));
     return;
   }
-  reportBatch(data, '审核');
+  reportBatch(result.data, '审核');
   showBatchAuditModal.value = false;
   loadList(true);
 }
@@ -518,12 +573,12 @@ function openBatchDelete() {
 
 /** 确认批量删除 */
 async function confirmBatchDelete() {
-  const { data, error } = await deleteInfoBatch(checkedIds());
-  if (error) {
-    message.error(error.message || '批量删除失败');
+  const result = await settleRequest(() => deleteInfoBatch(checkedIds()));
+  if (!result.ok) {
+    message.error(requestErrorText(result.error, '批量删除失败'));
     return;
   }
-  reportBatch(data, '删除');
+  reportBatch(result.data, '删除');
   showBatchDeleteModal.value = false;
   loadList(true);
 }
@@ -547,9 +602,9 @@ async function handleMoreSelect(actionKey: string, row: InfoArticle) {
   const action = FLAG_ACTIONS[actionKey as keyof typeof FLAG_ACTIONS];
   if (!action) return;
   const enable = row[action.field] !== '1';
-  const { error } = await action.api(row.id, enable ? '1' : '0');
-  if (error) {
-    message.error(error.message || '操作失败');
+  const result = await settleRequest(() => action.api(row.id, enable ? '1' : '0'));
+  if (!result.ok) {
+    message.error(requestErrorText(result.error, '操作失败'));
     return;
   }
   message.success(enable ? `${action.name}已生效` : `已取消${action.name}`);
@@ -581,11 +636,16 @@ async function handleMoreSelect(actionKey: string, row: InfoArticle) {
       </div>
     </div>
 
-    <!-- 批量操作栏：勾选后才出现，避免空勾选时点出「请选择数据」 -->
+    <!--
+      批量操作栏：勾选后才出现，避免空勾选时点出「请选择数据」；
+      批量审核/批量删除后端都要求管理员，非管理员只留「取消选择」
+    -->
     <div v-if="checkedRowKeys.length" class="batch-bar">
       <span class="batch-tip">已选 {{ checkedRowKeys.length }} 条</span>
-      <NButton size="small" type="primary" @click="openBatchAudit">批量审核</NButton>
-      <NButton size="small" type="error" @click="openBatchDelete">批量删除</NButton>
+      <template v-if="isAdmin">
+        <NButton size="small" type="primary" @click="openBatchAudit">批量审核</NButton>
+        <NButton size="small" type="error" @click="openBatchDelete">批量删除</NButton>
+      </template>
       <NButton size="small" quaternary @click="checkedRowKeys = []">取消选择</NButton>
     </div>
 
@@ -614,8 +674,16 @@ async function handleMoreSelect(actionKey: string, row: InfoArticle) {
       @update:checked-row-keys="handleCheckedRowKeys"
     />
 
-    <!-- 新建/编辑信息全屏模态窗口 -->
-    <InfoNewsPublish v-model:visible="showPublish" :article-id="editArticleId" @success="handleSearch" />
+    <!--
+      新建/编辑信息全屏模态窗口：publishMounted 让它首次点开才实例化（异步 chunk 也是那时才拉），
+      之后一直挂着，关闭动画交给 NModal 自己演
+    -->
+    <InfoNewsPublish
+      v-if="publishMounted"
+      v-model:visible="showPublish"
+      :article-id="editArticleId"
+      @success="handleSearch"
+    />
 
     <!-- 审核弹框 -->
     <NModal v-model:show="showAuditModal" title="审核文章" preset="card" style="width: 500px">

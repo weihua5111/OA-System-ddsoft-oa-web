@@ -20,9 +20,8 @@
  * <p><b>列</b>：通话人员 / 呼叫时间 / 呼叫类型 / 呼叫对象 / 呼叫号码 / 通话时长 / 操作（播放 · 下载 · 删除）。
  *
  * <p><b>已知差距（后端缺字段 / 缺入参）**：
- * - 「我的记录 / 下属记录」与「通话人员」筛选：后端通话记录表没有 owner_id，
- *   CallRecordQuery.ownerId 也不参与过滤，只有 dept_id 生效而记录里存的是「通话人」的部门。
- *   所以这三处口径当前只能在前端对**已加载的这一页**做过滤，页面上写明；
+ * - 「我的记录 / 下属记录」页签与「通话人员」单选由后端按 caller_id 精确过滤（20261106 补的口径），
+ *   「通话人员」多选时后端入参只接受一个人，改为对已加载的这一页过滤并在页面上写明；
  * - 「呼叫对象」原型是被叫人姓名，后端没有该字段，显示关联业务名称；
  * - 「播放 / 下载」后端只给录音地址字符串，没有专门的播放 / 下载接口，两者都指向这个地址。
  */
@@ -30,7 +29,6 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useDialog, useMessage } from 'naive-ui';
 import { crmCallRecordApi } from '@/service/api/crms';
 import { useCrmStore } from '@/store/modules/crms';
-import { useAuthStore } from '@/store/modules/auth';
 import { useAuth } from '@/hooks/business/auth';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListToolbar from '@/views/crms/components/CrmListToolbar.vue';
@@ -47,9 +45,8 @@ import { RECORD_PERMS } from '@/views/crms/record/perms';
 import {
   SCOPE_TABS,
   filterRowsByPersonName,
-  filterRowsByScope,
   resolvePerson,
-  resolveScope
+  scopeTabToDataScope
 } from '@/views/crms/utils/scope-filter';
 import type { ScopeTabKey } from '@/views/crms/utils/scope-filter';
 import { crmScrollX } from '@/views/crms/utils/column';
@@ -60,7 +57,6 @@ defineOptions({ name: 'CrmCallRecordList' });
 const store = useCrmStore();
 const message = useMessage();
 const dialog = useDialog();
-const authStore = useAuthStore();
 const { hasAuth } = useAuth();
 
 const rows = ref<CrmCallRecord[]>([]);
@@ -89,18 +85,6 @@ const advanced = ref({
 const bizTypeOptions = buildCrmOptions(CRM_BIZ_TYPE_LABEL);
 const statusOptions = buildCrmOptions(CRM_CALL_STATUS_LABEL);
 
-/** 当前登录人 id */
-const currentUserId = computed(() => {
-  const userId = authStore.userInfo.user?.userId;
-  return userId === undefined || userId === null ? '' : String(userId);
-});
-
-/** 当前登录人部门 id（人员目录里反查；登录态里没有部门字段） */
-const currentDeptId = computed(() => {
-  const me = userOptions.value.find(item => item.value === currentUserId.value);
-  return me?.deptId ?? '';
-});
-
 /** 已选人员（多选） */
 const selectedPersons = computed<CrmPickerOption[]>(() =>
   filters.value.personIds
@@ -108,38 +92,36 @@ const selectedPersons = computed<CrmPickerOption[]>(() =>
     .filter((item): item is CrmPickerOption => Boolean(item))
 );
 
-/** 页签取数口径 */
-const scopePlan = computed(() =>
-  resolveScope(activeTab.value, {
-    currentUserId: currentUserId.value,
-    currentDeptId: currentDeptId.value,
-    supportsCreatorId: false
-  })
-);
-
 /** 人员多选取数口径 */
-const personPlan = computed(() => resolvePerson(selectedPersons.value, false));
+const personPlan = computed(() => resolvePerson(selectedPersons.value));
 
 /** 组装查询条件 */
 function buildQuery(): CrmCallRecordQuery {
-  return {
+  const query: CrmCallRecordQuery = {
     pageNum: page.value,
     pageSize: pageSize.value,
+    // 20261106-chenweihua（审计 C-2）：页签翻成契约里的 scope 交给后端按登录人算口径
+    // （通话记录的归属列是 caller_id）；「通话人员」单选时以用户选的人为准。
+    scope: scopeTabToDataScope(activeTab.value),
     keyword: filters.value.keyword.trim() || undefined,
     bizType: advanced.value.bizType ?? undefined,
     status: advanced.value.status ?? undefined,
     dateStart: filters.value.dateRange ? filters.value.dateRange[0] : undefined,
     dateEnd: filters.value.dateRange ? filters.value.dateRange[1] : undefined
   };
+  if (personPlan.value.creatorId) query.ownerId = personPlan.value.creatorId;
+  return query;
 }
 
 /** 导出用的筛选条件（不带分页，导的是整个筛选结果） */
 const exportQuery = computed<Record<string, unknown>>(() => {
   const query = buildQuery();
   return {
+    scope: query.scope,
     keyword: query.keyword,
     bizType: query.bizType,
     status: query.status,
+    ownerId: query.ownerId,
     dateStart: query.dateStart,
     dateEnd: query.dateEnd
   };
@@ -171,22 +153,14 @@ async function loadOptions(): Promise<void> {
 /**
  * 表格真正展示的行。
  *
- * 20261027-chenweihua：后端没有「操作人」入参，「我的记录 / 下属记录 / 通话人员」
- * 三个口径只能落在前端 —— 只过滤已加载的这一页，并在页面上写明。
+ * 20261106-chenweihua（审计 C-2）：页签口径已交给后端，这里只剩「通话人员多选」
+ * ——后端入参只接受一个人，多选时只能过滤已加载的这一页，页面上写明。
  */
 const displayRows = computed<CrmCallRecord[]>(() => {
-  let list = rows.value;
-  if (scopePlan.value.clientOnly) {
-    list = filterRowsByScope(list, activeTab.value, {
-      getters: { userId: row => row.callerId, deptId: row => row.deptId },
-      currentUserId: currentUserId.value,
-      currentDeptId: currentDeptId.value
-    });
-  }
   if (personPlan.value.clientNames.length) {
-    list = filterRowsByPersonName(list, personPlan.value.clientNames, row => row.callerName);
+    return filterRowsByPersonName(rows.value, personPlan.value.clientNames, row => row.callerName);
   }
-  return list;
+  return rows.value;
 });
 
 function handleSearch(): void {
@@ -416,9 +390,6 @@ onMounted(() => {
       </NPopover>
     </div>
 
-    <NAlert v-if="scopePlan.note" type="warning" :bordered="false" size="small" class="crm-call-record__tip">
-      {{ scopePlan.note }}
-    </NAlert>
     <NAlert v-if="personPlan.note" type="warning" :bordered="false" size="small" class="crm-call-record__tip">
       {{ personPlan.note }}
     </NAlert>

@@ -58,6 +58,10 @@ export function createCustomerCareWishFilters(): CustomerCareWishFilterValue {
  * @param filters 筛选态
  * @param pageNum 页码
  * @param pageSize 每页条数
+ *
+ * <p>20261106-chenweihua（审计 C-2）：数据范围（scope）由调用方赋值，
+ * 与「客户生日查询」档同一做法 —— 两档共用同一个后端表，口径必须一起发，
+ * 只在一档里发会出现「生日档收敛、祝福档看全量」。
  */
 export function buildCustomerCareWishQuery(
   filters: CustomerCareWishFilterValue,

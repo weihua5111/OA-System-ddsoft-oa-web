@@ -194,6 +194,31 @@
   color: #fff;
 }
 
+/*
+ * 20261106-新增：气泡内的 @提及片段（T3）。
+ * span 由 v-html 注入，拿不到 scoped 的 data-v 属性，只能写在这份非 scoped 的共享样式里。
+ * --primary-color 是空格分隔的三元组，带透明度必须用 `rgb(... / x%)` 写法。
+ */
+.text-content .im-mention {
+  color: rgb(var(--primary-color));
+  font-weight: 500;
+}
+
+.text-content .im-mention-me {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: rgb(var(--primary-color) / 12%);
+}
+
+/* 我方气泡是主色底白字，提及改用白字 + 半透明白底，避免主色压主色看不清 */
+.message-row.mine .message-bubble.mine-bubble .text-content .im-mention {
+  color: #fff;
+}
+
+.message-row.mine .message-bubble.mine-bubble .text-content .im-mention-me {
+  background: rgb(255 255 255 / 22%);
+}
+
 .message-row .message-bubble .file-name {
   color: var(--text-1);
 }

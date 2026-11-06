@@ -30,6 +30,7 @@ import { CRM_CUSTOMER_SOURCE_LABEL, CRM_CUSTOMER_STATUS_LABEL, CRM_CUSTOMER_TYPE
 import { crmLabel } from '@/views/crms/utils/dict';
 import { formatCrmDate, formatCrmText } from '@/views/crms/utils/format';
 import type { CrmContact, CrmCustomer } from '@/types/api/crms';
+import { fetchCustomerContacts, fetchCustomerFollowups } from './useCrmCustomerRelated';
 import CustomerDynamicTimeline from './CustomerDynamicTimeline.vue';
 
 interface Props {
@@ -73,9 +74,10 @@ async function loadContact(): Promise<void> {
   const customerId = props.customer?.id;
   if (!customerId) return;
   try {
-    const res = await crmContactApi.page({ customerId, pageNum: 1, pageSize: 50 });
+    // 与动态时间线共用一次查询（同样的 customerId + 前 50 行），不再各打一遍
+    const rows = await fetchCustomerContacts(customerId);
     const name = props.customer?.firstContactName;
-    firstContact.value = res.rows.find(row => row.contactName === name) ?? res.rows[0] ?? null;
+    firstContact.value = rows.find(row => row.contactName === name) ?? rows[0] ?? null;
   } catch {
     // 20261029-chenweihua：请求层已冒泡，这里保留原值不塞空对象。
   }
@@ -86,15 +88,21 @@ async function loadContact(): Promise<void> {
  *
  * 20261029-chenweihua：每项只取第一页（pageSize=1）拿 total ——
  * 原型这一段要的是「有多少条」，不是明细。
+ *
+ * 20261106-chenweihua（审计 F3）：跟进这一项原来按 pageSize=50 拉整页，只为了数附件，
+ * 而动态时间线同一次挂载里也用 pageSize=50 拉同一批 ⇒ 普查里这条出现两次。
+ * 现在计数只取 total（pageSize=1），附件数复用时间线那一份前 50 条，
+ * 两条查询各自回到自己该在的重量级。
  */
 async function loadCounts(): Promise<void> {
   const customerId = props.customer?.id;
   if (!customerId) return;
   try {
-    const [contact, followup, call, sms, task, workOrder, refund, opportunity, order, invoice, expense] =
+    const [contact, followup, followupRows, call, sms, task, workOrder, refund, opportunity, order, invoice, expense] =
       await Promise.all([
         crmContactApi.page({ customerId, pageNum: 1, pageSize: 1 }),
-        crmFollowupApi.page({ bizType: 'customer', bizId: customerId, pageNum: 1, pageSize: 50 }),
+        crmFollowupApi.page({ bizType: 'customer', bizId: customerId, pageNum: 1, pageSize: 1 }),
+        fetchCustomerFollowups(customerId),
         crmCallRecordApi.page({ bizType: 'customer', bizId: customerId, pageNum: 1, pageSize: 1 }),
         crmSmsRecordApi.page({ bizType: 'customer', bizId: customerId, pageNum: 1, pageSize: 1 }),
         crmTaskApi.page({ bizType: 'customer', bizId: customerId, pageNum: 1, pageSize: 1 }),
@@ -105,7 +113,7 @@ async function loadCounts(): Promise<void> {
         crmInvoiceApi.page({ customerId, pageNum: 1, pageSize: 1 }),
         crmExpenseApi.page({ customerId, pageNum: 1, pageSize: 1 })
       ]);
-    const attachments = followup.rows.reduce((sum, row) => sum + (row.attachments ?? []).length, 0);
+    const attachments = followupRows.reduce((sum, row) => sum + (row.attachments ?? []).length, 0);
     counts.value = {
       contact: contact.total,
       followup: followup.total,

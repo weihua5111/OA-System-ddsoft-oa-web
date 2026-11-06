@@ -22,13 +22,14 @@ import SendBox from '@/views/_business/im/im/components/SendBox.vue';
 import SearchDialog from '@/views/_business/im/im/components/SearchDialog.vue';
 import HistoryMessage from '@/views/_business/im/im/components/HistoryMessage.vue';
 import FavoriteList from '@/views/_business/im/im/components/FavoriteList.vue';
+import MentionListPanel from '@/views/_business/im/im/components/MentionListPanel.vue';
 import ForwardDialog from '@/views/_business/im/im/components/ForwardDialog.vue';
 import OfflineBanner from '@/views/_business/im/im/components/OfflineBanner.vue';
 import { useImNetworkStatus } from '@/views/_business/im/im/composables/useImNetworkStatus';
 import type { ChatItem } from '../data';
 // 20260809-新增：右侧浮动的聊天对象信息卡片（仿医联体医生主页样式）
 // ↓↓↓ 桥接层：连接 /wecom 与共享 Pinia Store
-import { useWecomIm } from '../composables/useWecomIm';
+import { type WecomChatItem, useWecomIm } from '../composables/useWecomIm';
 import SessionInfoPanel from './SessionInfoPanel.vue';
 import WecomIcon from './WecomIcon.vue';
 
@@ -71,6 +72,9 @@ const historyVisible = ref(false);
 
 // 收藏列表弹窗
 const favoriteVisible = ref(false);
+
+// 20261106-新增：「@我」弹窗（数据源是服务端 im_message_mention，不是前端猜正文）
+const mentionVisible = ref(false);
 
 // 20260901-新增：SendBox 引用，用于父组件直接调用 setReplyMessage 进入"回复 X"模式
 const sendBoxRef = ref<{ setReplyMessage?: (msg: any) => void; cancelReply?: () => void } | null>(null);
@@ -158,7 +162,7 @@ const SESSION_RENDER_WINDOW = 80;
 const SESSION_RENDER_STEP = 40;
 const sessionRenderLimit = ref(SESSION_RENDER_WINDOW);
 
-const sortedChats = computed<ChatItem[]>(() => {
+const sortedChats = computed<WecomChatItem[]>(() => {
   const kw = keyword.value.trim().toLowerCase();
   let list = im.chatList.value;
   if (kw) {
@@ -170,6 +174,11 @@ const sortedChats = computed<ChatItem[]>(() => {
     return 0;
   });
 });
+
+/** 头部「@我」按钮的红点计数：各会话 mention_unread 之和（与未读数相互独立） */
+const totalMentionUnread = computed(() =>
+  im.chatList.value.reduce((sum: number, c: WecomChatItem) => sum + Number(c.mentionUnread || 0), 0)
+);
 
 const displayChats = computed(() => {
   const list = sortedChats.value;
@@ -225,6 +234,7 @@ function selectChat(chatId: string | number) {
 async function handleJumpToMessage(data: { sessionId?: string; sessionType?: string; msgId: string; peerId?: string }) {
   searchDialogVisible.value = false;
   historyVisible.value = false;
+  mentionVisible.value = false;
   if (!data?.msgId) return;
 
   const sessionType = data.sessionType === 'group' ? 'group' : 'friend';
@@ -286,14 +296,22 @@ async function handleFavoriteJump(data: { sessionId?: string; sessionType?: stri
 /**
  * 20260808-新增：监听 SendBox 的 @send 事件，调用 store.sendMessageAction 发送。
  * 修复"输入消息后点发送，聊天对话框不显示"的 bug。
+ * 20261106：SendBox 的载荷改成单对象（含 @提及字段），这里原样透传。
  */
-async function handleSend(content: string, contentType: string, file?: File, replyInfo?: any) {
+async function handleSend(payload: {
+  content: string;
+  contentType: string;
+  file?: File;
+  replyInfo?: any;
+  atUserIds?: string[];
+  atAll?: boolean;
+}) {
   if (!im.activeSessionId.value) {
     console.warn('[wecom-chat] handleSend：未选中会话');
     return;
   }
   try {
-    await im.sendMessage({ content, contentType, file, replyInfo });
+    await im.sendMessage(payload);
   } catch (e) {
     console.error('[wecom-chat] 发送失败:', e);
   }
@@ -487,6 +505,9 @@ const statusLabelMap: Record<string, string> = {
               </div>
               <div class="chat-bottom">
                 <span class="chat-preview" :class="{ unread: chat.unread > 0 }">
+                  <!-- 20261106-新增：mention_unread>0 显示「有人@我」；本机草稿优先于最后一条消息（D8/D9） -->
+                  <span v-if="chat.mentionUnread > 0" class="mention-flag">{{ $t('wecom.mentionMe') }}</span>
+                  <span v-if="chat.draftText" class="draft-flag">{{ $t('wecom.draftTag') }}</span>
                   <WecomIcon
                     v-if="chat.muted"
                     name="mute"
@@ -494,7 +515,7 @@ const statusLabelMap: Record<string, string> = {
                     color="#bbb"
                     style="vertical-align: middle; margin-right: 3px"
                   />
-                  {{ chat.lastMessage }}
+                  {{ chat.draftText || chat.lastMessage }}
                 </span>
                 <span v-if="chat.unread > 0" class="unread-num" :class="{ 'is-many': chat.unread > 99 }">
                   {{ chat.unread > 99 ? '99+' : chat.unread }}
@@ -654,6 +675,13 @@ const statusLabelMap: Record<string, string> = {
                 <NButton quaternary size="small" :title="$t('wecom.chatHistory')" @click="historyVisible = true">
                   <CarbonIcon name="time" :size="18" />
                 </NButton>
+                <!-- 20261106-新增：「@我」入口，红点为各会话 mention_unread 之和 -->
+                <NButton quaternary size="small" :title="$t('wecom.mentionEntry')" @click="mentionVisible = true">
+                  <span class="header-icon-wrap">
+                    <CarbonIcon name="at" :size="18" />
+                    <span v-if="totalMentionUnread > 0" class="header-mention-dot" />
+                  </span>
+                </NButton>
                 <NButton quaternary size="small" :title="$t('wecom.myFavorites')" @click="favoriteVisible = true">
                   <CarbonIcon name="star" :size="18" />
                 </NButton>
@@ -724,6 +752,19 @@ const statusLabelMap: Record<string, string> = {
     >
       <div style="height: 520px">
         <FavoriteList @jump-to-message="handleFavoriteJump" />
+      </div>
+    </NModal>
+
+    <!-- 20261106-新增：「@我」列表（服务端 im_message_mention），点击条目进入会话并定位消息 -->
+    <NModal
+      v-model:show="mentionVisible"
+      preset="card"
+      :title="$t('wecom.mentionTitle')"
+      :style="{ width: '620px', maxWidth: '92vw' }"
+      :mask-closable="true"
+    >
+      <div style="height: 520px">
+        <MentionListPanel @jump-to-message="handleJumpToMessage" />
       </div>
     </NModal>
 
@@ -896,6 +937,30 @@ const statusLabelMap: Record<string, string> = {
 .chat-preview.unread {
   color: var(--text-1);
   font-weight: 500;
+}
+/* 20261106-新增：会话列表的「有人@我」与「[草稿]」标记 */
+.mention-flag {
+  color: #ff4d4f;
+  font-weight: 500;
+  margin-right: 4px;
+}
+.draft-flag {
+  color: #ff4d4f;
+  margin-right: 2px;
+}
+.header-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.header-mention-dot {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff4d4f;
 }
 .unread-num {
   min-width: 18px;

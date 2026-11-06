@@ -223,6 +223,7 @@ export function useCalendarGrid() {
       const endText = $t('calendar.monthDay', { month: $t(MONTH_KEYS[end.getMonth()]), day: end.getDate() });
       return `${startText} - ${endText}`;
     }
+    // 日程列表视图按月翻页，标题与月视图一致
     return $t('calendar.calNavLabel', {
       year: viewMonth.value.getFullYear(),
       month: $t(MONTH_KEYS[viewMonth.value.getMonth()])
@@ -231,7 +232,7 @@ export function useCalendarGrid() {
 
   /** 时间轴视图的日期列：日视图 1 列、周视图 7 列（同一套网格组件复用） */
   const timeGridDays = computed(() => {
-    if (viewMode.value === 'month') return [];
+    if (viewMode.value === 'month' || viewMode.value === 'agenda') return [];
     if (viewMode.value === 'day') return buildDayCells(selectedDate.value, today);
     return buildWeekCells(selectedDate.value, today);
   });
@@ -251,7 +252,7 @@ export function useCalendarGrid() {
    * 日视图：选中日 ±1 天
    */
   function shiftPeriod(offset: number) {
-    if (viewMode.value === 'month') {
+    if (viewMode.value === 'month' || viewMode.value === 'agenda') {
       shiftMonth(offset);
       return;
     }

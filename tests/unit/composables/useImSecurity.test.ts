@@ -55,8 +55,8 @@ vi.mock('@/utils/storage', () => ({
 // Mock IM 云同步 API
 vi.mock('@/service/api/im-cloud-sync', () => ({
   uploadPublicKey: vi.fn().mockResolvedValue({}),
-  getPublicKey: vi.fn().mockResolvedValue({ publicKey: 'peer-public-key' }),
-  syncMessages: vi.fn().mockResolvedValue({ downloadMessages: [] })
+  getPublicKey: vi.fn().mockResolvedValue({ data: { publicKey: 'peer-public-key' }, error: null }),
+  syncMessages: vi.fn().mockResolvedValue({ data: { downloadMessages: [] }, error: null })
 }));
 
 describe('useImSecurity', () => {
@@ -248,10 +248,10 @@ describe('useImSecurity', () => {
 
     it('加密启用但无对方公钥时应该返回 false', async () => {
       const { initSessionKey, encryptionEnabled } = useImSecurity();
-      const { getPeerPublicKey } = await import('@/service/api/im-cloud-sync');
+      const { getPublicKey } = await import('@/service/api/im-cloud-sync');
 
       encryptionEnabled.value = true;
-      vi.mocked(getPeerPublicKey).mockResolvedValueOnce(null);
+      vi.mocked(getPublicKey).mockResolvedValueOnce({ data: null, error: null });
 
       const result = await initSessionKey('session-1', 'peer-user-1');
 

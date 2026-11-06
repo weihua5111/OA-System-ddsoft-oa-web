@@ -1,45 +1,46 @@
 <script setup lang="ts">
 /**
- * OKR · 复盘四象限（草稿 / 已保存复盘共用）
+ * OKR · 复盘四象限（只读展示）
  *
- * 20261010-chenweihua:
- * - 抽成独立组件的原因是**行数门禁**：review/index.vue 原本已504 行（已超限），
- *   接入新建弹窗后若继续内联四象限会涨到 560+ 行，门禁直接打回；
- * - 四象限（Keep / Improve / Learn / Next）是复盘的固定骨架，草稿态与已保存态
- *   只是「能不能编辑最后一项」与「有没有放弃按钮」的区别，故复用同一份结构，
- *   避免两处骨架各自演化后文案漂移。
+ * 20261106-chenweihua：三处对齐后端 ——
+ * 1. 🔴 四个维度的字段名是 `goodPoints / badPoints / learnings / nextActions`
+ *    （契约 §4.8 的 F17：`keepContent→goodPoints`、`improveContent→badPoints`、
+ *    `learnContent→learnings`，并补上前端缺失的 `nextActions`）。
+ *    旧组件读的三个字段在 `OkrReview` 上根本不存在，所以四块卡**全部显示「（空）」**，
+ *    而数据其实就在另外四个键里。
+ * 2. 删掉 `editable` 分支里那个 textarea：它既没绑值也没 emit，
+ *    用户在草稿卡里敲的字提交时不会带上 —— 那是个看起来能填、实际丢弃输入的假控件。
+ *    编辑一律走 `OkrReviewForm`，本页只负责看。
+ * 3. 「下季怎么改」从占位文案「（保存于复盘表单）」改成真实读取 `nextActions`。
  */
+import { PLACEHOLDER } from '@/views/okr/utils/format';
 import type { OkrReview } from '@/types/api/okr';
 
 defineProps<{
   review: OkrReview;
-  /** 草稿态可编辑「下季怎么改」，已保存态只读 */
-  editable?: boolean;
 }>();
 
-const emit = defineEmits<{ (e: 'discard'): void }>();
+/** 四象限骨架：标题固定，字段与后端列名一一对应 */
+const QUADRANTS: { key: keyof OkrReview; title: string; tone: string }[] = [
+  { key: 'goodPoints', title: '做成了什么（Keep）', tone: 'keep' },
+  { key: 'badPoints', title: '没做成什么（Improve）', tone: 'improve' },
+  { key: 'learnings', title: '学到了什么（Learn）', tone: 'learn' },
+  { key: 'nextActions', title: '下季怎么改（Next）', tone: 'next' }
+];
+
+function textOf(review: OkrReview, key: keyof OkrReview): string {
+  const value = review[key];
+  // 🔴 空的维度显示统一空值记号：界面不编「（未填写）」这种自造说法
+  return typeof value === 'string' && value.trim() ? value : PLACEHOLDER;
+}
 </script>
 
 <template>
   <div class="okr-quad">
-    <div class="okr-quad__item okr-quad__item--keep">
-      <p class="okr-quad__title">做成了什么</p>
-      <p class="okr-quad__text">{{ review.keepContent || '（空）' }}</p>
+    <div v-for="item in QUADRANTS" :key="item.key" class="okr-quad__item" :class="`okr-quad__item--${item.tone}`">
+      <p class="okr-quad__title">{{ item.title }}</p>
+      <p class="okr-quad__text">{{ textOf(review, item.key) }}</p>
     </div>
-    <div class="okr-quad__item okr-quad__item--improve">
-      <p class="okr-quad__title">没做成什么</p>
-      <p class="okr-quad__text">{{ review.improveContent || '（空）' }}</p>
-    </div>
-    <div class="okr-quad__item okr-quad__item--learn">
-      <p class="okr-quad__title">学到了什么</p>
-      <p class="okr-quad__text">{{ review.learnContent || '（空）' }}</p>
-    </div>
-    <div class="okr-quad__item okr-quad__item--next">
-      <p class="okr-quad__title">下季怎么改</p>
-      <NInput v-if="editable" type="textarea" :rows="3" placeholder="根据上季经验，本季要改的具体动作" />
-      <p v-else class="okr-quad__text">（保存于复盘表单）</p>
-    </div>
-    <NButton v-if="editable" size="tiny" @click="emit('discard')">放弃草稿</NButton>
   </div>
 </template>
 
@@ -57,7 +58,7 @@ const emit = defineEmits<{ (e: 'discard'): void }>();
   min-height: 88px;
 }
 
-/* 20261010-chenweihua:四象限语义色 —— Keep 绿 / Improve 红 / Learn 蓝 / Next 橙，
+/* 四象限语义色 —— Keep 绿 / Improve 红 / Learn 蓝 / Next 橙，
    取自 style/okr-theme.css 的语义 token，不硬编码 hex。 */
 .okr-quad__item--keep {
   background: var(--okr-success-subtle);

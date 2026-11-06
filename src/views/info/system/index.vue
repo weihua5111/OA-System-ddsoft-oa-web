@@ -7,9 +7,10 @@
  */
 import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NIcon } from 'naive-ui';
+import { NIcon, useMessage } from 'naive-ui';
 import { fetchInfoHomeIndex, fetchInfoPortalArticles } from '@/service/api/info/home';
 import type { InfoArticle, InfoColumn } from '@/service/api/info/types';
+import { settleRequest } from '@/utils/info';
 import PullRefresh from '@/components/common/PullRefresh.vue';
 import InfoBanner from '@/components/Info/InfoBanner.vue';
 import InfoColumnTree from '@/components/Info/InfoColumnTree.vue';
@@ -20,6 +21,7 @@ import InfoNoticeBar from '@/components/Info/InfoNoticeBar.vue';
 defineOptions({ name: 'InfoSystemIndex' });
 
 const router = useRouter();
+const message = useMessage();
 
 /** 首屏聚合数据（轮播/热门/栏目树/未读公告数） */
 const bannerList = ref<InfoArticle[]>([]);
@@ -46,17 +48,20 @@ const query = reactive({
 async function loadArticles() {
   loading.value = true;
   try {
-    const { data } = await fetchInfoPortalArticles({
-      keyword: query.keyword || undefined,
-      columnId: query.columnId || undefined,
-      classId: query.classId || undefined,
-      pageNo: pageNo.value,
-      pageSize
-    });
+    const result = await settleRequest(() =>
+      fetchInfoPortalArticles({
+        keyword: query.keyword || undefined,
+        columnId: query.columnId || undefined,
+        classId: query.classId || undefined,
+        pageNo: pageNo.value,
+        pageSize
+      })
+    );
+    if (!result.ok) return;
     // 第一页替换，翻页追加（配合触底加载）
-    const rows = data?.list ?? [];
+    const rows = result.data?.list ?? [];
     articleList.value = pageNo.value === 1 ? rows : [...articleList.value, ...rows];
-    total.value = Number(data?.total) || 0;
+    total.value = Number(result.data?.total) || 0;
   } finally {
     loading.value = false;
     refreshing.value = false;
@@ -70,10 +75,12 @@ async function loadHome() {
     bannerList.value = data?.bannerList || [];
     hotList.value = data?.hotList || [];
     columnList.value = data?.columnList || [];
-    unreadNotice.value = data?.unreadNotice || 0;
+    // 后端全局 Jackson 开了 write-numbers-as-strings，未读数以字符串下发；
+    // 不 Number() 的话 '0' 也会被 !! 判成「有未读」，徽标会挂着一个 0
+    unreadNotice.value = Number(data?.unreadNotice) || 0;
   } catch (error) {
     console.error('门户数据加载失败', error);
-    window.$message.error('门户数据加载失败');
+    message.error('门户数据加载失败');
   }
   pageNo.value = 1;
   await loadArticles();
@@ -95,10 +102,17 @@ async function loadHomeRest() {
     bannerList.value = data?.bannerList || [];
     hotList.value = data?.hotList || [];
     columnList.value = data?.columnList || [];
-    unreadNotice.value = data?.unreadNotice || 0;
+    // 后端全局 Jackson 开了 write-numbers-as-strings，未读数以字符串下发；
+    // 不 Number() 的话 '0' 也会被 !! 判成「有未读」，徽标会挂着一个 0
+    unreadNotice.value = Number(data?.unreadNotice) || 0;
   } catch {
     /* 聚合刷新失败不阻塞列表 */
   }
+}
+
+/** 铃铛里标记已读成功：未读数减一，避免红点停在旧值上（不重复请求聚合接口） */
+function handleNoticeRead() {
+  unreadNotice.value = Math.max(unreadNotice.value - 1, 0);
 }
 
 /** 触底加载更多 */
@@ -184,7 +198,7 @@ loadHome();
           </template>
           专题
         </NButton>
-        <InfoNoticeBar :unread="unreadNotice" />
+        <InfoNoticeBar :unread="unreadNotice" @read="handleNoticeRead" />
         <NButton @click="goMy">我的</NButton>
         <NButton type="primary" @click="goPublish">
           <template #icon>

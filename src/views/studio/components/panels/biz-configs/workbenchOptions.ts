@@ -5,13 +5,14 @@
  *   1) 静态下拉选项、默认值（与 design/workbenchShared 同源）；
  *   2) wecom iconName -> lucide class 映射（viewer 用 i-lucide-* 渲染，缺失名逐项验证）；
  *   3) design 契约 id 列表 -> studio viewer 扁平数据映射（前端配置即时生效，后端契约键保留）。
- * 数据与 /wecom/workbench 工作台一致，不重复维护。
+ * 数据来自编辑器预览专用静态目录（./workbenchCatalog，自包含静态数据），与用户可见业务页面无关。
  */
 import { ref } from 'vue';
 import type { CarouselDetail } from '@/service/api/carousel';
 import { fetchActiveCarousels } from '@/service/api/carousel';
-import { materialList, quickAppList, workbenchCategories } from '@/views/wecom/data';
-import type { MaterialItem, QuickApp, WorkbenchCategory } from '@/views/wecom/data';
+// 20261106-chenweihua（T6）：预览静态目录迁出 wecom/data.ts，见 ./workbenchCatalog（自包含静态数据）
+import { materialList, quickAppList, workbenchCategories } from './workbenchCatalog';
+import type { MaterialItem, QuickApp, WorkbenchCategory } from './workbenchCatalog';
 
 /**
  * wecom iconName -> lucide 图标名映射。

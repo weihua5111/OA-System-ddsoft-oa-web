@@ -1,24 +1,42 @@
 <script setup lang="ts">
 /**
- * OKR 目标管理（O3，对齐树列表）
+ * OKR 目标管理（O3，列表 / 对齐树 / 卡片三视图）
+ *
+ * 20261106-chenweihua：接线真实契约，四处口径纠正，每一处原本都是「点了没反应」或「假成功」：
+ * 1. 🔴 对齐树改由前端装配。后端 `/okr/goal/list` 下发平铺数组，顶层标记是字符串 '0'，
+ *    `children` 字段根本不存在；旧代码按 mock 时代的 `OkrObjectiveNode.children` 渲染，
+ *    接真接口后树永远只剩第一层。装配走 utils/tree.ts，其中「悬空节点提升为根」是必须的：
+ *    后端按数据权限在内存里过滤，「父不可见但子可见」是合法结果，
+ *    丢弃等于让那条目标在树上凭空消失，而用户只会以为「没建好」。
+ * 2. 🔴 改对齐（换父 / 解除）不能用 `updateObjective`：后端 update 是整行覆盖且明确不碰 parentId，
+ *    旧代码 `updateObjective(id, { parentId: null })` 是必然的空写。专用入口是
+ *    `POST /okr/goal/{id}/parent`，它还会同步重算整棵子树的 level。
+ * 3. 负责人提交真实 userId（`ObjectiveCmd.ownerId` 是 Long），姓名由后端 @Translation 回填，
+ *    页面只显示不提交；旧代码把姓名塞进 ownerId，后端直接 400。
+ * 4. 目标实体没有 objectiveLevel / teamId / dueDate / startValue / targetValue / direction：
+ *    层级是服务端按 parentId 算出的 `level`，「团队」维度就是 `deptId`，
+ *    起止值与方向属于 KR（目标层不奖不罚）。
+ *
  * 20261010-chenweihua:目标级汇总分用 calcObjectiveScore(krs) 前端算，不落库 ——
  * 后端若要持久化需另加字段（v3.1 §M6 的「目标区不奖不罚」依赖这个口径）。
  */
-import { computed, h, reactive, ref } from 'vue';
+import { computed, h, onMounted, reactive, ref, watchEffect } from 'vue';
 import { useRouter } from 'vue-router';
 // 20261010-chenweihua:NButton 在 render 函数里以 h() 调用，模板自动按需导入管不到，
 // 故此处显式 import；模板里直接写的 N* 组件仍不手动 import。
 import { NButton } from 'naive-ui';
 import {
+  abandonObjective,
   createObjective,
   fetchCycles,
   fetchKeyResults,
-  fetchObjectiveTree,
   fetchObjectives,
-  updateObjective
+  fetchTeams,
+  removeObjective,
+  updateObjective,
+  updateObjectiveParent
 } from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
-import { notifyError, notifySuccess, notifyWarn } from '@/views/okr/utils/notify';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import StatCard from '@/views/okr/components/StatCard.vue';
 import StatusBadge from '@/views/okr/components/StatusBadge.vue';
@@ -29,147 +47,211 @@ import PageHeader from '@/views/okr/components/PageHeader.vue';
 import EmptyState from '@/views/okr/components/EmptyState.vue';
 import ObjectiveCard from '@/views/okr/components/ObjectiveCard.vue';
 import { useOkrPage } from '@/views/okr/composables/useOkrPage';
+import { useOkrUserOptions } from '@/views/okr/composables/useOkrUserOptions';
 import { calcObjectiveScore } from '@/views/okr/utils/score';
-import { OBJECTIVE_LEVEL_LABEL } from '@/types/api/okr';
-import type {
-  OkrKeyResult,
-  OkrObjective,
-  OkrObjectiveCreateInput,
-  OkrObjectiveNode,
-  OkrObjectiveUpdateInput
-} from '@/types/api/okr';
+import { TOP_PARENT_ID, buildObjectiveTree, collectSubtreeIds } from '@/views/okr/utils/tree';
+import { PLACEHOLDER } from '@/views/okr/utils/format';
+import { notifyError, notifyWarn } from '@/views/okr/utils/notify';
+import { KR_TYPE_LABEL } from '@/types/api/okr';
+import type { BoolFlag, KrType, OkrKeyResult, OkrObjective, OkrObjectiveCmd } from '@/types/api/okr';
+import type { OkrObjectiveTreeNode } from '@/views/okr/utils/tree';
 
 const router = useRouter();
 const store = useOkrStore();
 
+// 🔴 目标与 KR 都按 store.query 过滤（当前周期 + 当前部门 + 关键词）：
+// 汇总分、权重、对齐树都是「这个周期这支队伍」的口径，跨周期混算会得出没人认的分
 const { data: objectives, loading } = useOkrPage(fetchObjectives);
-const { data: tree, loading: treeLoading } = useOkrPage(fetchObjectiveTree);
 const { data: krs } = useOkrPage(fetchKeyResults);
 const { data: cycles } = useOkrPage(() => fetchCycles());
-
-/* ---------- 新建目标 ---------- */
-
-const showCreate = ref(false);
-const submitting = ref(false);
+const { data: teams } = useOkrPage(() => fetchTeams());
 
 /**
- * 🔴 周期下拉只给未归档周期。归档周期只读（v3.1 §M1），
- * 让用户在表单里选到一个归档周期，提交后只会被 mock 层拒绝 —— 校验放在选项层，
- * 用户就不必先填完一整张表再被告知「周期不能选」。
+ * 🔴 这里必须解构，不能 `const users = useOkrUserOptions()`：
+ * Vue 只展开 setup **顶层**的 ref，模板里 `users.options` 拿到的是 Ref 对象本身，
+ * NSelect 收到一个 `{value: [...]}` 就当没有选项——负责人下拉永远是空的。
  */
-const writableCycles = computed(() => (cycles.value ?? []).filter(c => c.status !== 'ARCHIVED'));
+const { options: userOptions, loading: usersLoading, failed: usersFailed, load: loadUsers } = useOkrUserOptions();
+// loadUsers() 内部已 try/catch，不会 reject，这里不需要 void 吞 Promise
+onMounted(loadUsers);
 
-const levelOptions = (Object.keys(OBJECTIVE_LEVEL_LABEL) as (keyof typeof OBJECTIVE_LEVEL_LABEL)[]).map(level => ({
-  label: OBJECTIVE_LEVEL_LABEL[level],
-  value: level
-}));
-
-/** 父目标选项：按当前周期过滤，且不含归档周期的目标 */
-const parentOptions = computed(() =>
-  (objectives.value ?? [])
-    .filter(o => !store.cycleId || o.cycleId === store.cycleId)
-    .map(o => ({ label: o.title, value: o.id }))
-);
-
-/**
- * 团队选项：从既有目标反推可选团队。
- *
- * 20261010-chenweihua:不额外拉fetchTeams() —— 目标表单本来就要取目标列表，
- * 再拉一次团队是多余请求；且既有目标必然覆盖了全部在用团队。
- */
-const teamOptions = computed(() => {
-  const map = new Map<string, string>();
-  (objectives.value ?? []).forEach(o => {
-    if (o.teamId) map.set(o.teamId, o.teamId);
-  });
-  return Array.from(map.keys()).map(id => ({ label: id, value: id }));
+/** 负责人列表拉取失败必须可见：不然用户对着空下拉框，只能以为「系统里没人」 */
+watchEffect(() => {
+  if (usersFailed.value) notifyError(new Error('负责人列表加载失败，请检查权限或稍后重试'));
 });
 
-/** 团队缺省值：优先当前筛选团队，否则取第一个可用团队；都没有才回落空串 */
-const firstTeamId = computed(() => store.teamId || teamOptions.value[0]?.value || '');
+/* ---------- 选项 ---------- */
 
-/** NInputNumber 清空时 emit null，而表单字段声明为 number，统一兜底成 0（0 是这些字段的合法缺省） */
-function numOrZero(value: number | null): number {
-  return value ?? 0;
-}
-
-const form = reactive({
-  title: '',
-  objectiveLevel: 'TEAM' as keyof typeof OBJECTIVE_LEVEL_LABEL,
-  cycleId: store.cycleId,
-  ownerName: '',
-  weight: 0,
-  description: '',
-  parentId: null as string | null,
-  teamId: '',
-  dueDate: null as number | null
-});
-
-const titleRules = [
-  { required: true, message: '请填写目标标题', trigger: ['blur', 'input'] },
-  {
-    validator: (_rule: unknown, value: string) => (value ?? '').trim().length > 0,
-    message: '请填写目标标题',
-    trigger: ['blur', 'input']
-  }
+/** 已归档周期只读（后端 assertCycleWritable 直接拒），选到提交只会报错，校验放在选项层 */
+const writableCycles = computed(() => (cycles.value ?? []).filter(c => c.status !== 'archived'));
+const teamOptions = computed(() => (teams.value ?? []).map(t => ({ label: t.name, value: t.id })));
+const typeOptions: Array<{ label: string; value: KrType }> = [
+  { label: KR_TYPE_LABEL.committed, value: 'committed' },
+  { label: KR_TYPE_LABEL.aspirational, value: 'aspirational' }
 ];
 
-const ownerRules = [{ required: true, message: '请填写负责人', trigger: ['blur', 'input'] }];
-const cycleRules = [{ required: true, message: '请选择所属周期', trigger: ['change', 'blur'] }];
-const weightRules = [{ required: true, message: '请填写权重', trigger: ['blur', 'input'] }];
+/** 对齐树由本地装配，不再打第二个取数接口：与列表视图共用同一份过滤结果，两个视图才对得上 */
+const tree = computed(() => buildObjectiveTree(objectives.value ?? []));
 
-function openCreate(): void {
-  form.title = '';
-  form.objectiveLevel = 'TEAM';
-  form.cycleId = store.cycleId;
-  form.ownerName = '';
-  form.weight = 0;
-  form.description = '';
-  form.parentId = null;
-  form.teamId = '';
-  form.dueDate = null;
-  showCreate.value = true;
+function objectiveById(id: string): OkrObjective | undefined {
+  return (objectives.value ?? []).find(o => o.id === id);
+}
+
+function findTreeNode(id: string, list: OkrObjectiveTreeNode[] = tree.value): OkrObjectiveTreeNode | null {
+  for (const node of list) {
+    if (node.id === id) return node;
+    const hit = findTreeNode(id, node.children);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 /**
- * 🔴 权重合计不在此处阻断：同一父节点下所有目标权重之和为 100 是「最终态」要求，
- * 分批录入时和暂时不等于 100 是合法的。只在提交后由 KR 权重条呈现缺口。
+ * 上级目标候选：同周期，且排除自己与自己的全部下级。
+ *
+ * 后端 `updateParent` 也会拒成环与跨周期，但下拉里给出一个必然报错的选项不是好体验；
+ * 跨周期的目标同样不该出现（父与子不同周期时，周期过滤会让树分裂成两支）。
  */
-async function submitCreate(): Promise<void> {
-  if (!form.title.trim() || !form.ownerName.trim() || !form.cycleId) {
-    notifyWarn('请先补全标题、负责人与所属周期');
+function parentOptionsFor(excludeId = '') {
+  const target = excludeId ? objectiveById(excludeId) : undefined;
+  const cycleId = target?.cycleId ?? store.cycleId;
+  const node = excludeId ? findTreeNode(excludeId) : null;
+  const excluded = node ? collectSubtreeIds(node) : new Set<string>();
+  return (objectives.value ?? [])
+    .filter(o => o.cycleId === cycleId && !excluded.has(o.id))
+    .map(o => ({
+      // 缩进按层级给，让「谁在谁下面」在选择框里也看得出来
+      label: `${'　'.repeat(Math.max(0, o.level - 1))}${o.title}`,
+      value: o.id
+    }));
+}
+
+/* ---------- 新建 / 编辑 ---------- */
+
+const showWrite = ref(false);
+const submitting = ref(false);
+/** '' 表示新建；非空表示编辑该目标（同一张表单，避免两套字段漂移） */
+const editingId = ref('');
+
+/**
+ * 🔴 表单类型按 `OkrObjectiveCmd` 的字段收窄来写，不靠字符串字面量推断：
+ * 后端 `objectiveType` 是 `KrType`、`isPublic` 是 `char(1)` 的 `'0'|'1'`，
+ * 而 reactive 会把这两项推断成 `string`，提交时 TS2322「string 不能赋给 KrType/BoolFlag」——
+ * 报错点离真正的写法很远，容易顺手 `as any` 抹掉。这里把类型钉在声明处，
+ * 收窄动作放在下拉的 setter 里（NSelect 抛出的 value 比 KrType 宽）。
+ */
+interface ObjectiveForm {
+  title: string;
+  cycleId: string;
+  ownerId: string;
+  parentId: string;
+  deptId: string;
+  objectiveType: KrType;
+  weight: number;
+  isPublic: BoolFlag;
+  sortOrder: number;
+  description: string;
+}
+
+const form = reactive<ObjectiveForm>({
+  title: '',
+  cycleId: '',
+  ownerId: '',
+  parentId: '',
+  deptId: '',
+  objectiveType: 'committed',
+  weight: 0,
+  isPublic: '1',
+  sortOrder: 0,
+  description: ''
+});
+
+function setObjectiveType(value: string | number): void {
+  form.objectiveType = value === 'aspirational' ? 'aspirational' : 'committed';
+}
+
+function resetForm(): void {
+  form.title = '';
+  form.cycleId = store.cycleId;
+  form.ownerId = '';
+  form.parentId = '';
+  form.deptId = store.deptId;
+  form.objectiveType = 'committed';
+  form.weight = 0;
+  form.isPublic = '1';
+  form.sortOrder = 0;
+  form.description = '';
+}
+
+/** 负责人列表是懒加载的：没就绪时下拉是空的，这里补一次（失败态另有可见提示） */
+function ensureUsersLoaded(): void {
+  if (userOptions.value.length === 0 && !usersLoading.value) loadUsers();
+}
+
+function openCreate(parentId = ''): void {
+  editingId.value = '';
+  resetForm();
+  form.parentId = parentId;
+  showWrite.value = true;
+  ensureUsersLoaded();
+}
+
+function openEdit(objective: OkrObjective): void {
+  editingId.value = objective.id;
+  form.title = objective.title;
+  form.cycleId = objective.cycleId;
+  form.ownerId = objective.ownerId;
+  form.parentId = objective.parentId === TOP_PARENT_ID ? '' : objective.parentId;
+  form.deptId = objective.deptId ?? '';
+  form.objectiveType = objective.objectiveType ?? 'committed';
+  form.weight = objective.weight;
+  form.isPublic = objective.isPublic;
+  form.sortOrder = objective.sortOrder;
+  form.description = objective.description ?? '';
+  showWrite.value = true;
+  ensureUsersLoaded();
+}
+
+/**
+ * 🔴 权重合计不在这里阻断：同一父节点下权重之和为 100 是「最终态」要求，
+ * 分批录入时暂时不满 100 是合法的。后端会拒「同一父下超 100」，由 notifyError 如实呈现。
+ */
+async function submitWrite(): Promise<void> {
+  if (!form.title.trim()) {
+    notifyWarn('请填写目标标题');
     return;
   }
+  if (!form.ownerId) {
+    notifyWarn('请选择负责人');
+    return;
+  }
+  if (!form.cycleId) {
+    notifyWarn('请选择所属周期');
+    return;
+  }
+  const cmd: OkrObjectiveCmd = {
+    cycleId: form.cycleId,
+    parentId: form.parentId || TOP_PARENT_ID,
+    title: form.title.trim(),
+    description: form.description.trim() || undefined,
+    ownerId: form.ownerId,
+    deptId: form.deptId || undefined,
+    weight: form.weight,
+    objectiveType: form.objectiveType,
+    isPublic: form.isPublic,
+    sortOrder: form.sortOrder
+  };
   submitting.value = true;
   try {
-    const payload: OkrObjectiveCreateInput = {
-      title: form.title.trim(),
-      objectiveLevel: form.objectiveLevel,
-      cycleId: form.cycleId,
-      // 20261010-chenweihua:ownerId 缺省用姓名占位 —— 当前是 mock 阶段没有真实用户表可查，
-      // 接后端后由用户选择器给出真实雪花 ID。两者都按不透明字符串处理。
-      ownerId: form.ownerName.trim(),
-      ownerName: form.ownerName.trim(),
-      // 🔴 teamId 不能留空：目标详情、团队聚合、对齐树下钻都按 teamId 归集，
-      // 空串会让新建目标在所有团队维度统计里「消失」（查得到但不属于任何团队）。
-      // 缺省取当前 store 周期所属的第一个团队，用户可在详情页调整。
-      teamId: form.teamId || firstTeamId.value,
-      weight: form.weight,
-      // 🔴 目标层不参与达成度计算（v3.1 §M6「目标区不奖不罚」），
-      // 这三个字段只为与后端 fe_okr_objective 的字段形状对齐，统一置中性值。
-      // 真正的目标值落在 KR 上，由 KR 的 startValue/targetValue/direction 承担。
-      startValue: 0,
-      targetValue: 0,
-      direction: 'UP',
-      description: form.description.trim() || undefined,
-      parentId: form.parentId ?? undefined
-    };
-    await createObjective(payload);
-    showCreate.value = false;
-    notifySuccess('目标已创建');
-    // 🔴 必须 bump：useOkrPage 靠 watch(store.version) 重取，
-    // 不 bump 的话新目标不会出现在列表里 —— 提交成功但看不见，是最容易被当成「没生效」的 bug
-    store.bump();
+    if (editingId.value) {
+      // 🔴 后端 update 是整行覆盖：可写列必须全量提交，漏带的列会被写成 null
+      await updateObjective({ ...cmd, id: editingId.value });
+      store.notifyWritten('目标已更新');
+    } else {
+      await createObjective(cmd);
+      store.notifyWritten('目标已创建');
+    }
+    showWrite.value = false;
   } catch (error) {
     notifyError(error);
   } finally {
@@ -177,7 +259,102 @@ async function submitCreate(): Promise<void> {
   }
 }
 
-/** 目标 ID → 其下 KR：对齐树节点算达成度要用 */
+/* ---------- 对齐关系：专用端点，updateObjective 改不了 parentId ---------- */
+
+const acting = ref('');
+
+async function runAction(id: string, action: () => Promise<unknown>, message: string): Promise<void> {
+  if (acting.value) return;
+  acting.value = id;
+  try {
+    await action();
+    store.notifyWritten(message);
+  } catch (error) {
+    notifyError(error);
+  } finally {
+    acting.value = '';
+  }
+}
+
+function handleUnlink(node: OkrObjectiveTreeNode): void {
+  runAction(node.id, () => updateObjectiveParent(node.id, TOP_PARENT_ID), `已解除「${node.title}」的对齐`);
+}
+
+const showReparent = ref(false);
+const reparentId = ref('');
+const reparentParentId = ref('');
+const reparentSaving = ref(false);
+
+function handleReparent(node: OkrObjectiveTreeNode): void {
+  reparentId.value = node.id;
+  reparentParentId.value = node.parentId === TOP_PARENT_ID ? '' : node.parentId;
+  showReparent.value = true;
+}
+
+const reparentTarget = computed(() => objectiveById(reparentId.value));
+
+/** 传 '0' 就是解除对齐，与 unlink 走同一个端点，不再有两套写路径 */
+async function submitReparent(): Promise<void> {
+  const target = reparentTarget.value;
+  if (!target) return;
+  const nextParentId = reparentParentId.value || TOP_PARENT_ID;
+  if (nextParentId === (target.parentId || TOP_PARENT_ID)) {
+    notifyWarn('上级目标没有变化');
+    return;
+  }
+  reparentSaving.value = true;
+  try {
+    await updateObjectiveParent(target.id, nextParentId);
+    store.notifyWritten(nextParentId === TOP_PARENT_ID ? '已解除对齐' : '对齐关系已更新');
+    showReparent.value = false;
+  } catch (error) {
+    notifyError(error);
+  } finally {
+    reparentSaving.value = false;
+  }
+}
+
+/* ---------- 放弃 / 删除 ---------- */
+
+const showAbandon = ref(false);
+const abandonId = ref('');
+const abandonReason = ref('');
+const abandonSaving = ref(false);
+
+const abandonTarget = computed(() => objectiveById(abandonId.value));
+
+function openAbandon(objective: OkrObjective): void {
+  abandonId.value = objective.id;
+  abandonReason.value = '';
+  showAbandon.value = true;
+}
+
+/** 后端 abandon 强制原因非空（要写进留痕），空串提交只会被拒，先在界面拦下 */
+async function submitAbandon(): Promise<void> {
+  const target = abandonTarget.value;
+  if (!target) return;
+  if (!abandonReason.value.trim()) {
+    notifyWarn('放弃目标必须填写原因');
+    return;
+  }
+  abandonSaving.value = true;
+  try {
+    await abandonObjective(target.id, abandonReason.value.trim());
+    store.notifyWritten(`已放弃目标「${target.title}」`);
+    showAbandon.value = false;
+  } catch (error) {
+    notifyError(error);
+  } finally {
+    abandonSaving.value = false;
+  }
+}
+
+function handleRemove(objective: OkrObjective): void {
+  runAction(objective.id, () => removeObjective(objective.id), `目标「${objective.title}」已删除`);
+}
+
+/* ---------- 派生统计 ---------- */
+
 const krsByObjective = computed<Record<string, OkrKeyResult[]>>(() => {
   const map: Record<string, OkrKeyResult[]> = {};
   (krs.value ?? []).forEach(kr => {
@@ -187,82 +364,88 @@ const krsByObjective = computed<Record<string, OkrKeyResult[]>>(() => {
   return map;
 });
 
-/** 团队级目标（对齐树叶子层）汇总成卡片列表 */
-const teamObjectives = computed(() =>
-  (objectives.value ?? []).map(o => {
-    const list = krsByObjective.value[o.id] ?? [];
-    return {
-      objective: o,
-      krCount: list.length,
-      score: calcObjectiveScore(list) * 100,
-      weightSum: list.reduce((sum, kr) => sum + kr.weight, 0)
-    };
-  })
+/** 汇总分（0-100）；null = 该目标下没有可评分的 KR，界面显示 -- 而不是伪造成 0 分 */
+function scorePercentOf(objectiveId: string): number | null {
+  const score = calcObjectiveScore(krsByObjective.value[objectiveId] ?? []);
+  return score === null ? null : score * 100;
+}
+
+const rows = computed(() =>
+  (objectives.value ?? []).map(objective => ({
+    objective,
+    krCount: (krsByObjective.value[objective.id] ?? []).length,
+    score: scorePercentOf(objective.id)
+  }))
 );
 
 const totalObjectives = computed(() => objectives.value?.length ?? 0);
-const levelCounts = computed(() => {
-  const counts: Record<string, number> = {};
-  (objectives.value ?? []).forEach(o => {
-    counts[o.objectiveLevel] = (counts[o.objectiveLevel] ?? 0) + 1;
-  });
-  return counts;
-});
-const orphanCount = computed(() => (tree.value ?? []).filter(n => n.children.length === 0).length);
+const topCount = computed(
+  () => (objectives.value ?? []).filter(o => !o.parentId || o.parentId === TOP_PARENT_ID).length
+);
+const totalKrs = computed(() => (krs.value ?? []).length);
+const leafCount = computed(() => tree.value.filter(node => node.children.length === 0).length);
 
 function goDetail(id: string): void {
   router.push({ path: '/okr/objective/detail', query: { id } });
 }
 
-/** 表格列：用 render 而非模板，避免卡片/表格两套结构重复写KR 达成度 */
+/** 表格列：用 render 而非模板，避免卡片/表格两套结构重复写 KR 达成度 */
 const columns = computed(() => [
-  { title: '目标标题', key: 'title', minWidth: 240, ellipsis: { tooltip: true } },
+  { title: '目标标题', key: 'title', minWidth: 220, ellipsis: { tooltip: true } },
+  { title: '层级', key: 'level', width: 70, render: (row: OkrObjective) => `第 ${row.level} 级` },
   {
-    title: '层级',
-    key: 'objectiveLevel',
-    width: 90,
-    render: (row: OkrObjective) => OBJECTIVE_LEVEL_LABEL[row.objectiveLevel]
+    title: '类型',
+    key: 'objectiveType',
+    width: 80,
+    render: (row: OkrObjective) => (row.objectiveType ? KR_TYPE_LABEL[row.objectiveType] : PLACEHOLDER)
   },
-  { title: '负责人', key: 'ownerName', width: 90 },
+  { title: '负责人', key: 'ownerName', width: 100, render: (row: OkrObjective) => row.ownerName ?? PLACEHOLDER },
   {
     title: 'KR',
     key: 'krCount',
-    width: 120,
+    width: 70,
     render: (row: OkrObjective) => `${(krsByObjective.value[row.id] ?? []).length} 个`
   },
   {
     title: '汇总分',
     key: 'score',
-    width: 180,
+    width: 170,
     render: (row: OkrObjective) =>
       h(KrWeightBar, {
         weight: (krsByObjective.value[row.id] ?? []).reduce((sum, kr) => sum + kr.weight, 0),
-        achievement: calcObjectiveScore(krsByObjective.value[row.id] ?? []) * 100,
+        achievement: scorePercentOf(row.id),
         compact: true
       })
   },
   {
     title: '状态',
     key: 'status',
-    width: 100,
+    width: 90,
     render: (row: OkrObjective) => h(StatusBadge, { status: row.status, size: 'tiny' })
   },
   {
     title: '操作',
     key: 'action',
-    width: 90,
+    width: 200,
     render: (row: OkrObjective) =>
-      h(
-        NButton,
-        { size: 'small', text: true, type: 'primary', onClick: () => goDetail(row.id) },
-        { default: () => '详情' }
-      )
+      h('div', { class: 'okr-row-actions' }, [
+        h(NButton, { size: 'small', text: true, type: 'primary', onClick: () => goDetail(row.id) }, () => '详情'),
+        h(NButton, { size: 'small', text: true, onClick: () => openEdit(row) }, () => '编辑'),
+        h(
+          NButton,
+          {
+            size: 'small',
+            text: true,
+            type: 'warning',
+            disabled: row.status === 'abandoned',
+            onClick: () => openAbandon(row)
+          },
+          () => '放弃'
+        ),
+        h(NButton, { size: 'small', text: true, type: 'error', onClick: () => handleRemove(row) }, () => '删除')
+      ])
   }
 ]);
-
-function handleSelect(node: OkrObjectiveNode): void {
-  goDetail(node.id);
-}
 
 /**
  * 20261104-chenweihua:三视图切换（列表/树形/卡片），页面级 UI 状态不进 store ——
@@ -271,26 +454,14 @@ function handleSelect(node: OkrObjectiveNode): void {
 type ViewMode = 'list' | 'tree' | 'card';
 const viewMode = ref<ViewMode>('list');
 
-/**
- * 20261104-chenweihua:解除对齐 = 把节点 parentId 置空。
- * 对齐树组件只 emit 事件、不自己调接口，由页面层决定写操作后 bump 刷新树。
- * parentId 在类型上是 string | undefined，解除对齐传 null 需显式断言 ——
- * mock 层按「清空 parentId」语义处理，接后端后由 PUT /okr/objective/{id} 落库。
- */
-async function handleUnlink(node: OkrObjectiveNode): Promise<void> {
-  try {
-    await updateObjective(node.id, { parentId: null } as unknown as OkrObjectiveUpdateInput);
-    notifySuccess('已解除对齐');
-    store.bump();
-  } catch (error) {
-    notifyError(error);
-  }
+/** NRadioGroup 的 update:value 是 string|number，收窄回本页的三个视图名 */
+function setViewMode(mode: string | number): void {
+  viewMode.value = mode as ViewMode;
 }
 
-/** 20261104-chenweihua:添加下级 = 打开新建弹窗并预填 parentId 为当前节点 */
-function handleAddChild(node: OkrObjectiveNode): void {
-  openCreate();
-  form.parentId = node.id;
+/** 清空上级 = 提升为顶层（'0'），与 unlink 同一语义，不给界面留两套「无上级」写法 */
+function setReparentParent(value: string | null): void {
+  reparentParentId.value = value ?? '';
 }
 </script>
 
@@ -298,7 +469,7 @@ function handleAddChild(node: OkrObjectiveNode): void {
   <div class="okr-page">
     <PageHeader
       title="目标管理"
-      :description="`共 ${totalObjectives} 个目标 · 公司级 ${levelCounts.COMPANY ?? 0} / 部门级 ${levelCounts.DEPT ?? 0} / 团队级 ${levelCounts.TEAM ?? 0}`"
+      :description="`共 ${totalObjectives} 个目标 · 顶层 ${topCount} 个 · KR ${totalKrs} 个`"
     >
       <NSpace align="center">
         <NInput
@@ -308,62 +479,55 @@ function handleAddChild(node: OkrObjectiveNode): void {
           clearable
           @update:value="store.setKeyword"
         />
-        <!-- 20261104-chenweihua:视图切换用 NRadioGroup 按钮组，与 Naive UI 风格一致 -->
-        <NRadioGroup v-model:value="viewMode" size="small">
+        <NRadioGroup :value="viewMode" size="small" @update:value="setViewMode">
           <NRadioButton value="list">列表</NRadioButton>
           <NRadioButton value="tree">树形</NRadioButton>
           <NRadioButton value="card">卡片</NRadioButton>
         </NRadioGroup>
-        <NButton type="primary" @click="openCreate">+ 新建目标</NButton>
+        <NButton type="primary" @click="openCreate()">+ 新建目标</NButton>
       </NSpace>
     </PageHeader>
 
     <section class="okr-page__stats">
       <StatCard label="目标总数" :value="String(totalObjectives)" />
-      <StatCard label="团队级目标" :value="String(levelCounts.TEAM ?? 0)" />
-      <StatCard label="KR 总数" :value="String(Object.values(krsByObjective).reduce((s, l) => s + l.length, 0))" />
-      <StatCard label="叶子节点数" :value="String(orphanCount)" hint="无下级目标，需关注是否孤立" />
+      <StatCard label="顶层目标" :value="String(topCount)" hint="未对齐到任何上级" />
+      <StatCard label="KR 总数" :value="String(totalKrs)" />
+      <StatCard label="根节点无下级" :value="String(leafCount)" hint="需关注是否孤立" />
     </section>
 
-    <!-- 20261104-chenweihua:三视图互斥，每次只渲染一个 SectionCard -->
-    <SectionCard
-      v-if="viewMode === 'tree'"
-      title="组织对齐树"
-      subtitle="公司 → 部门 → 团队，描边颜色代表达成度"
-      :loading="treeLoading"
-    >
+    <SectionCard v-if="viewMode === 'tree'" title="组织对齐树" subtitle="描边颜色代表达成档位" :loading="loading">
       <AlignmentTree
-        v-if="tree"
         :nodes="tree"
         :krs-by-objective="krsByObjective"
-        :on-select="handleSelect"
-        :max-level="3"
+        :max-level="5"
         :readonly="false"
+        :on-select="(node: OkrObjectiveTreeNode) => goDetail(node.id)"
         @unlink="handleUnlink"
-        @add-child="handleAddChild"
+        @reparent="handleReparent"
+        @add-child="(node: OkrObjectiveTreeNode) => openCreate(node.id)"
       />
-      <EmptyState v-else-if="!treeLoading" description="暂无对齐数据" />
     </SectionCard>
 
     <SectionCard
       v-else-if="viewMode === 'list'"
       title="目标列表"
-      subtitle="汇总分由前端加权计算，不落库"
+      subtitle="汇总分由 KR 加权前端算，不落库"
       :loading="loading"
     >
       <NDataTable
         size="small"
         :bordered="false"
         :columns="columns"
-        :data="teamObjectives.map(i => i.objective)"
+        :data="objectives ?? []"
         :row-props="(row: OkrObjective) => ({ style: 'cursor: pointer', onClick: () => goDetail(row.id) })"
       />
+      <EmptyState v-if="!loading && totalObjectives === 0" description="当前周期还没有目标" />
     </SectionCard>
 
     <SectionCard v-else title="目标卡片" subtitle="点击卡片查看详情" :loading="loading">
       <NGrid :cols="3" responsive="screen" :x-gap="16" :y-gap="16">
         <ObjectiveCard
-          v-for="item in teamObjectives"
+          v-for="item in rows"
           :key="item.objective.id"
           :objective="item.objective"
           :kr-count="item.krCount"
@@ -371,7 +535,7 @@ function handleAddChild(node: OkrObjectiveNode): void {
           @click="goDetail"
         />
       </NGrid>
-      <EmptyState v-if="!loading && teamObjectives.length === 0" description="暂无目标" />
+      <EmptyState v-if="!loading && rows.length === 0" description="当前周期还没有目标" />
     </SectionCard>
 
     <!--
@@ -380,74 +544,82 @@ function handleAddChild(node: OkrObjectiveNode): void {
       周期 / KR / 复盘三处仍走缺省的 drawer，不随本次改动。
     -->
     <OkrWriteDrawer
-      :show="showCreate"
+      :show="showWrite"
       mode="modal"
-      title="新建目标"
+      :title="editingId ? '编辑目标' : '新建目标'"
       :submitting="submitting"
-      @update:show="showCreate = $event"
-      @submit="submitCreate"
+      @update:show="showWrite = $event"
+      @submit="submitWrite"
     >
       <NForm class="okr-page__write-form" label-placement="top" :show-feedback="false">
-        <NFormItem label="目标标题" :rule="titleRules">
+        <NFormItem label="目标标题">
           <NInput
             :value="form.title"
             placeholder="一句话可衡量的目标，如「版本按期交付率达到 95%」"
             @update:value="form.title = $event"
           />
         </NFormItem>
-        <NFormItem label="所属周期" :rule="cycleRules">
+        <NFormItem label="所属周期">
           <NSelect
             :value="form.cycleId"
-            :options="writableCycles.map(c => ({ label: c.name, value: c.id }))"
+            :options="writableCycles.map(c => ({ label: c.cycleName, value: c.id }))"
+            :disabled="!!editingId"
             placeholder="已归档周期不可选"
             @update:value="form.cycleId = $event"
           />
         </NFormItem>
-        <NFormItem label="层级类型">
-          <NSelect :value="form.objectiveLevel" :options="levelOptions" @update:value="form.objectiveLevel = $event" />
-        </NFormItem>
-        <NFormItem label="负责人" :rule="ownerRules">
-          <NInput
-            :value="form.ownerName"
+        <NFormItem label="负责人">
+          <NSelect
+            :value="form.ownerId"
+            :options="userOptions"
+            :loading="usersLoading"
+            filterable
             placeholder="唯一负责人，多人共责等于无人负责"
-            @update:value="form.ownerName = $event"
+            @update:value="form.ownerId = $event"
           />
         </NFormItem>
         <NFormItem label="上级目标">
           <NSelect
-            :value="form.parentId"
-            :options="parentOptions"
+            :value="form.parentId || null"
+            :options="parentOptionsFor(editingId)"
             clearable
+            filterable
             placeholder="留空表示顶层目标"
-            @update:value="form.parentId = $event"
+            @update:value="form.parentId = $event || ''"
           />
         </NFormItem>
-        <NFormItem label="所属团队">
+        <NFormItem label="归属部门">
           <NSelect
-            :value="form.teamId"
+            :value="form.deptId || null"
             :options="teamOptions"
             clearable
-            placeholder="留空则归属当前筛选团队"
-            @update:value="form.teamId = $event"
+            placeholder="留空则不限部门"
+            @update:value="form.deptId = $event || ''"
           />
         </NFormItem>
-        <NFormItem label="权重（0-100）" :rule="weightRules">
+        <NFormItem label="类型">
+          <NSelect :value="form.objectiveType" :options="typeOptions" @update:value="setObjectiveType" />
+        </NFormItem>
+        <NFormItem label="权重（0-100）">
           <NInputNumber
             :value="form.weight"
             :min="0"
             :max="100"
             :step="5"
             class="okr-page__field"
-            @update:value="form.weight = numOrZero($event)"
+            @update:value="form.weight = $event ?? 0"
           />
         </NFormItem>
-        <NFormItem label="截止日期">
-          <NDatePicker
-            :value="form.dueDate"
-            type="date"
+        <NFormItem label="排序号">
+          <NInputNumber
+            :value="form.sortOrder"
+            :min="0"
             class="okr-page__field"
-            @update:value="form.dueDate = $event"
+            @update:value="form.sortOrder = $event ?? 0"
           />
+        </NFormItem>
+        <NFormItem label="对外公开">
+          <NSwitch :value="form.isPublic === '1'" @update:value="form.isPublic = $event ? '1' : '0'" />
         </NFormItem>
         <NFormItem label="目标描述">
           <NInput
@@ -460,6 +632,51 @@ function handleAddChild(node: OkrObjectiveNode): void {
         </NFormItem>
       </NForm>
     </OkrWriteDrawer>
+
+    <NModal
+      :show="showReparent"
+      preset="card"
+      title="修改对齐"
+      class="okr-page__dialog"
+      @update:show="showReparent = $event"
+    >
+      <p class="okr-page__dialog-hint">
+        换上级会同步重算本节点及其全部下级的层级；新父的下级权重合计若已超 100，后端会拒绝并给出原因。
+      </p>
+      <NSelect
+        :value="reparentParentId || null"
+        :options="parentOptionsFor(reparentTarget?.id ?? '')"
+        clearable
+        filterable
+        placeholder="留空 = 提升为顶层目标"
+        @update:value="setReparentParent"
+      />
+      <NSpace justify="end" class="okr-page__dialog-actions">
+        <NButton size="small" @click="showReparent = false">取消</NButton>
+        <NButton size="small" type="primary" :loading="reparentSaving" @click="submitReparent">保存</NButton>
+      </NSpace>
+    </NModal>
+
+    <NModal
+      :show="showAbandon"
+      preset="card"
+      title="放弃目标"
+      class="okr-page__dialog"
+      @update:show="showAbandon = $event"
+    >
+      <p class="okr-page__dialog-hint">放弃后该目标只读，不可再编辑或打卡；原因会写入变更留痕，不能空着提交。</p>
+      <NInput
+        :value="abandonReason"
+        type="textarea"
+        :rows="3"
+        placeholder="必填：为什么放弃"
+        @update:value="abandonReason = $event"
+      />
+      <NSpace justify="end" class="okr-page__dialog-actions">
+        <NButton size="small" @click="showAbandon = false">取消</NButton>
+        <NButton size="small" type="warning" :loading="abandonSaving" @click="submitAbandon">确认放弃</NButton>
+      </NSpace>
+    </NModal>
   </div>
 </template>
 
@@ -484,9 +701,8 @@ function handleAddChild(node: OkrObjectiveNode): void {
 /*
  * 20261104-chenweihua 新建目标表单的纵向间距
  * :show-feedback="false" 关掉了 Naive UI 的校验反馈区，而默认那点字段间距正是由这块
- * 固定高度的反馈区撑出来的 —— 实测关掉后 9 个 NFormItem 相邻间隙全是 0px、上下贴死。
+ * 固定高度的反馈区撑出来的 —— 实测关掉后 N 个 NFormItem 相邻间隙全是 0px、上下贴死。
  * 这里用 flex gap 把节奏显式补回来，比 margin-bottom 少一条 last-child 归零规则。
- * class 挂在 NForm 根节点上，只作用于本表单：周期 / KR / 复盘三处抽屉里的写法不变。
  */
 .okr-page__write-form {
   display: flex;
@@ -498,5 +714,26 @@ function handleAddChild(node: OkrObjectiveNode): void {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--okr-space-gap);
+}
+
+.okr-page__dialog {
+  width: 420px;
+}
+
+.okr-page__dialog-hint {
+  margin: 0 0 var(--okr-space-field);
+  font-size: 12px;
+  line-height: var(--okr-font-micro-line);
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__dialog-actions {
+  margin-top: var(--okr-space-gap);
+}
+
+:deep(.okr-row-actions) {
+  display: flex;
+  align-items: center;
+  gap: var(--okr-space-inline);
 }
 </style>

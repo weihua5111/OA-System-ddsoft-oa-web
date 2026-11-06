@@ -1,109 +1,359 @@
 /**
- * 20261010-chenweihua:OKR 写链路 · 页面层接入测试。
+ * OKR 写链路测试（页面接线 + 请求形态两层）
  *
- * 本轮交付的原始症状是「所有涉及新建的操作都点不了」，核心是**入口存在**。
+ * 20261106-chenweihua：替身下移到 `@/service/request` 后重写。本轮交付的原始症状是
+ * 「所有涉及新建的操作都点不了」，而真实接线之后症状会换成另外三种，都需要被钉住：
  *
- * 🔴 断言方式必须用文本而非 button DOM：测试环境未挂 unplugin 的组件自动注入 resolver，
- * 模板里的 N* 组件不会被解析成真实元素（wrapper.findAll('button') 恒为空）——
- * 这与既有 pages.spec.ts「渲染出真实内容」只断言 text 的做法同源。
- * 入口文案能出现，即证明按钮与其绑定的写入口都在模板里。
+ * 1. 🔴 **入口在，但提交发不出请求**：表单校验拦住了，或 handler 根本没绑上；
+ *    页面级用例真的点按钮、真的填值，再检查 `calls` 里有没有那条 POST。
+ * 2. 🔴 **请求发出，但参数放错位置**：后端 `@RequestParam` 与 `@RequestBody` 不通用，
+ *    把 `type`/`reason` 塞进 body 就是「200 但什么都没改」。
+ *    这一层按端点逐个钉住 method / params / data 的归属。
+ * 3. 🔴 **提交成功但列表不变**：漏了 `store.notifyWritten()` → `bump()` → `useOkrPage` 重取，
+ *    用户只会以为「功能没生效」而反复点击。Probe 用例专门锁 version → 重取数。
  */
 import { flushPromises, mount } from '@vue/test-utils';
-import { createRouter, createWebHashHistory } from 'vue-router';
+import type { Router } from 'vue-router';
+import { createMemoryHistory, createRouter } from 'vue-router';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  changeCycleStatus,
+  createCheckin,
+  createKeyResult,
+  decideIntervention,
+  escalateBlocker,
+  finalizeScore,
+  linkTaskBatch,
+  saveReviewDraft,
+  setCurrentCycle,
+  updateCheckinNarrative,
+  updateObjectiveParent
+} from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
-import { resetMockData } from '../mock/store';
 import Cycle from '../cycle/index.vue';
-import ObjectiveList from '../objective/index.vue';
 import KrList from '../key-result/index.vue';
+import ObjectiveList from '../objective/index.vue';
 import Review from '../review/index.vue';
+import { calls, resetBackend } from './fakeBackend';
+import { naiveStubs } from './uiStubs';
 
-async function mountPage(component: unknown, path: string) {
-  const router = createRouter({
-    history: createWebHashHistory(),
-    routes: [{ path, component: { template: '<div/>' } }]
+vi.mock('@/service/request', async () => {
+  const fake = await import('./fakeBackend');
+  return { request: (config: never) => fake.fakeRequest(config) };
+});
+
+const PAGE_PATHS = ['/okr/objective', '/okr/key-result', '/okr/cycle', '/okr/review'];
+
+function buildRouter(): Router {
+  return createRouter({
+    history: createMemoryHistory(),
+    routes: PAGE_PATHS.concat('/okr/objective/detail', '/okr/key-result/detail').map(item => ({
+      path: item,
+      component: { template: '<div />' }
+    }))
   });
+}
+
+function settle(round = 0): Promise<void> {
+  if (round >= 12) return Promise.resolve();
+  return flushPromises().then(() => settle(round + 1));
+}
+
+async function mountPage(path: string, component: unknown) {
+  const router = buildRouter();
   await router.push(path);
   await router.isReady();
-
   const wrapper = mount(component as never, {
-    global: { plugins: [router], stubs: { teleport: true } }
+    global: { plugins: [router, createPinia()], stubs: naiveStubs }
   });
-  await new Promise<void>(resolve => {
-    setTimeout(resolve, 400);
-  });
-  await flushPromises();
+  await settle();
   return wrapper;
 }
 
-beforeEach(() => {
-  setActivePinia(createPinia());
-  // 用例之间互不影响：写链路会改内存数据源，不回滚会让后续断言看到上一条用例的写入
-  resetMockData();
-  vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-});
+/** 按可见文案找按钮：替身把 NButton 渲染成原生 button，写入口的文案本身就是断言对象 */
+function buttonByText(wrapper: Awaited<ReturnType<typeof mountPage>>, text: string) {
+  return wrapper.findAll('button').find(item => item.text() === text);
+}
+
+/** 按某个候选值定位下拉框：负责人下拉的判据是它里面有真实 userId */
+function selectHoldingOption(wrapper: Awaited<ReturnType<typeof mountPage>>, optionValue: string) {
+  return wrapper
+    .findAll('select')
+    .find(item => item.findAll('option').some(option => option.attributes('value') === optionValue));
+}
 
 describe('🔴 四个写入口都在页面上（本轮原始症状的回归防线）', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    resetBackend();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
   it('目标管理页渲染出「新建目标」入口', async () => {
-    const wrapper = await mountPage(ObjectiveList, '/okr/objective');
-    expect(wrapper.text()).toContain('新建目标');
+    const wrapper = await mountPage('/okr/objective', ObjectiveList);
+    expect(wrapper.text()).toContain('+ 新建目标');
+    wrapper.unmount();
   });
 
-  it('关键结果页渲染出「新建 KR」入口（本轮之前该页连按钮都没有）', async () => {
-    const wrapper = await mountPage(KrList, '/okr/key-result');
-    expect(wrapper.text()).toContain('新建 KR');
+  it('关键结果页渲染出「新建 KR」入口', async () => {
+    const wrapper = await mountPage('/okr/key-result', KrList);
+    expect(wrapper.text()).toContain('+ 新建 KR');
+    wrapper.unmount();
   });
 
-  it('周期管理页渲染出「新建周期」入口（本轮之前该页连按钮都没有）', async () => {
-    const wrapper = await mountPage(Cycle, '/okr/cycle');
-    expect(wrapper.text()).toContain('新建周期');
+  it('周期管理页渲染出「新建周期」入口', async () => {
+    const wrapper = await mountPage('/okr/cycle', Cycle);
+    expect(wrapper.text()).toContain('+ 新建周期');
+    wrapper.unmount();
   });
 
   it('复盘沉淀页渲染出「新建复盘」入口', async () => {
-    const wrapper = await mountPage(Review, '/okr/review');
-    expect(wrapper.text()).toContain('新建复盘');
+    const wrapper = await mountPage('/okr/review', Review);
+    expect(wrapper.text()).toContain('+ 新建复盘');
+    wrapper.unmount();
+  });
+});
+
+describe('🔴 目标新建：点进去 → 填下来 → 真的发出 POST /okr/goal', () => {
+  let wrapper: Awaited<ReturnType<typeof mountPage>>;
+
+  beforeEach(async () => {
+    setActivePinia(createPinia());
+    resetBackend();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    wrapper = await mountPage('/okr/objective', ObjectiveList);
+  });
+
+  it('没点「新建目标」时表单不挂载（替身跟随 naive-ui 的懒挂载）', () => {
+    expect(wrapper.find('input[placeholder^="一句话可衡量"]').exists()).toBe(false);
+  });
+
+  it('点开后表单挂载，标题输入框与提交按钮都在', async () => {
+    const entry = buttonByText(wrapper, '+ 新建目标');
+    expect(entry).toBeTruthy();
+    await entry?.trigger('click');
+    await settle();
+    expect(wrapper.find('input[placeholder^="一句话可衡量"]').exists()).toBe(true);
+    expect(buttonByText(wrapper, '提交')).toBeTruthy();
+  });
+
+  it('🔴 空标题直接提交：不发请求，也不 bump（校验拦在页面层）', async () => {
+    await buttonByText(wrapper, '+ 新建目标')?.trigger('click');
+    await settle();
+    await buttonByText(wrapper, '提交')?.trigger('click');
+    await settle();
+    expect(calls.some(call => call.url === '/okr/goal')).toBe(false);
+    expect(useOkrStore().version).toBe(0);
+  });
+
+  it('🔴 有标题但没选负责人：同样不发请求（后端 ownerId 是必填 Long）', async () => {
+    await buttonByText(wrapper, '+ 新建目标')?.trigger('click');
+    await settle();
+    const title = wrapper.find('input[placeholder^="一句话可衡量"]');
+    await title.setValue('版本按期交付率达到 95%');
+    await settle();
+    await buttonByText(wrapper, '提交')?.trigger('click');
+    await settle();
+    expect(calls.some(call => call.url === '/okr/goal')).toBe(false);
+  });
+
+  it('🔴 填完标题与负责人后提交：POST /okr/goal 带整份 cmd，成功后 bump 并收起抽屉', async () => {
+    const store = useOkrStore();
+    await buttonByText(wrapper, '+ 新建目标')?.trigger('click');
+    await settle();
+    await wrapper.find('input[placeholder^="一句话可衡量"]').setValue('版本按期交付率达到 95%');
+    const owner = selectHoldingOption(wrapper, 'u1');
+    expect(owner).toBeTruthy();
+    await owner?.setValue('u1');
+    await settle();
+    const versionBefore = store.version;
+    await buttonByText(wrapper, '提交')?.trigger('click');
+    await settle();
+
+    const created = calls.find(call => call.url === '/okr/goal' && call.method === 'POST');
+    expect(created).toBeTruthy();
+    // 🔴 cmd 必须是后端 ObjectiveCmd 的全量可写字段：漏列会被 update 写成 null，
+    //    create 少带字段则是「界面填了但库里没有」
+    expect(created?.data).toMatchObject({
+      cycleId: 'c1',
+      parentId: '0',
+      title: '版本按期交付率达到 95%',
+      ownerId: 'u1',
+      weight: 0,
+      objectiveType: 'committed',
+      isPublic: '1',
+      sortOrder: 0
+    });
+    expect(store.version).toBe(versionBefore + 1);
+    // 抽屉收起：表单不再挂载
+    expect(wrapper.find('input[placeholder^="一句话可衡量"]').exists()).toBe(false);
+  });
+
+  it('🔴 列表行「编辑」走 update 端点且带上 id（不是再建一条）', async () => {
+    const edit = wrapper.findAll('button').filter(item => item.text() === '编辑');
+    expect(edit.length).toBeGreaterThan(0);
+    await edit[0].trigger('click');
+    await settle();
+    await buttonByText(wrapper, '提交')?.trigger('click');
+    await settle();
+
+    const updated = calls.find(call => call.url === '/okr/goal/update' && call.method === 'POST');
+    expect(updated).toBeTruthy();
+    expect(updated?.data).toMatchObject({ id: 'o1', title: '把新用户首日激活率做成行业标杆', ownerId: 'u1' });
+    // 编辑不该同时打创建端点
+    expect(calls.some(call => call.url === '/okr/goal')).toBe(false);
   });
 });
 
 describe('🔴 写操作后必须 bump version（否则「提交成功但列表不变」）', () => {
-  it('bump 使 version 递增', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    resetBackend();
+  });
+
+  it('notifyWritten 使 version 递增', () => {
     const store = useOkrStore();
     const before = store.version;
-    store.bump();
+    store.notifyWritten('目标已创建');
     expect(store.version).toBe(before + 1);
+    expect(store.lastWriteMessage).toBe('目标已创建');
   });
 
   it('version 变化会触发 useOkrPage 重取数：写完之后列表才会拿到新数据', async () => {
-    // 这是整条写链路最隐蔽的一环：漏了 bump，提交成功但列表不变，
-    // 用户会认为「功能没生效」而反复点击。这里锁住 version → 重取 的契约。
     // 关键：Probe 必须与 store 处于**同一个 pinia**（useOkrPage 内部用 useOkrStore() 取 store），
     // 另起一个 pinia 会拿到另一份 store 实例，watch 不到 version 变化。
     const pinia = createPinia();
     setActivePinia(pinia);
     const store = useOkrStore();
     const { useOkrPage } = await import('../composables/useOkrPage');
-    let calls = 0;
-    // 放进真实组件上下文调用 composable，onMounted 与 watch 才会生效
+    let times = 0;
     const Probe = {
       template: '<div/>',
       setup() {
         useOkrPage(() => {
-          calls += 1;
-          return Promise.resolve({ code: 0, message: 'success', data: [] });
+          times += 1;
+          return Promise.resolve({ code: 200, message: 'ok', data: [] });
         });
         return {};
       }
     };
     const wrapper = mount(Probe, { global: { plugins: [pinia] } });
     await flushPromises();
-    const mounted = calls;
+    const mounted = times;
     expect(mounted).toBeGreaterThan(0);
 
     store.bump();
     await flushPromises();
-    expect(calls).toBeGreaterThan(mounted);
+    expect(times).toBeGreaterThan(mounted);
     wrapper.unmount();
+  });
+});
+
+describe('🔴 写请求形态：method / query 参数 / body 的归属逐个钉', () => {
+  beforeEach(() => {
+    resetBackend();
+  });
+
+  /** 取某端点最后一次请求（写接口断言要看 method、params、data 三处） */
+  function lastCall(url: string) {
+    for (let i = calls.length - 1; i >= 0; i -= 1) {
+      if (calls[i].url === url) return calls[i];
+    }
+    return undefined;
+  }
+
+  it('新建 KR：POST /okr/keyResult，字段全在 body', async () => {
+    await createKeyResult({
+      objectiveId: 'o1',
+      title: '新用户数',
+      metricType: 'numeric',
+      direction: 'increase',
+      startValue: 0,
+      targetValue: 100,
+      ownerId: 'u1'
+    });
+    const call = lastCall('/okr/keyResult');
+    expect(call?.method).toBe('POST');
+    expect(call?.data).toMatchObject({ objectiveId: 'o1', title: '新用户数', targetValue: 100 });
+    expect(call?.params).toBeUndefined();
+  });
+
+  it('打卡：POST /okr/checkin，body 是 FeOkrCheckin 且 currentValue 真的带上', async () => {
+    await createCheckin({
+      keyResultId: 'kr1',
+      cycleWeek: 11,
+      currentValue: 48,
+      confidence: 'on_track',
+      progressDesc: '灰度 20%'
+    });
+    const call = lastCall('/okr/checkin');
+    expect(call?.method).toBe('POST');
+    expect(call?.data).toMatchObject({ keyResultId: 'kr1', currentValue: 48, cycleWeek: 11 });
+  });
+
+  it('改打卡说明：POST /okr/checkin/{id}/narrative，两项走 query（后端 @RequestParam）', async () => {
+    await updateCheckinNarrative('ck1', 'at_risk', '埋点口径待确认');
+    const call = lastCall('/okr/checkin/ck1/narrative');
+    expect(call?.method).toBe('POST');
+    expect(call?.params).toEqual({ confidence: 'at_risk', progressDesc: '埋点口径待确认' });
+    expect(call?.data).toBeUndefined();
+  });
+
+  it('改对齐：POST /okr/goal/{id}/parent?parentId=，解除对齐时该参数被剔除而不是发空串', async () => {
+    await updateObjectiveParent('o2', 'o1');
+    expect(lastCall('/okr/goal/o2/parent')?.params).toEqual({ parentId: 'o1' });
+    await updateObjectiveParent('o2', undefined);
+    expect(lastCall('/okr/goal/o2/parent')?.params).toEqual({});
+  });
+
+  it('干预决策：POST /okr/intervention/decide/{krId}?type=&reason=，两者都在 query', async () => {
+    await decideIntervention('kr3', 'adjust_resource', '增派两名前端');
+    const call = lastCall('/okr/intervention/decide/kr3');
+    expect(call?.method).toBe('POST');
+    expect(call?.params).toEqual({ type: 'adjust_resource', reason: '增派两名前端' });
+  });
+
+  it('评分定稿：POST /okr/score/{id}/finalize?finalScore=&adjustReason=（后端按 @RequestParam 收）', async () => {
+    await finalizeScore('sc1', 0.8, '口径修正后上调');
+    const call = lastCall('/okr/score/sc1/finalize');
+    expect(call?.params).toEqual({ finalScore: 0.8, adjustReason: '口径修正后上调' });
+  });
+
+  it('阻塞升级：POST /okr/blocker/{id}/escalate?escalateTo=', async () => {
+    await escalateBlocker('b1', 'u1');
+    expect(lastCall('/okr/blocker/b1/escalate')?.params).toEqual({ escalateTo: 'u1' });
+  });
+
+  it('周期状态流转 / 设为当前：POST 路径带 id，无参数', async () => {
+    await changeCycleStatus('c1', 'active');
+    expect(lastCall('/okr/cycle/c1/status')?.params).toEqual({ status: 'active' });
+    await setCurrentCycle('c1');
+    const current = lastCall('/okr/cycle/c1/current');
+    expect(current?.method).toBe('POST');
+    expect(current?.params).toBeUndefined();
+  });
+
+  it('批量关联任务：keyResultId 在 query，taskIds 在 body（后端两者签名不同）', async () => {
+    await linkTaskBatch('kr1', ['t1', 't2']);
+    const call = lastCall('/okr/link/batch');
+    expect(call?.params).toEqual({ keyResultId: 'kr1' });
+    expect(call?.data).toEqual(['t1', 't2']);
+  });
+
+  it('复盘存草稿：POST /okr/review/draft，body 带上四个维度', async () => {
+    await saveReviewDraft({
+      cycleId: 'c1',
+      title: 'Q4 中期复盘',
+      goodPoints: '埋点补齐',
+      badPoints: '排期未前置',
+      learnings: '先冻结口径',
+      nextActions: '并入下个迭代'
+    });
+    const call = lastCall('/okr/review/draft');
+    expect(call?.method).toBe('POST');
+    expect(call?.data).toMatchObject({ cycleId: 'c1', title: 'Q4 中期复盘' });
   });
 });

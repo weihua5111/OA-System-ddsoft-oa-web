@@ -137,8 +137,14 @@ describe('OKR 路由装配完整性', () => {
      * ⇒ 应用内点击 OKR 标题进详情必 404，刷新才正常（刷新在覆盖前就 re-resolve 了）。
      */
     // 前缀清单是「活」的：新增手工覆盖模块时必须同步本行，否则排除规则静默回归没人发现。
-    const marker = "CUSTOM_ROUTE_OVERRIDE_PREFIXES = ['studio', 'okr', 'database']";
-    expect(routesSource).toContain(marker);
+    // 20261106-chenweihua：断言改成「取出数组体再逐个包含」。
+    // 原来比对的是整行字面量 `= ['studio', 'okr', 'database']`，清单每加一项（如 2026-11-03 的
+    // workflow_workflow_hall-config）或 prettier 把它拆成多行，这条就会红 ——
+    // 它守的是「okr 在不在排除清单里」，与清单的排版和长度无关。
+    const list = routesSource.match(/const CUSTOM_ROUTE_OVERRIDE_PREFIXES\s*=\s*\[([\s\S]*?)\]/)?.[1] ?? '';
+    expect(list).toContain("'okr'");
+    expect(list).toContain("'studio'");
+    expect(list).toContain("'database'");
     // 兜底：自动生成文件里确实存在同名'okr'，一旦生成器改了名字这条断言要重新评估
     expect(readSource('src/router/elegant/routes.ts')).toMatch(/name: 'okr',\s*\n\s*path: '\/okr'/);
   });

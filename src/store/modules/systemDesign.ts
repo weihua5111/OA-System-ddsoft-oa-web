@@ -11,7 +11,6 @@ import {
   clearChatHistory,
   delMsg,
   disbandGroup,
-  getDeptUserData,
   getFavoriteList,
   getGroupChatList,
   getMsgList,
@@ -28,7 +27,7 @@ import {
   setUnread,
   uploadImFile
 } from '@/service/api/im-api';
-import { uploadVideoFile, uploadVoiceFile } from '@/service/api/im-message';
+import { deleteImMessage, readMention, uploadVideoFile, uploadVoiceFile } from '@/service/api/im-message';
 import { getUserSelectorList, getUserSelectorTree } from '@/service/api/systemDesign';
 import {
   getImAppList as fetchImAppList,
@@ -49,8 +48,12 @@ import {
   stripSessionMessages
 } from '@/views/_business/im/im/utils/im-persist-idb';
 import { resolveImAvatarUrl } from '@/views/_business/im/im/utils/media-url';
-import { normalizeImMessage, sortImMessagesChronological } from '@/views/_business/im/im/utils/message-normalize';
-import { sessionPeerId } from '@/views/_business/im/im/utils/im-ids';
+import {
+  getImMessagePreview,
+  normalizeImMessage,
+  sortImMessagesChronological
+} from '@/views/_business/im/im/utils/message-normalize';
+import { messageKey, sessionPeerId } from '@/views/_business/im/im/utils/im-ids';
 
 interface State {
   imModalVisible: boolean;
@@ -578,7 +581,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     // 从 localStorage 恢复数据
     const savedState = loadStateFromStorage();
     return {
-      imModalVisible: savedState.messageList && savedState.messageList.length > 0, // 如果有会话列表则自动打开
+      imModalVisible: Boolean(savedState.messageList && savedState.messageList.length > 0), // 如果有会话列表则自动打开
       websockState: null,
       tabValue: savedState.tabValue || '1',
       selectMsgIndex: savedState.selectMsgIndex || null,
@@ -1265,7 +1268,17 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         );
       if (!viewing) {
         session.badge = (session.badge || 0) + 1;
+        // 20261106-新增：「有人@我」与未读同口径——正打开的会话不计数
+        if (message.mentionMe) session.mentionUnread = Number(session.mentionUnread || 0) + 1;
         this.recomputeTotalUnread();
+      } else if (message.mentionMe && !message.mine) {
+        // 正在看这个会话时收到 @我：服务端已经计了一次 mention_unread，
+        // 本地不显示又会在下次刷新时突然冒出来。这里直接清零并调 /mention/read，让两端状态一致。
+        session.mentionUnread = 0;
+        readMention({
+          toUserId: String(getSessionTargetId(session) || targetId),
+          type: session.type || session.sessionType || 'friend'
+        }).catch((err: any) => console.warn('[IM] 提及清零请求异常:', err));
       }
       this.saveStateToStorage();
       return true;
@@ -1554,6 +1567,8 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           mapped.fromId = session.toUserId || session.fromId || session.fromid || '';
           mapped.toUserId = session.toUserId || session.fromId || session.fromid || '';
           mapped.badge = session.unRead || session.badge || 0;
+          // 20261106-新增：「有人@我」计数由服务端 im_session.mention_unread 透传，前端不自造
+          mapped.mentionUnread = Number(session.mentionUnread || 0);
           mapped.type = session.type || session.sessionType || 'friend';
           mapped.groupId = session.groupId || session.groupid || '';
           if (mapped.type === 'group') {
@@ -1868,6 +1883,10 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       replyInfo?: any;
       /** 视频/语音时长（秒） */
       duration?: number;
+      /** 20261106-新增：被@的用户 ID 列表（仅群聊有效，后端会过滤非群成员） */
+      atUserIds?: string[];
+      /** @所有人（仅群主/管理员可用） */
+      atAll?: boolean;
     }) {
       try {
         // 确保有目标用户和会话类型
@@ -1904,7 +1923,10 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           createTime: now,
           sessionId: this.selectMsgIndex,
           status: 'sending',
-          replyInfo: params.replyInfo
+          replyInfo: params.replyInfo,
+          // 20261106-新增：本地占位就带上提及语义，气泡立刻高亮，不用等后端回包
+          atUserIds: params.atUserIds || [],
+          atAll: params.atAll === true
         };
         // 文件消息额外字段
         if (params.file) {
@@ -2020,7 +2042,10 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           fileName: uploadedFile?.fileName,
           fileSize: uploadedFile?.fileSize,
           fileUrl: uploadedFile?.fileUrl,
-          duration: sendDuration
+          duration: sendDuration,
+          // 20261106-新增：@提及随消息一起提交，后端在同事务里落 im_message_mention
+          atUserIds: params.atUserIds,
+          atAll: params.atAll === true ? true : undefined
         });
         // 20260515-陈伟华-修复：请求拦截器 transform 可能返回包装对象 {data, error, response}，需要解构
         const messageDTO = res?.data || res;
@@ -2238,7 +2263,12 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       }
     },
 
-    /** 清空指定会话聊天记录（后端软删除，不删除数据库数据） */
+    /**
+     * 清空指定会话聊天记录（POST /fe/im/message/clear?toUserId&type）。
+     * 20261106-T5 语义核实：后端 softDeleteBySessionIdForUser 对该会话下「我参与」的每一行置 del_flag='2'，
+     * 而一条消息只有一行、收发双方共用 —— 所以清空后**对方也看不到**这些消息，且没有恢复入口。
+     * 会话本身保留（区别于 /fe/im/session/delete 的删除会话）。
+     */
     async clearSessionMessages(sessionId: string) {
       if (!sessionId) return;
       const session = this.messageList.find(
@@ -2247,9 +2277,9 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       if (!session) return;
 
       const type = session.type || session.sessionType || 'friend';
-      // 20260808-修复：clearChatHistory 走的是 /fe/im/session/delete，后端需要 toUserId（真实聊天目标 ID）。
-      // 原代码传 { sessionId, type }，导致 toUserId 缺失，请求变为 /fe/im/session/delete?type=friend，
-      // Spring 抛 "Required request parameter 'toUserId' is not present"。
+      // 20260808-修复：clearChatHistory（现走 /fe/im/message/clear）后端需要 toUserId（真实聊天目标 ID）。
+      // 原代码传 { sessionId, type }，导致 toUserId 缺失，Spring 抛
+      // "Required request parameter 'toUserId' is not present"。
       const toUserId = String(getSessionTargetId(session) || sessionId);
       if (!toUserId) {
         console.warn('[clearSessionMessages] 无法解析目标ID，sessionId=', sessionId);
@@ -2261,6 +2291,41 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       session.lastMessageContent = '';
       session.lastMessageType = 'TEXT';
       this.saveStateToStorage();
+    },
+
+    /**
+     * 删除单条消息（DELETE /fe/im/message/delete?msgId）。
+     * 20261106-T5 语义核实：im_message 是「一条消息一行」，后端 deleteById 走 del_flag 逻辑删除，
+     * 删除对收发双方同时生效且不可恢复 —— 不是「只从我这边隐藏」，所以确认文案由调用方按该口径写。
+     * 本地按服务端结果同步移除并刷新列表预览，界面与刷新后从服务端拉到的数据保持一致。
+     */
+    async removeMessageById(msgId: string) {
+      const id = String(msgId || '');
+      if (!id) return false;
+
+      await deleteImMessage(id);
+
+      this.messageList.forEach((s: any) => {
+        if (!Array.isArray(s.message)) return;
+        const before = s.message as any[];
+        const next = before.filter((m: any) => messageKey(m) !== id);
+        if (next.length === before.length) return;
+        s.message = next;
+
+        // 删掉的正是尾条时同步会话列表预览，否则列表仍显示已删除的内容
+        const removedWasTail = String(messageKey(before[before.length - 1])) === id;
+        if (!removedWasTail) return;
+        const tail = next[next.length - 1] || null;
+        s.lastMessageContent = tail ? getImMessagePreview(tail) : '';
+        s.lastMessageType = tail?.contentType || 'TEXT';
+        if (s.lastMsg) {
+          s.lastMsg.content = tail?.content ?? '';
+          s.lastMsg.contentType = tail?.contentType ?? 'TEXT';
+        }
+      });
+
+      this.saveStateToStorage();
+      return true;
     },
 
     /** 会话置顶/取消置顶（唯一实现：经 messageList 解析 + getSessionTargetId） */
@@ -2304,8 +2369,12 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       if (!session) return false;
 
       const prevBadge = Number(session.badge || session.unRead || 0);
+      const prevMentionUnread = Number(session.mentionUnread || 0);
       session.badge = 0;
       session.unRead = 0;
+      // 20261106-新增：进入会话即清「有人@我」。服务端清零挂在 /fe/im/message/read 的副作用里
+      // （任务书 §5.6：markAsRead 同步调用提及清零），所以这里不再额外发一次 /mention/read。
+      session.mentionUnread = 0;
       this.recomputeTotalUnread();
       this.saveStateToStorage();
 
@@ -2327,6 +2396,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       } catch (e) {
         session.badge = prevBadge;
         session.unRead = prevBadge;
+        session.mentionUnread = prevMentionUnread;
         this.recomputeTotalUnread();
         this.saveStateToStorage();
         throw e;

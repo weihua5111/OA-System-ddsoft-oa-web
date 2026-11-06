@@ -7,15 +7,16 @@
  */
 import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NCard, NEmpty, NSpin } from 'naive-ui';
+import { NButton, NCard, NEmpty, NSpin, useMessage } from 'naive-ui';
 import { fetchInfoHomeIndex, fetchInfoPortalArticles } from '@/service/api/info/home';
 import type { InfoArticle, InfoColumn } from '@/service/api/info/types';
-import { formatTime, resolveMediaUrl, stripHtml } from '@/utils/info';
+import { activateByKeyboard, formatTime, resolveMediaUrl, stripHtml } from '@/utils/info';
 import InfoColumnTree from '@/components/Info/InfoColumnTree.vue';
 
 defineOptions({ name: 'InfoVideoList' });
 
 const router = useRouter();
+const message = useMessage();
 
 /** 栏目树 */
 const columnList = ref<InfoColumn[]>([]);
@@ -75,7 +76,7 @@ async function loadList(reset = false) {
     total.value = Number(data?.total) || 0;
   } catch (error) {
     console.error('视频列表加载失败', error);
-    window.$message.error('视频加载失败');
+    message.error('视频加载失败');
   } finally {
     loading.value = false;
   }
@@ -140,8 +141,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="router.push(`/info/news/detail/${item.id}`)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="activateByKeyboard($event)"
+                @keydown.space.prevent="activateByKeyboard($event)"
               >
                 <div
                   class="video-cover"
@@ -157,7 +158,7 @@ onMounted(() => {
                   <div class="video-title">{{ item.articleTitle }}</div>
                   <div class="video-desc">{{ stripHtml(item.articleContent, 80) }}</div>
                   <div class="video-meta">
-                    <span>{{ item.createByName || '匿名' }}</span>
+                    <span v-if="item.createByName">{{ item.createByName }}</span>
                     <span>{{ formatTime(item.createTime) }}</span>
                     <span>播放 {{ item.readCount || 0 }}</span>
                   </div>

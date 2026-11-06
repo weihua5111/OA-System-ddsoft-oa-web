@@ -6,22 +6,34 @@
  *
  * 20261027-chenweihua-改：点流程条不再弹明细抽屉，改为新窗口打开流程详情。
  *
- * 依赖：./components/CalendarSidebar.vue、./components/CalendarToolbar.vue、
- *      ./components/MonthCalendar.vue、./components/TimeGridCalendar.vue、
- *      ./composables/useCalendarGrid、./composables/useFlowEvents
+ * 20261106-chenweihua-新增：个人日程（后端 fe_oa_calendar_event）
+ *  - 流程实例与个人日程统一成 CalendarItem 后交给各视图渲染（见 utils/calendarItems）；
+ *  - 新增「列表」视图（按天分组的日程列表），侧栏选中日列表也接真实数据；
+ *  - 新建 / 编辑 / 删除走 CalendarEventEditor + usePersonalEvents；
+ *  - 检索区（关键词 / 人员 / 分类）与「日历管理」的勾选都真正参与过滤。
+ *
+ * 依赖：./components/*、./composables/useCalendarGrid、./composables/useFlowEvents、
+ *      ./composables/usePersonalEvents、./utils/calendarItems、@/service/api/oa/calendar
  * 被依赖：src/router/routes/index.ts（view key: rili-calendar）、
  *      src/views/wecom/index.vue（待办子 Tab 内嵌同一组件）
  * 约束：
  *  1. 页面外壳与左侧「创建」菜单的行为保持参考页一致；
- *  2. 右侧主视图支持 日 / 周 / 月 三种模式：日与周共用 TimeGridCalendar（1 列 / 7 列），
- *     月用 MonthCalendar（42 格）；三者的工具栏是同一个 CalendarToolbar；
+ *  2. 右侧主视图支持 日 / 周 / 月 / 列表 四种模式：日与周共用 TimeGridCalendar（1 列 / 7 列），
+ *     月用 MonthCalendar（42 格），列表用 CalendarAgendaView；四者共用同一个 CalendarToolbar；
  *  3. 流程实例的时间条：起点 = 实例新建时间，终点 = 审核结束时间；
  *     配色：进行中=绿、已超时或预警=橙、已完成=灰；
  *  4. 点流程条 → window.open 打开 /workflow/form-detail/{instId}/{procKey}，
- *     口径与审批列表页的「查看详情」完全一致。
+ *     口径与审批列表页的「查看详情」完全一致；点个人日程 → 打开编辑器；
+ *  5. 数据范围 = 主视图可见区间 ∪ 选中日：月视图翻页不改变选中日，
+ *     侧栏仍要能显示选中日那天的日程，所以两边取并集（后端单次查询上限 366 天，超限时退回可见区间）。
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { useMessage } from 'naive-ui';
+import type { CalendarEventSavePayload, PersonalCalendarEvent } from '@/service/api/oa/calendar';
+import { $t } from '@/locales';
+import CalendarAgendaView from './components/CalendarAgendaView.vue';
+import CalendarEventEditor from './components/CalendarEventEditor.vue';
 import CalendarSidebar from './components/CalendarSidebar.vue';
 import CalendarToolbar from './components/CalendarToolbar.vue';
 import MonthCalendar from './components/MonthCalendar.vue';
@@ -29,17 +41,30 @@ import TimeGridCalendar from './components/TimeGridCalendar.vue';
 import { useCalendarGrid } from './composables/useCalendarGrid';
 import { useFlowEvents } from './composables/useFlowEvents';
 import type { FlowEventRange } from './composables/useFlowEvents';
+import { usePersonalEvents } from './composables/usePersonalEvents';
+import { CALENDAR_SOURCE_OPTIONS } from './constants';
+import {
+  buildCalendarItems,
+  buildItemSegments,
+  itemMatchesCategory,
+  itemMatchesKeyword,
+  itemMatchesPersons
+} from './utils/calendarItems';
 import type { FlowCalendarEvent } from './utils/flowEvents';
-import type { CreateMenuItem } from './types';
+import type { CalendarItem } from './utils/calendarItems';
+import type { CalendarPersonFilter, CalendarSubscription, CreateMenuItem } from './types';
 
 defineOptions({ name: 'RiliCalendar' });
 
 const router = useRouter();
+const message = useMessage();
 
 const {
   viewMode,
+  viewMonth,
   cells,
   timeGridDays,
+  selectedDate,
   selectedIso,
   titleLabel,
   miniYearLabel,
@@ -52,39 +77,124 @@ const {
   setViewMode
 } = useCalendarGrid();
 
+/** 当天零点（本地） */
+function dayStart(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+/** 当天 23:59:59（本地） */
+function dayEnd(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59);
+}
+
 /**
- * 当前可见的时间区间
+ * 主视图可见的时间区间
  *
- * 月视图取 42 格的首尾两天（月初零点 → 月末 23:59:59），
- * 周视图取选中日所在周的 7 天，日视图取选中日当天。
+ * 月 / 列表视图取 42 格的首尾两天，周视图取选中日所在周的 7 天，日视图取选中日当天。
  */
 const visibleRange = computed<FlowEventRange>(() => {
-  if (viewMode.value === 'week') {
+  if (viewMode.value === 'week' || viewMode.value === 'day') {
     const days = timeGridDays.value;
-    const first = days[0]?.date ?? new Date();
-    const last = days[days.length - 1]?.date ?? first;
-    return {
-      start: new Date(first.getFullYear(), first.getMonth(), first.getDate()),
-      end: new Date(last.getFullYear(), last.getMonth(), last.getDate(), 23, 59, 59)
-    };
+    if (days.length) {
+      const first = days[0].date;
+      const last = days[days.length - 1].date;
+      return { start: dayStart(first), end: dayEnd(last) };
+    }
   }
-  if (viewMode.value === 'day') {
-    const day = timeGridDays.value[0]?.date ?? new Date();
-    return {
-      start: new Date(day.getFullYear(), day.getMonth(), day.getDate()),
-      end: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 23, 59, 59)
-    };
-  }
-  const first = cells.value[0]?.date ?? new Date();
+  const first = cells.value[0]?.date ?? selectedDate.value;
   const last = cells.value[cells.value.length - 1]?.date ?? first;
-  return {
-    start: new Date(first.getFullYear(), first.getMonth(), first.getDate()),
-    end: new Date(last.getFullYear(), last.getMonth(), last.getDate(), 23, 59, 59)
-  };
+  return { start: dayStart(first), end: dayEnd(last) };
 });
 
-/** 日历上的流程实例 */
-const { events: flowEvents } = useFlowEvents(visibleRange);
+/**
+ * 实际查询区间 = 可见区间 ∪ 选中日
+ *
+ * 月视图翻页只换月份、不动选中日（与参考页一致），此时选中日可能落在 42 格之外，
+ * 侧栏那天的日程就查不到；取并集即可覆盖两个用途。
+ *
+ * 后端单次查询上限 366 天（OaCalendarAppService.validateRange），
+ * 用户连着翻很多个月时并集会超限，此时退回可见区间 —— 主视图优先，
+ * 侧栏那天没有数据是可接受的退化（比接口报错好）。
+ */
+const MAX_QUERY_SPAN_DAYS = 360;
+const dataRange = computed<FlowEventRange>(() => {
+  const base = visibleRange.value;
+  const day = { start: dayStart(selectedDate.value), end: dayEnd(selectedDate.value) };
+  if (day.start >= base.start && day.end <= base.end) return base;
+
+  const start = day.start < base.start ? day.start : base.start;
+  const end = day.end > base.end ? day.end : base.end;
+  if (end.getTime() - start.getTime() > MAX_QUERY_SPAN_DAYS * 86400000) return base;
+  return { start, end };
+});
+
+/** 流程实例与个人日程：两个数据源各管各的取消 / 错误，页面层只做合并 */
+const { events: flowEvents, loading: flowLoading, error: flowError } = useFlowEvents(dataRange);
+const {
+  events: personalEvents,
+  loading: personalLoading,
+  error: personalError,
+  saving,
+  createEvent,
+  updateEvent,
+  removeEvent
+} = usePersonalEvents(dataRange);
+
+/** 各来源的可见性：勾选状态在页面层持有，主视图与侧栏共用 */
+const sourceEnabled = reactive<Record<string, boolean>>(
+  Object.fromEntries(CALENDAR_SOURCE_OPTIONS.map(item => [item.id, item.enabled]))
+);
+
+/** 「日历管理」列表（带上当前勾选状态） */
+const sources = computed<CalendarSubscription[]>(() =>
+  CALENDAR_SOURCE_OPTIONS.map(item => ({ ...item, enabled: sourceEnabled[item.id] !== false }))
+);
+
+function toggleSource(id: string) {
+  sourceEnabled[id] = !sourceEnabled[id];
+}
+
+/** 关键词 / 人员 / 分类：由工具栏检索区回抛 */
+const keyword = ref('');
+const persons = ref<CalendarPersonFilter[]>([]);
+const categories = ref<string[]>(['all']);
+
+/** 通过全部条件的条目：两个视图与侧栏都从这里取 */
+const items = computed<CalendarItem[]>(() => {
+  const merged = buildCalendarItems(flowEvents.value, personalEvents.value);
+  return merged.filter(item => {
+    if (item.source === 'flow' && !sourceEnabled.flow) return false;
+    if (item.source === 'personal' && !sourceEnabled.personal) return false;
+    // 节假日既是个人日程的一种类型，也由「节假日」开关统一控制显隐
+    if (item.source === 'personal' && item.eventType === 'holiday' && !sourceEnabled.holiday) return false;
+    return (
+      itemMatchesKeyword(item, keyword.value) &&
+      itemMatchesPersons(item, persons.value) &&
+      itemMatchesCategory(item, categories.value)
+    );
+  });
+});
+
+/** 列表视图：只看当前展示月份内的条目（42 格里上/下月的日期不重复列） */
+const agendaItems = computed(() =>
+  items.value.filter(item => {
+    const date = item.start;
+    return date.getFullYear() === viewMonth.value.getFullYear() && date.getMonth() === viewMonth.value.getMonth();
+  })
+);
+
+/** 侧栏选中日的条目：按天切片后取那一天的片段（跨天条目也会出现） */
+const dayItems = computed<CalendarItem[]>(() => {
+  const segments = buildItemSegments(items.value).get(selectedIso.value) ?? [];
+  return segments.map(segment => segment.item);
+});
+
+/** 加载 / 错误：任一数据源在加载 / 失败都算（两个请求通常同起同落） */
+const loading = computed(() => flowLoading.value || personalLoading.value);
+const loadError = computed(() => flowError.value || personalError.value);
+
+/** 节假日角标随「节假日」来源开关显隐 */
+const showDuty = computed(() => sourceEnabled.holiday !== false);
 
 /**
  * 点日历上的流程条 → 在新窗口打开流程详情
@@ -120,6 +230,48 @@ function openFlowDetail(event: FlowCalendarEvent) {
   );
 }
 
+/** 编辑器：visible + 当前编辑对象（null = 新建） */
+const editorVisible = ref(false);
+const editingEvent = ref<PersonalCalendarEvent | null>(null);
+
+/** 打开编辑器：不传参数即新建（默认落在当前选中日） */
+function openEditor(event: PersonalCalendarEvent | null = null) {
+  editingEvent.value = event;
+  editorVisible.value = true;
+}
+
+/** 点某个条目：流程开详情页，个人日程进编辑器 */
+function handleSelectItem(item: CalendarItem) {
+  if (item.source === 'flow' && item.flow) {
+    openFlowDetail(item.flow);
+    return;
+  }
+  if (item.personal) openEditor(item.personal);
+}
+
+/** 保存（新建 / 编辑）：成功后 usePersonalEvents 已刷新数据，这里只收尾编辑器与提示 */
+async function handleSubmit(payload: CalendarEventSavePayload, id: string | null) {
+  try {
+    if (id) await updateEvent(id, payload);
+    else await createEvent(payload);
+    editorVisible.value = false;
+    message.success($t('calendar.saveSuccess'));
+  } catch (err) {
+    message.error(err instanceof Error ? err.message : $t('calendar.saveFailed'));
+  }
+}
+
+/** 删除整个序列 */
+async function handleRemove(id: string) {
+  try {
+    await removeEvent(id);
+    editorVisible.value = false;
+    message.success($t('calendar.deleteSuccess'));
+  } catch (err) {
+    message.error(err instanceof Error ? err.message : $t('calendar.deleteFailed'));
+  }
+}
+
 /** 左上角「创建」菜单项：跳到 OA 对应模块 */
 function handleCreate(item: CreateMenuItem) {
   router.push(item.path);
@@ -128,7 +280,7 @@ function handleCreate(item: CreateMenuItem) {
 /**
  * 键盘快捷键
  *
- * T = 回到今天 / ← → = 上一期·下一期 / M W D = 月·周·日
+ * T = 回到今天 / ← → = 上一期·下一期 / M W D L = 月·周·日·列表
  *
  * 为什么要在输入框里让路：工具栏右侧的检索区有输入框，
  * 不排除的话用户打字会连带触发翻页 —— 这是键盘劫持最常见的翻车方式。
@@ -170,6 +322,10 @@ function handleKeydown(event: KeyboardEvent) {
   }
   if (key === 'd') {
     setViewMode('day');
+    return;
+  }
+  if (key === 'l') {
+    setViewMode('agenda');
   }
 }
 
@@ -200,9 +356,16 @@ function toggleSidebar() {
         :selected-iso="selectedIso"
         :selected-date-label="selectedDateLabel"
         :collapsed="sidebarCollapsed"
+        :day-items="dayItems"
+        :day-loading="loading"
+        :day-error="loadError"
+        :sources="sources"
         @shift="shiftPeriod"
         @select-date="selectDate"
         @create="handleCreate"
+        @select-item="handleSelectItem"
+        @create-event="openEditor()"
+        @toggle-source="toggleSource"
       />
       <div class="simple-month-zone">
         <div class="big-calendar simple-month">
@@ -211,30 +374,59 @@ function toggleSidebar() {
             :is-current-month="isCurrentMonth"
             :view-mode="viewMode"
             :sidebar-collapsed="sidebarCollapsed"
+            :keyword="keyword"
+            :persons="persons"
+            :categories="categories"
             @shift="shiftPeriod"
             @today="goToday"
             @change-mode="setViewMode"
             @toggle-sidebar="toggleSidebar"
+            @update:keyword="keyword = $event"
+            @update:persons="persons = $event"
+            @update:categories="categories = $event"
+            @create-event="openEditor()"
           />
           <MonthCalendar
             v-if="viewMode === 'month'"
             :cells="cells"
             :selected-iso="selectedIso"
-            :events="flowEvents"
+            :items="items"
+            :show-duty="showDuty"
             @select-date="selectDate"
-            @select-event="openFlowDetail"
+            @select-item="handleSelectItem"
           />
           <TimeGridCalendar
-            v-else
+            v-else-if="viewMode === 'day' || viewMode === 'week'"
             :days="timeGridDays"
             :selected-iso="selectedIso"
-            :events="flowEvents"
+            :items="items"
+            :show-duty="showDuty"
             @select-date="selectDate"
-            @select-event="openFlowDetail"
+            @select-item="handleSelectItem"
+          />
+          <CalendarAgendaView
+            v-else
+            :items="agendaItems"
+            :selected-iso="selectedIso"
+            :loading="loading"
+            :error="loadError"
+            @select-item="handleSelectItem"
+            @select-date="selectDate"
+            @create="openEditor()"
           />
         </div>
       </div>
     </div>
+
+    <CalendarEventEditor
+      :visible="editorVisible"
+      :event="editingEvent"
+      :default-date-iso="selectedIso"
+      :saving="saving"
+      @update:visible="editorVisible = $event"
+      @submit="handleSubmit"
+      @remove="handleRemove"
+    />
   </div>
 </template>
 
@@ -282,6 +474,7 @@ function toggleSidebar() {
 .simple-month-zone {
   flex: 1;
   height: 100%;
+  min-width: 0;
 }
 
 .big-calendar {

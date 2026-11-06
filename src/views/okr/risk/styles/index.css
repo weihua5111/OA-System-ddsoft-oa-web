@@ -7,39 +7,18 @@
   min-height: 100%;
 }
 
-.okr-page__header {
+/* 页头/标题/说明改由 PageHeader 组件负责；搜索与范围下拉改由 OkrScopeSelect 负责，
+   页面里不再有这两个类。 */
+.okr-page__pane {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  flex-direction: column;
   gap: var(--okr-space-gap);
-}
-
-.okr-page__title {
-  margin: 0;
-  font-size: var(--okr-font-page-title-size);
-  line-height: var(--okr-font-page-title-line);
-  font-weight: var(--okr-font-page-title-weight);
-  color: var(--okr-text);
-}
-
-.okr-page__desc {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--okr-text-tertiary);
 }
 
 .okr-page__stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--okr-space-gap);
-}
-
-.okr-page__search {
-  width: 240px;
-}
-
-.okr-page__select {
-  width: 180px;
 }
 
 .okr-page__risks {
@@ -58,15 +37,12 @@
   gap: var(--okr-space-gap);
   padding: 12px var(--okr-space-gap);
   border: 1px solid var(--okr-border);
-  border-left: 4px solid var(--okr-border-strong);
   border-radius: var(--okr-radius-control);
   background: var(--okr-surface);
 }
 
-.okr-page__risk:hover {
-  border-left-width: 6px;
-}
-
+/* 旧版这里有一条 4px 左边框，颜色由前端自算的「风险等级」注入。
+   后端没有这一列，等级已删 ⇒ 边框不再编码任何信息，整条去掉（不留装饰性假信号）。 */
 .okr-page__risk-main {
   min-width: 0;
   flex: 1;
@@ -91,163 +67,15 @@
   color: var(--okr-text-tertiary);
 }
 
-.okr-page__risk-signal {
-  font-size: 12px;
-  color: var(--okr-warning);
-}
-
+/* 20261106-chenweihua：`.okr-page__risk-signal` 随前端自算的「停滞/风险信号」一起删除，
+   页面里已无引用；阻塞摘要改用下面的 __risk-blocker。 */
 .okr-page__risk-blocker {
   margin: 6px 0 0;
   font-size: 12px;
   color: var(--okr-danger);
 }
 
-.okr-page__rule-box {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--okr-space-gap);
-  padding: 12px 16px 12px 40px;
-  background: var(--okr-primary-subtle);
-  border-radius: var(--okr-radius-control);
-}
-
-.okr-page__rule-text {
-  margin: 0;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--okr-text-secondary);
-}
-
-.okr-page__rule-count {
-  flex: none;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--okr-primary);
-}
-
-.okr-page__bars {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--okr-space-gap);
-  margin-bottom: var(--okr-space-field);
-}
-
-.okr-page__bar {
-  flex: 1;
-}
-
-.okr-page__bar-head {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--okr-text-tertiary);
-  margin-bottom: 4px;
-}
-
-.okr-page__bar-track {
-  height: 10px;
-  border-radius: var(--okr-radius-pill);
-  background: var(--okr-surface-muted);
-  overflow: hidden;
-}
-
-.okr-page__bar-fill {
-  height: 100%;
-  border-radius: var(--okr-radius-pill);
-}
-
-/* 20261010-chenweihua:进度条配色从内联 style 提到类名 ——
-   ESLint no-static-inline-styles 不允许静态 style，色值仍统一走 token 变量。 */
-.okr-page__bar-fill--time {
-  background: var(--okr-info);
-}
-
-.okr-page__bar-fill--danger {
-  background: var(--okr-danger);
-}
-
-.okr-page__gap {
-  flex: none;
-  padding: 2px 8px;
-  font-size: 12px;
-  color: var(--okr-danger);
-  background: var(--okr-danger-subtle);
-  border-radius: var(--okr-radius-badge);
-}
-
-.okr-page__signals {
-  margin-bottom: var(--okr-space-field);
-}
-
-.okr-page__decision-label {
-  margin: 0 0 var(--okr-space-field);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--okr-text-secondary);
-}
-
-.okr-page__options {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--okr-space-field);
-}
-
-.okr-page__option {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px;
-  border: 1px solid var(--okr-border);
-  border-radius: var(--okr-radius-control);
-  cursor: pointer;
-}
-
-.okr-page__option--active {
-  border-color: var(--okr-primary);
-  background: var(--okr-primary-subtle);
-}
-
-.okr-page__option--disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  background: var(--okr-surface-muted);
-}
-
-.okr-page__option-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--okr-text);
-}
-
-.okr-page__option-desc {
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--okr-text-tertiary);
-}
-
-.okr-page__reason {
-  position: relative;
-  margin: var(--okr-space-gap) 0;
-}
-
-.okr-page__counter {
-  position: absolute;
-  right: 12px;
-  bottom: 8px;
-  font-size: 12px;
-  color: var(--okr-text-tertiary);
-}
-
-.okr-page__decision-actions {
-  margin-top: var(--okr-space-field);
-}
-
-/* OKR 标题跳转链接的排版微调（20261010-chenweihua） */
-.okr-page__card-title-link {
-  font-size: 12px;
-  white-space: nowrap;
-}
+/* 干预规则卡、三选一选项、预期/实际双条等类已随 OkrInterventionPanel 迁到组件自己的 scoped 样式里。 */
 
 /* 元信息里的目标标题：继承父级字号与颜色，只保留可点的交互反馈 */
 .okr-page__risk-meta-link {
@@ -255,12 +83,80 @@
   font-size: inherit;
 }
 
+/* ---------- 阻塞看板 ----------
+   结构与风险清单同构（行 + 主区 + 头部 + 元信息），配色全部走 token，不写死色值。 */
+.okr-page__blockers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-field);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.okr-page__blocker-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--okr-space-gap);
+  padding: 12px var(--okr-space-gap);
+  border: 1px solid var(--okr-border);
+  border-radius: var(--okr-radius-control);
+  background: var(--okr-surface);
+}
+
+.okr-page__blocker-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.okr-page__blocker-head {
+  display: flex;
+  align-items: center;
+  gap: var(--okr-space-field);
+  margin: 0 0 4px;
+}
+
+.okr-page__blocker-severity {
+  flex: none;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--okr-text-secondary);
+  background: var(--okr-surface-muted);
+  border-radius: var(--okr-radius-badge);
+}
+
+.okr-page__blocker-title {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--okr-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.okr-page__blocker-meta {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__blocker-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--okr-text-secondary);
+}
+
 /* 20261010-chenweihua：tabpane 内的 SectionCard 间距
  * .okr-page 的 gap 只作用于「直接子元素」，而所有 SectionCard 都在 NTabs 的
  * NTabPane 内部（.n-tab-pane 是普通 div，不是 flex 容器）⇒ 卡片之间零间距、糊成一片。
  * naive-ui 已验证的 DOM 层级：.n-tabs > .n-tab-pane-wrapper > .n-tab-pane > slot。
- * 只给 pane 本身补 flex column + gap，不动 okr-page 的 gap，避免双重间距。 */
-.okr-page .n-tab-pane {
+ * 只给 pane 本身补 flex column + gap，不动 okr-page 的 gap，避免双重间距。
+ * 20261106-chenweihua：补 :deep() —— scoped 只给选择器最后一段加 data-v，
+ * .n-tab-pane 是子组件内部元素拿不到本页 scope id，原写法是一条永不命中的死规则。 */
+.okr-page :deep(.n-tab-pane) {
   display: flex;
   flex-direction: column;
   gap: var(--okr-space-gap);

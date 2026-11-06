@@ -69,6 +69,8 @@ declare module "@elegant-router/types" {
     "grid": "/grid";
     "grid_design": "/grid/design";
     "icon_management": "/icon/management";
+    "info_article": "/info/article";
+    "info_article_editor": "/info/article/editor";
     "info_article_editor_id": "/info/article/editor/id";
     "legacy-dangzheng": "/legacy-dangzheng";
     "legacy-info-special-detail": "/legacy-info-special-detail";
@@ -598,9 +600,6 @@ declare module "@elegant-router/types" {
     "im_pcim": "/im/pcim";
     "im_settings": "/im/settings";
     "info": "/info";
-    "info_article": "/info/article";
-    "info_article_detail": "/info/article/detail";
-    "info_article_editor": "/info/article/editor";
     "info_my": "/info/my";
     "info_portal": "/info/portal";
     "info_special": "/info/special";
@@ -936,6 +935,8 @@ declare module "@elegant-router/types" {
     | "grid"
     | "grid_design"
     | "icon_management"
+    | "info_article"
+    | "info_article_editor"
     | "info_article_editor_id"
     | "legacy-dangzheng"
     | "legacy-info-special-detail"
@@ -1787,9 +1788,6 @@ declare module "@elegant-router/types" {
     | "crms_work-order_detail"
     | "crms_work-order_list"
     | "formdesign"
-    | "info_article_detail"
-    | "info_article_editor"
-    | "info_article"
     | "info_my"
     | "info_portal"
     | "info_special_detail"

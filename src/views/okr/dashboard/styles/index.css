@@ -1,0 +1,193 @@
+/*
+ * OKR 总览看板样式
+ *
+ * 20261106-chenweihua：随页面重建外置到 styles/（编码规范：页面样式不写在 SFC 里，
+ * 单文件 ≤500 行）。
+ * 底色规矩与统计页同：这里**不给 .okr-page 设 background**。旧版写死 `var(--okr-bg)`
+ * 会盖住框架给页面根的 bg-layout——浅色下只是极小色差，暗色主题下整页仍是亮灰，属实色底漏色。
+ * 页面底色由系统统一提供，卡片层次靠 --okr-surface 白底维持。
+ */
+.okr-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-gap);
+  padding: var(--okr-space-page);
+  font-family: var(--okr-font-family);
+  min-height: 100%;
+}
+
+.okr-page__cycle {
+  width: 200px;
+}
+
+.okr-page__error-line {
+  margin: 0;
+  font-size: 12px;
+}
+
+.okr-page__stats {
+  display: grid;
+  /* 20261010-chenweihua：minmax 下限代替 1fr —— 窄屏时 6 张卡会挤成一条；
+     auto-fit + minmax 让卡片在空间不足时自动降列，而不是把内容压扁。 */
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--okr-space-gap);
+}
+
+.okr-page__grid {
+  display: grid;
+  grid-template-columns: 5fr 3fr;
+  gap: var(--okr-space-gap);
+  align-items: start;
+}
+
+/*
+ * 雷达卡跨 2 行（沿用 20261010 的两处结论，都不能丢）：
+ * - 左侧雷达图与右侧「达成分布 + 五维明细」两卡对齐，行高由右列内容决定，
+ *   雷达卡作为跨行项被拉伸，高度自然等于两卡之和 + 行间距 ⇒ 不写死 height；
+ * - SectionCard 根节点转成纵向 flex，body 才能吃掉拉伸出来的多余高度。
+ */
+.okr-page__grid--radar {
+  grid-template-rows: auto auto;
+  align-items: stretch;
+}
+
+.okr-page__grid--radar > .okr-page__radar {
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.okr-page__radar :deep(.okr-section-card__body) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/*
+ * 雷达 svg 是 width:100%，:size 只定义 viewBox 坐标系 —— 左列一宽图就被等比拉大，
+ * 这正是原卡过高的根因。给图一个宽度上限，viewBox 等比缩放后自然居中，高度随之收敛。
+ */
+.okr-page__radar :deep(.okr-radar) {
+  width: 100%;
+  max-width: 420px;
+}
+
+.okr-page__radar-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-field);
+  width: 100%;
+}
+
+.okr-page__note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-page__distribution {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-section);
+}
+
+.okr-page__rings {
+  display: flex;
+  justify-content: space-around;
+  gap: var(--okr-space-gap);
+}
+
+/* 五维明细：label + 百分数在上，下面一条按比率填充的进度条；null 走 0 宽 + `--` 文案 */
+.okr-page__dims {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-field);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.okr-page__dim-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--okr-text-secondary);
+}
+
+.okr-page__dim-value {
+  color: var(--okr-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.okr-page__dim-track {
+  height: 8px;
+  border-radius: var(--okr-radius-pill);
+  background: var(--okr-surface-muted);
+  overflow: hidden;
+}
+
+.okr-page__dim-fill {
+  height: 100%;
+  border-radius: var(--okr-radius-pill);
+  background: var(--okr-primary);
+  transition: width 0.4s ease;
+}
+
+.okr-page__roots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-field);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.okr-page__root {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--okr-space-gap);
+  padding: 12px var(--okr-space-gap);
+  border: 1px solid var(--okr-border);
+  border-radius: var(--okr-radius-control);
+  background: var(--okr-surface);
+}
+
+.okr-page__root-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.okr-page__root-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--okr-text);
+}
+
+.okr-page__root-meta {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
+}
+
+/* 窄屏：多列网格降为单列，雷达图限宽随之放开到容器宽度 */
+@media (max-width: 1100px) {
+  .okr-page__grid,
+  .okr-page__grid--radar {
+    grid-template-columns: 1fr;
+  }
+
+  /* 单列下不再跨行，否则雷达卡会被拉到两倍高 */
+  .okr-page__grid--radar > .okr-page__radar {
+    grid-row: auto;
+  }
+
+  .okr-page__radar :deep(.okr-section-card__body) {
+    min-height: 0;
+  }
+}

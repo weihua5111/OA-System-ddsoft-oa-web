@@ -178,28 +178,28 @@ const emit = defineEmits<{
 
 /** Role type configuration */
 const ROLE_TYPE_MAP: Record<RoleType, { label: string; color: string; description: string }> = {
-  admin: { label: 'Admin', color: '#f56c6c', description: 'Full control' },
-  owner: { label: 'Owner', color: '#e6a23c', description: 'Contract owner with all permissions' },
-  participant: { label: 'Participant', color: '#409eff', description: 'Can view and edit' },
-  viewer: { label: 'Viewer', color: '#909399', description: 'Read-only access' },
-  cc: { label: 'CC', color: '#67c23a', description: 'Receive notifications' }
+  admin: { label: '管理员', color: '#f56c6c', description: '拥有全部权限' },
+  owner: { label: '合同负责人', color: '#e6a23c', description: '合同负责人，拥有全部权限' },
+  participant: { label: '参与人', color: '#409eff', description: '可查看和编辑' },
+  viewer: { label: '只读用户', color: '#909399', description: '仅可查看' },
+  cc: { label: '抄送人', color: '#67c23a', description: '接收通知' }
 };
 
 /** Permission action labels */
 const PERMISSION_ACTION_LABELS: Record<PermissionAction, string> = {
-  view: 'View',
-  edit: 'Edit',
-  approve: 'Approve',
-  delete: 'Delete',
-  export: 'Export',
-  share: 'Share'
+  view: '查看',
+  edit: '编辑',
+  approve: '审批',
+  delete: '删除',
+  export: '导出',
+  share: '共享'
 };
 
 /** Log action configuration */
 const LOG_ACTION_MAP: Record<LogAction, { label: string; type: 'success' | 'warning' | 'info' }> = {
-  grant: { label: 'Grant', type: 'success' },
-  revoke: { label: 'Revoke', type: 'warning' },
-  modify: { label: 'Modify', type: 'info' }
+  grant: { label: '授权', type: 'success' },
+  revoke: { label: '收回', type: 'warning' },
+  modify: { label: '修改', type: 'info' }
 };
 
 /** Default role permissions */
@@ -240,7 +240,7 @@ const activeTab = ref<string>('user');
 
 /** User permission drawer */
 const userDrawerVisible = ref(false);
-const userDrawerTitle = ref('Add User Permission');
+const userDrawerTitle = ref('新增用户权限');
 const isEditMode = ref(false);
 const editingUserId = ref<number | null>(null);
 
@@ -263,12 +263,12 @@ const formData = reactive<UserPermissionFormData>({
 
 /** Form validation rules */
 const formRules: Record<string, FormItemRule[]> = {
-  userName: [{ required: true, message: 'Please select a user', trigger: 'blur' }],
+  userName: [{ required: true, message: '请选择用户', trigger: 'blur' }],
   'permissions.view': [
     {
       validator: (_rule, value: boolean) => {
         if (!value) {
-          return new Error('View permission is required');
+          return new Error('必须包含查看权限');
         }
         return true;
       },
@@ -312,7 +312,7 @@ const filteredLogs = computed(() => {
 /** User permission columns */
 const userPermissionColumns = computed<DataTableColumns<UserPermission>>(() => [
   {
-    title: 'User',
+    title: '用户',
     key: 'userName',
     width: 180,
     render(row) {
@@ -326,7 +326,7 @@ const userPermissionColumns = computed<DataTableColumns<UserPermission>>(() => [
     }
   },
   {
-    title: 'Role',
+    title: '角色',
     key: 'roleName',
     width: 120,
     render(row) {
@@ -344,31 +344,31 @@ const userPermissionColumns = computed<DataTableColumns<UserPermission>>(() => [
     }
   },
   {
-    title: 'Permissions',
+    title: '权限',
     key: 'permissions',
     width: 300,
     render(row) {
       const permTags: unknown[] = [];
       const perms = row.permissions;
-      if (perms.view) permTags.push(h(NTag, { size: 'small', type: 'info', round: true }, { default: () => 'View' }));
+      if (perms.view) permTags.push(h(NTag, { size: 'small', type: 'info', round: true }, { default: () => '查看' }));
       if (perms.edit)
-        permTags.push(h(NTag, { size: 'small', type: 'warning', round: true }, { default: () => 'Edit' }));
+        permTags.push(h(NTag, { size: 'small', type: 'warning', round: true }, { default: () => '编辑' }));
       if (perms.approve)
-        permTags.push(h(NTag, { size: 'small', type: 'success', round: true }, { default: () => 'Approve' }));
+        permTags.push(h(NTag, { size: 'small', type: 'success', round: true }, { default: () => '审批' }));
       if (perms.delete)
-        permTags.push(h(NTag, { size: 'small', type: 'error', round: true }, { default: () => 'Delete' }));
+        permTags.push(h(NTag, { size: 'small', type: 'error', round: true }, { default: () => '删除' }));
       if (perms.export)
-        permTags.push(h(NTag, { size: 'small', type: 'default', round: true }, { default: () => 'Export' }));
-      if (perms.share) permTags.push(h(NTag, { size: 'small', type: 'info', round: true }, { default: () => 'Share' }));
+        permTags.push(h(NTag, { size: 'small', type: 'default', round: true }, { default: () => '导出' }));
+      if (perms.share) permTags.push(h(NTag, { size: 'small', type: 'info', round: true }, { default: () => '共享' }));
       return h(NSpace, { size: 'small' }, { default: () => permTags });
     }
   },
   {
-    title: 'Expire Date',
+    title: '失效日期',
     key: 'expireDate',
     width: 120,
     render(row) {
-      if (!row.expireDate) return h('span', { class: 'text-muted' }, 'Never');
+      if (!row.expireDate) return h('span', { class: 'text-muted' }, '永不过期');
       const date = new Date(row.expireDate);
       const now = new Date();
       const isExpired = date < now;
@@ -382,7 +382,7 @@ const userPermissionColumns = computed<DataTableColumns<UserPermission>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 150,
     fixed: 'right',
@@ -399,7 +399,7 @@ const userPermissionColumns = computed<DataTableColumns<UserPermission>>(() => [
               onClick: () => handleEditUser(row)
             },
             {
-              default: () => 'Edit',
+              default: () => '编辑',
               icon: () => h(NIcon, { component: CreateOutline, size: 14 })
             }
           ),
@@ -418,11 +418,11 @@ const userPermissionColumns = computed<DataTableColumns<UserPermission>>(() => [
                     text: true
                   },
                   {
-                    default: () => 'Remove',
+                    default: () => '移除',
                     icon: () => h(NIcon, { component: TrashOutline, size: 14 })
                   }
                 ),
-              default: () => 'Are you sure to remove this permission?'
+              default: () => '确定要移除该权限吗？'
             }
           )
         );

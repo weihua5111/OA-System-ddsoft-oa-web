@@ -27,6 +27,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import { crmCustomerCareApi, handleCrmCustomerCare } from '@/service/api/crms';
+import { useAuth } from '@/hooks/business/auth';
 import type { CrmCustomerCare } from '@/types/api/crms';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
@@ -40,11 +41,13 @@ import {
 import type { CustomerCareWishFilterValue } from '@/views/crms/marketing/customer-care/customerCareWish';
 import { useBlessingAutoSwitches } from '@/views/crms/marketing/blessing/blessingSwitch';
 import { crmScrollX } from '@/views/crms/utils/column';
+import { crmScopeWithoutTabs } from '@/views/crms/utils/crm-scope';
 
 defineOptions({ name: 'CrmBlessRecordList' });
 
 const router = useRouter();
 const message = useMessage();
+const { hasRole } = useAuth();
 
 /** 页签：客户生日查询 / 祝福发送记录 */
 const TABS: { key: string; label: string }[] = [
@@ -106,6 +109,7 @@ async function loadData(): Promise<void> {
   loading.value = true;
   try {
     const query = buildCustomerCareWishQuery(filters.value, page.value, pageSize.value);
+    query.scope = crmScopeWithoutTabs(hasRole(['superadmin', 'admin']));
     const res = await crmCustomerCareApi.page(query);
     rows.value = res?.rows ?? [];
     total.value = Number(res?.total ?? 0);
