@@ -14,13 +14,15 @@
  *   3. Placeholder 的 showOnlyCurrent 默认值 false → true，会让占位符
  *      「不聚焦不显示」，与本组件 CSS（.is-editor-empty :first-child）相悖。
  *
- * 挂载方式：useMessage() 要求 n-message-provider 祖先（否则 setup 直接抛错），
- * 参考 ObjectTree.spec.ts 的最小宿主写法；NTooltip 内部是 vueuc 的
+ * 挂载方式：沿用 ObjectTree.spec.ts 的最小宿主写法套一层 NMessageProvider
+ * （组件已不再调用 useMessage()，保留宿主只为不改动既有挂载约定）；NTooltip 内部是 vueuc 的
  * VBinder/VFollower，jsdom 下对 slot 子节点个数敏感会抛错，按 naive-ui
  * 组件自身 name（Tooltip）打桩；Icon 走 unplugin 自动导入，vitest 里
  * 没有该 resolver，直接全局打桩。
  */
 
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { defineComponent } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import { NMessageProvider } from 'naive-ui';
@@ -172,6 +174,57 @@ describe('RichTextEditor —— tiptap v3 迁移回归', () => {
     ).toBe(true);
   });
 
+  /**
+   * 20261105-表格边框回归守卫。
+   *
+   * 起因：原先 th/td 的边框写的是 var(--n-border-color)，而 naive-ui 的 --n-* 是它
+   * 在**各组件自身根节点上 inline 注入**的变量，普通 div 链上取不到 → 浏览器把整条
+   * border 声明判为无效 → 「插入的表格没有边框」。同类失效还有引用块左边线、hr 分隔线。
+   *
+   * 这里钉两件事：
+   *   1. 组件样式里不再出现 var(--n-*)（注释里提到的不算）；
+   *   2. 表格自带 rich-editor-table 类，展示端 global.css 的全局规则靠它命中。
+   */
+  it('表格边框：样式不再依赖 naive-ui 组件级变量，且表格带 rich-editor-table 类', async () => {
+    const wrapper = await mountEditor({ modelValue: '' });
+    const editor = getEditor(wrapper);
+
+    editor.chain().focus().insertTable({ rows: 2, cols: 2, withHeaderRow: true }).run();
+    const html = editor.getHTML();
+
+    // 展示端统一靠这个类命中 global.css 里的 .rich-editor-table 边框规则
+    expect(html).toContain('rich-editor-table');
+
+    // 样式表里不得再出现 naive-ui 的组件级变量（注释中的说明文字不算）
+    // 读源码而非读 DOM：样式表在 <style scoped> 里，不进渲染 DOM，
+    // 断言的是「源码里不再写 var(--n-*)」这一条根因约束。
+    // 路径用 __dirname 拼（vitest 跑在 node 环境，import.meta.url 在此非 file scheme）
+    const source = readFileSync(path.resolve(__dirname, 'RichTextEditor.vue'), 'utf8');
+    const styleText = source.slice(source.indexOf('<style'));
+    const styleWithoutComment = styleText.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(styleWithoutComment).not.toMatch(/var\(--n-/);
+    // 边框改用组件自有 token
+    expect(styleWithoutComment).toContain('--rte-border-strong');
+  });
+
+  /**
+   * 20261105-引用块与分隔线的类名约定。
+   *
+   * 编辑端用 :deep(.tiptap blockquote) 之类的元素选择器能命中，但展示端（v-html）
+   * 拿不到编辑器作用域，只能靠节点上带的类名来命中 global.css 的全局规则。
+   * 故这两类节点也输出语义类名，与 table 的 rich-editor-table 同一套约定。
+   */
+  it('引用块与分隔线带语义类名（展示端全局排版的命中前提）', async () => {
+    const wrapper = await mountEditor({ modelValue: '' });
+    const editor = getEditor(wrapper);
+
+    editor.chain().focus().setBlockquote().run();
+    expect(editor.getHTML()).toContain('rich-editor-quote');
+
+    editor.chain().focus().setHorizontalRule().run();
+    expect(editor.getHTML()).toContain('rich-editor-rule');
+  });
+
   it('Placeholder：空编辑器未聚焦也显示占位（showOnlyCurrent: false 保持 v2 行为）', async () => {
     const wrapper = await mountEditor({ modelValue: '', placeholder: '说点什么' });
     const editor = getEditor(wrapper);
@@ -224,16 +277,17 @@ describe('RichTextEditor —— tiptap v3 迁移回归', () => {
     expect(editor.getHTML()).toContain('text-align: center');
   });
 
-  it('工具栏按钮可点：heading 命令经 UI 链路走通', async () => {
+  it('工具栏按钮可点：段落样式下拉经 UI 链路走通 heading 命令', async () => {
     const wrapper = await mountEditor({ modelValue: '<p>t</p>' });
     const editor = getEditor(wrapper);
 
-    // 工具栏按钮按 tooltip 文案找不到（Tooltip 已打桩），按渲染顺序取：
-    // 默认工具条 bold/italic/underline/strike/|/heading/…，分隔符不渲染按钮，
-    // 故 heading 是第 5 个按钮（index 4）
+    // 工具条按 data-tool / data-heading 定位，不再依赖按钮下标：工具栏改成全站统一的
+    // 常见工具集后顺序与数量都变了，按序号取按钮会随配置漂移而误判。
     const buttons = wrapper.findAll('.editor-toolbar button');
     expect(buttons.length).toBeGreaterThan(4);
-    await buttons[4].trigger('click');
+    await wrapper.find('[data-tool="heading"] button').trigger('click');
+    await flushPromises();
+    await wrapper.find('[data-heading="2"]').trigger('click');
     await flushPromises();
 
     expect(editor.isActive('heading', { level: 2 })).toBe(true);
@@ -245,9 +299,8 @@ describe('RichTextEditor —— tiptap v3 迁移回归', () => {
     const wrapper = await mountEditor({ modelValue: '<p>p</p>' });
     const editor = getEditor(wrapper);
 
-    // 同上按序号取 image（bold/italic/underline/strike/heading/bullet/ordered/link 之后，index 8）
-    const buttons = wrapper.findAll('.editor-toolbar button');
-    await buttons[8].trigger('click');
+    // 同上按 data-tool 定位 image，避免工具栏重排后取错按钮
+    await wrapper.find('[data-tool="image"] button').trigger('click');
     await flushPromises();
 
     expect(promptSpy).toHaveBeenCalled();

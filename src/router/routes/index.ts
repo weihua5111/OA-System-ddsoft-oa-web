@@ -1,3 +1,4 @@
+import type { RouteLocationNormalized } from 'vue-router';
 import type { CustomRoute, ElegantConstRoute, ElegantRoute } from '@elegant-router/types';
 import { extendedViews } from '@/store/modules/route/extended-views';
 import { generatedRoutes } from '../elegant/routes';
@@ -1512,7 +1513,7 @@ const customRoutes: ManualRoute[] = [
   },
   // ============================================================
   // OKR 目标管理系统（20261010-新增：/okr 十三模块）
-  // 数据策略：Mock 全量驱动（src/views/okr/mock）。
+  // 数据策略：真实接口（src/service/api/okr.ts），Mock 层已于 20261106 删除。
   // 🔴 meta.constant: true 只决定「该路由是否出现在菜单里、是否跳过菜单权限校验」，
   //    **不等于免登录**。src/router/guard/route.ts 自 2026-10-02 起登录判定改为
   //    白名单制（needLogin = !isPublicFreeAccessPath(to)，白名单仅 login/403/404/500/
@@ -1860,6 +1861,32 @@ const customRoutes: ManualRoute[] = [
       constant: true,
       hideInMenu: true,
       activePath: '/info/system'
+    }
+  },
+  // 专题管理：/info/special 只做浏览，专题的新建/编辑/启停/删除需要独立入口
+  // （special.ts 的 page/detail/save/delete/status 五个接口此前没有任何页面消费）。
+  {
+    name: 'info_special_manage',
+    path: '/info/special/manage',
+    component: 'layout.base$view.info_special_manage',
+    meta: {
+      title: '专题管理',
+      i18nKey: 'route.info_special_manage',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/special'
+    }
+  },
+  {
+    name: 'info_portal_column',
+    path: '/info/portal/column',
+    component: 'layout.base$view.info_portal_column',
+    meta: {
+      title: '信息中心',
+      i18nKey: 'route.info_portal_column',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/portal'
     }
   },
 
@@ -3119,12 +3146,23 @@ export function createStaticRoutes() {
       });
   }
 
-  /** 删除自动生成的轮播子路由，保留 portal 下其他后台页面，避免同路径 layout.base 路由抢占 BlankLayout。 */
-  function filterGeneratedCarouselRoute(routes: AnyElegantRoute[]): AnyElegantRoute[] {
+  /**
+   * 已被 customRoutes 手写版完整覆盖的自动生成记录，逐层剔除，只留手写版。
+   *
+   * info_portal 与手写版 layout.base$view.info_portal 同名：生成版不带 constant，
+   * 会落进 authRoutes 并在登录后的全量注册中按 name 覆盖手写版。vue-router 覆盖时
+   * 只摘掉子记录，手写版的父记录（path=/info/portal、component=layout.base）会残留成
+   * 没有子视图的空壳；应用内按 path 跳转命中它，RouterView 深度 1 拿不到 Component，
+   * GlobalContent 的骨架屏就一直不消失。地址栏刷新时首帧导航先于 auth 路由注册，
+   * matched 已定格在完整的手写版上，所以看起来正常。
+   */
+  const GENERATED_ROUTE_OVERRIDE_NAMES = new Set(['portal_portal_carousel', 'info_portal']);
+
+  function filterGeneratedOverrideRoutes(routes: AnyElegantRoute[]): AnyElegantRoute[] {
     return routes
-      .filter(route => route.name?.toString() !== 'portal_portal_carousel')
+      .filter(route => !GENERATED_ROUTE_OVERRIDE_NAMES.has(route.name?.toString() || ''))
       .map(route =>
-        route.children?.length ? { ...route, children: filterGeneratedCarouselRoute(route.children) } : route
+        route.children?.length ? { ...route, children: filterGeneratedOverrideRoutes(route.children) } : route
       );
   }
 
@@ -3134,7 +3172,7 @@ export function createStaticRoutes() {
     route.name === 'login' ? { ...route, path: `/login/:module(${LOGIN_MODULE_PATTERN})?` } : route
   );
 
-  const routesWithoutCrm = filterGeneratedCarouselRoute(filterDoubleCrmRoutes(generatedWithFullLoginModules));
+  const routesWithoutCrm = filterGeneratedOverrideRoutes(filterDoubleCrmRoutes(generatedWithFullLoginModules));
 
   // 为所有 CRM 路由添加 constant: true（临时免登录访问，开发/演示期间使用）
   function addConstantToCrmRoutes(routes: AnyElegantRoute[]): AnyElegantRoute[] {
@@ -5048,10 +5086,9 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     }
   },
   // ==================== Info 信息文章发布平台模块 ====================
-  // 20260823-信息平台：/info/system 门户首页（免登录），配合 /info/article/detail/:id 详情、
-  // /info/article/editor 发布、/info/my 我的、/info/special 专题、/info/video 视频。
-  // 视图 key 在 extended-views.ts 手工登记（info_article_detail / info_article_editor / info_special_detail
-  // 尚未进 elegant 扫描生成的 imports.ts），避免 transform 抛 "View component not found"。
+  // 20260823-信息平台：/info/system 门户首页（免登录），配合 /info/my 我的、/info/special 专题、/info/video 视频。
+  // 20261106-详情页与发布页收口到 views/info/news/**（旧 views/info/article/** 已删除）：
+  // 这里保留 /info/article/** 三条路径作为跳转别名，历史链接、收藏与外部入口仍然可用。
   {
     name: 'info_system',
     path: '/info/system',
@@ -5066,42 +5103,33 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     }
   },
   {
-    name: 'info_article_detail',
+    name: 'route_alias_info_article_detail',
     path: '/info/article/detail/:id',
-    component: 'layout.base$view.info_article_detail',
-    props: true,
+    redirect: (to: RouteLocationNormalized) => ({ path: `/info/news/detail/${to.params.id}` }),
     meta: {
-      title: '文章详情',
-      i18nKey: 'route.info_article_detail',
+      title: '文章详情别名',
       constant: true,
-      hideInMenu: true,
-      activePath: '/info/system',
-      keepAlive: true
+      hideInMenu: true
     }
   },
   {
-    name: 'info_article_editor',
+    name: 'route_alias_info_article_editor',
     path: '/info/article/editor',
-    component: 'layout.base$view.info_article_editor',
+    redirect: '/info/news/publish',
     meta: {
-      title: '发布文章',
-      i18nKey: 'route.info_article_editor',
+      title: '发布文章别名',
       constant: true,
-      hideInMenu: true,
-      activePath: '/info/system'
+      hideInMenu: true
     }
   },
   {
-    name: 'info_article_editor_id',
+    name: 'route_alias_info_article_editor_id',
     path: '/info/article/editor/:id',
-    component: 'layout.base$view.info_article_editor',
-    props: true,
+    redirect: (to: RouteLocationNormalized) => ({ path: '/info/news/publish', query: { id: to.params.id } }),
     meta: {
-      title: '编辑文章',
-      i18nKey: 'route.info_article_editor_id',
+      title: '编辑文章别名',
       constant: true,
-      hideInMenu: true,
-      activePath: '/info/system'
+      hideInMenu: true
     }
   },
   {

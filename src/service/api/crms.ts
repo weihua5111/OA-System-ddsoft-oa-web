@@ -69,6 +69,7 @@ import type {
   CrmExportRecordQuery,
   CrmExportTask,
   CrmExportTaskCmd,
+  CrmFinanceAnalysisVO,
   CrmFollowup,
   CrmFollowupCmd,
   CrmFollowupQuery,
@@ -1189,6 +1190,21 @@ export function fetchCrmBizComprehensive(params?: {
     method: 'get',
     params: params ?? {}
   });
+}
+
+/**
+ * 财务数据分析：按年 × 按月，成交金额 / 销售成本 / 销售利润三系列同行返回。
+ *
+ * 20261106-chenweihua：此前《财务数据分析》页是静态示例数据（BP-13 未覆盖）。
+ * 口径与《业务综合统计》的三个金额指标同源；当月无数据按 0 返回（后端恒给 12 行）。
+ */
+export function fetchCrmFinanceAnalysis(params?: {
+  /** 统计年份，为空取当年 */
+  year?: number | null;
+  deptId?: string | null;
+  ownerId?: string | null;
+}) {
+  return request<CrmFinanceAnalysisVO[]>({ url: '/crm/stat/finance-analysis', method: 'get', params: params ?? {} });
 }
 
 /**

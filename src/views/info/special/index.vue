@@ -4,16 +4,21 @@
  * 路由：/info/special
  * 功能：卡片式展示启用中的专题，点击进入专题详情
  */
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NEmpty, NSpin, NTag } from 'naive-ui';
 import { fetchInfoSpecialList } from '@/service/api/info/special';
 import type { InfoSpecial } from '@/service/api/info/types';
+import { useAuth } from '@/hooks/business/auth';
 import { resolveMediaUrl } from '@/utils/info';
 
 defineOptions({ name: 'InfoSpecialList' });
 
 const router = useRouter();
+const auth = useAuth();
+
+/** 维护入口与后端 InfoSpecialController 的管理员口径一致；userInfo 是异步装载的，必须用 computed */
+const canManage = computed(() => auth.hasRole(['admin', 'superadmin']));
 
 const list = ref<InfoSpecial[]>([]);
 const loading = ref(true);
@@ -25,7 +30,7 @@ function coverUrl(item: InfoSpecial): string {
 
 onMounted(async () => {
   try {
-    list.value = await fetchInfoSpecialList();
+    list.value = (await fetchInfoSpecialList()).data || [];
   } catch (error) {
     console.error('专题列表加载失败', error);
     window.$message.error('专题加载失败');
@@ -38,8 +43,11 @@ onMounted(async () => {
 <template>
   <div class="special-page">
     <div class="page-header">
-      <h2 class="page-title">信息专题</h2>
-      <span class="page-sub">聚合专题内容，一站浏览</span>
+      <div>
+        <h2 class="page-title">信息专题</h2>
+        <span class="page-sub">聚合专题内容，一站浏览</span>
+      </div>
+      <NButton v-if="canManage" type="primary" ghost @click="router.push('/info/special/manage')">管理专题</NButton>
     </div>
 
     <NSpin :show="loading">
@@ -86,6 +94,10 @@ onMounted(async () => {
 }
 
 .page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
   margin-bottom: 20px;
 }
 

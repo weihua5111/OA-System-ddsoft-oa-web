@@ -8,7 +8,9 @@ import { computed, onMounted, ref } from 'vue';
 import { NCard } from 'naive-ui';
 import { fetchInfoStat } from '@/service/api/info/manage';
 
-defineOptions({ name: 'InfoNewsStat' });
+// 组件名与路由名保持一致：KeepAlive 的 include 按路由名收集，名字对不上就缓存不到
+// eslint-disable-next-line vue/component-definition-name-casing -- 刻意用路由名（info_news_stat），不能用 PascalCase
+defineOptions({ name: 'info_news_stat' });
 
 const updateDate = ref('');
 
@@ -40,7 +42,7 @@ const collectMax = 250;
 /** 加载统计数据 */
 async function loadStat() {
   try {
-    const data = await fetchInfoStat();
+    const { data } = await fetchInfoStat();
     if (data) {
       // 栏目分布
       deptBarData.value = data.columnData || [];
@@ -263,7 +265,8 @@ function getPieLabelPos(percent: number, startAngle: number) {
 
 <style scoped>
 .info-news-stat {
-  padding: 16px;
+  /* 20261105-去掉自身 padding：外层 page-host 已统一注入 p-16px，
+     页面再叠一层会出现双倍边距。 */
   background: #f5f7fa;
   min-height: 100%;
   display: flex;

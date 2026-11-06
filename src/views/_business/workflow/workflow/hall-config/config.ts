@@ -173,6 +173,8 @@ export function createDefaultConfig(definitionName: string): ConfigState {
     consultUser: null,
     // 默认不启用：没配过使用帮助的流程，点「在线办理」仍按原逻辑直接发起
     helpEnabled: false,
+    // 底部操作按钮默认显示（与改造前一致），关掉才隐藏
+    footerButtonsEnabled: true,
     footerButtons: {
       fav: { label: '收藏' },
       share: { label: '分享' },
@@ -214,8 +216,12 @@ export function toDTO(definitionId: string, config: ConfigState): HallConfigDTO 
     locationTitle: config.locationTitle,
     locations: config.locations,
     faqs: config.faqs,
-    // 启用开关随底部按钮配置一起进 JSONB 透传列，后端无需新增字段
-    footerButtons: { ...config.footerButtons, helpEnabled: config.helpEnabled },
+    // 两个开关随底部按钮配置一起进 JSONB 透传列，后端无需新增字段
+    footerButtons: {
+      ...config.footerButtons,
+      helpEnabled: config.helpEnabled,
+      enabled: config.footerButtonsEnabled
+    },
     consultUserId: config.consultUser?.id ?? '',
     consultUserName: config.consultUser?.name ?? ''
   };
@@ -231,6 +237,7 @@ export function toDTO(definitionId: string, config: ConfigState): HallConfigDTO 
  * materialHeaders / footerButtons 是唯一例外：它们是「键固定的映射」，
  * 后端按 JSONB 整份存取，老数据里没有新加的键时取到 undefined 会直接渲染出空表头、
  * 甚至读 .label 报错，所以在这两列按默认表头/默认文案逐键补齐。
+ * 两个功能开关（helpEnabled / enabled）同样藏在这份映射里，老数据缺键时按各自默认值回落。
  */
 export function fromDTO(dto: HallConfigDTO, fallback: ConfigState): ConfigState {
   const consultUserId = dto.consultUserId || '';
@@ -264,6 +271,8 @@ export function fromDTO(dto: HallConfigDTO, fallback: ConfigState): ConfigState 
     consultUser: consultUserId ? { id: consultUserId, name: dto.consultUserName || '' } : null,
     // 老配置行没有这个键时按「未启用」回落，避免历史数据被误判成已开启引导
     helpEnabled: Boolean(dto.footerButtons?.helpEnabled ?? fallback.helpEnabled),
+    // 老配置行没有 enabled 键时按「显示」回落，保证存量流程的详情页外观不变
+    footerButtonsEnabled: Boolean(dto.footerButtons?.enabled ?? fallback.footerButtonsEnabled),
     footerButtons: { ...fallback.footerButtons, ...dto.footerButtons }
   };
 }

@@ -26,6 +26,10 @@ scripts/*
 # 名字不匹配 check-*.mjs 白名单，必须显式放行。
 !scripts/scan-perms.mjs
 !scripts/ensure-port-free.mjs
+# dev-run.mjs：package.json 的 `dev` 就是它（vite 守护 + 崩溃现场记录 + 单实例锁）。
+# 不放进例外表的话别人 clone 后 `pnpm dev` 直接报「找不到 scripts/dev-run.mjs」，
+# 属于缺了就断链的启动器，必须入库。
+!scripts/dev-run.mjs
 !scripts/gen-studio-icon-catalog.mjs
 # fix-elegant-router.mjs：package.json 的 gen-route 链尾（`sa gen-route && node scripts/fix-elegant-router.mjs`）。
 # 它不在库里 ⇒ 任何人 clone 后跑 gen-route 必失败，而跑了又会因为缺它而把 imports.ts 的

@@ -150,6 +150,10 @@ html.dark {
   /* color-mix() 的混合底色 */
   --mix-base: rgb(255, 255, 255);
 
+  /* 富文本表格描边与表头底色（比 --line-color 更实一点，表格是网格结构，太淡看不出单元格） */
+  --rich-table-border: rgb(0 0 0 / 0.14);
+  --rich-table-header-bg: rgb(250, 250, 250);
+
   /* 语义浅底（外部联系人 / 紧急待办等标记色） */
   --warn-soft: rgb(255, 248, 225);
   --warn-soft-strong: rgb(255, 243, 205);
@@ -172,6 +176,9 @@ html.dark {
   --text-4: rgb(110, 110, 115);
 
   --mix-base: rgb(28, 28, 30);
+
+  --rich-table-border: rgb(255 255 255 / 0.18);
+  --rich-table-header-bg: rgb(255 255 255 / 0.06);
 
   --warn-soft: rgb(62, 51, 28);
   --warn-soft-strong: rgb(78, 63, 32);
@@ -268,6 +275,53 @@ html.dark {
    使整页呈浅灰，与需求图 DevTools 里期望的 #F0F2F5 一致。暗色走 token，不在此覆盖。 */
 html:not(.dark) .file-page {
   background-color: #f0f2f5 !important;
+}
+
+/**
+ * 20261105-富文本表格全局样式。
+ *
+ * 背景：共用富文本编辑器（components/workflow/RichTextEditor.vue）保存的表格，
+ * 在 HTML 里带 class="rich-editor-table"。展示端全部走 v-html 渲染，
+ * 若不给这个类补边框，各页面看到的表格就是一堆没有分隔线的格子。
+ * 这里统一给一套发丝线边框 + 表头底色，所有引用页面一次生效，
+ * 不必在每个 v-html 容器里各写一份。
+ *
+ * 边框色走 --rich-table-border（亮/暗两套已定义在 :root / html.dark）。
+ */
+.rich-editor-table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1em 0;
+}
+
+.rich-editor-table th,
+.rich-editor-table td {
+  border: 1px solid var(--rich-table-border, rgb(0 0 0 / 0.14));
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.rich-editor-table th {
+  background: var(--rich-table-header-bg, rgb(250 250 250));
+  font-weight: 600;
+}
+
+/*
+ * 引用块与分隔线：编辑器给这两类节点加了同样的语义类名，
+ * 展示端据此统一排版，与编辑态保持一致。
+ */
+.rich-editor-quote {
+  border-left: 3px solid var(--rich-table-border, rgb(0 0 0 / 0.14));
+  padding-left: 1em;
+  margin: 1em 0;
+  color: var(--text-3, rgb(136, 136, 136));
+}
+
+.rich-editor-rule {
+  border: none;
+  border-top: 1px solid var(--rich-table-border, rgb(0 0 0 / 0.14));
+  margin: 1em 0;
 }
 
 /* 文件管理页单独处理：右侧内容列(NLayoutContent 及其内层滚动容器)背景设为透明，

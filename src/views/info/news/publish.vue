@@ -2,10 +2,11 @@
 /**
  * 信息平台 - 新建新闻（发布表单）
  * 20261104-按设计稿实现，字段对齐后端 InfoArticleSaveDTO
- * 依赖：saveInfoArticlePublish（发布）、fetchInfoColumnTree（栏目树）、fetchInfoClassOptions（分类）
+ * 依赖：saveInfoArticlePublish（新建）、saveInfoArticleUpdate（编辑）、loadPublishableColumns（配置驱动的栏目/子栏目）
  * 约束：发布人由后端 LoginHelper 自动取，前端不传；必填 articleTitle + articleContent
  */
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
   NButton,
   NCard,
@@ -13,11 +14,13 @@ import {
   NCollapseItem,
   NColorPicker,
   NDatePicker,
+  NDynamicTags,
   NForm,
   NFormItem,
   NGrid,
   NGridItem,
   NInput,
+  NInputNumber,
   NModal,
   NRadio,
   NRadioGroup,
@@ -27,33 +30,80 @@ import {
   useMessage
 } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-import { fetchInfoArticleDetail, saveInfoArticlePublish } from '@/service/api/info/article';
-import { fetchInfoSystemConfig } from '@/service/api/info/system';
-import { fetchInfoClassOptions, fetchInfoColumnTree } from '@/service/api/info/column';
-import type { InfoArticleSave, InfoClass } from '@/service/api/info/types';
+import { fetchInfoArticleDetail, saveInfoArticlePublish, saveInfoArticleUpdate } from '@/service/api/info/article';
+import { flattenColumnClasses, loadPublishableColumns } from '@/service/api/info/publishColumns';
+import { fetchInfoSpecialList } from '@/service/api/info/special';
+import type { InfoArticleSave, InfoClass, InfoSpecial } from '@/service/api/info/types';
 import { uploadFile } from '@/service/api/system/personal-setting';
+import { fetchGetUserListByIds } from '@/service/api/system/user';
+import { fetchGetDeptListAll } from '@/service/api/system/dept';
+import { fetchGetAllRoleList } from '@/service/api/system/role';
 import { request } from '@/service/request';
 import { fetchAllCarousels } from '@/service/api/carousel';
 import type { CarouselDetail } from '@/service/api/carousel';
 import { useAuthStore } from '@/store/modules/auth';
 import { useAuth } from '@/hooks/business/auth';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import type { DeptItem, RoleItem } from '@/components/selector';
 import { DeptSelectorModal, RoleSelectorModal } from '@/components/selector';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 
-/** 全屏模态窗口组件：v-model:visible 控制显隐，@success 提交成功回调 */
-const props = defineProps<{
-  visible: boolean;
+/**
+ * 两种使用方式：
+ * 1. 弹框（views/info/news/list.vue）：v-model:visible 控制显隐，articleId 指定编辑对象，成功后 @success；
+ * 2. 路由页（/info/news/publish，门户首页「发布信息」按钮跳这里）：父组件不传 visible，
+ *    编辑对象取 route.query.id，关闭或保存成功后退回上一页。
+ * visible 缺省（undefined）就是「路由页模式」的信号——不能给它默认成 false，否则页面渲染出一个关着的弹框，
+ * 表现为「点发布跳过来是空白」。
+ */
+interface Props {
+  visible?: boolean;
   articleId?: string | number | null;
-}>();
+}
+
+const props = withDefaults(defineProps<Props>(), { visible: undefined, articleId: null });
 
 const emit = defineEmits<{
   (e: 'update:visible', val: boolean): void;
   (e: 'success'): void;
 }>();
 
-defineOptions({ name: 'InfoNewsPublish' });
+/** 组件名与路由名保持一致：KeepAlive 的 include 按路由名收集，名字对不上就缓存不到 */
+// eslint-disable-next-line vue/component-definition-name-casing -- 刻意用路由名（info_news_publish），不能用 PascalCase
+defineOptions({ name: 'info_news_publish' });
+
+const route = useRoute();
+const router = useRouter();
+
+/** 路由页模式：没有外部传入的 visible，自己持有显隐 */
+const isStandalone = computed(() => props.visible === undefined);
+const standaloneVisible = ref(true);
+
+/** 弹框显隐的双向出口：路由页模式改本地状态，弹框模式透传给父组件 */
+const modalVisible = computed(() => (isStandalone.value ? standaloneVisible.value : props.visible === true));
+
+function setModalVisible(val: boolean) {
+  if (isStandalone.value) {
+    standaloneVisible.value = val;
+    return;
+  }
+  emit('update:visible', val);
+}
+
+/** 关闭弹框：弹框模式由父组件负责，路由页模式直接退回上一页，否则会停在一片空白上 */
+function closeModal() {
+  setModalVisible(false);
+  if (isStandalone.value) {
+    router.back();
+  }
+}
+
+/** 编辑目标：弹框模式只认 props.articleId，路由页模式只认 ?id=，两者不能互相串（列表页 URL 上可能带别的 query） */
+const editingId = computed(() => {
+  if (isStandalone.value) return String(route.query.id ?? '');
+  return props.articleId === null || props.articleId === undefined ? '' : String(props.articleId);
+});
 
 const message = useMessage();
 
@@ -67,8 +117,12 @@ const columnOptions = ref<{ label: string; value: string }[]>([]);
 /** 分类原始列表（新闻类型的级联数据源，按所选栏目过滤） */
 const classOptions = ref<InfoClass[]>([]);
 
-/** 表单数据（字段名与后端 InfoArticleSaveDTO 1:1 对齐） */
-const form = ref<InfoArticleSave>({
+/**
+ * 表单默认值（字段名与后端 InfoArticleSaveDTO 1:1 对齐）。
+ * 新建与「重置」共用同一份：原先重置对象里漏了近 20 个键，重置后这些字段变成 undefined，
+ * 提交时既丢默认值，又让「新建」发出的载荷和首次挂载时不一样。
+ */
+const FORM_DEFAULTS: InfoArticleSave = {
   articleTitle: '',
   articleContent: '',
   moduleId: undefined,
@@ -120,8 +174,61 @@ const form = ref<InfoArticleSave>({
   commentSwitch: '0',
   uploadWorksFlag: '0',
   layoutStyle: '样式1',
-  selectedMenu: ''
-});
+  selectedMenu: '',
+  special: '',
+  catalogue: '',
+  classIfCation: '',
+  customContentView: '',
+  viewConfig: ''
+};
+
+const form = ref<InfoArticleSave>({ ...FORM_DEFAULTS });
+
+/**
+ * 标签：后端 info_article.tags 存 JSON 数组 [{id,name}]，id 是旧编辑器生成的随机串、没有业务含义，
+ * 所以界面按字符串数组维护，提交时再补 id，避免让运营手写 JSON。
+ */
+const tagNames = ref<string[]>([]);
+
+/** tags 既可能是合法 JSON 数组，也可能是历史脏数据；解析失败按「无标签」处理，不能拖垮整个回显 */
+function parseTagNames(raw?: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return [
+      ...new Set(
+        parsed
+          .map(item => (typeof item === 'string' ? item : String((item as { name?: string })?.name ?? '')))
+          .map(name => name.trim())
+          .filter(Boolean)
+      )
+    ];
+  } catch {
+    return [];
+  }
+}
+
+/** [{id,name}] —— 与旧编辑器写入口径保持一致 */
+function toTagsJson(names: string[]): string {
+  if (!names.length) return '';
+  return JSON.stringify(names.map((name, i) => ({ id: `tag-${i + 1}`, name })));
+}
+
+/** 所属专题下拉（专题管理里已建好的专题，文章归入后专题页才能聚合到它） */
+const specialOptions = ref<{ label: string; value: string }[]>([]);
+
+async function loadSpecials() {
+  try {
+    const { data } = await fetchInfoSpecialList();
+    specialOptions.value = (data || []).map((item: InfoSpecial) => ({
+      label: item.specialName || item.title || item.id,
+      value: item.id
+    }));
+  } catch {
+    specialOptions.value = [];
+  }
+}
 
 /** 富文本内容 */
 const content = ref('');
@@ -195,64 +302,46 @@ function onRoleConfirm(roles: RoleItem[]) {
   form.value.showCompanyRole = roles.map(r => r.id).join(',');
 }
 
+/**
+ * 移除已选人员/部门/角色。
+ * 模板里原先写成 `@close="selectedX = selectedX.filter(i => i.id !== x.id)"`，
+ * 内联箭头函数的参数在模板类型检查里被判为隐式 any，统一收敛到方法里。
+ */
+function removeUser(id: string | number) {
+  selectedUsers.value = selectedUsers.value.filter(u => String(u.id) !== String(id));
+  form.value.showCompanyUser = selectedUsers.value.map(u => u.id).join(',');
+}
+
+function removeDept(id: string | number) {
+  selectedDepts.value = selectedDepts.value.filter(d => String(d.id) !== String(id));
+  form.value.showCompanyDept = selectedDepts.value.map(d => d.id).join(',');
+}
+
+function removeRole(id: string | number) {
+  selectedRoles.value = selectedRoles.value.filter(r => String(r.id) !== String(id));
+  form.value.showCompanyRole = selectedRoles.value.map(r => r.id).join(',');
+}
+
 async function loadPositions() {
   try {
-    const res = await request<DictItem[]>({
+    const { data } = await request<DictItem[]>({
       url: '/system/dict/data/type/sys_user_position',
       method: 'get'
     });
-    positionOptions.value = (res || []).map(d => ({ label: d.dictLabel, value: d.dictValue }));
+    positionOptions.value = (data || []).map(d => ({ label: d.dictLabel, value: d.dictValue }));
   } catch {
     positionOptions.value = [];
   }
 }
 
+/**
+ * 栏目/新闻类型下拉：数据一律来自信息系统配置的【新建文章栏目配置】。
+ * 见 loadPublishableColumns —— 里面存的是应用分类（业务类型=信息）的栏目与子栏目。
+ */
 async function loadColumns() {
-  try {
-    // 先读取后台配置
-    const res = await fetchInfoSystemConfig();
-    const configData = (res as any)?.data ?? {};
-    if (configData.publish_config) {
-      const config = JSON.parse(configData.publish_config);
-      // 根据配置生成栏目下拉选项
-      columnOptions.value = config.map((item: any) => ({ label: item.columnName, value: item.columnId }));
-      // 获取所有分类列表，用于查找子栏目名称
-      const classRes: any = await fetchInfoClassOptions();
-      const allClasses = Array.isArray(classRes) ? classRes : (classRes as any)?.data || [];
-      // 根据配置生成分类选项（子栏目）
-      const classes: InfoClass[] = [];
-      config.forEach((item: any) => {
-        item.subIds?.forEach((subId: any) => {
-          // 查找子栏目名称
-          const sub = allClasses.find((c: any) => String(c.id) === String(subId));
-          classes.push({ id: subId, columnId: item.columnId, name: sub?.name || sub?.title || '' } as any);
-        });
-      });
-      classOptions.value = classes;
-      return;
-    }
-  } catch {
-    // 配置读取失败，回退到默认接口
-  }
-  // 默认：从栏目树接口读取
-  try {
-    const columns = await fetchInfoColumnTree();
-    columnOptions.value = (columns || []).map(c => ({ label: c.name || c.title || '', value: c.id }));
-    // 同时加载分类选项
-    try {
-      classOptions.value = await fetchInfoClassOptions();
-    } catch {
-      classOptions.value = [];
-    }
-  } catch {}
-}
-
-async function loadClasses() {
-  try {
-    classOptions.value = await fetchInfoClassOptions();
-  } catch {
-    classOptions.value = [];
-  }
+  const columns = await loadPublishableColumns();
+  columnOptions.value = columns.map(c => ({ label: c.name || c.title || '', value: c.id }));
+  classOptions.value = flattenColumnClasses(columns);
 }
 
 /** 分类下拉（根据选中栏目过滤，作为「新闻类型」选项） */
@@ -263,10 +352,17 @@ const filteredClassOptions = computed(() => {
     .map(c => ({ label: c.name || c.title || '', value: c.id }));
 });
 
+/**
+ * 回显标记：下面两个联动 watch 是为「手动切换」设计的（换栏目清新闻类型、换视频类型清内容），
+ * 编辑回显是批量赋值，不挡住就会把刚回填的下游字段又抹成空 —— 表现正是「编辑时好多字段的值没有了」。
+ */
+let echoing = false;
+
 /** 20261104-chenweihua-切换栏目时清空新闻类型，防止跨栏目的分类ID残留 */
 watch(
   () => form.value.columnId,
   () => {
+    if (echoing) return;
     form.value.classId = undefined;
   }
 );
@@ -303,6 +399,7 @@ async function loadCarousels() {
 watch(
   () => form.value.newVideoType,
   () => {
+    if (echoing) return;
     form.value.newVideoTypeContent = '';
   }
 );
@@ -334,12 +431,27 @@ const activityStartTs = ref<number | null>(null);
 const activityEndTs = ref<number | null>(null);
 const activityJoinDeadlineTs = ref<number | null>(null);
 
+/**
+ * 生效开始/结束时间同样用独立 ref 存时间戳。
+ * 后端 beginDate/endDate 是 LocalDateTime（Jackson 按 'yyyy-MM-dd HH:mm:ss' 序列化），
+ * 字符串直接喂给 NDatePicker 会让它内部解析异常、该表单项整个渲染不出来。
+ */
+const beginDateTs = ref<number | null>(null);
+const endDateTs = ref<number | null>(null);
+
 /** 时间戳转后端要求的 'YYYY-MM-DD HH:mm:ss' 字符串，空值返回空串 */
 function tsToStr(ts: number | null): string {
   if (!ts) return '';
   const d = new Date(ts);
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/** 后端日期字符串转时间戳；解析失败返回 null（不抛错，避免回显整页崩） */
+function strToTs(str?: string | null): number | null {
+  if (!str) return null;
+  const t = new Date(str.replace(' ', 'T')).getTime();
+  return Number.isNaN(t) ? null : t;
 }
 
 /** 20261104-chenweihua-视频封面图上传：与新闻封面同一附件通道，fileHref 写入 videoCover */
@@ -358,7 +470,20 @@ async function handleVideoCoverUpload({ file }: { file: UploadFileInfo }) {
   }
 }
 
-/** 提交：发布 */
+/** 数字型字段的输入处理：NInputNumber 的 value 是 number|null，表单里存 number|undefined */
+function handleWeightInput(value: number | null) {
+  form.value.weight = value ?? undefined;
+}
+
+function handleVideoDurationInput(value: number | null) {
+  form.value.videoDuration = value ?? undefined;
+}
+
+function handleActivityMaxJoinInput(value: number | null) {
+  form.value.activityMaxJoin = value ?? undefined;
+}
+
+/** 提交：新建走 /publish，编辑走 /update（同一篇文章必须留在同一个 article_id 上） */
 async function handlePublish() {
   if (!form.value.articleTitle?.trim()) {
     message.warning('请输入新闻标题');
@@ -369,60 +494,37 @@ async function handlePublish() {
     return;
   }
   form.value.articleContent = content.value;
+  form.value.tags = toTagsJson(tagNames.value);
+  form.value.beginDate = tsToStr(beginDateTs.value);
+  form.value.endDate = tsToStr(endDateTs.value);
   form.value.activityStart = tsToStr(activityStartTs.value);
   form.value.activityEnd = tsToStr(activityEndTs.value);
   form.value.activityJoinDeadline = tsToStr(activityJoinDeadlineTs.value);
+  // 以 editingId 为准而不是 form.id：取消编辑后再点「新建」，表单里残留的 id 会把新文章误当成编辑
+  const submitId = editingId.value;
+  if (submitId) {
+    form.value.id = submitId;
+  }
   try {
-    await saveInfoArticlePublish(form.value);
-    message.success('发布成功');
+    const res = submitId ? await saveInfoArticleUpdate(form.value) : await saveInfoArticlePublish(form.value);
+    // 业务失败（如「仅作者本人可编辑该文章」）走的是 code!=200 的扁平 error，不抛异常；
+    // 全局拦截器已把后端原文提示出来，这里只负责不再叠加一条成功提示
+    if (res?.error) return;
+    message.success(submitId ? '保存成功' : '发布成功');
     handleReset();
     emit('success');
-    emit('update:visible', false);
+    closeModal();
   } catch {
-    message.error('发布失败');
+    message.error(submitId ? '保存失败' : '发布失败');
   }
 }
 
-function handleSaveDraft() {
-  message.info('暂存功能开发中');
-}
-
 function handleReset() {
-  form.value = {
-    articleTitle: '',
-    articleContent: '',
-    columnId: undefined,
-    classId: undefined,
-    image: '',
-    releaseScope: 'public',
-    needAudit: '1',
-    bannerFlag: '0',
-    isSticky: '0',
-    keywords: '',
-    description: '',
-    link: '',
-    color: '',
-    weight: 0,
-    posid: '',
-    beginDate: undefined,
-    endDate: undefined,
-    commentSwitch: '0',
-    newVideoType: '0',
-    newVideoTypeContent: '',
-    videoCover: '',
-    videoDuration: undefined,
-    videoIntro: '',
-    activityFlag: '0',
-    activityName: '',
-    activityLocation: '',
-    activityStart: '',
-    activityEnd: '',
-    activityReward: '',
-    activityMaxJoin: undefined,
-    activityJoinDeadline: '',
-    uploadWorksFlag: '0'
-  };
+  form.value = { ...FORM_DEFAULTS };
   content.value = '';
+  tagNames.value = [];
+  beginDateTs.value = null;
+  endDateTs.value = null;
   activityStartTs.value = null;
   activityEndTs.value = null;
   activityJoinDeadlineTs.value = null;
@@ -443,37 +545,190 @@ onMounted(() => {
   loadColumns();
   loadPositions();
   loadCarousels();
+  loadSpecials();
 });
 
-/** 监听 visible，打开弹框时如果有 articleId 就加载原数据 */
+/** 每次真正打开时回显：弹框模式由 visible 翻转触发，路由页模式首帧即打开，用 immediate 覆盖 */
 watch(
-  () => props.visible,
+  modalVisible,
   async val => {
-    if (val && props.articleId) {
-      await loadArticleDetail(props.articleId);
+    if (!val) return;
+    if (editingId.value) {
+      await loadArticleDetail(editingId.value);
+      return;
     }
-  }
+    // 从「编辑」切回「新建」时要把上一次的回显清掉，否则旧文章字段会跟着提交成新文章
+    handleReset();
+  },
+  { immediate: true }
 );
 
-/** 加载文章详情（编辑模式） */
+/**
+ * 后端全局把数字序列化成字符串（JacksonConfig 的 NumberAsStringSerializer），
+ * 而 NInputNumber 的 value 只认 number|null，直接塞字符串会显示成空。
+ */
+function toNum(value: unknown, fallback: number | null = null): number | null {
+  if (value === null || value === undefined || value === '') return fallback;
+  const n = Number(value);
+  return Number.isNaN(n) ? fallback : n;
+}
+
+/** 逗号分隔 id 串 → 去空、去重的字符串数组 */
+function splitIds(value?: string | null): string[] {
+  if (!value) return [];
+  return [
+    ...new Set(
+      String(value)
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean)
+    )
+  ];
+}
+
+/**
+ * 可见人员/部门/角色 + 指定审核人的回显。
+ * 库里存的是逗号分隔 id，标签要显示姓名/名称，所以按 id 回查一次；
+ * 查不到（用户已注销、部门已撤）就退回用 id 当显示名 —— 至少选择结果本身不会丢，
+ * 否则保存时这些串会被空数组覆盖回去。
+ */
+async function restoreScopeLabels(data: any) {
+  const userIds = splitIds(data.showCompanyUser);
+  const auditIds = splitIds(data.auditUserList);
+  const deptIds = splitIds(data.showCompanyDept);
+  const roleIds = splitIds(data.showCompanyRole);
+
+  const userMap = new Map<string, UserItem>();
+  if (userIds.length || auditIds.length) {
+    try {
+      const { data: users } = await fetchGetUserListByIds([...new Set([...userIds, ...auditIds])]);
+      (users || []).forEach((u: any) => {
+        const id = String(u.userId ?? u.id);
+        userMap.set(id, { id, name: u.nickName || u.userName || id, nickName: u.nickName, photo: u.photo });
+      });
+    } catch (e) {
+      console.error('回显可见人员失败', e);
+    }
+  }
+  selectedUsers.value = userIds.map(id => userMap.get(id) || { id, name: id });
+  selectedAuditUsers.value = auditIds.map(id => userMap.get(id) || { id, name: id });
+
+  if (deptIds.length) {
+    try {
+      const { data: depts } = await fetchGetDeptListAll();
+      const map = new Map<string, any>((depts || []).map((d: any) => [String(d.deptId ?? d.id), d]));
+      selectedDepts.value = deptIds.map(id => {
+        const d = map.get(id);
+        const name = d?.deptName || d?.name || id;
+        return { id, key: id, name, title: name } as DeptItem;
+      });
+    } catch (e) {
+      console.error('回显可见部门失败', e);
+      selectedDepts.value = deptIds.map(id => ({ id, key: id, name: id, title: id }) as DeptItem);
+    }
+  } else {
+    selectedDepts.value = [];
+  }
+
+  if (roleIds.length) {
+    try {
+      const { data: roles } = await fetchGetAllRoleList();
+      const map = new Map<string, any>((roles || []).map((r: any) => [String(r.roleId ?? r.id), r]));
+      selectedRoles.value = roleIds.map(id => {
+        const r = map.get(id);
+        return { id, roleId: Number(id), roleName: r?.roleName || r?.name || id } as RoleItem;
+      });
+    } catch (e) {
+      console.error('回显可见角色失败', e);
+      selectedRoles.value = roleIds.map(id => ({ id, roleId: Number(id), roleName: id }) as RoleItem);
+    }
+  } else {
+    selectedRoles.value = [];
+  }
+}
+
+/**
+ * 加载文章详情（编辑模式）：把表单里每个控件绑到的字段都回填一遍。
+ * 之前只赋了 8 个字段，其余控件（发布范围、审核人、视频、活动、扩展设置等）一打开就是默认值，
+ * 用户点保存又会把这些默认值整条覆盖回文章 —— 表现为「编辑时好多字段的值没有了」。
+ */
 async function loadArticleDetail(id: string | number) {
   try {
     const res: any = await fetchInfoArticleDetail(String(id));
     const data = res?.data || res;
-    if (data) {
-      form.value = {
-        ...form.value,
-        articleTitle: data.articleTitle || '',
-        articleContent: data.articleContent || '',
-        columnId: data.columnId,
-        classId: data.classId,
-        image: data.image || '',
-        summary: data.summary || '',
-        topFlag: data.topFlag || '0',
-        status: data.status || '0'
-      };
-    }
+    if (!data) return;
+    echoing = true;
+    form.value = {
+      ...form.value,
+      articleTitle: data.articleTitle || '',
+      articleContent: data.articleContent || '',
+      moduleId: data.moduleId ?? undefined,
+      columnId: data.columnId ?? undefined,
+      classId: data.classId ?? undefined,
+      image: data.image || '',
+      videoType: data.videoType ?? undefined,
+      onlineVideo: data.onlineVideo || '',
+      videoUrl: data.videoUrl || '',
+      newVideoType: data.newVideoType || '0',
+      newVideoTypeContent: data.newVideoTypeContent || '',
+      videoCover: data.videoCover || '',
+      videoDuration: toNum(data.videoDuration),
+      videoIntro: data.videoIntro || '',
+      needAudit: data.needAudit || '1',
+      bannerFlag: data.bannerFlag || '0',
+      // 置顶走 isSticky；VO 里另有一个 topFlag 是管理端「置顶」，两者不同义，不能混用
+      isSticky: data.isSticky || '0',
+      auditUserList: data.auditUserList || '',
+      releaseScope: data.releaseScope || 'public',
+      showCompanyUser: data.showCompanyUser || '',
+      showCompanyDept: data.showCompanyDept || '',
+      showCompanyRole: data.showCompanyRole || '',
+      link: data.link || '',
+      color: data.color || '',
+      keywords: data.keywords || '',
+      description: data.description || '',
+      weight: toNum(data.weight, 0) as number,
+      weightDate: data.weightDate ?? undefined,
+      posid: data.posid || '',
+      coverType: data.coverType || 'none',
+      tags: data.tags || '',
+      appList: data.appList || '',
+      appType: data.appType || '',
+      activityFlag: data.activityFlag || '0',
+      coverBgType: data.coverBgType || '1',
+      coverBgColor: data.coverBgColor || '',
+      coverBgImage: data.coverBgImage || '',
+      selectArticle: data.selectArticle || '',
+      files: data.files || '',
+      activityName: data.activityName || '',
+      activityLocation: data.activityLocation || '',
+      activityReward: data.activityReward || '',
+      activityMaxJoin: toNum(data.activityMaxJoin),
+      commentSwitch: data.commentSwitch || '0',
+      uploadWorksFlag: data.uploadWorksFlag || '0',
+      layoutStyle: data.layoutStyle || '样式1',
+      selectedMenu: data.selectedMenu || '',
+      special: data.special || '',
+      catalogue: data.catalogue || '',
+      classIfCation: data.classIfCation || '',
+      customContentView: data.customContentView || '',
+      viewConfig: data.viewConfig || ''
+    };
+    // 正文编辑器绑的是 content（v-model），只写 form.articleContent 不会回填，
+    // 提交时「请输入新闻内容」会直接拦下来，编辑等于没法保存
+    content.value = data.articleContent || '';
+    tagNames.value = parseTagNames(data.tags);
+    beginDateTs.value = strToTs(data.beginDate);
+    endDateTs.value = strToTs(data.endDate);
+    activityStartTs.value = strToTs(data.activityStart);
+    activityEndTs.value = strToTs(data.activityEnd);
+    activityJoinDeadlineTs.value = strToTs(data.activityJoinDeadline);
+    // 联动 watch 是异步 flush 的，等一个 tick 再放开，否则回填的 classId / 视频内容会被清掉
+    await nextTick();
+    echoing = false;
+    await restoreScopeLabels(data);
   } catch (e) {
+    echoing = false;
     console.error('加载文章详情失败', e);
   }
 }
@@ -481,14 +736,13 @@ async function loadArticleDetail(id: string | number) {
 
 <template>
   <NModal
-    :show="visible"
+    :show="modalVisible"
     preset="card"
     style="width: 95vw; max-width: 1400px"
     :bordered="false"
-    :title="null"
     :closable="false"
     :mask-closable="false"
-    @update:show="val => emit('update:visible', val)"
+    @update:show="closeModal"
   >
     <div class="info-news-publish">
       <!-- 基础信息卡片（含扩展设置字段） -->
@@ -553,7 +807,7 @@ async function loadArticleDetail(id: string | number) {
                       size="small"
                       closable
                       style="margin: 2px"
-                      @close="selectedUsers = selectedUsers.filter(i => i.id !== u.id)"
+                      @close="removeUser(u.id)"
                     >
                       {{ u.nickName || u.name }}
                     </NTag>
@@ -568,7 +822,7 @@ async function loadArticleDetail(id: string | number) {
                       size="small"
                       closable
                       style="margin: 2px"
-                      @close="selectedDepts = selectedDepts.filter(i => i.id !== d.id)"
+                      @close="removeDept(d.id)"
                     >
                       {{ d.name }}
                     </NTag>
@@ -583,7 +837,7 @@ async function loadArticleDetail(id: string | number) {
                       size="small"
                       closable
                       style="margin: 2px"
-                      @close="selectedRoles = selectedRoles.filter(i => i.id !== r.id)"
+                      @close="removeRole(r.id)"
                     >
                       {{ r.roleName || r.name }}
                     </NTag>
@@ -622,7 +876,12 @@ async function loadArticleDetail(id: string | number) {
             <!-- 权重 -->
             <NGridItem :span="8">
               <NFormItem label="权重（越大越靠前）">
-                <NInput v-model:value="form.weight" type="number" placeholder="0" />
+                <NInputNumber
+                  :value="form.weight ?? null"
+                  :show-button="false"
+                  placeholder="0"
+                  @update:value="handleWeightInput"
+                />
               </NFormItem>
             </NGridItem>
             <!-- 推荐位 -->
@@ -657,18 +916,13 @@ async function loadArticleDetail(id: string | number) {
             <!-- 生效开始时间 -->
             <NGridItem :span="8">
               <NFormItem label="生效开始时间">
-                <NDatePicker
-                  v-model:value="form.beginDate"
-                  type="datetime"
-                  placeholder="选择时间"
-                  style="width: 100%"
-                />
+                <NDatePicker v-model:value="beginDateTs" type="datetime" placeholder="选择时间" style="width: 100%" />
               </NFormItem>
             </NGridItem>
             <!-- 生效结束时间 -->
             <NGridItem :span="8">
               <NFormItem label="生效结束时间">
-                <NDatePicker v-model:value="form.endDate" type="datetime" placeholder="选择时间" style="width: 100%" />
+                <NDatePicker v-model:value="endDateTs" type="datetime" placeholder="选择时间" style="width: 100%" />
               </NFormItem>
             </NGridItem>
             <!-- 轮播图 -->
@@ -783,7 +1037,12 @@ async function loadArticleDetail(id: string | number) {
               </NGridItem>
               <NGridItem :span="8">
                 <NFormItem label="视频时长（秒）">
-                  <NInput v-model:value="form.videoDuration" type="number" placeholder="秒" />
+                  <NInputNumber
+                    :value="form.videoDuration ?? null"
+                    :show-button="false"
+                    placeholder="秒"
+                    @update:value="handleVideoDurationInput"
+                  />
                 </NFormItem>
               </NGridItem>
               <NGridItem :span="16">
@@ -846,7 +1105,12 @@ async function loadArticleDetail(id: string | number) {
               </NGridItem>
               <NGridItem :span="8">
                 <NFormItem label="最多参与人数">
-                  <NInput v-model:value="form.activityMaxJoin" type="number" placeholder="0=不限" />
+                  <NInputNumber
+                    :value="form.activityMaxJoin ?? null"
+                    :show-button="false"
+                    placeholder="0=不限"
+                    @update:value="handleActivityMaxJoinInput"
+                  />
                 </NFormItem>
               </NGridItem>
               <NGridItem :span="8">
@@ -872,6 +1136,45 @@ async function loadArticleDetail(id: string | number) {
         </NCollapseItem>
       </NCollapse>
 
+      <!-- 扩展设置（默认折叠）：专题归属、关键词、标签、汇编标识 -->
+      <NCollapse class="section-collapse">
+        <NCollapseItem title="扩展设置" name="extra">
+          <NForm label-placement="left" label-width="110" size="medium" :show-feedback="false">
+            <NGrid :cols="24" :x-gap="20" :y-gap="16" responsive="screen">
+              <NGridItem :span="8">
+                <NFormItem label="所属专题">
+                  <NSelect v-model:value="form.special" :options="specialOptions" clearable placeholder="不归属专题" />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="8">
+                <NFormItem label="关键词">
+                  <NInput v-model:value="form.keywords" placeholder="多个关键词用空格分隔" clearable />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="8">
+                <NFormItem label="汇编标识">
+                  <NInput v-model:value="form.catalogue" placeholder="目录/汇编归类标识，可留空" clearable />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="24">
+                <NFormItem label="标签">
+                  <NDynamicTags v-model:value="tagNames" :max="10" />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="24">
+                <NFormItem label="分类关键词">
+                  <NInput
+                    v-model:value="form.classIfCation"
+                    placeholder="文章分类关键词，用于同主题文章推荐"
+                    clearable
+                  />
+                </NFormItem>
+              </NGridItem>
+            </NGrid>
+          </NForm>
+        </NCollapseItem>
+      </NCollapse>
+
       <!-- 新闻内容 -->
       <NCard :bordered="false" class="section-card" content-style="padding: 20px 24px;">
         <div class="section-title">新闻内容</div>
@@ -885,9 +1188,8 @@ async function loadArticleDetail(id: string | number) {
       <div class="publish-footer">
         <NButton @click="handleReset">重置</NButton>
         <NButton @click="handlePreview">预览</NButton>
-        <NButton @click="handleSaveDraft">暂存</NButton>
-        <NButton type="primary" @click="handlePublish">发布</NButton>
-        <NButton @click="emit('update:visible', false)">关闭</NButton>
+        <NButton type="primary" @click="handlePublish">{{ editingId ? '保存' : '发布' }}</NButton>
+        <NButton @click="closeModal">关闭</NButton>
       </div>
 
       <!-- 预览弹窗 -->
@@ -898,7 +1200,8 @@ async function loadArticleDetail(id: string | number) {
             <span>发布人：当前用户</span>
             <span v-if="form.description" class="preview-desc">{{ form.description }}</span>
           </div>
-          <div class="preview-body" v-html="content || '<p style=\'color:#999\'>（未填写内容）</p>'" />
+          <div v-if="content" class="preview-body" v-html="sanitizeRichTextHtml(content)" />
+          <div v-else class="preview-body preview-empty">（未填写内容）</div>
         </div>
       </NModal>
 
@@ -1024,5 +1327,9 @@ async function loadArticleDetail(id: string | number) {
 
 .preview-body {
   line-height: 1.8;
+}
+
+.preview-empty {
+  color: #999;
 }
 </style>

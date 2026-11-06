@@ -12,6 +12,9 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    __before_DeptSelectorModal: typeof import('./../components/__before_DeptSelectorModal.vue')['default']
+    __before_icon: typeof import('./../components/selector/__before_icon.vue')['default']
+    __before_RoleSelectorModal: typeof import('./../components/__before_RoleSelectorModal.vue')['default']
     AppProvider: typeof import('./../components/common/app-provider.vue')['default']
     AppSelectorModal: typeof import('./../components/AppSelectorModal.vue')['default']
     ArticleSelectorModal: typeof import('./../components/ArticleSelectorModal.vue')['default']
@@ -120,6 +123,7 @@ declare module 'vue' {
     ExcelViewer: typeof import('./../components/DocViewer/ExcelViewer.vue')['default']
     ExceptionBase: typeof import('./../components/common/exception-base.vue')['default']
     FilePreviewHost: typeof import('./../components/file-viewer/FilePreviewHost.vue')['default']
+    FilePreviewStandalonePage: typeof import('./../components/file-viewer/FilePreviewStandalonePage.vue')['default']
     FileUpload: typeof import('./../components/custom/file-upload.vue')['default']
     FlowChart: typeof import('./../components/workflow/FlowChart.vue')['default']
     FlowSelectorModal: typeof import('./../components/FlowSelectorModal.vue')['default']
@@ -139,6 +143,7 @@ declare module 'vue' {
     IconTooltip: typeof import('./../components/common/icon-tooltip.vue')['default']
     IconUilSearch: typeof import('~icons/uil/search')['default']
     InfoArticleCard: typeof import('./../components/Info/InfoArticleCard.vue')['default']
+    InfoArticleReplies: typeof import('./../components/Info/InfoArticleReplies.vue')['default']
     InfoBanner: typeof import('./../components/Info/InfoBanner.vue')['default']
     InfoColumnTree: typeof import('./../components/Info/InfoColumnTree.vue')['default']
     InfoHotSidebar: typeof import('./../components/Info/InfoHotSidebar.vue')['default']
@@ -302,6 +307,9 @@ declare module 'vue' {
 
 // For TSX support
 declare global {
+  const __before_DeptSelectorModal: typeof import('./../components/__before_DeptSelectorModal.vue')['default']
+  const __before_icon: typeof import('./../components/selector/__before_icon.vue')['default']
+  const __before_RoleSelectorModal: typeof import('./../components/__before_RoleSelectorModal.vue')['default']
   const AppProvider: typeof import('./../components/common/app-provider.vue')['default']
   const AppSelectorModal: typeof import('./../components/AppSelectorModal.vue')['default']
   const ArticleSelectorModal: typeof import('./../components/ArticleSelectorModal.vue')['default']
@@ -410,6 +418,7 @@ declare global {
   const ExcelViewer: typeof import('./../components/DocViewer/ExcelViewer.vue')['default']
   const ExceptionBase: typeof import('./../components/common/exception-base.vue')['default']
   const FilePreviewHost: typeof import('./../components/file-viewer/FilePreviewHost.vue')['default']
+  const FilePreviewStandalonePage: typeof import('./../components/file-viewer/FilePreviewStandalonePage.vue')['default']
   const FileUpload: typeof import('./../components/custom/file-upload.vue')['default']
   const FlowChart: typeof import('./../components/workflow/FlowChart.vue')['default']
   const FlowSelectorModal: typeof import('./../components/FlowSelectorModal.vue')['default']
@@ -429,6 +438,7 @@ declare global {
   const IconTooltip: typeof import('./../components/common/icon-tooltip.vue')['default']
   const IconUilSearch: typeof import('~icons/uil/search')['default']
   const InfoArticleCard: typeof import('./../components/Info/InfoArticleCard.vue')['default']
+  const InfoArticleReplies: typeof import('./../components/Info/InfoArticleReplies.vue')['default']
   const InfoBanner: typeof import('./../components/Info/InfoBanner.vue')['default']
   const InfoColumnTree: typeof import('./../components/Info/InfoColumnTree.vue')['default']
   const InfoHotSidebar: typeof import('./../components/Info/InfoHotSidebar.vue')['default']

@@ -3,17 +3,50 @@
  * 信息平台 - 信息列表页（用户视角）
  * 设计：顶部状态 tab（全部/未阅/已阅/收藏/过期）+ 搜索 + 新闻表格
  */
-import { h, onMounted, ref } from 'vue';
+import { h, onActivated, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { NAvatar, NButton, NDataTable, NIcon, NInput, NModal, NRadio, NRadioGroup, NTag, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-import { fetchInfoArticlePage } from '@/service/api/info/article';
-import type { InfoArticle } from '@/service/api/info/types';
+import {
+  NAvatar,
+  NButton,
+  NDataTable,
+  NDropdown,
+  NIcon,
+  NInput,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, DataTableRowKey } from 'naive-ui';
+import {
+  deleteInfoArticle,
+  fetchInfoArticleLogs,
+  fetchInfoArticlePage,
+  fetchInfoArticleReads
+} from '@/service/api/info/article';
+import {
+  deleteInfoBatch,
+  saveInfoAudit,
+  saveInfoBanner,
+  saveInfoBatchAudit,
+  saveInfoElite,
+  saveInfoTop
+} from '@/service/api/info/manage';
+import type {
+  InfoArticle,
+  InfoArticleLog,
+  InfoArticleQuery,
+  InfoArticleRead,
+  InfoBatchResult
+} from '@/service/api/info/types';
+import { formatTime } from '@/utils/info';
 import InfoNewsPublish from './publish.vue';
-</script>
 
-<script lang="ts">
-defineOptions({ name: 'InfoNewsList' });
+// 组件名与路由名保持一致：KeepAlive 的 include 按路由名收集，名字对不上就缓存不到，
+// 每次切回这个标签页都要重新拉一遍接口（表现为「点开很慢」）
+// eslint-disable-next-line vue/component-definition-name-casing -- 刻意用路由名（info_news_list），不能用 PascalCase
+defineOptions({ name: 'info_news_list' });
 
 const router = useRouter();
 const message = useMessage();
@@ -26,16 +59,26 @@ const editArticleId = ref<string | number | null>(null);
 /** 审核弹框 */
 const showAuditModal = ref(false);
 const auditRow = ref<InfoArticle | null>(null);
-const auditResult = ref<'approved' | 'rejected'>('approved');
+// 审核结果取值必须与后端一致：0待审 1通过 2拒绝。
+// 后端把该值原样写进 audit_status，门户口径判的是 = '1'，传 'approved' 会出现「审核通过但首页不显示」
+const auditResult = ref<'1' | '2'>('1');
 const auditReason = ref('');
 
 /** 删除确认弹框 */
 const showDeleteModal = ref(false);
 const deleteRow = ref<InfoArticle | null>(null);
 
-/** 日志弹框 */
+/** 日志弹框（数据来自 /fe/info-c/article/logs/{id}，覆盖新建/编辑/审核/删除） */
 const showLogModal = ref(false);
 const logRow = ref<InfoArticle | null>(null);
+const logLoading = ref(false);
+const logList = ref<InfoArticleLog[]>([]);
+
+/** 阅读明细弹框（数据来自 /fe/info-c/article/reads/{id}） */
+const showReadModal = ref(false);
+const readRow = ref<InfoArticle | null>(null);
+const readLoading = ref(false);
+const readList = ref<InfoArticleRead[]>([]);
 
 /** 状态 tab */
 const activeTab = ref('all');
@@ -46,6 +89,29 @@ const tabOptions = [
   { label: '收藏', value: 'favorite' },
   { label: '过期', value: 'expired' }
 ];
+
+/**
+ * 状态 tab 对应的后端查询参数。
+ * tab 必须真的下推到查询条件里，否则点了「未阅」列表一动不动，是个哑功能。
+ */
+const TAB_QUERY: Record<string, Partial<InfoArticleQuery>> = {
+  all: {},
+  unread: { readFlag: '0' },
+  read: { readFlag: '1' },
+  favorite: { collectFlag: '1' },
+  expired: { expiredFlag: '1' }
+};
+
+/** 表格勾选行（批量审核/批量删除的作用范围） */
+const checkedRowKeys = ref<DataTableRowKey[]>([]);
+
+/** 批量审核弹框 */
+const showBatchAuditModal = ref(false);
+const batchAuditResult = ref<'1' | '2'>('1');
+const batchAuditReason = ref('');
+
+/** 批量删除确认弹框 */
+const showBatchDeleteModal = ref(false);
 
 /** 搜索关键字 */
 const keyword = ref('');
@@ -64,27 +130,61 @@ const AUDIT_STATUS_MAP: Record<string, { text: string; type: 'error' | 'success'
   '2': { text: '已拒绝', type: 'warning' }
 };
 
-/** 拉取当前页数据；后端 Long 统一序列化为字符串（防精度丢失），total 需显式转数值 */
-async function loadList() {
-  loading.value = true;
+/** 操作日志类型 → 标签展示（取值与后端 info_article_log.operation 一一对应） */
+const OPERATION_MAP: Record<string, { text: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
+  publish: { text: '新建', type: 'info' },
+  update: { text: '编辑', type: 'warning' },
+  audit: { text: '审核', type: 'success' },
+  delete: { text: '删除', type: 'error' }
+};
+
+/**
+ * 拉取当前页数据；后端 Long 统一序列化为字符串（防精度丢失），total 需显式转数值
+ * @param silent 静默刷新（KeepAlive 重新激活时用），不翻转 loading，避免表格闪一下
+ */
+async function loadList(silent = false) {
+  if (!silent) {
+    loading.value = true;
+  }
   try {
-    const res = await fetchInfoArticlePage({
+    const { data, error } = await fetchInfoArticlePage({
       queryType: 'manage',
       keyword: keyword.value || undefined,
+      ...TAB_QUERY[activeTab.value],
       pageNo: pageNo.value,
       pageSize: pageSize.value
     });
-    tableData.value = res?.data?.list ?? [];
-    total.value = Number(res?.data?.total) || 0;
+    if (error) {
+      message.error(error.message || '加载失败');
+      return;
+    }
+    tableData.value = data?.list ?? [];
+    total.value = Number(data?.total) || 0;
+    // 换页/换筛选后上一批勾选已经不在当前可视数据里了，清掉避免误操作到没显示的行
+    checkedRowKeys.value = [];
   } catch {
     tableData.value = [];
     total.value = 0;
+    checkedRowKeys.value = [];
   } finally {
-    loading.value = false;
+    if (!silent) {
+      loading.value = false;
+    }
   }
 }
 
 onMounted(loadList);
+
+// KeepAlive 缓存实例被切回时静默刷新一次：审核/发布/删除都会改列表数据，
+// 只在首次挂载加载的话，切回这个标签页会看到旧数据。
+// 用激活计数跳过首次（首次由 onMounted 负责），避免同一轮挂载发两次请求。
+let activateCount = 0;
+onActivated(() => {
+  activateCount += 1;
+  if (activateCount > 1) {
+    loadList(true);
+  }
+});
 
 /** 表格列（字段与后端 InfoArticleVO 对齐；栏目/类型名由后端 lookupColumnName/lookupClassName 回填） */
 const columns: DataTableColumns<InfoArticle> = [
@@ -111,25 +211,36 @@ const columns: DataTableColumns<InfoArticle> = [
       row.articleTitle ?? ''
     ]
   },
-  { title: '栏目', key: 'columnName', width: 110, render: row => row.columnName ?? '-' },
-  { title: '新闻类型', key: 'className', width: 110, render: row => row.className ?? '-' },
+  {
+    title: '阅读状态',
+    key: 'readFlag',
+    width: 90,
+    render: row =>
+      h(NTag, { size: 'small', bordered: false, type: row.readFlag ? 'success' : 'default' }, () =>
+        row.readFlag ? '已读' : '未读'
+      )
+  },
+  { title: '栏目', key: 'columnName', width: 110 },
+  { title: '新闻类型', key: 'className', width: 110 },
   {
     title: '发布时间',
     key: 'createTime',
-    width: 150,
-    render: row => [
-      h(NIcon, { key: 'icon', size: 14, style: 'margin-right:6px;vertical-align:middle' }, () =>
-        h('i', { class: 'i-ant-design-calendar-outlined' })
-      ),
-      row.createTime || row.publishTime || row.updateTime || '-'
-    ]
+    // 与审核页同一口径：formatTime 到分钟，图标 + 16 位日期时间在 160px 内不折行
+    width: 160,
+    render: row =>
+      h('div', { style: 'display:flex;align-items:center;gap:6px;white-space:nowrap' }, [
+        h(NIcon, { size: 14 }, () => h('i', { class: 'i-ant-design-calendar-outlined' })),
+        formatTime(row.createTime || row.updateTime)
+      ])
   },
   {
     title: '状态',
     key: 'auditStatus',
     width: 90,
     render: row => {
-      const s = AUDIT_STATUS_MAP[row.auditStatus ?? ''] ?? { text: '未知', type: 'warning' as const };
+      // 只认后端下发的 0/1/2；出现域外值时把原值显示出来，而不是用「未知」把异常吞掉
+      const s = AUDIT_STATUS_MAP[row.auditStatus ?? ''];
+      if (!s) return h(NTag, { size: 'small', bordered: false, type: 'default' }, () => String(row.auditStatus));
       return h(NTag, { size: 'small', bordered: false, type: s.type }, () => s.text);
     }
   },
@@ -138,18 +249,27 @@ const columns: DataTableColumns<InfoArticle> = [
     key: 'createByName',
     width: 160,
     render: row => {
-      const name = row.createByName || row.userName || '-';
+      // createByName 是后端冗余的姓名列，缺省时退回 userName（同样是真实字段），两者都没有就留空
+      const name = row.createByName || row.userName || '';
+      if (!name) return '';
       return h('div', { style: 'display:flex;align-items:center;gap:8px;white-space:nowrap' }, [
         h(NAvatar, { size: 24, round: true, style: 'background:#007AFF;flex-shrink:0' }, () => name.charAt(0)),
         h('span', { style: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px' }, name)
       ]);
     }
   },
-  { title: '阅读', key: 'readCount', width: 70, render: row => String(row.readCount ?? 0) },
+  {
+    title: '阅读',
+    key: 'readCount',
+    width: 70,
+    // 点击打开阅读明细（谁在什么时间读过），阅读数由详情页上报 interact/read 真实累计
+    render: row =>
+      h('a', { style: 'color:#1890ff;cursor:pointer', onClick: () => handleReaders(row) }, String(row.readCount ?? 0))
+  },
   {
     title: '操作',
     key: 'action',
-    width: 260,
+    width: 320,
     fixed: 'right',
     render: row => {
       const links = [];
@@ -173,6 +293,21 @@ const columns: DataTableColumns<InfoArticle> = [
       );
       // 日志
       links.push(h('a', { style: 'color:#1890ff;cursor:pointer', onClick: () => handleLog(row) }, '日志'));
+      // 更多：置顶/加精/轮播开关
+      links.push(
+        h(
+          NDropdown,
+          {
+            key: 'more',
+            trigger: 'click',
+            options: moreOptions(row),
+            onSelect: (key: string) => handleMoreSelect(key, row)
+          },
+          {
+            default: () => h('a', { style: 'color:#1890ff;cursor:pointer;margin-left:8px' }, '更多')
+          }
+        )
+      );
       return h('span', { style: 'white-space:nowrap' }, links);
     }
   }
@@ -192,13 +327,14 @@ function handleEdit(row: InfoArticle) {
 /** 审核（弹出 NModal 弹框） */
 function handleAudit(row: InfoArticle) {
   auditRow.value = row;
-  auditResult.value = 'approved';
+  auditResult.value = '1';
   auditReason.value = '';
   showAuditModal.value = true;
 }
 
-/** 提交审核 */
-function submitAudit() {
+/** 提交审核（审核通过后文章才会进入门户口径，首页/门户才能看到） */
+async function submitAudit() {
+  if (!auditRow.value) return;
   if (!auditResult.value) {
     message.warning('请选择审核结果');
     return;
@@ -207,10 +343,18 @@ function submitAudit() {
     message.warning('请输入审核理由');
     return;
   }
-  // TODO: 调用后端审核接口
-  console.log('提交审核：', auditRow.value?.id, auditResult.value, auditReason.value);
-  showAuditModal.value = false;
-  message.success('审核提交成功');
+  try {
+    await saveInfoAudit({
+      id: auditRow.value.id,
+      auditStatus: auditResult.value,
+      auditRemark: auditReason.value.trim()
+    });
+    message.success('审核提交成功');
+    showAuditModal.value = false;
+    handleSearch();
+  } catch {
+    message.error('审核提交失败');
+  }
 }
 
 /** 删除（弹出确认框） */
@@ -220,17 +364,56 @@ function handleDelete(row: InfoArticle) {
 }
 
 /** 确认删除 */
-function confirmDelete() {
-  // TODO: 调用后端删除接口
-  console.log('删除文章：', deleteRow.value?.id);
-  showDeleteModal.value = false;
-  window.alert('删除成功（待实现）');
+async function confirmDelete() {
+  if (!deleteRow.value) return;
+  try {
+    await deleteInfoArticle(deleteRow.value.id);
+    message.success('删除成功');
+    showDeleteModal.value = false;
+    handleSearch();
+  } catch {
+    message.error('删除失败');
+  }
 }
 
-/** 日志（弹出对话框） */
-function handleLog(row: InfoArticle) {
+/** 日志：打开弹框并按文章ID拉取真实操作记录 */
+async function handleLog(row: InfoArticle) {
   logRow.value = row;
+  logList.value = [];
   showLogModal.value = true;
+  logLoading.value = true;
+  try {
+    const { data, error } = await fetchInfoArticleLogs(row.id);
+    if (error) {
+      message.error(error.message || '日志加载失败');
+      return;
+    }
+    logList.value = data ?? [];
+  } catch {
+    message.error('日志加载失败');
+  } finally {
+    logLoading.value = false;
+  }
+}
+
+/** 阅读明细：点击「阅读」数列打开弹框，展示逐人阅读记录 */
+async function handleReaders(row: InfoArticle) {
+  readRow.value = row;
+  readList.value = [];
+  showReadModal.value = true;
+  readLoading.value = true;
+  try {
+    const { data, error } = await fetchInfoArticleReads(row.id);
+    if (error) {
+      message.error(error.message || '阅读明细加载失败');
+      return;
+    }
+    readList.value = data ?? [];
+  } catch {
+    message.error('阅读明细加载失败');
+  } finally {
+    readLoading.value = false;
+  }
 }
 
 /** 新建信息（打开全屏模态窗口） */
@@ -264,6 +447,114 @@ function handlePageSizeChange(size: number) {
   pageNo.value = 1;
   loadList();
 }
+
+/** 切换状态 tab：条件变了，回到第一页重查 */
+watch(activeTab, () => handleSearch());
+
+/** 勾选变化 */
+function handleCheckedRowKeys(keys: DataTableRowKey[]) {
+  checkedRowKeys.value = keys;
+}
+
+/** 当前勾选的文章ID（后端 ids 是 List<Long>，字符串提交即可） */
+function checkedIds() {
+  return checkedRowKeys.value.map(String);
+}
+
+/** 打开批量审核弹框 */
+function openBatchAudit() {
+  if (!checkedRowKeys.value.length) {
+    message.warning('请先勾选要审核的信息');
+    return;
+  }
+  batchAuditResult.value = '1';
+  batchAuditReason.value = '';
+  showBatchAuditModal.value = true;
+}
+
+/**
+ * 批量审核结果提示：后端把单条业务冲突（文章已被删除等）汇总在 failed 里而不整批回滚，
+ * 只报「操作成功」会掩盖真实差异，所以有失败时必须把条数和首条原因讲出来。
+ * 全局 Jackson 开了 write-numbers-as-strings，success 下发的是字符串，需先转数值。
+ */
+function reportBatch(result: InfoBatchResult | null | undefined, action: string) {
+  const success = Number(result?.success ?? 0);
+  const failed = result?.failed ?? [];
+  if (!failed.length) {
+    message.success(`${action}成功 ${success} 条`);
+    return;
+  }
+  message.warning(`${action}成功 ${success} 条，失败 ${failed.length} 条：${failed[0].reason}`);
+}
+
+/** 提交批量审核 */
+async function submitBatchAudit() {
+  if (!batchAuditReason.value.trim()) {
+    message.warning('请输入审核理由');
+    return;
+  }
+  const { data, error } = await saveInfoBatchAudit({
+    ids: checkedIds(),
+    auditStatus: batchAuditResult.value,
+    auditRemark: batchAuditReason.value.trim()
+  });
+  if (error) {
+    message.error(error.message || '批量审核失败');
+    return;
+  }
+  reportBatch(data, '审核');
+  showBatchAuditModal.value = false;
+  loadList(true);
+}
+
+/** 打开批量删除确认框 */
+function openBatchDelete() {
+  if (!checkedRowKeys.value.length) {
+    message.warning('请先勾选要删除的信息');
+    return;
+  }
+  showBatchDeleteModal.value = true;
+}
+
+/** 确认批量删除 */
+async function confirmBatchDelete() {
+  const { data, error } = await deleteInfoBatch(checkedIds());
+  if (error) {
+    message.error(error.message || '批量删除失败');
+    return;
+  }
+  reportBatch(data, '删除');
+  showBatchDeleteModal.value = false;
+  loadList(true);
+}
+
+/** 操作列「更多」菜单：置顶/加精/轮播都是开关，菜单文案按当前状态取反 */
+const FLAG_ACTIONS = {
+  top: { name: '置顶', field: 'topFlag', api: saveInfoTop },
+  elite: { name: '加精', field: 'eliteFlag', api: saveInfoElite },
+  banner: { name: '轮播', field: 'bannerFlag', api: saveInfoBanner }
+} as const;
+
+function moreOptions(row: InfoArticle) {
+  return Object.entries(FLAG_ACTIONS).map(([key, item]) => ({
+    label: row[item.field] === '1' ? `取消${item.name}` : item.name,
+    key
+  }));
+}
+
+/** 执行「更多」里的开关操作（后端按 flag=1/0 覆盖，成功后只静默刷新当前页） */
+async function handleMoreSelect(actionKey: string, row: InfoArticle) {
+  const action = FLAG_ACTIONS[actionKey as keyof typeof FLAG_ACTIONS];
+  if (!action) return;
+  const enable = row[action.field] !== '1';
+  const { error } = await action.api(row.id, enable ? '1' : '0');
+  if (error) {
+    message.error(error.message || '操作失败');
+    return;
+  }
+  message.success(enable ? `${action.name}已生效` : `已取消${action.name}`);
+  loadList(true);
+}
 </script>
 
 <template>
@@ -279,7 +570,6 @@ function handlePageSizeChange(size: number) {
       <div class="search-area">
         <span class="search-label">新闻标题</span>
         <NInput v-model:value="keyword" placeholder="请输入" style="width: 220px" clearable />
-        <NButton quaternary>展开</NButton>
         <NButton @click="handleReset">重置</NButton>
         <NButton type="primary" @click="handleSearch">查询</NButton>
         <NButton type="primary" @click="goPublish">
@@ -291,11 +581,20 @@ function handlePageSizeChange(size: number) {
       </div>
     </div>
 
+    <!-- 批量操作栏：勾选后才出现，避免空勾选时点出「请选择数据」 -->
+    <div v-if="checkedRowKeys.length" class="batch-bar">
+      <span class="batch-tip">已选 {{ checkedRowKeys.length }} 条</span>
+      <NButton size="small" type="primary" @click="openBatchAudit">批量审核</NButton>
+      <NButton size="small" type="error" @click="openBatchDelete">批量删除</NButton>
+      <NButton size="small" quaternary @click="checkedRowKeys = []">取消选择</NButton>
+    </div>
+
     <!-- 新闻表格（remote：翻页由后端分页接口驱动，避免前端全量排序分页） -->
     <NDataTable
       :columns="columns"
       :data="tableData"
       :row-key="row => row.id"
+      :checked-row-keys="checkedRowKeys"
       :loading="loading"
       :bordered="false"
       :single-line="false"
@@ -312,6 +611,7 @@ function handlePageSizeChange(size: number) {
       }"
       @update:page="handlePageChange"
       @update:page-size="handlePageSizeChange"
+      @update:checked-row-keys="handleCheckedRowKeys"
     />
 
     <!-- 新建/编辑信息全屏模态窗口 -->
@@ -329,8 +629,8 @@ function handlePageSizeChange(size: number) {
           <span style="color: #ff4d4f">*</span>
         </strong>
         <NRadioGroup v-model:value="auditResult" style="margin-left: 8px">
-          <NRadio value="approved">通过</NRadio>
-          <NRadio value="rejected" style="margin-left: 16px">不通过</NRadio>
+          <NRadio value="1">通过</NRadio>
+          <NRadio value="2" style="margin-left: 16px">不通过</NRadio>
         </NRadioGroup>
       </div>
       <div style="margin-bottom: 16px">
@@ -363,15 +663,82 @@ function handlePageSizeChange(size: number) {
       </template>
     </NModal>
 
-    <!-- 日志弹框 -->
-    <NModal v-model:show="showLogModal" title="操作日志" preset="card" style="width: 600px">
+    <!-- 批量审核弹框（整批共用一个结论与意见） -->
+    <NModal v-model:show="showBatchAuditModal" title="批量审核" preset="card" style="width: 500px">
+      <div class="modal-subtitle">共 {{ checkedRowKeys.length }} 条，审核结论对整批生效</div>
       <div style="margin-bottom: 16px">
-        <strong>文章：</strong>
-        {{ logRow?.articleTitle }}
+        <strong>
+          审核结果：
+          <span style="color: #ff4d4f">*</span>
+        </strong>
+        <NRadioGroup v-model:value="batchAuditResult" style="margin-left: 8px">
+          <NRadio value="1">通过</NRadio>
+          <NRadio value="2" style="margin-left: 16px">不通过</NRadio>
+        </NRadioGroup>
       </div>
-      <div style="color: #999; text-align: center; padding: 40px">
-        暂无日志数据（待实现：新建/编辑/查看/审计/删除记录）
+      <div style="margin-bottom: 16px">
+        <strong>
+          审核理由：
+          <span style="color: #ff4d4f">*</span>
+        </strong>
+        <NInput
+          v-model:value="batchAuditReason"
+          type="textarea"
+          placeholder="请输入审核理由（必填）"
+          :rows="3"
+          style="margin-top: 8px"
+        />
       </div>
+      <template #footer>
+        <div style="text-align: right">
+          <NButton style="margin-right: 8px" @click="showBatchAuditModal = false">取消</NButton>
+          <NButton type="primary" @click="submitBatchAudit">提交</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 批量删除确认 -->
+    <NModal v-model:show="showBatchDeleteModal" title="确认批量删除" preset="dialog" style="width: 420px">
+      <div>确定要删除勾选的 {{ checkedRowKeys.length }} 条信息吗？其下回复会一并软删除。</div>
+      <template #action>
+        <NButton style="margin-right: 8px" @click="showBatchDeleteModal = false">取消</NButton>
+        <NButton type="error" @click="confirmBatchDelete">确认删除</NButton>
+      </template>
+    </NModal>
+
+    <!-- 日志弹框：逐条展示新建/编辑/审核/删除留痕（含审核人、时间、结论与意见原文） -->
+    <NModal v-model:show="showLogModal" title="操作日志" preset="card" style="width: 640px">
+      <div class="modal-subtitle">{{ logRow?.articleTitle }}</div>
+      <div v-if="logLoading" class="modal-empty">加载中…</div>
+      <div v-else-if="!logList.length" class="modal-empty">暂无日志数据</div>
+      <ul v-else class="log-list">
+        <li v-for="item in logList" :key="item.id" class="log-item">
+          <div class="log-item-head">
+            <NTag size="small" :bordered="false" :type="OPERATION_MAP[item.operation]?.type ?? 'default'">
+              {{ OPERATION_MAP[item.operation]?.text ?? item.operation }}
+            </NTag>
+            <span class="log-operator">{{ item.operatorName || item.operatorId || '系统' }}</span>
+            <span class="log-time">{{ item.operateTime }}</span>
+          </div>
+          <div v-if="item.detail" class="log-text">{{ item.detail }}</div>
+          <div v-if="item.operation === 'audit'" class="log-text">审核意见：{{ item.auditRemark || '（未填写）' }}</div>
+        </li>
+      </ul>
+    </NModal>
+
+    <!-- 阅读明细弹框（点表格「阅读」列打开） -->
+    <NModal v-model:show="showReadModal" title="阅读明细" preset="card" style="width: 560px">
+      <div class="modal-subtitle">{{ readRow?.articleTitle }}</div>
+      <div v-if="readLoading" class="modal-empty">加载中…</div>
+      <div v-else-if="!readList.length" class="modal-empty">暂无阅读记录</div>
+      <ul v-else class="read-list">
+        <li v-for="(item, idx) in readList" :key="item.userId" class="read-item">
+          <span class="read-index">{{ idx + 1 }}</span>
+          <NAvatar :size="24" round class="read-avatar">{{ (item.userName || '?').charAt(0) }}</NAvatar>
+          <span class="read-name">{{ item.userName || item.userId }}</span>
+          <span class="read-time">{{ item.readTime }}</span>
+        </li>
+      </ul>
     </NModal>
   </div>
 </template>
@@ -410,7 +777,116 @@ function handlePageSizeChange(size: number) {
   white-space: nowrap;
 }
 
+.batch-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 20px;
+  border-bottom: 1px solid #f0f0f0;
+  background: #f5f9ff;
+}
+
+.batch-tip {
+  font-size: 13px;
+  color: #1890ff;
+}
+
 .news-table {
   padding: 0 12px;
+}
+
+.modal-subtitle {
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: #333;
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.modal-empty {
+  padding: 40px 0;
+  text-align: center;
+  color: #999;
+}
+
+.log-list,
+.read-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.log-item {
+  padding: 10px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.log-item:last-child {
+  border-bottom: none;
+}
+
+.log-item-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.log-operator {
+  font-weight: 600;
+  color: #333;
+}
+
+.log-time {
+  margin-left: auto;
+  color: #999;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.log-text {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #666;
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.read-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f0f0f0;
+  white-space: nowrap;
+}
+
+.read-item:last-child {
+  border-bottom: none;
+}
+
+.read-index {
+  width: 20px;
+  color: #999;
+  font-size: 12px;
+  text-align: right;
+}
+
+.read-avatar {
+  background: #007aff;
+  flex-shrink: 0;
+}
+
+.read-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #333;
+}
+
+.read-time {
+  margin-left: auto;
+  color: #999;
+  font-size: 12px;
 }
 </style>

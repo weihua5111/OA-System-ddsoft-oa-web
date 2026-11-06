@@ -36,7 +36,7 @@ const headerBg = computed(() =>
 async function loadSpecial() {
   loading.value = true;
   try {
-    special.value = await fetchInfoSpecialDetail(specialId.value);
+    special.value = (await fetchInfoSpecialDetail(specialId.value)).data;
   } catch (error) {
     console.error('专题加载失败', error);
     window.$message.error('专题加载失败');
@@ -49,14 +49,15 @@ async function loadArticles(reset = false) {
   if (reset) page.value = 1;
   listLoading.value = true;
   try {
-    const res = await fetchInfoArticlePage({
+    const { data } = await fetchInfoArticlePage({
       special: specialId.value,
       queryType: 'portal',
       pageNo: page.value,
       pageSize
     });
-    articleList.value = reset ? res.list : [...articleList.value, ...res.list];
-    total.value = res.total;
+    const rows = data?.list ?? [];
+    articleList.value = reset ? rows : [...articleList.value, ...rows];
+    total.value = Number(data?.total) || 0;
   } catch (error) {
     console.error('专题文章加载失败', error);
     window.$message.error('文章加载失败');

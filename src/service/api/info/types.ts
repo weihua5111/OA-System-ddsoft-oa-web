@@ -96,6 +96,8 @@ export interface InfoArticle {
   userName?: string;
   /** 作者头像 */
   userPhoto?: string;
+  /** 作者所属部门名称（后端按发布人回查 sys_user.dept_id → sys_dept.dept_name，查不到则不返回） */
+  deptName?: string;
   /** 阅读数 */
   readCount?: number;
   /** 点赞数 */
@@ -158,6 +160,8 @@ export interface InfoArticle {
   delFlag?: string;
   /** 当前用户是否已点赞（详情接口返回） */
   likeFlag?: string;
+  /** 当前用户是否已读（列表接口按 info_article_read 实时判定，未登录为 false） */
+  readFlag?: boolean;
   /** 当前用户是否已收藏（详情接口返回） */
   collectionFlag?: string;
   // ========== 20260826-对齐旧 cms_article 字段（前端透传后端 VO 即可） ==========
@@ -260,6 +264,12 @@ export interface InfoArticleQuery {
   videoFlag?: string;
   /** 专题ID */
   special?: string;
+  /** 阅读状态：1只看已读 0只看未读（相对当前登录用户，未登录时后端不过滤） */
+  readFlag?: string;
+  /** 收藏状态：1只看已收藏 0只看未收藏（相对当前登录用户） */
+  collectFlag?: string;
+  /** 生效期：1只看过期（end_date 早于当前时间） 0只看未过期 */
+  expiredFlag?: string;
   /** 查询类型：portal门户 manage管理端 all不限 */
   queryType?: string;
   /** 页码（从1开始） */
@@ -460,10 +470,32 @@ export interface InfoReplySave {
 export interface InfoAudit {
   /** 文章ID */
   id: string;
-  /** 审核结果：approved通过 rejected拒绝 */
+  /**
+   * 审核结果：1通过 2拒绝。
+   * 必须是数字字符串 —— 后端把该值原样写进 info_article.audit_status，
+   * 而门户口径的 SQL 判的是 audit_status = '1'，传 'approved' 会导致「审核通过但首页仍不展示」。
+   */
   auditStatus: string;
   /** 审核备注 */
   auditRemark?: string;
+}
+
+/** 批量审核参数（对应后端 InfoBatchAuditDTO，整批共用一个结论与意见） */
+export interface InfoBatchAudit {
+  /** 文章ID列表（单批上限 100，超出后端直接拒绝） */
+  ids: string[];
+  /** 审核结果：1通过 2拒绝，取值口径同 {@link InfoAudit} */
+  auditStatus: string;
+  /** 审核意见 */
+  auditRemark?: string;
+}
+
+/** 批量写操作结果：failed 是逐条业务冲突（文章已被删除等），不算整批失败 */
+export interface InfoBatchResult {
+  /** 成功条数 */
+  success: number;
+  /** 失败明细 */
+  failed: Array<{ id: string; reason: string }>;
 }
 
 // ============================================================
@@ -692,4 +724,37 @@ export interface InfoClassCount {
   counts: number;
   /** 未读数 */
   unRead: number;
+}
+
+// ============================================================
+// 文章操作日志 / 阅读明细
+// ============================================================
+
+/** 文章操作日志（后端 info_article_log，一次操作一行） */
+export interface InfoArticleLog {
+  id: string;
+  /** publish 新建 / update 编辑 / audit 审核 / delete 删除 */
+  operation: string;
+  /** 操作人ID */
+  operatorId?: string;
+  /** 操作人姓名（写入时冗余，改名或注销后仍可读） */
+  operatorName?: string;
+  /** 操作时间（后端已格式化为 yyyy-MM-dd HH:mm:ss） */
+  operateTime?: string;
+  /** 审核结果：1 通过 / 2 不通过，仅审核日志有值 */
+  auditStatus?: string;
+  /** 审核意见原文，仅审核日志有值 */
+  auditRemark?: string;
+  /** 操作补充说明 */
+  detail?: string;
+}
+
+/** 文章阅读明细（逐人阅读记录） */
+export interface InfoArticleRead {
+  /** 阅读人ID */
+  userId: string;
+  /** 阅读人姓名（用户注销时后端回退为用户ID） */
+  userName?: string;
+  /** 阅读时间（后端已格式化为 yyyy-MM-dd HH:mm:ss） */
+  readTime?: string;
 }

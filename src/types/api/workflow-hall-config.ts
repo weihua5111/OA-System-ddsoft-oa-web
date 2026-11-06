@@ -102,7 +102,12 @@ export interface FaqRow {
   a: string;
 }
 
-/** 底部 5 个操作按钮的文案 */
+/**
+ * 底部 5 个操作按钮的文案，外加两个随本对象一起透传的功能开关。
+ *
+ * 后端 footer_buttons 是 jsonb、DTO 里是 Map<String,Object>，加键不需要改 Java 与建表；
+ * 页面侧统一通过 ConfigState 的顶层字段读写，不直接摸这个存储细节。
+ */
 export interface FooterButtons {
   fav: { label: string };
   share: { label: string };
@@ -117,6 +122,8 @@ export interface FooterButtons {
    * 页面侧仍统一通过 ConfigState.helpEnabled 读写，避免各处直接摸这个存储细节。
    */
   helpEnabled?: boolean;
+  /** 是否在详情页底部显示这一排按钮；老配置行没有该键时按「显示」处理 */
+  enabled?: boolean;
 }
 
 /** 全量配置（配置页保存 / 预览页读取的统一结构） */
@@ -154,6 +161,12 @@ export interface ConfigState {
    * 由详情页的「立即在线办理」真正发起流程；关闭则沿用原来的直接发起。
    */
   helpEnabled: boolean;
+  /**
+   * 是否在详情页底部显示操作按钮（默认开启）。
+   * 关闭时只隐藏底部那一排，评分框下方的快捷办理入口保留 —— 否则启用帮助后
+   * 用户进了详情页会没有任何发起流程的按钮。
+   */
+  footerButtonsEnabled: boolean;
   footerButtons: FooterButtons;
 }
 
@@ -165,7 +178,7 @@ export interface ConfigState {
  * 1. 多一个 definitionId（业务主键，页面模型里不需要）；
  * 2. consultUser 拆成 consultUserId / consultUserName 两个标量 —— 库里是两个非空列，
  *    未绑定存空串，不能传 null（MyBatis-Plus 默认字段策略会跳过 null 列，导致清不掉旧值）。
- * 3. helpEnabled 不单独出列，随 footerButtons 这个 JSONB 映射一起透传
+ * 3. helpEnabled / footerButtonsEnabled 不单独出列，随 footerButtons 这个 JSONB 映射一起透传
  *    （后端 FlowHallConfigDTO.footerButtons 是 Map<String,Object>，加键无需改 Java 与建表）；
  * 4. score 是 number | string：后端全局 Jackson 把所有 Number 一律序列化成字符串
  *    （flowengine-common-json 的 NumberAsStringSerializer，为防雪花 ID 超 2^53 丢精度），

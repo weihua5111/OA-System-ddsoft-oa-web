@@ -101,7 +101,7 @@ async function loadData(): Promise<void> {
 }
 
 function handleBack(): void {
-  router.back().catch(() => undefined);
+  router.back();
 }
 
 function openAction(action: CrmApprovalAction | 'transfer'): void {

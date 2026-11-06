@@ -41,8 +41,8 @@ async function loadColumnCounts() {
   if (!props.columns.length) return;
   const ids = props.columns.map(c => String(c.id));
   try {
-    const list = await fetchInfoColumnCounts(ids, props.videoFlag);
-    columnCountsMap.value = new Map(list.map(item => [String(item.columnId), item]));
+    const { data } = await fetchInfoColumnCounts(ids.join(','), props.videoFlag);
+    columnCountsMap.value = new Map((data || []).map(item => [String(item.columnId), item]));
   } catch {
     // 角标加载失败不影响正常导航
   }
@@ -56,8 +56,8 @@ async function loadClassCounts() {
   });
   if (!classIds.length) return;
   try {
-    const list = await fetchInfoClassCounts(classIds, props.videoFlag);
-    classCountsMap.value = new Map(list.map(item => [String(item.classId), item]));
+    const { data } = await fetchInfoClassCounts(classIds.join(','), props.videoFlag);
+    classCountsMap.value = new Map((data || []).map(item => [String(item.classId), item]));
   } catch {
     // 角标加载失败不影响正常导航
   }

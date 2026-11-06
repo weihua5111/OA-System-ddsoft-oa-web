@@ -749,8 +749,14 @@ export interface FunButton {
   label: string;
   /** 是否折叠进"更多"下拉 */
   foldFlag?: boolean;
-  /** 位置（0=平铺、2=折叠） */
-  position?: number;
+  /**
+   * 位置（'1'=上、'2'=下）。
+   * 20261105-chenweihua：与流程定义设置页的按钮配置面板 ButtonConfigPanel 的口径对齐
+   * （原注释「0=平铺、2=折叠」是详情页自己臆造的语义，
+   * 与 ButtonConfigPanel 存下来的字符串 '1'/'2' 互不兼容）。
+   * 是否折叠只看 foldFlag，本字段不参与可见性判定。
+   */
+  position?: string | number;
   /** 是否禁用 */
   disabled?: boolean;
 }

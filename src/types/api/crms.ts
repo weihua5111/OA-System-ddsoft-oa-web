@@ -2758,6 +2758,18 @@ export interface CrmBizGrowthVO {
   value: number | null;
 }
 
+/** 财务数据分析（按月一行，三系列同行返回） */
+export interface CrmFinanceAnalysisVO {
+  /** 统计周期（yyyy-MM） */
+  period: string;
+  /** 成交金额 */
+  dealAmount: number;
+  /** 销售成本 */
+  costAmount: number;
+  /** 销售利润（成交金额 − 销售成本） */
+  profitAmount: number;
+}
+
 /** 产品主数据 */
 export interface CrmProduct {
   id: string;

@@ -1424,7 +1424,19 @@ function saveBasicOptions() {
   }
 
   for (const stepKey of targetKeys) {
-    basicOptionsMap.value[stepKey] = JSON.parse(JSON.stringify(basicOptions.value));
+    // 20261105-chenweihua：basicOptions 只有 19 个开关，不含 pcStepShowPosition /
+    // pcStepShowStyle / opinionStyle 这三个由独立 ref 维护的字段。此处原本整体替换
+    // basicOptionsMap[stepKey]，用户在「PC步骤条设置」里选的样式会被这一步冲掉，
+    // 随后 reloadCurFlowNodeData 按 basicOpt 读回默认值 → 保存时永远发不出真实样式，
+    // 表现为「步骤条样式设置后不生效、库里 pc_step_style 恒为 '1'」。
+    // 改为：整体替换 19 个开关，但保留这三个独立字段的既有值。
+    const prevBasic = basicOptionsMap.value[stepKey] || {};
+    basicOptionsMap.value[stepKey] = {
+      ...JSON.parse(JSON.stringify(basicOptions.value)),
+      pcStepShowPosition: prevBasic.pcStepShowPosition ?? pcStepShowPosition.value,
+      pcStepShowStyle: prevBasic.pcStepShowStyle ?? pcStepShowStyle.value,
+      opinionStyle: prevBasic.opinionStyle ?? opinionStyle.value
+    };
     opinionConfigs.value[stepKey] = JSON.parse(JSON.stringify(opinionConfig.value));
     // 【关键修复】visibilityConfigs 不再被顶层 visibilityConfig 反向覆盖 —— handler 已经维护好了
     timeLimitConfigs.value[stepKey] = {
@@ -5161,10 +5173,79 @@ function filterOption(input: string, option: any) {
 }
 
 /**
+ * 20261105-chenweihua：按五角色结构重建 button_config.list。
+ *
+ * 【为什么需要】
+ * 详情页后端 ProcessInstanceConfigService.buildFunList 需要一份扁平的按钮列表，
+ * 而流程定义设置页的按钮配置面板 ButtonConfigPanel 保存的只有五角色结构（sponsor/signUser/
+ * tempSignUser/ccSignUser/assignUser × do/done）+ 自定义/操作按钮列表，从不写顶层 list。
+ * buttonConfig 又是整块 JSON 原样回写 DB 的 ⇒ DB 里的 list 只会是一份永不更新的陈旧快照，
+ * 步骤属性设置里勾了什么，详情页显示的却是另一批按钮。
+ *
+ * 【口径】
+ * 与后端 parseRoleButtonConfig 对齐：只收 value=true 的已启用按钮，按 key 去重；
+ * 顺序 = 五角色顺序（sponsor → … → assignUser），每个角色先 do 后 done，
+ * 最后追加自定义按钮列表与操作按钮列表。
+ */
+const BUTTON_ROLE_KEYS = ['sponsor', 'signUser', 'tempSignUser', 'ccSignUser', 'assignUser'];
+const BUTTON_CUSTOM_LIST_KEYS = [
+  'sponsorBtnList',
+  'signBtnList',
+  'tempSignBtnList',
+  'ccSignBtnList',
+  'assignBtnList',
+  'sponsorActionList',
+  'signActionList',
+  'tempSignActionList',
+  'ccSignActionList',
+  'assignActionList'
+];
+
+function rebuildButtonList(config: any): any[] {
+  if (!config || typeof config !== 'object') return [];
+  const result: any[] = [];
+  const seen = new Set<string>();
+  const collect = (items: any) => {
+    if (!Array.isArray(items)) return;
+    for (const item of items) {
+      if (item && typeof item === 'object' && item.value === true) {
+        const key = item.key === undefined || item.key === null ? '' : String(item.key);
+        if (key && !seen.has(key)) {
+          seen.add(key);
+          result.push({
+            key,
+            label: item.label ?? '',
+            foldFlag: item.foldFlag === true,
+            position: item.position,
+            disabled: item.disabled === true
+          });
+        }
+      }
+    }
+  };
+  for (const roleKey of BUTTON_ROLE_KEYS) {
+    const role = config[roleKey];
+    if (role && typeof role === 'object') {
+      collect(role.do);
+      collect(role.done);
+    }
+  }
+  for (const listKey of BUTTON_CUSTOM_LIST_KEYS) {
+    collect(config[listKey]);
+  }
+  return result;
+}
+
+/**
  * 更新按钮配置
  * 【对齐tr ProcessDefSet.vue: updateButtonConfigs方法】
  */
 function updateButtonConfigs(stepKey: string, config: any) {
+  // 20261105-chenweihua：同步重建 list，让扁平的按钮列表与五角色结构永远同源，
+  // 避免 DB 里留着一份不更新的陈旧快照压过用户真实配置。
+  if (config && typeof config === 'object') {
+    config.list = rebuildButtonList(config);
+  }
   buttonConfigs.value[stepKey] = config;
   // allFlowNodeData 与 curFlowNodeData 双写：handleSave 从 nodeData.buttonConfig 取，子组件 props 从 curFlowNodeData.buttonConfig 取
   if (allFlowNodeData.value[stepKey]) {
@@ -5882,7 +5963,13 @@ async function handleSave() {
           const buttonCfg = isCurrentStep
             ? (curFlowNodeData.value?.buttonConfig ?? getOrUndefined(buttonConfigs.value, stepKey))
             : getOrUndefined(buttonConfigs.value, stepKey);
-          return buttonCfg ? JSON.stringify(buttonCfg) : undefined;
+          if (!buttonCfg) return undefined;
+          // 20261105-chenweihua：保存前按五角色结构重建 list。
+          // updateButtonConfigs 只在用户动过按钮时才会重建 list；用户这次只改样式没碰按钮时，
+          // DB 里那份陈旧 list 会被原样写回，详情页继续显示旧的按钮批次。
+          // 这里兜底重建，保证任何一次保存后 list 都与五角色结构同源。
+          const cfg = { ...buttonCfg, list: rebuildButtonList(buttonCfg) };
+          return JSON.stringify(cfg);
         })(),
 
         // ====== Tab 3 - 用户设置（JSON）======

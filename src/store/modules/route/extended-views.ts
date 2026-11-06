@@ -464,21 +464,21 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'collab-task_report_detail': () => import('@/views/collab-task/report/detail/index.vue'),
 
   // === 20260823-信息文章发布平台（/info/*，见 docs/信息文章发布平台-需求分析与实施计划.md §8） ===
-  // routes/index.ts dynamicConstantRoutes 已注册 /info/system 等 8 条 constant 路由，
-  // 其中 info_system/info_my/info_special/info_video 已被 elegant 自动扫描写进 imports.ts；
-  // 以下三个 view key（详情/编辑/专题详情）由文件/参数路由触发，手工登记避免
-  // transform 抛 "View component not found" 导致整条路由被丢弃（同 20260809 修复逻辑）。
-  info_article_detail: () => import('@/views/info/article/detail/index.vue'),
-  info_article_editor: () => import('@/views/info/article/editor/index.vue'),
+  // routes/index.ts dynamicConstantRoutes 已注册 /info/system 等 constant 路由；
+  // 20261106：详情/发布页收口到 views/info/news/**，旧 views/info/article/** 的三个 view key 已移除，
+  // /info/article/** 保留为跳转别名（不再需要组件映射）。
   info_special_detail: () => import('@/views/info/special/detail/index.vue'),
   // 20261104-信息平台新版页面（按设计稿实现，静态数据）
   info_portal: () => import('@/views/info/portal/index.vue'),
+  info_portal_column: () => import('@/views/info/portal/column.vue'),
   info_news_list: () => import('@/views/info/news/list.vue'),
   info_news_detail: () => import('@/views/info/news/detail.vue'),
   info_news_audit: () => import('@/views/info/news/audit.vue'),
   info_news_stat: () => import('@/views/info/news/stat.vue'),
   info_news_publish: () => import('@/views/info/news/publish.vue'),
   info_system_config: () => import('@/views/info/system/config.vue'),
+  // 20261106：专题管理页（special.ts 的 page/detail/save/delete/status 接口此前的唯一消费方缺失）
+  info_special_manage: () => import('@/views/info/special/manage.vue'),
 
   // === 20260825-项目详情V2（全功能模块：26个标签页） ===
   project_detail_v2: () => import('@/views/_business/project/project/detail-v2/index.vue'),

@@ -643,63 +643,37 @@ function initDefaultButtons() {
   }
 
   // 【对齐旧tr】: 用深拷贝填充各角色 do/done 列表（仅在列表为空时初始化）
-  if (sponsor.do.length === 0 || signUser.do.length === 0) {
+  //
+  // 20261105-chenweihua：原实现用 `sponsor.do.length === 0 || signUser.do.length === 0`
+  // 一个条件同时管四个角色的 do/done。两个后果：
+  //   1) sponsor.do 非空而 signUser.do 为空时，整个分支会执行 → 把 17 项 push 进
+  //      已经非空的 sponsor.do，主办人区出现重复按钮；
+  //   2) 任一角色为空就把其它角色也重填一遍 → 覆盖用户已勾选的状态。
+  // 改为逐角色独立判断：谁空谁补，不动其它角色。
+  const fillRoleList = (target: any[], removeFun: string) => {
     for (const funJson of instFunDefineList) {
-      const funJsonCopy = JSON.parse(JSON.stringify(funJson));
       const key = `,${funJson.key},`;
-
-      // 主办人/经办人 待办时
-      if (!sponsor_do_removeFun || !sponsor_do_removeFun.includes(key)) {
-        sponsor.do.push(JSON.parse(JSON.stringify(funJsonCopy)));
-        signUser.do.push(JSON.parse(JSON.stringify(funJsonCopy)));
-      }
-
-      // 主办人/经办人 已办时
-      if (!sponsor_done_removeFun || !sponsor_done_removeFun.includes(key)) {
-        sponsor.done.push(JSON.parse(JSON.stringify(funJsonCopy)));
-        signUser.done.push(JSON.parse(JSON.stringify(funJsonCopy)));
+      if (!removeFun || !removeFun.includes(key)) {
+        target.push(JSON.parse(JSON.stringify(funJson)));
       }
     }
-  }
+  };
+
+  // 主办人/经办人 待办时与已办时（各自独立）
+  if (sponsor.do.length === 0) fillRoleList(sponsor.do, sponsor_do_removeFun);
+  if (signUser.do.length === 0) fillRoleList(signUser.do, sponsor_do_removeFun);
+  if (sponsor.done.length === 0) fillRoleList(sponsor.done, sponsor_done_removeFun);
+  if (signUser.done.length === 0) fillRoleList(signUser.done, sponsor_done_removeFun);
 
   // 临时经办人
-  if (tempSignUser.do.length === 0) {
-    for (const funJson of instFunDefineList) {
-      const funJsonCopy = JSON.parse(JSON.stringify(funJson));
-      const key = `,${funJson.key},`;
-      if (!tempSignUser_do_removeFun || !tempSignUser_do_removeFun.includes(key)) {
-        tempSignUser.do.push(JSON.parse(JSON.stringify(funJsonCopy)));
-      }
-    }
-  }
-  if (tempSignUser.done.length === 0) {
-    for (const funJson of instFunDefineList) {
-      const funJsonCopy = JSON.parse(JSON.stringify(funJson));
-      const key = `,${funJson.key},`;
-      if (!tempSignUser_done_removeFun || !tempSignUser_done_removeFun.includes(key)) {
-        tempSignUser.done.push(JSON.parse(JSON.stringify(funJsonCopy)));
-      }
-    }
-  }
+  if (tempSignUser.do.length === 0) fillRoleList(tempSignUser.do, tempSignUser_do_removeFun);
+  if (tempSignUser.done.length === 0) fillRoleList(tempSignUser.done, tempSignUser_done_removeFun);
 
   // 被抄送人/指定人员
-  if (
-    ccSignUser.do.length === 0 ||
-    ccSignUser.done.length === 0 ||
-    assignUser.do.length === 0 ||
-    assignUser.done.length === 0
-  ) {
-    for (const funJson of instFunDefineList) {
-      const funJsonCopy = JSON.parse(JSON.stringify(funJson));
-      const key = `,${funJson.key},`;
-      if (!ccSignUser_removeFun || !ccSignUser_removeFun.includes(key)) {
-        ccSignUser.do.push(JSON.parse(JSON.stringify(funJsonCopy)));
-        ccSignUser.done.push(JSON.parse(JSON.stringify(funJsonCopy)));
-        assignUser.do.push(JSON.parse(JSON.stringify(funJsonCopy)));
-        assignUser.done.push(JSON.parse(JSON.stringify(funJsonCopy)));
-      }
-    }
-  }
+  if (ccSignUser.do.length === 0) fillRoleList(ccSignUser.do, ccSignUser_removeFun);
+  if (ccSignUser.done.length === 0) fillRoleList(ccSignUser.done, ccSignUser_removeFun);
+  if (assignUser.do.length === 0) fillRoleList(assignUser.do, ccSignUser_removeFun);
+  if (assignUser.done.length === 0) fillRoleList(assignUser.done, ccSignUser_removeFun);
 
   // 【对齐旧tr setFunConfigDefaultValue 11043-11014行】: 设置默认启用状态
   // 设置主办人和经办人默认的功能编码

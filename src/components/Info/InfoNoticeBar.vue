@@ -30,7 +30,7 @@ async function open() {
   show.value = true;
   loading.value = true;
   try {
-    list.value = await fetchInfoMyNotices();
+    list.value = (await fetchInfoMyNotices()).data || [];
   } catch (error) {
     console.error('公告加载失败', error);
     window.$message.error('公告加载失败');

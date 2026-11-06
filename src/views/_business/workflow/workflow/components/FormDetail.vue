@@ -607,7 +607,8 @@ watch(
           style="border-left: 2px solid #1890ff; padding-left: 12px; margin-bottom: 16px"
         >
           <div style="color: #999; font-size: 12px">{{ item.startime }} · {{ item.username }}</div>
-          <div v-html="sanitizeRichTextHtml(item.updateString)" />
+          <!-- 20261105-日志内容是富文本：表格边框由 global.css 的 .rich-editor-table 统一提供，这里补横向滚动约束 -->
+          <div class="fd-log-content" v-html="sanitizeRichTextHtml(item.updateString)" />
         </div>
       </div>
     </NDrawer>
@@ -668,5 +669,11 @@ watch(
   background: #ff7200;
   border-radius: 50%;
   margin-right: 7px;
+}
+/* 20261105：日志抽屉宽 1000px，富文本表格列多时内部横向滚动，不撑破抽屉 */
+.fd-log-content :deep(.rich-editor-table) {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
 }
 </style>

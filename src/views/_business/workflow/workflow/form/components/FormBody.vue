@@ -1561,6 +1561,13 @@ defineExpose({
   display: inline-block;
 }
 
+/* 20261105：相关数据区同样是富文本，表格过宽时内部横向滚动，不撑破行 */
+.wf-related-content :deep(.rich-editor-table) {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
 // ============== 拼接表（20260720 新增，对齐旧前端 splicingData） ==============
 .wf-splicing {
   margin-top: 12px;
@@ -1680,6 +1687,23 @@ defineExpose({
   color: #374151;
   font-size: 13px;
   line-height: 1.6;
+}
+
+/*
+ * 20261105-意见内容里的富文本表格。
+ * 表格边框由 global.css 的 .rich-editor-table 统一提供（编辑器产出的表格自带该类），
+ * 这里只补「窄容器里表格能横向滚动、不撑破意见块」这一条编辑态没有的约束。
+ */
+.wf-opi-content :deep(.rich-editor-table) {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.wf-opi-content :deep(.rich-editor-table th),
+.wf-opi-content :deep(.rich-editor-table td) {
+  padding: 4px 8px;
+  font-size: 12px;
 }
 
 .wf-opi-attachments {

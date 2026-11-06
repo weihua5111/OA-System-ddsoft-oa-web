@@ -58,9 +58,33 @@ describe('sanitizeRichTextHtml', () => {
   });
 
   it('iframe / object / embed 等承载标签一律移除', () => {
-    const out = sanitizeRichTextHtml('<iframe src="https://evil.com"></iframe><object data="x"></object><embed src="y">');
+    const out = sanitizeRichTextHtml(
+      '<iframe src="https://evil.com"></iframe><object data="x"></object><embed src="y">'
+    );
     expect(out).not.toContain('iframe');
     expect(out).not.toContain('object');
     expect(out).not.toContain('embed');
+  });
+
+  /**
+   * 20261105-富文本表格展示端回归守卫。
+   *
+   * 共用富文本编辑器（components/workflow/RichTextEditor.vue）保存的表格在 HTML 里
+   * 带 class="rich-editor-table"，展示端全部走 v-html + 本函数。
+   * 消毒若把 class / 表格结构剥掉，global.css 里的全局边框规则就命中不了，
+   * 各页面看到的表格又会退回「一堆没有分隔线的格子」。故锁死结构与类名。
+   */
+  it('保留表格结构与 rich-editor-table 类（展示端全局边框规则的命中前提）', () => {
+    const out = sanitizeRichTextHtml(
+      '<table class="rich-editor-table"><colgroup><col style="width: 120px"></colgroup>' +
+        '<tbody><tr><th>表头</th><td>单元格</td></tr></tbody></table>'
+    );
+
+    expect(out).toContain('<table');
+    expect(out).toContain('rich-editor-table');
+    expect(out).toContain('<colgroup');
+    expect(out).toContain('<th');
+    expect(out).toContain('表头');
+    expect(out).toContain('单元格');
   });
 });

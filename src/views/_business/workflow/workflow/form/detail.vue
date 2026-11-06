@@ -612,8 +612,15 @@ const btnObj = computed<Record<string, FunButton>>(() => {
   }
   return map;
 });
-const mainButtons = computed(() => funList.value.filter(b => !b.foldFlag && b.position !== 2));
-const foldedButtons = computed(() => funList.value.filter(b => b.foldFlag || b.position === 2));
+// 20261105-chenweihua：position 的语义统一为「上/下位置」
+// （口径来源＝流程定义设置页的按钮配置面板 ButtonConfigPanel：position='1' 上、position='2' 下），
+// 不再是「0=平铺、2=折叠」。
+// 折叠与否只看 foldFlag —— ButtonConfigPanel 里 foldFlag 才是「是否折叠进更多」的唯一开关，
+// 且 foldFlag=true ⇒ value=true、value=false ⇒ foldFlag=false，联动关系也只在那里成立。
+// 旧实现把 position===2（数字严格比较）当作折叠依据，与 ButtonConfigPanel 存下来的字符串 '2' 永不相等，
+// 折叠判定实际只由 foldFlag 生效；此处把 position 从折叠判定里摘掉，避免两套语义继续打架。
+const mainButtons = computed(() => funList.value.filter(b => !b.foldFlag));
+const foldedButtons = computed(() => funList.value.filter(b => b.foldFlag));
 // 20260731-修复：filteredFoldedButtons 是"折叠 dropdown 实际可见"的列表，
 //   用于控制整个折叠按钮本身的显隐（避免出现"圆形折叠按钮点开是空菜单"的情况）。
 const filteredFoldedButtons = computed(() =>
@@ -3941,7 +3948,7 @@ function onFoldedButtonSelect(key: string) {
         <div style="display: flex; align-items: center; gap: 8px; padding: 4px 20px 0; font-size: 12px; color: #999">
           <span>调试-强制样式：</span>
           <NSelect
-            :value="debugForceStepStyle.value"
+            :value="debugForceStepStyle"
             :options="[
               { label: '跟随后端', value: 0 },
               { label: '样式一（默认NSteps）', value: 1 },
@@ -3955,8 +3962,8 @@ function onFoldedButtonSelect(key: string) {
             @update:value="onDebugStepStyleChange"
           />
           <span>
-            当前生效样式: {{ debugForceStepStyle.value === 0 ? '0(跟随后端)' : debugForceStepStyle.value }} |
-            pcStepShowStyle: {{ pcStepShowStyle }}
+            当前生效样式: {{ debugForceStepStyle === 0 ? '0(跟随后端)' : debugForceStepStyle }} | pcStepShowStyle:
+            {{ pcStepShowStyle }}
           </span>
         </div>
 
@@ -4173,7 +4180,7 @@ function onFoldedButtonSelect(key: string) {
 
         <!-- ============== 底部步骤条（调试模式下 debugForceStepStyle 有值时也强制渲染） ============== -->
         <div
-          v-if="pcStepShowPosition === 'down' || pcStepShowPosition === 'bottom' || debugForceStepStyle.value > 0"
+          v-if="pcStepShowPosition === 'down' || pcStepShowPosition === 'bottom' || debugForceStepStyle > 0"
           class="wf-steps-bar"
         >
           <NCard

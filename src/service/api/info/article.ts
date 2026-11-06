@@ -3,7 +3,14 @@
  * 对应后端 InfoArticleController（/fe/info-c/article/*）
  */
 import { request } from '@/service/request';
-import type { InfoArticle, InfoArticleQuery, InfoArticleSave, InfoPageResult } from './types';
+import type {
+  InfoArticle,
+  InfoArticleLog,
+  InfoArticleQuery,
+  InfoArticleRead,
+  InfoArticleSave,
+  InfoPageResult
+} from './types';
 
 /** 文章分页列表（queryType 区分 portal 门户 / manage 管理端 / all 不限） */
 export function fetchInfoArticlePage(query: InfoArticleQuery) {
@@ -62,5 +69,21 @@ export function saveInfoArticleShare(id: string) {
   return request<void>({
     url: `/fe/info-c/article/share/${id}`,
     method: 'post'
+  });
+}
+
+/** 文章操作日志（新建/编辑/审核/删除逐条留痕，按操作时间倒序） */
+export function fetchInfoArticleLogs(id: string) {
+  return request<InfoArticleLog[]>({
+    url: `/fe/info-c/article/logs/${id}`,
+    method: 'get'
+  });
+}
+
+/** 文章阅读明细（逐人阅读记录，按阅读时间倒序） */
+export function fetchInfoArticleReads(id: string) {
+  return request<InfoArticleRead[]>({
+    url: `/fe/info-c/article/reads/${id}`,
+    method: 'get'
   });
 }

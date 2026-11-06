@@ -5,9 +5,10 @@
  * 已移除栅格拖拽/布局编辑功能（grid-layout-plus），恢复为固定默认页面布局。
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { NTab, NTabs } from 'naive-ui';
 import dayjs from 'dayjs';
-// 20261029-chenweihua：页面各组 tabs（待办一级/二级、日历筛选、通知公告、应用分类）统一改用框架自带 NTabs。
+// 20261029-chenweihua：页面各组 tabs（待办一级、日历筛选、通知公告、应用分类）统一改用框架自带 NTabs。
 // 显式 import 而不是依赖 unplugin-vue-components 自动导入 —— vitest 的配置里只装了
 // @vitejs/plugin-vue，没有自动导入插件，靠全局注册的话单测会解析不到组件。
 import { Icon } from '@iconify/vue';
@@ -22,6 +23,7 @@ import {
   fetchGetClassifyApps
 } from '@/service/api/app-classify';
 import { fetchInfoArticlePage } from '@/service/api/info/article';
+import { fetchInfoColumnCounts } from '@/service/api/info/interaction';
 import type { InfoArticle } from '@/service/api/info/types';
 import { fileChildren, fileFolders, fileList } from '@/service/api/filemanager';
 // 20261105-chenweihua：待办/已办/抄送三个一级 tab 不再是演示数据，直接复用 /workflow/workflow/approval
@@ -29,7 +31,6 @@ import { fileChildren, fileFolders, fileList } from '@/service/api/filemanager';
 import { type FlowApprovalData, fetchCCList, fetchDoneList, fetchTodoList } from '@/service/api/workflow/tableFlowData';
 import { fetchApprovalCounts } from '@/service/api/workflow';
 import { useAuthStore } from '@/store/modules/auth';
-import { useAppStore } from '@/store/modules/app';
 import { onTabChange, syncTabsBar } from '@/composables/use-line-tabs';
 // 20261105-chenweihua：常用资料与文件系统统一 —— 文件夹可点进去、文件可点开预览，
 // 图标直接复用文件管理页的 FileIcons（彩色填充的 Win11 风格），不再自绘一套线性图标；
@@ -45,8 +46,9 @@ import { $t } from '@/locales';
 // 20261105-chenweihua：分类图标与菜单图标同源（在线图标/图标库/本地上传三选一），
 // 用 SmartIcon 统一渲染 sys_app_classify.icon 里的编码值
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
-import { type TodoItem, type TodoOrigin, todoList as _todoList } from '../data';
-import { localizeDeep } from '../utils/localize';
+// 20261106-T6：待办卡列表/角标/占比饼图已全部改为 /workflow 真实接口数据，
+// data.ts 仅剩 TodoOrigin 这个归属维度类型仍被饼图使用
+import { type TodoOrigin } from '../data';
 import { type WeatherMeta, fetchWeatherMeta, formatToday } from '../utils/weather';
 import WecomIcon from './WecomIcon.vue';
 // 20260819-工作台设置：读取各卡片显示开关，控制本页面区块的渲染
@@ -56,12 +58,8 @@ import { getWorkbenchCardConfig, initWorkbenchConfig } from './workbench-config'
 /** 工作台卡片显示配置（响应式 ref，初始化后从后端加载） */
 const wbConfig = ref(getWorkbenchCardConfig());
 
-const appStore = useAppStore();
-/** 当前界面语言：data.ts 的 {zh,en} 语言对按它取值，保证演示数据跟随 UI 语言 */
-const lang = computed<'zh' | 'en'>(() => (appStore.locale === 'en-US' ? 'en' : 'zh'));
-
-/** 本地化后的静态数据（语言对 → 当前语言字符串，语言切换即时生效） */
-const todoList = computed(() => localizeDeep(_todoList, lang.value));
+const route = useRoute();
+const router = useRouter();
 
 /** 将 #hex 颜色转为 "r g b"（供覆盖 --primary-color，保持渐变/阴影使用 rgb(var(--primary-color)) 逻辑）；非 hex 返回空串 */
 function hexToRgbTriple(color: string | undefined): string {
@@ -197,8 +195,6 @@ const activeCategory = computed<CategoryView | undefined>(() =>
   displayCategories.value.find(c => c.id === activeCategoryId.value)
 );
 
-const pendingCount = computed(() => filteredTodoList.value.length);
-
 /* ── 日历 ── */
 const calDate = ref(new Date());
 const calYear = computed(() => calDate.value.getFullYear());
@@ -228,48 +224,6 @@ const calEvents: CalEvent[] = [
   { day: 15, title: $t('wecom.calEventClientVisit'), time: '14:00-15:30', color: '#EF4444' }
 ];
 
-/* ── 日历筛选（全部 / 本月 / 本周 / 今天）：控制日历格上的事项圆点 ── */
-type CalendarFilter = 'all' | 'month' | 'week' | 'today';
-const calendarFilter = ref<CalendarFilter>('all');
-/** 日历筛选 tab 切换 */
-const onCalFilterChange = onTabChange(calendarFilter);
-const calendarFilterTabs: { key: CalendarFilter; label: string }[] = [
-  { key: 'all', label: $t('common.all') },
-  { key: 'month', label: $t('wecom.thisMonth') },
-  { key: 'week', label: $t('wecom.thisWeek') },
-  { key: 'today', label: $t('wecom.today') }
-];
-
-/** 当前月份的天数（用于「本月」筛选时剔除越界日程） */
-const calDaysInMonth = computed(() => new Date(calYear.value, calMonth.value + 1, 0).getDate());
-
-/** 按日历筛选条件过滤日程；日历格上的圆点据此显示 */
-const filteredCalEvents = computed(() => {
-  const today = new Date();
-  const todayDay = today.getDate();
-  const todayMonth = today.getMonth();
-  const todayYear = today.getFullYear();
-  const todayWeekday = today.getDay() || 7; // 转为1-7（周一到周日）
-
-  // 计算本周的开始日期
-  const weekStart = new Date(today);
-  weekStart.setDate(todayDay - todayWeekday + 1);
-
-  switch (calendarFilter.value) {
-    case 'today':
-      return calEvents.filter(e => e.day === todayDay);
-    case 'week':
-      return calEvents.filter(e => {
-        const eventDate = new Date(todayYear, todayMonth, e.day);
-        return eventDate >= weekStart && eventDate <= today;
-      });
-    case 'month':
-      return calEvents.filter(e => e.day <= calDaysInMonth.value);
-    default:
-      return calEvents;
-  }
-});
-
 const calendarGrid = computed(() => {
   const year = calYear.value;
   const month = calMonth.value;
@@ -282,7 +236,7 @@ const calendarGrid = computed(() => {
   for (let i = 0; i < firstDay; i++) week.push({ day: 0, isToday: false, hasEvent: false });
   for (let d = 1; d <= daysInMonth; d++) {
     const ds = `${year}-${month}-${d}`;
-    week.push({ day: d, isToday: ds === todayStr, hasEvent: filteredCalEvents.value.some(e => e.day === d) });
+    week.push({ day: d, isToday: ds === todayStr, hasEvent: calEvents.some(e => e.day === d) });
     if (week.length === 7) {
       rows.push(week);
       week = [];
@@ -301,11 +255,6 @@ const selectedDay = ref(new Date().getDate());
 type TodoReadFilter = 'todo' | 'read' | 'notify'; // 一级：待办 / 待阅 / 通知
 const todoReadFilter = ref<TodoReadFilter>('todo');
 
-/** 二级筛选当前选中数据源 id（'all'=全部聚合） */
-const todoFilter = ref('all');
-/** 二级 tab 切换 */
-const onTodoFilterChange = onTabChange(todoFilter);
-
 /* ── 一级 tab：待办 / 已办 / 抄送 ── */
 /* 20261015-chenweihua：补图标。图标名刻意与顶部问候卡「待办/待阅/通知」三块统计保持一致
  * （clipboard-check / book-open / bell）—— 同一个概念在同一页面用同一个图标，避免语义分裂。
@@ -319,7 +268,7 @@ const todoReadTabs = [
 ];
 
 /**
- * 全页面 tab 栏（待办一级 / 待办二级 / 日历筛选 / 通知公告 / 系统应用分类）统一改用
+ * 全页面 tab 栏（待办一级 / 日历筛选 / 通知公告 / 系统应用分类）统一改用
  * naive-ui 的 NTabs（type="line"），下面用到的两个基础设施 —— syncTabsBar（函数式 ref，
  * 补测首帧下划线）与 onTabChange（value 类型收窄工厂）—— 抽到
  * @/composables/use-line-tabs.ts 与其余页面共享，原理与注意事项见该文件注释。
@@ -329,54 +278,6 @@ const todoReadTabs = [
 
 /** 一级 tab（待办/待阅/通知）切换 */
 const onReadTabChange = onTabChange(todoReadFilter);
-
-/* ── 二级 tab：由工作台设置的数据源动态生成（恒含「全部」聚合） ── */
-const todoFilterTabs = computed(() => {
-  const sources = (wbConfig.value.statSources || []).filter(s => s.enabled && s.id !== 'all');
-  return [{ key: 'all', label: $t('common.all') }, ...sources.map(s => ({ key: s.id, label: s.name }))];
-});
-
-/**
- * 单个数据源过滤规则。
- * 后端对接前先按已知 id 走本地 mock 规则；未知/新增数据源暂返回空，待后端联调替换为真实取数。
- */
-function sourceFilterRule(key: string, list: TodoItem[]) {
-  if (key === 'all') return list;
-  if (key === 'hr') return list.filter(t => t.type === 'notice' || t.type === 'task');
-  if (key === 'erp') return list.filter(t => t.type === 'approval');
-  if (key === 'finance') {
-    // 财务类待办以 data.ts 中的 finance 判别字段标记，避免按标题字符串匹配（标题已语言对化）
-    return list.filter(t => t.finance === true);
-  }
-  return [];
-}
-
-// 20261105-chenweihua：原 todoCountByRead（按演示数据算一级 tab 角标）已删 ——
-// 一级 tab 角标改取 /workflow/task/counts，见下方 flowTabCounts。
-const todoCountByFilter = computed(() => {
-  const counts: Record<string, number> = { all: filteredByRead.value.length };
-  for (const tab of todoFilterTabs.value) {
-    if (tab.key !== 'all') counts[tab.key] = sourceFilterRule(tab.key, filteredByRead.value).length;
-  }
-  return counts;
-});
-
-/* 先按 待办/待阅/通知 过滤 */
-const filteredByRead = computed(() => {
-  switch (todoReadFilter.value) {
-    case 'todo':
-      return todoList.value.filter(t => ['approval', 'task'].includes(t.type));
-    case 'read':
-      return todoList.value.filter(t => ['cc'].includes(t.type));
-    case 'notify':
-      return todoList.value.filter(t => ['notice'].includes(t.type));
-    default:
-      return todoList.value;
-  }
-});
-
-/* 再按 数据源 过滤（复用 sourceFilterRule，保证与筛选 tab 计数一致） */
-const filteredTodoList = computed(() => sourceFilterRule(todoFilter.value, filteredByRead.value));
 
 /* ────────────────────────────────────────────────────────────────────────────
  * 20261105-chenweihua：待办卡列表接流程审批真实数据（不再是演示数据）
@@ -463,6 +364,15 @@ const flowTodoList = computed(() => flowRowsCache.value[todoReadFilter.value] ||
 /** 一级 tab 角标数量（来自 /workflow/task/counts，与审批页一致） */
 const flowTabCounts = ref<Record<TodoReadFilter, number>>({ todo: 0, read: 0, notify: 0 });
 
+/** 顶部问候/轮播/统计处的「待办 N 项」= 真实「待我办理」数（20261106-T6：原取演示 todoList 长度） */
+const pendingCount = computed(() => flowTabCounts.value.todo);
+
+/**
+ * 待办占比饼图的三类归属数（20261106-T6：与角标同一次 /workflow/task/counts 请求取齐）：
+ *   created=我新建 → myApplyCount（我的申请）  handle=我办理（待我处理）→ todoCount  cc=抄送我的 → ccCount
+ */
+const todoOriginCounts = ref<Record<TodoOrigin, number>>({ created: 0, handle: 0, cc: 0 });
+
 async function loadFlowTodos(tab: TodoReadFilter) {
   if (flowRowsCache.value[tab]) return;
   try {
@@ -473,7 +383,7 @@ async function loadFlowTodos(tab: TodoReadFilter) {
   }
 }
 
-/** 一次请求拿齐三个角标（counts 接口本身就聚合了全部 tab，不必按 tab 发三次） */
+/** 一次请求拿齐角标与饼图归属数（counts 接口本身就聚合了全部 tab，不必按 tab 发多次） */
 async function loadFlowTabCounts() {
   const userId = authStore.userInfo?.user?.userId;
   try {
@@ -483,6 +393,11 @@ async function loadFlowTabCounts() {
       todo: Number(data[FLOW_TAB_COUNT_KEY.todo]) || 0,
       read: Number(data[FLOW_TAB_COUNT_KEY.read]) || 0,
       notify: Number(data[FLOW_TAB_COUNT_KEY.notify]) || 0
+    };
+    todoOriginCounts.value = {
+      created: Number(data.myApplyCount) || 0,
+      handle: Number(data.todoCount) || 0,
+      cc: Number(data.ccCount) || 0
     };
   } catch (err) {
     console.error('[Workbench] 流程任务角标加载失败:', err);
@@ -527,21 +442,17 @@ const todoOriginMeta: Record<TodoOrigin, { label: string; color: string }> = {
 /** 图例与扇区的固定顺序 */
 const todoOriginOrder: TodoOrigin[] = ['created', 'handle', 'cc'];
 
-/** 缺省归属：历史数据没有 origin 字段时统一按「我办理」计 */
-function resolveTodoOrigin(item: { origin?: TodoOrigin }): TodoOrigin {
-  return item.origin ?? 'handle';
-}
-
 /**
- * 饼图数据源：只跟随「数据源」筛选（全部/人事系统/ERP/财务），
- * **不跟随**「待办/待阅/通知」—— 后者是列表维度的切换，而三类归属要同时可见才有比例意义
- * （否则默认停在「待办」时，抄送类恒为 0，橙色扇区永远不出现）。
+ * 饼图数据源（20261106-T6：改为 /workflow/task/counts 真实计数）：
+ * **不跟随**「待办/已办/抄送」一级 tab —— 一级 tab 是列表维度的切换，
+ * 而三类归属要同时可见才有比例意义（否则默认停在「待办」时，抄送类恒为 0，橙色扇区永远不出现）。
+ * 原「数据源」二级 tab（全部/人事系统/ERP/财务）为演示口径、后端无对应分类能力，已随本任务移除。
  */
 const todoOriginPie = computed(() => {
-  const list = sourceFilterRule(todoFilter.value, todoList.value);
-  const total = list.length;
+  const counts = todoOriginCounts.value;
+  const total = todoOriginOrder.reduce((sum, key) => sum + (counts[key] || 0), 0);
   const items = todoOriginOrder.map(key => {
-    const value = list.filter(t => resolveTodoOrigin(t) === key).length;
+    const value = counts[key] || 0;
     const meta = todoOriginMeta[key];
     return {
       key,
@@ -599,9 +510,12 @@ function openRiliCalendar() {
 
 /* ── 信息栏目（工作台设置勾选的「业务类型=信息」分类；tab=分类名，列表=分类下文章） ──
  * 20261105-chenweihua：原「通知公告/重要信息」静态演示列表改为 /fe/info-c/article/page 动态取数，
- * tab 的 key 即应用分类 id（Long → String 归一化），badge 为该栏目已发布文章总数。 */
-/** 信息栏目 tab（key=分类 id，label=分类名，count=文章总数，icon=分类图标编码） */
-const noticeColumnTabs = ref<{ key: string; label: string; count: number; icon: string }[]>([]);
+ * tab 的 key 即应用分类 id（Long → String 归一化）。
+ * 20261106：tab 角标原来是「该栏目已发布文章总数」，且只在切到该 tab 时才赋值，
+ * 未选中的栏目永远是 0。角标语义改成当前用户在该栏目的未读文章数，
+ * 由 /fe/info-c/interact/column-counts 一次性取全部栏目，与选中哪个 tab 无关。 */
+/** 信息栏目 tab（key=分类 id，label=分类名，unread=该栏目未读文章数，icon=分类图标编码） */
+const noticeColumnTabs = ref<{ key: string; label: string; unread: number; icon: string }[]>([]);
 /** 当前激活的信息栏目 tab（分类 id 字符串，空串=未配置栏目） */
 const activeNoticeTab = ref<string>('');
 /** 栏目 tab 切换（仅切 key，文章由 watch 统一加载，避免重复请求） */
@@ -609,19 +523,47 @@ const onNoticeTabChange = (key: string) => {
   activeNoticeTab.value = key;
 };
 
-/** 栏目文章行（type=栏目名/来源，text=标题，date=发布日期） */
+/** 栏目文章行（text=标题，date=发布日期，unread=当前用户未读） */
 interface NoticeRow {
   id: string;
-  type: string;
   text: string;
   date: string;
+  unread: boolean;
 }
 
 /** 当前栏目文章列表（最多展示 8 条） */
 const activeNoticeList = ref<NoticeRow[]>([]);
 
 /**
- * 加载当前激活栏目的文章，并同步该栏目 badge 总数
+ * 打开信息模块页面（详情 / 信息中心列表）。
+ *
+ * 工作台有两种宿主，跳转方式必须区分：
+ *  - /wecom/workbench 独立路由页（layout.base）→ 同标签 router.push，
+ *    顶部标签栏会并排出一个「信息详情」tab，与 /info/portal、/info/news/list 的口径一致；
+ *  - /wecom 企业微信 SPA 内嵌（layout.blank）→ 不能 router.push，
+ *    否则整个 SPA 会被后台框架页顶掉（左侧导航、子 Tab 全部消失），只能新标签页打开。
+ */
+function openInfoPage(path: string) {
+  if (!path) return;
+  if (route.name === 'wecom') {
+    window.open(`${window.location.origin}${path}`, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  router.push(path);
+}
+
+function openNoticeDetail(id: string) {
+  if (!id) return;
+  openInfoPage(`/info/news/detail/${id}`);
+}
+
+/** 栏目 tab 行右侧「更多」→ 信息中心列表页 */
+function openInfoColumn() {
+  openInfoPage('/info/portal/column');
+}
+
+/**
+ * 加载当前激活栏目的文章
  * 文章模型无独立发布时间字段，日期取 createTime（YYYY-MM-DD）
  */
 async function loadNoticeArticles() {
@@ -640,13 +582,35 @@ async function loadNoticeArticles() {
     if (error) return;
     activeNoticeList.value = ((data?.list || []) as InfoArticle[]).map(a => ({
       id: String(a.id),
-      type: a.columnName || col.label,
       text: a.articleTitle || '',
-      date: (a.createTime || '').slice(0, 10)
+      date: (a.createTime || '').slice(0, 10),
+      unread: !a.readFlag
     }));
-    col.count = data?.total ?? 0;
   } catch (err) {
     console.error('[Workbench] 信息栏目文章加载失败:', err);
+  }
+}
+
+/**
+ * 一次取回全部信息栏目的未读数并写进各 tab 角标。
+ * 接口返回的列名值经全局 Jackson 配置全是字符串，这里必须 Number 转换后再比较，
+ * 否则 '0' > 0 为假但 '10' 这类字符串参与排序/比较时口径不稳。
+ */
+async function loadNoticeColumnUnread() {
+  const ids = noticeColumnTabs.value.map(t => t.key);
+  if (!ids.length) return;
+  try {
+    const { data, error } = await fetchInfoColumnCounts(ids.join(','));
+    if (error) return;
+    const unreadByColumn: Record<string, number> = {};
+    (data || []).forEach(item => {
+      unreadByColumn[String(item.columnId)] = Number(item.unRead) || 0;
+    });
+    noticeColumnTabs.value.forEach(t => {
+      t.unread = unreadByColumn[t.key] ?? 0;
+    });
+  } catch (err) {
+    console.error('[Workbench] 信息栏目未读数加载失败:', err);
   }
 }
 
@@ -932,10 +896,12 @@ async function loadDynamicSections() {
     key: id,
     label: categoryNameMap.value[id] || id,
     icon: categoryIconMap.value[id] || '',
-    count: 0
+    unread: 0
   }));
   if (!colIds.includes(activeNoticeTab.value)) activeNoticeTab.value = colIds[0] ?? '';
   loadNoticeArticles();
+  // 角标取的是「当前用户在各栏目的未读数」，一次接口覆盖全部栏目，不随 tab 切换变化
+  loadNoticeColumnUnread();
 
   // 4. 常用资料
   loadMaterials();
@@ -945,10 +911,12 @@ async function loadDynamicSections() {
   await loadBoundNoticeCarouselSlides();
   startNoticeCarousel();
 
-  // 6. 20261105-chenweihua：待办卡的流程任务与角标 —— 卡片没配置显示就不发请求。
+  // 6. 20261105-chenweihua：待办卡的流程任务与角标 —— 卡片没配置显示就不发列表请求。
   //    两个接口互不依赖，并发拉；各自内部已捕获异常，此处不 await，不阻塞其它卡片首屏。
+  //    20261106-chenweihua：角标（counts）改为无条件拉取 —— 顶部问候卡、轮播右侧统计、
+  //    动态数据统计卡都用 pendingCount 展示「待我办理」真实数，不再依赖演示数据。
+  loadFlowTabCounts();
   if (cfg.todoCalendarCard) {
-    loadFlowTabCounts();
     loadFlowTodos(todoReadFilter.value);
   }
 }
@@ -1587,23 +1555,6 @@ function materialNextPage() {
                       {{ $t('wecom.more') }}
                     </button>
                   </div>
-                  <!--
-                    日历筛选 tabs（全部 / 本月 / 本周 / 今天）
-                    20261029-chenweihua：与页面其他各组 tab 统一改用 naive-ui NTabs（type="line"）。
-                    纯文字标签（无图标、无角标），不需要 .wecom-tab-label 包层，直接放 NTab 默认插槽。
-                  -->
-                  <NTabs
-                    :ref="syncTabsBar"
-                    :value="calendarFilter"
-                    type="line"
-                    size="small"
-                    class="cal-filter-tabs wecom-tabs"
-                    @update:value="onCalFilterChange"
-                  >
-                    <NTab v-for="item in calendarFilterTabs" :key="item.key" :name="item.key">
-                      {{ item.label }}
-                    </NTab>
-                  </NTabs>
                   <div class="cal-grid">
                     <div v-for="w in weekDays" :key="w" class="cal-weekday">{{ w }}</div>
                     <template v-for="row in calendarGrid" :key="row[0].day + '_' + row[6].day">
@@ -1659,7 +1610,7 @@ function materialNextPage() {
                   </div>
                 </div>
 
-                <!-- 右栏：待办（待办/待阅/通知 tabs + 数据源 tabs + 列表） -->
+                <!-- 右栏：待办（待办/待阅/通知 tabs + 列表） -->
                 <div class="todo-panel">
                   <div class="todo-panel-head">
                     <!--
@@ -1668,7 +1619,7 @@ function materialNextPage() {
                       naive-ui 的 NTabs（type="line"：文字 + 底部滑动下划线），先对比观感。
                       要点：
                        1. 只用框架的「Tab 栏」—— 子元素用 NTab 而不是 NTabPane：下方列表由
-                          一级 todoReadFilter 与二级 todoFilter 双维过滤后统一渲染，不属于任何一个
+                          一级 todoReadFilter 对应的审批接口直接渲染，不属于任何一个
                           面板，用 NTab 可以连空的 pane 容器都不生成（与 theme-drawer、
                           IconLibrarySelector 等处的用法一致）。
                        2. 图标 + 文字 + 角标放 NTab 默认插槽（框架自定义 Tab 标签的标准做法），
@@ -1704,28 +1655,12 @@ function materialNextPage() {
                         </span>
                       </NTab>
                     </NTabs>
-                    <!-- 二级 tabs：全部 / 人事系统 / ERP / 财务（居右，margin-left:auto 见样式） -->
-                    <NTabs
-                      :ref="syncTabsBar"
-                      :value="todoFilter"
-                      type="line"
-                      size="small"
-                      class="todo-filter-tabs wecom-tabs"
-                      @update:value="onTodoFilterChange"
-                    >
-                      <NTab v-for="tab in todoFilterTabs" :key="tab.key" :name="tab.key">
-                        <span class="wecom-tab-label">
-                          <span>{{ tab.label }}</span>
-                          <span v-if="todoCountByFilter[tab.key] > 0" class="wecom-tab-badge">
-                            {{ todoCountByFilter[tab.key] }}
-                          </span>
-                        </span>
-                      </NTab>
-                    </NTabs>
                   </div>
                   <!--
                     20261105-chenweihua：列表改为流程审批真实数据（flowTodoList），
-                    数据源就是当前一级 tab 对应的审批接口，二级数据源 tabs 仍是演示数据、不过滤本列表。
+                    数据源就是当前一级 tab 对应的审批接口。
+                    20261106-T6：原「数据源」二级 tabs（全部/人事系统/ERP/财务）按演示数据过滤、
+                    后端无任务→数据源分类能力，属演示占位，已连同假计数一并移除（不留假接口空壳）。
                     点标题 = 审批页该 tab 的行内按钮（待办→办理，已办/抄送→查看），
                     因此标题单独承担点击，整行不做 click（避免与将来在行内加操作按钮冲突）。
                   -->
@@ -1829,35 +1764,47 @@ function materialNextPage() {
                 两张卡片标题同款的行内红色胶囊角标 .wecom-tab-badge —— 五组的标签结构统一成
                 「图标 + 文字 + 角标」，不再有第六种计数写法。
               -->
-              <NTabs
-                :ref="syncTabsBar"
-                :value="activeNoticeTab"
-                type="line"
-                size="small"
-                class="sh-hero-tabs wecom-tabs"
-                @update:value="onNoticeTabChange"
-              >
-                <NTab v-for="t in noticeColumnTabs" :key="t.key" :name="t.key">
-                  <span class="wecom-tab-label">
-                    <!-- 20261105：栏目图标改用【应用分类】配置的分类图标；未配置则整段不渲染、不占位 -->
-                    <SmartIcon v-if="t.icon" :icon="t.icon" :size="15" inherit-color />
-                    <span>{{ t.label }}</span>
-                    <span v-if="t.count > 0" class="wecom-tab-badge">{{ t.count }}</span>
-                  </span>
-                </NTab>
-              </NTabs>
+              <!--
+                20261106：栏目 tab 行右侧加「更多」，与 tab 同一行居右，点击进信息中心列表页。
+                NTabs 自身是 width:auto 的行内 flex（见 wecom-tabs.css），套一层 flex 行容器
+                靠 margin-left:auto 把「更多」顶到最右，不改框架组件的宽度行为。
+              -->
+              <div class="sh-hero-tabs-row">
+                <NTabs
+                  :ref="syncTabsBar"
+                  :value="activeNoticeTab"
+                  type="line"
+                  size="small"
+                  class="sh-hero-tabs wecom-tabs"
+                  @update:value="onNoticeTabChange"
+                >
+                  <NTab v-for="t in noticeColumnTabs" :key="t.key" :name="t.key">
+                    <span class="wecom-tab-label">
+                      <!-- 20261105：栏目图标改用【应用分类】配置的分类图标；未配置则整段不渲染、不占位 -->
+                      <SmartIcon v-if="t.icon" :icon="t.icon" :size="15" inherit-color />
+                      <span>{{ t.label }}</span>
+                      <span v-if="t.unread > 0" class="wecom-tab-badge">{{ t.unread }}</span>
+                    </span>
+                  </NTab>
+                </NTabs>
+                <span class="sh-hero-more" @click="openInfoColumn">
+                  更多
+                  <Icon icon="mdi:chevron-right" :size="14" />
+                </span>
+              </div>
               <div class="sh-hero-notice-list">
                 <div
                   v-for="n in activeNoticeList"
-                  :key="n.text"
+                  :key="n.id"
                   class="sh-notice-item"
                   role="button"
                   tabindex="0"
-                  @click="window.$message?.info?.($t('wecom.demoMsgPending'))"
+                  @click="openNoticeDetail(n.id)"
                   @keydown.enter.prevent="$event.currentTarget?.click()"
                   @keydown.space.prevent="$event.currentTarget?.click()"
                 >
-                  <span class="sh-notice-type">{{ n.type }}</span>
+                  <!-- 20261105-chenweihua：标题前的栏目分类标签去掉（同一个栏目已在 tab 上标出，重复占位） -->
+                  <span v-if="n.unread" class="unread-new-tag">new</span>
                   <span class="sh-notice-title">{{ n.text }}</span>
                   <span class="sh-notice-date">{{ n.date }}</span>
                 </div>
@@ -1978,13 +1925,38 @@ function materialNextPage() {
         <div class="material-section">
           <div class="main-card material-card">
             <div class="card-header">
-              <!-- 20261029-chenweihua：与「常用入口」标题、各组 tabs 统一观感，复用 .wecom-tab-label / .wecom-tab-badge -->
+              <!-- 20261029-chenweihua：与「常用入口」标题、各组 tabs 统一观感，复用 .wecom-tab-label -->
               <div class="card-title">
-                <span class="card-title-btn wecom-tab-label">
+                <!--
+                  20261106：钻进文件夹后面包屑直接占标题位（原先在标题下方另起一行）。
+                  第 0 级固定是「常用资料」本身（对应配置勾选的资料），点它即退出钻取回到该层；
+                  末级是当前目录，渲染成纯文本不可点（点了没意义）。
+                  未钻取时：folder-open 图标 + 「常用资料」。
+                  20261106：原标题后的红色角标取的是资料条目数，不是未读标记，按需求删除 ——
+                  本页 .wecom-tab-badge 从此只表示「未读数」。
+                -->
+                <div v-if="materialCrumbs.length" class="material-breadcrumb">
+                  <span class="material-crumb" role="button" tabindex="0" @click="goMaterialCrumb(-1)">
+                    <WecomIcon name="chevron-left" :size="12" color="#999" />
+                    {{ $t('wecom.commonMaterials') }}
+                  </span>
+                  <span v-for="(crumb, i) in materialCrumbs" :key="crumb.id" class="material-crumb-group">
+                    <span class="material-crumb-sep">/</span>
+                    <span
+                      class="material-crumb"
+                      :class="{ 'is-current': i === materialCrumbs.length - 1 }"
+                      :role="i === materialCrumbs.length - 1 ? undefined : 'button'"
+                      :tabindex="i === materialCrumbs.length - 1 ? undefined : 0"
+                      @click="goMaterialCrumb(i)"
+                    >
+                      {{ crumb.name }}
+                    </span>
+                  </span>
+                </div>
+                <span v-else class="card-title-btn wecom-tab-label">
                   <!-- 20261015-chenweihua：原用 folder，它是彩色填充图标（内部写死 #FFC53D，忽略 color prop），与分类 tab 的线性图标不是一套风格；改用同义的线性 folder-open -->
                   <WecomIcon name="folder-open" :size="14" color="rgb(var(--primary-color))" />
                   <span>{{ $t('wecom.commonMaterials') }}</span>
-                  <span class="wecom-tab-badge">{{ visibleMaterialList.length }}</span>
                 </span>
               </div>
               <div class="material-header-right">
@@ -2018,30 +1990,6 @@ function materialNextPage() {
                 <!-- 更多入口 -->
                 <span class="material-more">{{ $t('wecom.more') }}</span>
               </div>
-            </div>
-
-            <!--
-              20261105-chenweihua：目录面包屑 —— 只有钻进文件夹后才出现。
-              第 0 级固定是「常用资料」本身（对应配置勾选的资料），点它即退出钻取回到该层；
-              末级是当前目录，渲染成纯文本不可点（点了没意义）。
-            -->
-            <div v-if="materialCrumbs.length" class="material-breadcrumb">
-              <span class="material-crumb" role="button" tabindex="0" @click="goMaterialCrumb(-1)">
-                <WecomIcon name="chevron-left" :size="12" color="#999" />
-                {{ $t('wecom.commonMaterials') }}
-              </span>
-              <span v-for="(crumb, i) in materialCrumbs" :key="crumb.id" class="material-crumb-group">
-                <span class="material-crumb-sep">/</span>
-                <span
-                  class="material-crumb"
-                  :class="{ 'is-current': i === materialCrumbs.length - 1 }"
-                  :role="i === materialCrumbs.length - 1 ? undefined : 'button'"
-                  :tabindex="i === materialCrumbs.length - 1 ? undefined : 0"
-                  @click="goMaterialCrumb(i)"
-                >
-                  {{ crumb.name }}
-                </span>
-              </span>
             </div>
 
             <!-- ── 列表视图（默认，分页） ── -->
@@ -3034,7 +2982,9 @@ function materialNextPage() {
  * 因此不用 NTabs，只用 CSS 把 .card-title-btn 写成「一个选中态的 line tab」的外观。
  * 该规则与其余观感规则同在 src/styles/css/wecom-tabs.css（本页末尾以 <style scoped src> 引入），
  * 因此这里不再单独声明。
- * 外层 .card-title 不再有任何特殊样式，沿用上方基础规则（日历卡的 h3.card-title 与之共用，不能动）。 */
+ * 外层 .card-title 不再有任何特殊样式，沿用上方基础规则（日历卡的 h3.card-title 与之共用，不能动）。
+ * 20261106：需求「标题文字不要加粗」在共享规则里落地 —— .card-header .card-title-btn 显式 font-weight:400，
+ * 覆盖基础 .card-title 的 600（只作用于这两枚标题，日历卡 h3.card-title 不受影响）。 */
 
 /* ═══ 动态数据（统计卡片行） ═══ */
 .stat-cards-row {
@@ -3207,6 +3157,30 @@ function materialNextPage() {
   margin-top: 6px;
   margin-bottom: 12px;
 }
+/* 20261106：栏目 tab 行 = tab 组 + 居右「更多」。
+   tab 组保持 wecom-tabs.css 的 width:auto/flex:0 0 auto，「更多」用 margin-left:auto 顶到最右；
+   下边距由本行统一给，tab 组自身的 margin-bottom 在这里让位（否则和「更多」基线错位）。 */
+.sh-hero-tabs-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.sh-hero-tabs-row .sh-hero-tabs {
+  margin-bottom: 0;
+}
+.sh-hero-more {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.sh-hero-more:hover {
+  color: rgb(var(--primary-color));
+}
 .cal-nav {
   display: flex;
   align-items: center;
@@ -3372,16 +3346,22 @@ function materialNextPage() {
 }
 
 /* 待办占比饼图：我新建 / 我办理 / 抄送我的 */
+/*
+  20261106：饼图往上贴近日历。.cal-side 用的是统一 flex gap(10px)，
+  单独收紧这一档只能靠负 margin 抵消，同时去掉自身 4px 的上内边距。
+*/
 .origin-chart {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding-top: 4px;
+  padding-top: 0;
+  margin-top: -6px;
 }
+/* 饼图尺寸按「日历 + 饼图整栏不滚动」定：再大就把图挤到卡片外面（这一栏 overflow-y:auto，超出只会看不见） */
 .origin-chart-pie {
-  width: 110px;
-  height: 110px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -3554,15 +3534,6 @@ function materialNextPage() {
 }
 .sh-notice-item:hover {
   background: var(--hover-bg-color);
-}
-.sh-notice-type {
-  font-size: 11px;
-  font-weight: 600;
-  color: #2563eb;
-  background: #eff6ff;
-  border-radius: 6px;
-  padding: 2px 9px;
-  flex-shrink: 0;
 }
 .sh-notice-title {
   flex: 1;
@@ -3989,7 +3960,8 @@ function materialNextPage() {
 }
 /*
   20261105-chenweihua：资料卡目录面包屑 + 空态。
-  面包屑只在钻进文件夹后出现：可点项主色+手型，末级 .is-current 用正文色、不可点（就是当前目录）。
+  20261106：面包屑不再另起一行，改放标题位（与「常用资料 + 角标」二选一），所以去掉原先为独立行准备的上内边距。
+  可点项主色+手型，末级 .is-current 用正文色、不可点（就是当前目录）。
   .material-empty 覆盖「配置项已失效」与「空文件夹」两种空列表，避免卡片体直接空白没有反馈。
 */
 .material-breadcrumb {
@@ -3997,7 +3969,6 @@ function materialNextPage() {
   align-items: center;
   flex-wrap: wrap;
   gap: 2px;
-  padding: 6px 10px 0;
   font-size: 12px;
   color: var(--text-3);
 }
@@ -4153,3 +4124,6 @@ function materialNextPage() {
   避免两处各抄一份后走样。
 -->
 <style scoped src="../../../styles/css/wecom-tabs.css"></style>
+
+<!-- 20261106：未读文章标题前的「new」标记，与 /info/portal、/info/portal/column 共用同一份规则 -->
+<style scoped src="../../../styles/css/info-unread-new.css"></style>

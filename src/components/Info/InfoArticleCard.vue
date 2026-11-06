@@ -89,14 +89,14 @@ function goDetail() {
     safeOpenUrl(resolveMediaUrl(props.article.link), '_blank');
     return;
   }
-  router.push(`/info/article/detail/${props.article.id}`);
+  router.push(`/info/news/detail/${props.article.id}`);
 }
 
 /** 卡片内点赞（阻止冒泡） */
 async function handleLike(e: Event) {
   e.stopPropagation();
   try {
-    const result = await saveInfoLike(String(props.article.id));
+    const { data: result } = await saveInfoLike(String(props.article.id));
     liked.value = result === 1;
     likeCount.value += result === 1 ? 1 : -1;
     if (likeCount.value < 0) likeCount.value = 0;

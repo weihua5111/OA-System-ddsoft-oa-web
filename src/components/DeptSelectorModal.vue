@@ -44,35 +44,6 @@ interface Props {
   zIndex?: number;
 }
 
-/**
- * 部门主键类型。
- * 20261103：后端 lazyTree 的 id 是「字符串」（含雪花 ID，如 2086281810862362626），
- * 声明成 number 会诱导调用方做数值转换从而丢精度，故如实写成 string | number，
- * 组件内部全程原样透传、不做任何转换。
- */
-type DeptKey = string | number;
-
-interface DeptItem {
-  id: DeptKey;
-  /**
-   * NTree 节点主键，取值与 id 完全一致。
-   * 20261103：naive-ui 的 NTree 只认 node[keyField]（keyField 默认 'key'），
-   * 原数据没有 key，导致展开/勾选所引用的键全是 undefined。
-   */
-  key: DeptKey;
-  deptId?: DeptKey;
-  name: string;
-  /**
-   * 与 name 同值。兼容按 title 取名的调用方（如 UserConfigPanel 的
-   * handleDeptSelected 用 depts.map(d => d.title) 拼展示名），
-   * 缺这个字段时那边会显示成 "undefined、undefined"。
-   */
-  title: string;
-  parentId?: DeptKey;
-  children?: DeptItem[];
-  isLeaf?: boolean;
-}
-
 /** API返回的部门数据格式 */
 interface RawDeptItem {
   deptId?: DeptKey;
@@ -329,6 +300,43 @@ watch(
 onMounted(() => {
   loadDeptTree();
 });
+</script>
+
+<script lang="ts">
+/**
+ * 部门主键类型。
+ * 20261103：后端 lazyTree 的 id 是「字符串」（含雪花 ID，如 2086281810862362626），
+ * 声明成 number 会诱导调用方做数值转换从而丢精度，故如实写成 string | number，
+ * 组件内部全程原样透传、不做任何转换。
+ */
+export type DeptKey = string | number;
+
+/**
+ * 部门节点。
+ * 放在独立的 <script> 块里导出：<script setup> 内不允许 export，
+ * 而 components/selector/index.ts 要从这里转出 DeptItem 给调用方，
+ * 不导出的话调用方的 DeptItem 会塌成 any，回调参数随之被判隐式 any。
+ */
+export interface DeptItem {
+  id: DeptKey;
+  /**
+   * NTree 节点主键，取值与 id 完全一致。
+   * 20261103：naive-ui 的 NTree 只认 node[keyField]（keyField 默认 'key'），
+   * 原数据没有 key，导致展开/勾选所引用的键全是 undefined。
+   */
+  key: DeptKey;
+  deptId?: DeptKey;
+  name: string;
+  /**
+   * 与 name 同值。兼容按 title 取名的调用方（如 UserConfigPanel 的
+   * handleDeptSelected 用 depts.map(d => d.title) 拼展示名），
+   * 缺这个字段时那边会显示成 "undefined、undefined"。
+   */
+  title: string;
+  parentId?: DeptKey;
+  children?: DeptItem[];
+  isLeaf?: boolean;
+}
 </script>
 
 <template>

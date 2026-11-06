@@ -10,7 +10,11 @@
 import { onMounted, ref } from 'vue';
 import { NButton, NCard, NCheckbox, useMessage } from 'naive-ui';
 import { fetchGetAllAppClassifyList } from '@/service/api/app-classify';
-import { fetchInfoSystemConfig, saveInfoSystemConfig } from '@/service/api/info/system';
+import { fetchInfoSystemConfig, readInfoConfigMap, saveInfoSystemConfig } from '@/service/api/info/system';
+
+// 组件名与路由名保持一致：KeepAlive 的 include 按路由名收集，名字对不上就缓存不到
+// eslint-disable-next-line vue/component-definition-name-casing -- 刻意用路由名（info_system_config），不能用 PascalCase
+defineOptions({ name: 'info_system_config' });
 
 interface ClassifyTreeNode {
   id: string | number;
@@ -94,7 +98,7 @@ async function loadClassifyTree() {
 async function loadConfig() {
   try {
     const res = await fetchInfoSystemConfig();
-    const data = (res as any)?.data ?? {};
+    const data = readInfoConfigMap(res);
     if (data.home_config) {
       homeConfig.value = JSON.parse(data.home_config);
     }

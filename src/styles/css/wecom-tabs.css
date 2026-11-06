@@ -78,11 +78,13 @@
  * + 框架 small 档的字号/内边距（naive tabFontSizeSmall = 14px、tabPaddingSmallLine = "6px 0"、
  * .n-tabs-bar 高 2px）。下划线用 border-bottom 而不是绝对定位伪元素，少一层定位依赖。
  * display/align-items/gap 由模板同时挂的 .wecom-tab-label 提供，这里不重复声明。
- * font-weight 不写死，继承各页基础 .card-title 的 600 —— 它是卡片标题，用框架 tab 的 400
- * 会削弱标题层级；除此之外观感与各组 NTabs 完全一致。 */
+ * 20261106：字重显式写 400 —— 原先不写、继承各页基础 .card-title 的 600，
+ * 「常用入口」「常用资料」两个标题因此带粗体，与需求不符。
+ * 除此之外观感与各组 NTabs（框架 small 档 tab 同为 400）完全一致。 */
 .card-header .card-title-btn {
   padding: 6px 0;
   border-bottom: 2px solid rgb(var(--primary-color));
   color: rgb(var(--primary-color));
   font-size: 14px;
+  font-weight: 400;
 }

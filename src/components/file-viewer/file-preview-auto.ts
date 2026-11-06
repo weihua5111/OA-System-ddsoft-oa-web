@@ -1,6 +1,6 @@
 import { fileNameFromPath, isFlyfishOfficePreviewable } from './resolve-file-url';
 import { isFilePreviewHostMounted, requestFilePreviewHost, waitForFilePreviewHost } from './host-bootstrap';
-import { openFilePreview } from './open-file-preview';
+import { openFilePreview, tryOpenFilePreviewWindow } from './open-file-preview';
 import { warmPreviewOnIntent } from './prefetch-engines';
 import { startFlyfishPrefetch } from './flyfish-prefetch';
 import { isFileTooLargeForOnlinePreview } from './preview-limits';
@@ -18,6 +18,9 @@ const AUTO_PREVIEW_EXT_RE =
   /\.(pdf|docx?|xlsx?|pptx?|csv|txt|md|rtf|odt|ods|odp|wps|et|dps|pages|numbers|key|jpe?g|png|gif|bmp|webp|svg)$/i;
 
 const DANGEROUS_EXT_RE = /\.(exe|msi|bat|cmd|ps1|sh|dll|vbs|jar|apk|com|scr)$/i;
+
+/** 可信文件名：以合法扩展名结尾。整行文本（含大小/时间）不满足，不能拿去选预览引擎 */
+const FILE_NAME_RE = /\.[a-z0-9]{1,8}$/i;
 
 const SKIP_ATTR = 'data-no-file-preview';
 const DOWNLOAD_ONLY_ATTR = 'data-download-only';
@@ -209,23 +212,35 @@ function onDocumentClick(event: MouseEvent) {
   const target = canOpen(el);
   if (!target) return;
 
-  let name = fileNameFromElement(el, target.href);
-  if (target.fileId != null && !/\.[a-z0-9]+$/i.test(name)) {
-    name = el.getAttribute('data-file-name') || name;
+  const name = fileNameFromElement(el, target.href);
+  const hrefPreviewable = looksLikeAutoPreviewUrl(target.href);
+  // 只有文件 ID、名字不是合法文件名（自动解析常把整行的类型/大小/时间拼进来）、
+  // URL 也推断不出类型时，拦截只会用脏名字打开一个「暂不支持在线预览」的弹窗。
+  // 这类页面多半已自己接入 openFilePreview，放行让业务侧传干净参数。
+  if (target.fileId != null && !FILE_NAME_RE.test(name) && !hrefPreviewable) {
+    return;
   }
-  if (target.fileId == null && !looksLikeAutoPreviewUrl(target.href) && !isFlyfishOfficePreviewable(name)) {
+  if (target.fileId == null && !hrefPreviewable && !isFlyfishOfficePreviewable(name)) {
     return;
   }
 
   event.preventDefault();
   event.stopPropagation();
 
-  openAfterHost({
+  const opts = {
     fileHref: target.href,
     fileName: name,
     fileId: target.fileId,
     fileSize: extractFileSize(el)
-  });
+  };
+
+  // 20261106-chenweihua：点击链路先同步开新窗口。这里绝不能等宿主 chunk ——
+  // await 一出现就丢了用户手势，window.open 会被浏览器当成弹窗拦截，
+  // 预览又会退回站内弹层（这正是各页面还在弹框的原因）。
+  // 只有新窗口开不出来（弹窗被拦 / blob 地址）才走下面「等宿主 → 弹层」的老路径。
+  if (tryOpenFilePreviewWindow(opts)) return;
+
+  openAfterHost(opts);
 }
 
 function extractFileSize(el: Element): number | null {

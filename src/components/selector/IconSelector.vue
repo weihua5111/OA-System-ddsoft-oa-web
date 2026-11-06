@@ -40,26 +40,6 @@ import {
 } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
 
-// 图标类型定义
-interface IconItem {
-  id: string | number;
-  name: string;
-  image: string;
-  type: string;
-  color?: string;
-  length?: number;
-  width?: number;
-  selected?: boolean;
-  createDate?: string;
-  operation?: number;
-  collection?: boolean;
-}
-
-interface IconType {
-  label: string;
-  value: string;
-}
-
 interface RawIconTypeItem {
   name?: string;
   value?: string;
@@ -576,6 +556,33 @@ function renderPreviewPanel() {
     })
   );
   return h('div', { class: 'preview-panel' }, children);
+}
+</script>
+
+<script lang="ts">
+/**
+ * 图标条目与图标分类。
+ * 放在独立的 <script> 块里导出：<script setup> 内不允许 export，
+ * 而 components/selector/index.ts 要从这里转出给调用方，
+ * 不导出的话调用方的 IconItem/IconType 会塌成 any，回调参数随之被判隐式 any。
+ */
+export interface IconItem {
+  id: string | number;
+  name: string;
+  image: string;
+  type: string;
+  color?: string;
+  length?: number;
+  width?: number;
+  selected?: boolean;
+  createDate?: string;
+  operation?: number;
+  collection?: boolean;
+}
+
+export interface IconType {
+  label: string;
+  value: string;
 }
 </script>
 

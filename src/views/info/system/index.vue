@@ -46,7 +46,7 @@ const query = reactive({
 async function loadArticles() {
   loading.value = true;
   try {
-    const res = await fetchInfoPortalArticles({
+    const { data } = await fetchInfoPortalArticles({
       keyword: query.keyword || undefined,
       columnId: query.columnId || undefined,
       classId: query.classId || undefined,
@@ -54,8 +54,9 @@ async function loadArticles() {
       pageSize
     });
     // 第一页替换，翻页追加（配合触底加载）
-    articleList.value = pageNo.value === 1 ? res.list : [...articleList.value, ...res.list];
-    total.value = res.total;
+    const rows = data?.list ?? [];
+    articleList.value = pageNo.value === 1 ? rows : [...articleList.value, ...rows];
+    total.value = Number(data?.total) || 0;
   } finally {
     loading.value = false;
     refreshing.value = false;
@@ -65,11 +66,11 @@ async function loadArticles() {
 /** 首屏加载：聚合数据 + 文章列表第一页 */
 async function loadHome() {
   try {
-    const data = await fetchInfoHomeIndex();
-    bannerList.value = data.bannerList || [];
-    hotList.value = data.hotList || [];
-    columnList.value = data.columnList || [];
-    unreadNotice.value = data.unreadNotice || 0;
+    const { data } = await fetchInfoHomeIndex();
+    bannerList.value = data?.bannerList || [];
+    hotList.value = data?.hotList || [];
+    columnList.value = data?.columnList || [];
+    unreadNotice.value = data?.unreadNotice || 0;
   } catch (error) {
     console.error('门户数据加载失败', error);
     window.$message.error('门户数据加载失败');
@@ -90,11 +91,11 @@ function handleRefresh() {
 /** 仅刷新聚合区块（不重置文章列表） */
 async function loadHomeRest() {
   try {
-    const data = await fetchInfoHomeIndex();
-    bannerList.value = data.bannerList || [];
-    hotList.value = data.hotList || [];
-    columnList.value = data.columnList || [];
-    unreadNotice.value = data.unreadNotice || 0;
+    const { data } = await fetchInfoHomeIndex();
+    bannerList.value = data?.bannerList || [];
+    hotList.value = data?.hotList || [];
+    columnList.value = data?.columnList || [];
+    unreadNotice.value = data?.unreadNotice || 0;
   } catch {
     /* 聚合刷新失败不阻塞列表 */
   }
@@ -131,7 +132,7 @@ function handleClassChange(classId: string) {
 
 /** 跳转发布页 */
 function goPublish() {
-  router.push('/info/article/editor');
+  router.push('/info/news/publish');
 }
 
 /** 跳转我的页面 */

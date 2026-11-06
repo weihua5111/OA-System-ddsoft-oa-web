@@ -569,8 +569,15 @@ async function handleStartFlow(flow: FlowDefinition) {
   if (helpEnabled) {
     router.push({
       path: '/workflow/workflow/hall-config/preview',
-      // 站内跳转也要显式全屏，否则会被当成应用内导航套上后台框架、内容区无法铺满
-      query: { definitionId: String(flow.id ?? ''), name: flow.name ?? '', _full: '1' }
+      // 站内跳转也要显式全屏，否则会被当成应用内导航套上后台框架、内容区无法铺满。
+      // procKey 必须随链接带过去：帮助页的「立即在线办理」发起流程时后端 Flowable 强依赖它，
+      // 只带 definitionId 的旧链接虽然能回查，但多一次请求且链接失效时会发起失败。
+      query: {
+        definitionId: String(flow.id ?? ''),
+        name: flow.name ?? '',
+        procKey: String(flow.key ?? ''),
+        _full: '1'
+      }
     });
     return;
   }

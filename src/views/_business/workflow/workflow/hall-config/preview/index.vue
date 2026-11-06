@@ -1,11 +1,14 @@
 <!--
   使用帮助预览页（纯展示，无配置项）
 
-  访问路径: /workflow/workflow/hall-config/preview?definitionId=xxx&name=xxx
+  访问路径: /workflow/workflow/hall-config/preview?definitionId=xxx&name=xxx[&procKey=xxx]
   打开方式: /workflow/workflow/hall-config 配置页右上角「预览」按钮 → 新窗口打开
+            /workflow/workflow/start 开启「启用帮助」后的「在线办理」也会带 procKey 跳进来
 
   数据来源: loadConfig(definitionId) 读取后端 fe_wf_hall_config（由配置页保存写入），
   后端没有该流程的配置行时用默认数据，并从流程图实时解析办理步骤。
+  底部操作栏: 配置页「⑫ 底部操作按钮文案」开关关闭时不渲染；评分框下方的快捷办理入口始终保留，
+  否则启用帮助后进了详情页会没有任何发起流程的按钮。
 
   效果对齐: 1:1 复刻「政务大厅办件详情页」——
   样式全部照搬 src/views/wecom/components/wecom-hall.vue 的 .page-detail 段落
@@ -16,7 +19,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NSpin, useMessage } from 'naive-ui';
-import { fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
+import { fetchModelDetail, fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
 import { fetchStartProcess } from '@/service/api/workflow';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 // 全站统一文件预览入口（图片 → open-file-viewer → Flyfish → kkFileView → 下载降级）
@@ -106,20 +109,48 @@ function openConsult() {
 /** 提交中：评分框下方与底部两个「立即在线办理」入口共用一个在途标记，避免连点建出两条工单 */
 const applying = ref(false);
 
+/** 发起页跳转时会带上 procKey；直接打开旧链接时按 definitionId 回查一次 */
+const queryProcKey = computed(() => String(route.query.procKey ?? '').trim());
+const fallbackProcKey = ref('');
+
+/**
+ * 取流程定义 key。
+ * 后端 Flowable 启动、首个步骤初始化、启动快照都强依赖 procKey，缺了会直接失败；
+ * 而历史帮助页链接只有 definitionId/name，所以这里必须补一次模型详情回查。
+ */
+async function ensureProcKey(): Promise<string> {
+  if (queryProcKey.value) return queryProcKey.value;
+  if (fallbackProcKey.value) return fallbackProcKey.value;
+  if (!definitionId.value) return '';
+  try {
+    const res = await fetchModelDetail(definitionId.value);
+    fallbackProcKey.value = String(res.data?.key ?? '').trim();
+  } catch {
+    // 回查失败不缓存，下次点击可重试
+  }
+  return fallbackProcKey.value;
+}
+
 /**
  * 立即在线办理：真正新建流程实例。
  *
  * 配置页开启「启用帮助」后，发起页的「在线办理」只负责把人送到本页，
  * 这里就是唯一真正的发起入口，不能只弹一句提示。参数与发起页 handleDirectStart 保持一致：
- * procId 用 URL 上的 definitionId（与流程定义列表 row.id 同一套），标题用流程名，
- * 成功后同样新开页进入办理详情，保留当前帮助页上下文。
+ * procId 用 URL 上的 definitionId（与流程定义列表 row.id 同一套），procKey 用流程定义 key，
+ * 标题用流程名，成功后同样新开页进入办理详情，保留当前帮助页上下文。
  */
 async function applyNow() {
   if (applying.value || !definitionId.value) return;
   applying.value = true;
   try {
+    const procKey = await ensureProcKey();
+    if (!procKey) {
+      message.error('未获取到流程定义标识，请从「发起流程」列表重新进入');
+      return;
+    }
     const res = await fetchStartProcess({
       procId: definitionId.value,
+      procKey,
       title: definitionName.value || config.value?.title || '',
       urgency: 'general'
     });
@@ -429,8 +460,8 @@ onMounted(async () => {
               </div>
             </div>
 
-            <!-- 底部操作栏 -->
-            <div class="detail-footer-bar">
+            <!-- 底部操作栏：配置页开关关闭时整排不渲染；右上快捷办理入口不受影响 -->
+            <div v-if="config.footerButtonsEnabled" class="detail-footer-bar">
               <div class="footer-bar-left">
                 <button class="btn-icon" @click="toggleFav">
                   <WecomIcon name="star" :size="16" color="currentColor" />
@@ -727,7 +758,10 @@ onMounted(async () => {
   border-left: 4px solid var(--hall-primary);
 }
 
-/* 基本信息富文本 */
+/* 基本信息富文本。
+   文字大小 / 颜色由编辑器输出为 <span style="font-size: …; color: …">，渲染前经
+   sanitizeRichTextHtml 白名单清洗（DOMPurify 保留 style 属性）。这里父级的字号与颜色
+   只作为「未单独设置」时的回落，切勿加 !important 覆盖内联排版。 */
 .hall-shell .basic-html {
   font-size: 14px;
   color: var(--hall-text-2);

@@ -51,8 +51,8 @@ function formatDuration(sec?: number): string {
 /** 加载栏目树 */
 async function loadColumns() {
   try {
-    const data = await fetchInfoHomeIndex();
-    columnList.value = data.columnList || [];
+    const { data } = await fetchInfoHomeIndex();
+    columnList.value = data?.columnList || [];
   } catch {
     // 静默失败，不影响视频列表
   }
@@ -63,15 +63,16 @@ async function loadList(reset = false) {
   if (reset) page.value = 1;
   loading.value = true;
   try {
-    const res = await fetchInfoPortalArticles({
+    const { data } = await fetchInfoPortalArticles({
       videoFlag: '1',
       columnId: query.columnId || undefined,
       classId: query.classId || undefined,
       pageNo: page.value,
       pageSize
     });
-    list.value = reset ? res.list : [...list.value, ...res.list];
-    total.value = res.total;
+    const rows = data?.list ?? [];
+    list.value = reset ? rows : [...list.value, ...rows];
+    total.value = Number(data?.total) || 0;
   } catch (error) {
     console.error('视频列表加载失败', error);
     window.$message.error('视频加载失败');
@@ -138,7 +139,7 @@ onMounted(() => {
                 class="video-card"
                 role="button"
                 tabindex="0"
-                @click="router.push(`/info/article/detail/${item.id}`)"
+                @click="router.push(`/info/news/detail/${item.id}`)"
                 @keydown.enter.prevent="$event.currentTarget?.click()"
                 @keydown.space.prevent="$event.currentTarget?.click()"
               >

@@ -10,7 +10,7 @@
     ① 基本字段：标题 / 标签（每行一个）/ 综合评分 / 评分标签
     ② Meta 字段：6 项逐项配置（标签 + 值 + 颜色 + 必填星号）
     ③ Tab 开关：7 个 Tab 开关 + 每个的区块标题可改
-    ④ 基本信息：富文本编辑器（Tiptap）
+    ④ 基本信息：富文本编辑器（Tiptap，本页额外开放文字大小 / 文字颜色）
     ⑤ 办理流程步骤：从 BPMN 自动解析 → 可增/删/改序/改名称/改说明
     ⑥ 申请材料：标题 + 开关（与 ③ 的「申请材料」Tab 开关同一个状态，两处同开同关）+ 动态行（材料名/类型/份数/必要性/附件）
     ⑦ 办理条件：标题 + 开关 + 动态行
@@ -18,7 +18,7 @@
     ⑨ 设定依据：标题 + 动态行（名称 + 附件/URL 二选一）
     ⑩ 办理地点：标题 + 动态行（维护方式同办理条件）
     ⑪ 常见问题：动态问答行（问题 + 答案）
-    ⑫ 底部 5 个操作按钮文案 + 咨询按钮绑定人员（UserSelector 单选）
+    ⑫ 底部 5 个操作按钮文案 + 显示开关（默认开启）+ 咨询按钮绑定人员（UserSelector 单选）
 
   右上角「预览」按钮：先保存，再新窗口打开 /workflow/workflow/hall-config/preview 查看效果。
 -->
@@ -96,6 +96,14 @@ async function onHelpEnabledChange(value: boolean) {
     return;
   }
   message.success(value ? '已启用使用帮助：在线办理将先进入帮助页' : '已关闭使用帮助：在线办理将直接发起流程');
+}
+
+/**
+ * 底部按钮显示开关与 ⑫ 里的文案同属一份配置，随「保存配置」一起落盘，不做即时保存；
+ * 右上角「预览」会先保存再打开新窗口，所以预览看到的始终是最新状态。
+ */
+function onFooterButtonsEnabledChange(value: boolean) {
+  config.value.footerButtonsEnabled = value;
 }
 
 /**
@@ -521,6 +529,7 @@ watch(definitionId, () => {
         <!-- ④ 基本信息（富文本） -->
         <div v-show="isTabEnabled('basic')" class="config-section">
           <h3 class="section-title">④ 基本信息（富文本）</h3>
+          <!-- 字号 / 文字颜色等排版工具由共用组件全站默认提供，本页不再单独开启 -->
           <RichTextEditor v-model="config.basicInfo" :height="220" placeholder="请输入事项基本信息..." />
         </div>
 
@@ -725,38 +734,45 @@ watch(definitionId, () => {
           <button class="add-row-btn" @click="addFaq">+ 新增问题</button>
         </div>
 
-        <!-- ⑫ 底部按钮文案 + 咨询绑定人员 -->
+        <!-- ⑫ 底部按钮文案 + 显示开关 + 咨询绑定人员 -->
         <div class="config-section">
-          <h3 class="section-title">⑫ 底部操作按钮文案</h3>
-          <div class="footer-btn-row">
-            <label class="form-label">收藏</label>
-            <NInput v-model:value="config.footerButtons.fav.label" />
-          </div>
-          <div class="footer-btn-row">
-            <label class="form-label">分享</label>
-            <NInput v-model:value="config.footerButtons.share.label" />
-          </div>
-          <div class="footer-btn-row">
-            <label class="form-label">咨询</label>
-            <NInput v-model:value="config.footerButtons.consult.label" />
-            <!-- 绑定咨询人：预览页点「咨询」直接与该用户聊天（未绑定则提示） -->
-            <div class="consult-user">
-              <span class="consult-user-name" :class="{ empty: !config.consultUser }">
-                {{ config.consultUser ? `咨询人：${config.consultUser.name}` : '未绑定咨询人' }}
-              </span>
-              <button class="mini-btn" @click="openConsultSelector">
-                {{ config.consultUser ? '换人' : '选择人员' }}
-              </button>
-              <button v-if="config.consultUser" class="mini-btn danger" @click="clearConsultUser">清除</button>
+          <h3 class="section-title">
+            ⑫ 底部操作按钮文案
+            <NSwitch :value="config.footerButtonsEnabled" size="small" @update:value="onFooterButtonsEnabledChange" />
+            <span class="section-hint">关闭后详情页底部不显示这一排按钮</span>
+          </h3>
+          <!-- 开关常驻，关闭时只收起文案编辑区（参考 ⑦ 的交互），不会出现「关掉后连开关都找不到」 -->
+          <div v-show="config.footerButtonsEnabled">
+            <div class="footer-btn-row">
+              <label class="form-label">收藏</label>
+              <NInput v-model:value="config.footerButtons.fav.label" />
             </div>
-          </div>
-          <div class="footer-btn-row">
-            <label class="form-label">查看办事指南</label>
-            <NInput v-model:value="config.footerButtons.viewGuide.label" />
-          </div>
-          <div class="footer-btn-row">
-            <label class="form-label">立即在线办理</label>
-            <NInput v-model:value="config.footerButtons.apply.label" />
+            <div class="footer-btn-row">
+              <label class="form-label">分享</label>
+              <NInput v-model:value="config.footerButtons.share.label" />
+            </div>
+            <div class="footer-btn-row">
+              <label class="form-label">咨询</label>
+              <NInput v-model:value="config.footerButtons.consult.label" />
+              <!-- 绑定咨询人：预览页点「咨询」直接与该用户聊天（未绑定则提示） -->
+              <div class="consult-user">
+                <span class="consult-user-name" :class="{ empty: !config.consultUser }">
+                  {{ config.consultUser ? `咨询人：${config.consultUser.name}` : '未绑定咨询人' }}
+                </span>
+                <button class="mini-btn" @click="openConsultSelector">
+                  {{ config.consultUser ? '换人' : '选择人员' }}
+                </button>
+                <button v-if="config.consultUser" class="mini-btn danger" @click="clearConsultUser">清除</button>
+              </div>
+            </div>
+            <div class="footer-btn-row">
+              <label class="form-label">查看办事指南</label>
+              <NInput v-model:value="config.footerButtons.viewGuide.label" />
+            </div>
+            <div class="footer-btn-row">
+              <label class="form-label">立即在线办理</label>
+              <NInput v-model:value="config.footerButtons.apply.label" />
+            </div>
           </div>
         </div>
       </div>
@@ -896,6 +912,12 @@ watch(definitionId, () => {
   font-weight: 600;
   color: #1f1f1f;
   margin: 0 0 14px 0;
+}
+/* 标题右侧说明：常规字重，不与标题抢视觉 */
+.section-hint {
+  font-size: 12px;
+  font-weight: 400;
+  color: #86868b;
 }
 
 .form-row {

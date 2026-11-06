@@ -39,17 +39,6 @@ interface Props {
   zIndex?: number;
 }
 
-interface RoleItem {
-  roleId?: number;
-  id: number;
-  name?: string;
-  roleName?: string;
-  label?: string;
-  status?: string;
-  roleKey?: string;
-  sort?: number;
-}
-
 const message = useMessage();
 
 /** 角色列表数据 - 使用shallowRef优化大对象 */
@@ -230,6 +219,25 @@ watch(
 onMounted(() => {
   loadRoleList();
 });
+</script>
+
+<script lang="ts">
+/**
+ * 角色节点。
+ * 放在独立的 <script> 块里导出：<script setup> 内不允许 export，
+ * 而 components/selector/index.ts 要从这里转出 RoleItem 给调用方，
+ * 不导出的话调用方的 RoleItem 会塌成 any，回调参数随之被判隐式 any。
+ */
+export interface RoleItem {
+  roleId?: number;
+  id: number;
+  name?: string;
+  roleName?: string;
+  label?: string;
+  status?: string;
+  roleKey?: string;
+  sort?: number;
+}
 </script>
 
 <template>

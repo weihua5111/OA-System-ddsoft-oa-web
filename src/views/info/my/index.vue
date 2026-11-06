@@ -39,9 +39,10 @@ async function loadMy(reset = false) {
   if (reset) myPage.value = 1;
   myLoading.value = true;
   try {
-    const res = await fetchInfoMyArticles('', myPage.value, pageSize);
-    myList.value = reset ? res.list : [...myList.value, ...res.list];
-    myTotal.value = res.total;
+    const { data } = await fetchInfoMyArticles('', myPage.value, pageSize);
+    const rows = data?.list ?? [];
+    myList.value = reset ? rows : [...myList.value, ...rows];
+    myTotal.value = Number(data?.total) || 0;
   } catch (error) {
     console.error('我的文章加载失败', error);
     window.$message.error('加载失败');
@@ -55,9 +56,10 @@ async function loadCollect(reset = false) {
   if (reset) collectPage.value = 1;
   collectLoading.value = true;
   try {
-    const res = await fetchInfoCollections(collectPage.value, pageSize);
-    collectList.value = reset ? res.list : [...collectList.value, ...res.list];
-    collectTotal.value = res.total;
+    const { data } = await fetchInfoCollections(collectPage.value, pageSize);
+    const rows = data?.list ?? [];
+    collectList.value = reset ? rows : [...collectList.value, ...rows];
+    collectTotal.value = Number(data?.total) || 0;
   } catch (error) {
     console.error('收藏加载失败', error);
     window.$message.error('加载失败');
@@ -102,7 +104,7 @@ async function handleDelete(id: string) {
 
 /** 编辑跳转 */
 function goEdit(id: string) {
-  router.push(`/info/article/editor/${id}`);
+  router.push(`/info/news/publish?id=${id}`);
 }
 
 onMounted(() => {
@@ -117,7 +119,7 @@ onMounted(() => {
         <NSpin :show="myLoading && myList.length === 0">
           <NEmpty v-if="myList.length === 0 && !myLoading" description="还没有发布文章">
             <template #extra>
-              <NButton type="primary" @click="router.push('/info/article/editor')">去发布</NButton>
+              <NButton type="primary" @click="router.push('/info/news/publish')">去发布</NButton>
             </template>
           </NEmpty>
           <div v-else class="article-list">
