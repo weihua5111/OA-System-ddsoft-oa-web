@@ -425,6 +425,25 @@ const unsupportedText = computed(() => {
  */
 const contentHeight = '100%';
 
+/**
+ * 20261106-chenweihua：卡片内容区样式。
+ *
+ * <p><b>为什么把左右外边距定死为 0</b>：Naive UI 主题给 .n-card-content 左右各留 16px，
+ * 全屏预览时这两条空白会在画面两侧露出来，预览内容铺不满。这里走 content-style
+ * 行内样式覆盖，只作用于本弹窗；不改全局 .n-card-content，避免其他卡片间距被连带影响。</p>
+ *
+ * <p>flex:1 + min-height:0 + overflow:hidden 沿用原有设定：
+ * 内容区吃掉头部剩下的高度，引擎内部再高的内容也不会把头部操作栏顶出视口。</p>
+ */
+const contentStyle = {
+  flex: 1,
+  minHeight: '0',
+  overflow: 'hidden',
+  padding: '0',
+  marginLeft: '0',
+  marginRight: '0'
+} as const;
+
 const engineKey = computed(
   () => `${props.fileId ?? ''}::${props.fileHref || ''}::${props.viewerUrl || ''}::${displayName.value}`
 );
@@ -662,7 +681,7 @@ async function commitRename() {
       flexDirection: 'column',
       overflow: 'hidden'
     }"
-    :content-style="{ flex: 1, minHeight: '0', overflow: 'hidden', padding: '0' }"
+    :content-style="contentStyle"
     :header-style="{ flexShrink: 0 }"
     :bordered="false"
     :segmented="{ content: 'soft' }"
