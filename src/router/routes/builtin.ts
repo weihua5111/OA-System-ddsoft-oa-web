@@ -655,6 +655,24 @@ const DESIGN_PREVIEW_ID_ROUTE: ManualRoute = {
   }
 };
 
+// 20261106-chenweihua：文件管理「点文件预览」的独立窗口页。
+// 需求是预览不再用站内弹框，改为 window.open 新开浏览器窗口，且窗口内不要标题栏；
+// 页面自身渲染预览（见 components/file-viewer/FilePreviewStandalonePage.vue）。
+// 注册为 builtin + layout.blank：vue-router 启动即存在，新窗口直达不会撞到 not-found，
+// 也不会被 resetVueRoutes 的拆装窗口影响（同 AVUE_CONFIG_PREVIEW_ROUTE 的处理）。
+const FILEMANAGER_PREVIEW_ROUTE: ManualRoute = {
+  name: 'filemanager-preview',
+  path: '/filemanager/filemanager/preview',
+  component: 'layout.blank$view.filemanager_preview',
+  meta: {
+    title: '文件预览',
+    icon: 'lucide:eye',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
+};
+
 /** builtin routes, it must be constant and setup in vue-router */
 const builtinRoutes: ManualRoute[] = [
   ROOT_ROUTE,
@@ -662,6 +680,7 @@ const builtinRoutes: ManualRoute[] = [
   DESIGN_EDITOR_PROJECT_ROUTE,
   DESIGN_PREVIEW_ROUTE,
   DESIGN_PREVIEW_ID_ROUTE,
+  FILEMANAGER_PREVIEW_ROUTE,
   WORKFLOW_FORM_DETAIL_ROUTE,
   WORKFLOW_EXTERNAL_ANON_START_ROUTE,
   SYSTEM_ROLE_ROUTE,
@@ -729,7 +748,14 @@ const builtinRoutes: ManualRoute[] = [
 ];
 
 /** 合并 elegant 自动生成的 views 与手工注册的 extendedViews */
-const allViews = { ...elegantViews, ...extendedViews };
+// 20261106-chenweihua：文件管理独立窗口预览页（components/file-viewer/FilePreviewStandalonePage.vue）
+// 不放在 views/ 下、不参与 elegant-router 扫描，所以直接在这里登记视图；
+// 缺了这条，getViewName() 会抛错 → FILEMANAGER_PREVIEW_ROUTE 整条被丢弃 → 新窗口打开 404。
+const allViews = {
+  ...elegantViews,
+  ...extendedViews,
+  filemanager_preview: () => import('@/components/file-viewer/FilePreviewStandalonePage.vue')
+};
 
 /** create builtin vue routes */
 export function createBuiltinVueRoutes() {

@@ -58,6 +58,17 @@ const props = withDefaults(
     /** 前端已知过大：直接下载提示 */
     skipOnline?: boolean;
     skipReason?: string;
+    /**
+     * 20261106-chenweihua：独立窗口模式。
+     *
+     * <p>文件管理里点文件改成新开浏览器窗口预览（FilePreviewStandalonePage），
+     * 那个窗口里只有预览本身，不需要文件名/通道标签那条标题栏，
+     * 也没有「关掉弹框」的对象 —— 关闭交给用户直接关浏览器标签页。</p>
+     *
+     * <p>传 true 时：不渲染头部标题块、不显示关闭按钮、点遮罩与 ESC 都不关闭；
+     * 通道判定、引擎级联、过大文件的兜底提示全部与弹窗模式一致。</p>
+     */
+    standalone?: boolean;
   }>(),
   {
     fileName: 'file',
@@ -66,7 +77,8 @@ const props = withDefaults(
     fileId: null,
     mode: 'view',
     skipOnline: false,
-    skipReason: ''
+    skipReason: '',
+    standalone: false
   }
 );
 
@@ -685,9 +697,9 @@ async function commitRename() {
     :header-style="{ flexShrink: 0 }"
     :bordered="false"
     :segmented="{ content: 'soft' }"
-    :closable="true"
-    :mask-closable="true"
-    :close-on-esc="true"
+    :closable="!standalone"
+    :mask-closable="!standalone"
+    :close-on-esc="!standalone"
     :auto-focus="false"
     transform-origin="center"
     @update:show="emit('update:show', $event)"
@@ -696,8 +708,9 @@ async function commitRename() {
       20261026-陈伟华：操作栏并入头部标题右侧，底部整行去掉。
       【为什么】底部那行原本只有「文件名 + 操作按钮」，内容区下方白白占掉一整行；
       移到头部后，纵向空间全部还给预览内容，同时文件名不会因删除底栏而丢失。
+      20261106-chenweihua：standalone（新窗口预览）时整块不渲染 —— 用户明确不要这条标题栏。
     -->
-    <template #header>
+    <template v-if="!standalone" #header>
       <div class="cascade-preview__header">
         <!--
           20261026-陈伟华：头部只放文件名，它就是这份预览的标题（固定文字「文件预览」去掉）。

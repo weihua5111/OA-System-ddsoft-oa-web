@@ -3,6 +3,7 @@
 // 与其他页面全部撞名，KeepAlive 的 include/exclude 按组件名匹配时行为不可控；
 // 显式声明后名称稳定唯一，缓存/排除逻辑（如 resetRouteCache）可精准命中本页
 import { computed, h, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import {
   type DropdownOption,
   NBadge,
@@ -215,6 +216,8 @@ defineOptions({
 });
 const themeStore = useThemeStore();
 const authStore = useAuthStore();
+// 20261106-chenweihua：预览改为新窗口打开，需要 router 解析带 base 的绝对地址
+const router = useRouter();
 
 // 判断是否为管理员：后端角色键为 roleKey（系统超级管理员 superadmin，租户管理员 admin），
 // 与后端 LoginHelper.isSuperAdmin/isTenantAdmin 的判定口径保持一致，不再硬编码放行。
@@ -679,9 +682,11 @@ const tableColumns = computed(() => {
               }
               if (isFolder) {
                 handleFolderClick(row);
-              } else {
-                handleFilePreview(row);
+                return;
               }
+              // 20261106-chenweihua：双击的第二下不再重复开新窗口（第一次单击已经打开预览）
+              if (e.detail > 1) return;
+              handleFilePreview(row);
             }
           },
           [
@@ -1418,9 +1423,23 @@ const handleGridClick = (file: any, event?: MouseEvent) => {
     lastSelectAnchorId.value = file.id;
     return;
   }
+  // 20261106-chenweihua：单击文件 = 预览，改为新窗口打开（与原来弹框的触发方式保持一致）；
+  // event.detail > 1 是双击里的第二下，直接忽略，避免一次双击开出两个窗口。
+  // 文件夹仍保持「单击选中、双击进入目录」。
+  if (!isFolderItem(file)) {
+    if (!event || event.detail <= 1) handleFilePreview(file);
+    return;
+  }
   // 普通单击：选中文件（与列表/画廊视图保持一致）
   lastSelectAnchorId.value = file.id;
   selectedIds.value = [file.id];
+};
+
+// 网格视图双击：只有文件夹需要「进入目录」。
+// 20261106-chenweihua：文件的单击已经开了新窗口预览，双击再走一次 handleOpen 会重复弹窗口，
+// 所以这里只对文件夹放行。
+const handleGridDblClick = (file: any) => {
+  if (isFolderItem(file)) handleOpen(file);
 };
 
 // 画廊视图单击 = 选中（双击才打开，与 Finder 画廊一致，避免单击/双击语义打架）
@@ -1439,14 +1458,45 @@ const handleGallerySelect = (file: any, event?: MouseEvent) => {
   selectedIds.value = [file.id];
 };
 
+// 20261106-chenweihua：文件管理点文件预览改为新开浏览器窗口，不再走站内弹框。
+// 路由由 builtin.ts 的 FILEMANAGER_PREVIEW_ROUTE 提供（layout.blank，页面无标题栏）。
+const FILE_PREVIEW_PAGE_PATH = '/filemanager/filemanager/preview';
+
+/**
+ * 20261106-chenweihua：在新浏览器窗口打开文件预览。
+ *
+ * <p><b>为什么参数走 query</b>：新窗口是独立页面，拿不到本页内存态，
+ * 文件 ID / 文件名 / 存储地址 / 大小只能由这里拼进地址带过去。</p>
+ *
+ * <p><b>为什么不拦截 window.open</b>：全站预览补丁只会拦「URL 本身像文件」的地址，
+ * 这里的地址末段是 preview（无扩展名），会原样交给浏览器新开窗口。</p>
+ */
+const openPreviewInNewWindow = (file: any) => {
+  const query: Record<string, string> = {};
+  if (file.id !== null && file.id !== undefined && file.id !== '') query.fileId = String(file.id);
+  const name = file.fileName || file.fileShowName || file.file_name || '';
+  if (name) query.fileName = name;
+  const href = file.fileHref || file.fileUrl || '';
+  if (href) query.fileHref = href;
+  const size = file.fileSize ?? file.size;
+  if (size !== null && size !== undefined) query.fileSize = String(size);
+  window.open(router.resolve({ path: FILE_PREVIEW_PAGE_PATH, query }).href, '_blank');
+};
+
 // 处理文件预览 — 全站统一服务
 // 20261026-陈伟华：增加 mode 参数，'edit' 进入可编辑模式（具体用 OnlyOffice 还是 mini-office
 // 由后端 /fe/file/office/open 按配置决定），默认仍是只读预览
+// 20261106-chenweihua：只读预览走新窗口；编辑仍留在站内弹框 —— 编辑要接着在当前列表里
+// 保存/关闭后继续操作，切到另一个窗口反而打断流程
 const handleFilePreview = (file: any, mode: 'view' | 'edit' = 'view') => {
   if (!file) return;
   // 20261026-陈伟华：预览/编辑都计入本人操作次数（满 3 次进【最近使用】）
   reportFileAccess(file);
   const name = file.fileName || file.fileShowName || file.file_name || '';
+  if (mode === 'view') {
+    openPreviewInNewWindow(file);
+    return;
+  }
   openFilePreview({
     fileId: file.id,
     fileName: name || $t('filemanager.fileType.file'),
@@ -2970,6 +3020,13 @@ const getFileTypeName = (type: string) => {
                 各模式只通过 view-* 类名切换图标尺寸、排布方向与信息密度，避免复制 6 份拖拽/点击处理器。
               -->
               <div v-else class="file-grid" :class="[`view-${viewMode}`, density]" @click="handleGridContainerClick">
+                <!--
+                  20261026-陈伟华：全站自动预览会按 data-file-id 捕获单击，这里必须给出干净的文件名/地址/大小，
+                  否则它会把整行文本（类型＋文件名＋大小＋时间）当文件名，所有预览引擎都判不出类型。
+                  20261106-chenweihua：现在整页统一打上 data-no-file-preview，交给本页自己处理点击 ——
+                  文件单击改为新窗口预览（openPreviewInNewWindow），文件夹单击选中、双击进入。
+                  若继续让全站捕获，点文件会先被弹框抢走，看不到新窗口效果。
+                -->
                 <div
                   v-for="file in sortedFileList"
                   :key="file.id"
@@ -2980,11 +3037,15 @@ const getFileTypeName = (type: string) => {
                     'drop-target': isDropTarget(file.id)
                   }"
                   :data-file-id="file.id"
+                  :data-file-name="file.fileName || file.fileShowName || ''"
+                  :data-file-href="file.fileHref || file.fileUrl || ''"
+                  :data-file-size="file.fileSize ?? undefined"
+                  data-no-file-preview=""
                   :draggable="hasEditPermission(file)"
                   role="button"
                   tabindex="0"
                   @click="(e: MouseEvent) => handleGridClick(file, e)"
-                  @dblclick="handleOpen(file)"
+                  @dblclick="handleGridDblClick(file)"
                   @contextmenu="
                     (e: MouseEvent) => {
                       e.stopPropagation();
