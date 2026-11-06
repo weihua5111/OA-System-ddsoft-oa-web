@@ -1,8 +1,11 @@
 <script setup lang="ts">
 /**
- * 20261106-chenweihua：文件管理的独立窗口预览页（路由 /filemanager/filemanager/preview）。
+ * 20261106-chenweihua：全站文件预览的独立窗口页（路由 /file-preview）。
  *
- * <p><b>为什么单独做一页</b>：文件管理里点文件原本走全站预览弹框，
+ * <p>文件管理、工作台、IM、工作流附件等所有 openFilePreview 调用方都会由
+ * open-file-preview.ts 的 window.open 打开到这里，不再是「站内弹框」。</p>
+ *
+ * <p><b>为什么单独做一页</b>：站内点文件原本走预览弹框，
  * 用户要求改成新开浏览器窗口，并且窗口里不要文件名/通道标签那条标题栏。
  * 这里复用 CascadeFilePreviewModal 的引擎级联（OnlyOffice → mini-office →
  * open-file-viewer → Flyfish → kk → 下载），只是把外壳切成 standalone：
@@ -28,7 +31,8 @@ function queryText(key: string): string {
 const fileHref = computed(() => queryText('fileHref'));
 // 显式文件名优先；没带扩展名时退回从存储路径推断，否则各引擎判不出类型
 const fileName = computed(() => queryText('fileName').trim() || fileNameFromPath(fileHref.value) || '文件');
-const viewerUrl = computed(() => resolvePreviewFileUrl(fileHref.value));
+// 打开方已算好的鉴权地址（如 IM 的静态签名地址）优先使用，否则按存储路径重新归一
+const viewerUrl = computed(() => queryText('viewerUrl') || resolvePreviewFileUrl(fileHref.value));
 const fileId = computed(() => queryText('fileId') || null);
 // 打开模式由调用方指定：右键「编辑」进来是 edit（引擎可写），默认只读
 const mode = computed<'view' | 'edit'>(() => (queryText('mode') === 'edit' ? 'edit' : 'view'));

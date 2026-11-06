@@ -3,7 +3,6 @@
 // 与其他页面全部撞名，KeepAlive 的 include/exclude 按组件名匹配时行为不可控；
 // 显式声明后名称稳定唯一，缓存/排除逻辑（如 resetRouteCache）可精准命中本页
 import { computed, h, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import {
   type DropdownOption,
   NBadge,
@@ -216,8 +215,6 @@ defineOptions({
 });
 const themeStore = useThemeStore();
 const authStore = useAuthStore();
-// 20261106-chenweihua：预览改为新窗口打开，需要 router 解析带 base 的绝对地址
-const router = useRouter();
 
 // 判断是否为管理员：后端角色键为 roleKey（系统超级管理员 superadmin，租户管理员 admin），
 // 与后端 LoginHelper.isSuperAdmin/isTenantAdmin 的判定口径保持一致，不再硬编码放行。
@@ -1458,45 +1455,16 @@ const handleGallerySelect = (file: any, event?: MouseEvent) => {
   selectedIds.value = [file.id];
 };
 
-// 20261106-chenweihua：文件管理点文件预览改为新开浏览器窗口，不再走站内弹框。
-// 路由由 builtin.ts 的 FILEMANAGER_PREVIEW_ROUTE 提供（layout.blank，页面无标题栏）。
-const FILE_PREVIEW_PAGE_PATH = '/filemanager/filemanager/preview';
-
-/**
- * 20261106-chenweihua：在新浏览器窗口打开文件预览 / 编辑。
- *
- * <p><b>为什么参数走 query</b>：新窗口是独立页面，拿不到本页内存态，
- * 文件 ID / 文件名 / 存储地址 / 大小 / 打开模式只能由这里拼进地址带过去。</p>
- *
- * <p><b>为什么不拦截 window.open</b>：全站预览补丁只会拦「URL 本身像文件」的地址，
- * 这里的地址末段是 preview（无扩展名），会原样交给浏览器新开窗口。</p>
- *
- * @returns 新窗口对象；浏览器拦截弹窗时返回 null（调用方需要兜底）
- */
-const openPreviewInNewWindow = (file: any, mode: 'view' | 'edit' = 'view') => {
-  const query: Record<string, string> = { mode };
-  if (file.id !== null && file.id !== undefined && file.id !== '') query.fileId = String(file.id);
-  const name = file.fileName || file.fileShowName || file.file_name || '';
-  if (name) query.fileName = name;
-  const href = file.fileHref || file.fileUrl || '';
-  if (href) query.fileHref = href;
-  const size = file.fileSize ?? file.size;
-  if (size !== null && size !== undefined) query.fileSize = String(size);
-  return window.open(router.resolve({ path: FILE_PREVIEW_PAGE_PATH, query }).href, '_blank');
-};
-
 // 处理文件预览 — 全站统一服务
 // 20261026-陈伟华：增加 mode 参数，'edit' 进入可编辑模式（具体用 OnlyOffice 还是 mini-office
 // 由后端 /fe/file/office/open 按配置决定），默认仍是只读预览
 // 20261106-chenweihua：预览和编辑都改到新窗口打开（用户要求，含右键「编辑」）。
-// 编辑之所以不再留站内弹框，是因为预览/编辑用的是同一套引擎级联，外壳统一后行为一致。
+// 新窗口 / 弹层兜底的判定已收口到 openFilePreview，这里不再自己拼 URL，
+// 否则全站每个业务都要各写一份路由地址与兜底逻辑。
 const handleFilePreview = (file: any, mode: 'view' | 'edit' = 'view') => {
   if (!file) return;
   // 20261026-陈伟华：预览/编辑都计入本人操作次数（满 3 次进【最近使用】）
   reportFileAccess(file);
-  if (openPreviewInNewWindow(file, mode)) return;
-  // 20261106-chenweihua：浏览器拦截新窗口时（典型是 await 之后再 window.open，
-  // 已经丢掉了用户手势）退回站内弹框，保证「新建即编辑」这类流程不中断。
   const name = file.fileName || file.fileShowName || file.file_name || '';
   openFilePreview({
     fileId: file.id,
@@ -3025,8 +2993,8 @@ const getFileTypeName = (type: string) => {
                   20261026-陈伟华：全站自动预览会按 data-file-id 捕获单击，这里必须给出干净的文件名/地址/大小，
                   否则它会把整行文本（类型＋文件名＋大小＋时间）当文件名，所有预览引擎都判不出类型。
                   20261106-chenweihua：现在整页统一打上 data-no-file-preview，交给本页自己处理点击 ——
-                  文件单击改为新窗口预览（openPreviewInNewWindow），文件夹单击选中、双击进入。
-                  若继续让全站捕获，点文件会先被弹框抢走，看不到新窗口效果。
+                  文件单击改为新窗口预览（handleFilePreview → openFilePreview 统一开新窗口），
+                  文件夹单击选中、双击进入。若继续让全站捕获，点文件会先被弹框抢走，看不到新窗口效果。
                 -->
                 <div
                   v-for="file in sortedFileList"
