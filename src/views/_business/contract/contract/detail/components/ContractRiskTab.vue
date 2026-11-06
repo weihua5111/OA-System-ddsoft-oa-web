@@ -5,11 +5,20 @@
  * 功能说明：
  * 1. 风险统计卡片 - 展示风险概览
  * 2. 风险清单 - 风险登记、评估、跟踪
- * 3. 风险分布 - 饼图展示各类别风险
- * 4. 风险趋势 - 折线图展示风险变化
- * 5. 历史案例 - 历史风险案例列表
+ * 3. 风险分布 - 柱条展示各类别风险
+ * 4. 风险趋势 - 折线表格展示风险变化
+ * 5. 历史案例 - 风险案例库辅助识别（暂无数据时空态展示）
+ *
+ * 20261106-chenweihua 对接后端重构版：
+ * - 本地 8 类型与 4 张映射表删除，统一走 types.ts 的 import type / import 值；
+ * - 阈值推导（LEVEL_EXTREME_THRESHOLD=20/15/10）随本地 computed 一并删除，
+ *   level/riskValue 一律由后端服务端推导，页面直接渲染 row.levelName；
+ * - props 不再作为数据来源，父层只传 contractId，组件内 watch + 并行拉取
+ *   list/stats/distribution/trend；
+ * - 删掉 add/resolve/detail/refresh 四个 emit，改组件内直调 api.ts；
+ * - 责任人 NSelect（空 options 存量缺陷）改项目标准 UserSelector。
  */
-import { computed, h, ref } from 'vue';
+import { computed, h, ref, watch } from 'vue';
 import {
   NButton,
   NCard,
@@ -37,7 +46,7 @@ import {
   NText,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, SelectBaseOption, SelectOption } from 'naive-ui';
+import type { DataTableColumns, SelectOption } from 'naive-ui';
 // 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
 // ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
 import {
@@ -49,218 +58,74 @@ import {
   TrendingUpOutline,
   WarningOutline
 } from '@vicons/ionicons5';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import type { RiskCategory, RiskDistributionItem, RiskFormData, RiskItem, RiskStats, RiskTrendItem } from '../../types';
+// 注意：等级文本一律渲染服务端下发的 levelName / statusName（前端不做等级映射），
+// 本文件只需要等级颜色表与类别/状态映射（RISK_LEVEL_COLORS / RISK_CATEGORY_MAP / RISK_STATUS_MAP）。
+import { RISK_CATEGORY_MAP, RISK_LEVEL_COLORS, RISK_STATUS_MAP } from '../../types';
+import { fetchRiskDistribution, fetchRiskList, fetchRiskStats, fetchRiskTrend, resolveRisk, saveRisk } from '../../api';
 
-// ==================== 类型定义 ====================
+// ==================== Props ====================
 
-/** 风险等级 */
-type RiskLevel = 'low' | 'medium' | 'high' | 'extreme';
-
-/** 风险类别 */
-type RiskCategory = 'amount' | 'period' | 'compliance' | 'performance' | 'credit';
-
-/** 风险状态 */
-type RiskStatus = 'identified' | 'assessed' | 'handling' | 'resolved' | 'accepted';
-
-/** 风险项 */
-interface RiskItem {
-  id: string;
-  title: string;
-  category: RiskCategory;
-  categoryName: string;
-  level: RiskLevel;
-  levelName: string;
-  probability: number;
-  impact: number;
-  riskValue: number;
-  status: RiskStatus;
-  statusName: string;
-  description?: string;
-  response?: string;
-  handlerId?: number;
-  handlerName?: string;
-  dueDate?: string;
-  resolveDate?: string;
-  createTime: string;
-}
-
-/** 风险统计数据 */
-interface RiskStats {
-  totalRisks: number;
-  highRisks: number;
-  mediumRisks: number;
-  lowRisks: number;
-  extremeRisks: number;
-  resolvedRisks: number;
-  handlingRisks: number;
-}
-
-/** 风险表单数据 */
-interface RiskFormData {
-  title: string;
-  category: RiskCategory | null;
-  level: RiskLevel | null;
-  probability: number;
-  impact: number;
-  description: string;
-  response: string;
-  handlerId: number | null;
-  dueDate: number | null;
-  remark: string;
-}
-
-/** 风险分布项 */
-interface RiskDistributionItem {
-  category: RiskCategory;
-  categoryName: string;
-  count: number;
-  percentage: number;
-}
-
-/** 风险趋势项 */
-interface RiskTrendItem {
-  month: string;
-  newRisks: number;
-  resolvedRisks: number;
-  totalRisks: number;
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  list: () => [],
-  stats: () => ({
-    totalRisks: 0,
-    highRisks: 0,
-    mediumRisks: 0,
-    lowRisks: 0,
-    extremeRisks: 0,
-    resolvedRisks: 0,
-    handlingRisks: 0
-  }),
-  distribution: () => [],
-  trend: () => [],
-  loading: false,
-  canAdd: true
-});
-
-const emit = defineEmits<{
-  (e: 'add', data: RiskFormData): void;
-  (e: 'resolve', item: RiskItem): void;
-  (e: 'detail', item: RiskItem): void;
-  (e: 'refresh'): void;
-}>();
-
-// ==================== 常量定义 ====================
-
-/** 风险等级颜色映射 */
-const RISK_LEVEL_COLORS: Record<RiskLevel, string> = {
-  extreme: '#f56c6c',
-  high: '#e6a23c',
-  medium: '#0088fe',
-  low: '#67c23a'
-};
-
-/** 风险等级映射 */
-const RISK_LEVEL_MAP: Record<RiskLevel, { label: string; color: string }> = {
-  extreme: { label: '极高', color: '#f56c6c' },
-  high: { label: '高', color: '#e6a23c' },
-  medium: { label: '中', color: '#0088fe' },
-  low: { label: '低', color: '#67c23a' }
-};
-
-/** 风险类别映射 */
-const RISK_CATEGORY_MAP: Record<RiskCategory, { label: string; color: string }> = {
-  amount: { label: '金额风险', color: '#e6a23c' },
-  period: { label: '履约风险', color: '#0088fe' },
-  compliance: { label: '合规风险', color: '#f56c6c' },
-  performance: { label: '履约风险', color: '#9b59b6' },
-  credit: { label: '信用风险', color: '#2ecc71' }
-};
-
-/** 风险状态映射 */
-const RISK_STATUS_MAP: Record<
-  RiskStatus,
-  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
-> = {
-  identified: { label: '已识别', type: 'info' },
-  assessed: { label: '已评估', type: 'warning' },
-  handling: { label: '处理中', type: 'processing' as unknown as 'default' },
-  resolved: { label: '已解决', type: 'success' },
-  accepted: { label: '已接受', type: 'default' }
-};
-
-/** 风险类别选项 */
-const CATEGORY_OPTIONS: SelectOption[] = [
-  { label: '金额风险', value: 'amount' },
-  { label: '履约风险', value: 'period' },
-  { label: '合规风险', value: 'compliance' },
-  { label: '履约风险', value: 'performance' },
-  { label: '信用风险', value: 'credit' }
-];
-
-/** 风险等级选项 */
-const LEVEL_OPTIONS: SelectOption[] = [
-  { label: '极高', value: 'extreme' },
-  { label: '高', value: 'high' },
-  { label: '中', value: 'medium' },
-  { label: '低', value: 'low' }
-];
-
-// ==================== Props & Emits ====================
-
-// 20261105-chenweihua list/stats/distribution/trend 由「必填」改为「可选」，消除控制台
-// [Vue warn]: Missing required prop 存量告警（联调实测：合同详情 26 个 Tab 遍历共 28 条）。
-// 根因：detail/index.vue 用通用 <component :is> 渲染所有 Tab，只透传 contractId，这些字段父层永远不传。
-// Vue 报警的判据是 required && isAbsent —— 只看「属性有没有被传入」，不看值
-// （取证 node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:5247），
-// 所以下方 withDefaults 已经给了默认值也压不掉这条告警，只能把声明改成可选。
-// 默认值一个都不动 => 未传时的取值与改前完全一致，渲染行为零变化。
+// 20261106-chenweihua props 不再作为数据来源：删除 list/stats/distribution/trend/loading
+// 五个数据型 prop，父层只传 contractId。canAdd 是权限位，保持可选并默认 true，
+// 与 ContractTaskTab 的 editable 同一处理方式，缺省不弹「Missing required prop」告警。
 interface Props {
   /** 合同ID */
   contractId: string;
-  /** 风险列表（父层未传，默认空列表） */
-  list?: RiskItem[];
-  /** 风险统计（父层未传，默认全 0） */
-  stats?: RiskStats;
-  /** 风险分布（父层未传，默认空列表） */
-  distribution?: RiskDistributionItem[];
-  /** 风险趋势（父层未传，默认空列表） */
-  trend?: RiskTrendItem[];
-  /** 加载状态 */
-  loading?: boolean;
   /** 是否可添加风险 */
   canAdd?: boolean;
 }
 
+const props = withDefaults(defineProps<Props>(), {
+  canAdd: true
+});
+
 const message = useMessage();
+
+// ==================== 响应式数据 ====================
+
+/** 风险列表 */
+const list = ref<RiskItem[]>([]);
+/** 风险统计 */
+const stats = ref<RiskStats>({
+  totalRisks: 0,
+  highRisks: 0,
+  mediumRisks: 0,
+  lowRisks: 0,
+  extremeRisks: 0,
+  resolvedRisks: 0,
+  handlingRisks: 0
+});
+/** 风险分布 */
+const distribution = ref<RiskDistributionItem[]>([]);
+/** 风险趋势 */
+const trend = ref<RiskTrendItem[]>([]);
+/** 加载状态 */
+const loading = ref(false);
+
+// ==================== 计算属性 ====================
+
+/** 风险解决率 */
+const resolveRate = computed(() => {
+  if (stats.value.totalRisks === 0) return 0;
+  return (stats.value.resolvedRisks / stats.value.totalRisks) * 100;
+});
 
 // 计算属性 - 替换模板中的toFixed方法调用
 const resolveRateDisplay = computed(() => `${resolveRate.value.toFixed(1)}%`);
 const formatPercentage = (item: { percentage: number }) => `${item.percentage.toFixed(1)}%`;
 
-// ==================== 计算属性 ====================
+/** 处理中风险数量（后端 handlingRisks 口径 = status='handling'） */
+const handlingCount = computed(() => stats.value.handlingRisks);
 
-/** 风险值计算 */
-function calculateRiskValue(probability: number, impact: number): number {
-  return probability * impact;
-}
-
-/** 风险值等级判定 */
-function getRiskLevelByValue(riskValue: number): RiskLevel {
-  if (riskValue >= 20) return 'extreme';
-  if (riskValue >= 15) return 'high';
-  if (riskValue >= 10) return 'medium';
-  return 'low';
-}
-
-/** 处理中风险数量 */
-const handlingCount = computed(() => {
-  return props.list.filter(item => item.status === 'handling' || item.status === 'assessed').length;
-});
-
-/** 风险解决率 */
-const resolveRate = computed(() => {
-  if (props.stats.totalRisks === 0) return 0;
-  return (props.stats.resolvedRisks / props.stats.totalRisks) * 100;
-});
+/** 风险类别选项：由后端权威映射 RISK_CATEGORY_MAP 派生，不再本地维护硬编码选项 */
+const categoryOptions = computed<SelectOption[]>(() =>
+  (Object.keys(RISK_CATEGORY_MAP) as RiskCategory[]).map(value => ({
+    label: RISK_CATEGORY_MAP[value].label,
+    value
+  }))
+);
 
 // ==================== 表格列定义 ====================
 
@@ -294,16 +159,17 @@ const columns: DataTableColumns<RiskItem> = [
     key: 'levelName',
     width: 90,
     align: 'center',
+    // 20261106-chenweihua 等级文本不再由前端映射，纯展示服务端下发的 levelName
     render(row) {
-      const info = RISK_LEVEL_MAP[row.level] || { label: row.level, color: '#666' };
+      const color = RISK_LEVEL_COLORS[row.level] || '#666';
       return h(
         NTag,
         {
           size: 'small',
           bordered: false,
-          style: { backgroundColor: `${info.color}20`, color: info.color }
+          style: { backgroundColor: `${color}20`, color }
         },
-        { default: () => info.label }
+        { default: () => row.levelName || row.level }
       );
     }
   },
@@ -346,7 +212,7 @@ const columns: DataTableColumns<RiskItem> = [
         NTag,
         {
           size: 'small',
-          type: info.type === 'processing' ? 'warning' : info.type
+          type: info.type
         },
         { default: () => info.label }
       );
@@ -437,7 +303,7 @@ const addFormData = ref<RiskFormData>({
   remark: ''
 });
 
-/** 表单验证规则 */
+/** 表单验证规则（level 不再校验：等级由服务端按 riskValue 阈值推导，前端不输入） */
 const formRules = {
   title: {
     required: true,
@@ -446,14 +312,8 @@ const formRules = {
   },
   category: {
     required: true,
-    type: 'number' as const,
+    type: 'string' as const,
     message: '请选择风险类别',
-    trigger: ['blur', 'change']
-  },
-  level: {
-    required: true,
-    type: 'number' as const,
-    message: '请选择风险等级',
     trigger: ['blur', 'change']
   },
   probability: {
@@ -472,13 +332,48 @@ const formRules = {
 
 // ==================== 计算表单风险值 ====================
 
+/** 风险值实时预览（纯乘法；等级由服务端推导，不在此判定） */
 const computedRiskValue = computed(() => {
-  return calculateRiskValue(addFormData.value.probability, addFormData.value.impact);
+  return addFormData.value.probability * addFormData.value.impact;
 });
 
-const computedRiskLevel = computed((): RiskLevel => {
-  return getRiskLevelByValue(computedRiskValue.value);
-});
+// ==================== 数据加载 ====================
+
+/**
+ * 统一加载入口：并行拉取列表/统计/分布/趋势。
+ * 20261106-chenweihua watch(() => props.contractId) 是唯一触发口（含 immediate），
+ * 不依赖父层透传任何数据 prop。
+ */
+async function load() {
+  if (!props.contractId) return;
+  loading.value = true;
+  try {
+    const [listRes, statsRes, distRes, trendRes] = await Promise.all([
+      fetchRiskList(props.contractId),
+      fetchRiskStats(props.contractId),
+      fetchRiskDistribution(props.contractId),
+      fetchRiskTrend(props.contractId)
+    ]);
+    if (listRes.code === '0') list.value = listRes.data;
+    else message.error(listRes.message);
+    if (statsRes.code === '0') stats.value = statsRes.data;
+    else message.error(statsRes.message);
+    if (distRes.code === '0')
+      distribution.value = distRes.data.map(item => ({
+        category: item.category,
+        categoryName: RISK_CATEGORY_MAP[item.category]?.label ?? item.category,
+        count: item.count,
+        percentage: item.percentage
+      }));
+    else message.error(distRes.message);
+    if (trendRes.code === '0') trend.value = trendRes.data;
+    else message.error(trendRes.message);
+  } finally {
+    loading.value = false;
+  }
+}
+
+watch(() => props.contractId, load, { immediate: true });
 
 // ==================== 方法 ====================
 
@@ -486,7 +381,6 @@ const computedRiskLevel = computed((): RiskLevel => {
 function handleDetail(item: RiskItem) {
   currentRisk.value = item;
   detailDrawerVisible.value = true;
-  emit('detail', item);
 }
 
 /** 关闭详情抽屉 */
@@ -517,34 +411,85 @@ function closeAddDrawer() {
   addDrawerVisible.value = false;
 }
 
-/** 提交添加 */
+/** 提交添加：直调后端 saveRisk，等级不提交（服务端推导） */
 async function handleSubmitAdd() {
-  addFormLoading.value = true;
-
-  try {
-    const formData: RiskFormData = {
-      ...addFormData.value,
-      level: computedRiskLevel.value
-    };
-    emit('add', formData);
-    message.success('风险添加成功');
-    closeAddDrawer();
-  } catch (error) {
-    message.error('添加失败');
-  } finally {
-    addFormLoading.value = false;
-  }
+  const formRef = addFormRef.value as { validate?: (cb?: (errors?: unknown) => void) => void } | undefined;
+  formRef?.validate?.(async errors => {
+    if (errors) return;
+    addFormLoading.value = true;
+    try {
+      const res = await saveRisk({
+        contractId: props.contractId,
+        title: addFormData.value.title,
+        category: addFormData.value.category,
+        probability: addFormData.value.probability,
+        impact: addFormData.value.impact,
+        description: addFormData.value.description,
+        response: addFormData.value.response,
+        handlerId: addFormData.value.handlerId,
+        dueDate: addFormData.value.dueDate ? toBackendDate(addFormData.value.dueDate) : null,
+        remark: addFormData.value.remark
+      });
+      if (res.code === '0') {
+        message.success('风险添加成功');
+        closeAddDrawer();
+        await load();
+      } else {
+        message.error(res.message);
+      }
+    } finally {
+      addFormLoading.value = false;
+    }
+  });
 }
 
-/** 标记已解决 */
-function handleResolve(item: RiskItem) {
-  emit('resolve', item);
-  message.success('已标记为已解决');
+/** 标记已解决：直调后端 resolveRisk */
+async function handleResolve(item: RiskItem) {
+  const res = await resolveRisk(item.id);
+  if (res.code === '0') {
+    message.success('已标记为已解决');
+    await load();
+  } else {
+    message.error(res.message);
+  }
 }
 
 /** 刷新数据 */
 function handleRefresh() {
-  emit('refresh');
+  load();
+}
+
+// ==================== 责任人选择（UserSelector） ====================
+
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+
+/** 打开人员选择器（放抽屉外实例，z-index 抬到 2000 避免被抽屉盖住） */
+function openUserSelector() {
+  const cur = addFormData.value.handlerId
+    ? [{ id: addFormData.value.handlerId, name: addFormData.value.handlerName || '' }]
+    : [];
+  userSelectorRef.value?.show(cur as Array<{ id: number | string; name: string }>);
+}
+
+/** 人员选择器确认：回填责任人 id/name */
+function handleUserConfirm(users: Array<{ id: number | string; name: string; photo?: string; dept?: string }>) {
+  const user = users[0];
+  if (!user) return;
+  addFormData.value.handlerId = user.id;
+  addFormData.value.handlerName = user.name;
+}
+
+// ==================== 日期工具 ====================
+
+/**
+ * 毫秒时间戳 -> 后端要的 'yyyy-MM-dd'
+ * 20261105-chenweihua 用本地时间取年月日并补零，不能用 toISOString()：
+ * 那是 UTC，东八区 0 点到 8 点之间会少一天，且带 Z 后缀会被后端判 400。
+ */
+function toBackendDate(ts: number): string {
+  const d = new Date(ts);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
 /** 格式化日期 */
@@ -554,7 +499,7 @@ function formatDate(dateStr: string | undefined): string {
 }
 
 /** 风险标签样式 */
-function getRiskTagStyle(level: RiskLevel): Record<string, string> {
+function getRiskTagStyle(level: RiskItem['level']): Record<string, string> {
   const color = RISK_LEVEL_COLORS[level] || '#666';
   return {
     backgroundColor: `${color}20`,
@@ -619,7 +564,7 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
       <NGi>
         <NCard class="stat-card stat-handling">
           <div class="stat-content">
-            <div class="stat-label">待处理</div>
+            <div class="stat-label">处理中</div>
             <div class="stat-value warning">{{ handlingCount }}</div>
           </div>
           <div class="stat-icon">
@@ -695,7 +640,7 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
                       color: RISK_CATEGORY_MAP[item.category]?.color
                     }"
                   >
-                    {{ item.categoryName }}
+                    {{ item.categoryName || RISK_CATEGORY_MAP[item.category]?.label || item.category }}
                   </NTag>
                   <span class="distribution-count">{{ item.count }}项</span>
                   <span class="distribution-percent">{{ formatPercentage(item) }}</span>
@@ -763,21 +708,14 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
               <NTag size="medium" :bordered="false" type="info">
                 {{ currentRisk.categoryName }}
               </NTag>
-              <NTag
-                size="medium"
-                :type="
-                  RISK_STATUS_MAP[currentRisk.status]?.type === 'processing'
-                    ? 'warning'
-                    : RISK_STATUS_MAP[currentRisk.status]?.type
-                "
-              >
+              <NTag size="medium" :type="RISK_STATUS_MAP[currentRisk.status]?.type || 'default'">
                 {{ currentRisk.statusName }}
               </NTag>
             </div>
           </div>
 
           <!-- 风险评估 -->
-          <NDescriptions label-placement="left" column="1" bordered size="small" class="risk-descriptions">
+          <NDescriptions label-placement="left" :column="1" bordered size="small" class="risk-descriptions">
             <NDescriptionsItem label="风险值">
               <span :style="{ color: RISK_LEVEL_COLORS[currentRisk.level], fontWeight: 600 }">
                 {{ currentRisk.riskValue }}
@@ -846,7 +784,7 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
           </NFormItem>
 
           <NFormItem label="风险类别" path="category">
-            <NSelect v-model:value="addFormData.category" :options="CATEGORY_OPTIONS" placeholder="选择风险类别" />
+            <NSelect v-model:value="addFormData.category" :options="categoryOptions" placeholder="选择风险类别" />
           </NFormItem>
 
           <NFormItem label="可能性评估">
@@ -877,13 +815,11 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
 
           <NFormItem label="风险评估值">
             <div class="risk-value-display">
-              <span class="risk-value-number" :style="{ color: RISK_LEVEL_COLORS[computedRiskLevel] }">
+              <span class="risk-value-number" style="color: #0088fe">
                 {{ computedRiskValue }}
               </span>
-              <NTag :style="getRiskTagStyle(computedRiskLevel)" size="small">
-                {{ RISK_LEVEL_MAP[computedRiskLevel].label }}
-              </NTag>
               <span class="risk-formula">({{ addFormData.probability }} x {{ addFormData.impact }})</span>
+              <span class="risk-formula">提交后由系统自动定级</span>
             </div>
           </NFormItem>
 
@@ -901,7 +837,24 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
           </NFormItem>
 
           <NFormItem label="责任人">
-            <NSelect v-model:value="addFormData.handlerId" placeholder="选择责任人" clearable filterable />
+            <NSpace style="width: 100%">
+              <NInput
+                :value="addFormData.handlerName"
+                readonly
+                placeholder="点击选择责任人"
+                @click="openUserSelector"
+              />
+              <NButton
+                v-if="addFormData.handlerId"
+                size="small"
+                @click="
+                  addFormData.handlerId = null;
+                  addFormData.handlerName = '';
+                "
+              >
+                清除
+              </NButton>
+            </NSpace>
           </NFormItem>
 
           <NFormItem label="截止日期">
@@ -927,6 +880,12 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!--
+      人员选择器：放在抽屉之外。UserSelector 内部是 NModal，嵌进 NDrawerContent 会形成
+      遮罩套遮罩，关闭时焦点与滚动锁互相打架；z-index 抬到 2000 避免被抽屉盖住。
+    -->
+    <UserSelector ref="userSelectorRef" :limit="1" :z-index="2000" @confirm="handleUserConfirm" />
   </div>
 </template>
 

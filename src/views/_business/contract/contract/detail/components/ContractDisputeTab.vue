@@ -4,12 +4,28 @@
  *
  * 功能说明：
  * 1. 纠纷登记 - 纠纷类型、原因、金额、涉及方
- * 2. 案件跟踪 - 案件状态（协商中/诉讼中/仲裁中/已结案）
+ * 2. 案件跟踪 - 案件状态（协商中/诉讼中/仲裁中/已结案/已撤诉）
  * 3. 案件详情 - 受理法院/仲裁机构、开庭时间
  * 4. 证据材料 - 证据上传、证据清单管理
  * 5. 进度更新 - 案件各阶段进展记录
+ *
+ * 20261106-chenweihua 对接后端重构版：
+ * - 本地 DisputeType/CaseStatus/CaseStage/DisputeRecord/EvidenceMaterial/CaseProgress/
+ *   StatisticsData 全部删除，统一走 types.ts 的 import type / import 值映射
+ *   （DISPUTE_TYPE_MAP/DISPUTE_STATUS_MAP/DISPUTE_STAGE_MAP/EVIDENCE_TYPE_OPTIONS），
+ *   与后端码值对齐（类型 5 码、状态 5 码含 withdrawn、阶段 5 档、证据 6 码）；
+ * - props 不再作为数据来源，父层只传 contractId；editable 默认 true；
+ * - 删掉 create-dispute/update-dispute/delete-dispute/create-evidence/delete-evidence/
+ *   create-progress 六个 emit 与 evidenceMap/progressMap 死 Map，改组件内直调 api.ts；
+ * - statisticsData 改 fetchDisputeStats（COUNT(*) FILTER 一次扫描六口径）；
+ * - 涉及方 involvedParties 改文本输入（逗号分隔）原样提交 String 列，
+ *   展示时兼容旧 JSON 数组串兜底解析；
+ * - 证据文件本体先走 uploadContractFile，再 saveEvidence 登记业务元数据；
+ * - uploadedByName -> uploaderName（服务端取登录态）；进度 stage 用 DISPUTE_STAGE_MAP
+ *   翻中文（后端不 decorate）；
+ * - 经办人 NSelect（空 options 存量缺陷）改项目标准 UserSelector。
  */
-import { computed, h, reactive, ref } from 'vue';
+import { computed, h, reactive, ref, watch } from 'vue';
 import {
   NAlert,
   NBadge,
@@ -48,202 +64,54 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, FormItemRule, SelectOption, UploadFileInfo } from 'naive-ui';
 import { AddOutline, CloudUploadOutline, DocumentTextOutline } from '@vicons/ionicons5';
+// 金额本地化格式化（formatNumber 内部使用）
+import { getLocale } from '@/utils/format';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import type {
+  CaseProgressItem,
+  DisputeCaseStatus,
+  DisputeFormData,
+  DisputeItem,
+  DisputeStage,
+  DisputeStats,
+  EvidenceFormData,
+  EvidenceItem,
+  EvidenceType,
+  ProgressFormData
+} from '../../types';
+import { DISPUTE_STAGE_MAP, DISPUTE_STATUS_MAP, DISPUTE_TYPE_MAP, EVIDENCE_TYPE_OPTIONS } from '../../types';
+import {
+  deleteDispute,
+  deleteEvidence,
+  fetchCaseProgressList,
+  fetchDisputeList,
+  fetchDisputeStats,
+  fetchEvidenceList,
+  saveCaseProgress,
+  saveDispute,
+  saveEvidence,
+  uploadContractFile
+} from '../../api';
 
 const props = withDefaults(defineProps<Props>(), {
   contractId: '',
-  disputeList: () => [],
-  editable: false,
-  userOptions: () => [],
-  counterpartyOptions: () => []
+  editable: true
 });
-
-const emit = defineEmits<{
-  (e: 'create-dispute', data: DisputeFormData): void;
-  (e: 'update-dispute', data: DisputeRecord): void;
-  (e: 'delete-dispute', id: string): void;
-  (e: 'create-evidence', data: EvidenceFormData & { disputeId: string }): void;
-  (e: 'delete-evidence', id: string): void;
-  (e: 'create-progress', data: ProgressFormData & { disputeId: string }): void;
-}>();
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
 
-// ==================== 类型定义 ====================
+// ==================== Props ====================
 
-/** 纠纷类型 */
-type DisputeType = 'contract_dispute' | 'payment_dispute' | 'performance_dispute' | 'breach' | 'termination' | 'other';
-
-/** 案件状态 */
-type CaseStatus = 'negotiating' | 'litigating' | 'arbitrating' | 'closed';
-
-/** 案件阶段 */
-type CaseStage = 'filed' | 'accepted' | 'mediation' | 'trial' | 'judgment' | 'appeal' | 'execution' | 'closed';
-
-/** 纠纷记录 */
-interface DisputeRecord {
-  id: string;
-  contractId?: string;
-  disputeType: DisputeType;
-  disputeTypeName: string;
-  disputeReason: string;
-  disputeAmount: number;
-  involvedParties: string[];
-  involvedPartyNames: string;
-  filingDate: string;
-  caseStatus: CaseStatus;
-  caseStatusName: string;
-  currentStage: CaseStage;
-  currentStageName: string;
-  courtOrArbitration?: string;
-  caseNumber?: string;
-  hearingDate?: string;
-  handler?: string;
-  handlerName?: string;
-  remark?: string;
-  createTime?: string;
-  updateTime?: string;
-}
-
-/** 证据材料 */
-interface EvidenceMaterial {
-  id: string;
-  disputeId: string;
-  evidenceName: string;
-  evidenceType: string;
-  evidenceTypeName: string;
-  description?: string;
-  filePath?: string;
-  fileName?: string;
-  fileSize?: number;
-  uploadDate: string;
-  uploadedBy?: string;
-  uploadedByName?: string;
-  isKeyEvidence: boolean;
-  remark?: string;
-}
-
-/** 案件进度 */
-interface CaseProgress {
-  id: string;
-  disputeId: string;
-  stage: CaseStage;
-  stageName: string;
-  progressDate: string;
-  progressContent: string;
-  progressResult?: string;
-  nextStep?: string;
-  operator?: string;
-  operatorName?: string;
-  attachments?: string[];
-  createTime?: string;
-}
-
-/** 新建纠纷表单数据 */
-interface DisputeFormData {
-  disputeType: DisputeType | null;
-  disputeReason: string;
-  disputeAmount: number | null;
-  involvedParties: number[];
-  caseStatus: CaseStatus;
-  courtOrArbitration: string;
-  caseNumber: string;
-  hearingDate: number | null;
-  handler: number | null;
-  remark: string;
-}
-
-/** 新建证据表单数据 */
-interface EvidenceFormData {
-  evidenceName: string;
-  evidenceType: string;
-  description: string;
-  isKeyEvidence: boolean;
-  remark: string;
-}
-
-/** 进度更新表单数据 */
-interface ProgressFormData {
-  stage: CaseStage | null;
-  progressDate: number | null;
-  progressContent: string;
-  progressResult: string;
-  nextStep: string;
-  remark: string;
-}
-
-/** 统计卡片数据 */
-interface StatisticsData {
-  totalCases: number;
-  negotiatingCount: number;
-  litigatingCount: number;
-  arbitratingCount: number;
-  closedCount: number;
-  totalDisputeAmount: number;
-}
-
-// ==================== 常量定义 ====================
-
-/** 纠纷类型映射 */
-const DISPUTE_TYPE_MAP: Record<DisputeType, { label: string; color: string }> = {
-  contract_dispute: { label: 'Contract Dispute', color: '#0088fe' },
-  payment_dispute: { label: 'Payment Dispute', color: '#e6a23c' },
-  performance_dispute: { label: 'Performance Dispute', color: '#909399' },
-  breach: { label: 'Breach of Contract', color: '#f56c6c' },
-  termination: { label: 'Contract Termination', color: '#f56c6c' },
-  other: { label: 'Other', color: '#909399' }
-};
-
-/** 案件状态映射 */
-const CASE_STATUS_MAP: Record<
-  CaseStatus,
-  { label: string; color: string; type: 'default' | 'warning' | 'info' | 'success' }
-> = {
-  negotiating: { label: 'Negotiating', color: '#e6a23c', type: 'warning' },
-  litigating: { label: 'Litigating', color: '#0088fe', type: 'info' },
-  arbitrating: { label: 'Arbitrating', color: '#909399', type: 'default' },
-  closed: { label: 'Closed', color: '#67c23a', type: 'success' }
-};
-
-/** 案件阶段映射 */
-const CASE_STAGE_MAP: Record<CaseStage, { label: string; progress: number }> = {
-  filed: { label: 'Filed', progress: 10 },
-  accepted: { label: 'Accepted', progress: 25 },
-  mediation: { label: 'Mediation', progress: 40 },
-  trial: { label: 'Trial', progress: 55 },
-  judgment: { label: 'Judgment', progress: 70 },
-  appeal: { label: 'Appeal', progress: 85 },
-  execution: { label: 'Execution', progress: 95 },
-  closed: { label: 'Closed', progress: 100 }
-};
-
-/** 证据类型选项 */
-const EVIDENCE_TYPE_OPTIONS: SelectOption[] = [
-  { label: 'Contract Document', value: 'contract_doc' },
-  { label: 'Correspondence', value: 'correspondence' },
-  { label: 'Invoice', value: 'invoice' },
-  { label: 'Payment Record', value: 'payment_record' },
-  { label: 'Performance Record', value: 'performance_record' },
-  { label: 'Witness Statement', value: 'witness_statement' },
-  { label: 'Expert Opinion', value: 'expert_opinion' },
-  { label: 'Other', value: 'other' }
-];
-
-// ==================== Props & Emits ====================
-
+// 20261106-chenweihua props 不再作为数据来源：删除 disputeList/userOptions/counterpartyOptions
+// 三个数据型 prop，父层只传 contractId。editable 是权限位，默认 true（与 TaskTab 一致）。
 interface Props {
   /** 合同ID */
   contractId?: string;
-  /** 纠纷记录列表 */
-  disputeList?: DisputeRecord[];
   /** 是否可编辑 */
   editable?: boolean;
-  /** 用户选项列表 */
-  userOptions?: Array<{ label: string; value: number; avatar?: string; department?: string }>;
-  /** 对方当事人选项 */
-  counterpartyOptions?: Array<{ label: string; value: number; name?: string }>;
 }
 
 // ==================== 响应式数据 ====================
@@ -251,7 +119,7 @@ interface Props {
 const message = useMessage();
 
 // 计算属性 - 替换模板中的toFixed方法调用
-const totalDisputeAmountDisplay = computed(() => `¥${(statisticsData.value.totalDisputeAmount / 10000).toFixed(1)}w`);
+const totalDisputeAmountDisplay = computed(() => `¥${(stats.value.totalDisputeAmount / 10000).toFixed(1)}w`);
 
 /** 当前Tab */
 const currentTab = ref<string>('case-list');
@@ -261,43 +129,57 @@ const currentDisputeId = ref<string | null>(null);
 
 /** 新建纠纷抽屉显示状态 */
 const disputeDrawerVisible = ref(false);
-const disputeDrawerTitle = ref('Create Dispute Case');
+const disputeDrawerTitle = ref('新建纠纷案件');
 
 /** 新建证据弹窗显示状态 */
 const evidenceModalVisible = ref(false);
-const evidenceModalTitle = ref('Upload Evidence');
+const evidenceModalTitle = ref('上传证据');
 
 /** 进度更新弹窗显示状态 */
 const progressModalVisible = ref(false);
-const progressModalTitle = ref('Update Progress');
+const progressModalTitle = ref('更新案件进度');
 
 /** 案件详情弹窗显示状态 */
 const detailModalVisible = ref(false);
-const detailModalTitle = ref('Case Details');
+const detailModalTitle = ref('案件详情');
 
 /** 表单引用 */
 const disputeFormRef = ref();
 const evidenceFormRef = ref();
 const progressFormRef = ref();
 
+/** 纠纷列表 */
+const disputeList = ref<DisputeItem[]>([]);
+/** 当前选中纠纷的证据列表 */
+const evidenceList = ref<EvidenceItem[]>([]);
+/** 当前选中纠纷的进度列表 */
+const progressList = ref<CaseProgressItem[]>([]);
+/** 加载状态 */
+const loading = ref(false);
+/** 提交状态 */
+const disputeSaving = ref(false);
+const evidenceSaving = ref(false);
+const progressSaving = ref(false);
+
 /** 新建纠纷表单数据 */
 const disputeFormData = reactive<DisputeFormData>({
   disputeType: null,
   disputeReason: '',
   disputeAmount: null,
-  involvedParties: [],
+  involvedParties: '',
   caseStatus: 'negotiating',
   courtOrArbitration: '',
   caseNumber: '',
   hearingDate: null,
-  handler: null,
+  handlerId: null,
+  handlerName: '',
   remark: ''
 });
 
 /** 新建证据表单数据 */
 const evidenceFormData = reactive<EvidenceFormData>({
   evidenceName: '',
-  evidenceType: '',
+  evidenceType: null,
   description: '',
   isKeyEvidence: false,
   remark: ''
@@ -315,20 +197,20 @@ const progressFormData = reactive<ProgressFormData>({
 
 /** 表单验证规则 */
 const disputeFormRules: Record<string, FormItemRule[]> = {
-  disputeType: [{ required: true, message: 'Please select dispute type', trigger: 'change' }],
-  disputeReason: [{ required: true, message: 'Please enter dispute reason', trigger: 'blur' }],
-  disputeAmount: [{ required: true, type: 'number', message: 'Please enter dispute amount', trigger: 'blur' }]
+  disputeType: [{ required: true, message: '请选择纠纷类型', trigger: 'change' }],
+  disputeReason: [{ required: true, message: '请输入纠纷原因', trigger: 'blur' }],
+  disputeAmount: [{ required: true, type: 'number', message: '请输入涉案金额', trigger: 'blur' }]
 };
 
 const evidenceFormRules: Record<string, FormItemRule[]> = {
-  evidenceName: [{ required: true, message: 'Please enter evidence name', trigger: 'blur' }],
-  evidenceType: [{ required: true, message: 'Please select evidence type', trigger: 'change' }]
+  evidenceName: [{ required: true, message: '请输入证据名称', trigger: 'blur' }],
+  evidenceType: [{ required: true, message: '请选择证据类型', trigger: 'change' }]
 };
 
 const progressFormRules: Record<string, FormItemRule[]> = {
-  stage: [{ required: true, message: 'Please select case stage', trigger: 'change' }],
-  progressDate: [{ required: true, type: 'number', message: 'Please select progress date', trigger: 'change' }],
-  progressContent: [{ required: true, message: 'Please enter progress content', trigger: 'blur' }]
+  stage: [{ required: true, message: '请选择案件阶段', trigger: 'change' }],
+  progressDate: [{ required: true, type: 'number', message: '请选择进展日期', trigger: 'change' }],
+  progressContent: [{ required: true, message: '请输入进展内容', trigger: 'blur' }]
 };
 
 /** 上传文件列表 */
@@ -336,49 +218,73 @@ const uploadFileList = ref<UploadFileInfo[]>([]);
 
 // ==================== 计算属性 ====================
 
-/** 统计卡片数据 */
-const statisticsData = computed<StatisticsData>(() => {
-  const list = props.disputeList;
-  return {
-    totalCases: list.length,
-    negotiatingCount: list.filter(item => item.caseStatus === 'negotiating').length,
-    litigatingCount: list.filter(item => item.caseStatus === 'litigating').length,
-    arbitratingCount: list.filter(item => item.caseStatus === 'arbitrating').length,
-    closedCount: list.filter(item => item.caseStatus === 'closed').length,
-    totalDisputeAmount: list.reduce((sum, item) => sum + (item.disputeAmount || 0), 0)
-  };
+/** 统计卡片数据（后端一次扫描六口径） */
+const stats = ref<DisputeStats>({
+  totalCases: 0,
+  negotiatingCount: 0,
+  litigatingCount: 0,
+  arbitratingCount: 0,
+  closedCount: 0,
+  totalDisputeAmount: 0
 });
 
-/** 当前选中的纠纷详情 */
-const currentDispute = computed<DisputeRecord | null>(() => {
+/** 当前选中的纠纷详情（列表数据已含全部字段，直接取） */
+const currentDispute = computed<DisputeItem | null>(() => {
   if (!currentDisputeId.value) return null;
-  return props.disputeList.find(item => item.id === currentDisputeId.value) || null;
+  return disputeList.value.find(item => item.id === currentDisputeId.value) || null;
 });
 
-/** 当前选中纠纷的证据列表 */
-const currentEvidenceList = computed<EvidenceMaterial[]>(() => {
-  if (!currentDisputeId.value) return [];
-  return evidenceMap.value.get(currentDisputeId.value) || [];
-});
+/** 阶段信息（码值 -> {label, progress}，兼容 currentStage 为 null） */
+function stageInfo(stage?: DisputeStage | null): { label: string; progress: number } | undefined {
+  return stage ? DISPUTE_STAGE_MAP[stage] : undefined;
+}
 
-/** 当前选中纠纷的进度列表 */
-const currentProgressList = computed<CaseProgress[]>(() => {
-  if (!currentDisputeId.value) return [];
-  return progressMap.value.get(currentDisputeId.value) || [];
-});
+/** 涉及方展示：后端 String 列；旧数据可能是 JSON 数组串，兜底解析 */
+function formatInvolvedParties(value: string | null | undefined): string {
+  if (!value) return '-';
+  const trimmed = value.trim();
+  if (!trimmed.startsWith('[')) return trimmed;
+  try {
+    const arr = JSON.parse(trimmed);
+    if (Array.isArray(arr)) return arr.join('、') || '-';
+  } catch {
+    // 解析失败则原样展示
+  }
+  return trimmed;
+}
 
-/** 证据映射表 */
-const evidenceMap = ref<Map<string, EvidenceMaterial[]>>(new Map());
+/** 纠纷类型选项（后端权威映射派生） */
+const disputeTypeOptions = computed<SelectOption[]>(() =>
+  (Object.keys(DISPUTE_TYPE_MAP) as Array<keyof typeof DISPUTE_TYPE_MAP>).map(value => ({
+    label: DISPUTE_TYPE_MAP[value].label,
+    value
+  }))
+);
 
-/** 进度映射表 */
-const progressMap = ref<Map<string, CaseProgress[]>>(new Map());
+/** 案件状态选项 */
+const caseStatusOptions = computed<SelectOption[]>(() =>
+  (Object.keys(DISPUTE_STATUS_MAP) as DisputeCaseStatus[]).map(value => ({
+    label: DISPUTE_STATUS_MAP[value].label,
+    value
+  }))
+);
+
+/** 案件阶段选项 */
+const caseStageOptions = computed<SelectOption[]>(() =>
+  (Object.keys(DISPUTE_STAGE_MAP) as DisputeStage[]).map(value => ({
+    label: DISPUTE_STAGE_MAP[value].label,
+    value
+  }))
+);
+
+// ==================== 表格列定义 ====================
 
 /** 纠纷记录表格列定义 */
-const disputeColumns = computed<DataTableColumns<DisputeRecord>>(() => [
+const disputeColumns = computed<DataTableColumns<DisputeItem>>(() => [
   {
-    title: 'Dispute Type',
+    title: '纠纷类型',
     key: 'disputeTypeName',
-    width: 150,
+    width: 130,
     render(row) {
       const typeInfo = DISPUTE_TYPE_MAP[row.disputeType];
       return h(
@@ -393,15 +299,15 @@ const disputeColumns = computed<DataTableColumns<DisputeRecord>>(() => [
     }
   },
   {
-    title: 'Dispute Reason',
+    title: '纠纷原因',
     key: 'disputeReason',
-    width: 200,
+    width: 220,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Amount',
+    title: '涉案金额',
     key: 'disputeAmount',
-    width: 120,
+    width: 130,
     render(row) {
       return h(
         'span',
@@ -411,49 +317,50 @@ const disputeColumns = computed<DataTableColumns<DisputeRecord>>(() => [
     }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'caseStatusName',
-    width: 120,
+    width: 110,
     render(row) {
-      const statusInfo = CASE_STATUS_MAP[row.caseStatus];
+      const statusInfo = DISPUTE_STATUS_MAP[row.caseStatus];
       return h(NBadge, {
         value: statusInfo?.label || row.caseStatusName,
         type: statusInfo?.type || 'default',
-        processing: row.caseStatus !== 'closed'
+        processing:
+          row.caseStatus === 'negotiating' || row.caseStatus === 'litigating' || row.caseStatus === 'arbitrating'
       });
     }
   },
   {
-    title: 'Current Stage',
+    title: '当前阶段',
     key: 'currentStageName',
-    width: 120,
+    width: 130,
     render(row) {
-      const stageInfo = CASE_STAGE_MAP[row.currentStage];
+      const stage = stageInfo(row.currentStage);
       return h('div', { class: 'stage-progress' }, [
         h(NProgress, {
           type: 'line',
-          percentage: stageInfo?.progress || 0,
+          percentage: stage?.progress || 0,
           showIndicator: false,
           height: 6,
           railColor: '#e0e0e0',
           fillColor: '#0088fe',
           style: { width: '60px', marginRight: '8px' }
         }),
-        h('span', { class: 'stage-label' }, stageInfo?.label || row.currentStageName)
+        h('span', { class: 'stage-label' }, stage?.label || row.currentStageName || '-')
       ]);
     }
   },
   {
-    title: 'Court/Arbitration',
+    title: '受理法院/仲裁机构',
     key: 'courtOrArbitration',
-    width: 150,
+    width: 160,
     ellipsis: { tooltip: true },
     render(row) {
       return row.courtOrArbitration || '-';
     }
   },
   {
-    title: 'Hearing Date',
+    title: '开庭日期',
     key: 'hearingDate',
     width: 120,
     render(row) {
@@ -461,7 +368,7 @@ const disputeColumns = computed<DataTableColumns<DisputeRecord>>(() => [
     }
   },
   {
-    title: 'Handler',
+    title: '经办人',
     key: 'handlerName',
     width: 100,
     render(row) {
@@ -469,12 +376,12 @@ const disputeColumns = computed<DataTableColumns<DisputeRecord>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 180,
     fixed: 'right',
     render(row) {
-      const actions: unknown[] = [
+      const actions = [
         h(
           NButton,
           {
@@ -483,7 +390,7 @@ const disputeColumns = computed<DataTableColumns<DisputeRecord>>(() => [
             text: true,
             onClick: () => handleViewDetail(row)
           },
-          { default: () => 'View' }
+          { default: () => '查看' }
         ),
         h(
           NButton,
@@ -494,7 +401,7 @@ const disputeColumns = computed<DataTableColumns<DisputeRecord>>(() => [
             disabled: !props.editable,
             onClick: () => handleUpdateProgress(row)
           },
-          { default: () => 'Progress' }
+          { default: () => '进度' }
         ),
         h(
           NButton,
@@ -505,7 +412,7 @@ const disputeColumns = computed<DataTableColumns<DisputeRecord>>(() => [
             disabled: !props.editable,
             onClick: () => handleAddEvidence(row)
           },
-          { default: () => 'Evidence' }
+          { default: () => '证据' }
         ),
         h(
           NPopconfirm,
@@ -522,9 +429,9 @@ const disputeColumns = computed<DataTableColumns<DisputeRecord>>(() => [
                   text: true,
                   disabled: !props.editable
                 },
-                { default: () => 'Delete' }
+                { default: () => '删除' }
               ),
-            default: () => 'Confirm delete this dispute case?'
+            default: () => '确认删除该纠纷案件？'
           }
         )
       ];
@@ -534,58 +441,69 @@ const disputeColumns = computed<DataTableColumns<DisputeRecord>>(() => [
 ]);
 
 /** 证据表格列定义 */
-const evidenceColumns = computed<DataTableColumns<EvidenceMaterial>>(() => [
+const evidenceColumns = computed<DataTableColumns<EvidenceItem>>(() => [
   {
-    title: 'Evidence Name',
+    title: '证据名称',
     key: 'evidenceName',
     width: 180,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Type',
+    title: '类型',
     key: 'evidenceTypeName',
-    width: 140,
+    width: 120,
     render(row) {
-      return h(NTag, { size: 'small', type: 'default' }, { default: () => row.evidenceTypeName });
+      return h(NTag, { size: 'small', type: 'default' }, { default: () => row.evidenceTypeName || row.evidenceType });
     }
   },
   {
-    title: 'Key Evidence',
+    title: '文件',
+    key: 'fileName',
+    width: 200,
+    ellipsis: { tooltip: true },
+    render(row) {
+      if (!row.fileName) return '-';
+      const sizeText = formatFileSize(row.fileSize);
+      return h('span', {}, `${row.fileName}${sizeText !== '-' ? `（${sizeText}）` : ''}`);
+    }
+  },
+  {
+    title: '关键证据',
     key: 'isKeyEvidence',
     width: 100,
     align: 'center',
     render(row) {
-      return row.isKeyEvidence ? h(NTag, { size: 'small', type: 'warning' }, { default: () => 'Yes' }) : '-';
+      return row.isKeyEvidence ? h(NTag, { size: 'small', type: 'warning' }, { default: () => '是' }) : '-';
     }
   },
   {
-    title: 'Description',
+    title: '描述',
     key: 'description',
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Upload Date',
+    title: '上传日期',
     key: 'uploadDate',
     width: 140,
     render(row) {
-      return row.uploadDate.substring(0, 16);
+      return row.uploadDate ? row.uploadDate.substring(0, 10) : '-';
     }
   },
   {
-    title: 'Uploaded By',
-    key: 'uploadedByName',
+    title: '上传人',
+    key: 'uploaderName',
     width: 100,
     render(row) {
-      return row.uploadedByName || '-';
+      return row.uploaderName || '-';
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 120,
     fixed: 'right',
     render(row) {
-      const actions: unknown[] = [
+      const actions = [
         h(
           NButton,
           {
@@ -594,7 +512,7 @@ const evidenceColumns = computed<DataTableColumns<EvidenceMaterial>>(() => [
             text: true,
             onClick: () => handleDownloadEvidence(row)
           },
-          { default: () => 'Download' }
+          { default: () => '下载' }
         ),
         h(
           NPopconfirm,
@@ -611,9 +529,9 @@ const evidenceColumns = computed<DataTableColumns<EvidenceMaterial>>(() => [
                   text: true,
                   disabled: !props.editable
                 },
-                { default: () => 'Delete' }
+                { default: () => '删除' }
               ),
-            default: () => 'Confirm delete this evidence?'
+            default: () => '确认删除该证据？'
           }
         )
       ];
@@ -622,58 +540,66 @@ const evidenceColumns = computed<DataTableColumns<EvidenceMaterial>>(() => [
   }
 ]);
 
-/** 纠纷类型选项 */
-const disputeTypeOptions = computed<SelectOption[]>(() => [
-  { label: DISPUTE_TYPE_MAP.contract_dispute.label, value: 'contract_dispute' },
-  { label: DISPUTE_TYPE_MAP.payment_dispute.label, value: 'payment_dispute' },
-  { label: DISPUTE_TYPE_MAP.performance_dispute.label, value: 'performance_dispute' },
-  { label: DISPUTE_TYPE_MAP.breach.label, value: 'breach' },
-  { label: DISPUTE_TYPE_MAP.termination.label, value: 'termination' },
-  { label: DISPUTE_TYPE_MAP.other.label, value: 'other' }
-]);
+// ==================== 数据加载 ====================
 
-/** 案件状态选项 */
-const caseStatusOptions = computed<SelectOption[]>(() => [
-  { label: CASE_STATUS_MAP.negotiating.label, value: 'negotiating' },
-  { label: CASE_STATUS_MAP.litigating.label, value: 'litigating' },
-  { label: CASE_STATUS_MAP.arbitrating.label, value: 'arbitrating' },
-  { label: CASE_STATUS_MAP.closed.label, value: 'closed' }
-]);
+/**
+ * 统一加载入口：并行拉取纠纷列表与统计。
+ * 20261106-chenweihua watch(() => props.contractId) 是唯一触发口（含 immediate），
+ * 不依赖父层透传任何数据 prop。
+ */
+async function load() {
+  if (!props.contractId) return;
+  loading.value = true;
+  try {
+    const [listRes, statsRes] = await Promise.all([
+      fetchDisputeList(props.contractId),
+      fetchDisputeStats(props.contractId)
+    ]);
+    if (listRes.code === '0') {
+      disputeList.value = listRes.data;
+      // 若当前选中的纠纷已被删除（如级联），清空选中态
+      if (currentDisputeId.value && !listRes.data.some(item => item.id === currentDisputeId.value)) {
+        currentDisputeId.value = null;
+        evidenceList.value = [];
+        progressList.value = [];
+      }
+    } else message.error(listRes.message);
+    if (statsRes.code === '0') stats.value = statsRes.data;
+    else message.error(statsRes.message);
+  } finally {
+    loading.value = false;
+  }
+}
 
-/** 案件阶段选项 */
-const caseStageOptions = computed<SelectOption[]>(() => [
-  { label: CASE_STAGE_MAP.filed.label, value: 'filed' },
-  { label: CASE_STAGE_MAP.accepted.label, value: 'accepted' },
-  { label: CASE_STAGE_MAP.mediation.label, value: 'mediation' },
-  { label: CASE_STAGE_MAP.trial.label, value: 'trial' },
-  { label: CASE_STAGE_MAP.judgment.label, value: 'judgment' },
-  { label: CASE_STAGE_MAP.appeal.label, value: 'appeal' },
-  { label: CASE_STAGE_MAP.execution.label, value: 'execution' },
-  { label: CASE_STAGE_MAP.closed.label, value: 'closed' }
-]);
+watch(() => props.contractId, load, { immediate: true });
 
-/** 用户选项映射 */
-const userOptionsMap = computed(() =>
-  props.userOptions.map(item => ({
-    label: item.label,
-    value: item.value
-  }))
-);
+/** 加载某纠纷的证据列表 */
+async function loadEvidence(disputeId: string) {
+  const res = await fetchEvidenceList(disputeId);
+  if (res.code === '0') evidenceList.value = res.data;
+  else message.error(res.message);
+}
 
-/** 当事人选项映射 */
-const counterpartyOptionsMap = computed(() =>
-  props.counterpartyOptions.map(item => ({
-    label: item.label || item.name || String(item.value),
-    value: item.value
-  }))
-);
+/** 加载某纠纷的进度列表 */
+async function loadProgress(disputeId: string) {
+  const res = await fetchCaseProgressList(disputeId);
+  if (res.code === '0') progressList.value = res.data;
+  else message.error(res.message);
+}
+
+/** 切换当前纠纷：并行刷新证据与进度 */
+function switchDispute(disputeId: string) {
+  currentDisputeId.value = disputeId;
+  loadEvidence(disputeId);
+  loadProgress(disputeId);
+}
 
 // ==================== 方法 ====================
 
 /** 打开新建纠纷抽屉 */
 function openDisputeDrawer() {
   resetDisputeForm();
-  disputeDrawerTitle.value = 'Create Dispute Case';
+  disputeDrawerTitle.value = '新建纠纷案件';
   disputeDrawerVisible.value = true;
 }
 
@@ -682,52 +608,63 @@ function resetDisputeForm() {
   disputeFormData.disputeType = null;
   disputeFormData.disputeReason = '';
   disputeFormData.disputeAmount = null;
-  disputeFormData.involvedParties = [];
+  disputeFormData.involvedParties = '';
   disputeFormData.caseStatus = 'negotiating';
   disputeFormData.courtOrArbitration = '';
   disputeFormData.caseNumber = '';
   disputeFormData.hearingDate = null;
-  disputeFormData.handler = null;
+  disputeFormData.handlerId = null;
+  disputeFormData.handlerName = '';
   disputeFormData.remark = '';
 }
 
-/** 提交新建纠纷 */
+/** 提交新建纠纷：直调后端 saveDispute（disputeNo 由服务端生成） */
 function handleSubmitDispute() {
-  disputeFormRef.value?.validate((errors: unknown) => {
+  disputeFormRef.value?.validate(async (errors: unknown) => {
     if (errors) return;
-
-    const formData: DisputeFormData = {
-      disputeType: disputeFormData.disputeType,
-      disputeReason: disputeFormData.disputeReason,
-      disputeAmount: disputeFormData.disputeAmount,
-      involvedParties: disputeFormData.involvedParties,
-      caseStatus: disputeFormData.caseStatus,
-      courtOrArbitration: disputeFormData.courtOrArbitration,
-      caseNumber: disputeFormData.caseNumber,
-      hearingDate: disputeFormData.hearingDate,
-      handler: disputeFormData.handler,
-      remark: disputeFormData.remark
-    };
-
-    emit('create-dispute', formData);
-    disputeDrawerVisible.value = false;
-    message.success('Dispute case created successfully');
+    disputeSaving.value = true;
+    try {
+      const res = await saveDispute({
+        contractId: props.contractId,
+        disputeType: disputeFormData.disputeType,
+        disputeReason: disputeFormData.disputeReason,
+        disputeAmount: disputeFormData.disputeAmount,
+        involvedParties: disputeFormData.involvedParties,
+        caseStatus: disputeFormData.caseStatus,
+        courtOrArbitration: disputeFormData.courtOrArbitration,
+        caseNumber: disputeFormData.caseNumber,
+        hearingDate: disputeFormData.hearingDate ? toBackendDate(disputeFormData.hearingDate) : null,
+        handlerId: disputeFormData.handlerId,
+        handlerName: disputeFormData.handlerName,
+        remark: disputeFormData.remark
+      });
+      if (res.code === '0') {
+        message.success('纠纷案件创建成功');
+        disputeDrawerVisible.value = false;
+        await load();
+      } else {
+        message.error(res.message);
+      }
+    } finally {
+      disputeSaving.value = false;
+    }
   });
 }
 
 /** 查看案件详情 */
-function handleViewDetail(record: DisputeRecord) {
+function handleViewDetail(record: DisputeItem) {
   currentDisputeId.value = record.id;
-  detailModalTitle.value = `Case Details - ${record.disputeTypeName}`;
+  detailModalTitle.value = `案件详情 - ${record.disputeTypeName}`;
   detailModalVisible.value = true;
 }
 
 /** 更新案件进度 */
-function handleUpdateProgress(record: DisputeRecord) {
+function handleUpdateProgress(record: DisputeItem) {
   currentDisputeId.value = record.id;
   resetProgressForm();
-  progressModalTitle.value = `Update Progress - ${record.disputeTypeName}`;
+  progressModalTitle.value = `更新进度 - ${record.disputeTypeName}`;
   progressModalVisible.value = true;
+  switchDispute(record.id);
 }
 
 /** 重置进度表单 */
@@ -740,100 +677,133 @@ function resetProgressForm() {
   progressFormData.remark = '';
 }
 
-/** 提交进度更新 */
+/** 提交进度更新：直调后端 saveCaseProgress（操作人/操作时间由服务端取登录态） */
 function handleSubmitProgress() {
-  progressFormRef.value?.validate((errors: unknown) => {
+  progressFormRef.value?.validate(async (errors: unknown) => {
     if (errors) return;
     if (!currentDisputeId.value) return;
-
-    const formData: ProgressFormData & { disputeId: string } = {
-      disputeId: currentDisputeId.value,
-      stage: progressFormData.stage,
-      progressDate: progressFormData.progressDate,
-      progressContent: progressFormData.progressContent,
-      progressResult: progressFormData.progressResult,
-      nextStep: progressFormData.nextStep,
-      remark: progressFormData.remark
-    };
-
-    emit('create-progress', formData);
-    progressModalVisible.value = false;
-    message.success('Progress updated successfully');
+    progressSaving.value = true;
+    try {
+      const res = await saveCaseProgress({
+        disputeId: currentDisputeId.value,
+        stage: progressFormData.stage,
+        progressDate: progressFormData.progressDate ? toBackendDate(progressFormData.progressDate) : null,
+        progressContent: progressFormData.progressContent,
+        progressResult: progressFormData.progressResult,
+        nextStep: progressFormData.nextStep,
+        remark: progressFormData.remark
+      });
+      if (res.code === '0') {
+        message.success('进度更新成功');
+        progressModalVisible.value = false;
+        await loadProgress(currentDisputeId.value);
+      } else {
+        message.error(res.message);
+      }
+    } finally {
+      progressSaving.value = false;
+    }
   });
 }
 
 /** 添加证据 */
-function handleAddEvidence(record: DisputeRecord) {
+function handleAddEvidence(record: DisputeItem) {
   currentDisputeId.value = record.id;
   resetEvidenceForm();
-  evidenceModalTitle.value = `Upload Evidence - ${record.disputeTypeName}`;
+  evidenceModalTitle.value = `上传证据 - ${record.disputeTypeName}`;
   evidenceModalVisible.value = true;
+  switchDispute(record.id);
 }
 
 /** 重置证据表单 */
 function resetEvidenceForm() {
   evidenceFormData.evidenceName = '';
-  evidenceFormData.evidenceType = '';
+  evidenceFormData.evidenceType = null;
   evidenceFormData.description = '';
   evidenceFormData.isKeyEvidence = false;
   evidenceFormData.remark = '';
   uploadFileList.value = [];
 }
 
-/** 提交证据上传 */
+/** 提交证据上传：先 uploadContractFile 拿文件元数据，再 saveEvidence 登记 */
 function handleSubmitEvidence() {
-  evidenceFormRef.value?.validate((errors: unknown) => {
+  evidenceFormRef.value?.validate(async (errors: unknown) => {
     if (errors) return;
     if (!currentDisputeId.value) return;
-    if (uploadFileList.value.length === 0) {
-      message.warning('Please upload at least one file');
+    const uploadFileInfo = uploadFileList.value[0];
+    if (!uploadFileInfo?.file) {
+      message.warning('请至少上传一个文件');
       return;
     }
-
-    const formData: EvidenceFormData & { disputeId: string } = {
-      disputeId: currentDisputeId.value,
-      evidenceName: evidenceFormData.evidenceName,
-      evidenceType: evidenceFormData.evidenceType,
-      description: evidenceFormData.description,
-      isKeyEvidence: evidenceFormData.isKeyEvidence,
-      remark: evidenceFormData.remark
-    };
-
-    emit('create-evidence', formData);
-    evidenceModalVisible.value = false;
-    message.success('Evidence uploaded successfully');
+    evidenceSaving.value = true;
+    try {
+      // 1) 文件本体先走合同文件上传接口
+      const upRes = await uploadContractFile(uploadFileInfo.file, props.contractId);
+      if (upRes.code !== '0') {
+        message.error(upRes.message || '文件上传失败');
+        return;
+      }
+      const fileMeta = upRes.data;
+      // 2) 登记业务元数据
+      const res = await saveEvidence({
+        disputeId: currentDisputeId.value,
+        contractId: props.contractId,
+        evidenceName: evidenceFormData.evidenceName,
+        evidenceType: evidenceFormData.evidenceType,
+        description: evidenceFormData.description,
+        isKeyEvidence: evidenceFormData.isKeyEvidence,
+        remark: evidenceFormData.remark,
+        filePath: fileMeta.relativeUrl || fileMeta.url,
+        fileName: fileMeta.name,
+        fileSize: uploadFileInfo.file.size
+      });
+      if (res.code === '0') {
+        message.success('证据上传成功');
+        evidenceModalVisible.value = false;
+        await loadEvidence(currentDisputeId.value);
+      } else {
+        message.error(res.message);
+      }
+    } finally {
+      evidenceSaving.value = false;
+    }
   });
 }
 
-/** 删除纠纷记录 */
-function handleDeleteDispute(record: DisputeRecord) {
-  emit('delete-dispute', record.id);
-  message.success('Dispute case deleted successfully');
-}
-
-/** 删除证据 */
-function handleDeleteEvidence(record: EvidenceMaterial) {
-  emit('delete-evidence', record.id);
-  message.success('Evidence deleted successfully');
-}
-
-/** 下载证据 */
-function handleDownloadEvidence(record: EvidenceMaterial) {
-  if (record.filePath) {
-    window.open(record.filePath, '_blank');
+/** 删除纠纷记录（服务端级联删除证据与进度） */
+async function handleDeleteDispute(record: DisputeItem) {
+  const res = await deleteDispute(record.id);
+  if (res.code === '0') {
+    message.success('纠纷案件已删除');
+    if (currentDisputeId.value === record.id) {
+      currentDisputeId.value = null;
+      evidenceList.value = [];
+      progressList.value = [];
+    }
+    await load();
   } else {
-    message.warning('File path not available');
+    message.error(res.message);
   }
 }
 
-/** 处理文件上传 */
-function handleFileChange(options: { file: UploadFileInfo }) {
-  uploadFileList.value = [options.file];
+/** 删除证据 */
+async function handleDeleteEvidence(record: EvidenceItem) {
+  const res = await deleteEvidence(record.id);
+  if (res.code === '0') {
+    message.success('证据已删除');
+    if (currentDisputeId.value) await loadEvidence(currentDisputeId.value);
+  } else {
+    message.error(res.message);
+  }
 }
 
-/** 处理文件移除 */
-function handleFileRemove() {
-  uploadFileList.value = [];
+/** 下载证据 */
+function handleDownloadEvidence(record: EvidenceItem) {
+  if (record.filePath) {
+    window.open(record.filePath, '_blank');
+  } else {
+    message.warning('文件路径不可用');
+  }
 }
 
 /** 格式化文件大小 */
@@ -849,75 +819,108 @@ function handleCloseDetail() {
   detailModalVisible.value = false;
   currentDisputeId.value = null;
 }
+
+// ==================== 日期工具 ====================
+
+/**
+ * 毫秒时间戳 -> 后端要的 'yyyy-MM-dd'
+ * 20261105-chenweihua 用本地时间取年月日并补零，不能用 toISOString()：
+ * 那是 UTC，东八区 0 点到 8 点之间会少一天，且带 Z 后缀会被后端判 400。
+ */
+function toBackendDate(ts: number): string {
+  const d = new Date(ts);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+// ==================== 经办人选择（UserSelector） ====================
+
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+
+/** 打开人员选择器（放抽屉外实例，z-index 抬到 2000 避免被抽屉盖住） */
+function openUserSelector() {
+  const cur = disputeFormData.handlerId
+    ? [{ id: disputeFormData.handlerId, name: disputeFormData.handlerName || '' }]
+    : [];
+  userSelectorRef.value?.show(cur as Array<{ id: number | string; name: string }>);
+}
+
+/** 人员选择器确认：回填经办人 id/name */
+function handleUserConfirm(users: Array<{ id: number | string; name: string; photo?: string; dept?: string }>) {
+  const user = users[0];
+  if (!user) return;
+  disputeFormData.handlerId = user.id;
+  disputeFormData.handlerName = user.name;
+}
 </script>
 
 <template>
   <div class="contract-dispute-tab">
-    <!-- Statistics Cards -->
+    <!-- 统计卡片 -->
     <NCard class="statistics-card" :bordered="false">
       <NGrid :cols="6" :x-gap="16" :y-gap="16" responsive="screen" :item-responsive="true">
         <NGi :span="1">
           <div class="stat-item">
-            <div class="stat-value">{{ statisticsData.totalCases }}</div>
-            <div class="stat-label">Total Cases</div>
+            <div class="stat-value">{{ stats.totalCases }}</div>
+            <div class="stat-label">案件总数</div>
           </div>
         </NGi>
         <NGi :span="1">
           <div class="stat-item warning">
-            <div class="stat-value">{{ statisticsData.negotiatingCount }}</div>
-            <div class="stat-label">Negotiating</div>
+            <div class="stat-value">{{ stats.negotiatingCount }}</div>
+            <div class="stat-label">协商中</div>
           </div>
         </NGi>
         <NGi :span="1">
           <div class="stat-item info">
-            <div class="stat-value">{{ statisticsData.litigatingCount }}</div>
-            <div class="stat-label">Litigating</div>
+            <div class="stat-value">{{ stats.litigatingCount }}</div>
+            <div class="stat-label">诉讼中</div>
           </div>
         </NGi>
         <NGi :span="1">
           <div class="stat-item default">
-            <div class="stat-value">{{ statisticsData.arbitratingCount }}</div>
-            <div class="stat-label">Arbitrating</div>
+            <div class="stat-value">{{ stats.arbitratingCount }}</div>
+            <div class="stat-label">仲裁中</div>
           </div>
         </NGi>
         <NGi :span="1">
           <div class="stat-item success">
-            <div class="stat-value">{{ statisticsData.closedCount }}</div>
-            <div class="stat-label">Closed</div>
+            <div class="stat-value">{{ stats.closedCount }}</div>
+            <div class="stat-label">已结案</div>
           </div>
         </NGi>
         <NGi :span="1">
           <div class="stat-item danger">
             <div class="stat-value">{{ totalDisputeAmountDisplay }}</div>
-            <div class="stat-label">Total Amount</div>
+            <div class="stat-label">涉案总金额</div>
           </div>
         </NGi>
       </NGrid>
     </NCard>
 
-    <!-- Action Bar -->
+    <!-- 操作栏 -->
     <div class="action-bar">
       <NSpace>
         <NButton v-if="editable" type="primary" @click="openDisputeDrawer">
           <template #icon>
             <NIcon aria-hidden="true"><AddOutline /></NIcon>
           </template>
-          New Dispute Case
+          新建纠纷案件
         </NButton>
       </NSpace>
     </div>
 
-    <!-- Main Tabs -->
+    <!-- 主Tab -->
     <NCard class="main-content-card" :bordered="false">
       <NTabs v-model:value="currentTab" type="line" animated>
-        <!-- Case List Tab -->
-        <NTabPane name="case-list" tab="Case List">
-          <NEmpty v-if="disputeList.length === 0" description="No dispute cases yet" style="margin-top: 48px">
+        <!-- 案件列表 -->
+        <NTabPane name="case-list" tab="案件列表">
+          <NEmpty v-if="disputeList.length === 0" description="暂无纠纷案件" style="margin-top: 48px">
             <template #icon>
               <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
             </template>
             <template #extra>
-              <NButton v-if="editable" type="primary" @click="openDisputeDrawer">Create First Dispute Case</NButton>
+              <NButton v-if="editable" type="primary" @click="openDisputeDrawer">创建首个纠纷案件</NButton>
             </template>
           </NEmpty>
           <NDataTable
@@ -932,175 +935,174 @@ function handleCloseDetail() {
           />
         </NTabPane>
 
-        <!-- Progress Tracking Tab -->
-        <NTabPane name="progress-tracking" tab="Progress Tracking">
+        <!-- 进度跟踪 -->
+        <NTabPane name="progress-tracking" tab="进度跟踪">
           <NAlert v-if="!currentDisputeId" type="info" :bordered="false">
-            Please select a dispute case from "Case List" tab to view progress tracking.
+            请先在「案件列表」中选择纠纷案件，查看进度跟踪。
           </NAlert>
           <template v-else>
             <div class="progress-header">
-              <NText depth="3">Tracking progress for: {{ currentDispute?.disputeTypeName }}</NText>
+              <NText depth="3">正在跟踪进度：{{ currentDispute?.disputeTypeName }}</NText>
             </div>
-            <NTimeline v-if="currentProgressList.length > 0" class="progress-timeline">
+            <NTimeline v-if="progressList.length > 0" class="progress-timeline">
               <NTimelineItem
-                v-for="item in currentProgressList"
+                v-for="item in progressList"
                 :key="item.id"
                 :type="item.stage === currentDispute?.currentStage ? 'success' : 'default'"
               >
                 <template #header>
                   <NSpace align="center">
-                    <NTag size="small" type="info">{{ item.stageName }}</NTag>
-                    <NText depth="3">{{ item.progressDate?.substring(0, 10) }}</NText>
+                    <!-- 后端不 decorate stage，前端用 DISPUTE_STAGE_MAP 翻中文 -->
+                    <NTag size="small" type="info">{{ DISPUTE_STAGE_MAP[item.stage]?.label || item.stage }}</NTag>
+                    <NText depth="3">{{ item.progressDate?.substring(0, 10) || '-' }}</NText>
                   </NSpace>
                 </template>
                 <div class="timeline-content">
                   <NText>{{ item.progressContent }}</NText>
                   <template v-if="item.progressResult">
                     <NDivider margin="8px 0" />
-                    <NText depth="3" style="font-size: 12px">Result: {{ item.progressResult }}</NText>
+                    <NText depth="3" style="font-size: 12px">结果：{{ item.progressResult }}</NText>
                   </template>
                   <template v-if="item.nextStep">
                     <NDivider margin="8px 0" />
-                    <NText depth="3" style="font-size: 12px">Next Step: {{ item.nextStep }}</NText>
+                    <NText depth="3" style="font-size: 12px">下一步：{{ item.nextStep }}</NText>
                   </template>
                   <template v-if="item.operatorName">
                     <NDivider margin="8px 0" />
-                    <NText depth="3" style="font-size: 12px">Operator: {{ item.operatorName }}</NText>
+                    <NText depth="3" style="font-size: 12px">经办人：{{ item.operatorName }}</NText>
                   </template>
                 </div>
               </NTimelineItem>
             </NTimeline>
-            <NEmpty v-else description="No progress records yet" />
+            <NEmpty v-else description="暂无进度记录" />
           </template>
         </NTabPane>
 
-        <!-- Evidence Materials Tab -->
-        <NTabPane name="evidence-materials" tab="Evidence Materials">
+        <!-- 证据材料 -->
+        <NTabPane name="evidence-materials" tab="证据材料">
           <NAlert v-if="!currentDisputeId" type="info" :bordered="false">
-            Please select a dispute case from "Case List" tab to manage evidence materials. import { getLocale } from
-            '@/utils/format';
+            请先在「案件列表」中选择纠纷案件，管理证据材料。
           </NAlert>
           <template v-else>
             <div class="evidence-header">
-              <NText depth="3">Evidence for: {{ currentDispute?.disputeTypeName }}</NText>
+              <NText depth="3">证据材料：{{ currentDispute?.disputeTypeName }}</NText>
               <NButton v-if="editable" type="primary" size="small" @click="handleAddEvidence(currentDispute!)">
                 <template #icon>
                   <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
                 </template>
-                Upload Evidence
+                上传证据
               </NButton>
             </div>
             <NDataTable
-              v-if="currentEvidenceList.length > 0"
+              v-if="evidenceList.length > 0"
               :columns="evidenceColumns"
-              :data="currentEvidenceList"
+              :data="evidenceList"
               :bordered="false"
               :single-line="false"
               :pagination="false"
               :scroll-x="1000"
               size="small"
             />
-            <NEmpty v-else description="No evidence materials yet" />
+            <NEmpty v-else description="暂无证据材料" />
           </template>
         </NTabPane>
       </NTabs>
     </NCard>
 
-    <!-- Create Dispute Drawer -->
+    <!-- 新建纠纷抽屉 -->
     <NDrawer v-model:show="disputeDrawerVisible" :width="500" :mask-closable="false">
       <NDrawerContent :title="disputeDrawerTitle" closable>
         <NForm ref="disputeFormRef" :model="disputeFormData" :rules="disputeFormRules" label-placement="top">
-          <NFormItem label="Dispute Type" path="disputeType">
+          <NFormItem label="纠纷类型" path="disputeType">
             <NSelect
               v-model:value="disputeFormData.disputeType"
               :options="disputeTypeOptions"
-              placeholder="Please select dispute type"
+              placeholder="请选择纠纷类型"
             />
           </NFormItem>
 
-          <NFormItem label="Dispute Reason" path="disputeReason">
+          <NFormItem label="纠纷原因" path="disputeReason">
             <NInput
               v-model:value="disputeFormData.disputeReason"
               type="textarea"
               :rows="3"
-              placeholder="Please enter dispute reason"
+              placeholder="请输入纠纷原因"
             />
           </NFormItem>
 
-          <NFormItem label="Dispute Amount" path="disputeAmount">
+          <NFormItem label="涉案金额" path="disputeAmount">
             <NInputNumber
               v-model:value="disputeFormData.disputeAmount"
               :precision="2"
               :min="0"
               :show-button="false"
-              placeholder="Please enter dispute amount"
+              placeholder="请输入涉案金额"
               style="width: 100%"
             >
               <template #prefix>¥</template>
             </NInputNumber>
           </NFormItem>
 
-          <NFormItem label="Involved Parties">
-            <NSelect
-              v-model:value="disputeFormData.involvedParties"
-              :options="counterpartyOptionsMap"
-              multiple
-              placeholder="Please select involved parties"
-            />
+          <NFormItem label="涉及方">
+            <NInput v-model:value="disputeFormData.involvedParties" placeholder="多个涉及方请用逗号分隔" />
           </NFormItem>
 
-          <NFormItem label="Case Status">
+          <NFormItem label="案件状态">
             <NSelect
               v-model:value="disputeFormData.caseStatus"
               :options="caseStatusOptions"
-              placeholder="Please select case status"
+              placeholder="请选择案件状态"
             />
           </NFormItem>
 
-          <NFormItem label="Court / Arbitration Institution">
-            <NInput
-              v-model:value="disputeFormData.courtOrArbitration"
-              placeholder="Please enter court or arbitration institution"
-            />
+          <NFormItem label="受理法院/仲裁机构">
+            <NInput v-model:value="disputeFormData.courtOrArbitration" placeholder="请输入受理法院或仲裁机构" />
           </NFormItem>
 
-          <NFormItem label="Case Number">
-            <NInput v-model:value="disputeFormData.caseNumber" placeholder="Please enter case number" />
+          <NFormItem label="案号">
+            <NInput v-model:value="disputeFormData.caseNumber" placeholder="请输入案号" />
           </NFormItem>
 
-          <NFormItem label="Hearing Date">
+          <NFormItem label="开庭日期">
             <NDatePicker v-model:value="disputeFormData.hearingDate" type="date" style="width: 100%" clearable />
           </NFormItem>
 
-          <NFormItem label="Handler">
-            <NSelect
-              v-model:value="disputeFormData.handler"
-              :options="userOptionsMap"
-              placeholder="Please select handler"
-              clearable
-            />
+          <NFormItem label="经办人">
+            <NSpace style="width: 100%">
+              <NInput
+                :value="disputeFormData.handlerName"
+                readonly
+                placeholder="点击选择经办人"
+                @click="openUserSelector"
+              />
+              <NButton
+                v-if="disputeFormData.handlerId"
+                size="small"
+                @click="
+                  disputeFormData.handlerId = null;
+                  disputeFormData.handlerName = '';
+                "
+              >
+                清除
+              </NButton>
+            </NSpace>
           </NFormItem>
 
-          <NFormItem label="Remark">
-            <NInput
-              v-model:value="disputeFormData.remark"
-              type="textarea"
-              :rows="2"
-              placeholder="Please enter remark"
-            />
+          <NFormItem label="备注">
+            <NInput v-model:value="disputeFormData.remark" type="textarea" :rows="2" placeholder="请输入备注" />
           </NFormItem>
         </NForm>
 
         <template #footer>
           <NSpace justify="end">
-            <NButton @click="disputeDrawerVisible = false">Cancel</NButton>
-            <NButton type="primary" @click="handleSubmitDispute">Submit</NButton>
+            <NButton @click="disputeDrawerVisible = false">取消</NButton>
+            <NButton type="primary" :loading="disputeSaving" @click="handleSubmitDispute">提交</NButton>
           </NSpace>
         </template>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- Add Evidence Modal -->
+    <!-- 上传证据弹窗 -->
     <NModal
       v-model:show="evidenceModalVisible"
       :mask-closable="false"
@@ -1109,56 +1111,51 @@ function handleCloseDetail() {
       style="width: 600px"
     >
       <NForm ref="evidenceFormRef" :model="evidenceFormData" :rules="evidenceFormRules" label-placement="top">
-        <NFormItem label="Evidence Name" path="evidenceName">
-          <NInput v-model:value="evidenceFormData.evidenceName" placeholder="Please enter evidence name" />
+        <NFormItem label="证据名称" path="evidenceName">
+          <NInput v-model:value="evidenceFormData.evidenceName" placeholder="请输入证据名称" />
         </NFormItem>
 
-        <NFormItem label="Evidence Type" path="evidenceType">
+        <NFormItem label="证据类型" path="evidenceType">
           <NSelect
             v-model:value="evidenceFormData.evidenceType"
             :options="EVIDENCE_TYPE_OPTIONS"
-            placeholder="Please select evidence type"
+            placeholder="请选择证据类型"
           />
         </NFormItem>
 
-        <NFormItem label="Description">
-          <NInput
-            v-model:value="evidenceFormData.description"
-            type="textarea"
-            :rows="2"
-            placeholder="Please enter description"
-          />
+        <NFormItem label="描述">
+          <NInput v-model:value="evidenceFormData.description" type="textarea" :rows="2" placeholder="请输入描述" />
         </NFormItem>
 
-        <NFormItem label="Key Evidence">
+        <NFormItem label="关键证据">
           <NSwitch v-model:value="evidenceFormData.isKeyEvidence" />
         </NFormItem>
 
-        <NFormItem label="Upload File" path="file">
-          <NUpload v-model:file-list="uploadFileList" :max="1" @change="handleFileChange" @remove="handleFileRemove">
+        <NFormItem label="上传文件" path="file">
+          <NUpload v-model:file-list="uploadFileList" :max="1" :default-upload="false" accept="*">
             <NUploadDragger>
               <div style="padding: 20px 0">
                 <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
-                <NText>Click or drag file to this area to upload</NText>
+                <NText>点击或拖拽文件到此处上传</NText>
               </div>
             </NUploadDragger>
           </NUpload>
         </NFormItem>
 
-        <NFormItem label="Remark">
-          <NInput v-model:value="evidenceFormData.remark" type="textarea" :rows="2" placeholder="Please enter remark" />
+        <NFormItem label="备注">
+          <NInput v-model:value="evidenceFormData.remark" type="textarea" :rows="2" placeholder="请输入备注" />
         </NFormItem>
       </NForm>
 
       <template #footer>
         <NSpace justify="end">
-          <NButton @click="evidenceModalVisible = false">Cancel</NButton>
-          <NButton type="primary" @click="handleSubmitEvidence">Submit</NButton>
+          <NButton @click="evidenceModalVisible = false">取消</NButton>
+          <NButton type="primary" :loading="evidenceSaving" @click="handleSubmitEvidence">提交</NButton>
         </NSpace>
       </template>
     </NModal>
 
-    <!-- Update Progress Modal -->
+    <!-- 更新进度弹窗 -->
     <NModal
       v-model:show="progressModalVisible"
       :mask-closable="false"
@@ -1167,103 +1164,108 @@ function handleCloseDetail() {
       style="width: 600px"
     >
       <NForm ref="progressFormRef" :model="progressFormData" :rules="progressFormRules" label-placement="top">
-        <NFormItem label="Case Stage" path="stage">
-          <NSelect
-            v-model:value="progressFormData.stage"
-            :options="caseStageOptions"
-            placeholder="Please select case stage"
-          />
+        <NFormItem label="案件阶段" path="stage">
+          <NSelect v-model:value="progressFormData.stage" :options="caseStageOptions" placeholder="请选择案件阶段" />
         </NFormItem>
 
-        <NFormItem label="Progress Date" path="progressDate">
+        <NFormItem label="进展日期" path="progressDate">
           <NDatePicker v-model:value="progressFormData.progressDate" type="date" style="width: 100%" />
         </NFormItem>
 
-        <NFormItem label="Progress Content" path="progressContent">
+        <NFormItem label="进展内容" path="progressContent">
           <NInput
             v-model:value="progressFormData.progressContent"
             type="textarea"
             :rows="3"
-            placeholder="Please enter progress content"
+            placeholder="请输入进展内容"
           />
         </NFormItem>
 
-        <NFormItem label="Progress Result">
+        <NFormItem label="阶段结果">
           <NInput
             v-model:value="progressFormData.progressResult"
             type="textarea"
             :rows="2"
-            placeholder="Please enter progress result"
+            placeholder="请输入阶段结果"
           />
         </NFormItem>
 
-        <NFormItem label="Next Step">
-          <NInput v-model:value="progressFormData.nextStep" placeholder="Please enter next step" />
+        <NFormItem label="下一步计划">
+          <NInput v-model:value="progressFormData.nextStep" placeholder="请输入下一步计划" />
         </NFormItem>
 
-        <NFormItem label="Remark">
-          <NInput v-model:value="progressFormData.remark" type="textarea" :rows="2" placeholder="Please enter remark" />
+        <NFormItem label="备注">
+          <NInput v-model:value="progressFormData.remark" type="textarea" :rows="2" placeholder="请输入备注" />
         </NFormItem>
       </NForm>
 
       <template #footer>
         <NSpace justify="end">
-          <NButton @click="progressModalVisible = false">Cancel</NButton>
-          <NButton type="primary" @click="handleSubmitProgress">Submit</NButton>
+          <NButton @click="progressModalVisible = false">取消</NButton>
+          <NButton type="primary" :loading="progressSaving" @click="handleSubmitProgress">提交</NButton>
         </NSpace>
       </template>
     </NModal>
 
-    <!-- Case Detail Modal -->
+    <!-- 案件详情弹窗 -->
     <NModal v-model:show="detailModalVisible" preset="card" :title="detailModalTitle" style="width: 700px">
       <template v-if="currentDispute">
         <NDescriptions :column="2" label-placement="left" bordered>
-          <NDescriptionsItem label="Dispute Type">
-            <NTag size="small" :color="DISPUTE_TYPE_MAP[currentDispute.disputeType]?.color">
+          <NDescriptionsItem label="纠纷类型">
+            <NTag size="small" :color="{ color: DISPUTE_TYPE_MAP[currentDispute.disputeType]?.color }">
               {{ currentDispute.disputeTypeName }}
             </NTag>
           </NDescriptionsItem>
-          <NDescriptionsItem label="Case Status">
-            <NTag size="small" :type="CASE_STATUS_MAP[currentDispute.caseStatus]?.type">
+          <NDescriptionsItem label="案件状态">
+            <NTag size="small" :type="DISPUTE_STATUS_MAP[currentDispute.caseStatus]?.type">
               {{ currentDispute.caseStatusName }}
             </NTag>
           </NDescriptionsItem>
-          <NDescriptionsItem label="Dispute Amount">
+          <NDescriptionsItem label="纠纷单号">
+            {{ currentDispute.disputeNo || '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="当前阶段">
+            <template v-if="stageInfo(currentDispute.currentStage)">
+              <NProgress
+                type="line"
+                :percentage="stageInfo(currentDispute.currentStage)!.progress"
+                :indicator-text="stageInfo(currentDispute.currentStage)!.label"
+                :height="18"
+                style="width: 150px"
+              />
+            </template>
+            <template v-else>-</template>
+          </NDescriptionsItem>
+          <NDescriptionsItem label="涉案金额">
             <NText style="color: #f56c6c; font-weight: 500">
               ¥{{ formatNumber(currentDispute.disputeAmount) || 0 }}
             </NText>
           </NDescriptionsItem>
-          <NDescriptionsItem label="Current Stage">
-            <NProgress
-              type="line"
-              :percentage="CASE_STAGE_MAP[currentDispute.currentStage]?.progress || 0"
-              :indicator-text="CASE_STAGE_MAP[currentDispute.currentStage]?.label"
-              :height="18"
-              style="width: 150px"
-            />
-          </NDescriptionsItem>
-          <NDescriptionsItem label="Court / Arbitration" :span="2">
+          <NDescriptionsItem label="受理法院/仲裁机构">
             {{ currentDispute.courtOrArbitration || '-' }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Case Number">
+          <NDescriptionsItem label="案号">
             {{ currentDispute.caseNumber || '-' }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Hearing Date">
+          <NDescriptionsItem label="开庭日期">
             {{ currentDispute.hearingDate?.substring(0, 10) || '-' }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Handler">
+          <NDescriptionsItem label="经办人">
             {{ currentDispute.handlerName || '-' }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Filing Date">
+          <NDescriptionsItem label="立案日期">
             {{ currentDispute.filingDate?.substring(0, 10) || '-' }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Dispute Reason" :span="2">
+          <NDescriptionsItem label="委托律师">
+            {{ currentDispute.lawyer || '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="纠纷原因" :span="2">
             {{ currentDispute.disputeReason || '-' }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Involved Parties" :span="2">
-            {{ currentDispute.involvedPartyNames || '-' }}
+          <NDescriptionsItem label="涉及方" :span="2">
+            {{ formatInvolvedParties(currentDispute.involvedParties) }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Remark" :span="2">
+          <NDescriptionsItem label="备注" :span="2">
             {{ currentDispute.remark || '-' }}
           </NDescriptionsItem>
         </NDescriptions>
@@ -1271,10 +1273,13 @@ function handleCloseDetail() {
 
       <template #footer>
         <NSpace justify="end">
-          <NButton @click="handleCloseDetail">Close</NButton>
+          <NButton @click="handleCloseDetail">关闭</NButton>
         </NSpace>
       </template>
     </NModal>
+
+    <!-- 经办人选择器：放在弹窗之外（同 ContractRiskTab 的 UserSelector 处理） -->
+    <UserSelector ref="userSelectorRef" :limit="1" :z-index="2000" @confirm="handleUserConfirm" />
   </div>
 </template>
 

@@ -5,7 +5,6 @@
  * 对接新后端: /system/contract (FlowEngine RuoYi-Vue-Plus-5.X)
  * @author chenweihua - 20260413 对接新后端
  */
-import type { UserInfo } from '@/types';
 
 /** ========== 合同管理相关类型 ========== */
 
@@ -80,7 +79,7 @@ export interface ContractMember {
   /** 成员类型 */
   type: ContractMemberType;
   /** 用户信息 */
-  user?: UserInfo;
+  user?: { userId?: number | string; userName?: string; userImage?: string; nickName?: string; avatar?: string };
 }
 
 /**
@@ -214,6 +213,10 @@ export interface ContractBase {
   createDate?: string;
   /** 创建人 - 后端字段: createBy */
   createBy?: string;
+  /** 更新人 - 后端字段: updateBy */
+  updateBy?: string;
+  /** 更新时间 - 后端字段: updateTime */
+  updateTime?: string;
   /** 负责人ID - 后端字段: principalId */
   principal?: number | string;
   principalId?: number;
@@ -1139,65 +1142,6 @@ export interface ContractSettlementStats {
   unsettledAmount: number;
 }
 
-/** ========== 导出所有类型 ========== */
-
-export {
-  type ContractStatus,
-  type ContractType,
-  type PaymentType,
-  type ContractMemberType,
-  type ContractMember,
-  type ContractFile,
-  type PaymentPlanItem,
-  type PaymentRecord,
-  type ContractBase,
-  type ContractDetail,
-  type ContractQuery,
-  type ContractStatistics,
-  type ContractDashboardStatistics,
-  type HealthIndicator,
-  type YearContractData,
-  type QuarterOption,
-  type ContractSaveRequest,
-  type ContractFormData,
-  type UserSelectorResult,
-  type ContractStatusItem,
-  type SettlementStatus,
-  type SettlementType,
-  type SettlementAttachment,
-  type SettlementItem,
-  type ApprovalNode,
-  type SettlementStats,
-  type SettlementFormData,
-  type InvoiceType,
-  type InvoiceCertifyStatus,
-  type InvoiceStatus,
-  type InvoiceItem,
-  type TaskStatus,
-  type TaskPriority,
-  type TaskItem,
-  type TaskComment,
-  type WorkOrderStatus,
-  type WorkOrderPriority,
-  type WorkOrderItem,
-  type WorkOrderComment,
-  type WorkOrderFormData,
-  type ChangeType,
-  type ChangeStatus,
-  type ChangeItem,
-  type ChangeDiff,
-  type ContractSettlementItem,
-  type ContractSettlementStats,
-  type RiskLevel,
-  type RiskCategory,
-  type RiskStatus,
-  type RiskItem,
-  type RiskStats,
-  type RiskDistributionItem,
-  type RiskTrendItem,
-  type RiskFormData
-};
-
 /** ========== 合同风险类型 ========== */
 
 /**
@@ -1227,15 +1171,19 @@ export const RISK_LEVEL_COLORS: Record<RiskLevel, string> = {
 
 /**
  * 风险类别枚举
+ *
+ * 20261106-chenweihua 与后端 SysContractRisk.CATEGORY_* 对齐：
+ * 类别码从 amount|period|compliance|performance|credit 收敛为
+ * amount|deadline|compliance|performance|credit（period 并入 deadline，期限风险）。
  */
-export type RiskCategory = 'amount' | 'period' | 'compliance' | 'performance' | 'credit';
+export type RiskCategory = 'amount' | 'deadline' | 'compliance' | 'performance' | 'credit';
 
 /**
  * 风险类别映射
  */
 export const RISK_CATEGORY_MAP: Record<RiskCategory, { label: string; color: string }> = {
   amount: { label: '金额风险', color: '#e6a23c' },
-  period: { label: '履约风险', color: '#0088fe' },
+  deadline: { label: '期限风险', color: '#0088fe' },
   compliance: { label: '合规风险', color: '#f56c6c' },
   performance: { label: '履约风险', color: '#9b59b6' },
   credit: { label: '信用风险', color: '#2ecc71' }
@@ -1243,8 +1191,11 @@ export const RISK_CATEGORY_MAP: Record<RiskCategory, { label: string; color: str
 
 /**
  * 风险状态枚举
+ *
+ * 20261106-chenweihua 与后端 SysContractRisk.STATUS_* 对齐：
+ * identified|assessed|handling|resolved|accepted -> pending|handling|assessed|resolved|closed。
  */
-export type RiskStatus = 'identified' | 'assessed' | 'handling' | 'resolved' | 'accepted';
+export type RiskStatus = 'pending' | 'handling' | 'assessed' | 'resolved' | 'closed';
 
 /**
  * 风险状态映射
@@ -1253,11 +1204,11 @@ export const RISK_STATUS_MAP: Record<
   RiskStatus,
   { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
 > = {
-  identified: { label: '已识别', type: 'info' },
-  assessed: { label: '已评估', type: 'warning' },
+  pending: { label: '待处理', type: 'info' },
   handling: { label: '处理中', type: 'warning' },
+  assessed: { label: '已评估', type: 'warning' },
   resolved: { label: '已解决', type: 'success' },
-  accepted: { label: '已接受', type: 'default' }
+  closed: { label: '已关闭', type: 'default' }
 };
 
 /**
@@ -1290,8 +1241,8 @@ export interface RiskItem {
   description?: string;
   /** 应对方案 */
   response?: string;
-  /** 责任人ID */
-  handlerId?: number;
+  /** 责任人ID（雪花ID经后端序列化后为字符串，兼容两种形态） */
+  handlerId?: number | string;
   /** 责任人名称 */
   handlerName?: string;
   /** 截止日期 */
@@ -1368,10 +1319,294 @@ export interface RiskFormData {
   description: string;
   /** 应对方案 */
   response: string;
-  /** 责任人ID */
-  handlerId: number | null;
-  /** 截止日期 */
+  /** 责任人ID（UserSelector 回传 number|string） */
+  handlerId: number | string | null;
+  /** 责任人名称（仅前端回显用，提交时由服务端取登录/所选人员信息） */
+  handlerName?: string;
+  /** 截止日期（时间戳） */
   dueDate: number | null;
+  /** 备注 */
+  remark: string;
+}
+
+/** ========== 合同纠纷类型 ========== */
+
+/**
+ * 纠纷类型枚举
+ *
+ * 20261106-chenweihua 与后端 SysContractDispute.TYPE_* 对齐，共 5 码：
+ * negotiation(协商) | litigation(诉讼) | arbitration(仲裁) | mediation(调解) | other(其他)
+ */
+export type DisputeType = 'negotiation' | 'litigation' | 'arbitration' | 'mediation' | 'other';
+
+/**
+ * 纠纷类型映射
+ */
+export const DISPUTE_TYPE_MAP: Record<DisputeType, { label: string; color: string }> = {
+  negotiation: { label: '协商', color: '#e6a23c' },
+  litigation: { label: '诉讼', color: '#0088fe' },
+  arbitration: { label: '仲裁', color: '#909399' },
+  mediation: { label: '调解', color: '#2ecc71' },
+  other: { label: '其他', color: '#909399' }
+};
+
+/**
+ * 案件状态枚举
+ *
+ * 20261106-chenweihua 与后端 SysContractDispute.CASE_STATUS_* 对齐，共 5 码：
+ * negotiating(协商中) | litigating(诉讼中) | arbitrating(仲裁中) | closed(已结案) | withdrawn(已撤诉)
+ */
+export type DisputeCaseStatus = 'negotiating' | 'litigating' | 'arbitrating' | 'closed' | 'withdrawn';
+
+/**
+ * 案件状态映射
+ */
+export const DISPUTE_STATUS_MAP: Record<
+  DisputeCaseStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
+  negotiating: { label: '协商中', type: 'warning' },
+  litigating: { label: '诉讼中', type: 'info' },
+  arbitrating: { label: '仲裁中', type: 'default' },
+  closed: { label: '已结案', type: 'success' },
+  withdrawn: { label: '已撤诉', type: 'info' }
+};
+
+/**
+ * 案件阶段枚举
+ *
+ * 20261106-chenweihua 与后端 SysContractCaseProgress.stage 码值对齐，共 5 档：
+ * filing(立案) | hearing(开庭) | judgment(判决) | execution(执行) | closed(结案)
+ */
+export type DisputeStage = 'filing' | 'hearing' | 'judgment' | 'execution' | 'closed';
+
+/**
+ * 案件阶段映射（带进度百分比）
+ */
+export const DISPUTE_STAGE_MAP: Record<DisputeStage, { label: string; progress: number }> = {
+  filing: { label: '立案', progress: 20 },
+  hearing: { label: '开庭', progress: 45 },
+  judgment: { label: '判决', progress: 70 },
+  execution: { label: '执行', progress: 90 },
+  closed: { label: '结案', progress: 100 }
+};
+
+/**
+ * 证据类型枚举
+ *
+ * 20261106-chenweihua 与后端 SysContractEvidence.EVIDENCE_TYPE_* 对齐，共 6 码：
+ * contract(合同文件) | letter(往来函件) | invoice(发票票据) | photo(照片影像) | record(录音录像) | other(其他)
+ */
+export type EvidenceType = 'contract' | 'letter' | 'invoice' | 'photo' | 'record' | 'other';
+
+/**
+ * 证据类型选项（NSelect options）
+ */
+export const EVIDENCE_TYPE_OPTIONS: Array<{ label: string; value: EvidenceType }> = [
+  { label: '合同文件', value: 'contract' },
+  { label: '往来函件', value: 'letter' },
+  { label: '发票票据', value: 'invoice' },
+  { label: '照片影像', value: 'photo' },
+  { label: '录音录像', value: 'record' },
+  { label: '其他', value: 'other' }
+];
+
+/**
+ * 纠纷记录项
+ */
+export interface DisputeItem {
+  /** 纠纷ID */
+  id: string;
+  /** 合同ID */
+  contractId?: string;
+  /** 纠纷单号（LF + yyyyMMdd + 3位流水，服务端生成） */
+  disputeNo?: string;
+  /** 纠纷类型 */
+  disputeType: DisputeType;
+  /** 纠纷类型名称 */
+  disputeTypeName: string;
+  /** 纠纷原因 */
+  disputeReason: string;
+  /** 涉案金额（后端 DECIMAL，可为空；null/缺省时列表展示 '-'） */
+  disputeAmount?: number;
+  /** 涉及方（后端 String 列；旧数据可能是 JSON 数组串，展示时前端兜底解析） */
+  involvedParties?: string;
+  /** 案件状态 */
+  caseStatus: DisputeCaseStatus;
+  /** 案件状态名称 */
+  caseStatusName: string;
+  /** 当前阶段 */
+  currentStage?: DisputeStage | null;
+  /** 当前阶段名称 */
+  currentStageName?: string | null;
+  /** 受理法院/仲裁机构 */
+  courtOrArbitration?: string;
+  /** 案号 */
+  caseNumber?: string;
+  /** 立案日期 */
+  filingDate?: string;
+  /** 开庭日期 */
+  hearingDate?: string;
+  /** 经办人ID（雪花ID字符串化，兼容两种形态） */
+  handlerId?: number | string;
+  /** 经办人名称 */
+  handlerName?: string;
+  /** 委托律师 */
+  lawyer?: string;
+  /** 律师费 */
+  lawyerFee?: number;
+  /** 备注 */
+  remark?: string;
+  /** 创建时间 */
+  createTime?: string;
+  /** 更新时间 */
+  updateTime?: string;
+}
+
+/**
+ * 纠纷统计数据
+ */
+export interface DisputeStats {
+  /** 案件总数 */
+  totalCases: number;
+  /** 协商中数量 */
+  negotiatingCount: number;
+  /** 诉讼中数量 */
+  litigatingCount: number;
+  /** 仲裁中数量 */
+  arbitratingCount: number;
+  /** 已结案数量 */
+  closedCount: number;
+  /** 涉案总金额 */
+  totalDisputeAmount: number;
+}
+
+/**
+ * 证据材料项
+ */
+export interface EvidenceItem {
+  /** 证据ID */
+  id: string;
+  /** 纠纷ID */
+  disputeId: string;
+  /** 合同ID（冗余列，删除合同时级联清理用） */
+  contractId?: string;
+  /** 证据名称 */
+  evidenceName: string;
+  /** 证据类型 */
+  evidenceType: EvidenceType;
+  /** 证据类型名称 */
+  evidenceTypeName: string;
+  /** 描述 */
+  description?: string;
+  /** 文件路径（文件本体走 /system/contract/file/upload 上传，此处登记业务元数据） */
+  filePath?: string;
+  /** 文件名 */
+  fileName?: string;
+  /** 文件大小（字节） */
+  fileSize?: number;
+  /** 是否关键证据 */
+  isKeyEvidence?: boolean;
+  /** 上传人ID */
+  uploaderId?: number | string;
+  /** 上传人名称（服务端取登录态） */
+  uploaderName?: string;
+  /** 上传日期 */
+  uploadDate?: string;
+  /** 备注 */
+  remark?: string;
+  /** 创建时间 */
+  createTime?: string;
+}
+
+/**
+ * 案件进度项
+ */
+export interface CaseProgressItem {
+  /** 进度ID */
+  id: string;
+  /** 纠纷ID */
+  disputeId: string;
+  /** 合同ID（冗余列） */
+  contractId?: string;
+  /** 案件阶段码值（filing/hearing/judgment/execution/closed） */
+  stage: DisputeStage;
+  /** 进展日期 */
+  progressDate?: string;
+  /** 进展内容 */
+  progressContent: string;
+  /** 阶段结果 */
+  progressResult?: string;
+  /** 下一步计划 */
+  nextStep?: string;
+  /** 操作人ID */
+  operatorId?: number | string;
+  /** 操作人名称（服务端取登录态） */
+  operatorName?: string;
+  /** 备注 */
+  remark?: string;
+  /** 创建时间 */
+  createTime?: string;
+}
+
+/**
+ * 纠纷表单数据
+ */
+export interface DisputeFormData {
+  /** 纠纷类型 */
+  disputeType: DisputeType | null;
+  /** 纠纷原因 */
+  disputeReason: string;
+  /** 涉案金额 */
+  disputeAmount: number | null;
+  /** 涉及方（逗号分隔文本，直接落 String 列） */
+  involvedParties: string;
+  /** 案件状态 */
+  caseStatus: DisputeCaseStatus;
+  /** 受理法院/仲裁机构 */
+  courtOrArbitration: string;
+  /** 案号 */
+  caseNumber: string;
+  /** 开庭日期（时间戳） */
+  hearingDate: number | null;
+  /** 经办人ID（UserSelector 回传 number|string） */
+  handlerId: number | string | null;
+  /** 经办人名称 */
+  handlerName: string;
+  /** 备注 */
+  remark: string;
+}
+
+/**
+ * 证据表单数据
+ */
+export interface EvidenceFormData {
+  /** 证据名称 */
+  evidenceName: string;
+  /** 证据类型 */
+  evidenceType: EvidenceType | null;
+  /** 描述 */
+  description: string;
+  /** 是否关键证据 */
+  isKeyEvidence: boolean;
+  /** 备注 */
+  remark: string;
+}
+
+/**
+ * 进度更新表单数据
+ */
+export interface ProgressFormData {
+  /** 案件阶段 */
+  stage: DisputeStage | null;
+  /** 进展日期（时间戳） */
+  progressDate: number | null;
+  /** 进展内容 */
+  progressContent: string;
+  /** 阶段结果 */
+  progressResult: string;
+  /** 下一步计划 */
+  nextStep: string;
   /** 备注 */
   remark: string;
 }
@@ -1434,7 +1669,6 @@ export function mapBackendToContractDetail(raw: Record<string, unknown>): Contra
     paymentType: raw.paymentType as PaymentType | undefined,
     createBy: raw.createBy as string | undefined,
     createDate: raw.createTime as string | undefined,
-    createTime: raw.createTime as string | undefined,
     updateBy: raw.updateBy as string | undefined,
     updateTime: raw.updateTime as string | undefined
   };
@@ -1459,16 +1693,10 @@ export function mapFormToBackend(data: Partial<ContractFormData>): Record<string
     partyB: data.partyB,
     partyC: data.partyC,
     partyD: data.partyD,
-    principalId:
-      typeof data.principalList?.[0]?.id === 'number'
-        ? data.principalList[0].id
-        : (data.principalId ?? (typeof data.principal === 'number' ? data.principal : undefined)),
-    principalName: data.principalName || data.principalList?.[0]?.name,
-    deptId: data.deptId,
-    deptName: data.deptName,
+    principalId: data.principalList?.[0]?.id,
+    principalName: data.principalList?.[0]?.name,
     content: data.content,
     remark: data.remark || data.remarks,
-    status: data.status,
     paymentType: data.paymentType
   };
 }

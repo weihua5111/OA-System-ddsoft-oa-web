@@ -8,6 +8,7 @@
 import { request as rawRequest } from '@/service/request';
 import type { ApiResult, PageResult } from '@/types/api/project';
 import type {
+  CaseProgressItem,
   ChangeDiff,
   ChangeItem,
   ContractDashboardStatistics,
@@ -19,10 +20,21 @@ import type {
   ContractSettlementStats,
   ContractStatistics,
   ContractStatusItem,
+  DisputeFormData,
+  DisputeItem,
+  DisputeStats,
+  EvidenceFormData,
+  EvidenceItem,
   HealthIndicator,
   InvoiceItem,
   PaymentPlanItem,
   PaymentRecord,
+  ProgressFormData,
+  RiskDistributionItem,
+  RiskFormData,
+  RiskItem,
+  RiskStats,
+  RiskTrendItem,
   TaskComment,
   TaskItem,
   WorkOrderItem,
@@ -813,5 +825,313 @@ export function submitSettlement(id: string): Promise<ApiResult<void>> {
   return request({
     url: `${BASE_URL}/settlement/${id}/submit`,
     method: 'post'
+  });
+}
+
+/** ========== 合同风险接口 ========== */
+
+/**
+ * 风险：数值归一。riskValue 驱动等级标签颜色、统计全来自 stats 接口。
+ */
+function toRisk(raw: RiskItem): RiskItem {
+  return { ...raw, probability: num(raw.probability), impact: num(raw.impact), riskValue: num(raw.riskValue) };
+}
+
+/** 风险统计：七个口径一次扫描出来的 int，全部还原成 number（后端可能出串） */
+function toRiskStats(raw: unknown): RiskStats {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  return {
+    totalRisks: num(o.totalRisks),
+    extremeRisks: num(o.extremeRisks),
+    highRisks: num(o.highRisks),
+    mediumRisks: num(o.mediumRisks),
+    lowRisks: num(o.lowRisks),
+    resolvedRisks: num(o.resolvedRisks),
+    handlingRisks: num(o.handlingRisks)
+  };
+}
+
+/** 风险分布：count/percentage 参与柱条宽度与占比显示 */
+function toRiskDistribution(raw: RiskDistributionItem): RiskDistributionItem {
+  return { ...raw, count: num(raw.count), percentage: num(raw.percentage) };
+}
+
+/** 风险趋势：三折线数据点 */
+function toRiskTrend(raw: RiskTrendItem): RiskTrendItem {
+  return {
+    ...raw,
+    newRisks: num(raw.newRisks),
+    resolvedRisks: num(raw.resolvedRisks),
+    totalRisks: num(raw.totalRisks)
+  };
+}
+
+/**
+ * 获取风险列表
+ *
+ * 对应后端: GET /system/contract/risk/{contractId}
+ */
+export function fetchRiskList(contractId: string): Promise<ApiResult<RiskItem[]>> {
+  return getList<RiskItem>({ url: `${BASE_URL}/risk/${contractId}`, method: 'get' }, toRisk);
+}
+
+/**
+ * 获取风险详情
+ *
+ * 对应后端: GET /system/contract/risk/detail/{id}
+ */
+export function fetchRiskDetail(id: string): Promise<ApiResult<RiskItem>> {
+  return getOne<RiskItem>({ url: `${BASE_URL}/risk/detail/${id}`, method: 'get' }, raw => toRisk(raw as RiskItem));
+}
+
+/**
+ * 保存风险
+ *
+ * 20261106-chenweihua level/riskValue 一律由后端派生（riskValue = probability × impact，
+ * level 按 20/15/10 阈值推导），前端只提交评估输入与处理信息，不传等级。
+ * 对应后端: POST /system/contract/risk
+ */
+export function saveRisk(
+  data: Omit<RiskFormData, 'level' | 'dueDate'> & { contractId: string; dueDate: string | null }
+): Promise<ApiResult<void>> {
+  return request({
+    url: `${BASE_URL}/risk`,
+    method: 'post',
+    data
+  });
+}
+
+/**
+ * 删除风险
+ *
+ * 对应后端: DELETE /system/contract/risk/{id}
+ */
+export function deleteRisk(id: string): Promise<ApiResult<void>> {
+  return request({
+    url: `${BASE_URL}/risk/${id}`,
+    method: 'delete'
+  });
+}
+
+/**
+ * 标记风险已解决
+ *
+ * 20261106-chenweihua 只允许 pending/handling/assessed -> resolved，服务端同时写 resolve_date。
+ * 对应后端: POST /system/contract/risk/{id}/resolve
+ */
+export function resolveRisk(id: string): Promise<ApiResult<void>> {
+  return request({
+    url: `${BASE_URL}/risk/${id}/resolve`,
+    method: 'post'
+  });
+}
+
+/**
+ * 获取风险统计
+ *
+ * 对应后端: GET /system/contract/risk/{contractId}/stats
+ */
+export function fetchRiskStats(contractId: string): Promise<ApiResult<RiskStats>> {
+  return getOne<RiskStats>({ url: `${BASE_URL}/risk/${contractId}/stats`, method: 'get' }, toRiskStats);
+}
+
+/**
+ * 获取风险分布
+ *
+ * 对应后端: GET /system/contract/risk/{contractId}/distribution
+ */
+export function fetchRiskDistribution(contractId: string): Promise<ApiResult<RiskDistributionItem[]>> {
+  return getList<RiskDistributionItem>(
+    { url: `${BASE_URL}/risk/${contractId}/distribution`, method: 'get' },
+    toRiskDistribution
+  );
+}
+
+/**
+ * 获取风险趋势
+ *
+ * 对应后端: GET /system/contract/risk/{contractId}/trend
+ */
+export function fetchRiskTrend(contractId: string): Promise<ApiResult<RiskTrendItem[]>> {
+  return getList<RiskTrendItem>({ url: `${BASE_URL}/risk/${contractId}/trend`, method: 'get' }, toRiskTrend);
+}
+
+/**
+ * 风险智能识别（扫描候选风险，不落库）
+ *
+ * 对应后端: GET /system/contract/risk/{contractId}/scan
+ * 返回 { candidates, cases }：候选风险列表 + 命中历史案例。
+ */
+export function scanRisks(contractId: string): Promise<ApiResult<{ candidates: RiskItem[]; cases: unknown[] }>> {
+  return request({
+    url: `${BASE_URL}/risk/${contractId}/scan`,
+    method: 'get'
+  });
+}
+
+/** ========== 合同纠纷接口 ========== */
+
+/**
+ * 纠纷：数值归一。涉案金额/律师费驱动统计与展示。
+ */
+function toDispute(raw: DisputeItem): DisputeItem {
+  return { ...raw, disputeAmount: numOpt(raw.disputeAmount), lawyerFee: numOpt(raw.lawyerFee) };
+}
+
+/** 纠纷统计：六个口径一次扫描（COUNT(*) FILTER + COALESCE(SUM)） */
+function toDisputeStats(raw: unknown): DisputeStats {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  return {
+    totalCases: num(o.totalCases),
+    negotiatingCount: num(o.negotiatingCount),
+    litigatingCount: num(o.litigatingCount),
+    arbitratingCount: num(o.arbitratingCount),
+    closedCount: num(o.closedCount),
+    totalDisputeAmount: num(o.totalDisputeAmount)
+  };
+}
+
+/** 证据：fileSize 驱动文件大小展示 */
+function toEvidence(raw: EvidenceItem): EvidenceItem {
+  return { ...raw, fileSize: numOpt(raw.fileSize) };
+}
+
+/**
+ * 获取纠纷列表
+ *
+ * 对应后端: GET /system/contract/dispute/{contractId}
+ */
+export function fetchDisputeList(contractId: string): Promise<ApiResult<DisputeItem[]>> {
+  return getList<DisputeItem>({ url: `${BASE_URL}/dispute/${contractId}`, method: 'get' }, toDispute);
+}
+
+/**
+ * 获取纠纷详情
+ *
+ * 对应后端: GET /system/contract/dispute/detail/{id}
+ */
+export function fetchDisputeDetail(id: string): Promise<ApiResult<DisputeItem>> {
+  return getOne<DisputeItem>({ url: `${BASE_URL}/dispute/detail/${id}`, method: 'get' }, raw =>
+    toDispute(raw as DisputeItem)
+  );
+}
+
+/**
+ * 保存纠纷
+ *
+ * 20261106-chenweihua disputeNo（LF+日期+流水）由服务端生成；经办人由前端选人后传
+ * handlerId + handlerName；involvedParties 是逗号分隔文本直接落 String 列。
+ * 对应后端: POST /system/contract/dispute
+ */
+export function saveDispute(
+  data: Omit<DisputeFormData, 'hearingDate'> & { contractId: string; hearingDate: string | null }
+): Promise<ApiResult<void>> {
+  return request({
+    url: `${BASE_URL}/dispute`,
+    method: 'post',
+    data
+  });
+}
+
+/**
+ * 删除纠纷
+ *
+ * 20261106-chenweihua 服务端级联删除该纠纷下的证据与进度记录。
+ * 对应后端: DELETE /system/contract/dispute/{id}
+ */
+export function deleteDispute(id: string): Promise<ApiResult<void>> {
+  return request({
+    url: `${BASE_URL}/dispute/${id}`,
+    method: 'delete'
+  });
+}
+
+/**
+ * 获取纠纷统计
+ *
+ * 对应后端: GET /system/contract/dispute/{contractId}/stats
+ */
+export function fetchDisputeStats(contractId: string): Promise<ApiResult<DisputeStats>> {
+  return getOne<DisputeStats>({ url: `${BASE_URL}/dispute/${contractId}/stats`, method: 'get' }, toDisputeStats);
+}
+
+/**
+ * 获取某纠纷的证据列表
+ *
+ * 对应后端: GET /system/contract/evidence/{disputeId}
+ */
+export function fetchEvidenceList(disputeId: string): Promise<ApiResult<EvidenceItem[]>> {
+  return getList<EvidenceItem>({ url: `${BASE_URL}/evidence/${disputeId}`, method: 'get' }, toEvidence);
+}
+
+/**
+ * 保存证据
+ *
+ * 20261106-chenweihua 文件本体走 POST /system/contract/file/upload（uploadContractFile），
+ * 本接口只登记 filePath/fileName/fileSize 等业务元数据；上传人/上传日期由服务端取登录态。
+ * 对应后端: POST /system/contract/evidence
+ */
+export function saveEvidence(
+  data: EvidenceFormData & {
+    disputeId: string;
+    contractId: string;
+    filePath: string;
+    fileName: string;
+    fileSize: number;
+  }
+): Promise<ApiResult<void>> {
+  return request({
+    url: `${BASE_URL}/evidence`,
+    method: 'post',
+    data
+  });
+}
+
+/**
+ * 删除证据
+ *
+ * 对应后端: DELETE /system/contract/evidence/{id}
+ */
+export function deleteEvidence(id: string): Promise<ApiResult<void>> {
+  return request({
+    url: `${BASE_URL}/evidence/${id}`,
+    method: 'delete'
+  });
+}
+
+/**
+ * 获取某纠纷的案件进度列表
+ *
+ * 对应后端: GET /system/contract/caseProgress/{disputeId}
+ */
+export function fetchCaseProgressList(disputeId: string): Promise<ApiResult<CaseProgressItem[]>> {
+  return getList<CaseProgressItem>({ url: `${BASE_URL}/caseProgress/${disputeId}`, method: 'get' }, raw => raw);
+}
+
+/**
+ * 保存案件进度
+ *
+ * 20261106-chenweihua 操作人/操作时间由服务端取登录态；contractId 从纠纷反查冗余。
+ * 对应后端: POST /system/contract/caseProgress
+ */
+export function saveCaseProgress(
+  data: Omit<ProgressFormData, 'progressDate'> & { disputeId: string; progressDate: string | null }
+): Promise<ApiResult<void>> {
+  return request({
+    url: `${BASE_URL}/caseProgress`,
+    method: 'post',
+    data
+  });
+}
+
+/**
+ * 删除案件进度
+ *
+ * 对应后端: DELETE /system/contract/caseProgress/{id}
+ */
+export function deleteCaseProgress(id: string): Promise<ApiResult<void>> {
+  return request({
+    url: `${BASE_URL}/caseProgress/${id}`,
+    method: 'delete'
   });
 }
