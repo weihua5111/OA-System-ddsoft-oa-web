@@ -30,6 +30,8 @@ const fileHref = computed(() => queryText('fileHref'));
 const fileName = computed(() => queryText('fileName').trim() || fileNameFromPath(fileHref.value) || '文件');
 const viewerUrl = computed(() => resolvePreviewFileUrl(fileHref.value));
 const fileId = computed(() => queryText('fileId') || null);
+// 打开模式由调用方指定：右键「编辑」进来是 edit（引擎可写），默认只读
+const mode = computed<'view' | 'edit'>(() => (queryText('mode') === 'edit' ? 'edit' : 'view'));
 const fileSize = computed(() => {
   const n = Number(queryText('fileSize'));
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -70,6 +72,7 @@ function handleDownload() {
     :file-href="fileHref"
     :viewer-url="viewerUrl"
     :file-id="fileId"
+    :mode="mode"
     :skip-online="skipOnline"
     :skip-reason="skipReason"
     @download="handleDownload"

@@ -1463,16 +1463,18 @@ const handleGallerySelect = (file: any, event?: MouseEvent) => {
 const FILE_PREVIEW_PAGE_PATH = '/filemanager/filemanager/preview';
 
 /**
- * 20261106-chenweihua：在新浏览器窗口打开文件预览。
+ * 20261106-chenweihua：在新浏览器窗口打开文件预览 / 编辑。
  *
  * <p><b>为什么参数走 query</b>：新窗口是独立页面，拿不到本页内存态，
- * 文件 ID / 文件名 / 存储地址 / 大小只能由这里拼进地址带过去。</p>
+ * 文件 ID / 文件名 / 存储地址 / 大小 / 打开模式只能由这里拼进地址带过去。</p>
  *
  * <p><b>为什么不拦截 window.open</b>：全站预览补丁只会拦「URL 本身像文件」的地址，
  * 这里的地址末段是 preview（无扩展名），会原样交给浏览器新开窗口。</p>
+ *
+ * @returns 新窗口对象；浏览器拦截弹窗时返回 null（调用方需要兜底）
  */
-const openPreviewInNewWindow = (file: any) => {
-  const query: Record<string, string> = {};
+const openPreviewInNewWindow = (file: any, mode: 'view' | 'edit' = 'view') => {
+  const query: Record<string, string> = { mode };
   if (file.id !== null && file.id !== undefined && file.id !== '') query.fileId = String(file.id);
   const name = file.fileName || file.fileShowName || file.file_name || '';
   if (name) query.fileName = name;
@@ -1480,23 +1482,22 @@ const openPreviewInNewWindow = (file: any) => {
   if (href) query.fileHref = href;
   const size = file.fileSize ?? file.size;
   if (size !== null && size !== undefined) query.fileSize = String(size);
-  window.open(router.resolve({ path: FILE_PREVIEW_PAGE_PATH, query }).href, '_blank');
+  return window.open(router.resolve({ path: FILE_PREVIEW_PAGE_PATH, query }).href, '_blank');
 };
 
 // 处理文件预览 — 全站统一服务
 // 20261026-陈伟华：增加 mode 参数，'edit' 进入可编辑模式（具体用 OnlyOffice 还是 mini-office
 // 由后端 /fe/file/office/open 按配置决定），默认仍是只读预览
-// 20261106-chenweihua：只读预览走新窗口；编辑仍留在站内弹框 —— 编辑要接着在当前列表里
-// 保存/关闭后继续操作，切到另一个窗口反而打断流程
+// 20261106-chenweihua：预览和编辑都改到新窗口打开（用户要求，含右键「编辑」）。
+// 编辑之所以不再留站内弹框，是因为预览/编辑用的是同一套引擎级联，外壳统一后行为一致。
 const handleFilePreview = (file: any, mode: 'view' | 'edit' = 'view') => {
   if (!file) return;
   // 20261026-陈伟华：预览/编辑都计入本人操作次数（满 3 次进【最近使用】）
   reportFileAccess(file);
+  if (openPreviewInNewWindow(file, mode)) return;
+  // 20261106-chenweihua：浏览器拦截新窗口时（典型是 await 之后再 window.open，
+  // 已经丢掉了用户手势）退回站内弹框，保证「新建即编辑」这类流程不中断。
   const name = file.fileName || file.fileShowName || file.file_name || '';
-  if (mode === 'view') {
-    openPreviewInNewWindow(file);
-    return;
-  }
   openFilePreview({
     fileId: file.id,
     fileName: name || $t('filemanager.fileType.file'),
