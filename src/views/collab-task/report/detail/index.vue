@@ -1,20 +1,35 @@
 <script setup lang="ts">
 /**
  * 任务详情页（§6.6.4 / §6.6.5⑥ 标签页式布局 + 固定快捷操作栏）
- * 页头：快捷操作栏 + 基础信息；标签页：子任务 / 检查事项 / 工时成本 / 附件文档 / 评论协作 / 操作日志 / 关联关系
+ *
+ * 20261107-chenweihua：任务详情唯一实现。原先列表/看板打开的 TaskDetailDrawer 与此页
+ * 各维护一套详情，功能不一致（抽屉有状态流转/转派/实际投入/汇报，页面只有只读信息），
+ * 现已合并到本页，列表与看板的「打开详情」统一在新浏览器窗口打开本页。
+ *
+ * 页头：快捷操作栏（进度、状态流转、转派、提交验收）+ 基础信息 + 实际投入；
+ * 标签页：汇报 / 检查事项 / 子任务 / 工时成本 / 评论协作 / 操作日志 / 关联关系。
+ *
+ * 依赖：@/service/api/collab-task、@/views/collab-task/components/*
+ * 被依赖：src/router/routes/index.ts（path: /collab-task/report/detail/:id）
  */
-
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   NButton,
   NCard,
-  NCheckbox,
+  NDatePicker,
   NDescriptions,
   NDescriptionsItem,
   NDivider,
   NEmpty,
-  NProgress,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
   NSlider,
   NSpace,
   NTabPane,
@@ -25,23 +40,40 @@ import {
 } from 'naive-ui';
 import {
   addComment,
-  fetchCheckItems,
+  assignTask,
   fetchComments,
   fetchCosts,
   fetchRelations,
+  fetchSubTasks,
   fetchTaskDetail,
   fetchTaskLogs,
-  fetchViewTree,
   fetchWorklogs,
-  updateCheckItem,
-  updateTaskProgress
+  submitAcceptance,
+  updateTask,
+  updateTaskProgress,
+  updateTaskStatus
 } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import { getLocale } from '@/utils/format';
-import type { CheckItem, CostItem, Task, TaskComment, TaskLog, TaskRelation, Worklog } from '@/types/api/collab-task';
-import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
-import TaskPriorityTag from '@/views/collab-task/components/TaskPriorityTag.vue';
+import type {
+  AcceptMethod,
+  CostItem,
+  Task,
+  TaskComment,
+  TaskLog,
+  TaskRelation,
+  Worklog
+} from '@/types/api/collab-task';
+import { ACCEPT_METHOD_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
+import { usePerms } from '@/views/collab-task/composables/usePerms';
 import CommentList from '@/views/collab-task/components/CommentList.vue';
+import TaskBasicInfo from '@/views/collab-task/components/TaskBasicInfo.vue';
+import TaskChecklistPanel from '@/views/collab-task/components/TaskChecklistPanel.vue';
+import TaskPriorityTag from '@/views/collab-task/components/TaskPriorityTag.vue';
+import TaskReportPanel from '@/views/collab-task/components/TaskReportPanel.vue';
+import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
+import TaskSubtaskPanel from '@/views/collab-task/components/TaskSubtaskPanel.vue';
+import UserSelect from '@/views/collab-task/components/UserSelect.vue';
 
 defineOptions({ name: 'CollabTaskReportDetail' });
 
@@ -49,35 +81,77 @@ const route = useRoute();
 const router = useRouter();
 const store = useCollabTaskStore();
 const message = useMessage();
+/** 快捷操作按操作位权限显隐 */
+const { can } = usePerms();
 
 const taskId = computed(() => (route.params.id as string) || '');
 const task = ref<Task | null>(null);
-const items = ref<CheckItem[]>([]);
 const logs = ref<TaskLog[]>([]);
+const subtasks = ref<Task[]>([]);
 const worklogs = ref<Worklog[]>([]);
 const costs = ref<CostItem[]>([]);
 const relations = ref<TaskRelation[]>([]);
 const comments = ref<TaskComment[]>([]);
-const subtasks = ref<Task[]>([]);
-const quickProgress = ref(0);
-/** 当前标签页：基础信息已挪到页头，默认停在第一个业务页签「子任务」 */
+/** 当前标签页：基础信息在页头，默认停在「子任务」 */
 const activeTab = ref('sub');
 
+/** 快捷操作状态 */
+const quickProgress = ref(0);
+const newStatus = ref('');
+const newAssignee = ref('');
+const reason = ref('');
+/** 基础信息下方可编辑的实际投入（仅 task:update 可见） */
+const actualForm = ref<{ actualStart?: string; actualEnd?: string; actualHours?: number }>({});
+const showAccept = ref(false);
+const acceptForm = ref({
+  method: 'SINGLE' as AcceptMethod,
+  result: 'PASS' as 'PASS' | 'REJECT',
+  rejectReason: '',
+  scores: { quality: 90, timeliness: 90, cost: 90 },
+  items: [{ name: '功能完整性', passed: true }]
+});
+
+const statusOptions = Object.entries(TASK_STATUS_LABEL).map(([v, l]) => ({ label: l, value: v }));
+
+/** 拉取任务本体与各标签页数据；任务本体失败时其余接口不再请求 */
 async function load() {
   if (!taskId.value) return;
   const res = await fetchTaskDetail(taskId.value);
-  task.value = res.data;
-  quickProgress.value = res.data.progress;
+  const data = res.data;
+  // 后端数值字段（progress/priority/actualHours）经序列化后是字符串，
+  // Naive UI 的 Slider/Progress/Tag/InputNumber 要求 number，统一在此收敛
+  data.progress = Number(data.progress) || 0;
+  data.priority = Number(data.priority) as Task['priority'];
+  data.actualHours = Number(data.actualHours) || 0;
+  task.value = data;
+  quickProgress.value = data.progress;
+  newStatus.value = data.status;
+  newAssignee.value = data.assigneeId || '';
+  actualForm.value = {
+    actualStart: data.actualStart,
+    actualEnd: data.actualEnd,
+    actualHours: data.actualHours
+  };
+  reason.value = '';
   if (task.value) store.visit(task.value);
-  items.value = (await fetchCheckItems(taskId.value)).data;
-  logs.value = (await fetchTaskLogs(taskId.value)).data;
-  worklogs.value = (await fetchWorklogs(taskId.value)).data;
-  costs.value = (await fetchCosts(taskId.value)).data;
-  relations.value = (await fetchRelations(taskId.value)).data;
-  comments.value = (await fetchComments(taskId.value)).data;
-  const tree = (await fetchViewTree()).data;
-  subtasks.value = tree.filter(t => t.parentId === taskId.value);
+
+  const [logRes, subRes, worklogRes, costRes, relationRes, commentRes] = await Promise.all([
+    fetchTaskLogs(taskId.value),
+    fetchSubTasks(taskId.value),
+    fetchWorklogs(taskId.value),
+    fetchCosts(taskId.value),
+    fetchRelations(taskId.value),
+    fetchComments(taskId.value)
+  ]);
+  logs.value = logRes.data;
+  // 子任务一次取回，子任务面板与检查事项面板（关联子任务必选）共用
+  subtasks.value = subRes.data;
+  worklogs.value = worklogRes.data;
+  costs.value = costRes.data;
+  relations.value = relationRes.data;
+  comments.value = commentRes.data;
 }
+
 onMounted(load);
 watch(taskId, load);
 
@@ -89,14 +163,63 @@ const costTotal = computed(() => {
 });
 
 async function saveProgress() {
-  if (!task.value) return;
-  await updateTaskProgress(task.value.id, quickProgress.value, '详情页快捷更新');
+  await updateTaskProgress(taskId.value, quickProgress.value, '详情页快捷更新');
   message.success('进度已更新');
   load();
 }
 
-async function toggleItem(c: CheckItem) {
-  await updateCheckItem(c.id, { done: !c.done });
+async function saveStatus() {
+  if (newStatus.value && newStatus.value !== task.value?.status) {
+    await updateTaskStatus(taskId.value, newStatus.value as Task['status'], reason.value || undefined);
+    message.success('状态已更新');
+    load();
+  }
+}
+
+async function saveAssignee() {
+  if (!newAssignee.value) return;
+  if (task.value?.assigneeId && task.value.assigneeId !== newAssignee.value && !reason.value) {
+    message.warning('转派需填写原因');
+    return;
+  }
+  await assignTask(taskId.value, newAssignee.value, reason.value || undefined);
+  message.success('已转派');
+  load();
+}
+
+/** 保存实际投入，仅传变更项，避免覆盖无关字段 */
+async function saveActual() {
+  await updateTask(taskId.value, {
+    actualStart: actualForm.value.actualStart,
+    actualEnd: actualForm.value.actualEnd,
+    actualHours: actualForm.value.actualHours
+  });
+  message.success('实际信息已更新');
+  load();
+}
+
+/** 子任务面板内变更（增删改）后刷新详情 */
+function onPanelChanged() {
+  load();
+}
+
+/** 子任务面板点标题：在同一个详情窗口内切到该子任务 */
+function openSubtask(id: string) {
+  router.push(`/collab-task/report/detail/${id}`);
+}
+
+async function submitAccept() {
+  const { quality, timeliness, cost } = acceptForm.value.scores;
+  await submitAcceptance(taskId.value, {
+    method: acceptForm.value.method,
+    result: acceptForm.value.result,
+    rejectReason: acceptForm.value.result === 'REJECT' ? acceptForm.value.rejectReason : undefined,
+    items: acceptForm.value.items,
+    // 总分由三项均值得出，随请求体一起提交
+    scores: { quality, timeliness, cost, total: Math.round((quality + timeliness + cost) / 3) }
+  });
+  message.success(acceptForm.value.result === 'PASS' ? '验收通过' : '已驳回');
+  showAccept.value = false;
   load();
 }
 
@@ -117,83 +240,90 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
         <TaskStatusTag :status="task.status" />
         <TaskPriorityTag :priority="task.priority" />
         <NText depth="3">{{ task.title }}</NText>
-        <NSpace align="center" style="margin-left: auto">
+      </NSpace>
+      <NDivider style="margin: 10px 0" />
+      <NSpace align="center" wrap>
+        <template v-if="can('task:update')">
           <span style="font-size: 13px">进度</span>
-          <NSlider v-model:value="quickProgress" :min="0" :max="100" style="width: 120px" />
-          <NButton size="small" type="primary" secondary @click="saveProgress">更新</NButton>
-          <NButton size="small" type="success" secondary @click="router.push({ name: 'collab-task_lifecycle_audit' })">
-            提交验收
-          </NButton>
-        </NSpace>
+          <NSlider v-model:value="quickProgress" :min="0" :max="100" style="width: 140px" />
+          <NButton size="small" type="primary" secondary @click="saveProgress">保存</NButton>
+        </template>
+        <template v-if="can('task:update')">
+          <span style="font-size: 13px">状态</span>
+          <NSelect v-model:value="newStatus" :options="statusOptions" size="small" style="width: 110px" />
+          <NButton size="small" @click="saveStatus">流转</NButton>
+        </template>
+        <template v-if="can('task:assign')">
+          <span style="font-size: 13px">转派</span>
+          <div style="width: 110px">
+            <UserSelect v-model:value="newAssignee" size="small" />
+          </div>
+          <NButton size="small" @click="saveAssignee">确认</NButton>
+        </template>
+        <template v-if="can('task:assign') || can('task:update')">
+          <NInput v-model:value="reason" size="small" placeholder="操作原因（转派/改状态必填）" style="width: 180px" />
+        </template>
+        <NButton v-if="can('task:accept')" size="small" type="success" secondary @click="showAccept = true">
+          提交验收
+        </NButton>
       </NSpace>
     </NCard>
 
-    <!-- 基础信息：直接展示在顶部快捷操作栏下方，不再单独占一个标签页 -->
-    <NDescriptions :column="2" bordered size="small">
-      <NDescriptionsItem label="负责人">{{ task.assigneeName || '未分配' }}</NDescriptionsItem>
-      <NDescriptionsItem label="创建人">{{ task.creatorName }}</NDescriptionsItem>
-      <NDescriptionsItem label="类型">{{ task.type }}</NDescriptionsItem>
-      <NDescriptionsItem label="所属项目">{{ task.projectName || '-' }}</NDescriptionsItem>
-      <NDescriptionsItem label="计划时间">{{ task.planStart }} ~ {{ task.planEnd }}</NDescriptionsItem>
-      <NDescriptionsItem label="实际时间">
-        {{ task.actualStart || '-' }} ~ {{ task.actualEnd || '-' }}
-      </NDescriptionsItem>
-      <NDescriptionsItem label="工时">{{ task.actualHours ?? 0 }} / {{ task.estHours ?? 0 }} h</NDescriptionsItem>
-      <NDescriptionsItem label="里程碑">
-        {{ task.milestone ? `M${task.milestoneLevel || 1} 级` : '否' }}
-      </NDescriptionsItem>
-      <NDescriptionsItem label="进度" :span="2">
-        <NProgress type="line" :percentage="task.progress" :height="14" />
-      </NDescriptionsItem>
-      <NDescriptionsItem label="描述" :span="2">{{ task.description || '暂无描述' }}</NDescriptionsItem>
-      <NDescriptionsItem v-if="task.blockReason" label="阻塞原因" :span="2">
-        <NTag type="error" :bordered="false">{{ task.blockReason }}</NTag>
-      </NDescriptionsItem>
-      <NDescriptionsItem label="验收标准" :span="2">
-        <NTag
-          v-for="c in task.acceptanceCriteria || []"
-          :key="c"
-          size="small"
-          :bordered="false"
-          style="margin-right: 6px"
-        >
-          {{ c }}
-        </NTag>
-      </NDescriptionsItem>
-    </NDescriptions>
+    <!-- 基础信息：直接展示在顶部快捷操作栏下方 -->
+    <TaskBasicInfo :task="task" />
+
+    <!-- 实际投入：可编辑（task:update），更新时间只读，由后端自动维护 -->
+    <template v-if="can('task:update')">
+      <NDivider style="margin: 0">实际投入</NDivider>
+      <NGrid :cols="3" :x-gap="16" responsive="screen">
+        <NGi>
+          <NFormItem label="实际开始" label-placement="top">
+            <NDatePicker
+              v-model:formatted-value="actualForm.actualStart"
+              value-format="yyyy-MM-dd"
+              type="date"
+              clearable
+              style="width: 100%"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="实际结束" label-placement="top">
+            <NDatePicker
+              v-model:formatted-value="actualForm.actualEnd"
+              value-format="yyyy-MM-dd"
+              type="date"
+              clearable
+              style="width: 100%"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="实际工时(h)" label-placement="top">
+            <NInputNumber v-model:value="actualForm.actualHours" :min="0" style="width: 100%" />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+      <NSpace justify="end">
+        <NButton size="small" type="primary" @click="saveActual">保存实际信息</NButton>
+      </NSpace>
+    </template>
+    <NText depth="3" style="display: block; font-size: 12px">更新时间：{{ task.updateTime || '-' }}</NText>
 
     <NTabs v-model:value="activeTab" type="line" animated>
-      <!-- 子任务 -->
-      <NTabPane name="sub" tab="子任务">
-        <NEmpty v-if="!subtasks.length" description="暂无子任务" />
-        <div
-          v-for="s in subtasks"
-          :key="s.id"
-          style="display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed #f0f0f0"
-        >
-          <TaskStatusTag :status="s.status" />
-          <NText depth="2">{{ s.title }}</NText>
-          <NText depth="3" style="font-size: 12px; margin-left: auto">
-            {{ s.assigneeName || '未分配' }} ｜ {{ s.progress }}%
-          </NText>
-        </div>
+      <!-- 汇报（参与人完成情况 + 负责人结项汇报） -->
+      <NTabPane name="report" tab="汇报">
+        <TaskReportPanel :task-id="taskId" :task="task" @changed="onPanelChanged" />
       </NTabPane>
 
-      <!-- 检查事项 -->
+      <!-- 检查事项（带周期与检查结果记录，必须关联直接子任务） -->
       <NTabPane name="items" tab="检查事项">
-        <div
-          v-for="c in items"
-          :key="c.id"
-          style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #f0f0f0"
-        >
-          <NCheckbox :checked="c.done" @update:checked="toggleItem(c)">{{ c.title }}</NCheckbox>
-          <NTag v-if="c.needAccept" size="tiny" :bordered="false" :type="c.accepted ? 'success' : 'warning'">
-            {{ c.accepted ? '已验收' : '待验收' }}
-          </NTag>
-          <NText v-if="c.doneTime" depth="3" style="font-size: 12px; margin-left: auto">
-            {{ c.doneBy }} {{ c.doneTime }}
-          </NText>
-        </div>
+        <TaskChecklistPanel :task-id="taskId" :task="task" :sub-tasks="subtasks" />
+      </NTabPane>
+
+      <!-- 子任务（任务分解：新建/指派/就地钻取） -->
+      <NTabPane name="sub" tab="子任务">
+        <TaskSubtaskPanel :task-id="taskId" :sub-tasks="subtasks" @changed="onPanelChanged" @open="openSubtask" />
       </NTabPane>
 
       <!-- 工时成本 -->
@@ -228,11 +358,6 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
             {{ w.status === 'APPROVED' ? '已审批' : w.status === 'REJECTED' ? '已驳回' : '待审批' }}
           </NTag>
         </div>
-      </NTabPane>
-
-      <!-- 附件文档 -->
-      <NTabPane name="files" tab="附件文档">
-        <NEmpty description="暂无附件（演示环境，对接后接入 file-library）" />
       </NTabPane>
 
       <!-- 评论协作 -->
@@ -278,6 +403,45 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
         <NEmpty v-if="!relations.length" description="暂无关联" />
       </NTabPane>
     </NTabs>
+
+    <!-- 验收弹窗（§6.2.5） -->
+    <NModal v-model:show="showAccept" preset="card" title="提交验收" style="width: 520px">
+      <NForm label-placement="left" label-width="90">
+        <NFormItem label="验收方式">
+          <NSelect
+            v-model:value="acceptForm.method"
+            :options="Object.entries(ACCEPT_METHOD_LABEL).map(([v, l]) => ({ label: l, value: v }))"
+          />
+        </NFormItem>
+        <NFormItem label="验收结果">
+          <NSelect
+            v-model:value="acceptForm.result"
+            :options="[
+              { label: '通过', value: 'PASS' },
+              { label: '驳回', value: 'REJECT' }
+            ]"
+          />
+        </NFormItem>
+        <NFormItem v-if="acceptForm.result === 'REJECT'" label="驳回原因" required>
+          <NInput v-model:value="acceptForm.rejectReason" type="textarea" :rows="2" placeholder="驳回需填写原因" />
+        </NFormItem>
+        <NFormItem label="质量评分">
+          <NInputNumber v-model:value="acceptForm.scores.quality" :min="0" :max="100" />
+        </NFormItem>
+        <NFormItem label="时效评分">
+          <NInputNumber v-model:value="acceptForm.scores.timeliness" :min="0" :max="100" />
+        </NFormItem>
+        <NFormItem label="成本评分">
+          <NInputNumber v-model:value="acceptForm.scores.cost" :min="0" :max="100" />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showAccept = false">取消</NButton>
+          <NButton type="primary" @click="submitAccept">确认提交</NButton>
+        </NSpace>
+      </template>
+    </NModal>
   </div>
   <NEmpty v-else description="任务不存在或已删除" style="margin-top: 80px" />
 </template>

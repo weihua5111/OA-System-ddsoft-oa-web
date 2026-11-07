@@ -12,7 +12,6 @@ import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task, UserInfo } from '@/types/api/collab-task';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
 import TaskPriorityTag from '@/views/collab-task/components/TaskPriorityTag.vue';
-import TaskDetailDrawer from '@/views/collab-task/components/TaskDetailDrawer.vue';
 
 defineOptions({ name: 'CollabTaskMonitorView' });
 
@@ -23,8 +22,6 @@ const tasks = ref<Task[]>([]);
 const users = ref<UserInfo[]>([]);
 const memberId = ref('');
 const projectId = ref('');
-const detailId = ref('');
-const showDetail = ref(false);
 
 async function load() {
   tasks.value = (await fetchTaskPage({ assigneeId: memberId.value || undefined, pageSize: 200 })).data.list;
@@ -81,8 +78,8 @@ const columns = computed(() => [
           text: true,
           type: 'info',
           onClick: () => {
-            detailId.value = r.id;
-            showDetail.value = true;
+            // 任务详情统一在新窗口打开详情页
+            window.open(`${window.location.origin}/collab-task/report/detail/${r.id}`, '_blank');
           }
         },
         { default: () => '查看' }
@@ -123,5 +120,4 @@ function onMemberChange() {
     </template>
     <NDataTable :columns="columns" :data="filtered" :row-key="r => r.id" :pagination="{ pageSize: 15 }" size="small" />
   </NCard>
-  <TaskDetailDrawer v-model:show="showDetail" :task-id="detailId" @changed="store.bump()" />
 </template>

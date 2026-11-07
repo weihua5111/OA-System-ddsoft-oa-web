@@ -22,7 +22,6 @@ import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task, TaskStatus } from '@/types/api/collab-task';
 import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
-import TaskDetailDrawer from '@/views/collab-task/components/TaskDetailDrawer.vue';
 
 defineOptions({ name: 'CollabTaskMonitorOps' });
 
@@ -30,8 +29,6 @@ const store = useCollabTaskStore();
 const message = useMessage();
 const tasks = ref<Task[]>([]);
 const checkedIds = ref<string[]>([]);
-const detailId = ref('');
-const showDetail = ref(false);
 
 /** 操作弹窗 */
 const showModal = ref(false);
@@ -98,8 +95,8 @@ const columns = computed(() => [
         {
           style: 'cursor:pointer;color:#2080f0',
           onClick: () => {
-            detailId.value = r.id;
-            showDetail.value = true;
+            // 任务详情统一在新窗口打开详情页
+            window.open(`${window.location.origin}/collab-task/report/detail/${r.id}`, '_blank');
           }
         },
         r.title
@@ -215,6 +212,4 @@ const columns = computed(() => [
       </NSpace>
     </template>
   </NModal>
-
-  <TaskDetailDrawer v-model:show="showDetail" :task-id="detailId" @changed="store.bump()" />
 </template>

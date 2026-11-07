@@ -35,7 +35,6 @@ import {
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { CheckItem, Dependency, DependencyType, GanttNode, Task } from '@/types/api/collab-task';
 import { DEPENDENCY_LABEL } from '@/types/api/collab-task';
-import TaskDetailDrawer from '@/views/collab-task/components/TaskDetailDrawer.vue';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
 
 defineOptions({ name: 'CollabTaskLifecycleStructure' });
@@ -47,8 +46,11 @@ const deps = ref<Dependency[]>([]);
 const selected = ref<GanttNode | null>(null);
 const items = ref<CheckItem[]>([]);
 const allTasks = ref<GanttNode[]>([]);
-const detailId = ref('');
-const showDetail = ref(false);
+
+/** 任务详情统一在新窗口打开详情页 */
+function openDetail(id: string) {
+  window.open(`${window.location.origin}/collab-task/report/detail/${id}`, '_blank');
+}
 
 /** 新事项 */
 const newItem = ref('');
@@ -180,17 +182,7 @@ async function toggleItem(c: CheckItem) {
           <NSpace>
             <NButton size="small" @click="promote">升级（转一级）</NButton>
             <NButton size="small" @click="demote">降级（挂到父任务）</NButton>
-            <NButton
-              size="small"
-              type="primary"
-              text
-              @click="
-                detailId = selected.id;
-                showDetail = true;
-              "
-            >
-              查看详情
-            </NButton>
+            <NButton size="small" type="primary" text @click="openDetail(selected.id)">查看详情</NButton>
           </NSpace>
           <NDivider>依赖设置（FS/SS/FF/SF）</NDivider>
           <NSpace vertical>
@@ -276,6 +268,4 @@ async function toggleItem(c: CheckItem) {
       </NCard>
     </NGi>
   </NGrid>
-
-  <TaskDetailDrawer v-model:show="showDetail" :task-id="detailId" @changed="store.bump()" />
 </template>

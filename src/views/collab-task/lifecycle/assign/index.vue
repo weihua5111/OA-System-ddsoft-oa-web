@@ -37,8 +37,6 @@ const current = ref<Task | null>(null);
 const assignMode = ref<'SINGLE' | 'MULTI' | 'ROLE' | 'CLAIM' | 'SMART'>('SINGLE');
 const assignee = ref<string>('');
 const smartCandidates = ref<UserInfo[]>([]);
-const detailId = ref('');
-const showDetail = ref(false);
 
 async function load() {
   tasks.value = (await fetchTaskPage({ pageSize: 100 })).data.list;
@@ -106,8 +104,8 @@ const columns = computed(() => [
         {
           style: 'cursor:pointer;color:#2080f0',
           onClick: () => {
-            detailId.value = r.id;
-            showDetail.value = true;
+            // 任务详情统一在新窗口打开详情页
+            window.open(`${window.location.origin}/collab-task/report/detail/${r.id}`, '_blank');
           }
         },
         r.title
@@ -225,6 +223,4 @@ function batchRead() {
       </NSpace>
     </template>
   </NModal>
-
-  <TaskDetailDrawer v-model:show="showDetail" :task-id="detailId" @changed="store.bump()" />
 </template>

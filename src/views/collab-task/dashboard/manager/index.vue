@@ -10,7 +10,6 @@ import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { ECOption } from '@/hooks/common/echarts';
 import type { Task, TaskStatistics } from '@/types/api/collab-task';
 import EChartBox from '@/views/collab-task/components/EChartBox.vue';
-import TaskDetailDrawer from '@/views/collab-task/components/TaskDetailDrawer.vue';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
 
 defineOptions({ name: 'CollabTaskDashboardManager' });
@@ -32,8 +31,11 @@ const stats = ref<TaskStatistics>({
 });
 const riskTasks = ref<Task[]>([]);
 const auditTasks = ref<Task[]>([]);
-const detailId = ref('');
-const showDetail = ref(false);
+
+/** 任务详情统一在新窗口打开详情页 */
+function openDetail(id: string) {
+  window.open(`${window.location.origin}/collab-task/report/detail/${id}`, '_blank');
+}
 
 async function load() {
   team.value = (await fetchTeamOverview()).data;
@@ -147,10 +149,7 @@ async function onUrge(t: Task) {
               depth="2"
               ellipsis
               style="max-width: 260px; cursor: pointer"
-              @click="
-                detailId = t.id;
-                showDetail = true;
-              "
+              @click="openDetail(t.id)"
             >
               {{ t.title }}
             </NText>
@@ -171,10 +170,7 @@ async function onUrge(t: Task) {
               depth="2"
               ellipsis
               style="max-width: 260px; cursor: pointer"
-              @click="
-                detailId = t.id;
-                showDetail = true;
-              "
+              @click="openDetail(t.id)"
             >
               {{ t.title }}
             </NText>
@@ -184,7 +180,5 @@ async function onUrge(t: Task) {
         </NCard>
       </NGi>
     </NGrid>
-
-    <TaskDetailDrawer v-model:show="showDetail" :task-id="detailId" @changed="store.bump()" />
   </div>
 </template>

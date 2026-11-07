@@ -27,7 +27,6 @@ import { fetchTaskPage, fetchViewKanban, updateTaskStatus } from '@/service/api/
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task, TaskStatus } from '@/types/api/collab-task';
 import { PRIORITY_COLOR, TASK_STATUS_LABEL } from '@/types/api/collab-task';
-import TaskDetailDrawer from '@/views/collab-task/components/TaskDetailDrawer.vue';
 import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
 
 defineOptions({ name: 'CollabTaskLifecycleCreateBoard' });
@@ -407,30 +406,19 @@ onMounted(() => {
   loadList();
 });
 
-/* ================= 详情抽屉（与 create 页同款 TaskDetailDrawer） ================= */
-
-const showDetail = ref(false);
-const detailId = ref('');
+/* ================= 任务详情：统一在新窗口打开详情页 ================= */
 
 /**
  * 点击卡片打开任务详情。
- * 静态演示卡片（taskId=null）无后端任务可查，给出轻提示而非空抽屉。
+ * 静态演示卡片（taskId=null）无后端任务可查，给出轻提示而非空页面。
  */
 function openDetail(c: BoardCard) {
   if (!c.taskId) {
     message.info('「演示数据」卡片无关联任务，接入真实数据后可查看详情');
     return;
   }
-  detailId.value = c.taskId;
-  showDetail.value = true;
+  window.open(`${window.location.origin}/collab-task/report/detail/${c.taskId}`, '_blank');
   store.visit({ id: c.taskId, title: c.title });
-}
-
-/** 详情内变更后：刷新看板与列表（状态/标题等可能被抽屉改动能落库的字段） */
-function onDetailChanged() {
-  store.bump();
-  load();
-  loadList();
 }
 
 /* ================= 筛选 ================= */
@@ -798,9 +786,6 @@ function dueMeta(c: BoardCard): { text: string; danger: boolean } {
         </section>
       </main>
     </NSpin>
-
-    <!-- 任务详情：与任务新建页共用同一抽屉组件 -->
-    <TaskDetailDrawer v-model:show="showDetail" :task-id="detailId" @changed="onDetailChanged" />
     <!-- 新建任务：与新建页同一个表单弹框，保存后看板与列表一起刷新 -->
     <TaskFormDrawer v-model:show="showForm" :task="null" @saved="onTaskSaved" />
   </div>

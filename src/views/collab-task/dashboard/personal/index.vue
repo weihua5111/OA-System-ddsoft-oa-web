@@ -24,15 +24,12 @@ import { getCurrentUserId } from '@/views/collab-task/composables/currentUser';
 import type { Task } from '@/types/api/collab-task';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
 import TaskPriorityTag from '@/views/collab-task/components/TaskPriorityTag.vue';
-import TaskDetailDrawer from '@/views/collab-task/components/TaskDetailDrawer.vue';
 
 defineOptions({ name: 'CollabTaskDashboardPersonal' });
 
 const store = useCollabTaskStore();
 const message = useMessage();
 const tasks = ref<Task[]>([]);
-const detailId = ref('');
-const showDetail = ref(false);
 
 /** 当前登录用户 ID（原先取 Mock 的 u1，后端 ownerId 是 Long，收到 "u1" 直接 400） */
 const me = computed(() => getCurrentUserId());
@@ -78,8 +75,8 @@ function overdueDays(t: Task): number {
 function openDetail(id: string) {
   const t = tasks.value.find(x => x.id === id);
   if (t) store.visit(t);
-  detailId.value = id;
-  showDetail.value = true;
+  // 任务详情统一在新窗口打开详情页
+  window.open(`${window.location.origin}/collab-task/report/detail/${id}`, '_blank');
 }
 
 /** 快速完成（今日任务快捷标记） */
@@ -213,7 +210,5 @@ async function quickDone(t: Task) {
       </NSpace>
       <NEmpty v-else description="暂无最近访问" size="small" />
     </NCard>
-
-    <TaskDetailDrawer v-model:show="showDetail" :task-id="detailId" @changed="store.bump()" />
   </div>
 </template>
