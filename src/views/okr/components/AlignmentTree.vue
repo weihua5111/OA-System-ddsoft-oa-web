@@ -246,6 +246,15 @@ const flatNodes = computed(() => {
   flex-shrink: 0;
 }
 
+/*
+ * 20261107-chenweihua:树上这枚 36px 进度环沿用 20px 的中心百分比会撑满/溢出内圆
+ * （内径仅 28px），这里按环径单独收小一档；其他尺寸的环不受影响。
+ */
+.okr-alignment-tree__side :deep(.okr-progress-ring__value) {
+  font-size: 11px;
+  line-height: 14px;
+}
+
 .okr-alignment-tree__actions {
   display: flex;
   align-items: center;
