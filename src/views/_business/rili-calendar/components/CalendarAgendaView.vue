@@ -147,25 +147,9 @@ function itemStyle(item: CalendarItem) {
 
 <template>
   <div class="calendar-agenda">
-    <!-- 顶部工具栏：分类分段器在左，流程待办/已办在右，两者同一行 -->
+    <!-- 顶部工具栏：流程待办/已办在左，分类分段器整体居中 -->
     <div v-if="categories.length" class="calendar-agenda-toolbar">
-      <!-- 顶部分类分段器：流程/任务/项目/合同/日程/目标/信息/消息，计数随当月数据实时变化 -->
-      <div class="calendar-agenda-categories" role="tablist">
-        <button
-          v-for="category in categories"
-          :key="category.key"
-          type="button"
-          class="calendar-agenda-category"
-          :class="{ active: category.key === activeCategory }"
-          role="tab"
-          :aria-selected="category.key === activeCategory"
-          @click="emit('update:activeCategory', category.key)"
-        >
-          {{ $t(category.label) }}({{ category.count }})
-        </button>
-      </div>
-
-      <!-- 流程分类：待办 / 已办的二级页签，靠右显示 -->
+      <!-- 流程分类：待办 / 已办的二级页签，靠左显示 -->
       <div v-if="activeCategory === 'flow'" class="calendar-agenda-flowtabs">
         <button
           type="button"
@@ -182,6 +166,22 @@ function itemStyle(item: CalendarItem) {
           @click="emit('update:flowTab', 'done')"
         >
           {{ $t('calendar.done') }}({{ flowCounts.done }})
+        </button>
+      </div>
+
+      <!-- 顶部分类分段器：流程/任务/项目/合同/日程/目标/信息/消息，计数随当月数据实时变化 -->
+      <div class="calendar-agenda-categories" role="tablist">
+        <button
+          v-for="category in categories"
+          :key="category.key"
+          type="button"
+          class="calendar-agenda-category"
+          :class="{ active: category.key === activeCategory }"
+          role="tab"
+          :aria-selected="category.key === activeCategory"
+          @click="emit('update:activeCategory', category.key)"
+        >
+          {{ $t(category.label) }}({{ category.count }})
         </button>
       </div>
     </div>
@@ -284,11 +284,12 @@ function itemStyle(item: CalendarItem) {
   background: var(--rili-bg-page);
 }
 
-/* ---------- 顶部工具栏：分段器 + 流程页签同一行 ---------- */
+/* ---------- 顶部工具栏：流程页签靠左，分类分段器整体居中 ---------- */
 .calendar-agenda-toolbar {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
   margin-bottom: 12px;
 }
 
@@ -338,13 +339,16 @@ function itemStyle(item: CalendarItem) {
   box-shadow: var(--rili-shadow-xs);
 }
 
-/* ---------- 流程二级页签（待办/已办）：靠工具栏右侧 ---------- */
+/* ---------- 流程二级页签（待办/已办）：绝对定位在工具栏左侧 ---------- */
 .calendar-agenda-flowtabs {
+  position: absolute;
+  top: 50%;
+  left: 0;
   display: flex;
   align-items: center;
   flex-shrink: 0;
   gap: 16px;
-  margin-left: auto;
+  transform: translateY(-50%);
 }
 
 .calendar-agenda-flowtab {

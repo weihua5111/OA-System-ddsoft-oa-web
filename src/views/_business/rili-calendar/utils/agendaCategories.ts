@@ -223,7 +223,8 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
         meta: [PROJECT_STATUS_TEXT[project.status] || project.status, project.leaderName].filter(Boolean).join(' · '),
         time: fmtTime(pickMonthTime([project.startDate, project.createTime, project.updateDate], monthDate)),
         color: COLORS.project,
-        url: '/project/management'
+        // 项目详情页
+        url: `/project/management/detail/${project.id}`
       }));
   }
 
@@ -258,7 +259,8 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
         .join(' · '),
       time: fmtTime(timesOf(contract).find(Boolean)),
       color: COLORS.contract,
-      url: '/oa/contract/list'
+      // 合同详情页
+      url: `/oa/contract/detail/${contract.id}`
     }));
   }
 
@@ -273,7 +275,8 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
         meta: [OKR_STATUS_TEXT[objective.status] || objective.status, objective.ownerName].filter(Boolean).join(' · '),
         time: fmtTime(pickMonthTime([objective.createTime, objective.updateTime], monthDate)),
         color: COLORS.okr,
-        url: '/okr/objective'
+        // 目标详情页（详情页通过 query.id 定位）
+        url: `/okr/objective/detail?id=${objective.id}`
       }));
   }
 
@@ -288,7 +291,8 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
         meta: [article.columnName || article.className, article.userName].filter(Boolean).join(' · '),
         time: fmtTime(article.createTime),
         color: COLORS.info,
-        url: '/info/news/list'
+        // 资讯详情页
+        url: `/info/news/detail/${article.id}`
       }));
   }
 

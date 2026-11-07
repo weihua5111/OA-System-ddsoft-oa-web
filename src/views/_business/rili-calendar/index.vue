@@ -211,7 +211,8 @@ const flowTab = ref<AgendaFlowTab>('todo');
 
 /**
  * 点分类列表条目：流程进表单详情（新窗口，与日程列表的流程条一致），
- * 任务进任务详情，其余模块没有独立详情页，跳到各自列表页。
+ * 任务/项目/合同/目标/信息均进入各自的详情页；
+ * 「消息」后端暂无详情页，仍跳公告管理页。
  */
 function handleSelectCategoryItem(item: AgendaCategoryItem) {
   if (!item.url) return;
