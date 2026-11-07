@@ -545,6 +545,20 @@ onMounted(async () => {
 .avue-runtime-page :deep(.avue-crud__search .avue-form__menu) {
   display: none;
 }
+/* 20261108：搜索卡片高度与一行查询条件完全贴合，去掉表单项底部 18px 与卡片底部 5px 的多余空白 */
+.avue-runtime-page :deep(.avue-crud__search .el-card__body) {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.avue-runtime-page :deep(.avue-crud__search .el-form-item) {
+  margin-bottom: 0;
+}
+/* 20261108：折叠容器的上下描边会让卡片比查询条件行高出约 2px，这里一并去掉，高度精确贴合 */
+.avue-runtime-page :deep(.avue-crud__search .el-collapse),
+.avue-runtime-page :deep(.avue-crud__search .el-collapse-item__wrap) {
+  border-top: 0;
+  border-bottom: 0;
+}
 /* 左侧标题与右侧按钮组垂直对齐（内置新增按钮已关闭，左侧只剩标题） */
 .avue-runtime-page :deep(.avue-crud__left) {
   display: flex;
