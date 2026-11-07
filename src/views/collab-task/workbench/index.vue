@@ -18,7 +18,6 @@
  * routes/index.ts 的一条路由 + extended-views.ts 的一条视图登记。
  */
 import { computed, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import {
   NButton,
   NCard,
@@ -43,7 +42,6 @@ defineOptions({ name: 'CollabTaskWorkbench' });
 
 const message = useMessage();
 const store = useCollabTaskStore();
-const router = useRouter();
 
 /* ======================= 列定义（与后端状态一一映射） ======================= */
 
@@ -341,11 +339,12 @@ function openEdit(task: Task): void {
 }
 
 /**
- * 进入原任务详情页（/collab-task/report/detail/:id?）。
- * 旧看板是开新窗口，这里改成站内跳转：详情页本身就是完整页面，免得用户开一堆标签页。
+ * 打开任务详情页（/collab-task/report/detail/:id?）。
+ * 用新窗口打开：工作台保留在当前标签页，关掉详情就能回到原来的筛选/视图状态。
+ * 与旧看板的打开方式保持一致，避免站内跳转把工作台整页顶掉。
  */
 function openDetail(task: Task): void {
-  router.push(`/collab-task/report/detail/${task.id}`);
+  window.open(`${window.location.origin}/collab-task/report/detail/${task.id}`, '_blank');
 }
 
 /** TaskFormDrawer 保存成功：关弹框 + 重取数据（新建与编辑都走这里） */
@@ -375,6 +374,53 @@ async function removeTask(task: Task): Promise<void> {
         <h1 class="wb-head__title">任务进度工作台</h1>
         <p class="wb-head__desc">协同任务模块的进度总览，数据实时取自任务库</p>
       </div>
+
+      <!-- 筛选条：与右侧「视图切换 / 新建任务」同处一行，位于它们左边 -->
+      <section class="wb-filters">
+        <NInput
+          class="wb-filters__search"
+          :value="keyword"
+          size="small"
+          round
+          clearable
+          placeholder="搜索标题 / 编号 / 负责人"
+          @update:value="setKeyword"
+        />
+        <NSelect
+          class="wb-filters__select"
+          :value="columnFilter"
+          :options="COLUMN_OPTIONS"
+          size="small"
+          clearable
+          placeholder="状态"
+          @update:value="setColumnFilter"
+        />
+        <NSelect
+          class="wb-filters__select"
+          :value="priorityFilter"
+          :options="PRIORITY_OPTIONS"
+          size="small"
+          clearable
+          placeholder="优先级"
+          @update:value="setPriorityFilter"
+        />
+        <NSelect
+          class="wb-filters__select"
+          :value="ownerFilter"
+          :options="ownerOptions"
+          size="small"
+          clearable
+          filterable
+          placeholder="负责人"
+          @update:value="setOwnerFilter"
+        />
+        <NButton v-if="hasFilter" size="small" tertiary @click="resetFilters">重置</NButton>
+        <span class="wb-filters__count">
+          共 {{ visibleTasks.length }} 项
+          <template v-if="hasFilter">（已筛选）</template>
+        </span>
+      </section>
+
       <div class="wb-head__actions">
         <NSpin v-if="loading" size="small" />
         <NRadioGroup :value="viewMode" size="small" @update:value="setViewMode">
@@ -409,52 +455,6 @@ async function removeTask(task: Task): Promise<void> {
         </strong>
         <span class="wb-stat__hint">未完成且已过计划结束日</span>
       </div>
-    </section>
-
-    <!-- 筛选条 -->
-    <section class="wb-filters">
-      <NInput
-        class="wb-filters__search"
-        :value="keyword"
-        size="small"
-        round
-        clearable
-        placeholder="搜索标题 / 编号 / 负责人"
-        @update:value="setKeyword"
-      />
-      <NSelect
-        class="wb-filters__select"
-        :value="columnFilter"
-        :options="COLUMN_OPTIONS"
-        size="small"
-        clearable
-        placeholder="状态"
-        @update:value="setColumnFilter"
-      />
-      <NSelect
-        class="wb-filters__select"
-        :value="priorityFilter"
-        :options="PRIORITY_OPTIONS"
-        size="small"
-        clearable
-        placeholder="优先级"
-        @update:value="setPriorityFilter"
-      />
-      <NSelect
-        class="wb-filters__select"
-        :value="ownerFilter"
-        :options="ownerOptions"
-        size="small"
-        clearable
-        filterable
-        placeholder="负责人"
-        @update:value="setOwnerFilter"
-      />
-      <NButton v-if="hasFilter" size="small" tertiary @click="resetFilters">重置</NButton>
-      <span class="wb-filters__count">
-        共 {{ visibleTasks.length }} 项
-        <template v-if="hasFilter">（已筛选）</template>
-      </span>
     </section>
 
     <!-- 列表视图 -->
@@ -644,7 +644,6 @@ async function removeTask(task: Task): Promise<void> {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-left: auto;
 }
 
 /* ===== 统计卡片 ===== */
@@ -694,20 +693,21 @@ async function removeTask(task: Task): Promise<void> {
   color: #9aa2ad;
 }
 
-/* ===== 筛选条 ===== */
+/* ===== 筛选条（位于顶栏右侧按钮组左边，自动靠右对齐） ===== */
 .wb-filters {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  margin-left: auto;
 }
 
 .wb-filters__search {
-  width: 240px;
+  width: 200px;
 }
 
 .wb-filters__select {
-  width: 132px;
+  width: 116px;
 }
 
 .wb-filters__count {
