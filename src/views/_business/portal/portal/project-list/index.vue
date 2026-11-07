@@ -4,12 +4,14 @@
  * 展示项目列表，支持搜索、筛选和新建
  */
 import { computed, onMounted, ref } from 'vue';
+import type { Component } from 'vue';
 import { h } from 'vue';
 import {
   NButton,
   NCard,
   NDataTable,
   NDatePicker,
+  NIcon,
   NInput,
   NProgress,
   NSelect,
@@ -18,6 +20,16 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+// 统计卡片图标（与 /oa/contract/list 统计卡同款图标风格）
+import {
+  AddCircleOutline,
+  CheckmarkCircleOutline,
+  CheckmarkDoneOutline,
+  FolderOpenOutline,
+  HourglassOutline,
+  TimerOutline,
+  WarningOutline
+} from '@vicons/ionicons5';
 
 // 导入h函数
 
@@ -33,7 +45,12 @@ const typeOptions = [
 interface StatItem {
   label: string;
   value: number;
-  colorClass: string;
+  /** 图标主色，同时用于数值文字颜色 */
+  color: string;
+  /** 图标底色（与主色同色相的浅色） */
+  bgColor: string;
+  /** 桌面端图标组件（@vicons/ionicons5） */
+  icon: Component;
 }
 
 const allProjects = ref<any[]>([]);
@@ -67,14 +84,14 @@ const statsCards = computed<StatItem[]>(() => {
   }).length;
 
   return [
-    { label: '项目量', value: total, colorClass: 'color-purple' },
-    { label: '未完成', value: uncompleted, colorClass: 'color-blue' },
-    { label: '已完成', value: completed, colorClass: 'color-green' },
-    { label: '已完成-延期', value: completedDelayed, colorClass: 'color-green' },
-    { label: '今日新增', value: todayNew, colorClass: 'color-blue' },
-    { label: '今日截止', value: todayDeadline, colorClass: 'color-pink' },
-    { label: '今日完成', value: todayCompleted, colorClass: 'color-blue' },
-    { label: '延期中', value: delayed, colorClass: 'color-orange' }
+    { label: '项目量', value: total, color: '#9c27b0', bgColor: '#f5eefc', icon: FolderOpenOutline },
+    { label: '未完成', value: uncompleted, color: '#409eff', bgColor: '#ecf5ff', icon: HourglassOutline },
+    { label: '已完成', value: completed, color: '#67c23a', bgColor: '#f0f9eb', icon: CheckmarkCircleOutline },
+    { label: '已完成-延期', value: completedDelayed, color: '#67c23a', bgColor: '#f0f9eb', icon: CheckmarkDoneOutline },
+    { label: '今日新增', value: todayNew, color: '#409eff', bgColor: '#ecf5ff', icon: AddCircleOutline },
+    { label: '今日截止', value: todayDeadline, color: '#ec407a', bgColor: '#fdeaf1', icon: TimerOutline },
+    { label: '今日完成', value: todayCompleted, color: '#409eff', bgColor: '#ecf5ff', icon: CheckmarkCircleOutline },
+    { label: '延期中', value: delayed, color: '#e6a23c', bgColor: '#fdf6ec', icon: WarningOutline }
   ];
 });
 
@@ -356,14 +373,21 @@ onMounted(() => {
 
 <template>
   <div class="project-list-page">
-    <!-- 统计卡片 -->
+    <!-- 统计卡片（/oa/contract/list 同款：图标块 + 数值 + 标签） -->
     <NCard class="mb-12">
-      <NGrid :cols="8" :x-gap="16" :y-gap="12" responsive="screen" :item-responsive="true">
-        <NGi v-for="(stat, idx) in statsCards" :key="idx" span="0:12,24:12,48:12,72:12,96:12,120:12,144:12,168:12">
-          <div class="stat-card">
-            <div class="stat-label">{{ stat.label }}</div>
-            <div class="stat-value" :class="stat.colorClass">{{ stat.value }}</div>
-          </div>
+      <NGrid cols="1 s:2 m:4" :x-gap="12" :y-gap="12" responsive="screen">
+        <NGi v-for="(stat, idx) in statsCards" :key="idx">
+          <NCard class="stat-card" hoverable>
+            <div class="stat-content">
+              <div class="stat-icon" :style="{ background: stat.bgColor }">
+                <NIcon :component="stat.icon" size="24" :color="stat.color" />
+              </div>
+              <div class="stat-info">
+                <div class="stat-value" :style="{ color: stat.color }">{{ stat.value }}</div>
+                <div class="stat-label">{{ stat.label }}</div>
+              </div>
+            </div>
+          </NCard>
         </NGi>
       </NGrid>
     </NCard>
@@ -433,42 +457,52 @@ onMounted(() => {
 }
 
 .stat-card {
-  padding: 16px;
-  background: #f7f9fc;
-  border-radius: 6px;
-  text-align: center;
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    transform 0.3s,
+    box-shadow 0.3s;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.stat-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stat-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.stat-value {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .stat-label {
   font-size: 13px;
-  color: #909399;
-  margin-bottom: 8px;
-}
-
-.stat-value {
-  font-size: 24px;
-  font-weight: 600;
-  color: #303133;
-}
-
-.color-purple {
-  color: #9c27b0;
-}
-
-.color-blue {
-  color: #409eff;
-}
-
-.color-green {
-  color: #67c23a;
-}
-
-.color-pink {
-  color: #ec407a;
-}
-
-.color-orange {
-  color: #e6a23c;
+  color: #666;
+  margin-top: 4px;
 }
 
 .input-prefix {
