@@ -608,6 +608,8 @@ function loadDetail() {
       formMenu.value.parentId = normalizeParentId(data?.parentId ?? data?.parent?.id);
       // 20260816-统一打开方式：openWay 优先；旧节点 openWay 为空时按旧 urlOpen 迁移，保证侧栏点击遵循"打开方式"
       reconcileOpenWay(data);
+      // 勾选框的布尔标记统一归一，避免后端字符串 "1"/"0" 让勾选状态显示错误
+      normalizeFlagFields(data);
     }
     // 处理用户数据
     userList.value = [];
@@ -828,9 +830,20 @@ function loadParentMenuTree() {
     });
 }
 
+/**
+ * 归一布尔标记字段。
+ * 后端 isShow / showLink 返回的是字符串 "1"/"0"，而勾选框用 `=== 1` 严格比较，
+ * 不归一化就会出现「菜单明明在显示，编辑页的『是否显示』却没勾上」。
+ * isShow 缺省按“显示”处理（与侧栏过滤规则一致），showLink 缺省按“不显示”（与表单默认值一致）。
+ */
+function normalizeFlagFields(source: Record<string, any> | null | undefined): void {
+  formMenu.value.isShow = source?.isShow === 0 || source?.isShow === '0' ? 0 : 1;
+  formMenu.value.showLink = source?.showLink === 1 || source?.showLink === '1' ? 1 : 0;
+}
+
 /** 是否显示切换 */
-function onChangeShow() {
-  formMenu.value.isShow = formMenu.value.isShow === 1 ? 0 : 1;
+function onChangeShow(checked: boolean) {
+  formMenu.value.isShow = checked ? 1 : 0;
 }
 
 /** 微标显示切换 */
@@ -1036,6 +1049,7 @@ onMounted(() => {
     Object.assign(formMenu.value, props.formData);
     // 20261102-陈伟华-外部数据入口同样归一父节点，避免 parentId 为 null/0 时下拉空白、再提交写出脏值
     formMenu.value.parentId = normalizeParentId(props.formData.parentId ?? props.formData.parent?.id);
+    normalizeFlagFields(props.formData);
     // 处理用户
     if (props.formData.sysMenuTypeUsers) {
       const names: string[] = [];
@@ -1075,6 +1089,7 @@ watch(
       loadDetail();
     } else if (props.formData && Object.keys(props.formData).length > 0) {
       Object.assign(formMenu.value, props.formData);
+      normalizeFlagFields(props.formData);
     }
   }
 );
