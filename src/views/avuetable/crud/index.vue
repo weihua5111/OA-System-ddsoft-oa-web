@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NButton, NCard, NSpin, useMessage } from 'naive-ui';
 import { Crud as AvueCrud } from '@smallwei/avue';
@@ -88,6 +88,11 @@ const option = computed(() => {
     // 20261108：内置「新增」按钮位于工具栏左侧，按需求统一移到右侧插槽，这里关闭内置按钮，
     // 文案仍按绑定行为区分（见 addBtnText），点击走 crudRef.rowAdd，逻辑与内置按钮一致
     parsed.addBtn = false;
+    // 20261108：搜索区默认收起（工具栏搜索图标不高亮），且不再渲染「搜索/清空」按钮行，
+    // 改为用户输入后 1.5 秒自动搜索（见 onSearchInput）
+    parsed.searchShow = false;
+    parsed.searchBtn = false;
+    parsed.emptyBtn = false;
     const behavior = binding.value?.addBehavior || 'crud';
     if (behavior === 'process') {
       parsed.editBtn = false;
@@ -180,6 +185,41 @@ const crudRef = ref<any>(null);
 function onAddRow() {
   crudRef.value?.rowAdd?.();
 }
+
+/** 搜索表单模型：avue-crud 通过 update:search 把最新输入同步到这里 */
+const searchModel = ref<Record<string, any>>({});
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
+/** 上一次搜索表单快照：用于区分“初始化回写”和用户真正的输入 */
+let lastSearchSnapshot: string | null = null;
+
+/**
+ * 搜索表单任意字段变化 → 1.5 秒内无新输入才触发一次搜索，避免逐字请求接口。
+ * 首次回调只是表单初始化回写（与默认值相同），仅记录基线，不做多余请求。
+ * 触发时优先走 avue 的 searchChange，保证 searchProp 等字段映射规则与点「搜索」一致。
+ */
+function onSearchInput(val: Record<string, any>) {
+  searchModel.value = val || {};
+  const snapshot = JSON.stringify(searchModel.value);
+  if (lastSearchSnapshot === null) {
+    lastSearchSnapshot = snapshot;
+    return;
+  }
+  if (snapshot === lastSearchSnapshot) return;
+  lastSearchSnapshot = snapshot;
+  if (searchTimer) clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    searchTimer = null;
+    if (typeof crudRef.value?.searchChange === 'function') {
+      crudRef.value.searchChange(searchModel.value, () => {});
+      return;
+    }
+    onSearch(searchModel.value);
+  }, 1500);
+}
+
+onBeforeUnmount(() => {
+  if (searchTimer) clearTimeout(searchTimer);
+});
 
 async function onFieldChange(form: Record<string, any>) {
   if (!configId.value) return;
@@ -427,6 +467,8 @@ onMounted(async () => {
             :option="option"
             :page="page"
             :summary-method="summaryMethod"
+            :search="searchModel"
+            @update:search="onSearchInput"
             @on-load="onLoad"
             @search-change="onSearch"
             @change="onFieldChange"
@@ -497,6 +539,10 @@ onMounted(async () => {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+}
+/* 20261108：搜索区不再需要「搜索/清空」按钮行，整行隐藏（搜索改由输入后 1.5 秒防抖自动触发） */
+.avue-runtime-page :deep(.avue-crud__search .avue-form__menu) {
+  display: none;
 }
 /* 左侧标题与右侧按钮组垂直对齐（内置新增按钮已关闭，左侧只剩标题） */
 .avue-runtime-page :deep(.avue-crud__left) {
