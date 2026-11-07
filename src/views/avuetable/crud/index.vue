@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { NButton, NCard, NSpace, NSpin, useMessage } from 'naive-ui';
+import { NButton, NCard, NSpin, useMessage } from 'naive-ui';
 import { Crud as AvueCrud } from '@smallwei/avue';
 import '@smallwei/avue/lib/index.css';
 import '@/assets/styles/avue-isolated.scss';
@@ -85,14 +85,14 @@ const option = computed(() => {
         delete col.dicUrl;
       }
     }
+    // 20261108：内置「新增」按钮位于工具栏左侧，按需求统一移到右侧插槽，这里关闭内置按钮，
+    // 文案仍按绑定行为区分（见 addBtnText），点击走 crudRef.rowAdd，逻辑与内置按钮一致
+    parsed.addBtn = false;
     const behavior = binding.value?.addBehavior || 'crud';
     if (behavior === 'process') {
       parsed.editBtn = false;
       parsed.delBtn = false;
       parsed.viewBtn = true;
-      parsed.addBtnText = '发起流程';
-    } else if (behavior === 'freeflow') {
-      parsed.addBtnText = '新建并流转';
     }
     return parsed;
   } catch {
@@ -101,6 +101,13 @@ const option = computed(() => {
 });
 
 const addBehavior = computed(() => binding.value?.addBehavior || 'crud');
+
+/** 自定义「新增」按钮文案：保留内置按钮按绑定行为变化的语义 */
+const addBtnText = computed(() => {
+  if (addBehavior.value === 'process') return '发起流程';
+  if (addBehavior.value === 'freeflow') return '新建并流转';
+  return '新增';
+});
 
 // ===================== 数据加载 =====================
 
@@ -165,6 +172,14 @@ function onSearch(params: any, done?: any) {
 
 // ===================== G3 级联引用（子列选项随父字段选中值动态过滤） =====================
 const crudRef = ref<any>(null);
+
+/**
+ * 工具栏「新增」：内置按钮已在 option 中关闭（addBtn=false），
+ * 这里调用 avue-crud 暴露的 rowAdd，复用同一套新增弹窗与校验逻辑。
+ */
+function onAddRow() {
+  crudRef.value?.rowAdd?.();
+}
 
 async function onFieldChange(form: Record<string, any>) {
   if (!configId.value) return;
@@ -403,19 +418,6 @@ onMounted(async () => {
 <template>
   <div class="avue-runtime-page">
     <NCard :bordered="false">
-      <template #header>
-        <NSpace align="center">
-          <span>{{ config?.configName || '数据表格' }}</span>
-          <NButton size="small" @click="loadData">刷新</NButton>
-          <!-- G3：导入仅 crud 直存放行（freeflow/process 有流程语义，后端拒绝绕过）；导出对所有行为可用 -->
-          <template v-if="addBehavior === 'crud'">
-            <NButton size="small" @click="onImportClick">导入</NButton>
-            <input ref="fileInput" type="file" accept=".xlsx" class="avue-file-input" @change="onImportFile" />
-          </template>
-          <NButton size="small" @click="onExport">导出</NButton>
-        </NSpace>
-      </template>
-
       <NSpin :show="loading">
         <div v-if="ready && config && option.column.length > 0" class="avue-crud-container">
           <component
@@ -431,7 +433,23 @@ onMounted(async () => {
             @row-save="onRowSave"
             @row-update="onRowUpdate"
             @row-del="onRowDel"
-          />
+          >
+            <!-- 20261108：标题放到工具栏左侧（原内置「新增」的位置） -->
+            <template #menu-left>
+              <span class="avue-crud-title">{{ config?.configName || '数据表格' }}</span>
+            </template>
+            <!-- 20261108：新增/刷新/导入/导出统一放到工具栏右侧，与 avue 的圆形图标按钮同处一行 -->
+            <template #menu-right>
+              <NButton size="small" type="primary" @click="onAddRow">{{ addBtnText }}</NButton>
+              <NButton size="small" @click="loadData">刷新</NButton>
+              <!-- G3：导入仅 crud 直存放行（freeflow/process 有流程语义，后端拒绝绕过）；导出对所有行为可用 -->
+              <template v-if="addBehavior === 'crud'">
+                <NButton size="small" @click="onImportClick">导入</NButton>
+                <input ref="fileInput" type="file" accept=".xlsx" class="avue-file-input" @change="onImportFile" />
+              </template>
+              <NButton size="small" @click="onExport">导出</NButton>
+            </template>
+          </component>
         </div>
         <div v-else-if="errorMsg" class="avue-empty">
           <p class="avue-error-text">{{ errorMsg }}</p>
@@ -463,5 +481,31 @@ onMounted(async () => {
 }
 .avue-error-text {
   color: #d03050;
+}
+/* 20261108：工具栏左侧标题（原内置「新增」按钮的位置） */
+.avue-crud-title {
+  display: inline-block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 28px;
+  vertical-align: middle;
+}
+/* 20261108：工具栏右侧按钮组（新增/刷新/导入/导出 + avue 内置图标按钮）排成一行并靠右 */
+.avue-runtime-page :deep(.avue-crud__right) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+/* 左侧标题与右侧按钮组垂直对齐（内置新增按钮已关闭，左侧只剩标题） */
+.avue-runtime-page :deep(.avue-crud__left) {
+  display: flex;
+  align-items: center;
+}
+/* flex 布局下 avue 内置日期控件/按钮自带的左右外边距会叠加，统一交给 gap 控制 */
+.avue-runtime-page :deep(.avue-crud__right > *) {
+  margin-left: 0;
+  margin-right: 0;
 }
 </style>
