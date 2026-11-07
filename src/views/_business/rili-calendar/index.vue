@@ -32,6 +32,7 @@ import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import type { CalendarEventSavePayload, PersonalCalendarEvent } from '@/service/api/oa/calendar';
 import { $t } from '@/locales';
+import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
 import CalendarAgendaView from './components/CalendarAgendaView.vue';
 import CalendarEventEditor from './components/CalendarEventEditor.vue';
 import CalendarSidebar from './components/CalendarSidebar.vue';
@@ -272,8 +273,19 @@ async function handleRemove(id: string) {
   }
 }
 
-/** 左上角「创建」菜单项：跳到 OA 对应模块 */
+/**
+ * 左上角「创建」菜单项：任务不走页面跳转，直接弹任务表单
+ *
+ * 20261107-chenweihua-改：原先点「新建任务」跳到 /collab-task/lifecycle/create 整页，
+ * 用户还得再点一次「新建任务」。日历只是发起入口，这里复用任务管理页同一个 TaskFormDrawer，
+ * 原地弹框即可建任务；其余菜单（OKR / 项目 / 流程）仍按原路由跳转。
+ */
+const taskFormVisible = ref(false);
 function handleCreate(item: CreateMenuItem) {
+  if (item.key === 'task') {
+    taskFormVisible.value = true;
+    return;
+  }
   router.push(item.path);
 }
 
@@ -427,6 +439,9 @@ function toggleSidebar() {
       @submit="handleSubmit"
       @remove="handleRemove"
     />
+
+    <!-- 左上角「创建 → 新建任务」：原地弹任务表单，不再跳转任务管理页（20261107-chenweihua） -->
+    <TaskFormDrawer v-model:show="taskFormVisible" :task="null" />
   </div>
 </template>
 

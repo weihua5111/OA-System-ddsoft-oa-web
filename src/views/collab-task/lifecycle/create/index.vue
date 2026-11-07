@@ -49,7 +49,9 @@ async function load() {
 load();
 
 const columns = computed(() => [
-  { title: '编号', key: 'code', width: 100 },
+  // 20261107-chenweihua：编号、创建时间都是不可拆分的定长串，列宽放宽并开启单行省略，
+  // 否则固定 100/140 的窄列会把文字折行，表格行高忽高忽低
+  { title: '编号', key: 'code', width: 160, ellipsis: { tooltip: true } },
   {
     title: '标题',
     key: 'title',
@@ -59,7 +61,7 @@ const columns = computed(() => [
   { title: '类型', key: 'type', width: 80 },
   // status 是前端枚举字面量（TODO/…），直接渲染会显示英文，须过中文映射表
   { title: '状态', key: 'status', width: 90, render: (r: Task) => TASK_STATUS_LABEL[r.status] },
-  { title: '创建时间', key: 'createTime', width: 140 }
+  { title: '创建时间', key: 'createTime', width: 170, ellipsis: { tooltip: true } }
 ]);
 const open = (r: Task) => {
   detailId.value = r.id;

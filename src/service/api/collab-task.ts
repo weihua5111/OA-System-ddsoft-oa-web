@@ -1663,14 +1663,47 @@ export function fetchRelations(taskId: string): Promise<ApiResult<TaskRelation[]
       (list || []).map((v: any) => ({
         id: String(v.id),
         taskId: String(v.taskId ?? taskId),
-        targetId: v.targetId != null ? String(v.targetId) : undefined,
-        type: v.type || 'REFERENCE',
+        // 20261107-chenweihua：后端 OaTaskRelationVO 的字段是 targetTaskId / relationType，
+        // 原映射读的是 targetId / type（后端从未下发过），导致关联目标一直为空 —— 这里两者都兼容
+        targetId: v.targetTaskId != null ? String(v.targetTaskId) : v.targetId != null ? String(v.targetId) : undefined,
+        targetTitle: v.targetTitle || undefined,
+        type: (v.relationType || v.type || 'REFERENCE').toUpperCase(),
         refType: v.refType,
         refNo: v.refNo
       }))
     ),
     () => mockResolve(mock.listRelations(taskId))
   );
+}
+
+/**
+ * 新增任务关联（任务 → 任务）。
+ *
+ * 20261107-chenweihua：任务新建/编辑表单里的「相关任务」没有独立主表字段，
+ * 统一落到 B-P4-03 的任务关联记录（collab_task_relation），relationType 用 reference。
+ * 写接口走 strictCall，失败直接上抛，避免「提示已保存、关联却没落库」。
+ */
+export function createTaskRelation(taskId: string, targetTaskId: string): Promise<ApiResult<number>> {
+  if (USE_MOCK) return mockResolve(0, '关联成功');
+  return strictCall(
+    request<number>({
+      url: '/oa/task/relation/create',
+      method: 'post',
+      data: {
+        createTaskId: Number(taskId),
+        targetTaskId: Number(targetTaskId),
+        targetType: 'task',
+        relationType: 'reference'
+      }
+    }),
+    '关联成功'
+  );
+}
+
+/** 解除任务关联（把「相关任务」切空或换成其它任务时调用） */
+export function deleteTaskRelation(relationId: string): Promise<ApiResult<void>> {
+  if (USE_MOCK) return mockResolve(undefined, '已解除关联');
+  return strictCall(request<void>({ url: `/oa/task/relation/delete/${relationId}`, method: 'delete' }), '已解除关联');
 }
 
 export function fetchProgressLogs(taskId: string): Promise<ApiResult<ProgressLog[]>> {

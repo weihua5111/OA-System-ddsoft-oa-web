@@ -617,6 +617,12 @@ export interface TaskRelation {
   taskId: string;
   /** 关联目标任务（外部单据关联时可为空） */
   targetId?: string;
+  /**
+   * 关联任务标题（后端 task 类型关联时直接回填）
+   * 20261107-chenweihua：表单回填「相关任务」时，目标任务可能已不在可见任务候选里，
+   * 用后端带回的标题兜底，避免下拉框只剩一串裸 ID。
+   */
+  targetTitle?: string;
   type: RelationType;
   /** 外部单据（审批单/采购单/缺陷单） */
   refType?: 'APPROVAL' | 'PURCHASE' | 'BUG' | 'OTHER';

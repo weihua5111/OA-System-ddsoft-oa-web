@@ -28,7 +28,10 @@ import {
 } from 'naive-ui';
 import {
   createTask,
+  createTaskRelation,
   deleteTaskAttachment,
+  deleteTaskRelation,
+  fetchRelations,
   fetchTaskAttachments,
   fetchTaskPage,
   fetchUsers,
@@ -76,6 +79,36 @@ const parentOptions = ref<{ label: string; value: string }[]>([]);
 const goalOptions = ref<{ label: string; value: string }[]>([]);
 const projectOptions = ref<{ label: string; value: string }[]>([]);
 
+/**
+ * 相关任务（单选）
+ *
+ * 20261107-chenweihua：任务主表没有「相关任务」字段，后端 create/update DTO 也未定义，
+ * 关联关系统一落到 collab_task_relation 表（relationType=reference），保存任务后再单独写关联。
+ */
+const relatedTaskId = ref<string | undefined>(undefined);
+/** 编辑态已存在的关联记录 id（换关联/清空时用它解绑旧记录） */
+const relatedRelationId = ref<string | undefined>(undefined);
+/** 保存前的关联任务 id，用于判断是否需要写库 */
+const originalRelatedTaskId = ref<string | undefined>(undefined);
+/** 关联任务标题兜底：目标任务不在当前可见候选里时仍能显示名称 */
+const relatedTaskTitle = ref<string | undefined>(undefined);
+/** 自己有权限的任务候选：父任务与相关任务共用同一次查询结果 */
+const taskCandidates = ref<Task[]>([]);
+
+/**
+ * 相关任务下拉候选
+ *
+ * 常规候选取自 taskCandidates；编辑态若关联目标已被移出可见范围（负责/参与/抄送都变了），
+ * 用后端关联记录里的 targetTitle 补一条，避免下拉框只显示裸 ID。
+ */
+const relatedTaskOptions = computed(() => {
+  const options = taskCandidates.value.map(t => ({ label: t.title, value: t.id }));
+  if (relatedTaskId.value && !options.some(o => o.value === relatedTaskId.value) && relatedTaskTitle.value) {
+    options.unshift({ label: relatedTaskTitle.value, value: relatedTaskId.value });
+  }
+  return options;
+});
+
 /* 附件：编辑态展示已落库附件；新建/编辑暂存待上传文件 */
 const attachments = ref<TaskAttachment[]>([]);
 const pendingFiles = ref<{ name: string; file: File }[]>([]);
@@ -92,9 +125,22 @@ const statusOptions = (Object.entries(TASK_STATUS_LABEL) as [string, string][]).
 }));
 
 const currentUserId = computed(() => String(authStore.userInfo?.user?.userId || ''));
-const currentUserName = computed(
-  () => authStore.userInfo?.user?.nickName || authStore.userInfo?.user?.userName || '当前用户'
-);
+
+/**
+ * 当前登录用户姓名
+ *
+ * 20261107-chenweihua：统一登录（SSO）会话里的 user 对象只带 name（见 pwd-login 的
+ * saveLoginData 映射），没有 nickName / userName，直接按后两者取值会一直落到「当前用户」。
+ * 这里先按 nickName → userName → name 回退，等 fetchUsers 拿到服务端昵称后再用真名覆盖，
+ * 保证「新建人」一栏显示的是真实姓名而不是占位文案。
+ */
+const authUserName = computed(() => {
+  const user = authStore.userInfo?.user as (Api.System.UserInfo & { name?: string }) | undefined;
+  return user?.nickName || user?.userName || user?.name || '';
+});
+/** 服务端选人接口回填的当前用户昵称（优先级最高） */
+const serverUserName = ref('');
+const currentUserName = computed(() => serverUserName.value || authUserName.value || '当前用户');
 
 /** 负责人/参与人/抄送人展示名（无映射时回退为 ID，不阻断） */
 const ownerName = computed(() =>
@@ -166,19 +212,26 @@ async function loadNameMap() {
   if (nameMap.value.size) return;
   const res = await fetchUsers();
   nameMap.value = new Map((res.data || []).map(u => [u.id, u.name]));
+  // 20261107-chenweihua：同时把当前登录人的服务端昵称记下来，供「新建人」展示
+  const me = currentUserId.value;
+  const mine = (res.data || []).find(u => u.id === me);
+  if (mine?.name) serverUserName.value = mine.name;
 }
 
-/** 父任务候选：仅「自己是负责人/参与人/抄送人」且非自身（20261022-chenweihua 权限过滤） */
-async function loadParentOptions() {
+/**
+ * 任务候选：仅「自己是负责人/参与人/抄送人」且非自身（20261022-chenweihua 权限过滤）
+ *
+ * 20261107-chenweihua：父任务与「相关任务」共用这一份候选，避免打开表单调两次 task/page；
+ * 下拉文案只显示任务名称（不再拼编号），父任务选择更直观。
+ */
+async function loadTaskOptions() {
   const res = await fetchTaskPage({ page: 1, pageSize: 200 });
   const me = currentUserId.value;
-  parentOptions.value = (res.data?.list || [])
-    .filter(t => {
-      if (t.id === props.task?.id) return false;
-      const visible = t.assigneeId === me || (t.participantIds || []).includes(me) || (t.ccIds || []).includes(me);
-      return visible;
-    })
-    .map(t => ({ label: `${t.code} ${t.title}`, value: t.id }));
+  taskCandidates.value = (res.data?.list || []).filter(t => {
+    if (t.id === props.task?.id) return false;
+    return t.assigneeId === me || (t.participantIds || []).includes(me) || (t.ccIds || []).includes(me);
+  });
+  parentOptions.value = taskCandidates.value.map(t => ({ label: t.title, value: t.id }));
 }
 
 /** 相关目标：OKR 已新建目标（能拉到即视为可见，复用 /okr/objective/list 的用户级权限） */
@@ -203,11 +256,25 @@ watch(
     changeReason.value = '';
     pendingFiles.value = [];
     attachments.value = [];
+    // 相关任务每次打开都按当前任务重新回填，避免上次编辑的残留值被带到新表单
+    relatedTaskId.value = undefined;
+    relatedRelationId.value = undefined;
+    originalRelatedTaskId.value = undefined;
+    relatedTaskTitle.value = undefined;
     await loadNameMap();
     if (props.task) {
       form.value = { ...props.task };
-      const res = await fetchTaskAttachments(props.task.id);
-      attachments.value = res.data || [];
+      // 附件与关联关系并行取，减少弹框打开后的等待
+      const [attRes, relRes] = await Promise.all([fetchTaskAttachments(props.task.id), fetchRelations(props.task.id)]);
+      attachments.value = attRes.data || [];
+      // 只认「任务→任务」的引用关系（relationType=reference），作为表单里的「相关任务」
+      const reference = (relRes.data || []).find(r => r.targetId && String(r.type).toUpperCase() === 'REFERENCE');
+      if (reference) {
+        relatedTaskId.value = reference.targetId;
+        relatedRelationId.value = reference.id;
+        originalRelatedTaskId.value = reference.targetId;
+        relatedTaskTitle.value = reference.targetTitle;
+      }
     } else {
       // 新建：默认负责人=当前用户（与后端「未手选回退创建人」一致，UI 即时可见）
       const me = currentUserId.value;
@@ -225,7 +292,7 @@ watch(
         parentId: props.presetParentId || undefined
       };
     }
-    await Promise.all([loadParentOptions(), loadGoalOptions(), loadProjectOptions()]);
+    await Promise.all([loadTaskOptions(), loadGoalOptions(), loadProjectOptions()]);
   }
 );
 
@@ -235,6 +302,27 @@ async function flushPendingFiles(taskId: string) {
     await uploadTaskAttachment(taskId, item.file);
   }
   pendingFiles.value = [];
+}
+
+/**
+ * 同步「相关任务」关联
+ *
+ * 20261107-chenweihua：任务主表与 create/update DTO 都没有相关任务字段，关联只能写
+ * collab_task_relation。步骤：先保证新关联建立成功，再解绑旧记录 —— 中途失败最多多一条
+ * 冗余关联，不会出现「旧关联已删、新关联没建上」的丢失；失败只提示、不推翻任务已保存的事实。
+ */
+async function syncRelatedTask(taskId: string) {
+  const next = relatedTaskId.value || undefined;
+  if (next === (originalRelatedTaskId.value || undefined)) return;
+  try {
+    if (next) await createTaskRelation(taskId, next);
+    if (relatedRelationId.value) await deleteTaskRelation(relatedRelationId.value);
+    relatedRelationId.value = undefined;
+    originalRelatedTaskId.value = next;
+    relatedTaskTitle.value = relatedTaskOptions.value.find(o => o.value === next)?.label;
+  } catch (e: any) {
+    message.warning(e?.message ? `相关任务关联未保存：${e.message}` : '相关任务关联未保存');
+  }
 }
 
 async function save() {
@@ -253,10 +341,12 @@ async function save() {
         const after = await fetchTaskAttachments(props.task.id);
         attachments.value = after.data || [];
       }
+      await syncRelatedTask(props.task.id);
     } else {
       const res = await createTask(form.value);
       saved = res.data;
       if (pendingFiles.value.length && saved.id) await flushPendingFiles(saved.id);
+      if (saved.id) await syncRelatedTask(saved.id);
     }
     message.success(props.task ? '任务已更新' : '任务已创建');
     emit('saved', saved);
@@ -279,7 +369,8 @@ async function save() {
     :mask-closable="false"
     @update:show="v => emit('update:show', v)"
   >
-    <NForm label-placement="top" size="small">
+    <!-- 20261107-chenweihua：标题与输入控件改为左右结构（原 top 布局让表单纵向过长） -->
+    <NForm label-placement="left" label-width="96" size="small">
       <NGrid :cols="3" :x-gap="16">
         <NGi :span="2">
           <NFormItem label="标题" required>
@@ -321,7 +412,7 @@ async function save() {
         </NGi>
         <NGi>
           <NFormItem label="参与人">
-            <NSpace align="center">
+            <NSpace align="center" wrap>
               <span v-if="!participantNames.length">未指定</span>
               <span v-for="n in participantNames" :key="n" class="user-chip">{{ n }}</span>
               <NButton size="tiny" @click="openParticipantSelector">选择</NButton>
@@ -330,7 +421,7 @@ async function save() {
         </NGi>
         <NGi>
           <NFormItem label="抄送人">
-            <NSpace align="center">
+            <NSpace align="center" wrap>
               <span v-if="!ccNames.length">未指定</span>
               <span v-for="n in ccNames" :key="n" class="user-chip">{{ n }}</span>
               <NButton size="tiny" @click="openCcSelector">选择</NButton>
@@ -394,6 +485,18 @@ async function save() {
           </NFormItem>
         </NGi>
 
+        <!-- 相关任务：放在相关目标左侧，从自己有权限的任务里单选（落库为任务关联记录） -->
+        <NGi>
+          <NFormItem label="相关任务">
+            <NSelect
+              v-model:value="relatedTaskId"
+              :options="relatedTaskOptions"
+              clearable
+              filterable
+              placeholder="仅可选自己有权限的任务"
+            />
+          </NFormItem>
+        </NGi>
         <NGi>
           <NFormItem label="相关目标">
             <NSelect
