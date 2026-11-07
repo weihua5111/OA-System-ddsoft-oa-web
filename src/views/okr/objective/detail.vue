@@ -219,7 +219,9 @@ const objectiveTypeLabel = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--okr-space-gap);
-  padding: var(--okr-space-page);
+  /* 20261107-chenweihua:四周间距交给布局层 page-host（p-16px）统一注入，
+     详情页根元素不再叠加 24px，避免内容区内外两层留白 */
+  padding: 0;
   font-family: var(--okr-font-family);
   min-height: 100%;
 }
