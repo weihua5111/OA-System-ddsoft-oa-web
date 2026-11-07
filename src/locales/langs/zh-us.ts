@@ -5953,6 +5953,7 @@ const local: App.I18n.Schema = {
     flow: '流程',
     task: '任务',
     project: '项目',
+    contract: '合同',
     okr: 'OKR目标',
     meeting: '会议',
     info: '信息',

@@ -5520,6 +5520,7 @@ const local: App.I18n.Schema = {
     flow: 'Flow',
     task: 'Task',
     project: 'Project',
+    contract: 'Contract',
     okr: 'OKR goal',
     meeting: 'Meeting',
     info: 'Info',

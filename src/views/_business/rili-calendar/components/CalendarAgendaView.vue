@@ -147,40 +147,43 @@ function itemStyle(item: CalendarItem) {
 
 <template>
   <div class="calendar-agenda">
-    <!-- 顶部分类分段器：流程/任务/项目/日程/目标/信息/消息，计数随当月数据实时变化 -->
-    <div v-if="categories.length" class="calendar-agenda-categories" role="tablist">
-      <button
-        v-for="category in categories"
-        :key="category.key"
-        type="button"
-        class="calendar-agenda-category"
-        :class="{ active: category.key === activeCategory }"
-        role="tab"
-        :aria-selected="category.key === activeCategory"
-        @click="emit('update:activeCategory', category.key)"
-      >
-        {{ $t(category.label) }}({{ category.count }})
-      </button>
-    </div>
+    <!-- 顶部工具栏：分类分段器在左，流程待办/已办在右，两者同一行 -->
+    <div v-if="categories.length" class="calendar-agenda-toolbar">
+      <!-- 顶部分类分段器：流程/任务/项目/合同/日程/目标/信息/消息，计数随当月数据实时变化 -->
+      <div class="calendar-agenda-categories" role="tablist">
+        <button
+          v-for="category in categories"
+          :key="category.key"
+          type="button"
+          class="calendar-agenda-category"
+          :class="{ active: category.key === activeCategory }"
+          role="tab"
+          :aria-selected="category.key === activeCategory"
+          @click="emit('update:activeCategory', category.key)"
+        >
+          {{ $t(category.label) }}({{ category.count }})
+        </button>
+      </div>
 
-    <!-- 流程分类：待办 / 已办的二级页签 -->
-    <div v-if="activeCategory === 'flow'" class="calendar-agenda-flowtabs">
-      <button
-        type="button"
-        class="calendar-agenda-flowtab"
-        :class="{ active: flowTab === 'todo' }"
-        @click="emit('update:flowTab', 'todo')"
-      >
-        {{ $t('calendar.todo') }}({{ flowCounts.todo }})
-      </button>
-      <button
-        type="button"
-        class="calendar-agenda-flowtab"
-        :class="{ active: flowTab === 'done' }"
-        @click="emit('update:flowTab', 'done')"
-      >
-        {{ $t('calendar.done') }}({{ flowCounts.done }})
-      </button>
+      <!-- 流程分类：待办 / 已办的二级页签，靠右显示 -->
+      <div v-if="activeCategory === 'flow'" class="calendar-agenda-flowtabs">
+        <button
+          type="button"
+          class="calendar-agenda-flowtab"
+          :class="{ active: flowTab === 'todo' }"
+          @click="emit('update:flowTab', 'todo')"
+        >
+          {{ $t('calendar.todo') }}({{ flowCounts.todo }})
+        </button>
+        <button
+          type="button"
+          class="calendar-agenda-flowtab"
+          :class="{ active: flowTab === 'done' }"
+          @click="emit('update:flowTab', 'done')"
+        >
+          {{ $t('calendar.done') }}({{ flowCounts.done }})
+        </button>
+      </div>
     </div>
 
     <!-- 非「日程」分类：统一走简洁卡片列表 -->
@@ -281,12 +284,21 @@ function itemStyle(item: CalendarItem) {
   background: var(--rili-bg-page);
 }
 
-/* ---------- 顶部分类分段器（流程/任务/项目/日程/目标/信息/消息） ---------- */
+/* ---------- 顶部工具栏：分段器 + 流程页签同一行 ---------- */
+.calendar-agenda-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+/* ---------- 顶部分类分段器（流程/任务/项目/合同/日程/目标/信息/消息） ---------- */
 .calendar-agenda-categories {
   display: flex;
   align-items: center;
+  flex: 0 1 auto;
   gap: 2px;
-  margin-bottom: 12px;
+  min-width: 0;
   padding: 3px;
   overflow-x: auto;
   background: var(--rili-bg-fill);
@@ -326,12 +338,13 @@ function itemStyle(item: CalendarItem) {
   box-shadow: var(--rili-shadow-xs);
 }
 
-/* ---------- 流程二级页签（待办/已办） ---------- */
+/* ---------- 流程二级页签（待办/已办）：靠工具栏右侧 ---------- */
 .calendar-agenda-flowtabs {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 16px;
-  margin: -4px 0 10px;
+  margin-left: auto;
 }
 
 .calendar-agenda-flowtab {
