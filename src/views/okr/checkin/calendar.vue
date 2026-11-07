@@ -342,7 +342,12 @@ function dotTitle(day: string): string {
     </section>
 
     <div class="okr-page__grid">
-      <SectionCard v-if="view === 'month'" title="月历" :subtitle="monthLabel" :loading="loading || krLoading">
+      <!--
+        20261107-chenweihua:骨架只等打卡数据。KR 数据只用于筛选与标题回退，
+        旧写法把 krLoading 也算进 loading，KR 接口一慢/挂起就整张月历一直停在骨架，
+        而日历本身其实早就能画出来。
+      -->
+      <SectionCard v-if="view === 'month'" title="月历" :subtitle="monthLabel" :loading="loading">
         <div class="okr-page__weekdays">
           <span v-for="label in weekdayLabels" :key="label">{{ label }}</span>
         </div>
@@ -383,6 +388,7 @@ function dotTitle(day: string): string {
       </SectionCard>
 
       <SectionCard v-else title="周视图" :subtitle="`${monthLabel} 首周各 KR 的打卡条目`" :loading="loading">
+        <!-- 同上：只看打卡加载态 -->
         <div class="okr-page__week-list">
           <div v-for="(day, index) in weekDays" :key="day" class="okr-page__week-col">
             <p class="okr-page__week-head">周{{ weekdayLabels[index] }} · {{ day.slice(5) }}</p>
@@ -402,7 +408,8 @@ function dotTitle(day: string): string {
         </div>
       </SectionCard>
 
-      <SectionCard title="参与 KR 与筛选" subtitle="取消勾选可过滤日历圆点与打卡条数">
+      <!-- KR 集合的加载态由它自己承担：慢的时候显示骨架，而不是显示一份空列表 -->
+      <SectionCard title="参与 KR 与筛选" subtitle="取消勾选可过滤日历圆点与打卡条数" :loading="krLoading">
         <div class="okr-page__legend">
           <ConfidenceTag
             v-for="level in CONFIDENCE_OPTIONS"
