@@ -545,6 +545,10 @@ onMounted(async () => {
 .avue-runtime-page :deep(.avue-crud__search .avue-form__menu) {
   display: none;
 }
+/* 20261108：搜索卡片与下方表格之间留出间距（卡片本身用 v-show 收起时不占位，不会多出空白） */
+.avue-runtime-page :deep(.avue-crud__search) {
+  margin-bottom: 12px;
+}
 /* 20261108：搜索卡片高度与一行查询条件完全贴合，去掉表单项底部 18px 与卡片底部 5px 的多余空白 */
 .avue-runtime-page :deep(.avue-crud__search .el-card__body) {
   padding-top: 0;
