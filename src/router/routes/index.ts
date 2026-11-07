@@ -1284,7 +1284,7 @@ const customRoutes: ManualRoute[] = [
     name: 'collab-task',
     path: '/collab-task',
     component: 'layout.base',
-    redirect: '/collab-task/dashboard/personal',
+    redirect: '/collab-task/dashboard/global',
     meta: {
       title: '协同任务',
       icon: 'mdi:clipboard-check-outline',
@@ -1292,23 +1292,19 @@ const customRoutes: ManualRoute[] = [
       constant: true
     },
     children: [
+      // 20261107-chenweihua：任务进度工作台（独立页面，不调用 collab-task 的接口/mock/store，
+      // 数据只存浏览器本地；删除时移除本条 + extended-views.ts 里的同名视图登记即可）
+      {
+        name: 'collab-task_workbench',
+        path: '/collab-task/workbench',
+        component: 'view.collab-task_workbench',
+        meta: { title: '任务进度工作台', icon: 'mdi:clipboard-list-outline' }
+      },
       {
         name: 'collab-task_dashboard',
         path: '/collab-task/dashboard',
         meta: { title: '工作台', icon: 'mdi:view-dashboard-outline' },
         children: [
-          {
-            name: 'collab-task_dashboard_personal',
-            path: '/collab-task/dashboard/personal',
-            component: 'view.collab-task_dashboard_personal',
-            meta: { title: '个人工作台' }
-          },
-          {
-            name: 'collab-task_dashboard_manager',
-            path: '/collab-task/dashboard/manager',
-            component: 'view.collab-task_dashboard_manager',
-            meta: { title: '管理者工作台' }
-          },
           {
             name: 'collab-task_dashboard_global',
             path: '/collab-task/dashboard/global',
@@ -3567,6 +3563,21 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
           hideInMenu: true,
           keepAlive: true,
           constant: true
+        }
+      },
+      {
+        // 极简流程图编辑器：只画开始/用户任务/结束/连线，与老编辑器并行保留
+        name: 'workflow_simple_flow_editor',
+        path: 'simple-flow-editor',
+        component: 'view.workflow_workflow_simple-flow-editor',
+        meta: {
+          title: 'workflow_simple_flow_editor',
+          i18nKey: 'route.workflow_simple_flow_editor',
+          icon: 'material-symbols:account-tree',
+          hideInMenu: true,
+          constant: true,
+          // 画布要铺满内容区：框架 Tab 模式免 p-16px，全屏模式由 fullscreen-padding 名单豁免
+          noPadding: true
         }
       },
       // 20260716-【删除】原本这里的 detail 路由 (name='workflow_form_detail', path='form-detail/...')
