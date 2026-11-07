@@ -1,19 +1,19 @@
 <script setup lang="ts">
 /**
  * 信息平台 - 信息详情页（收敛后的唯一详情实现，替代旧 views/info/article/detail）
- * 设计：左侧工具栏（阅读/点赞/收藏/分享/全屏）+ 大标题 + 发布信息行 + 封面或视频 + 正文 + 附件 + 评论区
- * 依赖：/fe/info-c/article/{detail,share}/*、/fe/info-c/interact/{like,collect,read}/{id}、
+ * 设计：顶部标题栏 + 发布信息行 + 封面或视频 + 正文 + 附件 + 评论区
+ * 依赖：/fe/info-c/article/detail/*、/fe/info-c/interact/read/{id}、
  *       InfoArticleReplies（评论区的 /fe/info-c/reply/*）
  * 约束：
- * - 后端全局 Jackson 把数字序列化成字符串，计数与点赞返回值取回后必须 Number() 再用；
+ * - 后端全局 Jackson 把数字序列化成字符串，计数取回后必须 Number() 再用；
  * - 正文是后端下发的富文本，渲染前先过 sanitizeRichTextHtml，不能直接 v-html；
- * - 工具栏只保留后端真有对应能力的项，翻译/AI 概括没有接口支撑，不放进来当摆设。
+ * - 左侧阅读/点赞/收藏/分享/全屏工具栏按产品要求下线，阅读上报仍然保留。
  */
-import { computed, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onActivated, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NEmpty, NIcon, NSpin, NTag, useMessage } from 'naive-ui';
-import { fetchInfoArticleDetail, saveInfoArticleShare } from '@/service/api/info/article';
-import { saveInfoCollect, saveInfoLike, saveInfoRead } from '@/service/api/info/interaction';
+import { fetchInfoArticleDetail } from '@/service/api/info/article';
+import { saveInfoRead } from '@/service/api/info/interaction';
 import type { InfoArticle } from '@/service/api/info/types';
 import { formatTime, resolveMediaUrl } from '@/utils/info';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
@@ -34,11 +34,7 @@ const newsId = computed(() => String(route.params.id || ''));
 const article = ref<InfoArticle | null>(null);
 const loading = ref(true);
 
-/** 互动状态 */
-const liked = ref(false);
-const collected = ref(false);
-const likeCount = ref(0);
-const readCount = ref(0);
+/** 评论总数（评论区 @count 回传，用于后续展示口径） */
 const commentCount = ref(0);
 
 /** 后端数字下发成字符串，统一转数值，空值按 0 计 */
@@ -84,20 +80,17 @@ function openAttach(item: AttachItem) {
 
 /**
  * 上报阅读：详情每打开一次记一条 info_article_read 流水。
- * 只在真正「打开文章」时调用，点赞/收藏后的状态刷新不再重复计数。
+ * 只在真正「打开文章」时调用，点赞/收藏等状态刷新不再重复计数。
  */
 async function reportRead() {
   try {
-    const { data } = await saveInfoRead(newsId.value);
-    if (data === true) {
-      readCount.value += 1;
-    }
+    await saveInfoRead(newsId.value);
   } catch {
     // 阅读上报失败不该打扰用户，也不影响正文展示
   }
 }
 
-/** 取详情并回填互动状态；options.reportRead=false 时只刷新状态，不再累计阅读量 */
+/** 取详情并回填文章数据；options.reportRead=false 时只刷新内容，不再累计阅读量 */
 async function loadDetail(options: { reportRead?: boolean } = {}) {
   if (!newsId.value) {
     loading.value = false;
@@ -111,11 +104,7 @@ async function loadDetail(options: { reportRead?: boolean } = {}) {
       return;
     }
     article.value = data;
-    likeCount.value = toCount(data.likeCount);
-    readCount.value = toCount(data.readCount);
     commentCount.value = toCount(data.commentCount);
-    liked.value = data.likeFlag === '1';
-    collected.value = data.collectionFlag === '1';
     if (options.reportRead !== false) {
       await reportRead();
     }
@@ -137,7 +126,7 @@ watch(newsId, () => {
   loadDetail();
 });
 
-// KeepAlive 缓存实例被切回时刷新一次：点赞/收藏状态与阅读数可能已在别处变化。
+// KeepAlive 缓存实例被切回时刷新一次：评论数可能已在别处变化。
 // 用激活计数跳过首次（首次由 onMounted 负责），避免同一轮挂载发两次请求。
 let activateCount = 0;
 onActivated(() => {
@@ -145,78 +134,6 @@ onActivated(() => {
   if (activateCount > 1) {
     loadDetail();
   }
-});
-
-/**
- * 点赞/收藏：后端返回的是切换后的状态标志（1已赞/已收藏，0已取消），不是总数，
- * 因此拿它更新布尔态，再重新取一次详情把计数刷新成后端口径。
- */
-async function toggleInteraction(kind: 'like' | 'collect') {
-  const request = kind === 'like' ? saveInfoLike : saveInfoCollect;
-  try {
-    const { data, error } = await request(newsId.value);
-    if (error) {
-      message.error(error.message || '操作失败');
-      return;
-    }
-    const on = Number(data) === 1;
-    if (kind === 'like') {
-      liked.value = on;
-    } else {
-      collected.value = on;
-    }
-    await loadDetail({ reportRead: false });
-  } catch {
-    message.error('操作失败');
-  }
-}
-
-/** 分享：先让后端 share_count +1，再走系统分享面板，不支持的浏览器退回复制链接 */
-async function handleShare() {
-  const url = window.location.href;
-  try {
-    await saveInfoArticleShare(newsId.value);
-  } catch {
-    // 计数失败不影响把链接给出去
-  }
-  if (window.navigator.share) {
-    window.navigator.share({ title: article.value?.articleTitle || '', url }).catch(() => {});
-    return;
-  }
-  try {
-    await window.navigator.clipboard.writeText(url);
-    message.success('链接已复制');
-  } catch {
-    message.warning(`请手动复制链接：${url}`);
-  }
-}
-
-/** 全屏：走浏览器原生 Fullscreen API；用户按 Esc 退出也要同步按钮状态，所以监听 fullscreenchange */
-const isFullscreen = ref(false);
-
-function syncFullscreenState() {
-  isFullscreen.value = Boolean(document.fullscreenElement);
-}
-
-async function toggleFullscreen() {
-  try {
-    if (document.fullscreenElement) {
-      await document.exitFullscreen();
-    } else {
-      await document.documentElement.requestFullscreen();
-    }
-  } catch {
-    message.warning('当前浏览器不允许进入全屏');
-    return;
-  }
-  syncFullscreenState();
-}
-
-onMounted(() => {
-  document.addEventListener('fullscreenchange', syncFullscreenState);
-});
-onBeforeUnmount(() => {
-  document.removeEventListener('fullscreenchange', syncFullscreenState);
 });
 </script>
 
@@ -245,50 +162,6 @@ onBeforeUnmount(() => {
 
     <NSpin :show="loading" content-style="width: 100%">
       <div class="detail-body">
-        <!-- 左侧工具栏：只放后端真有对应能力的项 -->
-        <div class="left-tools">
-          <div class="tool-item">
-            <div class="tool-icon">
-              <NIcon size="18"><i class="i-ant-eye-outlined" /></NIcon>
-            </div>
-            <span class="tool-label">{{ readCount }}</span>
-          </div>
-
-          <div class="tool-item" role="button" tabindex="0" @click="toggleInteraction('like')">
-            <div class="tool-icon" :class="{ active: liked }">
-              <NIcon size="18">
-                <i :class="liked ? 'i-ant-like-filled' : 'i-ant-like-outlined'" />
-              </NIcon>
-            </div>
-            <span class="tool-label" :class="{ active: liked }">{{ likeCount }}</span>
-          </div>
-
-          <div class="tool-item" role="button" tabindex="0" @click="toggleInteraction('collect')">
-            <div class="tool-icon" :class="{ active: collected }">
-              <NIcon size="18">
-                <i :class="collected ? 'i-ant-star-filled' : 'i-ant-star-outlined'" />
-              </NIcon>
-            </div>
-            <span class="tool-label" :class="{ active: collected }">{{ collected ? '已收藏' : '收藏' }}</span>
-          </div>
-
-          <div class="tool-item" role="button" tabindex="0" @click="handleShare">
-            <div class="tool-icon">
-              <NIcon size="18"><i class="i-ant-share-alt-outlined" /></NIcon>
-            </div>
-            <span class="tool-label">分享</span>
-          </div>
-
-          <div class="tool-item" role="button" tabindex="0" @click="toggleFullscreen">
-            <div class="tool-icon" :class="{ active: isFullscreen }">
-              <NIcon size="18">
-                <i :class="isFullscreen ? 'i-ant-fullscreen-exit-outlined' : 'i-ant-fullscreen-outlined'" />
-              </NIcon>
-            </div>
-            <span class="tool-label">{{ isFullscreen ? '退出' : '全屏' }}</span>
-          </div>
-        </div>
-
         <!-- 中间内容 -->
         <div class="content-area">
           <NEmpty v-if="!article && !loading" description="文章不存在或已被删除" />
@@ -368,7 +241,9 @@ onBeforeUnmount(() => {
   align-items: center;
   padding: 16px 24px;
   background: #fff;
-  border-bottom: 1px solid #e8e8e8;
+  /* 顶部标题栏与正文区都做成圆角卡片，与页面底色区分 */
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
 }
 
 .header-left {
@@ -412,68 +287,15 @@ onBeforeUnmount(() => {
  * 交叉轴就会从 stretch 退回按内容收缩，正文区只剩几百像素宽 —— 所以这里显式占满整行。
  */
 .detail-body {
-  display: flex;
-  gap: 24px;
   box-sizing: border-box;
   width: 100%;
   /* 左右不留白，让正文区与顶部标题栏同宽 */
   padding: 24px 0;
 }
 
-.left-tools {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  flex-shrink: 0;
-  padding-left: 24px;
-}
-
-.tool-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-}
-
-.tool-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #666;
-  border: 1px solid #eee;
-  transition: all 0.2s;
-}
-
-.tool-icon:hover {
-  color: #1890ff;
-  border-color: #1890ff;
-}
-
-.tool-icon.active {
-  color: #faad14;
-  border-color: #faad14;
-  background: #fffbe6;
-}
-
-.tool-label {
-  font-size: 12px;
-  color: #666;
-}
-
-.tool-label.active {
-  color: #faad14;
-}
-
 .content-area {
-  flex: 1;
-  min-width: 0;
   background: #fff;
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 24px;
 }
 

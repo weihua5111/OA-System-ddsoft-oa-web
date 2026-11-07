@@ -11,7 +11,8 @@
  * 对「传输失败」才返回 error，只读一条会让后端的拒绝答复弹成「操作成功」（详见 utils/info.ts）。
  */
 import { computed, ref, watch } from 'vue';
-import { NAvatar, NButton, NEmpty, NIcon, NInput, NPopover, NSpin, NTag, useMessage } from 'naive-ui';
+import { NAvatar, NButton, NEmpty, NIcon, NInput, NPopover, NSpin, NTag, NUpload, useMessage } from 'naive-ui';
+import type { UploadCustomRequestOptions } from 'naive-ui';
 import {
   deleteInfoReply,
   fetchInfoReplyPage,
@@ -22,6 +23,7 @@ import {
   saveInfoReplyLike,
   saveInfoReplyTop
 } from '@/service/api/info/reply';
+import { type FileInfo, uploadFile } from '@/service/api/system/personal-setting';
 import type { InfoReply } from '@/service/api/info/types';
 import { useAuthStore } from '@/store/modules/auth';
 import { useAuth } from '@/hooks/business/auth';
@@ -66,6 +68,87 @@ const parentReplyId = ref('');
 const parentReplyName = ref('');
 const submitting = ref(false);
 
+/**
+ * 评论附件（20261107）：待发表的附件先暂存在这里，发表成功才随 fileUrls 一起落到后端，
+ * 失败不落地；页面上同时把已上传附件以 chip 形式展示，可单个移除。
+ */
+interface ReplyAttachment {
+  name: string;
+  url: string;
+}
+
+const attachments = ref<ReplyAttachment[]>([]);
+const uploading = ref(false);
+
+/**
+ * 解析回复附件：后端存 JSON 数组文本，元素兼容 {name,url} 与纯 URL 字符串；
+ * 解析失败/字段缺失一律按无附件处理，脏数据不能让整个评论区渲染报错。
+ * 用 WeakMap 按回复对象缓存，避免模板每次渲染都 JSON.parse。
+ */
+const attachmentCache = new WeakMap<InfoReply, ReplyAttachment[]>();
+
+function replyAttachments(item: InfoReply): ReplyAttachment[] {
+  const cached = attachmentCache.get(item);
+  if (cached) return cached;
+
+  let list: ReplyAttachment[] = [];
+  if (item.fileUrls) {
+    try {
+      const parsed: unknown = JSON.parse(item.fileUrls);
+      if (Array.isArray(parsed)) {
+        list = parsed
+          .map((entry: unknown) => {
+            if (typeof entry === 'string') {
+              return { name: entry.split('/').pop() || '附件', url: entry };
+            }
+            const obj = entry as { name?: string; fileName?: string; url?: string; fileUrl?: string };
+            return {
+              name: obj?.name || obj?.fileName || obj?.url?.split('/').pop() || '附件',
+              url: obj?.url || obj?.fileUrl || ''
+            };
+          })
+          .filter(entry => Boolean(entry.url));
+      }
+    } catch {
+      list = [];
+    }
+  }
+  attachmentCache.set(item, list);
+  return list;
+}
+
+/** 新窗口打开回复附件（相对地址按接口基址补全） */
+function openReplyAttachment(att: ReplyAttachment) {
+  window.open(resolveMediaUrl(att.url), '_blank');
+}
+
+/** 上传回复附件：成功仅暂存到本次评论，发表时统一提交 */
+async function handleAttachmentUpload({ file, onFinish, onError }: UploadCustomRequestOptions) {
+  if (!file.file) {
+    onError();
+    return;
+  }
+  uploading.value = true;
+  try {
+    // 与信息发布页附件同走统一文件接口，避免两套目录/权限口径
+    const uploaded = await uploadFile(file.file, 'filemanager');
+    const info = (Array.isArray(uploaded) ? uploaded[0] : uploaded) as Partial<FileInfo> | undefined;
+    if (!info?.fileHref) throw new Error('上传未返回文件地址');
+    attachments.value.push({ name: info.fileName || file.name || '附件', url: info.fileHref });
+    onFinish();
+  } catch (error) {
+    onError();
+    message.error(requestErrorText(error, '附件上传失败'));
+  } finally {
+    uploading.value = false;
+  }
+}
+
+/** 移除待提交附件 */
+function removeAttachment(index: number) {
+  attachments.value.splice(index, 1);
+}
+
 /** 管理员才能置顶/加精/审核；采纳限作者本人或管理员（后端同样校验，这里只是不收口就露出入口） */
 const canModerate = computed(() => auth.hasRole(['admin', 'superadmin']));
 // userId 未加载完成时是 undefined，必须和 authorId 同时非空才比对，否则空串相等会把入口暴露给所有人
@@ -103,6 +186,10 @@ watch(
     pageNo.value = 1;
     replyList.value = [];
     replyTotal.value = 0;
+    // 输入框草稿与待提交附件都属于当前文章，切换后必须清掉，避免串到另一篇
+    content.value = '';
+    attachments.value = [];
+    cancelReplyTarget();
     loadReplies();
   },
   { immediate: true }
@@ -140,7 +227,9 @@ async function submitReply() {
       saveInfoReply({
         articleId: props.articleId,
         replyId: parentReplyId.value || undefined,
-        content: text
+        content: text,
+        // 附件以 JSON 数组文本提交，后端原样存入 info_article_reply.file_urls
+        fileUrls: attachments.value.length ? JSON.stringify(attachments.value) : undefined
       })
     );
     if (!result.ok) {
@@ -149,6 +238,7 @@ async function submitReply() {
     }
     message.success('已发表');
     content.value = '';
+    attachments.value = [];
     cancelReplyTarget();
     pageNo.value = 1;
     await loadReplies();
@@ -237,6 +327,19 @@ async function handleAccept(item: InfoReply) {
 
     <div v-else class="reply-input">
       <NInput v-model:value="content" type="textarea" :placeholder="placeholder" :rows="3" maxlength="500" show-count />
+      <!-- 评论附件：输入框下方添加上传入口，已上传附件以待提交 chip 展示 -->
+      <div class="reply-attach-bar">
+        <NUpload :show-file-list="false" :custom-request="handleAttachmentUpload" multiple>
+          <NButton size="small" quaternary :loading="uploading">添加附件</NButton>
+        </NUpload>
+        <div v-if="attachments.length" class="reply-attach-list">
+          <span v-for="(att, index) in attachments" :key="att.url" class="reply-attach-chip">
+            <NIcon><i class="i-ant-paper-clip-outlined" /></NIcon>
+            <span class="reply-attach-name" :title="att.name">{{ att.name }}</span>
+            <span class="reply-attach-remove" role="button" tabindex="0" @click="removeAttachment(index)">×</span>
+          </span>
+        </div>
+      </div>
       <div class="reply-input-actions">
         <span v-if="parentReplyId" class="reply-target">回复 {{ parentReplyName }}</span>
         <NButton v-if="parentReplyId" size="small" quaternary @click="cancelReplyTarget">取消</NButton>
@@ -310,12 +413,39 @@ async function handleAccept(item: InfoReply) {
             </div>
             <div class="reply-content">{{ item.content }}</div>
 
+            <!-- 回复附件：点击新窗口下载/预览 -->
+            <div v-if="replyAttachments(item).length" class="reply-attach-list reply-attach-list--inline">
+              <span
+                v-for="(att, index) in replyAttachments(item)"
+                :key="index"
+                class="reply-attach-chip"
+                role="button"
+                tabindex="0"
+                @click="openReplyAttachment(att)"
+              >
+                <NIcon><i class="i-ant-paper-clip-outlined" /></NIcon>
+                <span class="reply-attach-name" :title="att.name">{{ att.name }}</span>
+              </span>
+            </div>
+
             <!-- 二级回复 -->
             <div v-if="item.replyChildren?.length" class="sub-reply-list">
               <div v-for="sub in item.replyChildren" :key="sub.id" class="sub-reply-item">
                 <span v-if="sub.userName" class="sub-reply-name">{{ sub.userName }}</span>
                 ：
                 <span class="sub-reply-content">{{ sub.content }}</span>
+                <!-- 二级回复附件：与正文同一行，窄屏自动换行 -->
+                <span
+                  v-for="(att, index) in replyAttachments(sub)"
+                  :key="index"
+                  class="reply-attach-chip"
+                  role="button"
+                  tabindex="0"
+                  @click="openReplyAttachment(att)"
+                >
+                  <NIcon><i class="i-ant-paper-clip-outlined" /></NIcon>
+                  <span class="reply-attach-name" :title="att.name">{{ att.name }}</span>
+                </span>
                 <span class="sub-reply-time">{{ formatTime(sub.createTime) }}</span>
                 <span
                   class="sub-reply-action"
@@ -370,6 +500,60 @@ async function handleAccept(item: InfoReply) {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 8px;
+}
+
+/* 评论附件：输入框下方上传入口 + 已选附件 chip */
+.reply-attach-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.reply-attach-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reply-attach-list--inline {
+  margin-top: 6px;
+}
+
+.reply-attach-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 220px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #f5f6f8;
+  font-size: 12px;
+  line-height: 20px;
+  color: #555;
+  cursor: pointer;
+}
+
+.reply-attach-chip:hover {
+  background: #eef1f5;
+  color: #1890ff;
+}
+
+.reply-attach-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reply-attach-remove {
+  flex-shrink: 0;
+  color: #999;
+  cursor: pointer;
+}
+
+.reply-attach-remove:hover {
+  color: #ff4d4f;
 }
 
 .reply-target {

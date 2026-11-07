@@ -446,6 +446,11 @@ export interface InfoReply {
   likeNum?: number;
   /** 当前用户是否已点赞(0否 1是) */
   isZan?: string;
+  /**
+   * 回复附件（后端原样下发的 JSON 数组文本：[{"name":"文件名","url":"/filemanager/..."}]）。
+   * 前端解析失败或为空时按「无附件」处理。
+   */
+  fileUrls?: string;
   /** 子回复列表（二级回复） */
   replyChildren?: InfoReply[];
 }
