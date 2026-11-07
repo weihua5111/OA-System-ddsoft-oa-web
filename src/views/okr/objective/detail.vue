@@ -15,8 +15,10 @@
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { fetchKeyResultsByObjective, fetchObjectiveById } from '@/service/api/okr';
+import { createKeyResult, fetchKeyResultsByObjective, fetchObjectiveById } from '@/service/api/okr';
+import { useAuthStore } from '@/store/modules/auth';
 import { useOkrStore } from '@/store/modules/okr';
+import KrFormDrawer from '@/views/okr/components/KrFormDrawer.vue';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import StatusBadge from '@/views/okr/components/StatusBadge.vue';
 import ProgressRing from '@/views/okr/components/ProgressRing.vue';
@@ -24,6 +26,7 @@ import KrTable from '@/views/okr/components/KrTable.vue';
 import EmptyState from '@/views/okr/components/EmptyState.vue';
 import { calcObjectiveScore, scoreLevelOf } from '@/views/okr/utils/score';
 import { parseAttachments } from '@/views/okr/utils/attach';
+import { parsePeople, peopleNames } from '@/views/okr/utils/people';
 import { TOP_PARENT_ID } from '@/views/okr/utils/tree';
 import {
   PLACEHOLDER,
@@ -33,13 +36,14 @@ import {
   formatWeight,
   scoreLevelColor
 } from '@/views/okr/utils/format';
-import { notifyWarn } from '@/views/okr/utils/notify';
+import { notifyError, notifyWarn } from '@/views/okr/utils/notify';
 import { KR_TYPE_LABEL, METRIC_TYPE_LABEL, OBJECTIVE_STATUS_LABEL } from '@/types/api/okr';
-import type { OkrKeyResult, OkrObjective } from '@/types/api/okr';
+import type { OkrKeyResult, OkrKeyResultCmd, OkrObjective } from '@/types/api/okr';
 
 const route = useRoute();
 const router = useRouter();
 const store = useOkrStore();
+const authStore = useAuthStore();
 
 const objective = ref<OkrObjective | null>(null);
 const krs = ref<OkrKeyResult[]>([]);
@@ -48,6 +52,10 @@ const parent = ref<OkrObjective | null>(null);
 const loading = ref(true);
 const krLoading = ref(false);
 const error = ref('');
+
+/** 20261107-chenweihua：本目标下的「新建 KR」弹框 */
+const showKrForm = ref(false);
+const krSubmitting = ref(false);
 
 const queryId = computed(() => {
   const raw = route.query.id;
@@ -126,6 +134,52 @@ function krTypeLabel(kr: OkrKeyResult): string {
 /** 目标附件（attach_json 解析后只保留有 url 的项） */
 const attachments = computed(() => parseAttachments(objective.value?.attachJson));
 
+/** 参与人 / 抄送人名单（只读展示） */
+const participantList = computed(() => parsePeople(objective.value?.participantJson));
+const ccList = computed(() => parsePeople(objective.value?.ccJson));
+const participantNames = computed(() => peopleNames(participantList.value));
+const ccNames = computed(() => peopleNames(ccList.value));
+
+/**
+ * 谁能新建本目标的 KR：负责人或参与人。
+ *
+ * 🔴 前端隐藏入口只是体验层，真正的闸门在 `KeyResultApplicationService.create`：
+ * 直接调接口同样会被拒。两边共用「负责人 ∪ 参与人」这一口径。
+ */
+const canCreateKr = computed(() => {
+  const obj = objective.value;
+  if (!obj) return false;
+  const currentUserId = String(authStore.userInfo.user?.userId ?? '');
+  if (!currentUserId) return false;
+  if (currentUserId === obj.ownerId) return true;
+  return participantList.value.some(person => person.id === currentUserId);
+});
+
+/** 可挂载 KR 的目标：只允许挂到本目标；已放弃的目标不再接受新 KR */
+const attachableObjectives = computed(() => {
+  const obj = objective.value;
+  if (!obj || obj.status === 'abandoned') return [];
+  return [obj];
+});
+
+function openCreateKr(): void {
+  showKrForm.value = true;
+}
+
+async function submitCreateKr(payload: OkrKeyResultCmd): Promise<void> {
+  krSubmitting.value = true;
+  try {
+    await createKeyResult(payload);
+    showKrForm.value = false;
+    // notifyWritten 会 bump store.version，本页 watch 随之重取 KR 列表
+    store.notifyWritten('KR 已创建');
+  } catch (e) {
+    notifyError(e);
+  } finally {
+    krSubmitting.value = false;
+  }
+}
+
 /** 目标类型列可为 null（后端未填），缺失时不显示该徽章，见模板上的 v-if */
 const objectiveTypeLabel = computed(() => {
   const type = objective.value?.objectiveType;
@@ -179,6 +233,12 @@ const objectiveTypeLabel = computed(() => {
               负责人 {{ objective.ownerName || PLACEHOLDER }} · 目标编号 {{ objective.objectiveNo || PLACEHOLDER }} ·
               创建 {{ formatDate(objective.createTime) }} · 更新 {{ formatDate(objective.updateTime) }}
             </p>
+            <!-- 20261107-chenweihua：参与人可新建 KR，抄送人仅通知 -->
+            <p v-if="participantList.length || ccList.length" class="okr-detail__meta">
+              <template v-if="participantList.length">参与人 {{ participantNames }}</template>
+              <template v-if="participantList.length && ccList.length">&nbsp;·&nbsp;</template>
+              <template v-if="ccList.length">抄送人 {{ ccNames }}</template>
+            </p>
             <NAlert v-if="objective.abandonReason" type="warning" :bordered="false">
               放弃原因：{{ objective.abandonReason }}
             </NAlert>
@@ -192,6 +252,8 @@ const objectiveTypeLabel = computed(() => {
               label="加权汇总分"
             />
             <NSpace>
+              <!-- 20261107-chenweihua：只给负责人/参与人显示；只挂到本目标 -->
+              <NButton v-if="canCreateKr" size="small" type="primary" @click="openCreateKr">新建 KR</NButton>
               <NButton
                 size="small"
                 @click="router.push({ path: '/okr/checkin', query: { objectiveId: objective.id } })"
@@ -229,6 +291,16 @@ const objectiveTypeLabel = computed(() => {
       </div>
       <EmptyState v-else description="该目标下暂无 KR" />
     </SectionCard>
+
+    <!-- 本目标的新建 KR：所属目标固定为本目标，表单内不再给切换入口 -->
+    <KrFormDrawer
+      :show="showKrForm"
+      title="新建 KR"
+      :submitting="krSubmitting"
+      :attachable-objectives="attachableObjectives"
+      @update:show="showKrForm = $event"
+      @submit="submitCreateKr"
+    />
   </div>
 </template>
 

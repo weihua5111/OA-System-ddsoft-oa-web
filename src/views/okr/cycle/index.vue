@@ -344,78 +344,103 @@ const currentName = computed(() => cycleRows.value.find(i => i.isCurrent)?.cycle
       </div>
     </SectionCard>
 
+    <!-- 20261107-chenweihua：与目标/KR 弹框统一 —— modal、1040px、三列、标签在左 -->
     <OkrWriteDrawer
       :show="showWrite"
+      mode="modal"
+      width="1040px"
       :title="editingId ? '编辑周期' : '新建周期'"
       :submitting="submitting"
       @update:show="showWrite = $event"
       @submit="submitWrite"
     >
-      <NForm label-placement="top" :show-feedback="false">
-        <NFormItem label="周期名称">
-          <NInput
-            :value="form.cycleName"
-            placeholder="如「2027 Q1」，不可与既有周期重名"
-            @update:value="form.cycleName = $event"
-          />
-        </NFormItem>
-        <NFormItem label="周期编号">
-          <NInput :value="form.cycleCode" placeholder="如 FY27-Q1，可留空" @update:value="form.cycleCode = $event" />
-        </NFormItem>
-        <NFormItem label="周期类型">
-          <NSelect
-            :value="form.cycleType"
-            :options="[
-              { label: '季度', value: 'quarter' },
-              { label: '半年', value: 'half_year' },
-              { label: '年度', value: 'year' }
-            ]"
-            @update:value="form.cycleType = $event"
-          />
-        </NFormItem>
-        <NFormItem label="归属部门">
-          <NSelect
-            :value="form.deptId"
-            :options="teamOptions"
-            clearable
-            placeholder="留空表示全公司周期"
-            @update:value="form.deptId = $event || ''"
-          />
-        </NFormItem>
-        <NFormItem label="起始日期">
-          <NDatePicker
-            :formatted-value="form.startDate"
-            type="date"
-            value-format="yyyy-MM-dd"
-            class="okr-page__field"
-            @update:formatted-value="form.startDate = $event"
-          />
-        </NFormItem>
-        <NFormItem label="结束日期">
-          <NDatePicker
-            :formatted-value="form.endDate"
-            type="date"
-            value-format="yyyy-MM-dd"
-            class="okr-page__field"
-            @update:formatted-value="form.endDate = $event"
-          />
-        </NFormItem>
-        <NFormItem v-if="dateHint" label=" ">
-          <span class="okr-page__warn">{{ dateHint }}</span>
-        </NFormItem>
-        <NFormItem v-else label=" ">
-          <span class="okr-page__hint">
-            总周数按起止日期自动推算为 {{ weekCountPreview }} 周（向上取整，最少 1 周），无需手填。
-          </span>
-        </NFormItem>
-        <NFormItem label="周期说明">
-          <NInput :value="form.remark" type="textarea" :rows="3" @update:value="form.remark = $event" />
-        </NFormItem>
-        <NFormItem label=" ">
-          <span class="okr-page__hint">
-            新建周期一律为「草稿」；启动需回到列表点「启动周期」，状态只能逐级向前流转。
-          </span>
-        </NFormItem>
+      <NForm label-placement="left" label-width="112" :show-feedback="false">
+        <NGrid :cols="3" :x-gap="16" :y-gap="12">
+          <NGridItem>
+            <NFormItem label="周期名称">
+              <NInput
+                :value="form.cycleName"
+                placeholder="如「2027 Q1」，不可与既有周期重名"
+                @update:value="form.cycleName = $event"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="周期编号">
+              <NInput
+                :value="form.cycleCode"
+                placeholder="如 FY27-Q1，可留空"
+                @update:value="form.cycleCode = $event"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="周期类型">
+              <NSelect
+                :value="form.cycleType"
+                :options="[
+                  { label: '季度', value: 'quarter' },
+                  { label: '半年', value: 'half_year' },
+                  { label: '年度', value: 'year' }
+                ]"
+                @update:value="form.cycleType = $event"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="归属部门">
+              <NSelect
+                :value="form.deptId"
+                :options="teamOptions"
+                clearable
+                placeholder="留空表示全公司周期"
+                @update:value="form.deptId = $event || ''"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="起始日期">
+              <NDatePicker
+                :formatted-value="form.startDate"
+                type="date"
+                value-format="yyyy-MM-dd"
+                class="okr-page__field"
+                @update:formatted-value="form.startDate = $event"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="结束日期">
+              <NDatePicker
+                :formatted-value="form.endDate"
+                type="date"
+                value-format="yyyy-MM-dd"
+                class="okr-page__field"
+                @update:formatted-value="form.endDate = $event"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem :span="3">
+            <NFormItem label="周数">
+              <span v-if="dateHint" class="okr-page__warn">{{ dateHint }}</span>
+              <span v-else class="okr-page__hint">
+                总周数按起止日期自动推算为 {{ weekCountPreview }} 周（向上取整，最少 1 周），无需手填。
+              </span>
+            </NFormItem>
+          </NGridItem>
+          <NGridItem :span="3">
+            <NFormItem label="周期说明">
+              <NInput :value="form.remark" type="textarea" :rows="3" @update:value="form.remark = $event" />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem :span="3">
+            <NFormItem label="状态说明">
+              <span class="okr-page__hint">
+                新建周期一律为「草稿」；启动需回到列表点「启动周期」，状态只能逐级向前流转。
+              </span>
+            </NFormItem>
+          </NGridItem>
+        </NGrid>
       </NForm>
     </OkrWriteDrawer>
   </div>

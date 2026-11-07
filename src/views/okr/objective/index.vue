@@ -53,11 +53,13 @@ import ObjectiveCard from '@/views/okr/components/ObjectiveCard.vue';
 import { useOkrPage } from '@/views/okr/composables/useOkrPage';
 import { calcObjectiveScore } from '@/views/okr/utils/score';
 import { serializeAttachments, toUploadFileList } from '@/views/okr/utils/attach';
+import { parsePeople, peopleNames, serializePeople } from '@/views/okr/utils/people';
 import { TOP_PARENT_ID, buildObjectiveTree, collectSubtreeIds } from '@/views/okr/utils/tree';
 import { PLACEHOLDER } from '@/views/okr/utils/format';
 import { notifyError, notifyWarn } from '@/views/okr/utils/notify';
 import { KR_TYPE_LABEL } from '@/types/api/okr';
 import type { BoolFlag, KrType, OkrKeyResult, OkrObjective, OkrObjectiveCmd } from '@/types/api/okr';
+import type { OkrPerson } from '@/views/okr/utils/people';
 import type { OkrObjectiveTreeNode } from '@/views/okr/utils/tree';
 import type { DeptItem } from '@/components/DeptSelectorModal.vue';
 
@@ -166,6 +168,16 @@ const form = reactive<ObjectiveForm>({
 const attachFiles = ref<UploadFileInfo[]>([]);
 
 /**
+ * 20261107-chenweihua：参与人 / 抄送人名单也按数组单独存。
+ * 它们是多选结果（不是标量），直接塞进 reactive 表单会丢掉「删掉某一个人」这类操作；
+ * 提交时统一序列化成 participant_json / cc_json 文本。
+ */
+const participants = ref<OkrPerson[]>([]);
+const ccPeople = ref<OkrPerson[]>([]);
+/** 人员选择器只有一个实例（第二个 ref），用这个标记决定回填到哪一份名单 */
+const peopleTarget = ref<'participant' | 'cc'>('participant');
+
+/**
  * 20261107-chenweihua：负责人/归属部门改走选择器组件。
  * 旧实现是 NSelect 平铺下拉，人员多时要在几百项里翻，部门也只能选到本团队列表里的项；
  * 选择器带组织树 + 搜索，且部门取的是真实 sys_dept 树，和 store.deptId 口径一致。
@@ -174,6 +186,8 @@ const attachFiles = ref<UploadFileInfo[]>([]);
 const showDeptSelector = ref(false);
 /** 人员选择器是命令式弹框（组件内部管理显隐），只能通过 ref.show() 打开 */
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+/** 参与人/抄送人共用的多选人员选择器（与负责人选择器分开，避免 limit=1 把名单裁成一个人） */
+const peopleSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 /** 部门选择器受控回显值（单选），只在打开时按当前 deptId 塞入一条 */
 const deptSelected = ref<DeptItem[]>([]);
 
@@ -203,6 +217,27 @@ function handleDeptConfirm(depts: DeptItem[]): void {
   form.deptName = first?.name ?? '';
 }
 
+/**
+ * 打开参与人 / 抄送人选择器。
+ * 带入当前名单是为了「再次点击时还能看到已选的人」，否则每次打开都从空开始，
+ * 用户会以为选择被清空了。
+ */
+function openPeopleSelector(target: 'participant' | 'cc'): void {
+  peopleTarget.value = target;
+  const current = target === 'participant' ? participants.value : ccPeople.value;
+  peopleSelectorRef.value?.show(current);
+}
+
+/** 选择器回调：参与人 / 抄送人都可以是多人，按 peopleTarget 回填 */
+function handlePeopleConfirm(users: Array<{ id: string | number; name: string }>): void {
+  const list: OkrPerson[] = users.map(user => ({ id: String(user.id), name: user.name }));
+  if (peopleTarget.value === 'participant') {
+    participants.value = list;
+  } else {
+    ccPeople.value = list;
+  }
+}
+
 function setObjectiveType(value: string | number): void {
   form.objectiveType = value === 'aspirational' ? 'aspirational' : 'committed';
 }
@@ -221,6 +256,8 @@ function resetForm(): void {
   form.sortOrder = 0;
   form.description = '';
   attachFiles.value = [];
+  participants.value = [];
+  ccPeople.value = [];
 }
 
 /** 部门回显名称：优先用选择器刚选中的名字，其次按 deptId 在团队列表里找（编辑打开时 teams 可能还没回来） */
@@ -228,6 +265,10 @@ const deptDisplayName = computed(() => {
   if (form.deptName) return form.deptName;
   return (teams.value ?? []).find(team => team.id === form.deptId)?.name ?? '';
 });
+
+/** 参与人 / 抄送人只读输入框的回显文本（点击后打开多选人员选择器） */
+const participantNames = computed(() => peopleNames(participants.value));
+const ccNames = computed(() => peopleNames(ccPeople.value));
 
 function openCreate(parentId = ''): void {
   editingId.value = '';
@@ -251,6 +292,8 @@ function openEdit(objective: OkrObjective): void {
   form.sortOrder = objective.sortOrder;
   form.description = objective.description ?? '';
   attachFiles.value = toUploadFileList(objective.attachJson);
+  participants.value = parsePeople(objective.participantJson);
+  ccPeople.value = parsePeople(objective.ccJson);
   showWrite.value = true;
 }
 
@@ -283,7 +326,10 @@ async function submitWrite(): Promise<void> {
     isPublic: form.isPublic,
     sortOrder: form.sortOrder,
     // 编辑时总是提交完整附件数组，"[]" 表示用户把附件删光了，后端据此显式清空
-    attachJson: serializeAttachments(attachFiles.value)
+    attachJson: serializeAttachments(attachFiles.value),
+    // 参与人 / 抄送人同样整份覆盖："[]" 表示用户清空了名单
+    participantJson: serializePeople(participants.value),
+    ccJson: serializePeople(ccPeople.value)
   };
   submitting.value = true;
   try {
@@ -691,6 +737,30 @@ function setReparentParent(value: string | null): void {
               <NSwitch :value="form.isPublic === '1'" @update:value="form.isPublic = $event ? '1' : '0'" />
             </NFormItem>
           </NGridItem>
+          <NGridItem>
+            <NFormItem label="参与人">
+              <!-- 20261107-chenweihua：多选人员选择器。参与人可新建该目标下的 KR -->
+              <NInput
+                class="okr-page__picker"
+                :value="participantNames"
+                placeholder="点击选择参与人（可多选）"
+                readonly
+                @click="openPeopleSelector('participant')"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem :span="3">
+            <NFormItem label="抄送人">
+              <!-- 抄送人只接收通知，不参与协作、不获得写权限 -->
+              <NInput
+                class="okr-page__picker"
+                :value="ccNames"
+                placeholder="点击选择抄送人（可多选）"
+                readonly
+                @click="openPeopleSelector('cc')"
+              />
+            </NFormItem>
+          </NGridItem>
           <NGridItem :span="3">
             <NFormItem label="目标描述">
               <NInput
@@ -714,6 +784,8 @@ function setReparentParent(value: string | null): void {
 
       <!-- 人员 / 部门选择器：z-index 必须盖过外层 1040px 弹框（naive 默认 1200 会被压住） -->
       <UserSelector ref="userSelectorRef" :limit="1" :z-index="4000" @confirm="handleUserConfirm" />
+      <!-- 参与人 / 抄送人共用：limit=0 表示不限人数 -->
+      <UserSelector ref="peopleSelectorRef" :limit="0" :z-index="4000" @confirm="handlePeopleConfirm" />
       <DeptSelectorModal
         :visible="showDeptSelector"
         :model-value="deptSelected"

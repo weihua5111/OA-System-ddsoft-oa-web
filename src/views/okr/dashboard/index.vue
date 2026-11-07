@@ -170,7 +170,7 @@ const rootObjectives = computed(() =>
 <template>
   <div class="okr-page">
     <PageHeader title="OKR 总览看板" :description="headerDesc" inline>
-      <PageToolbar>
+      <PageToolbar class="okr-page__toolbar">
         <NSelect
           class="okr-page__cycle"
           size="small"

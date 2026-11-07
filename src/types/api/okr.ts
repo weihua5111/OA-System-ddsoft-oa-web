@@ -313,6 +313,13 @@ export interface OkrObjective {
   isPublic: BoolFlag;
   /** 附件 JSON 数组文本：[{"ossId":"..","name":"文件名","url":"访问路径"}]；null 表示没有附件 */
   attachJson: string | null;
+  /**
+   * 参与人 JSON 数组文本：[{"id":"..","name":".."}]；null 表示没有参与人。
+   * 20261107-chenweihua：参与人可在该目标下新建 KR（后端按此名单做写权限判定）。
+   */
+  participantJson: string | null;
+  /** 抄送人 JSON 数组文本：[{"id":"..","name":".."}]；仅接收通知，无写权限 */
+  ccJson: string | null;
   abandonReason: string | null;
   sortOrder: number;
   createTime: string;
@@ -798,6 +805,13 @@ export interface OkrObjectiveCmd {
   isPublic?: BoolFlag;
   /** 附件 JSON 数组文本；编辑弹框总是提交完整数组，"[]" 表示清空 */
   attachJson?: string;
+  /**
+   * 参与人 JSON 数组文本；null/undefined = 不修改既有名单，"[]" = 显式清空。
+   * 20261107-chenweihua：编辑弹框总是提交完整数组（含空数组），避免改标题时把参与人冲掉。
+   */
+  participantJson?: string;
+  /** 抄送人 JSON 数组文本；语义同 participantJson */
+  ccJson?: string;
   sortOrder?: number;
 }
 

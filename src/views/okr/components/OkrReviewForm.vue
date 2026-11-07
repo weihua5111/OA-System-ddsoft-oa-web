@@ -16,8 +16,9 @@
  * 4. 「保存草稿」与「提交」分开：后端只在 `/review/submit` 校验四维齐全，
  *    前端提前拦一道并显示缺哪几维，省一次必然报错的往返。
  */
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import OkrWriteDrawer from '@/views/okr/components/OkrWriteDrawer.vue';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import type { OkrObjective, OkrReviewInput } from '@/types/api/okr';
 import type { OkrUserOption } from '@/views/okr/composables/useOkrUserOptions';
 
@@ -70,10 +71,33 @@ const form = reactive({
 /** 编辑既有草稿时才带 id；「沿用上季」的初值没有 id，落库即为新行 */
 const editingId = computed(() => props.initial?.id ?? '');
 
+/** 负责人改用人员选择器（20261107-chenweihua）：下拉在几百人时无法检索 */
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+/** 选择器刚选中的人名；为空时按 userId 从 userOptions 反查（编辑回显走这条） */
+const pickedOwnerName = ref('');
+
+const ownerDisplayName = computed(
+  () => pickedOwnerName.value || props.userOptions.find(option => option.value === form.ownerId)?.label || ''
+);
+
+/** 打开负责人选择器，带入当前负责人 */
+function openOwnerSelector(): void {
+  userSelectorRef.value?.show(form.ownerId ? [{ id: form.ownerId, name: ownerDisplayName.value }] : []);
+}
+
+/** 选择器回调：复盘负责人可有可无，但选择器一次只选一人 */
+function handleOwnerConfirm(list: Array<{ id: string | number; name: string }>): void {
+  const first = list[0];
+  if (!first) return;
+  form.ownerId = String(first.id);
+  pickedOwnerName.value = first.name;
+}
+
 function seedFrom(input: OkrReviewInput | null | undefined): void {
   form.title = input?.title ?? '';
   form.objectiveId = input?.objectiveId ?? '';
   form.ownerId = input?.ownerId ?? '';
+  pickedOwnerName.value = '';
   form.summary = input?.summary ?? '';
   form.goodPoints = input?.goodPoints ?? '';
   form.badPoints = input?.badPoints ?? '';
@@ -139,77 +163,100 @@ function submit(): void {
 </script>
 
 <template>
+  <!-- 20261107-chenweihua：与目标/KR 弹框统一 —— modal、1040px、三列、标签在左 -->
   <OkrWriteDrawer
     :show="show"
+    mode="modal"
+    width="1040px"
     :title="editingId ? '编辑复盘草稿' : '新建复盘'"
     :submitting="submitting"
     @update:show="emit('update:show', $event)"
   >
-    <NForm label-placement="top" :show-feedback="false">
-      <NFormItem label="复盘标题（必填）">
-        <NInput
-          :value="form.title"
-          placeholder="如「2027 Q1 增长线季度复盘」"
-          maxlength="500"
-          @update:value="form.title = $event"
-        />
-      </NFormItem>
-      <NFormItem :label="`所属周期：${cycleName}（只读）`">
-        <NInput :value="cycleName" disabled />
-      </NFormItem>
-      <NFormItem label="关联目标（可空）">
-        <NSelect
-          :value="form.objectiveId"
-          :options="objectiveOptions"
-          clearable
-          placeholder="不选即周期级复盘，整支队伍一季的复盘"
-          @update:value="form.objectiveId = $event || ''"
-        />
-      </NFormItem>
-      <NFormItem label="负责人（可空）">
-        <NSelect
-          :value="form.ownerId"
-          :options="userOptions"
-          clearable
-          filterable
-          placeholder="复盘署名，姓名与归属部门由此人派生"
-          @update:value="form.ownerId = $event || ''"
-        />
-      </NFormItem>
-      <NFormItem label=" ">
-        <span class="okr-review-form__hint">
-          {{
-            derivedDeptName
-              ? `归属部门随负责人：${derivedDeptName}`
-              : '未选负责人时归属部门留空——学习库与部门筛选都会因此查不到这篇复盘'
-          }}
-        </span>
-      </NFormItem>
-      <NFormItem label="概览">
-        <NInput
-          :value="form.summary"
-          type="textarea"
-          :rows="2"
-          placeholder="一句话说清这一季做成什么样"
-          @update:value="form.summary = $event"
-        />
-      </NFormItem>
-      <NFormItem v-for="dim in DIMENSIONS" :key="dim.key" :label="dim.label">
-        <NInput
-          :value="form[dim.key]"
-          type="textarea"
-          :rows="3"
-          :placeholder="dim.hint"
-          @update:value="form[dim.key] = $event"
-        />
-      </NFormItem>
-      <NFormItem label=" ">
-        <span v-if="missingDims.length" class="okr-review-form__warn">
-          提交前还差：{{ missingDims.join('、') }}。后端只在提交时校验四维齐全，草稿可以先存着继续写。
-        </span>
-        <span v-else class="okr-review-form__hint">四个维度都已填写，可以提交。</span>
-      </NFormItem>
+    <NForm label-placement="left" label-width="160" :show-feedback="false">
+      <NGrid :cols="3" :x-gap="16" :y-gap="12">
+        <NGridItem :span="3">
+          <NFormItem label="复盘标题（必填）">
+            <NInput
+              :value="form.title"
+              placeholder="如「2027 Q1 增长线季度复盘」"
+              maxlength="500"
+              @update:value="form.title = $event"
+            />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem>
+          <NFormItem label="所属周期">
+            <NInput :value="cycleName" disabled />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem>
+          <NFormItem label="关联目标（可空）">
+            <NSelect
+              :value="form.objectiveId"
+              :options="objectiveOptions"
+              clearable
+              placeholder="不选即周期级复盘"
+              @update:value="form.objectiveId = $event || ''"
+            />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem>
+          <NFormItem label="负责人（可空）">
+            <NInput
+              class="okr-review-form__picker"
+              :value="ownerDisplayName"
+              placeholder="点击选择负责人"
+              readonly
+              @click="openOwnerSelector"
+            />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem :span="3">
+          <NFormItem label="归属部门">
+            <span class="okr-review-form__hint">
+              {{
+                derivedDeptName
+                  ? `随负责人：${derivedDeptName}`
+                  : '未选负责人时留空——学习库与部门筛选都会因此查不到这篇复盘'
+              }}
+            </span>
+          </NFormItem>
+        </NGridItem>
+        <NGridItem :span="3">
+          <NFormItem label="概览">
+            <NInput
+              :value="form.summary"
+              type="textarea"
+              :rows="3"
+              placeholder="一句话说清这一季做成什么样"
+              @update:value="form.summary = $event"
+            />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem v-for="dim in DIMENSIONS" :key="dim.key" :span="3">
+          <NFormItem :label="dim.label">
+            <NInput
+              :value="form[dim.key]"
+              type="textarea"
+              :rows="3"
+              :placeholder="dim.hint"
+              @update:value="form[dim.key] = $event"
+            />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem :span="3">
+          <NFormItem label="校验">
+            <span v-if="missingDims.length" class="okr-review-form__warn">
+              提交前还差：{{ missingDims.join('、') }}。后端只在提交时校验四维齐全，草稿可以先存着继续写。
+            </span>
+            <span v-else class="okr-review-form__hint">四个维度都已填写，可以提交。</span>
+          </NFormItem>
+        </NGridItem>
+      </NGrid>
     </NForm>
+
+    <!-- 负责人选择器：z-index 盖过外层 1040px 弹框 -->
+    <UserSelector ref="userSelectorRef" :limit="1" :z-index="4000" @confirm="handleOwnerConfirm" />
 
     <template #footer>
       <NSpace justify="end">
@@ -222,6 +269,11 @@ function submit(): void {
 </template>
 
 <style scoped>
+/* 只读输入框：整块可点，光标提示可唤起人员选择器 */
+.okr-review-form__picker :deep(input) {
+  cursor: pointer;
+}
+
 .okr-review-form__hint {
   font-size: 12px;
   color: var(--okr-text-tertiary);

@@ -18,8 +18,9 @@
  * 🔴 本组件只 emit 事件、不自己发请求（模块约定 #4）：写接口由页面调用，
  * 这样同一份表单既能挂在列表页也能挂在详情页，且提交的成功后动作（刷新、提示）由页面决定。
  */
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import OkrWriteDrawer from '@/views/okr/components/OkrWriteDrawer.vue';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { useOkrUserOptions } from '@/views/okr/composables/useOkrUserOptions';
 import { PLACEHOLDER } from '@/views/okr/utils/format';
 import { KR_DIRECTION_LABEL, KR_TYPE_LABEL, METRIC_TYPE_LABEL } from '@/types/api/okr';
@@ -45,6 +46,16 @@ const emit = defineEmits<{
 }>();
 
 const users = useOkrUserOptions();
+
+/**
+ * 负责人选择器（20261107-chenweihua）：
+ * 旧实现是 NSelect 平铺下拉，人员多时要翻几百项；改用带组织树与搜索的人员选择器。
+ * 仍保留 useOkrUserOptions：它用于回填负责人的 deptId（KR 的数据范围依赖部门），
+ * 选择器只负责给出 userId + 姓名。
+ */
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+/** 负责人姓名回显（只读输入框），不提交 */
+const ownerDisplayName = ref('');
 
 const metricOptions = (Object.keys(METRIC_TYPE_LABEL) as MetricType[]).map(t => ({
   label: METRIC_TYPE_LABEL[t],
@@ -118,8 +129,9 @@ watch(
     if (!kr) {
       form.title = '';
       form.description = '';
-      form.objectiveId = null;
+      form.objectiveId = props.attachableObjectives.length === 1 ? props.attachableObjectives[0].id : null;
       form.ownerId = null;
+      ownerDisplayName.value = '';
       form.deptId = null;
       form.metricType = 'numeric';
       form.krType = 'committed';
@@ -134,6 +146,7 @@ watch(
     form.description = kr.description ?? '';
     form.objectiveId = kr.objectiveId;
     form.ownerId = kr.ownerId;
+    ownerDisplayName.value = kr.ownerName ?? kr.ownerId;
     form.deptId = kr.deptId;
     form.metricType = kr.metricType ?? 'numeric';
     form.krType = kr.krType ?? 'committed';
@@ -150,10 +163,20 @@ function setObjective(value: string | null): void {
   form.objectiveId = value;
 }
 
-function setOwner(value: string | null): void {
-  form.ownerId = value;
-  // 换人就得换部门：不能留着上一个负责人的部门
-  form.deptId = value === props.kr?.ownerId ? (props.kr?.deptId ?? null) : null;
+/** 打开负责人选择器；编辑时带入当前负责人，保证再次打开能看到已选的人 */
+function openOwnerSelector(): void {
+  userSelectorRef.value?.show(form.ownerId ? [{ id: form.ownerId, name: ownerDisplayName.value }] : []);
+}
+
+/** 选择器回调：KR 负责人唯一，只取第一条 */
+function handleOwnerConfirm(list: Array<{ id: string | number; name: string }>): void {
+  const first = list[0];
+  if (!first) return;
+  const nextId = String(first.id);
+  form.ownerId = nextId;
+  ownerDisplayName.value = first.name;
+  // 换人就得换部门：沿用原部门仅限「没有换人」的情况，否则会把上一个负责人的部门带过来
+  form.deptId = nextId === props.kr?.ownerId ? (props.kr?.deptId ?? null) : null;
 }
 
 function setMetricType(value: MetricType | null): void {
@@ -197,115 +220,138 @@ function submit(): void {
 </script>
 
 <template>
+  <!--
+    20261107-chenweihua：与目标弹框统一形态 —— modal、1040px、三列、标签在左。
+    KR 共 11 个字段，纵向单列要滚三屏；三列一屏内填完，且列内标签固定宽度对齐。
+  -->
   <OkrWriteDrawer
     mode="modal"
+    width="1040px"
     :show="show"
     :title="title"
     :submitting="submitting"
     @update:show="emit('update:show', $event)"
     @submit="submit"
   >
-    <NForm label-placement="top" :show-feedback="false">
-      <NFormItem label="KR 标题">
-        <NInput
-          :value="form.title"
-          placeholder="一句话可衡量，如「注册漏斗流失率降到 13%」"
-          @update:value="form.title = $event"
-        />
-      </NFormItem>
-      <NFormItem label="KR 说明">
-        <NInput
-          :value="form.description"
-          type="textarea"
-          :rows="2"
-          placeholder="口径、统计范围或验收标准（选填）"
-          @update:value="form.description = $event"
-        />
-      </NFormItem>
-      <!--
-        🔴 编辑态不提供「改所属目标」：后端 `KeyResultApplicationService.update` 逐字段覆盖，
-        唯独没有 objectiveId（也没 deptId），把下拉做出来改了也不会生效。
-        换归属目前只能删掉重建，因此这里只显示当前归属。
-      -->
-      <NFormItem v-if="isEdit" label="所属目标">
-        <p class="okr-kr-form__static">{{ currentObjectiveTitle }}</p>
-      </NFormItem>
-      <NFormItem v-else label="所属目标">
-        <NSelect
-          :value="form.objectiveId"
-          :options="objectiveOptions"
-          placeholder="仅可选草稿或执行中的目标"
-          @update:value="setObjective"
-        />
-      </NFormItem>
-      <NFormItem label="负责人">
-        <NSelect
-          :value="form.ownerId"
-          :options="users.options.value"
-          :loading="users.loading.value"
-          filterable
-          placeholder="唯一负责人"
-          @update:value="setOwner"
-        />
-      </NFormItem>
-      <p v-if="users.failed.value" class="okr-kr-form__error">负责人列表加载失败，请关闭后重试</p>
-      <div class="okr-kr-form__row">
-        <NFormItem label="指标类型">
-          <NSelect :value="form.metricType" :options="metricOptions" @update:value="setMetricType" />
-        </NFormItem>
-        <NFormItem label="KR 类型">
-          <NSelect :value="form.krType" :options="krTypeOptions" @update:value="setKrType" />
-        </NFormItem>
-      </div>
-      <NFormItem label="指标方向">
-        <NRadioGroup :value="form.direction" @update:value="setDirection">
-          <NRadioButton v-for="item in directionOptions" :key="item.value" :value="item.value">
-            {{ item.label }}
-          </NRadioButton>
-        </NRadioGroup>
-      </NFormItem>
-      <div class="okr-kr-form__row">
-        <NFormItem label="基线值">
-          <NInputNumber
-            :value="form.startValue"
-            class="okr-kr-form__field"
-            @update:value="form.startValue = numOrZero($event)"
-          />
-        </NFormItem>
-        <NFormItem label="目标值">
-          <NInputNumber
-            :value="form.targetValue"
-            class="okr-kr-form__field"
-            @update:value="form.targetValue = numOrZero($event)"
-          />
-        </NFormItem>
-      </div>
+    <NForm class="okr-kr-form" label-placement="left" label-width="112" :show-feedback="false">
+      <NGrid :cols="3" :x-gap="16" :y-gap="12">
+        <!-- 标题与说明是长文本，各占一行 -->
+        <NGridItem :span="3">
+          <NFormItem label="KR 标题">
+            <NInput
+              :value="form.title"
+              placeholder="一句话可衡量，如「注册漏斗流失率降到 13%」"
+              @update:value="form.title = $event"
+            />
+          </NFormItem>
+        </NGridItem>
+        <!--
+          🔴 编辑态不提供「改所属目标」：后端 `KeyResultApplicationService.update` 逐字段覆盖，
+          唯独没有 objectiveId（也没 deptId），把下拉做出来改了也不会生效。
+          换归属目前只能删掉重建，因此这里只显示当前归属。
+        -->
+        <NGridItem>
+          <NFormItem label="所属目标">
+            <p v-if="isEdit" class="okr-kr-form__static">{{ currentObjectiveTitle }}</p>
+            <NSelect
+              v-else
+              :value="form.objectiveId"
+              :options="objectiveOptions"
+              placeholder="必填：仅可选草稿或执行中的目标"
+              @update:value="setObjective"
+            />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem>
+          <NFormItem label="负责人">
+            <NInput
+              class="okr-kr-form__picker"
+              :value="ownerDisplayName"
+              placeholder="点击选择负责人"
+              readonly
+              @click="openOwnerSelector"
+            />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem>
+          <NFormItem label="指标类型">
+            <NSelect :value="form.metricType" :options="metricOptions" @update:value="setMetricType" />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem>
+          <NFormItem label="KR 类型">
+            <NSelect :value="form.krType" :options="krTypeOptions" @update:value="setKrType" />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem>
+          <NFormItem label="指标方向">
+            <NRadioGroup :value="form.direction" @update:value="setDirection">
+              <NRadioButton v-for="item in directionOptions" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </NRadioButton>
+            </NRadioGroup>
+          </NFormItem>
+        </NGridItem>
+        <NGridItem>
+          <NFormItem label="权重（0-100）">
+            <NInputNumber
+              :value="form.weight"
+              :min="0"
+              :max="100"
+              :step="5"
+              class="okr-kr-form__field"
+              @update:value="form.weight = numOrZero($event)"
+            />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem>
+          <NFormItem label="基线值">
+            <NInputNumber
+              :value="form.startValue"
+              class="okr-kr-form__field"
+              @update:value="form.startValue = numOrZero($event)"
+            />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem>
+          <NFormItem label="目标值">
+            <NInputNumber
+              :value="form.targetValue"
+              class="okr-kr-form__field"
+              @update:value="form.targetValue = numOrZero($event)"
+            />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem>
+          <NFormItem label="展示单位（选填）">
+            <NInput :value="form.unit" placeholder="如 ¥ / 天 / 次" @update:value="form.unit = $event" />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem :span="3">
+          <NFormItem label="KR 说明">
+            <NInput
+              :value="form.description"
+              type="textarea"
+              :rows="3"
+              placeholder="口径、统计范围或验收标准（选填）"
+              @update:value="form.description = $event"
+            />
+          </NFormItem>
+        </NGridItem>
+      </NGrid>
       <p v-if="directionHint" class="okr-kr-form__warn">{{ directionHint }}</p>
-      <div class="okr-kr-form__row">
-        <NFormItem label="展示单位（选填）">
-          <NInput :value="form.unit" placeholder="如 ¥ / 天 / 次" @update:value="form.unit = $event" />
-        </NFormItem>
-        <NFormItem label="权重（0-100）">
-          <NInputNumber
-            :value="form.weight"
-            :min="0"
-            :max="100"
-            :step="5"
-            class="okr-kr-form__field"
-            @update:value="form.weight = numOrZero($event)"
-          />
-        </NFormItem>
-      </div>
       <p class="okr-kr-form__foot">当前值与进度只能由打卡写入，本表单不提供；权重在同目标内按合计归一化。</p>
     </NForm>
+
+    <!-- 负责人选择器：z-index 必须盖过外层 1040px 弹框 -->
+    <UserSelector ref="userSelectorRef" :limit="1" :z-index="4000" @confirm="handleOwnerConfirm" />
   </OkrWriteDrawer>
 </template>
 
 <style scoped>
-.okr-kr-form__row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--okr-space-gap);
+/* 只读输入框：点击整块区域都能唤起选择器，光标提示可点 */
+.okr-kr-form__picker :deep(input) {
+  cursor: pointer;
 }
 
 .okr-kr-form__field {
@@ -322,12 +368,6 @@ function submit(): void {
   margin: 0 0 var(--okr-space-field);
   font-size: 12px;
   color: var(--okr-warning);
-}
-
-.okr-kr-form__error {
-  margin: 0 0 var(--okr-space-field);
-  font-size: 12px;
-  color: var(--okr-danger);
 }
 
 .okr-kr-form__foot {

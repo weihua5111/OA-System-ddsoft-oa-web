@@ -32,6 +32,8 @@ function makeObjective(id: string, overrides: Partial<OkrObjective> = {}): OkrOb
     projectNo: null,
     isPublic: '1',
     attachJson: null,
+    participantJson: null,
+    ccJson: null,
     abandonReason: null,
     sortOrder: 0,
     createTime: '2026-01-01 00:00:00',

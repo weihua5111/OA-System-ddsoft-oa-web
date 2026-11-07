@@ -17,16 +17,28 @@
   min-height: 100%;
 }
 
+/*
+ * 20261107-chenweihua：页头筛选条要在一行内放完「周期 / 范围 / 去打卡」。
+ * 周期 200px + 范围 150px 时整条工具栏近 420px，在中等宽度屏幕上会被挤到换行；
+ * 收紧到 176px / 120px：周期最长文案「2026 年第四季度（进行中）」仍能显示（超出有省略与 title 提示），
+ * 范围文案只有「全公司 / 部门名」，120px 足够。
+ */
 .okr-page__cycle {
-  width: 200px;
+  width: 176px;
+}
+
+.okr-page__scope {
+  width: 120px;
 }
 
 /*
- * 20261107-chenweihua：范围下拉原本没有宽度，作为 flex 子项会被撑成整行宽，
- * 导致「周期 / 范围 / 去打卡」在页头里竖着摞成三行。固定 150px 才能和周期下拉同排。
+ * 20261107-chenweihua：页头筛选条强制单行。
+ * PageToolbar 默认 flex-wrap: wrap，是为了列表页筛选器多时能自然换行；
+ * 看板只有三个控件，换行反而把标题挤成两块，因此这里显式禁止换行
+ * （控件宽度已在上面收紧，窄屏放不下时由 select 自身省略文本）。
  */
-.okr-page__scope {
-  width: 150px;
+.okr-page-toolbar.okr-page__toolbar {
+  flex-wrap: nowrap;
 }
 
 .okr-page__error-line {
