@@ -526,14 +526,14 @@ function setReparentParent(value: string | null): void {
 
     <SectionCard v-else title="目标卡片" subtitle="点击卡片查看详情" :loading="loading">
       <NGrid :cols="3" responsive="screen" :x-gap="16" :y-gap="16">
-        <ObjectiveCard
-          v-for="item in rows"
-          :key="item.objective.id"
-          :objective="item.objective"
-          :kr-count="item.krCount"
-          :score="item.score"
-          @click="goDetail"
-        />
+        <!--
+          20261107-chenweihua: 卡片必须包在 NGridItem 里。
+          Naive UI 的 NGrid 渲染时会丢弃 `type.__GRID_ITEM__ !== true` 的子节点，
+          直接写 ObjectiveCard 会被静默过滤掉 —— 页面只剩一个空网格，且控制台没有任何报错。
+        -->
+        <NGridItem v-for="item in rows" :key="item.objective.id">
+          <ObjectiveCard :objective="item.objective" :kr-count="item.krCount" :score="item.score" @click="goDetail" />
+        </NGridItem>
       </NGrid>
       <EmptyState v-if="!loading && rows.length === 0" description="当前周期还没有目标" />
     </SectionCard>
