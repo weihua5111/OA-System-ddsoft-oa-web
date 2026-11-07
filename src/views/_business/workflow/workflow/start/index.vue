@@ -34,7 +34,6 @@ import {
   NStatistic,
   NTabPane,
   NTabs,
-  NTag,
   NTree,
   useDialog,
   useMessage
@@ -982,7 +981,7 @@ function removeAriaHiddenFocusGuard() {
 </script>
 
 <template>
-  <TableSiderLayout sider-title="业务分类">
+  <TableSiderLayout sider-title="业务分类" :sider-width="200">
     <!-- 左侧分类树 -->
     <template #sider>
       <NSpin :show="treeLoading">
@@ -1097,26 +1096,18 @@ function removeAriaHiddenFocusGuard() {
           <NTabs v-model:value="activeTab" type="line" animated class="min-w-0 flex-1" @update:value="handleTabChange">
             <NTabPane name="recent">
               <template #tab>
-                <span class="flex items-center gap-1">
-                  <span>最近</span>
-                  <NTag v-if="counts.recent > 0" type="warning" size="small">{{ counts.recent }}</NTag>
-                </span>
+                <!-- 计数直接拼在标题后（最近(3)），与左侧分类树「财务审批(2)」的展示口径一致 -->
+                <span>最近<span v-if="counts.recent > 0">({{ counts.recent }})</span></span>
               </template>
             </NTabPane>
             <NTabPane name="all">
               <template #tab>
-                <span class="flex items-center gap-1">
-                  <span>所有</span>
-                  <NTag v-if="counts.query > 0" type="info" size="small">{{ counts.query }}</NTag>
-                </span>
+                <span>所有<span v-if="counts.query > 0">({{ counts.query }})</span></span>
               </template>
             </NTabPane>
             <NTabPane name="favorite">
               <template #tab>
-                <span class="flex items-center gap-1">
-                  <span>收藏</span>
-                  <NTag v-if="counts.favorite > 0" type="warning" size="small">{{ counts.favorite }}</NTag>
-                </span>
+                <span>收藏<span v-if="counts.favorite > 0">({{ counts.favorite }})</span></span>
               </template>
             </NTabPane>
           </NTabs>

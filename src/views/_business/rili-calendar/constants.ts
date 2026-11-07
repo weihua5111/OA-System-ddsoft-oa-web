@@ -93,7 +93,7 @@ export const CREATE_MENU_ITEMS: CreateMenuItem[] = [
   { key: 'okr', labelKey: 'calendar.createOkr', icon: 'carbon:trophy', path: '/okr/objective' },
   { key: 'task', labelKey: 'calendar.createTask', icon: 'carbon:task', path: '/collab-task/lifecycle/create' },
   { key: 'project', labelKey: 'calendar.createProject', icon: 'carbon:folder', path: '/project' },
-  { key: 'flow', labelKey: 'calendar.createFlow', icon: 'ion:git-branch-outline', path: '/workflow/start' }
+  { key: 'flow', labelKey: 'calendar.createFlow', icon: 'ion:git-branch-outline', path: '/workflow/workflow/start' }
 ];
 
 /**
