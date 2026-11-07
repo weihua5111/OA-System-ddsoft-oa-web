@@ -228,13 +228,13 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
   }
 
   /**
-   * 合同当月：创建 / 签署 / 开始 / 本月变更任一命中当月
+   * 合同列表：不做月份过滤
    *
-   * 后端 `/system/contract/list` 返回原始字段（createTime/signTime/startTime），
-   * 而前端类型别名是 createDate/signingDate/startDate —— 两套命名都要兼容，
-   * 否则取不到日期，合同 tab 会恒为 0（20261107-chenweihua 实测修复）。
+   * 合同是长期有效的登记数据，按自然月过滤会让往月创建、当前仍在履约的合同
+   * 在合同 tab 里直接消失（用户反馈「合同 tab 数据不显示」）。
+   * 日期兼容前端别名与后端原始字段（createTime/signTime/startTime），仅用于展示。
    */
-  async function loadContracts(monthDate: Date) {
+  async function loadContracts() {
     const res = await fetchContractListWithPage({ pageNum: 1, pageSize: 100 });
     const list = res?.data?.list || [];
     /** 合同日期候选：前端字段别名 → 后端原始字段 */
@@ -247,21 +247,19 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
       contract.startTime,
       contract.updateTime
     ];
-    return list
-      .filter(contract => isInMonthAny(timesOf(contract), monthDate))
-      .map<AgendaCategoryItem>(contract => ({
-        id: `contract-${contract.id}`,
-        title: contract.name || contract.contractName || '(无标题)',
-        meta: [
-          CONTRACT_STATUS_MAP[contract.status as ContractStatus]?.label || '',
-          CONTRACT_TYPE_MAP[contract.type as ContractType]?.label || ''
-        ]
-          .filter(Boolean)
-          .join(' · '),
-        time: fmtTime(pickMonthTime(timesOf(contract), monthDate)),
-        color: COLORS.contract,
-        url: '/oa/contract/list'
-      }));
+    return list.map<AgendaCategoryItem>(contract => ({
+      id: `contract-${contract.id}`,
+      title: contract.name || contract.contractName || '(无标题)',
+      meta: [
+        CONTRACT_STATUS_MAP[contract.status as ContractStatus]?.label || '',
+        CONTRACT_TYPE_MAP[contract.type as ContractType]?.label || ''
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      time: fmtTime(timesOf(contract).find(Boolean)),
+      color: COLORS.contract,
+      url: '/oa/contract/list'
+    }));
   }
 
   /** 目标当月：创建或本月有变更 */
@@ -322,7 +320,7 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
       loadFlow(),
       loadTasks(monthDate),
       loadProjects(monthDate),
-      loadContracts(monthDate),
+      loadContracts(),
       loadOkr(monthDate),
       loadInfo(monthDate),
       loadNotice(monthDate)

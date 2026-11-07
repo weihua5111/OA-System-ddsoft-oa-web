@@ -168,6 +168,7 @@ function onCategoryChange(value: unknown) {
       :value="keyword"
       class="csb-keyword"
       :placeholder="$t('calendar.searchPlaceholder')"
+      :input-props="{ name: 'calendar-search', autocomplete: 'off' }"
       clearable
       @update:value="emit('update:keyword', $event)"
     >
