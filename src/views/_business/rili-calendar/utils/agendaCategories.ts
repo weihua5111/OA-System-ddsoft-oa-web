@@ -42,10 +42,8 @@ export interface AgendaCategoryItem {
   time?: string;
   /** 主题色（左侧色条） */
   color?: string;
-  /** 点击跳转地址 */
+  /** 点击跳转地址（页面层统一在新窗口打开） */
   url?: string;
-  /** 是否新窗口打开（流程详情走 form-detail 全屏页） */
-  external?: boolean;
   /** 流程分类专用：待办 / 已办 */
   flowTab?: AgendaFlowTab;
 }
@@ -182,7 +180,6 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
         color: COLORS.flow,
         // 与日程列表里流程条的跳转保持同一路径
         url: `/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}?${query}`,
-        external: true,
         flowTab
       };
     };

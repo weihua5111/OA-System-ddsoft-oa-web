@@ -210,17 +210,14 @@ const activeCategory = ref<AgendaCategoryKey>('schedule');
 const flowTab = ref<AgendaFlowTab>('todo');
 
 /**
- * 点分类列表条目：流程进表单详情（新窗口，与日程列表的流程条一致），
- * 任务/项目/合同/目标/信息均进入各自的详情页；
- * 「消息」后端暂无详情页，仍跳公告管理页。
+ * 点分类列表条目：一律在新窗口打开，不覆盖当前日历页
+ * （日历是全局导航入口，留在原窗口便于继续切换其它分类）。
+ * 流程进表单详情，任务/项目/合同/目标/信息进各自详情页；
+ * 「消息」后端暂无详情页，仍打开公告管理页。
  */
 function handleSelectCategoryItem(item: AgendaCategoryItem) {
   if (!item.url) return;
-  if (item.external) {
-    window.open(`${window.location.origin}${item.url}`, '_blank');
-    return;
-  }
-  router.push(item.url);
+  window.open(`${window.location.origin}${item.url}`, '_blank');
 }
 
 /** 侧栏选中日的条目：按天切片后取那一天的片段（跨天条目也会出现） */
