@@ -12,7 +12,6 @@ import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task } from '@/types/api/collab-task';
 import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
-import TaskDetailDrawer from '@/views/collab-task/components/TaskDetailDrawer.vue';
 
 defineOptions({ name: 'CollabTaskLifecycleCreate' });
 
@@ -23,8 +22,6 @@ const showForm = ref(false);
 /** 常用搜索关键字（标题/编号），联动 fetchTaskPage 的 keyword */
 const keyword = ref('');
 const tasks = ref<Task[]>([]);
-const detailId = ref('');
-const showDetail = ref(false);
 
 /** 打开新建弹框 */
 function openCreate() {
@@ -48,6 +45,12 @@ async function load() {
 }
 load();
 
+/** 点标题：在新窗口打开任务详情页（与日历列表里的任务条目一致，不覆盖当前列表页） */
+const open = (r: Task) => {
+  window.open(`${window.location.origin}/collab-task/report/detail/${r.id}`, '_blank');
+  store.visit(r);
+};
+
 const columns = computed(() => [
   // 20261107-chenweihua：编号、创建时间都是不可拆分的定长串，列宽放宽并开启单行省略，
   // 否则固定 100/140 的窄列会把文字折行，表格行高忽高忽低
@@ -63,11 +66,6 @@ const columns = computed(() => [
   { title: '状态', key: 'status', width: 90, render: (r: Task) => TASK_STATUS_LABEL[r.status] },
   { title: '创建时间', key: 'createTime', width: 170, ellipsis: { tooltip: true } }
 ]);
-const open = (r: Task) => {
-  detailId.value = r.id;
-  showDetail.value = true;
-  store.visit(r);
-};
 </script>
 
 <template>
@@ -101,6 +99,5 @@ const open = (r: Task) => {
         load();
       "
     />
-    <TaskDetailDrawer v-model:show="showDetail" :task-id="detailId" @changed="store.bump()" />
   </div>
 </template>

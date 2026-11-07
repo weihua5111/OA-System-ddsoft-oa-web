@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 任务详情页（§6.6.4 / §6.6.5⑥ 标签页式布局 + 固定快捷操作栏）
- * 标签页：基础信息 / 子任务 / 检查事项 / 工时成本 / 附件文档 / 评论协作 / 操作日志 / 关联关系
+ * 页头：快捷操作栏 + 基础信息；标签页：子任务 / 检查事项 / 工时成本 / 附件文档 / 评论协作 / 操作日志 / 关联关系
  */
 
 import { computed, onMounted, ref, watch } from 'vue';
@@ -14,9 +14,7 @@ import {
   NDescriptionsItem,
   NDivider,
   NEmpty,
-  NInput,
   NProgress,
-  NSelect,
   NSlider,
   NSpace,
   NTabPane,
@@ -62,7 +60,8 @@ const relations = ref<TaskRelation[]>([]);
 const comments = ref<TaskComment[]>([]);
 const subtasks = ref<Task[]>([]);
 const quickProgress = ref(0);
-const activeTab = ref('basic');
+/** 当前标签页：基础信息已挪到页头，默认停在第一个业务页签「子任务」 */
+const activeTab = ref('sub');
 
 async function load() {
   if (!taskId.value) return;
@@ -129,43 +128,41 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
       </NSpace>
     </NCard>
 
-    <NTabs v-model:value="activeTab" type="line" animated>
-      <!-- 基础信息 -->
-      <NTabPane name="basic" tab="基础信息">
-        <NDescriptions :column="2" bordered size="small">
-          <NDescriptionsItem label="负责人">{{ task.assigneeName || '未分配' }}</NDescriptionsItem>
-          <NDescriptionsItem label="创建人">{{ task.creatorName }}</NDescriptionsItem>
-          <NDescriptionsItem label="类型">{{ task.type }}</NDescriptionsItem>
-          <NDescriptionsItem label="所属项目">{{ task.projectName || '-' }}</NDescriptionsItem>
-          <NDescriptionsItem label="计划时间">{{ task.planStart }} ~ {{ task.planEnd }}</NDescriptionsItem>
-          <NDescriptionsItem label="实际时间">
-            {{ task.actualStart || '-' }} ~ {{ task.actualEnd || '-' }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="工时">{{ task.actualHours ?? 0 }} / {{ task.estHours ?? 0 }} h</NDescriptionsItem>
-          <NDescriptionsItem label="里程碑">
-            {{ task.milestone ? `M${task.milestoneLevel || 1} 级` : '否' }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="进度" :span="2">
-            <NProgress type="line" :percentage="task.progress" :height="14" />
-          </NDescriptionsItem>
-          <NDescriptionsItem label="描述" :span="2">{{ task.description || '暂无描述' }}</NDescriptionsItem>
-          <NDescriptionsItem v-if="task.blockReason" label="阻塞原因" :span="2">
-            <NTag type="error" :bordered="false">{{ task.blockReason }}</NTag>
-          </NDescriptionsItem>
-          <NDescriptionsItem label="验收标准" :span="2">
-            <NTag
-              v-for="c in task.acceptanceCriteria || []"
-              :key="c"
-              size="small"
-              :bordered="false"
-              style="margin-right: 6px"
-            >
-              {{ c }}
-            </NTag>
-          </NDescriptionsItem>
-        </NDescriptions>
-      </NTabPane>
+    <!-- 基础信息：直接展示在顶部快捷操作栏下方，不再单独占一个标签页 -->
+    <NDescriptions :column="2" bordered size="small">
+      <NDescriptionsItem label="负责人">{{ task.assigneeName || '未分配' }}</NDescriptionsItem>
+      <NDescriptionsItem label="创建人">{{ task.creatorName }}</NDescriptionsItem>
+      <NDescriptionsItem label="类型">{{ task.type }}</NDescriptionsItem>
+      <NDescriptionsItem label="所属项目">{{ task.projectName || '-' }}</NDescriptionsItem>
+      <NDescriptionsItem label="计划时间">{{ task.planStart }} ~ {{ task.planEnd }}</NDescriptionsItem>
+      <NDescriptionsItem label="实际时间">
+        {{ task.actualStart || '-' }} ~ {{ task.actualEnd || '-' }}
+      </NDescriptionsItem>
+      <NDescriptionsItem label="工时">{{ task.actualHours ?? 0 }} / {{ task.estHours ?? 0 }} h</NDescriptionsItem>
+      <NDescriptionsItem label="里程碑">
+        {{ task.milestone ? `M${task.milestoneLevel || 1} 级` : '否' }}
+      </NDescriptionsItem>
+      <NDescriptionsItem label="进度" :span="2">
+        <NProgress type="line" :percentage="task.progress" :height="14" />
+      </NDescriptionsItem>
+      <NDescriptionsItem label="描述" :span="2">{{ task.description || '暂无描述' }}</NDescriptionsItem>
+      <NDescriptionsItem v-if="task.blockReason" label="阻塞原因" :span="2">
+        <NTag type="error" :bordered="false">{{ task.blockReason }}</NTag>
+      </NDescriptionsItem>
+      <NDescriptionsItem label="验收标准" :span="2">
+        <NTag
+          v-for="c in task.acceptanceCriteria || []"
+          :key="c"
+          size="small"
+          :bordered="false"
+          style="margin-right: 6px"
+        >
+          {{ c }}
+        </NTag>
+      </NDescriptionsItem>
+    </NDescriptions>
 
+    <NTabs v-model:value="activeTab" type="line" animated>
       <!-- 子任务 -->
       <NTabPane name="sub" tab="子任务">
         <NEmpty v-if="!subtasks.length" description="暂无子任务" />

@@ -288,8 +288,8 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
         meta: [article.columnName || article.className, article.userName].filter(Boolean).join(' · '),
         time: fmtTime(article.createTime),
         color: COLORS.info,
-        // 资讯详情页
-        url: `/info/news/detail/${article.id}`
+        // 资讯详情页；_full=1 让 BaseLayout 走全屏模式（新窗口里不显示导航框架）
+        url: `/info/news/detail/${article.id}?_full=1`
       }));
   }
 

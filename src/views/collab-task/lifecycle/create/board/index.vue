@@ -544,10 +544,9 @@ const listColumns = computed(() => [
   { title: '创建时间', key: 'createTime', width: 170, ellipsis: { tooltip: true } }
 ]);
 
-/** 打开任务详情：列表行点击与看板卡片共用同一个详情抽屉 */
+/** 点列表标题：在新窗口打开任务详情页（与日历列表里的任务条目一致，不覆盖当前看板） */
 function openTask(t: Task) {
-  detailId.value = t.id;
-  showDetail.value = true;
+  window.open(`${window.location.origin}/collab-task/report/detail/${t.id}`, '_blank');
   store.visit(t);
 }
 
