@@ -52,8 +52,6 @@ const emit = defineEmits<{
   'update:persons': [value: CalendarPersonFilter[]];
   /** 检索分类变化 */
   'update:categories': [value: string[]];
-  /** 新建日程 */
-  createEvent: [];
 }>();
 
 defineOptions({ name: 'RiliCalendarToolbar' });
@@ -178,17 +176,8 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- 行最右侧：新建日程 + 关键词 + 人员/分类筛选 -->
+    <!-- 行最右侧：关键词 + 人员/分类筛选（新建日程入口已统一迁到左上角「创建」菜单） -->
     <div class="big-calendar-header-right">
-      <button
-        type="button"
-        class="calendar-create-btn"
-        :title="$t('calendar.createEvent')"
-        @click="emit('createEvent')"
-      >
-        <SvgIcon icon="carbon:add" class="iconfont" />
-        <span>{{ $t('calendar.createEvent') }}</span>
-      </button>
       <CalendarSearchBar
         :keyword="keyword"
         :persons="persons"
@@ -244,45 +233,8 @@ onBeforeUnmount(() => {
 }
 
 /*
- * 新建日程：工具栏里唯一的主色实心按钮，位置固定在检索区左侧。
- *
- * 高度对齐检索区控件（34px）：一行里三种控件（按钮 / 输入框 / 选择框）同高才不像拼出来的。
- * hover / active 只改底色深浅，不改边框宽度 —— 边框是布局属性，改它会让整行控件位移。
+ * 新建日程按钮已统一迁到左上角「创建」菜单，工具栏右侧只剩检索区。
  */
-.calendar-create-btn {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 4px;
-  height: 34px;
-  padding: 0 12px;
-  font-family: inherit;
-  font-size: 14px;
-  color: var(--rili-on-primary);
-  cursor: pointer;
-  background-color: var(--rili-primary-solid);
-  border: none;
-  border-radius: 6px;
-  box-sizing: border-box;
-  appearance: none;
-}
-
-.calendar-create-btn:hover {
-  background-color: var(--rili-primary-hover);
-}
-
-.calendar-create-btn:active {
-  background-color: var(--rili-primary-active);
-}
-
-.calendar-create-btn:focus-visible {
-  outline: 1px solid var(--rili-primary);
-  outline-offset: 2px;
-}
-
-.calendar-create-btn .iconfont {
-  font-size: 16px;
-}
 
 .big-calendar-header-right::before {
   content: '';

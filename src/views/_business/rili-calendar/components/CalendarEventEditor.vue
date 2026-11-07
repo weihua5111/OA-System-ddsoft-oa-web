@@ -2,22 +2,46 @@
 /**
  * 20261106-chenweihua-日历日程编辑器
  *
- * 依赖：naive-ui（NModal / NInput / NSelect / NDatePicker / NSwitch / NPopconfirm）、
- *      @/service/api/oa/calendar（类型）、../constants（类型与重复规则选项）
+ * 20261107-chenweihua-新增：
+ *  - 重复规则联动（每周选星期 / 每月按日或第几周周几 / 每年按月日、月第几周周几、季度日）；
+ *  - 日程内容（富文本，位于备注上方）；
+ *  - 附件上传（位于备注下方，走通用 OSS）；
+ *  - 协同人（日程参与人）。
+ *
+ * 依赖：naive-ui（NModal / NInput / NSelect / NDatePicker / NSwitch / NPopconfirm / NTag / NButton）、
+ *      @/components/workflow/RichTextEditor.vue（全站共用富文本）、
+ *      @/service/api/oa/calendar（类型）、@/service/api/system/oss（附件上传）、
+ *      ../constants（选项）、../utils/recurrence（重复明细联动与校验）、
+ *      ../utils/calendarCollab（协同人与扩展字段本地暂存）
  * 被依赖：views/_business/rili-calendar/index.vue
  * 约束：
  *  1. 组件只做表单与本地校验，不发请求：保存 / 删除由页面层调用 API，
  *     这样编辑器的打开关闭与列表刷新由同一个地方控制；
  *  2. 全天日程只让用户选日期，提交时补 00:00:00 / 23:59:59（与后端归一化口径一致）；
- *  3. naive-ui 未配置自动导入，所有组件必须显式 import。
+ *  3. naive-ui 未配置自动导入，所有组件必须显式 import；
+ *  4. 后端尚未支持 richContent / attachments / recurrenceDetail，payload 里照发
+ *     （未知字段被后端忽略），同时由本地扩展层暂存，保证前端阶段保存后能完整回填。
  */
 import { computed, ref, watch } from 'vue';
-import { NDatePicker, NInput, NModal, NPopconfirm, NSelect, NSwitch } from 'naive-ui';
-import type { CalendarEventSavePayload, PersonalCalendarEvent } from '@/service/api/oa/calendar';
+import type { CSSProperties } from 'vue';
+import { NButton, NDatePicker, NInput, NModal, NPopconfirm, NSelect, NSwitch, NTag } from 'naive-ui';
+import type {
+  CalendarAttachment,
+  CalendarEventSavePayload,
+  CalendarRecurrenceDetail,
+  PersonalCalendarEvent
+} from '@/service/api/oa/calendar';
+import { fetchUploadFile } from '@/service/api/system/oss';
+import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { $t } from '@/locales';
 import { parseLocalTime } from '../utils/flowEvents';
 import { EVENT_TYPE_COLORS } from '../utils/calendarItems';
 import { EVENT_TYPE_OPTION_KEYS, RECURRENCE_OPTION_KEYS, REMIND_OPTION_KEYS } from '../constants';
+import { eventSeriesKey, readCollab, readEventExtra } from '../utils/calendarCollab';
+import type { CalendarCollaborator } from '../utils/calendarCollab';
+import { normalizeRecurrenceDetail, seedRecurrenceDetail, validateRecurrenceDetail } from '../utils/recurrence';
+import RecurrencePicker from './RecurrencePicker.vue';
 
 interface Props {
   /** 是否显示 */
@@ -38,8 +62,8 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   'update:visible': [visible: boolean];
-  /** 提交表单：id 为空表示新建 */
-  submit: [payload: CalendarEventSavePayload, id: string | null];
+  /** 提交表单：id 为空表示新建；collaborators 随表单交给页面层落库 */
+  submit: [payload: CalendarEventSavePayload, id: string | null, collaborators: CalendarCollaborator[]];
   /** 删除整个序列 */
   remove: [id: string];
 }>();
@@ -64,6 +88,12 @@ interface EditorForm {
   recurrenceRule: string;
   color: string;
   content: string;
+  /** 日程内容（富文本 HTML） */
+  richContent: string;
+  /** 附件（备注下方，20261107 新增） */
+  attachments: CalendarAttachment[];
+  /** 重复明细（联动选择结果，随 recurrenceRule 生效） */
+  recurrenceDetail: CalendarRecurrenceDetail;
 }
 
 const form = ref<EditorForm>(createEmptyForm());
@@ -84,7 +114,10 @@ function createEmptyForm(): EditorForm {
     remindMinutes: 15,
     recurrenceRule: 'NONE',
     color: EVENT_TYPE_COLORS.personal,
-    content: ''
+    content: '',
+    richContent: '',
+    attachments: [],
+    recurrenceDetail: normalizeRecurrenceDetail(null)
   };
 }
 
@@ -94,12 +127,85 @@ function defaultStart(): Date {
   return start;
 }
 
+/**
+ * 协同人（日程参与人）：编辑现有日程时从数据层回填，提交时随 payload 交给页面层落库。
+ * 用户选择器按 docs/20260528-选择器组件使用指南.md 的统一签名接入
+ * （实际组件为 @/views/design/components/UserSelector/index.vue，ref + show() 打开）。
+ */
+const collaborators = ref<CalendarCollaborator[]>([]);
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+
+function openCollaboratorSelector() {
+  userSelectorRef.value?.show(
+    collaborators.value.map(person => ({ id: person.id, name: person.name, photo: person.avatar }))
+  );
+}
+
+function handleCollaboratorConfirm(users: { id: string | number; name: string; photo?: string }[]) {
+  collaborators.value = users.map(user => ({
+    id: String(user.id),
+    name: user.name,
+    avatar: user.photo
+  }));
+}
+
+function removeCollaborator(id: string) {
+  collaborators.value = collaborators.value.filter(person => person.id !== id);
+}
+
+/**
+ * 附件（备注下方，20261107 新增）
+ *
+ * 用隐藏 input + 通用 OSS 上传（与详情页评论附件同一接口），不引 NUpload：
+ * 附件要落进 payload 的自定义结构（ossId/名称/URL 三要素），直接拿返回值组装更可控。
+ */
+const attachmentInputRef = ref<HTMLInputElement | null>(null);
+const uploadingAttachment = ref(false);
+
+function pickAttachment() {
+  attachmentInputRef.value?.click();
+}
+
+async function handleAttachmentPicked(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const files = Array.from(input.files ?? []);
+  input.value = '';
+  if (!files.length) return;
+
+  uploadingAttachment.value = true;
+  errorText.value = '';
+  try {
+    for (const file of files) {
+      const res = await fetchUploadFile(file);
+      if (res.error || !res.data) {
+        errorText.value = res.error?.message || $t('calendar.uploadFailed');
+        continue;
+      }
+      form.value.attachments.push({
+        ossId: String(res.data.ossId),
+        name: res.data.originalName || file.name,
+        url: res.data.url
+      });
+    }
+  } catch (err) {
+    errorText.value = err instanceof Error ? err.message : $t('calendar.uploadFailed');
+  } finally {
+    uploadingAttachment.value = false;
+  }
+}
+
+function removeAttachment(index: number) {
+  form.value.attachments.splice(index, 1);
+}
+
 /** 编辑已有日程时回填表单 */
 function fillFromEvent(event: PersonalCalendarEvent) {
   // 重复日程回填「序列锚点」而不是这次发生的时刻：否则保存会把整条序列挪到被点中的那一次
   const start = parseLocalTime(event.seriesStartTime || event.startTime) ?? defaultStart();
   const seriesEnd = parseLocalTime(event.seriesEndTime || event.endTime);
   const eventType = event.eventType || 'personal';
+  const seriesKey = eventSeriesKey(event);
+  const extra = readEventExtra(seriesKey);
   form.value = {
     title: event.title,
     eventType,
@@ -110,8 +216,13 @@ function fillFromEvent(event: PersonalCalendarEvent) {
     remindMinutes: numOrNull(event.remindMinutes),
     recurrenceRule: event.recurrenceRule || 'NONE',
     color: event.color || EVENT_TYPE_COLORS[eventType] || EVENT_TYPE_COLORS.personal,
-    content: event.content || ''
+    content: event.content || '',
+    // 后端暂未返回这三项，从本地扩展层回填（有真实接口后改成优先取 event.*）
+    richContent: extra.richContent || '',
+    attachments: [...(extra.attachments ?? [])],
+    recurrenceDetail: normalizeRecurrenceDetail(extra.recurrenceDetail)
   };
+  collaborators.value = [...readCollab(seriesKey).collaborators];
 }
 
 watch(
@@ -120,7 +231,10 @@ watch(
     if (!visible) return;
     errorText.value = '';
     if (props.event) fillFromEvent(props.event);
-    else form.value = createEmptyForm();
+    else {
+      form.value = createEmptyForm();
+      collaborators.value = [];
+    }
   }
 );
 
@@ -135,9 +249,19 @@ function onTypeChange(type: string | null) {
   }
 }
 
-/** NSelect 的 update:value 是宽类型，这里就地收窄 */
+/**
+ * 重复规则切换：非 NONE 时按「开始时间所在星期 / 日期」seed 联动默认值
+ *
+ * 为什么在切换时 seed 而不是打开时：NONE 是常态，新建流程里多数用户不动这个下拉；
+ * 真正切到每周/每月/每年的一瞬，开始时间已经确定，此时填充最贴合用户直觉
+ * （Google/腾讯日历同口径），且用户改开始时间后重切一次即可刷新。
+ */
 function onRecurrenceChange(value: string | null) {
-  form.value.recurrenceRule = value || 'NONE';
+  const rule = value || 'NONE';
+  form.value.recurrenceRule = rule;
+  if (rule === 'NONE' || rule === 'DAILY') return;
+  const start = form.value.startMs ? new Date(form.value.startMs) : defaultStart();
+  form.value.recurrenceDetail = seedRecurrenceDetail(rule, start);
 }
 
 function onRemindChange(value: string | number | null) {
@@ -193,6 +317,13 @@ function buildPayload(): CalendarEventSavePayload | null {
     return null;
   }
 
+  const recurrenceDetail = normalizeRecurrenceDetail(form.value.recurrenceDetail);
+  const recurrenceError = validateRecurrenceDetail(form.value.recurrenceRule, recurrenceDetail);
+  if (recurrenceError) {
+    errorText.value = recurrenceError;
+    return null;
+  }
+
   const allDay = form.value.allDay;
   let endText: string | null = null;
   if (allDay) {
@@ -211,14 +342,18 @@ function buildPayload(): CalendarEventSavePayload | null {
     color: form.value.color,
     remindMinutes: form.value.remindMinutes,
     recurrenceRule: form.value.recurrenceRule,
-    content: form.value.content.trim() || null
+    content: form.value.content.trim() || null,
+    richContent: form.value.richContent.trim() || null,
+    attachments: [...form.value.attachments],
+    recurrenceDetail:
+      form.value.recurrenceRule === 'NONE' || form.value.recurrenceRule === 'DAILY' ? null : recurrenceDetail
   };
 }
 
 function handleSubmit() {
   const payload = buildPayload();
   if (!payload) return;
-  emit('submit', payload, props.event?.seriesId || props.event?.id || null);
+  emit('submit', payload, props.event?.seriesId || props.event?.id || null, [...collaborators.value]);
 }
 
 function handleRemove() {
@@ -248,8 +383,21 @@ function numOrNull(value: number | string | null | undefined): number | null {
 /** 颜色可选值：与日程类型默认色一致 */
 const COLOR_OPTIONS = Object.values(EVENT_TYPE_COLORS);
 
-/** NModal 通过 Teleport 挂到 body，scoped 样式够不到卡片，宽度只能走 style 绑定 */
-const MODAL_STYLE = { width: '560px', maxWidth: '92vw' };
+/**
+ * 标题文字实时跟随所选颜色。
+ * 通过 CSS 变量下发给 NInput 内部输入框（Naive 的文字色写死在内部元素上，外层 color 够不到）；
+ * 未输入标题时不下发变量，输入框回落到主题默认色 —— 空标题不需要染上颜色。
+ */
+const titleColorStyle = computed<CSSProperties | undefined>(() =>
+  form.value.title.trim() ? ({ '--editor-title-color': form.value.color } as CSSProperties) : undefined
+);
+
+/**
+ * NModal 通过 Teleport 挂到 body，scoped 样式够不到卡片，宽度只能走 style 绑定。
+ * 1020px：最宽的一行是「每年按」+ 3 个下拉 + 天数上限提示（实测 945px 内容），
+ * 960px 时提示会被挤到第二行，故按实测值再留余量。
+ */
+const MODAL_STYLE = { width: '1020px', maxWidth: '94vw' };
 
 /** 选项文案按当前语言解析 */
 const typeOptions = computed(() =>
@@ -275,13 +423,30 @@ const remindValue = computed(() => form.value.remindMinutes ?? REMIND_NONE);
     @update:show="emit('update:visible', $event)"
   >
     <div class="calendar-editor-form">
-      <NInput
-        :value="form.title"
-        :maxlength="200"
-        show-count
-        :placeholder="$t('calendar.editorTitlePlaceholder')"
-        @update:value="form.title = $event"
-      />
+      <!-- 标题与颜色同一行：选中的颜色实时作用到标题文字（未输入标题时不染色） -->
+      <div class="calendar-editor-title-row" :style="titleColorStyle">
+        <NInput
+          class="calendar-editor-title"
+          :value="form.title"
+          :maxlength="200"
+          show-count
+          :placeholder="$t('calendar.editorTitlePlaceholder')"
+          @update:value="form.title = $event"
+        />
+        <div class="calendar-editor-colors">
+          <span class="calendar-editor-label">{{ $t('calendar.editorColor') }}</span>
+          <button
+            v-for="color in COLOR_OPTIONS"
+            :key="color"
+            type="button"
+            class="calendar-editor-color"
+            :class="{ selected: form.color === color }"
+            :style="{ backgroundColor: color }"
+            :aria-label="color"
+            @click="form.color = color"
+          />
+        </div>
+      </div>
 
       <div v-if="event?.recurring" class="calendar-editor-series-hint">
         {{ $t('calendar.editorSeriesHint') }}
@@ -317,12 +482,18 @@ const remindValue = computed(() => form.value.remindMinutes ?? REMIND_NONE);
         </label>
       </div>
 
-      <div class="calendar-editor-line">
-        <span class="calendar-editor-label">{{ $t('calendar.editorAllDay') }}</span>
-        <NSwitch :value="form.allDay" @update:value="onAllDayChange" />
-      </div>
+      <RecurrencePicker
+        v-if="form.recurrenceRule === 'WEEKLY' || form.recurrenceRule === 'MONTHLY' || form.recurrenceRule === 'YEARLY'"
+        v-model="form.recurrenceDetail"
+        :rule="form.recurrenceRule"
+      />
 
+      <!-- 全天开关与起止时间同一行，避免开关独占一行造成纵向留白 -->
       <div class="calendar-editor-row">
+        <label class="calendar-editor-field calendar-editor-field--allday">
+          <span class="calendar-editor-field-label">{{ $t('calendar.editorAllDay') }}</span>
+          <NSwitch :value="form.allDay" @update:value="onAllDayChange" />
+        </label>
         <label class="calendar-editor-field">
           <span class="calendar-editor-field-label">{{ $t('calendar.editorStart') }}</span>
           <NDatePicker
@@ -352,20 +523,14 @@ const remindValue = computed(() => form.value.remindMinutes ?? REMIND_NONE);
         @update:value="form.location = $event"
       />
 
-      <div class="calendar-editor-line">
-        <span class="calendar-editor-label">{{ $t('calendar.editorColor') }}</span>
-        <div class="calendar-editor-colors">
-          <button
-            v-for="color in COLOR_OPTIONS"
-            :key="color"
-            type="button"
-            class="calendar-editor-color"
-            :class="{ selected: form.color === color }"
-            :style="{ backgroundColor: color }"
-            :aria-label="color"
-            @click="form.color = color"
-          />
-        </div>
+      <!-- 日程内容（富文本，位于备注上方） -->
+      <div class="calendar-editor-field">
+        <span class="calendar-editor-field-label">{{ $t('calendar.editorRichContent') }}</span>
+        <RichTextEditor
+          v-model="form.richContent"
+          :height="180"
+          :placeholder="$t('calendar.editorRichContentPlaceholder')"
+        />
       </div>
 
       <NInput
@@ -377,8 +542,56 @@ const remindValue = computed(() => form.value.remindMinutes ?? REMIND_NONE);
         @update:value="form.content = $event"
       />
 
+      <!-- 附件（备注下方）：隐藏 input + 通用 OSS 上传，不用 NUpload（结构要进自定义 payload） -->
+      <div class="calendar-editor-field">
+        <span class="calendar-editor-field-label">{{ $t('calendar.editorAttachments') }}</span>
+        <div class="calendar-editor-attach">
+          <NButton size="small" tertiary :loading="uploadingAttachment" @click="pickAttachment">
+            {{ uploadingAttachment ? $t('calendar.replyAttaching') : $t('calendar.editorAttachmentsAdd') }}
+          </NButton>
+          <div v-if="form.attachments.length" class="calendar-editor-attach-list">
+            <NTag
+              v-for="(file, index) in form.attachments"
+              :key="file.ossId"
+              size="small"
+              type="info"
+              closable
+              @close="removeAttachment(index)"
+            >
+              {{ file.name }}
+            </NTag>
+          </div>
+        </div>
+      </div>
+
+      <!-- 协同人：日程参与人，可在详情页回复工作情况；@ 分享由后端权限落地 -->
+      <div class="calendar-editor-collab">
+        <div class="calendar-editor-collab-head">
+          <span class="calendar-editor-field-label">{{ $t('calendar.collaborators') }}</span>
+          <button type="button" class="calendar-editor-collab-add" @click="openCollaboratorSelector">
+            {{ $t('calendar.collaboratorsAdd') }}
+          </button>
+        </div>
+        <div v-if="collaborators.length" class="calendar-editor-collab-tags">
+          <NTag
+            v-for="person in collaborators"
+            :key="person.id"
+            size="small"
+            type="info"
+            :closable="!saving"
+            @close="removeCollaborator(person.id)"
+          >
+            {{ person.name }}
+          </NTag>
+        </div>
+        <div v-else class="calendar-editor-collab-empty">{{ $t('calendar.noCollaborators') }}</div>
+      </div>
+
       <div v-if="errorText" class="calendar-editor-error">{{ errorText }}</div>
     </div>
+
+    <UserSelector ref="userSelectorRef" :z-index="4100" @confirm="handleCollaboratorConfirm" />
+    <input ref="attachmentInputRef" type="file" multiple hidden @change="handleAttachmentPicked" />
 
     <template #footer>
       <div class="calendar-editor-footer">
@@ -420,6 +633,23 @@ const remindValue = computed(() => form.value.remindMinutes ?? REMIND_NONE);
   gap: 8px;
 }
 
+/* 标题 + 颜色同一行：标题吃掉剩余宽度，色块固定在右侧不被压缩 */
+.calendar-editor-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.calendar-editor-title {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 标题文字色由 titleColorStyle 注入的 CSS 变量驱动；变量缺失时回落 Naive 主题文字色 */
+.calendar-editor-title :deep(.n-input__input-el) {
+  color: var(--editor-title-color, var(--n-text-color));
+}
+
 /* 类型 / 重复 / 提醒：每个下拉都带一行小标签，避免「三个无名下拉框」 */
 .calendar-editor-field {
   display: flex;
@@ -440,11 +670,13 @@ const remindValue = computed(() => form.value.remindMinutes ?? REMIND_NONE);
   min-width: 0;
 }
 
-.calendar-editor-line {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 34px;
+/* 全天开关跟随时间行：宽度按内容固定，开关下移 5px 对齐右侧输入框中线（32 - 22）/ 2 */
+.calendar-editor-field--allday {
+  flex: 0 0 auto;
+}
+
+.calendar-editor-field--allday :deep(.n-switch) {
+  margin-top: 5px;
 }
 
 .calendar-editor-label {
@@ -453,8 +685,63 @@ const remindValue = computed(() => form.value.remindMinutes ?? REMIND_NONE);
   flex-shrink: 0;
 }
 
+/* ---------- 协同人 ---------- */
+.calendar-editor-collab {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ---------- 附件 ---------- */
+.calendar-editor-attach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.calendar-editor-attach-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.calendar-editor-collab-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.calendar-editor-collab-add {
+  padding: 2px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--rili-primary, #0e62ff);
+  cursor: pointer;
+  background: var(--rili-primary-tint, #eef4ff);
+  border: none;
+  border-radius: 3px;
+}
+
+.calendar-editor-collab-add:hover {
+  background: var(--rili-primary-hover-tint, #e0ecff);
+}
+
+.calendar-editor-collab-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.calendar-editor-collab-empty {
+  font-size: 12px;
+  color: var(--rili-text-3, #9ca3af);
+}
+
 .calendar-editor-colors {
   display: flex;
+  flex-shrink: 0;
+  align-items: center;
   gap: 8px;
 }
 

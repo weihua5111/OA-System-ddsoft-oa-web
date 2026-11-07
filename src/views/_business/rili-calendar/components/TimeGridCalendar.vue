@@ -16,7 +16,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { $t } from '@/locales';
 import type { CalendarCell } from '../types';
 import { buildItemSegments, layoutSegments } from '../utils/calendarItems';
-import type { CalendarItem, LaidOutSegment } from '../utils/calendarItems';
+import type { CalendarItem, CalendarItemSegment, LaidOutSegment } from '../utils/calendarItems';
 import { formatMinute } from '../utils/flowEvents';
 
 interface Props {

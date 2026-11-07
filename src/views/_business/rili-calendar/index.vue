@@ -34,6 +34,7 @@ import type { CalendarEventSavePayload, PersonalCalendarEvent } from '@/service/
 import { $t } from '@/locales';
 import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
 import CalendarAgendaView from './components/CalendarAgendaView.vue';
+import CalendarEventDetail from './components/CalendarEventDetail.vue';
 import CalendarEventEditor from './components/CalendarEventEditor.vue';
 import CalendarSidebar from './components/CalendarSidebar.vue';
 import CalendarToolbar from './components/CalendarToolbar.vue';
@@ -53,6 +54,8 @@ import {
 } from './utils/calendarItems';
 import type { FlowCalendarEvent } from './utils/flowEvents';
 import type { CalendarItem } from './utils/calendarItems';
+import { removeCollab, saveCollaborators, saveEventExtra } from './utils/calendarCollab';
+import type { CalendarCollaborator } from './utils/calendarCollab';
 import type { CalendarPersonFilter, CalendarSubscription, CreateMenuItem } from './types';
 
 defineOptions({ name: 'RiliCalendar' });
@@ -231,9 +234,16 @@ function openFlowDetail(event: FlowCalendarEvent) {
   );
 }
 
-/** 编辑器：visible + 当前编辑对象（null = 新建） */
+/**
+ * 编辑器 + 详情页：visible + 当前对象（null = 新建）
+ *
+ * 20261107-chenweihua-改：点日程不再直接进编辑器，先打开只读详情页
+ * （预览不可编辑），详情页里的「编辑」按钮才切到编辑器；新建仍直接进编辑器。
+ */
 const editorVisible = ref(false);
 const editingEvent = ref<PersonalCalendarEvent | null>(null);
+const detailVisible = ref(false);
+const detailEvent = ref<PersonalCalendarEvent | null>(null);
 
 /** 打开编辑器：不传参数即新建（默认落在当前选中日） */
 function openEditor(event: PersonalCalendarEvent | null = null) {
@@ -241,20 +251,40 @@ function openEditor(event: PersonalCalendarEvent | null = null) {
   editorVisible.value = true;
 }
 
-/** 点某个条目：流程开详情页，个人日程进编辑器 */
+/** 打开详情页（查看模式） */
+function openDetail(event: PersonalCalendarEvent) {
+  detailEvent.value = event;
+  detailVisible.value = true;
+}
+
+/** 详情页点「编辑」：收起详情、按原日程打开编辑器 */
+function handleDetailEdit(event: PersonalCalendarEvent) {
+  detailVisible.value = false;
+  openEditor(event);
+}
+
+/** 点某个条目：流程开详情页，个人日程进详情查看页 */
 function handleSelectItem(item: CalendarItem) {
   if (item.source === 'flow' && item.flow) {
     openFlowDetail(item.flow);
     return;
   }
-  if (item.personal) openEditor(item.personal);
+  if (item.personal) openDetail(item.personal);
 }
 
 /** 保存（新建 / 编辑）：成功后 usePersonalEvents 已刷新数据，这里只收尾编辑器与提示 */
-async function handleSubmit(payload: CalendarEventSavePayload, id: string | null) {
+async function handleSubmit(payload: CalendarEventSavePayload, id: string | null, collaborators: CalendarCollaborator[]) {
   try {
-    if (id) await updateEvent(id, payload);
-    else await createEvent(payload);
+    const saved = id ? await updateEvent(id, payload) : await createEvent(payload);
+    // 协同人按序列归属落库；新建时以接口返回的真实 id 为键
+    const seriesKey = String(saved.seriesId || saved.id || id || '');
+    saveCollaborators(seriesKey, collaborators);
+    // 后端尚未支持这三项，先由本地扩展层暂存（字段名与 payload 一致，接口就绪后可去掉）
+    saveEventExtra(seriesKey, {
+      richContent: payload.richContent ?? null,
+      attachments: payload.attachments ?? [],
+      recurrenceDetail: payload.recurrenceDetail ?? null
+    });
     editorVisible.value = false;
     message.success($t('calendar.saveSuccess'));
   } catch (err) {
@@ -266,6 +296,7 @@ async function handleSubmit(payload: CalendarEventSavePayload, id: string | null
 async function handleRemove(id: string) {
   try {
     await removeEvent(id);
+    removeCollab(id);
     editorVisible.value = false;
     message.success($t('calendar.deleteSuccess'));
   } catch (err) {
@@ -282,11 +313,15 @@ async function handleRemove(id: string) {
  */
 const taskFormVisible = ref(false);
 function handleCreate(item: CreateMenuItem) {
+  if (item.key === 'event') {
+    openEditor();
+    return;
+  }
   if (item.key === 'task') {
     taskFormVisible.value = true;
     return;
   }
-  router.push(item.path);
+  if (item.path) router.push(item.path);
 }
 
 /**
@@ -396,7 +431,6 @@ function toggleSidebar() {
             @update:keyword="keyword = $event"
             @update:persons="persons = $event"
             @update:categories="categories = $event"
-            @create-event="openEditor()"
           />
           <MonthCalendar
             v-if="viewMode === 'month'"
@@ -429,6 +463,13 @@ function toggleSidebar() {
         </div>
       </div>
     </div>
+
+    <CalendarEventDetail
+      :visible="detailVisible"
+      :event="detailEvent"
+      @update:visible="detailVisible = $event"
+      @edit="handleDetailEdit"
+    />
 
     <CalendarEventEditor
       :visible="editorVisible"

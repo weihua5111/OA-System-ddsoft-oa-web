@@ -20,6 +20,50 @@ export type CalendarEventType = 'personal' | 'meeting' | 'task' | 'birthday' | '
 /** 重复规则 */
 export type CalendarRecurrenceRule = 'NONE' | 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
 
+/**
+ * 重复明细（20261107 新增）
+ *
+ * 后端目前只认 recurrenceRule，展开逻辑按「同星期 / 同日」等粗粒度处理；
+ * 本对象把「每周选周几、每月按日或按第几周周几、每年按月日/按月第几周周几/按季度日」
+ * 这些联动条件完整带过去，后端接入展开后直接消费即可，前端不需二次改造。
+ * 数字口径：weekday 用 JS getDay（0=周日 … 6=周六）；month 1-12；weekOrdinal 1-5（5=最后）；
+ * quarter 1-4；dayOfQuarter 1-92。
+ */
+export interface CalendarRecurrenceDetail {
+  /** 每周：勾选的星期（可多选） */
+  weekdays: number[];
+  /** 每月/每年：定位方式 */
+  byType: 'monthDay' | 'weekDay' | 'quarterDay';
+  /** 按日：几号（1-31） */
+  dayOfMonth: number;
+  /** 每月按周定位：第几周（1-5，5=最后） */
+  weekOfMonth: number;
+  /** 每年按周定位：几月（1-12） */
+  month: number;
+  /** 每年按周定位：第几周（1-5，5=最后） */
+  weekOrdinal: number;
+  /** 每年按周定位：星期（0-6） */
+  weekday: number;
+  /** 每年按季度定位：季度（1-4） */
+  quarter: number;
+  /** 每年按季度定位：季度内第几天（1-92） */
+  dayOfQuarter: number;
+}
+
+/** 日程附件 / 评论附件共用结构（走通用 OSS 上传） */
+export interface CalendarAttachment {
+  ossId: string;
+  name: string;
+  url: string;
+}
+
+/** 协同人（日程参与人） */
+export interface CalendarCollaboratorRef {
+  id: string;
+  name: string;
+  avatar?: string;
+}
+
 /** 后端返回的一条日程（重复序列已按窗口展开） */
 export interface PersonalCalendarEvent {
   id: string;
@@ -72,6 +116,14 @@ export interface CalendarEventSavePayload {
   remindMinutes?: number | null;
   recurrenceRule?: string;
   content?: string | null;
+  /** 日程内容（富文本 HTML，20261107 新增；后端未支持前由前端本地层暂存） */
+  richContent?: string | null;
+  /** 日程附件（20261107 新增） */
+  attachments?: CalendarAttachment[];
+  /** 重复明细（20261107 新增；recurrenceRule 非 NONE 时携带联动选择结果） */
+  recurrenceDetail?: CalendarRecurrenceDetail | null;
+  /** 协同人（日程参与人，20261107 新增） */
+  collaborators?: CalendarCollaboratorRef[];
 }
 
 /**

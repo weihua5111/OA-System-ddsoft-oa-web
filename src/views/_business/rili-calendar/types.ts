@@ -64,7 +64,7 @@ export interface CalendarPersonFilter {
 }
 
 /** 左上角「创建」下拉菜单项的语义分类 */
-export type CreateTargetKey = 'okr' | 'task' | 'project' | 'flow';
+export type CreateTargetKey = 'event' | 'okr' | 'task' | 'project' | 'flow';
 
 /** 左上角「创建」下拉菜单项 */
 export interface CreateMenuItem {
@@ -74,6 +74,6 @@ export interface CreateMenuItem {
   labelKey: string;
   /** Iconify 图标名（须存在于离线图标包 src/assets/iconify/local-icon-bundle.json） */
   icon: string;
-  /** 点击后跳转的 OA 路由 */
-  path: string;
+  /** 点击后跳转的 OA 路由；省略 = 由日历页面自身弹框处理（新建日程 / 新建任务） */
+  path?: string;
 }

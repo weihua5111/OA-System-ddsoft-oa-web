@@ -88,6 +88,8 @@ export const CALENDAR_SUBSCRIPTIONS: CalendarSubscription[] = [
  * 否则运行时会退化为网络请求，首屏图标迟到。
  */
 export const CREATE_MENU_ITEMS: CreateMenuItem[] = [
+  // 20261107-chenweihua-改：新建日程入口从工具栏右上角统一收进这里（无 path = 页面自身弹编辑器）
+  { key: 'event', labelKey: 'calendar.createEvent', icon: 'carbon:calendar-add' },
   { key: 'okr', labelKey: 'calendar.createOkr', icon: 'carbon:trophy', path: '/okr/objective' },
   { key: 'task', labelKey: 'calendar.createTask', icon: 'carbon:task', path: '/collab-task/lifecycle/create' },
   { key: 'project', labelKey: 'calendar.createProject', icon: 'carbon:folder', path: '/project' },
