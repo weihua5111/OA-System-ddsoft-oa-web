@@ -39,7 +39,10 @@
   display: grid;
   grid-template-columns: 3fr 1fr;
   gap: var(--okr-space-gap);
-  align-items: start;
+  /* 20261107-chenweihua:左右两张卡片必须等高（月历/周视图 与 参与KR与筛选），
+     stretch 让较矮的一张拉伸到本行最高卡片的高度，底边对齐；
+     原来 start 会让两张卡各自按内容高度收尾，视觉上参差不齐 */
+  align-items: stretch;
 }
 
 .okr-page__weekdays,

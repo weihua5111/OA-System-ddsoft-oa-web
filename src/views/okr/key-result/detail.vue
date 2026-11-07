@@ -388,7 +388,9 @@ function goCheckinForm(): void {
   display: grid;
   grid-template-columns: 3fr 2fr;
   gap: var(--okr-space-gap);
-  align-items: start;
+  /* 20261107-chenweihua:同一行左右两列卡片等高（进展时间线/提交打卡、阻塞项/评分），
+     stretch 比 start 更符合「一张卡片的底部不该比旁边短一截」的阅读预期 */
+  align-items: stretch;
 }
 
 .okr-page__error {
