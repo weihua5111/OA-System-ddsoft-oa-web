@@ -436,8 +436,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'collab-task_dashboard_manager': () => import('@/views/collab-task/dashboard/manager/index.vue'),
   'collab-task_dashboard_global': () => import('@/views/collab-task/dashboard/global/index.vue'),
   'collab-task_lifecycle_create': () => import('@/views/collab-task/lifecycle/create/index.vue'),
-  // 20261023-chenweihua: 看板任务面板（/collab-task/lifecycle/create/board）
-  'collab-task_lifecycle_create_board': () => import('@/views/collab-task/lifecycle/create/board/index.vue'),
   'collab-task_lifecycle_structure': () => import('@/views/collab-task/lifecycle/structure/index.vue'),
   'collab-task_lifecycle_assign': () => import('@/views/collab-task/lifecycle/assign/index.vue'),
   'collab-task_lifecycle_update': () => import('@/views/collab-task/lifecycle/update/index.vue'),

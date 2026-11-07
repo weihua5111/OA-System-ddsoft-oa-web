@@ -82,9 +82,7 @@ const columns = computed(() => [
             @keyup.enter="load"
             @clear="load"
           />
-          <NButton secondary type="primary" @click="router.push({ name: 'collab-task_lifecycle_create_board' })">
-            看板面板
-          </NButton>
+          <NButton secondary type="primary" @click="router.push({ name: 'collab-task_workbench' })">进度工作台</NButton>
           <NButton type="primary" @click="openCreate">新建任务</NButton>
         </div>
       </template>

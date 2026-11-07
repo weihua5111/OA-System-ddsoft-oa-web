@@ -344,7 +344,6 @@ declare module "@elegant-router/types" {
     "collab-task_lifecycle_assign": "/collab-task/lifecycle/assign";
     "collab-task_lifecycle_audit": "/collab-task/lifecycle/audit";
     "collab-task_lifecycle_create": "/collab-task/lifecycle/create";
-    "collab-task_lifecycle_create_board": "/collab-task/lifecycle/create/board";
     "collab-task_lifecycle_status": "/collab-task/lifecycle/status";
     "collab-task_lifecycle_structure": "/collab-task/lifecycle/structure";
     "collab-task_lifecycle_update": "/collab-task/lifecycle/update";
@@ -1627,7 +1626,6 @@ declare module "@elegant-router/types" {
     | "collab-task_dashboard_personal"
     | "collab-task_lifecycle_assign"
     | "collab-task_lifecycle_audit"
-    | "collab-task_lifecycle_create_board"
     | "collab-task_lifecycle_create"
     | "collab-task_lifecycle_status"
     | "collab-task_lifecycle_structure"

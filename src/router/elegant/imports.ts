@@ -314,7 +314,6 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   "collab-task_dashboard_personal": () => import("@/views/collab-task/dashboard/personal/index.vue"),
   "collab-task_lifecycle_assign": () => import("@/views/collab-task/lifecycle/assign/index.vue"),
   "collab-task_lifecycle_audit": () => import("@/views/collab-task/lifecycle/audit/index.vue"),
-  "collab-task_lifecycle_create_board": () => import("@/views/collab-task/lifecycle/create/board/index.vue"),
   "collab-task_lifecycle_create": () => import("@/views/collab-task/lifecycle/create/index.vue"),
   "collab-task_lifecycle_status": () => import("@/views/collab-task/lifecycle/status/index.vue"),
   "collab-task_lifecycle_structure": () => import("@/views/collab-task/lifecycle/structure/index.vue"),
