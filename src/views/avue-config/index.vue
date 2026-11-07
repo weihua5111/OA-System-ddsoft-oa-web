@@ -2938,7 +2938,8 @@ const columnTab = ref('基础');
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 12px;
+  /* 20261108：页面铺满内容区，去掉四周 12px 留白（框架层 page-host 的留白已由路由豁免） */
+  padding: 0;
   gap: 12px;
 }
 .cfg-header {
@@ -2996,6 +2997,11 @@ const columnTab = ref('基础');
   display: flex;
   gap: 8px;
   align-items: center;
+}
+/* 20261108：头部「保存到后端 / 导入 JSON / 复制 option 代码」按钮与配置名称、描述输入框同高
+ * （ElButton size=small 默认 24px，ElInput 默认 32px，同一行里高度参差；这里统一取组件尺寸变量） */
+.cfg-header .el-button--small {
+  height: var(--el-component-size);
 }
 /*
  * 20261104-chenweihua：配置名称/描述输入框只保留宽度，边框、字号、聚焦态均由 Element Plus 提供。
