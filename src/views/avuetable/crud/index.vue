@@ -552,7 +552,9 @@ onMounted(async () => {
 /* 20261108：搜索卡片高度与一行查询条件完全贴合，去掉表单项底部 18px 与卡片底部 5px 的多余空白 */
 .avue-runtime-page :deep(.avue-crud__search .el-card__body) {
   padding-top: 0;
-  padding-bottom: 0;
+  /* 保留 1px 下内边距：折叠容器的描边被去掉后，卡片比内容少 1px，
+   * 而卡片本身 overflow:hidden，会把输入框/下拉框的下边框裁掉——这 1px 正好补回 */
+  padding-bottom: 1px;
 }
 .avue-runtime-page :deep(.avue-crud__search .el-form-item) {
   margin-bottom: 0;
