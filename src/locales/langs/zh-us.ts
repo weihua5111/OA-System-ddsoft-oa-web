@@ -6108,12 +6108,14 @@ const local: App.I18n.Schema = {
     replyAttach: '上传附件',
     replyAttaching: '上传中…',
     replyAttachRemove: '点击移除',
-    replySubmit: '回复',
+    replySubmit: '提交',
     replyPlaceholder: "填写工作情况，可 {'@'}人员、选择状态、上传附件…",
     replyContentRequired: '请输入工作情况内容',
     replyAnonymous: '我',
     uploadFailed: '附件上传失败',
+    statusNotStarted: '未开始',
     statusOngoing: '进行中',
+    statusOverdue: '已超期',
     statusDone: '已完成'
   },
   fileLibrary: {

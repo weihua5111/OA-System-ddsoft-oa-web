@@ -42,8 +42,8 @@ export interface CalendarCollaborator {
   avatar?: string;
 }
 
-/** 工作情况评论状态 */
-export type CalendarWorkStatus = 'ongoing' | 'done';
+/** 工作情况评论状态（notStarted 未开始 / ongoing 进行中 / overdue 已超期 / done 已完成） */
+export type CalendarWorkStatus = 'notStarted' | 'ongoing' | 'overdue' | 'done';
 
 /** 评论附件（走通用 OSS 上传，存返回的三要素） */
 export interface CalendarCommentAttachment {
@@ -153,7 +153,7 @@ export function removeCollab(seriesKey: string): void {
 }
 
 /** 状态选项值（label 由组件按当前语言解析，与模块内其它选项口径一致） */
-export const WORK_STATUS_VALUES: CalendarWorkStatus[] = ['ongoing', 'done'];
+export const WORK_STATUS_VALUES: CalendarWorkStatus[] = ['notStarted', 'ongoing', 'overdue', 'done'];
 
 /** @ 渲染片段 */
 export interface MentionSegment {

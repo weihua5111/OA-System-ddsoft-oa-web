@@ -207,16 +207,23 @@ function submitComment() {
 }
 
 /** ---------- 展示辅助 ---------- */
-/** 状态选项文案按当前语言解析（与编辑器里类型/重复/提醒选项同一口径） */
+/** 状态值 → i18n key（新增状态只需在此登记，选项与时间轴标签共用同一映射） */
+const WORK_STATUS_I18N = {
+  notStarted: 'calendar.statusNotStarted',
+  ongoing: 'calendar.statusOngoing',
+  overdue: 'calendar.statusOverdue',
+  done: 'calendar.statusDone'
+} as const;
+
 const statusOptions = computed(() =>
   WORK_STATUS_VALUES.map(value => ({
     value,
-    label: $t(value === 'done' ? 'calendar.statusDone' : 'calendar.statusOngoing')
+    label: $t(WORK_STATUS_I18N[value])
   }))
 );
 
 function statusLabel(status: CalendarWorkStatus): string {
-  return $t(status === 'done' ? 'calendar.statusDone' : 'calendar.statusOngoing');
+  return $t(WORK_STATUS_I18N[status]);
 }
 
 /** @ 渲染片段（mention 高亮，等同时分享标记） */
@@ -388,13 +395,19 @@ const MODAL_STYLE = { width: '680px', maxWidth: '94vw' };
                 {{ file.name }} ×
               </button>
             </span>
-          </div>
-          <div v-if="draftError" class="calendar-worklog-error">{{ draftError }}</div>
-          <div class="calendar-worklog-submit">
-            <NButton type="primary" size="small" :loading="submitting" :disabled="uploading" @click="submitComment">
+            <!-- 提交按钮与工具项同一行，靠 margin-left:auto 贴到最右侧 -->
+            <NButton
+              class="calendar-worklog-submit"
+              type="primary"
+              size="small"
+              :loading="submitting"
+              :disabled="uploading"
+              @click="submitComment"
+            >
               {{ $t('calendar.replySubmit') }}
             </NButton>
           </div>
+          <div v-if="draftError" class="calendar-worklog-error">{{ draftError }}</div>
         </div>
       </section>
     </div>
@@ -538,6 +551,15 @@ const MODAL_STYLE = { width: '680px', maxWidth: '94vw' };
   &.done {
     background: #00b996;
   }
+
+  /* 未开始：灰点；已超期：红点（进行中沿用默认橙色） */
+  &.notStarted {
+    background: #9ca3af;
+  }
+
+  &.overdue {
+    background: #ff434d;
+  }
 }
 
 .calendar-worklog-head {
@@ -565,6 +587,14 @@ const MODAL_STYLE = { width: '680px', maxWidth: '94vw' };
 
     &.done {
       background: #00b996;
+    }
+
+    &.notStarted {
+      background: #9ca3af;
+    }
+
+    &.overdue {
+      background: #ff434d;
     }
   }
 }
@@ -636,9 +666,9 @@ const MODAL_STYLE = { width: '680px', maxWidth: '94vw' };
   color: var(--rili-badge-work, #ff434d);
 }
 
+/* 提交按钮与工具项同一行，margin-left:auto 把按钮推到行尾；窄屏换行后仍靠右 */
 .calendar-worklog-submit {
-  display: flex;
-  justify-content: flex-end;
+  margin-left: auto;
 }
 
 .calendar-detail-footer {

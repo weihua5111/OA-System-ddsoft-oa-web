@@ -5673,12 +5673,14 @@ const local: App.I18n.Schema = {
     replyAttach: 'Attach file',
     replyAttaching: 'Uploading…',
     replyAttachRemove: 'Click to remove',
-    replySubmit: 'Reply',
+    replySubmit: 'Submit',
     replyPlaceholder: "Write a progress update. You can {'@'} people, pick a status, or attach files…",
     replyContentRequired: 'Progress content is required',
     replyAnonymous: 'Me',
     uploadFailed: 'Failed to upload attachment',
+    statusNotStarted: 'Not started',
     statusOngoing: 'In progress',
+    statusOverdue: 'Overdue',
     statusDone: 'Completed'
   },
   fileLibrary: {
