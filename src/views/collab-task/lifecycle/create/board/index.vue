@@ -9,14 +9,26 @@
  * - 交互：vuedraggable 拖拽排序 + 跨列移动（带 taskId 的卡片同步 updateTaskStatus）；
  *   顶部筛选栏支持 负责人 / 优先级 / 标题关键字；各列计数随筛选与拖拽实时联动。
  */
-import { computed, onMounted, reactive, ref } from 'vue';
-import { NButton, NEmpty, NInput, NSelect, NSpin, useMessage } from 'naive-ui';
+import { computed, onMounted, reactive, ref, h as renderH } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NRadioButton,
+  NRadioGroup,
+  NSelect,
+  NSpin,
+  useMessage
+} from 'naive-ui';
 import Draggable from 'vuedraggable';
-import { fetchViewKanban, updateTaskStatus } from '@/service/api/collab-task';
+import { fetchTaskPage, fetchViewKanban, updateTaskStatus } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task, TaskStatus } from '@/types/api/collab-task';
-import { PRIORITY_COLOR } from '@/types/api/collab-task';
+import { PRIORITY_COLOR, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import TaskDetailDrawer from '@/views/collab-task/components/TaskDetailDrawer.vue';
+import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
 
 defineOptions({ name: 'CollabTaskLifecycleCreateBoard' });
 
@@ -389,7 +401,11 @@ function applyStatic() {
   staticSeed().forEach(c => columns[c.column].push(c));
 }
 
-onMounted(load);
+onMounted(() => {
+  // 20261107-chenweihua：默认列表视图，两个数据源一起取；看板数据同时用于负责人筛选项
+  load();
+  loadList();
+});
 
 /* ================= 详情抽屉（与 create 页同款 TaskDetailDrawer） ================= */
 
@@ -410,10 +426,11 @@ function openDetail(c: BoardCard) {
   store.visit({ id: c.taskId, title: c.title });
 }
 
-/** 详情内变更后：刷新看板（状态/标题等可能被抽屉改动能落库的字段） */
+/** 详情内变更后：刷新看板与列表（状态/标题等可能被抽屉改动能落库的字段） */
 function onDetailChanged() {
   store.bump();
   load();
+  loadList();
 }
 
 /* ================= 筛选 ================= */
@@ -422,9 +439,14 @@ const keyword = ref('');
 const assigneeFilter = ref<string | null>(null);
 const priorityFilter = ref<number | null>(null);
 
+// 20261107-chenweihua：列表行数据提前声明，负责人下拉需要并上列表里的人名
+const listTasks = ref<Task[]>([]);
+
 const assigneeOptions = computed(() => {
   const names = new Set<string>();
   COLUMNS.forEach(c => columns[c.key].forEach(k => names.add(k.assignee)));
+  // 20261107-chenweihua：列表视图的人名也要并进来，否则切到列表后负责人下拉会缺项
+  listTasks.value.forEach(t => names.add(t.assigneeName || '未分配'));
   return [...names].map(n => ({ label: n, value: n }));
 });
 
@@ -468,6 +490,87 @@ function resetFilters() {
   keyword.value = '';
   assigneeFilter.value = null;
   priorityFilter.value = null;
+}
+
+/* ================= 视图切换 / 列表视图 ================= */
+
+/**
+ * 20261107-chenweihua:看板页拆成「列表 / 卡片」两种视图，默认列表。
+ * 列表直接复用新建页（/collab-task/lifecycle/create）的数据源与列定义：
+ * 同一套 fetchTaskPage + TASK_STATUS_LABEL，列宽、省略与中文映射口径完全一致，
+ * 避免两个入口各写一份表格后列宽和状态文案慢慢跑偏。
+ */
+const viewMode = ref<'list' | 'card'>('list');
+const listLoading = ref(false);
+/** 列表是否已加载过：切回列表只在首次补拉，避免每次切换都打一次接口 */
+const listLoaded = ref(false);
+
+/** 拉取列表：与新建页同口径（前 10 条、不分页） */
+async function loadList() {
+  listLoading.value = true;
+  try {
+    listTasks.value = (await fetchTaskPage({ keyword: keyword.value || undefined, pageSize: 10 })).data.list;
+    listLoaded.value = true;
+  } catch {
+    // 保留上一次的行：失败时清空会让已落库的新任务「消失」，错误提示由全局拦截器弹出
+  } finally {
+    listLoading.value = false;
+  }
+}
+
+/** 关键字只在列表视图走接口；卡片视图是本地实时过滤，输入过程中无需请求 */
+function onSearch() {
+  if (viewMode.value === 'list') loadList();
+}
+
+/** 切换视图：首次进列表时补拉一次数据；NRadioGroup 的回调值是宽泛联合类型，这里收口 */
+function onViewChange(mode: string | number | boolean) {
+  const next = mode === 'card' ? 'card' : 'list';
+  viewMode.value = next;
+  if (next === 'list' && !listLoaded.value) loadList();
+}
+
+const listColumns = computed(() => [
+  { title: '编号', key: 'code', width: 160, ellipsis: { tooltip: true } },
+  {
+    title: '标题',
+    key: 'title',
+    ellipsis: { tooltip: true },
+    render: (r: Task) => renderH('a', { style: 'cursor:pointer;color:#2080f0', onClick: () => openTask(r) }, r.title)
+  },
+  { title: '类型', key: 'type', width: 80 },
+  // status 是前端枚举字面量（TODO/…），直接渲染会显示英文，须过中文映射表
+  { title: '状态', key: 'status', width: 90, render: (r: Task) => TASK_STATUS_LABEL[r.status] },
+  { title: '创建时间', key: 'createTime', width: 170, ellipsis: { tooltip: true } }
+]);
+
+/** 打开任务详情：列表行点击与看板卡片共用同一个详情抽屉 */
+function openTask(t: Task) {
+  detailId.value = t.id;
+  showDetail.value = true;
+  store.visit(t);
+}
+
+/** 列表按负责人/优先级本地过滤，与看板筛选用同一套 P0-P3 语义 */
+const visibleTasks = computed(() =>
+  listTasks.value.filter(
+    t =>
+      (!assigneeFilter.value || (t.assigneeName || '未分配') === assigneeFilter.value) &&
+      (priorityFilter.value === null || toBadgePriority(t.priority) === priorityFilter.value)
+  )
+);
+
+/** 新建任务：与新建页共用 TaskFormDrawer，保存后两个视图一起刷新 */
+const showForm = ref(false);
+
+function openCreate() {
+  showForm.value = true;
+}
+
+function onTaskSaved() {
+  store.bump();
+  load();
+  loadList();
 }
 
 /* ================= 拖拽 ================= */
@@ -539,57 +642,82 @@ function dueMeta(c: BoardCard): { text: string; danger: boolean } {
 
 <template>
   <div class="kb-page">
-    <!-- 顶部：标题 + 统计 + 筛选栏 -->
+    <!-- 顶部单行工具条：标题 + 列表/卡片切换 + 统计 + 筛选 + 新建任务 -->
     <header class="kb-topbar">
       <div class="kb-topbar__left">
         <div class="kb-title">
           <span class="kb-title__mark" />
-          任务看板
+          任务管理
           <span v-if="usingStatic" class="kb-title__demo">演示数据</span>
         </div>
+        <!-- 20261107-chenweihua：列表 = 新建页同款表格，卡片 = 原看板，默认列表 -->
+        <NRadioGroup :value="viewMode" size="small" @update:value="onViewChange">
+          <NRadioButton value="list">列表</NRadioButton>
+          <NRadioButton value="card">卡片</NRadioButton>
+        </NRadioGroup>
         <div class="kb-sub">
-          共
-          <b>{{ totalCount }}</b>
-          张可见卡片 · 逾期
-          <b :class="{ danger: overdueCount > 0 }">{{ overdueCount }}</b>
+          <template v-if="viewMode === 'list'">
+            共
+            <b>{{ visibleTasks.length }}</b>
+            条任务
+          </template>
+          <template v-else>
+            共
+            <b>{{ totalCount }}</b>
+            张可见卡片 · 逾期
+            <b :class="{ danger: overdueCount > 0 }">{{ overdueCount }}</b>
+          </template>
           <template v-if="keyword || assigneeFilter !== null || priorityFilter !== null">（已筛选）</template>
         </div>
       </div>
-      <div class="kb-topbar__filters">
-        <NInput
-          v-model:value="keyword"
-          class="kb-search"
-          placeholder="搜索任务标题 / 描述…"
-          clearable
-          size="small"
-          round
-        >
-          <template #prefix>
-            <span class="kb-search__icon">⌕</span>
-          </template>
-        </NInput>
-        <NSelect
-          v-model:value="assigneeFilter"
-          :options="assigneeOptions"
-          placeholder="负责人"
-          size="small"
-          clearable
-          filterable
-          style="width: 140px"
-        />
-        <NSelect
-          v-model:value="priorityFilter"
-          :options="priorityOptions"
-          placeholder="优先级"
-          size="small"
-          clearable
-          style="width: 120px"
-        />
-        <NButton size="small" tertiary @click="resetFilters">重置</NButton>
+      <div class="kb-topbar__right">
+        <div class="kb-topbar__filters">
+          <NInput
+            v-model:value="keyword"
+            class="kb-search"
+            placeholder="搜索任务标题 / 编号…"
+            clearable
+            size="small"
+            round
+            @keyup.enter="onSearch"
+            @clear="onSearch"
+          >
+            <template #prefix>
+              <span class="kb-search__icon">⌕</span>
+            </template>
+          </NInput>
+          <NSelect
+            v-model:value="assigneeFilter"
+            :options="assigneeOptions"
+            placeholder="负责人"
+            size="small"
+            clearable
+            filterable
+            style="width: 140px"
+          />
+          <NSelect
+            v-model:value="priorityFilter"
+            :options="priorityOptions"
+            placeholder="优先级"
+            size="small"
+            clearable
+            style="width: 120px"
+          />
+          <NButton size="small" tertiary @click="resetFilters">重置</NButton>
+        </div>
+        <NButton type="primary" size="small" @click="openCreate">新建任务</NButton>
       </div>
     </header>
 
-    <NSpin :show="loading" content-class="kb-spin">
+    <!-- 列表视图：与新建页同款表格（列定义/取数口径一致，仅去掉重复的标题栏） -->
+    <NCard v-if="viewMode === 'list'" :bordered="false" class="kb-list-card">
+      <NSpin :show="listLoading">
+        <NDataTable size="small" :bordered="false" :columns="listColumns" :data="visibleTasks" :pagination="false" />
+        <NEmpty v-if="!listLoading && visibleTasks.length === 0" description="暂无任务" />
+      </NSpin>
+    </NCard>
+
+    <NSpin v-else :show="loading" content-class="kb-spin">
       <main class="kb-board">
         <section v-for="col in COLUMNS" :key="col.key" class="kb-col">
           <div class="kb-col__accent" :style="{ background: col.accent }" />
@@ -674,6 +802,8 @@ function dueMeta(c: BoardCard): { text: string; danger: boolean } {
 
     <!-- 任务详情：与任务新建页共用同一抽屉组件 -->
     <TaskDetailDrawer v-model:show="showDetail" :task-id="detailId" @changed="onDetailChanged" />
+    <!-- 新建任务：与新建页同一个表单弹框，保存后看板与列表一起刷新 -->
+    <TaskFormDrawer v-model:show="showForm" :task="null" @saved="onTaskSaved" />
   </div>
 </template>
 
@@ -691,13 +821,18 @@ function dueMeta(c: BoardCard): { text: string; danger: boolean } {
 }
 
 /* ===== 顶栏 ===== */
+/*
+ * 20261107-chenweihua：顶栏原来「标题/统计」竖排两块 + 筛选栏，视觉上是两行高度。
+ * 改为横向单行：标题、列表/卡片切换、统计、筛选、新建任务全部居中对齐，
+ * 窄屏放不下时才由 flex-wrap 折行，正常宽度下必须保持一行。
+ */
 .kb-topbar {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px 16px;
   flex-wrap: wrap;
-  padding: 16px 20px;
+  padding: 12px 16px;
   background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(235, 238, 244, 0.9);
@@ -706,8 +841,17 @@ function dueMeta(c: BoardCard): { text: string; danger: boolean } {
 }
 .kb-topbar__left {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.kb-topbar__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
 }
 .kb-title {
   display: flex;
@@ -754,6 +898,18 @@ function dueMeta(c: BoardCard): { text: string; danger: boolean } {
 }
 .kb-search__icon {
   color: #9aa2ad;
+}
+
+/* ===== 列表视图 ===== */
+/* 20261107-chenweihua：列表卡片跟随页面纵向撑满，与看板区视觉边界一致 */
+.kb-list-card {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(235, 238, 244, 0.9);
+  border-radius: 14px;
+}
+.kb-list-card :deep(.n-card__content) {
+  padding: 12px;
 }
 
 /* ===== 看板 ===== */
