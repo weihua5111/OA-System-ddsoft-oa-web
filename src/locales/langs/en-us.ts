@@ -790,6 +790,8 @@ const local: App.I18n.Schema = {
     'avue-config': 'Avue Config',
     'avue-config-list': 'Config List',
     'avue-config-preview': 'Avue Config Preview',
+    // 20261107-chenweihua：Super Form Config（backend flowengine-super-form module）
+    'super-form': 'Super Form',
     'avue-demo': 'Avue Demo',
     // 20260901-补齐文件管理路由英文文案
     filemanager: 'File Manager',
