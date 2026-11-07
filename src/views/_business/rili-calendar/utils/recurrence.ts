@@ -101,9 +101,7 @@ export function weekdayLabel(value: number): string {
 
 /** 第几周文案：5 读作「最后」，与常见日历口径一致 */
 export function weekOrdinalLabel(value: number): string {
-  return value >= 5
-    ? $t('calendar.recurWeekLast')
-    : $t('calendar.recurWeekNth', { n: value });
+  return value >= 5 ? $t('calendar.recurWeekLast') : $t('calendar.recurWeekNth', { n: value });
 }
 
 /** 月份文案 */

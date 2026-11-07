@@ -12,11 +12,7 @@
  *  3. 纯 TS 模块，取当前登录用户不能依赖 store 单例的 import 时序，
  *     作者信息由调用方传入（页面层从 auth store 取）。
  */
-import type {
-  CalendarAttachment,
-  CalendarRecurrenceDetail,
-  PersonalCalendarEvent
-} from '@/service/api/oa/calendar';
+import type { CalendarAttachment, CalendarRecurrenceDetail, PersonalCalendarEvent } from '@/service/api/oa/calendar';
 
 const STORE_KEY = 'rili-calendar-collab-v1';
 

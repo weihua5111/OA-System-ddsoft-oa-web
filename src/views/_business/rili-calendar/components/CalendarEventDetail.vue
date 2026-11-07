@@ -17,11 +17,11 @@
  */
 import { computed, reactive, ref, watch } from 'vue';
 import { NButton, NInput, NModal, NSelect } from 'naive-ui';
-import { useAuthStore } from '@/store/modules/auth';
 import { fetchUploadFile } from '@/service/api/system/oss';
 import type { CalendarAttachment, PersonalCalendarEvent } from '@/service/api/oa/calendar';
-import { $t } from '@/locales';
+import { useAuthStore } from '@/store/modules/auth';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import {
   WORK_STATUS_VALUES,
@@ -335,8 +335,9 @@ const MODAL_STYLE = { width: '680px', maxWidth: '94vw' };
                   v-for="(segment, index) in renderSegments(comment)"
                   :key="index"
                   :class="{ mention: segment.mention }"
-                  >{{ segment.text }}</span
                 >
+                  {{ segment.text }}
+                </span>
               </p>
               <div v-if="comment.attachments.length" class="calendar-worklog-files">
                 <button
@@ -390,13 +391,7 @@ const MODAL_STYLE = { width: '680px', maxWidth: '94vw' };
           </div>
           <div v-if="draftError" class="calendar-worklog-error">{{ draftError }}</div>
           <div class="calendar-worklog-submit">
-            <NButton
-              type="primary"
-              size="small"
-              :loading="submitting"
-              :disabled="uploading"
-              @click="submitComment"
-            >
+            <NButton type="primary" size="small" :loading="submitting" :disabled="uploading" @click="submitComment">
               {{ $t('calendar.replySubmit') }}
             </NButton>
           </div>

@@ -273,7 +273,11 @@ function handleSelectItem(item: CalendarItem) {
 }
 
 /** 保存（新建 / 编辑）：成功后 usePersonalEvents 已刷新数据，这里只收尾编辑器与提示 */
-async function handleSubmit(payload: CalendarEventSavePayload, id: string | null, collaborators: CalendarCollaborator[]) {
+async function handleSubmit(
+  payload: CalendarEventSavePayload,
+  id: string | null,
+  collaborators: CalendarCollaborator[]
+) {
   try {
     const saved = id ? await updateEvent(id, payload) : await createEvent(payload);
     // 协同人按序列归属落库；新建时以接口返回的真实 id 为键
