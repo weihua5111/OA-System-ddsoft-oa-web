@@ -590,7 +590,9 @@ const AVUE_CONFIG_PREVIEW_ROUTE: ManualRoute = {
     icon: 'lucide:eye',
     constant: true,
     hideInMenu: true,
-    keepAlive: false
+    keepAlive: false,
+    // 20261108：预览页铺满内容区，去掉框架 page-host 的 16px 四周留白
+    noPadding: true
   }
 };
 

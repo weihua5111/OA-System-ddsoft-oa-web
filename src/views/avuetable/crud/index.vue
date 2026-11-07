@@ -507,8 +507,9 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+/* 20261108：预览页铺满内容区，页面自身不再留白（框架层的 16px 由路由 meta.noPadding 豁免） */
 .avue-runtime-page {
-  padding: 16px;
+  padding: 0;
 }
 .avue-crud-container {
   min-height: 400px;
