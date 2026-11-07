@@ -18,6 +18,7 @@
  * routes/index.ts 的一条路由 + extended-views.ts 的一条视图登记。
  */
 import { computed, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import {
   NButton,
   NCard,
@@ -42,6 +43,7 @@ defineOptions({ name: 'CollabTaskWorkbench' });
 
 const message = useMessage();
 const store = useCollabTaskStore();
+const router = useRouter();
 
 /* ======================= 列定义（与后端状态一一映射） ======================= */
 
@@ -338,6 +340,14 @@ function openEdit(task: Task): void {
   showForm.value = true;
 }
 
+/**
+ * 进入原任务详情页（/collab-task/report/detail/:id?）。
+ * 旧看板是开新窗口，这里改成站内跳转：详情页本身就是完整页面，免得用户开一堆标签页。
+ */
+function openDetail(task: Task): void {
+  router.push(`/collab-task/report/detail/${task.id}`);
+}
+
 /** TaskFormDrawer 保存成功：关弹框 + 重取数据（新建与编辑都走这里） */
 async function onTaskSaved(): Promise<void> {
   showForm.value = false;
@@ -465,7 +475,7 @@ async function removeTask(task: Task): Promise<void> {
         <tbody>
           <tr v-for="task in visibleTasks" :key="task.id" :class="{ 'wb-table__row--done': task.status === 'DONE' }">
             <td>
-              <div class="wb-item__title">{{ task.title }}</div>
+              <div class="wb-item__title wb-item__title--link" @click="openDetail(task)">{{ task.title }}</div>
               <div v-if="plainDescription(task)" class="wb-item__note">{{ plainDescription(task) }}</div>
             </td>
             <td>{{ task.assigneeName || '未分配' }}</td>
@@ -494,6 +504,7 @@ async function removeTask(task: Task): Promise<void> {
             <td :class="{ 'wb-due--danger': isOverdue(task) }">{{ dueDateOf(task) || '未排期' }}</td>
             <td>
               <NSpace size="small" :wrap="false">
+                <NButton text size="tiny" type="primary" @click="openDetail(task)">查看</NButton>
                 <NButton text size="tiny" type="primary" @click="openEdit(task)">编辑</NButton>
                 <NPopconfirm @positive-click="removeTask(task)">
                   <template #trigger>
@@ -538,6 +549,7 @@ async function removeTask(task: Task): Promise<void> {
             draggable="true"
             @dragstart="onDragStart($event, task)"
             @dragend="onDragEnd"
+            @click="openDetail(task)"
           >
             <div class="wb-card-item__head">
               <span class="wb-badge" :style="badgeStyle(priorityMeta(task.priority))">
@@ -557,7 +569,7 @@ async function removeTask(task: Task): Promise<void> {
               <span>{{ task.assigneeName || '未分配' }}</span>
               <span :class="{ 'wb-due--danger': isOverdue(task) }">{{ dueDateOf(task) || '未排期' }}</span>
             </div>
-            <div class="wb-card-item__ops">
+            <div class="wb-card-item__ops" @click.stop>
               <NButton text size="tiny" type="primary" @click="openEdit(task)">编辑</NButton>
               <NPopconfirm @positive-click="removeTask(task)">
                 <template #trigger>
@@ -719,6 +731,9 @@ async function removeTask(task: Task): Promise<void> {
 .wb-table {
   width: 100%;
   border-collapse: collapse;
+  /* 固定布局：列宽由表头决定，任务标题列拿剩余宽度并用省略号截断，
+     这样单元格内容可以一律 single-line，且长标题不会把表格横向撑爆 */
+  table-layout: fixed;
   font-size: 13px;
   color: #1f2937;
 }
@@ -729,6 +744,11 @@ async function removeTask(task: Task): Promise<void> {
   text-align: left;
   vertical-align: middle;
   border-bottom: 1px solid rgba(235, 238, 244, 0.9);
+}
+
+/* 单元格内容一律单行：负责人、状态、日期等被挤成两行会让整张表高低不齐 */
+.wb-table td {
+  white-space: nowrap;
 }
 
 .wb-table th {
@@ -747,22 +767,54 @@ async function removeTask(task: Task): Promise<void> {
   color: #9aa2ad;
 }
 
+/* 固定布局下这些列必须给明确宽度（写 1% 会被压成十几像素导致文字溢出） */
+.wb-table__owner {
+  width: 110px;
+}
+
+.wb-table__priority {
+  width: 96px;
+}
+
+.wb-table__status {
+  width: 90px;
+}
+
+.wb-table__progress {
+  width: 150px;
+}
+
+.wb-table__due {
+  width: 110px;
+}
+
+.wb-table__ops {
+  width: 150px;
+}
+
 .wb-table__owner,
 .wb-table__priority,
 .wb-table__status,
 .wb-table__due,
 .wb-table__ops {
-  width: 1%;
   white-space: nowrap;
 }
 
-.wb-table__progress {
-  width: 140px;
-}
-
 .wb-item__title {
+  overflow: hidden;
   font-weight: 600;
   color: #1f2937;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 标题可点进任务详情：给出指针与悬停反馈，让「能点」这件事可被感知 */
+.wb-item__title--link {
+  cursor: pointer;
+}
+
+.wb-item__title--link:hover {
+  color: #2080f0;
 }
 
 /* 描述只留一行预览，避免富文本把表格撑高 */
