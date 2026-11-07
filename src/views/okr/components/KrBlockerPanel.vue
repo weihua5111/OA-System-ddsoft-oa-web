@@ -23,6 +23,7 @@ import { computed, reactive, ref } from 'vue';
 import EmptyState from '@/views/okr/components/EmptyState.vue';
 import OkrWriteDrawer from '@/views/okr/components/OkrWriteDrawer.vue';
 import StatusBadge from '@/views/okr/components/StatusBadge.vue';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { useOkrUserOptions } from '@/views/okr/composables/useOkrUserOptions';
 import { PLACEHOLDER, formatDateTime } from '@/views/okr/utils/format';
 import { BLOCKER_SEVERITY_LABEL, BLOCKER_STATUS_LABEL } from '@/types/api/okr';
@@ -58,6 +59,15 @@ const emit = defineEmits<{
 
 const users = useOkrUserOptions();
 
+/**
+ * 20261107-chenweihua：负责人 / 升级对象都改走人员选择器（带组织树与搜索）。
+ * 两个字段各用一个实例：登记负责人可为空，升级对象必填，分开后回调不需要再判断「回填到哪个字段」。
+ */
+const createUserSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+const escalateUserSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+/** 登记负责人姓名回显（不提交） */
+const createOwnerName = ref('');
+
 /* ---------- 未了结 / 已了结分组 ---------- */
 
 /** 未闭环的两态排前面：风险看板与本页共用同一判据（open + resolving） */
@@ -83,8 +93,23 @@ function openCreate(): void {
   createForm.description = '';
   createForm.severity = 'medium';
   createForm.ownerId = null;
+  createOwnerName.value = '';
   createForm.dueDate = '';
   showCreate.value = true;
+}
+
+/** 打开登记负责人选择器（可选，确认空列表即清空） */
+function openCreateOwner(): void {
+  createUserSelectorRef.value?.show(
+    createForm.ownerId ? [{ id: createForm.ownerId, name: createOwnerName.value }] : []
+  );
+}
+
+/** 登记负责人回调：空数组表示取消选择 */
+function handleCreateOwnerConfirm(list: Array<{ id: string | number; name: string }>): void {
+  const first = list[0] ?? null;
+  createForm.ownerId = first ? String(first.id) : null;
+  createOwnerName.value = first?.name ?? '';
 }
 
 function setTitle(value: string): void {
@@ -97,10 +122,6 @@ function setDescription(value: string): void {
 
 function setSeverity(value: BlockerSeverity | string | number): void {
   createForm.severity = value as BlockerSeverity;
-}
-
-function setOwner(value: string | null): void {
-  createForm.ownerId = value;
 }
 
 function setDueDate(value: string | null): void {
@@ -152,6 +173,13 @@ const reasonHint = computed(() => {
   return '升级后该阻塞会进入上级的风险看板；已解决或已关闭的不能再升级。';
 });
 
+/** 升级对象姓名回显：查人员选项，查不到（尚未加载完）时退回显示 id，不留空白 */
+const escalateDisplayName = computed(() => {
+  const id = reasonModal.escalateTo;
+  if (!id) return '';
+  return users.options.value.find(option => option.value === id)?.label ?? id;
+});
+
 function openReason(kind: PendingKind, id: string): void {
   reasonModal.kind = kind;
   reasonModal.id = id;
@@ -164,8 +192,15 @@ function setReasonText(value: string): void {
   reasonModal.text = value;
 }
 
-function setEscalateTo(value: string | null): void {
-  reasonModal.escalateTo = value;
+/** 打开升级对象选择器（必填；空列表保持未选，提交时由 submitReason 拦截） */
+function openEscalateOwner(): void {
+  escalateUserSelectorRef.value?.show(reasonModal.escalateTo ? [{ id: reasonModal.escalateTo, name: '' }] : []);
+}
+
+/** 升级对象回调：只取第一人 */
+function handleEscalateOwnerConfirm(list: Array<{ id: string | number; name: string }>): void {
+  const first = list[0];
+  reasonModal.escalateTo = first ? String(first.id) : null;
 }
 
 function submitReason(): void {
@@ -279,53 +314,68 @@ function escalationText(blocker: OkrBlocker): string {
     -->
     <OkrWriteDrawer
       mode="modal"
+      width="1040px"
       :show="showCreate"
       title="登记阻塞"
       @update:show="showCreate = $event"
       @submit="submitCreate"
     >
-      <NForm label-placement="top" :show-feedback="false">
-        <NFormItem label="阻塞标题">
-          <NInput :value="createForm.title" placeholder="一句话说清卡在哪里" @update:value="setTitle" />
-        </NFormItem>
-        <NFormItem label="影响说明">
-          <NInput
-            :value="createForm.description"
-            type="textarea"
-            :rows="3"
-            placeholder="影响范围、耽误了哪条链路（选填）"
-            @update:value="setDescription"
-          />
-        </NFormItem>
-        <NFormItem label="严重程度">
-          <NRadioGroup :value="createForm.severity" @update:value="setSeverity">
-            <NRadioButton v-for="(label, code) in BLOCKER_SEVERITY_LABEL" :key="code" :value="code">
-              {{ label }}
-            </NRadioButton>
-          </NRadioGroup>
-        </NFormItem>
-        <NFormItem label="负责人（默认取 KR 负责人）">
-          <NSelect
-            :value="createForm.ownerId"
-            :options="users.options.value"
-            :loading="users.loading.value"
-            filterable
-            clearable
-            placeholder="选填"
-            @update:value="setOwner"
-          />
-        </NFormItem>
-        <NFormItem label="期望解决日期">
-          <NDatePicker
-            :formatted-value="createForm.dueDate"
-            type="date"
-            value-format="yyyy-MM-dd"
-            clearable
-            class="okr-blocker-panel__date"
-            @update:formatted-value="setDueDate"
-          />
-        </NFormItem>
+      <!-- 20261107-chenweihua：与其他 OKR 新建弹框统一 —— 三列、标签在左 -->
+      <NForm label-placement="left" label-width="112" :show-feedback="false">
+        <NGrid :cols="3" :x-gap="16" :y-gap="12">
+          <NGridItem :span="3">
+            <NFormItem label="阻塞标题">
+              <NInput :value="createForm.title" placeholder="一句话说清卡在哪里" @update:value="setTitle" />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="严重程度">
+              <NRadioGroup :value="createForm.severity" @update:value="setSeverity">
+                <NRadioButton v-for="(label, code) in BLOCKER_SEVERITY_LABEL" :key="code" :value="code">
+                  {{ label }}
+                </NRadioButton>
+              </NRadioGroup>
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="负责人（可空）">
+              <NInput
+                class="okr-blocker-panel__picker"
+                :value="createOwnerName"
+                placeholder="点击选择（默认取 KR 负责人）"
+                readonly
+                @click="openCreateOwner"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="期望解决日期">
+              <NDatePicker
+                :formatted-value="createForm.dueDate"
+                type="date"
+                value-format="yyyy-MM-dd"
+                clearable
+                class="okr-blocker-panel__date"
+                @update:formatted-value="setDueDate"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem :span="3">
+            <NFormItem label="影响说明">
+              <NInput
+                :value="createForm.description"
+                type="textarea"
+                :rows="3"
+                placeholder="影响范围、耽误了哪条链路（选填）"
+                @update:value="setDescription"
+              />
+            </NFormItem>
+          </NGridItem>
+        </NGrid>
       </NForm>
+
+      <!-- 登记负责人选择器：z-index 盖过外层弹框 -->
+      <UserSelector ref="createUserSelectorRef" :limit="1" :z-index="4000" @confirm="handleCreateOwnerConfirm" />
     </OkrWriteDrawer>
 
     <!-- 解决 / 关闭 / 升级：三个动作共用一个弹框，只有正文控件与必填判据不同 -->
@@ -337,14 +387,13 @@ function escalationText(blocker: OkrBlocker): string {
       @update:show="reasonModal.show = $event"
       @submit="submitReason"
     >
-      <NSelect
+      <NInput
         v-if="reasonModal.kind === 'escalate'"
-        :value="reasonModal.escalateTo"
-        :options="users.options.value"
-        :loading="users.loading.value"
-        filterable
-        placeholder="选择升级对象"
-        @update:value="setEscalateTo"
+        class="okr-blocker-panel__picker"
+        :value="escalateDisplayName"
+        placeholder="点击选择升级对象"
+        readonly
+        @click="openEscalateOwner"
       />
       <NInput
         v-else
@@ -355,11 +404,18 @@ function escalationText(blocker: OkrBlocker): string {
         @update:value="setReasonText"
       />
       <p class="okr-blocker-panel__reason-hint">{{ reasonHint }}</p>
+      <!-- 升级对象选择器 -->
+      <UserSelector ref="escalateUserSelectorRef" :limit="1" :z-index="4000" @confirm="handleEscalateOwnerConfirm" />
     </OkrWriteDrawer>
   </div>
 </template>
 
 <style scoped>
+/* 只读输入框：整块可点，提示可唤起人员选择器 */
+.okr-blocker-panel__picker :deep(input) {
+  cursor: pointer;
+}
+
 .okr-blocker-panel {
   display: flex;
   flex-direction: column;
