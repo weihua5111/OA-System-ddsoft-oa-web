@@ -28,15 +28,23 @@ import {
 import type { DataTableColumns } from 'naive-ui';
 // 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
 // ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
-import { DocumentTextOutline, RefreshOutline } from '@vicons/ionicons5';
+import { DocumentTextOutline, ListOutline, RefreshOutline } from '@vicons/ionicons5';
+import { CONTRACT_TYPE_MAP } from '../types';
 import type {
   ContractDashboardStatistics,
   ContractDetail,
   ContractStatistics,
+  ContractType,
   HealthIndicator as HealthIndicatorType,
   YearContractData
 } from '../types';
-import { fetchContractDashboard, fetchContractPrice, fetchHealthIndicator, fetchYearContractCount } from '../api';
+import {
+  fetchContractDashboard,
+  fetchContractListWithPage,
+  fetchContractPrice,
+  fetchHealthIndicator,
+  fetchYearContractCount
+} from '../api';
 import { ContractChart, HealthIndicator, StatsCards } from './components';
 
 const router = useRouter();
@@ -78,6 +86,14 @@ const currentYear = ref<string>(new Date().getFullYear().toString());
 /** 待办合同列表 */
 const todoContractList = ref<ContractDetail[]>([]);
 
+/** 金额展示：千分位 + 两位小数（后端金额可能是字符串，统一 Number 收口） */
+function formatMoney(value?: number | string): string {
+  const amount = Number(value);
+  return Number.isFinite(amount)
+    ? `￥${amount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    : '-';
+}
+
 /** 表格列定义 */
 const columns: DataTableColumns<ContractDetail> = [
   {
@@ -90,15 +106,35 @@ const columns: DataTableColumns<ContractDetail> = [
     title: '合同分类',
     key: 'type',
     width: 100,
-    ellipsis: { tooltip: true }
+    ellipsis: { tooltip: true },
+    // 后端下发枚举值，页面展示中文分类名
+    render: row => CONTRACT_TYPE_MAP[row.type as ContractType]?.label || '-'
   },
   {
     title: '合同金额',
     key: 'contractMoney',
     width: 120,
-    ellipsis: { tooltip: true }
+    align: 'right',
+    ellipsis: { tooltip: true },
+    render: row => formatMoney(row.contractMoney ?? row.amount)
   }
 ];
+
+/**
+ * 20261107-chenweihua-首页合同表格加载真实数据
+ *
+ * 原先 todoContractList 恒为空数组，页面永远只有「无数据」。
+ * 这里复用合同列表页同一分页接口取最近 5 条；失败只清空表格，不影响其它统计区。
+ */
+async function loadTodoContractList() {
+  try {
+    const res = await fetchContractListWithPage({ pageNo: 1, pageSize: 5 });
+    todoContractList.value = res?.code === '0' || res?.code === 0 ? res.data?.list || [] : [];
+  } catch (error) {
+    console.error('加载首页合同列表失败:', error);
+    todoContractList.value = [];
+  }
+}
 
 /** 加载合同首页数据 */
 async function loadDashboardData() {
@@ -109,7 +145,8 @@ async function loadDashboardData() {
       fetchContractDashboard(),
       fetchContractPrice(currentQuarter.value),
       fetchYearContractCount(currentYear.value),
-      fetchHealthIndicator(currentYear.value)
+      fetchHealthIndicator(currentYear.value),
+      loadTodoContractList()
     ]);
 
     if (dashboardRes?.code === '0' || dashboardRes?.code === 0) {
@@ -173,14 +210,25 @@ async function handleYearChange(year: string) {
   }
 }
 
-/** 统计卡片点击 */
+/** 统计卡片点击：统一进合同管理列表页 */
 function handleCardClick(type: string) {
-  router.push({ name: 'contract_contract_list', query: { filter: type } });
+  router.push({ name: 'oa_contract_list', query: { filter: type } });
 }
 
-/** 查看合同详情 */
-function goToContractDetail(contract: ContractDetail) {
-  router.push({ name: 'contract_contract_detail', query: { id: contract.id } });
+/** 打开合同管理列表页（首页表格行点击 / 右上角「合同管理」按钮共用） */
+function goToContractList() {
+  router.push({ name: 'oa_contract_list' });
+}
+
+/**
+ * 表格行属性：Naive UI 的 NDataTable 没有 row-click 事件，
+ * 行点击必须通过 row-props 注入 onClick（原写法点了没反应）。
+ */
+function rowProps() {
+  return {
+    style: 'cursor: pointer;',
+    onClick: goToContractList
+  };
 }
 
 /** 跳转新建合同（20261105-chenweihua：'addcontract' 路由名不存在，改走已注册的 oa_contract_add） */
@@ -249,6 +297,13 @@ onMounted(() => {
                   </NTabPane>
                 </NTabs>
                 <NSpace :size="8">
+                  <!-- 合同管理：与新建/刷新同放右侧，进入合同列表页 -->
+                  <NButton size="small" @click="goToContractList">
+                    <template #icon>
+                      <NIcon :component="ListOutline" aria-hidden="true" />
+                    </template>
+                    合同管理
+                  </NButton>
                   <NButton type="primary" size="small" @click="goToAddContract">
                     <template #icon>
                       <NIcon :component="DocumentTextOutline" aria-hidden="true" />
@@ -272,7 +327,7 @@ onMounted(() => {
               :loading="loading"
               size="small"
               :row-key="(row: ContractDetail) => row.id"
-              @row-click="goToContractDetail"
+              :row-props="rowProps"
             />
           </NCard>
         </NGi>
@@ -438,7 +493,8 @@ onMounted(() => {
 }
 
 .todo-card {
-  min-height: 300px;
+  /* 20261107-chenweihua-原 300px 空卡片过高，按需求收缩 1/3 */
+  min-height: 200px;
 }
 
 /* 底部三个卡片等高 + 高度压缩（20261105-chenweihua） */

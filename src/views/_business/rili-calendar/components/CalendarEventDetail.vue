@@ -258,7 +258,8 @@ function timeRangeText(event: PersonalCalendarEvent): string {
   return `${dayOf(start)} ${minuteOf(start)} ~ ${dayOf(event.endTime)} ${minuteOf(event.endTime)}`;
 }
 
-const MODAL_STYLE = { width: '680px', maxWidth: '94vw' };
+// 20261107-chenweihua-加大详情弹窗宽度：工作情况时间轴 / 正文在 680px 下换行过密
+const MODAL_STYLE = { width: '960px', maxWidth: '94vw' };
 </script>
 
 <template>
