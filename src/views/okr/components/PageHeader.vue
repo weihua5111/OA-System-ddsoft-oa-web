@@ -10,13 +10,19 @@ withDefaults(
     title: string;
     /** 标题下方的说明文字 */
     description?: string;
+    /**
+     * 20261107-chenweihua：紧凑单行模式。
+     * 总览看板右侧是两个筛选器 + 一个按钮，与左侧标题叠成两行会让首屏少掉一整块内容区高度；
+     * 单行模式下标题、说明、操作区同一水平线排布。其余页面不传，保持原有上下结构。
+     */
+    inline?: boolean;
   }>(),
-  { description: '' }
+  { description: '', inline: false }
 );
 </script>
 
 <template>
-  <header class="okr-page-header">
+  <header class="okr-page-header" :class="{ 'okr-page-header--inline': inline }">
     <div class="okr-page-header__titles">
       <h1 class="okr-page-header__title">{{ title }}</h1>
       <p v-if="description" class="okr-page-header__desc">{{ description }}</p>
@@ -58,10 +64,43 @@ withDefaults(
   flex-shrink: 0;
 }
 
+/* 单行模式：标题、说明、操作区同排；说明过长时省略，避免把筛选器挤出屏幕 */
+.okr-page-header--inline {
+  align-items: center;
+}
+
+.okr-page-header--inline .okr-page-header__titles {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--okr-space-inline);
+}
+
+.okr-page-header--inline .okr-page-header__title {
+  flex-shrink: 0;
+}
+
+.okr-page-header--inline .okr-page-header__desc {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @media (max-width: 768px) {
   .okr-page-header {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  /* 窄屏放不下「说明 + 筛选器」一行：说明换行展示，不截断信息 */
+  .okr-page-header--inline .okr-page-header__titles {
+    flex-wrap: wrap;
+  }
+
+  .okr-page-header--inline .okr-page-header__desc {
+    white-space: normal;
   }
 }
 </style>

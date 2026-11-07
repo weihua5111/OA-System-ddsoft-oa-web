@@ -11,7 +11,7 @@
  * 1. 🔴 评分表曾整列渲染成 `[object Object]`（行数据挂了实体对象）；
  * 2. 🔴 详情页无 ?id= 时不得用别的目标的数据填空；
  * 3. 打卡页待打卡列表必须一条一卡，且卡片带权重与达成率；
- * 4. 🔴 负责人下拉曾因为 `const users = useOkrUserOptions()` 不解构而永远是 Ref 对象；
+ * 4. 🔴 负责人平铺下拉在人员多时要翻几百项，20261107 改为选择器：只读回显框 + 选中回填 ownerId；
  * 5. 🔴 范围下拉（deptId）曾经零调用方，选了也不影响请求参数。
  */
 import { flushPromises, mount } from '@vue/test-utils';
@@ -25,7 +25,7 @@ import ObjectiveDetail from '../objective/detail.vue';
 import ObjectiveList from '../objective/index.vue';
 import Score from '../score/index.vue';
 import { KEY_RESULTS, calls, resetBackend } from './fakeBackend';
-import { naiveStubs } from './uiStubs';
+import { SelectorStub, naiveStubs } from './uiStubs';
 
 vi.mock('@/service/request', async () => {
   const fake = await import('./fakeBackend');
@@ -162,16 +162,17 @@ describe('OKR 缺陷回归', () => {
     wrapper.unmount();
   });
 
-  it('🔴 负责人下拉拿到的是数组而不是 Ref 对象（不解构就永远是空下拉）', async () => {
+  it('🔴 负责人改为选择器：不再平铺下拉，选中后只读框回显姓名', async () => {
     const { wrapper } = await mountPage('/okr/objective', ObjectiveList);
     await pickButton(wrapper.findAll('button'), '+ 新建目标')?.trigger('click');
     await settle();
-    const owner = pickSelect(wrapper.findAll('select'), 'u1');
-    expect(owner).toBeTruthy();
-    const labels = owner?.findAll('option').map(option => option.text());
-    // 选项文案是「姓名（部门）」，值必须是真实 userId —— 姓名进 body 后端直接 400
-    expect(labels).toContain('张伟（产品研发部）');
-    expect(labels).toContain('王强（增长运营部）');
+    // 平铺下拉已经删除：表单里不应再出现带 userId 选项的 select
+    expect(pickSelect(wrapper.findAll('select'), 'u1')).toBeUndefined();
+    const owner = wrapper.find('input[placeholder="点击选择负责人"]');
+    expect(owner.exists()).toBe(true);
+    wrapper.findComponent(SelectorStub).vm.$emit('confirm', [{ id: 'u1', name: '张伟' }]);
+    await settle();
+    expect((owner.element as HTMLInputElement).value).toBe('张伟');
     wrapper.unmount();
   });
 

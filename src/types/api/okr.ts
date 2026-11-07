@@ -311,6 +311,8 @@ export interface OkrObjective {
   projectId: string | null;
   projectNo: string | null;
   isPublic: BoolFlag;
+  /** 附件 JSON 数组文本：[{"ossId":"..","name":"文件名","url":"访问路径"}]；null 表示没有附件 */
+  attachJson: string | null;
   abandonReason: string | null;
   sortOrder: number;
   createTime: string;
@@ -794,6 +796,8 @@ export interface OkrObjectiveCmd {
   projectId?: string;
   projectNo?: string;
   isPublic?: BoolFlag;
+  /** 附件 JSON 数组文本；编辑弹框总是提交完整数组，"[]" 表示清空 */
+  attachJson?: string;
   sortOrder?: number;
 }
 

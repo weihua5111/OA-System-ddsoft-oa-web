@@ -20,11 +20,12 @@
  * 20261010-chenweihua:目标级汇总分用 calcObjectiveScore(krs) 前端算，不落库 ——
  * 后端若要持久化需另加字段（v3.1 §M6 的「目标区不奖不罚」依赖这个口径）。
  */
-import { computed, h, onMounted, reactive, ref, watchEffect } from 'vue';
+import { computed, h, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 // 20261010-chenweihua:NButton 在 render 函数里以 h() 调用，模板自动按需导入管不到，
 // 故此处显式 import；模板里直接写的 N* 组件仍不手动 import。
 import { NButton } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
 import {
   abandonObjective,
   createObjective,
@@ -37,6 +38,9 @@ import {
   updateObjectiveParent
 } from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
+import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
+import FileUpload from '@/components/custom/file-upload.vue';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import StatCard from '@/views/okr/components/StatCard.vue';
 import StatusBadge from '@/views/okr/components/StatusBadge.vue';
@@ -47,14 +51,15 @@ import PageHeader from '@/views/okr/components/PageHeader.vue';
 import EmptyState from '@/views/okr/components/EmptyState.vue';
 import ObjectiveCard from '@/views/okr/components/ObjectiveCard.vue';
 import { useOkrPage } from '@/views/okr/composables/useOkrPage';
-import { useOkrUserOptions } from '@/views/okr/composables/useOkrUserOptions';
 import { calcObjectiveScore } from '@/views/okr/utils/score';
+import { serializeAttachments, toUploadFileList } from '@/views/okr/utils/attach';
 import { TOP_PARENT_ID, buildObjectiveTree, collectSubtreeIds } from '@/views/okr/utils/tree';
 import { PLACEHOLDER } from '@/views/okr/utils/format';
 import { notifyError, notifyWarn } from '@/views/okr/utils/notify';
 import { KR_TYPE_LABEL } from '@/types/api/okr';
 import type { BoolFlag, KrType, OkrKeyResult, OkrObjective, OkrObjectiveCmd } from '@/types/api/okr';
 import type { OkrObjectiveTreeNode } from '@/views/okr/utils/tree';
+import type { DeptItem } from '@/components/DeptSelectorModal.vue';
 
 const router = useRouter();
 const store = useOkrStore();
@@ -66,25 +71,10 @@ const { data: krs } = useOkrPage(fetchKeyResults);
 const { data: cycles } = useOkrPage(() => fetchCycles());
 const { data: teams } = useOkrPage(() => fetchTeams());
 
-/**
- * 🔴 这里必须解构，不能 `const users = useOkrUserOptions()`：
- * Vue 只展开 setup **顶层**的 ref，模板里 `users.options` 拿到的是 Ref 对象本身，
- * NSelect 收到一个 `{value: [...]}` 就当没有选项——负责人下拉永远是空的。
- */
-const { options: userOptions, loading: usersLoading, failed: usersFailed, load: loadUsers } = useOkrUserOptions();
-// loadUsers() 内部已 try/catch，不会 reject，这里不需要 void 吞 Promise
-onMounted(loadUsers);
-
-/** 负责人列表拉取失败必须可见：不然用户对着空下拉框，只能以为「系统里没人」 */
-watchEffect(() => {
-  if (usersFailed.value) notifyError(new Error('负责人列表加载失败，请检查权限或稍后重试'));
-});
-
 /* ---------- 选项 ---------- */
 
 /** 已归档周期只读（后端 assertCycleWritable 直接拒），选到提交只会报错，校验放在选项层 */
 const writableCycles = computed(() => (cycles.value ?? []).filter(c => c.status !== 'archived'));
-const teamOptions = computed(() => (teams.value ?? []).map(t => ({ label: t.name, value: t.id })));
 const typeOptions: Array<{ label: string; value: KrType }> = [
   { label: KR_TYPE_LABEL.committed, value: 'committed' },
   { label: KR_TYPE_LABEL.aspirational, value: 'aspirational' }
@@ -144,8 +134,12 @@ interface ObjectiveForm {
   title: string;
   cycleId: string;
   ownerId: string;
+  /** 负责人姓名，仅用于只读输入框回显，不提交（后端 @Translation 回填） */
+  ownerName: string;
   parentId: string;
   deptId: string;
+  /** 部门名称，仅用于只读输入框回显，不提交 */
+  deptName: string;
   objectiveType: KrType;
   weight: number;
   isPublic: BoolFlag;
@@ -157,14 +151,57 @@ const form = reactive<ObjectiveForm>({
   title: '',
   cycleId: '',
   ownerId: '',
+  ownerName: '',
   parentId: '',
   deptId: '',
+  deptName: '',
   objectiveType: 'committed',
   weight: 0,
   isPublic: '1',
   sortOrder: 0,
   description: ''
 });
+
+/** 附件与表单分开存：NInput 字段是标量，附件是上传组件的文件列表，提交时再序列化成 attach_json */
+const attachFiles = ref<UploadFileInfo[]>([]);
+
+/**
+ * 20261107-chenweihua：负责人/归属部门改走选择器组件。
+ * 旧实现是 NSelect 平铺下拉，人员多时要在几百项里翻，部门也只能选到本团队列表里的项；
+ * 选择器带组织树 + 搜索，且部门取的是真实 sys_dept 树，和 store.deptId 口径一致。
+ * 注：这些状态/回调必须放在 form 之后，项目 ESLint 的 no-use-before-define 对函数体同样生效。
+ */
+const showDeptSelector = ref(false);
+/** 人员选择器是命令式弹框（组件内部管理显隐），只能通过 ref.show() 打开 */
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+/** 部门选择器受控回显值（单选），只在打开时按当前 deptId 塞入一条 */
+const deptSelected = ref<DeptItem[]>([]);
+
+function openUserSelector(): void {
+  userSelectorRef.value?.show();
+}
+
+function openDeptSelector(): void {
+  deptSelected.value = form.deptId
+    ? [{ id: form.deptId, key: form.deptId, name: form.deptName, title: form.deptName }]
+    : [];
+  showDeptSelector.value = true;
+}
+
+/** 选择器回调：只取第一条，目标负责人唯一，多人共责等于无人负责 */
+function handleUserConfirm(users: Array<{ id: string | number; name: string }>): void {
+  const first = users[0];
+  if (!first) return;
+  form.ownerId = String(first.id);
+  form.ownerName = first.name;
+}
+
+/** 部门 id 可能是雪花字符串，全程按字符串承载，不做数值转换（会丢精度） */
+function handleDeptConfirm(depts: DeptItem[]): void {
+  const first = depts[0];
+  form.deptId = first ? String(first.deptId ?? first.id) : '';
+  form.deptName = first?.name ?? '';
+}
 
 function setObjectiveType(value: string | number): void {
   form.objectiveType = value === 'aspirational' ? 'aspirational' : 'committed';
@@ -174,26 +211,29 @@ function resetForm(): void {
   form.title = '';
   form.cycleId = store.cycleId;
   form.ownerId = '';
+  form.ownerName = '';
   form.parentId = '';
   form.deptId = store.deptId;
+  form.deptName = '';
   form.objectiveType = 'committed';
   form.weight = 0;
   form.isPublic = '1';
   form.sortOrder = 0;
   form.description = '';
+  attachFiles.value = [];
 }
 
-/** 负责人列表是懒加载的：没就绪时下拉是空的，这里补一次（失败态另有可见提示） */
-function ensureUsersLoaded(): void {
-  if (userOptions.value.length === 0 && !usersLoading.value) loadUsers();
-}
+/** 部门回显名称：优先用选择器刚选中的名字，其次按 deptId 在团队列表里找（编辑打开时 teams 可能还没回来） */
+const deptDisplayName = computed(() => {
+  if (form.deptName) return form.deptName;
+  return (teams.value ?? []).find(team => team.id === form.deptId)?.name ?? '';
+});
 
 function openCreate(parentId = ''): void {
   editingId.value = '';
   resetForm();
   form.parentId = parentId;
   showWrite.value = true;
-  ensureUsersLoaded();
 }
 
 function openEdit(objective: OkrObjective): void {
@@ -201,15 +241,17 @@ function openEdit(objective: OkrObjective): void {
   form.title = objective.title;
   form.cycleId = objective.cycleId;
   form.ownerId = objective.ownerId;
+  form.ownerName = objective.ownerName ?? '';
   form.parentId = objective.parentId === TOP_PARENT_ID ? '' : objective.parentId;
   form.deptId = objective.deptId ?? '';
+  form.deptName = '';
   form.objectiveType = objective.objectiveType ?? 'committed';
   form.weight = objective.weight;
   form.isPublic = objective.isPublic;
   form.sortOrder = objective.sortOrder;
   form.description = objective.description ?? '';
+  attachFiles.value = toUploadFileList(objective.attachJson);
   showWrite.value = true;
-  ensureUsersLoaded();
 }
 
 /**
@@ -239,7 +281,9 @@ async function submitWrite(): Promise<void> {
     weight: form.weight,
     objectiveType: form.objectiveType,
     isPublic: form.isPublic,
-    sortOrder: form.sortOrder
+    sortOrder: form.sortOrder,
+    // 编辑时总是提交完整附件数组，"[]" 表示用户把附件删光了，后端据此显式清空
+    attachJson: serializeAttachments(attachFiles.value)
   };
   submitting.value = true;
   try {
@@ -479,7 +523,7 @@ function setReparentParent(value: string | null): void {
           clearable
           @update:value="store.setKeyword"
         />
-        <NRadioGroup :value="viewMode" size="small" @update:value="setViewMode">
+        <NRadioGroup :value="viewMode" @update:value="setViewMode">
           <NRadioButton value="list">列表</NRadioButton>
           <NRadioButton value="tree">树形</NRadioButton>
           <NRadioButton value="card">卡片</NRadioButton>
@@ -546,91 +590,139 @@ function setReparentParent(value: string | null): void {
     <OkrWriteDrawer
       :show="showWrite"
       mode="modal"
+      width="1040px"
       :title="editingId ? '编辑目标' : '新建目标'"
       :submitting="submitting"
       @update:show="showWrite = $event"
       @submit="submitWrite"
     >
-      <NForm class="okr-page__write-form" label-placement="top" :show-feedback="false">
-        <NFormItem label="目标标题">
-          <NInput
-            :value="form.title"
-            placeholder="一句话可衡量的目标，如「版本按期交付率达到 95%」"
-            @update:value="form.title = $event"
-          />
-        </NFormItem>
-        <NFormItem label="所属周期">
-          <NSelect
-            :value="form.cycleId"
-            :options="writableCycles.map(c => ({ label: c.cycleName, value: c.id }))"
-            :disabled="!!editingId"
-            placeholder="已归档周期不可选"
-            @update:value="form.cycleId = $event"
-          />
-        </NFormItem>
-        <NFormItem label="负责人">
-          <NSelect
-            :value="form.ownerId"
-            :options="userOptions"
-            :loading="usersLoading"
-            filterable
-            placeholder="唯一负责人，多人共责等于无人负责"
-            @update:value="form.ownerId = $event"
-          />
-        </NFormItem>
-        <NFormItem label="上级目标">
-          <NSelect
-            :value="form.parentId || null"
-            :options="parentOptionsFor(editingId)"
-            clearable
-            filterable
-            placeholder="留空表示顶层目标"
-            @update:value="form.parentId = $event || ''"
-          />
-        </NFormItem>
-        <NFormItem label="归属部门">
-          <NSelect
-            :value="form.deptId || null"
-            :options="teamOptions"
-            clearable
-            placeholder="留空则不限部门"
-            @update:value="form.deptId = $event || ''"
-          />
-        </NFormItem>
-        <NFormItem label="类型">
-          <NSelect :value="form.objectiveType" :options="typeOptions" @update:value="setObjectiveType" />
-        </NFormItem>
-        <NFormItem label="权重（0-100）">
-          <NInputNumber
-            :value="form.weight"
-            :min="0"
-            :max="100"
-            :step="5"
-            class="okr-page__field"
-            @update:value="form.weight = $event ?? 0"
-          />
-        </NFormItem>
-        <NFormItem label="排序号">
-          <NInputNumber
-            :value="form.sortOrder"
-            :min="0"
-            class="okr-page__field"
-            @update:value="form.sortOrder = $event ?? 0"
-          />
-        </NFormItem>
-        <NFormItem label="对外公开">
-          <NSwitch :value="form.isPublic === '1'" @update:value="form.isPublic = $event ? '1' : '0'" />
-        </NFormItem>
-        <NFormItem label="目标描述">
-          <NInput
-            :value="form.description"
-            type="textarea"
-            :rows="3"
-            placeholder="背景与衡量口径"
-            @update:value="form.description = $event"
-          />
-        </NFormItem>
+      <!--
+        20261107-chenweihua：改为「标签在左、控件在右」的三列网格。
+        纵向单列时一屏只能看到四五个字段，目标一共 9 个属性，用户要反复上下滚；
+        三列能在一屏内填完，也保留了每列的完整标签（label-width 固定，列内控件对齐）。
+      -->
+      <NForm class="okr-page__write-form" label-placement="left" label-width="112" :show-feedback="false">
+        <NGrid :cols="3" :x-gap="16" :y-gap="12">
+          <!-- 标题是主字段，独占一行，避免长标题被压成一行省略号 -->
+          <NGridItem :span="3">
+            <NFormItem label="目标标题">
+              <NInput
+                :value="form.title"
+                placeholder="一句话可衡量的目标，如「版本按期交付率达到 95%」"
+                @update:value="form.title = $event"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="所属周期">
+              <NSelect
+                :value="form.cycleId"
+                :options="writableCycles.map(c => ({ label: c.cycleName, value: c.id }))"
+                :disabled="!!editingId"
+                placeholder="已归档周期不可选"
+                @update:value="form.cycleId = $event"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="负责人">
+              <!-- 只读输入框只做回显，点击打开人员选择器（带组织树与搜索） -->
+              <NInput
+                class="okr-page__picker"
+                :value="form.ownerName"
+                placeholder="点击选择负责人"
+                readonly
+                @click="openUserSelector"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="类型">
+              <NSelect :value="form.objectiveType" :options="typeOptions" @update:value="setObjectiveType" />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="上级目标">
+              <NSelect
+                :value="form.parentId || null"
+                :options="parentOptionsFor(editingId)"
+                clearable
+                filterable
+                placeholder="留空表示顶层目标"
+                @update:value="form.parentId = $event || ''"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="归属部门">
+              <NInput
+                class="okr-page__picker"
+                :value="deptDisplayName"
+                placeholder="留空则不限部门"
+                readonly
+                @click="openDeptSelector"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="权重（0-100）">
+              <NInputNumber
+                :value="form.weight"
+                :min="0"
+                :max="100"
+                :step="5"
+                class="okr-page__field"
+                @update:value="form.weight = $event ?? 0"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="排序号">
+              <NInputNumber
+                :value="form.sortOrder"
+                :min="0"
+                class="okr-page__field"
+                @update:value="form.sortOrder = $event ?? 0"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="对外公开">
+              <NSwitch :value="form.isPublic === '1'" @update:value="form.isPublic = $event ? '1' : '0'" />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem :span="3">
+            <NFormItem label="目标描述">
+              <NInput
+                :value="form.description"
+                type="textarea"
+                :rows="3"
+                placeholder="背景与衡量口径"
+                @update:value="form.description = $event"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem :span="3">
+            <NFormItem label="附件">
+              <!-- 上传成功后文件信息随目标一起提交（attach_json），编辑时按 ossId/url 回显 -->
+              <!-- 本项目 ESLint 禁带参 v-model，故拆成 :file-list + @update -->
+              <FileUpload :file-list="attachFiles" :max="3" @update:file-list="attachFiles = $event" />
+            </NFormItem>
+          </NGridItem>
+        </NGrid>
       </NForm>
+
+      <!-- 人员 / 部门选择器：z-index 必须盖过外层 1040px 弹框（naive 默认 1200 会被压住） -->
+      <UserSelector ref="userSelectorRef" :limit="1" :z-index="4000" @confirm="handleUserConfirm" />
+      <DeptSelectorModal
+        :visible="showDeptSelector"
+        :model-value="deptSelected"
+        :single="true"
+        :z-index="4000"
+        @update:visible="showDeptSelector = $event"
+        @update:model-value="deptSelected = $event"
+        @confirm="handleDeptConfirm"
+      />
     </OkrWriteDrawer>
 
     <NModal
@@ -698,6 +790,12 @@ function setReparentParent(value: string | null): void {
 
 .okr-page__field {
   width: 100%;
+}
+
+/* 只读输入框即选择器入口：给手型光标，否则用户不知道能点 */
+.okr-page__picker {
+  width: 100%;
+  cursor: pointer;
 }
 
 /*

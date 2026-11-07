@@ -169,7 +169,7 @@ const rootObjectives = computed(() =>
 
 <template>
   <div class="okr-page">
-    <PageHeader title="OKR 总览看板" :description="headerDesc">
+    <PageHeader title="OKR 总览看板" :description="headerDesc" inline>
       <PageToolbar>
         <NSelect
           class="okr-page__cycle"
@@ -178,7 +178,7 @@ const rootObjectives = computed(() =>
           :options="cycleOptions"
           @update:value="setCycle"
         />
-        <OkrScopeSelect :teams="teams ?? []" />
+        <OkrScopeSelect class="okr-page__scope" :teams="teams ?? []" />
         <NButton size="small" type="primary" @click="router.push('/okr/checkin')">去打卡</NButton>
       </PageToolbar>
     </PageHeader>

@@ -21,6 +21,14 @@
   width: 200px;
 }
 
+/*
+ * 20261107-chenweihua：范围下拉原本没有宽度，作为 flex 子项会被撑成整行宽，
+ * 导致「周期 / 范围 / 去打卡」在页头里竖着摞成三行。固定 150px 才能和周期下拉同排。
+ */
+.okr-page__scope {
+  width: 150px;
+}
+
 .okr-page__error-line {
   margin: 0;
   font-size: 12px;

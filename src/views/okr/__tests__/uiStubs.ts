@@ -208,7 +208,23 @@ export const NEmptyStub = {
 };
 
 /**
- * 页面级用例统一传入的替身表（冒烟与写链路共用同一套，避免两种环境结论不一致）。
+ * 人员 / 部门选择器替身
+ *
+ * 20261107-chenweihua：这两个组件在 setup 里直接调用 useMessage / useDialog，
+ * 而单测的 mount 没有挂 NMessageProvider / NDialogProvider，真组件一挂载就抛错；
+ * 另外它们要打开组织树、拉人员分页，属于集成测试范畴。
+ * 写链路只关心「选完人后表单有没有拿到 ownerId」，所以这里换成纯占位节点，
+ * 由用例手动 emit('confirm', [...]) 模拟用户选中。
+ */
+export const SelectorStub = {
+  name: 'OkrSelectorStub',
+  emits: ['confirm', 'cancel'],
+  setup(_: unknown, { attrs }: StubContext) {
+    return () => h('div', { ...attrs, class: 'stub-selector' });
+  }
+};
+
+/** 页面级用例统一传入的替身表（冒烟与写链路共用同一套，避免两种环境结论不一致）。
  *
  * 🔴 结尾转换的原因：VTU 的 `Stub = boolean | Component | Directive`，而 `Component` 要求
  * setup 形参能接住任意 props 对象；函数形参在 strictFunctionTypes 下逆变，
@@ -228,5 +244,10 @@ export const naiveStubs = {
   NDrawer: createShellStub('NDrawer'),
   NDrawerContent: createShellStub('NDrawerContent', ['default', 'footer', 'header']),
   NSpace: createShellStub('NSpace'),
-  NSpin: createShellStub('NSpin')
+  NSpin: createShellStub('NSpin'),
+  // script setup 里 import 的组件按「导入名」匹配替身（VTU 从 setupState 反查）
+  UserSelector: SelectorStub,
+  DeptSelectorModal: SelectorStub,
+  // FileUpload 内部用 JSX 写提示文案，vitest 没挂 JSX 转换器，真组件一挂载就报 React is not defined
+  FileUpload: createShellStub('FileUpload')
 } as unknown as Stubs;

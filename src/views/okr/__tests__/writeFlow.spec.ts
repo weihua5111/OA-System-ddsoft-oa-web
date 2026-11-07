@@ -36,7 +36,7 @@ import KrList from '../key-result/index.vue';
 import ObjectiveList from '../objective/index.vue';
 import Review from '../review/index.vue';
 import { calls, resetBackend } from './fakeBackend';
-import { naiveStubs } from './uiStubs';
+import { SelectorStub, naiveStubs } from './uiStubs';
 
 vi.mock('@/service/request', async () => {
   const fake = await import('./fakeBackend');
@@ -74,13 +74,6 @@ async function mountPage(path: string, component: unknown) {
 /** 按可见文案找按钮：替身把 NButton 渲染成原生 button，写入口的文案本身就是断言对象 */
 function buttonByText(wrapper: Awaited<ReturnType<typeof mountPage>>, text: string) {
   return wrapper.findAll('button').find(item => item.text() === text);
-}
-
-/** 按某个候选值定位下拉框：负责人下拉的判据是它里面有真实 userId */
-function selectHoldingOption(wrapper: Awaited<ReturnType<typeof mountPage>>, optionValue: string) {
-  return wrapper
-    .findAll('select')
-    .find(item => item.findAll('option').some(option => option.attributes('value') === optionValue));
 }
 
 describe('🔴 四个写入口都在页面上（本轮原始症状的回归防线）', () => {
@@ -165,9 +158,10 @@ describe('🔴 目标新建：点进去 → 填下来 → 真的发出 POST /okr
     await buttonByText(wrapper, '+ 新建目标')?.trigger('click');
     await settle();
     await wrapper.find('input[placeholder^="一句话可衡量"]').setValue('版本按期交付率达到 95%');
-    const owner = selectHoldingOption(wrapper, 'u1');
-    expect(owner).toBeTruthy();
-    await owner?.setValue('u1');
+    // 负责人不再走平铺下拉，改为人员选择器；用例直接触发选择器的 confirm（选中 u1）
+    const ownerPicker = wrapper.findComponent(SelectorStub);
+    expect(ownerPicker.exists()).toBe(true);
+    ownerPicker.vm.$emit('confirm', [{ id: 'u1', name: '张三' }]);
     await settle();
     const versionBefore = store.version;
     await buttonByText(wrapper, '提交')?.trigger('click');

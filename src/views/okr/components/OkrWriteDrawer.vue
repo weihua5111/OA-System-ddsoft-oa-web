@@ -24,6 +24,12 @@ defineProps<{
    * 侧滑抽屉适合需要边看列表边录的场景，两种形态共用同一套提交/取消行为。
    */
   mode?: 'drawer' | 'modal';
+  /**
+   * 弹框形态的宽度，缺省 560px。
+   * 20261107-chenweihua：目标表单要排三列「标签在左、控件在右」，
+   * 560px 下每列只剩不到 100px，输入框会被挤成一条缝，故由调用方按字段密度传入。
+   */
+  width?: string;
 }>();
 
 const emit = defineEmits<{
@@ -53,7 +59,7 @@ function close(): void {
       :show="show"
       preset="card"
       :title="title"
-      :style="{ width: '560px', maxWidth: '92vw' }"
+      :style="{ width: width || '560px', maxWidth: '92vw' }"
       @update:show="emit('update:show', $event)"
     >
       <div class="okr-write-drawer__body">
