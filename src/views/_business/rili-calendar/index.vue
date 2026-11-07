@@ -56,6 +56,8 @@ import type { FlowCalendarEvent } from './utils/flowEvents';
 import type { CalendarItem } from './utils/calendarItems';
 import { removeCollab, saveCollaborators, saveEventExtra } from './utils/calendarCollab';
 import type { CalendarCollaborator } from './utils/calendarCollab';
+import { useAgendaCategories } from './utils/agendaCategories';
+import type { AgendaCategoryItem, AgendaCategoryKey, AgendaFlowTab } from './utils/agendaCategories';
 import type { CalendarPersonFilter, CalendarSubscription, CreateMenuItem } from './types';
 
 defineOptions({ name: 'RiliCalendar' });
@@ -186,6 +188,39 @@ const agendaItems = computed(() =>
     return date.getFullYear() === viewMonth.value.getFullYear() && date.getMonth() === viewMonth.value.getMonth();
   })
 );
+
+/**
+ * 列表视图顶部分类分段器的数据（流程/任务/项目/日程/目标/信息/消息）
+ *
+ * 只有切到列表视图才拉取：日历是高频入口，默认停在月/周视图时不该顺带打 6 个接口。
+ * 口径为「当前展示月份」，与日程列表同一个月，翻月时联动刷新。
+ */
+const agendaViewActive = computed(() => viewMode.value === 'agenda');
+const {
+  loading: categoryLoading,
+  error: categoryError,
+  flowCounts,
+  categoryMetas,
+  categoryItems
+} = useAgendaCategories(viewMonth, agendaViewActive);
+
+/** 当前选中的分段器分类，默认「日程」保持原列表体验 */
+const activeCategory = ref<AgendaCategoryKey>('schedule');
+/** 流程分类内的二级页签，默认「待办」 */
+const flowTab = ref<AgendaFlowTab>('todo');
+
+/**
+ * 点分类列表条目：流程进表单详情（新窗口，与日程列表的流程条一致），
+ * 任务进任务详情，其余模块没有独立详情页，跳到各自列表页。
+ */
+function handleSelectCategoryItem(item: AgendaCategoryItem) {
+  if (!item.url) return;
+  if (item.external) {
+    window.open(`${window.location.origin}${item.url}`, '_blank');
+    return;
+  }
+  router.push(item.url);
+}
 
 /** 侧栏选中日的条目：按天切片后取那一天的片段（跨天条目也会出现） */
 const dayItems = computed<CalendarItem[]>(() => {
@@ -460,9 +495,19 @@ function toggleSidebar() {
             :selected-iso="selectedIso"
             :loading="loading"
             :error="loadError"
+            :categories="categoryMetas(agendaItems.length)"
+            :active-category="activeCategory"
+            :category-items="categoryItems(activeCategory)"
+            :category-loading="categoryLoading"
+            :category-error="categoryError"
+            :flow-counts="flowCounts"
+            :flow-tab="flowTab"
             @select-item="handleSelectItem"
             @select-date="selectDate"
             @create="openEditor()"
+            @update:active-category="activeCategory = $event"
+            @update:flow-tab="flowTab = $event"
+            @select-category-item="handleSelectCategoryItem"
           />
         </div>
       </div>

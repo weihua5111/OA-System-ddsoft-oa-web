@@ -15,6 +15,12 @@ import { $t } from '@/locales';
 import emptyLogoUrl from '../assets/web-empty.png';
 import { EVENT_TYPE_NAMES, groupItemsByDay } from '../utils/calendarItems';
 import type { CalendarItem } from '../utils/calendarItems';
+import type {
+  AgendaCategoryItem,
+  AgendaCategoryKey,
+  AgendaCategoryMeta,
+  AgendaFlowTab
+} from '../utils/agendaCategories';
 import { MONTH_KEYS, WEEK_LABELS_FULL_KEYS } from '../constants';
 
 interface Props {
@@ -26,12 +32,33 @@ interface Props {
   loading?: boolean;
   /** 加载失败文案 */
   error?: string;
+  /** 顶部分类分段器（为空时不渲染） */
+  categories?: AgendaCategoryMeta[];
+  /** 当前选中的分类 */
+  activeCategory?: AgendaCategoryKey;
+  /** 当前分类的条目（流程分类同时含待办+已办，由 flowTab 过滤） */
+  categoryItems?: AgendaCategoryItem[];
+  /** 分类数据是否加载中 */
+  categoryLoading?: boolean;
+  /** 分类数据加载失败文案 */
+  categoryError?: string;
+  /** 流程二级页签计数 */
+  flowCounts?: { todo: number; done: number };
+  /** 流程当前页签 */
+  flowTab?: AgendaFlowTab;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   selectedIso: '',
   loading: false,
-  error: ''
+  error: '',
+  categories: () => [],
+  activeCategory: 'schedule',
+  categoryItems: () => [],
+  categoryLoading: false,
+  categoryError: '',
+  flowCounts: () => ({ todo: 0, done: 0 }),
+  flowTab: 'todo'
 });
 
 const emit = defineEmits<{
@@ -41,9 +68,27 @@ const emit = defineEmits<{
   create: [];
   /** 点击某个日期分组 */
   selectDate: [iso: string];
+  /** 切换顶部分类 */
+  'update:activeCategory': [key: AgendaCategoryKey];
+  /** 切换流程待办/已办 */
+  'update:flowTab': [tab: AgendaFlowTab];
+  /** 点击分类列表条目（由页面层负责跳转） */
+  selectCategoryItem: [item: AgendaCategoryItem];
 }>();
 
 defineOptions({ name: 'RiliCalendarAgendaView' });
+
+/** 当前分类实际展示的条目（流程按二级页签过滤） */
+const visibleCategoryItems = computed(() =>
+  props.activeCategory === 'flow'
+    ? props.categoryItems.filter(item => item.flowTab === props.flowTab)
+    : props.categoryItems
+);
+
+/** 分类条目的左侧色条样式 */
+function categoryItemStyle(item: AgendaCategoryItem) {
+  return { '--item-color': item.color || 'var(--rili-primary-solid)' };
+}
 
 /** 按天分组后的渲染数据 */
 const groups = computed(() => groupItemsByDay(props.items));
@@ -102,61 +147,128 @@ function itemStyle(item: CalendarItem) {
 
 <template>
   <div class="calendar-agenda">
-    <div v-if="loading" class="calendar-agenda-state">{{ $t('calendar.loading') }}</div>
-    <div v-else-if="error && !groups.length" class="calendar-agenda-state error">{{ error }}</div>
-    <div v-else>
-      <!-- 只有一个数据源失败时列表仍然可用：给提示条而不是把已加载的数据整片换掉 -->
-      <div v-if="error" class="calendar-agenda-warn">{{ error }}</div>
+    <!-- 顶部分类分段器：流程/任务/项目/日程/目标/信息/消息，计数随当月数据实时变化 -->
+    <div v-if="categories.length" class="calendar-agenda-categories" role="tablist">
+      <button
+        v-for="category in categories"
+        :key="category.key"
+        type="button"
+        class="calendar-agenda-category"
+        :class="{ active: category.key === activeCategory }"
+        role="tab"
+        :aria-selected="category.key === activeCategory"
+        @click="emit('update:activeCategory', category.key)"
+      >
+        {{ $t(category.label) }}({{ category.count }})
+      </button>
+    </div>
 
-      <div v-if="!groups.length" class="calendar-agenda-empty">
-        <img class="logo" :src="emptyLogoUrl" alt="" />
-        <div class="text">{{ $t('calendar.noSchedule') }}</div>
-        <button type="button" class="calendar-agenda-create" @click="emit('create')">
-          <SvgIcon icon="carbon:add" class="icon" />
-          {{ $t('calendar.addSchedule') }}
-        </button>
-      </div>
+    <!-- 流程分类：待办 / 已办的二级页签 -->
+    <div v-if="activeCategory === 'flow'" class="calendar-agenda-flowtabs">
+      <button
+        type="button"
+        class="calendar-agenda-flowtab"
+        :class="{ active: flowTab === 'todo' }"
+        @click="emit('update:flowTab', 'todo')"
+      >
+        {{ $t('calendar.todo') }}({{ flowCounts.todo }})
+      </button>
+      <button
+        type="button"
+        class="calendar-agenda-flowtab"
+        :class="{ active: flowTab === 'done' }"
+        @click="emit('update:flowTab', 'done')"
+      >
+        {{ $t('calendar.done') }}({{ flowCounts.done }})
+      </button>
+    </div>
 
-      <div v-else class="calendar-agenda-list">
-        <section
-          v-for="group in groups"
-          :key="group.iso"
-          class="calendar-agenda-group"
-          :class="{ selected: group.iso === selectedIso }"
-        >
-          <header class="calendar-agenda-header" @click="emit('selectDate', group.iso)">
-            <span class="calendar-agenda-day">{{ dayLabel(group.date) }}</span>
-            <span v-if="isToday(group.date)" class="calendar-agenda-today">{{ $t('calendar.today') }}</span>
-            <span class="calendar-agenda-count">{{ group.items.length }}</span>
-          </header>
-          <div class="calendar-agenda-items">
-            <div
-              v-for="item in group.items"
-              :key="item.key"
-              class="calendar-agenda-item"
-              :class="{ flow: item.source === 'flow' }"
-              :style="itemStyle(item)"
-              @click="emit('selectItem', item)"
-            >
-              <div class="calendar-agenda-time">
-                <span class="start">{{ timeLabel(item) }}</span>
-                <span v-if="endLabel(item)" class="end">{{ endLabel(item) }}</span>
-              </div>
-              <span class="calendar-agenda-bar" />
-              <div class="calendar-agenda-body">
-                <div class="calendar-agenda-title">{{ item.title }}</div>
-                <div v-if="metaLabel(item)" class="calendar-agenda-meta">{{ metaLabel(item) }}</div>
-              </div>
-              <SvgIcon
-                v-if="item.recurrenceRule && item.recurrenceRule !== 'NONE'"
-                icon="mdi:repeat"
-                class="calendar-agenda-repeat"
-              />
+    <!-- 非「日程」分类：统一走简洁卡片列表 -->
+    <template v-if="activeCategory !== 'schedule'">
+      <div v-if="categoryLoading" class="calendar-agenda-state">{{ $t('calendar.loading') }}</div>
+      <template v-else>
+        <!-- 某个数据源失败时提示，但已加载的分类照常展示 -->
+        <div v-if="categoryError" class="calendar-agenda-warn">{{ categoryError }}</div>
+        <div v-if="!visibleCategoryItems.length" class="calendar-agenda-state">{{ $t('common.noData') }}</div>
+        <div v-else class="calendar-agenda-list calendar-agenda-category-list">
+          <div
+            v-for="item in visibleCategoryItems"
+            :key="item.id"
+            class="calendar-agenda-item"
+            :style="categoryItemStyle(item)"
+            @click="emit('selectCategoryItem', item)"
+          >
+            <div class="calendar-agenda-time">
+              <span class="start">{{ item.time }}</span>
+            </div>
+            <span class="calendar-agenda-bar" />
+            <div class="calendar-agenda-body">
+              <div class="calendar-agenda-title">{{ item.title }}</div>
+              <div v-if="item.meta" class="calendar-agenda-meta">{{ item.meta }}</div>
             </div>
           </div>
-        </section>
+        </div>
+      </template>
+    </template>
+
+    <!-- 日程分类：沿用按天分组 -->
+    <template v-else>
+      <div v-if="loading" class="calendar-agenda-state">{{ $t('calendar.loading') }}</div>
+      <div v-else-if="error && !groups.length" class="calendar-agenda-state error">{{ error }}</div>
+      <div v-else>
+        <!-- 只有一个数据源失败时列表仍然可用：给提示条而不是把已加载的数据整片换掉 -->
+        <div v-if="error" class="calendar-agenda-warn">{{ error }}</div>
+
+        <div v-if="!groups.length" class="calendar-agenda-empty">
+          <img class="logo" :src="emptyLogoUrl" alt="" />
+          <div class="text">{{ $t('calendar.noSchedule') }}</div>
+          <button type="button" class="calendar-agenda-create" @click="emit('create')">
+            <SvgIcon icon="carbon:add" class="icon" />
+            {{ $t('calendar.addSchedule') }}
+          </button>
+        </div>
+
+        <div v-else class="calendar-agenda-list">
+          <section
+            v-for="group in groups"
+            :key="group.iso"
+            class="calendar-agenda-group"
+            :class="{ selected: group.iso === selectedIso }"
+          >
+            <header class="calendar-agenda-header" @click="emit('selectDate', group.iso)">
+              <span class="calendar-agenda-day">{{ dayLabel(group.date) }}</span>
+              <span v-if="isToday(group.date)" class="calendar-agenda-today">{{ $t('calendar.today') }}</span>
+              <span class="calendar-agenda-count">{{ group.items.length }}</span>
+            </header>
+            <div class="calendar-agenda-items">
+              <div
+                v-for="item in group.items"
+                :key="item.key"
+                class="calendar-agenda-item"
+                :class="{ flow: item.source === 'flow' }"
+                :style="itemStyle(item)"
+                @click="emit('selectItem', item)"
+              >
+                <div class="calendar-agenda-time">
+                  <span class="start">{{ timeLabel(item) }}</span>
+                  <span v-if="endLabel(item)" class="end">{{ endLabel(item) }}</span>
+                </div>
+                <span class="calendar-agenda-bar" />
+                <div class="calendar-agenda-body">
+                  <div class="calendar-agenda-title">{{ item.title }}</div>
+                  <div v-if="metaLabel(item)" class="calendar-agenda-meta">{{ metaLabel(item) }}</div>
+                </div>
+                <SvgIcon
+                  v-if="item.recurrenceRule && item.recurrenceRule !== 'NONE'"
+                  icon="mdi:repeat"
+                  class="calendar-agenda-repeat"
+                />
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
-    </div>
+    </template>
   </div>
 </template>
 
@@ -167,6 +279,87 @@ function itemStyle(item: CalendarItem) {
   overflow-y: auto;
   padding: 16px 24px 48px;
   background: var(--rili-bg-page);
+}
+
+/* ---------- 顶部分类分段器（流程/任务/项目/日程/目标/信息/消息） ---------- */
+.calendar-agenda-categories {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 12px;
+  padding: 3px;
+  overflow-x: auto;
+  background: var(--rili-bg-fill);
+  border-radius: 6px;
+  scrollbar-width: none;
+}
+
+.calendar-agenda-categories::-webkit-scrollbar {
+  display: none;
+}
+
+.calendar-agenda-category {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rili-text-2);
+  white-space: nowrap;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.calendar-agenda-category:hover {
+  color: var(--rili-text-1);
+}
+
+/* 选中项：浮起一层白底 + 主色文字，与未选中项形成明确层级 */
+.calendar-agenda-category.active {
+  font-weight: 500;
+  color: var(--rili-primary);
+  background: var(--rili-bg-elevated);
+  box-shadow: var(--rili-shadow-xs);
+}
+
+/* ---------- 流程二级页签（待办/已办） ---------- */
+.calendar-agenda-flowtabs {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: -4px 0 10px;
+}
+
+.calendar-agenda-flowtab {
+  padding: 2px 0 5px;
+  font-size: 13px;
+  color: var(--rili-text-2);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.calendar-agenda-flowtab:hover {
+  color: var(--rili-text-1);
+}
+
+.calendar-agenda-flowtab.active {
+  font-weight: 500;
+  color: var(--rili-primary);
+  border-bottom-color: var(--rili-primary);
+}
+
+/* 分类列表没有「天」分组，条目间距按常规卡片列表收紧 */
+.calendar-agenda-category-list {
+  gap: 2px;
 }
 
 .calendar-agenda-state {
