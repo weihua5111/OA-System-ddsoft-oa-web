@@ -426,7 +426,8 @@ const currentName = computed(() => cycleRows.value.find(i => i.isCurrent)?.cycle
   display: flex;
   flex-direction: column;
   gap: var(--okr-space-gap);
-  padding: var(--okr-space-page);
+  /* 20261107-chenweihua:页面间距由布局层 page-host（p-16px）统一注入，根元素不再叠加 24px */
+  padding: 0;
   font-family: var(--okr-font-family);
   min-height: 100%;
 }

@@ -71,8 +71,9 @@
   --okr-font-micro-line: 16px;
   --okr-font-micro-weight: 500;
 
-  /* 间距（4px 栅格） */
-  --okr-space-page: 24px;
+  /* 间距（4px 栅格）
+     20261107-chenweihua:页面根四周间距改由布局层 page-host 统一注入，
+     原先的 --okr-space-page（24px）已无使用方，一并移除避免再被误引用。 */
   --okr-space-card: 20px;
   --okr-space-gap: 16px;
   --okr-space-section: 24px;
@@ -225,10 +226,11 @@
 }
 
 @media (max-width: 768px) {
-  .okr-page {
-    padding: var(--okr-space-gap);
-  }
-
+  /*
+   * 20261107-chenweihua：各页 .okr-page 的四周内边距已统一归零、改由布局层 page-host 注入，
+   * 原先在此把 padding 覆盖回 --okr-space-gap 的窄屏规则已无意义，删除以免窄屏又冒出一层留白。
+   * 页面自带的 .okr-page 规则都是 scoped（特异性更高），本来也会压过这条。
+   */
   .okr-page__header {
     /* 标题与操作按钮竖排：横排在窄屏会把标题挤成两行还把按钮压到换行 */
     flex-direction: column;
