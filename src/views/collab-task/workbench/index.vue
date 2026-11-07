@@ -372,7 +372,6 @@ async function removeTask(task: Task): Promise<void> {
     <header class="wb-head">
       <div class="wb-head__titles">
         <h1 class="wb-head__title">任务进度工作台</h1>
-        <p class="wb-head__desc">协同任务模块的进度总览，数据实时取自任务库</p>
       </div>
 
       <!-- 筛选条：与右侧「视图切换 / 新建任务」同处一行，位于它们左边 -->
@@ -634,12 +633,6 @@ async function removeTask(task: Task): Promise<void> {
   color: #1f2937;
 }
 
-.wb-head__desc {
-  margin: 0;
-  font-size: 12.5px;
-  color: #8f959e;
-}
-
 .wb-head__actions {
   display: flex;
   align-items: center;
@@ -653,10 +646,13 @@ async function removeTask(task: Task): Promise<void> {
   gap: 12px;
 }
 
+/* 标签独占首行，数值与说明并排（说明贴在数值右侧），比原来的上下三行更紧凑 */
 .wb-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 2px;
   padding: 12px 16px;
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(235, 238, 244, 0.9);
@@ -665,6 +661,7 @@ async function removeTask(task: Task): Promise<void> {
 }
 
 .wb-stat__label {
+  grid-column: 1 / -1;
   font-size: 12.5px;
   color: #6b7280;
 }
