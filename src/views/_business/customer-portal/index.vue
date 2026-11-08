@@ -1027,7 +1027,9 @@ onUnmounted(() => {
   position: sticky;
   top: 0;
   z-index: 100;
-  height: 64px;
+  /* 2026-11-08 chenweihua：页头高度由 64px 收到 56px，仍比单个导航项（约 38px）高，
+     上下各留约 9px 余量包住导航项；只压缩纵向留白，不改字号与吸顶逻辑 */
+  height: 56px;
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
