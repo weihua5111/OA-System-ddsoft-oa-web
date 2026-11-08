@@ -505,7 +505,8 @@ onMounted(() => {
 
 .todo-card {
   /* 20261107-chenweihua-原 300px 空卡片过高，按需求收缩 1/3 */
-  min-height: 200px;
+  /* 20261108：改回更高的固定高度 400px，表格区域更宽裕 */
+  height: 400px;
 }
 
 /* 底部三个卡片等高 + 高度压缩（20261105-chenweihua） */
