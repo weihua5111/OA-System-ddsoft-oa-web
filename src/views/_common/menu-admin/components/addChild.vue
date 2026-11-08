@@ -1323,7 +1323,7 @@ watch(
         </NGi>
         <NGi>
           <NFormItem label="默认文字">
-            <NInput v-model:value="formMenu.fontSize" placeholder="默认字体大小" style="width: 80px" />
+            <NInput v-model:value="formMenu.fontSize" placeholder="默认字体大小" style="width: 120px" />
             <NColorPicker
               v-model:value="formMenu.color"
               :swatches="predefineColors"
@@ -1338,7 +1338,7 @@ watch(
         <!-- 20260519-陈伟华-菜单管理100%对齐：补齐旧版“选中文字”配置 -->
         <NGi>
           <NFormItem label="选中文字">
-            <NInput v-model:value="formMenu.selectedFontSize" placeholder="选中字体大小" style="width: 80px" />
+            <NInput v-model:value="formMenu.selectedFontSize" placeholder="选中字体大小" style="width: 120px" />
             <NColorPicker
               v-model:value="formMenu.selectedColor"
               :swatches="predefineColors"
@@ -1921,16 +1921,33 @@ watch(
   justify-content: flex-start;
 }
 
-.compact-color-picker {
+/*
+ * 20261108-陈伟华-菜单配置工具栏「默认文字 / 选中文字」宽度比例调整：
+ * 1) 字号输入框由 80px 加宽到 120px（见模板 style），占位文案可完整显示；
+ * 2) 取色器收窄为 28×28 方形色块（size=small 触发区高 28px），与输入框同行比例协调。
+ *
+ * 为什么用 .add-child-form :deep(...) 而不是直接写 .compact-color-picker：
+ * NColorPicker 把 $attrs 透传给内部的 ColorPickerTrigger 组件，类名虽然落在根节点上，
+ * 但该节点拿不到 SFC 的 scopeId，scoped 的 .compact-color-picker 规则一条都匹配不上
+ * （实测取色器仍被 naive-ui 的 .n-color-picker{width:100%} 撑满）。
+ * 这里以模板里真实的 div.add-child-form（带 scopeId）作为锚点向下 :deep 定位，限定本表单内。
+ * 另外 NFormItem 的内容区是 flex + nowrap，取色器原来占满剩余宽度（约 207px），
+ * 字号输入框的 120px 还会被 flex-shrink 压回 85px；取色器缩到 28px 后整行只有 156px，
+ * 不再触发收缩，输入框可保持完整 120px。
+ */
+.add-child-form :deep(.compact-color-picker) {
   margin-left: 8px;
-  width: 36px;
-  min-width: 36px;
-  flex: 0 0 36px;
+  width: 28px;
+  min-width: 28px;
+  flex: 0 0 28px;
 }
 
-.compact-color-picker :deep(.n-color-picker-trigger) {
-  width: 36px !important;
-  min-width: 36px;
+/*
+ * 隐藏触发区里的色值文本：8 位色值（如 #FFFFFF99）宽度远超 28px，会横向溢出触发区，
+ * 看上去控件被撑得很宽；紧凑色块只需要展示颜色本身。
+ */
+.add-child-form :deep(.compact-color-picker .n-color-picker__value) {
+  display: none;
 }
 
 .object-picker-body {
