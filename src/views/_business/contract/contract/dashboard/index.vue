@@ -480,7 +480,18 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   width: 100%;
-  padding: 4px 0;
+  /* 20261108：头部上下不再留白，由 NCard 的 header 内边距统一控制 */
+  padding: 0;
+}
+
+/* 20261108：待办卡片收紧内边距——header 上下 0、左右 6px，内容区左右 8px（表格更贴边） */
+.todo-card :deep(.n-card-header) {
+  padding: 0 6px;
+}
+
+.todo-card :deep(.n-card-content) {
+  padding-left: 8px;
+  padding-right: 8px;
 }
 
 .todo-tabs {
