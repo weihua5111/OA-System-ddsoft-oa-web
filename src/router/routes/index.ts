@@ -451,7 +451,30 @@ const customRoutes: ManualRoute[] = [
       title: '应用',
       icon: 'ant-design:appstore-outlined',
       hideInMenu: true,
-      keepAlive: false
+      keepAlive: false,
+      // 应用独立页四周贴边：/wecom 在免边距名单里是精确匹配，子页仍会被框架注入 16px 内边距，
+      // 这里只豁免本路由，不影响 /wecom 主页与其它业务页
+      noPadding: true
+    }
+  },
+  // ============================================================
+  // 20261109-chenweihua：应用页的无侧栏版本。
+  // /wecom/apps 复用 view.wecom 外壳，必然渲染左侧 div.wecom-side-nav；
+  // 本路由复用同一个应用内容组件（components/wecom-apps.vue），
+  // 由薄页面 wecom-apps-standalone.vue 直接挂载，不引入外壳 → 侧栏不出现。
+  // 与 /wecom/apps 并存，互不影响；layout.blank 保证全屏无系统框架。
+  // 同样豁免框架 16px 内边距，画布留白由页面自己给。
+  // ============================================================
+  {
+    name: 'wecom-apps-standalone',
+    path: '/wecom/apps-standalone',
+    component: 'layout.blank$view.wecom_apps_standalone',
+    meta: {
+      title: '应用',
+      icon: 'ant-design:appstore-outlined',
+      hideInMenu: true,
+      keepAlive: false,
+      noPadding: true
     }
   },
   {
