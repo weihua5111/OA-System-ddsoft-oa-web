@@ -15,7 +15,7 @@
  *   6. 办事流程指引：标准四步办事流程说明
  *   7. 服务支持：在线客服 / 服务热线 / 帮助文档 / 意见反馈
  *   8. 页脚
- *   （最新公告已上移至 Hero 右侧：与「办事能力总览」并排（公告左、总览右）并收窄展示，「日期卡」置于下方）
+ *   （最新公告已上移至 Hero 右侧，以单卡形式展示）
  *
  * 技术栈：Vue3 Composition API + TypeScript + @iconify/vue（图标，全部为已验证存在的 mdi 图标）
  *         纯 CSS 布局，无第三方 UI 依赖，保证稳定与加载速度。
@@ -44,20 +44,9 @@ function getGreeting(): string {
   return '晚上好';
 }
 
-/** 格式化当前日期（YYYY-MM-DD 星期X） */
-function formatToday(): string {
-  const d = new Date();
-  const week = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} 星期${week}`;
-}
-
 /* ==========================================================================
  * 二、响应式状态
  * ========================================================================== */
-
-/** 当前日期文本 */
-const todayText = ref(formatToday());
 
 /** 问候语 */
 const greeting = ref(getGreeting());
@@ -633,107 +622,40 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- Hero 右侧：最新公告 + 办事能力总览（并排收窄）+ 日期卡（纯 CSS 装饰，无外部图片依赖） -->
+        <!-- Hero 右侧：仅保留最新公告单卡（保留 id="notice" 供顶栏铃铛锚点） -->
         <div class="cp-hero-right">
-          <!-- 行 1：最新公告（左）｜ 办事能力总览（右），两卡并排、宽度收窄 -->
-          <div class="cp-hero-cards-row">
-            <!-- 最新公告（自原「最新公告」区块上移而来，保留 id="notice" 供顶栏铃铛锚点） -->
-            <div id="notice" class="cp-hero-card cp-hero-card-notice">
-              <div class="cp-hero-card-head">
-                <Icon icon="mdi:bullhorn-outline" :width="18" aria-hidden="true" />
-                最新公告
-                <span
-                  class="cp-hero-card-more"
-                  title="查看全部公告"
+          <div id="notice" class="cp-hero-card cp-hero-card-notice">
+            <div class="cp-hero-card-head">
+              <Icon icon="mdi:bullhorn-outline" :width="18" aria-hidden="true" />
+              最新公告
+              <span
+                class="cp-hero-card-more"
+                title="查看全部公告"
+                role="button"
+                tabindex="0"
+                @click="scrollToSection('home')"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <Icon icon="mdi:chevron-right" :width="14" aria-hidden="true" />
+              </span>
+            </div>
+            <div class="cp-notice-compact">
+              <template v-for="n in notices.slice(0, 4)" :key="'hero-' + (n?.text || '')">
+                <div
+                  v-if="n"
+                  class="cp-notice-item"
                   role="button"
                   tabindex="0"
-                  @click="scrollToSection('home')"
+                  @click="window.$message?.info?.('演示环境：公告详情待接入')"
                   @keydown.enter.prevent="$event.currentTarget?.click()"
                   @keydown.space.prevent="$event.currentTarget?.click()"
                 >
-                  <Icon icon="mdi:chevron-right" :width="14" aria-hidden="true" />
-                </span>
-              </div>
-              <div class="cp-notice-compact">
-                <template v-for="n in notices.slice(0, 4)" :key="'hero-' + (n?.text || '')">
-                  <div
-                    v-if="n"
-                    class="cp-notice-item"
-                    role="button"
-                    tabindex="0"
-                    @click="window.$message?.info?.('演示环境：公告详情待接入')"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
-                  >
-                    <span class="cp-notice-type">{{ n.type }}</span>
-                    <span class="cp-notice-title">{{ n.text }}</span>
-                    <span class="cp-notice-date">{{ n.date }}</span>
-                  </div>
-                </template>
-              </div>
-            </div>
-
-            <!-- 办事能力总览（原卡保留，置于公告右侧、收窄展示） -->
-            <div class="cp-hero-card cp-hero-card-main">
-              <div class="cp-hero-card-head">
-                <Icon icon="mdi:apps" :width="18" aria-hidden="true" />
-                办事能力总览
-              </div>
-              <div class="cp-hero-card-body">
-                <div class="cp-hero-ring">
-                  <span class="cp-hero-ring-num">62</span>
-                  <span class="cp-hero-ring-label">服务事项</span>
+                  <span class="cp-notice-type">{{ n.type }}</span>
+                  <span class="cp-notice-title">{{ n.text }}</span>
+                  <span class="cp-notice-date">{{ n.date }}</span>
                 </div>
-                <ul class="cp-hero-card-list">
-                  <li>
-                    <Icon icon="mdi:file-sign" :width="15" aria-hidden="true" />
-                    合同服务
-                    <em>12</em>
-                  </li>
-                  <li>
-                    <Icon icon="mdi:calculator-variant-outline" :width="15" aria-hidden="true" />
-                    对账结算
-                    <em>8</em>
-                  </li>
-                  <li>
-                    <Icon icon="mdi:truck-outline" :width="15" aria-hidden="true" />
-                    订单物流
-                    <em>9</em>
-                  </li>
-                  <li>
-                    <Icon icon="mdi:certificate-outline" :width="15" aria-hidden="true" />
-                    资质认证
-                    <em>5</em>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <!-- 行 2：日期卡 -->
-          <div class="cp-hero-card cp-hero-card-side">
-            <div class="cp-hero-card-head">
-              <Icon icon="mdi:calendar-month-outline" :width="18" aria-hidden="true" />
-              {{ todayText }}
-            </div>
-            <div class="cp-hero-card-side-body">
-              <div>
-                <Icon icon="mdi:check-decagram-outline" :width="15" aria-hidden="true" />
-                今日已办结
-                <b>128</b>
-                件
-              </div>
-              <div>
-                <Icon icon="mdi:clock-outline" :width="15" aria-hidden="true" />
-                平均办理时长
-                <b>1.8</b>
-                天
-              </div>
-              <div>
-                <Icon icon="mdi:thumb-up-outline" :width="15" aria-hidden="true" />
-                服务满意度
-                <b>98.6%</b>
-              </div>
+              </template>
             </div>
           </div>
         </div>
@@ -1251,6 +1173,8 @@ onUnmounted(() => {
   min-width: 0;
 }
 .cp-hero-right {
+  /* 2026-11-08 chenweihua：右侧只剩「最新公告」一张卡，保留原分栏比例，
+     公告卡按列宽自然铺开、垂直居中，既不会被压窄也不会拉满整屏 */
   flex: 0.95;
   min-width: 0;
 }
@@ -1421,17 +1345,7 @@ onUnmounted(() => {
   color: #9ca3af;
 }
 
-/* Hero 右侧卡片（整体收窄：左公告 / 右总览并排，日期卡置下） */
-.cp-hero-right {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.cp-hero-cards-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
+/* Hero 右侧单卡：最新公告 */
 .cp-hero-card {
   background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
@@ -1458,86 +1372,6 @@ onUnmounted(() => {
 }
 .cp-hero-card-more:hover {
   color: #4f7cff;
-}
-
-/* 办事能力总览：窄卡下压缩圆环与列表 */
-.cp-hero-card-main {
-  display: flex;
-  flex-direction: column;
-  padding: 16px;
-  border-radius: var(--cp-card-radius);
-}
-.cp-hero-card-body {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.cp-hero-ring {
-  width: 88px;
-  height: 88px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: conic-gradient(#4f7cff 0 72%, #eef0f4 72% 100%);
-  position: relative;
-}
-.cp-hero-ring::after {
-  content: '';
-  position: absolute;
-  inset: 8px;
-  border-radius: 50%;
-  background: rgb(var(--container-bg-color));
-}
-.cp-hero-ring-num,
-.cp-hero-ring-label {
-  position: relative;
-  z-index: 1;
-}
-.cp-hero-ring-num {
-  font-size: 22px;
-  font-weight: 800;
-  color: #111827;
-  line-height: 1.1;
-}
-.cp-hero-ring-label {
-  font-size: 11px;
-  color: #9ca3af;
-}
-.cp-hero-card-list {
-  flex: 1;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.cp-hero-card-list li {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
-  color: #4b5563;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.cp-hero-card-list li svg {
-  color: #4f7cff;
-  flex-shrink: 0;
-}
-.cp-hero-card-list em {
-  margin-left: auto;
-  font-style: normal;
-  font-weight: 700;
-  color: #1f2937;
-  background: #f3f4f6;
-  border-radius: 6px;
-  padding: 1px 7px;
-  font-size: 11px;
-  flex-shrink: 0;
 }
 
 /* 最新公告（Hero 内嵌紧凑版） */
@@ -1584,27 +1418,6 @@ onUnmounted(() => {
   font-size: 11px;
   color: #9ca3af;
   flex-shrink: 0;
-}
-
-/* 日期卡（置下） */
-.cp-hero-card-side-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.cp-hero-card-side-body div {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: #4b5563;
-}
-.cp-hero-card-side-body div svg {
-  color: #10b981;
-}
-.cp-hero-card-side-body b {
-  color: #111827;
-  font-size: 15px;
 }
 
 /* ============================================================
@@ -2289,9 +2102,6 @@ onUnmounted(() => {
   .cp-support-grid,
   .cp-affair-stats,
   .cp-hero-stats {
-    grid-template-columns: 1fr;
-  }
-  .cp-hero-cards-row {
     grid-template-columns: 1fr;
   }
   .cp-hero {
