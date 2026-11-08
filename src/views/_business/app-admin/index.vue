@@ -1013,8 +1013,9 @@ onMounted(async () => {
               ]"
             />
             <NButton type="primary" size="small" @click="handleAddApp">新建应用</NButton>
-            <NButton type="primary" size="small" @click="handleAddClassify">新建应用分类</NButton>
-            <NButton type="primary" size="small" @click="classifyTreeModalVisible = true">编辑应用分类</NButton>
+            <!-- 20261108-chenweihua-同一排 3 个主色按钮会互相抢焦点，只保留「新建应用」为主操作 -->
+            <NButton size="small" @click="handleAddClassify">新建应用分类</NButton>
+            <NButton size="small" @click="classifyTreeModalVisible = true">编辑应用分类</NButton>
             <NButton
               v-if="isEditMode || isDeleteMode"
               size="small"
@@ -1045,15 +1046,13 @@ onMounted(async () => {
 
       <!-- ====== j前端宫格视图 / 分类卡片列表 ====== -->
       <div v-else class="classify-content">
-        <NGrid :cols="6" :x-gap="16" :y-gap="16" class="mb-16px">
+        <!-- 20261108-chenweihua-固定 6 列在窄屏会把卡片压成细条，按视口断点逐级降列 -->
+        <NGrid cols="1 s:2 m:4 l:6" responsive="screen" :x-gap="16" :y-gap="16" class="mb-16px">
           <NGi>
             <NCard hoverable class="add-card" @click="handleAddApp">
               <div class="addBox">+</div>
-              <div class="cardLabel muted">应用名称：</div>
-              <div class="cardLabel muted">应用分类：</div>
-              <div class="cardLabel muted">创建时间：</div>
-              <div class="cardLabel muted">创建人员：</div>
-              <div class="cardLabel muted">使用人员：</div>
+              <!-- 20261108-chenweihua-原先塞 5 行透明文字只为撑高，min-height 已足够，直接给文案 -->
+              <div class="add-card__label">新建应用</div>
             </NCard>
           </NGi>
         </NGrid>
@@ -1065,7 +1064,7 @@ onMounted(async () => {
             :title="group.label"
             :body-style="{ padding: '16px' }"
           >
-            <NGrid :cols="6" :x-gap="16" :y-gap="16">
+            <NGrid cols="1 s:2 m:4 l:6" responsive="screen" :x-gap="16" :y-gap="16">
               <NGi v-for="app in getAppsByGroup(group.value)" :key="app.id">
                 <NCard hoverable class="legacy-app-card" @click="openApp(app)">
                   <div class="card-cover-wrap">
@@ -1899,11 +1898,14 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  /* 20261108-chenweihua-页签加 8 个按钮在窄屏会横向溢出，允许整行折行 */
+  flex-wrap: wrap;
+  gap: 8px 12px;
   padding: 10px 16px;
-  background: rgb(var(--container-bg-color));
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   margin-bottom: 12px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-1);
 }
 
 /* ====== 分类卡片列表 ====== */
@@ -1914,7 +1916,7 @@ onMounted(async () => {
 .group-card {
   border-radius: 8px;
   margin-bottom: 12px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-1);
 }
 
 /* ====== 应用图标网格 ====== */
@@ -1965,7 +1967,7 @@ onMounted(async () => {
   text-overflow: ellipsis;
   width: 88px;
   font-size: 12px;
-  color: #595959;
+  color: var(--text-2);
 }
 
 /* ====== Modal表单 ====== */
@@ -1978,18 +1980,19 @@ onMounted(async () => {
 }
 
 .legacy-tabs {
-  flex: 1;
-  min-width: 420px;
+  /* 20261108-chenweihua-420px 下限会顶开窄屏工具栏，改成可收缩的弹性基准 */
+  flex: 1 1 320px;
+  min-width: 0;
 }
 
 .tab-tag {
   padding-left: 4px;
-  color: #409eff;
+  color: rgb(var(--primary-color, 0 122 255));
 }
 
 .legacy-list-wrap {
   padding: 16px;
-  background: rgb(var(--container-bg-color));
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
 }
 
@@ -2005,22 +2008,28 @@ onMounted(async () => {
   text-align: center;
 }
 
+/* 20261108-chenweihua-让「+」和文案垂直居中，替代原先 5 行透明占位文字 */
+.add-card :deep(.n-card__content) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 228px;
+}
+
 .addBox {
-  height: 120px;
+  height: 56px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #999;
-  font-size: 44px;
+  color: var(--text-4);
+  font-size: 40px;
+  line-height: 1;
 }
 
-.cardLabel {
-  text-align: left;
-  line-height: 24px;
-}
-
-.cardLabel.muted {
-  color: transparent;
+.add-card__label {
+  color: var(--text-2);
+  font-size: 14px;
 }
 
 /* ====== 截图区域 ====== */
@@ -2038,7 +2047,7 @@ onMounted(async () => {
 
 .screenshot-label {
   font-size: 13px;
-  color: #595959;
+  color: var(--text-2);
   width: 70px;
   flex-shrink: 0;
 }
@@ -2058,7 +2067,7 @@ onMounted(async () => {
   position: absolute;
   right: 16px;
   font-size: 12px;
-  color: #1890ff;
+  color: rgb(var(--primary-color, 0 122 255));
   display: none;
 }
 
@@ -2084,7 +2093,7 @@ onMounted(async () => {
 .legacy-upload-card {
   width: 104px;
   height: 104px;
-  border: 1px dashed #d9d9d9;
+  border: 1px dashed var(--line-color);
   border-radius: 4px;
   overflow: hidden;
   background: var(--hover-bg-color);
@@ -2134,7 +2143,7 @@ onMounted(async () => {
 
 .screenshot-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   font-weight: 500;
 }
 
@@ -2163,7 +2172,7 @@ onMounted(async () => {
   align-items: flex-start;
   margin-bottom: 20px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .icon-item {
@@ -2175,7 +2184,7 @@ onMounted(async () => {
 
 .icon-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   font-weight: 500;
 }
 
@@ -2192,16 +2201,16 @@ onMounted(async () => {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 16px 0 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .checkbox-row {
   margin-bottom: 16px;
   padding: 12px 16px;
-  background: #fafbfc;
+  background: var(--fill-2);
   border-radius: 4px;
 }
 
@@ -2234,12 +2243,12 @@ onMounted(async () => {
 }
 
 .modal-form :deep(.n-card) {
-  background: #fafbfc;
+  background: var(--fill-2);
 }
 
 .modal-form :deep(.n-card__header) {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .picture-box {
@@ -2268,7 +2277,7 @@ onMounted(async () => {
   justify-content: center !important;
   width: 100% !important;
   height: 100% !important;
-  color: #999 !important;
+  color: var(--text-4) !important;
   font-size: 24px !important;
   cursor: pointer !important;
   line-height: 1 !important;
@@ -2296,12 +2305,13 @@ onMounted(async () => {
   border-radius: 10px;
   color: #fff;
   font-size: 12px;
-  background: rgba(24, 144, 255, 0.88);
+  background: rgb(var(--primary-color, 0 122 255) / 0.88);
 }
 
 .cardLabel {
+  text-align: left;
   line-height: 24px;
-  color: #777;
+  color: var(--text-2);
   font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2309,10 +2319,27 @@ onMounted(async () => {
 }
 
 .cardLabel span {
-  color: #505050;
+  color: var(--text-1);
 }
 
-.cardLabel.muted {
-  opacity: 0;
+/* 20261108-chenweihua-工具栏在窄屏改为上下堆叠，页签不再抢宽度；网格列数已由 NGrid 断点接管 */
+@media (max-width: 768px) {
+  .toolbar-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 10px 12px;
+  }
+
+  .legacy-tabs {
+    flex-basis: auto;
+  }
+
+  .legacy-list-wrap {
+    padding: 12px;
+  }
+
+  .pageStyle {
+    justify-content: center;
+  }
 }
 </style>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type Component, computed, defineAsyncComponent, onMounted, reactive, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import { ConfigType, fetchUserConfig, saveUserConfig } from '@/service/api/system/user-config';
 import { fetchUpdateUserPassword, fetchUpdateUserProfile } from '@/service/api/system/user';
@@ -61,7 +61,21 @@ const maskedEmail = computed(() => {
 
 // 左侧菜单激活项（默认基础设置分组；支持 ?menu=xxx 直达指定菜单，如 /svc/basic?menu=workbench）
 const route = useRoute();
+const router = useRouter();
 const activeMenu = ref(typeof route.query.menu === 'string' && route.query.menu ? String(route.query.menu) : 'basic');
+
+// 20261108-chenweihua-信息平台配置页自带系统导航，内嵌到本页右侧会叠出两套导航，只能整页跳转
+const INFO_SYSTEM_MENU_KEY = 'infoSystem';
+const INFO_SYSTEM_CONFIG_PATH = '/info/system/config';
+
+/** 点击左侧菜单：信息平台设置整页跳转，其余按原逻辑切换右侧内容 */
+function onMenuClick(key: string) {
+  if (key === INFO_SYSTEM_MENU_KEY) {
+    router.push(INFO_SYSTEM_CONFIG_PATH);
+    return;
+  }
+  activeMenu.value = key;
+}
 
 // 20260817-悬浮组件 CRUD：表单弹窗控制
 const floatFormVisible = ref(false);
@@ -361,6 +375,12 @@ function toggleChannel(key: keyof typeof notifyChannels) {
 }
 
 onMounted(() => {
+  // 20261108-chenweihua-?menu=infoSystem 直达时右侧没有对应内容，用 replace 落到目标页；
+  // 不用 push 是为了避免浏览器后退回本页后再次跳转，形成退不出去的循环
+  if (activeMenu.value === INFO_SYSTEM_MENU_KEY) {
+    router.replace(INFO_SYSTEM_CONFIG_PATH);
+    return;
+  }
   loadNotificationSettings();
   initFloatWidgetConfig();
   initContextMenuConfig();
@@ -482,6 +502,12 @@ const menuList = [
     name: '工作台设置',
     icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>'
   },
+  // 20261108-chenweihua-信息平台配置是独立路由而非本页内嵌模块，点击行为见 onMenuClick
+  {
+    key: 'infoSystem',
+    name: '信息系统设置',
+    icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="13" y2="16"/></svg>'
+  },
   {
     key: 'lab',
     name: '实验室',
@@ -513,7 +539,7 @@ const menuList = [
               v-for="item in menuList"
               :key="item.key"
               :class="{ active: activeMenu === item.key }"
-              @click="activeMenu = item.key"
+              @click="onMenuClick(item.key)"
             >
               <span class="menu-icon" v-html="sanitizeRichTextHtml(item.icon)"></span>
               <span class="menu-text">{{ item.name }}</span>

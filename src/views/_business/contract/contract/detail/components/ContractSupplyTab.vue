@@ -184,45 +184,45 @@ const SUPPLY_STATUS_MAP: Record<
   SupplyStatus,
   { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
 > = {
-  pending: { label: 'Pending', type: 'default' },
-  delivering: { label: 'Delivering', type: 'info' },
-  delivered: { label: 'Delivered', type: 'success' },
-  signed: { label: 'Signed', type: 'success' },
-  rejected: { label: 'Rejected', type: 'error' }
+  pending: { label: '待处理', type: 'default' },
+  delivering: { label: '发货中', type: 'info' },
+  delivered: { label: '已发货', type: 'success' },
+  signed: { label: '已签收', type: 'success' },
+  rejected: { label: '已拒绝', type: 'error' }
 };
 
 /** 签收状态映射 */
 const SIGN_STATUS_MAP: Record<SignStatus, { label: string; type: 'default' | 'success' | 'error' }> = {
-  pending: { label: 'Pending', type: 'default' },
-  signed: { label: 'Signed', type: 'success' },
-  rejected: { label: 'Rejected', type: 'error' }
+  pending: { label: '待签收', type: 'default' },
+  signed: { label: '已签收', type: 'success' },
+  rejected: { label: '已拒绝', type: 'error' }
 };
 
 /** 质量状态映射 */
 const QUALITY_STATUS_MAP: Record<QualityStatus, { label: string; type: 'default' | 'success' | 'warning' | 'error' }> =
   {
-    pending: { label: 'Pending', type: 'default' },
-    qualified: { label: 'Qualified', type: 'success' },
-    unqualified: { label: 'Unqualified', type: 'error' }
+    pending: { label: '待检验', type: 'default' },
+    qualified: { label: '合格', type: 'success' },
+    unqualified: { label: '不合格', type: 'error' }
   };
 
 /** 质量问题类型选项 */
 const ISSUE_TYPE_OPTIONS: SelectOption[] = [
-  { label: 'Product Damage', value: 'damage' },
-  { label: 'Quantity Shortage', value: 'shortage' },
-  { label: 'Quality Issue', value: 'quality' },
-  { label: 'Wrong Product', value: 'wrong' },
-  { label: 'Expired Product', value: 'expired' },
-  { label: 'Other', value: 'other' }
+  { label: '产品破损', value: 'damage' },
+  { label: '数量短缺', value: 'shortage' },
+  { label: '质量问题', value: 'quality' },
+  { label: '错发产品', value: 'wrong' },
+  { label: '过期产品', value: 'expired' },
+  { label: '其他', value: 'other' }
 ];
 
 /** 质量问题状态映射 */
 const ISSUE_STATUS_MAP: Record<string, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> =
   {
-    reported: { label: 'Reported', type: 'warning' },
-    processing: { label: 'Processing', type: 'info' },
-    resolved: { label: 'Resolved', type: 'success' },
-    rejected: { label: 'Rejected', type: 'error' }
+    reported: { label: '已上报', type: 'warning' },
+    processing: { label: '处理中', type: 'info' },
+    resolved: { label: '已解决', type: 'success' },
+    rejected: { label: '已拒绝', type: 'error' }
   };
 
 // ==================== Props & Emits ====================
@@ -329,13 +329,13 @@ const filteredPlanList = computed(() => {
 /** 计划表格列 */
 const planColumns = computed<DataTableColumns<SupplyPlan>>(() => [
   {
-    title: 'Product Name',
+    title: '产品名称',
     key: 'productName',
     width: 180,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Product Code',
+    title: '产品编码',
     key: 'productCode',
     width: 120,
     ellipsis: { tooltip: true },
@@ -344,7 +344,7 @@ const planColumns = computed<DataTableColumns<SupplyPlan>>(() => [
     }
   },
   {
-    title: 'Planned Qty',
+    title: '计划数量',
     key: 'quantity',
     width: 100,
     align: 'right',

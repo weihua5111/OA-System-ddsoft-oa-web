@@ -88,10 +88,11 @@ export const CALENDAR_SUBSCRIPTIONS: CalendarSubscription[] = [
  * 否则运行时会退化为网络请求，首屏图标迟到。
  */
 export const CREATE_MENU_ITEMS: CreateMenuItem[] = [
-  // 20261107-chenweihua-改：新建日程入口从工具栏右上角统一收进这里（无 path = 页面自身弹编辑器）
+  // 无 path 的三项都由日历页原地弹框：日程弹编辑器，任务弹任务表单，OKR 弹目标表单。
+  // 留着跳转路径会被页面层的 fallback 当成兜底，用户又被带去整页表单。
   { key: 'event', labelKey: 'calendar.createEvent', icon: 'carbon:calendar-add' },
-  { key: 'okr', labelKey: 'calendar.createOkr', icon: 'carbon:trophy', path: '/okr/objective' },
-  { key: 'task', labelKey: 'calendar.createTask', icon: 'carbon:task', path: '/collab-task/lifecycle/create' },
+  { key: 'okr', labelKey: 'calendar.createOkr', icon: 'carbon:trophy' },
+  { key: 'task', labelKey: 'calendar.createTask', icon: 'carbon:task' },
   { key: 'project', labelKey: 'calendar.createProject', icon: 'carbon:folder', path: '/project' },
   { key: 'flow', labelKey: 'calendar.createFlow', icon: 'ion:git-branch-outline', path: '/workflow/workflow/start' }
 ];

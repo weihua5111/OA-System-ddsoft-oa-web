@@ -155,20 +155,19 @@ async function handleOpenGroup(groupData: { id: string; type: string; name: stri
 
 /**
  * Tab 切换（侧边导航统一入口）
- * 20261108-chenweihua：应用模块有独立路由 /wecom/apps，切到应用时同步跳转该路由；
- * 在应用路由下切走其它模块时回到 /wecom，保证地址栏与页面内容始终一致。
+ * 20261109-chenweihua：只切页内 activeTab，不再 router.push 改地址栏。
+ * /wecom 与 /wecom/apps 是两条独立的 vue 路由，push 会让 GlobalContent
+ * 按 route.path 重新给页面组件换 key，整个 Wecom 外壳（侧栏 + 聊天区）被卸载重挂，
+ * WebSocket 重连、会话状态清空，用户看到的就是「点侧栏整页刷新」。
+ * 地址栏直达 /wecom/apps 的初始选中仍由下方 activeTab 初始化负责，能力不变。
  */
 function handleTabChange(tab: string) {
   switchTab(tab as TabKey);
 }
 
-/** 统一的 Tab 切换实现：先更新选中态，再按目标模块校正地址（地址一致时不做多余跳转） */
+/** 统一的 Tab 切换实现：仅更新选中态，同页内切换，不触发路由与组件重挂 */
 function switchTab(tab: TabKey) {
   activeTab.value = tab;
-  const targetPath = tab === 'workbench' ? APPS_ROUTE_PATH : '/wecom';
-  if (route.path !== targetPath) {
-    router.push(targetPath);
-  }
 }
 
 /** 应用页点击应用 → 切换到服务 Tab（演示：当前所有应用都打开腾讯频道代理设置） */

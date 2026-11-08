@@ -973,9 +973,9 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
                 </NGi>
 
                 <NGi>
-                  <NCard title="Profit Margin" :bordered="false">
+                  <NCard title="利润率" :bordered="false">
                     <NStatistic :value="performanceAnalysis.profitMargin" :precision="2" suffix="%">
-                      <template #label>Net Profit Margin</template>
+                      <template #label>净利润率</template>
                     </NStatistic>
                     <NProgress
                       type="line"
@@ -988,9 +988,9 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
                 </NGi>
 
                 <NGi>
-                  <NCard title="Overall Health Score" :bordered="false">
+                  <NCard title="综合健康分" :bordered="false">
                     <NStatistic :value="performanceSummary.overallHealth" suffix="%">
-                      <template #label>Contract Health Index</template>
+                      <template #label>合同健康指数</template>
                     </NStatistic>
                     <NProgress
                       type="line"
@@ -1009,10 +1009,10 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
                 </NGi>
               </NGrid>
 
-              <NCard title="Quality Rating" :bordered="false" style="margin-top: 16px">
+              <NCard title="质量评级" :bordered="false" style="margin-top: 16px">
                 <NSpace align="center" :size="16">
                   <NRate :value="parseInt(performanceAnalysis.qualityRating)" readonly />
-                  <NText>{{ performanceAnalysis.qualityRating }}/5 Quality Rating</NText>
+                  <NText>{{ performanceAnalysis.qualityRating }}/5 质量评级</NText>
                 </NSpace>
               </NCard>
             </div>
@@ -1020,10 +1020,10 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
         </NTabPane>
 
         <!-- Ledger Management Tab -->
-        <NTabPane name="ledger" tab="Ledger Export">
+        <NTabPane name="ledger" tab="台账导出">
           <div class="tab-content">
             <div class="content-header">
-              <NText depth="3">Contract Ledger Export</NText>
+              <NText depth="3">合同台账导出</NText>
               <NSpace>
                 <NButton @click="handleExportLedger('excel')">
                   <template #icon>

@@ -1266,38 +1266,38 @@ function handleStorageSubmit() {
               </NFormItem>
             </NGi>
             <NGi>
-              <NFormItem label="Unit" path="unit">
-                <NSelect v-model:value="applyForm.unit" :options="UNIT_OPTIONS" placeholder="Select unit" />
+              <NFormItem label="单位" path="unit">
+                <NSelect v-model:value="applyForm.unit" :options="UNIT_OPTIONS" placeholder="请选择单位" />
               </NFormItem>
             </NGi>
           </NGrid>
 
-          <NFormItem label="Amount (CNY)" path="amount">
+          <NFormItem label="金额（元）" path="amount">
             <NInputNumber
               v-model:value="applyForm.amount"
               :min="0"
               :precision="2"
-              placeholder="Enter amount"
+              placeholder="请输入采购金额"
               style="width: 100%"
             >
               <template #prefix>¥</template>
             </NInputNumber>
           </NFormItem>
 
-          <NFormItem label="Expected Delivery Date" path="expectDate">
+          <NFormItem label="预计到货日期" path="expectDate">
             <NDatePicker
               v-model:value="applyForm.expectDate"
               type="date"
-              placeholder="Select expected date"
+              placeholder="请选择预计到货日期"
               style="width: 100%"
             />
           </NFormItem>
 
-          <NFormItem label="Remarks">
+          <NFormItem label="备注">
             <NInput
               v-model:value="applyForm.remark"
               type="textarea"
-              placeholder="Additional remarks"
+              placeholder="补充备注"
               :rows="3"
               maxlength="200"
               show-count

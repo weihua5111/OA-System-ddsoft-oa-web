@@ -27,7 +27,7 @@
  *  5. 数据范围 = 主视图可见区间 ∪ 选中日：月视图翻页不改变选中日，
  *     侧栏仍要能显示选中日那天的日程，所以两边取并集（后端单次查询上限 366 天，超限时退回可见区间）。
  */
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import type { CalendarEventSavePayload, PersonalCalendarEvent } from '@/service/api/oa/calendar';
@@ -64,6 +64,9 @@ defineOptions({ name: 'RiliCalendar' });
 
 const router = useRouter();
 const message = useMessage();
+
+// OKR 表单链（人员/部门选择器、附件上传等）很重，只在首次点「新建OKR目标」时才下发
+const CalendarObjectiveCreate = defineAsyncComponent(() => import('./components/CalendarObjectiveCreate.vue'));
 
 const {
   viewMode,
@@ -201,7 +204,8 @@ const {
   error: categoryError,
   flowCounts,
   categoryMetas,
-  categoryItems
+  categoryItems,
+  reload: reloadAgendaCategories
 } = useAgendaCategories(viewMonth, agendaViewActive);
 
 /** 当前选中的分段器分类，默认「日程」保持原列表体验 */
@@ -342,13 +346,13 @@ async function handleRemove(id: string) {
 }
 
 /**
- * 左上角「创建」菜单项：任务不走页面跳转，直接弹任务表单
+ * 左上角「创建」菜单项：日程 / 任务 / OKR 都原地弹框，日历只做发起入口
  *
- * 20261107-chenweihua-改：原先点「新建任务」跳到 /collab-task/lifecycle/create 整页，
- * 用户还得再点一次「新建任务」。日历只是发起入口，这里复用任务管理页同一个 TaskFormDrawer，
- * 原地弹框即可建任务；其余菜单（OKR / 项目 / 流程）仍按原路由跳转。
+ * 任务复用任务管理页的 TaskFormDrawer，OKR 复用目标管理页的 ObjectiveWriteForm，
+ * 两者都不该把用户带到整页表单再点一次「新建」；项目 / 流程仍按原路由跳转。
  */
 const taskFormVisible = ref(false);
+const objectiveFormVisible = ref(false);
 function handleCreate(item: CreateMenuItem) {
   if (item.key === 'event') {
     openEditor();
@@ -358,7 +362,16 @@ function handleCreate(item: CreateMenuItem) {
     taskFormVisible.value = true;
     return;
   }
+  if (item.key === 'okr') {
+    objectiveFormVisible.value = true;
+    return;
+  }
   if (item.path) router.push(item.path);
+}
+
+/** 目标新建成功后：列表视图的「目标」分类要能立刻看到新条目（非列表视图时 reload 自己会跳过） */
+async function handleObjectiveSaved() {
+  await reloadAgendaCategories();
 }
 
 /**
@@ -528,8 +541,16 @@ function toggleSidebar() {
       @remove="handleRemove"
     />
 
-    <!-- 左上角「创建 → 新建任务」：原地弹任务表单，不再跳转任务管理页（20261107-chenweihua） -->
-    <TaskFormDrawer v-model:show="taskFormVisible" :task="null" />
+    <!-- 左上角「创建 → 新建任务」：原地弹任务表单，不再跳转任务管理页 -->
+    <TaskFormDrawer :show="taskFormVisible" :task="null" @update:show="taskFormVisible = $event" />
+
+    <!-- 左上角「创建 → 新建OKR目标」：原地弹目标管理页同一个表单，不再跳 /okr/objective -->
+    <CalendarObjectiveCreate
+      v-if="objectiveFormVisible"
+      :show="objectiveFormVisible"
+      @update:show="objectiveFormVisible = $event"
+      @saved="handleObjectiveSaved"
+    />
   </div>
 </template>
 

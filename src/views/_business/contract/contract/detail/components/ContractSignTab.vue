@@ -170,11 +170,11 @@ const STATUS_MAP: Record<
   SignatoryStatus,
   { label: string; type: 'default' | 'info' | 'success' | 'error' | 'warning'; icon: unknown }
 > = {
-  pending: { label: 'Pending', type: 'default', icon: TimeOutline },
-  current: { label: 'Current', type: 'info', icon: PencilOutline },
-  signed: { label: 'Signed', type: 'success', icon: CheckmarkCircleOutline },
-  rejected: { label: 'Rejected', type: 'error', icon: StopCircleOutline },
-  expired: { label: 'Expired', type: 'warning', icon: AlertCircleOutline }
+  pending: { label: '待处理', type: 'default', icon: TimeOutline },
+  current: { label: '当前', type: 'info', icon: PencilOutline },
+  signed: { label: '已签署', type: 'success', icon: CheckmarkCircleOutline },
+  rejected: { label: '已拒绝', type: 'error', icon: StopCircleOutline },
+  expired: { label: '已过期', type: 'warning', icon: AlertCircleOutline }
 };
 
 /** Signing Status Map */
@@ -182,12 +182,12 @@ const SIGNING_STATUS_MAP: Record<
   SigningStatus,
   { label: string; type: 'default' | 'info' | 'success' | 'error' | 'warning' }
 > = {
-  not_started: { label: 'Not Started', type: 'default' },
-  in_progress: { label: 'In Progress', type: 'info' },
-  completed: { label: 'Completed', type: 'success' },
-  rejected: { label: 'Rejected', type: 'error' },
-  expired: { label: 'Expired', type: 'warning' },
-  cancelled: { label: 'Cancelled', type: 'default' }
+  not_started: { label: '未开始', type: 'default' },
+  in_progress: { label: '进行中', type: 'info' },
+  completed: { label: '已完成', type: 'success' },
+  rejected: { label: '已拒绝', type: 'error' },
+  expired: { label: '已过期', type: 'warning' },
+  cancelled: { label: '已取消', type: 'default' }
 };
 
 /** Action Map */
@@ -195,14 +195,14 @@ const ACTION_MAP: Record<
   SigningAction,
   { label: string; type: 'default' | 'info' | 'success' | 'error' | 'warning'; color: string }
 > = {
-  initiate: { label: 'Initiated', type: 'info', color: '#18a058' },
-  view: { label: 'Viewed', type: 'default', color: '#2080f0' },
-  sign: { label: 'Signed', type: 'success', color: '#18a058' },
-  reject: { label: 'Rejected', type: 'error', color: '#d03050' },
-  remind: { label: 'Reminded', type: 'warning', color: '#f0a020' },
-  resend: { label: 'Resent', type: 'info', color: '#2080f0' },
-  expire: { label: 'Expired', type: 'warning', color: '#f0a020' },
-  cancel: { label: 'Cancelled', type: 'error', color: '#d03050' }
+  initiate: { label: '已发起', type: 'info', color: '#18a058' },
+  view: { label: '已查看', type: 'default', color: '#2080f0' },
+  sign: { label: '已签署', type: 'success', color: '#18a058' },
+  reject: { label: '已拒绝', type: 'error', color: '#d03050' },
+  remind: { label: '已提醒', type: 'warning', color: '#f0a020' },
+  resend: { label: '已重发', type: 'info', color: '#2080f0' },
+  expire: { label: '已过期', type: 'warning', color: '#f0a020' },
+  cancel: { label: '已取消', type: 'error', color: '#d03050' }
 };
 
 // ==================== Props & Emits ====================
@@ -239,7 +239,7 @@ const currentTab = ref<string>('signatories');
 
 /** Add Signatory Drawer */
 const addSignatoryDrawerVisible = ref(false);
-const addSignatoryDrawerTitle = ref('Add Signatory');
+const addSignatoryDrawerTitle = ref('添加签署方');
 
 /** Config Drawer */
 const configDrawerVisible = ref(false);
