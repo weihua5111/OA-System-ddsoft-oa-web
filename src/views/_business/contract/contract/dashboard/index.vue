@@ -215,19 +215,29 @@ function handleCardClick(type: string) {
   router.push({ name: 'oa_contract_list', query: { filter: type } });
 }
 
-/** 打开合同管理列表页（首页表格行点击 / 右上角「合同管理」按钮共用） */
+/** 打开合同管理列表页（右上角「合同管理」按钮使用） */
 function goToContractList() {
   router.push({ name: 'oa_contract_list' });
+}
+
+/**
+ * 20261108-chenweihua：首页表格行点击进该行合同详情。
+ * 原先整行点击统一跳合同管理列表页，用户点合同名称/分类/金额后落在列表，
+ * 与合同列表页的整行点击行为不一致；这里改为携带该行 id 进详情页。
+ * 右上角「合同管理」按钮仍保留跳列表，不受影响。
+ */
+function goToContractDetail(row: ContractDetail) {
+  router.push({ name: 'contract_contract_detail', query: { id: row.id } });
 }
 
 /**
  * 表格行属性：Naive UI 的 NDataTable 没有 row-click 事件，
  * 行点击必须通过 row-props 注入 onClick（原写法点了没反应）。
  */
-function rowProps() {
+function rowProps(row: ContractDetail) {
   return {
     style: 'cursor: pointer;',
-    onClick: goToContractList
+    onClick: () => goToContractDetail(row)
   };
 }
 
