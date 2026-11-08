@@ -994,7 +994,8 @@ onUnmounted(() => {
   /* 2026-11-08 chenweihua：本页统一的视觉令牌。卡片圆角与内容宽度都只认这两个变量，
      避免各处卡片圆角大小不一、各区块内容容器宽度对不齐。
      圆角取 12px 值：全局 --app-radius 依赖主题运行时注入，未注入时（实测为空值）
-     var(--app-radius) 会解析失败退化成直角，这里用本页显式值兜底，保证始终有圆角。 */
+     var(--app-radius) 会解析失败退化成直角，这里用本页显式值兜底，保证始终有圆角。
+     页头登录按钮、搜索框与其搜索按钮同属本页控件，也复用该令牌（见对应规则）。 */
   --cp-card-radius: 12px;
   --cp-content-width: 1240px;
   height: 100%;
@@ -1189,7 +1190,7 @@ onUnmounted(() => {
   height: 36px;
   padding: 0 16px;
   border: none;
-  border-radius: var(--app-radius);
+  border-radius: var(--cp-card-radius);
   font-size: 13px;
   font-weight: 600;
   color: #fff;
@@ -1289,7 +1290,7 @@ onUnmounted(() => {
   max-width: 560px;
   height: 52px;
   padding: 0 8px 0 18px;
-  border-radius: var(--app-radius);
+  border-radius: var(--cp-card-radius);
   background: rgb(var(--container-bg-color));
   border: 1px solid #e5e7eb;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
@@ -1325,7 +1326,7 @@ onUnmounted(() => {
   height: 38px;
   padding: 0 18px;
   border: none;
-  border-radius: var(--app-radius);
+  border-radius: var(--cp-card-radius);
   font-size: 14px;
   font-weight: 600;
   color: #fff;
