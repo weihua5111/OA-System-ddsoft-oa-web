@@ -534,6 +534,9 @@ const local: App.I18n.Schema = {
     'avue-config': 'Avue 配置',
     // 20261107-chenweihua：超级表单配置（后端 flowengine-super-form 模块）
     'super-form': '超级表单',
+    // 20261108-chenweihua：超级表单实例（配置 → 实例）
+    'super-form-instance': '超级表单实例',
+    'super-form-instance_detail': '超级表单实例详情',
     'avue-config-list': '配置列表',
     'avue-config-preview': 'Avue 配置预览',
     'avuetable-crud': '数据表格（运行时）',

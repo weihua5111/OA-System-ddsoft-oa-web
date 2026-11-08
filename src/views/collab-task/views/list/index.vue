@@ -12,9 +12,8 @@ import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Priority, Role, Task, TaskQuery, TaskStatus } from '@/types/api/collab-task';
 import { PRIORITY_LABEL, ROLE_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
+import { createTaskListColumns } from '@/views/collab-task/composables/taskListColumns';
 import TaskQueryBar from '@/views/collab-task/components/TaskQueryBar.vue';
-import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
-import TaskPriorityTag from '@/views/collab-task/components/TaskPriorityTag.vue';
 import UserSelect from '@/views/collab-task/components/UserSelect.vue';
 
 defineOptions({ name: 'CollabTaskViewsList' });
@@ -51,36 +50,12 @@ function onSearch(q: TaskQuery) {
   load();
 }
 
-/** 全量列定义（字段权限过滤见 columns computed，F-P4-05） */
-const allColumns: DataTableColumns<Task> = [
-  { type: 'selection', width: 40 },
-  { title: '编号', key: 'code', width: 100 },
-  {
-    title: '标题',
-    key: 'title',
-    minWidth: 200,
-    ellipsis: { tooltip: true },
-    render: r =>
-      h(
-        'a',
-        {
-          style: 'cursor:pointer;color:#2080f0',
-          onClick: () => router.push({ name: 'collab-task_report_detail', params: { id: r.id } })
-        },
-        r.title
-      )
-  },
-  { title: '状态', key: 'status', width: 100, render: r => h(TaskStatusTag, { status: r.status }) },
-  { title: '优先级', key: 'priority', width: 90, render: r => h(TaskPriorityTag, { priority: r.priority }) },
-  { title: '负责人', key: 'assigneeName', width: 90, render: r => r.assigneeName || '未分配' },
-  { title: '类型', key: 'type', width: 80 },
-  { title: '项目', key: 'projectName', width: 110 },
-  { title: '计划开始', key: 'planStart', width: 110 },
-  { title: '计划截止', key: 'planEnd', width: 110 },
-  { title: '工时(h)', key: 'estHours', width: 80 },
-  { title: '进度(%)', key: 'progress', width: 80 },
-  { title: '创建时间', key: 'createTime', width: 140 }
-];
+/**
+ * 全量列定义（单一来源：{@code composables/taskListColumns.ts} 的列工厂）。
+ * 20261108-chenweihua：超级表单实例的「任务」tab 要显示同一批任务、同一套列，
+ * 列定义抽出去后两边不会再各写一份、对不上。
+ */
+const allColumns = createTaskListColumns({ selection: true });
 
 /** 依据字段权限过滤敏感列：普通成员不可见「项目」与「工时」 */
 const columns = computed<DataTableColumns<Task>>(() =>

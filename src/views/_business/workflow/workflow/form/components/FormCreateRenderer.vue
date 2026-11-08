@@ -12,7 +12,7 @@
  * 4. 暴露 getFormData() 给父组件（FormBody）调用 savedraft 时用
  * 5. 暴露 setValue() 给父组件，加载物理表数据时调用
  */
-import { nextTick, onMounted, ref, watch } from 'vue';
+import { markRaw, nextTick, onMounted, ref, watch } from 'vue';
 import { NAlert, NEmpty, NSpin } from 'naive-ui';
 import formCreate from '@form-create/element-ui';
 // 20260822-性能优化：Element Plus / FormCreate 设计器改为 mount 后后台安装（不再阻塞首屏），
@@ -20,7 +20,6 @@ import formCreate from '@form-create/element-ui';
 // 因此渲染前需显式等待安装完成（见 loadFormContent 开头的 await）。
 import { ensureElementPlusReady } from '@/plugins/deferredBootstrap';
 import { formContentView } from '@/service/api/formDesign/formDesign';
-
 const props = withDefaults(defineProps<Props>(), {
   formVersion: undefined,
   rules: null,
@@ -28,6 +27,13 @@ const props = withDefaults(defineProps<Props>(), {
   initialValues: () => ({}),
   readOnly: false
 });
+
+// 20261108-chenweihua-修复「Failed to resolve component: FormCreate」：
+// 库的 install 只做它自己 manager 内部的控件注册，不会把 <form-create> 挂到 app 全局组件，
+// 因此模板里的 <FormCreate> 必须来自本地绑定 —— 显式取 formCreate.$form()
+// （与 form-create-src/utils/template.js 预览页的 `formCreate: formCreate.$form()` 同一口径）。
+// markRaw：组件定义无需响应式化，避免被 ref/reactive 代理后丢渲染信息。
+const FormCreate = markRaw(formCreate.$form());
 
 defineOptions({ name: 'WorkflowFormCreateRenderer' });
 

@@ -1284,7 +1284,7 @@ const customRoutes: ManualRoute[] = [
     name: 'collab-task',
     path: '/collab-task',
     component: 'layout.base',
-    redirect: '/collab-task/dashboard/personal',
+    redirect: '/collab-task/dashboard/global',
     meta: {
       title: '协同任务',
       icon: 'mdi:clipboard-check-outline',
@@ -1305,18 +1305,6 @@ const customRoutes: ManualRoute[] = [
         path: '/collab-task/dashboard',
         meta: { title: '工作台', icon: 'mdi:view-dashboard-outline' },
         children: [
-          {
-            name: 'collab-task_dashboard_personal',
-            path: '/collab-task/dashboard/personal',
-            component: 'view.collab-task_dashboard_personal',
-            meta: { title: '个人工作台' }
-          },
-          {
-            name: 'collab-task_dashboard_manager',
-            path: '/collab-task/dashboard/manager',
-            component: 'view.collab-task_dashboard_manager',
-            meta: { title: '管理者工作台' }
-          },
           {
             name: 'collab-task_dashboard_global',
             path: '/collab-task/dashboard/global',
@@ -1509,6 +1497,73 @@ const customRoutes: ManualRoute[] = [
             meta: { title: '任务详情', hideInMenu: true }
           }
         ]
+      }
+    ]
+  },
+  // ============================================================
+  // 超级表单实例（20261108-新增：配置 → 实例）
+  // 结构：/super-form-instance 列表页 + /super-form-instance/detail 详情页。
+  // 🔴 路由 name 必须含下划线（super-form-instance_detail 而非 super-form-instance-detail）：
+  //    transform.ts 的 isFirstLevelRoute 判据是 `!name.includes('_')`，
+  //    name 不含下划线的子路由会被误判成顶层单级路由 → 当 layout 名去 layouts 里找 → 找不到 →
+  //    throw → 整条路由被 catch 丢弃 → 静默 404（控制台只打一行 "Layout component not found"）。
+  // 🔴 视图必须在 src/router/elegant/imports.ts 与 extended-views.ts 登记，
+  //    否则 getViewName() 抛错 → 整条路由被丢弃。
+  // ============================================================
+  // 🔴 20261108-chenweihua（修「实例列表页永远打不开」）：
+  //    原先这里写的是两条**并列的顶层**路由（列表一条、detail 一条），
+  //    但自动生成版（elegant 按 views/super-form-instance 目录生成）同名：
+  //    parent 'super-form-instance' + 唯一子路由 'super-form-instance_detail'。
+  //    createStaticRoutes 里 customRoutes 与生成版同名者「后注册的覆盖先注册的」，
+  //    生成版排在后面 ⇒ 路由表里只剩「父路由 + detail 子路由」，
+  //    而 transform 会给有子路由的父路由自动加 redirect → 访问 /super-form-instance
+  //    被重定向到 /super-form-instance/detail ⇒ **实例列表页永远打不开**
+  //    （现象：实例详情页空态里的「去实例列表」一点又回到详情页）。
+  //    修法：把 'super-form-instance' 整体加入 CUSTOM_ROUTE_OVERRIDE_PREFIXES 排掉生成版，
+  //    这里改成父路由 + 两个子路由（列表 index / 详情 detail），与 oa-task 同一套写法。
+  //
+  // 🔴 父路由 name 必须**不含下划线**（super-form-instance）：
+  //    transform.ts 的 isFirstLevelRoute 判据是 `!name.includes('_')`，
+  //    带下划线时子路由会被拆平到顶层，而子路由 path 是相对写法，
+  //    顶层注册相对 path 会被 vue-router 直接抛 "Route paths should start with a /"。
+  //    子路由 name 反而**要含下划线**（super-form-instance_index / _detail），
+  //    否则会被当成顶层单级路由 → 当 layout 名去 layouts 里找 → 找不到 → 整条被丢弃。
+  // 🔴 视图必须在 src/router/elegant/imports.ts 登记，否则 getViewName() 抛错 → 整条路由被丢弃。
+  // ============================================================
+  {
+    name: 'super-form-instance',
+    path: '/super-form-instance',
+    component: 'layout.base',
+    redirect: '/super-form-instance/list',
+    meta: {
+      title: '超级表单实例',
+      i18nKey: 'route.super-form-instance',
+      icon: 'lucide:file-stack',
+      order: 61
+    },
+    children: [
+      {
+        name: 'super-form-instance_list',
+        path: 'list',
+        component: 'view.super-form-instance',
+        meta: {
+          // 子路由本身不进菜单：菜单项用父路由（点击父路由会 redirect 到 /super-form-instance/list），
+          // 侧边栏显示形态与改版前保持一致（一条「超级表单实例」）
+          title: '超级表单实例',
+          i18nKey: 'route.super-form-instance',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'super-form-instance_detail',
+        path: 'detail',
+        component: 'view.super-form-instance_detail',
+        meta: {
+          title: '超级表单实例详情',
+          i18nKey: 'route.super-form-instance_detail',
+          hideInMenu: true
+        }
       }
     ]
   },
@@ -2032,6 +2087,10 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   'studio',
   'okr',
   'database',
+  // 2026-11-08：超级表单实例（列表页 + 详情页）。
+  // 生成版是「父路由 super-form-instance + 唯一子路由 detail」，同名覆盖手写版后
+  // /super-form-instance 会被自动 redirect 到 detail ⇒ 实例列表页打不开（详见 customRoutes 里那段注释）。
+  'super-form-instance',
   // 2026-11-03：使用帮助配置页 / 预览页。自动生成版不带 hideInMenu，会出现在侧边栏；
   // 手写版在 dynamicConstantRoutes 中注册（hideInMenu + 同一路径），故前缀整体排掉生成版。
   // 前缀匹配同时覆盖 hall-config 与其子路由 hall-config_preview。
@@ -3568,6 +3627,21 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
           hideInMenu: true,
           keepAlive: true,
           constant: true
+        }
+      },
+      {
+        // 极简流程图编辑器：只画开始/用户任务/结束/连线，与老编辑器并行保留
+        name: 'workflow_simple_flow_editor',
+        path: 'simple-flow-editor',
+        component: 'view.workflow_workflow_simple-flow-editor',
+        meta: {
+          title: 'workflow_simple_flow_editor',
+          i18nKey: 'route.workflow_simple_flow_editor',
+          icon: 'material-symbols:account-tree',
+          hideInMenu: true,
+          constant: true,
+          // 画布要铺满内容区：框架 Tab 模式免 p-16px，全屏模式由 fullscreen-padding 名单豁免
+          noPadding: true
         }
       },
       // 20260716-【删除】原本这里的 detail 路由 (name='workflow_form_detail', path='form-detail/...')

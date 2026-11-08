@@ -1,111 +1,125 @@
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { Icon } from '@iconify/vue';
+import { fetchAffairTasks } from '@/service/api/affair-progress';
+import type { AffairTask } from '@/types/api/affair-progress';
+import { toAffairCard } from './mapping';
+import type { AffairCard } from './mapping';
 
 /**
  * 办件进度（独立页）
  * -----------------------------------------------------------------------------
- * 用途：从 service-hall「办件进度」区块独立出来的页面，供客户 / 供应商 / 合作伙伴
- *       单独跟踪办事进度，实时查看办结情况。
- * 定位：BlankLayout 全屏铺满（已在 blank-layout 无内边距白名单中登记），constant: true 免登录访问。
- * 后台数据：当前为演示静态数据，后续对接受理编号查询接口 / 办件列表接口。
+ * 依赖：GET /workflow/task/all —— 与 /workflow/workflow/approval「全部」Tab 同一批流程实例
+ * 被依赖：服务大厅「办件进度」入口、菜单 /affair-progress
+ * 约束：真实接口强制登录态（守卫自 20261002 起按白名单把未登录访问送去登录页），
+ *       页面不留假数据兜底；TaskVO 没有进度 / 完成度字段，因此不画进度条、不显示
+ *       百分比，只呈现接口真实返回的当前步骤。
  */
 defineOptions({ name: 'AffairProgress' });
 
-/** 我的办件（办事进度跟踪）status: processing=办理中 approved=已受理 finished=已办结 */
-const myAffairs = [
-  {
-    title: '2026 年 8 月对账确认单',
-    no: 'DJ202608150001',
-    type: '对账结算',
-    date: '2026-08-15',
-    status: 'processing',
-    progress: 60
-  },
-  {
-    title: '经销商合作协议续签',
-    no: 'HT202608120008',
-    type: '合同服务',
-    date: '2026-08-12',
-    status: 'approved',
-    progress: 35
-  },
-  {
-    title: '售后维修工单（设备 #A210）',
-    no: 'SH202608100003',
-    type: '售后服务',
-    date: '2026-08-10',
-    status: 'finished',
-    progress: 100
-  },
-  {
-    title: '供应商资质年审材料',
-    no: 'ZZ202608080012',
-    type: '资质认证',
-    date: '2026-08-08',
-    status: 'processing',
-    progress: 75
-  }
-];
-
-/** 办件状态统计（顶部统计卡） */
-const affairStats = computed(() => {
-  const list = myAffairs;
-  return [
-    {
-      key: 'all',
-      label: '全部办件',
-      count: list.length,
-      icon: 'mdi:file-document-multiple-outline',
-      // 20261022-chenweihua-图标配色改读 --ap-* 令牌：
-      // 原来写死浅色底（#eff6ff 等），暗色主题下是四个刺眼的亮块。
-      color: 'var(--ap-stat-all)',
-      bg: 'var(--ap-stat-all-bg)'
-    },
-    {
-      key: 'processing',
-      label: '办理中',
-      count: list.filter(a => a.status === 'processing').length,
-      icon: 'mdi:progress-clock',
-      color: 'var(--ap-stat-processing)',
-      bg: 'var(--ap-stat-processing-bg)'
-    },
-    {
-      key: 'approved',
-      label: '已受理',
-      count: list.filter(a => a.status === 'approved').length,
-      icon: 'mdi:clipboard-check-outline',
-      color: 'var(--ap-stat-approved)',
-      bg: 'var(--ap-stat-approved-bg)'
-    },
-    {
-      key: 'finished',
-      label: '已办结',
-      count: list.filter(a => a.status === 'finished').length,
-      icon: 'mdi:check-circle-outline',
-      color: 'var(--ap-stat-finished)',
-      bg: 'var(--ap-stat-finished-bg)'
-    }
-  ];
-});
+const tasks = ref<AffairTask[]>([]);
+/** 服务端去重并集的真实总条数；与已加载条数分开存，便于如实提示截断 */
+const totalCount = ref(0);
+const truncated = ref(false);
+const loading = ref(false);
+const loadError = ref('');
 
 /** 受理编号查询输入框 */
 const receiptNo = ref('');
+const filterNo = ref('');
 
-/** 办件进度查询（演示：占位提示，后续对接受理编号查询接口） */
-function handleQueryReceipt() {
-  // TODO: 对接办件查询接口（受理编号 / 手机号）
-  if (receiptNo.value.trim()) {
-    window.$message?.info?.(`演示环境：受理编号「${receiptNo.value.trim()}」查询待接入`);
-  } else {
-    window.$message?.info?.('演示环境：请输入受理编号');
+const affairs = computed(() => tasks.value.map(toAffairCard));
+
+/**
+ * 受理编号过滤：后端 /all 的 sn 参数只按 instId 匹配、keyword 只按 instName/procKey 匹配，
+ * 都不能当流水号查询条件用，所以由 service 分页取全后在此按 no（sn → businessKey → instId）过滤。
+ */
+const visibleAffairs = computed(() => {
+  const no = filterNo.value.toLowerCase();
+  if (!no) return affairs.value;
+  return affairs.value.filter(a => a.no.toLowerCase().includes(no));
+});
+
+/** 办件状态统计（全部 / 进行中 / 异常件 / 已办结，都按真实状态归类） */
+const affairStats = computed(() => [
+  {
+    key: 'all',
+    label: '全部办件',
+    count: affairs.value.length,
+    icon: 'mdi:file-document-multiple-outline',
+    color: 'var(--ap-stat-all)',
+    bg: 'var(--ap-stat-all-bg)'
+  },
+  {
+    key: 'processing',
+    label: '进行中',
+    count: affairs.value.filter(a => a.statusKey === 'processing').length,
+    icon: 'mdi:progress-clock',
+    color: 'var(--ap-stat-processing)',
+    bg: 'var(--ap-stat-processing-bg)'
+  },
+  {
+    key: 'approved',
+    label: '异常件',
+    count: affairs.value.filter(a => a.statusKey === 'approved').length,
+    icon: 'mdi:alert-circle-outline',
+    color: 'var(--ap-stat-approved)',
+    bg: 'var(--ap-stat-approved-bg)'
+  },
+  {
+    key: 'finished',
+    label: '已办结',
+    count: affairs.value.filter(a => a.statusKey === 'finished').length,
+    icon: 'mdi:check-circle-outline',
+    color: 'var(--ap-stat-finished)',
+    bg: 'var(--ap-stat-finished-bg)'
+  }
+]);
+
+async function loadAffairs() {
+  loading.value = true;
+  loadError.value = '';
+  try {
+    const result = await fetchAffairTasks();
+    tasks.value = result.tasks;
+    totalCount.value = result.total;
+    truncated.value = result.truncated;
+  } catch (error) {
+    loadError.value = error instanceof Error ? error.message : '办件列表加载失败';
+    tasks.value = [];
+    totalCount.value = 0;
+    truncated.value = false;
+    window.$message?.error?.(loadError.value);
+  } finally {
+    loading.value = false;
   }
 }
 
-/** 查看办件详情（演示：占位提示，后续对接办件详情接口） */
-function handleViewAffair(title: string) {
-  // TODO: 对接办件详情接口
-  window.$message?.info?.(`演示环境：「${title}」详情待接入`);
+onMounted(loadAffairs);
+
+/** 查询时刷新真实数据再按受理编号过滤，避免按旧快照匹配 */
+async function handleQueryReceipt() {
+  filterNo.value = receiptNo.value.trim();
+  await loadAffairs();
+}
+
+/** 打开与审批页「查看」一致的流程详情 */
+function handleViewAffair(a: AffairCard) {
+  if (!a.instanceId) {
+    window.$message?.warning?.('该办件缺少流程实例信息，无法查看详情');
+    return;
+  }
+  const query = new URLSearchParams({
+    instanceId: a.instanceId,
+    procId: a.definitionId,
+    stepId: a.stepId,
+    taskId: a.taskId,
+    view: 'true'
+  });
+  window.open(
+    `${window.location.origin}/workflow/form-detail/${encodeURIComponent(a.instanceId)}/${encodeURIComponent(a.definitionId)}?${query}`,
+    '_blank'
+  );
 }
 </script>
 
@@ -126,7 +140,7 @@ function handleViewAffair(title: string) {
             <input
               v-model="receiptNo"
               class="ap-query-input"
-              placeholder="请输入受理编号，如：DJ202608150001"
+              placeholder="请输入受理编号（流水号）"
               @keyup.enter="handleQueryReceipt"
             />
             <button class="ap-query-btn" @click="handleQueryReceipt">
@@ -147,40 +161,47 @@ function handleViewAffair(title: string) {
           </div>
         </div>
 
-        <!-- 我的办件列表 -->
-        <div class="ap-affair-list">
+        <!-- 分页取全触顶：如实告知统计与查询范围不完整，不静默截断后伪装成「查无此件」 -->
+        <div v-if="truncated && !loading && !loadError" class="ap-affair-truncated" role="status">
+          办件数量较多，已加载前 {{ affairs.length }} 条（共
+          {{ totalCount }} 条）；下方统计与受理编号查询仅覆盖已加载部分。
+        </div>
+
+        <!-- 我的办件列表：真实流程实例，接口失败如实报错，不回退假数据 -->
+        <div v-if="loadError" class="ap-affair-empty ap-affair-error">
+          {{ loadError }}
+          <button class="ap-retry-btn" @click="loadAffairs">重新加载</button>
+        </div>
+        <div v-else-if="loading" class="ap-affair-empty">正在加载办件…</div>
+        <div v-else-if="visibleAffairs.length === 0" class="ap-affair-empty">
+          {{ filterNo ? '未查询到受理编号「' + filterNo + '」对应的办件' : '暂无办件' }}
+        </div>
+        <div v-else class="ap-affair-list">
           <div
-            v-for="a in myAffairs"
-            :key="a.no"
+            v-for="a in visibleAffairs"
+            :key="a.key"
             class="ap-affair-item"
             role="button"
             tabindex="0"
-            @click="handleViewAffair(a.title)"
+            @click="handleViewAffair(a)"
             @keydown.enter.prevent="$event.currentTarget?.click()"
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
             <div class="ap-affair-info">
               <div class="ap-affair-title-row">
                 <span class="ap-affair-title">{{ a.title }}</span>
-                <span class="ap-affair-status" :class="'ap-status-' + a.status">
-                  {{ a.status === 'processing' ? '办理中' : a.status === 'approved' ? '已受理' : '已办结' }}
-                </span>
+                <span class="ap-affair-status" :class="'ap-status-' + a.statusKey">{{ a.statusText }}</span>
               </div>
               <div class="ap-affair-meta">
                 <span>受理编号：{{ a.no }}</span>
                 <span>类型：{{ a.type }}</span>
                 <span>提交：{{ a.date }}</span>
               </div>
-              <div class="ap-affair-progress">
-                <div class="ap-affair-progress-track">
-                  <div
-                    class="ap-affair-progress-bar"
-                    :class="'ap-progress-' + a.status"
-                    :style="{ width: a.progress + '%' }"
-                  ></div>
-                </div>
-                <span class="ap-affair-progress-num">{{ a.progress }}%</span>
-              </div>
+              <!--
+                TaskVO 没有进度 / 完成度字段：不画进度条、不显示百分比，
+                只呈现接口真实返回的当前步骤，没有就不渲染
+              -->
+              <div v-if="a.stepText" class="ap-affair-step">当前步骤：{{ a.stepText }}</div>
             </div>
             <Icon icon="mdi:chevron-right" :width="20" class="ap-affair-arrow" aria-hidden="true" />
           </div>
@@ -438,42 +459,52 @@ function handleViewAffair(title: string) {
   color: var(--ap-text-3);
   flex-wrap: wrap;
 }
-.ap-affair-progress {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: 420px;
-}
-.ap-affair-progress-track {
-  flex: 1;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--ap-bg-track);
-  overflow: hidden;
-}
-.ap-affair-progress-bar {
-  height: 100%;
-  border-radius: 999px;
-  transition: width 0.5s;
-}
-.ap-progress-processing {
-  background: var(--ap-bar-processing);
-}
-.ap-progress-approved {
-  background: var(--ap-bar-approved);
-}
-.ap-progress-finished {
-  background: var(--ap-bar-finished);
-}
-.ap-affair-progress-num {
+/* TaskVO 没有进度 / 完成度字段：整块进度条（流转条纹 / 满条 / 百分比数字）已移除，
+   这里只显示接口真实返回的当前步骤，没有就不渲染，不编造任何进度信息。 */
+.ap-affair-step {
   font-size: 12px;
   font-weight: 600;
   color: var(--ap-text-4);
-  flex-shrink: 0;
 }
 .ap-affair-arrow {
   color: var(--ap-text-5);
   flex-shrink: 0;
+}
+
+/* 分页取全触顶提示：用告警色令牌，跟随浅色 / 暗色主题 */
+.ap-affair-truncated {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--ap-chip-processing);
+  border-radius: 12px;
+  background: var(--ap-chip-processing-bg);
+  color: var(--ap-chip-processing);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* 加载 / 错误 / 空结果：接口异常时如实显示，不用静态数据兜底 */
+.ap-affair-empty {
+  padding: 32px 20px;
+  border: 1px solid var(--ap-line);
+  border-radius: 14px;
+  background: var(--ap-bg-card);
+  color: var(--ap-text-3);
+  font-size: 13px;
+  text-align: center;
+}
+.ap-affair-error {
+  color: var(--ap-chip-processing);
+}
+.ap-retry-btn {
+  margin-left: 12px;
+  border: none;
+  border-radius: 8px;
+  padding: 4px 12px;
+  background: var(--ap-stat-all-bg);
+  color: var(--ap-stat-all);
+  font-size: 12px;
+  cursor: pointer;
 }
 
 /* ============================================================

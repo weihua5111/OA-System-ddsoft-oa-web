@@ -184,6 +184,17 @@ const STATUS_ENUM = Object.entries(STATUS_INT).reduce<Record<string, number>>((a
   return acc;
 }, {});
 
+/**
+ * 前端状态枚举 → 后端状态整数（供跨模块复用）
+ *
+ * 20261108-chenweihua：超级表单实例的「任务」tab 复用了任务列表页的查询条，
+ * 筛选条件要原样交给后端做 SQL 过滤，而数据库 collab_task.status 存的是整数。
+ * 这份映射只此一份，别处再写一遍必然对不上。
+ */
+export function taskStatusToBackend(status: TaskStatus): number | undefined {
+  return STATUS_ENUM[status];
+}
+
 /** 统一成功响应包装（与前端 ApiResult 结构对齐） */
 function ok<T>(data: T, message = 'success'): ApiResult<T> {
   return { code: 0, message, data };
@@ -259,7 +270,13 @@ async function strictCall<T>(promise: Promise<T>, message?: string): Promise<Api
  * 说明：后端不返回姓名类字段（ownerName/creatorName），此处以传入的
  * nameResolver 从用户映射解析；解析不到时回退为「ID」占位，不影响功能。
  */
-function mapTask(vo: any, nameOf?: (id?: string) => string): Task {
+/**
+ * 后端任务 VO → 前端 Task 契约。
+ * 20261108-chenweihua：导出给超级表单实例详情页的「任务」tab 复用——
+ * 状态枚举翻译、层级基数、日期截断这些转换必须只有一份实现，
+ * 否则实例 tab 与原任务列表页会显示成两回事。
+ */
+export function mapTask(vo: any, nameOf?: (id?: string) => string): Task {
   const ownerId = vo?.ownerId != null ? String(vo.ownerId) : undefined;
   const creatorId = vo?.creatorId != null ? String(vo.creatorId) : undefined;
   const name = (id?: string) => nameOf?.(id) || '';
@@ -674,7 +691,7 @@ export function fetchViewList(params: TaskQuery = {}): Promise<ApiResult<Task[]>
         method: 'get',
         params: toQuery({ ...params, page: undefined, pageSize: undefined })
       })
-    ).then(list => (list || []).map(vo => mapTask(vo, v => userNameCache.get(v || '') || mockName(v)))),
+    ).then((list: any[]) => (list || []).map((vo: any) => mapTask(vo, v => userNameCache.get(v || '') || mockName(v)))),
     () => mockResolve(mock.listTasks(params).list)
   );
 }

@@ -69,6 +69,18 @@ import {
 } from '@/service/api/workflow';
 import type { FlowCategory } from '@/service/api/workflow/types';
 import { useSubmitGuard } from '@/composables/useSubmitGuard';
+import {
+  ensureFlowUserDisplayNames,
+  flowCurrentHandlerOf,
+  flowCurrentStepOf,
+  flowStartDateOf,
+  flowStarterOf,
+  flowTitleOf,
+  formatFlowUserNames,
+  isEndedFlow,
+  needsFlowUserNameLookup,
+  urgencyDisplay
+} from '@/views/_business/workflow/composables/flow-instance-display';
 import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 import UserSelector from '../components/UserSelector.vue';
@@ -179,6 +191,10 @@ const statusOptions = [
   { label: '办理中', value: '2' },
   { label: '已结束', value: '3' }
 ];
+
+// 列表显示值归一化（ID→姓名、枚举→中文、字段兜底）见
+// @/views/_business/workflow/composables/flow-instance-display
+// 监控页与「我的流程」页共用一份实现与一份用户姓名缓存。
 
 // 操作日志弹窗
 const logModalVisible = ref(false);
@@ -338,34 +354,42 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
     title: '工作名称',
     key: 'name',
     minWidth: 150,
-    ellipsis: { tooltip: true }
+    ellipsis: { tooltip: true },
+    render: row => flowTitleOf(row)
   },
   {
     title: '发起人',
     key: 'startuser',
-    width: 100,
-    ellipsis: { tooltip: true }
+    width: 120,
+    ellipsis: { tooltip: true },
+    render: row => formatFlowUserNames(flowStarterOf(row))
   },
   {
     title: '创建日期',
     key: 'startdate',
     width: 170,
-    ellipsis: { tooltip: true }
+    ellipsis: { tooltip: true },
+    render: row => flowStartDateOf(row)
   },
   {
     title: '紧急程度',
     key: 'urgency',
     width: 100,
     render: row => {
-      const isGeneral = row.urgency === '一般';
-      return h(NTag, { type: isGeneral ? 'info' : 'error', size: 'small' }, () => row.urgency);
+      const config = urgencyDisplay(row.urgency);
+      return h(NTag, { type: config.type, size: 'small' }, () => config.label);
     }
   },
   {
     title: '当前办理人',
     key: 'curhandler',
-    width: 120,
-    ellipsis: { tooltip: true }
+    width: 140,
+    ellipsis: { tooltip: true },
+    // 已完成/已终止/已作废的实例没有「当前办理人」，不再展示残留的步骤办理人
+    render: row => {
+      if (isEndedFlow(row)) return '-';
+      return formatFlowUserNames(flowCurrentHandlerOf(row));
+    }
   },
   {
     title: '当前步骤',
@@ -373,7 +397,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
     width: 120,
     ellipsis: { tooltip: true },
     render: row => {
-      const children: ReturnType<typeof h>[] = [h('span', {}, row.curstep || '-')];
+      const children: ReturnType<typeof h>[] = [h('span', {}, flowCurrentStepOf(row))];
       if (row.deleteStatus === 1) {
         children.push(h('br'));
         children.push(h('span', { style: { color: 'red' } }, '已删除'));
@@ -606,9 +630,22 @@ async function loadData() {
     }
 
     const res = await fetchMonitorInstList(params);
-    const payload = res.data || {};
-    tableData.value = (payload.data as FlowInstanceItem[]) || (payload.list as FlowInstanceItem[]) || [];
-    total.value = (payload.totalCount as number) || (payload.total as number) || 0;
+    // 监控接口同时下发 data/list 与 totalCount/total 两套别名，用宽松取值避免旧类型收窄成 {}
+    const payload = (res.data || {}) as Record<string, any>;
+    const rows: FlowInstanceItem[] = payload.data || payload.list || [];
+    // 仅当确实存在 ID/登录名形态的值时才拉姓名映射；映射就绪后再写 tableData，
+    // 保证首屏渲染就能取到姓名。后端若已返回中文姓名，则完全不发这次请求。
+    if (
+      rows.some(
+        row =>
+          needsFlowUserNameLookup(flowStarterOf(row)) ||
+          (!isEndedFlow(row) && needsFlowUserNameLookup(flowCurrentHandlerOf(row)))
+      )
+    ) {
+      await ensureFlowUserDisplayNames();
+    }
+    tableData.value = rows;
+    total.value = Number(payload.totalCount ?? payload.total ?? 0) || 0;
   } catch {
     message.error($t('workflow.fail'));
   } finally {

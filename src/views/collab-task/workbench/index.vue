@@ -36,6 +36,7 @@ import { deleteTask, fetchViewKanban, updateTaskStatus } from '@/service/api/col
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Priority, Task, TaskStatus } from '@/types/api/collab-task';
 import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
+import SvgIcon from '@/components/custom/svg-icon.vue';
 import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
 
 defineOptions({ name: 'CollabTaskWorkbench' });
@@ -149,6 +150,15 @@ const columnFilter = ref<ColumnKey | null>(null);
 const priorityFilter = ref<Priority | null>(null);
 const ownerFilter = ref<string | null>(null);
 
+/**
+ * 20261108-chenweihua：折叠区（状态 / 优先级 / 负责人 / 重置）是否展开，默认收起。
+ * <p>
+ * 搜索框常驻，其余条件点「展开筛选」才出现；收起只是把条件移出渲染树，不清已选值，
+ * 重新展开接着用。做法与 {@code TaskQueryBar} 的 collapsible 分支一致，
+ * 规范见 docs/20261108-可折叠筛选条实现指南.md。
+ */
+const filtersOpen = ref(false);
+
 /** 负责人候选：来自真实任务的 assigneeName，无需额外请求人员接口 */
 const ownerOptions = computed(() => {
   const names = new Set<string>();
@@ -159,13 +169,17 @@ const ownerOptions = computed(() => {
   return [...names].sort().map(name => ({ label: name, value: name }));
 });
 
-const hasFilter = computed(
-  () =>
-    Boolean(keyword.value.trim()) ||
-    columnFilter.value !== null ||
-    priorityFilter.value !== null ||
-    ownerFilter.value !== null
+/**
+ * 收起态下是否仍有筛选条件在生效（给展开按钮画主色提示点用）。
+ * <p>
+ * 只看折叠区里的条件：它们为空即等价于不加过滤。关键词常驻在折叠区外，
+ * 界面上一直看得见，所以不计入这里，免得收起态凭空多出一个提示点。
+ */
+const filtersActive = computed(
+  () => columnFilter.value !== null || priorityFilter.value !== null || ownerFilter.value !== null
 );
+
+const hasFilter = computed(() => Boolean(keyword.value.trim()) || filtersActive.value);
 
 function columnOf(task: Task): ColumnKey | null {
   return STATUS_TO_COLUMN[task.status] ?? null;
@@ -374,7 +388,13 @@ async function removeTask(task: Task): Promise<void> {
         <h1 class="wb-head__title">任务进度工作台</h1>
       </div>
 
-      <!-- 筛选条：与右侧「视图切换 / 新建任务」同处一行，位于它们左边 -->
+      <!--
+        筛选条：与右侧「视图切换 / 新建任务」同处一行，位于它们左边。
+        20261108-chenweihua：搜索框常驻，状态 / 优先级 / 负责人 / 重置收在折叠区里，
+        点「展开筛选」才出现，顶栏不再被四五个控件挤成两行。
+        折叠只影响渲染，已选值不丢；条件改动即时生效，所以折叠区里没有「查询」按钮。
+        规范见 docs/20261108-可折叠筛选条实现指南.md。
+      -->
       <section class="wb-filters">
         <NInput
           class="wb-filters__search"
@@ -385,35 +405,57 @@ async function removeTask(task: Task): Promise<void> {
           placeholder="搜索标题 / 编号 / 负责人"
           @update:value="setKeyword"
         />
-        <NSelect
-          class="wb-filters__select"
-          :value="columnFilter"
-          :options="COLUMN_OPTIONS"
-          size="small"
-          clearable
-          placeholder="状态"
-          @update:value="setColumnFilter"
-        />
-        <NSelect
-          class="wb-filters__select"
-          :value="priorityFilter"
-          :options="PRIORITY_OPTIONS"
-          size="small"
-          clearable
-          placeholder="优先级"
-          @update:value="setPriorityFilter"
-        />
-        <NSelect
-          class="wb-filters__select"
-          :value="ownerFilter"
-          :options="ownerOptions"
-          size="small"
-          clearable
-          filterable
-          placeholder="负责人"
-          @update:value="setOwnerFilter"
-        />
-        <NButton v-if="hasFilter" size="small" tertiary @click="resetFilters">重置</NButton>
+
+        <!--
+          展开 / 收起筛选：原生 button，Enter / Space 交给浏览器，不手写键盘事件；
+          高度、圆角与左侧 size="small" 的搜索框对齐，让两者看着是「一组」。
+        -->
+        <button
+          type="button"
+          class="wb-filters__toggle"
+          :class="{ 'is-open': filtersOpen, 'is-active': !filtersOpen && filtersActive }"
+          :aria-expanded="filtersOpen"
+          :aria-label="filtersOpen ? '收起筛选' : '展开筛选'"
+          :title="filtersOpen ? '收起筛选' : '展开筛选'"
+          @click="filtersOpen = !filtersOpen"
+        >
+          <SvgIcon icon="mdi:filter-variant" class="wb-filters__icon" />
+          <SvgIcon icon="mdi:chevron-down" class="wb-filters__icon wb-filters__toggle-arrow" />
+        </button>
+
+        <!-- 折叠区：默认不渲染 -->
+        <div v-if="filtersOpen" class="wb-filters__more">
+          <NSelect
+            class="wb-filters__select"
+            :value="columnFilter"
+            :options="COLUMN_OPTIONS"
+            size="small"
+            clearable
+            placeholder="状态"
+            @update:value="setColumnFilter"
+          />
+          <NSelect
+            class="wb-filters__select"
+            :value="priorityFilter"
+            :options="PRIORITY_OPTIONS"
+            size="small"
+            clearable
+            placeholder="优先级"
+            @update:value="setPriorityFilter"
+          />
+          <NSelect
+            class="wb-filters__select"
+            :value="ownerFilter"
+            :options="ownerOptions"
+            size="small"
+            clearable
+            filterable
+            placeholder="负责人"
+            @update:value="setOwnerFilter"
+          />
+          <NButton v-if="hasFilter" size="small" tertiary @click="resetFilters">重置</NButton>
+        </div>
+
         <span class="wb-filters__count">
           共 {{ visibleTasks.length }} 项
           <template v-if="hasFilter">（已筛选）</template>
@@ -705,6 +747,81 @@ async function removeTask(task: Task): Promise<void> {
 
 .wb-filters__select {
   width: 116px;
+}
+
+/* 折叠区：条件各自有固定宽度，放不下时随外层换行（与改造前的平铺行为一致） */
+.wb-filters__more {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/*
+展开 / 收起筛选按钮：与左侧搜索框同高（28px，对应 size="small"），看着是一组。
+hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体消失会让本按钮移位，
+指针静止不重算 :hover，底色会残留成「常驻按下」（日历域 CalendarSearchBar 同款坑）。
+*/
+.wb-filters__toggle {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  color: inherit;
+  cursor: pointer;
+  background-color: rgb(var(--container-bg-color, 255 255 255));
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.wb-filters__toggle:hover {
+  color: rgb(var(--primary-color, 0 122 255));
+  border-color: rgb(var(--primary-color, 0 122 255) / 0.35);
+}
+
+/* 键盘导航才画焦点环，鼠标点击后不留常驻描边 */
+.wb-filters__toggle:focus-visible {
+  outline: 1px solid rgb(var(--primary-color, 0 122 255));
+  outline-offset: -1px;
+}
+
+/* 展开态：图标用主色 */
+.wb-filters__toggle.is-open {
+  color: rgb(var(--primary-color, 0 122 255));
+}
+
+/* 箭头：展开后翻 180°（收起朝下＝可展开，展开朝上＝可收起） */
+.wb-filters__toggle :deep(.wb-filters__toggle-arrow) {
+  transition: transform 0.15s ease;
+}
+
+.wb-filters__toggle.is-open :deep(.wb-filters__toggle-arrow) {
+  transform: rotate(180deg);
+}
+
+/*
+收起后仍有筛选条件生效的提示点。
+画在按钮上：收起态整条筛选条只剩「搜索框 + 这个按钮」，提示放这儿才看得见。
+*/
+.wb-filters__toggle.is-active::after {
+  width: 5px;
+  height: 5px;
+  content: '';
+  background-color: rgb(var(--primary-color, 0 122 255));
+  border-radius: 50%;
+}
+
+/*
+图标统一 16px。
+必须走 :deep()：SvgIcon 自己带了一个空的 <style scoped>，
+它渲染出的根 <svg> 只挂 svg-icon 那个组件的 scope 属性，不挂本组件的 ——
+写成 .wb-filters__icon 会被编译成 .wb-filters__icon[data-v-xxx]，一条也匹配不上。
+*/
+.wb-filters__toggle :deep(.wb-filters__icon) {
+  font-size: 16px;
 }
 
 .wb-filters__count {

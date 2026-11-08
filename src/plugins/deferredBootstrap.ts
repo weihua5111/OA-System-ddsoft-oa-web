@@ -46,6 +46,14 @@ export function startDeferredBootstrap(app: App): void {
     .then(() => import('@/views/FormCreate/form-create-src/index.js'))
     .then(({ default: FcDesigner }) => {
       app.use(FcDesigner as never);
+      return import('@form-create/element-ui');
+    })
+    // 20261108-chenweihua-补装 form-create 运行时库：
+    // 此前只装了设计器（FcDesigner），运行时内置控件（FcInput / FcSelect / FcUpload …）
+    // 没有注册到 app，流程详情页渲染业务表单时会缺控件。
+    // 与生成页模板（form-create-src/utils/template.js 的 `app.use(ElementPlus).use(formCreate)`）同口径。
+    .then(({ default: formCreate }) => {
+      app.use(formCreate as never);
       return Promise.all([import('@smallwei/avue'), import('@smallwei/avue/lib/index.css')]);
     })
     .then(([{ default: Avue }]) => {

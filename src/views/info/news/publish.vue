@@ -67,7 +67,12 @@ const props = withDefaults(defineProps<Props>(), { visible: undefined, articleId
 
 const emit = defineEmits<{
   (e: 'update:visible', val: boolean): void;
-  (e: 'success'): void;
+  /**
+   * 保存成功，携带文章 ID。
+   * 20261108-chenweihua：超级表单实例的「信息」tab 只能在原表单保存成功后
+   * 才知道业务 ID，再拿它去补挂实例关联，所以成功事件必须带上这个 ID。
+   */
+  (e: 'success', articleId: string): void;
 }>();
 
 /** 组件名与路由名保持一致：KeepAlive 的 include 按路由名收集，名字对不上就缓存不到 */
@@ -514,13 +519,21 @@ async function handlePublish() {
     form.value.id = submitId;
   }
   try {
-    const res = submitId ? await saveInfoArticleUpdate(form.value) : await saveInfoArticlePublish(form.value);
-    // 业务失败（如「仅作者本人可编辑该文章」）是 code!=200，本仓封装会把它 re-throw，
-    // 由下面的 catch 兜住；传输失败才走 res.error。两条通道都不能落到 message.success。
-    if (res?.error) return;
+    // 20261108-chenweihua：新建与编辑分开取返回值 —— 编辑接口不返回 ID（ID 就是当前编辑对象），
+    // 只有新建才拿得到新文章 ID，而调用方（实例 tab）需要它去补挂实例关联。
+    let savedId = '';
+    if (submitId) {
+      const { error } = await saveInfoArticleUpdate(form.value);
+      if (error) return;
+      savedId = submitId;
+    } else {
+      const { data, error } = await saveInfoArticlePublish(form.value);
+      if (error) return;
+      savedId = String(data ?? '');
+    }
     message.success(submitId ? '保存成功' : '发布成功');
     handleReset();
-    emit('success');
+    emit('success', savedId);
     closeModal();
   } catch {
     message.error(submitId ? '保存失败' : '发布失败');

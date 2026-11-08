@@ -2,6 +2,7 @@
  * 任务表格列工厂：供列表/看板/明细/监控等页面复用（单一职责，§13.6 UI 一致）
  */
 import { h } from 'vue';
+import type { VNodeChild } from 'vue';
 import { NButton, NProgress, NSpace, NTag, NText } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { Task } from '@/types/api/collab-task';
@@ -12,7 +13,12 @@ export interface TaskColumnActions {
   onView?: (row: Task) => void;
   onEdit?: (row: Task) => void;
   onDelete?: (row: Task) => void;
-  extra?: (row: Task) => { label: string; onClick: () => void }[];
+  /**
+   * 额外操作按钮。
+   * 20261108-chenweihua：类型由 `{label,onClick}` 修正为 VNodeChild[]——
+   * 渲染处是把返回值直接展开进 NSpace 的 children，传入普通对象渲染不出来。
+   */
+  extra?: (row: Task) => VNodeChild[];
 }
 
 /** 创建任务表格列（默认列：编号/标题/状态/优先级/负责人/进度/截止/操作） */

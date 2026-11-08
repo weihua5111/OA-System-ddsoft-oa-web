@@ -555,24 +555,6 @@ export const generatedRoutes: GeneratedRoute[] = [
               title: 'collab-task_dashboard_global',
               i18nKey: 'route.collab-task_dashboard_global'
             }
-          },
-          {
-            name: 'collab-task_dashboard_manager',
-            path: '/collab-task/dashboard/manager',
-            component: 'view.collab-task_dashboard_manager',
-            meta: {
-              title: 'collab-task_dashboard_manager',
-              i18nKey: 'route.collab-task_dashboard_manager'
-            }
-          },
-          {
-            name: 'collab-task_dashboard_personal',
-            path: '/collab-task/dashboard/personal',
-            component: 'view.collab-task_dashboard_personal',
-            meta: {
-              title: 'collab-task_dashboard_personal',
-              i18nKey: 'route.collab-task_dashboard_personal'
-            }
           }
         ]
       },
@@ -796,6 +778,15 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           }
         ]
+      },
+      {
+        name: 'collab-task_workbench',
+        path: '/collab-task/workbench',
+        component: 'view.collab-task_workbench',
+        meta: {
+          title: 'collab-task_workbench',
+          i18nKey: 'route.collab-task_workbench'
+        }
       }
     ]
   },
@@ -4708,6 +4699,35 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
+    name: 'super-form',
+    path: '/super-form',
+    component: 'layout.base$view.super-form',
+    meta: {
+      title: 'super-form',
+      i18nKey: 'route.super-form'
+    }
+  },
+  {
+    name: 'super-form-instance',
+    path: '/super-form-instance',
+    component: 'layout.base',
+    meta: {
+      title: 'super-form-instance',
+      i18nKey: 'route.super-form-instance'
+    },
+    children: [
+      {
+        name: 'super-form-instance_detail',
+        path: '/super-form-instance/detail',
+        component: 'view.super-form-instance_detail',
+        meta: {
+          title: 'super-form-instance_detail',
+          i18nKey: 'route.super-form-instance_detail'
+        }
+      }
+    ]
+  },
+  {
     name: 'svc-login-editor',
     path: '/svc-login-editor',
     component: 'layout.base$view.svc-login-editor',
@@ -5450,6 +5470,16 @@ export const generatedRoutes: GeneratedRoute[] = [
                 }
               }
             ]
+          },
+          {
+            name: 'workflow_workflow_simple-flow-editor',
+            path: '/workflow/workflow/simple-flow-editor',
+            component: 'view.workflow_workflow_simple-flow-editor',
+            meta: {
+              title: 'workflow_workflow_simple-flow-editor',
+              i18nKey: 'route.workflow_workflow_simple-flow-editor',
+              noPadding: true
+            }
           },
           {
             name: 'workflow_workflow_start',

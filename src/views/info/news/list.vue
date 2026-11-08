@@ -3,21 +3,9 @@
  * 信息平台 - 信息列表页（用户视角）
  * 设计：顶部状态 tab（全部/未阅/已阅/收藏/过期）+ 搜索 + 新闻表格
  */
-import { computed, defineAsyncComponent, h, onActivated, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onActivated, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NAvatar,
-  NButton,
-  NDataTable,
-  NDropdown,
-  NIcon,
-  NInput,
-  NModal,
-  NRadio,
-  NRadioGroup,
-  NTag,
-  useMessage
-} from 'naive-ui';
+import { NAvatar, NButton, NDataTable, NIcon, NInput, NModal, NRadio, NRadioGroup, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns, DataTableRowKey } from 'naive-ui';
 import {
   deleteInfoArticle,
@@ -42,7 +30,8 @@ import type {
 } from '@/service/api/info/types';
 import { useAuthStore } from '@/store/modules/auth';
 import { useAuth } from '@/hooks/business/auth';
-import { formatTime, requestErrorText, settleRequest } from '@/utils/info';
+import { requestErrorText, settleRequest } from '@/utils/info';
+import { createInfoArticleColumns } from './articleColumns';
 
 // 发布表单（含富文本编辑器 + 人员/附件选择器）是本页最重的一块，改成按需加载：
 // 直接 import 会让「打开列表页」连带把编辑器整个依赖图拉下来，只有点新建/编辑时才需要
@@ -145,13 +134,6 @@ const total = ref(0);
 const pageNo = ref(1);
 const pageSize = ref(10);
 
-/** 后端 audit_status 存储值 → 标签展示（manage 视角可见全部状态） */
-const AUDIT_STATUS_MAP: Record<string, { text: string; type: 'error' | 'success' | 'warning' }> = {
-  '0': { text: '待审核', type: 'error' },
-  '1': { text: '已通过', type: 'success' },
-  '2': { text: '已拒绝', type: 'warning' }
-};
-
 /** 操作日志类型 → 标签展示（取值与后端 info_article_log.operation 一一对应） */
 const OPERATION_MAP: Record<string, { text: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
   publish: { text: '新建', type: 'info' },
@@ -208,155 +190,23 @@ onActivated(() => {
   }
 });
 
-/** 表格列（字段与后端 InfoArticleVO 对齐；栏目/类型名由后端 lookupColumnName/lookupClassName 回填） */
-const columns: DataTableColumns<InfoArticle> = [
-  { type: 'selection', width: 40 },
-  {
-    title: '新闻标题',
-    key: 'articleTitle',
-    minWidth: 260,
-    ellipsis: { tooltip: true },
-    render: row => [
-      row.topFlag === '1'
-        ? h(
-            NTag,
-            {
-              key: 'top',
-              size: 'tiny',
-              type: 'error',
-              bordered: false,
-              style: 'margin-right:6px;vertical-align:middle'
-            },
-            () => '置顶'
-          )
-        : null,
-      row.articleTitle ?? ''
-    ]
-  },
-  {
-    title: '阅读状态',
-    key: 'readFlag',
-    width: 90,
-    render: row =>
-      h(NTag, { size: 'small', bordered: false, type: row.readFlag ? 'success' : 'default' }, () =>
-        row.readFlag ? '已读' : '未读'
-      )
-  },
-  { title: '栏目', key: 'columnName', width: 110 },
-  { title: '新闻类型', key: 'className', width: 110 },
-  {
-    title: '发布时间',
-    key: 'createTime',
-    // 与审核页同一口径：formatTime 到分钟，图标 + 16 位日期时间在 160px 内不折行
-    width: 160,
-    render: row =>
-      h('div', { style: 'display:flex;align-items:center;gap:6px;white-space:nowrap' }, [
-        h(NIcon, { size: 14 }, () => h('i', { class: 'i-ant-design-calendar-outlined' })),
-        formatTime(row.createTime || row.updateTime)
-      ])
-  },
-  {
-    title: '状态',
-    key: 'auditStatus',
-    width: 90,
-    render: row => {
-      // 只认后端下发的 0/1/2；出现域外值时把原值显示出来，而不是用「未知」把异常吞掉
-      const s = AUDIT_STATUS_MAP[row.auditStatus ?? ''];
-      if (!s) return h(NTag, { size: 'small', bordered: false, type: 'default' }, () => String(row.auditStatus));
-      return h(NTag, { size: 'small', bordered: false, type: s.type }, () => s.text);
-    }
-  },
-  {
-    title: '发布人',
-    key: 'createByName',
-    width: 160,
-    render: row => {
-      // createByName 是后端冗余的姓名列，缺省时退回 userName（同样是真实字段），两者都没有就留空
-      const name = row.createByName || row.userName || '';
-      if (!name) return '';
-      return h('div', { style: 'display:flex;align-items:center;gap:8px;white-space:nowrap' }, [
-        h(NAvatar, { size: 24, round: true, style: 'background:#007AFF;flex-shrink:0' }, () => name.charAt(0)),
-        h('span', { style: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px' }, name)
-      ]);
-    }
-  },
-  {
-    title: '发布人部门',
-    key: 'deptName',
-    width: 140,
-    // 部门取自后端 selectArticlePage 的 sys_user → sys_dept join（文章表本身不存部门），查不到就留空
-    ellipsis: { tooltip: true },
-    render: row => row.deptName || ''
-  },
-  {
-    title: '阅读',
-    key: 'readCount',
-    width: 70,
-    // 点击打开阅读明细（谁在什么时间读过），阅读数由详情页上报 interact/read 真实累计；
-    // 明细本身受后端 assertTraceViewer 保护，无权限时只留数字、不给可点的入口
-    render: row =>
-      isAdmin.value || isMyArticle(row)
-        ? h(
-            'a',
-            { style: 'color:#1890ff;cursor:pointer', onClick: () => handleReaders(row) },
-            String(row.readCount ?? 0)
-          )
-        : String(row.readCount ?? 0)
-  },
-  {
-    title: '操作',
-    key: 'action',
-    width: 320,
-    fixed: 'right',
-    render: row => {
-      const links = [];
-      // 查看
-      links.push(
-        h('a', { style: 'color:#1890ff;cursor:pointer;margin-right:8px', onClick: () => goDetail(row.id) }, '查看')
-      );
-      // 编辑（后端只认作者本人，非作者显示出来也只会得到一句「仅作者本人可编辑」）
-      if (isMyArticle(row)) {
-        links.push(
-          h('a', { style: 'color:#1890ff;cursor:pointer;margin-right:8px', onClick: () => handleEdit(row) }, '编辑')
-        );
-      }
-      // 审核（管理员 + 待审核状态才显示）
-      if (isAdmin.value && (row.auditStatus === 'pending' || row.auditStatus === '0')) {
-        links.push(
-          h('a', { style: 'color:#faad14;cursor:pointer;margin-right:8px', onClick: () => handleAudit(row) }, '审核')
-        );
-      }
-      // 删除（同样只认作者本人；管理员的批量删除走顶部按钮）
-      if (isMyArticle(row)) {
-        links.push(
-          h('a', { style: 'color:#ff4d4f;cursor:pointer;margin-right:8px', onClick: () => handleDelete(row) }, '删除')
-        );
-      }
-      // 日志（作者本人或管理员，与后端 assertTraceViewer 同口径）
-      if (isAdmin.value || isMyArticle(row)) {
-        links.push(h('a', { style: 'color:#1890ff;cursor:pointer', onClick: () => handleLog(row) }, '日志'));
-      }
-      // 更多：置顶/加精/轮播开关（管理员专属）
-      if (isAdmin.value) {
-        links.push(
-          h(
-            NDropdown,
-            {
-              key: 'more',
-              trigger: 'click',
-              options: moreOptions(row),
-              onSelect: (key: string) => handleMoreSelect(key, row)
-            },
-            {
-              default: () => h('a', { style: 'color:#1890ff;cursor:pointer;margin-left:8px' }, '更多')
-            }
-          )
-        );
-      }
-      return h('span', { style: 'white-space:nowrap' }, links);
-    }
-  }
-];
+/**
+ * 表格列（单一来源：{@code ./articleColumns.ts} 的列工厂）。
+ * 20261108-chenweihua：超级表单实例的「信息」tab 要显示同一批文章，
+ * 列定义抽出去后两边不会再各写一份、对不上。
+ */
+const columns: DataTableColumns<InfoArticle> = createInfoArticleColumns({
+  isAdmin: () => isAdmin.value,
+  isMyArticle,
+  onView: row => goDetail(row.id),
+  onEdit: handleEdit,
+  onAudit: handleAudit,
+  onDelete: handleDelete,
+  onLog: handleLog,
+  onReaders: handleReaders,
+  moreOptions,
+  onMoreSelect: handleMoreSelect
+});
 
 /** 跳转详情 */
 function goDetail(id: string) {

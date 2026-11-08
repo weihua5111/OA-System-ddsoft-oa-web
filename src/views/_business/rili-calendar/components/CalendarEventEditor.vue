@@ -52,12 +52,24 @@ interface Props {
   defaultDateIso?: string;
   /** 保存 / 删除请求进行中（禁用按钮，避免重复提交） */
   saving?: boolean;
+  /**
+   * 移除按钮的文案。
+   * <p>
+   * 20261108-chenweihua：超级表单实例的「日程」tab 里，这个按钮的语义是
+   * 「移出实例」（只解关联，日程本身保留），与日历页的「删除」不是一回事。
+   * 传空串时保持原来的「删除」文案 —— 日历页的行为不能被改。
+   */
+  removeText?: string;
+  /** 移除确认的提示文案；为空时用原来的删除确认文案 */
+  removeConfirmText?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   event: null,
   defaultDateIso: '',
-  saving: false
+  saving: false,
+  removeText: '',
+  removeConfirmText: ''
 });
 
 const emit = defineEmits<{
@@ -598,10 +610,13 @@ const remindValue = computed(() => form.value.remindMinutes ?? REMIND_NONE);
         <NPopconfirm v-if="event" @positive-click="handleRemove">
           <template #trigger>
             <button type="button" class="calendar-editor-btn danger" :disabled="saving">
-              {{ $t('calendar.editorDelete') }}
+              {{ props.removeText || $t('calendar.editorDelete') }}
             </button>
           </template>
-          {{ event.recurring ? $t('calendar.editorDeleteSeriesConfirm') : $t('calendar.editorDeleteConfirm') }}
+          {{
+            props.removeConfirmText ||
+            (event.recurring ? $t('calendar.editorDeleteSeriesConfirm') : $t('calendar.editorDeleteConfirm'))
+          }}
         </NPopconfirm>
         <div class="calendar-editor-footer-right">
           <button type="button" class="calendar-editor-btn" @click="emit('update:visible', false)">

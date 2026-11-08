@@ -15,6 +15,8 @@ export const SEARCH_TYPE = {
   TASK: 'task',
   MEETING: 'meeting',
   PROJECT: 'project',
+  OBJECTIVE: 'objective',
+  SCHEDULE: 'schedule',
   FILE: 'file',
   USER: 'user',
   FORM: 'form',
@@ -26,11 +28,13 @@ export const SEARCH_TYPE = {
 
 export const SEARCH_TYPE_OPTIONS = [
   { value: 'all', label: '全部' },
-  { value: 'workflow', label: '工作流' },
+  { value: 'workflow', label: '流程' },
   { value: 'document', label: '文档' },
   { value: 'task', label: '任务' },
   { value: 'meeting', label: '会议' },
   { value: 'project', label: '项目' },
+  { value: 'objective', label: '目标' },
+  { value: 'schedule', label: '日程' },
   { value: 'file', label: '文件' },
   { value: 'user', label: '用户' },
   { value: 'form', label: '表单' },
@@ -51,7 +55,12 @@ export interface SearchParams {
   pageSize?: number;
 }
 
-export interface WorkflowSearchItem {
+/** 结果项来源表标识，同一分组内混有多张业务表，跳转入口需按来源区分 */
+export interface SearchItemSource {
+  source?: string;
+}
+
+export interface WorkflowSearchItem extends SearchItemSource {
   procId: string;
   procName: string;
   procKey: string;
@@ -59,9 +68,10 @@ export interface WorkflowSearchItem {
   status: string;
   createTime: string;
   updateTime: string;
+  bizId?: string;
 }
 
-export interface DocumentSearchItem {
+export interface DocumentSearchItem extends SearchItemSource {
   id: number;
   title: string;
   content: string;
@@ -71,7 +81,7 @@ export interface DocumentSearchItem {
   viewCount: number;
 }
 
-export interface TaskSearchItem {
+export interface TaskSearchItem extends SearchItemSource {
   id: number;
   taskNo: string;
   title: string;
@@ -83,7 +93,7 @@ export interface TaskSearchItem {
   createTime: string;
 }
 
-export interface MeetingSearchItem {
+export interface MeetingSearchItem extends SearchItemSource {
   id: number;
   meetingNo: string;
   meetingTitle: string;
@@ -95,8 +105,9 @@ export interface MeetingSearchItem {
   createTime: string;
 }
 
-export interface ProjectSearchItem {
-  id: number;
+export interface ProjectSearchItem extends SearchItemSource {
+  /** 设计项目主键是字符串，与其余项目的数值主键共用字段 */
+  id: string | number;
   projectNo: string;
   projectName: string;
   description: string;
@@ -107,7 +118,7 @@ export interface ProjectSearchItem {
   createTime: string;
 }
 
-export interface FileSearchItem {
+export interface FileSearchItem extends SearchItemSource {
   id: number;
   fileName: string;
   filePath: string;
@@ -150,7 +161,7 @@ export interface NoteSearchItem {
   createTime: string;
 }
 
-export interface ContractSearchItem {
+export interface ContractSearchItem extends SearchItemSource {
   id: number;
   contractNo: string;
   contractName: string;
@@ -181,6 +192,29 @@ export interface CommunitySearchItem {
   createTime: string;
 }
 
+export interface ObjectiveSearchItem extends SearchItemSource {
+  id: number;
+  title: string;
+  objectiveNo: string;
+  objectiveType: string;
+  status: string;
+  progress: number;
+  ownerName: string;
+  createTime: string;
+  /** 签到类记录指向所属目标，其余指向自身 */
+  bizId?: number;
+}
+
+export interface ScheduleSearchItem extends SearchItemSource {
+  id: number;
+  title: string;
+  scheduleType: string;
+  startTime: string;
+  endTime: string;
+  location: string;
+  createTime: string;
+}
+
 export interface OtherSearchItem {
   module: string;
   title: string;
@@ -195,6 +229,8 @@ export interface SearchResult {
   keyword: string;
   searchType: string;
   totalCount: number;
+  /** 各分组真实命中总数，key 与分组字段名一致（workflows/documents/...），用于判断分组是否还有更多 */
+  categoryTotals?: Record<string, number>;
   workflows: WorkflowSearchItem[];
   documents: DocumentSearchItem[];
   tasks: TaskSearchItem[];
@@ -207,6 +243,8 @@ export interface SearchResult {
   contracts: ContractSearchItem[];
   notices: NoticeSearchItem[];
   communities: CommunitySearchItem[];
+  objectives: ObjectiveSearchItem[];
+  schedules: ScheduleSearchItem[];
   others: OtherSearchItem[];
   costTime: number;
 }

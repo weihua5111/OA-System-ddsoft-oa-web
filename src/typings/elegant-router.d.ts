@@ -338,8 +338,6 @@ declare module "@elegant-router/types" {
     "collab-task_collab_share": "/collab-task/collab/share";
     "collab-task_dashboard": "/collab-task/dashboard";
     "collab-task_dashboard_global": "/collab-task/dashboard/global";
-    "collab-task_dashboard_manager": "/collab-task/dashboard/manager";
-    "collab-task_dashboard_personal": "/collab-task/dashboard/personal";
     "collab-task_lifecycle": "/collab-task/lifecycle";
     "collab-task_lifecycle_assign": "/collab-task/lifecycle/assign";
     "collab-task_lifecycle_audit": "/collab-task/lifecycle/audit";
@@ -364,6 +362,7 @@ declare module "@elegant-router/types" {
     "collab-task_views_kanban": "/collab-task/views/kanban";
     "collab-task_views_list": "/collab-task/views/list";
     "collab-task_views_mindmap": "/collab-task/views/mindmap";
+    "collab-task_workbench": "/collab-task/workbench";
     "college": "/college";
     "college_college": "/college/college";
     "community": "/community";
@@ -778,6 +777,9 @@ declare module "@elegant-router/types" {
     "studio": "/studio";
     "studio_editor": "/studio/editor";
     "studio_preview": "/studio/preview";
+    "super-form": "/super-form";
+    "super-form-instance": "/super-form-instance";
+    "super-form-instance_detail": "/super-form-instance/detail";
     "svc-login-editor": "/svc-login-editor";
     "svc-login-settings": "/svc-login-settings";
     "system": "/system";
@@ -857,6 +859,7 @@ declare module "@elegant-router/types" {
     "workflow_workflow_settings_legacyconfig_dataoperation": "/workflow/workflow/settings/legacyconfig/dataoperation";
     "workflow_workflow_settings_legacyconfig_operationconfig": "/workflow/workflow/settings/legacyconfig/operationconfig";
     "workflow_workflow_settings_permission": "/workflow/workflow/settings/permission";
+    "workflow_workflow_simple-flow-editor": "/workflow/workflow/simple-flow-editor";
     "workflow_workflow_start": "/workflow/workflow/start";
     "workflow_workflow_step-settings": "/workflow/workflow/step-settings";
     "workflow_workflow_task": "/workflow/workflow/task";
@@ -1240,6 +1243,8 @@ declare module "@elegant-router/types" {
     | "social-callback"
     | "specialsystem"
     | "studio"
+    | "super-form"
+    | "super-form-instance"
     | "svc-login-editor"
     | "svc-login-settings"
     | "system"
@@ -1565,6 +1570,7 @@ declare module "@elegant-router/types" {
     | "workflow_workflow_settings_legacyconfig_dataoperation"
     | "workflow_workflow_settings_legacyconfig_operationconfig"
     | "workflow_workflow_settings_permission"
+    | "workflow_workflow_simple-flow-editor"
     | "workflow_workflow_start"
     | "workflow_workflow_step-settings"
     | "workflow_workflow_task"
@@ -1622,8 +1628,6 @@ declare module "@elegant-router/types" {
     | "collab-task_collab_report"
     | "collab-task_collab_share"
     | "collab-task_dashboard_global"
-    | "collab-task_dashboard_manager"
-    | "collab-task_dashboard_personal"
     | "collab-task_lifecycle_assign"
     | "collab-task_lifecycle_audit"
     | "collab-task_lifecycle_create"
@@ -1644,6 +1648,7 @@ declare module "@elegant-router/types" {
     | "collab-task_views_kanban"
     | "collab-task_views_list"
     | "collab-task_views_mindmap"
+    | "collab-task_workbench"
     | "crm_advanced"
     | "crm_contact"
     | "crm_contract"
@@ -1806,6 +1811,9 @@ declare module "@elegant-router/types" {
     | "studio_editor"
     | "studio"
     | "studio_preview"
+    | "super-form-instance_detail"
+    | "super-form-instance"
+    | "super-form"
     | "wecom_hall"
     | "wecom"
     | "wecom_wecom-training"

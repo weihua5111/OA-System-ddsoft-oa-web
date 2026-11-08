@@ -38,6 +38,17 @@ import {
   fetchGetMyInstList
 } from '@/service/api/workflow';
 import type { FlowCategory } from '@/service/api/workflow/types';
+import {
+  ensureFlowUserDisplayNames,
+  flowCurrentHandlerOf,
+  flowCurrentStepOf,
+  flowStartDateOf,
+  flowTitleOf,
+  formatFlowUserNames,
+  isEndedFlow,
+  needsFlowUserNameLookup,
+  urgencyDisplay
+} from '@/views/_business/workflow/composables/flow-instance-display';
 import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 
@@ -118,40 +129,52 @@ const columns = computed<DataTableColumns<any>>(() => [
     title: '流水号',
     key: 'sn',
     width: 180,
-    ellipsis: { tooltip: true }
+    ellipsis: { tooltip: true },
+    render: row => row.sn || row.businessKey || '-'
   },
   {
     title: '标题',
     key: 'name',
     width: 300,
-    ellipsis: { tooltip: true }
+    ellipsis: { tooltip: true },
+    // 后端 InstInfoVO 用 name / processName，旧列只读 name
+    render: row => flowTitleOf(row)
   },
   {
     title: '新建日期',
     key: 'startdate',
     width: 170,
-    ellipsis: { tooltip: true }
+    ellipsis: { tooltip: true },
+    // 后端 InstInfoVO 是 startime，TaskVO 才是 startdate / createTime
+    render: row => flowStartDateOf(row)
   },
   {
     title: '紧急程度',
     key: 'urgency',
     width: 100,
+    // 与 approval/index.vue 的 urgencyMap 同口径：英文枚举 -> 中文标签
     render: row => {
-      const isGeneral = row.urgency === '一般';
-      return h(NTag, { type: isGeneral ? 'info' : 'error', size: 'small' }, () => row.urgency);
+      const config = urgencyDisplay(row.urgency);
+      return h(NTag, { type: config.type, size: 'small' }, () => config.label);
     }
   },
   {
     title: '当前办理人',
     key: 'curhandler',
-    width: 120,
-    ellipsis: { tooltip: true }
+    width: 140,
+    ellipsis: { tooltip: true },
+    // 已结束流程没有当前办理人；未结束时把 deal_user 的 userId 串转成姓名
+    render: row => {
+      if (isEndedFlow(row)) return '-';
+      return formatFlowUserNames(flowCurrentHandlerOf(row));
+    }
   },
   {
     title: '当前步骤',
     key: 'curstep',
     width: 150,
-    ellipsis: { tooltip: true }
+    ellipsis: { tooltip: true },
+    render: row => flowCurrentStepOf(row)
   },
   {
     title: '摘要',
@@ -311,8 +334,16 @@ async function loadData() {
     }
 
     const res = await fetchGetMyInstList(params);
-    tableData.value = res.data || [];
-    total.value = res.totalCount || 0;
+    // /workflow/process/instance/my 返回 R<List<InstInfoVO>>，transform 后是数组本体；
+    // 换成带 total 的分页包装时也能取到行，避免整张表变空。
+    const payload = (res.data || {}) as any;
+    const rows: any[] = Array.isArray(payload) ? payload : payload.data || payload.list || [];
+    // 当前办理人是 userId 串时先备好姓名映射，再写 tableData，保证首屏就是中文姓名
+    if (rows.some(row => !isEndedFlow(row) && needsFlowUserNameLookup(flowCurrentHandlerOf(row)))) {
+      await ensureFlowUserDisplayNames();
+    }
+    tableData.value = rows;
+    total.value = Number(payload.total ?? payload.totalCount ?? rows.length) || 0;
   } catch {
     message.error($t('workflow.fail'));
   } finally {

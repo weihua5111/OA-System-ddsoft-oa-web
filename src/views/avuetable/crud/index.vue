@@ -36,10 +36,44 @@ import {
   fetchAllRows,
   parseImportSheet
 } from './excel';
+import type { CrudDataSource, CrudOpResult, CrudPageParams } from './dataSource';
 
 // 20261003-chenweihua：Avue 表格运行时页（A7）
 // 从配置器导出的 option 渲染表格，数据走 /avue/data，新建行为按绑定分发：
 // crud 直存 / freeflow 选人提交 / process 调后端钩子发起流程（行操作仅查看）。
+
+const props = withDefaults(
+  defineProps<{
+    /**
+     * 数据源。
+     * 20261108-chenweihua：不传则用组件内置的 avue 公共数据源（绑定表），
+     * 传了则分页 / 新增 / 编辑 / 删除 / 导出全部走注入的数据源。
+     * 组件本身不认识任何具体业务 —— 超级表单实例表格只是这个契约的一个实现。
+     */
+    dataSource?: CrudDataSource | null;
+    /**
+     * 显式指定 avue 配置 ID。
+     * 20261108-chenweihua：注入数据源时仍要用它取列定义（optionJson），
+     * 所以这个 prop 与数据源是**两件事**：配置给列，数据源给数据。
+     */
+    avueConfigId?: string;
+    /** 嵌入模式：不套 NCard 外壳，供 tab 内嵌 */
+    embedded?: boolean;
+    /**
+     * 是否显示工具栏左侧的表格标题（avue 配置名）。
+     * 20261108-chenweihua：超级表单实例页把表格放在左侧竖排 tab 里，
+     * 标题已经在 tab 上出现，工具栏里再显示一次就是重复，故此处可关掉。
+     */
+    showTitle?: boolean;
+    /**
+     * 是否显示工具栏（新增 / 刷新 / 导入 / 导出）。
+     * 20261108-chenweihua：默认显示 —— 工具栏那一行在表格右上角，
+     * 与 avue 的刷新 / 列 / 搜索 / 网格图标按钮同一行。
+     */
+    showToolbar?: boolean;
+  }>(),
+  { dataSource: null, avueConfigId: '', embedded: false, showTitle: true, showToolbar: true }
+);
 
 defineOptions({ name: 'AvueTableCrud' });
 
@@ -52,6 +86,17 @@ const config = ref<AvueConfigRecord | null>(null);
 const binding = ref<AvueBindingVO | null>(null);
 const loading = ref(false);
 const errorMsg = ref('');
+
+/**
+ * 是否参与 avue 的「绑定行为」分发（自由流选人 / 发起流程）。
+ * <p>
+ * 20261108-chenweihua：独立数据源没有 avue 绑定记录，注入方通过 capabilities 声明关掉它；
+ * 不传 capabilities 时按公共数据源处理（行为与改造前完全一致）。
+ */
+const useBindingBehavior = computed(() => props.dataSource?.capabilities?.useBindingBehavior !== false);
+
+/** 是否提供 Excel 导入（独立数据源可能没有导入接口） */
+const importable = computed(() => props.dataSource?.capabilities?.importable !== false);
 
 const tableData = ref<Record<string, any>[]>([]);
 const page = ref({ total: 0, currentPage: 1, pageSize: 20 });
@@ -105,7 +150,11 @@ const option = computed(() => {
   }
 });
 
-const addBehavior = computed(() => binding.value?.addBehavior || 'crud');
+const addBehavior = computed(() => {
+  // 独立数据源没有 avue 绑定关系，不参与自由流/流程发起分发
+  if (!useBindingBehavior.value) return 'crud';
+  return binding.value?.addBehavior || 'crud';
+});
 
 /** 自定义「新增」按钮文案：保留内置按钮按绑定行为变化的语义 */
 const addBtnText = computed(() => {
@@ -120,27 +169,82 @@ const addBtnText = computed(() => {
 // 每次请求抢占序号，回包只认最新序号，过期响应直接丢弃（防止旧数据盖新数据）
 let dataSeq = 0;
 
+/**
+ * 公共数据源：走 avue 的绑定表（/avue/data/*）。
+ * <p>
+ * 20261108-chenweihua：这是组件的**默认**数据源，行为与改造前完全一致；
+ * 注入方传 props.dataSource 时整个组件改走注入方，这里就完全不参与。
+ */
+const publicDataSource: CrudDataSource = {
+  async page(params: CrudPageParams) {
+    const { data, error } = await fetchDataPage(configId.value, {
+      page: params.page,
+      limit: params.limit,
+      sortField: params.sortField,
+      sortOrder: params.sortOrder,
+      ...params.filters
+    });
+    // 20261108-chenweihua：公共数据源保持改造前的错误语义 ——
+    // 业务失败时把 error 交回组件，由组件弹提示并**保留原有表格数据**（不清空）。
+    return {
+      records: data?.records || [],
+      total: data?.total || 0,
+      summary: data?.summary ?? null,
+      error
+    };
+  },
+  async create(row: Record<string, any>): Promise<CrudOpResult> {
+    const { error } = await fetchDataAdd(configId.value, row);
+    return { error };
+  },
+  async update(rowId: string, row: Record<string, any>): Promise<CrudOpResult> {
+    const { error } = await fetchDataEdit(configId.value, rowId, row);
+    return { error };
+  },
+  async remove(rowIds: string[]): Promise<CrudOpResult> {
+    const { error } = await fetchDataRemove(configId.value, rowIds);
+    return { error };
+  },
+  fetchAll(filters: Record<string, any>): Promise<Record<string, any>[]> {
+    return fetchAllRows(configId.value, filters);
+  }
+};
+
+/** 生效的数据源：注入优先，否则用公共数据源 */
+const effectiveDataSource = computed<CrudDataSource>(() => props.dataSource ?? publicDataSource);
+
 async function loadData() {
   if (!configId.value) return;
   dataSeq += 1;
   const seq = dataSeq;
   loading.value = true;
   try {
-    const { data, error } = await fetchDataPage(configId.value, {
+    const payload = await effectiveDataSource.value.page({
       page: page.value.currentPage,
       limit: page.value.pageSize,
       sortField: sortField.value,
       sortOrder: sortOrder.value,
-      ...searchParams.value
+      filters: searchParams.value
     });
     if (seq !== dataSeq) return; // 已被更新的请求取代，丢弃过期响应
-    if (error) {
-      message.error(error.message || '数据加载失败');
+    // 20261108-chenweihua：与改造前一致 —— 取数失败时弹提示并**保留原有表格数据**（不清空）
+    if (payload.error) {
+      message.error(payload.error.message || '数据加载失败');
       return;
     }
-    tableData.value = data?.records || [];
-    page.value.total = data?.total || 0;
-    summary.value = data?.summary ?? null;
+    tableData.value = payload.records;
+    page.value.total = payload.total;
+    summary.value = payload.summary;
+  } catch (e) {
+    // 20261108-chenweihua：后端返回业务失败（HTTP 200 + code≠成功）时，flatRequest 会直接 reject
+    // （AxiosError: the backend request error），不会走上面的 { error } 分支。
+    // 全局 onError 已弹过一次具体提示。
+    // ⚠️ 公共数据源（avue 独立预览页）保持改造前的行为 —— 异常继续往上抛，
+    //    不在这里吞掉（改造前 loadData 没有 catch，错误会以未捕获 rejection 暴露）。
+    //    只有**注入数据源**（超级表单实例表格）才在这里兜住并留排查日志。
+    if (!props.dataSource) throw e;
+    // eslint-disable-next-line no-console
+    console.error('[avuetable] 数据加载失败：', e);
   } finally {
     if (seq === dataSeq) loading.value = false;
   }
@@ -223,6 +327,8 @@ onBeforeUnmount(() => {
 
 async function onFieldChange(form: Record<string, any>) {
   if (!configId.value) return;
+  // 级联引用走 avue 公共绑定表的字典接口，独立数据源没有对应绑定，跳过
+  if (!useBindingBehavior.value) return;
   const cascades = buildCascadeMap((option.value.column || []) as AvueColumn[]);
   if (cascades.size === 0) return;
   const crud = crudRef.value;
@@ -232,7 +338,9 @@ async function onFieldChange(form: Record<string, any>) {
   const settled = await Promise.allSettled(
     [...cascades.entries()].map(async ([childProp, parentProp]) => {
       const rowValue = buildRowValue(form || {}, parentProp);
-      const { data, error } = await fetchDataRef(configId.value, childProp, { rowValue });
+      const { data, error } = await fetchDataRef(configId.value, childProp, {
+        rowValue
+      });
       return { childProp, options: error ? null : data || [] };
     })
   );
@@ -249,9 +357,16 @@ function exportName() {
   return config.value?.configName || '表格数据';
 }
 
+/**
+ * 导出用的全量取数：走数据源。
+ * <p>
+ * 20261108-chenweihua：原来这里按「实例模式/公共模式」分两套，
+ * 现在统一由数据源负责 —— 公共数据源内部走 avue 的 fetchAllRows，
+ * 独立数据源自己按分页循环拉全量（后端单页有上限）。
+ */
 async function onExport() {
   const columns = buildExportColumns((option.value.column || []) as AvueColumn[]);
-  const rows = await fetchAllRows(configId.value, searchParams.value);
+  const rows = await effectiveDataSource.value.fetchAll(searchParams.value);
   if (rows.length === 0) {
     message.warning('没有可导出的数据');
     return;
@@ -316,7 +431,7 @@ async function onRowSave(row: any, done: any, loadingFn: any) {
       targetUserSelectorRef.value?.show([]);
       return;
     }
-    const { error } = await fetchDataAdd(configId.value, row);
+    const { error } = await effectiveDataSource.value.create(row);
     if (error) {
       message.error(error.message || '保存失败');
       loadingFn();
@@ -335,7 +450,7 @@ async function onRowSave(row: any, done: any, loadingFn: any) {
 // eslint-disable-next-line max-params
 async function onRowUpdate(row: any, _index: any, done: any, loadingFn: any) {
   try {
-    const { error } = await fetchDataEdit(configId.value, row.id, row);
+    const { error } = await effectiveDataSource.value.update(String(row.id), row);
     if (error) {
       message.error(error.message || '更新失败');
       loadingFn();
@@ -352,7 +467,7 @@ async function onRowUpdate(row: any, _index: any, done: any, loadingFn: any) {
 
 async function onRowDel(row: any, done: any) {
   try {
-    const { error } = await fetchDataRemove(configId.value, [String(row.id)]);
+    const { error } = await effectiveDataSource.value.remove([String(row.id)]);
     if (error) {
       message.error(error.message || '删除失败');
       return;
@@ -434,16 +549,32 @@ async function loadConfig() {
 }
 
 async function loadBinding() {
+  // 独立数据源没有 avue 绑定关系，不读绑定信息（也不参与绑定行为分发）
+  if (!useBindingBehavior.value) return;
   const { data } = await fetchGetBinding(configId.value);
-  if (data) binding.value = data;
+  // 20261108-chenweihua：不能直接用 `if (data)` 判断有没有绑定。
+  // 原因：后端「未绑定」时返回的是 R{data:null}，而 request 的 transform 在 data 为 null 时
+  // 会把**整个 R 对象**（{code,msg,data:null}）当成 data 返回——它是真值，
+  // 直接判真值会把「未绑定」误判成「已绑定」，绑定行为（自由流选人 / 发起流程）就会按错的分支走。
+  // 这里按「拿到的东西是不是一个真正的绑定对象」来判断：带 code/msg 的才是 R 包装，取它的 data。
+  // ⚠️ 这里**不**改「未绑定时不渲染表格」——那是 avue 独立预览页原有的行为，不要动。
+  const raw = data as unknown;
+  const payload =
+    raw && typeof raw === 'object' && 'code' in raw && 'msg' in raw ? (raw as { data?: unknown }).data : raw;
+  if (payload) {
+    binding.value = payload as typeof binding.value;
+  }
 }
 
 onMounted(async () => {
   await ensureElementPlusReady();
+  // 20261108-chenweihua：保持改造前的就绪时机 —— 先 ready，表格容器只被「配置是否加载到」把住。
+  // 之前改成「配置与绑定都查完才 ready」，会让 avue 独立预览页多等一个绑定请求才出表格（行为被改掉了）。
   ready.value = true;
-  // 20261104-chenweihua：配置 id 兼容两种传法——
-  // /avuetable/crud?configId=xxx（查询参数，菜单入口）与 /avue-config/preview/:id（路由参数，预览页复用本组件）
-  const cid = String(route.query.configId || route.params.id || '');
+  // 20261104-chenweihua：配置 id 兼容三种传法——
+  // /avuetable/crud?configId=xxx（查询参数，菜单入口）、/avue-config/preview/:id（路由参数，预览页复用本组件）、
+  // 20261108-chenweihua：实例详情页没有路由参数，改为由 props.avueConfigId 传入
+  const cid = String(props.avueConfigId || route.query.configId || route.params.id || '');
   if (!cid) {
     errorMsg.value = '缺少 configId 参数';
     message.error(errorMsg.value);
@@ -453,11 +584,26 @@ onMounted(async () => {
   await Promise.all([loadConfig(), loadBinding()]);
   // avue-crud 挂载后会自动触发 on-load 加载首屏数据
 });
+
+/**
+ * 20261108-chenweihua：把工具栏的动作暴露给外层。
+ * <p>
+ * 工具栏那一行留在表格右上角（与 avue 内置图标按钮同行），
+ * 这里额外暴露一份方法，便于将来做页面级操作时复用同一套动作。
+ */
+defineExpose({
+  /** 打开 avue 的新增行弹窗 */
+  onAddRow,
+  /** 重新拉取当前页数据 */
+  refresh: loadData,
+  /** 导出当前数据源的全部行 */
+  onExport
+});
 </script>
 
 <template>
   <div class="avue-runtime-page">
-    <NCard :bordered="false">
+    <NCard :bordered="false" :class="{ 'avue-card--embedded': embedded }">
       <NSpin :show="loading">
         <div v-if="ready && config && option.column.length > 0" class="avue-crud-container">
           <component
@@ -476,16 +622,23 @@ onMounted(async () => {
             @row-update="onRowUpdate"
             @row-del="onRowDel"
           >
-            <!-- 20261108：标题放到工具栏左侧（原内置「新增」的位置） -->
-            <template #menu-left>
+            <!--
+ 20261108：标题放到工具栏左侧（原内置「新增」的位置）
+                 20261108-chenweihua：showTitle=false 时不渲染（标题已在左侧竖排 tab 上出现）
+-->
+            <template v-if="showTitle && showToolbar" #menu-left>
               <span class="avue-crud-title">{{ config?.configName || '数据表格' }}</span>
             </template>
-            <!-- 20261108：新增/刷新/导入/导出统一放到工具栏右侧，与 avue 的圆形图标按钮同处一行 -->
-            <template #menu-right>
+            <!--
+ 20261108：新增/刷新/导入/导出统一放到工具栏右侧，与 avue 的圆形图标按钮同处一行
+                 20261108-chenweihua：showToolbar=false 时整行不渲染（默认显示，这一行在表格右上角）
+-->
+            <template v-if="showToolbar" #menu-right>
               <NButton size="small" type="primary" @click="onAddRow">{{ addBtnText }}</NButton>
               <NButton size="small" @click="loadData">刷新</NButton>
               <!-- G3：导入仅 crud 直存放行（freeflow/process 有流程语义，后端拒绝绕过）；导出对所有行为可用 -->
-              <template v-if="addBehavior === 'crud'">
+              <!-- 20261108-chenweihua：导入能力由数据源声明（独立数据源可能没有导入接口） -->
+              <template v-if="addBehavior === 'crud' && importable">
                 <NButton size="small" @click="onImportClick">导入</NButton>
                 <input ref="fileInput" type="file" accept=".xlsx" class="avue-file-input" @change="onImportFile" />
               </template>
@@ -509,6 +662,13 @@ onMounted(async () => {
 <style scoped>
 /* 20261108：预览页铺满内容区，页面自身不再留白（框架层的 16px 由路由 meta.noPadding 豁免） */
 .avue-runtime-page {
+  padding: 0;
+}
+/* 20261108-chenweihua：嵌入模式（超级表单实例详情页的表格 tab）去掉卡片内边距，
+   让 avue 表格与 tab 内容区对齐。
+   ⚠️ Naive UI 2.41+ 把 BEM 类名改成了连字符风格，实际 DOM 是 .n-card-content，
+   旧的 .n-card__content 选择器匹配不到，导致内边距一直没生效 */
+.avue-card--embedded :deep(.n-card-content) {
   padding: 0;
 }
 .avue-crud-container {

@@ -27,6 +27,7 @@ import customContextPad from './utils/custom-context-pad';
 
 // BPMN与Flowable格式转换器
 import { bpmnXmlToFlowableJson, flowableJsonToBpmnXml } from './utils/bpmn-converter';
+import { expandSelfClosingTags } from './utils/self-closing-tags';
 
 // Flowable 扩展（使用 lowerCase 避免 UserTask 被保存为 task）
 import flowableModdle from './moddle/flowable.json?raw';
@@ -332,21 +333,10 @@ async function initEditor() {
       isDirty.value = true;
     });
 
-    // 修复 bpmn-js/moddlle-xml 自闭合标签 bug：
-    // bpmn-js 18.21.0 + moddle-xml 将无子元素的 UserTask/ServiceTask 等序列化为
-    // 自闭合标签 <bpmn:userTask .../>，但 Flowable XML parser 要求必须配对闭合。
-    // 在 saveXML.serialized 事件中将所有自闭合的 Flowable 扩展标签改为显式闭合。
-    bpmnModeler.on('saveXML.serialized', ({ xml }: { xml: string }) => {
-      return xml
-        .replace(
-          /<(bpmn:(?:userTask|serviceTask|scriptTask|sendTask|receiveTask|manualTask|businessRuleTask|callActivity|subProcess|transaction)[^>]*)\/>/gi,
-          '<$1></$1>'
-        )
-        .replace(
-          /<(flowable:(?:executionListener|taskListener|field|candidateStarter|formProperty|activitiOn|activitiExecutionEvent|activitiTaskEvent|activitiProcessEvent|activitiVariableEvent|activitiFormEvent|activitiHistoryEvent|activitiMembershipEvent)[^>]*)\/>/gi,
-          '<$1></$1>'
-        );
-    });
+    // 修复 bpmn-js/moddle-xml 自闭合标签 bug：无子元素的 userTask 等会被序列化成
+    // <bpmn:userTask .../>，而 Flowable 解析链要求显式闭合。实现与踩坑记录见
+    // utils/self-closing-tags.ts（全仓只保留这一份，别再就地抄一份正则）。
+    bpmnModeler.on('saveXML.serialized', ({ xml: serialized }: { xml: string }) => expandSelfClosingTags(serialized));
 
     bpmnModeler.on('selection.changed', (event: { newSelection: any[] }) => {
       if (event.newSelection.length > 0) {
@@ -626,27 +616,20 @@ async function getXml(): Promise<string> {
     throw new Error('生成的 BPMN XML 为空，请先在画布上绘制流程');
   }
 
-  // 【双重保险】确保所有 Flowable 扩展标签都是显式闭合的。
-  // 即使 saveXML.serialized 事件未触发（或 bpmn-js 内部重新序列化），
-  // 这里也能在最后关口把 <bpmn:userTask .../> 改成 <bpmn:userTask ...></bpmn:userTask>，
-  // 防止 Flowable XML parser 报 "must be terminated by matching end-tag"。
-  return fixSelfClosingTags(trimmed);
-}
+  // 【双重保险】saveXML.serialized 钩子没触发（或 bpmn-js 内部又重序列化了一遍）时，
+  // 出口这里再过一次，保证 <bpmn:userTask .../> 全部变成显式闭合。
+  const expanded = expandSelfClosingTags(trimmed);
 
-/**
- * 将 BPMN XML 中所有自闭合的 Flowable 元素标签改为显式闭合。
- * bpmn-js 18.21.0 + moddle-xml 会将无子元素的 UserTask/ServiceTask 等序列化为
- * 自闭合标签 <bpmn:userTask .../>，但 Flowable XML parser 要求必须配对闭合。
- */
-function fixSelfClosingTags(xml: string): string {
-  return (
-    xml
-      // 【关键修复】捕获组只含标签名，属性在外层。
-      // 错误写法: <(bpmn:userTask ...)/> → <$1></$1> 导致属性在闭标签里重复出现。
-      // 正确写法: <(bpmn:...)([^/]*)/>   → <$1$2></$1> 属性不重复。
-      .replace(/<(bpmn:[a-zA-Z]+)([^/]*)\/>/g, '<$1$2></$1>')
-      .replace(/<(flowable:[a-zA-Z]+)([^/]*)\/>/g, '<$1$2></$1>')
-  );
+  // 出口再用真解析器验一次良构：属性被复制进闭标签（</bpmn:userTask id=".." >）这类错误
+  // 标签名照样配得上，只有真解析器能发现；一旦放行就是库里永久坏数据、两个编辑器同时打不开。
+  const parsed = new DOMParser().parseFromString(expanded, 'application/xml');
+  const parseError = parsed.getElementsByTagName('parsererror')[0];
+  if (parseError) {
+    const detail = (parseError.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    throw new Error(`生成的 BPMN XML 不合法，已阻止保存（${detail || '格式错误'}），请刷新页面重试`);
+  }
+
+  return expanded;
 }
 
 // 从 bpmn-js elementRegistry 提取流程步骤（不解析 XML，最准确）

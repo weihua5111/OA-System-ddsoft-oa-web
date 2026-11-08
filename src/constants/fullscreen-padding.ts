@@ -19,6 +19,7 @@ export const FULLSCREEN_NO_PADDING_PREFIXES = [
   '/studio', // Studio 综合设计工具（编辑器三栏铺满视口，加边距会挤压画布并撑出滚动条）
   '/rili-calendar', // 腾讯日历「日程管理」复刻页（1:1 复刻参考页，四周留白会破坏对照）
   '/svc/login-editor', // 登录页设计编辑器（全屏拖拽）
+  '/workflow/workflow/simple-flow-editor', // 极简流程图画布（贴边铺满，留白会挤小可画区域）
   '/login', // 登录
   '/social-callback', // 第三方回调
   '/404', // 错误页

@@ -1,20 +1,21 @@
 <script setup lang="ts">
-import { h, onActivated, onMounted, ref } from 'vue';
+import { computed, h, onActivated, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import {
   NButton,
   NCard,
   NDataTable,
-  NDrawer,
-  NDrawerContent,
   NEllipsis,
   NForm,
   NFormItem,
   NInput,
+  NModal,
   NPopconfirm,
   NRadioButton,
   NRadioGroup,
   NSelect,
   NSpace,
+  NSwitch,
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -29,10 +30,12 @@ import {
   fetchUpdateSuperForm
 } from '@/service/api/superForm';
 import type { AvueConfigOption, FormDesignOption, FormFieldOption, SuperFormConfig } from '@/types/api/super-form';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 defineOptions({ name: 'SuperFormConfig' });
 
 const message = useMessage();
+const router = useRouter();
 
 // ===================== 列表数据 =====================
 const loading = ref(false);
@@ -191,10 +194,90 @@ const formModel = ref({
   mainFormId: null as number | null,
   titleField: null as string | null,
   collapseField: [] as string[],
+  // 20261108-chenweihua：搜索字段 / 列表字段与折叠字段同源（都取自主表表单的控件标题），
+  // 但作用面不同：折叠字段决定详情页主表表单哪些字段默认收起，
+  // 搜索字段决定实例列表页除「标题」外还有哪些筛选项，列表字段决定实例列表页除「标题」外还有哪些列。
+  searchField: [] as string[],
+  listField: [] as string[],
   tableId: [] as string[],
   bindBusiness: [] as string[],
+  // 20261108-chenweihua：协作相关的四项（浏览器批注）
+  // showTitle    详情页顶部标题栏是否显示（默认开）
+  // commentEnabled 是否开启评论（默认开）
+  // commentTags  评论标签：发表评论时的下拉选项
+  // defaultOwner / defaultCollaborator  默认负责人与协作人（新建实例时带入）
+  showTitle: '1',
+  commentEnabled: '1',
+  commentTags: [] as string[],
+  defaultOwner: '',
+  defaultCollaborator: [] as string[],
   status: '0'
 });
+
+/** 人员选择器返回的条目 */
+interface SelectedUser {
+  id: string | number;
+  name: string;
+  photo?: string;
+}
+
+/** 已选负责人 / 协作人（显示名与 ID 都要留：只存 ID 的话页面没法显示姓名） */
+const selectedOwner = ref<SelectedUser[]>([]);
+const selectedCollaborators = ref<SelectedUser[]>([]);
+const ownerSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+const collaboratorSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+
+function onOwnerConfirm(users: SelectedUser[]) {
+  selectedOwner.value = users;
+  formModel.value.defaultOwner = users.length ? String(users[0].id) : '';
+}
+
+function onCollaboratorConfirm(users: SelectedUser[]) {
+  selectedCollaborators.value = users;
+  formModel.value.defaultCollaborator = users.map(user => String(user.id));
+}
+
+/** 开关值与后端字段的映射：后端存 '1'/'0'，开关用 boolean */
+const showTitleOn = computed(() => formModel.value.showTitle !== '0');
+const commentEnabledOn = computed(() => formModel.value.commentEnabled !== '0');
+
+function onShowTitleChange(value: boolean) {
+  formModel.value.showTitle = value ? '1' : '0';
+}
+
+function onCommentEnabledChange(value: boolean) {
+  formModel.value.commentEnabled = value ? '1' : '0';
+}
+
+/** 评论标签下拉选项：已配置的标签 + 用户临时输入的新标签 */
+const commentTagOptions = computed(() => formModel.value.commentTags.map(tag => ({ label: tag, value: tag })));
+
+function onCommentTagsChange(tags: string[]) {
+  formModel.value.commentTags = tags;
+}
+
+/** 负责人显示名（没选时提示「默认是新建人」） */
+const ownerText = computed(() => selectedOwner.value.map(user => user.name).join('、'));
+
+/** 协作人显示名 */
+const collaboratorText = computed(() => selectedCollaborators.value.map(user => user.name).join('、'));
+
+function openOwnerSelector() {
+  ownerSelectorRef.value?.show(selectedOwner.value);
+}
+
+function openCollaboratorSelector() {
+  collaboratorSelectorRef.value?.show(selectedCollaborators.value);
+}
+
+/** 取消选择：保留原值（取消等同于没改） */
+function onOwnerCancel() {
+  // 取消不改动已选值
+}
+
+function onCollaboratorCancel() {
+  // 取消不改动已选值
+}
 
 function resetForm() {
   formModel.value = {
@@ -203,17 +286,44 @@ function resetForm() {
     mainFormId: null,
     titleField: null,
     collapseField: [],
+    searchField: [],
+    listField: [],
     tableId: [],
     bindBusiness: [],
+    showTitle: '1',
+    commentEnabled: '1',
+    commentTags: [],
+    defaultOwner: '',
+    defaultCollaborator: [],
     status: '0'
   };
   fieldOptions.value = [];
   fieldMap.value = {};
+  selectedOwner.value = [];
+  selectedCollaborators.value = [];
 }
 
-function handleAdd() {
+/**
+ * 20261108-chenweihua：新建配置时给「主表表单」补默认值。
+ * <p>
+ * 该入口按用户要求已隐藏，但提交时仍校验非空——没有默认值的话，新建会被拦住却无处可选择。
+ * 这里默认取表单列表的第一项，并同步加载它的字段下拉，保证标题字段等仍可选；编辑不走这段，
+ * 仍用配置自身绑定的主表表单。
+ */
+async function fillDefaultMainForm() {
+  if (formOptions.value.length === 0) {
+    await loadSelectSources();
+  }
+  const first = formOptions.value[0];
+  if (!first) return;
+  formModel.value.mainFormId = first.value;
+  await loadFields(first.value);
+}
+
+async function handleAdd() {
   isEdit.value = false;
   resetForm();
+  await fillDefaultMainForm();
   drawerVisible.value = true;
 }
 
@@ -230,23 +340,35 @@ async function handleEdit(row: SuperFormConfig) {
     collapseField: String(data.collapseField ?? '')
       .split(',')
       .filter(Boolean),
+    searchField: String(data.searchField ?? '')
+      .split(',')
+      .filter(Boolean),
+    listField: String(data.listField ?? '')
+      .split(',')
+      .filter(Boolean),
     tableId: String(data.tableId ?? '')
       .split(',')
       .filter(Boolean),
     bindBusiness: String(data.bindBusiness ?? '')
       .split(',')
       .filter(Boolean),
+    showTitle: data.showTitle ?? '1',
+    commentEnabled: data.commentEnabled ?? '1',
+    commentTags: String(data.commentTags ?? '')
+      .split(',')
+      .filter(Boolean),
+    defaultOwner: data.defaultOwner ?? '',
+    defaultCollaborator: String(data.defaultCollaborator ?? '')
+      .split(',')
+      .filter(Boolean),
     status: data.status ?? '0'
   };
+  // 20261108-chenweihua：配置里只存了人员 ID，没有姓名——先按 ID 占位，
+  // 用户重新选择一次选择器就会补上姓名。
+  selectedOwner.value = data.defaultOwner ? [{ id: data.defaultOwner, name: data.defaultOwner }] : [];
+  selectedCollaborators.value = formModel.value.defaultCollaborator.map(id => ({ id, name: id }));
   await loadFields(data.mainFormId ?? null);
   drawerVisible.value = true;
-}
-
-// 主表表单变更：联动重置并重新拉取字段下拉
-async function handleMainFormChange(formId: number | null) {
-  formModel.value.titleField = null;
-  formModel.value.collapseField = [];
-  await loadFields(formId);
 }
 
 async function handleSubmit() {
@@ -269,8 +391,15 @@ async function handleSubmit() {
       mainFormId: formModel.value.mainFormId,
       titleField: formModel.value.titleField,
       collapseField: formModel.value.collapseField.join(','),
+      searchField: formModel.value.searchField.join(','),
+      listField: formModel.value.listField.join(','),
       tableId: formModel.value.tableId.join(','),
       bindBusiness: formModel.value.bindBusiness.join(','),
+      showTitle: formModel.value.showTitle,
+      commentEnabled: formModel.value.commentEnabled,
+      commentTags: formModel.value.commentTags.join(','),
+      defaultOwner: formModel.value.defaultOwner,
+      defaultCollaborator: formModel.value.defaultCollaborator.join(','),
       status: formModel.value.status
     };
     const res = isEdit.value
@@ -311,6 +440,11 @@ async function handleDelete(row: SuperFormConfig) {
 }
 
 // ===================== 表格列 =====================
+/** 跳到该配置下的实例列表（带 configId 过滤） */
+function handleInstances(row: SuperFormConfig) {
+  router.push({ path: '/super-form-instance/list', query: { configId: String(row.id) } });
+}
+
 const columns: DataTableColumns<SuperFormConfig> = [
   { title: '配置名称', key: 'configName', width: 180, ellipsis: { tooltip: true } },
   {
@@ -367,11 +501,17 @@ const columns: DataTableColumns<SuperFormConfig> = [
   {
     title: '操作',
     key: 'actions',
-    width: 160,
+    /*
+      20261108-chenweihua：按实际内容取最小可用宽度（编辑/实例/删除三个文字按钮，一行不换行）。
+      按钮本体约 26px × 3 + 间距 16px = 94px，单元格左右内边距各 12px，128px 留 2px 余量；
+      NSpace 显式 nowrap，窗口再窄也不会把按钮换到第二行。
+    */
+    width: 128,
     fixed: 'right',
     render: row =>
-      h(NSpace, { size: 'small' }, () => [
+      h(NSpace, { size: 'small', wrap: false }, () => [
         h(NButton, { size: 'small', type: 'primary', text: true, onClick: () => handleEdit(row) }, () => '编辑'),
+        h(NButton, { size: 'small', type: 'info', text: true, onClick: () => handleInstances(row) }, () => '实例'),
         h(
           NPopconfirm,
           { onPositiveClick: () => handleDelete(row) },
@@ -442,23 +582,29 @@ onActivated(() => {
       </div>
     </NCard>
 
-    <!-- 新增 / 编辑抽屉 -->
-    <NDrawer v-model:show="drawerVisible" :width="460" placement="right">
-      <NDrawerContent :title="isEdit ? '编辑超级表单配置' : '新增超级表单配置'" closable>
-        <NForm label-placement="top">
+    <!--
+      20261108-chenweihua：新增 / 编辑由抽屉改为弹框（用户要求），表单改一行三列；
+      标签改左右结构（label 在左、控件在右），label-width 固定，保证各列标签对齐且长标签不挤压控件。
+    -->
+    <NModal
+      :show="drawerVisible"
+      preset="card"
+      class="config-modal"
+      :title="isEdit ? '编辑超级表单配置' : '新增超级表单配置'"
+      :mask-closable="!drawerLoading"
+      :closable="!drawerLoading"
+      @update:show="value => (drawerVisible = value)"
+    >
+      <NForm label-placement="left" :label-width="100">
+        <div class="config-form__grid">
           <NFormItem label="配置名称" required>
             <NInput v-model:value="formModel.configName" placeholder="请输入配置名称" />
           </NFormItem>
 
-          <NFormItem label="主表表单" required>
-            <NSelect
-              v-model:value="formModel.mainFormId"
-              :options="formOptions"
-              placeholder="请选择主表表单（formDesign 表单列表）"
-              clearable
-              @update:value="handleMainFormChange"
-            />
-          </NFormItem>
+          <!--
+            20261108-chenweihua：「主表表单」不再显示（用户要求），mainFormId 仍按上下文带入并参与提交，
+            下方的字段下拉继续依赖它决定是否可选。
+          -->
 
           <NFormItem label="标题字段">
             <NSelect
@@ -470,7 +616,7 @@ onActivated(() => {
             />
           </NFormItem>
 
-          <NFormItem label="折叠字段">
+          <NFormItem label="折叠字段" class="config-form__item--full">
             <NSelect
               v-model:value="formModel.collapseField"
               :options="fieldOptions"
@@ -481,7 +627,29 @@ onActivated(() => {
             />
           </NFormItem>
 
-          <NFormItem label="选择表格" required>
+          <NFormItem label="搜索字段" class="config-form__item--full">
+            <NSelect
+              v-model:value="formModel.searchField"
+              :options="fieldOptions"
+              placeholder="请选择搜索字段（取自主表表单，可多选）"
+              clearable
+              multiple
+              :disabled="!formModel.mainFormId"
+            />
+          </NFormItem>
+
+          <NFormItem label="列表字段" class="config-form__item--full">
+            <NSelect
+              v-model:value="formModel.listField"
+              :options="fieldOptions"
+              placeholder="请选择列表字段（取自主表表单，可多选）"
+              clearable
+              multiple
+              :disabled="!formModel.mainFormId"
+            />
+          </NFormItem>
+
+          <NFormItem label="选择表格" class="config-form__item--full" required>
             <NSelect
               v-model:value="formModel.tableId"
               :options="tableOptions"
@@ -491,7 +659,7 @@ onActivated(() => {
             />
           </NFormItem>
 
-          <NFormItem label="绑定业务">
+          <NFormItem label="绑定业务" class="config-form__item--full">
             <NSelect
               v-model:value="formModel.bindBusiness"
               :options="businessOptions"
@@ -507,16 +675,80 @@ onActivated(() => {
               <NRadioButton value="1">停用</NRadioButton>
             </NRadioGroup>
           </NFormItem>
-        </NForm>
 
-        <template #footer>
-          <NSpace justify="end">
-            <NButton @click="drawerVisible = false">取消</NButton>
-            <NButton type="primary" :loading="drawerLoading" @click="handleSubmit">确定</NButton>
-          </NSpace>
-        </template>
-      </NDrawerContent>
-    </NDrawer>
+          <!--
+            20261108-chenweihua：协作相关的四项（浏览器批注）
+            开关类用 NSwitch，人员类用仓库统一的人员选择器。
+          -->
+          <NFormItem label="显示标题栏">
+            <NSwitch :value="showTitleOn" @update:value="onShowTitleChange" />
+            <span class="field-hint">关闭后实例详情页不显示顶部标题那一行</span>
+          </NFormItem>
+
+          <NFormItem label="开启评论">
+            <NSwitch :value="commentEnabledOn" @update:value="onCommentEnabledChange" />
+            <span class="field-hint">关闭后实例详情页不显示评论区</span>
+          </NFormItem>
+
+          <NFormItem label="评论标签" class="config-form__item--full">
+            <NSelect
+              :value="formModel.commentTags"
+              multiple
+              filterable
+              tag
+              :options="commentTagOptions"
+              placeholder="发表评论时的下拉选项（可直接输入新标签）"
+              @update:value="onCommentTagsChange"
+            />
+          </NFormItem>
+
+          <NFormItem label="负责人">
+            <div class="person-picker">
+              <NInput
+                :value="ownerText"
+                readonly
+                placeholder="请选择负责人（默认是新建人）"
+                @click="openOwnerSelector"
+              />
+              <NButton size="small" @click="openOwnerSelector">选择</NButton>
+            </div>
+          </NFormItem>
+
+          <!-- 20261108-chenweihua：协作人单独占一行、占满整行（不并入上面的三列） -->
+          <NFormItem label="协作人" class="config-form__item--full">
+            <div class="person-picker">
+              <NInput
+                :value="collaboratorText"
+                readonly
+                placeholder="请选择协作人（可多选）"
+                @click="openCollaboratorSelector"
+              />
+              <NButton size="small" @click="openCollaboratorSelector">选择</NButton>
+            </div>
+          </NFormItem>
+        </div>
+      </NForm>
+
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="drawerVisible = false">取消</NButton>
+          <NButton type="primary" :loading="drawerLoading" @click="handleSubmit">确定</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+
+    <!--
+      20261108-chenweihua：人员选择器（仓库统一的设计器版 UserSelector，ref + show() 接入）。
+      嵌在弹框里，需要显式给更高的 zIndex，否则会被外层弹框盖住。
+    -->
+    <UserSelector ref="ownerSelectorRef" :limit="1" :z-index="4200" @confirm="onOwnerConfirm" @cancel="onOwnerCancel" />
+    <UserSelector
+      ref="collaboratorSelectorRef"
+      :limit="0"
+      :z-index="4200"
+      @confirm="onCollaboratorConfirm"
+      @cancel="onCollaboratorCancel"
+    />
   </div>
 </template>
 
@@ -541,5 +773,76 @@ onActivated(() => {
   text-align: center;
   padding: 32px 0;
   color: #999;
+}
+/* 20261108-chenweihua：人员选择行（只读输入框 + 选择按钮），输入框吃满剩余宽度，按钮保持原宽 */
+.person-picker {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.person-picker :deep(.n-input) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.person-picker :deep(.n-button) {
+  flex: 0 0 auto;
+}
+.field-hint {
+  margin-left: 12px;
+  font-size: 12px;
+  color: #999;
+}
+</style>
+
+<style>
+/*
+  20261108-chenweihua：新增 / 编辑配置弹框与表单栅格（用户要求，由抽屉改弹框 + 一行三列）。
+  为什么写在这里：NModal preset="card" 的卡片被 teleport 到 body，scoped 选择器匹配不到弹框内部；
+  宽度直接给卡片根元素 .config-modal，栅格类挂在插槽内的 div 上，不受影响。
+*/
+.config-modal {
+  width: 960px;
+  max-width: calc(100vw - 64px);
+  /* 单列窄屏时表单会很高：限高 + 内容区滚动，保证标题和底部按钮始终可见 */
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+}
+
+.config-modal .n-card-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* 每行三个表单项，列间距 16px；行间距沿用 naive 表单项自带的外边距 */
+.config-modal .config-form__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 16px;
+}
+
+/*
+  20261108-chenweihua：折叠字段 / 搜索字段 / 列表字段 / 选择表格 / 绑定业务 / 评论标签 / 协作人
+  这类控件较长的项单独占一整行（横跨该行所有列），其余表单项仍按一行三列排布。
+*/
+.config-modal .config-form__item--full {
+  grid-column: 1 / -1;
+}
+
+/* 窄屏自然降列：两列，再到单列；整行项在单列时自然只跨那唯一一列 */
+@media (max-width: 820px) {
+  .config-modal {
+    width: calc(100vw - 64px);
+  }
+  .config-modal .config-form__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .config-modal .config-form__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

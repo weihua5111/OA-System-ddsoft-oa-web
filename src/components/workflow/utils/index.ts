@@ -24,6 +24,9 @@ export type {
   FlowableJson
 } from './bpmn-converter';
 
+// 自闭合标签展开（保存出口与 saveXML 钩子共用同一份实现）
+export { expandSelfClosingTags } from './self-closing-tags';
+
 // 中文翻译
 export { default as customTranslate, getTranslations, addTranslations, t, add } from './custom-translate';
 

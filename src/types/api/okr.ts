@@ -324,6 +324,16 @@ export interface OkrObjective {
   sortOrder: number;
   createTime: string;
   updateTime: string;
+  /**
+   * 该目标下的 KR 数量（聚合值）。
+   * <p>
+   * 20261108-chenweihua：超级表单实例的「目标」tab 只拿到实例内的目标行，
+   * 没有 KR 明细，KR 数与达成度由后端子查询聚合后随行返回。
+   * 目标管理页自己算（前端有 KR 明细），这两个字段在那边不返回，故为可选。
+   */
+  krCount?: number;
+  /** KR 达成度均值（0-100），null = 没有可评分的数据 */
+  achievement?: number | null;
 }
 
 /** OKR 关键结果 KR（`FeOkrKeyResult`） */

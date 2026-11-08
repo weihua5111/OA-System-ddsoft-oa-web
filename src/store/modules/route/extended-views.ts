@@ -142,6 +142,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'workflow_property-settings_index': () => import('@/views/_business/workflow/workflow/property-settings/index.vue'),
   'workflow_guide-config_index': () => import('@/views/_business/workflow/workflow/guide-config/index.vue'),
   'workflow_bpmn-editor_index': () => import('@/views/_business/workflow/workflow/bpmn-editor/index.vue'),
+  'workflow_simple-flow-editor_index': () => import('@/views/_business/workflow/workflow/simple-flow-editor/index.vue'),
   // 'workflow_form_index': () => import('@/views/_business/workflow/workflow/form/index.vue'),  // ← 不存在（只有 index_[instanceId]_[definitionId].vue 和 detail.vue），注释掉避免 dep-scan 失败
   workflow_external_index: () => import('@/views/_business/workflow/workflow/external/index.vue'),
   // 20261102-外部匿名发起页（流程定义勾选「外部使用」后展示的新建流程 URL 的落地页）。
@@ -432,8 +433,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // === 20260822-协同任务管理系统（/collab-task，规划见 docs/20260822-协同任务管理系统功能规划.md） ===
   // customRoutes 中注册了 /collab-task 六大模块，视图统一在此登记（与 customRoutes 的
   // component: 'view.collab-task_xxx' 一一对应），避免被 elegant-router 自动扫描覆盖。
-  'collab-task_dashboard_personal': () => import('@/views/collab-task/dashboard/personal/index.vue'),
-  'collab-task_dashboard_manager': () => import('@/views/collab-task/dashboard/manager/index.vue'),
   'collab-task_dashboard_global': () => import('@/views/collab-task/dashboard/global/index.vue'),
   'collab-task_lifecycle_create': () => import('@/views/collab-task/lifecycle/create/index.vue'),
   'collab-task_lifecycle_structure': () => import('@/views/collab-task/lifecycle/structure/index.vue'),

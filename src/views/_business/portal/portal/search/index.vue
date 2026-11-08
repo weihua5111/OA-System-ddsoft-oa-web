@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { NPopover, NSpin, useMessage } from 'naive-ui';
 import {
   addSearchFavorite,
@@ -12,7 +13,9 @@ import {
   removeSearchFavorite
 } from '@/service/api/search';
 import { useAuthStore } from '@/store/modules/auth';
+import { SEARCH_TYPE_OPTIONS } from '@/types/api/search';
 import type { FavoriteParams, SearchFavorite, SearchHistory, SearchParams, SearchResult } from '@/types/api/search';
+import { resolveResultUrl } from './result-navigation';
 
 const message = useMessage();
 
@@ -27,7 +30,12 @@ const keyword = ref('');
 const searchType = ref<string>('all');
 const showTypeDropdown = ref(false);
 const loading = ref(false);
+const loadingMore = ref(false);
 const result = ref<SearchResult | null>(null);
+const pageNum = ref(1);
+// 记录最近一次成功搜索的查询上下文（关键词|类型），loadMore 校验一致，
+// 避免用户中途改词但未重新搜索导致翻页串数据
+const lastQueryKey = ref('');
 
 const historyLoading = ref(false);
 const historyList = ref<SearchHistory[]>([]);
@@ -39,21 +47,8 @@ const showHistory = ref(true);
 const showHistoryDropdown = ref(false);
 const showFavoritesDropdown = ref(false);
 
-const typeOptions = [
-  { label: '全部', value: 'all' },
-  { label: '工作流', value: 'workflow' },
-  { label: '文档', value: 'document' },
-  { label: '任务', value: 'task' },
-  { label: '会议', value: 'meeting' },
-  { label: '项目', value: 'project' },
-  { label: '文件', value: 'file' },
-  { label: '用户', value: 'user' },
-  { label: '表单', value: 'form' },
-  { label: '笔记', value: 'note' },
-  { label: '合同', value: 'contract' },
-  { label: '公告', value: 'notice' },
-  { label: '社区', value: 'community' }
-];
+// 分类清单与 API 类型共用一份定义，避免前后台筛选值分叉
+const typeOptions = SEARCH_TYPE_OPTIONS;
 
 // 搜索结果计算属性 - 安全处理 null
 const safeWorkflows = computed(() => result.value?.workflows?.filter(Boolean) ?? []);
@@ -68,7 +63,34 @@ const safeNotes = computed(() => result.value?.notes?.filter(Boolean) ?? []);
 const safeContracts = computed(() => result.value?.contracts?.filter(Boolean) ?? []);
 const safeNotices = computed(() => result.value?.notices?.filter(Boolean) ?? []);
 const safeCommunities = computed(() => result.value?.communities?.filter(Boolean) ?? []);
+const safeObjectives = computed(() => result.value?.objectives?.filter(Boolean) ?? []);
+const safeSchedules = computed(() => result.value?.schedules?.filter(Boolean) ?? []);
 const safeOthers = computed(() => result.value?.others?.filter(Boolean) ?? []);
+
+// 真实命中总数来自后端 categoryTotals（各分组全量命中数），与当前已展示条数对比判断是否还有更多
+const hasMore = computed(() => {
+  const totals = result.value?.categoryTotals;
+  if (!totals) {
+    return false;
+  }
+  const pairs: Array<[string, number]> = [
+    ['workflows', safeWorkflows.value.length],
+    ['documents', safeDocuments.value.length],
+    ['tasks', safeTasks.value.length],
+    ['meetings', safeMeetings.value.length],
+    ['projects', safeProjects.value.length],
+    ['files', safeFiles.value.length],
+    ['users', safeUsers.value.length],
+    ['forms', safeForms.value.length],
+    ['notes', safeNotes.value.length],
+    ['contracts', safeContracts.value.length],
+    ['notices', safeNotices.value.length],
+    ['communities', safeCommunities.value.length],
+    ['objectives', safeObjectives.value.length],
+    ['schedules', safeSchedules.value.length]
+  ];
+  return pairs.some(([key, displayed]) => displayed < (totals[key] ?? 0));
+});
 
 // 点击搜索类型下拉框以外的区域时收起下拉框。
 // 开发时间：2026-09-29
@@ -99,17 +121,84 @@ async function handleSearch() {
 
   loading.value = true;
   showHistory.value = false;
+  pageNum.value = 1;
   try {
     const params: SearchParams = {
       keyword: keyword.value.trim(),
       searchType: searchType.value !== 'all' ? searchType.value : undefined,
-      userId: currentUserId.value
+      userId: currentUserId.value,
+      pageNum: pageNum.value,
+      pageSize: 20
     };
-    result.value = await fetchSearch(params);
+    const res = await fetchSearch(params);
+    result.value = res;
+    lastQueryKey.value = `${keyword.value.trim()}|${searchType.value}`;
   } catch {
     message.error('搜索失败');
   } finally {
     loading.value = false;
+  }
+}
+
+// 加载下一页：同一关键词/类型下翻页，将各分组结果追加到当前结果后
+async function loadMore() {
+  if (loadingMore.value || !hasMore.value) {
+    return;
+  }
+  // 用户中途改了关键词/类型却没重新搜索：回到第一页用新条件重新检索，避免翻页串数据
+  const currentKey = `${keyword.value.trim()}|${searchType.value}`;
+  if (currentKey !== lastQueryKey.value) {
+    await handleSearch();
+    return;
+  }
+  loadingMore.value = true;
+  pageNum.value += 1;
+  try {
+    const params: SearchParams = {
+      keyword: keyword.value.trim(),
+      searchType: searchType.value !== 'all' ? searchType.value : undefined,
+      userId: currentUserId.value,
+      pageNum: pageNum.value,
+      pageSize: 20
+    };
+    mergeResult(await fetchSearch(params));
+  } catch {
+    message.error('加载更多失败');
+    pageNum.value -= 1;
+  } finally {
+    loadingMore.value = false;
+  }
+}
+
+// 各分组字段名与 SearchResult 保持一致，用于翻页时按字段追加，避免逐字段书写导致圈复杂度超标
+const RESULT_FIELDS = [
+  'workflows',
+  'documents',
+  'tasks',
+  'meetings',
+  'projects',
+  'files',
+  'users',
+  'forms',
+  'notes',
+  'contracts',
+  'notices',
+  'communities',
+  'objectives',
+  'schedules',
+  'others'
+] as const;
+
+function mergeResult(next: SearchResult) {
+  const cur = result.value;
+  if (!cur) {
+    result.value = next;
+    return;
+  }
+  for (const field of RESULT_FIELDS) {
+    const prev = (cur[field] ?? []) as unknown[];
+    const added = (next[field] ?? []) as unknown[];
+    (cur as Record<string, unknown[]>)[field] = [...prev, ...added];
   }
 }
 
@@ -216,6 +305,23 @@ async function handleClearFavorites() {
   } catch {
     message.error('清除失败');
   }
+}
+
+const router = useRouter();
+
+// 结果项按分组 + source 解析详情地址；未注册路由只提示，不跳到 404
+function openResult(kind: string, item: object) {
+  const url = resolveResultUrl(kind, item);
+  if (!url) {
+    message.info('该类型暂无可用详情页');
+    return;
+  }
+  const target = router.resolve(url);
+  if (!target.matched.length) {
+    message.warning('未找到对应页面');
+    return;
+  }
+  router.push(url);
 }
 
 function selectType(type: string) {
@@ -426,10 +532,15 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
                   stroke-width="1.5"
                 />
               </svg>
-              工作流
+              流程（定义 / 实例）
               <span class="group-count">{{ safeWorkflows.length }}</span>
             </div>
-            <div v-for="item in safeWorkflows" :key="item.procId" class="result-item">
+            <div
+              v-for="item in safeWorkflows"
+              :key="item.procId"
+              class="result-item"
+              @click="openResult('workflow', item)"
+            >
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.procName }}</div>
                 <div class="result-item-desc">{{ item.procCategory }} · {{ item.status }}</div>
@@ -460,7 +571,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
               文档
               <span class="group-count">{{ safeDocuments.length }}</span>
             </div>
-            <div v-for="item in safeDocuments" :key="item.id" class="result-item">
+            <div v-for="item in safeDocuments" :key="item.id" class="result-item" @click="openResult('document', item)">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.content?.substring(0, 80) }}</div>
@@ -492,7 +603,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
               任务
               <span class="group-count">{{ safeTasks.length }}</span>
             </div>
-            <div v-for="item in safeTasks" :key="item.id" class="result-item">
+            <div v-for="item in safeTasks" :key="item.id" class="result-item" @click="openResult('task', item)">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.taskNo }} · {{ item.status }} · {{ item.creator }}</div>
@@ -522,7 +633,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
               会议
               <span class="group-count">{{ safeMeetings.length }}</span>
             </div>
-            <div v-for="item in safeMeetings" :key="item.id" class="result-item">
+            <div v-for="item in safeMeetings" :key="item.id" class="result-item" @click="openResult('meeting', item)">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.meetingTitle }}</div>
                 <div class="result-item-desc">{{ item.meetingType }} · {{ item.hostName }} · {{ item.startTime }}</div>
@@ -553,7 +664,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
               项目
               <span class="group-count">{{ safeProjects.length }}</span>
             </div>
-            <div v-for="item in safeProjects" :key="item.id" class="result-item">
+            <div v-for="item in safeProjects" :key="item.id" class="result-item" @click="openResult('project', item)">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.projectName }}</div>
                 <div class="result-item-desc">{{ item.projectNo }} · {{ item.status }} · 进度 {{ item.progress }}%</div>
@@ -584,7 +695,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
               文件
               <span class="group-count">{{ safeFiles.length }}</span>
             </div>
-            <div v-for="item in safeFiles" :key="item.id" class="result-item">
+            <div v-for="item in safeFiles" :key="item.id" class="result-item" @click="openResult('file', item)">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.fileName }}</div>
                 <div class="result-item-desc">{{ item.fileSuffix }} · {{ item.createBy }} · {{ item.createTime }}</div>
@@ -620,7 +731,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
               用户
               <span class="group-count">{{ safeUsers.length }}</span>
             </div>
-            <div v-for="item in safeUsers" :key="item.userId" class="result-item">
+            <div v-for="item in safeUsers" :key="item.userId" class="result-item" @click="openResult('user', item)">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.nickName }} ({{ item.userName }})</div>
                 <div class="result-item-desc">{{ item.email }} · {{ item.phonenumber }}</div>
@@ -651,7 +762,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
               表单
               <span class="group-count">{{ safeForms.length }}</span>
             </div>
-            <div v-for="item in safeForms" :key="item.id" class="result-item">
+            <div v-for="item in safeForms" :key="item.id" class="result-item" @click="openResult('form', item)">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.formName }}</div>
                 <div class="result-item-desc">{{ item.category }} · {{ item.marketStatus }} · {{ item.createBy }}</div>
@@ -682,7 +793,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
               笔记
               <span class="group-count">{{ safeNotes.length }}</span>
             </div>
-            <div v-for="item in safeNotes" :key="item.id" class="result-item">
+            <div v-for="item in safeNotes" :key="item.id" class="result-item" @click="openResult('note', item)">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.summary || item.content?.substring(0, 80) }}</div>
@@ -713,7 +824,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
               合同
               <span class="group-count">{{ safeContracts.length }}</span>
             </div>
-            <div v-for="item in safeContracts" :key="item.id" class="result-item">
+            <div v-for="item in safeContracts" :key="item.id" class="result-item" @click="openResult('contract', item)">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.contractName }}</div>
                 <div class="result-item-desc">
@@ -750,7 +861,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
               公告
               <span class="group-count">{{ safeNotices.length }}</span>
             </div>
-            <div v-for="item in safeNotices" :key="item.id" class="result-item">
+            <div v-for="item in safeNotices" :key="item.id" class="result-item" @click="openResult('notice', item)">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.noticeType }} · {{ item.createBy }} · {{ item.createTime }}</div>
@@ -780,10 +891,82 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
               社区
               <span class="group-count">{{ safeCommunities.length }}</span>
             </div>
-            <div v-for="item in safeCommunities" :key="item.id" class="result-item">
+            <div
+              v-for="item in safeCommunities"
+              :key="item.id"
+              class="result-item"
+              @click="openResult('community', item)"
+            >
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.module }} · {{ item.userName }} · 浏览 {{ item.viewCount }}</div>
+              </div>
+              <button class="result-item-action" @click.stop="handleAddFavorite(item.title)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- 目标 -->
+          <div v-if="safeObjectives.length" class="result-group">
+            <div class="result-group-header">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5" />
+                <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="1.5" />
+                <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+              </svg>
+              目标
+              <span class="group-count">{{ safeObjectives.length }}</span>
+            </div>
+            <div
+              v-for="item in safeObjectives"
+              :key="`${item.source}-${item.id}`"
+              class="result-item"
+              @click="openResult('objective', item)"
+            >
+              <div class="result-item-content">
+                <div class="result-item-title">{{ item.title }}</div>
+                <div class="result-item-desc">
+                  {{ item.objectiveNo }} · {{ item.objectiveType }} · 进度 {{ item.progress }}%
+                </div>
+              </div>
+              <button class="result-item-action" @click.stop="handleAddFavorite(item.title)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- 日程 -->
+          <div v-if="safeSchedules.length" class="result-group">
+            <div class="result-group-header">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.5" />
+                <path d="M3 10H21M8 3V7M16 3V7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+              日程
+              <span class="group-count">{{ safeSchedules.length }}</span>
+            </div>
+            <div
+              v-for="item in safeSchedules"
+              :key="`${item.source}-${item.id}`"
+              class="result-item"
+              @click="openResult('schedule', item)"
+            >
+              <div class="result-item-content">
+                <div class="result-item-title">{{ item.title }}</div>
+                <div class="result-item-desc">{{ item.scheduleType }} · {{ item.startTime }} · {{ item.location }}</div>
               </div>
               <button class="result-item-action" @click.stop="handleAddFavorite(item.title)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -828,6 +1011,14 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
               </div>
             </div>
           </div>
+        </div>
+
+        <!-- 加载更多 -->
+        <div v-if="hasMore" class="load-more-wrap">
+          <button class="load-more-btn" :disabled="loadingMore" @click="loadMore">
+            <NSpin v-if="loadingMore" :size="14" />
+            <span>{{ loadingMore ? '加载中...' : '加载更多' }}</span>
+          </button>
         </div>
 
         <!-- 空结果 -->
@@ -1325,6 +1516,43 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   gap: 16px;
 }
 
+/* 加载更多 */
+.load-more-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 20px 0 8px;
+}
+
+.load-more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 24px;
+  border: 1px solid var(--n-border-color, #d9d9d9);
+  background: rgb(var(--container-bg-color));
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  font-size: 14px;
+  color: var(--n-primary-color, #1890ff);
+  cursor: pointer;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+
+.load-more-btn:hover:not(:disabled) {
+  border-color: var(--n-primary-color, #1890ff);
+  background: var(--n-primary-color-hover, #1890ff10);
+}
+
+.load-more-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .result-group {
   background: var(--n-card-color, #fff);
   border: 1px solid var(--n-border-color, #f0f0f0);
@@ -1362,7 +1590,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   display: flex;
   align-items: center;
   padding: 14px 16px;
-  cursor: default;
+  cursor: pointer;
   transition: background 0.15s;
   border-bottom: 1px solid var(--n-border-color, #f0f0f0);
 }

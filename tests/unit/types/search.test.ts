@@ -7,14 +7,15 @@ import type {
   DocumentSearchItem,
   FavoriteParams,
   OtherSearchItem,
-  SEARCH_TYPE,
-  SEARCH_TYPE_OPTIONS,
   SearchFavorite,
   SearchHistory,
   SearchParams,
   SearchResult,
   WorkflowSearchItem
 } from '@/types/api/search';
+// SEARCH_TYPE / SEARCH_TYPE_OPTIONS 是运行期常量（对象与数组），必须用值导入，
+// 用 import type 会在编译期被抹除，导致运行时读取 SEARCH_TYPE.ALL 报 undefined
+import { SEARCH_TYPE, SEARCH_TYPE_OPTIONS } from '@/types/api/search';
 
 describe('search.ts 类型定义测试', () => {
   describe('SEARCH_TYPE 搜索类型枚举', () => {
@@ -22,23 +23,49 @@ describe('search.ts 类型定义测试', () => {
       expect(SEARCH_TYPE.ALL).toBe('all');
       expect(SEARCH_TYPE.WORKFLOW).toBe('workflow');
       expect(SEARCH_TYPE.DOCUMENT).toBe('document');
+      expect(SEARCH_TYPE.TASK).toBe('task');
+      expect(SEARCH_TYPE.MEETING).toBe('meeting');
+      expect(SEARCH_TYPE.PROJECT).toBe('project');
+      expect(SEARCH_TYPE.OBJECTIVE).toBe('objective');
+      expect(SEARCH_TYPE.SCHEDULE).toBe('schedule');
+      expect(SEARCH_TYPE.FILE).toBe('file');
+      expect(SEARCH_TYPE.USER).toBe('user');
+      expect(SEARCH_TYPE.FORM).toBe('form');
+      expect(SEARCH_TYPE.NOTE).toBe('note');
+      expect(SEARCH_TYPE.CONTRACT).toBe('contract');
+      expect(SEARCH_TYPE.NOTICE).toBe('notice');
+      expect(SEARCH_TYPE.COMMUNITY).toBe('community');
     });
 
     it('应该使用as const断言', () => {
       expect(SEARCH_TYPE).toEqual({
         ALL: 'all',
         WORKFLOW: 'workflow',
-        DOCUMENT: 'document'
+        DOCUMENT: 'document',
+        TASK: 'task',
+        MEETING: 'meeting',
+        PROJECT: 'project',
+        OBJECTIVE: 'objective',
+        SCHEDULE: 'schedule',
+        FILE: 'file',
+        USER: 'user',
+        FORM: 'form',
+        NOTE: 'note',
+        CONTRACT: 'contract',
+        NOTICE: 'notice',
+        COMMUNITY: 'community'
       });
     });
   });
 
   describe('SEARCH_TYPE_OPTIONS 搜索类型选项', () => {
-    it('应该包含正确的选项', () => {
-      expect(SEARCH_TYPE_OPTIONS).toHaveLength(3);
+    it('应该包含全部 15 个选项', () => {
+      expect(SEARCH_TYPE_OPTIONS).toHaveLength(15);
       expect(SEARCH_TYPE_OPTIONS[0]).toEqual({ value: 'all', label: '全部' });
-      expect(SEARCH_TYPE_OPTIONS[1]).toEqual({ value: 'workflow', label: '工作流' });
+      expect(SEARCH_TYPE_OPTIONS[1]).toEqual({ value: 'workflow', label: '流程' });
       expect(SEARCH_TYPE_OPTIONS[2]).toEqual({ value: 'document', label: '文档' });
+      expect(SEARCH_TYPE_OPTIONS.map(o => o.value)).toContain('task');
+      expect(SEARCH_TYPE_OPTIONS.map(o => o.value)).toContain('community');
     });
   });
 
