@@ -991,6 +991,12 @@ onUnmounted(() => {
  * 全局容器：撑满高度并内部滚动（参照 icon-generator 修复方案）
  * ============================================================ */
 .customer-portal {
+  /* 2026-11-08 chenweihua：本页统一的视觉令牌。卡片圆角与内容宽度都只认这两个变量，
+     避免各处卡片圆角大小不一、各区块内容容器宽度对不齐。
+     圆角取 12px 值：全局 --app-radius 依赖主题运行时注入，未注入时（实测为空值）
+     var(--app-radius) 会解析失败退化成直角，这里用本页显式值兜底，保证始终有圆角。 */
+  --cp-card-radius: 12px;
+  --cp-content-width: 1240px;
   height: 100%;
   overflow-y: auto;
   font-family:
@@ -1010,11 +1016,13 @@ onUnmounted(() => {
   border-radius: 4px;
 }
 
-/* 通用：内容最大宽度并居中 */
+/* 通用：内容最大宽度并居中 —— 页头、Hero、各 section、页脚共用同一宽度与左右内边距，
+   保证所有区块左右边界严格对齐；width:100% 防止在 flex/grid 父级里被压缩 */
 .cp-main,
 .cp-header-inner,
 .cp-footer-inner {
-  max-width: 1240px;
+  width: 100%;
+  max-width: var(--cp-content-width);
   margin: 0 auto;
   padding: 0 24px;
   box-sizing: border-box;
@@ -1380,7 +1388,7 @@ onUnmounted(() => {
 .cp-hero-stat {
   background: rgba(255, 255, 255, 0.75);
   border: 1px solid #eef0f4;
-  border-radius: var(--app-radius);
+  border-radius: var(--cp-card-radius);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
@@ -1426,7 +1434,7 @@ onUnmounted(() => {
 .cp-hero-card {
   background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
-  border-radius: var(--app-radius);
+  border-radius: var(--cp-card-radius);
   padding: 20px;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
 }
@@ -1456,7 +1464,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   padding: 16px;
-  border-radius: var(--app-radius);
+  border-radius: var(--cp-card-radius);
 }
 .cp-hero-card-body {
   display: flex;
@@ -1666,7 +1674,7 @@ onUnmounted(() => {
   gap: 14px;
   padding: 18px;
   border: 1px solid #eef0f4;
-  border-radius: var(--app-radius);
+  border-radius: var(--cp-card-radius);
   background: rgb(var(--container-bg-color));
   cursor: pointer;
   text-align: left;
@@ -1736,7 +1744,7 @@ onUnmounted(() => {
 .cp-service-card {
   background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
-  border-radius: var(--app-radius);
+  border-radius: var(--cp-card-radius);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -1889,7 +1897,7 @@ onUnmounted(() => {
   gap: 14px;
   background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
-  border-radius: var(--app-radius);
+  border-radius: var(--cp-card-radius);
   padding: 16px 18px;
   transition:
     transform 0.2s,
@@ -1934,7 +1942,7 @@ onUnmounted(() => {
   gap: 16px;
   background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
-  border-radius: var(--app-radius);
+  border-radius: var(--cp-card-radius);
   padding: 18px 20px;
   cursor: pointer;
   transition:
@@ -2043,7 +2051,7 @@ onUnmounted(() => {
   flex: 1;
   background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
-  border-radius: var(--app-radius);
+  border-radius: var(--cp-card-radius);
   padding: 26px 20px;
   text-align: center;
   position: relative;
@@ -2113,7 +2121,7 @@ onUnmounted(() => {
   gap: 14px;
   background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
-  border-radius: var(--app-radius);
+  border-radius: var(--cp-card-radius);
   padding: 18px;
   cursor: pointer;
   transition:
