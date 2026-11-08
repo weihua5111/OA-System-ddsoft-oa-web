@@ -984,9 +984,11 @@ onUnmounted(() => {
   position: sticky;
   top: 0;
   z-index: 100;
-  /* 2026-11-08 chenweihua：页头高度由 64px 收到 56px，仍比单个导航项（约 38px）高，
-     上下各留约 9px 余量包住导航项；只压缩纵向留白，不改字号与吸顶逻辑 */
-  height: 56px;
+  /* 2026-11-08 chenweihua：页头定为 64px，导航项（约 37px）上下各留约 13px 余量，视觉不再贴边；
+     外层 .customer-portal 由布局注入 flex 列排版，作为 flex 子项会被压缩（实测 56px 被压到 37.8px），
+     所以必须 flex-shrink: 0 才能让高度真正生效；不影响吸顶与字号 */
+  flex-shrink: 0;
+  height: 64px;
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -1506,9 +1508,12 @@ onUnmounted(() => {
 /* ============================================================
  * 3. 服务事项分类
  * ============================================================ */
+/* 2026-11-08 chenweihua：卡片网格统一用 minmax(0, 1fr) —— 裸 1fr 的最小值是内容最小宽度，
+   分类卡文字较长时会把各列撑成不等宽（实测 301.6/299.1/299.1/289.4px），窄视口下整行还会溢出容器，
+   导致右边缘与热门服务等网格对不齐；min-width 归零后四列严格等宽，右边缘锁定在 .cp-main 内容区右边缘 */
 .cp-category-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 .cp-category-card {
@@ -1579,9 +1584,10 @@ onUnmounted(() => {
 /* ============================================================
  * 4. 热门服务事项
  * ============================================================ */
+/* 与分类网格同一列宽策略，四列等宽、右边缘对齐 */
 .cp-service-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 .cp-service-card {
@@ -1728,9 +1734,10 @@ onUnmounted(() => {
 /* ============================================================
  * 5. 我的办件
  * ============================================================ */
+/* 与分类网格同一列宽策略，四列等宽、右边缘对齐 */
 .cp-affair-stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 20px;
 }
@@ -1953,9 +1960,10 @@ onUnmounted(() => {
 /* ============================================================
  * 7. 服务支持
  * ============================================================ */
+/* 与分类网格同一列宽策略，四列等宽、右边缘对齐 */
 .cp-support-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 .cp-support-card {
@@ -2106,7 +2114,8 @@ onUnmounted(() => {
   .cp-category-grid,
   .cp-service-grid,
   .cp-support-grid {
-    grid-template-columns: repeat(2, 1fr);
+    /* 窄屏两列同样用 minmax(0, 1fr)，保持两列等宽且不溢出 */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .cp-affair-stats,
   .cp-hero-stats {
