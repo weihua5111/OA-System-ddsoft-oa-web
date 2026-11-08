@@ -435,6 +435,25 @@ const customRoutes: ManualRoute[] = [
       keepAlive: false
     }
   },
+  // ============================================================
+  // 20261108-chenweihua：企业微信侧边导航「应用」的独立路由。
+  // 原先「应用」只是 /wecom 页内的一个 Tab（切 activeTab 实现），没有可直达的 URL。
+  // 这里复用 view.wecom（同一个 Wecom 外壳组件，左侧导航 + 内容区都在），
+  // 由组件内部根据 path 判断初始选中 Tab，因此直接打开 /wecom/apps 也能独立渲染，
+  // 且不依赖从其它入口点进来；layout.blank 与 /wecom 保持一致（全屏无系统框架）。
+  // name 用连字符、无下划线 → transform 走 singleLevel 分支，能正确按 `$` 切分 layout / view。
+  // ============================================================
+  {
+    name: 'wecom-apps',
+    path: '/wecom/apps',
+    component: 'layout.blank$view.wecom',
+    meta: {
+      title: '应用',
+      icon: 'ant-design:appstore-outlined',
+      hideInMenu: true,
+      keepAlive: false
+    }
+  },
   {
     name: 'wecom-edit',
     path: '/wecom/edit',

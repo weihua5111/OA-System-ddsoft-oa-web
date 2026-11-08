@@ -44,7 +44,18 @@ type TabKey = 'chat' | 'workai' | 'contact' | 'workbench' | 'service' | 'profile
  */
 type ChatSubTab = 'chat' | 'contact' | 'todo' | 'workbench';
 
-const activeTab = ref<TabKey>('chat');
+/**
+ * 20261108-chenweihua：「应用」的独立路由地址。
+ * /wecom 与 /wecom/apps 共用本组件（视图 view.wecom），靠 path 决定初始选中哪个 Tab，
+ * 这样直接在地址栏打开 /wecom/apps 也能独立正常渲染，不依赖从工作台点进来。
+ */
+const APPS_ROUTE_PATH = '/wecom/apps';
+
+const route = useRoute();
+const router = useRouter();
+
+/** 初始选中：应用路由直达时选中「应用」，其余入口（/wecom）保持原来的「消息」 */
+const activeTab = ref<TabKey>(route.path === APPS_ROUTE_PATH ? 'workbench' : 'chat');
 const chatSubTab = ref<ChatSubTab>('chat');
 
 /**
@@ -66,8 +77,6 @@ const isBarePane = computed(
 );
 
 const authStore = useAuthStore();
-const route = useRoute();
-const router = useRouter();
 const currentUserId = computed(() => (authStore.userInfo.user as any)?.userId?.toString() || '');
 const isEditMode = computed(() => route.path === '/wecom/edit');
 
@@ -144,18 +153,27 @@ async function handleOpenGroup(groupData: { id: string; type: string; name: stri
   await im.startChat(groupData);
 }
 
-/** Tab 切换 */
+/**
+ * Tab 切换（侧边导航统一入口）
+ * 20261108-chenweihua：应用模块有独立路由 /wecom/apps，切到应用时同步跳转该路由；
+ * 在应用路由下切走其它模块时回到 /wecom，保证地址栏与页面内容始终一致。
+ */
 function handleTabChange(tab: string) {
-  if (tab === 'service') {
-    activeTab.value = 'service';
-    return;
+  switchTab(tab as TabKey);
+}
+
+/** 统一的 Tab 切换实现：先更新选中态，再按目标模块校正地址（地址一致时不做多余跳转） */
+function switchTab(tab: TabKey) {
+  activeTab.value = tab;
+  const targetPath = tab === 'workbench' ? APPS_ROUTE_PATH : '/wecom';
+  if (route.path !== targetPath) {
+    router.push(targetPath);
   }
-  activeTab.value = tab as TabKey;
 }
 
 /** 应用页点击应用 → 切换到服务 Tab（演示：当前所有应用都打开腾讯频道代理设置） */
 function handleOpenService(_serviceKey: string) {
-  activeTab.value = 'service';
+  switchTab('service');
 }
 
 function openService() {
@@ -256,6 +274,24 @@ watch(
   async () => {
     if (route.path === '/wecom' || route.path.startsWith('/wecom/')) {
       await openSessionFromRoute();
+    }
+  }
+);
+
+/**
+ * 20261108-chenweihua：路由变化时同步侧边导航选中态。
+ * 覆盖浏览器前进/后退等「非本页主动切换」的场景：
+ *   - 进入 /wecom/apps → 选中「应用」；
+ *   - 从应用页退回 /wecom → 应用 Tab 已没有对应地址，回落「消息」。
+ * 主动切换时 activeTab 已经先改好，回到 /wecom 的其它 Tab 不会被误改回消息。
+ */
+watch(
+  () => route.path,
+  path => {
+    if (path === APPS_ROUTE_PATH) {
+      activeTab.value = 'workbench';
+    } else if (path === '/wecom' && activeTab.value === 'workbench') {
+      activeTab.value = 'chat';
     }
   }
 );
