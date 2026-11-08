@@ -26,6 +26,8 @@
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Icon } from '@iconify/vue';
+import { ConfigType, fetchUserConfig } from '@/service/api/system/user-config';
+import NoticeCarousel from '@/components/common/notice-carousel.vue';
 
 defineOptions({ name: 'CustomerPortal' });
 
@@ -363,9 +365,30 @@ const notices = [
   { type: '更新', text: '新增「往来数据报表」自助下载服务', date: '2026-08-05' }
 ];
 
+/** 公告卡上方轮播绑定的轮播图 id（取自当前用户的工作台设置，未绑定则为空 → 轮播不渲染） */
+const noticeCarouselId = ref<string | number | null>(null);
+
 /* ==========================================================================
  * 四、交互逻辑
  * ========================================================================== */
+
+/**
+ * 读取工作台设置里「信息栏目」绑定的轮播图 id（20261108-chenweihua）
+ * 与 /wecom/workbench 公告卡顶部轮播同源：配置存于当前用户的 workbench 配置，
+ * 因此本页只要同一登录身份能读用户配置，就能拿到同一张轮播；
+ * 配置不存在 / 无权限 / 解析失败时保持 null，轮播整块不渲染，不影响公告卡本身。
+ */
+async function loadNoticeCarouselId() {
+  const raw = await fetchUserConfig(ConfigType.WORKBENCH);
+  if (!raw) return;
+  try {
+    const cfg = JSON.parse(raw) as { noticeCarouselId?: string | number | null };
+    noticeCarouselId.value = cfg?.noticeCarouselId ?? null;
+  } catch {
+    // 历史配置不是合法 JSON 时按未绑定处理，保持页面其余功能正常
+    noticeCarouselId.value = null;
+  }
+}
 
 /** 服务事项搜索过滤：名称 / 描述 / 分类任一命中即匹配 */
 const filteredServices = computed(() => {
@@ -492,6 +515,7 @@ onMounted(() => {
   // 滚动事件绑定在内部滚动容器上（而非 window）
   portalRef.value?.addEventListener('scroll', handleScroll, { passive: true });
   handleScroll();
+  loadNoticeCarouselId();
 });
 
 onUnmounted(() => {
@@ -622,8 +646,10 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- Hero 右侧：仅保留最新公告单卡（保留 id="notice" 供顶栏铃铛锚点） -->
+        <!-- Hero 右侧：轮播 + 最新公告卡（保留 id="notice" 供顶栏铃铛锚点） -->
         <div class="cp-hero-right">
+          <!-- 公告卡上方轮播：与工作台公告卡轮播同源，id 为空或无图片时整块不渲染 -->
+          <NoticeCarousel :carousel-id="noticeCarouselId" radius="var(--cp-card-radius)" />
           <div id="notice" class="cp-hero-card cp-hero-card-notice">
             <div class="cp-hero-card-head">
               <Icon icon="mdi:bullhorn-outline" :width="18" aria-hidden="true" />
@@ -1173,10 +1199,13 @@ onUnmounted(() => {
   min-width: 0;
 }
 .cp-hero-right {
-  /* 2026-11-08 chenweihua：右侧只剩「最新公告」一张卡，保留原分栏比例，
-     公告卡按列宽自然铺开、垂直居中，既不会被压窄也不会拉满整屏 */
+  /* 2026-11-08 chenweihua：右侧为「轮播 + 公告卡」上下排列，列内间距 16px 与页面卡片间隔一致；
+     保留原分栏比例，两张内容都按列宽自然铺开，不会被压窄也不会拉满整屏 */
   flex: 0.95;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .cp-hero-badge {
