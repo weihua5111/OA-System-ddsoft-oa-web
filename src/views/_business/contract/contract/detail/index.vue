@@ -593,7 +593,9 @@ watch(
 
 <style scoped>
 .contract-details-page {
-  padding: 16px;
+  /* 20261108-chenweihua:页面四周间距由布局层 page-host（p-16px）统一注入，
+     根元素不再自带 16px，避免内外两层留白叠加 */
+  padding: 0;
   min-height: 100%;
 }
 
