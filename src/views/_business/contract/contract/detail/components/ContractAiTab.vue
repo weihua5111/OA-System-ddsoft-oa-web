@@ -266,13 +266,13 @@ function formatTime(timestamp: string): string {
   const oneDay = 24 * 60 * 60 * 1000;
 
   if (diff < 60000) {
-    return 'Just now';
+    return '刚刚';
   } else if (diff < 3600000) {
-    return `${Math.floor(diff / 60000)}m ago`;
+    return `${Math.floor(diff / 60000)}分钟前`;
   } else if (diff < oneDay) {
-    return `${Math.floor(diff / 3600000)}h ago`;
+    return `${Math.floor(diff / 3600000)}小时前`;
   }
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
 }
 
 /** 生成唯一ID */
@@ -726,7 +726,7 @@ function selectQuickQuestion(question: string) {
 function handleClearMessages() {
   messages.value = [];
   emit('clear-messages');
-  message.success('Chat cleared');
+  message.success('聊天记录已清空');
 }
 
 /** 停止流式输出 */
@@ -736,7 +736,7 @@ function stopStreaming() {
     streamingContent.value = '';
     const lastMsg = messages.value[messages.value.length - 1];
     if (lastMsg?.isStreaming) {
-      lastMsg.content = 'Response interrupted';
+      lastMsg.content = '响应已中断';
       lastMsg.isStreaming = false;
     }
   }
@@ -745,28 +745,28 @@ function stopStreaming() {
 /** 选择相似合同 */
 function handleSelectSimilar(contract: SimilarContract) {
   emit('select-similar', contract);
-  message.info(`Navigating to contract: ${contract.contractName}`);
+  message.info(`正在跳转到合同：${contract.contractName}`);
 }
 
 /** 加载会话 */
 function loadSession(session: ChatSession) {
   currentSessionId.value = session.id;
   emit('load-session', session.id);
-  message.success(`Session loaded: ${session.title}`);
+  message.success(`会话已加载：${session.title}`);
 }
 
 /** 删除会话 */
 function deleteSession(sessionId: string) {
   sessionList.value = sessionList.value.filter(s => s.id !== sessionId);
   emit('delete-session', sessionId);
-  message.success('Session deleted');
+  message.success('会话已删除');
 }
 
 /** 新建会话 */
 function createNewSession() {
   const newSession: ChatSession = {
     id: generateId(),
-    title: `Chat ${sessionList.value.length + 1}`,
+    title: `会话 ${sessionList.value.length + 1}`,
     createTime: new Date().toISOString(),
     updateTime: new Date().toISOString(),
     messageCount: 0
@@ -775,7 +775,7 @@ function createNewSession() {
   currentSessionId.value = newSession.id;
   messages.value = [];
   currentFunction.value = 'qa';
-  message.success('New session created');
+  message.success('新会话已创建');
 }
 
 /** 初始化建议 */
@@ -845,7 +845,7 @@ onMounted(() => {
             <template #icon>
               <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
-            New Chat
+            新建会话
           </NButton>
         </div>
       </div>
@@ -856,17 +856,13 @@ onMounted(() => {
         <div class="message-area">
           <NScrollbar ref="messageScrollRef" class="message-scroll">
             <!-- 欢迎消息 -->
-            <NEmpty
-              v-if="!hasMessages && !isStreaming"
-              description="Start a conversation with AI"
-              class="welcome-empty"
-            >
+            <NEmpty v-if="!hasMessages && !isStreaming" description="与 AI 开始对话" class="welcome-empty">
               <template #icon>
                 <NIcon :component="ChatbubblesOutline" :size="48" aria-hidden="true" />
               </template>
               <template #extra>
                 <NSpace vertical :size="12">
-                  <span class="welcome-hint">Select a function and ask questions</span>
+                  <span class="welcome-hint">选择一个功能开始提问</span>
                   <div v-if="currentQuickQuestions.length > 0" class="quick-questions">
                     <NTag
                       v-for="q in currentQuickQuestions"
@@ -909,7 +905,7 @@ onMounted(() => {
               <div v-if="aiSuggestions.length > 0" class="suggestions-panel">
                 <div class="suggestions-title">
                   <NIcon :component="SparklesOutline" :size="16" aria-hidden="true" />
-                  <span>AI Suggestions</span>
+                  <span>AI 推荐</span>
                 </div>
                 <div class="suggestions-list">
                   <div
@@ -970,7 +966,7 @@ onMounted(() => {
               <div v-if="similarContracts.length > 0" class="similar-panel">
                 <div class="similar-title">
                   <NIcon :component="CopyOutline" :size="16" aria-hidden="true" />
-                  <span>Similar Contracts</span>
+                  <span>相似合同</span>
                 </div>
                 <div class="similar-list">
                   <div
@@ -1006,7 +1002,7 @@ onMounted(() => {
               <!-- 加载指示器 -->
               <div v-if="isSending && !isStreaming" class="loading-indicator">
                 <NSpin size="small" />
-                <span>AI is thinking...</span>
+                <span>AI 正在思考…</span>
               </div>
 
               <!-- 停止按钮 -->
@@ -1015,7 +1011,7 @@ onMounted(() => {
                   <template #icon>
                     <NIcon :component="PauseOutline" aria-hidden="true" />
                   </template>
-                  Stop
+                  停止生成
                 </NButton>
               </div>
             </div>
@@ -1046,7 +1042,7 @@ onMounted(() => {
               ref="inputRef"
               v-model:value="inputContent"
               type="textarea"
-              placeholder="Type your message... (Shift+Enter for new line)"
+              placeholder="输入你的问题…（Shift+Enter 换行）"
               :autosize="{ minRows: 1, maxRows: 4 }"
               :disabled="disabled || isSending"
               @keydown.enter.exact.prevent="handleSendMessage"
@@ -1060,7 +1056,7 @@ onMounted(() => {
                     </template>
                   </NButton>
                 </template>
-                Clear chat history?
+                确定清空聊天记录？
               </NPopconfirm>
               <NButton
                 type="primary"
@@ -1074,7 +1070,7 @@ onMounted(() => {
               </NButton>
             </div>
           </div>
-          <div class="input-hint">AI may produce inaccurate information, please verify important content</div>
+          <div class="input-hint">AI 生成内容可能存在偏差，重要信息请自行核实</div>
         </div>
       </div>
     </div>

@@ -435,7 +435,7 @@ const userPermissionColumns = computed<DataTableColumns<UserPermission>>(() => [
 /** Role permission columns */
 const rolePermissionColumns = computed<DataTableColumns<RolePermission>>(() => [
   {
-    title: 'Role',
+    title: '角色',
     key: 'roleName',
     width: 150,
     render(row) {
@@ -455,7 +455,7 @@ const rolePermissionColumns = computed<DataTableColumns<RolePermission>>(() => [
     }
   },
   {
-    title: 'Permissions',
+    title: '权限',
     key: 'permissions',
     render(row) {
       const permTags: unknown[] = row.permissions.map(perm => {
@@ -475,7 +475,7 @@ const rolePermissionColumns = computed<DataTableColumns<RolePermission>>(() => [
     }
   },
   {
-    title: 'Members',
+    title: '成员数',
     key: 'memberCount',
     width: 100,
     align: 'center',
@@ -487,7 +487,7 @@ const rolePermissionColumns = computed<DataTableColumns<RolePermission>>(() => [
     }
   },
   {
-    title: 'Description',
+    title: '说明',
     key: 'description',
     ellipsis: { tooltip: true }
   }
@@ -496,7 +496,7 @@ const rolePermissionColumns = computed<DataTableColumns<RolePermission>>(() => [
 /** Department permission columns */
 const deptPermissionColumns = computed<DataTableColumns<DeptPermission>>(() => [
   {
-    title: 'Department',
+    title: '部门',
     key: 'deptName',
     width: 200,
     render(row) {
@@ -507,7 +507,7 @@ const deptPermissionColumns = computed<DataTableColumns<DeptPermission>>(() => [
     }
   },
   {
-    title: 'Members',
+    title: '成员数',
     key: 'memberCount',
     width: 100,
     align: 'center',
@@ -516,7 +516,7 @@ const deptPermissionColumns = computed<DataTableColumns<DeptPermission>>(() => [
     }
   },
   {
-    title: 'View',
+    title: '查看',
     key: 'view',
     width: 80,
     align: 'center',
@@ -529,7 +529,7 @@ const deptPermissionColumns = computed<DataTableColumns<DeptPermission>>(() => [
     }
   },
   {
-    title: 'Edit',
+    title: '编辑',
     key: 'edit',
     width: 80,
     align: 'center',
@@ -542,7 +542,7 @@ const deptPermissionColumns = computed<DataTableColumns<DeptPermission>>(() => [
     }
   },
   {
-    title: 'Export',
+    title: '导出',
     key: 'export',
     width: 80,
     align: 'center',
@@ -559,7 +559,7 @@ const deptPermissionColumns = computed<DataTableColumns<DeptPermission>>(() => [
 /** Log columns */
 const logColumns = computed<DataTableColumns<PermissionLog>>(() => [
   {
-    title: 'Time',
+    title: '时间',
     key: 'operatorTime',
     width: 160,
     render(row) {
@@ -567,7 +567,7 @@ const logColumns = computed<DataTableColumns<PermissionLog>>(() => [
     }
   },
   {
-    title: 'Operator',
+    title: '操作人',
     key: 'operator',
     width: 120,
     render(row) {
@@ -578,7 +578,7 @@ const logColumns = computed<DataTableColumns<PermissionLog>>(() => [
     }
   },
   {
-    title: 'Action',
+    title: '操作',
     key: 'action',
     width: 100,
     render(row) {
@@ -595,7 +595,7 @@ const logColumns = computed<DataTableColumns<PermissionLog>>(() => [
     }
   },
   {
-    title: 'Target',
+    title: '操作对象',
     key: 'target',
     width: 150,
     render(row) {
@@ -616,7 +616,7 @@ const logColumns = computed<DataTableColumns<PermissionLog>>(() => [
     }
   },
   {
-    title: 'Details',
+    title: '详情',
     key: 'details',
     ellipsis: { tooltip: true }
   },
@@ -636,7 +636,7 @@ const logColumns = computed<DataTableColumns<PermissionLog>>(() => [
 function openAddDrawer() {
   isEditMode.value = false;
   editingUserId.value = null;
-  userDrawerTitle.value = 'Add User Permission';
+  userDrawerTitle.value = '新增用户权限';
   resetForm();
   userDrawerVisible.value = true;
 }
@@ -645,7 +645,7 @@ function openAddDrawer() {
 function handleEditUser(user: UserPermission) {
   isEditMode.value = true;
   editingUserId.value = user.userId;
-  userDrawerTitle.value = 'Edit User Permission';
+  userDrawerTitle.value = '编辑用户权限';
 
   formData.userId = user.userId;
   formData.userName = user.userName;
@@ -688,16 +688,16 @@ function handleRoleChange(roleId: string | null) {
 function handleSubmit() {
   formRef.value?.validate((errors: unknown) => {
     if (errors) {
-      message.error('Please fill in all required fields');
+      message.error('请填写所有必填项');
       return;
     }
 
     if (isEditMode.value && editingUserId.value) {
       emit('modify', { ...formData });
-      message.success('Permission updated successfully');
+      message.success('权限更新成功');
     } else {
       emit('grant', { ...formData });
-      message.success('Permission granted successfully');
+      message.success('权限授予成功');
     }
 
     userDrawerVisible.value = false;
@@ -714,7 +714,7 @@ function handleCloseDrawer() {
 /** Revoke user permission */
 function handleRevokeUser(userId: number) {
   emit('revoke', userId);
-  message.success('Permission revoked successfully');
+  message.success('权限移除成功');
 }
 
 /** Handle department permission change */
@@ -740,7 +740,7 @@ function openBatchModal() {
 /** Confirm batch authorization */
 function handleBatchConfirm() {
   if (batchUserIds.value.length === 0) {
-    message.warning('Please select at least one user');
+    message.warning('请至少选择一位用户');
     return;
   }
 
@@ -760,7 +760,7 @@ function handleBatchConfirm() {
   });
 
   batchModalVisible.value = false;
-  message.success(`Batch authorization completed for ${batchUserIds.value.length} users`);
+  message.success(`已为 ${batchUserIds.value.length} 位用户完成批量授权`);
 }
 
 /** User search handler (simulated) */
@@ -775,7 +775,7 @@ function handleUserSearch(query: string) {
     <NGrid :cols="5" :x-gap="16" :y-gap="16" class="stats-grid">
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--total">
-          <NStatistic label="Total Users" :value="stats.totalUsers">
+          <NStatistic label="成员总数" :value="stats.totalUsers">
             <template #prefix>
               <NIcon :component="PersonOutline" :size="20" aria-hidden="true" />
             </template>
@@ -784,7 +784,7 @@ function handleUserSearch(query: string) {
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--admin">
-          <NStatistic label="Admins" :value="stats.adminCount">
+          <NStatistic label="管理员" :value="stats.adminCount">
             <template #prefix>
               <NIcon :component="ShieldOutline" :size="20" aria-hidden="true" />
             </template>
@@ -793,7 +793,7 @@ function handleUserSearch(query: string) {
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--participant">
-          <NStatistic label="Participants" :value="stats.participantCount">
+          <NStatistic label="参与人" :value="stats.participantCount">
             <template #prefix>
               <NIcon :component="PersonAddOutline" :size="20" aria-hidden="true" />
             </template>
@@ -802,7 +802,7 @@ function handleUserSearch(query: string) {
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--viewer">
-          <NStatistic label="Viewers" :value="stats.viewerCount">
+          <NStatistic label="只读成员" :value="stats.viewerCount">
             <template #prefix>
               <NIcon :component="EyeOutline" :size="20" aria-hidden="true" />
             </template>
@@ -811,7 +811,7 @@ function handleUserSearch(query: string) {
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--dept">
-          <NStatistic label="Departments" :value="stats.deptCount">
+          <NStatistic label="部门数" :value="stats.deptCount">
             <template #prefix>
               <NIcon :component="BusinessOutline" :size="20" aria-hidden="true" />
             </template>
@@ -824,11 +824,11 @@ function handleUserSearch(query: string) {
     <NCard :bordered="false" class="tabs-card">
       <NTabs v-model:value="activeTab" type="line" animated>
         <!-- User Permissions Tab -->
-        <NTabPane name="user" tab="User Permissions">
+        <NTabPane name="user" tab="用户权限">
           <template #tab>
             <div class="tab-header">
               <NIcon :component="PersonOutline" aria-hidden="true" />
-              <span>User Permissions</span>
+              <span>用户权限</span>
             </div>
           </template>
 
@@ -836,7 +836,7 @@ function handleUserSearch(query: string) {
           <div class="action-bar">
             <div class="action-bar__left">
               <NAlert type="info" :show-icon="false" :bordered="false">
-                Total {{ userPermissions.length }} user permissions
+                共 {{ userPermissions.length }} 条用户权限
               </NAlert>
             </div>
             <div class="action-bar__right">
@@ -844,13 +844,13 @@ function handleUserSearch(query: string) {
                 <template #icon>
                   <NIcon :component="RefreshOutline" aria-hidden="true" />
                 </template>
-                Batch Authorization
+                批量授权
               </NButton>
               <NButton v-if="canManage" type="primary" @click="openAddDrawer">
                 <template #icon>
                   <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
-                Add Permission
+                新增权限
               </NButton>
             </div>
           </div>
@@ -866,30 +866,27 @@ function handleUserSearch(query: string) {
             :scroll-x="900"
           />
 
-          <NEmpty v-if="userPermissions.length === 0" description="No user permissions configured" class="empty-state">
+          <NEmpty v-if="userPermissions.length === 0" description="暂未配置用户权限" class="empty-state">
             <template #icon>
               <NIcon :component="PersonOutline" :size="48" aria-hidden="true" />
             </template>
             <template #extra>
-              <NButton v-if="canManage" type="primary" size="small" @click="openAddDrawer">
-                Add First Permission
-              </NButton>
+              <NButton v-if="canManage" type="primary" size="small" @click="openAddDrawer">新增第一条权限</NButton>
             </template>
           </NEmpty>
         </NTabPane>
 
         <!-- Role Permissions Tab -->
-        <NTabPane name="role" tab="Role Permissions">
+        <NTabPane name="role" tab="角色权限">
           <template #tab>
             <div class="tab-header">
               <NIcon :component="ShieldOutline" aria-hidden="true" />
-              <span>Role Permissions</span>
+              <span>角色权限</span>
             </div>
           </template>
 
           <NAlert type="info" :bordered="false" style="margin-bottom: 16px">
-            Role permissions define the default permissions for each role type. Click on a role to customize its
-            permissions.
+            角色权限用于设定各角色类型的默认权限，点击角色即可自定义其权限。
           </NAlert>
 
           <NDataTable
@@ -904,18 +901,18 @@ function handleUserSearch(query: string) {
         </NTabPane>
 
         <!-- Department Permissions Tab -->
-        <NTabPane name="dept" tab="Department Permissions">
+        <NTabPane name="dept" tab="部门权限">
           <template #tab>
             <div class="tab-header">
               <NIcon :component="BusinessOutline" aria-hidden="true" />
-              <span>Department Permissions</span>
+              <span>部门权限</span>
             </div>
           </template>
 
           <div class="action-bar">
             <div class="action-bar__left">
               <NAlert type="info" :show-icon="false" :bordered="false">
-                {{ deptPermissions.length }} departments with access
+                {{ deptPermissions.length }} 个部门已授权
               </NAlert>
             </div>
             <div class="action-bar__right">
@@ -923,7 +920,7 @@ function handleUserSearch(query: string) {
                 <template #icon>
                   <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
-                Add Department
+                添加部门
               </NButton>
             </div>
           </div>
@@ -938,11 +935,7 @@ function handleUserSearch(query: string) {
             :scroll-x="700"
           />
 
-          <NEmpty
-            v-if="deptPermissions.length === 0"
-            description="No department permissions configured"
-            class="empty-state"
-          >
+          <NEmpty v-if="deptPermissions.length === 0" description="暂未配置部门权限" class="empty-state">
             <template #icon>
               <NIcon :component="BusinessOutline" :size="48" aria-hidden="true" />
             </template>
@@ -950,18 +943,18 @@ function handleUserSearch(query: string) {
         </NTabPane>
 
         <!-- Permission Logs Tab -->
-        <NTabPane name="log" tab="Permission Logs">
+        <NTabPane name="log" tab="权限变更日志">
           <template #tab>
             <div class="tab-header">
               <NIcon :component="TimeOutline" aria-hidden="true" />
-              <span>Permission Logs</span>
+              <span>权限变更日志</span>
             </div>
           </template>
 
           <div class="action-bar">
             <div class="action-bar__left">
               <NAlert type="info" :show-icon="false" :bordered="false">
-                {{ permissionLogs.length }} permission change records
+                共 {{ permissionLogs.length }} 条权限变更记录
               </NAlert>
             </div>
           </div>
@@ -976,7 +969,7 @@ function handleUserSearch(query: string) {
             :scroll-x="1000"
           />
 
-          <NEmpty v-if="permissionLogs.length === 0" description="No permission change logs" class="empty-state">
+          <NEmpty v-if="permissionLogs.length === 0" description="暂无权限变更日志" class="empty-state">
             <template #icon>
               <NIcon :component="TimeOutline" :size="48" aria-hidden="true" />
             </template>
@@ -1002,74 +995,70 @@ function handleUserSearch(query: string) {
           label-placement="top"
           require-mark-placement="right-hanging"
         >
-          <NFormItem label="User" path="userName">
-            <NInput
-              v-model:value="formData.userName"
-              placeholder="Search and select user"
-              @update:value="handleUserSearch"
-            >
+          <NFormItem label="用户" path="userName">
+            <NInput v-model:value="formData.userName" placeholder="搜索并选择用户" @update:value="handleUserSearch">
               <template #prefix>
                 <NIcon :component="PersonOutline" aria-hidden="true" />
               </template>
             </NInput>
           </NFormItem>
 
-          <NFormItem label="Role Type">
+          <NFormItem label="角色类型">
             <NSelect
               v-model:value="formData.roleId"
               :options="roleOptions"
-              placeholder="Select role type"
+              placeholder="请选择角色类型"
               @update:value="handleRoleChange"
             />
           </NFormItem>
 
-          <NFormItem label="Permissions" path="permissions">
+          <NFormItem label="权限" path="permissions">
             <NGrid :cols="2" :x-gap="12" :y-gap="12">
               <NGi>
                 <div class="permission-item">
-                  <span>View</span>
+                  <span>查看</span>
                   <NSwitch v-model:value="formData.permissions.view" />
                 </div>
               </NGi>
               <NGi>
                 <div class="permission-item">
-                  <span>Edit</span>
+                  <span>编辑</span>
                   <NSwitch v-model:value="formData.permissions.edit" />
                 </div>
               </NGi>
               <NGi>
                 <div class="permission-item">
-                  <span>Approve</span>
+                  <span>审批</span>
                   <NSwitch v-model:value="formData.permissions.approve" />
                 </div>
               </NGi>
               <NGi>
                 <div class="permission-item">
-                  <span>Delete</span>
+                  <span>删除</span>
                   <NSwitch v-model:value="formData.permissions.delete" />
                 </div>
               </NGi>
               <NGi>
                 <div class="permission-item">
-                  <span>Export</span>
+                  <span>导出</span>
                   <NSwitch v-model:value="formData.permissions.export" />
                 </div>
               </NGi>
               <NGi>
                 <div class="permission-item">
-                  <span>Share</span>
+                  <span>分享</span>
                   <NSwitch v-model:value="formData.permissions.share" />
                 </div>
               </NGi>
             </NGrid>
           </NFormItem>
 
-          <NFormItem label="Expire Date">
+          <NFormItem label="有效期至">
             <NDatePicker
               v-model:value="formData.expireDate"
               type="date"
               clearable
-              placeholder="Never expires if not set"
+              placeholder="不填则永久有效"
               style="width: 100%"
             />
           </NFormItem>
@@ -1078,9 +1067,9 @@ function handleUserSearch(query: string) {
         <template #footer>
           <div class="drawer-footer">
             <NSpace justify="end">
-              <NButton @click="handleCloseDrawer">Cancel</NButton>
+              <NButton @click="handleCloseDrawer">取消</NButton>
               <NButton type="primary" @click="handleSubmit">
-                {{ isEditMode ? 'Update' : 'Grant' }}
+                {{ isEditMode ? '更新' : '授予' }}
               </NButton>
             </NSpace>
           </div>
@@ -1092,13 +1081,13 @@ function handleUserSearch(query: string) {
     <NModal
       v-model:show="batchModalVisible"
       preset="dialog"
-      title="Batch Authorization"
-      positive-text="Confirm"
-      negative-text="Cancel"
+      title="批量授权"
+      positive-text="确认"
+      negative-text="取消"
       @positive-click="handleBatchConfirm"
     >
       <div class="batch-modal-content">
-        <NFormItem label="Select Users">
+        <NFormItem label="选择用户">
           <NCheckboxGroup v-model:value="batchUserIds">
             <NGrid :cols="2" :x-gap="8" :y-gap="8">
               <NGi v-for="user in userPermissions" :key="user.userId">
@@ -1108,16 +1097,16 @@ function handleUserSearch(query: string) {
           </NCheckboxGroup>
         </NFormItem>
 
-        <NFormItem label="Role Type">
+        <NFormItem label="角色类型">
           <NSelect
             v-model:value="batchRoleId"
             :options="roleOptions"
-            placeholder="Select role type"
+            placeholder="请选择角色类型"
             @update:value="handleRoleChange"
           />
         </NFormItem>
 
-        <NFormItem label="Permissions">
+        <NFormItem label="权限">
           <NCheckboxGroup v-model:value="batchPermissions">
             <NSpace>
               <NCheckbox
@@ -1130,9 +1119,7 @@ function handleUserSearch(query: string) {
           </NCheckboxGroup>
         </NFormItem>
 
-        <NAlert type="info" :bordered="false">
-          {{ batchUserIds.length }} users will be assigned the selected permissions.
-        </NAlert>
+        <NAlert type="info" :bordered="false">{{ batchUserIds.length }} 位用户将被分配所选权限。</NAlert>
       </div>
     </NModal>
   </div>

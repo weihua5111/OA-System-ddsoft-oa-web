@@ -1029,77 +1029,74 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
                   <template #icon>
                     <NIcon :component="DownloadOutline" aria-hidden="true" />
                   </template>
-                  Export Excel
+                  导出 Excel
                 </NButton>
                 <NButton @click="handleExportLedger('pdf')">
                   <template #icon>
                     <NIcon :component="DownloadOutline" aria-hidden="true" />
                   </template>
-                  Export PDF
+                  导出 PDF
                 </NButton>
                 <NButton @click="handleExportLedger('csv')">
                   <template #icon>
                     <NIcon :component="DownloadOutline" aria-hidden="true" />
                   </template>
-                  Export CSV
+                  导出 CSV
                 </NButton>
               </NSpace>
             </div>
 
-            <NCard title="Data Summary" :bordered="false" style="margin-top: 16px">
+            <NCard title="数据概览" :bordered="false" style="margin-top: 16px">
               <NDescriptions :column="3" label-placement="left" bordered size="small">
-                <NDescriptionsItem label="Contract ID">{{ contractId }}</NDescriptionsItem>
-                <NDescriptionsItem label="Acceptance Status">
-                  {{ acceptanceReport ? ACCEPTANCE_RESULT_MAP[acceptanceReport.acceptanceResult].label : 'N/A' }}
+                <NDescriptionsItem label="合同编号">{{ contractId }}</NDescriptionsItem>
+                <NDescriptionsItem label="验收状态">
+                  {{ acceptanceReport ? ACCEPTANCE_RESULT_MAP[acceptanceReport.acceptanceResult].label : '暂无' }}
                 </NDescriptionsItem>
-                <NDescriptionsItem label="Settlement Status">
-                  {{ settlement ? AUDIT_STATUS_MAP[settlement.auditStatus].label : 'N/A' }}
+                <NDescriptionsItem label="结算状态">
+                  {{ settlement ? AUDIT_STATUS_MAP[settlement.auditStatus].label : '暂无' }}
                 </NDescriptionsItem>
-                <NDescriptionsItem label="Total Amount">
-                  ¥{{ formatNumber(settlement?.totalAmount || 0) }}
-                </NDescriptionsItem>
-                <NDescriptionsItem label="Evaluation Count">{{ evaluations.length }}</NDescriptionsItem>
-                <NDescriptionsItem label="Experience Records">{{ experienceRecords.length }}</NDescriptionsItem>
+                <NDescriptionsItem label="总金额">¥{{ formatNumber(settlement?.totalAmount || 0) }}</NDescriptionsItem>
+                <NDescriptionsItem label="评价次数">{{ evaluations.length }}</NDescriptionsItem>
+                <NDescriptionsItem label="经验记录">{{ experienceRecords.length }}</NDescriptionsItem>
               </NDescriptions>
             </NCard>
 
             <NAlert type="info" :bordered="false" style="margin-top: 16px">
-              The ledger export includes all contract data: basic info, change records, settlement details, evaluations,
-              and performance analysis.
+              台账导出包含全部合同数据：基本信息、变更记录、结算明细、评价与履约分析。
             </NAlert>
           </div>
         </NTabPane>
 
         <!-- Experience Summary Tab -->
-        <NTabPane name="experience" tab="Experience Summary">
+        <NTabPane name="experience" tab="经验总结">
           <div class="tab-content">
             <div class="content-header">
               <NSpace>
-                <NText depth="3">Best Practices & Lessons Learned</NText>
-                <NTag type="success" size="small">{{ experienceStats.bestPractices }} Best Practices</NTag>
-                <NTag type="error" size="small">{{ experienceStats.lessonsLearned }} Lessons</NTag>
+                <NText depth="3">最佳实践与经验教训</NText>
+                <NTag type="success" size="small">{{ experienceStats.bestPractices }} 条最佳实践</NTag>
+                <NTag type="error" size="small">{{ experienceStats.lessonsLearned }} 条经验教训</NTag>
               </NSpace>
               <NSpace v-if="editable">
                 <NButton type="success" @click="openExperienceDrawer('best_practice')">
                   <template #icon>
                     <NIcon :component="BulbOutline" aria-hidden="true" />
                   </template>
-                  Add Best Practice
+                  新增最佳实践
                 </NButton>
                 <NButton type="warning" @click="openExperienceDrawer('lesson_learned')">
                   <template #icon>
                     <NIcon :component="BulbOutline" aria-hidden="true" />
                   </template>
-                  Add Lesson Learned
+                  新增经验教训
                 </NButton>
               </NSpace>
             </div>
 
-            <NEmpty v-if="!experienceRecords.length" description="No experience records yet">
+            <NEmpty v-if="!experienceRecords.length" description="暂无经验记录">
               <template #extra>
                 <NSpace>
-                  <NButton type="success" @click="openExperienceDrawer('best_practice')">Add Best Practice</NButton>
-                  <NButton type="warning" @click="openExperienceDrawer('lesson_learned')">Add Lesson Learned</NButton>
+                  <NButton type="success" @click="openExperienceDrawer('best_practice')">新增最佳实践</NButton>
+                  <NButton type="warning" @click="openExperienceDrawer('lesson_learned')">新增经验教训</NButton>
                 </NSpace>
               </template>
             </NEmpty>
@@ -1120,38 +1117,33 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
 
     <!-- Evaluation Drawer -->
     <NDrawer v-model:show="evaluationDrawerVisible" :width="480">
-      <NDrawerContent title="Add Evaluation" closable>
+      <NDrawerContent title="新增评价" closable>
         <NForm ref="evaluationFormRef" :model="evaluationForm" :rules="evaluationRules" label-placement="top">
-          <NFormItem label="Overall Satisfaction" path="overallScore">
+          <NFormItem label="总体满意度" path="overallScore">
             <NRate v-model:value="evaluationForm.overallScore" />
           </NFormItem>
 
-          <NFormItem label="Quality Score">
+          <NFormItem label="质量评分">
             <NRate v-model:value="evaluationForm.qualityScore" />
           </NFormItem>
 
-          <NFormItem label="Delivery Score">
+          <NFormItem label="交付评分">
             <NRate v-model:value="evaluationForm.deliveryScore" />
           </NFormItem>
 
-          <NFormItem label="Service Score">
+          <NFormItem label="服务评分">
             <NRate v-model:value="evaluationForm.serviceScore" />
           </NFormItem>
 
-          <NFormItem label="Comments">
-            <NInput
-              v-model:value="evaluationForm.comment"
-              type="textarea"
-              placeholder="Please enter your comments"
-              :rows="4"
-            />
+          <NFormItem label="评价内容">
+            <NInput v-model:value="evaluationForm.comment" type="textarea" placeholder="请输入评价内容" :rows="4" />
           </NFormItem>
         </NForm>
 
         <template #footer>
           <NSpace justify="end">
-            <NButton @click="evaluationDrawerVisible = false">Cancel</NButton>
-            <NButton type="primary" @click="handleSubmitEvaluation">Submit</NButton>
+            <NButton @click="evaluationDrawerVisible = false">取消</NButton>
+            <NButton type="primary" @click="handleSubmitEvaluation">提交</NButton>
           </NSpace>
         </template>
       </NDrawerContent>
@@ -1159,35 +1151,35 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
 
     <!-- Experience Drawer -->
     <NDrawer v-model:show="experienceDrawerVisible" :width="560">
-      <NDrawerContent :title="experienceType === 'best_practice' ? 'Add Best Practice' : 'Add Lesson Learned'" closable>
+      <NDrawerContent :title="experienceType === 'best_practice' ? '新增最佳实践' : '新增经验教训'" closable>
         <NForm
           ref="experienceFormRef"
           :model="experienceForm"
           :rules="{
-            title: [{ required: true, message: 'Please enter title', trigger: 'blur' }],
-            content: [{ required: true, message: 'Please enter content', trigger: 'blur' }]
+            title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
+            content: [{ required: true, message: '请输入内容', trigger: 'blur' }]
           }"
           label-placement="top"
         >
-          <NFormItem label="Title" path="title">
-            <NInput v-model:value="experienceForm.title" placeholder="Please enter title" maxlength="100" show-count />
+          <NFormItem label="标题" path="title">
+            <NInput v-model:value="experienceForm.title" placeholder="请输入标题" maxlength="100" show-count />
           </NFormItem>
 
-          <NFormItem label="Content" path="content">
+          <NFormItem label="内容" path="content">
             <NInput
               v-model:value="experienceForm.content"
               type="textarea"
-              placeholder="Please describe in detail"
+              placeholder="请详细描述"
               :rows="6"
               maxlength="2000"
               show-count
             />
           </NFormItem>
 
-          <NFormItem label="Impact">
+          <NFormItem label="影响程度">
             <NSpace>
               <NTag :type="experienceForm.impact === 'positive' ? 'success' : 'error'" round>
-                {{ experienceForm.impact === 'positive' ? 'Positive Impact' : 'Negative Impact' }}
+                {{ experienceForm.impact === 'positive' ? '正面影响' : '负面影响' }}
               </NTag>
             </NSpace>
           </NFormItem>
@@ -1195,8 +1187,8 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
 
         <template #footer>
           <NSpace justify="end">
-            <NButton @click="experienceDrawerVisible = false">Cancel</NButton>
-            <NButton type="primary" @click="handleSubmitExperience">Submit</NButton>
+            <NButton @click="experienceDrawerVisible = false">取消</NButton>
+            <NButton type="primary" @click="handleSubmitExperience">提交</NButton>
           </NSpace>
         </template>
       </NDrawerContent>

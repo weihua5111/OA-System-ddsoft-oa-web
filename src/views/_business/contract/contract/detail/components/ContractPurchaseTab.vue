@@ -1308,8 +1308,8 @@ function handleStorageSubmit() {
         <template #footer>
           <div class="drawer-footer">
             <NSpace justify="end">
-              <NButton @click="handleCloseDrawer">Cancel</NButton>
-              <NButton type="primary" @click="handleApplySubmit">Submit</NButton>
+              <NButton @click="handleCloseDrawer">取消</NButton>
+              <NButton type="primary" @click="handleApplySubmit">提交</NButton>
             </NSpace>
           </div>
         </template>
@@ -1318,10 +1318,10 @@ function handleStorageSubmit() {
 
     <!-- Order Detail Drawer -->
     <NDrawer v-model:show="orderDrawerVisible" :width="600" placement="right">
-      <NDrawerContent title="Order Details" closable>
+      <NDrawerContent title="采购订单详情" closable>
         <template #header>
           <div class="drawer-header">
-            <span>Order Details</span>
+            <span>采购订单详情</span>
             <NTag v-if="currentOrder" type="info" size="small" style="margin-left: 12px">
               {{ currentOrder.orderNo }}
             </NTag>
@@ -1330,64 +1330,64 @@ function handleStorageSubmit() {
 
         <div v-if="currentOrder" class="order-detail">
           <!-- Order Status Steps -->
-          <NCard title="Order Progress" :bordered="false" size="small" class="detail-card">
+          <NCard title="订单进度" :bordered="false" size="small" class="detail-card">
             <NSteps
               :current="
                 ['draft', 'pending', 'approved', 'ordered', 'delivered', 'warehoused'].indexOf(currentOrder.status)
               "
               vertical
             >
-              <NStep title="Draft" description="Order created" />
-              <NStep title="Pending" description="Waiting for approval" />
-              <NStep title="Approved" description="Order approved" />
-              <NStep title="Ordered" description="Order submitted to supplier" />
-              <NStep title="Delivered" description="Goods delivered" />
-              <NStep title="Warehoused" description="Goods stored in warehouse" />
+              <NStep title="草稿" description="订单已创建" />
+              <NStep title="待审批" description="等待审批" />
+              <NStep title="已审批" description="订单已审批" />
+              <NStep title="已下单" description="已下单至供应商" />
+              <NStep title="已送达" description="货物已送达" />
+              <NStep title="已入库" description="货物已入库" />
             </NSteps>
           </NCard>
 
           <!-- Order Info -->
-          <NCard title="Order Information" :bordered="false" size="small" class="detail-card">
+          <NCard title="订单信息" :bordered="false" size="small" class="detail-card">
             <NGrid :cols="2" :x-gap="16" :y-gap="12">
               <NGi>
                 <div class="info-item">
-                  <span class="info-label">Order No.</span>
+                  <span class="info-label">订单号</span>
                   <span class="info-value">{{ currentOrder.orderNo }}</span>
                 </div>
               </NGi>
               <NGi>
                 <div class="info-item">
-                  <span class="info-label">Apply No.</span>
+                  <span class="info-label">申请单号</span>
                   <span class="info-value">{{ currentOrder.applyNo || '-' }}</span>
                 </div>
               </NGi>
               <NGi>
                 <div class="info-item">
-                  <span class="info-label">Supplier</span>
+                  <span class="info-label">供应商</span>
                   <span class="info-value">{{ currentOrder.supplier }}</span>
                 </div>
               </NGi>
               <NGi>
                 <div class="info-item">
-                  <span class="info-label">Amount</span>
+                  <span class="info-label">金额</span>
                   <span class="info-value">¥{{ formatNumber(currentOrder.amount) }}</span>
                 </div>
               </NGi>
               <NGi>
                 <div class="info-item">
-                  <span class="info-label">Expected Delivery</span>
+                  <span class="info-label">预计交付</span>
                   <span class="info-value">{{ currentOrder.expectedDeliveryDate?.substring(0, 10) || '-' }}</span>
                 </div>
               </NGi>
               <NGi>
                 <div class="info-item">
-                  <span class="info-label">Actual Delivery</span>
+                  <span class="info-label">实际交付</span>
                   <span class="info-value">{{ currentOrder.actualDeliveryDate?.substring(0, 10) || '-' }}</span>
                 </div>
               </NGi>
               <NGi>
                 <div class="info-item">
-                  <span class="info-label">Quality Check</span>
+                  <span class="info-label">质检结果</span>
                   <NTag :type="QUALITY_STATUS_MAP[currentOrder.qualityCheck]?.type || 'default'" size="small" round>
                     {{ QUALITY_STATUS_MAP[currentOrder.qualityCheck]?.label || currentOrder.qualityCheck }}
                   </NTag>
@@ -1395,7 +1395,7 @@ function handleStorageSubmit() {
               </NGi>
               <NGi>
                 <div class="info-item">
-                  <span class="info-label">Status</span>
+                  <span class="info-label">状态</span>
                   <NTag :type="PURCHASE_STATUS_MAP[currentOrder.status]?.type || 'default'" size="small" round>
                     {{ PURCHASE_STATUS_MAP[currentOrder.status]?.label || currentOrder.status }}
                   </NTag>
@@ -1405,13 +1405,13 @@ function handleStorageSubmit() {
           </NCard>
 
           <!-- Content Info -->
-          <NCard title="Content Details" :bordered="false" size="small" class="detail-card">
+          <NCard title="明细内容" :bordered="false" size="small" class="detail-card">
             <div class="info-item">
-              <span class="info-label">Content</span>
+              <span class="info-label">采购内容</span>
               <span class="info-value">{{ currentOrder.content }}</span>
             </div>
             <div class="info-item" style="margin-top: 12px">
-              <span class="info-label">Quantity</span>
+              <span class="info-label">数量</span>
               <span class="info-value">{{ currentOrder.quantity }} {{ currentOrder.unit }}</span>
             </div>
           </NCard>
@@ -1420,13 +1420,13 @@ function handleStorageSubmit() {
         <template #footer>
           <div class="drawer-footer">
             <NSpace justify="end">
-              <NButton @click="orderDrawerVisible = false">Close</NButton>
+              <NButton @click="orderDrawerVisible = false">关闭</NButton>
               <NButton
                 v-if="currentOrder?.status === 'ordered'"
                 type="success"
                 @click="handleConfirmDelivery(currentOrder!)"
               >
-                Confirm Delivery
+                确认交付
               </NButton>
             </NSpace>
           </div>
@@ -1436,10 +1436,10 @@ function handleStorageSubmit() {
 
     <!-- Acceptance Detail Drawer -->
     <NDrawer v-model:show="acceptanceDrawerVisible" :width="560" placement="right">
-      <NDrawerContent title="Acceptance Details" closable>
+      <NDrawerContent title="验收详情" closable>
         <template #header>
           <div class="drawer-header">
-            <span>Acceptance Details</span>
+            <span>验收详情</span>
             <NTag v-if="currentAcceptance" type="info" size="small" style="margin-left: 12px">
               {{ currentAcceptance.acceptanceNo }}
             </NTag>
@@ -1447,67 +1447,67 @@ function handleStorageSubmit() {
         </template>
 
         <div v-if="currentAcceptance" class="acceptance-detail">
-          <NCard title="Acceptance Information" :bordered="false" size="small" class="detail-card">
+          <NCard title="验收信息" :bordered="false" size="small" class="detail-card">
             <NGrid :cols="2" :x-gap="16" :y-gap="12">
               <NGi>
                 <div class="info-item">
-                  <span class="info-label">Acceptance No.</span>
+                  <span class="info-label">验收单号</span>
                   <span class="info-value">{{ currentAcceptance.acceptanceNo }}</span>
                 </div>
               </NGi>
               <NGi>
                 <div class="info-item">
-                  <span class="info-label">Order No.</span>
+                  <span class="info-label">订单编号</span>
                   <span class="info-value">{{ currentAcceptance.orderNo || '-' }}</span>
                 </div>
               </NGi>
               <NGi>
                 <div class="info-item">
-                  <span class="info-label">Supplier</span>
+                  <span class="info-label">供应商</span>
                   <span class="info-value">{{ currentAcceptance.supplier }}</span>
                 </div>
               </NGi>
               <NGi>
                 <div class="info-item">
-                  <span class="info-label">Acceptance Date</span>
+                  <span class="info-label">验收日期</span>
                   <span class="info-value">{{ currentAcceptance.acceptanceDate?.substring(0, 10) || '-' }}</span>
                 </div>
               </NGi>
             </NGrid>
           </NCard>
 
-          <NCard title="Quantity Details" :bordered="false" size="small" class="detail-card">
+          <NCard title="数量明细" :bordered="false" size="small" class="detail-card">
             <NGrid :cols="3" :x-gap="16" :y-gap="12">
               <NGi>
                 <div class="quantity-item">
-                  <span class="quantity-label">Expected</span>
+                  <span class="quantity-label">应到数量</span>
                   <span class="quantity-value">{{ currentAcceptance.expectedQuantity }}</span>
                 </div>
               </NGi>
               <NGi>
                 <div class="quantity-item">
-                  <span class="quantity-label">Actual</span>
+                  <span class="quantity-label">实到数量</span>
                   <span class="quantity-value">{{ currentAcceptance.actualQuantity ?? '-' }}</span>
                 </div>
               </NGi>
               <NGi>
                 <div class="quantity-item">
-                  <span class="quantity-label">Accepted</span>
+                  <span class="quantity-label">验收数量</span>
                   <span class="quantity-value success">{{ currentAcceptance.acceptedQuantity ?? '-' }}</span>
                 </div>
               </NGi>
             </NGrid>
           </NCard>
 
-          <NCard title="Quality Check" :bordered="false" size="small" class="detail-card">
+          <NCard title="质检结果" :bordered="false" size="small" class="detail-card">
             <div class="info-item">
-              <span class="info-label">Status</span>
+              <span class="info-label">状态</span>
               <NTag :type="QUALITY_STATUS_MAP[currentAcceptance.qualityCheck]?.type || 'default'" size="small" round>
                 {{ QUALITY_STATUS_MAP[currentAcceptance.qualityCheck]?.label || currentAcceptance.qualityCheck }}
               </NTag>
             </div>
             <div v-if="currentAcceptance.inspector" class="info-item" style="margin-top: 12px">
-              <span class="info-label">Inspector</span>
+              <span class="info-label">检验人</span>
               <span class="info-value">{{ currentAcceptance.inspector }}</span>
             </div>
           </NCard>
@@ -1516,13 +1516,13 @@ function handleStorageSubmit() {
         <template #footer>
           <div class="drawer-footer">
             <NSpace justify="end">
-              <NButton @click="acceptanceDrawerVisible = false">Close</NButton>
+              <NButton @click="acceptanceDrawerVisible = false">关闭</NButton>
               <NButton
                 v-if="currentAcceptance?.qualityCheck === 'passed'"
                 type="success"
                 @click="handleStorage(currentAcceptance!)"
               >
-                Register Storage
+                登记入库
               </NButton>
             </NSpace>
           </div>
@@ -1532,44 +1532,44 @@ function handleStorageSubmit() {
 
     <!-- Storage Drawer -->
     <NDrawer v-model:show="storageDrawerVisible" :width="480" @close="handleCloseStorageDrawer">
-      <NDrawerContent title="Storage Registration" closable>
+      <NDrawerContent title="入库登记" closable>
         <template #header>
           <div class="drawer-header">
-            <span>Storage Registration</span>
+            <span>入库登记</span>
           </div>
         </template>
 
         <NForm ref="storageFormRef" :model="storageForm" label-placement="top" require-mark-placement="right-hanging">
-          <NCard title="Acceptance Reference" :bordered="false" size="small" class="detail-card">
+          <NCard title="验收单号" :bordered="false" size="small" class="detail-card">
             <div v-if="currentAcceptance" class="info-item">
-              <span class="info-label">Content</span>
+              <span class="info-label">采购内容</span>
               <span class="info-value">{{ currentAcceptance.content }}</span>
             </div>
             <div v-if="currentAcceptance" class="info-item" style="margin-top: 12px">
-              <span class="info-label">Accepted Quantity</span>
+              <span class="info-label">验收数量</span>
               <span class="info-value">{{ currentAcceptance.acceptedQuantity ?? 0 }}</span>
             </div>
           </NCard>
 
-          <NFormItem label="Warehouse" path="warehouse">
-            <NInput v-model:value="storageForm.warehouse" placeholder="Please enter warehouse location" />
+          <NFormItem label="仓库位置" path="warehouse">
+            <NInput v-model:value="storageForm.warehouse" placeholder="请输入仓库位置" />
           </NFormItem>
 
-          <NFormItem label="Storage Quantity" path="storageQuantity">
+          <NFormItem label="入库数量" path="storageQuantity">
             <NInputNumber
               v-model:value="storageForm.storageQuantity"
               :min="1"
               :precision="0"
-              placeholder="Enter storage quantity"
+              placeholder="请输入入库数量"
               style="width: 100%"
             />
           </NFormItem>
 
-          <NFormItem label="Remarks">
+          <NFormItem label="备注">
             <NInput
               v-model:value="storageForm.remark"
               type="textarea"
-              placeholder="Additional remarks"
+              placeholder="补充说明"
               :rows="3"
               maxlength="200"
               show-count
@@ -1580,8 +1580,8 @@ function handleStorageSubmit() {
         <template #footer>
           <div class="drawer-footer">
             <NSpace justify="end">
-              <NButton @click="handleCloseStorageDrawer">Cancel</NButton>
-              <NButton type="primary" @click="handleStorageSubmit">Confirm Storage</NButton>
+              <NButton @click="handleCloseStorageDrawer">取消</NButton>
+              <NButton type="primary" @click="handleStorageSubmit">确认入库</NButton>
             </NSpace>
           </div>
         </template>
@@ -1590,15 +1590,15 @@ function handleStorageSubmit() {
 
     <!-- Supplier Management Drawer -->
     <NDrawer v-model:show="supplierDrawerVisible" :width="900" placement="right">
-      <NDrawerContent title="Supplier Management" closable>
+      <NDrawerContent title="供应商管理" closable>
         <template #header>
           <div class="drawer-header">
-            <span>Supplier Management</span>
+            <span>供应商管理</span>
           </div>
         </template>
 
         <NAlert type="info" :bordered="false" style="margin-bottom: 16px">
-          Manage suppliers for purchase. Click "Select" to use a supplier in your purchase application.
+          管理采购供应商，点击「选择」即可在采购申请中使用该供应商。
         </NAlert>
 
         <NDataTable
@@ -1611,7 +1611,7 @@ function handleStorageSubmit() {
           :scroll-x="800"
         />
 
-        <NEmpty v-if="supplierList.length === 0" description="No suppliers available" class="empty-state">
+        <NEmpty v-if="supplierList.length === 0" description="暂无供应商" class="empty-state">
           <template #icon>
             <NIcon :component="BusinessOutline" :size="48" aria-hidden="true" />
           </template>
@@ -1620,7 +1620,7 @@ function handleStorageSubmit() {
         <template #footer>
           <div class="drawer-footer">
             <NSpace justify="end">
-              <NButton @click="supplierDrawerVisible = false">Close</NButton>
+              <NButton @click="supplierDrawerVisible = false">关闭</NButton>
             </NSpace>
           </div>
         </template>

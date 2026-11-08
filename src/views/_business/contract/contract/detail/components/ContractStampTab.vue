@@ -270,7 +270,7 @@ const currentTab = ref<string>('stamps');
 
 /** 申请抽屉显示状态 */
 const applyDrawerVisible = ref(false);
-const applyDrawerTitle = ref('Apply Stamp');
+const applyDrawerTitle = ref('用印申请');
 
 /** 拒绝弹窗 */
 const rejectModalVisible = ref(false);
@@ -305,11 +305,11 @@ const applyFormData = reactive<StampApplyFormData>({
 
 /** 表单验证规则 */
 const applyFormRules: Record<string, FormItemRule[]> = {
-  stampId: [{ required: true, message: 'Please select a stamp', trigger: 'change' }],
-  reason: [{ required: true, message: 'Please enter usage reason', trigger: 'blur' }],
-  fileName: [{ required: true, message: 'Please enter file name', trigger: 'blur' }],
-  fileCount: [{ required: true, type: 'number', min: 1, message: 'File count must be at least 1', trigger: 'blur' }],
-  useDate: [{ required: true, message: 'Please select usage date', trigger: 'change' }]
+  stampId: [{ required: true, message: '请选择印章', trigger: 'change' }],
+  reason: [{ required: true, message: '请填写用印事由', trigger: 'blur' }],
+  fileName: [{ required: true, message: '请填写文件名称', trigger: 'blur' }],
+  fileCount: [{ required: true, type: 'number', min: 1, message: '文件份数至少为 1', trigger: 'blur' }],
+  useDate: [{ required: true, message: '请选择用印日期', trigger: 'change' }]
 };
 
 // ==================== 计算属性 ====================
@@ -334,7 +334,7 @@ const stampsByType = computed(() => {
 /** 用印申请表格列定义 */
 const applyColumns = computed<DataTableColumns<StampApply>>(() => [
   {
-    title: 'Apply No',
+    title: '申请单号',
     key: 'applyNo',
     width: 160,
     render(row) {
@@ -342,7 +342,7 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
     }
   },
   {
-    title: 'Stamp',
+    title: '印章',
     key: 'stampName',
     width: 140,
     render(row) {
@@ -356,7 +356,7 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
     }
   },
   {
-    title: 'Applicant',
+    title: '申请人',
     key: 'applicantName',
     width: 120,
     render(row) {
@@ -375,7 +375,7 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
     }
   },
   {
-    title: 'File',
+    title: '文件',
     key: 'fileName',
     width: 180,
     ellipsis: { tooltip: true },
@@ -384,7 +384,7 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
     }
   },
   {
-    title: 'Count',
+    title: '份数',
     key: 'fileCount',
     width: 80,
     align: 'center',
@@ -393,7 +393,7 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
     }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 100,
     align: 'center',
@@ -411,7 +411,7 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
     }
   },
   {
-    title: 'Apply Time',
+    title: '申请时间',
     key: 'applyTime',
     width: 140,
     render(row) {
@@ -419,7 +419,7 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 180,
     fixed: 'right',
@@ -435,7 +435,7 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
               text: true,
               onClick: () => handleApproveApply(row)
             },
-            { default: () => 'Approve' }
+            { default: () => '通过' }
           ),
           h(
             NButton,
@@ -445,7 +445,7 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
               text: true,
               onClick: () => openRejectModal(row)
             },
-            { default: () => 'Reject' }
+            { default: () => '驳回' }
           )
         );
       } else if (row.status === 'approved' && props.editable) {
@@ -458,7 +458,7 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
               text: true,
               onClick: () => handleCompleteApply(row)
             },
-            { default: () => 'Complete' }
+            { default: () => '完成' }
           )
         );
       } else if (row.status === 'pending') {
@@ -471,7 +471,7 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
               text: true,
               onClick: () => handleCancelApply(row)
             },
-            { default: () => 'Cancel' }
+            { default: () => '取消' }
           )
         );
       }
@@ -483,7 +483,7 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
 /** 用印记录表格列定义 */
 const recordColumns = computed<DataTableColumns<StampRecord>>(() => [
   {
-    title: 'Record No',
+    title: '记录编号',
     key: 'recordNo',
     width: 160,
     render(row) {
@@ -491,7 +491,7 @@ const recordColumns = computed<DataTableColumns<StampRecord>>(() => [
     }
   },
   {
-    title: 'Stamp',
+    title: '印章',
     key: 'stampName',
     width: 120,
     render(row) {
@@ -505,7 +505,7 @@ const recordColumns = computed<DataTableColumns<StampRecord>>(() => [
     }
   },
   {
-    title: 'User',
+    title: '使用人',
     key: 'userName',
     width: 120,
     render(row) {
@@ -524,7 +524,7 @@ const recordColumns = computed<DataTableColumns<StampRecord>>(() => [
     }
   },
   {
-    title: 'File',
+    title: '文件',
     key: 'fileName',
     width: 180,
     ellipsis: { tooltip: true },
@@ -533,7 +533,7 @@ const recordColumns = computed<DataTableColumns<StampRecord>>(() => [
     }
   },
   {
-    title: 'Use Date',
+    title: '用印日期',
     key: 'useDate',
     width: 100,
     render(row) {
@@ -541,7 +541,7 @@ const recordColumns = computed<DataTableColumns<StampRecord>>(() => [
     }
   },
   {
-    title: 'Return Date',
+    title: '归还日期',
     key: 'returnTime',
     width: 100,
     render(row) {
@@ -549,7 +549,7 @@ const recordColumns = computed<DataTableColumns<StampRecord>>(() => [
     }
   },
   {
-    title: 'Operator',
+    title: '操作人',
     key: 'operatorName',
     width: 100,
     render(row) {
@@ -557,7 +557,7 @@ const recordColumns = computed<DataTableColumns<StampRecord>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 80,
     fixed: 'right',
@@ -570,7 +570,7 @@ const recordColumns = computed<DataTableColumns<StampRecord>>(() => [
           type: 'info',
           onClick: () => viewRecordDetail(row)
         },
-        { default: () => 'View' }
+        { default: () => '查看' }
       );
     }
   }
@@ -590,7 +590,7 @@ const stampSelectOptions = computed<SelectOption[]>(() => {
 /** 打开申请抽屉 */
 function openApplyDrawer() {
   resetApplyForm();
-  applyDrawerTitle.value = 'Apply Stamp';
+  applyDrawerTitle.value = '用印申请';
   applyDrawerVisible.value = true;
 }
 
@@ -609,13 +609,13 @@ function resetApplyForm() {
 function handleSubmitApply() {
   applyFormRef.value?.validate((errors: unknown) => {
     if (errors) {
-      message.error('Please fill in all required fields');
+      message.error('请填写所有必填项');
       return;
     }
 
     emit('apply-stamp', { ...applyFormData });
     applyDrawerVisible.value = false;
-    message.success('Stamp application submitted successfully');
+    message.success('用印申请提交成功');
     resetApplyForm();
   });
 }
@@ -629,7 +629,7 @@ function handleCloseApplyDrawer() {
 /** 审批通过 */
 function handleApproveApply(apply: StampApply) {
   emit('approve-apply', apply);
-  message.success('Application approved');
+  message.success('申请已通过');
 }
 
 /** 打开拒绝弹窗 */
@@ -641,24 +641,24 @@ function openRejectModal(apply: StampApply) {
 /** 确认拒绝 */
 function confirmRejectApply(apply: StampApply) {
   if (!rejectComment.value.trim()) {
-    message.error('Please enter rejection reason');
+    message.error('请填写驳回原因');
     return;
   }
   emit('reject-apply', apply, rejectComment.value);
   rejectModalVisible.value = false;
-  message.success('Application rejected');
+  message.success('申请已驳回');
 }
 
 /** 完成用印 */
 function handleCompleteApply(apply: StampApply) {
   emit('complete-apply', apply);
-  message.success('Stamp usage completed');
+  message.success('用印已完成');
 }
 
 /** 取消申请 */
 function handleCancelApply(apply: StampApply) {
   emit('cancel-apply', apply);
-  message.success('Application cancelled');
+  message.success('申请已取消');
 }
 
 /** 查看印章详情 */
@@ -669,7 +669,7 @@ function viewStampDetail(stamp: StampInfo) {
 
 /** 查看记录详情 */
 function viewRecordDetail(record: StampRecord) {
-  message.info(`Viewing record: ${record.recordNo}`);
+  message.info(`正在查看记录：${record.recordNo}`);
 }
 
 /** 添加印章 */
@@ -757,7 +757,7 @@ function exportAllRecords() {
               <div class="stat-value">
                 <NNumberAnimation :from="0" :to="stampStatistics.total" />
               </div>
-              <div class="stat-label">Total Stamps</div>
+              <div class="stat-label">印章总数</div>
             </div>
           </div>
         </NCard>
@@ -772,7 +772,7 @@ function exportAllRecords() {
               <div class="stat-value">
                 <NNumberAnimation :from="0" :to="stampStatistics.active" />
               </div>
-              <div class="stat-label">Active Stamps</div>
+              <div class="stat-label">可用印章</div>
             </div>
           </div>
         </NCard>
@@ -787,7 +787,7 @@ function exportAllRecords() {
               <div class="stat-value">
                 <NNumberAnimation :from="0" :to="stampStatistics.borrowed" />
               </div>
-              <div class="stat-label">Borrowed</div>
+              <div class="stat-label">已借出</div>
             </div>
           </div>
         </NCard>
@@ -802,7 +802,7 @@ function exportAllRecords() {
               <div class="stat-value">
                 <NNumberAnimation :from="0" :to="applyStatistics.pending" />
               </div>
-              <div class="stat-label">Pending Applications</div>
+              <div class="stat-label">待审批用印</div>
             </div>
           </div>
         </NCard>
@@ -813,11 +813,11 @@ function exportAllRecords() {
     <NCard :bordered="false" class="tabs-card">
       <NTabs v-model:value="currentTab" type="line" animated>
         <!-- Stamps Tab -->
-        <NTabPane name="stamps" tab="Stamps">
+        <NTabPane name="stamps" tab="印章列表">
           <template #tab>
             <NSpace align="center" :size="4">
               <NIcon :component="RibbonOutline" :size="16" aria-hidden="true" />
-              <span>Stamps</span>
+              <span>印章列表</span>
               <NTag v-if="stampList.length > 0" size="small" round type="info">
                 {{ stampList.length }}
               </NTag>
@@ -827,14 +827,14 @@ function exportAllRecords() {
           <div class="tab-content">
             <div class="action-bar">
               <div class="action-bar__left">
-                <NAlert type="info" :show-icon="false" :bordered="false">{{ stampList.length }} stamps in total</NAlert>
+                <NAlert type="info" :show-icon="false" :bordered="false">共 {{ stampList.length }} 枚印章</NAlert>
               </div>
               <div v-if="editable" class="action-bar__right">
                 <NButton type="primary" @click="handleAddStamp">
                   <template #icon>
                     <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
-                  Add Stamp
+                  新增印章
                 </NButton>
               </div>
             </div>
@@ -854,7 +854,7 @@ function exportAllRecords() {
                     >
                       {{ STAMP_TYPE_MAP[type as StampType]?.label }}
                     </NTag>
-                    <span class="group-count">{{ stamps.length }} stamps</span>
+                    <span class="group-count">{{ stamps.length }} 枚印章</span>
                   </NSpace>
                 </div>
                 <div class="stamp-cards">
@@ -885,7 +885,7 @@ function exportAllRecords() {
                         <div class="stamp-meta">
                           <span class="meta-item">
                             <NIcon :component="PersonOutline" :size="12" aria-hidden="true" />
-                            {{ stamp.keeperName || 'Unassigned' }}
+                            {{ stamp.keeperName || '未指定' }}
                           </span>
                           <span class="meta-item">
                             <NIcon :component="BusinessOutline" :size="12" aria-hidden="true" />
@@ -906,7 +906,7 @@ function exportAllRecords() {
                           <template #icon>
                             <NIcon :component="EyeOutline" aria-hidden="true" />
                           </template>
-                          View
+                          查看
                         </NButton>
                         <NButton
                           v-if="editable && stamp.status === 'active'"
@@ -918,7 +918,7 @@ function exportAllRecords() {
                           <template #icon>
                             <NIcon :component="RemoveOutline" aria-hidden="true" />
                           </template>
-                          Borrow
+                          借用
                         </NButton>
                         <NButton
                           v-if="editable && stamp.status === 'borrowed'"
@@ -930,13 +930,13 @@ function exportAllRecords() {
                           <template #icon>
                             <NIcon :component="CheckmarkCircleOutline" aria-hidden="true" />
                           </template>
-                          Return
+                          归还
                         </NButton>
                         <NButton v-if="editable" size="small" text type="primary" @click="handleEditStamp(stamp)">
                           <template #icon>
                             <NIcon :component="CreateOutline" aria-hidden="true" />
                           </template>
-                          Edit
+                          编辑
                         </NButton>
                       </div>
                     </div>
@@ -945,20 +945,20 @@ function exportAllRecords() {
               </div>
             </div>
 
-            <NEmpty v-if="stampList.length === 0" description="No stamps configured">
+            <NEmpty v-if="stampList.length === 0" description="暂无印章">
               <template #extra>
-                <NButton v-if="editable" type="primary" size="small" @click="handleAddStamp">Add First Stamp</NButton>
+                <NButton v-if="editable" type="primary" size="small" @click="handleAddStamp">新增第一枚印章</NButton>
               </template>
             </NEmpty>
           </div>
         </NTabPane>
 
         <!-- Applications Tab -->
-        <NTabPane name="applications" tab="Applications">
+        <NTabPane name="applications" tab="用印申请">
           <template #tab>
             <NSpace align="center" :size="4">
               <NIcon :component="DocumentTextOutline" :size="16" aria-hidden="true" />
-              <span>Applications</span>
+              <span>用印申请</span>
               <NTag v-if="applyStatistics.pending > 0" size="small" round type="warning">
                 {{ applyStatistics.pending }}
               </NTag>
@@ -968,14 +968,14 @@ function exportAllRecords() {
           <div class="tab-content">
             <div class="action-bar">
               <div class="action-bar__left">
-                <NAlert type="info" :show-icon="false" :bordered="false">{{ applyList.length }} applications</NAlert>
+                <NAlert type="info" :show-icon="false" :bordered="false">共 {{ applyList.length }} 条申请</NAlert>
               </div>
               <div class="action-bar__right">
                 <NButton type="primary" @click="openApplyDrawer">
                   <template #icon>
                     <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
-                  New Application
+                  新建用印申请
                 </NButton>
               </div>
             </div>
@@ -990,20 +990,20 @@ function exportAllRecords() {
               :scroll-x="1200"
             />
 
-            <NEmpty v-if="applyList.length === 0" description="No applications" class="empty-state">
+            <NEmpty v-if="applyList.length === 0" description="暂无用印申请" class="empty-state">
               <template #extra>
-                <NButton type="primary" size="small" @click="openApplyDrawer">Create First Application</NButton>
+                <NButton type="primary" size="small" @click="openApplyDrawer">创建第一条用印申请</NButton>
               </template>
             </NEmpty>
           </div>
         </NTabPane>
 
         <!-- Records Tab -->
-        <NTabPane name="records" tab="Records">
+        <NTabPane name="records" tab="用印记录">
           <template #tab>
             <NSpace align="center" :size="4">
               <NIcon :component="TimeOutline" :size="16" aria-hidden="true" />
-              <span>Records</span>
+              <span>用印记录</span>
               <NTag v-if="recordList.length > 0" size="small" round type="info">
                 {{ recordList.length }}
               </NTag>
@@ -1013,7 +1013,7 @@ function exportAllRecords() {
           <div class="tab-content">
             <div class="action-bar">
               <div class="action-bar__left">
-                <NAlert type="info" :show-icon="false" :bordered="false">{{ recordList.length }} usage records</NAlert>
+                <NAlert type="info" :show-icon="false" :bordered="false">共 {{ recordList.length }} 条用印记录</NAlert>
               </div>
               <div class="action-bar__right">
                 <NButton :disabled="recordList.length === 0" @click="openExportModal">
@@ -1035,7 +1035,7 @@ function exportAllRecords() {
               :scroll-x="1100"
             />
 
-            <NEmpty v-if="recordList.length === 0" description="No usage records" class="empty-state" />
+            <NEmpty v-if="recordList.length === 0" description="暂无用印记录" class="empty-state" />
           </div>
         </NTabPane>
       </NTabs>
@@ -1051,31 +1051,31 @@ function exportAllRecords() {
           label-placement="top"
           require-mark-placement="right-hanging"
         >
-          <NFormItem label="Select Stamp" path="stampId">
+          <NFormItem label="选择印章" path="stampId">
             <NSelect
               v-model:value="applyFormData.stampId"
               :options="stampSelectOptions"
-              placeholder="Please select a stamp"
+              placeholder="请选择印章"
               value-field="value"
               label-field="label"
             />
           </NFormItem>
 
-          <NFormItem label="Usage Reason" path="reason">
+          <NFormItem label="用印事由" path="reason">
             <NInput
               v-model:value="applyFormData.reason"
               type="textarea"
-              placeholder="Please explain the reason for using the stamp"
+              placeholder="请说明用印原因"
               :rows="3"
               maxlength="500"
               show-count
             />
           </NFormItem>
 
-          <NFormItem label="File Name" path="fileName">
+          <NFormItem label="文件名称" path="fileName">
             <NInput
               v-model:value="applyFormData.fileName"
-              placeholder="Please enter the file name to be stamped"
+              placeholder="请填写待用印文件名称"
               maxlength="200"
               show-count
             />
@@ -1083,26 +1083,26 @@ function exportAllRecords() {
 
           <NGrid :cols="2" :x-gap="16">
             <NGi>
-              <NFormItem label="File Count" path="fileCount">
-                <NInput v-model:value="applyFormData.fileCount" type="number" placeholder="Number of files" :min="1" />
+              <NFormItem label="文件份数" path="fileCount">
+                <NInput v-model:value="applyFormData.fileCount" type="number" placeholder="文件数量" :min="1" />
               </NFormItem>
             </NGi>
             <NGi>
-              <NFormItem label="Copy Count" path="copyCount">
-                <NInput v-model:value="applyFormData.copyCount" type="number" placeholder="Number of copies" :min="1" />
+              <NFormItem label="打印份数" path="copyCount">
+                <NInput v-model:value="applyFormData.copyCount" type="number" placeholder="打印数量" :min="1" />
               </NFormItem>
             </NGi>
           </NGrid>
 
-          <NFormItem label="Usage Date" path="useDate">
+          <NFormItem label="用印日期" path="useDate">
             <NInput v-model:value="applyFormData.useDate" type="text" placeholder="YYYY-MM-DD" />
           </NFormItem>
 
-          <NFormItem label="Remarks">
+          <NFormItem label="备注">
             <NInput
               v-model:value="applyFormData.remark"
               type="textarea"
-              placeholder="Additional remarks"
+              placeholder="补充说明"
               :rows="2"
               maxlength="200"
               show-count
@@ -1113,8 +1113,8 @@ function exportAllRecords() {
         <template #footer>
           <div class="drawer-footer">
             <NSpace justify="end">
-              <NButton @click="handleCloseApplyDrawer">Cancel</NButton>
-              <NButton type="primary" @click="handleSubmitApply">Submit</NButton>
+              <NButton @click="handleCloseApplyDrawer">取消</NButton>
+              <NButton type="primary" @click="handleSubmitApply">提交</NButton>
             </NSpace>
           </div>
         </template>
@@ -1123,7 +1123,7 @@ function exportAllRecords() {
 
     <!-- Stamp Detail Drawer -->
     <NDrawer v-model:show="stampDetailVisible" :width="480" @close="stampDetailVisible = false">
-      <NDrawerContent :title="currentStamp?.name || 'Stamp Detail'" closable>
+      <NDrawerContent :title="currentStamp?.name || '印章详情'" closable>
         <div v-if="currentStamp" class="stamp-detail">
           <div class="stamp-detail-image">
             <NImage
@@ -1147,7 +1147,7 @@ function exportAllRecords() {
           <NDivider />
 
           <NDescriptions :column="1" label-placement="left" size="large">
-            <NDescriptionsItem label="Type">
+            <NDescriptionsItem label="类型">
               <NTag
                 :color="{
                   color: STAMP_TYPE_MAP[currentStamp.type]?.color + '20',
@@ -1159,35 +1159,35 @@ function exportAllRecords() {
                 {{ currentStamp.typeName }}
               </NTag>
             </NDescriptionsItem>
-            <NDescriptionsItem label="Status">
+            <NDescriptionsItem label="状态">
               <NTag :type="STAMP_STATUS_MAP[currentStamp.status]?.type" size="small" round>
                 {{ currentStamp.statusName }}
               </NTag>
             </NDescriptionsItem>
-            <NDescriptionsItem label="Keeper">
+            <NDescriptionsItem label="保管人">
               <NSpace align="center" :size="8">
                 <NAvatar v-if="currentStamp.keeperAvatar" :src="currentStamp.keeperAvatar" :size="24" round>
                   {{ currentStamp.keeperName?.charAt(0) }}
                 </NAvatar>
-                <span>{{ currentStamp.keeperName || 'Unassigned' }}</span>
+                <span>{{ currentStamp.keeperName || '未指定' }}</span>
               </NSpace>
             </NDescriptionsItem>
-            <NDescriptionsItem label="Department">
+            <NDescriptionsItem label="所属部门">
               {{ currentStamp.keeperDept || '-' }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="Phone">
+            <NDescriptionsItem label="电话">
               {{ currentStamp.keeperPhone || '-' }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="Usage Scope">
+            <NDescriptionsItem label="使用范围">
               {{ currentStamp.usageScopeName || '-' }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="Location">
+            <NDescriptionsItem label="存放位置">
               {{ currentStamp.location || '-' }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="Created">
+            <NDescriptionsItem label="创建时间">
               {{ currentStamp.createTime || '-' }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="Remarks">
+            <NDescriptionsItem label="备注">
               {{ currentStamp.remark || '-' }}
             </NDescriptionsItem>
           </NDescriptions>
@@ -1196,8 +1196,8 @@ function exportAllRecords() {
         <template #footer>
           <div class="drawer-footer">
             <NSpace justify="end">
-              <NButton @click="stampDetailVisible = false">Close</NButton>
-              <NButton v-if="editable" type="primary" @click="handleEditStamp(currentStamp!)">Edit Stamp</NButton>
+              <NButton @click="stampDetailVisible = false">关闭</NButton>
+              <NButton v-if="editable" type="primary" @click="handleEditStamp(currentStamp!)">编辑印章</NButton>
             </NSpace>
           </div>
         </template>
@@ -1208,18 +1208,18 @@ function exportAllRecords() {
     <NModal
       v-model:show="rejectModalVisible"
       preset="dialog"
-      title="Reject Application"
-      positive-text="Confirm"
-      negative-text="Cancel"
+      title="驳回申请"
+      positive-text="确认"
+      negative-text="取消"
       @positive-click="confirmRejectApply"
       @negative-click="rejectModalVisible = false"
     >
       <div class="reject-form">
-        <NFormItem label="Rejection Reason" label-placement="top">
+        <NFormItem label="驳回原因" label-placement="top">
           <NInput
             v-model:value="rejectComment"
             type="textarea"
-            placeholder="Please enter the reason for rejection"
+            placeholder="请填写驳回原因"
             :rows="3"
             maxlength="200"
             show-count

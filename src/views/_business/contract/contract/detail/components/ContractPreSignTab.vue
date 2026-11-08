@@ -828,9 +828,7 @@ function handleCloseNegotiationDrawer() {
             <!-- Action Bar -->
             <div class="action-bar">
               <div class="action-bar__left">
-                <NAlert type="info" :show-icon="false" :bordered="false">
-                  {{ intentLetters.length }} 份意向书
-                </NAlert>
+                <NAlert type="info" :show-icon="false" :bordered="false">{{ intentLetters.length }} 份意向书</NAlert>
               </div>
               <div class="action-bar__right">
                 <NButton v-if="editable" type="primary" @click="openIntentDrawer">
@@ -1206,12 +1204,7 @@ function handleCloseNegotiationDrawer() {
           require-mark-placement="right-hanging"
         >
           <NFormItem label="标题" path="title">
-            <NInput
-              v-model:value="negotiationFormData.title"
-              placeholder="请输入标题"
-              maxlength="100"
-              show-count
-            />
+            <NInput v-model:value="negotiationFormData.title" placeholder="请输入标题" maxlength="100" show-count />
           </NFormItem>
 
           <NFormItem label="谈判日期" path="negotiationDate">
@@ -1393,7 +1386,7 @@ function handleCloseNegotiationDrawer() {
                 <li v-for="(point, index) in (detailData as LegalReview).riskPoints" :key="index">{{ point }}</li>
               </ul>
             </NDescriptionsItem>
-            <NDescriptionsItem label="Suggestions">
+            <NDescriptionsItem label="建议">
               <ul style="margin: 0; padding-left: 20px">
                 <li v-for="(suggestion, index) in (detailData as LegalReview).suggestions" :key="index">
                   {{ suggestion }}
@@ -1410,13 +1403,13 @@ function handleCloseNegotiationDrawer() {
         <!-- Template Reference Detail -->
         <template v-if="detailType === 'template'">
           <NDescriptions :column="1" label-placement="left" bordered>
-            <NDescriptionsItem label="Template Name">
+            <NDescriptionsItem label="范本名称">
               {{ (detailData as TemplateReference).templateName }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="Template No.">
+            <NDescriptionsItem label="范本编号">
               {{ (detailData as TemplateReference).templateNo }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="Source">{{ (detailData as TemplateReference).source }}</NDescriptionsItem>
+            <NDescriptionsItem label="来源">{{ (detailData as TemplateReference).source }}</NDescriptionsItem>
             <NDescriptionsItem label="条款内容">
               {{ (detailData as TemplateReference).clauseContent }}
             </NDescriptionsItem>
@@ -1428,7 +1421,7 @@ function handleCloseNegotiationDrawer() {
 
         <template #footer>
           <NSpace justify="end">
-            <NButton @click="detailDrawerVisible = false">Close</NButton>
+            <NButton @click="detailDrawerVisible = false">关闭</NButton>
           </NSpace>
         </template>
       </NDrawerContent>

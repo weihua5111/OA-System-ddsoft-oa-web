@@ -312,10 +312,10 @@ const filterStatus = ref<SupplyStatus | 'all'>('all');
 
 /** 单位选项 */
 const unitOptions: SelectOption[] = [
-  { label: 'PCS', value: 'PCS' },
-  { label: 'KG', value: 'KG' },
-  { label: 'BOX', value: 'BOX' },
-  { label: 'SET', value: 'SET' }
+  { label: '件', value: 'PCS' },
+  { label: '千克', value: 'KG' },
+  { label: '箱', value: 'BOX' },
+  { label: '套', value: 'SET' }
 ];
 
 /** 筛选后的计划列表 */
@@ -353,7 +353,7 @@ const planColumns = computed<DataTableColumns<SupplyPlan>>(() => [
     }
   },
   {
-    title: 'Delivered Qty',
+    title: '已发数量',
     key: 'deliveredQuantity',
     width: 120,
     align: 'right',
@@ -363,7 +363,7 @@ const planColumns = computed<DataTableColumns<SupplyPlan>>(() => [
     }
   },
   {
-    title: 'Progress',
+    title: '进度',
     key: 'progress',
     width: 140,
     render(row) {
@@ -379,7 +379,7 @@ const planColumns = computed<DataTableColumns<SupplyPlan>>(() => [
     }
   },
   {
-    title: 'Plan Date',
+    title: '计划日期',
     key: 'planDate',
     width: 110,
     render(row) {
@@ -387,7 +387,7 @@ const planColumns = computed<DataTableColumns<SupplyPlan>>(() => [
     }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 100,
     align: 'center',
@@ -405,7 +405,7 @@ const planColumns = computed<DataTableColumns<SupplyPlan>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 120,
     fixed: 'right',
@@ -420,7 +420,7 @@ const planColumns = computed<DataTableColumns<SupplyPlan>>(() => [
             onClick: () => handleViewPlan(row)
           },
           {
-            default: () => 'View'
+            default: () => '查看'
           }
         )
       ];
@@ -436,7 +436,7 @@ const planColumns = computed<DataTableColumns<SupplyPlan>>(() => [
               onClick: () => handleAddRecord(row)
             },
             {
-              default: () => 'Deliver'
+              default: () => '发货'
             }
           )
         );
@@ -450,19 +450,19 @@ const planColumns = computed<DataTableColumns<SupplyPlan>>(() => [
 /** 记录表格列 */
 const recordColumns = computed<DataTableColumns<SupplyRecord>>(() => [
   {
-    title: 'Delivery No.',
+    title: '送货单号',
     key: 'deliveryNo',
     width: 140,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Product',
+    title: '产品名称',
     key: 'productName',
     width: 150,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Quantity',
+    title: '数量',
     key: 'quantity',
     width: 100,
     align: 'right',
@@ -471,7 +471,7 @@ const recordColumns = computed<DataTableColumns<SupplyRecord>>(() => [
     }
   },
   {
-    title: 'Delivery Date',
+    title: '送货日期',
     key: 'deliveryDate',
     width: 110,
     render(row) {
@@ -479,7 +479,7 @@ const recordColumns = computed<DataTableColumns<SupplyRecord>>(() => [
     }
   },
   {
-    title: 'Quality',
+    title: '质检状态',
     key: 'qualityStatus',
     width: 100,
     align: 'center',
@@ -497,7 +497,7 @@ const recordColumns = computed<DataTableColumns<SupplyRecord>>(() => [
     }
   },
   {
-    title: 'Sign Status',
+    title: '签收状态',
     key: 'signStatus',
     width: 100,
     align: 'center',
@@ -515,7 +515,7 @@ const recordColumns = computed<DataTableColumns<SupplyRecord>>(() => [
     }
   },
   {
-    title: 'Sign Date',
+    title: '签收日期',
     key: 'signDate',
     width: 110,
     render(row) {
@@ -523,7 +523,7 @@ const recordColumns = computed<DataTableColumns<SupplyRecord>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 180,
     fixed: 'right',
@@ -538,7 +538,7 @@ const recordColumns = computed<DataTableColumns<SupplyRecord>>(() => [
             onClick: () => handleViewRecord(row)
           },
           {
-            default: () => 'View'
+            default: () => '查看'
           }
         )
       ];
@@ -554,7 +554,7 @@ const recordColumns = computed<DataTableColumns<SupplyRecord>>(() => [
               onClick: () => handleSign(row)
             },
             {
-              default: () => 'Sign'
+              default: () => '签收'
             }
           )
         );
@@ -574,10 +574,10 @@ const recordColumns = computed<DataTableColumns<SupplyRecord>>(() => [
                     text: true
                   },
                   {
-                    default: () => 'Reject'
+                    default: () => '拒收'
                   }
                 ),
-              default: () => 'Confirm rejection?'
+              default: () => '确认拒收？'
             }
           )
         );
@@ -594,7 +594,7 @@ const recordColumns = computed<DataTableColumns<SupplyRecord>>(() => [
               onClick: () => handleReportIssue(row)
             },
             {
-              default: () => 'Report Issue'
+              default: () => '上报质量问题'
             }
           )
         );
@@ -608,19 +608,19 @@ const recordColumns = computed<DataTableColumns<SupplyRecord>>(() => [
 /** 质量问题表格列 */
 const issueColumns = computed<DataTableColumns<QualityIssue>>(() => [
   {
-    title: 'Delivery No.',
+    title: '送货单号',
     key: 'deliveryNo',
     width: 140,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Product',
+    title: '产品名称',
     key: 'productName',
     width: 150,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Issue Type',
+    title: '问题类型',
     key: 'issueType',
     width: 120,
     render(row) {
@@ -629,19 +629,19 @@ const issueColumns = computed<DataTableColumns<QualityIssue>>(() => [
     }
   },
   {
-    title: 'Quantity',
+    title: '数量',
     key: 'quantity',
     width: 80,
     align: 'right'
   },
   {
-    title: 'Description',
+    title: '问题描述',
     key: 'description',
     width: 200,
     ellipsis: { tooltip: true }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 100,
     align: 'center',
@@ -659,7 +659,7 @@ const issueColumns = computed<DataTableColumns<QualityIssue>>(() => [
     }
   },
   {
-    title: 'Reporter',
+    title: '上报人',
     key: 'reporterName',
     width: 100,
     render(row) {
@@ -667,7 +667,7 @@ const issueColumns = computed<DataTableColumns<QualityIssue>>(() => [
     }
   },
   {
-    title: 'Report Time',
+    title: '上报时间',
     key: 'reportTime',
     width: 140,
     render(row) {
@@ -675,7 +675,7 @@ const issueColumns = computed<DataTableColumns<QualityIssue>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 120,
     fixed: 'right',
@@ -690,7 +690,7 @@ const issueColumns = computed<DataTableColumns<QualityIssue>>(() => [
             onClick: () => handleViewIssue(row)
           },
           {
-            default: () => 'View'
+            default: () => '查看'
           }
         )
       ];
@@ -706,7 +706,7 @@ const issueColumns = computed<DataTableColumns<QualityIssue>>(() => [
               onClick: () => handleProcessIssue(row)
             },
             {
-              default: () => 'Process'
+              default: () => '处理'
             }
           )
         );
@@ -742,7 +742,7 @@ function handleSubmitPlan() {
 
     emit('addPlan', { ...planFormData });
     planDrawerVisible.value = false;
-    message.success('Supply plan created successfully');
+    message.success('供货计划创建成功');
     resetPlanForm();
   });
 }
@@ -778,7 +778,7 @@ function handleSubmitRecord() {
 
     emit('addRecord', { ...recordFormData });
     recordDrawerVisible.value = false;
-    message.success('Supply record created successfully');
+    message.success('供货记录创建成功');
     resetRecordForm();
   });
 }
@@ -802,14 +802,14 @@ function confirmSign() {
     emit('sign', signRecord.value);
     signModalVisible.value = false;
     signRecord.value = null;
-    message.success('Signed successfully');
+    message.success('签收成功');
   }
 }
 
 /** 拒收 */
 function handleReject(record: SupplyRecord) {
   emit('reject', record);
-  message.info('Rejected');
+  message.info('已拒收');
 }
 
 /** 打开问题登记 */
@@ -838,7 +838,7 @@ function handleSubmitIssue() {
 
     emit('reportIssue', { ...issueFormData });
     issueDrawerVisible.value = false;
-    message.success('Quality issue reported');
+    message.success('质量问题已上报');
     resetIssueForm();
   });
 }
@@ -846,7 +846,7 @@ function handleSubmitIssue() {
 /** 处理问题 */
 function handleProcessIssue(issue: QualityIssue) {
   emit('resolveIssue', issue);
-  message.success('Issue processing started');
+  message.success('已开始处理该问题');
 }
 
 /** 查看问题详情 */
@@ -868,7 +868,7 @@ function handleRefresh() {
     <NGrid :cols="4" :x-gap="16" :y-gap="16" class="stats-grid">
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--plan">
-          <NStatistic label="Total Plans" :value="stats.totalPlanCount">
+          <NStatistic label="计划总数" :value="stats.totalPlanCount">
             <template #prefix>
               <NIcon :component="DocumentTextOutline" :size="20" aria-hidden="true" />
             </template>
@@ -877,7 +877,7 @@ function handleRefresh() {
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--delivered">
-          <NStatistic label="Delivered Qty">
+          <NStatistic label="已交数量">
             <template #default>
               <span class="stat-value">{{ formatNumber(stats.deliveredQuantity) }}</span>
             </template>
@@ -889,7 +889,7 @@ function handleRefresh() {
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--pending">
-          <NStatistic label="Pending Qty" :value="stats.pendingQuantity">
+          <NStatistic label="待交数量" :value="stats.pendingQuantity">
             <template #prefix>
               <NIcon :component="CarOutline" :size="20" aria-hidden="true" />
             </template>
@@ -898,7 +898,7 @@ function handleRefresh() {
       </NGi>
       <NGi>
         <NCard size="small" :bordered="false" class="stat-card stat-card--quality">
-          <NStatistic label="Qualified Rate">
+          <NStatistic label="合格率">
             <template #default>
               <span class="stat-value stat-value--rate">{{ qualifiedRateDisplay }}</span>
             </template>
@@ -924,18 +924,18 @@ function handleRefresh() {
         <NSelect
           v-model:value="filterStatus"
           :options="[
-            { label: 'All Status', value: 'all' },
-            { label: 'Pending', value: 'pending' },
-            { label: 'Delivering', value: 'delivering' },
-            { label: 'Delivered', value: 'delivered' },
-            { label: 'Signed', value: 'signed' },
-            { label: 'Rejected', value: 'rejected' }
+            { label: '全部状态', value: 'all' },
+            { label: '待处理', value: 'pending' },
+            { label: '发货中', value: 'delivering' },
+            { label: '已发货', value: 'delivered' },
+            { label: '已签收', value: 'signed' },
+            { label: '已拒绝', value: 'rejected' }
           ]"
           style="width: 140px"
-          placeholder="Filter by status"
+          placeholder="按状态筛选"
         />
         <NAlert type="info" :show-icon="false" :bordered="false" style="margin-left: 12px">
-          {{ filteredPlanList.length }} plans / {{ recordList.length }} records
+          {{ filteredPlanList.length }} 个计划 / {{ recordList.length }} 条记录
         </NAlert>
       </div>
       <div class="action-bar__right">
@@ -943,13 +943,13 @@ function handleRefresh() {
           <template #icon>
             <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
-          Refresh
+          刷新
         </NButton>
         <NButton v-if="editable" type="primary" style="margin-left: 8px" @click="openPlanDrawer">
           <template #icon>
             <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
-          New Plan
+          新建计划
         </NButton>
       </div>
     </div>
@@ -958,7 +958,7 @@ function handleRefresh() {
     <NCard :bordered="false" class="main-card">
       <NTabs v-model:value="activeTab" type="line" animated>
         <!-- Supply Plan Tab -->
-        <NTabPane name="plan" tab="Supply Plan">
+        <NTabPane name="plan" tab="供货计划">
           <NDataTable
             :columns="planColumns"
             :data="filteredPlanList"
@@ -968,18 +968,18 @@ function handleRefresh() {
             striped
             :scroll-x="1200"
           />
-          <NEmpty v-if="filteredPlanList.length === 0" description="No supply plans" class="empty-state">
+          <NEmpty v-if="filteredPlanList.length === 0" description="暂无供货计划" class="empty-state">
             <template #icon>
               <NIcon :component="CarOutline" :size="48" aria-hidden="true" />
             </template>
             <template #extra>
-              <NButton v-if="editable" type="primary" size="small" @click="openPlanDrawer">Create First Plan</NButton>
+              <NButton v-if="editable" type="primary" size="small" @click="openPlanDrawer">创建第一个计划</NButton>
             </template>
           </NEmpty>
         </NTabPane>
 
         <!-- Supply Record Tab -->
-        <NTabPane name="record" tab="Supply Record">
+        <NTabPane name="record" tab="供货记录">
           <NDataTable
             :columns="recordColumns"
             :data="recordList"
@@ -989,7 +989,7 @@ function handleRefresh() {
             striped
             :scroll-x="1300"
           />
-          <NEmpty v-if="recordList.length === 0" description="No supply records" class="empty-state">
+          <NEmpty v-if="recordList.length === 0" description="暂无供货记录" class="empty-state">
             <template #icon>
               <NIcon :component="DocumentTextOutline" :size="48" aria-hidden="true" />
             </template>
@@ -997,7 +997,7 @@ function handleRefresh() {
         </NTabPane>
 
         <!-- Quality Issue Tab -->
-        <NTabPane name="issue" tab="Quality Issues">
+        <NTabPane name="issue" tab="质量问题">
           <NDataTable
             :columns="issueColumns"
             :data="issueList"
@@ -1007,7 +1007,7 @@ function handleRefresh() {
             striped
             :scroll-x="1400"
           />
-          <NEmpty v-if="issueList.length === 0" description="No quality issues" class="empty-state">
+          <NEmpty v-if="issueList.length === 0" description="暂无质量问题" class="empty-state">
             <template #icon>
               <NIcon :component="AlertCircleOutline" :size="48" aria-hidden="true" />
             </template>
@@ -1018,53 +1018,53 @@ function handleRefresh() {
 
     <!-- New Plan Drawer -->
     <NDrawer v-model:show="planDrawerVisible" :width="480" @close="planDrawerVisible = false">
-      <NDrawerContent title="New Supply Plan" closable>
+      <NDrawerContent title="新建供货计划" closable>
         <template #header>
-          <span>New Supply Plan</span>
+          <span>新建供货计划</span>
         </template>
 
         <NForm ref="planFormRef" :model="planFormData" label-placement="top" require-mark-placement="right-hanging">
-          <NFormItem label="Product Name" path="productName" required>
-            <NInput v-model:value="planFormData.productName" placeholder="Enter product name" maxlength="100" />
+          <NFormItem label="产品名称" path="productName" required>
+            <NInput v-model:value="planFormData.productName" placeholder="请输入产品名称" maxlength="100" />
           </NFormItem>
 
-          <NFormItem label="Product Code" path="productCode">
-            <NInput v-model:value="planFormData.productCode" placeholder="Enter product code" maxlength="50" />
+          <NFormItem label="产品编码" path="productCode">
+            <NInput v-model:value="planFormData.productCode" placeholder="请输入产品编码" maxlength="50" />
           </NFormItem>
 
           <NGrid :cols="2" :x-gap="16">
             <NGi>
-              <NFormItem label="Quantity" path="quantity" required>
+              <NFormItem label="数量" path="quantity" required>
                 <NInputNumber
                   v-model:value="planFormData.quantity"
                   :min="1"
                   :precision="0"
-                  placeholder="Enter quantity"
+                  placeholder="请输入数量"
                   style="width: 100%"
                 />
               </NFormItem>
             </NGi>
             <NGi>
-              <NFormItem label="Unit" path="unit">
-                <NSelect v-model:value="planFormData.unit" :options="unitOptions" placeholder="Select unit" />
+              <NFormItem label="单位" path="unit">
+                <NSelect v-model:value="planFormData.unit" :options="unitOptions" placeholder="请选择单位" />
               </NFormItem>
             </NGi>
           </NGrid>
 
-          <NFormItem label="Plan Date" path="planDate" required>
+          <NFormItem label="计划日期" path="planDate" required>
             <NDatePicker
               v-model:value="planFormData.planDate"
               type="date"
-              placeholder="Select plan date"
+              placeholder="请选择计划日期"
               style="width: 100%"
             />
           </NFormItem>
 
-          <NFormItem label="Remarks" path="remark">
+          <NFormItem label="备注" path="remark">
             <NInput
               v-model:value="planFormData.remark"
               type="textarea"
-              placeholder="Additional remarks"
+              placeholder="补充说明"
               :rows="3"
               maxlength="200"
               show-count
@@ -1074,8 +1074,8 @@ function handleRefresh() {
 
         <template #footer>
           <NSpace justify="end">
-            <NButton @click="planDrawerVisible = false">Cancel</NButton>
-            <NButton type="primary" @click="handleSubmitPlan">Submit</NButton>
+            <NButton @click="planDrawerVisible = false">取消</NButton>
+            <NButton type="primary" @click="handleSubmitPlan">提交</NButton>
           </NSpace>
         </template>
       </NDrawerContent>
@@ -1083,40 +1083,40 @@ function handleRefresh() {
 
     <!-- New Record Drawer -->
     <NDrawer v-model:show="recordDrawerVisible" :width="480" @close="recordDrawerVisible = false">
-      <NDrawerContent title="New Supply Record" closable>
+      <NDrawerContent title="新建供货记录" closable>
         <template #header>
-          <span>New Supply Record</span>
+          <span>新建供货记录</span>
         </template>
 
         <NForm ref="recordFormRef" :model="recordFormData" label-placement="top" require-mark-placement="right-hanging">
-          <NFormItem label="Delivery No." path="deliveryNo" required>
-            <NInput v-model:value="recordFormData.deliveryNo" placeholder="Enter delivery note number" maxlength="50" />
+          <NFormItem label="送货单号" path="deliveryNo" required>
+            <NInput v-model:value="recordFormData.deliveryNo" placeholder="请输入送货单号" maxlength="50" />
           </NFormItem>
 
-          <NFormItem label="Quantity" path="quantity" required>
+          <NFormItem label="数量" path="quantity" required>
             <NInputNumber
               v-model:value="recordFormData.quantity"
               :min="1"
               :precision="0"
-              placeholder="Enter delivery quantity"
+              placeholder="请输入送货数量"
               style="width: 100%"
             />
           </NFormItem>
 
-          <NFormItem label="Delivery Date" path="deliveryDate" required>
+          <NFormItem label="送货日期" path="deliveryDate" required>
             <NDatePicker
               v-model:value="recordFormData.deliveryDate"
               type="date"
-              placeholder="Select delivery date"
+              placeholder="请选择送货日期"
               style="width: 100%"
             />
           </NFormItem>
 
-          <NFormItem label="Remarks" path="remark">
+          <NFormItem label="备注" path="remark">
             <NInput
               v-model:value="recordFormData.remark"
               type="textarea"
-              placeholder="Additional remarks"
+              placeholder="补充说明"
               :rows="3"
               maxlength="200"
               show-count
@@ -1126,8 +1126,8 @@ function handleRefresh() {
 
         <template #footer>
           <NSpace justify="end">
-            <NButton @click="recordDrawerVisible = false">Cancel</NButton>
-            <NButton type="primary" @click="handleSubmitRecord">Submit</NButton>
+            <NButton @click="recordDrawerVisible = false">取消</NButton>
+            <NButton type="primary" @click="handleSubmitRecord">提交</NButton>
           </NSpace>
         </template>
       </NDrawerContent>
@@ -1135,43 +1135,43 @@ function handleRefresh() {
 
     <!-- Quality Issue Drawer -->
     <NDrawer v-model:show="issueDrawerVisible" :width="480" @close="issueDrawerVisible = false">
-      <NDrawerContent title="Report Quality Issue" closable>
+      <NDrawerContent title="上报质量问题" closable>
         <template #header>
-          <span>Report Quality Issue</span>
+          <span>上报质量问题</span>
         </template>
 
         <NForm ref="issueFormRef" :model="issueFormData" label-placement="top" require-mark-placement="right-hanging">
-          <NFormItem label="Delivery No.">
+          <NFormItem label="送货单号">
             <NInput :value="issueFormData.deliveryNo" disabled />
           </NFormItem>
 
-          <NFormItem label="Product">
+          <NFormItem label="产品名称">
             <NInput :value="issueFormData.productName" disabled />
           </NFormItem>
 
-          <NFormItem label="Issue Type" path="issueType" required>
+          <NFormItem label="问题类型" path="issueType" required>
             <NSelect
               v-model:value="issueFormData.issueType"
               :options="ISSUE_TYPE_OPTIONS"
-              placeholder="Select issue type"
+              placeholder="请选择问题类型"
             />
           </NFormItem>
 
-          <NFormItem label="Affected Quantity" path="quantity" required>
+          <NFormItem label="影响数量" path="quantity" required>
             <NInputNumber
               v-model:value="issueFormData.quantity"
               :min="1"
               :precision="0"
-              placeholder="Enter affected quantity"
+              placeholder="请输入影响数量"
               style="width: 100%"
             />
           </NFormItem>
 
-          <NFormItem label="Description" path="description" required>
+          <NFormItem label="问题描述" path="description" required>
             <NInput
               v-model:value="issueFormData.description"
               type="textarea"
-              placeholder="Describe the quality issue"
+              placeholder="请描述质量问题"
               :rows="4"
               maxlength="500"
               show-count
@@ -1181,8 +1181,8 @@ function handleRefresh() {
 
         <template #footer>
           <NSpace justify="end">
-            <NButton @click="issueDrawerVisible = false">Cancel</NButton>
-            <NButton type="primary" @click="handleSubmitIssue">Submit</NButton>
+            <NButton @click="issueDrawerVisible = false">取消</NButton>
+            <NButton type="primary" @click="handleSubmitIssue">提交</NButton>
           </NSpace>
         </template>
       </NDrawerContent>
@@ -1192,17 +1192,17 @@ function handleRefresh() {
     <NModal
       v-model:show="signModalVisible"
       preset="dialog"
-      title="Confirm Sign"
-      positive-text="Confirm"
-      negative-text="Cancel"
+      title="确认签收"
+      positive-text="确认"
+      negative-text="取消"
       @positive-click="confirmSign"
       @negative-click="signModalVisible = false"
     >
       <NAlert type="info" :bordered="false">
         <template v-if="signRecord">
-          Confirm signing for delivery
+          确认签收送货单
           <strong>{{ signRecord.deliveryNo }}</strong>
-          ?
+          ？
         </template>
       </NAlert>
     </NModal>
@@ -1210,88 +1210,88 @@ function handleRefresh() {
     <!-- Detail Drawer -->
     <NDrawer v-model:show="detailDrawerVisible" :width="560" placement="right">
       <NDrawerContent
-        :title="detailType === 'plan' ? 'Plan Detail' : detailType === 'record' ? 'Record Detail' : 'Issue Detail'"
+        :title="detailType === 'plan' ? '计划详情' : detailType === 'record' ? '记录详情' : '问题详情'"
         closable
       >
         <NDescriptions v-if="detailType === 'plan' && detailData" :column="1" label-placement="left" bordered>
-          <NDescriptionsItem label="Product Name">{{ (detailData as SupplyPlan).productName }}</NDescriptionsItem>
-          <NDescriptionsItem label="Product Code">
+          <NDescriptionsItem label="产品名称">{{ (detailData as SupplyPlan).productName }}</NDescriptionsItem>
+          <NDescriptionsItem label="产品编码">
             {{ (detailData as SupplyPlan).productCode || '-' }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Planned Quantity">
+          <NDescriptionsItem label="计划数量">
             {{ (detailData as SupplyPlan).quantity }} {{ (detailData as SupplyPlan).unit }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Delivered Quantity">
+          <NDescriptionsItem label="已交数量">
             {{ (detailData as SupplyPlan).deliveredQuantity }} {{ (detailData as SupplyPlan).unit }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Plan Date">
+          <NDescriptionsItem label="计划日期">
             {{ (detailData as SupplyPlan).planDate?.substring(0, 10) || '-' }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Actual Date">
+          <NDescriptionsItem label="实际日期">
             {{ (detailData as SupplyPlan).actualDate?.substring(0, 10) || '-' }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Status">
+          <NDescriptionsItem label="状态">
             <NTag :type="SUPPLY_STATUS_MAP[(detailData as SupplyPlan).status].type" size="small" round>
               {{ SUPPLY_STATUS_MAP[(detailData as SupplyPlan).status].label }}
             </NTag>
           </NDescriptionsItem>
-          <NDescriptionsItem label="Remarks">{{ (detailData as SupplyPlan).remark || '-' }}</NDescriptionsItem>
+          <NDescriptionsItem label="备注">{{ (detailData as SupplyPlan).remark || '-' }}</NDescriptionsItem>
         </NDescriptions>
 
         <NDescriptions v-else-if="detailType === 'record' && detailData" :column="1" label-placement="left" bordered>
-          <NDescriptionsItem label="Delivery No.">{{ (detailData as SupplyRecord).deliveryNo }}</NDescriptionsItem>
-          <NDescriptionsItem label="Product">{{ (detailData as SupplyRecord).productName }}</NDescriptionsItem>
-          <NDescriptionsItem label="Quantity">
+          <NDescriptionsItem label="送货单号">{{ (detailData as SupplyRecord).deliveryNo }}</NDescriptionsItem>
+          <NDescriptionsItem label="产品名称">{{ (detailData as SupplyRecord).productName }}</NDescriptionsItem>
+          <NDescriptionsItem label="数量">
             {{ formatNumber((detailData as SupplyRecord).quantity) }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Delivery Date">
+          <NDescriptionsItem label="送货日期">
             {{ (detailData as SupplyRecord).deliveryDate?.substring(0, 10) || '-' }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Quality Status">
+          <NDescriptionsItem label="质检状态">
             <NTag :type="QUALITY_STATUS_MAP[(detailData as SupplyRecord).qualityStatus].type" size="small">
               {{ QUALITY_STATUS_MAP[(detailData as SupplyRecord).qualityStatus].label }}
             </NTag>
           </NDescriptionsItem>
-          <NDescriptionsItem label="Sign Status">
+          <NDescriptionsItem label="签收状态">
             <NTag :type="SIGN_STATUS_MAP[(detailData as SupplyRecord).signStatus].type" size="small" round>
               {{ SIGN_STATUS_MAP[(detailData as SupplyRecord).signStatus].label }}
             </NTag>
           </NDescriptionsItem>
-          <NDescriptionsItem label="Sign Date">
+          <NDescriptionsItem label="签收日期">
             {{ (detailData as SupplyRecord).signDate?.substring(0, 10) || '-' }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Sign By">{{ (detailData as SupplyRecord).signBy || '-' }}</NDescriptionsItem>
-          <NDescriptionsItem label="Remarks">{{ (detailData as SupplyRecord).remark || '-' }}</NDescriptionsItem>
+          <NDescriptionsItem label="签收人">{{ (detailData as SupplyRecord).signBy || '-' }}</NDescriptionsItem>
+          <NDescriptionsItem label="备注">{{ (detailData as SupplyRecord).remark || '-' }}</NDescriptionsItem>
         </NDescriptions>
 
         <NDescriptions v-else-if="detailType === 'issue' && detailData" :column="1" label-placement="left" bordered>
-          <NDescriptionsItem label="Delivery No.">{{ (detailData as QualityIssue).deliveryNo }}</NDescriptionsItem>
-          <NDescriptionsItem label="Product">{{ (detailData as QualityIssue).productName }}</NDescriptionsItem>
-          <NDescriptionsItem label="Issue Type">
+          <NDescriptionsItem label="送货单号">{{ (detailData as QualityIssue).deliveryNo }}</NDescriptionsItem>
+          <NDescriptionsItem label="产品名称">{{ (detailData as QualityIssue).productName }}</NDescriptionsItem>
+          <NDescriptionsItem label="问题类型">
             {{ ISSUE_TYPE_OPTIONS.find(o => o.value === (detailData as QualityIssue).issueType)?.label }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Quantity">{{ (detailData as QualityIssue).quantity }}</NDescriptionsItem>
-          <NDescriptionsItem label="Description">{{ (detailData as QualityIssue).description }}</NDescriptionsItem>
-          <NDescriptionsItem label="Status">
+          <NDescriptionsItem label="数量">{{ (detailData as QualityIssue).quantity }}</NDescriptionsItem>
+          <NDescriptionsItem label="问题描述">{{ (detailData as QualityIssue).description }}</NDescriptionsItem>
+          <NDescriptionsItem label="状态">
             <NTag :type="ISSUE_STATUS_MAP[(detailData as QualityIssue).status].type" size="small" round>
               {{ ISSUE_STATUS_MAP[(detailData as QualityIssue).status].label }}
             </NTag>
           </NDescriptionsItem>
-          <NDescriptionsItem label="Reporter">{{ (detailData as QualityIssue).reporterName || '-' }}</NDescriptionsItem>
-          <NDescriptionsItem label="Report Time">
+          <NDescriptionsItem label="上报人">{{ (detailData as QualityIssue).reporterName || '-' }}</NDescriptionsItem>
+          <NDescriptionsItem label="上报时间">
             {{ (detailData as QualityIssue).reportTime?.substring(0, 16) || '-' }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Resolve Time">
+          <NDescriptionsItem label="处理时间">
             {{ (detailData as QualityIssue).resolveTime?.substring(0, 16) || '-' }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Resolve Remarks">
+          <NDescriptionsItem label="处理说明">
             {{ (detailData as QualityIssue).resolveRemark || '-' }}
           </NDescriptionsItem>
         </NDescriptions>
 
         <template #footer>
           <NSpace justify="end">
-            <NButton @click="detailDrawerVisible = false">Close</NButton>
+            <NButton @click="detailDrawerVisible = false">关闭</NButton>
           </NSpace>
         </template>
       </NDrawerContent>

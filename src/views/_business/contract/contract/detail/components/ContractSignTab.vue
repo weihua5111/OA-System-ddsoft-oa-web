@@ -259,12 +259,12 @@ const signatoryFormData = reactive<SignatoryFormData>({
 
 /** Form Validation Rules */
 const signatoryFormRules: Record<string, FormItemRule[]> = {
-  name: [{ required: true, message: 'Please enter signatory name', trigger: 'blur' }],
+  name: [{ required: true, message: '请输入签署人姓名', trigger: 'blur' }],
   email: [
-    { required: true, message: 'Please enter email', trigger: 'blur' },
-    { type: 'email', message: 'Please enter a valid email', trigger: 'blur' }
+    { required: true, message: '请输入邮箱', trigger: 'blur' },
+    { type: 'email', message: '请输入有效的邮箱', trigger: 'blur' }
   ],
-  signingOrder: [{ required: true, type: 'number', message: 'Please enter signing order', trigger: 'blur' }]
+  signingOrder: [{ required: true, type: 'number', message: '请输入签署顺序', trigger: 'blur' }]
 };
 
 /** Local Config */
@@ -273,9 +273,9 @@ const localSigningConfig = ref<SigningConfig>({ ...props.signingConfig });
 /** Signing Status Steps */
 const signingSteps = computed(() => {
   const steps = [
-    { title: 'Initiate', description: 'Start signing process' },
-    { title: 'In Progress', description: 'Awaiting signatories' },
-    { title: 'Completed', description: 'All signed' }
+    { title: '发起', description: '启动签署流程' },
+    { title: '进行中', description: '等待签署方' },
+    { title: '已完成', description: '全部签署完成' }
   ];
 
   let currentStep = 0;
@@ -319,7 +319,7 @@ const pendingCount = computed(
 /** Signatory Table Columns */
 const signatoryColumns = computed<DataTableColumns<Signatory>>(() => [
   {
-    title: 'Order',
+    title: '顺序',
     key: 'signingOrder',
     width: 80,
     align: 'center',
@@ -328,7 +328,7 @@ const signatoryColumns = computed<DataTableColumns<Signatory>>(() => [
     }
   },
   {
-    title: 'Signatory',
+    title: '签署方',
     key: 'name',
     width: 200,
     render(row) {
@@ -345,7 +345,7 @@ const signatoryColumns = computed<DataTableColumns<Signatory>>(() => [
     }
   },
   {
-    title: 'Contact',
+    title: '联系方式',
     key: 'email',
     width: 200,
     ellipsis: { tooltip: true },
@@ -360,7 +360,7 @@ const signatoryColumns = computed<DataTableColumns<Signatory>>(() => [
     }
   },
   {
-    title: 'Status',
+    title: '状态',
     key: 'status',
     width: 120,
     align: 'center',
@@ -384,7 +384,7 @@ const signatoryColumns = computed<DataTableColumns<Signatory>>(() => [
     }
   },
   {
-    title: 'Signed Time',
+    title: '签署时间',
     key: 'signedTime',
     width: 160,
     render(row) {
@@ -392,7 +392,7 @@ const signatoryColumns = computed<DataTableColumns<Signatory>>(() => [
     }
   },
   {
-    title: 'Actions',
+    title: '操作',
     key: 'actions',
     width: 180,
     fixed: 'right',
@@ -409,7 +409,7 @@ const signatoryColumns = computed<DataTableColumns<Signatory>>(() => [
                 text: true,
                 onClick: () => handleSendReminder(row.id)
               },
-              { default: () => 'Remind' }
+              { default: () => '催办' }
             )
           );
         }
@@ -422,7 +422,7 @@ const signatoryColumns = computed<DataTableColumns<Signatory>>(() => [
               text: true,
               onClick: () => handleResendNotification(row.id)
             },
-            { default: () => 'Resend' }
+            { default: () => '重发' }
           )
         );
 
@@ -434,8 +434,8 @@ const signatoryColumns = computed<DataTableColumns<Signatory>>(() => [
                 onPositiveClick: () => handleRemoveSignatory(row.id)
               },
               {
-                trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => 'Remove' }),
-                default: () => 'Are you sure to remove this signatory?'
+                trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '移除' }),
+                default: () => '确定移除此签署人吗？'
               }
             )
           );
@@ -450,7 +450,7 @@ const signatoryColumns = computed<DataTableColumns<Signatory>>(() => [
 /** Signing Record Columns */
 const recordColumns = computed<DataTableColumns<SigningRecord>>(() => [
   {
-    title: 'Signatory',
+    title: '签署人',
     key: 'signatoryName',
     width: 150,
     render(row) {
@@ -465,7 +465,7 @@ const recordColumns = computed<DataTableColumns<SigningRecord>>(() => [
     }
   },
   {
-    title: 'Action',
+    title: '动作',
     key: 'action',
     width: 120,
     align: 'center',
@@ -485,7 +485,7 @@ const recordColumns = computed<DataTableColumns<SigningRecord>>(() => [
     }
   },
   {
-    title: 'Time',
+    title: '时间',
     key: 'actionTime',
     width: 160,
     render(row) {
@@ -493,7 +493,7 @@ const recordColumns = computed<DataTableColumns<SigningRecord>>(() => [
     }
   },
   {
-    title: 'IP Address',
+    title: 'IP 地址',
     key: 'ipAddress',
     width: 140,
     ellipsis: { tooltip: true },
@@ -502,7 +502,7 @@ const recordColumns = computed<DataTableColumns<SigningRecord>>(() => [
     }
   },
   {
-    title: 'Device',
+    title: '设备',
     key: 'deviceInfo',
     width: 180,
     ellipsis: { tooltip: true },
@@ -511,7 +511,7 @@ const recordColumns = computed<DataTableColumns<SigningRecord>>(() => [
     }
   },
   {
-    title: 'Remark',
+    title: '备注',
     key: 'remark',
     ellipsis: { tooltip: true },
     render(row) {
@@ -527,7 +527,7 @@ function openAddSignatoryDrawer() {
   resetSignatoryForm();
   const maxOrder = props.signatoryList.reduce((max, s) => Math.max(max, s.signingOrder), 0);
   signatoryFormData.signingOrder = maxOrder + 1;
-  addSignatoryDrawerTitle.value = 'Add Signatory';
+  addSignatoryDrawerTitle.value = '添加签署人';
   addSignatoryDrawerVisible.value = true;
 }
 
@@ -546,13 +546,13 @@ function resetSignatoryForm() {
 function handleSubmitSignatory() {
   signatoryFormRef.value?.validate((errors: unknown) => {
     if (errors) {
-      message.error('Please fill in all required fields');
+      message.error('请填写所有必填项');
       return;
     }
 
     emit('add-signatory', { ...signatoryFormData });
     addSignatoryDrawerVisible.value = false;
-    message.success('Signatory added successfully');
+    message.success('签署人添加成功');
     resetSignatoryForm();
   });
 }
@@ -566,19 +566,19 @@ function handleCloseSignatoryDrawer() {
 /** Handle Remove Signatory */
 function handleRemoveSignatory(signatoryId: number) {
   emit('remove-signatory', signatoryId);
-  message.success('Signatory removed');
+  message.success('签署人已移除');
 }
 
 /** Handle Send Reminder */
 function handleSendReminder(signatoryId: number) {
   emit('send-reminder', signatoryId);
-  message.success('Reminder sent');
+  message.success('提醒已发送');
 }
 
 /** Handle Resend Notification */
 function handleResendNotification(signatoryId: number) {
   emit('resend-notification', signatoryId);
-  message.success('Notification resent');
+  message.success('通知已重发');
 }
 
 /** Handle Initiate Signing */
@@ -606,7 +606,7 @@ function openConfigDrawer() {
 function handleSaveConfig() {
   emit('update-config', { ...localSigningConfig.value });
   configDrawerVisible.value = false;
-  message.success('Configuration saved');
+  message.success('配置已保存');
 }
 
 /** Handle Select User */
@@ -652,17 +652,17 @@ function moveSignatoryDown(index: number) {
                 {{ SIGNING_STATUS_MAP[props.signingStatus].label }}
               </NTag>
               <span v-if="props.signingStatus === 'in_progress'" class="status-count">
-                {{ signedCount }}/{{ signatoryList.length }} signed
+                {{ signedCount }}/{{ signatoryList.length }} 已签署
               </span>
             </div>
             <div class="status-meta">
               <span class="meta-item">
                 <NIcon :component="PersonOutline" :size="14" aria-hidden="true" />
-                {{ signatoryList.length }} signatories
+                {{ signatoryList.length }} 名签署人
               </span>
               <span v-if="signingConfig?.signingDeadline" class="meta-item">
                 <NIcon :component="TimeOutline" :size="14" aria-hidden="true" />
-                Deadline: {{ signingConfig.signingDeadline }}
+                截止时间：{{ signingConfig.signingDeadline }}
               </span>
             </div>
           </div>
@@ -692,7 +692,7 @@ function moveSignatoryDown(index: number) {
               <template #icon>
                 <NIcon :component="CloudUploadOutline" aria-hidden="true" />
               </template>
-              Initiate Signing
+              发起签署
             </NButton>
 
             <NButton
@@ -703,21 +703,21 @@ function moveSignatoryDown(index: number) {
               <template #icon>
                 <NIcon :component="StopCircleOutline" aria-hidden="true" />
               </template>
-              Cancel
+              取消
             </NButton>
 
             <NButton v-if="props.signingStatus === 'completed' && editable" type="default" @click="openConfigDrawer">
               <template #icon>
                 <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
-              New Signing
+              新建签署
             </NButton>
 
             <NButton v-if="editable && signatoryList.length === 0" type="primary" @click="openAddSignatoryDrawer">
               <template #icon>
                 <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
-              Add Signatory
+              添加签署人
             </NButton>
           </NSpace>
         </div>
@@ -740,11 +740,11 @@ function moveSignatoryDown(index: number) {
     <NCard :bordered="false" class="tabs-card">
       <NTabs v-model:value="currentTab" type="line" animated>
         <!-- Signatories Tab -->
-        <NTabPane name="signatories" tab="Signatories">
+        <NTabPane name="signatories" tab="签署人">
           <template #tab>
             <NSpace align="center" :size="4">
               <NIcon :component="PersonOutline" :size="16" aria-hidden="true" />
-              <span>Signatories</span>
+              <span>签署人</span>
               <NTag v-if="signatoryList.length > 0" size="small" round type="info">
                 {{ signatoryList.length }}
               </NTag>
@@ -757,9 +757,9 @@ function moveSignatoryDown(index: number) {
               <div class="action-bar__left">
                 <NAlert type="info" :show-icon="false" :bordered="false">
                   <template v-if="props.signingStatus === 'in_progress'">
-                    {{ signedCount }} of {{ signatoryList.length }} signatories have signed
+                    已有 {{ signedCount }}/{{ signatoryList.length }} 名签署人完成签署
                   </template>
-                  <template v-else>{{ signatoryList.length }} signatories configured</template>
+                  <template v-else>已配置 {{ signatoryList.length }} 名签署人</template>
                 </NAlert>
               </div>
               <div v-if="editable && props.signingStatus === 'not_started'" class="action-bar__right">
@@ -767,7 +767,7 @@ function moveSignatoryDown(index: number) {
                   <template #icon>
                     <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
-                  Add Signatory
+                  添加签署人
                 </NButton>
               </div>
             </div>
@@ -860,7 +860,7 @@ function moveSignatoryDown(index: number) {
                       <template #icon>
                         <NIcon :component="AlertCircleOutline" :size="14" aria-hidden="true" />
                       </template>
-                      Remind
+                      催办
                     </NButton>
                     <NButton
                       v-if="editable && signatory.status !== 'signed' && props.signingStatus === 'not_started'"
@@ -869,7 +869,7 @@ function moveSignatoryDown(index: number) {
                       ghost
                       @click="handleRemoveSignatory(signatory.id)"
                     >
-                      Remove
+                      移除
                     </NButton>
                   </div>
                 </div>
@@ -882,10 +882,10 @@ function moveSignatoryDown(index: number) {
             </div>
 
             <!-- Empty State -->
-            <NEmpty v-else description="No signatories configured" class="empty-state">
+            <NEmpty v-else description="暂未配置签署人" class="empty-state">
               <template #extra>
                 <NButton v-if="editable" type="primary" size="small" @click="openAddSignatoryDrawer">
-                  Add First Signatory
+                  添加首个签署人
                 </NButton>
               </template>
             </NEmpty>
@@ -893,11 +893,11 @@ function moveSignatoryDown(index: number) {
         </NTabPane>
 
         <!-- Records Tab -->
-        <NTabPane name="records" tab="Records">
+        <NTabPane name="records" tab="签署记录">
           <template #tab>
             <NSpace align="center" :size="4">
               <NIcon :component="DocumentTextOutline" :size="16" aria-hidden="true" />
-              <span>Signing Records</span>
+              <span>签署记录</span>
               <NTag v-if="signingRecords.length > 0" size="small" round type="info">
                 {{ signingRecords.length }}
               </NTag>
@@ -915,43 +915,43 @@ function moveSignatoryDown(index: number) {
               :scroll-x="1000"
             />
 
-            <NEmpty v-if="signingRecords.length === 0" description="No signing records" class="empty-state" />
+            <NEmpty v-if="signingRecords.length === 0" description="暂无签署记录" class="empty-state" />
           </div>
         </NTabPane>
 
         <!-- Configuration Tab -->
-        <NTabPane name="config" tab="Configuration">
+        <NTabPane name="config" tab="签署配置">
           <template #tab>
             <NSpace align="center" :size="4">
               <NIcon :component="ShieldOutline" :size="16" aria-hidden="true" />
-              <span>Configuration</span>
+              <span>签署配置</span>
             </NSpace>
           </template>
 
           <div class="tab-content">
-            <NCard title="Signing Settings" :bordered="false" size="small">
+            <NCard title="签署设置" :bordered="false" size="small">
               <NForm label-placement="left" label-width="180">
-                <NFormItem label="Enable Reminders">
+                <NFormItem label="启用提醒">
                   <NSwitch v-model:value="localSigningConfig.enableReminders" />
                 </NFormItem>
-                <NFormItem v-if="localSigningConfig.enableReminders" label="Reminder Days">
+                <NFormItem v-if="localSigningConfig.enableReminders" label="提醒间隔（天）">
                   <NSelect
                     v-model:value="localSigningConfig.reminderDays"
                     :options="[
-                      { label: '1 day', value: 1 },
-                      { label: '3 days', value: 3 },
-                      { label: '7 days', value: 7 }
+                      { label: '1 天', value: 1 },
+                      { label: '3 天', value: 3 },
+                      { label: '7 天', value: 7 }
                     ]"
                     style="width: 200px"
                   />
                 </NFormItem>
-                <NFormItem label="Auto Remind">
+                <NFormItem label="自动提醒">
                   <NSwitch v-model:value="localSigningConfig.autoRemind" />
                 </NFormItem>
-                <NFormItem label="Allow Reject">
+                <NFormItem label="允许拒签">
                   <NSwitch v-model:value="localSigningConfig.allowReject" />
                 </NFormItem>
-                <NFormItem label="Allow Withdraw">
+                <NFormItem label="允许撤回">
                   <NSwitch v-model:value="localSigningConfig.allowWithdraw" />
                 </NFormItem>
               </NForm>
@@ -959,21 +959,21 @@ function moveSignatoryDown(index: number) {
 
             <NDivider />
 
-            <NCard title="Tracking Settings" :bordered="false" size="small">
+            <NCard title="追踪设置" :bordered="false" size="small">
               <NForm label-placement="left" label-width="180">
-                <NFormItem label="IP Address Tracking">
+                <NFormItem label="IP 地址追踪">
                   <NSwitch v-model:value="localSigningConfig.enableIpTracking" />
                 </NFormItem>
-                <NFormItem label="Device Tracking">
+                <NFormItem label="设备追踪">
                   <NSwitch v-model:value="localSigningConfig.enableDeviceTracking" />
                 </NFormItem>
-                <NFormItem label="Expiration Days">
+                <NFormItem label="有效期（天）">
                   <NSelect
                     v-model:value="localSigningConfig.expirationDays"
                     :options="[
-                      { label: '7 days', value: 7 },
-                      { label: '14 days', value: 14 },
-                      { label: '30 days', value: 30 }
+                      { label: '7 天', value: 7 },
+                      { label: '14 天', value: 14 },
+                      { label: '30 天', value: 30 }
                     ]"
                     style="width: 200px"
                   />
@@ -983,8 +983,8 @@ function moveSignatoryDown(index: number) {
 
             <div class="config-actions">
               <NSpace justify="end">
-                <NButton @click="configDrawerVisible = false">Cancel</NButton>
-                <NButton type="primary" @click="handleSaveConfig">Save Configuration</NButton>
+                <NButton @click="configDrawerVisible = false">取消</NButton>
+                <NButton type="primary" @click="handleSaveConfig">保存配置</NButton>
               </NSpace>
             </div>
           </div>
@@ -1002,28 +1002,28 @@ function moveSignatoryDown(index: number) {
           label-placement="top"
           require-mark-placement="right-hanging"
         >
-          <NFormItem label="Signatory Name" path="name">
-            <NInput v-model:value="signatoryFormData.name" placeholder="Enter signatory name" />
+          <NFormItem label="签署人姓名" path="name">
+            <NInput v-model:value="signatoryFormData.name" placeholder="请输入签署人姓名" />
           </NFormItem>
 
-          <NFormItem label="Email" path="email">
-            <NInput v-model:value="signatoryFormData.email" placeholder="Enter email address" />
+          <NFormItem label="邮箱" path="email">
+            <NInput v-model:value="signatoryFormData.email" placeholder="请输入邮箱" />
           </NFormItem>
 
-          <NFormItem label="Phone">
-            <NInput v-model:value="signatoryFormData.phone" placeholder="Enter phone number" />
+          <NFormItem label="电话">
+            <NInput v-model:value="signatoryFormData.phone" placeholder="请输入电话号码" />
           </NFormItem>
 
-          <NFormItem label="Organization">
-            <NInput v-model:value="signatoryFormData.organization" placeholder="Enter organization name" />
+          <NFormItem label="所属单位">
+            <NInput v-model:value="signatoryFormData.organization" placeholder="请输入单位名称" />
           </NFormItem>
 
-          <NFormItem label="Position">
-            <NInput v-model:value="signatoryFormData.position" placeholder="Enter position" />
+          <NFormItem label="职位">
+            <NInput v-model:value="signatoryFormData.position" placeholder="请输入职位" />
           </NFormItem>
 
-          <NFormItem label="Signing Order" path="signingOrder">
-            <NInput v-model:value="signatoryFormData.signingOrder" type="number" placeholder="Enter signing order" />
+          <NFormItem label="签署顺序" path="signingOrder">
+            <NInput v-model:value="signatoryFormData.signingOrder" type="number" placeholder="请输入签署顺序" />
           </NFormItem>
 
           <NDivider />
@@ -1032,15 +1032,15 @@ function moveSignatoryDown(index: number) {
             <template #icon>
               <NIcon :component="PersonOutline" aria-hidden="true" />
             </template>
-            Select from User List
+            从用户列表选择
           </NButton>
         </NForm>
 
         <template #footer>
           <div class="drawer-footer">
             <NSpace justify="end">
-              <NButton @click="handleCloseSignatoryDrawer">Cancel</NButton>
-              <NButton type="primary" @click="handleSubmitSignatory">Add</NButton>
+              <NButton @click="handleCloseSignatoryDrawer">取消</NButton>
+              <NButton type="primary" @click="handleSubmitSignatory">添加</NButton>
             </NSpace>
           </div>
         </template>

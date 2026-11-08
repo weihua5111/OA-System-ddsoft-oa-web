@@ -645,9 +645,7 @@ function handleSelectUser() {
           <div class="tab-content">
             <NEmpty v-if="historyList.length === 0" description="暂无负责人变更历史">
               <template #extra>
-                <NButton v-if="editable" type="primary" size="small" @click="openChangeDrawer">
-                  首次分配
-                </NButton>
+                <NButton v-if="editable" type="primary" size="small" @click="openChangeDrawer">首次分配</NButton>
               </template>
             </NEmpty>
 
@@ -780,7 +778,7 @@ function handleSelectUser() {
             <NEmpty v-if="handoverList.length === 0" description="暂无交接记录" class="empty-state">
               <template #extra>
                 <NButton v-if="editable" type="primary" size="small" @click="openHandoverDrawer">
-                  Create First Handover
+                  创建第一条交接记录
                 </NButton>
               </template>
             </NEmpty>
@@ -788,30 +786,30 @@ function handleSelectUser() {
         </NTabPane>
 
         <!-- Notifications Tab -->
-        <NTabPane name="notifications" tab="Notifications">
+        <NTabPane name="notifications" tab="通知设置">
           <template #tab>
             <NSpace align="center" :size="4">
               <NIcon :component="AlertCircleOutline" :size="16" aria-hidden="true" />
-              <span>Notifications</span>
+              <span>通知设置</span>
             </NSpace>
           </template>
 
           <div class="tab-content">
-            <NCard title="Notification Channels" :bordered="false" size="small">
+            <NCard title="通知渠道" :bordered="false" size="small">
               <NForm label-placement="left" label-width="160">
-                <NFormItem label="Email Notification">
+                <NFormItem label="邮件通知">
                   <NSwitch
                     v-model:value="localNotificationConfig.enableEmailNotification"
                     @update:value="handleNotificationChange"
                   />
                 </NFormItem>
-                <NFormItem label="SMS Notification">
+                <NFormItem label="短信通知">
                   <NSwitch
                     v-model:value="localNotificationConfig.enableSmsNotification"
                     @update:value="handleNotificationChange"
                   />
                 </NFormItem>
-                <NFormItem label="In-App Notification">
+                <NFormItem label="站内通知">
                   <NSwitch
                     v-model:value="localNotificationConfig.enableInAppNotification"
                     @update:value="handleNotificationChange"
@@ -822,21 +820,21 @@ function handleSelectUser() {
 
             <NDivider />
 
-            <NCard title="Notification Events" :bordered="false" size="small">
+            <NCard title="通知事件" :bordered="false" size="small">
               <NForm label-placement="left" label-width="180">
-                <NFormItem label="Owner Change">
+                <NFormItem label="负责人变更">
                   <NSwitch
                     v-model:value="localNotificationConfig.notifyOnOwnerChange"
                     @update:value="handleNotificationChange"
                   />
                 </NFormItem>
-                <NFormItem label="Permission Change">
+                <NFormItem label="权限变更">
                   <NSwitch
                     v-model:value="localNotificationConfig.notifyOnPermissionChange"
                     @update:value="handleNotificationChange"
                   />
                 </NFormItem>
-                <NFormItem label="Handover">
+                <NFormItem label="工作交接">
                   <NSwitch
                     v-model:value="localNotificationConfig.notifyOnHandover"
                     @update:value="handleNotificationChange"
@@ -847,7 +845,7 @@ function handleSelectUser() {
 
             <NDivider />
 
-            <NCard title="Notify Users" :bordered="false" size="small">
+            <NCard title="通知人员" :bordered="false" size="small">
               <div class="notify-users">
                 <NSpace align="center" :size="8" style="margin-bottom: 12px">
                   <NTag
@@ -860,10 +858,10 @@ function handleSelectUser() {
                     {{ userId }}
                   </NTag>
                   <NButton v-if="localNotificationConfig.notifyUsers.length === 0" size="small" tertiary type="info">
-                    No users selected
+                    暂未选择人员
                   </NButton>
                 </NSpace>
-                <NButton v-if="editable" size="small" @click="openUserSelectModal">Select Users</NButton>
+                <NButton v-if="editable" size="small" @click="openUserSelectModal">选择人员</NButton>
               </div>
             </NCard>
           </div>
@@ -881,19 +879,19 @@ function handleSelectUser() {
           label-placement="top"
           require-mark-placement="right-hanging"
         >
-          <NFormItem label="Change Type" path="changeType">
+          <NFormItem label="变更类型" path="changeType">
             <NSelect
               v-model:value="changeFormData.changeType"
               :options="changeTypeOptions"
-              placeholder="Please select change type"
+              placeholder="请选择变更类型"
             />
           </NFormItem>
 
-          <NFormItem label="New Owner" path="newOwnerId">
+          <NFormItem label="新负责人" path="newOwnerId">
             <NSelect
               v-model:value="changeFormData.newOwnerId"
               :options="userOptions"
-              placeholder="Please select new owner"
+              placeholder="请选择新负责人"
               value-field="value"
               label-field="label"
               :render-label="
@@ -910,37 +908,37 @@ function handleSelectUser() {
             />
           </NFormItem>
 
-          <NFormItem label="Change Reason" path="changeReason">
+          <NFormItem label="变更原因" path="changeReason">
             <NInput
               v-model:value="changeFormData.changeReason"
               type="textarea"
-              placeholder="Please explain the reason for this owner change"
+              placeholder="请说明本次负责人变更的原因"
               :rows="3"
               maxlength="500"
               show-count
             />
           </NFormItem>
 
-          <NFormItem label="Handover Content" path="handoverContent">
+          <NFormItem label="交接内容" path="handoverContent">
             <NInput
               v-model:value="changeFormData.handoverContent"
               type="textarea"
-              placeholder="Please describe the handover content"
+              placeholder="请填写交接内容"
               :rows="4"
               maxlength="2000"
               show-count
             />
           </NFormItem>
 
-          <NFormItem label="Effective Date" path="effectiveDate">
+          <NFormItem label="生效日期" path="effectiveDate">
             <NInput v-model:value="changeFormData.effectiveDate" type="text" placeholder="YYYY-MM-DD" />
           </NFormItem>
 
-          <NFormItem label="Remarks">
+          <NFormItem label="备注">
             <NInput
               v-model:value="changeFormData.remark"
               type="textarea"
-              placeholder="Additional remarks"
+              placeholder="补充说明"
               :rows="2"
               maxlength="200"
               show-count
@@ -951,8 +949,8 @@ function handleSelectUser() {
         <template #footer>
           <div class="drawer-footer">
             <NSpace justify="end">
-              <NButton @click="handleCloseChangeDrawer">Cancel</NButton>
-              <NButton type="primary" @click="handleSubmitChange">Submit</NButton>
+              <NButton @click="handleCloseChangeDrawer">取消</NButton>
+              <NButton type="primary" @click="handleSubmitChange">提交</NButton>
             </NSpace>
           </div>
         </template>
@@ -969,22 +967,22 @@ function handleSelectUser() {
           label-placement="top"
           require-mark-placement="right-hanging"
         >
-          <NFormItem label="Handover Content" path="content">
+          <NFormItem label="交接内容" path="content">
             <NInput
               v-model:value="handoverFormData.content"
               type="textarea"
-              placeholder="Please describe the work handover content in detail"
+              placeholder="请详细描述工作交接内容"
               :rows="6"
               maxlength="2000"
               show-count
             />
           </NFormItem>
 
-          <NFormItem label="Remarks">
+          <NFormItem label="备注">
             <NInput
               v-model:value="handoverFormData.remark"
               type="textarea"
-              placeholder="Additional remarks"
+              placeholder="补充说明"
               :rows="2"
               maxlength="200"
               show-count
@@ -995,8 +993,8 @@ function handleSelectUser() {
         <template #footer>
           <div class="drawer-footer">
             <NSpace justify="end">
-              <NButton @click="handleCloseHandoverDrawer">Cancel</NButton>
-              <NButton type="primary" @click="handleSubmitHandover">Submit</NButton>
+              <NButton @click="handleCloseHandoverDrawer">取消</NButton>
+              <NButton type="primary" @click="handleSubmitHandover">提交</NButton>
             </NSpace>
           </div>
         </template>
@@ -1007,9 +1005,9 @@ function handleSelectUser() {
     <NModal
       v-model:show="userSelectModalVisible"
       preset="dialog"
-      title="Select Users to Notify"
-      positive-text="Confirm"
-      negative-text="Cancel"
+      title="选择需通知的人员"
+      positive-text="确认"
+      negative-text="取消"
       style="width: 600px"
       @positive-click="confirmUserSelection"
       @negative-click="userSelectModalVisible = false"
