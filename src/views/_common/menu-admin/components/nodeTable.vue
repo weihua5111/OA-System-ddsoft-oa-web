@@ -122,7 +122,12 @@ const editingName = ref('');
 /** 加载数据 */
 function loadData() {
   if (!props.idMenu) return;
-  fetchGetMenuByMenuType(String(props.idMenu), { isShow: 1 })
+  // 20261108-chenweihua-菜单管理树改为取该菜单套下的全部节点（不再传 isShow=1）。
+  // 原实现只拉「是否显示」已勾选的节点，隐藏菜单在树上直接消失，管理员无法再找到它去重新勾选显示。
+  // 这里去掉 isShow 过滤后由后端返回全量；隐藏节点在 renderLabel 里置灰区分，操作能力不变。
+  // 该组件仅被菜单管理页（Home/index.vue）使用；侧栏导航走 defaultMenu.ts 的独立取数并自行过滤 isShow/is_show，
+  // 不会因为本次改动把隐藏菜单外溢到运行时导航。
+  fetchGetMenuByMenuType(String(props.idMenu))
     .then((res: any) => {
       const raw = (res as any)?.data?.menuList ?? (res as any)?.menuList ?? (Array.isArray(res) ? res : []);
       treeData.value = buildTree(raw);
@@ -403,6 +408,16 @@ function handlePreview(node: TreeOption) {
     });
 }
 
+/**
+ * 20261108-chenweihua-判断节点是否为「是否显示」未勾选的隐藏节点。
+ * 列表接口的原始行可能带 isShow（驼峰别名）或 is_show（数据库列名），两种都兼容；
+ * 只有明确为 0 / '0' 才视为隐藏，缺省按显示处理，与侧栏 defaultMenu.ts 的过滤口径保持一致。
+ */
+function isHiddenNode(data: any): boolean {
+  const v = data?.isShow ?? data?.is_show;
+  return v === 0 || v === '0';
+}
+
 /** 渲染标签 */
 function renderLabel({ option }: { option: TreeOption }) {
   const key = String(option.key);
@@ -446,13 +461,18 @@ function renderLabel({ option }: { option: TreeOption }) {
   // 也正是「配了图标看不见 → 以为没保存」被反复误判的原因之一。
   // 图标数据取自 node.data（buildTree 挂的原始行，含 structure/structureValue/icon），无需额外请求。
   const iconRenderer = resolveMenuIcon((option as any).data as MenuItem);
+  // 20261108-chenweihua-隐藏节点（是否显示未勾选）保留在树上但弱化展示：
+  // 名称和图标都置灰，方便管理员区分，同时仍可正常展开、编辑、预览、删除、新建子节点。
+  const hidden = isHiddenNode((option as any).data);
 
   return h('div', { class: 'node-label-wrap' }, [
-    ...(iconRenderer ? [h('span', { class: 'node-icon' }, iconRenderer() as any)] : []),
+    ...(iconRenderer
+      ? [h('span', { class: hidden ? 'node-icon node-icon--hidden' : 'node-icon' }, iconRenderer() as any)]
+      : []),
     h(
       'span',
       {
-        class: 'node-name',
+        class: hidden ? 'node-name node-name--hidden' : 'node-name',
         onClick: (e: MouseEvent) => {
           e.stopPropagation();
           startEditName(option);
@@ -554,7 +574,6 @@ function openNodeLink(data: any) {
     message.warning('无效路径地址');
   }
 }
-
 </script>
 
 <template>
@@ -655,6 +674,19 @@ function openNodeLink(data: any) {
   /* 文字按行高盒子垂直居中，与图标高度盒子对齐 */
   display: inline-flex;
   align-items: center;
+}
+
+/* 20261108-chenweihua-「是否显示」未勾选的隐藏节点，仅名称置灰，右侧操作按钮保持正常色。
+ * 用 NTree 自带的禁用文字令牌 --n-node-text-color-disabled（随浅色/暗色主题切换自动适配）；
+ * --n-text-color-disabled 在 NTree 作用域内并不存在，直接引用会让 color 声明失效而回退继承色。 */
+:deep(.node-name--hidden) {
+  color: var(--n-node-text-color-disabled, #999);
+}
+
+/* 隐藏节点图标同步弱化：图片图标走 grayscale，SVG/字体图标靠透明度压暗，两类资源都能覆盖 */
+:deep(.node-icon--hidden) {
+  opacity: 0.4;
+  filter: grayscale(1);
 }
 
 .empty-tip {

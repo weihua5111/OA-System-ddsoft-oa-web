@@ -206,8 +206,11 @@ export function convertMenuNodesToTree(nodes: MenuItem[]): AppMenuOption[] {
   if (raw.length === 0) return [];
 
   // 过滤隐藏节点（兼容 isShow=string/number）
+  // 20261108-chenweihua-补 is_show 兜底：/fe/sys/menu/getMenuByMenuType 返回的是 SELECT * 的原始行，
+  // 列名是 is_show 而不是驼峰 isShow，只读 isShow 会让过滤条件永远失效 → 隐藏菜单照样出现在侧栏导航里。
+  // 这里按「驼峰别名优先、原始列名兜底」取值，两条链路的隐藏语义保持一致。
   const visible = raw.filter(n => {
-    const v = n?.isShow;
+    const v = n?.isShow ?? n?.is_show;
     if (v === undefined || v === null || v === '') return true;
     return String(v) === '1' || Number(v) === 1;
   });
