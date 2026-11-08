@@ -1937,7 +1937,8 @@ function materialNextPage() {
                 -->
                 <div v-if="materialCrumbs.length" class="material-breadcrumb">
                   <span class="material-crumb" role="button" tabindex="0" @click="goMaterialCrumb(-1)">
-                    <WecomIcon name="chevron-left" :size="12" color="#999" />
+                    <!-- 20261108-chenweihua：文字放大到 14px 后，返回箭头同步 14px，避免图标显小、行高突兀 -->
+                    <WecomIcon name="chevron-left" :size="14" color="#999" />
                     {{ $t('wecom.commonMaterials') }}
                   </span>
                   <span v-for="(crumb, i) in materialCrumbs" :key="crumb.id" class="material-crumb-group">
@@ -3964,12 +3965,18 @@ function materialNextPage() {
   可点项主色+手型，末级 .is-current 用正文色、不可点（就是当前目录）。
   .material-empty 覆盖「配置项已失效」与「空文件夹」两种空列表，避免卡片体直接空白没有反馈。
 */
+/*
+  20261108-chenweihua：面包屑文字放大到与同页「常用入口」标题一致。
+  「常用入口」文字走共享规则 .card-header .card-title-btn（src/styles/css/wecom-tabs.css），
+  计算字号 14px；这里同步为 14px，分隔符与当前项都继承本值，因此无需逐项声明。
+  flex-wrap 保持：层级过深时换行而不是撑破卡片。
+*/
 .material-breadcrumb {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 2px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-3);
 }
 .material-crumb {
