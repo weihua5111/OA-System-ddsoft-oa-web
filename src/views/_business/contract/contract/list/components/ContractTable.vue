@@ -308,6 +308,25 @@ const columns: DataTableColumns<ContractDetail> = [
 function handleSelectionChange(keys: RowKey[], rows: ContractDetail[]) {
   emit('selection-change', keys, rows);
 }
+
+/**
+ * 20261108-chenweihua：整行点击进合同详情（路由 /contract/contract/detail?id=...）。
+ * 只有合同名称单元格原先绑了 view，点类型/金额等其它格子没有反应；这里把整行补成详情入口。
+ * 三类元素必须排除，否则一次点击会触发两个动作：
+ * 1. .contract-name-cell —— 它自己已经 emit('view')，不排除会 push 两次；
+ * 2. 勾选列（.n-data-table-td--selection / .n-checkbox）—— 勾选行时不能顺手跳走，否则批量操作没法用；
+ * 3. .n-button —— 操作列的查看/编辑/删除按钮各自有行为，不能被行点击覆盖。
+ */
+function rowProps(row: ContractDetail) {
+  return {
+    style: 'cursor: pointer',
+    onClick: (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('.contract-name-cell, .n-data-table-td--selection, .n-checkbox, .n-button')) return;
+      emit('view', row);
+    }
+  };
+}
 </script>
 
 <template>
@@ -317,6 +336,7 @@ function handleSelectionChange(keys: RowKey[], rows: ContractDetail[]) {
       :data="data"
       :loading="loading"
       :row-key="rowKey"
+      :row-props="rowProps"
       :checked-row-keys="selectedRowKeys"
       :pagination="false"
       :scroll="{ x: 1800, y: 500 }"
