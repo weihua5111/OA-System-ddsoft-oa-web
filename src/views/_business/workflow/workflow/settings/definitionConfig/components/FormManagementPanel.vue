@@ -4067,7 +4067,6 @@ function setFormSource() {
       -->
       <NRadioGroup
         :value="effectiveFormSource"
-        style="margin-top: 15px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px"
         @update:value="
           (val: string) => {
             formConfig.formSource = val;
@@ -4075,192 +4074,202 @@ function setFormSource() {
           }
         "
       >
-        <!-- 共享表单 -->
-        <div style="display: flex; align-items: center; gap: 8px">
-          <span>共享表单</span>
-          <NSelect
-            label-in-value
-            style="width: 200px"
-            placeholder="请选择共享步骤"
-            clearable
-            filterable
-            :value="shareStepObj"
-            :options="shareFormStepList"
-            @update:value="onShareStepUpdate"
-          />
-        </div>
-
-        <!-- 自定义表单：与【单表单模式】二选一；未被单选框选中时整块置灰并屏蔽交互（不删数据、不改 formList） -->
-        <div
-          :class="{ 'form-mode-off': effectiveFormSource !== 'custom' }"
-          style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"
-        >
-          <NRadio value="custom">自定义表单</NRadio>
-          <NSelect
-            placeholder="选择表类型"
-            style="width: 100px"
-            filterable
-            :value="customFormType"
-            :options="customFormTypeOptions"
-            @update:value="
-              (val: string) => {
-                customFormType = val;
-              }
-            "
-          />
-
-          <template v-if="customFormType === '2'">
+        <!--
+          20261109 修复「三块挤在同一行」：纵向布局的 display / flex-direction 不能写在
+          NRadioGroup 上 —— 那要依赖组件把 attrs 透传到根节点才生效，一旦外层样式
+          （例如父级 .radio-group 的 `flex-direction: row !important`）或透传链路有变化，
+          三块就回落到 naive-ui 默认的 inline-flex 横向排列。
+          这里改用普通 div 承载纵向布局（普通元素的内联样式一定生效），
+          NRadioGroup 只负责单选互斥，两者职责分开。
+        -->
+        <div style="margin-top: 15px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px">
+          <!-- 共享表单 -->
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span>共享表单</span>
             <NSelect
-              placeholder="文档类型"
+              label-in-value
+              style="width: 200px"
+              placeholder="请选择共享步骤"
+              clearable
+              filterable
+              :value="shareStepObj"
+              :options="shareFormStepList"
+              @update:value="onShareStepUpdate"
+            />
+          </div>
+
+          <!-- 自定义表单：与【单表单模式】二选一；未被单选框选中时整块置灰并屏蔽交互（不删数据、不改 formList） -->
+          <div
+            :class="{ 'form-mode-off': effectiveFormSource !== 'custom' }"
+            style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"
+          >
+            <NRadio value="custom">自定义表单</NRadio>
+            <NSelect
+              placeholder="选择表类型"
               style="width: 100px"
               filterable
-              :value="customDocumentType"
-              :options="customDocumentTypeOptions"
+              :value="customFormType"
+              :options="customFormTypeOptions"
               @update:value="
                 (val: string) => {
-                  customDocumentType = val;
+                  customFormType = val;
                 }
               "
             />
-            <!-- 【20261109 新增】在线文档：选一个文件作模板，模板另存副本，流程详情按该文件渲染 -->
-            <template v-if="customDocumentType === '5'">
-              <NButton size="small" @click="openTemplatePicker('custom')">选择模板</NButton>
-              <NInput
-                :value="boundOnlineDocTemplate('custom')?.fileName || ''"
-                readonly
-                style="width: 160px"
-                placeholder="未选择模板"
+
+            <template v-if="customFormType === '2'">
+              <NSelect
+                placeholder="文档类型"
+                style="width: 100px"
+                filterable
+                :value="customDocumentType"
+                :options="customDocumentTypeOptions"
+                @update:value="
+                  (val: string) => {
+                    customDocumentType = val;
+                  }
+                "
+              />
+              <!-- 【20261109 新增】在线文档：选一个文件作模板，模板另存副本，流程详情按该文件渲染 -->
+              <template v-if="customDocumentType === '5'">
+                <NButton size="small" @click="openTemplatePicker('custom')">选择模板</NButton>
+                <NInput
+                  :value="boundOnlineDocTemplate('custom')?.fileName || ''"
+                  readonly
+                  style="width: 160px"
+                  placeholder="未选择模板"
+                />
+              </template>
+              <template v-else>
+                <NInput
+                  :value="customFormObj.fileName"
+                  readonly
+                  style="width: 140px"
+                  placeholder="选择文档"
+                  @click="formOpen(1)"
+                />
+                <a href="#" @click.prevent="addDocument">添加</a>
+              </template>
+            </template>
+
+            <!-- 【20261109 新增】超级表单：右侧选具体的超级表单实例（列表跨配置） -->
+            <template v-if="customFormType === '6'">
+              <NSelect
+                style="width: 320px"
+                filterable
+                clearable
+                remote
+                :loading="superFormLoading"
+                :options="superFormSelectOptions"
+                :value="boundSuperFormInstanceId('custom')"
+                placeholder="请选择超级表单实例"
+                @update:value="(val: string | null) => bindSuperFormInstance('custom', val)"
+                @search="(kw: string) => loadSuperFormInstances(kw)"
               />
             </template>
-            <template v-else>
-              <NInput
-                :value="customFormObj.fileName"
-                readonly
-                style="width: 140px"
-                placeholder="选择文档"
-                @click="formOpen(1)"
-              />
+
+            <template v-if="customFormType === '5'">
               <a href="#" @click.prevent="addDocument">添加</a>
             </template>
-          </template>
 
-          <!-- 【20261109 新增】超级表单：右侧选具体的超级表单实例（列表跨配置） -->
-          <template v-if="customFormType === '6'">
+            <template v-if="customFormType === '1'">
+              <NTreeSelect
+                multiple
+                :default-expand-all="true"
+                style="width: 400px"
+                filterable
+                placeholder="请选择要添加的表单"
+                :options="formopts"
+                :value="selectedfrmopts"
+                :dropdown-style="{ maxHeight: '400px', overflow: 'auto' }"
+                @update:value="addForm"
+              />
+            </template>
+          </div>
+
+          <!-- 单表单模式：与【自定义表单】二选一；未被单选框选中时整块置灰并屏蔽交互（不删数据、不改 formList） -->
+          <div
+            :class="{ 'form-mode-off': effectiveFormSource !== 'one' }"
+            style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"
+          >
+            <NRadio value="one">单表单模式</NRadio>
             <NSelect
-              style="width: 320px"
-              filterable
-              clearable
-              remote
-              :loading="superFormLoading"
-              :options="superFormSelectOptions"
-              :value="boundSuperFormInstanceId('custom')"
-              placeholder="请选择超级表单实例"
-              @update:value="(val: string | null) => bindSuperFormInstance('custom', val)"
-              @search="(kw: string) => loadSuperFormInstances(kw)"
-            />
-          </template>
-
-          <template v-if="customFormType === '5'">
-            <a href="#" @click.prevent="addDocument">添加</a>
-          </template>
-
-          <template v-if="customFormType === '1'">
-            <NTreeSelect
-              multiple
-              :default-expand-all="true"
-              style="width: 400px"
-              filterable
-              placeholder="请选择要添加的表单"
-              :options="formopts"
-              :value="selectedfrmopts"
-              :dropdown-style="{ maxHeight: '400px', overflow: 'auto' }"
-              @update:value="addForm"
-            />
-          </template>
-        </div>
-
-        <!-- 单表单模式：与【自定义表单】二选一；未被单选框选中时整块置灰并屏蔽交互（不删数据、不改 formList） -->
-        <div
-          :class="{ 'form-mode-off': effectiveFormSource !== 'one' }"
-          style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"
-        >
-          <NRadio value="one">单表单模式</NRadio>
-          <NSelect
-            placeholder="选择表类型"
-            style="width: 100px"
-            filterable
-            :value="oneFormType"
-            :options="oneFormTypeOptions"
-            @update:value="
-              (val: string) => {
-                oneFormType = val;
-              }
-            "
-          />
-
-          <template v-if="oneFormType === '2'">
-            <NSelect
-              placeholder="文档类型"
+              placeholder="选择表类型"
               style="width: 100px"
               filterable
-              :value="oneDocumentType"
-              :options="customDocumentTypeOptions"
+              :value="oneFormType"
+              :options="oneFormTypeOptions"
               @update:value="
                 (val: string) => {
-                  oneDocumentType = val;
+                  oneFormType = val;
                 }
               "
             />
-            <!-- 【20261109 新增】在线文档：选一个文件作模板，模板另存副本，流程详情按该文件渲染 -->
-            <template v-if="oneDocumentType === '5'">
-              <NButton size="small" @click="openTemplatePicker('one')">选择模板</NButton>
-              <NInput
-                :value="boundOnlineDocTemplate('one')?.fileName || ''"
-                readonly
-                style="width: 160px"
-                placeholder="未选择模板"
+
+            <template v-if="oneFormType === '2'">
+              <NSelect
+                placeholder="文档类型"
+                style="width: 100px"
+                filterable
+                :value="oneDocumentType"
+                :options="customDocumentTypeOptions"
+                @update:value="
+                  (val: string) => {
+                    oneDocumentType = val;
+                  }
+                "
+              />
+              <!-- 【20261109 新增】在线文档：选一个文件作模板，模板另存副本，流程详情按该文件渲染 -->
+              <template v-if="oneDocumentType === '5'">
+                <NButton size="small" @click="openTemplatePicker('one')">选择模板</NButton>
+                <NInput
+                  :value="boundOnlineDocTemplate('one')?.fileName || ''"
+                  readonly
+                  style="width: 160px"
+                  placeholder="未选择模板"
+                />
+              </template>
+              <template v-else>
+                <NInput
+                  :value="oneFormObj.fileName"
+                  readonly
+                  style="width: 140px"
+                  placeholder="选择文档"
+                  @click="formOpen(2)"
+                />
+              </template>
+            </template>
+
+            <!-- 【20261109 新增】超级表单：右侧选具体的超级表单实例（列表跨配置） -->
+            <template v-if="oneFormType === '6'">
+              <NSelect
+                style="width: 320px"
+                filterable
+                clearable
+                remote
+                :loading="superFormLoading"
+                :options="superFormSelectOptions"
+                :value="boundSuperFormInstanceId('one')"
+                placeholder="请选择超级表单实例"
+                @update:value="(val: string | null) => bindSuperFormInstance('one', val)"
+                @search="(kw: string) => loadSuperFormInstances(kw)"
               />
             </template>
-            <template v-else>
-              <NInput
-                :value="oneFormObj.fileName"
-                readonly
-                style="width: 140px"
-                placeholder="选择文档"
-                @click="formOpen(2)"
+
+            <template v-if="oneFormType === '1'">
+              <NTreeSelect
+                multiple
+                :default-expand-all="true"
+                style="width: 400px"
+                filterable
+                placeholder="请选择表单绑定所有步骤"
+                :options="formopts"
+                :value="selectedOnefrmopts"
+                :dropdown-style="{ maxHeight: '400px', overflow: 'auto' }"
+                @update:value="addOneForm"
               />
             </template>
-          </template>
-
-          <!-- 【20261109 新增】超级表单：右侧选具体的超级表单实例（列表跨配置） -->
-          <template v-if="oneFormType === '6'">
-            <NSelect
-              style="width: 320px"
-              filterable
-              clearable
-              remote
-              :loading="superFormLoading"
-              :options="superFormSelectOptions"
-              :value="boundSuperFormInstanceId('one')"
-              placeholder="请选择超级表单实例"
-              @update:value="(val: string | null) => bindSuperFormInstance('one', val)"
-              @search="(kw: string) => loadSuperFormInstances(kw)"
-            />
-          </template>
-
-          <template v-if="oneFormType === '1'">
-            <NTreeSelect
-              multiple
-              :default-expand-all="true"
-              style="width: 400px"
-              filterable
-              placeholder="请选择表单绑定所有步骤"
-              :options="formopts"
-              :value="selectedOnefrmopts"
-              :dropdown-style="{ maxHeight: '400px', overflow: 'auto' }"
-              @update:value="addOneForm"
-            />
-          </template>
+          </div>
         </div>
       </NRadioGroup>
 
