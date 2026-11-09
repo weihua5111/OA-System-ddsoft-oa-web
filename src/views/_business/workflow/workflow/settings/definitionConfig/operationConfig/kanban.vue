@@ -545,9 +545,8 @@ function hideEdittable(index: number, label: string, type: string) {
 <template>
   <NCard :bordered="false" :body-style="{ padding: 0 }">
     <NForm style="margin-top: 2px" v-bind="formItemLayout">
-      <!-- tab步骤条配置 - 2026-11-09 chenweihua：按需求去掉「tab步骤条」label -->
+      <!-- 2026-11-09：业务名称与输入框单独占一行（不再和「是否启用」/步骤勾选挤在同一行） -->
       <NFormItem>
-        <!-- 2026-11-09：业务名称与输入框单独占一行，下方「是否启用」与步骤勾选项另起一行 -->
         <div class="column-config__name-row">
           <span class="column-config__label">业务名称</span>
           <NInput
@@ -557,6 +556,9 @@ function hideEdittable(index: number, label: string, type: string) {
             @update:value="handleBusinessNameChange"
           />
         </div>
+      </NFormItem>
+      <!-- tab步骤条配置 - 2026-11-09 chenweihua：按需求去掉「tab步骤条」label -->
+      <NFormItem>
         <NCheckbox :checked="tabFlag" style="margin-right: 10px" @update:checked="isEnable('tab')">是否启用</NCheckbox>
 
         <div v-for="(item, index) in stepKbList" :key="index" style="display: inline-block">
@@ -591,7 +593,7 @@ function hideEdittable(index: number, label: string, type: string) {
         <NSelect
           v-model:value="tabStepStyle"
           clearable
-          style="margin-left: 10px; width: 200px"
+          style="margin-left: 10px; width: 130px"
           placeholder="请选择样式"
           :options="stepStyleList"
           @update:value="changeStyle"
@@ -599,7 +601,7 @@ function hideEdittable(index: number, label: string, type: string) {
         <!-- 2026-11-09 chenweihua：位置下拉自「列表步骤条」行移到这里，紧跟在步骤条样式右侧 -->
         <NSelect
           v-model:value="listPosition"
-          style="margin-left: 10px; width: 200px"
+          style="margin-left: 10px; width: 110px"
           placeholder="显示位置"
           :options="positionOptions"
           @update:value="changeStyle"

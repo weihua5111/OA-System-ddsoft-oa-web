@@ -35,6 +35,8 @@ import {
   fetchGetAppConfig
 } from '@/service/api/workflow/model';
 import SvgIcon from '@/components/custom/svg-icon.vue';
+// 人员选择器：新建人筛选用项目统一的人员选择器（与设计器/项目页一致）
+import UserSelector from '@/components/UserSelector.vue';
 // 复用发起页「使用帮助」判定：开启时先进入帮助页，由帮助页的「立即在线办理」发起
 import { isHelpEnabled } from '../hall-config/config';
 
@@ -293,13 +295,15 @@ const filtersActive = computed(
 );
 
 /** 下拉选项 */
-const starterOptions = computed(() =>
-  (filterOptions.value?.starters || []).map(item => ({ label: item.label, value: item.value }))
-);
 const businessTypeOptions = computed(() =>
   (filterOptions.value?.businessTypes || []).map(value => ({ label: value, value }))
 );
 const stepNameOptions = computed(() => (filterOptions.value?.stepNames || []).map(value => ({ label: value, value })));
+
+/** 新建人：人员选择器选中后展示的名称（值为 starter，如 sys_user:1） */
+const starterName = ref('');
+/** 人员选择器实例（项目统一组件，ref.show() 打开） */
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
 /** 页面标题：业务名称优先，为空用流程名称 */
 const businessTitle = computed(() => {
@@ -462,6 +466,7 @@ function handleStepClick(key: string) {
 function handleReset() {
   keyword.value = '';
   starter.value = null;
+  starterName.value = '';
   dateRange.value = null;
   businessType.value = null;
   currentStepName.value = null;
@@ -493,11 +498,14 @@ function handleKeywordChange(value: string) {
 }
 
 /**
- * 筛选控件变更：NSelect / NDatePicker 的值类型比业务字段宽，
- * 统一在这里收口成 string | [number, number] | null，避免模板里做类型断言。
+ * 新建人确认：后端 starter 存的是 `sys_user:{id}`，这里按同一格式回填；
+ * 只取第一个人员（单选），并记录展示名称。
  */
-function handleStarterChange(value: string | number | null) {
-  starter.value = value === null || value === undefined ? null : String(value);
+function handleStarterConfirm(users: any[]) {
+  const user = users?.[0];
+  if (!user) return;
+  starter.value = `sys_user:${user.id}`;
+  starterName.value = String(user.name || '');
 }
 
 function handleBusinessTypeChange(value: string | number | null) {
@@ -694,9 +702,17 @@ onMounted(async () => {
                 :title="`${item.label}(${stepCount(item.key)})`"
                 @click="handleStepClick(item.key)"
               >
-                <!-- 默认/迷你样式：编号圆点；当前步骤之前的步骤显示为已完成（浅蓝底 + 对勾） -->
+                <!--
+                  默认样式：编号圆点；当前步骤之前的步骤显示为已完成（浅蓝底 + 对勾）。
+                  迷你样式不使用对勾，始终显示编号（点选只切换高亮态）。
+                -->
                 <span v-if="stepStyle === '1' || stepStyle === '2'" class="bt-step__icon">
-                  <svg v-if="index < activeIndex" class="bt-step__check" viewBox="0 0 12 12" aria-hidden="true">
+                  <svg
+                    v-if="index < activeIndex && stepStyle === '1'"
+                    class="bt-step__check"
+                    viewBox="0 0 12 12"
+                    aria-hidden="true"
+                  >
                     <path
                       d="M1.6 6.3 4.5 9.2 10.4 2.8"
                       fill="none"
@@ -708,9 +724,9 @@ onMounted(async () => {
                   </svg>
                   <template v-else>{{ index + 1 }}</template>
                 </span>
-                <!-- 迷你样式只保留圆点与连接线，文字与实例数放到 title 提示里 -->
-                <span v-if="stepStyle !== '2'" class="bt-step__label">{{ item.label }}({{ stepCount(item.key) }})</span>
-                <!-- 连接线：默认/迷你样式在相邻步骤之间画线（位置=左时由 CSS 改为竖线） -->
+                <!-- 步骤名与实例数：默认/迷你样式都显示在圆点右侧 -->
+                <span class="bt-step__label">{{ item.label }}({{ stepCount(item.key) }})</span>
+                <!-- 步骤间箭头：默认/迷你样式在相邻步骤之间画向右箭头（位置=左时由 CSS 隐藏） -->
                 <span
                   v-if="(stepStyle === '1' || stepStyle === '2') && index < stepItems.length - 1"
                   class="bt-step__line"
@@ -734,7 +750,8 @@ onMounted(async () => {
                 <SvgIcon icon="mdi:chevron-down" class="bt-icon bt-toggle__arrow" />
               </button>
 
-              <template v-if="filtersOpen">
+              <!-- 点漏斗后在下方浮层展示筛选条件，不再撑高工具栏 -->
+              <div v-if="filtersOpen" class="bt-filter-panel">
                 <!-- 标题搜索与搜索按钮也收进折叠区：默认只显示漏斗按钮 -->
                 <NInput
                   :value="keyword"
@@ -748,14 +765,10 @@ onMounted(async () => {
                     <SvgIcon icon="mdi:magnify" class="bt-icon" />
                   </template>
                 </NInput>
-                <NSelect
-                  :value="starter"
-                  class="bt-filter-select"
-                  :options="starterOptions"
-                  placeholder="新建人"
-                  clearable
-                  @update:value="handleStarterChange"
-                />
+                <!-- 新建人：使用项目统一的人员选择器（单选），值为 sys_user:{id} -->
+                <NButton class="bt-filter-user" @click="userSelectorRef?.show()">
+                  {{ starterName || '选择新建人' }}
+                </NButton>
                 <NDatePicker
                   :value="dateRange"
                   class="bt-filter-date"
@@ -793,7 +806,7 @@ onMounted(async () => {
                 <!-- 搜索按钮同样收进折叠区，与「重置」成对出现 -->
                 <NButton type="primary" @click="handleSearch">搜索</NButton>
                 <NButton @click="handleReset">重置</NButton>
-              </template>
+              </div>
             </div>
 
             <div class="bt-toolbar__right">
@@ -842,6 +855,9 @@ onMounted(async () => {
         </div>
       </div>
     </template>
+
+    <!-- 新建人筛选：项目统一人员选择器（单选） -->
+    <UserSelector ref="userSelectorRef" :limit="1" @confirm="handleStarterConfirm" />
   </div>
 </template>
 
@@ -1082,13 +1098,26 @@ onMounted(async () => {
   height: 12px;
 }
 
-/* 步骤间连接线：撑满两个步骤之间的剩余空间 */
+/* 步骤间箭头：横向连接线 + 右端箭头头部 */
 .bt-step__line {
+  position: relative;
   flex: 1 1 auto;
-  min-width: 16px;
+  min-width: 24px;
   height: 2px;
   margin: 0 8px;
   background-color: #e5e6eb;
+}
+
+.bt-step__line::after {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 6px;
+  height: 6px;
+  content: '';
+  border-top: 1.5px solid #e5e6eb;
+  border-right: 1.5px solid #e5e6eb;
+  transform: translateY(-50%) rotate(45deg);
 }
 
 .bt-stepbar.style-1 .bt-step.is-done .bt-step__icon {
@@ -1101,9 +1130,13 @@ onMounted(async () => {
   background-color: #007aff;
 }
 
-/* 已完成步骤之后的连接线为蓝色（当前步骤之后的保持灰色） */
+/* 已完成步骤之后的箭头为蓝色（当前步骤之后的保持灰色） */
 .bt-stepbar.style-1 .bt-step.is-done .bt-step__line {
   background-color: #007aff;
+}
+
+.bt-stepbar.style-1 .bt-step.is-done .bt-step__line::after {
+  border-color: #007aff;
 }
 
 .bt-stepbar.style-1 .bt-step__label {
@@ -1121,17 +1154,18 @@ onMounted(async () => {
 }
 
 /*
-样式 2「迷你步骤条」：只有小圆点与连接线，不显示文字（步骤名与实例数在 title 提示里）。
-当前步骤圆点外加一圈浅蓝光环，与参考效果一致。
+样式 2「迷你步骤条」：小圆点 + 圆点右侧的步骤名/实例数 + 步骤间箭头。
+不使用对勾（始终显示编号），当前步骤圆点外加一圈浅蓝光环。
 */
 .bt-stepbar.style-2 {
   flex-wrap: nowrap;
   gap: 0;
+  overflow-x: auto;
 }
 
 .bt-stepbar.style-2 .bt-step {
   flex: 1 1 auto;
-  gap: 0;
+  gap: 6px;
   padding: 6px 0;
 }
 
@@ -1143,6 +1177,22 @@ onMounted(async () => {
   width: 20px;
   height: 20px;
   font-size: 12px;
+}
+
+/* 迷你样式的文字比默认样式小一档 */
+.bt-stepbar.style-2 .bt-step__label {
+  font-size: 13px;
+  color: #86909c;
+  white-space: nowrap;
+}
+
+.bt-stepbar.style-2 .bt-step.is-done .bt-step__label,
+.bt-stepbar.style-2 .bt-step.is-active .bt-step__label {
+  color: #1d2129;
+}
+
+.bt-stepbar.style-2 .bt-step.is-active .bt-step__label {
+  font-weight: 600;
 }
 
 .bt-stepbar.style-2 .bt-step.is-done .bt-step__icon {
@@ -1158,6 +1208,10 @@ onMounted(async () => {
 
 .bt-stepbar.style-2 .bt-step.is-done .bt-step__line {
   background-color: #007aff;
+}
+
+.bt-stepbar.style-2 .bt-step.is-done .bt-step__line::after {
+  border-color: #007aff;
 }
 
 /*
@@ -1270,6 +1324,7 @@ onMounted(async () => {
 }
 
 .bt-toolbar__left {
+  position: relative;
   display: flex;
   flex: 0 1 auto;
   flex-wrap: wrap;
@@ -1277,6 +1332,31 @@ onMounted(async () => {
   align-items: center;
   justify-content: flex-end;
   min-width: 0;
+}
+
+/* 筛选浮层：点漏斗后在按钮下方展开，浮在表格上方，不撑高工具栏 */
+.bt-filter-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  width: max-content;
+  max-width: 720px;
+  padding: 12px;
+  background-color: #fff;
+  border: 1px solid #eef0f3;
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+}
+
+/* 新建人按钮：宽度与其它筛选项一致 */
+.bt-filter-user {
+  width: 150px;
 }
 
 .bt-toolbar__right {
