@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import {
   NCard,
   NCheckbox,
+  NColorPicker,
   NForm,
   NFormItem,
   NInput,
@@ -10,6 +11,7 @@ import {
   NSwitch,
   useMessage
 } from 'naive-ui';
+import UploadControl from '../components/UploadControl.vue';
 
 // Props
 const props = defineProps<{
@@ -209,8 +211,26 @@ function buildColumnFieldList(fields?: any[]) {
     computeType: 'sum',
     dynamic: false,
     dynamicName: '',
-    statType: 'sum'
+    statType: 'sum',
+    // 2026-11-09：每行支持上传图标与背景色
+    iconList: [],
+    icon: '',
+    backgroundColor: ''
   }));
+}
+
+/**
+ * 图标上传/删除回调：把 UploadControl 的文件列表转成逗号分隔的 url 串写入当前行。
+ * 返回函数形式是为了和 UploadControl 的 handleChangeDone/Removed 入参签名对齐。
+ */
+function handleColumnIconChange(item: any) {
+  return (fileList: any[]) => {
+    item.icon = (fileList || [])
+      .map((file: any) => file.url || file.response?.data?.url)
+      .filter(Boolean)
+      .join(',');
+    syncToParent();
+  };
 }
 
 /**
@@ -229,6 +249,13 @@ function ensureColumnConfig() {
   if (!Array.isArray(cfg.columnConfig.fieldList)) {
     cfg.columnConfig.fieldList = [];
   }
+  // 兼容旧配置：补齐每行的图标/背景色字段
+  cfg.columnConfig.fieldList.forEach((row: any) => {
+    if (!row) return;
+    if (!Array.isArray(row.iconList)) row.iconList = [];
+    if (row.icon === undefined) row.icon = '';
+    if (row.backgroundColor === undefined) row.backgroundColor = '';
+  });
   return cfg.columnConfig;
 }
 
@@ -598,6 +625,18 @@ function hideEdittable(index: number, label: string, type: string) {
               <NSwitch v-model:value="item.dynamic" size="small" />
               <NInput v-model:value="item.dynamicName" placeholder="请输入动态数据名称" style="width: 180px" />
               <NSelect v-model:value="item.statType" style="width: 110px" :options="statTypeList" />
+              <!-- 2026-11-09：每个表单字段行都支持上传图标与背景色 -->
+              <span class="column-config__label">上传图标</span>
+              <div class="column-config__upload">
+                <UploadControl
+                  v-model="item.iconList"
+                  :handle-change-done="handleColumnIconChange(item)"
+                  :handle-change-removed="handleColumnIconChange(item)"
+                  :limit="1"
+                />
+              </div>
+              <span class="column-config__label">背景色</span>
+              <NColorPicker v-model:value="item.backgroundColor" :show-alpha="true" />
             </div>
           </div>
         </div>
@@ -628,9 +667,14 @@ function hideEdittable(index: number, label: string, type: string) {
 }
 .column-config__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   margin-bottom: 8px;
+}
+.column-config__upload {
+  flex: none;
+  width: 110px;
 }
 .column-config__name {
   flex: none;
