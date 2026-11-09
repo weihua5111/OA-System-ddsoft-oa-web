@@ -468,6 +468,14 @@ function iconStyle(flow: FlowDefinition, index: number) {
 }
 
 /**
+ * 宫格卡片标题：名称 + 版本号，如「请假申请(V9)」
+ * @description 版本缺失时按表格口径补 0，避免出现 (Vundefined)
+ */
+function flowLabel(flow: FlowDefinition): string {
+  return `${flow.name}(V${flow.version ?? 0})`;
+}
+
+/**
  * 宫格卡片分类名
  * @description 后端 list 优先下发 categoryName，缺失时用分类树映射兜底（与表格「分类」列口径一致）
  */
@@ -1126,9 +1134,9 @@ function removeAriaHiddenFocusGuard() {
                 </div>
                 <div class="card-heading">
                   <!-- 标题带版本号，如「请假申请(V9)」，与流程定义的版本口径一致 -->
-                  <div class="flow-name" :title="`${flow.name}(V${flow.version ?? 0})`">
-                    {{ flow.name }}(V{{ flow.version ?? 0 }})
-                  </div>
+                  <div class="flow-name" :title="flowLabel(flow)">{{ flowLabel(flow) }}</div>
+                  <!-- 流程分类紧跟标题下方 -->
+                  <div class="flow-category" :title="flowCategoryName(flow)">{{ flowCategoryName(flow) }}</div>
                 </div>
                 <!-- 收藏 / 取消收藏：与表格操作列同一逻辑 -->
                 <NTooltip>
@@ -1156,10 +1164,8 @@ function removeAriaHiddenFocusGuard() {
               </div>
               <p class="flow-desc" :title="flow.description">{{ flow.description || '暂无流程说明' }}</p>
               <div class="card-footer">
-                <div class="footer-left">
-                  <span class="footer-hint" :title="flowCategoryName(flow)">{{ flowCategoryName(flow) }}</span>
-                  <span class="footer-hint" :title="flowDeptName(flow)">{{ flowDeptName(flow) }}</span>
-                </div>
+                <!-- 管理部门单独一行，不和操作按钮挤在同一行 -->
+                <div class="footer-dept" :title="flowDeptName(flow)">{{ flowDeptName(flow) }}</div>
                 <NSpace class="footer-actions" :size="6" :wrap="false">
                   <NButton size="small" @click="handleViewImage(flow, $event)">流程图</NButton>
                   <NButton
@@ -1428,6 +1434,16 @@ function removeAriaHiddenFocusGuard() {
   white-space: nowrap;
 }
 
+/* 标题下方的流程分类 */
+.flow-category {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-3, #888);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .flow-desc {
   flex: 1;
   margin: 14px 0 12px;
@@ -1440,39 +1456,27 @@ function removeAriaHiddenFocusGuard() {
   -webkit-box-orient: vertical;
 }
 
+/* 卡片页脚：部门独占一行，操作按钮在其下一行并右对齐 */
 .card-footer {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: 8px;
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
-/* 左侧「分类 / 部门」纵向两行，部门单独一行 */
-.footer-left {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.footer-hint {
-  max-width: 100%;
+.footer-dept {
   font-size: 12px;
   color: var(--text-3, #888);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  min-width: 0;
 }
 
-/* 操作按钮固定在右侧，与左侧两行文字保持同一行并垂直居中 */
 .footer-actions {
+  align-self: flex-end;
   flex-shrink: 0;
 }
 
