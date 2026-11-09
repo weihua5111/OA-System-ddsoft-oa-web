@@ -642,7 +642,12 @@ function hideEdittable(index: number, label: string, type: string) {
                 <img v-if="item.icon" :src="normalizeFileHref(item.icon)" class="column-config__icon" alt="图标" />
               </div>
               <span class="column-config__label">背景色</span>
-              <NColorPicker v-model:value="item.backgroundColor" class="column-config__color" :show-alpha="true" />
+              <NColorPicker
+                v-model:value="item.backgroundColor"
+                class="column-config__color"
+                style="width: 35px"
+                :show-alpha="true"
+              />
               <!-- 2026-11-09：统计方式下拉按截图保持在行末（背景色右侧） -->
               <NSelect v-model:value="item.statType" style="width: 90px" :options="statTypeList" />
             </div>
@@ -707,12 +712,12 @@ function hideEdittable(index: number, label: string, type: string) {
   align-items: center;
   gap: 8px;
 }
-/* 颜色选择器收窄到约两个字宽，内部色值文本不显示，保证整行不换行 */
+/* 颜色选择器收窄到 35px；宽度用行内样式，避免 scoped 样式进不到组件根节点不生效 */
 .column-config__color {
   flex: none;
-  width: 56px;
 }
-.column-config__color :deep(.n-color-picker__value) {
+/* 隐藏控件内部色值文本（:deep 穿透子组件） */
+.column-config__row :deep(.n-color-picker__value) {
   display: none;
 }
 /* 已上传图标预览 */
