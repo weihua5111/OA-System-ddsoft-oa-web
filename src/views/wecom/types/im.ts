@@ -108,6 +108,26 @@ export interface ImGroupMember {
   isEstoppel: boolean;
 }
 
+/** 群文件条目（GroupFileDTO）：群聊消息附件归档到群文件夹后的展示数据 */
+export interface GroupFileItem {
+  id: number;
+  fileName: string;
+  fileSize: number;
+  fileType: string;
+  fileSuffix: string;
+  fileHref: string;
+  createBy: string;
+  createTime: string;
+}
+
+/** 群文件分页结果（GroupFilePageDTO） */
+export interface GroupFilePage {
+  list: GroupFileItem[];
+  total: number;
+  pageNo: number;
+  pageSize: number;
+}
+
 /** 发送消息请求（SendMessageCommand） */
 export interface SendMessageCommand {
   fromId?: string;

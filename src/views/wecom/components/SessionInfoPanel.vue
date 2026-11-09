@@ -12,9 +12,7 @@
 import { computed, ref, watch } from 'vue';
 import { NButton, NInput, NModal, NPopconfirm, NSwitch, useMessage } from 'naive-ui';
 import { getImUserStatus } from '@/service/api/im-status';
-import { fileChildren } from '@/service/api/filemanager';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
-import type { FileListItem } from '@/types/api/filemanager';
 import { $t } from '@/locales';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
 import AddGroupMemberDialog from '@/views/_business/im/im/components/AddGroupMemberDialog.vue';
@@ -24,11 +22,20 @@ import { sessionPeerId } from '@/views/_business/im/im/utils/im-ids';
 import { getCurrentUserId } from '@/views/_business/im/im/utils/user-cache';
 import {
   fetchAnnouncementList,
+  fetchBackfillGroupFiles,
+  fetchDisbandGroup,
+  fetchGroupFiles,
   fetchGroupInfo,
   fetchGroupMembers,
+  fetchLeaveGroup,
   fetchPublishAnnouncement,
-  fetchRemoveGroupMember
+  fetchRemoveGroupMember,
+  fetchSetGroupMute,
+  fetchSetGroupRole,
+  fetchTransferGroupOwner,
+  fetchUpdateGroup
 } from '../api';
+import type { GroupFileItem } from '../types/im';
 
 interface SessionData {
   id?: string | number;
@@ -243,6 +250,8 @@ interface GroupMemberView {
   color: string;
   /** 群内角色：1-群主 2-管理员 3-普通成员 */
   position: string;
+  /** 是否被禁言 */
+  isEstoppel: boolean;
 }
 
 /** 群 ID：优先 groupId，其次用会话 peerId 兜底（新建的本地群会话只有 sessionId） */
@@ -259,9 +268,6 @@ const existingMemberIds = computed(() => groupMembers.value.map(m => m.id));
 
 /** 添加群成员弹窗 */
 const addMemberVisible = ref(false);
-
-/** 重要消息仍然通知（本地偏好，群维度暂未接后端） */
-const importantNotify = ref(false);
 
 /** 成员头像底色：按名称哈希取色，保证同一个人颜色稳定 */
 const AVATAR_COLORS = ['#1485FF', '#FA5151', '#FF8C00', '#9C27B0', '#1AAD19', '#B47AEC', '#6F4F28'];
@@ -291,7 +297,8 @@ async function loadGroupMembers() {
           name,
           avatar: resolveImAvatarUrl(m.userAvatar || m.avatar || m.photo || ''),
           color: avatarColorOf(name),
-          position: String(m.position ?? '3')
+          position: String(m.position ?? '3'),
+          isEstoppel: Boolean(m.isEstoppel ?? m.estoppel)
         };
       })
       .filter(m => m.id);
@@ -300,8 +307,8 @@ async function loadGroupMembers() {
   }
 }
 
-/** 群详情：只需要群应用（appListJson）与群文件夹字段，其余沿用会话数据 */
-const groupInfo = ref<{ appListJson?: string; folderId?: string; folderName?: string }>({});
+/** 群详情：除了群应用/群文件夹，还带群名称，改名后无需刷新页面即可回显 */
+const groupInfo = ref<{ groupName?: string; appListJson?: string; folderId?: string; folderName?: string }>({});
 
 /** 拉取群详情；非群聊或群 ID 为空时清空 */
 async function loadGroupInfo() {
@@ -383,7 +390,7 @@ async function submitAnnouncement() {
   }
 }
 
-/* ────────── 群成员管理（解散权限判断 / 移除） ────────── */
+/* ────────── 群成员管理（角色 / 禁言 / 移出 / 转让群主） ────────── */
 
 /** 当前登录用户ID（模块内缓存，模板里直接比较，避免重复读取） */
 const currentUserId = getCurrentUserId();
@@ -394,9 +401,16 @@ const canManageGroup = computed(() => {
   const pos = myMember.value?.position;
   return pos === '1' || pos === '2';
 });
+/** 是否群主（转让群主、解散群聊、回填群文件仅群主可用） */
+const isGroupOwner = computed(() => myMember.value?.position === '1');
+
+/** 群名称：优先用接口回填的新名称，改名前回退到会话名称 */
+const groupDisplayName = computed(() => groupInfo.value.groupName || sessionName.value);
 
 /** 正在移除的成员ID（用于按钮 loading，防止重复点击） */
 const removingId = ref('');
+/** 成员操作弹窗状态（点击成员头像打开） */
+const memberActionsVisible = ref(false);
 
 /** 移除群成员 */
 async function removeMember(member: GroupMemberView) {
@@ -406,11 +420,174 @@ async function removeMember(member: GroupMemberView) {
   try {
     await fetchRemoveGroupMember(gid, member.id);
     message.success($t('wecom.groupMemberRemoved'));
+    memberActionsVisible.value = false;
     await loadGroupMembers();
   } catch (err: any) {
     message.error(err?.message || $t('wecom.groupMemberRemoveFailed'));
   } finally {
     removingId.value = '';
+  }
+}
+
+/* ── 成员操作弹窗：点击成员头像打开，按权限过滤可操作项 ── */
+const selectedMember = ref<GroupMemberView | null>(null);
+/** 操作请求进行中，避免重复点击 */
+const memberActionLoading = ref(false);
+
+/** 移除当前选中成员（模板里 ref 自动解包后可能为 null，这里统一兜底） */
+async function removeSelectedMember() {
+  const member = selectedMember.value;
+  if (member) await removeMember(member);
+}
+
+/**
+ * 是否能管理该成员：
+ * 群主可管理除自己外所有成员；管理员只能管理普通成员（不能动群主与其他管理员）。
+ */
+function canManageMember(member: GroupMemberView) {
+  if (!canManageGroup.value || member.id === currentUserId) return false;
+  if (member.position === '1') return false;
+  if (!isGroupOwner.value && member.position === '2') return false;
+  return true;
+}
+
+/** 打开成员操作弹窗（无权限时点了也不弹） */
+function openMemberActions(member: GroupMemberView) {
+  if (!canManageMember(member)) return;
+  selectedMember.value = member;
+  memberActionsVisible.value = true;
+}
+
+/** 设置/取消管理员 */
+async function toggleMemberAdmin() {
+  const member = selectedMember.value;
+  const gid = groupId.value;
+  if (!member || !gid || memberActionLoading.value) return;
+  const nextPosition = member.position === '2' ? '3' : '2';
+  memberActionLoading.value = true;
+  try {
+    await fetchSetGroupRole(gid, member.id, nextPosition);
+    message.success(nextPosition === '2' ? $t('wecom.groupSetAdminSuccess') : $t('wecom.groupCancelAdminSuccess'));
+    memberActionsVisible.value = false;
+    await loadGroupMembers();
+  } catch (err: any) {
+    message.error(err?.message || $t('wecom.groupRoleFailed'));
+  } finally {
+    memberActionLoading.value = false;
+  }
+}
+
+/** 禁言/解除禁言 */
+async function toggleMemberMute() {
+  const member = selectedMember.value;
+  const gid = groupId.value;
+  if (!member || !gid || memberActionLoading.value) return;
+  const nextMuted = !member.isEstoppel;
+  memberActionLoading.value = true;
+  try {
+    await fetchSetGroupMute(gid, member.id, nextMuted);
+    message.success(nextMuted ? $t('wecom.groupMuteMemberSuccess') : $t('wecom.groupUnmuteMemberSuccess'));
+    memberActionsVisible.value = false;
+    await loadGroupMembers();
+  } catch (err: any) {
+    message.error(err?.message || $t('wecom.groupMuteMemberFailed'));
+  } finally {
+    memberActionLoading.value = false;
+  }
+}
+
+/** 转让群主（仅群主，二次确认在模板里用 NPopconfirm 包裹） */
+async function transferOwnership() {
+  const member = selectedMember.value;
+  const gid = groupId.value;
+  if (!member || !gid || memberActionLoading.value) return;
+  memberActionLoading.value = true;
+  try {
+    await fetchTransferGroupOwner(gid, member.id);
+    message.success($t('wecom.groupTransferOwnerSuccess'));
+    memberActionsVisible.value = false;
+    await Promise.all([loadGroupMembers(), loadGroupInfo()]);
+  } catch (err: any) {
+    message.error(err?.message || $t('wecom.groupTransferOwnerFailed'));
+  } finally {
+    memberActionLoading.value = false;
+  }
+}
+
+/* ── 群名称修改（群主/管理员） ── */
+const groupNameEditing = ref(false);
+const groupNameInput = ref('');
+const groupNameSaving = ref(false);
+
+/** 打开改名弹窗，回填当前群名 */
+function openGroupNameEditor() {
+  if (!canManageGroup.value) return;
+  groupNameInput.value = groupDisplayName.value;
+  groupNameEditing.value = true;
+}
+
+/** 提交改名 */
+async function submitGroupName() {
+  const gid = groupId.value;
+  const name = groupNameInput.value.trim();
+  if (!gid || groupNameSaving.value) return;
+  if (!name) {
+    message.warning($t('wecom.groupNameRequired'));
+    return;
+  }
+  if (name === groupDisplayName.value) {
+    groupNameEditing.value = false;
+    return;
+  }
+  groupNameSaving.value = true;
+  try {
+    await fetchUpdateGroup(gid, name);
+    // 本地立即回显，避免等待下一次群详情请求
+    groupInfo.value = { ...groupInfo.value, groupName: name };
+    message.success($t('wecom.groupNameUpdated'));
+    groupNameEditing.value = false;
+  } catch (err: any) {
+    message.error(err?.message || $t('wecom.groupNameUpdateFailed'));
+  } finally {
+    groupNameSaving.value = false;
+  }
+}
+
+/* ── 退群 / 解散群（不可逆，二次确认） ── */
+const groupLeaveLoading = ref(false);
+const groupDisbandLoading = ref(false);
+
+/** 退出群聊：成功后关闭信息面板，会话由下次加载时自然消失 */
+async function leaveGroup() {
+  const gid = groupId.value;
+  if (!gid || groupLeaveLoading.value) return;
+  groupLeaveLoading.value = true;
+  try {
+    await fetchLeaveGroup(gid);
+    message.success($t('wecom.groupLeaveSuccess'));
+    emit('update:visible', false);
+    emit('close');
+  } catch (err: any) {
+    message.error(err?.message || $t('wecom.groupLeaveFailed'));
+  } finally {
+    groupLeaveLoading.value = false;
+  }
+}
+
+/** 解散群聊（仅群主） */
+async function disbandGroup() {
+  const gid = groupId.value;
+  if (!gid || groupDisbandLoading.value) return;
+  groupDisbandLoading.value = true;
+  try {
+    await fetchDisbandGroup(gid);
+    message.success($t('wecom.groupDisbandSuccess'));
+    emit('update:visible', false);
+    emit('close');
+  } catch (err: any) {
+    message.error(err?.message || $t('wecom.groupDisbandFailed'));
+  } finally {
+    groupDisbandLoading.value = false;
   }
 }
 
@@ -499,30 +676,44 @@ const groupFolderName = computed(() => groupInfo.value.folderName || '');
 
 /* ────────── 群文件（建群时绑定的文件管理目录） ────────── */
 
+/** 群文件分页大小 */
+const GROUP_FILES_PAGE_SIZE = 50;
+
 /** 群文件弹窗状态与列表 */
 const groupFilesVisible = ref(false);
 const groupFilesLoading = ref(false);
-const groupFiles = ref<FileListItem[]>([]);
+const groupFiles = ref<GroupFileItem[]>([]);
+/** 群文件总数（后端分页返回） */
+const groupFilesTotal = ref(0);
+/** 群文件关键字筛选 */
+const groupFilesKeyword = ref('');
+/** 是否还有下一页（用于「加载更多」） */
+const groupFilesHasMore = computed(() => groupFiles.value.length < groupFilesTotal.value);
 
 /**
- * 加载群文件夹下的文件。
- * 群聊中发送的图片/视频/文件会由后端同步登记到该目录，这里只做展示。
+ * 加载群文件。
+ * 20261109：改用 /fe/im/group/files —— 权限由后端按「是否群成员」动态判定，
+ * 不能直接用文件管理的目录接口，否则退群成员仍可访问、新成员看不到历史文件。
+ * @param reset 是否清空现有列表（首次打开/搜索时为 true，加载更多为 false）
  */
-async function loadGroupFiles() {
-  const folderId = Number(groupInfo.value.folderId || '');
-  if (!Number.isFinite(folderId) || folderId <= 0) {
-    groupFiles.value = [];
-    return;
-  }
+async function loadGroupFiles(reset = true) {
+  const gid = groupId.value;
+  if (!gid || groupFilesLoading.value) return;
   groupFilesLoading.value = true;
   try {
-    const res: any = await fileChildren(folderId, '0', 1, 100);
+    const pageNo = reset ? 1 : Math.floor(groupFiles.value.length / GROUP_FILES_PAGE_SIZE) + 1;
+    const res: any = await fetchGroupFiles({
+      groupId: gid,
+      keyword: groupFilesKeyword.value.trim() || undefined,
+      pageNo,
+      pageSize: GROUP_FILES_PAGE_SIZE
+    });
     const body: any = res?.data ?? res;
-    const raw: FileListItem[] = Array.isArray(body) ? body : (body?.list ?? []);
-    // 只展示文件，目录不作为群文件条目
-    groupFiles.value = raw.filter(item => item.fileType !== 'folder' && item.fileType !== 'dir');
+    const list: GroupFileItem[] = Array.isArray(body?.list) ? body.list : [];
+    groupFiles.value = reset ? list : [...groupFiles.value, ...list];
+    groupFilesTotal.value = Number(body?.total ?? list.length);
   } catch {
-    groupFiles.value = [];
+    if (reset) groupFiles.value = [];
     message.error($t('wecom.groupFilesLoadFailed'));
   } finally {
     groupFilesLoading.value = false;
@@ -532,8 +723,14 @@ async function loadGroupFiles() {
 /** 打开群文件弹窗（每次打开都刷新，保证刚发送的文件可见） */
 function openGroupFiles() {
   if (!groupInfo.value.folderId) return;
+  groupFilesKeyword.value = '';
   groupFilesVisible.value = true;
-  loadGroupFiles().catch(() => undefined);
+  loadGroupFiles(true).catch(() => undefined);
+}
+
+/** 搜索群文件（回车触发，回到第一页） */
+function searchGroupFiles() {
+  loadGroupFiles(true).catch(() => undefined);
 }
 
 /** 文件大小格式化（B/KB/MB/GB），未知返回占位符 */
@@ -550,10 +747,29 @@ function formatFileSize(size?: number | null) {
   return `${value.toFixed(1)} ${units[index]}`;
 }
 
-/** 打开群文件：静态附件直接新窗口打开，其余走文件管理下载端点会丢失鉴权，故统一用 fileHref */
-function openGroupFile(file: FileListItem) {
+/** 打开群文件：静态附件直接新窗口打开 */
+function openGroupFile(file: GroupFileItem) {
   const href = resolveImStaticUrl(file.fileHref || '');
   if (href) window.open(href, '_blank', 'noopener');
+}
+
+/** 回填历史群文件（仅群主）：把聊天记录里已有的附件补登记到群文件夹 */
+const backfilling = ref(false);
+async function backfillGroupFiles() {
+  const gid = groupId.value;
+  if (!gid || backfilling.value) return;
+  backfilling.value = true;
+  try {
+    const res: any = await fetchBackfillGroupFiles(gid);
+    const body: any = res?.data ?? res;
+    const archived = Number(body?.archived ?? 0);
+    message.success($t('wecom.groupFilesBackfillDone', { count: archived }));
+    await loadGroupFiles(true);
+  } catch (err: any) {
+    message.error(err?.message || $t('wecom.groupFilesBackfillFailed'));
+  } finally {
+    backfilling.value = false;
+  }
 }
 </script>
 
@@ -569,16 +785,18 @@ function openGroupFile(file: FileListItem) {
       <div class="gp-section">
         <div class="gp-section-title">{{ $t('wecom.groupMembersTitle') }}</div>
         <div class="gp-member-grid">
-          <div v-for="m in visibleGroupMembers" :key="m.id" class="gp-member">
+          <div
+            v-for="m in visibleGroupMembers"
+            :key="m.id"
+            class="gp-member"
+            :class="{ 'gp-member-clickable': canManageMember(m) }"
+            @click="openMemberActions(m)"
+          >
             <div class="gp-avatar" :style="{ backgroundColor: m.color }">
               <span class="gp-avatar-text">{{ m.name.charAt(0) }}</span>
               <img v-if="m.avatar" :src="m.avatar" :alt="m.name" class="gp-avatar-img" @error="hideBrokenGroupAvatar" />
               <!-- 群主/管理员可移除成员：不能移除自己，也不能移除群主 -->
-              <NPopconfirm
-                v-if="canManageGroup && m.position !== '1' && m.id !== currentUserId"
-                placement="top"
-                @positive-click="removeMember(m)"
-              >
+              <NPopconfirm v-if="canManageMember(m)" placement="top" @positive-click="removeMember(m)">
                 <template #trigger>
                   <button type="button" class="gp-member-del" :title="$t('wecom.groupMemberRemove')" @click.stop>
                     <CarbonIcon name="close" :size="10" />
@@ -587,7 +805,13 @@ function openGroupFile(file: FileListItem) {
                 {{ $t('wecom.groupMemberRemoveConfirm') }}
               </NPopconfirm>
             </div>
-            <span class="gp-member-name">{{ m.name }}</span>
+            <span class="gp-member-name">
+              {{ m.name }}
+              <!-- 角色与禁言状态：让群主/管理员一眼看清谁能发消息 -->
+              <span v-if="m.position === '1'" class="gp-member-tag">{{ $t('wecom.groupOwnerTag') }}</span>
+              <span v-else-if="m.position === '2'" class="gp-member-tag">{{ $t('wecom.groupAdminTag') }}</span>
+              <span v-if="m.isEstoppel" class="gp-member-tag gp-member-tag-muted">{{ $t('wecom.groupMutedTag') }}</span>
+            </span>
           </div>
           <button type="button" class="gp-member gp-member-add" @click="addMemberVisible = true">
             <span class="gp-avatar gp-add-avatar"><CarbonIcon name="add" :size="16" /></span>
@@ -602,9 +826,14 @@ function openGroupFile(file: FileListItem) {
       </div>
 
       <div class="gp-section gp-rows">
-        <div class="gp-row">
+        <div
+          class="gp-row gp-row-editable"
+          :class="{ 'gp-row-clickable': canManageGroup }"
+          @click="openGroupNameEditor"
+        >
           <span class="gp-row-label">{{ $t('wecom.groupNameLabel') }}</span>
-          <span class="gp-row-value">{{ sessionName }}</span>
+          <span class="gp-row-value gp-row-value-ellipsis" :title="groupDisplayName">{{ groupDisplayName }}</span>
+          <CarbonIcon v-if="canManageGroup" name="edit" :size="12" class="gp-row-edit" />
         </div>
         <div class="gp-row">
           <span class="gp-row-label">{{ $t('wecom.groupQrCode') }}</span>
@@ -652,10 +881,26 @@ function openGroupFile(file: FileListItem) {
           <span class="gp-row-label">{{ $t('wecom.groupRemindWay') }}</span>
           <span class="gp-row-value">{{ $t('wecom.groupRemindAll') }}</span>
         </div>
-        <div class="gp-row">
-          <span class="gp-row-label">{{ $t('wecom.groupImportantNotify') }}</span>
-          <NSwitch :value="importantNotify" size="small" @update:value="importantNotify = $event" />
-        </div>
+      </div>
+
+      <!-- 群管理操作区：退群所有成员可用；解散仅群主可用 -->
+      <div class="gp-section gp-section-actions">
+        <NPopconfirm placement="top" @positive-click="leaveGroup">
+          <template #trigger>
+            <NButton block size="small" :loading="groupLeaveLoading" :disabled="isGroupOwner">
+              {{ $t('wecom.groupLeave') }}
+            </NButton>
+          </template>
+          {{ $t('wecom.groupLeaveConfirm') }}
+        </NPopconfirm>
+        <NPopconfirm v-if="isGroupOwner" placement="top" @positive-click="disbandGroup">
+          <template #trigger>
+            <NButton block size="small" type="error" ghost :loading="groupDisbandLoading">
+              {{ $t('wecom.groupDisband') }}
+            </NButton>
+          </template>
+          {{ $t('wecom.groupDisbandConfirm') }}
+        </NPopconfirm>
       </div>
 
       <AddGroupMemberDialog
@@ -694,15 +939,35 @@ function openGroupFile(file: FileListItem) {
         </template>
       </NModal>
 
-      <!-- 群文件：展示群文件夹中的聊天文件 -->
+      <!-- 群文件：展示群文件夹中的聊天文件（后端按群成员动态鉴权） -->
       <NModal
         :show="groupFilesVisible"
         preset="card"
         :title="$t('wecom.groupFilesTitle')"
-        :style="{ width: '460px' }"
+        :style="{ width: '480px' }"
         @update:show="groupFilesVisible = $event"
       >
-        <div v-if="groupFilesLoading" class="gp-files-empty">{{ $t('common.loading') }}</div>
+        <div class="gp-files-toolbar">
+          <NInput
+            :value="groupFilesKeyword"
+            size="small"
+            clearable
+            :placeholder="$t('wecom.groupFilesSearchPlaceholder')"
+            @update:value="groupFilesKeyword = $event"
+            @keyup.enter="searchGroupFiles"
+          />
+          <!-- 历史文件回填：仅群主可用，把聊天记录里已有附件补登记到群文件夹 -->
+          <NButton
+            v-if="isGroupOwner"
+            size="small"
+            :loading="backfilling"
+            :disabled="groupFilesLoading"
+            @click="backfillGroupFiles"
+          >
+            {{ $t('wecom.groupFilesBackfill') }}
+          </NButton>
+        </div>
+        <div v-if="groupFilesLoading && !groupFiles.length" class="gp-files-empty">{{ $t('common.loading') }}</div>
         <div v-else-if="groupFiles.length" class="gp-files-list">
           <button
             v-for="file in groupFiles"
@@ -716,8 +981,100 @@ function openGroupFile(file: FileListItem) {
             <span class="gp-file-name">{{ file.fileName }}</span>
             <span class="gp-file-size">{{ formatFileSize(file.fileSize) }}</span>
           </button>
+          <button
+            v-if="groupFilesHasMore"
+            type="button"
+            class="gp-files-more"
+            :disabled="groupFilesLoading"
+            @click="loadGroupFiles(false)"
+          >
+            {{ groupFilesLoading ? $t('common.loading') : $t('wecom.groupFilesLoadMore') }}
+          </button>
         </div>
         <div v-else class="gp-files-empty">{{ $t('wecom.groupFilesEmpty') }}</div>
+      </NModal>
+
+      <!-- 成员操作：点击成员头像打开，按群主/管理员权限展示可操作项 -->
+      <NModal
+        :show="memberActionsVisible"
+        preset="card"
+        :title="selectedMember?.name || ''"
+        :style="{ width: '340px' }"
+        @update:show="memberActionsVisible = $event"
+      >
+        <div v-if="selectedMember" class="gp-member-actions">
+          <div class="gp-member-action-meta">
+            <span>{{ $t('wecom.groupMemberRole') }}：</span>
+            <span>
+              {{
+                selectedMember.position === '1'
+                  ? $t('wecom.groupOwnerTag')
+                  : selectedMember.position === '2'
+                    ? $t('wecom.groupAdminTag')
+                    : $t('wecom.groupMemberTag')
+              }}
+            </span>
+          </div>
+          <!-- 角色切换：群主可设/撤管理员，管理员只能撤普通成员之外不能动其他管理员 -->
+          <NButton
+            v-if="isGroupOwner || (canManageGroup && selectedMember.position === '3')"
+            block
+            size="small"
+            :loading="memberActionLoading"
+            @click="toggleMemberAdmin"
+          >
+            {{ selectedMember.position === '2' ? $t('wecom.groupCancelAdmin') : $t('wecom.groupSetAdmin') }}
+          </NButton>
+          <NButton block size="small" :loading="memberActionLoading" @click="toggleMemberMute">
+            {{ selectedMember.isEstoppel ? $t('wecom.groupUnmuteMember') : $t('wecom.groupMuteMember') }}
+          </NButton>
+          <!-- 转让群主：仅群主可见，二次确认 -->
+          <NPopconfirm
+            v-if="isGroupOwner && selectedMember.position !== '1'"
+            placement="top"
+            @positive-click="transferOwnership"
+          >
+            <template #trigger>
+              <NButton block size="small" :loading="memberActionLoading">
+                {{ $t('wecom.groupTransferOwner') }}
+              </NButton>
+            </template>
+            {{ $t('wecom.groupTransferOwnerConfirm', { name: selectedMember.name }) }}
+          </NPopconfirm>
+          <NPopconfirm placement="top" @positive-click="removeSelectedMember">
+            <template #trigger>
+              <NButton block size="small" type="error" ghost>{{ $t('wecom.groupMemberRemove') }}</NButton>
+            </template>
+            {{ $t('wecom.groupMemberRemoveConfirm') }}
+          </NPopconfirm>
+        </div>
+      </NModal>
+
+      <!-- 修改群名称（群主/管理员） -->
+      <NModal
+        :show="groupNameEditing"
+        preset="card"
+        :title="$t('wecom.groupNameEditTitle')"
+        :style="{ width: '400px' }"
+        :mask-closable="false"
+        @update:show="groupNameEditing = $event"
+      >
+        <NInput
+          :value="groupNameInput"
+          :maxlength="40"
+          show-count
+          :placeholder="$t('wecom.groupNamePlaceholder')"
+          @update:value="groupNameInput = $event"
+          @keyup.enter="submitGroupName"
+        />
+        <template #footer>
+          <div class="notice-modal-footer">
+            <NButton size="small" @click="groupNameEditing = false">{{ $t('common.cancel') }}</NButton>
+            <NButton size="small" type="primary" :loading="groupNameSaving" @click="submitGroupName">
+              {{ $t('common.confirm') }}
+            </NButton>
+          </div>
+        </template>
       </NModal>
     </template>
 
@@ -1603,5 +1960,99 @@ function openGroupFile(file: FileListItem) {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* ────────── 20261109：群管理增强样式 ────────── */
+
+/* 群成员可点击（群主/管理员才有操作菜单） */
+.gp-member-clickable {
+  cursor: pointer;
+}
+
+.gp-member-clickable:hover .gp-member-name {
+  color: rgb(var(--primary-color));
+}
+
+/* 成员角色/禁言小标签 */
+.gp-member-tag {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: rgb(var(--primary-color));
+  color: #fff;
+  font-size: 9px;
+  line-height: 13px;
+  vertical-align: 1px;
+}
+
+.gp-member-tag-muted {
+  background: #f0a020;
+}
+
+/* 可编辑行（群名称）：整行点击进入编辑 */
+.gp-row-clickable {
+  cursor: pointer;
+}
+
+.gp-row-clickable:hover .gp-row-value {
+  color: rgb(var(--primary-color));
+}
+
+.gp-row-value-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gp-row-edit {
+  flex-shrink: 0;
+  color: var(--text-3, #999);
+}
+
+/* 群管理操作区（退群/解散） */
+.gp-section-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* 成员操作弹窗内容 */
+.gp-member-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gp-member-action-meta {
+  font-size: 12px;
+  color: var(--text-2, #666);
+}
+
+/* 群文件工具栏（搜索 + 回填） */
+.gp-files-toolbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.gp-files-toolbar > :first-child {
+  flex: 1;
+}
+
+/* 群文件加载更多 */
+.gp-files-more {
+  padding: 8px 0;
+  border: none;
+  background: none;
+  color: rgb(var(--primary-color));
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.gp-files-more:disabled {
+  color: var(--text-3, #999);
+  cursor: default;
 }
 </style>
