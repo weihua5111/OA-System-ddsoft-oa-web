@@ -1056,7 +1056,8 @@ onMounted(() => {
                     </div>
                   </div>
                   <template #action>
-                    <NSpace justify="center" size="small" @click.stop>
+                    <!-- 20261109-chenweihua：查看/编辑/删除强制单行，卡片变窄时不再折成两行 -->
+                    <NSpace justify="center" :size="6" :wrap="false" @click.stop>
                       <NButton text size="small" type="primary" @click="openApp(app)">查看</NButton>
                       <NButton text size="small" type="primary" @click="handleEditApp(app)">编辑</NButton>
                       <NPopconfirm @positive-click="() => handleDeleteApp(app)">
