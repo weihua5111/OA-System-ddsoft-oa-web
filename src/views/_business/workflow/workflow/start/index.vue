@@ -28,17 +28,20 @@ import {
   NImagePreview,
   NInput,
   NModal,
+  NPagination,
   NSelect,
   NSpace,
   NSpin,
   NStatistic,
   NTabPane,
   NTabs,
+  NTooltip,
   NTree,
   useDialog,
   useMessage
 } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
+import { GridOutline, ListOutline } from '@vicons/ionicons5';
 import {
   fetchCancelFavoriteByProcKey,
   fetchCancelFavoriteProcess,
@@ -111,6 +114,12 @@ interface FlowDefinitionExtra {
 const activeTab = ref<string>('recent');
 const loading = ref(false);
 const treeLoading = ref(false);
+/**
+ * 视图模式：grid=宫格卡片，list=原表格
+ * @description 默认宫格，与「业务申办(external)」页保持一致
+ */
+type ViewMode = 'grid' | 'list';
+const viewMode = ref<ViewMode>('grid');
 // 20260719-正在收藏中的流程ID集合，用于防止快速重复点击触发防重提交误拦
 const favoritingIds = ref<Set<string>>(new Set());
 
@@ -254,7 +263,12 @@ const startForm = reactive({
   subscribe: true
 });
 const startLoading = ref(false);
-const directStartLoading = ref(false);
+/**
+ * 正在发起中的流程 id 集合
+ * @description 防重按流程隔离：只有被点击的那张卡片/那一行按钮进入 loading，
+ *              其他流程的「在线办理」仍可正常点击，不会被拖住。
+ */
+const startingIds = ref<Set<string>>(new Set());
 
 // 发起弹窗流程详情
 const selectedFlowDetail = ref<FlowDefinition | null>(null);
@@ -340,7 +354,7 @@ const flowTableColumns = computed(() => [
           {
             size: 'small',
             type: 'primary',
-            loading: directStartLoading.value,
+            loading: startingIds.value.has(row.id),
             disabled: (row as any).status === 'deleted',
             onClick: () => handleStartFlow(row)
           },
@@ -454,6 +468,42 @@ const filteredFlowList = computed(() => {
   );
 });
 
+// ==================== 宫格卡片辅助 ====================
+/** 流程未配置图标底色时的默认调色板，按序号取色避免整屏同色 */
+const ICON_PALETTE = ['#3b82f6', '#8b5cf6', '#0ea5e9', '#10b981', '#f59e0b', '#f43f5e', '#14b8a6'];
+
+/**
+ * 计算宫格卡片图标底色
+ * @param flow 流程定义
+ * @param index 列表序号
+ */
+function iconStyle(flow: FlowDefinition, index: number) {
+  const color = flow.color || ICON_PALETTE[index % ICON_PALETTE.length];
+  return {
+    backgroundColor: `color-mix(in srgb, ${color} 14%, transparent)`,
+    borderColor: `color-mix(in srgb, ${color} 22%, transparent)`,
+    color
+  };
+}
+
+/**
+ * 宫格卡片分类名
+ * @description 后端 list 优先下发 categoryName，缺失时用分类树映射兜底（与表格「分类」列口径一致）
+ */
+function flowCategoryName(flow: FlowDefinition): string {
+  if (flow.categoryName) return flow.categoryName;
+  const cid = flow.categoryId;
+  return (cid && categoryNameMap.value[String(cid)]) || '未分类';
+}
+
+/**
+ * 宫格卡片管理部门名
+ * @description deptName 优先，缺失时按 deptId 反查部门映射（与表格「管理部门」列口径一致）
+ */
+function flowDeptName(flow: FlowDefinition): string {
+  return flow.deptName || resolveDeptNames(flow.deptId, undefined) || '未分配';
+}
+
 // ==================== 方法 ====================
 
 /** 加载分类树 */
@@ -552,53 +602,53 @@ function handleSearch() {
  * 点击「在线办理」：
  * 流程开启了「使用帮助」时先进入帮助详情页，真正新建流程交给详情页的「立即在线办理」；
  * 未开启（含配置服务不可用）保持原逻辑：启用引导走引导页，否则直接调用发起接口。
+ * 防重按流程隔离：只锁当前流程 id，其他流程的按钮不受影响。
  */
 async function handleStartFlow(flow: FlowDefinition) {
-  if (directStartLoading.value) return;
-  // 查开关期间给按钮 loading，同时避免连点发出多次查询
-  directStartLoading.value = true;
-  let helpEnabled = false;
+  const flowId = String(flow.id);
+  if (startingIds.value.has(flowId)) return;
+  startingIds.value.add(flowId);
   try {
-    helpEnabled = await isHelpEnabled(String(flow.id ?? ''));
-  } catch {
-    helpEnabled = false;
+    let helpEnabled = false;
+    // 查开关期间按钮已有 loading，天然挡住本流程的连点
+    try {
+      helpEnabled = await isHelpEnabled(flowId);
+    } catch {
+      helpEnabled = false;
+    }
+    if (helpEnabled) {
+      router.push({
+        path: '/workflow/workflow/hall-config/preview',
+        // 站内跳转也要显式全屏，否则会被当成应用内导航套上后台框架、内容区无法铺满。
+        // procKey 必须随链接带过去：帮助页的「立即在线办理」发起流程时后端 Flowable 强依赖它，
+        // 只带 definitionId 的旧链接虽然能回查，但多一次请求且链接失效时会发起失败。
+        query: {
+          definitionId: String(flow.id ?? ''),
+          name: flow.name ?? '',
+          procKey: String(flow.key ?? ''),
+          _full: '1'
+        }
+      });
+      return;
+    }
+    // 引导发起状态：1=启用引导，跳转到引导页；0=不启用直接发起
+    const bootCreateStatus = (flow as any).bootCreateStatus;
+    if (Number(bootCreateStatus) === 1) {
+      router.push({ path: `/workflow/guide/${flow.id}` });
+      return;
+    }
+    // 传统模式：跳过弹窗，直接调用发起接口新建流程
+    await handleDirectStart(flow);
   } finally {
-    directStartLoading.value = false;
+    startingIds.value.delete(flowId);
   }
-  if (helpEnabled) {
-    router.push({
-      path: '/workflow/workflow/hall-config/preview',
-      // 站内跳转也要显式全屏，否则会被当成应用内导航套上后台框架、内容区无法铺满。
-      // procKey 必须随链接带过去：帮助页的「立即在线办理」发起流程时后端 Flowable 强依赖它，
-      // 只带 definitionId 的旧链接虽然能回查，但多一次请求且链接失效时会发起失败。
-      query: {
-        definitionId: String(flow.id ?? ''),
-        name: flow.name ?? '',
-        procKey: String(flow.key ?? ''),
-        _full: '1'
-      }
-    });
-    return;
-  }
-  // 引导发起状态：1=启用引导，跳转到引导页；0=不启用直接发起
-  const bootCreateStatus = (flow as any).bootCreateStatus;
-  if (Number(bootCreateStatus) === 1) {
-    router.push({ path: `/workflow/guide/${flow.id}` });
-    return;
-  }
-  // 传统模式：跳过弹窗，直接调用发起接口新建流程
-  handleDirectStart(flow);
 }
 
 /**
  * 直接发起流程（不弹框）
- * @description 点击"在线办理"且未启用引导时直接调用发起接口，标题默认使用流程名称
+ * @description 在途判重由 handleStartFlow 的 startingIds 统一负责，这里只做请求与结果处理
  */
 async function handleDirectStart(flow: FlowDefinition) {
-  // 20261104-chenweihua：请求层的判重已删除（它只比 url+请求体，误伤了参数在 query 上的正常连续操作），
-  // 防重下沉到这里：上一条发起还没回来就再点，直接忽略，按钮已有 loading 反馈。
-  if (directStartLoading.value) return;
-  directStartLoading.value = true;
   try {
     const res = await fetchStartProcess({
       procId: flow.id ?? '',
@@ -627,8 +677,6 @@ async function handleDirectStart(flow: FlowDefinition) {
     loadCounts();
   } catch {
     message.error($t('workflow.fail'));
-  } finally {
-    directStartLoading.value = false;
   }
 }
 
@@ -1091,29 +1139,38 @@ function removeAriaHiddenFocusGuard() {
           </NGi>
         </NGrid>
 
-        <!-- 顶部Tab + 搜索操作栏（同一行） -->
-        <div class="no-tabs-underline mt-0 flex items-center justify-between gap-3">
+        <!-- 顶部Tab + 搜索操作栏（强制同一行、垂直居中） -->
+        <div class="start-toolbar no-tabs-underline mt-0">
           <NTabs v-model:value="activeTab" type="line" animated class="min-w-0 flex-1" @update:value="handleTabChange">
             <NTabPane name="recent">
               <template #tab>
                 <!-- 计数直接拼在标题后（最近(3)），与左侧分类树「财务审批(2)」的展示口径一致 -->
-                <span>最近<span v-if="counts.recent > 0">({{ counts.recent }})</span></span>
+                <span>
+                  最近
+                  <span v-if="counts.recent > 0">({{ counts.recent }})</span>
+                </span>
               </template>
             </NTabPane>
             <NTabPane name="all">
               <template #tab>
-                <span>所有<span v-if="counts.query > 0">({{ counts.query }})</span></span>
+                <span>
+                  所有
+                  <span v-if="counts.query > 0">({{ counts.query }})</span>
+                </span>
               </template>
             </NTabPane>
             <NTabPane name="favorite">
               <template #tab>
-                <span>收藏<span v-if="counts.favorite > 0">({{ counts.favorite }})</span></span>
+                <span>
+                  收藏
+                  <span v-if="counts.favorite > 0">({{ counts.favorite }})</span>
+                </span>
               </template>
             </NTabPane>
           </NTabs>
 
           <!-- 搜索和操作栏 -->
-          <div class="flex flex-shrink-0 items-center gap-3">
+          <div class="start-toolbar-actions">
             <NInput
               v-model:value="searchKeyword"
               :placeholder="$t('workflow.searchPlaceholder')"
@@ -1136,14 +1193,111 @@ function removeAriaHiddenFocusGuard() {
                 </template>
                 {{ $t('common.refresh') }}
               </NButton>
+
+              <!-- 视图切换：默认宫格，与业务申办(external)页一致 -->
+              <div class="view-switch" role="group" aria-label="视图模式">
+                <NTooltip>
+                  <template #trigger>
+                    <button
+                      type="button"
+                      class="view-btn"
+                      :class="{ active: viewMode === 'grid' }"
+                      aria-label="宫格视图"
+                      @click="viewMode = 'grid'"
+                    >
+                      <NIcon aria-hidden="true"><GridOutline /></NIcon>
+                    </button>
+                  </template>
+                  宫格视图
+                </NTooltip>
+                <NTooltip>
+                  <template #trigger>
+                    <button
+                      type="button"
+                      class="view-btn"
+                      :class="{ active: viewMode === 'list' }"
+                      aria-label="列表视图"
+                      @click="viewMode = 'list'"
+                    >
+                      <NIcon aria-hidden="true"><ListOutline /></NIcon>
+                    </button>
+                  </template>
+                  列表视图
+                </NTooltip>
+              </div>
             </NSpace>
           </div>
         </div>
 
-        <!-- 业务列表（表格） -->
+        <!-- 业务列表：宫格 / 表格两种视图 -->
         <div class="mt-4">
+          <!-- 宫格视图 -->
+          <div v-if="viewMode === 'grid' && filteredFlowList.length > 0" class="start-grid">
+            <article v-for="(flow, index) in filteredFlowList" :key="flow.id" class="start-card">
+              <div class="card-top">
+                <div class="flow-icon" :style="iconStyle(flow, index)">
+                  <NImage
+                    v-if="flow.icon"
+                    :src="flow.icon"
+                    :preview-disabled="true"
+                    width="28"
+                    height="28"
+                    object-fit="contain"
+                  />
+                  <span v-else>{{ flow.name?.charAt(0) || 'W' }}</span>
+                </div>
+                <div class="card-heading">
+                  <div class="flow-name" :title="flow.name">{{ flow.name }}</div>
+                </div>
+                <!-- 收藏 / 取消收藏：与表格操作列同一逻辑 -->
+                <NTooltip>
+                  <template #trigger>
+                    <NButton
+                      size="tiny"
+                      quaternary
+                      circle
+                      :loading="favoritingIds.has(flow.id)"
+                      :disabled="favoritingIds.has(flow.id)"
+                      @click="handleToggleFavorite(flow, $event)"
+                    >
+                      <template #icon>
+                        <NIcon aria-hidden="true">
+                          <Icon
+                            :icon="flow.collection ? 'material-symbols:star' : 'material-symbols:star-outline'"
+                            :class="flow.collection ? 'text-yellow-500' : 'text-gray-400'"
+                          />
+                        </NIcon>
+                      </template>
+                    </NButton>
+                  </template>
+                  {{ flow.collection ? '取消收藏' : '收藏' }}
+                </NTooltip>
+              </div>
+              <p class="flow-desc" :title="flow.description">{{ flow.description || '暂无流程说明' }}</p>
+              <div class="card-footer">
+                <div class="footer-left">
+                  <span class="footer-hint" :title="flowCategoryName(flow)">{{ flowCategoryName(flow) }}</span>
+                  <span class="footer-hint" :title="flowDeptName(flow)">{{ flowDeptName(flow) }}</span>
+                </div>
+                <NSpace class="footer-actions" :size="6" :wrap="false">
+                  <NButton size="small" @click="handleViewImage(flow, $event)">流程图</NButton>
+                  <NButton
+                    size="small"
+                    type="primary"
+                    :loading="startingIds.has(flow.id)"
+                    :disabled="flow.status === 'deleted'"
+                    @click="handleStartFlow(flow)"
+                  >
+                    在线办理
+                  </NButton>
+                </NSpace>
+              </div>
+            </article>
+          </div>
+
+          <!-- 列表视图（表格） -->
           <NDataTable
-            v-if="filteredFlowList.length > 0"
+            v-else-if="viewMode === 'list' && filteredFlowList.length > 0"
             :columns="flowTableColumns"
             :data="filteredFlowList"
             :loading="loading"
@@ -1155,6 +1309,19 @@ function removeAriaHiddenFocusGuard() {
           />
 
           <NEmpty v-else :description="$t('workflow.noProcesses')" class="mt-8" />
+
+          <!-- 宫格分页：表格自带分页，宫格需单独渲染 -->
+          <div v-if="viewMode === 'grid' && filteredFlowList.length > 0" class="grid-pagination">
+            <NPagination
+              :page="pagination.page"
+              :page-size="pagination.pageSize"
+              :page-sizes="pagination.pageSizes"
+              :item-count="paginationReactive.itemCount"
+              show-size-picker
+              @update:page="pagination.onChange"
+              @update:page-size="pagination.onUpdatePageSize"
+            />
+          </div>
         </div>
       </NCard>
 
@@ -1268,5 +1435,200 @@ function removeAriaHiddenFocusGuard() {
 /* 仅本区域内的 Tabs 去掉底部灰线，不影响其他页面 */
 .no-tabs-underline :deep(.n-tabs .n-tabs-nav--line-type.n-tabs-nav--top .n-tabs-nav-scroll-content) {
   border-bottom: none !important;
+}
+
+/* ========== 顶部 Tab + 搜索操作栏：同一行、垂直居中 ========== */
+.start-toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Tab 区域可压缩，避免把右侧搜索栏挤出可视区 */
+.start-toolbar :deep(.n-tabs) {
+  min-width: 0;
+}
+
+.start-toolbar :deep(.n-tabs-nav) {
+  margin-bottom: 0;
+}
+
+.start-toolbar-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* 本页卡片去掉内容区上下内边距，首屏更紧凑 */
+:deep(.n-card > .n-card-content) {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* ========== 视图切换（与业务申办 external 页一致） ========== */
+.view-switch {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  margin-left: 4px;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
+  border-radius: 9px;
+  background: var(--fill-2, #f7f8fa);
+}
+
+.view-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-3, #888);
+  font-size: 16px;
+  cursor: pointer;
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+
+.view-btn:hover {
+  color: rgb(var(--primary-color, 22 93 255));
+}
+
+.view-btn.active {
+  background: var(--surface-bg-color, #fff);
+  color: rgb(var(--primary-color, 22 93 255));
+  box-shadow: var(--shadow-1, 0 2px 8px rgba(0, 0, 0, 0.06));
+}
+
+/* ========== 宫格视图 ========== */
+.start-grid {
+  display: grid;
+  /* auto-fill 保证卡片等宽，不足一行时不会被拉成通栏 */
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  gap: 16px;
+}
+
+.start-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 196px;
+  padding: 16px;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
+  border-radius: 12px;
+  background: var(--surface-bg-color, #fff);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.start-card:hover {
+  transform: translateY(-3px);
+  border-color: rgb(var(--primary-color, 22 93 255) / 45%);
+  box-shadow: var(--shadow-2, 0 10px 24px -8px rgba(0, 0, 0, 0.12));
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.flow-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: 20px;
+  font-weight: 600;
+  overflow: hidden;
+}
+
+.card-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.flow-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-1, #1a1a1a);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flow-desc {
+  flex: 1;
+  margin: 14px 0 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-2, #666);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
+}
+
+/* 左侧「分类 / 部门」纵向两行，部门单独一行 */
+.footer-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.footer-hint {
+  max-width: 100%;
+  font-size: 12px;
+  color: var(--text-3, #888);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* 操作按钮固定在右侧，与左侧两行文字保持同一行并垂直居中 */
+.footer-actions {
+  flex-shrink: 0;
+}
+
+.grid-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+@media (max-width: 720px) {
+  .start-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
