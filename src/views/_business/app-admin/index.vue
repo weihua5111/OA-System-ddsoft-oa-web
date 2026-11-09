@@ -423,6 +423,9 @@ const legacyColumns = computed(() => [
   {
     title: '操作',
     key: 'actions',
+    // 20261110-chenweihua：查看/编辑/删除三个文字按钮 + 间距约需 108px，再加单元格左右 24px 内边距，
+    // 列宽不足会自动换行；固定 140px 保证一行放得下
+    width: 140,
     align: 'center' as const,
     render: (row: App) =>
       h(NSpace, { justify: 'center' }, () => [
