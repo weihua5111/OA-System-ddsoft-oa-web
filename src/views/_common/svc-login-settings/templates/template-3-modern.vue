@@ -141,7 +141,8 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   .deco-2 { width:200px; height:200px; bottom:-60px; left:-60px; }
   .deco-3 { width:120px; height:120px; top:40%; right:20%; background:rgba(255,255,255,0.05); }
   .form-side { width:460px; display:flex; align-items:center; justify-content:center; background:var(--surface-bg-color); }
-  .form-container { width:100%; max-width:360px; background:rgba(255,255,255,0.7); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); border-radius:16px; padding:40px 32px; box-shadow:0 8px 32px rgba(0,0,0,0.08); border:1px solid rgba(255,255,255,0.6); }
+  /* 20261109-chenweihua：与 scoped 样式保持同步，移除卡片效果 */
+  .form-container { width:100%; max-width:360px; background:transparent; padding:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
   .form-header { margin-bottom:28px; }
   .form-title { font-size:24px; font-weight:700; color:#1f2937; margin-bottom:6px; }
   .form-subtitle { font-size:13px; color:#6b7280; }
@@ -435,16 +436,15 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   justify-content: center;
   background: var(--surface-bg-color);
 }
+/* 20261109-chenweihua：按需求移除玻璃质感卡片效果，表单区直接贴背景展示 */
 .form-container {
   width: 100%;
   max-width: 360px;
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-radius: 16px;
-  padding: 40px 32px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .form-header {
   margin-bottom: 28px;
