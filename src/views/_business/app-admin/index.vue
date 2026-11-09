@@ -391,6 +391,9 @@ const legacyColumns = computed(() => [
   {
     title: '创建时间',
     key: 'createtime',
+    // 20261110-chenweihua：「2026-11-09 23:27:42」约 135px，加上单元格左右 24px 内边距固定 170px，
+    // 避免自适应宽度把它挤成两行
+    width: 170,
     align: 'center' as const,
     render: (row: any) => row.createtime || row.createTime || '-'
   },
