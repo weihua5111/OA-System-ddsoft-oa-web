@@ -305,6 +305,8 @@ function buildQuery(): AppBusinessPageQuery {
     formId: columnConfig.value.formId || undefined,
     stepId: columnConfig.value.stepId || undefined,
     stepKey: activeStep.value || 'null',
+    // 只让后端返回步骤条上真正展示的步骤计数
+    stepKeys: stepItems.value.map((item: any) => String(item.key)),
     columns: buildColumns()
   };
 }
@@ -695,7 +697,8 @@ onMounted(async () => {
               />
             </div>
 
-            <div v-if="total > 0" class="bt-pagination">
+            <!-- 分页条常显：数据为 0 时也允许调整每页条数 -->
+            <div class="bt-pagination">
               <NPagination
                 :page="page"
                 :page-size="pageSize"

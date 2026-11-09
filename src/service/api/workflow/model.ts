@@ -551,6 +551,8 @@ export interface AppBusinessPageQuery {
   stepId?: string;
   /** 步骤条筛选：空/null=全部，finish=已办结，其它=当前步骤 ID */
   stepKey?: string;
+  /** 步骤条上展示的步骤 ID（只返回这些步骤的实例数，减少响应体） */
+  stepKeys?: string[];
   /** 字段列配置 */
   columns?: AppBusinessColumn[];
 }

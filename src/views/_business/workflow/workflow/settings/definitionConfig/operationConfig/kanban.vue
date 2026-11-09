@@ -547,14 +547,16 @@ function hideEdittable(index: number, label: string, type: string) {
     <NForm style="margin-top: 2px" v-bind="formItemLayout">
       <!-- tab步骤条配置 - 2026-11-09 chenweihua：按需求去掉「tab步骤条」label -->
       <NFormItem>
-        <!-- 2026-11-09：业务名称，用于业务表格页标题（为空时用流程名称） -->
-        <span class="column-config__label">业务名称</span>
-        <NInput
-          :value="flowkbSet.businessName || ''"
-          placeholder="请输入业务名称"
-          style="width: 180px; margin-right: 10px"
-          @update:value="handleBusinessNameChange"
-        />
+        <!-- 2026-11-09：业务名称与输入框单独占一行，下方「是否启用」与步骤勾选项另起一行 -->
+        <div class="column-config__name-row">
+          <span class="column-config__label">业务名称</span>
+          <NInput
+            :value="flowkbSet.businessName || ''"
+            placeholder="请输入业务名称"
+            style="width: 180px"
+            @update:value="handleBusinessNameChange"
+          />
+        </div>
         <NCheckbox :checked="tabFlag" style="margin-right: 10px" @update:checked="isEnable('tab')">是否启用</NCheckbox>
 
         <div v-for="(item, index) in stepKbList" :key="index" style="display: inline-block">
@@ -786,5 +788,14 @@ function hideEdittable(index: number, label: string, type: string) {
   flex: none;
   color: #333;
   font-size: 14px;
+}
+
+/* 业务名称单独一行：占满整行并强制换行，勾选项自然落到下一行 */
+.column-config__name-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 8px;
 }
 </style>
