@@ -619,7 +619,8 @@ onMounted(() => {
             部署
           </NButton>
           <!-- 原 definition 页「画流程图」入口迁移到这里：复杂流程仍用完整编辑器 -->
-          <NButton size="small" tertiary title="复杂流程请在这里打开完整 BPMN 设计器" @click="openFullEditor()">
+          <!-- 2026-11-09 chenweihua：与【部署】保持一致，改成主色按钮，避免弱化成 tertiary 后用户找不到入口 -->
+          <NButton size="small" type="primary" title="复杂流程请在这里打开完整 BPMN 设计器" @click="openFullEditor()">
             完成流程图编辑器
           </NButton>
         </template>
