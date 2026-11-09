@@ -115,6 +115,13 @@ export function useDefinitionActions(options: {
   const authorityDrawerVisible = ref(false);
   const authorityDefinitionId = ref<string>('');
 
+  // ==================== 应用配置弹窗状态 ====================
+  /** 2026-11-09 chenweihua：「应用看板」从步骤设置页移出，改为流程定义级配置 */
+  const appConfigModalVisible = ref(false);
+  const appConfigDefinitionId = ref<string>('');
+  /** 步骤表单配置按版本隔离，统计字段选择时需要当前版本号 */
+  const appConfigProcVersion = ref<number>(1);
+
   // ==================== 外部使用地址弹窗状态 ====================
   const externalUseModalVisible = ref(false);
   /** 完整的「外部申请地址」（origin + 后端 /workflow/external/link 返回的站内路径），可直接发给外部系统 */
@@ -135,6 +142,8 @@ export function useDefinitionActions(options: {
     { key: 'workName', label: '名称' },
     { key: 'property', label: '属性' },
     { key: 'number', label: '编号' },
+    // 2026-11-09 chenweihua：「应用看板」由步骤设置页移入本菜单，并更名「应用配置」
+    { key: 'appConfig', label: '应用配置' },
     { key: 'delete', label: '删除', type: 'error' },
     { key: 'purge', label: '彻底删除', type: 'error' }
   ];
@@ -344,6 +353,19 @@ export function useDefinitionActions(options: {
     setNumberDefinitionId.value = row.id;
     setNumberModalVisible.value = true;
     recordModelOpLog(row, 'number');
+  }
+
+  /**
+   * 应用配置 - 弹窗形式
+   *
+   * 2026-11-09 chenweihua：原「应用看板」是步骤设置页的 Tab，按步骤各存一份；
+   * 现改为整条流程一份，入口放在定义列表「更多」菜单，配置存 fe_wf_model.kb_set。
+   */
+  function handleAppConfig(row: FlowDefinition) {
+    appConfigDefinitionId.value = row.id;
+    appConfigProcVersion.value = Number((row as DefinitionRow).procVersion ?? row.version ?? 1) || 1;
+    appConfigModalVisible.value = true;
+    recordModelOpLog(row, 'appConfig');
   }
 
   async function handleDelete(row: FlowDefinition) {
@@ -597,6 +619,9 @@ export function useDefinitionActions(options: {
         case 'number':
           handleSetNumber(row);
           break;
+        case 'appConfig':
+          handleAppConfig(row);
+          break;
         case 'delete':
           if (window.confirm('确认删除该流程？')) {
             await handleDelete(row);
@@ -668,6 +693,9 @@ export function useDefinitionActions(options: {
     workNameExpressionProcVersion,
     authorityDrawerVisible,
     authorityDefinitionId,
+    appConfigModalVisible,
+    appConfigDefinitionId,
+    appConfigProcVersion,
     externalUseModalVisible,
     externalUseAddress,
     externalUseQueryApi,
@@ -688,6 +716,7 @@ export function useDefinitionActions(options: {
     handleWorkNameExpression,
     handleAuthority,
     handleSetNumber,
+    handleAppConfig,
     handleDelete,
     handleRestore,
     handlePurge,

@@ -69,7 +69,6 @@ import LedgerConfig from './components/LedgerConfig.vue';
 // "Failed to resolve component: DataOperation"（Vue warn）且整个 Tab 空白。
 import DataOperation from './dataOperation/index.vue';
 import OperationConfig from './operationConfig/index.vue'; // 【新增】联动操作
-import KanbanConfig from './operationConfig/kanban.vue'; // 【新增】应用看板
 import Splicing from './operationConfig/splicing.vue'; // 【新增】拼接设置
 // 20261013-chenweihua：SSE 实时推送已抽为 composable（本组件 8849 行，需减重）。
 // 原内联实现连同注释与三条约定（服务基址 / 连接票据 / 重连换票）一并迁入该文件。
@@ -1115,9 +1114,6 @@ const operationConfigs = ref<Record<string, Record<string, any>>>({});
 
 /** 拼接设置配置 - 【新增：对齐tr splicingSet Tab】 */
 const splicingConfigs = ref<Record<string, Record<string, any>>>({});
-
-/** 应用看板配置 - 【新增：对齐tr kanbanConfig Tab】 */
-const kanbanConfigs = ref<Record<string, Record<string, any>>>({});
 
 /** 联动操作配置（flowSet） - 【懒加载优化】 */
 const flowSetConfigs = ref<Record<string, Record<string, any>>>({});
@@ -3666,19 +3662,6 @@ function updateDataOperationConfigs(stepKey: string, val: any[]) {
   if (curFlowNodeData.value && activeStepKey.value === stepKey) {
     curFlowNodeData.value.flowSet = JSON.parse(JSON.stringify(val));
     curFlowNodeData.value.dataOperation = JSON.parse(JSON.stringify(val));
-  }
-}
-
-/** 更新看板配置 */
-function updateKanbanConfigs(stepKey: string, val: Record<string, any>) {
-  if (!stepKey) return;
-  kanbanConfigs.value[stepKey] = val;
-  // allFlowNodeData 同时写一份（handleSave 通过 nodeData.flowkbSet 兜底），curFlowNodeData 也同步刷新子组件 props。
-  if (allFlowNodeData.value[stepKey]) {
-    allFlowNodeData.value[stepKey].flowkbSet = JSON.parse(JSON.stringify(val));
-  }
-  if (curFlowNodeData.value && activeStepKey.value === stepKey) {
-    curFlowNodeData.value.flowkbSet = JSON.parse(JSON.stringify(val));
   }
 }
 
@@ -8265,17 +8248,10 @@ watch(
                 />
               </NTabPane>
 
-              <!-- 应用看板 - 【新增对齐tr: kanbanConfig Tab】 -->
-              <NTabPane v-if="!isSpecialStep" name="kanbanConfig">
-                <template #tab>应用看板</template>
-                <KanbanConfig
-                  style="height: 85vh"
-                  :step-list="steps"
-                  :all-flow-node-data="allFlowNodeData"
-                  :flowkb-set="curFlowNodeData?.flowkbSet"
-                  @update:flowkb-set="val => updateKanbanConfigs(activeStepKey, val)"
-                />
-              </NTabPane>
+              <!--
+ 2026-11-09 chenweihua：「应用看板」Tab 已移出步骤设置页，
+                   改为流程定义列表「操作 → 更多 → 应用配置」，配置存 fe_wf_model.kb_set 
+-->
 
               <!-- 拼接设置 - 【新增对齐tr: splicingSet Tab】 -->
               <NTabPane v-if="!isSpecialStep" name="splicingSet">

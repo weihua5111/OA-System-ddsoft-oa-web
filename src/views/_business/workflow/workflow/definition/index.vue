@@ -55,6 +55,8 @@ defineOptions({ name: 'WorkflowDefinitionIndex' });
  */
 const ProcessDefAddModal = defineAsyncComponent(() => import('../settings/ProcessDefAddModal.vue'));
 const SetNumberModal = defineAsyncComponent(() => import('./components/SetNumberModal.vue'));
+// 2026-11-09 chenweihua：原步骤设置页的「应用看板」改为流程定义级「应用配置」，入口在操作列「更多」
+const AppConfigModal = defineAsyncComponent(() => import('./components/AppConfigModal.vue'));
 const WorkNameExpressionModal = defineAsyncComponent(() => import('./components/WorkNameExpressionModal.vue'));
 const ModelOpLogPanel = defineAsyncComponent(() => import('./components/ModelOpLogPanel.vue'));
 
@@ -92,6 +94,9 @@ const {
   workNameExpressionProcVersion,
   authorityDrawerVisible,
   authorityDefinitionId,
+  appConfigModalVisible,
+  appConfigDefinitionId,
+  appConfigProcVersion,
   externalUseModalVisible,
   externalUseAddress,
   externalUseQueryApi,
@@ -312,6 +317,13 @@ onMounted(() => {
       v-model:visible="setNumberModalVisible"
       :definition-id="setNumberDefinitionId"
       @success="loadData"
+    />
+
+    <!-- 2026-11-09：应用配置弹窗（原步骤设置页的「应用看板」，改为整条流程一份配置） -->
+    <AppConfigModal
+      v-model:visible="appConfigModalVisible"
+      :definition-id="appConfigDefinitionId"
+      :proc-version="appConfigProcVersion"
     />
 
     <!-- 2026-11-03：引导配置弹窗暂时注释，与「使用帮助」（独立配置页 /workflow/workflow/hall-config）功能重复。 -->

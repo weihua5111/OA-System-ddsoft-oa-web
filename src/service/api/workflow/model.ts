@@ -476,3 +476,32 @@ export function fetchRecordModelOpLog(data: {
     data
   });
 }
+
+/**
+ * 获取流程定义级「应用配置」
+ *
+ * 2026-11-09 chenweihua：「应用看板」从步骤设置页移出后，配置改为整条流程一份，
+ * 由流程定义列表「操作 → 更多 → 应用配置」打开弹窗读写，后端落在 fe_wf_model.kb_set。
+ *
+ * @param definitionId fe_wf_model 主键
+ */
+export function fetchGetAppConfig(definitionId: string | number) {
+  return request<Record<string, any>>({
+    url: `/workflow/model/app-config/${definitionId}`,
+    method: 'get'
+  });
+}
+
+/**
+ * 保存流程定义级「应用配置」（整体覆盖）
+ *
+ * @param definitionId fe_wf_model 主键
+ * @param data 看板配置对象（结构由 kanban.vue 维护）
+ */
+export function fetchSaveAppConfig(definitionId: string | number, data: Record<string, any>) {
+  return request<void>({
+    url: `/workflow/model/app-config/${definitionId}`,
+    method: 'post',
+    data
+  });
+}
