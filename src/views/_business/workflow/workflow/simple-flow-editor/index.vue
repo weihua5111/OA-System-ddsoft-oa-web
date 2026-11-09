@@ -584,7 +584,8 @@ onMounted(() => {
 
 <template>
   <div class="simple-flow-page">
-    <div class="sf-topbar">
+    <!-- 20261109-chenweihua：只读查看（发起页【流程图】）时整页只保留流程图，顶栏 / 底栏都不渲染 -->
+    <div v-if="!forcedReadonly" class="sf-topbar">
       <div class="sf-head">
         <span class="sf-title">流程图</span>
         <!-- 极简版定位：只画三类节点 + 连线，不是完整编辑器的替换 -->
@@ -653,7 +654,8 @@ onMounted(() => {
       <FlowCanvas v-else ref="canvasRef" :graph="graph" :readonly="isReadonly" @change="onCanvasChange" />
     </div>
 
-    <div class="sf-footer">
+    <!-- 只读查看同样不渲染底栏（校验结果 / 模式说明），把整屏留给画布 -->
+    <div v-if="!forcedReadonly" class="sf-footer">
       <NAlert v-if="validation.errors.length" type="error" :bordered="false" class="sf-validate">
         <div v-for="(item, index) in validation.errors.slice(0, 4)" :key="index">{{ item }}</div>
         <div v-if="validation.errors.length > 4">另有 {{ validation.errors.length - 4 }} 项问题</div>

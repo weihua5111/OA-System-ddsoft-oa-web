@@ -1844,7 +1844,8 @@ defineExpose({ getGraph, resetView, fitView });
     </svg>
 
     <!-- 画布顶部居中的悬浮工具条：节点工具 + 撤销重做 + 剪贴板 + 对齐 + 网格 + 整理 -->
-    <div class="canvas-toolbar">
+    <!-- 20261109-chenweihua：只读查看时工具条全部置灰无意义，直接不渲染，画面只留流程图 -->
+    <div v-if="!readonly" class="canvas-toolbar">
       <button
         v-for="tool in nodeTools"
         :key="tool.kind"
