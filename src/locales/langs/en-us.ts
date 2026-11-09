@@ -4803,6 +4803,7 @@ const local: App.I18n.Schema = {
     groupNoticeRequired: 'Please enter the group notice',
     groupNoticePublished: 'Group notice published',
     groupNoticePublishFailed: 'Failed to publish the group notice',
+    groupNoticeReadCount: '{count} read',
     groupAppsEmpty: 'No group apps configured',
     groupMemberRemove: 'Remove from group',
     groupMemberRemoveConfirm: 'Remove this member from the group?',

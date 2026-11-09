@@ -28,6 +28,7 @@ import {
   fetchGroupInfo,
   fetchGroupMembers,
   fetchLeaveGroup,
+  fetchMarkAnnouncementRead,
   fetchPublishAnnouncement,
   fetchRemoveGroupMember,
   fetchSetGroupAllMute,
@@ -336,7 +337,16 @@ async function loadGroupInfo() {
 /* ────────── 群公告 ────────── */
 
 /** 群公告列表（后端倒序，第一条即最新公告） */
-const announcements = ref<{ id: string; content: string; publisherName: string; publishTime: string }[]>([]);
+const announcements = ref<
+  {
+    id: string;
+    content: string;
+    publisherName: string;
+    publishTime: string;
+    isRead: boolean;
+    readCount: number;
+  }[]
+>([]);
 const latestAnnouncement = computed(() => announcements.value[0] || null);
 
 /** 发布公告弹窗状态 */
@@ -361,8 +371,20 @@ async function loadAnnouncements() {
         id: String(item.id ?? ''),
         content: String(item.content),
         publisherName: item.publisherName || '',
-        publishTime: item.publishTime || ''
+        publishTime: item.publishTime || '',
+        isRead: Boolean(item.isRead),
+        readCount: Number(item.readCount) || 0
       }));
+    // 面板已展示最新公告，视为已读：失败不影响面板加载，成功后本地回填已读人数
+    const latest = announcements.value[0];
+    if (latest && !latest.isRead) {
+      fetchMarkAnnouncementRead(gid, latest.id)
+        .then(() => {
+          latest.isRead = true;
+          latest.readCount += 1;
+        })
+        .catch(() => undefined);
+    }
   } catch {
     announcements.value = [];
   }
@@ -872,6 +894,10 @@ async function backfillGroupFiles() {
             {{ latestAnnouncement.content }}
           </span>
           <span v-else-if="!canManageGroup" class="gp-row-value">{{ $t('wecom.groupNoticeEmpty') }}</span>
+          <!-- 已读人数：让群主/管理员直观看到公告触达情况 -->
+          <span v-if="latestAnnouncement" class="gp-notice-read">
+            {{ $t('wecom.groupNoticeReadCount', { count: latestAnnouncement.readCount }) }}
+          </span>
           <button v-if="canManageGroup" type="button" class="gp-notice-btn" @click="openNoticeEditor">
             {{ latestAnnouncement ? $t('wecom.groupNoticeEdit') : $t('wecom.groupNoticePublish') }}
           </button>
@@ -1907,6 +1933,14 @@ async function backfillGroupFiles() {
   color: rgb(var(--primary-color));
   font-size: 12px;
   cursor: pointer;
+}
+
+/* 群公告已读人数：小号灰字，不抢公告内容 */
+.gp-notice-read {
+  flex-shrink: 0;
+  margin-left: 8px;
+  font-size: 11px;
+  color: var(--text-3, #999);
 }
 
 .gp-notice-btn:hover {

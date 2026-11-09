@@ -203,6 +203,11 @@ export function fetchPublishAnnouncement(groupId: string, content: string) {
   return request.post('/fe/im/announcement/publish', null, { params: { groupId, content } });
 }
 
+/** 20261109：标记群公告已读（幂等，重复调用不重复计已读人数） */
+export function fetchMarkAnnouncementRead(groupId: string, announcementId: string) {
+  return request.post('/fe/im/announcement/read', null, { params: { groupId, announcementId } });
+}
+
 // ==================== 通讯录 ====================
 
 /** 获取通讯录数据 */

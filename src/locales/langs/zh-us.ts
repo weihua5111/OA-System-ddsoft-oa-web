@@ -5237,6 +5237,7 @@ const local: App.I18n.Schema = {
     groupNoticeRequired: '请输入群公告内容',
     groupNoticePublished: '群公告已发布',
     groupNoticePublishFailed: '发布群公告失败',
+    groupNoticeReadCount: '已读 {count}',
     groupAppsEmpty: '未配置群应用',
     groupMemberRemove: '移出群聊',
     groupMemberRemoveConfirm: '确定将该成员移出群聊？',
