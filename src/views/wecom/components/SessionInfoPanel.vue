@@ -30,6 +30,7 @@ import {
   fetchLeaveGroup,
   fetchPublishAnnouncement,
   fetchRemoveGroupMember,
+  fetchSetGroupAllMute,
   fetchSetGroupMute,
   fetchSetGroupRole,
   fetchTransferGroupOwner,
@@ -307,8 +308,14 @@ async function loadGroupMembers() {
   }
 }
 
-/** 群详情：除了群应用/群文件夹，还带群名称，改名后无需刷新页面即可回显 */
-const groupInfo = ref<{ groupName?: string; appListJson?: string; folderId?: string; folderName?: string }>({});
+/** 群详情：除了群应用/群文件夹，还带群名称与全员禁言状态，改名/开关后无需刷新页面即可回显 */
+const groupInfo = ref<{
+  groupName?: string;
+  appListJson?: string;
+  folderId?: string;
+  folderName?: string;
+  allMuted?: boolean;
+}>({});
 
 /** 拉取群详情；非群聊或群 ID 为空时清空 */
 async function loadGroupInfo() {
@@ -623,6 +630,25 @@ async function toggleGroupMute(value: boolean) {
   }
 }
 
+/** 全员禁言开关（仅群主可操作）：开启后普通成员不能发言，群主与管理员不受限制 */
+const allMuteLoading = ref(false);
+const allMuted = computed(() => Boolean(groupInfo.value.allMuted));
+async function toggleAllMute(value: boolean) {
+  const gid = groupId.value;
+  if (!gid || allMuteLoading.value) return;
+  allMuteLoading.value = true;
+  try {
+    await fetchSetGroupAllMute(gid, value);
+    // 本地回填开关状态，避免为一次开关再拉一遍群详情
+    groupInfo.value = { ...groupInfo.value, allMuted: value };
+    message.success(value ? $t('wecom.groupAllMuteOnSuccess') : $t('wecom.groupAllMuteOffSuccess'));
+  } catch (err: any) {
+    message.error(err?.message || $t('wecom.groupAllMuteFailed'));
+  } finally {
+    allMuteLoading.value = false;
+  }
+}
+
 /** 头像加载失败时隐藏 img，露出底下的姓名首字（不显示破图） */
 function hideBrokenGroupAvatar(e: Event) {
   const img = e.target as HTMLImageElement;
@@ -876,6 +902,11 @@ async function backfillGroupFiles() {
         <div class="gp-row">
           <span class="gp-row-label">{{ $t('wecom.groupMute') }}</span>
           <NSwitch :value="muteOn" :loading="muteLoading" size="small" @update:value="toggleGroupMute" />
+        </div>
+        <!-- 全员禁言：仅群主可操作，开启后普通成员不能发言 -->
+        <div v-if="isGroupOwner" class="gp-row">
+          <span class="gp-row-label">{{ $t('wecom.groupAllMute') }}</span>
+          <NSwitch :value="allMuted" :loading="allMuteLoading" size="small" @update:value="toggleAllMute" />
         </div>
         <div class="gp-row">
           <span class="gp-row-label">{{ $t('wecom.groupRemindWay') }}</span>

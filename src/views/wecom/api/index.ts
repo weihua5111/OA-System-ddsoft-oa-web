@@ -168,6 +168,11 @@ export function fetchSetGroupMute(groupId: string, userId: string, mute: boolean
   });
 }
 
+/** 20261109：开启/关闭全员禁言（仅群主；开启后普通成员不能发言） */
+export function fetchSetGroupAllMute(groupId: string, allMuted: boolean) {
+  return request.post('/fe/im/group/allMute', null, { params: { groupId, allMuted } });
+}
+
 /** 获取可拉入群的用户 */
 export function fetchAvailableMembers(groupId: string) {
   return request.get('/fe/im/group/availableMembers', { params: { groupId } });
