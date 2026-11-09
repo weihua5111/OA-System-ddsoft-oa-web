@@ -3914,7 +3914,8 @@ const local: App.I18n.Schema = {
     closeRight: '关闭右侧',
     closeAll: '关闭全部',
     pin: '固定标签页',
-    unpin: '取消固定'
+    unpin: '取消固定',
+    openInNewWindow: '新窗口打开'
   },
   icon: {
     themeConfig: '主题配置',
@@ -5186,6 +5187,9 @@ const local: App.I18n.Schema = {
     groupRemindAll: '全部消息',
     groupImportantNotify: '重要消息仍然通知',
     groupFolder: '群文件夹',
+    groupFilesTitle: '群文件',
+    groupFilesEmpty: '暂无群文件',
+    groupFilesLoadFailed: '加载群文件失败',
     groupNoticePublish: '发布',
     groupNoticeEdit: '修改',
     groupNoticePlaceholder: '请输入群公告内容',

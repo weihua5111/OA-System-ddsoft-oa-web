@@ -2290,7 +2290,8 @@ const local: App.I18n.Schema = {
     closeRight: 'Close Right',
     closeAll: 'Close All',
     pin: 'Pin Tab',
-    unpin: 'Unpin Tab'
+    unpin: 'Unpin Tab',
+    openInNewWindow: 'Open in New Window'
   },
   icon: {
     themeConfig: 'Theme Configuration',
@@ -4752,6 +4753,9 @@ const local: App.I18n.Schema = {
     groupRemindAll: 'All messages',
     groupImportantNotify: 'Still notify important messages',
     groupFolder: 'Group Folder',
+    groupFilesTitle: 'Group Files',
+    groupFilesEmpty: 'No group files yet',
+    groupFilesLoadFailed: 'Failed to load group files',
     groupNoticePublish: 'Publish',
     groupNoticeEdit: 'Edit',
     groupNoticePlaceholder: 'Enter the group notice',

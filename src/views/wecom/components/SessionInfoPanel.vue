@@ -12,12 +12,14 @@
 import { computed, ref, watch } from 'vue';
 import { NButton, NInput, NModal, NPopconfirm, NSwitch, useMessage } from 'naive-ui';
 import { getImUserStatus } from '@/service/api/im-status';
+import { fileChildren } from '@/service/api/filemanager';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import type { FileListItem } from '@/types/api/filemanager';
 import { $t } from '@/locales';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
 import AddGroupMemberDialog from '@/views/_business/im/im/components/AddGroupMemberDialog.vue';
 import MyDevicesPanel from '@/views/_business/im/im/components/MyDevicesPanel.vue';
-import { resolveImAvatarUrl } from '@/views/_business/im/im/utils/media-url';
+import { resolveImAvatarUrl, resolveImStaticUrl } from '@/views/_business/im/im/utils/media-url';
 import { sessionPeerId } from '@/views/_business/im/im/utils/im-ids';
 import { getCurrentUserId } from '@/views/_business/im/im/utils/user-cache';
 import {
@@ -416,16 +418,16 @@ async function removeMember(member: GroupMemberView) {
 watch(
   () => [isGroup.value, groupId.value, props.session?.sessionId] as const,
   () => {
-    void loadGroupMembers();
-    void loadGroupInfo();
-    void loadAnnouncements();
+    loadGroupMembers().catch(() => undefined);
+    loadGroupInfo().catch(() => undefined);
+    loadAnnouncements().catch(() => undefined);
   },
   { immediate: true }
 );
 
 /** 添加成员成功后刷新成员列表 */
 function onMembersAdded() {
-  void loadGroupMembers();
+  loadGroupMembers().catch(() => undefined);
 }
 
 /** 消息免打扰开关（复用系统会话的免打扰接口，群聊同样生效） */
@@ -494,6 +496,65 @@ const groupApps = computed(() => {
 
 /** 群文件夹名称（建群时配置才有值） */
 const groupFolderName = computed(() => groupInfo.value.folderName || '');
+
+/* ────────── 群文件（建群时绑定的文件管理目录） ────────── */
+
+/** 群文件弹窗状态与列表 */
+const groupFilesVisible = ref(false);
+const groupFilesLoading = ref(false);
+const groupFiles = ref<FileListItem[]>([]);
+
+/**
+ * 加载群文件夹下的文件。
+ * 群聊中发送的图片/视频/文件会由后端同步登记到该目录，这里只做展示。
+ */
+async function loadGroupFiles() {
+  const folderId = Number(groupInfo.value.folderId || '');
+  if (!Number.isFinite(folderId) || folderId <= 0) {
+    groupFiles.value = [];
+    return;
+  }
+  groupFilesLoading.value = true;
+  try {
+    const res: any = await fileChildren(folderId, '0', 1, 100);
+    const body: any = res?.data ?? res;
+    const raw: FileListItem[] = Array.isArray(body) ? body : (body?.list ?? []);
+    // 只展示文件，目录不作为群文件条目
+    groupFiles.value = raw.filter(item => item.fileType !== 'folder' && item.fileType !== 'dir');
+  } catch {
+    groupFiles.value = [];
+    message.error($t('wecom.groupFilesLoadFailed'));
+  } finally {
+    groupFilesLoading.value = false;
+  }
+}
+
+/** 打开群文件弹窗（每次打开都刷新，保证刚发送的文件可见） */
+function openGroupFiles() {
+  if (!groupInfo.value.folderId) return;
+  groupFilesVisible.value = true;
+  loadGroupFiles().catch(() => undefined);
+}
+
+/** 文件大小格式化（B/KB/MB/GB），未知返回占位符 */
+function formatFileSize(size?: number | null) {
+  if (!size || size < 0) return '—';
+  if (size < 1024) return `${size} B`;
+  const units = ['KB', 'MB', 'GB'];
+  let value = size / 1024;
+  let index = 0;
+  while (value >= 1024 && index < units.length - 1) {
+    value /= 1024;
+    index += 1;
+  }
+  return `${value.toFixed(1)} ${units[index]}`;
+}
+
+/** 打开群文件：静态附件直接新窗口打开，其余走文件管理下载端点会丢失鉴权，故统一用 fileHref */
+function openGroupFile(file: FileListItem) {
+  const href = resolveImStaticUrl(file.fileHref || '');
+  if (href) window.open(href, '_blank', 'noopener');
+}
 </script>
 
 <template>
@@ -560,10 +621,11 @@ const groupFolderName = computed(() => groupInfo.value.folderName || '');
             {{ latestAnnouncement ? $t('wecom.groupNoticeEdit') : $t('wecom.groupNoticePublish') }}
           </button>
         </div>
-        <!-- 群文件夹：建群时配置了才展示 -->
-        <div v-if="groupFolderName" class="gp-row">
+        <!-- 群文件夹：建群时配置了才展示；点击查看群聊中发送过的文件 -->
+        <div v-if="groupFolderName" class="gp-row gp-row-folder" @click="openGroupFiles">
           <span class="gp-row-label">{{ $t('wecom.groupFolder') }}</span>
           <span class="gp-row-value gp-folder" :title="groupFolderName">{{ groupFolderName }}</span>
+          <CarbonIcon name="chevron-right" :size="12" class="gp-folder-arrow" />
         </div>
       </div>
 
@@ -592,32 +654,35 @@ const groupFolderName = computed(() => groupInfo.value.folderName || '');
         </div>
         <div class="gp-row">
           <span class="gp-row-label">{{ $t('wecom.groupImportantNotify') }}</span>
-          <NSwitch v-model:value="importantNotify" size="small" />
+          <NSwitch :value="importantNotify" size="small" @update:value="importantNotify = $event" />
         </div>
       </div>
 
       <AddGroupMemberDialog
-        v-model:visible="addMemberVisible"
+        :visible="addMemberVisible"
         :group-id="groupId"
         :existing-member-ids="existingMemberIds"
+        @update:visible="addMemberVisible = $event"
         @success="onMembersAdded"
       />
 
       <!-- 发布/修改群公告 -->
       <NModal
-        v-model:show="noticeVisible"
+        :show="noticeVisible"
         preset="card"
         :title="$t('wecom.groupNoticePublish')"
         :style="{ width: '420px' }"
         :mask-closable="false"
+        @update:show="noticeVisible = $event"
       >
         <NInput
-          v-model:value="noticeContent"
+          :value="noticeContent"
           type="textarea"
           :rows="5"
           :maxlength="500"
           show-count
           :placeholder="$t('wecom.groupNoticePlaceholder')"
+          @update:value="noticeContent = $event"
         />
         <template #footer>
           <div class="notice-modal-footer">
@@ -627,6 +692,32 @@ const groupFolderName = computed(() => groupInfo.value.folderName || '');
             </NButton>
           </div>
         </template>
+      </NModal>
+
+      <!-- 群文件：展示群文件夹中的聊天文件 -->
+      <NModal
+        :show="groupFilesVisible"
+        preset="card"
+        :title="$t('wecom.groupFilesTitle')"
+        :style="{ width: '460px' }"
+        @update:show="groupFilesVisible = $event"
+      >
+        <div v-if="groupFilesLoading" class="gp-files-empty">{{ $t('common.loading') }}</div>
+        <div v-else-if="groupFiles.length" class="gp-files-list">
+          <button
+            v-for="file in groupFiles"
+            :key="file.id"
+            type="button"
+            class="gp-file-item"
+            :title="file.fileName"
+            @click="openGroupFile(file)"
+          >
+            <CarbonIcon name="document" :size="16" class="gp-file-icon" />
+            <span class="gp-file-name">{{ file.fileName }}</span>
+            <span class="gp-file-size">{{ formatFileSize(file.fileSize) }}</span>
+          </button>
+        </div>
+        <div v-else class="gp-files-empty">{{ $t('wecom.groupFilesEmpty') }}</div>
       </NModal>
     </template>
 
@@ -759,10 +850,11 @@ const groupFolderName = computed(() => groupInfo.value.folderName || '');
       每次打开都会重新挂载 → 组件内 onMounted 的设备列表请求即为最新数据，无需额外刷新逻辑。
     -->
     <NModal
-      v-model:show="devicesVisible"
+      :show="devicesVisible"
       preset="card"
       :title="$t('wecom.realtimeStatus')"
       :style="{ width: '420px', maxWidth: '92vw' }"
+      @update:show="devicesVisible = $event"
     >
       <MyDevicesPanel />
     </NModal>
@@ -1438,6 +1530,72 @@ const groupFolderName = computed(() => groupInfo.value.folderName || '');
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 群文件夹行：整行可点击查看群文件 */
+.gp-row-folder {
+  cursor: pointer;
+}
+
+.gp-row-folder:hover .gp-folder {
+  color: rgb(var(--primary-color));
+}
+
+.gp-folder-arrow {
+  flex-shrink: 0;
+  color: var(--text-3, #999);
+}
+
+/* 群文件列表 */
+.gp-files-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.gp-file-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 4px;
+  border: none;
+  border-bottom: 1px solid var(--divider-color, #f0f0f0);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gp-file-item:hover {
+  background: var(--hover-color, rgba(0, 0, 0, 0.03));
+}
+
+.gp-file-icon {
+  flex-shrink: 0;
+  color: rgb(var(--primary-color));
+}
+
+.gp-file-name {
+  flex: 1;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--text-1, #333);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gp-file-size {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--text-3, #999);
+}
+
+.gp-files-empty {
+  padding: 24px 0;
+  font-size: 12px;
+  color: var(--text-3, #999);
+  text-align: center;
 }
 
 /* 公告弹窗底部按钮 */
