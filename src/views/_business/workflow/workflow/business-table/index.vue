@@ -102,13 +102,6 @@ const stepPosition = computed(() => (appConfig.value?.listStep?.listPosition ===
 /** 当前选中的步骤：null 全部 / finish 已办结 / 其它为步骤 ID */
 const activeStep = ref('null');
 
-/**
- * 当前选中步骤在步骤条中的下标。
- * 用于把「选中步骤之前」的步骤渲染成已完成（浅蓝圆点 + 对勾），与参考效果一致；
- * 返回 -1（选中项不在配置里）时不标记任何完成态。
- */
-const activeIndex = computed(() => stepItems.value.findIndex((item: any) => String(item.key) === activeStep.value));
-
 /** 各步骤实例数：步骤 ID -> 数量；null=全部，finish=已办结 */
 const stepCounts = ref<Record<string, number>>({});
 
@@ -116,6 +109,12 @@ const stepCounts = ref<Record<string, number>>({});
 function stepCount(key: string) {
   const value = Number(stepCounts.value?.[key] ?? 0);
   return Number.isFinite(value) ? value : 0;
+}
+
+/** 步骤显示文本：实例数为 0 时不带括号，避免出现「部门审核(0)」 */
+function stepLabel(item: any) {
+  const count = stepCount(item.key);
+  return count > 0 ? `${item.label}(${count})` : String(item.label || '');
 }
 
 // ==================== 列定义 ====================
@@ -695,37 +694,14 @@ onMounted(async () => {
                 :key="item.key"
                 type="button"
                 class="bt-step"
-                :class="{
-                  'is-active': activeStep === item.key,
-                  'is-done': index < activeIndex
-                }"
-                :title="`${item.label}(${stepCount(item.key)})`"
+                :class="{ 'is-active': activeStep === item.key }"
+                :title="stepLabel(item)"
                 @click="handleStepClick(item.key)"
               >
-                <!--
-                  默认样式：编号圆点；当前步骤之前的步骤显示为已完成（浅蓝底 + 对勾）。
-                  迷你样式不使用对勾，始终显示编号（点选只切换高亮态）。
-                -->
-                <span v-if="stepStyle === '1' || stepStyle === '2'" class="bt-step__icon">
-                  <svg
-                    v-if="index < activeIndex && stepStyle === '1'"
-                    class="bt-step__check"
-                    viewBox="0 0 12 12"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M1.6 6.3 4.5 9.2 10.4 2.8"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
-                  </svg>
-                  <template v-else>{{ index + 1 }}</template>
-                </span>
-                <!-- 步骤名与实例数：默认/迷你样式都显示在圆点右侧 -->
-                <span class="bt-step__label">{{ item.label }}({{ stepCount(item.key) }})</span>
+                <!-- 默认/迷你样式：编号圆点；点击步骤只切换高亮，不把前面的步骤标成已完成 -->
+                <span v-if="stepStyle === '1' || stepStyle === '2'" class="bt-step__icon">{{ index + 1 }}</span>
+                <!-- 步骤名与实例数：实例数为 0 时只显示步骤名 -->
+                <span class="bt-step__label">{{ stepLabel(item) }}</span>
                 <!-- 步骤间箭头：默认/迷你样式在相邻步骤之间画向右箭头（位置=左时由 CSS 隐藏） -->
                 <span
                   v-if="(stepStyle === '1' || stepStyle === '2') && index < stepItems.length - 1"
@@ -1044,11 +1020,10 @@ onMounted(async () => {
 }
 
 /*
-样式 1「默认步骤条」：编号圆点 + 文字（步骤名(实例数)） + 步骤间连接线。
-状态色对齐参考效果：
-  已完成 = 浅蓝底 + 蓝色对勾，连接线蓝色；
-  当前   = 蓝底白字；
-  未开始 = 灰底灰字、灰色文字与灰色连接线。
+样式 1「默认步骤条」：编号圆点 + 文字（步骤名(实例数)） + 步骤间箭头。
+状态色：
+  当前   = 蓝底白字 + 深色加粗文字；
+  未选中 = 灰底灰字、灰色文字与灰色箭头。
 */
 .bt-stepbar.style-1 {
   flex-wrap: nowrap;
@@ -1093,11 +1068,6 @@ onMounted(async () => {
     background-color 0.15s ease;
 }
 
-.bt-step__check {
-  width: 12px;
-  height: 12px;
-}
-
 /* 步骤间箭头：横向连接线 + 右端箭头头部 */
 .bt-step__line {
   position: relative;
@@ -1120,23 +1090,9 @@ onMounted(async () => {
   transform: translateY(-50%) rotate(45deg);
 }
 
-.bt-stepbar.style-1 .bt-step.is-done .bt-step__icon {
-  color: #007aff;
-  background-color: #e8f3ff;
-}
-
 .bt-stepbar.style-1 .bt-step.is-active .bt-step__icon {
   color: #fff;
   background-color: #007aff;
-}
-
-/* 已完成步骤之后的箭头为蓝色（当前步骤之后的保持灰色） */
-.bt-stepbar.style-1 .bt-step.is-done .bt-step__line {
-  background-color: #007aff;
-}
-
-.bt-stepbar.style-1 .bt-step.is-done .bt-step__line::after {
-  border-color: #007aff;
 }
 
 .bt-stepbar.style-1 .bt-step__label {
@@ -1144,12 +1100,8 @@ onMounted(async () => {
   white-space: nowrap;
 }
 
-.bt-stepbar.style-1 .bt-step.is-done .bt-step__label,
 .bt-stepbar.style-1 .bt-step.is-active .bt-step__label {
   color: #1d2129;
-}
-
-.bt-stepbar.style-1 .bt-step.is-active .bt-step__label {
   font-weight: 600;
 }
 
@@ -1186,18 +1138,9 @@ onMounted(async () => {
   white-space: nowrap;
 }
 
-.bt-stepbar.style-2 .bt-step.is-done .bt-step__label,
 .bt-stepbar.style-2 .bt-step.is-active .bt-step__label {
   color: #1d2129;
-}
-
-.bt-stepbar.style-2 .bt-step.is-active .bt-step__label {
   font-weight: 600;
-}
-
-.bt-stepbar.style-2 .bt-step.is-done .bt-step__icon {
-  color: #007aff;
-  background-color: #e8f3ff;
 }
 
 .bt-stepbar.style-2 .bt-step.is-active .bt-step__icon {
@@ -1206,18 +1149,9 @@ onMounted(async () => {
   box-shadow: 0 0 0 3px #e8f3ff;
 }
 
-.bt-stepbar.style-2 .bt-step.is-done .bt-step__line {
-  background-color: #007aff;
-}
-
-.bt-stepbar.style-2 .bt-step.is-done .bt-step__line::after {
-  border-color: #007aff;
-}
-
 /*
-位置=左：默认/迷你样式改为纵向排列。
-圆点与文字仍在同一行，步骤之间用一条竖线连接（用相邻步骤的 ::before 绘制，
-不占用额外的 DOM），已完成步骤之后的竖线为蓝色。
+位置=左：默认/迷你样式改为纵向排列，圆点与文字仍在同一行。
+纵向模式不需要步骤之间的连接线，直接隐藏箭头。
 */
 .bt-layout.pos-left .bt-stepbar.style-1,
 .bt-layout.pos-left .bt-stepbar.style-2 {
@@ -1234,33 +1168,10 @@ onMounted(async () => {
   width: 100%;
 }
 
-/* 纵向模式下隐藏横向连接线 */
+/* 纵向模式下不显示步骤间箭头/连线 */
 .bt-layout.pos-left .bt-stepbar.style-1 .bt-step__line,
 .bt-layout.pos-left .bt-stepbar.style-2 .bt-step__line {
   display: none;
-}
-
-.bt-layout.pos-left .bt-stepbar.style-1 .bt-step + .bt-step::before,
-.bt-layout.pos-left .bt-stepbar.style-2 .bt-step + .bt-step::before {
-  position: absolute;
-  top: -4px;
-  left: 17px;
-  width: 2px;
-  height: 8px;
-  content: '';
-  background-color: #e5e6eb;
-}
-
-/* 迷你圆点更小且上下留白更多：竖线更长，并左移到与圆心对齐（步骤条有 6px 内边距） */
-.bt-layout.pos-left .bt-stepbar.style-2 .bt-step + .bt-step::before {
-  top: -6px;
-  left: 15px;
-  height: 12px;
-}
-
-.bt-layout.pos-left .bt-stepbar.style-1 .bt-step.is-done + .bt-step::before,
-.bt-layout.pos-left .bt-stepbar.style-2 .bt-step.is-done + .bt-step::before {
-  background-color: #007aff;
 }
 
 /* 样式 3「菜单样式」：菜单项选中态为浅色块 */
@@ -1313,7 +1224,8 @@ onMounted(async () => {
 
 .bt-toolbar {
   display: flex;
-  flex-wrap: wrap;
+  /* 步骤条、漏斗按钮、新建按钮永远保持同一行（步骤条内部横向滚动） */
+  flex-wrap: nowrap;
   gap: 12px;
   /* 步骤条、筛选按钮、新建按钮统一在工具栏内垂直居中 */
   align-items: center;
@@ -1327,7 +1239,8 @@ onMounted(async () => {
   position: relative;
   display: flex;
   flex: 0 1 auto;
-  flex-wrap: wrap;
+  /* 漏斗按钮始终与新建按钮同一行 */
+  flex-wrap: nowrap;
   gap: 8px;
   align-items: center;
   justify-content: flex-end;
