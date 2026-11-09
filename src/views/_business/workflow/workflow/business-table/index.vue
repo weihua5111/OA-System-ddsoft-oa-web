@@ -22,7 +22,7 @@ import { type VNode, computed, h, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NButton, NDataTable, NDatePicker, NIcon, NInput, NPagination, NSelect, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { AddOutline } from '@vicons/ionicons5';
+import { AddOutline, CloseCircleOutline } from '@vicons/ionicons5';
 import { fetchStartProcess } from '@/service/api/workflow';
 import {
   type AppBusinessColumn,
@@ -507,6 +507,12 @@ function handleStarterConfirm(users: any[]) {
   starterName.value = String(user.name || '');
 }
 
+/** 清空新建人筛选：选中后点按钮右侧的 ×，与其它可清空筛选项行为一致（点「搜索」生效） */
+function handleStarterClear() {
+  starter.value = null;
+  starterName.value = '';
+}
+
 function handleBusinessTypeChange(value: string | number | null) {
   businessType.value = value === null || value === undefined ? null : String(value);
 }
@@ -734,9 +740,16 @@ onMounted(async () => {
                     <SvgIcon icon="mdi:magnify" class="bt-icon" />
                   </template>
                 </NInput>
-                <!-- 新建人：使用项目统一的人员选择器（单选），值为 sys_user:{id} -->
+                <!-- 新建人：使用项目统一的人员选择器（单选），值为 sys_user:{id}；选中后可点右侧 × 清空 -->
                 <NButton class="bt-filter-user" @click="userSelectorRef?.show()">
-                  {{ starterName || '选择新建人' }}
+                  <span class="bt-filter-user__text">{{ starterName || '选择新建人' }}</span>
+                  <NIcon
+                    v-if="starterName"
+                    class="bt-filter-user__clear"
+                    :component="CloseCircleOutline"
+                    aria-label="清空新建人"
+                    @click.stop="handleStarterClear"
+                  />
                 </NButton>
                 <NDatePicker
                   :value="dateRange"
@@ -1288,6 +1301,32 @@ onMounted(async () => {
 /* 新建人按钮：宽度与其它筛选项一致 */
 .bt-filter-user {
   width: 150px;
+}
+
+/* 新建人按钮内容：名称左对齐占满，选中后右侧显示清空图标 */
+.bt-filter-user :deep(.n-button__content) {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-width: 0;
+}
+
+.bt-filter-user__text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bt-filter-user__clear {
+  flex-shrink: 0;
+  color: #c9cdd4;
+  cursor: pointer;
+}
+
+.bt-filter-user__clear:hover {
+  color: #86909c;
 }
 
 .bt-toolbar__right {
