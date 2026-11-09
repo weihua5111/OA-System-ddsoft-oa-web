@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, type UploadFile } from 'element-plus';
 import { flowInstApi } from '@/service/api/flowInstApi';
 import { useAuthStore } from '@/store/modules/auth';
 import { getFileType } from '@/utils/common';
-import { getAuthorization } from '@/service/request/shared';
+import { type FormCreateFileInfo, createElUploadRequest } from '../form-create-upload';
 
 interface Column {
   type?: string;
@@ -53,9 +53,50 @@ const option = reactive({
 
 const page = reactive<Record<string, any>>({});
 
-const uploadHeaders = {
-  Authorization: getAuthorization() || ''
-};
+const handleUploadRequest = createElUploadRequest();
+
+/**
+ * 20261109-chenweihua-ElUpload 不派发 @change，原实现上传成功后 row[col.prop] 一直是空。
+ * 这里在 on-success 里显式回写 fileHref 并触发行公式。
+ */
+interface UploadCell {
+  row: any;
+  col: any;
+}
+
+function handleUploadSuccess(info: FormCreateFileInfo, file: UploadFile, cell: UploadCell) {
+  const { row, col } = cell;
+  const list: any[] = Array.isArray(row[col.prop]) ? row[col.prop] : [];
+  const next = list.filter((item: any) => item.uid !== file.uid);
+  next.push({
+    uid: file.uid,
+    name: info.fileName,
+    url: info.fileHref,
+    fileHref: info.fileHref,
+    size: info.fileSize,
+    status: 'success'
+  });
+  row[col.prop] = next;
+  handleCellChange(next, row, getValueIndex(row), col);
+}
+
+function handleUploadError(error: Error) {
+  ElMessage.error(`上传失败: ${error.message}`);
+}
+
+/** 同上：:file-list 是单向绑定，删除后也要显式回写，否则已删文件仍在提交值里 */
+function handleUploadRemove(_file: UploadFile, fileList: UploadFile[], cell: UploadCell) {
+  const { row, col } = cell;
+  row[col.prop] = fileList.map(item => ({
+    uid: item.uid,
+    name: item.name,
+    url: item.url,
+    fileHref: (item as UploadFile & { fileHref?: string }).fileHref || item.url || '',
+    size: item.size,
+    status: item.status
+  }));
+  handleCellChange(row[col.prop], row, getValueIndex(row), col);
+}
 
 // 动态列（排除第一列序号列）
 const dynamicColumns = computed(() => {
@@ -466,15 +507,17 @@ onMounted(() => {
               @change="val => handleCellChange(val, row, $index, col)"
             />
 
-            <!-- 上传 -->
+            <!-- 20261109-chenweihua-上传走统一接口，成功回调把 fileHref 回写行数据 -->
             <ElUpload
               v-else-if="col.type === 'upload'"
               :file-list="row[col.prop] || []"
-              action="/api/upload"
-              :headers="uploadHeaders"
+              action="#"
+              :http-request="handleUploadRequest"
               :show-file-list="true"
               size="small"
-              @change="val => handleCellChange(val, row, $index, col)"
+              :on-success="(info, file) => handleUploadSuccess(info, file, { row, col })"
+              :on-error="handleUploadError"
+              :on-remove="(file, list) => handleUploadRemove(file, list, { row, col })"
             >
               <ElButton size="small" type="primary">上传</ElButton>
             </ElUpload>

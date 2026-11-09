@@ -3,8 +3,9 @@
  * 企业微信 - 应用页面
  * 展示所有业务应用，支持分类切换和搜索
  * 20261106-T6：分类与应用全部来自后端接口，与工作台「系统应用」卡同一数据源，不再用 data.ts 演示数据。
- * 20261109-chenweihua：独立页（/wecom/apps-standalone）传 pageVisibleOnly，只取应用分类表单里
- * 「应用页面显示」开关打开的分类；壳内 /wecom/apps 不传，仍用全量分类，展示逻辑不变。
+ * 20261109-chenweihua：独立页（/wecom/apps-standalone）传 useAppAdminSource，分类与应用改用
+ * /app-admin 同源数据（getTree + findSubscriptAppList + appGroup 归组），在 /app-admin 新建的
+ * 分类与应用可直接呈现；壳内 /wecom/apps 不传，仍走全量分类与 /{id}/apps，展示逻辑不变。
  */
 import { computed, onMounted, ref } from 'vue';
 // 20261101-chenweihua：顶部 4 张宣传图卡片使用的图片资源。
@@ -13,9 +14,14 @@ import {
   type AppClassify,
   type ClassifyAppLink,
   fetchGetAllAppClassifyList,
-  fetchGetAppPageClassifyList,
   fetchGetClassifyApps
 } from '@/service/api/app-classify';
+import {
+  type App as AdminApp,
+  type AppClassify as AdminAppClassify,
+  fetchGetAppClassifyTree,
+  fetchGetAppList
+} from '@/service/api/system/app-admin';
 import promoBanner1 from '@/assets/images/hall-banner-1.jpg';
 import promoBanner2 from '@/assets/images/hall-banner-2.jpg';
 import promoBanner3 from '@/assets/images/hall-banner-3.jpg';
@@ -24,14 +30,14 @@ import { $t } from '@/locales';
 import WecomIcon from './WecomIcon.vue';
 
 /**
- * 20261109-chenweihua：是否只展示「应用页面显示」开关打开的分类。
+ * 20261109-chenweihua：是否改用 /app-admin 的数据口径（分类树 + 应用 appGroup 归组）。
  * 默认 false，壳内 /wecom/apps 与画布内嵌不受影响；仅独立页显式传 true。
  */
 const props = withDefaults(
   defineProps<{
-    pageVisibleOnly?: boolean;
+    useAppAdminSource?: boolean;
   }>(),
-  { pageVisibleOnly: false }
+  { useAppAdminSource: false }
 );
 
 const emit = defineEmits<{
@@ -80,16 +86,89 @@ function toAppView(a: ClassifyAppLink, index: number): AppView {
   };
 }
 
+/** 分类集合变小时清掉已失效的选中态，否则筛选会停在一个不存在的分类上，页面看着像空数据 */
+function applyCategories(cats: CategoryView[]) {
+  if (activeCategoryId.value && !cats.some(c => c.id === activeCategoryId.value)) {
+    activeCategoryId.value = null;
+  }
+  categories.value = cats;
+}
+
 /**
- * 20261109-chenweihua：独立页只加载「应用页面显示」开关打开的分类，
- * 壳内仍加载全量分类（原有展示逻辑不变）；分类没返回就不会去拉它的应用，
- * 从数据入口保证「分类不显示则应用不显示」。单个分类失败只置空该分类，不回填演示数据。
+ * 20261109-chenweihua：独立页改用 /app-admin 同源数据。
+ * 分类来自 POST /sys/appAdminClassify/getTree（/app-admin 独立表 sys_app_admin_classify），
+ * 应用来自 GET /sys/form/app/findSubscriptAppList，
+ * 与 /app-admin 宫格视图一样按 app.appGroup（逗号分隔）归组；只展示分类表单里
+ * 「应用页面显示」已开启（showInApps='1'）且下面挂了应用的分类，
+ * 也不走 /{id}/apps 的 category_id 口径（该列在存量数据里全为空，应用永远取不到）。
+ * 未开开关或空分类都不渲染，避免 80+ 个空分类 pill 铺满筛选栏。
  */
+function flattenClassifyTree(nodes: AdminAppClassify[]): AdminAppClassify[] {
+  const flat: AdminAppClassify[] = [];
+  for (const node of nodes || []) {
+    if (node && node.id !== undefined && node.id !== null) {
+      flat.push(node);
+      if (node.children?.length) flat.push(...flattenClassifyTree(node.children));
+    }
+  }
+  return flat;
+}
+
+/** findSubscriptAppList 在不同版本返回裸数组或 { data: [] }，两种都兼容 */
+function unwrapAdminApps(data: unknown): AdminApp[] {
+  if (Array.isArray(data)) return data as AdminApp[];
+  const inner = (data as { data?: unknown } | null)?.data;
+  return Array.isArray(inner) ? (inner as AdminApp[]) : [];
+}
+
+/** /app-admin 应用模型 → 卡片模型；webIcon 是该页面实际用于卡片封面的字段 */
+function toAdminAppView(a: AdminApp, index: number): AppView {
+  const icon = a.webIcon || a.appIcon || '';
+  return {
+    id: String(a.id ?? `${a.appName ?? 'app'}-${index}`),
+    name: a.appName || '',
+    desc: a.appDescription || '',
+    // App 模型没有背景色字段，留空让卡片用默认主色
+    color: '',
+    icon,
+    iconName: icon && !isImgIcon(icon) ? icon : 'grid'
+  };
+}
+
+async function loadCategoriesFromAppAdmin() {
+  const [treeRes, appRes] = await Promise.all([fetchGetAppClassifyTree(), fetchGetAppList()]);
+  const tree: AdminAppClassify[] = treeRes.error ? [] : treeRes.data || [];
+  const apps = appRes.error ? [] : unwrapAdminApps(appRes.data);
+  const cats: CategoryView[] = flattenClassifyTree(tree)
+    // 分类表单「应用页面显示」才是展示开关；后端 getTree 不过滤，因为 /app-admin 管理页
+    // 需要看到全部分类，所以只在这里按开关收口。String() 兼容历史数据里的数字 1。
+    .filter(c => String(c.showInApps ?? '') === '1')
+    .map(c => {
+      const id = String(c.id);
+      const matched = apps.filter(a =>
+        String(a.appGroup || '')
+          .split(',')
+          .map(s => s.trim())
+          .includes(id)
+      );
+      return {
+        id,
+        name: c.groupName || c.classifyName || c.classifyCode || id,
+        icon: c.icon || '',
+        apps: matched.filter(a => a.appName).map(toAdminAppView)
+      };
+    })
+    .filter(c => c.apps.length > 0);
+  applyCategories(cats);
+}
+
 async function loadCategories() {
   try {
-    const { data, error } = props.pageVisibleOnly
-      ? await fetchGetAppPageClassifyList()
-      : await fetchGetAllAppClassifyList();
+    if (props.useAppAdminSource) {
+      await loadCategoriesFromAppAdmin();
+      return;
+    }
+    const { data, error } = await fetchGetAllAppClassifyList();
     if (error || !data) return;
     const cats: CategoryView[] = (data as AppClassify[]).map(c => ({
       id: String(c.id),
@@ -97,10 +176,6 @@ async function loadCategories() {
       icon: c.icon || '',
       apps: []
     }));
-    // 分类集合变小时清掉已失效的选中态，否则筛选会停在一个不存在的分类上，页面看着像空数据
-    if (activeCategoryId.value && !cats.some(c => c.id === activeCategoryId.value)) {
-      activeCategoryId.value = null;
-    }
     const results = await Promise.all(
       cats.map(async c => {
         try {
@@ -111,7 +186,7 @@ async function loadCategories() {
         }
       })
     );
-    categories.value = cats.map((c, i) => ({ ...c, apps: results[i] }));
+    applyCategories(cats.map((c, i) => ({ ...c, apps: results[i] })));
   } catch (err) {
     console.error('[WecomApps] 应用分类加载失败:', err);
   }

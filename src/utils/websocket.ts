@@ -331,14 +331,17 @@ export const initWebSocket = (url: string) => {
           const title = notice.moduleName || notice.functionName || '站内通知';
 
           // 写入通知 Store（内存列表 + 未读计数 +1）
-          useNoticeStore().addNotice({
+          // 20261109-chenweihua：改用 pushMessage —— 同一条消息在站内信与 IM 两个通道各推一次时，
+          // 未读角标只 +1（pushMessage 内部按「跳转地址+正文」去重）。
+          useNoticeStore().pushMessage({
             id: notice.id,
             title,
             message: content,
+            contentUrl: notice.contentUrl,
             read: false,
-            time: new Date().toLocaleString(getLocale())
+            time: new Date().toLocaleString(getLocale()),
+            kind: 'oa'
           });
-          useNoticeStore().incrementUnread();
 
           // 标已读：点击后调后端 readNotice 接口
           // 20261017-chenweihua：原裸 fetch 不带 Authorization/clientid，后端鉴权必 401。

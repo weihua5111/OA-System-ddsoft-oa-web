@@ -1,24 +1,47 @@
 <script setup lang="ts">
+/**
+ * 20261109-chenweihua：文件管理模块的文件选择器。
+ *
+ * <p>本组件此前只被同目录的 FileSelectorDemo 引用，且**从未真正工作过**：
+ * ① loadFileList 判的是 `res.code === 200`，但 request 层 transform 已把 R 外壳剥掉，
+ *    拿到的就是业务载荷本身，`res.code` 恒为 undefined ⇒ 列表永远为空；
+ * ② 选中态靠 `row.selected`，而 NDataTable 的 selection 列由组件内部维护 checkedKeys，
+ *    并不回写 row.selected ⇒ selectedFiles 永远为空 ⇒ 点「确认」永远提示"请选择文件"；
+ * ③ 目录翻页传的是 `parentId`，后端字段名是 `fileParentId`。</p>
+ *
+ * <p>本次一并修好，并接入流程步骤配置的「在线文档→选择模板」场景。</p>
+ */
 import { computed, h, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { Search } from '@element-plus/icons-vue';
 import * as fileApi from '@/service/api/filemanager';
 import { formatSize } from '@/utils/format-size';
+import type { FileListItem } from '@/types/api/filemanager';
 import { $t } from '@/locales';
 import FileIcons from './FileIcons.vue';
+import type { FileIconType } from './fileIconType';
 
-const props = defineProps<{
-  modelValue: boolean;
-  allowFolder?: boolean; // 是否允许选择文件夹
-  allowMultiple?: boolean; // 是否允许多选
-  accept?: string; // 接受的文件的MIME类型
-  maxSize?: number; // 最大文件大小(MB)
-}>();
+const props = withDefaults(
+  defineProps<{
+    modelValue: boolean;
+    /** 是否允许选择文件夹 */
+    allowFolder?: boolean;
+    /** 是否允许多选 */
+    allowMultiple?: boolean;
+    /** 弹窗标题 */
+    title?: string;
+  }>(),
+  {
+    allowFolder: false,
+    allowMultiple: false,
+    title: ''
+  }
+);
 
 const emit = defineEmits<{
   'update:modelValue': [value: boolean];
-  confirm: [files: any[]];
+  confirm: [files: FileListItem[]];
 }>();
 
 const message = useMessage();
@@ -28,8 +51,9 @@ const dialogVisible = computed({
   set: val => emit('update:modelValue', val)
 });
 
-const tableRef = ref();
-const fileList = ref<any[]>([]);
+const dialogTitle = computed(() => props.title || $t('filemanager.selector.dialogTitle'));
+
+const fileList = ref<FileListItem[]>([]);
 const searchKeyword = ref('');
 const filterType = ref<string | null>(null);
 const viewMode = ref<'list' | 'grid'>('list');
@@ -38,6 +62,13 @@ const pageSize = ref(20);
 const totalCount = ref(0);
 const currentFolderId = ref<number | null>(null);
 const breadcrumbList = ref<{ id: number | null; name: string }[]>([{ id: null, name: '' }]);
+const loading = ref(false);
+
+/**
+ * 选中态用 checkedRowKeys 承载（naive-ui 表格/单选列的官方口径），
+ * 不再依赖 row.selected —— 那个字段表格组件不会回写，导致「确认」拿不到任何选中项。
+ */
+const checkedRowKeys = ref<Array<string | number>>([]);
 
 const filterTypeOptions = computed(() => [
   { label: $t('common.all'), value: '' },
@@ -52,11 +83,85 @@ const viewModeOptions = computed(() => [
   { label: $t('filemanager.commandBar.viewGrid'), value: 'grid' }
 ]);
 
-const tableColumns = computed<DataTableColumns<any>>(() => [
+/**
+ * 文件图标类型 / 颜色的映射表。
+ * 用查表代替长 switch —— switch 每个 case 都算一个分支，复杂度会随类型增长而爆掉。
+ *
+ * ⚠️ 图标 key 必须落在 FileIconType 字面量联合内（见 fileIconType.ts），
+ * 直接写 Record<string, string> 会让 vue-tsc 报「string 不能赋给字面量联合」。
+ */
+const FILE_ICON_TYPE_MAP: Record<string, FileIconType> = {
+  folder: 'folder',
+  image: 'image',
+  jpg: 'image',
+  jpeg: 'image',
+  png: 'image',
+  gif: 'image',
+  video: 'video',
+  mp4: 'video',
+  avi: 'video',
+  mov: 'video',
+  audio: 'audio',
+  mp3: 'audio',
+  wav: 'audio',
+  aac: 'audio',
+  zip: 'zip',
+  rar: 'zip',
+  '7z': 'zip',
+  pdf: 'pdf',
+  doc: 'word',
+  docx: 'word',
+  xls: 'excel',
+  xlsx: 'excel',
+  ppt: 'ppt',
+  pptx: 'ppt',
+  text: 'text',
+  txt: 'text'
+};
+
+const FILE_ICON_COLOR_MAP: Record<string, string> = {
+  folder: '#FBBF24',
+  image: '#10B981',
+  jpg: '#10B981',
+  jpeg: '#10B981',
+  png: '#10B981',
+  gif: '#10B981',
+  video: '#8B5CF6',
+  mp4: '#8B5CF6',
+  avi: '#8B5CF6',
+  mov: '#8B5CF6',
+  audio: '#EC4899',
+  mp3: '#EC4899',
+  wav: '#EC4899',
+  aac: '#EC4899',
+  zip: '#3B82F6',
+  rar: '#3B82F6',
+  '7z': '#3B82F6',
+  doc: '#3B82F6',
+  docx: '#3B82F6',
+  xls: '#22C55E',
+  xlsx: '#22C55E',
+  ppt: '#F97316',
+  pptx: '#F97316',
+  pdf: '#EF4444',
+  text: '#6B7280',
+  txt: '#6B7280'
+};
+
+/** 文件图标类型（按后端 fileType 归类） */
+const getFileIconType = (type?: string): FileIconType => FILE_ICON_TYPE_MAP[type ?? ''] ?? 'file';
+
+/** 文件图标颜色 */
+const getFileIconColor = (type?: string) => FILE_ICON_COLOR_MAP[type ?? ''] ?? '#6B7280';
+
+const tableColumns = computed<DataTableColumns<FileListItem>>(() => [
   {
+    // naive-ui 2.45 的 DataTable 只有 'selection' / 'expand' 两种内置列类型，没有 radio。
+    // 单选靠 @update:checked-row-keys 里裁剪（只保留最后勾上的那个）来实现，
+    // 而不是依赖表格组件自己的单选语义。
     type: 'selection',
     width: 50,
-    disabled: row => row.fileType === 'folder' && !props.allowFolder
+    disabled: (row: FileListItem) => row.fileType === 'folder' && !props.allowFolder
   },
   {
     title: $t('filemanager.column.fileName'),
@@ -87,82 +192,100 @@ const tableColumns = computed<DataTableColumns<any>>(() => [
   }
 ]);
 
-const handleDataUpdate = () => {
-  // Handle data update if needed
-};
-
+/** 当前选中的文件对象（按 checkedRowKeys 回查列表） */
 const selectedFiles = computed(() => {
-  return fileList.value.filter(f => f.selected);
+  const keys = new Set(checkedRowKeys.value.map(String));
+  return fileList.value.filter(f => keys.has(String(f.id)));
 });
 
-const filteredFileList = computed(() => {
-  if (!searchKeyword.value) {
-    return fileList.value;
-  }
-  const keyword = searchKeyword.value.toLowerCase();
-  return fileList.value.filter(f => f.fileName.toLowerCase().includes(keyword));
-});
+/** 从 request 的 { data, error } 二元组里取业务载荷（兼容直接返回载荷的旧写法） */
+function unwrapPayload(res: any): any {
+  if (res && typeof res === 'object' && 'data' in res) return res.data;
+  return res;
+}
 
-const onDialogOpened = () => {
-  loadFileList();
-};
+/** 全局搜索：关键词非空时走服务端搜索 */
+async function fetchSearchResult(keyword: string) {
+  const res: any = await fileApi.fileManagerSearchAll(keyword, currentPage.value, pageSize.value);
+  return unwrapPayload(res);
+}
 
+/** 根目录列表 */
+async function fetchRootResult() {
+  const res: any = await fileApi.fileRoot('0', currentPage.value, pageSize.value);
+  return unwrapPayload(res);
+}
+
+/** 子目录列表 */
+async function fetchChildrenResult(parentId: number) {
+  const res: any = await fileApi.fileChildren(parentId, '0', currentPage.value, pageSize.value);
+  return unwrapPayload(res);
+}
+
+/** 搜索词为空时走目录浏览，非空时走服务端全局搜索 */
 const loadFileList = async () => {
+  loading.value = true;
   try {
-    const params: any = {
-      pageNo: currentPage.value,
-      pageSize: pageSize.value
-    };
+    const keyword = searchKeyword.value.trim();
+    let payload: any;
 
-    if (currentFolderId.value) {
-      params.parentId = currentFolderId.value;
+    if (keyword) {
+      // 20261005-chenweihua：全局搜索接口已按 userId 过滤权限
+      payload = await fetchSearchResult(keyword);
+    } else if (currentFolderId.value === null) {
+      payload = await fetchRootResult();
+    } else {
+      payload = await fetchChildrenResult(currentFolderId.value);
     }
+
+    let list: FileListItem[] = Array.isArray(payload?.list) ? payload.list : [];
+    const total = Number(payload?.total) || list.length;
 
     if (filterType.value) {
-      params.fileType = filterType.value;
+      list = list.filter(f => f.fileType === filterType.value);
     }
 
-    const res = await fileApi.fileList(params);
-    if (res.code === 200) {
-      const rows = res.data.rows || res.data || [];
-      fileList.value = rows.map((f: any) => ({
-        ...f,
-        selected: f.selected || false
-      }));
-      totalCount.value = res.data.total || rows.length;
-    }
+    fileList.value = list;
+    totalCount.value = total;
+    // 翻页/换目录后旧的选中项已不在当前页，清掉，避免「确认」拿到看不见的行
+    checkedRowKeys.value = [];
   } catch (error: any) {
     message.error($t('filemanager.selector.loadFailed', { reason: error.message }));
+    fileList.value = [];
+    totalCount.value = 0;
+  } finally {
+    loading.value = false;
   }
+};
+
+const enterFolder = (folder: FileListItem) => {
+  breadcrumbList.value.push({ id: folder.id, name: folder.fileName });
+  currentFolderId.value = folder.id;
+  currentPage.value = 1;
+  loadFileList();
 };
 
 const handleSearch = () => {
   currentPage.value = 1;
+  loadFileList();
 };
 
-const handleRowClick = (row: any) => {
+const handleRowClick = (row: FileListItem) => {
   if (row.fileType === 'folder' && props.allowFolder) {
     enterFolder(row);
   }
 };
 
-const handleRowDblClick = (row: any) => {
+const handleRowDblClick = (row: FileListItem) => {
   if (row.fileType === 'folder') {
     enterFolder(row);
   }
 };
 
-const handleGridClick = (file: any) => {
+const handleGridClick = (file: FileListItem) => {
   if (file.fileType === 'folder' && props.allowFolder) {
     enterFolder(file);
   }
-};
-
-const enterFolder = (folder: any) => {
-  breadcrumbList.value.push({ id: folder.id, name: folder.fileName });
-  currentFolderId.value = folder.id;
-  currentPage.value = 1;
-  loadFileList();
 };
 
 const navigateTo = (index: number) => {
@@ -175,25 +298,37 @@ const navigateTo = (index: number) => {
   loadFileList();
 };
 
-const handleSelectChange = (file: any) => {
-  if (!props.allowMultiple && file.selected) {
-    // 单选模式下，取消其他选中
-    fileList.value.forEach(f => {
-      if (f.id !== file.id) {
-        f.selected = false;
-      }
-    });
+/** 网格视图的勾选：与表格列共享 checkedRowKeys */
+const isChecked = (file: FileListItem) => checkedRowKeys.value.some(k => String(k) === String(file.id));
+
+/**
+ * 表格选中项变化。
+ * 单选时只保留最后勾上的那一个（naive-ui 的 selection 列在单选语义下仍能勾多行，
+ * 必须由我们自己裁剪），多选时全量保留。
+ */
+const handleCheckedRowKeys = (keys: Array<string | number>) => {
+  if (props.allowMultiple) {
+    checkedRowKeys.value = keys;
+    return;
+  }
+  checkedRowKeys.value = keys.length > 0 ? [keys[keys.length - 1]] : [];
+};
+
+const toggleChecked = (file: FileListItem) => {
+  const id = file.id;
+  if (isChecked(file)) {
+    checkedRowKeys.value = checkedRowKeys.value.filter(k => String(k) !== String(id));
+    return;
+  }
+  if (props.allowMultiple) {
+    checkedRowKeys.value = [...checkedRowKeys.value, id];
+  } else {
+    checkedRowKeys.value = [id];
   }
 };
 
-const removeSelected = (file: any) => {
-  file.selected = false;
-};
-
 const clearSelection = () => {
-  fileList.value.forEach(f => {
-    f.selected = false;
-  });
+  checkedRowKeys.value = [];
 };
 
 const handleConfirm = () => {
@@ -210,90 +345,6 @@ const handleCancel = () => {
   dialogVisible.value = false;
 };
 
-const getFileIconType = (type: string) => {
-  switch (type) {
-    case 'folder':
-      return 'folder';
-    case 'image':
-    case 'jpg':
-    case 'jpeg':
-    case 'png':
-    case 'gif':
-      return 'image';
-    case 'video':
-    case 'mp4':
-    case 'avi':
-    case 'mov':
-      return 'video';
-    case 'audio':
-    case 'mp3':
-    case 'wav':
-      return 'audio';
-    case 'zip':
-    case 'rar':
-    case '7z':
-      return 'zip';
-    case 'pdf':
-      return 'pdf';
-    case 'doc':
-    case 'docx':
-      return 'word';
-    case 'xls':
-    case 'xlsx':
-      return 'excel';
-    case 'ppt':
-    case 'pptx':
-      return 'ppt';
-    case 'text':
-    case 'txt':
-      return 'text';
-    default:
-      return 'file';
-  }
-};
-
-const getFileIconColor = (type: string) => {
-  switch (type) {
-    case 'folder':
-      return '#FBBF24';
-    case 'image':
-    case 'jpg':
-    case 'jpeg':
-    case 'png':
-    case 'gif':
-      return '#10B981';
-    case 'video':
-    case 'mp4':
-    case 'avi':
-    case 'mov':
-      return '#8B5CF6';
-    case 'audio':
-    case 'mp3':
-    case 'wav':
-      return '#EC4899';
-    case 'zip':
-    case 'rar':
-    case '7z':
-      return '#8B5CF6';
-    case 'doc':
-    case 'docx':
-      return '#3B82F6';
-    case 'xls':
-    case 'xlsx':
-      return '#22C55E';
-    case 'ppt':
-    case 'pptx':
-      return '#F97316';
-    case 'pdf':
-      return '#EF4444';
-    case 'text':
-    case 'txt':
-      return '#6B7280';
-    default:
-      return '#6B7280';
-  }
-};
-
 watch(dialogVisible, val => {
   if (val) {
     searchKeyword.value = '';
@@ -301,6 +352,7 @@ watch(dialogVisible, val => {
     currentPage.value = 1;
     currentFolderId.value = null;
     breadcrumbList.value = [{ id: null, name: $t('filemanager.sideNav.allFiles') }];
+    checkedRowKeys.value = [];
     loadFileList();
   }
 });
@@ -310,10 +362,10 @@ watch(dialogVisible, val => {
   <NModal
     v-model:show="dialogVisible"
     preset="dialog"
-    :title="$t('filemanager.selector.dialogTitle')"
+    :title="dialogTitle"
     style="width: 900px"
     :mask-closable="false"
-    @after-enter="onDialogOpened"
+    @after-enter="loadFileList"
   >
     <!-- 搜索和筛选 -->
     <div class="selector-toolbar">
@@ -344,7 +396,7 @@ watch(dialogVisible, val => {
     <!-- 路径导航 -->
     <div class="path-nav">
       <NBreadcrumb separator="/">
-        <template v-for="(folder, index) in breadcrumbList" :key="folder.id">
+        <template v-for="(folder, index) in breadcrumbList" :key="`${index}-${folder.id}`">
           <NBreadcrumbItem v-if="folder" @click="navigateTo(index)">
             <span :class="{ current: index === breadcrumbList.length - 1 }">
               {{ index === 0 ? $t('filemanager.sideNav.allFiles') : folder.name }}
@@ -359,36 +411,34 @@ watch(dialogVisible, val => {
       <!-- 列表视图 -->
       <NDataTable
         v-if="viewMode === 'list'"
-        ref="tableRef"
         :columns="tableColumns"
-        :data="filteredFileList"
+        :data="fileList"
+        :loading="loading"
         :pagination="false"
-        :row-key="(row: any) => row.id"
-        :row-props="(row: any) => ({ onClick: () => handleRowClick(row) })"
-        @update:data="handleDataUpdate"
+        :row-key="(row: FileListItem) => row.id"
+        :checked-row-keys="checkedRowKeys"
+        :row-props="
+          (row: FileListItem) => ({ onClick: () => handleRowClick(row), onDblclick: () => handleRowDblClick(row) })
+        "
+        @update:checked-row-keys="handleCheckedRowKeys"
       />
 
       <!-- 网格视图 -->
       <div v-else class="grid-view">
         <div
-          v-for="file in filteredFileList"
+          v-for="file in fileList"
           :key="file.id"
           class="file-grid-item"
-          :class="{ selected: file.selected }"
+          :class="{ selected: isChecked(file) }"
           role="button"
           tabindex="0"
           @click="handleGridClick(file)"
           @dblclick="handleRowDblClick(file)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="toggleChecked(file)"
+          @keydown.space.prevent="toggleChecked(file)"
         >
-          <div class="grid-checkbox">
-            <NCheckbox
-              v-model:checked="file.selected"
-              :disabled="file.fileType === 'folder' && !allowFolder"
-              @click.stop
-              @update:checked="handleSelectChange(file)"
-            />
+          <div class="grid-checkbox" @click.stop="toggleChecked(file)">
+            <NCheckbox :checked="isChecked(file)" :disabled="file.fileType === 'folder' && !allowFolder" />
           </div>
           <FileIcons
             :type="getFileIconType(file.fileType)"
@@ -408,7 +458,7 @@ watch(dialogVisible, val => {
         <NButton text type="primary" @click="clearSelection">{{ $t('common.clear') }}</NButton>
       </div>
       <div class="selected-list">
-        <NTag v-for="file in selectedFiles" :key="file.id" closable @close="removeSelected(file)">
+        <NTag v-for="file in selectedFiles" :key="file.id" closable @close="toggleChecked(file)">
           <template #icon>
             <FileIcons
               :type="getFileIconType(file.fileType)"
@@ -545,6 +595,7 @@ watch(dialogVisible, val => {
 .selected-header {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   margin-bottom: 10px;
   font-size: 14px;
   color: var(--fm-success-alt);

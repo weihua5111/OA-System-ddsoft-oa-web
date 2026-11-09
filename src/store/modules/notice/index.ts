@@ -2,13 +2,19 @@
  * 通知消息全局 Store
  *
  * 职责：
- * 1. 维护未读消息计数（从后端同步 + WebSocket 实时递增）
- * 2. 维护内存消息列表（WebSocket 推送的实时消息 + IM 即时消息预览）
+ * 1. 维护未读消息计数（站内信 + IM 系统消息，按消息去重后合并计数）
+ * 2. 维护内存消息列表（WebSocket 推送的实时消息 + IM 即时消息预览 + 拉取的历史消息）
  * 3. 提供标记已读 / 全部已读 action（调后端 API）
  */
 import { reactive, ref } from 'vue';
 import { defineStore } from 'pinia';
-import { fetchMessageStatistics, markAllMessageAsRead } from '@/service/api/notification';
+import {
+  fetchMessageList,
+  fetchMessageStatistics,
+  markAllMessageAsRead,
+  markMessageAsRead
+} from '@/service/api/notification';
+import { getSysMessages, getSysMsgUnreadCount, markAllSysMsgRead, markSysMsgRead } from '@/service/api/im-social';
 import { SetupStoreId } from '@/enum';
 
 /** 通知项（内存中的实时推送消息） */
@@ -19,34 +25,71 @@ export interface NoticeItem {
   /** 展示文案（字符串）或 OA 结构化对象 */
   message: any;
   time: string;
-  /** oa=站内信/流程；im=即时消息 */
-  kind?: 'oa' | 'im';
+  /** oa=站内信/流程；im=IM 会话预览；sys=IM 系统消息（站内信同步过来的那条） */
+  kind?: 'oa' | 'im' | 'sys';
   /** IM：会话键（sessionId / toUserId） */
   sessionId?: string;
   chatType?: 'friend' | 'group' | string;
   msgId?: string;
+  /** 点击消息要跳转的地址（新窗口打开） */
+  contentUrl?: string;
+}
+
+/**
+ * 20261109-chenweihua：消息去重键。
+ * <p>
+ * 为什么需要：一条业务消息（如「XX 把超级表单分享给你」）会同时落到站内信和 IM 系统消息，
+ * 两个通道各推一次。如果按到达次数计数，角标会 +2，用户会以为有两条消息。
+ * 用「跳转地址 + 正文」做键，两条记录会被认成同一条，只计一次。
+ */
+function messageKey(contentUrl: string | undefined, content: unknown): string {
+  return `${contentUrl || ''}|${typeof content === 'string' ? content : JSON.stringify(content ?? '')}`;
 }
 
 export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
-  /** 内存消息列表（WebSocket 推送的最近消息） */
+  /** 内存消息列表（WebSocket 推送的最近消息 + 拉取到的历史消息） */
   const state = reactive({
     notices: [] as NoticeItem[]
   });
 
-  /** 未读消息总数（OA 站内信，从后端同步） */
+  /** 未读消息总数（站内信 + IM 系统消息去重后的合计） */
   const unreadCount = ref(0);
 
   /** 是否已初始化（避免重复请求） */
   const initialized = ref(false);
 
+  /**
+   * 20261109-chenweihua：已计入未读角标的消息键。
+   * <p>
+   * 站内信与 IM 系统消息各到一次时，靠这个集合保证只计一次；
+   * 拉取历史列表后也会用它把「本来就未读」的消息预置进去，
+   * 避免同一批消息在刷新后又各 +1。
+   */
+  const countedKeys = new Set<string>();
+
   // ==================== 消息列表操作 ====================
 
-  /** 添加一条实时推送消息 */
+  /** 添加一条实时推送消息（不参与未读计数） */
   const addNotice = (notice: NoticeItem) => {
     state.notices.unshift(notice);
     // 保持最多 50 条
     if (state.notices.length > 50) {
       state.notices = state.notices.slice(0, 50);
+    }
+  };
+
+  /**
+   * 20261109-chenweihua：记一条消息（站内信或 IM 系统消息）。
+   * <p>
+   * 与 addNotice 的区别：这里会按去重键判断这条消息是不是「新的未读消息」，
+   * 只有新的才把未读角标 +1 —— 同一条消息在站内信和 IM 各推一次时不会重复计数。
+   */
+  const pushMessage = (notice: NoticeItem) => {
+    const key = messageKey(notice.contentUrl, notice.message);
+    addNotice(notice);
+    if (!notice.read && !countedKeys.has(key)) {
+      countedKeys.add(key);
+      unreadCount.value += 1;
     }
   };
 
@@ -109,17 +152,48 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
     if (idx > -1) state.notices[idx].read = true;
   };
 
-  /** 全部标记已读（内存 + 后端 OA；IM 预览一并标已读） */
+  /**
+   * 20261109-chenweihua：标记一条消息已读（内存 + 后端）。
+   * <p>
+   * 站内信与 IM 系统消息各走各的接口，所以这里按 kind 分派。
+   */
+  const markItemRead = async (notice: NoticeItem) => {
+    if (notice.read) return;
+    readNotice(notice);
+    const key = messageKey(notice.contentUrl, notice.message);
+    if (countedKeys.delete(key)) {
+      unreadCount.value = Math.max(0, unreadCount.value - 1);
+    }
+    try {
+      if (notice.kind === 'sys') {
+        if (notice.msgId || notice.id) {
+          await markSysMsgRead({ msgId: String(notice.msgId || notice.id) });
+        }
+      } else if (notice.id) {
+        await markMessageAsRead(Number(notice.id), true);
+      }
+    } catch {
+      // 标已读失败不打扰用户（静默）
+    }
+  };
+
+  /** 全部标记已读（内存 + 后端 OA + IM 系统消息） */
   const readAll = async () => {
     try {
       await markAllMessageAsRead();
     } catch {
       // 后端失败不阻塞内存操作
     }
+    try {
+      await markAllSysMsgRead();
+    } catch {
+      // 同上
+    }
     state.notices.forEach(item => {
       item.read = true;
     });
     unreadCount.value = 0;
+    countedKeys.clear();
   };
 
   /** 清空内存消息 */
@@ -157,6 +231,102 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
     unreadCount.value = Math.max(0, count);
   };
 
+  // ==================== 拉取历史消息 ====================
+
+  /**
+   * 20261109-chenweihua：拉取站内信 + IM 系统消息，合并成一份列表并算好未读角标。
+   * <p>
+   * 为什么要拉：之前铃铛弹层里的列表只有内存里的实时推送，
+   * 刷新页面就没了（弹层显示「无数据」），但角标上的未读数还在 ——
+   * 用户看到「有 3 条未读，点开却是空的」。
+   * <p>
+   * 角标口径：站内信未读总数 + IM 系统消息里**没有**同时存在站内信的未读数
+   * （同一条消息两个通道各存一份，只算一次）。
+   */
+  const loadNotices = async () => {
+    const oaItems: NoticeItem[] = [];
+    const imItems: NoticeItem[] = [];
+    let oaUnreadTotal = 0;
+    let imUnreadTotal = 0;
+
+    try {
+      const { data, error } = await fetchMessageList({ pageSize: 20 });
+      if (!error && data?.data) {
+        data.data.forEach(item => {
+          oaItems.push({
+            id: item.id,
+            title: item.moduleName || item.functionName || '系统通知',
+            message: item.content || '',
+            contentUrl: item.contentUrl || '',
+            read: item.readFlag === '1',
+            time: item.createTime || item.createDate || '',
+            kind: 'oa'
+          });
+        });
+      }
+    } catch {
+      // 拉取失败不影响已有内容
+    }
+
+    try {
+      const { data, error } = await fetchMessageStatistics();
+      if (!error && data) oaUnreadTotal = Number(data.totalCount ?? 0);
+    } catch {
+      // 忽略
+    }
+
+    try {
+      const { data, error } = await getSysMessages();
+      if (!error && Array.isArray(data)) {
+        data.forEach(item => {
+          imItems.push({
+            id: item.msgId,
+            msgId: item.msgId,
+            title: item.title || '系统通知',
+            message: item.content || '',
+            contentUrl: item.contentUrl || '',
+            read: Boolean(item.read),
+            time: item.timestamp || '',
+            kind: 'sys'
+          });
+        });
+      }
+    } catch {
+      // 拉取失败不影响已有内容
+    }
+
+    try {
+      const { data, error } = await getSysMsgUnreadCount();
+      if (!error && data !== null && data !== undefined) imUnreadTotal = Number(data);
+    } catch {
+      // 忽略
+    }
+
+    // 合并去重：站内信优先，同一 key 的 IM 系统消息不再重复展示
+    const seen = new Set<string>();
+    const merged: NoticeItem[] = [];
+    [...oaItems, ...imItems].forEach(item => {
+      const key = messageKey(item.contentUrl, item.message);
+      if (seen.has(key)) return;
+      seen.add(key);
+      merged.push(item);
+    });
+    merged.sort((a, b) => String(b.time || '').localeCompare(String(a.time || '')));
+
+    // IM 未读里，与站内信重复的部分不再重复计数
+    const oaKeys = new Set(oaItems.filter(i => !i.read).map(i => messageKey(i.contentUrl, i.message)));
+    const mirrored = imItems.filter(i => !i.read && oaKeys.has(messageKey(i.contentUrl, i.message))).length;
+
+    // 保留 IM 会话预览（实时推送来的聊天摘要），它们不属于系统消息
+    const chatPreviews = state.notices.filter(n => n.kind === 'im');
+    state.notices = [...merged, ...chatPreviews].slice(0, 50);
+
+    countedKeys.clear();
+    merged.filter(i => !i.read).forEach(i => countedKeys.add(messageKey(i.contentUrl, i.message)));
+    unreadCount.value = oaUnreadTotal + Math.max(0, imUnreadTotal - mirrored);
+    initialized.value = true;
+  };
+
   return {
     state,
     unreadCount,
@@ -164,15 +334,19 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
     // 消息列表
     addNotice,
     addImNotice,
+    pushMessage,
     removeNotice,
     readNotice,
+    markItemRead,
     readAll,
     clearNotice,
     // 未读计数
     syncUnreadCount,
     incrementUnread,
     decrementUnread,
-    setUnreadCount
+    setUnreadCount,
+    // 历史消息
+    loadNotices
   };
 });
 

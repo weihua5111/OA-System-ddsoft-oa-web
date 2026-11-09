@@ -18,7 +18,8 @@ import {
   type MessageQuery,
   type SysMessage,
   fetchMessageList,
-  fetchMessageStatistics
+  fetchMessageStatistics,
+  markMessageAsRead
 } from '@/service/api/notification';
 import { useMessageList } from '@/composables/use-message-list';
 import { $t } from '@/locales';
@@ -215,7 +216,9 @@ function handleSubViewDetails(message: SysMessage) {
     const id = message.contentUrl?.substring(message.contentUrl.indexOf('=') + 1);
     if (id) calendarRef.value?.show(id);
   } else if (message.contentUrl) {
-    window.open(message.contentUrl);
+    // 20261109-chenweihua：点消息用新浏览器窗口打开详情页，并把这条标为已读。
+    window.open(message.contentUrl, '_blank');
+    markViewedRead(message);
   }
 }
 
@@ -225,7 +228,27 @@ function handleMainViewDetails(message: SysMessage) {
     const id = message.contentUrl?.substring(message.contentUrl.indexOf('=') + 1);
     if (id) calendarRef.value?.show(id);
   } else if (message.contentUrl) {
-    window.open(message.contentUrl);
+    // 20261109-chenweihua：点消息用新浏览器窗口打开详情页，并把这条标为已读。
+    window.open(message.contentUrl, '_blank');
+    markViewedRead(message);
+  }
+}
+
+/**
+ * 20261109-chenweihua：查看详情后标已读并刷新未读数。
+ * <p>
+ * 之前点消息只跳转不标已读，用户看完再回来看还是「未读」，
+ * 铃铛角标也一直挂着。标已读失败不打扰用户（silent）。
+ */
+async function markViewedRead(message: SysMessage) {
+  if (!message.id || message.readFlag === '1') return;
+  try {
+    await markMessageAsRead(Number(message.id), true);
+    message.readFlag = '1';
+    await refreshTabUnreadCounts();
+    await refreshTotalUnread();
+  } catch {
+    // 静默失败
   }
 }
 

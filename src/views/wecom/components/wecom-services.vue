@@ -5,9 +5,17 @@
  * 原 emoji 已全部替换为 SVG 线性图标 (WecomIcon)
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { fetchCarouselById } from '@/service/api/carousel';
+import { fetchInfoArticlePage } from '@/service/api/info/article';
+import { fetchGetAppList } from '@/service/api/system/app-admin';
+import { fetchWecomServicesConfig } from '@/service/api/wecom-services-config';
+import type { App } from '@/service/api/system/app-admin';
+import type { InfoArticle } from '@/service/api/info/types';
 import { useAppStore } from '@/store/modules/app';
 import { useSiteSettingsStore } from '@/store/modules/site-settings';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { $t } from '@/locales';
+import type { WecomServicesConfig } from '@/types/api/wecom-services-config';
 import WecomIcon from './WecomIcon.vue';
 
 const appStore = useAppStore();
@@ -128,47 +136,178 @@ function onNavClick(text: string) {
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
-// AI 轮播图（纯图，无文字）—— 数据 URL 内嵌 SVG，省去静态资源依赖
-const aiSlides = [
-  {
-    bg: 'slide-ai',
-    tag: $t('wecom.slideAiWriting'),
-    style: {
-      backgroundImage:
-        "linear-gradient(135deg, #3b82f6 0%, #60a5fa 50%, #93c5fd 100%), url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Crect x='40' y='30' width='240' height='120' rx='10' fill='%23ffffff' opacity='0.95'/%3E%3Crect x='60' y='50' width='140' height='10' rx='3' fill='%233b82f6'/%3E%3Crect x='60' y='70' width='200' height='6' rx='2' fill='%23e5e7eb'/%3E%3Crect x='60' y='84' width='180' height='6' rx='2' fill='%23e5e7eb'/%3E%3Crect x='60' y='98' width='160' height='6' rx='2' fill='%23e5e7eb'/%3E%3Ccircle cx='250' cy='110' r='22' fill='%233b82f6' opacity='0.2'/%3E%3Ctext x='250' y='115' text-anchor='middle' font-family='Arial' font-size='14' font-weight='700' fill='%233b82f6'%3EAI%3C/text%3E%3C/svg%3E\")",
-      backgroundBlendMode: 'overlay'
-    }
-  },
-  {
-    bg: 'slide-seo',
-    tag: $t('wecom.slideSeo'),
-    style: {
-      backgroundImage:
-        "linear-gradient(135deg, #14b8a6 0%, #2dd4bf 60%, #5eead4 100%), url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Cpolyline points='20,140 70,100 110,120 160,60 200,90 250,40 300,70' stroke='%23ffffff' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='70' cy='100' r='6' fill='%23ffffff'/%3E%3Ccircle cx='160' cy='60' r='6' fill='%23ffffff'/%3E%3Ccircle cx='250' cy='40' r='6' fill='%23ffffff'/%3E%3Ctext x='160' y='170' text-anchor='middle' font-family='Arial' font-size='14' font-weight='700' fill='%23ffffff'%3E网站收录 +200%25%3C/text%3E%3C/svg%3E\")",
-      backgroundBlendMode: 'overlay'
-    }
-  },
-  {
-    bg: 'slide-template',
-    tag: $t('wecom.slideTemplate'),
-    style: {
-      backgroundImage:
-        "linear-gradient(135deg, #f59e0b 0%, #fbbf24 60%, #fcd34d 100%), url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Crect x='40' y='30' width='100' height='120' rx='8' fill='%23ffffff' opacity='0.95'/%3E%3Crect x='150' y='30' width='100' height='120' rx='8' fill='%23ffffff' opacity='0.95'/%3E%3Crect x='55' y='50' width='70' height='6' rx='2' fill='%23f59e0b'/%3E%3Crect x='55' y='65' width='55' height='4' rx='2' fill='%23e5e7eb'/%3E%3Crect x='55' y='75' width='60' height='4' rx='2' fill='%23e5e7eb'/%3E%3Crect x='165' y='50' width='70' height='6' rx='2' fill='%23f59e0b'/%3E%3Crect x='165' y='65' width='55' height='4' rx='2' fill='%23e5e7eb'/%3E%3Crect x='165' y='75' width='60' height='4' rx='2' fill='%23e5e7eb'/%3E%3Ccircle cx='95' cy='115' r='14' fill='%23f59e0b' opacity='0.25'/%3E%3Ccircle cx='205' cy='115' r='14' fill='%23f59e0b' opacity='0.25'/%3E%3C/svg%3E\")",
-      backgroundBlendMode: 'overlay'
-    }
-  }
-];
+/* ── 服务页配置：轮播 / 信息栏目 / 帮助中心 / 服务支持 四块全部由后台配置驱动 ──
+ * 20261109-chenweihua：原四块是硬编码演示数据，改为读 /system/wecomServicesConfig/get。
+ * 未配置时各区块渲染「暂未配置」占位，不用演示数据兜底，避免分不清配置是否生效。
+ * 帮助中心与「即将上线功能」各绑一个栏目，互不覆盖，两块可展示不同栏目的文章。 */
+interface CarouselSlide {
+  id: string;
+  image: string;
+  label: string;
+}
+interface ColumnArticle {
+  id: string;
+  text: string;
+}
+interface ServiceApp {
+  id: string;
+  name: string;
+  icon: string;
+  linkUrl: string;
+}
+
 const aiSlideIdx = ref(0);
 let aiTimer: number | undefined;
 
+const serviceConfig = ref<WecomServicesConfig>({
+  carouselId: '',
+  infoColumnId: '',
+  helpColumnId: '',
+  serviceImage: '',
+  serviceHtml: '',
+  appIds: []
+});
+const carouselSlides = ref<CarouselSlide[]>([]);
+const columnArticles = ref<ColumnArticle[]>([]);
+const helpArticles = ref<ColumnArticle[]>([]);
+const serviceApps = ref<ServiceApp[]>([]);
+const hasServiceBody = computed(() => Boolean(serviceConfig.value.serviceImage || serviceConfig.value.serviceHtml));
+
+/** 附件/轮播图片是站内静态资源路径，补 / 前缀即可，不能拼 API 前缀 */
+function resolveAssetUrl(path?: string): string {
+  if (!path) return '';
+  if (/^(https?:|data:|blob:)/i.test(path)) return path;
+  const normalized = path.replace(/\s/g, '%20');
+  return normalized.startsWith('/') ? normalized : `/${normalized}`;
+}
+
+/** 应用列表接口一次返回全量，按配置里的 id 在内存匹配，避免逐条查询 */
+function unwrapAppRows(raw: unknown): App[] {
+  if (Array.isArray(raw)) return raw as App[];
+  const nested = (raw as { data?: App[] } | null)?.data;
+  return Array.isArray(nested) ? nested : [];
+}
+
+async function loadCarouselSlides() {
+  const id = serviceConfig.value.carouselId;
+  if (!id) {
+    carouselSlides.value = [];
+    return;
+  }
+  try {
+    const detail = await fetchCarouselById(id);
+    carouselSlides.value = (detail.images || [])
+      .filter(img => Boolean(img?.imageUrl))
+      .map((img, idx) => ({
+        id: String(img.id ?? idx),
+        image: resolveAssetUrl(img.imageUrl),
+        label: img.description || ''
+      }));
+    aiSlideIdx.value = 0;
+  } catch {
+    carouselSlides.value = [];
+  }
+}
+
+/** 两块卡片共用取数口径：门户已审核文章，按栏目取最新 5 条；失败一律回落到空列表 */
+async function fetchArticlesByColumn(columnId: string): Promise<ColumnArticle[]> {
+  if (!columnId) return [];
+  try {
+    const { data, error } = await fetchInfoArticlePage({ queryType: 'portal', columnId, pageNo: 1, pageSize: 5 });
+    if (error) return [];
+    return ((data?.list || []) as InfoArticle[]).map(a => ({
+      id: String(a.id),
+      text: a.articleTitle || ''
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function loadColumnArticles() {
+  columnArticles.value = await fetchArticlesByColumn(serviceConfig.value.infoColumnId);
+}
+
+async function loadHelpArticles() {
+  helpArticles.value = await fetchArticlesByColumn(serviceConfig.value.helpColumnId);
+}
+
+async function loadServiceApps() {
+  const ids = serviceConfig.value.appIds;
+  if (!ids.length) {
+    serviceApps.value = [];
+    return;
+  }
+  try {
+    const { data, error } = await fetchGetAppList();
+    if (error) {
+      serviceApps.value = [];
+      return;
+    }
+    const byId = new Map(unwrapAppRows(data).map(a => [String(a.id), a]));
+    serviceApps.value = ids
+      .map(id => byId.get(id))
+      .filter((a): a is App => Boolean(a))
+      .slice(0, 4)
+      .map(a => ({
+        id: String(a.id),
+        name: a.appName || '',
+        icon: a.webIcon || a.appIcon || '',
+        linkUrl: a.linkUrl || ''
+      }));
+  } catch {
+    serviceApps.value = [];
+  }
+}
+
+async function loadServiceConfig() {
+  try {
+    const { data, error } = await fetchWecomServicesConfig();
+    if (!error && data) {
+      serviceConfig.value = {
+        carouselId: data.carouselId || '',
+        infoColumnId: data.infoColumnId || '',
+        helpColumnId: data.helpColumnId || '',
+        serviceImage: data.serviceImage || '',
+        serviceHtml: data.serviceHtml || '',
+        appIds: Array.isArray(data.appIds) ? data.appIds.map(String).slice(0, 4) : []
+      };
+    }
+  } catch {
+    // 读不到配置保持全空，三个区块各自渲染空态
+  }
+  await Promise.all([loadCarouselSlides(), loadColumnArticles(), loadHelpArticles(), loadServiceApps()]);
+  startAiTimer();
+}
+
+function openArticle(id: string) {
+  if (!id) return;
+  window.open(`${window.location.origin}/info/news/detail/${id}`, '_blank', 'noopener,noreferrer');
+}
+
+function openInfoColumn() {
+  window.open(`${window.location.origin}/info/portal/column`, '_blank', 'noopener,noreferrer');
+}
+
+function openServiceApp(app: ServiceApp) {
+  if (!app.linkUrl) return;
+  const target = /^https?:\/\//i.test(app.linkUrl)
+    ? app.linkUrl
+    : `${window.location.origin}${resolveAssetUrl(app.linkUrl)}`;
+  window.open(target, '_blank', 'noopener,noreferrer');
+}
+
 function nextAiSlide() {
-  aiSlideIdx.value = (aiSlideIdx.value + 1) % aiSlides.length;
+  if (carouselSlides.value.length < 2) return;
+  aiSlideIdx.value = (aiSlideIdx.value + 1) % carouselSlides.value.length;
 }
 function prevAiSlide() {
-  aiSlideIdx.value = (aiSlideIdx.value - 1 + aiSlides.length) % aiSlides.length;
+  if (carouselSlides.value.length < 2) return;
+  aiSlideIdx.value = (aiSlideIdx.value - 1 + carouselSlides.value.length) % carouselSlides.value.length;
 }
 
 function startAiTimer() {
+  if (aiTimer || carouselSlides.value.length < 2) return;
   aiTimer = window.setInterval(nextAiSlide, 3500);
 }
 function stopAiTimer() {
@@ -178,12 +317,8 @@ function stopAiTimer() {
   }
 }
 
-onMounted(() => {
-  startAiTimer();
-});
-onBeforeUnmount(() => {
-  stopAiTimer();
-});
+onMounted(loadServiceConfig);
+onBeforeUnmount(stopAiTimer);
 
 const tabs = ref<Array<{ key: string; label: string }>>([
   { key: 'recommend', label: $t('wecom.tabOps') },
@@ -293,11 +428,7 @@ function onFeatureClick(f: { link?: string; action?: string }) {
   window.open(f.link, '_blank', 'noopener,noreferrer');
 }
 
-const upcoming = ref([
-  { text: $t('wecom.upcomingCookie'), liked: false },
-  { text: $t('wecom.upcomingOverseasSms'), liked: false },
-  { text: $t('wecom.upcomingCarouselStyle'), liked: false }
-]);
+// 「即将上线功能」列表改由后台绑定的信息栏目文章驱动（见 columnArticles）。
 
 const navItems = [
   { iconName: 'settings', text: $t('wecom.svcNavBasic') },
@@ -314,14 +445,17 @@ const navItems2 = [
   { iconName: 'tag', text: $t('wecom.svcNavClassify') }
 ] as const;
 
-function toggleLike(idx: number) {
-  upcoming.value[idx].liked = !upcoming.value[idx].liked;
-}
-
 // 帮助中心搜索（点击右上角图标展开）
 const helpSearching = ref(false);
 const helpSearchKw = ref('');
 const helpSearchRef = ref<HTMLInputElement | null>(null);
+
+/** 搜索只在本卡已加载的文章里过滤，不额外发请求：栏目列表本身已是最新 5 条 */
+const filteredHelpArticles = computed(() => {
+  const kw = helpSearchKw.value.trim().toLowerCase();
+  if (!kw) return helpArticles.value;
+  return helpArticles.value.filter(a => a.text.toLowerCase().includes(kw));
+});
 
 function toggleHelpSearch() {
   helpSearching.value = !helpSearching.value;
@@ -335,11 +469,6 @@ function onHelpSearchBlur() {
   if (!helpSearchKw.value.trim()) {
     helpSearching.value = false;
   }
-}
-
-function onHelpSearchSubmit() {
-  // 实际项目可在此触发搜索逻辑
-  // 20261019-chenweihua-原 console.log 与空关键字提前 return 已随控制台降噪一并移除，保留空实现
 }
 </script>
 
@@ -524,17 +653,17 @@ function onHelpSearchSubmit() {
            内层仅保留必要分隔线，不再各自拥有 side-card 圆角+阴影，避免出现两张独立卡片的间距和视觉断裂。 
 -->
       <div class="side-card combo-card">
-        <!-- AI批量写作广告（纯图轮播） -->
+        <!-- 轮播图：图片来自后台绑定的轮播，未配置时显示空态 -->
         <div class="ai-card-inner">
-          <div class="ai-carousel" @mouseenter="stopAiTimer" @mouseleave="startAiTimer">
+          <div v-if="carouselSlides.length" class="ai-carousel" @mouseenter="stopAiTimer" @mouseleave="startAiTimer">
             <div
-              v-for="(slide, idx) in aiSlides"
-              :key="idx"
+              v-for="(slide, idx) in carouselSlides"
+              :key="slide.id"
               class="ai-slide"
-              :class="{ active: aiSlideIdx === idx, [slide.bg]: true }"
-              :style="slide.style"
+              :class="{ active: aiSlideIdx === idx }"
+              :style="{ backgroundImage: `url('${slide.image}')` }"
             >
-              <span class="ai-slide-tag">{{ slide.tag }}</span>
+              <span v-if="slide.label" class="ai-slide-tag">{{ slide.label }}</span>
             </div>
 
             <!-- 左右切换按钮 -->
@@ -549,7 +678,7 @@ function onHelpSearchSubmit() {
             <div class="ai-indicator">
               <div class="ai-dots">
                 <span
-                  v-for="(_, idx) in aiSlides"
+                  v-for="(_, idx) in carouselSlides"
                   :key="idx"
                   class="ai-dot"
                   :class="{ active: aiSlideIdx === idx }"
@@ -563,33 +692,33 @@ function onHelpSearchSubmit() {
               <div class="ai-counter">
                 <span class="ai-counter-current">{{ aiSlideIdx + 1 }}</span>
                 <span class="ai-counter-sep">/</span>
-                <span class="ai-counter-total">{{ aiSlides.length }}</span>
+                <span class="ai-counter-total">{{ carouselSlides.length }}</span>
               </div>
             </div>
           </div>
+          <div v-else class="config-empty">轮播图暂未配置</div>
         </div>
 
-        <!-- 即将上线功能：合并后与上方轮播共享白底+阴影卡片，仅加一条细分隔线 -->
+        <!-- 信息栏目：列表来自后台绑定栏目的最新文章，未配置时显示空态 -->
         <div class="combo-sep"></div>
         <div class="upcoming-inner">
           <div class="side-title" :style="{ color: titleColor }">{{ $t('wecom.upcomingTitle') }}</div>
-          <div class="upcoming-list">
-            <div v-for="(u, idx) in upcoming" :key="idx" class="upcoming-item">
-              <span class="upcoming-text">{{ u.text }}</span>
-              <span
-                class="upcoming-like"
-                :class="{ liked: u.liked }"
-                role="button"
-                tabindex="0"
-                @click="toggleLike(idx)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
-              >
-                <WecomIcon name="thumbs-up" :size="14" :color="u.liked ? '#3b82f6' : '#9ca3af'" />
-              </span>
+          <div v-if="columnArticles.length" class="upcoming-list">
+            <div
+              v-for="article in columnArticles"
+              :key="article.id"
+              class="upcoming-item upcoming-article"
+              role="button"
+              tabindex="0"
+              @click="openArticle(article.id)"
+              @keydown.enter.prevent="openArticle(article.id)"
+              @keydown.space.prevent="openArticle(article.id)"
+            >
+              <span class="upcoming-text">{{ article.text }}</span>
             </div>
           </div>
-          <div class="more-func">{{ $t('wecom.wantMoreFeatures') }}</div>
+          <div v-else class="config-empty">信息栏目暂未配置</div>
+          <div v-if="columnArticles.length" class="more-func" @click="openInfoColumn">查看更多</div>
         </div>
       </div>
 
@@ -632,60 +761,72 @@ function onHelpSearchSubmit() {
             class="search-input"
             :placeholder="$t('wecom.helpSearchPlaceholder')"
             @blur="onHelpSearchBlur"
-            @keyup.enter="onHelpSearchSubmit"
           />
           <span class="search-icon">
             <WecomIcon name="search" :size="14" color="#9ca3af" />
           </span>
         </div>
-        <div class="help-video">
-          <div class="video-title">{{ $t('wecom.videoQuickStart') }}</div>
-          <div class="video-grid">
-            <div class="video-item blue">
-              <span>{{ $t('wecom.videoBasic') }}</span>
-              <span class="play">▶</span>
-            </div>
-            <div class="video-item orange">
-              <span>{{ $t('wecom.videoModules') }}</span>
-              <span class="play">▶</span>
-            </div>
-            <div class="video-item pink">
-              <span>{{ $t('wecom.videoFeatures') }}</span>
-              <span class="play">▶</span>
-            </div>
+        <!-- 文章列表来自后台绑定的信息栏目；右上角「查看更多」仍进入视频培训库 -->
+        <div v-if="!serviceConfig.helpColumnId" class="config-empty">帮助中心栏目暂未配置</div>
+        <div v-else-if="filteredHelpArticles.length" class="upcoming-list help-list">
+          <div
+            v-for="article in filteredHelpArticles"
+            :key="article.id"
+            class="upcoming-item upcoming-article"
+            role="button"
+            tabindex="0"
+            @click="openArticle(article.id)"
+            @keydown.enter.prevent="openArticle(article.id)"
+            @keydown.space.prevent="openArticle(article.id)"
+          >
+            <span class="upcoming-text">{{ article.text }}</span>
           </div>
         </div>
+        <div v-else class="config-empty">{{ helpSearchKw.trim() ? '未找到相关文章' : '该栏目暂无文章' }}</div>
       </div>
 
-      <!-- 服务支持 -->
+      <!-- 服务支持：图片 / 富文本 / 应用入口全部来自后台配置 -->
       <div class="side-card service-card">
         <div class="side-title" :style="{ color: titleColor }">
           <WecomIcon name="smartphone" :size="14" :color="titleColor" />
           {{ $t('wecom.serviceSupport') }}
         </div>
-        <div class="service-content">
+        <div v-if="hasServiceBody" class="service-content">
           <div class="qrcode-box">
-            <div class="qrcode"></div>
+            <img
+              v-if="serviceConfig.serviceImage"
+              :src="resolveAssetUrl(serviceConfig.serviceImage)"
+              class="service-qr-img"
+              alt="服务支持"
+            />
+            <span v-else class="service-placeholder">图片暂未配置</span>
           </div>
           <div class="service-info">
-            <p class="service-text">{{ $t('wecom.scanFollow') }}</p>
-            <ul class="service-list">
-              <li>{{ $t('wecom.svcDyn') }}</li>
-              <li>{{ $t('wecom.svcTips') }}</li>
-              <li>{{ $t('wecom.svcAssistant') }}</li>
-            </ul>
+            <div
+              v-if="serviceConfig.serviceHtml"
+              class="service-rich"
+              v-html="sanitizeRichTextHtml(serviceConfig.serviceHtml)"
+            />
+            <span v-else class="service-placeholder">文本暂未配置</span>
           </div>
         </div>
-        <div class="service-footer">
-          <span :style="{ color: mutedIconColor }">
-            <WecomIcon name="help-circle" :size="12" :color="mutedIconColor" />
-            {{ $t('wecom.helpCenter') }}
-          </span>
-          <span :style="{ color: mutedIconColor }">
-            <WecomIcon name="edit-3" :size="12" :color="mutedIconColor" />
-            {{ $t('wecom.featureSuggest') }}
+        <div v-else class="config-empty">图片与文本暂未配置</div>
+        <div v-if="serviceApps.length" class="service-footer">
+          <span
+            v-for="app in serviceApps"
+            :key="app.id"
+            :style="{ color: mutedIconColor }"
+            role="button"
+            tabindex="0"
+            @click="openServiceApp(app)"
+            @keydown.enter.prevent="openServiceApp(app)"
+            @keydown.space.prevent="openServiceApp(app)"
+          >
+            <img v-if="app.icon" :src="resolveAssetUrl(app.icon)" class="service-app-icon" alt="" />
+            {{ app.name }}
           </span>
         </div>
+        <div v-else class="config-empty config-empty--footer">应用暂未配置</div>
       </div>
     </div>
   </div>
@@ -1496,54 +1637,15 @@ function onHelpSearchSubmit() {
   align-items: center;
 }
 
-.video-title {
-  font-size: 13px;
-  color: var(--text-2);
-  margin-bottom: 12px;
+/* 帮助中心文章列表：复用「即将上线」行样式，标题过长时省略，避免撑破右栏宽度 */
+.help-list {
+  margin-bottom: 0;
 }
 
-.video-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.video-item {
-  border-radius: 6px;
-  padding: 12px 6px;
-  font-size: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: center;
-  text-align: center;
-  line-height: 1.4;
-  cursor: pointer;
-  transition: transform 0.2s;
-}
-
-.video-item:hover {
-  transform: translateY(-2px);
-}
-
-.video-item.blue {
-  background: linear-gradient(135deg, #dbeafe, #bfdbfe);
-  color: #1e40af;
-}
-
-.video-item.orange {
-  background: linear-gradient(135deg, #ffedd5, #fed7aa);
-  color: #9a3412;
-}
-
-.video-item.pink {
-  background: linear-gradient(135deg, #fce7f3, #fbcfe8);
-  color: #9d174d;
-}
-
-.play {
-  font-size: 16px;
-  opacity: 0.8;
+.help-list .upcoming-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 服务支持 */
@@ -1613,6 +1715,62 @@ function onHelpSearchSubmit() {
 
 .service-footer span:hover {
   color: rgb(var(--primary-color)) !important;
+}
+
+/* 20261109-chenweihua：配置驱动后的空态与富文本容器 */
+.config-empty {
+  min-height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--text-4);
+  background: var(--fill-2);
+  border-radius: 6px;
+}
+
+.config-empty--footer {
+  min-height: 40px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line-color);
+  border-radius: 0;
+  background: transparent;
+}
+
+.service-qr-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.service-placeholder {
+  font-size: 12px;
+  color: var(--text-4);
+}
+
+.service-rich {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-2);
+  word-break: break-word;
+}
+
+.service-rich :deep(p) {
+  margin: 0 0 6px;
+}
+
+.upcoming-article {
+  cursor: pointer;
+}
+
+.upcoming-article:hover .upcoming-text {
+  color: rgb(var(--primary-color));
+}
+
+.service-app-icon {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
 }
 
 /* ========== 响应式适配 ========== */

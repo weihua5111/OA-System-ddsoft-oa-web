@@ -21,8 +21,9 @@ export default {
       info: '',
       $required: false,
       props: {
-        action: '/',
-        onSuccess: '$FNX:const res = $inject.args[0];\nconst file = $inject.args[1];\n\nfile.url = res.data.url;'
+        // 20261109-chenweihua-运行时附件由 RenderField 的 http-request 统一上传，规则里不再保存上传地址
+        action: '',
+        onSuccess: '$FNX:const info = $inject.args[0];\nconst file = $inject.args[1];\n\nfile.url = info.fileHref;'
       }
     };
   },

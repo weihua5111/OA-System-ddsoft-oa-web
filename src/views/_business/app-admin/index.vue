@@ -45,9 +45,8 @@ import {
   fetchDeleteApp,
   fetchDeleteAppClassify,
   fetchGetAppClassifyDetail,
-  fetchGetAppClassifyList,
   fetchGetAppClassifyTree,
-  fetchGetAppList,
+  fetchGetAppSimpleList,
   fetchGetDataSelectorList,
   fetchGetFlowList,
   fetchGetFlowStepList,
@@ -307,9 +306,10 @@ async function loadGroupSelect() {
 function buildTree(data: AppClassify[]): TreeNode[] {
   return data.map(item => ({
     key: String(item.id),
-    label: item.classifyName || item.classifyCode || '',
+    // 独立表以 groupName 为准，兼容别名只作旧数据回退
+    label: item.groupName || item.classifyName || item.classifyCode || '',
     value: item.id!,
-    title: item.classifyName || item.classifyCode || '',
+    title: item.groupName || item.classifyName || item.classifyCode || '',
     data: item,
     children: item.children?.length ? buildTree(item.children) : undefined
   }));
@@ -319,7 +319,11 @@ function buildTree(data: AppClassify[]): TreeNode[] {
 async function loadAppList() {
   loading.value = true;
   try {
-    const res = await fetchGetAppList();
+    // 20261109-chenweihua：管理页必须能看到全部应用（含 app_show_status=0 的未上架/隐藏应用）。
+    // findSubscriptAppList 后端固定只查 app_show_status=1，一旦编辑时把该字段写成 0，
+    // 应用就从本页彻底消失且无法再编辑；改用 /sys/form/app/list（不按显示状态过滤），
+    // 既避免「编辑后不见了」，也让存量被写成 0 的应用能重新出现在列表里。
+    const res = await fetchGetAppSimpleList();
     if (res.data) {
       allAppList.value = Array.isArray(res.data)
         ? res.data
@@ -345,14 +349,25 @@ const legacyColumns = computed(() => [
     title: '应用图标',
     key: 'webIcon',
     align: 'center' as const,
-    render: (row: App) => h(NAvatar, { shape: 'square', size: 56, src: getImageUrl(row.webIcon) })
+    // 20261109-chenweihua：NAvatar 默认背景是灰色（--n-color: #c2c2c2），应用图标多为
+    // 透明底 PNG，图片画布内的透明区域会把灰底透出来，形成一圈灰色方块；
+    // color 传 transparent 让背景透明，只显示图标本身
+    render: (row: App) =>
+      h(NAvatar, {
+        shape: 'square',
+        size: 56,
+        src: getImageUrl(row.webIcon),
+        color: 'transparent'
+      })
   },
   { title: '应用名称', key: 'appName', align: 'center' as const },
   {
     title: '应用分类',
     key: 'appGroupName',
     align: 'center' as const,
-    render: (row: any) => row.appGroupName || row.appGroup || '-'
+    // 20261109-chenweihua：后端只返回 appGroup（分类 ID 串），没有 appGroupName，
+    // 直接展示会露出雪花 ID；这里复用宫格视图的中文名解析（按逗号拆分映射分类 label）
+    render: (row: App) => getAppGroupName(row) || '-'
   },
   {
     title: '创建时间',
@@ -423,16 +438,6 @@ function getCreateUser(app: App) {
   return (app as any).createUser || (app as any).createBy || '';
 }
 
-function getCreateTime(app: App) {
-  return (app as any).createtime || (app as any).createTime || '';
-}
-
-function getUseUserText(app: App) {
-  const list = ((app as any).useUser || []) as any[];
-  if (!Array.isArray(list)) return '';
-  return list.map(item => item.name || item.nickName || item.userName || item.userId).join('、');
-}
-
 function isPublishedApp(app: App) {
   return String(app.app || '')
     .split(',')
@@ -457,16 +462,16 @@ function handleEditClassify(node: TreeNode) {
     .then(res => {
       if (res.data) {
         const d = res.data as any;
-        // 后端 AppClassifyEntity 的 classifyName/classifyCode 以 name/code 序列化，
-        // 与表单旧模型 groupName/classifyCode 不同名，直接 Object.assign 会让名称回显为空、
-        // 且保存时编码被后端重新生成，故此处显式归一。
+        // 独立表返回的字段名与表单一致，Object.assign 即可全量回显；
+        // 下面只修正几个口径容易串的字段：背景色不能覆盖背景图片、备注不能覆盖简介。
         Object.assign(classifyForm, d, {
-          groupName: d.name ?? d.classifyName ?? d.groupName ?? '',
-          classifyCode: d.code ?? d.classifyCode ?? '',
+          parentId: Number(d.parentId ?? 0) || 0,
+          groupName: d.groupName ?? d.classifyName ?? d.name ?? '',
+          classifyCode: d.classifyCode ?? d.code ?? '',
           showInApps: d.showInApps === '1' ? '1' : '0',
-          isShow: String(d.showFlag ?? d.isShow ?? '1'),
-          backgroundImage: d.backgroundColor ?? d.backgroundImage ?? '',
-          briefIntroduction: d.remark ?? d.briefIntroduction ?? ''
+          isShow: String(d.isShow ?? '1'),
+          backgroundImage: d.backgroundImage ?? '',
+          briefIntroduction: d.briefIntroduction ?? d.remark ?? ''
         });
       }
       classifyModalLoading.value = false;
@@ -515,8 +520,12 @@ async function handleEditApp(row: App) {
   padScreenshots.value = row.tableIcon ? [...row.tableIcon.split(','), '', '', ''].slice(0, 3) : ['', '', ''];
   if (row.app) publishValue.value = (row.app as string).split(',').map(Number);
   if (row.roleButton) menuDisplayValue.value = row.roleButton.split(',').map(Number);
-  appShowStatus.value = row.appShowStatus === 1;
-  isTrial.value = row.isTrial !== 1;
+  // 20261109-chenweihua：后端 JacksonConfig 全局把 Number 序列化成字符串（防雪花 ID 丢精度），
+  // appShowStatus 实际返回的是 "1"/"0" 而非数字 1，直接 === 1 恒为 false，
+  // 会让「手机显示」显示成未勾选、保存时写回 0，应用随即从 findSubscriptAppList（只查
+  // app_show_status=1）里消失。这里统一归一成数字再比较。
+  appShowStatus.value = normalizeNumber(row.appShowStatus) === 1;
+  isTrial.value = normalizeNumber(row.isTrial) !== 1;
   selectedAppUsers.value = (row.useUser as any[]) || [];
   selectedPcUsers.value = (row.pcUseUser as any[]) || [];
   selectedDefaultUsers.value = (row.defaultUser as any[]) || [];
@@ -555,6 +564,7 @@ async function handleSaveClassify() {
   }
   saving.value = true;
   try {
+    // 独立表覆盖弹窗全部字段，原样提交即可，不再走旧接口的 13 字段白名单
     await fetchSaveAppClassify(classifyForm as any);
     message.success('保存成功');
     classifyModalVisible.value = false;
@@ -1027,14 +1037,26 @@ onMounted(async () => {
           </NTabPane>
         </NTabs>
         <div class="toolbar-right">
-          <!-- 20261109-chenweihua：「办公应用详情页面」「应用市场」「新建应用」三个入口无实际用途，已移除 -->
+          <!--
+ 20261109-chenweihua：「办公应用详情页面」「应用市场」两个入口无实际用途，已移除；
+               「新建应用」是唯一的新增入口（列表视图没有 + 卡片），保留在工具栏首位 
+-->
           <NSpace align="center" :wrap="true">
-            <NTreeSelect
+            <NButton type="primary" size="small" @click="handleAddApp">新建应用</NButton>
+            <!--
+              20261109-chenweihua：视图切换是普通单选，改用 NSelect。
+              NTreeSelect 的选项模型是 TreeOption，必须以 key 作为选中标识；
+              原来只给了 label/value，所有节点 key 都是 undefined，
+              导致已选值匹配不上（显示「请选择」），点一项还会两项同时选中
+            -->
+            <NSelect
               v-model:value="viewType"
+              size="small"
               :options="[
                 { label: '列表视图', value: 'list' },
                 { label: '宫格视图', value: 'card' }
               ]"
+              class="view-type-select"
             />
             <NButton size="small" @click="handleAddClassify">新建应用分类</NButton>
             <NButton size="small" @click="classifyTreeModalVisible = true">编辑应用分类</NButton>
@@ -1052,16 +1074,10 @@ onMounted(async () => {
 
       <!-- ====== j前端宫格视图 / 分类卡片列表 ====== -->
       <div v-else class="classify-content">
-        <!-- 20261108-chenweihua-固定 6 列在窄屏会把卡片压成细条，按视口断点逐级降列 -->
-        <NGrid cols="1 s:2 m:4 l:6" responsive="screen" :x-gap="16" :y-gap="16" class="mb-16px">
-          <NGi>
-            <NCard hoverable class="add-card" @click="handleAddApp">
-              <div class="addBox">+</div>
-              <!-- 20261108-chenweihua-原先塞 5 行透明文字只为撑高，min-height 已足够，直接给文案 -->
-              <div class="add-card__label">新建应用</div>
-            </NCard>
-          </NGi>
-        </NGrid>
+        <!--
+          20261109-chenweihua：原先这里单独一行放「新建应用」大卡片，宽度和高度都与下方
+          应用卡片对不齐、视觉突兀；新建入口已在工具栏，直接去掉
+        -->
         <template v-for="group in groupSelect" :key="group.key">
           <NCard
             v-if="getAppsByGroup(group.value).length > 0"
@@ -1073,48 +1089,35 @@ onMounted(async () => {
             <NGrid cols="1 s:2 m:4 l:6" responsive="screen" :x-gap="16" :y-gap="16">
               <NGi v-for="app in getAppsByGroup(group.value)" :key="app.id">
                 <NCard hoverable class="legacy-app-card" @click="openApp(app)">
-                  <div class="card-cover-wrap">
-                    <NImage
-                      :src="getImageUrl(app.webIcon)"
-                      height="160"
-                      width="100%"
-                      object-fit="cover"
-                      preview-disabled
-                    />
-                    <div v-if="isPublishedApp(app)" class="shelves">已上架</div>
+                  <!--
+                    20261109-chenweihua：原先把「应用名称/分类/创建时间/创建人员/使用人员」
+                    五行全部平铺，图标又被 cover 拉伸成 160px 大图，卡片又高又乱。
+                    重排为「图标 + 名称/分类」主信息，创建信息收成一行次要文字
+                  -->
+                  <div class="app-card__main">
+                    <div class="app-card__icon">
+                      <img :src="getImageUrl(app.webIcon)" alt="" loading="lazy" />
+                    </div>
+                    <div class="app-card__body">
+                      <div class="app-card__name" :title="app.appName">{{ app.appName || '-' }}</div>
+                      <div class="app-card__meta">
+                        <NTag v-if="isPublishedApp(app)" size="small" type="info" :bordered="false">已上架</NTag>
+                        <span :title="getAppGroupName(app)">{{ getAppGroupName(app) || '未分类' }}</span>
+                      </div>
+                    </div>
                   </div>
                   <template #action>
-                    <NSpace justify="center" size="large" @click.stop>
-                      <NButton text type="primary" @click="openApp(app)">查看</NButton>
-                      <NButton text type="primary" @click="handleEditApp(app)">编辑</NButton>
+                    <NSpace justify="center" size="small" @click.stop>
+                      <NButton text size="small" type="primary" @click="openApp(app)">查看</NButton>
+                      <NButton text size="small" type="primary" @click="handleEditApp(app)">编辑</NButton>
                       <NPopconfirm @positive-click="() => handleDeleteApp(app)">
                         <template #trigger>
-                          <NButton text type="error">删除</NButton>
+                          <NButton text size="small" type="error">删除</NButton>
                         </template>
                         <template #default><span>确认删除该应用？</span></template>
                       </NPopconfirm>
                     </NSpace>
                   </template>
-                  <div class="cardLabel">
-                    <span>应用名称：</span>
-                    {{ app.appName }}
-                  </div>
-                  <div class="cardLabel">
-                    <span>应用分类：</span>
-                    {{ getAppGroupName(app) }}
-                  </div>
-                  <div class="cardLabel">
-                    <span>创建时间：</span>
-                    {{ getCreateTime(app) }}
-                  </div>
-                  <div class="cardLabel">
-                    <span>创建人员：</span>
-                    {{ getCreateUser(app) }}
-                  </div>
-                  <div class="cardLabel">
-                    <span>使用人员：</span>
-                    {{ getUseUserText(app) }}
-                  </div>
                 </NCard>
               </NGi>
             </NGrid>
@@ -2007,6 +2010,17 @@ onMounted(async () => {
   min-width: 0;
 }
 
+/* 20261109-chenweihua：Naive UI 的下拉类组件根节点是 width:100%，放进 flex 容器会按内容
+   塌缩成极窄宽度，箭头压住文字（看起来像被别的东西挡住）。固定右侧不收缩 + 给下拉显式宽度，
+   保证「列表视图/宫格视图」完整显示且箭头可点 */
+.toolbar-right {
+  flex-shrink: 0;
+}
+
+.view-type-select {
+  width: 128px;
+}
+
 /* 20261109-chenweihua：NTabs 的页签面板即使没有内容也会保留 12px 上内边距，
    把页签文字整体顶高 6px（看着偏上）；这里清掉该内边距，页签与右侧按钮同一中线 */
 .legacy-tabs :deep(.n-tab-pane) {
@@ -2043,34 +2057,80 @@ onMounted(async () => {
   padding: 16px 0 0;
 }
 
-.add-card {
-  min-height: 260px;
+/* ====== 应用卡片（宫格视图） ====== */
+.legacy-app-card {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
   cursor: pointer;
-  text-align: center;
+  transition:
+    box-shadow 0.2s,
+    transform 0.2s;
 }
 
-/* 20261108-chenweihua-让「+」和文案垂直居中，替代原先 5 行透明占位文字 */
-.add-card :deep(.n-card__content) {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 228px;
+.legacy-app-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
 }
 
-.addBox {
-  height: 56px;
+.app-card__main {
   display: flex;
   align-items: center;
-  justify-content: center;
-  color: var(--text-4);
-  font-size: 40px;
-  line-height: 1;
+  gap: 12px;
 }
 
-.add-card__label {
-  color: var(--text-2);
-  font-size: 14px;
+/* 20261109-chenweihua：图标固定 52px 用 contain 完整显示，不再 cover 拉伸成 160px 大图，
+   也不加任何背景色，透明底 PNG 直接透出卡片白底 */
+.app-card__icon {
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.app-card__icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.app-card__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-card__name {
+  color: var(--text-1);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 2px;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.app-card__meta span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 20261109-chenweihua：操作区原来沿用 NCard 默认 16px 上下内边距，卡片偏空；
+   收到 8px 让底部按钮条更紧凑 */
+.legacy-app-card :deep(.n-card__action) {
+  padding: 8px 16px;
 }
 
 /* ====== 截图区域 ====== */
@@ -2106,7 +2166,13 @@ onMounted(async () => {
 /* ====== 树形列表操作 ====== */
 :deep(.tree-actions) {
   position: absolute;
+  /* 20261109-chenweihua：原来只给 right 不设垂直位置，绝对定位会沿用行内流的基线位置，
+     比左侧分类名低一截；改为铺满节点高度 + flex 垂直居中，与文字同一中线 */
+  top: 0;
   right: 16px;
+  height: 100%;
+  align-items: center;
+  gap: 4px;
   font-size: 12px;
   color: rgb(var(--primary-color, 0 122 255));
   display: none;
@@ -2117,7 +2183,7 @@ onMounted(async () => {
 }
 
 :deep(.n-tree-node:hover .tree-actions) {
-  display: block;
+  display: flex;
 }
 
 :deep(.n-tree-node) {
@@ -2322,45 +2388,6 @@ onMounted(async () => {
   font-size: 24px !important;
   cursor: pointer !important;
   line-height: 1 !important;
-}
-
-.legacy-app-card {
-  position: relative;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.card-cover-wrap {
-  position: relative;
-  height: 160px;
-  overflow: hidden;
-  margin: -16px -16px 12px;
-  background: var(--hover-bg-color);
-}
-
-.shelves {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  padding: 2px 8px;
-  border-radius: 10px;
-  color: #fff;
-  font-size: 12px;
-  background: rgb(var(--primary-color, 0 122 255) / 0.88);
-}
-
-.cardLabel {
-  text-align: left;
-  line-height: 24px;
-  color: var(--text-2);
-  font-size: 13px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cardLabel span {
-  color: var(--text-1);
 }
 
 /* 20261108-chenweihua-工具栏在窄屏改为上下堆叠，页签不再抢宽度；网格列数已由 NGrid 断点接管 */

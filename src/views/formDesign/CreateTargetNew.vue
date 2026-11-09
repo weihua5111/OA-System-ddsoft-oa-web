@@ -30,9 +30,8 @@ import {
   useMessage,
   useMessage as useNaiveMessage
 } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
 import { getFormDesignList, getFormFields, saveFormDesignInfo } from '@/service/api/formDesign/formDesign';
-import { getToken as getAccessToken } from '@/store/modules/auth/shared';
+import { createFormImageUploadHandler } from './form-image-upload';
 
 const props = defineProps({
   treeData: {
@@ -58,11 +57,6 @@ const emit = defineEmits(['ok']);
 defineOptions({ name: 'CreateTargetNew' });
 
 const message = useNaiveMessage();
-
-// 上传配置
-const fileAction = '/api/admin/FileUploadServer/uploadFile';
-const imageUrl = '/api';
-const userAccessToken = getAccessToken() || '';
 
 // 弹窗状态
 const visible = ref(false);
@@ -313,7 +307,7 @@ function add(data?: any) {
 
     // 图片
     if (data.cover) {
-      coverImg.value = imageUrl + data.cover;
+      coverImg.value = data.cover;
     }
     if (data.preview) {
       const imgArr = data.preview.split(',');
@@ -429,24 +423,24 @@ function beforeUpload(file: File) {
   return true;
 }
 
-// 上传封面
-function handleChangeCoverIcon(options: { file: UploadFileInfo }) {
-  const res = options.file.response;
-  if (res && (res.code === 200 || res.code === '0')) {
-    coverImg.value = imageUrl + res.data.url;
-    form.value.cover = res.data.relativeUrl;
-  }
-}
+// 上传处理：入库与展示都用同一个 fileHref，避免历史实现里 url / relativeUrl 两套口径
+const handleCoverUpload = createFormImageUploadHandler(
+  href => {
+    coverImg.value = href;
+    form.value.cover = href;
+  },
+  reason => message.error(`上传失败：${reason}`)
+);
 
-// 上传预览图
-function handleChangeViewIcon(options: { file: UploadFileInfo }, idx: number) {
-  const res = options.file.response;
-  if (res && (res.code === 200 || res.code === '0')) {
-    if (idx === 0) viewImg.value = res.data.relativeUrl;
-    if (idx === 1) viewImg2.value = res.data.relativeUrl;
-    if (idx === 2) viewImg3.value = res.data.relativeUrl;
-  }
-}
+const previewRefs = [viewImg, viewImg2, viewImg3];
+const previewUploadHandlers = previewRefs.map(target =>
+  createFormImageUploadHandler(
+    href => {
+      target.value = href;
+    },
+    reason => message.error(`上传失败：${reason}`)
+  )
+);
 
 // 删除封面
 function deleteCoverImg() {
@@ -727,14 +721,7 @@ init();
 
       <!-- 封面图片 -->
       <NFormItem label="封面图片">
-        <NUpload
-          action="/api/admin/FileUploadServer/uploadFile"
-          :headers="{ userAccessToken: userAccessToken }"
-          :data="{ direName: 'task' }"
-          :show-file-list="false"
-          @before-upload="beforeUpload"
-          @finish="handleChangeCoverIcon"
-        >
+        <NUpload :custom-request="handleCoverUpload" :show-file-list="false" @before-upload="beforeUpload">
           <NButton v-if="!coverImg" size="small">
             <template #icon>
               <NIcon aria-hidden="true"><AddIcon /></NIcon>
@@ -756,15 +743,12 @@ init();
           <NUpload
             v-for="(viewImg, idx) in [viewImg, viewImg2, viewImg3]"
             :key="idx"
-            :action="fileAction"
-            :headers="{ userAccessToken: userAccessToken }"
-            :data="{ direName: 'task' }"
+            :custom-request="previewUploadHandlers[idx]"
             :show-file-list="false"
             @before-upload="beforeUpload"
-            @finish="options => handleChangeViewIcon(options, idx)"
           >
             <div v-if="viewImg" class="picture-box">
-              <img :src="imageUrl + viewImg" alt="picture" style="width: 100%; height: 100%" />
+              <img :src="viewImg" alt="picture" style="width: 100%; height: 100%" />
               <div class="picture-mask">
                 <NIcon size="20" aria-hidden="true" @click.stop="deleteViewImg(idx)"><DeleteIcon /></NIcon>
               </div>

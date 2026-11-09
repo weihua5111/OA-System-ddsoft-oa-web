@@ -369,7 +369,16 @@ async function persistNotificationSettings() {
 
 /** 切换指定通知渠道开关并给出响应 */
 function toggleChannel(key: keyof typeof notifyChannels) {
-  notifyChannels[key] = !notifyChannels[key];
+  const nextValue = !notifyChannels[key];
+  const next = { ...notifyChannels, [key]: nextValue };
+  // 20261109-chenweihua：IM 通知与内部消息至少要开启一个。
+  // 两个都关掉后，用户既收不到站内信、也收不到 IM 实时提醒，
+  // 消息功能整体失效（后端也不会再往任何通道投递），所以这里直接拦下。
+  if (!next.im && !next.msg) {
+    message.warning('IM通知和内部消息至少需要开启一个');
+    return;
+  }
+  notifyChannels[key] = nextValue;
   message.success(`${CHANNEL_NAMES[key]}已${notifyChannels[key] ? '开启' : '关闭'}`);
   persistNotificationSettings();
 }
@@ -1001,9 +1010,11 @@ const menuList = [
   --bs-scrollbar: #d2d2d7;
   --bs-scrollbar-hover: #86868b;
   --bs-on-brand: #ffffff; /* 品牌实心底上的文字 */
-  /* 全屏占满视口：BlankLayout 外层高度 100%，这里把宽度+高度都锁死到视口尺寸 */
-  width: 100vw;
-  height: 100vh;
+  /* 适配 base 布局内容壳：宽度/高度受父容器约束，使四边 padding（上/左/下/右）都能生效；
+     原先的 100vw/100vh 会撑破 base 内容壳的右 padding（左/上/下仍受父 padding 约束），
+     表现为"上左下间距都有、唯独右间距没有"，故改为 100% 由父壳框定 */
+  width: 100%;
+  height: 100%;
   display: flex;
   background: rgb(var(--container-bg-color));
   margin: 0;

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue';
+import { reactive, watch } from 'vue';
 
+// 20261109-chenweihua-运行时上传由 RenderField 的 http-request 统一接管，设计器不再往规则里写上传地址
 const props = defineProps<{
   data: any;
 }>();
@@ -19,23 +20,6 @@ function generateRule() {
   });
   props.data.rules = rules;
 }
-
-function initUploadData() {
-  // 20251223-修复：使用公共上传接口，绕过 Spring MVC multipart 解析问题
-  // 修复：去掉 /api 前缀，避免双重 /api
-  props.data.action = '/admin/common/upload?direName=formFile';
-}
-
-onMounted(() => {
-  initUploadData();
-});
-
-watch(
-  () => props.data?.prop,
-  () => {
-    initUploadData();
-  }
-);
 
 watch(
   () => props.data?.required,

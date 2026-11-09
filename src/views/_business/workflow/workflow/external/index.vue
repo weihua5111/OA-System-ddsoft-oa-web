@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 外部业务 - 可发起流程大厅
+ * 业务申办 - 可发起流程大厅
  * 左侧分类导航 + 右侧流程列表（宫格 / 列表两种视图）
  */
 import { computed, h, onMounted, reactive, ref } from 'vue';
@@ -10,8 +10,10 @@ import type { DataTableColumns } from 'naive-ui';
 import {
   AppsOutline,
   ArrowForwardOutline,
+  ChevronForwardOutline,
   DocumentTextOutline,
   FolderOpenOutline,
+  FolderOutline,
   GridOutline,
   LayersOutline,
   ListOutline,
@@ -38,6 +40,8 @@ interface CategoryItem {
   id: string | null;
   name: string;
   depth: number;
+  hasChildren: boolean;
+  parentId: string | null;
 }
 
 interface ProcListPayload {
@@ -81,25 +85,58 @@ const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pagination.
 const categoryTree = ref<FlowCategory[]>([]);
 const selectedCategoryId = ref<string | null>(null);
 const searchKeyword = ref('');
+/**
+ * 已展开的分类 id，语义与 definition 页 NTree 的 expanded-keys 一致：默认全部收起，
+ * 子级只有点父级的展开箭头才显示；点分类名只做筛选，不自动展开。
+ */
+const expandedCategoryIds = ref<string[]>([]);
 
 // ==================== 计算属性 ====================
-/** 分类树拍平为带层级的导航项，子分类也能被选中（原实现只取了根节点） */
-const categoryItems = computed<CategoryItem[]>(() => {
-  const items: CategoryItem[] = [{ id: null, name: '全部流程', depth: 0 }];
-  const walk = (categories: FlowCategory[], depth: number) => {
-    for (const category of categories) {
-      items.push({ id: String(category.id), name: category.name, depth });
-      if (category.children?.length) walk(category.children, depth + 1);
+/** 按树层级收集导航项；传入 null 表示不过滤（全量），传入展开集合表示只保留可见节点 */
+function collectCategories(tree: FlowCategory[], expanded: Set<string> | null): CategoryItem[] {
+  const items: CategoryItem[] = [{ id: null, name: '全部流程', depth: 0, hasChildren: false, parentId: null }];
+  const walk = (categories: FlowCategory[], depth: number, parentId: string | null) => {
+    // 祖先节点未展开时整棵子树都不渲染，等价于 NTree 的收起行为
+    if (expanded && parentId !== null && !expanded.has(parentId)) return;
+    // 无 id 的分类不参与导航（与 definition 的 transformTreeData 口径一致）
+    for (const category of categories.filter(item => item?.id)) {
+      const id = String(category.id);
+      const children = category.children || [];
+      items.push({
+        id,
+        name: category.name || '未命名',
+        depth,
+        hasChildren: children.length > 0,
+        parentId
+      });
+      if (children.length) walk(children, depth + 1, id);
     }
   };
-  walk(categoryTree.value, 0);
+  walk(tree, 0, null);
   return items;
-});
+}
 
-const categoryCount = computed(() => categoryItems.value.length - 1);
+/** 左侧实际渲染的分类行（子级随父级展开逐层显示） */
+const categoryItems = computed(() => collectCategories(categoryTree.value, new Set(expandedCategoryIds.value)));
+/** 全量分类：统计数量、查选中名称都不受展开状态影响 */
+const allCategoryItems = computed(() => collectCategories(categoryTree.value, null));
+
+const categoryCount = computed(() => allCategoryItems.value.length - 1);
 const selectedCategoryName = computed(
-  () => categoryItems.value.find(item => item.id === selectedCategoryId.value)?.name || '全部流程'
+  () => allCategoryItems.value.find(item => item.id === selectedCategoryId.value)?.name || '全部流程'
 );
+
+/** 收起/展开的判断单独收口，避免模板里对 string | null 做比较触发类型告警 */
+function isCategoryExpanded(id: string | null): boolean {
+  if (!id) return false;
+  return expandedCategoryIds.value.includes(id);
+}
+
+function toggleCategoryExpanded(id: string | null) {
+  if (!id) return;
+  const keys = expandedCategoryIds.value;
+  expandedCategoryIds.value = keys.includes(id) ? keys.filter(key => key !== id) : [...keys, id];
+}
 const hasFilter = computed(() => Boolean(searchKeyword.value || selectedCategoryId.value));
 
 function statusTag(status: unknown): TagInfo {
@@ -342,7 +379,7 @@ onMounted(() => {
           <NIcon aria-hidden="true"><LayersOutline /></NIcon>
         </div>
         <div>
-          <h1 class="hero-title">外部业务</h1>
+          <h1 class="hero-title">业务申办</h1>
           <p class="hero-subtitle">选择需要发起的流程，在线填写并提交申请</p>
         </div>
       </div>
@@ -374,19 +411,36 @@ onMounted(() => {
         </div>
         <NSpin :show="treeLoading" size="small">
           <nav class="category-list" aria-label="流程分类">
-            <button
+            <div
               v-for="item in categoryItems"
               :key="item.id ?? 'all'"
-              type="button"
-              class="category-item"
+              class="category-row"
               :class="{ active: selectedCategoryId === item.id, 'is-sub': item.depth > 0 }"
-              :style="{ paddingLeft: `${12 + item.depth * 14}px` }"
-              @click="handleCategorySelect(item.id)"
+              :style="{ paddingLeft: `${8 + item.depth * 16}px` }"
             >
-              <NIcon v-if="item.id === null" aria-hidden="true"><AppsOutline /></NIcon>
-              <NIcon v-else aria-hidden="true"><FolderOpenOutline /></NIcon>
-              <span class="category-name">{{ item.name }}</span>
-            </button>
+              <!-- 展开器：与 definition 的 NTree switcher 一样，只负责展开/收起，不改筛选 -->
+              <button
+                v-if="item.hasChildren"
+                type="button"
+                class="category-toggle"
+                :class="{ expanded: isCategoryExpanded(item.id) }"
+                :aria-expanded="isCategoryExpanded(item.id)"
+                :aria-label="(isCategoryExpanded(item.id) ? '收起' : '展开') + item.name + '的子分类'"
+                @click="toggleCategoryExpanded(item.id)"
+              >
+                <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
+              </button>
+              <span v-else class="category-toggle-placeholder" aria-hidden="true"></span>
+              <button type="button" class="category-item" @click="handleCategorySelect(item.id)">
+                <NIcon v-if="item.id === null" aria-hidden="true"><AppsOutline /></NIcon>
+                <NIcon v-else-if="item.hasChildren" aria-hidden="true">
+                  <FolderOpenOutline v-if="isCategoryExpanded(item.id)" />
+                  <FolderOutline v-else />
+                </NIcon>
+                <NIcon v-else aria-hidden="true"><DocumentTextOutline /></NIcon>
+                <span class="category-name">{{ item.name }}</span>
+              </button>
+            </div>
           </nav>
         </NSpin>
       </aside>
@@ -450,15 +504,7 @@ onMounted(() => {
           <div class="content-body">
             <!-- 宫格视图 -->
             <div v-if="viewMode === 'grid' && flowList.length > 0" class="flow-grid">
-              <article
-                v-for="(flow, index) in flowList"
-                :key="flow.id"
-                class="flow-card"
-                role="button"
-                tabindex="0"
-                @click="handleStartFlow(flow)"
-                @keydown.enter="handleStartFlow(flow)"
-              >
+              <article v-for="(flow, index) in flowList" :key="flow.id" class="flow-card">
                 <div class="card-top">
                   <div class="flow-icon" :style="iconStyle(flow, index)">
                     <NImage
@@ -477,27 +523,24 @@ onMounted(() => {
                   </div>
                 </div>
                 <p class="flow-desc" :title="flow.description">{{ flow.description || '暂无流程说明' }}</p>
-                <div class="flow-tags">
-                  <NTag v-if="flow.status" size="small" :type="statusTag(flow.status).type" :bordered="false">
-                    {{ statusTag(flow.status).label }}
-                  </NTag>
-                  <NTag
-                    v-if="flow.defaultUrgency"
-                    size="small"
-                    :type="urgencyTag(flow.defaultUrgency).type"
-                    :bordered="false"
-                  >
-                    {{ urgencyTag(flow.defaultUrgency).label }}
-                  </NTag>
-                </div>
                 <div class="card-footer">
-                  <span class="footer-hint">{{ flow.categoryName || '外部业务' }}</span>
-                  <NButton
-                    size="small"
-                    type="primary"
-                    :loading="startingId === flow.id"
-                    @click.stop="handleStartFlow(flow)"
-                  >
+                  <div class="footer-left">
+                    <div class="flow-tags">
+                      <NTag v-if="flow.status" size="small" :type="statusTag(flow.status).type" :bordered="false">
+                        {{ statusTag(flow.status).label }}
+                      </NTag>
+                      <NTag
+                        v-if="flow.defaultUrgency"
+                        size="small"
+                        :type="urgencyTag(flow.defaultUrgency).type"
+                        :bordered="false"
+                      >
+                        {{ urgencyTag(flow.defaultUrgency).label }}
+                      </NTag>
+                    </div>
+                    <span class="footer-hint">{{ flow.categoryName || '业务申办' }}</span>
+                  </div>
+                  <NButton size="small" type="primary" :loading="startingId === flow.id" @click="handleStartFlow(flow)">
                     在线办理
                     <template #icon>
                       <NIcon aria-hidden="true"><ArrowForwardOutline /></NIcon>
@@ -554,9 +597,15 @@ onMounted(() => {
 
 <style scoped>
 .external-page {
-  padding: 20px 24px 28px;
-  min-height: calc(100vh - 120px);
+  /* 20261109-chenweihua：撑满视口，让左侧分类面板也能到底部；
+     原先 min-height 撑到卡片内容刚好，分类少时左栏留白半截。
+     height: calc(100vh - header) 精确扣掉全局 header，min-height 兜底超长内容 */
+  padding: 0;
+  height: calc(100vh - 96px);
+  min-height: calc(100vh - 96px);
   color: var(--text-1, #1a1a1a);
+  display: flex;
+  flex-direction: column;
 }
 
 /* ========== 页头 ========== */
@@ -641,11 +690,15 @@ onMounted(() => {
 
 /* ========== 主体两栏 ========== */
 .page-body {
+  flex: 1;
   display: grid;
   grid-template-columns: 228px minmax(0, 1fr);
-  align-items: start;
+  grid-template-rows: 1fr;
+  /* 20261109-chenweihua：撑满父 flex 容器剩余高度，两栏等高拉到底部 */
+  align-items: stretch;
   gap: 16px;
   margin-top: 16px;
+  min-height: 0;
 }
 
 .category-panel,
@@ -656,10 +709,9 @@ onMounted(() => {
   box-shadow: var(--shadow-1, 0 2px 8px rgba(0, 0, 0, 0.04));
 }
 
+/* 与右栏等高后吸顶已无意义：元素本身就是整行高，改为随页面滚动 */
 .category-panel {
   padding: 16px 10px 12px;
-  position: sticky;
-  top: 16px;
 }
 
 .panel-heading {
@@ -681,13 +733,70 @@ onMounted(() => {
   min-height: 60px;
 }
 
+/* 一行 = 展开器 + 可点击的分类名；层级缩进加在行上，激活态整行高亮（对齐 NTree block-line） */
+.category-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding-right: 8px;
+  border-radius: 8px;
+  transition: background-color 0.18s;
+}
+
+.category-row:hover {
+  background: var(--hover-bg-color, rgba(0, 0, 0, 0.04));
+}
+
+.category-row.active {
+  background: rgb(var(--primary-color, 22 93 255) / 10%);
+}
+
+.category-toggle,
+.category-toggle-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.category-toggle {
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-3, #888);
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    color 0.18s,
+    background-color 0.18s;
+}
+
+.category-toggle:hover {
+  color: rgb(var(--primary-color, 22 93 255));
+  background: rgb(var(--primary-color, 22 93 255) / 8%);
+}
+
+.category-toggle .n-icon {
+  transition: transform 0.18s ease;
+}
+
+/* 收起时朝右，展开时旋转成朝下，与 definition 的 NTree switcher 一致 */
+.category-toggle.expanded .n-icon {
+  transform: rotate(90deg);
+}
+
 .category-item {
   display: flex;
   align-items: center;
-  gap: 9px;
-  width: 100%;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
   min-height: 36px;
-  padding-right: 10px;
+  padding: 0 10px 0 2px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -695,23 +804,19 @@ onMounted(() => {
   font-size: 13px;
   text-align: left;
   cursor: pointer;
-  transition:
-    background-color 0.18s,
-    color 0.18s;
+  transition: color 0.18s;
 }
 
-.category-item:hover {
-  background: var(--hover-bg-color, rgba(0, 0, 0, 0.04));
+.category-row:hover .category-item {
   color: var(--text-1, #1a1a1a);
 }
 
-.category-item.active {
-  background: rgb(var(--primary-color, 22 93 255) / 10%);
+.category-row.active .category-item {
   color: rgb(var(--primary-color, 22 93 255));
   font-weight: 600;
 }
 
-.category-item.is-sub .n-icon {
+.category-row.is-sub .category-item .n-icon {
   font-size: 13px;
   opacity: 0.7;
 }
@@ -828,7 +933,6 @@ onMounted(() => {
   border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 12px;
   background: var(--surface-bg-color, #fff);
-  cursor: pointer;
   outline: none;
   transition:
     transform 0.2s ease,
@@ -900,8 +1004,7 @@ onMounted(() => {
 .flow-tags {
   display: flex;
   gap: 6px;
-  flex-wrap: wrap;
-  min-height: 22px;
+  flex-shrink: 0;
 }
 
 .card-footer {
@@ -914,12 +1017,22 @@ onMounted(() => {
   border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
+.footer-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
 .footer-hint {
   font-size: 12px;
   color: var(--text-3, #888);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
 }
 
 .flow-table :deep(.n-data-table-th) {
@@ -993,20 +1106,14 @@ onMounted(() => {
   }
 
   .category-panel {
-    position: static;
     padding: 12px;
   }
 
+  /* 树形层级必须纵向展示，窄屏改为限高滚动，子级不会被横向挤出可视区 */
   .category-list {
-    flex-direction: row;
-    overflow-x: auto;
+    max-height: 260px;
+    overflow-y: auto;
     padding-bottom: 2px;
-  }
-
-  .category-item {
-    width: auto;
-    flex-shrink: 0;
-    padding-right: 14px !important;
   }
 
   .panel-heading {
@@ -1015,10 +1122,6 @@ onMounted(() => {
 }
 
 @media (max-width: 720px) {
-  .external-page {
-    padding: 14px;
-  }
-
   .page-hero {
     padding: 16px;
   }

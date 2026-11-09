@@ -24,6 +24,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
+  fetchAvueConfigOptions,
   fetchCreateSuperFormInstance,
   fetchDeleteSuperFormInstance,
   fetchSuperFormConfigPage,
@@ -42,6 +43,9 @@ import type {
 } from '@/types/api/super-form';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import SuperFormMainForm from './components/SuperFormMainForm.vue';
+import SuperFormInstanceCreateTabs from './components/SuperFormInstanceCreateTabs.vue';
+import { flushSuperFormDraftTables } from './components/superFormDraftTableDataSource';
+import { type SuperFormPendingRecord, linkSuperFormPendingRecords } from './components/superFormPendingRecords';
 import { PENDING_CREATE_KEY } from './constants';
 
 defineOptions({ name: 'SuperFormInstance' });
@@ -80,10 +84,11 @@ const searchTitle = ref('');
 const listView = ref<'all' | 'shared'>('all');
 /**
  * 20261108-chenweihua：列表范围下拉的选项（原先是单选按钮组，取值不变）。
+ * 20261108-chenweihua：文案按用户要求由「分享给我的」改为「分享我」。
  */
 const listViewOptions = [
   { label: '全部', value: 'all' },
-  { label: '分享给我的', value: 'shared' }
+  { label: '分享我', value: 'shared' }
 ];
 
 /**
@@ -174,7 +179,7 @@ function handleSearch() {
   loadData();
 }
 
-/** 20261108-chenweihua：切换列表范围（全部 / 分享给我的） */
+/** 20261108-chenweihua：切换列表范围（全部 / 分享我） */
 function onListViewChange(value: 'all' | 'shared') {
   listView.value = value;
   handleSearch();
@@ -366,12 +371,79 @@ const collapseFields = computed(() => {
     .filter(Boolean);
 });
 
+/* ===================== 新建弹框里的表格与业务页签 ===================== */
+
+/**
+ * 20261109-chenweihua：配置里绑定的超级表格（avue 配置 ID 列表）。
+ * <p>
+ * 配置的 table_id 是逗号分隔的字符串，可能挂多个表格 —— 新建弹框里每个都要显示出来。
+ */
+const configTableIds = computed(() => {
+  const raw = selectedConfig.value?.tableId;
+  if (!raw) return [] as string[];
+  return String(raw)
+    .split(',')
+    .map(item => item.trim())
+    .filter(Boolean);
+});
+
+/** 配置里绑定的业务域（task / schedule / goal / info） */
+const configBizTypes = computed(() => {
+  const raw = selectedConfig.value?.bindBusiness;
+  if (!raw) return [] as string[];
+  return String(raw)
+    .split(',')
+    .map(item => item.trim())
+    .filter(Boolean);
+});
+
+/** 超级表格的展示名（avue 配置名），取不到就用 ID 兜底 */
+const tableNameMap = ref<Record<string, string>>({});
+
+async function loadTableNames() {
+  try {
+    const { data, error } = await fetchAvueConfigOptions();
+    if (error || !data?.rows) return;
+    const map: Record<string, string> = {};
+    for (const item of data.rows) {
+      map[String(item.id)] = item.configName || String(item.id);
+    }
+    tableNameMap.value = map;
+  } catch {
+    // 取不到名字不影响功能（页签标题回退成「表格 <ID>」）
+  }
+}
+
+/** 新建弹框的页签组件：负责主表单 + 表格 + 业务页签 */
+const createTabsRef = ref<InstanceType<typeof SuperFormInstanceCreateTabs> | null>(null);
+
+/** 待关联的业务记录（任务 / 日程 / 目标 / 信息） */
+const pendingRecords = ref<SuperFormPendingRecord[]>([]);
+
+/**
+ * 20261109-chenweihua：实例建好后，把弹框里填的表格行与业务记录回写上去。
+ * <p>
+ * 表格行与业务记录关联都带 instance_id，实例没建出来时写不了，
+ * 所以弹框里先缓存（草稿数据源 / 待关联记录），实例建好再统一落库。
+ * @returns 失败原因列表（为空表示全部成功）
+ */
+async function flushCreateContent(instanceId: string): Promise<string[]> {
+  const drafts = createTabsRef.value?.getTableDrafts?.() ?? [];
+  const failures: string[] = [];
+  failures.push(...(await flushSuperFormDraftTables(drafts, instanceId)));
+  failures.push(...(await linkSuperFormPendingRecords(instanceId, pendingRecords.value)));
+  return failures;
+}
+
 function resetModal() {
   isEdit.value = false;
   editingId.value = '';
   selectedConfigId.value = routeConfigId.value;
   selectedConfig.value = null;
   mainFormData.value = {};
+  // 20261109-chenweihua：新建弹框里的表格草稿与待关联记录也要清干净，
+  // 否则上一次新建残留的内容会被带到下一次
+  pendingRecords.value = [];
 }
 
 function handleAdd() {
@@ -426,11 +498,15 @@ async function handleSubmit() {
   }
   modalLoading.value = true;
   try {
+    // 20261109-chenweihua：新建时主表单在页签组件里，编辑时还在原来的位置
+    const mainFormValue = isEdit.value
+      ? (mainFormRef.value?.getValue?.() ?? mainFormData.value)
+      : (createTabsRef.value?.getMainFormValue?.() ?? mainFormData.value);
     const payload = {
       configId: selectedConfigId.value,
       // 表单值在提交这一刻现取：form-create 的值变化没有对外事件，
       // 靠 v-model 同步会漏掉最后输入的那一格
-      mainFormData: mainFormRef.value?.getValue?.() ?? mainFormData.value
+      mainFormData: mainFormValue
     };
     const { data, error } = isEdit.value
       ? await fetchUpdateSuperFormInstance({ ...payload, id: editingId.value })
@@ -439,7 +515,23 @@ async function handleSubmit() {
       message.error(error.message || (isEdit.value ? '保存失败' : '新增失败'));
       return;
     }
+
+    /**
+     * 20261109-chenweihua：实例建好后，把弹框里填的表格行与业务记录回写上去。
+     * <p>
+     * 表格行带 instance_id、业务记录关联也带 instance_id，实例没建出来时都写不了，
+     * 所以弹框里先把它们缓存起来（草稿数据源 / 待关联记录），到这里统一落库。
+     * <p>
+     * 回写失败要把原因带出来：实例已经建出来了，但内容没存上，
+     * 静默吞掉的话用户会以为都保存成功了。
+     */
+    const newInstanceId = isEdit.value ? '' : String(data ?? '');
+    const failures = newInstanceId ? await flushCreateContent(newInstanceId) : [];
+
     message.success(isEdit.value ? '保存成功' : '新增成功');
+    if (failures.length) {
+      message.warning(`实例已创建，但部分内容保存失败：${failures.join('；')}`);
+    }
     modalVisible.value = false;
     isLoadingLocked = false;
     await loadData();
@@ -594,6 +686,8 @@ onMounted(() => {
   loadSelectSources();
   loadMeta();
   loadData();
+  // 20261109-chenweihua：新建弹框的表格页签标题用 avue 配置名
+  loadTableNames();
   openCreateIfRequested();
 });
 
@@ -717,12 +811,31 @@ onActivated(() => {
     >
       <NForm label-placement="top">
         <!--
+          20261109-chenweihua：新建时内容区换成「页签」——
+          主表单 + 每个超级表格 + 每个业务域页签（浏览器批注：
+          「新建实例的表的时候这里所有的表格也要显示，现在只显示主表单，这样不对」）。
+          表格与业务页签都复用详情页那套组件，只是数据源走草稿：
+          实例还没建出来，行与记录先缓存，点确定后由 handleSubmit 统一回写。
+          编辑时保持原样（只改主表表单）。
+        -->
+        <SuperFormInstanceCreateTabs
+          v-if="!isEdit"
+          ref="createTabsRef"
+          :main-form-id="mainFormId"
+          :collapse-fields="collapseFields"
+          :model-value="mainFormData"
+          :table-ids="configTableIds"
+          :table-names="tableNameMap"
+          :bind-business="configBizTypes"
+          @pending-change="pendingRecords = $event"
+        />
+        <NFormItem v-else>
+          <!--
           20261108-chenweihua：配置项与「主表表单」标题都不再显示（用户要求）。
           配置 ID 仍按上下文自动带入：新建时取路由上的 configId，编辑时取实例所属配置；
           主表表单的数据照旧由下方 SuperFormMainForm 渲染，提交时从组件取当前值，逻辑不变。
           这里只去掉表单项的 label，保留表单渲染区本身，否则用户无法填写实例数据。
         -->
-        <NFormItem>
           <SuperFormMainForm
             v-if="mainFormId"
             ref="mainFormRef"
@@ -801,11 +914,11 @@ onActivated(() => {
 
 /*
   20261108-chenweihua：列表范围下拉。
-  naive 的 .n-select 默认 width: 100%，会把头部右侧撑开；这里定宽（够放「分享给我的」+ 箭头），
+  naive 的 .n-select 默认 width: 100%，会把头部右侧撑开；这里定宽（够放「分享我」+ 箭头），
   size="small" 已是 28px 档，不额外写高度，避免和右侧「新建」按钮错位。
 */
 .inst-view-select {
-  width: 128px;
+  width: 104px;
   flex: 0 0 auto;
 }
 

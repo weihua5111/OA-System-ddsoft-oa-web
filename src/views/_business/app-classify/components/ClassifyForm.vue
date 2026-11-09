@@ -71,7 +71,8 @@ function createDefaultModel(): Model {
     remark: '',
     parentId: 0,
     type: '',
-    businessType: ''
+    businessType: '',
+    showInApps: '0'
   };
 }
 
@@ -159,7 +160,8 @@ async function loadData() {
       remark: data.remark || '',
       parentId: String(data.parentId ?? '0'),
       type: (data as any).type || '',
-      businessType: (data as any).businessType || ''
+      businessType: (data as any).businessType || '',
+      showInApps: data.showInApps
     });
     return;
   }
@@ -183,7 +185,8 @@ async function loadData() {
           remark: data.remark,
           parentId: String(data.parentId ?? '0'),
           type: (data as any).type || '',
-          businessType: (data as any).businessType || ''
+          businessType: (data as any).businessType || '',
+          showInApps: data.showInApps
         });
       }
     } finally {
@@ -240,6 +243,11 @@ async function handleUpdateModelWhenEdit() {
 function closeModal() {
   emit('update:visible', false);
   emit('close');
+}
+
+/** 开关按字符串口径落库（'1'/'0'），与后端 show_in_apps 列一致 */
+function setShowInApps(checked: boolean) {
+  model.value.showInApps = checked ? '1' : '0';
 }
 
 /** 业务类型编码转显示名，找不到就回落编码本身，保证报错信息可读 */
@@ -439,6 +447,21 @@ onMounted(() => {
               <NRadio :value="0">{{ $t('dict.sys_normal_disable.normal') }}</NRadio>
               <NRadio :value="1">{{ $t('dict.sys_normal_disable.disable') }}</NRadio>
             </NRadioGroup>
+          </NFormItem>
+
+          <!-- 分组内多条业务类型记录由 saveGroup 逐条带上该值，保证整组口径一致；lint 禁用带参数的 v-model -->
+          <NFormItem :label="tr('应用页显示', 'Show in Apps')">
+            <div class="flex items-center">
+              <NSwitch :value="model.showInApps === '1'" @update:value="setShowInApps" />
+              <span class="ml-8px text-xs text-gray-500">
+                {{
+                  tr(
+                    '开启后，/wecom/apps-standalone 等应用页才显示该分类及其下应用',
+                    'Only enabled classifies appear on the app page'
+                  )
+                }}
+              </span>
+            </div>
           </NFormItem>
 
           <NFormItem :label="tr('业务类型', 'Business Type')" path="businessType">

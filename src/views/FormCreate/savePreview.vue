@@ -550,11 +550,6 @@ export default {
       clearInterval(this.timerStyle);
       this.timerStyle = null;
     }
-    // 清理 tab 切换定时
-    if (this._tabTimer) {
-      clearInterval(this._tabTimer);
-      this._tabTimer = null;
-    }
     // 清理防抖定时
     if (this.selectorDebounceTimer) {
       clearTimeout(this.selectorDebounceTimer);
@@ -1577,9 +1572,7 @@ export default {
         }
       });
 
-      // 20251223-修复：替换所有上传组件的 action 为公共上传接
-      this.fixUploadAction(this.widgetForm);
-
+      // 20261109-chenweihua-上传地址不再由运行时补丁改写，RenderField 的 http-request 统一接管
       this.widgetModels = {};
 
       if (formJson.column.length + formJson.group.length + formJson.table.length > 0) {
@@ -2218,83 +2211,7 @@ export default {
         });
       }
     },
-    // 上传附件前的回调
-    // 20251224-陈伟华-完善上传校验，禁止上传可执行文件（与后端保持一致）
-    uploadBefore(file, done, loading, column) {
-      const forbiddenTypes = ['exe', 'js', 'bat', 'cmd', 'sh'];
-      const fileType = getFileType(file.name);
-      if (forbiddenTypes.includes(fileType)) {
-        this.$message.error(`禁止上传此类型的文件${fileType}`);
-        loading();
-      } else {
-        done();
-      }
-    },
-    // 上传的附件查看前的回
-    uploadPreview(file, column, done) {
-      // 修正 URL：如URL /userfiles 开头，说明是相对路径，需要加/api 前缀以通过代理访问
-      let url = file.url;
-      if (url && url.indexOf('/userfiles') === 0) {
-        url = `/api${url}`;
-      }
-
-      // 也是为了修正 Fc 图片预览的路
-      if (url !== file.url) {
-        file.url = url;
-      }
-
-      if (['jpg', 'jpeg', 'png', 'gif'].includes(getFileType(file.name))) {
-        done();
-      } else {
-        window.open(url, '_blank');
-      }
-    },
-    // 20251223-修复：递归替换所有上传组件的 action 为公共上传接
-    fixUploadAction(formConfig) {
-      // 修复：去/api 前缀，因Fc/全局配置会自动拼接，避免出现 /api/api/...
-      const newAction = '/admin/common/upload?direName=formFile';
-      const oldActionPattern = /FileUploadServer\/uploadFile/;
-
-      // 处理 column
-      if (formConfig.column && Array.isArray(formConfig.column)) {
-        formConfig.column.forEach(item => {
-          if (item.type === 'upload') {
-            // 1. 替换 action
-            if (item.action && oldActionPattern.test(item.action)) {
-              // console.log('[fixUploadAction] 替换 action:', item.action, '->', newAction);
-              item.action = newAction;
-            } else if (!item.action) {
-              // 如果没有 action，也设置默认
-              item.action = newAction;
-            }
-          }
-
-          // 处理 tabs 类型的嵌
-          if (item.option && item.option.column) {
-            this.fixUploadAction(item.option);
-          }
-        });
-      }
-
-      // 处理 group
-      if (formConfig.group && Array.isArray(formConfig.group)) {
-        formConfig.group.forEach(group => {
-          if (group.column && Array.isArray(group.column)) {
-            group.column.forEach(item => {
-              if (item.type === 'upload') {
-                // 1. 替换 action
-                if (item.action && oldActionPattern.test(item.action)) {
-                  // console.log('[fixUploadAction] 替换 group action:', item.action, '->', newAction);
-                  item.action = newAction;
-                } else if (!item.action) {
-                  item.action = newAction;
-                }
-              }
-            });
-          }
-        });
-      }
-    },
+    // 20261109-chenweihua-上传前校验、预览与 action 改写已下沉到 RenderField.vue 的 http-request
     //= ========================初始化widgetForm 结束==============================
     async handleFormValidate() {
       let resultValid = false;
@@ -3560,15 +3477,8 @@ export default {
     },
     //= ==============分组样式开==========
     handleTabsChange(e) {
-      // 20260314-陈伟华-修复：将 tabTimer 改为实例属性，确保能被正确清理
-      this._tabTimer = setInterval(() => {
-        if (this.$refs.form && this.$refs.form.formRef) {
-          this.$refs.form.formRef.uploadBefore = this.uploadBefore;
-          this.$refs.form.formRef.uploadPreview = this.uploadPreview;
-          clearInterval(this._tabTimer);
-          this._tabTimer = null;
-        }
-      }, 10);
+      // 20261109-chenweihua-上传已由 RenderField 的 http-request 统一接管；原 fapi formRef
+      // 的 uploadBefore/uploadPreview 注入挂在已不存在的引用上，连同 _tabTimer 一并删除。
       if (e.option && e.option.formType == 'group') {
         this.toSetGroupStyle(e.prop);
       }

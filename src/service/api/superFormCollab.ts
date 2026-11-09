@@ -1,6 +1,5 @@
 import { request } from '@/service/request';
-import { getAuthorization } from '@/service/request/shared';
-import { getServiceBaseURL } from '@/utils/service';
+import { type FileInfo, uploadFile } from '@/service/api/system/personal-setting';
 
 /**
  * 20261108-chenweihua：超级表单实例的协作能力 API —— 分享 / 成员 / 操作日志 / 评论。
@@ -234,46 +233,35 @@ export function saveSuperFormInstanceMainForm(instanceId: string, mainFormData: 
 /* ===================== 附件上传 ===================== */
 
 /**
- * 20261108-chenweihua：评论附件上传（统一文件接口）。
+ * 20261109-chenweihua：评论附件上传 —— 改走**统一附件上传接口**。
  * <p>
- * 照抄 service/api/collab-task.ts 的「XHR 两步法」第一步：XHR 直传拿 url，
- * 元数据随评论体一起提交。不用 request() 是因为它只认 JSON 响应体，
- * 而这个接口返回的 Content-Type 与响应包装与业务接口不同。
+ * 之前这里自己拼了一个 XHR 直传（`/flowengine/file/upload`，字段名 `file`，
+ * 响应里找 `url` / `relativePath`），与系统统一接口对不上，表现为「附件上传失败」。
+ * 按《20260812-统一附件上传使用指南.md》：
+ * <ul>
+ *   <li>业务页面不要自己拼上传请求，统一复用 `uploadFile`；</li>
+ *   <li>模块标识决定存储目录与静态映射，超级表单属「表单」⇒ 用 `form`；</li>
+ *   <li>返回的 `fileHref` 是相对路径（`/form/2026-11/xxx.png`），后端已做静态映射，
+ *       前端直接当链接用即可，不要再拼下载接口（浏览器原生请求不带鉴权头会 401）。</li>
+ * </ul>
+ *
+ * @param file 要上传的文件
+ * @returns 可直接访问的相对路径（fileHref）
  */
-function uploadBaseUrl() {
-  const isHttpProxy = import.meta.env.DEV && import.meta.env.VITE_HTTP_PROXY === 'Y';
-  // 与 src/utils/ssoApi.ts 同一写法：显式断言成 Env.ImportMeta，避免 env 类型推导差异
-  return getServiceBaseURL(import.meta.env as Env.ImportMeta, isHttpProxy).baseURL;
-}
-
-/** 上传一个物理文件，返回可访问的 url */
-export function uploadSuperFormAttachment(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${uploadBaseUrl()}/flowengine/file/upload?module=workflow`);
-    const auth = getAuthorization();
-    if (auth) xhr.setRequestHeader('Authorization', auth);
-    xhr.onload = () => {
-      if (xhr.status < 200 || xhr.status >= 300) {
-        reject(new Error(`HTTP ${xhr.status}`));
-        return;
-      }
-      try {
-        const resp = JSON.parse(xhr.responseText);
-        const payload = resp?.data || resp;
-        const url = payload?.url || payload?.relativePath || '';
-        if (!url) {
-          reject(new Error(resp?.msg || '上传成功但响应缺 url'));
-          return;
-        }
-        resolve(url);
-      } catch (e: any) {
-        reject(new Error(`解析响应失败: ${e.message}`));
-      }
-    };
-    xhr.onerror = () => reject(new Error('网络错误'));
-    xhr.send(formData);
-  });
+export async function uploadSuperFormAttachment(file: File): Promise<string> {
+  const result = (await uploadFile(file, 'form')) as FileInfo | FileInfo[] | { data?: FileInfo | FileInfo[] };
+  // uploadFile 的返回值有三种形状（归一化后的对象 / 数组 / 带 data 的包装），这里逐个摊平
+  let payload: FileInfo | undefined;
+  if (Array.isArray(result)) {
+    payload = result[0];
+  } else if ('data' in result && result.data) {
+    payload = Array.isArray(result.data) ? result.data[0] : result.data;
+  } else {
+    payload = result as FileInfo;
+  }
+  const fileHref = payload?.fileHref || '';
+  if (!fileHref) {
+    throw new Error('上传成功但响应缺少 fileHref');
+  }
+  return fileHref;
 }

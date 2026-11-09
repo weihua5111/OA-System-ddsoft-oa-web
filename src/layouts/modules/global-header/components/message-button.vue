@@ -53,24 +53,27 @@ function toAllNotifications() {
 
 /** 点击单条消息 */
 function handleClickNotice(notice: NoticeItem) {
-  noticeStore.readNotice(notice);
   show.value = false;
 
   if (notice.kind === 'im' && notice.sessionId) {
+    noticeStore.readNotice(notice);
     openImChatPage(String(notice.sessionId), String(notice.chatType || 'friend'));
     return;
   }
 
-  // OA / 流程：有跳转链接则打开
-  if (notice.message?.contentUrl) {
-    safeOpenUrl(notice.message.contentUrl, '_blank');
+  // 20261109-chenweihua：站内信 / IM 系统消息都用新窗口打开详情页
+  // （如超级表单实例详情页），同时把这条消息标为已读、未读角标 -1。
+  if (notice.contentUrl) {
+    safeOpenUrl(notice.contentUrl, '_blank');
   }
+  noticeStore.markItemRead(notice);
 }
 
 onMounted(() => {
-  if (!noticeStore.initialized) {
-    noticeStore.syncUnreadCount();
-  }
+  // 20261109-chenweihua：拉一次历史消息（站内信 + IM 系统消息）。
+  // 之前只同步未读数，弹层里的列表全靠内存实时推送，刷新后就是「无数据」，
+  // 但角标仍显示有未读 —— 用户点开看到空列表，对不上。
+  noticeStore.loadNotices();
 });
 </script>
 
@@ -130,6 +133,7 @@ onMounted(() => {
               <div class="min-w-0 flex-col justify-between gap-3px">
                 <div class="flex items-center gap-6px">
                   <NTag v-if="message.kind === 'im'" size="small" type="info" :bordered="false">IM</NTag>
+                  <NTag v-else-if="message.kind === 'sys'" size="small" type="success" :bordered="false">通知</NTag>
                   <NEllipsis class="w-220px">{{ noticeText(message) }}</NEllipsis>
                 </div>
                 <span class="text-#898989">{{ message.time }}</span>

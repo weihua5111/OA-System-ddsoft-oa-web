@@ -5291,7 +5291,8 @@ export const generatedRoutes: GeneratedRoute[] = [
             component: 'view.workflow_workflow_external',
             meta: {
               title: 'workflow_workflow_external',
-              i18nKey: 'route.workflow_workflow_external'
+              i18nKey: 'route.workflow_workflow_external',
+              noPadding: true
             }
           },
           {

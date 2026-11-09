@@ -44,6 +44,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   wecom_services: () => import('@/views/wecom/wecom-services.vue'),
   // 20261109-chenweihua：应用独立页（不含左侧导航），路由见 routes/index.ts 的 wecom-apps-standalone
   wecom_apps_standalone: () => import('@/views/wecom/wecom-apps-standalone.vue'),
+  // 20261109-chenweihua：服务页后台配置独立页，路由见 routes/index.ts 的 wecom-services-config
+  wecom_services_config: () => import('@/views/wecom/wecom-services-config.vue'),
 
   // 20260916-chenweihua: Studio 综合设计工具（低代码可视化编辑 + 高性能预览 + 白板）
   // 必须在此登记：transform.ts 的 getViewName() 在 views[view] 不存在时抛错，

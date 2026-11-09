@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, type UploadFile } from 'element-plus';
 import { UploadFilled } from '@element-plus/icons-vue';
-import { getSessionToken } from '@/utils/auth/tokenStore';
 import { openFilePreview } from '@/components/file-viewer';
+import { type FormCreateFileInfo, createElUploadRequest } from '../form-create-upload';
 
 interface Column {
   type?: string;
@@ -153,16 +153,17 @@ function getDicOptions() {
   return [];
 }
 
-// 获取上传请求头
-function getUploadHeaders() {
-  const token = getSessionToken();
-  return {
-    Authorization: `Bearer ${token}`
-  };
-}
+// 20261109-chenweihua-原 savePreview 的 uploadBefore 挂在已失效的 fapi formRef 上，实际从未生效；
+// 统一上传入口收敛到这里后，可执行文件拦截才真正起作用。
+const FORBIDDEN_FILE_TYPES = ['exe', 'js', 'bat', 'cmd', 'sh'];
 
 // 处理上传前
 function handleUploadBefore(file: File) {
+  const ext = file.name.split('.').pop()?.toLowerCase() || '';
+  if (FORBIDDEN_FILE_TYPES.includes(ext)) {
+    ElMessage.error(`禁止上传此类型的文件：${ext}`);
+    return false;
+  }
   // 文件大小限制
   if (props.column.filesize) {
     const isLtSize = file.size / 1024 / 1024 < props.column.filesize;
@@ -189,23 +190,17 @@ function handleUploadBefore(file: File) {
   return true;
 }
 
-// 处理上传成功
-function handleUploadSuccess(response: any, prop: string) {
-  if (response.code === 200 || response.code === 0) {
-    const url = response.url || response.data?.url || response.data;
-    const name = response.name || response.fileName || response.data?.name;
-    if (!Array.isArray(props.formData[prop])) {
-      props.formData[prop] = [];
-    }
-    props.formData[prop].push({
-      name: name || '未命名文件',
-      url,
-      status: 'success'
-    });
-    ElMessage.success('上传成功');
-  } else {
-    ElMessage.error(response.msg || '上传失败');
-  }
+const handleUploadRequest = createElUploadRequest();
+
+/**
+ * 20261109-chenweihua-ElUpload 的 v-model:file-list 已经维护列表，这里只把统一上传返回的
+ * fileHref 写回文件项，让入库、预览、下载共用同一个相对路径口径（旧实现还会重复 push 一条）。
+ */
+function handleUploadSuccess(info: FormCreateFileInfo, file: UploadFile) {
+  file.name = info.fileName;
+  file.url = info.fileHref;
+  Object.assign(file, { fileHref: info.fileHref, fileSize: info.fileSize });
+  ElMessage.success('上传成功');
 }
 
 // 处理上传失败
@@ -217,7 +212,7 @@ function handleUploadError(error: Error) {
 function handleUploadPreview(file: any) {
   openFilePreview({
     fileName: file.name || file.fileName || '文件',
-    fileHref: file.url || file.fileHref || '',
+    fileHref: file.fileHref || file.url || '',
     fileSize: file.size ?? file.fileSize ?? null
   });
 }
@@ -421,12 +416,12 @@ function handleFocus(event: Event) {
       @change="handleChange"
     />
 
-    <!-- 上传 -->
+    <!-- 20261109-chenweihua-上传统一由 http-request 接管，规则 JSON 里的 action 不再生效 -->
     <ElUpload
       v-else-if="column.type === 'upload'"
       v-model:file-list="formData[column.prop]"
-      :action="column.action || '/api/upload'"
-      :headers="getUploadHeaders()"
+      action="#"
+      :http-request="handleUploadRequest"
       :disabled="isDisabled"
       :multiple="column.multiple !== false"
       :accept="column.accept"
@@ -434,7 +429,7 @@ function handleFocus(event: Event) {
       :drag="column.drag"
       :show-file-list="column.showFileList !== false"
       :before-upload="handleUploadBefore"
-      :on-success="res => handleUploadSuccess(res, column.prop)"
+      :on-success="handleUploadSuccess"
       :on-error="handleUploadError"
       :on-preview="handleUploadPreview"
       :on-remove="handleUploadRemove"

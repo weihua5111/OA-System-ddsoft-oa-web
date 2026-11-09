@@ -20,7 +20,7 @@ import {
 } from 'naive-ui';
 import { saveFormDesignInfo } from '@/service/api/formDesign/formDesign';
 import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
-import { getAuthorization } from '@/service/request/shared';
+import { createFormImageUploadHandler } from './form-image-upload';
 
 interface FormData {
   formId?: number | null;
@@ -64,11 +64,6 @@ const formRef = ref<any>(null);
 const treeData = ref<any[]>([]);
 const isEdit = computed(() => Boolean(formData.formId));
 
-// 上传相关
-const fileAction = '/admin/FileUploadServer/uploadFile';
-const uploadHeaders = ref({
-  Authorization: getAuthorization() || ''
-});
 const coverImg = ref('');
 const previewImg1 = ref('');
 const previewImg2 = ref('');
@@ -161,12 +156,8 @@ watch(
       // 立即写一次：树如果已经加载好就立即回显；树还没好也只是占位，等树加载完会再写一次
       applyPendingFormGroup();
 
-      // 处理封面图（val.cover 存的是相对路径，需要展示时用 coverFullUrl 绝对路径）
-      if (val.cover) {
-        coverImg.value = (val as any).coverFullUrl || val.cover;
-      } else {
-        coverImg.value = '';
-      }
+      // 20261109-chenweihua-cover 存的是 fileHref，静态映射可直接用于 <img>；后端不返回 coverFullUrl
+      coverImg.value = val.cover || '';
 
       // 处理预览图：后端把多张预览图拼成逗号分隔字符串，这里拆出来
       if (val.preview) {
@@ -302,39 +293,35 @@ function convertTreeData(data: any[]): any[] {
   });
 }
 
-// 上传处理
-function handleCoverSuccess(options: any) {
-  if (options.file.response?.code === 200) {
-    coverImg.value = options.file.response.data.url;
-    formData.cover = options.file.response.data.relativeUrl;
-    message.success('封面上传成功');
-  }
-}
+// 上传处理：入库与展示都用同一个 fileHref，避免历史实现里 url / relativeUrl 两套口径
+const handleCoverUpload = createFormImageUploadHandler(
+  href => {
+    coverImg.value = href;
+    formData.cover = href;
+  },
+  reason => message.error(`上传失败：${reason}`)
+);
 
-function handlePreviewSuccess(options: any) {
-  if (options.file.response?.code === 200) {
-    previewImg1.value = options.file.response.data.url;
-    message.success('预览图1上传成功');
-  }
-}
+const handlePreview1Upload = createFormImageUploadHandler(
+  href => {
+    previewImg1.value = href;
+  },
+  reason => message.error(`上传失败：${reason}`)
+);
 
-function handlePreview2Success(options: any) {
-  if (options.file.response?.code === 200) {
-    previewImg2.value = options.file.response.data.url;
-    message.success('预览图2上传成功');
-  }
-}
+const handlePreview2Upload = createFormImageUploadHandler(
+  href => {
+    previewImg2.value = href;
+  },
+  reason => message.error(`上传失败：${reason}`)
+);
 
-function handlePreview3Success(options: any) {
-  if (options.file.response?.code === 200) {
-    previewImg3.value = options.file.response.data.url;
-    message.success('预览图3上传成功');
-  }
-}
-
-function handleUploadError() {
-  message.error('上传失败');
-}
+const handlePreview3Upload = createFormImageUploadHandler(
+  href => {
+    previewImg3.value = href;
+  },
+  reason => message.error(`上传失败：${reason}`)
+);
 
 function deleteCoverImg() {
   coverImg.value = '';
@@ -562,12 +549,8 @@ async function handleSubmit() {
         <NGi>
           <NFormItem label="封面图">
             <NUpload
-              :action="fileAction"
-              :headers="uploadHeaders"
-              :data="{ direName: 'form' }"
+              :custom-request="handleCoverUpload"
               :show-file-list="false"
-              :on-success="handleCoverSuccess"
-              :on-error="handleUploadError"
               accept="image/jpeg,image/png,image/bmp"
             >
               <NButton v-if="!coverImg" size="small">上传封面图</NButton>
@@ -584,12 +567,8 @@ async function handleSubmit() {
           <NFormItem label="预览图">
             <NSpace>
               <NUpload
-                :action="fileAction"
-                :headers="uploadHeaders"
-                :data="{ direName: 'form' }"
+                :custom-request="handlePreview1Upload"
                 :show-file-list="false"
-                :on-success="handlePreviewSuccess"
-                :on-error="handleUploadError"
                 accept="image/jpeg,image/png,image/bmp"
               >
                 <NButton v-if="!previewImg1" size="small">上传预览图1</NButton>
@@ -598,12 +577,8 @@ async function handleSubmit() {
                 </div>
               </NUpload>
               <NUpload
-                :action="fileAction"
-                :headers="uploadHeaders"
-                :data="{ direName: 'form' }"
+                :custom-request="handlePreview2Upload"
                 :show-file-list="false"
-                :on-success="handlePreview2Success"
-                :on-error="handleUploadError"
                 accept="image/jpeg,image/png,image/bmp"
               >
                 <NButton v-if="!previewImg2" size="small">上传预览图2</NButton>
@@ -612,12 +587,8 @@ async function handleSubmit() {
                 </div>
               </NUpload>
               <NUpload
-                :action="fileAction"
-                :headers="uploadHeaders"
-                :data="{ direName: 'form' }"
+                :custom-request="handlePreview3Upload"
                 :show-file-list="false"
-                :on-success="handlePreview3Success"
-                :on-error="handleUploadError"
                 accept="image/jpeg,image/png,image/bmp"
               >
                 <NButton v-if="!previewImg3" size="small">上传预览图3</NButton>

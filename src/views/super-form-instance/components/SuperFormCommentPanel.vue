@@ -4,8 +4,9 @@
  * <p>
  * 上半部分评论列表，下半部分发表评论区。
  * <p>
- * 附件上传走统一文件接口（XHR 两步法第一步），拿到的 url 与文件名一起存进评论体，
- * 由后端随评论一起落库——评论表没有独立的附件表，故不走 collab-task 的第二步。
+ * 附件上传走系统的**统一附件上传接口**（{@code /admin/file_upload/direct}），
+ * 拿到 fileHref（相对路径，如 /form/2026-11/xxx.png）与文件名一起存进评论体，
+ * 由后端随评论一起落库——评论表没有独立的附件表。
  * <p>
  * 能否评论由 props.canComment 决定：没有权限时只读展示，不渲染输入区。
  */
@@ -159,8 +160,10 @@ async function handleUploadChange(options: { file: UploadFileInfo; fileList: Upl
       item.id === fileInfo.id ? { ...item, status: 'finished' as const, url } : item
     );
     message.success('附件上传成功');
-  } catch {
-    message.error('附件上传失败');
+  } catch (error: any) {
+    // 20261109-chenweihua：把后端返回的真实原因带出来。
+    // 原来只写「附件上传失败」，用户和排查的人都不知道是接口不通、字段名不对还是被安全校验拦了。
+    message.error(error?.message || '附件上传失败');
     // 20261108-chenweihua：上传失败的文件要从待上传列表里摘掉，否则会一直显示在上传框里
     fileList.value = options.fileList.filter(item => item.id !== fileInfo.id);
   } finally {

@@ -26,7 +26,8 @@ interface Props {
 
 const visible = defineModel<boolean>('visible');
 
-const { removeTab, clearTabs, clearLeftTabs, clearRightTabs, fixTab, unfixTab, isTabRetain, homeTab } = useTabStore();
+const { removeTab, clearTabs, clearLeftTabs, clearRightTabs, fixTab, unfixTab, isTabRetain, homeTab, tabs } =
+  useTabStore();
 const { SvgIconVNode } = useSvgIcon();
 
 type DropdownOption = {
@@ -38,6 +39,11 @@ type DropdownOption = {
 
 const options = computed(() => {
   const opts: DropdownOption[] = [
+    {
+      key: 'openInNewWindow',
+      label: $t('dropdown.openInNewWindow'),
+      icon: SvgIconVNode({ icon: 'ant-design:export-outlined', fontSize: 18 })
+    },
     {
       key: 'closeCurrent',
       label: $t('dropdown.closeCurrent'),
@@ -100,7 +106,25 @@ function hideDropdown() {
   visible.value = false;
 }
 
+/**
+ * 20261109-chenweihua：新窗口打开当前 tab。
+ * URL 追加 `_full=1`，base-layout/index.vue 的 isFullscreenContent 已有对应判断，
+ * 会直接进入全屏无导航模式（菜单"新浏览器窗口"打开走的也是这套参数）。
+ * 使用 window.open 的第二个参数让浏览器新窗口打开，新窗口不带标签页导航栏。
+ */
+function openTabInNewWindow() {
+  const tab = tabs.find(item => item.id === props.tabId);
+  if (!tab) return;
+
+  const url = new URL(tab.fullPath, window.location.origin);
+  url.searchParams.set('_full', '1');
+  window.open(url.toString(), '_blank', 'noopener,noreferrer');
+}
+
 const dropdownAction: Record<App.Global.DropdownKey, () => void> = {
+  openInNewWindow() {
+    openTabInNewWindow();
+  },
   closeCurrent() {
     removeTab(props.tabId);
   },

@@ -30,10 +30,23 @@ import { createTaskListColumns } from '@/views/collab-task/composables/taskListC
 import ClosingReportModal from '@/views/collab-task/components/ClosingReportModal.vue';
 import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
 import TaskQueryBar from '@/views/collab-task/components/TaskQueryBar.vue';
+import type { SuperFormPendingRecord } from './superFormPendingRecords';
 
 const props = defineProps<{
   /** 实例 ID */
   instanceId: string;
+  /**
+   * 20261109-chenweihua：草稿模式（新建实例时）。
+   * <p>
+   * 实例还不存在，任务建好后没法立刻挂到实例上（关联表要 instance_id），
+   * 于是先把任务记在本地，等实例创建成功后再补挂关联。
+   */
+  draft?: boolean;
+}>();
+
+const emit = defineEmits<{
+  /** 草稿模式下待关联的记录发生变化 */
+  (e: 'pending-change', records: SuperFormPendingRecord[]): void;
 }>();
 
 defineOptions({ name: 'SuperFormTaskTab' });
@@ -48,7 +61,21 @@ const total = ref(0);
 const query = ref<TaskQuery>({ page: 1, pageSize: 20 });
 const loading = ref(false);
 
+/**
+ * 20261109-chenweihua：草稿模式的本地缓存。
+ * <p>
+ * 草稿模式下实例还不存在，列表接口查不到东西（也没必要查），
+ * 新建的任务先放这里显示，等实例建好后再补挂关联。
+ */
+const draftTasks = ref<Task[]>([]);
+const pendingRecords = ref<SuperFormPendingRecord[]>([]);
+
 async function loadRows() {
+  if (props.draft) {
+    rawRows.value = [];
+    total.value = draftTasks.value.length;
+    return;
+  }
   loading.value = true;
   try {
     const { data, error } = await fetchSuperFormRecordPage(props.instanceId, {
@@ -106,6 +133,8 @@ function buildFilters(current: TaskQuery): Record<string, string | number | bool
  * 姓名的映射表由本行数据直接给出（后端已按 owner_id / creator_id 批量补好）。
  */
 const tasks = computed<Task[]>(() => {
+  // 20261109-chenweihua：草稿模式直接用本地缓存的任务（它们已经是 Task 契约，不用再 map）
+  if (props.draft) return draftTasks.value;
   const names = new Map<string, string>();
   for (const row of rawRows.value) {
     if (row.ownerId) names.set(String(row.ownerId), String(row.ownerName ?? ''));
@@ -133,6 +162,14 @@ function openFinish(row: Task) {
 
 /** 移出实例：只解除关联，业务任务本身保留（它可能还被别处引用） */
 async function unlink(row: Task) {
+  // 20261109-chenweihua：草稿模式下「移出」= 从本地缓存里删掉（实例都还没有，谈不上关联）
+  if (props.draft) {
+    draftTasks.value = draftTasks.value.filter(item => String(item.id) !== String(row.id));
+    pendingRecords.value = pendingRecords.value.filter(item => item.bizId !== String(row.id));
+    emit('pending-change', pendingRecords.value);
+    message.success('已移除');
+    return;
+  }
   const { error } = await fetchDeleteSuperFormRecords(props.instanceId, 'task', [row.id]);
   if (error) {
     message.error(error.message || '移出失败');
@@ -163,6 +200,16 @@ const columns = computed<DataTableColumns<Task>>(() =>
  * 拿到的 Task 里才有业务 ID，这里再把它挂到实例的关联表上。
  */
 async function onTaskSaved(task: Task) {
+  // 20261109-chenweihua：草稿模式只记本地缓存 + 待关联，等实例建好后再补挂
+  if (props.draft) {
+    if (task?.id) {
+      draftTasks.value = [...draftTasks.value, task];
+      pendingRecords.value = [...pendingRecords.value, { bizType: 'task', bizId: String(task.id) }];
+      emit('pending-change', pendingRecords.value);
+    }
+    await loadRows();
+    return;
+  }
   if (task?.id) {
     const { error } = await fetchLinkSuperFormRecord(props.instanceId, 'task', String(task.id));
     if (error) {

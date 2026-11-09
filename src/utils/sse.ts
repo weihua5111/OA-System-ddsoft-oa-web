@@ -146,14 +146,15 @@ export const initSSE = async (url: string) => {
       const content = notice.content || '您有一条新通知';
       const title = notice.moduleName || notice.functionName || '站内通知';
 
-      useNoticeStore().addNotice({
+      useNoticeStore().pushMessage({
         id: notice.id,
         title,
         message: content,
+        contentUrl: notice.contentUrl,
         read: false,
-        time: new Date().toLocaleString(getLocale())
+        time: new Date().toLocaleString(getLocale()),
+        kind: 'oa'
       });
-      useNoticeStore().incrementUnread();
 
       // 点击标记已读 + 跳转
       window.$notification?.create({

@@ -25,6 +25,7 @@ import { requestErrorText, settleRequest } from '@/utils/info';
 import { createObjectiveColumns } from '@/views/okr/composables/objectiveColumns';
 import ObjectiveWriteForm from '@/views/okr/components/ObjectiveWriteForm.vue';
 import type { OkrCycle, OkrObjective, OkrTeam } from '@/types/api/okr';
+import type { SuperFormPendingRecord } from './superFormPendingRecords';
 
 /**
  * 实例接口返回的目标行：在目标 VO 基础上多了两个聚合字段。
@@ -42,6 +43,18 @@ type InstanceObjectiveRow = OkrObjective & {
 const props = defineProps<{
   /** 实例 ID */
   instanceId: string;
+  /**
+   * 20261109-chenweihua：草稿模式（新建实例时）。
+   * <p>
+   * 实例还不存在，目标建好后没法立刻挂到实例上（关联表要 instance_id），
+   * 于是先把目标记在本地，等实例创建成功后再补挂关联。
+   */
+  draft?: boolean;
+}>();
+
+const emit = defineEmits<{
+  /** 草稿模式下待关联的记录发生变化 */
+  (e: 'pending-change', records: SuperFormPendingRecord[]): void;
 }>();
 
 defineOptions({ name: 'SuperFormGoalTab' });
@@ -56,6 +69,15 @@ const total = ref(0);
 const pageNum = ref(1);
 const pageSize = ref(20);
 const loading = ref(false);
+
+/**
+ * 20261109-chenweihua：草稿模式的本地缓存。
+ * <p>
+ * 目标表单保存后只回调 ID（{@code ObjectiveWriteForm} 的 saved 事件），没有整行数据，
+ * 所以这里按最小可用的形状拼一行，标题先占位 —— 真正的数据在详情页里看得到。
+ */
+const draftObjectives = ref<OkrObjective[]>([]);
+const pendingRecords = ref<SuperFormPendingRecord[]>([]);
 
 /** 表单要用的周期与团队选项（目标管理页同源） */
 const cycles = ref<OkrCycle[]>([]);
@@ -80,6 +102,11 @@ function handleSearch() {
 }
 
 async function loadRows() {
+  if (props.draft) {
+    rawRows.value = [];
+    total.value = draftObjectives.value.length;
+    return;
+  }
   loading.value = true;
   try {
     const { data, error } = await fetchSuperFormRecordPage(props.instanceId, {
@@ -109,8 +136,10 @@ async function loadRows() {
  * 这里只把主键统一成字符串：后端 id 是数字型字符串化下发的，
  * 而列工厂与移出接口都按字符串 ID 处理。
  */
-const objectives = computed<InstanceObjectiveRow[]>(() =>
-  rawRows.value
+const objectives = computed<InstanceObjectiveRow[]>(() => {
+  // 20261109-chenweihua：草稿模式直接用本地缓存的目标
+  if (props.draft) return draftObjectives.value as InstanceObjectiveRow[];
+  return rawRows.value
     .map(row => ({
       ...(row as unknown as InstanceObjectiveRow),
       id: String(row.id ?? '')
@@ -120,8 +149,8 @@ const objectives = computed<InstanceObjectiveRow[]>(() =>
       if (!owner) return true;
       const ownerName = String((row as unknown as Record<string, unknown>).ownerName ?? '');
       return ownerName.includes(owner);
-    })
-);
+    });
+});
 
 /* ===================== 新建 / 编辑 ===================== */
 
@@ -154,6 +183,20 @@ function openEdit(row: OkrObjective) {
  * 目标保存成功之后才知道业务 ID，只能事后补挂一条实例关联。
  */
 async function onSaved(objectiveId: string) {
+  // 20261109-chenweihua：草稿模式只记本地缓存 + 待关联，等实例建好后再补挂
+  if (props.draft) {
+    if (objectiveId) {
+      draftObjectives.value = [
+        ...draftObjectives.value,
+        { id: String(objectiveId), title: '新建目标（保存后关联到实例）' } as OkrObjective
+      ];
+      pendingRecords.value = [...pendingRecords.value, { bizType: 'goal', bizId: String(objectiveId) }];
+      emit('pending-change', pendingRecords.value);
+    }
+    isCreating.value = false;
+    await loadRows();
+    return;
+  }
   if (isCreating.value && objectiveId) {
     // settleRequest：业务失败会被请求封装 re-throw，只判 error 是死分支
     const result = await settleRequest(() => fetchLinkSuperFormRecord(props.instanceId, 'goal', String(objectiveId)));
@@ -174,6 +217,14 @@ async function onSaved(objectiveId: string) {
  * 目标可能还被别处引用，所以走「解除关联」而不是「删除目标」。
  */
 async function unlink(row: OkrObjective) {
+  // 20261109-chenweihua：草稿模式下「移出」= 从本地缓存里删掉（实例都还没有，谈不上关联）
+  if (props.draft) {
+    draftObjectives.value = draftObjectives.value.filter(item => String(item.id) !== String(row.id));
+    pendingRecords.value = pendingRecords.value.filter(item => item.bizId !== String(row.id));
+    emit('pending-change', pendingRecords.value);
+    message.success('已移除');
+    return;
+  }
   const result = await settleRequest(() => fetchDeleteSuperFormRecords(props.instanceId, 'goal', [row.id]));
   if (!result.ok) {
     message.error(requestErrorText(result.error, '移出失败'));

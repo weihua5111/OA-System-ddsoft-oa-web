@@ -28,8 +28,8 @@ function handleOpenService() {
 <template>
   <!-- 画布留白 12px，与 /wecom 外壳内容区一致；白色卡片由 WecomApps 自身绘制 -->
   <div class="wecom-apps-standalone">
-    <!-- 20261109-chenweihua：独立页只展示「应用页面显示」开关打开的分类，壳内入口不受影响 -->
-    <WecomApps page-visible-only @open-service="handleOpenService" />
+    <!-- 20261109-chenweihua：独立页改用 /app-admin 同源数据，新建的分类与应用直接呈现；壳内 /wecom/apps 不受影响 -->
+    <WecomApps use-app-admin-source @open-service="handleOpenService" />
   </div>
 </template>
 

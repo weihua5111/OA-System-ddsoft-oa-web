@@ -25,6 +25,10 @@ export interface AppClassifyOperateParams {
   // 20261105-chenweihua：id/parentId 是雪花 ID（后端 ToStringSerializer 序列化成字符串），
   // 前端只能用字符串承载，Number() 会丢精度导致父级挂错。
   parentId?: number | string;
+  /** 是否在应用页面显示：'1' 显示 / '0' 不显示；不传表示不改动 */
+  showInApps?: string;
+  /** /save 的 DTO 默认 showFlag=1，局部保存时回传原值，避免把隐藏标志改掉 */
+  showFlag?: number;
 }
 
 /** 应用分类数据模型 */
@@ -42,6 +46,8 @@ export interface AppClassify {
   remark?: string;
   /** 是否在应用页面显示：'1'-显示，'0'-不显示（默认） */
   showInApps?: string;
+  /** 是否显示标志：0-隐藏、1-显示；列表局部保存时一并回传，避免被 /save 的默认值覆盖 */
+  showFlag?: number;
   createTime: string;
   updateTime: string;
   createBy?: string;
@@ -226,6 +232,32 @@ export function fetchUpdateAppClassifyStatus(id: number, status: number) {
     url: '/sys/appClassify/save',
     method: 'post',
     data: { id, status }
+  });
+}
+
+/**
+ * 切换「在应用页面显示」开关。
+ * 20261109-chenweihua：/save 的 classifyName 带 @NotBlank，只传 { id, showInApps } 会被参数校验拒绝，
+ * 因此按当前行带全量字段；刻意不传 classifyCode，避免后端「按编码兜底定位」把 id 改到别的记录上。
+ */
+export function fetchUpdateAppClassifyShowInApps(row: AppClassify, showInApps: string) {
+  return request<boolean>({
+    url: '/sys/appClassify/save',
+    method: 'post',
+    data: {
+      id: row.id,
+      classifyName: row.name,
+      type: row.type,
+      businessType: row.businessType,
+      parentId: row.parentId,
+      sort: row.sort,
+      status: row.status,
+      icon: row.icon,
+      backgroundColor: row.backgroundColor,
+      showFlag: row.showFlag,
+      showInApps,
+      remark: row.remark
+    }
   });
 }
 

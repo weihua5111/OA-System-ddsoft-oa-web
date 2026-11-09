@@ -2,13 +2,13 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import Editor from '@tinymce/tinymce-vue';
+import { uploadFormCreateFile } from '../form-create-upload';
 import VersionManager from './VersionManager.vue';
 import 'tinymce/tinymce';
 import 'tinymce/themes/silver';
 import 'tinymce/icons/default';
 import 'tinymce/models/dom';
 import 'tinymce/plugins/advlist';
-import { getSessionToken } from '@/utils/auth/tokenStore';
 import 'tinymce/plugins/autolink';
 import 'tinymce/plugins/lists';
 import 'tinymce/plugins/link';
@@ -150,46 +150,13 @@ const editorConfig = reactive({
     table th { background-color: #f5f5f5; font-weight: 600; }
     img { max-width: 100%; height: auto; }
   `,
-  images_upload_handler: (blobInfo: any, progress: any) =>
-    new Promise((resolve, reject) => {
-      // 20261017-chenweihua：令牌改从内存 tokenStore 取。主链路早已不写 localStorage，
-      // 旧写法（JSON.parse(localStorage.getItem('pro__Access-Token')))）一律读到 null，
-      // 实际把字符串 'null' 发出去，图片上传静默失效；且绕过 axios 拦截器，缺 401 换发重试。
-      const xhr = new XMLHttpRequest();
-      xhr.withCredentials = false;
-      xhr.open('POST', '/api/admin/FileUploadServer/uploadFile');
-      xhr.setRequestHeader('userAccessToken', getSessionToken());
-
-      xhr.upload.onprogress = (e: any) => {
-        progress((e.loaded / e.total) * 100);
-      };
-
-      xhr.onload = () => {
-        if (xhr.status === 403) {
-          reject({ message: `HTTP Error: ${xhr.status}`, remove: true });
-          return;
-        }
-        if (xhr.status < 200 || xhr.status >= 300) {
-          reject(`HTTP Error: ${xhr.status}`);
-          return;
-        }
-        const json = JSON.parse(xhr.responseText);
-        if (!json || typeof json.data.url !== 'string') {
-          reject(`Invalid JSON: ${xhr.responseText}`);
-          return;
-        }
-        resolve(json.data.url);
-      };
-
-      xhr.onerror = () => {
-        reject(`Image upload failed due to a XHR Transport error. Code: ${xhr.status}`);
-      };
-
-      const formData = new FormData();
-      formData.append('file', blobInfo.blob(), blobInfo.filename());
-      formData.append('direName', 'form');
-      xhr.send(formData);
-    }),
+  // 20261109-chenweihua-统一走 /admin/file_upload/direct。原手写 XHR 指向不存在的
+  // /api/admin/FileUploadServer/uploadFile，且绕过 axios 拦截器（无 401 换发重试）。
+  images_upload_handler: async (blobInfo: any) => {
+    const blob = blobInfo.blob() as Blob;
+    const file = new File([blob], blobInfo.filename(), { type: blob.type });
+    return (await uploadFormCreateFile(file)).fileHref;
+  },
   branding: false,
   statusbar: true,
   elementpath: false,

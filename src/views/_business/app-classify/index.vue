@@ -6,12 +6,14 @@ import type { DataTableColumns } from 'naive-ui';
 import dayjs from 'dayjs';
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
+  type AppClassify,
   type BusinessType,
   fetchBatchDeleteAppClassifies,
   fetchDeleteAppClassify,
   fetchExportClassifyConfig,
   fetchGetAllAppClassifyList,
   fetchGetBusinessTypeList,
+  fetchUpdateAppClassifyShowInApps,
   fetchUpdateAppClassifySort,
   fetchUpdateAppClassifyStatus
 } from '@/service/api/app-classify';
@@ -298,6 +300,46 @@ function renderStatus(row: Api.AppClassify) {
   return h(DictTag, { size: 'small', value: row.status, dictCode: 'sys_normal_disable' });
 }
 
+/**
+ * 切换「在应用页面显示」：/wecom/apps-standalone 只读取开启的分类，关闭后其下应用也不会被拉取。
+ * 只改本地行，不重新请求以保留展开状态；失败回滚开关并由请求层统一报错。
+ */
+async function handleShowInAppsChange(row: AppClassify, checked: boolean) {
+  const next = checked ? '1' : '0';
+  const prev = row.showInApps;
+  const applyLocal = () => {
+    // treeData 是 shallowRef，行对象不是响应式的，必须换数组引用才能触发表格重绘
+    treeData.value = [...treeData.value];
+  };
+  row.showInApps = next;
+  applyLocal();
+  const { error } = await fetchUpdateAppClassifyShowInApps(row, next);
+  if (error) {
+    row.showInApps = prev;
+    applyLocal();
+    return;
+  }
+  window.$message?.success($t('common.updateSuccess'));
+}
+
+/** 渲染应用页显示开关列：同名多业务类型的分组按行生效，需逐行开启 */
+function renderShowInApps(row: AppClassify) {
+  return h(NTooltip, null, {
+    trigger: () =>
+      h(NSwitch, {
+        size: 'small',
+        value: row.showInApps === '1',
+        disabled: !hasAuth('system:appClassify:add'),
+        onUpdateValue: (checked: boolean) => handleShowInAppsChange(row, checked)
+      }),
+    default: () =>
+      tr(
+        '开启后该分类及其下应用才会出现在 /wecom/apps-standalone 等应用页',
+        'Enabled classifies appear on the app page'
+      )
+  });
+}
+
 /** 行展开变化 */
 function handleExpandedRowKeysChange(keys: CommonType.IdType[]) {
   expandedRowKeys.value = keys;
@@ -463,6 +505,13 @@ const columns: DataTableColumns<Api.AppClassify> = [
     render: renderStatus
   },
   {
+    title: tr('应用页显示', 'Show in Apps'),
+    key: 'showInApps',
+    width: 110,
+    align: 'center',
+    render: renderShowInApps
+  },
+  {
     title: $t('page.common.remark'),
     key: 'remark',
     minWidth: 150,
@@ -531,7 +580,7 @@ const rowKey = (row: Api.AppClassify) => row.id as string;
         :default-expand-all="false"
         size="small"
         class="sm:h-full"
-        scroll-x="1200"
+        scroll-x="1320"
         @update:page="handlePageChange"
         @update:page-size="handlePageSizeChange"
         @update:expanded-row-keys="handleExpandedRowKeysChange"

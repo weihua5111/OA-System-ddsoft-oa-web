@@ -41,10 +41,23 @@ import {
 } from '@/views/_business/rili-calendar/utils/calendarItems';
 import type { CalendarItem } from '@/views/_business/rili-calendar/utils/calendarItems';
 import type { CalendarPersonFilter } from '@/views/_business/rili-calendar/types';
+import type { SuperFormPendingRecord } from './superFormPendingRecords';
 
 const props = defineProps<{
   /** 实例 ID */
   instanceId: string;
+  /**
+   * 20261109-chenweihua：草稿模式（新建实例时）。
+   * <p>
+   * 实例还不存在，日程建好后没法立刻挂到实例上（关联表要 instance_id），
+   * 于是先把日程记在本地，等实例创建成功后再补挂关联。
+   */
+  draft?: boolean;
+}>();
+
+const emit = defineEmits<{
+  /** 草稿模式下待关联的记录发生变化 */
+  (e: 'pending-change', records: SuperFormPendingRecord[]): void;
 }>();
 
 defineOptions({ name: 'SuperFormScheduleTab' });
@@ -60,7 +73,19 @@ const rows = ref<PersonalCalendarEvent[]>([]);
 const loading = ref(false);
 const loadError = ref('');
 
+/**
+ * 20261109-chenweihua：草稿模式的本地缓存。
+ * <p>
+ * 日程编辑器保存后返回的是完整的日程对象，直接放进缓存就能显示。
+ */
+const draftRows = ref<PersonalCalendarEvent[]>([]);
+const pendingRecords = ref<SuperFormPendingRecord[]>([]);
+
 async function loadRows() {
+  if (props.draft) {
+    rows.value = [];
+    return;
+  }
   loading.value = true;
   loadError.value = '';
   try {
@@ -89,7 +114,10 @@ const selectedIso = ref('');
 
 /** 后端行 → 日历域统一条目（重复日程、全天日程等规则由日历域自己处理） */
 const items = computed<CalendarItem[]>(() =>
-  rows.value.map(row => toPersonalItem(row)).filter((item): item is CalendarItem => Boolean(item))
+  // 20261109-chenweihua：草稿模式用本地缓存的日程
+  (props.draft ? draftRows.value : rows.value)
+    .map(row => toPersonalItem(row))
+    .filter((item): item is CalendarItem => Boolean(item))
 );
 
 /**
@@ -197,6 +225,16 @@ async function onEditorSubmit(
     const saved = data as PersonalCalendarEvent | undefined;
     if (saved?.id) {
       saveCollaborators(eventSeriesKey(saved), collaborators);
+      // 20261109-chenweihua：草稿模式只记本地缓存 + 待关联，等实例建好后再补挂
+      if (props.draft) {
+        draftRows.value = [...draftRows.value, saved];
+        pendingRecords.value = [...pendingRecords.value, { bizType: 'schedule', bizId: String(saved.id) }];
+        emit('pending-change', pendingRecords.value);
+        message.success(isEdit ? '保存成功' : '新建成功');
+        editorVisible.value = false;
+        await loadRows();
+        return;
+      }
       const { error: linkError } = await fetchLinkSuperFormRecord(props.instanceId, 'schedule', String(saved.id));
       if (linkError) {
         message.error(linkError.message || '关联到实例失败');
@@ -228,6 +266,16 @@ async function onEditorSubmit(
  * 所以这里改文案并只解关联 —— 日程可能还被用户的日历引用，从系统里删掉是错的。
  */
 async function onEditorRemove(id: string) {
+  // 20261109-chenweihua：草稿模式下「移出」= 从本地缓存里删掉（实例都还没有，谈不上关联）
+  if (props.draft) {
+    draftRows.value = draftRows.value.filter(item => String(item.id) !== String(id));
+    pendingRecords.value = pendingRecords.value.filter(item => item.bizId !== String(id));
+    emit('pending-change', pendingRecords.value);
+    message.success('已移除');
+    editorVisible.value = false;
+    await loadRows();
+    return;
+  }
   const { error } = await fetchDeleteSuperFormRecords(props.instanceId, 'schedule', [id]);
   if (error) {
     message.error(error.message || '移出失败');

@@ -22,10 +22,23 @@ import {
 import type { InfoArticle } from '@/service/api/info/types';
 import { requestErrorText, settleRequest } from '@/utils/info';
 import { createInfoArticleColumns } from '@/views/info/news/articleColumns';
+import type { SuperFormPendingRecord } from './superFormPendingRecords';
 
 const props = defineProps<{
   /** 实例 ID */
   instanceId: string;
+  /**
+   * 20261109-chenweihua：草稿模式（新建实例时）。
+   * <p>
+   * 实例还不存在，文章发布后没法立刻挂到实例上（关联表要 instance_id），
+   * 于是先把文章记在本地，等实例创建成功后再补挂关联。
+   */
+  draft?: boolean;
+}>();
+
+const emit = defineEmits<{
+  /** 草稿模式下待关联的记录发生变化 */
+  (e: 'pending-change', records: SuperFormPendingRecord[]): void;
 }>();
 
 // 发布表单是本页最重的一块（富文本编辑器 + 人员/附件选择器），按需加载：
@@ -46,6 +59,15 @@ const pageSize = ref(20);
 const loading = ref(false);
 
 /**
+ * 20261109-chenweihua：草稿模式的本地缓存。
+ * <p>
+ * 发布表单成功后只回调文章 ID（{@code publish.vue} 的 success 事件），没有整行数据，
+ * 所以这里按最小可用的形状拼一行 —— 真正的数据在详情页里看得到。
+ */
+const draftArticles = ref<InfoArticle[]>([]);
+const pendingRecords = ref<SuperFormPendingRecord[]>([]);
+
+/**
  * 20261108-chenweihua：信息 tab 的搜索关键词（浏览器批注 6：增加一个搜索）。
  * <p>
  * 走后端的 keyword —— 超级表单域的信息检索就是按文章标题列匹配的，
@@ -59,6 +81,11 @@ function handleSearch() {
 }
 
 async function loadRows() {
+  if (props.draft) {
+    rawRows.value = [];
+    total.value = draftArticles.value.length;
+    return;
+  }
   loading.value = true;
   try {
     const { data, error } = await fetchSuperFormRecordPage(props.instanceId, {
@@ -88,12 +115,14 @@ async function loadRows() {
  * 这里只把主键统一成字符串：后端 id 是数字型字符串化下发的，
  * 而列工厂与链接/移出接口都按字符串 ID 处理。
  */
-const articles = computed<InfoArticle[]>(() =>
-  rawRows.value.map(row => ({
+const articles = computed<InfoArticle[]>(() => {
+  // 20261109-chenweihua：草稿模式直接用本地缓存的文章
+  if (props.draft) return draftArticles.value;
+  return rawRows.value.map(row => ({
     ...(row as unknown as InfoArticle),
     id: String(row.id ?? '')
-  }))
-);
+  }));
+});
 
 /* ===================== 新建 / 编辑 ===================== */
 
@@ -136,6 +165,20 @@ function closePublish() {
  */
 async function onPublishSuccess(articleId: string) {
   closePublish();
+  // 20261109-chenweihua：草稿模式只记本地缓存 + 待关联，等实例建好后再补挂
+  if (props.draft) {
+    if (articleId) {
+      draftArticles.value = [
+        ...draftArticles.value,
+        { id: String(articleId), title: '新建信息（保存后关联到实例）' } as InfoArticle
+      ];
+      pendingRecords.value = [...pendingRecords.value, { bizType: 'info', bizId: String(articleId) }];
+      emit('pending-change', pendingRecords.value);
+    }
+    isCreating.value = false;
+    await loadRows();
+    return;
+  }
   if (isCreating.value && articleId) {
     // settleRequest：业务失败会被请求封装 re-throw，只判 error 是死分支
     const result = await settleRequest(() => fetchLinkSuperFormRecord(props.instanceId, 'info', String(articleId)));
@@ -156,6 +199,14 @@ async function onPublishSuccess(articleId: string) {
  * 文章可能还被别处引用，所以走「解除关联」而不是「删除文章」。
  */
 async function unlink(row: InfoArticle) {
+  // 20261109-chenweihua：草稿模式下「移出」= 从本地缓存里删掉（实例都还没有，谈不上关联）
+  if (props.draft) {
+    draftArticles.value = draftArticles.value.filter(item => String(item.id) !== String(row.id));
+    pendingRecords.value = pendingRecords.value.filter(item => item.bizId !== String(row.id));
+    emit('pending-change', pendingRecords.value);
+    message.success('已移除');
+    return;
+  }
   const result = await settleRequest(() => fetchDeleteSuperFormRecords(props.instanceId, 'info', [row.id]));
   if (!result.ok) {
     message.error(requestErrorText(result.error, '移出失败'));

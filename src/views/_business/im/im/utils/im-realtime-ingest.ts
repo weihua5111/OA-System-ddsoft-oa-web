@@ -363,6 +363,29 @@ export function handleTypingNotification(data: any, currentUserId: string) {
 }
 
 /**
+ * 20261109-chenweihua：处理系统消息（业务系统消息，站内信同步到 IM 的那一条）。
+ * <p>
+ * 为什么单独处理：它不是聊天消息 —— 不能进会话列表（那是「谁发的」语义），
+ * 但要出现在铃铛消息列表里，未读时角标 +1，点击进详情页。
+ */
+export function handleSystemMessage(data: any) {
+  const content = String(data?.content || '').trim();
+  if (!content) return;
+  const title = String(data?.title || '系统通知');
+  const contentUrl = String(data?.contentUrl || '');
+  useNoticeStore().pushMessage({
+    id: data?.msgId,
+    msgId: data?.msgId,
+    title,
+    message: content,
+    contentUrl,
+    read: false,
+    time: new Date().toLocaleString(),
+    kind: 'sys'
+  });
+}
+
+/**
  * 分发非连接控制类实时帧（不含 occupy_user 的断连侧效应）。
  * @returns true=已识别并处理；false=未知 type（由调用方决定）
  */
@@ -432,6 +455,9 @@ export function dispatchRealtimePayload(data: any, opts: { currentUserId: string
       handleDeviceKick(data, opts.currentUserId);
       return true;
     }
+    case 'sys_message':
+      handleSystemMessage(data);
+      return true;
     case 'occupy_user':
       return false;
     default:

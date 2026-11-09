@@ -287,6 +287,22 @@ export const fileFolders = () => {
   return request.get<FolderItem[]>('fe/file-manager/folders');
 };
 
+// ==================== 文件复制 ====================
+
+/**
+ * 20261109-chenweihua：复制文件为独立副本。
+ *
+ * 流程步骤配置里「在线文档→选择模板」需要把文件管理中的文件**另存一份**：
+ * 原文件以后在文件管理里被删除，模板仍然可用。因此后端是真复制字节
+ * （不是共享同一份物理文件），返回副本的新文件 ID。
+ *
+ * @param fileId 源文件 ID
+ * @param parentId 副本所在父目录 ID；不传表示放到根目录
+ */
+export const fileCopy = (fileId: number, parentId?: number) => {
+  return request.post<number>('fe/file-manager/copy', null, { params: { fileId, parentId } });
+};
+
 // ==================== 文件权限 ====================
 
 // 查询文件权限

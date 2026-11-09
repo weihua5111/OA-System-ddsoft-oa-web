@@ -1,173 +1,17 @@
 /**
  * 应用管理 API
  * 旧jees-系统路由: /freeFlow/ApplicationPage
- * 新系统路由: /sys/appClassify/* 和 /sys/app/*
+ * 应用分类路由: /sys/appAdminClassify/*（独立表）；应用路由: /sys/form/app/*
  * 功能: 应用管理 + 应用分类管理
  * 更新日期: 2026-04-25
+ * 无返回体的接口泛型统一用 null，不用 void（void 作类型实参会被 ESLint 判为非法）。
  */
 import { request } from '@/service/request';
 
 // ========== 应用分类相关类型 ==========
-
-/** 应用分类（树形结构） */
-export interface AppClassify {
-  id?: string | number;
-  /** 分类名称 (旧jees-系统: groupName) */
-  classifyName?: string;
-  groupName?: string;
-  /** 分类标题 */
-  title?: string;
-  /** 分类编码 */
-  classifyCode?: string;
-  /** 分类图标 */
-  icon?: string;
-  /** PC图标 */
-  webIcon?: string;
-  /** 背景图片 */
-  backgroundImage?: string;
-  /** 展示图 */
-  showImg?: string;
-  /** 主题颜色 */
-  color?: string;
-  /** 父级ID */
-  parentId?: string | number;
-  /** 父级ID串 */
-  parentIds?: string;
-  /** 分类路径 */
-  path?: string;
-  /** 层级深度 */
-  level?: number;
-  /** 是否显示: 1-显示 0-隐藏 */
-  isShow?: string;
-  /** PC显示 */
-  pcShow?: string;
-  /** APP显示 */
-  appShow?: string;
-  /** 置顶 */
-  topping?: string;
-  /** 排序 */
-  sort?: number;
-  /** 背景颜色 */
-  backgroundColor?: string;
-  /** 文字颜色 */
-  textColor?: string;
-  /** 标题颜色 */
-  titleColour?: string;
-  /** 简介颜色 */
-  briefIntroductionColour?: string;
-  /** 边框颜色 */
-  borderColor?: string;
-  /** 圆角大小 */
-  borderRadius?: number;
-  /** 封面图片 */
-  coverImage?: string;
-  /** 简介 */
-  briefIntroduction?: string;
-  /** 待办工作 */
-  agencyWork?: string;
-  /** 已办工作 */
-  workDone?: string;
-  /** 列表样式 */
-  listStyle?: string;
-  /** 栏目样式 */
-  menuCss?: string;
-  /** 导航样式 */
-  navigationCss?: string;
-  /** 分组参数 */
-  groupParameter?: string;
-  /** 用户ID列表 */
-  userIds?: string;
-  /** 部门ID列表 */
-  deptIds?: string;
-  /** 角色ID列表 */
-  roleIds?: string;
-  /** 扩展字段 */
-  extend1?: string;
-  extend2?: string;
-  extend3?: string;
-  reserveOne?: string;
-  reserveTwo?: string;
-  reserveTre?: string;
-  /** 备注 */
-  remark?: string;
-  /** 子分类 */
-  children?: AppClassify[];
-  /** 应用数量 */
-  appCount?: number;
-  /** 创建时间 */
-  createTime?: string;
-}
-
-/** 应用分类查询参数 */
-export interface AppClassifySearchParams {
-  classifyName?: string;
-  parentId?: string | number;
-  typeStatus?: number;
-}
-
-/** 应用分类保存参数 */
-export interface AppClassifySaveParams {
-  id?: string | number;
-  parentId?: string | number;
-  /** 分类名称 */
-  groupName?: string;
-  classifyName?: string;
-  /** 分类标题 */
-  title?: string;
-  /** 分类编码 */
-  classifyCode?: string;
-  /** 分类图标 */
-  icon?: string;
-  /** PC图标 */
-  webIcon?: string;
-  /** 背景图片 */
-  backgroundImage?: string;
-  /** 展示图 */
-  showImg?: string;
-  /** 主题颜色 */
-  color?: string;
-  parentIds?: string;
-  /** 分类路径 */
-  path?: string;
-  /** 层级 */
-  level?: number;
-  /** 是否显示 */
-  isShow?: string;
-  pcShow?: string;
-  appShow?: string;
-  topping?: string;
-  /** 排序 */
-  sort?: number;
-  /** 背景颜色 */
-  backgroundColor?: string;
-  /** 文字颜色 */
-  textColor?: string;
-  /** 标题颜色 */
-  titleColour?: string;
-  /** 简介颜色 */
-  briefIntroductionColour?: string;
-  /** 边框颜色 */
-  borderColor?: string;
-  /** 圆角 */
-  borderRadius?: number;
-  /** 封面图片 */
-  coverImage?: string;
-  /** 简介 */
-  briefIntroduction?: string;
-  /** 待办工作 */
-  agencyWork?: string;
-  /** 已办工作 */
-  workDone?: string;
-  listStyle?: string;
-  menuCss?: string;
-  navigationCss?: string;
-  /** 备注 */
-  remark?: string;
-  reserveOne?: string;
-  reserveTwo?: string;
-  reserveTre?: string;
-  groupParameter?: string;
-}
+// /app-admin 的应用分类已独立成表，类型与 CRUD 统一由 app-admin-classify 提供；
+// 这里保留原有导出名，避免改动页面里的 import 路径。
+export type { AppClassify, AppClassifySearchParams, AppClassifySaveParams } from './app-admin-classify';
 
 // ========== 应用相关类型 ==========
 
@@ -245,58 +89,18 @@ export interface AppSearchParams {
 }
 
 // ========== 应用分类 API ==========
-
-/** 获取应用分类树形列表 */
-export function fetchGetAppClassifyTree(params?: AppClassifySearchParams) {
-  return request<AppClassify[]>({
-    url: '/sys/appClassify/getTree',
-    method: 'post',
-    data: params ?? {}
-  });
-}
-
-/** 获取应用分类列表 */
-export function fetchGetAppClassifyList(params?: AppClassifySearchParams) {
-  return request<AppClassify[]>({
-    url: '/fe/sys/appClassify/list',
-    method: 'post',
-    data: params || {}
-  });
-}
-
-/** 获取应用分类详情 */
-export function fetchGetAppClassifyDetail(id: string | number) {
-  return request<AppClassify>({
-    url: `/fe/sys/appClassify/get/${id}`,
-    method: 'get'
-  });
-}
-
-/** 保存应用分类 */
-export function fetchSaveAppClassify(data: AppClassifySaveParams) {
-  return request<void>({
-    url: '/fe/sys/appClassify/save',
-    method: 'post',
-    data
-  });
-}
-
-/** 删除应用分类 */
-export function fetchDeleteAppClassify(id: string | number) {
-  return request<void>({
-    url: `/fe/sys/appClassify/del/${id}`,
-    method: 'post'
-  });
-}
-
-/** 根据分类ID获取应用列表 */
-export function fetchGetAppByClassifyIds(params: { groupIds: string }) {
-  return request<App[]>({
-    url: '/fe/sys/appClassify/getListByIds',
-    method: 'get',
-    params
-  });
-}
+// /app-admin 分类独立成表后，CRUD 全部走 /sys/appAdminClassify/*（sys_app_admin_classify）。
+// 保留原有函数名导出，使 /app-admin 页面与 /wecom/apps-standalone 的 import 无需改动，
+// 两者自动改用新表数据；/app-classify 仍走 /sys/appClassify/*（sys_app_classify）。
+export {
+  fetchGetAppClassifyTree,
+  fetchGetAppClassifyList,
+  fetchGetAppClassifyDetail,
+  fetchSaveAppClassify,
+  fetchDeleteAppClassify,
+  fetchBatchDeleteAppClassify,
+  fetchGetAppClassifyByIds
+} from './app-admin-classify';
 
 // ========== 应用 API ==========
 
@@ -366,7 +170,7 @@ export function fetchDeleteApp(ids: string | number | (string | number)[]) {
 
 /** 初始化应用（记录使用） */
 export function fetchInitApp(appId: string | number, source?: string) {
-  return request<void>({
+  return request<null>({
     url: '/sys/form/app/initApp',
     method: 'post',
     data: { appId, source }
