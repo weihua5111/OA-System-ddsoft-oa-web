@@ -4,10 +4,11 @@
  * 展示所有业务应用，支持分类切换和搜索
  * 20261106-T6：分类与应用全部来自后端接口，与工作台「系统应用」卡同一数据源，不再用 data.ts 演示数据。
  * 20261109-chenweihua：独立页（/wecom/apps-standalone）传 useAppAdminSource，分类与应用改用
- * /app-admin 同源数据（getTree + findSubscriptAppList + appGroup 归组），在 /app-admin 新建的
+ * /app-admin 同源数据（getTree + /sys/form/app/list + appGroup 归组），在 /app-admin 新建的
  * 分类与应用可直接呈现；壳内 /wecom/apps 不传，仍走全量分类与 /{id}/apps，展示逻辑不变。
  */
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useMessage } from 'naive-ui';
 // 20261101-chenweihua：顶部 4 张宣传图卡片使用的图片资源。
 // 全部复用仓库已有素材（大厅 Banner + public 下的轮播图），不新增二进制文件。
 import {
@@ -20,8 +21,9 @@ import {
   type App as AdminApp,
   type AppClassify as AdminAppClassify,
   fetchGetAppClassifyTree,
-  fetchGetAppList
+  fetchGetAppSimpleList
 } from '@/service/api/system/app-admin';
+import { type AppOpenLink, openAppInNewWindow } from '@/utils/app-link';
 import promoBanner1 from '@/assets/images/hall-banner-1.jpg';
 import promoBanner2 from '@/assets/images/hall-banner-2.jpg';
 import promoBanner3 from '@/assets/images/hall-banner-3.jpg';
@@ -44,6 +46,9 @@ const emit = defineEmits<{
   (e: 'open-service', serviceKey: string): void;
 }>();
 
+/** 点击应用未配置链接时的提示（与 /app-admin「查看」一致） */
+const message = useMessage();
+
 /** 顶部宣传图：固定 4 张，一行占满（新增/替换只需改这个数组） */
 const promoBanners = [promoBanner1, promoBanner2, promoBanner3, '/png/1.jpg'];
 
@@ -58,6 +63,8 @@ interface AppView {
   color: string;
   icon: string;
   iconName: string;
+  /** 20261109-chenweihua：原始应用记录（仅 /app-admin 同源数据有），点击卡片时按【设置链接】打开 */
+  link?: AppOpenLink | null;
 }
 /** 分类视图模型（标题=分类名，icon=分类配置的图标编码） */
 interface CategoryView {
@@ -98,10 +105,9 @@ function applyCategories(cats: CategoryView[]) {
  * 20261109-chenweihua：独立页改用 /app-admin 同源数据。
  * 分类来自 POST /sys/appAdminClassify/getTree（/app-admin 独立表 sys_app_admin_classify），
  * 应用来自 GET /sys/form/app/findSubscriptAppList，
- * 与 /app-admin 宫格视图一样按 app.appGroup（逗号分隔）归组；只展示分类表单里
- * 「应用页面显示」已开启（showInApps='1'）且下面挂了应用的分类，
+ * 与 /app-admin 宫格视图一样按 app.appGroup（逗号分隔）归组；只要分类表单里
+ * 「应用页面显示」已开启（showInApps='1'）就展示该分类，分类下暂时没挂应用也照常出现，
  * 也不走 /{id}/apps 的 category_id 口径（该列在存量数据里全为空，应用永远取不到）。
- * 未开开关或空分类都不渲染，避免 80+ 个空分类 pill 铺满筛选栏。
  */
 function flattenClassifyTree(nodes: AdminAppClassify[]): AdminAppClassify[] {
   const flat: AdminAppClassify[] = [];
@@ -114,7 +120,7 @@ function flattenClassifyTree(nodes: AdminAppClassify[]): AdminAppClassify[] {
   return flat;
 }
 
-/** findSubscriptAppList 在不同版本返回裸数组或 { data: [] }，两种都兼容 */
+/** /sys/form/app/list 正常返回裸数组，兼容下部分环境包成 { data: [] } 的情况 */
 function unwrapAdminApps(data: unknown): AdminApp[] {
   if (Array.isArray(data)) return data as AdminApp[];
   const inner = (data as { data?: unknown } | null)?.data;
@@ -131,12 +137,17 @@ function toAdminAppView(a: AdminApp, index: number): AppView {
     // App 模型没有背景色字段，留空让卡片用默认主色
     color: '',
     icon,
-    iconName: icon && !isImgIcon(icon) ? icon : 'grid'
+    iconName: icon && !isImgIcon(icon) ? icon : 'grid',
+    // 保留原始记录，点击时交给 utils/app-link 解析链接（与 /app-admin「查看」同一套规则）
+    link: a
   };
 }
 
 async function loadCategoriesFromAppAdmin() {
-  const [treeRes, appRes] = await Promise.all([fetchGetAppClassifyTree(), fetchGetAppList()]);
+  // 20261109-chenweihua：这里用 /sys/form/app/list（不过滤 app_show_status），
+  // 不能用 findSubscriptAppList——后者后端写死只返回 app_show_status=1 的应用，
+  // 关闭「手机显示」的应用在分类下会算成 0 个，与 /app-admin 看到的对不上。
+  const [treeRes, appRes] = await Promise.all([fetchGetAppClassifyTree(), fetchGetAppSimpleList()]);
   const tree: AdminAppClassify[] = treeRes.error ? [] : treeRes.data || [];
   const apps = appRes.error ? [] : unwrapAdminApps(appRes.data);
   const cats: CategoryView[] = flattenClassifyTree(tree)
@@ -157,8 +168,7 @@ async function loadCategoriesFromAppAdmin() {
         icon: c.icon || '',
         apps: matched.filter(a => a.appName).map(toAdminAppView)
       };
-    })
-    .filter(c => c.apps.length > 0);
+    });
   applyCategories(cats);
 }
 
@@ -194,10 +204,68 @@ async function loadCategories() {
 
 onMounted(loadCategories);
 
+/**
+ * 20261109-chenweihua：页面会被标签栏 keep-alive 缓存，在 /app-admin 新建/编辑分类、
+ * 或调整分类下的应用后切回来不会重新挂载。独立页在每次激活时重新拉一次，
+ * 保证「应用页面显示」开关的变更立即生效；壳内 /wecom/apps 不传 useAppAdminSource，行为不变。
+ */
+let activatedOnce = false;
+onActivated(() => {
+  // 首次激活与 onMounted 同批触发，跳过避免重复请求
+  if (!activatedOnce) {
+    activatedOnce = true;
+    return;
+  }
+  if (props.useAppAdminSource) loadCategories();
+});
+
+/**
+ * 20261109-chenweihua：只保留有应用的分类（应用数 ≥ 1），
+ * 0 个应用的分类在分类标签栏与应用列表区都不出现
+ */
+const visibleCategories = computed(() => categories.value.filter(cat => cat.apps.length > 0));
+
+/** 20261109-chenweihua：分类标签横向滚动——溢出时在两端显示左右切换箭头 */
+const catScrollRef = ref<HTMLElement | null>(null);
+const canScrollLeft = ref(false);
+const canScrollRight = ref(false);
+let catResizeObserver: ResizeObserver | null = null;
+
+/** 根据滚动位置与内容宽度刷新左右箭头显隐 */
+function updateCatScrollState() {
+  const el = catScrollRef.value;
+  if (!el) return;
+  canScrollLeft.value = el.scrollLeft > 1;
+  canScrollRight.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+}
+
+/** 左右箭头点击：平滑滚动一屏（约 3 个标签）的距离 */
+function scrollCats(step: number) {
+  catScrollRef.value?.scrollBy({ left: step, behavior: 'smooth' });
+}
+
+onMounted(() => {
+  updateCatScrollState();
+  if (catScrollRef.value && typeof ResizeObserver !== 'undefined') {
+    catResizeObserver = new ResizeObserver(updateCatScrollState);
+    catResizeObserver.observe(catScrollRef.value);
+  }
+});
+
+onBeforeUnmount(() => {
+  catResizeObserver?.disconnect();
+  catResizeObserver = null;
+});
+
+// 分类数据变化（首次加载/筛选开关）后等 DOM 更新完再判断是否溢出
+watch(visibleCategories, () => nextTick(updateCatScrollState));
+
 const filteredCategories = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
   const base =
-    activeCategoryId.value === null ? categories.value : categories.value.filter(c => c.id === activeCategoryId.value);
+    activeCategoryId.value === null
+      ? visibleCategories.value
+      : visibleCategories.value.filter(c => c.id === activeCategoryId.value);
   if (!q) return base;
   return base
     .map(cat => ({
@@ -215,18 +283,16 @@ function selectCategory(id: string | null) {
   activeCategoryId.value = activeCategoryId.value === id ? null : id;
 }
 
-/** 点击应用 → 切换到服务 Tab 并打开对应服务面板 */
+/** 点击应用 → 打开应用【设置链接】配置的地址（与 /app-admin 列表「查看」按钮同一套解析规则） */
 function openApp(app: AppView) {
-  // 当前阶段：所有应用点开都进入"腾讯频道代理设置"演示页
+  if (props.useAppAdminSource) {
+    // 独立页与壳内应用页都用 /app-admin 同源数据，这里按真实链接打开；
+    // 未配置链接时与「查看」一致给提示，不再跳演示页
+    if (!openAppInNewWindow(app.link || {})) message.warning('应用未配置可访问的链接地址');
+    return;
+  }
+  // 旧分类接口（设计器画布等）没有链接字段，保持原有切换服务 Tab 的行为
   emit('open-service', `${app.id}-${app.name}`);
-}
-
-/**
- * 服务页后台配置走独立路由；用新窗口打开是为了不卸载企业微信 SPA 外壳
- * （router.push 会把 view.wecom 换掉，IM 连接与会话状态一并丢失）。
- */
-function openServicesConfig() {
-  window.open(`${window.location.origin}/wecom/services-config`, '_blank', 'noopener,noreferrer');
 }
 </script>
 
@@ -239,12 +305,36 @@ function openServicesConfig() {
       </div>
     </div>
 
-    <!-- 顶部搜索栏 -->
+    <!-- 顶部栏：标题、分类标签、搜索框同一行 -->
     <div class="apps-header">
       <div class="apps-title">
         <WecomIcon name="grid" :size="18" color="rgb(var(--primary-color))" />
         <span>{{ $t('wecom.allApps') }}</span>
         <span class="apps-count">{{ allAppCount }}</span>
+      </div>
+      <!--
+        20261109-chenweihua：分类标签只显示有应用（应用数 ≥ 1）的分类，标签后带应用数；
+        selectCategory 内部已做切换，再次点击已选中的分类即取消筛选、回到「全部应用」
+      -->
+      <div class="cats-scroll">
+        <button v-if="canScrollLeft" class="cats-nav" type="button" aria-label="上一组分类" @click="scrollCats(-200)">
+          ‹
+        </button>
+        <div ref="catScrollRef" class="apps-categories" @scroll="updateCatScrollState">
+          <button
+            v-for="cat in visibleCategories"
+            :key="cat.id"
+            class="cat-pill"
+            :class="{ active: activeCategoryId === cat.id }"
+            @click="selectCategory(cat.id)"
+          >
+            <!-- 20261109-chenweihua：分类标签不显示图标，图标只在下方分组标题里出现 -->
+            <span>{{ cat.name }}({{ cat.apps.length }})</span>
+          </button>
+        </div>
+        <button v-if="canScrollRight" class="cats-nav" type="button" aria-label="下一组分类" @click="scrollCats(200)">
+          ›
+        </button>
       </div>
       <div class="apps-header-right">
         <div class="apps-search">
@@ -252,37 +342,15 @@ function openServicesConfig() {
           <input v-model="searchQuery" type="text" :placeholder="$t('wecom.searchAppName')" class="search-input" />
           <button v-if="searchQuery" class="search-clear" @click="searchQuery = ''">✕</button>
         </div>
-        <button class="config-btn" @click="openServicesConfig">
-          <WecomIcon name="settings" :size="14" color="rgb(var(--primary-color))" />
-          <span>服务页配置</span>
-        </button>
       </div>
-    </div>
-
-    <!-- 分类标签 -->
-    <div class="apps-categories">
-      <button class="cat-pill" :class="{ active: activeCategoryId === null }" @click="selectCategory(null)">
-        {{ $t('common.all') }}
-      </button>
-      <button
-        v-for="cat in categories"
-        :key="cat.id"
-        class="cat-pill"
-        :class="{ active: activeCategoryId === cat.id }"
-        @click="selectCategory(cat.id)"
-      >
-        <!-- 分类图标取【应用分类】配置的 icon（编码值），未配置时不渲染、不占位 -->
-        <SmartIcon v-if="cat.icon" :icon="cat.icon" :size="12" inherit-color />
-        <span>{{ cat.name }}</span>
-      </button>
     </div>
 
     <!-- 应用列表 -->
     <div class="apps-body">
       <div v-for="cat in filteredCategories" :key="cat.id" class="apps-section">
         <div class="section-title">
+          <!-- 20261109-chenweihua：分类区块标题使用分类自身配置的图标，未配置图标则不显示 -->
           <SmartIcon v-if="cat.icon" :icon="cat.icon" :size="14" inherit-color />
-          <WecomIcon v-else name="grid" :size="14" color="rgb(var(--primary-color))" />
           <span>{{ cat.name }}</span>
           <span class="section-count">{{ $t('wecom.appCount', { n: cat.apps.length }) }}</span>
         </div>
@@ -297,7 +365,11 @@ function openServicesConfig() {
             @keydown.enter.prevent="$event.currentTarget?.click()"
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
-            <div class="app-tile-icon" :style="{ backgroundColor: app.color || '#07c160' }">
+            <!-- 20261109-chenweihua：图片图标铺满整个圆角块且不加底色；只有本地图标名才用品牌色底衬托白色图标 -->
+            <div
+              class="app-tile-icon"
+              :style="isImgIcon(app.icon) ? undefined : { backgroundColor: app.color || '#07c160' }"
+            >
               <!-- 接口应用图标：图片地址走 <img>，否则按本地图标名渲染（与工作台同规则） -->
               <img v-if="isImgIcon(app.icon)" :src="app.icon" class="app-tile-img" :alt="app.name" />
               <WecomIcon v-else :name="app.iconName || 'grid'" :size="22" color="#fff" />
@@ -375,11 +447,10 @@ function openServicesConfig() {
   object-fit: cover;
 }
 
-/* ═══ 顶部栏 ═══ */
+/* ═══ 顶部栏：标题 + 分类标签 + 搜索同一行 ═══ */
 .apps-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   padding: 16px 20px;
   border-bottom: 1px solid var(--line-color);
   flex-shrink: 0;
@@ -394,6 +465,8 @@ function openServicesConfig() {
   font-weight: 700;
   color: var(--text-1);
   white-space: nowrap;
+  /* 标题不压缩，宽度不足时由分类标签区横向滚动承担 */
+  flex-shrink: 0;
 }
 
 .apps-count {
@@ -406,35 +479,12 @@ function openServicesConfig() {
   line-height: 1.5;
 }
 
-/* 配置入口与搜索框同排，右侧对齐；窄屏时整体仍保持不换行挤压标题 */
+/* 搜索框与标题同排，右侧对齐；窄屏时整体仍保持不换行挤压标题 */
 .apps-header-right {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
-}
-
-.config-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--line-color);
-  border-radius: 8px;
-  background: rgb(var(--container-bg-color));
-  color: var(--text-2);
-  font-size: 13px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    border-color 0.2s,
-    color 0.2s;
-}
-
-.config-btn:hover {
-  border-color: rgb(var(--primary-color));
-  color: rgb(var(--primary-color));
 }
 
 .apps-search {
@@ -443,7 +493,10 @@ function openServicesConfig() {
   gap: 6px;
   background: var(--fill-2);
   border-radius: 8px;
-  padding: 6px 12px;
+  /* 20261109-chenweihua：固定 32px 高度，作为同一行内分类标签/箭头的对齐基准 */
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 12px;
   width: 260px;
   flex-shrink: 0;
   transition:
@@ -488,14 +541,51 @@ function openServicesConfig() {
   color: var(--text-3);
 }
 
-/* ═══ 分类标签 ═══ */
+/* ═══ 分类标签（与标题、搜索同排，中间区自适应并可横向滚动） ═══ */
+.cats-scroll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
 .apps-categories {
   display: flex;
+  align-items: center;
   gap: 8px;
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--line-color);
+  flex: 1;
+  min-width: 0;
   overflow-x: auto;
+  /* 上下留 4px，hover 时的边框/阴影不会被滚动容器裁掉（否则看起来像边框消失了） */
+  padding: 4px 0;
+}
+
+/* 左右切换箭头：分类未溢出时不渲染 */
+.cats-nav {
   flex-shrink: 0;
+  /* 高度与搜索框、分类标签一致（32px） */
+  box-sizing: border-box;
+  width: 26px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-color);
+  border-radius: 8px;
+  background: rgb(var(--container-bg-color));
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.cats-nav:hover {
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
 }
 
 .apps-categories::-webkit-scrollbar {
@@ -506,12 +596,16 @@ function openServicesConfig() {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 14px;
+  /* 20261109-chenweihua：固定 32px 高度，与右侧搜索框保持同一高度 */
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 14px;
   border: 1.5px solid var(--line-color);
   background: rgb(var(--container-bg-color));
   border-radius: 20px;
   cursor: pointer;
   font-size: 13px;
+  line-height: 1;
   color: var(--text-2);
   white-space: nowrap;
   transition:
@@ -527,16 +621,12 @@ function openServicesConfig() {
 .cat-pill:hover {
   border-color: rgb(var(--primary-color));
   color: rgb(var(--primary-color));
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent);
 }
 
 .cat-pill.active {
   background: rgb(var(--primary-color));
   color: #fff;
   border-color: rgb(var(--primary-color));
-  box-shadow: 0 3px 10px color-mix(in srgb, rgb(var(--primary-color)) 30%, transparent);
-  transform: translateY(-1px);
 }
 
 /* ═══ 应用列表区 ═══ */
@@ -591,7 +681,8 @@ function openServicesConfig() {
 .app-tile {
   display: flex;
   flex-direction: row;
-  align-items: center;
+  /* 20261109-chenweihua：图标与文字顶部对齐，应用名称相对原来居中时上移一点 */
+  align-items: flex-start;
   gap: 14px;
   padding: 14px 16px;
   background: rgb(var(--container-bg-color));
@@ -618,21 +709,29 @@ function openServicesConfig() {
 }
 
 .app-tile-icon {
-  width: 48px;
-  height: 48px;
+  /* 20261109-chenweihua：高度跟随右侧信息区（名称 + 两行简介）自动撑高，
+     宽度用 aspect-ratio 跟着高度走保持正方形，最小 48px 兜底 */
+  align-self: stretch;
+  width: 50px;
+  height: 50px;
+  aspect-ratio: 1;
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
   flex-shrink: 0;
+  /* 20261109-chenweihua：铺满的图片按 12px 圆角裁切 */
+  overflow: hidden;
 }
 
 .app-tile-img {
-  width: 22px;
-  height: 22px;
-  object-fit: contain;
-  border-radius: 4px;
+  /* 20261109-chenweihua：图标铺满整个圆角块 */
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+  display: block;
 }
 
 .app-tile-info {
@@ -641,7 +740,7 @@ function openServicesConfig() {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .app-tile-name {
@@ -658,10 +757,13 @@ function openServicesConfig() {
   font-size: 12px;
   color: var(--text-3);
   text-align: left;
-  white-space: nowrap;
+  line-height: 1.4;
+  /* 20261109-chenweihua：应用简介最多显示两行，超出省略 */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.3;
+  word-break: break-word;
 }
 
 /* ═══ 空状态 ═══ */

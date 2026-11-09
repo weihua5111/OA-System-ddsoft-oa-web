@@ -170,11 +170,6 @@ function switchTab(tab: TabKey) {
   activeTab.value = tab;
 }
 
-/** 应用页点击应用 → 切换到服务 Tab（演示：当前所有应用都打开腾讯频道代理设置） */
-function handleOpenService(_serviceKey: string) {
-  switchTab('service');
-}
-
 function openService() {
   activeTab.value = 'service';
 }
@@ -409,8 +404,12 @@ onUnmounted(() => {
       <!-- 通讯录模块（内部通过 Store 获取数据） -->
       <WecomContact v-else-if="activeTab === 'contact'" @chat-user="handleContactChat" @open-group="handleOpenGroup" />
 
-      <!-- 应用模块 -->
-      <WecomApps v-else-if="activeTab === 'workbench'" @open-service="handleOpenService" />
+      <!--
+        应用模块
+        20261109-chenweihua：壳内与独立页统一使用 /app-admin 同源数据，避免两处显示不一致；
+        点击应用由组件内部按【设置链接】新窗口打开，与 /app-admin「查看」一致
+      -->
+      <WecomApps v-else-if="activeTab === 'workbench'" use-app-admin-source />
 
       <!-- 服务模块：左侧 nav 第3个 "服务" 按钮 → 政务服务办事大厅 -->
       <WecomHall v-else-if="activeTab === 'service'" />

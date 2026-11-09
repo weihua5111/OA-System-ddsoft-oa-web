@@ -6,30 +6,19 @@
  * 本页只把「应用」内容（components/wecom-apps.vue）单独挂出来，
  * 不引入外壳组件，因此侧栏不会出现，原 /wecom 与 /wecom/apps 均不受影响。
  */
-import { useRouter } from 'vue-router';
 import WecomApps from './components/wecom-apps.vue';
 
 defineOptions({
   name: 'WecomAppsStandalonePage'
 });
-
-const router = useRouter();
-
-/**
- * 20261109-chenweihua：
- * 壳内「应用」Tab 点击应用是切到 activeTab='service'（渲染 WecomHall 大厅），
- * 独立页没有壳内 Tab 可切，这里跳到大厅的独立路由，保证两个入口点击结果一致。
- */
-function handleOpenService() {
-  router.push('/wecom/hall');
-}
 </script>
 
 <template>
   <!-- 画布留白 12px，与 /wecom 外壳内容区一致；白色卡片由 WecomApps 自身绘制 -->
   <div class="wecom-apps-standalone">
     <!-- 20261109-chenweihua：独立页改用 /app-admin 同源数据，新建的分类与应用直接呈现；壳内 /wecom/apps 不受影响 -->
-    <WecomApps use-app-admin-source @open-service="handleOpenService" />
+    <!-- 点击应用由 wecom-apps 内部按【设置链接】直接新窗口打开，与 /app-admin「查看」一致，无需再转发事件 -->
+    <WecomApps use-app-admin-source />
   </div>
 </template>
 

@@ -57,6 +57,7 @@ import {
 } from '@/service/api/system/app-admin';
 import { uploadFile } from '@/service/api/system/personal-setting';
 import { useUserStore } from '@/store/plugins/userStoreCompat';
+import { openAppInNewWindow } from '@/utils/app-link';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import FileSelector from '@/views/_business/file/file/selector/FileSelector.vue';
@@ -128,7 +129,9 @@ const appModalLoading = ref(false);
 // ========== 分类表单 ==========
 const classifyForm = reactive({
   id: undefined as string | number | undefined,
-  parentId: 0,
+  // 20261109-chenweihua：「上级分类」改为树下拉选择，值取分类节点 id（字符串，避免雪花号丢精度），
+  // null 表示一级分类
+  parentId: null as string | number | null,
   groupName: '',
   title: '',
   parentIds: '',
@@ -315,6 +318,21 @@ function buildTree(data: AppClassify[]): TreeNode[] {
   }));
 }
 
+/**
+ * 20261109-chenweihua：「上级分类」下拉选项沿用分类树；编辑时排除当前分类自身，
+ * 被排除的节点其 children 也不再遍历，所以自己的子孙同样不可选，天然避免把分类挂到自己下面形成环。
+ */
+function filterParentOptions(nodes: TreeNode[], excludeKey: string | number | null): TreeNode[] {
+  return nodes
+    .filter(node => node.key !== String(excludeKey ?? ''))
+    .map(node => ({
+      ...node,
+      children: node.children?.length ? filterParentOptions(node.children, excludeKey) : undefined
+    }));
+}
+
+const parentClassifyOptions = computed(() => filterParentOptions(groupSelect.value, editingClassifyId.value));
+
 // ========== 加载应用列表 ==========
 async function loadAppList() {
   loading.value = true;
@@ -360,7 +378,8 @@ const legacyColumns = computed(() => [
         color: 'transparent'
       })
   },
-  { title: '应用名称', key: 'appName', align: 'center' as const },
+  // 20261109-chenweihua：应用名称改为居左显示，便于扫读长名称
+  { title: '应用名称', key: 'appName', align: 'left' as const },
   {
     title: '应用分类',
     key: 'appGroupName',
@@ -465,7 +484,10 @@ function handleEditClassify(node: TreeNode) {
         // 独立表返回的字段名与表单一致，Object.assign 即可全量回显；
         // 下面只修正几个口径容易串的字段：背景色不能覆盖背景图片、备注不能覆盖简介。
         Object.assign(classifyForm, d, {
-          parentId: Number(d.parentId ?? 0) || 0,
+          // 20261109-chenweihua：分类 id 是雪花号，转 Number 会丢精度导致下拉回显不上；
+          // 后端 0/null 都表示一级分类，这里统一置空让「上级分类」不选中
+          parentId:
+            d.parentId === null || d.parentId === undefined || String(d.parentId) === '0' ? null : String(d.parentId),
           groupName: d.groupName ?? d.classifyName ?? d.name ?? '',
           classifyCode: d.classifyCode ?? d.code ?? '',
           showInApps: d.showInApps === '1' ? '1' : '0',
@@ -629,7 +651,7 @@ async function handleSaveApp() {
 function resetClassifyForm() {
   Object.assign(classifyForm, {
     id: undefined,
-    parentId: 0,
+    parentId: null,
     groupName: '',
     title: '',
     parentIds: '',
@@ -932,94 +954,17 @@ function handleFileConfirm(file: any) {
 
 // ========== 打开应用 ==========
 // 20260816-陈伟华-应用管理-查看按钮：按【设置链接】字段当前配置值拼接地址，以新浏览器窗口打开
-//  - 内部链接（/xxx 开头）：自动补全前端 origin，并追加 ?_full=1 以隐藏系统布局（统一独立访问规则）
-//  - 外部链接（http/https 开头）：直接 window.open
-//  - 其它 linkType：若 linkUrl 为空，按对应类型的默认路径拼接（如 task → /task/list、file → 文件下载地址、menu → /menu-admin 等）
+// 20261109-chenweihua：解析规则抽到 utils/app-link.ts，与 /wecom 应用宫格共用，两个入口点开结果一致
 function openApp(row: App) {
-  let target = '';
-  const linkType = (row.linkType || '').toString();
-  const linkUrl = row.linkUrl || '';
-
-  // 1) 如果有明确 linkUrl（url / task / fileList 等保存到了 linkUrl），优先使用
-  if (linkUrl) {
-    target = linkUrl;
-  } else {
-    // 2) 否则根据 linkType 推导默认地址
-    switch (linkType) {
-      case 'task':
-        target = '/task/list';
-        break;
-      case 'fileList':
-        target = '/file';
-        break;
-      case 'file': {
-        const fileHref = row.fileHref || '';
-        if (fileHref) {
-          const normalized = fileHref.startsWith('/') ? fileHref : `/${fileHref}`;
-          // 文件类型直接跳预览/下载静态资源
-          target = normalized;
-        }
-        break;
-      }
-      case 'bussProcess': {
-        const flowId = (row as any).busFlowId || '';
-        const stepId = (row as any).busFlowStepId || '';
-        if (flowId) {
-          const params = new URLSearchParams();
-          params.set('flowId', String(flowId));
-          if (stepId) params.set('stepId', String(stepId));
-          target = `/form-market/form-market?${params.toString()}`;
-        }
-        break;
-      }
-      case 'table': {
-        const tableId = row.tableFormId || '';
-        if (tableId) {
-          target = `/formdesign/table-design/${tableId}`;
-        }
-        break;
-      }
-      case 'tableSelector': {
-        const selId = row.dataSelectorId || '';
-        if (selId) {
-          target = `/fe/excel/dataSelector/preview/${selId}`;
-        }
-        break;
-      }
-      case 'menu': {
-        // 菜单类型走菜单管理主页，后续由菜单管理解析 menuId
-        target = '/menu-admin/home?_nav=1';
-        break;
-      }
-      default:
-        break;
-    }
-  }
-
-  if (!target) {
-    message.warning('应用未配置可访问的链接地址');
-    return;
-  }
-
-  // 3) 外部链接直接打开；内部链接补全 origin 并追加 _full=1 隐藏系统布局
-  if (/^https?:\/\//i.test(target)) {
-    window.open(target, '_blank', 'noopener,noreferrer');
-    return;
-  }
-
-  const sep = target.includes('?') ? '&' : '?';
-  const internalWithFull = target.endsWith('/') ? `${target.slice(0, -1)}${sep}_full=1` : `${target}${sep}_full=1`;
-  const origin = window.location.origin;
-  window.open(
-    `${origin}${internalWithFull.startsWith('/') ? '' : '/'}${internalWithFull}`,
-    '_blank',
-    'noopener,noreferrer'
-  );
+  if (!openAppInNewWindow(row)) message.warning('应用未配置可访问的链接地址');
 }
 
-onMounted(async () => {
-  await Promise.allSettled([loadGroupSelect(), loadLegacyOptions()]);
-  await loadAppList();
+// 20261109-chenweihua：应用列表是首屏主数据，下拉选项只服务新增/编辑弹窗，三者互不依赖；
+// 原先等 8 个选项接口全部返回才拉列表，最慢的那个会整体拖住首屏。
+onMounted(() => {
+  loadAppList();
+  loadGroupSelect();
+  loadLegacyOptions();
 });
 </script>
 
@@ -1086,7 +1031,11 @@ onMounted(async () => {
             :title="group.label"
             :body-style="{ padding: '16px' }"
           >
-            <NGrid cols="1 s:2 m:4 l:6" responsive="screen" :x-gap="16" :y-gap="16">
+            <!--
+              20261109-chenweihua：卡片宽度由网格列数决定，宽屏从 6 列改为 5 列，
+              每张从约 195px 放宽到约 236px（目标 230px 左右），比直接写死 width 更整齐
+            -->
+            <NGrid cols="1 s:2 m:4 l:5" responsive="screen" :x-gap="16" :y-gap="16">
               <NGi v-for="app in getAppsByGroup(group.value)" :key="app.id">
                 <NCard hoverable class="legacy-app-card" @click="openApp(app)">
                   <!--
@@ -1161,7 +1110,17 @@ onMounted(async () => {
             </NGi>
             <NGi>
               <NFormItem label="上级分类">
-                <NInput v-model:value="classifyForm.parentIds" placeholder="上级分类ID" />
+                <!--
+                  20261109-chenweihua：原来是一个「上级分类ID」文本框，填的值进的是 parentIds，
+                  后端建树只认 parentId，等于永远挂在一级；改为分类树下拉，可搜索、可清空
+                -->
+                <NTreeSelect
+                  v-model:value="classifyForm.parentId"
+                  :options="parentClassifyOptions"
+                  filterable
+                  clearable
+                  placeholder="请选择上级分类"
+                />
               </NFormItem>
             </NGi>
             <NGi>
