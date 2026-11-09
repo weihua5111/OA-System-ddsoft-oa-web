@@ -10,12 +10,16 @@
 -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { NModal } from 'naive-ui';
+import { NModal, NSwitch, useMessage } from 'naive-ui';
 import { getImUserStatus } from '@/service/api/im-status';
+import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { $t } from '@/locales';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
+import AddGroupMemberDialog from '@/views/_business/im/im/components/AddGroupMemberDialog.vue';
 import MyDevicesPanel from '@/views/_business/im/im/components/MyDevicesPanel.vue';
+import { resolveImAvatarUrl } from '@/views/_business/im/im/utils/media-url';
 import { sessionPeerId } from '@/views/_business/im/im/utils/im-ids';
+import { fetchGroupMembers } from '../api';
 
 interface SessionData {
   id?: string | number;
@@ -217,6 +221,122 @@ async function copyText(text: string) {
     // 剪贴板不可用时静默失败（如非安全上下文）
   }
 }
+
+/* ────────── 群聊信息（微信群风格） ────────── */
+const store = useSystemDesignStore();
+const message = useMessage();
+
+/** 群成员展示模型 */
+interface GroupMemberView {
+  id: string;
+  name: string;
+  avatar: string;
+  color: string;
+}
+
+/** 群 ID：优先 groupId，其次用会话 peerId 兜底（新建的本地群会话只有 sessionId） */
+const groupId = computed(() => {
+  if (!props.session) return '';
+  return String(props.session.groupId || sessionPeerId(props.session as any) || '');
+});
+
+/** 群成员（最多展示 19 个，第 20 格固定为「添加」） */
+const groupMembers = ref<GroupMemberView[]>([]);
+const visibleGroupMembers = computed(() => groupMembers.value.slice(0, 19));
+/** 已存在成员 ID（传给添加成员弹窗做去重，computed 避免每次渲染新建数组） */
+const existingMemberIds = computed(() => groupMembers.value.map(m => m.id));
+
+/** 添加群成员弹窗 */
+const addMemberVisible = ref(false);
+
+/** 重要消息仍然通知（本地偏好，群维度暂未接后端） */
+const importantNotify = ref(false);
+
+/** 成员头像底色：按名称哈希取色，保证同一个人颜色稳定 */
+const AVATAR_COLORS = ['#1485FF', '#FA5151', '#FF8C00', '#9C27B0', '#1AAD19', '#B47AEC', '#6F4F28'];
+function avatarColorOf(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) % 997;
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+}
+
+/** 拉取群成员；非群聊或群 ID 为空时直接清空 */
+async function loadGroupMembers() {
+  const gid = groupId.value;
+  if (!isGroup.value || !gid) {
+    groupMembers.value = [];
+    return;
+  }
+  try {
+    const res: any = await fetchGroupMembers(gid);
+    const body: any = res?.data ?? res;
+    const raw: any[] = Array.isArray(body) ? body : (body?.list ?? body?.data ?? []);
+    groupMembers.value = raw
+      .map((m: any) => {
+        const id = String(m.userId ?? m.id ?? '');
+        const name = m.userName || m.name || m.nickname || '群成员';
+        return {
+          id,
+          name,
+          avatar: resolveImAvatarUrl(m.userAvatar || m.avatar || m.photo || ''),
+          color: avatarColorOf(name)
+        };
+      })
+      .filter(m => m.id);
+  } catch {
+    groupMembers.value = [];
+  }
+}
+
+/** 群切换时重新拉成员（只在群聊时请求，单聊零开销） */
+watch(
+  () => [isGroup.value, groupId.value, props.session?.sessionId] as const,
+  () => {
+    void loadGroupMembers();
+  },
+  { immediate: true }
+);
+
+/** 添加成员成功后刷新成员列表 */
+function onMembersAdded() {
+  void loadGroupMembers();
+}
+
+/** 消息免打扰开关（复用系统会话的免打扰接口，群聊同样生效） */
+const muteOn = computed(() => Boolean((props.session as any)?.notDisturb || (props.session as any)?.isDisturb));
+const muteLoading = ref(false);
+async function toggleGroupMute(value: boolean) {
+  const sid = String(props.session?.sessionId || props.session?.id || groupId.value || '');
+  if (!sid) return;
+  muteLoading.value = true;
+  try {
+    await store.setMessageIsDisturb({ id: sid, isDisturb: value });
+  } catch {
+    message.error($t('wecom.groupMuteFailed'));
+  } finally {
+    muteLoading.value = false;
+  }
+}
+
+/** 头像加载失败时隐藏 img，露出底下的姓名首字（不显示破图） */
+function hideBrokenGroupAvatar(e: Event) {
+  const img = e.target as HTMLImageElement;
+  img.style.display = 'none';
+}
+
+/** 群应用入口（展示型，交互后续接入具体业务） */
+const groupApps = computed(() => [
+  { key: 'files', label: $t('wecom.groupAppFiles'), icon: 'folder', bg: 'rgba(24,144,255,0.12)', color: '#1890FF' },
+  { key: 'album', label: $t('wecom.groupAppAlbum'), icon: 'image', bg: 'rgba(82,196,26,0.12)', color: '#52C41A' },
+  {
+    key: 'highlights',
+    label: $t('wecom.groupAppHighlights'),
+    icon: 'star-filled',
+    bg: 'rgba(250,140,22,0.12)',
+    color: '#FAAD14'
+  },
+  { key: 'flash', label: $t('wecom.groupAppFlash'), icon: 'flash', bg: 'rgba(156,39,176,0.12)', color: '#9C27B0' }
+]);
 </script>
 
 <template>
@@ -226,8 +346,82 @@ async function copyText(text: string) {
       <CarbonIcon name="close" :size="14" />
     </button>
 
-    <!-- 头部：头像在左，信息在右（节省行） -->
-    <div class="panel-hero">
+    <!-- 群聊：微信群风格信息（群成员 / 群资料 / 群应用 / 消息设置） -->
+    <template v-if="isGroup">
+      <div class="gp-section">
+        <div class="gp-section-title">{{ $t('wecom.groupMembersTitle') }}</div>
+        <div class="gp-member-grid">
+          <div v-for="m in visibleGroupMembers" :key="m.id" class="gp-member">
+            <div class="gp-avatar" :style="{ backgroundColor: m.color }">
+              <span class="gp-avatar-text">{{ m.name.charAt(0) }}</span>
+              <img v-if="m.avatar" :src="m.avatar" :alt="m.name" class="gp-avatar-img" @error="hideBrokenGroupAvatar" />
+            </div>
+            <span class="gp-member-name">{{ m.name }}</span>
+          </div>
+          <button type="button" class="gp-member gp-member-add" @click="addMemberVisible = true">
+            <span class="gp-avatar gp-add-avatar"><CarbonIcon name="add" :size="16" /></span>
+            <span class="gp-member-name">{{ $t('wecom.groupMemberAdd') }}</span>
+          </button>
+        </div>
+        <button type="button" class="gp-more" @click="addMemberVisible = true">
+          <span>{{ $t('wecom.groupMoreMembers') }}</span>
+          <span v-if="memberCount" class="gp-more-count">({{ memberCount }})</span>
+          <CarbonIcon name="chevron-right" :size="12" />
+        </button>
+      </div>
+
+      <div class="gp-section gp-rows">
+        <div class="gp-row">
+          <span class="gp-row-label">{{ $t('wecom.groupNameLabel') }}</span>
+          <span class="gp-row-value">{{ sessionName }}</span>
+        </div>
+        <div class="gp-row">
+          <span class="gp-row-label">{{ $t('wecom.groupQrCode') }}</span>
+          <span class="gp-row-value">—</span>
+        </div>
+        <div class="gp-row">
+          <span class="gp-row-label">{{ $t('wecom.groupNotice') }}</span>
+          <span class="gp-row-value">{{ $t('wecom.groupNoticeEmpty') }}</span>
+        </div>
+      </div>
+
+      <div class="gp-section">
+        <div class="gp-section-title">{{ $t('wecom.groupApps') }}</div>
+        <div class="gp-apps">
+          <div v-for="app in groupApps" :key="app.key" class="gp-app">
+            <span class="gp-app-icon" :style="{ backgroundColor: app.bg, color: app.color }">
+              <CarbonIcon :name="app.icon" :size="16" />
+            </span>
+            <span>{{ app.label }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="gp-section gp-rows">
+        <div class="gp-row">
+          <span class="gp-row-label">{{ $t('wecom.groupMute') }}</span>
+          <NSwitch :value="muteOn" :loading="muteLoading" size="small" @update:value="toggleGroupMute" />
+        </div>
+        <div class="gp-row">
+          <span class="gp-row-label">{{ $t('wecom.groupRemindWay') }}</span>
+          <span class="gp-row-value">{{ $t('wecom.groupRemindAll') }}</span>
+        </div>
+        <div class="gp-row">
+          <span class="gp-row-label">{{ $t('wecom.groupImportantNotify') }}</span>
+          <NSwitch v-model:value="importantNotify" size="small" />
+        </div>
+      </div>
+
+      <AddGroupMemberDialog
+        v-model:visible="addMemberVisible"
+        :group-id="groupId"
+        :existing-member-ids="existingMemberIds"
+        @success="onMembersAdded"
+      />
+    </template>
+
+    <!-- 单聊：个人信息头部（头像在左，信息在右） -->
+    <div v-if="!isGroup" class="panel-hero">
       <div class="avatar" :style="avatarStyle">
         {{ avatarText }}
       </div>
@@ -236,7 +430,6 @@ async function copyText(text: string) {
         <div class="hero-status-line">
           <!-- 20261022：在线状态改为可点击 —— 点击后弹框展示「实时状态与设备」；状态本身只读，不可手动设置 -->
           <span
-            v-if="!isGroup"
             class="hero-status is-clickable"
             :class="onlineClass"
             :title="$t('wecom.viewRealtimeStatus')"
@@ -244,15 +437,6 @@ async function copyText(text: string) {
           >
             <span class="status-dot" />
             <span class="status-label">{{ onlineLabel }}</span>
-          </span>
-          <span
-            v-else
-            class="hero-status hero-group is-clickable"
-            :title="$t('wecom.viewRealtimeStatus')"
-            @click="devicesVisible = true"
-          >
-            <CarbonIcon name="user-multiple" :size="12" />
-            <span>{{ $t('wecom.groupChatMembers', { n: memberCount }) }}</span>
           </span>
           <span class="hero-divider">|</span>
           <span>{{ titleText || '—' }}</span>
@@ -262,15 +446,15 @@ async function copyText(text: string) {
       </div>
     </div>
 
-    <!-- 标签行（浅色底 + 彩色文字） -->
-    <div class="panel-tags">
+    <!-- 标签行（浅色底 + 彩色文字，仅单聊） -->
+    <div v-if="!isGroup" class="panel-tags">
       <span class="tag tag-blue">{{ $t('wecom.tagProductDept') }}</span>
       <span class="tag tag-pink">{{ $t('wecom.tagDesigner') }}</span>
       <span class="tag tag-orange">{{ $t('wecom.tagAge') }}</span>
     </div>
 
-    <!-- 信息概况 -->
-    <div class="panel-section">
+    <!-- 信息概况（仅单聊） -->
+    <div v-if="!isGroup" class="panel-section">
       <div class="section-title">{{ $t('wecom.infoOverview') }}</div>
       <div class="section-grid">
         <div class="grid-row">
@@ -318,8 +502,8 @@ async function copyText(text: string) {
       </div>
     </div>
 
-    <!-- 工作动态 -->
-    <div class="panel-section">
+    <!-- 工作动态（仅单聊） -->
+    <div v-if="!isGroup" class="panel-section">
       <div class="section-title section-title-flex">
         <span>{{ $t('wecom.workActivity') }}</span>
         <span class="section-more">{{ $t('wecom.viewAll') }}</span>
@@ -338,8 +522,8 @@ async function copyText(text: string) {
       </div>
     </div>
 
-    <!-- 本月任务类别占比 -->
-    <div class="panel-section">
+    <!-- 本月任务类别占比（仅单聊） -->
+    <div v-if="!isGroup" class="panel-section">
       <div class="section-title">{{ $t('wecom.taskCategoryRatio') }}</div>
       <div class="task-stats">
         <div class="donut-wrap">
@@ -802,5 +986,173 @@ async function copyText(text: string) {
 .legend-num {
   color: var(--text-1);
   font-weight: 500;
+}
+
+/* ─── 群聊信息（微信群风格） ─── */
+.gp-section {
+  /* 左侧留白由容器 padding-left 提供，这里只补右侧，避免内容贴住描边 */
+  padding: 12px 12px 12px 0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.06));
+}
+
+.gp-section:last-of-type {
+  border-bottom: none;
+}
+
+.gp-section-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-1);
+  margin-bottom: 10px;
+}
+
+/* 群成员九宫格：4 列，头像 + 昵称 */
+.gp-member-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px 6px;
+}
+
+.gp-member {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: default;
+  font-family: inherit;
+}
+
+.gp-member-add {
+  cursor: pointer;
+}
+
+.gp-avatar {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.gp-avatar-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 头像图片盖在姓名首字上，加载失败时隐藏、露出底色首字 */
+.gp-avatar-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+}
+
+.gp-add-avatar {
+  background: #f2f4f7;
+  color: var(--text-3, #999);
+}
+
+.gp-member-name {
+  width: 100%;
+  font-size: 11px;
+  color: var(--text-2, #666);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 更多群成员 */
+.gp-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 6px 0 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-3, #999);
+  font-family: inherit;
+}
+
+.gp-more:hover {
+  color: rgb(var(--primary-color));
+}
+
+.gp-more-count {
+  margin-left: 2px;
+}
+
+/* 群资料/设置行 */
+.gp-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.gp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  font-size: 12.5px;
+}
+
+.gp-row-label {
+  color: var(--text-2, #666);
+  flex-shrink: 0;
+}
+
+.gp-row-value {
+  color: var(--text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* 群应用 4 宫格 */
+.gp-apps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px 4px;
+}
+
+.gp-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-2, #666);
+}
+
+.gp-app-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 </style>

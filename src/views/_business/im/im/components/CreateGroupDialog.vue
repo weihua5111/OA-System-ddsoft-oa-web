@@ -16,10 +16,12 @@
  * @author chenweihua（重构 2026-08-08 by FlowEngine）
  */
 import { computed, ref, watch } from 'vue';
-import { NButton, NImage, NInput, NModal, NScrollbar, NSpin, useMessage } from 'naive-ui';
+import { NButton, NImage, NInput, NModal, NScrollbar, NSpin, NTree, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
 import { fetchGetAppList } from '@/service/api/system/app-admin';
+import { fileFolders } from '@/service/api/filemanager';
 import { isOk } from '@/utils/response';
+import type { FolderItem } from '@/types/api/filemanager';
 // IM模块样式 - 与j前端 createGroup.vue 100% 对齐
 import '../styles/im-module.scss';
 import { resolveImAvatarUrl } from '../utils/media-url';
@@ -30,6 +32,13 @@ import ImEmpty from './ImEmpty.vue';
 interface Props {
   visible: boolean;
   show?: boolean;
+}
+
+/** 群文件夹选择器使用的目录树节点（naive-ui NTree 结构） */
+interface FolderTreeOption {
+  key: string;
+  label: string;
+  children?: FolderTreeOption[];
 }
 
 const props = defineProps<Props>();
@@ -112,6 +121,24 @@ const selectedAppIds = computed(() => new Set(selectedAppList.value.map(a => a.i
 
 /** 已选顶部应用ID集合 */
 const selectedTopAppIds = computed(() => new Set(selectedTopAppList.value.map(a => a.id)));
+
+/** 已选择的群文件夹（来自文件管理目录树，只存 id + 名称） */
+const selectedFolder = ref<{ id: string; name: string } | null>(null);
+
+/** 群文件夹选择弹窗显示 */
+const folderPickerVisible = ref(false);
+
+/** 群文件夹目录树数据 */
+const folderTreeData = ref<FolderTreeOption[]>([]);
+
+/** 目录树加载状态 */
+const folderLoading = ref(false);
+
+/** 目录树当前选中的节点 key */
+const folderSelectedKeys = ref<string[]>([]);
+
+/** 目录树展开的节点 key（打开时默认展开一级目录） */
+const folderExpandedKeys = ref<string[]>([]);
 
 /** 过滤后的应用列表 */
 const filteredAppList = computed(() => {
@@ -212,6 +239,12 @@ async function handleSubmit() {
       params.topApps = selectedTopAppList.value.map(a => a.id).join(',');
     }
 
+    // 群文件夹（文件管理目录）；后端建群接口未声明该参数时会忽略，不影响建群
+    if (selectedFolder.value) {
+      params.folderId = selectedFolder.value.id;
+      params.folderName = selectedFolder.value.name;
+    }
+
     // 20261109 修复：后端 /fe/im/group/create 使用 @RequestParam 接收参数，
     // 必须作为 query 参数提交，原 data(JSON body) 会导致 400 参数缺失、无法建群。
     const res = await request({
@@ -224,7 +257,17 @@ async function handleSubmit() {
       message.success('成功创建群聊');
       show.value = false;
       resetForm();
-      emit('success', res);
+      // 归一化创建结果：后端通常返回 data.groupId，把 groupName 一并带上，
+      // 方便调用方立即打开新群并让群出现在聊天列表（无需等待列表接口刷新）。
+      const created = (res as any)?.data;
+      const createdObj = created && typeof created === 'object' ? created : {};
+      emit('success', {
+        ...createdObj,
+        id: createdObj.id ?? createdObj.groupId,
+        groupId: createdObj.groupId ?? createdObj.id,
+        name: params.groupName,
+        groupName: params.groupName
+      });
 
       // 刷新群聊列表
       const store = (window as any).$store;
@@ -253,6 +296,9 @@ function resetForm() {
   selectedMembers.value = [];
   selectedAppList.value = [];
   selectedTopAppList.value = [];
+  selectedFolder.value = null;
+  folderTreeData.value = [];
+  folderSelectedKeys.value = [];
 }
 
 // ========== 应用选择相关 ==========
@@ -309,11 +355,93 @@ function removeApp(app: any, type: number) {
   }
 }
 
-/** 获取头像 URL */
+/** 获取头像 URL（无头像返回空串，由模板 v-if 控制不渲染图片） */
 function getAvatarUrl(user: any): string {
   const avatar = user.avatar || user.photo || '';
-  if (!avatar) return '/image/touxiang.svg';
-  return resolveImAvatarUrl(avatar);
+  return avatar ? resolveImAvatarUrl(avatar) : '';
+}
+
+/** 是否存在真实头像（有才显示，没有就不显示图片） */
+function hasAvatar(user: any): boolean {
+  return Boolean(user.avatar || user.photo);
+}
+
+// ========== 群文件夹选择 ==========
+
+/** 打开群文件夹选择器（每次打开重新拉取目录，保证目录是最新的） */
+async function openFolderPicker() {
+  folderPickerVisible.value = true;
+  folderSelectedKeys.value = selectedFolder.value ? [selectedFolder.value.id] : [];
+  folderLoading.value = true;
+  try {
+    const res: any = await fileFolders();
+    // 兼容拦截器已解包为数组、或仍包一层 { data: [] } 两种形态
+    const list: FolderItem[] = Array.isArray(res) ? res : (res?.data ?? []);
+    folderTreeData.value = buildFolderTree(list);
+    folderExpandedKeys.value = folderTreeData.value.map(node => node.key);
+  } catch {
+    folderTreeData.value = [];
+  } finally {
+    folderLoading.value = false;
+  }
+}
+
+/** 把文件管理的扁平目录列表构造成 NTree 需要的树结构 */
+function buildFolderTree(list: FolderItem[]): FolderTreeOption[] {
+  const nodeMap = new Map<string, FolderTreeOption>();
+  list.forEach(item => {
+    if (item?.id === undefined || item?.id === null) return;
+    nodeMap.set(String(item.id), { key: String(item.id), label: item.fileName || '未命名文件夹', children: [] });
+  });
+
+  const roots: FolderTreeOption[] = [];
+  list.forEach(item => {
+    if (item?.id === undefined || item?.id === null) return;
+    const node = nodeMap.get(String(item.id));
+    if (!node) return;
+    const parent =
+      item.fileParentId === undefined || item.fileParentId === null ? null : nodeMap.get(String(item.fileParentId));
+    if (parent) parent.children!.push(node);
+    else roots.push(node);
+  });
+
+  // 同级按名称排序，避免后端返回顺序变化造成节点跳位
+  const sortNodes = (nodes: FolderTreeOption[]) => {
+    nodes.sort((a, b) => a.label.localeCompare(b.label, 'zh-Hans-CN'));
+    nodes.forEach(n => n.children && sortNodes(n.children));
+  };
+  sortNodes(roots);
+  return roots;
+}
+
+/** 确认选择当前高亮的文件夹 */
+function confirmFolderPick() {
+  const key = folderSelectedKeys.value[0];
+  if (!key) {
+    message.warning('请选择文件夹');
+    return;
+  }
+  const node = findFolderNode(folderTreeData.value, key);
+  if (!node) return;
+  selectedFolder.value = { id: node.key, name: node.label };
+  folderPickerVisible.value = false;
+}
+
+/** 在目录树中按 key 查找节点（NTree 选中项只回传 key） */
+function findFolderNode(nodes: FolderTreeOption[], key: string): FolderTreeOption | null {
+  for (const node of nodes) {
+    if (node.key === key) return node;
+    if (node.children?.length) {
+      const found = findFolderNode(node.children, key);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+/** 清除已选群文件夹 */
+function clearFolder() {
+  selectedFolder.value = null;
 }
 
 /** 获取应用图标（相对路径补 / 前缀，绝对地址直接使用） */
@@ -353,9 +481,9 @@ watch(
     v-model:show="show"
     preset="card"
     title="新建群聊"
-    :width="700"
+    :width="930"
     :mask-closable="false"
-    style="max-width: 700px"
+    style="max-width: 930px"
     @close="handleClose"
   >
     <div class="create-group-container">
@@ -385,10 +513,11 @@ watch(
             <div class="selected-list">
               <div v-for="user in selectedMembers" :key="user.id" class="selected-item">
                 <NImage
+                  v-if="hasAvatar(user)"
                   :src="getAvatarUrl(user)"
                   width="28"
                   height="28"
-                  :img-props="{ style: 'border-radius: 4px;', onerror: 'this.src=\'/image/touxiang.svg\'' }"
+                  :img-props="{ style: 'border-radius: 4px;' }"
                 />
                 <span class="selected-name">
                   {{ user.name }}
@@ -438,6 +567,22 @@ watch(
               <span v-if="selectedTopAppList.length === 0" class="app-placeholder">未选择应用</span>
             </div>
           </div>
+
+          <!-- 群文件夹：从文件管理目录树中选一个文件夹作为群共享目录 -->
+          <div class="app-item">
+            <div class="app-label">
+              <span>群文件夹</span>
+              <NButton text type="primary" size="small" @click="openFolderPicker">+ 选择文件夹</NButton>
+            </div>
+            <div class="selected-apps">
+              <div v-if="selectedFolder" class="app-tag folder-tag">
+                <i class="app-icon i-carbon-folder" />
+                <span>{{ selectedFolder.name }}</span>
+                <i class="i-carbon-close" @click="clearFolder" />
+              </div>
+              <span v-else class="app-placeholder">未选择文件夹</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -478,6 +623,39 @@ watch(
             </div>
           </NSpin>
         </div>
+      </NModal>
+
+      <!-- 群文件夹选择弹窗：只列文件管理中的目录，选中后回填到「群文件夹」 -->
+      <NModal
+        v-model:show="folderPickerVisible"
+        preset="card"
+        title="选择群文件夹"
+        :width="440"
+        style="max-width: 440px"
+      >
+        <NSpin :show="folderLoading">
+          <NScrollbar style="max-height: 320px">
+            <div class="folder-tree">
+              <NTree
+                v-if="folderTreeData.length > 0"
+                v-model:selected-keys="folderSelectedKeys"
+                v-model:expanded-keys="folderExpandedKeys"
+                block-line
+                selectable
+                :data="folderTreeData"
+              />
+              <ImEmpty v-else text="暂无可选文件夹" size="small" />
+            </div>
+          </NScrollbar>
+        </NSpin>
+        <template #footer>
+          <div class="dialog-footer">
+            <NButton @click="folderPickerVisible = false">取消</NButton>
+            <NButton type="primary" :disabled="folderSelectedKeys.length === 0" @click="confirmFolderPick">
+              确定
+            </NButton>
+          </div>
+        </template>
       </NModal>
     </div>
 
@@ -521,7 +699,7 @@ watch(
   display: flex;
   flex-direction: column;
   padding-left: 4px;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .form-item {
@@ -665,6 +843,18 @@ watch(
 .app-placeholder {
   font-size: 12px;
   color: var(--text-3);
+}
+
+/* 群文件夹标签 */
+.app-tag.folder-tag {
+  background: #e8f4ff;
+  border-color: #b7dcff;
+}
+
+/* 群文件夹选择树 */
+.folder-tree {
+  min-height: 120px;
+  padding: 4px;
 }
 
 /* 应用选择弹窗样式 */

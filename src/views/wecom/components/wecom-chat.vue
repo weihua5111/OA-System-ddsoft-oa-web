@@ -196,6 +196,76 @@ function onSessionListScroll(e: Event) {
   }
 }
 
+/* ────────── 会话列表下拉刷新 ──────────
+ * 仅在列表滚动到顶部 + 鼠标拖拽时触发（触屏用原生滚动，避免抢占手势）：
+ * 向下拖动 → 顶部出现提示条 → 松手超过阈值即重新拉取会话/群列表。
+ */
+const PULL_THRESHOLD = 48;
+const pullDistance = ref(0);
+const pullRefreshing = ref(false);
+let pullStartY = 0;
+let pullTracking = false;
+let pullMoved = false;
+/** 拖拽结束后抑制一次点击，避免"下拉"被误判为点开会话 */
+let suppressSelectClick = false;
+
+function onPullStart(e: PointerEvent) {
+  if (e.pointerType !== 'mouse' || e.button !== 0 || pullRefreshing.value) return;
+  const el = e.currentTarget as HTMLElement;
+  if (!el || el.scrollTop > 0) return;
+  pullStartY = e.clientY;
+  pullTracking = true;
+  pullMoved = false;
+}
+
+function onPullMove(e: PointerEvent) {
+  if (!pullTracking) return;
+  const el = e.currentTarget as HTMLElement;
+  if (!el || el.scrollTop > 0) {
+    pullDistance.value = 0;
+    return;
+  }
+  const delta = e.clientY - pullStartY;
+  if (delta <= 0) {
+    pullDistance.value = 0;
+    return;
+  }
+  // 0.45 的阻尼让拖拽有"拉橡皮筋"手感，同时限制最大位移避免撑破布局
+  pullDistance.value = Math.min(delta * 0.45, 64);
+  if (pullDistance.value > 6) pullMoved = true;
+}
+
+function onPullEnd() {
+  if (!pullTracking) return;
+  pullTracking = false;
+  if (pullMoved) {
+    suppressSelectClick = true;
+    window.setTimeout(() => {
+      suppressSelectClick = false;
+    }, 300);
+  }
+  if (pullDistance.value >= PULL_THRESHOLD) {
+    refreshSessions();
+  } else {
+    pullDistance.value = 0;
+  }
+}
+
+/** 重新拉取会话列表与群列表（下拉刷新的实际动作） */
+async function refreshSessions() {
+  pullRefreshing.value = true;
+  pullDistance.value = PULL_THRESHOLD;
+  try {
+    await Promise.all([im.store.getMessageList({ preloadHistory: false }), im.store.getGroupChatList()]);
+    sessionRenderLimit.value = SESSION_RENDER_WINDOW;
+  } catch (err) {
+    console.error('[wecom-chat] 下拉刷新会话失败:', err);
+  } finally {
+    pullRefreshing.value = false;
+    pullDistance.value = 0;
+  }
+}
+
 watch(keyword, () => {
   sessionRenderLimit.value = SESSION_RENDER_WINDOW;
 });
@@ -213,6 +283,8 @@ watch(
 
 /** 选中会话 → 设置 Store 的 selectMsgIndex（触发 MessageArea/SendBox 切换） */
 function selectChat(chatId: string | number) {
+  // 下拉刷新的拖拽刚结束时不响应点击，避免误开被拖过的会话
+  if (suppressSelectClick) return;
   const targetId = String(chatId);
   // 20260808-修复：chatId 现在是字符串（统一 session_id），原代码 Number(session.id) 把它转成了数字
   // 当后端 id 是 "abc123" 这种非数字字符串时转 NaN，导致点击不切换。
@@ -457,7 +529,21 @@ const statusLabelMap: Record<string, string> = {
         </div>
 
         <!-- 会话列表 -->
-        <div class="chat-list" @scroll="onSessionListScroll">
+        <div
+          class="chat-list"
+          @scroll="onSessionListScroll"
+          @pointerdown="onPullStart"
+          @pointermove="onPullMove"
+          @pointerup="onPullEnd"
+          @pointerleave="onPullEnd"
+          @pointercancel="onPullEnd"
+        >
+          <!-- 下拉刷新提示（高度随拖拽距离变化） -->
+          <div class="pull-refresh" :style="{ height: `${pullDistance}px` }">
+            <span v-if="pullRefreshing">{{ $t('wecom.pullRefreshing') }}</span>
+            <span v-else-if="pullDistance >= 48">{{ $t('wecom.pullRelease') }}</span>
+            <span v-else-if="pullDistance > 0">{{ $t('wecom.pullToRefresh') }}</span>
+          </div>
           <div
             v-for="chat in displayChats"
             :key="chat.id"
@@ -828,6 +914,17 @@ const statusLabelMap: Record<string, string> = {
   overflow-y: auto;
   overflow-x: hidden;
   padding: 4px 8px 8px;
+  /* 下拉刷新用鼠标拖拽，避免拖拽时选中文字 */
+  user-select: none;
+}
+/* 下拉刷新提示条：高度由拖拽距离驱动，内容居中淡出 */
+.pull-refresh {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-3, #999);
 }
 .chat-list::-webkit-scrollbar {
   width: 4px;

@@ -891,8 +891,10 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         if ((data.type || 'friend') === 'friend') {
           return String(m.toUserId || m.fromId || m.fromid || '') === targetId;
         }
-        // 群聊：匹配 groupId
-        return String(m.groupId || m.fromId || m.fromid || '') === targetId;
+        // 群聊：兼容服务端会话只带 sessionId/id 的情况，逐一匹配所有可能承载群 ID 的字段
+        return [m.groupId, m.id, m.sessionId, m.toUserId, m.fromId, m.fromid].some(
+          v => v !== undefined && v !== null && String(v) === targetId
+        );
       });
 
       if (existingIndex >= 0) {
@@ -900,39 +902,64 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         const existingSession = this.messageList[existingIndex];
         this.selectMsgIndex = getMessageSessionId(existingSession) || existingSession.id;
         this.selectMsgType = existingSession.type || data.type || 'friend';
-      } else {
-        // 不存在，先调用后端 API 创建会话
-        try {
-          const res = await addMsg({ toUserId: targetId, type: data.type || 'friend' });
-          const sessionData = res?.data || res;
-          // 使用后端返回的完整会话数据
-          const peerId = sessionData.toUserId || targetId;
-          const newSession = {
-            id: sessionData.sessionId || sessionData.id || targetId,
-            sessionId: sessionData.sessionId || sessionData.id || targetId,
-            toUserId: peerId,
-            fromId: peerId,
-            type: sessionData.type || data.type || 'friend',
-            // 20260515-陈伟华-修复：使用后端返回的 toUserName，而不是 data.name
-            name: sessionData.toUserName || data.name || `用户${targetId}`,
-            avatar: sessionData.toUserPhoto || data.avatar || '',
-            sex: sessionData.toUserSex ?? data.sex ?? data.gender ?? data.userSex ?? null,
-            toUserSex: sessionData.toUserSex ?? data.sex ?? data.gender ?? data.userSex ?? null,
-            badge: 0,
-            message: [],
-            dept: data.dept,
-            position: data.position,
-            company: data.company,
-            userState: data.userState,
-            groupId: sessionData.groupId
-          };
-          this.messageList.unshift(newSession);
-          this.selectMsgIndex = newSession.sessionId;
-          this.selectMsgType = newSession.type;
-          this.saveStateToStorage();
-        } catch (e) {
-          console.error('[clickChat] 创建会话失败:', e);
-        }
+        return;
+      }
+
+      // 群聊会话不存在：/fe/im/session/userInfo 只支持用户，不能用来给群建会话。
+      // 直接根据群列表里的群资料在本地补一条群会话，保证点群后既进入群聊、群也出现在聊天列表中。
+      if ((data.type || 'friend') === 'group') {
+        const group: any = (this.groupChatList || []).find((g: any) => String(g.id) === targetId) || {};
+        const groupName = group.name || group.groupName || data.name || `群聊${targetId}`;
+        const newSession = {
+          id: targetId,
+          sessionId: targetId,
+          toUserId: targetId,
+          fromId: targetId,
+          groupId: targetId,
+          type: 'group',
+          name: groupName,
+          avatar: data.avatar || group.avatar || groupName.charAt(0),
+          badge: 0,
+          memberCount: group.memberCount ?? group.groupUserCount ?? 0,
+          message: []
+        };
+        this.messageList.unshift(newSession);
+        // 走统一选会话流程：设置当前会话并按群拉取历史消息，避免进入群聊后一片空白
+        await this.selectMessage({ id: targetId, type: 'group' });
+        return;
+      }
+
+      // 私聊会话不存在，先调用后端 API 创建会话
+      try {
+        const res = await addMsg({ toUserId: targetId, type: data.type || 'friend' });
+        const sessionData = res?.data || res;
+        // 使用后端返回的完整会话数据
+        const peerId = sessionData.toUserId || targetId;
+        const newSession = {
+          id: sessionData.sessionId || sessionData.id || targetId,
+          sessionId: sessionData.sessionId || sessionData.id || targetId,
+          toUserId: peerId,
+          fromId: peerId,
+          type: sessionData.type || data.type || 'friend',
+          // 20260515-陈伟华-修复：使用后端返回的 toUserName，而不是 data.name
+          name: sessionData.toUserName || data.name || `用户${targetId}`,
+          avatar: sessionData.toUserPhoto || data.avatar || '',
+          sex: sessionData.toUserSex ?? data.sex ?? data.gender ?? data.userSex ?? null,
+          toUserSex: sessionData.toUserSex ?? data.sex ?? data.gender ?? data.userSex ?? null,
+          badge: 0,
+          message: [],
+          dept: data.dept,
+          position: data.position,
+          company: data.company,
+          userState: data.userState,
+          groupId: sessionData.groupId
+        };
+        this.messageList.unshift(newSession);
+        this.selectMsgIndex = newSession.sessionId;
+        this.selectMsgType = newSession.type;
+        this.saveStateToStorage();
+      } catch (e) {
+        console.error('[clickChat] 创建会话失败:', e);
       }
     },
 

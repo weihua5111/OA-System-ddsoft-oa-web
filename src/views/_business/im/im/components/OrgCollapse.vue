@@ -128,9 +128,13 @@ const favIdSet = computed(() => new Set(favData.value.map(u => String(u.id))));
 
 /** 获取头像URL（后端字段为 avatar，历史字段为 photo） */
 function getAvatarUrl(user: DeptUser): string {
-  const avatar = user.photo || '';
-  if (!avatar) return '/image/touxiang.svg';
-  return resolveImStaticUrl(avatar);
+  const avatar = user.photo || (user as any).avatar || '';
+  return avatar ? resolveImStaticUrl(avatar) : '';
+}
+
+/** 是否存在真实头像（有才显示图片，没有就不显示） */
+function hasAvatar(user: DeptUser): boolean {
+  return Boolean(user.photo || (user as any).avatar);
 }
 
 /** 判断用户是否在线 */
@@ -390,6 +394,7 @@ onMounted(() => {
         />
         <div class="user-avatar-wrap">
           <NImage
+            v-if="hasAvatar(user)"
             :src="getAvatarUrl(user)"
             width="28"
             height="28"
@@ -438,6 +443,7 @@ onMounted(() => {
             />
             <div class="user-avatar-wrap">
               <NImage
+                v-if="hasAvatar(user)"
                 :src="getAvatarUrl(user)"
                 width="28"
                 height="28"
@@ -477,6 +483,7 @@ onMounted(() => {
             />
             <div class="user-avatar-wrap">
               <NImage
+                v-if="hasAvatar(user)"
                 :src="getAvatarUrl(user)"
                 width="28"
                 height="28"
@@ -532,6 +539,7 @@ onMounted(() => {
                 />
                 <div class="user-avatar-wrap">
                   <NImage
+                    v-if="hasAvatar(user)"
                     :src="getAvatarUrl(user)"
                     width="28"
                     height="28"
