@@ -27,8 +27,13 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
-/** 弹窗宽度：跟随视口、最宽 1500px（配置项横向三列，需要足够宽度） */
-const modalStyle = { width: '92%', maxWidth: '1500px' };
+/** 2026-11-09 chenweihua：配置项较多，弹窗按整屏展示（占满视口、去掉圆角） */
+const modalStyle = {
+  width: '100vw',
+  maxWidth: '100vw',
+  height: '100vh',
+  borderRadius: 0
+};
 
 /** 数据加载中（步骤 / 表单字段 / 配置三路都完成后才渲染表单，避免表单先挂载拿到空配置） */
 const loading = ref(false);
@@ -227,9 +232,9 @@ watch(
 </template>
 
 <style scoped>
-/* 配置项较多，限制高度并允许内部滚动，避免弹窗超出视口 */
+/* 整屏弹窗：内容区高度扣掉标题栏与底部按钮栏，超出时内部滚动 */
 .app-config-body {
-  max-height: 68vh;
+  max-height: calc(100vh - 160px);
   overflow: auto;
 }
 
