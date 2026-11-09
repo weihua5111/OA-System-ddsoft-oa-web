@@ -10,8 +10,9 @@
  * 3. 动态数据卡片：只有开了「动态数据」的字段才展示，名称优先自定义，数值按统计方式；
  * 4. 步骤条：按应用配置勾选的步骤展示，位置（上/左）与样式（默认/迷你/菜单/tab）可配，
  *    每项显示 "步骤名(实例数)"，点击后按该步骤过滤数据；已办结按流程结束过滤；
- * 5. 搜索项默认收起（对齐 /oa/contract/list），含标题、新建人、时间段、分类、步骤及
- *    「设为搜索」的表单字段；
+ *    位置=上时与筛选/新建同一行，位置=左时占左侧整列并铺满内容区高度；
+ * 5. 搜索项默认收起（对齐 /oa/contract/list），标题搜索与搜索按钮同样收进折叠区，
+ *    含标题、新建人、时间段、分类、步骤及「设为搜索」的表单字段；
  * 6. 表格列 = 固定流程属性 + 开启的表单字段，计算列在底部做合计；
  * 7. 右上角「新建」复用流程原发起逻辑：开启「使用帮助」先进入帮助页，否则直接发起并打开办理详情。
  *
@@ -213,6 +214,8 @@ const filtersOpen = ref(false);
 /** 收起态是否仍有条件生效（展开按钮提示点） */
 const filtersActive = computed(
   () =>
+    // 标题搜索、筛选字段都已收进折叠区：收起时任意一项有值都要亮圆点提示
+    Boolean(String(keyword.value || '').trim()) ||
     Boolean(starter.value) ||
     dateRange.value !== null ||
     Boolean(businessType.value) ||
@@ -605,62 +608,49 @@ onMounted(async () => {
 
       <!-- 步骤条 + 表格：步骤条按配置在表格上方或左侧 -->
       <div class="bt-layout" :class="[`pos-${stepPosition}`, `style-${stepStyle}`]">
-        <!-- 步骤条：勾选启用后才渲染（是否启用本身就是整页门禁） -->
-        <div v-if="stepItems.length > 0" class="bt-stepbar">
-          <button
-            v-for="(item, index) in stepItems"
-            :key="item.key"
-            type="button"
-            class="bt-step"
-            :class="{
-              'is-active': activeStep === item.key,
-              'is-done': index < activeIndex
-            }"
-            :title="`${item.label}(${stepCount(item.key)})`"
-            @click="handleStepClick(item.key)"
-          >
-            <!-- 默认/迷你样式：编号圆点；当前步骤之前的步骤显示为已完成（浅蓝底 + 对勾） -->
-            <span v-if="stepStyle === '1' || stepStyle === '2'" class="bt-step__icon">
-              <svg v-if="index < activeIndex" class="bt-step__check" viewBox="0 0 12 12" aria-hidden="true">
-                <path
-                  d="M1.6 6.3 4.5 9.2 10.4 2.8"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-              <template v-else>{{ index + 1 }}</template>
-            </span>
-            <!-- 迷你样式只保留圆点与连接线，文字与实例数放到 title 提示里 -->
-            <span v-if="stepStyle !== '2'" class="bt-step__label">{{ item.label }}({{ stepCount(item.key) }})</span>
-            <!-- 连接线：默认/迷你样式在相邻步骤之间画线（位置=左时由 CSS 改为竖线） -->
-            <span
-              v-if="(stepStyle === '1' || stepStyle === '2') && index < stepItems.length - 1"
-              class="bt-step__line"
-              aria-hidden="true"
-            ></span>
-          </button>
-        </div>
-
         <div class="bt-content">
-          <!-- 工具栏：左侧折叠筛选条，右侧新建 -->
+          <!-- 工具栏：位置=上时步骤条与筛选/新建同一行；位置=左时步骤条绝对定位成左侧整列 -->
           <div class="bt-toolbar">
-            <div class="bt-toolbar__left">
-              <NInput
-                :value="keyword"
-                class="bt-filter-input"
-                placeholder="请输入流程标题"
-                clearable
-                @update:value="handleKeywordChange"
-                @keyup.enter="handleSearch"
+            <!-- 步骤条：勾选启用后才渲染（是否启用本身就是整页门禁） -->
+            <div v-if="stepItems.length > 0" class="bt-stepbar">
+              <button
+                v-for="(item, index) in stepItems"
+                :key="item.key"
+                type="button"
+                class="bt-step"
+                :class="{
+                  'is-active': activeStep === item.key,
+                  'is-done': index < activeIndex
+                }"
+                :title="`${item.label}(${stepCount(item.key)})`"
+                @click="handleStepClick(item.key)"
               >
-                <template #prefix>
-                  <SvgIcon icon="mdi:magnify" class="bt-icon" />
-                </template>
-              </NInput>
+                <!-- 默认/迷你样式：编号圆点；当前步骤之前的步骤显示为已完成（浅蓝底 + 对勾） -->
+                <span v-if="stepStyle === '1' || stepStyle === '2'" class="bt-step__icon">
+                  <svg v-if="index < activeIndex" class="bt-step__check" viewBox="0 0 12 12" aria-hidden="true">
+                    <path
+                      d="M1.6 6.3 4.5 9.2 10.4 2.8"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                  <template v-else>{{ index + 1 }}</template>
+                </span>
+                <!-- 迷你样式只保留圆点与连接线，文字与实例数放到 title 提示里 -->
+                <span v-if="stepStyle !== '2'" class="bt-step__label">{{ item.label }}({{ stepCount(item.key) }})</span>
+                <!-- 连接线：默认/迷你样式在相邻步骤之间画线（位置=左时由 CSS 改为竖线） -->
+                <span
+                  v-if="(stepStyle === '1' || stepStyle === '2') && index < stepItems.length - 1"
+                  class="bt-step__line"
+                  aria-hidden="true"
+                ></span>
+              </button>
+            </div>
 
+            <div class="bt-toolbar__left">
               <!-- 展开/收起：收起只是移出渲染树，条件仍然生效 -->
               <button
                 type="button"
@@ -676,6 +666,19 @@ onMounted(async () => {
               </button>
 
               <template v-if="filtersOpen">
+                <!-- 标题搜索与搜索按钮也收进折叠区：默认只显示漏斗按钮 -->
+                <NInput
+                  :value="keyword"
+                  class="bt-filter-input"
+                  placeholder="请输入流程标题"
+                  clearable
+                  @update:value="handleKeywordChange"
+                  @keyup.enter="handleSearch"
+                >
+                  <template #prefix>
+                    <SvgIcon icon="mdi:magnify" class="bt-icon" />
+                  </template>
+                </NInput>
                 <NSelect
                   :value="starter"
                   class="bt-filter-select"
@@ -718,10 +721,10 @@ onMounted(async () => {
                   @update:value="value => setFieldFilter(field.fieldId, value)"
                   @keyup.enter="handleSearch"
                 />
+                <!-- 搜索按钮同样收进折叠区，与「重置」成对出现 -->
+                <NButton type="primary" @click="handleSearch">搜索</NButton>
                 <NButton @click="handleReset">重置</NButton>
               </template>
-
-              <NButton type="primary" @click="handleSearch">搜索</NButton>
             </div>
 
             <div class="bt-toolbar__right">
@@ -856,10 +859,11 @@ onMounted(async () => {
 
 /*
 步骤条 + 内容区：
-位置=上 -> 纵向排列（步骤条在工具栏/表格上方、动态数据下方）；
-位置=左 -> 横向排列（步骤条固定宽度，内容区自适应）。
+位置=上 -> 步骤条与筛选/新建同一行（工具栏在动态数据下方）；
+位置=左 -> 步骤条绝对定位成左侧整列，内容区自适应。
 */
 .bt-layout {
+  position: relative;
   display: flex;
   gap: 16px;
   align-items: flex-start;
@@ -868,6 +872,11 @@ onMounted(async () => {
 .bt-layout.pos-top {
   flex-direction: column;
   gap: 12px;
+}
+
+/* 位置=左：左侧预留 180px 步骤条 + 16px 间距 */
+.bt-layout.pos-left {
+  padding-left: 196px;
 }
 
 .bt-layout.pos-left .bt-content {
@@ -879,7 +888,7 @@ onMounted(async () => {
   width: 100%;
 }
 
-/* 步骤条：默认横向；位置=左时纵向 */
+/* 步骤条：默认横向；位置=上时占满工具栏剩余宽度 */
 .bt-stepbar {
   display: flex;
   flex-wrap: wrap;
@@ -888,15 +897,28 @@ onMounted(async () => {
   padding: 4px 0;
 }
 
-/* 位置=左：固定宽度纵向步骤条（与内容区同一行，故需带宽度与不收缩） */
+.bt-toolbar .bt-stepbar {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/*
+位置=左：绝对定位到 .bt-layout 左侧，top/bottom 同时为 0，
+因此高度始终等于内容区高度，内容再短也铺到底部；步骤过多时列内滚动。
+*/
 .bt-layout.pos-left .bt-stepbar {
-  flex-shrink: 0;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
   flex-direction: column;
   flex-wrap: nowrap;
   gap: 2px;
   align-items: stretch;
   width: 180px;
   padding: 6px;
+  overflow-y: auto;
   background-color: #fafbfc;
   border-radius: 8px;
 }
@@ -944,7 +966,6 @@ onMounted(async () => {
 .bt-stepbar.style-1 {
   flex-wrap: nowrap;
   gap: 0;
-  width: 100%;
   overflow-x: auto;
 }
 
@@ -1035,7 +1056,6 @@ onMounted(async () => {
 .bt-stepbar.style-2 {
   flex-wrap: nowrap;
   gap: 0;
-  width: 100%;
 }
 
 .bt-stepbar.style-2 .bt-step {
@@ -1177,7 +1197,7 @@ onMounted(async () => {
 
 .bt-toolbar__left {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
