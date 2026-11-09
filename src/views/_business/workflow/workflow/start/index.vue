@@ -1026,34 +1026,37 @@ function removeAriaHiddenFocusGuard() {
         </NGrid>
 
         <!-- 顶部Tab + 搜索操作栏（强制同一行、垂直居中） -->
-        <div class="start-toolbar no-tabs-underline mt-0">
-          <NTabs v-model:value="activeTab" type="line" animated class="min-w-0 flex-1" @update:value="handleTabChange">
-            <NTabPane name="recent">
-              <template #tab>
-                <!-- 计数直接拼在标题后（最近(3)），与左侧分类树「财务审批(2)」的展示口径一致 -->
-                <span>
-                  最近
-                  <span v-if="counts.recent > 0">({{ counts.recent }})</span>
-                </span>
-              </template>
-            </NTabPane>
-            <NTabPane name="all">
-              <template #tab>
-                <span>
-                  所有
-                  <span v-if="counts.query > 0">({{ counts.query }})</span>
-                </span>
-              </template>
-            </NTabPane>
-            <NTabPane name="favorite">
-              <template #tab>
-                <span>
-                  收藏
-                  <span v-if="counts.favorite > 0">({{ counts.favorite }})</span>
-                </span>
-              </template>
-            </NTabPane>
-          </NTabs>
+        <div class="start-toolbar no-tabs-underline">
+          <!-- 显式包一层，保证 Tabs 作为 flex 子项占剩余宽度，不依赖 UnoCSS 的 flex-1 -->
+          <div class="start-toolbar-tabs">
+            <NTabs v-model:value="activeTab" type="line" animated @update:value="handleTabChange">
+              <NTabPane name="recent">
+                <template #tab>
+                  <!-- 计数直接拼在标题后（最近(3)），与左侧分类树「财务审批(2)」的展示口径一致 -->
+                  <span>
+                    最近
+                    <span v-if="counts.recent > 0">({{ counts.recent }})</span>
+                  </span>
+                </template>
+              </NTabPane>
+              <NTabPane name="all">
+                <template #tab>
+                  <span>
+                    所有
+                    <span v-if="counts.query > 0">({{ counts.query }})</span>
+                  </span>
+                </template>
+              </NTabPane>
+              <NTabPane name="favorite">
+                <template #tab>
+                  <span>
+                    收藏
+                    <span v-if="counts.favorite > 0">({{ counts.favorite }})</span>
+                  </span>
+                </template>
+              </NTabPane>
+            </NTabs>
+          </div>
 
           <!-- 搜索和操作栏 -->
           <div class="start-toolbar-actions">
@@ -1307,14 +1310,22 @@ function removeAriaHiddenFocusGuard() {
 /* ========== 顶部 Tab + 搜索操作栏：同一行、垂直居中 ========== */
 .start-toolbar {
   display: flex;
-  flex-wrap: nowrap;
+  flex-flow: row nowrap;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
+  width: 100%;
 }
 
-/* Tab 区域可压缩，避免把右侧搜索栏挤出可视区 */
-.start-toolbar :deep(.n-tabs) {
+/* Tab 区占剩余宽度且允许压缩，避免把右侧搜索栏挤出可视区 */
+.start-toolbar-tabs {
+  display: flex;
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.start-toolbar-tabs > :deep(.n-tabs) {
+  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
 }
 
