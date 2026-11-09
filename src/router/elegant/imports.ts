@@ -232,6 +232,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   workflow_workflow_authority: () => import("@/views/_business/workflow/workflow/authority/index.vue"),
   "workflow_workflow_bpmn-editor": () => import("@/views/_business/workflow/workflow/bpmn-editor/index.vue"),
   "workflow_workflow_business-diagram": () => import("@/views/_business/workflow/workflow/business-diagram/index.vue"),
+  "workflow_workflow_business-table": () => import("@/views/_business/workflow/workflow/business-table/index.vue"),
   workflow_workflow_category: () => import("@/views/_business/workflow/workflow/category/index.vue"),
   "workflow_workflow_data-operation": () => import("@/views/_business/workflow/workflow/data-operation/index.vue"),
   workflow_workflow_definition: () => import("@/views/_business/workflow/workflow/definition/index.vue"),

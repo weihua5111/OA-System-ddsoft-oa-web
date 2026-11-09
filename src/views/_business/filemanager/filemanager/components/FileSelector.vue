@@ -65,15 +65,50 @@ const breadcrumbList = ref<{ id: number | null; name: string }[]>([{ id: null, n
 const loading = ref(false);
 
 /**
+ * 20261109-chenweihua：目录类型判定统一入口。
+ *
+ * <p>为什么必须兼容两种取值：库里目录现在存的是 {@code folder}，但旧系统遗留数据存的是
+ * {@code dir}（文件管理主页 filemanager/index.vue 里的 FOLDER_FILE_TYPES 就是这么兼容的）。
+ * 本组件原先只判 {@code fileType === 'folder'}，后果是：
+ * ① 老数据的目录双击/单击进不去 —— 用户被卡在根目录，无法选到子目录里的文件；
+ * ② 老数据的目录在选择列里<b>可以被打勾</b> —— 用户选中后点确认，后端拒绝复制，
+ *    前端只能报一句"复制失败"，用户完全不知道为什么。</p>
+ */
+const FOLDER_FILE_TYPES = ['dir', 'folder'];
+const isFolderItem = (item?: { fileType?: string } | null) =>
+  Boolean(item) && FOLDER_FILE_TYPES.includes(item?.fileType ?? '');
+
+/**
  * 选中态用 checkedRowKeys 承载（naive-ui 表格/单选列的官方口径），
  * 不再依赖 row.selected —— 那个字段表格组件不会回写，导致「确认」拿不到任何选中项。
  */
 const checkedRowKeys = ref<Array<string | number>>([]);
 
+/**
+ * 20261109-chenweihua：已选文件对象缓存（id → 行数据）。
+ *
+ * <p>为什么需要它：原先 selectedFiles 是从「当前页的 fileList」里回查的，
+ * 于是翻页时必须清空 checkedRowKeys（否则拿到的是不在当前页的行），
+ * 用户在第 1 页勾好文件翻到第 2 页再翻回来，选中的东西就没了 ——
+ * 选择器理应允许跨页累计选择。</p>
+ *
+ * <p>现在改成：checkedRowKeys 存"选了哪些 id"（权威），本缓存存"这些 id 对应哪一行"
+ * （跨页保留），两者合起来才能还原出完整的选中项。</p>
+ */
+const selectedFileCache = ref<Record<string, FileListItem>>({});
+
+/**
+ * 文件类型筛选的取值必须与后端 {@code guessFileType} 的词表一致：
+ * folder / image / video / audio / pdf / word / excel / ppt / text / zip / other。
+ *
+ * <p>20261109-chenweihua 修 bug：原先「文档」筛选用的是 {@code 'doc'}，
+ * 而后端从来不会写出 'doc'（doc/docx 一律归为 'word'）⇒ 该筛选<b>永远筛不出任何行</b>，
+ * 用户选「文档」后列表直接空掉，看起来像功能坏了。</p>
+ */
 const filterTypeOptions = computed(() => [
   { label: $t('common.all'), value: '' },
   { label: $t('filemanager.selector.filterImage'), value: 'image' },
-  { label: $t('filemanager.selector.filterDoc'), value: 'doc' },
+  { label: $t('filemanager.selector.filterDoc'), value: 'word' },
   { label: $t('filemanager.selector.filterVideo'), value: 'video' },
   { label: $t('filemanager.selector.filterZip'), value: 'zip' }
 ]);
@@ -92,6 +127,7 @@ const viewModeOptions = computed(() => [
  */
 const FILE_ICON_TYPE_MAP: Record<string, FileIconType> = {
   folder: 'folder',
+  dir: 'folder',
   image: 'image',
   jpg: 'image',
   jpeg: 'image',
@@ -121,6 +157,7 @@ const FILE_ICON_TYPE_MAP: Record<string, FileIconType> = {
 
 const FILE_ICON_COLOR_MAP: Record<string, string> = {
   folder: '#FBBF24',
+  dir: '#FBBF24',
   image: '#10B981',
   jpg: '#10B981',
   jpeg: '#10B981',
@@ -161,7 +198,7 @@ const tableColumns = computed<DataTableColumns<FileListItem>>(() => [
     // 而不是依赖表格组件自己的单选语义。
     type: 'selection',
     width: 50,
-    disabled: (row: FileListItem) => row.fileType === 'folder' && !props.allowFolder
+    disabled: (row: FileListItem) => isFolderItem(row) && !props.allowFolder
   },
   {
     title: $t('filemanager.column.fileName'),
@@ -192,10 +229,11 @@ const tableColumns = computed<DataTableColumns<FileListItem>>(() => [
   }
 ]);
 
-/** 当前选中的文件对象（按 checkedRowKeys 回查列表） */
+/** 当前选中的文件对象（按 checkedRowKeys 回查跨页缓存） */
 const selectedFiles = computed(() => {
-  const keys = new Set(checkedRowKeys.value.map(String));
-  return fileList.value.filter(f => keys.has(String(f.id)));
+  return checkedRowKeys.value
+    .map(key => selectedFileCache.value[String(key)])
+    .filter((item): item is FileListItem => Boolean(item));
 });
 
 /** 从 request 的 { data, error } 二元组里取业务载荷（兼容直接返回载荷的旧写法） */
@@ -242,13 +280,24 @@ const loadFileList = async () => {
     const total = Number(payload?.total) || list.length;
 
     if (filterType.value) {
+      // 注意：根目录/子目录接口不接受 fileType 参数，只能在已取回的当页数据里过滤。
+      // 因此筛选生效时页码要按"当前页筛完剩多少"来算 —— 否则分页器会翻出
+      // 一堆"翻过去发现是空的"页（总数仍是后端的未筛选总数）。
       list = list.filter(f => f.fileType === filterType.value);
     }
 
     fileList.value = list;
-    totalCount.value = total;
-    // 翻页/换目录后旧的选中项已不在当前页，清掉，避免「确认」拿到看不见的行
-    checkedRowKeys.value = [];
+    totalCount.value = filterType.value ? list.length : total;
+    // 20261109-chenweihua：把本页数据并入"已选文件缓存"，
+    // 这样翻页/换目录后仍能还原之前选中的行（跨页累计选择）。
+    // 这里<b>不清空</b> checkedRowKeys —— 翻页清空选中是反直觉的。
+    const cache = { ...selectedFileCache.value };
+    list.forEach(item => {
+      if (item?.id !== undefined && item?.id !== null) {
+        cache[String(item.id)] = item;
+      }
+    });
+    selectedFileCache.value = cache;
   } catch (error: any) {
     message.error($t('filemanager.selector.loadFailed', { reason: error.message }));
     fileList.value = [];
@@ -265,26 +314,34 @@ const enterFolder = (folder: FileListItem) => {
   loadFileList();
 };
 
+/**
+ * 20261109-chenweihua：搜索输入防抖。
+ *
+ * <p>原先 @input 直接打接口，用户每敲一个字就发一次全库搜索请求，
+ * 一次中文输入（联想候选）能打 3~5 次，键盘不离手就先把后端打满了。
+ * 300ms 是"停止输入才搜"的常规手感。</p>
+ */
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
 const handleSearch = () => {
   currentPage.value = 1;
-  loadFileList();
+  if (searchTimer) {
+    clearTimeout(searchTimer);
+  }
+  searchTimer = setTimeout(() => {
+    searchTimer = null;
+    loadFileList();
+  }, 300);
 };
 
 const handleRowClick = (row: FileListItem) => {
-  if (row.fileType === 'folder' && props.allowFolder) {
+  if (isFolderItem(row) && props.allowFolder) {
     enterFolder(row);
   }
 };
 
 const handleRowDblClick = (row: FileListItem) => {
-  if (row.fileType === 'folder') {
+  if (isFolderItem(row)) {
     enterFolder(row);
-  }
-};
-
-const handleGridClick = (file: FileListItem) => {
-  if (file.fileType === 'folder' && props.allowFolder) {
-    enterFolder(file);
   }
 };
 
@@ -318,6 +375,10 @@ const toggleChecked = (file: FileListItem) => {
   const id = file.id;
   if (isChecked(file)) {
     checkedRowKeys.value = checkedRowKeys.value.filter(k => String(k) !== String(id));
+    // 取消勾选时同步移除缓存，避免"已取消但仍能还原出来"
+    const cache = { ...selectedFileCache.value };
+    Reflect.deleteProperty(cache, String(id));
+    selectedFileCache.value = cache;
     return;
   }
   if (props.allowMultiple) {
@@ -325,10 +386,26 @@ const toggleChecked = (file: FileListItem) => {
   } else {
     checkedRowKeys.value = [id];
   }
+  // 网格视图勾选的行也要进缓存（表格视图的行在 loadFileList 时已经进过了）
+  selectedFileCache.value = { ...selectedFileCache.value, [String(id)]: file };
+};
+
+const handleGridClick = (file: FileListItem) => {
+  if (isFolderItem(file)) {
+    if (props.allowFolder) {
+      enterFolder(file);
+    }
+    return;
+  }
+  // 20261109-chenweihua：网格视图点文件即选中。
+  // 原来只有点左上角那个小复选框才会选中，文件本体点了没反应 ——
+  // 用户在网格里点文件名却发现没反应，只能去够那个很小的勾选框。
+  toggleChecked(file);
 };
 
 const clearSelection = () => {
   checkedRowKeys.value = [];
+  selectedFileCache.value = {};
 };
 
 const handleConfirm = () => {
@@ -353,20 +430,14 @@ watch(dialogVisible, val => {
     currentFolderId.value = null;
     breadcrumbList.value = [{ id: null, name: $t('filemanager.sideNav.allFiles') }];
     checkedRowKeys.value = [];
+    selectedFileCache.value = {};
     loadFileList();
   }
 });
 </script>
 
 <template>
-  <NModal
-    v-model:show="dialogVisible"
-    preset="dialog"
-    :title="dialogTitle"
-    style="width: 900px"
-    :mask-closable="false"
-    @after-enter="loadFileList"
-  >
+  <NModal v-model:show="dialogVisible" preset="dialog" :title="dialogTitle" style="width: 900px" :mask-closable="false">
     <!-- 搜索和筛选 -->
     <div class="selector-toolbar">
       <NInput
@@ -438,7 +509,7 @@ watch(dialogVisible, val => {
           @keydown.space.prevent="toggleChecked(file)"
         >
           <div class="grid-checkbox" @click.stop="toggleChecked(file)">
-            <NCheckbox :checked="isChecked(file)" :disabled="file.fileType === 'folder' && !allowFolder" />
+            <NCheckbox :checked="isChecked(file)" :disabled="isFolderItem(file) && !allowFolder" />
           </div>
           <FileIcons
             :type="getFileIconType(file.fileType)"

@@ -298,9 +298,15 @@ export const fileFolders = () => {
  *
  * @param fileId 源文件 ID
  * @param parentId 副本所在父目录 ID；不传表示放到根目录
+ *
+ * @returns 副本的新文件 ID。
+ *
+ * ⚠️ 返回类型是 **string** 而不是 number：后端全局配了 Number→String 序列化器
+ * （JacksonConfig 的 NumberAsStringSerializer），`R.ok(newFileId)` 下发的是字符串。
+ * 声明成 number 会让调用方拿到"类型上像 number、运行时是 string"的东西。
  */
 export const fileCopy = (fileId: number, parentId?: number) => {
-  return request.post<number>('fe/file-manager/copy', null, { params: { fileId, parentId } });
+  return request.post<string>('fe/file-manager/copy', null, { params: { fileId, parentId } });
 };
 
 // ==================== 文件权限 ====================

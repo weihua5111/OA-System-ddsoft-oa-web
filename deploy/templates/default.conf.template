@@ -88,6 +88,18 @@ server {
     # 详见 deploy/nginx/security-headers.conf 顶部注释。
     include /etc/nginx/snippets/security-headers.conf;
 
+    # ---------- 构建产物目录：缺失必须明确 404，不能被 SPA 回落吞掉 ----------
+    # 若让 location / 的 try_files ... /index.html 兜底处理缺失的带 hash chunk，
+    # 服务器会返回 200 + text/html：浏览器按模块脚本加载时直接报 MIME 不符，
+    # Service Worker 的 cacheFirst 还可能把这个 HTML 长期缓存下来（强刷也修不好）。
+    # ^~ 前缀优先于下面的正则静态资源 location，因此缓存头与安全头在这里同样带上。
+    location ^~ /assets/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=2592000, immutable" always;
+        include /etc/nginx/snippets/security-headers.conf;
+        access_log off;
+    }
+
     # ---------- 静态资源：带 hash 的文件长缓存 ----------
     location ~* \.(js|mjs|css|woff2?|ttf|otf|eot|png|jpe?g|gif|svg|webp|ico|mp4|webm)$ {
         # 只用 add_header 设 Cache-Control，不再叠 expires 30d。

@@ -603,4 +603,29 @@ describe('wecom 工作台 · 日历 + 待办合并卡片', () => {
     // 栏目 tab 上原先写死的文章图标已彻底移除（同一概念只允许配置的分类图标）
     expect(SFC_SRC).not.toContain('mdi:file-text-outline');
   });
+
+  /**
+   * 20261109-chenweihua：流程数据与工作台配置、动态区块各自独立，必须在挂载后立即发出。
+   * 把全量分类接口挂起就能判定它是否还挡在流程请求前面：挡着的话两个 spy 都是 0 次，
+   * 对应「待办只有一条也加载很慢」的现象。
+   */
+  it('流程待办与角标不被动态区块的串行请求阻塞', async () => {
+    const [{ fetchTodoList }, { fetchApprovalCounts }, { fetchGetAllAppClassifyList }] = await Promise.all([
+      import('@/service/api/workflow/tableFlowData'),
+      import('@/service/api/workflow'),
+      import('@/service/api/app-classify')
+    ]);
+    vi.mocked(fetchTodoList).mockClear();
+    vi.mocked(fetchApprovalCounts).mockClear();
+    // 永不 resolve 才能证明流程请求没有排在它的后面
+    vi.mocked(fetchGetAllAppClassifyList).mockImplementationOnce(() => new Promise(() => {}));
+
+    const wrapper = mountWorkbench();
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+
+    expect(fetchApprovalCounts).toHaveBeenCalledTimes(1);
+    expect(fetchTodoList).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+  });
 });

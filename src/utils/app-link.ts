@@ -17,6 +17,8 @@ export interface AppOpenLink {
   tableFormId?: string;
   dataSelectorId?: string;
   fileHref?: string;
+  /** 应用名称：作为新窗口标签标题通过 _title 参数带给目标页面 */
+  appName?: string;
 }
 
 /** 未配置 linkUrl 时按 linkType 推导默认站内地址；推不出来返回空串 */
@@ -60,11 +62,14 @@ export function resolveAppOpenUrl(row: AppOpenLink): string {
   const target = row.linkUrl || resolveByLinkType(row);
   if (!target) return '';
 
-  // 外部链接原样打开；站内路径补 origin 并追加 _full=1（新窗口只显示业务内容）
+  // 外部链接原样打开；站内路径补 origin，并追加 _full=1（新窗口只显示业务内容）
+  // 与 _title（应用名，目标页首帧即用作标签标题，避免标题从系统名跳到应用名）
   if (/^https?:\/\//i.test(target)) return target;
   const sep = target.includes('?') ? '&' : '?';
-  const internalWithFull = target.endsWith('/') ? `${target.slice(0, -1)}${sep}_full=1` : `${target}${sep}_full=1`;
-  return `${window.location.origin}${internalWithFull.startsWith('/') ? '' : '/'}${internalWithFull}`;
+  const base = target.endsWith('/') ? target.slice(0, -1) : target;
+  const params = ['_full=1'];
+  if (row.appName) params.push(`_title=${encodeURIComponent(row.appName)}`);
+  return `${window.location.origin}${base.startsWith('/') ? '' : '/'}${base}${sep}${params.join('&')}`;
 }
 
 /**

@@ -67,6 +67,15 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
    */
   const countedKeys = new Set<string>();
 
+  /**
+   * 20261109-chenweihua：被合并丢弃的 IM 系统消息（与站内信同一条）：去重键 → IM 消息 ID。
+   * <p>
+   * 同一条消息在站内信和 IM 各存一份，展示时只留一条（站内信优先）。
+   * 但标已读时必须**两个通道都标**：只标站内信的话，IM 那份仍是未读，
+   * 下次拉列表时未读数又把它算回来 —— 用户点完消息，角标纹丝不动。
+   */
+  const mirroredSysMsgId = new Map<string, string>();
+
   // ==================== 消息列表操作 ====================
 
   /** 添加一条实时推送消息（不参与未读计数） */
@@ -171,6 +180,12 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
         }
       } else if (notice.id) {
         await markMessageAsRead(Number(notice.id), true);
+        // 同一条消息的 IM 副本也要标已读，否则下次拉列表未读数又把它算回来
+        const mirroredId = mirroredSysMsgId.get(key);
+        if (mirroredId) {
+          await markSysMsgRead({ msgId: mirroredId });
+          mirroredSysMsgId.delete(key);
+        }
       }
     } catch {
       // 标已读失败不打扰用户（静默）
@@ -218,12 +233,12 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
 
   /** 未读数 +1（WebSocket 收到新消息时调用） */
   const incrementUnread = () => {
-    unreadCount.value++;
+    unreadCount.value += 1;
   };
 
   /** 未读数 -1（标记单条已读时调用） */
   const decrementUnread = () => {
-    if (unreadCount.value > 0) unreadCount.value--;
+    if (unreadCount.value > 0) unreadCount.value -= 1;
   };
 
   /** 设置未读数 */
@@ -305,9 +320,14 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
     // 合并去重：站内信优先，同一 key 的 IM 系统消息不再重复展示
     const seen = new Set<string>();
     const merged: NoticeItem[] = [];
+    mirroredSysMsgId.clear();
     [...oaItems, ...imItems].forEach(item => {
       const key = messageKey(item.contentUrl, item.message);
-      if (seen.has(key)) return;
+      if (seen.has(key)) {
+        // 被丢掉的那份如果是 IM 系统消息，记下它的 ID：标已读时要一并标掉
+        if (item.kind === 'sys' && item.msgId) mirroredSysMsgId.set(key, String(item.msgId));
+        return;
+      }
       seen.add(key);
       merged.push(item);
     });

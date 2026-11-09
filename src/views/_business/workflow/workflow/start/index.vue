@@ -1169,9 +1169,11 @@ function removeAriaHiddenFocusGuard() {
               <div class="card-footer">
                 <!-- 管理部门单独一行，不和操作按钮挤在同一行 -->
                 <div class="footer-dept" :title="flowDeptName(flow)">{{ flowDeptName(flow) }}</div>
-                <NSpace class="footer-actions" :size="6" :wrap="false">
-                  <NButton size="small" @click="handleViewImage(flow, $event)">流程图</NButton>
+                <!-- 20261109-chenweihua：两个操作按钮平分整行宽度，不再挤在右下角 -->
+                <div class="footer-actions">
+                  <NButton class="footer-btn" size="small" @click="handleViewImage(flow, $event)">流程图</NButton>
                   <NButton
+                    class="footer-btn"
                     size="small"
                     type="primary"
                     :loading="startingIds.has(flow.id)"
@@ -1180,7 +1182,7 @@ function removeAriaHiddenFocusGuard() {
                   >
                     在线办理
                   </NButton>
-                </NSpace>
+                </div>
               </div>
             </article>
           </div>
@@ -1492,8 +1494,15 @@ function removeAriaHiddenFocusGuard() {
 }
 
 .footer-actions {
-  align-self: flex-end;
-  flex-shrink: 0;
+  /* 20261109-chenweihua：铺满卡片整行，两个按钮各占一半 */
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: stretch;
+}
+
+.footer-btn {
+  flex: 1;
 }
 
 .grid-pagination {

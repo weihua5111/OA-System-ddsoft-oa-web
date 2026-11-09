@@ -71,6 +71,22 @@
     <!-- 20260923-chenweihua（P2-T35-02）：可安装 / 独立窗口；start_url=/studio -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>%VITE_APP_TITLE%</title>
+    <!--
+      20261109-chenweihua：应用宫格打开的新窗口会把应用名放在 _title 参数上，
+      这里在首帧渲染前就把标签标题换成应用名，避免先显示构建期标题再跳变的观感；
+      CSP script-src 保留 'unsafe-inline'，网关将来收紧后由 main.ts 的加锁逻辑兜底。
+    -->
+    <script>
+      (function () {
+        var match = /[?&]_title=([^&#]*)/.exec(window.location.search);
+        if (!match) return;
+        try {
+          document.title = decodeURIComponent(match[1]);
+        } catch (e) {
+          // 编码异常时保持构建期标题
+        }
+      })();
+    </script>
     <!-- 20260410-前端优化-内嵌 Loading 屏：让浏览器在 JS 执行前就渲染 loading，避免白屏 -->
     <style>
       /* Loading 屏基础样式：position:fixed + 居中写在行内，防止浏览器默认 body{margin:8px} 导致首次渲染位置偏上 */

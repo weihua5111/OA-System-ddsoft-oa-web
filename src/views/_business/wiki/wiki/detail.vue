@@ -38,6 +38,8 @@ import {
   fetchWikiVersionList
 } from '@/service/api/market';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+// 20261109-chenweihua：统一走标题工具，应用宫格打开时窗口标题已锁定为应用名，这里不再覆盖
+import { setDocumentTitle } from '@/utils/document-title';
 
 const router = useRouter();
 const route = useRoute();
@@ -75,7 +77,7 @@ const loadDetail = async () => {
     const res = await fetchWikiEntryDetail(id);
     if (res) {
       detail.value = res;
-      document.title = `${res.entryTitle} - 知识百科`;
+      setDocumentTitle(`${res.entryTitle} - 知识百科`);
       parseToc(res.entryContent);
     }
   } catch (error) {

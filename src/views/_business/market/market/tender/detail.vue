@@ -54,6 +54,8 @@ import {
 import type { MarketTenderAttachment, MarketTenderDetail, MarketTenderNotice } from '@/service/api/market/types';
 import { getLocale } from '@/utils/format';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+// 20261109-chenweihua：统一走标题工具，应用宫格打开时窗口标题已锁定为应用名，这里不再覆盖
+import { setDocumentTitle } from '@/utils/document-title';
 
 // 相关招标项接口
 export interface RelatedTender {
@@ -136,7 +138,7 @@ const loadDetail = async () => {
       }
     }
 
-    document.title = `${detail.value.tenderTitle} - 招标信息`;
+    setDocumentTitle(`${detail.value.tenderTitle} - 招标信息`);
 
     // 并行加载附件和公告
     await Promise.all([loadAttachments(id), loadNotices(id)]);

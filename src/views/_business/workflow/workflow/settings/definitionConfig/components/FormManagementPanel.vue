@@ -41,7 +41,7 @@ import {
 } from 'naive-ui';
 import { AddCircleOutline, CheckmarkCircleOutline, HelpCircleOutline, RemoveCircleOutline } from '@vicons/ionicons5';
 import { getExcelId, getFileSystemExcelName } from '@/service/api/common';
-import { fileCopy } from '@/service/api/filemanager';
+import { fileCopy, permanentDelete } from '@/service/api/filemanager';
 import { fetchSuperFormInstancePage } from '@/service/api/superForm';
 import { getFormFields } from '@/api-legacy/flow';
 import FileSelector from '@/views/_business/filemanager/filemanager/components/FileSelector.vue';
@@ -275,17 +275,29 @@ const predefineColors = [
 
 // ==================== 状态定义 ====================
 
+/**
+ * 20261109-chenweihua：表单类型 / 文档类型的**默认值**。
+ *
+ * <p>这两个常量必须声明在下面的 ref 之前 —— eslint 的 no-use-before-define
+ * 不允许在初始化表达式里引用后声明的常量。</p>
+ *
+ * <p>用途：回填 formConfig 时若库里没有对应键（老数据 / 别的步骤），
+ * 要重置成默认值而不是保留上一个步骤的选择（跨步骤状态泄漏）。</p>
+ */
+const DEFAULT_FORM_TYPE = '1';
+const DEFAULT_DOCUMENT_TYPE = '2';
+
 const shareStepObj = ref<any>(null);
-const customFormType = ref<string>('1');
-const customDocumentType = ref<string>('2');
+const customFormType = ref<string>(DEFAULT_FORM_TYPE);
+const customDocumentType = ref<string>(DEFAULT_DOCUMENT_TYPE);
 const customFormObj = reactive<{ fileName: string; fileId: string }>({ fileName: '', fileId: '' });
 // 表单绑定视图状态 - 【关键修复】
 // 之前这两个 ref 一旦初始化为空就再也没有被赋值过，导致 NTreeSelect 永远显示空，
 // 看起来像"绑定丢了/没持久化"。实际上 formConfig.formList 才是真实数据源（已持久化到后端），
 // 这里只在视图层跟随 formListData 自动算出"已选表单 key 列表"，避免与持久化数据脱节。
 const selectedfrmopts = ref<any[]>([]);
-const oneFormType = ref<string>('1');
-const oneDocumentType = ref<string>('2');
+const oneFormType = ref<string>(DEFAULT_FORM_TYPE);
+const oneDocumentType = ref<string>(DEFAULT_DOCUMENT_TYPE);
 const oneFormObj = reactive<{ fileName: string; fileId: string }>({ fileName: '', fileId: '' });
 const selectedOnefrmopts = ref<any[]>([]);
 
@@ -331,6 +343,12 @@ const superFormInstanceMap = ref<Record<string, { title: string; configName: str
 const superFormLoading = ref(false);
 
 /**
+ * 20261109-chenweihua：实例列表请求序号（用于丢弃过期的响应）。
+ * 连续搜索时只有最后一次请求的结果才允许写回状态。
+ */
+let superFormRequestSeq = 0;
+
+/**
  * 已尝试拉取过主表单字段的超级表单（key = `超级表单项formId:主表单ID`）。
  *
  * <p>为什么要记住：主表单可能确实一个字段都没有，`getFormFieldData` 写回空数组后
@@ -364,12 +382,17 @@ const superFormSelectOptions = computed<{ label: string; value: string }[]>(() =
 /** 拉取超级表单实例列表（支持按标题搜索） */
 async function loadSuperFormInstances(keyword?: string) {
   superFormLoading.value = true;
+  // 20261109-chenweihua：请求序号守卫 —— 连续搜索时后发出的请求可能先返回，
+  // 旧响应会把新结果覆盖掉（表现为"输入 abc 却显示 ab 的结果"）。
+  superFormRequestSeq += 1;
+  const seq = superFormRequestSeq;
   try {
     const { data, error } = await fetchSuperFormInstancePage({
       pageNum: 1,
       pageSize: 100,
       title: keyword?.trim() || undefined
     });
+    if (seq !== superFormRequestSeq) return;
     if (error) {
       window.$message?.error(error.message || '加载超级表单实例失败');
       return;
@@ -390,8 +413,27 @@ async function loadSuperFormInstances(keyword?: string) {
   } catch (e) {
     console.error('[loadSuperFormInstances] 加载超级表单实例失败', e);
   } finally {
-    superFormLoading.value = false;
+    if (seq === superFormRequestSeq) {
+      superFormLoading.value = false;
+    }
   }
+}
+
+/**
+ * 20261109-chenweihua：超级表单实例搜索防抖。
+ *
+ * <p>NSelect 的 @search 每敲一个字就触发一次，原先直接打接口，
+ * 一次中文输入能打 3~5 次全表查询。300ms 防抖后只在停止输入时才请求。</p>
+ */
+let superFormSearchTimer: ReturnType<typeof setTimeout> | null = null;
+function handleSuperFormSearch(keyword: string) {
+  if (superFormSearchTimer) {
+    clearTimeout(superFormSearchTimer);
+  }
+  superFormSearchTimer = setTimeout(() => {
+    superFormSearchTimer = null;
+    loadSuperFormInstances(keyword);
+  }, 300);
 }
 
 /**
@@ -413,17 +455,9 @@ function boundSuperFormInstanceId(source: 'custom' | 'one'): string | null {
  * 命名空间隔离，避免互相覆盖。</p>
  */
 function bindSuperFormInstance(source: 'custom' | 'one', instanceId: string | null) {
-  const otherSource = source === 'custom' ? 'one' : 'custom';
-  const otherLabel = otherSource === 'one' ? '单表单模式' : '自定义表单（多表单模式）';
-  const currentLabel = source === 'one' ? '单表单模式' : '自定义表单（多表单模式）';
-
   if (instanceId) {
     // 与表单树选择器同一套互斥规则：两个模式只能二选一
-    const otherLen = formListData.value.filter(f => (f.source || 'custom') === otherSource).length;
-    if (otherLen > 0) {
-      window.$message?.warning(
-        `【${currentLabel}】与【${otherLabel}】只能二选一，请先在【${otherLabel}】中移除已绑定的表单`
-      );
+    if (!checkSourceExclusive(source)) {
       return;
     }
   }
@@ -435,7 +469,10 @@ function bindSuperFormInstance(source: 'custom' | 'one', instanceId: string | nu
 
   if (instanceId) {
     const meta = superFormInstanceMap.value[instanceId];
-    formListData.value.push({
+    // 20261109-chenweihua：先拿到刚 push 进去的这一项的引用，
+    // 不要用 formListData[len-1] 反查 —— 后续若有人在 push 与取值之间
+    // 改了数组，长度对不上就会拉到别人的表单项上，字段写错地方还不报错。
+    const newItem: FormListItem = {
       formId: `sf_${instanceId}`,
       formName: meta?.title || `超级表单 ${instanceId}`,
       formVersion: '',
@@ -449,11 +486,12 @@ function bindSuperFormInstance(source: 'custom' | 'one', instanceId: string | nu
       superFormInstanceId: instanceId,
       // 主表单ID：超级表单内层就是一张普通 formDesign 表单，字段列表按它去拉
       mainFormId: meta?.mainFormId || ''
-    });
+    };
+    formListData.value.push(newItem);
     // 重新绑定允许重新拉一次主表单字段（之前可能因主表单掉线等原因失败过）
     superFormFieldsTried.clear();
     // 立刻拉一次主表单字段并展示，不必等父组件回灌 formConfig 触发的 deep watch
-    loadSuperFormFields(formListData.value[formListData.value.length - 1]);
+    loadSuperFormFields(newItem);
   }
 
   syncFormListToAllFlowNodeData(formListData.value);
@@ -554,24 +592,23 @@ function boundOnlineDocTemplate(source: 'custom' | 'one'): FormListItem | undefi
  *
  * <p>流程详情里这个文件就当作「表单」显示，因此它必须是 formList 的一项
  * （type=文档 + documentType=在线文档）。</p>
+ *
+ * <p><b>返回 boolean 是必须的</b>：调用方是先复制文件、再调本函数绑定。
+ * 若这里因互斥校验失败而放弃绑定，复制出来的副本就成了没人引用的孤儿文件
+ * （磁盘 + 数据库各一份），调用方需要据此把副本删掉。</p>
  */
 function bindOnlineDocTemplate(
   source: 'custom' | 'one',
   payload: { fileId: string; fileName: string; originFileId: string }
-) {
-  const otherSource = source === 'custom' ? 'one' : 'custom';
-  const otherLabel = otherSource === 'one' ? '单表单模式' : '自定义表单（多表单模式）';
-  const currentLabel = source === 'one' ? '单表单模式' : '自定义表单（多表单模式）';
-
-  const otherLen = formListData.value.filter(f => (f.source || 'custom') === otherSource).length;
-  if (otherLen > 0) {
-    window.$message?.warning(
-      `【${currentLabel}】与【${otherLabel}】只能二选一，请先在【${otherLabel}】中移除已绑定的表单`
-    );
-    return;
+): boolean {
+  if (!checkSourceExclusive(source)) {
+    return false;
   }
 
   // 同模式重复绑定 = 替换
+  // 20261109-chenweihua：换绑时旧的模板副本要删掉 —— 副本是给模板专用的，
+  // 换绑后它就没人引用了，留在文件管理里只会越堆越多（用户还分不清哪个是模板）。
+  const previous = boundOnlineDocTemplate(source);
   formListData.value = formListData.value.filter(
     f =>
       !(
@@ -580,6 +617,9 @@ function bindOnlineDocTemplate(
         (f.source || 'custom') === source
       )
   );
+  if (previous) {
+    discardTemplateCopy(previous);
+  }
 
   formListData.value.push({
     formId: `doc_${payload.fileId}`,
@@ -601,6 +641,43 @@ function bindOnlineDocTemplate(
   syncFormListToAllFlowNodeData(formListData.value);
   initDefaultForm();
   syncFormListToParent();
+  return true;
+}
+
+/**
+ * 20261109-chenweihua：自定义表单模式 / 单表单模式互斥校验（只能二选一）。
+ *
+ * <p>两个模式共用同一套规则（沿用表单树选择器的既有约定）：
+ * 对方模式下只要还有绑定项，就不允许在当前模式下再绑一个。</p>
+ *
+ * <p>抽成公共函数是因为同一段规则要在三个地方用到：
+ * 绑定超级表单、绑定在线文档模板、以及**复制模板文件之前**的预检 ——
+ * 少一处就少一个"某个入口忘了校验 ⇒ 绑出两个模式并存"的坑。</p>
+ *
+ * @returns true = 可以绑定；false = 已弹警告并中止
+ */
+function checkSourceExclusive(source: 'custom' | 'one'): boolean {
+  const otherSource = source === 'custom' ? 'one' : 'custom';
+  const otherLabel = otherSource === 'one' ? '单表单模式' : '自定义表单（多表单模式）';
+  const currentLabel = source === 'one' ? '单表单模式' : '自定义表单（多表单模式）';
+  if (formListData.value.some(f => (f.source || 'custom') === otherSource)) {
+    window.$message?.warning(
+      `【${currentLabel}】与【${otherLabel}】只能二选一，请先在【${otherLabel}】中移除已绑定的表单`
+    );
+    return false;
+  }
+  return true;
+}
+
+/**
+ * 20261109-chenweihua：在线文档模板能否绑定（互斥预检）。
+ *
+ * <p>与 {@link bindOnlineDocTemplate} 里那段校验是同一套规则，抽出来是为了让
+ * "复制之前"能先问一遍 —— 复制会真的在后端落一份文件，
+ * 复制完才发现绑不了就只剩一个没人引用的孤儿文件了。</p>
+ */
+function canBindOnlineDocTemplate(source: 'custom' | 'one'): boolean {
+  return checkSourceExclusive(source);
 }
 
 /**
@@ -615,21 +692,70 @@ async function handleTemplatePicked(files: any[]) {
 
   const target = templatePickerTarget.value;
   const originFileId = String(picked.id);
+
+  // 20261109-chenweihua：复制**之前**先做互斥预检。
+  // 复制会真的在后端落一份文件（磁盘 + 数据库），如果复制完才发现绑定不了，
+  // 副本就成了没人引用的孤儿文件 —— 用户在文件管理里看到一个多出来的文件，
+  // 却不知道它是什么。所以先查再复制。
+  if (!canBindOnlineDocTemplate(target)) {
+    return;
+  }
+
   try {
     const { data: copyId, error } = await fileCopy(Number(originFileId));
     if (error || !copyId) {
       window.$message?.error(error?.message || '模板文件复制失败，请重试');
       return;
     }
-    bindOnlineDocTemplate(target, {
+
+    const bound = bindOnlineDocTemplate(target, {
       fileId: String(copyId),
       fileName: picked.fileName || '在线文档模板',
       originFileId
     });
+
+    if (!bound) {
+      // 兜底：绑定没成功 ⇒ 副本没人引用，立即删除，避免留下孤儿文件
+      await discardCopyTemplateFile(String(copyId));
+      return;
+    }
+
     window.$message?.success('模板已保存（原文件已另存副本，删除原文件不影响模板）');
   } catch (e: any) {
     console.error('[handleTemplatePicked] 复制模板文件失败', e);
     window.$message?.error(e?.message || '模板文件复制失败，请重试');
+  }
+}
+
+/**
+ * 20261109-chenweihua：删除在线文档模板的副本文件（解绑 / 换绑时）。
+ *
+ * <p>副本是"另存"出来、只服务于这一个模板绑定的。原文件被删不影响模板；
+ * 反过来，模板被解绑后这份副本就没人引用了，继续留在文件管理里只会越堆越多，
+ * 用户还分不清哪个才是模板（后端已给副本名加「(流程模板副本)」标记）。
+ * 删除失败只记日志 —— 顶多多一个孤儿文件，不该因此把解绑操作卡住。</p>
+ */
+function discardTemplateCopy(item?: FormListItem) {
+  if (!item) return;
+  const fileId = String(item.fileId ?? '').trim();
+  if (!fileId) return;
+  discardCopyTemplateFile(fileId);
+}
+
+/**
+ * 20261109-chenweihua：删除没人引用的模板副本（绑定失败时的补偿）。
+ *
+ * <p>副本是用当前用户身份复制出来的，当前用户就是它的 owner，所以有权限删。
+ * 删除失败只记日志不打扰用户 —— 顶多多一个孤儿文件，比流程配置写坏要轻。</p>
+ */
+async function discardCopyTemplateFile(copyId: string) {
+  try {
+    const { error } = await permanentDelete([Number(copyId)]);
+    if (error) {
+      console.warn('[discardCopyTemplateFile] 清理模板副本失败', copyId, error);
+    }
+  } catch (e) {
+    console.warn('[discardCopyTemplateFile] 清理模板副本异常', copyId, e);
   }
 }
 
@@ -655,6 +781,86 @@ const oneFormTypeOptions = [
   { label: '表格', value: FORM_TYPE_TABLE },
   { label: '超级表单', value: FORM_TYPE_SUPER_FORM }
 ];
+
+/**
+ * 20261109-chenweihua：四个「类型」下拉的统一变更入口。
+ *
+ * <p><b>为什么必须在这里 syncToParent()</b>：这四个下拉的值本身就是配置的一部分
+ * （formConfig.formType / documentType / oneFormType / oneDocumentType），
+ * 原来下拉只改本地 ref、没通知父组件 ⇒ 切到别的步骤再切回来时，
+ * watch(formConfig) 拿<b>库里没更新过的旧值</b>把下拉覆盖回去，
+ * 用户"选了超级表单"的选择凭空消失（注释里写的意图完全没实现）。</p>
+ *
+ * @param kind  'formType' | 'documentType' | 'oneFormType' | 'oneDocumentType'
+ * @param val   用户选中的新值
+ */
+async function handleFormTypeChange(
+  kind: 'formType' | 'documentType' | 'oneFormType' | 'oneDocumentType',
+  val: string
+) {
+  // 单表单模式（one）只允许存在一个绑定项。
+  // 原来两种模式是同一套绑定逻辑：单表单模式下先绑了超级表单，再把类型切回【表单】、
+  // 又在树里绑一个 —— one 模式下就出现了 2 个 formList 项，"单表单"语义直接破掉，
+  // 流程详情会多出一个页签。
+  // 这里在类型切换时把 one 模式下的旧绑定清掉；自定义（多表单）模式不受影响。
+  if (kind === 'oneFormType' && val !== oneFormType.value) {
+    const oneItems = formListData.value.filter(f => (f.source || 'custom') === 'one');
+    if (oneItems.length > 0) {
+      const confirmed = await confirmOneModeClear(oneItems);
+      if (!confirmed) {
+        // 不改 oneFormType —— NSelect 是受控的（:value 绑定），值没变界面自动回到原选择
+        return;
+      }
+      oneItems.forEach(item => {
+        if (Number(item.type) === Number(FORM_TYPE_DOCUMENT) && item.documentType === DOCUMENT_TYPE_ONLINE) {
+          discardTemplateCopy(item);
+        }
+      });
+      formListData.value = formListData.value.filter(f => (f.source || 'custom') !== 'one');
+      syncSelectedToFormList();
+      syncFormListToAllFlowNodeData(formListData.value);
+      initDefaultForm();
+    }
+  }
+
+  if (kind === 'formType') {
+    customFormType.value = val;
+  } else if (kind === 'documentType') {
+    customDocumentType.value = val;
+  } else if (kind === 'oneFormType') {
+    oneFormType.value = val;
+  } else {
+    oneDocumentType.value = val;
+  }
+  // 类型选择是配置的一部分，必须立刻回传父组件，否则切步骤回来就丢
+  syncToParent();
+}
+
+/**
+ * 20261109-chenweihua：单表单模式下切换类型时的确认框。
+ *
+ * @returns true = 用户同意清除旧绑定；false = 用户取消
+ */
+function confirmOneModeClear(items: FormListItem[]): Promise<boolean> {
+  const names = items.map(item => item.formName || item.formId).join('、');
+  const dialog = window.$dialog;
+  if (!dialog) {
+    // 没有 $dialog（组件未挂载 UI 基建）时按同意处理，避免功能卡死
+    return Promise.resolve(true);
+  }
+  return new Promise(resolve => {
+    dialog.warning({
+      title: '切换表单类型',
+      content: `单表单模式下只能绑定一个表单。当前已绑定「${names}」，切换类型将清除该绑定，是否继续？`,
+      positiveText: '继续',
+      negativeText: '取消',
+      onPositiveClick: () => resolve(true),
+      onNegativeClick: () => resolve(false),
+      onClose: () => resolve(false),
+      onMaskClick: () => resolve(false)
+    });
+  });
+}
 
 // ==================== 数据源值类型 ====================
 
@@ -2929,7 +3135,17 @@ function syncDefaultFormFieldsToColumnData() {
 function removeForm(formId: string) {
   const index = formListData.value.findIndex(f => f.formId === formId);
   if (index > -1) {
+    const removed = formListData.value[index];
     formListData.value.splice(index, 1);
+    // 20261109-chenweihua：删掉的是在线文档模板绑定时，把它那份副本文件一并删掉，
+    // 否则文件管理里会留下一堆没人引用的"流程表单模板副本"。
+    if (
+      removed &&
+      Number(removed.type) === Number(FORM_TYPE_DOCUMENT) &&
+      removed.documentType === DOCUMENT_TYPE_ONLINE
+    ) {
+      discardTemplateCopy(removed);
+    }
     // 同步 NTreeSelect 视图状态，否则界面上的"已选"和 formListData 不一致，会再次渲染后"消失"
     syncSelectedToFormList();
     // 同步到 allFlowNodeData，避免切换步骤后再切回来时丢数据
@@ -3823,11 +4039,18 @@ watch(
       // 这四个值由 syncToParent 写进 formConfig（随 formConfig JSON 一起落库），
       // 不回填的话：切到别的步骤再切回来，类型下拉会退回默认的"表单"，
       // 用户看不到自己刚才在配"超级表单"/"在线文档"，只能重新点一遍。
-      // 老数据没有这些键时保持本地默认值，不强行改写。
-      if (newVal.formType) customFormType.value = String(newVal.formType);
-      if (newVal.documentType) customDocumentType.value = String(newVal.documentType);
-      if (newVal.oneFormType) oneFormType.value = String(newVal.oneFormType);
-      if (newVal.oneDocumentType) oneDocumentType.value = String(newVal.oneDocumentType);
+      //
+      // 【20261109-chenweihua 修跨步骤泄漏】原来写成 `if (newVal.formType) ...`，
+      // 意思是"库里有这个键才回填，没有就保持本地值"。但本地值此时是**上一个步骤**的选择：
+      //   步骤 A 配过 formType='6' → 切到步骤 B（B 是老数据，库里没有 formType 键）
+      //   → B 的下拉仍显示【超级表单】→ B 的表单树选择器被隐藏（v-if="customFormType==='1'"），
+      //     用户看不见 B 实际绑着的普通表单，还可能以为 B 没绑表单。
+      // 所以正确口径是：**有键回填、无键重置为默认值**。
+      // （有键时不会误重置：syncToParent 每次都会把这四个键写进 formConfig。）
+      customFormType.value = newVal.formType ? String(newVal.formType) : DEFAULT_FORM_TYPE;
+      customDocumentType.value = newVal.documentType ? String(newVal.documentType) : DEFAULT_DOCUMENT_TYPE;
+      oneFormType.value = newVal.oneFormType ? String(newVal.oneFormType) : DEFAULT_FORM_TYPE;
+      oneDocumentType.value = newVal.oneDocumentType ? String(newVal.oneDocumentType) : DEFAULT_DOCUMENT_TYPE;
 
       // 【关键修复】NTreeSelect 视图状态跟随 formListData 自动重算，
       // 这样切换步骤、刷新页面、再次保存后 NTreeSelect 仍能正确显示"已绑定的表单"。
@@ -4110,11 +4333,7 @@ function setFormSource() {
               filterable
               :value="customFormType"
               :options="customFormTypeOptions"
-              @update:value="
-                (val: string) => {
-                  customFormType = val;
-                }
-              "
+              @update:value="(val: string) => handleFormTypeChange('formType', val)"
             />
 
             <template v-if="customFormType === '2'">
@@ -4124,11 +4343,7 @@ function setFormSource() {
                 filterable
                 :value="customDocumentType"
                 :options="customDocumentTypeOptions"
-                @update:value="
-                  (val: string) => {
-                    customDocumentType = val;
-                  }
-                "
+                @update:value="(val: string) => handleFormTypeChange('documentType', val)"
               />
               <!-- 【20261109 新增】在线文档：选一个文件作模板，模板另存副本，流程详情按该文件渲染 -->
               <template v-if="customDocumentType === '5'">
@@ -4164,7 +4379,7 @@ function setFormSource() {
                 :value="boundSuperFormInstanceId('custom')"
                 placeholder="请选择超级表单实例"
                 @update:value="(val: string | null) => bindSuperFormInstance('custom', val)"
-                @search="(kw: string) => loadSuperFormInstances(kw)"
+                @search="handleSuperFormSearch"
               />
             </template>
 
@@ -4199,11 +4414,7 @@ function setFormSource() {
               filterable
               :value="oneFormType"
               :options="oneFormTypeOptions"
-              @update:value="
-                (val: string) => {
-                  oneFormType = val;
-                }
-              "
+              @update:value="(val: string) => handleFormTypeChange('oneFormType', val)"
             />
 
             <template v-if="oneFormType === '2'">
@@ -4213,11 +4424,7 @@ function setFormSource() {
                 filterable
                 :value="oneDocumentType"
                 :options="customDocumentTypeOptions"
-                @update:value="
-                  (val: string) => {
-                    oneDocumentType = val;
-                  }
-                "
+                @update:value="(val: string) => handleFormTypeChange('oneDocumentType', val)"
               />
               <!-- 【20261109 新增】在线文档：选一个文件作模板，模板另存副本，流程详情按该文件渲染 -->
               <template v-if="oneDocumentType === '5'">
@@ -4252,7 +4459,7 @@ function setFormSource() {
                 :value="boundSuperFormInstanceId('one')"
                 placeholder="请选择超级表单实例"
                 @update:value="(val: string | null) => bindSuperFormInstance('one', val)"
-                @search="(kw: string) => loadSuperFormInstances(kw)"
+                @search="handleSuperFormSearch"
               />
             </template>
 

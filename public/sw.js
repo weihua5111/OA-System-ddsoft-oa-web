@@ -11,7 +11,10 @@
 // 提升版本即一次性清掉旧策略留下的脏缓存（旧版把 /studio/* 动态数据缓存进 PAGE，
 // 且把源码模块当静态资源 cacheFirst —— 表现为「同一项目在自己浏览器是旧数据、
 // 换个浏览器却是新的」）。
-const CACHE_VERSION = 'studio-pwa-v3';
+// 2026-11-09：v3 → v4。旧版 cacheFirst 只判断 res.ok，服务器把缺失的带 hash chunk
+// 回落成 index.html 时会返回 200 + text/html，被当成静态资源长期缓存；此后动态 import
+// 永远拿到 HTML（强刷也修不好）。提升版本号让 activate 一次性清掉这批脏缓存。
+const CACHE_VERSION = 'studio-pwa-v4';
 const PRECACHE = `precache-${CACHE_VERSION}`;
 const STATIC = `static-${CACHE_VERSION}`;
 const PAGE = `page-${CACHE_VERSION}`;
@@ -28,6 +31,23 @@ function isApiPath(pathname) {
 
 function isStaticPath(pathname) {
   return /\.(?:js|css|mjs|map|woff2?|ttf|eot|svg|png|jpe?g|gif|webp|ico)$/i.test(pathname);
+}
+
+function isModuleAsset(pathname) {
+  return /\.(?:m?js|wasm)$/i.test(pathname);
+}
+
+/**
+ * 静态资源响应能否进缓存。
+ * 服务器把缺失的 chunk 回落到 index.html 时是 200 + text/html，旧逻辑只判 res.ok
+ * 就把 HTML 存进 STATIC；cacheFirst 之后不再回源，模块脚本会一直因 MIME 不符而失败。
+ * 因此模块资源必须校验 Content-Type，其余资源至少不能是 HTML。
+ */
+function isCacheableAsset(response, pathname) {
+  if (!response.ok) return false;
+  const type = response.headers.get('content-type') || '';
+  if (isModuleAsset(pathname)) return /\b(?:javascript|ecmascript|wasm)\b/i.test(type);
+  return !/text\/html/i.test(type);
 }
 
 /**
@@ -71,10 +91,13 @@ self.addEventListener('activate', event => {
 
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName);
+  const pathname = new URL(request.url).pathname;
   const hit = await cache.match(request);
-  if (hit) return hit;
+  if (hit && isCacheableAsset(hit, pathname)) return hit;
+  // 命中但类型不对（历史脏缓存），删掉再回源，让已污染的浏览器也能自愈
+  if (hit) await cache.delete(request);
   const res = await fetch(request);
-  if (res.ok) await cache.put(request, res.clone());
+  if (isCacheableAsset(res, pathname)) await cache.put(request, res.clone());
   return res;
 }
 

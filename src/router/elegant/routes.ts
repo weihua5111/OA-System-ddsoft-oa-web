@@ -5259,6 +5259,15 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           },
           {
+            name: 'workflow_workflow_business-table',
+            path: '/workflow/workflow/business-table',
+            component: 'view.workflow_workflow_business-table',
+            meta: {
+              title: 'workflow_workflow_business-table',
+              i18nKey: 'route.workflow_workflow_business-table'
+            }
+          },
+          {
             name: 'workflow_workflow_category',
             path: '/workflow/workflow/category',
             component: 'view.workflow_workflow_category',

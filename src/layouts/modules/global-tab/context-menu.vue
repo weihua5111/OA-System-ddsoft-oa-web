@@ -120,6 +120,8 @@ function openTabInNewWindow() {
 
   const url = new URL(tab.fullPath, window.location.origin);
   url.searchParams.set('_full', '1');
+  // 20261109-chenweihua：把标签名带给新窗口作为标签标题，新窗口首帧就是页面名，不会跳变
+  if (tab.label) url.searchParams.set('_title', tab.label);
 
   const link = document.createElement('a');
   link.href = url.toString();

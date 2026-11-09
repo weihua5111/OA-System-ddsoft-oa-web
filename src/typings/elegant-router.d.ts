@@ -836,6 +836,7 @@ declare module "@elegant-router/types" {
     "workflow_workflow_authority": "/workflow/workflow/authority";
     "workflow_workflow_bpmn-editor": "/workflow/workflow/bpmn-editor";
     "workflow_workflow_business-diagram": "/workflow/workflow/business-diagram";
+    "workflow_workflow_business-table": "/workflow/workflow/business-table";
     "workflow_workflow_category": "/workflow/workflow/category";
     "workflow_workflow_data-operation": "/workflow/workflow/data-operation";
     "workflow_workflow_definition": "/workflow/workflow/definition";
@@ -1549,6 +1550,7 @@ declare module "@elegant-router/types" {
     | "workflow_workflow_authority"
     | "workflow_workflow_bpmn-editor"
     | "workflow_workflow_business-diagram"
+    | "workflow_workflow_business-table"
     | "workflow_workflow_category"
     | "workflow_workflow_data-operation"
     | "workflow_workflow_definition"

@@ -5,7 +5,8 @@
  * @see docs/08-前端性能优化规范.md#4.3-接口幂等Token
  */
 
-import type { AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
+import type { InternalAxiosRequestConfig } from 'axios';
+import { genUUID } from '@/utils/uuid';
 
 interface IdempotentCache {
   time: number;
@@ -22,7 +23,7 @@ export interface IdempotentConfig {
   cacheTime?: number;
   /** 幂等 Token 请求头名，默认 X-Idempotent-Token */
   tokenHeader?: string;
-  /** 生成 UUID 的函数，默认使用 crypto.randomUUID */
+  /** 生成 UUID 的函数，默认使用兼容非安全上下文的 genUUID */
   uuidGenerator?: () => string;
   /** 是否启用，默认 true */
   enabled?: boolean;
@@ -35,12 +36,7 @@ export interface IdempotentConfig {
  * @returns 包含请求拦截器和响应拦截器的对象
  */
 export function createIdempotentInterceptor(config: IdempotentConfig = {}) {
-  const {
-    cacheTime = 5000,
-    tokenHeader = 'X-Idempotent-Token',
-    uuidGenerator = () => crypto.randomUUID(),
-    enabled = true
-  } = config;
+  const { cacheTime = 5000, tokenHeader = 'X-Idempotent-Token', uuidGenerator = genUUID, enabled = true } = config;
 
   const cacheMap = new Map<string, IdempotentCache>();
   const pendingMap = new Map<string, PendingRequest[]>();

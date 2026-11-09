@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "src/service/api/superFormCollab.ts",
+    "src/views/super-form-instance/components/SuperFormShareModal.vue",
+    "src/views/super-form-instance/components/SuperFormLogDrawer.vue",
+    "src/views/super-form-instance/components/SuperFormCommentPanel.vue",
+    "src/views/super-form-instance/components/SuperFormMainFormEditor.vue"
+  ]
+}

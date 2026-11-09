@@ -910,15 +910,8 @@ async function loadDynamicSections() {
   //    取到帧之后再启动自动播放；未绑定/无图片时帧列表为空，模板整块轮播不渲染
   await loadBoundNoticeCarouselSlides();
   startNoticeCarousel();
-
-  // 6. 20261105-chenweihua：待办卡的流程任务与角标 —— 卡片没配置显示就不发列表请求。
-  //    两个接口互不依赖，并发拉；各自内部已捕获异常，此处不 await，不阻塞其它卡片首屏。
-  //    20261106-chenweihua：角标（counts）改为无条件拉取 —— 顶部问候卡、轮播右侧统计、
-  //    动态数据统计卡都用 pendingCount 展示「待我办理」真实数，不再依赖演示数据。
-  loadFlowTabCounts();
-  if (cfg.todoCalendarCard) {
-    loadFlowTodos(todoReadFilter.value);
-  }
+  // 20261109-chenweihua：流程任务与角标不依赖这些区块，改由 onMounted 并行发起 ——
+  // 挂在末尾时，前面任何一个串行请求变慢都会把待办列表一起拖住。
 }
 
 onMounted(() => {
@@ -926,9 +919,12 @@ onMounted(() => {
   clockTimer = setInterval(() => {
     nowTimeText.value = formatTimeText();
   }, 1000);
-  // 从后端加载工作台配置，配置就绪后再拉取信息栏目/应用分类/常用资料等动态数据
+  // 20261109-chenweihua：角标/饼图与工作台配置无关，挂载即发，和审批中心同一时刻取数
+  loadFlowTabCounts();
+  // 20261109-chenweihua：待办列表只依赖卡片开关，不能挂在动态区块那串 await 之后
   initWorkbenchConfig().then(config => {
     wbConfig.value = config;
+    if (config.todoCalendarCard) loadFlowTodos(todoReadFilter.value);
     loadDynamicSections();
   });
   // 搜索轮播：5 秒自动切换（首图就绪前暂停，避免慢网络下切换落到还没下载的张上）

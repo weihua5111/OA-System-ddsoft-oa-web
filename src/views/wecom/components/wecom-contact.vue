@@ -1363,6 +1363,12 @@ html.dark .wecom-contact {
   margin-bottom: 2px;
 }
 .contact-name {
+  /* 20261109-chenweihua：名称过长时单行省略，不换行把行高撑开 */
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 15px;
   font-weight: 500;
   color: var(--text-1);

@@ -14,6 +14,7 @@
  */
 import { computed, ref, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
+import { genUUID } from '@/utils/uuid';
 import {
   type ConfigPatchDTO,
   type ConfigPatchResultVO,
@@ -188,7 +189,7 @@ export const useStepSettingV3Store = defineStore('step-setting-v3', () => {
         stepId,
         baseRevision: st.lastSyncedRevision,
         patch: [...st.dirtyPatch],
-        clientOpId: crypto.randomUUID(),
+        clientOpId: genUUID(),
         authorId,
         authorName
       };

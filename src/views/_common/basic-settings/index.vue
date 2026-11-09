@@ -129,7 +129,7 @@ async function onContextSubmit(cfg: ContextMenuConfig) {
 
 /* ================= 【基础】站点设置处理 ================= */
 
-/** 浏览器标题失焦保存（空值回退默认），并即时应用到 document.title */
+/** 系统标题失焦保存（空值回退默认）；仅影响侧栏/顶栏标题，不再改写浏览器标签标题 */
 function onBasicTitleBlur() {
   siteStore.setTitle(siteStore.title.trim() || '思软OA办公系统');
 }

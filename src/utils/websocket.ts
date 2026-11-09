@@ -7,6 +7,7 @@ import { request } from '@/service/request';
 import useNoticeStore from '@/store/modules/notice';
 import { issueConnectionTicket } from '@/utils/auth/tokenStore';
 import { getLocale } from '@/utils/format';
+import { genUUID } from '@/utils/uuid';
 // 20261019-安全加固（SEC-15-07）：通知 contentUrl / targetUrl 统一走项目既有的
 // 安全 URL 收口，避免 javascript:/data: 载荷在 OA 域执行。
 import { resolveSafeUrl, safeOpenUrl } from '@/utils/safeUrl';
@@ -41,12 +42,12 @@ export function getOrCreateImTabInstanceId(): string {
   try {
     let id = sessionStorage.getItem(key);
     if (!id || id.length < 8) {
-      id = crypto.randomUUID();
+      id = genUUID();
       sessionStorage.setItem(key, id);
     }
     return id;
   } catch {
-    return crypto.randomUUID();
+    return genUUID();
   }
 }
 

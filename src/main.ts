@@ -1,8 +1,10 @@
+// 非安全上下文（http://IP）下 crypto.randomUUID 不存在，必须早于所有业务模块补齐
+import '@/utils/uuid';
 import { createApp } from 'vue';
 import './plugins/assets';
 import { bindDeferredBootstrapApp, startDeferredBootstrap } from '@/plugins/deferredBootstrap';
 import { appState } from '@/store/appState';
-import { applySiteSettingsDom, getSiteSettings } from '@/utils/site-settings';
+import { lockDocumentTitle, readTitleFromUrl } from '@/utils/document-title';
 import { registerServiceWorker } from '@/utils/serviceWorker';
 import { setAppInstance } from '@/router/guard/design';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
@@ -20,9 +22,13 @@ import { setupI18n } from './locales';
 import { setupDirectives } from './directives';
 import App from './App.vue';
 
-// 【2026-08-19 站点设置】启动早期应用自定义系统标题/刷新页文字到浏览器标题与 Loading 屏，
-//   保证 JS 首屏（含内嵌 Loading）即显示用户配置的文字。
-applySiteSettingsDom(getSiteSettings());
+// 【2026-08-19 站点设置】启动早期不再把站点设置写到 DOM：
+//   20261002 站点设置改为只从后端读取后，getSiteSettings() 恒为默认值，
+//   启动时写浏览器标题只会让用户先看到默认标题再跳到真实配置（标题闪一下），
+//   Loading 屏文字由 index.html 的默认文案直接渲染，真实配置在登录后由 App.vue 应用。
+// 20261109-chenweihua：应用宫格打开的新窗口带 _title=应用名（index.html 内联脚本已先行写入首帧），
+//   这里再锁定一次，保证站点标题、路由 meta 标题都不会覆盖应用名，窗口标题不再跳动。
+lockDocumentTitle(readTitleFromUrl());
 
 // 【2026-08-08 性能优化】Element Plus 与 FormCreate 表单设计器改为动态 import。
 // 【2026-08-22 性能优化（二次治理）】进一步把 Element Plus / FormCreate / Umo Editor 的

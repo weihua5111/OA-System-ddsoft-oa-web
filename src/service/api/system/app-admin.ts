@@ -251,21 +251,50 @@ export function fetchGetLegacyDictOptions(value: string) {
 
 // ========== 流程 API ==========
 
-/** 获取流程列表 */
+/**
+ * 20261109-chenweihua：应用「关联流程」下拉要的是**流程定义**，不是个人任务实例。
+ *
+ * 原实现打 GET /workflow/task/all：那是「待办∪已办∪我的申请∪我抄送的∪抄送我的」五路并集，
+ * 每路 cap 500 后内存去重、排序、分页，返回体字段是 taskId / instId / procKey / procId，
+ * 既没有页面要的 id / name / modelid（下拉恒为空），成本还会随实例数线性膨胀（实测 432ms）。
+ * 改走 GET /workflow/definition/published：单源只读已部署定义、后端分页、只返回定义级字段（实测 309ms，3 条）。
+ *
+ * 这里在 API 层把 { list: [...], total } 适配成页面原先期望的 { data: [{ id, name, modelid }] }，
+ * 调用方一行不改；modelid 取流程 key（model_xxx），与 appForm.modelId 的语义一致。
+ */
 export function fetchGetFlowList() {
-  return request<{ id: string | number; name: string; modelid?: string }[]>({
-    url: '/workflow/task/all',
-    method: 'get'
-  });
+  return request<{ list: { id: string | number; name: string; key?: string }[] }>({
+    url: '/workflow/definition/published',
+    method: 'get',
+    params: { pageNum: 1, pageSize: 200 }
+  }).then(res => ({
+    ...res,
+    data: (res.data?.list || []).map(item => ({
+      id: item.id,
+      name: item.name,
+      modelid: item.key
+    }))
+  }));
 }
 
-/** 获取流程步骤列表 */
+/**
+ * 20261109-chenweihua：原 POST /process/getProcStepList 在本后端已 404（迁移后未保留），
+ * 选中流程后步骤下拉必然为空。改走步骤设置页同源的 GET /workflow/model/steps/{id}，
+ * 它在 includeStepSets=false 时跳过 legacy 全量配置查询（实测 23ms，比任何配置接口都轻）。
+ * 返回体 { steps: [{ key, label }] } 在这里适配成页面原先期望的 { stepId, stepName }。
+ */
 export function fetchGetFlowStepList(procId: string | number) {
-  return request<{ stepId: string | number; stepName: string }[]>({
-    url: '/process/getProcStepList',
-    method: 'post',
-    data: { procId }
-  });
+  return request<{ steps: { key: string; label: string }[] }>({
+    url: `/workflow/model/steps/${procId}`,
+    method: 'get',
+    params: { includeStepSets: false }
+  }).then(res => ({
+    ...res,
+    data: (res.data?.steps || []).map(step => ({
+      stepId: step.key,
+      stepName: step.label
+    }))
+  }));
 }
 
 // ========== 表格 API ==========

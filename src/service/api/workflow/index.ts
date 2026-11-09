@@ -245,7 +245,9 @@ export function fetchLoadProcs(
       pageNum: params.page || 1,
       pageSize: params.size || 100,
       keyword: params.keyword,
-      key: params.kind,
+      // 后端 getDefinitionList 的参数名就是 kind（query/recent/favorite），
+      // 早期写成 key 导致三个页签请求条件相同、点哪个数据都一样
+      kind: params.kind,
       // 后端 ProcessController.getProcList 通过 dept 参数进行部门筛选
       dept: params.deptId
     }

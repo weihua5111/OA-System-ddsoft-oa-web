@@ -21,6 +21,14 @@ export interface SuperFormDraftTable {
   configId: string;
   /** 缓冲的行（顺序即用户添加顺序） */
   rows: Record<string, any>[];
+  /**
+   * 草稿行自增序号。
+   * <p>
+   * 20261109-chenweihua：不能用 `rows.length + 1` 当行号 ——
+   * 删掉一行再新增，会算出与已有行重复的 id，
+   * 后面按 id 更新/删除就会命中错的行。必须单调递增。
+   */
+  seq?: number;
 }
 
 /** 草稿行的本地主键前缀：真实行 ID 由后端生成，草稿阶段只需要能增删改 */
@@ -44,7 +52,9 @@ export function createSuperFormDraftTableDataSource(draft: SuperFormDraftTable):
     },
 
     async create(row: Record<string, any>): Promise<CrudOpResult> {
-      draft.rows.push({ ...row, id: `${DRAFT_ID_PREFIX}${draft.rows.length + 1}` });
+      // 行号单调递增：删行后 length 会变小，用 length+1 会撞上已有行的 id
+      draft.seq = (draft.seq ?? 0) + 1;
+      draft.rows.push({ ...row, id: `${DRAFT_ID_PREFIX}${draft.seq}` });
       return { error: null };
     },
 

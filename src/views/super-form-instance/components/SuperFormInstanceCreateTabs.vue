@@ -62,10 +62,9 @@ const activeTab = ref('main');
 
 /* ==================== 超级表格（草稿） ==================== */
 
-/** 一个表格页签：avue 配置 ID + 展示名 + 草稿 + 数据源 */
+/** 一个表格页签：avue 配置 ID + 草稿 + 数据源 */
 interface TableTab {
   configId: string;
-  name: string;
   draft: SuperFormDraftTable;
   source: ReturnType<typeof createSuperFormDraftTableDataSource>;
 }
@@ -76,6 +75,10 @@ const tableTabs = ref<TableTab[]>([]);
  * 表格清单随配置变化重建。
  * <p>
  * 草稿与数据源一起重建：换配置时旧的草稿行已经没有意义了。
+ * <p>
+ * 20261109-chenweihua：只监听 tableIds，**不**把 tableNames 放进监听源 ——
+ * 表格名是异步查回来的（avue 配置列表），放进监听源会把草稿连同数据源一起重建，
+ * 用户已经填的草稿行会被清空。表格名改为渲染时现取。
  */
 watch(
   () => props.tableIds,
@@ -84,7 +87,6 @@ watch(
       const draft: SuperFormDraftTable = { configId, rows: [] };
       return {
         configId,
-        name: props.tableNames?.[configId] || `表格 ${configId}`,
         draft,
         source: createSuperFormDraftTableDataSource(draft)
       };
@@ -92,6 +94,11 @@ watch(
   },
   { immediate: true }
 );
+
+/** 表格页签标题：avue 配置名，取不到就用 ID 兜底 */
+function tableTabName(configId: string): string {
+  return props.tableNames?.[configId] || `表格 ${configId}`;
+}
 
 /* ==================== 业务页签（草稿） ==================== */
 
@@ -154,7 +161,12 @@ defineExpose({ getMainFormValue, getTableDrafts });
     </NTabPane>
 
     <!-- 超级表格：复用 avue 运行时组件，数据源换成草稿 -->
-    <NTabPane v-for="tab in tableTabs" :key="tab.configId" :name="`table-${tab.configId}`" :tab="tab.name">
+    <NTabPane
+      v-for="tab in tableTabs"
+      :key="tab.configId"
+      :name="`table-${tab.configId}`"
+      :tab="tableTabName(tab.configId)"
+    >
       <div class="create-tabs__pane create-tabs__pane--fixed">
         <AvueTableCrud :data-source="tab.source" :avue-config-id="tab.configId" :show-title="false" embedded />
       </div>

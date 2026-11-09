@@ -1,8 +1,9 @@
 import { effectScope, nextTick, onScopeDispose, ref, watch } from 'vue';
-import { breakpointsTailwind, useBreakpoints, useEventListener, useTitle } from '@vueuse/core';
+import { breakpointsTailwind, useBreakpoints, useEventListener } from '@vueuse/core';
 import { defineStore } from 'pinia';
 import { useBoolean } from '@sa/hooks';
 import { router } from '@/router';
+import { setDocumentTitle } from '@/utils/document-title';
 import { localStg } from '@/utils/storage';
 import { SetupStoreId } from '@/enum';
 import i18n, { $t, setLocale } from '@/locales';
@@ -86,7 +87,8 @@ export const useAppStore = defineStore(SetupStoreId.App, () => {
 
     const documentTitle = i18nKey ? $t(i18nKey) : title;
 
-    useTitle(documentTitle);
+    // 20261109-chenweihua：统一走标题工具写入，应用窗口锁定应用名时不被语言切换覆盖
+    setDocumentTitle(documentTitle, router.currentRoute.value.path);
   }
 
   function init() {

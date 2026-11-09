@@ -206,6 +206,13 @@ const configOptions = ref<{ label: string; value: string }[]>([]);
 const configMap = ref<Record<string, string>>({});
 /** 配置详情缓存：主表表单 / 标题字段 / 折叠字段只在详情里给全 */
 const configDetailMap = ref<Record<string, SuperFormConfig>>({});
+/**
+ * 20261109-chenweihua：列表行单独存一份。
+ * <p>
+ * 列表行不能当详情用（bindBusiness 等字段是 null），
+ * 但取 mainFormId 这种列表里本来就有的字段时，用列表行可以少发一次详情请求。
+ */
+const configRowMap = ref<Record<string, SuperFormConfig>>({});
 
 async function loadSelectSources() {
   const configRes = await fetchSuperFormConfigPage({ pageNum: 1, pageSize: 999 });
@@ -215,11 +222,22 @@ async function loadSelectSources() {
       value: String(item.id)
     }));
     configMap.value = {};
+    configRowMap.value = {};
     configRes.data.rows.forEach((item: SuperFormConfig) => {
       configMap.value[String(item.id)] = item.configName || String(item.id);
-      // 配置详情单独缓存：主表表单、标题字段、折叠字段只在详情接口里给全
-      configDetailMap.value[String(item.id)] = item;
+      configRowMap.value[String(item.id)] = item;
     });
+    /**
+     * 20261109-chenweihua：列表行**不能**写进 configDetailMap。
+     * <p>
+     * 列表接口的 VO 是「展示用」的：bindBusiness / showTitle / commentEnabled /
+     * defaultOwner / defaultCollaborator / commentTags 这些字段都是 null，
+     * 只有详情接口才给全。之前把列表行塞进详情缓存，导致打开新建弹框时
+     * 取到的 selectedConfig 是残缺行 —— 绑定的业务域（任务/日程/目标/信息）丢失，
+     * 新建弹框里那四个业务页签就时有时无（取决于列表请求与点【新建】谁先到）。
+     * <p>
+     * 现在详情缓存只存详情接口的结果：没缓存过时按需拉一次，拉到后缓存。
+     */
   }
 }
 
@@ -275,7 +293,8 @@ async function loadFieldOptionMap(configId: string) {
  */
 async function buildFieldOptionMap(configId: string): Promise<Record<string, Record<string, string>>> {
   const map: Record<string, Record<string, string>> = {};
-  const config = configDetailMap.value[configId] ?? (await fetchSuperFormDetail(configId)).data;
+  const config =
+    configRowMap.value[configId] ?? configDetailMap.value[configId] ?? (await fetchSuperFormDetail(configId)).data;
   const mainFormId = config?.mainFormId ? Number(config.mainFormId) : null;
   if (!mainFormId) return map;
   const { data, error } = await formContentView({ formId: mainFormId, version: -1 });
