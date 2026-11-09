@@ -103,8 +103,9 @@ function stepCount(key: string) {
 
 /** 固定列定义：key 与应用配置固定项一致，dataKey 对应后端返回字段 */
 const FIXED_COLUMNS: Array<{ key: string; dataKey: string; title: string; width: number }> = [
-  { key: 'startime', dataKey: 'startTime', title: '新建时间', width: 165 },
+  // 2026-11-09：流程标题排在新建时间之前（与应用配置面板固定项顺序一致）
   { key: 'title', dataKey: 'title', title: '流程标题', width: 220 },
+  { key: 'startime', dataKey: 'startTime', title: '新建时间', width: 165 },
   { key: 'creator', dataKey: 'creatorName', title: '新建人', width: 110 },
   { key: 'department', dataKey: 'deptName', title: '所属部门', width: 150 },
   { key: 'businessCate', dataKey: 'businessType', title: '业务分类', width: 120 },

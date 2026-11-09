@@ -69,10 +69,10 @@ const listKbList = ref<any[]>([]);
 
 // 2026-11-09：字段清单配置的字典必须在 watch(immediate) 之前定义，
 // 否则 watch 立即执行时 ensureColumnConfig() 会踩到 const 的暂时性死区（TDZ）。
-/** 固定流程属性（红色行）：按需求固定为 7 项 */
+/** 固定流程属性（红色行）：按需求固定为 7 项（2026-11-09：流程标题排在新建时间之前） */
 const FIXED_COLUMN_FIELDS = [
-  { key: 'startime', name: '新建时间' },
   { key: 'title', name: '流程标题' },
+  { key: 'startime', name: '新建时间' },
   { key: 'creator', name: '新建人' },
   { key: 'department', name: '所属部门' },
   { key: 'businessCate', name: '业务分类' },
@@ -261,8 +261,17 @@ function normalizeFileHref(href: string) {
 }
 
 /**
+ * 固定属性顺序是否已与字典一致（2026-11-09：流程标题调到新建时间之前，
+ * 老配置里存的是旧顺序，按字典重排一次，保证配置面板与业务表格列顺序一致）。
+ */
+function isFixedOrderMatched(list: any[]) {
+  if (list.length !== FIXED_COLUMN_FIELDS.length) return false;
+  return FIXED_COLUMN_FIELDS.every((def, index) => list[index]?.key === def.key);
+}
+
+/**
  * 确保 flowkbSet 中存在列配置结构。
- * 仅缺字段时才赋值（幂等），避免反复触发 props 的深层 watch。
+ * 仅在缺字段或顺序与字典不一致时赋值（幂等），避免反复触发 props 的深层 watch。
  */
 function ensureColumnConfig() {
   const cfg: any = flowkbSet.value;
@@ -270,8 +279,9 @@ function ensureColumnConfig() {
     cfg.columnConfig = { stepId: null, formId: null, fixedList: buildColumnFixedList(), fieldList: [] };
     return cfg.columnConfig;
   }
-  if (!Array.isArray(cfg.columnConfig.fixedList)) {
-    cfg.columnConfig.fixedList = buildColumnFixedList();
+  if (!Array.isArray(cfg.columnConfig.fixedList) || !isFixedOrderMatched(cfg.columnConfig.fixedList)) {
+    // 重新赋值后顺序与字典一致，深层 watch 再次进来时条件不成立，不会形成循环
+    cfg.columnConfig.fixedList = buildColumnFixedList(cfg.columnConfig.fixedList);
   }
   if (!Array.isArray(cfg.columnConfig.fieldList)) {
     cfg.columnConfig.fieldList = [];
