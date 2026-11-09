@@ -1115,6 +1115,21 @@ const operationConfigs = ref<Record<string, Record<string, any>>>({});
 /** 拼接设置配置 - 【新增：对齐tr splicingSet Tab】 */
 const splicingConfigs = ref<Record<string, Record<string, any>>>({});
 
+/**
+ * 应用看板配置 - 按步骤缓存。
+ *
+ * 【20261109 修复】提交 5cf11500 把「应用看板」Tab 从步骤设置页移到流程定义级的
+ * 「应用配置」弹窗时，连带删掉了本 ref 的声明，但按步骤读写它的代码并没有删净：
+ * 保存链路（hasCache 字典、buildStepSet 的 kanbanConfig 字段）和加载链路
+ * （loadConfig 清缓存、mergeServerStepData）仍在引用它。于是 handleSave 执行到
+ * hasCache 时直接抛 `ReferenceError: kanbanConfigs is not defined`，点保存必失败；
+ * 加载链路因为包在 try/catch 里只打警告，所以页面看起来正常。
+ *
+ * 这里补回声明：老的按步骤 kanban_config 列继续原样读写（历史数据不丢），
+ * 新的流程级看板配置（fe_wf_model.kb_set）与它互不影响。
+ */
+const kanbanConfigs = ref<Record<string, Record<string, any>>>({});
+
 /** 联动操作配置（flowSet） - 【懒加载优化】 */
 const flowSetConfigs = ref<Record<string, Record<string, any>>>({});
 
