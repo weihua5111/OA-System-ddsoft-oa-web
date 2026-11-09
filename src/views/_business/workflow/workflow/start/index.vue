@@ -56,7 +56,6 @@ import {
 import { request } from '@/service/request';
 import { fetchGetDeptList } from '@/service/api/system/dept';
 import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types';
-import { getSessionToken } from '@/utils/auth/tokenStore';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { getServiceBaseURL } from '@/utils/service';
 import { isHelpEnabled } from '@/views/_business/workflow/workflow/hall-config/config';
@@ -405,25 +404,7 @@ const paginationReactive = reactive({
   }
 });
 
-// ==================== 流程图查看状态 ====================
-/**
- * 流程图弹窗状态
- * @description 对应j前端 ProcessImage 组件功能
- */
-const processImageVisible = ref(false);
-const processImageObjectUrl = ref(''); // blob 转成的 object URL（用于 <img>）
-const processImageLoading = ref(false);
-
-/**
- * 安全释放 object URL，兼容极个别环境下 window.URL 尚未就绪的情况
- */
-function safeRevokeObjectUrl(url: string) {
-  if (!url) return;
-  const u = typeof window !== 'undefined' ? window.URL : (globalThis as any)?.URL;
-  if (u && typeof u.revokeObjectURL === 'function') {
-    u.revokeObjectURL(url);
-  }
-}
+// ==================== 流程图查看 ====================
 
 /**
  * 办事咨询弹窗状态
@@ -779,124 +760,22 @@ function handleGuideCreate(flow: FlowDefinition, event: Event) {
 
 /**
  * 查看流程图
- * @description 对应j前端 ProcessImage 组件的 showImage 方法
+ * @description 新开页进入极简流程图页面，带 readonly=1 以只读方式展示流程对应的流程图
  * @param flow 流程定义对象
  * @param event 鼠标事件
  */
 function handleViewImage(flow: FlowDefinition, event: Event) {
   event.stopPropagation();
-  processImageLoading.value = true;
-  processImageVisible.value = true;
-
-  // 先清理旧 object URL，避免内存泄漏
-  if (processImageObjectUrl.value) {
-    safeRevokeObjectUrl(processImageObjectUrl.value);
-    processImageObjectUrl.value = '';
-  }
-
-  // 【20260719 终极方案】用 XMLHttpRequest + onprogress + arraybuffer，
-  // 完全绕开 axios 拦截器链。拿到 arraybuffer 后转 base64 → Blob → 显示。
-  loadModelImageViaXhr(flow.id);
-}
-
-/**
- * 让当前焦点元素立刻失焦，避免后续 aria-hidden 包裹时触发 a11y 警告
- * （Blocked aria-hidden on an element because its descendant retained focus）
- */
-function blurActiveElement() {
-  if (typeof document === 'undefined') return;
-  const active = document.activeElement as HTMLElement | null;
-  if (active && typeof active.blur === 'function') {
-    active.blur();
-  }
-}
-
-/**
- * 业务图弹窗关闭前回调
- * @description 在 naive-ui 把 aria-hidden 打到祖先之前主动 blur 焦点元素
- */
-function handleProcessImageBeforeLeave() {
-  blurActiveElement();
-}
-
-/**
- * 业务图弹窗关闭后回调
- * @description NModal 的 after-leave 钩子，把尚存的 object URL 安全释放并清空 ref
- */
-function handleProcessImageLeave() {
-  if (processImageObjectUrl.value) {
-    safeRevokeObjectUrl(processImageObjectUrl.value);
-  }
-  processImageObjectUrl.value = '';
-}
-
-/**
- * 用户关闭弹窗的瞬间（点 mask / Esc / 取消按钮），第一时间 blur
- */
-function handleProcessImageUpdateShow(show: boolean) {
-  if (!show) {
-    blurActiveElement();
-  }
-}
-
-/**
- * 用原生 XMLHttpRequest 直接请求 PNG 二进制。完全绕开 axios 所有拦截器。
- */
-async function loadModelImageViaXhr(id: string | number) {
-  try {
-    // 走前端 vite proxy（/dev-api），由 vite 转发到 8083
-    const apiPrefix = (import.meta.env.VITE_APP_BASE_API as string) || '/dev-api';
-    const url = `${window.location.origin}${apiPrefix}/workflow/model/image/modelImage?id=${encodeURIComponent(String(id))}`;
-
-    const arrayBuffer = await new Promise<ArrayBuffer>((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open('GET', url, true);
-      xhr.responseType = 'arraybuffer';
-      const token = getSessionToken() || '';
-      const clientId = import.meta.env.VITE_APP_CLIENT_ID || '';
-      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-      if (clientId) xhr.setRequestHeader('clientid', clientId);
-      xhr.setRequestHeader('Content-Language', 'zh_CN');
-
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          resolve(xhr.response);
-        } else {
-          reject(new Error(`HTTP ${xhr.status}`));
-        }
-      };
-      xhr.onerror = () => reject(new Error('网络异常'));
-      xhr.send();
-    });
-
-    if (!arrayBuffer || arrayBuffer.byteLength === 0) {
-      processImageLoading.value = false;
-      message.warning('该流程暂无业务图，请先发布流程');
-      return;
+  const { href } = router.resolve({
+    path: '/workflow/workflow/simple-flow-editor',
+    query: {
+      definitionId: String(flow.id ?? ''),
+      name: flow.name ?? '',
+      // 只读标志：极简流程图页识别后禁用导入/保存/部署等编辑入口
+      readonly: '1'
     }
-
-    const u8 = new Uint8Array(arrayBuffer);
-    const isPngMagic = u8.length >= 4 && u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4e && u8[3] === 0x47;
-
-    if (!isPngMagic) {
-      const text = new TextDecoder().decode(arrayBuffer);
-      processImageLoading.value = false;
-      try {
-        const json = JSON.parse(text);
-        message.warning(json.msg || '该流程暂无业务图，请先发布流程');
-      } catch {
-        message.warning('该流程暂无业务图，请先发布流程');
-      }
-      return;
-    }
-
-    const blob = new Blob([arrayBuffer], { type: 'image/png' });
-    processImageObjectUrl.value = URL.createObjectURL(blob);
-    processImageLoading.value = false;
-  } catch (e: any) {
-    processImageLoading.value = false;
-    message.warning('该流程暂无业务图，请先发布流程');
-  }
+  });
+  window.open(href, '_blank');
 }
 
 /**
@@ -1247,7 +1126,10 @@ function removeAriaHiddenFocusGuard() {
                   <span v-else>{{ flow.name?.charAt(0) || 'W' }}</span>
                 </div>
                 <div class="card-heading">
-                  <div class="flow-name" :title="flow.name">{{ flow.name }}</div>
+                  <!-- 标题带版本号，如「请假申请(V9)」，与流程定义的版本口径一致 -->
+                  <div class="flow-name" :title="`${flow.name}(V${flow.version ?? 0})`">
+                    {{ flow.name }}(V{{ flow.version ?? 0 }})
+                  </div>
                 </div>
                 <!-- 收藏 / 取消收藏：与表格操作列同一逻辑 -->
                 <NTooltip>
@@ -1351,31 +1233,6 @@ function removeAriaHiddenFocusGuard() {
             <span class="ml-2 text-xs text-gray-500">订阅后可接收该业务的后续动态通知</span>
           </NFormItem>
         </NForm>
-      </NModal>
-
-      <!-- 业务图查看弹窗 -->
-      <NModal
-        v-model:show="processImageVisible"
-        preset="card"
-        title="业务图"
-        style="width: 1100px; max-width: 95vw"
-        :bordered="false"
-        content-style="padding: 12px;"
-        @update:show="handleProcessImageUpdateShow"
-        @before-leave="handleProcessImageBeforeLeave"
-        @after-leave="handleProcessImageLeave"
-      >
-        <NSpin :show="processImageLoading">
-          <div style="margin: 0; padding: 0; text-align: center">
-            <img
-              v-if="processImageObjectUrl"
-              :src="processImageObjectUrl"
-              alt="业务图"
-              style="display: block; max-width: 100%; width: auto; height: auto; margin: 0 auto; padding: 0"
-            />
-            <NEmpty v-else-if="!processImageLoading" description="暂无流程图，请确认流程已部署" />
-          </div>
-        </NSpin>
       </NModal>
     </template>
   </TableSiderLayout>

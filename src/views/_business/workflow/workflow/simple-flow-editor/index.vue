@@ -48,6 +48,15 @@ const authStore = useAuthStore();
 
 const definitionId = ref((route.query.definitionId as string) || '');
 const processName = ref((route.query.name as string) || '新流程');
+/**
+ * 外部只读访问标志（如发起页【流程图】按钮带 ?readonly=1）
+ * @description 只读时隐藏导入/保存/部署/完整编辑器入口，画布也只响应查看操作
+ */
+const forcedReadonly = computed(() => {
+  const raw = route.query.readonly ?? route.query.view;
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return value === '1' || value === 'true';
+});
 const modelKey = ref('');
 const currentRev = ref<number | null>(null);
 const latestProcVersion = ref(0);
@@ -64,7 +73,9 @@ const canvasRef = ref<InstanceType<typeof FlowCanvas> | null>(null);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const validation = ref<ValidationResult>({ errors: [], warnings: [] });
 
-const isReadonly = computed(() => !hasLoaded.value || Boolean(graph.value?.hasUnsupported) || Boolean(loadError.value));
+const isReadonly = computed(
+  () => forcedReadonly.value || !hasLoaded.value || Boolean(graph.value?.hasUnsupported) || Boolean(loadError.value)
+);
 
 const readonlyHint = computed(() => {
   if (!graph.value?.hasUnsupported) return '';
@@ -546,6 +557,8 @@ function promptIncompatible(reason: string, tags: string[]) {
 }
 
 function maybePromptIncompatible() {
+  // 外部只读查看时不弹「不兼容」引导框，避免查看页把人引到编辑流程
+  if (forcedReadonly.value) return;
   if (graph.value?.hasUnsupported) {
     promptIncompatible('检测到本流程含极简版不支持的元素，图形无法完全还原。', graph.value.unsupportedTags);
   } else if (loadError.value) {
@@ -586,30 +599,39 @@ onMounted(() => {
         </span>
         <span class="sf-name">{{ processName }}</span>
         <span class="sf-version">v{{ latestProcVersion }}</span>
+        <!-- 外部只读访问（发起页【流程图】）的标识 -->
+        <span v-if="forcedReadonly" class="sf-readonly" title="只读模式：仅供查看流程图，不能编辑或部署">只读</span>
         <span v-if="dirty" class="sf-dirty">未保存</span>
       </div>
       <NSpace :size="8">
-        <NButton size="small" @click="openImport">导入XML</NButton>
+        <template v-if="!forcedReadonly">
+          <NButton size="small" @click="openImport">导入XML</NButton>
+        </template>
         <NButton size="small" @click="handleDownload">下载XML</NButton>
-        <NButton size="small" type="primary" :loading="saving" :disabled="isReadonly" @click="handleSave">保存</NButton>
-        <NButton
-          size="small"
-          type="primary"
-          :loading="deploying"
-          :disabled="isReadonly || !definitionId"
-          @click="confirmAndDeploy"
-        >
-          部署
-        </NButton>
-        <!-- 原 definition 页「画流程图」入口迁移到这里：复杂流程仍用完整编辑器 -->
-        <NButton size="small" tertiary title="复杂流程请在这里打开完整 BPMN 设计器" @click="openFullEditor()">
-          完成流程图编辑器
-        </NButton>
+        <template v-if="!forcedReadonly">
+          <NButton size="small" type="primary" :loading="saving" :disabled="isReadonly" @click="handleSave">
+            保存
+          </NButton>
+          <NButton
+            size="small"
+            type="primary"
+            :loading="deploying"
+            :disabled="isReadonly || !definitionId"
+            @click="confirmAndDeploy"
+          >
+            部署
+          </NButton>
+          <!-- 原 definition 页「画流程图」入口迁移到这里：复杂流程仍用完整编辑器 -->
+          <NButton size="small" tertiary title="复杂流程请在这里打开完整 BPMN 设计器" @click="openFullEditor()">
+            完成流程图编辑器
+          </NButton>
+        </template>
       </NSpace>
     </div>
 
     <!-- 导入用的原生文件选择器，藏在页面里由【导入XML】按钮触发 -->
     <input
+      v-if="!forcedReadonly"
       ref="fileInputRef"
       type="file"
       class="sf-file-input"
@@ -620,7 +642,7 @@ onMounted(() => {
     <NAlert v-if="readonlyHint" type="warning" :bordered="false" class="sf-alert">
       <div class="sf-alert-row">
         <span>{{ readonlyHint }}</span>
-        <NButton size="tiny" secondary @click="openFullEditor()">用完整编辑器打开</NButton>
+        <NButton v-if="!forcedReadonly" size="tiny" secondary @click="openFullEditor()">用完整编辑器打开</NButton>
       </div>
     </NAlert>
 
@@ -628,7 +650,7 @@ onMounted(() => {
       <NSpin v-if="loading" size="large" class="sf-loading" />
       <div v-else-if="loadError || !graph" class="sf-empty">
         <p>{{ loadError || '暂无流程图数据' }}</p>
-        <NButton v-if="loadError" size="small" @click="openFullEditor()">用完整编辑器打开</NButton>
+        <NButton v-if="loadError && !forcedReadonly" size="small" @click="openFullEditor()">用完整编辑器打开</NButton>
       </div>
       <FlowCanvas v-else ref="canvasRef" :graph="graph" :readonly="isReadonly" @change="onCanvasChange" />
     </div>
@@ -641,7 +663,9 @@ onMounted(() => {
       <NAlert v-else-if="validation.warnings.length" type="warning" :bordered="false" class="sf-validate">
         <div v-for="(item, index) in validation.warnings.slice(0, 3)" :key="index">{{ item }}</div>
       </NAlert>
-      <span v-else class="sf-ok">校验通过 · 本页是极简版，完整流程请用「完成流程图编辑器」</span>
+      <span v-else class="sf-ok">
+        {{ forcedReadonly ? '只读模式 · 仅供查看流程图' : '校验通过 · 本页是极简版，完整流程请用「完成流程图编辑器」' }}
+      </span>
     </div>
   </div>
 </template>
@@ -699,7 +723,8 @@ onMounted(() => {
 }
 
 .sf-version,
-.sf-dirty {
+.sf-dirty,
+.sf-readonly {
   flex: 0 0 auto;
   padding: 2px 8px;
   border-radius: 10px;
@@ -725,6 +750,11 @@ onMounted(() => {
 .sf-dirty {
   background: #fff4e5;
   color: #b26a00;
+}
+
+.sf-readonly {
+  background: #eef2f7;
+  color: #55637a;
 }
 
 .sf-alert {
