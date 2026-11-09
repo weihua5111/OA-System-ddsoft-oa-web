@@ -120,6 +120,13 @@ interface FormListItem {
    */
   superFormInstanceId?: string;
   /**
+   * 20261109-chenweihua：超级表单实例绑定的「主表单」formDesign 表单 ID（type=6 时有值）。
+   * <p>超级表单只是把一张普通表单包了一层，字段定义与常规表单完全一致：
+   * 步骤设置里要按这个 ID 调 `/admin/formDesign/getFormFields` 拉字段列表，
+   * 否则超级表单项的字段表永远是空的。</p>
+   */
+  mainFormId?: string;
+  /**
    * 20261109-chenweihua：文档的二级类型（type=2 时有值）。
    * <p>取值同 DOCUMENT_TYPE_ONLINE 等常量；'5'=在线文档，
    * 表示这一项绑定的是「在线文档模板文件」而非普通富文本文档。</p>
@@ -320,8 +327,17 @@ const formListData = ref<FormListItem[]>([]);
  */
 const superFormInstanceOptions = ref<{ label: string; value: string }[]>([]);
 /** 实例 id → 展示信息。用于下拉回显（选项未加载时也能显示已绑定的标题） */
-const superFormInstanceMap = ref<Record<string, { title: string; configName: string }>>({});
+const superFormInstanceMap = ref<Record<string, { title: string; configName: string; mainFormId?: string }>>({});
 const superFormLoading = ref(false);
+
+/**
+ * 已尝试拉取过主表单字段的超级表单（key = `超级表单项formId:主表单ID`）。
+ *
+ * <p>为什么要记住：主表单可能确实一个字段都没有，`getFormFieldData` 写回空数组后
+ * 会触发 formConfig 的 deep watch，watch 又看到"字段为空"就会再次请求 —— 无限循环。
+ * 记录一次尝试即可，页面重新挂载后自然重置。</p>
+ */
+const superFormFieldsTried = new Set<string>();
 
 /**
  * 下拉真正使用的选项 = 已加载的实例 + **已绑定的实例**。
@@ -364,7 +380,9 @@ async function loadSuperFormInstances(keyword?: string) {
       const id = String(row.id ?? '');
       const title = String(row.title ?? '').trim() || `超级表单 ${id}`;
       const configName = String(row.configName ?? '').trim();
-      map[id] = { title, configName };
+      // mainFormId：后端列表行带回的主表单ID，绑定后用它拉字段列表
+      const mainFormId = String(row.mainFormId ?? '').trim();
+      map[id] = { title, configName, mainFormId };
       return { label: configName ? `${title}（${configName}）` : title, value: id };
     });
     superFormInstanceMap.value = map;
@@ -428,13 +446,82 @@ function bindSuperFormInstance(source: 'custom' | 'one', instanceId: string | nu
       shareStepName: '',
       fields: [],
       source,
-      superFormInstanceId: instanceId
+      superFormInstanceId: instanceId,
+      // 主表单ID：超级表单内层就是一张普通 formDesign 表单，字段列表按它去拉
+      mainFormId: meta?.mainFormId || ''
     });
+    // 重新绑定允许重新拉一次主表单字段（之前可能因主表单掉线等原因失败过）
+    superFormFieldsTried.clear();
+    // 立刻拉一次主表单字段并展示，不必等父组件回灌 formConfig 触发的 deep watch
+    loadSuperFormFields(formListData.value[formListData.value.length - 1]);
   }
 
   syncFormListToAllFlowNodeData(formListData.value);
   initDefaultForm();
   syncFormListToParent();
+}
+
+/**
+ * 解析超级表单项对应的「主表单」ID。
+ *
+ * <p>超级表单只是把一张普通 formDesign 表单（主表单）包了一层，字段定义与常规表单完全一致，
+ * 所以字段列表要按主表单ID 去 `/admin/formDesign/getFormFields` 拉取。<br>
+ * 优先用绑定/持久化时记下的 `mainFormId`；老数据（功能改造前保存的步骤）没有这个字段，
+ * 就用实例列表接口带回的 `mainFormId` 兜底并回填，避免重复解析。</p>
+ */
+function resolveSuperFormMainFormId(record: FormListItem): string {
+  const fromRecord = String(record.mainFormId ?? '').trim();
+  if (fromRecord) return fromRecord;
+  const instanceId = String(record.superFormInstanceId ?? '').trim();
+  if (!instanceId) return '';
+  const fromMap = String(superFormInstanceMap.value[instanceId]?.mainFormId ?? '').trim();
+  if (fromMap) {
+    record.mainFormId = fromMap;
+  }
+  return fromMap;
+}
+
+/**
+ * 解析超级表单项对应的「主表单」ID（异步，带老数据兜底）。
+ *
+ * <p>先走 {@link resolveSuperFormMainFormId} 的同步解析；<br>
+ * 若老数据没有 mainFormId、实例又不在实例列表首屏 100 条里，就按实例标题回查一次列表接口，
+ * 从命中的行里取 mainFormId 并回填到表单项上（只对老数据发生，命中一次后不再请求）。</p>
+ */
+async function resolveSuperFormMainFormIdAsync(record: FormListItem): Promise<string> {
+  const direct = resolveSuperFormMainFormId(record);
+  if (direct) return direct;
+  const instanceId = String(record.superFormInstanceId ?? '').trim();
+  const title = String(record.formName ?? '').trim();
+  if (!instanceId || !title) return '';
+  const { data, error } = await fetchSuperFormInstancePage({ pageNum: 1, pageSize: 50, title });
+  if (error) return '';
+  const rows = Array.isArray(data?.rows) ? (data.rows as any[]) : [];
+  const hit = rows.find(row => String(row.id) === instanceId);
+  const mainFormId = String(hit?.mainFormId ?? '').trim();
+  if (!mainFormId) return '';
+  record.mainFormId = mainFormId;
+  superFormInstanceMap.value = {
+    ...superFormInstanceMap.value,
+    [instanceId]: { title, configName: String(hit?.configName ?? ''), mainFormId }
+  };
+  return mainFormId;
+}
+
+/**
+ * 拉取超级表单绑定的主表单字段，并写回该超级表单项的 fields。
+ *
+ * <p>写回后由 syncDefaultFormFieldsToColumnData() 同步到字段表格；
+ * 用 superFormFieldsTried 防止"主表单本来就没有字段"时被 deep watch 反复触发请求。</p>
+ */
+async function loadSuperFormFields(record: FormListItem): Promise<void> {
+  const mainFormId = await resolveSuperFormMainFormIdAsync(record);
+  if (!mainFormId) return;
+  const key = `${record.formId}:${mainFormId}`;
+  if (superFormFieldsTried.has(key)) return;
+  superFormFieldsTried.add(key);
+  // targetFormId 传超级表单项的 formId，让 getFormFieldData 把字段写到超级表单项上
+  await getFormFieldData(mainFormId, '', record.formId);
 }
 
 // ==================== 在线文档模板（20261109 新增） ====================
@@ -723,9 +810,21 @@ function formRowClick(record: FormListItem) {
         // 点行空白处：切换 activeFormId 并刷新下方"组件属性设置"字段
         defaultType.value = Number(record.type) || record.type;
         activeFormId.value = record.formId;
-        // 【20261109-chenweihua】超级表单 / 在线文档模板没有 formDesign 字段，
-        // 不能去拉 /admin/formDesign/getFormFields（会拿到空数组并报错刷屏）。
-        // 这类项没有字段配置区，直接清空字段视图即可。
+        // 【20261109-chenweihua】超级表单（type=6）字段完全来自它绑定的主表单：
+        // 主表单就是一张普通 formDesign 表单，所以这里和常规表单一样展示字段列表，
+        // 只是要用「主表单ID」去请求、把结果写回超级表单项（formId 是 sf_<实例id>）。
+        if (Number(record.type) === Number(FORM_TYPE_SUPER_FORM)) {
+          const superTarget = formListData.value.find(f => f.formId === record.formId);
+          if (superTarget && Array.isArray(superTarget.fields) && superTarget.fields.length > 0) {
+            formColumnData.value = superTarget.fields;
+          } else {
+            formColumnData.value = [];
+            loadSuperFormFields(record);
+          }
+          return;
+        }
+        // 在线文档模板等其它类型没有 formDesign 字段，
+        // 不能去拉 /admin/formDesign/getFormFields（会拿到空数组并报错刷屏），直接清空字段视图
         if (Number(record.type) !== 1) {
           formColumnData.value = [];
           return;
@@ -2653,8 +2752,13 @@ function addDocument() {
  *
  * 字段兼容处理：后端字段使用 camelCase 命名（fieldId/fieldName/fieldType/...），
  * 这里做最低限度的字段归一化，确保字段表格能正常显示。
+ *
+ * @param formId       真正去后端拉字段的表单ID（超级表单传它绑定的主表单ID）
+ * @param formVersion  表单版本（仅用于日志/兼容，后端按 formId 取最新版本）
+ * @param targetFormId 字段写回 formListData 中的哪一项；默认就是 formId。
+ *                     超级表单项的 formId 是 `sf_<实例id>`，与主表单ID 不同，必须显式指定。
  */
-async function getFormFieldData(formId: string, formVersion: string) {
+async function getFormFieldData(formId: string, formVersion: string, targetFormId?: string) {
   try {
     const res: any = await getFormFields(formId);
     // 20260706-陈伟华-修复：axios-retry 在多次重试失败后会 resolve 一个伪对象
@@ -2685,8 +2789,8 @@ async function getFormFieldData(formId: string, formVersion: string) {
     // 归一化字段结构
     const normalized: FormFieldItem[] = rawList.map((f: any) => normalizeFormField(f));
 
-    // 将字段写入对应的 formList 条目
-    const target = formListData.value.find(item => item.formId === formId);
+    // 将字段写入对应的 formList 条目（超级表单：targetFormId 是 sf_xxx，formId 是主表单ID）
+    const target = formListData.value.find(item => item.formId === (targetFormId || formId));
     if (target) {
       target.fields = normalized;
     }
@@ -2777,7 +2881,26 @@ function initDefaultForm() {
  * 避免覆盖用户点击"非默认表单"行时所看到的字段。
  */
 function syncDefaultFormFieldsToColumnData() {
-  const def = formListData.value.find(f => f.defaultForm && Number(f.type) === 1);
+  // 【20261109-chenweihua】超级表单（type=6）也要参与默认表单的字段展示：
+  // 它内层就是一张普通 formDesign 表单（主表单），字段定义与常规表单完全一致。
+  const def = formListData.value.find(
+    f => f.defaultForm && (Number(f.type) === 1 || Number(f.type) === Number(FORM_TYPE_SUPER_FORM))
+  );
+  // 当前字段表格将要展示的那一项：用户点中的那一行优先（非默认表单），否则用默认表单。
+  // 注意不能用 def 优先 —— 否则会给用户没在看的那张超表拉字段，还会把 formColumnData 抢过去。
+  const activeFormForFocus = activeFormId.value
+    ? formListData.value.find(f => f.formId === activeFormId.value)
+    : undefined;
+  const focusForm = activeFormForFocus || def;
+  // 超级表单首次进入 / 刚绑定时 fields 还是空的 → 异步按主表单补拉；
+  // loadSuperFormFields 内部有去重，主表单确实无字段时也不会被 deep watch 反复触发。
+  if (
+    focusForm &&
+    Number(focusForm.type) === Number(FORM_TYPE_SUPER_FORM) &&
+    !(Array.isArray(focusForm.fields) && focusForm.fields.length > 0)
+  ) {
+    loadSuperFormFields(focusForm);
+  }
   const activeMatchesDefault = activeFormId.value && def && activeFormId.value === def.formId;
   const activeNoLongerExists = activeFormId.value && !formListData.value.some(f => f.formId === activeFormId.value);
 
@@ -2785,7 +2908,7 @@ function syncDefaultFormFieldsToColumnData() {
     // 用户没主动选其他表单 / 选中的就是默认表单 / 选中的表单已不存在 → 同步到 defaultForm
     if (def) {
       formColumnData.value = def.fields || [];
-      defaultType.value = 1;
+      defaultType.value = Number(def.type) || 1;
       activeFormId.value = def.formId;
     } else {
       formColumnData.value = [];
@@ -2798,7 +2921,7 @@ function syncDefaultFormFieldsToColumnData() {
     const activeForm = formListData.value.find(f => f.formId === activeFormId.value);
     if (activeForm) {
       formColumnData.value = activeForm.fields || [];
-      defaultType.value = 1;
+      defaultType.value = Number(activeForm.type) || 1;
     }
   }
 }
@@ -3779,16 +3902,19 @@ watch(
       // 这里增加兜底：formListData 有数据 且 activeFormId 为空（未选中任何行） 且 当前字段表格为空，
       // 就主动把 activeFormId 指向第一个 type===1 的表单（没有就第一个），并加载它的字段。
       const firstType1 = formListData.value.find(f => Number(f.type) === 1);
-      const fallbackTarget = def || firstType1 || formListData.value[0];
+      // 超级表单（type=6）同样有字段（来自主表单），没有常规表单时它才是兜底目标
+      const firstSuperForm = formListData.value.find(f => Number(f.type) === Number(FORM_TYPE_SUPER_FORM));
+      const firstFieldForm = firstType1 || firstSuperForm;
+      const fallbackTarget = def || firstFieldForm || formListData.value[0];
 
       if (!activeFormId.value && fallbackTarget) {
         // 把第一个表单设置为"当前选中行"，这样无需用户点击就能直接看到字段
         activeFormId.value = fallbackTarget.formId;
-        // 仅在确实没有任何默认表单时，把第一个 type=1 表单标成默认，避免下方分支跳过同步。
+        // 仅在确实没有任何默认表单时，把第一个有字段的表单标成默认，避免下方分支跳过同步。
         // 注意：必须用 hasAnyDefault 而非 def——def 可能是 type≠1 的共享默认，
         //       这种情况下绝不能再标第二张默认（违反"只能有一个"契约）。
-        if (!hasAnyDefault && firstType1) {
-          firstType1.defaultForm = true;
+        if (!hasAnyDefault && firstFieldForm) {
+          firstFieldForm.defaultForm = true;
         }
       }
 
@@ -3878,7 +4004,8 @@ const showMoreFormSetting = computed(() => formListData.value.length > 1);
 // 之前只有 defaultForm=true 时才显示，导致点非默认表单行时下方区域不出现。
 // 现在 formColumnData 总是同步用户点击的表单（或默认表单）的字段，无论哪个都应可见。
 const showFormFieldSetting = computed(() => {
-  return formListData.value.some(f => Number(f.type) === 1);
+  // 常规表单（type=1）和超级表单（type=6，字段来自其主表单）都要显示字段配置区
+  return formListData.value.some(f => Number(f.type) === 1 || Number(f.type) === Number(FORM_TYPE_SUPER_FORM));
 });
 
 /**
