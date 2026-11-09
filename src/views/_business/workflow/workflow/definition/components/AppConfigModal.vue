@@ -141,7 +141,7 @@ async function load() {
       fetchGetAppConfig(definitionId).then(unwrap)
     ]);
 
-    // 3. 只留 form 部分给「统计字段」下拉用
+    // 3. 只留 form 部分给「字段清单」的步骤/表单联动下拉用
     const nodeData: Record<string, any> = {};
     const items: any[] = Array.isArray((batchRes as any)?.items) ? (batchRes as any).items : [];
     items.forEach((item: any) => {
