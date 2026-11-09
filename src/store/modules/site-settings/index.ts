@@ -9,7 +9,7 @@
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
 import { ConfigType, fetchUserConfig, saveUserConfig } from '@/service/api/system/user-config';
-import { DEFAULTS, applySiteSettingsDom, getSiteSettings } from '@/utils/site-settings';
+import { DEFAULTS, applySiteSettingsDom, getSiteSettings, saveSiteSettingsCache } from '@/utils/site-settings';
 import { SetupStoreId } from '@/enum';
 
 /** 站点配置的 JSON 结构 */
@@ -31,7 +31,8 @@ export const useSiteSettingsStore = defineStore(SetupStoreId.SiteSettings, () =>
   /** 将当前状态持久化到后端，并即时应用到浏览器标题 / Loading 屏文字 */
   async function persist() {
     const data: SiteConfigData = { title: title.value, loadingText: loadingText.value, logoUrl: logoUrl.value };
-    // 先同步到 DOM，再保存到后端（后端为唯一权威源，保存成功才提示成功）
+    // 先同步到本地缓存与 DOM，再保存到后端（后端为唯一权威源，保存成功才提示成功）
+    saveSiteSettingsCache(data);
     applySiteSettingsDom(data);
     try {
       await saveUserConfig(ConfigType.SITE, JSON.stringify(data));
@@ -62,7 +63,10 @@ export const useSiteSettingsStore = defineStore(SetupStoreId.SiteSettings, () =>
         title.value = data.title || DEFAULTS.title;
         loadingText.value = data.loadingText || DEFAULTS.loadingText;
         logoUrl.value = data.logoUrl || DEFAULTS.logoUrl;
-        applySiteSettingsDom({ title: title.value, loadingText: loadingText.value, logoUrl: logoUrl.value });
+        const settings: SiteConfigData = { title: title.value, loadingText: loadingText.value, logoUrl: logoUrl.value };
+        // 后台校准成功后立即刷新本地缓存，下次启动首帧直接使用最新值
+        saveSiteSettingsCache(settings);
+        applySiteSettingsDom(settings);
       }
     } catch {
       // 加载失败（如未登录），重置 loaded 标志，允许后续重试
