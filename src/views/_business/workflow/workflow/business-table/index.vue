@@ -11,14 +11,14 @@
  * 4. 步骤条：按应用配置勾选的步骤展示，位置（上/左）与样式（默认/迷你/菜单/tab）可配，
  *    每项显示 "步骤名(实例数)"，点击后按该步骤过滤数据；已办结按流程结束过滤；
  *    位置=上时与筛选/新建同一行，位置=左时占左侧整列并铺满内容区高度；
- * 5. 搜索项默认收起（对齐 /oa/contract/list），标题搜索与搜索按钮同样收进折叠区，
- *    含标题、新建人、时间段、分类、步骤及「设为搜索」的表单字段；
+ * 5. 搜索项与漏斗、新建同处工具栏一行：标题、新建人、时间段、分类、步骤及「设为搜索」的表单字段；
+ *    文本输入停顿 300ms 自动查询，下拉/日期/人员选择后立即查询（不设搜索、重置按钮）；
  * 6. 表格列 = 固定流程属性 + 开启的表单字段，计算列在底部做合计；
  * 7. 右上角「新建」复用流程原发起逻辑：开启「使用帮助」先进入帮助页，否则直接发起并打开办理详情。
  *
  * 数据的分页、合计、动态统计、步骤计数全部由后端数据库侧完成，前端只渲染当前页。
  */
-import { type VNode, computed, h, onMounted, ref } from 'vue';
+import { type VNode, computed, h, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NButton, NDataTable, NDatePicker, NIcon, NInput, NPagination, NSelect, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -448,31 +448,40 @@ async function loadFilters() {
   }
 }
 
-/** 搜索：回到第一页 */
+/** 输入类筛选的自动查询防抖时长（毫秒）：停顿后再请求，避免每敲一个字都查库 */
+const FILTER_DEBOUNCE = 300;
+/** 防抖定时器句柄：同时只允许一个待执行的自动查询 */
+let filterTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** 搜索：立即查询并回到第一页，同时取消待执行的防抖任务 */
 function handleSearch() {
+  if (filterTimer) {
+    clearTimeout(filterTimer);
+    filterTimer = null;
+  }
   page.value = 1;
   loadPage();
 }
+
+/** 输入类筛选（标题、表单字段）：输入停顿 FILTER_DEBOUNCE 后自动查询 */
+function scheduleSearch() {
+  if (filterTimer) clearTimeout(filterTimer);
+  filterTimer = setTimeout(() => {
+    filterTimer = null;
+    handleSearch();
+  }, FILTER_DEBOUNCE);
+}
+
+/** 页面卸载时清理未执行的防抖任务，避免组件销毁后仍发起请求 */
+onBeforeUnmount(() => {
+  if (filterTimer) clearTimeout(filterTimer);
+});
 
 /** 切换步骤：回到第一页重新查询（点当前项不重复请求） */
 function handleStepClick(key: string) {
   if (activeStep.value === key) return;
   activeStep.value = key;
-  page.value = 1;
-  loadPage();
-}
-
-/** 重置：清空全部条件后重新查询 */
-function handleReset() {
-  keyword.value = '';
-  starter.value = null;
-  starterName.value = '';
-  dateRange.value = null;
-  businessType.value = null;
-  currentStepName.value = null;
-  fieldFilters.value = {};
-  page.value = 1;
-  loadPage();
+  handleSearch();
 }
 
 /** 分页 */
@@ -487,43 +496,53 @@ function handlePageSizeChange(value: number) {
   loadPage();
 }
 
-/** 表单字段搜索输入 */
+/** 表单字段搜索输入：防抖后自动查询 */
 function setFieldFilter(fieldId: string, value: string) {
   fieldFilters.value = { ...fieldFilters.value, [fieldId]: value };
+  scheduleSearch();
 }
 
-/** 关键词输入（NInput 的 update:value 直接回写） */
+/** 标题关键词输入：防抖后自动查询 */
 function handleKeywordChange(value: string) {
   keyword.value = value;
+  scheduleSearch();
 }
 
 /**
  * 新建人确认：后端 starter 存的是 `sys_user:{id}`，这里按同一格式回填；
- * 只取第一个人员（单选），并记录展示名称。
+ * 只取第一个人员（单选），并记录展示名称；选完立即查询。
  */
 function handleStarterConfirm(users: any[]) {
   const user = users?.[0];
   if (!user) return;
   starter.value = `sys_user:${user.id}`;
   starterName.value = String(user.name || '');
+  handleSearch();
 }
 
-/** 清空新建人筛选：选中后点按钮右侧的 ×，与其它可清空筛选项行为一致（点「搜索」生效） */
+/** 清空新建人筛选：选中后点按钮右侧的 ×，清空后立即查询 */
 function handleStarterClear() {
   starter.value = null;
   starterName.value = '';
+  handleSearch();
 }
 
+/** 业务分类：选择/清空后立即查询 */
 function handleBusinessTypeChange(value: string | number | null) {
   businessType.value = value === null || value === undefined ? null : String(value);
+  handleSearch();
 }
 
+/** 业务步骤：选择/清空后立即查询 */
 function handleStepNameChange(value: string | number | null) {
   currentStepName.value = value === null || value === undefined ? null : String(value);
+  handleSearch();
 }
 
+/** 新建时间范围：选择/清空后立即查询 */
 function handleDateRangeChange(value: [number, number] | null) {
   dateRange.value = value;
+  handleSearch();
 }
 
 /**
@@ -726,9 +745,9 @@ onMounted(async () => {
                 <SvgIcon icon="mdi:chevron-down" class="bt-icon bt-toggle__arrow" />
               </button>
 
-              <!-- 点漏斗后在下方浮层展示筛选条件，不再撑高工具栏 -->
+              <!-- 筛选条件内联在工具栏同一行：输入/选择后自动查询，不再需要搜索、重置按钮 -->
               <div v-if="filtersOpen" class="bt-filter-panel">
-                <!-- 标题搜索与搜索按钮也收进折叠区：默认只显示漏斗按钮 -->
+                <!-- 标题搜索：输入停顿后自动搜索 -->
                 <NInput
                   :value="keyword"
                   class="bt-filter-input"
@@ -775,7 +794,7 @@ onMounted(async () => {
                   clearable
                   @update:value="handleStepNameChange"
                 />
-                <!-- 表单字段搜索项：只渲染「设为搜索」打开的字段 -->
+                <!-- 表单字段搜索项：只渲染「设为搜索」打开的字段，输入停顿后自动搜索 -->
                 <NInput
                   v-for="field in searchFields"
                   :key="field.fieldId"
@@ -786,9 +805,6 @@ onMounted(async () => {
                   @update:value="value => setFieldFilter(field.fieldId, value)"
                   @keyup.enter="handleSearch"
                 />
-                <!-- 搜索按钮同样收进折叠区，与「重置」成对出现 -->
-                <NButton type="primary" @click="handleSearch">搜索</NButton>
-                <NButton @click="handleReset">重置</NButton>
               </div>
             </div>
 
@@ -1239,64 +1255,25 @@ onMounted(async () => {
   padding-bottom: 8px;
 }
 
+/* 漏斗按钮与筛选区直接作为工具栏子项，保证与新建按钮在同一行 */
 .bt-toolbar__left {
-  position: relative;
+  display: contents;
+}
+
+/*
+筛选区：内联在工具栏里（不再悬浮、不再独占一行）
+- flex: 1 1 auto + min-width: 0 让它占据剩余宽度，与新建按钮始终同一行；
+- 控件过多时在筛选区内部换行，不会把新建按钮挤到下一行。
+*/
+.bt-filter-panel {
   display: flex;
-  flex: 0 1 auto;
-  /* 漏斗按钮始终与新建按钮同一行 */
-  flex-wrap: nowrap;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   justify-content: flex-end;
   min-width: 0;
-}
-
-/* 筛选浮层：点漏斗后在按钮下方展开，浮在表格上方，不撑高工具栏 */
-.bt-filter-panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 20;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  justify-content: flex-end;
-  width: max-content;
-  max-width: 720px;
-  padding: 12px;
-  background-color: #fff;
-  border: 1px solid #eef0f3;
-  border-radius: 8px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
-}
-
-/*
-位置=左：筛选条件不再悬浮（位置=上保持原来的悬浮浮层，行为不变）。
-- display: contents 让漏斗按钮与筛选区直接成为工具栏的子项；
-- 工具栏允许换行，筛选区独占一行、平铺在工具栏下方，表格随之下移不被遮挡；
-- 展开/收起逻辑不变（位置=左时初始化默认展开，见 onMounted）。
-*/
-.bt-layout.pos-left .bt-toolbar {
-  flex-wrap: wrap;
-}
-
-.bt-layout.pos-left .bt-toolbar__left {
-  display: contents;
-}
-
-.bt-layout.pos-left .bt-filter-panel {
-  position: static;
-  order: 3;
-  flex: 1 1 100%;
-  justify-content: flex-start;
-  width: auto;
-  max-width: none;
   padding: 0;
-  background-color: transparent;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
 }
 
 /* 新建人按钮：宽度与其它筛选项一致 */
