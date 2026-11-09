@@ -8,9 +8,10 @@
  *   排查半天才发现是路由布局的问题，不是菜单配置的问题）。
  *
  * 规则（任一不满足即退出码 1，阻断提交与构建）：
- *   1. src/router/routes 下手工登记的 layout.blank$view.X 路由，路径必须逐条登记在
- *      下方 ALLOWED_STANDALONE_PATHS 中，并写明"为什么它不会被菜单/标签栏打开"。
- *      没登记说明新增的页面很可能是业务页 —— 这类页面必须用 layout.base。
+ *   1. src/router/routes 下手工登记的、以及 src/router/elegant/routes.ts 生成出来的
+ *      layout.blank$view.X 路由，路径必须逐条登记在下方 ALLOWED_STANDALONE_PATHS 中，
+ *      并写明"为什么它不会被菜单/标签栏打开"。没登记说明新增的页面很可能是业务页 ——
+ *      这类页面必须用 layout.base（生成路由则改 elegant-router 的布局配置）。
  *   2. 双模式名单（src/constants/dual-mode-routes.ts）里的页面必须用 layout.base 承载，
  *      因为它们的设计前提就是"菜单点击 → 完整框架 + 标签栏"。
  *   3. layout.blank 的父级聚合路由（component: 'layout.blank' + children）只允许是
@@ -28,6 +29,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROUTE_DIR = path.join(ROOT, 'src/router/routes');
+const GENERATED_ROUTES_FILE = path.join(ROOT, 'src/router/elegant/routes.ts');
 const DUAL_MODE_FILE = path.join(ROOT, 'src/constants/dual-mode-routes.ts');
 
 /**
@@ -154,33 +156,32 @@ function getStaticPath(routePath) {
 const blankViewRoutes = [];
 const blankParentPrefixes = [];
 
-for (const file of listRouteFiles(ROUTE_DIR)) {
-  // elegant/routes.ts 是生成产物，布局由生成器配置决定，不参与手工登记校验
-  const isGenerated = file.endsWith(path.join('elegant', 'routes.ts'));
+// 手工路由 + elegant 生成路由一起查：生成路由的布局来自 elegant-router 配置，
+// 配置一旦把业务页生成成 blank，同样会复现"配了 tab 却不进标签栏"，不能漏。
+const ROUTE_FILES = [...listRouteFiles(ROUTE_DIR), GENERATED_ROUTES_FILE].filter(file => fs.existsSync(file));
 
-  if (!isGenerated) {
-    const code = stripComments(fs.readFileSync(file, 'utf8'));
-    const blankViewRe = /component:\s*'layout\.blank\$view\.([^']+)'/g;
-    let match = blankViewRe.exec(code);
-    while (match) {
-      const head = readNearestRouteHead(code, match.index);
-      blankViewRoutes.push({
-        view: match[1],
-        name: head.name,
-        path: head.path,
-        file: path.relative(ROOT, file)
-      });
-      match = blankViewRe.exec(code);
-    }
+for (const file of ROUTE_FILES) {
+  const code = stripComments(fs.readFileSync(file, 'utf8'));
+  const blankViewRe = /component:\s*'layout\.blank\$view\.([^']+)'/g;
+  let match = blankViewRe.exec(code);
+  while (match) {
+    const head = readNearestRouteHead(code, match.index);
+    blankViewRoutes.push({
+      view: match[1],
+      name: head.name,
+      path: head.path,
+      file: path.relative(ROOT, file)
+    });
+    match = blankViewRe.exec(code);
+  }
 
-    // 父级聚合路由：component: 'layout.blank'（不带 $view）+ children
-    const blankParentRe = /component:\s*'layout\.blank'/g;
+  // 父级聚合路由：component: 'layout.blank'（不带 $view）+ children
+  const blankParentRe = /component:\s*'layout\.blank'/g;
+  match = blankParentRe.exec(code);
+  while (match) {
+    const head = readNearestRouteHead(code, match.index);
+    if (head.path) blankParentPrefixes.push({ ...head, file: path.relative(ROOT, file) });
     match = blankParentRe.exec(code);
-    while (match) {
-      const head = readNearestRouteHead(code, match.index);
-      if (head.path) blankParentPrefixes.push({ ...head, file: path.relative(ROOT, file) });
-      match = blankParentRe.exec(code);
-    }
   }
 }
 
