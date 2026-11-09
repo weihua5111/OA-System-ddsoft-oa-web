@@ -13,7 +13,7 @@
  * 5. 搜索项默认收起（对齐 /oa/contract/list），含标题、新建人、时间段、分类、步骤及
  *    「设为搜索」的表单字段；
  * 6. 表格列 = 固定流程属性 + 开启的表单字段，计算列在底部做合计；
- * 7. 右上角「新建」复用流程原发起逻辑（fetchStartProcess + 打开办理详情）。
+ * 7. 右上角「新建」复用流程原发起逻辑：开启「使用帮助」先进入帮助页，否则直接发起并打开办理详情。
  *
  * 数据的分页、合计、动态统计、步骤计数全部由后端数据库侧完成，前端只渲染当前页。
  */
@@ -34,6 +34,8 @@ import {
   fetchGetAppConfig
 } from '@/service/api/workflow/model';
 import SvgIcon from '@/components/custom/svg-icon.vue';
+// 复用发起页「使用帮助」判定：开启时先进入帮助页，由帮助页的「立即在线办理」发起
+import { isHelpEnabled } from '../hall-config/config';
 
 const route = useRoute();
 const message = useMessage();
@@ -461,8 +463,10 @@ function summaryRow(): Record<string, any> {
 const creating = ref(false);
 
 /**
- * 新建业务：与发起流程完全一致 —— fetchStartProcess 拿实例 ID，
- * 再新标签打开办理详情页（参数格式对齐 hall-config/preview 的 applyNow）。
+ * 新建业务：完全复用流程原发起逻辑。
+ * 1. 流程开启了「使用帮助」时先进入帮助详情页，由帮助页的「立即在线办理」发起（与发起页一致）；
+ * 2. 未开启时按原逻辑直接发起：fetchStartProcess 拿实例 ID，再打开办理详情页。
+ * 窗口统一「先同步开占位窗口、拿到结果再写地址」，避免 window.open 在 await 之后被浏览器拦截。
  */
 async function handleCreate() {
   if (creating.value) return;
@@ -471,11 +475,27 @@ async function handleCreate() {
     message.error('未获取到流程定义标识，请刷新页面重试');
     return;
   }
-  // 先同步打开空窗口：window.open 放到 await 之后调用会被浏览器判定为非用户手势而拦截，
-  // 结果是「已发起」却没有办理详情页。这里先占位，拿到实例后把地址写进该窗口。
   const popup = window.open('', '_blank');
   creating.value = true;
   try {
+    // 使用帮助开关：查询失败按未开启处理，不能因配置服务抖动堵住发起入口
+    let helpEnabled = false;
+    try {
+      helpEnabled = await isHelpEnabled(modelId.value);
+    } catch {
+      helpEnabled = false;
+    }
+    if (helpEnabled) {
+      // 参数与发起页跳转帮助页完全一致：procKey 供「立即在线办理」发起时使用，_full 保证全屏
+      const query = new URLSearchParams({
+        definitionId: modelId.value,
+        name: filterOptions.value?.modelName || '',
+        procKey,
+        _full: '1'
+      });
+      openInPopup(`/workflow/workflow/hall-config/preview?${query.toString()}`, popup);
+      return;
+    }
     const res = await fetchStartProcess({
       procId: modelId.value,
       procKey,
@@ -496,17 +516,21 @@ async function handleCreate() {
       `?instanceId=${encodeURIComponent(instanceId)}` +
       `&procId=${encodeURIComponent(String(procId))}` +
       `&stepId=&taskId=&view=true`;
-    if (popup && !popup.closed) {
-      popup.location.href = url;
-    } else {
-      // 占位窗口被用户或浏览器关掉时再尝试一次
-      window.open(url, '_blank');
-    }
+    openInPopup(url, popup);
   } catch {
     popup?.close();
     message.error('流程发起失败，请重试');
   } finally {
     creating.value = false;
+  }
+}
+
+/** 把地址写入事先打开的占位窗口；占位窗口被关掉时再尝试新开一个 */
+function openInPopup(url: string, popup: Window | null) {
+  if (popup && !popup.closed) {
+    popup.location.href = url;
+  } else {
+    window.open(url, '_blank');
   }
 }
 
@@ -883,7 +907,7 @@ onMounted(async () => {
   gap: 6px;
   align-items: center;
   padding: 6px 10px;
-  font-size: 13px;
+  font-size: 14px;
   color: #4e5969;
   cursor: pointer;
   background: none;
@@ -1137,7 +1161,7 @@ onMounted(async () => {
   border-left-color: #007aff;
 }
 
-/* 工具栏：筛选条与「新建」同一行 */
+/* 工具栏：筛选条与「新建」一起靠右，新建在最右 */
 .bt-content {
   min-width: 0;
 }
@@ -1147,7 +1171,7 @@ onMounted(async () => {
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding-bottom: 12px;
 }
 
@@ -1157,6 +1181,7 @@ onMounted(async () => {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+  justify-content: flex-end;
   min-width: 0;
 }
 
