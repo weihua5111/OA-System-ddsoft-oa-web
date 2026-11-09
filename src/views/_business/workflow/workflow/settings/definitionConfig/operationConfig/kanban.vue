@@ -661,8 +661,16 @@ function hideEdittable(index: number, label: string, type: string) {
 <style lang="less" scoped>
 .n-form-item {
   height: auto;
-  /* 压缩表单项之间的默认 24px 空白 */
-  margin-bottom: 10px;
+  /* 压缩两个表单项之间的默认 24px 空白 */
+  margin-bottom: 2px;
+}
+/* 2026-11-09：NFormItem 会为校验提示预留 24px 高的空容器，这里无校验，直接隐藏去掉多余上下间距 */
+.n-form-item :deep(.n-form-item-feedback-wrapper) {
+  display: none;
+}
+/* 顶部标签容器：无 label 时不占位，这里顺带把 label 下方 6px 内边距也去掉 */
+.n-form-item :deep(.n-form-item-label) {
+  padding-bottom: 0;
 }
 .funConfigItem {
   margin-left: 20px;
@@ -678,7 +686,7 @@ function hideEdittable(index: number, label: string, type: string) {
   gap: 8px;
 }
 .column-config__list {
-  margin-top: 6px;
+  margin-top: 4px;
 }
 /* 固定流程属性：7 项横向排一行，窄屏时自动换行兜底 */
 .column-config__fixed-row {
@@ -686,7 +694,7 @@ function hideEdittable(index: number, label: string, type: string) {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 .column-config__fixed-item {
   display: flex;
@@ -703,7 +711,11 @@ function hideEdittable(index: number, label: string, type: string) {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
+}
+/* 最后一行不再留底部空白 */
+.column-config__row:last-child {
+  margin-bottom: 0;
 }
 /* 上传图标容器：flex 布局让按钮与外层行垂直居中，不再撑宽 */
 .column-config__upload {
