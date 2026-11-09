@@ -110,7 +110,9 @@ function hideDropdown() {
  * 20261109-chenweihua：新窗口打开当前 tab。
  * URL 追加 `_full=1`，base-layout/index.vue 的 isFullscreenContent 已有对应判断，
  * 会直接进入全屏无导航模式（菜单"新浏览器窗口"打开走的也是这套参数）。
- * 使用 window.open 的第二个参数让浏览器新窗口打开，新窗口不带标签页导航栏。
+ * 用临时 a[target=_blank] 触发，浏览器会开在自带的新页签里；
+ * 不用 window.open(url, '_blank', 'noopener,noreferrer')，带 features 参数时
+ * Chrome/Firefox 会当成弹出窗口（独立小窗口）而不是页签。
  */
 function openTabInNewWindow() {
   const tab = tabs.find(item => item.id === props.tabId);
@@ -118,7 +120,15 @@ function openTabInNewWindow() {
 
   const url = new URL(tab.fullPath, window.location.origin);
   url.searchParams.set('_full', '1');
-  window.open(url.toString(), '_blank', 'noopener,noreferrer');
+
+  const link = document.createElement('a');
+  link.href = url.toString();
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }
 
 const dropdownAction: Record<App.Global.DropdownKey, () => void> = {

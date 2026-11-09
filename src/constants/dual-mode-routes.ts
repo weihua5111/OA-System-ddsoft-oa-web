@@ -42,7 +42,13 @@ export const DUAL_MODE_ROUTES: DualModeRoute[] = [
   // 直接访问、配置页预览按钮新窗口、发起页跳转三种进入方式都是全屏铺满。
   { name: 'workflow_hall_config_preview', path: '/workflow/workflow/hall-config/preview' },
   // 20260817-WorkAi 企业级办公 Agent 平台（双模式：菜单带导航 / 直接访问全屏）
-  { name: 'workai', path: '/workai' }
+  { name: 'workai', path: '/workai' },
+  // 20261109-chenweihua：办公管理（应用独立页）改为框架布局承载。
+  // 菜单「办公管理」的打开方式是 tab标签页，必须能在顶部标签栏内打开；
+  // 地址栏直连、外部入口不带 _nav 时仍按独立访问页全屏，观感与改造前一致。
+  { name: 'wecom-apps-standalone', path: '/wecom/apps-standalone' },
+  // 20261109-chenweihua：服务页后台配置同理，菜单「后台服务配置」配的是 tab标签页。
+  { name: 'wecom-services-config', path: '/wecom/services-config' }
 ];
 
 /** 按路由名快速判断（BaseLayout 使用） */

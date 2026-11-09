@@ -462,13 +462,16 @@ const customRoutes: ManualRoute[] = [
   // /wecom/apps 复用 view.wecom 外壳，必然渲染左侧 div.wecom-side-nav；
   // 本路由复用同一个应用内容组件（components/wecom-apps.vue），
   // 由薄页面 wecom-apps-standalone.vue 直接挂载，不引入外壳 → 侧栏不出现。
-  // 与 /wecom/apps 并存，互不影响；layout.blank 保证全屏无系统框架。
+  // 与 /wecom/apps 并存，互不影响。
+  // 布局用 layout.base 而非 layout.blank：菜单里「办公管理」配的是 tab标签页，
+  //   只有 base 布局才有顶部标签栏；blank 布局无论打开方式配什么都不可能出现标签栏。
+  //   地址栏直接访问 / 页内跳转仍保持全屏（dual-mode-routes.ts 已登记本页）。
   // 同样豁免框架 16px 内边距，画布留白由页面自己给。
   // ============================================================
   {
     name: 'wecom-apps-standalone',
     path: '/wecom/apps-standalone',
-    component: 'layout.blank$view.wecom_apps_standalone',
+    component: 'layout.base$view.wecom_apps_standalone',
     meta: {
       title: '应用',
       icon: 'ant-design:appstore-outlined',
@@ -565,13 +568,16 @@ const customRoutes: ManualRoute[] = [
   },
   // ============================================================
   // 20261109-chenweihua：服务页后台配置独立路由。
-  // 与 /wecom/apps 同走 layout.blank（全屏无系统框架）；view key 只在 extended-views.ts 登记，
-  // 不写 i18nKey，避免生成器把这张后台配置页当成普通业务页塞进侧边栏。
+  // 布局用 layout.base 而非 layout.blank：菜单里「后台服务配置」配的是 tab标签页，
+  //   只有 base 布局才有顶部标签栏；blank 布局下打开方式怎么配都不会出现标签栏。
+  //   地址栏直接访问 / 页内跳转仍保持全屏（dual-mode-routes.ts 已登记本页）。
+  // view key 只在 extended-views.ts 登记，不写 i18nKey，
+  // 避免生成器把这张后台配置页当成普通业务页塞进侧边栏。
   // ============================================================
   {
     name: 'wecom-services-config',
     path: '/wecom/services-config',
-    component: 'layout.blank$view.wecom_services_config',
+    component: 'layout.base$view.wecom_services_config',
     meta: {
       title: '服务页配置',
       hideInMenu: true,
