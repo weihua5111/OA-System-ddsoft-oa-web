@@ -185,11 +185,12 @@ const tableColumns = computed<DataTableColumns<any>>(() => {
     });
   });
 
-  // 操作列固定在最右：查看常显，当前用户有待办任务时额外显示「办理」
+  // 操作列固定在最右：横向滚动时始终可见；查看常显，当前用户有待办任务时额外显示「办理」
   columns.push({
     key: 'actions',
     title: '操作',
     width: ACTION_COLUMN_WIDTH,
+    fixed: 'right',
     render: (row: AppBusinessRow) => renderActions(row)
   });
   return columns;
