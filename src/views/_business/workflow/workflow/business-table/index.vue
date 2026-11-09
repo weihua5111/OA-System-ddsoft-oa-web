@@ -693,9 +693,11 @@ onMounted(async () => {
                 <span v-if="stepStyle === '1' || stepStyle === '2'" class="bt-step__icon">{{ index + 1 }}</span>
                 <!-- 步骤名与实例数：实例数为 0 时只显示步骤名 -->
                 <span class="bt-step__label">{{ stepLabel(item) }}</span>
-                <!-- 步骤间箭头：默认/迷你样式在相邻步骤之间画向右箭头（位置=左时由 CSS 隐藏） -->
+                <!-- 步骤间箭头：仅位置=上时渲染（位置=左为纵向排列，两种样式都不需要箭头） -->
                 <span
-                  v-if="(stepStyle === '1' || stepStyle === '2') && index < stepItems.length - 1"
+                  v-if="
+                    stepPosition === 'top' && (stepStyle === '1' || stepStyle === '2') && index < stepItems.length - 1
+                  "
                   class="bt-step__line"
                   aria-hidden="true"
                 ></span>
@@ -1145,7 +1147,7 @@ onMounted(async () => {
 
 /*
 位置=左：默认/迷你样式改为纵向排列，圆点与文字仍在同一行。
-纵向模式不需要步骤之间的连接线，直接隐藏箭头。
+纵向模式不需要步骤间箭头，模板里已按 stepPosition 不渲染 .bt-step__line。
 */
 .bt-layout.pos-left .bt-stepbar.style-1,
 .bt-layout.pos-left .bt-stepbar.style-2 {
@@ -1160,12 +1162,6 @@ onMounted(async () => {
   position: relative;
   flex: 0 0 auto;
   width: 100%;
-}
-
-/* 纵向模式下不显示步骤间箭头/连线 */
-.bt-layout.pos-left .bt-stepbar.style-1 .bt-step__line,
-.bt-layout.pos-left .bt-stepbar.style-2 .bt-step__line {
-  display: none;
 }
 
 /* 样式 3「菜单样式」：菜单项选中态为浅色块 */
