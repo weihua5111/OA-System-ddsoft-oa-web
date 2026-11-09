@@ -162,6 +162,36 @@ const WORKFLOW_FORM_DETAIL_ROUTE: ManualRoute = {
 };
 
 // ============================================================
+// 20261109-chenweihua：流程发起页【流程图】→ 极简流程图「只读查看」页。
+//
+// 为什么必须放 builtin：
+//   发起页 handleViewImage 用 window.open 直达 /workflow/workflow/simple-flow-viewer，
+//   而 elegant-router 只按文件扫出一条可编辑的 simple-flow-editor（同一个 view 文件
+//   扫不出第二条只读路由），原先手写的同名路由落在 dynamicConstantRoutes，只参与
+//   dynamic 模式合并、不参与 static 模式的 createStaticRoutes，两种模式都没进路由表，
+//   新窗口直达必然命中 not-found → 404。
+//   builtin 在 vue-router 实例创建时即注册，不依赖登录态与动态路由加载。
+//
+// 只读语义：readonly 必须来自 meta（页面按 route.meta.readonly 判定），
+//   不能做成 query 参数，否则地址栏删掉参数就能编辑流程。
+// name 用连字符无下划线 → transform 走 singleLevel 分支，才按 `$` 切分 layout 与 view。
+// ============================================================
+const WORKFLOW_SIMPLE_FLOW_VIEWER_ROUTE: ManualRoute = {
+  name: 'workflow-simple-flow-viewer',
+  path: '/workflow/workflow/simple-flow-viewer',
+  component: 'layout.base$view.workflow_workflow_simple-flow-editor',
+  meta: {
+    title: 'workflow_simple_flow_editor',
+    i18nKey: 'route.workflow_simple_flow_editor',
+    constant: true,
+    hideInMenu: true,
+    // 画布铺满内容区，与可编辑版 simple-flow-editor 的 noPadding 保持一致
+    noPadding: true,
+    readonly: true
+  }
+};
+
+// ============================================================
 // 20261102-外部匿名发起页（新建流程 URL 的落地页）
 //
 // 来源：流程定义列表 externalUse 列勾选「外部使用」后，开关下方展示
@@ -703,6 +733,7 @@ const builtinRoutes: ManualRoute[] = [
   DESIGN_PREVIEW_ID_ROUTE,
   FILE_PREVIEW_ROUTE,
   WORKFLOW_FORM_DETAIL_ROUTE,
+  WORKFLOW_SIMPLE_FLOW_VIEWER_ROUTE,
   WORKFLOW_EXTERNAL_ANON_START_ROUTE,
   SYSTEM_ROLE_ROUTE,
   SYSTEM_USER_LEVEL_ROUTE,

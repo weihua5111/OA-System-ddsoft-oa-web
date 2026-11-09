@@ -473,7 +473,8 @@ const customRoutes: ManualRoute[] = [
     path: '/wecom/apps-standalone',
     component: 'layout.base$view.wecom_apps_standalone',
     meta: {
-      title: '应用',
+      // 20261109-chenweihua：页签名改为「业务管理」
+      title: '业务管理',
       icon: 'ant-design:appstore-outlined',
       hideInMenu: true,
       keepAlive: false,
@@ -3708,22 +3709,10 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
           noPadding: true
         }
       },
-      {
-        // 极简流程图「只读查看」入口：发起页【流程图】按钮专用
-        // 只读由 meta.readonly 决定（URL 改不了），因此不能做成 query 参数，否则去掉参数就能编辑
-        name: 'workflow_simple_flow_viewer',
-        path: 'simple-flow-viewer',
-        component: 'view.workflow_workflow_simple-flow-editor',
-        meta: {
-          title: 'workflow_simple_flow_editor',
-          i18nKey: 'route.workflow_simple_flow_editor',
-          icon: 'material-symbols:account-tree',
-          hideInMenu: true,
-          constant: true,
-          noPadding: true,
-          readonly: true
-        }
-      },
+      // 20261109-chenweihua：极简流程图「只读查看」路由已迁到 builtin.ts
+      // （WORKFLOW_SIMPLE_FLOW_VIEWER_ROUTE）。原先写在这里只有 dynamic 模式会组装，
+      // 且 path 是 /workflow/simple-flow-viewer，与发起页要打开的
+      // /workflow/workflow/simple-flow-viewer 不一致 → 新窗口打开必 404。
       // 20260716-【删除】原本这里的 detail 路由 (name='workflow_form_detail', path='form-detail/...')
       // 已迁移到 src/router/routes/builtin.ts 的 builtinRoutes 里注册，原因：
       // 1) 放在这里作为 workflow 父路由的 children 会被 sortRoutesByOrder 排到 form 路由之后，
