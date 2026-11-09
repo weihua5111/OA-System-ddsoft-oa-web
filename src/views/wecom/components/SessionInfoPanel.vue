@@ -1013,9 +1013,9 @@ async function backfillGroupFiles() {
             @update:value="groupFilesKeyword = $event"
             @keyup.enter="searchGroupFiles"
           />
-          <!-- 历史文件回填：仅群主可用，把聊天记录里已有附件补登记到群文件夹 -->
+          <!-- 历史文件回填：仅群主且已绑定群文件夹时可用（未绑定文件夹时直接读聊天记录，无需回填） -->
           <NButton
-            v-if="isGroupOwner"
+            v-if="isGroupOwner && groupInfo.folderId"
             size="small"
             :loading="backfilling"
             :disabled="groupFilesLoading"
@@ -1028,7 +1028,7 @@ async function backfillGroupFiles() {
         <div v-else-if="groupFiles.length" class="gp-files-list">
           <button
             v-for="file in groupFiles"
-            :key="file.id"
+            :key="file.msgId || file.id"
             type="button"
             class="gp-file-item"
             :title="file.fileName"

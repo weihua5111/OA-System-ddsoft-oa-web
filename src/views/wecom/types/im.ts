@@ -111,6 +111,8 @@ export interface ImGroupMember {
 /** 群文件条目（GroupFileDTO）：群聊消息附件归档到群文件夹后的展示数据 */
 export interface GroupFileItem {
   id: number;
+  /** 来源消息ID：未绑定群文件夹的群用聊天记录当群文件，此时没有 id，用它作为列表 key */
+  msgId?: string;
   fileName: string;
   fileSize: number;
   fileType: string;
