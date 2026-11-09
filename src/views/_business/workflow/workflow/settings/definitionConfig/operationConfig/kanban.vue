@@ -64,7 +64,6 @@ const listStepStyle = ref('1');
 const badgeStyle = ref('1');
 const listPosition = ref('top');
 const statisticsFlag = ref(false);
-const option = ref(true);
 const stepKbList = ref<any[]>([]);
 const listKbList = ref<any[]>([]);
 
@@ -114,7 +113,6 @@ watch(
       statisticsFlag.value = val.statisticsFlag || false;
       tabStepIdList.value = val.tabStep?.tabStepIdList || [];
       listStepIdList.value = val.listStep?.listStepIdList || [];
-      option.value = val.option ?? true;
       // 2026-11-09：列配置结构兜底（幂等，仅缺字段时补）
       ensureColumnConfig();
     }
@@ -326,7 +324,6 @@ function initFromProps() {
     statisticsFlag.value = props.flowkbSet.statisticsFlag || false;
     tabStepIdList.value = props.flowkbSet.tabStep?.tabStepIdList || [];
     listStepIdList.value = props.flowkbSet.listStep?.listStepIdList || [];
-    option.value = props.flowkbSet.option ?? true;
 
     // 对齐旧tr: 确保statistics数组存在
     if (!flowkbSet.value.statistics) {
@@ -403,11 +400,6 @@ function changeStyle() {
   flowkbSet.value.listStep.listStepStyle = listStepStyle.value;
   flowkbSet.value.listStep.badgeStyle = badgeStyle.value;
   flowkbSet.value.listStep.listPosition = listPosition.value;
-  syncToParent();
-}
-
-function switchOnChange() {
-  flowkbSet.value.option = option.value;
   syncToParent();
 }
 
@@ -534,15 +526,6 @@ function hideEdittable(index: number, label: string, type: string) {
 <template>
   <NCard :bordered="false" :body-style="{ padding: 0 }">
     <NForm style="margin-top: 15px" v-bind="formItemLayout">
-      <!-- 查询条件开关 -->
-      <span>查询条件：</span>
-      <NSwitch
-        v-model:value="option"
-        checked-children="全部"
-        unchecked-children="最新"
-        @update:value="switchOnChange"
-      />
-
       <!-- tab步骤条配置 - 2026-11-09 chenweihua：按需求去掉「tab步骤条」label -->
       <NFormItem>
         <NCheckbox :checked="tabFlag" style="margin-right: 10px" @update:checked="isEnable('tab')">是否启用</NCheckbox>
@@ -626,10 +609,12 @@ function hideEdittable(index: number, label: string, type: string) {
 
           <!-- 字段清单 -->
           <div class="column-config__list">
-            <!-- 固定流程属性（红色）：只控制是否显示 -->
-            <div v-for="item in columnFixedList" :key="item.key" class="column-config__row">
-              <NSwitch v-model:value="item.show" size="small" />
-              <span class="column-config__name column-config__name--fixed">{{ item.name }}</span>
+            <!-- 固定流程属性（红色）：只控制是否显示，7 项横向排一行 -->
+            <div class="column-config__fixed-row">
+              <div v-for="item in columnFixedList" :key="item.key" class="column-config__fixed-item">
+                <NSwitch v-model:value="item.show" size="small" />
+                <span class="column-config__name column-config__name--fixed">{{ item.name }}</span>
+              </div>
             </div>
             <!-- 所选表单字段（蓝色）：列显示 / 自定列名 / 设为搜索 / 计算列 / 动态数据 / 统计方式 -->
             <div v-for="item in columnFieldList" :key="item.fieldId" class="column-config__row">
@@ -686,6 +671,24 @@ function hideEdittable(index: number, label: string, type: string) {
 }
 .column-config__list {
   margin-top: 12px;
+}
+/* 固定流程属性：7 项横向排一行，窄屏时自动换行兜底 */
+.column-config__fixed-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.column-config__fixed-item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+/* 一行展示时名称跟随文字宽度，不再固定 100px */
+.column-config__fixed-item .column-config__name {
+  width: auto;
 }
 .column-config__row {
   display: flex;
