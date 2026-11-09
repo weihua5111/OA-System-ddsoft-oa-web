@@ -144,17 +144,10 @@ const formItemLayout = reactive({
 // 样式选项列表
 const stepStyleList = [
   { value: '1', label: '默认步骤条' },
-  { value: '2', label: '迷你步骤条' }
-];
-
-const listStyleList = [
-  { value: '1', label: '默认步骤条' },
-  { value: '2', label: '卡片步骤条' }
-];
-
-const badgeList = [
-  { value: '1', label: '默认' },
-  { value: '2', label: '圆形' }
+  { value: '2', label: '迷你步骤条' },
+  // 2026-11-09 chenweihua：按需求新增「菜单样式」「tab样式」两个步骤条样式选项
+  { value: '3', label: '菜单样式' },
+  { value: '4', label: 'tab样式' }
 ];
 
 const positionOptions = [
@@ -856,8 +849,8 @@ function hideEdittable(index: number, label: string, type: string) {
         @update:value="switchOnChange"
       />
 
-      <!-- tab步骤条配置 - 【对齐旧tr: a-form-item label="tab步骤条"】 -->
-      <NFormItem label="tab步骤条">
+      <!-- tab步骤条配置 - 2026-11-09 chenweihua：按需求去掉「tab步骤条」label -->
+      <NFormItem>
         <NCheckbox :checked="tabFlag" style="margin-right: 10px" @update:checked="isEnable('tab')">是否启用</NCheckbox>
 
         <div v-for="(item, index) in stepKbList" :key="index" style="display: inline-block">
@@ -897,70 +890,10 @@ function hideEdittable(index: number, label: string, type: string) {
           :options="stepStyleList"
           @update:value="changeStyle"
         />
-        <NCheckbox :checked="stepFlag" style="margin: 0 10px" @update:checked="isEnable('step')">
-          是否启用自定义列
-        </NCheckbox>
-        <NCheckbox :checked="showTabFlag" style="margin: 0 10px" @update:checked="isEnable('showTabFlag')">
-          不显示原tab
-        </NCheckbox>
-      </NFormItem>
-
-      <!-- 列表步骤条配置 - 【对齐旧tr: a-form-item label="列表步骤条"】 -->
-      <NFormItem label="列表步骤条">
-        <NCheckbox :checked="listFlag" style="margin-right: 10px" @update:checked="isEnable('list')">
-          是否启用
-        </NCheckbox>
-        <div v-for="(item, idx) in listKbList" :key="idx" style="display: inline-block">
-          <NCheckbox
-            :checked="item.value"
-            :class="0 == idx ? null : 'funConfigItem'"
-            :disabled="idx == 0"
-            @update:checked="setFunConfig(idx, 'list')"
-          ></NCheckbox>
-          <template v-if="!item.editable && item.label">
-            <span
-              :key="idx"
-              role="button"
-              tabindex="0"
-              @click="editButton(idx, 'list')"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
-            >
-              {{ item.label }}
-            </span>
-          </template>
-          <NInput
-            v-else
-            ref="inputRef"
-            :key="idx"
-            :value="item.label"
-            style="width: 80px; margin-left: 8px"
-            @change="(e: any) => handleEdit(e.target.value, idx, 'list')"
-            @keyup.enter="hideEdittable(idx, item.label, 'list')"
-            @blur="hideEdittable(idx, item.label, 'list')"
-          />
-        </div>
-        <NSelect
-          v-model:value="listStepStyle"
-          clearable
-          style="width: 200px; margin-left: 10px"
-          class="mgr10"
-          placeholder="请选择样式"
-          :options="listStyleList"
-          @update:value="changeStyle"
-        />
-        <NSelect
-          v-model:value="badgeStyle"
-          clearable
-          style="width: 200px"
-          placeholder="请选择角标样式"
-          class="mgr10"
-          :options="badgeList"
-          @update:value="changeStyle"
-        />
+        <!-- 2026-11-09 chenweihua：位置下拉自「列表步骤条」行移到这里，紧跟在步骤条样式右侧 -->
         <NSelect
           v-model:value="listPosition"
-          style="width: 200px"
+          style="margin-left: 10px; width: 200px"
           placeholder="显示位置"
           :options="positionOptions"
           @update:value="changeStyle"
