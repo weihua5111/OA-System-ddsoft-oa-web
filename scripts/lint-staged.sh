@@ -6,6 +6,12 @@
 # 20260924-chenweihua：暂存触及 Studio 文档/源码时跑 D20.13 落点门禁。
 set -euo pipefail
 
+# layout.blank 路由登记门禁（20261109-chenweihua）。
+# layout.blank 没有顶部标签栏，菜单「打开方式」配 tab标签页 时会静默失效
+# （办公管理、后台服务配置就是踩了这个坑）。这里校验：新增 blank 路由必须登记，
+# 双模式名单里的页面必须用 layout.base 承载。失败即阻断提交。
+node scripts/check-blank-layout.mjs
+
 mapfile -t FILES < <(git diff --cached --name-only --diff-filter=d -- \
   '*.ts' '*.tsx' '*.js' '*.jsx' '*.vue' || true)
 
