@@ -1263,9 +1263,11 @@ onMounted(async () => {
 /*
 筛选区：内联在工具栏里（不再悬浮、不再独占一行）
 - flex: 1 1 auto + min-width: 0 让它占据剩余宽度，与新建按钮始终同一行；
-- 控件过多时在筛选区内部换行，不会把新建按钮挤到下一行。
+- 控件过多时在筛选区内部换行，不会把新建按钮挤到下一行；
+- order: 2 把筛选区排在漏斗按钮左侧，展开/收起时漏斗位置保持不动。
 */
 .bt-filter-panel {
+  order: 2;
   display: flex;
   flex: 1 1 auto;
   flex-wrap: wrap;
@@ -1308,6 +1310,8 @@ onMounted(async () => {
 }
 
 .bt-toolbar__right {
+  /* 新建按钮排在最右，漏斗按钮固定在它左侧（筛选区收起/展开都不移动） */
+  order: 4;
   display: flex;
   flex-shrink: 0;
   gap: 8px;
@@ -1326,8 +1330,9 @@ onMounted(async () => {
   width: 230px;
 }
 
-/* 展开/收起按钮：与同排控件同高同圆角 */
+/* 展开/收起按钮：与同排控件同高同圆角；order: 3 固定在新建按钮左侧，不随筛选区显隐移动 */
 .bt-toggle {
+  order: 3;
   display: flex;
   flex-shrink: 0;
   gap: 2px;
