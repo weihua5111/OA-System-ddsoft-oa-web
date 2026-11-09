@@ -629,6 +629,12 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   opacity: 0.5;
 }
 
+/* 20261109-chenweihua：限定在本模板内覆盖「忘记密码」链接字号，
+   不改 pwd-login.vue 全局（会波及其他登录模板） */
+.form-container :deep(.n-a.text-18px) {
+  font-size: 16px;
+}
+
 @media (max-width: 900px) {
   .login-modern {
     flex-direction: column;
