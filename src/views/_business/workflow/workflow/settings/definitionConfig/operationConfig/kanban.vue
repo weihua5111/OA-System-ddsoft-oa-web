@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import {
+  NButton,
   NCard,
   NCheckbox,
   NColorPicker,
@@ -9,9 +10,11 @@ import {
   NInput,
   NSelect,
   NSwitch,
+  NUpload,
   useMessage
 } from 'naive-ui';
-import UploadControl from '../components/UploadControl.vue';
+// 2026-11-09：图标上传改用系统统一附件上传能力（见 docs/20260812-统一附件上传使用指南.md）
+import { uploadFile } from '@/service/api/system/personal-setting';
 
 // Props
 const props = defineProps<{
@@ -220,17 +223,34 @@ function buildColumnFieldList(fields?: any[]) {
 }
 
 /**
- * 图标上传/删除回调：把 UploadControl 的文件列表转成逗号分隔的 url 串写入当前行。
- * 返回函数形式是为了和 UploadControl 的 handleChangeDone/Removed 入参签名对齐。
+ * 图标上传：统一走系统附件上传（模块 workflow），只保存 fileHref 相对路径。
+ * NUpload 的 custom-request 回调入参是 UploadFileInfo，真正的 File 在其 file 字段上。
  */
-function handleColumnIconChange(item: any) {
-  return (fileList: any[]) => {
-    item.icon = (fileList || [])
-      .map((file: any) => file.url || file.response?.data?.url)
-      .filter(Boolean)
-      .join(',');
+async function uploadColumnIcon(item: any, uploadFileInfo: any) {
+  const raw = uploadFileInfo?.file ?? uploadFileInfo;
+  if (!(raw instanceof File)) return;
+  try {
+    const uploaded = await uploadFile(raw, 'workflow');
+    // uploadFile 返回形态可能是对象或数组，统一取第一个
+    const info: any = Array.isArray(uploaded) ? uploaded[0] : uploaded;
+    const href = info?.fileHref || info?.url || '';
+    item.icon = href;
+    item.iconList = href ? [href] : [];
     syncToParent();
-  };
+  } catch (error: any) {
+    message.error(error?.msg || error?.message || '图标上传失败');
+  }
+}
+
+/**
+ * fileHref 展示：后端存的是不带前导斜杠的相对路径，展示时补齐；
+ * http(s)/data/blob 这类完整地址原样返回；空格等字符做一次编码，避免 src 失效。
+ */
+function normalizeFileHref(href: string) {
+  const value = String(href || '').trim();
+  if (!value) return '';
+  if (/^(https?:|data:|blob:)/i.test(value)) return value;
+  return `/${value.replace(/^\/+/, '').replace(/\s/g, '%20')}`;
 }
 
 /**
@@ -625,18 +645,20 @@ function hideEdittable(index: number, label: string, type: string) {
               <NSwitch v-model:value="item.dynamic" size="small" />
               <NInput v-model:value="item.dynamicName" placeholder="请输入动态数据名称" style="width: 180px" />
               <NSelect v-model:value="item.statType" style="width: 110px" :options="statTypeList" />
-              <!-- 2026-11-09：每个表单字段行都支持上传图标与背景色 -->
+              <!-- 2026-11-09：图标统一走统一附件上传（模块 workflow），按钮在容器内上下居中 -->
               <span class="column-config__label">上传图标</span>
               <div class="column-config__upload">
-                <UploadControl
-                  v-model="item.iconList"
-                  :handle-change-done="handleColumnIconChange(item)"
-                  :handle-change-removed="handleColumnIconChange(item)"
-                  :limit="1"
-                />
+                <NUpload
+                  :show-file-list="false"
+                  accept="image/*"
+                  :custom-request="({ file }: any) => uploadColumnIcon(item, file)"
+                >
+                  <NButton size="small">上传图标</NButton>
+                </NUpload>
+                <img v-if="item.icon" :src="normalizeFileHref(item.icon)" class="column-config__icon" alt="图标" />
               </div>
               <span class="column-config__label">背景色</span>
-              <NColorPicker v-model:value="item.backgroundColor" :show-alpha="true" />
+              <NColorPicker v-model:value="item.backgroundColor" class="column-config__color" :show-alpha="true" />
             </div>
           </div>
         </div>
@@ -672,9 +694,25 @@ function hideEdittable(index: number, label: string, type: string) {
   gap: 10px;
   margin-bottom: 8px;
 }
+/* 上传图标容器：flex 布局让按钮与外层行垂直居中，不再撑宽 */
 .column-config__upload {
   flex: none;
-  width: 110px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* 颜色选择器收窄，避免默认占满整行 */
+.column-config__color {
+  flex: none;
+  width: 100px;
+}
+/* 已上传图标预览 */
+.column-config__icon {
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
 }
 .column-config__name {
   flex: none;
