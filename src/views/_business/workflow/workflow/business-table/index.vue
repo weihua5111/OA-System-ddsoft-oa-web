@@ -545,7 +545,8 @@ const creating = ref(false);
  * 新建业务：完全复用流程原发起逻辑。
  * 1. 流程开启了「使用帮助」时先进入帮助详情页，由帮助页的「立即在线办理」发起（与发起页一致）；
  * 2. 未开启时按原逻辑直接发起：fetchStartProcess 拿实例 ID，再打开办理详情页。
- * 窗口统一「先同步开占位窗口、拿到结果再写地址」，避免 window.open 在 await 之后被浏览器拦截。
+ * 2026-11-09：不再先开 about:blank 占位窗（会多出一个空白窗口），
+ * 与发起页一致：拿到真实地址后用 window.open 直接打开。
  */
 async function handleCreate() {
   if (creating.value) return;
@@ -554,7 +555,6 @@ async function handleCreate() {
     message.error('未获取到流程定义标识，请刷新页面重试');
     return;
   }
-  const popup = window.open('', '_blank');
   creating.value = true;
   try {
     // 使用帮助开关：查询失败按未开启处理，不能因配置服务抖动堵住发起入口
@@ -572,7 +572,7 @@ async function handleCreate() {
         procKey,
         _full: '1'
       });
-      openInPopup(`/workflow/workflow/hall-config/preview?${query.toString()}`, popup);
+      window.open(`/workflow/workflow/hall-config/preview?${query.toString()}`, '_blank');
       return;
     }
     const res = await fetchStartProcess({
@@ -583,7 +583,6 @@ async function handleCreate() {
     });
     const data = unwrap<{ instId?: string; procId?: string }>(res);
     if (!data?.instId) {
-      popup?.close();
       message.error('流程发起失败，请重试');
       return;
     }
@@ -595,21 +594,11 @@ async function handleCreate() {
       `?instanceId=${encodeURIComponent(instanceId)}` +
       `&procId=${encodeURIComponent(String(procId))}` +
       `&stepId=&taskId=&view=true`;
-    openInPopup(url, popup);
+    window.open(url, '_blank');
   } catch {
-    popup?.close();
     message.error('流程发起失败，请重试');
   } finally {
     creating.value = false;
-  }
-}
-
-/** 把地址写入事先打开的占位窗口；占位窗口被关掉时再尝试新开一个 */
-function openInPopup(url: string, popup: Window | null) {
-  if (popup && !popup.closed) {
-    popup.location.href = url;
-  } else {
-    window.open(url, '_blank');
   }
 }
 
@@ -629,6 +618,8 @@ onMounted(async () => {
     const config = unwrap<Record<string, any>>(await fetchGetAppConfig(modelId.value));
     appConfig.value = config || {};
     enabled.value = Boolean(appConfig.value?.tabStep?.tabFlag);
+    // 2026-11-09：位置=左时筛选条件平铺展示，默认展开；位置=上保持默认收起（点漏斗才出浮层）
+    filtersOpen.value = stepPosition.value === 'left';
     // 新窗口标签页标题先落到业务名称（流程名称要等筛选选项返回后再补正）
     document.title = businessTitle.value;
     if (enabled.value) {
@@ -838,8 +829,10 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-/* 页面本身占满可视区，滚动交给内部容器 */
+/* 页面本身占满可视区，滚动交给内部容器；纵向 flex 让内容区能撑到页面底部 */
 .bt-page {
+  display: flex;
+  flex-direction: column;
   height: 100%;
   overflow: auto;
   padding: 16px 18px 24px;
@@ -935,8 +928,9 @@ onMounted(async () => {
   gap: 12px;
 }
 
-/* 位置=左：左侧预留 180px 步骤条 + 16px 间距 */
+/* 位置=左：左侧预留 180px 步骤条 + 16px 间距；内容区不足一屏时也铺到页面底部 */
 .bt-layout.pos-left {
+  flex: 1 0 auto;
   padding-left: 196px;
 }
 
@@ -1265,6 +1259,34 @@ onMounted(async () => {
   border: 1px solid #eef0f3;
   border-radius: 8px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+}
+
+/*
+位置=左：筛选条件不再悬浮（位置=上保持原来的悬浮浮层，行为不变）。
+- display: contents 让漏斗按钮与筛选区直接成为工具栏的子项；
+- 工具栏允许换行，筛选区独占一行、平铺在工具栏下方，表格随之下移不被遮挡；
+- 展开/收起逻辑不变（位置=左时初始化默认展开，见 onMounted）。
+*/
+.bt-layout.pos-left .bt-toolbar {
+  flex-wrap: wrap;
+}
+
+.bt-layout.pos-left .bt-toolbar__left {
+  display: contents;
+}
+
+.bt-layout.pos-left .bt-filter-panel {
+  position: static;
+  order: 3;
+  flex: 1 1 100%;
+  justify-content: flex-start;
+  width: auto;
+  max-width: none;
+  padding: 0;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* 新建人按钮：宽度与其它筛选项一致 */
