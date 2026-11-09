@@ -760,19 +760,18 @@ function handleGuideCreate(flow: FlowDefinition, event: Event) {
 
 /**
  * 查看流程图
- * @description 新开页进入极简流程图页面，带 readonly=1 以只读方式展示流程对应的流程图
+ * @description 新开页进入极简流程图的「只读查看」路由（workflow_simple_flow_viewer）。
+ *              只读由该路由的 meta.readonly 决定，URL 无法去掉，避免改参数后就能编辑流程。
  * @param flow 流程定义对象
  * @param event 鼠标事件
  */
 function handleViewImage(flow: FlowDefinition, event: Event) {
   event.stopPropagation();
   const { href } = router.resolve({
-    path: '/workflow/workflow/simple-flow-editor',
+    path: '/workflow/workflow/simple-flow-viewer',
     query: {
       definitionId: String(flow.id ?? ''),
-      name: flow.name ?? '',
-      // 只读标志：极简流程图页识别后禁用导入/保存/部署等编辑入口
-      readonly: '1'
+      name: flow.name ?? ''
     }
   });
   window.open(href, '_blank');

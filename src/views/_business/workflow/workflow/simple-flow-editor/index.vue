@@ -49,14 +49,11 @@ const authStore = useAuthStore();
 const definitionId = ref((route.query.definitionId as string) || '');
 const processName = ref((route.query.name as string) || '新流程');
 /**
- * 外部只读访问标志（如发起页【流程图】按钮带 ?readonly=1）
- * @description 只读时隐藏导入/保存/部署/完整编辑器入口，画布也只响应查看操作
+ * 只读模式由路由 meta 决定（查看器路由 workflow_simple_flow_viewer）
+ * @description 不能用 query 参数判断：query 在地址栏可改，用户删掉 readonly=1 就能编辑，
+ *              等于没做只读。meta 随前端路由表下发，URL 无法篡改。
  */
-const forcedReadonly = computed(() => {
-  const raw = route.query.readonly ?? route.query.view;
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  return value === '1' || value === 'true';
-});
+const forcedReadonly = computed(() => route.meta.readonly === true);
 const modelKey = ref('');
 const currentRev = ref<number | null>(null);
 const latestProcVersion = ref(0);

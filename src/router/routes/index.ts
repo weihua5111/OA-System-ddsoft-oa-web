@@ -563,6 +563,22 @@ const customRoutes: ManualRoute[] = [
       keepAlive: false
     }
   },
+  // ============================================================
+  // 20261109-chenweihua：服务页后台配置独立路由。
+  // 与 /wecom/apps 同走 layout.blank（全屏无系统框架）；view key 只在 extended-views.ts 登记，
+  // 不写 i18nKey，避免生成器把这张后台配置页当成普通业务页塞进侧边栏。
+  // ============================================================
+  {
+    name: 'wecom-services-config',
+    path: '/wecom/services-config',
+    component: 'layout.blank$view.wecom_services_config',
+    meta: {
+      title: '服务页配置',
+      hideInMenu: true,
+      keepAlive: false,
+      noPadding: true
+    }
+  },
   // Personal Setting module
   {
     name: 'personal-setting',
@@ -3684,6 +3700,22 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
           constant: true,
           // 画布要铺满内容区：框架 Tab 模式免 p-16px，全屏模式由 fullscreen-padding 名单豁免
           noPadding: true
+        }
+      },
+      {
+        // 极简流程图「只读查看」入口：发起页【流程图】按钮专用
+        // 只读由 meta.readonly 决定（URL 改不了），因此不能做成 query 参数，否则去掉参数就能编辑
+        name: 'workflow_simple_flow_viewer',
+        path: 'simple-flow-viewer',
+        component: 'view.workflow_workflow_simple-flow-editor',
+        meta: {
+          title: 'workflow_simple_flow_editor',
+          i18nKey: 'route.workflow_simple_flow_editor',
+          icon: 'material-symbols:account-tree',
+          hideInMenu: true,
+          constant: true,
+          noPadding: true,
+          readonly: true
         }
       },
       // 20260716-【删除】原本这里的 detail 路由 (name='workflow_form_detail', path='form-detail/...')

@@ -102,5 +102,12 @@ declare module 'vue-router' {
      * 该标记是对**所有布局模式**生效的页面级声明：为 true 时两种模式都贴边铺满。
      */
     noPadding?: boolean | null;
+    /**
+     * 只读页面标记（如流程图查看器 workflow_simple_flow_viewer）。
+     *
+     * 为什么用路由 meta 而不是 query 参数：query 由地址栏控制，用户去掉 readonly=1
+     * 就能重新编辑，等于没有只读。meta 来自前端路由表，URL 改不了，是页面级的硬约束。
+     */
+    readonly?: boolean | null;
   }
 }
