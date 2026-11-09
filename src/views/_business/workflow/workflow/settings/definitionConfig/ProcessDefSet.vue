@@ -14,6 +14,7 @@ import {
   NCheckbox,
   NCheckboxGroup,
   NColorPicker,
+  NDropdown,
   NFormItem,
   NGi,
   NGrid,
