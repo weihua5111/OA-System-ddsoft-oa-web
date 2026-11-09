@@ -143,8 +143,8 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   .deco-3 { width:120px; height:120px; top:40%; right:20%; background:rgba(255,255,255,0.05); }
   /* 20261109-chenweihua：宽度对调，35% 并设最小宽度保证表单不被压扁 */
   .form-side { flex:0 0 35%; min-width:480px; display:flex; align-items:center; justify-content:center; background:var(--surface-bg-color); }
-  /* 20261109-chenweihua：与 scoped 样式保持同步，移除卡片效果 */
-  .form-container { width:100%; max-width:360px; background:transparent; padding:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+  /* 20261109-chenweihua：改为 auto 让父 flex 的 justify-content:center 生效，表单水平居中 */
+  .form-container { width:auto; max-width:360px; background:transparent; padding:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
   .form-header { margin-bottom:28px; }
   .form-title { font-size:24px; font-weight:700; color:#1f2937; margin-bottom:6px; }
   .form-subtitle { font-size:13px; color:#6b7280; }
@@ -441,9 +441,9 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   justify-content: center;
   background: var(--surface-bg-color);
 }
-/* 20261109-chenweihua：按需求移除玻璃质感卡片效果，表单区直接贴背景展示 */
+/* 20261109-chenweihua：改为 auto 让父 flex 的 justify-content:center 生效，表单水平居中 */
 .form-container {
-  width: 100%;
+  width: auto;
   max-width: 360px;
   background: transparent;
   padding: 0;
