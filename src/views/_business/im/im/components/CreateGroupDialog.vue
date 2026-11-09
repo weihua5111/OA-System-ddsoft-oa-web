@@ -18,14 +18,14 @@
 import { computed, ref, watch } from 'vue';
 import { NButton, NImage, NInput, NModal, NScrollbar, NSpin, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
-import { extractList, isOk } from '@/utils/response';
-import OrgCollapse from './OrgCollapse.vue';
-import ImEmpty from './ImEmpty.vue';
-
+import { fetchGetAppList } from '@/service/api/system/app-admin';
+import { isOk } from '@/utils/response';
 // IM模块样式 - 与j前端 createGroup.vue 100% 对齐
 import '../styles/im-module.scss';
 import { resolveImAvatarUrl } from '../utils/media-url';
 import { getCurrentUserId, getCurrentUserName, getCurrentUserPhoto } from '../utils/user-cache';
+import OrgCollapse from './OrgCollapse.vue';
+import ImEmpty from './ImEmpty.vue';
 
 interface Props {
   visible: boolean;
@@ -55,6 +55,9 @@ const show = computed({
 
 /** 群聊名称 */
 const groupName = ref('');
+
+/** 提交中状态 */
+const submitLoading = ref(false);
 
 /** 群应用名称 */
 const groupAppName = ref('');
@@ -119,23 +122,41 @@ const filteredAppList = computed(() => {
 
 // ========== API 请求 ==========
 
-/** 获取应用列表 */
+/**
+ * 获取应用列表
+ * 20261109 修复：原 /system/appinfo/list 后端不存在（应用管理页用的是
+ * /sys/form/app/findSubscriptAppList），改为复用 app-admin 的服务方法，
+ * 并把 appName/webIcon 归一化为选择器使用的 name/icon。
+ */
 async function fetchAppList() {
   appLoading.value = true;
   try {
-    const res = await request({
-      url: '/system/appinfo/list',
-      method: 'get',
-      params: { pageSize: 9999 }
-    });
-    if (isOk(res)) {
-      appList.value = extractList(res);
-    }
+    const res: any = await fetchGetAppList({ pageSize: 9999 });
+    appList.value = normalizeAppList(res);
   } catch {
     appList.value = [];
   } finally {
     appLoading.value = false;
   }
+}
+
+/** 归一化应用数据，兼容数组 / { data: [] } / { data: { data: [] } } 三种解包形态 */
+function normalizeAppList(res: any): any[] {
+  let raw: any[] = [];
+  if (Array.isArray(res)) {
+    raw = res;
+  } else if (Array.isArray(res?.data)) {
+    raw = res.data;
+  } else if (Array.isArray(res?.data?.data)) {
+    raw = res.data.data;
+  }
+  return raw
+    .filter((a: any) => a && a.id !== undefined && a.id !== null)
+    .map((a: any) => ({
+      id: a.id,
+      name: a.appName || a.name || '',
+      icon: a.webIcon || a.appIcon || a.icon || ''
+    }));
 }
 
 // ========== 事件处理 ==========
@@ -191,10 +212,12 @@ async function handleSubmit() {
       params.topApps = selectedTopAppList.value.map(a => a.id).join(',');
     }
 
+    // 20261109 修复：后端 /fe/im/group/create 使用 @RequestParam 接收参数，
+    // 必须作为 query 参数提交，原 data(JSON body) 会导致 400 参数缺失、无法建群。
     const res = await request({
       url: '/fe/im/group/create',
       method: 'post',
-      data: params
+      params
     });
 
     if (isOk(res)) {
@@ -231,8 +254,6 @@ function resetForm() {
   selectedAppList.value = [];
   selectedTopAppList.value = [];
 }
-
-const submitLoading = ref(false);
 
 // ========== 应用选择相关 ==========
 
@@ -295,9 +316,12 @@ function getAvatarUrl(user: any): string {
   return resolveImAvatarUrl(avatar);
 }
 
-/** 获取应用图标 */
+/** 获取应用图标（相对路径补 / 前缀，绝对地址直接使用） */
 function getAppIcon(app: any): string {
-  return app.icon || app.appIcon || '/image/touxiang.svg';
+  const icon = app.icon || app.appIcon || '';
+  if (!icon) return '/image/touxiang.svg';
+  if (/^https?:\/\//i.test(icon)) return icon;
+  return `/${icon.replace(/^\//, '')}`;
 }
 
 // ========== 监听器 ==========
@@ -331,12 +355,8 @@ watch(
     title="新建群聊"
     :width="700"
     :mask-closable="false"
-    :confirm-loading="submitLoading"
     style="max-width: 700px"
-    positive-text="创建"
-    negative-text="取消"
     @close="handleClose"
-    @positive-click="handleSubmit"
   >
     <div class="create-group-container">
       <!-- 左侧：成员选择区（OrgCollapse，与 AddGroupMemberDialog 同源） -->
@@ -460,6 +480,14 @@ watch(
         </div>
       </NModal>
     </div>
+
+    <!-- 底部操作区：确定即创建群聊 -->
+    <template #footer>
+      <div class="dialog-footer">
+        <NButton @click="handleClose">取消</NButton>
+        <NButton type="primary" :loading="submitLoading" @click="handleSubmit">确定</NButton>
+      </div>
+    </template>
   </NModal>
 </template>
 
@@ -470,6 +498,13 @@ watch(
   gap: 20px;
   min-height: 500px;
   max-height: 600px;
+}
+
+/* 底部操作区 */
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
 }
 
 /* 左侧成员选择区 */
