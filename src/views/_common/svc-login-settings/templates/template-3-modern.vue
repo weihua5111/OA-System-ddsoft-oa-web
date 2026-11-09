@@ -140,7 +140,8 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   .deco-1 { width:320px; height:320px; top:-100px; right:-100px; }
   .deco-2 { width:200px; height:200px; bottom:-60px; left:-60px; }
   .deco-3 { width:120px; height:120px; top:40%; right:20%; background:rgba(255,255,255,0.05); }
-  .form-side { width:460px; display:flex; align-items:center; justify-content:center; background:var(--surface-bg-color); }
+  /* 20261109-chenweihua：与 scoped 样式同步加宽 */
+  .form-side { width:680px; display:flex; align-items:center; justify-content:center; background:var(--surface-bg-color); }
   /* 20261109-chenweihua：与 scoped 样式保持同步，移除卡片效果 */
   .form-container { width:100%; max-width:360px; background:transparent; padding:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
   .form-header { margin-bottom:28px; }
@@ -429,8 +430,9 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   right: 20%;
   background: rgba(255, 255, 255, 0.05);
 }
+/* 20261109-chenweihua：按需求加宽表单侧栏 */
 .form-side {
-  width: 460px;
+  width: 680px;
   display: flex;
   align-items: center;
   justify-content: center;
