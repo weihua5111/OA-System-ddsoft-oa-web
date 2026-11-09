@@ -63,6 +63,8 @@ const ALLOWED_STANDALONE_PATHS = new Set([
   // avue 超级表格：配置器/预览器由配置列表页新窗口打开
   '/avue-config/editor',
   '/avue-config/preview',
+  // 流程业务表格：应用配置「预览业务表格」window.open 新窗口打开，页面本身不需要标签栏
+  '/workflow/business-table',
   // 综合设计工具：编辑/预览整块画布，菜单里整页打开
   '/design/editor',
   '/design/preview',

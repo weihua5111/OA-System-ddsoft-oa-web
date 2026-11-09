@@ -603,5 +603,10 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'crms-stat-customer': () => import('@/views/crms/stat/customer/index.vue'),
   'crms-stat-summary': () => import('@/views/crms/stat/summary/index.vue'),
   // 20261029-chenweihua：原型《新增客户》《新增商机》两页其实是同一张「目标达成统计」页的两个页签
-  'crms-stat-target-achievement': () => import('@/views/crms/stat/target-achievement/index.vue')
+  'crms-stat-target-achievement': () => import('@/views/crms/stat/target-achievement/index.vue'),
+
+  // === 20261109-chenweihua：流程业务表格独立页（应用配置 → 预览业务表格，新窗口打开） ===
+  // 路由见 router/routes/builtin.ts 的 workflow-business-table，layout.blank 无导航外壳。
+  // 必须在此登记：transform.ts 的 getViewName() 找不到 view 会抛错 → 整条路由被丢弃 → 404。
+  'workflow_business-table': () => import('@/views/_business/workflow/workflow/business-table/index.vue')
 };

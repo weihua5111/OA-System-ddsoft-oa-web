@@ -677,6 +677,23 @@ const FILE_PREVIEW_ROUTE: ManualRoute = {
   }
 };
 
+// 20261109-chenweihua：流程业务表格独立页（应用配置 → 预览业务表格，window.open 新窗口打开）。
+// 注册为 builtin + layout.blank：新窗口直达时路由启动即存在，不会撞上 resetVueRoutes 的拆装窗口；
+// layout.blank 去掉系统导航外壳，页面本身就是一张完整的业务表格（同 AVUE_CONFIG_PREVIEW_ROUTE）。
+// 数据接口仍需登录态，未登录时接口返回 401，页面不会泄露业务数据。
+const WORKFLOW_BUSINESS_TABLE_ROUTE: ManualRoute = {
+  name: 'workflow-business-table',
+  path: '/workflow/business-table/:modelId',
+  component: 'layout.blank$view.workflow_business-table',
+  meta: {
+    title: '业务表格',
+    icon: 'lucide:table',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
+};
+
 /** builtin routes, it must be constant and setup in vue-router */
 const builtinRoutes: ManualRoute[] = [
   ROOT_ROUTE,
@@ -697,6 +714,7 @@ const builtinRoutes: ManualRoute[] = [
   AVUE_CONFIG_LIST_ROUTE,
   AVUE_CONFIG_EDITOR_ROUTE,
   AVUE_CONFIG_PREVIEW_ROUTE,
+  WORKFLOW_BUSINESS_TABLE_ROUTE,
   SVC_BASIC_ROUTE,
   SVC_BASIC_COPY_ROUTE,
   SVC_BACKUP_ROUTE,

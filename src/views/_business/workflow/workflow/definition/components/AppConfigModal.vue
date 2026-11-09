@@ -11,7 +11,6 @@ import { NButton, NModal, NSpin, useMessage } from 'naive-ui';
 import { fetchBatchGetStepSettings, fetchGetModelSteps } from '@/service/api/workflow';
 import { fetchGetAppConfig, fetchSaveAppConfig } from '@/service/api/workflow/model';
 import KanbanConfig from '../../settings/definitionConfig/operationConfig/kanban.vue';
-import PreviewBusinessModal from './PreviewBusinessModal.vue';
 
 const props = defineProps<{
   /** 弹窗显隐 */
@@ -46,8 +45,6 @@ const stepList = ref<any[]>([]);
 /** 每个步骤的表单配置，统计字段选择「表单字段」时需要 form.formList[].fields */
 const allFlowNodeData = ref<Record<string, any>>({});
 const flowkbSet = ref<Record<string, any>>({});
-/** 业务表格预览弹窗显隐（2026-11-09 标题右侧「预览业务表格」入口） */
-const previewVisible = ref(false);
 
 /**
  * 接口返回兼容：request 层对带 code 的 R 响应会解包一层，
@@ -67,6 +64,8 @@ function unwrap(res: any): any {
 function normalizeConfig(raw: any): Record<string, any> {
   const base = {
     option: true,
+    /** 业务表格页标题（为空时业务表格页回退流程名称） */
+    businessName: '',
     statisticsFlag: false,
     statistics: [] as any[],
     tabStep: {
@@ -175,6 +174,19 @@ function close() {
   emit('update:visible', false);
 }
 
+/**
+ * 打开业务表格新窗口（2026-11-09 改为新窗口，不再用弹框）。
+ * 业务表格页读取「已保存」的应用配置，并且只有勾选「是否启用」才可访问；
+ * 因此未勾选时直接拦截并提示先保存配置。
+ */
+function handlePreview() {
+  if (!flowkbSet.value?.tabStep?.tabFlag) {
+    message.warning('请先勾选「是否启用」并保存配置，再打开业务表格');
+    return;
+  }
+  window.open(`/workflow/business-table/${encodeURIComponent(String(props.definitionId))}`, '_blank');
+}
+
 async function handleSave() {
   if (saving.value) return;
   saving.value = true;
@@ -197,8 +209,6 @@ watch(
       load();
     } else {
       ready.value = false;
-      // 关闭应用配置时同步关闭预览，避免下次打开直接停在预览层
-      previewVisible.value = false;
     }
   },
   { immediate: true }
@@ -206,50 +216,39 @@ watch(
 </script>
 
 <template>
-  <!-- 单一根节点：应用配置弹窗 + 其上的业务表格预览弹窗 -->
-  <div class="app-config-modal">
-    <NModal
-      :show="visible"
-      preset="card"
-      title="应用配置"
-      :style="modalStyle"
-      :mask-closable="false"
-      display-directive="if"
-      @update:show="value => emit('update:visible', value)"
-    >
-      <!-- 标题右侧：按当前配置预览业务流程表格 -->
-      <template #header-extra>
-        <NButton type="primary" ghost :disabled="!ready" @click="previewVisible = true">预览业务表格</NButton>
-      </template>
+  <NModal
+    :show="visible"
+    preset="card"
+    title="应用配置"
+    :style="modalStyle"
+    :mask-closable="false"
+    display-directive="if"
+    @update:show="value => emit('update:visible', value)"
+  >
+    <!-- 标题右侧：新窗口打开该流程的业务表格 -->
+    <template #header-extra>
+      <NButton type="primary" ghost :disabled="!ready" @click="handlePreview">预览业务表格</NButton>
+    </template>
 
-      <NSpin :show="loading">
-        <div class="app-config-body">
-          <KanbanConfig
-            v-if="ready"
-            :step-list="stepList"
-            :all-flow-node-data="allFlowNodeData"
-            :flowkb-set="flowkbSet"
-            @update:flowkb-set="handleConfigChange"
-          />
-        </div>
-      </NSpin>
+    <NSpin :show="loading">
+      <div class="app-config-body">
+        <KanbanConfig
+          v-if="ready"
+          :step-list="stepList"
+          :all-flow-node-data="allFlowNodeData"
+          :flowkb-set="flowkbSet"
+          @update:flowkb-set="handleConfigChange"
+        />
+      </div>
+    </NSpin>
 
-      <template #footer>
-        <div class="app-config-footer">
-          <NButton @click="close">取消</NButton>
-          <NButton type="primary" :loading="saving" :disabled="!ready" @click="handleSave">保存</NButton>
-        </div>
-      </template>
-    </NModal>
-
-    <!-- 业务表格预览：复用当前（可能未保存）的配置 -->
-    <PreviewBusinessModal
-      :visible="previewVisible"
-      :definition-id="props.definitionId"
-      :config="flowkbSet"
-      @update:visible="value => (previewVisible = value)"
-    />
-  </div>
+    <template #footer>
+      <div class="app-config-footer">
+        <NButton @click="close">取消</NButton>
+        <NButton type="primary" :loading="saving" :disabled="!ready" @click="handleSave">保存</NButton>
+      </div>
+    </template>
+  </NModal>
 </template>
 
 <style scoped>

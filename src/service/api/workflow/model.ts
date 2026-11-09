@@ -549,6 +549,8 @@ export interface AppBusinessPageQuery {
   formVersion?: number;
   /** 取数步骤 ID */
   stepId?: string;
+  /** 步骤条筛选：空/null=全部，finish=已办结，其它=当前步骤 ID */
+  stepKey?: string;
   /** 字段列配置 */
   columns?: AppBusinessColumn[];
 }
@@ -576,6 +578,8 @@ export interface AppBusinessPageResult {
   computedTotals: Record<string, number>;
   /** 动态数据卡片统计值：fieldId -> 数值 */
   dynamicValues: Record<string, number>;
+  /** 步骤条实例数：步骤 ID -> 数量；null=全部，finish=已办结 */
+  stepCounts?: Record<string, number>;
 }
 
 /** 业务表格筛选下拉选项 */

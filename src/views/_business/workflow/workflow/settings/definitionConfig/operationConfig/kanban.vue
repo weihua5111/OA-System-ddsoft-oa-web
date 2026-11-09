@@ -145,6 +145,15 @@ function syncToParent() {
   emit('update:flowkbSet', flowkbSet.value);
 }
 
+/**
+ * 业务名称（2026-11-09）：
+ * 业务表格页的标题，为空时业务表格页回退显示流程名称。
+ */
+function handleBusinessNameChange(value: string) {
+  flowkbSet.value.businessName = value;
+  syncToParent();
+}
+
 // 表单布局
 const formItemLayout = reactive({
   labelCol: { span: 1 },
@@ -528,6 +537,14 @@ function hideEdittable(index: number, label: string, type: string) {
     <NForm style="margin-top: 2px" v-bind="formItemLayout">
       <!-- tab步骤条配置 - 2026-11-09 chenweihua：按需求去掉「tab步骤条」label -->
       <NFormItem>
+        <!-- 2026-11-09：业务名称，用于业务表格页标题（为空时用流程名称） -->
+        <span class="column-config__label">业务名称</span>
+        <NInput
+          :value="flowkbSet.businessName || ''"
+          placeholder="请输入业务名称"
+          style="width: 180px; margin-right: 10px"
+          @update:value="handleBusinessNameChange"
+        />
         <NCheckbox :checked="tabFlag" style="margin-right: 10px" @update:checked="isEnable('tab')">是否启用</NCheckbox>
 
         <div v-for="(item, index) in stepKbList" :key="index" style="display: inline-block">
@@ -577,8 +594,10 @@ function hideEdittable(index: number, label: string, type: string) {
         />
       </NFormItem>
 
-      <!-- 字段清单配置 - 2026-11-09 chenweihua：替换原「统计字段」整块。
-           先选步骤、再选该步骤绑定的表单，然后按「固定流程属性（红）+ 表单字段（蓝）」列出字段清单 -->
+      <!--
+ 字段清单配置 - 2026-11-09 chenweihua：替换原「统计字段」整块。
+           先选步骤、再选该步骤绑定的表单，然后按「固定流程属性（红）+ 表单字段（蓝）」列出字段清单 
+-->
       <NFormItem>
         <div class="column-config">
           <!-- 联动选择：步骤 → 该步骤绑定的表单 -->

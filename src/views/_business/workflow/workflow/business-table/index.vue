@@ -1,0 +1,1051 @@
+<script setup lang="ts">
+/**
+ * 流程业务表格独立页（新窗口打开）
+ *
+ * 2026-11-09 chenweihua：
+ * 从「流程定义 → 应用配置」点「预览业务表格」以新浏览器窗口打开本页面，
+ * 按已保存的应用配置渲染该流程的增删改标准业务表格：
+ * 1. 是否启用（应用配置第一行）未勾选时不可访问，页面只展示未启用提示；
+ * 2. 标题展示应用配置里的「业务名称」，为空时回退流程名称；
+ * 3. 动态数据卡片：只有开了「动态数据」的字段才展示，名称优先自定义，数值按统计方式；
+ * 4. 步骤条：按应用配置勾选的步骤展示，位置（上/左）与样式（默认/迷你/菜单/tab）可配，
+ *    每项显示 "步骤名(实例数)"，点击后按该步骤过滤数据；已办结按流程结束过滤；
+ * 5. 搜索项默认收起（对齐 /oa/contract/list），含标题、新建人、时间段、分类、步骤及
+ *    「设为搜索」的表单字段；
+ * 6. 表格列 = 固定流程属性 + 开启的表单字段，计算列在底部做合计；
+ * 7. 右上角「新建」复用流程原发起逻辑（fetchStartProcess + 打开办理详情）。
+ *
+ * 数据的分页、合计、动态统计、步骤计数全部由后端数据库侧完成，前端只渲染当前页。
+ */
+import { computed, h, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
+import { NButton, NDataTable, NDatePicker, NIcon, NInput, NPagination, NSelect, NTag, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { AddOutline } from '@vicons/ionicons5';
+import { fetchStartProcess } from '@/service/api/workflow';
+import {
+  type AppBusinessColumn,
+  type AppBusinessFilterOptions,
+  type AppBusinessPageQuery,
+  type AppBusinessPageResult,
+  type AppBusinessRow,
+  fetchAppBusinessFilters,
+  fetchAppBusinessPage,
+  fetchGetAppConfig
+} from '@/service/api/workflow/model';
+import SvgIcon from '@/components/custom/svg-icon.vue';
+
+const route = useRoute();
+const message = useMessage();
+
+/** 流程定义 ID（fe_wf_model 主键），来自路由参数 */
+const modelId = computed(() => String(route.params.modelId || ''));
+
+// ==================== 应用配置 ====================
+
+/** 配置加载中 */
+const booting = ref(true);
+/** 已保存的应用配置（kanban 结构） */
+const appConfig = ref<Record<string, any>>({});
+/** 是否启用（应用配置第一行）：未启用则整页不可访问 */
+const enabled = ref(false);
+
+/** 字段清单配置 */
+const columnConfig = computed<Record<string, any>>(() => appConfig.value?.columnConfig || {});
+/** 固定流程属性行 */
+const fixedList = computed<any[]>(() => {
+  const list = columnConfig.value.fixedList;
+  return Array.isArray(list) ? list : [];
+});
+/** 表单字段行 */
+const fieldList = computed<any[]>(() => {
+  const list = columnConfig.value.fieldList;
+  return Array.isArray(list) ? list : [];
+});
+/** 表格展示的表单字段（开关打开） */
+const visibleFields = computed<any[]>(() => fieldList.value.filter(field => field?.show !== false && field?.fieldId));
+/** 搜索项字段（设为搜索开关打开） */
+const searchFields = computed<any[]>(() => fieldList.value.filter(field => field?.searchable && field?.fieldId));
+/** 计算列字段 */
+const computedFields = computed<any[]>(() => visibleFields.value.filter(field => field?.computed));
+/** 动态数据字段 */
+const dynamicFields = computed<any[]>(() => fieldList.value.filter(field => field?.dynamic && field?.fieldId));
+/** 配置是否已选定步骤/表单（没选就没有数据源） */
+const configured = computed(() => Boolean(columnConfig.value.stepId && columnConfig.value.formId));
+
+// ==================== 步骤条 ====================
+
+/** 勾选的步骤（tab 步骤条配置：全部/流程步骤/已完成） */
+const stepItems = computed<any[]>(() => {
+  const list = appConfig.value?.tabStep?.tabStepIdList;
+  return Array.isArray(list) ? list.filter((item: any) => item?.key) : [];
+});
+
+/** 步骤条样式：1 默认步骤条（标准）/ 2 迷你步骤条（迷你）/ 3 菜单样式 / 4 tab 样式 */
+const stepStyle = computed(() => String(appConfig.value?.tabStep?.tabStepStyle || '1'));
+
+/** 步骤条位置：top 表格上方 / left 表格左侧 */
+const stepPosition = computed(() => (appConfig.value?.listStep?.listPosition === 'left' ? 'left' : 'top'));
+
+/** 当前选中的步骤：null 全部 / finish 已办结 / 其它为步骤 ID */
+const activeStep = ref('null');
+
+/** 各步骤实例数：步骤 ID -> 数量；null=全部，finish=已办结 */
+const stepCounts = ref<Record<string, number>>({});
+
+/** 步骤实例数（后端未返回时按 0 展示） */
+function stepCount(key: string) {
+  const value = Number(stepCounts.value?.[key] ?? 0);
+  return Number.isFinite(value) ? value : 0;
+}
+
+// ==================== 列定义 ====================
+
+/** 固定列定义：key 与应用配置固定项一致，dataKey 对应后端返回字段 */
+const FIXED_COLUMNS: Array<{ key: string; dataKey: string; title: string; width: number }> = [
+  { key: 'startime', dataKey: 'startTime', title: '新建时间', width: 165 },
+  { key: 'title', dataKey: 'title', title: '流程标题', width: 220 },
+  { key: 'creator', dataKey: 'creatorName', title: '新建人', width: 110 },
+  { key: 'department', dataKey: 'deptName', title: '所属部门', width: 150 },
+  { key: 'businessCate', dataKey: 'businessType', title: '业务分类', width: 120 },
+  { key: 'businessStatus', dataKey: 'status', title: '业务状态', width: 100 },
+  { key: 'businessStep', dataKey: 'currentStepName', title: '业务步骤', width: 130 }
+];
+
+/** 当前展示的固定列（按配置开关过滤，老配置缺 fixedList 时默认全显） */
+const visibleFixedColumns = computed(() =>
+  FIXED_COLUMNS.filter(column => {
+    const hit = fixedList.value.find((item: any) => item?.key === column.key);
+    return hit ? hit.show !== false : true;
+  })
+);
+
+/** 列名：自定义列名优先，为空用字段默认名 */
+function fieldTitle(field: any) {
+  const custom = String(field?.customName ?? '').trim();
+  return custom || field?.fieldName || field?.fieldId || '';
+}
+
+/** 状态标签颜色 */
+function statusTagType(status: AppBusinessRow['status']) {
+  const code = Number(status);
+  if (code === 3) return 'success';
+  if (code === 2) return 'warning';
+  if (code === 9) return 'error';
+  return 'info';
+}
+
+/** 表格列：固定属性在前，表单字段在后 */
+const tableColumns = computed<DataTableColumns<any>>(() => {
+  const columns: DataTableColumns<any> = visibleFixedColumns.value.map(column => {
+    const base: any = {
+      key: column.key,
+      title: column.title,
+      width: column.width,
+      ellipsis: { tooltip: true }
+    };
+    if (column.key === 'businessStatus') {
+      base.render = (row: AppBusinessRow) =>
+        h(NTag, { size: 'small', bordered: false, type: statusTagType(row.status) }, () => row.statusText || '-');
+    } else {
+      base.render = (row: any) => row[column.dataKey] ?? '';
+    }
+    return base;
+  });
+
+  visibleFields.value.forEach(field => {
+    columns.push({
+      key: String(field.fieldId),
+      title: fieldTitle(field),
+      width: 150,
+      ellipsis: { tooltip: true },
+      render: (row: AppBusinessRow) => row.formData?.[field.fieldId] ?? ''
+    });
+  });
+  return columns;
+});
+
+/** 表格总宽度（用于横向滚动） */
+const totalWidth = computed(() => {
+  const fixedWidth = visibleFixedColumns.value.reduce((sum, column) => sum + column.width, 0);
+  return fixedWidth + visibleFields.value.length * 150;
+});
+
+/** 行主键用流程实例 ID */
+function rowKey(row: AppBusinessRow) {
+  return row.instId;
+}
+
+// ==================== 查询状态 ====================
+
+const loading = ref(false);
+const rows = ref<AppBusinessRow[]>([]);
+const total = ref(0);
+const page = ref(1);
+const pageSize = ref(10);
+/** 计算列底部合计：fieldId -> 数值 */
+const computedTotals = ref<Record<string, number>>({});
+/** 动态数据卡片统计值：fieldId -> 数值 */
+const dynamicValues = ref<Record<string, number>>({});
+/** 筛选下拉选项 + 流程定义 key（新建用） */
+const filterOptions = ref<AppBusinessFilterOptions | null>(null);
+
+// 筛选条件
+const keyword = ref('');
+const starter = ref<string | null>(null);
+const dateRange = ref<[number, number] | null>(null);
+const businessType = ref<string | null>(null);
+const currentStepName = ref<string | null>(null);
+const fieldFilters = ref<Record<string, string>>({});
+/** 筛选区是否展开，默认收起 */
+const filtersOpen = ref(false);
+
+/** 收起态是否仍有条件生效（展开按钮提示点） */
+const filtersActive = computed(
+  () =>
+    Boolean(starter.value) ||
+    dateRange.value !== null ||
+    Boolean(businessType.value) ||
+    Boolean(currentStepName.value) ||
+    Object.values(fieldFilters.value).some(value => Boolean(String(value ?? '').trim()))
+);
+
+/** 下拉选项 */
+const starterOptions = computed(() =>
+  (filterOptions.value?.starters || []).map(item => ({ label: item.label, value: item.value }))
+);
+const businessTypeOptions = computed(() =>
+  (filterOptions.value?.businessTypes || []).map(value => ({ label: value, value }))
+);
+const stepNameOptions = computed(() => (filterOptions.value?.stepNames || []).map(value => ({ label: value, value })));
+
+/** 页面标题：业务名称优先，为空用流程名称 */
+const businessTitle = computed(() => {
+  const name = String(appConfig.value?.businessName ?? '').trim();
+  return name || filterOptions.value?.modelName || '业务表格';
+});
+
+/** 接口返回兼容：request 层多数情况已解包，这里再兜一层 */
+function unwrap<T>(res: any): T | undefined {
+  if (!res) return undefined;
+  const body = res.data !== null && res.data !== undefined ? res.data : res;
+  if (body && body.data !== undefined && body.rows === undefined && body.starters === undefined) {
+    return body.data as T;
+  }
+  return body as T;
+}
+
+/** 本地日期格式化（不用 toISOString，避免时区把日期减一天） */
+function toDateString(timestamp: number) {
+  const date = new Date(timestamp);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/** 数字展示：千分位 + 最多两位小数 */
+function formatNumber(value: unknown) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return '0';
+  return num.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+}
+
+/** 动态卡片统计值（次数按整数展示） */
+function formatStat(value: unknown, statType?: string) {
+  const num = Number(value ?? 0);
+  if (!Number.isFinite(num)) return '0';
+  return statType === 'count' ? String(Math.round(num)) : formatNumber(num);
+}
+
+/** 图标地址归一化：与 kanban.vue 保持一致（后端存相对路径） */
+function normalizeFileHref(href: string) {
+  const value = String(href || '').trim();
+  if (!value) return '';
+  if (/^(https?:|data:|blob:)/i.test(value)) return value;
+  return `/${value.replace(/^\/+/, '').replace(/\s/g, '%20')}`;
+}
+
+/** 请求载荷中的字段列配置 */
+function buildColumns(): AppBusinessColumn[] {
+  return fieldList.value
+    .filter(field => field?.fieldId)
+    .map(field => ({
+      fieldId: String(field.fieldId),
+      fieldName: field.fieldName,
+      customName: field.customName,
+      show: field.show !== false,
+      searchable: Boolean(field.searchable),
+      computed: Boolean(field.computed),
+      computeType: field.computeType,
+      dynamic: Boolean(field.dynamic),
+      dynamicName: field.dynamicName,
+      statType: field.statType
+    }));
+}
+
+/** 组装查询参数 */
+function buildQuery(): AppBusinessPageQuery {
+  const filters: Record<string, string> = {};
+  Object.entries(fieldFilters.value).forEach(([key, value]) => {
+    const text = String(value ?? '').trim();
+    if (text) filters[key] = text;
+  });
+  const [start, end] = dateRange.value || [];
+  return {
+    pageNum: page.value,
+    pageSize: pageSize.value,
+    title: keyword.value.trim() || undefined,
+    starter: starter.value || undefined,
+    startDateFrom: start ? toDateString(start) : undefined,
+    startDateTo: end ? toDateString(end) : undefined,
+    businessType: businessType.value || undefined,
+    currentStepName: currentStepName.value || undefined,
+    fieldFilters: Object.keys(filters).length > 0 ? filters : undefined,
+    formId: columnConfig.value.formId || undefined,
+    stepId: columnConfig.value.stepId || undefined,
+    stepKey: activeStep.value || 'null',
+    columns: buildColumns()
+  };
+}
+
+/** 加载分页数据（未配置步骤/表单时不请求） */
+async function loadPage() {
+  if (!configured.value) {
+    rows.value = [];
+    total.value = 0;
+    computedTotals.value = {};
+    dynamicValues.value = {};
+    return;
+  }
+  loading.value = true;
+  try {
+    const data = unwrap<AppBusinessPageResult>(await fetchAppBusinessPage(modelId.value, buildQuery()));
+    if (!data) return;
+    rows.value = Array.isArray(data.rows) ? data.rows : [];
+    total.value = Number(data.total) || 0;
+    computedTotals.value = data.computedTotals || {};
+    dynamicValues.value = data.dynamicValues || {};
+    stepCounts.value = data.stepCounts || stepCounts.value;
+  } finally {
+    loading.value = false;
+  }
+}
+
+/** 加载筛选下拉（新建人/分类/步骤 + 流程定义 key） */
+async function loadFilters() {
+  try {
+    const data = unwrap<AppBusinessFilterOptions>(await fetchAppBusinessFilters(modelId.value));
+    if (data) {
+      filterOptions.value = data;
+      // 新窗口标签页标题同步业务名称
+      document.title = businessTitle.value;
+    }
+  } catch {
+    // 下拉失败不影响表格主体，保持为空即可
+  }
+}
+
+/** 搜索：回到第一页 */
+function handleSearch() {
+  page.value = 1;
+  loadPage();
+}
+
+/** 切换步骤：回到第一页重新查询（点当前项不重复请求） */
+function handleStepClick(key: string) {
+  if (activeStep.value === key) return;
+  activeStep.value = key;
+  page.value = 1;
+  loadPage();
+}
+
+/** 重置：清空全部条件后重新查询 */
+function handleReset() {
+  keyword.value = '';
+  starter.value = null;
+  dateRange.value = null;
+  businessType.value = null;
+  currentStepName.value = null;
+  fieldFilters.value = {};
+  page.value = 1;
+  loadPage();
+}
+
+/** 分页 */
+function handlePageChange(value: number) {
+  page.value = value;
+  loadPage();
+}
+
+function handlePageSizeChange(value: number) {
+  pageSize.value = value;
+  page.value = 1;
+  loadPage();
+}
+
+/** 表单字段搜索输入 */
+function setFieldFilter(fieldId: string, value: string) {
+  fieldFilters.value = { ...fieldFilters.value, [fieldId]: value };
+}
+
+/** 关键词输入（NInput 的 update:value 直接回写） */
+function handleKeywordChange(value: string) {
+  keyword.value = value;
+}
+
+/**
+ * 筛选控件变更：NSelect / NDatePicker 的值类型比业务字段宽，
+ * 统一在这里收口成 string | [number, number] | null，避免模板里做类型断言。
+ */
+function handleStarterChange(value: string | number | null) {
+  starter.value = value === null || value === undefined ? null : String(value);
+}
+
+function handleBusinessTypeChange(value: string | number | null) {
+  businessType.value = value === null || value === undefined ? null : String(value);
+}
+
+function handleStepNameChange(value: string | number | null) {
+  currentStepName.value = value === null || value === undefined ? null : String(value);
+}
+
+function handleDateRangeChange(value: [number, number] | null) {
+  dateRange.value = value;
+}
+
+/**
+ * 计算列合计行：首列显示「合计」，计算列显示后端返回的合计值。
+ * 只在存在计算列时启用（无计算列时不显示空合计行）。
+ */
+function summaryRow() {
+  const row: Record<string, any> = {};
+  const firstColumn = tableColumns.value[0];
+  if (firstColumn?.key) {
+    row[String(firstColumn.key)] = '合计';
+  }
+  computedFields.value.forEach(field => {
+    row[String(field.fieldId)] = formatStat(computedTotals.value[field.fieldId], field.computeType);
+  });
+  return row;
+}
+
+// ==================== 新建（复用流程原发起逻辑） ====================
+
+const creating = ref(false);
+
+/**
+ * 新建业务：与发起流程完全一致 —— fetchStartProcess 拿实例 ID，
+ * 再新标签打开办理详情页（参数格式对齐 hall-config/preview 的 applyNow）。
+ */
+async function handleCreate() {
+  if (creating.value) return;
+  const procKey = filterOptions.value?.procKey;
+  if (!procKey) {
+    message.error('未获取到流程定义标识，请刷新页面重试');
+    return;
+  }
+  creating.value = true;
+  try {
+    const res = await fetchStartProcess({
+      procId: modelId.value,
+      procKey,
+      title: filterOptions.value?.modelName || '',
+      urgency: 'general'
+    });
+    const data = unwrap<{ instId?: string; procId?: string }>(res);
+    if (!data?.instId) {
+      message.error('流程发起失败，请重试');
+      return;
+    }
+    const instanceId = data.instId;
+    const procId = data.procId || modelId.value;
+    message.success('流程已发起');
+    window.open(
+      `/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(String(procId))}` +
+        `?instanceId=${encodeURIComponent(instanceId)}` +
+        `&procId=${encodeURIComponent(String(procId))}` +
+        `&stepId=&taskId=&view=true`,
+      '_blank'
+    );
+  } catch {
+    message.error('流程发起失败，请重试');
+  } finally {
+    creating.value = false;
+  }
+}
+
+// ==================== 初始化 ====================
+
+/**
+ * 打开页面时读取「已保存」的应用配置：
+ * 未勾选「是否启用」直接停在未启用提示，避免无权限的业务数据被访问；
+ * 启用后并行加载筛选选项与第一页数据。
+ */
+onMounted(async () => {
+  if (!modelId.value) {
+    booting.value = false;
+    return;
+  }
+  try {
+    const config = unwrap<Record<string, any>>(await fetchGetAppConfig(modelId.value));
+    appConfig.value = config || {};
+    enabled.value = Boolean(appConfig.value?.tabStep?.tabFlag);
+    // 新窗口标签页标题先落到业务名称（流程名称要等筛选选项返回后再补正）
+    document.title = businessTitle.value;
+    if (enabled.value) {
+      await Promise.all([loadFilters(), loadPage()]);
+    }
+  } catch (error: any) {
+    message.error(error?.msg || error?.message || '加载应用配置失败');
+  } finally {
+    booting.value = false;
+  }
+});
+</script>
+
+<template>
+  <div class="bt-page">
+    <!-- 配置加载中 -->
+    <div v-if="booting" class="bt-state">加载中…</div>
+
+    <!-- 未启用：应用配置第一行「是否启用」未勾选 -->
+    <div v-else-if="!enabled" class="bt-state">
+      <div class="bt-state__title">业务表格未启用</div>
+      <div class="bt-state__desc">请先在流程「应用配置」中勾选「是否启用」并保存，再重新打开本页面。</div>
+    </div>
+
+    <template v-else>
+      <!-- 业务名称 -->
+      <div class="bt-head">
+        <h1 class="bt-title">{{ businessTitle }}</h1>
+      </div>
+
+      <!-- 动态数据卡片：只有开了「动态数据」的字段才展示 -->
+      <div v-if="dynamicFields.length > 0" class="bt-dynamic">
+        <div
+          v-for="field in dynamicFields"
+          :key="field.fieldId"
+          class="bt-dynamic__card"
+          :style="{ backgroundColor: field.backgroundColor || '#fff' }"
+        >
+          <img
+            v-if="field.icon"
+            class="bt-dynamic__icon"
+            :src="normalizeFileHref(field.icon)"
+            :alt="fieldTitle(field)"
+          />
+          <div class="bt-dynamic__info">
+            <div class="bt-dynamic__value">{{ formatStat(dynamicValues[field.fieldId], field.statType) }}</div>
+            <div class="bt-dynamic__label">{{ String(field.dynamicName || '').trim() || fieldTitle(field) }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 步骤条 + 表格：步骤条按配置在表格上方或左侧 -->
+      <div class="bt-layout" :class="[`pos-${stepPosition}`, `style-${stepStyle}`]">
+        <!-- 步骤条：勾选启用后才渲染（是否启用本身就是整页门禁） -->
+        <div v-if="stepItems.length > 0" class="bt-stepbar">
+          <button
+            v-for="(item, index) in stepItems"
+            :key="item.key"
+            type="button"
+            class="bt-step"
+            :class="{ 'is-active': activeStep === item.key }"
+            @click="handleStepClick(item.key)"
+          >
+            <span v-if="stepStyle === '1'" class="bt-step__index">{{ index + 1 }}</span>
+            <!-- 实例数格式对齐需求："申请请假(4)"，中间不留空格 -->
+            <span class="bt-step__label">{{ item.label }}({{ stepCount(item.key) }})</span>
+          </button>
+        </div>
+
+        <div class="bt-content">
+          <!-- 工具栏：左侧折叠筛选条，右侧新建 -->
+          <div class="bt-toolbar">
+            <div class="bt-toolbar__left">
+              <NInput
+                :value="keyword"
+                class="bt-filter-input"
+                placeholder="请输入流程标题"
+                clearable
+                @update:value="handleKeywordChange"
+                @keyup.enter="handleSearch"
+              >
+                <template #prefix>
+                  <SvgIcon icon="mdi:magnify" class="bt-icon" />
+                </template>
+              </NInput>
+
+              <!-- 展开/收起：收起只是移出渲染树，条件仍然生效 -->
+              <button
+                type="button"
+                class="bt-toggle"
+                :class="{ 'is-open': filtersOpen, 'is-active': !filtersOpen && filtersActive }"
+                :aria-expanded="filtersOpen"
+                :aria-label="filtersOpen ? '收起筛选' : '展开筛选'"
+                :title="filtersOpen ? '收起筛选' : '展开筛选'"
+                @click="filtersOpen = !filtersOpen"
+              >
+                <SvgIcon icon="mdi:filter-variant" class="bt-icon" />
+                <SvgIcon icon="mdi:chevron-down" class="bt-icon bt-toggle__arrow" />
+              </button>
+
+              <template v-if="filtersOpen">
+                <NSelect
+                  :value="starter"
+                  class="bt-filter-select"
+                  :options="starterOptions"
+                  placeholder="新建人"
+                  clearable
+                  @update:value="handleStarterChange"
+                />
+                <NDatePicker
+                  :value="dateRange"
+                  class="bt-filter-date"
+                  type="daterange"
+                  clearable
+                  @update:value="handleDateRangeChange"
+                />
+                <NSelect
+                  :value="businessType"
+                  class="bt-filter-select"
+                  :options="businessTypeOptions"
+                  placeholder="业务分类"
+                  clearable
+                  @update:value="handleBusinessTypeChange"
+                />
+                <NSelect
+                  :value="currentStepName"
+                  class="bt-filter-select"
+                  :options="stepNameOptions"
+                  placeholder="业务步骤"
+                  clearable
+                  @update:value="handleStepNameChange"
+                />
+                <!-- 表单字段搜索项：只渲染「设为搜索」打开的字段 -->
+                <NInput
+                  v-for="field in searchFields"
+                  :key="field.fieldId"
+                  :value="fieldFilters[field.fieldId] || ''"
+                  class="bt-filter-input"
+                  :placeholder="`请输入${fieldTitle(field)}`"
+                  clearable
+                  @update:value="value => setFieldFilter(field.fieldId, value)"
+                  @keyup.enter="handleSearch"
+                />
+                <NButton @click="handleReset">重置</NButton>
+              </template>
+
+              <NButton type="primary" @click="handleSearch">搜索</NButton>
+            </div>
+
+            <div class="bt-toolbar__right">
+              <NButton type="primary" :loading="creating" @click="handleCreate">
+                <template #icon>
+                  <NIcon :component="AddOutline" aria-hidden="true" />
+                </template>
+                新建
+              </NButton>
+            </div>
+          </div>
+
+          <!-- 未选择步骤/表单时没有数据源 -->
+          <div v-if="!configured" class="bt-state">请先在应用配置中选择「步骤」和「表单」，再打开业务表格</div>
+
+          <template v-else>
+            <div class="bt-table">
+              <NDataTable
+                :columns="tableColumns"
+                :data="rows"
+                :loading="loading"
+                :row-key="rowKey"
+                :scroll-x="Math.max(totalWidth, 900)"
+                :summary="computedFields.length > 0 ? summaryRow : undefined"
+                summary-placement="bottom"
+                size="small"
+                striped
+                remote
+              />
+            </div>
+
+            <div v-if="total > 0" class="bt-pagination">
+              <NPagination
+                :page="page"
+                :page-size="pageSize"
+                :page-sizes="[10, 20, 30, 50]"
+                :item-count="total"
+                show-size-picker
+                show-quick-jumper
+                @update:page="handlePageChange"
+                @update:page-size="handlePageSizeChange"
+              />
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+/* 页面本身占满可视区，滚动交给内部容器 */
+.bt-page {
+  height: 100%;
+  overflow: auto;
+  padding: 16px 18px 24px;
+  box-sizing: border-box;
+  background-color: #fff;
+  border-radius: 8px;
+}
+
+/* 加载中 / 未启用 等状态提示 */
+.bt-state {
+  padding: 80px 0;
+  font-size: 14px;
+  color: #86909c;
+  text-align: center;
+}
+
+.bt-state__title {
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1f2329;
+}
+
+.bt-state__desc {
+  font-size: 13px;
+  color: #86909c;
+}
+
+/* 标题区 */
+.bt-head {
+  padding-bottom: 16px;
+}
+
+.bt-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #1f2329;
+}
+
+/* 动态数据卡片 */
+.bt-dynamic {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.bt-dynamic__card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.bt-dynamic__icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.bt-dynamic__info {
+  min-width: 0;
+}
+
+.bt-dynamic__value {
+  overflow: hidden;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #1f2329;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bt-dynamic__label {
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: 13px;
+  color: #666;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/*
+步骤条 + 内容区：
+位置=上 -> 纵向排列（步骤条在工具栏/表格上方、动态数据下方）；
+位置=左 -> 横向排列（步骤条固定宽度，内容区自适应）。
+*/
+.bt-layout {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.bt-layout.pos-top {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bt-layout.pos-left .bt-stepbar {
+  flex-shrink: 0;
+  width: 180px;
+}
+
+.bt-layout.pos-left .bt-content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bt-layout.pos-top .bt-content {
+  width: 100%;
+}
+
+/* 步骤条：默认横向；位置=左时纵向 */
+.bt-stepbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.bt-layout.pos-left .bt-stepbar {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 2px;
+  align-items: stretch;
+  padding: 6px;
+  background-color: #fafbfc;
+  border-radius: 8px;
+}
+
+.bt-step {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 10px;
+  font-size: 13px;
+  color: #4e5969;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.bt-step:hover {
+  color: #007aff;
+  background-color: rgba(0, 122, 255, 0.06);
+}
+
+.bt-step.is-active {
+  font-weight: 600;
+  color: #007aff;
+}
+
+.bt-layout.pos-left .bt-step {
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+}
+
+/* 样式 1「默认步骤条」：标准步骤条（序号圆点 + 箭头分隔） */
+.bt-stepbar.style-1 .bt-step__index {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+  color: #4e5969;
+  background-color: #f2f3f5;
+  border-radius: 50%;
+}
+
+.bt-stepbar.style-1 .bt-step.is-active .bt-step__index {
+  color: #fff;
+  background-color: #007aff;
+}
+
+.bt-layout.pos-top .bt-stepbar.style-1 .bt-step:not(:last-child)::after {
+  margin-left: 4px;
+  color: #c9cdd4;
+  content: '›';
+}
+
+/* 样式 2「迷你步骤条」：紧凑的小圆点步骤条 */
+.bt-stepbar.style-2 .bt-step {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.bt-stepbar.style-2 .bt-step__label::before {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  content: '';
+  background-color: #c9cdd4;
+  border-radius: 50%;
+}
+
+.bt-stepbar.style-2 .bt-step.is-active .bt-step__label::before {
+  background-color: #007aff;
+}
+
+/* 样式 3「菜单样式」：菜单项选中态为浅色块 */
+.bt-stepbar.style-3 {
+  gap: 2px;
+  padding: 5px;
+  background-color: #fafbfc;
+  border-radius: 8px;
+}
+
+.bt-stepbar.style-3 .bt-step.is-active {
+  background-color: rgba(0, 122, 255, 0.1);
+}
+
+/* 样式 4「tab 样式」：选中项底部（左侧）高亮线 */
+.bt-layout.pos-top .bt-stepbar.style-4 {
+  gap: 0;
+  border-bottom: 1px solid #e5e6eb;
+}
+
+.bt-layout.pos-top .bt-stepbar.style-4 .bt-step {
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+
+.bt-layout.pos-top .bt-stepbar.style-4 .bt-step.is-active {
+  border-bottom-color: #007aff;
+}
+
+.bt-layout.pos-left .bt-stepbar.style-4 {
+  padding: 0;
+  background-color: transparent;
+  border-right: 1px solid #e5e6eb;
+}
+
+.bt-layout.pos-left .bt-stepbar.style-4 .bt-step {
+  border-left: 2px solid transparent;
+  border-radius: 0;
+}
+
+.bt-layout.pos-left .bt-stepbar.style-4 .bt-step.is-active {
+  background-color: rgba(0, 122, 255, 0.06);
+  border-left-color: #007aff;
+}
+
+/* 工具栏：筛选条与「新建」同一行 */
+.bt-content {
+  min-width: 0;
+}
+
+.bt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+}
+
+.bt-toolbar__left {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.bt-toolbar__right {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  align-items: center;
+}
+
+.bt-filter-input {
+  width: 160px;
+}
+
+.bt-filter-select {
+  width: 130px;
+}
+
+.bt-filter-date {
+  width: 230px;
+}
+
+/* 展开/收起按钮：与同排控件同高同圆角 */
+.bt-toggle {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  align-items: center;
+  height: 34px;
+  padding: 0 8px;
+  color: inherit;
+  cursor: pointer;
+  background-color: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.bt-toggle:hover {
+  color: #007aff;
+  border-color: rgba(0, 122, 255, 0.35);
+}
+
+.bt-toggle.is-open {
+  color: #007aff;
+}
+
+.bt-toggle.is-active::after {
+  width: 5px;
+  height: 5px;
+  content: '';
+  background-color: #007aff;
+  border-radius: 50%;
+}
+
+.bt-toggle :deep(.bt-toggle__arrow) {
+  transition: transform 0.15s ease;
+}
+
+.bt-toggle.is-open :deep(.bt-toggle__arrow) {
+  transform: rotate(180deg);
+}
+
+/* SvgIcon 的根 <svg> 不挂本组件的 scope，必须走 :deep() */
+:deep(.bt-icon) {
+  font-size: 16px;
+}
+
+.bt-table {
+  min-height: 200px;
+}
+
+.bt-pagination {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+}
+</style>
