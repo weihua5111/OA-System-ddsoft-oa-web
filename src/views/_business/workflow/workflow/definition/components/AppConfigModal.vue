@@ -11,6 +11,7 @@ import { NButton, NModal, NSpin, useMessage } from 'naive-ui';
 import { fetchBatchGetStepSettings, fetchGetModelSteps } from '@/service/api/workflow';
 import { fetchGetAppConfig, fetchSaveAppConfig } from '@/service/api/workflow/model';
 import KanbanConfig from '../../settings/definitionConfig/operationConfig/kanban.vue';
+import PreviewBusinessModal from './PreviewBusinessModal.vue';
 
 const props = defineProps<{
   /** 弹窗显隐 */
@@ -45,6 +46,8 @@ const stepList = ref<any[]>([]);
 /** 每个步骤的表单配置，统计字段选择「表单字段」时需要 form.formList[].fields */
 const allFlowNodeData = ref<Record<string, any>>({});
 const flowkbSet = ref<Record<string, any>>({});
+/** 业务表格预览弹窗显隐（2026-11-09 标题右侧「预览业务表格」入口） */
+const previewVisible = ref(false);
 
 /**
  * 接口返回兼容：request 层对带 code 的 R 响应会解包一层，
@@ -194,6 +197,8 @@ watch(
       load();
     } else {
       ready.value = false;
+      // 关闭应用配置时同步关闭预览，避免下次打开直接停在预览层
+      previewVisible.value = false;
     }
   },
   { immediate: true }
@@ -201,34 +206,50 @@ watch(
 </script>
 
 <template>
-  <NModal
-    :show="visible"
-    preset="card"
-    title="应用配置"
-    :style="modalStyle"
-    :mask-closable="false"
-    display-directive="if"
-    @update:show="value => emit('update:visible', value)"
-  >
-    <NSpin :show="loading">
-      <div class="app-config-body">
-        <KanbanConfig
-          v-if="ready"
-          :step-list="stepList"
-          :all-flow-node-data="allFlowNodeData"
-          :flowkb-set="flowkbSet"
-          @update:flowkb-set="handleConfigChange"
-        />
-      </div>
-    </NSpin>
+  <!-- 单一根节点：应用配置弹窗 + 其上的业务表格预览弹窗 -->
+  <div class="app-config-modal">
+    <NModal
+      :show="visible"
+      preset="card"
+      title="应用配置"
+      :style="modalStyle"
+      :mask-closable="false"
+      display-directive="if"
+      @update:show="value => emit('update:visible', value)"
+    >
+      <!-- 标题右侧：按当前配置预览业务流程表格 -->
+      <template #header-extra>
+        <NButton type="primary" ghost :disabled="!ready" @click="previewVisible = true">预览业务表格</NButton>
+      </template>
 
-    <template #footer>
-      <div class="app-config-footer">
-        <NButton @click="close">取消</NButton>
-        <NButton type="primary" :loading="saving" :disabled="!ready" @click="handleSave">保存</NButton>
-      </div>
-    </template>
-  </NModal>
+      <NSpin :show="loading">
+        <div class="app-config-body">
+          <KanbanConfig
+            v-if="ready"
+            :step-list="stepList"
+            :all-flow-node-data="allFlowNodeData"
+            :flowkb-set="flowkbSet"
+            @update:flowkb-set="handleConfigChange"
+          />
+        </div>
+      </NSpin>
+
+      <template #footer>
+        <div class="app-config-footer">
+          <NButton @click="close">取消</NButton>
+          <NButton type="primary" :loading="saving" :disabled="!ready" @click="handleSave">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 业务表格预览：复用当前（可能未保存）的配置 -->
+    <PreviewBusinessModal
+      :visible="previewVisible"
+      :definition-id="props.definitionId"
+      :config="flowkbSet"
+      @update:visible="value => (previewVisible = value)"
+    />
+  </div>
 </template>
 
 <style scoped>

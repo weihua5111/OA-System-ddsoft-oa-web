@@ -505,3 +505,110 @@ export function fetchSaveAppConfig(definitionId: string | number, data: Record<s
     data
   });
 }
+
+// ============================================================
+// 应用配置「预览业务表格」
+// 2026-11-09 chenweihua：预览弹窗按应用配置动态渲染列/搜索/合计/动态数据，
+// 数据由后端按「流程实例 + 表单物理表」聚合返回。
+// ============================================================
+
+/** 业务表格字段列配置（与应用配置 fieldList 行结构一致） */
+export interface AppBusinessColumn {
+  fieldId: string;
+  fieldName?: string;
+  customName?: string;
+  show?: boolean;
+  searchable?: boolean;
+  computed?: boolean;
+  computeType?: 'sum' | 'avg';
+  dynamic?: boolean;
+  dynamicName?: string;
+  statType?: 'sum' | 'avg' | 'count';
+}
+
+/** 业务表格分页查询参数 */
+export interface AppBusinessPageQuery {
+  pageNum: number;
+  pageSize: number;
+  /** 标题关键字 */
+  title?: string;
+  /** 新建人（fe_wf_inst_info.starter 原始值） */
+  starter?: string;
+  /** 新建时间起 yyyy-MM-dd */
+  startDateFrom?: string;
+  /** 新建时间止 yyyy-MM-dd */
+  startDateTo?: string;
+  /** 业务分类 */
+  businessType?: string;
+  /** 当前步骤名称 */
+  currentStepName?: string;
+  /** 表单字段搜索：fieldId -> 关键字 */
+  fieldFilters?: Record<string, string>;
+  /** 表单标识（formId.formVersion） */
+  formId?: string;
+  formVersion?: number;
+  /** 取数步骤 ID */
+  stepId?: string;
+  /** 字段列配置 */
+  columns?: AppBusinessColumn[];
+}
+
+/** 业务表格行 */
+export interface AppBusinessRow {
+  instId: string | number;
+  title: string;
+  starter: string;
+  creatorName: string;
+  deptName: string;
+  startTime: string;
+  businessType: string;
+  status: number | string;
+  statusText: string;
+  currentStepName: string;
+  formData: Record<string, any>;
+}
+
+/** 业务表格分页结果 */
+export interface AppBusinessPageResult {
+  rows: AppBusinessRow[];
+  total: number;
+  /** 计算列底部合计：fieldId -> 数值 */
+  computedTotals: Record<string, number>;
+  /** 动态数据卡片统计值：fieldId -> 数值 */
+  dynamicValues: Record<string, number>;
+}
+
+/** 业务表格筛选下拉选项 */
+export interface AppBusinessFilterOptions {
+  procKey: string;
+  modelName: string;
+  starters: Array<{ value: string; label: string }>;
+  businessTypes: string[];
+  stepNames: string[];
+}
+
+/**
+ * 分页查询应用配置的业务表格数据
+ *
+ * @param definitionId fe_wf_model 主键
+ * @param data 查询条件 + 当前配置的字段列
+ */
+export function fetchAppBusinessPage(definitionId: string | number, data: AppBusinessPageQuery) {
+  return request<AppBusinessPageResult>({
+    url: `/workflow/model/app-config/${definitionId}/business-page`,
+    method: 'post',
+    data
+  });
+}
+
+/**
+ * 查询业务表格筛选项（新建人/分类/步骤 + 流程定义 key）
+ *
+ * @param definitionId fe_wf_model 主键
+ */
+export function fetchAppBusinessFilters(definitionId: string | number) {
+  return request<AppBusinessFilterOptions>({
+    url: `/workflow/model/app-config/${definitionId}/business-filters`,
+    method: 'get'
+  });
+}

@@ -265,7 +265,8 @@ export function createDefinitionColumns(ctx: DefinitionColumnsContext): DataTabl
                 NPopconfirm,
                 { onPositiveClick: () => actions.publish(row) },
                 {
-                  trigger: () => h(NButton, { size: 'small', type: 'success', disabled: row.isDeleted }, () => '发布'),
+                  trigger: () =>
+                    h(NButton, { size: 'small', type: 'success', disabled: row.isDeleted }, () => '发布业务'),
                   default: () => `确认将「${row.name}」发布为流程？`
                 }
               )
