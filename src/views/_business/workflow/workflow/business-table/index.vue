@@ -309,6 +309,12 @@ function buildQuery(): AppBusinessPageQuery {
   };
 }
 
+/**
+ * 请求序号：只接受「最后一次」请求的响应。
+ * 快速连点步骤/搜索/翻页时，先发出的请求可能后返回，不加序号会让旧数据覆盖新数据。
+ */
+let requestSeq = 0;
+
 /** 加载分页数据（未配置步骤/表单时不请求） */
 async function loadPage() {
   if (!configured.value) {
@@ -318,17 +324,26 @@ async function loadPage() {
     dynamicValues.value = {};
     return;
   }
+  requestSeq += 1;
+  const seq = requestSeq;
   loading.value = true;
   try {
     const data = unwrap<AppBusinessPageResult>(await fetchAppBusinessPage(modelId.value, buildQuery()));
-    if (!data) return;
+    // 已有更新的请求发出，本次响应作废
+    if (seq !== requestSeq || !data) return;
     rows.value = Array.isArray(data.rows) ? data.rows : [];
     total.value = Number(data.total) || 0;
     computedTotals.value = data.computedTotals || {};
     dynamicValues.value = data.dynamicValues || {};
     stepCounts.value = data.stepCounts || stepCounts.value;
+  } catch (error: any) {
+    if (seq === requestSeq) {
+      message.error(error?.msg || error?.message || '业务数据加载失败');
+    }
   } finally {
-    loading.value = false;
+    if (seq === requestSeq) {
+      loading.value = false;
+    }
   }
 }
 
@@ -416,16 +431,18 @@ function handleDateRangeChange(value: [number, number] | null) {
 
 /**
  * 计算列合计行：首列显示「合计」，计算列显示后端返回的合计值。
+ * 注意 Naive UI 的 summary 行每个单元格必须是 `{ value }` 结构（SummaryCell），
+ * 直接给字符串/数字组件会取到 undefined，合计行会显示为空白。
  * 只在存在计算列时启用（无计算列时不显示空合计行）。
  */
-function summaryRow() {
+function summaryRow(): Record<string, any> {
   const row: Record<string, any> = {};
   const firstColumn = tableColumns.value[0];
   if (firstColumn?.key) {
-    row[String(firstColumn.key)] = '合计';
+    row[String(firstColumn.key)] = { value: '合计' };
   }
   computedFields.value.forEach(field => {
-    row[String(field.fieldId)] = formatStat(computedTotals.value[field.fieldId], field.computeType);
+    row[String(field.fieldId)] = { value: formatStat(computedTotals.value[field.fieldId], field.computeType) };
   });
   return row;
 }
@@ -445,6 +462,9 @@ async function handleCreate() {
     message.error('未获取到流程定义标识，请刷新页面重试');
     return;
   }
+  // 先同步打开空窗口：window.open 放到 await 之后调用会被浏览器判定为非用户手势而拦截，
+  // 结果是「已发起」却没有办理详情页。这里先占位，拿到实例后把地址写进该窗口。
+  const popup = window.open('', '_blank');
   creating.value = true;
   try {
     const res = await fetchStartProcess({
@@ -455,20 +475,26 @@ async function handleCreate() {
     });
     const data = unwrap<{ instId?: string; procId?: string }>(res);
     if (!data?.instId) {
+      popup?.close();
       message.error('流程发起失败，请重试');
       return;
     }
     const instanceId = data.instId;
     const procId = data.procId || modelId.value;
     message.success('流程已发起');
-    window.open(
+    const url =
       `/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(String(procId))}` +
-        `?instanceId=${encodeURIComponent(instanceId)}` +
-        `&procId=${encodeURIComponent(String(procId))}` +
-        `&stepId=&taskId=&view=true`,
-      '_blank'
-    );
+      `?instanceId=${encodeURIComponent(instanceId)}` +
+      `&procId=${encodeURIComponent(String(procId))}` +
+      `&stepId=&taskId=&view=true`;
+    if (popup && !popup.closed) {
+      popup.location.href = url;
+    } else {
+      // 占位窗口被用户或浏览器关掉时再尝试一次
+      window.open(url, '_blank');
+    }
   } catch {
+    popup?.close();
     message.error('流程发起失败，请重试');
   } finally {
     creating.value = false;
@@ -798,11 +824,6 @@ onMounted(async () => {
   gap: 12px;
 }
 
-.bt-layout.pos-left .bt-stepbar {
-  flex-shrink: 0;
-  width: 180px;
-}
-
 .bt-layout.pos-left .bt-content {
   flex: 1 1 auto;
   min-width: 0;
@@ -821,11 +842,14 @@ onMounted(async () => {
   padding: 4px 0;
 }
 
+/* 位置=左：固定宽度纵向步骤条（与内容区同一行，故需带宽度与不收缩） */
 .bt-layout.pos-left .bt-stepbar {
+  flex-shrink: 0;
   flex-direction: column;
   flex-wrap: nowrap;
   gap: 2px;
   align-items: stretch;
+  width: 180px;
   padding: 6px;
   background-color: #fafbfc;
   border-radius: 8px;
