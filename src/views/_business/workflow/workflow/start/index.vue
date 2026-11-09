@@ -1299,6 +1299,11 @@ function removeAriaHiddenFocusGuard() {
   border-bottom: none !important;
 }
 
+/* 左侧「业务分类」标题：只在本页覆盖公共 TableSiderLayout 的内边距，不影响其他页面 */
+:deep(.n-card-content > .sider-title) {
+  padding: 8px 4px 4px;
+}
+
 /* ========== 顶部 Tab + 搜索操作栏：同一行、垂直居中 ========== */
 .start-toolbar {
   display: flex;
