@@ -90,6 +90,29 @@ body,
 }
 
 /**
+ * 2026-11-09-数据表格横向滚动条：
+ * 上面的全局规则隐藏了 NScrollbar 自绘轨道，导致所有 NDataTable 在列多时也没有横向滚动条，
+ * 用户无法发现可以左右拖动查看被裁掉的列。这里只对表格内的「水平」轨道恢复显示：
+ * - 仅在内容真正横向溢出时显示（naive-ui 未溢出会给轨道加 --disabled，保持隐藏）；
+ * - 鼠标进入表格时出现，离开后隐藏（与 naive-ui 默认交互一致）；
+ * - 垂直轨道仍保持全局隐藏，不影响页面纵向滚动条策略。
+ * 选择器特异性和位置都高于上面的隐藏规则，保证覆盖生效。
+ */
+.n-data-table .n-scrollbar > .n-scrollbar-rail.n-scrollbar-rail--horizontal {
+  width: auto !important;
+  height: 8px !important;
+  opacity: 0 !important;
+}
+
+.n-data-table .n-scrollbar > .n-scrollbar-rail.n-scrollbar-rail--horizontal > .n-scrollbar-rail__scrollbar {
+  height: 8px !important;
+}
+
+.n-data-table:hover .n-scrollbar > .n-scrollbar-rail.n-scrollbar-rail--horizontal:not(.n-scrollbar-rail--disabled) {
+  opacity: 1 !important;
+}
+
+/**
  * 20260819-隐藏 SimpleScrollbar (simplebar-vue) DOM 自绘滚动条。
  * 左侧菜单等用 SimpleScrollbar 包裹，滚动条由 .simplebar-track/.simplebar-scrollbar 绘制，
  * 非原生 ::-webkit-scrollbar，需单独隐藏；隐藏后仍需保留其内部原生滚动（simplebar 容器本身可滚动）。
