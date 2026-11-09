@@ -569,6 +569,10 @@ export interface AppBusinessRow {
   status: number | string;
   statusText: string;
   currentStepName: string;
+  /** 当前登录用户在该实例上的待办任务 ID（为空表示我不是待办人） */
+  myTaskId?: string;
+  /** 待办任务所在步骤 ID（办理时传给详情页） */
+  myStepId?: string;
   formData: Record<string, any>;
 }
 

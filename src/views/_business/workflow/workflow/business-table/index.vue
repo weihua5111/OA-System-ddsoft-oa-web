@@ -18,7 +18,7 @@
  *
  * 数据的分页、合计、动态统计、步骤计数全部由后端数据库侧完成，前端只渲染当前页。
  */
-import { computed, h, onMounted, ref } from 'vue';
+import { type VNode, computed, h, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NButton, NDataTable, NDatePicker, NIcon, NInput, NPagination, NSelect, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -81,7 +81,14 @@ const configured = computed(() => Boolean(columnConfig.value.stepId && columnCon
 /** 勾选的步骤（tab 步骤条配置：全部/流程步骤/已完成） */
 const stepItems = computed<any[]>(() => {
   const list = appConfig.value?.tabStep?.tabStepIdList;
-  return Array.isArray(list) ? list.filter((item: any) => item?.key) : [];
+  if (!Array.isArray(list)) return [];
+  const items = list.filter((item: any) => item?.key);
+  // 2026-11-09：固定「全部」在第一位、「已完成」在最后（历史配置里顺序可能相反），
+  // 中间步骤保持配置中的顺序，不依赖保存时的拖拽结果。
+  const head = items.filter((item: any) => String(item.key) === 'null');
+  const tail = items.filter((item: any) => String(item.key) === 'finish');
+  const middle = items.filter((item: any) => String(item.key) !== 'null' && String(item.key) !== 'finish');
+  return [...head, ...middle, ...tail];
 });
 
 /** 步骤条样式：1 默认步骤条（标准）/ 2 迷你步骤条（迷你）/ 3 菜单样式 / 4 tab 样式 */
@@ -110,6 +117,9 @@ function stepCount(key: string) {
 }
 
 // ==================== 列定义 ====================
+
+/** 操作列宽度（估算表格总宽用） */
+const ACTION_COLUMN_WIDTH = 110;
 
 /** 固定列定义：key 与应用配置固定项一致，dataKey 对应后端返回字段 */
 const FIXED_COLUMNS: Array<{ key: string; dataKey: string; title: string; width: number }> = [
@@ -173,13 +183,47 @@ const tableColumns = computed<DataTableColumns<any>>(() => {
       render: (row: AppBusinessRow) => row.formData?.[field.fieldId] ?? ''
     });
   });
+
+  // 操作列固定在最右：查看常显，当前用户有待办任务时额外显示「办理」
+  columns.push({
+    key: 'actions',
+    title: '操作',
+    width: ACTION_COLUMN_WIDTH,
+    render: (row: AppBusinessRow) => renderActions(row)
+  });
   return columns;
 });
+
+/**
+ * 操作列按钮：
+ * 1. 查看：所有行都显示，只读打开详情；
+ * 2. 办理：仅当后端返回 myTaskId（当前用户在该实例上有进行中的待办任务）时显示。
+ */
+function renderActions(row: AppBusinessRow) {
+  const buttons: VNode[] = [];
+  if (row.myTaskId) {
+    buttons.push(
+      h(
+        NButton,
+        { text: true, size: 'small', type: 'primary', onClick: () => openDetail(row, false) },
+        { default: () => '办理' }
+      )
+    );
+  }
+  buttons.push(
+    h(
+      NButton,
+      { text: true, size: 'small', type: 'primary', onClick: () => openDetail(row, true) },
+      { default: () => '查看' }
+    )
+  );
+  return h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, buttons);
+}
 
 /** 表格总宽度（用于横向滚动） */
 const totalWidth = computed(() => {
   const fixedWidth = visibleFixedColumns.value.reduce((sum, column) => sum + column.width, 0);
-  return fixedWidth + visibleFields.value.length * 150;
+  return fixedWidth + visibleFields.value.length * 150 + ACTION_COLUMN_WIDTH;
 });
 
 /** 行主键用流程实例 ID */
@@ -210,6 +254,31 @@ const currentStepName = ref<string | null>(null);
 const fieldFilters = ref<Record<string, string>>({});
 /** 筛选区是否展开，默认收起 */
 const filtersOpen = ref(false);
+
+/**
+ * 打开流程详情页（新窗口）。
+ * procId 用流程 modelKey（与审批列表页一致，详情页按 key 解析模型定义）；
+ * 办理带 taskId + stepId，查看带 view=true 进入只读。
+ */
+function openDetail(row: AppBusinessRow, readonly: boolean) {
+  const instanceId = String(row.instId || '');
+  const procId = filterOptions.value?.procKey || '';
+  if (!instanceId || !procId) {
+    message.error('缺少流程实例信息，无法打开详情');
+    return;
+  }
+  const query = new URLSearchParams({
+    instanceId,
+    procId,
+    stepId: readonly ? '' : row.myStepId || '',
+    taskId: readonly ? '' : row.myTaskId || ''
+  });
+  if (readonly) query.set('view', 'true');
+  window.open(
+    `/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(procId)}?${query.toString()}`,
+    '_blank'
+  );
+}
 
 /** 收起态是否仍有条件生效（展开按钮提示点） */
 const filtersActive = computed(
@@ -900,6 +969,8 @@ onMounted(async () => {
 .bt-toolbar .bt-stepbar {
   flex: 1 1 auto;
   min-width: 0;
+  /* 去掉上下内边距，工具栏高度与步骤条自身高度对齐 */
+  padding: 0;
 }
 
 /*
@@ -1190,9 +1261,12 @@ onMounted(async () => {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+  /* 步骤条、筛选按钮、新建按钮统一在工具栏内垂直居中 */
   align-items: center;
   justify-content: flex-end;
-  padding-bottom: 12px;
+  /* 高度与步骤条/按钮一致，不再额外撑高 */
+  min-height: 32px;
+  padding-bottom: 8px;
 }
 
 .bt-toolbar__left {
