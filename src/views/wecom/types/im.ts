@@ -77,7 +77,25 @@ export interface ImGroup {
   createTime: string;
   groupStatus: string;
   start: boolean;
+  /** 群应用 JSON（新建群时选择的应用，形如 [{"id":"1","name":"审批"}]） */
+  appListJson?: string;
+  /** 群应用编码串（逗号分隔） */
+  apps?: string;
+  /** 群文件夹ID（未配置为 null） */
+  folderId?: string;
+  /** 群文件夹名称（未配置为 null） */
+  folderName?: string;
   members: ImGroupMember[];
+}
+
+/** 群公告（AnnouncementDTO） */
+export interface AnnouncementItem {
+  id: string;
+  groupId: string;
+  content: string;
+  publisherId: string;
+  publisherName: string;
+  publishTime: string;
 }
 
 /** 群成员（GroupMemberDTO） */

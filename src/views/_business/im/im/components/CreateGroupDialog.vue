@@ -228,9 +228,9 @@ async function handleSubmit() {
       memberNames: selectedMembers.value.map(m => m.name).join(',')
     };
 
-    // 添加群应用参数（中部应用）
+    // 添加群应用参数（中部应用）：appListJson 存 id+name，群信息面板可直接渲染，无需再查应用列表
     if (selectedAppList.value.length > 0) {
-      params.appListJson = JSON.stringify(selectedAppList.value.map(a => a.id));
+      params.appListJson = JSON.stringify(selectedAppList.value.map(a => ({ id: a.id, name: a.name })));
       params.apps = selectedAppList.value.map(a => a.id).join(',');
     }
 

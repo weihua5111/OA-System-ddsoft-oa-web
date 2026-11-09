@@ -3,7 +3,15 @@
  * 对接 RuoYi-Vue-Plus-5.X /fe/im/* 端点
  */
 import { request } from '@/service/request';
-import type { ImContactData, ImGroup, ImMessage, ImSession, ImUserInfo, SendMessageCommand } from '../types/im';
+import type {
+  AnnouncementItem,
+  ImContactData,
+  ImGroup,
+  ImMessage,
+  ImSession,
+  ImUserInfo,
+  SendMessageCommand
+} from '../types/im';
 
 // ==================== 会话 ====================
 
@@ -106,14 +114,17 @@ export function fetchCreateGroup(groupName: string, memberIds: string) {
   return request.post('/fe/im/group/create', null, { params: { groupName, memberIds } });
 }
 
-/** 添加群成员 */
-export function fetchAddGroupMember(groupId: string, userIds: string) {
-  return request.post('/fe/im/group/addMember', null, { params: { groupId, userIds } });
+/** 添加群成员（后端参数名为 memberIds，逗号分隔） */
+export function fetchAddGroupMember(groupId: string, memberIds: string) {
+  return request.post('/fe/im/group/addMember', null, { params: { groupId, memberIds } });
 }
 
-/** 移除群成员 */
-export function fetchRemoveGroupMember(groupId: string, userId: string) {
-  return request.post('/fe/im/group/removeMember', null, { params: { groupId, userId } });
+/**
+ * 移除群成员
+ * 20261109 修复：后端 @RequestParam 为 targetUserId，原代码传 userId 导致参数缺失、无法移除。
+ */
+export function fetchRemoveGroupMember(groupId: string, targetUserId: string) {
+  return request.post('/fe/im/group/removeMember', null, { params: { groupId, targetUserId } });
 }
 
 /** 退出群聊 */
@@ -144,6 +155,18 @@ export function fetchSetGroupMute(groupId: string, userId: string, mute: boolean
 /** 获取可拉入群的用户 */
 export function fetchAvailableMembers(groupId: string) {
   return request.get('/fe/im/group/availableMembers', { params: { groupId } });
+}
+
+// ==================== 群公告 ====================
+
+/** 群公告列表（后端按发布时间倒序，第一条即最新） */
+export function fetchAnnouncementList(groupId: string) {
+  return request.get<AnnouncementItem[]>('/fe/im/announcement/list', { params: { groupId } });
+}
+
+/** 发布群公告（仅群主/管理员） */
+export function fetchPublishAnnouncement(groupId: string, content: string) {
+  return request.post('/fe/im/announcement/publish', null, { params: { groupId, content } });
 }
 
 // ==================== 通讯录 ====================

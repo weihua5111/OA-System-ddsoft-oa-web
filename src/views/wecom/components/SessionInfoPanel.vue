@@ -10,7 +10,7 @@
 -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { NModal, NSwitch, useMessage } from 'naive-ui';
+import { NButton, NInput, NModal, NPopconfirm, NSwitch, useMessage } from 'naive-ui';
 import { getImUserStatus } from '@/service/api/im-status';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { $t } from '@/locales';
@@ -19,7 +19,14 @@ import AddGroupMemberDialog from '@/views/_business/im/im/components/AddGroupMem
 import MyDevicesPanel from '@/views/_business/im/im/components/MyDevicesPanel.vue';
 import { resolveImAvatarUrl } from '@/views/_business/im/im/utils/media-url';
 import { sessionPeerId } from '@/views/_business/im/im/utils/im-ids';
-import { fetchGroupMembers } from '../api';
+import { getCurrentUserId } from '@/views/_business/im/im/utils/user-cache';
+import {
+  fetchAnnouncementList,
+  fetchGroupInfo,
+  fetchGroupMembers,
+  fetchPublishAnnouncement,
+  fetchRemoveGroupMember
+} from '../api';
 
 interface SessionData {
   id?: string | number;
@@ -232,6 +239,8 @@ interface GroupMemberView {
   name: string;
   avatar: string;
   color: string;
+  /** 群内角色：1-群主 2-管理员 3-普通成员 */
+  position: string;
 }
 
 /** 群 ID：优先 groupId，其次用会话 peerId 兜底（新建的本地群会话只有 sessionId） */
@@ -279,7 +288,8 @@ async function loadGroupMembers() {
           id,
           name,
           avatar: resolveImAvatarUrl(m.userAvatar || m.avatar || m.photo || ''),
-          color: avatarColorOf(name)
+          color: avatarColorOf(name),
+          position: String(m.position ?? '3')
         };
       })
       .filter(m => m.id);
@@ -288,11 +298,127 @@ async function loadGroupMembers() {
   }
 }
 
-/** 群切换时重新拉成员（只在群聊时请求，单聊零开销） */
+/** 群详情：只需要群应用（appListJson）与群文件夹字段，其余沿用会话数据 */
+const groupInfo = ref<{ appListJson?: string; folderId?: string; folderName?: string }>({});
+
+/** 拉取群详情；非群聊或群 ID 为空时清空 */
+async function loadGroupInfo() {
+  const gid = groupId.value;
+  if (!isGroup.value || !gid) {
+    groupInfo.value = {};
+    return;
+  }
+  try {
+    const res: any = await fetchGroupInfo(gid);
+    const body: any = res?.data ?? res;
+    groupInfo.value = body && typeof body === 'object' ? body : {};
+  } catch {
+    groupInfo.value = {};
+  }
+}
+
+/* ────────── 群公告 ────────── */
+
+/** 群公告列表（后端倒序，第一条即最新公告） */
+const announcements = ref<{ id: string; content: string; publisherName: string; publishTime: string }[]>([]);
+const latestAnnouncement = computed(() => announcements.value[0] || null);
+
+/** 发布公告弹窗状态 */
+const noticeVisible = ref(false);
+const noticeContent = ref('');
+const noticeSubmitting = ref(false);
+
+/** 拉取群公告列表 */
+async function loadAnnouncements() {
+  const gid = groupId.value;
+  if (!isGroup.value || !gid) {
+    announcements.value = [];
+    return;
+  }
+  try {
+    const res: any = await fetchAnnouncementList(gid);
+    const body: any = res?.data ?? res;
+    const raw: any[] = Array.isArray(body) ? body : (body?.list ?? []);
+    announcements.value = raw
+      .filter(item => item && item.content)
+      .map(item => ({
+        id: String(item.id ?? ''),
+        content: String(item.content),
+        publisherName: item.publisherName || '',
+        publishTime: item.publishTime || ''
+      }));
+  } catch {
+    announcements.value = [];
+  }
+}
+
+/** 打开公告编辑弹窗（有公告时回填内容，便于修改后重新发布） */
+function openNoticeEditor() {
+  noticeContent.value = latestAnnouncement.value?.content || '';
+  noticeVisible.value = true;
+}
+
+/** 提交群公告 */
+async function submitAnnouncement() {
+  const gid = groupId.value;
+  const content = noticeContent.value.trim();
+  if (!gid) return;
+  if (!content) {
+    message.warning($t('wecom.groupNoticeRequired'));
+    return;
+  }
+  noticeSubmitting.value = true;
+  try {
+    await fetchPublishAnnouncement(gid, content);
+    message.success($t('wecom.groupNoticePublished'));
+    noticeVisible.value = false;
+    noticeContent.value = '';
+    await loadAnnouncements();
+  } catch (err: any) {
+    message.error(err?.message || $t('wecom.groupNoticePublishFailed'));
+  } finally {
+    noticeSubmitting.value = false;
+  }
+}
+
+/* ────────── 群成员管理（解散权限判断 / 移除） ────────── */
+
+/** 当前登录用户ID（模块内缓存，模板里直接比较，避免重复读取） */
+const currentUserId = getCurrentUserId();
+/** 当前用户在该群中的角色（不在成员列表里则为空） */
+const myMember = computed(() => groupMembers.value.find(m => m.id === currentUserId));
+/** 只有群主(1)/管理员(2)才能移除成员与发布公告，和后端权限保持一致 */
+const canManageGroup = computed(() => {
+  const pos = myMember.value?.position;
+  return pos === '1' || pos === '2';
+});
+
+/** 正在移除的成员ID（用于按钮 loading，防止重复点击） */
+const removingId = ref('');
+
+/** 移除群成员 */
+async function removeMember(member: GroupMemberView) {
+  const gid = groupId.value;
+  if (!gid || removingId.value) return;
+  removingId.value = member.id;
+  try {
+    await fetchRemoveGroupMember(gid, member.id);
+    message.success($t('wecom.groupMemberRemoved'));
+    await loadGroupMembers();
+  } catch (err: any) {
+    message.error(err?.message || $t('wecom.groupMemberRemoveFailed'));
+  } finally {
+    removingId.value = '';
+  }
+}
+
+/** 群切换时重新拉成员 / 群详情 / 公告（只在群聊时请求，单聊零开销） */
 watch(
   () => [isGroup.value, groupId.value, props.session?.sessionId] as const,
   () => {
     void loadGroupMembers();
+    void loadGroupInfo();
+    void loadAnnouncements();
   },
   { immediate: true }
 );
@@ -324,19 +450,50 @@ function hideBrokenGroupAvatar(e: Event) {
   img.style.display = 'none';
 }
 
-/** 群应用入口（展示型，交互后续接入具体业务） */
-const groupApps = computed(() => [
-  { key: 'files', label: $t('wecom.groupAppFiles'), icon: 'folder', bg: 'rgba(24,144,255,0.12)', color: '#1890FF' },
-  { key: 'album', label: $t('wecom.groupAppAlbum'), icon: 'image', bg: 'rgba(82,196,26,0.12)', color: '#52C41A' },
-  {
-    key: 'highlights',
-    label: $t('wecom.groupAppHighlights'),
-    icon: 'star-filled',
-    bg: 'rgba(250,140,22,0.12)',
-    color: '#FAAD14'
-  },
-  { key: 'flash', label: $t('wecom.groupAppFlash'), icon: 'flash', bg: 'rgba(156,39,176,0.12)', color: '#9C27B0' }
-]);
+/** 群应用配色（按顺序循环，保证展示层次） */
+const GROUP_APP_COLORS = [
+  { bg: 'rgba(24,144,255,0.12)', color: '#1890FF' },
+  { bg: 'rgba(82,196,26,0.12)', color: '#52C41A' },
+  { bg: 'rgba(250,140,22,0.12)', color: '#FAAD14' },
+  { bg: 'rgba(156,39,176,0.12)', color: '#9C27B0' }
+];
+
+/**
+ * 群应用：解析建群时保存的 appListJson。
+ * 兼容两种历史格式：["id1","id2"]（旧）与 [{"id":"1","name":"审批"}]（新）。
+ * 没有配置应用时返回空数组，前端展示「未配置群应用」，不再使用占位应用。
+ */
+const groupApps = computed(() => {
+  const raw = groupInfo.value.appListJson;
+  if (!raw) return [];
+  let parsed: any[] = [];
+  try {
+    const data = JSON.parse(raw);
+    if (Array.isArray(data)) parsed = data;
+  } catch {
+    parsed = [];
+  }
+  return parsed
+    .map((item: any, index: number) => {
+      const isString = typeof item === 'string' || typeof item === 'number';
+      const id = isString ? String(item) : String(item?.id ?? '');
+      const name = isString ? String(item) : item?.name || item?.appName || id;
+      const icon = isString ? '' : item?.icon || item?.webIcon || '';
+      const theme = GROUP_APP_COLORS[index % GROUP_APP_COLORS.length];
+      return {
+        key: id || `app-${index}`,
+        label: name || `应用${index + 1}`,
+        // 应用图标若是 http(s)/绝对路径则用 img 渲染，否则用通用 Carbon 图标
+        iconUrl: /^(https?:)?\//.test(icon) ? resolveImAvatarUrl(icon) : '',
+        bg: theme.bg,
+        color: theme.color
+      };
+    })
+    .filter(app => app.label);
+});
+
+/** 群文件夹名称（建群时配置才有值） */
+const groupFolderName = computed(() => groupInfo.value.folderName || '');
 </script>
 
 <template>
@@ -355,6 +512,19 @@ const groupApps = computed(() => [
             <div class="gp-avatar" :style="{ backgroundColor: m.color }">
               <span class="gp-avatar-text">{{ m.name.charAt(0) }}</span>
               <img v-if="m.avatar" :src="m.avatar" :alt="m.name" class="gp-avatar-img" @error="hideBrokenGroupAvatar" />
+              <!-- 群主/管理员可移除成员：不能移除自己，也不能移除群主 -->
+              <NPopconfirm
+                v-if="canManageGroup && m.position !== '1' && m.id !== currentUserId"
+                placement="top"
+                @positive-click="removeMember(m)"
+              >
+                <template #trigger>
+                  <button type="button" class="gp-member-del" :title="$t('wecom.groupMemberRemove')" @click.stop>
+                    <CarbonIcon name="close" :size="10" />
+                  </button>
+                </template>
+                {{ $t('wecom.groupMemberRemoveConfirm') }}
+              </NPopconfirm>
             </div>
             <span class="gp-member-name">{{ m.name }}</span>
           </div>
@@ -379,22 +549,36 @@ const groupApps = computed(() => [
           <span class="gp-row-label">{{ $t('wecom.groupQrCode') }}</span>
           <span class="gp-row-value">—</span>
         </div>
-        <div class="gp-row">
+        <!-- 群公告：有内容展示最新一条，群主/管理员可发布或修改 -->
+        <div class="gp-row gp-row-notice">
           <span class="gp-row-label">{{ $t('wecom.groupNotice') }}</span>
-          <span class="gp-row-value">{{ $t('wecom.groupNoticeEmpty') }}</span>
+          <span v-if="latestAnnouncement" class="gp-row-value gp-notice-text" :title="latestAnnouncement.content">
+            {{ latestAnnouncement.content }}
+          </span>
+          <span v-else-if="!canManageGroup" class="gp-row-value">{{ $t('wecom.groupNoticeEmpty') }}</span>
+          <button v-if="canManageGroup" type="button" class="gp-notice-btn" @click="openNoticeEditor">
+            {{ latestAnnouncement ? $t('wecom.groupNoticeEdit') : $t('wecom.groupNoticePublish') }}
+          </button>
+        </div>
+        <!-- 群文件夹：建群时配置了才展示 -->
+        <div v-if="groupFolderName" class="gp-row">
+          <span class="gp-row-label">{{ $t('wecom.groupFolder') }}</span>
+          <span class="gp-row-value gp-folder" :title="groupFolderName">{{ groupFolderName }}</span>
         </div>
       </div>
 
       <div class="gp-section">
         <div class="gp-section-title">{{ $t('wecom.groupApps') }}</div>
-        <div class="gp-apps">
+        <div v-if="groupApps.length" class="gp-apps">
           <div v-for="app in groupApps" :key="app.key" class="gp-app">
             <span class="gp-app-icon" :style="{ backgroundColor: app.bg, color: app.color }">
-              <CarbonIcon :name="app.icon" :size="16" />
+              <img v-if="app.iconUrl" :src="app.iconUrl" class="gp-app-icon-img" alt="" />
+              <CarbonIcon v-else name="application" :size="16" />
             </span>
-            <span>{{ app.label }}</span>
+            <span class="gp-app-name" :title="app.label">{{ app.label }}</span>
           </div>
         </div>
+        <div v-else class="gp-apps-empty">{{ $t('wecom.groupAppsEmpty') }}</div>
       </div>
 
       <div class="gp-section gp-rows">
@@ -418,6 +602,32 @@ const groupApps = computed(() => [
         :existing-member-ids="existingMemberIds"
         @success="onMembersAdded"
       />
+
+      <!-- 发布/修改群公告 -->
+      <NModal
+        v-model:show="noticeVisible"
+        preset="card"
+        :title="$t('wecom.groupNoticePublish')"
+        :style="{ width: '420px' }"
+        :mask-closable="false"
+      >
+        <NInput
+          v-model:value="noticeContent"
+          type="textarea"
+          :rows="5"
+          :maxlength="500"
+          show-count
+          :placeholder="$t('wecom.groupNoticePlaceholder')"
+        />
+        <template #footer>
+          <div class="notice-modal-footer">
+            <NButton size="small" @click="noticeVisible = false">{{ $t('common.cancel') }}</NButton>
+            <NButton size="small" type="primary" :loading="noticeSubmitting" @click="submitAnnouncement">
+              {{ $t('common.confirm') }}
+            </NButton>
+          </div>
+        </template>
+      </NModal>
     </template>
 
     <!-- 单聊：个人信息头部（头像在左，信息在右） -->
@@ -1154,5 +1364,86 @@ const groupApps = computed(() => [
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+}
+
+/* 群应用真实图标（app-admin 的 webIcon 为图片地址时使用） */
+.gp-app-icon-img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+/* 应用名称单行省略，避免长名称撑破四宫格 */
+.gp-app-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 未配置群应用时的空态 */
+.gp-apps-empty {
+  padding: 6px 0;
+  font-size: 12px;
+  color: var(--text-3, #999);
+}
+
+/* 成员移除按钮：悬停头像右上角出现，群主/管理员可见 */
+.gp-member-del {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 0 0 0 6px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.gp-member:hover .gp-member-del {
+  display: flex;
+}
+
+/* 群公告行：内容单行省略 + 行内发布/修改按钮 */
+.gp-row-notice .gp-notice-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gp-notice-btn {
+  flex-shrink: 0;
+  margin-left: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: rgb(var(--primary-color));
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.gp-notice-btn:hover {
+  opacity: 0.8;
+}
+
+/* 群文件夹名称单行省略 */
+.gp-folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 公告弹窗底部按钮 */
+.notice-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>
