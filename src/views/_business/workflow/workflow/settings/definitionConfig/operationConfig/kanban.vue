@@ -525,7 +525,7 @@ function hideEdittable(index: number, label: string, type: string) {
 
 <template>
   <NCard :bordered="false" :body-style="{ padding: 0 }">
-    <NForm style="margin-top: 15px" v-bind="formItemLayout">
+    <NForm style="margin-top: 2px" v-bind="formItemLayout">
       <!-- tab步骤条配置 - 2026-11-09 chenweihua：按需求去掉「tab步骤条」label -->
       <NFormItem>
         <NCheckbox :checked="tabFlag" style="margin-right: 10px" @update:checked="isEnable('tab')">是否启用</NCheckbox>
@@ -616,20 +616,19 @@ function hideEdittable(index: number, label: string, type: string) {
                 <span class="column-config__name column-config__name--fixed">{{ item.name }}</span>
               </div>
             </div>
-            <!-- 所选表单字段（蓝色）：列显示 / 自定列名 / 设为搜索 / 计算列 / 动态数据 / 统计方式 -->
+            <!-- 所选表单字段（蓝色）：列显示 / 自定列名 / 设为搜索 / 计算列 / 动态数据 / 上传图标 / 背景色 / 统计方式 -->
             <div v-for="item in columnFieldList" :key="item.fieldId" class="column-config__row">
               <NSwitch v-model:value="item.show" size="small" />
               <span class="column-config__name column-config__name--form">{{ item.fieldName }}</span>
-              <NInput v-model:value="item.customName" placeholder="请输入自定列名" style="width: 160px" />
+              <NInput v-model:value="item.customName" placeholder="请输入自定列名" style="width: 130px" />
               <span class="column-config__label">设为搜索</span>
               <NSwitch v-model:value="item.searchable" size="small" />
               <span class="column-config__label">计算列</span>
               <NSwitch v-model:value="item.computed" size="small" />
-              <NSelect v-model:value="item.computeType" style="width: 110px" :options="computeTypeList" />
+              <NSelect v-model:value="item.computeType" style="width: 90px" :options="computeTypeList" />
               <span class="column-config__label">动态数据</span>
               <NSwitch v-model:value="item.dynamic" size="small" />
-              <NInput v-model:value="item.dynamicName" placeholder="请输入动态数据名称" style="width: 180px" />
-              <NSelect v-model:value="item.statType" style="width: 110px" :options="statTypeList" />
+              <NInput v-model:value="item.dynamicName" placeholder="请输入动态数据名称" style="width: 130px" />
               <!-- 2026-11-09：图标统一走统一附件上传（模块 workflow），按钮在容器内上下居中 -->
               <span class="column-config__label">上传图标</span>
               <div class="column-config__upload">
@@ -644,6 +643,8 @@ function hideEdittable(index: number, label: string, type: string) {
               </div>
               <span class="column-config__label">背景色</span>
               <NColorPicker v-model:value="item.backgroundColor" class="column-config__color" :show-alpha="true" />
+              <!-- 2026-11-09：统计方式下拉按截图保持在行末（背景色右侧） -->
+              <NSelect v-model:value="item.statType" style="width: 90px" :options="statTypeList" />
             </div>
           </div>
         </div>
@@ -655,6 +656,8 @@ function hideEdittable(index: number, label: string, type: string) {
 <style lang="less" scoped>
 .n-form-item {
   height: auto;
+  /* 压缩表单项之间的默认 24px 空白 */
+  margin-bottom: 10px;
 }
 .funConfigItem {
   margin-left: 20px;
@@ -667,18 +670,18 @@ function hideEdittable(index: number, label: string, type: string) {
 .column-config__selector {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .column-config__list {
-  margin-top: 12px;
+  margin-top: 6px;
 }
 /* 固定流程属性：7 项横向排一行，窄屏时自动换行兜底 */
 .column-config__fixed-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 8px;
+  gap: 12px;
+  margin-bottom: 6px;
 }
 .column-config__fixed-item {
   display: flex;
@@ -694,8 +697,8 @@ function hideEdittable(index: number, label: string, type: string) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
+  gap: 8px;
+  margin-bottom: 6px;
 }
 /* 上传图标容器：flex 布局让按钮与外层行垂直居中，不再撑宽 */
 .column-config__upload {
@@ -704,10 +707,13 @@ function hideEdittable(index: number, label: string, type: string) {
   align-items: center;
   gap: 8px;
 }
-/* 颜色选择器收窄，避免默认占满整行 */
+/* 颜色选择器收窄到约两个字宽，内部色值文本不显示，保证整行不换行 */
 .column-config__color {
   flex: none;
-  width: 100px;
+  width: 56px;
+}
+.column-config__color :deep(.n-color-picker__value) {
+  display: none;
 }
 /* 已上传图标预览 */
 .column-config__icon {
@@ -719,7 +725,7 @@ function hideEdittable(index: number, label: string, type: string) {
 }
 .column-config__name {
   flex: none;
-  width: 100px;
+  width: 90px;
   font-size: 14px;
 }
 /* 固定流程属性：红色 */
