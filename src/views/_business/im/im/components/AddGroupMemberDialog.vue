@@ -122,10 +122,12 @@ async function handleSubmit() {
   submitLoading.value = true;
   try {
     // 参数修复：V2 用 memberIds/memberNames 逗号分隔字符串（非 groupid/addIds/addIdNames）。
+    // 20261109-chenweihua：后端 /fe/im/group/addMember 用 @RequestParam 接收，必须走 query，
+    // 原实现发 JSON body 会 400（缺少 groupId），改为 params。
     const res = await request({
       url: '/fe/im/group/addMember',
       method: 'post',
-      data: {
+      params: {
         groupId: props.groupId,
         memberIds: selectedMembers.value.map(m => m.id).join(','),
         memberNames: selectedMembers.value.map(m => m.name).join(',')
@@ -134,14 +136,13 @@ async function handleSubmit() {
 
     if (isOk(res)) {
       message.success('添加成功');
+      // 20261109-chenweihua：先取 ID 再清空，否则 emit 出去的是空数组
+      const addedIds = selectedMembers.value.map(m => m.id);
       show.value = false;
       selectedMembers.value = [];
       searchResults.value = [];
       searchValue.value = '';
-      emit(
-        'success',
-        selectedMembers.value.map(m => m.id)
-      );
+      emit('success', addedIds);
     } else {
       message.error(res?.msg || res?.message || '添加失败');
     }
@@ -195,18 +196,18 @@ watch(searchValue, val => {
 </script>
 
 <template>
+  <!--
+ 20261109-chenweihua：card 预设不渲染 positive/negative 按钮（那是 dialog 预设的），
+       改为显式 footer 插槽，否则选完人员后没有「确定」无法提交。 
+-->
   <NModal
     v-model:show="show"
     preset="card"
     title="添加人员"
     :width="700"
     :mask-closable="false"
-    :confirm-loading="submitLoading"
     style="max-width: 700px"
-    positive-text="确定"
-    negative-text="取消"
     @close="handleClose"
-    @positive-click="handleSubmit"
   >
     <div class="add-member-container">
       <!-- 左侧：成员选择区 -->
@@ -293,10 +294,25 @@ watch(searchValue, val => {
         </div>
       </div>
     </div>
+
+    <!-- 底部操作区：确定即提交添加成员 -->
+    <template #footer>
+      <div class="dialog-footer">
+        <NButton @click="handleClose">取消</NButton>
+        <NButton type="primary" :loading="submitLoading" @click="handleSubmit">确定</NButton>
+      </div>
+    </template>
   </NModal>
 </template>
 
 <style scoped>
+/* 底部操作区：与新建群弹窗一致，右对齐 */
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
 .add-member-container {
   display: grid;
   grid-template-columns: 290px 1fr;
