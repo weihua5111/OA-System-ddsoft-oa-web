@@ -124,8 +124,8 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   :root{--primary:${primary};--primary-light:${primaryLight};--container-bg-color:255 255 255;--hover-bg-color:rgba(0,0,0,0.04);}
   * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
   body { min-height:100vh; display:flex; }
-  /* 20261109-chenweihua：与 scoped 样式同步比例分配 */
-  .hero-side { flex:0 0 35%; min-width:480px; ${heroBg} display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; color:#fff; }
+  /* 20261109-chenweihua：宽度对调——左侧品牌区 65%，右侧表单区 35% */
+  .hero-side { flex:0 0 65%; ${heroBg} display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; color:#fff; }
   .hero-content { position:relative; z-index:2; padding:40px; max-width:480px; }
   .hero-logo { display:flex; align-items:center; gap:14px; margin-bottom:48px; }
   .logo-img { width:48px; height:48px; object-fit:contain; border-radius:12px; background:rgba(255,255,255,0.2); backdrop-filter:blur(10px); }
@@ -141,8 +141,8 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   .deco-1 { width:320px; height:320px; top:-100px; right:-100px; }
   .deco-2 { width:200px; height:200px; bottom:-60px; left:-60px; }
   .deco-3 { width:120px; height:120px; top:40%; right:20%; background:rgba(255,255,255,0.05); }
-  /* 20261109-chenweihua：与 scoped 样式同步比例分配 */
-  .form-side { flex:0 0 65%; display:flex; align-items:center; justify-content:center; background:var(--surface-bg-color); }
+  /* 20261109-chenweihua：宽度对调，35% 并设最小宽度保证表单不被压扁 */
+  .form-side { flex:0 0 35%; min-width:480px; display:flex; align-items:center; justify-content:center; background:var(--surface-bg-color); }
   /* 20261109-chenweihua：与 scoped 样式保持同步，移除卡片效果 */
   .form-container { width:100%; max-width:360px; background:transparent; padding:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
   .form-header { margin-bottom:28px; }
@@ -319,10 +319,9 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   overflow-y: auto;
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
-/* 20261109-chenweihua：分栏改为比例分配，左侧 35% 最小 480px，右侧 65% */
+/* 20261109-chenweihua：宽度对调——左侧品牌区 65% */
 .hero-side {
-  flex: 0 0 35%;
-  min-width: 480px;
+  flex: 0 0 65%;
   background: linear-gradient(
     135deg,
     var(--primary, #0e42d2) 0%,
@@ -433,9 +432,10 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   right: 20%;
   background: rgba(255, 255, 255, 0.05);
 }
-/* 20261109-chenweihua：按比例分配 65%，与左侧 hero-side 35% 配对 */
+/* 20261109-chenweihua：宽度对调——右侧表单区 35%，最小宽度 480px 保证表单不被压扁 */
 .form-side {
-  flex: 0 0 65%;
+  flex: 0 0 35%;
+  min-width: 480px;
   display: flex;
   align-items: center;
   justify-content: center;
