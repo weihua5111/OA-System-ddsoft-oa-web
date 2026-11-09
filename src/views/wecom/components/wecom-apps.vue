@@ -2,8 +2,9 @@
 /**
  * 企业微信 - 应用页面
  * 展示所有业务应用，支持分类切换和搜索
- * 20261106-T6：分类与应用全部来自后端接口（GET /sys/appClassify 全量分类 +
- * GET /sys/appClassify/{id}/apps），与工作台「系统应用」卡同一数据源，不再用 data.ts 演示数据。
+ * 20261106-T6：分类与应用全部来自后端接口，与工作台「系统应用」卡同一数据源，不再用 data.ts 演示数据。
+ * 20261109-chenweihua：独立页（/wecom/apps-standalone）传 pageVisibleOnly，只取应用分类表单里
+ * 「应用页面显示」开关打开的分类；壳内 /wecom/apps 不传，仍用全量分类，展示逻辑不变。
  */
 import { computed, onMounted, ref } from 'vue';
 // 20261101-chenweihua：顶部 4 张宣传图卡片使用的图片资源。
@@ -12,6 +13,7 @@ import {
   type AppClassify,
   type ClassifyAppLink,
   fetchGetAllAppClassifyList,
+  fetchGetAppPageClassifyList,
   fetchGetClassifyApps
 } from '@/service/api/app-classify';
 import promoBanner1 from '@/assets/images/hall-banner-1.jpg';
@@ -20,6 +22,17 @@ import promoBanner3 from '@/assets/images/hall-banner-3.jpg';
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 import { $t } from '@/locales';
 import WecomIcon from './WecomIcon.vue';
+
+/**
+ * 20261109-chenweihua：是否只展示「应用页面显示」开关打开的分类。
+ * 默认 false，壳内 /wecom/apps 与画布内嵌不受影响；仅独立页显式传 true。
+ */
+const props = withDefaults(
+  defineProps<{
+    pageVisibleOnly?: boolean;
+  }>(),
+  { pageVisibleOnly: false }
+);
 
 const emit = defineEmits<{
   (e: 'open-service', serviceKey: string): void;
@@ -67,10 +80,16 @@ function toAppView(a: ClassifyAppLink, index: number): AppView {
   };
 }
 
-/** 加载全量分类，再并发拉各分类下应用；单个分类失败只置空该分类，不回填演示数据 */
+/**
+ * 20261109-chenweihua：独立页只加载「应用页面显示」开关打开的分类，
+ * 壳内仍加载全量分类（原有展示逻辑不变）；分类没返回就不会去拉它的应用，
+ * 从数据入口保证「分类不显示则应用不显示」。单个分类失败只置空该分类，不回填演示数据。
+ */
 async function loadCategories() {
   try {
-    const { data, error } = await fetchGetAllAppClassifyList();
+    const { data, error } = props.pageVisibleOnly
+      ? await fetchGetAppPageClassifyList()
+      : await fetchGetAllAppClassifyList();
     if (error || !data) return;
     const cats: CategoryView[] = (data as AppClassify[]).map(c => ({
       id: String(c.id),
@@ -78,6 +97,10 @@ async function loadCategories() {
       icon: c.icon || '',
       apps: []
     }));
+    // 分类集合变小时清掉已失效的选中态，否则筛选会停在一个不存在的分类上，页面看着像空数据
+    if (activeCategoryId.value && !cats.some(c => c.id === activeCategoryId.value)) {
+      activeCategoryId.value = null;
+    }
     const results = await Promise.all(
       cats.map(async c => {
         try {
@@ -122,6 +145,14 @@ function openApp(app: AppView) {
   // 当前阶段：所有应用点开都进入"腾讯频道代理设置"演示页
   emit('open-service', `${app.id}-${app.name}`);
 }
+
+/**
+ * 服务页后台配置走独立路由；用新窗口打开是为了不卸载企业微信 SPA 外壳
+ * （router.push 会把 view.wecom 换掉，IM 连接与会话状态一并丢失）。
+ */
+function openServicesConfig() {
+  window.open(`${window.location.origin}/wecom/services-config`, '_blank', 'noopener,noreferrer');
+}
 </script>
 
 <template>
@@ -140,10 +171,16 @@ function openApp(app: AppView) {
         <span>{{ $t('wecom.allApps') }}</span>
         <span class="apps-count">{{ allAppCount }}</span>
       </div>
-      <div class="apps-search">
-        <WecomIcon name="search" :size="14" color="#bbb" />
-        <input v-model="searchQuery" type="text" :placeholder="$t('wecom.searchAppName')" class="search-input" />
-        <button v-if="searchQuery" class="search-clear" @click="searchQuery = ''">✕</button>
+      <div class="apps-header-right">
+        <div class="apps-search">
+          <WecomIcon name="search" :size="14" color="#bbb" />
+          <input v-model="searchQuery" type="text" :placeholder="$t('wecom.searchAppName')" class="search-input" />
+          <button v-if="searchQuery" class="search-clear" @click="searchQuery = ''">✕</button>
+        </div>
+        <button class="config-btn" @click="openServicesConfig">
+          <WecomIcon name="settings" :size="14" color="rgb(var(--primary-color))" />
+          <span>服务页配置</span>
+        </button>
       </div>
     </div>
 
@@ -292,6 +329,37 @@ function openApp(app: AppView) {
   padding: 1px 8px;
   border-radius: 10px;
   line-height: 1.5;
+}
+
+/* 配置入口与搜索框同排，右侧对齐；窄屏时整体仍保持不换行挤压标题 */
+.apps-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.config-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-color);
+  border-radius: 8px;
+  background: rgb(var(--container-bg-color));
+  color: var(--text-2);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.config-btn:hover {
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
 }
 
 .apps-search {

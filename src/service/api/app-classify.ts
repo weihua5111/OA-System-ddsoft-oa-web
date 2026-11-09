@@ -40,6 +40,8 @@ export interface AppClassify {
   sort: number;
   status: number;
   remark?: string;
+  /** 是否在应用页面显示：'1'-显示，'0'-不显示（默认） */
+  showInApps?: string;
   createTime: string;
   updateTime: string;
   createBy?: string;
@@ -123,6 +125,17 @@ export function fetchGetAppClassifyList(params?: AppClassifyListParams) {
 export function fetchGetAllAppClassifyList() {
   return request<AppClassify[]>({
     url: '/sys/appClassify/list',
+    method: 'get'
+  });
+}
+
+/**
+ * 获取「在应用页面显示」开关已打开的分类（/wecom/apps-standalone 等应用页面专用）。
+ * 服务端直接过滤，分类不返回时前端不会去拉其下应用，保证分类不显示则应用不显示。
+ */
+export function fetchGetAppPageClassifyList() {
+  return request<AppClassify[]>({
+    url: '/sys/appClassify/listForAppPage',
     method: 'get'
   });
 }

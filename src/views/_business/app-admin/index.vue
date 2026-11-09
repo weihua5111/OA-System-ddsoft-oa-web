@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, h, nextTick, onMounted, reactive, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import {
   NAvatar,
   NBadge,
@@ -58,18 +57,23 @@ import {
   fetchSaveAppClassify
 } from '@/service/api/system/app-admin';
 import { uploadFile } from '@/service/api/system/personal-setting';
+import { useUserStore } from '@/store/plugins/userStoreCompat';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import FileSelector from '@/views/_business/file/file/selector/FileSelector.vue';
 // 20261019-安全整改：CKEditor 5（GPL-2.0+ 双授权 + 两个编辑器内 XSS CVE）→ RichTextEditor（tiptap 3.32.0，MIT）
 // 报告编号：SEC-16-04（P1 GPL 授权）/ SEC-12-06（P2 粘贴型 XSS）。
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+// 20261109-chenweihua：读取当前登录人，用于 tab「我新建的」数量统计
 
 // 20260816-陈伟华-统一附件上传：应用图标/图片/截图改用统一附件上传接口（见 docs/20260812-统一附件上传使用指南.md）
 
 defineOptions({ name: 'AppAdmin' });
 
-const router = useRouter();
+const userStore = useUserStore();
+/** 20261109-chenweihua：当前登录账号，用于匹配 App.createUser/createBy */
+const currentUsername = computed(() => userStore.userInfo.username || userStore.userInfo.name || '');
+
 const message = useMessage();
 
 // ========== 状态 ==========
@@ -94,17 +98,21 @@ interface TreeNode {
 
 const groupSelect = ref<TreeNode[]>([]);
 const allAppList = ref<App[]>([]);
-const tabArr = [
-  { name: '全部', value: '0', tag: null },
-  { name: '我新建的', value: '1', tag: 10 },
-  { name: '我在使用', value: '2', tag: 2 },
-  { name: '我购买的', value: '3', tag: 3 }
-];
-
-// ========== 按钮权限 ==========
-const isEditMode = ref(false);
-const isDeleteMode = ref(false);
-const isSortMode = ref(false);
+/**
+ * 20261109-chenweihua：tab 数量标签改从实际应用列表算，不再写死。
+ * 口径：全部=列表总条数；我新建的=createUser/createBy 等于当前登录账号；
+ * 我在使用/我购买的：现有接口无对应字段，暂置 0，后续后端补齐再接入。
+ */
+const tabArr = computed(() => [
+  { name: '全部', value: '0', tag: allAppList.value.length || null },
+  {
+    name: '我新建的',
+    value: '1',
+    tag: allAppList.value.filter(a => getCreateUser(a) && getCreateUser(a) === currentUsername.value).length || null
+  },
+  { name: '我在使用', value: '2', tag: null },
+  { name: '我购买的', value: '3', tag: null }
+]);
 
 // ========== Modal 状态 ==========
 const classifyModalVisible = ref(false);
@@ -127,6 +135,10 @@ const classifyForm = reactive({
   parentIds: '',
   sort: 1,
   isShow: '1',
+  // 是否在应用页面显示，默认关；开启后 /wecom/apps-standalone 才会展示该分类及其下应用
+  showInApps: '0',
+  // 编辑回显用，避免保存时后端按空编码重新生成、改动原分类编码
+  classifyCode: '',
   pcShow: '1',
   appShow: '1',
   topping: '0',
@@ -444,7 +456,18 @@ function handleEditClassify(node: TreeNode) {
   fetchGetAppClassifyDetail(node.value)
     .then(res => {
       if (res.data) {
-        Object.assign(classifyForm, res.data);
+        const d = res.data as any;
+        // 后端 AppClassifyEntity 的 classifyName/classifyCode 以 name/code 序列化，
+        // 与表单旧模型 groupName/classifyCode 不同名，直接 Object.assign 会让名称回显为空、
+        // 且保存时编码被后端重新生成，故此处显式归一。
+        Object.assign(classifyForm, d, {
+          groupName: d.name ?? d.classifyName ?? d.groupName ?? '',
+          classifyCode: d.code ?? d.classifyCode ?? '',
+          showInApps: d.showInApps === '1' ? '1' : '0',
+          isShow: String(d.showFlag ?? d.isShow ?? '1'),
+          backgroundImage: d.backgroundColor ?? d.backgroundImage ?? '',
+          briefIntroduction: d.remark ?? d.briefIntroduction ?? ''
+        });
       }
       classifyModalLoading.value = false;
     })
@@ -602,6 +625,8 @@ function resetClassifyForm() {
     parentIds: '',
     sort: 1,
     isShow: '1',
+    showInApps: '0',
+    classifyCode: '',
     pcShow: '1',
     appShow: '1',
     topping: '0',
@@ -1002,9 +1027,8 @@ onMounted(async () => {
           </NTabPane>
         </NTabs>
         <div class="toolbar-right">
-          <NSpace>
-            <NButton text type="primary" @click="router.push('/app-admin/list')">办公应用详情页面</NButton>
-            <NButton text type="primary" @click="router.push('/market/hhy/bazaar')">应用市场</NButton>
+          <!-- 20261109-chenweihua：「办公应用详情页面」「应用市场」「新建应用」三个入口无实际用途，已移除 -->
+          <NSpace align="center" :wrap="true">
             <NTreeSelect
               v-model:value="viewType"
               :options="[
@@ -1012,26 +1036,8 @@ onMounted(async () => {
                 { label: '宫格视图', value: 'card' }
               ]"
             />
-            <NButton type="primary" size="small" @click="handleAddApp">新建应用</NButton>
-            <!-- 20261108-chenweihua-同一排 3 个主色按钮会互相抢焦点，只保留「新建应用」为主操作 -->
             <NButton size="small" @click="handleAddClassify">新建应用分类</NButton>
             <NButton size="small" @click="classifyTreeModalVisible = true">编辑应用分类</NButton>
-            <NButton
-              v-if="isEditMode || isDeleteMode"
-              size="small"
-              @click="
-                isEditMode = false;
-                isDeleteMode = false;
-              "
-            >
-              取消
-            </NButton>
-            <NButton v-if="!isEditMode && !isDeleteMode" type="default" size="small" @click="isEditMode = true">
-              编辑应用
-            </NButton>
-            <NButton v-if="!isDeleteMode && !isEditMode" type="default" size="small" @click="isDeleteMode = true">
-              删除
-            </NButton>
           </NSpace>
         </div>
       </div>
@@ -1206,6 +1212,11 @@ onMounted(async () => {
                   :show-alpha="false"
                   placeholder="请选择简介颜色"
                 />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="应用页面显示" :label-width="110">
+                <NSwitch v-model:value="classifyForm.showInApps" checked-value="1" unchecked-value="0" />
               </NFormItem>
             </NGi>
             <NGi>
@@ -1890,7 +1901,11 @@ onMounted(async () => {
 /* 20260819-全局统一边距：直接访问（全屏模式）下布局已统一注入 16px 边距
    （见 base-layout 的 fullscreenShowPadding），页面自身无需再补 padding */
 .app-admin-page {
-  min-height: 100%;
+  /* 20261109-chenweihua：改成纵向 flex，让下方列表撑满剩余空间（不截断不滚到页面外） */
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
 }
 
 /* ====== 顶部工具栏 ====== */
@@ -1900,8 +1915,11 @@ onMounted(async () => {
   align-items: center;
   /* 20261108-chenweihua-页签加 8 个按钮在窄屏会横向溢出，允许整行折行 */
   flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 10px 16px;
+  gap: 4px 12px;
+  /* 20261109-chenweihua：上下 padding 从 10px 压到 4px，整体高度缩到原来约 2/3（74 → ~48），
+     同时 tab 与按钮仍在同一中线，不会贴顶 */
+  padding: 4px 16px;
+  flex-shrink: 0;
   background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   margin-bottom: 12px;
@@ -1910,6 +1928,10 @@ onMounted(async () => {
 
 /* ====== 分类卡片列表 ====== */
 .classify-content {
+  /* 20261109-chenweihua：撑满工具栏以下剩余高度；卡片多了自身滚，不把页面顶出去 */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   padding: 0 4px;
 }
 
@@ -1985,15 +2007,34 @@ onMounted(async () => {
   min-width: 0;
 }
 
+/* 20261109-chenweihua：NTabs 的页签面板即使没有内容也会保留 12px 上内边距，
+   把页签文字整体顶高 6px（看着偏上）；这里清掉该内边距，页签与右侧按钮同一中线 */
+.legacy-tabs :deep(.n-tab-pane) {
+  padding-top: 0;
+}
+
 .tab-tag {
   padding-left: 4px;
   color: rgb(var(--primary-color, 0 122 255));
 }
 
 .legacy-list-wrap {
+  /* 20261109-chenweihua：撑满工具栏以下剩余高度，内部 NDataTable 滚；
+     无论应用多少都贴到页面底部，不再留大片空白 */
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   padding: 16px;
   background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
+  overflow: hidden;
+}
+
+/* NDataTable 卡片默认占满可用空间，pagination 贴底 */
+.legacy-list-wrap :deep(.n-data-table) {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .pageStyle {
