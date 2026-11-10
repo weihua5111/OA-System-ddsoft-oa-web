@@ -719,11 +719,9 @@ onMounted(async () => {
                 <span v-if="stepStyle === '1' || stepStyle === '2'" class="bt-step__icon">{{ index + 1 }}</span>
                 <!-- 步骤名与实例数：实例数为 0 时只显示步骤名 -->
                 <span class="bt-step__label">{{ stepLabel(item) }}</span>
-                <!-- 步骤间箭头：仅位置=上时渲染（位置=左为纵向排列，两种样式都不需要箭头） -->
+                <!-- 步骤间箭头：仅位置=上且迷你样式时渲染（默认样式改为箭头分段，不需要连线；位置=左纵向排列也不需要） -->
                 <span
-                  v-if="
-                    stepPosition === 'top' && (stepStyle === '1' || stepStyle === '2') && index < stepItems.length - 1
-                  "
+                  v-if="stepPosition === 'top' && stepStyle === '2' && index < stepItems.length - 1"
                   class="bt-step__line"
                   aria-hidden="true"
                 ></span>
@@ -1129,6 +1127,75 @@ onMounted(async () => {
 .bt-stepbar.style-1 .bt-step.is-active .bt-step__label {
   color: #1d2129;
   font-weight: 600;
+}
+
+/*
+位置=上、默认步骤条：改为参考图的「箭头分段」样式（不打勾、不带头像）
+- 每段浅灰底，右侧收成尖角、左侧开凹口，段间重叠 12px，拼成连续箭头链；
+- 首段左侧为平口，末段保持尖角；分段按剩余宽度均分，文字超长省略；
+- 当前步骤整段主色底白字，不再依赖编号圆点描边和步骤间连线。
+*/
+.bt-layout.pos-top .bt-stepbar.style-1 {
+  gap: 0;
+  padding: 0;
+}
+
+.bt-layout.pos-top .bt-stepbar.style-1 .bt-step {
+  flex: 1 1 0;
+  gap: 6px;
+  justify-content: center;
+  height: 34px;
+  min-width: 0;
+  padding: 0 22px 0 18px;
+  margin-left: -12px;
+  overflow: hidden;
+  color: #4e5969;
+  background-color: #eef0f5;
+  border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
+}
+
+/* 首段左侧不开口，避免行首出现缺口 */
+.bt-layout.pos-top .bt-stepbar.style-1 .bt-step:first-child {
+  margin-left: 0;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
+}
+
+/* 未选中段 hover 加深底色（选中段保持不变） */
+.bt-layout.pos-top .bt-stepbar.style-1 .bt-step:not(.is-active):hover {
+  background-color: #e3e6ee;
+}
+
+/* 当前步骤：整段主色底 + 白字 */
+.bt-layout.pos-top .bt-stepbar.style-1 .bt-step.is-active {
+  color: #fff;
+  background-color: #007aff;
+}
+
+.bt-layout.pos-top .bt-stepbar.style-1 .bt-step__icon {
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+  color: #4e5969;
+  background-color: #fff;
+}
+
+.bt-layout.pos-top .bt-stepbar.style-1 .bt-step__label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: #4e5969;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bt-layout.pos-top .bt-stepbar.style-1 .bt-step.is-active .bt-step__icon {
+  color: #007aff;
+  background-color: #fff;
+}
+
+.bt-layout.pos-top .bt-stepbar.style-1 .bt-step.is-active .bt-step__label {
+  color: #fff;
 }
 
 /*
