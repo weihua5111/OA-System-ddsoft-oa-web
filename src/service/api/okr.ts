@@ -34,6 +34,7 @@ import type {
   OkrCheckinInput,
   OkrCycle,
   OkrCycleCmd,
+  OkrCycleTrendRow,
   OkrDistribution,
   OkrInterventionDecision,
   OkrInterventionItem,
@@ -63,6 +64,7 @@ import type {
   OkrTaskLink,
   OkrTaskLinkInput,
   OkrTeam,
+  OkrWeeklyProgressRow,
   PageResult
 } from '@/types/api/okr';
 
@@ -111,6 +113,10 @@ const NUMERIC_FIELDS: ReadonlySet<string> = new Set([
   'expectedProgress',
   'actualProgress',
   'avgScore',
+  // 跨周期趋势与目标逐周进度曲线的比率/计数字段：后端下发的是数字文本，不过名单就停在字符串上
+  'achievementRate',
+  'checkinRate',
+  'checkinCount',
   'priority',
   'budget',
   'status',
@@ -892,6 +898,27 @@ export function fetchAlignmentTree(cycleId: string): Promise<ApiResult<OkrAlignm
 /** `GET /okr/stat/summary?cycleId=&deptId=` */
 export function fetchSummary(cycleId: string, deptId?: string): Promise<ApiResult<OkrSummary>> {
   return get<OkrSummary>('/okr/stat/summary', toParams({ cycleId, deptId }));
+}
+
+/**
+ * `GET /okr/stat/trend?deptId=&limit=` → 按周期开始日期升序的跨周期趋势点
+ *
+ * 20261110-chenweihua：limit 是「取最近几个周期」，默认 8、后端上限 24。
+ * 这里刻意不逐周期去调 summary/radar —— 后端已经在那两个方法之上做了这层编排，
+ * 前端再循环一遍就是 N 次往返 + N 次权限解析，而且趋势图的口径会跟单周期页各走各的。
+ */
+export function fetchCycleTrend(limit?: number, deptId?: string): Promise<ApiResult<OkrCycleTrendRow[]>> {
+  return get<OkrCycleTrendRow[]>('/okr/stat/trend', toParams({ deptId, limit }));
+}
+
+/**
+ * `GET /okr/stat/objectiveTrend?objectiveId=` → 目标在其所属周期内的逐周进度曲线
+ *
+ * 🔴 未来周次后端直接不返回（不会给你一个 0），所以画出来就是「已经过去的每一周」，
+ * 前端不要再自己补点到周期末尾，否则曲线尾部会凭空平一段。
+ */
+export function fetchObjectiveTrend(objectiveId: string): Promise<ApiResult<OkrWeeklyProgressRow[]>> {
+  return get<OkrWeeklyProgressRow[]>('/okr/stat/objectiveTrend', toParams({ objectiveId }));
 }
 
 /** `GET /okr/stat/export?cycleId=&deptId=` → 后端拼好的导出行 */

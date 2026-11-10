@@ -12,9 +12,11 @@
 import type { AxiosError } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  fetchCycleTrend,
   fetchKeyResultPage,
   fetchKeyResults,
   fetchObjectiveScoreSummary,
+  fetchObjectiveTrend,
   fetchScoreSheet,
   fetchTeams,
   updateKeyResult
@@ -142,5 +144,82 @@ describe('错误路径（v3.1 §5.4 不给假数据）', () => {
       () => 'rejected'
     );
     expect(settled).toBe('rejected');
+  });
+});
+
+/**
+ * 跨周期趋势 / 目标逐周进度（9b 周期统计图）
+ *
+ * 20261110-chenweihua：这两个端点的输出全部直接喂进 ECharts 的 data 数组，
+ * 归一名单漏一个字段，字符串 `'52'` 会被图表当成 0 或画不上点，而页面**不报任何错**——
+ * 曲线悄悄变平是最难发现的一类故障，所以这里既钉 URL/参数透传，也钉 null 的去处。
+ * 🔴 null 必须原样保留：它表示「该周期无 KR 样本」，落成 0 就成了「达成率为 0」。
+ */
+describe('趋势端点 · 参数透传与比率归一', () => {
+  beforeEach(() => {
+    requestMock.mockReset();
+  });
+
+  it('fetchCycleTrend：deptId/limit 透传，比率与计数转数字，null 保持 null', async () => {
+    requestMock.mockResolvedValue({
+      data: [
+        {
+          cycleId: 'c1',
+          cycleName: '2026 Q3',
+          startDate: '2026-07-01',
+          endDate: '2026-09-30',
+          status: 'archived',
+          objectiveCount: '3',
+          krCount: '12',
+          avgScore: '0.72',
+          achievementRate: '0.5',
+          checkinRate: null,
+          openBlockerCount: '1'
+        }
+      ],
+      error: null
+    });
+
+    const res = await fetchCycleTrend(8, '3');
+
+    expect(requestMock).toHaveBeenCalledWith(
+      expect.objectContaining({ url: '/okr/stat/trend', method: 'GET', params: { deptId: '3', limit: 8 } })
+    );
+    expect(res.data[0].objectiveCount).toBe(3);
+    expect(res.data[0].avgScore).toBe(0.72);
+    expect(res.data[0].achievementRate).toBe(0.5);
+    expect(res.data[0].checkinRate).toBeNull();
+    // 周期 id 是 19 位雪花号，归一名单里没有它
+    expect(res.data[0].cycleId).toBe('c1');
+    // status 是枚举名，靠形状判据原样穿过，不能变成 NaN
+    expect(res.data[0].status).toBe('archived');
+  });
+
+  it('fetchCycleTrend：不传 limit/deptId 时不得把 undefined 发成查询参数', async () => {
+    requestMock.mockResolvedValue({ data: [], error: null });
+
+    await fetchCycleTrend();
+
+    expect(requestMock).toHaveBeenCalledWith(expect.objectContaining({ url: '/okr/stat/trend', params: {} }));
+  });
+
+  it('fetchObjectiveTrend：objectiveId 透传，cycleWeek/checkinCount 归一，进度 null 保持 null', async () => {
+    requestMock.mockResolvedValue({
+      data: [
+        { cycleWeek: '1', weekStart: '2026-07-01', progress: '25', checkinCount: '2' },
+        { cycleWeek: '2', weekStart: '2026-07-08', progress: null, checkinCount: '0' }
+      ],
+      error: null
+    });
+
+    const res = await fetchObjectiveTrend('o1');
+
+    expect(requestMock).toHaveBeenCalledWith(
+      expect.objectContaining({ url: '/okr/stat/objectiveTrend', method: 'GET', params: { objectiveId: 'o1' } })
+    );
+    expect(res.data[0].cycleWeek).toBe(1);
+    expect(res.data[0].progress).toBe(25);
+    expect(res.data[1].checkinCount).toBe(0);
+    expect(res.data[1].progress).toBeNull();
   });
 });

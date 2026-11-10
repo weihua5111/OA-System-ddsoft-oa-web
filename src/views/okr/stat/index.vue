@@ -14,10 +14,15 @@
  * 5. 团队下拉写 `store.setDeptId`——这是全模块唯一的部门维度开关。
  *    🔴 `/stat/alignmentTree` 只收 cycleId，所以对齐树卡明确标注「不随团队切换」。
  * 6. `/okr/stat/export` 后端返回明细行、不生成文件，前端没有对应入口，本次不做假导出按钮。
+ *
+ * 20261110-chenweihua：加「跨周期趋势」卡（`GET /okr/stat/trend`）。它刻意<b>不吃 cycleId</b>——
+ * 这条线本身就是「把每个周期各看一遍再连起来」，再受右上角周期切换影响就没有意义；
+ * 因此卡片副标题明确写了它只随团队范围变，避免用户在切周期时以为趋势图坏掉了。
  */
 import { computed } from 'vue';
 import {
   fetchAlignmentTree,
+  fetchCycleTrend,
   fetchDistribution,
   fetchQualityData,
   fetchRadarData,
@@ -27,6 +32,7 @@ import {
 import { useOkrStore } from '@/store/modules/okr';
 import AchievementBar from '@/views/okr/components/AchievementBar.vue';
 import EmptyState from '@/views/okr/components/EmptyState.vue';
+import OkrCycleTrendChart from '@/views/okr/components/OkrCycleTrendChart.vue';
 import OkrRadarChart from '@/views/okr/components/OkrRadarChart.vue';
 import OkrScopeSelect from '@/views/okr/components/OkrScopeSelect.vue';
 import PageHeader from '@/views/okr/components/PageHeader.vue';
@@ -64,10 +70,26 @@ const {
 } = useOkrPage(() => fetchQualityData(store.cycleId, store.deptId || undefined));
 const { data: alignment, loading: treeLoading, error: treeError } = useOkrPage(() => fetchAlignmentTree(store.cycleId));
 const { data: teams } = useOkrPage(() => fetchTeams());
+/**
+ * 跨周期趋势：入参只有 deptId，🔴 不吃 cycleId——它是「把每个周期各看一遍再连线」，
+ * 受右上角周期切换影响就没有意义了。limit 不传，取后端默认的最近 8 个周期。
+ */
+const {
+  data: trend,
+  loading: trendLoading,
+  error: trendError
+} = useOkrPage(() => fetchCycleTrend(undefined, store.deptId || undefined));
 
 const errorTexts = computed(() =>
-  [summaryError.value, radarError.value, distError.value, qualityError.value, treeError.value].filter(Boolean)
+  [summaryError.value, radarError.value, distError.value, qualityError.value, treeError.value, trendError.value].filter(
+    Boolean
+  )
 );
+
+/* ---------- 跨周期趋势 ---------- */
+
+/** 后端无数据 / 无权限时返回空数组；这里统一成 `[]` 交给图表，父级只按长度决定画不画 */
+const trendRows = computed(() => trend.value ?? []);
 
 /* ---------- 团队（部门）维度开关 ---------- */
 
@@ -164,7 +186,7 @@ function avgProgressText(value: number | null): string {
 
 <template>
   <div class="okr-page">
-    <PageHeader title="统计分析" description="五个统计口径全部由后端现算，本页不做任何前端推算">
+    <PageHeader title="统计分析" description="六个统计口径全部由后端现算，本页不做任何前端推算">
       <PageToolbar>
         <OkrScopeSelect :teams="teams ?? []" />
       </PageToolbar>
@@ -189,6 +211,25 @@ function avgProgressText(value: number | null): string {
         accent="var(--okr-danger)"
       />
     </section>
+
+    <SectionCard
+      title="跨周期趋势"
+      subtitle="最近 8 个周期（含已归档）各算一次口径再连成线；不随上方周期切换，只随右上角团队范围"
+      :loading="trendLoading"
+    >
+      <OkrCycleTrendChart v-if="trendRows.length" :rows="trendRows" height="320px" />
+      <EmptyState
+        v-else-if="!trendLoading"
+        size="small"
+        description="不足两个周期还连不成趋势——等第二个周期建档后这里会自动出图"
+      />
+      <p v-if="trendRows.length" class="okr-page__note">
+        每个点的口径与该周期的单周期视角完全一致（后端逐周期复用 /stat/summary 与 /stat/radar，不是另算一套 SQL）。
+        某周期范围内没有 KR 时比率后端返回 null，曲线在该点
+        <b>断开</b>
+        而不是落到 0——「无从计算」和「一分没拿到」是两件事。
+      </p>
+    </SectionCard>
 
     <div class="okr-page__grid okr-page__grid--radar">
       <SectionCard

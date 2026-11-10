@@ -774,6 +774,49 @@ export interface OkrSummary {
   avgScore: number | null;
 }
 
+/**
+ * 跨周期趋势的一个点（`GET /okr/stat/trend`，后端 `StatApplicationService.cycleTrend`）。
+ *
+ * 20261110-chenweihua：比率字段全部是 0-1 的 `number | null`，与 `OkrSummary` / `OkrRadarData`
+ * 同一口径 —— 后端逐周期复用 summary 与 radar 取数，所以同一个周期在这里和在单周期视角
+ * 必然是同一个数。🔴 无数据是 null 不是 0：画成 0 会凭空出现「这个周期达成率归零」的深谷。
+ * 周期状态也一并回传，让界面能把归档周期与进行中的周期在视觉上分开。
+ */
+export interface OkrCycleTrendRow {
+  /** 19 位雪花 ID，全链路 string，不进数字归一名单 */
+  cycleId: string;
+  cycleName: string;
+  /** 周期开始日 yyyy-MM-dd，x 轴刻度与 tooltip 标题都用它 */
+  startDate: string;
+  endDate: string;
+  /** 归档周期也出点（后端不筛状态），否则趋势线会在换季处断一截 */
+  status: CycleStatus;
+  objectiveCount: number;
+  krCount: number;
+  avgScore: number | null;
+  achievementRate: number | null;
+  checkinRate: number | null;
+  /** 未了结阻塞条数（resolved / closed 不计） */
+  openBlockerCount: number;
+}
+
+/**
+ * 目标逐周进度曲线的一个点（`GET /okr/stat/objectiveTrend`）。
+ *
+ * 只覆盖**已经过去的周次**：晚于今天的周后端直接不返回，界面也就不会画出一段
+ * 「未来一定完成到某个数」的假上升。🔴 某周之前一条周卡都没有时 `progress` 是 null
+ * （「没有事实」），不是 0（「做了但没进展」），连线要断开而不是贴地。
+ */
+export interface OkrWeeklyProgressRow {
+  /** 周期内第几周（周一为一周首日），与打卡记录同一编号口径 */
+  cycleWeek: number;
+  weekStart: string;
+  /** 截至该周的最后一次周卡读数加权出的进度 0-100 */
+  progress: number | null;
+  /** 截至该周累计的打卡条数，用于区分「没打卡」与「打了卡但读数没变」 */
+  checkinCount: number;
+}
+
 /** 雷达维度 key（后端 `StatApplicationService` 固定这 5 个比率） */
 export type RadarDimension = 'achievementRate' | 'progressRate' | 'healthyRate' | 'checkinRate' | 'blockerFreeRate';
 

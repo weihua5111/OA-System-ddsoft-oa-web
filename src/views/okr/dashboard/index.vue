@@ -19,10 +19,14 @@
  * 6. 🔴 口径一致性：`/okr/stat/*` 与 `/okr/goal/page` 都收 deptId，`/okr/keyResult/page` 不收。
  *    所以本页不摆 KR 列表，否则上面卡片是「本部门」、下面是「全公司」，两处数字天然对不上。
  *    「第 6 周为中期干预检查点」这类写死的阈值文案同步删掉——阈值只在后端 `HealthChecker` 里。
+ *
+ * 20261110-chenweihua：加「跨周期趋势」卡（`GET /okr/stat/trend`，与统计分析页同一组件同一口径）。
+ * 它按周期成线，🔴 不随本页的周期下拉变化，副标题与页脚都写明了这一点。
  */
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import {
+  fetchCycleTrend,
   fetchCycles,
   fetchDistribution,
   fetchObjectives,
@@ -33,6 +37,7 @@ import {
 import { useOkrStore } from '@/store/modules/okr';
 import AchievementBar from '@/views/okr/components/AchievementBar.vue';
 import EmptyState from '@/views/okr/components/EmptyState.vue';
+import OkrCycleTrendChart from '@/views/okr/components/OkrCycleTrendChart.vue';
 import OkrRadarChart from '@/views/okr/components/OkrRadarChart.vue';
 import OkrScopeSelect from '@/views/okr/components/OkrScopeSelect.vue';
 import OkrTitleLink from '@/views/okr/components/OkrTitleLink.vue';
@@ -65,11 +70,23 @@ const {
 const { data: objectives, loading: objectivesLoading, error: objectivesError } = useOkrPage(fetchObjectives);
 const { data: cycles } = useOkrPage(() => fetchCycles());
 const { data: teams } = useOkrPage(() => fetchTeams());
+/**
+ * 跨周期趋势（`GET /okr/stat/trend`）：只吃 deptId，🔴 不吃上面那个周期下拉——
+ * 这条线就是把每个周期各算一遍再连起来，随周期切换反而看不懂。
+ */
+const {
+  data: trend,
+  loading: trendLoading,
+  error: trendError
+} = useOkrPage(() => fetchCycleTrend(undefined, store.deptId || undefined));
 
 /** 各区块独立取数、独立失败，提示要逐条列出来，不能合并成一句「加载失败」 */
 const errorTexts = computed(() =>
-  [summaryError.value, radarError.value, distError.value, objectivesError.value].filter(Boolean)
+  [summaryError.value, radarError.value, distError.value, objectivesError.value, trendError.value].filter(Boolean)
 );
+
+/** 趋势点为空时不画空图，交给 EmptyState 说明原因 */
+const trendRows = computed(() => trend.value ?? []);
 
 /* ---------- 周期与团队范围 ---------- */
 
@@ -273,6 +290,19 @@ const rootObjectives = computed(() =>
     </div>
 
     <SectionCard
+      title="跨周期趋势"
+      subtitle="最近 8 个周期（含已归档）的达成率与打卡率；不随上方周期下拉切换"
+      :loading="trendLoading"
+    >
+      <OkrCycleTrendChart v-if="trendRows.length" :rows="trendRows" height="260px" />
+      <EmptyState
+        v-else-if="!trendLoading"
+        size="small"
+        description="不足两个周期还连不成趋势——等第二个周期建档后这里会自动出图"
+      />
+    </SectionCard>
+
+    <SectionCard
       title="目标对齐概览"
       subtitle="顶层目标；父目标不在当前范围的目标也会列出并标注"
       :loading="objectivesLoading"
@@ -294,8 +324,9 @@ const rootObjectives = computed(() =>
       <template #footer>
         <span>
           本页数字全部来自 /okr/stat/summary、/okr/stat/radar、/okr/stat/distribution 与
-          /okr/goal/page，均随周期与团队切换；未闭环阻塞的处理与「任务完成 ≠ KR 达成」的判定在 KR
-          详情页的关联任务面板里做——后端只有按 KR 取关联任务的端点，总览不做逐条轮询。
+          /okr/goal/page，均随周期与团队切换；只有「跨周期趋势」卡来自 /okr/stat/trend，它按周期成线、
+          只随团队切换。未闭环阻塞的处理与「任务完成 ≠ KR 达成」的判定在 KR 详情页的关联任务面板里做——后端只有按 KR
+          取关联任务的端点，总览不做逐条轮询。
         </span>
       </template>
     </SectionCard>
