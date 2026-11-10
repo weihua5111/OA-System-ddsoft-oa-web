@@ -1794,7 +1794,7 @@ defineExpose({ show, setAddedUsers });
           <NAlert v-if="loadError" type="error" :title="loadError" class="section-full-row" />
           <!-- 20260803-新增：未报错但 nextStepList 也为空时的空状态（一般是流程已结束或极端 race condition） -->
           <template v-else-if="stepConfig.nextStepList.length === 0">
-            <NAlert type="info" title="没有可选的下一步骤" class="section-full-row">
+            <NAlert type="info" title="没有可选的下一步骤" class="section-full-row compact-alert">
               <div style="font-size: 12px; line-height: 1.6">
                 可能原因：① 当前任务已结束或被回收；② 流程定义中没有可用的 UserTask；③ 接口异常。
                 <div style="margin-top: 6px">
