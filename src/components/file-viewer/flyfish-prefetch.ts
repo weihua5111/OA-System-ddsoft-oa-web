@@ -127,6 +127,10 @@ export function startFlyfishPrefetch(url: string, fileName: string): void {
     cache.delete(key);
     throw err;
   });
+  // 20261110-chenweihua：预取是后台动作，用户切走/直接关弹层时没人来取这份结果，
+  // 失败就会挂成 Uncaught (in promise) 报错。这里挂一个空处理把告警吃掉，
+  // 真正的失败原因仍由 takeFlyfishPrefetch 的 catch 打日志，不影响排错。
+  promise.catch(() => {});
 
   cache.set(key, { key, promise, abort, createdAt: Date.now() });
 }

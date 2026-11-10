@@ -72,10 +72,17 @@
       注：PDF 显示并不依赖这条链接——上一轮显式导入 file-viewer3.css 后，库会把同套
       [data-v-*] 规则 inline 复制进 shadow 兜底（见 DeptFileViewer.vue 的导入注释）。
       放行后 shadow 内该链接与 inline 副本并存，但两者内容逐字节相同，级联结果不变。
+
+      20261110-chenweihua：connect-src 补 blob:（消除部门预览的 CSP 报错）。
+      原因：文件管理点开文件时，预览层按文件 ID 取字节后转成 blob: 地址交给引擎，
+      flyfish-prefetch / DeptFileViewer 用 fetch 去读这个地址；blob: 虽与页面同源，
+      但不在 connect-src 白名单里时 fetch 直接被拒（Refused to connect because it
+      violates the document's Content Security Policy），表现为引擎拿不到字节、
+      控制台每点一次刷一串报错。只放行 blob:，不扩大到其它协议。
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' data:; img-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; font-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com https://cdn.calendar.tencent.com; connect-src 'self' http://localhost:* __CSP_CONNECT_WILDCARD__ ws://localhost:* wss://localhost:* ws://127.0.0.1:* wss://127.0.0.1:* ws://192.168.2.20:* wss://192.168.2.20:*; frame-src 'self' https://*; worker-src 'self' blob:; object-src 'none'; media-src 'self' data: blob: https://*; manifest-src 'self'; base-uri 'self'; form-action 'self';"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' data:; img-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; font-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com https://cdn.calendar.tencent.com; connect-src 'self' blob: http://localhost:* __CSP_CONNECT_WILDCARD__ ws://localhost:* wss://localhost:* ws://127.0.0.1:* wss://127.0.0.1:* ws://192.168.2.20:* wss://192.168.2.20:*; frame-src 'self' https://*; worker-src 'self' blob:; object-src 'none'; media-src 'self' data: blob: https://*; manifest-src 'self'; base-uri 'self'; form-action 'self';"
     />
     <!-- 20260913-性能优化：关键资源提示，提升加载性能 -->
     <meta name="format-detection" content="telephone=no" />
