@@ -15,16 +15,17 @@
  */
 import { computed, reactive, ref, watch } from 'vue';
 import type { UploadFileInfo } from 'naive-ui';
-import { createObjective, updateObjective } from '@/service/api/okr';
+import { createKeyResult, createObjective, updateObjective } from '@/service/api/okr';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import FileUpload from '@/components/custom/file-upload.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import OkrWriteDrawer from '@/views/okr/components/OkrWriteDrawer.vue';
+import ObjectiveKrQuickRows from '@/views/okr/components/ObjectiveKrQuickRows.vue';
 import { serializeAttachments, toUploadFileList } from '@/views/okr/utils/attach';
 import { parsePeople, peopleNames, serializePeople } from '@/views/okr/utils/people';
 import { notifyError, notifyWarn } from '@/views/okr/utils/notify';
 import { KR_TYPE_LABEL } from '@/types/api/okr';
-import type { BoolFlag, KrType, OkrCycle, OkrObjective, OkrObjectiveCmd, OkrTeam } from '@/types/api/okr';
+import type { BoolFlag, KrDirection, KrType, OkrCycle, OkrObjective, OkrObjectiveCmd, OkrTeam } from '@/types/api/okr';
 import type { OkrPerson } from '@/views/okr/utils/people';
 import type { DeptItem } from '@/components/DeptSelectorModal.vue';
 
@@ -127,6 +128,9 @@ const peopleSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 /** 部门选择器受控回显值（单选），只在打开时按当前 deptId 塞入一条 */
 const deptSelected = ref<DeptItem[]>([]);
 
+/** 快速录入的 KR 行（只在新建模式渲染）；弹框关闭后子组件被卸载，取不到就按「没填」处理 */
+const krRowsRef = ref<InstanceType<typeof ObjectiveKrQuickRows> | null>(null);
+
 /** 已归档周期只读（后端 assertCycleWritable 直接拒），选到提交只会报错，校验放在选项层 */
 const writableCycles = computed(() => props.cycles.filter(c => c.status !== 'archived'));
 const typeOptions: Array<{ label: string; value: KrType }> = [
@@ -221,6 +225,7 @@ function resetForm(): void {
   attachFiles.value = [];
   participants.value = [];
   ccPeople.value = [];
+  krRowsRef.value?.reset();
 }
 
 /**
@@ -254,6 +259,51 @@ watch(
     ccPeople.value = parsePeople(target.ccJson);
   }
 );
+
+/** 起止值直接决定方向：目标高于起始是「越大越好」，低于是「越小越好」，相等只能算「维持」 */
+function inferDirection(start: number, target: number): KrDirection {
+  if (target > start) return 'increase';
+  if (target < start) return 'decrease';
+  return 'maintain';
+}
+
+/**
+ * 随目标一起把快速录入的 KR 建出来（只在新建目标时走这里）。
+ *
+ * 三条刻意的取舍：
+ * 1. **逐条串行，不并发**。后端校验「同一目标下权重之和 ≤ 100」，并发写入时各请求读到的
+ *    已有权重互相看不见，四条 KR 一起提交会集体通过或集体撞墙，结果不可预期；串行才有确定顺序。
+ * 2. **任一条失败就停下来**，并把后端的原话抛给用户。继续往下建只会让「第几条失败」越来越难说清，
+ *    而失败的行几乎必然连带后面所有行（同一条校验）。
+ * 3. 失败**不阻断** `emit('saved')`：目标此时已经落库，列表必须刷新，
+ *    否则用户看不到刚建出来的目标，会以为整次提交没发生而再点一次。
+ */
+async function createQuickKeyResults(objectiveId: string): Promise<void> {
+  const drafts = krRowsRef.value?.drafts() ?? [];
+  if (drafts.length === 0) return;
+  for (let index = 0; index < drafts.length; index += 1) {
+    const draft = drafts[index];
+    try {
+      // eslint-disable-next-line no-await-in-loop -- 必须串行，见上方注释：并发时读不到彼此刚写入的权重
+      await createKeyResult({
+        objectiveId,
+        title: draft.title,
+        ownerId: form.ownerId,
+        deptId: form.deptId || undefined,
+        startValue: draft.startValue,
+        targetValue: draft.targetValue,
+        unit: draft.unit || undefined,
+        weight: draft.weight,
+        metricType: 'numeric',
+        direction: inferDirection(draft.startValue, draft.targetValue),
+        sortOrder: index
+      });
+    } catch (error) {
+      notifyError(error);
+      return;
+    }
+  }
+}
 
 /**
  * 🔴 权重合计不在这里阻断：同一父节点下权重之和为 100 是「最终态」要求，
@@ -299,7 +349,10 @@ async function submitWrite(): Promise<void> {
     } else {
       // createObjective 返回 ApiResult<string>，业务 ID 在 data 里（不是整个包装对象）
       const res = await createObjective(cmd);
-      emit('saved', res.data);
+      const objectiveId = res.data;
+      // 目标建成功才建 KR：反过来（先建 KR 再建目标）一旦目标校验失败就留下一批无主的 KR 脏数据
+      await createQuickKeyResults(objectiveId);
+      emit('saved', objectiveId);
     }
     emit('update:show', false);
   } catch (error) {
@@ -448,6 +501,14 @@ async function submitWrite(): Promise<void> {
               @update:value="form.description = $event"
             />
           </NFormItem>
+        </NGridItem>
+        <NGridItem v-if="!objective" :span="3">
+          <!--
+            只有新建目标时才给快速录入：编辑态的目标下面通常已经挂着 KR，
+            而这些行的权重是「平分 100」算出来的，直接追加会把已有 KR 的权重之和顶过 100（后端必拒）。
+            编辑态要补 KR，走 KR 页的新建，那里能看到已有权重再分配。
+          -->
+          <ObjectiveKrQuickRows ref="krRowsRef" />
         </NGridItem>
         <NGridItem :span="3">
           <NFormItem label="附件">
