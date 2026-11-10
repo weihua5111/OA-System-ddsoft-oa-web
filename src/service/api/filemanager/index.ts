@@ -52,6 +52,25 @@ export const fileThumbnailBlob = (fileId: number | string) => {
 };
 
 /**
+ * 20261110-chenweihua：按文件 ID 取原始字节（预览用）。
+ *
+ * <p>列表接口返回的 fileHref 历史数据多种口径：切片上传写的是 /fe/file/download/{日期}/{文件名}
+ * （后端根本没有这个路由，直接 404），拷贝/模板文件又落在 /tmp 下；dev 下 Vite 也只代理 /dev-api。
+ * 因此预览引擎直拉 fileHref 必然拿不到文件内容，弹层里只会是空白/不支持。
+ * 这里统一走带鉴权的下载接口取 Blob，再转 blob: 地址交给预览引擎，绕开所有路径口径问题。</p>
+ *
+ * <p>skipGlobalError：预览失败由调用方回退到原地址，不必再弹全局红 toast。</p>
+ */
+export const fileContentBlob = (fileId: number | string) => {
+  return request<Blob>({
+    url: `/fe/file-manager/download/byId/${fileId}`,
+    method: 'get',
+    responseType: 'blob',
+    skipGlobalError: true
+  });
+};
+
+/**
  * 后台已知的 kkFileView 状态（不直连 kk）
  */
 export const fetchKkPreviewStatus = () => {
@@ -131,8 +150,10 @@ export const fileManagerReadShareDir = (shareId: number | string) => {
 
 // ✅ 20260604-100%对齐：把文件分享给其他用户（修改路径避免冲突）
 export const fileManagerShareToUser = (data: {
-  fileId: number;
-  users: number[];
+  fileId: number | string;
+  // 20261110-chenweihua：用户 ID 可能是雪花字符串，统一原样提交（后端 List<Long> 由 Jackson 直接转换），
+  // 前端不要 Number() 转换，避免超出安全整数范围后丢精度分享到错误的人
+  users: Array<number | string>;
   pcAccessUrl?: string;
   appAccessUrl?: string;
 }) => {

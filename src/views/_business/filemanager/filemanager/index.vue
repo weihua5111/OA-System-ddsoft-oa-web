@@ -3,6 +3,8 @@
 // 与其他页面全部撞名，KeepAlive 的 include/exclude 按组件名匹配时行为不可控；
 // 显式声明后名称稳定唯一，缓存/排除逻辑（如 resetRouteCache）可精准命中本页
 import { computed, h, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
+// 20261110-chenweihua：通知消息跳转 /filemanager/filemanager?menu=share-to-me 时直接落在「分享给我的」
+import { useRoute } from 'vue-router';
 import {
   type DropdownOption,
   NBadge,
@@ -28,7 +30,6 @@ import {
   NPagination,
   NRadio,
   NRadioGroup,
-  NSelect,
   NSpin,
   NSwitch,
   NTag,
@@ -115,20 +116,23 @@ import {
   // ✅ 20260910-新增：物理文件扫描API
   scanPhysicalFiles,
   // ✅ 20261005-陈伟华：全局文件搜索API（服务端搜索，含 userId 权限过滤）
-  fileManagerSearchAll
+  fileManagerSearchAll,
+  // 20261110-chenweihua：预览前按 ID 取原始字节（绕开历史 fileHref 口径问题，见 API 注释）
+  fileContentBlob
 } from '@/service/api/filemanager';
 import { fetchCopyFile } from '@/service/api/file';
 // 20261026-陈伟华：双引擎接入（新建空白 Office 走 mini/create；标签读写走 mini/tags*）
 import { fetchMiniCreate, fetchMiniTagFiles, fetchMiniTags, fetchMiniUpdateTags } from '@/service/api/office/mini';
 import type { MiniTagItem } from '@/service/api/office/mini';
-import { fetchGetUserList as fetchUserList } from '@/service/api/system/user';
 import { uploadFile as uploadUnifiedFile } from '@/service/api/system/personal-setting';
 import { useThemeStore } from '@/store/modules/theme';
 import { useAuthStore } from '@/store/modules/auth';
 import { useSubmitGuard } from '@/composables/useSubmitGuard';
 import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
-import { openFilePreview } from '@/components/file-viewer';
+import { isFileTooLargeForOnlinePreview, openFilePreview } from '@/components/file-viewer';
+// 20261110-chenweihua：分享给用户直接复用统一人员选择器（旧版 UserSelectorModal 已删除）
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import type { AuthFlag } from '@/types/api/filemanager';
 import FileIcons from './components/FileIcons.vue';
 import FileIntegrityCheck from './components/FileIntegrityCheck.vue';
@@ -413,9 +417,6 @@ const logLoading = ref(false);
 const logList = ref<any[]>([]);
 const logTypes = ref<Record<number, string>>({});
 
-// ✅ 20260604-新增：分享给用户对话框状态
-const userList = ref<any[]>([]);
-
 // ✅ 20260604-100%对齐：权限设置相关状态（8个Tab对话框）
 const fileAuthDialogVisible = ref(false);
 // 完整性检查是独立面板而非文件视图，选中侧栏入口时以弹窗承载
@@ -468,6 +469,17 @@ const {
     loadFileList();
   }
 });
+
+// 20261110-chenweihua：用于接收通知消息跳转参数（menu=share-to-me）
+const route = useRoute();
+
+// 20261110-chenweihua：当前预览的 blob 地址。
+// 统一预览弹层是单例，同一时刻只会显示一份文件，所以只保留最近一次的地址；
+// 下一次预览、或页面卸载时释放，避免整份文件字节长期驻留内存。
+let previewObjectUrl = '';
+// 20261110-chenweihua：预览请求序号。连续点多个文件时，先发出的慢请求可能后返回，
+// 只让最后一次请求真正打开弹层，否则会把后点的文件顶掉。
+let previewRequestSeq = 0;
 
 // 右键菜单
 const contextMenuVisible = ref(false);
@@ -530,10 +542,9 @@ const shareForm = reactive<{
 // 文件预览：全站统一 openFilePreview
 
 // ✅ 20260604-100%对齐：分享给用户相关状态
-const shareToUserDialogVisible = ref(false);
-const shareToUserForm = reactive({
-  users: [] as number[]
-});
+// 20261110-chenweihua：不再自建「下拉多选 + 确认」弹框，直接弹统一人员选择器（命令式）。
+// 选择器 ref 由模板持有，handleShowShareToUser / handleBatchShare 调 show() 打开。
+const shareUserSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const shareToUserFile = ref<any>(null);
 // 分享链接当前操作的文件：handleShare 先赋值再打开分享对话框，confirmShare 读取其 id 创建分享。
 // 2026-10-05 chenweihua：修复 P0-2，shareFile 此前未声明导致进分享对话框即抛 ReferenceError（与 shareToUserFile 是两个独立状态，不可复用）。
@@ -630,14 +641,6 @@ function handleCreateCommand(key: string) {
     handleCreateOffice(key);
   }
 }
-
-// ✅ 20260604-替换为Naive UI：用户选项
-const userOptions = computed(() =>
-  userList.value.map((user: any) => ({
-    label: user.userName,
-    value: user.userId
-  }))
-);
 
 // ✅ 20260604-替换为Naive UI：表格列定义
 // ✅ 20260909-P2：列自定义与列宽记忆
@@ -1023,11 +1026,16 @@ const handlePreviewRenamed = (event: Event) => {
 onMounted(() => {
   loadViewPrefs();
   loadColumnConfig();
-  loadFileList();
+  // 20261110-chenweihua：通知消息带 menu=share-to-me 进来时，直接落在「分享给我的」列表；
+  // handleMenuSelect 内部会触发 loadFileList，所以这里二选一，避免重复请求
+  if (route.query.menu === 'share-to-me') {
+    handleMenuSelect('share-to-me');
+  } else {
+    loadFileList();
+  }
   loadFavoriteIds();
   loadCommonUseIds();
   loadLogTypes();
-  loadUserList();
   // 20261026-陈伟华：标签云进页面就拉一次，侧栏标签组才不会出现「点了标签才有入口」的怪圈
   loadTagCloud();
   document.addEventListener('click', hideContextMenu);
@@ -1039,6 +1047,11 @@ onUnmounted(() => {
   document.removeEventListener('click', hideContextMenu);
   document.removeEventListener('contextmenu', handleGlobalContextMenu);
   window.removeEventListener('file-preview:renamed', handlePreviewRenamed);
+  // 20261110-chenweihua：离开页面时释放预览用的 blob 地址，避免文件字节常驻内存
+  if (previewObjectUrl) {
+    URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = '';
+  }
 });
 
 // ✅ 20260604-新增：全局右键菜单处理
@@ -1078,16 +1091,6 @@ const getLogTypeName = (type: number) => {
     13: $t('filemanager.logType.unfavorite')
   };
   return typeNames[type] || logTypes.value[type] || $t('common.unknown');
-};
-
-// ✅ 20260604-新增：加载用户列表
-const loadUserList = async () => {
-  try {
-    const res = await fetchUserList();
-    userList.value = res.rows || [];
-  } catch (error) {
-    console.error('加载用户列表失败', error);
-  }
 };
 
 // ✅ 20260604-新增：排序切换
@@ -1457,22 +1460,59 @@ const handleGallerySelect = (file: any, event?: MouseEvent) => {
   selectedIds.value = [file.id];
 };
 
+/**
+ * 20261110-chenweihua：按文件 ID 拉原始字节，转成 blob: 地址给预览引擎。
+ *
+ * <p>为什么不能直接用 fileHref：切片上传写入的是 /fe/file/download/...（后端无此路由），
+ * 拷贝/模板文件落在 /tmp，dev 下 /fe 也不在 Vite 代理里，三种情况都拿不到真实字节，
+ * 弹层里就是空白/「暂不支持预览」。走 /fe/file-manager/download/byId/{id} 后，
+ * 后端按库里的 filePath 找物理文件，历史数据和新数据一视同仁。</p>
+ *
+ * @returns blob 地址；取不到时返回空串，由调用方回退到原 fileHref
+ */
+async function fetchPreviewObjectUrl(file: any): Promise<string> {
+  const id = file?.id;
+  if (id === null || id === undefined || id === '') return '';
+  try {
+    const res = await fileContentBlob(id);
+    const blob = res?.data;
+    if (!(blob instanceof Blob) || blob.size === 0) return '';
+    return URL.createObjectURL(blob);
+  } catch {
+    // 无下载权限、文件物理丢失等：静默回退，保持与改造前一致的兜底行为
+    return '';
+  }
+}
+
 // 处理文件预览 — 全站统一服务
 // 20261026-陈伟华：增加 mode 参数，'edit' 进入可编辑模式（具体用 OnlyOffice 还是 mini-office
 // 由后端 /fe/file/office/open 按配置决定），默认仍是只读预览
 // 20261106-chenweihua：预览和编辑都改到新窗口打开（用户要求，含右键「编辑」）。
 // 新窗口 / 弹层兜底的判定已收口到 openFilePreview，这里不再自己拼 URL，
 // 否则全站每个业务都要各写一份路由地址与兜底逻辑。
-const handleFilePreview = (file: any, mode: 'view' | 'edit' = 'view') => {
+// 20261110-chenweihua：打开前先按 ID 取到真实字节（blob:），修复“点文件查看不了”。
+const handleFilePreview = async (file: any, mode: 'view' | 'edit' = 'view') => {
   if (!file) return;
   // 20261026-陈伟华：预览/编辑都计入本人操作次数（满 3 次进【最近使用】）
   reportFileAccess(file);
   const name = file.fileName || file.fileShowName || file.file_name || '';
+  const size = file.fileSize ?? file.size ?? null;
+  const seq = ++previewRequestSeq;
+  // 超大文件在 openFilePreview 内部直接转下载提示，这里不再白拉整份字节
+  const objectUrl = isFileTooLargeForOnlinePreview(size) ? '' : await fetchPreviewObjectUrl(file);
+  // 等待期间用户又点了别的文件：本次结果作废，顺带释放刚创建但用不上的地址
+  if (seq !== previewRequestSeq) {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    return;
+  }
+  if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+  previewObjectUrl = objectUrl;
   openFilePreview({
     fileId: file.id,
     fileName: name || $t('filemanager.fileType.file'),
-    fileHref: file.fileHref || file.fileUrl || '',
-    fileSize: file.fileSize ?? file.size ?? null,
+    // 取到字节就用 blob:，取不到再退回原地址（保留旧兜底）
+    fileHref: objectUrl || file.fileHref || file.fileUrl || '',
+    fileSize: size,
     mode
   });
 };
@@ -2085,30 +2125,34 @@ const handleShare = (file: any) => {
 };
 
 // ✅ 20260604-新增：分享给用户（共享功能）
+// 20261110-chenweihua：右键「分享给用户」直接弹人员选择器，选中后确认即完成分享，不再多一层弹框
 const handleShowShareToUser = (file: any) => {
   shareToUserFile.value = file;
   batchShareIds.value = [];
-  shareToUserForm.users = [];
-  shareToUserDialogVisible.value = true;
   hideContextMenu();
+  shareUserSelectorRef.value?.show();
 };
 
 // ✅ 20260604-新增：确认分享给用户（共享功能）
 // 被共享人有和新建人一样的功能，只有新建人才能共享
-const confirmShareToUser = guard(async () => {
-  if (shareToUserForm.users.length === 0) {
+// 20261110-chenweihua：入参来自统一人员选择器的 confirm 事件；ID 保持后端返回的原始类型
+// （可能是雪花字符串），不做 Number 转换，避免丢精度分享到错误的人
+const confirmShareToUser = guard(async (users: Array<{ id: number | string }>) => {
+  const userIds = (users ?? []).map(user => user.id).filter(id => id !== null && id !== undefined && id !== '');
+  if (userIds.length === 0) {
     message.warning($t('filemanager.share.selectUser'));
     return;
   }
   const ids = batchShareIds.value.length > 0 ? batchShareIds.value : [shareToUserFile.value?.id];
+  if (ids.length === 0 || !ids[0]) return;
   try {
-    await Promise.all(ids.map(fileId => fileManagerShareToUser({ fileId, userIds: shareToUserForm.users })));
+    // 后端 ShareToUserRequest 的字段名是 users（此前误传 userIds 会直接 400）
+    await Promise.all(ids.map(fileId => fileManagerShareToUser({ fileId, users: userIds })));
     message.success($t('filemanager.share.toUserSuccess'));
     // 20261026-陈伟华：分享成功才算一次有效的本人操作（含批量分享的每个文件）
     ids.forEach(id => {
       if (id) fileAccessRecord(id).catch(() => {});
     });
-    shareToUserDialogVisible.value = false;
     batchShareIds.value = [];
     loadFileList();
   } catch (error: any) {
@@ -2476,8 +2520,8 @@ const handleBatchShare = () => {
   if (checkedList.value.length === 0) return;
   batchShareIds.value = checkedList.value.map(file => file.id);
   shareToUserFile.value = checkedList.value[0];
-  shareToUserForm.users = [];
-  shareToUserDialogVisible.value = true;
+  // 20261110-chenweihua：批量分享同样直接弹人员选择器
+  shareUserSelectorRef.value?.show();
 };
 
 const handleBatchDelete = guard(async () => {
@@ -3503,39 +3547,8 @@ const getFileTypeName = (type: string) => {
           </template>
         </NModal>
 
-        <!-- ✅ 20260604-100%对齐：分享给用户对话框 -->
-        <NModal
-          v-model:show="shareToUserDialogVisible"
-          preset="dialog"
-          :title="$t('filemanager.share.shareToUser')"
-          style="width: 500px"
-        >
-          <NForm :model="shareToUserForm" label-placement="left" label-width="80px">
-            <NFormItem :label="$t('filemanager.share.selectUserLabel')">
-              <NSelect
-                v-model:value="shareToUserForm.users"
-                multiple
-                filterable
-                :placeholder="$t('filemanager.share.selectUserPlaceholder')"
-                :options="userOptions"
-                style="width: 100%"
-              />
-            </NFormItem>
-            <NFormItem :label="$t('filemanager.share.fileName')">
-              <span>
-                {{
-                  (shareToUserFile && shareToUserFile.fileName) || (shareToUserFile && shareToUserFile.file_name) || '-'
-                }}
-              </span>
-            </NFormItem>
-          </NForm>
-          <template #action>
-            <NButton @click="shareToUserDialogVisible = false">{{ $t('common.cancel') }}</NButton>
-            <NButton type="primary" :loading="submitting" @click="confirmShareToUser">
-              {{ $t('filemanager.share.confirmShare') }}
-            </NButton>
-          </template>
-        </NModal>
+        <!-- 20261110-chenweihua：分享给用户改为统一人员选择器，选完点确定即分享 -->
+        <UserSelector ref="shareUserSelectorRef" @confirm="confirmShareToUser" />
 
         <!-- ✅ 20260604-已对齐：日志查看抽屉 -->
         <NDrawer v-model:show="logDrawerVisible" :width="600" placement="right">
