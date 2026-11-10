@@ -32,13 +32,14 @@ import StatCard from '@/views/okr/components/StatCard.vue';
 import StatusBadge from '@/views/okr/components/StatusBadge.vue';
 import ProgressRing from '@/views/okr/components/ProgressRing.vue';
 import OkrWriteDrawer from '@/views/okr/components/OkrWriteDrawer.vue';
+import AchievementBar from '@/views/okr/components/AchievementBar.vue';
 import { useOkrPage } from '@/views/okr/composables/useOkrPage';
 import { calcWeekCount, cycleTimeProgress } from '@/views/okr/utils/cycle';
-import { calcWeightedProgress } from '@/views/okr/utils/score';
+import { calcScore, calcWeightedProgress, scoreLevelOf } from '@/views/okr/utils/score';
 import { PLACEHOLDER, formatDate } from '@/views/okr/utils/format';
 import { notifyError, notifyWarn } from '@/views/okr/utils/notify';
 import { CYCLE_STATUS_FLOW, CYCLE_STATUS_LABEL } from '@/types/api/okr';
-import type { CycleStatus, OkrCycle, OkrCycleCmd } from '@/types/api/okr';
+import type { CycleStatus, OkrCycle, OkrCycleCmd, OkrDistribution, OkrKeyResult } from '@/types/api/okr';
 
 const store = useOkrStore();
 // 🔴 三个全量取数都不带 cycleId：本页要按 cycleId 自己分组统计，
@@ -185,12 +186,39 @@ async function dropCycle(cycle: OkrCycle): Promise<void> {
 
 /* ---------- 列表统计 ---------- */
 
+/**
+ * 该周期 KR 的达成分布（本地算，不逐周期打 `/okr/stat/distribution`）。
+ *
+ * 20261110-chenweihua：口径逐条镜像后端 `StatAggregator.distribution` + `ScoringEngine.levelOf`：
+ * 优先用已经落库的建议分 `score`，没有才用 start/target/current 现算（与 `calcObjectiveScore`
+ * 取分数的第一行完全一致，同一批 KR 在两处不会算出两个档位）。
+ * 🔴 分数为 null（没打卡、target==start 导致分母为 0）必须落 `unscored` 而不是 `poor`：
+ * 把「还没评分」画进「未达标」，读图的人会得到「评过且很差」这个完全相反的结论。
+ * 桶的顺序照后端 LinkedHashMap 固定 excellent / good / poor / unscored，颜色与图例才不会漂。
+ *
+ * 为什么本地算：本页为做分组已经把全部 KR 一次性拉回前端（上面的「完成进度」就是本地加权），
+ * 逐周期请求就是把一次请求变成 N 次往返，首屏只会更慢；而且同一份数据源能保证
+ * 这一条分布条与它上面那根完成进度条永远对得上（否则两处接口取数时刻不同会出现「进度 80% 但全格未达标」）。
+ */
+function krDistribution(list: OkrKeyResult[]): OkrDistribution {
+  const buckets: OkrDistribution = { excellent: 0, good: 0, poor: 0, unscored: 0 };
+  list.forEach(kr => {
+    const score =
+      kr.score ??
+      calcScore({ start: kr.startValue, target: kr.targetValue, current: kr.currentValue, direction: kr.direction });
+    buckets[scoreLevelOf(score) ?? 'unscored'] += 1;
+  });
+  return buckets;
+}
+
 interface CycleRow {
   cycle: OkrCycle;
   objectiveCount: number;
   krCount: number;
   /** KR 加权平均进度；该周期还没有可算的 KR 时为 null（界面显示 --） */
   progress: number | null;
+  /** 该周期 KR 的达成档位分布，键同后端 `/okr/stat/distribution` */
+  distribution: OkrDistribution;
   cycleWeek: number;
   timeProgress: number;
   isCurrent: boolean;
@@ -207,6 +235,7 @@ const cycleRows = computed<CycleRow[]>(() =>
       objectiveCount: (objectives.value ?? []).filter(o => o.cycleId === cycle.id).length,
       krCount: ks.length,
       progress: calcWeightedProgress(ks),
+      distribution: krDistribution(ks),
       cycleWeek,
       timeProgress,
       isCurrent: cycle.isCurrent === '1',
@@ -290,6 +319,17 @@ const currentName = computed(() => cycleRows.value.find(i => i.isCurrent)?.cycle
                 />
               </div>
               <span class="okr-cycle__bar-value">{{ item.progress === null ? '--' : `${item.progress}%` }}</span>
+            </div>
+            <!--
+              20261110-chenweihua：每行一个迷你分布条（周期统计图）。
+              这里刻意不用 ECharts：列表最多几十行，几十个 canvas 实例的初始化与 resize 监听
+              会把首屏拖慢一个数量级，而堆叠条要表达的只是「四档各占多少」，纯 CSS 更划算。
+              关掉图例是因为四档的含义在「统计分析」页的整块分布里已经给了，行内只比长度。
+            -->
+            <div class="okr-cycle__bar">
+              <span class="okr-cycle__bar-label">达成分布</span>
+              <AchievementBar :distribution="item.distribution" :height="8" :show-legend="false" />
+              <span class="okr-cycle__bar-value">{{ item.krCount }}</span>
             </div>
           </div>
 
