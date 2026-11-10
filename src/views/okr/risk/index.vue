@@ -18,8 +18,10 @@
  * 4. 大写枚举全部换成后端小写值：`RESOLVED` → `resolved`、`MEDIUM` → 信心度三档。
  *    旧代码的比对恒为 false，「未解决阻塞」数永远是全量、「停滞」判定永远不成立。
  *
- * 权限提醒（契约 D2/Q2）：`okr:intervention:*` 两个权限码不在种子数据里，
- * 非超管调用扫描/决策接口会 403。这不是前端能修的，页面把后端错误原文显示出来。
+ * 权限提醒（20261110-chenweihua 审计 B11 更正）：`okr:intervention:list` / `okr:intervention:edit`
+ * 已在 V20261020_31__okr_permissions.sql 入库（menu_id 9698/9699）并绑定超管，
+ * 早期注释里「权限码不在种子数据里、非超管必然 403」的说法已经不成立；现在 403 只代表
+ * 当前角色没被授予这两个码。这不是前端能修的，页面把后端错误原文显示出来并给出排查入口。
  */
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -63,6 +65,19 @@ const { data: teams } = useOkrPage(() => fetchTeams());
 /** 干预清单与决策：后端只认 cycleId，部门范围不参与（权限不足时 error 里就是 403 原文） */
 const { data: scanItems, loading: scanLoading, error: scanError } = useOkrPage(() => scanInterventions(store.cycleId));
 const { data: decisions } = useOkrPage(() => fetchInterventionDecisions(store.cycleId));
+
+/**
+ * 干预接口返回 403 时的排查文案。
+ *
+ * 20261110-chenweihua（审计 B11）：原文写的是「两个权限码未进种子数据，非超管必然 403」，
+ * 这与现网不符 —— okr:intervention:list / okr:intervention:edit 早已在
+ * V20261020_31__okr_permissions.sql 里入库（menu_id 9698/9699）并绑定超管。
+ * 留着那句话会让人去补一份重复的种子，还会掩盖真正缺码的那一族（okr:plan:*），
+ * 所以改成指向真实的排查入口：当前角色有没有被授予这两个码。
+ * 文案放在脚本常量里而不是模板上：中文长句在模板换行会被 prettier 补出一个多余空格。
+ */
+const intervention403Hint =
+  'okr:intervention:list / okr:intervention:edit 已在权限种子中（V20261020_31，menu_id 9698/9699）。出现 403 说明当前角色未被授予该权限，请到「系统管理 · 角色」勾选后重新登录。';
 
 const tab = ref<'risk' | 'intervention' | 'blocker'>('risk');
 
@@ -208,9 +223,7 @@ async function decide(payload: { keyResultId: string; type: InterventionType; re
 
     <NAlert v-if="scanError" type="warning" :bordered="false" title="干预接口不可用">
       {{ scanError }}
-      <span v-if="scanError.includes('403')">
-        契约 D2：okr:intervention:list 与 okr:intervention:edit 两个权限码未进种子数据，非超管必然 403。
-      </span>
+      <span v-if="scanError.includes('403')">{{ intervention403Hint }}</span>
     </NAlert>
 
     <NTabs :value="tab" type="line" size="small" @update:value="setTab">

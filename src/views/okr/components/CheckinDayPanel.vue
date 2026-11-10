@@ -77,9 +77,13 @@ const taskOptions = computed(() => planOptions.value.find(item => item.value ===
 
 /* ---------- 派生：某一天记了哪些 KR ---------- */
 
-const dayList = computed(() =>
-  (props.dayRecords ?? []).slice().sort((a, b) => b.checkinDate.localeCompare(a.checkinDate))
-);
+/**
+ * 日卡序列。🔴 不在这里再排一次序（20261110-chenweihua 审计 B11）：
+ * prop 契约已写明「按日期倒序，由页面切好粒度再传入」，页面那边也确实排过了
+ * （`checkin/index.vue` 的 `dayRecords`）。组件内再 `slice().sort()` 一遍，
+ * 结果完全相同却每次重算都多复制 + 排序一整轮，还会让读代码的人怀疑两处口径不一致。
+ */
+const dayList = computed(() => props.dayRecords);
 
 /** 选定日期当天已记录的 KR id；后端就是按这个维度去重 */
 const recordedIds = computed(
