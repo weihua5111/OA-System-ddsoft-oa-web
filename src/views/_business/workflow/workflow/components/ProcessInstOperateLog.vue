@@ -16,6 +16,8 @@ import {
 import type { DataTableColumns } from 'naive-ui';
 import { CheckmarkCircleOutline, TimeOutline } from '@vicons/ionicons5';
 import { fetchInstOperateLogList } from '@/service/api/workflow/index';
+// 20261111-chenweihua：日志操作人存的是用户ID，接口未返回姓名时按 ID 批量取昵称补全
+import { fetchGetUserListByIds } from '@/service/api/system/user';
 // 20261004-chenweihua：操作日志两处 v-html 汇点补消毒/转义（日志正文是富文本走 sanitize；extraData 字段值是纯文本走 escape）
 import { getAuthorization } from '@/service/request/shared';
 import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
@@ -235,12 +237,50 @@ async function loadLogList() {
         saveSource: parsedSaveSource
       };
     });
+
+    // 20261111-chenweihua：后端日志表的 operator 字段存的是用户ID，正常应由接口带 operatorName；
+    // 若旧版服务未返回姓名（页面上会显示成 "1" 这样的数字），这里按 ID 批量补一次姓名。
+    await fillNumericUserNames(logList.value);
   } catch (error) {
     console.error('[ProcessInstOperateLog] loadLogList 抛异常:', error);
     message.error('加载操作日志失败');
     logList.value = [];
   } finally {
     loading.value = false;
+  }
+}
+
+/**
+ * 20261111-chenweihua：为「操作人」列补姓名。
+ *
+ * <p>日志表里 operator 存的是用户ID（显示出来是 "1"），后端新版接口会直接带
+ * operatorName；旧版服务没有该字段时，这里按 ID 批量查一次用户列表回填，
+ * 接口不可用（权限/网络问题）时静默保留原值，不影响日志展示。</p>
+ *
+ * @param items 已完成字段映射的日志列表（原地修改 userName）
+ */
+async function fillNumericUserNames(items: { userName?: string }[]) {
+  // 只处理纯数字的操作人值，已经是姓名的直接跳过
+  const ids = Array.from(
+    new Set(items.map(i => (i.userName && /^\d+$/.test(i.userName) ? i.userName : '')).filter(Boolean))
+  );
+  if (ids.length === 0) return;
+  try {
+    const { data, error } = await fetchGetUserListByIds(ids);
+    if (error || !Array.isArray(data) || data.length === 0) return;
+    const nameMap = new Map<string, string>();
+    data.forEach((u: any) => {
+      const name = u?.nickName || u?.userName;
+      if (name) nameMap.set(String(u.userId ?? u.id), name);
+    });
+    if (nameMap.size === 0) return;
+    items.forEach(i => {
+      const name = i.userName ? nameMap.get(i.userName) : undefined;
+      if (name) i.userName = name;
+    });
+  } catch (e) {
+    // 补全失败不影响日志本身，保留原始 ID 展示
+    console.warn('[ProcessInstOperateLog] 操作人姓名补全失败:', e);
   }
 }
 
@@ -555,12 +595,12 @@ defineExpose({
 }
 
 :deep(.n-timeline-item) {
-  padding-bottom: 16px;
   /*
-   * 20261111-chenweihua：单行日志固定 50px 高度，节点圆点与文字基线对齐更整齐。
-   * 用 min-height 而不是 height —— 意见正文、字段变更详情可能多行，定高会与下一条重叠。
+   * 20261111-chenweihua：日志条目之间只留 6px，之前 16px + 50px 最小高度
+   * 让相邻两张卡片间隔过大，看起来像两块不相关内容。
+   * 不再设 min-height：条目高度交给内容自身决定，多行的意见/变更详情不会被挤压。
    */
-  min-height: 50px;
+  padding-bottom: 6px;
 }
 
 :deep(.n-timeline-item-content) {
