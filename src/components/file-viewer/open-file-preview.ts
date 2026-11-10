@@ -4,6 +4,7 @@ import { prefetchFilePreviewEngines } from './prefetch-engines';
 import { isFileTooLargeForOnlinePreview, tooLargePreviewMessage } from './preview-limits';
 import {
   fileNameFromPath,
+  isBrowserNativePdf,
   isFileViewerEnabled,
   isFlyfishOfficePreviewable,
   isOpenFileViewerEnabled,
@@ -214,10 +215,12 @@ export function openFilePreview(opts: OpenFilePreviewOptions): void {
   }
 
   // 打开瞬间：引擎紧急预热 + 目标文件预拉（URL→File 预取池，open-file-viewer 最优先消费）
-  prefetchFilePreviewEngines({ urgent: true });
-  if (canPrefetchPool(name) && (state.viewerUrl || state.fileHref)) {
-    startFlyfishPrefetch(state.viewerUrl || state.fileHref, name);
-  }
+  // 20261110-chenweihua：PDF 由浏览器自带阅读器渲染，不进任何解析引擎 ——
+  // 引擎脚本（open-file-viewer + Flyfish 合计 3MB 多）不必预热，但文件字节要在点击这一瞬间
+  // 就开始下载：浏览器阅读器只等这一件事（弹窗侧把字节转成 blob 地址喂给 iframe）。
+  const href = state.viewerUrl || state.fileHref;
+  if (!isBrowserNativePdf(name)) prefetchFilePreviewEngines({ urgent: true });
+  if (href && canPrefetchPool(name)) startFlyfishPrefetch(href, name);
 }
 
 /** 文件是否值得走 URL→File 预取池（open-file-viewer 或 Flyfish 任一引擎可能消费） */

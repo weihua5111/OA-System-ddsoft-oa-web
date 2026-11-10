@@ -23,7 +23,7 @@ import { DownloadOutline } from '@vicons/ionicons5';
 import { renameFile } from '@/service/api/filemanager';
 import { fetchOfficeRoute } from '@/service/api/office/mini';
 import type { OfficeRouteResult } from '@/service/api/office/mini';
-import { cancelFlyfishPrefetch, startFlyfishPrefetch } from './flyfish-prefetch';
+import { cancelFlyfishPrefetch, startFlyfishPrefetch, takeFlyfishPrefetch } from './flyfish-prefetch';
 import { isKkLikelyAvailable, syncKkStatusFromBackend } from './kk-availability';
 import {
   fetchOfficePermission,
@@ -35,6 +35,7 @@ import {
 } from './onlyoffice-availability';
 import { prefetchFilePreviewEngines } from './prefetch-engines';
 import {
+  isBrowserNativePdf,
   isFileViewerEnabled,
   isFlyfishOfficePreviewable,
   isOpenFileViewerEnabled,
@@ -203,18 +204,92 @@ const isImage = computed(() => IMAGE_EXTS.has(ext.value));
 /** 当前文件是否归双引擎（mini-office 侧）管辖的类型 —— 决定要不要发路由查询 */
 const isOfficeType = computed(() => MINI_ROUTABLE_EXTS.has(ext.value));
 const imageSrc = computed(() => props.viewerUrl || props.fileHref || '');
+const fetchUrl = computed(() => props.viewerUrl || props.fileHref || '');
+
+/**
+ * 20261110-chenweihua：这份文件是否由浏览器自带阅读器直接打开（只有 PDF 命中）。
+ *
+ * <p><b>为什么要求拿得到 URL</b>：浏览器阅读器靠的就是那个地址。只有 fileId、
+ * 地址为空时（少数业务只传 ID）iframe 无从下手，此时让原来的级联链照常工作，
+ * 不能因为新增的这条通道把「至少还能用 kk」的路堵死。</p>
+ *
+ * <p>下面各引擎通道都加了本条件的让位判断：PDF 一旦由浏览器接，
+ * 就不再并行挂载 pdf.js / OnlyOffice / kk，既省一次全量解析也省掉三条后台查询。</p>
+ */
+const nativePdf = computed(
+  () => isBrowserNativePdf(displayName.value) && Boolean(fetchUrl.value) && !downloadOnly.value && !props.skipOnline
+);
+
+/**
+ * 20261110-chenweihua：喂给浏览器自带阅读器的地址 —— 只能是 blob:，不能用文件本身的 URL。
+ *
+ * <p><b>为什么不能直接 iframe 原地址</b>：后端每个响应都带 X-Frame-Options: DENY
+ *（实测 /workflow/2026-11/xxx.pdf 即如此，nginx 侧前端资源给的是 SAMEORIGIN 也救不了
+ * 接口响应），iframe / object 嵌过去浏览器直接判空白，用户看到的就是「点开了却一片白」。
+ * blob: 地址由当前文档自己创建，属于同源自有数据，不受 XFO 约束，内建阅读器照常渲染。</p>
+ *
+ * <p><b>字节从哪来</b>：复用 URL→File 预取池（flyfish-prefetch）。业务入口点击时通常已经
+ * 就这份文件发起过预取，这里 take 到的就是现成的 File，几乎零等待；池里没有（比如预览页
+ * 是新窗口直接打开的）就 start 一份再 await。鉴权头、超时、取消、LRU 全沿用池子，
+ * 不在这里重复实现一遍 fetch。</p>
+ */
+const pdfObjectUrl = ref('');
+/** 字节都没取到（未登录 / 网络失败 / 空文件）：这唯一一档也失败，落下载提示 */
+const pdfFailed = ref(false);
+/** 世代号：换了文件、关了弹窗，上一份下载回来时不能再写状态、不能再造 blob（否则白占内存） */
+let pdfGen = 0;
+
+/** 释放当前 blob（File 本身由池子/ GC 负责，这里只断掉 URL 引用） */
+function revokePdfObjectUrl(): void {
+  if (pdfObjectUrl.value) {
+    URL.revokeObjectURL(pdfObjectUrl.value);
+    pdfObjectUrl.value = '';
+  }
+}
+
+/** 作废进行中的取数并清空展示状态：切文件、关闭弹窗、改走别的通道时都要走一遍 */
+function resetNativePdf(): void {
+  pdfGen += 1;
+  revokePdfObjectUrl();
+  pdfFailed.value = false;
+}
+
+/** 取这份 PDF 的字节，转成浏览器阅读器可用的 blob 地址 */
+async function loadNativePdf(): Promise<void> {
+  const gen = pdfGen + 1;
+  pdfGen = gen;
+  revokePdfObjectUrl();
+  pdfFailed.value = false;
+  const url = fetchUrl.value;
+  const name = displayName.value;
+  startFlyfishPrefetch(url, name);
+  const file = await takeFlyfishPrefetch(url, name);
+  if (gen !== pdfGen) return;
+  if (!file || file.size === 0) {
+    pdfFailed.value = true;
+    return;
+  }
+  pdfObjectUrl.value = URL.createObjectURL(file);
+}
+
 const canFlyfish = computed(
   () =>
-    !downloadOnly.value && !props.skipOnline && isFileViewerEnabled() && isFlyfishOfficePreviewable(displayName.value)
+    !downloadOnly.value &&
+    !props.skipOnline &&
+    isFileViewerEnabled() &&
+    isFlyfishOfficePreviewable(displayName.value) &&
+    // PDF 已由浏览器自带阅读器接走，不再让 Flyfish 的 pdf.js 重复解析一遍
+    !nativePdf.value
 );
 const canOpenFileViewer = computed(
   () =>
     !downloadOnly.value &&
     !props.skipOnline &&
     isOpenFileViewerEnabled() &&
-    isOpenFileViewerPreviewable(displayName.value)
+    isOpenFileViewerPreviewable(displayName.value) &&
+    // 同上：open-file-viewer 的 PDF 通道要把整份文件下载进内存再解析，失败率明显高于浏览器原生
+    !nativePdf.value
 );
-const fetchUrl = computed(() => props.viewerUrl || props.fileHref || '');
 
 /**
  * 20261025-chenweihua：OnlyOffice 通道是否可用。
@@ -249,6 +324,8 @@ const effectiveMode = computed<'edit' | 'view'>(() => {
 
 const canOnlyOffice = computed(() => {
   if (downloadOnly.value || props.skipOnline || isImage.value) return false;
+  // 20261110-chenweihua：PDF 一律先给浏览器自带阅读器，DS 不再参与 PDF 的预览通道
+  if (nativePdf.value) return false;
   if (props.fileId === null || props.fileId === undefined || props.fileId === '') return false;
   // 20261026：后端路由明确说这该给 mini-office 时，OnlyOffice 不抢通道；
   // 路由缺席（非 office 类型/接口未返回）时保持旧行为
@@ -269,6 +346,7 @@ const canOnlyOffice = computed(() => {
  */
 const showMiniOffice = computed(() => {
   if (downloadOnly.value || props.skipOnline || isImage.value) return false;
+  if (nativePdf.value) return false;
   if (props.fileId === null || props.fileId === undefined || props.fileId === '') return false;
   if (miniOfficeFailed.value) return false;
   const route = officeRoute.value;
@@ -296,6 +374,10 @@ const showOnlyOffice = computed(() => canOnlyOffice.value && !onlyOfficeFailed.v
  * </ul>
  */
 const engineTag = computed(() => {
+  // 20261110-chenweihua：PDF 走浏览器自带阅读器，与「兼容预览」无关，不该挂 OnlyOffice 的告警
+  if (nativePdf.value) {
+    return { text: '浏览器', type: 'info' as const, tip: 'PDF 由浏览器自带阅读器打开；office 等格式才走系统预览引擎' };
+  }
   if (showMiniOffice.value) {
     return { text: 'mini-office', type: 'info' as const, tip: '' };
   }
@@ -349,6 +431,8 @@ const showFlyfish = computed(() => {
 const showKk = computed(() => {
   if (props.skipOnline || downloadOnly.value) return false;
   if (isImage.value) return false;
+  // 20261110-chenweihua：浏览器已经接了这份 PDF，kk 不必再起一个 pdf.js 实例
+  if (nativePdf.value) return false;
   if (kkFailed.value) return false;
   // open-file-viewer / Flyfish 前置通道可用时 kk 只作后备，不并行占据界面
   if (showFlyfish.value) return false;
@@ -381,21 +465,24 @@ watch(
       showMiniOffice.value,
       showOpenFileViewer.value,
       showFlyfish.value,
-      showKk.value
+      showKk.value,
+      nativePdf.value
     ] as const,
   () => {
     if (!engineReady.value) return;
-    const channel = showMiniOffice.value
-      ? 'mini-office'
-      : showOnlyOffice.value
-        ? 'OnlyOffice'
-        : showOpenFileViewer.value
-          ? 'open-file-viewer'
-          : showFlyfish.value
-            ? 'Flyfish'
-            : showKk.value
-              ? 'kkFileView'
-              : '仅下载/不支持在线预览';
+    const channel = nativePdf.value
+      ? '浏览器自带阅读器'
+      : showMiniOffice.value
+        ? 'mini-office'
+        : showOnlyOffice.value
+          ? 'OnlyOffice'
+          : showOpenFileViewer.value
+            ? 'open-file-viewer'
+            : showFlyfish.value
+              ? 'Flyfish'
+              : showKk.value
+                ? 'kkFileView'
+                : '仅下载/不支持在线预览';
     // eslint-disable-next-line no-console
     console.info('[文件预览·通道]', {
       文件: displayName.value,
@@ -484,6 +571,9 @@ watch(
       renaming.value = false;
       downloadOnly.value = Boolean(props.skipOnline);
       downloadOnlyReason.value = props.skipReason || '';
+      // 20261110-chenweihua：先把上一份 PDF 的 blob 作废掉（换成非 PDF、过大只下载、
+      // 换文件都会走到这里），blob 不释放就一直占着整份文件的内存。
+      resetNativePdf();
 
       if (props.skipOnline) {
         kkFailed.value = true;
@@ -492,6 +582,27 @@ watch(
         onlyOfficeFailed.value = true;
         engineReady.value = true;
         cancelFlyfishPrefetch();
+        return;
+      }
+
+      // 20261110-chenweihua：PDF 直出浏览器自带阅读器 —— 引擎 chunk 预热、双引擎路由、
+      // 权限查询、kk/OnlyOffice 状态同步这一堆后台请求全部跳过。
+      // 【为什么能跳】这些结果只服务于在线预览引擎，而这份文件必然由浏览器渲染，
+      //   等三个请求回来才显示一个 iframe，纯粹是把首屏拖慢几百毫秒。
+      // 【为什么仍要置那几个 failed 标志】它们参与「全部失败→下载兜底」的判定，
+      //   这里不是失败回落，而是通道压根不参与，置 true 让那些 computed 保持安静。
+      // 【唯一要做的取数】loadNativePdf 只要文件字节：浏览器阅读器吃的是 blob 地址，
+      //   字节到位就显示，引擎脚本与三条后台状态查询一概不碰。
+      if (nativePdf.value) {
+        kkFailed.value = true;
+        flyfishFailed.value = true;
+        openFileViewerFailed.value = true;
+        onlyOfficeFailed.value = true;
+        miniOfficeFailed.value = false;
+        officeRoute.value = null;
+        filePermission.value = null;
+        engineReady.value = true;
+        loadNativePdf();
         return;
       }
 
@@ -547,6 +658,8 @@ watch(
       filePermission.value = null;
       // 20261026：同理清掉路由结论，避免下一个文件先渲染出上一个引擎的通道
       officeRoute.value = null;
+      // 20261110-chenweihua：关掉就把 PDF 的 blob 释放掉，整份文件的内存立刻还给浏览器
+      resetNativePdf();
       cancelFlyfishPrefetch();
     }
   },
@@ -754,6 +867,30 @@ async function commitRename() {
           <NImage :src="imageSrc" fit="contain" class="cascade-preview__image" />
         </template>
 
+        <!--
+          20261110-chenweihua：PDF 交给浏览器自带阅读器（iframe 吃 blob 地址）。
+          Chrome / Edge 内建的 pdf 查看器支持翻页、缩放、搜索、打印，且不再出现
+          「PDF preview failed」—— 系统里 pdf.js 那几个通道是把整份文件下载进内存再解析，
+          慢且容易在中文文件名 / worker 起不来时失败。
+          office / 压缩包 / 邮件等浏览器打不开的类型才继续走下面的预览引擎。
+        -->
+        <template v-else-if="nativePdf">
+          <iframe v-if="pdfObjectUrl" :src="pdfObjectUrl" class="cascade-preview__pdf" title="PDF 预览" />
+          <div v-else-if="pdfFailed" class="cascade-preview__unsupported">
+            <p>PDF 载入失败</p>
+            <p class="cascade-preview__tip">可能是登录态失效或网络中断，可下载后在本地打开</p>
+            <NButton type="primary" @click="handleDownload">
+              <template #icon>
+                <NIcon><DownloadOutline /></NIcon>
+              </template>
+              下载文件
+            </NButton>
+          </div>
+          <div v-else class="cascade-preview__loading">
+            <NSpin size="large" />
+          </div>
+        </template>
+
         <!-- 20261026：双引擎路由判定为 mini-office 时优先走它（后端配置权威） -->
         <MiniOfficePreview
           v-else-if="showMiniOffice"
@@ -846,6 +983,18 @@ async function commitRename() {
 .cascade-preview__image {
   max-width: 100%;
   max-height: 100%;
+}
+
+/*
+ * 20261110-chenweihua：浏览器自带阅读器的承载层。
+ * 【为什么不用 max-height】PDF 是要滚动看的，给它 100% 高让内建查看器自己出滚动条；
+ * 边框去掉，深色主题下阅读器自身的灰底与弹底色一致，不需要再补背景。
+ */
+.cascade-preview__pdf {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
 }
 
 .cascade-preview__unsupported {

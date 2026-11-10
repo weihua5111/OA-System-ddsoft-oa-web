@@ -22,7 +22,7 @@ import { NSpin, useMessage } from 'naive-ui';
 import { fetchModelDetail, fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
 import { fetchStartProcess } from '@/service/api/workflow';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
-// 全站统一文件预览入口（图片 → open-file-viewer → Flyfish → kkFileView → 下载降级）
+// 全站统一文件预览入口（图片/PDF 浏览器直接渲染 → open-file-viewer → Flyfish → kkFileView → 下载降级）
 import { openFilePreview } from '@/components/file-viewer';
 // 人员选择器（仅分享用，多选）
 import type { UserItem } from '@/views/design/components/selectors';
@@ -187,14 +187,18 @@ async function applyNow() {
  * ③ 图片/pdf/office 走在线预览，超过 VITE_FILE_PREVIEW_MAX_MB 自动降级为下载，
  *    预览宿主已按路由白名单（/workflow 前缀）自动挂载，本页无需放 FilePreviewHost。
  * 带协议头的（设定依据 URL 类型指向法规网站等）仍是新标签打开，不套预览弹层。
+ *
+ * fileName 传的是配置页记录的原始文件名：路径末段是后端落盘名（一串 UUID），
+ * 预览窗口标题与引擎的类型判定都取这个更贴近用户看到的文件；缺省时入口会自己从路径取。
+ * 20261110-chenweihua
  */
-function openAttachment(url?: string) {
+function openAttachment(url?: string, fileName?: string) {
   if (!url) return;
   if (/^https?:\/\//i.test(url)) {
     window.open(url, '_blank', 'noopener');
     return;
   }
-  openFilePreview({ fileHref: url });
+  openFilePreview({ fileHref: url, fileName });
 }
 
 // ==================== 初始化 ====================
@@ -365,7 +369,7 @@ onMounted(async () => {
                         v-if="m.attachment"
                         href="javascript:;"
                         class="table-link"
-                        @click="openAttachment(m.attachment)"
+                        @click="openAttachment(m.attachment, m.attachmentName)"
                       >
                         {{ m.name || '（未填写）' }}
                       </a>
@@ -384,7 +388,7 @@ onMounted(async () => {
                         v-if="m.attachment"
                         href="javascript:;"
                         class="table-link"
-                        @click="openAttachment(m.attachment)"
+                        @click="openAttachment(m.attachment, m.attachmentName)"
                       >
                         查看
                       </a>
@@ -432,7 +436,7 @@ onMounted(async () => {
                     v-if="b.linkType === 'attachment' && b.attachment"
                     href="javascript:;"
                     class="table-link"
-                    @click="openAttachment(b.attachment)"
+                    @click="openAttachment(b.attachment, b.attachmentName)"
                   >
                     （查看附件）
                   </a>

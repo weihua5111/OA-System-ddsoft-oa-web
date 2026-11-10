@@ -212,6 +212,24 @@ export function isOpenFileViewerPreviewable(fileName: string | undefined | null)
   return !NATIVE_IMAGE_EXTS.has(ext) && !SHEETJS_RISK_EXTS.has(ext);
 }
 
+/**
+ * 20261110-chenweihua：PDF 的渲染器选择策略 —— PDF 用浏览器自带阅读器，不进任何前端解析引擎。
+ *
+ * <p><b>为什么单独开这条通道</b>：Chrome / Edge 自带 PDF 阅读器，给它一个地址就能翻页、
+ * 缩放、搜索、打印，由浏览器进程解析；而 open-file-viewer / Flyfish 都是拿 pdf.js 在页面
+ * 主线程里再解析一遍 —— 多一道 JS 解析、多一对 worker，还常在中文文件名、内存受限、
+ * worker 起不来这些场景里失败，用户看到的就是「PDF preview failed / This browser could
+ * not load the PDF」。office / 压缩包 / 邮件这些浏览器打不开的类型，才继续用系统里的预览插件。
+ * 承载方式见 CascadeFilePreviewModal：后端响应带 X-Frame-Options: DENY，iframe 只能吃 blob 地址。</p>
+ *
+ * <p>只认扩展名：预览入参里只有文件名与地址，没有可靠的 MIME。</p>
+ */
+export function isBrowserNativePdf(fileName: string | undefined | null): boolean {
+  if (!fileName) return false;
+  const idx = fileName.lastIndexOf('.');
+  return idx >= 0 && fileName.slice(idx + 1).toLowerCase() === 'pdf';
+}
+
 /** 是否启用 open-file-viewer 最优先预览通道（默认启用。设 N/false 关闭则直走 Flyfish/kk/下载） */
 export function isOpenFileViewerEnabled(): boolean {
   const flag = import.meta.env.VITE_OPEN_FILE_VIEWER_ENABLED;
