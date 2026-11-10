@@ -79,6 +79,8 @@ interface OperateLogItem {
   bold?: boolean;
   /** 变更详情（JSON 序列化） */
   extraData?: string;
+  /** 20261111-chenweihua：extraData 预渲染后的 HTML（无内容时为空串，模板按空值隐藏容器） */
+  extraHtml?: string;
 }
 
 /** 抽屉标题 */
@@ -224,6 +226,9 @@ async function loadLogList() {
         status: item.status || (item.bold ? 'end' : ''),
         bold: item.bold || false,
         extraData: item.extraData,
+        // 20261111-chenweihua：渲染一次并缓存在列表数据里，模板直接用；
+        // 渲染结果为空串时不渲染 .log-extra-data，避免出现空白块
+        extraHtml: item.extraData ? sanitizeRichTextHtml(renderExtraDataHtml(item.extraData)) : '',
         // 20260728-新增：原始 operateType + 派生 saveSource 标签
         operateType: item.operateType || item.action || '',
         saveSource: parsedSaveSource
@@ -471,7 +476,6 @@ defineExpose({
               :key="(item.id ?? 'k-' + idx) + '-' + String(item.date || '')"
               :type="getTimelineItemType(item)"
               :title="item.bold ? '流程节点' : undefined"
-              :time="item.date"
             >
               <template #icon>
                 <NIcon aria-hidden="true">
@@ -481,33 +485,36 @@ defineExpose({
 
               <!-- 日志内容卡片 -->
               <div class="log-card" :class="{ 'log-card-bold': item.bold }">
-                <!-- 日志内容 -->
-                <div class="log-content">
-                  <!-- 20260728-新增：操作类型标签（仅在真正为 SAVE_DRAFT/AUTO_SAVE 时显示） -->
-                  <NTag
-                    v-if="item.operateType === 'SAVE_DRAFT' || item.operateType === 'AUTO_SAVE'"
-                    :type="item.operateType === 'AUTO_SAVE' ? 'info' : 'success'"
-                    size="small"
-                    class="log-type-tag"
-                  >
-                    {{ item.operateType === 'AUTO_SAVE' ? '自动保存' : '暂存' }}
-                  </NTag>
-                  <div class="log-text" v-html="sanitizeRichTextHtml(formatLogContent(item.content || ''))"></div>
+                <!-- 20261111-chenweihua：一行三列 —— 时间在最左、日志内容居中、操作人靠右 -->
+                <div class="log-row">
+                  <span class="log-time">{{ item.date }}</span>
+                  <div class="log-content">
+                    <!-- 20260728-新增：操作类型标签（仅在真正为 SAVE_DRAFT/AUTO_SAVE 时显示） -->
+                    <NTag
+                      v-if="item.operateType === 'SAVE_DRAFT' || item.operateType === 'AUTO_SAVE'"
+                      :type="item.operateType === 'AUTO_SAVE' ? 'info' : 'success'"
+                      size="small"
+                      class="log-type-tag"
+                    >
+                      {{ item.operateType === 'AUTO_SAVE' ? '自动保存' : '暂存' }}
+                    </NTag>
+                    <div class="log-text" v-html="sanitizeRichTextHtml(formatLogContent(item.content || ''))"></div>
+                  </div>
+                  <div class="log-tail">
+                    <NTag v-if="item.bold" type="warning" size="small">节点事件</NTag>
+                    <!-- 20261110-chenweihua：显式标注"操作人"，避免只看到一串用户名/编号时不知其含义 -->
+                    <span v-if="item.userName || item.createBy" class="log-creator">
+                      操作人：{{ item.userName || item.createBy }}
+                    </span>
+                  </div>
                 </div>
 
-                <!-- 20260723-新增：变更详情（extraData 格式化显示） -->
-                <div
-                  v-if="item.extraData"
-                  class="log-extra-data"
-                  v-html="sanitizeRichTextHtml(renderExtraDataHtml(item.extraData))"
-                ></div>
-
-                <!-- 操作人信息 -->
-                <div v-if="item.createBy || item.userName" class="log-meta">
-                  <NTag v-if="item.bold" type="warning" size="small">节点事件</NTag>
-                  <!-- 20261110-chenweihua：显式标注"操作人"，避免只看到一串用户名/编号时不知其含义 -->
-                  <span class="log-creator">操作人：{{ item.userName || item.createBy }}</span>
-                </div>
+                <!--
+ 20260723-新增：变更详情（extraData 格式化显示）
+                     20261111-chenweihua：改为使用加载时预渲染好的 extraHtml，
+                     没有可展示内容时不再渲染空容器 
+-->
+                <div v-if="item.extraHtml" class="log-extra-data" v-html="item.extraHtml"></div>
               </div>
             </NTimelineItem>
           </NTimeline>
@@ -555,38 +562,11 @@ defineExpose({
 }
 
 /*
- * 20261110-chenweihua：时间挪到日志卡片左侧。
- * Naive UI 的 NTimelineItem 固定把 time 渲染在 content 之后的 __meta 里（视觉上在内容下方），
- * 这里用 flex + order 重排：标题独占一行，第二行左边是时间、右边是卡片。
+ * 20261111-chenweihua：时间改为卡片内的一列（不再用 NTimelineItem 的 :time），
+ * 因此这里不再需要重排 Naive 的 __meta 节点；标题（流程节点）仍独占一行。
  */
-:deep(.n-timeline-item-content) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-}
-
 :deep(.n-timeline-item-content__title) {
-  order: 0;
-  flex: 0 0 100%;
   margin-bottom: 4px;
-}
-
-:deep(.n-timeline-item-content__meta) {
-  order: 1;
-  flex: 0 0 132px;
-  margin: 0;
-  padding: 8px 8px 0 0;
-  font-size: 12px;
-  color: #8c8c8c;
-  text-align: left;
-  line-height: 1.6;
-  white-space: nowrap;
-}
-
-:deep(.n-timeline-item-content__content) {
-  order: 2;
-  flex: 1 1 0;
-  min-width: 0;
 }
 
 /* 虚线时间线 */
@@ -613,13 +593,41 @@ defineExpose({
   border-color: #ffd591;
 }
 
-/* 日志内容 */
+/* 20261111-chenweihua：卡片内一行三列 —— 时间 | 日志内容 | 操作人 */
+.log-row {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.log-time {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: #8c8c8c;
+  line-height: 1.6;
+  padding-top: 2px;
+  white-space: nowrap;
+}
+
+/* 日志内容：占满中间剩余宽度 */
 .log-content {
+  flex: 1 1 200px;
+  min-width: 0;
   line-height: 1.6;
   display: flex;
   align-items: flex-start;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+/* 右侧尾部（节点事件标签 + 操作人），始终贴右 */
+.log-tail {
+  flex: 0 0 auto;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .log-text {
@@ -672,19 +680,11 @@ defineExpose({
   display: inline-block;
 }
 
-/* 日志元信息 */
-.log-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px dashed #e8e8e8;
-}
-
+/* 20261111-chenweihua：操作人已并入 .log-tail 单行展示，不再需要分隔线与上方留白 */
 .log-creator {
-  color: #666;
+  color: #8c8c8c;
   font-size: 12px;
+  white-space: nowrap;
 }
 
 /* 抽屉底部 */
