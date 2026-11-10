@@ -1325,9 +1325,8 @@ onMounted(async () => {
 }
 
 /*
-筛选区：内联在工具栏里（不再悬浮、不再独占一行）
-- flex: 1 1 auto + min-width: 0 让它占据剩余宽度，与新建按钮始终同一行；
-- 控件过多时在筛选区内部换行，不会把新建按钮挤到下一行；
+筛选区：位置=左时内联在工具栏里（与新建同一行，控件过多在内部换行）
+- flex: 1 1 auto + min-width: 0 让它占据剩余宽度，不会把新建按钮挤到下一行；
 - order: 2 把筛选区排在漏斗按钮左侧，展开/收起时漏斗位置保持不动。
 */
 .bt-filter-panel {
@@ -1340,6 +1339,29 @@ onMounted(async () => {
   justify-content: flex-end;
   min-width: 0;
   padding: 0;
+}
+
+/*
+位置=上时单独处理：筛选区改为悬浮浮层
+- 浮层绝对定位在工具栏下方、右对齐，不占工具栏布局，漏斗按钮位置不受影响；
+- 白底圆角 + 阴影，宽度按内容自适应，超宽时最多到 720px（窄屏留边）。
+*/
+.bt-layout.pos-top .bt-toolbar {
+  position: relative;
+}
+
+.bt-layout.pos-top .bt-filter-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: min(720px, calc(100vw - 48px));
+  padding: 12px;
+  background-color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 12%);
 }
 
 /* 新建人按钮：宽度与其它筛选项一致 */
