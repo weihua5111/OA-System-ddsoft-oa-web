@@ -770,7 +770,10 @@ async function loadBizFormData(): Promise<void> {
         setTimeout(() => reject(new Error('物理业务表加载超时(5s)')), 5000)
       );
 
-      const res = await Promise.race([
+      // 20261110-chenweihua：request 是 createFlatRequest，返回 { data, error }。
+      // 之前直接把扁平对象赋给 bizFormData，表单回填的数据里混进 data/error 两个键，
+      // 且真正的业务字段一个都拿不到。这里必须取 data。
+      const { data: res, error } = await Promise.race([
         fetchLoadFormData({
           formKey: `fd_${realFormId}`,
           formVersion: version,
@@ -779,6 +782,9 @@ async function loadBizFormData(): Promise<void> {
         }),
         timeoutPromise
       ]);
+      if (error) {
+        throw error;
+      }
       if (res && typeof res === 'object') {
         bizFormData.value = res as Record<string, any>;
         bizFormLoaded.value = true;

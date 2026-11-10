@@ -132,7 +132,7 @@ async function loadFormContent(): Promise<void> {
 
     // ===== 路 1：props.rules + props.options 直接用（省后端调用） =====
     if (Array.isArray(props.rules) && props.rules.length > 0) {
-      rule.value = props.rules;
+      rule.value = stripPasswordDefaults(props.rules);
       option.value = buildOption(props.options);
       return;
     }
@@ -140,16 +140,22 @@ async function loadFormContent(): Promise<void> {
     // ===== 路 2：sessionStorage 缓存 =====
     const cached = readCache();
     if (cached && cached.rule.length > 0) {
-      rule.value = cached.rule;
+      rule.value = stripPasswordDefaults(cached.rule);
       option.value = buildOption(cached.options);
       return;
     }
 
     // ===== 路 3：后端 formContentView =====
-    const formContentJson: any = await formContentView({
+    // 20261110-chenweihua：本项目的 request 是 createFlatRequest，返回的是 { data, error }，
+    // 不是直接的业务数据。此前把整个扁平对象当成 formContentJson 用，typeof 永远不是 string，
+    // 于是后端明明返回了 2KB 的表单 JSON，页面却一直提示「表单加载失败：formContent 为空」。
+    const { data: formContentJson, error } = await formContentView({
       formId: props.formId,
       version: props.formVersion || -1
     });
+    if (error) {
+      throw new Error(error.message || '加载表单内容失败');
+    }
     if (!formContentJson || typeof formContentJson !== 'string') {
       throw new Error('formContent 为空');
     }
@@ -158,7 +164,7 @@ async function loadFormContent(): Promise<void> {
     const parsedRule = Array.isArray(parsed.rule) ? parsed.rule : [];
     const parsedOptions = parsed.options && typeof parsed.options === 'object' ? parsed.options : {};
 
-    rule.value = parsedRule;
+    rule.value = stripPasswordDefaults(parsedRule);
     option.value = buildOption(parsedOptions);
 
     // 写入缓存（下次同表单直接命中）
@@ -170,6 +176,41 @@ async function loadFormContent(): Promise<void> {
   } finally {
     loadingFlag.value = false;
   }
+}
+
+/**
+ * 20261110-chenweihua：剔除密码类字段的「默认值」。
+ * <p>
+ * form-create 把规则里的 `rule.value` 当字段初始值。表单设计里给密码框配过默认值
+ * （实测 form_id=2 配的是 `admin123`，正是本系统 admin 账号的真实口令），
+ * 于是流程表单的密码框被预填，暂存/提交时**明文写进业务表**
+ * （实测 fe_frm_fd_2_v1 有一行来自工作流活动的数据就是 admin123）。
+ * <p>
+ * 业务表单不是登录表单，不该带口令默认值 —— 这里统一兜底剔除
+ * （识别 type=password 与 type=input + props.type=password 两种写法，含 group 嵌套）。
+ */
+function stripPasswordDefaults(rules: any[]): any[] {
+  const cloned = JSON.parse(JSON.stringify(rules ?? [])) as any[];
+  const walk = (items: any[]): void => {
+    for (const item of items ?? []) {
+      if (item) {
+        const isPassword =
+          (typeof item.type === 'string' && item.type.toLowerCase() === 'password') ||
+          (item.type === 'input' &&
+            typeof item.props?.type === 'string' &&
+            item.props.type.toLowerCase() === 'password');
+        if (isPassword) {
+          delete item.value;
+          if (item.props) delete item.props.defaultValue;
+        }
+        if (Array.isArray(item.props?.rule)) {
+          walk(item.props.rule);
+        }
+      }
+    }
+  };
+  walk(cloned);
+  return cloned;
 }
 
 /**
