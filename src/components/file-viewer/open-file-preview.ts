@@ -5,12 +5,12 @@ import { prefetchFilePreviewEngines } from './prefetch-engines';
 import { isFileTooLargeForOnlinePreview, tooLargePreviewMessage } from './preview-limits';
 import {
   fileNameFromPath,
-  isBrowserNativePdf,
   isFileViewerEnabled,
   isFlyfishOfficePreviewable,
   isOpenFileViewerEnabled,
   isOpenFileViewerPreviewable,
-  resolvePreviewFileUrl
+  resolvePreviewFileUrl,
+  useNativePdfViewer
 } from './resolve-file-url';
 
 /**
@@ -154,11 +154,13 @@ export function openFilePreview(opts: OpenFilePreviewOptions): void {
   }
 
   // 打开瞬间：引擎紧急预热 + 目标文件预拉（URL→File 预取池，open-file-viewer 最优先消费）
-  // 20261110-chenweihua：PDF 由浏览器自带阅读器渲染，不进任何解析引擎 ——
-  // 引擎脚本（open-file-viewer + Flyfish 合计 3MB 多）不必预热，但文件字节要在点击这一瞬间
+  // 20261110-chenweihua：PDF 只在「确实交给浏览器自带阅读器」时才跳过引擎预热 ——
+  // 引擎脚本（open-file-viewer + Flyfish 合计 3MB 多）不必加载，但文件字节要在点击这一瞬间
   // 就开始下载：浏览器阅读器只等这一件事（弹窗侧把字节转成 blob 地址喂给 iframe）。
+  // 宿主没有 PDF 插件时（pdfViewerEnabled 为 false，iframe 喂 blob 会一片空白）这里必须照常
+  // 预热，弹窗侧才能顺理成章降级到 Flyfish 的 pdf.js 通道。
   const href = state.viewerUrl || state.fileHref;
-  if (!isBrowserNativePdf(name)) prefetchFilePreviewEngines({ urgent: true });
+  if (!useNativePdfViewer(name)) prefetchFilePreviewEngines({ urgent: true });
   if (href && canPrefetchPool(name)) startFlyfishPrefetch(href, name);
 }
 

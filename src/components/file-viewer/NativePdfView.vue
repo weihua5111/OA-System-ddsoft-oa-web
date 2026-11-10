@@ -22,7 +22,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { NButton, NSpin } from 'naive-ui';
 import { cancelFlyfishPrefetch, startFlyfishPrefetch, takeFlyfishPrefetch } from './flyfish-prefetch';
-import { fileNameFromPath } from './resolve-file-url';
+import { fileNameFromPath, hasBrowserPdfViewer } from './resolve-file-url';
 
 const props = withDefaults(
   defineProps<{
@@ -40,6 +40,12 @@ const props = withDefaults(
 const objectUrl = ref('');
 /** 字节都没取到（未登录 / 网络失败 / 空文件） */
 const failed = ref(false);
+/**
+ * 失败原因：默认那句「文件可能已删除或没有访问权限」只覆盖取字节失败。
+ * 宿主没有内建 PDF 插件时（嵌入式 webview 常见）是另一回事，混在一起说会把人往
+ * 权限方向带偏，所以这里带上具体原因给默认插槽用。
+ */
+const failReason = ref('');
 /** 载入世代号：换文件、重载入、卸载后，上一份下载回来时不再写状态、不再造 blob */
 let gen = 0;
 /** 当前在途（或已取到）的预取键，换文件与卸载时据此撤销，省掉无用的带宽 */
@@ -62,6 +68,17 @@ async function load(): Promise<void> {
   const my = gen;
   revokeObjectUrl();
   failed.value = false;
+  failReason.value = '';
+
+  // 宿主压根没有内建 PDF 阅读器：iframe 喂 blob 地址不报错、不下载、什么都不画，
+  // 表现就是「DevTools 里 blob 明明有内容，这里却一片空白」。与其留白，直接给原因 + 下载入口。
+  // 统一预览弹窗里的 PDF 不会走到这条分支 —— CascadeFilePreviewModal 已按同一判定
+  // 整链降级到 Flyfish 的 pdf.js 通道；本组件被页面直接内嵌（流程表单等）时才靠这里兜底。
+  if (props.src && !hasBrowserPdfViewer()) {
+    failed.value = true;
+    failReason.value = '当前浏览器没有内建 PDF 阅读器，请下载到本地查看或换 Chrome / Edge 打开';
+    return;
+  }
 
   const url = props.src;
   if (!url) {
@@ -103,7 +120,7 @@ onBeforeUnmount(() => {
     <iframe v-if="objectUrl" :src="objectUrl" class="native-pdf__frame" title="PDF 预览" />
     <div v-else-if="failed" class="native-pdf__failed">
       <slot>
-        <p class="native-pdf__tip">PDF 载入失败，文件可能已删除或没有访问权限</p>
+        <p class="native-pdf__tip">{{ failReason || 'PDF 载入失败，文件可能已删除或没有访问权限' }}</p>
         <NButton type="primary" size="small" @click="load">重新载入</NButton>
       </slot>
     </div>

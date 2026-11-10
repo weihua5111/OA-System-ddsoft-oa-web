@@ -230,6 +230,35 @@ export function isBrowserNativePdf(fileName: string | undefined | null): boolean
   return idx >= 0 && fileName.slice(idx + 1).toLowerCase() === 'pdf';
 }
 
+/**
+ * 20261110-chenweihua：当前浏览器到底有没有可用的内建 PDF 阅读器。
+ *
+ * <p><b>为什么必须判这一步</b>：PDF 走「取字节 → blob 地址 → iframe 交给浏览器内建阅读器」，
+ * 这条路完全依赖宿主带 PDF 插件。Chromium 系的嵌入式 webview（例如 IDE 内置浏览器、
+ * 部分国产浏览器内核）不带该插件，此时 iframe 拿到 blob 地址<b>不报错、不下载、什么都不画</b>，
+ * 用户看到的就是一片空白 —— 而 blob 地址在 DevTools 里看是「有内容」的，极易误判成前端 bug。</p>
+ *
+ * <p><b>用 pdfViewerEnabled</b>：这是规范字段（Chrome 81+ / Edge / Firefox 实现），
+ * 插件被禁用或不存在时明确回 false。字段缺失（老 Safari 等）一律视为「能用」，
+ * 保持原有行为不回退，避免把本来正常的浏览器推进 pdf.js 慢通道。</p>
+ */
+export function hasBrowserPdfViewer(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const flag = (navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled;
+  return flag !== false;
+}
+
+/**
+ * 20261110-chenweihua：这份文件是否该交给浏览器内建阅读器（唯一的判定入口）。
+ *
+ * <p>回 false 时 PDF 自动落到级联里的 Flyfish pdf.js 通道渲染，功能不丢，只是不再用
+ * 内建阅读器的翻页/搜索/打印。判定放在这一个函数里，弹窗与点击预热两处共用，
+ * 免得两边条件写歪导致「预热了引擎却没用到」或反之。</p>
+ */
+export function useNativePdfViewer(fileName: string | undefined | null): boolean {
+  return isBrowserNativePdf(fileName) && hasBrowserPdfViewer();
+}
+
 /** 是否启用 open-file-viewer 最优先预览通道（默认启用。设 N/false 关闭则直走 Flyfish/kk/下载） */
 export function isOpenFileViewerEnabled(): boolean {
   const flag = import.meta.env.VITE_OPEN_FILE_VIEWER_ENABLED;

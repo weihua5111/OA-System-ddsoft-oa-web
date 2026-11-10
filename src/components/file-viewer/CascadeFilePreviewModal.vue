@@ -35,11 +35,11 @@ import {
 } from './onlyoffice-availability';
 import { prefetchFilePreviewEngines } from './prefetch-engines';
 import {
-  isBrowserNativePdf,
   isFileViewerEnabled,
   isFlyfishOfficePreviewable,
   isOpenFileViewerEnabled,
-  isOpenFileViewerPreviewable
+  isOpenFileViewerPreviewable,
+  useNativePdfViewer
 } from './resolve-file-url';
 // 20261110-chenweihua：PDF 用浏览器自带阅读器渲染，取字节 + blob + 载入/失败态抽成
 // NativePdfView 这一份实现 —— 流程表单里内嵌 PDF 的页面也用它，全站不再各写各的 iframe。
@@ -218,9 +218,14 @@ const fetchUrl = computed(() => props.viewerUrl || props.fileHref || '');
  *
  * <p>下面各引擎通道都加了本条件的让位判断：PDF 一旦由浏览器接，
  * 就不再并行挂载 pdf.js / OnlyOffice / kk，既省一次全量解析也省掉三条后台查询。</p>
+ *
+ * <p><b>20261110-chenweihua：还要宿主真有 PDF 插件</b>。iframe 吃 blob 地址这条路完全依赖
+ * 浏览器内建阅读器，嵌入式 webview（IDE 内置浏览器等）不带该插件时不报错、不下载、什么都不画，
+ * 表现就是「blob 地址明明有内容，预览区却一片空白」。这里用 useNativePdfViewer 统一判定，
+ * 宿主不支持时自动整链回落到级联里的 Flyfish pdf.js 通道，功能不丢。</p>
  */
 const nativePdf = computed(
-  () => isBrowserNativePdf(displayName.value) && Boolean(fetchUrl.value) && !downloadOnly.value && !props.skipOnline
+  () => useNativePdfViewer(displayName.value) && Boolean(fetchUrl.value) && !downloadOnly.value && !props.skipOnline
 );
 
 const canFlyfish = computed(
