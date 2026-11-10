@@ -1130,45 +1130,62 @@ onMounted(async () => {
 }
 
 /*
-位置=上、默认步骤条：改为参考图的「箭头分段」样式（不打勾、不带头像）
-- 每段浅灰底，右侧收成尖角、左侧开凹口，段间重叠 12px，拼成连续箭头链；
-- 首段左侧为平口，末段保持尖角；分段按剩余宽度均分，文字超长省略；
-- 当前步骤整段主色底白字，不再依赖编号圆点描边和步骤间连线。
+位置=上、默认步骤条：参考图的「描边箭头分段」样式（不打勾、不带头像）
+- 每段白底 + 1px 描边，右侧尖角、左侧凹口，段间留 8px 间隙形成箭头链；
+- 首段左侧平口；分段均分剩余宽度，文字超长省略；
+- 当前步骤描边与文字变主色（白底不变），不再依赖编号圆点描边和步骤间连线。
+实现：外层按钮铺描边色并用 clip-path 裁成箭头，::before 内缩 1px 铺白底形成描边。
 */
 .bt-layout.pos-top .bt-stepbar.style-1 {
-  gap: 0;
+  gap: 8px;
   padding: 0;
 }
 
 .bt-layout.pos-top .bt-stepbar.style-1 .bt-step {
+  position: relative;
   flex: 1 1 0;
   gap: 6px;
   justify-content: center;
-  height: 34px;
+  height: 32px;
   min-width: 0;
-  padding: 0 22px 0 18px;
-  margin-left: -12px;
+  padding: 0 20px 0 16px;
   overflow: hidden;
   color: #4e5969;
-  background-color: #eef0f5;
+  background-color: #d9dde5;
+  border: none;
   border-radius: 0;
   clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
 }
 
+/* 内层白底：与外层同形状、四边内缩 1px，露出外层描边色 */
+.bt-layout.pos-top .bt-stepbar.style-1 .bt-step::before {
+  position: absolute;
+  inset: 1px;
+  z-index: 0;
+  background-color: #fff;
+  content: '';
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
+}
+
+/* 文字与编号压在白底之上 */
+.bt-layout.pos-top .bt-stepbar.style-1 .bt-step > * {
+  position: relative;
+  z-index: 1;
+}
+
 /* 首段左侧不开口，避免行首出现缺口 */
-.bt-layout.pos-top .bt-stepbar.style-1 .bt-step:first-child {
-  margin-left: 0;
+.bt-layout.pos-top .bt-stepbar.style-1 .bt-step:first-child,
+.bt-layout.pos-top .bt-stepbar.style-1 .bt-step:first-child::before {
   clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
 }
 
-/* 未选中段 hover 加深底色（选中段保持不变） */
+/* 未选中段 hover：描边加深（选中段保持不变） */
 .bt-layout.pos-top .bt-stepbar.style-1 .bt-step:not(.is-active):hover {
-  background-color: #e3e6ee;
+  background-color: #b7bfcc;
 }
 
-/* 当前步骤：整段主色底 + 白字 */
+/* 当前步骤：描边与文字用主色，底色仍为白色 */
 .bt-layout.pos-top .bt-stepbar.style-1 .bt-step.is-active {
-  color: #fff;
   background-color: #007aff;
 }
 
@@ -1177,7 +1194,7 @@ onMounted(async () => {
   height: 20px;
   font-size: 12px;
   color: #4e5969;
-  background-color: #fff;
+  background-color: #f2f3f5;
 }
 
 .bt-layout.pos-top .bt-stepbar.style-1 .bt-step__label {
@@ -1191,11 +1208,12 @@ onMounted(async () => {
 
 .bt-layout.pos-top .bt-stepbar.style-1 .bt-step.is-active .bt-step__icon {
   color: #007aff;
-  background-color: #fff;
+  background-color: #e8f1ff;
 }
 
 .bt-layout.pos-top .bt-stepbar.style-1 .bt-step.is-active .bt-step__label {
-  color: #fff;
+  color: #007aff;
+  font-weight: 600;
 }
 
 /*
