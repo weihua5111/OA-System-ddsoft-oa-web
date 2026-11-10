@@ -11,11 +11,16 @@ import { setupUnplugin } from './unplugin';
 import { setupHtmlPlugin } from './html';
 import { setupDevtoolsPlugin } from './devtools';
 import { setupWorkspaceLossLogPlugin } from './workspace-loss-log';
+import { setupAssetFilterGuardPlugin } from './asset-filter-guard';
 
 export function setupVitePlugins(viteEnv: Env.ImportMeta, buildTime: string) {
   const plugins: PluginOption = [
     // 20260913-chenweihua-须靠前：POST /__workspace_loss_log 写盘，避免被代理吞掉
     setupWorkspaceLossLogPlugin(),
+    // 20261110-chenweihua：修正 vite 核心插件 vite:asset-import-meta-url 的 code 预过滤正则，
+    // 它用 /new\s+URL.+import\.meta\.url/s 在大模块上做 dotAll 回溯，dev 里会抛
+    // "Pre-transform error: Maximum call stack size exceeded"（详见 ./asset-filter-guard.ts）
+    setupAssetFilterGuardPlugin(),
     vue(),
     vueJsx(),
     setupDevtoolsPlugin(viteEnv),
