@@ -488,8 +488,15 @@ function bindSuperFormInstance(source: 'custom' | 'one', instanceId: string | nu
       mainFormId: meta?.mainFormId || ''
     };
     formListData.value.push(newItem);
-    // 重新绑定允许重新拉一次主表单字段（之前可能因主表单掉线等原因失败过）
-    superFormFieldsTried.clear();
+    // 重新绑定允许重新拉一次主表单字段（之前可能因主表单掉线等原因失败过）。
+    // 【20261110-chenweihua】这里原本是 clear() 清空全部记录，会把「本模式之前绑过的其它超级表单」
+    // 也一起标记为未尝试 —— 虽然它们已被下面 filter 移除，但少一次无谓的重查更稳；
+    // 且同实例的 key 是 `sf_<实例id>:<主表单ID>`，只按本项的 formId 前缀删除即可精准命中。
+    for (const key of superFormFieldsTried) {
+      if (key.startsWith(`${newItem.formId}:`)) {
+        superFormFieldsTried.delete(key);
+      }
+    }
     // 立刻拉一次主表单字段并展示，不必等父组件回灌 formConfig 触发的 deep watch
     loadSuperFormFields(newItem);
   }
@@ -553,13 +560,23 @@ async function resolveSuperFormMainFormIdAsync(record: FormListItem): Promise<st
  * 用 superFormFieldsTried 防止"主表单本来就没有字段"时被 deep watch 反复触发请求。</p>
  */
 async function loadSuperFormFields(record: FormListItem): Promise<void> {
-  const mainFormId = await resolveSuperFormMainFormIdAsync(record);
-  if (!mainFormId) return;
-  const key = `${record.formId}:${mainFormId}`;
-  if (superFormFieldsTried.has(key)) return;
-  superFormFieldsTried.add(key);
-  // targetFormId 传超级表单项的 formId，让 getFormFieldData 把字段写到超级表单项上
-  await getFormFieldData(mainFormId, '', record.formId);
+  // 【20261110-chenweihua 健壮性】本函数既被 deep watch / 默认表单同步等内部逻辑直接调用，
+  // 也会被 bindSuperFormInstance 裸调用（不 await）。任何一步抛错都会变成 unhandled rejection，
+  // 在控制台刷红且可能中断后续同步流程。这里统一兜住：失败只记 warn，
+  // 字段表格保持上一次内容（与 getFormFieldData 的容错口径一致）。
+  try {
+    const mainFormId = await resolveSuperFormMainFormIdAsync(record);
+    if (!mainFormId) return;
+    const key = `${record.formId}:${mainFormId}`;
+    if (superFormFieldsTried.has(key)) return;
+    // 先记再请求：主表单确实没有字段时，deep watch 会再次进来，靠这条记录避免请求风暴。
+    // 代价是「请求失败也不会自动重试」—— 需要重试时由用户重新绑定该超级表单（见 bindSuperFormInstance）。
+    superFormFieldsTried.add(key);
+    // targetFormId 传超级表单项的 formId，让 getFormFieldData 把字段写到超级表单项上
+    await getFormFieldData(mainFormId, '', record.formId);
+  } catch (err) {
+    console.warn('[loadSuperFormFields] 加载超级表单主表单字段失败:', record?.formId, err);
+  }
 }
 
 // ==================== 在线文档模板（20261109 新增） ====================
@@ -3017,7 +3034,13 @@ async function getFormFieldData(formId: string, formVersion: string, targetFormI
     //
     // 【注意】activeFormId 不在这里赋值 —— 仅由 formRowClick（点击行）/ setDefaultForm（切默认表单）
     // 显式设置，避免 syncFormListFromSelected 循环加载多个新加项时被覆盖成"最后加的那个"。
-    if (target) {
+    // 【20261110-chenweihua 修复异步抢占】
+    // 这个请求是异步的，返回时用户可能已经点了另一行表单。若此时无条件把 target.fields
+    // 写进 formColumnData，下方字段表格就会被「上一张表单」的字段覆盖（用户体感：点 A 再点 B，
+    // 表格最后显示 A 的字段，且编辑会写到 A 上）。
+    // 规则：只有「字段表格当前聚焦的就是这张表单」或「还没有任何聚焦项（首次加载）」时才同步视图。
+    // 注意 target.fields 本身一定要写（上面已写），缓存的字段数据与「当前看哪张」是两件事。
+    if (target && (!activeFormId.value || activeFormId.value === target.formId)) {
       formColumnData.value = target.fields;
       defaultType.value = Number(target.type) || 1;
     }
@@ -4205,19 +4228,11 @@ onMounted(() => {
   loadSuperFormInstances();
 });
 
-watch(
-  () => props.formopts,
-  newVal => {
-    const arr = Array.isArray(newVal) ? newVal : [];
-    const countTop = arr.length;
-    const countChildren = arr.reduce(
-      (sum: number, item: any) => sum + (Array.isArray(item.children) ? item.children.length : 0),
-      0
-    );
-    const isFlat = countTop > 0 && arr.every((item: any) => Array.isArray(item.children) === false);
-  },
-  { deep: true, immediate: true }
-);
+// 【20261110-chenweihua 性能优化】这里原来有一个
+//   watch(() => props.formopts, () => { countTop / countChildren / isFlat ... }, { deep, immediate })
+// 回调里算出的三个变量没有任何使用点，等于每次表单树变化都做一次全场 deep 遍历（表单配置较大时
+// 是纯白开销）。表单树的消费方都直接读 props.formopts（模板 / initStepDefaultFormList），
+// 不依赖该 watch，故整体删除，行为零变化。
 
 // ==================== 计算属性 ====================
 
