@@ -195,11 +195,8 @@ const steps = ref<FlowStep[]>([]);
 
 // === 顶部展示字段（tr profile: name/sn/startime/userName/department/urgency/holdUpStatus） ===
 const pcStepShowPosition = computed(() => (profile.value?.pcStepShowPosition as any) || 'up');
-// 调试用：强制步骤条样式（临时调试用，不影响后端）
-// 使用独立的 ref，避免 reactive + v-model 的编译器转换歧义
-const debugForceStepStyle = ref(0);
+// 步骤条样式完全由后端 pcStepShowStyle 决定，前端不再提供调试覆盖
 const pcStepShowStyle = computed(() => {
-  if (debugForceStepStyle.value > 0) return debugForceStepStyle.value;
   const v = profile.value?.pcStepShowStyle;
   if (v === 2 || v === '2') return 2;
   if (v === 3 || v === '3') return 3;
@@ -207,10 +204,6 @@ const pcStepShowStyle = computed(() => {
   return 1;
 });
 
-// 调试用切换步骤条样式
-function onDebugStepStyleChange(v: number) {
-  debugForceStepStyle.value = v;
-}
 // stepsCurrent：NSteps v-model:current，0-indexed，当前步骤索引
 // 健壮性兜底：steps 为空时返回 -1（NSteps 会正确渲染空状态），避免 steps[0] 取到 undefined
 const stepsCurrent = computed<number>(() => {
@@ -3944,29 +3937,6 @@ function onFoldedButtonSelect(key: string) {
 
       <!-- ============== 步骤条 up/down 模式 ============== -->
       <div v-else-if="isTopOrBottom && showStepFlag" class="wf-steps-stack">
-        <!-- 调试用：临时切换步骤条样式（始终显示，不受底部渲染状态影响） -->
-        <div style="display: flex; align-items: center; gap: 8px; padding: 4px 20px 0; font-size: 12px; color: #999">
-          <span>调试-强制样式：</span>
-          <NSelect
-            :value="debugForceStepStyle"
-            :options="[
-              { label: '跟随后端', value: 0 },
-              { label: '样式一（默认NSteps）', value: 1 },
-              { label: '样式二（progress-dot时间轴）', value: 2 },
-              { label: '样式三（NSteps默认）', value: 3 },
-              { label: '样式四（NSteps原生）', value: 4 }
-            ]"
-            placeholder="跟随后端"
-            size="small"
-            style="width: 180px"
-            @update:value="onDebugStepStyleChange"
-          />
-          <span>
-            当前生效样式: {{ debugForceStepStyle === 0 ? '0(跟随后端)' : debugForceStepStyle }} | pcStepShowStyle:
-            {{ pcStepShowStyle }}
-          </span>
-        </div>
-
         <!-- ============== 顶部步骤条 ============== -->
         <div v-if="pcStepShowPosition === 'up' || pcStepShowPosition === 'top'" class="wf-steps-bar">
           <NCard
@@ -4178,11 +4148,8 @@ function onFoldedButtonSelect(key: string) {
           </slot>
         </div>
 
-        <!-- ============== 底部步骤条（调试模式下 debugForceStepStyle 有值时也强制渲染） ============== -->
-        <div
-          v-if="pcStepShowPosition === 'down' || pcStepShowPosition === 'bottom' || debugForceStepStyle > 0"
-          class="wf-steps-bar"
-        >
+        <!-- ============== 底部步骤条 ============== -->
+        <div v-if="pcStepShowPosition === 'down' || pcStepShowPosition === 'bottom'" class="wf-steps-bar">
           <NCard
             :bordered="false"
             class="wf-steps-card"

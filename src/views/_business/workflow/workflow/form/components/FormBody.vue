@@ -181,13 +181,9 @@ const safeApprovalResult = computed<(string | number)[]>(() => props.approvalRes
 // 是否显示意见列表
 // 20260801-修复：只读状态（已结束 / 已办 / 非待办步骤）下，如果没有任何意见记录就完全不渲染整个区块，
 // 避免出现"意见反馈 / 暂无意见"的空块头占用屏幕空间；只有真的有数据时才显示（让用户能看到历史意见）。
-// 待办时维持原逻辑：showOpinionFlag 为 true 即显示，便于用户提交意见。
-const showOpinionListSection = computed(() => {
-  if (isReadOnlyState.value) {
-    return safeOpinionList.value.length > 0;
-  }
-  return props.showOpinionFlag || safeOpinionList.value.length > 0;
-});
+// 20261110-chenweihua：待办状态同样一条意见都不显示时不再占位——意见输入区由独立的
+// showOpinionEditSection 控制，这里只负责历史意见展示，没内容就没必要留标题和空态。
+const showOpinionListSection = computed(() => safeOpinionList.value.length > 0);
 
 // 是否显示意见编辑
 const showOpinionEditSection = computed(() => {
