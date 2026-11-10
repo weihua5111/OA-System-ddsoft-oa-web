@@ -34,6 +34,8 @@ import Icon from '@/components/common/Icon.vue';
 import AppSelector from '@/views/_business/workflow/workflow/components/Selector/AppSelector.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import type { ButtonConfigItem, CustomButtonConfig, FullButtonFunctionConfig } from '../types';
+// 20261110-chenweihua：默认按钮配置的唯一来源（面板与保存初始化共用）
+import { fillDefaultButtonConfig, isUnconfiguredButtonConfig } from './buttonConfigDefaults';
 
 const props = withDefaults(defineProps<Props>(), {
   stepList: () => []
@@ -141,31 +143,6 @@ const roleConfigs: RoleConfig[] = [
 ];
 
 // ==================== 工具方法 ====================
-
-/**
- * 兜底默认结构：老前端 funConfig 初始化形态。
- * 当 DB 未存或首次加载新步骤时，传给子组件的是 {}，
- * 这里返回完整结构保证 v-for 至少能渲染空列表（而不是 [] 跳过整个区块）。
- */
-function getDefaultButtonConfig(): FullButtonFunctionConfig {
-  return {
-    sponsor: { do: [], done: [] },
-    signUser: { do: [], done: [] },
-    tempSignUser: { do: [], done: [] },
-    ccSignUser: { do: [], done: [] },
-    assignUser: { do: [], done: [] },
-    sponsorBtnList: [],
-    signBtnList: [],
-    tempSignBtnList: [],
-    ccSignBtnList: [],
-    assignBtnList: [],
-    sponsorActionList: [],
-    signActionList: [],
-    tempSignActionList: [],
-    ccSignActionList: [],
-    assignActionList: []
-  } as FullButtonFunctionConfig;
-}
 
 /** 获取角色 do 列表 */
 function getDoList(roleKey: string): ButtonConfigItem[] {
@@ -536,233 +513,18 @@ function handleActionLabelEdit(role: RoleConfig, index: number, value: string) {
  * 注意：新前端没有 instFunDefineList，这里直接硬编码与旧tr dict.js 一致的默认列表。
  */
 function initDefaultButtons() {
-  // 【对齐旧tr dict.js instFunDefineList】 - 业务实例功能定义
-  const instFunDefineList = [
-    { key: 'submit', label: '提交', value: false, foldFlag: false },
-    { key: 'saveDraft', label: '暂存', value: false, foldFlag: false },
-    { key: 'addTempSignUser', label: '临时增加经办人', value: false, foldFlag: false },
-    { key: 'copyTo', label: '抄送', value: false, foldFlag: false },
-    { key: 'sendBack', label: '退回', value: false, foldFlag: false },
-    { key: 'entrust', label: '委托', value: false, foldFlag: false },
-    { key: 'withdraw', label: '撤回', value: false, foldFlag: false },
-    { key: 'urge', label: '催办', value: false, foldFlag: false },
-    { key: 'instLog', label: '日志', value: false, foldFlag: false },
-    { key: 'procImage', label: '业务图', value: false, foldFlag: false },
-    { key: 'freeSubmit', label: '自由跳转', value: false, foldFlag: false },
-    { key: 'instEnd', label: '结束', value: false, foldFlag: false },
-    { key: 'deleteFlow', label: '删除流程', value: false, foldFlag: false },
-    { key: 'holdUp', label: '挂起', value: false, foldFlag: false, disabled: true },
-    { key: 'instInfo', label: '业务处理详情', value: false, foldFlag: false },
-    { key: 'print', label: '打印', value: false, foldFlag: false },
-    { key: 'subscribeTo', label: '订阅动态', value: false, foldFlag: false, disabled: true }
-  ];
-
-  // 【对齐旧tr】: 移除规则（这些 key 不会出现在对应角色的列表中）
-  // 注意：withdraw 和 urge 在 sponsor_do 中默认移除（只有已发起才能撤回，只有待办才能催办）
-  const sponsor_do_removeFun = ',urge,withdraw,';
-  const sponsor_done_removeFun = ',submit,addTempSignUser,saveDraft,entrust,holdUp,instEnd,';
-  const tempSignUser_do_removeFun = ',sendBack,freeSubmit,instEnd,holdUp,urge,deleteFlow,withdraw,';
-  const tempSignUser_done_removeFun =
-    ',submit,sendBack,addTempSignUser,saveDraft,entrust,freeSubmit,holdUp,instEnd,urge,deleteFlow,withdraw,';
-  const ccSignUser_removeFun =
-    ',submit,sendBack,addTempSignUser,saveDraft,entrust,freeSubmit,holdUp,instEnd,deleteFlow,withdraw,urge,';
-
-  // 获取当前配置的引用（注意：props.buttonFunctionConfig 是响应式对象，直接修改会触发更新）
-  const config = props.buttonFunctionConfig;
-
-  // 防御性检查：确保 config 和所有必需角色都存在，防止传入空对象 {} 时渲染崩溃
-  // 【对齐旧tr】: 旧tr initStepFunConfig 会先初始化 funConfig 结构，新前端需要做等效检查
-  if (!config || typeof config !== 'object') {
-    console.warn('[ButtonConfigPanel] buttonFunctionConfig 为空或无效，跳过默认按钮初始化');
-    return;
-  }
-
-  // 确保所有角色对象存在
-  const ensureRole = (role: any): any => {
-    if (!role || typeof role !== 'object') {
-      return { do: [], done: [], userList: [], userName: '' };
-    }
-    if (!Array.isArray(role.do)) role.do = [];
-    if (!Array.isArray(role.done)) role.done = [];
-    if (!Array.isArray(role.userList)) role.userList = [];
-    if (typeof role.userName !== 'string') role.userName = '';
-    return role;
-  };
-
-  const sponsor = ensureRole(config.sponsor);
-  const signUser = ensureRole(config.signUser);
-  const tempSignUser = ensureRole(config.tempSignUser);
-  const ccSignUser = ensureRole(config.ccSignUser);
-  const assignUser = ensureRole(config.assignUser);
-
-  // 将确保后的角色对象赋值回 config（防御性赋值，避免引用丢失）
-  config.sponsor = sponsor;
-  config.signUser = signUser;
-  config.tempSignUser = tempSignUser;
-  config.ccSignUser = ccSignUser;
-  config.assignUser = assignUser;
-
-  // 确保操作按钮列表存在 - 【对齐旧tr actionList 默认5项】
-  if (!Array.isArray(config.sponsorActionList)) config.sponsorActionList = [];
-  if (!Array.isArray(config.signActionList)) config.signActionList = [];
-  if (!Array.isArray(config.tempSignActionList)) config.tempSignActionList = [];
-  if (!Array.isArray(config.ccSignActionList)) config.ccSignActionList = [];
-  if (!Array.isArray(config.assignActionList)) config.assignActionList = [];
-
-  // 初始化操作按钮列表（仅在列表为空时）
-  const actionListDefaults = [
-    { label: '办理', key: 'handle', value: true, placeholder: '办理名称' },
-    { label: '加签', key: 'transfer', value: true, placeholder: '加签名称' },
-    { label: '委托', key: 'entrust', value: true, placeholder: '委托名称' },
-    { label: '收回', key: 'recover', value: true, placeholder: '收回名称' },
-    { label: '查看', key: 'view', value: true, placeholder: '查看名称' }
-  ];
-  if (config.sponsorActionList.length === 0) {
-    config.sponsorActionList = JSON.parse(JSON.stringify(actionListDefaults));
-    config.signActionList = JSON.parse(JSON.stringify(actionListDefaults));
-    config.tempSignActionList = JSON.parse(JSON.stringify(actionListDefaults));
-    config.ccSignActionList = JSON.parse(JSON.stringify(actionListDefaults));
-    config.assignActionList = JSON.parse(JSON.stringify(actionListDefaults));
-  }
-
-  // 确保自定义按钮列表存在
-  if (!Array.isArray(config.sponsorBtnList)) config.sponsorBtnList = [];
-  if (!Array.isArray(config.signBtnList)) config.signBtnList = [];
-  if (!Array.isArray(config.tempSignBtnList)) config.tempSignBtnList = [];
-  if (!Array.isArray(config.ccSignBtnList)) config.ccSignBtnList = [];
-  if (!Array.isArray(config.assignBtnList)) config.assignBtnList = [];
-
-  // 初始化自定义按钮列表（仅在列表为空时）- 【对齐旧tr 每角色默认1项】
-  const btnListDefault = { value: false, label: '', type: 0, scene: 0, position: '1', foldFlag: false };
-  if (config.sponsorBtnList.length === 0) {
-    config.sponsorBtnList = [JSON.parse(JSON.stringify(btnListDefault))];
-    config.signBtnList = [JSON.parse(JSON.stringify(btnListDefault))];
-    config.tempSignBtnList = [JSON.parse(JSON.stringify(btnListDefault))];
-    config.ccSignBtnList = [JSON.parse(JSON.stringify(btnListDefault))];
-    config.assignBtnList = [JSON.parse(JSON.stringify(btnListDefault))];
-  }
-
-  // 【对齐旧tr】: 用深拷贝填充各角色 do/done 列表（仅在列表为空时初始化）
-  //
-  // 20261105-chenweihua：原实现用 `sponsor.do.length === 0 || signUser.do.length === 0`
-  // 一个条件同时管四个角色的 do/done。两个后果：
-  //   1) sponsor.do 非空而 signUser.do 为空时，整个分支会执行 → 把 17 项 push 进
-  //      已经非空的 sponsor.do，主办人区出现重复按钮；
-  //   2) 任一角色为空就把其它角色也重填一遍 → 覆盖用户已勾选的状态。
-  // 改为逐角色独立判断：谁空谁补，不动其它角色。
-  const fillRoleList = (target: any[], removeFun: string) => {
-    for (const funJson of instFunDefineList) {
-      const key = `,${funJson.key},`;
-      if (!removeFun || !removeFun.includes(key)) {
-        target.push(JSON.parse(JSON.stringify(funJson)));
-      }
-    }
-  };
-
-  // 主办人/经办人 待办时与已办时（各自独立）
-  if (sponsor.do.length === 0) fillRoleList(sponsor.do, sponsor_do_removeFun);
-  if (signUser.do.length === 0) fillRoleList(signUser.do, sponsor_do_removeFun);
-  if (sponsor.done.length === 0) fillRoleList(sponsor.done, sponsor_done_removeFun);
-  if (signUser.done.length === 0) fillRoleList(signUser.done, sponsor_done_removeFun);
-
-  // 临时经办人
-  if (tempSignUser.do.length === 0) fillRoleList(tempSignUser.do, tempSignUser_do_removeFun);
-  if (tempSignUser.done.length === 0) fillRoleList(tempSignUser.done, tempSignUser_done_removeFun);
-
-  // 被抄送人/指定人员
-  if (ccSignUser.do.length === 0) fillRoleList(ccSignUser.do, ccSignUser_removeFun);
-  if (ccSignUser.done.length === 0) fillRoleList(ccSignUser.done, ccSignUser_removeFun);
-  if (assignUser.do.length === 0) fillRoleList(assignUser.do, ccSignUser_removeFun);
-  if (assignUser.done.length === 0) fillRoleList(assignUser.done, ccSignUser_removeFun);
-
-  // 【对齐旧tr setFunConfigDefaultValue 11043-11014行】: 设置默认启用状态
-  // 设置主办人和经办人默认的功能编码
-  const sponsor_do_default = ',submit,saveDraft,procImage,instInfo,';
-  const sponsor_done_default = ',instLog,procImage,instInfo,';
-  const tempSignUser_do_default = ',submit,procImage,instInfo,';
-  const tempSignUser_done_default = ',procImage,instInfo,';
-  const ccSignUser_do_default = ',instLog,procImage,instInfo,';
-
-  // 遍历 do 列表设置默认启用
-  const doRoles: Array<{ doList: any[]; defaultKeys: string }> = [
-    { doList: sponsor.do, defaultKeys: sponsor_do_default },
-    { doList: signUser.do, defaultKeys: sponsor_do_default },
-    { doList: tempSignUser.do, defaultKeys: tempSignUser_do_default },
-    { doList: ccSignUser.do, defaultKeys: ccSignUser_do_default },
-    { doList: assignUser.do, defaultKeys: ccSignUser_do_default }
-  ];
-
-  for (const role of doRoles) {
-    for (const i in role.doList) {
-      const keyStr = `,${role.doList[i].key},`;
-      if (role.defaultKeys && role.defaultKeys.includes(keyStr)) {
-        role.doList[i].value = true;
-      }
-    }
-  }
-
-  // 遍历 done 列表设置默认启用
-  const doneRoles: Array<{ doneList: any[]; defaultKeys: string }> = [
-    { doneList: sponsor.done, defaultKeys: sponsor_done_default },
-    { doneList: signUser.done, defaultKeys: sponsor_done_default },
-    { doneList: tempSignUser.done, defaultKeys: tempSignUser_done_default },
-    { doneList: ccSignUser.done, defaultKeys: sponsor_done_default },
-    { doneList: assignUser.done, defaultKeys: sponsor_done_default }
-  ];
-
-  for (const role of doneRoles) {
-    for (const i in role.doneList) {
-      const keyStr = `,${role.doneList[i].key},`;
-      if (role.defaultKeys && role.defaultKeys.includes(keyStr)) {
-        role.doneList[i].value = true;
-      }
-    }
-  }
-
+  // 20261110-chenweihua：默认值统一由 buttonConfigDefaults 提供，
+  // 与 ProcessDefSet 初始化步骤缓存时写入的默认配置同源，避免两处默认规则漂移。
+  // 该函数只补空位，已勾选/已填写的按钮不会被覆盖。
+  fillDefaultButtonConfig(props.buttonFunctionConfig);
   emitChange();
 }
 
-// 组件挂载时初始化默认按钮（只执行一次）
-// 【对齐旧tr】: 与 initStepFunConfig + setFunConfigDefaultValue 等效，保证界面有按钮可配置
-// 仅在数组为空时初始化，避免覆盖从后端加载的已有数据
+// 组件挂载时初始化默认按钮（配置已有内容时不会被改动）
 initDefaultButtons();
 
-/** 五个按钮角色的键名（与 getDefaultButtonConfig / initDefaultButtons 保持一致） */
-const BUTTON_ROLE_KEYS = ['sponsor', 'signUser', 'tempSignUser', 'ccSignUser', 'assignUser'];
-/** 自定义按钮列表键 */
-const BUTTON_LIST_KEYS = ['sponsorBtnList', 'signBtnList', 'tempSignBtnList', 'ccSignBtnList', 'assignBtnList'];
-/** 操作按钮列表键 */
-const ACTION_LIST_KEYS = [
-  'sponsorActionList',
-  'signActionList',
-  'tempSignActionList',
-  'ccSignActionList',
-  'assignActionList'
-];
-
-/**
- * 判断一份按钮配置是否属于「这一步还没配置过」。
- *
- * 两种形态都算未配置：
- * 1) 角色结构缺失 —— 父组件绑的是 buttonConfigs[stepKey] || {}，切到尚未加载完的步骤时
- *    传进来的就是裸 {}，v-for 拿不到任何列表；
- * 2) 结构齐全但所有按钮位全空 —— fe_wf_step_setting_legacy.button_config 的存量值是 '{}'，
- *    batch-get 原样返回空对象，父组件 loadSubPanelConfigs 只补出 do/done 均为空数组的角色骨架。
- *
- * 只要任一角色勾过按钮、或有自定义/操作按钮，就认为用户配置过，绝不覆盖。
- */
-function isUnconfiguredButtonConfig(cfg: any): boolean {
-  if (!cfg || typeof cfg !== 'object') return false;
-  for (const roleKey of BUTTON_ROLE_KEYS) {
-    const role = cfg[roleKey];
-    if (!role || !Array.isArray(role.do) || !Array.isArray(role.done)) return true;
-  }
-  const hasAnyButton =
-    BUTTON_ROLE_KEYS.some(r => cfg[r].do.length > 0 || cfg[r].done.length > 0) ||
-    BUTTON_LIST_KEYS.some(k => cfg[k]?.length > 0) ||
-    ACTION_LIST_KEYS.some(k => cfg[k]?.length > 0);
-  return !hasAnyButton;
-}
+// 20261110-chenweihua：角色键 / 列表键 / 未配置判定统一从 buttonConfigDefaults 导入，
+// 本文件不再维护第二份常量，避免「面板默认」与「保存默认」两边规则不一致。
 
 /**
  * 20261104 修复【按钮配置】切换步骤后面板变成空壳（step 配置为空）。

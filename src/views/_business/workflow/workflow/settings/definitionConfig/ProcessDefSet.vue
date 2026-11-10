@@ -54,6 +54,12 @@ import Icon from '@/components/common/Icon.vue';
 // 子面板组件 - 【对齐tr ProcessDefSet.vue: 各Tab对应的配置组件】
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import ButtonConfigPanel from './components/ButtonConfigPanel.vue';
+// 20261110-chenweihua：按钮默认配置的唯一来源（与 ButtonConfigPanel 共用，避免默认规则两处漂移）
+import {
+  createDefaultButtonConfig,
+  fillDefaultButtonConfig,
+  isUnconfiguredButtonConfig
+} from './components/buttonConfigDefaults';
 import BasicOptionsPanel from './components/BasicOptionsPanel.vue';
 import StartEventBasicPanel from './components/StartEventBasicPanel.vue';
 import UserConfigPanel from './components/UserConfigPanel.vue';
@@ -3528,8 +3534,8 @@ async function onStepTabChange(key: string) {
 function saveSubPanelConfigs(stepKey: string) {
   if (!stepKey) return;
 
-  // 保存按钮配置
-  buttonConfigs.value[stepKey] = buttonConfigs.value[stepKey] || {};
+  // 保存按钮配置（缺失时补完整默认，保证首次保存即把默认勾选落库）
+  buttonConfigs.value[stepKey] = buttonConfigs.value[stepKey] || createDefaultButtonConfig();
   // 保存用户设置
   stepUserConfigs.value[stepKey] = stepUserConfigs.value[stepKey] || {};
   // 保存自动化配置
@@ -3567,7 +3573,8 @@ function loadSubPanelConfigs(stepKey: string) {
   // 配置已经在模板中通过 buttonConfigs[activeStepKey] 自动关联
   // 只需要确保缓存中有数据（如果缓存为空，使用空对象）
   if (isReady && !buttonConfigs.value[stepKey]) {
-    buttonConfigs.value[stepKey] = {};
+    // 20261110-chenweihua：缺失时直接补完整默认（含默认勾选），不再写空骨架
+    buttonConfigs.value[stepKey] = createDefaultButtonConfig();
   }
   if (isReady && !stepUserConfigs.value[stepKey]) {
     stepUserConfigs.value[stepKey] = {};
@@ -3591,37 +3598,13 @@ function loadSubPanelConfigs(stepKey: string) {
   // 【20261013-chenweihua】防御：上游任何一处漏掉 JSON.parse 都会让这里拿到字符串，
   // 而对字符串赋值属性在严格模式下必然 TypeError（Cannot create property ... on string），
   // 且异常从 onStepTabChange 的 await 链里抛出去 = Uncaught (in promise)，会连带中断
-  // 后续所有子面板加载。字符串不可能有默认结构，直接重置为 {} 走默认分支即可。
+  // 后续所有子面板加载。字符串不可能有默认结构，直接重置为默认配置走正常分支。
   if (typeof buttonConfigs.value[stepKey] === 'string') {
-    logSync('loadSubPanelConfigs: buttonConfig 仍是字符串，重置为空配置', { stepKey });
-    buttonConfigs.value[stepKey] = {};
+    logSync('loadSubPanelConfigs: buttonConfig 仍是字符串，重置为默认配置', { stepKey });
+    buttonConfigs.value[stepKey] = createDefaultButtonConfig();
   }
-  const bc = buttonConfigs.value[stepKey];
-  if (bc && (typeof bc !== 'object' || (bc.sponsor === undefined && bc.signUser === undefined))) {
-    const ensureRole = (role: any) => {
-      if (!role || typeof role !== 'object') return { do: [], done: [] };
-      if (!Array.isArray(role.do)) role.do = [];
-      if (!Array.isArray(role.done)) role.done = [];
-      return role;
-    };
-    bc.sponsor = ensureRole(bc.sponsor);
-    bc.signUser = ensureRole(bc.signUser);
-    bc.tempSignUser = ensureRole(bc.tempSignUser);
-    bc.ccSignUser = ensureRole(bc.ccSignUser);
-    bc.assignUser = ensureRole(bc.assignUser);
-    if (!Array.isArray(bc.sponsorBtnList)) bc.sponsorBtnList = [];
-    if (!Array.isArray(bc.signBtnList)) bc.signBtnList = [];
-    if (!Array.isArray(bc.tempSignBtnList)) bc.tempSignBtnList = [];
-    if (!Array.isArray(bc.ccSignBtnList)) bc.ccSignBtnList = [];
-    if (!Array.isArray(bc.assignBtnList)) bc.assignBtnList = [];
-    if (!Array.isArray(bc.sponsorActionList)) bc.sponsorActionList = [];
-    if (!Array.isArray(bc.signActionList)) bc.signActionList = [];
-    if (!Array.isArray(bc.tempSignActionList)) bc.tempSignActionList = [];
-    if (!Array.isArray(bc.ccSignActionList)) bc.ccSignActionList = [];
-    if (!Array.isArray(bc.assignActionList)) bc.assignActionList = [];
-    // 触发响应式更新
-    buttonConfigs.value[stepKey] = { ...bc };
-  }
+  // 20261110-chenweihua：角色结构缺失或列表为空（历史空骨架）时原地补默认，只补空位、不动已有勾选
+  fillDefaultButtonConfig(buttonConfigs.value[stepKey]);
   // 存储配置 - 【新增】
   if (isReady && !storageConfigs.value[stepKey]) {
     storageConfigs.value[stepKey] = {};
@@ -5271,6 +5254,22 @@ function updateStepUserConfigs(stepKey: string, config: any) {
 }
 
 /**
+ * 20261110-chenweihua：保证某步骤的按钮配置缓存是「完整默认值」。
+ *
+ * - 新步骤（缓存里没有该 stepKey）：直接写入含默认勾选的完整配置；
+ * - 历史数据（只存过五角色 do/done 全空的骨架）：原地补默认，保持对象引用不变；
+ * - 用户已配置过：原样保留，绝不覆盖。
+ */
+function ensureButtonConfigDefaults(stepKey: string) {
+  const cached = buttonConfigs.value[stepKey];
+  if (!Object.hasOwn(buttonConfigs.value, stepKey) || !cached || typeof cached !== 'object') {
+    buttonConfigs.value[stepKey] = createDefaultButtonConfig();
+  } else if (isUnconfiguredButtonConfig(cached)) {
+    fillDefaultButtonConfig(cached);
+  }
+}
+
+/**
  * 【20260804 修复-6】为指定 step 的所有 Tab cache 写入默认占位值。
  * <p>
  * 触发时机：loadConfig 完成后，对每个从 batch-get 加载到的 step 主动调用一次。
@@ -5285,29 +5284,11 @@ function updateStepUserConfigs(stepKey: string, config: any) {
  *      保证用户在前端的编辑能正常保存。
  */
 function initStepTabCachesWithDefaults(stepKey: string) {
-  // 按钮配置默认结构（与 ButtonConfigPanel.initDefaultButtons 保持一致）
-  const defaultButtonConfig: any = !Object.hasOwn(buttonConfigs.value, stepKey)
-    ? {
-        sponsor: { do: [], done: [] },
-        signUser: { do: [], done: [] },
-        tempSignUser: { do: [], done: [] },
-        ccSignUser: { do: [], done: [] },
-        assignUser: { do: [], done: [] },
-        sponsorBtnList: [],
-        signBtnList: [],
-        tempSignBtnList: [],
-        ccSignBtnList: [],
-        assignBtnList: [],
-        sponsorActionList: [],
-        signActionList: [],
-        tempSignActionList: [],
-        ccSignActionList: [],
-        assignActionList: []
-      }
-    : buttonConfigs.value[stepKey];
-  if (!Object.hasOwn(buttonConfigs.value, stepKey)) {
-    buttonConfigs.value[stepKey] = defaultButtonConfig;
-  }
+  // 20261110-chenweihua：按钮配置不能再写"五角色 do/done 全空"的骨架。
+  // 骨架一旦随保存落库，详情页 buildFunList 读不到任何已启用按钮，右上角按钮区就会空白。
+  // 这里直接写入完整默认（17 个业务按钮 + 默认勾选 + 5 个操作按钮 + 每角色自定义按钮模板），
+  // 与 ButtonConfigPanel 打开面板时补的默认值同源（buttonConfigDefaults）。
+  ensureButtonConfigDefaults(stepKey);
 
   // 用户设置默认结构
   if (!Object.hasOwn(stepUserConfigs.value, stepKey)) {
@@ -5713,13 +5694,18 @@ function updateSplicingConfigs(stepKey: string, config: any) {
   }
 }
 
-/** 保存配置 */
 /**
  * 保存配置 - 【对齐tr: handleSave 方法】
  * 【核心】保存前先保存当前步骤的配置到缓存，然后从 allFlowNodeData 构建保存数据
+ *
+ * @param options.silent 静默保存：不弹确认框、不提示成功、不触发 success 事件。
+ *                       仅用于「新建定义后把默认配置首次落库」，避免打扰用户。
+ * @param options.stepIds 只提交这些步骤；缺省提交全部步骤。
  */
-async function handleSave() {
-  saveLoading.value = true;
+async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}) {
+  const silent = options?.silent === true;
+  const onlyStepIds = Array.isArray(options?.stepIds) ? options.stepIds : null;
+  if (!silent) saveLoading.value = true;
   try {
     if (activeStepKey.value) {
       saveBasicOptions();
@@ -5763,7 +5749,9 @@ async function handleSave() {
       return Object.hasOwn(cacheDict, stepKey) ? cacheDict[stepKey] : undefined;
     };
 
-    const saveSteps = steps.value.map(step => {
+    // 静默落库只针对指定步骤（emptyStepIds），避免无谓地重写已有配置、刷新 update_time
+    const targetSteps = onlyStepIds ? steps.value.filter(step => onlyStepIds.includes(step.key)) : steps.value;
+    const saveSteps = targetSteps.map(step => {
       const stepKey = step.key;
       const nodeData = allFlowNodeData.value[stepKey] || {};
       const isCurrentStep = stepKey === activeStepKey.value;
@@ -5775,6 +5763,15 @@ async function handleSave() {
       // 修复策略：sb 只来自当前步骤自己的 allFlowNodeData[stepKey].basic，缺失字段走
       // 按 stepKey 隔离的 xxxConfigs[stepKey]，绝对不回退到顶层 ref（那是其他步骤的值）。
       const sb = isCurrentStep ? curFlowNodeData.value?.basic || {} : nodeData.basic || {};
+
+      // 20261110-chenweihua：静默落库的目标步骤都是「DB 里还没有配置行」的新步骤，
+      // 其 nodeData.basic 为空，真正可用的默认值在按 stepKey 隔离的缓存里
+      // （由 initStepTabCachesWithDefaults 写入）。这里仅在这种场景退回缓存，
+      // 保证默认基本选项/意见框也一起落库；正常手动保存的取值逻辑完全不变，
+      // 避免把默认值写到「历史已有配置但用户本次没打开」的步骤上。
+      const seedDefaults = onlyStepIds !== null;
+      const cachedBasicOpt = seedDefaults ? basicOptionsMap.value[stepKey] || {} : {};
+      const cachedOpinion = seedDefaults ? opinionConfigs.value[stepKey] || {} : {};
 
       // 旧的 basicOptsMap / visibilityMap / timeLimitMap / publicAttMap / efficiencyMap / iconMap
       // 变量已被新逻辑取代（直接用 hasKey + getOrUndefined），这里不再定义。
@@ -5804,7 +5801,7 @@ async function handleSave() {
       // helper：值存在则返回值，否则返回 undefined（绝不发默认值！）
       const val = (v: any): any => (v == null ? undefined : v);
 
-      const basicOpts = sb.options || {};
+      const basicOpts = sb.options || cachedBasicOpt;
       const vis = visibilityConfigs.value[stepKey] || {};
       const tl = timeLimitConfigs.value[stepKey] || {};
       const limitVal = sb.limitTime || {};
@@ -5827,15 +5824,19 @@ async function handleSave() {
         // 需要 stepSet 的读取方（useStepFormFieldCascade）走的是 model-steps 接口，与本载荷无关。
 
         // ====== Tab 1 - 意见框（String，未设置 → undefined）======
-        opinionName: val(sb.opinionName ?? sb.customOpinionName),
-        opinionTip: val(sb.opinionTip),
-        opinionStyle: val(sb.opinionStyle),
+        // seedDefaults 时 nodeData.basic 为空，退回按 stepKey 隔离的默认意见配置
+        opinionName: val(sb.opinionName ?? sb.customOpinionName ?? cachedOpinion.customOpinionName),
+        opinionTip: val(sb.opinionTip ?? cachedOpinion.opinionTip),
+        opinionStyle: val(sb.opinionStyle ?? cachedBasicOpt.opinionStyle),
         // 评价名称 / 反馈文案 / 通知时间：BasicOptionsPanel 可编辑且后端 evaluate_name /
         // feedback_copywriting / notice_time 三列已就绪，此前漏发导致填了保存不上（2026-10-16 审计 N1）。
         // noticeTime 是 INTEGER 列，UI 侧是字符串，空串按"未设置"处理以免用 0 覆盖库中原值。
-        evaluateName: val(sb.evaluateName),
-        feedbackCopywriting: val(sb.feedbackCopywriting),
-        noticeTime: sb.noticeTime === '' || sb.noticeTime == null ? undefined : num(sb.noticeTime),
+        evaluateName: val(sb.evaluateName ?? cachedOpinion.evaluateName),
+        feedbackCopywriting: val(sb.feedbackCopywriting ?? cachedOpinion.feedbackCopywriting),
+        noticeTime: (() => {
+          const raw = sb.noticeTime ?? cachedOpinion.noticeTime;
+          return raw === '' || raw == null ? undefined : num(raw);
+        })(),
 
         // ====== Tab 1 - 基本选项（Integer 0/1，未设置 → undefined）======
         firstStep: undefined, // 前端不感知此字段，统一由后端默认值兜底
@@ -5860,11 +5861,11 @@ async function handleSave() {
         requiredOpinion: num(basicOpts.requiredOpinion),
         agreeRequired: num(basicOpts.agreeRequired),
         disagreeRequired: num(basicOpts.disagreeRequired),
-        menuTypeId: val(sb.menuTypeId),
+        menuTypeId: val(sb.menuTypeId ?? (cachedBasicOpt.menuTypeId || undefined)),
 
         // ====== Tab 1 - PC 步骤条样式 ======
-        pcStepPosition: val(sb.pcStepShowPosition ?? sb.pcStepPosition),
-        pcStepStyle: val(sb.pcStepShowStyle ?? sb.pcStepStyle),
+        pcStepPosition: val(sb.pcStepShowPosition ?? sb.pcStepPosition ?? cachedBasicOpt.pcStepShowPosition),
+        pcStepStyle: val(sb.pcStepShowStyle ?? sb.pcStepStyle ?? cachedBasicOpt.pcStepShowStyle),
 
         // ====== Tab 1 - 可见性（JSON 字符串，必须发字符串或 undefined）======
         // 关键：只有 visibilityConfigs 有这个 stepKey 时才构造字符串，否则 undefined 让后端保留 DB
@@ -6089,9 +6090,12 @@ async function handleSave() {
       };
     });
 
-    // 【20260805-新增】版本确认弹窗
+    // 没有可提交的步骤（如 steps 尚未加载）时直接结束，避免后端因 savedStepIds 为空返回异常
+    if (saveSteps.length === 0) return;
+
+    // 【20260805-新增】版本确认弹窗（静默落库不打扰用户）
     const { $dialog } = window as any;
-    if ($dialog) {
+    if (!silent && $dialog) {
       // 计算有变化的步骤数量
       const changedCount = saveSteps.filter(step => {
         const cache = allFlowNodeData.value[step.stepId];
@@ -6151,7 +6155,7 @@ async function handleSave() {
       //    这里不再重复弹窗，避免双 toast；
       //  - 其余 HTTP 错误优先取后端 R 包装里的 msg，避免只显示"未知错误"把真实原因（如 404/409）盖掉。
       const httpStatus = (saveRes.error as any)?.response?.status;
-      if (httpStatus !== 412) {
+      if (!silent && httpStatus !== 412) {
         const backendMsg = (saveRes.error as any)?.response?.data?.msg;
         message.error(`保存失败：${backendMsg || (saveRes.error as any)?.message || '未知错误'}`);
       }
@@ -6165,7 +6169,7 @@ async function handleSave() {
     const savedCount = payload?.savedStepIds?.length ?? payload?.savedSteps?.length;
     if (!payload || savedCount == null || savedCount === 0) {
       console.error('[handleSave] 后端未返回 savedStepIds:', payload);
-      message.error('保存失败：返回数据格式异常');
+      if (!silent) message.error('保存失败：返回数据格式异常');
       return;
     }
 
@@ -6185,8 +6189,11 @@ async function handleSave() {
       lastLoadedUpdateTime.value = savedLatestUpdatedAt;
     }
 
-    message.success(`成功保存 ${savedCount} 个步骤`);
-    emit('success');
+    // 静默落库不提示、不触发父组件 success（避免「只是打开页面」就弹保存成功）
+    if (!silent) {
+      message.success(`成功保存 ${savedCount} 个步骤`);
+      emit('success');
+    }
 
     // 保存成功后，将刚发送的扁平字段（后端 StepPayload）回写到前端 cache 字典
     // 与 step 用户名/缓存回写到 allFlowNodeData，让用户切 Tab 时立刻看到保存的内容。
@@ -6381,7 +6388,39 @@ async function handleSave() {
   } catch (error) {
     console.error('[handleSave] 保存失败:', error);
   } finally {
-    saveLoading.value = false;
+    // 静默保存没有开启 loading，不能在这里误清理用户手动保存的 loading 状态
+    if (!silent) saveLoading.value = false;
+  }
+}
+
+/** 默认配置静默落库的运行标记：防止重复触发，也避免与用户手动保存交错执行 */
+let defaultPersistRunning = false;
+
+/**
+ * 20261110-chenweihua：把「从未配置过」步骤的前端默认配置静默落库。
+ *
+ * 背景：batch-get 用 emptyStepIds 表示该步骤在 fe_wf_step_setting_legacy 里没有配置行；
+ * 前端为了能正常渲染会临时补上兜底默认（如按钮默认勾选），于是页面上的勾选看起来
+ * 像是前端自己"打上"的，而不是来自后端。新建定义后第一次进入本页时，这里走一次
+ * 静默保存（只提交 emptyStepIds），把所有兜底默认配置写进 DB；此后每次进入页面，
+ * 勾选状态都真正来自后端返回。
+ *
+ * 说明：静默保存不弹确认框、不提示成功、不触发 success 事件，失败只记日志，
+ * 不影响页面正常使用（用户仍可手动点「保存配置」）。
+ *
+ * @param stepIds batch-get 返回的未配置步骤 ID
+ */
+async function persistDefaultStepSettings(stepIds: string[]) {
+  if (defaultPersistRunning) return;
+  const ids = stepIds.filter(id => typeof id === 'string' && id.length > 0);
+  if (ids.length === 0) return;
+  defaultPersistRunning = true;
+  try {
+    await handleSave({ silent: true, stepIds: ids });
+  } catch (e) {
+    console.warn('[persistDefaultStepSettings] 默认配置落库失败', e);
+  } finally {
+    defaultPersistRunning = false;
   }
 }
 
@@ -7085,6 +7124,19 @@ async function loadConfig() {
           const emptyStepIds = batchData?.emptyStepIds;
           if (Array.isArray(emptyStepIds)) {
             markEmptyStepsAsLoaded(emptyStepIds);
+            const emptyIds = (emptyStepIds as unknown[]).filter(
+              (id): id is string => typeof id === 'string' && id.length > 0
+            );
+            // 当前步骤若是「未配置」步骤，上面 reloadCurFlowNodeData 是在补默认之前执行的，
+            // 其 buttonConfig 还是空对象；这里再刷一次，保证保存时取到刚补全的默认按钮配置。
+            if (emptyIds.includes(activeStepKey.value)) {
+              reloadCurFlowNodeData();
+            }
+            // 20261110-chenweihua：把「从未配置过」步骤的兜底默认配置静默落库。
+            // 这样新建定义后第一次进入本页，默认配置就写进了 fe_wf_step_setting_legacy；
+            // 之后流程设置页上的勾选状态全部来自后端返回，而不是前端临时补值。
+            // 不 await：落库失败不影响页面渲染，用户仍可手动保存。
+            persistDefaultStepSettings(emptyIds);
           }
         } catch (e) {
           console.warn('[loadConfig] 批量加载配置失败，回退到 stepSets:', e);
