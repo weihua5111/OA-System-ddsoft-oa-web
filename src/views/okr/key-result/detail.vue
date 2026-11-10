@@ -33,6 +33,7 @@ import {
   fetchObjectiveById,
   fetchScoreByKr,
   finalizeScore,
+  linkTask,
   markBlockerResolving,
   removeBlocker,
   removeKeyResult,
@@ -42,6 +43,10 @@ import {
   withdrawBlockerEscalation
 } from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
+import RelatePickerModal from '@/components/RelatePickerModal.vue';
+import type { RelatePickedItem } from '@/components/relate-picker/modules';
+import type { Task } from '@/types/api/collab-task';
+import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import EmptyState from '@/views/okr/components/EmptyState.vue';
 import CheckinForm from '@/views/okr/components/CheckinForm.vue';
@@ -88,6 +93,17 @@ const showEdit = ref(false);
 const pendingBlockerId = ref<string | null>(null);
 const error = ref('');
 const checkinAnchor = ref<HTMLElement | null>(null);
+
+/** 「关联任务」/「新建任务」两个入口的弹框显隐，入口都在关联任务卡片的标题行右上角 */
+const showTaskPicker = ref(false);
+const showTaskForm = ref(false);
+
+/**
+ * 阻塞面板的实例引用。
+ * 20261110-chenweihua：「+ 登记阻塞」按钮上移到了卡片标题行，但登记表单的字段、校验与提交
+ * 仍留在面板内部，所以这里只借它 expose 出来的 `openCreate` 一个动作，不把表单逻辑搬到页面。
+ */
+const blockerPanelRef = ref<InstanceType<typeof KrBlockerPanel> | null>(null);
 
 const queryId = computed(() => {
   const raw = route.query.id;
@@ -263,6 +279,39 @@ function goObjective(): void {
 function goCheckinForm(): void {
   checkinAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
+
+/* ---------- 关联任务 / 新建任务 ---------- */
+
+/**
+ * 从通用选择器挑一条已有任务挂到本 KR。
+ *
+ * 20261110-chenweihua：不给 linkType，走后端默认的 support。
+ * milestone 的语义是「这条任务就是这个 KR 的里程碑」，那该由 KR 分解任务去写，
+ * 手工关联只是想表达「这个任务在支撑本 KR」，顺手写成里程碑会让分解率统计虚高。
+ */
+async function handleTaskPicked(items: RelatePickedItem[]): Promise<void> {
+  const target = kr.value;
+  const [picked] = items;
+  if (!target || !picked) return;
+  await runWrite(() => linkTask({ keyResultId: target.id, taskId: picked.id }), `已关联任务「${picked.title}」`);
+}
+
+/**
+ * 在本页新建的任务自动关联本 KR —— 用户在这张卡片上点的「新建」，
+ * 建完还要回列表找任务、再回来关联，等于这个入口白做了一半。
+ * TaskFormDrawer 保存成功后自己会关弹框，这里只补「关联」这一步。
+ * 关联失败不回滚任务：任务已落库且有独立价值，只如实提示即可。
+ */
+async function handleTaskCreated(task: Task): Promise<void> {
+  const target = kr.value;
+  if (!target || !task.id) return;
+  await runWrite(() => linkTask({ keyResultId: target.id, taskId: task.id }), '任务已创建并关联到本 KR');
+}
+
+/** 触发阻塞面板内的登记弹框（面板带 v-if，KR 未就绪时 ref 为空，?. 直接不响应） */
+function openBlockerCreate(): void {
+  blockerPanelRef.value?.openCreate();
+}
 </script>
 
 <template>
@@ -287,6 +336,18 @@ function goCheckinForm(): void {
     </SectionCard>
 
     <SectionCard title="关联任务" subtitle="🔴 任务进度为只读快照，任务完成不会自动写入 KR 指标">
+      <!--
+ 20261110-chenweihua：关联/新建任务的入口提到标题行右上角，和卡片标题贴在一起；
+           在这里新建的任务保存后自动挂到本 KR，不用再去任务列表找一趟 
+-->
+      <template #extra>
+        <NSpace :size="8" :wrap="false">
+          <NButton size="small" :disabled="readOnly || !kr" @click="showTaskPicker = true">关联任务</NButton>
+          <NButton size="small" type="primary" :disabled="readOnly || !kr" @click="showTaskForm = true">
+            新建任务
+          </NButton>
+        </NSpace>
+      </template>
       <KrTaskPanel
         v-if="kr"
         :tasks="tasks"
@@ -334,8 +395,15 @@ function goCheckinForm(): void {
 
     <div class="okr-page__grid">
       <SectionCard title="阻塞项" subtitle="阻塞解决不等于 KR 达成，仍需更新指标值">
+        <!-- 20261110-chenweihua：登记入口与卡片标题同行靠右，替代原先埋在面板里那一行的按钮 -->
+        <template #extra>
+          <NButton size="small" type="primary" :disabled="readOnly || !kr" @click="openBlockerCreate">
+            + 登记阻塞
+          </NButton>
+        </template>
         <KrBlockerPanel
           v-if="kr"
+          ref="blockerPanelRef"
           :blockers="blockers"
           :key-result-id="kr.id"
           :read-only="readOnly"
@@ -369,6 +437,22 @@ function goCheckinForm(): void {
       @update:show="showEdit = $event"
       @submit="submitEdit"
     />
+
+    <!--
+      20261110-chenweihua：任务选择器这里只开 task 一类。KR 关联项目/合同/日程等其余七类
+      要等后端通用关联表落地——现有的 fe_okr_task_link 只有 task_id 一列，存不下别的类型，
+      八个分类全放出来只会让用户选完点确认、却发现根本没地方写。
+    -->
+    <RelatePickerModal
+      :show="showTaskPicker"
+      :modules="['task']"
+      title="选择要关联的任务"
+      @update:show="showTaskPicker = $event"
+      @confirm="handleTaskPicked"
+    />
+
+    <!-- 与日历页左上角「新建任务」同一个抽屉；保存后由 handleTaskCreated 补上本 KR 的关联 -->
+    <TaskFormDrawer :show="showTaskForm" :task="null" @update:show="showTaskForm = $event" @saved="handleTaskCreated" />
   </div>
 </template>
 

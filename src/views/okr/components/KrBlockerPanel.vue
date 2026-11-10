@@ -98,6 +98,14 @@ function openCreate(): void {
   showCreate.value = true;
 }
 
+/**
+ * 20261110-chenweihua：详情页把「+ 登记阻塞」按钮放到了卡片标题行右上角，
+ * 但登记表单的字段、校验与提交都在本组件里 —— 上移按钮不等于上移整个表单，
+ * 那样做会让详情页凭空多出一坨阻塞字段逻辑。只暴露这一个「打开弹框」的动作，
+ * 依赖方向仍然是「父 → 子触发」，子组件不反向依赖父组件。
+ */
+defineExpose({ openCreate });
+
 /** 打开登记负责人选择器（可选，确认空列表即清空） */
 function openCreateOwner(): void {
   createUserSelectorRef.value?.show(
@@ -263,12 +271,16 @@ function escalationText(blocker: OkrBlocker): string {
 
 <template>
   <div class="okr-blocker-panel">
-    <NSpace align="center" justify="space-between" class="okr-blocker-panel__bar">
+    <!--
+      20261110-chenweihua：「+ 登记阻塞」按钮从这一行挪到了卡片标题行的右上角（由详情页放进
+      SectionCard 的 #extra 插槽），登记入口从此与「阻塞项」这个标题贴在一起，不用再往下找一行。
+      这里只留计数，登记动作由父页通过 ref 调 openCreate 触发，表单与提交逻辑仍在本组件内不外泄。
+    -->
+    <div class="okr-blocker-panel__bar">
       <span class="okr-blocker-panel__count">
         未了结 {{ openBlockers.length }} 个 · 已了结 {{ settledBlockers.length }} 个
       </span>
-      <NButton size="small" type="primary" :disabled="readOnly || !keyResultId" @click="openCreate">+ 登记阻塞</NButton>
-    </NSpace>
+    </div>
 
     <EmptyState v-if="!loading && !blockers.length" description="该 KR 暂无阻塞项" size="small" />
 

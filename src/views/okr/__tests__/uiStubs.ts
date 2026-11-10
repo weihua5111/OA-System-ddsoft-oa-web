@@ -249,5 +249,13 @@ export const naiveStubs = {
   UserSelector: SelectorStub,
   DeptSelectorModal: SelectorStub,
   // FileUpload 内部用 JSX 写提示文案，vitest 没挂 JSX 转换器，真组件一挂载就报 React is not defined
-  FileUpload: createShellStub('FileUpload')
+  FileUpload: createShellStub('FileUpload'),
+  /**
+   * 20261110-chenweihua：KR 详情页挂了「新建任务」抽屉（与日历页共用同一个组件）。
+   * 它 setup 第一行就是 useMessage()，而线上消息由 app-provider 的 NMessageProvider 提供、
+   * 单测的裸 mount 没有这层祖先，真组件一挂载就抛「No outer n-message-provider」把整页带崩；
+   * 且它打开时要拉人员、任务候选、项目选项三类数据，属于集成测试范畴。
+   * 本页用例只关心「点新建有没有把抽屉打开」，替身足矣。
+   */
+  TaskFormDrawer: createShellStub('TaskFormDrawer')
 } as unknown as Stubs;
