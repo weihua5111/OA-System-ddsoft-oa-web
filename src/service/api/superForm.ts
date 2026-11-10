@@ -151,6 +151,20 @@ export function fetchSuperFormInstanceListMeta(configId: string) {
   });
 }
 
+/**
+ * 刷新物理表列名缓存
+ *
+ * 20261110-chenweihua：列名带 5 分钟缓存（省 pg_catalog 查询），
+ * 表单里新增字段后点「刷新字段」就能立刻看到新列，不用干等缓存过期。
+ */
+export function refreshSuperFormInstanceColumns(configId: string) {
+  return request<SuperFormInstanceListMeta>({
+    url: '/superform/instance/refresh-columns',
+    method: 'post',
+    params: { configId }
+  });
+}
+
 /** 查询实例详情（含配置、主表表单内容与数据、tab 定义） */
 export function fetchSuperFormInstanceDetail(id: string) {
   return request<SuperFormInstanceDetail>({

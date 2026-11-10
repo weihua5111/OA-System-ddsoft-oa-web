@@ -144,9 +144,15 @@ defineExpose({ getMainFormValue, getTableDrafts });
 </script>
 
 <template>
+  <!--
+    20261109-chenweihua：display-directive="show:lazy" —— naive-ui 页签默认是 "if"，
+    切走的页签会被**销毁**：主表单里填的内容、业务页签里缓存的待关联记录、切表格行草稿时
+    展开的弹框，全都跟着组件一起被卸载，用户切个页签回来内容就没了。
+    "show:lazy" = 首次激活才渲染，之后保持挂载（只隐藏），内容与草稿都留着。
+  -->
   <NTabs :value="activeTab" type="line" class="create-tabs" @update:value="activeTab = $event">
     <!-- 主表表单 -->
-    <NTabPane name="main" tab="主表单">
+    <NTabPane name="main" tab="主表单" display-directive="show:lazy">
       <div class="create-tabs__pane create-tabs__pane--form">
         <SuperFormMainForm
           v-if="mainFormId"
@@ -166,6 +172,7 @@ defineExpose({ getMainFormValue, getTableDrafts });
       :key="tab.configId"
       :name="`table-${tab.configId}`"
       :tab="tableTabName(tab.configId)"
+      display-directive="show:lazy"
     >
       <div class="create-tabs__pane create-tabs__pane--fixed">
         <AvueTableCrud :data-source="tab.source" :avue-config-id="tab.configId" :show-title="false" embedded />
@@ -173,7 +180,7 @@ defineExpose({ getMainFormValue, getTableDrafts });
     </NTabPane>
 
     <!-- 业务页签：复用各业务域原组件（草稿模式） -->
-    <NTabPane v-for="biz in bizTypes" :key="biz" :name="biz" :tab="BIZ_TAB_LABEL[biz]">
+    <NTabPane v-for="biz in bizTypes" :key="biz" :name="biz" :tab="BIZ_TAB_LABEL[biz]" display-directive="show:lazy">
       <div class="create-tabs__pane create-tabs__pane--fixed">
         <SuperFormTaskTab
           v-if="biz === 'task'"

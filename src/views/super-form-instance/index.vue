@@ -32,7 +32,8 @@ import {
   fetchSuperFormInstanceDetail,
   fetchSuperFormInstanceListMeta,
   fetchSuperFormInstancePage,
-  fetchUpdateSuperFormInstance
+  fetchUpdateSuperFormInstance,
+  refreshSuperFormInstanceColumns
 } from '@/service/api/superForm';
 import { formContentView } from '@/service/api/formDesign/formDesign';
 import type {
@@ -185,6 +186,37 @@ function onListViewChange(value: 'all' | 'shared') {
   handleSearch();
 }
 
+/**
+ * 20261110-chenweihua：刷新物理表列名缓存。
+ * <p>
+ * 列名来自 pg_catalog 并带 5 分钟缓存（省查询），
+ * 在表单里新增字段后，物理表要等保存数据时才补列 ——
+ * 用户不想干等缓存过期，点这个按钮立刻失效并重新拉列。
+ */
+const refreshing = ref(false);
+async function handleRefreshColumns() {
+  if (!routeConfigId.value) {
+    message.warning('当前没有选中配置，无法刷新字段');
+    return;
+  }
+  refreshing.value = true;
+  try {
+    const { error } = await refreshSuperFormInstanceColumns(routeConfigId.value);
+    if (error) {
+      message.error(error.message || '刷新字段失败');
+      return;
+    }
+    await loadMeta();
+    handleSearch();
+    message.success('字段已刷新');
+  } catch {
+    // 请求封装会 re-throw 业务失败，这里兜底提示
+    message.error('刷新字段失败');
+  } finally {
+    refreshing.value = false;
+  }
+}
+
 /** NSelect 抛出的值类型比本页的 'all' | 'shared' 宽，收敛后再走原有逻辑（筛选含义不变） */
 function onListViewSelectChange(value: string | number | null) {
   onListViewChange(value === 'shared' ? 'shared' : 'all');
@@ -202,7 +234,10 @@ function handlePageSizeChange(size: number) {
 }
 
 // ===================== 配置下拉 =====================
-const configOptions = ref<{ label: string; value: string }[]>([]);
+/**
+ * 20261109-chenweihua：删掉了 configOptions —— 配置选择器早就从弹框里去掉了，
+ * 这份下拉数据留着没人用（死代码）。
+ */
 const configMap = ref<Record<string, string>>({});
 /** 配置详情缓存：主表表单 / 标题字段 / 折叠字段只在详情里给全 */
 const configDetailMap = ref<Record<string, SuperFormConfig>>({});
@@ -217,10 +252,6 @@ const configRowMap = ref<Record<string, SuperFormConfig>>({});
 async function loadSelectSources() {
   const configRes = await fetchSuperFormConfigPage({ pageNum: 1, pageSize: 999 });
   if (!configRes.error && Array.isArray(configRes.data?.rows)) {
-    configOptions.value = configRes.data.rows.map((item: SuperFormConfig) => ({
-      label: item.configName || String(item.id),
-      value: String(item.id)
-    }));
     configMap.value = {};
     configRowMap.value = {};
     configRes.data.rows.forEach((item: SuperFormConfig) => {
@@ -782,6 +813,7 @@ onActivated(() => {
               class="inst-view-select"
               @update:value="onListViewSelectChange"
             />
+            <NButton size="small" :loading="refreshing" @click="handleRefreshColumns">刷新字段</NButton>
             <NButton type="primary" @click="handleAdd">新建</NButton>
           </NSpace>
         </div>

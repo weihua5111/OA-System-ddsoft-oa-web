@@ -30,6 +30,10 @@ interface RuleItem {
   hidden?: boolean;
   props?: {
     rule?: RuleItem[];
+    /** 控件自身的 type（密码框是 props.type === 'password'） */
+    type?: string;
+    /** 控件默认值（设计器可能写成 value 或 props.defaultValue） */
+    defaultValue?: unknown;
   };
   [key: string]: unknown;
 }
@@ -153,9 +157,19 @@ const allFieldsCollapsed = computed(() => {
  * <p>
  * 不能直接改原树：原始规则还要用来算「哪些字段被折叠」，
  * 而且展开时要在同一棵树上把 hidden 去掉。
+ * <p>
+ * 20261110-chenweihua：顺带**剔除密码类字段的默认值**。
+ * <p>
+ * 实测（form_id=2 的主表表单）：设计器里给「密码输入框」配了默认值 admin123，
+ * form-create 会把 rule.value 当作字段初始值，于是
+ * ① 新建实例时密码框被预填 admin123；
+ * ② 提交时这个值被**明文写进业务主表**（fe_frm_fd_2_v1 里已有 6 行是 admin123）。
+ * 业务表单不是登录表单，默认值里带口令属于设计期事故，
+ * 这里在渲染层兜底：密码类字段一律不取默认值（用户真要填，仍可自己输入）。
  */
 const renderRules = computed<RuleItem[]>(() => {
   const cloned = JSON.parse(JSON.stringify(formContent.value.rule ?? [])) as RuleItem[];
+  stripPasswordDefaults(cloned);
   const hidden = collapsedFieldIds.value;
   if (hidden.size === 0) {
     return cloned;
@@ -175,6 +189,32 @@ const renderRules = computed<RuleItem[]>(() => {
   walk(cloned);
   return cloned;
 });
+
+/** 是否是密码类字段（form-create 的密码框：type='input' + props.type='password'，或独立的 password 控件） */
+function isPasswordRule(item: RuleItem): boolean {
+  if (!item) return false;
+  if (item.type === 'password') return true;
+  return item.type === 'input' && item.props?.type === 'password';
+}
+
+/** 递归剔除密码类字段的默认值（含 group 嵌套子字段） */
+function stripPasswordDefaults(items: RuleItem[]): void {
+  for (const item of items ?? []) {
+    if (!item) {
+      // eslint-disable-next-line no-continue
+      continue;
+    }
+    if (isPasswordRule(item)) {
+      delete item.value;
+      if (item.props) {
+        delete item.props.defaultValue;
+      }
+    }
+    if (item.props?.rule) {
+      stripPasswordDefaults(item.props.rule);
+    }
+  }
+}
 
 /**
  * 传给渲染器的初始值：外部值 + 切换时带过来的值。
@@ -353,7 +393,13 @@ watch(
 </script>
 
 <template>
-  <div class="super-form-main-form">
+  <!--
+    20261109-chenweihua：autocomplete="off" —— 浏览器会把「记住密码」里的账号密码
+    自动填进表单的第一个文本框和密码框，新建实例时这些值会被**一起存进库**
+    （实测：输入框被填成 admin、密码输入框被填成 admin123）。
+    业务表单不是登录表单，不该接受浏览器自动填充。
+  -->
+  <div class="super-form-main-form" autocomplete="off">
     <NSpin v-if="loading" size="small" />
     <NAlert v-else-if="loadError" type="error" :title="loadError" />
     <NEmpty v-else-if="formContent.rule.length === 0" description="该表单未配置任何字段" />

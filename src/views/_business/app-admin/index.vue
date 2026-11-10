@@ -824,6 +824,22 @@ function clearScreenshot(target: typeof pcScreenshots, index: number) {
   target.value[index] = '';
 }
 
+/**
+ * 20261110-chenweihua：把列表类接口的返回值统一抽成数组。
+ * <p>
+ * 这些接口的形状不统一：字典类返回数组，而
+ * /fe/tableDesign/findPage、/workflow/definition/published 返回的是分页对象
+ * （{total, list:[...]}）。直接 .map 会抛「xxx.map is not a function」，
+ * 且这一抛会让后面的下拉选项全部赋值不上——首页下拉集体空白。
+ */
+function toList(data: any): any[] {
+  if (Array.isArray(data)) return data;
+  if (data && Array.isArray(data.list)) return data.list;
+  if (data && Array.isArray(data.rows)) return data.rows;
+  if (data && Array.isArray(data.records)) return data.records;
+  return [];
+}
+
 async function loadLegacyOptions() {
   const toOptions = (items: any[] = []): any[] =>
     items.map(item => ({
@@ -845,26 +861,35 @@ async function loadLegacyOptions() {
     ]
   );
   if (linkRes.status === 'fulfilled' && linkRes.value.data?.length)
-    linkTypeOptions.value = toOptions(linkRes.value.data as any[]);
+    linkTypeOptions.value = toOptions(toList(linkRes.value.data));
   if (modeRes.status === 'fulfilled' && modeRes.value.data?.length)
-    openModeOptions.value = toOptions(modeRes.value.data as any[]);
-  if (appTypeRes.status === 'fulfilled') appTypeOptions.value = toOptions(appTypeRes.value.data as any[]);
-  if (industryRes.status === 'fulfilled') industryOptions.value = toOptions(industryRes.value.data as any[]);
+    openModeOptions.value = toOptions(toList(modeRes.value.data));
+  if (appTypeRes.status === 'fulfilled') appTypeOptions.value = toOptions(toList(appTypeRes.value.data));
+  if (industryRes.status === 'fulfilled') industryOptions.value = toOptions(toList(industryRes.value.data));
+  // 20261110-chenweihua：这些列表接口的返回形状不统一 —— 有的是数组，
+  // 有的是分页对象（/fe/tableDesign/findPage 与 /workflow/definition/published
+  // 返回的是 {total, list:[...]}）。直接 .map 会抛
+  // 「tableRes.value.data.map is not a function」，而且这一抛会让后面的
+  // selector/menu/flow 选项全部赋值不上——首页下拉集体空白。
+  // 统一先抽成数组再处理，形状不认识就当空列表。
   if (tableRes.status === 'fulfilled')
-    tableOptions.value = (tableRes.value.data || []).map(item => ({ label: item.tableName, value: item.formId }));
+    tableOptions.value = toList(tableRes.value.data).map(item => ({
+      label: item.formName || item.tableName || String(item.formId ?? ''),
+      value: item.formId
+    }));
   if (selectorRes.status === 'fulfilled')
-    selectorOptions.value = (selectorRes.value.data || []).map(item => ({
+    selectorOptions.value = toList(selectorRes.value.data).map(item => ({
       label: item.name,
       value: item.orderId,
       type: item.type
     }));
   if (menuRes.status === 'fulfilled')
-    menuOptions.value = (menuRes.value.data || []).map(item => ({ label: item.name, value: item.id }));
+    menuOptions.value = toList(menuRes.value.data).map(item => ({ label: item.name, value: item.id }));
   if (flowRes.status === 'fulfilled')
-    flowOptions.value = (flowRes.value.data || []).map(item => ({
+    flowOptions.value = toList(flowRes.value.data).map(item => ({
       label: item.name,
       value: item.id,
-      modelid: item.modelid
+      modelid: item.modelid ?? item.key
     }));
 }
 

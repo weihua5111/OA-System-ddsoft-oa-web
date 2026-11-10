@@ -318,11 +318,17 @@ watch(
            移到内容区左边，内容在右边，表格区不再重复出现标题 
 -->
       <NCard v-if="detail" class="tab-card" :bordered="false">
+        <!--
+          20261109-chenweihua：display-directive="show:lazy" ——
+          naive-ui 页签默认 "if" 会把切走的页签销毁（表格重新拉一遍、页签内编辑状态全丢），
+          "show:lazy" 是首次激活才渲染、之后保持挂载。
+        -->
         <NTabs v-model:value="activeTab" type="line" placement="left" animated class="vertical-tabs">
           <NTabPane
             v-for="tab in tabs"
             :key="`${tab.type}-${tab.configId ?? ''}`"
             :name="`${tab.type}-${tab.configId ?? ''}`"
+            display-directive="show:lazy"
           >
             <template #tab>
               {{

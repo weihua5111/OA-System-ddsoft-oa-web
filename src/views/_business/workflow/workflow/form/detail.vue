@@ -403,6 +403,44 @@ function summarizeValue(v: any): string {
 }
 
 /**
+ * 20261111-chenweihua：递归收集 form-create 规则里的「字段名 → 中文标题」。
+ * <p>表单设计自动生成的字段名形如 Flllmsec27dzaec，直接写进操作日志用户无法识别，
+ * 必须先翻译成设计时配置的 title（如「选择器」「评分」）再展示。</p>
+ */
+function collectRuleLabels(rules: any[] | undefined, out: Record<string, string>) {
+  if (!Array.isArray(rules)) return;
+  for (const item of rules) {
+    if (!item) continue;
+    const field = item.field || item.name;
+    const title = item.title || item.label;
+    if (typeof field === 'string' && field && typeof title === 'string' && title.trim()) {
+      out[field] = title.trim();
+    }
+    // 分组/子表单的规则挂在 props.rule、rule 或 children 下，需要递归
+    collectRuleLabels(item.props?.rule, out);
+    collectRuleLabels(item.rule, out);
+    collectRuleLabels(item.children, out);
+  }
+}
+
+/**
+ * 20261111-chenweihua：汇总当前流程所有表单（单表单 + 多表单 tab）的字段标题，
+ * 供表单字段变更日志使用；拿不到标题时回退为字段名本身。
+ */
+function buildFormFieldLabels(): Record<string, string> {
+  const cfg: any = (profile.value as any)?.formConfig || {};
+  const out: Record<string, string> = {};
+  collectRuleLabels(cfg.rules, out);
+  if (Array.isArray(cfg.formList)) {
+    for (const f of cfg.formList) {
+      collectRuleLabels(f?.rules, out);
+      collectRuleLabels(f?.formConfig?.rules, out);
+    }
+  }
+  return out;
+}
+
+/**
  * 计算表单字段变化（生成日志内容）
  * 返回格式：[{field, label, before, after, large?}, ...]
  * 20260801-新增：当字段为"过大嵌套对象"时只标记 large=true，渲染层只显示字段名 + 简述。
@@ -1888,7 +1926,8 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     // 3. 记录操作日志（diff 方式：比较变化前后）
     // ================================================================
     // 3a. 表单字段变化：复用保存时已拿到的 finalFormData，确保与上送后端的数据一致
-    const formFieldChanges = calcFormFieldChanges(initFormData.value, finalFormData);
+    // 20261111-chenweihua：带上字段中文标题映射，日志里不再出现 Flllmsec27dzaec 这类编码
+    const formFieldChanges = calcFormFieldChanges(initFormData.value, finalFormData, buildFormFieldLabels());
 
     // 3b. 附件变化
     const currentInitUrls = initAttachmentList.value;
@@ -2537,9 +2576,13 @@ async function changeUrgency() {
     }
     message.success('紧急程度已更新');
     // 20260731-追加：记录修改紧急程度日志
-    await recordOperationLog('CHANGE_URGENCY', `将紧急程度从 ${oldUrgency || '未知'} 改为 ${englishUrgency}`, {
-      oldUrgency,
-      newUrgency: englishUrgency
+    // 20261111-chenweihua：日志里一律写中文名，不写 very_urgent / urgent 这类后端枚举值，
+    // 否则用户看到的是存储码而不是刚才选中的中文选项。
+    const oldUrgencyCn = oldUrgency ? EN_TO_CN[oldUrgency] || oldUrgency : '一般';
+    const newUrgencyCn = flowInstUrgency.value || toChineseUrgency(englishUrgency);
+    await recordOperationLog('CHANGE_URGENCY', `将紧急程度从 ${oldUrgencyCn} 改为 ${newUrgencyCn}`, {
+      oldUrgency: oldUrgencyCn,
+      newUrgency: newUrgencyCn
     });
   } catch (e: any) {
     console.error('[detail] 修改紧急程度失败:', e);

@@ -570,12 +570,12 @@ onMounted(async () => {
   background: transparent;
 }
 
-/* 预览页铺满屏幕宽度：不留左右内边距、不限宽、不居中 */
+/* 预览页：增加左右边距 */
 .container {
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: 0;
+  padding: 0 16px;
   box-sizing: border-box;
 }
 
