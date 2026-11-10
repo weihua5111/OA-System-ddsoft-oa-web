@@ -94,6 +94,9 @@ export const OBJECTIVES = [
     projectId: null,
     projectNo: null,
     isPublic: '1',
+    // 20261110-chenweihua:需求 8 的「指定成员可见」夹具 —— 名单只有 id 没有姓名（后端协作人表只存 user_id）
+    visibility: 'specified',
+    collaboratorIds: ['u2', 'u3'],
     abandonReason: null,
     sortOrder: '1',
     createTime: NOW,

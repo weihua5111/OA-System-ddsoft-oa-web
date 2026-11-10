@@ -24,8 +24,21 @@ import ObjectiveKrQuickRows from '@/views/okr/components/ObjectiveKrQuickRows.vu
 import { serializeAttachments, toUploadFileList } from '@/views/okr/utils/attach';
 import { parsePeople, peopleNames, serializePeople } from '@/views/okr/utils/people';
 import { notifyError, notifyWarn } from '@/views/okr/utils/notify';
-import { KR_TYPE_LABEL } from '@/types/api/okr';
-import type { BoolFlag, KrDirection, KrType, OkrCycle, OkrObjective, OkrObjectiveCmd, OkrTeam } from '@/types/api/okr';
+import {
+  KR_TYPE_LABEL,
+  OBJECTIVE_VISIBILITY_DEFAULT,
+  OBJECTIVE_VISIBILITY_LABEL,
+  OBJECTIVE_VISIBILITY_ORDER
+} from '@/types/api/okr';
+import type {
+  KrDirection,
+  KrType,
+  ObjectiveVisibility,
+  OkrCycle,
+  OkrObjective,
+  OkrObjectiveCmd,
+  OkrTeam
+} from '@/types/api/okr';
 import type { OkrPerson } from '@/views/okr/utils/people';
 import type { DeptItem } from '@/components/DeptSelectorModal.vue';
 
@@ -68,8 +81,8 @@ const submitting = ref(false);
 
 /**
  * 🔴 表单类型按 `OkrObjectiveCmd` 的字段收窄来写，不靠字符串字面量推断：
- * 后端 `objectiveType` 是 `KrType`、`isPublic` 是 `char(1)` 的 `'0'|'1'`，
- * 而 reactive 会把这两项推断成 `string`，提交时 TS2322「string 不能赋给 KrType/BoolFlag」。
+ * 后端 `objectiveType` 是 `KrType`、`visibility` 是六档码值，
+ * 而 reactive 会把它们推断成 `string`，提交时 TS2322「string 不能赋给 KrType/ObjectiveVisibility」。
  */
 interface ObjectiveForm {
   title: string;
@@ -83,7 +96,11 @@ interface ObjectiveForm {
   deptName: string;
   objectiveType: KrType;
   weight: number;
-  isPublic: BoolFlag;
+  /**
+   * 可见性档位（需求 8）。取代了原先的「对外公开」开关：`is_public` 由后端按档位反推
+   * （只有 public_wall 为 '1'），界面上留两个入口等于让同一个事实有两份说法。
+   */
+  visibility: ObjectiveVisibility;
   sortOrder: number;
   description: string;
 }
@@ -98,7 +115,7 @@ const form = reactive<ObjectiveForm>({
   deptName: '',
   objectiveType: 'committed',
   weight: 0,
-  isPublic: '1',
+  visibility: OBJECTIVE_VISIBILITY_DEFAULT,
   sortOrder: 0,
   description: ''
 });
@@ -107,13 +124,31 @@ const form = reactive<ObjectiveForm>({
 const attachFiles = ref<UploadFileInfo[]>([]);
 
 /**
- * 参与人 / 抄送人名单也按数组单独存：它们是多选结果（不是标量），
- * 直接塞进 reactive 表单会丢掉「删掉某一个人」这类操作；提交时统一序列化成 JSON 文本。
+ * 参与人 / 抄送人 / 指定成员名单都按数组单独存：它们是多选结果（不是标量），
+ * 直接塞进 reactive 表单会丢掉「删掉某一个人」这类操作；前两份提交时序列化成 JSON 文本，
+ * 指定成员那份提交成 id 数组（后端存关联表，不存快照姓名）。
  */
 const participants = ref<OkrPerson[]>([]);
 const ccPeople = ref<OkrPerson[]>([]);
-/** 人员选择器只有一个实例（第二个 ref），用这个标记决定回填到哪一份名单 */
-const peopleTarget = ref<'participant' | 'cc'>('participant');
+const specifiedMembers = ref<OkrPerson[]>([]);
+/**
+ * 🔴 名单是否「可信」：只有从后端带回了 collaboratorIds，或用户在本弹框里选过人，
+ * 才提交 collaboratorIds 覆盖后端名单。
+ * 实例 tab 之类的数据源不带协作人名单，若一律提交就会把别人已有的指定成员清空——
+ * 这类「改标题顺手清空名单」的丢数据，界面上完全看不出来。
+ */
+const specifiedRosterKnown = ref(false);
+/**
+ * 🔴 档位是否可信（与 specifiedRosterKnown 同一类问题，同一类防误写）。
+ * 新建时当然可信；编辑时只有数据源真的带回 `visibility` 才算可信 ——
+ * 实例 tab 的目标行来自超级表单的记录投影，没带这一列，照样提交 `dept_sub`
+ * 就等于「打开改个标题，把别人的『仅自己可见』变成全部门可见」。
+ * 用户在上下拉里亲手选过一次也算可信：他的选择就是新答案。
+ */
+const visibilityKnown = ref(false);
+type PeopleTarget = 'participant' | 'cc' | 'specified';
+/** 多选人员选择器只有一个实例，用这个标记决定这次回填到哪一份名单 */
+const peopleTarget = ref<PeopleTarget>('participant');
 
 /**
  * 负责人 / 归属部门走选择器组件：NSelect 平铺下拉在人员多时要翻几百项，
@@ -123,7 +158,7 @@ const peopleTarget = ref<'participant' | 'cc'>('participant');
 const showDeptSelector = ref(false);
 /** 人员选择器是命令式弹框（组件内部管理显隐），只能通过 ref.show() 打开 */
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
-/** 参与人 / 抄送人共用的多选人员选择器（与负责人选择器分开，避免 limit=1 把名单裁成一个人） */
+/** 参与人 / 抄送人 / 指定成员共用的多选人员选择器（与负责人选择器分开，避免 limit=1 把名单裁成一个人） */
 const peopleSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 /** 部门选择器受控回显值（单选），只在打开时按当前 deptId 塞入一条 */
 const deptSelected = ref<DeptItem[]>([]);
@@ -137,6 +172,11 @@ const typeOptions: Array<{ label: string; value: KrType }> = [
   { label: KR_TYPE_LABEL.committed, value: 'committed' },
   { label: KR_TYPE_LABEL.aspirational, value: 'aspirational' }
 ];
+/** 可见性选项：顺序即「由窄到宽」，最后一档会同时把目标推上公开墙 */
+const visibilityOptions = OBJECTIVE_VISIBILITY_ORDER.map(code => ({
+  label: OBJECTIVE_VISIBILITY_LABEL[code],
+  value: code
+}));
 
 function openUserSelector(): void {
   userSelectorRef.value?.show();
@@ -171,18 +211,24 @@ function handleDeptConfirm(depts: DeptItem[]): void {
   form.deptName = first?.name ?? '';
 }
 
+/** 三份名单按 target 取当前值：写成 if 链而不是嵌套三元，读起来不用回溯条件 */
+function currentPeopleList(target: PeopleTarget): OkrPerson[] {
+  if (target === 'participant') return participants.value;
+  if (target === 'cc') return ccPeople.value;
+  return specifiedMembers.value;
+}
+
 /**
- * 打开参与人 / 抄送人选择器。
+ * 打开参与人 / 抄送人 / 指定成员选择器。
  * 带入当前名单是为了「再次点击时还能看到已选的人」，否则每次打开都从空开始，
  * 用户会以为选择被清空了。
  */
-function openPeopleSelector(target: 'participant' | 'cc'): void {
+function openPeopleSelector(target: PeopleTarget): void {
   peopleTarget.value = target;
-  const current = target === 'participant' ? participants.value : ccPeople.value;
-  peopleSelectorRef.value?.show(current);
+  peopleSelectorRef.value?.show(currentPeopleList(target));
 }
 
-/** 选择器回调：参与人 / 抄送人都可以是多人，按 peopleTarget 回填 */
+/** 选择器回调：三份名单都可以是多人，按 peopleTarget 回填 */
 function handlePeopleConfirm(users: Array<{ id: string | number; name: string }>): void {
   const list: OkrPerson[] = users.map(user => ({
     id: String(user.id),
@@ -190,13 +236,30 @@ function handlePeopleConfirm(users: Array<{ id: string | number; name: string }>
   }));
   if (peopleTarget.value === 'participant') {
     participants.value = list;
-  } else {
+  } else if (peopleTarget.value === 'cc') {
     ccPeople.value = list;
+  } else {
+    specifiedMembers.value = list;
+    // 用户亲手选过，这份名单就是完整真相，可以整份覆盖后端
+    specifiedRosterKnown.value = true;
   }
 }
 
 function setObjectiveType(value: string | number): void {
   form.objectiveType = value === 'aspirational' ? 'aspirational' : 'committed';
+}
+
+/**
+ * NSelect 回传的是宽类型，按档位表收窄。
+ * 未知码值直接忽略（绝不落进 cmd）：后端 `ofCode` 对未知值按「未声明」处理，
+ * 前端跟着猜一个档位只会把「数据里到底是哪档」这件事彻底搅浑。
+ */
+function setVisibility(value: string | number): void {
+  const code = String(value) as ObjectiveVisibility;
+  if (!OBJECTIVE_VISIBILITY_ORDER.includes(code)) return;
+  form.visibility = code;
+  // 用户亲手选过，这一档就是要写进后端的新答案
+  visibilityKnown.value = true;
 }
 
 /** 部门回显名称：优先用选择器刚选中的名字，其次按 deptId 在团队列表里找（编辑打开时 teams 可能还没回来） */
@@ -209,6 +272,18 @@ const deptDisplayName = computed(() => {
 const participantNames = computed(() => peopleNames(participants.value));
 const ccNames = computed(() => peopleNames(ccPeople.value));
 
+/**
+ * 指定成员输入框的回显文本。
+ * 🔴 后端协作人表只存 user_id（`@Translation` 不支持 List 字段），重开编辑时拿不到姓名，
+ * 这时只显示人数：把 19 位雪花 id 铺在界面上既读不出信息，也容易被误认成工号。
+ * 姓名在用户重新选择时由人员选择器带出。
+ */
+const specifiedNames = computed(() => {
+  const list = specifiedMembers.value;
+  if (list.length === 0) return '';
+  return list.every(item => item.name) ? peopleNames(list) : `已指定 ${list.length} 人`;
+});
+
 function resetForm(): void {
   form.title = '';
   form.cycleId = props.defaultCycleId;
@@ -219,12 +294,16 @@ function resetForm(): void {
   form.deptName = '';
   form.objectiveType = 'committed';
   form.weight = 0;
-  form.isPublic = '1';
+  form.visibility = OBJECTIVE_VISIBILITY_DEFAULT;
   form.sortOrder = 0;
   form.description = '';
   attachFiles.value = [];
   participants.value = [];
   ccPeople.value = [];
+  specifiedMembers.value = [];
+  specifiedRosterKnown.value = false;
+  // 新建：表单里的默认档就是要落库的档，没有「后端已有值」需要保护
+  visibilityKnown.value = true;
   krRowsRef.value?.reset();
 }
 
@@ -251,12 +330,17 @@ watch(
     form.deptName = '';
     form.objectiveType = target.objectiveType ?? 'committed';
     form.weight = target.weight;
-    form.isPublic = target.isPublic;
+    // 只有数据源真的带回 visibility 才认为档位可信（实例 tab 的记录投影没这一列，见 visibilityKnown）
+    visibilityKnown.value = Boolean(target.visibility);
+    form.visibility = target.visibility ?? OBJECTIVE_VISIBILITY_DEFAULT;
     form.sortOrder = target.sortOrder;
     form.description = target.description ?? '';
     attachFiles.value = toUploadFileList(target.attachJson);
     participants.value = parsePeople(target.participantJson);
     ccPeople.value = parsePeople(target.ccJson);
+    // 只有数据源真的带回 collaboratorIds（而不是「没这个字段」）才认为名单可信，见 ref 上的说明
+    specifiedRosterKnown.value = Array.isArray(target.collaboratorIds);
+    specifiedMembers.value = (target.collaboratorIds ?? []).map(id => ({ id: String(id), name: '' }));
   }
 );
 
@@ -322,6 +406,12 @@ async function submitWrite(): Promise<void> {
     notifyWarn('请选择所属周期');
     return;
   }
+  // 「指定成员可见」却一个人都没选，落库后只有作者自己能看见，与「仅自己可见」无异；
+  // 与其存出一个谁也读不出意图的档位，不如在提交前拦住。
+  if (form.visibility === 'specified' && specifiedMembers.value.length === 0) {
+    notifyWarn('「指定成员可见」需要先选择成员');
+    return;
+  }
   const cmd: OkrObjectiveCmd = {
     cycleId: form.cycleId,
     parentId: form.parentId || '0',
@@ -331,7 +421,14 @@ async function submitWrite(): Promise<void> {
     deptId: form.deptId || undefined,
     weight: form.weight,
     objectiveType: form.objectiveType,
-    isPublic: form.isPublic,
+    /**
+     * 可见性两列一律「不可信就不带键」，而不是带一个 undefined：
+     * 🔴 档位由后端按 `visibility` 反推 `is_public`（只有 public_wall 会进公开墙），
+     * 名单是全量覆盖，两者都是「null = 这一列不动」。带键的 undefined 在 JSON 序列化后才等价，
+     * 但源码里省掉键才能让上面的判定在读代码时就和线上载荷一致，也不用依赖序列化行为。
+     */
+    ...(visibilityKnown.value ? { visibility: form.visibility } : null),
+    ...(specifiedRosterKnown.value ? { collaboratorIds: specifiedMembers.value.map(item => item.id) } : null),
     sortOrder: form.sortOrder,
     // 编辑时总是提交完整附件数组，"[]" 表示用户把附件删光了，后端据此显式清空
     attachJson: serializeAttachments(attachFiles.value),
@@ -462,9 +559,26 @@ async function submitWrite(): Promise<void> {
             />
           </NFormItem>
         </NGridItem>
+        <NGridItem :span="2">
+          <NFormItem label="可见性">
+            <!--
+              六档由窄到宽（需求 8）。这里不再放「对外公开」开关：
+              is_public 是后端按档位反推的结果（只有 public_wall 为 '1'），
+              两个控件写同一个事实必然出现「开关关着、档位却是公开墙」这种自相矛盾的数据。
+            -->
+            <NSelect :value="form.visibility" :options="visibilityOptions" @update:value="setVisibility" />
+          </NFormItem>
+        </NGridItem>
         <NGridItem>
-          <NFormItem label="对外公开">
-            <NSwitch :value="form.isPublic === '1'" @update:value="form.isPublic = $event ? '1' : '0'" />
+          <NFormItem v-if="form.visibility === 'specified'" label="指定成员">
+            <!-- 收窄档：除了负责人/创建人，只有名单内的人能看，部门与上级经理的既有放行都会被它盖掉 -->
+            <NInput
+              class="objective-write-form__picker"
+              :value="specifiedNames"
+              placeholder="点击选择可见成员"
+              readonly
+              @click="openPeopleSelector('specified')"
+            />
           </NFormItem>
         </NGridItem>
         <NGridItem>
@@ -522,7 +636,7 @@ async function submitWrite(): Promise<void> {
 
     <!-- 人员 / 部门选择器：z-index 必须盖过外层 1040px 弹框（naive 默认 1200 会被压住） -->
     <UserSelector ref="userSelectorRef" :limit="1" :z-index="4000" @confirm="handleUserConfirm" />
-    <!-- 参与人 / 抄送人共用：limit=0 表示不限人数 -->
+    <!-- 参与人 / 抄送人 / 指定成员共用：limit=0 表示不限人数 -->
     <UserSelector ref="peopleSelectorRef" :limit="0" :z-index="4000" @confirm="handlePeopleConfirm" />
     <DeptSelectorModal
       :visible="showDeptSelector"

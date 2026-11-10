@@ -91,6 +91,42 @@ export const KR_TYPE_LABEL: Record<KrType, string> = {
 };
 
 /**
+ * 目标可见性档位：后端 `ObjectiveVisibilityEnum`（20261110，需求 8）。
+ *
+ * 中文与后端 enum 的 `label` 逐字一致。两点口径值得在前端也记住：
+ * 1. `private` / `specified` 是**收窄档**（能盖掉部门与协作人的既有放行），
+ *    其余四档是**叠加档**（只放大、不屏蔽上级经理的管辖）；
+ * 2. `is_public` 不是独立开关，而是由档位反推的唯一例外 —— 只有 `public_wall` 上公开墙，
+ *    所以表单里**不再单独提供「对外公开」开关**，否则同一件事在界面上有两个互相矛盾的真源。
+ */
+export type ObjectiveVisibility = 'private' | 'specified' | 'dept' | 'dept_sub' | 'company' | 'public_wall';
+
+export const OBJECTIVE_VISIBILITY_LABEL: Record<ObjectiveVisibility, string> = {
+  private: '仅自己可见',
+  specified: '指定成员可见',
+  dept: '仅本部门可见',
+  dept_sub: '本部门及下级可见',
+  company: '全公司可见',
+  public_wall: '全公司可见并上公开墙'
+};
+
+/**
+ * 展示顺序：由窄到宽，与后端 enum 的声明顺序一致。
+ * 单选控件按这个顺序排，用户从上往下就是「越往下看得越广」，不需要再读文案才知道强弱。
+ */
+export const OBJECTIVE_VISIBILITY_ORDER: ObjectiveVisibility[] = [
+  'private',
+  'specified',
+  'dept',
+  'dept_sub',
+  'company',
+  'public_wall'
+];
+
+/** 默认档：与后端 `ObjectiveVisibilityEnum.DEFAULT`（DEPT_SUB）和建表列 DEFAULT 同一口径 */
+export const OBJECTIVE_VISIBILITY_DEFAULT: ObjectiveVisibility = 'dept_sub';
+
+/**
  * 指标类型：后端 `KrMetricTypeEnum`。
  * 🔴 只有这 4 档 —— 前端曾经的「金额 / 时长」后端没有对应枚举，
  * 单位（¥、天、小时）由 `unit varchar(32)` 承载，与指标类型是两个维度，不要靠类型枚举硬凑。
@@ -358,6 +394,21 @@ export interface OkrObjective {
   projectId: string | null;
   projectNo: string | null;
   isPublic: BoolFlag;
+  /**
+   * 可见性档位（20261110，需求 8）。
+   * <p>
+   * 数据库列 NOT NULL DEFAULT 'dept_sub'，正常行一定有值；声明为可选是因为
+   * 超级表单实例的目标行来自另一条聚合接口，早期快照可能没带这一列。
+   * 🔴 缺失时按默认档（本部门及下级可见）显示，与后端的「未声明走既有数据权限口径」同形。
+   */
+  visibility?: ObjectiveVisibility | null;
+  /**
+   * 协作人（= `specified` 档的指定成员）用户 id 列表，后端由 `fe_okr_objective_collaborator` 回填。
+   * <p>
+   * 🔴 只有 id、没有姓名：协作人表只存 user_id，`@Translation` 不支持 List 字段。
+   * 因此重开编辑弹框时这一份名单只能显示人数，姓名在重新选择时由人员选择器带出。
+   */
+  collaboratorIds?: string[] | null;
   /** 附件 JSON 数组文本：[{"ossId":"..","name":"文件名","url":"访问路径"}]；null 表示没有附件 */
   attachJson: string | null;
   /**
@@ -972,6 +1023,21 @@ export interface OkrObjectiveCmd {
   projectId?: string;
   projectNo?: string;
   isPublic?: BoolFlag;
+  /**
+   * 可见性档位（20261110，需求 8）。
+   * <p>
+   * null/undefined = 不改档位（后端沿用既有值，也不重算 is_public）；带值时后端按档位反推
+   * `is_public`（只有 public_wall 是 '1'），所以**这一份 cmd 不需要再单独提交 isPublic**。
+   * 🔴 只有负责人 / 创建人（或超管）能改，否则后端直接报错。
+   */
+  visibility?: ObjectiveVisibility;
+  /**
+   * 指定成员（= 协作人）的用户 id 全量名单。
+   * <p>
+   * 语义与 participantJson 一致：null = 不动既有名单，`[]` = 显式清空，带值 = 整份覆盖。
+   * 只有 `visibility='specified'` 时后端才按这份名单放行，其余档位它不参与判定。
+   */
+  collaboratorIds?: string[];
   /** 附件 JSON 数组文本；编辑弹框总是提交完整数组，"[]" 表示清空 */
   attachJson?: string;
   /**

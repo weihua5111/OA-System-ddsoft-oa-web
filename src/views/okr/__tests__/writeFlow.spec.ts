@@ -31,11 +31,13 @@ import {
   updateObjectiveParent
 } from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
+import type { OkrCycle, OkrObjective } from '@/types/api/okr';
+import ObjectiveWriteForm from '../components/ObjectiveWriteForm.vue';
 import Cycle from '../cycle/index.vue';
 import KrList from '../key-result/index.vue';
 import ObjectiveList from '../objective/index.vue';
 import Review from '../review/index.vue';
-import { calls, resetBackend } from './fakeBackend';
+import { CYCLES, OBJECTIVES, calls, resetBackend } from './fakeBackend';
 import { SelectorStub, naiveStubs } from './uiStubs';
 
 vi.mock('@/service/request', async () => {
@@ -72,8 +74,19 @@ async function mountPage(path: string, component: unknown) {
 }
 
 /** 按可见文案找按钮：替身把 NButton 渲染成原生 button，写入口的文案本身就是断言对象 */
-function buttonByText(wrapper: Awaited<ReturnType<typeof mountPage>>, text: string) {
-  return wrapper.findAll('button').find(item => item.text() === text);
+function buttonByText(nodes: Array<{ text: () => string }>, text: string) {
+  return nodes.find(item => item.text() === text);
+}
+
+/**
+ * 可见性下拉的定位器。
+ * 表单里有多个 NSelect（周期 / 上级目标 / 目标类型 / 可见性），替身渲染的是原生 `<select>`，
+ * 按「只有可见性这一档才有的选项文本」定位，既不依赖列序也不依赖 class。
+ * 形参取「有 text() 的节点数组」而不是具体 wrapper 类型：页面级用例传整页、
+ * 表单级用例传单个组件，两处的 findAll 结果都能直接进来。
+ */
+function visibilitySelect(nodes: Array<{ text: () => string }>) {
+  return nodes.find(item => item.text().includes('本部门及下级可见'));
 }
 
 describe('🔴 四个写入口都在页面上（本轮原始症状的回归防线）', () => {
@@ -125,37 +138,37 @@ describe('🔴 目标新建：点进去 → 填下来 → 真的发出 POST /okr
   });
 
   it('点开后表单挂载，标题输入框与提交按钮都在', async () => {
-    const entry = buttonByText(wrapper, '+ 新建目标');
+    const entry = buttonByText(wrapper.findAll('button'), '+ 新建目标');
     expect(entry).toBeTruthy();
     await entry?.trigger('click');
     await settle();
     expect(wrapper.find('input[placeholder^="一句话可衡量"]').exists()).toBe(true);
-    expect(buttonByText(wrapper, '提交')).toBeTruthy();
+    expect(buttonByText(wrapper.findAll('button'), '提交')).toBeTruthy();
   });
 
   it('🔴 空标题直接提交：不发请求，也不 bump（校验拦在页面层）', async () => {
-    await buttonByText(wrapper, '+ 新建目标')?.trigger('click');
+    await buttonByText(wrapper.findAll('button'), '+ 新建目标')?.trigger('click');
     await settle();
-    await buttonByText(wrapper, '提交')?.trigger('click');
+    await buttonByText(wrapper.findAll('button'), '提交')?.trigger('click');
     await settle();
     expect(calls.some(call => call.url === '/okr/goal')).toBe(false);
     expect(useOkrStore().version).toBe(0);
   });
 
   it('🔴 有标题但没选负责人：同样不发请求（后端 ownerId 是必填 Long）', async () => {
-    await buttonByText(wrapper, '+ 新建目标')?.trigger('click');
+    await buttonByText(wrapper.findAll('button'), '+ 新建目标')?.trigger('click');
     await settle();
     const title = wrapper.find('input[placeholder^="一句话可衡量"]');
     await title.setValue('版本按期交付率达到 95%');
     await settle();
-    await buttonByText(wrapper, '提交')?.trigger('click');
+    await buttonByText(wrapper.findAll('button'), '提交')?.trigger('click');
     await settle();
     expect(calls.some(call => call.url === '/okr/goal')).toBe(false);
   });
 
   it('🔴 填完标题与负责人后提交：POST /okr/goal 带整份 cmd，成功后 bump 并收起抽屉', async () => {
     const store = useOkrStore();
-    await buttonByText(wrapper, '+ 新建目标')?.trigger('click');
+    await buttonByText(wrapper.findAll('button'), '+ 新建目标')?.trigger('click');
     await settle();
     await wrapper.find('input[placeholder^="一句话可衡量"]').setValue('版本按期交付率达到 95%');
     // 负责人不再走平铺下拉，改为人员选择器；用例直接触发选择器的 confirm（选中 u1）
@@ -164,7 +177,7 @@ describe('🔴 目标新建：点进去 → 填下来 → 真的发出 POST /okr
     ownerPicker.vm.$emit('confirm', [{ id: 'u1', name: '张三' }]);
     await settle();
     const versionBefore = store.version;
-    await buttonByText(wrapper, '提交')?.trigger('click');
+    await buttonByText(wrapper.findAll('button'), '提交')?.trigger('click');
     await settle();
 
     const created = calls.find(call => call.url === '/okr/goal' && call.method === 'POST');
@@ -178,7 +191,8 @@ describe('🔴 目标新建：点进去 → 填下来 → 真的发出 POST /okr
       ownerId: 'u1',
       weight: 0,
       objectiveType: 'committed',
-      isPublic: '1',
+      // 20261110-chenweihua:需求 8 起表单不再提交 isPublic，改提交档位，is_public 由后端反推
+      visibility: 'dept_sub',
       sortOrder: 0
     });
     expect(store.version).toBe(versionBefore + 1);
@@ -186,19 +200,143 @@ describe('🔴 目标新建：点进去 → 填下来 → 真的发出 POST /okr
     expect(wrapper.find('input[placeholder^="一句话可衡量"]').exists()).toBe(false);
   });
 
+  it('🔴 可见性选到公开墙：cmd 带档位且不带 isPublic（后端按档位反推 is_public）', async () => {
+    await buttonByText(wrapper.findAll('button'), '+ 新建目标')?.trigger('click');
+    await settle();
+    await wrapper.find('input[placeholder^="一句话可衡量"]').setValue('上公开墙的目标');
+    wrapper.findComponent(SelectorStub).vm.$emit('confirm', [{ id: 'u1', name: '张三' }]);
+    await settle();
+    const select = visibilitySelect(wrapper.findAll('select'));
+    expect(select).toBeTruthy();
+    await select?.setValue('public_wall');
+    await settle();
+    await buttonByText(wrapper.findAll('button'), '提交')?.trigger('click');
+    await settle();
+
+    const created = calls.find(call => call.url === '/okr/goal' && call.method === 'POST');
+    expect(created?.data).toMatchObject({ visibility: 'public_wall' });
+    // 🔴 两个真源留一个：表单再提交 isPublic，后端反推出来的值就被前端覆盖回去了
+    expect(created?.data).not.toHaveProperty('isPublic');
+  });
+
+  it('🔴 「指定成员可见」没选人：拦在提交前，存出一个只有作者看得见的档位没有意义', async () => {
+    await buttonByText(wrapper.findAll('button'), '+ 新建目标')?.trigger('click');
+    await settle();
+    await wrapper.find('input[placeholder^="一句话可衡量"]').setValue('忘记选人');
+    wrapper.findComponent(SelectorStub).vm.$emit('confirm', [{ id: 'u1', name: '张三' }]);
+    await settle();
+    await visibilitySelect(wrapper.findAll('select'))?.setValue('specified');
+    await settle();
+    await buttonByText(wrapper.findAll('button'), '提交')?.trigger('click');
+    await settle();
+    expect(calls.some(call => call.url === '/okr/goal' && call.method === 'POST')).toBe(false);
+  });
+
+  it('🔴 「指定成员可见」选人：id 名单进 cmd.collaboratorIds，姓名进的是指定成员框而不是参与人框', async () => {
+    await buttonByText(wrapper.findAll('button'), '+ 新建目标')?.trigger('click');
+    await settle();
+    await wrapper.find('input[placeholder^="一句话可衡量"]').setValue('只给两个人看');
+    wrapper.findComponent(SelectorStub).vm.$emit('confirm', [{ id: 'u1', name: '张三' }]);
+    await settle();
+    await visibilitySelect(wrapper.findAll('select'))?.setValue('specified');
+    await settle();
+    // 点「指定成员」输入框打开多选选择器，再由第二个选择器替身回填名单
+    await wrapper.find('input[placeholder="点击选择可见成员"]').trigger('click');
+    await settle();
+    wrapper.findAllComponents(SelectorStub)[1].vm.$emit('confirm', [
+      { id: 'u2', name: '李四' },
+      { id: 'u3', name: '王五' }
+    ]);
+    await settle();
+    expect(wrapper.find('input[placeholder="点击选择可见成员"]').element.value).toContain('李四');
+    expect(wrapper.find('input[placeholder="点击选择参与人（可多选）"]').element.value).toBe('');
+
+    await buttonByText(wrapper.findAll('button'), '提交')?.trigger('click');
+    await settle();
+    const created = calls.find(call => call.url === '/okr/goal' && call.method === 'POST');
+    expect(created?.data).toMatchObject({ visibility: 'specified', collaboratorIds: ['u2', 'u3'] });
+  });
+
   it('🔴 列表行「编辑」走 update 端点且带上 id（不是再建一条）', async () => {
     const edit = wrapper.findAll('button').filter(item => item.text() === '编辑');
     expect(edit.length).toBeGreaterThan(0);
     await edit[0].trigger('click');
     await settle();
-    await buttonByText(wrapper, '提交')?.trigger('click');
+    // 名单只有 id 没有姓名，回填后界面上给的是人数而不是 19 位雪花 id（提交后抽屉收起，断言必须在提交前）
+    expect(wrapper.find('input[placeholder="点击选择可见成员"]').element.value).toBe('已指定 2 人');
+    await buttonByText(wrapper.findAll('button'), '提交')?.trigger('click');
     await settle();
 
     const updated = calls.find(call => call.url === '/okr/goal/update' && call.method === 'POST');
     expect(updated).toBeTruthy();
     expect(updated?.data).toMatchObject({ id: 'o1', title: '把新用户首日激活率做成行业标杆', ownerId: 'u1' });
+    // 🔴 档位与指定成员名单回填后原样提交（后端是全量覆盖）：漏带名单等于把别人的指定成员清空
+    expect(updated?.data).toMatchObject({ visibility: 'specified', collaboratorIds: ['u2', 'u3'] });
     // 编辑不该同时打创建端点
     expect(calls.some(call => call.url === '/okr/goal')).toBe(false);
+  });
+});
+
+/**
+ * 🔴 数据源没带回可见性两列时，编辑不许动后端已有的值。
+ *
+ * 超级表单实例的「目标」tab 用的是记录投影，没有 `visibility` / `collaboratorIds` 两列，
+ * 而这两列在 update cmd 里的语义都是「不带键 = 这一列不动」（名单还是全量覆盖）。
+ * 表单若按默认值照抄提交，用户在实例 tab 里改个标题就会：
+ *   1. 把「仅自己可见」的目标升成「本部门及下级可见」—— 静默的数据泄露；
+ *   2. 把已有的指定成员名单清空 —— 只剩负责人能看，静默的功能损坏。
+ * 两种后果界面上都看不出任何区别，只能靠用例钉住，故这里直接挂载共享表单而不经列表页。
+ */
+describe('🔴 档位/名单不可信时不带键，用户亲手选过才带', () => {
+  beforeEach(() => {
+    resetBackend();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  /**
+   * 用 o2 夹具（没带这两列，正好复现记录投影）挂载表单。
+   * 表单的回填只在 `show` 由 false 变 true 时触发，所以必须先以 show:false 挂载再改 props。
+   */
+  async function mountBlindForm() {
+    const mounted = mount(ObjectiveWriteForm, {
+      props: {
+        show: false,
+        objective: OBJECTIVES[1] as unknown as OkrObjective,
+        cycles: CYCLES as unknown as OkrCycle[]
+      },
+      global: { stubs: naiveStubs }
+    });
+    await mounted.setProps({ show: true });
+    await settle();
+    return mounted;
+  }
+
+  it('没碰档位就提交：cmd 既不带 visibility 也不带 collaboratorIds', async () => {
+    const mounted = await mountBlindForm();
+    await buttonByText(mounted.findAll('button'), '提交')?.trigger('click');
+    await settle();
+
+    const updated = calls.find(call => call.url === '/okr/goal/update' && call.method === 'POST');
+    expect(updated).toBeTruthy();
+    // 其余字段照常提交（证明「不带键」是刻意的，不是整份 cmd 漏了）
+    expect(updated?.data).toMatchObject({ id: 'o2', title: '搭建自助式新手引导体系', ownerId: 'u2' });
+    expect(updated?.data).not.toHaveProperty('visibility');
+    expect(updated?.data).not.toHaveProperty('collaboratorIds');
+  });
+
+  it('用户亲手改成「仅自己可见」：这一档就是要写入的新答案，必须带上', async () => {
+    const mounted = await mountBlindForm();
+    await visibilitySelect(mounted.findAll('select'))?.setValue('private');
+    await settle();
+    await buttonByText(mounted.findAll('button'), '提交')?.trigger('click');
+    await settle();
+
+    const updated = calls.find(call => call.url === '/okr/goal/update' && call.method === 'POST');
+    // 🔴 用户的选择优先于「数据源不可信」：他亲手选过，这一列就有了新答案
+    expect(updated?.data).toMatchObject({ visibility: 'private' });
+    // 名单他一个字没碰，依旧不带键
+    expect(updated?.data).not.toHaveProperty('collaboratorIds');
   });
 });
 

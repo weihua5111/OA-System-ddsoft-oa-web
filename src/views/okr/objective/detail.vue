@@ -74,6 +74,8 @@ import {
   KR_TYPE_LABEL,
   METRIC_TYPE_LABEL,
   OBJECTIVE_STATUS_LABEL,
+  OBJECTIVE_VISIBILITY_DEFAULT,
+  OBJECTIVE_VISIBILITY_LABEL,
   REVIEW_STATUS_LABEL
 } from '@/types/api/okr';
 import type {
@@ -484,6 +486,22 @@ const objectiveTypeLabel = computed(() => {
   const type = objective.value?.objectiveType;
   return type ? KR_TYPE_LABEL[type] : PLACEHOLDER;
 });
+
+/**
+ * 可见性档位徽章（20261110，需求 8）。
+ * 缺列时按默认档显示 —— 与后端「未声明的档位走既有数据权限口径」同形，
+ * 详情页不会因此给出比后端更宽或更窄的承诺（真正拦住越权的是后端）。
+ */
+const visibilityLabel = computed(
+  () => OBJECTIVE_VISIBILITY_LABEL[objective.value?.visibility ?? OBJECTIVE_VISIBILITY_DEFAULT]
+);
+
+/**
+ * 指定成员的人数。
+ * 🔴 只能给人数：协作人表只存 user_id，详情页拿不到姓名，
+ * 把 19 位雪花 id 铺在页面上既读不出信息也容易被当成工号。
+ */
+const specifiedCount = computed(() => objective.value?.collaboratorIds?.length ?? 0);
 </script>
 
 <template>
@@ -510,6 +528,8 @@ const objectiveTypeLabel = computed(() => {
                 {{ objectiveTypeLabel }}
               </span>
               <span class="okr-detail__tag">权重 {{ formatWeight(objective.weight) }}</span>
+              <!-- 可见性由负责人/创建人在表单里设置，这里只做呈现；越权的拦截在后端 -->
+              <span class="okr-detail__tag">可见性 {{ visibilityLabel }}</span>
               <span v-if="objective.projectNo" class="okr-detail__tag">项目 {{ objective.projectNo }}</span>
             </div>
             <h1 class="okr-detail__title">{{ objective.title }}</h1>
@@ -537,6 +557,10 @@ const objectiveTypeLabel = computed(() => {
               <template v-if="participantList.length">参与人 {{ participantNames }}</template>
               <template v-if="participantList.length && ccList.length">&nbsp;·&nbsp;</template>
               <template v-if="ccList.length">抄送人 {{ ccNames }}</template>
+            </p>
+            <!-- 20261110-chenweihua：「指定成员可见」只有档位没有名单等于只有作者可见，这里点明实际人数 -->
+            <p v-if="objective.visibility === 'specified'" class="okr-detail__meta">
+              指定成员 {{ specifiedCount > 0 ? `${specifiedCount} 人` : '未设置（当前只有你可见）' }}
             </p>
             <NAlert v-if="objective.abandonReason" type="warning" :bordered="false">
               放弃原因：{{ objective.abandonReason }}

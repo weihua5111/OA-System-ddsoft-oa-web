@@ -88,6 +88,7 @@ export const CHANGE_FIELD_LABEL: Record<string, string> = {
   projectId: '关联项目',
   projectNo: '项目编号',
   isPublic: '是否公开',
+  visibility: '可见性',
   abandonReason: '放弃原因',
   sortOrder: '排序',
   // 关键结果

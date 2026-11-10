@@ -215,10 +215,19 @@ export const NEmptyStub = {
  * 另外它们要打开组织树、拉人员分页，属于集成测试范畴。
  * 写链路只关心「选完人后表单有没有拿到 ownerId」，所以这里换成纯占位节点，
  * 由用例手动 emit('confirm', [...]) 模拟用户选中。
+ *
+ * 20261110-chenweihua:补一个空 `show()`。真选择器是命令式弹框（`ref.show(users?)` 打开），
+ * 表单里点参与人 / 抄送人 / 指定成员输入框都会调它；替身没有同名方法时
+ * `peopleSelectorRef.value?.show(...)` 会直接抛 TypeError，「点输入框 → 选人」这条链路根本测不了。
  */
 export const SelectorStub = {
   name: 'OkrSelectorStub',
   emits: ['confirm', 'cancel'],
+  methods: {
+    show() {
+      // 替身不渲染弹层，只需要让调用方拿到一个可调用的同名方法
+    }
+  },
   setup(_: unknown, { attrs }: StubContext) {
     return () => h('div', { ...attrs, class: 'stub-selector' });
   }
