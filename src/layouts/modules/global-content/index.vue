@@ -71,9 +71,17 @@ const isStandaloneVisualPage = computed(() =>
  * 20261110-chenweihua：工作流详情页（业务表单 + 步骤条 + 意见区）内容密度高，
  * 外框留白由 16px 收到 12px，与其内部卡片间距保持一致。
  * 注意：不能直接把 p-16px 改成 p-12px —— page-host 是全站页面共用的外壳，
- * 那样会连带改掉所有其它页面的内容区留白。这里按路由名精确限定，只影响该详情页。
+ * 那样会连带改掉所有其它页面的内容区留白。这里按路由精确限定，只影响该详情页。
+ * 20261111-chenweihua：路由名实际是连字符形式（workflow-form-detail，见 base-layout），
+ * 原先只匹配下划线形式导致条件永不成立、页面仍是 16px；两种写法与路径都纳入判断。
  */
-const isCompactSpacingPage = computed(() => String(route.name ?? '').endsWith('workflow_form_detail'));
+const isCompactSpacingPage = computed(() => {
+  const name = String(route.name ?? '');
+  const path = String(route.path ?? '');
+  return (
+    name === 'workflow-form-detail' || name.endsWith('workflow_form_detail') || path.includes('/workflow/form-detail')
+  );
+});
 
 const hostClass = computed(() => {
   const paddingEnabled = props.showPadding && !route.meta.noPadding;

@@ -276,6 +276,11 @@ const pcFormTitleShowFlag = computed(() => {
   return Array.isArray(cfg.formTitleDisplay) && cfg.formTitleDisplay.includes('PC');
 });
 const headPosition = computed(() => (profile.value?.headPosition as any) || 'left');
+/**
+ * 20261111-chenweihua：顶部信息行（流水号/开始时间/发起人/部门/紧急程度）默认折叠。
+ * 这些是辅助信息，展开与否只影响展示，不参与业务逻辑，因此用本地状态即可。
+ */
+const infoRowVisible = ref(false);
 const holdUpStatus = computed(() => Number(profile.value?.holdUpStatus ?? 0));
 const indexWith = computed(() => Number(profile.value?.indexWith ?? 0));
 const headWith = computed(() => Number(profile.value?.headWith ?? 0));
@@ -3529,11 +3534,29 @@ function onFoldedButtonSelect(key: string) {
               textAlign: headPosition === 'right' ? 'right' : headPosition === 'center' ? 'center' : 'left'
             }"
           >
-            <!-- 业务标题 -->
-            <span class="wf-ptitle">{{ displayTitle }}</span>
+            <!-- 业务标题 + 信息行展开按钮 -->
+            <span class="wf-ptitle-wrap">
+              <span class="wf-ptitle">{{ displayTitle }}</span>
+              <!--
+ 20261111-chenweihua：信息行（流水号/开始时间/发起人/部门/紧急程度）默认折叠，
+                   点击标题右侧的箭头展开；展开时箭头旋转 180° 
+-->
+              <button
+                type="button"
+                class="wf-info-toggle"
+                :class="{ 'is-open': infoRowVisible }"
+                :aria-expanded="infoRowVisible"
+                :title="infoRowVisible ? '收起流程信息' : '展开流程信息'"
+                @click="infoRowVisible = !infoRowVisible"
+              >
+                <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false">
+                  <path fill="currentColor" d="M12 15.5l-6-6l1.4-1.4l4.6 4.6l4.6-4.6L18 9.5z" />
+                </svg>
+              </button>
+            </span>
 
             <!-- 流水号 + 开始时间 + 发起人 + 部门 + 紧急程度 + 挂起图标 -->
-            <div class="wf-info-row" style="color: #798293">
+            <div v-show="infoRowVisible" class="wf-info-row" style="color: #798293">
               <span class="wf-fldlbl" style="padding: 0">流水号:</span>
               <span>{{ (profile as any).sn || (profile as any).businessKey || '-' }}</span>
 
@@ -4610,6 +4633,41 @@ function onFoldedButtonSelect(key: string) {
   color: #1f2937;
   white-space: nowrap;
   display: block;
+}
+
+/* 20261111-chenweihua：标题 + 展开按钮同一行，inline-flex 以便跟随父级 text-align */
+.wf-ptitle-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 信息行展开/收起按钮：无边框图标按钮，展开时箭头翻转 */
+.wf-info-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.wf-info-toggle:hover {
+  color: #0376f6;
+  background: rgba(3, 118, 246, 0.08);
+}
+
+.wf-info-toggle.is-open {
+  transform: rotate(180deg);
 }
 
 .wf-info-row {
