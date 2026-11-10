@@ -32,9 +32,24 @@ import type { OkrCheckin, OkrKeyResult } from '@/types/api/okr';
 const router = useRouter();
 const store = useOkrStore();
 
-const { data: checkinData, loading } = useOkrPage(fetchCheckins);
+const { data: checkinData, loading, error: checkinError } = useOkrPage(fetchCheckins);
 const { data: krs, loading: krLoading } = useOkrPage(fetchKeyResults);
 const { data: cycles } = useOkrPage(fetchCycles);
+
+/**
+ * 打卡数据的同步状态短语，显示在月历/周视图卡片右上角。
+ *
+ * 20261110-chenweihua：🔴 日历骨架不再等打卡接口。
+ * 月历的格子是 `calendarCells` 按 `monthCursor` 纯本地算出来的，一个日期都不依赖后端；
+ * 原先用 `:loading="loading"` 把整张月历压在骨架后面，接口一慢（本页拉的是整周期明细）
+ * 用户面对的就是「一直加载中、什么都看不见」，只能靠切月/周让卡片重挂载才碰巧画出来。
+ * 现在格子先出、圆点后补，进度只用右上角一行小字交代，接口失败也照实说明而不是假装有数据。
+ */
+const syncHint = computed(() => {
+  if (loading.value) return '打卡数据加载中…';
+  if (checkinError.value) return '打卡数据加载失败，圆点可能不全';
+  return '';
+});
 
 /* ---------- 周期与周次 ---------- */
 
@@ -343,11 +358,13 @@ function dotTitle(day: string): string {
 
     <div class="okr-page__grid">
       <!--
-        20261107-chenweihua:骨架只等打卡数据。KR 数据只用于筛选与标题回退，
-        旧写法把 krLoading 也算进 loading，KR 接口一慢/挂起就整张月历一直停在骨架，
-        而日历本身其实早就能画出来。
+        20261110-chenweihua：格子先画、圆点后补，不再用骨架挡住整张月历（详见 syncHint 注释）。
+        加载/失败态挪到卡片右上角一行小字，位置与「‹ ›」「回到本月」同级，不抢日历本身的视线。
       -->
-      <SectionCard v-if="view === 'month'" title="月历" :subtitle="monthLabel" :loading="loading">
+      <SectionCard v-if="view === 'month'" title="月历" :subtitle="monthLabel">
+        <template #extra>
+          <span v-if="syncHint" class="okr-page__sync">{{ syncHint }}</span>
+        </template>
         <div class="okr-page__weekdays">
           <span v-for="label in weekdayLabels" :key="label">{{ label }}</span>
         </div>
@@ -387,8 +404,11 @@ function dotTitle(day: string): string {
         </div>
       </SectionCard>
 
-      <SectionCard v-else title="周视图" :subtitle="`${monthLabel} 首周各 KR 的打卡条目`" :loading="loading">
-        <!-- 同上：只看打卡加载态 -->
+      <SectionCard v-else title="周视图" :subtitle="`${monthLabel} 首周各 KR 的打卡条目`">
+        <template #extra>
+          <span v-if="syncHint" class="okr-page__sync">{{ syncHint }}</span>
+        </template>
+        <!-- 同月历：周次的排列是本地算出来的，不被打卡接口的快慢卡住 -->
         <div class="okr-page__week-list">
           <div v-for="(day, index) in weekDays" :key="day" class="okr-page__week-col">
             <p class="okr-page__week-head">周{{ weekdayLabels[index] }} · {{ day.slice(5) }}</p>

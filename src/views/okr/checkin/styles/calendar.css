@@ -217,6 +217,15 @@
   color: var(--okr-text-tertiary);
 }
 
+/* 20261110-chenweihua：打卡数据同步状态，占月历/周视图卡片右上角；
+   取代原来压在格子上的整块骨架，只在数据未到位时出现一行小字 */
+.okr-page__sync {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--okr-text-tertiary);
+  white-space: nowrap;
+}
+
 .okr-page__legend-title {
   margin: 0 0 var(--okr-space-field);
   font-size: 13px;
