@@ -49,6 +49,9 @@ import {
   fetchSaveMoreFormData
 } from '@/service/api/workflow';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+// 20261110-chenweihua：表单内嵌 PDF 统一走 NativePdfView —— 后端响应带 X-Frame-Options: DENY，
+// 自己写 iframe 嵌 /api/xxx.pdf 必被浏览器拒绝（net::ERR_BLOCKED_BY_RESPONSE，白屏）。
+import NativePdfView from '@/components/file-viewer/NativePdfView.vue';
 // 20260825-修复：formCommon.ts 无默认导出，改为命名空间导入（用法 (formCommon as any).getdataJson 不变）
 import * as formCommon from '@/views/FormCreate/common/formCommon';
 const props = withDefaults(
@@ -544,12 +547,11 @@ watch(
       />
       <!-- type=3 / type=4 富文本编辑器（用 NInput textarea 替代 UEditor/TinyMCE） -->
       <template v-else-if="(params.type === 3 || params.type === 4) && visible">
-        <iframe
-          v-if="showPdfFlag"
+        <NativePdfView
+          v-if="showPdfFlag && ueditorPdfUrl"
           :src="ueditorPdfUrl"
-          width="100%"
-          frameborder="0"
-          style="height: 1300px; border-radius: 12px"
+          height="1300px"
+          style="border-radius: 12px"
         />
         <NInput
           v-else
@@ -631,14 +633,7 @@ watch(
           flex-direction: column;
         "
       >
-        <iframe
-          v-if="ueditorPdfUrl"
-          :src="ueditorPdfUrl"
-          width="100%"
-          height="100%"
-          frameborder="0"
-          style="border-radius: 12px"
-        />
+        <NativePdfView v-if="ueditorPdfUrl" :src="ueditorPdfUrl" style="border-radius: 12px" />
         <NEmpty
           v-else
           description="PDF 签章控件（trunk pdfComponent）未在 soybean 提供；此处仅打开签章占位弹窗，业务端可对接 PDF.js + 签章 SDK"

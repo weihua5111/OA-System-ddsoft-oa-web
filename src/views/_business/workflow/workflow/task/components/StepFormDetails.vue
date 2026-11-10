@@ -12,6 +12,9 @@ import { fetchGetFlowLogList, fetchOpinionList } from '@/service/api/workflow';
 import { getLocale } from '@/utils/format';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import DynamicRenderer from '@/views/_business/form-designer/form-designer/components/DynamicRenderer.vue';
+// 20261110-chenweihua：PDF 内嵌显示统一走 NativePdfView（浏览器自带阅读器 + blob 承载）。
+// 自己写 iframe 嵌 /api/xxx.pdf 会被后端响应头 X-Frame-Options: DENY 判为拒绝嵌入 → 白屏。
+import NativePdfView from '@/components/file-viewer/NativePdfView.vue';
 
 const props = defineProps<{
   /** 是否显示 */
@@ -290,14 +293,7 @@ function formatTime(time?: string): string {
 
     <NSpin :show="spinning">
       <!-- PDF预览 -->
-      <iframe
-        v-if="showPdfFlag && pdfUrl"
-        :src="pdfUrl"
-        width="100%"
-        height="700"
-        frameborder="0"
-        style="border-radius: 12px"
-      />
+      <NativePdfView v-if="showPdfFlag && pdfUrl" :src="pdfUrl" height="700px" style="border-radius: 12px" />
 
       <!-- 动态表单 -->
       <DynamicRenderer
@@ -364,7 +360,7 @@ function formatTime(time?: string): string {
       :mask-closable="false"
     >
       <div class="pdf-container">
-        <iframe v-if="pdfUrl" :src="pdfUrl" width="100%" height="700" frameborder="0" />
+        <NativePdfView v-if="pdfUrl" :src="pdfUrl" height="700px" />
         <div v-else class="pdf-empty">请先生成PDF文件</div>
       </div>
       <template #footer>
