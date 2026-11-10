@@ -8,7 +8,7 @@
  * - 系统表单（formType=system）走 iframe（沙箱防 XSS）
  * - 原 DynamicForm.vue 已彻底移除（简化版 naive-ui 组件，与设计器渲染差异大）
  */
-import { computed, defineOptions, markRaw, ref, toRaw, watch } from 'vue';
+import { computed, defineOptions, h, markRaw, ref, toRaw, watch } from 'vue';
 import {
   NAvatar,
   NButton,
@@ -43,17 +43,17 @@ import type {
   FlowStep
 } from '@/service/api/workflow/types';
 import { fetchLoadFormData } from '@/service/api/workflow';
-// FormCreateRenderer 用 form-create 运行时渲染，与设计器预览页 100% 一致
-import { getAuthorization } from '@/service/request/shared';
-// 20261014-chenweihua：加载轨迹要回答「发包那一刻内存里到底有没有令牌」，
-// getSessionToken 是令牌的唯一读取口（同步、零成本），比 getAuthorization 少一次拼接。
+// 20261110-chenweihua：全系统统一附件上传入口（见 docs/20260812-统一附件上传使用指南.md）
+// 上传时由它内部补齐鉴权头，这里不再手工拼 token。
 import { uploadFile } from '@/service/api/system/personal-setting';
+// 20261014-chenweihua：加载轨迹要回答「发包那一刻内存里到底有没有令牌」，
+// getSessionToken 是令牌的唯一读取口（同步、零成本）。
 import { getSessionToken } from '@/utils/auth/tokenStore';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 // 20261110-chenweihua：静态附件/头像路径归一化（禁止再手工拼 /api）
 import { resolvePreviewFileUrl } from '@/components/file-viewer/resolve-file-url';
-// 20261110-chenweihua：全系统统一附件上传入口（见 docs/20260812-统一附件上传使用指南.md）
+// FormCreateRenderer 用 form-create 运行时渲染，与设计器预览页 100% 一致
 import FormCreateRenderer from './FormCreateRenderer.vue';
 
 const props = defineProps<{
@@ -137,7 +137,10 @@ const emit = defineEmits<{
   'att-remove': [att: FlowAttachmentItem];
   'att-read': [att: FlowAttachmentItem];
   'att-edit': [att: FlowAttachmentItem];
-  'upload-change': [data: { fileList: any[] }];
+  /** 20261110-chenweihua：单个文件上传完成，交给 detail.vue 更新意见附件/公共附件列表 */
+  'upload-finished': [data: { source: 'public' | 'opinion'; id: string; name: string; url: string; size: number }];
+  /** 20261110-chenweihua：删除意见附件（点击已选文件标签的关闭按钮） */
+  'remove-opinion-file': [data: { id: string; name: string; url?: string }];
   'upload-submit': [];
   // 20260801-新增：相关数据添加请求 → detail.vue 调 getDataList(2) 打开 DataSelector
   'add-relevant-data': [];
@@ -154,19 +157,61 @@ defineOptions({ name: 'WorkflowFormBody' });
 
 const message = useMessage();
 
-const FALLBACK_AVATAR = '/image/touxiang.svg';
-
+/**
+ * 20261110-chenweihua：头像加载失败时直接隐藏，不再替换成默认头像。
+ * 用户诉求：没有头像就不显示头像 —— 占位图既没有信息量，路径失效时还会一直是碎图标。
+ */
 function onAvatarError(e: Event) {
-  const t = e.target as HTMLImageElement;
-  if (!t?.src || t.src.includes(FALLBACK_AVATAR)) return;
-  t.src = FALLBACK_AVATAR;
+  const t = e.target as HTMLImageElement | null;
+  if (!t) return;
+  t.style.display = 'none';
 }
 
 function avatarSrc(path?: string): string {
-  if (!path) return FALLBACK_AVATAR;
+  if (!path) return '';
   // 20261110-chenweihua：头像/签名图与附件同源，静态模块目录（/avatar、/workflow…）
   // 必须原样访问，禁止再拼 /api（见《20260812-统一附件上传使用指南》），否则必定 404。
-  return resolvePreviewFileUrl(path) || FALLBACK_AVATAR;
+  return resolvePreviewFileUrl(path);
+}
+
+/**
+ * 20261110-chenweihua：意见署名的组织信息（公司 + 部门 + 职位）。
+ * 后端 sys_user 的 department_name / dept_name 实测为空，现在由后端从 sys_dept / sys_post 补齐；
+ * 这里按「有值才拼」处理，任何一段缺失都不会再出现只有一对空括号的情况。
+ */
+function orgLabel(opi: any): string {
+  return [opi?.companyName, opi?.department, opi?.postName]
+    .map(v => (typeof v === 'string' ? v.trim() : ''))
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/**
+ * 20261110-chenweihua：附件图标改为内联 SVG。
+ * 之前用 iconify 动态图标，图标数据未就绪时会渲染成空 <svg>（用户看到"图标没显示"）；
+ * 内联 path 零网络依赖，必然可见。
+ */
+const AttachIcon = () =>
+  h('svg', { viewBox: '0 0 24 24', width: '1em', height: '1em', 'aria-hidden': 'true', focusable: 'false' }, [
+    h('path', {
+      fill: 'currentColor',
+      d: 'M18 15.75q0 2.6-1.825 4.425T11.75 22t-4.425-1.825T5.5 15.75V6.5q0-1.875 1.313-3.187T10 2t3.188 1.313T14.5 6.5v8.75q0 1.15-.8 1.95t-1.95.8t-1.95-.8t-.8-1.95V6h2v9.25q0 .325.213.538t.537.212t.538-.213t.212-.537V6.5q-.025-1.05-.737-1.775T10 4t-1.775.725T7.5 6.5v9.25q-.025 1.775 1.225 3.013T11.75 20q1.75 0 2.975-1.237T16 15.75V6h2z'
+    })
+  ]);
+
+/**
+ * 20261110-chenweihua：附件地址兜底。
+ * 后端新数据是 {fileurl, filename}；意见附件落库的 JSON 历史格式是 {url, name}，
+ * 两种都兼容，避免"提交后附件不显示"。
+ */
+function attUrl(att: any): string {
+  const u = att?.fileurl || att?.url || '';
+  return u ? resolvePreviewFileUrl(u) : '';
+}
+
+/** 20261110-chenweihua：附件名兜底（同上，兼容 filename / name 两种键名） */
+function attName(att: any): string {
+  return att?.filename || att?.name || '';
 }
 
 // 20260721-修复：所有 props.list 类型字段在访问 .length 前用 ?? [] 兜底，
@@ -316,23 +361,12 @@ function editAtt(att: FlowAttachmentItem) {
 }
 
 /**
- * 20260729-修复：source 区分公共附件 vs 意见附件。
- * - public：上传到 /flowengine/file/upload 后，detail.vue 直接调 addattach 入库公共附件表，无需走 opiattaches。
- * - opinion：上传到 /flowengine/file/upload 后，详情页把它临时存到 opiattaches 等待提交意见时落库。
- * 之前 source 缺失导致公共附件上传的内容被 detail.vue 当作意见附件累加到 opiattaches，UI 错乱。
+ * 20261110-chenweihua：上传中的文件数。
+ * custom-request 模式下 NUpload 自带的文件列表被隐藏，用户选完文件后没有任何反馈，
+ * 这里用计数器在按钮旁显示"上传中…"，让"选好了没"变得可见。
  */
-function onUploadChange(opt: { fileList: any[] }, source: 'public' | 'opinion') {
-  emit('upload-change', { ...opt, source });
-}
+const uploadingCount = ref(0);
 
-/**
- * 20260729-修复：自定义上传请求，绕开 NUpload 内置 XHR 不能保证上传时携带最新 token 的问题。
- * - 后端：FlowEngineFileController.upload（POST /flowengine/file/upload?module=xxx）
- * - 入参：multipart/form-data，字段名 file
- * - 响应：R.ok({data: {url, filename, originalFilename, fileSize, contentType, suffix, module, ...}})
- *
- * NUpload 的 onFinish 必须传一个对象 {url: '...'...}，所以解析 data 后构造虚拟响应。
- */
 interface UploadCustomRequestOptions {
   file: { file?: File; name: string; id?: string };
   data?: Record<string, string>;
@@ -346,43 +380,63 @@ interface UploadCustomRequestOptions {
 /**
  * NUpload 自定义上传 —— 统一附件上传
  *
- * 20261110-chenweihua：按《20260812-统一附件上传使用指南》改为调用 uploadFile（/admin/file_upload/direct），
+ * 20261110-chenweihua：按《20260812-统一附件上传使用指南》调用 uploadFile（/admin/file_upload/direct），
  * 不再手写 XHR、不再手工带 token / X-User-Id（统一上传入口内部已处理鉴权）。
- * 返回的 fileHref（如 /workflow/2026-11/xxx.png）即静态访问路径，直接挂到 file.url 上，
- * 供 onUploadChange 写库与列表展示使用；不要再拼 /api。
+ * 返回的 fileHref（如 /workflow/2026-11/xxx.png）即静态访问路径，直接挂到 file.url 上。
+ *
+ * 上传成功后不再依赖 NUpload 的 fileList 回读（受控模式下会被父级旧值覆盖，导致
+ * "选了文件没反应 / 提交后没有附件"），而是把结果通过 upload-finished 事件直接交给
+ * detail.vue，由它更新意见附件 / 公共附件列表 —— 数据源单一，不存在两份状态打架。
  */
-async function handleUpload(options: UploadCustomRequestOptions) {
+async function handleUpload(options: UploadCustomRequestOptions, source: 'public' | 'opinion') {
   const { file, onFinish, onError } = options;
   const fileObj = file.file;
   if (!fileObj) {
     onError();
     return;
   }
+  uploadingCount.value += 1;
   try {
+    // 扩展名白名单（沿用旧前端 beforeUpload 规则，下沉到统一上传入口）
+    const lower = (file.name || '').toLowerCase();
+    const blocked = ['.exe', '.js', '.bat', '.cmd', '.sh'].find(ext => lower.endsWith(ext));
+    if (blocked) {
+      message.error(`不允许上传 ${blocked} 类型文件`);
+      onError();
+      return;
+    }
     const info: any = await uploadFile(fileObj, 'workflow');
-    const fileHref = info?.fileHref
-      ? resolvePreviewFileUrl(info.fileHref)
-      : info?.url
-        ? resolvePreviewFileUrl(info.url)
-        : '';
+    // 后端返回 fileHref（相对路径）；个别历史接口返回 url，这里一并兼容
+    const rawHref = info?.fileHref || info?.url || '';
+    const fileHref = rawHref ? resolvePreviewFileUrl(rawHref) : '';
     if (!fileHref) {
       console.error('[handleUpload] 上传成功但响应缺 fileHref:', info);
       message.error('上传成功但响应缺文件路径');
       onError();
       return;
     }
-    // custom-request 模式下 NUpload 不会自动注入响应，手动挂到 file 上供 onChange 读取
+    // custom-request 模式下 NUpload 不会自动注入响应，手动挂到 file 上保持组件内部状态完整
     (file as any).url = fileHref;
     (file as any).response = {
       code: 200,
       msg: 'success',
       data: { url: fileHref, fileName: info?.fileName || file.name, fileId: info?.id }
     };
+    emit('upload-finished', {
+      source,
+      id: String(info?.id || (file as any).id || file.name),
+      name: info?.fileName || file.name,
+      url: fileHref,
+      size: Number(info?.fileSize ?? fileObj.size) || 0
+    });
+    message.success(`"${info?.fileName || file.name}" 上传成功`);
     onFinish();
   } catch (e: any) {
     console.error('[handleUpload] 上传失败:', e);
-    message.error(e?.message || '上传失败');
+    message.error(e?.message || '上传失败，请重试');
     onError();
+  } finally {
+    uploadingCount.value = Math.max(0, uploadingCount.value - 1);
   }
 }
 
@@ -395,24 +449,11 @@ function onSystemFormError() {
   message.warning('系统表单加载失败，请联系管理员检查表单 URL');
 }
 
-// 20260729-修复：上传接口走 Sa-Token 鉴权（FlowEngineFileController 标了 @SaCheckLogin），
-// 必须带 Authorization；之前是空字符串导致 401/500 等一系列未知异常。
-// 用 ref：模板上 :headers 需要对象引用，computed 不靠谱（NUpload 仅上传时读）。
-const uploadHeaders = ref<Record<string, string>>({ Authorization: '' });
-
-// 20260729-对齐项目规范 doc/FILE_UPLOAD_GUIDE.md：
-//   - 统一上传接口：POST /flowengine/file/upload?module=xxx
-//   - 统一模块常量：FlowEngineFileUploadUtils.MODULE_WORKFLOW = "workflow"
-//   - 统一响应：R.ok({data: {url, filename, originalFilename, fileSize, contentType, suffix, module, yearMonth, relativePath}})
-//   - 统一鉴权：Sa-Token Bearer（Authorization header）+ X-User-Id 头
-// 20260729-废弃：之前的 '/flowengine/file/upload?module=procstepopi'、'/admin/common/upload?direName=*'，
-//   目前已统一到 module=workflow，由 relativePath 区分业务（workflow/2026-07/xxx）。
+/**
+ * 20261110-chenweihua：NUpload 的 action 是必填属性，实际请求由 custom-request 接管
+ * （统一走 uploadFile → /admin/file_upload/direct），这里的值只用于满足组件契约。
+ */
 const uploadUrl = '/admin/file_upload/direct';
-
-// 在每次上传触发前刷新 token，避免 SSO 异步登录后 token 还没更新
-function refreshUploadHeaders() {
-  uploadHeaders.value = { Authorization: getAuthorization() || '' };
-}
 
 // 折叠图标
 const foldDown = 'material-symbols:expand-more';
@@ -1365,24 +1406,22 @@ defineExpose({
         <!--
  20260803-美化 v2：按用户要求，"添加附件"改为紧挨标题居左（不再靠右），按钮与标题同行。
              上传组件：仅在非只读 + 当前步骤显示 + 未挂起 时显示。
-             20260729-修复：取消 :file-list="fileList" 共享，避免上传公共附件污染意见附件列表 (opiattaches)。
-             上传成功后通过 @change 走 onUploadChange，然后由 detail.vue 调 addattach 入库 + loadAttachments 重新拉取。 
+             20261110-chenweihua：非受控 NUpload + custom-request，上传成功后通过
+             upload-finished 事件交给 detail.vue 入库，不再从 fileList 回读（受控模式会丢状态）。
 -->
         <NUpload
           v-if="canEditStepData"
           multiple
-          :headers="uploadHeaders"
           :action="uploadUrl"
           :show-file-list="false"
-          :custom-request="handleUpload"
-          @before-upload="refreshUploadHeaders"
-          @change="(opt: any) => onUploadChange(opt, 'public')"
+          :custom-request="(opt: any) => handleUpload(opt, 'public')"
         >
           <a class="wf-upload-link">
-            <Icon icon="material-symbols:attach-file" aria-hidden="true" />
+            <AttachIcon />
             添加附件
           </a>
         </NUpload>
+        <span v-if="uploadingCount > 0" class="wf-uploading">上传中…</span>
         <span
           class="wf-Afold"
           role="button"
@@ -1398,9 +1437,9 @@ defineExpose({
         <!-- 附件列表 -->
         <div class="wf-accessory">
           <div v-for="att in safeAttachmentList" :key="att.id" class="wf-att-item">
-            <a :href="att.fileurl ? resolvePreviewFileUrl(att.fileurl) : 'javascript:;'" target="_blank">
-              <Icon icon="material-symbols:attach-file" aria-hidden="true" />
-              {{ att.filename + '(' + (att.username || '-') + ' ' + (att.uploadtime || '-') + ')' }}
+            <a :href="attUrl(att) || 'javascript:;'" target="_blank">
+              <AttachIcon />
+              {{ attName(att) + '(' + (att.username || '-') + ' ' + (att.uploadtime || '-') + ')' }}
             </a>
 
             <!-- 下载按钮 -->
@@ -1506,10 +1545,18 @@ defineExpose({
         <!-- 20261110-chenweihua：外层的 showOpinionListSection 已保证列表非空，"暂无意见"空态不再需要 -->
         <div v-for="opi in safeOpinionList" :key="opi.id" class="wf-opi-item">
           <div class="wf-opi-header">
-            <img :src="avatarSrc(opi.photo)" class="wf-opi-avatar" alt="" @error="onAvatarError" />
+            <!-- 20261110-chenweihua：没有头像就不渲染 img（不再用默认头像占位） -->
+            <img
+              v-if="avatarSrc(opi.photo)"
+              :src="avatarSrc(opi.photo)"
+              class="wf-opi-avatar"
+              alt=""
+              @error="onAvatarError"
+            />
             <div class="wf-opi-userinfo">
               <span class="wf-opi-name">{{ opi.username }}</span>
-              <span class="wf-opi-dept">({{ opi.department }})</span>
+              <!-- 20261110-chenweihua：公司 · 部门 · 职位，缺哪段就不显示哪段 -->
+              <span v-if="orgLabel(opi)" class="wf-opi-dept">{{ orgLabel(opi) }}</span>
             </div>
             <div class="wf-opi-times">
               <span class="wf-fldlbl">开始时间: {{ formatDate(opi.startime) }}</span>
@@ -1551,10 +1598,10 @@ defineExpose({
           <div v-if="opi.attachments && opi.attachments.length > 0" class="wf-opi-attachments">
             <span style="font-weight: bold">附件:</span>
             <div v-for="att in opi.attachments" :key="att.id" class="wf-opi-att-item">
-              <a :href="att.fileurl ? resolvePreviewFileUrl(att.fileurl) : 'javascript:;'" target="_blank">
-                <!-- 20261110-chenweihua：补回附件图标（Material Symbols 无 paper-clip，用 attach-file） -->
-                <Icon icon="material-symbols:attach-file" aria-hidden="true" />
-                {{ att.filename }}
+              <a :href="attUrl(att) || 'javascript:;'" target="_blank">
+                <!-- 20261110-chenweihua：内联 SVG 图标，避免 iconify 数据未就绪时渲染空图 -->
+                <AttachIcon />
+                {{ attName(att) }}
               </a>
             </div>
           </div>
@@ -1601,9 +1648,16 @@ defineExpose({
           @update:model-value="emit('update:opinionTxt', $event)"
         />
 
-        <!-- 已上传文件标签 -->
-        <div v-if="safeFileList.length > 0" style="margin-bottom: 8px">
-          <NTag v-for="f in safeFileList" :key="f.id" closable style="margin-right: 4px">
+        <!-- 20261110-chenweihua：已选附件即时可见（上传成功即出现），点 × 可移除 -->
+        <div v-if="safeFileList.length > 0" class="wf-opi-files">
+          <NTag
+            v-for="f in safeFileList"
+            :key="f.id"
+            closable
+            size="small"
+            type="success"
+            @close="emit('remove-opinion-file', { id: f.id, name: f.name, url: f.url || undefined })"
+          >
             {{ f.name }}
           </NTag>
         </div>
@@ -1613,21 +1667,18 @@ defineExpose({
           <div class="wf-opi-edit-left">
             <NUpload
               multiple
-              :headers="uploadHeaders"
-              :file-list="fileList"
               :action="uploadUrl"
               :show-upload-list="false"
-              :custom-request="handleUpload"
-              @before-upload="refreshUploadHeaders"
-              @change="(opt: any) => onUploadChange(opt, 'opinion')"
+              :custom-request="(opt: any) => handleUpload(opt, 'opinion')"
             >
               <NButton size="small">
                 <template #icon>
-                  <Icon icon="material-symbols:attach-file" aria-hidden="true" />
+                  <AttachIcon />
                 </template>
                 附件
               </NButton>
             </NUpload>
+            <span v-if="uploadingCount > 0" class="wf-uploading">上传中…</span>
           </div>
 
           <div class="wf-opi-edit-right">
@@ -1779,6 +1830,21 @@ defineExpose({
   color: #2563eb;
 }
 
+/* 20261110-chenweihua：上传中提示 —— custom-request 隐藏了 NUpload 列表，必须给出可见反馈 */
+.wf-uploading {
+  margin-left: 6px;
+  font-size: 12px;
+  color: #f59e0b;
+}
+
+/* 20261110-chenweihua：意见附件已选列表 */
+.wf-opi-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
 .wf-accessory {
   padding: 12px 4px 0 0;
 }
@@ -1890,6 +1956,8 @@ defineExpose({
   display: flex;
   align-items: center;
   gap: 6px;
+  /* 20261110-chenweihua：公司 · 部门 · 职位可能较长，允许换行而不是撑破头部 */
+  flex-wrap: wrap;
 }
 
 .wf-opi-name {

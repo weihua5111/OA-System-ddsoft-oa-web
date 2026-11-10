@@ -109,7 +109,6 @@ import type {
   HeadField,
   MoreForm
 } from '@/service/api/workflow/types';
-import { getAuthorization } from '@/service/request/shared';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { $t } from '@/locales';
 import { openFilePreview } from '@/components/file-viewer';
@@ -786,36 +785,11 @@ function toEnglishUrgency(urgency: string): string {
 }
 
 // ============================================================
-// 公共附件上传（对齐 tr fileList / uploadheader / upload action）
+// 附件上传
+// 20261110-chenweihua：上传动作已统一收敛到 FormBody.vue 的 handleUpload
+// （uploadFile → /admin/file_upload/direct，见《20260812-统一附件上传使用指南》）；
+// 扩展名白名单校验也随之下沉到 handleUpload，这里的旧 uploadAction/uploadHeaders/beforeUpload 死代码已删除。
 // ============================================================
-const fileList = ref<{ key: string; title: string; status?: string; url?: string }[]>([]);
-// ============== 公共附件 + 意见附件 上传（统一走 /flowengine/file/upload） ==============
-// 20260729-对齐项目规范 doc/FILE_UPLOAD_GUIDE.md：
-//   - 统一上传接口：POST /flowengine/file/upload?module=xxx
-//   - 统一模块常量：FlowEngineFileUploadUtils.MODULE_*（workflow / form / common 等）
-//   - 统一响应：R.ok({data: {url, filename, originalFilename, fileSize, contentType, suffix, module, yearMonth, relativePath}})
-//   - 统一鉴权：Sa-Token Bearer（Authorization header）+ X-User-Id 头
-// 20260729-废弃：旧 url '/api/admin/common/upload?direName=procstep' 与 '/api/admin/common/upload?direName=procstepopi'
-//   后端不存在该 controller，会走到 ResourceHttpRequestHandler 报 NoResourceFoundException。
-// 详情见 FormBody.vue 内的 uploadUrl / handleUpload 已切换到统一实现。
-const uploadAction = '/flowengine/file/upload?module=workflow';
-const opinionUploadAction = '/flowengine/file/upload?module=workflow';
-const uploadHeaders = computed(() => ({
-  Authorization: getAuthorization() || ''
-}));
-
-// 禁用扩展名（对齐 tr beforeUpload line 2892-2901）
-const beforeUpload = (file: { name: string }) => {
-  const invalid = ['.exe', '.js', '.bat', '.cmd', '.sh'];
-  const lower = (file.name || '').toLowerCase();
-  for (const ext of invalid) {
-    if (lower.endsWith(ext)) {
-      message.error(`不允许上传 ${ext} 类型文件`);
-      return false;
-    }
-  }
-  return true;
-};
 
 // ============================================================
 // 最近保存时间显示（对齐 tr line 38-40 顶部 alert）
@@ -823,24 +797,20 @@ const beforeUpload = (file: { name: string }) => {
 const time = ref('');
 
 // ============================================================
-// 头像兜底（对齐 tr onAvatarError：监听 img @error，把 src 设为兜底图）
-// 20260716-修复：原 tr 端 /image/touxiang.jpg 在 soybean public/ 下不存在，
-// 项目里其他模块统一使用 /image/touxiang.svg（src/views/_business/im/pcim/index.vue 等），
-// 这里保持一致。SVG 浏览器原生支持 @error 事件兜底。
+// 头像
+// 20261110-chenweihua：按用户要求去掉默认头像占位 —— 没有头像（或加载失败）就不显示。
 // ============================================================
-const FALLBACK_AVATAR = '/image/touxiang.svg';
-
 function onAvatarError(e: Event) {
-  const t = e.target as HTMLImageElement;
-  if (!t?.src || t.src.includes(FALLBACK_AVATAR)) return;
-  t.src = FALLBACK_AVATAR;
+  const t = e.target as HTMLImageElement | null;
+  if (!t) return;
+  t.style.display = 'none';
 }
 
 function avatarSrc(path?: string): string {
-  if (!path) return FALLBACK_AVATAR;
+  if (!path) return '';
   // 20261110-chenweihua：头像与附件同源，静态模块目录（/avatar、/workflow…）必须原样访问，
   // 禁止再拼 /api，否则一律 404（见《20260812-统一附件上传使用指南》）。
-  return resolvePreviewFileUrl(path) || FALLBACK_AVATAR;
+  return resolvePreviewFileUrl(path);
 }
 
 // ============================================================
@@ -2973,91 +2943,57 @@ async function submitopi() {
 }
 
 // ============================================================
-// 公共附件 attachchg（对齐 tr attachchg('step', $event) line 2800-2845）
-// 当文件上传成功时调用 fetchUploadAttachment
+// 附件上传
 // ============================================================
-async function onPublicUploadChange(opt: { fileList: any[]; file: any }) {
-  fileList.value = opt.fileList;
-  if (opt.file?.status === 'done' && opt.file.response) {
-    const data = opt.file.response;
-    if (data.code === 0 || data.code === '0' || data.success) {
-      try {
-        await fetchUploadAttachment({
-          instId: instanceId.value,
-          stepId: curClickStepId.value || stepId.value,
-          fileUrl: data.data?.url || data.data?.relativeUrl,
-          fileName: opt.file.name
-        });
-        message.success('附件上传成功');
-        // 20260731-追加：记录上传附件日志
-        await recordOperationLog('UPLOAD_ATT', `上传附件：${opt.file.name}`, {
-          fileName: opt.file.name,
-          fileUrl: data.data?.url || data.data?.relativeUrl
-        });
-        await loadAttachments();
-      } catch (e: any) {
-        message.error(e?.message || '附件保存失败');
-      }
-    } else {
-      message.error(data.msg || '附件上传失败');
-    }
-  }
-}
-
 /**
- * 20260729-修复：区分公共附件 vs 意见附件。
- * - public：上传后只需入库公共附件表，不写入 opiattaches。
- * - opinion：上传后写入 opiattaches 等待提交意见时落库。
- * 之前 source 缺失，公共附件上传会被误累加到 opiattaches（UI 错乱：上传"添加附件"的文件出现在"意见反馈"区）。
+ * 20261110-chenweihua：附件上传完成回调（FormBody 通过 upload-finished 抛出）。
+ *
+ * 背景：NUpload 在受控模式下（:file-list）会用父级旧值覆盖内部列表，
+ * 上传成功后从 fileList 回读 URL 并不可靠 —— 线上表现就是「选了文件没反应、
+ * 提交后意见里没有附件」。现在改为事件驱动、单一数据源：
+ *   - opinion：直接写入 opiattaches，页面立刻出现文件标签，提交意见时随请求落库；
+ *   - public：立即调用公共附件入库接口，再重新拉取列表。
  */
-async function onOpinionUploadChange(opt: { fileList: any[]; file: any; source?: 'public' | 'opinion' }) {
-  const source = opt.source || 'opinion';
-
-  // 20260729-修复：handleUpload 已把响应 URL 直接挂到 file.url / file.response（custom-request 模式下
-  // NUpload 不会自动注入 xhr.responseText 到 file.response）。这里两种来源都兼容：先看 f.url，
-  // 再看 f.response.data.url/relativeUrl/relativePath。
-  const resolveUrl = (f: any): string =>
-    f?.url || f?.response?.data?.url || f?.response?.data?.relativeUrl || f?.response?.data?.relativePath || '';
-
-  if (source === 'public') {
-    // 20260801-防御：已办/已结束步骤不允许上传公共附件。
-    if (!canEditStepData()) {
-      message.warning('当前步骤不可上传公共附件');
-      return;
+async function onUploadFinished(payload: {
+  source: 'public' | 'opinion';
+  id: string;
+  name: string;
+  url: string;
+  size: number;
+}) {
+  if (payload.source === 'opinion') {
+    // 同一文件重复上传按 url 去重，避免提交时重复落库
+    if (!opiattaches.value.some(f => f.url === payload.url)) {
+      opiattaches.value = [
+        ...opiattaches.value,
+        { id: payload.id, name: payload.name, status: 'finished', url: payload.url }
+      ];
     }
-    // 公共附件：每上传成功一个文件立即入库公共附件表，UI 通过 attachmentList 重新加载展示
-    const finishedFiles = (opt.fileList || []).filter((f: any) => f?.status === 'finished' && resolveUrl(f));
-    for (const f of finishedFiles) {
-      try {
-        const url = resolveUrl(f);
-        const fileName = f.name;
-        const fileSize = f.file?.size;
-        await fetchUploadAttachment({
-          instId: instanceId.value,
-          stepId: curClickStepId.value || stepId.value || undefined,
-          fileName,
-          fileUrl: url,
-          fileSize
-        } as any);
-      } catch (e) {
-        console.warn('[Detail] 公共附件入库失败:', e);
-        message.error(`公共附件 "${f.name}" 关联到实例失败`);
-      }
-    }
-    // 入库后立即重新拉取公共附件列表（而不是叠加到 opiattaches）
-    await loadAttachments();
     return;
   }
 
-  // source === 'opinion'：更新 opiattaches 等待提交意见时落库
-  opiattaches.value = (opt.fileList || [])
-    .filter((f: any) => f?.status === 'finished' && resolveUrl(f))
-    .map((f: any) => ({
-      id: f.uid || f.id || f.name,
-      name: f.name,
-      status: f.status,
-      url: resolveUrl(f)
-    }));
+  if (!canEditStepData()) {
+    message.warning('当前步骤不可上传公共附件');
+    return;
+  }
+  try {
+    await fetchUploadAttachment({
+      instId: instanceId.value,
+      stepId: curClickStepId.value || stepId.value || undefined,
+      fileName: payload.name,
+      fileUrl: payload.url,
+      fileSize: payload.size
+    } as any);
+    await loadAttachments();
+  } catch (e: any) {
+    console.error('[Detail] 公共附件入库失败:', e);
+    message.error(`公共附件 "${payload.name}" 关联到实例失败`);
+  }
+}
+
+/** 20261110-chenweihua：移除尚未提交的意见附件（仅前端列表，不涉及后端已有数据） */
+function removeOpinionFile(f: { id: string; name: string; url?: string }) {
+  opiattaches.value = opiattaches.value.filter(item => (f.url ? item.url !== f.url : item.id !== f.id));
 }
 
 // 删除公共附件（对齐 tr removeatt line 2938-2965）
@@ -3523,6 +3459,7 @@ function onFoldedButtonSelect(key: string) {
               <NPopover trigger="hover" placement="bottom">
                 <template #trigger>
                   <span style="cursor: pointer; color: #0376f6">
+                    <!-- 20261110-chenweihua：没有头像就不渲染，不再使用默认头像占位 -->
                     <img
                       v-if="(profile as any).userPhoto || profile.starterAvatar"
                       :src="avatarSrc((profile as any).userPhoto || profile.starterAvatar)"
@@ -3530,7 +3467,6 @@ function onFoldedButtonSelect(key: string) {
                       alt=""
                       @error="onAvatarError"
                     />
-                    <img v-else :src="FALLBACK_AVATAR" class="wf-avatar-xs" alt="" @error="onAvatarError" />
                     {{ (profile as any).userName || profile.starterName || (profile as any).starter || '-' }}
                   </span>
                 </template>
@@ -4009,7 +3945,8 @@ function onFoldedButtonSelect(key: string) {
               @att-remove="removeatt"
               @att-read="readAtt"
               @att-edit="editAtt"
-              @upload-change="onOpinionUploadChange"
+              @upload-finished="onUploadFinished"
+              @remove-opinion-file="removeOpinionFile"
               @upload-submit="submitOpinion"
               @add-relevant-data="getDataList(2)"
               @remove-relevant-data="removeRelevant"
@@ -4223,7 +4160,8 @@ function onFoldedButtonSelect(key: string) {
               @att-remove="removeatt"
               @att-read="readAtt"
               @att-edit="editAtt"
-              @upload-change="onOpinionUploadChange"
+              @upload-finished="onUploadFinished"
+              @remove-opinion-file="removeOpinionFile"
               @upload-submit="submitOpinion"
               @add-relevant-data="getDataList(2)"
               @remove-relevant-data="removeRelevant"
@@ -4433,7 +4371,8 @@ function onFoldedButtonSelect(key: string) {
             @att-remove="removeatt"
             @att-read="readAtt"
             @att-edit="editAtt"
-            @upload-change="onOpinionUploadChange"
+            @upload-finished="onUploadFinished"
+            @remove-opinion-file="removeOpinionFile"
             @upload-submit="submitOpinion"
             @add-relevant-data="getDataList(2)"
             @remove-relevant-data="removeRelevant"

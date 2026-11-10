@@ -786,6 +786,10 @@ export interface FlowOpinionItem {
   id?: string;
   username?: string;
   department?: string;
+  /** 20261110-chenweihua：所属公司（部门树顶层名称，后端从 sys_dept 解析） */
+  companyName?: string;
+  /** 20261110-chenweihua：岗位/职位（后端从 sys_user_post + sys_post 解析） */
+  postName?: string;
   photo?: string;
   content?: string;
   startime?: string;
