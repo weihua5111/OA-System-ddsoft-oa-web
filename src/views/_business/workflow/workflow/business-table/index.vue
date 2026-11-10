@@ -1344,7 +1344,7 @@ onMounted(async () => {
 /*
 位置=上时单独处理：筛选区改为悬浮浮层
 - 浮层绝对定位在工具栏下方、右对齐，不占工具栏布局，漏斗按钮位置不受影响；
-- 白底圆角 + 阴影，宽度按内容自适应，超宽时最多到 720px（窄屏留边）。
+- 白底圆角 + 阴影，宽度按内容自适应，超宽时最多到 1100px（窄屏留边）。
 */
 .bt-layout.pos-top .bt-toolbar {
   position: relative;
@@ -1357,11 +1357,31 @@ onMounted(async () => {
   z-index: 20;
   flex: 0 0 auto;
   width: max-content;
-  max-width: min(720px, calc(100vw - 48px));
+  max-width: min(1100px, calc(100vw - 48px));
   padding: 12px;
   background-color: #fff;
   border-radius: 8px;
   box-shadow: 0 6px 24px rgb(0 0 0 / 12%);
+}
+
+/*
+位置=上时显式放宽各筛选项宽度（浮层宽度按内容自适应，控件更宽浮层才会更宽）；
+- 仅作用于 pos-top，位置=左的内联筛选区保持原宽度，避免挤占表格区域。
+*/
+.bt-layout.pos-top .bt-filter-panel .bt-filter-input {
+  width: 200px;
+}
+
+.bt-layout.pos-top .bt-filter-panel .bt-filter-user {
+  width: 170px;
+}
+
+.bt-layout.pos-top .bt-filter-panel .bt-filter-date {
+  width: 260px;
+}
+
+.bt-layout.pos-top .bt-filter-panel .bt-filter-select {
+  width: 150px;
 }
 
 /* 新建人按钮：宽度与其它筛选项一致 */
