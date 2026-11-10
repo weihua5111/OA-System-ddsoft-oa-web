@@ -518,6 +518,28 @@ const contentStyle = {
   marginRight: '0'
 } as const;
 
+/**
+ * 20261110-chenweihua：头部（标题栏）高度砍掉一半。
+ *
+ * <p>.n-card-header 自身是 `display:flex; align-items:center`，高度 = 上边距 + 内容高
+ * + 下边距，而上下边距取自主题的 Card.paddingMedium（naive 默认 '19px 24px 20px'，
+ * 主题预设里是 '16px' 或 '24px'，用户可在主题抽屉里换，所以不能按某个固定值算）。
+ * 内容高由那颗 medium 的「下载」按钮撑到 32px，于是整条头部实测 64~80px，
+ * 全屏预览时白吃掉两行正文。</p>
+ *
+ * <p>这里用 header-style 行内样式覆盖 padding（行内优先级高于 class，且只作用于本弹窗，
+ * 不改主题、不影响其它卡片），配合按钮改 size="small"（28px），
+ * 最终高度 = 4 + 28 + 4 = 36px，约为原来的一半。paddingHorizontal 保持 16px
+ * 与内容区左右贴边的观感一致。</p>
+ *
+ * <p>flexShrink:0 沿用原设定：卡片是纵向 flex，头部不许被内容区压缩，
+ * 否则窗口变矮时标题栏会先被挤没。</p>
+ */
+const headerStyle = {
+  flexShrink: 0,
+  padding: '4px 16px'
+} as const;
+
 const engineKey = computed(
   () => `${props.fileId ?? ''}::${props.fileHref || ''}::${props.viewerUrl || ''}::${displayName.value}`
 );
@@ -790,7 +812,7 @@ async function commitRename() {
       overflow: 'hidden'
     }"
     :content-style="contentStyle"
-    :header-style="{ flexShrink: 0 }"
+    :header-style="headerStyle"
     :bordered="false"
     :segmented="{ content: 'soft' }"
     :closable="!standalone"
@@ -840,7 +862,12 @@ async function commitRename() {
           <NTag v-if="engineTag" :type="engineTag.type" size="small" :title="engineTag.tip" round>
             {{ engineTag.text }}
           </NTag>
-          <NButton data-no-file-preview @click="handleDownload">下载</NButton>
+          <!--
+            20261110-chenweihua：size 改 small（28px），头部高度减半的关键一半：
+            padding 已经压到 4px，若按钮仍是 medium 的 32px，整条头部只降到 40px；
+            这里降到 28px 才够到 36px。
+          -->
+          <NButton size="small" data-no-file-preview @click="handleDownload">下载</NButton>
         </div>
       </div>
     </template>
@@ -1004,7 +1031,7 @@ async function commitRename() {
 /*
  * 文件名 = 标题。
  * line-height 对齐 OnlyOffice 标签的 22px 高：配合父级 align-items: center，
- * 文字、标签、32px 高的按钮才落在同一条水平中线上（之前标签贴在按钮行顶部，看着偏高）。
+ * 文字、标签、28px 高的按钮才落在同一条水平中线上（之前标签贴在按钮行顶部，看着偏高）。
  */
 .cascade-preview__name {
   flex: 1 1 auto;
@@ -1037,7 +1064,7 @@ async function commitRename() {
 
 .cascade-preview__actions {
   display: flex;
-  /* 关键：不设 center 时 22px 高的标签会贴在 32px 按钮行的顶部，与文字不在一条中线 */
+  /* 关键：不设 center 时 22px 高的标签会贴在 28px 按钮行的顶部，与文字不在一条中线 */
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
