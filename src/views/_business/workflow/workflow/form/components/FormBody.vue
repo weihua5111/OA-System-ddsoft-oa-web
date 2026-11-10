@@ -2041,12 +2041,13 @@ defineExpose({
   user-select: none;
 }
 
+/* 20261110-chenweihua：印章配色按语义区分——同意绿色、不同意红色 */
 .wf-opi-stamp--agree {
-  color: #d9363e;
+  color: #00b837;
 }
 
 .wf-opi-stamp--disagree {
-  color: #595959;
+  color: #db0000;
 }
 
 .wf-opi-content {
