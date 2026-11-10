@@ -12,25 +12,52 @@
  * 3. 目标实体没有 objectiveLevel：层级是服务端按 parentId 算出的数字 `level`，
  *    类型列是 `objectiveType`（与 KR 同一套 committed/aspirational 码）。
  * 4. 状态兜底码统一小写（后端枚举是小写，旧代码写 'DRAFT' 会命中不到色表）。
+ *
+ * 20261110-chenweihua：内容改成 tab 分组（概览 / 关键结果 / 打卡记录 / 阻塞 / 关联 / 复盘），
+ * 一个目标的相关东西在一页内看完，且每个 tab 的取数**只在切过去时发一次**；
+ * 同时把「新建 KR / 登记阻塞 / 写复盘 / 去打卡」的入口下沉到各 tab 卡片右上角，
+ * 不用再为了建一条阻塞跳回 KR 详情页。
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { createKeyResult, fetchKeyResultsByObjective, fetchObjectiveById } from '@/service/api/okr';
+import {
+  closeBlocker,
+  createBlocker,
+  createKeyResult,
+  escalateBlocker,
+  fetchBlockersByKr,
+  fetchCheckinHistory,
+  fetchCycleById,
+  fetchKeyResultsByObjective,
+  fetchObjectiveById,
+  fetchReviewsByCycle,
+  markBlockerResolving,
+  removeBlocker,
+  resolveBlocker,
+  saveReviewDraft,
+  submitReview,
+  withdrawBlockerEscalation
+} from '@/service/api/okr';
 import { useAuthStore } from '@/store/modules/auth';
 import { useOkrStore } from '@/store/modules/okr';
+import KrBlockerPanel from '@/views/okr/components/KrBlockerPanel.vue';
 import KrFormDrawer from '@/views/okr/components/KrFormDrawer.vue';
+import OkrQuadCard from '@/views/okr/components/OkrQuadCard.vue';
+import OkrReviewForm from '@/views/okr/components/OkrReviewForm.vue';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import StatusBadge from '@/views/okr/components/StatusBadge.vue';
 import ProgressRing from '@/views/okr/components/ProgressRing.vue';
 import KrTable from '@/views/okr/components/KrTable.vue';
 import OkrRelationPanel from '@/views/okr/components/OkrRelationPanel.vue';
 import EmptyState from '@/views/okr/components/EmptyState.vue';
+import { useOkrUserOptions } from '@/views/okr/composables/useOkrUserOptions';
 import { calcObjectiveScore, scoreLevelOf } from '@/views/okr/utils/score';
 import { parseAttachments } from '@/views/okr/utils/attach';
 import { parsePeople, peopleNames } from '@/views/okr/utils/people';
 import { TOP_PARENT_ID } from '@/views/okr/utils/tree';
 import {
   PLACEHOLDER,
+  formatConfidence,
   formatDate,
   formatMetricValue,
   formatValueRange,
@@ -39,8 +66,25 @@ import {
 } from '@/views/okr/utils/format';
 import { notifyError, notifyWarn } from '@/views/okr/utils/notify';
 import { OKR_RELATE_MODULES } from '@/views/okr/utils/relateTarget';
-import { KR_TYPE_LABEL, METRIC_TYPE_LABEL, OBJECTIVE_STATUS_LABEL } from '@/types/api/okr';
-import type { OkrKeyResult, OkrKeyResultCmd, OkrObjective } from '@/types/api/okr';
+import {
+  CYCLE_STATUS_LABEL,
+  KR_TYPE_LABEL,
+  METRIC_TYPE_LABEL,
+  OBJECTIVE_STATUS_LABEL,
+  REVIEW_STATUS_LABEL
+} from '@/types/api/okr';
+import type {
+  OkrBlocker,
+  OkrBlockerActionPayload,
+  OkrBlockerInput,
+  OkrCheckin,
+  OkrCycle,
+  OkrKeyResult,
+  OkrKeyResultCmd,
+  OkrObjective,
+  OkrReview,
+  OkrReviewInput
+} from '@/types/api/okr';
 
 const route = useRoute();
 const router = useRouter();
@@ -70,6 +114,201 @@ function isTop(parentId: string | null | undefined): boolean {
   return !parentId || parentId === TOP_PARENT_ID;
 }
 
+/**
+ * 20261110-chenweihua：详情页 tab 化 —— 把与「这一个目标」相关的所有东西收在同一页。
+ *
+ * 🔴 取数一律**按 tab 懒加载**：打开详情页只发目标 + KR + 周期三个请求，
+ * 打卡/阻塞/复盘各自切过去才取。旧写法把这些卡片全平铺在同一屏，
+ * 首屏要并发七八个请求，其中打卡日历和复盘列表平时根本不看的，纯浪费。
+ * 写操作后（`store.version` bump 触发 `load()`）只重取**当前可见**的那个 tab。
+ */
+type DetailTab = 'overview' | 'kr' | 'checkin' | 'blocker' | 'relate' | 'review';
+
+const activeTab = ref<DetailTab>('overview');
+/** 已取过数的 tab；切回来不重复请求 */
+const loadedTabs = ref<DetailTab[]>([]);
+/** 当前 tab 的聚合数据是否在取 */
+const tabLoading = ref(false);
+
+/** 所属周期：概览要显示起止/周次/状态，故随目标一起取（不是懒加载） */
+const cycle = ref<OkrCycle | null>(null);
+
+/**
+ * 打卡记录（本目标全部 KR 的卡合并）。
+ * 🔴 后端 `/okr/checkin/page` 不支持按 objectiveId 过滤（条件只有 cycleId/keyResultId/ownerId），
+ * 但 `/checkin/history/{keyResultId}` 支持 —— 按 KR 并发取再合并，比按周期取回全周期再筛更省：
+ * 一个周期全部门的打卡量是本页相关量的数十倍。
+ */
+const checkins = ref<Array<OkrCheckin & { krTitle: string; krUnit: string | null }>>([]);
+
+/** 阻塞同样只能按 KR 取（后端只有 `list/{keyResultId}`），故 tab 内用选择器切换 KR */
+const blockerKrId = ref('');
+const blockers = ref<OkrBlocker[]>([]);
+const pendingBlockerId = ref<string | null>(null);
+/** 只借面板 expose 的 `openCreate`：登记字段与校验都留在面板内部 */
+const blockerPanelRef = ref<InstanceType<typeof KrBlockerPanel> | null>(null);
+
+/** 复盘：后端列表只按周期过滤，目标维度在前端按 `objectiveId` 筛 */
+const reviews = ref<OkrReview[]>([]);
+const showReviewForm = ref(false);
+const reviewSubmitting = ref(false);
+const reviewInitial = ref<OkrReviewInput | null>(null);
+/** 复盘表单的负责人下拉 */
+const users = useOkrUserOptions();
+/** composable 返回的是嵌套 ref，模板里拿不到自动解包，在脚本层转一层 */
+const userOptions = computed(() => users.options.value);
+
+/** KR 下拉选项（阻塞 tab 用） */
+const krOptions = computed(() => krs.value.map(kr => ({ label: kr.title, value: kr.id })));
+
+const cycleStatusText = computed(() => (cycle.value ? CYCLE_STATUS_LABEL[cycle.value.status] : PLACEHOLDER));
+const cycleRangeText = computed(() =>
+  cycle.value ? `${cycle.value.startDate} ~ ${cycle.value.endDate}` : PLACEHOLDER
+);
+const cycleWeekText = computed(() => (cycle.value ? `共 ${cycle.value.weekCount} 周` : PLACEHOLDER));
+
+async function loadCheckins(): Promise<void> {
+  const list = krs.value;
+  if (list.length === 0) {
+    checkins.value = [];
+    return;
+  }
+  tabLoading.value = true;
+  try {
+    const results = await Promise.all(list.map(kr => fetchCheckinHistory(kr.id)));
+    checkins.value = results
+      .flatMap((res, index) =>
+        (res.data ?? []).map(record => ({ ...record, krTitle: list[index].title, krUnit: list[index].unit }))
+      )
+      .sort((a, b) => b.checkinDate.localeCompare(a.checkinDate));
+  } catch (e) {
+    notifyError(e);
+  } finally {
+    tabLoading.value = false;
+  }
+}
+
+async function loadBlockers(keyResultId: string): Promise<void> {
+  if (!keyResultId) {
+    blockers.value = [];
+    return;
+  }
+  tabLoading.value = true;
+  try {
+    blockers.value = (await fetchBlockersByKr(keyResultId)).data ?? [];
+  } catch (e) {
+    notifyError(e);
+  } finally {
+    tabLoading.value = false;
+  }
+}
+
+async function loadReviews(): Promise<void> {
+  const obj = objective.value;
+  if (!obj) return;
+  tabLoading.value = true;
+  try {
+    const all = (await fetchReviewsByCycle(obj.cycleId)).data ?? [];
+    // objective_id 可空：周期级复盘不属于任何目标，这里只留明确挂到本目标的
+    reviews.value = all.filter(item => item.objectiveId === obj.id);
+  } catch (e) {
+    notifyError(e);
+  } finally {
+    tabLoading.value = false;
+  }
+}
+
+/** 按 tab 分派取数；概览/关键结果/关联三块的数据随主体一起到，无需单独取 */
+async function loadTab(tab: DetailTab): Promise<void> {
+  if (tab === 'checkin') await loadCheckins();
+  else if (tab === 'blocker') await loadBlockers(blockerKrId.value);
+  else if (tab === 'review') await loadReviews();
+}
+
+function setTab(value: DetailTab | string): void {
+  const tab = value as DetailTab;
+  activeTab.value = tab;
+  if (loadedTabs.value.includes(tab)) return;
+  loadedTabs.value = [...loadedTabs.value, tab];
+  loadTab(tab);
+}
+
+/** 阻塞 tab 切换 KR：切了就用新的 KR 重取，不能沿用上一个 KR 的缓存 */
+function selectBlockerKr(value: string | number | null | undefined): void {
+  blockerKrId.value = value === null || value === undefined ? '' : String(value);
+  if (activeTab.value === 'blocker') loadBlockers(blockerKrId.value);
+}
+
+async function handleBlockerCreate(input: OkrBlockerInput): Promise<void> {
+  try {
+    await createBlocker(input);
+    store.notifyWritten('阻塞已登记');
+  } catch (e) {
+    notifyError(e);
+  }
+}
+
+/** 六个阻塞写动作用表驱动派发，与 KR 详情页同一口径 */
+const blockerRunners: Record<
+  OkrBlockerActionPayload['action'],
+  { run: (payload: OkrBlockerActionPayload) => Promise<unknown>; message: string }
+> = {
+  resolving: { run: p => markBlockerResolving(p.id), message: '阻塞已标记处理中' },
+  resolve: { run: p => resolveBlocker(p.id, p.value ?? ''), message: '阻塞已解决' },
+  escalate: { run: p => escalateBlocker(p.id, p.value ?? ''), message: '阻塞已升级' },
+  withdraw: { run: p => withdrawBlockerEscalation(p.id), message: '升级已撤回' },
+  close: { run: p => closeBlocker(p.id, p.value ?? ''), message: '阻塞已关闭' },
+  remove: { run: p => removeBlocker(p.id), message: '阻塞已删除' }
+};
+
+async function handleBlockerAction(payload: OkrBlockerActionPayload): Promise<void> {
+  const runner = blockerRunners[payload.action];
+  pendingBlockerId.value = payload.id;
+  try {
+    await runner.run(payload);
+    store.notifyWritten(runner.message);
+  } catch (e) {
+    notifyError(e);
+  } finally {
+    pendingBlockerId.value = null;
+  }
+}
+
+/** 在本目标下直接起一篇复盘：周期与目标都预填，表单里只剩写内容 */
+function openWriteReview(): void {
+  const obj = objective.value;
+  if (!obj) return;
+  users.load();
+  reviewInitial.value = { cycleId: obj.cycleId, objectiveId: obj.id, title: '' };
+  showReviewForm.value = true;
+}
+
+async function onSaveReview(payload: OkrReviewInput): Promise<void> {
+  reviewSubmitting.value = true;
+  try {
+    await saveReviewDraft(payload);
+    showReviewForm.value = false;
+    store.notifyWritten('复盘草稿已保存');
+  } catch (e) {
+    notifyError(e);
+  } finally {
+    reviewSubmitting.value = false;
+  }
+}
+
+async function onSubmitReview(payload: OkrReviewInput): Promise<void> {
+  reviewSubmitting.value = true;
+  try {
+    await submitReview(payload);
+    showReviewForm.value = false;
+    store.notifyWritten('复盘已提交（未进入学习库，需在复盘页点「分享到学习库」）');
+  } catch (e) {
+    notifyError(e);
+  } finally {
+    reviewSubmitting.value = false;
+  }
+}
+
 async function load(): Promise<void> {
   const id = queryId.value;
   if (!id) {
@@ -87,13 +326,26 @@ async function load(): Promise<void> {
       return;
     }
     krLoading.value = true;
-    krs.value = (await fetchKeyResultsByObjective(id)).data ?? [];
+    // 20261110-chenweihua：周期与 KR 并行取 —— 概览 tab 要显示周期起止，串行等于白等一个 RTT
+    const [krRes, cycleRes] = await Promise.all([
+      fetchKeyResultsByObjective(id),
+      fetchCycleById(objective.value.cycleId)
+    ]);
+    krs.value = krRes.data ?? [];
+    cycle.value = cycleRes.data ?? null;
+    // 阻塞只能按 KR 取；默认选中第一条，KR 变动后保证选中项始终有效
+    if (!krs.value.some(kr => kr.id === blockerKrId.value)) {
+      blockerKrId.value = krs.value[0]?.id ?? '';
+    }
     // 父目标单独取一次：只为面包屑，取不到（无权限/已删）不影响本页主体
     if (isTop(objective.value.parentId)) {
       parent.value = null;
     } else {
       parent.value = (await fetchObjectiveById(objective.value.parentId)).data ?? null;
     }
+    // 写操作后只重取当前可见 tab，其余 tab 等切过去再取
+    loadedTabs.value = [activeTab.value];
+    await loadTab(activeTab.value);
   } catch (e) {
     error.value = e instanceof Error ? e.message : '目标加载失败';
     objective.value = null;
@@ -274,38 +526,180 @@ const objectiveTypeLabel = computed(() => {
       <EmptyState v-else-if="!loading" description="目标不存在或已删除" />
     </SectionCard>
 
-    <SectionCard title="关键结果（KR）" subtitle="汇总分 = Σ(KR 得分 × KR 权重)，前端计算不落库" :loading="krLoading">
-      <KrTable v-if="krs.length" :rows="krs" :on-row-click="goKr" />
-      <EmptyState v-else description="该目标下暂无 KR" />
-      <template #extra>
-        <NButton size="small" @click="router.push('/okr/key-result')">查看全部 KR</NButton>
-      </template>
-    </SectionCard>
+    <!--
+      20261110-chenweihua：内容按 tab 分组，pane 用 naive 默认的 `if` 指令 —— 只有当前 tab 会挂载，
+      未打开的 tab 连组件都不实例化，与上面的懒加载取数是同一套口径。
+    -->
+    <NTabs v-if="objective" :value="activeTab" type="line" size="small" @update:value="setTab">
+      <NTabPane name="overview" tab="概览">
+        <div class="okr-detail__tab">
+          <SectionCard title="所属周期" subtitle="打卡周次、评分窗口都以这个周期为准">
+            <dl class="okr-detail__facts">
+              <div class="okr-detail__fact">
+                <dt>周期名称</dt>
+                <dd>{{ cycle?.cycleName || PLACEHOLDER }}</dd>
+              </div>
+              <div class="okr-detail__fact">
+                <dt>周期状态</dt>
+                <dd>{{ cycleStatusText }}</dd>
+              </div>
+              <div class="okr-detail__fact">
+                <dt>起止</dt>
+                <dd>{{ cycleRangeText }}</dd>
+              </div>
+              <div class="okr-detail__fact">
+                <dt>周次</dt>
+                <dd>{{ cycleWeekText }}</dd>
+              </div>
+              <div class="okr-detail__fact">
+                <dt>目标编号</dt>
+                <dd>{{ objective.objectiveNo || PLACEHOLDER }}</dd>
+              </div>
+              <div class="okr-detail__fact">
+                <dt>本目标权重</dt>
+                <dd>{{ formatWeight(objective.weight) }}</dd>
+              </div>
+            </dl>
+            <template #extra>
+              <NButton size="small" @click="router.push({ path: '/okr/cycle' })">周期管理</NButton>
+            </template>
+          </SectionCard>
 
-    <!-- 20261110-chenweihua：目标侧的通用关联，不给 task（fe_okr_task_link 只有 keyResultId，任务挂不到目标上） -->
-    <OkrRelationPanel
-      v-if="objective"
-      source-type="objective"
-      :source-id="objective.id"
-      :modules="OKR_RELATE_MODULES"
-      :exclude-ids="[objective.id]"
-    />
-
-    <SectionCard title="KR 指标口径" subtitle="对照检查指标是否可衡量（承诺型必须达成，挑战型允许不达成）">
-      <div v-if="krs.length" class="okr-detail__metrics">
-        <div v-for="kr in krs" :key="kr.id" class="okr-detail__metric" @click="goKr(kr)">
-          <span class="okr-detail__metric-title">{{ kr.title }}</span>
-          <span class="okr-detail__metric-meta">
-            {{ metricLabel(kr) }} · {{ krTypeLabel(kr) }} · 权重 {{ formatWeight(kr.weight) }}
-          </span>
-          <span class="okr-detail__metric-range">
-            {{ formatValueRange(kr.startValue, kr.targetValue, kr.unit) }} · 当前
-            {{ formatMetricValue(kr.currentValue, kr.unit) }}
-          </span>
+          <SectionCard title="KR 指标口径" subtitle="对照检查指标是否可衡量（承诺型必须达成，挑战型允许不达成）">
+            <div v-if="krs.length" class="okr-detail__metrics">
+              <div v-for="kr in krs" :key="kr.id" class="okr-detail__metric" @click="goKr(kr)">
+                <span class="okr-detail__metric-title">{{ kr.title }}</span>
+                <span class="okr-detail__metric-meta">
+                  {{ metricLabel(kr) }} · {{ krTypeLabel(kr) }} · 权重 {{ formatWeight(kr.weight) }}
+                </span>
+                <span class="okr-detail__metric-range">
+                  {{ formatValueRange(kr.startValue, kr.targetValue, kr.unit) }} · 当前
+                  {{ formatMetricValue(kr.currentValue, kr.unit) }}
+                </span>
+              </div>
+            </div>
+            <EmptyState v-else description="该目标下暂无 KR" />
+          </SectionCard>
         </div>
-      </div>
-      <EmptyState v-else description="该目标下暂无 KR" />
-    </SectionCard>
+      </NTabPane>
+
+      <NTabPane name="kr" tab="关键结果">
+        <SectionCard
+          title="关键结果（KR）"
+          subtitle="汇总分 = Σ(KR 得分 × KR 权重)，前端计算不落库"
+          :loading="krLoading"
+        >
+          <KrTable v-if="krs.length" :rows="krs" :on-row-click="goKr" />
+          <EmptyState v-else description="该目标下暂无 KR" />
+          <template #extra>
+            <NSpace align="center" :size="8">
+              <!-- 20261107-chenweihua：只给负责人/参与人显示；只挂到本目标 -->
+              <NButton v-if="canCreateKr" size="small" type="primary" @click="openCreateKr">新建 KR</NButton>
+              <NButton size="small" @click="router.push('/okr/key-result')">查看全部 KR</NButton>
+            </NSpace>
+          </template>
+        </SectionCard>
+      </NTabPane>
+
+      <NTabPane name="checkin" tab="打卡记录">
+        <SectionCard
+          title="打卡记录"
+          subtitle="本目标下全部 KR 的周卡与日卡，按打卡日期倒序"
+          :loading="tabLoading && activeTab === 'checkin'"
+        >
+          <div v-if="checkins.length" class="okr-detail__feed">
+            <article v-for="row in checkins" :key="row.id" class="okr-detail__feed-item">
+              <header class="okr-detail__feed-head">
+                <span class="okr-detail__feed-date">{{ row.checkinDate }}</span>
+                <span class="okr-detail__tag">{{ row.granularity === 'day' ? '日卡' : '周卡' }}</span>
+                <span class="okr-detail__feed-kr">{{ row.krTitle }}</span>
+                <span class="okr-detail__feed-value">{{ formatMetricValue(row.currentValue, row.krUnit) }}</span>
+                <span class="okr-detail__tag">{{ formatConfidence(row.confidence) }}</span>
+                <span v-if="row.blockerFlag === '1'" class="okr-detail__tag">带阻塞</span>
+              </header>
+              <p v-if="row.progressDesc" class="okr-detail__feed-desc">{{ row.progressDesc }}</p>
+            </article>
+          </div>
+          <EmptyState v-else description="本目标下还没有打卡记录" />
+          <template #extra>
+            <NButton size="small" type="primary" @click="router.push('/okr/checkin')">去打卡</NButton>
+          </template>
+        </SectionCard>
+      </NTabPane>
+
+      <NTabPane name="blocker" tab="阻塞">
+        <SectionCard
+          title="阻塞项"
+          subtitle="阻塞挂在 KR 上；切换 KR 查看各自的阻塞，登记前先选中要挂的那条"
+          :loading="tabLoading && activeTab === 'blocker'"
+        >
+          <template #extra>
+            <NSpace align="center" :size="8">
+              <NSelect
+                :value="blockerKrId"
+                :options="krOptions"
+                size="small"
+                class="okr-detail__kr-select"
+                placeholder="选择 KR"
+                @update:value="selectBlockerKr"
+              />
+              <NButton size="small" type="primary" :disabled="!blockerKrId" @click="blockerPanelRef?.openCreate()">
+                + 登记阻塞
+              </NButton>
+            </NSpace>
+          </template>
+          <!-- KR 换了就重建面板：面板内部按 keyResultId 提交，残留上一个 KR 的草稿会挂错对象 -->
+          <KrBlockerPanel
+            v-if="blockerKrId"
+            :key="blockerKrId"
+            ref="blockerPanelRef"
+            :blockers="blockers"
+            :key-result-id="blockerKrId"
+            :pending-id="pendingBlockerId"
+            @create="handleBlockerCreate"
+            @action="handleBlockerAction"
+          />
+          <EmptyState v-else description="该目标下暂无 KR，先建 KR 才能登记阻塞" />
+        </SectionCard>
+      </NTabPane>
+
+      <NTabPane name="relate" tab="关联">
+        <!-- 20261110-chenweihua：目标侧的通用关联，不给 task（fe_okr_task_link 只有 keyResultId，任务挂不到目标上） -->
+        <OkrRelationPanel
+          source-type="objective"
+          :source-id="objective.id"
+          :modules="OKR_RELATE_MODULES"
+          :exclude-ids="[objective.id]"
+        />
+      </NTabPane>
+
+      <NTabPane name="review" tab="复盘">
+        <SectionCard
+          title="目标复盘（KPTP）"
+          subtitle="做成了什么 / 没做成什么 / 学到了什么 / 下季怎么改"
+          :loading="tabLoading && activeTab === 'review'"
+        >
+          <div v-if="reviews.length" class="okr-detail__reviews">
+            <article v-for="item in reviews" :key="item.id" class="okr-detail__review">
+              <header class="okr-detail__review-head">
+                <span class="okr-detail__review-title">{{ item.title }}</span>
+                <span class="okr-detail__tag">{{ REVIEW_STATUS_LABEL[item.status] }}</span>
+                <span class="okr-detail__tag">{{ item.ownerName || PLACEHOLDER }}</span>
+                <span class="okr-detail__review-time">{{ formatDate(item.updateTime) }}</span>
+              </header>
+              <OkrQuadCard :review="item" />
+            </article>
+          </div>
+          <EmptyState v-else description="本目标还没有复盘" />
+          <template #extra>
+            <NSpace align="center" :size="8">
+              <NButton size="small" type="primary" @click="openWriteReview">写复盘</NButton>
+              <NButton size="small" @click="router.push('/okr/review')">复盘列表</NButton>
+            </NSpace>
+          </template>
+        </SectionCard>
+      </NTabPane>
+    </NTabs>
 
     <!-- 本目标的新建 KR：所属目标固定为本目标，表单内不再给切换入口 -->
     <KrFormDrawer
@@ -315,6 +709,19 @@ const objectiveTypeLabel = computed(() => {
       :attachable-objectives="attachableObjectives"
       @update:show="showKrForm = $event"
       @submit="submitCreateKr"
+    />
+    <!-- 20261110-chenweihua：在本目标下直接写复盘；目标候选只有本目标，页面内即「这个目标的复盘」 -->
+    <OkrReviewForm
+      :show="showReviewForm"
+      :initial="reviewInitial"
+      :objectives="objective ? [objective] : []"
+      :user-options="userOptions"
+      :cycle-id="objective?.cycleId ?? ''"
+      :cycle-name="cycle?.cycleName ?? ''"
+      :submitting="reviewSubmitting"
+      @update:show="showReviewForm = $event"
+      @save-draft="onSaveReview"
+      @submit="onSubmitReview"
     />
   </div>
 </template>
@@ -466,6 +873,125 @@ const objectiveTypeLabel = computed(() => {
 .okr-detail__metric-range {
   font-size: 12px;
   color: var(--okr-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== 20261110-chenweihua：tab 内容区 ===== */
+
+/* tab 里同一屏叠两张卡片，间距与页外卡片一致 */
+.okr-detail__tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-gap);
+}
+
+/* 周期事实项：窄屏自动减列，不用额外的断点 */
+.okr-detail__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--okr-space-field) var(--okr-space-gap);
+  margin: 0;
+}
+
+.okr-detail__fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.okr-detail__fact dt {
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-detail__fact dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--okr-text);
+}
+
+/* 打卡流：一行一条，头部横排、描述另起 */
+.okr-detail__feed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-field);
+}
+
+.okr-detail__feed-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px var(--okr-space-gap);
+  border: 1px solid var(--okr-border);
+  border-radius: var(--okr-radius-control);
+}
+
+.okr-detail__feed-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--okr-space-inline);
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-detail__feed-date {
+  font-variant-numeric: tabular-nums;
+  color: var(--okr-text-secondary);
+}
+
+.okr-detail__feed-kr {
+  font-size: 13px;
+  color: var(--okr-text);
+}
+
+.okr-detail__feed-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--okr-text-secondary);
+}
+
+.okr-detail__feed-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--okr-text-secondary);
+  white-space: pre-wrap;
+}
+
+/* 阻塞 tab 的 KR 选择器：给足宽度让标题看得清，窄屏可换行 */
+.okr-detail__kr-select {
+  width: min(280px, 60vw);
+}
+
+.okr-detail__reviews {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-section);
+}
+
+.okr-detail__review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-field);
+}
+
+.okr-detail__review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--okr-space-inline);
+}
+
+.okr-detail__review-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--okr-text);
+}
+
+.okr-detail__review-time {
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
   font-variant-numeric: tabular-nums;
 }
 </style>
