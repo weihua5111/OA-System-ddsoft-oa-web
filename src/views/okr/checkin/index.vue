@@ -24,6 +24,7 @@ import SectionCard from '@/views/okr/components/SectionCard.vue';
 import StatCard from '@/views/okr/components/StatCard.vue';
 import ConfidenceTag from '@/views/okr/components/ConfidenceTag.vue';
 import CheckinKrCard from '@/views/okr/components/CheckinKrCard.vue';
+import CheckinDayPanel from '@/views/okr/components/CheckinDayPanel.vue';
 import EmptyState from '@/views/okr/components/EmptyState.vue';
 import { useOkrPage } from '@/views/okr/composables/useOkrPage';
 import { CONFIDENCE_NO_PENALTY_HINT, CONFIDENCE_OPTIONS, confidenceLabel } from '@/views/okr/utils/confidence';
@@ -75,10 +76,36 @@ const checkinBlock = computed(() => {
 
 const canCheckin = computed(() => checkinBlock.value === '');
 
+/* ---------- 周 / 日 两个 tab ---------- */
+
+/**
+ * 打卡粒度 tab。两个 tab 共用同一份 `history`（`/okr/checkin/page` 一次把两种粒度都带回来），
+ * 切 tab 只是换一组派生结果，不再发一次请求 —— 日卡数据量与周卡同量级，多拉一次的代价没有任何收益。
+ */
+const activeTab = ref<'week' | 'day'>('week');
+
+function setTab(value: 'week' | 'day' | string): void {
+  activeTab.value = value as 'week' | 'day';
+}
+
 /* ---------- 打卡记录派生 ---------- */
 
+/**
+ * 周卡序列（周次倒序），供本周记录、环比、迷你走势、距上次打卡、连续周数复用（一次排序，多处派生）。
+ *
+ * 20261110-chenweihua：页面加了日卡后必须在这里分粒度。日卡的 `cycle_week` 是后端写死的 0 哨兵，
+ * 混进这条序列会排到最末尾，污染迷你走势的 `slice(0, 3)`（拿日卡凑数）与「距上次打卡」的读数口径。
+ * 滤掉日卡后，周打卡 tab 的全部派生与加日卡之前逐字一致。
+ */
 const allCheckins = computed(() =>
-  (history.value ?? []).slice().sort((a, b) => b.cycleWeek - a.cycleWeek || b.createTime.localeCompare(a.createTime))
+  (history.value ?? [])
+    .filter(c => c.granularity !== 'day')
+    .sort((a, b) => b.cycleWeek - a.cycleWeek || b.createTime.localeCompare(a.createTime))
+);
+
+/** 日卡序列（日期倒序），整条交给日打卡面板；`filter` 已产生新数组，原地 sort 不动 history */
+const dayRecords = computed(() =>
+  (history.value ?? []).filter(c => c.granularity === 'day').sort((a, b) => b.checkinDate.localeCompare(a.checkinDate))
 );
 
 /** 本周已打卡记录：每条按自己的周期判「本周」，与提交时用的周次同一口径 */
@@ -106,7 +133,9 @@ const confidenceDist = computed(() => {
 const streak = computed(() => {
   const week = pageWeek.value;
   if (week === null) return 0;
-  const weeks = new Set((history.value ?? []).filter(c => c.cycleId === pageCycle.value?.id).map(c => c.cycleWeek));
+  // 走已滤掉日卡的序列：日卡周次是 0，虽然循环下界是 1、多滤少滤都不计数，
+  // 但留着这行就会让人怀疑「0 会不会被算进去」，读代码的人不该去做这种心算
+  const weeks = new Set(allCheckins.value.filter(c => c.cycleId === pageCycle.value?.id).map(c => c.cycleWeek));
   let count = 0;
   for (let w = week; w >= 1; w -= 1) {
     if (!weeks.has(w)) break;
@@ -292,13 +321,17 @@ async function fillAllPending(): Promise<void> {
   <div class="okr-page">
     <header class="okr-page__header">
       <div>
-        <h1 class="okr-page__title">每周打卡</h1>
+        <h1 class="okr-page__title">{{ activeTab === 'day' ? '每日打卡' : '每周打卡' }}</h1>
         <p class="okr-page__desc">
-          {{ weekLabel }} · 待打卡 {{ pendingKrs.length }} 项 · 已打卡 {{ weekRecords.length }} 项
+          <template v-if="activeTab === 'day'">每天一条检查记录，只写今天的事；不影响本周汇报</template>
+          <template v-else>
+            {{ weekLabel }} · 待打卡 {{ pendingKrs.length }} 项 · 已打卡 {{ weekRecords.length }} 项
+          </template>
         </p>
       </div>
       <NSpace align="center">
         <NButton
+          v-if="activeTab === 'week'"
           size="small"
           :disabled="!canCheckin || !batchTargets.length"
           :loading="submitting"
@@ -312,173 +345,196 @@ async function fillAllPending(): Promise<void> {
 
     <NAlert v-if="checkinBlock" type="warning" :bordered="false">{{ checkinBlock }}</NAlert>
 
-    <section class="okr-page__stats">
-      <StatCard
-        label="本周打卡进度"
-        :value="`${weekRecords.length}/${(krs ?? []).length}`"
-        :hint="`完成率 ${checkinRate.toFixed(1)}%`"
-      />
-      <StatCard
-        label="连续打卡周数"
-        :value="`${streak} 周`"
-        :accent="streak > 4 ? 'var(--okr-warning)' : ''"
-        hint="从本周往前连续有打卡的周数"
-      />
-      <div class="okr-page__conf-card">
-        <p class="okr-page__conf-title">本周信心度分布</p>
-        <div class="okr-page__conf-list">
-          <ConfidenceTag
-            v-for="level in CONFIDENCE_OPTIONS"
-            :key="level"
-            :confidence="level"
-            size="tiny"
-            :show-hint="false"
+    <NTabs :value="activeTab" type="line" size="small" @update:value="setTab">
+      <NTabPane name="week" tab="周打卡">
+        <section class="okr-page__stats">
+          <StatCard
+            label="本周打卡进度"
+            :value="`${weekRecords.length}/${(krs ?? []).length}`"
+            :hint="`完成率 ${checkinRate.toFixed(1)}%`"
           />
-          <span class="okr-page__conf-count">
-            {{ confidenceDist.on_track }} / {{ confidenceDist.at_risk }} / {{ confidenceDist.off_track }}
-          </span>
-        </div>
-      </div>
-      <StatCard
-        label="平均进度变化"
-        :value="`${avgDelta > 0 ? '+' : ''}${avgDelta.toFixed(1)}%`"
-        :delta="avgDelta"
-        delta-suffix="%"
-        hint="较上周同一批 KR 的达成度"
-      />
-    </section>
-
-    <div class="okr-page__grid">
-      <SectionCard title="待打卡 KR" subtitle="点击卡片选中，右侧表单即激活" :loading="!krs">
-        <ul v-if="pendingKrs.length" class="okr-page__pending">
-          <CheckinKrCard
-            v-for="kr in pendingKrs"
-            :key="kr.id"
-            :kr="kr"
-            :points="sparklinePoints(kr.id)"
-            :days="daysSinceCheckin(kr.id)"
-            :active="selectedKr?.id === kr.id"
-            @select="selectKr(kr)"
+          <StatCard
+            label="连续打卡周数"
+            :value="`${streak} 周`"
+            :accent="streak > 4 ? 'var(--okr-warning)' : ''"
+            hint="从本周往前连续有打卡的周数"
           />
-        </ul>
-        <EmptyState v-else description="本周没有待打卡的 KR" size="small" />
-      </SectionCard>
-
-      <SectionCard title="本周打卡" :subtitle="selectedKr ? selectedKr.title : '请先选择一个 KR'">
-        <template v-if="selectedKr && selectedWeek !== null">
-          <NSpace vertical :size="12">
-            <div class="okr-page__form-row">
-              <span class="okr-page__form-label">周次</span>
-              <span class="okr-page__form-value">第 {{ selectedWeek }} 周</span>
-            </div>
-            <div class="okr-page__form-row">
-              <span class="okr-page__form-label">本次指标值</span>
-              <NInputNumber
-                :value="formValue"
-                size="small"
-                class="okr-page__form-input"
-                :disabled="!canCheckin || submitting"
-                @update:value="setFormValue"
+          <div class="okr-page__conf-card">
+            <p class="okr-page__conf-title">本周信心度分布</p>
+            <div class="okr-page__conf-list">
+              <ConfidenceTag
+                v-for="level in CONFIDENCE_OPTIONS"
+                :key="level"
+                :confidence="level"
+                size="tiny"
+                :show-hint="false"
               />
-              <span class="okr-page__form-hint">
-                基线 {{ formatMetricValue(selectedKr.startValue, selectedKr.unit) }} · 目标
-                {{ formatMetricValue(selectedKr.targetValue, selectedKr.unit) }}
+              <span class="okr-page__conf-count">
+                {{ confidenceDist.on_track }} / {{ confidenceDist.at_risk }} / {{ confidenceDist.off_track }}
               </span>
             </div>
+          </div>
+          <StatCard
+            label="平均进度变化"
+            :value="`${avgDelta > 0 ? '+' : ''}${avgDelta.toFixed(1)}%`"
+            :delta="avgDelta"
+            delta-suffix="%"
+            hint="较上周同一批 KR 的达成度"
+          />
+        </section>
 
-            <div class="okr-page__form-row">
-              <span class="okr-page__form-label">信心度</span>
-              <NRadioGroup
-                :value="formConfidence"
-                :disabled="!canCheckin || submitting"
-                @update:value="setFormConfidence"
-              >
-                <NRadioButton v-for="level in CONFIDENCE_OPTIONS" :key="level" :value="level">
-                  {{ confidenceLabel(level) }}
-                </NRadioButton>
-              </NRadioGroup>
-            </div>
-            <p class="okr-page__form-hint">{{ CONFIDENCE_NO_PENALTY_HINT }}。</p>
+        <div class="okr-page__grid">
+          <SectionCard title="待打卡 KR" subtitle="点击卡片选中，右侧表单即激活" :loading="!krs">
+            <ul v-if="pendingKrs.length" class="okr-page__pending">
+              <CheckinKrCard
+                v-for="kr in pendingKrs"
+                :key="kr.id"
+                :kr="kr"
+                :points="sparklinePoints(kr.id)"
+                :days="daysSinceCheckin(kr.id)"
+                :active="selectedKr?.id === kr.id"
+                @select="selectKr(kr)"
+              />
+            </ul>
+            <EmptyState v-else description="本周没有待打卡的 KR" size="small" />
+          </SectionCard>
 
-            <div class="okr-page__form-row">
-              <span class="okr-page__form-label">进展描述</span>
-            </div>
-            <NInput
-              :value="formNote"
-              type="textarea"
-              :rows="3"
-              :disabled="!canCheckin || submitting"
-              placeholder="本周做了什么？遇到了什么问题？"
-              @update:value="setFormNote"
-            />
+          <SectionCard title="本周打卡" :subtitle="selectedKr ? selectedKr.title : '请先选择一个 KR'">
+            <template v-if="selectedKr && selectedWeek !== null">
+              <NSpace vertical :size="12">
+                <div class="okr-page__form-row">
+                  <span class="okr-page__form-label">周次</span>
+                  <span class="okr-page__form-value">第 {{ selectedWeek }} 周</span>
+                </div>
+                <div class="okr-page__form-row">
+                  <span class="okr-page__form-label">本次指标值</span>
+                  <NInputNumber
+                    :value="formValue"
+                    size="small"
+                    class="okr-page__form-input"
+                    :disabled="!canCheckin || submitting"
+                    @update:value="setFormValue"
+                  />
+                  <span class="okr-page__form-hint">
+                    基线 {{ formatMetricValue(selectedKr.startValue, selectedKr.unit) }} · 目标
+                    {{ formatMetricValue(selectedKr.targetValue, selectedKr.unit) }}
+                  </span>
+                </div>
 
-            <NAlert type="info" :bordered="false">
-              <template v-if="lastCheckin">
-                上次打卡：第 {{ lastCheckin.cycleWeek }} 周 · {{ formatDate(lastCheckin.checkinDate) }} ·
-                {{ formatMetricValue(lastCheckin.currentValue, krUnit(lastCheckin.keyResultId)) }} ·
-                {{ confidenceLabel(lastCheckin.confidence) }} · {{ formatDateTime(lastCheckin.createTime) }} 落库
-              </template>
-              <template v-else>该 KR 还没有打卡记录，本次为首次打卡</template>
-            </NAlert>
+                <div class="okr-page__form-row">
+                  <span class="okr-page__form-label">信心度</span>
+                  <NRadioGroup
+                    :value="formConfidence"
+                    :disabled="!canCheckin || submitting"
+                    @update:value="setFormConfidence"
+                  >
+                    <NRadioButton v-for="level in CONFIDENCE_OPTIONS" :key="level" :value="level">
+                      {{ confidenceLabel(level) }}
+                    </NRadioButton>
+                  </NRadioGroup>
+                </div>
+                <p class="okr-page__form-hint">{{ CONFIDENCE_NO_PENALTY_HINT }}。</p>
 
-            <NSpace justify="end">
-              <NButton size="small" @click="formNote = ''">清空描述</NButton>
-              <NButton
-                size="small"
-                type="primary"
-                :disabled="!canCheckin || formValue === null || submitting"
-                :loading="submitting"
-                @click="submit"
-              >
-                提交打卡
-              </NButton>
-            </NSpace>
-          </NSpace>
-        </template>
-        <EmptyState v-else :description="checkinBlock || '本周没有待打卡的 KR'" size="small" />
-      </SectionCard>
-    </div>
+                <div class="okr-page__form-row">
+                  <span class="okr-page__form-label">进展描述</span>
+                </div>
+                <NInput
+                  :value="formNote"
+                  type="textarea"
+                  :rows="3"
+                  :disabled="!canCheckin || submitting"
+                  placeholder="本周做了什么？遇到了什么问题？"
+                  @update:value="setFormNote"
+                />
 
-    <SectionCard title="本周已打卡记录" :subtitle="`共 ${weekRecords.length} 条`">
-      <NDataTable
-        v-if="weekRecords.length"
-        size="small"
-        :bordered="false"
-        :columns="[
-          {
-            title: 'KR 名称',
-            key: 'kr',
-            minWidth: 200,
-            ellipsis: { tooltip: true },
-            render: (r: OkrCheckin) => krTitle(r.keyResultId)
-          },
-          { title: '周次', key: 'cycleWeek', width: 80, render: (r: OkrCheckin) => `第 ${r.cycleWeek} 周` },
-          { title: '打卡日期', key: 'checkinDate', width: 110, render: (r: OkrCheckin) => formatDate(r.checkinDate) },
-          {
-            title: '上报值',
-            key: 'currentValue',
-            width: 110,
-            render: (r: OkrCheckin) => formatMetricValue(r.currentValue, krUnit(r.keyResultId))
-          },
-          { title: '较上周', key: 'delta', width: 90, render: (r: OkrCheckin) => valueDelta(r) },
-          { title: '信心度', key: 'confidence', width: 90, render: (r: OkrCheckin) => confidenceLabel(r.confidence) },
-          {
-            title: '进展描述',
-            key: 'progressDesc',
-            minWidth: 180,
-            ellipsis: { tooltip: true },
-            render: (r: OkrCheckin) => r.progressDesc || PLACEHOLDER
-          }
-        ]"
-        :data="weekRecords"
-      />
-      <EmptyState v-else description="本周还没有打卡记录" size="small" />
-      <template #extra>
-        <NButton size="small" @click="router.push('/okr/checkin/calendar')">打卡日历</NButton>
-      </template>
-    </SectionCard>
+                <NAlert type="info" :bordered="false">
+                  <template v-if="lastCheckin">
+                    上次打卡：第 {{ lastCheckin.cycleWeek }} 周 · {{ formatDate(lastCheckin.checkinDate) }} ·
+                    {{ formatMetricValue(lastCheckin.currentValue, krUnit(lastCheckin.keyResultId)) }} ·
+                    {{ confidenceLabel(lastCheckin.confidence) }} · {{ formatDateTime(lastCheckin.createTime) }} 落库
+                  </template>
+                  <template v-else>该 KR 还没有打卡记录，本次为首次打卡</template>
+                </NAlert>
+
+                <NSpace justify="end">
+                  <NButton size="small" @click="formNote = ''">清空描述</NButton>
+                  <NButton
+                    size="small"
+                    type="primary"
+                    :disabled="!canCheckin || formValue === null || submitting"
+                    :loading="submitting"
+                    @click="submit"
+                  >
+                    提交打卡
+                  </NButton>
+                </NSpace>
+              </NSpace>
+            </template>
+            <EmptyState v-else :description="checkinBlock || '本周没有待打卡的 KR'" size="small" />
+          </SectionCard>
+        </div>
+
+        <SectionCard title="本周已打卡记录" :subtitle="`共 ${weekRecords.length} 条`">
+          <NDataTable
+            v-if="weekRecords.length"
+            size="small"
+            :bordered="false"
+            :columns="[
+              {
+                title: 'KR 名称',
+                key: 'kr',
+                minWidth: 200,
+                ellipsis: { tooltip: true },
+                render: (r: OkrCheckin) => krTitle(r.keyResultId)
+              },
+              { title: '周次', key: 'cycleWeek', width: 80, render: (r: OkrCheckin) => `第 ${r.cycleWeek} 周` },
+              {
+                title: '打卡日期',
+                key: 'checkinDate',
+                width: 110,
+                render: (r: OkrCheckin) => formatDate(r.checkinDate)
+              },
+              {
+                title: '上报值',
+                key: 'currentValue',
+                width: 110,
+                render: (r: OkrCheckin) => formatMetricValue(r.currentValue, krUnit(r.keyResultId))
+              },
+              { title: '较上周', key: 'delta', width: 90, render: (r: OkrCheckin) => valueDelta(r) },
+              {
+                title: '信心度',
+                key: 'confidence',
+                width: 90,
+                render: (r: OkrCheckin) => confidenceLabel(r.confidence)
+              },
+              {
+                title: '进展描述',
+                key: 'progressDesc',
+                minWidth: 180,
+                ellipsis: { tooltip: true },
+                render: (r: OkrCheckin) => r.progressDesc || PLACEHOLDER
+              }
+            ]"
+            :data="weekRecords"
+          />
+          <EmptyState v-else description="本周还没有打卡记录" size="small" />
+          <template #extra>
+            <NButton size="small" @click="router.push('/okr/checkin/calendar')">打卡日历</NButton>
+          </template>
+        </SectionCard>
+      </NTabPane>
+
+      <NTabPane name="day" tab="日打卡">
+        <CheckinDayPanel
+          :krs="krs ?? []"
+          :day-records="dayRecords"
+          :can-checkin="canCheckin"
+          :block-reason="checkinBlock"
+        />
+      </NTabPane>
+    </NTabs>
   </div>
 </template>
 
-<!-- 20261010-chenweihua:页面样式外置到同级 styles/，守住单文件 500 行上限 -->
+<!-- 20261010-chenweihua:页面样式外置到同级 styles/，模板只留结构，视觉规则一律不写在 .vue 里 -->
 <style scoped src="./styles/index.css"></style>

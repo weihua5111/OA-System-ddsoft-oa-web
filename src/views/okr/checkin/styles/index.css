@@ -29,6 +29,18 @@
   color: var(--okr-text-tertiary);
 }
 
+/* 20261110-chenweihua：周 / 日两个 tab 的面板间距
+ * .okr-page 的 gap 只作用于「直接子元素」，而打卡卡片全部在 NTabPane 内部
+ * （.n-tab-pane 是普通 div，不是 flex 容器）⇒ 卡片之间零间距、糊成一片。
+ * 与 risk 页同一处理：只给 pane 补 flex column + gap，不动 okr-page 的 gap，避免双重间距。
+ * 必须带 :deep()：scoped 只给选择器最后一段加 data-v，.n-tab-pane 是子组件内部元素，
+ * 拿不到本页 scope id，不加就是一条永不命中的死规则。 */
+.okr-page :deep(.n-tab-pane) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-gap);
+}
+
 .okr-page__demo {
   color: var(--okr-text-tertiary);
   font-size: 12px;

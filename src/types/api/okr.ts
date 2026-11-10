@@ -129,6 +129,14 @@ export const KR_DIRECTION_LABEL: Record<KrDirection, string> = {
  */
 export type Confidence = 'on_track' | 'at_risk' | 'off_track';
 
+/**
+ * 打卡粒度（后端 `CheckinGranularityEnum`）。
+ *
+ * 20261110-chenweihua：一张 KR 同周只允许一条周卡、同一天只允许一条日卡，
+ * 两者互不冲突 —— 日卡是「今天的检查/记录」，周卡是「本周的汇报」，口径不重复。
+ */
+export type CheckinGranularity = 'week' | 'day';
+
 export const CONFIDENCE_LABEL: Record<Confidence, string> = {
   on_track: '正常',
   at_risk: '有风险',
@@ -389,8 +397,16 @@ export interface OkrCheckin {
   keyResultId: string;
   objectiveId: string;
   cycleId: string;
-  /** 周期内第几周（1 起） */
+  /**
+   * 周期内第几周（1 起）。
+   *
+   * 20261110-chenweihua（日打卡）：**日卡这里是 0 哨兵**，不是第 0 周。
+   * 后端 `fe_okr_checkin.cycle_week` 是 NOT NULL 且日历/漏填提醒/最近信心度三处都按周取数，
+   * 日卡没有周语义，落 0（合法周次经 validateWeek 恒 ≥1）以免污染这三处存量逻辑。
+   */
   cycleWeek: number;
+  /** 打卡粒度：week 周打卡 / day 日打卡；后端列有 DEFAULT 'week'，故恒有值 */
+  granularity: CheckinGranularity;
   /** YYYY-MM-DD */
   checkinDate: string;
   currentValue: number;
@@ -879,11 +895,16 @@ export interface OkrKeyResultCmd {
 /** 打卡入参：后端 Body 直接收 `FeOkrCheckin`，此处只列前端可填的列 */
 export interface OkrCheckinInput {
   keyResultId: string;
-  cycleWeek: number;
+  /** 周卡必填；日卡不用传，后端一律改写成 0 哨兵 */
+  cycleWeek?: number;
   currentValue: number;
   confidence: Confidence;
   progressDesc?: string;
   blockerFlag?: BoolFlag;
+  /** 不传按周卡处理（后端老口径），日打卡 tab 显式传 'day' */
+  granularity?: CheckinGranularity;
+  /** YYYY-MM-DD；日卡可补录往日，缺省后端取今天 */
+  checkinDate?: string;
 }
 
 /** 阻塞登记入参：后端 Body 直接收 `FeOkrBlocker`（objectiveId/cycleId 由后端从 KR 继承，不传） */
