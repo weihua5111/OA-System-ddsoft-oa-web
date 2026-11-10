@@ -108,7 +108,8 @@ function buildPreviewPayload(opts: OpenFilePreviewOptions) {
 
 /**
  * 打开全站统一文件预览 —— 系统里唯一的一个预览阅读器，任何业务都只从这里进：
- * 图片直接显示 → PDF 用浏览器自带阅读器 → open-file-viewer → Flyfish → kkFileView → 下载兜底。
+ * 图片直接显示 → PDF 走系统里的 pdf.js 插件（失败再落 kkFileView / 浏览器自带阅读器）
+ * → open-file-viewer → Flyfish → kkFileView → 下载兜底。
  *
  * <p><b>业务侧接入只有一条</b>：`import { openFilePreview } from '@/components/file-viewer'`，
  * 传 `{ fileName, fileHref }`（有库表 ID 就带 `fileId`，知道大小就带 `fileSize`）。
@@ -153,12 +154,12 @@ export function openFilePreview(opts: OpenFilePreviewOptions): void {
     return;
   }
 
-  // 打开瞬间：引擎紧急预热 + 目标文件预拉（URL→File 预取池，open-file-viewer 最优先消费）
-  // 20261110-chenweihua：PDF 只在「确实交给浏览器自带阅读器」时才跳过引擎预热 ——
-  // 引擎脚本（open-file-viewer + Flyfish 合计 3MB 多）不必加载，但文件字节要在点击这一瞬间
-  // 就开始下载：浏览器阅读器只等这一件事（弹窗侧把字节转成 blob 地址喂给 iframe）。
-  // 宿主没有 PDF 插件时（pdfViewerEnabled 为 false，iframe 喂 blob 会一片空白）这里必须照常
-  // 预热，弹窗侧才能顺理成章降级到 Flyfish 的 pdf.js 通道。
+  // 打开瞬间：引擎紧急预热 + 目标文件预拉（URL→File 预取池，pdf.js / open-file-viewer 消费）
+  // 20261110-chenweihua：PDF 的首选通道就是系统里的 pdf.js 插件，所以 PDF 也照常预热引擎脚本
+  // （Flyfish preset-office 会按 fileType 只挂 pdf 渲染器）+ 在这一瞬间就把字节拉起来。
+  // 只有一种情况能跳过预热：useNativePdfViewer 为真 —— pdf.js 通道接不了这份文件
+  // （后台关掉 Flyfish / 类型不在册）且宿主真带 PDF 插件，此时弹窗走 iframe 吃 blob 地址，
+  // 3MB 多的引擎脚本纯属白加载。
   const href = state.viewerUrl || state.fileHref;
   if (!useNativePdfViewer(name)) prefetchFilePreviewEngines({ urgent: true });
   if (href && canPrefetchPool(name)) startFlyfishPrefetch(href, name);

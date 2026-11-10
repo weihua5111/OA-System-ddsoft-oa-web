@@ -35,14 +35,15 @@ import {
 } from './onlyoffice-availability';
 import { prefetchFilePreviewEngines } from './prefetch-engines';
 import {
-  isFileViewerEnabled,
-  isFlyfishOfficePreviewable,
+  hasBrowserPdfViewer,
+  isBrowserNativePdf,
+  isFlyfishPreviewable,
   isOpenFileViewerEnabled,
-  isOpenFileViewerPreviewable,
-  useNativePdfViewer
+  isOpenFileViewerPreviewable
 } from './resolve-file-url';
-// 20261110-chenweihua：PDF 用浏览器自带阅读器渲染，取字节 + blob + 载入/失败态抽成
-// NativePdfView 这一份实现 —— 流程表单里内嵌 PDF 的页面也用它，全站不再各写各的 iframe。
+// 20261110-陈伟华：PDF 的兜底档（浏览器自带阅读器）—— 取字节 + blob + 载入/失败态抽成
+// NativePdfView 这一份实现，流程表单里内嵌 PDF 的页面也用它，全站不再各写各的 iframe。
+// 首选通道是 Flyfish 的 pdf.js（见 DeptFileViewer），本组件只在它接不了时兜底。
 import NativePdfView from './NativePdfView.vue';
 
 const props = withDefaults(
@@ -209,42 +210,50 @@ const isOfficeType = computed(() => MINI_ROUTABLE_EXTS.has(ext.value));
 const imageSrc = computed(() => props.viewerUrl || props.fileHref || '');
 const fetchUrl = computed(() => props.viewerUrl || props.fileHref || '');
 
+/** 这份文件是不是 PDF —— PDF 的通道选择（pdf.js 优先、浏览器兜底）全部以此为准 */
+const isPdf = computed(() => isBrowserNativePdf(displayName.value));
+
+/** 在线预览还有没有得谈：文件没被判过大、业务侧没强制跳过在线 */
+const onlinePossible = computed(() => !downloadOnly.value && !props.skipOnline);
+
+/** Flyfish 引擎通道能否接这个类型（只看配置与扩展名，运行期失败另算） */
+const canFlyfish = computed(() => onlinePossible.value && isFlyfishPreviewable(displayName.value));
+
 /**
- * 20261110-chenweihua：这份文件是否由浏览器自带阅读器直接打开（只有 PDF 命中）。
+ * 20261110-chenweihua：PDF 的首选通道 —— 系统自带的 pdf.js 插件（Flyfish preset-office）。
  *
- * <p><b>为什么要求拿得到 URL</b>：浏览器阅读器靠的就是那个地址。只有 fileId、
- * 地址为空时（少数业务只传 ID）iframe 无从下手，此时让原来的级联链照常工作，
- * 不能因为新增的这条通道把「至少还能用 kk」的路堵死。</p>
+ * <p><b>为什么不用浏览器自带阅读器打头</b>：iframe 吃 blob 地址这条路完全依赖宿主的 PDF 插件，
+ * 嵌入式 webview（IDE 内置浏览器等）不带该插件时不报错、不下载、什么都不画，
+ * 而 pdfViewerEnabled 字段缺失时只能按「能用」处理 —— 用户于是反复看到「一片空白」。
+ * pdf.js 自己解析字节，宿主给不给插件都能出画面，各浏览器表现一致。</p>
  *
- * <p>下面各引擎通道都加了本条件的让位判断：PDF 一旦由浏览器接，
- * 就不再并行挂载 pdf.js / OnlyOffice / kk，既省一次全量解析也省掉三条后台查询。</p>
+ * <p><b>为什么 flyfishFailed 参与判定</b>：pdf.js 在运行时真失败（超大扫描件、worker 起不来）
+ * 时要能让下一档接管；canFlyfish 只看配置与类型、不带失败标记，直接用它的话
+ * 「首选通道失败」会永远堵在这一档，后面的兜底档根本换不进来。</p>
+ */
+const pdfByFlyfish = computed(() => isPdf.value && canFlyfish.value && !flyfishFailed.value);
+
+/**
+ * 20261110-chenweihua：浏览器自带阅读器只作兜底。
  *
- * <p><b>20261110-chenweihua：还要宿主真有 PDF 插件</b>。iframe 吃 blob 地址这条路完全依赖
- * 浏览器内建阅读器，嵌入式 webview（IDE 内置浏览器等）不带该插件时不报错、不下载、什么都不画，
- * 表现就是「blob 地址明明有内容，预览区却一片空白」。这里用 useNativePdfViewer 统一判定，
- * 宿主不支持时自动整链回落到级联里的 Flyfish pdf.js 通道，功能不丢。</p>
+ * <p>pdf.js 接不了（通道被关 / 类型不在册）或它渲染失败时才轮到它，且要求宿主真有 PDF 插件：
+ * 没有插件时 iframe 是「静默空白」，比不显示更误导人。</p>
+ *
+ * <p><b>为什么要求拿得到地址</b>：浏览器阅读器靠的就是那个地址。只有 fileId、地址为空时
+ * （少数业务只传 ID）iframe 无从下手，此时让级联链照常工作，不能把「至少还能用 kk」堵死。</p>
  */
 const nativePdf = computed(
-  () => useNativePdfViewer(displayName.value) && Boolean(fetchUrl.value) && !downloadOnly.value && !props.skipOnline
+  () => onlinePossible.value && isPdf.value && !pdfByFlyfish.value && hasBrowserPdfViewer() && Boolean(fetchUrl.value)
 );
 
-const canFlyfish = computed(
-  () =>
-    !downloadOnly.value &&
-    !props.skipOnline &&
-    isFileViewerEnabled() &&
-    isFlyfishOfficePreviewable(displayName.value) &&
-    // PDF 已由浏览器自带阅读器接走，不再让 Flyfish 的 pdf.js 重复解析一遍
-    !nativePdf.value
-);
 const canOpenFileViewer = computed(
   () =>
-    !downloadOnly.value &&
-    !props.skipOnline &&
+    onlinePossible.value &&
     isOpenFileViewerEnabled() &&
     isOpenFileViewerPreviewable(displayName.value) &&
-    // 同上：open-file-viewer 的 PDF 通道要把整份文件下载进内存再解析，失败率明显高于浏览器原生
-    !nativePdf.value
+    // 20261110-chenweihua：PDF 不进 open-file-viewer —— 同为 pdf.js 全量解析，却排在 Flyfish 前面，
+    // 会把首选通道抢走；扫描件、中文文件名时它失败率更高，失败后还得把字节重下一遍。
+    !isPdf.value
 );
 
 /**
@@ -280,8 +289,8 @@ const effectiveMode = computed<'edit' | 'view'>(() => {
 
 const canOnlyOffice = computed(() => {
   if (downloadOnly.value || props.skipOnline || isImage.value) return false;
-  // 20261110-chenweihua：PDF 一律先给浏览器自带阅读器，DS 不再参与 PDF 的预览通道
-  if (nativePdf.value) return false;
+  // 20261110-chenweihua：PDF 一律交给系统里的 pdf.js 插件，DS 不再参与 PDF 的预览通道
+  if (isPdf.value) return false;
   if (props.fileId === null || props.fileId === undefined || props.fileId === '') return false;
   // 20261026：后端路由明确说这该给 mini-office 时，OnlyOffice 不抢通道；
   // 路由缺席（非 office 类型/接口未返回）时保持旧行为
@@ -302,7 +311,8 @@ const canOnlyOffice = computed(() => {
  */
 const showMiniOffice = computed(() => {
   if (downloadOnly.value || props.skipOnline || isImage.value) return false;
-  if (nativePdf.value) return false;
+  // 20261110-chenweihua：PDF 不走 mini-office（它只接 docx/xlsx/pptx），留给 pdf.js
+  if (isPdf.value) return false;
   if (props.fileId === null || props.fileId === undefined || props.fileId === '') return false;
   if (miniOfficeFailed.value) return false;
   const route = officeRoute.value;
@@ -330,9 +340,16 @@ const showOnlyOffice = computed(() => canOnlyOffice.value && !onlyOfficeFailed.v
  * </ul>
  */
 const engineTag = computed(() => {
-  // 20261110-chenweihua：PDF 走浏览器自带阅读器，与「兼容预览」无关，不该挂 OnlyOffice 的告警
-  if (nativePdf.value) {
-    return { text: '浏览器', type: 'info' as const, tip: 'PDF 由浏览器自带阅读器打开；office 等格式才走系统预览引擎' };
+  // 20261110-chenweihua：PDF 由 pdf.js 插件 / 浏览器自带阅读器 / kk 接管，与 OnlyOffice 无关，
+  // 不该挂「兼容预览（DS 不可用）」的告警
+  if (isPdf.value) {
+    if (pdfByFlyfish.value) {
+      return { text: 'pdf.js', type: 'info' as const, tip: 'PDF 由系统预览插件（pdf.js）渲染' };
+    }
+    if (nativePdf.value) {
+      return { text: '浏览器', type: 'info' as const, tip: 'pdf.js 不可用，改用浏览器自带阅读器' };
+    }
+    return null;
   }
   if (showMiniOffice.value) {
     return { text: 'mini-office', type: 'info' as const, tip: '' };
@@ -387,8 +404,9 @@ const showFlyfish = computed(() => {
 const showKk = computed(() => {
   if (props.skipOnline || downloadOnly.value) return false;
   if (isImage.value) return false;
-  // 20261110-chenweihua：浏览器已经接了这份 PDF，kk 不必再起一个 pdf.js 实例
-  if (nativePdf.value) return false;
+  // 20261110-chenweihua：kk 排在浏览器自带阅读器之前 —— 浏览器档只在 pdf.js 失败/不可用后才接管，
+  // 而它能不能画取决于宿主带不带 PDF 插件（嵌入式 webview 常常没有，表现是「静默空白」），
+  // 服务端转图的 kk 更可靠；kk 不可用或已失败时，才由模板末尾的浏览器档再兜一道。
   if (kkFailed.value) return false;
   // open-file-viewer / Flyfish 前置通道可用时 kk 只作后备，不并行占据界面
   if (showFlyfish.value) return false;
@@ -426,18 +444,19 @@ watch(
     ] as const,
   () => {
     if (!engineReady.value) return;
-    const channel = nativePdf.value
-      ? '浏览器自带阅读器'
-      : showMiniOffice.value
-        ? 'mini-office'
-        : showOnlyOffice.value
-          ? 'OnlyOffice'
-          : showOpenFileViewer.value
-            ? 'open-file-viewer'
-            : showFlyfish.value
-              ? 'Flyfish'
-              : showKk.value
-                ? 'kkFileView'
+    // 与模板里 v-else-if 的先后顺序保持一致：PDF 首选 Flyfish(pdf.js)，浏览器自带阅读器排在 kk 之后
+    const channel = showMiniOffice.value
+      ? 'mini-office'
+      : showOnlyOffice.value
+        ? 'OnlyOffice'
+        : showOpenFileViewer.value
+          ? 'open-file-viewer'
+          : showFlyfish.value
+            ? 'Flyfish(pdf.js)'
+            : showKk.value
+              ? 'kkFileView'
+              : nativePdf.value
+                ? '浏览器自带阅读器'
                 : '仅下载/不支持在线预览';
     // eslint-disable-next-line no-console
     console.info('[文件预览·通道]', {
@@ -528,6 +547,17 @@ watch(
       downloadOnly.value = Boolean(props.skipOnline);
       downloadOnlyReason.value = props.skipReason || '';
 
+      // 20261110-chenweihua：这次打开一律从「没有通道失败过」开始判。
+      // 【为什么必须清】弹窗是常驻组件（FilePreviewHost 不 v-if 重建），上一份文件
+      // 的失败标记会留到这里；而 PDF 的首选档 pdfByFlyfish 正读了 flyfishFailed ——
+      // 不清的话「上一个 PDF 的 pdf.js 失败」会把这一个本该走 pdf.js 的 PDF
+      // 直接推去浏览器兜底档，而兜底档恰恰是看不见的。
+      // kk 的可用性下面按后端状态重算，这里先给中性值。
+      kkFailed.value = false;
+      flyfishFailed.value = false;
+      openFileViewerFailed.value = false;
+      onlyOfficeFailed.value = false;
+
       if (props.skipOnline) {
         kkFailed.value = true;
         flyfishFailed.value = true;
@@ -538,10 +568,12 @@ watch(
         return;
       }
 
-      // 20261110-chenweihua：PDF 直出浏览器自带阅读器 —— 引擎 chunk 预热、双引擎路由、
-      // 权限查询、kk/OnlyOffice 状态同步这一堆后台请求全部跳过。
+      // 20261110-chenweihua：兜底档 —— pdf.js 通道接不了（后台关掉 Flyfish）时，PDF 直出浏览器
+      // 自带阅读器 —— 引擎 chunk 预热、双引擎路由、权限查询、kk/OnlyOffice 状态同步这一堆后台请求全部跳过。
       // 【为什么能跳】这些结果只服务于在线预览引擎，而这份文件必然由浏览器渲染，
       //   等三个请求回来才显示一个 iframe，纯粹是把首屏拖慢几百毫秒。
+      // 【pdf.js 可用时不走这里】PDF 的首选通道是 pdf.js：它要预热引擎、也要按级联判失败，
+      //   因此 nativePdf 已改成「pdf.js 接不了或已失败」才为真（见上方两处判定）。
       // 【为什么仍要置那几个 failed 标志】它们参与「全部失败→下载兜底」的判定，
       //   这里不是失败回落，而是通道压根不参与，置 true 让那些 computed 保持安静。
       // 【唯一要做的取数】字节由 NativePdfView 自己取（它吃 blob 地址）：这里连它都不用等，
@@ -818,28 +850,6 @@ async function commitRename() {
           <NImage :src="imageSrc" fit="contain" class="cascade-preview__image" />
         </template>
 
-        <!--
-          20261110-chenweihua：PDF 交给浏览器自带阅读器（NativePdfView，iframe 吃 blob 地址）。
-          Chrome / Edge 内建的 pdf 查看器支持翻页、缩放、搜索、打印，且不再出现
-          「PDF preview failed」—— 系统里 pdf.js 那几个通道是把整份文件下载进内存再解析，
-          慢且容易在中文文件名 / worker 起不来时失败。
-          office / 压缩包 / 邮件等浏览器打不开的类型才继续走下面的预览引擎。
-          【为什么地址必须是 blob】后端响应带 X-Frame-Options: DENY，iframe 直接嵌文件地址
-          会被判为拒绝嵌入（net::ERR_BLOCKED_BY_RESPONSE），取字节转 blob 后同源自有、不受约束。
-          【失败兜底】级联里 PDF 只有这一条路，字节取不到就是真取不到，这里直接给下载入口
-          ——「独占一档」已把后面的通道短路成空，模板末尾那条通用下载兜底不会出现。
-        -->
-        <NativePdfView v-else-if="nativePdf" :src="fetchUrl" :file-name="displayName">
-          <p>PDF 载入失败</p>
-          <p class="cascade-preview__tip">可能是登录态失效或网络中断，可下载后在本地打开</p>
-          <NButton type="primary" @click="handleDownload">
-            <template #icon>
-              <NIcon><DownloadOutline /></NIcon>
-            </template>
-            下载文件
-          </NButton>
-        </NativePdfView>
-
         <!-- 20261026：双引擎路由判定为 mini-office 时优先走它（后端配置权威） -->
         <MiniOfficePreview
           v-else-if="showMiniOffice"
@@ -871,6 +881,12 @@ async function commitRename() {
           @unsupported="handleOpenFileViewerFallback"
         />
 
+        <!--
+          20261110-chenweihua：PDF 的首选通道 —— Flyfish preset-office 里的 renderer-pdf（pdf.js 内核）。
+          纯 JS 解析字节，宿主带不带 PDF 插件都能出画面，各浏览器表现一致；
+          OnlyOffice / mini-office / open-file-viewer 三档已对 PDF 让位（见各自的 isPdf 判断）。
+          office 等其余类型它仍按原顺序作接管通道。
+        -->
         <DeptFileViewer
           v-else-if="showFlyfish"
           :key="`ff-${engineKey}`"
@@ -897,6 +913,26 @@ async function commitRename() {
           @fallback="handleKkFallback"
           @load="handleKkLoad"
         />
+
+        <!--
+          20261110-chenweihua：PDF 的最后一档 —— 浏览器自带阅读器（NativePdfView，iframe 吃 blob 地址）。
+          排在 pdf.js 与 kkFileView 之后：它支持翻页/缩放/搜索/打印，但完全依赖宿主的 PDF 插件，
+          没有插件时 iframe 不报错、不下载、什么都不画（比不显示更误导人），所以只在
+          pdf.js 通道不可用（后台关掉 Flyfish）或渲染失败、kk 也没接住时才由它兜底。
+          【为什么地址必须是 blob】后端响应带 X-Frame-Options: DENY，iframe 直接嵌文件地址
+          会被判为拒绝嵌入（net::ERR_BLOCKED_BY_RESPONSE），取字节转 blob 后同源自有、不受约束。
+          【失败兜底】走到这一档说明在线通道都已让位，字节取不到就是真取不到，这里直接给下载入口。
+        -->
+        <NativePdfView v-else-if="nativePdf" :src="fetchUrl" :file-name="displayName" :engine-fallback="!flyfishFailed">
+          <p>PDF 载入失败</p>
+          <p class="cascade-preview__tip">可能是登录态失效或网络中断，可下载后在本地打开</p>
+          <NButton type="primary" @click="handleDownload">
+            <template #icon>
+              <NIcon><DownloadOutline /></NIcon>
+            </template>
+            下载文件
+          </NButton>
+        </NativePdfView>
 
         <div v-else class="cascade-preview__unsupported">
           <p>{{ unsupportedText }}</p>

@@ -213,14 +213,17 @@ export function isOpenFileViewerPreviewable(fileName: string | undefined | null)
 }
 
 /**
- * 20261110-chenweihua：PDF 的渲染器选择策略 —— PDF 用浏览器自带阅读器，不进任何前端解析引擎。
+ * 20261110-chenweihua：PDF 的渲染器选择策略 —— 首选系统自带的 pdf.js 插件（Flyfish preset-office），
+ * 浏览器自带阅读器只在它接不了时兜底。
  *
- * <p><b>为什么单独开这条通道</b>：Chrome / Edge 自带 PDF 阅读器，给它一个地址就能翻页、
- * 缩放、搜索、打印，由浏览器进程解析；而 open-file-viewer / Flyfish 都是拿 pdf.js 在页面
- * 主线程里再解析一遍 —— 多一道 JS 解析、多一对 worker，还常在中文文件名、内存受限、
- * worker 起不来这些场景里失败，用户看到的就是「PDF preview failed / This browser could
- * not load the PDF」。office / 压缩包 / 邮件这些浏览器打不开的类型，才继续用系统里的预览插件。
- * 承载方式见 CascadeFilePreviewModal：后端响应带 X-Frame-Options: DENY，iframe 只能吃 blob 地址。</p>
+ * <p><b>为什么不再首选浏览器自带阅读器</b>：iframe 吃 blob 地址那条路把话说死了 —— 宿主必须真带
+ * PDF 插件。Chromium 系嵌入式 webview（IDE 内置浏览器等）不带该插件时，iframe 拿到 blob 地址
+ * 不报错、不下载、什么都不画；而 pdfViewerEnabled 也未必报得准（字段缺失只能按「能用」处理），
+ * 结果就是用户反复看到「DevTools 里 blob 明明有内容，预览区一片空白」。pdf.js 是纯 JS 解析，
+ * 字节到位就必然出画面，换任何宿主表现一致，代价只是多一道 worker 解析。</p>
+ *
+ * <p><b>office / 压缩包 / 邮件</b>这些类型浏览器与 pdf.js 都渲染不了，继续走原有预览插件；
+ * 承载方式见 CascadeFilePreviewModal：后端响应带 X-Frame-Options: DENY，兜底的 iframe 只能吃 blob 地址。</p>
  *
  * <p>只认扩展名：预览入参里只有文件名与地址，没有可靠的 MIME。</p>
  */
@@ -249,14 +252,27 @@ export function hasBrowserPdfViewer(): boolean {
 }
 
 /**
+ * 20261110-chenweihua：Flyfish 引擎通道能不能接这份文件（配置开着 + 类型在册）。
+ *
+ * <p>两个前提：Flyfish 通道没被环境变量关掉（VITE_FILE_VIEWER_ENABLED），
+ * 且扩展名在 preset-office 的清单里（.pdf 在册，见 FLYFISH_OFFICE_EXTS）。
+ * 这里的结论只到「配置与类型」层面，运行时真渲染失败由弹窗侧的失败标记接管兜底通道。</p>
+ */
+export function isFlyfishPreviewable(fileName: string | undefined | null): boolean {
+  return isFileViewerEnabled() && isFlyfishOfficePreviewable(fileName);
+}
+
+/**
  * 20261110-chenweihua：这份文件是否该交给浏览器内建阅读器（唯一的判定入口）。
  *
- * <p>回 false 时 PDF 自动落到级联里的 Flyfish pdf.js 通道渲染，功能不丢，只是不再用
- * 内建阅读器的翻页/搜索/打印。判定放在这一个函数里，弹窗与点击预热两处共用，
+ * <p>PDF 的首选通道是 pdf.js，只有它接不了（通道被关 / 类型不在册）且宿主真有 PDF 插件时，
+ * 才让浏览器自带阅读器上。判定集中在这一个函数，弹窗与点击预热两处共用，
  * 免得两边条件写歪导致「预热了引擎却没用到」或反之。</p>
  */
 export function useNativePdfViewer(fileName: string | undefined | null): boolean {
-  return isBrowserNativePdf(fileName) && hasBrowserPdfViewer();
+  if (!isBrowserNativePdf(fileName)) return false;
+  if (isFlyfishPreviewable(fileName)) return false;
+  return hasBrowserPdfViewer();
 }
 
 /** 是否启用 open-file-viewer 最优先预览通道（默认启用。设 N/false 关闭则直走 Flyfish/kk/下载） */
