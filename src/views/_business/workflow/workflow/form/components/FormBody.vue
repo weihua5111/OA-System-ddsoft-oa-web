@@ -1819,6 +1819,12 @@ defineExpose({
   height: 35px;
 }
 
+/* 20261110-chenweihua：tab 内容区上下各 8px，拉开与 tab 条/底部按钮的距离（只作用于多表单 tab） */
+.wf-form-tabs :deep(.n-tab-pane) {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
 .wf-form-title {
   font-size: 14px;
   font-weight: 600;
