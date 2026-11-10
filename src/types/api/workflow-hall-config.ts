@@ -63,7 +63,15 @@ export interface MaterialRow {
   type: string;
   copies: string;
   necessity: MaterialNecessity;
+  /** 附件的相对访问路径（落盘后的名字可能被后端重写） */
   attachment?: string;
+  /**
+   * 附件的展示名：用户上传时的原始文件名。
+   * 2026-11-10-chenweihua：配置页附件按钮要显示文件本身，而 attachment 里存的是
+   * 落盘路径，末段可能是带时间戳的存储名，对不上用户手里的文件，所以单独记一份名字。
+   * materials 整份进 JSONB 透传列，加这个可选键不用改后端。
+   */
+  attachmentName?: string;
 }
 
 /** 办理条件行（收费标准 / 办理地点复用同一结构） */
@@ -82,6 +90,8 @@ export interface BasisRow {
   linkType: BasisLinkType;
   /** 附件地址（linkType = attachment 时生效） */
   attachment?: string;
+  /** 附件展示名，含义同 MaterialRow.attachmentName */
+  attachmentName?: string;
   /** 外部链接（linkType = url 时生效） */
   url?: string;
 }

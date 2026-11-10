@@ -36,6 +36,7 @@ import type { UserItem } from '@/views/design/components/selectors';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import {
   type BasisLinkType,
+  type BasisRow,
   type ConfigState,
   type TabKey,
   createDefaultConfig,
@@ -236,6 +237,12 @@ function removeMaterial(id: string) {
 const ATTACHMENT_MODULE = 'workflow';
 
 /**
+ * 附件所在行的最小形状：MaterialRow 与 BasisRow 都满足，
+ * 上传/清除/取展示名三个函数因此可以两处共用一份实现。
+ */
+type AttachmentRow = { attachment?: string; attachmentName?: string };
+
+/**
  * 唤起系统文件选择框。
  * 动态建一个 input 而不是给每行塞隐藏节点：附件行可增删、可排序，
  * 隐藏节点要么跟着行一起渲染、要么靠 ref 数组对齐下标，都比一次性 input 复杂。
@@ -252,13 +259,16 @@ function pickFile(): Promise<File | null> {
 }
 
 /**
- * 选择并上传附件，成功后把 fileHref 写回所在行。
+ * 选择并上传附件，成功后把 fileHref 与原始文件名写回所在行。
  *
  * 行里只存后端返回的相对路径（如 workflow/2026-11/xx.pdf），不存绝对 URL ——
  * 换域名、换环境、走 nginx 前缀时配置内容都不用重写，
  * 与仓库里 login-settings / 文章编辑器等场景的用法保持一致。
+ *
+ * 2026-11-10-chenweihua：额外记一份 attachmentName。落盘名可能被后端重写，
+ * 按钮上要显示的是用户选的那个文件，光靠路径末段认不出来。
  */
-async function uploadAttachment(row: { attachment?: string }) {
+async function uploadAttachment(row: AttachmentRow) {
   const file = await pickFile();
   if (!file) return;
   try {
@@ -270,11 +280,33 @@ async function uploadAttachment(row: { attachment?: string }) {
       return;
     }
     row.attachment = href;
-    message.success(`附件已上传：${fileInfo?.fileName ?? file.name}`);
+    row.attachmentName = fileInfo?.fileName || file.name;
+    message.success(`附件已上传：${row.attachmentName}`);
   } catch {
     // 体积超限、类型不允许等原因已由请求层统一弹窗，这里只保证按钮状态不被误标成已上传
     message.error('附件上传失败，请重试');
   }
+}
+
+/**
+ * 清除附件：路径与展示名一起清，只清路径会让按钮继续显示已经失效的文件名。
+ * 写 undefined 而非 delete，与 changeBasisType 清另一来源的写法保持一致。
+ */
+function clearAttachment(row: AttachmentRow) {
+  row.attachment = undefined;
+  row.attachmentName = undefined;
+}
+
+/**
+ * 附件按钮的文案：有附件时显示文件名（超长由 CSS 截断，完整名走 title），无附件显示「上传」。
+ * 老数据（记 attachmentName 之前上传的）没有这个字段，回落到路径末段并解码，
+ * 至少还能认出是哪个文件，不至于显示成一串存储编号。
+ */
+function attachmentLabel(row: AttachmentRow): string {
+  if (row.attachmentName) return row.attachmentName;
+  const href = row.attachment ?? '';
+  if (!href) return '';
+  return safeDecodeUrlQuery(href.split('/').pop() || href);
 }
 
 // ==================== 办理条件编辑 ====================
@@ -349,11 +381,12 @@ function removeBasis(id: string) {
 /**
  * 切换链接方式：附件 / URL 只能二选一，
  * 切换时清空另一种，避免同一行同时带两种来源。
+ * 展示名与附件路径同生同灭，否则切回附件时按钮会显示一个已失效的文件名。
  */
-function changeBasisType(row: { linkType: BasisLinkType; attachment?: string; url?: string }, type: BasisLinkType) {
+function changeBasisType(row: BasisRow, type: BasisLinkType) {
   row.linkType = type;
   if (type === 'attachment') row.url = undefined;
-  else row.attachment = undefined;
+  else clearAttachment(row);
 }
 
 // ==================== Tab 开关辅助 ====================
@@ -622,9 +655,16 @@ watch(definitionId, () => {
                 <NSelect v-model:value="m.necessity" size="small" :options="necessityOptions" />
               </span>
               <span class="col col-attach">
-                <button class="attach-btn" @click="uploadAttachment(m)">
-                  {{ m.attachment ? '已上传' : '上传' }}
+                <!-- 按钮直接显示文件名（超长省略，完整名看 title），点一下就是换文件；旁边「清除」删掉附件 -->
+                <button
+                  class="attach-btn"
+                  :class="{ 'attach-btn--file': m.attachment }"
+                  :title="m.attachment ? `${attachmentLabel(m)}（点击可重新上传）` : '上传附件'"
+                  @click="uploadAttachment(m)"
+                >
+                  {{ attachmentLabel(m) || '上传' }}
                 </button>
+                <button v-if="m.attachment" class="mini-btn danger" @click="clearAttachment(m)">清除</button>
               </span>
               <span class="col col-ops">
                 <button class="mini-btn danger" @click="removeMaterial(m.id)">删除</button>
@@ -686,9 +726,18 @@ watch(definitionId, () => {
               @update:value="v => changeBasisType(b, v as BasisLinkType)"
             />
             <div class="basis-source">
-              <button v-if="b.linkType === 'attachment'" class="attach-btn" @click="uploadAttachment(b)">
-                {{ b.attachment ? '已上传' : '上传附件' }}
-              </button>
+              <template v-if="b.linkType === 'attachment'">
+                <!-- 同 ⑥：按钮显示文件名，点一下换文件，右侧「清除」删附件 -->
+                <button
+                  class="attach-btn"
+                  :class="{ 'attach-btn--file': b.attachment }"
+                  :title="b.attachment ? `${attachmentLabel(b)}（点击可重新上传）` : '上传附件'"
+                  @click="uploadAttachment(b)"
+                >
+                  {{ attachmentLabel(b) || '上传附件' }}
+                </button>
+                <button v-if="b.attachment" class="mini-btn danger" @click="clearAttachment(b)">清除</button>
+              </template>
               <NInput v-else v-model:value="b.url" size="small" placeholder="https://..." />
             </div>
             <button class="mini-btn danger" @click="removeBasis(b.id)">删除</button>
@@ -1138,7 +1187,10 @@ watch(definitionId, () => {
   flex: 0 0 110px;
 }
 .col-attach {
-  flex: 0 0 76px;
+  /* 2026-11-10-chenweihua：列内要放下「文件名按钮 + 清除」，76px 只够两个字；
+     多出来的宽度由 flex:1 的「材料名称」列自动让出，窄屏下名称列继续可压缩 */
+  flex: 0 0 184px;
+  gap: 4px;
 }
 .col-ops {
   flex: 0 0 52px;
@@ -1150,10 +1202,22 @@ watch(definitionId, () => {
   border-radius: 4px;
   font-size: 12px;
   cursor: pointer;
+  /* 按钮上显示的是用户上传的文件名，长度不可控：
+     overflow 非 visible 同时把 flex 子项的自动最小宽度降为 0，长名才会截断而不是把整行撑宽 */
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .attach-btn:hover {
   background: #eef4ff;
   border-color: #165dff;
+}
+/* 已挂附件：文案换成文件名并染成链接色，与「上传」的空状态一眼区分开 */
+.attach-btn--file {
+  color: #165dff;
+  border-color: #bcd3ff;
+  background: #f5f8ff;
 }
 
 /* 表头文字：6 个输入框等宽一行排开（窄屏自动压缩，min-width 0 防溢出） */
@@ -1194,12 +1258,15 @@ watch(definitionId, () => {
   flex: 0 0 96px;
 }
 .basis-source {
-  flex: 0 0 200px;
+  /* 与 ⑥ 的附件列同理：文件名按钮 + 清除，宽度让 flex:1 的依据名称列分摊 */
+  flex: 0 0 224px;
   display: flex;
   align-items: center;
+  gap: 4px;
+  min-width: 0;
 }
 .basis-source .attach-btn {
-  width: 100%;
+  flex: 1;
 }
 
 /* ========== ⑦ 底部按钮 ========== */
