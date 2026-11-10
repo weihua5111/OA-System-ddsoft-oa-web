@@ -23,7 +23,7 @@ import type { FileViewerDiagnostic } from '@file-viewer/core';
 import type { FileViewerOptions } from '@file-viewer/vue3';
 import { getToken } from '@/store/modules/auth/shared';
 import { takeFlyfishPrefetch } from './flyfish-prefetch';
-import { resolvePreviewFileUrl } from './resolve-file-url';
+import { isBrowserNativePdf, resolvePreviewFileUrl } from './resolve-file-url';
 
 const props = withDefaults(
   defineProps<{
@@ -64,29 +64,62 @@ const heightStyle = computed(() => {
   return { height: h };
 });
 
-const viewerOptions = computed<FileViewerOptions>(() => ({
-  preset: officePreset,
-  rendererMode: 'replace',
-  theme: 'light',
-  styleIsolation: 'shadow',
-  locale: 'zh-CN',
-  toolbar: { position: 'bottom-right' },
-  search: { enabled: true },
-  onDiagnostic: (diagnostic: FileViewerDiagnostic) => {
-    if (diagnostic.level !== 'error') return;
-    const msg = diagnostic.message || '预览失败';
-    if (/unsupported|不支持|install/i.test(msg) || diagnostic.code?.includes('unsupported')) {
-      emitFailure('unsupported', new Error(msg));
-      return;
+/**
+ * 20261110-chenweihua：PDF 单独调观感。
+ *
+ * <p>viewer 级工具栏（搜索 / 缩放 / 下载 / 打印 / 导出 HTML / 主题）与 pdf.js 渲染器
+ * 自带的那条（导航开关 / ‹ 1 5 › / − 缩放 + / ↺ 旋转）功能重叠，两套上下并排就是
+ * 截图里「页面不协调」的第一来源；且 PDF 的下载在弹窗标题栏已有入口，重复更没必要。</p>
+ *
+ * <p>只对 PDF 关 viewer 级工具栏：docx / xlsx / pptx 没有自带工具栏，关掉就全没了。</p>
+ */
+const isPdf = computed(() => isBrowserNativePdf(props.fileName));
+
+const viewerOptions = computed<FileViewerOptions>(() => {
+  const options: FileViewerOptions = {
+    preset: officePreset,
+    rendererMode: 'replace',
+    theme: 'light',
+    styleIsolation: 'shadow',
+    locale: 'zh-CN',
+    toolbar: { position: 'bottom-right' },
+    search: { enabled: true },
+    onDiagnostic: (diagnostic: FileViewerDiagnostic) => {
+      if (diagnostic.level !== 'error') return;
+      const msg = diagnostic.message || '预览失败';
+      if (/unsupported|不支持|install/i.test(msg) || diagnostic.code?.includes('unsupported')) {
+        emitFailure('unsupported', new Error(msg));
+        return;
+      }
+      emitFailure('error', new Error(msg));
+    },
+    hooks: {
+      onLoadComplete: () => {
+        emit('load');
+      }
     }
-    emitFailure('error', new Error(msg));
-  },
-  hooks: {
-    onLoadComplete: () => {
-      emit('load');
-    }
-  }
-}));
+  };
+
+  if (!isPdf.value) return options;
+
+  // 只留 pdf.js 那条工具栏（它有翻页、缩放、旋转，且样式正常）
+  options.toolbar = false;
+  /**
+   * 「页面导航」缩略图栏默认展开：渲染器按「容器宽度 > 720 就展开」决定，
+   * 弹窗里几乎必然展开，白吃掉左侧一条宽度。改成默认收起，用户点工具栏
+   * 最左那个图标随时还能打开。
+   */
+  options.pdf = { defaultNavigationVisible: false };
+  /**
+   * 按容器宽度适配：不显式给 fit 时，渲染器首屏用的是「挂载瞬间拿到的宽度」，
+   * 那一刻容器宽度还没算出来，就退化成按整个浏览器窗口宽度缩放（截图里的 202%），
+   * 页面比可视区宽，右边直接被裁掉。
+   * resize 用 until-interaction：容器尺寸变化时继续自动跟随，用户手动缩放后就不再抢。
+   */
+  options.fit = { mode: 'width', resize: 'until-interaction', padding: 16 };
+
+  return options;
+});
 
 function buildAuthHeaders(): HeadersInit {
   const headers: Record<string, string> = {};
