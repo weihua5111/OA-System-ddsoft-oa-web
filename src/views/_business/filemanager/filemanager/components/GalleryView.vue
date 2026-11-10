@@ -7,6 +7,7 @@
  * 图片类型尝试用后端预览地址渲染真实缩略图，加载失败时回退到大图标，
  * 避免空图裂图（真实缩略图接口就绪后这里即自动生效，无需改布局）。
  */
+import { ref } from 'vue';
 import FileIcons from './FileIcons.vue';
 import { normalizeFileIcon } from './fileIconType';
 
@@ -54,14 +55,32 @@ function isImage(file: FileItem): boolean {
   return (file.fileType || '') === 'image';
 }
 
+/**
+ * 20261110-chenweihua：加载失败的文件 id 集合（与列表/网格视图同一套做法）。
+ *
+ * <p>原本 <code>@error</code> 只把这张 img 的 display 设成 none，注释说「让同级的 FileIcons 兜底」，
+ * 可 FileIcons 其实挂在这张 img 的 <code>v-else</code> 上 —— img 一旦被隐藏而不是移除，
+ * v-else 分支根本不会渲染，结果是 .gallery-thumb 里只剩一张被隐藏的 img，
+ * 卡片中间变成一块空白。缩略图取不到（后端没图、地址是相对路径没走代理、无权限）时
+ * 用户看到的正是这块空白。</p>
+ *
+ * <p>改成响应式记录失败 id：hasThumbnail() 对失败的直接返回 false，
+ * 让 v-else 的类型图标真正渲染出来，与文件头注释承诺的行为一致。
+ * 记 id 而不是每次重试，也避免切视图/重渲染时反复发同一个必失败的请求。</p>
+ */
+const thumbFailed = ref<Set<number | string>>(new Set());
+
 function hasThumbnail(file: FileItem): boolean {
+  if (thumbFailed.value.has(file.id)) return false;
   const officeTypes = ['docx', 'xlsx', 'pptx', 'doc', 'xls', 'ppt'];
-  return isImage(file) || (officeTypes.includes(file.fileType || '') && file.fileHref);
+  return isImage(file) || (officeTypes.includes(file.fileType || '') && Boolean(file.fileHref));
 }
 
-// 缩略图加载失败：隐藏 img，让同级的 FileIcons 兜底显示
-function onImgError(e: Event) {
-  (e.target as HTMLImageElement).style.display = 'none';
+/** 缩略图加载失败：记下这个 id，下一次渲染即回退类型图标 */
+function onImgError(file: FileItem) {
+  const next = new Set(thumbFailed.value);
+  next.add(file.id);
+  thumbFailed.value = next;
 }
 </script>
 
@@ -86,7 +105,7 @@ function onImgError(e: Event) {
           :src="file.thumbHref || file.fileHref"
           class="gallery-img"
           alt=""
-          @error="onImgError"
+          @error="onImgError(file)"
         />
         <FileIcons v-else :type="normalizeFileIcon(getIconKey(file))" :size="56" />
       </div>
