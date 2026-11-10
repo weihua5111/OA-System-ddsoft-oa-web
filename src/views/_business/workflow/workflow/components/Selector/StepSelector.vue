@@ -1713,7 +1713,7 @@ defineExpose({ show, setAddedUsers });
     :show="visible"
     preset="card"
     class="step-selector-modal"
-    style="width: 920px; max-height: 85vh"
+    style="width: 1020px; height: 680px; max-height: 85vh"
     title="选择下一步骤"
     :mask-closable="false"
     @update:show="val => emit('update:visible', val)"
@@ -2001,7 +2001,7 @@ defineExpose({ show, setAddedUsers });
                 </div>
               </div>
             </div>
-            <NAlert v-else type="info" :show-icon="false" style="font-size: 12px">
+            <NAlert v-else type="info" :show-icon="false" class="compact-alert" style="font-size: 12px">
               暂无默认主办人{{
                 canAddSponsor ? '，请点击上方"添加"按钮选择' : '（步骤未配置默认经办人，将提交至系统兜底）'
               }}
@@ -2221,7 +2221,9 @@ defineExpose({ show, setAddedUsers });
 <style scoped>
 .step-selector-modal :deep(.n-card__content) {
   overflow-y: auto;
-  max-height: calc(85vh - 140px);
+  /* 20261111-chenweihua：弹窗高度固定 680px，内容区上限同步收敛到 560px，
+     否则内容会顶出卡片；小屏仍以 85vh 为上限，避免超出可视区。 */
+  max-height: min(calc(85vh - 140px), 560px);
   padding-top: 12px;
   padding-bottom: 12px;
 }
@@ -2362,6 +2364,13 @@ defineExpose({ show, setAddedUsers });
 .step-selector-modal .n-divider--no-title {
   margin-top: 0 !important;
   margin-bottom: 0 !important;
+}
+
+/* 20261111-chenweihua：主办人/经办人/抄送人的"暂无默认XX"提示条改为白底，
+   不再用 NAlert 默认的浅蓝底；只作用于带 .compact-alert 的这三处，
+   不影响"流程即将结束""没有可选步骤"等错误/警告提示。 */
+.step-selector-modal .n-alert.compact-alert {
+  background-color: #ffffff !important;
 }
 
 /* 20260803-新增：把"暂无默认XX" alert 压到只剩文字高度。

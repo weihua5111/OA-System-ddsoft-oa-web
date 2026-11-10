@@ -1836,6 +1836,11 @@ defineExpose({
   height: 35px;
 }
 
+/* 20261111-chenweihua：tab 之间的占位缩到 15px（默认 32px 过宽），只作用于多表单 tab */
+.wf-form-tabs :deep(.n-tabs-tab-pad) {
+  width: 15px;
+}
+
 /* 20261110-chenweihua：tab 内容区上下各 8px，拉开与 tab 条/底部按钮的距离（只作用于多表单 tab） */
 .wf-form-tabs :deep(.n-tab-pane) {
   padding-top: 8px;
@@ -2138,7 +2143,14 @@ defineExpose({
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  padding-top: 4px;
+  /* 20261111-chenweihua：操作行上方不再额外留白，间距交给上方编辑器/附件列表自身 */
+  padding-top: 0;
+}
+
+/* 20261111-chenweihua：意见附件列表项（NUpload 自带列表）上下不留白，避免与操作行叠加出空档 */
+.wf-opi-edit-actions :deep(.n-upload-file-info) {
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 .wf-opi-edit-left {
