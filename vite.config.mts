@@ -6,6 +6,8 @@ import { URL, fileURLToPath } from 'node:url';
 //   "ESM file cannot be loaded by require" 直接退出。把 vite.config 改为 .mts 后
 //   Vite 走原生 ESM loader，绕开 esbuild 的 CJS 包装，错误消失；构建产物构建逻辑零变化。
 import path from 'node:path';
+import http from 'node:http';
+import https from 'node:https';
 // 20261102-新增：枚举 element-plus 按需样式子路径用（见 elementPlusStyleDeps）
 import { existsSync, readdirSync } from 'node:fs';
 import { type Plugin, defineConfig, loadEnv } from 'vite';
@@ -151,6 +153,72 @@ const createLoopbackRedirectPlugin = (devHostExplicit: boolean): Plugin => ({
       res.writeHead(302, { Location: location });
       res.end();
     });
+  }
+});
+
+/**
+ * 20261110-chenweihua：开发服务在 IPv4 回环之外补绑 IPv6 回环 [::1]。
+ *
+ * 【要解决的问题】server.host 固定 '127.0.0.1'（只监听 IPv4），而访问入口的规范
+ * 主机名是 `localhost`（上方跳转插件刻意把 127.x 收敛到它），Windows 上
+ * `localhost` 优先解析出 `::1`。`[::1]:9527` 无监听时这条 SYN 得不到任何应答
+ * （改前实测 `curl -6 [::1]:9527` 挂 2.05s、code=000，netstat 堆二十余条 SynSent），
+ * 于是每条**新建连接**都要先等 IPv6 回落才连上 IPv4。代价按连接数而非请求数计，
+ * 页面启动正是建连峰值（HTTP/1.1 同源只有 6 条连接、IM 的 WebSocket/SSE 长期占着
+ * 槽位），回落耗时串起来后尾部请求顶穿 request 层 10s 超时，前端据此报「连不上后台
+ * 服务」—— 后台其实是通的：直连 8083 单发 3~90ms、10 并发 ≤60ms。
+ *
+ * 【本修复的边界】只消掉建连回落，不消掉 dev 进程自身的排队。补绑后同机实测 connect
+ * 阶段 3~16ms（改前 2.05s），但走 9527 的单发请求仍是 0.1~2.3s、静态模块 0.14~0.97s
+ * —— 差额在 dev 进程排队（本机 vite 常驻 0.8 核，另有 IDE 与多个 AI 进程合计占掉
+ * 8 核里的 4.6 核）。页面启动时模块转换与接口请求共用同一个事件循环，负载高时照样
+ * 可能顶穿 10s；那是本机负载问题，别再往 IPv6 方向找。
+ *
+ * 【为什么用伴生 server 而不是改 host】Vite 的 server.host 只能填一个值：填
+ * 'localhost' 在 Windows 上只绑 ::1、IPv4 反而失联（跳转插件依赖 127.0.0.1，见其
+ * 注释）；填 '0.0.0.0'/'::' 会把开发服务暴露到全部网卡，与 20261017 的回环收紧
+ * 策略冲突。Node 允许同一进程在同一端口的不同地址上分别监听（本机实测可共存），
+ * 故保持 127.0.0.1 不动，另起一个只绑 `::1` 的 server，把 request / upgrade 原样
+ * 转交给 Vite 自己的监听器（连带转发 upgrade，HMR 的 WebSocket 走 IPv6 才不断）。
+ * 两个地址仍都是回环，不新增任何对外暴露面。
+ *
+ * 边界：仅在 dev server 实际以 IPv4 族监听时补绑（VITE_DEV_HOST 配成 IPv6/双栈地
+ * 址时 ::1 已被覆盖，再绑会 EADDRINUSE）；中间件模式无自有 httpServer，直接跳过。
+ */
+const createLoopbackV6Plugin = (): Plugin => ({
+  name: 'oa-dev-bind-loopback-v6',
+  apply: 'serve',
+  configureServer(server) {
+    const viteServer = server.httpServer;
+    if (!viteServer) return;
+
+    const bindIpv6Loopback = () => {
+      const address = viteServer.address();
+      if (!address || typeof address === 'string' || address.family !== 'IPv4') return;
+
+      // Vite 的 httpServer 在 https 下是 https.Server，转发的入参仍是 http 基类，
+      // 这里按 http.Server 收口，避免联合类型上 emit 的重载不匹配
+      const target = viteServer as http.Server;
+      const forwardRequest = (req: http.IncomingMessage, res: http.ServerResponse) => {
+        target.emit('request', req, res);
+      };
+      const httpsOptions = server.config.server.https;
+      const loopbackV6: http.Server =
+        httpsOptions && typeof httpsOptions === 'object'
+          ? https.createServer(httpsOptions, forwardRequest)
+          : http.createServer(forwardRequest);
+
+      loopbackV6.on('upgrade', (req, socket, head) => target.emit('upgrade', req, socket, head));
+      loopbackV6.on('error', error => {
+        // 补绑失败不影响开发（IPv4 照常服务），只是 localhost 的连接回落耗时照旧，提示出来便于排查
+        server.config.logger.warn(`IPv6 回环 [::1]:${address.port} 补绑失败：${error.message}`);
+      });
+      loopbackV6.listen({ host: '::1', port: address.port });
+      viteServer.once('close', () => loopbackV6.close());
+    };
+
+    if (viteServer.listening) bindIpv6Loopback();
+    else viteServer.once('listening', bindIpv6Loopback);
   }
 });
 
@@ -452,6 +520,9 @@ export default defineConfig(configEnv => {
       // 20261017-修复：本机 127.x 访问收敛到 localhost（共用登录态，详见插件注释）。
       // 放在最前：configureServer 中间件按注册顺序匹配，先注册先拦截。
       createLoopbackRedirectPlugin(Boolean(viteEnv.VITE_DEV_HOST)),
+      // 20261110-chenweihua：补绑 [::1]，消掉 localhost 先试 IPv6 失败再回落 IPv4
+      // 的建连开销（页面启动成批 10s 超时的代价来源之一，见插件注释）。
+      createLoopbackV6Plugin(),
       ...setupVitePlugins(viteEnv, buildTime),
 
       // 20261016-安全修复：生产构建移除调试输出（须在压缩插件之前，
@@ -511,9 +582,12 @@ export default defineConfig(configEnv => {
       // （Set-Cookie 不带 Domain，见 RefreshTokenService#writeCookie），浏览器按
       // 「访问主机名」存发 —— localhost 与 127.0.0.1 各是一个入口、各一份登录态，
       // 换着访问就会 POST /auth/refresh 401 掉登录。
-      // 最终方案（host 值 + 上方 createLoopbackRedirectPlugin 配合）：
-      //   1. host 固定 '127.0.0.1' —— IPv4 回环一定可达；浏览器访问 localhost 时
-      //      先试 ::1 失败会毫秒级 fallback 到 127.0.0.1（现代浏览器均支持）；
+      // 最终方案（host 值 + 上方 createLoopbackRedirectPlugin / createLoopbackV6Plugin 配合）：
+      //   1. host 固定 '127.0.0.1' —— IPv4 回环一定可达；IPv6 回环 [::1] 由
+      //      createLoopbackV6Plugin 补绑。原先只绑 IPv4，而 `localhost` 在 Windows
+      //      上优先解析出 ::1，该地址无人应答，每条新建连接都要先等回落：改前实测
+      //      `curl -6 [::1]:9527` 挂 2.05s 无响应，补绑后同一请求 connect 阶段
+      //      3~16ms。回落代价按「新建连接数」计，页面启动正是建连峰值。见插件注释。
       //   2. 插件把 127.x 的请求 302 收敛到 localhost —— 地址栏统一到规范主机名，
       //      cookie 始终种在 localhost 域，本机敲 IP 也不掉登录；
       //   3. 局域网 IP 不收敛（真机联调需要），该入口首次需单独登录一次。
