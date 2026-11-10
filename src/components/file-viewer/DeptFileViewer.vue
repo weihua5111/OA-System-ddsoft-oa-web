@@ -21,7 +21,7 @@ import { FileViewer } from '@file-viewer/vue3';
 /**
  * 20261110-chenweihua：显式导入 vue3 包自带的 viewer 外壳（chrome）CSS。
  *
- * <p>本项目 index.html 的 CSP 是 `style-src 'self' 'unsafe-inline'`，不含 data:。
+ * <p>本项目 index.html 的 CSP 原本只有 `style-src 'self' 'unsafe-inline'`，不含 data:。
  * 而 @file-viewer/vue3 在 shadow 模式下把整套外壳样式挂成
  * `<link rel="stylesheet" href="data:text/css;base64,...">`，该请求被 CSP 直接拒绝，
  * 于是 `.file-viewer{display:flex;height:100%}` → `.viewer-stage{flex:1}` →
@@ -34,6 +34,11 @@ import { FileViewer } from '@file-viewer/vue3';
  * 先落到主文档——选择器全部带 scope 属性、@keyframes 名也带 scope 后缀，
  * 匹配不到 OA 的任何 light DOM 元素，不会污染页面；且随本懒加载组件成块，
  * 不进全站首屏。</p>
+ *
+ * <p>20261110：style-src 已补 data:（那条 base64 链接由库构建时固化、注入处无 guard，
+ * 应用侧改不掉，只能由 CSP 放行），本导入仍保留——它让外壳样式有「同源 link + inline
+ * 兜底」两条路，即使某套部署的网关响应头（优先级高于 meta）漏掉 data: 也不会退化成白屏。
+ * 两条规则内容逐字节相同，级联结果不变。</p>
  */
 import '@file-viewer/vue3/dist/file-viewer3.css';
 import officePreset from '@file-viewer/preset-office';

@@ -60,10 +60,22 @@
       兜底请求直接被 CSP 拦掉（connect-src violates），HMR 无从重连、只能靠手动刷新。
       该兜底仅存在于 dev 的 HMR 客户端，生产构建不含，属开发态便利放行，与既有
       http://localhost:* 同性质。
+
+      20261110-chenweihua：style-src 补 data:（消除部门预览 Flyfish 的 CSP 报错）。
+      原因：@file-viewer/vue3 在 shadow 隔离（默认 styleIsolation:'shadow'）下会把自身
+      外壳样式挂成 <link rel="stylesheet" href="data:text/css;base64,...">，那条 base64 是
+      库构建时用 `style.css?url` 固化进 dist/index.mjs 的常量——全 bundle 仅 1 处赋值、
+      注入处也无任何 guard，应用侧改不掉，只能由 CSP 放行。此前被拒，控制台每次预览都会留
+      一条 Refused to load the stylesheet 'data:text/css;base64,...' violates CSP。
+      风险面：本行已有 'unsafe-inline'（能注入 data: 样式表的攻击者本就能注入 <style>），
+      且 img-src / font-src / media-src 早已放行 data:，故边际风险≈0。
+      注：PDF 显示并不依赖这条链接——上一轮显式导入 file-viewer3.css 后，库会把同套
+      [data-v-*] 规则 inline 复制进 shadow 兜底（见 DeptFileViewer.vue 的导入注释）。
+      放行后 shadow 内该链接与 inline 副本并存，但两者内容逐字节相同，级联结果不变。
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; font-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com https://cdn.calendar.tencent.com; connect-src 'self' http://localhost:* __CSP_CONNECT_WILDCARD__ ws://localhost:* wss://localhost:* ws://127.0.0.1:* wss://127.0.0.1:* ws://192.168.2.20:* wss://192.168.2.20:*; frame-src 'self' https://*; worker-src 'self' blob:; object-src 'none'; media-src 'self' data: blob: https://*; manifest-src 'self'; base-uri 'self'; form-action 'self';"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' data:; img-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; font-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com https://cdn.calendar.tencent.com; connect-src 'self' http://localhost:* __CSP_CONNECT_WILDCARD__ ws://localhost:* wss://localhost:* ws://127.0.0.1:* wss://127.0.0.1:* ws://192.168.2.20:* wss://192.168.2.20:*; frame-src 'self' https://*; worker-src 'self' blob:; object-src 'none'; media-src 'self' data: blob: https://*; manifest-src 'self'; base-uri 'self'; form-action 'self';"
     />
     <!-- 20260913-性能优化：关键资源提示，提升加载性能 -->
     <meta name="format-detection" content="telephone=no" />
