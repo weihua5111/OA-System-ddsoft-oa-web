@@ -1245,7 +1245,7 @@ defineExpose({
         </span>
       </div>
       <div v-if="opinionListUnfold" class="wf-padten">
-        <div v-if="safeOpinionList.length === 0" class="wf-no-opinion">暂无意见</div>
+        <!-- 20261110-chenweihua：外层的 showOpinionListSection 已保证列表非空，"暂无意见"空态不再需要 -->
         <div v-for="opi in safeOpinionList" :key="opi.id" class="wf-opi-item">
           <div class="wf-opi-header">
             <img :src="avatarSrc(opi.photo)" class="wf-opi-avatar" alt="" @error="onAvatarError" />
@@ -1590,13 +1590,6 @@ defineExpose({
 }
 
 // ============== 意见列表 ==============
-.wf-no-opinion {
-  color: #9ca3af;
-  font-size: 13px;
-  padding: 16px 0;
-  text-align: center;
-}
-
 .wf-opi-item {
   padding: 12px 4px;
   border-bottom: 1px solid #f3f4f6;
