@@ -1131,10 +1131,11 @@ onMounted(async () => {
 
 /*
 位置=上、默认步骤条：参考图的「描边箭头分段」样式（不打勾、不带头像）
-- 每段白底 + 1px 描边，左右两端都是斜口（左侧内凹、右侧尖角），四角做小切角近似圆角；
-- 段宽按文字自适应（不拉伸铺满整行）、段间 10px 间隙，整体左对齐；
-- 当前步骤描边与文字变主色（白底不变），不再依赖编号圆点描边和步骤间连线。
-实现：外层按钮铺描边色并用 clip-path 裁成箭头，::before 内缩 1px 铺白底形成描边。
+- 用 border-image 一次性画出 1px 描边的箭头轮廓：四角圆角、右侧尖角、左侧内凹；
+- 左右各 18px 边框区承载两端图形（按 1:1 绘制不变形），中间区域横向拉伸；
+  元素高度固定 32px，保证图形不被纵向拉伸；
+- 段宽按文字自适应（不拉伸铺满整行）、段间 10px、整体左对齐；
+- 当前步骤描边与文字变主色（白底不变）。
 */
 .bt-layout.pos-top .bt-stepbar.style-1 {
   gap: 10px;
@@ -1142,62 +1143,29 @@ onMounted(async () => {
 }
 
 .bt-layout.pos-top .bt-stepbar.style-1 .bt-step {
-  position: relative;
   flex: 0 0 auto;
   gap: 6px;
   justify-content: center;
   height: 32px;
-  padding: 0 24px 0 20px;
-  overflow: hidden;
+  padding: 0 6px;
   color: #4e5969;
-  background-color: #ccd4e0;
-  border: none;
-  border-radius: 0;
-  clip-path: polygon(
-    3px 0,
-    calc(100% - 12px) 0,
-    100% 50%,
-    calc(100% - 12px) 100%,
-    3px 100%,
-    0 calc(100% - 3px),
-    12px 50%,
-    0 3px
-  );
-}
-
-/* 内层白底：与外层同形状、四边内缩 1px，露出外层描边色 */
-.bt-layout.pos-top .bt-stepbar.style-1 .bt-step::before {
-  position: absolute;
-  inset: 1px;
-  z-index: 0;
   background-color: #fff;
-  content: '';
-  clip-path: polygon(
-    3px 0,
-    calc(100% - 12px) 0,
-    100% 50%,
-    calc(100% - 12px) 100%,
-    3px 100%,
-    0 calc(100% - 3px),
-    12px 50%,
-    0 3px
-  );
-}
-
-/* 文字与编号压在白底之上 */
-.bt-layout.pos-top .bt-stepbar.style-1 .bt-step > * {
-  position: relative;
-  z-index: 1;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 18px;
+  border-radius: 0;
+  border-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='32'><path d='M4 .5H86.5L98 13.2Q100 16 98 18.8L86.5 31.5H4Q.5 31.5 .5 28L12 16 .5 4Q.5 .5 4 .5Z' fill='none' stroke='%23ccd4e0' stroke-width='1' stroke-linejoin='round'/></svg>")
+    0 18 0 18 stretch;
 }
 
 /* 未选中段 hover：描边加深（选中段保持不变） */
 .bt-layout.pos-top .bt-stepbar.style-1 .bt-step:not(.is-active):hover {
-  background-color: #b7bfcc;
+  border-image-source: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='32'><path d='M4 .5H86.5L98 13.2Q100 16 98 18.8L86.5 31.5H4Q.5 31.5 .5 28L12 16 .5 4Q.5 .5 4 .5Z' fill='none' stroke='%23b7bfcc' stroke-width='1' stroke-linejoin='round'/></svg>");
 }
 
 /* 当前步骤：描边与文字用主色，底色仍为白色 */
 .bt-layout.pos-top .bt-stepbar.style-1 .bt-step.is-active {
-  background-color: #007aff;
+  border-image-source: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='32'><path d='M4 .5H86.5L98 13.2Q100 16 98 18.8L86.5 31.5H4Q.5 31.5 .5 28L12 16 .5 4Q.5 .5 4 .5Z' fill='none' stroke='%23007aff' stroke-width='1' stroke-linejoin='round'/></svg>");
 }
 
 .bt-layout.pos-top .bt-stepbar.style-1 .bt-step__icon {
