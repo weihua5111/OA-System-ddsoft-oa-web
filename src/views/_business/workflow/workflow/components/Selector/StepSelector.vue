@@ -242,6 +242,13 @@ const freeLoadError = ref('');
 /** 附件列表 */
 const fileList = ref<UploadFileInfo[]>([]);
 
+/**
+ * next-steps 是否已完成首次加载（成功或失败都算）。
+ * 20261111-chenweihua：用于空状态提示，避免弹窗刚打开、列表还是初始空数组时
+ * 先渲染一帧"没有可选的下一步骤"，数据回来后再被真实列表替换（用户看到的闪一下）。
+ */
+const nextStepsLoaded = ref(false);
+
 /** 20260731-新增：标记 show() 是否已完成初始化，防止 watch 在 taskId 就绪前误触发 */
 const initialized = ref(false);
 
@@ -750,6 +757,8 @@ interface OfficeGroup {
 async function show(instId: string, taskId: string, stepId: string, workName: string) {
   // 20260731-新增：重置 initialized，防止旧数据残留导致 watch 误触发
   initialized.value = false;
+  // 20261111-chenweihua：新一轮加载重新计数，加载完成前不显示空状态提示
+  nextStepsLoaded.value = false;
 
   // 参数校验（防止空参数导致后端错误）
   if (!taskId) {
@@ -904,11 +913,6 @@ function isRetryableError(err: any): boolean {
 async function preloadAllData() {
   if (!flowInfo.taskId) return;
 
-  // 20261111-chenweihua：整个预加载期间点亮遮罩。
-  // 此前只有"重新加载"按钮会置 loading，首次打开弹窗时 nextStepList 还是空数组，
-  // 空状态提示会先渲染一帧，数据到达后又被列表替换 —— 就是用户看到的"明明有下一步骤却闪一下没有"。
-  loading.value = true;
-
   /**
    * 通用重试包装器。
    * - fn: 业务请求（返回 Promise<any>）
@@ -973,6 +977,8 @@ async function preloadAllData() {
         //   这里同时记录错误文案到 loadError，由模板 NAlert 渲染。
         const msg = err?.response?.data?.msg || err?.message || '加载下一步骤失败';
         loadError.value = `加载下一步骤失败：${msg}`;
+        // 20261111-chenweihua：失败也算本次加载结束（错误态由 loadError 的告警展示）
+        nextStepsLoaded.value = true;
       })
   );
 
@@ -1057,9 +1063,7 @@ async function preloadAllData() {
       })
   );
 
-  // 20261111-chenweihua：allSettled 不会抛错（每个任务已各自 catch），加载结束统一关闭遮罩
   await Promise.allSettled(tasks);
-  loading.value = false;
 }
 
 /**
@@ -1067,6 +1071,8 @@ async function preloadAllData() {
  */
 function applyNextStepsToUI() {
   const safeData = dataCache.value.nextSteps;
+  // 20261111-chenweihua：走到这里说明 next-steps 已有结果，允许空状态提示出现在界面上
+  nextStepsLoaded.value = true;
   if (safeData.length === 0) {
     // 后端返回空（可能是流程已结束）
     stepConfig.nextStepList = [];
@@ -1800,7 +1806,7 @@ defineExpose({ show, setAddedUsers });
           <!-- 20260731-调整：后端错误时显示空状态 + 错误提示，不当作可选项 -->
           <NAlert v-if="loadError" type="error" :title="loadError" class="section-full-row" />
           <!-- 20260803-新增：未报错但 nextStepList 也为空时的空状态（一般是流程已结束或极端 race condition） -->
-          <template v-else-if="!loading && stepConfig.nextStepList.length === 0">
+          <template v-else-if="nextStepsLoaded && stepConfig.nextStepList.length === 0">
             <NAlert type="info" title="没有可选的下一步骤" class="section-full-row compact-alert">
               <div style="font-size: 12px; line-height: 1.6">
                 可能原因：① 当前任务已结束或被回收；② 流程定义中没有可用的 UserTask；③ 接口异常。
