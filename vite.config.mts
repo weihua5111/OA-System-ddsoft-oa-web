@@ -94,7 +94,10 @@ const dropDebugOutputPlugin = (): Plugin => ({
 
 // 20260903-陈伟华-ESM 模式下没有 __dirname / __filename，
 //   从 import.meta.url 还原当前文件目录，保持下方 fcUtilsAlias 与运行时一致。
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// 20261110-chenweihua-更名为 projectRoot：本文件里它只做一件事——拼「项目根下」的绝对路径
+//   （下方 4 处 path.resolve）。沿用 __dirname 这个名字会一直撞 eslint 的 no-underscore-dangle，
+//   而为一处命名加行级 disable 比改名更容易被后来的人忽略。
+const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * 20261017-新增：解析逗号分隔的 dev server Host 白名单（VITE_ALLOWED_HOSTS）。
@@ -223,7 +226,7 @@ const createLoopbackV6Plugin = (): Plugin => ({
 });
 
 // pnpm 传递依赖：@form-create/utils lib/ 子路径没有 exports 字段，Vite 无法解析
-const fcUtilsLib = path.resolve(__dirname, 'node_modules/@form-create/utils/lib');
+const fcUtilsLib = path.resolve(projectRoot, 'node_modules/@form-create/utils/lib');
 const fcUtilsAlias = {};
 [
   'type',
@@ -249,7 +252,7 @@ const fcUtilsAlias = {};
 
 // 20261002-陈伟华-Node 内置 stream（含 web / consumers 子路径）的浏览器端空实现，
 //   由下方 resolve.alias 以正则精确匹配挂载，完整理由见 build/shims/stream.js。
-const streamShim = path.resolve(__dirname, 'build/shims/stream.js');
+const streamShim = path.resolve(projectRoot, 'build/shims/stream.js');
 
 // 20261005-陈伟华-@napi-rs/canvas 的浏览器端空 shim：@open-file-viewer/core →
 //   emf-converter 在 Node 侧动态 import 它渲染 EMF/WMF，浏览器环境（存在 document /
@@ -257,7 +260,7 @@ const streamShim = path.resolve(__dirname, 'build/shims/stream.js');
 //   时却会解析该包并因内部 require('https') 报
 //   "Failed to resolve entry for package https" 中断整站构建。
 //   指向空 shim 后构建期不再解析原生模块，运行期不受影响，完整理由见 build/shims/napi-canvas.js。
-const napiCanvasShim = path.resolve(__dirname, 'build/shims/napi-canvas.js');
+const napiCanvasShim = path.resolve(projectRoot, 'build/shims/napi-canvas.js');
 
 // 20261017-xlsx（SheetJS）的浏览器端空 shim：该版本带原型污染与 ReDoS 且官方无修复版，
 //   自有代码已全部迁移 exceljs，剩 @open-file-viewer/core 的 office 插件仍动态
@@ -265,7 +268,7 @@ const napiCanvasShim = path.resolve(__dirname, 'build/shims/napi-canvas.js');
 //   resolve-file-url 双门禁处拦截，风险格式不会进入 OFV 渲染链路。
 //   指向空 shim 后 Rollup 不再把 SheetJS 0.18.5 打进产物（约 430KB 漏洞代码归零），
 //   运行期本就不触达，完整理由见 build/shims/sheetjs.js。
-const sheetjsShim = path.resolve(__dirname, 'build/shims/sheetjs.js');
+const sheetjsShim = path.resolve(projectRoot, 'build/shims/sheetjs.js');
 
 export default defineConfig(configEnv => {
   const viteEnv = loadEnv(configEnv.mode, process.cwd()) as unknown as Env.ImportMeta;
@@ -377,7 +380,9 @@ export default defineConfig(configEnv => {
     mergedProxy['/iconify-api'] = {
       target: 'https://api.iconify.design',
       changeOrigin: true,
-      rewrite: path => path.replace(/^\/iconify-api/, '')
+      // 形参不能叫 path：会遮蔽顶部的 node:path 模块（@typescript-eslint/no-shadow），
+      // 本文件后面若有人在这段配置里用 path.join 就会拿到字符串而不是模块。
+      rewrite: urlPath => urlPath.replace(/^\/iconify-api/, '')
     };
   }
 
@@ -643,7 +648,11 @@ export default defineConfig(configEnv => {
       watch: {
         usePolling: true,
         // 20260913-性能优化：降低轮询间隔，提升HMR响应速度
-        interval: 100,
+        // 20261110-chenweihua：100 → 500。100 这个值在本机从来没生效过 —— 一轮 stat
+        //   就要 360ms（见下方实测），到点时上一轮还没跑完，实际发现延迟早已是 360ms+，
+        //   把间隔调到 500 不会让改动变得更难被发现，只是让 watcher 不再连续吃满
+        //   libuv 线程池（默认 4 线程，Vite 读模块文件用的也是它）。
+        interval: 500,
         // 20261102-性能修复：**只收敛轮询范围，不动 usePolling/interval**（EBUSY 修复保持原样）。
         // 【问题】usePolling 是按周期 stat 被监视的**每一**个文件，Vite 默认监视整个 root，
         //   于是这份配置的轮询集里混进了三块与 HMR 完全无关的东西：
@@ -653,13 +662,52 @@ export default defineConfig(configEnv => {
         //   100ms 一轮 stat 上这些巨型目录 ⇒ CPU 被 watcher 抢走，而 Vite 的 transform
         //   是单进程串行的 ⇒ 打开一个页面时几百个模块请求排队。实测压测中排在后面的
         //   模块要等 38~50 秒才拿到响应，这就是「点开页面卡一分钟」的前端侧放大因素。
-        // 【为什么不直接关掉 usePolling】2026-09-12 那次 EBUSY 是原生 watch 撞上被其它进程
-        //   占用的二进制文件；这里改成 ignore 掉那些目录其实已经顺带消除了冲突源，
-        //   但 usePolling 是否可靠还取决于本机/杀软行为，属于与本次目标无关的风险，
-        //   所以保留它，只做范围收敛（interval 100ms 也只作用在 src 这 5071 个文件上，成本可接受）。
         // 【为什么 ignore public 是安全的】public 下的文件不在模块图里，Vite 不会因它触发 HMR，
-        //   改完靠手动刷新即可，不损失任何能力。
-        ignored: ['**/node_modules/**', '**/dist/**', '**/public/**', '**/.git/**', '**/coverage/**']
+        //   改完靠手动刷新即可，不损失任何能力。下面这批目录同理。
+        //
+        // 【20261102 那句「interval 只作用在 src 这 5071 个文件上」是错的，按实测更正】
+        // Vite 监视的是整个 root，root 下散着的都与 HMR 无关却照样每轮 stat：
+        //   tests 3,913、Axure 原型目录「TEM013 - …」1,834、.vite 632、docs 466、
+        //   .i18n-tmp 118，另有 doc/scripts/deploy/eslint/logs/test-results/build-reports/
+        //   .idea/.cursor/.qoder-cn/.workbuddy 等零散目录 —— 合计约 12,460 个文件。
+        // 本机单文件 statSync 实测 29µs（杀软实时扫描下的量级）：10,628 个文件一轮 308ms，
+        // 全量即约 360ms 纯 stat。100ms 的间隔于是永远追不上，watcher 变成**长期独占
+        // libuv 线程池**（默认 4 线程；Vite 读模块文件用的也是它）⇒ 打开页面时模块转换
+        // 与接口转发一起排队。实测佐证：页面静置（只剩 HMR/IM 长连接）时 dev 进程稳定
+        // 吃 0.70 核。
+        // 【本次只做两件事】① ignore 掉与模块图无关的目录；② interval 500（理由见上）。
+        // src / packages / build 必须留着：前两者在浏览器模块图里，build 是 vite.config 的
+        // 依赖，改它要靠监视触发重启。关掉 usePolling 能把这笔成本彻底省掉，但原生 watch
+        // 在本机是否可靠（2026-09-12 的 EBUSY）得单独验证，不与本次混在一起。
+        // 【src 与 tests 无引用的依据】grep src/ 全量：无一处 import/相对路径指向 tests/、
+        //   docs/、原型目录；import.meta.glob 只用在 @/theme 与 /src/assets 两处。
+        //   新增此类「根目录下的素材/文档目录」时，顺手加进这个名单。
+        ignored: [
+          '**/node_modules/**',
+          '**/dist/**',
+          '**/public/**',
+          '**/.git/**',
+          '**/coverage/**',
+          '**/tests/**',
+          '**/docs/**',
+          '**/doc/**',
+          '**/scripts/**',
+          '**/deploy/**',
+          '**/eslint/**',
+          '**/logs/**',
+          '**/test-results/**',
+          '**/build-reports/**',
+          '**/.vite/**',
+          '**/.i18n-tmp/**',
+          '**/.idea/**',
+          '**/.cursor/**',
+          '**/.qoder-cn/**',
+          '**/.workbuddy/**',
+          '**/.work/**',
+          '**/.codegraph/**',
+          // Axure 原型素材（目录名含空格与括号，未纳入版本管理），1,834 个文件
+          '**/TEM013*/**'
+        ]
       },
       // 20260425-性能优化-warmup：启动时预先打包关键依赖，避免首次请求时的依赖冷启动延迟
       warmup: {
