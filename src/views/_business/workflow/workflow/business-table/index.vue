@@ -1131,30 +1131,38 @@ onMounted(async () => {
 
 /*
 位置=上、默认步骤条：参考图的「描边箭头分段」样式（不打勾、不带头像）
-- 每段白底 + 1px 描边，右侧尖角、左侧凹口，段间留 8px 间隙形成箭头链；
-- 首段左侧平口；分段均分剩余宽度，文字超长省略；
+- 每段白底 + 1px 描边，左右两端都是斜口（左侧内凹、右侧尖角），四角做小切角近似圆角；
+- 段宽按文字自适应（不拉伸铺满整行）、段间 10px 间隙，整体左对齐；
 - 当前步骤描边与文字变主色（白底不变），不再依赖编号圆点描边和步骤间连线。
 实现：外层按钮铺描边色并用 clip-path 裁成箭头，::before 内缩 1px 铺白底形成描边。
 */
 .bt-layout.pos-top .bt-stepbar.style-1 {
-  gap: 8px;
+  gap: 10px;
   padding: 0;
 }
 
 .bt-layout.pos-top .bt-stepbar.style-1 .bt-step {
   position: relative;
-  flex: 1 1 0;
+  flex: 0 0 auto;
   gap: 6px;
   justify-content: center;
   height: 32px;
-  min-width: 0;
-  padding: 0 20px 0 16px;
+  padding: 0 24px 0 20px;
   overflow: hidden;
   color: #4e5969;
-  background-color: #d9dde5;
+  background-color: #ccd4e0;
   border: none;
   border-radius: 0;
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
+  clip-path: polygon(
+    3px 0,
+    calc(100% - 12px) 0,
+    100% 50%,
+    calc(100% - 12px) 100%,
+    3px 100%,
+    0 calc(100% - 3px),
+    12px 50%,
+    0 3px
+  );
 }
 
 /* 内层白底：与外层同形状、四边内缩 1px，露出外层描边色 */
@@ -1164,19 +1172,22 @@ onMounted(async () => {
   z-index: 0;
   background-color: #fff;
   content: '';
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
+  clip-path: polygon(
+    3px 0,
+    calc(100% - 12px) 0,
+    100% 50%,
+    calc(100% - 12px) 100%,
+    3px 100%,
+    0 calc(100% - 3px),
+    12px 50%,
+    0 3px
+  );
 }
 
 /* 文字与编号压在白底之上 */
 .bt-layout.pos-top .bt-stepbar.style-1 .bt-step > * {
   position: relative;
   z-index: 1;
-}
-
-/* 首段左侧不开口，避免行首出现缺口 */
-.bt-layout.pos-top .bt-stepbar.style-1 .bt-step:first-child,
-.bt-layout.pos-top .bt-stepbar.style-1 .bt-step:first-child::before {
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
 }
 
 /* 未选中段 hover：描边加深（选中段保持不变） */
