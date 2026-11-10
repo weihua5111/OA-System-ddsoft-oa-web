@@ -46,6 +46,13 @@ import {
 const props = defineProps<{
   graph: FlowGraph;
   readonly: boolean;
+  /**
+   * 20261110-chenweihua：运行时高亮 —— 当前所在步骤的节点 ID（画红框）。
+   * 只读查看业务图时由父组件传入；编辑流程定义时不传，画布行为完全不变。
+   */
+  currentIds?: string[];
+  /** 20261110-chenweihua：运行时高亮 —— 已审批过的步骤节点 ID（右上角打绿色对勾） */
+  doneIds?: string[];
 }>();
 
 const emit = defineEmits<{
@@ -204,6 +211,17 @@ watch(
 );
 
 const nodeMap = computed(() => new Map(nodes.value.map(n => [n.id, n])));
+/**
+ * 20261110-chenweihua：运行时高亮集合。
+ * 用 Set 做 O(1) 命中判断，节点多时不会在每次渲染里反复遍历数组。
+ */
+const currentIdSet = computed(() => new Set(props.currentIds ?? []));
+const doneIdSet = computed(() => new Set(props.doneIds ?? []));
+
+/** 高亮描边样式：当前步骤优先（同一个节点不会同时是已办和当前） */
+function hlRingClass(nodeId: string): string {
+  return currentIdSet.value.has(nodeId) ? 'hl-ring hl-ring--current' : 'hl-ring hl-ring--done';
+}
 const hasStart = computed(() => nodes.value.some(n => n.kind === 'start'));
 const currentGraph = computed<FlowGraph>(() => ({ ...props.graph, nodes: nodes.value, edges: edges.value }));
 const zoomPercent = computed(() => Math.round(view.value.scale * 100));
@@ -1768,6 +1786,25 @@ defineExpose({ getGraph, resetView, fitView });
             </text>
           </template>
 
+          <!--
+            20261110-chenweihua：运行时高亮层（只读查看业务图时生效）。
+            - 当前所在步骤：红框（虚线呼吸），与「红色框表示当前步骤」的图例一致；
+            - 已审批过的步骤：绿色描边 + 右上角对勾徽标。
+            该层只做展示，pointer-events:none，不影响画布原有拖拽 / 选中。
+          -->
+          <g v-if="currentIdSet.has(node.id) || doneIdSet.has(node.id)" class="node-hl">
+            <template v-if="node.kind === 'start' || node.kind === 'end'">
+              <circle :cx="node.w / 2" :cy="node.h / 2" :r="node.w / 2 + 5" :class="hlRingClass(node.id)" />
+            </template>
+            <template v-else>
+              <rect x="-5" y="-5" :width="node.w + 10" :height="node.h + 10" rx="12" :class="hlRingClass(node.id)" />
+            </template>
+            <g v-if="doneIdSet.has(node.id)" :transform="`translate(${node.w - 1} ${-1})`" class="hl-badge">
+              <circle r="8" />
+              <path d="M-3.4 -0.2 l2.4 2.6 l4.4 -4.8" />
+            </g>
+          </g>
+
           <!-- 8 个连接点：四边中点 + 四角。拉线时全部显示并可选，落点吸附到最近一个 -->
           <template v-if="!node.readonly && !readonly">
             <circle
@@ -2109,6 +2146,51 @@ defineExpose({ getGraph, resetView, fitView });
 .flow-node.is-hover > circle:first-child,
 .flow-node.is-hover > rect:first-child {
   stroke: #2f6fdd;
+}
+
+/* 20261110-chenweihua：运行时高亮（当前步骤红框 / 已审批绿勾），纯展示层 */
+.node-hl {
+  pointer-events: none;
+}
+
+.hl-ring {
+  fill: none;
+  stroke-width: 2;
+  /* 非缩放描边：缩小画布时描边不会细到看不见 */
+  vector-effect: non-scaling-stroke;
+}
+
+.hl-ring--current {
+  stroke: #e5484d;
+  stroke-dasharray: 6 4;
+  animation: hl-current-pulse 1.6s ease-in-out infinite;
+}
+
+.hl-ring--done {
+  stroke: #18a058;
+}
+
+.hl-badge circle {
+  fill: #18a058;
+}
+
+.hl-badge path {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes hl-current-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
 }
 
 .node-title {

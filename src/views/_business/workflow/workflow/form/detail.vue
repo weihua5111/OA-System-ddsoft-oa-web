@@ -195,6 +195,19 @@ const profileLoading = ref(true);
 const profile = shallowRef<FlowProfile | null>(null);
 const steps = ref<FlowStep[]>([]);
 
+/**
+ * 20261110-chenweihua：业务图取 BPMN XML 用的流程定义（模型）ID。
+ * 优先用 profile.modelId（fe_wf_inst_info.modelid，与 simple-flow-editor 的
+ * ?definitionId= 同源）；路由上的 definitionId 在部分入口（审批列表用 formId 顶替）
+ * 并不是模型 ID，只能兜底。旧数据里可能存 "key:版本:ID" 形式的 Flowable 定义ID，
+ * 那种值不是模型主键，直接跳过。
+ */
+function pickModelId(v?: string | null): string {
+  if (!v) return '';
+  return v.includes(':') ? '' : v;
+}
+const chartDefinitionId = computed(() => pickModelId(profile.value?.modelId) || pickModelId(definitionId.value));
+
 // === 顶部展示字段（tr profile: name/sn/startime/userName/department/urgency/holdUpStatus） ===
 const pcStepShowPosition = computed(() => (profile.value?.pcStepShowPosition as any) || 'up');
 // 步骤条样式完全由后端 pcStepShowStyle 决定，前端不再提供调试覆盖
@@ -4435,12 +4448,15 @@ function onFoldedButtonSelect(key: string) {
       对齐 tr 中 8 个 ref + 子组件调用方式
     -->
     <!-- 流程图（对齐 tr line 1702 procImage.showImage('inst', instId, name, stepId)） -->
+    <!-- 20261110-chenweihua：改为渲染 simple-flow-editor 同款画布，并按 steps 高亮当前步骤/已审批步骤 -->
     <ProcessImage
       v-if="showProcessImage"
       :id="instanceId"
       v-model:visible="showProcessImage"
       type="inst"
+      :definition-id="chartDefinitionId"
       :step-id="stepId"
+      :steps="steps"
       :name="displayTitle"
     />
 

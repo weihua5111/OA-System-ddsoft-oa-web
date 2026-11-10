@@ -1,38 +1,50 @@
 <script setup lang="ts">
 /**
- * 流程图查看组件 - 100% 对齐旧前端 ProcessImage.vue
+ * 流程图查看组件（业务图 / 模型图）
  *
- * 功能：
- * 1. 支持两种模式：inst=实例流程图（含高亮）/ model=模型流程图
- * 2. 实例流程图显示补充说明（红色箭头=已流转/红色框=当前步骤/灰色箭头=跳转）
- * 3. 使用原生 XMLHttpRequest 直接请求 PNG 二进制，绕过 axios 拦截器
- * 4. 检测 PNG 文件头（0x89 50 4E 47），非 PNG 时解析 JSON 错误信息
+ * 20261110-chenweihua：改为直接渲染「极简流程图」画布（与
+ * /workflow/workflow/simple-flow-editor 同一套 FlowCanvas），不再请求后端生成的 PNG：
+ *   1. 画出来的就是流程设置页里的那张图，所见即所得，不会出现"图片糊成一团"；
+ *   2. 支持运行时高亮 —— 已审批过的步骤打绿色对勾、当前所在步骤画红框；
+ *   3. 后端 PNG 接口在业务实例 ID 与 Flowable 主键不一致时只能返回空，
+ *      而且静态图无法交互，缩放看不清，本方案彻底绕开该链路。
  *
- * API：
- * - 流程实例图: GET /workflow/model/image/instImage?id={instId}&stepId={stepId}
- * - 流程模型图: GET /workflow/model/image/modelImage?id={modelId}
- *
- * @see 旧前端 tr/src/views/flow/ProcessImage.vue
+ * 数据来源：
+ *   - 图形：GET /flow/model/{modelId}/xml（与 simple-flow-editor 完全相同的接口）
+ *   - 高亮：父组件传入的步骤列表，status 口径 process=当前 / finish=已办 / wait=未到
  */
 import { computed, ref, watch } from 'vue';
-import { NButton, NCard, NImage, NModal, NSpace, NSpin, useMessage } from 'naive-ui';
-import { getSessionToken } from '@/utils/auth/tokenStore';
+import { NButton, NCard, NEmpty, NModal, NSpace, NSpin, useMessage } from 'naive-ui';
+import { fetchModelXml } from '@/service/api/workflow/model';
+import type { FlowStep } from '@/service/api/workflow/types';
 import { $t } from '@/locales';
+import FlowCanvas from '../simple-flow-editor/FlowCanvas.vue';
+import { type FlowGraph, parseBpmnXml } from '../simple-flow-editor/flow-bpmn';
 
 const props = withDefaults(
   defineProps<{
     visible?: boolean;
+    /** inst=业务图（带运行时高亮）；model=流程定义图 */
     type?: 'model' | 'inst';
+    /** 业务实例 ID（type=inst）或流程定义/模型 ID（type=model） */
     id?: string;
+    /** 流程定义（模型）ID：业务图优先用它取 BPMN XML */
+    definitionId?: string;
+    /** 当前查看的步骤 ID，仅在步骤列表缺失时作为"当前步骤"兜底 */
     stepId?: string;
+    /** 流程名称，用于弹窗标题 */
     name?: string;
+    /** 实例步骤列表（profile.steps），用于高亮当前步骤与已审批步骤 */
+    steps?: FlowStep[];
   }>(),
   {
     visible: false,
     type: 'model',
     id: '',
+    definitionId: '',
     stepId: '',
-    name: ''
+    name: '',
+    steps: () => []
   }
 );
 
@@ -43,210 +55,161 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'ProcessImage' });
 
-// 20260723-修复：template 里用 drawerVisible 替代不存在的局部变量 visible
-const drawerVisible = computed(() => props.visible);
-
 const message = useMessage();
 
-/** 加载状态 */
-const loading = ref(false);
-/** 图片对象 URL（blob URL） */
-const imageUrl = ref('');
+const modalVisible = computed(() => props.visible);
 
-/**
- * 标题：{流程名称}业务图
- */
+/** 取 XML 用的流程定义 ID：业务图优先用父组件的 definitionId，模型图退回 id */
+const modelId = computed(() => props.definitionId || props.id);
+
 const title = computed(() => {
-  return props.name ? `${props.name}业务图` : props.type === 'inst' ? '实例流程图' : '模型流程图';
+  if (props.name) return `${props.name}业务图`;
+  return props.type === 'inst' ? '实例流程图' : '模型流程图';
 });
 
-/** 环境变量 */
-const apiPrefix = (import.meta.env.VITE_APP_BASE_API as string) || '/dev-api';
+const graph = ref<FlowGraph | null>(null);
+const loading = ref(false);
+const loadError = ref('');
+
+const stepList = computed<FlowStep[]>(() => props.steps ?? []);
 
 /**
- * 关闭弹窗
+ * 当前所在步骤节点。
+ * 只在「步骤列表为空」时用 stepId 兜底：流程已结束时没有任何 process 步骤，
+ * 此时不应该把用户正在查看的历史步骤错标成"当前步骤"。
  */
-function handleClose() {
-  // 清理 blob URL 避免内存泄漏
-  if (imageUrl.value) {
-    URL.revokeObjectURL(imageUrl.value);
-    imageUrl.value = '';
+const currentIds = computed<string[]>(() => {
+  const ids = stepList.value
+    .filter(s => s.status === 'process')
+    .map(s => s.stepDefinitionId)
+    .filter(Boolean);
+  if (!ids.length && stepList.value.length === 0 && props.stepId) {
+    ids.push(props.stepId);
   }
+  return ids;
+});
+
+/** 已审批过的步骤（已办） */
+const doneIds = computed<string[]>(() =>
+  stepList.value
+    .filter(s => s.status === 'finish')
+    .map(s => s.stepDefinitionId)
+    .filter(Boolean)
+);
+
+/** 加载并解析 BPMN XML，失败只影响画布，不抛到页面 */
+async function loadChart() {
+  graph.value = null;
+  loadError.value = '';
+  if (!modelId.value) {
+    loadError.value = '缺少流程定义 ID，无法显示流程图';
+    return;
+  }
+  loading.value = true;
+  try {
+    const xml = await fetchModelXml(modelId.value);
+    if (typeof xml === 'string' && xml.trim()) {
+      graph.value = parseBpmnXml(xml);
+    } else {
+      loadError.value = '该流程还没有绘制流程图';
+    }
+  } catch (e) {
+    console.error('[ProcessImage] 加载流程图失败:', e);
+    loadError.value = '流程图加载失败，请稍后重试';
+  } finally {
+    loading.value = false;
+  }
+}
+
+function handleClose() {
   emit('update:visible', false);
   emit('close');
 }
 
-/**
- * 刷新图片
- */
 function handleRefresh() {
-  loadImage();
+  message.info('已重新加载流程图');
+  loadChart();
 }
 
-/** NImage 加载成功 */
-function handleImageLoad() {
-  loading.value = false;
-}
-
-/** NImage 加载失败 */
-function handleImageError() {
-  loading.value = false;
-}
-
-/**
- * 使用原生 XMLHttpRequest 直接请求 PNG 二进制。完全绕开 axios 所有拦截器。
- * 对齐旧前端 ProcessImage.vue 的 showImage 方法
- */
-async function loadImage() {
-  if (!props.id) {
-    message.warning('流程ID不能为空');
-    return;
-  }
-
-  loading.value = true;
-  imageUrl.value = '';
-
-  try {
-    // 构建 URL
-    let url = '';
-    if (props.type === 'inst') {
-      // 实例流程图（带高亮）
-      url = `${window.location.origin}${apiPrefix}/workflow/model/image/instImage?id=${encodeURIComponent(String(props.id))}&stepId=${encodeURIComponent(String(props.stepId || ''))}`;
-    } else {
-      // 模型流程图
-      url = `${window.location.origin}${apiPrefix}/workflow/model/image/modelImage?id=${encodeURIComponent(String(props.id))}`;
-    }
-
-    // 使用 Promise 封装 XMLHttpRequest
-    const arrayBuffer = await new Promise<ArrayBuffer>((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open('GET', url, true);
-      xhr.responseType = 'arraybuffer';
-
-      // 设置请求头
-      const token = getSessionToken() || '';
-      const clientId = import.meta.env.VITE_APP_CLIENT_ID || '';
-      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-      if (clientId) xhr.setRequestHeader('clientid', clientId);
-      xhr.setRequestHeader('Content-Language', 'zh_CN');
-
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          resolve(xhr.response);
-        } else {
-          reject(new Error(`HTTP ${xhr.status}`));
-        }
-      };
-      xhr.onerror = () => reject(new Error('网络异常'));
-      xhr.send();
-    });
-
-    // 检查响应数据
-    if (!arrayBuffer || arrayBuffer.byteLength === 0) {
-      message.warning('该流程暂无业务图，请先发布流程');
-      loading.value = false;
-      return;
-    }
-
-    // 检测 PNG 文件头（89 50 4E 47）
-    const u8 = new Uint8Array(arrayBuffer);
-    const isPngMagic = u8.length >= 4 && u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4e && u8[3] === 0x47;
-
-    if (!isPngMagic) {
-      // 非 PNG，尝试解析 JSON 错误信息
-      const text = new TextDecoder().decode(arrayBuffer);
-      try {
-        const json = JSON.parse(text);
-        message.warning(json.msg || '该流程暂无业务图，请先发布流程');
-      } catch {
-        message.warning('该流程暂无业务图，请先发布流程');
-      }
-      loading.value = false;
-      return;
-    }
-
-    // 创建 blob 并生成 object URL
-    const blob = new Blob([arrayBuffer], { type: 'image/png' });
-    imageUrl.value = URL.createObjectURL(blob);
-    loading.value = false;
-  } catch (e: any) {
-    console.error('[ProcessImage] 加载流程图失败:', e);
-    message.warning('该流程暂无业务图，请先发布流程');
-    loading.value = false;
-  }
-}
-
-/**
- * 监听 visible 变化，打开时加载图片
- */
+/** 打开时加载；关闭时释放画布数据，避免长页面持有大对象 */
 watch(
   () => props.visible,
   v => {
     if (v) {
-      loadImage();
+      loadChart();
     } else {
-      // 关闭时清理 blob URL
-      if (imageUrl.value) {
-        URL.revokeObjectURL(imageUrl.value);
-        imageUrl.value = '';
-      }
+      graph.value = null;
+      loadError.value = '';
     }
-  }
+  },
+  // 父组件用 v-if 挂载本组件（打开即 visible=true），必须立即执行一次加载
+  { immediate: true }
 );
 
-/**
- * 监听 id 或 type 变化，重新加载图片
- */
+/** 切换实例 / 定义时，若弹窗开着就重新加载 */
 watch(
-  () => [props.id, props.type, props.stepId],
+  () => [props.id, props.definitionId, props.type],
   () => {
-    if (props.visible && props.id) {
-      loadImage();
-    }
+    if (props.visible) loadChart();
   }
 );
 </script>
 
 <template>
   <NModal
-    :show="drawerVisible"
+    :show="modalVisible"
     preset="card"
     class="process-image-modal"
-    style="width: 900px; max-height: 80vh"
+    style="width: 1080px; max-width: 94vw"
     :title="title"
     @update:show="val => emit('update:visible', val)"
   >
     <div class="process-image-container">
-      <!-- 图片说明 -->
+      <!-- 图例严格对应画布上的真实视觉：绿勾=已审批，红框=当前步骤 -->
       <NCard v-if="props.type === 'inst'" size="small" class="image-legend">
         <NSpace vertical size="small">
           <div class="legend-title">补充说明：</div>
-          <div class="legend-item">1、红色箭头表示业务已流转；</div>
-          <div class="legend-item">2、红色框表示当前步骤；</div>
-          <div class="legend-item">3、红色箭头与红色框之前如果存在灰色箭头，表示业务跳转。</div>
+          <div class="legend-item">1、绿色对勾表示该步骤已审批过；</div>
+          <div class="legend-item">2、红色框表示当前所在步骤；</div>
+          <div class="legend-item">3、拖动画布空白处可平移，滚轮可缩放。</div>
         </NSpace>
       </NCard>
 
-      <!-- 图片区域 -->
       <NSpin :show="loading">
-        <div class="image-wrapper">
-          <NImage
-            v-if="imageUrl"
-            :src="imageUrl"
-            :alt="title"
-            width="100%"
-            :preview="false"
-            @load="handleImageLoad"
-            @error="handleImageError"
-          />
+        <div class="flow-chart-box">
+          <FlowCanvas v-if="graph" :graph="graph" readonly :current-ids="currentIds" :done-ids="doneIds" />
+          <NEmpty v-else-if="!loading" :description="loadError || '暂无流程图'" class="flow-chart-empty" />
         </div>
       </NSpin>
     </div>
+
     <template #footer>
       <NSpace justify="space-between">
-        <NButton @click="handleRefresh">🔄 刷新</NButton>
+        <NButton @click="handleRefresh">刷新</NButton>
         <NButton @click="handleClose">{{ $t('common.close') }}</NButton>
       </NSpace>
     </template>
   </NModal>
 </template>
+
+<style scoped>
+/* 画布必须有确定高度，FlowCanvas 用 height:100% 撑满 */
+.flow-chart-box {
+  height: 56vh;
+  min-height: 380px;
+  border: 1px solid #e8ebef;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.flow-chart-empty {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.image-legend {
+  margin-bottom: 10px;
+}
+</style>

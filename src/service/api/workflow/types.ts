@@ -452,8 +452,23 @@ export interface FlowTaskCount {
 // 流程步骤
 // ============================================================
 
-/** 步骤状态 */
-export type StepStatus = 'pending' | 'current' | 'completed' | 'skipped' | 'rejected';
+/**
+ * 步骤状态。
+ * 后端 profile.steps 的真实口径是 process/finish/wait（见 ProcessInstanceConfigService#toStepNode），
+ * 旧类型里的 current/completed 等为历史残留，一并保留以兼容旧接口。
+ */
+export type StepStatus =
+  | 'pending'
+  | 'current'
+  | 'completed'
+  | 'skipped'
+  | 'rejected'
+  /** 进行中（当前所在步骤） */
+  | 'process'
+  /** 已办 */
+  | 'finish'
+  /** 未到达 */
+  | 'wait';
 
 /** 流程步骤 */
 export interface FlowStep {
@@ -613,6 +628,11 @@ export interface FlowProfile {
   instanceId: string;
   /** 流程定义ID */
   definitionId: string;
+  /**
+   * 流程模型ID（fe_wf_inst_info.modelid）。
+   * 20261110-chenweihua：业务图取 BPMN XML 用它，比路由参数可靠。
+   */
+  modelId?: string;
   /** 流程名称 */
   definitionName?: string;
   /** 分类名称 */
