@@ -46,6 +46,7 @@ export const useOkrStore = defineStore('okr', () => {
    * 20261010-chenweihua:放在 store 而非让页面各自弹 message，是为了让「bump 必达」
    * 这件事没有漏网可能 —— 页面只需 watch 这个字段弹提示，不存在「忘了弹」的写法。
    * store 只存文案不调 UI，渲染仍由页面负责（store 不引 naive-ui）。
+   * 消费请用下面的 `consumeWriteMessage()`，不要直接读这个字段（多区块页面会重复弹）。
    */
   const lastWriteMessage = ref<string>('');
 
@@ -131,6 +132,21 @@ export const useOkrStore = defineStore('okr', () => {
     bump();
   }
 
+  /**
+   * 取走并清空最近一次写成功文案（一次性消费）。
+   *
+   * 20261110-chenweihua:🔴 必须有这个「取走」动作，否则提示会弹错两次：
+   * 一个页面常有多个 `useOkrPage` 区块（统计页 7 个），每个区块都注册了一份 watch，
+   * 同一次写入 ⇒ 同一条文案被弹 7 次；
+   * 反过来，连续两次同样的操作（两次「已保存」）因为值没变化，watch 不触发 ⇒ 第二次静默无提示，
+   * 用户以为没提交。消费后置空同时解决这两个方向：第一个 watch 拿到文案并清空，其余看到空串跳过。
+   */
+  function consumeWriteMessage(): string {
+    const message = lastWriteMessage.value;
+    lastWriteMessage.value = '';
+    return message;
+  }
+
   return {
     cycleId,
     deptId,
@@ -147,6 +163,7 @@ export const useOkrStore = defineStore('okr', () => {
     setKeyword,
     resetQuery,
     bump,
-    notifyWritten
+    notifyWritten,
+    consumeWriteMessage
   };
 });

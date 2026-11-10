@@ -45,6 +45,18 @@ vi.mock('@/service/request', async () => {
   return { request: (config: never) => fake.fakeRequest(config) };
 });
 
+/**
+ * toast 换成 spy：本文件要断言「一次写入只弹一条」，
+ * 真 `createDiscreteApi` 在 jsdom 里会真挂 DOM、且无法计数调用次数。
+ */
+const notifyMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warn: vi.fn() }));
+
+vi.mock('@/views/okr/utils/notify', () => ({
+  notifySuccess: notifyMocks.success,
+  notifyError: notifyMocks.error,
+  notifyWarn: notifyMocks.warn
+}));
+
 const PAGE_PATHS = ['/okr/objective', '/okr/key-result', '/okr/cycle', '/okr/review'];
 
 function buildRouter(): Router {
@@ -380,6 +392,38 @@ describe('🔴 写操作后必须 bump version（否则「提交成功但列表�
     store.bump();
     await flushPromises();
     expect(times).toBeGreaterThan(mounted);
+    wrapper.unmount();
+  });
+
+  it('一次写入只弹一条 toast、同文案连续两次都能弹（20261110 C8）', async () => {
+    // 一个页面有 N 个区块就有 N 份 useOkrPage 的 watch：
+    // 直接读 lastWriteMessage 的话，一次保存会弹 N 条；同文案第二次保存则一条都不弹。
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const store = useOkrStore();
+    const { useOkrPage } = await import('../composables/useOkrPage');
+    notifyMocks.success.mockClear();
+    const Probe = {
+      template: '<div/>',
+      setup() {
+        const fetcher = () => Promise.resolve({ code: 200, message: 'ok', data: [] });
+        useOkrPage(fetcher);
+        useOkrPage(fetcher);
+        useOkrPage(fetcher);
+        return {};
+      }
+    };
+    const wrapper = mount(Probe, { global: { plugins: [pinia] } });
+    await flushPromises();
+
+    store.notifyWritten('已保存');
+    await flushPromises();
+    expect(notifyMocks.success).toHaveBeenCalledTimes(1);
+
+    store.notifyWritten('已保存');
+    await flushPromises();
+    expect(notifyMocks.success).toHaveBeenCalledTimes(2);
+    expect(notifyMocks.success).toHaveBeenLastCalledWith('已保存');
     wrapper.unmount();
   });
 });

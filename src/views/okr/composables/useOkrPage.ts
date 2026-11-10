@@ -50,11 +50,18 @@ export function useOkrPage<T>(fetcher: OkrFetcher<T>) {
    * 漏掉 bump 的那一处就是「提交成功但列表没变」的假成功。现在页面只调
    * `store.notifyWritten(msg)`，提示与重取数在这里成对发生，不可能只做到一半。
    * 用 watch 而非 immediate：路由切换时残留的上一条文案不该在新页面再弹一次。
+   *
+   * 20261110-chenweihua:必须走 `consumeWriteMessage()` 而不是直接读 `lastWriteMessage`。
+   * 一个页面有 N 个区块就有 N 份这里的 watch（统计页 7 个），直接读会一次写入弹 N 条 toast；
+   * 而连续两次同名操作（两次「已保存」）值没变化、watch 不触发，第二次就完全没提示。
+   * 消费即清空：第一个回调取到文案并置空，其余取到空串直接跳过，两个方向都归位。
    */
   watch(
     () => store.lastWriteMessage,
     message => {
-      if (message) notifySuccess(message);
+      if (!message) return;
+      const text = store.consumeWriteMessage();
+      if (text) notifySuccess(text);
     }
   );
 

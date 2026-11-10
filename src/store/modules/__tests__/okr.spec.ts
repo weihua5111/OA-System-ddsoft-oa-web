@@ -134,6 +134,23 @@ describe('okr store', () => {
     expect(store.version).toBe(1);
   });
 
+  it('consumeWriteMessage 取走即清空，重复取返回空串', () => {
+    // 🔴 这是「一次写入只弹一条提示」的底层依据：页面侧多个区块的 watch 靠这里的清空动作互相让位。
+    const store = useOkrStore();
+    store.notifyWritten('已保存');
+    expect(store.consumeWriteMessage()).toBe('已保存');
+    expect(store.lastWriteMessage).toBe('');
+    expect(store.consumeWriteMessage()).toBe('');
+  });
+
+  it('连续两次同名操作：第二次仍能取到文案（纯字符串比较会漏弹的那种）', () => {
+    const store = useOkrStore();
+    store.notifyWritten('已保存');
+    expect(store.consumeWriteMessage()).toBe('已保存');
+    store.notifyWritten('已保存');
+    expect(store.consumeWriteMessage()).toBe('已保存');
+  });
+
   it('query computed：空串转 undefined，赋值后同步更新', () => {
     const store = useOkrStore();
     expect(store.query).toEqual({ cycleId: undefined, deptId: undefined, keyword: undefined });

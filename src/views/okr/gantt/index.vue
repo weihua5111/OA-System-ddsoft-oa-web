@@ -54,6 +54,21 @@ const krOptions = computed(() =>
   )
 );
 
+/**
+ * 归档周期只读：口径与后端 `PlanApplicationService.assertCycleWritable` 一致（只有 archived 拦）。
+ * 20261110-chenweihua：这里不置灰的话，用户点「新建计划」只会收到一条 500，
+ * 而同类页面（KR 详情、周期列表）都已按 `status === 'archived'` 给出「只读」提示。
+ */
+const cycleArchived = computed(() =>
+  (cycleData.value ?? []).some(item => item.id === store.cycleId && item.status === 'archived')
+);
+
+/** 按钮态的原因文案：归档优先于「没有 KR」，前者是当前周期的问题，后者是数据没建 */
+const createHint = computed(() => {
+  if (cycleArchived.value) return '周期已归档，只读，不能新建计划';
+  return krOptions.value.length ? '在当前周期的某条 KR 下新建计划' : '当前周期还没有可挂载的关键结果';
+});
+
 const createVisible = ref(false);
 const creating = ref(false);
 
@@ -123,8 +138,8 @@ async function handleSubmitPlan(cmd: OkrPlanCmd): Promise<void> {
         <NButton
           type="primary"
           size="small"
-          :disabled="!krOptions.length"
-          :title="krOptions.length ? '在当前周期的某条 KR 下新建计划' : '当前周期还没有可挂载的关键结果'"
+          :disabled="!krOptions.length || cycleArchived"
+          :title="createHint"
           @click="createVisible = true"
         >
           新建计划
