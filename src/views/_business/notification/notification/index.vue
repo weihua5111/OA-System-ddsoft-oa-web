@@ -298,8 +298,23 @@ onMounted(async () => {
 <template>
   <div class="notification-center">
     <NCard :bordered="false" size="small">
-      <!-- 顶部工具栏：搜索操作在左、Tab 在右，同一行垂直居中（20261110：去掉「消息通知」标题，日期筛选已移除） -->
+      <!-- 顶部工具栏：Tab 在左、搜索操作在最右，同一行垂直居中（20261110：去掉「消息通知」标题，日期筛选已移除） -->
       <div class="toolbar-row">
+        <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
+          <NTab v-for="tab in messageTabs" :key="tab.key" :name="tab.key">
+            <div class="tab-label">
+              <span>{{ tab.label }}</span>
+              <NBadge
+                v-if="tabUnreadCount[tab.key] > 0"
+                :value="String(tabUnreadCount[tab.key])"
+                :max="99"
+                type="warning"
+                class="tab-badge"
+              />
+            </div>
+          </NTab>
+        </NTabs>
+
         <div class="header-actions">
           <NInput
             v-model:value="searchKeyword"
@@ -331,21 +346,6 @@ onMounted(async () => {
             {{ t('page.notification.personalizationSettings') }}
           </NTooltip>
         </div>
-
-        <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
-          <NTab v-for="tab in messageTabs" :key="tab.key" :name="tab.key">
-            <div class="tab-label">
-              <span>{{ tab.label }}</span>
-              <NBadge
-                v-if="tabUnreadCount[tab.key] > 0"
-                :value="String(tabUnreadCount[tab.key])"
-                :max="99"
-                type="warning"
-                class="tab-badge"
-              />
-            </div>
-          </NTab>
-        </NTabs>
       </div>
 
       <!-- 独立 Tab 内容（carbonCopy / flowTodo） -->
@@ -406,7 +406,7 @@ onMounted(async () => {
   /* padding: 16px; */
   min-height: calc(100vh - 120px);
 
-  /* 顶部工具栏：搜索操作在左、Tab 在右，同一行垂直居中 */
+  /* 顶部工具栏：Tab 在左、搜索操作靠最右，同一行垂直居中 */
   .toolbar-row {
     display: flex;
     align-items: center;
@@ -425,6 +425,8 @@ onMounted(async () => {
     align-items: center;
     flex-shrink: 0;
     gap: 8px;
+    /* 靠右对齐：即使 Tab 区不占满，操作区也贴最右侧 */
+    margin-left: auto;
 
     .n-button {
       flex-shrink: 0;
