@@ -45,13 +45,15 @@ import type {
 import { fetchLoadFormData } from '@/service/api/workflow';
 // FormCreateRenderer 用 form-create 运行时渲染，与设计器预览页 100% 一致
 import { getAuthorization } from '@/service/request/shared';
-import { useAuthStore } from '@/store/modules/auth';
 // 20261014-chenweihua：加载轨迹要回答「发包那一刻内存里到底有没有令牌」，
 // getSessionToken 是令牌的唯一读取口（同步、零成本），比 getAuthorization 少一次拼接。
+import { uploadFile } from '@/service/api/system/personal-setting';
 import { getSessionToken } from '@/utils/auth/tokenStore';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
-import { getLoginUser } from '@/utils/sso';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+// 20261110-chenweihua：静态附件/头像路径归一化（禁止再手工拼 /api）
+import { resolvePreviewFileUrl } from '@/components/file-viewer/resolve-file-url';
+// 20261110-chenweihua：全系统统一附件上传入口（见 docs/20260812-统一附件上传使用指南.md）
 import FormCreateRenderer from './FormCreateRenderer.vue';
 
 const props = defineProps<{
@@ -153,7 +155,6 @@ defineOptions({ name: 'WorkflowFormBody' });
 const message = useMessage();
 
 const FALLBACK_AVATAR = '/image/touxiang.svg';
-const formhost = '/api';
 
 function onAvatarError(e: Event) {
   const t = e.target as HTMLImageElement;
@@ -163,8 +164,9 @@ function onAvatarError(e: Event) {
 
 function avatarSrc(path?: string): string {
   if (!path) return FALLBACK_AVATAR;
-  if (path.startsWith('http') || path.startsWith('/image/')) return path;
-  return `${formhost}${path.startsWith('/') ? path : `/${path}`}`;
+  // 20261110-chenweihua：头像/签名图与附件同源，静态模块目录（/avatar、/workflow…）
+  // 必须原样访问，禁止再拼 /api（见《20260812-统一附件上传使用指南》），否则必定 404。
+  return resolvePreviewFileUrl(path) || FALLBACK_AVATAR;
 }
 
 // 20260721-修复：所有 props.list 类型字段在访问 .length 前用 ?? [] 兜底，
@@ -264,9 +266,22 @@ function getStarAliasColorStyle(color: any) {
   return map[String(color ?? '')] || 'color:#0376F6';
 }
 
-function getApprovalResultText(result?: number) {
-  if (result === 1) return '【同意】';
-  if (result === 2) return '【不同意】';
+/**
+ * 20261110-chenweihua：同意/不同意统一归一化为 kind。
+ * 后端 Integer 正常是 number，但历史数据/其他接口可能给字符串，这里统一 Number 兼容。
+ */
+function getApprovalResultKind(result?: number | string): 'agree' | 'disagree' | '' {
+  const n = Number(result);
+  if (n === 1) return 'agree';
+  if (n === 2) return 'disagree';
+  return '';
+}
+
+/** 意见盖章文案（去掉了旧的方括号，方括号由盖章边框替代） */
+function getApprovalResultText(result?: number | string) {
+  const kind = getApprovalResultKind(result);
+  if (kind === 'agree') return '同意';
+  if (kind === 'disagree') return '不同意';
   return '';
 }
 
@@ -328,91 +343,47 @@ interface UploadCustomRequestOptions {
   onError: () => void;
 }
 
+/**
+ * NUpload 自定义上传 —— 统一附件上传
+ *
+ * 20261110-chenweihua：按《20260812-统一附件上传使用指南》改为调用 uploadFile（/admin/file_upload/direct），
+ * 不再手写 XHR、不再手工带 token / X-User-Id（统一上传入口内部已处理鉴权）。
+ * 返回的 fileHref（如 /workflow/2026-11/xxx.png）即静态访问路径，直接挂到 file.url 上，
+ * 供 onUploadChange 写库与列表展示使用；不要再拼 /api。
+ */
 async function handleUpload(options: UploadCustomRequestOptions) {
-  const { file, action, onProgress, onFinish, onError } = options;
+  const { file, onFinish, onError } = options;
   const fileObj = file.file;
   if (!fileObj) {
     onError();
     return;
   }
-
-  const formData = new FormData();
-  formData.append('file', fileObj);
-
-  const xhr = new XMLHttpRequest();
-  xhr.open('POST', action);
-
-  // 20260729-修复：必须带 Authorization（Sa-Token Bearer 模式）
-  const auth = getAuthorization();
-  if (auth) {
-    xhr.setRequestHeader('Authorization', auth);
-  }
-  // 多带 X-User-Id 兜底（与其他接口一致）
   try {
-    const authStore = useAuthStore();
-    let loginUserId: any = authStore.userInfo?.user?.userId;
-    if (loginUserId == null) {
-      loginUserId = getLoginUser()?.userId;
-    }
-    if (loginUserId != null && loginUserId !== '') {
-      xhr.setRequestHeader('X-User-Id', String(loginUserId));
-    }
-  } catch {
-    // 静默忽略，不影响上传
-  }
-
-  xhr.upload.onprogress = e => {
-    if (e.lengthComputable) {
-      onProgress?.({ percent: Math.round((e.loaded / e.total) * 100) });
-    }
-  };
-
-  xhr.onload = () => {
-    if (xhr.status >= 200 && xhr.status < 300) {
-      try {
-        const resp = JSON.parse(xhr.responseText);
-        // R.ok 包装：{code, msg, data: {...}}; transform 已剥包装，但 NUpload XHR 拿不到 transform
-        // 所以这里直接读 resp.data。
-        const dataObj = resp?.data || resp;
-        const fileUrl = dataObj?.url || dataObj?.relativeUrl || dataObj?.relativePath || '';
-        if (!fileUrl) {
-          console.error('[handleUpload] 上传成功但响应缺 url:', resp);
-          message.error(resp?.msg || '上传成功但响应缺 url');
-          onError();
-          return;
-        }
-        // 20260729-修复：custom-request 模式下 NUpload 不会把 xhr.responseText 自动注入到 file.response。
-        // 直接把响应数据挂到 file 对象上，让 onOpinionUploadChange 通过 f.url / f.response.data.url 都能拿到。
-        // file 是 NUpload 内部的 UploadFileInfo 引用对象，可写属性会同步到 onChange 的 fileList。
-        (file as any).url = fileUrl;
-        (file as any).response = resp;
-        onFinish();
-      } catch (e) {
-        console.error('[handleUpload] parse response failed:', e, xhr.responseText);
-        message.error('上传成功但响应解析失败');
-        onError();
-      }
-    } else {
-      console.error('[handleUpload] HTTP error:', xhr.status, xhr.responseText);
-      // 把后端 msg 透传出来，便于排查
-      let backendMsg = '';
-      try {
-        backendMsg = JSON.parse(xhr.responseText)?.msg || '';
-      } catch {
-        // ignore
-      }
-      message.error(backendMsg || `上传失败 (HTTP ${xhr.status})`);
+    const info: any = await uploadFile(fileObj, 'workflow');
+    const fileHref = info?.fileHref
+      ? resolvePreviewFileUrl(info.fileHref)
+      : info?.url
+        ? resolvePreviewFileUrl(info.url)
+        : '';
+    if (!fileHref) {
+      console.error('[handleUpload] 上传成功但响应缺 fileHref:', info);
+      message.error('上传成功但响应缺文件路径');
       onError();
+      return;
     }
-  };
-
-  xhr.onerror = () => {
-    console.error('[handleUpload] network error');
-    message.error('网络错误，上传失败');
+    // custom-request 模式下 NUpload 不会自动注入响应，手动挂到 file 上供 onChange 读取
+    (file as any).url = fileHref;
+    (file as any).response = {
+      code: 200,
+      msg: 'success',
+      data: { url: fileHref, fileName: info?.fileName || file.name, fileId: info?.id }
+    };
+    onFinish();
+  } catch (e: any) {
+    console.error('[handleUpload] 上传失败:', e);
+    message.error(e?.message || '上传失败');
     onError();
-  };
-
-  xhr.send(formData);
+  }
 }
 
 /**
@@ -436,7 +407,7 @@ const uploadHeaders = ref<Record<string, string>>({ Authorization: '' });
 //   - 统一鉴权：Sa-Token Bearer（Authorization header）+ X-User-Id 头
 // 20260729-废弃：之前的 '/flowengine/file/upload?module=procstepopi'、'/admin/common/upload?direName=*'，
 //   目前已统一到 module=workflow，由 relativePath 区分业务（workflow/2026-07/xxx）。
-const uploadUrl = '/flowengine/file/upload?module=workflow';
+const uploadUrl = '/admin/file_upload/direct';
 
 // 在每次上传触发前刷新 token，避免 SSO 异步登录后 token 还没更新
 function refreshUploadHeaders() {
@@ -1408,7 +1379,7 @@ defineExpose({
           @change="(opt: any) => onUploadChange(opt, 'public')"
         >
           <a class="wf-upload-link">
-            <Icon icon="material-symbols:paper-clip" aria-hidden="true" />
+            <Icon icon="material-symbols:attach-file" aria-hidden="true" />
             添加附件
           </a>
         </NUpload>
@@ -1427,8 +1398,8 @@ defineExpose({
         <!-- 附件列表 -->
         <div class="wf-accessory">
           <div v-for="att in safeAttachmentList" :key="att.id" class="wf-att-item">
-            <a :href="att.fileurl ? `${formhost}${att.fileurl}` : 'javascript:;'" target="_blank">
-              <Icon icon="material-symbols:paper-clip" aria-hidden="true" />
+            <a :href="att.fileurl ? resolvePreviewFileUrl(att.fileurl) : 'javascript:;'" target="_blank">
+              <Icon icon="material-symbols:attach-file" aria-hidden="true" />
               {{ att.filename + '(' + (att.username || '-') + ' ' + (att.uploadtime || '-') + ')' }}
             </a>
 
@@ -1554,7 +1525,14 @@ defineExpose({
           </div>
 
           <div class="wf-opi-meta">
-            <span class="wf-opi-result">{{ getApprovalResultText(opi.approvalResult) }}</span>
+            <!-- 20261110-chenweihua：提交时选择了同意/不同意，列表按「盖章」样式展示 -->
+            <span
+              v-if="getApprovalResultKind(opi.approvalResult)"
+              class="wf-opi-stamp"
+              :class="`wf-opi-stamp--${getApprovalResultKind(opi.approvalResult)}`"
+            >
+              {{ getApprovalResultText(opi.approvalResult) }}
+            </span>
             <span class="wf-opi-force">{{ getForceStatusText(opi.forceStatus) }}</span>
             <span class="wf-opi-type">{{ getOpinionTypeText(opi.opinionType) }}</span>
           </div>
@@ -1573,7 +1551,9 @@ defineExpose({
           <div v-if="opi.attachments && opi.attachments.length > 0" class="wf-opi-attachments">
             <span style="font-weight: bold">附件:</span>
             <div v-for="att in opi.attachments" :key="att.id" class="wf-opi-att-item">
-              <a :href="att.fileurl ? `${formhost}${att.fileurl}` : 'javascript:;'" target="_blank">
+              <a :href="att.fileurl ? resolvePreviewFileUrl(att.fileurl) : 'javascript:;'" target="_blank">
+                <!-- 20261110-chenweihua：补回附件图标（Material Symbols 无 paper-clip，用 attach-file） -->
+                <Icon icon="material-symbols:attach-file" aria-hidden="true" />
                 {{ att.filename }}
               </a>
             </div>
@@ -1643,7 +1623,7 @@ defineExpose({
             >
               <NButton size="small">
                 <template #icon>
-                  <Icon icon="material-symbols:paper-clip" aria-hidden="true" />
+                  <Icon icon="material-symbols:attach-file" aria-hidden="true" />
                 </template>
                 附件
               </NButton>
@@ -1954,10 +1934,39 @@ defineExpose({
   flex-wrap: wrap;
 }
 
-.wf-opi-result,
 .wf-opi-force,
 .wf-opi-type {
   font-weight: 500;
+}
+
+/*
+ * 20261110-chenweihua：同意/不同意盖章样式。
+ * 用双线边框 + 轻微倾斜 + 字间距模拟实体印章，不依赖图片资源。
+ */
+.wf-opi-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 26px;
+  padding: 0 8px;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px #fff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  line-height: 1;
+  transform: rotate(-8deg);
+  user-select: none;
+}
+
+.wf-opi-stamp--agree {
+  color: #d9363e;
+}
+
+.wf-opi-stamp--disagree {
+  color: #595959;
 }
 
 .wf-opi-content {

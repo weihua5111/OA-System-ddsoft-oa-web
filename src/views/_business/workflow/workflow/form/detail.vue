@@ -113,6 +113,8 @@ import { getAuthorization } from '@/service/request/shared';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { $t } from '@/locales';
 import { openFilePreview } from '@/components/file-viewer';
+// 20261110-chenweihua：静态附件/头像路径归一化（禁止再手工拼 /api）
+import { resolvePreviewFileUrl } from '@/components/file-viewer/resolve-file-url';
 // 20261004-chenweihua：下载链接由后端接口返回，统一走协议白名单
 // 主体表单渲染：FormBody + FormCreateRenderer（form-create 全功能渲染，与设计器预览 100% 一致）
 import FormBody from './components/FormBody.vue';
@@ -814,7 +816,6 @@ const time = ref('');
 // 这里保持一致。SVG 浏览器原生支持 @error 事件兜底。
 // ============================================================
 const FALLBACK_AVATAR = '/image/touxiang.svg';
-const formhost = '/api';
 
 function onAvatarError(e: Event) {
   const t = e.target as HTMLImageElement;
@@ -824,8 +825,9 @@ function onAvatarError(e: Event) {
 
 function avatarSrc(path?: string): string {
   if (!path) return FALLBACK_AVATAR;
-  if (path.startsWith('http') || path.startsWith('/image/')) return path;
-  return `${formhost}${path.startsWith('/') ? path : `/${path}`}`;
+  // 20261110-chenweihua：头像与附件同源，静态模块目录（/avatar、/workflow…）必须原样访问，
+  // 禁止再拼 /api，否则一律 404（见《20260812-统一附件上传使用指南》）。
+  return resolvePreviewFileUrl(path) || FALLBACK_AVATAR;
 }
 
 // ============================================================
@@ -878,7 +880,7 @@ function getStepIcon(step: FlowStep, status: 'process' | 'finish' | 'wait' | 'er
   const list = step.stepIconList;
   if (!list || list.iconType === '1' || list.iconType === 1) return null;
   const url = status === 'finish' ? list.imgurl2 : status === 'process' ? list.imgurl3 : list.imgurl;
-  return url ? `${formhost}${url}` : null;
+  return url ? resolvePreviewFileUrl(url) : null;
 }
 
 function statusIconName(status: 'process' | 'finish' | 'wait' | 'error'): string {
@@ -3079,7 +3081,7 @@ async function downloadAttachment(att: FlowAttachmentItem) {
   // 没有 fileId 时直接走 fileurl 兜底
   if (!att.fileId) {
     if (att.fileurl) {
-      window.open(`${formhost}${att.fileurl}`, '_blank');
+      window.open(resolvePreviewFileUrl(att.fileurl), '_blank');
     } else {
       message.warning('附件无 ID 也无 URL，无法下载');
     }
@@ -3101,9 +3103,11 @@ async function downloadAttachment(att: FlowAttachmentItem) {
   }
   if (url) {
     // 20261004-chenweihua：原手写检查只挡 javascript:/data:text/html，漏了 vbscript:/file:/其余 data: 载荷；
-    // 改走 safeOpenUrl 协议白名单，拼址规则不变
-    const finalUrl =
-      url.startsWith('http') || url.startsWith('//') ? url : `${formhost}${url.startsWith('/') ? '' : '/'}${url}`;
+    // 改走 safeOpenUrl 协议白名单。
+    // 20261110-chenweihua：后端返回的是 "${flowengine.file.access-url}/相对路径"（默认 /files/xxx），
+    // 属于静态模块目录，必须原样访问；旧代码硬拼 formhost('/api') 会变成 /api/files/xxx → 404。
+    // 统一交给 resolvePreviewFileUrl（已自带 http/blob/data 与绝对路径原样返回）。
+    const finalUrl = resolvePreviewFileUrl(url);
     if (!safeOpenUrl(finalUrl, '_blank')) {
       message.error('下载链接包含不安全协议，已拦截');
     }
@@ -3112,7 +3116,7 @@ async function downloadAttachment(att: FlowAttachmentItem) {
   // 降级用 fileurl 直连（兜底）
   if (att.fileurl) {
     message.info('已切换到文件直连下载');
-    window.open(`${formhost}${att.fileurl}`, '_blank');
+    window.open(resolvePreviewFileUrl(att.fileurl), '_blank');
   } else {
     message.warning('无法获取下载链接');
   }
@@ -3129,7 +3133,7 @@ function readAtt(att: FlowAttachmentItem) {
   }
   openFilePreview({
     fileName: att.filename || att.fileName || '文件',
-    fileHref: att.fileurl ? `${formhost}${att.fileurl}` : '',
+    fileHref: att.fileurl ? resolvePreviewFileUrl(att.fileurl) : '',
     fileId: att.fileId || null,
     fileSize: (att as any).fileSize ?? (att as any).filesize ?? null
   });
@@ -3146,7 +3150,7 @@ function editAtt(att: FlowAttachmentItem) {
   }
   openFilePreview({
     fileName: att.filename || att.fileName || '文件',
-    fileHref: att.fileurl ? `${formhost}${att.fileurl}` : '',
+    fileHref: att.fileurl ? resolvePreviewFileUrl(att.fileurl) : '',
     fileId: att.fileId || null,
     fileSize: (att as any).fileSize ?? (att as any).filesize ?? null
   });
