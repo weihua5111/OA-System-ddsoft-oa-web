@@ -46,8 +46,16 @@ const { data: cycles } = useOkrPage(fetchCycles);
  * 计划树（打卡要选「支撑计划 / 支撑任务」）。
  * 🔴 一次取整棵，不给每条 KR 单独拉一次计划：本页要在待打卡的 KR 之间来回切，
  * 逐条拉就是 N+1；`/okr/plan/tree` 服务端按层批量取数，一次请求覆盖全部可见 KR。
+ *
+ * 🔴 刻意**不传 keyword**（20261110-chenweihua 审计 B6）。这棵树有两个消费者，
+ * 它们要的都是「某个 KR 名下的全部计划」，与列表搜索词无关：
+ * 1. 支撑计划下拉 —— 用户已经选中了 KR，再按计划标题过滤一遍，筛掉的正是他要选的那条；
+ * 2. 批量补卡的「该 KR 未拆计划」资格判定 —— 关键词命中 KR 却没命中它的计划时，
+ *    过滤后的树看起来像「没有计划」，前端就把它放进批量队列，后端随即回
+ *    「该 KR 已拆计划，请选择支撑计划」，整批必然误报。
+ * 传 keyword 只会让同一份数据少几行，却把这行少掉的计划变成错误提示的来源。
  */
-const { data: planTree } = useOkrPage<OkrPlanTreeView>(query => fetchPlanTree(query.cycleId, query.keyword));
+const { data: planTree } = useOkrPage<OkrPlanTreeView>(query => fetchPlanTree(query.cycleId));
 
 /* ---------- 周期与周次 ---------- */
 
