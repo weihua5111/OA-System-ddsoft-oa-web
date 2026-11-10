@@ -11,7 +11,10 @@
  * 所以这里直接跑这个真实入口，断言全部 OKR 路由出现在结果里，
  * 这才是「不 404」的真凭据。
  *
- * 20261110-chenweihua：新增 /okr/graph（OKR 关系图谱）后总数 13 → 14，各处计数同步。
+ * 20261110-chenweihua：新增 /okr/graph（OKR 关系图谱）后总数 13 → 14；
+ * 同日再新增 /okr/gantt（OKR 执行清单，hideInMenu 未设、进菜单）→ 15，各处计数同步。
+ * 计数必须跟着路由走：这条用例是「路由装配 + 文案登记」唯一的自动化闸门，
+ * 停在旧值就等于新增路由没人守（缺 i18n key 时菜单会直接显示 route.okr-gantt 原文）。
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -45,12 +48,12 @@ function declaredOkrChildren(): { name: string; path: string; component: string 
 const okrChildren = declaredOkrChildren();
 
 describe('OKR 路由装配完整性', () => {
-  it('customRoutes 源码里声明了 14 个 OKR 子路由', () => {
-    expect(okrChildren).toHaveLength(14);
+  it('customRoutes 源码里声明了 15 个 OKR 子路由', () => {
+    expect(okrChildren).toHaveLength(15);
   });
 
-  it('14 个子路由 path 互不重复且都在 /okr 命名空间下', () => {
-    expect(new Set(okrChildren.map(c => c.path)).size).toBe(14);
+  it('15 个子路由 path 互不重复且都在 /okr 命名空间下', () => {
+    expect(new Set(okrChildren.map(c => c.path)).size).toBe(15);
     okrChildren.forEach(child => expect(child.path.startsWith('/okr/')).toBe(true));
   });
 
@@ -81,17 +84,18 @@ describe('OKR 路由装配完整性', () => {
 
     expect(transformed).toHaveLength(1);
     // 少一条即说明某条在转换中被 catch 丢弃 →运行时会 404
-    expect(transformed[0].children).toHaveLength(14);
+    expect(transformed[0].children).toHaveLength(15);
     expect(transformed[0].children?.map(child => child.path)).toEqual(okrChildren.map(child => child.path));
   });
 
-  it('14 个目标路由路径全部可路由（含 4 个二级路径）', () => {
+  it('15 个目标路由路径全部可路由（含 4 个二级路径）', () => {
     const expected = [
       '/okr/dashboard',
       '/okr/cycle',
       '/okr/objective',
       '/okr/objective/detail',
       '/okr/graph',
+      '/okr/gantt',
       '/okr/key-result',
       '/okr/key-result/detail',
       '/okr/checkin',
@@ -118,7 +122,7 @@ describe('OKR 路由装配完整性', () => {
     });
   });
 
-  it('14 条路由都有 zh-us / en-us 文案（缺文案会让菜单显示原始 key）', () => {
+  it('15 条路由都有 zh-us / en-us 文案（缺文案会让菜单显示原始 key）', () => {
     const zhSource = readSource('src/locales/langs/zh-us.ts');
     const enSource = readSource('src/locales/langs/en-us.ts');
     okrChildren.forEach(child => {
@@ -166,7 +170,7 @@ describe('OKR 路由装配完整性', () => {
     const names = Array.from(routesSource.matchAll(/name: '(okr[a-z_]*)'/g))
       .map(m => m[1])
       .filter(n => n !== 'okr');
-    expect(names).toHaveLength(14);
+    expect(names).toHaveLength(15);
     names.forEach(name => {
       expect(name).toContain('_');
       expect(name).not.toContain('-');

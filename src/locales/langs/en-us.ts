@@ -805,6 +805,7 @@ const local: App.I18n.Schema = {
     'okr-objective': 'Objectives',
     'okr-objective-detail': 'Objective Detail',
     'okr-graph': 'OKR Graph',
+    'okr-gantt': 'OKR Execution List',
     'okr-key-result': 'Key Results',
     'okr-key-result-detail': 'KR Detail',
     'okr-checkin': 'Progress Tracking',

@@ -1106,6 +1106,7 @@ const local: App.I18n.Schema = {
     'okr-objective': '目标管理',
     'okr-objective-detail': '目标详情',
     'okr-graph': 'OKR 关系图谱',
+    'okr-gantt': 'OKR 执行清单',
     'okr-key-result': '关键结果',
     'okr-key-result-detail': 'KR 详情',
     'okr-checkin': '进度跟踪',
