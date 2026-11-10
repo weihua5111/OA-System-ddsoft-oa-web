@@ -42,12 +42,19 @@ export function parseAttachments(json: string | null | undefined): OkrAttachItem
  * 只收 status === 'finished' 的文件：上传中/失败的文件没有可访问 url，
  * 写进库只会得到「点开是 404」的死链。
  * 空列表输出 "[]" 而不是 undefined，这样编辑时删光附件能被后端识别为显式清空。
+ *
+ * 20261110-chenweihua：ossId 只认「纯数字的 file.id」。
+ * 新上传的文件 file.id 就是后端返回的雪花 ossId（见 file-upload.vue 的 `file.id = String(oss.ossId)`），
+ * 但编辑回显时 `toUploadFileList` 在没有 ossId 的旧数据上会退回用 url 当 id（组件要求 id 必填），
+ * 若这里无脑 `String(file.id)`，一轮「打开编辑 → 不改附件直接保存」就把整条 URL 写进 ossId，
+ * 之后 OnlyOffice 协同、按 ossId 预览/删除全都被这个脏值带偏。
+ * 非数字一律当作「没有 ossId」，保留 url 预览能力即可。
  */
 export function serializeAttachments(files: UploadFileInfo[]): string {
   const items: OkrAttachItem[] = files
     .filter(file => file.status === 'finished' && typeof file.url === 'string' && file.url)
     .map(file => ({
-      ossId: file.id === undefined || file.id === null ? undefined : String(file.id),
+      ossId: typeof file.id === 'string' && /^\d+$/.test(file.id) ? file.id : undefined,
       name: file.name || String(file.url),
       url: String(file.url)
     }));
