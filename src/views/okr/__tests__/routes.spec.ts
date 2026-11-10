@@ -8,8 +8,10 @@
  * 为什么不能只 grep 数量：两边都「有 13 个」仍可能名字对不上；
  * 而 customRoutes 是模块私有的，公开入口是 getAuthVueRoutes() ——
  * 它内部做的 `{ ...views, ...extendedViews }` 合并与生产完全一致，
- * 所以这里直接跑这个真实入口，断言 13 条 OKR 路由全部出现在结果里，
+ * 所以这里直接跑这个真实入口，断言全部 OKR 路由出现在结果里，
  * 这才是「不 404」的真凭据。
+ *
+ * 20261110-chenweihua：新增 /okr/graph（OKR 关系图谱）后总数 13 → 14，各处计数同步。
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -43,12 +45,12 @@ function declaredOkrChildren(): { name: string; path: string; component: string 
 const okrChildren = declaredOkrChildren();
 
 describe('OKR 路由装配完整性', () => {
-  it('customRoutes 源码里声明了 13 个 OKR 子路由', () => {
-    expect(okrChildren).toHaveLength(13);
+  it('customRoutes 源码里声明了 14 个 OKR 子路由', () => {
+    expect(okrChildren).toHaveLength(14);
   });
 
-  it('13 个子路由 path 互不重复且都在 /okr 命名空间下', () => {
-    expect(new Set(okrChildren.map(c => c.path)).size).toBe(13);
+  it('14 个子路由 path 互不重复且都在 /okr 命名空间下', () => {
+    expect(new Set(okrChildren.map(c => c.path)).size).toBe(14);
     okrChildren.forEach(child => expect(child.path.startsWith('/okr/')).toBe(true));
   });
 
@@ -59,7 +61,7 @@ describe('OKR 路由装配完整性', () => {
     });
   });
 
-  it('🔴 真实转换入口跑通：13 条 OKR 路由全部出现在 vue 路由表里', () => {
+  it('🔴 真实转换入口跑通：14 条 OKR 路由全部出现在 vue 路由表里', () => {
     // 用真实入口，views 合并逻辑与生产一致
     const transformed = getAuthVueRoutes([
       {
@@ -79,16 +81,17 @@ describe('OKR 路由装配完整性', () => {
 
     expect(transformed).toHaveLength(1);
     // 少一条即说明某条在转换中被 catch 丢弃 →运行时会 404
-    expect(transformed[0].children).toHaveLength(13);
+    expect(transformed[0].children).toHaveLength(14);
     expect(transformed[0].children?.map(child => child.path)).toEqual(okrChildren.map(child => child.path));
   });
 
-  it('13 个目标路由路径全部可路由（含 4 个二级路径）', () => {
+  it('14 个目标路由路径全部可路由（含 4 个二级路径）', () => {
     const expected = [
       '/okr/dashboard',
       '/okr/cycle',
       '/okr/objective',
       '/okr/objective/detail',
+      '/okr/graph',
       '/okr/key-result',
       '/okr/key-result/detail',
       '/okr/checkin',
@@ -115,7 +118,7 @@ describe('OKR 路由装配完整性', () => {
     });
   });
 
-  it('13 条路由都有 zh-us / en-us 文案（缺文案会让菜单显示原始 key）', () => {
+  it('14 条路由都有 zh-us / en-us 文案（缺文案会让菜单显示原始 key）', () => {
     const zhSource = readSource('src/locales/langs/zh-us.ts');
     const enSource = readSource('src/locales/langs/en-us.ts');
     okrChildren.forEach(child => {
@@ -163,7 +166,7 @@ describe('OKR 路由装配完整性', () => {
     const names = Array.from(routesSource.matchAll(/name: '(okr[a-z_]*)'/g))
       .map(m => m[1])
       .filter(n => n !== 'okr');
-    expect(names).toHaveLength(13);
+    expect(names).toHaveLength(14);
     names.forEach(name => {
       expect(name).toContain('_');
       expect(name).not.toContain('-');

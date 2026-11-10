@@ -3648,6 +3648,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'okr_graph',
+        path: '/okr/graph',
+        component: 'view.okr_graph',
+        meta: {
+          title: 'okr_graph',
+          i18nKey: 'route.okr_graph'
+        }
+      },
+      {
         name: 'okr_key-result',
         path: '/okr/key-result',
         component: 'view.okr_key-result',

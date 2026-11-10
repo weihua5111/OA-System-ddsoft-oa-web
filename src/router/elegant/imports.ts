@@ -485,6 +485,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   okr_checkin: () => import("@/views/okr/checkin/index.vue"),
   okr_cycle: () => import("@/views/okr/cycle/index.vue"),
   okr_dashboard: () => import("@/views/okr/dashboard/index.vue"),
+  okr_graph: () => import("@/views/okr/graph/index.vue"),
   okr: () => import("@/views/okr/index.vue"),
   "okr_key-result": () => import("@/views/okr/key-result/index.vue"),
   okr_objective: () => import("@/views/okr/objective/index.vue"),

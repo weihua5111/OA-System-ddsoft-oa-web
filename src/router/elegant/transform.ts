@@ -812,6 +812,7 @@ const routeMap: RouteMap = {
   "okr_checkin": "/okr/checkin",
   "okr_cycle": "/okr/cycle",
   "okr_dashboard": "/okr/dashboard",
+  "okr_graph": "/okr/graph",
   "okr_key-result": "/okr/key-result",
   "okr_objective": "/okr/objective",
   "okr_review": "/okr/review",

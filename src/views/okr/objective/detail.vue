@@ -260,6 +260,10 @@ const objectiveTypeLabel = computed(() => {
               >
                 去打卡
               </NButton>
+              <!-- 20261110-chenweihua：OKR 关系图谱入口，对所有能看详情的人可见 -->
+              <NButton size="small" @click="router.push({ path: '/okr/graph', query: { id: objective.id } })">
+                关系图谱
+              </NButton>
               <NButton size="small" @click="router.back()">返回</NButton>
             </NSpace>
           </div>

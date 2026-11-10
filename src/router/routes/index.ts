@@ -1690,6 +1690,19 @@ const customRoutes: ManualRoute[] = [
         component: 'view.okr-objective-detail',
         meta: { title: '目标详情', i18nKey: 'route.okr-objective-detail', icon: 'lucide:goal' }
       },
+      // 20261110-chenweihua：OKR 关系图谱（周期/父目标/子目标/目标/KR/任务/项目一张连线图看清）。
+      // 入口在目标详情页「关系图谱」按钮；不挂菜单（hideInMenu），只按 id 直达。
+      {
+        name: 'okr_graph',
+        path: '/okr/graph',
+        component: 'view.okr-graph',
+        meta: {
+          title: 'OKR 关系图谱',
+          i18nKey: 'route.okr-graph',
+          icon: 'lucide:waypoints',
+          hideInMenu: true
+        }
+      },
       {
         name: 'okr_key_result',
         path: '/okr/key-result',
