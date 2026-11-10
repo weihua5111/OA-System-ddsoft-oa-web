@@ -226,9 +226,10 @@ async function loadLogList() {
         status: item.status || (item.bold ? 'end' : ''),
         bold: item.bold || false,
         extraData: item.extraData,
-        // 20261111-chenweihua：渲染一次并缓存在列表数据里，模板直接用；
-        // 渲染结果为空串时不渲染 .log-extra-data，避免出现空白块
-        extraHtml: item.extraData ? sanitizeRichTextHtml(renderExtraDataHtml(item.extraData)) : '',
+        // 20261111-chenweihua：变更详情在加载时预渲染一次并缓存在列表数据里，
+        // 渲染结果为空串时不渲染 .log-extra-data，避免出现空白块；
+        // 消毒统一放在模板处做（安全规范要求 v-html 直接可见地经过 sanitizeRichTextHtml）
+        extraHtml: item.extraData ? renderExtraDataHtml(item.extraData) : '',
         // 20260728-新增：原始 operateType + 派生 saveSource 标签
         operateType: item.operateType || item.action || '',
         saveSource: parsedSaveSource
@@ -514,7 +515,7 @@ defineExpose({
                      20261111-chenweihua：改为使用加载时预渲染好的 extraHtml，
                      没有可展示内容时不再渲染空容器 
 -->
-                <div v-if="item.extraHtml" class="log-extra-data" v-html="item.extraHtml"></div>
+                <div v-if="item.extraHtml" class="log-extra-data" v-html="sanitizeRichTextHtml(item.extraHtml)"></div>
               </div>
             </NTimelineItem>
           </NTimeline>
