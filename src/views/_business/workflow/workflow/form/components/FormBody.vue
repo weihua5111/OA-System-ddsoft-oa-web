@@ -1790,12 +1790,12 @@ defineExpose({
 .wf-frmbody {
   background: rgb(var(--container-bg-color));
   border-radius: 6px;
-  /* 20261110-chenweihua：上下 8px、左右 12px，与顶部信息卡片/步骤条卡片保持同一套间距 */
-  padding: 8px 12px;
+  /* 20261110-chenweihua：纵向留白归零，只保留左右 12px；上下留白由内部各区块自行控制 */
+  padding: 0 12px;
 }
 
 .wf-form-area {
-  /* 20261110-chenweihua：表单区域自身不再加纵向留白，留白统一由外层 .wf-frmbody 控制 */
+  /* 20261110-chenweihua：表单区域自身不加纵向留白，避免与外层块容器的间距叠加 */
   padding: 0;
 }
 
