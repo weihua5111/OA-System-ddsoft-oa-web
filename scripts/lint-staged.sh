@@ -6,6 +6,13 @@
 # 20260924-chenweihua：暂存触及 Studio 文档/源码时跑 D20.13 落点门禁。
 set -euo pipefail
 
+# 20261110-chenweihua：Git for Windows 下从 IDE 触发提交时，钩子进程的标准输出可能是
+# MSYS bash 无法写入的句柄 —— 内置 echo 会直接报 `write error: Bad file descriptor`，
+# 在 set -e 下把一次正常的提交打成 exit 1（源码与 lint 结果都没问题）。
+# stderr 始终可写（bash 的报错本身就是写 stderr 出来的），故把本脚本的 stdout 并入 stderr。
+# 本脚本的输出全是给人看的提示，不参与任何构建产物，合并后语义不变。
+exec 1>&2
+
 # layout.blank 路由登记门禁（20261109-chenweihua）。
 # layout.blank 没有顶部标签栏，菜单「打开方式」配 tab标签页 时会静默失效
 # （办公管理、后台服务配置就是踩了这个坑）。这里校验：新增 blank 路由必须登记，
@@ -34,9 +41,15 @@ else
   # 不会泄漏到这个独立的 bash 子进程，直接写 `eslint` 会报 command not found。
   # 20261003-chenweihua：整体收口提交（数千文件）时单次传参超 Windows ARG_MAX
   # 导致 "Argument list too long"，改为分批执行，语义不变（仍全量 lint 暂存区源码）。
+  # 20261110-chenweihua：失败分支不能再用 echo 输出提示。
+  # 原因：Windows + Git Bash 下 pnpm（实际是 pnpm.CMD，经 cmd.exe 中转）子进程结束后，
+  # 钩子进程的 stdout 会偶发变成无效描述符，紧接着的 echo 报
+  # `write error: Bad file descriptor`；脚本开头是 set -euo pipefail，
+  # 于是「一条纯提示信息」把整个提交打成 exit 1（源码没有任何问题）。
+  # 这里只保留 `|| true`：lint 结论已经由 eslint 自己打到 stderr，不丢信息。
   BATCH=200
   for ((i = 0; i < ${#FILES[@]}; i += BATCH)); do
-    pnpm exec eslint --fix "${FILES[@]:i:BATCH}" || echo "[lint-staged] 检出 lint 问题（含存量技术债），已自动修复可修复项，其余请后续逐步清理"
+    pnpm exec eslint --fix "${FILES[@]:i:BATCH}" || true
   done
 
   # 将 --fix 产生的修正重新纳入暂存区，使提交内容包含已格式化的版本。
