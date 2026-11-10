@@ -1,6 +1,6 @@
 import { fileNameFromPath, isFlyfishOfficePreviewable } from './resolve-file-url';
-import { isFilePreviewHostMounted, requestFilePreviewHost, waitForFilePreviewHost } from './host-bootstrap';
-import { openFilePreview, tryOpenFilePreviewWindow } from './open-file-preview';
+import { requestFilePreviewHost } from './host-bootstrap';
+import { openFilePreview } from './open-file-preview';
 import { warmPreviewOnIntent } from './prefetch-engines';
 import { startFlyfishPrefetch } from './flyfish-prefetch';
 import { isFileTooLargeForOnlinePreview } from './preview-limits';
@@ -184,24 +184,6 @@ function openGuarded(opts: Parameters<typeof openFilePreview>[0]): void {
   }
 }
 
-/**
- * 宿主按需加载后的开预览入口。
- *
- * 20261012-chenweihua：宿主弹层不再随 App 常驻，因此「改 state」与「有人渲染 state」
- * 之间出现了时间差。必须等宿主挂载后再 openFilePreview，否则用户第一次点文件
- * 会毫无反应（state.show 已是 true，但屏幕上没有弹层）。
- * 等待有超时兜底，最坏情况也只是多等一个 chunk，不会永远卡住。
- */
-function openAfterHost(opts: Parameters<typeof openFilePreview>[0]): void {
-  if (isFilePreviewHostMounted()) {
-    openGuarded(opts);
-    return;
-  }
-  waitForFilePreviewHost()
-    .then(() => openGuarded(opts))
-    .catch(() => openGuarded(opts));
-}
-
 function onDocumentClick(event: MouseEvent) {
   if (!event.isTrusted) return;
 
@@ -234,13 +216,11 @@ function onDocumentClick(event: MouseEvent) {
     fileSize: extractFileSize(el)
   };
 
-  // 20261106-chenweihua：点击链路先同步开新窗口。这里绝不能等宿主 chunk ——
-  // await 一出现就丢了用户手势，window.open 会被浏览器当成弹窗拦截，
-  // 预览又会退回站内弹层（这正是各页面还在弹框的原因）。
-  // 只有新窗口开不出来（弹窗被拦 / blob 地址）才走下面「等宿主 → 弹层」的老路径。
-  if (tryOpenFilePreviewWindow(opts)) return;
-
-  openAfterHost(opts);
+  // 20261110-chenweihua：全站只有一种打开方式 —— 站内弹层，与业务侧直接调 openFilePreview
+  // 完全一致。原本这里先同步 window.open 新窗口，结果点一次文件多一个标签页，
+  // 遇上业务页自己也在开预览，同一个文件还会开出两份。
+  // openFilePreview 内部已请求挂载宿主（state 是模块级响应式单例），冷点无需在此 await。
+  openGuarded(opts);
 }
 
 function extractFileSize(el: Element): number | null {
@@ -281,7 +261,7 @@ function patchWindowOpen() {
   window.open = ((url?: string | URL, target?: string, features?: string) => {
     const raw = url == null ? '' : String(url);
     if (raw && looksLikeAutoPreviewUrl(raw)) {
-      openAfterHost({
+      openGuarded({
         fileHref: raw,
         fileName: fileNameFromPath(raw) || '文件'
       });

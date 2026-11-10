@@ -1,5 +1,6 @@
 import { reactive } from 'vue';
 import { cancelFlyfishPrefetch, startFlyfishPrefetch } from './flyfish-prefetch';
+import { requestFilePreviewHost } from './host-bootstrap';
 import { prefetchFilePreviewEngines } from './prefetch-engines';
 import { isFileTooLargeForOnlinePreview, tooLargePreviewMessage } from './preview-limits';
 import {
@@ -45,47 +46,6 @@ export interface OpenFilePreviewOptions {
    * 传 edit 时，弹窗会直接以可编辑模式打开（前提是 OnlyOffice 可用且该类型可编辑）。</p>
    */
   mode?: 'edit' | 'view';
-}
-
-/**
- * 20261106-chenweihua：全站统一预览页路径（页面实现见 FilePreviewStandalonePage.vue）。
- *
- * <p><b>为什么收到这里</b>：所有业务（文件管理、工作台、IM、工作流附件…）都从
- * openFilePreview 进来，预览改为新浏览器窗口后，路径必须只有一份定义，
- * 否则各业务各拼一份地址，改一次路由就要全仓搜索。
- * 必须与 router/routes/builtin.ts 的 FILE_PREVIEW_ROUTE.path 一致。</p>
- */
-export const FILE_PREVIEW_PAGE_PATH = '/file-preview';
-
-/**
- * 20261106-chenweihua：把预览所需字段拼成新窗口的 query。
- *
- * <p>新窗口是独立页面，拿不到调用方的内存态，文件 ID / 名称 / 地址 / 大小 / 模式
- * 只能通过 URL 带过去；用 URLSearchParams 保证中文名与 `&` 等字符正确转义。</p>
- */
-function buildStandalonePreviewUrl(payload: {
-  fileName: string;
-  fileHref: string;
-  viewerUrl: string;
-  fileId: string | number | null;
-  fileSize: number | null;
-  mode: 'edit' | 'view';
-}): string {
-  // 部署在子路径时 BASE_URL 不是 '/'，这里去掉尾部斜杠再拼，避免出现 //file-preview
-  const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
-  const query = new URLSearchParams();
-  query.set('mode', payload.mode);
-  if (payload.fileId !== null && payload.fileId !== '') query.set('fileId', String(payload.fileId));
-  if (payload.fileName) query.set('fileName', payload.fileName);
-  if (payload.fileHref) query.set('fileHref', payload.fileHref);
-  if (payload.viewerUrl) query.set('viewerUrl', payload.viewerUrl);
-  if (payload.fileSize !== null) query.set('fileSize', String(payload.fileSize));
-  return `${base}${FILE_PREVIEW_PAGE_PATH}?${query.toString()}`;
-}
-
-/** 20261106-chenweihua：blob:/data: 只在创建它的文档里有效，新窗口拿不到，只能留在站内弹层 */
-function isDocumentOnlyUrl(url: string): boolean {
-  return /^(blob|data):/i.test(url.trim());
 }
 
 interface FilePreviewState {
@@ -147,45 +107,20 @@ function buildPreviewPayload(opts: OpenFilePreviewOptions) {
 }
 
 /**
- * 20261106-chenweihua：只尝试新窗口打开，不碰站内弹层状态；返回 false 表示本次开不出来。
+ * 打开全站统一文件预览 —— 系统里唯一的一个预览阅读器，任何业务都只从这里进：
+ * 图片直接显示 → PDF 用浏览器自带阅读器 → open-file-viewer → Flyfish → kkFileView → 下载兜底。
  *
- * <p><b>为什么要单独暴露</b>：全站点击拦截（file-preview-auto）原本要先等预览宿主 chunk
- * 加载完再调 openFilePreview，等待期间的 await 会让 window.open 丢掉「用户手势」，
- * Chrome 直接判为弹窗拦截 → 又退回弹层，等于白改。所以点击链路必须先同步走这里，
- * 开不出来才去等宿主渲染弹层。</p>
+ * <p><b>业务侧接入只有一条</b>：`import { openFilePreview } from '@/components/file-viewer'`，
+ * 传 `{ fileName, fileHref }`（有库表 ID 就带 `fileId`，知道大小就带 `fileSize`）。
+ * 不要自己拼 URL 去 window.open / iframe：后端响应带 X-Frame-Options: DENY，
+ * 直接嵌地址必然白屏，降级顺序也在 CascadeFilePreviewModal 里统一管着。</p>
  *
- * <p>开不出来的两种情况：地址是 blob:/data:（跨窗口取不到），或 window.open 被拦截。</p>
- */
-export function tryOpenFilePreviewWindow(opts: OpenFilePreviewOptions): boolean {
-  const payload = buildPreviewPayload(opts);
-  if (!payload.raw && !payload.viewer && !payload.hasFileId) return false;
-  if (isDocumentOnlyUrl(payload.raw) || isDocumentOnlyUrl(payload.viewer)) return false;
-  const win = window.open(
-    buildStandalonePreviewUrl({
-      fileName: payload.name,
-      fileHref: payload.raw,
-      viewerUrl: payload.viewer,
-      fileId: opts.fileId ?? null,
-      fileSize: payload.size,
-      mode: payload.mode
-    }),
-    '_blank'
-  );
-  return win !== null;
-}
-
-/**
- * 打开全站统一预览（图片 → open-file-viewer → Flyfish → kk → 下载）。
- * 任意业务：`import { openFilePreview } from '@/components/file-viewer'`
- *
- * <p>20261106-chenweihua：预览一律先新开浏览器窗口（FilePreviewStandalonePage，无标题栏）。
- * 只有两种情况回退站内弹层：浏览器拦截弹窗（典型是 await 之后调用，已丢失用户手势），
- * 或地址是 blob:/data: 这类只在当前文档内有效的 URL。</p>
+ * <p>20261110-chenweihua：打开方式收敛为站内弹框一种。原本一律 window.open 到
+ * /file-preview 新窗口，点一次文件就多一个标签页，且与弹层并存时同一个文件会开出两份；
+ * 现在只在当前页弹预览层，宿主（FilePreviewHost）没挂载就顺手请求挂载 ——
+ * 预览实现全系统共用一份，引擎仍按路由白名单 / 点击意图惰性加载，首屏不受影响。</p>
  */
 export function openFilePreview(opts: OpenFilePreviewOptions): void {
-  // 20261106-chenweihua：能拼出可跨窗口复用的地址时优先新窗口，开成功就不再有可见弹层
-  if (tryOpenFilePreviewWindow(opts)) return;
-
   const { raw, viewer, name, hasFileId, size, mode } = buildPreviewPayload(opts);
 
   if (!raw && !viewer && !hasFileId) {
@@ -205,6 +140,10 @@ export function openFilePreview(opts: OpenFilePreviewOptions): void {
   state.skipReason = tooLarge ? tooLargePreviewMessage(size) : '';
   // 20261025-chenweihua：打开模式。默认只读，业务显式要编辑时才进 edit。
   state.mode = mode;
+  // 20261110-chenweihua：预览层由宿主 FilePreviewHost 渲染。白名单外的页面（或本会话
+  // 第一次点文件）宿主还没挂载，这里顺手请求挂载即可 —— state 是本模块的响应式单例，
+  // 宿主 chunk 到位后读同一份 state 立刻出弹层，调用方不必 await，也就不引入点击延迟。
+  requestFilePreviewHost();
   state.show = true;
 
   if (tooLarge) {

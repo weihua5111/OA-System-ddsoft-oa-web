@@ -133,8 +133,9 @@ watch(
  * 「点文件即预览」的全局拦截钩子在这里装，而不是等宿主挂载后再装。
  *
  * 钩子本身只有两个事件监听，代价可忽略；但它必须在用户第一次点文件之前就位。
- * 宿主弹层按需加载后可能还没挂载，此时由钩子先请求宿主并等待其挂载
- * （见 file-preview-auto 的 openAfterHost），保证首次点击依然能弹出预览。
+ * 宿主弹层按需加载后可能还没挂载，此时由 openFilePreview 内部请求挂载
+ * （state 是 file-viewer 模块级响应式单例，宿主 chunk 到位后读同一份 state 立刻出弹层），
+ * 保证首次点击依然能弹出预览，且点击链路不引入 await 延迟。
  */
 onMounted(() => {
   installFilePreviewAutoOpen();

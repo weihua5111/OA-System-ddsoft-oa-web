@@ -2,14 +2,14 @@
 /**
  * 20261106-chenweihua：全站文件预览的独立窗口页（路由 /file-preview）。
  *
- * <p>文件管理、工作台、IM、工作流附件等所有 openFilePreview 调用方都会由
- * open-file-preview.ts 的 window.open 打开到这里，不再是「站内弹框」。</p>
+ * <p>20261110-chenweihua：业务侧点文件已统一改为站内弹层，openFilePreview 不再往这里开窗。
+ * 本页只作「直链落地」保留 —— 外链、历史书签、手动拼的 /file-preview?fileHref=... 仍能打开。</p>
  *
- * <p><b>为什么单独做一页</b>：站内点文件原本走预览弹框，
- * 用户要求改成新开浏览器窗口，并且窗口里不要文件名/通道标签那条标题栏。
- * 这里复用 CascadeFilePreviewModal 的引擎级联（OnlyOffice → mini-office →
- * open-file-viewer → Flyfish → kk → 下载），只是把外壳切成 standalone：
- * 没标题块、没关闭按钮，整屏就是预览本身，关窗口交给用户关浏览器标签页。</p>
+ * <p><b>为什么单独做一页</b>：整页只有预览本身，
+ * 没文件名/通道标签那条标题栏。这里复用 CascadeFilePreviewModal 的引擎级联
+ * （图片 → 浏览器自带 PDF → open-file-viewer → Flyfish → OnlyOffice/mini-office →
+ * kk → 下载），只是把外壳切成 standalone：没标题块、没关闭按钮，整屏就是预览本身，
+ * 关窗口交给用户关浏览器标签页。</p>
  *
  * <p><b>为什么参数全走 query</b>：新窗口是独立页面，拿不到原页面的内存态，
  * 文件 ID / 文件名 / 地址 / 大小只能由打开方拼进 URL 带过来。</p>
