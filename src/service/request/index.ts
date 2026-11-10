@@ -15,7 +15,13 @@ import { ensureSessionToken, wasLastRedeemUnavailable } from '@/utils/auth/token
 import { isLoginLandingPathname } from '@/utils/auth/customLoginEntryCore';
 import { decryptBase64, decryptWithAes, encryptBase64, encryptWithAes, generateAesKey } from '@/utils/crypto';
 import { decrypt, encrypt } from '@/utils/jsencrypt';
-import { getAuthorization, handleExpiredRequest, showBackendUnreachableOnce, showErrorMsg } from './shared';
+import {
+  type UnreachableNoticeKind,
+  getAuthorization,
+  handleExpiredRequest,
+  showBackendUnreachableOnce,
+  showErrorMsg
+} from './shared';
 import type { RequestInstanceState } from './type';
 
 const encryptHeader = import.meta.env.VITE_HEADER_FLAG || 'encrypt-key';
@@ -274,11 +280,26 @@ const UNREACHABLE_CODES = new Set([
   'ETIMEDOUT'
 ]);
 
-/** 这次失败是不是「连不上后台」（而不是「后台答复说这个请求不合法」） */
-function isBackendUnreachable(error: HttpErrorLike): boolean {
+/**
+ * 超时专类：连接建好了、后端也在跑，只是没在期限内回。
+ *
+ * 20261110-chenweihua：判据与 describeTransportFailure 里的 isTimeout 同源
+ * （老版本 axios 不带 code，只能靠 message 兜），两处不一致就会出现
+ * 「控制台说超时、弹窗说连不上」这种自相矛盾的提示。
+ */
+const TIMEOUT_CODES = new Set(['ECONNABORTED', 'ETIMEDOUT']);
+
+/**
+ * 这次失败该归入哪一类提示；null 表示不属于「后台没给出可用答复」
+ * （400/403 这类「后台明确答复说请求不合法」由调用方自己处理）。
+ */
+function unreachableNoticeOf(error: HttpErrorLike): UnreachableNoticeKind | null {
   const status = error.response?.status;
-  if (typeof status === 'number') return GATEWAY_STATUS.has(status);
-  return UNREACHABLE_CODES.has(error.code || '');
+  if (typeof status === 'number') return GATEWAY_STATUS.has(status) ? 'unreachable' : null;
+
+  const code = error.code || '';
+  if (TIMEOUT_CODES.has(code) || /timeout/i.test(error.message || '')) return 'timeout';
+  return UNREACHABLE_CODES.has(code) ? 'unreachable' : null;
 }
 
 export const request = createFlatRequest(
@@ -551,11 +572,16 @@ export const request = createFlatRequest(
  * 这里把这一类合并成一句可读、可执行的提示（30 秒节流）；方法 / 接口 / 状态码 / 响应体
  * 早已由 describeHttpError、describeTransportFailure 逐条打进控制台，排障信息一条不减。
  *
+ * 20261110-chenweihua：合并的只是「条数」，不是「原因」。这里按 unreachableNoticeOf
+ * 分成「连不上」与「响应超时」两类分别提示（各自节流），因为两者的可执行动作不同；
+ * 后台活着、只是请求在本地排队超时的场景，绝不能再让用户去「确认后端服务状态」。
+ *
  * 抽成函数（而不是在 onError 里加 if/else）是因为 onError 的圈复杂度已顶到 ESLint 上限 20。
  */
 function notifyRequestFailure(error: HttpErrorLike, message: string) {
-  if (isBackendUnreachable(error)) {
-    showBackendUnreachableOnce();
+  const notice = unreachableNoticeOf(error);
+  if (notice) {
+    showBackendUnreachableOnce(notice, error.config?.timeout);
     return;
   }
   showErrorMsg(request.state, message);

@@ -104,18 +104,37 @@ export function showErrorMsg(state: RequestInstanceState, message: string) {
 }
 
 /**
- * 「连不上后台」的统一友好文案。
+ * 「后台这一侧没给出可用答复」的两类提示。
  *
- * 20261029-chenweihua：原先一次登录页加载会并发打 /auth/tenant/list、
- * /system/loginSettings、/auth/code 等多条请求，后端没起来时每条都各自弹一条
- * `网关不可用（502）：GET /auth/tenant/list — Bad Gateway`，红 toast 叠成一面墙：
- * 文字是排障用的（用户看不懂 502 与自己的关系），数量又制造了「出了很多事」的错觉。
- * 这里把这一类失败合并成一句可执行的提示；方法 / 接口 / 状态码这些排障信息
- * 早已由 describeHttpError、describeTransportFailure 打进控制台，一条都不会丢。
+ * 20261110-chenweihua：分成两类而不是共用一句话。
+ * 原先超时与「连不上」共用一条「网络不通、后端未启动或响应超时」的文案，
+ * 于是后台明明是通的（实测直连 8083 单发 3~90ms、10 并发 ≤60ms）、只是请求在
+ * 本地排到 10s 顶穿超时时，也被告知「请确认后端服务状态」—— 排查方向被这句话
+ * 整个带偏（有人因此反复重启后端）。两类的原因、责任方、可执行动作都不同：
+ *   · unreachable：连接层就没通（DNS 失败、拒连、断网）或网关回 502/503/504，
+ *     用户该做的是「去确认后端的启动状态」；
+ *   · timeout：连接建好了、后端也在跑，只是没在期限内回，用户该做的是「重试 /
+ *     找具体慢接口」，而不是重启后端。
+ * 归类仍由请求层合并成一条 toast（节流逻辑不变），只是措辞按类分开；
+ * 超时阈值本身不动 —— 调宽阈值只会把「慢」藏起来，不是修复。
  */
-const BACKEND_UNREACHABLE_MSG = '连不上后台服务（网络不通、后端未启动或响应超时），请确认后端服务状态后重试';
+export type UnreachableNoticeKind = 'unreachable' | 'timeout';
 
-/** 提示时长：比默认略长，留出读完「后端没启动」这句话的时间 */
+/** 连不上类：一句可执行的提示 */
+const UNREACHABLE_MSG = '连不上后台服务（网络不通或后端未启动），请确认后端服务状态后重试';
+
+/**
+ * 组装超时类文案。
+ * 带上实际的超时秒数（取自该请求自己的 timeout 配置，而不是写死 10s）：
+ * 用户/开发看到「10s 没返回」会去找是哪条接口慢，看到「响应超时」只会去重启后端。
+ */
+function noticeTextOf(kind: UnreachableNoticeKind, timeoutMs?: number): string {
+  if (kind === 'unreachable') return UNREACHABLE_MSG;
+  const seconds = timeoutMs ? Math.round(timeoutMs / 1000) : 0;
+  return `后台 ${seconds ? `${seconds}s 内` : ''}未返回响应（请求已超时），请稍后重试；持续超时需排查接口耗时`;
+}
+
+/** 提示时长：比默认略长，留出读完这句话的时间 */
 const UNREACHABLE_TOAST_DURATION = 8000;
 
 /**
@@ -125,25 +144,30 @@ const UNREACHABLE_TOAST_DURATION = 8000;
  */
 const UNREACHABLE_TOAST_GAP = 30000;
 
-/** 上一次弹出「连不上后台」的时间戳（0 = 从未弹过） */
-let lastUnreachableToastAt = 0;
+/**
+ * 各类提示上一次弹出的时间戳（0 = 从未弹过）。
+ * 按类分开计时：否则一批超时把窗口占满后，紧随其后的真·连不上（后端此时真的
+ * 挂了）会被压掉，等于把更要命的信息丢了。
+ */
+const lastNoticeAt: Record<UnreachableNoticeKind, number> = { unreachable: 0, timeout: 0 };
 
-/** 弹出「连不上后台」提示（节流：30 秒内只弹一条） */
-export function showBackendUnreachableOnce() {
+/** 弹出「后台没给出可用答复」提示（同类节流：30 秒内只弹一条） */
+export function showBackendUnreachableOnce(kind: UnreachableNoticeKind, timeoutMs?: number) {
   const now = Date.now();
-  if (now - lastUnreachableToastAt < UNREACHABLE_TOAST_GAP) return;
+  if (now - lastNoticeAt[kind] < UNREACHABLE_TOAST_GAP) return;
 
-  lastUnreachableToastAt = now;
-  window.$message?.warning(BACKEND_UNREACHABLE_MSG, { duration: UNREACHABLE_TOAST_DURATION });
+  lastNoticeAt[kind] = now;
+  window.$message?.warning(noticeTextOf(kind, timeoutMs), { duration: UNREACHABLE_TOAST_DURATION });
 }
 
 /**
- * 当前是否正处于「连不上后台」提示周期内。
+ * 当前是否正处于「后台没给出可用答复」提示周期内（任一类）。
  *
  * 用途：调用方自己那条「加载失败，已用本地缓存」的提示可以省掉 —— 全局那条已经
- * 说明了同一件事，叠着只会重新变成刷屏。判断依赖 lastUnreachableToastAt，
+ * 说明了同一件事，叠着只会重新变成刷屏。判断依赖 lastNoticeAt，
  * 而请求层的 onError 一定先于调用方拿到 error 执行，因此这里的时序是可靠的。
  */
 export function isBackendUnreachableNoticeActive() {
-  return Date.now() - lastUnreachableToastAt < UNREACHABLE_TOAST_GAP;
+  const now = Date.now();
+  return now - lastNoticeAt.unreachable < UNREACHABLE_TOAST_GAP || now - lastNoticeAt.timeout < UNREACHABLE_TOAST_GAP;
 }
