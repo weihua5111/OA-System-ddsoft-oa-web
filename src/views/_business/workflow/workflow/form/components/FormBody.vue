@@ -1891,15 +1891,16 @@ defineExpose({
   border-bottom: 1px solid #f3f4f6;
   display: flex;
   align-items: center;
-  /* 20261111-chenweihua：附件项强制单行，文件名过长时省略，操作按钮始终留在右侧 */
+  /* 20261111-chenweihua：附件项强制单行；图标+文件名与下载/删除按钮紧挨着排，不把按钮推到最右 */
   flex-wrap: nowrap;
-  gap: 12px;
+  gap: 8px;
 }
 
-/* 20261111-chenweihua：文件名占据剩余宽度并在超长时省略，保证整项只占一行 */
+/* 20261111-chenweihua：文件名按内容宽度（basis auto）并允许收缩，超长时省略；
+   这样文件名短时按钮紧跟其后，长时也不会把按钮挤出整行 */
 .wf-att-item > a:first-child {
   display: block;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

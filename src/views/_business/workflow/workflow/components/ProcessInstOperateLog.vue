@@ -556,6 +556,11 @@ defineExpose({
 
 :deep(.n-timeline-item) {
   padding-bottom: 16px;
+  /*
+   * 20261111-chenweihua：单行日志固定 50px 高度，节点圆点与文字基线对齐更整齐。
+   * 用 min-height 而不是 height —— 意见正文、字段变更详情可能多行，定高会与下一条重叠。
+   */
+  min-height: 50px;
 }
 
 :deep(.n-timeline-item-content) {

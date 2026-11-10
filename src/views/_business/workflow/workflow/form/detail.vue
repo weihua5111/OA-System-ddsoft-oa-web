@@ -3421,7 +3421,9 @@ function handleStepClick(idx: number, step: FlowStep) {
   // 20261110-chenweihua：步骤条点击审计。切换到了别的步骤才记一条，
   // 反复点当前步骤不重复刷日志；这也是日志里"点了步骤条"的唯一入口（旧实现只在 stepchg 里记，点击根本不走那里）。
   if (defId && defId !== prevStepIdForLog) {
-    recordOperationLog('STEP_CLICK', `点击步骤：${step.stepName || defId}`, {
+    // 20261111-chenweihua：写中文步骤名。FlowStep 的字段是 name（不是 stepName），
+    // 之前取不到就退化成 stepDefinitionId，日志里显示成 Activity_0qsro1w。
+    recordOperationLog('STEP_CLICK', `点击步骤：${step.name || defId}`, {
       fromStepId: prevStepIdForLog || '',
       toStepId: defId,
       stepIndex: idx
