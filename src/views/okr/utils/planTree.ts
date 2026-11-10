@@ -310,7 +310,27 @@ export function buildGanttTasks(tree: OkrPlanTreeView | null | undefined): Gantt
   (tree?.cycles ?? []).forEach(cycle => {
     cycle.objectives.forEach(objective => {
       const objectiveId = `o-${objective.objectiveId}`;
-      const objectiveBounds: [Date, Date] = [toDate(objective.startDate), toDate(objective.endDate)];
+      /**
+       * 目标条窗口（20261110-chenweihua 纠正）：
+       * 旧写法是 `toDate(startDate) / toDate(endDate)`，而 toDate 对空值取「今天」，
+       * 于是没填起止日期的目标会画出一条**贴在今天**的零宽条 —— 用户看到的是
+       * 「这条目标今天才开始」，而真实语义是「日期待定」。
+       * 现改为逐级包络：目标自身日期 → 其下所有计划/任务日期的 min/max → 今天（最后的防崩兜底）。
+       * 与 KR 条、计划条同源的 `bounds()` 口径，三级的缺日期行为终于一致。
+       */
+      const objectiveBounds: [Date, Date] = bounds(
+        [objective.startDate, objective.endDate],
+        bounds(
+          objective.krs.flatMap(kr =>
+            kr.plans.flatMap(plan => [
+              plan.startDate,
+              plan.endDate,
+              ...plan.tasks.flatMap(task => [task.startDate, task.endDate])
+            ])
+          ),
+          [new Date(), new Date()]
+        )
+      );
       items.push({
         id: objectiveId,
         text: objective.name,
@@ -377,11 +397,6 @@ export function buildGanttTasks(tree: OkrPlanTreeView | null | undefined): Gantt
     });
   });
   return items;
-}
-
-/** `yyyy-MM-dd` → Date；空值用「今天」兜底（库要求每条都有起止日期） */
-function toDate(value: string | null | undefined): Date {
-  return value ? new Date(value) : new Date();
 }
 
 /** 取一组日期文本的最小/最大值：ISO 日期可按字典序比较，无需解析；全空时用传入的兜底窗口 */
