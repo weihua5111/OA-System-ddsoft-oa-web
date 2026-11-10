@@ -989,10 +989,17 @@ defineExpose({
       <div class="wf-frmbody">
         <!-- 20260720-修复：profile.formConfig.formList 多表单时用 tabs 切换；单表单时降级渲染 -->
         <div v-if="(formList?.length ?? 0) > 1" class="wf-form-area">
-          <div v-if="pcFormTitleShowFlag" class="wf-form-title">
-            {{ profile?.formConfig?.formName || '业务表单' }}
-          </div>
-          <NTabs v-model:value="activeFormKey" type="line" animated>
+          <!--
+            20261110-chenweihua：多表单时 tab 条本身就是「表单标题栏」，
+            这里不再重复渲染同名标题（旧实现标题 + tab 会各出现一次表名）；
+            步骤配置里取消勾选 PC 时，整条 tab 头部一起隐藏，默认表单仍照常渲染。
+          -->
+          <NTabs
+            v-model:value="activeFormKey"
+            :class="['wf-form-tabs', { 'wf-form-tabs--no-title': !pcFormTitleShowFlag }]"
+            type="line"
+            animated
+          >
             <NTabPane
               v-for="form in formList ?? []"
               :key="form.tabKey"
@@ -1483,6 +1490,11 @@ defineExpose({
 
 .wf-form-area {
   padding: 10px 0;
+}
+
+/* 20261110-chenweihua：多表单时 tab 条即表单标题栏；未勾选 PC 时只隐藏头部，表单内容照常渲染 */
+.wf-form-tabs--no-title :deep(.n-tabs-nav) {
+  display: none;
 }
 
 .wf-form-title {

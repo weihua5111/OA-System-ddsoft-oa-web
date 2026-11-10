@@ -243,7 +243,24 @@ const opinionStyle = computed(() => {
   const v = profile.value?.opinionStyle;
   return Number(v) === 2 ? 2 : 1;
 });
-const pcFormTitleShowFlag = computed(() => profile.value?.pcFormTitleShowFlag !== false);
+/**
+ * 20261110-chenweihua：表单标题栏显隐改由步骤配置里的「是否显示表单标题栏」决定。
+ *
+ * 流程配置-表单管理写的是 form_config.formTitleDisplay（多选 PC / APP），
+ * 而这里原先读的是 profile.pcFormTitleShowFlag —— 后端该字段没有来源列、恒为 null，
+ * 前端兜底成 true，于是取消勾选 PC 对详情页毫无影响（多表单时 tab 条照样出现）。
+ *
+ * 兼容口径：
+ *   - 配置里存在 formTitleDisplay 键 → 只有勾了 PC 才显示（数组为空 = 两端都不显示）；
+ *   - 老配置没有这个键 → 保持原行为（显示），避免历史流程突然全部丢标题。
+ */
+const pcFormTitleShowFlag = computed(() => {
+  const cfg: any = (profile.value as any)?.formConfig;
+  if (!cfg || !Object.prototype.hasOwnProperty.call(cfg, 'formTitleDisplay')) {
+    return profile.value?.pcFormTitleShowFlag !== false;
+  }
+  return Array.isArray(cfg.formTitleDisplay) && cfg.formTitleDisplay.includes('PC');
+});
 const headPosition = computed(() => (profile.value?.headPosition as any) || 'left');
 const holdUpStatus = computed(() => Number(profile.value?.holdUpStatus ?? 0));
 const indexWith = computed(() => Number(profile.value?.indexWith ?? 0));

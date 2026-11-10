@@ -7,10 +7,9 @@
  *
  * 关键设计：
  * 1. props.rules + props.options 优先（父组件 FormBody 已从 formConfig 注入）
- * 2. sessionStorage 缓存（key = fe.fcr.<formId>.<formVersion>，TTL 5 分钟）
- * 3. 后端 fallback：fetchFormContentView(formId, formVersion)
- * 4. 暴露 getFormData() 给父组件（FormBody）调用 savedraft 时用
- * 5. 暴露 setValue() 给父组件，加载物理表数据时调用
+ * 2. 后端 fallback：fetchFormContentView(formId, formVersion)（不做本地缓存，保证设计器改动即时生效）
+ * 3. 暴露 getFormData() 给父组件（FormBody）调用 savedraft 时用
+ * 4. 暴露 setValue() 给父组件，加载物理表数据时调用
  */
 import { markRaw, nextTick, onMounted, ref, watch } from 'vue';
 import { NAlert, NEmpty, NSpin } from 'naive-ui';
@@ -69,53 +68,7 @@ const apiRef = ref<any>(null);
 // 已应用初始值标记（避免 watch 循环）
 const initialApplied = ref(false);
 
-// ========== sessionStorage 缓存 ==========
-const CACHE_PREFIX = 'fe.fcr.';
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 分钟
-
-function getCacheKey(): string {
-  return `${CACHE_PREFIX}${props.formId}.${props.formVersion ?? 'latest'}`;
-}
-
-interface CacheEntry {
-  rule: any[];
-  options: Record<string, any>;
-  ts: number;
-}
-
-function readCache(): CacheEntry | null {
-  try {
-    const raw = sessionStorage.getItem(getCacheKey());
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as CacheEntry;
-    if (!parsed?.ts || Date.now() - parsed.ts > CACHE_TTL_MS) {
-      sessionStorage.removeItem(getCacheKey());
-      return null;
-    }
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function writeCache(entry: CacheEntry): void {
-  try {
-    sessionStorage.setItem(getCacheKey(), JSON.stringify(entry));
-  } catch (e) {
-    // sessionStorage 满（QuotaExceededError）→ 静默失败
-    console.warn('[FormCreateRenderer] sessionStorage 写入失败', e);
-  }
-}
-
-function invalidateCache(): void {
-  try {
-    sessionStorage.removeItem(getCacheKey());
-  } catch {
-    // ignore
-  }
-}
-
-// ========== 加载 formContent（3 路来源：props → cache → backend） ==========
+// ========== 加载 formContent（2 路来源：props → backend） ==========
 async function loadFormContent(): Promise<void> {
   loadingFlag.value = true;
   loadError.value = '';
@@ -137,18 +90,15 @@ async function loadFormContent(): Promise<void> {
       return;
     }
 
-    // ===== 路 2：sessionStorage 缓存 =====
-    const cached = readCache();
-    if (cached && cached.rule.length > 0) {
-      rule.value = stripPasswordDefaults(cached.rule);
-      option.value = buildOption(cached.options);
-      return;
-    }
-
-    // ===== 路 3：后端 formContentView =====
+    // ===== 路 2：后端 formContentView =====
     // 20261110-chenweihua：本项目的 request 是 createFlatRequest，返回的是 { data, error }，
     // 不是直接的业务数据。此前把整个扁平对象当成 formContentJson 用，typeof 永远不是 string，
     // 于是后端明明返回了 2KB 的表单 JSON，页面却一直提示「表单加载失败：formContent 为空」。
+    //
+    // 20261110-chenweihua：同时去掉原来的 sessionStorage 缓存（key=formId+version，TTL 5 分钟）。
+    // 设计器保存是「同版本原地覆盖」，缓存命中时详情页 5 分钟内始终显示改之前的旧表单，
+    // 用户会以为「设计器改了流程详情不跟着变」，只能等缓存过期或手动重新绑定表单。
+    // 该接口实测 10~20ms，直接请求比维护一份过期缓存更可靠。
     const { data: formContentJson, error } = await formContentView({
       formId: props.formId,
       version: props.formVersion || -1
@@ -166,13 +116,9 @@ async function loadFormContent(): Promise<void> {
 
     rule.value = stripPasswordDefaults(parsedRule);
     option.value = buildOption(parsedOptions);
-
-    // 写入缓存（下次同表单直接命中）
-    writeCache({ rule: parsedRule, options: parsedOptions, ts: Date.now() });
   } catch (e: any) {
     console.error('[FormCreateRenderer] 加载 formContent 失败', e);
     loadError.value = e?.message || String(e);
-    invalidateCache();
   } finally {
     loadingFlag.value = false;
   }
@@ -286,16 +232,11 @@ defineExpose({
    */
   applyInitialValues,
   /**
-   * 重新加载 formContent（强制走后端 + 清缓存）
+   * 强制重新加载 formContent（重新拉后端）
    */
   reload(): Promise<void> {
-    invalidateCache();
     return loadFormContent();
-  },
-  /**
-   * 清除本地缓存（设计器保存新版本后调用）
-   */
-  invalidateCache
+  }
 });
 
 onMounted(() => {
@@ -316,10 +257,9 @@ onMounted(() => {
         - 同样的 datePicker / select / checkbox / upload 组件
         - 同样的 options / format / validate / props 配置
 
-      数据流（三种来源，按优先级）：
+      数据流（两种来源，按优先级）：
         1. props.rules + props.options（父组件 FormBody 已从 formConfig 注入，省一次后端调用）
-        2. sessionStorage 缓存（避免同表单多次重复请求）
-        3. 后端 /admin/formDesign/formContentView?formId=X&version=Y
+        2. 后端 /admin/formDesign/formContentView?formId=X&version=Y（每次实时拉取）
 
       加载已有数据（来自物理业务表）：
         - watch initialValues 变化 → api.value.setValue(initialValues) → form-create 内部回填字段
