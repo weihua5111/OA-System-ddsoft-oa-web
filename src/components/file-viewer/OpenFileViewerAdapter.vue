@@ -328,4 +328,21 @@ onUnmounted(() => {
   height: 100%;
   min-height: 320px;
 }
+
+/**
+ * 20261110-chenweihua：Office 渲染面板去掉四周留白。
+ *
+ * <p>库自带 `.ofv-panel { padding: 16px }`（见 @open-file-viewer/core/dist/style.css），
+ * 这圈留白在预览弹窗里表现为正文四周凭空一圈灰边：面板本身有 --ofv-surface-muted 底色，
+ * 而 docx 正文是居中的白纸（.ofv-docx-wrapper 自己已有 24px 内边距），
+ * 于是「面板留白 + 纸张内边距」叠成两层空白，白白吃掉纵向可视高度。</p>
+ *
+ * <p>只作用于 office 面板（.ofv-office 是 docx/xlsx/pptx 共用的家族类），
+ * 图片、PDF、纯文本等面板的 .ofv-panel 不受影响；写在组件 scoped 样式里，
+ * 经 :deep() 编译后带 [data-v-*] 属性选择器，优先级高于库里的单类选择器，
+ * 不需要 !important，也不会漏到其它页面。</p>
+ */
+.open-file-viewer-adapter__engine :deep(.ofv-panel.ofv-office) {
+  padding: 0;
+}
 </style>
