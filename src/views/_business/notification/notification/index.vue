@@ -8,11 +8,10 @@
  * 2. 三个独立子 Tab（CarbonCopyTab / FlowTodoTab / SystemMessageTab）共享 MessageListPanel，
  *    切换时只显示一个 Tab 内容，避免"两个列表重叠"。
  * 3. 主列表（all / unread / read / workflow / meeting / task）也用 MessageListPanel 渲染。
- * 4. 右上角"个性化设置"按钮保留入口；日期/关键字/模块筛选保留。
+ * 4. 右上角"个性化设置"按钮保留入口；关键字筛选保留（20261110：去掉日期范围筛选与页面标题）。
  * 5. 全部已读 / 删除 / 标记已读逻辑通过 MessageListPanel 事件统一处理。
  */
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import type { NDateRange } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
 import {
   type MessageQuery,
@@ -69,9 +68,6 @@ const activeTab = ref('all');
 /** 搜索关键词 */
 const searchKeyword = ref('');
 
-/** 日期范围 */
-const dateRange = ref<NDateRange | null>(null);
-
 /** 各 tab 未读数（角标用）—— 5 个 tab */
 const tabUnreadCount = reactive<Record<string, number>>({
   all: 0,
@@ -110,10 +106,6 @@ const mainList = useMessageList({
     }
     if (searchKeyword.value) {
       params.content = searchKeyword.value;
-    }
-    if (dateRange.value) {
-      params.beginCreateDate = new Date(dateRange.value[0]).toISOString();
-      params.endCreateDate = new Date(dateRange.value[1]).toISOString();
     }
     return params;
   }
@@ -183,7 +175,6 @@ function handleSearch() {
 /** 重置搜索 */
 function handleReset() {
   searchKeyword.value = '';
-  dateRange.value = null;
   mainList.handleReadFlagChange(mainList.readFlag.value);
 }
 
@@ -307,66 +298,55 @@ onMounted(async () => {
 <template>
   <div class="notification-center">
     <NCard :bordered="false" size="small">
-      <template #header>
-        <div class="card-header">
-          <span class="title">{{ t('page.notification.title') }}</span>
-          <div class="header-actions">
-            <NInput
-              v-model:value="searchKeyword"
-              :placeholder="t('page.notification.searchPlaceholder')"
-              clearable
-              style="width: 200px"
-              @keyup.enter="handleSearch"
-            />
-            <NDatePicker
-              v-model:value="dateRange"
-              type="daterange"
-              clearable
-              :placeholder="t('page.notification.selectDateRange')"
-              style="width: 280px"
-              @update:value="handleSearch"
-            />
-            <NButton type="primary" @click="handleSearch">
-              <template #icon>
-                <SvgIcon icon="mdi:magnify" />
-              </template>
-              {{ t('page.notification.search') }}
-            </NButton>
-            <NButton @click="handleReset">
-              <template #icon>
-                <SvgIcon icon="mdi:refresh" />
-              </template>
-              {{ t('page.notification.refresh') }}
-            </NButton>
-            <NTooltip>
-              <template #trigger>
-                <NButton quaternary circle :aria-label="$t('common.ariaLabel.settings')" @click="handleOpenSettings">
-                  <template #icon>
-                    <SvgIcon icon="mdi:cog-outline" />
-                  </template>
-                </NButton>
-              </template>
-              {{ t('page.notification.personalizationSettings') }}
-            </NTooltip>
-          </div>
+      <!-- 顶部工具栏：搜索操作在左、Tab 在右，同一行垂直居中（20261110：去掉「消息通知」标题，日期筛选已移除） -->
+      <div class="toolbar-row">
+        <div class="header-actions">
+          <NInput
+            v-model:value="searchKeyword"
+            :placeholder="t('page.notification.searchPlaceholder')"
+            clearable
+            style="width: 200px"
+            @keyup.enter="handleSearch"
+          />
+          <NButton type="primary" @click="handleSearch">
+            <template #icon>
+              <SvgIcon icon="mdi:magnify" />
+            </template>
+            {{ t('page.notification.search') }}
+          </NButton>
+          <NButton @click="handleReset">
+            <template #icon>
+              <SvgIcon icon="mdi:refresh" />
+            </template>
+            {{ t('page.notification.refresh') }}
+          </NButton>
+          <NTooltip>
+            <template #trigger>
+              <NButton quaternary circle :aria-label="$t('common.ariaLabel.settings')" @click="handleOpenSettings">
+                <template #icon>
+                  <SvgIcon icon="mdi:cog-outline" />
+                </template>
+              </NButton>
+            </template>
+            {{ t('page.notification.personalizationSettings') }}
+          </NTooltip>
         </div>
-      </template>
 
-      <!-- Tab -->
-      <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
-        <NTab v-for="tab in messageTabs" :key="tab.key" :name="tab.key">
-          <div class="tab-label">
-            <span>{{ tab.label }}</span>
-            <NBadge
-              v-if="tabUnreadCount[tab.key] > 0"
-              :value="String(tabUnreadCount[tab.key])"
-              :max="99"
-              type="warning"
-              class="tab-badge"
-            />
-          </div>
-        </NTab>
-      </NTabs>
+        <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
+          <NTab v-for="tab in messageTabs" :key="tab.key" :name="tab.key">
+            <div class="tab-label">
+              <span>{{ tab.label }}</span>
+              <NBadge
+                v-if="tabUnreadCount[tab.key] > 0"
+                :value="String(tabUnreadCount[tab.key])"
+                :max="99"
+                type="warning"
+                class="tab-badge"
+              />
+            </div>
+          </NTab>
+        </NTabs>
+      </div>
 
       <!-- 独立 Tab 内容（carbonCopy / flowTodo） -->
       <template v-if="activeTab === 'carbonCopy'">
@@ -423,30 +403,31 @@ onMounted(async () => {
 
 <style scoped lang="scss">
 .notification-center {
-  padding: 16px;
+  /* padding: 16px; */
   min-height: calc(100vh - 120px);
 
-  .card-header {
+  /* 顶部工具栏：搜索操作在左、Tab 在右，同一行垂直居中 */
+  .toolbar-row {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
+    flex-wrap: nowrap;
+    gap: 16px;
+    margin-bottom: 12px;
 
-    .title {
-      font-size: 18px;
-      font-weight: 600;
+    > :deep(.n-tabs) {
+      flex: 1 1 auto;
+      min-width: 0;
     }
+  }
 
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+  .header-actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 8px;
 
-      .n-button {
-        flex-shrink: 0;
-      }
+    .n-button {
+      flex-shrink: 0;
     }
   }
 
