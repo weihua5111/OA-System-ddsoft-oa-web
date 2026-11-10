@@ -1463,7 +1463,9 @@ defineExpose({
           <div v-for="att in safeAttachmentList" :key="att.id" class="wf-att-item">
             <a :href="attUrl(att) || 'javascript:;'" target="_blank">
               <AttachIcon />
-              {{ attName(att) + '(' + (att.username || '-') + ' ' + (att.uploadtime || '-') + ')' }}
+              <span class="wf-att-name">
+                {{ attName(att) + '(' + (att.username || '-') + ' ' + (att.uploadtime || '-') + ')' }}
+              </span>
             </a>
 
             <!-- 下载按钮 -->
@@ -1896,11 +1898,30 @@ defineExpose({
   gap: 8px;
 }
 
-/* 20261111-chenweihua：文件名按内容宽度（basis auto）并允许收缩，超长时省略；
-   这样文件名短时按钮紧跟其后，长时也不会把按钮挤出整行 */
+/* 20261111-chenweihua：文件名行改成 inline-flex —— 图标与文件名严格同一行且垂直居中；
+   文件名过长时由内部 span 省略，不会把下载/删除按钮挤到下一行 */
 .wf-att-item > a:first-child {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   flex: 0 1 auto;
+  min-width: 0;
+  /* 文件名用蓝色，与非链接正文区分 */
+  color: #1890ff;
+}
+
+.wf-att-item > a:first-child:hover {
+  color: #3b82f6;
+  text-decoration: underline;
+}
+
+/* 图标不参与收缩，保证始终完整显示 */
+.wf-att-item > a:first-child > svg {
+  flex: 0 0 auto;
+}
+
+/* 文件名文本承担省略逻辑（flex 容器内的文本节点无法单独设置 text-overflow） */
+.wf-att-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
