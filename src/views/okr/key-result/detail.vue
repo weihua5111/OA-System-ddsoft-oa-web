@@ -153,9 +153,15 @@ async function loadRelations(target: OkrKeyResult): Promise<void> {
     ]);
   objective.value = objectiveRes;
   cycle.value = cycleRes;
-  // 倒序时间线：周次为主序，同一周内按落库时间倒序
+  /**
+   * 时间线倒序：主序是**打卡日期**，同一天再按落库时间倒序
+   * （20261110-chenweihua 审计 B5）。
+   * 旧主序用 cycleWeek，但日卡的 cycleWeek 恒为占位 0（后端 DAY_CYCLE_WEEK），
+   * 结果所有日卡被整体压到周卡之后：既不是时间倒序，每行还都写着「第 0 周」。
+   * 换成日期主序后周卡/日卡自然混排，`checkinDate` 是 YYYY-MM-DD，字典序即时间序。
+   */
   checkins.value = (checkinRes.data ?? []).sort(
-    (a, b) => b.cycleWeek - a.cycleWeek || b.createTime.localeCompare(a.createTime)
+    (a, b) => b.checkinDate.localeCompare(a.checkinDate) || b.createTime.localeCompare(a.createTime)
   );
   tasks.value = chainRes.data?.tasks ?? [];
   plans.value = planRes.data ?? [];
@@ -510,11 +516,13 @@ async function submitPlan(cmd: OkrPlanCmd): Promise<void> {
     <OkrReportPanel v-if="kr" source-type="key_result" :source-id="kr.id" :exclude-ids="[kr.id]" />
 
     <div class="okr-page__grid">
-      <SectionCard title="进展时间线" subtitle="按周次倒序展示历史打卡">
+      <SectionCard title="进展时间线" subtitle="按打卡日期倒序，周卡/日卡混排">
         <ul v-if="checkins.length" class="okr-timeline">
           <li v-for="item in checkins" :key="item.id" class="okr-timeline__item">
             <div class="okr-timeline__head">
-              <span class="okr-timeline__week">第 {{ item.cycleWeek }} 周</span>
+              <span class="okr-timeline__week">
+                {{ item.granularity === 'day' ? '日卡' : `第 ${item.cycleWeek} 周` }}
+              </span>
               <span>{{ formatDate(item.checkinDate) }}</span>
               <em v-if="item.blockerFlag === '1'" class="okr-timeline__blocker">本次登记阻塞</em>
             </div>
