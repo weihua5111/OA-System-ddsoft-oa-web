@@ -30,6 +30,7 @@ import {
   fetchCycleById,
   fetchKeyResultsByObjective,
   fetchObjectiveById,
+  fetchObjectiveTrend,
   fetchReviewsByCycle,
   markBlockerResolving,
   removeBlocker,
@@ -42,6 +43,7 @@ import { useAuthStore } from '@/store/modules/auth';
 import { useOkrStore } from '@/store/modules/okr';
 import KrBlockerPanel from '@/views/okr/components/KrBlockerPanel.vue';
 import KrFormDrawer from '@/views/okr/components/KrFormDrawer.vue';
+import OkrObjectiveTrendChart from '@/views/okr/components/OkrObjectiveTrendChart.vue';
 import OkrQuadCard from '@/views/okr/components/OkrQuadCard.vue';
 import OkrReportPanel from '@/views/okr/components/OkrReportPanel.vue';
 import OkrReviewForm from '@/views/okr/components/OkrReviewForm.vue';
@@ -84,7 +86,8 @@ import type {
   OkrKeyResultCmd,
   OkrObjective,
   OkrReview,
-  OkrReviewInput
+  OkrReviewInput,
+  OkrWeeklyProgressRow
 } from '@/types/api/okr';
 
 const route = useRoute();
@@ -123,7 +126,7 @@ function isTop(parentId: string | null | undefined): boolean {
  * 首屏要并发七八个请求，其中打卡日历和复盘列表平时根本不看的，纯浪费。
  * 写操作后（`store.version` bump 触发 `load()`）只重取**当前可见**的那个 tab。
  */
-type DetailTab = 'overview' | 'kr' | 'checkin' | 'report' | 'blocker' | 'relate' | 'review';
+type DetailTab = 'overview' | 'cycle' | 'kr' | 'checkin' | 'report' | 'blocker' | 'relate' | 'review';
 
 const activeTab = ref<DetailTab>('overview');
 /** 已取过数的 tab；切回来不重复请求 */
@@ -151,6 +154,8 @@ const blockerPanelRef = ref<InstanceType<typeof KrBlockerPanel> | null>(null);
 
 /** 复盘：后端列表只按周期过滤，目标维度在前端按 `objectiveId` 筛 */
 const reviews = ref<OkrReview[]>([]);
+/** 目标在其所属周期内的逐周进度（「周期」tab 首次切过去才取） */
+const weeklyTrend = ref<OkrWeeklyProgressRow[]>([]);
 const showReviewForm = ref(false);
 const reviewSubmitting = ref(false);
 const reviewInitial = ref<OkrReviewInput | null>(null);
@@ -167,6 +172,21 @@ const cycleRangeText = computed(() =>
   cycle.value ? `${cycle.value.startDate} ~ ${cycle.value.endDate}` : PLACEHOLDER
 );
 const cycleWeekText = computed(() => (cycle.value ? `共 ${cycle.value.weekCount} 周` : PLACEHOLDER));
+
+/**
+ * 周期 tab 的副标题：一条曲线孤立地摆在页面中间，读者无从判断它属于哪个周期、这个周期一共几周，
+ * 所以把概览里那组周期事实同样带过来——用的全是本页已有的字段，不为此多打一次接口。
+ */
+const cycleTrendSubtitle = computed(() =>
+  cycle.value ? `${cycle.value.cycleName} · ${cycleRangeText.value} · ${cycleWeekText.value}` : '所属周期未取到'
+);
+
+/**
+ * 🔴 画不出线的两种情况合成一个判断：后端在「目标不可见 / 该目标下一条 KR 都没有」时返回空数组；
+ * KR 有、但一条周卡都没打过时返回的全是 null 点。后者画出来是一张只有零柱子的空网格，
+ * 不如直接说「还没打卡」。`[].every()` 恒为 true，正好把空数组也一起覆盖。
+ */
+const trendEmpty = computed(() => weeklyTrend.value.every(row => row.progress === null));
 
 async function loadCheckins(): Promise<void> {
   const list = krs.value;
@@ -220,6 +240,24 @@ async function loadReviews(): Promise<void> {
 }
 
 /**
+ * 目标在其所属周期内的逐周进度（`GET /okr/stat/objectiveTrend`）。
+ * 后端按周重放的就是本页顶部「当前进度」那套加权算法，所以这里不换算、不补点，
+ * 🔴 也不按 `weekCount` 把未来周补成空点——补出来那段平线是没有依据的假数据。
+ */
+async function loadTrend(): Promise<void> {
+  const obj = objective.value;
+  if (!obj) return;
+  tabLoading.value = true;
+  try {
+    weeklyTrend.value = (await fetchObjectiveTrend(obj.id)).data ?? [];
+  } catch (e) {
+    notifyError(e);
+  } finally {
+    tabLoading.value = false;
+  }
+}
+
+/**
  * 按 tab 分派取数；概览/关键结果/关联三块的数据随主体一起到，无需单独取。
  *
  * 20261110-chenweihua：'report' 也不在这里 —— 汇报面板自带取数（切过去才挂载，挂载即请求），
@@ -229,6 +267,7 @@ async function loadTab(tab: DetailTab): Promise<void> {
   if (tab === 'checkin') await loadCheckins();
   else if (tab === 'blocker') await loadBlockers(blockerKrId.value);
   else if (tab === 'review') await loadReviews();
+  else if (tab === 'cycle') await loadTrend();
 }
 
 function setTab(value: DetailTab | string): void {
@@ -589,6 +628,21 @@ const objectiveTypeLabel = computed(() => {
         </div>
       </NTabPane>
 
+      <NTabPane name="cycle" tab="周期">
+        <SectionCard
+          title="周期内逐周进度"
+          :subtitle="cycleTrendSubtitle"
+          :loading="tabLoading && activeTab === 'cycle'"
+        >
+          <OkrObjectiveTrendChart v-if="!trendEmpty" :rows="weeklyTrend" />
+          <EmptyState v-else description="还没有可画的周卡：打过一次卡，这里就会连出曲线" />
+          <p class="okr-detail__trend-note">
+            每个点由后端按「截至该周的最后一条周卡」重放本页顶部那套加权算法得到，末点与「当前进度」同源；
+            缺卡的周沿用上周读数，曲线断开的地方是该周之前完全没有周卡（无从计算），不是进度归零。
+          </p>
+        </SectionCard>
+      </NTabPane>
+
       <NTabPane name="kr" tab="关键结果">
         <SectionCard
           title="关键结果（KR）"
@@ -898,6 +952,14 @@ const objectiveTypeLabel = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--okr-space-gap);
+}
+
+/* 逐周进度曲线下的口径说明：小字淡色，只作脚注不与图抢注意力 */
+.okr-detail__trend-note {
+  margin: var(--okr-space-field) 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--okr-text-tertiary);
 }
 
 /* 周期事实项：窄屏自动减列，不用额外的断点 */
